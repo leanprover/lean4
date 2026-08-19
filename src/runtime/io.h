@@ -21,6 +21,10 @@ inline lean_obj_res io_result_mk_uv_error(int errnum) { return io_result_mk_erro
 inline lean_obj_res io_result_mk_enomem() { return io_result_mk_error(decode_io_error(ENOMEM, nullptr)); }
 // Whether `str` contains NUL bytes and so cannot be passed on as a C string.
 LEAN_EXPORT bool string_has_nul(b_lean_obj_arg str);
+/* Translates a CRT `errno` value into the corresponding libuv error code. Prefer this over
+   `uv_translate_sys_error`, which on Windows expects Win32 system error codes rather than CRT
+   `errno` values. */
+LEAN_EXPORT int lean_crt_to_uv_err(int err);
 LEAN_EXPORT lean_obj_res mk_embedded_nul_error(b_lean_obj_arg str);
 // Whether a variable can have the name `name`. `getenv` may match a name only up to its first `=`, so
 // a name no variable has can find another variable instead.

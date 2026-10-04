@@ -2024,7 +2024,7 @@ private def normalizeRelCore (rel : RelKind) (relFn : Expr) (order? : Option Ord
     -- `(q, k, c)` for the certificate (`IntSolver.lean`).
     let mut p := p
     let mut tight? : Option (Poly × Int × Int) := none
-    if ring.type.isConstOf ``Int && invs.isEmpty && ainvs.isEmpty && char?.isNone && rel != .lt && !numOrAtom then
+    if kind.isComm && ring.type.isConstOf ``Int && invs.isEmpty && ainvs.isEmpty && char?.isNone && rel != .lt && !numOrAtom then
       let k := gcdMonCoeffs p
       if k > 1 then
         let c := polyConst p
@@ -2759,7 +2759,7 @@ normalizer. Semirings have no subtraction and are unaffected.
 
 With `commutative := false`, multiplication keeps the order of its factors even when the
 carrier has a commutative ring or semiring instance. The noncommutative certificates are used,
-and field inverse cancellation and integer divisibility normalization are disabled.
+and field normalization and integer gcd/divisibility normalization are disabled.
 
 With `distrib := false`, multiplication is not distributed over addition: a product is
 expanded only when one factor is a scalar (a constant, or a numeral inverse in a field of

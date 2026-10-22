@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.Meta.Basic
+import Lean.Deprecation
 import Lean.Linter.Init
 import Lean.Elab.InfoTree.Main
 import Lean.ExtraModUses
@@ -211,6 +212,8 @@ Reports a use of `declName` at the current ref if it is deprecated. Callers shou
 def checkDeprecated (declName : Name) (hint : DeprecationHint) : MetaM Unit := do
   if getLinterValue linter.deprecated (← getLinterOptions) then
     let some attr := deprecatedAttr.getParam? (← getEnv) declName | pure ()
+    unless Deprecation.shouldWarnForDecl (← getEnv) (← getOptions) declName attr.since? do
+      return
     let extraMsg ← match attr.text?, attr.newName? with
       | some text, _ => pure m!": {text}"
       | none, none => pure m!""

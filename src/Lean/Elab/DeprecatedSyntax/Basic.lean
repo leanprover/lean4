@@ -9,6 +9,7 @@ prelude
 public import Lean.MonadEnv
 public import Lean.Linter.Init
 public import Lean.Elab.Util
+public import Lean.Deprecation
 import Lean.Meta.Hint
 import Lean.Elab.DeprecatedSyntax.FormatReplacement
 
@@ -34,11 +35,19 @@ structure SyntaxDeprecationEntry where
   /-- Optional version or date at which the syntax was deprecated. -/
   since? : Option String := none
 
+/-- Entries paired with their importing module; `none` denotes the current module. -/
+abbrev DeprecatedSyntaxState := NameMap (SyntaxDeprecationEntry × Option ModuleIdx)
+
 builtin_initialize deprecatedSyntaxExt :
-    SimplePersistentEnvExtension SyntaxDeprecationEntry (NameMap SyntaxDeprecationEntry) ←
+    SimplePersistentEnvExtension SyntaxDeprecationEntry DeprecatedSyntaxState ←
   registerSimplePersistentEnvExtension {
-    addImportedFn := mkStateFromImportedEntries (fun m e => m.insert e.kind e) {}
-    addEntryFn := fun m e => m.insert e.kind e
+    addImportedFn := fun ess => Id.run do
+      let mut s := {}
+      for idx in [:ess.size] do
+        for e in ess[idx]! do
+          s := s.insert e.kind (e, some idx)
+      return s
+    addEntryFn := fun m e => m.insert e.kind (e, none)
   }
 
 private def insertReplacement (m : NameMap Name) : SyntaxNodeKind × Option Name → NameMap Name
@@ -113,7 +122,9 @@ the user.
 def checkDeprecatedSyntax (stx : Syntax) (macroStack : MacroStack) : CoreM Unit := do
   let env ← getEnv
   let kind := stx.getKind
-  if let some entry := (deprecatedSyntaxExt.getState env).find? kind then
+  if let some (entry, moduleIdx?) := (deprecatedSyntaxExt.getState env).find? kind then
+    unless Deprecation.shouldWarnForModule env (← getOptions) moduleIdx? entry.since? do
+      return
     unless Linter.getLinterValue Linter.linter.deprecated.syntax (← Linter.getLinterOptions) do
       return
     unless (← Core.shouldCheckDeprecated stx) do
@@ -147,8 +158,11 @@ not part of the quotation, and elaborating the result of the quotation reports i
 these macros.
 -/
 def checkDeprecatedQuotedSyntax (stx : Syntax) : CoreM Unit := do
-  let some entry := (deprecatedSyntaxExt.getState (← getEnv)).find? stx.getKind | return
+  let some (entry, moduleIdx?) := (deprecatedSyntaxExt.getState (← getEnv)).find? stx.getKind
+    | return
   if stx.getHeadInfo matches .synthetic .. then return
+  unless Deprecation.shouldWarnForModule (← getEnv) (← getOptions) moduleIdx? entry.since? do
+    return
   unless Linter.getLinterValue Linter.linter.deprecated.syntax (← Linter.getLinterOptions) do
     return
   unless (← Core.shouldCheckDeprecated stx) do

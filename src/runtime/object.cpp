@@ -2765,6 +2765,14 @@ extern "C" LEAN_EXPORT obj_res lean_byte_array_push(obj_arg a, uint8 b) {
     return r;
 }
 
+extern "C" LEAN_EXPORT obj_res lean_byte_array_replicate(b_obj_arg n, uint8 v) {
+    if (!lean_is_scalar(n)) lean_internal_panic_out_of_memory();
+    size_t sz = lean_unbox(n);
+    object * r = lean_alloc_sarray(1, sz, sz);
+    memset(lean_sarray_cptr(r), v, sz);
+    return r;
+}
+
 size_t lean_nat_to_size_t_clamp(b_obj_arg n) {
     if (lean_is_scalar(n)) {
         return lean_unbox(n);

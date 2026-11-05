@@ -257,7 +257,6 @@ section FileWorker
     doc       : DocumentMeta
     /-- The process of the file worker. `none` if the watchdog could not start it. -/
     proc?     : Option (Process.Child workerCfg)
-    exitCode  : Std.Mutex (Option UInt32)
     commTask? : Option (ServerTask WorkerEvent)
     state     : Std.Mutex WorkerState
 
@@ -272,17 +271,6 @@ section FileWorker
       | throw <| IO.userError s!"The file worker for {fw.doc.uri} has no process."
     (FS.Stream.ofHandle proc.stdin).writeLspMessage msg
 
-  /-- Waits until `proc`, the process of the worker `fw`, has exited, and returns its exit code. -/
-  def waitForProc (fw : FileWorker) (proc : Process.Child workerCfg) : IO UInt32 :=
-    fw.exitCode.atomically do
-      match ← get with
-      | none =>
-        let exitCode ← proc.wait
-        set <| some exitCode
-        return exitCode
-      | some exitCode =>
-        return exitCode
-
   /--
   Kills the process of the worker if it has not exited yet, and waits until it has exited. Does
   nothing if the worker has no process.
@@ -290,11 +278,12 @@ section FileWorker
   def killProcAndWait (fw : FileWorker) : IO Unit := do
     let some proc := fw.proc?
       | return
-    fw.exitCode.atomically do
-      if (← get).isNone then
-        proc.kill
-        let exitCode ← proc.wait
-        set <| some exitCode
+    -- `kill` signals the process group of the worker, also after the worker has exited. The system
+    -- can give the id of a group without members to a new group, so a worker that has exited is
+    -- left alone.
+    if (← proc.tryWait).isNone then
+      proc.kill
+    discard <| proc.wait
 
   end FileWorker
 end FileWorker
@@ -802,7 +791,7 @@ section ServerM
           catch _ =>
             -- The worker sends no further requests, and replies to its earlier requests are obsolete.
             (← read).serverRequestData.modify (·.eraseWorkerRequests fw.id)
-            let exitCode ← fw.waitForProc proc
+            let exitCode ← proc.wait
             -- Remove surviving descendant processes, if any, such as from nested builds.
             -- On Windows, we instead rely on elan doing this.
             try proc.kill catch _ => pure ()
@@ -887,7 +876,6 @@ section ServerM
     let st ← read
     writeMessage <| mkFileProgressAtPosNotification m 0
     let workerID ← st.freshWorkerID.modifyGet fun id => (id, id + 1)
-    let exitCode ← Std.Mutex.new none
     let spawned ←
       (Process.spawn {
         toStdioConfig := workerCfg
@@ -907,7 +895,6 @@ section ServerM
           id := workerID
           doc := m
           proc? := none
-          exitCode
           commTask? := none
           state := ← Std.Mutex.new (WorkerState.startFailed message)
         }
@@ -928,7 +915,6 @@ section ServerM
       id := workerID
       doc := { m with dependencyBuildMode := updatedDependencyBuildMode}
       proc? := some workerProc
-      exitCode
       commTask? := none
       state := ← Std.Mutex.new WorkerState.running
     }

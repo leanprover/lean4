@@ -45,11 +45,9 @@ dl=.lake/cache/artifacts/download.art
 
 echo "# TEST: download over leftover temporary files"
 rm -f "$dl"
-cat fixtures/truncated.txt > "$dl.tmp"
 cat fixtures/truncated.txt > "$dl.part.tmp"
 test_run script run download source.txt "$dl"
 test_cmd diff -u fixtures/source.txt "$dl"
-test_exp ! -e "$dl.tmp"
 test_exp ! -e "$dl.part.tmp"
 
 echo "# TEST: download with hash mismatch"
@@ -57,8 +55,6 @@ rm -f "$dl"
 test_err "hash mismatch" script run download truncated.txt "$dl"
 test_exp ! -e "$dl"
 test_exp ! -e "$dl.part.tmp"
-# The mismatched download is kept
-rm -f "$dl.tmp"
 
 # Verify no temporary files are left in the cache
 check_diff /dev/null <(ls -1 "$CACHE_DIR"/artifacts/*.tmp 2>/dev/null)

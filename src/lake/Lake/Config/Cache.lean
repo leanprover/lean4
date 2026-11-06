@@ -606,27 +606,36 @@ def artifactWriteFailed (artPath : FilePath) (err : IO.Error) : String :=
 def artifactReadFailed (path : FilePath) (err : IO.Error) : String :=
   s!"{path}: failed to read downloaded artifact: {err}"
 
+partial def createArtifactDownloadDir (path : FilePath) : IO FilePath := do
+  let pid ← IO.Process.getPID
+  let nonce ← IO.monoNanosNow
+  let dir := path.addExtension s!"{pid}-{nonce}.tmp"
+  try
+    IO.FS.createDir dir
+    return dir
+  catch
+    | .alreadyExists .. => createArtifactDownloadDir path
+    | e => throw e
+
 /-- **For internal use only.** -/
 public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) : LogIO Unit := do
-  let tmpPath := downloadTmpPath path
-  download url tmpPath
-  match (← IO.FS.readBinFile tmpPath |>.toBaseIO) with
-  | .ok contents =>
+  createParentDirs path
+  -- `download` removes its destination, so reserve a directory rather than a file.
+  let tmpDir ← createArtifactDownloadDir path
+  let tmp := tmpDir / "artifact"
+  try
+    download url tmp
+    let contents ← match (← IO.FS.readBinFile tmp |>.toBaseIO) with
+      | .ok contents => pure contents
+      | .error e => error (artifactReadFailed tmp e)
     let actualHash := Hash.ofByteArray contents
-    if actualHash == hash then
-      if let .error e ← writeBinFileAtomicIfNew path contents |>.toBaseIO then
-        error (artifactWriteFailed path e)
-      else
-        try IO.FS.removeFile tmpPath catch _ => pure ()
-    else
-      let errPos ← getLogPos
-      logError (artifactHashMismatch tmpPath actualHash)
-      -- Do not remove file to avoid deleting a racing download
-      throw errPos
-  | .error e =>
-    -- A racing download may have created it already.
-    unless e matches .noFileOrDirectory .. && (← path.pathExists) do
-      error (artifactReadFailed tmpPath e)
+    if actualHash != hash then
+      error (artifactHashMismatch path actualHash)
+    if let .error e ← writeBinFileAtomicIfNew path contents |>.toBaseIO then
+      error (artifactWriteFailed path e)
+  finally
+    removeFileIfExists tmp
+    IO.FS.removeDir tmpDir
 
 /--
 The `curl` arguments that make the bucket reject an upload of an object that already exists in

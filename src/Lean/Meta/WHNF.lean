@@ -1300,10 +1300,12 @@ where
     | _ => false
 
 @[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
-  if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then return false
-  if !e.hasFVar then return true
-  -- Limit the cost of walking open subterms when deciding whether to insert a result.
-  return e.approxDepth ≤ 8 && !e.hasLevelMVar && !(← read).trackZetaDelta
+  -- We cache only closed terms without expr metavars.
+  -- Potential refinement: cache if `e` is not stuck at a metavariable
+  if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
+    return false
+  else
+    return true
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]

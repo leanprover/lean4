@@ -661,8 +661,8 @@ end NotificationHandling
 section RequestHandling
 
 def handleRpcConnect (_ : RpcConnectParams) : WorkerM RpcConnected := do
-  let wireFormat := (← read).initParams.capabilities.rpcWireFormat
-  let (newId, newSesh) ← RpcSession.new wireFormat
+  let caps := (← read).initParams.capabilities
+  let (newId, newSesh) ← RpcSession.new caps.rpcWireFormat caps.subexprInfoVersion
   let newSeshRef ← IO.mkRef newSesh
   modify fun st => { st with rpcSessions := st.rpcSessions.insert newId newSeshRef }
   return { sessionId := newId }

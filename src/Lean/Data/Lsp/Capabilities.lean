@@ -76,6 +76,11 @@ structure LeanClientCapabilities where
   -/
   silentDiagnosticSupport? : Option Bool := none
   /--
+  The latest version of `SubexprInfo` supported by the client.
+  Defaults to `v0` when `none`.
+  -/
+  subexprInfoVersion? : Option SubexprInfoVersion := none
+  /--
   The latest RPC wire format supported by the client.
   Defaults to `v0` when `none`.
   -/
@@ -103,6 +108,13 @@ def ClientCapabilities.silentDiagnosticSupport (c : ClientCapabilities) : Bool :
   let some silentDiagnosticSupport := lean.silentDiagnosticSupport?
     | return false
   return silentDiagnosticSupport
+
+def ClientCapabilities.subexprInfoVersion (c : ClientCapabilities) : SubexprInfoVersion := Id.run do
+    let some lean := c.lean?
+      | return .v0
+    let some v := lean.subexprInfoVersion?
+      | return .v0
+    return v
 
 def ClientCapabilities.rpcWireFormat (c : ClientCapabilities) : RpcWireFormat := Id.run do
   let some lean := c.lean?

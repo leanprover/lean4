@@ -5,6 +5,7 @@ Authors: Markus Himmel
 -/
 import Grove.Framework
 import GroveStdlib.Common.Order
+import GroveStdlib.Common.Section
 
 open Grove.Framework Widget
 open Std
@@ -34,7 +35,20 @@ def orderInstances : Table .declaration .declaration .synthesis [()] where
 
 end Numbers
 
-def numbers : Node :=
-  .section "numbers" "Numbers" #[.table Numbers.orderInstances]
+def numbers : Section where
+  id := "numbers"
+  title := "Numbers"
+  types := #[
+    ``Nat, ``Nat.le, ``Nat.lt, ``Fin, ``BitVec, ``UInt8, ``UInt8.lt, ``UInt8.le, ``UInt16, ``UInt32,
+    ``UInt64, ``USize, ``NeZero, ``Int, ``Int.NonNeg, ``Int.le, ``Int.lt, ``Nat.hasNotBit,
+    ``USize.lt, ``USize.le, ``Nat.Coprime, ``Nat.isPowerOfTwo, ``UInt16.lt, ``UInt16.le,
+    ``UInt32.lt, ``UInt32.le, ``UInt64.lt, ``UInt64.le, ``Rat, ``Int8, ``Int16, ``Int32, ``Int64,
+    ``ISize, ``Int8.lt, ``Int8.le, ``Int16.lt, ``Int16.le, ``Int32.lt, ``Int32.le, ``Int64.lt,
+    ``Int64.le, ``ISize.lt, ``ISize.le, ``Float.Model.UnpackedFloat.Sign,
+    ``Float.Model.UnpackedFloat, ``Float.Model.Format, ``Float.Model.Format.Valid,
+    ``Float.Model.UnpackedFloat.Accuracy, ``Float.Model.UnpackedFloat.ExtendedMantissa,
+    ``Float.Model, ``Float, ``Float32.Model, ``Float32, ``Dyadic
+  ]
+  content := #[.table Numbers.orderInstances]
 
 end GroveStdlib.Std.CoreTypesAndOperations

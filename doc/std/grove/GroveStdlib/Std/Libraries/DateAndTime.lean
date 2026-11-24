@@ -44,7 +44,7 @@ def dateAndTime : Section where
     ``Std.Time.ExtendedDayPeriod, ``Std.Time.Modifier, ``Std.Time.DayPeriodSymbols,
     ``Std.Time.DateFormatSymbols, ``Std.Time.DateFormat, ``Std.Time.FormatPart,
     ``Std.Time.FormatString, ``Std.Time.Awareness, ``Std.Time.FormatConfig,
-    ``Std.Time.GenericFormat, ``Std.Time.TypeFormat, ``Std.Time.FormatType, ``Std.Time.Format
+    ``Std.Time.GenericFormat, ``Std.Time.TypeFormat, ``Std.Time.FormatType
   ]
 
 end GroveStdlib.Std.Libraries

@@ -5,7 +5,7 @@
    "type": "git",
    "subDir": "backend",
    "scope": "",
-   "rev": "cbada82c5aa89a0f94cc7e1cfb77e879d409a040",
+   "rev": "73ae48ed88e3a88a71f5d5f7fb2db6abf5d9f9ea",
    "name": "grove",
    "manifestFile": "lake-manifest.json",
    "inputRev": "master",

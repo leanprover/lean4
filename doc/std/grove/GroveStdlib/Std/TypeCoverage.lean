@@ -46,8 +46,7 @@ def notStandardLibrary : Array Lean.Name := #[
   ``Std.Sat.AIG.LawfulVecOperator, ``Std.Sat.AIG.RefVec.LawfulMapOperator,
   ``Std.Sat.AIG.RefVec.MapTarget, ``Std.Sat.AIG.RefVec.LawfulZipOperator,
   ``Std.Sat.AIG.RefVec.IfInput,
-  ``Std.Tactic.BVDecide.Gate, ``Std.Tactic.BVDecide.BoolExpr, ``Std.Tactic.BVDecide.BoolExpr.Sat,
-  ``Std.Tactic.BVDecide.BoolExpr.Unsat, ``Std.Tactic.BVDecide.BVBit, ``Std.Tactic.BVDecide.BVBinOp,
+  ``Std.Tactic.BVDecide.Gate, ``Std.Tactic.BVDecide.BVBit, ``Std.Tactic.BVDecide.BVBinOp,
   ``Std.Tactic.BVDecide.BVUnOp, ``Std.Tactic.BVDecide.BVExpr,
   ``Std.Tactic.BVDecide.BVExpr.PackedBitVec, ``Std.Tactic.BVDecide.BVExpr.Assignment,
   ``Std.Tactic.BVDecide.BVBinPred, ``Std.Tactic.BVDecide.BVPred,
@@ -102,11 +101,6 @@ def shouldBeRenamed : Array Lean.Name := #[
   ``Std.IteratorLoop.WithWF, ``Std.Iterators.Types.Take.Rel, ``Std.Iterators.Types.Append.Rel,
   ``Std.Iterators.Types.Append.ProductiveRel, ``Std.Iterators.Types.Zip.Rel₁,
   ``Std.Iterators.Types.Zip.Rel₂, ``Std.Iterators.Types.Zip.Rel₃,
-  -- implementation of `ST`
-  ``Void,
-  -- state of synchronization primitives
-  ``Std.Notify.Consumer, ``Std.Notify.State, ``Std.CancellationToken.Consumer,
-  ``Std.CancellationToken.State, ``Std.CancellationContext.State
 ]
 
 /-- A list of types that do not need to be covered by a section. -/
@@ -129,6 +123,9 @@ def exceptionLists : Array ExceptionList := #[
     reason := "it should be moved into a `Lean` or `Internal` namespace" }
 ]
 
+def isIgnoredName (n : Name) : Bool :=
+  (`Std.Tactic).isPrefixOf n || n.components.any (fun c => c == `Lean || c == `Internal)
+
 /--
 Whether `n` is a type from `Init` or `Std` that must be covered by some section: an inductive type or
 a definition whose type has the form `∀ ..., Sort u`, excluding auxiliary, private and deprecated
@@ -137,7 +134,7 @@ declarations as well as declarations with a `Lean` or `Internal` name component.
 def needsCoverage (n : Name) (ci : ConstantInfo) : MetaM Bool := do
   unless ci matches .inductInfo .. | .defnInfo .. do return false
   if n.isInternalDetail then return false
-  if n.components.any (fun c => c == `Lean || c == `Internal) then return false
+  if isIgnoredName n then return false
   let env ← getEnv
   let some idx := env.getModuleIdxFor? n | return false
   let root := env.header.moduleNames[idx.toNat]!.getRoot

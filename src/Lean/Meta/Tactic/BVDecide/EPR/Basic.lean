@@ -81,6 +81,20 @@ public structure PredInfo where
   deriving Inhabited
 
 /--
+Information about a particular function between sorts in a many-sorted EPR problem.
+-/
+public structure FunInfo where
+  /--
+  For each of the function's arguments the sort it belongs to.
+  -/
+  argumentSorts : Array SortId
+  /--
+  The sort of the function's result.
+  -/
+  resultSort : SortId
+  deriving Inhabited
+
+/--
 A quantified fact in a many-sorted EPR problem.
 -/
 public structure QuantifiedFact where
@@ -111,6 +125,10 @@ public structure EprProblem where
   Information about the predicates participating in the problem.
   -/
   predInfo : Std.HashMap Expr PredInfo := {}
+  /--
+  Information about the functions participating in the problem.
+  -/
+  funInfo : Std.HashMap Expr FunInfo := {}
   /--
   The ground facts participating in the problem.
   -/

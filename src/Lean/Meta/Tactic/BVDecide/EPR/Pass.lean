@@ -69,9 +69,17 @@ structure DetectState where
   -/
   preds : Std.HashMap Sym.ExprPtr PredInfo := {}
   /--
+  Information about current function candidates.
+  -/
+  funs : Std.HashMap Sym.ExprPtr FunInfo := {}
+  /--
   Sort elements mentioned by the facts that are part of the problem.
   -/
   usedElements : Std.HashSet Sym.ExprPtr := {}
+  /--
+  Functions mentioned by the facts that are part of the problem.
+  -/
+  usedFuns : Std.HashSet Sym.ExprPtr := {}
   groundFacts : Array Hyp := #[]
   quantifiedFacts : Array QuantifiedFact := #[]
   /--
@@ -114,22 +122,36 @@ def registerPred (pred : Expr) (argumentSorts : Array SortId) (encoding : PredEn
   let pred ← Sym.share pred
   modify fun s => { s with preds := s.preds.insert ⟨pred⟩ { argumentSorts, encoding } }
 
+def registerFun (f : Expr) (argumentSorts : Array SortId) (resultSort : SortId) : DetectM Unit := do
+  let f ← Sym.share f
+  modify fun s => { s with funs := s.funs.insert ⟨f⟩ { argumentSorts, resultSort } }
+
 /--
-Check whether `type` is a non-dependent function of the shape `α₁ → ... → αₙ → Prop/Bool` where
-all `α` are EPR sorts.
+The codomain of a predicate or function over EPR sorts.
 -/
-def predType? (type : Expr) : DetectM (Option (Array SortId × PredEncoding)) :=
+inductive Codomain where
+  | pred (encoding : PredEncoding)
+  | sort (sort : SortId)
+
+/--
+Check whether `type` is a non-dependent function of the shape `α₁ → ... → αₙ → β` with `n > 0`
+where all `α` are EPR sorts and `β` is `Prop`, `Bool` or an EPR sort.
+-/
+def signature? (type : Expr) : DetectM (Option (Array SortId × Codomain)) :=
   go type #[]
 where
-  go (type : Expr) (acc : Array SortId) : DetectM (Option (Array SortId × PredEncoding)) := do
+  go (type : Expr) (acc : Array SortId) : DetectM (Option (Array SortId × Codomain)) := do
     match type with
-    | .sort .zero => return if acc.isEmpty then none else some (acc, .prop)
-    | .const ``Bool [] => return if acc.isEmpty then none else some (acc, .bool)
     | .forallE _ dom body _ =>
       if body.hasLooseBVars then return none
       let some sort ← getSort? dom | return none
       go body (acc.push sort)
-    | _ => return none
+    | _ =>
+      if acc.isEmpty then return none
+      match type with
+      | .sort .zero => return some (acc, .pred .prop)
+      | .const ``Bool [] => return some (acc, .pred .bool)
+      | _ => return (← getSort? type).map (acc, .sort ·)
 
 /--
 Try to identify potential candidates for EPR sorts, their elements and predicates.
@@ -137,7 +159,7 @@ Try to identify potential candidates for EPR sorts, their elements and predicate
 We say a type `α` is a potential candidate if `α : Type u` for some level `u`.
 
 We say a `p` is an EPR predicate if `p : α₁ → ... → αₙ → Prop` with `n > 0` where all `α` are
-candidates.
+candidates, and an EPR function if `p : α₁ → ... → αₙ → β` where `β` is a candidate as well.
 -/
 def processLocalDecl (decl : LocalDecl) : DetectM Unit := do
   if decl.isImplementationDetail || decl.isLet then return
@@ -146,8 +168,10 @@ def processLocalDecl (decl : LocalDecl) : DetectM Unit := do
     registerSort (← Sym.share decl.toExpr) u
   else if let some sort ← getSort? type then
     registerElement (← Sym.share decl.toExpr) sort
-  else if let some (argumentSorts, predEncoding) ← predType? type then
-    registerPred (← Sym.share decl.toExpr) argumentSorts predEncoding
+  else if let some (argumentSorts, codomain) ← signature? type then
+    match codomain with
+    | .pred encoding => registerPred (← Sym.share decl.toExpr) argumentSorts encoding
+    | .sort resultSort => registerFun (← Sym.share decl.toExpr) argumentSorts resultSort
 
 structure ScanContext where
   /--
@@ -157,13 +181,17 @@ structure ScanContext where
 
 structure ScanState where
   /--
-  Whether the analyzed fact mentions an element or predicate of a sort.
+  Whether the analyzed fact mentions an element, predicate or function of a sort.
   -/
   mentionsSort : Bool := false
   /--
   The sort elements mentioned by the analyzed fact.
   -/
   usedElements : Std.HashSet Sym.ExprPtr := {}
+  /--
+  The functions mentioned by the analyzed fact.
+  -/
+  usedFuns : Std.HashSet Sym.ExprPtr := {}
   /--
   Cache for `checkProp`.
   -/
@@ -177,7 +205,7 @@ namespace ScanM
 def markMentionsSort : ScanM Unit :=
   modify fun s => { s with mentionsSort := true }
 
-def checkTerm (e : Expr) (depth : Nat) : ScanM (Option SortId) := do
+partial def checkTerm (e : Expr) (depth : Nat) : ScanM (Option SortId) := do
   match e with
   | .bvar idx =>
     if idx < depth then return none
@@ -186,10 +214,22 @@ def checkTerm (e : Expr) (depth : Nat) : ScanM (Option SortId) := do
     return boundSorts[boundSorts.size - 1 - idx]?
   | _ =>
     let ptr : Sym.ExprPtr := ⟨e⟩
-    let some sort := (← getThe DetectState).elements[ptr]? | return none
-    markMentionsSort
-    modify fun s => { s with usedElements := s.usedElements.insert ptr }
-    return some sort
+    if let some sort := (← getThe DetectState).elements[ptr]? then
+      markMentionsSort
+      modify fun s => { s with usedElements := s.usedElements.insert ptr }
+      return some sort
+    e.withApp fun f args => do
+      let fPtr : Sym.ExprPtr := ⟨f⟩
+      let some info := (← getThe DetectState).funs[fPtr]? | return none
+      if args.size != info.argumentSorts.size then return none
+      for arg in args, sort in info.argumentSorts do
+        let some argSort ← checkTerm arg depth | return none
+        if argSort != sort then return none
+      -- The encoding requires an element for every sort.
+      if (← getThe DetectState).sorts[info.resultSort]!.elements.isEmpty then return none
+      markMentionsSort
+      modify fun s => { s with usedFuns := s.usedFuns.insert fPtr }
+      return some info.resultSort
 
 def checkEq (α lhs rhs : Expr) (depth : Nat) : ScanM Bool := do
   let some sort ← getSort? α | return false
@@ -300,11 +340,15 @@ def checkFact? (hyp : Hyp) : DetectM (Option (Array SortId)) := do
   if boundSorts.any (sorts[·]!.elements.isEmpty) then
     trace[Meta.Tactic.bv.epr] m!"Discarding fact as it mentions empty sorts: {hyp.type}"
     return none
-  let (ok, { mentionsSort, usedElements, .. }) ← ScanM.checkProp body 0 |>.run { boundSorts } |>.run {}
+  let (ok, { mentionsSort, usedElements, usedFuns, .. }) ←
+    ScanM.checkProp body 0 |>.run { boundSorts } |>.run {}
   if !ok || (boundSorts.isEmpty && !mentionsSort) then
     return none
   else
-    modify fun s => { s with usedElements := s.usedElements.union usedElements }
+    modify fun s => { s with
+      usedElements := s.usedElements.union usedElements
+      usedFuns := s.usedFuns.union usedFuns
+    }
     return some boundSorts
 where
   stripQuantifiers (type : Expr) (acc : Array SortId) : DetectM (Array SortId × Expr) := do
@@ -353,6 +397,9 @@ def assemble : DetectM DetectResult := do
   for (pred, info) in s.preds do
     if info.argumentSorts.all problem.sortInfo.contains then
       problem := { problem with predInfo := problem.predInfo.insert pred.expr info }
+  for (f, info) in s.funs do
+    if s.usedFuns.contains f then
+      problem := { problem with funInfo := problem.funInfo.insert f.expr info }
   return { problem, remainingHyps := s.remainingHyps }
 
 end DetectM
@@ -374,6 +421,10 @@ def traceProblem (problem : EprProblem) : MetaM Unit := do
     for (pred, info) in preds do
       let argumentSorts := info.argumentSorts.map fun s => (s.idx, problem.sortInfo[s]!.type)
       trace[Meta.Tactic.bv.epr] m!"predicate {pred} over {argumentSorts}"
+    let funs := problem.funInfo.toArray.qsort (·.1.lt ·.1)
+    for (f, info) in funs do
+      let sort (s : SortId) := (s.idx, problem.sortInfo[s]!.type)
+      trace[Meta.Tactic.bv.epr] m!"function {f} over {info.argumentSorts.map sort} to {sort info.resultSort}"
     for fact in problem.groundFacts do
       trace[Meta.Tactic.bv.epr] m!"ground fact: {fact.type}"
     for fact in problem.quantifiedFacts do
@@ -383,7 +434,8 @@ def detectAndEncode (g : MVarId) (hyps : Array Hyp) (symBreak : Elab.Tactic.BVDe
     Sym.SymM (Option (Array Hyp × EprBvProblem)) := g.withContext do
   let { problem, remainingHyps } ← detectEprProblem hyps
   if problem.groundFacts.isEmpty && problem.quantifiedFacts.isEmpty then return none
-  let problem ← problem.inferSorts
+  -- Sort inference does not support functions yet.
+  let problem ← if problem.funInfo.isEmpty then problem.inferSorts else pure problem
   traceProblem problem
   let bvProblem ← epr2BitVec problem g symBreak
   return some (remainingHyps, bvProblem)

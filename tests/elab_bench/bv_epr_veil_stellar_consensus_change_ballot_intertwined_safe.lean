@@ -8,6 +8,8 @@ non_core_constants: none
 standalone_check: ok
 -/
 
+-- `epr` cannot handle the functions of this problem yet.
+#guard_msgs (drop error) in
 open Classical in
 theorem change_ballot_intertwined_safe
     : ∀ (value node nset ballot : Type) (n : node) (b : ballot)

@@ -427,6 +427,9 @@ def mkSymBreakFacts (sorts : Std.HashMap SortId SortInfo)
 
 public def epr2BitVec (problem : EprProblem) (g : MVarId)
     (symBreak : Elab.Tactic.BVDecide.EprSymBreak) : Sym.SymM EprBvProblem := g.withContext do
+  unless problem.funInfo.isEmpty do
+    let funs := problem.funInfo.keys.toArray.qsort Expr.lt
+    throwError m!"EPR functions are not supported yet: {funs}"
   let sortInfo ← translateSorts problem.sortInfo
   let symBreakFacts ← mkSymBreakFacts problem.sortInfo sortInfo symBreak
   let predInfo ← translatePreds problem.predInfo sortInfo

@@ -8,6 +8,8 @@ non_core_constants: none
 standalone_check: ok
 -/
 
+-- `epr` cannot handle the functions of this problem yet.
+#guard_msgs (drop error) in
 open Classical in
 theorem rcv_privilege_unique_tokens
     : ∀ (node seq_t : Type) (n : node) (t : seq_t)

@@ -443,7 +443,7 @@ local macro "declare_bv_funs" maxArity:num : command => do
   )
   return ⟨mkNullNode (cmds.push tables)⟩
 
-declare_bv_funs 64
+declare_bv_funs 32
 
 /--
 An opaque constant used to instantiate quantifiers during MBQI checks.

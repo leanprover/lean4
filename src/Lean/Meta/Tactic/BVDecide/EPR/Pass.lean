@@ -431,8 +431,8 @@ def traceProblem (problem : EprProblem) : MetaM Unit := do
     for fact in problem.quantifiedFacts do
       trace[Meta.Tactic.bv.epr] m!"quantified fact {fact.boundSorts.map (·.idx)} : {fact.hyp.type}"
 
-def detectAndEncode (g : MVarId) (hyps : Array Hyp) (symBreak : Elab.Tactic.BVDecide.EprSymBreak) :
-    Sym.SymM (Option (Array Hyp × EprBvProblem)) := g.withContext do
+def detectAndEncode (g : MVarId) (hyps : Array Hyp) (symBreak : Elab.Tactic.BVDecide.EprSymBreak)
+    (repairStratification : Bool) : Sym.SymM (Option (Array Hyp × EprBvProblem)) := g.withContext do
   let { problem, remainingHyps } ← detectEprProblem hyps
   if problem.groundFacts.isEmpty && problem.quantifiedFacts.isEmpty then return none
   let problem ← problem.inferSorts
@@ -442,16 +442,24 @@ def detectAndEncode (g : MVarId) (hyps : Array Hyp) (symBreak : Elab.Tactic.BVDe
   of the shape `f : α → β`, `g : β → α` into `f : α₁ → β` `g : β → α₂` and thus make the problem
   stratified.
   -/
-  problem.checkStratified
+  let (problem, dropped) ←
+    if repairStratification then
+      problem.stratify
+    else
+      if let .error e ← problem.checkStratified then
+        throwError e
+      pure (problem, #[])
+  if problem.groundFacts.isEmpty && problem.quantifiedFacts.isEmpty then return none
   let bvProblem ← epr2BitVec problem g symBreak
-  return some (remainingHyps, bvProblem)
+  return some (remainingHyps ++ dropped, bvProblem)
 
 public def eprDetectPass : Pass where
   name := `eprDetectPass
   run' := do
     let g ← PreProcessM.getTargetMVarId
-    let symBreak := (← PreProcessM.getConfig).eprSymBreak
-    let some (remainingHyps, bvProblem) ← detectAndEncode g (← PreProcessM.getHyps) symBreak
+    let cfg ← PreProcessM.getConfig
+    let some (remainingHyps, bvProblem) ←
+        detectAndEncode g (← PreProcessM.getHyps) cfg.eprSymBreak cfg.eprRepairStratification
       | return false
     modify fun s => { s with hypotheses := remainingHyps, eprBvProblem := bvProblem }
     PreProcessM.addHyps bvProblem.groundFacts

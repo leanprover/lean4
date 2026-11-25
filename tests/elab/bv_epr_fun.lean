@@ -10,11 +10,6 @@ set_option trace.Meta.Tactic.bv.epr true
 -- Functions are detected in nested terms and below quantifiers, `unused` is not part of the
 -- problem as no fact mentions it.
 /--
-error: EPR problem is not stratified
-functions form a cycle between the sorts [(0, β), (1, α)]:
-  f over [(1, α)] to (0, β) in [¬P (f (g b)), ∀ (x : α), P (f x)]
-  g over [(0, β)] to (1, α) in [¬P (f (g b))]
----
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
   [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
@@ -23,6 +18,8 @@ trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] function g over [(0, β)] to (1, α)
   [Meta.Tactic.bv.epr] ground fact: ¬P (f (g b))
   [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), P (f x)
+[Meta.Tactic.bv.epr] Cutting functions [g] to stratify the problem
+[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ¬P (f (g b))
 -/
 #guard_msgs (error, trace, drop warning) in
 example (α β : Type) (a : α) (b : β) (f : α → β) (g : β → α) (unused : α → α) (P : β → Prop)
@@ -45,15 +42,14 @@ example (α β : Type) (a : α) (f : α → β) (P : β → Prop) (Q : α → Pr
 
 -- Functions can be applied to and compared with elements of their sorts.
 /--
-error: EPR problem is not stratified
-functions form a cycle between the sorts [(0, α)]:
-  f over [(0, α), (0, α)] to (0, α) in [¬f b a = b, ∀ (x : α), f x a = x]
----
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : α with elements [a, b]
   [Meta.Tactic.bv.epr] function f over [(0, α), (0, α)] to (0, α)
   [Meta.Tactic.bv.epr] ground fact: ¬f b a = b
   [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (x : α), f x a = x
+[Meta.Tactic.bv.epr] Cutting functions [f] to stratify the problem
+[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ¬f b a = b
+[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ∀ (x : α), f x a = x
 -/
 #guard_msgs (error, trace, drop warning) in
 example (α : Type) (a b : α) (f : α → α → α) (h1 : ∀ x, f x a = x) (h2 : f b a ≠ b) : False := by
@@ -81,10 +77,6 @@ example (α : Type) (a b : α) (f : α → α) (P Q : α → Prop) (h1 : f a = b
 -- A naked quantified variable in a positive equality with a function application prevents
 -- splitting.
 /--
-error: EPR problem is not stratified
-functions form a cycle between the sorts [(0, α)]:
-  f over [(0, α)] to (0, α) in [∀ (x : α), f x = x]
----
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : α with elements [a, b]
   [Meta.Tactic.bv.epr] predicate P over [(0, α)]
@@ -93,6 +85,8 @@ trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] ground fact: P a
   [Meta.Tactic.bv.epr] ground fact: Q b
   [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (x : α), f x = x
+[Meta.Tactic.bv.epr] Cutting functions [f] to stratify the problem
+[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ∀ (x : α), f x = x
 -/
 #guard_msgs (error, trace, drop warning) in
 example (α : Type) (a b : α) (f : α → α) (P Q : α → Prop) (h1 : ∀ x, f x = x) (h2 : P a)

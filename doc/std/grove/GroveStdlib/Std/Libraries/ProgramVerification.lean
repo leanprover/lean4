@@ -22,11 +22,11 @@ def programVerification : Section where
     ``Std.Do.PredTrans, ``Std.Do.PredTrans.le, ``Std.Do.WP, ``Std.Do.WPMonad, ``Std.Do.WPSound,
     ``Std.Do.Triple, ``List.Cursor, ``Std.Do.Invariant, ``Std.Do.StringInvariant,
     ``Std.Do.StringSliceInvariant, ``Std.Do.WhileInvariant, ``Std.Do.WhileVariant,
-    ``Std.WP.Assertion, ``Std.WP.Assertion.NondetFun, ``Std.WP.WP, ``Std.WP.EStackEnd,
-    ``Std.WP.ToEStack, ``Std.WP.Triple, ``Std.WP.WPMonad, ``Std.WP.LawfulWPMonadAttach,
-    ``Std.WP.WPConjunctive, ``Std.WP.WP.Frames, ``Std.WP.Invariant, ``Std.WP.StringInvariant,
-    ``Std.WP.StringSliceInvariant, ``Std.WP.RepeatInvariant, ``Std.WP.WhileInvariant,
-    ``Std.WP.Variant, ``Std.WP.Variant.γ, ``Std.WP.Variant.rel, ``Std.WP.EPostSlot
+    ``Std.WP.Assertion.NondetFun, ``Std.WP.WP, ``Std.WP.EStackEnd, ``Std.WP.ToEStack,
+    ``Std.WP.Triple, ``Std.WP.LawfulWPMonadAttach, ``Std.WP.WP.Frames, ``Std.WP.Invariant,
+    ``Std.WP.StringInvariant, ``Std.WP.StringSliceInvariant, ``Std.WP.RepeatInvariant,
+    ``Std.WP.WhileInvariant, ``Std.WP.Variant, ``Std.WP.Variant.γ, ``Std.WP.Variant.rel,
+    ``Std.WP.EPostSlot
   ]
 
 end GroveStdlib.Std.Libraries

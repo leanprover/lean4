@@ -25,8 +25,7 @@ def notStandardLibrary : Array Lean.Name := #[
   -- runtime
   ``NonScalar, ``PNonScalar,
   -- `ShareCommon`
-  ``ShareCommon.Object, ``ShareCommon.StateFactoryImpl, ``ShareCommon.StateFactoryImpl.Map,
-  ``ShareCommon.StateFactoryImpl.Set, ``ShareCommon.StateFactory, ``ShareCommon.StateFactoryBuilder,
+  ``ShareCommon.StateFactory, ``ShareCommon.StateFactoryBuilder,
   ``ShareCommon.StateFactoryBuilder.Map, ``ShareCommon.StateFactoryBuilder.Set, ``ShareCommon.State,
   ``MonadShareCommon, ``ShareCommonT, ``ShareCommonM,
   -- `bv_decide`
@@ -46,34 +45,8 @@ def notStandardLibrary : Array Lean.Name := #[
   ``Std.Sat.AIG.LawfulVecOperator, ``Std.Sat.AIG.RefVec.LawfulMapOperator,
   ``Std.Sat.AIG.RefVec.MapTarget, ``Std.Sat.AIG.RefVec.LawfulZipOperator,
   ``Std.Sat.AIG.RefVec.IfInput,
-  ``Std.Tactic.BVDecide.Gate, ``Std.Tactic.BVDecide.BVBit, ``Std.Tactic.BVDecide.BVBinOp,
-  ``Std.Tactic.BVDecide.BVUnOp, ``Std.Tactic.BVDecide.BVExpr,
-  ``Std.Tactic.BVDecide.BVExpr.PackedBitVec, ``Std.Tactic.BVDecide.BVExpr.Assignment,
-  ``Std.Tactic.BVDecide.BVBinPred, ``Std.Tactic.BVDecide.BVPred,
-  ``Std.Tactic.BVDecide.BVPred.ExprPair, ``Std.Tactic.BVDecide.BVLogicalExpr,
-  ``Std.Tactic.BVDecide.BVLogicalExpr.Sat, ``Std.Tactic.BVDecide.BVLogicalExpr.Unsat,
-  ``Std.Tactic.BVDecide.BVPred.GetLsbDTarget, ``Std.Tactic.BVDecide.BVExpr.bitblast.BVVar,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.TwoPowShiftTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.AppendTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.ReplicateTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.ExtractTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderInput,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.FullAdderOutput,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.blastShiftLeft.TwoPowShiftTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.OverflowInput,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.blastUdiv.ShiftConcatInput,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.blastUdiv.BlastDivSubtractShiftOutput,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.blastUdiv.BlastUdivOutput,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.ExtractAndExtendBitTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.blastExtractAndExtendTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.blastCpopLayerTarget,
-  ``Std.Tactic.BVDecide.BVExpr.bitblast.blastCpopTreeTarget, ``Std.Tactic.BVDecide.BVExpr.Cache.Key,
-  ``Std.Tactic.BVDecide.BVExpr.Cache, ``Std.Tactic.BVDecide.BVExpr.WithCache,
-  ``Std.Tactic.BVDecide.BVExpr.Return, ``Std.Tactic.BVDecide.Return,
-  ``Std.Tactic.BVDecide.BVExpr.Cache.Inv, ``Std.Tactic.BVDecide.LRAT.Action,
-  ``Std.Tactic.BVDecide.LRAT.IntAction,
   -- `mvcgen` and the `Std.Do` proof mode
-  ``Std.Tactic.Do.MGoalEntails, ``Std.Tactic.Do.MGoalHypMarker, ``Std.Do.SPred.Tactic.tautological,
+  ``Std.Do.SPred.Tactic.tautological,
   ``Std.Do.SPred.Tactic.PropAsSPredTautology, ``Std.Do.SPred.Tactic.IsPure,
   ``Std.Do.SPred.Tactic.IsAnd, ``Std.Do.SPred.Tactic.SimpAnd, ``Std.Do.SPred.Tactic.HasFrame
 ]
@@ -124,7 +97,7 @@ def exceptionLists : Array ExceptionList := #[
 ]
 
 def isIgnoredName (n : Name) : Bool :=
-  (`Std.Tactic).isPrefixOf n || n.components.any (fun c => c == `Lean || c == `Internal)
+  (`Std.Tactic).isPrefixOf n || n.iter.any (fun c => c == `Lean || c == `Internal || c == `Legacy)
 
 /--
 Whether `n` is a type from `Init` or `Std` that must be covered by some section: an inductive type or

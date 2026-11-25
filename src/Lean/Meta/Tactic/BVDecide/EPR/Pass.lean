@@ -12,6 +12,7 @@ import Lean.Meta.Sym.InstantiateMVarsS
 import Lean.Meta.Sym.InferType
 import Lean.Meta.Sym.SynthInstance
 import Lean.Meta.Tactic.BVDecide.EPR.SortInference
+import Lean.Meta.Tactic.BVDecide.EPR.Stratification
 
 /-!
 This module implements the EPR detection pass which encodes a many-sorted EPR problem in the hypotheses into
@@ -436,6 +437,12 @@ def detectAndEncode (g : MVarId) (hyps : Array Hyp) (symBreak : Elab.Tactic.BVDe
   if problem.groundFacts.isEmpty && problem.quantifiedFacts.isEmpty then return none
   let problem ← problem.inferSorts
   traceProblem problem
+  /-
+  It is crucial that we perform this check after sort inference. Sort inference may turn a cycle
+  of the shape `f : α → β`, `g : β → α` into `f : α₁ → β` `g : β → α₂` and thus make the problem
+  stratified.
+  -/
+  problem.checkStratified
   let bvProblem ← epr2BitVec problem g symBreak
   return some (remainingHyps, bvProblem)
 

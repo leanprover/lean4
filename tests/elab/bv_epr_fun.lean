@@ -10,7 +10,10 @@ set_option trace.Meta.Tactic.bv.epr true
 -- Functions are detected in nested terms and below quantifiers, `unused` is not part of the
 -- problem as no fact mentions it.
 /--
-error: EPR functions are not supported yet: [f, g]
+error: EPR problem is not stratified
+functions form a cycle between the sorts [(0, β), (1, α)]:
+  f over [(1, α)] to (0, β) in [¬P (f (g b)), ∀ (x : α), P (f x)]
+  g over [(0, β)] to (1, α) in [¬P (f (g b))]
 ---
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
@@ -42,7 +45,9 @@ example (α β : Type) (a : α) (f : α → β) (P : β → Prop) (Q : α → Pr
 
 -- Functions can be applied to and compared with elements of their sorts.
 /--
-error: EPR functions are not supported yet: [f]
+error: EPR problem is not stratified
+functions form a cycle between the sorts [(0, α)]:
+  f over [(0, α), (0, α)] to (0, α) in [¬f b a = b, ∀ (x : α), f x a = x]
 ---
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : α with elements [a, b]
@@ -78,7 +83,9 @@ example (α : Type) (a b : α) (f : α → α) (P Q : α → Prop) (h1 : f a = b
 -- A naked quantified variable in a positive equality with a function application prevents
 -- splitting.
 /--
-error: EPR functions are not supported yet: [f]
+error: EPR problem is not stratified
+functions form a cycle between the sorts [(0, α)]:
+  f over [(0, α)] to (0, α) in [∀ (x : α), f x = x]
 ---
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : α with elements [a, b]

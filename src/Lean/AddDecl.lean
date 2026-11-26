@@ -274,9 +274,11 @@ private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :
         catch ex =>
           okPromise.resolve false
           throw ex
-      let slot ← acquireKernelCheckSlot
-      let t ← BaseIO.bindTask slot fun _ =>
-        BaseIO.mapTask (t := env.uncheckedKernelEnv) fun kenv => do
+      -- The slot must be acquired only when the check can run: a check that held one while waiting
+      -- for `uncheckedKernelEnv` could keep it from a check that this environment in turn waits for.
+      let t ← BaseIO.bindTask env.uncheckedKernelEnv fun kenv => do
+        let slot ← acquireKernelCheckSlot
+        BaseIO.mapTask (t := slot) fun _ => do
           let r ← checkAct kenv
           releaseKernelCheckSlot
           return r

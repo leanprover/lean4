@@ -951,7 +951,7 @@ private:
     /* `mod` is the name of the module declaring `fn` if known, else the anonymous name. */
     const symbol_cache_entry& lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
         lean_object * k = fn.raw();
-        if (lean_is_scalar(k) || !lean_is_persistent(k))
+        if (lean_is_scalar(k) || lean_is_st(k) || !lean_is_never_freed(k))
             return lookup_symbol_core(fn, mod);
         if (!m_symbol_ptr_cache)
             m_symbol_ptr_cache = std::make_unique<symbol_ptr_cache_entry[]>(symbol_ptr_cache_size);

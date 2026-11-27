@@ -497,6 +497,7 @@ def elabSyntax (stx : Syntax) : CommandElabM Name := do
   let stxNodeKind := (← getCurrNamespace) ++ declName.getId
   let stx' ← `($[$doc?:docComment]? $[$vis?:visibility]? meta def $declName:ident : Lean.ParserDescr := ParserDescr.nodeWithAntiquot $(quote (toString declName.getId)) $(quote stxNodeKind) $val)
   withMacroExpansion stx stx' <| elabCommand stx'
+  liftCoreM <| Parser.registerParserDescr stxNodeKind
 
 def checkRuleKind (actual expected : SyntaxNodeKind) : Bool :=
   actual == expected || actual == expected ++ `antiquot

@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Parser.Basic
 public import Lean.ScopedEnvExtension
+import Lean.Util.Recognizers
 import Lean.BuiltinDocAttr
 
 public section
@@ -265,6 +266,80 @@ def ensureBinaryParserAlias (aliasName : Name) : IO Unit :=
 def ensureConstantParserAlias (aliasName : Name) : IO Unit :=
   discard $ getConstAlias parserAliasesRef aliasName
 
+/--
+The values of `ParserDescr` declarations that could be read off from their definitions. Such
+declarations are not evaluated when they are used as parsers.
+-/
+builtin_initialize parserDescrExt : MapDeclarationExtension ParserDescr ← mkMapDeclarationExtension
+
+private partial def reifyParserDescr? (env : Environment) (e : Expr) : Option ParserDescr := do
+  let e := e.consumeMData
+  let .const c _ := e.getAppFn.consumeMData | none
+  let args := e.getAppArgs.map (·.consumeMData)
+  let nat? (e : Expr) := e.rawNatLit? <|> e.nat?
+  let str? : Expr → Option String
+    | .lit (.strVal s) => some s
+    | _ => none
+  let bool? (e : Expr) :=
+    if e.isConstOf ``Bool.true then some true
+    else if e.isConstOf ``Bool.false then some false
+    else none
+  let descr? := reifyParserDescr? env
+  match c, args with
+  | ``ParserDescr.const, #[n] => return .const (← n.name?)
+  | ``ParserDescr.unary, #[n, p] => return .unary (← n.name?) (← descr? p)
+  | ``ParserDescr.binary, #[n, p₁, p₂] => return .binary (← n.name?) (← descr? p₁) (← descr? p₂)
+  | ``ParserDescr.node, #[k, prec, p] => return .node (← k.name?) (← nat? prec) (← descr? p)
+  | ``ParserDescr.trailingNode, #[k, prec, lhsPrec, p] =>
+    return .trailingNode (← k.name?) (← nat? prec) (← nat? lhsPrec) (← descr? p)
+  | ``ParserDescr.symbol, #[val] => return .symbol (← str? val)
+  | ``ParserDescr.nonReservedSymbol, #[val, includeIdent] =>
+    return .nonReservedSymbol (← str? val) (← bool? includeIdent)
+  | ``ParserDescr.unicodeSymbol, #[val, asciiVal, preserveForPP] =>
+    return .unicodeSymbol (← str? val) (← str? asciiVal) (← bool? preserveForPP)
+  | ``ParserDescr.cat, #[catName, rbp] => return .cat (← catName.name?) (← nat? rbp)
+  | ``ParserDescr.parser, #[declName] => return .parser (← declName.name?)
+  | ``ParserDescr.nodeWithAntiquot, #[name, k, p] =>
+    return .nodeWithAntiquot (← str? name) (← k.name?) (← descr? p)
+  | ``ParserDescr.sepBy, #[p, sep, psep, allowTrailingSep] =>
+    return .sepBy (← descr? p) (← str? sep) (← descr? psep) (← bool? allowTrailingSep)
+  | ``ParserDescr.sepBy1, #[p, sep, psep, allowTrailingSep] =>
+    return .sepBy1 (← descr? p) (← str? sep) (← descr? psep) (← bool? allowTrailingSep)
+  | c, #[] =>
+    -- Reference to another `ParserDescr` declaration
+    parserDescrExt.find? env c <|> do
+      let .defnInfo info ← (env.setExporting false).find? c | none
+      descr? info.value
+  | _, _ => none
+
+/--
+Records the value of the `ParserDescr` declaration `declName` of the current module in
+`parserDescrExt` if it can be read off from its definition.
+-/
+def registerParserDescr (declName : Name) : CoreM Unit := do
+  let env ← getEnv
+  if (env.getModuleIdxFor? declName).isSome || parserDescrExt.contains env declName then
+    return
+  let some (.defnInfo info) := (env.setExporting false).find? declName | return
+  unless info.type.isConstOf ``ParserDescr || info.type.isConstOf ``TrailingParserDescr do
+    return
+  if let some d := reifyParserDescr? env info.value then
+    modifyEnv (parserDescrExt.insert · declName d)
+
+private unsafe def evalParserDescrUnsafe (env : Environment) (opts : Options) (constName : Name) :
+    Except String ParserDescr :=
+  match parserDescrExt.find? env constName with
+  | some d => pure d
+  | none   => env.evalConst ParserDescr opts constName
+
+/--
+Returns the value of the declaration `constName` of type `ParserDescr` or `TrailingParserDescr`,
+evaluating the declaration only if its value was not recorded by `registerParserDescr`.
+-/
+@[implemented_by evalParserDescrUnsafe]
+opaque evalParserDescr (env : Environment) (opts : Options) (constName : Name) :
+    Except String ParserDescr
+
 unsafe def mkParserOfConstantUnsafe (env : Environment) (opts : Options) (constName : Name)
     (compileParserDescr : ParserDescr → Except String Parser) : Except String (Bool × Parser) := do
   match env.find? constName with
@@ -278,11 +353,11 @@ unsafe def mkParserOfConstantUnsafe (env : Environment) (opts : Options) (constN
       let p ← env.evalConst Parser opts constName
       pure ⟨true, p⟩
     | Expr.const `Lean.ParserDescr _ =>
-      let d ← env.evalConst ParserDescr opts constName
+      let d ← evalParserDescr env opts constName
       let p ← compileParserDescr d
       pure ⟨true, p⟩
     | Expr.const `Lean.TrailingParserDescr _ =>
-      let d ← env.evalConst TrailingParserDescr opts constName
+      let d ← evalParserDescr env opts constName
       let p ← compileParserDescr d
       pure ⟨false, p⟩
     | _ => throw s!"unexpected parser type at `{constName}` (`ParserDescr`, `TrailingParserDescr`, `Parser` or `TrailingParser` expected)"
@@ -613,6 +688,7 @@ private def ParserAttribute.add (_attrName : Name) (catName : Name) (declName : 
   let prio ← Attribute.Builtin.getPrio stx
   let env ← getEnv
   let categories := (parserExtension.getState env).categories
+  registerParserDescr declName
   let p ← mkParserOfConstant categories declName
   let leading    := p.1
   let parser     := p.2

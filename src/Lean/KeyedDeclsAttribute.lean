@@ -52,6 +52,11 @@ structure Def (γ : Type) where
   /-- Convert `Syntax` into a `Key`, the default implementation expects an identifier. -/
   evalKey (builtin : Bool) (stx : Syntax) : AttrM Key := evalIdentKey stx
   onAdded (builtin : Bool) (declName : Name) (key : Key) : AttrM Unit := pure ()
+  /--
+  Returns the value of the declaration `declName` if it is given by data in the environment, in
+  which case the declaration is not evaluated and does not need to have type `valueTypeName`.
+  -/
+  valueOfDecl? (env : Environment) (declName : Name) : Option γ := none
   deriving Inhabited
 
 structure OLeanEntry where
@@ -122,6 +127,8 @@ protected unsafe def init {γ} (df : Def γ) (attrDeclName : Name := by exact de
     mkInitial    := return mkStateOfTable (← tableRef.get)
     ofOLeanEntry := fun _ entry => do
       let ctx ← read
+      if let some f := df.valueOfDecl? ctx.env entry.declName then
+        return { toOLeanEntry := entry, value := f, isBuiltin := false }
       match ctx.env.evalConstCheck γ ctx.opts df.valueTypeName entry.declName with
       | Except.ok f     => return { toOLeanEntry := entry, value := f, isBuiltin := false }
       | Except.error ex => throw (IO.userError ex)
@@ -163,7 +170,9 @@ protected unsafe def init {γ} (df : Def γ) (attrDeclName : Name := by exact de
       let key ← df.evalKey false stx
       match IR.getSorryDep (← getEnv) declName with
       | none =>
-        let val ← evalConstCheck γ df.valueTypeName declName
+        let val ← match df.valueOfDecl? (← getEnv) declName with
+          | some val => pure val
+          | none     => evalConstCheck γ df.valueTypeName declName
         ext.add { key := key, declName := declName, value := val, isBuiltin := true } attrKind
         df.onAdded false declName key
       | _ =>
@@ -172,6 +181,17 @@ protected unsafe def init {γ} (df : Def γ) (attrDeclName : Name := by exact de
     applicationTime := AttributeApplicationTime.afterCompilation
   }
   pure { defn := df, tableRef := tableRef, ext := ext }
+
+/--
+Tags `declName` with `[attr key]`, where the value of `declName` is given by
+`attr.defn.valueOfDecl?`.
+-/
+def addValueOfDecl (attr : KeyedDeclsAttribute γ) (declName : Name) (key : Key)
+    (attrKind : AttributeKind) : AttrM Unit := do
+  let some value := attr.defn.valueOfDecl? (← getEnv) declName
+    | throwError "Cannot add attribute `[{attr.defn.name}]`: No value for `{.ofConstName declName}` found"
+  attr.ext.add { key, declName, value, isBuiltin := true } attrKind
+  attr.defn.onAdded false declName key
 
 /-- Retrieve entries tagged with `[attr key]` or `[builtinAttr key]`. -/
 def getEntries {γ} (attr : KeyedDeclsAttribute γ) (env : Environment) (key : Name) : List (AttributeEntry γ) :=
@@ -189,3 +209,109 @@ def getValues {γ} (attr : KeyedDeclsAttribute γ) (env : Environment) (key : Na
 end KeyedDeclsAttribute
 
 end Lean
+
+namespace Lean.Elab
+
+/--
+Syntax tree with numbered holes that can be stored in `.olean` files. It serves as a syntax
+quotation that is matched and instantiated without generating code: `matchSyntax?` follows the
+semantics of quotation patterns and `instantiate` those of quotation terms.
+-/
+inductive SyntaxTemplate where
+  /-- Hole standing for the variable with the given index. -/
+  | var (idx : Nat)
+  | atom (val : String)
+  /--
+  Identifier. If `hygienic` is set, `instantiate` adds the current macro scope to `val`.
+  `preresolved` holds the resolutions of `val` at the declaration of the template.
+  -/
+  | ident (rawVal : String) (val : Name) (preresolved : List Syntax.Preresolved) (hygienic : Bool)
+  | node (kind : SyntaxNodeKind) (args : Array SyntaxTemplate)
+  deriving Inhabited
+
+namespace SyntaxTemplate
+
+partial def matchCore (vars : Array Syntax) : SyntaxTemplate → Syntax → Option (Array Syntax)
+  | .var idx, stx => some (vars.setIfInBounds idx stx)
+  | .atom _, _ => some vars
+  | .ident _ val .., stx => if stx.matchesIdent val then some vars else none
+  | .node kind args, stx =>
+    if kind == `patternIgnore then
+      some vars
+    else if isLitKind kind then
+      match args.toList with
+      | [.atom val] => if stx.matchesLit kind val then some vars else none
+      | _ => none
+    else if (if kind == nullKind then stx.matchesNull args.size else stx.isOfKind kind) then
+      args.size.foldM (init := vars) fun i _ vars => matchCore vars args[i] (stx.getArg i)
+    else
+      none
+
+/--
+Matches `stx` against the template like a quotation pattern would and returns the syntax trees
+matched by the variables `0, ..., numVars - 1`.
+-/
+def matchSyntax? (t : SyntaxTemplate) (stx : Syntax) (numVars : Nat) : Option (Array Syntax) :=
+  matchCore (.replicate numVars .missing) t stx
+
+/--
+Returns the syntax tree described by the template like a quotation term would, where `info` is the
+source info of all new nodes and `mainModule` and `scp` make up the macro scope of hygienic
+identifiers.
+-/
+partial def instantiate (info : SourceInfo) (mainModule : Name) (scp : MacroScope)
+    (vars : Array Syntax) : SyntaxTemplate → Syntax
+  | .var idx => vars[idx]!
+  | .atom val => .atom info val
+  | .ident rawVal val preresolved hygienic =>
+    .ident info rawVal.toRawSubstring' (if hygienic then addMacroScope mainModule val scp else val) preresolved
+  | .node kind args => .node info kind (args.map (instantiate info mainModule scp vars))
+
+end SyntaxTemplate
+
+/-- The data of a `notation` command whose macro and unexpander need no generated code. -/
+structure NotationRule where
+  /-- Number of variables of the notation. -/
+  numVars : Nat
+  /-- The syntax of the notation. -/
+  pat : SyntaxTemplate
+  /-- The expansion of the notation. -/
+  rhs : SyntaxTemplate
+  /--
+  The arguments of the application of a constant that the expansion consists of, if it can be
+  unexpanded into the notation.
+  -/
+  unexpandArgs? : Option (Array SyntaxTemplate)
+  deriving Inhabited
+
+/-- Maps the parser declaration of a `notation` command to its rule. -/
+builtin_initialize notationRuleExt : MapDeclarationExtension NotationRule ←
+  mkMapDeclarationExtension
+
+/-- The macro of a `notation` command. -/
+def NotationRule.expand (rule : NotationRule) : Macro := fun stx => do
+  let some vars := rule.pat.matchSyntax? stx rule.numVars
+    | Macro.throwUnsupported
+  let info ← MonadRef.mkInfoFromRefPos
+  let scp ← getCurrMacroScope
+  let mainModule ← MonadQuotation.getContext
+  return rule.rhs.instantiate info mainModule scp vars
+
+/-- The app unexpander of a `notation` command with expansion `c args*`. -/
+def NotationRule.unexpand (rule : NotationRule) (args : Array SyntaxTemplate) :
+    PrettyPrinter.Unexpander := fun stx => do
+  let mut f := stx
+  let mut vars := .replicate rule.numVars .missing
+  unless args.isEmpty do
+    unless stx.isOfKind `Lean.Parser.Term.app && stx[1].matchesNull args.size do
+      throw ()
+    f := stx[0]
+    let some vars' := (SyntaxTemplate.node nullKind args).matchSyntax? stx[1] rule.numVars
+      | throw ()
+    vars := vars'
+  unless f.isIdent do
+    throw ()
+  -- The reference is the function instead of the entire application
+  return rule.pat.instantiate (.fromRef f) .anonymous 0 vars
+
+end Lean.Elab

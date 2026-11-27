@@ -112,8 +112,10 @@ opaque evalSyntaxConstant (env : Environment) (opts : Options) (constName : Name
 
 /-- safety: requires that `mkConst typeName _` and `γ` are definitionally equal -/
 unsafe def mkElabAttribute (γ) (attrBuiltinName attrName : Name) (parserNamespace : Name) (typeName : Name) (kind : String)
-    (attrDeclName : Name := by exact decl_name%) : IO (KeyedDeclsAttribute γ) :=
+    (attrDeclName : Name := by exact decl_name%)
+    (valueOfDecl? : Environment → Name → Option γ := fun _ _ => none) : IO (KeyedDeclsAttribute γ) :=
   KeyedDeclsAttribute.init {
+    valueOfDecl?
     builtinName   := attrBuiltinName
     name          := attrName
     descr         := kind ++ " elaborator"
@@ -133,6 +135,7 @@ unsafe def mkElabAttribute (γ) (attrBuiltinName attrName : Name) (parserNamespa
 
 unsafe def mkMacroAttributeUnsafe (ref : Name) : IO (KeyedDeclsAttribute Macro) :=
   mkElabAttribute Macro `builtin_macro `macro Name.anonymous `Lean.Macro "macro" ref
+    (valueOfDecl? := fun env declName => notationRuleExt.find? env declName |>.map (·.expand))
 
 @[implemented_by mkMacroAttributeUnsafe]
 opaque mkMacroAttribute (ref : Name) : IO (KeyedDeclsAttribute Macro)

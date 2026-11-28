@@ -106,16 +106,18 @@ info: Lean.Expr.app
 #guard_msgs in
 #eval Transform.transform (toExpr 0)
 
-/-- info: Lean.Expr.proj (Lean.Name.mkNum `«» 4) 0 (Lean.Expr.bvar 1) -/
+/--
+info: Lean.Expr.mdata
+  { entries := [(Lean.Name.anonymous, Lean.DataValue.ofString ""),
+                (Lean.Name.anonymous, Lean.DataValue.ofBool true),
+                (Lean.Name.anonymous, Lean.DataValue.ofString "M")] }
+  (Lean.Expr.lam Lean.Name.anonymous (Lean.Expr.sort (Lean.Level.zero)) (Lean.Expr.bvar 0) (Lean.BinderInfo.default))
+-/
 #guard_msgs in
 #eval show IO Expr from do
-  IO.setRandSeed 523 -- make it deterministic
-  repeat
-    try
-      let res ← GenRandom.random Expr
-      return res
-    catch _ =>
-      pure ()
+  -- make it deterministic
+  IO.setRandSeed 1022031
+  GenRandom.random Expr
 
 /-- info: Literal.natVal 0 -/
 #guard_msgs in

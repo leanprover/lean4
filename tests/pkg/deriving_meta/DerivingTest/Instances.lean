@@ -97,7 +97,8 @@ instance [GenRandom α] : GenRandom (Array α) where
     Array.ofFnM fun _ : Fin len => GenRandom.random α
 
 instance : GenRandom Char where
-  random := return Char.ofOrdinal (← GenRandom.random _)
+  -- limit to ascii
+  random := return Char.ofNat ((← GenRandom.random (Fin 95)) + 32)
 
 instance : GenRandom String where
   random := return String.ofList (← GenRandom.random (Array Char)).toList

@@ -305,6 +305,9 @@ theorem admissible_pi (P : α → β → Prop)
   (hadm₁ : ∀ y, admissible (fun x => P x y)) : admissible (fun x => ∀ y, P x y) :=
     fun c hchain h y => hadm₁ y c hchain fun x hx => h x hx y
 
+theorem admissible_rel_left (y : α) : admissible (fun x => x ⊑ y) :=
+  fun _ hchain h => csup_le hchain h
+
 end admissibility
 
 section lattice_fix
@@ -515,6 +518,20 @@ theorem fix_induct {f : α → α} (hf : monotone f)
   induction hiterates with
   | @step x hiter ih => apply h x ih
   | @sup c hchain hiter ih => apply hadm c hchain ih
+
+/--
+A strengthening of `fix_induct`: the induction step may additionally assume that the approximation
+lies below the fixpoint.
+
+This is intended to be used in the construction of `partial_fixpoint`, and not meant to be used otherwise.
+-/
+theorem fix_strong_induct {f : α → α} (hf : monotone f)
+    (motive : α → Prop) (hadm: admissible motive)
+    (h : ∀ x, x ⊑ fix f hf → motive x → motive (f x)) : motive (fix f hf) := by
+  refine (fix_induct hf (fun x => x ⊑ fix f hf ∧ motive x)
+    (admissible_and _ _ (admissible_rel_left _) hadm) ?_).2
+  intro x ⟨hle, ih⟩
+  exact ⟨rel_trans (hf _ _ hle) (rel_of_eq (fix_eq hf).symm), h x hle ih⟩
 
 end fix
 
@@ -1023,6 +1040,12 @@ theorem Option.admissible_eq_some (P : Prop) (y : α) :
     admissible (fun (x : Option α) => x = some y → P) := by
   change admissible fun x : FlatOrder none => x = .mk _ (some y) → P
   apply admissible_flatOrder; simp
+
+theorem Option.eq_some_of_rel {x y : Option α} {r : α} (h : x ⊑ y) (hx : x = some r) :
+    y = some r := by
+  cases h with
+  | bot => cases hx
+  | refl => exact hx
 
 instance [inst : ∀ α, PartialOrder (m α)] : PartialOrder (ExceptT ε m α) := inst _
 instance [inst : ∀ α, CCPO (m α)] : CCPO (ExceptT ε m α) := inst _

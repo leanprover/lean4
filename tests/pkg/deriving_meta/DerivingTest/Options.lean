@@ -1,6 +1,7 @@
 module
 
 public import DerivingTest.Instances
+public import DerivingTest.Instances
 public import Lean.Declaration
 import all DerivingTest.Handlers -- for the `Secret` type class
 
@@ -179,11 +180,11 @@ deriving instance ToData for UsesDuplicate
 
 /-- info: Data.nat 1 -/
 #guard_msgs in
-#eval ToData.convert { dup := {} : UsesDuplicate Nat }
+#reduce ToData.convert { dup := {} : UsesDuplicate Nat }
 
 /-- info: Data.nat 1 -/
 #guard_msgs in
-#eval ToData.convert { : Duplicate Nat }
+#reduce ToData.convert { : Duplicate Nat }
 
 /-!
 You can disable the errors using `deriving.strict false` to keep the complex hypotheses; but other

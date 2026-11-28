@@ -12,8 +12,8 @@ open Lean Meta Elab Command Deriving
 Here we define deriving handlers that are not implemented correctly or don't work because of
 current limitations, to test error messages.
 
-We run them directly here instead of using the `deriving` syntax because then the tests would need
-to live in a different files than the handlers.
+We run them directly here instead of using the `deriving` syntax because otherwise the tests would
+need to live in a different file than the handlers.
 -/
 
 /-!

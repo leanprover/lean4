@@ -970,14 +970,15 @@ theorem flat_csup_eq (c : FlatOrder b → Prop) (hchain : chain c) :
   · apply flat_csup_is_sup _ hchain
   · apply CCPO.csup_spec
 
-theorem admissible_flatOrder (P : FlatOrder b → Prop) (hnot : P (.mk b b)) : admissible P := by
+theorem admissible_flatOrder (P : FlatOrder b → Prop) (hnot : P b) : admissible P := by
   intro c hchain h
   by_cases h' : ∃ (x : FlatOrder b), c x ∧ x ≠ b
   · simp [← flat_csup_eq, flat_csup, h']
     apply Classical.some_spec₂ (q := (P ·))
     intro x ⟨hcx, hneb⟩
     apply h x hcx
-  · simp [← flat_csup_eq, flat_csup, h', hnot]
+  · simp [← flat_csup_eq, flat_csup, h']
+    exact hnot
 
 end flat_order
 
@@ -1021,8 +1022,8 @@ instance : MonoBind Option where
 
 theorem Option.admissible_eq_some (P : Prop) (y : α) :
     admissible (fun (x : Option α) => x = some y → P) := by
-  change admissible fun x : FlatOrder none => x = .mk _ (some y) → P
-  apply admissible_flatOrder; simp
+  apply admissible_flatOrder (b := none)
+  nofun
 
 instance [inst : ∀ α, PartialOrder (m α)] : PartialOrder (ExceptT ε m α) := inst _
 instance [inst : ∀ α, CCPO (m α)] : CCPO (ExceptT ε m α) := inst _

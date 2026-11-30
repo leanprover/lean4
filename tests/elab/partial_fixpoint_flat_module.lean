@@ -50,7 +50,7 @@ theorem collatz_ok_zero (n k : Nat) (h : collatz n = .ok k) : k = 0 → n ≤ 1 
     exact admissible_pi_apply (P := fun n (x : M Nat) => ∀ k, x = .ok k → k = 0 → n ≤ 1)
       (fun n => admissible_pi _ (fun k => M.admissible_eq_ok _ k))
   case step =>
-    intro f _ n k h hk
+    intro f _ _ n k h hk
     simp only at h
     split at h
     · assumption

@@ -3,8 +3,8 @@ import Lean.Level
 open Lean Level
 
 instance : Coe Name Level := ⟨Level.param⟩
-instance : HAdd Level Nat Level := ⟨fun l n => n.repeat Level.succ l⟩
-instance : HAdd Name Nat Level := ⟨fun l n => n.repeat Level.succ l⟩
+instance : HAdd Level Nat Level := ⟨fun l n => n.iterate Level.succ l⟩
+instance : HAdd Name Nat Level := ⟨fun l n => n.iterate Level.succ l⟩
 
 #guard isEquiv (max `a `b) (max `b `a)
 #guard isEquiv (max 0 `a) `a

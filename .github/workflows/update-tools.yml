@@ -1,0 +1,53 @@
+name: Update bundled tools
+
+# Opens (or refreshes) a PR that bumps the bundled external tools to their latest upstream
+# versions, one commit per tool. See `script/update-tools.py`.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # Mondays 06:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: update-tools
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-tools:
+    runs-on: ubuntu-latest
+    if: github.repository == 'leanprover/lean4'
+    env:
+      # TODO: PRs opened with `github.token` do not trigger CI. Provide a token that does as
+      # `UPDATE_TOOLS_TOKEN`.
+      GH_TOKEN: ${{ secrets.UPDATE_TOOLS_TOKEN || github.token }}
+      BRANCH: update-tools
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          token: ${{ env.GH_TOKEN }}
+      - name: Configure git
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Update tools and open or update PR
+        run: |
+          base=$(git rev-parse HEAD)
+          script/update-tools.py -a
+          if [ "$(git rev-parse HEAD)" = "$base" ]; then
+            exit 0
+          fi
+          body="This PR updates the bundled external tools to their latest upstream versions."$'\n\n'
+          for c in $(git rev-list --reverse "$base..HEAD"); do
+            body+="* $(git log -1 --format=%s "$c" | sed 's/^chore: //')"$'\n'
+          done
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          title="chore: update bundled tools"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --title "$title" --body "$body" --add-label release-ci
+          else
+            gh pr create --head "$BRANCH" --base "$GITHUB_REF_NAME" --title "$title" --body "$body" --label release-ci
+          fi

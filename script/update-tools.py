@@ -8,7 +8,7 @@ Run from anywhere inside the repository:
     script/update-tools.py lean4lean nanoda
     script/update-tools.py -a
 
-Release lookups use `GITHUB_TOKEN`, else `gh auth token`, else no authentication.
+Release lookups use `GITHUB_TOKEN`, else `GH_TOKEN`, else `gh auth token`, else no authentication.
 """
 
 import argparse

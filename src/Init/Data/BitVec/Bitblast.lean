@@ -2700,7 +2700,7 @@ private theorem parPreSumAux_cast {x : BitVec (l * w)} {acc : BitVec w} (h : l *
   | zero => rfl
   | succ n ih => simp [parPreSumAux_succ, ih, extractLsb'_cast]
 
-/-- The population count of `x` is the parallel prefix sum of its bits, each extended to `w` bits. -/
+/-- `x.cpop` is the parallel prefix sum of the bits of `x`, each extended to `w` bits. -/
 theorem cpop_eq_parPreSum_extractAndExtend {x : BitVec w} :
     x.cpop = (x.extractAndExtend w).parPreSum w := by
   unfold parPreSum

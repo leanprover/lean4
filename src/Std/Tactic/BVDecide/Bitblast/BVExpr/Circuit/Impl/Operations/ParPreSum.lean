@@ -194,24 +194,30 @@ structure ParPreSumTarget (aig : AIG α) (l : Nat) where
 /-- Zero-extend the input to the closest multiple of `l`, then add its `l`-long words with the
   parallel-prefix-sum circuit. -/
 def blastParPreSum (aig : AIG α) (target : ParPreSumTarget aig l) : AIG.RefVecEntry α l :=
-  let ⟨x⟩ := target
+  let x := target.inner
   if hl : l = 0 then
     ⟨aig, blastConst aig (w := l) 0⟩
-  else if hle : w ≤ l then
-    blastZeroExtend aig ⟨w, x⟩
-  else if hmod : 0 < w % l then
-    let diff := l - (w % l)
-    let len := (w + diff) / l
-    have hmodeq : (w + diff) % l = 0 := Nat.add_sub_mod_mod_eq_zero w (by omega)
-    have hcast : w + diff = len * l := (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm
-    let res := blastZeroExtend aig (newWidth := w + diff) ⟨w, x⟩
+  else if hle : target.w ≤ l then
+    blastZeroExtend aig ⟨target.w, x⟩
+  else if hmod : 0 < target.w % l then
+    let diff := l - (target.w % l)
+    let len := (target.w + diff) / l
+    have hmodeq : (target.w + diff) % l = 0 := Nat.add_sub_mod_mod_eq_zero target.w (by omega)
+    have hcast : target.w + diff = len * l := (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm
+    have hlen : 0 < len := Nat.pos_of_ne_zero fun h => by
+      rw [h, Nat.zero_mul] at hcast
+      omega
+    let res := blastZeroExtend aig (newWidth := target.w + diff) ⟨target.w, x⟩
     have vec : AIG.RefVec res.aig (len * l) := hcast ▸ res.vec
-    blastParPreSumTree res.aig ⟨vec, Nat.pos_of_mul_pos_right (hcast ▸ by omega)⟩
+    blastParPreSumTree res.aig ⟨vec, hlen⟩
   else
-    let len := w / l
-    have hcast : w = len * l := (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
+    let len := target.w / l
+    have hcast : target.w = len * l := (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
+    have hlen : 0 < len := Nat.pos_of_ne_zero fun h => by
+      rw [h, Nat.zero_mul] at hcast
+      omega
     have vec : AIG.RefVec aig (len * l) := hcast ▸ x
-    blastParPreSumTree aig ⟨vec, Nat.pos_of_mul_pos_right (hcast ▸ by omega)⟩
+    blastParPreSumTree aig ⟨vec, hlen⟩
 
 instance : AIG.LawfulVecOperator α ParPreSumTarget blastParPreSum where
   le_size := by

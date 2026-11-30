@@ -14,7 +14,6 @@ Author: Sofia Rodrigues
 #include <cerrno>
 #include <cstring>
 #include <string>
-#include <sys/stat.h>
 
 #endif
 
@@ -69,50 +68,6 @@ lean_obj_res mk_ssl_invalid_argument(const char* msg) {
 
 static lean_obj_res mk_ssl_eof_error() {
     return lean_io_result_mk_error(lean_mk_io_error_eof(lean_box(0)));
-}
-
-lean_obj_res mk_ssl_file_error(b_obj_arg file, const char* msg) {
-    ERR_clear_error();
-
-    const char* path = lean_string_cstr(file);
-    int errnum = 0;
-    std::string detail(msg);
-    struct stat st;
-
-    if (stat(path, &st) != 0) {
-        errnum = errno;
-    } else if (S_ISREG(st.st_mode)) {
-        FILE* probe = fopen(path, "rb");
-        if (probe == nullptr) {
-            errnum = errno;
-        } else {
-            fclose(probe);
-        }
-    } else {
-        detail += " (the path is not a regular file)";
-    }
-
-    if (errnum == ENOENT || errnum == EACCES || errnum == EPERM || errnum == ENOTDIR ||
-        errnum == ELOOP || errnum == ENAMETOOLONG || errnum == EMFILE || errnum == ENFILE ||
-        errnum == ENOMEM) {
-        return lean_io_result_mk_error(decode_io_error(errnum, file));
-    }
-
-    lean_inc(file);
-    return lean_io_result_mk_error(lean_mk_io_error_invalid_argument_file(
-        file, errnum != 0 ? errnum : EINVAL, mk_string(detail)));
-}
-
-bool rejected_by_security_level() {
-    unsigned long err = ERR_peek_last_error();
-
-    if (ERR_GET_LIB(err) != ERR_LIB_SSL) {
-        return false;
-    }
-
-    int reason = ERR_GET_REASON(err);
-    return reason == SSL_R_EE_KEY_TOO_SMALL || reason == SSL_R_CA_KEY_TOO_SMALL ||
-           reason == SSL_R_CA_MD_TOO_WEAK;
 }
 
 void take_ssl_error_reason(int* sys_errno, int* reason) {

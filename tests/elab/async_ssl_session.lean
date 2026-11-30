@@ -96,11 +96,11 @@ def serverCtx : IO Context.Server :=
   Context.Server.mk { cert := .text testCertPEM, key := .text testKeyPEM }
 
 /-- A client that does not verify the peer, for the tests that are not about identity. -/
-def clientCtx : IO Context.Client := Context.Client.mk { verifyPeer := false }
+def clientCtx : IO Context.Client := Context.Client.mk { trust := .insecureSkipVerify }
 
 /-- A client that trusts the test certificate as an anchor and verifies the peer against it. -/
 def verifyingClientCtx : IO Context.Client :=
-  Context.Client.mk { ca := some (.text testCertPEM), verifyPeer := true }
+  Context.Client.mk { trust := .only #[.text testCertPEM] }
 
 def handshakeStep (c : Session cr) (s : Session sr) : IO (Bool × Bool) := do
   let cd ← c.handshake
@@ -286,7 +286,7 @@ def testVerifyResultString : IO Unit := do
     throw <| IO.userError "verifyResultString reported 'ok' for a failed verification"
   assertGt (← bad.verifyResult) 0 "verifyResult after a failed verification"
 
-  -- `verifyPeer := false` does not stop the chain being checked, only the handshake being failed
+  -- `.insecureSkipVerify` does not stop the chain being checked, only the handshake being failed
   -- by it, so the accessor still reports the verdict rather than a blanket `ok`. Reading a `0`
   -- here as "the peer is authenticated" would be wrong twice over.
   let (unverified, _) ← mkHandshakenPair

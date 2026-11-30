@@ -6,6 +6,7 @@ Author: Sofia Rodrigues
 #pragma once
 
 #include <lean/lean.h>
+#include <cerrno>
 #include "runtime/io.h"
 #include "runtime/object.h"
 #include "runtime/openssl.h"
@@ -17,6 +18,11 @@ Author: Sofia Rodrigues
 #endif
 
 namespace lean {
+
+// For a TLS library that cannot meet Lean's policy, or a build without one.
+inline lean_obj_res mk_tls_unsupported(char const * msg) {
+    return lean_io_result_mk_error(lean_mk_io_error_unsupported_operation(ENOTSUP, mk_string(msg)));
+}
 
 #ifndef LEAN_EMSCRIPTEN
 
@@ -64,16 +70,6 @@ lean_obj_res reject_embedded_nul(b_obj_arg path);
 // appended, so its entries cannot leak into a later, unrelated diagnosis.
 lean_obj_res mk_ssl_invalid_argument(const char* msg);
 
-// Reports a failure against a path. `errnum` is the `errno` the open failed with, or 0 for a
-// failure with no OS error behind it (unparsable PEM, a key that does not match its certificate).
-lean_obj_res mk_ssl_file_error(b_obj_arg file, char const * msg, int errnum = 0);
-
-// Reports a failure against PEM material, naming the path when there is one to name.
-lean_obj_res mk_pem_error(pem_source src, char const * msg, int errnum = 0);
-
-// Whether a certificate was turned away on policy grounds rather than being unreadable as PEM.
-bool rejected_by_security_level();
-
 // Drains the OpenSSL error queue, keeping the `errno` the first `ERR_LIB_SYS` entry carries and the
 // reason code the first `ERR_LIB_SSL` entry carries. Both stay 0 when the queue holds no such entry,
 // so an entry whose own code is 0 is passed over rather than recorded.
@@ -119,20 +115,22 @@ lean_obj_res mk_ssl_input_backlog_full();
 // nothing is owed to OpenSSL and the session stays usable: the payload is simply refused.
 lean_obj_res mk_ssl_enqueue_rejected();
 
-// Runs an entry point behind the three guards every one of them needs: OpenSSL initialized before
-// any `ERR_*` call can register `atexit(OPENSSL_cleanup)` behind `OPENSSL_INIT_NO_ATEXIT`'s back,
-// an empty error queue so a stale entry cannot be read as this call's diagnosis, and no C++
-// exception escaping into Lean-generated code, which has no landing pad and would `std::terminate`.
+// Runs an entry point behind the three guards every one of them needs: OpenSSL initialized with Lean's
+// flags before any other call can initialize it with the defaults, an empty error queue so a stale
+// entry cannot be read as this call's diagnosis, and no C++ exception escaping into Lean-generated
+// code, which has no landing pad and would `std::terminate`.
 template<typename F>
 static inline lean_obj_res ssl_entry_point(F && run) {
     try {
         if (!ensure_openssl_initialized()) {
-            return lean_io_result_mk_error(lean_mk_io_user_error(mk_string("OPENSSL_init_ssl failed")));
+            ERR_clear_error();
+            return mk_tls_unsupported("could not initialize the TLS library");
         }
 
         ERR_clear_error();
         return run();
     } catch (std::exception & ex) {
+        ERR_clear_error();
         return lean_io_result_mk_error(lean_mk_io_user_error(mk_string(ex.what())));
     }
 }

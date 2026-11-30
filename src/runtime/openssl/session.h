@@ -17,10 +17,9 @@ Author: Sofia Rodrigues
 
 namespace lean {
 
-extern lean_external_class* g_ssl_session_external_class;
-void initialize_openssl_session();
-
 #ifndef LEAN_EMSCRIPTEN
+
+lean_external_class * ssl_session_class();
 
 // This object is not thread safe. Concurrent operations on the same session require external
 // synchronization (e.g. a mutex).
@@ -52,7 +51,7 @@ struct lean_ssl_session_object {
     ssl_error_state err{};
 };
 
-inline lean_object* lean_ssl_session_object_new(lean_ssl_session_object* s) { return lean_alloc_external(g_ssl_session_external_class, s); }
+inline lean_object* lean_ssl_session_object_new(lean_ssl_session_object* s) { return lean_alloc_external(ssl_session_class(), s); }
 inline lean_ssl_session_object* lean_to_ssl_session_object(lean_object* o) { return (lean_ssl_session_object*)(lean_get_external_data(o)); }
 #endif
 

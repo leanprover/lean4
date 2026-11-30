@@ -24,18 +24,16 @@ Author: Sofia Rodrigues
 
 namespace lean {
 
-lean_external_class* g_ssl_session_external_class = nullptr;
-
 #ifndef LEAN_EMSCRIPTEN
 
-static void lean_ssl_session_finalizer(void* ptr) {
-    lean_ssl_session_object* obj = (lean_ssl_session_object*)ptr;
-    SSL_free(obj->ssl);
-    delete obj;
-}
-
-void initialize_openssl_session() {
-    g_ssl_session_external_class = lean_register_external_class(lean_ssl_session_finalizer, [](void*, lean_object*) {});
+// Registered on first use, like `ssl_context_class`.
+lean_external_class * ssl_session_class() {
+    static lean_external_class * const cls = lean_register_external_class([](void * ptr) {
+        lean_ssl_session_object * obj = (lean_ssl_session_object*)ptr;
+        SSL_free(obj->ssl);
+        delete obj;
+    }, [](void *, lean_object *) {});
+    return cls;
 }
 
 // `SSL_write`, `BIO_write` and `BIO_read` all take their length as an `int`, so a `ByteArray` that
@@ -978,8 +976,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_ssl_negotiated_version(b_obj_arg ssl) {
 }
 
 #else
-
-void initialize_openssl_session() {}
 
 /* Std.Internal.SSL.Session.Server.mkImpl (ctx : @& Context.Server) : IO Session */
 extern "C" LEAN_EXPORT lean_obj_res lean_ssl_mk_server(b_obj_arg /*ctx_obj*/) {

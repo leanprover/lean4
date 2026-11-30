@@ -163,8 +163,8 @@ namespace Client
 Creates a client-side TLS session from the given context, verifying the peer against `host`.
 
 `host` is both the SNI extension sent in the `ClientHello` and the reference identity the peer's
-certificate is checked against. It is enforced only on a context created with `verifyPeer := true`,
-and it is set here rather than afterwards because SNI travels in the `ClientHello`: there is no
+certificate is checked against. It is enforced only on a context whose `trust` is not
+`.insecureSkipVerify`, and it is set here rather than afterwards because SNI travels in the `ClientHello`: there is no
 point at which a session exists and the name can still take effect.
 
 A textual IP address is accepted, bare or in the bracketed form a URI authority spells IPv6 with
@@ -193,8 +193,8 @@ Replaces the peer identity bound at construction: sets both the SNI extension fo
 has not started yet and the reference identity the certificate is verified against. Restricted to a
 client session, since a server sends no SNI and verifies no peer.
 
-Accepts the same hosts as `Session.Client.mk`, and like it is enforced only on a context created with
-`verifyPeer := true`. Both identity kinds are replaced, so a name never accumulates on top of an
+Accepts the same hosts as `Session.Client.mk`, and like it is enforced only on a context whose `trust`
+is not `.insecureSkipVerify`. Both identity kinds are replaced, so a name never accumulates on top of an
 address or the other way round. Raises `IO.Error.invalidArgument` once the handshake has started,
 since SNI travels in the `ClientHello` and could no longer take effect, and for a host this cannot
 accept at all. Those raises leave the session usable, with the identity it already had, except for
@@ -210,7 +210,7 @@ to a client session, since a server requests no certificate and so has no chain 
 
 This is a chain verdict alone, and `0` is not on its own an authenticated peer: it is also reported
 on a session that has not handshaked and on one whose certificate was never bound to a host. Read it
-together with `peerName`, which says which name matched. On a context with `verifyPeer := false` the
+together with `peerName`, which says which name matched. On a context with `.insecureSkipVerify` the
 chain is still checked but not enforced, so a non-zero code there says the handshake was allowed to
 proceed regardless.
 -/
@@ -230,7 +230,7 @@ This answers *which* name matched, which `verifyResult` cannot. It is not on its
 authentication verdict: the match is recorded before the certificate's signature, validity dates and
 name constraints are checked, so an expired certificate naming the right host still records a name.
 The peer is authenticated as `host` when this reports `some host` *and* `verifyResult` reports `0`
-*and* the context was created with `verifyPeer := true`; the last is what makes a failed chain fatal
+*and* the context's `trust` is not `.insecureSkipVerify`; the last is what makes a failed chain fatal
 rather than advisory.
 
 `none` on a session bound to a textual IP address is not a failure: a match against an `iPAddress`

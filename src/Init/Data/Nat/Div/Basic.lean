@@ -436,10 +436,10 @@ protected theorem div_mul_cancel_of_mod_eq_zero {m n : Nat} (h : m % n = 0) : m 
   rwa [h, Nat.add_zero, Nat.mul_comm] at this
 
 theorem add_sub_mod_mod_eq_zero (m : Nat) {n : Nat} (h : 0 < n) : (m + (n - m % n)) % n = 0 := by
-  have hmod : m % n + (n - m % n) = n := Nat.add_sub_of_le (Nat.le_of_lt (mod_lt m h))
   have hsplit : m + (n - m % n) = n * (m / n) + m % n + (n - m % n) := by
     rw [div_add_mod]
-  rw [hsplit, Nat.add_assoc, hmod, mul_add_mod_self_left, mod_self]
+  rw [hsplit, Nat.add_assoc, Nat.add_sub_of_le (Nat.le_of_lt (mod_lt m h)),
+    mul_add_mod_self_left, mod_self]
 
 protected theorem div_le_of_le_mul {m n : Nat} : ∀ {k}, m ≤ k * n → m / k ≤ n
   | 0, _ => by simp [Nat.div_zero, n.zero_le]

@@ -2467,11 +2467,8 @@ theorem extractLsb'_parPreSumLayer {w iterNum i oldLen : Nat} {oldLayer : BitVec
     apply extractLsb'_parPreSumLayer
     intros i hi
     by_cases hlt : i < iterNum
-    · rw [extractLsb'_cast, extractLsb'_append_eq_of_add_le]
-      · apply proof_addition
-        exact hlt
-      · rw [show i * w + w = i * w + 1 * w by omega, ← Nat.add_mul]
-        exact mul_le_mul_right w hlt
+    · rw [extractLsb'_cast, extractLsb'_append_eq_of_add_le (Nat.mul_add_le_mul_of_succ_le hlt)]
+      exact proof_addition i hlt
     · rw [extractLsb'_cast, show i = iterNum by omega, extractLsb'_append_eq_left, hop1, hop2]
 termination_by oldLen - 2 * (iterNum + 1 - 1)
 
@@ -2719,7 +2716,7 @@ theorem cpop_eq_parPreSum_extractAndExtend {x : BitVec w} :
           (by omega) (by omega) (by omega)
         omega
       rw [dite_eq_right (by omega), dite_eq_right (by simp)]
-      simp only [parPreSumAux_cast]
-      rw [Nat.mul_div_cancel _ (show 0 < w by omega), parPreSumAux_extractAndExtend_eq_cpop]
+      simp only [parPreSumAux_cast, Nat.mul_div_cancel _ (show 0 < w by omega),
+        parPreSumAux_extractAndExtend_eq_cpop]
 
 end BitVec

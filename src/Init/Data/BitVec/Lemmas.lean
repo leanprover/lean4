@@ -7180,7 +7180,7 @@ theorem toNat_cpop_not {x : BitVec w} :
 
 /-! ### Horizontal Addition -/
 
-theorem append_extractLsb'_of_lt {x : BitVec (x_len * w)} (ha : 0 < x_len) :
+theorem append_extractLsb'_of_pos {x : BitVec (x_len * w)} (ha : 0 < x_len) :
     (x.extractLsb' ((x_len - 1) * w) w ++ x.extractLsb' 0 ((x_len - 1) * w)).cast
     (by rw [Nat.sub_mul, ← Nat.add_sub_assoc (by exact Nat.mul_le_mul_right w ha)]; omega) = x := by
   ext i hi
@@ -7284,7 +7284,7 @@ theorem hAddRec_append_extractLsb' {x : BitVec (x_len * w)} (ha : 0 < x_len) :
       omega
     ((x.extractLsb' ((x_len - 1) * w) w ++ x.extractLsb' 0 ((x_len - 1) * w)).cast hcast).hAddRec x_len 0#w =
     x.extractLsb' ((x_len - 1) * w) w + (x.extractLsb' 0 ((x_len - 1) * w)).hAddRec (x_len - 1) 0#w := by
-  simp only [extractLsb'_hAddRec_of_le (k := x_len - 1) (r := x_len - 1) (by omega), append_extractLsb'_of_lt ha]
+  simp only [extractLsb'_hAddRec_of_le (k := x_len - 1) (r := x_len - 1) (by omega), append_extractLsb'_of_pos ha]
   have hsucc := hAddRec_succ (x := x) (acc := 0#w) (n := x_len - 1)
   rw [BitVec.zero_add, Nat.sub_one_add_one (by omega)] at hsucc
   rw [hsucc, hAddRec_eq, BitVec.add_comm]
@@ -7305,7 +7305,7 @@ theorem hAddRec_eq_of
   · case zero =>
     simp [show y_len = 0 by omega]
   · case succ x_len' ih =>
-    rw [hAddRec_succ, ← append_extractLsb'_of_lt (x := x) (by omega)]
+    rw [hAddRec_succ, ← append_extractLsb'_of_pos (x := x) (by omega)]
     have happ := hAddRec_append_extractLsb' (x_len := x_len' + 1) (x := x) (by omega)
     simp only [Nat.add_one_sub_one, hAddRec_succ, BitVec.zero_add] at happ
     simp only [Nat.add_one_sub_one, BitVec.zero_add, happ]
@@ -7317,8 +7317,8 @@ theorem hAddRec_eq_of
     · have hle : (y_len - 1 - 1) * w + w ≤ (y_len - 1) * w := by
         rw [show (y_len - 1 - 1) * w + w = (y_len - 1 - 1 + 1) * w by simp [Nat.add_mul]]
         exact Nat.mul_le_mul_right w (by omega)
-      rw [← append_extractLsb'_of_lt (x := y) (by omega), hAddRec_append_extractLsb' (by omega),
-          ← append_extractLsb'_of_lt (x := extractLsb' 0 ((y_len - 1) * w) y) (by omega),
+      rw [← append_extractLsb'_of_pos (x := y) (by omega), hAddRec_append_extractLsb' (by omega),
+          ← append_extractLsb'_of_pos (x := extractLsb' 0 ((y_len - 1) * w) y) (by omega),
           hAddRec_append_extractLsb' (by omega), extractLsb'_extractLsb'_of_le hle,
           extractLsb'_extractLsb'_of_le
           (by simp only [Nat.zero_add]; apply Nat.mul_le_mul_right (k := w); omega),
@@ -7349,7 +7349,7 @@ theorem hAddRec_eq_of
           have hy : y_len = 2 := by omega
           subst hx hy
           simp_all
-    · rw [← append_extractLsb'_of_lt (x := y) (by omega),
+    · rw [← append_extractLsb'_of_pos (x := y) (by omega),
           hAddRec_append_extractLsb' (by omega)]
       let tailb := extractLsb' 0 ((y_len - 1) * w) y
       specialize ih (x := taila) (y := tailb)

@@ -348,7 +348,6 @@ where
       unaryReflection innerExpr .reverse ``Std.Tactic.BVDecide.Reflect.BitVec.reverse_congr origExpr
     | BitVec.clz _ innerExpr =>
       unaryReflection innerExpr .clz ``Std.Tactic.BVDecide.Reflect.BitVec.clz_congr origExpr
-<<<<<<< HEAD:src/Lean/Elab/Tactic/BVDecide/Frontend/BVDecide/Reify.lean
     | BitVec.hAdd _ lenExpr innerExpr =>
       let some len ← getNatValue? lenExpr | return none
       let some inner ← goOrAtom innerExpr | return none
@@ -368,10 +367,8 @@ where
           innerProof
         return out
       return some ⟨len, bvExpr, origExpr, proof, expr⟩
-=======
     | BitVec.cpop _ innerExpr =>
       unaryReflection innerExpr .cpop ``Std.Tactic.BVDecide.Reflect.BitVec.cpop_congr origExpr
->>>>>>> origin:src/Lean/Meta/Tactic/BVDecide/Reflect/Reify.lean
     | _ => return none
 
   /--

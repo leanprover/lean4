@@ -52,28 +52,28 @@ instance : ToExpr (BVExpr w) where
   toTypeExpr := mkApp (mkConst ``BVExpr) (toExpr w)
 where
   go {w : Nat} : BVExpr w → Expr
-  | .var idx => mkApp2 (mkConst ``BVExpr.var) (toExpr w) (toExpr idx)
-  | .const val => mkApp2 (mkConst ``BVExpr.const) (toExpr w) (toExpr val)
-  | .bin lhs op rhs => mkApp4 (mkConst ``BVExpr.bin) (toExpr w) (go lhs) (toExpr op) (go rhs)
-  | .un op operand => mkApp3 (mkConst ``BVExpr.un) (toExpr w) (toExpr op) (go operand)
-  | .append (w := w) (l := l) (r := r) lhs rhs _ =>
-    let wExpr := toExpr w
-    let proof := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) wExpr
-    mkApp6 (mkConst ``BVExpr.append) (toExpr l) (toExpr r) wExpr (go lhs) (go rhs) proof
-  | .replicate (w' := newWidth) (w := oldWidth) w inner _ =>
-    let newWExpr := toExpr newWidth
-    let proof := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) newWExpr
-    mkApp5 (mkConst ``BVExpr.replicate) (toExpr oldWidth) newWExpr (toExpr w) (go inner) proof
-  | .extract (w := oldWidth) hi lo expr =>
-    mkApp4 (mkConst ``BVExpr.extract) (toExpr oldWidth) (toExpr hi) (toExpr lo) (go expr)
-  | .shiftLeft (m := m) (n := n) lhs rhs =>
-    mkApp4 (mkConst ``BVExpr.shiftLeft) (toExpr m) (toExpr n) (go lhs) (go rhs)
-  | .shiftRight (m := m) (n := n) lhs rhs =>
-    mkApp4 (mkConst ``BVExpr.shiftRight) (toExpr m) (toExpr n) (go lhs) (go rhs)
-  | .arithShiftRight (m := m) (n := n) lhs rhs =>
-    mkApp4 (mkConst ``BVExpr.arithShiftRight) (toExpr m) (toExpr n) (go lhs) (go rhs)
-  | .parPreSum (w := w) l expr =>
-    mkApp3 (mkConst ``BVExpr.parPreSum) (toExpr w) (toExpr l) (go expr)
+    | .var idx => mkApp2 (mkConst ``BVExpr.var) (toExpr w) (toExpr idx)
+    | .const val => mkApp2 (mkConst ``BVExpr.const) (toExpr w) (toExpr val)
+    | .bin lhs op rhs => mkApp4 (mkConst ``BVExpr.bin) (toExpr w) (go lhs) (toExpr op) (go rhs)
+    | .un op operand => mkApp3 (mkConst ``BVExpr.un) (toExpr w) (toExpr op) (go operand)
+    | .append (w := w) (l := l) (r := r) lhs rhs _ =>
+      let wExpr := toExpr w
+      let proof := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) wExpr
+      mkApp6 (mkConst ``BVExpr.append) (toExpr l) (toExpr r) wExpr (go lhs) (go rhs) proof
+    | .replicate (w' := newWidth) (w := oldWidth) w inner _ =>
+      let newWExpr := toExpr newWidth
+      let proof := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) newWExpr
+      mkApp5 (mkConst ``BVExpr.replicate) (toExpr oldWidth) newWExpr (toExpr w) (go inner) proof
+    | .extract (w := oldWidth) hi lo expr =>
+      mkApp4 (mkConst ``BVExpr.extract) (toExpr oldWidth) (toExpr hi) (toExpr lo) (go expr)
+    | .shiftLeft (m := m) (n := n) lhs rhs =>
+      mkApp4 (mkConst ``BVExpr.shiftLeft) (toExpr m) (toExpr n) (go lhs) (go rhs)
+    | .shiftRight (m := m) (n := n) lhs rhs =>
+      mkApp4 (mkConst ``BVExpr.shiftRight) (toExpr m) (toExpr n) (go lhs) (go rhs)
+    | .arithShiftRight (m := m) (n := n) lhs rhs =>
+      mkApp4 (mkConst ``BVExpr.arithShiftRight) (toExpr m) (toExpr n) (go lhs) (go rhs)
+    | .parPreSum (w := w) l expr =>
+      mkApp3 (mkConst ``BVExpr.parPreSum) (toExpr w) (toExpr l) (go expr)
 
 instance : ToExpr BVBinPred where
   toExpr x :=

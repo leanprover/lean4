@@ -2454,6 +2454,7 @@ def parPreSumTree (l : BitVec (l_length * w))
     let l_length' := (l_length + 1) / 2
     let proof_new_layer_length : 0 < l_length' := by omega
     parPreSumTree new_layer proof_new_layer_length hw
+
 /-! ### Population Count -/
 
 /-- Extract the `k`-th bit from `x` and extend it to have length `len`. -/
@@ -2598,6 +2599,11 @@ theorem hAdd_eq_parPreSum {x : BitVec w} (l : Nat) (hl : 0 < l) (hlt : l < w) :
     ext
     simp [← getLsbD_eq_getElem]
     omega
+
+/--
+  Given flattened bitvector `x : BitVec w` and a length `l : Nat`,
+  construct a parallel prefix sum circuit adding each available `l`-long word in `x`.
+-/
 def cpopRec (x : BitVec w) : BitVec w :=
   if hw : 1 < w then
     let extendedBits := x.extractAndExtend w
@@ -2948,5 +2954,40 @@ theorem cpop_eq_cpopRec {x : BitVec w} :
     · have hw : w = 0 := by omega
       subst hw
       simp [of_length_zero]
+
+private theorem hAddRec_cast {x : BitVec (l * w)} {acc : BitVec w} (h : l * w = l' * w) :
+    (x.cast h).hAddRec n acc = x.hAddRec n acc := by
+  induction n generalizing acc with
+  | zero => rfl
+  | succ n ih => simp [hAddRec_succ, ih, extractLsb'_cast]
+
+private theorem hAddRec_eq_addRecAux {x : BitVec (l * w)} {acc : BitVec w} :
+    x.hAddRec n acc = x.addRecAux n acc := by
+  induction n generalizing acc with
+  | zero => rfl
+  | succ n ih => simp [hAddRec_succ, ih]
+
+/-- The population count of `x` is the horizontal addition of its bits, each extended to `w` bits. -/
+theorem cpop_eq_hAdd_extractAndExtend {x : BitVec w} :
+    x.cpop = (x.extractAndExtend w).hAdd w := by
+  unfold hAdd
+  by_cases hw0 : w = 0
+  · exact eq_of_zero_length hw0
+  · rw [dite_eq_right hw0]
+    by_cases hw1 : w = 1
+    · subst hw1
+      rw [dite_eq_left (by omega)]
+      ext k hk
+      obtain rfl : k = 0 := by omega
+      simp [cpop_eq_cpopRec, cpopRec, ← getLsbD_eq_getElem, getLsbD_extractAndExtend,
+        getLsbD_extractAndExtendBit]
+    · have hlt : w < w * w := by
+        have := Nat.mul_lt_mul_of_lt_of_le (a := 1) (b := w) (c := w) (d := w)
+          (by omega) (by omega) (by omega)
+        omega
+      rw [dite_eq_right (by omega), dite_eq_right (by simp)]
+      simp only [hAddRec_cast]
+      rw [Nat.mul_div_cancel _ (show 0 < w by omega), hAddRec_eq_addRecAux,
+        addRecAux_extractAndExtend_eq_cpop]
 
 end BitVec

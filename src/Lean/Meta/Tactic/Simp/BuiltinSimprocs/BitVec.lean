@@ -414,6 +414,7 @@ builtin_dsimproc [simp, seval] reduceExtractLsb' (extractLsb' _ _ _) := fun e =>
   unless isSafeBitVecWidth len do return .continue
   return .done <| (← toExpr' (v.value.extractLsb' start len))
 
+set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
 /-- Simplification procedure for `hAdd` on `BitVec`s. -/
 builtin_dsimproc [simp, seval] reducehAdd (hAdd _ _) := fun e => do
   let_expr hAdd _ len v ← e | return .continue

@@ -14,6 +14,7 @@ public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Lemmas.Operations.Eq
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Lemmas.Operations.ZeroExtend
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Lemmas.Operations.Extract
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Cpop
+public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Lemmas.Operations.ParPreSum
 
 import Init.Data.BitVec.Bootstrap
 import Init.Omega
@@ -140,161 +141,6 @@ theorem denote_blastExtractAndExtend (assign : α → Bool) (aig : AIG α) (w : 
   · simp
   · exact hx
 
-theorem denote_blastCpopLayer.go (aig : AIG α) (iterNum : Nat)
-    (oldLayer : AIG.RefVec aig (len * w)) (newLayer : AIG.RefVec aig (iterNum * w))
-    (oldLayerBv : BitVec (len * w)) (hold' : 2 * (iterNum - 1) < len)
-    (hold : ∀ (idx : Nat) (hidx : idx < len * w),
-            ⟦aig, oldLayer.get idx hidx, assign⟧ = oldLayerBv.getLsbD idx)
-    (hnew : ∀ (idx : Nat) (hidx : idx < iterNum * w),
-            ⟦aig, newLayer.get idx hidx, assign⟧ =
-        (BitVec.cpopLayer (oldLayer := oldLayerBv) 0#(0 * w) (by simp; omega)).getLsbD idx) :
-    ∀ (idx : Nat) (hidx : idx < (len + 1) / 2 * w),
-      ⟦
-        (blastCpopLayer.go iterNum oldLayer newLayer hold' (by rfl)).aig,
-        (blastCpopLayer.go iterNum oldLayer newLayer hold' (by rfl)).vec.get idx hidx,
-        assign
-      ⟧ = (BitVec.cpopLayer oldLayerBv 0#(0 * w) (by omega)).getLsbD idx := by
-  intros idx hidx
-  generalize hgen : blastCpopLayer.go (outWidth := (len + 1) / 2 * w) iterNum oldLayer newLayer
-    hold' (by rfl) = res
-  unfold blastCpopLayer.go at hgen
-  split at hgen
-  · rw [← hgen]
-    simp only
-    apply denote_blastCpopLayer.go (hold' := by omega)
-    · intros idx hidx
-      rw [AIG.LawfulVecOperator.denote_mem_prefix (f := blastAppend),
-        AIG.LawfulVecOperator.denote_mem_prefix (f := blastAdd),
-        AIG.LawfulVecOperator.denote_mem_prefix (f := blastExtract),
-        AIG.LawfulVecOperator.denote_mem_prefix (f := blastExtract)]
-      simp only [RefVec.cast_cast, RefVec.get_cast, Ref.cast_eq, hold]
-      · exact (oldLayer.get idx hidx).hgate
-      all_goals
-        simp only [RefVec.cast_cast, RefVec.get_cast, Ref.cast_eq]
-        apply LawfulVecOperator.lt_size_of_lt_aig_size
-        apply Ref.hgate
-    · intros idx hidx
-      simp only [RefVec.cast_cast, denote_blastAppend, RefVec.get_cast, Ref.cast_eq]
-      split
-      · rw [AIG.LawfulVecOperator.denote_mem_prefix (f := blastAdd),
-          AIG.LawfulVecOperator.denote_mem_prefix (f := blastExtract),
-          AIG.LawfulVecOperator.denote_mem_prefix (f := blastExtract)]
-        simp only [hnew]
-        · exact (newLayer.get idx (by omega)).hgate
-        all_goals
-          apply LawfulVecOperator.lt_size_of_lt_aig_size
-          apply Ref.hgate
-      · have hiter : idx / w = iterNum := Nat.div_eq_of_lt_le (by omega) hidx
-        subst hiter
-        rw [BitVec.getLsbD_cpopLayer (oldLayer := oldLayerBv) (by intros; omega) (by omega),
-          ← Nat.div_eq_sub_mod_div (m := idx) (n := w)]
-        simp only [show idx - idx / w * w = idx % w by exact Eq.symm Nat.mod_eq_sub_div_mul]
-        apply denote_blastAdd
-        · intros idx' hidx'
-          simp only [RefVec.get_cast, Ref.cast_eq, hidx', BitVec.getLsbD_eq_getElem,
-            BitVec.getElem_extractLsb']
-          rw [AIG.LawfulVecOperator.denote_mem_prefix (f := blastExtract), denote_blastExtract]
-          · split
-            · simp [hold]
-            · case _ hnot =>
-              simp only [Nat.not_lt] at hnot
-              exact Eq.symm (BitVec.getLsbD_of_ge oldLayerBv (2 * (idx / w) * w + idx') hnot)
-          · simp [Ref.hgate]
-        · intros idx'' hidx''
-          simp only [denote_blastExtract, RefVec.get_cast, Ref.cast_eq, BitVec.getLsbD_extractLsb']
-          split
-          · rw [AIG.LawfulVecOperator.denote_mem_prefix (f := blastExtract)]
-            · simp [hold, hidx'']
-            · apply Ref.hgate
-          · case _ hnot =>
-            simp only [hidx'', decide_true, Bool.true_and, Bool.false_eq]
-            simp only [Nat.not_lt] at hnot
-            apply BitVec.getLsbD_of_ge oldLayerBv (ge := hnot)
-  · have h : iterNum = (len + 1) / 2 := by omega
-    subst h
-    rw [← hgen, hnew]
-termination_by len - iterNum * 2
-
-theorem denote_blastCpopLayer (aig : AIG α)
-    (oldLayer : AIG.RefVec aig (len * w))
-    (oldLayerBv : BitVec (len * w)) (hold' : 2 * (iterNum - 1) < len)
-    (hold : ∀ (idx : Nat) (hidx : idx < len * w),
-            ⟦aig, oldLayer.get idx hidx, assign⟧ = oldLayerBv.getLsbD idx) :
-    ∀ (idx : Nat) (hidx : idx < (len + 1) / 2 * w),
-      ⟦
-        (blastCpopLayer (outWidth := (len + 1) / 2 * w) aig ⟨oldLayer, by rfl, by omega⟩).aig,
-        (blastCpopLayer (outWidth := (len + 1) / 2 * w) aig ⟨oldLayer, by rfl, by omega⟩).vec.get idx hidx,
-        assign
-      ⟧ = (BitVec.cpopLayer oldLayerBv 0#(0 * w) (by omega)).getLsbD idx := by
-  unfold blastCpopLayer
-  dsimp only
-  intros
-  apply denote_blastCpopLayer.go
-  · exact hold
-  · simp
-
-theorem blastCpopLayer_denote_mem_prefix.go (aig : AIG α) (iterNum : Nat)  (hstart : _)
-    (hold' : 2 * (iterNum - 1) < len)
-    (oldLayer : AIG.RefVec aig (len * w)) (newLayer : AIG.RefVec aig (iterNum * w)) :
-    ⟦
-      (blastCpopLayer.go (outWidth := (len + 1) / 2 * w) iterNum oldLayer newLayer hold' (by rfl)).aig,
-      ⟨start, inv, by apply Nat.lt_of_lt_of_le; exact hstart; apply blastCpopLayer.go_le_size⟩,
-      assign
-    ⟧ = ⟦aig, ⟨start, inv, hstart⟩, assign⟧ := by
-  apply denote.eq_of_isPrefix (entry := ⟨aig, start, inv, hstart⟩)
-  apply IsPrefix.of
-  · intros
-    apply blastCpopLayer.go_decl_eq
-  · intros
-    apply blastCpopLayer.go_le_size
-
-theorem denote_blastCpopTree.go (aig : AIG α) (len : Nat)
-    (l : AIG.RefVec aig (len * w)) (h : 0 < len) (bv : BitVec (len * w))
-    (hpar : ∀ (idx : Nat) (hidx : idx < len * w), ⟦aig, l.get idx hidx, assign⟧ = bv.getLsbD idx) :
-    ∀ (idx : Nat) (hidx : idx < w),
-      ⟦
-        (blastCpopTree.go l h).aig,
-        (blastCpopTree.go l h).vec.get idx hidx,
-        assign
-      ⟧ = (BitVec.cpopTree bv).getLsbD idx := by
-  intros idx hidx
-  generalize hgen : blastCpopTree.go l h = res
-  unfold blastCpopTree.go at hgen
-  split at hgen
-  · rw [← hgen]
-    unfold BitVec.cpopTree
-    simp only [Lean.Elab.WF.paramLet, show ¬len = 0 by omega, reduceDIte, show ¬len = 1 by omega]
-    apply denote_blastCpopTree.go
-    apply denote_blastCpopLayer (iterNum := 0)
-    · simp
-      omega
-    · simp [hpar]
-  · have : len = 1 := by omega
-    subst this
-    rw [← hgen, BitVec.cpopTree]
-    simp only [Lean.Elab.WF.paramLet, Nat.succ_ne_self, reduceDIte, BitVec.getLsbD_cast]
-    rw [← hpar]
-    · congr
-      · simp
-      · apply eqRec_heq
-      · apply proof_irrel_heq
-    · omega
-termination_by len
-
-
-theorem denote_blastCpopTree (aig : AIG α) (len : Nat)
-    (l : AIG.RefVec aig (len * w)) (h : 0 < len) (bv : BitVec (len * w))
-    (hpar : ∀ (idx : Nat) (hidx : idx < len * w), ⟦aig, l.get idx hidx, assign⟧ = bv.getLsbD idx) :
-    ∀ (idx : Nat) (hidx : idx < w),
-      ⟦
-        (blastCpopTree aig ⟨l, h⟩).aig,
-        (blastCpopTree aig ⟨l, h⟩).vec.get idx hidx,
-        assign
-      ⟧ = (BitVec.cpopTree bv).getLsbD idx := by
-  unfold blastCpopTree
-  apply denote_blastCpopTree.go
-  simp [hpar]
-
 @[simp]
 public theorem denote_blastCpop (aig : AIG α) (xc : AIG.RefVec aig w) (x : BitVec w)
     (assign : α → Bool)
@@ -305,23 +151,10 @@ public theorem denote_blastCpop (aig : AIG α) (xc : AIG.RefVec aig w) (x : BitV
         (blastCpop aig xc).vec.get idx hidx,
         assign
       ⟧ = (BitVec.cpop x).getLsbD idx := by
-    generalize hgen : blastCpop aig xc = res
-    rw [BitVec.cpop_eq_cpopRec]
-    unfold blastCpop at hgen
-    split at hgen
-    · simp only at hgen
-      rw [← hgen]
-      unfold BitVec.cpopRec
-      simp only [show 1 < w by omega, reduceDIte, BitVec.cast_eq]
-      apply denote_blastCpopTree
-      apply denote_blastExtractAndExtend
-      simp [hx]
-    · unfold BitVec.cpopRec
-      split at hgen
-      · rw [← hgen]
-        simp [show w = 1 by omega, hx]
-      · rw [← hgen]
-        simp [show w = 0 by omega]
+  intro idx hidx
+  rw [BitVec.cpop_eq_hAdd_extractAndExtend]
+  exact denote_blastParPreSum _ w ⟨w, (blastExtractAndExtend aig (outWidth := w * w) ⟨xc, rfl⟩).vec⟩
+    (BitVec.extractAndExtend w x) assign (denote_blastExtractAndExtend assign aig w xc x hx) idx hidx
 
 end bitblast
 end BVExpr

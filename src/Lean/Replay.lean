@@ -195,7 +195,7 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
     -- under a different key would otherwise never be checked.
     unless n == ci.name do
       throw <| .userError s!"declaration '{ci.name}' is stored under the name '{n}'"
-  -- We skip unsafe constants, and also partial constants (later we may want to handle those).
+  -- We skip unsafe constants, and also partial constants.
   -- Dropping them from the map, not just from `remaining`, makes an `unsafe` constructor or
   -- recursor of a safe inductive type count as missing, rather than escape comparison with the
   -- one the kernel generates.

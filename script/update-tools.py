@@ -115,14 +115,19 @@ def newest_release(repo: str) -> str:
 
 @dataclass
 class Tool:
+    repo: str
     pin: Pin
     latest: Callable[[], str]
     source: str
     """Where `latest` takes the version from, used as the commit message's target."""
 
+    def compare_url(self, old: str, new: str) -> str:
+        return f"https://github.com/{self.repo}/compare/{old}...{new}"
+
 
 def branch_tool(project: str, repo: str, branch: str) -> Tool:
     return Tool(
+        repo,
         git_tag_pin(project),
         lambda: latest_commit(repo, branch),
         f"`{repo}` branch `{branch}`",
@@ -136,6 +141,7 @@ TOOLS: dict[str, Tool] = {
     "lean4lean": branch_tool("lean4lean", "nomeata/lean4lean", "no-large-elim"),
     "nanoda": branch_tool("nanoda", "nomeata/nanoda_lib", "no-large-elim"),
     "leantar": Tool(
+        "nomeata/leangz",
         Pin("CMakeLists.txt", r"^\s*set\(LEANTAR_VERSION\s+(\S+)\)\s*$"),
         lambda: newest_release("nomeata/leangz"),
         "newest `nomeata/leangz` release",
@@ -163,7 +169,10 @@ def update(name: str, commit: bool) -> bool:
     print(f"{name}: {short(old)} -> {short(new)}")
     tool.pin.write(new)
     if commit:
-        message = f"chore: update bundled {name} to {tool.source}"
+        message = (
+            f"chore: update bundled {name} to {tool.source}\n\n"
+            f"{tool.compare_url(old, new)}\n"
+        )
         git("commit", "--quiet", "--message", message, "--", tool.pin.file)
     return True
 

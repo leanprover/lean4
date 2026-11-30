@@ -42,7 +42,8 @@ jobs:
           fi
           body="This PR updates the bundled external tools to their latest upstream versions."$'\n\n'
           for c in $(git rev-list --reverse "$base..HEAD"); do
-            body+="* $(git log -1 --format=%s "$c" | sed 's/^chore: //')"$'\n'
+            # the first line of the commit body is the upstream compare URL
+            body+="* $(git log -1 --format=%s "$c" | sed 's/^chore: update bundled //') ([diff]($(git log -1 --format=%b "$c" | head -n1)))"$'\n'
           done
           git push --force origin "HEAD:refs/heads/$BRANCH"
           title="chore: update bundled tools"

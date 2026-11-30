@@ -5,27 +5,29 @@ name: Update bundled tools
 
 on:
   schedule:
-    - cron: '0 6 * * 1'  # Mondays 06:00 UTC
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
   workflow_dispatch:
 
 concurrency:
   group: update-tools
   cancel-in-progress: true
 
-permissions:
-  contents: write
-  pull-requests: write
+# Everything uses `UPDATE_TOOLS_TOKEN`, not `github.token`.
+permissions: {}
 
 jobs:
   update-tools:
     runs-on: ubuntu-latest
     if: github.repository == 'leanprover/lean4'
     env:
-      # TODO: PRs opened with `github.token` do not trigger CI. Provide a token that does as
-      # `UPDATE_TOOLS_TOKEN`.
-      GH_TOKEN: ${{ secrets.UPDATE_TOOLS_TOKEN || github.token }}
+      GH_TOKEN: ${{ secrets.UPDATE_TOOLS_TOKEN }}
       BRANCH: update-tools
     steps:
+      - name: Check token
+        if: env.GH_TOKEN == ''
+        run: |
+          echo "::error::The UPDATE_TOOLS_TOKEN secret is not set."
+          exit 1
       - name: Check branch
         if: github.ref_name != github.event.repository.default_branch
         run: |

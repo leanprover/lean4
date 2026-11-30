@@ -997,16 +997,17 @@ def hAdd (l : Nat) (x : BitVec w) : BitVec l :=
     else
       if hmod : 0 < w % l  then
         let diff := l - (w % l)
-        have hmodeq : (w + diff) % l = 0 := Nat.add_sub_mod_mod_eq_zero w (by omega)
+        have hmodeq : (w + diff) % l = 0 := by
+          exact Nat.add_sub_mod_mod_eq_zero w (by omega)
         let zext := x.zeroExtend (w + diff)
         let init_length := (w + diff) / l
         let xcast := zext.cast (m := init_length * l)
-          (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm
+          (by exact (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm)
         hAddRec xcast ((w + diff) / l) 0#l
       else
         let init_length := w / l
         let xcast := x.cast (m := init_length * l)
-          (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
+          (by exact (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm)
         hAddRec xcast (w / l) 0#l
 
 instance : Min (BitVec w) := minOfLe

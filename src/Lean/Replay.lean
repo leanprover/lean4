@@ -190,16 +190,17 @@ or if a key of `newConstants` differs from the name of the constant stored under
 -/
 public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment) :
     IO Kernel.Environment := do
-  let mut remaining : NameSet := ∅
   for (n, ci) in newConstants.toList do
     -- Constructors and recursors are checked by their own name after replay, so an entry
     -- under a different key would otherwise never be checked.
     unless n == ci.name do
       throw <| .userError s!"declaration '{ci.name}' is stored under the name '{n}'"
-    -- We skip unsafe constants, and also partial constants.
-    -- Later we may want to handle partial constants.
-    if !ci.isUnsafe && !ci.isPartial then
-      remaining := remaining.insert n
+  -- We skip unsafe constants, and also partial constants.
+  -- Dropping them from the map, not just from `remaining`, makes an `unsafe` constructor or
+  -- recursor of a safe inductive type count as missing, rather than escape comparison with the
+  -- one the kernel generates.
+  let newConstants := newConstants.filter fun _ ci => !ci.isUnsafe && !ci.isPartial
+  let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
     ReaderT.run (r := { newConstants }) do
       -- The kernel unfolds string literals to `String.ofList [Char.ofNat n, ...]`

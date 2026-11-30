@@ -69,8 +69,9 @@ private def withBelowDict [Inhabited α] (below : Expr) (numIndParams : Nat)
   let numTypeFormers := positions.size
   let belowType ← inferType below
   trace[Elab.definition.structural] "belowType: {belowType}"
-  unless (← isTypeCorrect below) do
-    trace[Elab.definition.structural] "not type correct!"
+  if (← isTracingEnabledFor `Elab.definition.structural) then
+    unless (← isTypeCorrect below) do
+      trace[Elab.definition.structural] "not type correct!"
   belowType.withApp fun f args => do
     unless numIndParams + numTypeFormers < args.size do
       trace[Elab.definition.structural] "unexpected 'below' type{indentExpr belowType}"
@@ -93,8 +94,9 @@ private def withBelowDict [Inhabited α] (below : Expr) (numIndParams : Nat)
       let belowDict := mkAppN pre packedCs
       let belowDict := mkAppN belowDict finalArgs
       trace[Elab.definition.structural] "initial belowDict for {Cs}:{indentExpr belowDict}"
-      unless (← isTypeCorrect belowDict) do
-        trace[Elab.definition.structural] "not type correct!"
+      if (← isTracingEnabledFor `Elab.definition.structural) then
+        unless (← isTypeCorrect belowDict) do
+          trace[Elab.definition.structural] "not type correct!"
       k Cs belowDict
 
 /--
@@ -118,16 +120,16 @@ private def withBelowDict [Inhabited α] (below : Expr) (numIndParams : Nat)
   The dictionary is built using the `PProd` (`And` for inductive predicates).
   We keep searching it until we find `C recArg`, where `C` is the auxiliary fresh variable created at `withBelowDict`.  -/
 partial def toBelow (below : Expr) (numIndParams : Nat) (positions : Positions) (fnIndex : Nat) (recArg : Expr) : MetaM Expr := do
-  withTraceNode `Elab.definition.structural (return m!"{exceptEmoji ·} searching IH for {recArg} in {←inferType below}") do
+  withTraceNode `Elab.definition.structural (fun _ => return m!"searching IH for {recArg} in {←inferType below}") do
     withBelowDict below numIndParams positions fun Cs belowDict =>
       toBelowAux Cs[fnIndex]! belowDict recArg below
 
 private partial def replaceRecApps (recArgInfos : Array RecArgInfo) (positions : Positions)
-    (below : Expr) (e : Expr) : M Expr :=
+    (below : Expr) (e : Expr) : MetaM Expr :=
   let recFnNames := recArgInfos.map (·.fnName)
-  let containsRecFn (e : Expr) : StateRefT (HasConstCache recFnNames) M Bool :=
-    modifyGet (·.contains e)
-  let rec loop (below : Expr) (e : Expr) : StateRefT (HasConstCache recFnNames) M Expr := do
+  let containsRecFn (e : Expr) : StateRefT (HasConstCache recFnNames) MetaM Bool :=
+    modifyGet (HasConstCache.contains e |>.run ·)
+  let rec loop (below : Expr) (e : Expr) : StateRefT (HasConstCache recFnNames) MetaM Expr := do
     if !(← containsRecFn e) then
       return e
     match e with
@@ -147,7 +149,7 @@ private partial def replaceRecApps (recArgInfos : Array RecArgInfo) (positions :
         return mkMData d (← loop below b)
     | Expr.proj n i e => return mkProj n i (← loop below e)
     | Expr.app _ _ =>
-      let processApp (e : Expr) : StateRefT (HasConstCache recFnNames) M Expr :=
+      let processApp (e : Expr) : StateRefT (HasConstCache recFnNames) MetaM Expr :=
         e.withApp fun f args => do
           if let .some fnIdx := recArgInfos.findFinIdx? (f.isConstOf ·.fnName) then
             let recArgInfo := recArgInfos[fnIdx]
@@ -195,7 +197,7 @@ private partial def replaceRecApps (recArgInfos : Array RecArgInfo) (positions :
                   throwError "unexpected matcher application alternative{indentExpr alt}\nat application{indentExpr e}"
                 let belowForAlt := xs[numParams]!
                 mkLambdaFVars xs (← loop belowForAlt altBody)
-            pure { matcherApp with alts := altsNew }.toExpr
+            pure { matcherApp with alts := altsNew, discrs := (← matcherApp.discrs.mapM (loop below)) }.toExpr
           else
             trace[Elab.definition.structural] "`matcherApp.addArg?` failed"
             processApp e
@@ -208,10 +210,11 @@ private partial def replaceRecApps (recArgInfos : Array RecArgInfo) (positions :
 /--
 Calculates the `.brecOn` motive corresponding to one structural recursive function.
 The `value` is the function with (only) the fixed parameters moved into the context.
+The `type` is the corresponding function type with (only) the fixed parameters instantiated.
 -/
-def mkBRecOnMotive (recArgInfo : RecArgInfo) (value : Expr) : M Expr := do
-  lambdaTelescope value fun xs value => do
-    let type  := (← inferType value).headBeta
+def mkBRecOnMotive (recArgInfo : RecArgInfo) (value : Expr) (type : Expr) : MetaM Expr := do
+  lambdaTelescope value fun xs _value => do
+    let type ← instantiateForall type xs
     let (indexMajorArgs, otherArgs) := recArgInfo.pickIndicesMajor xs
     let motive ← mkForallFVars otherArgs type
     mkLambdaFVars indexMajorArgs motive
@@ -224,14 +227,16 @@ The `recArgInfos` is used to transform the body of the function to replace recur
 uses of the `below` induction hypothesis.
 -/
 def mkBRecOnF (recArgInfos : Array RecArgInfo) (positions : Positions)
-    (recArgInfo : RecArgInfo) (value : Expr) (FType : Expr) : M Expr := do
+    (recArgInfo : RecArgInfo) (value : Expr) (FType : Expr) : MetaM Expr := do
   lambdaTelescope value fun xs value => do
     let (indicesMajorArgs, otherArgs) := recArgInfo.pickIndicesMajor xs
     let FType ← instantiateForall FType indicesMajorArgs
-    forallBoundedTelescope FType (some 1) fun below _ => do
-      -- TODO: `below` user name is `f`, and it will make a global `f` to be pretty printed as `_root_.f` in error messages.
-      -- We should add an option to `forallBoundedTelescope` to ensure fresh names are used.
-      let below := below[0]!
+    let .forallE n belowType _ bi ← whnfForall FType
+      | throwError "unexpected type of `brecOn` argument{indentExpr FType}"
+    -- TODO: `below` user name is `f`, and it will make a global `f` to be pretty printed as `_root_.f` in error messages.
+    -- We should use a fresh name here.
+    -- `below` is only used to rebuild terms, so we do not need to check whether it is a local instance.
+    withLocalDeclNoLocalInstanceUpdate n bi belowType fun below => do
       let valueNew ← replaceRecApps recArgInfos positions below value
       mkLambdaFVars (indicesMajorArgs ++ #[below] ++ otherArgs) valueNew
 

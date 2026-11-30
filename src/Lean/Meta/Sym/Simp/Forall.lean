@@ -8,6 +8,9 @@ prelude
 public import Lean.Meta.Sym.Simp.SimpM
 import Lean.Meta.Sym.AlphaShareBuilder
 import Lean.Meta.Sym.Simp.Result
+import Lean.Meta.Sym.Util
+import Lean.Meta.Sym.InstantiateS
+import Lean.Meta.Sym.AbstractS
 namespace Lean.Meta.Sym.Simp
 
 /--
@@ -23,7 +26,7 @@ The theorem has three arguments `p`, `q`, and `h`.
 This auxiliary theorem is used by the simplifier when visiting forall expressions.
 The proof uses the approach used in `mkFunextFor` followed by an `Eq.ndrec`.
 -/
-def mkForallCongrFor (xs : Array Expr) : MetaM Expr := do
+public def mkForallCongrFor (xs : Array Expr) : MetaM Expr := do
   let prop := mkSort 0
   let type ← mkForallFVars xs prop
   let w ← Meta.getLevel type
@@ -52,7 +55,7 @@ def mkForallCongrFor (xs : Array Expr) : MetaM Expr := do
   let result ← mkLambdaFVars #[p, q, h] result
   return result
 
-open Internal
+open Lean.Meta.Sym.Internal
 
 structure ArrowInfo where
   binderName : Name
@@ -98,40 +101,52 @@ partial def simpArrows (e : Expr) (infos : List ArrowInfo) (simpBody : Simproc) 
   | [] => return ((← simpBody e), [])
   | info :: infos' =>
     let_expr f@Arrow p q := e | return ((← simpBody e), infos)
+    -- **cd propagation**: `cd` from `simp p` and `simp q` (via recursive `simpArrows`)
+    -- must be propagated through ALL branches. Even when `p` is already False/True
+    -- and hasn't changed, `cd = true` means `simp p` might take a different code path
+    -- in another local context (e.g., a conditional rewrite could succeed), which would
+    -- lead to a completely different result for the arrow expression.
     let p_r ← simp p
     if (← isFalseExpr (p_r.getResultExpr p)) && info.v.isZero then
       match p_r with
-      | .rfl _ => return (.step (← getTrueExpr) (mkApp (mkConst ``false_arrow) q), [])
-      | .step _ h _ => return (.step (← getTrueExpr) (mkApp3 (mkConst ``false_arrow_congr) p q h), [])
+      | .rfl _ cd => return (.step (← getTrueExpr) (mkApp (mkConst ``false_arrow) q) (contextDependent := cd), [])
+      | .step _ h _ cd => return (.step (← getTrueExpr) (mkApp3 (mkConst ``false_arrow_congr) p q h) (contextDependent := cd), [])
     let (q_r, infos') ← simpArrows q infos' simpBody
     if (← isTrueExpr (q_r.getResultExpr q)) then
+      let cd := p_r.isContextDependent || q_r.isContextDependent
       match q_r with
-      | .rfl _ => return (.step (← getTrueExpr) (mkApp (mkConst ``arrow_true [info.u]) p), [])
-      | .step _ h _ => return (.step (← getTrueExpr) (mkApp3 (mkConst ``arrow_true_congr [info.u]) p q h), [])
+      | .rfl _ _ => return (.step (← getTrueExpr) (mkApp (mkConst ``arrow_true [info.u]) p) (contextDependent := cd), [])
+      | .step _ h _ _ => return (.step (← getTrueExpr) (mkApp3 (mkConst ``arrow_true_congr [info.u]) p q h) (contextDependent := cd), [])
     match p_r, q_r with
-    | .rfl _, .rfl _ =>
+    | .rfl _ cd₁, .rfl _ cd₂ =>
+      let cd := cd₁ || cd₂
       if (← isTrueExpr p) && info.v.isZero then
-        return (.step q (mkApp (mkConst ``true_arrow) q), infos')
+        return (.step q (mkApp (mkConst ``true_arrow) q) (contextDependent := cd), infos')
       else
-        return (.rfl, infos)
-    | .step p' h _, .rfl _ =>
+        return (mkRflResultCD cd, infos)
+    | .step p' h _ cd₁, .rfl _ cd₂ =>
+      let cd := cd₁ || cd₂
       if (← isTrueExpr p') && info.v.isZero then
-        return (.step q (mkApp3 (mkConst ``true_arrow_congr_left) p q h), infos')
+        return (.step q (mkApp3 (mkConst ``true_arrow_congr_left) p q h) (contextDependent := cd), infos')
       else
         let e' ← mkAppS₂ f p' q
-        return (.step e' <| mkApp4 (mkConst ``arrow_congr_left f.constLevels!) p p' q h, info :: infos')
-    | .rfl _, .step q' h _ =>
+        let proof := mkApp4 (mkConst ``arrow_congr_left f.constLevels!) p p' q h
+        return (.step e' proof (contextDependent := cd), info :: infos')
+    | .rfl _ cd₁, .step q' h _ cd₂ =>
+      let cd := cd₁ || cd₂
       if (← isTrueExpr p) && info.v.isZero then
-        return (.step q' (mkApp3 (mkConst ``true_arrow_congr_right) q q' h), infos')
+        return (.step q' (mkApp3 (mkConst ``true_arrow_congr_right) q q' h) (contextDependent := cd), infos')
       else
         let e' ← mkAppS₂ f p q'
-        return (.step e' <| mkApp4 (mkConst ``arrow_congr_right f.constLevels!) p q q' h, info :: infos')
-    | .step p' h₁ _, .step q' h₂ _ =>
+        let proof := mkApp4 (mkConst ``arrow_congr_right f.constLevels!) p q q' h
+        return (.step e' proof (contextDependent := cd), info :: infos')
+    | .step p' h₁ _ cd₁, .step q' h₂ _ cd₂ =>
       if (← isTrueExpr p') && info.v.isZero then
-        return (.step q' (mkApp5 (mkConst ``true_arrow_congr) p q q' h₁ h₂), infos')
+        return (.step q' (mkApp5 (mkConst ``true_arrow_congr) p q q' h₁ h₂) (contextDependent := cd₁ || cd₂), infos')
       else
         let e' ← mkAppS₂ f p' q'
-        return (.step e' <| mkApp6 (mkConst ``arrow_congr f.constLevels!) p p' q q' h₁ h₂, info :: infos')
+        let proof := mkApp6 (mkConst ``arrow_congr f.constLevels!) p p' q q' h₁ h₂
+        return (.step e' proof (contextDependent := cd₁ || cd₂), info :: infos')
 
 /--
 Simplifies a telescope of non-dependent arrows `p₁ → p₂ → ... → pₙ → q` by:
@@ -159,61 +174,146 @@ result as fully simplified to prevent `simpArrow` from being applied.
 public def simpArrowTelescope (simpBody : Simproc := simp) : Simproc := fun e => do
   unless e.isArrow do return .rfl -- not applicable
   let { arrow, infos, v } ← toArrow e
-  let (.step arrow' h _, infos) ← simpArrows arrow infos simpBody | return .rfl (done := true)
+  match (← simpArrows arrow infos simpBody) with
+  | (.rfl _ cd, _) => return mkRflResult (done := true) (contextDependent := cd)
+  | (.step arrow' h _ cd, infos) =>
   let e' ← toForall arrow' infos
   let α := mkSort v
   let v1 := v.succ
   let h := mkApp6 (mkConst ``Eq.trans [v1]) α e arrow arrow' (mkApp2 (mkConst ``Eq.refl [v1]) α arrow) h
   let h := mkApp6 (mkConst ``Eq.trans [v1]) α e arrow' e' h (mkApp2 (mkConst ``Eq.refl [v1]) α e')
-  return .step e' h (done := true)
+  return .step e' h (done := true) (contextDependent := cd)
 
 public def simpArrow (e : Expr) : SimpM Result := do
   let p := e.bindingDomain!
   let q := e.bindingBody!
+  -- Propagate `cd` from both domain and codomain: if either sub-simplification
+  -- was context-dependent, `simp` might take a different path in another context.
   match (← simp p), (← simp q) with
-  | .rfl _, .rfl _ =>
-    return .rfl
-  | .step p' h _, .rfl _ =>
+  | .rfl _ cd₁, .rfl _ cd₂ =>
+    return mkRflResultCD (cd₁ || cd₂)
+  | .step p' h _ cd₁, .rfl _ cd₂ =>
     let u ← getLevel p
     let v ← getLevel q
     let e' ← e.updateForallS! p' q
-    return .step e' <| mkApp4 (mkConst ``implies_congr_left [u, v]) p p' q h
-  | .rfl _, .step q' h _ =>
+    return .step e' (mkApp4 (mkConst ``implies_congr_left [u, v]) p p' q h) (contextDependent := cd₁ || cd₂)
+  | .rfl _ cd₁, .step q' h _ cd₂ =>
     let u ← getLevel p
     let v ← getLevel q
     let e' ← e.updateForallS! p q'
-    return .step e' <| mkApp4 (mkConst ``implies_congr_right [u, v]) p q q' h
-  | .step p' h₁ _, .step q' h₂ _ =>
+    return .step e' (mkApp4 (mkConst ``implies_congr_right [u, v]) p q q' h) (contextDependent := cd₁ || cd₂)
+  | .step p' h₁ _ cd₁, .step q' h₂ _ cd₂ =>
     let u ← getLevel p
     let v ← getLevel q
     let e' ← e.updateForallS! p' q'
-    return .step e' <| mkApp6 (mkConst ``implies_congr [u, v]) p p' q q' h₁ h₂
+    return .step e' (mkApp6 (mkConst ``implies_congr [u, v]) p p' q q' h₁ h₂) (contextDependent := cd₁ || cd₂)
 
-public def simpForall' (simpArrow : Simproc) (simpBody : Simproc) (e : Expr) : SimpM Result := do
+/--
+Builds the cast `h.substr a : p₁` for `h : p₁ = p₂` and `a : p₂`. It replaces the bound variable of
+`∀ a : p₁, q a` (or `∃ a : p₁, q a`) when the domain is rewritten to `p₂`, see
+`forall_prop_congr_dom` and `exists_prop_congr_dom`.
+
+Remark: `h` is not a maximally shared term.
+-/
+def mkPropDomainCastS (p₁ p₂ h a : Expr) : SymM Expr := do
+  let prop ← mkSortS 0
+  let h ← shareCommon h
+  mkAppS₆ (← mkConstS ``Eq.substr [1]) prop (← mkLambdaS `x .default prop (← mkBVarS 0)) p₂ p₁ h a
+
+public partial def simpForall' (simpArrow : Simproc) (simpBody : Simproc) (e : Expr) : SimpM Result := do
   if e.isArrow then
     simpArrow e
   else if (← isProp e) then
-    let n := getForallTelescopeSize e.bindingBody! 1
-    forallBoundedTelescope e n fun xs b => withoutModifyingCacheIfNotWellBehaved do
-      main xs (← shareCommon b)
+    go #[] e false
   else
     return .rfl
 where
-  main (xs : Array Expr) (b : Expr) : SimpM Result := do
-    match (← simpBody b) with
-    | .rfl _ => return .rfl
-    | .step b' h _ =>
+  /--
+  Collects the telescope of dependent binders whose domains are already in normal form, and
+  simplifies the body with a single congruence step (`mkForallCongrFor`). The telescope stops at
+  a non-dependent binder (then `simpBody` simplifies the arrow), and at a propositional domain
+  that simplifies (then `simpPropDomain` rewrites it).
+  `e` is open: its loose bound variables refer to `xs`. Only the domains are instantiated while
+  walking the telescope; the body is instantiated once, when the telescope stops.
+  `cd` accumulates the context dependency of the domains visited so far.
+  -/
+  go (xs : Array Expr) (e : Expr) (cd : Bool) : SimpM Result := do
+    if let .forallE n d b bi := e then
+      if b.hasLooseBVar 0 then
+        let d ← close xs d
+        let mut cd := cd
+        if (← isProp d) then
+          match (← under xs (simp d)) with
+          | .rfl _ cd' => cd := cd || cd'
+          | .step d' h _ cd' =>
+            let e ← close xs e
+            return (← mkCongr xs e (← simpPropDomain e d' h) (cd || cd'))
+        return (← withLocalDeclS n bi d fun x => go (xs.push x) b cd)
+    let b ← close xs e
+    mkCongr xs b (← under xs (simpBody b)) cd
+
+  /-- Runs `k`, which simplifies a term under the binders `xs`, with a fresh transient cache. -/
+  under {α} (xs : Array Expr) (k : SimpM α) : SimpM α :=
+    if xs.isEmpty then k else withFreshTransientCache k
+
+  /-- Instantiates the loose bound variables of `e` with `xs`. -/
+  close (xs : Array Expr) (e : Expr) : SimpM Expr :=
+    instantiateRevS e xs
+
+  /-- Converts the result `r` for the body `b` of the telescope `xs` into a result for `∀ xs, b`. -/
+  mkCongr (xs : Array Expr) (b : Expr) (r : Result) (cd₀ : Bool) : SimpM Result := do
+    -- Propagate `cd` from the body: in another context the body might simplify differently.
+    match r with
+    | .rfl _ cd => return mkRflResultCD (cd₀ || cd)
+    | .step b' h done cd =>
+      if xs.isEmpty then
+        return .step b' h done (cd₀ || cd)
       let h ← mkLambdaFVars xs h
       let e' ← shareCommon (← mkForallFVars xs b')
       -- **Note**: consider caching the forall-congr theorems
       let hcongr ← mkForallCongrFor xs
-      return .step e' (mkApp3 hcongr (← mkLambdaFVars xs b) (← mkLambdaFVars xs b') h)
+      return .step e' (mkApp3 hcongr (← mkLambdaFVars xs b) (← mkLambdaFVars xs b') h) (contextDependent := cd₀ || cd)
 
-  -- **Note**: Optimize if this is quadratic in practice
-  getForallTelescopeSize (e : Expr) (n : Nat) : Nat :=
-    match e with
-    | .forallE _ _ b _ => if b.hasLooseBVar 0 then getForallTelescopeSize b (n+1) else n
-    | _ => n
+  /--
+  `e` is `∀ a : p₁, q a` with `p₁ : Prop`, and `h : p₁ = p₂` is the result of simplifying the
+  domain. The bound variable is replaced by the cast `h.substr a` in the body, which is then
+  simplified under `a : p₂`. The proof uses `forall_prop_congr_dom` when the body does not
+  change, and `forall_prop_domain_congr` otherwise.
+  -/
+  simpPropDomain (e p₂ h : Expr) : SimpM Result := do
+    let .forallE n p₁ body bi := e | unreachable!
+    let q₁ := mkLambda n bi p₁ body
+    withLocalDeclS n bi p₂ fun a => withFreshTransientCache do
+      let h' ← mkPropDomainCastS p₁ p₂ h a
+      let b ← instantiateS body #[h']
+      match (← simpBody b) with
+      | .rfl _ cd =>
+        let e' ← mkForallFVarsS #[a] b
+        return .step e' (mkApp4 (mkConst ``forall_prop_congr_dom) p₁ p₂ h q₁) (contextDependent := cd)
+      | .step b' h₂ _ cd =>
+        let h₂ ← mkLambdaFVars #[a] h₂
+        let q₂ ← mkLambdaFVars #[a] b'
+        let e' ← mkForallFVarsS #[a] b'
+        return .step e' (mkApp6 (mkConst ``forall_prop_domain_congr) p₁ p₂ q₁ q₂ h h₂) (contextDependent := cd)
+
+/--
+Simplifies the domain of `∃ a : p₁, q a` when `p₁ : Prop`. If `simp p₁` produces `p₂` with proof
+`h : p₁ = p₂`, the result is `∃ a : p₂, q (h.substr a)` (see `exists_prop_congr_dom`). The body
+is not simplified here: the result is not marked as done, so the simplifier visits it afterwards
+under `a : p₂`. Intended as a pre-method.
+-/
+public def simpExistsPropDomain : Simproc := fun e => do
+  let_expr ex@Exists _ fn := e | return .rfl
+  let .lam n p₁ body bi := fn | return .rfl
+  unless (← isProp p₁) do return .rfl
+  match (← simp p₁) with
+  | .rfl _ cd => return mkRflResultCD cd
+  | .step p₂ h _ cd =>
+    let fn' ← withLocalDeclS n bi p₂ fun a => do
+      let h' ← mkPropDomainCastS p₁ p₂ h a
+      mkLambdaFVarsS #[a] (← instantiateS body #[h'])
+    let e' ← mkAppS₂ ex p₂ fn'
+    return .step e' (mkApp4 (mkConst ``exists_prop_congr_dom) p₁ p₂ h fn) (contextDependent := cd)
 
 public def simpForall : Simproc :=
   simpForall' simpArrow simp

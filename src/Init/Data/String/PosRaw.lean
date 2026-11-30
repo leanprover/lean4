@@ -8,12 +8,13 @@ module
 prelude
 public import Init.Data.ByteArray.Basic
 import Init.Data.Nat.Simproc
+import Init.Omega
 
 /-!
 # Arithmetic of `String.Pos.Raw`
 
-This file contains basic theory about which does not actually need to know anything about strings
-and therefore does not depend on `Init.Data.String.Decode`.
+This file contains basic theory about `String.Pos.Raw` which does not actually need to know
+anything about strings and therefore does not depend on `Init.Data.String.Decode`.
 -/
 
 public section
@@ -55,9 +56,6 @@ instance (p₁ p₂ : String.Pos.Raw) : Decidable (p₁ ≤ p₂) :=
 
 instance (p₁ p₂ : String.Pos.Raw) : Decidable (p₁ < p₂) :=
   inferInstanceAs (Decidable (p₁.byteIdx < p₂.byteIdx))
-
-instance : Min String.Pos.Raw := minOfLe
-instance : Max String.Pos.Raw := maxOfLe
 
 @[simp]
 theorem Pos.Raw.byteIdx_sub_char {p : Pos.Raw} {c : Char} : (p - c).byteIdx = p.byteIdx - c.utf8Size := rfl
@@ -110,7 +108,10 @@ At runtime, this function is implemented by efficient, constant-time code.
 def getUTF8Byte (s : @& String) (p : Pos.Raw) (h : p < s.rawEndPos) : UInt8 :=
   s.toByteArray[p.byteIdx]
 
-@[deprecated getUTF8Byte (since := "2025-10-01"), extern "lean_string_get_byte_fast", expose]
+theorem getUTF8Byte_eq_getElem {s : String} {p : Pos.Raw} {h} :
+    s.getUTF8Byte p h = s.toByteArray[p.byteIdx] := (rfl)
+
+@[deprecated getUTF8Byte (since := "2025-10-01"), extern "lean_string_get_byte_fast"]
 abbrev getUtf8Byte (s : String) (p : Pos.Raw) (h : p < s.rawEndPos) : UInt8 :=
   s.getUTF8Byte p h
 
@@ -123,7 +124,7 @@ protected theorem Pos.Raw.lt_of_lt_of_le {a b c : Pos.Raw} : a < b → b ≤ c �
 /--
 Offsets `p` by `offset` on the left. This is not an `HAdd` instance because it should be a
 relatively rare operation, so we use a name to make accidental use less likely. To offset a position
-by the size of a character character `c` or string `s`, you can use `c + p` resp. `s + p`.
+by the size of a character `c` or string `s`, you can use `c + p` resp. `s + p`.
 
 This should be seen as an operation that converts relative positions into absolute positions.
 
@@ -269,13 +270,26 @@ theorem Pos.Raw.inc_le {p q : Pos.Raw} : p.inc ≤ q ↔ p < q := by simpa [lt_i
 @[simp]
 theorem Pos.Raw.lt_inc_iff {p q : Pos.Raw} : p < q.inc ↔ p ≤ q := by simpa [lt_iff, le_iff] using Nat.lt_add_one_iff
 
+theorem Pos.Raw.dec_lt {p : Pos.Raw} : p ≠ 0 → p.dec < p := by simpa [lt_iff] using Nat.sub_one_lt
+
+theorem Pos.Raw.le_dec {p q : Pos.Raw} : q ≠ 0 → (p ≤ q.dec ↔ p < q) := by
+  simp only [ne_eq, eq_zero_iff, le_iff, byteIdx_dec, lt_iff]
+  omega
+
+theorem Pos.Raw.dec_lt_iff {p q : Pos.Raw} : p ≠ 0 → (p.dec < q ↔ p ≤ q) := by
+  simp only [ne_eq, eq_zero_iff, lt_iff, byteIdx_dec, le_iff]
+  omega
+
+theorem Pos.Raw.pos_iff_ne_zero {p : Pos.Raw} : 0 < p ↔ p ≠ 0 := by
+  simpa [lt_iff] using Nat.pos_iff_ne_zero
+
 theorem Pos.Raw.lt_of_le_of_lt {a b c : Pos.Raw} : a ≤ b → b < c → a < c := by
   simpa [le_iff, lt_iff] using Nat.lt_of_le_of_lt
 
 theorem Pos.Raw.ne_of_lt {a b : Pos.Raw} : a < b → a ≠ b := by
   simpa [lt_iff, Pos.Raw.ext_iff] using Nat.ne_of_lt
 
-@[deprecated Pos.Raw.lt_iff (since := "2025-10-10")]
+@[deprecated Pos.Raw.lt_iff +typeChanged (since := "2025-10-10")]
 theorem pos_lt_eq (p₁ p₂ : Pos.Raw) : (p₁ < p₂) = (p₁.1 < p₂.1) :=
   propext Pos.Raw.lt_iff
 
@@ -296,6 +310,10 @@ protected abbrev Pos.Raw.min (p₁ p₂ : Pos.Raw) : Pos.Raw :=
 def Pos.Raw.Internal.minImpl (p₁ p₂ : Pos.Raw) : Pos.Raw :=
   Pos.Raw.min p₁ p₂
 
+theorem Pos.Raw.unoffsetBy_lt_unoffsetBy_of_le_of_lt {p₁ p₂ p₃ : Pos.Raw} :
+    p₁ < p₂ → p₁ < p₃ → p₂.unoffsetBy p₃ < p₂.unoffsetBy p₁ := by
+  simpa [Pos.Raw.lt_iff] using Nat.sub_lt_sub_left
+
 namespace Pos.Raw
 
 theorem byteIdx_mk (n : Nat) : byteIdx ⟨n⟩ = n := rfl
@@ -304,11 +322,11 @@ theorem byteIdx_mk (n : Nat) : byteIdx ⟨n⟩ = n := rfl
 
 @[simp] theorem mk_byteIdx (p : Pos.Raw) : ⟨p.byteIdx⟩ = p := rfl
 
-@[deprecated byteIdx_offsetBy (since := "2025-10-08")]
+@[deprecated byteIdx_offsetBy +typeChanged (since := "2025-10-08")]
 theorem add_byteIdx {p₁ p₂ : Pos.Raw} : (p₂.offsetBy p₁).byteIdx = p₁.byteIdx + p₂.byteIdx := by
   simp
 
-@[deprecated byteIdx_offsetBy (since := "2025-10-08")]
+@[deprecated byteIdx_offsetBy +typeChanged (since := "2025-10-08")]
 theorem add_eq {p₁ p₂ : Pos.Raw} : p₂.offsetBy p₁ = ⟨p₁.byteIdx + p₂.byteIdx⟩ := rfl
 
 @[deprecated byteIdx_unoffsetBy (since := "2025-10-08")]

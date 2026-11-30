@@ -30,13 +30,16 @@ private partial def updateAlts (unrefinedArgType : Expr) (typeNew : Expr) (altNu
         unless xs.size == numParams do
           throwError "unexpected matcher application, alternative must have {numParams} parameters"
         let d ← try instantiateForall d xs catch _ => throwError "unexpected matcher application, insufficient number of parameters in alternative"
-        forallBoundedTelescope d (some 1) fun x _ => do
-          let alt ← mkLambdaFVars x alt -- x is the new argument we are adding to the alternative
+        let .forallE n t _ bi ← whnfForall d
+          | throwError "unexpected type at MatcherApp.addArg"
+        -- `x` is the new argument we are adding to the alternative. It is only abstracted here, so
+        -- we do not need to check whether it is a local instance.
+        withLocalDeclNoLocalInstanceUpdate n bi t fun x => do
           let refined ← if refined then
             pure refined
           else
-            pure <| !(← isDefEq unrefinedArgType (← inferType x[0]!))
-          return (← mkLambdaFVars xs alt, refined)
+            pure <| !(← isDefEq unrefinedArgType t)
+          return (← mkLambdaFVars (xs.push x) alt, refined)
       updateAlts unrefinedArgType (b.instantiate1 alt) altNumParams (alts.set i alt) refined (i+1)
     | _ => throwError "unexpected type at MatcherApp.addArg"
   else
@@ -146,7 +149,7 @@ def refineThrough (matcherApp : MatcherApp) (e : Expr) : MetaM (Array Expr) :=
     let matcherLevels ← match matcherApp.uElimPos? with
       | none     => pure matcherApp.matcherLevels
       | some pos =>
-        pure <| matcherApp.matcherLevels.set! pos levelZero
+        pure <| matcherApp.matcherLevels.set! pos Level.zero
     let motive ← mkLambdaFVars motiveArgs eEq
     let aux := mkAppN (mkConst matcherApp.matcherName matcherLevels.toList) matcherApp.params
     let aux := mkApp aux motive
@@ -188,7 +191,7 @@ def withUserNames {n} [MonadControlT MetaM n] [Monad n]
   {α} (fvars : Array Expr) (names : Array Name) (k : n α) : n α := do
   mapMetaM (withUserNamesImpl fvars names) k
 
-/-
+/--
 `Match.forallAltTelescope` lifted to a monad transformer
 (and only passing those arguments that we care about below)
 -/
@@ -200,6 +203,47 @@ private def forallAltTelescope'
     Match.forallAltVarsTelescope origAltType altInfo
       fun ys args _mask _bodyType => k ys args
   ) k
+
+/--
+Fvars/exprs introduced in the telescope of a matcher alternative during `transform`.
+
+* `args` are the values passed to `instantiateLambda` on the original alt. They usually
+  coincide with `fields`, but may include non-fvar values (e.g. `Unit.unit` for thunked alts).
+* `fields` are the constructor-field fvars (proper fvar subset of `args`).
+* `overlaps` are overlap-parameter fvars (splitter path only, for non-`casesOn` splitters).
+* `discrEqs` are discriminant-equation fvars from the matcher's own type (`numDiscrEqs`).
+* `extraEqs` are equation fvars added by the `addEqualities` flag.
+
+**Example.** `transform` with `addEqualities := true` on a `Nat.casesOn` application
+`Nat.casesOn (motive := …) n alt₀ alt₁` opens alt telescopes:
+```
+Alt 0 (zero):  (heq : n = Nat.zero) → motive Nat.zero
+  ⟹ { args := #[], fields := #[], extraEqs := #[heq] }
+
+Alt 1 (succ):  (k : Nat) → (heq : n = Nat.succ k) → motive (Nat.succ k)
+  ⟹ { args := #[k], fields := #[k], extraEqs := #[heq] }
+```
+-/
+structure TransformAltFVars where
+  /-- Arguments for `instantiateLambda` on the original alternative (see example above).
+  May include non-fvar values like `Unit.unit` for thunked alternatives. -/
+  args : Array Expr := #[]
+  /-- Constructor field fvars, i.e. the proper fvar subset of `args` (see example above). -/
+  fields : Array Expr
+  /-- Overlap parameter fvars (non-casesOn splitters only). -/
+  overlaps : Array Expr := #[]
+  /-- Discriminant equation fvars from the matcher's own type (`numDiscrEqs`). -/
+  discrEqs : Array Expr := #[]
+  /-- Extra equation fvars added by `addEqualities` (see `heq` in the example above). -/
+  extraEqs : Array Expr := #[]
+
+/-- The `altParams` that were used for `instantiateLambda alt altParams` inside `transform`. -/
+def TransformAltFVars.altParams (fvars : TransformAltFVars) : Array Expr :=
+  fvars.args ++ fvars.discrEqs
+
+/-- All proper fvars in binding order, matching the lambdas that `transform` wraps around the alt result. -/
+def TransformAltFVars.all (fvars : TransformAltFVars) : Array Expr :=
+  fvars.fields ++ fvars.overlaps ++ fvars.discrEqs ++ fvars.extraEqs
 
 /--
 Performs a possibly type-changing transformation to a `MatcherApp`.
@@ -229,7 +273,7 @@ def transform
     (addEqualities : Bool := false)
     (onParams : Expr → n Expr := pure)
     (onMotive : Array Expr → Expr → n Expr := fun _ e => pure e)
-    (onAlt : Nat → Expr → Array Expr → Expr → n Expr := fun _ _ _ e => pure e)
+    (onAlt : Nat → Expr → TransformAltFVars → Expr → n Expr := fun _ _ _ e => pure e)
     (onRemaining : Array Expr → n (Array Expr) := pure) :
     n MatcherApp := do
 
@@ -318,8 +362,9 @@ def transform
       let alt' ← forallAltTelescope' origAltType altInfo fun ys args => do
         assert! ys.size == splitterAltInfo.numFields
         let altType ← instantiateForall altType ys
-        -- Look past the thunking unit parameter, if present
-        let altType ← if altInfo.hasUnitThunk then
+        -- Look past the splitter's thunking unit parameter, if present. The splitter can have one
+        -- even if the matcher has none, e.g. when it eliminates the variables of `n@5`.
+        let altType ← if splitterAltInfo.hasUnitThunk then
             instantiateForall altType #[mkConst ``Unit.unit]
           else
             pure altType
@@ -331,9 +376,9 @@ def transform
               let altParams := args ++ ys3
               let alt ← try instantiateLambda alt altParams
                         catch _ => throwError "unexpected matcher application, insufficient number of parameters in alternative"
-              let alt' ← onAlt altIdx altType altParams alt
+              let alt' ← onAlt altIdx altType { args, fields := ys, overlaps := ys2, discrEqs := ys3, extraEqs := ys4 } alt
               mkLambdaFVars (ys ++ ys2 ++ ys3 ++ ys4) alt'
-        let alt' ← if splitterAltInfo.hasUnitThunk then
+        if splitterAltInfo.hasUnitThunk then
           -- The splitter expects a thunked alternative, but we don't want the `x : Unit` to be in
           -- the context (e.g. in functional induction), so use Function.const rather than a lambda
           mkAppM ``Function.const #[mkConst ``Unit, alt']
@@ -372,7 +417,7 @@ def transform
           let names ← lambdaTelescope alt fun xs _ => xs.mapM (·.fvarId!.getUserName)
           withUserNames xs names do
             let alt ← instantiateLambda alt xs
-            let alt' ← onAlt altIdx altType xs alt
+            let alt' ← onAlt altIdx altType { args := xs, fields := xs, extraEqs := ys4 } alt
             mkLambdaFVars (xs ++ ys4) alt'
       alts' := alts'.push alt'
 
@@ -421,9 +466,10 @@ def inferMatchType (matcherApp : MatcherApp) : MetaM MatcherApp := do
   matcherApp.transform (useSplitter := true)
     (onMotive := fun motiveArgs body => do
       let extraParams ← arrowDomainsN nExtra body
-      let propMotive ← mkLambdaFVars motiveArgs (.sort levelZero)
-      let propAlts ← matcherApp.alts.mapM fun termAlt =>
-        lambdaTelescope termAlt fun xs termAltBody => do
+      let propMotive ← mkLambdaFVars motiveArgs (.sort Level.zero)
+      let propAlts ← matcherApp.alts.mapIdxM fun i termAlt =>
+        -- Bounded, as the alternative's body may itself be a lambda
+        lambdaBoundedTelescope termAlt (matcherApp.altNumParams[i]! + nExtra) fun xs termAltBody => do
           -- We have alt parameters and parameters corresponding to the extra args
           let xs1 := xs[*...(xs.size - nExtra)]
           let xs2 := xs[(xs.size - nExtra)...xs.size]
@@ -436,7 +482,7 @@ def inferMatchType (matcherApp : MatcherApp) : MetaM MatcherApp := do
           mkLambdaFVars xs1 altType
       let matcherLevels ← match matcherApp.uElimPos? with
         | none     => pure matcherApp.matcherLevels
-        | some pos => pure <| matcherApp.matcherLevels.set! pos levelOne
+        | some pos => pure <| matcherApp.matcherLevels.set! pos Level.one
       let typeMatcherApp := { matcherApp with
         motive := propMotive
         matcherLevels := matcherLevels
@@ -446,7 +492,7 @@ def inferMatchType (matcherApp : MatcherApp) : MetaM MatcherApp := do
       }
       mkArrowN extraParams typeMatcherApp.toExpr
     )
-    (onAlt := fun _altIdx expAltType _altParams alt => do
+    (onAlt := fun _altIdx expAltType _altFVars alt => do
       let altType ← inferType alt
       let eq ← mkEq expAltType altType
       let proof ← mkFreshExprSyntheticOpaqueMVar eq

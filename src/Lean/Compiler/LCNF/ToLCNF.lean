@@ -14,11 +14,11 @@ import Lean.Meta.CasesInfo
 import Lean.Meta.WHNF
 import Lean.Compiler.NoncomputableAttr
 import Lean.Compiler.LCNF.Util
+import Lean.Compiler.LCNF.WithPtrEq
 import Init.Data.Format.Macro
 import Init.Omega
 import Lean.OriginalConstKind
 
-public section
 namespace Lean.Compiler.LCNF
 namespace ToLCNF
 
@@ -74,7 +74,7 @@ partial def bindCases (jpDecl : FunDecl .pure) (cases : Cases .pure) : CompilerM
   return .jp jpDecl result
 where
   visitAlts (alts : Array (Alt .pure)) : BindCasesM (Array (Alt .pure)) :=
-    alts.mapM fun alt => return alt.updateCode (← go alt.getCode)
+    alts.mapMonoM (·.mapCodeM go)
 
   findFun? (f : FVarId) : CompilerM (Option (FunDecl .pure)) := do
     if let some funDecl ← findFunDecl? (pu := .pure) f then
@@ -206,12 +206,29 @@ structure Context where
   eventually.
   -/
   ignoreNoncomputable : Bool := false
+  /--
+  The expected type of the expression that is currently being handled if available. This type is
+  only used to propagate potential borrow annotations as they are not propagated everywhere by the
+  elaborator.
+  -/
+  expectedType : Option Expr
+
+/--
+Key for the LCNF translation cache. `ignoreNoncomputable` is part of the key
+because entries cached in irrelevant positions skip the `checkComputable`
+check and must not be reused in relevant positions.
+-/
+structure CacheKey where
+  expr : Expr
+  expectedType? : Option Expr
+  ignoreNoncomputable : Bool
+  deriving BEq, Hashable
 
 structure State where
   /-- Local context containing the original Lean types (not LCNF ones). -/
   lctx : LocalContext := {}
   /-- Cache from Lean regular expression to LCNF argument. -/
-  cache : PHashMap Expr (Arg .pure) := {}
+  cache : PHashMap CacheKey (Arg .pure) := {}
   /--
   Determines whether caching has been disabled due to finding a use of
   a constant marked with `never_extract`.
@@ -265,13 +282,23 @@ def toCode (result : Arg .pure) : M (Code .pure) := do
     let fvarId ← mkAuxLetDecl .erased
     seqToCode (← get).seq (.return fvarId)
 
-def run (x : M α) : CompilerM α :=
-  x.run {} |>.run' {}
+def run (expectedType : Expr) (x : M α) : CompilerM α :=
+  x.run { expectedType } |>.run' {}
+
+@[inline]
+def withExpectedType (e : Option Expr) (x : M α) : M α :=
+  withReader (fun ctx => { ctx with expectedType := e }) do
+    x
+
+@[inline]
+def withoutExpectedType (x : M α) : M α :=
+  withExpectedType none do
+    x
 
 /--
 Return true iff `type` is `Sort _` or `As → Sort _`.
 -/
-private partial def isTypeFormerType (type : Expr) : M Bool := do
+partial def isTypeFormerType (type : Expr) : M Bool := do
   match quick (← getEnv) type with
   | .true => return true
   | .false => return false
@@ -312,7 +339,7 @@ def withNewScope (x : M α) : M α := do
     }
     set saved
 
-/-
+/--
 Replace free variables in `type'` that occur in `toAny` into `◾`.
 Recall that we populate `toAny` with the free variable ids of fields that
 are type formers. This can happen when we have a field whose type is, for example, `Type u`.
@@ -340,37 +367,43 @@ def cleanupBinderName (binderName : Name) : CompilerM Name :=
     return binderName
 
 /-- Create a new local declaration using a Lean regular type. -/
-def mkParam (binderName : Name) (type : Expr) : M (Param .pure) := do
+def mkParam (binderName : Name) (type : Expr) (borrow : Bool := isMarkedBorrowed type) :
+    M (Param .pure) := do
   let binderName ← cleanupBinderName binderName
-  let borrow := isMarkedBorrowed type
   let type' ← toLCNFType type
   let param ← LCNF.mkParam binderName type' borrow
   modify fun s => { s with lctx  := s.lctx.mkLocalDecl param.fvarId binderName type .default }
   return param
 
-def mkLetDecl (binderName : Name) (type : Expr) (value : Expr) (type' : Expr) (arg : Arg .pure)
-    (nondep : Bool) : M (LetDecl .pure) := do
+def mkLetDecl (binderName : Name) (type : Expr) (value : Expr) (type' : Expr) (arg : Arg .pure) :
+    M (LetDecl .pure) := do
   let binderName ← cleanupBinderName binderName
   let value' ← match arg with
     | .fvar fvarId => pure <| .fvar fvarId #[]
     | .erased | .type .. => pure .erased
   let letDecl ← LCNF.mkLetDecl binderName type' value'
   modify fun s => { s with
-    lctx := s.lctx.mkLetDecl letDecl.fvarId binderName type value nondep
+    lctx := s.lctx.mkLetDecl letDecl.fvarId binderName type value false
     seq := s.seq.push <| .let letDecl
   }
   return letDecl
 
-def visitLambda (e : Expr) : M (Array (Param .pure) × Expr) :=
-  go e #[] #[]
+def visitLambda (e : Expr) : M (Array (Param .pure) × Expr × Option Expr) := do
+  go e #[] #[] (← read).expectedType
 where
-  go (e : Expr) (xs : Array Expr) (ps : Array (Param .pure)) := do
+  go (e : Expr) (xs : Array Expr) (ps : Array (Param .pure)) (eType? : Option Expr) := do
     if let .lam binderName type body _ := e then
       let type := type.instantiateRev xs
-      let p ← mkParam binderName type
-      go body (xs.push p.toExpr) (ps.push p)
+      if let some (.forallE _ type' eType _) := eType? then
+        let borrow := isMarkedBorrowed type || isMarkedBorrowed type'
+        let p ← mkParam binderName type borrow
+        -- no need to instantiate eType, we only ever check it for `isMarkedBorrowed`
+        go body (xs.push p.toExpr) (ps.push p) (some eType)
+      else
+        let p ← mkParam binderName type
+        go body (xs.push p.toExpr) (ps.push p) none
     else
-      return (ps, e.instantiateRev xs)
+      return (ps, e.instantiateRev xs, eType?.map (·.instantiateRev xs))
 
 def visitBoundedLambda (e : Expr) (n : Nat) : M (Array (Param .pure) × Expr) :=
   go e n #[] #[]
@@ -384,38 +417,6 @@ where
       go body (n-1) (xs.push p.toExpr) (ps.push p)
     else
       return (ps, e.instantiateRev xs)
-
-/--
-Given `e` and `args` where `mkAppN e (args.map (·.toExpr))` is not necessarily well-typed
-(because of dependent typing), returns `e.beta args'` where `args'` are new local declarations each
-assigned to a value in `args` with adjusted type (such that the resulting expression is well-typed).
--/
-def mkTypeCorrectApp (e : Expr) (args : Array (Arg .pure)) : M Expr := do
-  if args.isEmpty then
-    return e
-  let type ← liftMetaM <| do
-    let type ← Meta.inferType e
-    if type.getNumHeadForalls < args.size then
-      -- expose foralls
-      Meta.forallBoundedTelescope type args.size Meta.mkForallFVars
-    else
-      return type
-  go type 0 #[]
-where
-  go (type : Expr) (i : Nat) (xs : Array Expr) : M Expr := do
-    if h : i < args.size then
-      match type with
-      | .forallE nm t b bi =>
-        let t := t.instantiateRev xs
-        let arg := args[i]
-        if ← liftMetaM <| Meta.isProp t then
-          go b (i + 1) (xs.push (mkLcProof t))
-        else
-          let decl ← mkLetDecl nm t arg.toExpr (← arg.inferType) arg (nondep := true)
-          go b (i + 1) (xs.push (.fvar decl.fvarId))
-      | _ => liftMetaM <| Meta.throwFunctionExpected (mkAppN e xs)
-    else
-      return e.beta xs
 
 def mustEtaExpand (env : Environment) (e : Expr) : Bool :=
   if let .const declName _ := e.getAppFn then
@@ -436,15 +437,57 @@ def etaExpandN (e : Expr) (n : Nat) : M Expr := do
     Meta.forallBoundedTelescope (← Meta.inferType e) n fun xs _ =>
       Meta.mkLambdaFVars xs (mkAppN e xs)
 
-private def checkComputable (ref : Name) : M Unit := do
+def checkComputable (ref : Name) : M Unit := do
   if (← read).ignoreNoncomputable then
     return
-  if ref matches ``Quot.mk | ``Quot.lift || isExtern (← getEnv) ref || (getImplementedBy? (← getEnv) ref).isSome then
+  -- `withPtrEq` is `noncomputable` but compiled specially, see `visitWithPtrEq`.
+  if ref matches ``Quot.mk | ``Quot.lift | ``withPtrEq || isExtern (← getEnv) ref || (getImplementedBy? (← getEnv) ref).isSome then
     return
-  if isNoncomputable (← getEnv) ref then
+  -- The executable code of a recursive definition comes from its `_unsafe_rec` implementation (see
+  -- `getDeclInfo?`), so `ref` is noncomputable whenever that implementation is. This case arises in a
+  -- `noncomputable section`, where the failure to compile the `_unsafe_rec` version is tolerated and
+  -- only that auxiliary is marked `noncomputable`, leaving `ref` itself unmarked.
+  if isNoncomputable (← getEnv) ref || isNoncomputable (← getEnv) (mkUnsafeRecName ref) then
+    if ref == `Erased.out then
+      throwNamedError lean.dependsOnNoncomputable m!"failed to compile definition: it depends on 'Erased.out', which recovers the value of an erased variable. An erased variable's value is available in specifications such as `invariant` clauses and `assert`s, but not in compiled code. Consider marking the definition as 'noncomputable'."
     throwNamedError lean.dependsOnNoncomputable m!"failed to compile definition, consider marking it as 'noncomputable' because it depends on '{.ofConstName ref}', which is 'noncomputable'"
   else if getOriginalConstKind? (← getEnv) ref matches some .axiom | some .quot | some .induct | some .thm then
     throwNamedError lean.dependsOnNoncomputable f!"`{ref}` not supported by code generator; consider marking definition as `noncomputable`"
+
+/--
+Given a motive `fun ... => ∀ (h₁ : p₁) ... (hₙ : pₙ), ...` where all `pᵢ` are propositions,
+returns `min maxArgs n`.
+-/
+def countProofOverApp (motive : Expr) (maxArgs : Nat) : MetaM Nat := do
+  Meta.lambdaTelescope motive fun _ body => do
+    Meta.forallTelescope body fun forallVars _ => do
+      let n := min maxArgs forallVars.size
+      for h : i in 0...n do
+        have h : i < min maxArgs forallVars.size := h.2
+        unless ← Meta.isProof forallVars[i] do
+          return i
+      return n
+
+/--
+Given `e : ∀ (h₁ : p₁) ... (hₙ : pₙ), b h₁ ... hₙ`,
+returns the beta reduced `e (lcProof p₁) ... (lcProof pₙ)`.
+-/
+def mkProofOverApp (e : Expr) (n : Nat) : MetaM Expr := do
+  let mut type ← Meta.inferType e
+  if type.getNumHeadForalls < n then
+    type ← Meta.forallBoundedTelescope type n Meta.mkForallFVars
+  go type n #[]
+where
+  go (type : Expr) (n : Nat) (vars : Array Expr) : MetaM Expr :=
+    match n with
+    | 0 => return e.beta vars
+    | k + 1 =>
+      match type with
+      | .forallE _ t b _ =>
+        let t := t.instantiateRev vars
+        go b k (vars.push (mkLcProof t))
+      | .mdata _ type => go type n vars
+      | _ => Meta.throwFunctionExpected (e.beta vars)
 
 /--
 Eta reduce implicits. We use this function to eliminate introduced by the implicit lambda feature,
@@ -471,6 +514,79 @@ def litToValue (lit : Literal) : LitValue :=
   | .natVal val => .nat val
   | .strVal val => .str val
 
+def constantReplacer (e : Expr) : M (Option Expr) := do
+  e.withApp fun fn args => do
+    if let some e ← replaceUnsafeRecName fn args then return some e
+    if let some e ← inlineMatcher e fn args then return some e
+    if let some e ← csimp fn args then return some e
+    if let some e ← macroInline fn args then return some e
+    return none
+where
+  replaceUnsafeRecName (fn : Expr) (args : Array Expr) : M (Option Expr) := do
+    let .const declName us := fn | return none
+    let some safeDeclName := isUnsafeRecName? declName | return none
+    return some <| mkAppN (.const safeDeclName us) args
+
+  macroInline (fn : Expr) (args : Array Expr) : M (Option Expr) := do
+    let .const declName us := fn | return none
+    unless hasMacroInlineAttribute (← getEnv) declName do return none
+    let val ← Core.instantiateValueLevelParams (← getConstInfo declName) us
+    return some <| val.beta args
+
+  csimp (fn : Expr) (args : Array Expr) : M (Option Expr) := do
+    if let some fn ← CSimp.replaceConstant? (← getEnv) fn then
+      return some <| mkAppN fn args
+    else
+      return none
+
+  inlineMatcher (e : Expr) (fn : Expr) (args : Array Expr) : M (Option Expr) := do
+    let .const declName us := fn | return none
+    if let some info ← Meta.getMatcherInfo? declName then
+      let numArgs := args.size
+      if numArgs < info.arity then
+        etaExpandN e (info.arity - numArgs)
+      else
+        let overappliedArgs := args[info.arity...*].toArray
+        let mut args := args[0...info.arity].toArray
+        let altNumParams := info.altNumParams
+        let rec aux (i : Nat) (args : Array Expr) (letFVars : Array Expr) : MetaM Expr := do
+          if h : i < altNumParams.size then
+            let altIdx := i + info.getFirstAltPos
+            let numParams := altNumParams[i]
+            let alt ← normalizeAlt args[altIdx]! numParams
+            Meta.withLetDecl (← mkFreshUserName `_alt) (← Meta.inferType alt) alt fun altFVar =>
+              aux (i+1) (args.set! altIdx altFVar) (letFVars.push altFVar)
+          else
+            let info ← getConstInfo declName
+            let value := (← Core.instantiateValueLevelParams info us).beta args
+            Meta.mkLetFVars letFVars value
+        let inlined ← liftMetaM <| aux 0 args #[]
+        return some <| mkAppN inlined overappliedArgs
+    else if ← Meta.isMatcherLike declName then
+      let info ← getConstInfo declName
+      let value ← Core.instantiateValueLevelParams info us
+      /-
+      Currently the only declarations that are "matcher like" are `match_on_same_ctor.het`, for them
+      each alternative is used uniquely so we can just beta reduce without introducing code
+      duplication. If more "matcher like" things are introduced we might have to extend this with a
+      generalized notion of matcher information.
+      -/
+      return some <| value.beta args
+    else
+      return none
+
+  normalizeAlt (e : Expr) (numParams : Nat) : MetaM Expr :=
+    Meta.lambdaTelescope e fun xs body => do
+      if xs.size == numParams then
+        return e
+      else if xs.size > numParams then
+        let body ← Meta.mkLambdaFVars xs[numParams...*] body
+        let body ← Meta.withLetDecl (← mkFreshUserName `_k) (← Meta.inferType body) body fun x => Meta.mkLetFVars #[x] x
+        Meta.mkLambdaFVars xs[*...numParams] body
+      else
+        Meta.forallBoundedTelescope (← Meta.inferType e) (numParams - xs.size) fun ys _ =>
+          Meta.mkLambdaFVars (xs ++ ys) (mkAppN e ys)
+
 /--
 Put the given expression in `LCNF`.
 
@@ -478,13 +594,16 @@ Put the given expression in `LCNF`.
 - Eta-expand applications of declarations that satisfy `shouldEtaExpand`.
 - Put computationally relevant expressions in A-normal form.
 -/
-partial def toLCNF (e : Expr) : CompilerM (Code .pure) := do
-  run do toCode (← visit e)
+public partial def toLCNF (e : Expr) (eType : Expr) : CompilerM (Code .pure) := do
+  run eType do toCode (← visit e)
 where
   visitCore (e : Expr) : M (Arg .pure) := withIncRecDepth do
-    if let some arg := (← get).cache.find? e then
+    let eType? := (← read).expectedType
+    let ignoreNoncomputable := (← read).ignoreNoncomputable
+    let key : CacheKey := { expr := e, expectedType? := eType?, ignoreNoncomputable }
+    if let some arg := (← get).cache.find? key then
       return arg
-    let r : Arg ← match e with
+    let r : Arg .pure ← match e with
       | .app ..      => visitApp e
       | .const ..    => visitApp e
       | .proj s i e  => visitProj s i e
@@ -494,7 +613,7 @@ where
       | .lit lit     => visitLit lit
       | .fvar fvarId => if (← get).toAny.contains fvarId then pure .erased else pure (.fvar fvarId)
       | .forallE .. | .mvar .. | .bvar .. | .sort ..  => unreachable!
-    modify fun s => if s.shouldCache then { s with cache := s.cache.insert e r } else s
+    modify fun s => if s.shouldCache then { s with cache := s.cache.insert key r } else s
     return r
 
   visit (e : Expr) : M (Arg .pure) := withIncRecDepth do
@@ -536,8 +655,8 @@ where
   /-- Giving `f` a constant `.const declName us`, convert `args` into `args'`, and return `.const declName us args'` -/
   visitAppDefaultConst (f : Expr) (args : Array Expr) : M (Arg .pure) := do
     let env ← getEnv
-    let .const declName us ← CSimp.replaceConstant env f | unreachable!
-    let args ← args.mapM visitAppArg
+    let .const declName us := f | unreachable!
+    let args ← args.mapM (withoutExpectedType do visitAppArg ·)
     if hasNeverExtractAttribute env declName then
       modify fun s => {s with shouldCache := false }
     letValueToArg <| .const declName us args
@@ -558,7 +677,7 @@ where
   k args[arity...*]
   ```
   -/
-  mkOverApplication (app : Arg .pure) (args : Array Expr) (arity : Nat) : M (Arg .pure) := do
+  mkOverApplication (app : (Arg .pure)) (args : Array Expr) (arity : Nat) : M (Arg .pure) := do
     if args.size == arity then
       return app
     else
@@ -573,24 +692,22 @@ where
   /--
   Visit a `matcher`/`casesOn` alternative.
   -/
-  visitAlt (casesAltInfo : CasesAltInfo) (e : Expr) (overArgs : Array (Arg .pure)) :
-      M (Expr × (Alt .pure)) := do
+  visitAlt (casesAltInfo : CasesAltInfo) (e : Expr) (nproofs : Nat) : M (Expr × (Alt .pure)) := do
     withNewScope do
     match casesAltInfo with
     | .default numHyps =>
-      let e := mkAppN e (Array.replicate numHyps erasedExpr)
-      let e ← mkTypeCorrectApp e overArgs
-      let c ← toCode (← visit e)
+      let c ← toCode (← visit (← liftMetaM <| mkProofOverApp e (numHyps + nproofs)))
       let altType ← c.inferType
       return (altType, .default c)
     | .ctor ctorName numParams =>
-      let mut (ps, e) ← visitBoundedLambda e numParams
+      let mut (ps, e) ← withoutExpectedType do
+        visitBoundedLambda e numParams
       if ps.size < numParams then
         e ← etaExpandN e (numParams - ps.size)
-        let (ps', e') ← ToLCNF.visitLambda e
+        let (ps', e', _) ← withoutExpectedType do
+          ToLCNF.visitLambda e
         ps := ps ++ ps'
         e := e'
-      e ← mkTypeCorrectApp e overArgs
       /-
       Insert the free variable ids of fields that are type formers into `toAny`.
       Recall that we do not want to have "data" occurring in types.
@@ -608,15 +725,16 @@ where
         not occur in the type of `as : List α`.
         -/
         p.update (← applyToAny p.type)
-      let c ← toCode (← visit e)
+      let c ← toCode (← visit (← liftMetaM <| mkProofOverApp e nproofs))
       let altType ← c.inferType
       return (altType, .alt ctorName ps c)
 
   visitCases (casesInfo : CasesInfo) (e : Expr) : M (Arg .pure) :=
     etaIfUnderApplied e casesInfo.arity do
       let args := e.getAppArgs
-      let overArgs ← (args.drop casesInfo.arity).mapM visitAppArg
-      let mut resultType ← toLCNFType (← liftMetaM do Meta.inferType (mkAppN e.getAppFn args))
+      let nproofs ← liftMetaM <| countProofOverApp args[casesInfo.motivePos]! (args.size - casesInfo.arity)
+      let arity := casesInfo.arity + nproofs
+      let mut resultType ← toLCNFType (← liftMetaM do Meta.inferType (mkAppN e.getAppFn args[*...arity]))
       let typeName := casesInfo.indName
       let .inductInfo indVal ← getConstInfo typeName | unreachable!
       if casesInfo.numAlts == 0 then
@@ -646,34 +764,43 @@ where
               fieldArgs := fieldArgs.push fieldArg
             return fieldArgs
         let f := args[casesInfo.altsRange.lower]!
-        visit (mkAppN (mkAppN f fieldArgs) (overArgs.map (·.toExpr)))
+        if args.size == casesInfo.arity then
+          visit (mkAppN f fieldArgs)
+        else
+          withoutExpectedType do
+            let result ← visit (← liftMetaM <| mkProofOverApp (mkAppN f fieldArgs) nproofs)
+            mkOverApplication result args arity
       else
         let mut alts := #[]
-        let discr ← visitAppArg args[casesInfo.discrPos]!
+        let discr ← withoutExpectedType do
+          visitAppArg args[casesInfo.discrPos]!
         let discrFVarId ← match discr with
           | .fvar discrFVarId => pure discrFVarId
           | .erased | .type .. => mkAuxLetDecl .erased
         for i in casesInfo.altsRange, numParams in casesInfo.altNumParams do
-          let (altType, alt) ← visitAlt numParams args[i]! overArgs
+          let (altType, alt) ← visitAlt numParams args[i]! nproofs
           resultType := joinTypes altType resultType
           alts := alts.push alt
         let cases := ⟨typeName, resultType, discrFVarId, alts⟩
         let auxDecl ← mkAuxParam resultType
         pushElement (.cases auxDecl cases)
-        return .fvar auxDecl.fvarId
+        let result := .fvar auxDecl.fvarId
+        withoutExpectedType do
+          mkOverApplication result args arity
 
   visitCtor (arity : Nat) (e : Expr) : M (Arg .pure) :=
+    withoutExpectedType do
     etaIfUnderApplied e arity do
       let f := e.getAppFn
       let args := e.getAppArgs
       let env ← getEnv
-      let .const declName us ← CSimp.replaceConstant env f | unreachable!
+      let .const declName us := f | unreachable!
       let ctorInfo? ← isCtor? declName
       let args ← args.mapIdxM fun idx arg =>
         -- We can rely on `toMono` erasing ctor params eventually; we do not do so here so that type
         -- inference on the value is preserved.
         withReader (fun ctx =>
-            { ignoreNoncomputable := ctx.ignoreNoncomputable || ctorInfo?.any (idx < ·.numParams) }) do
+            { ctx with ignoreNoncomputable := ctx.ignoreNoncomputable || ctorInfo?.any (idx < ·.numParams) }) do
           visitAppArg arg
       if hasNeverExtractAttribute env declName then
         modify fun s => {s with shouldCache := false }
@@ -681,6 +808,7 @@ where
 
   visitQuotLift (e : Expr) : M (Arg .pure) := do
     let arity := 6
+    withoutExpectedType do
     etaIfUnderApplied e arity do
       let mut args := e.getAppArgs
       let α ← visitAppArg args[0]!
@@ -696,6 +824,7 @@ where
 
   visitEqRec (e : Expr) : M (Arg .pure) :=
     let arity := 6
+    withoutExpectedType do
     etaIfUnderApplied e arity do
       let args := e.getAppArgs
       let minor := if e.isAppOf ``Eq.rec || e.isAppOf ``Eq.ndrec then args[3]! else args[5]!
@@ -704,6 +833,7 @@ where
 
   visitHEqRec (e : Expr) : M (Arg .pure) :=
     let arity := 7
+    withoutExpectedType do
     etaIfUnderApplied e arity do
       let args := e.getAppArgs
       let minor := if e.isAppOf ``HEq.rec || e.isAppOf ``HEq.ndrec then args[3]! else args[6]!
@@ -712,18 +842,21 @@ where
 
   visitFalseRec (e : Expr) : M (Arg .pure) :=
     let arity := 2
+    withoutExpectedType do
     etaIfUnderApplied e arity do
       let type ← toLCNFType (← liftMetaM do Meta.inferType e)
       mkUnreachable type
 
   visitLcUnreachable (e : Expr) : M (Arg .pure) :=
     let arity := 1
+    withoutExpectedType do
     etaIfUnderApplied e arity do
       let type ← toLCNFType (← liftMetaM do Meta.inferType e)
       mkUnreachable type
 
   visitAndIffRecCore (e : Expr) (minorPos : Nat) : M (Arg .pure) :=
     let arity := 5
+    withoutExpectedType do
     etaIfUnderApplied e arity do
       let args := e.getAppArgs
       let ha := mkLcProof args[0]! -- We should not use `lcErased` here since we use it to create a pre-LCNF Expr.
@@ -736,6 +869,7 @@ where
     let .const declName _ := e.getAppFn | unreachable!
     let info := getNoConfusionInfo (← getEnv) declName
     let typeName := declName.getPrefix
+    withoutExpectedType do
     etaIfUnderApplied e info.arity do
       let args := e.getAppArgs
       let visitMajor (numNonPropFields : Nat) := do
@@ -777,6 +911,15 @@ where
       else
         expandNoConfusionMajor (← etaExpandN major (n+1)) (n+1)
 
+  /-- Checks the type at which `withPtrEq` is used and replaces it with `withPtrEqUnsafe`. -/
+  visitWithPtrEq (e : Expr) : M (Arg .pure) :=
+    -- Expanding only the implicit type argument would be undone by `etaReduceImplicit`.
+    etaIfUnderApplied e 5 do
+      let .const _ us := e.getAppFn | unreachable!
+      let args := e.getAppArgs
+      liftMetaM <| checkWithPtrEqType args[0]!
+      visitCore (mkAppN (.const ``withPtrEqUnsafe us) args)
+
   visitProjFn (projInfo : ProjectionFunctionInfo) (e : Expr) : M (Arg .pure) := do
     let typeName := projInfo.ctorName.getPrefix
     if isRuntimeBuiltinType typeName then
@@ -793,7 +936,13 @@ where
       visit (f.beta e.getAppArgs)
 
   visitApp (e : Expr) : M (Arg .pure) := do
-    if let .const declName us ← CSimp.replaceConstant (← getEnv) e.getAppFn then
+    if let some e ← constantReplacer e then
+      visitCore e
+    else
+      visitAppCore e
+
+  visitAppCore (e : Expr) : M (Arg .pure) := do
+    if let .const declName us := e.getAppFn then
       checkComputable declName
       if declName == ``Quot.lift then
         visitQuotLift e
@@ -809,6 +958,8 @@ where
         visitFalseRec e
       else if declName == ``lcUnreachable then
         visitLcUnreachable e
+      else if declName == ``withPtrEq then
+        visitWithPtrEq e
       else if let some casesInfo ← getCasesInfo? declName then
         visitCases casesInfo e
       else if let some arity ← getCtorArity? declName then
@@ -821,10 +972,10 @@ where
         e.withApp visitAppDefaultConst
     else
       e.withApp fun f args => do
-        match (← visit f) with
+        match (← withoutExpectedType do visit f) with
         | .erased | .type .. => return .erased
         | .fvar fvarId =>
-          let args ← args.mapM visitAppArg
+          let args ← args.mapM (withoutExpectedType do visitAppArg ·)
           letValueToArg <| .fvar fvarId args
 
   visitLambda (e : Expr) : M (Arg .pure) := do
@@ -856,8 +1007,9 @@ where
       visit b
     else
       let funDecl ← withNewScope do
-        let (ps, e) ← ToLCNF.visitLambda e
-        let e ← visit e
+        let (ps, e, eType?) ← ToLCNF.visitLambda e
+        let e ← withExpectedType eType? do
+          visit e
         let c ← toCode e
         mkAuxFunDecl ps c
       pushElement (.fun funDecl)
@@ -872,20 +1024,22 @@ where
       let projExpr ← liftMetaM <| Meta.mkProjection e structInfo.fieldNames[i]!
       visitApp projExpr
     else
-      match (← visit e) with
+      match (← withoutExpectedType do visit e) with
       | .erased | .type .. => return .erased
       | .fvar fvarId => letValueToArg <| .proj s i fvarId
 
   visitLet (e : Expr) (xs : Array Expr) : M (Arg .pure) := do
     match e with
-    | .letE binderName type value body nondep =>
+    | .letE binderName type value body _ =>
       let type := type.instantiateRev xs
       let value := value.instantiateRev xs
       if (← (liftMetaM <| Meta.isProp type) <||> isTypeFormerType type) then
         visitLet body (xs.push value)
       else
         let type' ← toLCNFType type
-        let letDecl ← mkLetDecl binderName type value type' (← visit value) nondep
+        let value' ← withExpectedType type' do
+          visit value
+        let letDecl ← mkLetDecl binderName type value type' value'
         visitLet body (xs.push (.fvar letDecl.fvarId))
     | _ =>
       let e := e.instantiateRev xs

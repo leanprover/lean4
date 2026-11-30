@@ -22,7 +22,8 @@ namespace ToIR
 structure BuilderState where
   vars : Std.HashMap FVarId Arg := {}
   joinPoints : Std.HashMap FVarId JoinPointId := {}
-  nextId : Nat := 1
+  nextVarId : Nat := 1
+  nextJpId : Nat := 1
 
 abbrev M := StateRefT BuilderState CoreM
 
@@ -37,15 +38,15 @@ def getJoinPointValue (fvarId : FVarId) : M JoinPointId := do
 
 def bindVar (fvarId : FVarId) : M VarId := do
   modifyGet fun s =>
-    let varId := { idx := s.nextId }
+    let varId := { idx := s.nextVarId }
     ⟨varId, { s with vars := s.vars.insertIfNew fvarId (.var varId),
-                     nextId := s.nextId + 1 }⟩
+                     nextVarId := s.nextVarId + 1 }⟩
 
 def bindJoinPoint (fvarId : FVarId) : M JoinPointId := do
   modifyGet fun s =>
-    let joinPointId := { idx := s.nextId }
+    let joinPointId := { idx := s.nextJpId }
     ⟨joinPointId, { s with joinPoints := s.joinPoints.insertIfNew fvarId joinPointId,
-                           nextId := s.nextId + 1 }⟩
+                           nextJpId := s.nextJpId + 1 }⟩
 
 def bindErased (fvarId : FVarId) : M Unit := do
   modify fun s => { s with vars := s.vars.insertIfNew fvarId .erased }
@@ -73,7 +74,7 @@ def lowerArg (a : LCNF.Arg .impure) : M Arg := do
 def lowerParam (p : LCNF.Param .impure) : M Param := do
   let x ← bindVar p.fvarId
   let ty := toIRType p.type
-  return { x, borrow := p.borrow, ty }
+  return { x, borrow := p.borrow && !ty.isScalar, ty }
 
 @[inline]
 def lowerCtorInfo (i : LCNF.CtorInfo) : CtorInfo :=
@@ -101,14 +102,30 @@ partial def lowerCode (c : LCNF.Code .impure) : M FnBody := do
     let ret ← getFVarValue fvarId
     return .ret ret
   | .unreach .. => return .unreachable
-  | .sset var i offset y type k _ =>
+  | .oset fvarId i y k _ =>
+    let y ← lowerArg y
+    let .var fvarId ← getFVarValue fvarId | unreachable!
+    return .set fvarId i y (← lowerCode k)
+  | .sset fvarId i offset y type k _ =>
     let .var y ← getFVarValue y | unreachable!
-    let .var var ← getFVarValue var | unreachable!
-    return .sset var i offset y (toIRType type) (← lowerCode k)
-  | .uset var i y k _ =>
+    let .var fvarId ← getFVarValue fvarId | unreachable!
+    return .sset fvarId i offset y (toIRType type) (← lowerCode k)
+  | .uset fvarId i y k _ =>
     let .var y ← getFVarValue y | unreachable!
-    let .var var ← getFVarValue var | unreachable!
-    return .uset var i y (← lowerCode k)
+    let .var fvarId ← getFVarValue fvarId | unreachable!
+    return .uset fvarId i y (← lowerCode k)
+  | .setTag fvarId cidx k _ =>
+    let .var var ← getFVarValue fvarId | unreachable!
+    return .setTag var cidx (← lowerCode k)
+  | .inc fvarId n check persistent k _ =>
+    let .var var ← getFVarValue fvarId | unreachable!
+    return .inc var n check persistent (← lowerCode k)
+  | .dec fvarId n check persistent _ k _ =>
+    let .var var ← getFVarValue fvarId | unreachable!
+    return .dec var n check persistent (← lowerCode k)
+  | .del fvarId k _ =>
+    let .var var ← getFVarValue fvarId | unreachable!
+    return .del var (← lowerCode k)
   | .fun .. => panic! "all local functions should be λ-lifted"
 
 partial def lowerLet (decl : LCNF.LetDecl .impure) (k : LCNF.Code .impure) : M FnBody := do
@@ -143,6 +160,15 @@ partial def lowerLet (decl : LCNF.LetDecl .impure) (k : LCNF.Code .impure) : M F
     withGetFVarValue var fun var => do
       let irArgs ← args.mapM lowerArg
       continueLet (.reuse var (lowerCtorInfo i) updateHeader irArgs)
+  | .box ty var =>
+    withGetFVarValue var fun var => do
+      continueLet (.box (toIRType ty) var)
+  | .unbox var =>
+    withGetFVarValue var fun var => do
+      continueLet (.unbox var)
+  | .isShared var =>
+    withGetFVarValue var fun var => do
+      continueLet (.isShared var)
   | .erased => mkErased ()
 where
   mkErased (_ : Unit) : M FnBody := do
@@ -166,7 +192,9 @@ def lowerDecl (d : LCNF.Decl .impure) : M (Option Decl) := do
   match d.value with
   | .code code =>
     let body ← lowerCode code
-    pure <| some <| .fdecl d.name params resultType body {}
+    let maxJp := (← get).nextJpId - 1
+    let maxVar := (← get).nextVarId - 1
+    pure <| some <| .fdecl d.name params resultType body { maxJp , maxVar }
   | .extern externAttrData =>
     if externAttrData.entries.isEmpty then
       -- TODO: This matches the behavior of the old compiler, but we should

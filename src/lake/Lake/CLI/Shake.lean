@@ -6,6 +6,7 @@ Authors: Mario Carneiro, Sebastian Ullrich
 module
 
 prelude
+public import Lean.Setup
 public import Lean.Util.Path
 import Lean.ExtraModUses
 import Lean.Parser.Module
@@ -37,6 +38,13 @@ public structure Args where
   fix : Bool := false
   /-- `<MODULE>..`: the list of root modules to check -/
   mods : Array Name := #[]
+  /-- The list of modules to minimize exclusively, otherwise all reachable ones. -/
+  onlyMods : Array Name := #[]
+  /--
+  An import that every checked module should have, directly or transitively, where that does not
+  create an import cycle.
+  -/
+  addDownstream? : Option Import := none
 
 /-- We use `Nat` as a bitset for doing efficient set operations.
 The bit indexes will usually be a module index. -/
@@ -140,6 +148,11 @@ instance : Union Needs where
 * If `j ∈ added` then we want to add module index `j` to the imports of `i`.
 -/
 abbrev Edits := Std.HashMap Name (Array Import × Array Import)
+
+/-- Reasons for why a module dependency was added that are not captured by
+constant references (which `getExplanations` already tracks). Keyed by the
+`(j, k)` entry written into `deps`. -/
+abbrev Reasons := Std.HashMap (ModuleIdx × NeedsKind) String
 
 /-- The main state of the checker, containing information on all loaded modules. -/
 structure State where
@@ -257,7 +270,7 @@ def calcNeeds (s : State) (i : ModuleIdx) : Needs := Id.run do
       needs := visitExpr k e needs
 
   for use in getExtraModUses env i do
-    let j := env.getModuleIdx? use.module |>.get!
+    let j : Nat := env.getModuleIdx? use.module |>.get!
     needs := needs.union { use with } {j}
 
   return needs
@@ -268,11 +281,11 @@ where
     Lean.Expr.foldConsts e deps fun c deps => Id.run do
       let mut deps := deps
       if let some c := getDepConstName? s c then
-        if let some j := env.getModuleIdxFor? c then
+        if let some (j : Nat) := env.getModuleIdxFor? c then
           let k := { k with isMeta := k.isMeta && !isDeclMeta' env c }
           if j != i then
             deps := deps.union k {j}
-            for indMod in s.indirectModUses[c]?.getD #[] do
+            for (indMod : Nat) in s.indirectModUses[c]?.getD #[] do
               if s.transDeps[i]!.has k indMod then
                 deps := deps.union k {indMod}
       return deps
@@ -319,7 +332,7 @@ where
   addExplanation (j : ModuleIdx) (k : NeedsKind) (use def_ : Name) (deps : Explanations) : Explanations :=
     if
       if let some (some (name', _)) := deps[(j, k)]? then
-        decide (use.toString.length < name'.toString.length)
+        decide (use.toString.chars.length < name'.toString.chars.length)
       else true
     then
       deps.insert (j, k) (use, def_)
@@ -338,6 +351,17 @@ partial def initStateFromEnv (env : Environment) : State := Id.run do
     s := { s with transDeps := s.transDeps.push transImps }
   s := { s with transDepsOrig := s.transDeps }
   return s
+
+/--
+Returns for each module whether it is a reflexive-transitive import of `i`, disregarding visibility.
+-/
+def getImportClosure (s : State) (i : Nat) : Array Bool := Id.run do
+  let mut closure := Array.replicate s.mods.size false |>.set! i true
+  for j in (0...=i).toArray.reverse do
+    if closure[j]! then
+      for imp in s.mods[j]!.imports do
+        closure := closure.set! (s.env.getModuleIdx? imp.module |>.get!).toNat true
+  return closure
 
 /-- Register that we want to remove `tgt` from the imports of `src`. -/
 def Edits.remove (ed : Edits) (src : Name) (tgt : Import) : Edits :=
@@ -366,7 +390,8 @@ def parseHeaderFromString (text path : String) :
     throw <| .userError "parse errors in file"
   -- the insertion point for `add` is the first newline after the imports
   let insertion := header.raw.getTailPos?.getD parserState.pos
-  let insertion := inputCtx.fileMap.source.pos! insertion |>.find (· == '\n') |>.next!
+  let insertion := inputCtx.fileMap.source.pos! insertion |>.find (· == '\n')
+  let insertion := insertion.next?.getD insertion
   pure ⟨path, inputCtx, header, insertion⟩
 
 /-- Parse a source file to extract the location of the import lines, for edits and error messages.
@@ -399,11 +424,12 @@ def decodeImport : TSyntax ``Parser.Module.import → Import
 * `srcSearchPath`: Used to find the path for error reporting purposes
 * `i`: the module index
 * `needs`: the module's calculated needs
+* `addDownstream`: if true, ensure that the module has the import `args.addDownstream?`
 * `addOnly`: if true, only add missing imports, do not remove unused ones
 -/
 def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
     (i : Nat) (needs : Needs) (headerStx : TSyntax ``Parser.Module.header) (args : Args)
-    (addOnly := false) : StateT State IO Unit := do
+    (addDownstream := false) (addOnly := false) : StateT State IO Unit := do
   let modName := (← get).modNames[i]!
   if isExtraRevModUse (← get).env i then
     modify fun s => { s with preserve := s.preserve.union (if args.addPublic then .pub else .priv) {i} }
@@ -421,19 +447,29 @@ def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
 
   let s ← get
 
-  let addOnly := addOnly || module?.any (·.raw.getTrailing?.any (·.toString.contains "shake: keep-all"))
+  let addOnly := addOnly ||
+    (!args.onlyMods.isEmpty && !args.onlyMods.contains modName) ||
+    module?.any (·.raw.getTrailing?.any (·.toString.contains "shake: keep-all"))
   let mut deps := needs
+  let mut reasons : Reasons := {}
 
   -- Add additional preserved imports
   for impStx in imports do
     let imp := decodeImport impStx
-    let j := s.env.getModuleIdx? imp.module |>.get!
+    let j : Nat := s.env.getModuleIdx? imp.module |>.get!
     let k := NeedsKind.ofImport imp
-    if addOnly ||
+    let reason? :=
+      if impStx.raw.getTrailing?.any (·.toString.contains "shake: keep") then
+        some "`shake: keep`"
+      else if args.keepPublic && imp.isExported && !(`Init).isPrefixOf modName then
         -- TODO: allow per-library configuration instead of hardcoding `Init`
-        args.keepPublic && imp.isExported && !(`Init).isPrefixOf modName ||
-        impStx.raw.getTrailing?.any (·.toString.contains "shake: keep") then
+        some "`--keep-public`"
+      else if addOnly then
+        some "`--add-only` / `--only` / `shake: keep-all`"
+      else none
+    if let some msg := reason? then
       deps := deps.union k {j}
+      reasons := reasons.insert (j, k) msg
       if args.trace then
         IO.eprintln s!"Adding `{imp}` as additional dependency"
   for j in [0:s.mods.size] do
@@ -443,7 +479,15 @@ def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
       if s.transDepsOrig[i]!.has k j &&
           (s.preserve.has { k with isMeta := false, isExported := false } j ||
            s.preserve.has { k with isMeta := false, isExported := true } j) then
-        deps := deps.union { k with isMeta := false, isExported := k.isExported && args.addPublic } {j}
+        let k' := { k with isMeta := false, isExported := k.isExported && args.addPublic }
+        deps := deps.union k' {j}
+        reasons := reasons.insert (j, k') s!"`--keep-downstream`/extra rev use in `{s.modNames[j]!}`"
+  if let some imp := guard addDownstream *> args.addDownstream? then
+    let j : Nat := s.env.getModuleIdx? imp.module |>.get!
+    let k := NeedsKind.ofImport imp
+    deps := deps.union k {j}
+    reasons := reasons.insert (j, k) <|
+      if k.isExported then "`--add-public-downstream`" else "`--add-downstream`"
 
   -- Do transitive reduction of `needs` in `deps`.
   if !addOnly then
@@ -456,17 +500,22 @@ def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
             deps := deps.sub k' (transDeps.sub k' {j} |>.get k')
 
   if prelude?.isNone then
-    deps := deps.union .pub {s.env.getModuleIdx? `Init |>.get!}
+    let j : Nat := s.env.getModuleIdx? `Init |>.get!
+    deps := deps.union .pub {j}
+    deps := deps.union .metaPub {j}
 
   -- Accumulate `transDeps` which is the non-reflexive transitive closure of the still-live imports
   let mut transDeps := Needs.empty
   let mut alwaysAdd : Array Import := #[]  -- to be added even if implied by other imports
   for imp in s.mods[i]!.imports do
-    let j := s.env.getModuleIdx? imp.module |>.get!
+    let j : Nat := s.env.getModuleIdx? imp.module |>.get!
     let k := NeedsKind.ofImport imp
     if deps.has k j || imp.importAll then
+      let wasInDeps := deps.has k j
       transDeps := addTransitiveImps transDeps imp j s.transDeps[j]!
       deps := deps.union k {j}
+      if !wasInDeps && imp.importAll then
+        reasons := reasons.insert (j, k) "`import all` always being preserved"
     -- skip folder-nested `public (meta)? import`s but remove `meta`
     else if modName.isPrefixOf imp.module then
       let imp := { imp with isMeta := false }
@@ -475,6 +524,7 @@ def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
         IO.eprintln s!"`{imp}` is preserved as folder-nested import"
       transDeps := addTransitiveImps transDeps imp j s.transDeps[j]!
       deps := deps.union k {j}
+      reasons := reasons.insert (j, k) "folder-nested import"
       if !s.mods[i]!.imports.contains imp then
         alwaysAdd := alwaysAdd.push imp
 
@@ -500,6 +550,7 @@ def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
           imp := { imp with isExported := true }
           if args.trace then
             IO.eprintln s!"* upgrading to `{imp}` because of `--add-public`"
+          reasons := reasons.insert (j, k) "`--add-public`"
         if args.keepPrefix then
           let rec tryPrefix : Name → Option ModuleIdx
             | .str p _ => tryPrefix p <|> (do
@@ -512,11 +563,13 @@ def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
               return j')
             | _ => none
           if let some j' := tryPrefix imp.module then
+            let origModule := imp.module
             imp := { imp with module := s.modNames[j']! }
             j := j'
             keptPrefix := true
             if args.trace then
               IO.eprintln s!"* upgrading to `{imp}` because of `--keep-prefix`"
+            reasons := reasons.insert (j, k) s!"`--keep-prefix` upgrade from `{origModule}`"
         if !s.mods[i]!.imports.contains imp then
           toAdd := toAdd.push imp
         deps := deps.union k {j}
@@ -614,13 +667,18 @@ def visitModule (pkgs : Array Name) (srcSearchPath : SearchPath)
     let sanitize n := if n.hasMacroScopes then (sanitizeName n).run' { options := {} } else n
     let run (imp : Import) := do
       let j := s.env.getModuleIdx? imp.module |>.get!
-      let mut k := NeedsKind.ofImport imp
-      if let some exp? := explanation[(j, k)]? <|> guard args.addPublic *> explanation[(j, { k with isExported := false})]? then
-        println! "  note: `{imp}` required"
-        if let some (n, c) := exp? then
-          println! "    because `{sanitize n}` refers to `{sanitize c}`"
+      let k := NeedsKind.ofImport imp
+      println! "  note: `{imp}` required"
+      match explanation[(j, k)]? <|> guard args.addPublic *> explanation[(j, { k with isExported := false})]? with
+      | some (some (n, c)) =>
+        println! "    because `{sanitize n}` refers to `{sanitize c}`"
+      | some none =>
+        println! "    because of additional compile-time dependencies"
+      | none =>
+        if let some msg := reasons[(j, k)]? then
+          println! "    because of {msg}"
         else
-          println! "    because of additional compile-time dependencies"
+          println! "    (no traced reason)"
     for j in s.mods[i]!.imports do
       if !toRemove.contains j then
         run j
@@ -650,6 +708,10 @@ public def run (args : Args) (srcSearchPath : SearchPath := {}) : IO UInt32 := d
   let mut env ← finalizeImport s (isModule := true) imps {} (leakEnv := true) (loadExts := false)
   if env.header.moduleData.any (!·.isModule) then
     throw <| .userError "`lake shake` only works with `module`s currently"
+  if let some imp := args.addDownstream? then
+    if env.getModuleIdx? imp.module |>.isNone then
+      throw <| .userError s!"cannot add `{imp.module}` downstream, \
+        it is not imported by any of the checked modules"
   -- the one env ext we want to initialize
   let is := indirectModUseExt.toEnvExtension.getState env
   let newState ← indirectModUseExt.addImportedFn is.importedEntries { env := env, opts := {} }
@@ -673,10 +735,19 @@ public def run (args : Args) (srcSearchPath : SearchPath := {}) : IO UInt32 := d
     println! "The following changes will be made automatically:"
 
   -- Check all selected modules
-  for i in [0:s.mods.size], t in needs, header in headers do
-    match header.get with
+  let mut order := Array.range s.mods.size
+  -- The modules we must not add the `--add-(public-)downstream` import to, as doing so would
+  -- create an import cycle
+  let mut noAddDownstream := Array.replicate s.mods.size true
+  if let some imp := args.addDownstream? then
+    noAddDownstream := getImportClosure s (s.env.getModuleIdx? imp.module |>.get!).toNat
+    -- Visit them first so that their import closures are final when we add the import to the
+    -- remaining modules
+    order := order.filter (noAddDownstream[·]!) ++ order.filter (!noAddDownstream[·]!)
+  for i in order do
+    match headers[i]!.get with
     | .ok ⟨_, _, stx, _⟩ =>
-      visitModule pkgs srcSearchPath i t.get stx args
+      visitModule pkgs srcSearchPath i needs[i]!.get stx args (addDownstream := !noAddDownstream[i]!)
     | .error e =>
       println! e.toString
 
@@ -704,7 +775,8 @@ public def run (args : Args) (srcSearchPath : SearchPath := {}) : IO UInt32 := d
       if remove.contains mod || seen.contains mod then
         out := out ++ text.extract pos (text.pos! stx.raw.getPos?.get!)
         -- We use the end position of the syntax, but include whitespace up to the first newline
-        pos := text.pos! stx.raw.getTailPos?.get! |>.find '\n' |>.next!
+        pos := text.pos! stx.raw.getTailPos?.get! |>.find '\n'
+        pos := pos.next?.getD pos
       seen := seen.insert mod
     out := out ++ text.extract pos insertion
     for mod in add do

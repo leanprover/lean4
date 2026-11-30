@@ -8,6 +8,7 @@ module
 prelude
 public import Std.Data.ExtDTreeMap.Lemmas
 public import Std.Data.ExtTreeMap.Basic
+public import Std.Internal.ForIn.Basic
 import Init.Data.List.Pairwise
 
 @[expose] public section
@@ -148,11 +149,11 @@ theorem erase_empty [TransCmp cmp] {k : α} : (∅ : ExtTreeMap α β cmp).erase
 @[simp]
 theorem erase_eq_empty_iff [TransCmp cmp] {k : α} :
     t.erase k = ∅ ↔ t = ∅ ∨ (t.size = 1 ∧ k ∈ t) := by
-  simpa only [ext_iff] using ExtDTreeMap.erase_eq_empty_iff
+  simpa only [ext_iff] using! ExtDTreeMap.erase_eq_empty_iff
 
 theorem eq_empty_iff_erase_eq_empty_and_not_mem [TransCmp cmp] (k : α) :
     t = ∅ ↔ t.erase k = ∅ ∧ ¬k ∈ t := by
-  simpa only [ext_iff] using ExtDTreeMap.eq_empty_iff_erase_eq_empty_and_not_mem k
+  simpa only [ext_iff] using! ExtDTreeMap.eq_empty_iff_erase_eq_empty_and_not_mem k
 
 theorem ne_empty_of_erase_ne_empty [TransCmp cmp] {k : α} (h : t.erase k ≠ ∅) : t ≠ ∅ := by
   simp_all
@@ -895,6 +896,14 @@ theorem forIn_eq_forIn_toList [TransCmp cmp] [Monad m] [LawfulMonad m]
     ForIn.forIn t init f = ForIn.forIn t.toList init f :=
   ExtDTreeMap.Const.forInUncurried_eq_forIn_toList
 
+@[simp, grind =]
+theorem forIn_toList [TransCmp cmp] (c : ExtTreeMap α β cmp) : ForIn.toList c = c.toList :=
+  Std.Internal.ForIn.toList_eq_of_forIn_eq fun _ _ => forIn_eq_forIn_toList
+
+instance [TransCmp cmp] [Monad m] [LawfulMonad m] :
+    Std.Internal.PureForIn m (ExtTreeMap α β cmp) (α × β) where
+  forIn_eq _ _ _ := by rw [forIn_toList]; exact forIn_eq_forIn_toList
+
 theorem foldlM_eq_foldlM_keys [TransCmp cmp] [Monad m] [LawfulMonad m] {f : δ → α → m δ} {init : δ} :
     t.foldlM (fun d a _ => f d a) init = t.keys.foldlM f init :=
   ExtDTreeMap.foldlM_eq_foldlM_keys
@@ -1046,7 +1055,7 @@ theorem isEmpty_insertMany_list [TransCmp cmp]
 
 theorem insertMany_list_eq_empty_iff [TransCmp cmp] {l : List (α × β)} :
     t.insertMany l = ∅ ↔ t = ∅ ∧ l = [] := by
-  simpa only [ext_iff] using ExtDTreeMap.Const.insertMany_list_eq_empty_iff
+  simpa only [ext_iff] using! ExtDTreeMap.Const.insertMany_list_eq_empty_iff
 
 theorem getElem?_insertMany_list_of_contains_eq_false [TransCmp cmp] [BEq α]
     [LawfulBEqCmp cmp] {l : List (α × β)} {k : α}
@@ -1110,6 +1119,12 @@ theorem getD_insertMany_list_of_mem [TransCmp cmp]
     (mem : ⟨k, v⟩ ∈ l) :
     (t.insertMany l).getD k' fallback = v :=
   ExtDTreeMap.Const.getD_insertMany_list_of_mem k_eq distinct mem
+
+theorem insertMany_list_eq_foldl [TransCmp cmp] {l : List (α × β)} :
+    t.insertMany l = l.foldl (init := t) fun acc p => acc.insert p.1 p.2 := by
+  rw [ext_iff, ← List.foldl_hom inner (g₂ := fun acc p => acc.insert p.1 p.2)]
+  · exact ExtDTreeMap.Const.insertMany_list_eq_foldl
+  · exact fun _ _ => rfl
 
 section Unit
 
@@ -1237,7 +1252,7 @@ theorem isEmpty_insertManyIfNewUnit_list [TransCmp cmp] {l : List α} :
 @[simp]
 theorem insertManyIfNewUnit_list_eq_empty_iff [TransCmp cmp] {l : List α} :
     insertManyIfNewUnit t l = ∅ ↔ t = ∅ ∧ l = [] := by
-  simpa only [ext_iff] using ExtDTreeMap.Const.insertManyIfNewUnit_list_eq_empty_iff
+  simpa only [ext_iff] using! ExtDTreeMap.Const.insertManyIfNewUnit_list_eq_empty_iff
 
 @[simp]
 theorem getElem?_insertManyIfNewUnit_list [TransCmp cmp] [BEq α] [LawfulBEqCmp cmp]
@@ -1260,6 +1275,12 @@ theorem getD_insertManyIfNewUnit_list [TransCmp cmp]
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit t l) k fallback = () :=
   rfl
+
+theorem insertManyIfNewUnit_list_eq_foldl [TransCmp cmp] {l : List α} :
+    insertManyIfNewUnit t l = l.foldl (init := t) fun acc a => acc.insertIfNew a () := by
+  rw [ext_iff, ← List.foldl_hom inner (g₂ := fun acc a => acc.insertIfNew a ())]
+  · exact ExtDTreeMap.Const.insertManyIfNewUnit_list_eq_foldl
+  · exact fun _ _ => rfl
 
 end Unit
 
@@ -1405,6 +1426,10 @@ theorem ofList_eq_empty_iff [TransCmp cmp] {l : List (α × β)} :
     ofList l cmp = ∅ ↔ l = [] :=
   ext_iff.trans ExtDTreeMap.Const.ofList_eq_empty_iff
 
+theorem ofList_eq_foldl [TransCmp cmp] {l : List (α × β)} :
+    ofList l cmp = l.foldl (init := ∅) fun acc p => acc.insert p.1 p.2 := by
+  rw [ofList_eq_insertMany_empty, insertMany_list_eq_foldl]
+
 @[simp]
 theorem unitOfList_nil :
     unitOfList ([] : List α) cmp =
@@ -1420,6 +1445,10 @@ theorem unitOfList_cons [TransCmp cmp] {hd : α} {tl : List α} :
     unitOfList (hd :: tl) cmp =
       insertManyIfNewUnit ((∅ : ExtTreeMap α Unit cmp).insertIfNew hd ()) tl :=
   ext ExtDTreeMap.Const.unitOfList_cons
+
+theorem unitOfList_eq_insertManyIfNewUnit_empty [TransCmp cmp] {l : List α} :
+    unitOfList l cmp = insertManyIfNewUnit ∅ l :=
+  ext ExtDTreeMap.Const.unitOfList_eq_insertManyIfNewUnit_empty
 
 @[simp]
 theorem contains_unitOfList [TransCmp cmp] [BEq α] [LawfulBEqCmp cmp] {l : List α} {k : α} :
@@ -1511,6 +1540,10 @@ theorem getD_unitOfList [TransCmp cmp] {l : List α} {k : α} {fallback : Unit} 
     getD (unitOfList l cmp) k fallback = () :=
   rfl
 
+theorem unitOfList_eq_foldl [TransCmp cmp] {l : List α} :
+    unitOfList l cmp = l.foldl (init := ∅) fun acc a => acc.insertIfNew a () := by
+  rw [unitOfList_eq_insertManyIfNewUnit_empty, insertManyIfNewUnit_list_eq_foldl]
+
 section Union
 
 variable {t₁ t₂ : ExtTreeMap α β cmp}
@@ -1569,24 +1602,6 @@ theorem getElem?_union_of_not_mem_right [TransCmp cmp]
     (t₁ ∪ t₂)[k]? = t₁[k]? :=
   ExtDTreeMap.Const.get?_union_of_not_mem_right not_mem
 
-/- get? -/
-@[deprecated getElem?_union (since := "2025-12-10")]
-theorem get?_union [TransCmp cmp] {k : α} :
-    (t₁ ∪ t₂).get? k = (t₂.get? k).or (t₁.get? k) :=
-  ExtDTreeMap.Const.get?_union
-
-@[deprecated getElem?_union_of_not_mem_left (since := "2025-12-10")]
-theorem get?_union_of_not_mem_left [TransCmp cmp]
-    {k : α} (not_mem : ¬k ∈ t₁) :
-    (t₁ ∪ t₂).get? k = t₂.get? k :=
-  ExtDTreeMap.Const.get?_union_of_not_mem_left not_mem
-
-@[deprecated getElem?_union_of_not_mem_right (since := "2025-12-10")]
-theorem get?_union_of_not_mem_right [TransCmp cmp]
-    {k : α} (not_mem : ¬k ∈ t₂) :
-    (t₁ ∪ t₂).get? k = t₁.get? k :=
-  ExtDTreeMap.Const.get?_union_of_not_mem_right not_mem
-
 /- getElem -/
 theorem getElem_union_of_mem_right [TransCmp cmp]
     {k : α} (mem : k ∈ t₂) :
@@ -1597,19 +1612,6 @@ theorem getElem_union_of_not_mem_left [TransCmp cmp]
     {k : α} (not_mem : ¬k ∈ t₁) {h'} :
     (t₁ ∪ t₂)[k]'h' = t₂[k]'(mem_of_mem_union_of_not_mem_left h' not_mem) :=
   ExtDTreeMap.Const.get_union_of_not_mem_left not_mem (h' := h')
-
-/- get -/
-@[deprecated getElem_union_of_mem_right (since := "2025-12-10")]
-theorem get_union_of_mem_right [TransCmp cmp]
-    {k : α} (mem : k ∈ t₂) :
-    (t₁ ∪ t₂).get k (mem_union_of_right mem) = t₂.get k mem :=
-  ExtDTreeMap.Const.get_union_of_mem_right mem
-
-@[deprecated getElem_union_of_not_mem_left (since := "2025-12-10")]
-theorem get_union_of_not_mem_left [TransCmp cmp]
-    {k : α} (not_mem : ¬k ∈ t₁) {h'} :
-    (t₁ ∪ t₂).get k h' = t₂.get k (mem_of_mem_union_of_not_mem_left h' not_mem) :=
-  ExtDTreeMap.Const.get_union_of_not_mem_left not_mem
 
 /- getD -/
 theorem getD_union [TransCmp cmp] {k : α} {fallback : β} :
@@ -1638,23 +1640,6 @@ theorem getElem!_union_of_not_mem_left [TransCmp cmp]
 
 theorem getElem!_union_of_not_mem_right [TransCmp cmp] {k : α} [Inhabited β] (not_mem : ¬k ∈ t₂)  :
     (t₁ ∪ t₂)[k]! = t₁[k]! :=
-  ExtDTreeMap.Const.get!_union_of_not_mem_right not_mem
-
-/- get! -/
-@[deprecated getElem!_union (since := "2025-12-10")]
-theorem get!_union [TransCmp cmp] {k : α} [Inhabited β] :
-    (t₁ ∪ t₂).get! k = t₂.getD k (t₁.get! k) :=
-  ExtDTreeMap.Const.get!_union
-
-@[deprecated getElem!_union_of_not_mem_left (since := "2025-12-10")]
-theorem get!_union_of_not_mem_left [TransCmp cmp]
-    {k : α} [Inhabited β] (not_mem : ¬k ∈ t₁) :
-    (t₁ ∪ t₂).get! k = t₂.get! k :=
-  ExtDTreeMap.Const.get!_union_of_not_mem_left not_mem
-
-@[deprecated getElem!_union_of_not_mem_right (since := "2025-12-10")]
-theorem get!_union_of_not_mem_right [TransCmp cmp] {k : α} [Inhabited β] (not_mem : ¬k ∈ t₂)  :
-    (t₁ ∪ t₂).get! k = t₁.get! k :=
   ExtDTreeMap.Const.get!_union_of_not_mem_right not_mem
 
 /- getKey? -/
@@ -1789,43 +1774,12 @@ theorem getElem?_inter_of_not_mem_right [TransCmp cmp]
     (t₁ ∩ t₂)[k]? = none :=
   ExtDTreeMap.Const.get?_inter_of_not_mem_right not_mem
 
-/- get? -/
-@[deprecated getElem?_inter (since := "2025-12-10")]
-theorem get?_inter [TransCmp cmp] {k : α} :
-    (t₁ ∩ t₂).get? k = if k ∈ t₂ then t₁.get? k else none :=
-  ExtDTreeMap.Const.get?_inter
-
-@[deprecated getElem?_inter_of_mem_right (since := "2025-12-10")]
-theorem get?_inter_of_mem_right [TransCmp cmp]
-    {k : α} (mem : k ∈ t₂) :
-    (t₁ ∩ t₂).get? k = t₁.get? k :=
-  ExtDTreeMap.Const.get?_inter_of_mem_right mem
-
-@[deprecated getElem?_inter_of_not_mem_left (since := "2025-12-10")]
-theorem get?_inter_of_not_mem_left [TransCmp cmp]
-    {k : α} (not_mem : k ∉ t₁) :
-    (t₁ ∩ t₂).get? k = none :=
-  ExtDTreeMap.Const.get?_inter_of_not_mem_left not_mem
-
-@[deprecated getElem?_inter_of_not_mem_right (since := "2025-12-10")]
-theorem get?_inter_of_not_mem_right [TransCmp cmp]
-    {k : α} (not_mem : k ∉ t₂) :
-    (t₁ ∩ t₂).get? k = none :=
-  ExtDTreeMap.Const.get?_inter_of_not_mem_right not_mem
-
 /- getElem -/
 @[simp]
 theorem getElem_inter [TransCmp cmp]
     {k : α} {h_mem : k ∈ t₁ ∩ t₂} :
     (t₁ ∩ t₂)[k]'h_mem = t₁[k]'(mem_inter_iff.1 h_mem).1 :=
   ExtDTreeMap.Const.get_inter (h_mem := h_mem)
-
-/- get -/
-@[deprecated getElem_inter (since := "2025-12-10")]
-theorem get_inter [TransCmp cmp]
-    {k : α} {h_mem : k ∈ t₁ ∩ t₂} :
-    (t₁ ∩ t₂).get k h_mem = t₁.get k (mem_inter_iff.1 h_mem).1 :=
-  ExtDTreeMap.Const.get_inter
 
 /- getD -/
 theorem getD_inter [TransCmp cmp] {k : α} {fallback : β} :
@@ -1866,30 +1820,6 @@ theorem getElem!_inter_of_not_mem_right [TransCmp cmp]
 theorem getElem!_inter_of_not_mem_left [TransCmp cmp]
     {k : α} [Inhabited β] (not_mem : k ∉ t₁) :
     (t₁ ∩ t₂)[k]! = default :=
-  ExtDTreeMap.Const.get!_inter_of_not_mem_left not_mem
-
-/- get! -/
-@[deprecated getElem!_inter (since := "2025-12-10")]
-theorem get!_inter [TransCmp cmp] {k : α} [Inhabited β] :
-    (t₁ ∩ t₂).get! k = if k ∈ t₂ then t₁.get! k else default :=
-  ExtDTreeMap.Const.get!_inter
-
-@[deprecated getElem!_inter_of_mem_right (since := "2025-12-10")]
-theorem get!_inter_of_mem_right [TransCmp cmp]
-    {k : α} [Inhabited β] (mem : k ∈ t₂) :
-    (t₁ ∩ t₂).get! k = t₁.get! k :=
-  ExtDTreeMap.Const.get!_inter_of_mem_right mem
-
-@[deprecated getElem!_inter_of_not_mem_right (since := "2025-12-10")]
-theorem get!_inter_of_not_mem_right [TransCmp cmp]
-    {k : α} [Inhabited β] (not_mem : k ∉ t₂) :
-    (t₁ ∩ t₂).get! k = default :=
-  ExtDTreeMap.Const.get!_inter_of_not_mem_right not_mem
-
-@[deprecated getElem!_inter_of_not_mem_left (since := "2025-12-10")]
-theorem get!_inter_of_not_mem_left [TransCmp cmp]
-    {k : α} [Inhabited β] (not_mem : k ∉ t₁) :
-    (t₁ ∩ t₂).get! k = default :=
   ExtDTreeMap.Const.get!_inter_of_not_mem_left not_mem
 
 /- getKey? -/
@@ -2001,6 +1931,35 @@ theorem isEmpty_inter_iff [TransCmp cmp] :
     (t₁ ∩ t₂).isEmpty ↔ ∀ k, k ∈ t₁ → k ∉ t₂ :=
   ExtDTreeMap.isEmpty_inter_iff
 
+theorem isEmpty_inter_comm [TransCmp cmp] :
+    (t₁ ∩ t₂).isEmpty = (t₂ ∩ t₁).isEmpty :=
+  ExtDTreeMap.isEmpty_inter_comm
+
+@[simp]
+theorem isEmpty_union_inter [TransCmp cmp] {t₃ : ExtTreeMap α β cmp} :
+    ((t₁ ∪ t₂) ∩ t₃).isEmpty = ((t₁ ∩ t₃).isEmpty && (t₂ ∩ t₃).isEmpty) :=
+  ExtDTreeMap.isEmpty_union_inter
+
+@[simp]
+theorem isEmpty_inter_union [TransCmp cmp] {t₃ : ExtTreeMap α β cmp} :
+    (t₁ ∩ (t₂ ∪ t₃)).isEmpty = ((t₁ ∩ t₂).isEmpty && (t₁ ∩ t₃).isEmpty) :=
+  ExtDTreeMap.isEmpty_inter_union
+
+theorem inter_eq_empty_comm [TransCmp cmp] :
+    t₁ ∩ t₂ = ∅ ↔ t₂ ∩ t₁ = ∅ := by
+  rw [← isEmpty_iff, ← isEmpty_iff, ← Bool.eq_iff_iff]
+  exact isEmpty_inter_comm
+
+@[simp]
+theorem union_inter_eq_empty_iff [TransCmp cmp] {t₃ : ExtTreeMap α β cmp} :
+    (t₁ ∪ t₂) ∩ t₃ = ∅ ↔ t₁ ∩ t₃ = ∅ ∧ t₂ ∩ t₃ = ∅ := by
+  simp only [← isEmpty_iff, isEmpty_union_inter, Bool.and_eq_true]
+
+@[simp]
+theorem inter_union_eq_empty_iff [TransCmp cmp] {t₃ : ExtTreeMap α β cmp} :
+    t₁ ∩ (t₂ ∪ t₃) = ∅ ↔ t₁ ∩ t₂ = ∅ ∧ t₁ ∩ t₃ = ∅ := by
+  simp only [← isEmpty_iff, isEmpty_inter_union, Bool.and_eq_true]
+
 end Inter
 
 section Diff
@@ -2053,42 +2012,11 @@ theorem getElem?_diff_of_mem_right [TransCmp cmp]
     (t₁ \ t₂)[k]? = none :=
   ExtDTreeMap.Const.get?_diff_of_mem_right mem
 
-/- get? -/
-@[deprecated getElem?_diff (since := "2025-12-10")]
-theorem get?_diff [TransCmp cmp] {k : α} :
-    (t₁ \ t₂).get? k = if k ∈ t₂ then none else t₁.get? k :=
-  ExtDTreeMap.Const.get?_diff
-
-@[deprecated getElem?_diff_of_not_mem_right (since := "2025-12-10")]
-theorem get?_diff_of_not_mem_right [TransCmp cmp]
-    {k : α} (not_mem : k ∉ t₂) :
-    (t₁ \ t₂).get? k = t₁.get? k :=
-  ExtDTreeMap.Const.get?_diff_of_not_mem_right not_mem
-
-@[deprecated getElem?_diff_of_not_mem_left (since := "2025-12-10")]
-theorem get?_diff_of_not_mem_left [TransCmp cmp]
-    {k : α} (not_mem : k ∉ t₁) :
-    (t₁ \ t₂).get? k = none :=
-  ExtDTreeMap.Const.get?_diff_of_not_mem_left not_mem
-
-@[deprecated getElem?_diff_of_mem_right (since := "2025-12-10")]
-theorem get?_diff_of_mem_right [TransCmp cmp]
-    {k : α} (mem : k ∈ t₂) :
-    (t₁ \ t₂).get? k = none :=
-  ExtDTreeMap.Const.get?_diff_of_mem_right mem
-
 /- getElem -/
 theorem getElem_diff [TransCmp cmp]
     {k : α} {h_mem : k ∈ t₁ \ t₂} :
     (t₁ \ t₂)[k]'h_mem = t₁[k]'(mem_diff_iff.1 h_mem).1 :=
   ExtDTreeMap.Const.get_diff (h_mem := h_mem)
-
-/- get -/
-@[deprecated getElem_diff (since := "2025-12-10")]
-theorem get_diff [TransCmp cmp]
-    {k : α} {h_mem : k ∈ t₁ \ t₂} :
-    (t₁ \ t₂).get k h_mem = t₁.get k (mem_diff_iff.1 h_mem).1 :=
-  ExtDTreeMap.Const.get_diff
 
 /- getD -/
 theorem getD_diff [TransCmp cmp] {k : α} {fallback : β} :
@@ -2129,30 +2057,6 @@ theorem getElem!_diff_of_mem_right [TransCmp cmp]
 theorem getElem!_diff_of_not_mem_left [TransCmp cmp]
     {k : α} [Inhabited β] (not_mem : k ∉ t₁) :
     (t₁ \ t₂)[k]! = default :=
-  ExtDTreeMap.Const.get!_diff_of_not_mem_left not_mem
-
-/- get! -/
-@[deprecated getElem!_diff (since := "2025-12-10")]
-theorem get!_diff [TransCmp cmp] {k : α} [Inhabited β] :
-    (t₁ \ t₂).get! k = if k ∈ t₂ then default else t₁.get! k :=
-  ExtDTreeMap.Const.get!_diff
-
-@[deprecated getElem!_diff_of_not_mem_right (since := "2025-12-10")]
-theorem get!_diff_of_not_mem_right [TransCmp cmp]
-    {k : α} [Inhabited β] (not_mem : k ∉ t₂) :
-    (t₁ \ t₂).get! k = t₁.get! k :=
-  ExtDTreeMap.Const.get!_diff_of_not_mem_right not_mem
-
-@[deprecated getElem!_diff_of_mem_right (since := "2025-12-10")]
-theorem get!_diff_of_mem_right [TransCmp cmp]
-    {k : α} [Inhabited β] (mem : k ∈ t₂) :
-    (t₁ \ t₂).get! k = default :=
-  ExtDTreeMap.Const.get!_diff_of_mem_right mem
-
-@[deprecated getElem!_diff_of_not_mem_left (since := "2025-12-10")]
-theorem get!_diff_of_not_mem_left [TransCmp cmp]
-    {k : α} [Inhabited β] (not_mem : k ∉ t₁) :
-    (t₁ \ t₂).get! k = default :=
   ExtDTreeMap.Const.get!_diff_of_not_mem_left not_mem
 
 /- getKey? -/
@@ -2256,12 +2160,12 @@ section Alter
 theorem alter_eq_empty_iff_erase_eq_empty [TransCmp cmp] {k : α}
     {f : Option β → Option β} :
     alter t k f = ∅ ↔ t.erase k = ∅ ∧ f t[k]? = none := by
-  simpa only [ext_iff] using ExtDTreeMap.Const.alter_eq_empty_iff_erase_eq_empty
+  simpa only [ext_iff] using! ExtDTreeMap.Const.alter_eq_empty_iff_erase_eq_empty
 
 @[simp]
 theorem alter_eq_empty_iff [TransCmp cmp] {k : α} {f : Option β → Option β} :
     alter t k f = ∅ ↔ (t = ∅ ∨ (t.size = 1 ∧ k ∈ t)) ∧ (f t[k]?) = none := by
-  simpa only [ext_iff] using ExtDTreeMap.Const.alter_eq_empty_iff
+  simpa only [ext_iff] using! ExtDTreeMap.Const.alter_eq_empty_iff
 
 @[grind =]
 theorem contains_alter [TransCmp cmp] {k k' : α} {f : Option β → Option β} :
@@ -2467,7 +2371,7 @@ section Modify
 @[simp]
 theorem modify_eq_empty_iff [TransCmp cmp] {k : α} {f : β → β} :
     t.modify k f = ∅ ↔ t = ∅ := by
-  simpa only [ext_iff] using ExtDTreeMap.Const.modify_eq_empty_iff
+  simpa only [ext_iff] using! ExtDTreeMap.Const.modify_eq_empty_iff
 
 @[grind =]
 theorem contains_modify [TransCmp cmp] {k k' : α} {f : β → β} :
@@ -4198,7 +4102,7 @@ theorem filterMap_eq_map [TransCmp cmp]
 @[simp]
 theorem map_eq_empty_iff [TransCmp cmp] {f : α → β → γ} :
     t.map f = ∅ ↔ t = ∅ := by
-  simpa only [ext_iff] using ExtDTreeMap.map_eq_empty_iff
+  simpa only [ext_iff] using! ExtDTreeMap.map_eq_empty_iff
 
 @[simp, grind =]
 theorem contains_map [TransCmp cmp]

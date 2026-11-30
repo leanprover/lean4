@@ -10,9 +10,10 @@ import Lean.Meta.Tactic.Simp.Types
 import Lean.Meta.Sym.AlphaShareBuilder
 import Lean.Meta.Sym.InferType
 import Lean.Meta.Sym.Simp.CongrInfo
+import Lean.Meta.Sym.InstantiateMVarsS
 import Init.Omega
 namespace Lean.Meta.Sym.Simp
-open Internal
+open Lean.Meta.Sym.Internal
 
 /-!
 # Simplifying Application Arguments and Congruence Lemma Application
@@ -48,20 +49,35 @@ public def mkCongr (e : Expr) (f a : Expr) (fr : Result) (ar : Result) (_ : e = 
     let β ← inferType e
     let v ← getLevel β
     return mkApp2 (mkConst declName [u, v]) α β
+  -- Propagate `contextDependent` from both sub-results. If either `simp f` or `simp a`
+  -- was context-dependent, the result for `f a` is too: in another local context, either
+  -- sub-expression might simplify differently, changing the overall result.
   match fr, ar with
-  | .rfl _,  .rfl _ => return .rfl
-  | .step f' hf _, .rfl _ =>
+  | .rfl _ cd₁,  .rfl _ cd₂ => return mkRflResultCD (cd₁ || cd₂)
+  | .step f' hf _ cd₁, .rfl _ cd₂ =>
     let e' ← mkAppS f' a
     let h := mkApp4 (← mkCongrPrefix ``congrFun') f f' hf a
-    return .step e' h
-  | .rfl _, .step a' ha _ =>
+    return .step e' h (contextDependent := cd₁ || cd₂)
+  | .rfl _ cd₁, .step a' ha _ cd₂ =>
     let e' ← mkAppS f a'
     let h := mkApp4 (← mkCongrPrefix ``congrArg) a a' f ha
-    return .step e' h
-  | .step f' hf _, .step a' ha _ =>
+    return .step e' h (contextDependent := cd₁ || cd₂)
+  | .step f' hf _ cd₁, .step a' ha _ cd₂ =>
     let e' ← mkAppS f' a'
     let h := mkApp6 (← mkCongrPrefix ``congr) f f' a a' hf ha
-    return .step e' h
+    return .step e' h (contextDependent := cd₁ || cd₂)
+
+/-- `mkCongr` for an unchanged function `f`: `.rfl` if `ar` is, otherwise a `congrArg` proof. -/
+public def mkCongrArg (e : Expr) (f a : Expr) (ar : Result) (_ : e = .app f a) : SymM Result := do
+  match ar with
+  | .rfl _ cd => return mkRflResultCD cd
+  | .step a' ha _ cd =>
+    let α ← inferType a
+    let u ← getLevel α
+    let β ← inferType e
+    let v ← getLevel β
+    let e' ← mkAppS f a'
+    return .step e' (mkApp6 (mkConst ``congrArg [u, v]) α β a a' f ha) (contextDependent := cd)
 
 /--
 Returns a proof using `congrFun`
@@ -69,7 +85,8 @@ Returns a proof using `congrFun`
 congrFun.{u, v} {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x} (h : f = g) (a : α) : f a = g a
 ```
 -/
-def mkCongrFun (e : Expr) (f a : Expr) (f' : Expr) (hf : Expr) (_ : e = .app f a) (done := false) : SymM Result := do
+def mkCongrFun (e : Expr) (f a : Expr) (f' : Expr) (hf : Expr) (_ : e = .app f a)
+    (done := false) (contextDependent := false) : SymM Result := do
   let .forallE x _ βx _ ← whnfD (← inferType f)
     | throwError "failed to build congruence proof, function expected{indentExpr f}"
   let α ← inferType a
@@ -78,7 +95,7 @@ def mkCongrFun (e : Expr) (f a : Expr) (f' : Expr) (hf : Expr) (_ : e = .app f a
   let β := Lean.mkLambda x .default α βx
   let e' ← mkAppS f' a
   let h := mkApp6 (mkConst ``congrFun [u, v]) α β f f' hf a
-  return .step e' h done
+  return .step e' h done contextDependent
 
 /--
 Handles simplification of over-applied function terms.
@@ -112,9 +129,13 @@ public def simpOverApplied (e : Expr) (numArgs : Nat) (simpFn : Expr → SimpM R
     if i == 0 then
       simpFn e
     else
-      let i := i - 1
       match h : e with
+      | .mdata _ b =>
+        -- `getMatchWithExtra` counts applications through `mdata`, so peel it without consuming `i`.
+        -- The wrapper is dropped from the result; the proof still applies since `mdata` is transparent.
+        visit b i
       | .app f a =>
+        let i := i - 1
         let fr ← visit f i
         let .forallE _ α β _ ← whnfD (← inferType f) | unreachable!
         if !β.hasLooseBVars then
@@ -122,9 +143,12 @@ public def simpOverApplied (e : Expr) (numArgs : Nat) (simpFn : Expr → SimpM R
             mkCongr e f a fr .rfl h
           else
             mkCongr e f a fr (← simp a) h
+        -- Dependent argument: can't simplify `a` independently.
+        -- Propagate `cd` from the function result: if `fr` was context-dependent,
+        -- the whole expression is, since `fr` might differ in another context.
         else match fr with
-          | .rfl _ => return .rfl
-          | .step f' hf _ => mkCongrFun e f a f' hf h
+          | .rfl _ cd => return mkRflResultCD cd
+          | .step f' hf _ cd => mkCongrFun e f a f' hf h (contextDependent := cd)
       | _ => unreachable!
   visit e numArgs
 
@@ -160,8 +184,8 @@ public def propagateOverApplied (e : Expr) (numArgs : Nat) (simpFn : Expr → Si
       | .app f a =>
         let r ← visit f i
         match r with
-        | .rfl _ => return r
-        | .step f' hf done => mkCongrFun e f a f' hf h done
+        | .rfl _ _ => return r
+        | .step f' hf done cd => mkCongrFun e f a f' hf h done cd
       | _ => unreachable!
   visit e numArgs
 
@@ -242,30 +266,32 @@ where
     else
       let .app f a := e | unreachable!
       let (hf, fType) ← go (i-1) f
+      -- Propagate `cd` from both sub-results. Even when both return `.rfl`,
+      -- either might succeed in a different context, changing the result.
       match hf, (← simp a) with
-      | .rfl _,  .rfl _ => return (.rfl, default)
-      | .step f' hf _, .rfl _ =>
+      | .rfl _ cd₁,  .rfl _ cd₂ => return (mkRflResultCD (cd₁ || cd₂), default)
+      | .step f' hf _ cd₁, .rfl _ cd₂ =>
         let .forallE _ α β _ ← whnfToForall fType | unreachable!
         let e' ← mkAppS f' a
         let u ← getLevel α
         let v ← getLevel β
         let h := mkApp6 (mkConst ``congrFun' [u, v]) α β f f' hf a
-        return (.step e' h, β)
-      | .rfl _, .step a' ha _ =>
+        return (.step e' h (contextDependent := cd₁ || cd₂), β)
+      | .rfl _ cd₁, .step a' ha _ cd₂ =>
         let fType ← getFnType f (i-1)
         let .forallE _ α β _ ← whnfToForall fType | unreachable!
         let e' ← mkAppS f a'
         let u ← getLevel α
         let v ← getLevel β
         let h := mkApp6 (mkConst ``congrArg [u, v]) α β a a' f ha
-        return (.step e' h, β)
-      | .step f' hf _, .step a' ha _ =>
+        return (.step e' h (contextDependent := cd₁ || cd₂), β)
+      | .step f' hf _ cd₁, .step a' ha _ cd₂ =>
         let .forallE _ α β _ ← whnfToForall fType | unreachable!
         let e' ← mkAppS f' a'
         let u ← getLevel α
         let v ← getLevel β
         let h := mkApp8 (mkConst ``congr [u, v]) α β f f' a a' hf ha
-        return (.step e' h, β)
+        return (.step e' h (contextDependent := cd₁ || cd₂), β)
 
 /--
 Simplifies arguments of a function application with interlaced rewritable/fixed arguments.
@@ -292,9 +318,10 @@ where
         let fr ← go (i - 1) f (by omega)
         if rewritable[i - 1] then
           mkCongr e f a fr (← simp a) h
+        -- Fixed (non-rewritable) argument: propagate `cd` from the function result.
         else match fr with
-          | .rfl _ => return .rfl
-          | .step f' hf _ => mkCongrFun e f a f' hf h
+          | .rfl _ cd => return mkRflResultCD cd
+          | .step f' hf _ cd => mkCongrFun e f a f' hf h (contextDependent := cd)
       | _ => unreachable!
 
 /--
@@ -347,45 +374,61 @@ See type `CongrArgKind`.
    - When `xs` or `i` are simplified, the proof is adjusted in the `rhs` of the auto-generated
      theorem.
 -/
-def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) : SimpM Result := do
+def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) (rhsVarMask : Nat) : SimpM Result := do
   let argKinds := thm.argKinds
   /-
   Constructs the non-`rfl` result. `argResults` contains the result for arguments with kind `.eq`.
   There is at least one non-`rfl` result in `argResults`.
   -/
-  let mkNonRflResult (argResults : Array Result) : SimpM Result := do
+  let mkNonRflResult (argResults : Array Result) (hasInst : Bool) : SimpM Result := do
     let mut proof := thm.proof
     let mut type  := thm.type
     let mut j := 0 -- index at argResults
     let mut subst := #[]
+    -- `subst` with the original arguments in place of the simplified ones, maintained only if
+    -- there is a `.subsingletonInst` argument: its class changed exactly when it differs between
+    -- the two instantiations.
+    let mut substOld := #[]
     let args := e.getAppArgs
     for arg in args, kind in argKinds do
       proof := mkApp proof arg
       type := type.bindingBody!
       match kind with
-      | .fixed => subst := subst.push arg
-      | .cast  => subst := subst.push arg
+      | .fixed | .cast =>
+        subst := subst.push arg
+        if hasInst then substOld := substOld.push arg
       | .subsingletonInst =>
         subst := subst.push arg
+        substOld := substOld.push arg
         let clsNew := type.bindingDomain!.instantiateRev subst
-        let instNew ← if (← isDefEqI (← inferType arg) clsNew) then
+        -- The old instance is reused only if its class is unchanged. A definitional comparison
+        -- of the classes would unify the old and new arguments, and the congruence theorem
+        -- accepts any instance of the new class.
+        let instNew ← if clsNew == type.bindingDomain!.instantiateRev substOld then
           pure arg
         else
           let .some val ← trySynthInstance clsNew | return .rfl
           pure val
         proof := mkApp proof instNew
         subst := subst.push instNew
+        substOld := substOld.push instNew
         type := type.bindingBody!
       | .eq =>
         subst := subst.push arg
+        if hasInst then substOld := substOld.push arg
         match argResults[j]! with
-        | .rfl _ =>
+        | .rfl _ _ =>
           let h ← mkEqRefl arg
           proof := mkApp2 proof arg h
           subst := subst.push arg |>.push h
-        | .step arg' h _ =>
+          if hasInst then substOld := substOld.push arg |>.push h
+        | .step arg' h _ _ =>
+          subst := subst.push arg'
+          -- A proof substituted into the RHS must be shared before we rebuild the application.
+          let h ← if rhsVarMask.testBit subst.size then shareCommon h else pure h
           proof := mkApp2 proof arg' h
-          subst := subst.push arg' |>.push h
+          subst := subst.push h
+          if hasInst then substOld := substOld.push arg |>.push h
         type := type.bindingBody!.bindingBody!
         j := j + 1
       | _ => unreachable!
@@ -394,29 +437,37 @@ def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) : SimpM Result := do
     let hasCast := argKinds.any (· matches .cast)
     let rhs ← if hasCast then Simp.removeUnnecessaryCasts rhs else pure rhs
     let rhs ← share rhs
-    return .step rhs proof
+    -- The result is context-dependent if any simplified argument was.
+    let cd := argResults.any (·.isContextDependent)
+    return .step rhs proof (contextDependent := cd)
   /-
   Recursively simplifies arguments of kind `.eq`. The array `argResults` is initialized lazily
   as soon as the simplifier returns a non-`rfl` result for some arguments.
   `numEqs` is the number of `.eq` arguments found so far.
   -/
-  let rec simpEqArgs (e : Expr) (i : Nat) (numEqs : Nat) (argResults : Array Result) : SimpM Result := do
+  -- `anyCD` tracks cd from `.rfl` results that `pushResult` may not store
+  -- (due to lazy initialization of `argResults`). Without this, cd from `.rfl`
+  -- sub-results would be silently dropped.
+  let rec simpEqArgs (e : Expr) (i : Nat) (numEqs : Nat) (argResults : Array Result)
+      (anyCD : Bool) (hasInst : Bool) : SimpM Result := do
     match e with
     | .app f a =>
       match argKinds[i]! with
-      | .subsingletonInst
-      | .fixed => simpEqArgs f (i-1) numEqs argResults
-      | .cast => simpEqArgs f (i-1) numEqs argResults
-      | .eq => simpEqArgs f (i-1) (numEqs+1) (pushResult argResults numEqs (← simp a))
+      | .subsingletonInst => simpEqArgs f (i-1) numEqs argResults anyCD true
+      | .fixed | .cast => simpEqArgs f (i-1) numEqs argResults anyCD hasInst
+      | .eq =>
+        let r ← simp a
+        simpEqArgs f (i-1) (numEqs+1) (pushResult argResults numEqs r) (anyCD || r.isContextDependent) hasInst
       | _ => unreachable!
     | _ =>
       if argResults.isEmpty then
-        return .rfl
+        return mkRflResultCD anyCD
       else
-        mkNonRflResult argResults.reverse
+        let r ← mkNonRflResult argResults.reverse hasInst
+        return if anyCD && !r.isContextDependent then r.withContextDependent else r
   let numArgs := e.getAppNumArgs
   if numArgs > argKinds.size then
-    simpOverApplied e (numArgs - argKinds.size) (simpEqArgs · (argKinds.size - 1) 0 #[])
+    simpOverApplied e (numArgs - argKinds.size) (simpEqArgs · (argKinds.size - 1) 0 #[] false false)
   else if numArgs < argKinds.size then
     /-
     **Note**: under-applied case. This can be optimized, but this case is so
@@ -424,7 +475,7 @@ def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) : SimpM Result := do
     -/
     simpOverApplied e e.getAppNumArgs (fun _ => return .rfl)
   else
-    simpEqArgs e (argKinds.size - 1) 0 #[]
+    simpEqArgs e (argKinds.size - 1) 0 #[] false false
 
 /--
 Main entry point for simplifying function application arguments.
@@ -432,11 +483,14 @@ Dispatches to the appropriate strategy based on the function's `CongrInfo`.
 -/
 public def simpAppArgs (e : Expr) : SimpM Result := do
   let f := e.getAppFn
+  if f.isMVar then
+    if let some e' ← instantiateAssignedMVarHeadS? e then
+      return .step e' (← mkEqRefl e')
   match (← getCongrInfo f) with
   | .none => return .rfl
   | .fixedPrefix prefixSize suffixSize => simpFixedPrefix e prefixSize suffixSize
   | .interlaced rewritable => simpInterlaced e rewritable
-  | .congrTheorem thm => simpUsingCongrThm e thm
+  | .congrTheorem thm rhsVarMask => simpUsingCongrThm e thm rhsVarMask
 
 /--
 Simplifies arguments in a specified range `[start, stop)` of a function application.
@@ -461,10 +515,11 @@ public def simpAppArgRange (e : Expr) (start stop : Nat) : SimpM Result := do
     match h : e with
     | .app f a =>
       let fr ← visit f i
+      -- Argument outside the [start, stop) range: propagate `cd` from function result.
       let skip : SimpM Result := do
         match fr with
-        | .rfl _ => return .rfl
-        | .step f' hf _ => mkCongrFun e f a f' hf h
+        | .rfl _ cd => return mkRflResultCD cd
+        | .step f' hf _ cd => mkCongrFun e f a f' hf h (contextDependent := cd)
       if i < stop then
         let .forallE _ α β _ ← whnfD (← inferType f) | unreachable!
         if !β.hasLooseBVars then

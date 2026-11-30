@@ -23,3 +23,10 @@ public import Lean.Meta.Sym.Simp.Discharger
 public import Lean.Meta.Sym.Simp.ControlFlow
 public import Lean.Meta.Sym.Simp.Goal
 public import Lean.Meta.Sym.Simp.Telescope
+public import Lean.Meta.Sym.Simp.Attr
+public import Lean.Meta.Sym.Simp.Variant
+public import Lean.Meta.Sym.Simp.RegisterCommand
+public import Lean.Meta.Sym.Simp.Arith
+public import Lean.Meta.Sym.Simp.Reduce
+public import Lean.Meta.Sym.Simp.NNF
+public import Lean.Meta.Sym.Simp.Prenex

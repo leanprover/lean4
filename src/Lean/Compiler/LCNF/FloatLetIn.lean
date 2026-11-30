@@ -8,7 +8,7 @@ module
 prelude
 public import Lean.Compiler.LCNF.FVarUtil
 public import Lean.Compiler.LCNF.PassManager
-import Lean.Compiler.IR.CompilerM
+import Lean.Compiler.LCNF.PhaseExt
 
 public section
 
@@ -116,15 +116,22 @@ up to this point, with respect to `cs`. The initial decisions are:
 - `dont` if we see the declaration being used in more than one cases arm
 - `arm` or `default` if we see the declaration only being used in exactly one cases arm
 - `unknown` otherwise
+
+If the `cases` operates on `ST.Out` or `EST.Out` we refuse any floating. This is because `ST.Ref`
+may be read from and written to at these points. See issue #15086 for how this can become
+problematic.
 -/
 def initialDecisions (cs : Cases .pure) : BaseFloatM (Std.HashMap FVarId Decision) := do
   let mut map := Std.HashMap.emptyWithCapacity (← read).decls.length
   let owned : Std.HashSet FVarId := ∅
+  let typeName := cs.typeName
+  if typeName == ``EST.Out || typeName == ``ST.Out then
+    return Std.HashMap.ofList <| (← read).decls.map fun decl => (decl.fvarId, .dont)
   (map, _) ← (← read).decls.foldlM (init := (map, owned)) fun (acc, owned) val => do
     if let .let decl := val then
       if (← ignore? decl) then
         return (acc.insert decl.fvarId .dont, owned)
-    let (dont, owned) := (visitDecl (← getEnv) val).run owned
+    let (dont, owned) ← (visitDecl (← getEnv) val).run owned
     if dont then
       return (acc.insert val.fvarId .dont, owned)
     else
@@ -135,22 +142,21 @@ def initialDecisions (cs : Cases .pure) : BaseFloatM (Std.HashMap FVarId Decisio
   (_, map) ← goCases cs |>.run map
   return map
 where
-  visitDecl (env : Environment) (value : CodeDecl .pure) : StateM (Std.HashSet FVarId) Bool := do
+  visitDecl (env : Environment) (value : CodeDecl .pure) : StateRefT (Std.HashSet FVarId) CompilerM Bool := do
     match value with
     | .let decl => visitLetValue env decl.value
     | _ => return false -- will need to investigate whether that can be a problem
 
-  visitLetValue (env : Environment) (value : LetValue .pure) : StateM (Std.HashSet FVarId) Bool := do
+  visitLetValue (env : Environment) (value : LetValue .pure) : StateRefT (Std.HashSet FVarId) CompilerM Bool := do
     match value with
     | .proj _ _ x => visitArg (.fvar x) true
     | .const nm _ args =>
-      let decl? := IR.findEnvDecl env nm
-      match decl? with
+      match ← getImpureSignature? nm with
       | none => args.foldlM (fun b arg => visitArg arg false <||> pure b) false
-      | some decl =>
+      | some sig =>
         let mut res := false
         for h : i in *...args.size do
-          if ← visitArg args[i] (decl.params[i]?.any (·.borrow)) then
+          if ← visitArg args[i] (sig.params[i]?.any (·.borrow)) then
             res := true
         return res
     | .fvar x args =>
@@ -158,7 +164,7 @@ where
         (← visitArg (.fvar x) false)
     | .erased | .lit _ => return false
 
-  visitArg (var : Arg .pure) (borrowed : Bool) : StateM (Std.HashSet FVarId) Bool := do
+  visitArg (var : Arg .pure) (borrowed : Bool) : StateRefT (Std.HashSet FVarId) CompilerM Bool := do
     let .fvar v := var | return false
     let res := (← get).contains v
     unless borrowed do
@@ -175,6 +181,7 @@ where
 
   goAlt (alt : Alt .pure) : StateRefT (Std.HashMap FVarId Decision) BaseFloatM Unit :=
     forFVarM (goFVar (.ofAlt alt)) alt
+
   goCases (cs : Cases .pure) : StateRefT (Std.HashMap FVarId Decision) BaseFloatM Unit :=
     cs.alts.forM goAlt
 
@@ -320,7 +327,7 @@ where
       }
       let (_, res) ← goCases |>.run base
       let remainders := res.newArms[Decision.dont]!
-      let newAlts ← cs.alts.mapM fun alt => do
+      let newAlts ← cs.alts.mapMonoM fun alt => do
         let decision := Decision.ofAlt alt
         let newCode := res.newArms[decision]!
         trace[Compiler.floatLetIn] "Size of code that was pushed into arm: {repr decision} {newCode.length}"

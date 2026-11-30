@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Data.Format.Syntax
 public import Init.Data.ToString.Name
+public import Init.Data.ToString.Extra
 
 public section
 
@@ -41,7 +42,6 @@ def DataValue.sameCtor : DataValue → DataValue → Bool
   | .ofSyntax _, .ofSyntax _ => true
   | _,           _           => false
 
-@[export lean_data_value_to_string]
 def DataValue.str : DataValue → String
   | .ofString v => v
   | .ofBool v   => toString v

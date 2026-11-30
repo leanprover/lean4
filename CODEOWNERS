@@ -6,6 +6,7 @@
 
 /.github/ @kim-em
 /RELEASES.md @kim-em
+/script/release @Garmelon
 /src/kernel/ @leodemoura
 /src/library/compiler/ @hargoniX
 /src/lake/ @tydeu
@@ -44,7 +45,7 @@
 /src/Std/ @TwoFX
 /src/Std/Tactic/BVDecide/ @hargoniX
 /src/Lean/Elab/Tactic/BVDecide/ @hargoniX
-/src/Std/Sat/ @hargoniX
+/src/Std/Internal/Sat/ @hargoniX
 /src/Std/Do @sgraf812
 /src/Std/Tactic/Do @sgraf812
 /src/Lean/Elab/Tactic/Do @sgraf812
@@ -52,3 +53,5 @@
 /src/Init/Data/Slice @datokrat
 /src/Init/Data/Iterators @datokrat
 /src/Std/Data/Iterators @datokrat
+/src/lake/Lake/Check/ @hargoniX
+/src/lake/Lake/CLI/Check.lean @hargoniX

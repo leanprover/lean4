@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lake.Config.LeanLib
+public import Lean.Compiler.Options
 
 namespace Lake
 open Lean System
@@ -77,6 +78,9 @@ public abbrev pkg (self : Module) : Package :=
 @[inline] public def rootDir (self : Module) : FilePath :=
   self.lib.rootDir
 
+@[inline] public def fileName (ext : String) (self : Module) : String :=
+  FilePath.addExtension self.name.getString! ext |>.toString
+
 @[inline] public def filePath (dir : FilePath) (ext : String) (self : Module) : FilePath :=
   Lean.modToFilePath dir self.name ext
 
@@ -92,6 +96,9 @@ public abbrev pkg (self : Module) : Package :=
 @[inline] public def leanLibPath (ext : String) (self : Module) : FilePath :=
   self.filePath self.pkg.leanLibDir ext
 
+@[inline] public def leanLibDir (self : Module) : FilePath :=
+  Lean.modToFilePath self.pkg.leanLibDir self.name.getPrefix ""
+
 @[inline] public def oleanFile (self : Module) : FilePath :=
   self.leanLibPath "olean"
 
@@ -104,17 +111,29 @@ public abbrev pkg (self : Module) : Package :=
 @[inline] public def ileanFile (self : Module) : FilePath :=
   self.leanLibPath "ilean"
 
+@[inline] public def irSigFile (self : Module) : FilePath :=
+  self.leanLibPath "ir.sig"
+
+@[inline] public def irFile (self : Module) : FilePath :=
+  self.leanLibPath "ir"
+
 @[inline] public def traceFile (self : Module) : FilePath :=
   self.leanLibPath "trace"
+
+@[inline] public def irTraceFile (self : Module) : FilePath :=
+  self.leanLibPath "ir.trace"
 
 @[inline] public def irPath (ext : String) (self : Module) : FilePath :=
   self.filePath self.pkg.irDir ext
 
+@[inline] public def irDir (self : Module) : FilePath :=
+  Lean.modToFilePath self.pkg.irDir self.name.getPrefix ""
+
 @[inline] public def setupFile (self : Module) : FilePath :=
   self.irPath "setup.json"
 
-@[inline] public def irFile (self : Module) : FilePath :=
-  self.leanLibPath "ir"
+@[inline] public def irSetupFile (self : Module) : FilePath :=
+  self.irPath "irsetup.json"
 
 @[inline] public def cFile (self : Module) : FilePath :=
   self.irPath "c"
@@ -133,6 +152,9 @@ public def bcFile? (self : Module) : Option FilePath :=
 
 @[inline] public def bcoFile (self : Module) : FilePath :=
   self.irPath "bc.o"
+
+@[inline] public def ltarFile (self : Module) : FilePath :=
+  self.irPath "ltar"
 
 /-- Suffix for single module dynlibs (e.g., for precompilation). -/
 public def dynlibSuffix := "-1"
@@ -161,6 +183,12 @@ public def dynlibSuffix := "-1"
 @[inline] public def allowImportAll (self : Module) : Bool :=
   self.lib.allowImportAll
 
+@[inline] public def requiresModuleSystem (self : Module) : Bool :=
+  self.lib.requiresModuleSystem
+
+@[inline] public def allowNonModules (self : Module) : Bool :=
+  self.lib.allowNonModules
+
 @[inline] public def dynlibs (self : Module) : TargetArray Dynlib :=
   self.lib.dynlibs
 
@@ -169,6 +197,9 @@ public def dynlibSuffix := "-1"
 
 @[inline] public def leanOptions (self : Module) : LeanOptions :=
   self.lib.leanOptions
+
+@[inline] public def postponeCompile (self : Module) : Bool :=
+  Compiler.compiler.postponeCompile.get self.leanOptions.toOptions
 
 @[inline] public def leanArgs (self : Module) : Array String :=
   self.lib.leanArgs
@@ -188,31 +219,19 @@ public def dynlibSuffix := "-1"
 @[inline] public def weakLinkArgs (self : Module) : Array String :=
   self.lib.weakLinkArgs
 
-@[inline] public def leanIncludeDir? (self : Module) : Option FilePath :=
-  if self.pkg.bootstrap then some <| self.pkg.buildDir / "include" else none
+/-- **For internal use only.** -/
+@[inline, deprecated "Deprecated without replacement." (since := "2026-08-19")]
+public def leanIncludeDir? (self : Module) : Option FilePath :=
+  if self.pkg.bootstrap then some <| self.pkg.bootstrapIncludeDir else none
 
 @[inline] public def platformIndependent (self : Module) : Option Bool :=
   self.lib.platformIndependent
+
+@[inline] public def shouldPrecompileImports (self : Module) : Bool :=
+  self.lib.precompileImports
 
 @[inline] public def shouldPrecompile (self : Module) : Bool :=
   self.lib.precompileModules
 
 @[inline] public def nativeFacets (self : Module) (shouldExport : Bool) : Array (ModuleFacet FilePath) :=
   self.lib.nativeFacets shouldExport
-
-/-! ## Trace Helpers -/
-
-public protected def getMTime (self : Module) : IO MTime := do
-  return mixTrace (mixTrace (← getMTime self.oleanFile) (← getMTime self.ileanFile)) (← getMTime self.cFile)
-
-public instance : GetMTime Module := ⟨Module.getMTime⟩
-
-public protected def checkExists (self : Module) : BaseIO Bool := do
-  let bcFileExists? ←
-    if Lean.Internal.hasLLVMBackend () then
-      checkExists self.bcFile
-    else
-      pure true
-  return (← checkExists self.oleanFile) && (← checkExists self.ileanFile) && (← checkExists self.cFile) && bcFileExists?
-
-public instance : CheckExists Module := ⟨Module.checkExists⟩

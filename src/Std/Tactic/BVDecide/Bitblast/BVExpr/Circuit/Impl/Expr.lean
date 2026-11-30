@@ -270,7 +270,7 @@ where
       ⟨⟨res, this⟩, cache.cast (AIG.LawfulVecOperator.le_size (f := bitblast.blastExtract) ..)⟩
     | .parPreSum len expr =>
       let ⟨⟨⟨eaig, evec⟩, heaig⟩, cache⟩ := goCache aig expr cache
-      let res := bitblast.blastParPreSum eaig ⟨len, evec⟩
+      let res := bitblast.blastParPreSum eaig ⟨evec⟩
       have := by
         apply AIG.LawfulVecOperator.le_size_of_le_aig_size (f := bitblast.blastParPreSum)
         dsimp only at heaig
@@ -330,7 +330,6 @@ theorem goCache_decl_eq (aig : AIG BVBit) (expr : BVExpr w) (cache : Cache aig) 
   · symm at hres
     subst hres
     apply go_decl_eq
-termination_by (sizeOf expr, 1)
 
 theorem go_decl_eq (aig : AIG BVBit) (expr : BVExpr w) (cache : Cache aig) :
     ∀ (idx : Nat) (h1) (h2), (go aig expr cache).result.val.aig.decls[idx]'h2 = aig.decls[idx]'h1 := by
@@ -415,7 +414,6 @@ theorem go_decl_eq (aig : AIG BVBit) (expr : BVExpr w) (cache : Cache aig) :
     · apply Nat.lt_of_lt_of_le
       · exact h1
       · apply Nat.le_trans <;>  assumption
-termination_by (sizeOf expr, 0)
 
 end
 

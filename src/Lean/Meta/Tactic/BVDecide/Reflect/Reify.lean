@@ -348,7 +348,7 @@ where
       unaryReflection innerExpr .reverse ``Std.Tactic.BVDecide.Reflect.BitVec.reverse_congr origExpr
     | BitVec.clz _ innerExpr =>
       unaryReflection innerExpr .clz ``Std.Tactic.BVDecide.Reflect.BitVec.clz_congr origExpr
-    | BitVec.hAdd _ lenExpr innerExpr =>
+    | BitVec.parPreSum _ lenExpr innerExpr =>
       let some len ← getNatValue? lenExpr | return none
       let some inner ← goOrAtom innerExpr | return none
       let bvExpr := .parPreSum len inner.bvExpr

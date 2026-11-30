@@ -2427,14 +2427,15 @@ termination_by len
   Given flattened bitvector `x : BitVec w` and a length `l : Nat`,
   construct a parallel prefix sum circuit adding each available `l`-long word in `x`.
 -/
-def parPreSum (l : Nat) (x : BitVec w) (hl : 0 < l) : BitVec l :=
+def parPreSumRec (l : Nat) (x : BitVec w) (hl : 0 < l) : BitVec l :=
   if hmod : 0 < w % l then
     let diff := l - (w % l)
-    have hcast : w + diff = (w + diff) / l * l :=
-      (Nat.div_mul_cancel_of_mod_eq_zero (Nat.add_sub_mod_mod_eq_zero w hl)).symm
+    have hcast : w + diff = (w + diff) / l * l := by
+      exact (Nat.div_mul_cancel_of_mod_eq_zero (Nat.add_sub_mod_mod_eq_zero w hl)).symm
     parPreSumTree ((x.zeroExtend (w + diff)).cast hcast)
   else
-    have hcast : w = w / l * l := (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
+    have hcast : w = w / l * l := by
+      exact (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
     parPreSumTree (x.cast hcast)
 
 theorem extractLsb'_parPreSumLayer {w iterNum i oldLen : Nat} {oldLayer : BitVec (oldLen * w)}
@@ -2449,12 +2450,11 @@ theorem extractLsb'_parPreSumLayer {w iterNum i oldLen : Nat} {oldLayer : BitVec
   split
   · by_cases hi : i < iterNum
     · simp only [extractLsb'_cast]
-      apply proof_addition
-      exact hi
+      exact proof_addition i hi
     · ext j hj
-      have : iterNum * w ≤ i * w := by refine mul_le_mul_right w (by omega)
-      have : oldLen * w ≤ (2 * i) * w := by refine mul_le_mul_right w (by omega)
-      have : oldLen * w ≤ (2 * i + 1) * w := by refine mul_le_mul_right w (by omega)
+      have : iterNum * w ≤ i * w := by exact mul_le_mul_right w (by omega)
+      have : oldLen * w ≤ (2 * i) * w := by exact mul_le_mul_right w (by omega)
+      have : oldLen * w ≤ (2 * i + 1) * w := by exact mul_le_mul_right w (by omega)
       have hz : extractLsb' (2 * i * w) w oldLayer = 0#w := by
         ext j hj
         simp [show oldLen * w ≤ 2 * i * w + j by omega]
@@ -2464,8 +2464,6 @@ theorem extractLsb'_parPreSumLayer {w iterNum i oldLen : Nat} {oldLayer : BitVec
       simp [show iterNum * w ≤ i * w + j by omega, hz, hz']
   · generalize hop1 : oldLayer.extractLsb' ((2 * iterNum) * w) w = op1
     generalize hop2 : oldLayer.extractLsb' ((2 * iterNum + 1) * w) w = op2
-    have hcast : w + iterNum * w = (iterNum + 1) * w := by
-      rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]
     apply extractLsb'_parPreSumLayer
     intros i hi
     by_cases hlt : i < iterNum
@@ -2487,8 +2485,7 @@ theorem getLsbD_parPreSumLayer {w iterNum: Nat} {oldLayer : BitVec (oldLen * w)}
         extractLsb' ((2 * ((k - k % w) / w) + 1) * w) w oldLayer).getLsbD (k % w) := by
   intro proof_addition
   by_cases hw0 : w = 0
-  · subst hw0
-    simp
+  · simp [hw0]
   · simp only [← extractLsb'_parPreSumLayer (hold := by omega) proof_addition,
       Nat.mod_lt (x := k) (y := w) (by omega), getLsbD_eq_getElem, getElem_extractLsb']
     congr
@@ -2496,36 +2493,36 @@ theorem getLsbD_parPreSumLayer {w iterNum: Nat} {oldLayer : BitVec (oldLen * w)}
     · rw [hmod, Nat.sub_zero, Nat.add_zero, Nat.div_mul_cancel (by omega)]
     · rw [Nat.div_mul_cancel (by exact dvd_sub_mod k), Nat.sub_add_cancel (by exact mod_le k w)]
 
-theorem hAddRec_parPreSumTree {x : BitVec (len * w)} :
-    hAddRec ((parPreSumTree x).cast (m := 1 * w) (by simp)) 1 0#w = hAddRec x len 0#w := by
+theorem parPreSumAux_parPreSumTree {x : BitVec (len * w)} :
+    parPreSumAux ((parPreSumTree x).cast (m := 1 * w) (by simp)) 1 0#w = parPreSumAux x len 0#w := by
   unfold parPreSumTree
   split
   · case _ h =>
     subst h
-    simp [hAddRec]
+    simp [parPreSumAux]
   · case _ h =>
     split
     · case _ h' =>
-      simp only [hAddRec_succ, Nat.zero_mul, BitVec.zero_add, hAddRec_zero, h']
+      simp only [parPreSumAux_succ, Nat.zero_mul, BitVec.zero_add, parPreSumAux_zero, h']
       ext; simp
-    · rw [hAddRec_parPreSumTree]
-      apply BitVec.hAddRec_eq_of (x := parPreSumLayer x 0#(0 * w) (by omega)) (y := x)
+    · rw [parPreSumAux_parPreSumTree]
+      apply BitVec.parPreSumAux_eq_of (x := parPreSumLayer x 0#(0 * w) (by omega)) (y := x)
       · rfl
       · intros j hj
         simp [extractLsb'_parPreSumLayer]
 termination_by len
 
-theorem hAddRec_eq_parPreSumTree {x : BitVec (len * w)} :
-    x.hAddRec len 0#w = x.parPreSumTree := by
-  rw [← hAddRec_parPreSumTree, hAddRec_succ, Nat.zero_mul, BitVec.zero_add, hAddRec_zero]
+theorem parPreSumAux_eq_parPreSumTree {x : BitVec (len * w)} :
+    x.parPreSumAux len 0#w = x.parPreSumTree := by
+  rw [← parPreSumAux_parPreSumTree, parPreSumAux_succ, Nat.zero_mul, BitVec.zero_add, parPreSumAux_zero]
   ext k hk
   simp [← getLsbD_eq_getElem, hk]
 
-theorem hAdd_eq_parPreSum {x : BitVec w} (l : Nat) (hl : 0 < l) (hlt : l < w) :
-    x.hAdd l = x.parPreSum l hl := by
-  unfold hAdd parPreSum
+theorem parPreSum_eq_parPreSumRec {x : BitVec w} (l : Nat) (hl : 0 < l) (hlt : l < w) :
+    x.parPreSum l = x.parPreSumRec l hl := by
+  unfold parPreSum parPreSumRec
   rw [dite_eq_right (by omega), dite_eq_right (by omega)]
-  split <;> simp only [hAddRec_eq_parPreSumTree]
+  split <;> simp only [parPreSumAux_eq_parPreSumTree]
 
 /-! ### Population Count -/
 
@@ -2653,14 +2650,14 @@ theorem getLsbD_extractAndExtend {x : BitVec w} (hv : 0 < v) :
   · rw [← Nat.div_eq_sub_mod_div]
     exact Eq.symm (div_add_mod' k v)
 
-private theorem hAddRec_extractAndExtend_eq_cpopNatRec {x : BitVec w} :
-    (extractAndExtend w x).hAddRec n 0#w = x.cpopNatRec n 0 := by
+private theorem parPreSumAux_extractAndExtend_eq_cpopNatRec {x : BitVec w} :
+    (extractAndExtend w x).parPreSumAux n 0#w = x.cpopNatRec n 0 := by
   induction n
   · case zero =>
     simp
   · case succ n' ihn' =>
-    rw [cpopNatRec_succ, Nat.zero_add, natCast_eq_ofNat, hAddRec_succ, BitVec.zero_add,
-      hAddRec_eq, cpopNatRec_eq, ihn', ofNat_add, natCast_eq_ofNat, BitVec.add_right_inj,
+    rw [cpopNatRec_succ, Nat.zero_add, natCast_eq_ofNat, parPreSumAux_succ, BitVec.zero_add,
+      parPreSumAux_eq, cpopNatRec_eq, ihn', ofNat_add, natCast_eq_ofNat, BitVec.add_right_inj,
       extractLsb'_extractAndExtend_eq]
     ext k hk
     simp only [extractAndExtendBit, ← getLsbD_eq_getElem, getLsbD_ofNat, hk, decide_true,
@@ -2676,16 +2673,16 @@ private theorem hAddRec_extractAndExtend_eq_cpopNatRec {x : BitVec w} :
       have : 1 < 2 ^ k := by exact Nat.one_lt_two_pow hk0
       omega
 
-private theorem hAddRec_extractAndExtend_eq_cpop {x : BitVec w} :
-    (extractAndExtend w x).hAddRec w 0#w = x.cpop := by
+private theorem parPreSumAux_extractAndExtend_eq_cpop {x : BitVec w} :
+    (extractAndExtend w x).parPreSumAux w 0#w = x.cpop := by
   simp only [cpop]
-  apply hAddRec_extractAndExtend_eq_cpopNatRec
+  apply parPreSumAux_extractAndExtend_eq_cpopNatRec
 
 theorem cpop_eq_cpopRec {x : BitVec w} :
     BitVec.cpop x = BitVec.cpopRec x := by
   unfold BitVec.cpopRec
   split
-  · simp [← hAddRec_extractAndExtend_eq_cpop, hAddRec_eq_parPreSumTree (x := extractAndExtend w x)]
+  · simp [← parPreSumAux_extractAndExtend_eq_cpop, parPreSumAux_eq_parPreSumTree (x := extractAndExtend w x)]
   · split
     · ext k hk
       cases hx : x.getLsbD 0
@@ -2694,16 +2691,16 @@ theorem cpop_eq_cpopRec {x : BitVec w} :
       subst hw
       simp [of_length_zero]
 
-private theorem hAddRec_cast {x : BitVec (l * w)} {acc : BitVec w} (h : l * w = l' * w) :
-    (x.cast h).hAddRec n acc = x.hAddRec n acc := by
+private theorem parPreSumAux_cast {x : BitVec (l * w)} {acc : BitVec w} (h : l * w = l' * w) :
+    (x.cast h).parPreSumAux n acc = x.parPreSumAux n acc := by
   induction n generalizing acc with
   | zero => rfl
-  | succ n ih => simp [hAddRec_succ, ih, extractLsb'_cast]
+  | succ n ih => simp [parPreSumAux_succ, ih, extractLsb'_cast]
 
 /-- The population count of `x` is the horizontal addition of its bits, each extended to `w` bits. -/
-theorem cpop_eq_hAdd_extractAndExtend {x : BitVec w} :
-    x.cpop = (x.extractAndExtend w).hAdd w := by
-  unfold hAdd
+theorem cpop_eq_parPreSum_extractAndExtend {x : BitVec w} :
+    x.cpop = (x.extractAndExtend w).parPreSum w := by
+  unfold parPreSum
   by_cases hw0 : w = 0
   · exact eq_of_zero_length hw0
   · rw [dite_eq_right hw0]
@@ -2719,7 +2716,7 @@ theorem cpop_eq_hAdd_extractAndExtend {x : BitVec w} :
           (by omega) (by omega) (by omega)
         omega
       rw [dite_eq_right (by omega), dite_eq_right (by simp)]
-      simp only [hAddRec_cast]
-      rw [Nat.mul_div_cancel _ (show 0 < w by omega), hAddRec_extractAndExtend_eq_cpop]
+      simp only [parPreSumAux_cast]
+      rw [Nat.mul_div_cancel _ (show 0 < w by omega), parPreSumAux_extractAndExtend_eq_cpop]
 
 end BitVec

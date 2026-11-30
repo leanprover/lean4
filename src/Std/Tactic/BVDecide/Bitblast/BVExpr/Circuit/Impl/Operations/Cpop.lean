@@ -136,7 +136,7 @@ instance : AIG.LawfulVecOperator α blastExtractAndExtendTarget blastExtractAndE
   the parallel-prefix-sum circuit. -/
 def blastCpop (aig : AIG α) (x : AIG.RefVec aig w) : AIG.RefVecEntry α w :=
   let res := blastExtractAndExtend aig (outWidth := w * w) ⟨x, by rfl⟩
-  blastParPreSum res.aig ⟨w, res.vec⟩
+  blastParPreSum res.aig ⟨res.vec⟩
 
 instance : AIG.LawfulVecOperator α AIG.RefVec blastCpop where
   le_size := by

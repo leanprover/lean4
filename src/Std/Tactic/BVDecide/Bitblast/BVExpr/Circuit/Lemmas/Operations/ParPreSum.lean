@@ -19,7 +19,7 @@ import Init.Omega
 @[expose] public section
 
 /-!
-This module contains the verification of the bitblaster for `BitVec.hAdd`, implemented in
+This module contains the verification of the bitblaster for `BitVec.parPreSum`, implemented in
 `Impl.Operations.ParPreSum`.
 -/
 
@@ -187,7 +187,7 @@ theorem denote_blastParPreSum (aig : AIG α) (l : Nat) (xc : ParPreSumTarget aig
         (blastParPreSum aig xc).aig,
         (blastParPreSum aig xc).vec.get idx hidx,
         assign
-      ⟧ = (BitVec.hAdd l x).getLsbD idx := by
+      ⟧ = (BitVec.parPreSum l x).getLsbD idx := by
   intro idx hidx
   generalize hgen : blastParPreSum aig xc = res
   unfold blastParPreSum at hgen
@@ -196,14 +196,14 @@ theorem denote_blastParPreSum (aig : AIG α) (l : Nat) (xc : ParPreSumTarget aig
   · omega
   · split at hgen
     · rw [← hgen, denote_blastZeroExtend]
-      simp only [BitVec.hAdd, show ¬l = 0 by omega, show xc.w ≤ l by omega, reduceDIte,
+      simp only [BitVec.parPreSum, show ¬l = 0 by omega, show xc.w ≤ l by omega, reduceDIte,
         BitVec.truncate_eq_setWidth, BitVec.getLsbD_setWidth, hidx, decide_true, Bool.true_and]
       split
       · rw [hx]
       · rw [BitVec.getLsbD_of_ge]
         omega
-    · rw [BitVec.hAdd_eq_parPreSum (hl := by omega) (hlt := by omega)]
-      unfold BitVec.parPreSum
+    · rw [BitVec.parPreSum_eq_parPreSumRec (hl := by omega) (hlt := by omega)]
+      unfold BitVec.parPreSumRec
       split at hgen
       · rw [← hgen, dite_eq_left (by assumption)]
         apply denote_blastParPreSumTree

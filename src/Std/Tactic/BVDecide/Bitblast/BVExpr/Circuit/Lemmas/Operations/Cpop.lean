@@ -148,8 +148,8 @@ public theorem denote_blastCpop (aig : AIG α) (xc : AIG.RefVec aig w) (x : BitV
         assign
       ⟧ = (BitVec.cpop x).getLsbD idx := by
   intro idx hidx
-  rw [BitVec.cpop_eq_hAdd_extractAndExtend]
-  exact denote_blastParPreSum _ w ⟨w, (blastExtractAndExtend aig (outWidth := w * w) ⟨xc, rfl⟩).vec⟩
+  rw [BitVec.cpop_eq_parPreSum_extractAndExtend]
+  exact denote_blastParPreSum _ w ⟨(blastExtractAndExtend aig (outWidth := w * w) ⟨xc, rfl⟩).vec⟩
     (BitVec.extractAndExtend w x) assign (denote_blastExtractAndExtend assign aig w xc x hx) idx hidx
 
 end bitblast

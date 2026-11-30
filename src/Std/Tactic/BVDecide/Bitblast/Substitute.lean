@@ -68,7 +68,7 @@ where
       | expr => return .extract start len expr
     | .parPreSum l expr => do
       match ← substM expr with
-      | .const val => return .const (BitVec.hAdd l val)
+      | .const val => return .const (BitVec.parPreSum l val)
       | expr => return .parPreSum l expr
     | .bin lhs op rhs => do
       match ← substM lhs, ← substM rhs with

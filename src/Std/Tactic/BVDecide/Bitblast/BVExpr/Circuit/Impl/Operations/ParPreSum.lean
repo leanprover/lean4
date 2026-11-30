@@ -17,7 +17,7 @@ import Init.Omega
 @[expose] public section
 
 /-!
-This module contains the implementation of a bitblaster for `BitVec.hAdd`.
+This module contains the implementation of a bitblaster for `BitVec.parPreSum`.
 -/
 
 namespace Std.Tactic.BVDecide
@@ -186,7 +186,6 @@ instance : AIG.LawfulVecOperator α ParPreSumTreeTarget blastParPreSumTree where
 
 structure ParPreSumTarget (aig : AIG α) (len : Nat) where
   {w : Nat}
-  len : Nat
   inner : AIG.RefVec aig w
 
 /-- Zero-extend the input to the closest multiple of `l`, then add its `l`-long words with the
@@ -200,8 +199,8 @@ def blastParPreSum (aig : AIG α) (target : ParPreSumTarget aig l) : AIG.RefVecE
   else if hmod : 0 < target.w % l then
     let diff := l - (target.w % l)
     let len := (target.w + diff) / l
-    have hcast : target.w + diff = len * l :=
-      (Nat.div_mul_cancel_of_mod_eq_zero (Nat.add_sub_mod_mod_eq_zero target.w (by omega))).symm
+    have hcast : target.w + diff = len * l := by
+      exact (Nat.div_mul_cancel_of_mod_eq_zero (Nat.add_sub_mod_mod_eq_zero target.w (by omega))).symm
     let res := blastZeroExtend aig (newWidth := target.w + diff) ⟨target.w, x⟩
     have hlen : 0 < len := by
       apply Nat.pos_of_ne_zero
@@ -212,7 +211,8 @@ def blastParPreSum (aig : AIG α) (target : ParPreSumTarget aig l) : AIG.RefVecE
     blastParPreSumTree res.aig ⟨vec, hlen⟩
   else
     let len := target.w / l
-    have hcast : target.w = len * l := (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
+    have hcast : target.w = len * l := by
+      exact (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
     have hlen : 0 < len := by
       apply Nat.pos_of_ne_zero
       intro h

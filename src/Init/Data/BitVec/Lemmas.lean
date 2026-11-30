@@ -7178,49 +7178,49 @@ theorem toNat_cpop_not {x : BitVec w} :
     cases b
     <;> (simp [ih]; omega)
 
-/-! ### Horizontal Addition -/
+/-! ### Parallel Prefix Sum -/
 
 @[simp]
-theorem hAddRec_zero {x : BitVec (l * w)} {acc : BitVec w} :
-    x.hAddRec 0 acc = acc := rfl
+theorem parPreSumAux_zero {x : BitVec (l * w)} {acc : BitVec w} :
+    x.parPreSumAux 0 acc = acc := rfl
 
 @[simp]
-theorem hAddRec_succ {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
-    x.hAddRec (n + 1) acc = x.hAddRec n (acc + extractLsb' (n * w) w x) := rfl
+theorem parPreSumAux_succ {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
+    x.parPreSumAux (n + 1) acc = x.parPreSumAux n (acc + extractLsb' (n * w) w x) := rfl
 
-theorem hAddRec_eq {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
-     x.hAddRec n acc = x.hAddRec n 0#w + acc := by
+theorem parPreSumAux_eq {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
+     x.parPreSumAux n acc = x.parPreSumAux n 0#w + acc := by
   induction n generalizing acc
   · case zero =>
     simp
   · case succ n ihn =>
-    simp only [hAddRec_succ, BitVec.zero_add, ihn (acc := extractLsb' (n * w) w x),
+    simp only [parPreSumAux_succ, BitVec.zero_add, ihn (acc := extractLsb' (n * w) w x),
       BitVec.add_assoc, ihn (acc := acc + extractLsb' (n * w) w x), BitVec.add_right_inj]
     rw [BitVec.add_comm (x := acc)]
 
-theorem extractLsb'_hAddRec_of_le {x : BitVec (len * w)} (h : r ≤ k):
-    (extractLsb' 0 (k * w) x).hAddRec r 0#w = x.hAddRec r 0#w := by
+theorem extractLsb'_parPreSumAux_of_le {x : BitVec (len * w)} (h : r ≤ k):
+    (extractLsb' 0 (k * w) x).parPreSumAux r 0#w = x.parPreSumAux r 0#w := by
   induction r generalizing x len k
   · case zero =>
-    simp [hAddRec]
+    simp [parPreSumAux]
   · case succ diff ihdiff =>
-    simp only [hAddRec_succ, BitVec.zero_add]
+    simp only [parPreSumAux_succ, BitVec.zero_add]
     have hext : diff * w + w ≤ k * w := by
       simp only [show diff * w + w = (diff + 1) * w by simp [Nat.add_mul]]
       exact Nat.mul_le_mul_right w h
-    rw [extractLsb'_extractLsb'_of_le hext, hAddRec_eq (x := x),
-        hAddRec_eq (x := extractLsb' 0 (k * w) x), ihdiff (x := x) (by omega) (k := k)]
+    rw [extractLsb'_extractLsb'_of_le hext, parPreSumAux_eq (x := x),
+        parPreSumAux_eq (x := extractLsb' 0 (k * w) x), ihdiff (x := x) (by omega) (k := k)]
 
-theorem hAddRec_append_extractLsb' {x : BitVec (len * w)} (ha : 0 < len) :
+theorem parPreSumAux_append_extractLsb' {x : BitVec (len * w)} (ha : 0 < len) :
     ((x.extractLsb' ((len - 1) * w) w ++
-      x.extractLsb' 0 ((len - 1) * w)).cast (m := len * w) hcast).hAddRec len 0#w =
+      x.extractLsb' 0 ((len - 1) * w)).cast (m := len * w) hcast).parPreSumAux len 0#w =
     x.extractLsb' ((len - 1) * w) w +
-      (x.extractLsb' 0 ((len - 1) * w)).hAddRec (len - 1) 0#w := by
-  simp only [extractLsb'_hAddRec_of_le (k := len - 1) (r := len - 1) (by omega),
+      (x.extractLsb' 0 ((len - 1) * w)).parPreSumAux (len - 1) 0#w := by
+  simp only [extractLsb'_parPreSumAux_of_le (k := len - 1) (r := len - 1) (by omega),
     BitVec.append_extractLsb'_of_lt (hcast := hcast)]
-  have hsucc := hAddRec_succ (x := x) (acc := 0#w) (n := len - 1)
+  have hsucc := parPreSumAux_succ (x := x) (acc := 0#w) (n := len - 1)
   rw [BitVec.zero_add, Nat.sub_one_add_one (by omega)] at hsucc
-  rw [hsucc, hAddRec_eq, BitVec.add_comm]
+  rw [hsucc, parPreSumAux_eq, BitVec.add_comm]
 
 private theorem Nat.mul_add_le_mul_of_succ_le {a b c : Nat} (h : a + 1 ≤ c) :
     a * b + b ≤ c * b := by
@@ -7233,11 +7233,11 @@ private theorem Nat.mul_add_le_mul_of_succ_le {a b c : Nat} (h : a + 1 ≤ c) :
   that each `w`-long word in `x` results from the addition of two `w`-long words in `y`,
   using exactly all `w`-long words in `y`.
 -/
-theorem hAddRec_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
+theorem parPreSumAux_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
     (hlen : len = (len' + 1) / 2) :
     (∀ (i : Nat) (_h : i < (len' + 1) / 2),
       extractLsb' (i * w) w x = extractLsb' (2 * i * w) w y + extractLsb' ((2 * i + 1) * w) w y) →
-    x.hAddRec len 0#w = y.hAddRec len' 0#w := by
+    x.parPreSumAux len 0#w = y.parPreSumAux len' 0#w := by
   intro hadd
   induction len generalizing len' y
   · case zero =>
@@ -7249,9 +7249,9 @@ theorem hAddRec_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
       rw [Nat.sub_mul, Nat.one_mul,
         ← Nat.add_sub_assoc (by refine Nat.le_mul_of_pos_left w (by omega)), Nat.add_comm]
       simp
-    rw [hAddRec_succ, ← BitVec.append_extractLsb'_of_lt (x := x) (hcast := hcast)]
-    have happ := hAddRec_append_extractLsb' (len := len + 1) (x := x) (hcast := hcast) (by omega)
-    simp only [Nat.add_one_sub_one, hAddRec_succ, BitVec.zero_add] at happ
+    rw [parPreSumAux_succ, ← BitVec.append_extractLsb'_of_lt (x := x) (hcast := hcast)]
+    have happ := parPreSumAux_append_extractLsb' (len := len + 1) (x := x) (hcast := hcast) (by omega)
+    simp only [Nat.add_one_sub_one, parPreSumAux_succ, BitVec.zero_add] at happ
     simp only [Nat.add_one_sub_one, BitVec.zero_add, happ]
     have := Nat.succ_mul (n := len' - 1) (m := w)
     rw [Nat.succ_eq_add_one, Nat.sub_one_add_one (by omega)] at this
@@ -7265,9 +7265,9 @@ theorem hAddRec_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
         simp
       rw [Nat.succ_eq_add_one, Nat.sub_one_add_one (by omega)] at this
       rw [← BitVec.append_extractLsb'_of_lt (x := y) (hcast := hcast'),
-        hAddRec_append_extractLsb' (by omega),
+        parPreSumAux_append_extractLsb' (by omega),
         ← BitVec.append_extractLsb'_of_lt (x := extractLsb' 0 ((len' - 1) * w) y) (hcast := hcast''),
-        hAddRec_append_extractLsb' (by omega),
+        parPreSumAux_append_extractLsb' (by omega),
         extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
         extractLsb'_extractLsb'_of_le (by omega), ← BitVec.add_assoc, hadd (_h := by omega)]
       congr 1
@@ -7283,7 +7283,7 @@ theorem hAddRec_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
     · /- `sum` results from the addition of the last elements in `y` with `0#w` -/
       have : len' * w ≤ (len' - 1 + 1) * w := by exact Nat.mul_le_mul_right w (by omega)
       rw [← BitVec.append_extractLsb'_of_lt (x := y) (hcast := hcast'),
-        hAddRec_append_extractLsb' (by omega), hadd (_h := by omega),
+        parPreSumAux_append_extractLsb' (by omega), hadd (_h := by omega),
         show 2 * len = len' - 1 by omega]
       congr 1
       · rw [BitVec.add_right_eq_self]

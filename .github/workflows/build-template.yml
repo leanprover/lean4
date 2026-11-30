@@ -329,7 +329,8 @@ jobs:
         if: matrix.release && !matrix.wasm
         run: |
           elan --version  # fails step if not found
-          make -C build/$TARGET_STAGE lean4lean con-leche
+          # lean4lean: disabled until caught up with the kernel renovation
+          make -C build/$TARGET_STAGE con-leche
       - name: Build lean-beam
         if: (matrix.release || matrix.lean-beam) && !matrix.wasm && runner.os != 'Windows'
         run: |
@@ -352,7 +353,8 @@ jobs:
             unset CC CXX
           fi
           cargo --version  # fails step if not found
-          make -C build/$TARGET_STAGE nanoda con-ron
+          # nanoda: disabled until caught up with the kernel renovation
+          make -C build/$TARGET_STAGE con-ron
       - name: Install
         run: |
           make -C build/$TARGET_STAGE install

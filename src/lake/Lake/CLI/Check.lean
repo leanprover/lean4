@@ -872,8 +872,9 @@ def bundledKernels (lean : LeanInstall) : Array (String × Array String) :=
   let exe (name : String) := lean.binDir / name |>.addExtension System.FilePath.exeExtension
   #[
     ("Lean paranoid", #[(exe "leanchecker-paranoid").toString, "--silent", "--from-export"]),
-    ("lean4lean", #[(exe "lean4lean").toString, "--import"]),
-    ("nanoda", #[(exe "nanoda_bin").toString]),
+    -- lean4lean and nanoda: disabled until caught up with the kernel renovation
+    -- ("lean4lean", #[(exe "lean4lean").toString, "--import"]),
+    -- ("nanoda", #[(exe "nanoda_bin").toString]),
     ("con-leche", #[(exe "con-leche").toString]),
     ("con-ron", #[(exe "con-ron").toString])
   ]

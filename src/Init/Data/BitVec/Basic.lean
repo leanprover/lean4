@@ -1001,15 +1001,35 @@ def hAdd (l : Nat) (x : BitVec w) : BitVec l :=
           simp only [diff]
           rw [← Nat.add_sub_assoc (by apply Nat.le_of_lt (Nat.mod_lt w (by omega))), Nat.add_comm,
                 Nat.add_sub_assoc (by exact Nat.mod_le w l)]
-          simp [Nat.sub_mod_eq_zero_of_mod_eq]
-          sorry
+          simp
+          rw [Nat.sub_mod_eq_zero_of_mod_eq]
+          conv =>
+            rhs
+            rw [Nat.mod_eq_of_lt (b := l) (by refine Nat.mod_lt w (by omega))]
         let zext := x.zeroExtend (w + diff)
         let init_length := (w + diff) / l
-        let xcast := zext.cast (m := init_length * l) (by sorry)
+        let xcast := zext.cast (m := init_length * l)
+          (by
+            simp [init_length]
+            have :=  Nat.dvd_iff_div_mul_eq (n := w + diff) (d := l)
+            apply Eq.symm
+            rw [← this]
+            refine Int.ofNat_dvd.mp ?_
+            apply Int.dvd_of_emod_eq_zero
+            exact Int.natAbs_eq_zero.mp hmodeq
+          )
         hAddRec xcast ((w + diff) / l) 0#l
       else
         let init_length := w / l
-        let xcast := x.cast (m := init_length * l) (by sorry)
+        let xcast := x.cast (m := init_length * l) (by
+          simp [init_length]
+          have :=  Nat.dvd_iff_div_mul_eq (n := w) (d := l)
+          apply Eq.symm
+          rw [← this]
+          refine Int.ofNat_dvd.mp ?_
+          apply Int.dvd_of_emod_eq_zero
+          exact Int.natAbs_eq_zero.mp (by omega)
+        )
         hAddRec xcast (w / l) 0#l
 
 instance : Min (BitVec w) := minOfLe

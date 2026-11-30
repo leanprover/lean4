@@ -22,17 +22,25 @@ This module performs the translation from a regular `EprProblem` to an BitVec en
 namespace Lean.Meta.Tactic.BVDecide.EPR
 
 /--
-Information about a quantified variable.
+The `BitVec` encoding of a term of a sort.
 -/
-structure VarInfo where
+structure EncodedTerm where
   /--
-  The sort the variable belongs to.
+  The sort the term belongs to.
   -/
   sort : SortId
   /--
-  A proof that the variable itself is a member of the element list of its sort.
+  The `BitVec` expression that encodes the term.
   -/
-  memElemsProof : Expr
+  bv : Expr
+  /--
+  A proof that `bv` decodes to the term: `toSort bv = term`.
+  -/
+  decodeProof : Expr
+  /--
+  A proof that `bv` is in the image of the encoding: `InImage bv`.
+  -/
+  imageProof : Expr
   deriving Inhabited
 
 structure TranslateCtx where
@@ -49,28 +57,27 @@ structure TranslateCtx where
   -/
   sortMap : Std.HashMap Expr SortId
   /--
-  Information about quantified variables.
+  The encodings of the terms that stand for the quantified variables of the current fact.
   -/
-  varMap : Std.HashMap Expr VarInfo := {}
+  varMap : Std.HashMap Expr EncodedTerm := {}
 
 namespace TranslateCtx
 
-def getSort? (ctx : TranslateCtx) (e : Expr) : Option SortId :=
-  if let some sort := ctx.sortMap[e]? then
-    some sort
-  else
-    ctx.varMap[e]?.map (·.sort)
-
 /--
-A proof that `e` is a member of the element list of its sort.
+The encoding of `e` if it is an element of a sort or stands for a quantified variable.
 -/
-def getMemProof? (ctx : TranslateCtx) (e : Expr) : Option Expr :=
-  if let some info := ctx.varMap[e]? then
-    some info.memElemsProof
-  else if let some sort := ctx.sortMap[e]? then
-    ctx.sortInfo[sort]!.elemListMemProofs[e]?
-  else
-    none
+def encode? (ctx : TranslateCtx) (e : Expr) : Option EncodedTerm := do
+  if let some encoding := ctx.varMap[e]? then
+    return encoding
+  let sort ← ctx.sortMap[e]?
+  let sortInfo := ctx.sortInfo[sort]!
+  let memProof ← sortInfo.elemListMemProofs[e]?
+  return {
+    sort
+    bv := sortInfo.appToBv e
+    decodeProof := sortInfo.mkDecodeProof e memProof
+    imageProof := sortInfo.mkImageProof e memProof
+  }
 
 end TranslateCtx
 
@@ -83,22 +90,27 @@ def translateAtom (ctx : TranslateCtx) : Sym.Simp.Simproc := fun e => do
       let resProof := mkApp3 (mkConst ``propext) e resExpr (mkApp2 (mkConst ``eq_iff_iff) lhs rhs)
       return .step resExpr resProof
     else
-      let some sort := ctx.getSort? lhs | return .rfl
-      let some lhsMem := ctx.getMemProof? lhs | return .rfl
-      let some rhsMem := ctx.getMemProof? rhs | return .rfl
-      let sortInfo := ctx.sortInfo[sort]!
+      let some lhsEnc := ctx.encode? lhs | return .rfl
+      let some rhsEnc := ctx.encode? rhs | return .rfl
+      let sortInfo := ctx.sortInfo[lhsEnc.sort]!
       let resExpr ← Sym.share <|
-        mkApp3 (mkConst ``Eq [1]) sortInfo.bvType (sortInfo.appToBv lhs) (sortInfo.appToBv rhs)
+        mkApp3 (mkConst ``Eq [1]) sortInfo.bvType lhsEnc.bv rhsEnc.bv
       let resProof :=
-        mkApp8 (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.eq_eq_toBvAux_eq_of_mem [sortInfo.level])
-          α
-          (toExpr sortInfo.width)
-          sortInfo.elemList
-          sortInfo.elemListLt
-          lhs
-          rhs
-          lhsMem
-          rhsMem
+        mkAppN (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.eq_eq_of_toSortAux_eq [sortInfo.level]) #[
+          α,
+          toExpr sortInfo.width,
+          sortInfo.elemList,
+          sortInfo.elemListLt,
+          sortInfo.default,
+          lhs,
+          rhs,
+          lhsEnc.bv,
+          rhsEnc.bv,
+          lhsEnc.decodeProof,
+          rhsEnc.decodeProof,
+          lhsEnc.imageProof,
+          rhsEnc.imageProof
+        ]
       return .step resExpr resProof (done := true)
   | Std.Tactic.BVDecide.EPR.BitVec.toBvAux _ _ _ _ =>
     -- fast path so we avoid visiting the membership list.
@@ -117,14 +129,13 @@ def translateAtom (ctx : TranslateCtx) : Sym.Simp.Simproc := fun e => do
         if args.size != predInfo.argumentSorts.size then return .rfl
         let mut resExpr := predInfo.bvPred
         let mut resProof := predInfo.eqThm
-        for arg in args, sort in predInfo.argumentSorts do
-          let some argMem := ctx.getMemProof? arg | return .rfl
-          let sortInfo := ctx.sortInfo[sort]!
-          resExpr := mkApp resExpr (sortInfo.appToBv arg)
-          resProof := mkApp2 resProof arg argMem
+        for arg in args do
+          let some argEnc := ctx.encode? arg | return .rfl
+          resExpr := mkApp resExpr argEnc.bv
+          resProof := mkApp3 resProof arg argEnc.bv argEnc.decodeProof
         if predInfo.encoding == .prop then
-          resExpr ← Sym.share <| mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) resExpr (toExpr true)
-        return .step resExpr resProof (done := true)
+          resExpr := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) resExpr (toExpr true)
+        return .step (← Sym.share resExpr) resProof (done := true)
 
 structure TranslateState where
   simpCache : Sym.Simp.Cache := {}
@@ -137,7 +148,7 @@ def run (ctx : TranslateCtx) (x : TranslateExprM α) : Sym.SymM α := do
   StateRefT'.run' (ReaderT.run x ctx) {}
 
 @[inline]
-def withVarMap (varMap : Std.HashMap Expr VarInfo) (x : TranslateExprM α) : TranslateExprM α :=
+def withVarMap (varMap : Std.HashMap Expr EncodedTerm) (x : TranslateExprM α) : TranslateExprM α :=
   withReader (fun ctx => { ctx with varMap }) do
     x
 
@@ -169,23 +180,35 @@ def translateGround (hyp : Normalize.Hyp) : TranslateExprM Normalize.Hyp := do
   let (type, value) ← TranslateExprM.translateProp hyp.type hyp.value
   return { hyp with type, value }
 
+/--
+Translate a fact `∀ (x₁ : α₁) ... (xₙ : αₙ), body x₁ ... xₙ` into
+```
+∀ (v₁ : BitVec w₁) ... (vₙ : BitVec wₙ), InImage .. v₁ → ... → InImage .. vₙ → body' v₁ ... vₙ
+```
+-/
 def translateQuantified (hyp : QuantifiedFact) : TranslateExprM QuantifiedFact := do
-  forallBoundedTelescope hyp.hyp.type hyp.boundSorts.size fun args body => do
-    let body ← Sym.shareCommon body
-    assert! args.size == hyp.boundSorts.size
-    let mut guards := #[]
-    for arg in args, sort in hyp.boundSorts do
-      let guard ← Sym.share <| (← TranslateExprM.getSortInfo sort).mkGuard arg
-      guards := guards.push (.anonymous, guard)
-    withLocalDeclsDND guards fun guards => do
-      let mut varMap := {}
-      for guard in guards, sort in hyp.boundSorts, arg in args do
-        let memElemsProof := (← TranslateExprM.getSortInfo sort).mkMemProofOfGuard arg guard
-        varMap := varMap.insert arg { sort, memElemsProof }
-      TranslateExprM.withVarMap varMap do
-        let (body, bodyProof) ← TranslateExprM.translateProp body (mkAppN hyp.hyp.value args)
-        let resExpr ← Sym.mkForallFVarsS (args ++ guards) body
-        let resProof ← mkLambdaFVars (args ++ guards) bodyProof
+  forallBoundedTelescope hyp.hyp.type hyp.boundSorts.size fun xs body => do
+    assert! xs.size == hyp.boundSorts.size
+    let infos ← hyp.boundSorts.mapM TranslateExprM.getSortInfo
+    let mut bvDecls := #[]
+    for x in xs, info in infos do
+      bvDecls := bvDecls.push (← x.fvarId!.getUserName, ← Sym.share info.bvType)
+    withLocalDeclsDND bvDecls fun vs => do
+      let imgDecls ← vs.zipWithM (bs := infos) fun v info =>
+        return (Name.anonymous, ← Sym.share (info.mkInImage v))
+      withLocalDeclsDND imgDecls fun imgs => do
+        let mut terms := Array.emptyWithCapacity vs.size
+        let mut varMap := {}
+        for v in vs, img in imgs, info in infos, sort in hyp.boundSorts do
+          let term ← Sym.share (info.appToSort v)
+          let decodeProof := mkApp2 (mkConst ``Eq.refl [.succ info.level]) info.type term
+          terms := terms.push term
+          varMap := varMap.insert term { sort, bv := v, decodeProof, imageProof := img }
+        let body ← Sym.shareCommon (body.replaceFVars xs terms)
+        let (body, bodyProof) ← TranslateExprM.withVarMap varMap do
+          TranslateExprM.translateProp body (mkAppN hyp.hyp.value terms)
+        let resExpr ← Sym.mkForallFVarsS (vs ++ imgs) body
+        let resProof ← mkLambdaFVars (vs ++ imgs) bodyProof
         return { hyp with hyp.type := resExpr, hyp.value := resProof }
 
 def translatePreds (preds : Std.HashMap Expr PredInfo) (sortInfos : Std.HashMap SortId BvSortInfo) :
@@ -206,7 +229,7 @@ def translatePreds (preds : Std.HashMap Expr PredInfo) (sortInfos : Std.HashMap 
     for sort in predInfo.argumentSorts do
       let sortInfo := sortInfos[sort]!
       bvPred := mkApp4 bvPred sortInfo.type (toExpr sortInfo.width) sortInfo.elemList sortInfo.default
-      eqThm := mkApp5 eqThm sortInfo.type (toExpr sortInfo.width) sortInfo.elemList sortInfo.elemListLt sortInfo.default
+      eqThm := mkApp4 eqThm sortInfo.type (toExpr sortInfo.width) sortInfo.elemList sortInfo.default
     bvPred ← Sym.share <| mkApp bvPred pred
     eqThm := mkApp eqThm pred
     newInfos := newInfos.insert pred { predInfo with bvPred, eqThm }
@@ -225,6 +248,7 @@ def translateSorts (sorts : Std.HashMap SortId SortInfo)
     let elemListLength ← mkDecideProof (← mkEq elemListLength sortInfo.cardExpr)
     let toBv ← Sym.share <| mkApp3 (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toBvAux [sortInfo.level]) sortInfo.type (toExpr width) elemList
     let toSort ← Sym.share <| mkApp4 (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toSortAux [sortInfo.level]) sortInfo.type (toExpr width) elemList sortInfo.default
+    let inImage ← Sym.share <| mkApp3 (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.InImage [sortInfo.level]) sortInfo.type (toExpr width) elemList
     let bvLit (n : Nat) : Expr := toExpr (BitVec.ofNat width n)
     let mkFact (type value : Expr) : Normalize.Hyp :=
       { name := .anonymous, type, value, source := .epr }
@@ -284,7 +308,7 @@ def translateSorts (sorts : Std.HashMap SortId SortInfo)
           let type ← Sym.share <| ← mkArrow premise conclusion
           facts := facts.push <| mkFact type (mkApp thm later)
     let sortInfo :=
-      { sortInfo with width, toBv, elemList, elemListLt, elemListLength, elemListMemProofs, toSort }
+      { sortInfo with width, toBv, elemList, elemListLt, elemListLength, elemListMemProofs, toSort, inImage }
     bvSortInfo := bvSortInfo.insert sortId sortInfo
   return (bvSortInfo, facts)
 

@@ -71,17 +71,16 @@ structure RewrittenProp where
 
 /--
 We run rewriting on the EPR quantifiers once ahead of time so we do not re-normalize them during
-MBQI over and over again. However, in order to ease later processing we only normalize the body and
-keep the guards as they are, i.e. go from
+MBQI over and over again. We only normalize the body and keep the `InImage` hypotheses as they are,
+i.e. go from
 ```
-∀ (x₁ ... xₙ), guard x₁ → ... → guard xₙ → body x₁ ... xₙ
+∀ (v₁ ... vₙ), InImage v₁ → ... → InImage vₙ → body v₁ ... vₙ
 ```
 to
 ```
-∀ (x₁ ... xₙ), guard x₁ → ... → guard xₙ → normalized_body x₁ ... xₙ = true
+∀ (v₁ ... vₙ), InImage v₁ → ... → InImage vₙ → normalized_body v₁ ... vₙ = true
 ```
-The EPR encoding produces guards that are already in normal form and that are proven directly from
-sort membership during instantiation.
+The `InImage` hypotheses never reach the solver, they are merely an encoding artifact.
 -/
 public def normalizeEprQuantifiers : PreProcessM Unit := do
   let problem := (← get).eprBvProblem

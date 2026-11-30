@@ -24,6 +24,7 @@ meta import Init.Data.Range
 This module contains auxiliary declarations for defining the EPR to `BitVec` encoding. The key
 entrypoints are:
 - `toBvAux` for encoding individual constants and in particular equality into BitVec
+- `InImage` for encoding quantifiers over a sort as quantifiers over BitVec
 - the various `toBvPredₙ` for encoding predicates of arity `n` into BitVec
 -/
 
@@ -40,32 +41,6 @@ open Classical in
 theorem toNat_toBvAux {α : Type u} {w : Nat} {elems : List α} (h : elems.length < 2 ^ w) (x : α) :
     (toBvAux elems x : BitVec w).toNat = elems.idxOf x := by
   simp [toBvAux, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt List.idxOf_le_length h)]
-
-open Classical in
-/--
-The key theorem for `toBvAux`: Instead of comparing a sort of type `α` in `α` we can compare their
-`BitVec` representations.
--/
-public theorem eq_eq_toBvAux_eq_of_mem {α : Type u} {w : Nat} (elems : List α)
-    (h1 : elems.length < 2 ^ w) (x y : α) (h2 : x ∈ elems) (h3 : y ∈ elems) :
-    (x = y) = ((toBvAux elems x : BitVec w) = toBvAux elems y) := by
-  apply propext
-  constructor
-  · simp +contextual
-  · intro h4
-    have hy : elems.idxOf y < elems.length :=
-      List.idxOf_lt_length_of_mem h3
-    have hx := List.getElem_idxOf (List.idxOf_lt_length_of_mem h2)
-    have hy := List.getElem_idxOf (List.idxOf_lt_length_of_mem h3)
-    rw [← hx, ← hy]
-    simp only [← BitVec.toNat_inj, toNat_toBvAux h1] at h4
-    simp [h4]
-
-open Classical in
-theorem toBvAux_eq_length_of_not_mem {elems : List α} (h : elems.length < 2 ^ w) {x : α}
-    (hx : x ∉ elems) : toBvAux elems x = BitVec.ofNatLT elems.length h := by
-  simp [← BitVec.toNat_inj, toNat_toBvAux h]
-  exact List.idxOf_eq_length hx
 
 open Classical in
 theorem toBvAux_lt_ofNatLT_length_of_mem {w : Nat} {elems : List α}
@@ -85,28 +60,14 @@ public theorem toBvAux_lt_ofNat_length_of_mem {α : Type u} {w : Nat} {elems : L
   simpa [BitVec.ofNatLT_eq_ofNat] using this
 
 /--
-The guard of a quantified variable `x` of a sort with elements `elems` of size `n` implies that `x`
-is one of them.
+`v` is the encoding of an element of `elems`.
 -/
-public theorem mem_of_toBvAux_ult {α : Type u} {w : Nat} {elems : List α} {n : Nat}
-    (h : elems.length < 2 ^ w) (hn : elems.length = n) {x : α}
-    (hx : (toBvAux elems x).ult (BitVec.ofNat w n) = true) : x ∈ elems := by
-  subst hn
-  apply Classical.byContradiction
-  intro hmem
-  rw [toBvAux_eq_length_of_not_mem h hmem] at hx
-  simp [BitVec.ult, Nat.mod_eq_of_lt h] at hx
+public def InImage {α : Type u} {w : Nat} (elems : List α) (v : BitVec w) : Prop :=
+  ∃ x, x ∈ elems ∧ toBvAux elems x = v
 
-/--
-Every element `x` of a sort with elements `elems` of size `n` satisfies the guard of quantified
-variables of the sort.
--/
-public theorem toBvAux_ult_of_mem {α : Type u} {w : Nat} {elems : List α} {n : Nat}
-    (h : elems.length < 2 ^ w) (hn : elems.length = n) {x : α} (hx : x ∈ elems) :
-    (toBvAux elems x).ult (BitVec.ofNat w n) = true := by
-  subst hn
-  have := toBvAux_lt_ofNat_length_of_mem h hx
-  simpa [BitVec.lt_def, BitVec.ult] using this
+public theorem inImage_toBvAux {α : Type u} {w : Nat} (elems : List α) (x : α) (hx : x ∈ elems) :
+    InImage elems (toBvAux elems x : BitVec w) :=
+  ⟨x, hx, rfl⟩
 
 open Classical in
 /--
@@ -163,23 +124,46 @@ public def toSortAux {α : Type u} {w : Nat} (elems : List α) (default : α) (x
   elems.getD x.toNat default
 
 open Classical in
-theorem toSortAux_toBvAux_eq_of_mem {α : Type u} {w : Nat} (elems : List α) (h : elems.length < 2 ^ w)
-    (default : α) {x : α} (hx : x ∈ elems) :
+public theorem toSortAux_toBvAux_eq_of_mem {α : Type u} {w : Nat} (elems : List α)
+    (h : elems.length < 2 ^ w) (default : α) {x : α} (hx : x ∈ elems) :
     toSortAux elems default (toBvAux elems x : BitVec w) = x := by
   unfold toSortAux
   simp [toNat_toBvAux h, List.getElem_idxOf,
     List.getElem?_eq_getElem (List.idxOf_lt_length_of_mem hx)]
 
+theorem toBvAux_toSortAux_eq_of_inImage {α : Type u} {w : Nat} (elems : List α)
+    (h : elems.length < 2 ^ w) (default : α) {v : BitVec w} (hv : InImage elems v) :
+    toBvAux elems (toSortAux elems default v) = v := by
+  rcases hv with ⟨va, hva, heq⟩
+  rw [← heq]
+  rw [toSortAux_toBvAux_eq_of_mem _ h _ hva]
+
+public theorem eq_eq_of_toSortAux_eq {α : Type u} {w : Nat} (elems : List α)
+    (h : elems.length < 2 ^ w) (default : α) (x y : α) (bvx bvy : BitVec w)
+    (hx : toSortAux elems default bvx = x) (hy : toSortAux elems default bvy = y)
+    (hix : InImage elems bvx) (hiy : InImage elems bvy) :
+    (x = y) = (bvx = bvy) := by
+  subst hx hy
+  apply propext
+  constructor
+  · intro heq
+    rcases hix with ⟨hvx, hvx1, hvx2⟩
+    rcases hiy with ⟨hvy, hvy1, hvy2⟩
+    rw [← hvx2, ← hvy2, toSortAux_toBvAux_eq_of_mem _ h _ hvx1, toSortAux_toBvAux_eq_of_mem _ h _ hvy1] at heq
+    rw [← hvx2, ← hvy2, heq]
+  · intro heq
+    rw [heq]
+
 meta def toBvPredNames (kind : String) (n : Nat) : Lean.Name × Lean.Name :=
   let pred := Lean.Name.mkSimple ("toBvPred" ++ kind ++ n.toSubscriptString)
-  (pred, pred.appendAfter "_toBvAux_eq")
+  (pred, pred.appendAfter "_eq_of_toSortAux_eq")
 
 /-
 This macro generates for an arity `n` the following declarations:
 - `toBvPredPropₙ` which can be used to encode an `n`-ary predicate `p : α₁ → ... → αₙ → Prop`
   to an `n`-ary BitVec predicate: `p' : BitVec w₁ → ... → BitVec wₙ → Bool`
-- `toBvPredPropₙ_toBvAux_eq` which states that we can replace an application `p x₁ ... xₙ`
-  with `p' (toBvAux x₁) ... (toBvAux xₙ) = true`.
+- `toBvPredPropₙ_eq_of_toSortAux_eq` which states that we can replace an application
+  `p x₁ ... xₙ` with `p' bv₁ ... bvₙ = true` for `BitVec`s `bvᵢ` that decode to `xᵢ`.
 - the same but with `toBvPredBool` for predicates into `Bool`.
 -/
 
@@ -194,7 +178,6 @@ local macro "declare_bv_pred" n:num : command => do
   let (boolPredName, boolThmName) := toBvPredNames "Bool" n
   let (boolPredName, boolThmName) := (mkIdent boolPredName, mkIdent boolThmName)
   let mut defBinders : TSyntaxArray `Lean.Parser.Term.bracketedBinder := #[]
-  let mut thmBinders : TSyntaxArray `Lean.Parser.Term.bracketedBinder := #[]
   let mut xBinders : TSyntaxArray `Lean.Parser.Term.bracketedBinder := #[]
   let mut sorts : Array Term := #[]
   let mut predArgs : Array Term := #[]
@@ -204,42 +187,38 @@ local macro "declare_bv_pred" n:num : command => do
   let mut bvArgs : Array Term := #[]
   for i in 1...=n do
     let (α, w, elems, default) := (idx "α" i, idx "w" i, idx "elems" i, idx "default" i)
-    let (h, x, hx, bv) := (idx "h" i, idx "x" i, idx "hx" i, idx "bv" i)
+    let (x, hx, bv) := (idx "x" i, idx "hx" i, idx "bv" i)
     let u : TSyntax `level := ⟨idx "u" i⟩
     defBinders := defBinders ++ #[
       ← `(bracketedBinder| {$α : Type $u}), ← `(bracketedBinder| {$w : Nat}),
       ← `(bracketedBinder| ($elems : List $α)), ← `(bracketedBinder| ($default : $α))]
-    thmBinders := thmBinders ++ #[
-      ← `(bracketedBinder| {$α : Type $u}), ← `(bracketedBinder| {$w : Nat}),
-      ← `(bracketedBinder| ($elems : List $α)),
-      ← `(bracketedBinder| ($h : List.length $elems < 2 ^ $w)),
-      ← `(bracketedBinder| ($default : $α))]
     xBinders := xBinders ++ #[
-      ← `(bracketedBinder| ($x : $α)), ← `(bracketedBinder| ($hx : $x ∈ $elems))]
+      ← `(bracketedBinder| ($x : $α)), ← `(bracketedBinder| ($bv : BitVec $w)),
+      ← `(bracketedBinder| ($hx : toSortAux $elems $default $bv = $x))]
     sorts := sorts.push α
     predArgs := predArgs ++ #[elems, default]
     bvBinders := bvBinders.push <| ← `(bracketedBinder| ($bv : BitVec $w))
     sortArgs := sortArgs.push <| ← `(toSortAux $elems $default $bv)
     xs := xs.push x
-    bvArgs := bvArgs.push <| ← `((toBvAux $elems $x : BitVec $w))
+    bvArgs := bvArgs.push bv
   let propPredTy ← sorts.foldrM (fun s acc => `($s → $acc)) (← `(Prop))
   let boolPredTy ← sorts.foldrM (fun s acc => `($s → $acc)) (← `(Bool))
   `(
     public noncomputable def $propPredName $defBinders* (p : $propPredTy) $bvBinders* : Bool :=
       @decide (p $sortArgs*) (Classical.propDecidable _)
 
-    public theorem $propThmName $thmBinders* (p : $propPredTy) $xBinders* :
+    public theorem $propThmName $defBinders* (p : $propPredTy) $xBinders* :
         (p $xs*) = ($propPredName $predArgs* p $bvArgs* = true) := by
       unfold $propPredName
-      simp [toSortAux_toBvAux_eq_of_mem, *]
+      simp [*]
 
     public noncomputable def $boolPredName $defBinders* (p : $boolPredTy) $bvBinders* : Bool :=
       p $sortArgs*
 
-    public theorem $boolThmName $thmBinders* (p : $boolPredTy) $xBinders* :
+    public theorem $boolThmName $defBinders* (p : $boolPredTy) $xBinders* :
         (p $xs*) = ($boolPredName $predArgs* p $bvArgs*) := by
       unfold $boolPredName
-      simp [toSortAux_toBvAux_eq_of_mem, *]
+      simp [*]
   )
 
 open Lean in
@@ -279,6 +258,6 @@ declare_bv_preds 64
 /--
 An opaque constant used to instantiate quantifiers during MBQI checks.
 -/
-public def instConst {α : Type u} (_quantIdx : Nat) (default : α) : α := default
+public def instConst (w _sortIdx _varIdx : Nat) : BitVec w := 0#w
 
 end Std.Tactic.BVDecide.EPR.BitVec

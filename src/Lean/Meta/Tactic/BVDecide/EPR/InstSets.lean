@@ -190,15 +190,12 @@ inductive Term where
   | other
 
 def classify (problem : EprBvProblem) (varMap : Std.HashMap Expr Nat) (e : Expr) : Term :=
-  match toBvAuxArg? e with
-  | some x =>
-    if let some cls := varMap[x]? then
-      .var cls
-    else if problem.sortMap.contains x then
-      .ground x
-    else
-      .other
-  | none => .other
+  if let some cls := varMap[e]? then
+    .var cls
+  else
+    match toBvAuxArg? e with
+    | some x => if problem.sortMap.contains x then .ground x else .other
+    | none => .other
 
 def analyzeAtom (problem : EprBvProblem) (varMap : Std.HashMap Expr Nat) (atom : Expr)
     (pol : Bool) : BuildM Unit := do
@@ -227,7 +224,7 @@ def analyzeQuantifiedFact (problem : EprBvProblem) (fact : QuantifiedFact) : Bui
   let vars ← fact.boundSorts.mapM freshClass
   modify fun s => { s with varClasses := s.varClasses.push vars }
   forallBoundedTelescope fact.hyp.type fact.boundSorts.size fun xs body => do
-  forallBoundedTelescope body fact.boundSorts.size fun _guards body => do
+  forallBoundedTelescope body fact.boundSorts.size fun _imgs body => do
     let_expr Eq _ lhs _ := body | return ()
     let mut varMap := {}
     for x in xs, cls in vars do

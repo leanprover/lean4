@@ -431,6 +431,17 @@ protected theorem mul_div_cancel (m : Nat) {n : Nat} (H : 0 < n) : m * n / n = m
 protected theorem mul_div_cancel_left (m : Nat) {n : Nat} (H : 0 < n) : n * m / n = m := by
   rw [Nat.mul_comm, Nat.mul_div_cancel _ H]
 
+protected theorem div_mul_cancel_of_mod_eq_zero {m n : Nat} (h : m % n = 0) : m / n * n = m := by
+  have := div_add_mod m n
+  rwa [h, Nat.add_zero, Nat.mul_comm] at this
+
+/-- Padding `m` with `n - m % n` rounds it up to a multiple of `n`. -/
+theorem add_sub_mod_mod_eq_zero (m : Nat) {n : Nat} (h : 0 < n) : (m + (n - m % n)) % n = 0 := by
+  have hmod : m % n + (n - m % n) = n := Nat.add_sub_of_le (Nat.le_of_lt (mod_lt m h))
+  have hsplit : m + (n - m % n) = n * (m / n) + m % n + (n - m % n) :=
+    congrArg (· + (n - m % n)) (div_add_mod m n).symm
+  rw [hsplit, Nat.add_assoc, hmod, mul_add_mod_self_left, mod_self]
+
 protected theorem div_le_of_le_mul {m n : Nat} : ∀ {k}, m ≤ k * n → m / k ≤ n
   | 0, _ => by simp [Nat.div_zero, n.zero_le]
   | succ k, h => by

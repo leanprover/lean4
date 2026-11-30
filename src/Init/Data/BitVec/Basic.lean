@@ -997,39 +997,16 @@ def hAdd (l : Nat) (x : BitVec w) : BitVec l :=
     else
       if hmod : 0 < w % l  then
         let diff := l - (w % l)
-        have hmodeq : (w + diff) % l = 0 := by
-          simp only [diff]
-          rw [← Nat.add_sub_assoc (by apply Nat.le_of_lt (Nat.mod_lt w (by omega))), Nat.add_comm,
-                Nat.add_sub_assoc (by exact Nat.mod_le w l)]
-          simp
-          rw [Nat.sub_mod_eq_zero_of_mod_eq]
-          conv =>
-            rhs
-            rw [Nat.mod_eq_of_lt (b := l) (by refine Nat.mod_lt w (by omega))]
+        have hmodeq : (w + diff) % l = 0 := Nat.add_sub_mod_mod_eq_zero w (by omega)
         let zext := x.zeroExtend (w + diff)
         let init_length := (w + diff) / l
         let xcast := zext.cast (m := init_length * l)
-          (by
-            simp [init_length]
-            have :=  Nat.dvd_iff_div_mul_eq (n := w + diff) (d := l)
-            apply Eq.symm
-            rw [← this]
-            refine Int.ofNat_dvd.mp ?_
-            apply Int.dvd_of_emod_eq_zero
-            exact Int.natAbs_eq_zero.mp hmodeq
-          )
+          (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm
         hAddRec xcast ((w + diff) / l) 0#l
       else
         let init_length := w / l
-        let xcast := x.cast (m := init_length * l) (by
-          simp [init_length]
-          have :=  Nat.dvd_iff_div_mul_eq (n := w) (d := l)
-          apply Eq.symm
-          rw [← this]
-          refine Int.ofNat_dvd.mp ?_
-          apply Int.dvd_of_emod_eq_zero
-          exact Int.natAbs_eq_zero.mp (by omega)
-        )
+        let xcast := x.cast (m := init_length * l)
+          (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
         hAddRec xcast (w / l) 0#l
 
 instance : Min (BitVec w) := minOfLe

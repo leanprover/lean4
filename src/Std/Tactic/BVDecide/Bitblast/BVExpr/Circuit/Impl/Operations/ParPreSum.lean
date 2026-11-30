@@ -200,12 +200,8 @@ def blastParPreSum (aig : AIG α) (target : ParPreSumTarget aig l) : AIG.RefVecE
   else if hmod : 0 < target.w % l then
     let diff := l - (target.w % l)
     let len := (target.w + diff) / l
-    have hcast : target.w + diff = len * l := by
-      have := Nat.mod_lt target.w (show 0 < l by omega)
-      have := Nat.div_add_mod target.w l
-      simp only [len]
-      rw [show target.w + diff = (target.w / l + 1) * l by rw [Nat.add_mul, Nat.mul_comm]; omega,
-        Nat.mul_div_cancel _ (by omega)]
+    have hcast : target.w + diff = len * l :=
+      (Nat.div_mul_cancel_of_mod_eq_zero (Nat.add_sub_mod_mod_eq_zero target.w (by omega))).symm
     let res := blastZeroExtend aig (newWidth := target.w + diff) ⟨target.w, x⟩
     have hlen : 0 < len := by
       apply Nat.pos_of_ne_zero
@@ -216,11 +212,7 @@ def blastParPreSum (aig : AIG α) (target : ParPreSumTarget aig l) : AIG.RefVecE
     blastParPreSumTree res.aig ⟨vec, hlen⟩
   else
     let len := target.w / l
-    have hcast : target.w = len * l := by
-      have := Nat.div_add_mod target.w l
-      simp only [len]
-      rw [Nat.mul_comm]
-      omega
+    have hcast : target.w = len * l := (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
     have hlen : 0 < len := by
       apply Nat.pos_of_ne_zero
       intro h

@@ -2430,17 +2430,11 @@ termination_by len
 def parPreSum (l : Nat) (x : BitVec w) (hl : 0 < l) : BitVec l :=
   if hmod : 0 < w % l then
     let diff := l - (w % l)
-    have hcast : w + diff = (w + diff) / l * l := by
-      have := Nat.mod_lt w hl
-      have := Nat.div_add_mod w l
-      rw [show w + diff = (w / l + 1) * l by rw [Nat.add_mul, Nat.mul_comm]; omega,
-        Nat.mul_div_cancel _ hl]
+    have hcast : w + diff = (w + diff) / l * l :=
+      (Nat.div_mul_cancel_of_mod_eq_zero (Nat.add_sub_mod_mod_eq_zero w hl)).symm
     parPreSumTree ((x.zeroExtend (w + diff)).cast hcast)
   else
-    have hcast : w = w / l * l := by
-      have := Nat.div_add_mod w l
-      rw [Nat.mul_comm]
-      omega
+    have hcast : w = w / l * l := (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
     parPreSumTree (x.cast hcast)
 
 theorem extractLsb'_parPreSumLayer {w iterNum i oldLen : Nat} {oldLayer : BitVec (oldLen * w)}

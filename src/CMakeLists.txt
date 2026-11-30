@@ -1050,7 +1050,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX lean4lean
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/nomeata/lean4lean
-    GIT_TAG 106c0fd1e2fa0f916a532804f79d9629ace9dacc
+    GIT_TAG 70e8ae8c111bf3f5ac26f1075ef447fe16369578
     PATCH_COMMAND bash ${LEAN_SOURCE_DIR}/../script/lean4lean-minimal-init.sh
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build lean4lean
@@ -1076,7 +1076,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX nanoda
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/nomeata/nanoda_lib
-    GIT_TAG c7025997614a8327a19bf056705c527224ad9369
+    GIT_TAG 382140ec28ad1f87248adbdcd6a1a6d66da2cb6f
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked
     BUILD_IN_SOURCE ON

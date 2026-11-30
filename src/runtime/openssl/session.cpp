@@ -363,14 +363,20 @@ extern "C" LEAN_EXPORT lean_obj_res lean_ssl_set_server_name(b_obj_arg ssl, b_ob
             return mk_ssl_invalid_argument("the server name is not a valid SNI hostname");
         }
 
-        // `SSL_set1_host` binds a DNS name or an IP address depending on its argument, and before
-        // openssl/openssl#27457 it left the other kind in place, so a second call verified against a
-        // name the caller had withdrawn. Clearing both first is correct on every 3.x.
+        // Both kinds are cleared first so a replaced identity never lingers: `SSL_set1_dnsname` and
+        // `SSL_set1_ipaddr` each reset only their own list, and before openssl/openssl#27457
+        // `SSL_set1_host` also left the other kind in place.
         X509_VERIFY_PARAM* param = SSL_get0_param(ssl_obj->ssl);
         X509_VERIFY_PARAM_set1_host(param, nullptr, 0);
         X509_VERIFY_PARAM_set1_ip(param, nullptr, 0);
 
-        if (SSL_set1_host(ssl_obj->ssl, is_ip ? ip_literal : server_name) != 1) {
+#if OPENSSL_VERSION_NUMBER >= 0x40000000L
+        int bound = is_ip ? SSL_set1_ipaddr(ssl_obj->ssl, ip_literal) : SSL_set1_dnsname(ssl_obj->ssl, server_name);
+#else
+        int bound = SSL_set1_host(ssl_obj->ssl, is_ip ? ip_literal : server_name);
+#endif
+
+        if (bound != 1) {
             SSL_set_tlsext_host_name(ssl_obj->ssl, nullptr);
             ssl_obj->err.failed = true;
             release_pending_writes(ssl_obj);

@@ -120,7 +120,7 @@ match_text 'could not read the configuration' produced.err
 
 # The report tells kernels apart by name, so an external kernel cannot share one with a kernel Lake
 # runs itself.
-test_status_out 2 'the external kernel `nanoda` has the name of a kernel Lake runs itself' \
+test_status_out 2 'the external kernel `con-ron` has the name of a kernel Lake runs itself' \
   comparator --config clash.json --paranoid
 
 rm -f produced.out produced.json produced.err

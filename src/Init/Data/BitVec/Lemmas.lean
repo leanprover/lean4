@@ -7222,13 +7222,8 @@ theorem parPreSumAux_append_extractLsb' {x : BitVec (len * w)} (ha : 0 < len) :
   rw [BitVec.zero_add, Nat.sub_one_add_one (by omega)] at hsucc
   rw [hsucc, parPreSumAux_eq, BitVec.add_comm]
 
-private theorem Nat.mul_add_le_mul_of_succ_le {a b c : Nat} (h : a + 1 ≤ c) :
-    a * b + b ≤ c * b := by
-  rw [← Nat.succ_mul]
-  exact Nat.mul_le_mul_right b h
-
 /--
-  The horizontal addition of `w`-long words on two flattened bitvectors `x` and `y` (with different
+  The parallel prefix sum of `w`-long words on two flattened bitvectors `x` and `y` (with different
   number of words `len` and `len'`, respectively) returns the same value, if we can prove
   that each `w`-long word in `x` results from the addition of two `w`-long words in `y`,
   using exactly all `w`-long words in `y`.

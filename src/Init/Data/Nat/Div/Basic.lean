@@ -431,7 +431,7 @@ protected theorem mul_div_cancel (m : Nat) {n : Nat} (H : 0 < n) : m * n / n = m
 protected theorem mul_div_cancel_left (m : Nat) {n : Nat} (H : 0 < n) : n * m / n = m := by
   rw [Nat.mul_comm, Nat.mul_div_cancel _ H]
 
-protected theorem div_mul_cancel_of_mod_eq_zero {m n : Nat} (h : m % n = 0) : m / n * n = m := by
+theorem div_mul_cancel_of_mod_eq_zero {m n : Nat} (h : m % n = 0) : m / n * n = m := by
   have := div_add_mod m n
   rwa [h, Nat.add_zero, Nat.mul_comm] at this
 

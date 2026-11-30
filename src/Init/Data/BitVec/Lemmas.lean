@@ -7198,7 +7198,7 @@ theorem parPreSumAux_eq {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
       BitVec.add_assoc, ihn (acc := acc + extractLsb' (n * w) w x), BitVec.add_right_inj]
     rw [BitVec.add_comm (x := acc)]
 
-theorem extractLsb'_parPreSumAux_of_le {x : BitVec (len * w)} (h : r ≤ k):
+theorem extractLsb'_parPreSumAux_of_le {x : BitVec (len * w)} (h : r ≤ k) :
     (extractLsb' 0 (k * w) x).parPreSumAux r 0#w = x.parPreSumAux r 0#w := by
   induction r generalizing x len k
   · case zero =>
@@ -7245,12 +7245,13 @@ theorem parPreSumAux_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
   · case succ len ih =>
     have hcast : w + (len + 1 - 1) * w = (len + 1) * w := by
       simp [Nat.add_mul, Nat.add_comm]
-    have hcast' :  w + (len' - 1) * w = len' * w := by
+    have hcast' : w + (len' - 1) * w = len' * w := by
       rw [Nat.sub_mul, Nat.one_mul,
         ← Nat.add_sub_assoc (by refine Nat.le_mul_of_pos_left w (by omega)), Nat.add_comm]
       simp
     rw [parPreSumAux_succ, ← BitVec.append_extractLsb'_of_lt (x := x) (hcast := hcast)]
-    have happ := parPreSumAux_append_extractLsb' (len := len + 1) (x := x) (hcast := hcast) (by omega)
+    have happ :=
+      parPreSumAux_append_extractLsb' (len := len + 1) (x := x) (hcast := hcast) (by omega)
     simp only [Nat.add_one_sub_one, parPreSumAux_succ, BitVec.zero_add] at happ
     simp only [Nat.add_one_sub_one, BitVec.zero_add, happ]
     have := Nat.succ_mul (n := len' - 1) (m := w)
@@ -7259,14 +7260,15 @@ theorem parPreSumAux_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
     · /- `sum` results from the addition of the two last elements in `y`, `sum = op1 + op2` -/
       have := Nat.mul_le_mul_right (n := len' - 1 - 1) (m := len' - 1) (k := w) (by omega)
       have := Nat.succ_mul (n := len' - 1 - 1) (m := w)
-      have hcast'' :  w + (len' - 1 - 1) * w = (len' - 1) * w := by
+      have hcast'' : w + (len' - 1 - 1) * w = (len' - 1) * w := by
         rw [Nat.sub_mul, Nat.one_mul,
           ← Nat.add_sub_assoc (k := w) (by refine Nat.le_mul_of_pos_left w (by omega))]
         simp
       rw [Nat.succ_eq_add_one, Nat.sub_one_add_one (by omega)] at this
       rw [← BitVec.append_extractLsb'_of_lt (x := y) (hcast := hcast'),
         parPreSumAux_append_extractLsb' (by omega),
-        ← BitVec.append_extractLsb'_of_lt (x := extractLsb' 0 ((len' - 1) * w) y) (hcast := hcast''),
+        ← BitVec.append_extractLsb'_of_lt (x := extractLsb' 0 ((len' - 1) * w) y)
+          (hcast := hcast''),
         parPreSumAux_append_extractLsb' (by omega),
         extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
         extractLsb'_extractLsb'_of_le (by omega), ← BitVec.add_assoc, hadd (_h := by omega)]

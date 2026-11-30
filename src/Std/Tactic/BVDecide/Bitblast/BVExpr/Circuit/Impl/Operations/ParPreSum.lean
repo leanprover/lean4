@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Copyright (c) 2026 University of Cambridge. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Luisa Cicolini
 -/
@@ -82,19 +82,22 @@ where
     ⟨aig, hcast ▸ newLayer⟩
 termination_by len - iterNum * 2
 
-theorem blastParPreSumLayer.go_le_size (aig : AIG α) (iterNum: Nat) (oldLayer : AIG.RefVec aig (len * w))
-    (newLayer : AIG.RefVec aig (iterNum * w)) (hold : 2 * (iterNum - 1) < len) (hout : outWidth = (len + 1) / 2 * w) :
+theorem blastParPreSumLayer.go_le_size (aig : AIG α) (iterNum : Nat)
+    (oldLayer : AIG.RefVec aig (len * w)) (newLayer : AIG.RefVec aig (iterNum * w))
+    (hold : 2 * (iterNum - 1) < len) (hout : outWidth = (len + 1) / 2 * w) :
     aig.decls.size ≤ (go iterNum oldLayer newLayer hold hout).aig.decls.size := by
   unfold go
   dsimp only
   split
   · simp only [AIG.RefVec.cast_cast]
-    <;> (refine Nat.le_trans ?_ (by apply blastParPreSumLayer.go_le_size); apply AIG.LawfulVecOperator.le_size)
+    <;> (refine Nat.le_trans ?_ (by apply blastParPreSumLayer.go_le_size)
+         apply AIG.LawfulVecOperator.le_size)
   · simp
 termination_by len - iterNum * 2
 
-theorem blastParPreSumLayer.go_decl_eq (aig : AIG α) (iterNum: Nat) (oldLayer : AIG.RefVec aig (len * w))
-    (newLayer : AIG.RefVec aig (iterNum * w)) (hold : 2 * (iterNum - 1) < len) (hout : outWidth = (len + 1) / 2 * w) :
+theorem blastParPreSumLayer.go_decl_eq (aig : AIG α) (iterNum : Nat)
+    (oldLayer : AIG.RefVec aig (len * w)) (newLayer : AIG.RefVec aig (iterNum * w))
+    (hold : 2 * (iterNum - 1) < len) (hout : outWidth = (len + 1) / 2 * w) :
     ∀ (idx : Nat) h1 h2,
       (go iterNum oldLayer newLayer hold hout).aig.decls[idx]'h1 = aig.decls[idx]'h2 := by
   generalize hres : go iterNum oldLayer newLayer hold hout = res
@@ -184,42 +187,31 @@ instance : AIG.LawfulVecOperator α ParPreSumTreeTarget blastParPreSumTree where
     unfold blastParPreSumTree
     apply blastParPreSumTree.go_decl_eq
 
-structure ParPreSumTarget (aig : AIG α) (len : Nat) where
+structure ParPreSumTarget (aig : AIG α) (l : Nat) where
   {w : Nat}
   inner : AIG.RefVec aig w
 
 /-- Zero-extend the input to the closest multiple of `l`, then add its `l`-long words with the
   parallel-prefix-sum circuit. -/
 def blastParPreSum (aig : AIG α) (target : ParPreSumTarget aig l) : AIG.RefVecEntry α l :=
-  let x := target.inner
+  let ⟨x⟩ := target
   if hl : l = 0 then
     ⟨aig, blastConst aig (w := l) 0⟩
-  else if hle : target.w ≤ l then
-    blastZeroExtend aig ⟨target.w, x⟩
-  else if hmod : 0 < target.w % l then
-    let diff := l - (target.w % l)
-    let len := (target.w + diff) / l
-    have hcast : target.w + diff = len * l := by
-      exact (Nat.div_mul_cancel_of_mod_eq_zero (Nat.add_sub_mod_mod_eq_zero target.w (by omega))).symm
-    let res := blastZeroExtend aig (newWidth := target.w + diff) ⟨target.w, x⟩
-    have hlen : 0 < len := by
-      apply Nat.pos_of_ne_zero
-      intro h
-      rw [h, Nat.zero_mul] at hcast
-      omega
+  else if hle : w ≤ l then
+    blastZeroExtend aig ⟨w, x⟩
+  else if hmod : 0 < w % l then
+    let diff := l - (w % l)
+    let len := (w + diff) / l
+    have hmodeq : (w + diff) % l = 0 := Nat.add_sub_mod_mod_eq_zero w (by omega)
+    have hcast : w + diff = len * l := (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm
+    let res := blastZeroExtend aig (newWidth := w + diff) ⟨w, x⟩
     have vec : AIG.RefVec res.aig (len * l) := hcast ▸ res.vec
-    blastParPreSumTree res.aig ⟨vec, hlen⟩
+    blastParPreSumTree res.aig ⟨vec, Nat.pos_of_mul_pos_right (hcast ▸ by omega)⟩
   else
-    let len := target.w / l
-    have hcast : target.w = len * l := by
-      exact (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
-    have hlen : 0 < len := by
-      apply Nat.pos_of_ne_zero
-      intro h
-      rw [h, Nat.zero_mul] at hcast
-      omega
+    let len := w / l
+    have hcast : w = len * l := (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm
     have vec : AIG.RefVec aig (len * l) := hcast ▸ x
-    blastParPreSumTree aig ⟨vec, hlen⟩
+    blastParPreSumTree aig ⟨vec, Nat.pos_of_mul_pos_right (hcast ▸ by omega)⟩
 
 instance : AIG.LawfulVecOperator α ParPreSumTarget blastParPreSum where
   le_size := by

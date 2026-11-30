@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Copyright (c) 2026 University of Cambridge. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Luisa Cicolini, Siddharth Bhat, Henrik Böving
 -/
@@ -15,8 +15,6 @@ public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Lemmas.Operations.Extr
 
 import Init.Data.BitVec.Bootstrap
 import Init.Omega
-
-@[expose] public section
 
 /-!
 This module contains the verification of the bitblaster for `BitVec.parPreSum`, implemented in
@@ -111,13 +109,14 @@ termination_by len - iterNum * 2
 
 theorem denote_blastParPreSumLayer (aig : AIG α)
     (oldLayer : AIG.RefVec aig (len * w))
-    (oldLayerBv : BitVec (len * w)) (hold' : 2 * (iterNum - 1) < len)
+    (oldLayerBv : BitVec (len * w)) (hlen : 0 < len)
     (hold : ∀ (idx : Nat) (hidx : idx < len * w),
             ⟦aig, oldLayer.get idx hidx, assign⟧ = oldLayerBv.getLsbD idx) :
     ∀ (idx : Nat) (hidx : idx < (len + 1) / 2 * w),
       ⟦
-        (blastParPreSumLayer (outWidth := (len + 1) / 2 * w) aig ⟨oldLayer, by rfl, by omega⟩).aig,
-        (blastParPreSumLayer (outWidth := (len + 1) / 2 * w) aig ⟨oldLayer, by rfl, by omega⟩).vec.get idx hidx,
+        (blastParPreSumLayer (outWidth := (len + 1) / 2 * w) aig ⟨oldLayer, rfl, hlen⟩).aig,
+        (blastParPreSumLayer (outWidth := (len + 1) / 2 * w) aig ⟨oldLayer, rfl, hlen⟩).vec.get
+          idx hidx,
         assign
       ⟧ = (BitVec.parPreSumLayer oldLayerBv 0#(0 * w) (by omega)).getLsbD idx := by
   unfold blastParPreSumLayer
@@ -129,7 +128,8 @@ theorem denote_blastParPreSumLayer (aig : AIG α)
 
 theorem denote_blastParPreSumTree.go (aig : AIG α) (len : Nat)
     (l : AIG.RefVec aig (len * w)) (h : 0 < len) (bv : BitVec (len * w))
-    (hpar : ∀ (idx : Nat) (hidx : idx < len * w), ⟦aig, l.get idx hidx, assign⟧ = bv.getLsbD idx) :
+    (hpar : ∀ (idx : Nat) (hidx : idx < len * w),
+      ⟦aig, l.get idx hidx, assign⟧ = bv.getLsbD idx) :
     ∀ (idx : Nat) (hidx : idx < w),
       ⟦
         (blastParPreSumTree.go l h).aig,
@@ -144,10 +144,8 @@ theorem denote_blastParPreSumTree.go (aig : AIG α) (len : Nat)
     unfold BitVec.parPreSumTree
     simp only [Lean.Elab.WF.paramLet, show ¬len = 0 by omega, reduceDIte, show ¬len = 1 by omega]
     apply denote_blastParPreSumTree.go
-    apply denote_blastParPreSumLayer (iterNum := 0)
-    · simp only [Nat.zero_le, Nat.sub_eq_zero_of_le, Nat.mul_zero]
-      omega
-    · simp [hpar]
+    apply denote_blastParPreSumLayer
+    simp [hpar]
   · have : len = 1 := by omega
     subst this
     rw [← hgen, BitVec.parPreSumTree]
@@ -162,7 +160,8 @@ termination_by len
 
 theorem denote_blastParPreSumTree (aig : AIG α) (len : Nat)
     (l : AIG.RefVec aig (len * w)) (h : 0 < len) (bv : BitVec (len * w))
-    (hpar : ∀ (idx : Nat) (hidx : idx < len * w), ⟦aig, l.get idx hidx, assign⟧ = bv.getLsbD idx) :
+    (hpar : ∀ (idx : Nat) (hidx : idx < len * w),
+      ⟦aig, l.get idx hidx, assign⟧ = bv.getLsbD idx) :
     ∀ (idx : Nat) (hidx : idx < w),
       ⟦
         (blastParPreSumTree aig ⟨l, h⟩).aig,
@@ -173,15 +172,16 @@ theorem denote_blastParPreSumTree (aig : AIG α) (len : Nat)
   apply denote_blastParPreSumTree.go
   simp [hpar]
 
-private theorem get_eqRec {aig : AIG α} (v : AIG.RefVec aig n) (h : n = m) (idx : Nat)
+theorem get_eqRec {aig : AIG α} (v : AIG.RefVec aig n) (h : n = m) (idx : Nat)
     (hidx : idx < m) : (h ▸ v).get idx hidx = v.get idx (h ▸ hidx) := by
   subst h
   rfl
 
 @[simp]
-theorem denote_blastParPreSum (aig : AIG α) (l : Nat) (xc : ParPreSumTarget aig l)
+public theorem denote_blastParPreSum (aig : AIG α) (l : Nat) (xc : ParPreSumTarget aig l)
     (x : BitVec xc.w) (assign : α → Bool)
-    (hx : ∀ (idx : Nat) (hidx : idx < xc.w), ⟦aig, xc.inner.get idx hidx, assign⟧ = x.getLsbD idx) :
+    (hx : ∀ (idx : Nat) (hidx : idx < xc.w),
+      ⟦aig, xc.inner.get idx hidx, assign⟧ = x.getLsbD idx) :
     ∀ (idx : Nat) (hidx : idx < l),
       ⟦
         (blastParPreSum aig xc).aig,

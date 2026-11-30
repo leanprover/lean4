@@ -990,25 +990,21 @@ def parPreSumAux (x : BitVec (l * w)) (rem : Nat) (acc : BitVec w) : BitVec w :=
 
 /-- Add `l`-long portions of a `w`-long bitvector. -/
 def parPreSum (l : Nat) (x : BitVec w) : BitVec l :=
-  if hl0 : l = 0 then 0#l
+  if hl : l = 0 then 0#l
+  else if hle : w ≤ l then x.zeroExtend l
+  else if hmod : 0 < w % l then
+    let diff := l - (w % l)
+    have hmodeq : (w + diff) % l = 0 := by
+      exact Nat.add_sub_mod_mod_eq_zero w (by omega)
+    let len := (w + diff) / l
+    let xcast := (x.zeroExtend (w + diff)).cast (m := len * l)
+      (by exact (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm)
+    parPreSumAux xcast len 0#l
   else
-    if hle : w ≤ l then
-      x.zeroExtend l
-    else
-      if hmod : 0 < w % l  then
-        let diff := l - (w % l)
-        have hmodeq : (w + diff) % l = 0 := by
-          exact Nat.add_sub_mod_mod_eq_zero w (by omega)
-        let zext := x.zeroExtend (w + diff)
-        let init_length := (w + diff) / l
-        let xcast := zext.cast (m := init_length * l)
-          (by exact (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm)
-        parPreSumAux xcast ((w + diff) / l) 0#l
-      else
-        let init_length := w / l
-        let xcast := x.cast (m := init_length * l)
-          (by exact (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm)
-        parPreSumAux xcast (w / l) 0#l
+    let len := w / l
+    let xcast := x.cast (m := len * l)
+      (by exact (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm)
+    parPreSumAux xcast len 0#l
 
 instance : Min (BitVec w) := minOfLe
 

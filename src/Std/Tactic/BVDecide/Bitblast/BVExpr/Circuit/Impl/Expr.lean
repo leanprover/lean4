@@ -275,7 +275,8 @@ where
         apply AIG.LawfulVecOperator.le_size_of_le_aig_size (f := bitblast.blastParPreSum)
         dsimp only at heaig
         exact heaig
-      ⟨⟨res, this⟩, cache.cast (AIG.LawfulVecOperator.le_size (f := bitblast.blastParPreSum) ..)⟩
+      ⟨⟨res, this⟩,
+        cache.cast (AIG.LawfulVecOperator.le_size (f := bitblast.blastParPreSum) ..)⟩
     | .shiftLeft lhs rhs =>
       let ⟨⟨⟨aig, lhs⟩, hlaig⟩, cache⟩ := goCache aig lhs cache
       let ⟨⟨⟨aig, rhs⟩, hraig⟩, cache⟩ := goCache aig rhs cache

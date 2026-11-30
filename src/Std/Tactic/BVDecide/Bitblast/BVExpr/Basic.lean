@@ -246,7 +246,7 @@ inductive BVExpr : Nat → Type where
   shift right arithmetically by another BitVec expression. For constant shifts there exists a `BVUnop`.
   -/
   | arithShiftRight (lhs : BVExpr m) (rhs : BVExpr n) : BVExpr m
-  /-
+  /--
   Parallel prefix sum with `l`-long words of a flattened BitVec expression.
   -/
   | parPreSum (l : Nat) (expr : BVExpr w) : BVExpr l
@@ -491,7 +491,8 @@ theorem eval_extract : eval assign (.extract start len expr) = BitVec.extractLsb
   rfl
 
 @[simp]
-theorem eval_parPreSum : eval assign (.parPreSum len expr) = BitVec.parPreSum len (eval assign expr) := by
+theorem eval_parPreSum :
+    eval assign (.parPreSum len expr) = BitVec.parPreSum len (eval assign expr) := by
   rfl
 
 @[simp]

@@ -359,13 +359,12 @@ where
       let proof := do
         let innerEval ← ReifiedBVExpr.mkEvalExpr inner.width inner.expr
         let some innerProof ← inner.evalsAtAtoms | return none
-        let out :=  mkApp5 (mkConst ``Std.Tactic.BVDecide.Reflect.BitVec.parPreSum_congr)
+        return mkApp5 (mkConst ``Std.Tactic.BVDecide.Reflect.BitVec.parPreSum_congr)
           lenExpr
           (toExpr inner.width)
           innerExpr
           innerEval
           innerProof
-        return out
       return some ⟨len, bvExpr, origExpr, proof, expr⟩
     | BitVec.cpop _ innerExpr =>
       unaryReflection innerExpr .cpop ``Std.Tactic.BVDecide.Reflect.BitVec.cpop_congr origExpr

@@ -2397,9 +2397,9 @@ theorem fastUmulOverflow (x y : BitVec w) :
   flattened `w`-long words, each resulting from an addition.
 -/
 def parPreSumLayer (oldLayer : BitVec (len * w)) (newLayer : BitVec (iterNum * w))
-    (hold : 2 * (iterNum - 1) < len) : BitVec (((len + 1)/2) * w) :=
+    (hold : 2 * (iterNum - 1) < len) : BitVec ((len + 1) / 2 * w) :=
   if hlen : len - (iterNum * 2) = 0 then
-    have : ((len + 1)/2) = iterNum := by omega
+    have : (len + 1) / 2 = iterNum := by omega
     newLayer.cast (by simp [this])
   else
     let op1 := oldLayer.extractLsb' ((2 * iterNum) * w) w
@@ -2413,7 +2413,7 @@ termination_by len - (iterNum * 2)
 /--
   Given a `BitVec (len * w)` of `len` flattened `w`-long words,
   construct a binary tree that sums two-by-two the `w`-long words in the previous layer,
-  ultimately returning a single `w`-long words corresponding to the whole addition.
+  ultimately returning a single `w`-long word corresponding to the whole addition.
 -/
 def parPreSumTree (l : BitVec (len * w)) : BitVec w :=
   if h : len = 0 then 0#w
@@ -2475,7 +2475,7 @@ theorem extractLsb'_parPreSumLayer {w iterNum i oldLen : Nat} {oldLayer : BitVec
     · rw [extractLsb'_cast, show i = iterNum by omega, extractLsb'_append_eq_left, hop1, hop2]
 termination_by oldLen - 2 * (iterNum + 1 - 1)
 
-theorem getLsbD_parPreSumLayer {w iterNum: Nat} {oldLayer : BitVec (oldLen * w)}
+theorem getLsbD_parPreSumLayer {w iterNum : Nat} {oldLayer : BitVec (oldLen * w)}
     {newLayer : BitVec (iterNum * w)} (hold : 2 * (iterNum - 1) < oldLen) :
     (∀ i (_hi: i < iterNum),
           newLayer.extractLsb' (i * w) w =
@@ -2494,7 +2494,8 @@ theorem getLsbD_parPreSumLayer {w iterNum: Nat} {oldLayer : BitVec (oldLen * w)}
     · rw [Nat.div_mul_cancel (by exact dvd_sub_mod k), Nat.sub_add_cancel (by exact mod_le k w)]
 
 theorem parPreSumAux_parPreSumTree {x : BitVec (len * w)} :
-    parPreSumAux ((parPreSumTree x).cast (m := 1 * w) (by simp)) 1 0#w = parPreSumAux x len 0#w := by
+    parPreSumAux ((parPreSumTree x).cast (m := 1 * w) (by simp)) 1 0#w =
+      parPreSumAux x len 0#w := by
   unfold parPreSumTree
   split
   · case _ h =>
@@ -2514,7 +2515,8 @@ termination_by len
 
 theorem parPreSumAux_eq_parPreSumTree {x : BitVec (len * w)} :
     x.parPreSumAux len 0#w = x.parPreSumTree := by
-  rw [← parPreSumAux_parPreSumTree, parPreSumAux_succ, Nat.zero_mul, BitVec.zero_add, parPreSumAux_zero]
+  rw [← parPreSumAux_parPreSumTree, parPreSumAux_succ, Nat.zero_mul, BitVec.zero_add,
+    parPreSumAux_zero]
   ext k hk
   simp [← getLsbD_eq_getElem, hk]
 
@@ -2682,7 +2684,8 @@ theorem cpop_eq_cpopRec {x : BitVec w} :
     BitVec.cpop x = BitVec.cpopRec x := by
   unfold BitVec.cpopRec
   split
-  · simp [← parPreSumAux_extractAndExtend_eq_cpop, parPreSumAux_eq_parPreSumTree (x := extractAndExtend w x)]
+  · simp [← parPreSumAux_extractAndExtend_eq_cpop,
+      parPreSumAux_eq_parPreSumTree (x := extractAndExtend w x)]
   · split
     · ext k hk
       cases hx : x.getLsbD 0
@@ -2697,7 +2700,7 @@ private theorem parPreSumAux_cast {x : BitVec (l * w)} {acc : BitVec w} (h : l *
   | zero => rfl
   | succ n ih => simp [parPreSumAux_succ, ih, extractLsb'_cast]
 
-/-- The population count of `x` is the horizontal addition of its bits, each extended to `w` bits. -/
+/-- The population count of `x` is the parallel prefix sum of its bits, each extended to `w` bits. -/
 theorem cpop_eq_parPreSum_extractAndExtend {x : BitVec w} :
     x.cpop = (x.extractAndExtend w).parPreSum w := by
   unfold parPreSum

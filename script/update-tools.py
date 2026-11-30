@@ -103,14 +103,9 @@ def github_api(path: str):
         return json.load(resp)
 
 
-def newest_release(repo: str) -> str:
-    """The newest published release, including prereleases."""
-    releases = [
-        r for r in github_api(f"repos/{repo}/releases?per_page=100") if not r["draft"]
-    ]
-    if not releases:
-        sys.exit(f"error: {repo} has no releases")
-    return max(releases, key=lambda r: r["published_at"])["tag_name"]
+def latest_release(repo: str) -> str:
+    """The release GitHub marks as "Latest" (never a draft or prerelease)."""
+    return github_api(f"repos/{repo}/releases/latest")["tag_name"]
 
 
 @dataclass
@@ -143,8 +138,8 @@ TOOLS: dict[str, Tool] = {
     "leantar": Tool(
         "nomeata/leangz",
         Pin("CMakeLists.txt", r"^\s*set\(LEANTAR_VERSION\s+(\S+)\)\s*$"),
-        lambda: newest_release("nomeata/leangz"),
-        "newest `nomeata/leangz` release",
+        lambda: latest_release("nomeata/leangz"),
+        "latest `nomeata/leangz` release",
     ),
 }
 

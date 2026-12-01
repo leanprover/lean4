@@ -916,6 +916,23 @@ Errors if `new` already exists.
 @[extern "lean_io_rename_if_new"] opaque renameIfNew (old new : @& FilePath) : IO Unit
 
 /--
+Atomically moves the file `src` to `dst` and replaces `dst` if it exists. Readers of `dst` see
+either the previous or the new file.
+
+This is `rename` on POSIX systems. On Windows, it is a rename with POSIX semantics, which needs
+Windows 10 1607 or later and NTFS: readers that hold `dst` open with delete sharing keep reading the
+previous file. Elsewhere on Windows, the rename fails while another process holds `dst` open. On
+each Windows system, it fails while a process holds `dst` open without delete sharing, as a handle
+of `IO.FS.Handle.mk` does. A read-only `dst` is replaced, as on POSIX systems; on Windows, this
+needs Windows 10 1809 or later. The function never removes `dst` first, so `dst` stays if the
+rename fails.
+
+The function does not sync the file or its directory to the disk. So after a crash of the system,
+`dst` can be the previous file, the new file, or a new file with a part of its content.
+-/
+@[extern "lean_io_replace_file"] opaque replaceFile (src dst : @& FilePath) : IO Unit
+
+/--
 Creates a new hard link.
 
 The `link` path will be a link pointing to the `orig` path.
@@ -1133,6 +1150,11 @@ structure Metadata where
   type     : FileType
   /-- The number of hard links to the file. -/
   numLinks : UInt64
+  /--
+  An identifier of the file on its file system: the inode on POSIX systems, and the file index on
+  Windows. On some file systems, for example ReFS, it is not unique.
+  -/
+  fileId   : UInt64
   deriving Repr
 
 end FS

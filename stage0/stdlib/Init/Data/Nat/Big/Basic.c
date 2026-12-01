@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Data.Nat.Big.Basic
-// Imports: public import Init.Data.ByteArray.Lemmas public import Init.Data.ByteArray.Extra public import Init.Data.String.Defs public import Init.Data.Ord.Basic public import Init.Data.UInt.Log2 public import Init.Data.UInt.Wide public import Init.Data.UInt.Basic public import Init.Data.Repr public import Init.Data.Array.Basic import all Init.Data.ByteArray.Extra import Init.Data.Array.Extract public import Init.Omega public import Init.ByCases public import Init.Data.UInt.Lemmas public import Init.Data.UInt.Bitwise public import Init.Data.Nat.Lemmas public import Init.Data.Nat.Bitwise.Lemmas public import Init.Data.Array.Lemmas public import Init.Data.String.Length public import Init.While
+// Imports: public import Init.Data.ByteArray.Lemmas public import Init.Data.ByteArray.Extra public import Init.Data.ByteArray.Wide public import Init.Data.String.Defs public import Init.Data.Ord.Basic public import Init.Data.UInt.Log2 public import Init.Data.UInt.Wide public import Init.Data.UInt.Basic public import Init.Data.Repr public import Init.Data.Array.Basic import all Init.Data.ByteArray.Extra import all Init.Data.ByteArray.Wide import Init.Data.Array.Extract public import Init.Omega public import Init.ByCases public import Init.Data.UInt.Lemmas public import Init.Data.UInt.Bitwise public import Init.Data.Nat.Lemmas public import Init.Data.Nat.Bitwise.Lemmas public import Init.Data.Array.Lemmas public import Init.Data.String.Length public import Init.While
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -4327,6 +4327,7 @@ return v___x_2017_;
 }
 lean_object* runtime_initialize_Init_Data_ByteArray_Lemmas(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_ByteArray_Extra(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_ByteArray_Wide(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_String_Defs(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Ord_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_UInt_Log2(uint8_t builtin);
@@ -4335,6 +4336,7 @@ lean_object* runtime_initialize_Init_Data_UInt_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Repr(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Array_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_ByteArray_Extra(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_ByteArray_Wide(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Array_Extract(uint8_t builtin);
 lean_object* runtime_initialize_Init_Omega(uint8_t builtin);
 lean_object* runtime_initialize_Init_ByCases(uint8_t builtin);
@@ -4356,6 +4358,9 @@ res = runtime_initialize_Init_Data_ByteArray_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_ByteArray_Extra(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Init_Data_ByteArray_Wide(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_String_Defs(builtin);
@@ -4380,6 +4385,9 @@ res = runtime_initialize_Init_Data_Array_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_ByteArray_Extra(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Init_Data_ByteArray_Wide(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Array_Extract(builtin);
@@ -4433,6 +4441,7 @@ return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Init_Data_ByteArray_Lemmas(uint8_t builtin);
 lean_object* initialize_Init_Data_ByteArray_Extra(uint8_t builtin);
+lean_object* initialize_Init_Data_ByteArray_Wide(uint8_t builtin);
 lean_object* initialize_Init_Data_String_Defs(uint8_t builtin);
 lean_object* initialize_Init_Data_Ord_Basic(uint8_t builtin);
 lean_object* initialize_Init_Data_UInt_Log2(uint8_t builtin);
@@ -4441,6 +4450,7 @@ lean_object* initialize_Init_Data_UInt_Basic(uint8_t builtin);
 lean_object* initialize_Init_Data_Repr(uint8_t builtin);
 lean_object* initialize_Init_Data_Array_Basic(uint8_t builtin);
 lean_object* initialize_Init_Data_ByteArray_Extra(uint8_t builtin);
+lean_object* initialize_Init_Data_ByteArray_Wide(uint8_t builtin);
 lean_object* initialize_Init_Data_Array_Extract(uint8_t builtin);
 lean_object* initialize_Init_Omega(uint8_t builtin);
 lean_object* initialize_Init_ByCases(uint8_t builtin);
@@ -4460,6 +4470,9 @@ res = initialize_Init_Data_ByteArray_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_ByteArray_Extra(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Init_Data_ByteArray_Wide(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_String_Defs(builtin);
@@ -4484,6 +4497,9 @@ res = initialize_Init_Data_Array_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_ByteArray_Extra(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Init_Data_ByteArray_Wide(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_Array_Extract(builtin);

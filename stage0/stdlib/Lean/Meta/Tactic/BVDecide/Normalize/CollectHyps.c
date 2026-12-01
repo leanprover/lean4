@@ -6835,9 +6835,9 @@ return v___x_2214_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_symByContradiction___lam__0___boxed(lean_object* v_snd_2217_, lean_object* v_fst_2218_, lean_object* v___x_2219_, lean_object* v_____x_2220_, lean_object* v___y_2221_, lean_object* v___y_2222_, lean_object* v___y_2223_, lean_object* v___y_2224_, lean_object* v___y_2225_, lean_object* v___y_2226_, lean_object* v___y_2227_){
 _start:
 {
-uint8_t v___x_7909__boxed_2228_; lean_object* v_res_2229_; 
-v___x_7909__boxed_2228_ = lean_unbox(v___x_2219_);
-v_res_2229_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_symByContradiction___lam__0(v_snd_2217_, v_fst_2218_, v___x_7909__boxed_2228_, v_____x_2220_, v___y_2221_, v___y_2222_, v___y_2223_, v___y_2224_, v___y_2225_, v___y_2226_);
+uint8_t v___x_7912__boxed_2228_; lean_object* v_res_2229_; 
+v___x_7912__boxed_2228_ = lean_unbox(v___x_2219_);
+v_res_2229_ = l___private_Lean_Meta_Tactic_BVDecide_Normalize_CollectHyps_0__Lean_Meta_Tactic_BVDecide_Normalize_symByContradiction___lam__0(v_snd_2217_, v_fst_2218_, v___x_7912__boxed_2228_, v_____x_2220_, v___y_2221_, v___y_2222_, v___y_2223_, v___y_2224_, v___y_2225_, v___y_2226_);
 lean_dec(v___y_2226_);
 lean_dec_ref(v___y_2225_);
 lean_dec(v___y_2224_);
@@ -8756,7 +8756,7 @@ v___jp_2827_:
 {
 lean_object* v_toGoalState_2841_; uint8_t v_inconsistent_2842_; 
 v_toGoalState_2841_ = lean_ctor_get(v_snd_2829_, 0);
-v_inconsistent_2842_ = lean_ctor_get_uint8(v_toGoalState_2841_, sizeof(void*)*21 + 8);
+v_inconsistent_2842_ = lean_ctor_get_uint8(v_toGoalState_2841_, sizeof(void*)*22 + 8);
 if (v_inconsistent_2842_ == 0)
 {
 lean_object* v_mvarId_2843_; lean_object* v_config_2844_; lean_object* v___f_2845_; lean_object* v___x_2846_; 

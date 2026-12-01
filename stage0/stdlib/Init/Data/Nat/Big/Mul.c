@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Data.Nat.Big.Mul
-// Imports: public import Init.Data.Nat.Big.Basic import all Init.Data.ByteArray.Extra
+// Imports: public import Init.Data.Nat.Big.Basic import all Init.Data.ByteArray.Extra import all Init.Data.ByteArray.Wide
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -1119,6 +1119,7 @@ return v_res_493_;
 }
 lean_object* runtime_initialize_Init_Data_Nat_Big_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_ByteArray_Extra(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_ByteArray_Wide(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Init_Data_Nat_Big_Mul(uint8_t builtin) {
@@ -1132,6 +1133,9 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data_ByteArray_Extra(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
+res = runtime_initialize_Init_Data_ByteArray_Wide(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));
 }
 static bool _G_meta_initialized = false;
@@ -1143,6 +1147,7 @@ return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Init_Data_Nat_Big_Basic(uint8_t builtin);
 lean_object* initialize_Init_Data_ByteArray_Extra(uint8_t builtin);
+lean_object* initialize_Init_Data_ByteArray_Wide(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Init_Data_Nat_Big_Mul(uint8_t builtin) {
 lean_object * res;
@@ -1152,6 +1157,9 @@ res = initialize_Init_Data_Nat_Big_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_ByteArray_Extra(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Init_Data_ByteArray_Wide(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Nat_Big_Mul(builtin);

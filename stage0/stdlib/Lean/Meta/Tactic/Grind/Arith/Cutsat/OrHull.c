@@ -16055,7 +16055,7 @@ goto v_resetjp_4392_;
 v_resetjp_4392_:
 {
 uint8_t v_lia_4395_; 
-v_lia_4395_ = lean_ctor_get_uint8(v_a_4391_, sizeof(void*)*18 + 25);
+v_lia_4395_ = lean_ctor_get_uint8(v_a_4391_, sizeof(void*)*19 + 25);
 lean_dec(v_a_4391_);
 if (v_lia_4395_ == 0)
 {

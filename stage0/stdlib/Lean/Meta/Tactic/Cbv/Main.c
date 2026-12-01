@@ -3538,9 +3538,9 @@ return v___x_866_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Cbv_Main_0__Lean_Meta_Tactic_Cbv_handleApp___lam__0___boxed(lean_object* v_a_867_, lean_object* v_a_868_, lean_object* v_x_869_){
 _start:
 {
-uint8_t v_a_18344__boxed_870_; uint8_t v_res_871_; lean_object* v_r_872_; 
-v_a_18344__boxed_870_ = lean_unbox(v_a_868_);
-v_res_871_ = l___private_Lean_Meta_Tactic_Cbv_Main_0__Lean_Meta_Tactic_Cbv_handleApp___lam__0(v_a_867_, v_a_18344__boxed_870_, v_x_869_);
+uint8_t v_a_18350__boxed_870_; uint8_t v_res_871_; lean_object* v_r_872_; 
+v_a_18350__boxed_870_ = lean_unbox(v_a_868_);
+v_res_871_ = l___private_Lean_Meta_Tactic_Cbv_Main_0__Lean_Meta_Tactic_Cbv_handleApp___lam__0(v_a_867_, v_a_18350__boxed_870_, v_x_869_);
 lean_dec_ref(v_x_869_);
 lean_dec_ref(v_a_867_);
 v_r_872_ = lean_box(v_res_871_);

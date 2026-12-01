@@ -565,8 +565,12 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         lean_assert(r != nullptr); /* Closure must return a valid lean object */
         lean_assert(lean_to_thunk(t)->m_value == nullptr);
         // Marking `t` later also marks its value, so the value only needs marking now if `t` is
-        // shared already, possibly only since the start of the evaluation.
-        if (!is_unshared(t))
+        // shared already, possibly only since the start of the evaluation. The value of a thunk
+        // that is never freed is never freed either, so it is made persistent to spare its readers
+        // reference counting. It may share objects with other threads.
+        if (!lean_is_st(t) && lean_is_never_freed(t))
+            lean_mark_persistent_shared(r);
+        else if (!is_unshared(t))
             mark_mt(r);
         if (shared)
             set_heartbeats(heartbeats);
@@ -587,9 +591,15 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
 // Mark Persistent
 
 extern "C" void lean_mark_persistent(object * o);
+extern "C" void lean_mark_persistent_shared(object * o);
 
 static obj_res mark_persistent_fn(obj_arg o) {
     lean_mark_persistent(o);
+    return lean_box(0);
+}
+
+static obj_res mark_persistent_shared_fn(obj_arg o) {
+    lean_mark_persistent_shared(o);
     return lean_box(0);
 }
 
@@ -599,14 +609,48 @@ static obj_res mark_persistent_fn(obj_arg o) {
 #endif
 #endif
 
-extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
+/* Count that `lean_mark_persistent_shared` gives to thread-shared objects: the middle of the sticky
+   range, so that adjustments other threads have in flight cannot move it back out of the range. */
+#define LEAN_RC_FROZEN (INT_MIN + 0x08000000)
+
+/* Stops reference counting of `o`, which no other thread uses. Returns false if that was already
+   the case. */
+static bool zero_rc(object * o) {
+    if (!lean_has_rc(o))
+        return false;
+    lean_internal_set_rc(o, 0);
+    return true;
+}
+
+/* Stops reference counting of `o`, which other threads may use. Returns false if that was already
+   the case. */
+static bool freeze_rc(object * o) {
+    if (lean_is_st(o)) {
+        // Only this thread can reach the object.
+        lean_internal_set_rc(o, 0);
+        return true;
+    } else if (lean_is_unstuck_mt(o)) {
+        // Other threads may be adjusting the count, so it cannot be set to zero: an adjustment in
+        // flight would land on top of the zero and revive the object with a wrong count.
+        std::atomic_store_explicit(lean_get_rc_mt_addr(o), LEAN_RC_FROZEN, std::memory_order_relaxed);
+        return true;
+    } else {
+        return false;
+    }
+}
+
+template<bool SHARED>
+static void mark_persistent_core(object * o) {
     buffer<object*> todo;
     todo.push_back(o);
     while (!todo.empty()) {
         object * o = todo.back();
         todo.pop_back();
-        if (!lean_is_scalar(o) && lean_has_rc(o)) {
-            lean_internal_set_rc(o, 0);
+        if (lean_is_scalar(o))
+            continue;
+        // Other threads may change the contents of a thread-shared reference or thunk.
+        bool shared = SHARED && !lean_is_st(o);
+        if (SHARED ? freeze_rc(o) : zero_rc(o)) {
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer)
             // do not report as leak
@@ -628,13 +672,17 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
                 case LeanString:
                     break;
                 case LeanExternal: {
-                    object * fn = lean_alloc_closure((void*)mark_persistent_fn, 1, 0);
+                    object * fn = lean_alloc_closure(SHARED ? (void*)mark_persistent_shared_fn : (void*)mark_persistent_fn, 1, 0);
                     lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
                     lean_dec(fn);
                     break;
                 }
                 case LeanTask:
-                    todo.push_back(lean_task_get(o));
+                    // Do not wait for unfinished tasks; `resolve_core` marks their values
+                    // multi-threaded, and an object that is never freed may point to
+                    // multi-threaded objects.
+                    if (object * v = lean_to_task(o)->m_value)
+                        todo.push_back(v);
                     break;
                 case LeanPromise:
                     todo.push_back((lean_object *)lean_to_promise(o)->m_result);
@@ -652,11 +700,16 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
                     break;
                 }
                 case LeanThunk:
-                    if (object * c = lean_to_thunk(o)->m_closure) todo.push_back(c);
+                    // The thread that forces a shared thunk frees its closure, but its value, once
+                    // set, stays.
+                    if (!shared)
+                        if (object * c = lean_to_thunk(o)->m_closure) todo.push_back(c);
                     if (object * v = lean_to_thunk(o)->m_value) todo.push_back(v);
                     break;
                 case LeanRef:
-                    if (object * v = lean_to_ref(o)->m_value) todo.push_back(v);
+                    // Another thread may replace and free the value of a shared reference.
+                    if (!shared)
+                        if (object * v = lean_to_ref(o)->m_value) todo.push_back(v);
                     break;
                 default:
                     lean_unreachable();
@@ -665,6 +718,21 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
             }
         }
     }
+}
+
+/* Marks all that `o` reaches as persistent. The caller ensures that no other thread uses these
+   objects. */
+extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
+    mark_persistent_core<false>(o);
+}
+
+/* Like `lean_mark_persistent`, but other threads may use the objects. Objects they share get a
+   frozen count instead of 0: they are never freed and no longer counted, but `lean_is_persistent`
+   does not report them, and later reference count operations on them stay out of line. The
+   contents of thread-shared references and the closures of thread-shared thunks, which other threads
+   may replace and free, are left as they are. */
+extern "C" LEAN_EXPORT void lean_mark_persistent_shared(object * o) {
+    mark_persistent_core<true>(o);
 }
 
 // =======================================
@@ -678,6 +746,19 @@ static obj_res mark_mt_fn(obj_arg o) {
     return lean_box(0);
 }
 
+/* Marks `o` as thread-shared if it is not yet. Marking when pushing rather than when popping
+   keeps scalars, already-shared objects and repeated children of a DAG off the worklist. */
+static inline void mark_mt_push(buffer<object*> & todo, object * o) {
+    if (!lean_is_scalar(o) && is_unshared(o)) {
+        // A count that overflowed, or is too large for the live thread-shared range, freezes at
+        // `LEAN_RC_STICKY`, where no later `lean_mark_mt` takes it for an unshared one.
+        // sync with tests/verif/Verif/runtime/RC.lean (`markMtRc`)
+        int rc = lean_internal_get_rc(o);
+        lean_internal_set_rc(o, rc < 0 || -rc <= LEAN_RC_STICKY_DROP ? LEAN_RC_STICKY : -rc);
+        todo.push_back(o);
+    }
+}
+
 extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
 #ifndef LEAN_MULTI_THREAD
     return;
@@ -685,61 +766,54 @@ extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
     if (lean_is_scalar(o) || !is_unshared(o)) return;
 
     buffer<object*> todo;
-    todo.push_back(o);
+    mark_mt_push(todo, o);
     while (!todo.empty()) {
         object * o = todo.back();
         todo.pop_back();
-        if (!lean_is_scalar(o) && is_unshared(o)) {
-            // A count that overflowed, or is too large for the live thread-shared range, freezes at
-            // `LEAN_RC_STICKY`, where no later `lean_mark_mt` takes it for an unshared one.
-            // sync with tests/verif/Verif/runtime/RC.lean (`markMtRc`)
-            int rc = lean_internal_get_rc(o);
-            lean_internal_set_rc(o, rc < 0 || -rc <= LEAN_RC_STICKY_DROP ? LEAN_RC_STICKY : -rc);
-            uint8_t tag = lean_ptr_tag(o);
-            if (tag <= LeanMaxCtorTag) {
-                object ** it  = lean_ctor_obj_cptr(o);
-                object ** end = it + lean_ctor_num_objs(o);
-                for (; it != end; ++it) todo.push_back(*it);
-            } else {
-                switch (tag) {
-                case LeanScalarArray:
-                case LeanString:
-                    break;
-                case LeanExternal: {
-                    object * fn = lean_alloc_closure((void*)mark_mt_fn, 1, 0);
-                    lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
-                    lean_dec(fn);
-                    break;
-                }
-                case LeanTask:
-                    todo.push_back(lean_task_get(o));
-                    break;
-                case LeanPromise:
-                    todo.push_back((lean_object *)lean_to_promise(o)->m_result);
-                    break;
-                case LeanClosure: {
-                    object ** it  = lean_closure_arg_cptr(o);
-                    object ** end = it + lean_closure_num_fixed(o);
-                    for (; it != end; ++it) todo.push_back(*it);
-                    break;
-                }
-                case LeanArray: {
-                    object ** it  = lean_array_cptr(o);
-                    object ** end = it + lean_array_size(o);
-                    for (; it != end; ++it) todo.push_back(*it);
-                    break;
-                }
-                case LeanThunk:
-                    if (object * c = lean_to_thunk(o)->m_closure) todo.push_back(c);
-                    if (object * v = lean_to_thunk(o)->m_value) todo.push_back(v);
-                    break;
-                case LeanRef:
-                    if (object * v = lean_to_ref(o)->m_value) todo.push_back(v);
-                    break;
-                default:
-                    lean_unreachable();
-                    break;
-                }
+        uint8_t tag = lean_ptr_tag(o);
+        if (tag <= LeanMaxCtorTag) {
+            object ** it  = lean_ctor_obj_cptr(o);
+            object ** end = it + lean_ctor_num_objs(o);
+            for (; it != end; ++it) mark_mt_push(todo, *it);
+        } else {
+            switch (tag) {
+            case LeanScalarArray:
+            case LeanString:
+                break;
+            case LeanExternal: {
+                object * fn = lean_alloc_closure((void*)mark_mt_fn, 1, 0);
+                lean_to_external(o)->m_class->m_foreach(lean_to_external(o)->m_data, fn);
+                lean_dec(fn);
+                break;
+            }
+            case LeanTask:
+                mark_mt_push(todo, lean_task_get(o));
+                break;
+            case LeanPromise:
+                mark_mt_push(todo, (lean_object *)lean_to_promise(o)->m_result);
+                break;
+            case LeanClosure: {
+                object ** it  = lean_closure_arg_cptr(o);
+                object ** end = it + lean_closure_num_fixed(o);
+                for (; it != end; ++it) mark_mt_push(todo, *it);
+                break;
+            }
+            case LeanArray: {
+                object ** it  = lean_array_cptr(o);
+                object ** end = it + lean_array_size(o);
+                for (; it != end; ++it) mark_mt_push(todo, *it);
+                break;
+            }
+            case LeanThunk:
+                if (object * c = lean_to_thunk(o)->m_closure) mark_mt_push(todo, c);
+                if (object * v = lean_to_thunk(o)->m_value) mark_mt_push(todo, v);
+                break;
+            case LeanRef:
+                if (object * v = lean_to_ref(o)->m_value) mark_mt_push(todo, v);
+                break;
+            default:
+                lean_unreachable();
+                break;
             }
         }
     }
@@ -1581,14 +1655,6 @@ extern "C" LEAN_EXPORT obj_res lean_float_frexp(double a) {
     return r;
 }
 
-extern "C" LEAN_EXPORT double lean_float_of_bits(uint64_t u)
-{
-    static_assert(sizeof(double) == sizeof(u), "`double` unexpected size.");
-    double ret = std::bit_cast<double>(u);
-    if (isnan(ret)) return std::numeric_limits<double>::quiet_NaN();
-    return ret;
-}
-
 // We use a specific bit pattern instead of `std::numeric_limits<double>::quiet_NaN()` because
 // the returned bit pattern needs to match exactly with what we return in the logical model and
 // the exact value of `quiet_NaN` is implementation-defined.
@@ -1631,14 +1697,6 @@ extern "C" LEAN_EXPORT obj_res lean_float32_frexp(float a) {
     lean_ctor_set(r, 0, lean_box_float32(frexp(a, &exp)));
     lean_ctor_set(r, 1, isfinite(a) ? lean_int_to_int(exp) : lean_box(0));
     return r;
-}
-
-extern "C" LEAN_EXPORT float lean_float32_of_bits(uint32_t u)
-{
-    static_assert(sizeof(float) == sizeof(u), "`float` unexpected size.");
-    float ret = std::bit_cast<float>(u);
-    if (isnan(ret)) ret = std::numeric_limits<float>::quiet_NaN();
-    return ret;
 }
 
 // We use a specific bit pattern instead of `std::numeric_limits<float>::quiet_NaN()` because

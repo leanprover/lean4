@@ -781,7 +781,7 @@ lean_object* v_a_165_; uint8_t v_type_166_; uint8_t v___x_167_; uint8_t v___x_16
 v_a_165_ = lean_ctor_get(v___x_164_, 0);
 lean_inc(v_a_165_);
 lean_dec_ref_known(v___x_164_, 1);
-v_type_166_ = lean_ctor_get_uint8(v_a_165_, sizeof(void*)*2 + 16);
+v_type_166_ = lean_ctor_get_uint8(v_a_165_, sizeof(void*)*2 + 24);
 lean_dec(v_a_165_);
 v___x_167_ = 0;
 v___x_168_ = l_IO_FS_instBEqFileType_beq(v_type_166_, v___x_167_);

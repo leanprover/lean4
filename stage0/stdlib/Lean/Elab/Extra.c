@@ -7181,9 +7181,9 @@ return v___x_2250_;
 LEAN_EXPORT lean_object* l___private_Lean_Elab_Extra_0__Lean_Elab_Term_Op_hasCoe___lam__0___boxed(lean_object* v_toType_2253_, lean_object* v___x_2254_, lean_object* v_x_2255_, lean_object* v___y_2256_, lean_object* v___y_2257_, lean_object* v___y_2258_, lean_object* v___y_2259_, lean_object* v___y_2260_, lean_object* v___y_2261_, lean_object* v___y_2262_){
 _start:
 {
-uint8_t v___x_1729__boxed_2263_; lean_object* v_res_2264_; 
-v___x_1729__boxed_2263_ = lean_unbox(v___x_2254_);
-v_res_2264_ = l___private_Lean_Elab_Extra_0__Lean_Elab_Term_Op_hasCoe___lam__0(v_toType_2253_, v___x_1729__boxed_2263_, v_x_2255_, v___y_2256_, v___y_2257_, v___y_2258_, v___y_2259_, v___y_2260_, v___y_2261_);
+uint8_t v___x_1732__boxed_2263_; lean_object* v_res_2264_; 
+v___x_1732__boxed_2263_ = lean_unbox(v___x_2254_);
+v_res_2264_ = l___private_Lean_Elab_Extra_0__Lean_Elab_Term_Op_hasCoe___lam__0(v_toType_2253_, v___x_1732__boxed_2263_, v_x_2255_, v___y_2256_, v___y_2257_, v___y_2258_, v___y_2259_, v___y_2260_, v___y_2261_);
 lean_dec(v___y_2261_);
 lean_dec_ref(v___y_2260_);
 lean_dec(v___y_2259_);
@@ -10417,9 +10417,9 @@ goto _start;
 LEAN_EXPORT lean_object* l_List_filterTR_loop___at___00Lean_Meta_getDefaultInstances___at___00__private_Lean_Elab_Extra_0__Lean_Elab_Term_Op_hasHeterogeneousDefaultInstances_spec__0_spec__0___boxed(lean_object* v___x_3554_, lean_object* v___x_3555_, lean_object* v_a_3556_, lean_object* v_a_3557_){
 _start:
 {
-uint8_t v___x_5596__boxed_3558_; lean_object* v_res_3559_; 
-v___x_5596__boxed_3558_ = lean_unbox(v___x_3555_);
-v_res_3559_ = l_List_filterTR_loop___at___00Lean_Meta_getDefaultInstances___at___00__private_Lean_Elab_Extra_0__Lean_Elab_Term_Op_hasHeterogeneousDefaultInstances_spec__0_spec__0(v___x_3554_, v___x_5596__boxed_3558_, v_a_3556_, v_a_3557_);
+uint8_t v___x_5605__boxed_3558_; lean_object* v_res_3559_; 
+v___x_5605__boxed_3558_ = lean_unbox(v___x_3555_);
+v_res_3559_ = l_List_filterTR_loop___at___00Lean_Meta_getDefaultInstances___at___00__private_Lean_Elab_Extra_0__Lean_Elab_Term_Op_hasHeterogeneousDefaultInstances_spec__0_spec__0(v___x_3554_, v___x_5605__boxed_3558_, v_a_3556_, v_a_3557_);
 return v_res_3559_;
 }
 }

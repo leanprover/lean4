@@ -5978,10 +5978,10 @@ goto v___jp_1725_;
 LEAN_EXPORT lean_object* l___private_Lean_Elab_Tactic_Decide_0__Lean_Elab_Tactic_evalDecideCore_diagnose___lam__1___boxed(lean_object* v___f_1763_, lean_object* v_s_1764_, lean_object* v___x_1765_, lean_object* v___x_1766_, lean_object* v___y_1767_, lean_object* v___y_1768_, lean_object* v___y_1769_, lean_object* v___y_1770_, lean_object* v___y_1771_){
 _start:
 {
-uint8_t v___x_11526__boxed_1772_; uint8_t v___x_11527__boxed_1773_; lean_object* v_res_1774_; 
-v___x_11526__boxed_1772_ = lean_unbox(v___x_1765_);
-v___x_11527__boxed_1773_ = lean_unbox(v___x_1766_);
-v_res_1774_ = l___private_Lean_Elab_Tactic_Decide_0__Lean_Elab_Tactic_evalDecideCore_diagnose___lam__1(v___f_1763_, v_s_1764_, v___x_11526__boxed_1772_, v___x_11527__boxed_1773_, v___y_1767_, v___y_1768_, v___y_1769_, v___y_1770_);
+uint8_t v___x_11532__boxed_1772_; uint8_t v___x_11533__boxed_1773_; lean_object* v_res_1774_; 
+v___x_11532__boxed_1772_ = lean_unbox(v___x_1765_);
+v___x_11533__boxed_1773_ = lean_unbox(v___x_1766_);
+v_res_1774_ = l___private_Lean_Elab_Tactic_Decide_0__Lean_Elab_Tactic_evalDecideCore_diagnose___lam__1(v___f_1763_, v_s_1764_, v___x_11532__boxed_1772_, v___x_11533__boxed_1773_, v___y_1767_, v___y_1768_, v___y_1769_, v___y_1770_);
 lean_dec(v___y_1770_);
 lean_dec_ref(v___y_1769_);
 lean_dec(v___y_1768_);

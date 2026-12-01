@@ -3710,8 +3710,8 @@ goto v___jp_876_;
 }
 else
 {
-lean_dec_ref_known(v_pre_942_, 2);
 lean_dec(v_pre_943_);
+lean_dec_ref_known(v_pre_942_, 2);
 lean_dec_ref_known(v_declName_941_, 2);
 lean_dec_ref_known(v_value_940_, 3);
 lean_dec_ref(v_decl_939_);
@@ -3723,8 +3723,8 @@ goto v___jp_876_;
 }
 else
 {
-lean_dec_ref_known(v_declName_941_, 2);
 lean_dec(v_pre_942_);
+lean_dec_ref_known(v_declName_941_, 2);
 lean_dec_ref_known(v_value_940_, 3);
 lean_dec_ref(v_decl_939_);
 v_decl_877_ = v_decl_862_;
@@ -4191,8 +4191,8 @@ goto v___jp_1053_;
 }
 else
 {
-lean_dec(v_declName_1108_);
 lean_dec_ref_known(v_value_1085_, 3);
+lean_dec(v_declName_1108_);
 lean_dec(v_fvarId_1084_);
 lean_dec_ref(v_k_1042_);
 lean_dec_ref(v_decl_1041_);
@@ -5212,7 +5212,7 @@ _start:
 lean_object* v___x_1405_; lean_object* v___x_1406_; lean_object* v___x_1407_; lean_object* v___x_1408_; lean_object* v___x_1409_; lean_object* v___x_1410_; 
 v___x_1405_ = ((lean_object*)(l_Lean_Compiler_LCNF_ExtractClosed_visitCode___closed__2));
 v___x_1406_ = lean_unsigned_to_nat(9u);
-v___x_1407_ = lean_unsigned_to_nat(660u);
+v___x_1407_ = lean_unsigned_to_nat(664u);
 v___x_1408_ = ((lean_object*)(l_Lean_Compiler_LCNF_ExtractClosed_visitCode___closed__1));
 v___x_1409_ = ((lean_object*)(l_Lean_Compiler_LCNF_ExtractClosed_visitCode___closed__0));
 v___x_1410_ = l_mkPanicMessageWithDecl(v___x_1409_, v___x_1408_, v___x_1407_, v___x_1406_, v___x_1405_);

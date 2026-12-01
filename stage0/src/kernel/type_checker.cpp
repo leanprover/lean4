@@ -223,8 +223,9 @@ expr type_checker::infer_let(expr const & _e, bool infer_only) {
                 throw def_type_mismatch_exception(env(), m_lctx, let_name(e), val_type, type);
             }
         }
-        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does. */
-        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val);
+        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does.
+           The value of a `have` is hidden from its body: it is checked like `(fun x : type => body) val`. */
+        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val, let_nondep(e));
         fvars.push_back(fvar);
         e = let_body(e);
     }
@@ -833,9 +834,12 @@ bool type_checker::is_def_eq(levels const & ls1, levels const & ls2) {
 
 /** \brief This is an auxiliary method for is_def_eq. It handles the "easy cases". */
 lbool type_checker::quick_is_def_eq(expr const & t, expr const & s) {
-    /* Cheap structural check plus the positive `is_def_eq` cache. */
-    if (t == s || succeeded_before(t, s))
+    if (t == s || m_st->m_success.contains(t, s))
         return l_true;
+    return quick_is_def_eq_core(t, s);
+}
+
+lbool type_checker::quick_is_def_eq_core(expr const & t, expr const & s) {
     if (t.kind() == s.kind()) {
         switch (t.kind()) {
         case expr_kind::Lambda: case expr_kind::Pi:
@@ -986,42 +990,20 @@ lbool type_checker::is_def_eq_proof_irrel(expr const & t, expr const & s) {
     return to_lbool(is_def_eq(t_type, s_type));
 }
 
-bool type_checker::failed_before(expr const & t, expr const & s) const {
-    if (hash(t) < hash(s)) {
-        return m_st->m_failure.find(mk_pair(t, s)) != m_st->m_failure.end();
-    } else if (hash(t) > hash(s)) {
-        return m_st->m_failure.find(mk_pair(s, t)) != m_st->m_failure.end();
-    } else {
-        return
-            m_st->m_failure.find(mk_pair(t, s)) != m_st->m_failure.end() ||
-            m_st->m_failure.find(mk_pair(s, t)) != m_st->m_failure.end();
-    }
+// Without C++20 heterogeneous lookup, `contains` implicitly converts `expr_pair_ref`
+// to an owning `expr_pair`, incrementing and decrementing both reference counts.
+bool type_checker::state::expr_pair_set::contains(expr const & t, expr const & s) const {
+    unsigned h1 = hash(t), h2 = hash(s);
+    // Equal hashes leave the insertion order ambiguous. Probe both orders in that case.
+    return (h1 <= h2 && m_set.contains(expr_pair_ref(t, s))) ||
+           (h2 <= h1 && m_set.contains(expr_pair_ref(s, t)));
 }
 
-void type_checker::cache_failure(expr const & t, expr const & s) {
+void type_checker::state::expr_pair_set::insert(expr const & t, expr const & s) {
     if (hash(t) <= hash(s))
-        m_st->m_failure.insert(mk_pair(t, s));
+        m_set.insert(mk_pair(t, s));
     else
-        m_st->m_failure.insert(mk_pair(s, t));
-}
-
-bool type_checker::succeeded_before(expr const & t, expr const & s) const {
-    if (hash(t) < hash(s)) {
-        return m_st->m_success.find(mk_pair(t, s)) != m_st->m_success.end();
-    } else if (hash(t) > hash(s)) {
-        return m_st->m_success.find(mk_pair(s, t)) != m_st->m_success.end();
-    } else {
-        return
-            m_st->m_success.find(mk_pair(t, s)) != m_st->m_success.end() ||
-            m_st->m_success.find(mk_pair(s, t)) != m_st->m_success.end();
-    }
-}
-
-void type_checker::cache_success(expr const & t, expr const & s) {
-    if (hash(t) <= hash(s))
-        m_st->m_success.insert(mk_pair(t, s));
-    else
-        m_st->m_success.insert(mk_pair(s, t));
+        m_set.insert(mk_pair(s, t));
 }
 
 /**
@@ -1082,12 +1064,12 @@ auto type_checker::lazy_delta_reduction_step(expr & t_n, expr & s_n) -> reductio
                 // We try to check if their arguments are definitionally equal.
                 // If they are, then t_n and s_n must be definitionally equal, and we can
                 // skip the delta-reduction step.
-                if (!failed_before(t_n, s_n)) {
+                if (!m_st->m_failure.contains(t_n, s_n)) {
                     if (is_def_eq(const_levels(get_app_fn(t_n)), const_levels(get_app_fn(s_n))) &&
                         is_def_eq_args(t_n, s_n)) {
                         return reduction_status::DefEqual;
                     } else {
-                        cache_failure(t_n, s_n);
+                        m_st->m_failure.insert(t_n, s_n);
                     }
                 }
             }
@@ -1243,10 +1225,20 @@ bool type_checker::is_def_eq_unit_like(expr const & t, expr const & s) {
     return is_def_eq_core(t_type, infer_type(s));
 }
 
-bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
+bool type_checker::is_def_eq_core(expr const & t, expr const & s, bool update_cache) {
     scope_rec_depth guard;
     check_system("is_definitionally_equal", /* do_check_interrupted */ true);
-    lbool r = quick_is_def_eq(t, s);
+    // Structural equality and cache hits never need a new entry.
+    if (t == s || m_st->m_success.contains(t, s))
+        return true;
+    bool r = is_def_eq_step(t, s);
+    if (r && update_cache)
+        m_st->m_success.insert(t, s);
+    return r;
+}
+
+bool type_checker::is_def_eq_step(expr const & t, expr const & s) {
+    lbool r = quick_is_def_eq_core(t, s);
     if (r != l_undef) return r == l_true;
 
     // Very basic support for proofs by reflection. If `t` has no free variables and `s` is `Bool.true`,
@@ -1318,10 +1310,7 @@ bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
 }
 
 bool type_checker::is_def_eq(expr const & t, expr const & s) {
-    bool r = is_def_eq_core(t, s);
-    if (r)
-        cache_success(t, s);
-    return r;
+    return is_def_eq_core(t, s, /* update_cache */ true);
 }
 
 type_checker::type_checker(environment const & env, local_ctx const & lctx, diagnostics * diag, definition_safety ds):

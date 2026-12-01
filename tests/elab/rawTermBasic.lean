@@ -150,3 +150,13 @@ theorem holesUnderLets : ∀ n m : Nat, True := by
         (?e : (@Eq.{1} @Nat d (@Nat.add (@Nat.add a b) m))))) ⟧
   case t => trivial
   case e => rfl
+
+-- universe metavariables cannot be printed
+/--
+error: raw delab: the term contains universe metavariables, which raw terms cannot express
+  @id
+-/
+#guard_msgs in
+open Lean Meta Elab.RawTerm in
+#eval show MetaM Unit from do
+  discard <| Delab.exprToRaw (mkConst ``id [← mkFreshLevelMVar])

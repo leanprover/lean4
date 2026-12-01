@@ -82,6 +82,11 @@ def isAtomic : Expr → Bool
   | .bvar .. | .fvar .. | .mvar .. | .sort .. | .const .. | .lit .. => true
   | _ => false
 
+/-- Atomic terms are not shared, except holes: a hole that occurs several times is printed once,
+with a meta-let, so that parsing gives one hole again. -/
+def isUnshared (e : Expr) : Bool :=
+  isAtomic e && !e.isMVar
+
 /-! ## Sharing modulo literals
 
 Closed subterms that only differ in their natural number literals (e.g. Mathlib numerals
@@ -240,7 +245,7 @@ literal skeletons of small subterms. `ctx` maps each level to the innermost bind
 level. -/
 partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Nat USize := {}) :
     StateM CountState Unit := do
-  if isAtomic e then return
+  if isUnshared e then return
   let home ← withMemoC (homeOf e)
   let key := (e, match home with | some k => ctx.findD k 0 | none => 0)
   let c := (← get).counts.getD key 0
@@ -267,6 +272,12 @@ partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Na
   | _ => return
 
 /-! ## Printing -/
+
+/-- Raw terms have no syntax for universe metavariables. -/
+def checkNoLevelMVars (e : Expr) : MetaM Unit := do
+  if e.hasLevelMVar then
+    throwError "raw delab: the term contains universe metavariables, which raw terms cannot \
+      express{indentExpr e}"
 
 /-- Output text, concatenated in constant time and rendered once at the end. -/
 inductive Doc where
@@ -455,7 +466,7 @@ def instanceOf (k : Nat) : PM USize := do
   return st.binders[p]!
 
 def isShared (e : Expr) : PM Bool := do
-  if isAtomic e || e.hasLooseBVars then return false
+  if isUnshared e || e.hasLooseBVars then return false
   let inst ← match ← withMemo (homeOf e) with
     | none => pure 0
     | some k => instanceOf k
@@ -652,6 +663,7 @@ partial def prHole (e : Expr) : PM Unit := do
     | none => m
   let userName := (← goal.getDecl).userName
   let ty ← instantiateForall (← instantiateMVars (← m.getDecl).type) e.getAppArgs
+  checkNoLevelMVars ty
   -- the type is a new term, not seen by the counting pass: count it now
   let mut ctx : PersistentHashMap Nat USize := {}
   for (k, _) in (← get).levelPos do
@@ -734,6 +746,7 @@ where
 /-- Print `e` in raw syntax. With `share := true`, repeated subterms become meta-lets, placed
 after the innermost binder they mention. -/
 def exprToRaw (e : Expr) (share := true) (maxBytes := 0) (litPatterns := true) : MetaM String := do
+  checkNoLevelMVars e
   let e := stripMData e
   let cs := if share then (countOcc e litPatterns |>.run {}).2 else {}
   let mut patterns := {}

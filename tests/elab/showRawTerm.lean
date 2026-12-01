@@ -53,3 +53,21 @@ info: Try this:
 #guard_msgs in
 theorem f6 : ∀ n : Nat, n + 0 = n := by
   show_raw_term intro n; rfl
+
+-- a goal that occurs twice is printed once, so that the suggestion has one goal again
+/--
+info: Try this:
+  [apply] refine raw⟦ raw_let $s := (?a : p);
+  (@And.intro p p $s $s) ⟧
+-/
+#guard_msgs in
+theorem f7 (p : Prop) (hp : p) : p ∧ p := by
+  show_raw_term refine ⟨?a, ?a⟩
+  exact hp
+
+
+-- and the suggestion indeed leaves one goal
+example (p : Prop) (hp : p) : p ∧ p := by
+  refine raw⟦ raw_let $s := (?a : p);
+    (@And.intro p p $s $s) ⟧
+  exact hp

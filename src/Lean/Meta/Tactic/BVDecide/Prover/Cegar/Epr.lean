@@ -177,19 +177,20 @@ abbrev EprM := SubsolverT <| ReaderT EprCtx StateRefT EprState CegarM
 def mkInstConsts (hyp : EPR.QuantifiedFact) : CegarM (Array Expr) := do
   let mut consts := Array.emptyWithCapacity hyp.boundSorts.size
   let eprProblem := (← getThe BVDecide.State).theoryState.eprState.problem
-  for h : quantIdx in 0...hyp.boundSorts.size do
-    let sort := hyp.boundSorts[quantIdx]
+  for h : varIdx in 0...hyp.boundSorts.size do
+    let sort := hyp.boundSorts[varIdx]
     let sortInfo := eprProblem.sortInfo[sort]!
     /-
     This construction means we share instConsts across multiple quantifiers, e.g. in
     ```
-    h1 : ∀ (x y : α), guard x y → body x y
-    h2 : ∀ (x : α), guard x → body x
+    h1 : ∀ (x y : BitVec w), InImage x → InImage y → body x y
+    h2 : ∀ (x : BitVec w), InImage x → body x
     ```
     Both `x` will be represented by the same `instConst`. This allows us to share at least the sort
-    membership guard condition on `x` and potentially parts of the body, should they overlap.
+    domain restriction on `x` and potentially parts of the body, should they overlap.
     -/
-    let const ← Sym.share <| mkApp3 (mkConst ``EPR.BitVec.instConst [sortInfo.level]) sortInfo.type (toExpr quantIdx) sortInfo.default
+    let const ← Sym.share <|
+      mkApp3 (mkConst ``EPR.BitVec.instConst) (toExpr sortInfo.width) (toExpr sort.idx) (toExpr varIdx)
     consts := consts.push const
   return consts
 
@@ -229,8 +230,8 @@ where
     return some reified
 
 /--
-Instantiate each quantified fact with `instConsts` and reify its guards together with its negated
-body.
+Instantiate each quantified fact with `instConsts` and reify the bounds of the `instConsts` together
+with its negated body.
 -/
 def build : CegarM EprTemplate :=
   withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"Reifying quantified facts") do
@@ -241,16 +242,17 @@ def build : CegarM EprTemplate :=
     let mut quants := Array.emptyWithCapacity eprProblem.quantifiedFacts.size
     for fact in eprProblem.quantifiedFacts do
       let instConsts ← mkInstConsts fact
-      let (guards, body) := fact.instantiateParts instConsts
+      let body := fact.instantiateBody instConsts
+      let guards := fact.boundSorts.zipWith (bs := instConsts) fun sort instConst =>
+        eprProblem.sortInfo[sort]!.mkGuard instConst
       let negatedBody := negate body
       let hyps ← (guards.push negatedBody).mapM (mkAssumption ·)
       let exprs ← SubsolverT.reifyNormalized hyps
       let instConstAtoms ← SubsolverT.liftReifyM do
         let (atoms, _) ← LemmaM.run do
-          fact.boundSorts.zip instConsts |>.mapM fun (sort, instConst) => do
-            let atom ← Sym.share <| eprProblem.sortInfo[sort]!.appToBv instConst
-            let some reified ← ReifiedBVExpr.of atom
-              | throwError m!"Failed to reify MBQI constant {atom}"
+          instConsts.mapM fun instConst => do
+            let some reified ← ReifiedBVExpr.of instConst
+              | throwError m!"Failed to reify MBQI constant {instConst}"
             return (⟨reified.width, reified.bvExpr⟩ : (w : Nat) × BVExpr w)
         return atoms
       quants := quants.push { fact, instConsts, instConstAtoms, exprs }
@@ -334,12 +336,10 @@ first term of the sort that has the value.
 def recordCounterInst (hyp : EPR.QuantifiedFact) (quantCex : CegarM.CounterExample)
     (instConsts : Array Expr) (invs : Array (Option (Std.HashMap BVExpr.PackedBitVec Expr))) :
     EprM Unit := do
-  let eprProblem := (← getThe BVDecide.State).theoryState.eprState.problem
   let sorts := (← read).sorts
   let mut assignment := #[]
   for instConst in instConsts, sort in hyp.boundSorts, inv? in invs do
-    let atom := eprProblem.sortInfo[sort]!.appToBv instConst
-    let instConstVal := quantCex.exprCex[atom]!
+    let instConstVal := quantCex.exprCex[instConst]!
     if let some term := inv?.bind (·[instConstVal]?) then
       assignment := assignment.push term
     else if let some term := sorts[sort]!.inv[instConstVal]? then
@@ -375,9 +375,9 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
   withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"Running consistency check") do
     -- Restricting the inst consts to values that the sort has in this round
     SubsolverT.pushReified <| instConsts.map (instConstRestrictions[·]!)
-    -- The quantifier itself. Note that we push the sort domain restriction from the encoded
-    -- quantifier as we measured they slightly improve performance when being present in addition to
-    -- the instConstRestrictions.
+    -- The quantifier itself. Note that we push the bounds of the inst consts by the size of their
+    -- sort as we measured they slightly improve performance when being present in addition to the
+    -- instConstRestrictions.
     SubsolverT.pushReified exprs
     let res ← SubsolverT.check
     match res with
@@ -391,7 +391,7 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
       -/
       let invs := classes.map (·.map (·.inv))
       -- No need to perform a restricted check if the violation happens to be in the inst sets.
-      if ← inInstSets hyp instConsts classes quantCex then
+      if inInstSets instConsts classes quantCex then
         recordCounterInst hyp quantCex instConsts invs
       else
         let mut instSetRestrictions := #[]
@@ -412,14 +412,11 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
           recordCounterInst hyp restrictedCex instConsts invs
     SubsolverT.pop
 where
-  inInstSets (hyp : EPR.QuantifiedFact) (instConsts : Array Expr)
-      (classes : Array (Option RoundInstSetInfo)) (quantCex : CegarM.CounterExample) :
-      EprM Bool := do
-    let eprProblem := (← getThe BVDecide.State).theoryState.eprState.problem
-    for instConst in instConsts, cls? in classes, sort in hyp.boundSorts do
+  inInstSets (instConsts : Array Expr) (classes : Array (Option RoundInstSetInfo))
+      (quantCex : CegarM.CounterExample) : Bool := Id.run do
+    for instConst in instConsts, cls? in classes do
       let some cls := cls? | continue
-      let value := quantCex.exprCex[eprProblem.sortInfo[sort]!.appToBv instConst]!
-      if !cls.inv.contains value then return false
+      if !cls.inv.contains quantCex.exprCex[instConst]! then return false
     return true
 
 end EprM
@@ -520,21 +517,23 @@ def mkInstConstRestrictions (template : EprTemplate) (sorts : Std.HashMap EPR.So
   return restrictions
 
 /--
-Instantiate `hyp` with elements of the sorts, proving the guards from the membership of the
-elements.
+Instantiate `hyp` with the encodings of elements of the sorts, proving that they are in the image of
+the encoding from the membership of the elements.
 -/
 def instantiate (hyp : EPR.QuantifiedFact) (args : Array Expr) : CegarM Normalize.Hyp := do
   let problem := (← getThe BVDecide.State).theoryState.eprState.problem
+  let mut bvs := Array.emptyWithCapacity args.size
   let mut proofs := Array.emptyWithCapacity args.size
   for arg in args, sort in hyp.boundSorts do
-    let some memProof := problem.sortInfo[sort]!.elemListMemProofs[arg]?
+    let sortInfo := problem.sortInfo[sort]!
+    let some memProof := sortInfo.elemListMemProofs[arg]?
       | throwError m!"Failed to find a membership proof for {arg}, this is a bug."
-    proofs := proofs.push <| problem.sortInfo[sort]!.mkGuardProof arg memProof
-  let (_guards, body) := hyp.instantiateParts args
+    bvs := bvs.push <| sortInfo.appToBv arg
+    proofs := proofs.push <| sortInfo.mkImageProof arg memProof
   return {
     name := hyp.hyp.name ++ `inst
-    type := ← Sym.shareCommon body
-    value := mkAppN hyp.hyp.value (args ++ proofs)
+    type := ← Sym.shareCommon <| hyp.instantiateBody bvs
+    value := mkAppN hyp.hyp.value (bvs ++ proofs)
     source := hyp.hyp.source
   }
 

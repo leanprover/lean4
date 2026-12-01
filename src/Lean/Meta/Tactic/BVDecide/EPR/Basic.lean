@@ -97,26 +97,15 @@ public structure QuantifiedFact where
 
 namespace QuantifiedFact
 
-public def instantiateType (fact : QuantifiedFact) (args : Array Expr) : Expr :=
-  fact.hyp.type.getForallBodyMaxDepth fact.boundSorts.size |>.instantiateRev args
-
-public def instantiateParts (fact : QuantifiedFact) (args : Array Expr) : Array Expr × Expr := Id.run do
-  let mut type := fact.instantiateType args
-  let mut guards := Array.emptyWithCapacity args.size
-  for _ in args do
-    let .forallE _ dom body _ := type | break
-    guards := guards.push dom
-    type := body
-  assert! !type.hasLooseBVars
-  return (guards, type)
-
-public def instantiate (fact : QuantifiedFact) (args : Array Expr) : Sym.SymM Normalize.Hyp := do
-  return {
-    name := fact.hyp.name ++ `inst
-    type := ← Sym.shareCommon <| fact.instantiateType args
-    value := mkAppN fact.hyp.value args
-    source := fact.hyp.source
-  }
+/--
+The body of a `BitVec` encoded fact with its quantified variables instantiated by the `BitVec`
+expressions `args`.
+-/
+public def instantiateBody (fact : QuantifiedFact) (args : Array Expr) : Expr :=
+  let type := fact.hyp.type.getForallBodyMaxDepth fact.boundSorts.size |>.instantiateRev args
+  let body := type.getForallBodyMaxDepth fact.boundSorts.size
+  assert! !body.hasLooseBVars
+  body
 
 end QuantifiedFact
 
@@ -172,6 +161,11 @@ public structure BvSortInfo extends SortInfo where
   -/
   elemListLt : Expr
   /--
+  A predicate of type `BitVec width → Prop` that holds if `BitVec width` is the value of an encoded
+  sort member.
+  -/
+  inImage : Expr
+  /--
   A proof that `elemList.length = card`.
   -/
   elemListLength : Expr
@@ -194,28 +188,41 @@ Apply the sorts BitVec injection to `e`.
 public def BvSortInfo.appToBv (info : BvSortInfo) (e : Expr) : Expr := mkApp info.toBv e
 
 /--
-Compute the guard `(toBv e).ult card = true` of a quantified variable `e` of sort `info`.
+Apply the sorts left inverse of its BitVec injection to the `BitVec` expression `bv`.
 -/
-public def BvSortInfo.mkGuard (info : BvSortInfo) (e : Expr) : Expr :=
+@[inline]
+public def BvSortInfo.appToSort (info : BvSortInfo) (bv : Expr) : Expr := mkApp info.toSort bv
+
+/--
+The bound `bv.ult card = true` of a `BitVec` expression `bv` that ranges over the encodings of the
+elements of the sort.
+-/
+public def BvSortInfo.mkGuard (info : BvSortInfo) (bv : Expr) : Expr :=
   let card := toExpr (BitVec.ofNat info.width info.card)
-  let ult := mkApp3 (mkConst ``BitVec.ult) (toExpr info.width) (info.appToBv e) card
+  let ult := mkApp3 (mkConst ``BitVec.ult) (toExpr info.width) bv card
   mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) ult (toExpr true)
 
 /--
-A proof of `info.mkGuard e` from a proof of `e ∈ elemList`.
+Apply `inImage` to `bv`
 -/
-public def BvSortInfo.mkGuardProof (info : BvSortInfo) (e memProof : Expr) : Expr :=
-  mkAppN
-    (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toBvAux_ult_of_mem [info.level])
-    #[info.type, toExpr info.width, info.elemList, info.cardExpr, info.elemListLt, info.elemListLength, e, memProof]
+@[inline]
+public def BvSortInfo.mkInImage (info : BvSortInfo) (bv : Expr) : Expr := mkApp info.inImage bv
 
 /--
-A proof that `e ∈ elemList` from a proof of `info.mkGuard e`.
+A proof of `info.mkInImage (info.appToBv e)` from a proof of `e ∈ elemList`.
 -/
-public def BvSortInfo.mkMemProofOfGuard (info : BvSortInfo) (e guardProof : Expr) : Expr :=
-  mkAppN
-    (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.mem_of_toBvAux_ult [info.level])
-    #[info.type, toExpr info.width, info.elemList, info.cardExpr, info.elemListLt, info.elemListLength, e, guardProof]
+public def BvSortInfo.mkImageProof (info : BvSortInfo) (e memProof : Expr) : Expr :=
+  mkApp5
+    (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.inImage_toBvAux [info.level])
+    info.type (toExpr info.width) info.elemList e memProof
+
+/--
+A proof of `info.appToSort (info.appToBv e) = e` from a proof of `e ∈ elemList`.
+-/
+public def BvSortInfo.mkDecodeProof (info : BvSortInfo) (e memProof : Expr) : Expr :=
+  mkApp7
+    (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toSortAux_toBvAux_eq_of_mem [info.level])
+    info.type (toExpr info.width) info.elemList info.elemListLt info.default e memProof
 
 public structure BvPredInfo extends PredInfo where
   bvPred : Expr

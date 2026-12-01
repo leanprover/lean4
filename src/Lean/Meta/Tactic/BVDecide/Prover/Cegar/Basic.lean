@@ -76,12 +76,12 @@ public structure EprTemplate.Quant where
   -/
   instConsts : Array Expr
   /--
-  The reified `toBv instConst` for each of `instConsts`.
+  The reified `instConsts`.
   -/
   instConstAtoms : Array ((w : Nat) × BVExpr w)
   /--
-  The guards and the negated body of `fact` instantiated with `instConsts`, as well as the lemmas
-  generated while reifying them.
+  The bounds of `instConsts` by the size of their sort and the negated body of `fact` instantiated
+  with `instConsts`, as well as the lemmas generated while reifying them.
   -/
   exprs : Array BVLogicalExpr
 

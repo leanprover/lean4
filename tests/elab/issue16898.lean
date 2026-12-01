@@ -111,6 +111,7 @@ example : b"abc" ≠ b"abd" := by simp
 example : b"a\x00" ≠ b"a" := by simp
 example : (b"abc" = b"abc") = True := by simp
 example : b"abc".size = 3 := by simp
+example (b : ByteArray) : "".toByteArray ++ b = b := by simp
 example (h : b"abc" = b"abd") : False := by simp at h
 example (h : b"abc" = b"abd") : False := by cases h
 example : b"abc" ≠ b"abd" := by grind

@@ -36,3 +36,20 @@ builtin_dsimproc [simp, seval] reduceSize (ByteArray.size _) := fun e => do
   return .done <| toExpr b.size
 
 end ByteArray
+
+namespace String
+open Lean Meta Simp
+
+set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
+/--
+`String.toByteArray` of a string literal is a byte array literal, or `ByteArray.empty` for `""`,
+which is the normal form of the empty byte array in the library. This runs before `simp` reduces
+the projection, which would produce the literal `b""`.
+-/
+builtin_dsimproc ↓ [simp, seval] reduceToByteArray (String.toByteArray _) := fun e => do
+  unless e.isAppOfArity ``String.toByteArray 1 do return .continue
+  let some s := getStringValue? e.appArg! | return .continue
+  if s.isEmpty then return .done (mkConst ``ByteArray.empty)
+  return .done <| .lit (.byteArrayVal s.toUTF8)
+
+end String

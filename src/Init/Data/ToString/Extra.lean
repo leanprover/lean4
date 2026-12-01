@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Data.String.Defs
 public import Init.Data.Int.Repr
+import Init.Data.Char.Basic
 
 public section
 
@@ -46,9 +47,10 @@ def ByteArray.quote (bs : ByteArray) : String :=
   bs.foldl (init := "b\"") (fun s b => s ++ esc b.toNat) |>.push '"'
 where
   esc (b : Nat) : String :=
-    if b == 34 then "\\\"" else if b == 92 then "\\\\"
-    else if b == 10 then "\\n" else if b == 9 then "\\t" else if b == 13 then "\\r"
-    else if 32 ≤ b && b ≤ 126 then String.singleton (Char.ofNat b)
+    if b == '"'.toNat then "\\\"" else if b == '\\'.toNat then "\\\\"
+    else if b == '\n'.toNat then "\\n" else if b == '\t'.toNat then "\\t"
+    else if b == '\r'.toNat then "\\r"
+    else if ' '.toNat ≤ b && b ≤ '~'.toNat then String.singleton (Char.ofNat b)
     else "\\x" |>.push (Nat.digitChar (b / 16)) |>.push (Nat.digitChar (b % 16))
 
 instance : Repr ByteArray where

@@ -17,6 +17,7 @@ import Lean.Meta.Sym.Simp.ControlFlow
 import Lean.Meta.Sym.Simp.Forall
 import Lean.Meta.Tactic.Apply
 import Lean.Elab.Tactic.ElabTerm
+import Lean.Elab.Tactic.Grind.RawRefine
 import Lean.Elab.Tactic.Location
 import Lean.Elab.SyntheticMVars
 namespace Lean.Elab.Tactic.Grind
@@ -113,6 +114,7 @@ def getOrCreateBackwardRuleFromTerm (term : Syntax) : GrindTacticM Sym.BackwardR
 @[builtin_grind_tactic Parser.Tactic.Grind.symRefine] def evalSymRefine : GrindTactic := fun stx => do
   ensureSym
   let `(grind| refine $e:term) := stx | throwUnsupportedSyntax
+  if e.raw.isOfKind ``Parser.Term.rawTerm then return ← refineRawTerm e
   let goal ← getMainGoal
   let mvarIds ← Tactic.run goal.mvarId (Tactic.refineCore e `refine (allowNaturalHoles := false))
   -- like the goal when entering `sym =>` mode, the new goals need maximal sharing

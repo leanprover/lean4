@@ -36,7 +36,7 @@ structure Internal.StateFactoryImpl where
 
 public opaque Internal.StateFactoryPointed : NonemptyType
 public abbrev StateFactory : Type := Internal.StateFactoryPointed.type
-instance : Nonempty StateFactory := Internal.StateFactoryPointed.property
+public instance : Nonempty StateFactory := Internal.StateFactoryPointed.property
 
 @[extern "lean_sharecommon_eq"]
 unsafe opaque Internal.Object.eq (a b : @& Internal.Object) : Bool
@@ -54,7 +54,13 @@ public structure StateFactoryBuilder where
   setFind? {α : Type} [BEq α] [Hashable α] : Set α → α → Option α
   setInsert {α : Type} [BEq α] [Hashable α] : Set α → α → Set α
 
-unsafe def Internal.StateFactory.mkImpl : StateFactoryBuilder → StateFactory
+/--
+This is only safe to invoke if the map and set in `StateFactoryBuilder` are lawful maps and sets.
+
+More precisely, the maps and sets must use the given `BEq` and `Hashable` instances, and if a value
+was inserted, then the `*find?` functions must retrieve it when called with an equal key.
+-/
+public unsafe def StateFactory.mk : StateFactoryBuilder → StateFactory
   | { Map, mkMap, mapFind?, mapInsert, Set, mkSet, setFind?, setInsert } =>
     unsafeCast {
       Map := @Map Internal.Object Internal.Object ⟨Internal.Object.ptrEq⟩ ⟨Internal.Object.ptrHash⟩
@@ -67,9 +73,6 @@ unsafe def Internal.StateFactory.mkImpl : StateFactoryBuilder → StateFactory
       setFind? := @setFind? Internal.Object ⟨Internal.Object.eq⟩ ⟨Internal.Object.hash⟩
       setInsert := @setInsert Internal.Object ⟨Internal.Object.eq⟩ ⟨Internal.Object.hash⟩
     : Internal.StateFactoryImpl }
-
-@[implemented_by Internal.StateFactory.mkImpl]
-public opaque StateFactory.mk : StateFactoryBuilder → StateFactory
 
 unsafe def StateFactory.Internal.get : StateFactory → Internal.StateFactoryImpl := unsafeCast
 

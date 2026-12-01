@@ -405,7 +405,7 @@ def runFrontend
       decls
       : Lean.Server.Ilean
     }
-    IO.FS.writeFile ileanFileName $ Json.compress $ toJson ilean
+    ilean.write ileanFileName
 
   if let some out := trace.profiler.output.get? opts then
     let traceStates := snaps.getAll.map (·.traces)

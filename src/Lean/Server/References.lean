@@ -8,6 +8,7 @@ module
 
 prelude
 public import Lean.Data.Lsp.Internal
+public import Lean.Server.Ilean
 public import Lean.Server.Utils
 public import Lean.Elab.Import
 
@@ -202,20 +203,6 @@ open _root_.IO
 open Lsp
 open Elab
 
-/-- Content of individual `.ilean` files -/
-structure Ilean where
-  /-- Version number of the ilean format. -/
-  version       : Nat := 6
-  /-- Name of the module that this ilean data has been collected for. -/
-  module        : Name
-  /-- Direct imports of the module. -/
-  directImports : Array Lsp.ImportInfo
-  /-- All references of this module. -/
-  references    : Lsp.ModuleRefs
-  /-- All declarations of this module. -/
-  decls         : Lsp.Decls
-  deriving FromJson, ToJson
-
 namespace Ilean
 
 /--
@@ -247,12 +234,18 @@ def loadCompacted? (ileanPath : System.FilePath) : IO (Option Ilean) := do
 
 open Lean.IO
 
-/-- Reads and parses the .ilean file at `path`. -/
+/-- Reads and decodes the .ilean file at `path`, in the binary format or in the JSON format. -/
 def load (path : System.FilePath) : IO Ilean := do
-  let content ← FS.readFile path
-  match Json.parse content >>= fromJson? with
-    | Except.ok ilean => pure ilean
-    | Except.error msg => throwServerError s!"Failed to load ilean at {path}: {msg}"
+  let content ← FS.readBinFile path
+  match decode content with
+  | .ok decoded => return decoded.ilean
+  | .error .badMagic =>
+    let some content := String.fromUTF8? content
+      | throwServerError s!"Failed to load ilean at {path}: not valid UTF-8"
+    match Json.parse content >>= fromJson? with
+    | .ok ilean => pure ilean
+    | .error msg => throwServerError s!"Failed to load ilean at {path}: {msg}"
+  | .error e => throwServerError s!"Failed to load ilean at {path}: {e}"
 
 end Ilean
 /-! # Collecting and deduplicating definitions and usages -/

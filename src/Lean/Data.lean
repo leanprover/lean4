@@ -26,6 +26,7 @@ public import Lean.Data.PersistentHashSet
 public import Lean.Data.Position
 public import Lean.Data.PrefixTree
 public import Lean.Data.SMap
+public import Lean.Data.SQLite
 public import Lean.Data.Trie
 public import Lean.Data.NameTrie
 public import Lean.Data.RBTree -- deprecated_module: ignore

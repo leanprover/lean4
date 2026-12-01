@@ -185,9 +185,10 @@ def checkTrustEvalAsAxioms (decl : Declaration) : CoreM Unit := do
       It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and \
       `@[extern]` implementations, and asserting the result as a new axiom, instead of \
       constructing a proof that the kernel can check. Relying on such a proof means trusting the \
-      Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in \
-      addition to the kernel. `#print axioms` lists {axsMsg} for this declaration and every \
-      declaration depending on it, and `lake comparator` and `lake check` fail on them.\n\n\
+      Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, \
+      including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` \
+      lists {axsMsg} for this declaration and every declaration depending on it, and \
+      `lake comparator` and `lake check` fail on them.\n\n\
       If this is acceptable, native computation can be allowed for a single declaration using \
       `set_option trustEvalAsAxioms true in`, or for an entire project by setting \
       `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration."

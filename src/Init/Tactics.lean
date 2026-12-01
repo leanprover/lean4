@@ -1471,7 +1471,8 @@ Options:
   and makes `lake comparator` and `lake check` fail on them.
   Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
   This can be significantly more efficient than using reduction, at the cost of trusting
-  the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved.
+  the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved,
+  including those introduced by `unsafe` terms.
   Like with `+kernel`, the `Decidable` instance is evaluated only once.
 
 Limitation: In the default mode or `+kernel` mode, since `decide` uses reduction to evaluate the term,
@@ -1535,7 +1536,8 @@ and makes `lake comparator` and `lake check` fail on them.
 Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
 
 This should be used with care because it trusts the Lean compiler and all
-`@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel.
+`@[implemented_by]` and `@[extern]` implementations involved, including those introduced by
+`unsafe` terms, in addition to the kernel.
 Nevertheless, because it is compiled, this can be significantly more efficient than using
 `decide`, and for very large computations this is one way to run external programs and trust
 the result.

@@ -9,7 +9,7 @@ Declarations using native computation (`native_decide`, `decide +native`) are re
 /--
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `byNativeDecide._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `byNativeDecide._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -19,7 +19,7 @@ theorem byNativeDecide : 2 + 2 = 4 := by native_decide
 /--
 error: `decide +native` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `_example._native.decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `_example._native.decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -47,7 +47,7 @@ elab "my_native" : tactic => liftMetaFinishingTactic fun g => do
 /--
 error: `my_native` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `byMyNative._native.my_native.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `byMyNative._native.my_native.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -59,13 +59,13 @@ theorem byMyNative : 2 + 2 = 4 := by my_native
 /--
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `twoTactics._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `twoTactics._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 ---
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `twoTactics._native.native_decide.ax_1_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `twoTactics._native.native_decide.ax_1_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -80,13 +80,13 @@ theorem twoTactics : 2 + 2 = 4 ∧ 3 + 3 = 6 := by
 /--
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `nested._native.native_decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `nested._native.native_decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 ---
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `nested._native.native_decide.ax_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `nested._native.native_decide.ax_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -101,7 +101,7 @@ macro "my_native_decide" : tactic => `(tactic| native_decide)
 /--
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `byMacro._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `byMacro._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -122,7 +122,7 @@ theorem backtrackedTry : 2 + 2 = 4 := by
 /--
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `unusedHave._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `unusedHave._native.native_decide.ax_1_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -136,7 +136,7 @@ theorem unusedHave : 2 + 2 = 4 := by
 /--
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axioms `allGoals._native.native_decide.ax_1_1`, `allGoals._native.native_decide.ax_1_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axioms `allGoals._native.native_decide.ax_1_1`, `allGoals._native.native_decide.ax_1_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/
@@ -179,13 +179,13 @@ of_decide_eq_true nestedAllowed._native.native_decide.ax_1
 /--
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `nestedAgain._native.native_decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `nestedAgain._native.native_decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 ---
 error: `native_decide` uses native computation, which requires trusting the Lean compiler
 
-It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, in addition to the kernel. `#print axioms` lists the axiom `nestedAgain._native.native_decide.ax_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `nestedAgain._native.native_decide.ax_2` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
 
 If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
 -/

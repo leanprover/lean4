@@ -14,6 +14,9 @@ import Lean.Meta.Tactic.Grind.Injection
 import Lean.Meta.Tactic.Grind.Core
 import Lean.Meta.Tactic.Grind.Simp
 import Lean.Meta.Tactic.Grind.MarkAccessible
+import Lean.Meta.Tactic.Grind.Anchor
+import Lean.Meta.Tactic.Grind.Relevance
+import Init.Data.List.MapIdx
 import Init.Grind.Util
 public section
 namespace Lean.Meta.Grind
@@ -163,6 +166,7 @@ private def intro1 : GoalM FVarId := do
   let name ← mkCleanName name type
   let (fvarId, mvarId) ← (← get).mvarId.intro name
   modify fun s => { s with mvarId }
+  registerFVarAnchor fvarId
   return fvarId
 
 private partial def introNext (goal : Goal) (generation : Nat) : GrindM IntroResult := do
@@ -173,11 +177,16 @@ private partial def introNext (goal : Goal) (generation : Nat) : GrindM IntroRes
       if !(← isProp p) then
         let fvarId ← intro1
         return .newLocal fvarId (← get)
+      else if let some atoms ← checkIrrelevant? p generation then
+        let fvarId ← intro1
+        skipFact (mkFVar fvarId) p atoms generation
+        return .newDepHyp (← get)
       else
         let mvarId := (← get).mvarId
         let tag ← mvarId.getTag
         let qBase := target.bindingBody!
         let fvarId ← mkFreshFVarId
+        registerFVarAnchor fvarId
         let fvar := mkFVar fvarId
         let r ← preprocessHypothesis p
         let lctx := (← getLCtx).mkLocalDecl fvarId (← mkCleanName target.bindingName! r.expr) r.expr target.bindingInfo!
@@ -306,8 +315,10 @@ private def applyCases? (goal : Goal) (fvarId : FVarId) (generation : Nat) (kp :
     pure goal
   if goal.inconsistent then return some (← kp goal)
   let mvarIds ← cases goal.mvarId (mkFVar fvarId)
+  let anchor ← getAnchor (mkFVar fvarId)
   -- This is a case split, so the E-matching round counter is reset as in `selectNextSplit?`.
-  let subgoals := mvarIds.map fun mvarId => { goal with mvarId, ematch.num := 0 }
+  let subgoals := mvarIds.mapIdx fun i mvarId =>
+    { goal with mvarId, ematch.num := 0 }.setIntroBase (mixHash anchor (hash i))
   let mut seqNew : Array (TSyntax `grind) := #[]
   let mut stuckNew : Array Goal := #[]
   for subgoal in subgoals do
@@ -327,7 +338,10 @@ def intro (generation : Nat) : Action := fun goal kna kp => do
   else match (← introNext goal generation) with
     | .done goal =>
       let goal ← exfalsoIfNotProp goal
-      let goal ← simpTarget goal
+      -- An irrelevant target is not normalized, and its negation is skipped by `introNext`.
+      let target ← goal.mvarId.getType
+      let (irrelevant?, goal) ← GoalM.run goal <| checkIrrelevant? target
+      let goal ← if irrelevant?.isNone then simpTarget goal else pure goal
       let target ← goal.mvarId.getType
       if target.isForall || target.isLet then
         kp goal
@@ -360,9 +374,11 @@ def intros (generation : Nat) : Action :=
 private def assertAt (proof : Expr) (prop : Expr) (generation : Nat) : Action := fun goal kna kp => do
   if (← isEagerCasesCandidate prop) then
     let mvarId ← goal.mvarId.assert (← mkFreshUserName `h) prop proof
-    intros generation { goal with mvarId } kna kp
+    let goal := { goal with mvarId }.setIntroBase (← goal.withContext <| getAnchor prop)
+    intros generation goal kna kp
   else goal.withContext do
     let goal ← GoalM.run' goal do
+      registerRelevantFact prop generation
       let r ← preprocess prop
       let prop' := r.expr
       let proof' := mkApp4 (mkConst ``Eq.mp [Level.zero]) prop r.expr (← r.getProof) proof

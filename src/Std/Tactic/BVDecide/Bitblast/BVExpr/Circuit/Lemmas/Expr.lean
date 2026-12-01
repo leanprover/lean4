@@ -33,8 +33,8 @@ This module contains the verification of the `BitVec` expressions (`BVExpr`) bit
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
-open Std.Sat.AIG
+open Std.Internal.Sat
+open Std.Internal.Sat.AIG
 
 namespace BVExpr
 
@@ -430,7 +430,7 @@ theorem go_denote_eq (aig : AIG BVBit) (expr : BVExpr w) (assign : Assignment)
       rw [goCache_denote_eq]
       exact hinv
     · rw [← hres]
-      simp only [eval_un, BVUnOp.eval_clz, BitVec.clz]
+      simp only [eval_un, BVUnOp.eval_clz, BitVec.clz_eq_clzAuxRec]
       rw [denote_blastClz]
       intro idx hidx
       rw [goCache_denote_eq]

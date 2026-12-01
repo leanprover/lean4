@@ -17,7 +17,7 @@ This module provides the implementation of an LRAT proof producing `UnsatProver`
 
 namespace Lean.Meta.Tactic.BVDecide
 
-open Std.Sat
+open Std.Internal.Sat
 open Std.Tactic.BVDecide
 open Std.Tactic.BVDecide.Reflect
 
@@ -37,7 +37,8 @@ def LratCert.toReflectionProof (cert : LratCert) (ctx : TacticContext)
   let reflectionTerm := mkApp2 (mkConst ``verifyBVExpr) reflectedExpr certExpr
 
   withTraceNode `Meta.Tactic.sat (fun _ => return "Compiling and evaluating reflection proof term") do
-    match (← nativeEqTrue `bv_decide reflectionTerm (axiomDeclRange? := (← getRef))) with
+    match (← nativeEqTrue `bv_decide reflectionTerm (axiomDeclRange? := (← getRef))
+        (requireTrustEvalAsAxioms := false)) with
     | .notTrue =>
       throwError m!"Tactic `bv_decide` failed: The LRAT certificate could not be verified; \
         evaluating the following term returned `false`:{indentExpr reflectionTerm}"

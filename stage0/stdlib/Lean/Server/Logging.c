@@ -2759,8 +2759,8 @@ v___x_707_ = lean_box(0);
 v___x_708_ = lean_unbox(v_a_693_);
 lean_dec(v_a_693_);
 v___y_634_ = v___x_708_;
-v___y_635_ = v_a_671_;
-v___y_636_ = v_a_704_;
+v___y_635_ = v_a_704_;
+v___y_636_ = v_a_671_;
 v___y_637_ = v___x_707_;
 goto v___jp_633_;
 }
@@ -2805,8 +2805,8 @@ uint8_t v___x_715_;
 v___x_715_ = lean_unbox(v_a_693_);
 lean_dec(v_a_693_);
 v___y_634_ = v___x_715_;
-v___y_635_ = v_a_671_;
-v___y_636_ = v_a_704_;
+v___y_635_ = v_a_704_;
+v___y_636_ = v_a_671_;
 v___y_637_ = v___x_714_;
 goto v___jp_633_;
 }
@@ -2974,8 +2974,8 @@ v___jp_633_:
 {
 lean_object* v___x_638_; lean_object* v___x_639_; 
 v___x_638_ = lean_alloc_ctor(3, 3, 1);
-lean_ctor_set(v___x_638_, 0, v___y_635_);
-lean_ctor_set(v___x_638_, 1, v___y_636_);
+lean_ctor_set(v___x_638_, 0, v___y_636_);
+lean_ctor_set(v___x_638_, 1, v___y_635_);
 lean_ctor_set(v___x_638_, 2, v___y_637_);
 lean_ctor_set_uint8(v___x_638_, sizeof(void*)*3, v___y_634_);
 v___x_639_ = lean_alloc_ctor(1, 1, 0);

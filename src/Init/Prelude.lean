@@ -3653,98 +3653,6 @@ where
   | List.cons b _,  Nat.zero   => b.toBitVec.toNat
   | List.cons _ bs, Nat.succ i => go bs i
 
-private theorem Bool.and_eq_true_intro : {x y : Bool} → Eq x true → Eq y true → Eq (and x y) true
-  | true, true, _, _ => rfl
-  | false, _, h, _ => Bool.noConfusion h
-  | true, false, _, h => Bool.noConfusion h
-
-private theorem Bool.and_eq_true_left : {x y : Bool} → Eq (and x y) true → Eq x true
-  | true, _, _ => rfl
-  | false, _, h => Bool.noConfusion h
-
-private theorem Bool.and_eq_true_right : {x y : Bool} → Eq (and x y) true → Eq y true
-  | true, _, h => h
-  | false, _, h => Bool.noConfusion h
-
-private theorem Nat.beq_self_eq_true : (n : Nat) → Eq (Nat.beq n n) true
-  | Nat.zero => rfl
-  | Nat.succ n => Nat.beq_self_eq_true n
-
-private theorem UInt8.eq_of_toBitVec_toNat_eq :
-    {a b : UInt8} → Eq a.toBitVec.toNat b.toBitVec.toNat → Eq a b
-  | ⟨⟨_⟩⟩, ⟨⟨_⟩⟩, h => congrArg (fun i => UInt8.ofBitVec (BitVec.ofFin i)) (Fin.eq_of_val_eq h)
-
-private theorem ByteArray.getAsNat!.go_ext : (l₁ l₂ : List UInt8) → Eq l₁.length l₂.length →
-    ((i : Nat) → LT.lt i l₁.length → Eq (go l₁ i) (go l₂ i)) → Eq l₁ l₂
-  | List.nil, List.nil, _, _ => rfl
-  | List.nil, List.cons _ _, h, _ => Nat.noConfusion h
-  | List.cons _ _, List.nil, h, _ => Nat.noConfusion h
-  | List.cons b₁ l₁, List.cons b₂ l₂, hl, hi =>
-    have hb : Eq b₁ b₂ := UInt8.eq_of_toBitVec_toNat_eq (hi 0 (Nat.zero_lt_succ _))
-    have hl' : Eq l₁.length l₂.length := Nat.noConfusion hl id
-    have ht : Eq l₁ l₂ :=
-      go_ext l₁ l₂ hl' (fun i h => hi (Nat.succ i) (Nat.succ_le_succ h))
-    congrArg₂ List.cons hb ht
-where
-  congrArg₂ {α β γ : Sort _} (f : α → β → γ) {a a' : α} {b b' : β}
-      (ha : Eq a a') (hb : Eq b b') : Eq (f a b) (f a' b') :=
-    ha ▸ hb ▸ rfl
-
-private theorem ByteArray.ext_getAsNat! : {a b : ByteArray} → Eq a.size b.size →
-    ((i : Nat) → LT.lt i a.size → Eq (a.getAsNat! i) (b.getAsNat! i)) → Eq a b
-  | ⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, hs, hi =>
-    congrArg (fun l => ByteArray.mk (Array.mk l)) (getAsNat!.go_ext l₁ l₂ hs hi)
-
-/--
-Checks whether `a` and `b` agree on all indices below `n`, comparing them with
-`ByteArray.getAsNat!`. Defined by primitive recursion so that the kernel can evaluate it efficiently
-on byte array literals.
--/
-@[implicit_reducible]
-noncomputable def ByteArray.eqBelow (a b : ByteArray) (n : Nat) : Bool :=
-  Nat.rec (motive := fun _ => Bool) true
-    (fun i ih => and (Nat.beq (a.getAsNat! i) (b.getAsNat! i)) ih) n
-
-private theorem ByteArray.eqBelow_self (a : ByteArray) : (n : Nat) → Eq (a.eqBelow a n) true
-  | Nat.zero => rfl
-  | Nat.succ n =>
-    Bool.and_eq_true_intro (Nat.beq_self_eq_true (a.getAsNat! n)) (eqBelow_self a n)
-
-private theorem ByteArray.getAsNat!_eq_of_eqBelow {a b : ByteArray} :
-    (n : Nat) → Eq (a.eqBelow b n) true →
-    (i : Nat) → LT.lt i n → Eq (a.getAsNat! i) (b.getAsNat! i)
-  | Nat.zero, _, i, hi => absurd hi (Nat.not_lt_zero i)
-  | Nat.succ n, h, i, hi =>
-    have h₁ : Eq (Nat.beq (a.getAsNat! n) (b.getAsNat! n)) true := Bool.and_eq_true_left h
-    have h₂ : Eq (a.eqBelow b n) true := Bool.and_eq_true_right h
-    match Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hi) with
-    | Or.inl e => e ▸ Nat.eq_of_beq_eq_true h₁
-    | Or.inr lt => getAsNat!_eq_of_eqBelow n h₂ i lt
-
-/-- The correctness of `ByteArray.decEq`. -/
-theorem ByteArray.decEq.reflects (a b : ByteArray) :
-    Bool.Reflects (and (Nat.beq a.size b.size) (a.eqBelow b a.size)) (Eq a b) :=
-  Bool.Reflects.of_imp
-    (fun h => ByteArray.ext_getAsNat! (Nat.eq_of_beq_eq_true (Bool.and_eq_true_left h))
-      (ByteArray.getAsNat!_eq_of_eqBelow a.size (Bool.and_eq_true_right h)))
-    (fun h => match b, h with
-      | _, Eq.refl _ =>
-        Bool.and_eq_true_intro (Nat.beq_self_eq_true a.size) (ByteArray.eqBelow_self a a.size))
-
-/--
-Decides whether two byte arrays are equal. Usually accessed via the `DecidableEq ByteArray`
-instance.
-
-The definition only uses `ByteArray.size` and `ByteArray.getAsNat!`, which the kernel evaluates
-natively on byte array literals. At runtime, it is overridden with an efficient implementation.
--/
-@[extern "lean_sarray_dec_eq", instance_reducible]
-def ByteArray.decEq (a b : @& ByteArray) : Decidable (Eq a b) where
-  decide := and (Nat.beq a.size b.size) (a.eqBelow b a.size)
-  reflects_decide := ByteArray.decEq.reflects a b
-
-instance : DecidableEq ByteArray := ByteArray.decEq
-
 /--
 Returns the sequence of bytes in a character's UTF-8 encoding.
 -/
@@ -3833,14 +3741,12 @@ Decides whether two strings are equal. Normally used via the `DecidableEq String
 At runtime, this function is overridden with an efficient native implementation.
 -/
 @[extern "lean_string_dec_eq", instance_reducible]
-def String.decEq (s₁ s₂ : @& String) : Decidable (Eq s₁ s₂) where
-  decide := (ByteArray.decEq s₁.toByteArray s₂.toByteArray).decide
-  reflects_decide := Bool.Reflects.of_imp
-    (fun h => eq_of_toByteArray_eq (of_decide_eq_true h))
-    (fun h => decide_eq_true (congrArg String.toByteArray h))
-where
-  eq_of_toByteArray_eq : {s₁ s₂ : String} → Eq s₁.toByteArray s₂.toByteArray → Eq s₁ s₂
-    | ⟨_, _⟩, ⟨_, _⟩, Eq.refl _ => rfl
+def String.decEq (s₁ s₂ : @& String) : Decidable (Eq s₁ s₂) :=
+  match s₁, s₂ with
+  | ⟨⟨⟨s₁⟩⟩, _⟩, ⟨⟨⟨s₂⟩⟩, _⟩ =>
+    dite (Eq s₁ s₂) (fun h => match s₁, s₂, h with | _, _, Eq.refl _ => isTrue rfl)
+      (fun h => isFalse
+        (fun h' => h (congrArg (fun s => Array.toList (ByteArray.data (String.toByteArray s))) h')))
 
 instance : DecidableEq String := String.decEq
 

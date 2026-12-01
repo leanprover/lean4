@@ -73,34 +73,38 @@ def fail (msg : String) : M α :=
 Whether `b` contains a JSON `\\u` escape of an unpaired UTF-16 surrogate. `Json.parse` would
 silently replace it by U+FFFD.
 -/
-def hasLoneSurrogateEscape (b : ByteArray) : Bool := Id.run do
-  let hexDigit (c : UInt8) : Option Nat :=
+def hasLoneSurrogateEscape (b : ByteArray) : Bool :=
+  go 0
+where
+  hexDigit (c : UInt8) : Option Nat :=
     if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then some (c - '0'.toUInt8).toNat
     else if 'a'.toUInt8 ≤ c && c ≤ 'f'.toUInt8 then some (c - 'a'.toUInt8 + 10).toNat
     else if 'A'.toUInt8 ≤ c && c ≤ 'F'.toUInt8 then some (c - 'A'.toUInt8 + 10).toNat
     else none
-  -- the value of a `\\uXXXX` escape starting at `i`
-  let uEscape (i : Nat) : Option Nat := do
+  /-- The value of a `\\uXXXX` escape starting at `i`. -/
+  uEscape (i : Nat) : Option Nat := do
     guard (b[i]? == some '\\'.toUInt8 && b[i+1]? == some 'u'.toUInt8)
     let d₁ ← hexDigit (← b[i+2]?); let d₂ ← hexDigit (← b[i+3]?)
     let d₃ ← hexDigit (← b[i+4]?); let d₄ ← hexDigit (← b[i+5]?)
     return ((d₁ * 16 + d₂) * 16 + d₃) * 16 + d₄
-  let mut i := 0
-  while i < b.size do
-    if b[i]! != '\\'.toUInt8 then
-      i := i + 1
-    else if let some v := uEscape i then
-      if 0xD800 ≤ v && v < 0xDC00 then
-        let some w := uEscape (i + 6) | return true
-        unless 0xDC00 ≤ w && w < 0xE000 do return true
-        i := i + 12
-      else if 0xDC00 ≤ v && v < 0xE000 then
-        return true
+  go (i : Nat) : Bool :=
+    if h : i < b.size then
+      if b[i] != '\\'.toUInt8 then
+        go (i + 1)
+      else if let some v := uEscape i then
+        if 0xD800 ≤ v && v < 0xDC00 then
+          match uEscape (i + 6) with
+          | some w => if 0xDC00 ≤ w && w < 0xE000 then go (i + 12) else true
+          | none => true
+        else if 0xDC00 ≤ v && v < 0xE000 then
+          true
+        else
+          go (i + 6)
       else
-        i := i + 6
+        go (i + 2)
     else
-      i := i + 2
-  return false
+      false
+  termination_by b.size - i
 
 /--
 Reads the next line, including its terminating newline, or `""` at the end of the input. Unlike
@@ -108,23 +112,26 @@ Reads the next line, including its terminating newline, or `""` at the end of th
 escapes of unpaired surrogates: string literals in an export must be valid Unicode.
 -/
 partial def readLine : M String := do
-  let st ← get
-  let mut i := st.bufPos
-  while i < st.buf.size && st.buf[i]! != '\n'.toUInt8 do
-    i := i + 1
-  if i < st.buf.size then
-    set { st with bufPos := i + 1 }
-    decode (st.buf.extract st.bufPos (i + 1))
-  else
-    let chunk ← st.stream.read 65536
-    let rest := st.buf.extract st.bufPos st.buf.size
-    if chunk.isEmpty then
-      set { st with buf := .empty, bufPos := 0 }
-      decode rest
-    else
-      set { st with buf := rest ++ chunk, bufPos := 0 }
-      readLine
+  -- take the buffer out of the state so that appending to it does not copy
+  let (buf, pos) ← modifyGet fun st => ((st.buf, st.bufPos), { st with buf := .empty, bufPos := 0 })
+  let (buf, start, stop) ← go buf pos pos
+  modify fun st => { st with buf, bufPos := stop }
+  decode (buf.extract start stop)
 where
+  /-- Finds the end of the line starting at `start`, having scanned up to `i` already. -/
+  go (buf : ByteArray) (start i : Nat) : M (ByteArray × Nat × Nat) := do
+    let i := findNewline buf i
+    if i < buf.size then return (buf, start, i + 1)
+    let chunk ← (← get).stream.read 65536
+    if chunk.isEmpty then return (buf, start, buf.size)
+    -- drop the consumed lines, so that the buffer only holds the current one
+    let buf := if start > 0 then buf.extract start buf.size else buf
+    go (buf ++ chunk) 0 (i - start)
+  findNewline (buf : ByteArray) (i : Nat) : Nat :=
+    if h : i < buf.size then
+      if buf[i] == '\n'.toUInt8 then i else findNewline buf (i + 1)
+    else
+      i
   decode (bytes : ByteArray) : M String := do
     let some line := String.fromUTF8? bytes | fail "Invalid UTF-8 in input"
     if hasLoneSurrogateEscape bytes then fail "Escaped unpaired surrogate in input"

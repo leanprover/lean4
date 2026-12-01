@@ -9,7 +9,6 @@ prelude
 public import Init.Data.String.Decode
 public import Init.Data.String.Defs
 import Init.Data.ByteArray.Lemmas
-import Init.Data.UInt.Lemmas
 import Init.Data.Char.Lemmas
 public import Init.Data.Char.Basic
 import Init.ByCases
@@ -176,118 +175,43 @@ theorem ByteArray.validateUTF8_eq_false_iff {b : ByteArray} :
     b.validateUTF8 = false ↔ ¬ IsValidUTF8 b := by
   simp [← Bool.not_eq_true]
 
-namespace ByteArray
-open ByteArray.utf8DecodeChar?
+theorem String.Internal.utf8DecodeList_utf8Encode {l : List Char} :
+    utf8DecodeList l.utf8Encode.data.toList = l := by
+  change utf8DecodeList (l.flatMap String.utf8EncodeChar) = l
+  induction l with
+  | nil => simp [utf8DecodeList]
+  | cons c l ih => rw [List.flatMap_cons, utf8DecodeList_utf8EncodeChar_append, ih]
 
 /--
-The length of the UTF-8 encoding of the character starting at index `i` of `b`, or `0` if there is
-no valid one. The bytes are read with `ByteArray.getAsNat!`, which the kernel evaluates natively on
-byte array literals.
+A variant of `ByteArray.validateUTF8` that the kernel evaluates in linear time on byte array
+literals: it decodes the bytes with the structurally recursive `String.Internal.utf8DecodeList` and
+checks that encoding the result gives back the bytes. It is used by the `Decidable b.IsValidUTF8`
+instance, so that for example `String.fromUTF8!` reduces in the kernel. The compiler replaces it
+with `ByteArray.validateUTF8`.
 -/
 @[expose, implicit_reducible]
-def utf8CharLenAt (b : ByteArray) (i : Nat) : Nat :=
-  if i < b.size then
-    let byte (j : Nat) : UInt8 := UInt8.ofNat (b.getAsNat! j)
-    match parseFirstByte (byte i) with
-    | .invalid => 0
-    | .done => 1
-    | .oneMore => if i + 1 < b.size ∧ verify₂ (byte i) (byte (i + 1)) then 2 else 0
-    | .twoMore => if i + 2 < b.size ∧ verify₃ (byte i) (byte (i + 1)) (byte (i + 2)) then 3 else 0
-    | .threeMore =>
-      if i + 3 < b.size ∧ verify₄ (byte i) (byte (i + 1)) (byte (i + 2)) (byte (i + 3)) then 4
-      else 0
-  else 0
+noncomputable def ByteArray.validateUTF8Kernel (b : ByteArray) : Bool :=
+  decide ((String.Internal.utf8DecodeList b.data.toList).flatMap String.utf8EncodeChar =
+    b.data.toList)
 
-/--
-Checks that `b` is valid UTF-8 from index `i` on, provided `b.size ≤ i + fuel`. Defined by primitive
-recursion on `fuel` so that the kernel can evaluate it efficiently.
--/
-@[expose, implicit_reducible]
-noncomputable def validateUTF8Fuel (b : ByteArray) (fuel : Nat) : Nat → Bool :=
-  Nat.rec (motive := fun _ => Nat → Bool) (fun _ => true)
-    (fun _ ih i =>
-      if i < b.size then
-        let n := b.utf8CharLenAt i
-        if n = 0 then false else ih (i + n)
-      else true) fuel
-
-private theorem validateUTF8Fuel_zero {b : ByteArray} {i : Nat} : b.validateUTF8Fuel 0 i = true :=
-  rfl
-
-private theorem validateUTF8Fuel_succ {b : ByteArray} {fuel i : Nat} :
-    b.validateUTF8Fuel (fuel + 1) i =
-      if i < b.size then
-        let n := b.utf8CharLenAt i
-        if n = 0 then false else b.validateUTF8Fuel fuel (i + n)
-      else true :=
-  rfl
-
-/--
-A variant of `ByteArray.validateUTF8` that the kernel can evaluate efficiently on byte array
-literals. It is used by the `Decidable b.IsValidUTF8` instance, so that for example
-`String.fromUTF8!` reduces in the kernel. The compiler replaces it with `ByteArray.validateUTF8`.
--/
-@[expose, implicit_reducible]
-noncomputable def validateUTF8Kernel (b : ByteArray) : Bool :=
-  b.validateUTF8Fuel b.size 0
-
-private theorem ofNat_getAsNat! {b : ByteArray} {j : Nat} (hj : j < b.size) :
-    UInt8.ofNat (b.getAsNat! j) = b[j] := by
-  simp [hj]
-
-private theorem ofNat_getAsNat!' {b : ByteArray} {j : Nat} :
-    UInt8.ofNat (b.getAsNat! j) = if h : j < b.size then b[j] else 0 := by
-  rw [getAsNat!_eq]; split <;> simp [UInt8.ofNat_toNat]
-
-private theorem utf8CharLenAt_eq {b : ByteArray} {i : Nat} (hi : i < b.size) :
-    b.utf8CharLenAt i =
-      if h : b.validateUTF8At i then b[i].utf8ByteSize (isUTF8FirstByte_of_validateUTF8At h)
-      else 0 := by
-  simp only [UInt8.utf8ByteSize_eq_utf8ByteSize_parseFirstByte]
-  unfold validateUTF8At
-  simp only [hi, ↓reduceDIte]
-  split <;> rename_i hfb <;>
-    simp [utf8CharLenAt, hi, hfb, FirstByte.utf8ByteSize, verify₁, ofNat_getAsNat!'] <;>
-    by_cases h₁ : i + 1 < b.size <;> by_cases h₂ : i + 2 < b.size <;>
-    by_cases h₃ : i + 3 < b.size <;> simp [h₁, h₂, h₃] <;> omega
-
-private theorem validateUTF8Fuel_eq_go {b : ByteArray} :
-    ∀ (fuel i : Nat) (hi : i ≤ b.size), b.size ≤ i + fuel →
-      b.validateUTF8Fuel fuel i = validateUTF8.go b i hi
-  | 0, i, hi, h => by
-    rw [validateUTF8Fuel_zero, validateUTF8.go]
-    simp [show ¬ i < b.size by omega]
-  | fuel + 1, i, hi, h => by
-    rw [validateUTF8Fuel_succ, validateUTF8.go]
-    by_cases hlt : i < b.size
-    · simp only [hlt, ↓reduceIte, ↓reduceDIte]
-      have hlen := utf8CharLenAt_eq hlt
-      split
-      · rename_i h0
-        split
-        · rfl
-        · rename_i hv
-          have := b[i].utf8ByteSize_pos (isUTF8FirstByte_of_validateUTF8At hv)
-          simp [hlen, hv] at h0; omega
-      · rename_i h0
-        split
-        · rename_i hv; simp [hlen, hv] at h0
-        · rename_i hv
-          have := b[i].utf8ByteSize_pos (isUTF8FirstByte_of_validateUTF8At hv)
-          simp only [hlen, hv, ↓reduceDIte]
-          exact validateUTF8Fuel_eq_go fuel _ _ (by omega)
-    · simp [hlt]
+theorem ByteArray.validateUTF8Kernel_eq_true_iff {b : ByteArray} :
+    b.validateUTF8Kernel = true ↔ b.IsValidUTF8 := by
+  rw [validateUTF8Kernel, decide_eq_true_iff]
+  constructor
+  · intro h
+    exact ⟨String.Internal.utf8DecodeList b.data.toList, ByteArray.ext (Array.toList_inj.1 h.symm)⟩
+  · rintro ⟨m, rfl⟩
+    rw [String.Internal.utf8DecodeList_utf8Encode]
+    rfl
 
 @[csimp]
-theorem validateUTF8Kernel_eq_validateUTF8 : @validateUTF8Kernel = @validateUTF8 := by
+theorem ByteArray.validateUTF8Kernel_eq_validateUTF8 :
+    @validateUTF8Kernel = @validateUTF8 := by
   funext b
-  exact validateUTF8Fuel_eq_go b.size 0 (Nat.zero_le _) (by omega)
-
-end ByteArray
+  exact Bool.eq_iff_iff.2 (validateUTF8Kernel_eq_true_iff.trans validateUTF8_eq_true_iff.symm)
 
 instance {b : ByteArray} : Decidable b.IsValidUTF8 :=
-  decidable_of_iff (b.validateUTF8Kernel = true)
-    (ByteArray.validateUTF8Kernel_eq_validateUTF8 ▸ ByteArray.validateUTF8_eq_true_iff)
+  decidable_of_iff (b.validateUTF8Kernel = true) ByteArray.validateUTF8Kernel_eq_true_iff
 
 /--
 Decodes an array of bytes that encode a string as [UTF-8](https://en.wikipedia.org/wiki/UTF-8) into
@@ -423,13 +347,6 @@ theorem ByteArray.utf8Encode_get_utf8Decode? {b : ByteArray} {h} :
     (b.utf8Decode?.get h).toList.utf8Encode = b := by
   obtain ⟨l, rfl⟩ := isSome_utf8Decode?_iff.1 h
   simp
-
-theorem String.Internal.utf8DecodeList_utf8Encode {l : List Char} :
-    utf8DecodeList l.utf8Encode.data.toList = l := by
-  change utf8DecodeList (l.flatMap String.utf8EncodeChar) = l
-  induction l with
-  | nil => simp [utf8DecodeList]
-  | cons c l ih => rw [List.flatMap_cons, utf8DecodeList_utf8EncodeChar_append, ih]
 
 @[simp]
 theorem String.toList_ofList {l : List Char} : (String.ofList l).toList = l :=

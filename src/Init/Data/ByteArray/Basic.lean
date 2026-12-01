@@ -29,6 +29,16 @@ instance : BEq ByteArray where
 
 attribute [ext] ByteArray
 
+-- Compares the lists of bytes directly, like `String.decEq`, so that the kernel takes linear time.
+@[extern "lean_sarray_dec_eq"]
+def decEq (lhs rhs : @& ByteArray) : Decidable (lhs = rhs) :=
+  match lhs, rhs with
+  | ⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩ =>
+    if h : l₁ = l₂ then isTrue (h ▸ rfl)
+    else isFalse (fun h' => h (congrArg (fun b => b.data.toList) h'))
+
+instance : DecidableEq ByteArray := decEq
+
 instance : Inhabited ByteArray where
   default := empty
 

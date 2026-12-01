@@ -177,6 +177,7 @@ def testHardLink : IO Unit := do
   hardLink fn linkFn
   check_eq "2" 2 (← fn.metadata).numLinks
   check_eq "3" 2 (← linkFn.metadata).numLinks
+  check_eq "fileId" (← fn.metadata).fileId (← linkFn.metadata).fileId
   removeFile fn
   assert! !(← System.FilePath.pathExists fn)
   assert! (← System.FilePath.pathExists linkFn)
@@ -185,6 +186,30 @@ def testHardLink : IO Unit := do
 
 #guard_msgs in
 #eval testHardLink
+
+def testReplaceFile : IO Unit := do
+  let src : System.FilePath := "IO_test.lean.dir/replaceSrc.txt"
+  let dst : System.FilePath := "IO_test.lean.dir/replaceDst.txt"
+  writeFile dst "old"
+  writeFile src "new"
+  let srcId := (← src.metadata).fileId
+  -- A reader that holds `dst` open keeps the old content. On Windows, `Handle.mk` does not share
+  -- delete access, which blocks the replacement.
+  let h? ← if System.Platform.isWindows then pure none else some <$> Handle.mk dst .read
+  replaceFile src dst
+  assert! !(← src.pathExists)
+  check_eq "replaced" "new" (← readFile dst)
+  check_eq "replaced fileId" srcId (← dst.metadata).fileId
+  if let some h := h? then
+    check_eq "old reader" "old" (← h.readToEnd)
+  -- `dst` does not have to exist
+  writeFile src "newer"
+  removeFile dst
+  replaceFile src dst
+  check_eq "created" "newer" (← readFile dst)
+
+#guard_msgs in
+#eval testReplaceFile
 
 def testRemoveFile : IO Unit := do
   -- `removeFile` should remove read-only files

@@ -139,6 +139,14 @@ info: Lean.Expr.mdata
 #guard_msgs in
 #eval Flatten.flatten (toExpr "hi") []
 
+/-- info: 0 -/
+#guard_msgs in
+#eval UnbundledVersion.asNat SourceInfo.none
+
+/-- info: 0 -/
+#guard_msgs in
+#eval BundledVersion.asFin SourceInfo.none
+
 example (i : ConstantInfo) : Data.Small (ToData.convert i) := IsSmallToData.small i
 example (i : ConstantInfo) : Bounds.upper i ≤ Bounds.maximum ConstantInfo :=
   LawfulBounds.upper_le_maximum i
@@ -146,6 +154,9 @@ example (i : ConstantInfo) : Transform.transform (Transform.transform i) = i :=
   IsInvolution.transform_transform i
 example (i : ConstantInfo) : Flatten.flatten i l = Flatten.flatten i [] ++ l :=
   LawfulFlatten.flatten_append i [] l
+example (i : ConstantInfo) : UnbundledVersion.asNat i < 2 := LawfulUnbundledVersion.asNat_lt i
+-- they are defined using the same common helper
+example (i : ConstantInfo) : UnbundledVersion.asNat i = (BundledVersion.asFin i).val := rfl
 
 /-!
 The instances for the private type class is private

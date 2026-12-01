@@ -220,14 +220,10 @@ If true, in cases where a deriving handler would usually expect there to be exac
 instance declaration, choose the last one with the highest priority (the one that would be tried
 first by instance synthesis).
 
-This currently happens in two scenarios: First, when `deriving.reduceInstances` is enabled,
-instances are usually only applied when they are the only suitable one. For example, when a
-deriving handler requires a `BEq (Option α)` hypothesis, it would usually be split into `BEq α`.
-But if there were two instance declarations for `BEq (Option α)`, it would fail unless this option
-is enabled.
-
-Second, when deriving a law type class (e.g. `ReflBEq` for `BEq`), the deriving handler checks that
-there is only one instance of the original type class unless this option is enabled.
+When `deriving.reduceInstances` is enabled, instances are usually only applied when they are the
+only suitable one. For example, when a deriving handler requires a `BEq (Option α)` hypothesis, it
+would usually be split into `BEq α`. But if there were two instance declarations for
+`BEq (Option α)`, it would fail unless this option is enabled.
 
 Note: This option only affects deriving handlers that support it, i.e. deriving handlers that use
 the `Lean.Meta.Deriving` framework.
@@ -2906,47 +2902,51 @@ def deriveLawClassSimple
             it is a law type class for `{.ofConstName derivedFrom}` \
             but there is no `{.ofConstName derivedFrom}` instance for `{.ofConstName name}`.\
             {hint}"
-        let some idx ← chooseInstance instanceEntries
-          | throwError "There are multiple `{.ofConstName derivedFrom}` instances for \
-              `{.ofConstName name}`, namely: {.andList (instanceEntries.map (·.val)).toList}"
-        let instEntry := instanceEntries[idx]
-        let some instName := instEntry.globalName?
-          | throwError "Expected instance to have a global name:{indentExpr instEntry.val}"
-        let .defnInfo instInfo ← getConstInfo instName
-          | throwError "Instance `{.ofConstName instName}` does not have an exposed body"
-        let levelParams := instInfo.levelParams
-        let res ←
-          forallTelescopeReducing (whnfType := true) instInfo.type fun vars res => do
-            unless res.isAppOfArity derivedFrom 1 do
-              throwError "Expected result type of instance {.ofConstName instName} to be the class \
-                {.ofConstName derivedFrom} but found{indentExpr res}"
-            let indApp := (← whnfR res.appArg!)
-            indApp.withApp fun indFn indArgs => do
-              unless indFn.isConstOf name do
-                throwError
-                  "Expected argument of instance {MessageData.ofConstName instName} to be an \
-                    application of the type {MessageData.ofConstName name} but \
-                    found:{indentExpr indApp}"
-              let instApp :=
-                mkAppN (.const instInfo.name (instInfo.levelParams.map Level.param)) vars
-              let instValue := instInfo.value.beta vars
-              let ctx := {
-                className
-                levelParams
-                params := vars
-                paramLCtx := ← getLCtx
-                paramLInsts := ← getLocalInstances
-                indInfo := info
-                indLParams := indFn.constLevels!
-                indParams := indArgs
-                indLevel := ← getLevel indApp
-                names := #[name]
-                isMeta := false -- no compilation
-              }
-              withoutExporting do -- exposing doesn't make sense for proofs
-                (perInstance instApp instValue).run ctx
-        unless res do
-          return false
+        for instEntry in instanceEntries do
+          let f (msg : MessageData) :=
+            if instanceEntries.size = 1 then
+              msg
+            else
+              m!"For instance `{instEntry.val}`:{indentD msg}"
+          mapError (f := f) do←
+            let some instName := instEntry.globalName?
+              | throwError "Expected instance to have a global name:{indentExpr instEntry.val}"
+            let .defnInfo instInfo ← getConstInfo instName
+              | throwError "Instance `{.ofConstName instName}` does not have an exposed body"
+            let levelParams := instInfo.levelParams
+            let res ←
+              forallTelescopeReducing (whnfType := true) instInfo.type fun vars res => do
+                unless res.isAppOfArity derivedFrom 1 do
+                  throwError
+                    "Expected result type of instance {.ofConstName instName} to be the class \
+                      {.ofConstName derivedFrom} but found{indentExpr res}"
+                let indApp := (← whnfR res.appArg!)
+                indApp.withApp fun indFn indArgs => do
+                  unless indFn.isConstOf name do
+                    throwError
+                      "Expected argument of instance {MessageData.ofConstName instName} to be an \
+                        application of the type {MessageData.ofConstName name} but \
+                        found:{indentExpr indApp}"
+                  let instApp :=
+                    mkAppN (.const instInfo.name (instInfo.levelParams.map Level.param)) vars
+                  let instValue := instInfo.value.beta vars
+                  let ctx := {
+                    className
+                    levelParams
+                    params := vars
+                    paramLCtx := ← getLCtx
+                    paramLInsts := ← getLocalInstances
+                    indInfo := info
+                    indLParams := indFn.constLevels!
+                    indParams := indArgs
+                    indLevel := ← getLevel indApp
+                    names := #[name]
+                    isMeta := false -- no compilation
+                  }
+                  withoutExporting do -- exposing doesn't make sense for proofs
+                    (perInstance instApp instValue).run ctx
+            unless res do
+              return false
       return true
   unless res do
     -- backtrack

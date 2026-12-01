@@ -66,12 +66,12 @@ class Merge (α : Type u) where
 meta def deriveMerge : DerivingHandler :=
   mkInductiveDerivingHandler ``Merge do
     makeInstancesUsingCtor fun
-      | ``Merge.merge => .doubleCases (fun _ => unreachable!) (fun _ => unreachable!)
+      | ``Merge.merge => .doubleCasesSlow (fun _ => unreachable!) (fun _ => unreachable!)
       | _ => .unhandled
     return true
 
 /--
-error: Invalid use of `FieldHelperProvider.doubleCases`, the target type for `Merge.merge`
+error: Invalid use of `FieldHelperProvider.doubleCasesSlow`, the target type for `Merge.merge`
 depends on the type parameter or the field arguments
 -/
 #guard_msgs in

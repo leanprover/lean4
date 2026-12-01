@@ -178,6 +178,20 @@ with potential deriving handlers of `Decidable`
 abbrev Dec := Decidable
 
 /-!
+Two classes which are generated using a common helper declaration (this is somewhat analogous to
+the situation for `BEq` and `DecidableEq`).
+-/
+
+class UnbundledVersion (α : Type u) where
+  asNat : α → Nat
+
+class LawfulUnbundledVersion (α : Type u) [UnbundledVersion α] where
+  asNat_lt (x : α) : UnbundledVersion.asNat x < 2
+
+class BundledVersion (α : Sort u) where
+  asFin : α → Fin 2
+
+/-!
 Convenience type class whose deriving handler calls the deriving handler of all classes that don't
 have special assumptions about the type (i.e. work on almost every non-`Prop` inductive with
 sufficient existing instances).
@@ -188,7 +202,8 @@ automatically.
 
 class AllGeneralClasses (α : Type u)
     extends FirstDiff α, CompareCtorIdx α, Bounds α, LawfulBounds α, ULiftCtorIdx α, Const α,
-      toASimilar : A.Similar α, toBSimilar : B.Similar α, Transform α, Flatten α where
+      toASimilar : A.Similar α, toBSimilar : B.Similar α, Transform α, Flatten α,
+      UnbundledVersion α, LawfulUnbundledVersion α, BundledVersion α where
   -- we use `ToData` as the simplest class to test most error messages but with this as a parent,
   -- this is always an instance for `ToData α` so we'd never get the "missing instance" error
   -- message and only the "unsuitable instance" one
@@ -772,6 +787,7 @@ meta partial def deriveDec : DerivingHandler :=
           mkLambdaFVars #[var] <| ← mkDepCases var prop fun _ cval fields _ expectedType =>
             proveBackwardOr cval.cidx nctors fields.toList expectedType
       let iff := mkApp4 (.const ``Iff.intro []) prop indApp imp otherImp
+      let iff ← mkAuxTheorem (mkApp2 (.const ``Iff []) prop indApp) iff
       let dec ← synthInstanceDeriving (.app (.const ``Dec []) prop)
       let dec := mkApp4 (.const ``decidable_of_decidable_of_iff []) prop indApp dec iff
       let instHyps ← produceInstanceHyps
@@ -828,6 +844,109 @@ where
       let (r, hr) ← constructProp tail indApp
       return (mkOr l r, mkApp5 (.const ``Or.rec []) l r (.lam `x (mkOr l r) indApp .default) hl hr)
 
+meta abbrev commonHelperSuffix := "_commonHelper"
+meta abbrev commonHelperLawSuffix := "_commonHelper_law"
+
+meta def makeCommonHelper (ind : Name) : MetaM Unit := do
+  let info ← getConstInfoInduct ind
+  let levelParams := info.levelParams
+  let lparams := levelParams.map Level.param
+  let name := ind.str commonHelperSuffix
+  forallTelescopeReducing info.type fun vars body => do
+    let .sort _ := body
+      | throwError "Unexpected inductive type type:{indentExpr info.type}"
+    let indApp := mkAppN (.const ind lparams) vars
+    withLocalDeclD `x indApp fun major => do
+      let value ← mkNondepCases major Nat.mkType fun _ cval _ _ => pure (toExpr (cval.cidx % 2))
+      let value ← mkLambdaFVars (vars.push major) value
+      let type ← mkForallFVars (vars.push major) Nat.mkType
+      withExporting (isExporting := info.ctors.all (! isPrivateName ·)) do
+        addAndCompile <| .defnDecl {
+          name
+          type
+          value
+          levelParams
+          hints := .regular <| getMaxHeight (← getEnv) value
+          safety := if info.isUnsafe then .unsafe else .safe
+        }
+        enableRealizationsForConst name
+
+meta def makeCommonHelperLaw (ind : Name) : MetaM Unit := do
+  let info ← getConstInfoInduct ind
+  let levelParams := info.levelParams
+  let lparams := levelParams.map Level.param
+  let helperName := ind.str commonHelperSuffix
+  let name := ind.str commonHelperLawSuffix
+  forallTelescopeReducing info.type fun vars body => do
+    let .sort _ := body
+      | throwError "Unexpected inductive type type:{indentExpr info.type}"
+    let indApp := mkAppN (.const ind lparams) vars
+    withLocalDeclD `x indApp fun major => do
+      let val := mkAppN (.const helperName lparams) vars |>.app major
+      let goal :=
+        mkApp3 (.const ``Eq [1]) (mkConst ``Bool) (mkApp2 (.const ``Nat.blt []) val (toExpr 2))
+          (mkConst ``true)
+      let value ← mkDepCases major goal fun _ _ _ _ _ => return reflBoolTrue
+      let value :=
+        mkApp3 (.const ``Nat.le_of_ble_eq_true []) (.app (.const ``Nat.succ []) val) (toExpr 2)
+          value
+      let value ← mkLambdaFVars (vars.push major) value
+      let type ←
+        mkForallFVars (vars.push major)
+          (mkApp4 (.const ``LT.lt [0]) Nat.mkType Nat.mkInstLT val (toExpr 2))
+      addDecl <| ← mkThmOrUnsafeDef { name, type, value, levelParams }
+
+meta def deriveUnbundledVersion : DerivingHandler :=
+  mkInductiveDerivingHandler ``UnbundledVersion do
+    makeInstancesUsingCtor (nonRec := true) fun
+      | ``UnbundledVersion.asNat => fun input => do
+        let helperName := input.induct.str commonHelperSuffix
+        unless (← getEnv).contains helperName do
+          makeCommonHelper input.induct
+        return .inline (input.typeApp.replaceFn helperName)
+      | _ => .unhandled
+    return true
+
+meta def deriveLawfulUnbundledVersion : DerivingHandler :=
+  deriveLawClassSimple ``LawfulUnbundledVersion ``UnbundledVersion fun instApp instValue => do
+    let unsupported :=
+      throwError "Deriving `LawfulUnbundledVersion` is not supported when the instance for \
+        `UnbundledVersion` was not derived using the deriving handler"
+    let_expr c@UnbundledVersion.mk α f := instValue
+      | unsupported
+    let .const ind _ := α.getAppFn
+      | unsupported
+    unless ← isInductive ind do
+      return ← unsupported
+    let helperName := ind.str commonHelperSuffix
+    let lawName := ind.str commonHelperLawSuffix
+    unless f == α.replaceFn helperName do
+      return ← unsupported
+    unless (← getEnv).contains lawName do
+      makeCommonHelperLaw ind
+    let type := mkApp2 (.const ``LawfulUnbundledVersion c.constLevels!) α instApp
+    let proof := α.replaceFn lawName
+    let value := mkApp3 (.const ``LawfulUnbundledVersion.mk c.constLevels!) α instApp proof
+    mkInstanceForDeriving #[] type value
+    return true
+
+meta def deriveBundledVersion : DerivingHandler :=
+  mkInductiveDerivingHandler ``BundledVersion do
+    makeInstancesUsingCtor (nonRec := true) fun
+      | ``BundledVersion.asFin => fun input => do
+        let helperName := input.induct.str commonHelperSuffix
+        let lawName := input.induct.str commonHelperLawSuffix
+        unless (← getEnv).contains helperName do
+          makeCommonHelper input.induct
+        unless (← getEnv).contains lawName do
+          makeCommonHelperLaw input.induct
+        withLocalDeclD `x input.typeApp fun x => do
+          let thing := input.typeApp.replaceFn helperName |>.app x
+          let law := input.typeApp.replaceFn lawName |>.app x
+          return .inline (← mkLambdaFVars #[x] <| mkApp3 (.const ``Fin.mk []) (toExpr 2) thing law)
+      | _ => .unhandled
+    return true
+
 /-!
 At the same time, this is also a good test for `.synthesize` and `derivePrerequisite`
 -/
@@ -848,7 +967,10 @@ meta def deriveAllGeneralClasses : DerivingHandler :=
         | ``toBSimilar
         | ``toTransform
         | ``toAbbrevClass
-        | ``toFlatten =>
+        | ``toFlatten
+        | ``toUnbundledVersion
+        | ``toLawfulUnbundledVersion
+        | ``toBundledVersion =>
           .synthesize
         | _ => .unhandled
       return true
@@ -866,7 +988,11 @@ meta def deriveAllGeneralClasses : DerivingHandler :=
                       derivePrerequisite ``Transform deriveTransform <| --
                         derivePrerequisite ``AbbrevClass deriveAbbrevClass <| --
                           derivePrerequisite ``Flatten deriveFlatten <| --
-                            inner
+                            derivePrerequisite ``UnbundledVersion deriveUnbundledVersion <| --
+                              derivePrerequisite ``LawfulUnbundledVersion
+                                  deriveLawfulUnbundledVersion <| --
+                                derivePrerequisite ``BundledVersion deriveBundledVersion <| --
+                                  inner
 
 open OtherDataClasses in
 meta def deriveOtherDataClasses : DerivingHandler :=
@@ -921,6 +1047,9 @@ meta initialize
   registerDerivingHandler ``Flatten deriveFlatten
   registerDerivingHandler ``LawfulFlatten deriveLawfulFlatten
   registerDerivingHandler ``Dec deriveDec
+  registerDerivingHandler ``UnbundledVersion deriveUnbundledVersion
+  registerDerivingHandler ``LawfulUnbundledVersion deriveLawfulUnbundledVersion
+  registerDerivingHandler ``BundledVersion deriveBundledVersion
   registerDerivingHandler ``AllGeneralClasses deriveAllGeneralClasses
   registerDerivingHandler ``OtherDataClasses deriveOtherDataClasses
   registerDerivingHandler ``OtherLawClasses deriveOtherLawClasses

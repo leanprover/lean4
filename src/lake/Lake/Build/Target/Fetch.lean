@@ -6,7 +6,6 @@ Authors: Mac Malone
 module
 
 prelude
-import Lake.Build.Facets
 import Lake.Build.Infos
 public import Lake.Build.Job.Monad
 import Lake.Config.Monad
@@ -16,54 +15,58 @@ open Lean
 
 namespace Lake
 
-/--
-Lake's own facets that build a library's or module's shared library, static library or object file,
-as named in `plugins`, `dynlibs`, `moreLinkObjs` and `moreLinkLibs`.
--/
-def lakeLinkFacets : Array Name := #[
-  LeanLib.sharedFacet, LeanLib.staticFacet, LeanLib.staticExportFacet, Module.dynlibFacet,
-  Module.oFacet, Module.oExportFacet, Module.oNoExportFacet,
-  Module.coFacet, Module.coExportFacet, Module.coNoExportFacet, Module.bcoFacet]
+/-- Target input for a facet fetch: statically known workspace data or a dynamic job. -/
+inductive FacetTarget (key : BuildKey) where
+| static (kind : Name) (data : DataType.{0} kind) (h_eq : BuildData key = DataType.{0} kind)
+| job (job : Job (BuildData key))
+
+@[inline] def fetchStaticFacet
+  [ToString ρ] (root : ρ) (target : BuildKey) (kind : Name) (data : DataType.{0} kind) (facet : Name)
+: FetchM (Job (BuildData (.facet target facet))) := do
+  let some cfg := (← getWorkspace).findFacetConfig? facet
+    | error s!"invalid target '{root}': unknown facet '{facet}'"
+  let job : Job (FacetOut facet) ← fetch (.facet target kind data facet)
+  return {job with kind := cfg.outKind}
 
 variable (defaultPkg : Package) (root : PartialBuildKey) in
-def PartialBuildKey.fetchInCoreAux
-  (self : PartialBuildKey) (facetless : Bool := false) (inPlace : Bool := false)
-: FetchM ((key : BuildKey) × Job (BuildData key)) := do
+def PartialBuildKey.fetchTarget
+  (self : PartialBuildKey)
+: FetchM ((key : BuildKey) × FacetTarget key) := do
   match self with
   | .module modName =>
     let some mod ← findModule? modName
       | error s!"invalid target '{root}': module '{modName}' not found in workspace"
-    return ⟨.packageModule mod.pkg.keyName modName, cast (by simp) <| Job.pure mod⟩
+    return ⟨.packageModule mod.pkg.keyName modName, .static Module.facetKind (cast (by simp) mod) rfl⟩
   | .package pkgName =>
     let pkg ← resolveTargetPackageD pkgName
-    return ⟨.package pkg.keyName, cast (by simp) <| Job.pure pkg⟩
+    return ⟨.package pkg.keyName, .static Package.facetKind (cast (by simp) pkg) rfl⟩
   | .packageModule pkgName modName =>
     let pkg ← resolveTargetPackageD pkgName
     let some mod := pkg.findTargetModule? modName
       | error s!"invalid target '{root}': module target '{modName}' not found in package '{pkg.prettyName}'"
-    return ⟨.packageModule pkg.keyName modName, cast (by simp) <| Job.pure mod⟩
+    return ⟨.packageModule pkg.keyName modName, .static Module.facetKind (cast (by simp) mod) rfl⟩
   | .packageTarget pkgName target =>
     let pkg ← resolveTargetPackageD pkgName
     let key := BuildKey.packageTarget pkg.keyName target
-    if facetless then
-      if let some decl := pkg.findTargetDecl? target then
-        if h : decl.kind.isAnonymous then
-          let job ← ( pkg.target target).fetch
-          return ⟨key, cast (by simp) job⟩
-        else
-          let facet := decl.kind.str "default"
-          let tgt := decl.mkConfigTarget pkg
-          let tgt := cast (by simp [decl.target_eq_type h]) tgt
-          let info := BuildInfo.facet key decl.kind tgt facet
-          return ⟨key.facet facet, ← info.fetch⟩
+    if let some decl := pkg.findTargetDecl? target then
+      if h : decl.kind.isAnonymous then
+        let job ← (pkg.target target).fetch
+        return ⟨key, .job (cast (by simp) job)⟩
       else
-        error s!"invalid target '{root}': target not found in package '{pkg.prettyName}'"
+        let tgt := decl.mkConfigTarget pkg
+        let tgt := cast (by simp [decl.target_eq_type h]) tgt
+        return ⟨key, .static decl.kind tgt (by simp [decl.data_eq_target h, decl.target_eq_type h])⟩
     else
-      let job ← (pkg.target target).fetch
-      return ⟨key, cast (by simp) job⟩
+      error s!"invalid target '{root}': target not found in package '{pkg.prettyName}'"
   | .facet target shortFacet =>
-      -- Use the resolved target for the facet's build-store key.
-      let ⟨target, job⟩ ← PartialBuildKey.fetchInCoreAux target false inPlace
+    -- Use the resolved target for the facet's build-store key.
+    match ← PartialBuildKey.fetchTarget target with
+    | ⟨target, .static kind data _⟩ =>
+      let shortFacet := if shortFacet.isAnonymous then `default else shortFacet
+      have facet := kind ++ shortFacet
+      let job ← fetchStaticFacet root target kind data facet
+      return ⟨.facet target facet, .job job⟩
+    | ⟨target, .job job⟩ =>
       let kind := job.kind
       if h : kind.isAnonymous then
         error s!"invalid target '{root}': targets of opaque data kinds do not support facets"
@@ -72,12 +75,9 @@ def PartialBuildKey.fetchInCoreAux
         have facet := kind ++ shortFacet
         let some cfg := (← getWorkspace).findFacetConfig? facet
           | error s!"invalid target '{root}': unknown facet '{facet}'"
-        -- On a finished job, a `sync` bind runs its continuation before returning.
-        let sync ←
-          if inPlace && lakeLinkFacets.contains facet then IO.hasFinished job.task else pure false
-        let job ← (job.cast h).bindM (sync := sync) (kind := cfg.outKind) fun data =>
+        let job ← (job.cast h).bindM (kind := cfg.outKind) fun data =>
           fetch (.facet target kind data facet)
-        return ⟨.facet target facet, cast (by simp) job⟩
+        return ⟨.facet target facet, .job (cast (by simp) job)⟩
 where
   @[inline] resolveTargetPackageD  (name : Name) : FetchM Package := do
     match name with
@@ -95,8 +95,18 @@ where
 /-- **For internal use only.** -/
 @[inline] public def PartialBuildKey.fetchInCore
   (defaultPkg : Package) (self : PartialBuildKey)
-: FetchM ((key : BuildKey) × Job (BuildData key)) :=
-  fetchInCoreAux defaultPkg self self true
+: FetchM ((key : BuildKey) × Job (BuildData key)) := do
+  match ← PartialBuildKey.fetchTarget defaultPkg self self with
+  | ⟨key, .static kind data h_eq⟩ =>
+    match self with
+    | .packageTarget .. =>
+      let facet := kind.str "default"
+      let info := BuildInfo.facet key kind data facet
+      return ⟨key.facet facet, ← info.fetch⟩
+    | _ =>
+      return ⟨key, cast (by rw [h_eq]) <| Job.pure (kind := ⟨kind, fun _ => rfl⟩) data⟩
+  | ⟨key, .job job⟩ =>
+    return ⟨key, job⟩
 
 /--
 Fetches the target specified by this key, resolving gaps as needed.
@@ -112,47 +122,70 @@ Fetches the target specified by this key, resolving gaps as needed.
   (·.2.toOpaque) <$> fetchInCore defaultPkg self
 
 variable (root : BuildKey) in
-def BuildKey.fetchCore
+def BuildKey.fetchTarget
   (self : BuildKey)
-: FetchM (Job (BuildData self)) :=
+: FetchM (FacetTarget self) :=
   match self with
-  | module modName => do
+  | .module modName => do
     let some mod ← findModule? modName
       | error s!"invalid target '{root}': module '{modName}' not found in workspace"
-    return cast (by simp) <| Job.pure mod
-  | package pkgName => do
+    return .static Module.facetKind (cast (by simp) mod) rfl
+  | .package pkgName => do
     let some pkg ← findPackageByKey? pkgName
       | error s!"invalid target '{root}': package '{pkgName}' not found in workspace"
-    return cast (by simp) <| Job.pure pkg.toPackage
-  | packageModule pkgName modName => do
+    return .static Package.facetKind (cast (by simp) pkg.toPackage) rfl
+  | .packageModule pkgName modName => do
     let some pkg ← findPackageByKey? pkgName
       | error s!"invalid target '{root}': package '{pkgName}' not found in workspace"
     let some mod := pkg.findTargetModule? modName
       | error s!"invalid target '{root}': module '{modName}' not found in package '{pkg.prettyName}'"
-    return cast (by simp) <| Job.pure mod
-  | packageTarget pkgName target => do
+    return .static Module.facetKind (cast (by simp) mod) rfl
+  | .packageTarget pkgName target => do
     let some pkg ← findPackageByKey? pkgName
       | error s!"invalid target '{root}': package '{pkgName}' not found in workspace"
-    fetch <| pkg.target target
-  | facet target facetName => do
-      let job ← target.fetchCore
+    if let some decl := pkg.findTargetDecl? target then
+      if h : decl.kind.isAnonymous then
+        return .job (← fetch <| pkg.target target)
+      else
+        let tgt := decl.mkConfigTarget pkg.toPackage
+        let tgt := cast (by simp [decl.target_eq_type h]) tgt
+        have h_eq : BuildData (.packageTarget pkgName target) = DataType.{0} decl.kind :=
+          (congrArg (CustomData · target) pkg.keyName_eq.symm).trans
+            ((decl.data_eq_target h).trans (decl.target_eq_type h).symm)
+        return .static decl.kind tgt h_eq
+    else
+      return .job (← fetch <| pkg.target target)
+  | .facet target facetName => do
+    match ← BuildKey.fetchTarget target with
+    | .static kind data _ =>
+      return .job (← fetchStaticFacet root target kind data facetName)
+    | .job job =>
       let kind := job.kind
       if h : kind.isAnonymous then
         error s!"invalid target '{self}': targets of opaque data kinds do not support facets"
       else
         let some cfg := (← getWorkspace).findFacetConfig? facetName
           | error s!"invalid target '{root}': unknown facet '{facetName}'"
-        (job.cast h).bindM (kind := cfg.outKind) fun data =>
+        return .job <| ← (job.cast h).bindM (kind := cfg.outKind) fun data =>
           fetch (.facet target kind data facetName)
+
+def BuildKey.fetchCore
+  (root : BuildKey) (self : BuildKey)
+: FetchM (Job (BuildData self)) := do
+  match ← BuildKey.fetchTarget root self with
+  | .static kind data h_eq =>
+    return cast (by rw [h_eq]) <| Job.pure (kind := ⟨kind, fun _ => rfl⟩) data
+  | .job job =>
+    return job
 
 @[inline] public protected def BuildKey.fetch
   (self : BuildKey) [FamilyOut BuildData self α] : FetchM (Job α)
 := cast (by simp) <| fetchCore self self
 
-def Target.fetchInAux
-  [DataKind α] (defaultPkg : Package) (self : Target α) (inPlace : Bool) : FetchM (Job α)
+public protected def Target.fetchIn
+  [DataKind α] (defaultPkg : Package) (self : Target α) : FetchM (Job α)
 := do
-  let ⟨_, job⟩ ← self.key.fetchInCoreAux defaultPkg self.key true inPlace
+  let ⟨_, job⟩ ← self.key.fetchInCore defaultPkg
   have ⟨kind, ⟨h_anon, h_kind⟩⟩ := (inferInstance : DataKind α)
   if h : job.kind.name = kind then
     have h := by
@@ -163,35 +196,7 @@ def Target.fetchInAux
     let actual := if job.kind.name.isAnonymous then "unknown" else s!"'{job.kind.name}'"
     error s!"type mismatch in target '{self.key}': expected '{kind}', got {actual}"
 
-public protected def Target.fetchIn
-  [DataKind α] (defaultPkg : Package) (self : Target α) : FetchM (Job α)
-:= self.fetchInAux defaultPkg false
-
-/--
-**For internal use only.**
-Like `Target.fetchIn`, but if the key names one of Lake's own facets of a library or module that
-build a shared library, static library or object file (e.g., `Plug:shared`), and the job of the
-facet's target has finished, as the job of a module, a package or a configured target always has,
-the facet is fetched before this returns rather than in a continuation that runs later. If the
-facet is memoized and its fetch function returns a job, even a failed one, a later fetch of the key
-then finds that job instead of possibly creating another (#15435). Other facets, such as a
-package's own facets, are fetched as by `Target.fetchIn`.
-
-The facet's fetch function can block, so this must not run where blocking is not allowed, such as
-in a `(sync := true)` task. Lake uses it only in fetch functions that can already block on a
-module's imports, such as `Module.recFetchPreSetup`.
--/
-public protected def Target.fetchInBlocking
-  [DataKind α] (defaultPkg : Package) (self : Target α) : FetchM (Job α)
-:= self.fetchInAux defaultPkg true
-
 public protected def TargetArray.fetchIn
   [DataKind α] (defaultPkg : Package) (self : TargetArray α) (traceCaption := "<targets>")
 : FetchM (Job (Array α)) :=
   Job.collectArray (traceCaption := traceCaption) <$> self.mapM (·.fetchIn defaultPkg)
-
-/-- **For internal use only.** Like `TargetArray.fetchIn`, but uses `Target.fetchInBlocking`. -/
-public protected def TargetArray.fetchInBlocking
-  [DataKind α] (defaultPkg : Package) (self : TargetArray α) (traceCaption := "<targets>")
-: FetchM (Job (Array α)) :=
-  Job.collectArray (traceCaption := traceCaption) <$> self.mapM (·.fetchInBlocking defaultPkg)

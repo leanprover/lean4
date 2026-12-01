@@ -279,7 +279,7 @@ where
       return some (elem, mkConst (sortName.appendAfter value.bv.toNat.toSubscriptString))
 
   isEprElement? (e : Expr) : Option (Expr × Expr) := do
-    let_expr Std.Tactic.BVDecide.EPR.BitVec.toBvAux α  _ _ _ elem := e | none
+    let_expr Std.Tactic.BVDecide.EPR.BitVec.toBvAux α _ _ elem := e | none
     return (α, elem)
 
   isEprPredApp? (e : Expr) : Option (Expr × EPR.PredEncoding) :=

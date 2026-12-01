@@ -100,7 +100,7 @@ def translateAtom (ctx : TranslateCtx) : Sym.Simp.Simproc := fun e => do
           lhsMem
           rhsMem
       return .step resExpr resProof (done := true)
-  | Std.Tactic.BVDecide.EPR.BitVec.toBvAux _ _ _ _ _ =>
+  | Std.Tactic.BVDecide.EPR.BitVec.toBvAux _ _ _ _ =>
     -- fast path so we avoid visiting the membership list.
     return .rfl (done := true)
   | _ =>
@@ -223,7 +223,7 @@ def translateSorts (sorts : Std.HashMap SortId SortInfo)
     let elemListLength ← mkAppM ``List.length #[elemList]
     let elemListLt ← mkDecideProof (← mkLt elemListLength (toExpr (2^width)))
     let elemListLength ← mkDecideProof (← mkEq elemListLength sortInfo.cardExpr)
-    let toBv ← Sym.share <| mkApp4 (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toBvAux [sortInfo.level]) sortInfo.type (toExpr width) elemList elemListLt
+    let toBv ← Sym.share <| mkApp3 (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toBvAux [sortInfo.level]) sortInfo.type (toExpr width) elemList
     let toSort ← Sym.share <| mkApp4 (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toSortAux [sortInfo.level]) sortInfo.type (toExpr width) elemList sortInfo.default
     let bvLit (n : Nat) : Expr := toExpr (BitVec.ofNat width n)
     let mkFact (type value : Expr) : Normalize.Hyp :=

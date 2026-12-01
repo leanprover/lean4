@@ -50,10 +50,10 @@ namespace Lean.Meta.Tactic.BVDecide.EPR
 open Std.Tactic.BVDecide.EPR.BitVec
 
 /--
-If `e` is `toBvAux elems h x`, return `x`.
+If `e` is `toBvAux elems x`, return `x`.
 -/
 public def toBvAuxArg? (e : Expr) : Option Expr :=
-  if e.isAppOfArity ``toBvAux 5 then some e.appArg! else none
+  if e.isAppOfArity ``toBvAux 4 then some e.appArg! else none
 
 /--
 If `e` is a full application of `toBvPredₙ`, return `n`. A full application consists of `4 * n`

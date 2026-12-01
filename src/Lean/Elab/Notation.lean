@@ -180,13 +180,29 @@ private def canUseTemplate (vars : Array Name) (rhs : Syntax) : Bool :=
   vars.allDiff && (rhs.find? fun stx => stx.isAnyAntiquot || stx.isMissing).isNone
 
 /--
+Adds info about the variables of a notation at their binders `varStxs` and at their occurrences in
+the expansion `qrhs`, as for the variables of a quotation pattern.
+-/
+private def addVarInfos (varStxs : Array Syntax) (qrhs : Syntax) : TermElabM Unit := do
+  let type := mkApp (mkConst ``TSyntax) (toExpr [`term])
+  Meta.withLocalDeclsDND (varStxs.map (·.getId, type)) fun fvars => do
+    for varStx in varStxs, fvar in fvars do
+      Term.addLocalVarInfo varStx fvar
+    for stx in qrhs.topDown do
+      if stx.isAntiquot then
+        if let some idx := varStxs.findIdx? (·.getId == stx.getAntiquotTerm.getId) then
+          Term.addTermInfo' stx.getAntiquotTerm fvars[idx]!
+
+/--
 Registers the macro and, if possible, the unexpander of a notation with parser declaration `kind` as
 a `NotationRule`.
 -/
-private def addNotationRule (attrKind : TSyntax ``attrKind) (kind : Name) (vars : Array Name)
+private def addNotationRule (attrKind : TSyntax ``attrKind) (kind : Name) (varStxs : Array Syntax)
     (pat qrhs : Term) : CommandElabM Unit := do
+  let vars := varStxs.map (·.getId)
   let unexpander? ← liftMacroM <| getUnexpanderArgs? qrhs |>.run
   let rule ← runTermElabM fun _ => withoutExporting do
+    addVarInfos varStxs qrhs
     -- As for `macro_rules`, the rule of a deprecated notation does not report deprecated constants
     if isDeprecatedSyntax (← getEnv) kind then
       Term.withoutCheckDeprecated <| Term.Quotation.runPrecheck qrhs
@@ -235,7 +251,7 @@ private def addNotationRule (attrKind : TSyntax ``attrKind) (kind : Name) (vars 
       else
         x
     if canUseTemplate varNames rhs && (← getEnv).contains kind then
-      withPrecheckScope <| addNotationRule attrKind kind varNames pat qrhs
+      withPrecheckScope <| addNotationRule attrKind kind vars pat qrhs
     else
       let macroDecl ← `($attrKind:attrKind macro_rules | `($pat) => ``($qrhs))
       withPrecheckScope <| elabCommand macroDecl

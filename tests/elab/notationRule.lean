@@ -139,11 +139,28 @@ notation "one+ " x => myAdd 1 x
 
 /-! Variables not occurring in the expansion do not prevent the notation. -/
 
-notation "ignore " x => Nat.zero
+notation "ignore " _x => Nat.zero
 
 /-- info: Nat.zero : ℕ' -/
 #guard_msgs in
 #check ignore 5
+
+/-! Variables are recorded in the info trees, so they are highlighted and linted like local variables. -/
+
+set_option linter.unusedVariables true
+
+/--
+warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+-/
+#guard_msgs in
+notation "first " x ", " y => Nat.succ x
+
+set_option linter.unusedVariables false
 
 /-! Later `macro_rules` take precedence, and the attribute can be erased. -/
 

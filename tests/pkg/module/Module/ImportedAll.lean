@@ -3,6 +3,7 @@ module
 public import Module.Basic
 import all Module.Basic
 import Lean
+public meta import Lean.Elab.Tactic.ElabTerm
 
 /-! `import all` should import private information, privately. -/
 
@@ -171,6 +172,21 @@ error: Tactic `constructor` failed: constructor `StructWithPrivateCtor.mk✝` is
 #guard_msgs in
 #with_exporting
 #check (by constructor; exact 1 : StructWithPrivateCtor)
+
+#check (by
+  run_tac Lean.Elab.Tactic.liftMetaTactic1 (·.existsIntro (Lean.mkNatLit 1))
+  exact 2 : PairWithPrivateCtor)
+
+/--
+error: Tactic `exists` failed: constructor `PairWithPrivateCtor.mk✝` is marked as private
+
+⊢ PairWithPrivateCtor
+-/
+#guard_msgs in
+#with_exporting
+#check (by
+  run_tac Lean.Elab.Tactic.liftMetaTactic1 (·.existsIntro (Lean.mkNatLit 1))
+  exact 2 : PairWithPrivateCtor)
 
 /-! #11715: `grind` should not fail to apply private matcher from imported module. -/
 

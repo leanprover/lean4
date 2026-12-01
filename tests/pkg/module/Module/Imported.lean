@@ -4,6 +4,7 @@ prelude
 public import Module.Basic
 import Lean.DocString
 meta import Lean.Elab.Command
+meta import Lean.Elab.Tactic.ElabTerm
 
 /-! Definitions should be exported without their bodies by default -/
 
@@ -259,7 +260,38 @@ example : IndWithPrivateCtors := by right; exact 1
 #guard_msgs in
 example (n : Nat) : StructWithPrivateCtor := by solve_by_elim
 
-/-! An inaccessible private constructor is skipped in favor of an accessible one. -/
+/-! An inaccessible private constructor is skipped in favor of an accessible one, and does not cause an ambiguity warning. -/
 
 #guard_msgs in
 example : (by constructor; exact 1 : IndWithPrivateFirstCtor) = .b 1 := rfl
+
+#guard_msgs in
+example : (by constructor; exact 1 : IndWithPrivateSecondCtor) = .a 1 := rfl
+
+/-! A non-matching private constructor still reports `no applicable constructor found`. -/
+
+/--
+error: Tactic `constructor` failed: constructor `IndexedPrivate.zero✝` is marked as private
+
+⊢ IndexedPrivate 0
+-/
+#guard_msgs in
+example : IndexedPrivate 0 := by constructor
+
+/--
+error: Tactic `constructor` failed: no applicable constructor found
+
+⊢ IndexedPrivate 1
+-/
+#guard_msgs in
+example : IndexedPrivate 1 := by constructor
+
+/--
+error: Tactic `exists` failed: constructor `PairWithPrivateCtor.mk✝` is marked as private
+
+⊢ PairWithPrivateCtor
+-/
+#guard_msgs in
+example : PairWithPrivateCtor := by
+  run_tac Lean.Elab.Tactic.liftMetaTactic1 (·.existsIntro (Lean.mkNatLit 1))
+  exact 2

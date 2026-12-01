@@ -392,6 +392,14 @@ public inductive IndWithPrivateSecondCtor where
 public inductive PropWithPrivateCtor : Prop where
   | private intro
 
+public inductive IndexedPrivate : Nat → Type where
+  | private zero : IndexedPrivate 0
+
+public structure PairWithPrivateCtor where
+  private mk ::
+  x : Nat
+  y : Nat
+
 #check (by constructor; exact 1 : StructWithPrivateCtor)
 
 /--
@@ -419,7 +427,24 @@ error: Tactic `left` failed: constructor `IndWithPrivateCtors.a✝` is marked as
 #with_exporting
 #check (by constructor; exact 1 : IndWithPrivateFirstCtor)
 
-/-! `backward.privateInPublic` should not warn about a private constructor that is not selected. -/
+/-- info: IndWithPrivateSecondCtor.a 1 : IndWithPrivateSecondCtor -/
+#guard_msgs in
+#with_exporting
+#check (by constructor; exact 1 : IndWithPrivateSecondCtor)
+
+/-! `backward.privateInPublic` warns once when a private constructor is applied, and not when skipped. -/
+
+/--
+warning: Private declaration `StructWithPrivateCtor.mk` accessed publicly; this is allowed only because the `backward.privateInPublic` option is enabled. 
+
+Disable `backward.privateInPublic.warn` to silence this warning.
+---
+info: { x := 1 } : StructWithPrivateCtor
+-/
+#guard_msgs in
+set_option backward.privateInPublic true in
+#with_exporting
+#check (by constructor; exact 1 : StructWithPrivateCtor)
 
 /--
 warning: Tactic `constructor` applied constructor `IndWithPrivateSecondCtor.a`, but `IndWithPrivateSecondCtor.b` also matches the goal.

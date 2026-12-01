@@ -61,6 +61,14 @@ example (n : Nat) : n = n := by
 builtin_initialize
   register_parser_alias "matchRhsTacticSeq" matchRhs
 
+/--
+`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting
+proof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as
+typed holes.
+-/
+@[builtin_tactic_parser] def showRawTerm := leading_parser
+  "show_raw_term " >> tacticSeq
+
 end Tactic
 end Parser
 end Lean

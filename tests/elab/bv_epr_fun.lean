@@ -62,8 +62,6 @@ example (α : Type) (a b : α) (f : α → α → α) (h1 : ∀ x, f x a = x) (h
 
 -- `f` connects the classes of `a` and `b` without merging them, so `α` is split into two sorts.
 /--
-error: EPR functions are not supported yet: [f]
----
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : α with elements [a]
   [Meta.Tactic.bv.epr] sort 5 : α with elements [b]

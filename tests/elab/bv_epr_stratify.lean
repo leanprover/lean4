@@ -52,8 +52,6 @@ example (α β : Type) (a : α) (b : β) (f : α → α) (g : β → β) (P : α
 
 -- Sort inference splits `α` into the classes of `a` and `b`, which breaks the cycle of `f`.
 /--
-error: EPR functions are not supported yet: [f]
----
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] sort 0 : α with elements [a]
   [Meta.Tactic.bv.epr] sort 1 : α with elements [b]

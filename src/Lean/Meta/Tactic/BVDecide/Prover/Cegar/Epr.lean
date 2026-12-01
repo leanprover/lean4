@@ -11,6 +11,7 @@ import Lean.Meta.Tactic.BVDecide.Prover.Cegar.Function
 import Std.Tactic.BVDecide.EPR.BitVec
 import Std.Tactic.BVDecide.Bitblast.Substitute
 import Lean.Meta.Tactic.BVDecide.EPR.InstSets
+import Lean.Util.ForEachExprWhere
 
 /-!
 This module contains the implementation of EPR handling via MBQI.
@@ -23,12 +24,13 @@ open Std.Tactic.BVDecide
 namespace Cegar
 
 /--
-A Z3 style projection of a predicate argument onto the values of its instantiation set. Values in
-`values` are mapped to themselves, all other values are mapped to `elseValue`, which is in `values`.
+A Z3 style projection of an argument of a predicate or function onto the values of its instantiation
+set. Values in `values` are mapped to themselves, all other values are mapped to `elseValue`, which is
+in `values`.
 -/
 structure Projection where
   /--
-  All values of the inst set for the predicate application position this projection applies to.
+  All values of the inst set for the argument position this projection applies to.
   -/
   values : Array BVExpr.PackedBitVec
   /--
@@ -39,10 +41,42 @@ structure Projection where
 def mkEqConst (atom : (w : Nat) × BVExpr w) (val : BVExpr.PackedBitVec) : BVLogicalExpr :=
   if h : val.w = atom.1 then .literal (.eq atom.2 (.const (h ▸ val.bv))) else unreachable!
 
+/--
+Produce a reified expression equivalent to `proj arg = input`.
+-/
+def mkInputCheck (proj? : Option Projection) (arg : (w : Nat) × BVExpr w)
+    (input : BVExpr.PackedBitVec) : BVLogicalExpr :=
+  match proj? with
+  | none => mkEqConst arg input
+  | some proj =>
+    if h : proj.elseValue.w = input.w then
+      let memInstSet := .not <| proj.values.foldl (init := .const true) fun acc normalVal =>
+        .and acc (.not <| mkEqConst arg normalVal)
+      let defaultCheck := mkEqConst arg input
+      let projectedCheck := .const <| (proj.elseValue.bv.cast h) == input.bv
+      -- if arg ∈ instSet then arg == input else elseValue == input
+      .ite memInstSet defaultCheck projectedCheck
+    else
+      unreachable!
+
+/--
+Produce a reified expression equivalent to `∀ i, input[i] = proj arg[i]`
+-/
+def mkInputsCheck (proj : Array (Option Projection)) (args : Array ((w : Nat) × BVExpr w))
+    (inputs : Array BVExpr.PackedBitVec) : BVLogicalExpr := Id.run do
+  let mut check := .const true
+  for h : idx in 0...args.size do
+    check := .and check (mkInputCheck proj[idx]! args[idx] inputs[idx]!)
+  return check
+
 namespace FunModel
 
--- TODO: potentially constant fold in here
-def completion (model : FunModel) (pred : EprTemplate.PredAtom) (proj : Nat → Option Projection) :
+/--
+Given a `model` and a `pred`icate application, as well as potential `proj`ections on the
+`pred`'s arguments, we compute a total predicate consistent with the current model, applied to these
+the arguments of `pred`, using projections on arguments as available.
+-/
+def predCompletion (model : FunModel) (pred : EprTemplate.PredAtom) (proj : Array (Option Projection)) :
     BVLogicalExpr := Id.run do
   -- Predicates that only occur below quantifiers have no entry yet.
   let entry := model.model[(⟨pred.pattern⟩ : Sym.ExprPtr)]?.getD {}
@@ -54,36 +88,33 @@ def completion (model : FunModel) (pred : EprTemplate.PredAtom) (proj : Nat → 
     else if output.bv.toNat == 1 then
       oneCount := oneCount + 1
 
-  let mut projs := #[]
-  for projIdx in 0...pred.args.size do
-    match proj projIdx with
-    | none => projs := projs.push mkEqConst
-    | some projDescr =>
-      projs := projs.push fun arg input =>
-        if h1 : projDescr.elseValue.w = input.w then
-          let memInstSet := .not <| projDescr.values.foldl (init := .const true) fun acc normalVal =>
-            .and acc (.not <| mkEqConst arg normalVal)
-          let defaultCheck := mkEqConst arg input
-          let projectedCheck := .const <| (projDescr.elseValue.bv.cast h1) == input.bv
-          -- if arg ∈ instSet then arg == input else elseValue == input
-          .ite memInstSet defaultCheck projectedCheck
-        else
-          unreachable!
-
   let defaultValue := if zeroCount ≤ oneCount then true else false
   let mut completedPred := .const false
   for ⟨input, ⟨output, _⟩⟩ in entry.map do
     if (output.bv.toNat == 1) == defaultValue then continue
-    let mut isInput : BVLogicalExpr := .const true
-    for h : argIdx in 0...pred.args.size do
-      let arg := pred.args[argIdx]
-      let inputVal := input[argIdx]!
-      let projFn := projs[argIdx]!
-      let guard := projFn arg inputVal
-      isInput := .and isInput guard
-    completedPred := .or completedPred isInput
+    completedPred := .or completedPred (mkInputsCheck proj pred.args input)
   completedPred := if defaultValue == true then .not completedPred else completedPred
   return completedPred
+
+/--
+Given a `model` and a `func`tion application, as well as potential `proj`ections on the
+`func`'s arguments, we compute a predicate that specifies the application to be equal to a total
+function consistent with the current model.
+-/
+def funCompletion (model : FunModel) (func : EprTemplate.FunApp) (proj : Array (Option Projection))
+    (default : BVExpr.PackedBitVec) : BVLogicalExpr := Id.run do
+  -- Functions that only occur below quantifiers have no entry yet.
+  let entry := model.model[(⟨func.pattern⟩ : Sym.ExprPtr)]?.getD {}
+  let mut counts : Std.HashMap BVExpr.PackedBitVec Nat := {}
+  for (_, (output, _)) in entry.map do
+    counts := counts.alter output (some <| ·.getD 0 + 1)
+  let (elseValue, _) := counts.fold (init := (default, 0)) fun (best, bestCount) value count =>
+    if count > bestCount then (value, count) else (best, bestCount)
+  let mut completion := mkEqConst func.atom elseValue
+  for (inputs, (output, _)) in entry.map do
+    if output == elseValue then continue
+    completion := .ite (mkInputsCheck proj func.args inputs) (mkEqConst func.atom output) completion
+  return completion
 
 end FunModel
 
@@ -135,12 +166,12 @@ structure RoundInstSetInfo where
   else? : Option BVExpr.PackedBitVec := none
 
 /--
-The projection of argument `idx` of the EPR predicate `pred` in the round described by `round`, if
-any.
+The projection of argument `idx` of the EPR predicate or function `f` in the round described by
+`round`, if any.
 -/
 def Projection.of? (instSets : EPR.InstSets) (round : Std.HashMap Nat RoundInstSetInfo)
-    (pred : Expr) (idx : Nat) : Option Projection := do
-  let root ← instSets.posRoot[(pred, idx)]?
+    (f : Expr) (idx : Nat) : Option Projection := do
+  let root ← instSets.posRoot[(f, idx)]?
   let cls ← round[root]?
   return { values := cls.values, elseValue := ← cls.else? }
 
@@ -203,6 +234,15 @@ def mkAssumption (type : Expr) : Sym.SymM Normalize.Hyp := do
 
 namespace EprTemplate
 
+def reifyArgs (args : Array Expr) (mask : Array Bool) :
+    LemmaM (Option (Array ((w : Nat) × BVExpr w))) := do
+  let mut reified := #[]
+  for arg in args, m in mask do
+    unless m do continue
+    let some arg ← ReifiedBVExpr.of arg | return none
+    reified := reified.push ⟨arg.width, arg.bvExpr⟩
+  return some reified
+
 /--
 Collect the `Bool` UF atoms registered while reifying the template. Their patterns are the keys of
 the same predicates in the `FunModel` of the main problem.
@@ -217,15 +257,32 @@ def collectPredAtoms : ReifyM (Std.HashMap Nat EprTemplate.PredAtom) := do
     unless lemmas.isEmpty do continue
     predAtoms := predAtoms.insert atomNumber { pred? := (EPR.toBvPredApp? funAtom.funExpr).map (·.1), pattern, args }
   return predAtoms
-where
-  reifyArgs (args : Array Expr) (mask : Array Bool) :
-      LemmaM (Option (Array ((w : Nat) × BVExpr w))) := do
-    let mut reified := #[]
-    for arg in args, m in mask do
-      unless m do continue
-      let some arg ← ReifiedBVExpr.of arg | return none
-      reified := reified.push ⟨arg.width, arg.bvExpr⟩
-    return some reified
+
+/--
+Collect the applications of EPR functions in the reified `body`. Their patterns are the keys of the
+same functions in the `FunModel` of the main problem.
+-/
+def collectFunApps (funInfo : Std.HashMap Expr EPR.FunInfo) (body : Expr) :
+    ReifyM (Array EprTemplate.FunApp) := do
+  let visit : StateRefT (Std.HashSet Expr) ReifyM Unit :=
+    body.forEachWhere (EPR.toBvFunApp? · |>.isSome) fun e => modify (·.insert e)
+  let (_, occurring) ← visit.run {}
+  if occurring.isEmpty then return #[]
+  let funState := (← get).theoryState.funState
+  let mut funApps := #[]
+  for funAtom in funState.atoms, mask in funState.masks, pattern in funState.patterns do
+    let expr := funAtom.funExpr
+    unless occurring.contains expr do continue
+    let some (f, _) := EPR.toBvFunApp? expr | continue
+    let some info := funInfo[f]? | throwError m!"Unknown EPR function {f}, this is a bug."
+    -- Lemmas should've already been collected in the reified body
+    let (reified?, _) ← LemmaM.run do
+      let some atom ← ReifiedBVExpr.of expr | return none
+      let some args ← reifyArgs expr.getAppArgs mask | return none
+      return some ((⟨atom.width, atom.bvExpr⟩ : (w : Nat) × BVExpr w), args)
+    let some (atom, args) := reified? | throwError m!"Failed to reify EPR function application {expr}"
+    funApps := funApps.push { expr, fn := f, atom, pattern, args, sort := info.resultSort }
+  return funApps
 
 /--
 Instantiate each quantified fact with `instConsts` and reify the bounds of the `instConsts` together
@@ -253,7 +310,8 @@ def build : CegarM EprTemplate :=
               | throwError m!"Failed to reify MBQI constant {instConst}"
             return (⟨reified.width, reified.bvExpr⟩ : (w : Nat) × BVExpr w)
         return atoms
-      quants := quants.push { fact, instConsts, instConstAtoms, exprs }
+      let funApps ← SubsolverT.liftReifyM <| collectFunApps eprProblem.funInfo negatedBody
+      quants := quants.push { fact, instConsts, instConstAtoms, exprs, funApps }
     let predAtoms ← SubsolverT.liftReifyM collectPredAtoms
     return { reifyState := ← SubsolverT.getReifyState, quants, predAtoms }
 where
@@ -279,7 +337,7 @@ structure Substitution where
   -/
   funModel : FunModel
   /--
-  The projection of argument `idx` of the EPR predicate `pred` as `proj pred idx`.
+  The projection of argument `idx` of the EPR predicate or function `f` as `proj f idx`.
   -/
   proj : Expr → Nat → Option Projection
 
@@ -300,7 +358,8 @@ instance : AtomSubstitution Substitution where
     for this predicate application already.
     -/
     guard <| !s.cex.exprCex.contains expr
-    return s.funModel.completion atom fun idx => atom.pred?.bind (s.proj · idx)
+    let projs := atom.args.mapIdx fun idx _ => atom.pred?.bind (s.proj · idx)
+    return s.funModel.predCompletion atom projs
 
 end EprTemplate
 
@@ -458,14 +517,28 @@ end EprM
 
 def checkModel (template : EprTemplate) : EprM Unit := do
   let funModel := (← getThe CegarM.State).theoryState.funState.currentModel
-  let { round, cex, .. } ← read
+  let { round, cex, sorts, .. } ← read
   let subst : EprTemplate.Substitution :=
     { template, cex, funModel, proj := Projection.of? (← getInstSets) round }
-  let exprs := BVLogicalExpr.substituteAll subst (template.quants.flatMap (·.exprs))
+  let quantExprs := template.quants.map fun quant => Id.run do
+    let mut exprs := quant.exprs
+    for app in quant.funApps do
+      -- Applications that have a concrete value in this particular model are substituted directly.
+      if cex.exprCex.contains app.expr then continue
+      /-
+      Unlike predicates we do not substitute in the completed functions directly. This is necessary
+      as the reified BitVec language does not support mutual recursion between the Bool and BitVec
+      fragment of the language. Thus, we instead push a constraint that fully specifies each
+      application.
+      -/
+      let projs := app.args.mapIdx fun idx _ => subst.proj app.fn idx
+      exprs := exprs.push <| funModel.funCompletion app projs sorts[app.sort]!.values[0]!
+    return exprs
+  let exprs := BVLogicalExpr.substituteAll subst quantExprs.flatten
   let mut offset := 0
   for h : idx in 0...template.quants.size do
     let quant := template.quants[idx]
-    let next := offset + quant.exprs.size
+    let next := offset + quantExprs[idx]!.size
     EprM.checkQuant idx quant exprs[offset...next].toArray
     offset := next
 
@@ -563,8 +636,7 @@ def introduceElements (hyp : EPR.BvQuantifiedFact) (args : Array EPR.IntroducedE
   let problem := (← getThe BVDecide.State).theoryState.eprState.problem
   let mut bounds := #[]
   for template in hyp.introductionTemplates do
-    let elem := template.instantiate args
-    let elem := { elem with bv := ← Sym.shareCommon elem.bv }
+    let elem ← template.instantiate args
     if EPR.isIntroduced (← getIntroduced) template.sort elem.bv then continue
     trace[Meta.Tactic.bv.epr] m!"New element: {elem.display}"
     CegarM.modifyTheoryState fun s =>
@@ -582,6 +654,7 @@ public def checkEpr (cex : CegarM.CounterExample) : CegarM Bool :=
   withTraceNode `Meta.Tactic.bv (fun _ => return m!"EPR MBQI") do
   let config := (← CegarM.getTacticContext).config
   unless config.epr do return false
+  if !config.uf then throwError m!"bv_decide's EPR support also requires enabling its UF support."
   let introduced ← getIntroduced
   let instSets ← getInstSets
   if config.eprProjections then

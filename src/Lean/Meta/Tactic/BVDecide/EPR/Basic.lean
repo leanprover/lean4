@@ -248,7 +248,8 @@ public structure SegmentDescr where
   universe before being able to compute the encoding. During compilation to `Segment` this is turned
   into `Segment.encode`.
   -/
-  encodeTemplate : BvUniverse → (liftMem : Expr → Expr → Expr) → Expr → Option EncodedTerm
+  encodeTemplate : BvUniverse → (liftMem : Expr → Expr → Expr) →
+    Sym.SymM ((encodeArg : Expr → Option EncodedTerm) → Expr → Option EncodedTerm)
   deriving Inhabited
 
 /--
@@ -275,8 +276,10 @@ public structure Segment extends SegmentDescr where
   liftIdxProof : Nat → Expr → Expr → Nat × Expr
   /--
   Try to encode an element of this segment to its `BitVec` encoding.
+  `encodeArg` can be used to recursively encode other subterms that might occur as arguments within
+  the target term.
   -/
-  encode : Expr → Option EncodedTerm
+  encode : (encodeArg : Expr → Option EncodedTerm) → Expr → Option EncodedTerm
   deriving Inhabited
 
 /--
@@ -371,9 +374,11 @@ public def BvSortInfo.mkIdxProof? (info : BvSortInfo) (e : Expr) : Option (Nat �
 
 /--
 Try to encode an element of this sort into its BitVec representation.
+`encodeArg` is used to recursively encode other subterms that might occur as arguments within `e`.
 -/
-public def BvSortInfo.encode? (info : BvSortInfo) (e : Expr) : Option EncodedTerm := do
-  (← info.segmentOf? e).encode e
+public def BvSortInfo.encode? (info : BvSortInfo) (encodeArg : Expr → Option EncodedTerm)
+    (e : Expr) : Option EncodedTerm := do
+  (← info.segmentOf? e).encode encodeArg e
 
 /--
 A proof of `info.mkInImage (info.appToBv e)` from a proof of `e ∈ elemList`.
@@ -441,6 +446,9 @@ public def insert (elems : IntroducedElements) (elem : IntroducedElement) : Intr
   else
     { elems := elems.elems.push elem, index := elems.index.insert elem.bv elems.elems.size }
 
+public def contains (elems : IntroducedElements) (elem : IntroducedElement) : Bool :=
+  elems.index.contains elem.bv
+
 public def get? (elems : IntroducedElements) (bv : Expr) : Option IntroducedElement := do
   return elems.elems[← elems.index[bv]?]!
 
@@ -498,10 +506,10 @@ public structure IntroductionTemplate where
 The element that an instance of the fact with `args` introduces.
 -/
 public def IntroductionTemplate.instantiate (template : IntroductionTemplate)
-    (args : Array IntroducedElement) : IntroducedElement :=
-  let bv := template.bv.beta (args.map (·.bv))
+    (args : Array IntroducedElement) : Sym.SymM IntroducedElement := do
+  let bv ← Sym.shareCommon <| template.bv.beta (args.map (·.bv))
   let imageProof := template.imageProof.beta (args.map (·.bv) ++ args.map (·.imageProof))
-  { bv, imageProof, display := bv }
+  return { bv, imageProof, display := bv }
 
 /--
 A `BitVec` encoded quantified fact in a many-sorted EPR problem.
@@ -539,6 +547,10 @@ public structure EprBvProblem where
   Information about the predicates participating in the problem, as well as their BitVec encoding.
   -/
   predInfo : Std.HashMap Expr BvPredInfo := {}
+  /--
+  Information about the functions participating in the problem.
+  -/
+  funInfo : Std.HashMap Expr FunInfo := {}
   /--
   The ground facts participating in the problem. All encoded as `BitVec` facts.
   -/

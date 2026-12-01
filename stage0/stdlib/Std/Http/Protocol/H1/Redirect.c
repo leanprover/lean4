@@ -1338,7 +1338,6 @@ if (v___x_393_ == 0)
 {
 lean_object* v___x_394_; lean_object* v___x_395_; 
 v___x_394_ = lean_array_uget_borrowed(v_as_384_, v_i_385_);
-lean_inc(v___x_394_);
 v___x_395_ = l_Std_Http_Header_Connection_parse(v___x_394_);
 if (lean_obj_tag(v___x_395_) == 0)
 {

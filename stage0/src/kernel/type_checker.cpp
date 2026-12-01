@@ -458,6 +458,14 @@ static bool is_let_fvar(local_ctx const & lctx, expr const & e) {
     If `cheap == true`, then we don't perform delta-reduction when reducing major premise of recursors and projections.
     We also do not cache results. */
 expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
+    return whnf_core_cached(e, cheap_rec, cheap_proj, true);
+}
+
+/* Each reduction step below ends in a tail call whose result is also the result of `e`. Only the
+   first term of such a chain (`cache = true`) is looked up and gets a cache entry: the
+   intermediate terms are fresh, large and practically never cached already, and keeping them
+   would retain them until the end of the declaration. */
+expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool cache) {
     scope_rec_depth guard;
     check_system("type checker: whnf", /* do_check_interrupted */ true);
 
@@ -468,7 +476,7 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
     case expr_kind::Lit:
         return e;
     case expr_kind::MData:
-        return whnf_core(mdata_expr(e), cheap_rec, cheap_proj);
+        return whnf_core_cached(mdata_expr(e), cheap_rec, cheap_proj, cache);
     case expr_kind::FVar:
         if (is_let_fvar(m_lctx, e))
             break;
@@ -479,10 +487,11 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
         break;
     }
 
-    // check cache
-    auto it = m_st->m_whnf_core.find(e);
-    if (it != m_st->m_whnf_core.end())
-        return it->second;
+    if (cache) {
+        auto it = m_st->m_whnf_core.find(e);
+        if (it != m_st->m_whnf_core.end())
+            return it->second;
+    }
 
     // do the actual work
     expr r;
@@ -495,7 +504,7 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
         return whnf_fvar(e, cheap_rec, cheap_proj);
     case expr_kind::Proj: {
         if (auto m = reduce_proj(e, cheap_rec, cheap_proj))
-            r = whnf_core(*m, cheap_rec, cheap_proj);
+            r = whnf_core_cached(*m, cheap_rec, cheap_proj, false);
         else
             r = e;
         break;
@@ -512,8 +521,8 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
                 m++;
             }
             lean_assert(m <= num_args);
-            r = whnf_core(mk_rev_app(instantiate(binding_body(f), m, args.data() + (num_args - m)), num_args - m, args.data()),
-                          cheap_rec, cheap_proj);
+            r = whnf_core_cached(mk_rev_app(instantiate(binding_body(f), m, args.data() + (num_args - m)), num_args - m, args.data()),
+                                 cheap_rec, cheap_proj, false);
         } else if (f == f0) {
             if (auto r = reduce_recursor(e, cheap_rec, cheap_proj)) {
                 if (m_diag) {
@@ -522,21 +531,21 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
                         m_diag->record_unfold(const_name(f));
                 }
                 /* iota-reduction and quotient reduction rules */
-                return whnf_core(*r, cheap_rec, cheap_proj);
+                return whnf_core_cached(*r, cheap_rec, cheap_proj, false);
             } else {
                 return e;
             }
         } else {
-            r = whnf_core(mk_rev_app(f, args.size(), args.data()), cheap_rec, cheap_proj);
+            r = whnf_core_cached(mk_rev_app(f, args.size(), args.data()), cheap_rec, cheap_proj, false);
         }
         break;
     }
     case expr_kind::Let:
-        r = whnf_core(instantiate(let_body(e), let_value(e)), cheap_rec, cheap_proj);
+        r = whnf_core_cached(instantiate(let_body(e), let_value(e)), cheap_rec, cheap_proj, false);
         break;
     }
 
-    if (!cheap_rec && !cheap_proj) {
+    if (cache && !cheap_rec && !cheap_proj) {
         m_st->m_whnf_core.insert(mk_pair(e, r));
     }
     return r;
@@ -1156,15 +1165,54 @@ lbool type_checker::try_string_lit_expansion(expr const & t, expr const & s) {
     return try_string_lit_expansion_core(s, t);
 }
 
-/* Return `true` if the types of the given expressions is an inductive datatype with an inductive datatype with a single constructor with no fields. */
+/** Takes a type of the form `A1 -> ... -> An-> I As`, checks that `I` is a (non-recursive) structure, and that each (instantiated) fields is itself either a proposition or a unit-like type*/
+bool type_checker::is_unit_like(expr const & t) {
+    buffer<expr> args;
+    buffer<expr> fvars;
+    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+
+    expr I = whnf(t);
+    // If type is an arrow-type, we check if the final codomain is unit-like
+    while (is_pi(I)) {
+        expr hd = binding_domain(I);
+        expr x  = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(I), hd, binding_info(I));
+        fvars.push_back(x);
+        I       = whnf(instantiate(binding_body(I), x));
+    }
+    I = get_app_args(I, args);
+    if (!is_constant(I))
+        return false;
+    name I_name = const_name(I);
+    // same check as in try_eta_struct_core
+    if (!is_non_rec_structure(env(), I_name))
+        return false;
+    name ctor_name = head(env().get(I_name).to_inductive_val().get_cnstrs());
+    constant_val ctor_val = env().get(ctor_name).to_constructor_val().to_constant_val();
+    expr ctor_ty = ctor_val.get_type();
+    ctor_ty = instantiate_lparams(ctor_ty, ctor_val.get_lparams(), const_levels(I));
+    // `I` is a structure, and in particular has no indices. Furthermore, it is a type, so `args.size() = I_val.nparams()`
+    for (unsigned i = 0; i < args.size(); i++)
+        ctor_ty = binding_body(ctor_ty);
+    ctor_ty = instantiate_rev(ctor_ty, args.size(), args.data());
+    // Check that every field (read, every domain) of the constructor are themselves unit-like
+    while (is_pi(ctor_ty)) {
+        expr hd = binding_domain(ctor_ty);
+        if (!is_prop(hd) && !is_unit_like(hd))
+            return false;
+        expr x  = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(ctor_ty), hd, binding_info(ctor_ty));
+        fvars.push_back(x);
+        ctor_ty = whnf(instantiate(binding_body(ctor_ty), x));
+    }
+    return true;
+}
+
+/*
+  Return `true` if the types of the given expressions is a structure-like inductive datatype
+  with a single constructor for which all fields are unit-like or Prop types,
+  or a dependent arrow for which the final codomain is unit-like. */
 bool type_checker::is_def_eq_unit_like(expr const & t, expr const & s) {
     expr t_type = whnf(infer_type(t));
-    expr I = get_app_fn(t_type);
-    if (!is_constant(I) || !is_non_rec_structure(env(), const_name(I)))
-        return false;
-    name ctor_name = head(env().get(const_name(I)).to_inductive_val().get_cnstrs());
-    constructor_val ctor_val = env().get(ctor_name).to_constructor_val();
-    if (ctor_val.get_nfields() != 0)
+    if (!is_unit_like(t_type))
         return false;
     return is_def_eq_core(t_type, infer_type(s));
 }

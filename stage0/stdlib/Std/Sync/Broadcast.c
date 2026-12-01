@@ -17431,7 +17431,7 @@ v_a_5274_ = lean_ctor_get(v_a_5264_, 0);
 lean_inc(v_a_5274_);
 lean_dec_ref_known(v_a_5264_, 1);
 v___x_5275_ = lean_unsigned_to_nat(0u);
-v___x_5276_ = 0;
+v___x_5276_ = 1;
 v___x_5277_ = lean_task_map(v___f_5252_, v_a_5274_, v___x_5275_, v___x_5276_);
 v___x_5278_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_5278_, 0, v___x_5277_);

@@ -402,7 +402,6 @@ v___x_150_ = lean_elab_environment_to_kernel_env(v_a_148_);
 v___x_151_ = ((lean_object*)(l_checkExport___closed__11));
 v___x_152_ = l_List_foldl___at___00checkExport_spec__0(v_constMap_149_, v___x_151_);
 v___x_153_ = l_Lean_Kernel_Environment_replay(v___x_152_, v___x_150_);
-lean_dec_ref(v___x_152_);
 if (lean_obj_tag(v___x_153_) == 0)
 {
 lean_object* v_a_154_; lean_object* v___x_155_; lean_object* v___x_156_; 

@@ -94,7 +94,7 @@ open Meta Lean.Meta.Grind
     if let some goal ← liftGrindM <| solve goal then
       let params := (← read).params
       let result ← liftGrindM do mkResult params (some goal)
-      throwError "`finish` failed\n{← result.toMessageData}"
+      throwError (← result.toErrorMessageData `finish)
     else
       replaceMainGoal []
 
@@ -233,6 +233,9 @@ where
       (id : TSyntax `ident)
       (minIndexable : Bool) : GrindTacticM (Array EMatchTheorem) := do
     let declName ← realizeGlobalConstNoOverloadWithInfo id
+    -- Definitions are unfolded, acting on occurrences that are already in the goal.
+    unless (← isDefn? declName).isSome do
+      Linter.checkDeprecatedAt id declName
     let kind ← if let some mod := mod? then Grind.getAttrKindCore mod else pure .infer
     match kind with
     | .ematch .user =>
@@ -247,7 +250,8 @@ where
       elabEMatchTheorem declName kind minIndexable
     | .infer =>
       let goal ← getMainGoal
-      let thms := goal.ematch.thmMap.find (.decl declName)
+      -- Registered theorems are reused only if they match the requested `!` modifier.
+      let thms := goal.ematch.thmMap.find (.decl declName) |>.filter (·.minIndexable == minIndexable)
       if thms.isEmpty then
         elabEMatchTheorem declName (.default false) minIndexable
       else
@@ -501,9 +505,11 @@ where
   let `(grind| tactic%$tacticTk =>%$arr $seq:tacticSeq) := stx | throwUnsupportedSyntax
   let goal ← getMainGoal
   let recover := (← read).recover
-  discard <| Tactic.run goal.mvarId <| withCaseRef arr seq <| Tactic.closeUsingOrAdmit
-    <| Tactic.withTacticInfoContext (mkNullNode #[tacticTk, arr])
-    <| Tactic.withRecover recover <| evalTactic seq
+  -- `withRecover` must enclose `closeUsingOrAdmit`, which admits the goal on failure only when
+  -- recovery is enabled; `Tactic.run` alone starts with recovery enabled.
+  discard <| Tactic.run goal.mvarId <| Tactic.withRecover recover <| withCaseRef arr seq
+    <| Tactic.closeUsingOrAdmit <| Tactic.withTacticInfoContext (mkNullNode #[tacticTk, arr])
+    <| evalTactic seq
   replaceMainGoal []
 
 @[builtin_grind_tactic «first»] partial def evalFirst : GrindTactic := fun stx => do

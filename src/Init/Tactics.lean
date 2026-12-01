@@ -662,6 +662,8 @@ macro (name := rwaAtLegacyLocation) (priority := low) "rwa " rws:rwRuleSeq
 
 deprecated_syntax Lean.Parser.Tactic.rwaAtLegacyLocation
   "use `rw [...] at ... <;> assumption` instead" (since := "2026-08-27")
+  | `(tactic| rwa $rws:rwRuleSeq $loc:location) =>
+    `(tactic| rw $rws:rwRuleSeq $loc:location <;> assumption)
 
 /--
 The `injection` tactic is based on the fact that constructors of inductive data
@@ -1429,10 +1431,13 @@ structure DecideConfig where
   This is more efficient, since the default mode reduces twice (once in the elaborator and again in the kernel),
   however kernel reduction ignores transparency settings. -/
   kernel : Bool := false
-  /-- If true (default: false), then uses the native code compiler to evaluate the `Decidable` instance,
-  admitting the result via an axiom. This can be significantly more efficient,
-  but it is at the cost of increasing the trusted code base, namely the Lean compiler
-  and all definitions with an `@[implemented_by]` attribute.
+  /-- If true (default: false), then evaluates the `Decidable` instance like `#eval` does,
+  using compiled code that follows `@[implemented_by]` and `@[extern]` implementations,
+  and asserts the result as a new axiom. This axiom shows up in `#print axioms` for the proof
+  and everything depending on it, and makes `lake comparator` and `lake check` fail on them.
+  Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
+  This can be significantly more efficient than reduction, at the cost of trusting the Lean compiler
+  and all `@[implemented_by]` and `@[extern]` implementations involved.
   The instance is only evaluated once. The `native_decide` tactic is a synonym for `decide +native`. -/
   native : Bool := false
   /-- If true (default: true), then when preprocessing the goal, do zeta reduction to attempt to eliminate free variables. -/
@@ -1444,8 +1449,8 @@ structure DecideConfig where
 
 /--
 `decide` attempts to prove the main goal (with target type `p`) by synthesizing an instance of `Decidable p`
-and then reducing that instance to evaluate the truth value of `p`.
-If it reduces to `isTrue h`, then `h` is a proof of `p` that closes the goal.
+and then reducing `decide p`, the `Bool` stored in that instance, to evaluate the truth value of `p`.
+If it reduces to `true`, then `of_decide_eq_true` turns this into a proof of `p` that closes the goal.
 
 The target is not allowed to contain local variables or metavariables.
 If there are local variables, you can first try using the `revert` tactic with these local variables to move them into the target,
@@ -1459,15 +1464,20 @@ Options:
 - `decide +kernel` uses kernel for reduction instead of the elaborator.
   It has two key properties: (1) since it uses the kernel, it ignores transparency and can unfold everything,
   and (2) it reduces the `Decidable` instance only once instead of twice.
-- `decide +native` uses the native code compiler (`#eval`) to evaluate the `Decidable` instance,
-  admitting the result via an axiom.
-  This can be significantly more efficient than using reduction, but it is at the cost of increasing the size
-  of the trusted code base.
-  Namely, it depends on the correctness of the Lean compiler and all definitions with an `@[implemented_by]` attribute.
+- `decide +native` evaluates the `Decidable` instance like `#eval` does,
+  using compiled code that follows `@[implemented_by]` and `@[extern]` implementations,
+  and asserts the result as a new axiom.
+  This axiom shows up in `#print axioms` for the proof and everything depending on it,
+  and makes `lake comparator` and `lake check` fail on them.
+  Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
+  This can be significantly more efficient than using reduction, at the cost of trusting
+  the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved,
+  including those introduced by `unsafe` terms.
   Like with `+kernel`, the `Decidable` instance is evaluated only once.
 
 Limitation: In the default mode or `+kernel` mode, since `decide` uses reduction to evaluate the term,
-`Decidable` instances defined by well-founded recursion might not work because evaluating them requires reducing proofs.
+`Decidable` instances that rely on well-founded recursion might not work: such definitions are irreducible
+by default, and evaluating them requires reducing proofs of well-foundedness.
 Reduction can also get stuck on `Decidable` instances with `Eq.rec` terms.
 These can appear in instances defined using tactics (such as `rw` and `simp`).
 To avoid this, create such instances using definitions such as `decidable_of_iff` instead.
@@ -1483,7 +1493,7 @@ Trying to prove a false proposition:
 ```lean
 example : 1 ≠ 1 := by decide
 /-
-tactic 'decide' proved that the proposition
+Tactic `decide` proved that the proposition
   1 ≠ 1
 is false
 -/
@@ -1496,11 +1506,12 @@ opaque unknownProp : Prop
 open scoped Classical in
 example : unknownProp := by decide
 /-
-tactic 'decide' failed for proposition
-  unknownProp
-since its 'Decidable' instance reduced to
+Tactic `decide` failed to reduce
+  @decide unknownProp (Classical.propDecidable unknownProp)
+to `true` or `false`.
+
+After unfolding the instance `Classical.propDecidable`, reduction got stuck at
   Classical.choice ⋯
-rather than to the 'isTrue' constructor.
 -/
 ```
 
@@ -1517,15 +1528,21 @@ syntax (name := decide) "decide" optConfig : tactic
 /--
 `native_decide` is a synonym for `decide +native`.
 It will attempt to prove a goal of type `p` by synthesizing an instance
-of `Decidable p` and then evaluating it to `isTrue ..`. Unlike `decide`, this
-uses `#eval` to evaluate the decidability instance.
+of `Decidable p` and then evaluating `decide p` to `true`. Unlike `decide`, this
+evaluates the instance like `#eval` does, using compiled code that follows
+`@[implemented_by]` and `@[extern]` implementations, and asserts the result as a new axiom.
+This axiom shows up in `#print axioms` for the proof and everything depending on it,
+and makes `lake comparator` and `lake check` fail on them.
+Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
 
-This should be used with care because it adds the entire lean compiler to the trusted
-part, and a new axiom will show up in `#print axioms` for theorems using
-this method or anything that transitively depends on them. Nevertheless, because it is
-compiled, this can be significantly more efficient than using `decide`, and for very
-large computations this is one way to run external programs and trust the result.
+This should be used with care because it trusts the Lean compiler and all
+`@[implemented_by]` and `@[extern]` implementations involved, including those introduced by
+`unsafe` terms, in addition to the kernel.
+Nevertheless, because it is compiled, this can be significantly more efficient than using
+`decide`, and for very large computations this is one way to run external programs and trust
+the result.
 ```lean
+set_option trustEvalAsAxioms true in
 example : (List.range 1000).length = 1000 := by native_decide
 ```
 -/
@@ -1958,7 +1975,8 @@ the `bv.ac_nf` option.
 `bv_decide types [T₁, ..., Tₙ]` restricts the analysis of structures and enum inductives to
 `T₁, ..., Tₙ`, treating all other ones as opaque variables.
 
-Note: `bv_decide` trusts the correctness of the code generator and adds a axioms asserting its result.
+Note: `bv_decide` trusts the correctness of the code generator and adds axioms asserting its
+result. Proofs using it are rejected by `lake comparator` and `lake check`.
 
 Note: include `import Std.Tactic.BVDecide`
 -/
@@ -1978,6 +1996,14 @@ Run the normalization procedure of `bv_decide` only. Sometimes this is enough to
 Note: include `import Std.Tactic.BVDecide`
 -/
 syntax (name := bvNormalize) "bv_normalize" optConfig (bvTypes)? : tactic
+
+/--
+Extract the EPR (effectively propositional first order logic) components out of the goal and try
+to solve with a decision procedure for EPR.
+
+Note: include `import Std.Tactic.BVDecide`
+-/
+syntax (name := epr) "epr" optConfig : tactic
 
 /--
 `massumption` is like `assumption`, but operating on a stateful `Std.Do.SPred` goal.
@@ -2482,7 +2508,7 @@ vcgen [...] invariants
 | _ => I2
 ```
 
-`vcgen` has two further clauses.
+`vcgen` has three further clauses.
 
 ```
 vcgen until f a _ c
@@ -2509,6 +2535,18 @@ vcgen frames
 carries `s.2 = 7` past the call, and `vcgen` proves that `mkFreshNat` preserves it. The named binders
 are in scope in the frame, bound to the matched arguments.
 
+```
+vcgen simp [Nat.add_assoc, h]
+```
+adds theorems to the simp set of `vcgen`. `vcgen` rewrites the hypotheses it introduces, the state
+arguments of the program and the verification conditions with the theorems tagged
+`@[vcgen_simp]`, the theorems of the clause, and the evaluation of ground terms such as `41 + 1`
+and `"x" = "y"`. An argument is a theorem or definition name, a local hypothesis, a proof term, or
+`*` for every local hypothesis. A theorem with hypotheses, such as
+`wrap_of_lt (h : n < 2 ^ w) : wrap w n = n`, rewrites only if the same simplification proves each
+hypothesis.
+`vcgen -simp` turns this simplification off.
+
 ### Invariant suggestions
 
 `vcgen [...] invariants?` warns that invariant suggestions are not available in `vcgen` and that
@@ -2516,6 +2554,12 @@ the keyword is slated for removal. Alternatives after `invariants?` elaborate li
 -/
 macro (name := vcgenMacro) (priority:=low) "vcgen" : tactic =>
   Macro.throwError "to use `vcgen`, please include `import Std.WP`"
+
+/-- The triple notation `⦃ P ⦄ x ⦃ Q ⦄` outside `open Std.WP`. -/
+macro:60 (name := tripleNotationMacro) (priority := low)
+    "⦃ " term " ⦄ " term " ⦃ " term (("; " term))? " ⦄" : term =>
+  Macro.throwError
+    "to use the triple notation `⦃ P ⦄ x ⦃ Q ⦄`, please include `import Std.WP` and `open Std.WP`"
 
 /--
 `cbv` performs simplification that closely mimics call-by-value evaluation.

@@ -20,7 +20,9 @@ public import Lean.Meta.Tactic.BVDecide.Normalize.TypeAnalysis
 public import Lean.Meta.Tactic.BVDecide.Normalize.ShortCircuit
 public import Lean.Meta.Tactic.BVDecide.Normalize.Reduction
 public import Lean.Meta.Tactic.BVDecide.Normalize.CollectHyps
+public import Lean.Meta.Tactic.BVDecide.EPR.Pass
 import Lean.Meta.Sym.Util
+import Lean.Meta.Sym.AbstractS
 import Lean.Meta.Sym.Intro
 import Lean.Meta.Sym.Grind
 import Lean.Meta.Tactic.Grind.BVDecide.Types
@@ -62,6 +64,56 @@ def withCaches (x : PreProcessM α) : PreProcessM α := do
     discard <| PreProcessM.withGrindGoal <| Grind.BVDecide.setCaches (← PreProcessM.getCaches)
   return res
 
+structure RewrittenProp where
+  type : Expr
+  type' : Expr
+  proof? : Option Expr
+
+/--
+We run rewriting on the EPR quantifiers once ahead of time so we do not re-normalize them during
+MBQI over and over again. We only normalize the body and keep the `InImage` hypotheses as they are,
+i.e. go from
+```
+∀ (v₁ ... vₙ), InImage v₁ → ... → InImage vₙ → body v₁ ... vₙ
+```
+to
+```
+∀ (v₁ ... vₙ), InImage v₁ → ... → InImage vₙ → normalized_body v₁ ... vₙ = true
+```
+The `InImage` hypotheses never reach the solver, they are merely an encoding artifact.
+-/
+public def normalizeEprQuantifiers : PreProcessM Unit := do
+  let problem := (← get).eprBvProblem
+  if problem.quantifiedFacts.isEmpty then return
+  withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"Normalizing quantified facts") do
+    let facts ← withRewriteRules fun dsimpMethods dsimpConfig simpMethods simpConfig => do
+      let rewrite (type : Expr) : PreProcessM RewrittenProp := do
+        let hyp ← PreProcessM.dsimpHyp .rewrite dsimpMethods dsimpConfig
+          { name := .anonymous, type, value := type, source := .epr }
+        match ← PreProcessM.simpExpr .rewrite simpMethods simpConfig hyp.type with
+        | .rfl .. => return { type := hyp.type, type' := hyp.type, proof? := none }
+        | .step type' proof .. => return { type := hyp.type, type', proof? := some proof }
+      problem.quantifiedFacts.filterMapM (normalizeEprFact rewrite)
+    modify fun s => { s with eprBvProblem := { problem with quantifiedFacts := facts } }
+where
+  normalizeEprFact (rewrite : Expr → PreProcessM RewrittenProp) (fact : EPR.QuantifiedFact) :
+      PreProcessM (Option EPR.QuantifiedFact) := do
+    let n := fact.boundSorts.size
+    forallBoundedTelescope fact.hyp.type (some (2 * n)) fun xs body => do
+      assert! xs.size == 2 * n
+      let body ← rewrite (← Sym.shareCommon body)
+      if body.type'.isTrue then return none
+      let type ← Sym.mkForallFVarsS xs body.type'
+      let proof := mkAppN fact.hyp.value xs
+      let proof :=
+        match body.proof? with
+        | some bodyProof => mkApp4 (mkConst ``Eq.mp [0]) body.type body.type' bodyProof proof
+        | none => proof
+      let proof ← mkLambdaFVars xs proof
+      trace[Meta.Tactic.bv.epr] m!"normalized quantified fact: {type}"
+      return some { fact with hyp := { fact.hyp with type, value := proof } }
+
+
 public def bvNormalize (hyps? : Option (Array Hyp) := none) : PreProcessM Bool := do
   withTraceNode `Meta.Tactic.bv (fun _ => return "Preprocessing goal") do
     if let some hyps := hyps? then
@@ -82,6 +134,9 @@ where
       if ← typeAnalysisPass.run then return true
 
     if ← reductionPass.run then return true
+
+    if cfg.epr then
+      if ← EPR.eprDetectPass.run then return true
 
     /-
     There is a tension between the structures and enums pass at play:

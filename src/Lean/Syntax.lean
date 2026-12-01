@@ -245,6 +245,22 @@ partial def hasIdent (id : Name) : Syntax → Bool
 @[inline] def rewriteBottomUp (fn : Syntax → Syntax) (stx : Syntax) : Syntax :=
   Id.run <| stx.rewriteBottomUpM (pure <| fn ·)
 
+/--
+Erases the macro scopes that syntax quotations add to identifiers, e.g. so that syntax built by a
+quotation can be suggested as source text. Identifiers created from a name that already had macro
+scopes, such as an inaccessible name in a proof state, keep them.
+-/
+def eraseQuoteMacroScopes (stx : Syntax) : Syntax :=
+  stx.rewriteBottomUp fun
+    | ident info rawVal val preresolved =>
+      -- Quotations keep the identifier as written as its raw value, while identifiers created from
+      -- a name with macro scopes contain them (`x._@...`) in their raw value
+      if rawVal.contains '@' then
+        ident info rawVal val preresolved
+      else
+        ident info rawVal val.eraseMacroScopes preresolved
+    | stx => stx
+
 private def updateInfo : SourceInfo → String.Pos.Raw → String.Pos.Raw → SourceInfo
   | SourceInfo.original lead pos trail endPos, leadStart, trailStop =>
     SourceInfo.original { lead with startPos := leadStart } pos { trail with stopPos := trailStop } endPos
@@ -343,10 +359,7 @@ def identComponents? (stx : Syntax) (nFields? : Option Nat := none) : Option (Li
   where
     nameComps (n : Name) (nFields? : Option Nat) : List Name :=
       if let some nFields := nFields? then
-        let nameComps := n.components
-        let nPrefix := nameComps.length - nFields
-        let namePrefix := nameComps.take nPrefix |>.foldl (init := Name.anonymous) fun acc n => acc ++ n
-        namePrefix :: nameComps.drop nPrefix
+        n.dropLastComponents nFields :: (n.revIter.take nFields).toListRev
       else
         n.components
 
@@ -378,10 +391,7 @@ def identComponents (stx : Syntax) (nFields? : Option Nat := none) : List Syntax
   where
     nameComps (n : Name) (nFields? : Option Nat) : List Name :=
       if let some nFields := nFields? then
-        let nameComps := n.components
-        let nPrefix := nameComps.length - nFields
-        let namePrefix := nameComps.take nPrefix |>.foldl (init := Name.anonymous) fun acc n => acc ++ n
-        namePrefix :: nameComps.drop nPrefix
+        n.dropLastComponents nFields :: (n.revIter.take nFields).toListRev
       else
         n.components
 

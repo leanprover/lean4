@@ -267,7 +267,8 @@ private def Internal.Meta.toString (n : Name) (escape := true) : String :=
 
 end ToString
 
-private def hasNum : Name → Bool
+/-- Returns true if the name has any numeric components. -/
+def hasNum : Name → Bool
   | anonymous => false
   | num ..    => true
   | str p ..  => hasNum p
@@ -555,6 +556,14 @@ def getTrailingSize (stx : Syntax) : Nat :=
   | _ => 0
 
 /--
+Finds the leading whitespace substring of the first `SourceInfo` from the front of `stx`.
+If no `SourceInfo` can be found or the first `SourceInfo` from the front of `stx` contains
+no leading whitespace, the result is `none`.
+-/
+def getLeading? (stx : Syntax) : Option Substring.Raw :=
+  stx.getHeadInfo.getLeading?
+
+/--
 Finds the trailing whitespace substring of the first `SourceInfo` from the back of `stx`.
 If no `SourceInfo` can be found or the first `SourceInfo` from the back of `stx` contains
 no trailing whitespace, the result is `none`.
@@ -673,6 +682,9 @@ end Syntax
 /--
   Expand macros in the given syntax.
   A node with kind `k` is visited only if `p k` is true.
+
+  To elaborate the expansion in `TermElabM`, use `Lean.Elab.Term.expandMacrosReportingDeprecated`
+  instead, which also reports deprecated syntax.
 
   Note that the default value for `p` returns false for `by ...` nodes.
   This is a "hack". The tactic framework abuses the macro system to implement extensible tactics.
@@ -1241,7 +1253,7 @@ hierarchical, and the string is split at the dots (`'.'`).
 def _root_.Substring.Raw.toName (s : Substring.Raw) : Name :=
   match splitNameLitAux s [] with
   | [] => .anonymous
-  | comps => comps.foldr (init := Name.anonymous)
+  | comps => comps.toArray.foldr (init := Name.anonymous)
     fun comp n =>
       let comp := Substring.Raw.Internal.toString comp
       if isIdBeginEscape (String.Internal.front comp) then

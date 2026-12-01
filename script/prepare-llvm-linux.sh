@@ -68,6 +68,9 @@ echo -n " -DLEAN_STANDALONE=ON -DCADICAL_USE_LEANC_LINKER_FLAGS=ON"
 echo -n " -DCMAKE_CXX_COMPILER=$PWD/llvm-host/bin/clang++ -DLEAN_CXX_STDLIB='-Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic'"
 # these should also be used for cadical, so do not use `LEAN_EXTRA_CXX_FLAGS` here
 echo -n " -DCMAKE_CXX_FLAGS='--sysroot $PWD/llvm -idirafter $GLIBC_DEV/include ${EXTRA_FLAGS:-}'"
+# C code (the SQLite binding) needs the same glibc headers. The copy of clang in stage1 that compiles
+# it also lacks the builtin headers of clang, such as `stdarg.h`.
+echo -n " -DCMAKE_C_FLAGS='--sysroot $PWD/llvm -resource-dir $(ls -d $PWD/llvm/lib/clang/* | head -1) -idirafter $GLIBC_DEV/include ${EXTRA_FLAGS:-}'"
 # the above does not include linker flags which will be added below based on context, so skip the
 # generic check by cmake
 echo -n " -DCMAKE_C_COMPILER_WORKS=1 -DCMAKE_CXX_COMPILER_WORKS=1"

@@ -13,7 +13,6 @@ import Init.Data.String.Search
 import Init.System.IO
 import Std.Internal.Parsec.String
 import Lean.Data.Json.Parser
-import Init.While
 
 /-!
 # Reader for the Lean 4 NDJSON export format
@@ -50,9 +49,6 @@ def hexDecode? (s : String) : Option ByteArray := do
 
 structure State where
   stream : IO.FS.Stream
-  /-- Bytes read from `stream` but not yet consumed, starting at `bufPos`. -/
-  buf : ByteArray := .empty
-  bufPos : Nat := 0
   nameMap : Std.HashMap Nat Lean.Name := { (0, .anonymous) }
   levelMap : Std.HashMap Nat Lean.Level := { (0, .zero) }
   exprMap : Std.HashMap Nat Lean.Expr := {}
@@ -68,74 +64,6 @@ def M.run (x : M α) (stream : IO.FS.Stream) : IO (α × State) := do
 @[inline]
 def fail (msg : String) : M α :=
   throw (.userError msg)
-
-/--
-Whether `b` contains a JSON `\\u` escape of an unpaired UTF-16 surrogate. `Json.parse` would
-silently replace it by U+FFFD.
--/
-def hasLoneSurrogateEscape (b : ByteArray) : Bool :=
-  go 0
-where
-  hexDigit (c : UInt8) : Option Nat :=
-    if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then some (c - '0'.toUInt8).toNat
-    else if 'a'.toUInt8 ≤ c && c ≤ 'f'.toUInt8 then some (c - 'a'.toUInt8 + 10).toNat
-    else if 'A'.toUInt8 ≤ c && c ≤ 'F'.toUInt8 then some (c - 'A'.toUInt8 + 10).toNat
-    else none
-  /-- The value of a `\\uXXXX` escape starting at `i`. -/
-  uEscape (i : Nat) : Option Nat := do
-    guard (b[i]? == some '\\'.toUInt8 && b[i+1]? == some 'u'.toUInt8)
-    let d₁ ← hexDigit (← b[i+2]?); let d₂ ← hexDigit (← b[i+3]?)
-    let d₃ ← hexDigit (← b[i+4]?); let d₄ ← hexDigit (← b[i+5]?)
-    return ((d₁ * 16 + d₂) * 16 + d₃) * 16 + d₄
-  go (i : Nat) : Bool :=
-    if h : i < b.size then
-      if b[i] != '\\'.toUInt8 then
-        go (i + 1)
-      else if let some v := uEscape i then
-        if 0xD800 ≤ v && v < 0xDC00 then
-          match uEscape (i + 6) with
-          | some w => if 0xDC00 ≤ w && w < 0xE000 then go (i + 12) else true
-          | none => true
-        else if 0xDC00 ≤ v && v < 0xE000 then
-          true
-        else
-          go (i + 6)
-      else
-        go (i + 2)
-    else
-      false
-  termination_by b.size - i
-
-/--
-Reads the next line, including its terminating newline, or `""` at the end of the input. Unlike
-`IO.FS.Stream.getLine`, which replaces invalid UTF-8 by U+FFFD, it fails on invalid UTF-8, and on
-escapes of unpaired surrogates: string literals in an export must be valid Unicode.
--/
-partial def readLine : M String := do
-  -- take the buffer out of the state so that appending to it does not copy
-  let (buf, pos) ← modifyGet fun st => ((st.buf, st.bufPos), { st with buf := .empty, bufPos := 0 })
-  let (buf, start, stop) ← go buf pos pos
-  modify fun st => { st with buf, bufPos := stop }
-  decode (buf.extract start stop)
-where
-  /-- Finds the end of the line starting at `start`, having scanned up to `i` already. -/
-  go (buf : ByteArray) (start i : Nat) : M (ByteArray × Nat × Nat) := do
-    let i := findNewline buf i
-    if i < buf.size then return (buf, start, i + 1)
-    let chunk ← (← get).stream.read 65536
-    if chunk.isEmpty then return (buf, start, buf.size)
-    -- drop the consumed lines, so that the buffer only holds the current one
-    let buf := if start > 0 then buf.extract start buf.size else buf
-    go (buf ++ chunk) 0 (i - start)
-  findNewline (buf : ByteArray) (i : Nat) : Nat :=
-    if h : i < buf.size then
-      if buf[i] == '\n'.toUInt8 then i else findNewline buf (i + 1)
-    else
-      i
-  decode (bytes : ByteArray) : M String := do
-    let some line := String.fromUTF8? bytes | fail "Invalid UTF-8 in input"
-    if hasLoneSurrogateEscape bytes then fail "Escaped unpaired surrogate in input"
-    return line
 
 @[inline]
 def getName (nidx : Nat) : M Lean.Name := do
@@ -594,13 +522,13 @@ partial def parseItems : M Unit :=
   go
 where
   go : M Unit := do
-    let line ← readLine
+    let line ← (← get).stream.getLine
     unless line.isEmpty do
       parseItem line
       go
 
 def parseMdata : M Unit := do
-  let _line ← readLine
+  let _line ← (← get).stream.getLine
 
 def parseFile : M Unit := do
   parseMdata

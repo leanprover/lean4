@@ -70,7 +70,7 @@ public structure FunModel where
 A quantified EPR fact prepared for MBQI.
 -/
 public structure EprTemplate.Quant where
-  fact : EPR.QuantifiedFact
+  fact : EPR.BvQuantifiedFact
   /--
   The instantiation constants used to build the "skolem instance" of `fact`.
   -/
@@ -181,6 +181,13 @@ public structure EprState where
   The reified quantifiers for MBQI, built at the first MBQI round.
   -/
   template : Option Cegar.EprTemplate := none
+  /--
+  The elements of each sort that have been introduced into the problem so far.
+  During the first MBQI round we initialize this set with all ground values already present in the
+  initial problem. After the initialization we may update it as new instances of quantifiers are
+  added.
+  -/
+  introduced : Option (Std.HashMap EPR.SortId EPR.IntroducedElements) := none
 
 /--
 State carried around by our theory solvers.

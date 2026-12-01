@@ -95,20 +95,6 @@ public structure QuantifiedFact where
   boundSorts : Array SortId
   deriving Inhabited
 
-namespace QuantifiedFact
-
-/--
-The body of a `BitVec` encoded fact with its quantified variables instantiated by the `BitVec`
-expressions `args`.
--/
-public def instantiateBody (fact : QuantifiedFact) (args : Array Expr) : Expr :=
-  let type := fact.hyp.type.getForallBodyMaxDepth fact.boundSorts.size |>.instantiateRev args
-  let body := type.getForallBodyMaxDepth fact.boundSorts.size
-  assert! !body.hasLooseBVars
-  body
-
-end QuantifiedFact
-
 /--
 A many-sorted EPR problem.
 -/
@@ -209,6 +195,15 @@ Apply `inImage` to `bv`
 public def BvSortInfo.mkInImage (info : BvSortInfo) (bv : Expr) : Expr := mkApp info.inImage bv
 
 /--
+A proof of `info.mkGuard bv` from a proof of `info.mkInImage bv`.
+-/
+public def BvSortInfo.mkGuardProof (info : BvSortInfo) (bv imageProof : Expr) : Expr :=
+  mkApp8
+    (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.ult_of_inImage [info.level])
+    info.type (toExpr info.width) info.elemList info.elemListLt info.cardExpr info.elemListLength
+    bv imageProof
+
+/--
 A proof of `info.mkInImage (info.appToBv e)` from a proof of `e ∈ elemList`.
 -/
 public def BvSortInfo.mkImageProof (info : BvSortInfo) (e memProof : Expr) : Expr :=
@@ -224,10 +219,137 @@ public def BvSortInfo.mkDecodeProof (info : BvSortInfo) (e memProof : Expr) : Ex
     (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toSortAux_toBvAux_eq_of_mem [info.level])
     info.type (toExpr info.width) info.elemList info.elemListLt info.default e memProof
 
+/--
+An element of a sort that has already been introduced into a `BitVec` encoded problem.
+-/
+public structure IntroducedElement where
+  /--
+  The `BitVec` encoding of the element. MBQI identifies the element by this expression.
+  -/
+  bv : Expr
+  /--
+  A proof that `bv` is the encoding of an element of the sort, as stated by `BvSortInfo.mkInImage`.
+  -/
+  imageProof : Expr
+  /--
+  The element itself, used to refer to it in traces.
+  -/
+  display : Expr
+  deriving Inhabited
+
+/--
+The elements of a sort that have been introduced into a `BitVec` encoded problem so far.
+We distinguish between elements that are hypothetically members of a sort and ones that actually
+occur in the problem so far (i.e. have been introduced).
+
+Counter models for quantifiers during MBQI need to only check for the ones that have been
+introduced so far. This is acceptable because the ones that have not been mentioned so far
+and are thus unconstrained and may always take arbitrary values.
+
+E.g. a function `f : α → β` means that for all `x : α` `f x` is a member of `β` but that does not
+mean the quantifier check needs to account for all variants of `f x`, even in the non inst-set check.
+In the check constrained by the inst sets these would be ignored anyway.
+-/
+public structure IntroducedElements where
+  /--
+  The elements in the order they were introduced.
+  -/
+  elems : Array IntroducedElement := #[]
+  /--
+  The position in `elems` by `IntroducedElement.bv`.
+  -/
+  index : Std.HashMap Expr Nat := {}
+  deriving Inhabited
+
+namespace IntroducedElements
+
+public def insert (elems : IntroducedElements) (elem : IntroducedElement) : IntroducedElements :=
+  if elems.index.contains elem.bv then
+    elems
+  else
+    { elems := elems.elems.push elem, index := elems.index.insert elem.bv elems.elems.size }
+
+public def get? (elems : IntroducedElements) (bv : Expr) : Option IntroducedElement := do
+  return elems.elems[← elems.index[bv]?]!
+
+end IntroducedElements
+
+/--
+Whether `bv` is the `BitVec` encoding of an introduced element of `sort`.
+-/
+public def isIntroduced (introduced : Std.HashMap SortId IntroducedElements) (sort : SortId)
+    (bv : Expr) : Bool :=
+  introduced[sort]?.any (·.index.contains bv)
+
+/--
+The expression to print for the `BitVec` encoding `bv` of an element of `sort` in traces.
+-/
+public def displayIntroduced (introduced : Std.HashMap SortId IntroducedElements) (sort : SortId)
+    (bv : Expr) : Expr :=
+  match introduced[sort]?.bind (·.get? bv) with
+  | some elem => elem.display
+  | none => bv
+
 public structure BvPredInfo extends PredInfo where
   bvPred : Expr
   eqThm : Expr
   deriving Inhabited
+
+/--
+For every quantified EPR hypothesis we may produce one or more instantiation templates. These are
+necessary to inform us about elements that might've newly been introduced after making an instance.
+Instead of re-iterating over the whole body to identify them we run these partially pre-evaluated
+templates to figure out (a potentially slight overapproximation of) the set of newly introduced sort
+members.
+
+The set might be an overapproximation as further simplification may drop elements again, we accept
+this as we expect it to occur rarely.
+-/
+public structure IntroductionTemplate where
+  /--
+  The sort of the element.
+  -/
+  sort : SortId
+  /--
+  The `BitVec` encoding of the element as a function from the quantified variables of the hypothesis
+  to a `BitVec` value.
+  -/
+  bv : Expr
+  /--
+  The `IntroducedElement.imageProof` as a function from the quantified variables of the hypothesis
+  and proofs of their `InImage` guards.
+  -/
+  imageProof : Expr
+  deriving Inhabited
+
+/--
+The element that an instance of the fact with `args` introduces.
+-/
+public def IntroductionTemplate.instantiate (template : IntroductionTemplate)
+    (args : Array IntroducedElement) : IntroducedElement :=
+  let bv := template.bv.beta (args.map (·.bv))
+  let imageProof := template.imageProof.beta (args.map (·.bv) ++ args.map (·.imageProof))
+  { bv, imageProof, display := bv }
+
+/--
+A `BitVec` encoded quantified fact in a many-sorted EPR problem.
+-/
+public structure BvQuantifiedFact extends QuantifiedFact where
+  /--
+  The introduction that will be filled out upon every instantiation of this quantifier.
+  -/
+  introductionTemplates : Array IntroductionTemplate := #[]
+  deriving Inhabited
+
+namespace BvQuantifiedFact
+
+public def instantiateBody (fact : BvQuantifiedFact) (args : Array Expr) : Expr :=
+  let type := fact.hyp.type.getForallBodyMaxDepth fact.boundSorts.size |>.instantiateRev args
+  let body := type.getForallBodyMaxDepth fact.boundSorts.size
+  assert! !body.hasLooseBVars
+  body
+
+end BvQuantifiedFact
 
 /--
 A BitVec encoded many-sorted EPR problem.
@@ -252,7 +374,7 @@ public structure EprBvProblem where
   /--
   The quantified facts participating in the problem. All encoded as `BitVec` facts.
   -/
-  quantifiedFacts : Array QuantifiedFact := {}
+  quantifiedFacts : Array BvQuantifiedFact := {}
   deriving Inhabited
 
 end Lean.Meta.Tactic.BVDecide.EPR

@@ -69,6 +69,18 @@ public theorem inImage_toBvAux {α : Type u} {w : Nat} (elems : List α) (x : α
     InImage elems (toBvAux elems x : BitVec w) :=
   ⟨x, hx, rfl⟩
 
+/--
+The encodings of the elements of a sort with elements `elems` of size `n` are below `n`.
+-/
+public theorem ult_of_inImage {α : Type u} {w : Nat} (elems : List α) (h : elems.length < 2 ^ w)
+    (n : Nat) (hn : elems.length = n) (v : BitVec w) (hv : InImage elems v) :
+    v.ult (BitVec.ofNat w n) = true := by
+  subst hn
+  let ⟨x, hx, heq⟩ := hv
+  subst heq
+  have := toBvAux_lt_ofNat_length_of_mem h hx
+  simpa [BitVec.lt_def, BitVec.ult] using this
+
 open Classical in
 /--
 Instead of bounding each element by the overall size of the sort we can use the first half of

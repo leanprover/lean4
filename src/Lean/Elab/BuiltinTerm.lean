@@ -248,6 +248,11 @@ def elabScientificLit : TermElab := fun stx expectedType? => do
   | some val => return mkApp (Lean.mkConst ``Char.ofNat) (mkRawNatLit val.toNat)
   | none     => throwIllFormedSyntax
 
+@[builtin_term_elab Parser.Term.byteStr] def elabByteStrLit : TermElab := fun stx _ => do
+  match stx[0].isByteStrLit? with
+  | some val => return .lit (.byteArrayVal val)
+  | none     => throwIllFormedSyntax
+
 @[builtin_term_elab quotedName] def elabQuotedName : TermElab := fun stx _ =>
   match stx[0].isNameLit? with
   | some val => pure $ toExpr val

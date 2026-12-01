@@ -21,15 +21,27 @@ public section
 
 namespace Lean.Expr
 
+/--
+Expands a literal to a constructor application, as the kernel does: a string literal `s` becomes
+`String.ofByteArray b (.proj String 1 s)` where `b` is the byte array literal of its UTF-8 encoding.
+-/
 def toCtorIfLit : Expr → MetaM Expr
   | .lit (.natVal v) =>
     if v == 0 then return mkConst ``Nat.zero
     else return mkApp (mkConst ``Nat.succ) (mkRawNatLit (v-1))
-  | .lit (.strVal v) => do
+  | e@(.lit (.strVal v)) => do
     unless (← Lean.Meta.getConfig).stringLitToCtor do
       throw <| .internal Lean.Meta.stringLitToCtorExceptionId
-    Lean.Meta.whnf (mkApp (mkConst ``String.ofList) (toExpr v.toList))
+    return mkApp2 (mkConst ``String.ofByteArray) (.lit (.byteArrayVal v.toUTF8)) (.proj ``String 1 e)
+  | .lit (.byteArrayVal v) => return byteArrayLitToCtor v
   | e => return e
+where
+  /-- `ByteArray.mk (Array.mk [UInt8.ofNat b₁, …])`, as in the kernel. -/
+  byteArrayLitToCtor (v : ByteArray) : Expr :=
+    let u8 := mkConst ``UInt8
+    let l := v.toList.foldr (init := mkApp (mkConst ``List.nil [0]) u8) fun b l =>
+      mkApp3 (mkConst ``List.cons [0]) u8 (mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit b.toNat)) l
+    mkApp (mkConst ``ByteArray.mk) (mkApp2 (mkConst ``Array.mk [0]) u8 l)
 
 end Lean.Expr
 
@@ -1115,11 +1127,27 @@ def reduceBinNatPred (f : Nat → Nat → Bool) (a b : Expr) : MetaM (Option Exp
   withNatValue b fun b =>
   return toExpr <| f a b
 
+@[inline] def withByteArrayValue (a : Expr) (k : ByteArray → MetaM (Option α)) : MetaM (Option α) := do
+  if !a.hasExprMVar && a.hasFVar then
+    return none
+  let a ← instantiateMVars a
+  if a.hasExprMVar || a.hasFVar then
+    return none
+  match (← whnf a) with
+  | .lit (.byteArrayVal v) => k v
+  | _                      => return none
+
+/--
+Reduces `Nat` operations, as well as `ByteArray.size` and `ByteArray.getAsNat!` on byte array
+literals, mirroring the kernel.
+-/
 def reduceNat? (e : Expr) : MetaM (Option Expr) :=
   match e with
   | .app (.const fn _) a =>
     if fn == ``Nat.succ then
       reduceUnaryNatOp Nat.succ a
+    else if fn == ``ByteArray.size then
+      withByteArrayValue a fun a => return mkRawNatLit a.size
     else
       return none
   | .app (.app (.const fn _) a1) a2 =>
@@ -1138,6 +1166,10 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     | ``Nat.xor  => reduceBinNatOp Nat.xor a1 a2
     | ``Nat.shiftLeft  => reduceShiftLeft a1 a2
     | ``Nat.shiftRight => reduceBinNatOp Nat.shiftRight a1 a2
+    | ``ByteArray.getAsNat! =>
+      withByteArrayValue a1 fun a =>
+      withNatValue a2 fun i =>
+      return mkRawNatLit (if h : i < a.size then a[i].toNat else 0)
     | _ => return none
   | _ =>
     return none

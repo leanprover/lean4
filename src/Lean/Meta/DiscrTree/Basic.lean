@@ -85,6 +85,7 @@ def Key.format : Key → Format
   | .other           => "◾"
   | .lit (.natVal v) => Std.format v
   | .lit (.strVal v) => repr v
+  | .lit (.byteArrayVal v) => repr v
   | .const k _       => Std.format k
   | .proj s i _      => Std.format s ++ "." ++ Std.format i
   | .fvar k _        => Std.format k.name
@@ -154,6 +155,7 @@ where
     | .other => return "<other>"
     | .lit (.natVal v) => return m!"{v}"
     | .lit (.strVal v) => return m!"{v.quote}"
+    | .lit (.byteArrayVal v) => return m!"{v.quote}"
 
   goN (num : Nat) : StateRefT (List Key) CoreM (Array MessageData) := do
     let mut r := #[]

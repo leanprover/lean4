@@ -50,6 +50,8 @@ static expr * g_nat_lor      = nullptr;
 static expr * g_nat_xor      = nullptr;
 static expr * g_nat_shiftLeft  = nullptr;
 static expr * g_nat_shiftRight = nullptr;
+static expr * g_byte_array_size = nullptr;
+static expr * g_byte_array_get_as_nat = nullptr;
 
 type_checker::state::state(environment const & env):
     m_env(env), m_ngen(*g_kernel_fresh) {}
@@ -412,6 +414,8 @@ expr type_checker::whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj) {
 optional<expr> type_checker::reduce_proj_core(expr c, name const & sname, size_t idx) {
     if (is_string_lit(c))
         c = whnf(string_lit_to_constructor(c));
+    else if (is_byte_array_lit(c))
+        c = byte_array_lit_to_constructor(c);
     buffer<expr> args;
     expr const & mk = get_app_args(c, args);
     if (!is_constant(mk))
@@ -670,10 +674,29 @@ template<typename F> optional<expr> type_checker::reduce_bin_nat_pred(F const & 
     return f(v1.raw(), v2.raw()) ? some_expr(mk_bool_true()) : some_expr(mk_bool_false());
 }
 
+optional<expr> type_checker::reduce_byte_array_size(expr const & e) {
+    expr arg = whnf(app_arg(e));
+    if (!is_byte_array_lit(arg)) return none_expr();
+    return some_expr(mk_lit(literal(nat(static_cast<unsigned long long>(lit_value(arg).byte_array_size())))));
+}
+
+optional<expr> type_checker::reduce_byte_array_get_as_nat(expr const & e) {
+    expr arg1 = whnf(app_arg(app_fn(e)));
+    if (!is_byte_array_lit(arg1)) return none_expr();
+    expr arg2 = whnf(app_arg(e));
+    if (!is_nat_lit_ext(arg2)) return none_expr();
+    literal const & ba = lit_value(arg1);
+    nat i = get_nat_val(arg2);
+    if (i.is_small() && i.get_small_value() < ba.byte_array_size())
+        return some_expr(mk_lit(literal(static_cast<unsigned>(ba.byte_array_data()[i.get_small_value()]))));
+    return some_expr(mk_lit(literal(0u)));
+}
+
 optional<expr> type_checker::reduce_nat(expr const & e) {
     size_t nargs = get_app_num_args(e);
     if (nargs == 1) {
         expr const & f = app_fn(e);
+        if (f == *g_byte_array_size) return reduce_byte_array_size(e);
         if (f == *g_nat_succ) {
             expr arg = whnf(app_arg(e));
             if (!is_nat_lit_ext(arg)) return none_expr();
@@ -699,6 +722,7 @@ optional<expr> type_checker::reduce_nat(expr const & e) {
         if (f == *g_nat_xor)  return reduce_bin_nat_op(nat_lxor, e);
         if (f == *g_nat_shiftLeft) return reduce_shiftLeft(e);
         if (f == *g_nat_shiftRight) return reduce_bin_nat_op(lean_nat_shiftr, e);
+        if (f == *g_byte_array_get_as_nat) return reduce_byte_array_get_as_nat(e);
     }
     return none_expr();
 }
@@ -1154,7 +1178,7 @@ static expr * g_string_mk = nullptr;
 
 lbool type_checker::try_string_lit_expansion_core(expr const & t, expr const & s) {
     if (is_string_lit(t) && is_app(s) && app_fn(s) == *g_string_mk) {
-        return to_lbool(is_def_eq_core(whnf(string_lit_to_constructor(t)), s));
+        return to_lbool(is_def_eq_core(whnf(string_lit_to_of_list(t)), s));
     }
     return l_undef;
 }
@@ -1212,6 +1236,11 @@ bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
         if (r != l_undef) return r == l_true;
     }
 
+    /* Must precede `lazy_delta_reduction`, which would unfold `String.ofList` and force comparing
+       its UTF-8 encoding against the literal's bytes. */
+    r = try_string_lit_expansion(t_n, s_n);
+    if (r != l_undef) return r == l_true;
+
     /* NB: `lazy_delta_reduction` updates `t_n` and `s_n` even when returning `l_undef`. */
     r = lazy_delta_reduction(t_n, s_n);
     if (r != l_undef) return r == l_true;
@@ -1245,9 +1274,6 @@ bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
 
     if (try_eta_struct(t_n, s_n))
         return true;
-
-    r = try_string_lit_expansion(t_n, s_n);
-    if (r != l_undef) return r == l_true;
 
     if (is_def_eq_unit_like(t_n, s_n))
         return true;
@@ -1316,6 +1342,8 @@ void initialize_type_checker() {
     g_nat_shiftLeft  = new_persistent_expr_const({"Nat", "shiftLeft"});
     g_nat_shiftRight = new_persistent_expr_const({"Nat", "shiftRight"});
     g_string_mk    = new_persistent_expr_const({"String", "ofList"});
+    g_byte_array_size = new_persistent_expr_const({"ByteArray", "size"});
+    g_byte_array_get_as_nat = new_persistent_expr_const({"ByteArray", "getAsNat!"});
     register_name_generator_prefix(*g_kernel_fresh);
 }
 
@@ -1341,5 +1369,7 @@ void finalize_type_checker() {
     delete g_nat_shiftLeft;
     delete g_nat_shiftRight;
     delete g_string_mk;
+    delete g_byte_array_size;
+    delete g_byte_array_get_as_nat;
 }
 }

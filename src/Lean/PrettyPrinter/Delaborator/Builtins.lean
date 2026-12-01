@@ -1113,6 +1113,8 @@ def delabLit : Delab := do
     else
       return quote n
   | Literal.strVal s => return quote s
+  | Literal.byteArrayVal b =>
+    return ⟨mkNode ``Parser.Term.byteStr #[Syntax.mkLit byteStrLitKind b.quote]⟩
 
 /--
 Core function that delaborates a natural number (an `OfNat.ofNat` literal).

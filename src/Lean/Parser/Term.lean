@@ -255,6 +255,9 @@ def optSemicolon (p : Parser) : Parser :=
   checkPrec maxPrec >> strLit
 @[builtin_term_parser] def char : Parser :=
   checkPrec maxPrec >> charLit
+/-- A byte string literal `b"..."` of type `ByteArray`. -/
+@[builtin_term_parser] def byteStr := leading_parser
+  byteStrLit
 /-- A type universe. `Type ≡ Type 0`, `Type u ≡ Sort (u + 1)`. -/
 @[builtin_term_parser] def type := leading_parser
   "Type" >> optional (checkWsBefore "" >> checkPrec leadPrec >> checkColGt >> levelParser maxPrec)

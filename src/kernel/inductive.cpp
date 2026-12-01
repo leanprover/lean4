@@ -1370,6 +1370,12 @@ static expr * g_string_mk      = nullptr;
 static expr * g_list_cons_char = nullptr;
 static expr * g_list_nil_char  = nullptr;
 static expr * g_char_of_nat    = nullptr;
+static expr * g_string_of_byte_array = nullptr;
+static expr * g_byte_array_mk  = nullptr;
+static expr * g_array_mk_uint8 = nullptr;
+static expr * g_list_cons_uint8 = nullptr;
+static expr * g_list_nil_uint8 = nullptr;
+static expr * g_uint8_of_nat   = nullptr;
 
 expr nat_lit_to_constructor(expr const & e) {
     lean_assert(is_nat_lit(e));
@@ -1381,6 +1387,28 @@ expr nat_lit_to_constructor(expr const & e) {
 }
 
 expr string_lit_to_constructor(expr const & e) {
+    lean_assert(is_string_lit(e));
+    string_ref const & s = lit_value(e).get_string();
+    size_t n = s.num_bytes();
+    object * ba = lean_alloc_sarray(1, n, n);
+    memcpy(lean_sarray_cptr(ba), s.data(), n);
+    return mk_app(*g_string_of_byte_array, mk_lit(literal::mk_byte_array(ba)), mk_proj(name("String"), 1u, e));
+}
+
+expr byte_array_lit_to_constructor(expr const & e) {
+    lean_assert(is_byte_array_lit(e));
+    literal const & l = lit_value(e);
+    uint8 const * d = l.byte_array_data();
+    size_t i = l.byte_array_size();
+    expr r = *g_list_nil_uint8;
+    while (i > 0) {
+        i--;
+        r = mk_app(*g_list_cons_uint8, mk_app(*g_uint8_of_nat, mk_lit(literal(static_cast<unsigned>(d[i])))), r);
+    }
+    return mk_app(*g_byte_array_mk, mk_app(*g_array_mk_uint8, r));
+}
+
+expr string_lit_to_of_list(expr const & e) {
     lean_assert(is_string_lit(e));
     string_ref const & s = lit_value(e).get_string();
     std::vector<unsigned> cs;
@@ -1415,6 +1443,19 @@ void initialize_inductive() {
     mark_persistent(g_list_nil_char->raw());
     g_char_of_nat    = new expr(mk_constant(name{"Char", "ofNat"}));
     mark_persistent(g_char_of_nat->raw());
+    g_string_of_byte_array = new expr(mk_constant(name{"String", "ofByteArray"}));
+    mark_persistent(g_string_of_byte_array->raw());
+    g_byte_array_mk  = new expr(mk_constant(name{"ByteArray", "mk"}));
+    mark_persistent(g_byte_array_mk->raw());
+    expr uint8_type  = mk_constant(name{"UInt8"});
+    g_array_mk_uint8 = new expr(mk_app(mk_constant(name{"Array", "mk"}, {level()}), uint8_type));
+    mark_persistent(g_array_mk_uint8->raw());
+    g_list_cons_uint8 = new expr(mk_app(mk_constant(name{"List", "cons"}, {level()}), uint8_type));
+    mark_persistent(g_list_cons_uint8->raw());
+    g_list_nil_uint8 = new expr(mk_app(mk_constant(name{"List", "nil"}, {level()}), uint8_type));
+    mark_persistent(g_list_nil_uint8->raw());
+    g_uint8_of_nat   = new expr(mk_constant(name{"UInt8", "ofNat"}));
+    mark_persistent(g_uint8_of_nat->raw());
     register_name_generator_prefix(*g_ind_fresh);
     register_name_generator_prefix(*g_nested_fresh);
 }
@@ -1426,6 +1467,12 @@ void finalize_inductive() {
     delete g_nat_succ;
     delete g_nat_zero;
     delete g_string_mk;
+    delete g_string_of_byte_array;
+    delete g_byte_array_mk;
+    delete g_array_mk_uint8;
+    delete g_list_cons_uint8;
+    delete g_list_nil_uint8;
+    delete g_uint8_of_nat;
     delete g_list_cons_char;
     delete g_list_nil_char;
 }

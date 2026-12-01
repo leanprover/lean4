@@ -38,5 +38,21 @@ instance [ToString α] : ToString (Array α) where
 
 instance : ToString ByteArray := ⟨fun bs => bs.toList.toString⟩
 
+/--
+Renders a byte array as a byte string literal such as `b"ab\x00"`. Printable ASCII characters are
+kept, all other bytes are escaped.
+-/
+def ByteArray.quote (bs : ByteArray) : String :=
+  bs.foldl (init := "b\"") (fun s b => s ++ esc b.toNat) |>.push '"'
+where
+  esc (b : Nat) : String :=
+    if b == 34 then "\\\"" else if b == 92 then "\\\\"
+    else if b == 10 then "\\n" else if b == 9 then "\\t" else if b == 13 then "\\r"
+    else if 32 ≤ b && b ≤ 126 then String.singleton (Char.ofNat b)
+    else "\\x" |>.push (Nat.digitChar (b / 16)) |>.push (Nat.digitChar (b % 16))
+
+instance : Repr ByteArray where
+  reprPrec bs _ := ByteArray.quote bs
+
 instance : ToString Int where
   toString := Int.repr

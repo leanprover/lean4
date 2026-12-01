@@ -215,6 +215,12 @@ class budgeted_expr_eq_fn {
             return a.get_nat() == b.get_nat();
         case literal_kind::String:
             return string_eq(a.get_string(), b.get_string());
+        case literal_kind::ByteArray: {
+            if (a.raw() == b.raw()) return true;
+            size_t n = a.byte_array_size();
+            if (n != b.byte_array_size()) return false;
+            return consume(n) && a == b;
+        }
         }
         lean_unreachable(); // LCOV_EXCL_LINE
     }

@@ -13,6 +13,7 @@ import Init.Data.String.Search
 import Init.System.IO
 import Std.Internal.Parsec.String
 import Lean.Data.Json.Parser
+import Init.While
 
 /-!
 # Reader for the Lean 4 NDJSON export format
@@ -34,8 +35,24 @@ namespace Parse
 
 open Std.Internal.Parsec Std.Internal.Parsec.String Lean
 
+/-- Decodes `hexEncode`; only lowercase digits are accepted. -/
+def hexDecode? (s : String) : Option ByteArray := do
+  let digit (c : UInt8) : Option Nat :=
+    if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then some (c - '0'.toUInt8).toNat
+    else if 'a'.toUInt8 ≤ c && c ≤ 'f'.toUInt8 then some (c - 'a'.toUInt8 + 10).toNat
+    else none
+  let cs := s.toUTF8
+  guard (cs.size % 2 == 0)
+  let mut b := ByteArray.emptyWithCapacity (cs.size / 2)
+  for i in [0:cs.size / 2] do
+    b := b.push (UInt8.ofNat (16 * (← digit cs[2*i]!) + (← digit cs[2*i+1]!)))
+  return b
+
 structure State where
   stream : IO.FS.Stream
+  /-- Bytes read from `stream` but not yet consumed, starting at `bufPos`. -/
+  buf : ByteArray := .empty
+  bufPos : Nat := 0
   nameMap : Std.HashMap Nat Lean.Name := { (0, .anonymous) }
   levelMap : Std.HashMap Nat Lean.Level := { (0, .zero) }
   exprMap : Std.HashMap Nat Lean.Expr := {}
@@ -51,6 +68,67 @@ def M.run (x : M α) (stream : IO.FS.Stream) : IO (α × State) := do
 @[inline]
 def fail (msg : String) : M α :=
   throw (.userError msg)
+
+/--
+Whether `b` contains a JSON `\\u` escape of an unpaired UTF-16 surrogate. `Json.parse` would
+silently replace it by U+FFFD.
+-/
+def hasLoneSurrogateEscape (b : ByteArray) : Bool := Id.run do
+  let hexDigit (c : UInt8) : Option Nat :=
+    if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then some (c - '0'.toUInt8).toNat
+    else if 'a'.toUInt8 ≤ c && c ≤ 'f'.toUInt8 then some (c - 'a'.toUInt8 + 10).toNat
+    else if 'A'.toUInt8 ≤ c && c ≤ 'F'.toUInt8 then some (c - 'A'.toUInt8 + 10).toNat
+    else none
+  -- the value of a `\\uXXXX` escape starting at `i`
+  let uEscape (i : Nat) : Option Nat := do
+    guard (b[i]? == some '\\'.toUInt8 && b[i+1]? == some 'u'.toUInt8)
+    let d₁ ← hexDigit (← b[i+2]?); let d₂ ← hexDigit (← b[i+3]?)
+    let d₃ ← hexDigit (← b[i+4]?); let d₄ ← hexDigit (← b[i+5]?)
+    return ((d₁ * 16 + d₂) * 16 + d₃) * 16 + d₄
+  let mut i := 0
+  while i < b.size do
+    if b[i]! != '\\'.toUInt8 then
+      i := i + 1
+    else if let some v := uEscape i then
+      if 0xD800 ≤ v && v < 0xDC00 then
+        let some w := uEscape (i + 6) | return true
+        unless 0xDC00 ≤ w && w < 0xE000 do return true
+        i := i + 12
+      else if 0xDC00 ≤ v && v < 0xE000 then
+        return true
+      else
+        i := i + 6
+    else
+      i := i + 2
+  return false
+
+/--
+Reads the next line, including its terminating newline, or `""` at the end of the input. Unlike
+`IO.FS.Stream.getLine`, which replaces invalid UTF-8 by U+FFFD, it fails on invalid UTF-8, and on
+escapes of unpaired surrogates: string literals in an export must be valid Unicode.
+-/
+partial def readLine : M String := do
+  let st ← get
+  let mut i := st.bufPos
+  while i < st.buf.size && st.buf[i]! != '\n'.toUInt8 do
+    i := i + 1
+  if i < st.buf.size then
+    set { st with bufPos := i + 1 }
+    decode (st.buf.extract st.bufPos (i + 1))
+  else
+    let chunk ← st.stream.read 65536
+    let rest := st.buf.extract st.bufPos st.buf.size
+    if chunk.isEmpty then
+      set { st with buf := .empty, bufPos := 0 }
+      decode rest
+    else
+      set { st with buf := rest ++ chunk, bufPos := 0 }
+      readLine
+where
+  decode (bytes : ByteArray) : M String := do
+    let some line := String.fromUTF8? bytes | fail "Invalid UTF-8 in input"
+    if hasLoneSurrogateEscape bytes then fail "Escaped unpaired surrogate in input"
+    return line
 
 @[inline]
 def getName (nidx : Nat) : M Lean.Name := do
@@ -243,6 +321,11 @@ def parseExprNatLit (json : Json) : M Expr := do
 def parseExprStrLit (json : Json) : M Expr := do
   let .str strVal := json | fail s!"Expr.lit strVal invalid"
   return .lit (.strVal strVal)
+
+def parseExprByteArrayLit (json : Json) : M Expr := do
+  let .str hex := json | fail s!"Expr.lit byteArrayVal invalid"
+  let some b := hexDecode? hex | fail s!"Expr.lit byteArrayVal invalid"
+  return .lit (.byteArrayVal b)
 
 def parseExprMdata (json : Json) : M Expr := do
   let .obj data := json | fail s!"Expr.mdata invalid"
@@ -490,6 +573,7 @@ def parseItem (line : String) : M Unit := do
   | [("ie", .num (idx : Nat)),("proj", data)] =>   addExpr idx <| ← parseExprProj data
   | [("ie", .num (idx : Nat)),("natVal", data)] => addExpr idx <| ← parseExprNatLit data
   | [("ie", .num (idx : Nat)),("strVal", data)] => addExpr idx <| ← parseExprStrLit data
+  | [("ie", .num (idx : Nat)),("byteArrayVal", data)] => addExpr idx <| ← parseExprByteArrayLit data
   | [("ie", .num (idx : Nat)),("mdata", data)] => addExpr idx <| ← parseExprMdata data
   | [("axiom", .obj data)] => parseAxiomInfo data
   | [("def", .obj data)] => parseDefnInfo data
@@ -503,13 +587,13 @@ partial def parseItems : M Unit :=
   go
 where
   go : M Unit := do
-    let line ← (← get).stream.getLine
+    let line ← readLine
     unless line.isEmpty do
       parseItem line
       go
 
 def parseMdata : M Unit := do
-  let _line ← (← get).stream.getLine
+  let _line ← readLine
 
 def parseFile : M Unit := do
   parseMdata

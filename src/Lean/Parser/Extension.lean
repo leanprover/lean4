@@ -32,6 +32,7 @@ builtin_initialize
   registerBuiltinNodeKind numLitKind
   registerBuiltinNodeKind scientificLitKind
   registerBuiltinNodeKind charLitKind
+  registerBuiltinNodeKind byteStrLitKind
   registerBuiltinNodeKind nameLitKind
   registerBuiltinNodeKind fieldIdxKind
   registerBuiltinNodeKind hexnumKind

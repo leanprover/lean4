@@ -89,6 +89,11 @@ def getCharValue? (e : Expr) : OptionT Id Char := do
   let .lit (.natVal n) := n | failure
   return Char.ofNat n
 
+def getByteArrayValue? (e : Expr) : Option ByteArray :=
+  match e with
+  | .lit (.byteArrayVal b) => some b
+  | _ => none
+
 def getStringValue? (e : Expr) : Option String :=
   match e with
   | .lit (.strVal s) => some s

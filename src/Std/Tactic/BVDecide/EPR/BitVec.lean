@@ -33,9 +33,13 @@ open Classical in
 /--
 The translation from a sort of type `α` with elements in `elem` into `BitVec`.
 -/
-public noncomputable def toBvAux {α : Type u} {w : Nat} (elems : List α)
-    (h : elems.length < 2 ^ w) (x : α) : BitVec w :=
-  BitVec.ofNatLT (elems.idxOf x) (lt_of_le_of_lt List.idxOf_le_length h)
+public noncomputable def toBvAux {α : Type u} {w : Nat} (elems : List α) (x : α) : BitVec w :=
+  BitVec.ofNat w (elems.idxOf x)
+
+open Classical in
+theorem toNat_toBvAux {α : Type u} {w : Nat} {elems : List α} (h : elems.length < 2 ^ w) (x : α) :
+    (toBvAux elems x : BitVec w).toNat = elems.idxOf x := by
+  simp [toBvAux, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt List.idxOf_le_length h)]
 
 open Classical in
 /--
@@ -44,7 +48,7 @@ The key theorem for `toBvAux`: Instead of comparing a sort of type `α` in `α` 
 -/
 public theorem eq_eq_toBvAux_eq_of_mem {α : Type u} {w : Nat} (elems : List α)
     (h1 : elems.length < 2 ^ w) (x y : α) (h2 : x ∈ elems) (h3 : y ∈ elems) :
-    (x = y) = (toBvAux elems h1 x = toBvAux elems h1 y) := by
+    (x = y) = ((toBvAux elems x : BitVec w) = toBvAux elems y) := by
   apply propext
   constructor
   · simp +contextual
@@ -54,23 +58,20 @@ public theorem eq_eq_toBvAux_eq_of_mem {α : Type u} {w : Nat} (elems : List α)
     have hx := List.getElem_idxOf (List.idxOf_lt_length_of_mem h2)
     have hy := List.getElem_idxOf (List.idxOf_lt_length_of_mem h3)
     rw [← hx, ← hy]
-    unfold toBvAux at h4
-    simp only [← BitVec.toNat_inj, BitVec.toNat_ofNatLT] at h4
+    simp only [← BitVec.toNat_inj, toNat_toBvAux h1] at h4
     simp [h4]
 
 open Classical in
 theorem toBvAux_eq_length_of_not_mem {elems : List α} (h : elems.length < 2 ^ w) {x : α}
-    (hx : x ∉ elems) : toBvAux elems h x = BitVec.ofNatLT elems.length h := by
-  unfold toBvAux
-  simp [← BitVec.toNat_inj]
+    (hx : x ∉ elems) : toBvAux elems x = BitVec.ofNatLT elems.length h := by
+  simp [← BitVec.toNat_inj, toNat_toBvAux h]
   exact List.idxOf_eq_length hx
 
 open Classical in
 theorem toBvAux_lt_ofNatLT_length_of_mem {w : Nat} {elems : List α}
     (h : elems.length < 2 ^ w) {x : α} (hx : x ∈ elems) :
-    toBvAux elems h x < BitVec.ofNatLT elems.length h := by
-  unfold toBvAux
-  simp only [BitVec.lt_def, BitVec.toNat_ofNatLT]
+    toBvAux elems x < BitVec.ofNatLT elems.length h := by
+  simp only [BitVec.lt_def, BitVec.toNat_ofNatLT, toNat_toBvAux h]
   exact List.idxOf_lt_length_of_mem hx
 
 /--
@@ -79,7 +80,7 @@ encoding. Every element is bound by the overall size of its sort.
 -/
 public theorem toBvAux_lt_ofNat_length_of_mem {α : Type u} {w : Nat} {elems : List α}
     (h : elems.length < 2 ^ w) {x : α} (hx : x ∈ elems) :
-    toBvAux elems h x < BitVec.ofNat w elems.length := by
+    toBvAux elems x < BitVec.ofNat w elems.length := by
   have := toBvAux_lt_ofNatLT_length_of_mem h hx
   simpa [BitVec.ofNatLT_eq_ofNat] using this
 
@@ -89,7 +90,7 @@ is one of them.
 -/
 public theorem mem_of_toBvAux_ult {α : Type u} {w : Nat} {elems : List α} {n : Nat}
     (h : elems.length < 2 ^ w) (hn : elems.length = n) {x : α}
-    (hx : (toBvAux elems h x).ult (BitVec.ofNat w n) = true) : x ∈ elems := by
+    (hx : (toBvAux elems x).ult (BitVec.ofNat w n) = true) : x ∈ elems := by
   subst hn
   apply Classical.byContradiction
   intro hmem
@@ -102,7 +103,7 @@ variables of the sort.
 -/
 public theorem toBvAux_ult_of_mem {α : Type u} {w : Nat} {elems : List α} {n : Nat}
     (h : elems.length < 2 ^ w) (hn : elems.length = n) {x : α} (hx : x ∈ elems) :
-    (toBvAux elems h x).ult (BitVec.ofNat w n) = true := by
+    (toBvAux elems x).ult (BitVec.ofNat w n) = true := by
   subst hn
   have := toBvAux_lt_ofNat_length_of_mem h hx
   simpa [BitVec.lt_def, BitVec.ult] using this
@@ -120,9 +121,9 @@ Paradox style symmetry breaking by saying:
 -/
 public theorem toBvAux_le_ofNat_of_getElem_eq {α : Type u} {w : Nat} {elems : List α}
     (h : elems.length < 2 ^ w) {x : α} {i : Nat} (hi : i < elems.length) (hx : elems[i] = x) :
-    toBvAux elems h x ≤ BitVec.ofNat w i := by
+    toBvAux elems x ≤ BitVec.ofNat w i := by
   have hi' : i < 2 ^ w := Nat.lt_trans hi h
-  simp only [BitVec.le_def, toBvAux, BitVec.toNat_ofNatLT, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi']
+  simp only [BitVec.le_def, toNat_toBvAux h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi']
   subst hx
   apply Classical.byContradiction
   intro hc
@@ -139,10 +140,10 @@ member can have the BitVec representation `i`.
 public theorem toBvAux_ne_of_toBvAux_lt {α : Type u} {w : Nat} {elems : List α}
     (h : elems.length < 2 ^ w)
     {x : α} {i : Nat} (hi : i < elems.length) (hx : elems[i] = x) (y : α) :
-    toBvAux elems h x < BitVec.ofNat w i → toBvAux elems h y ≠ BitVec.ofNat w i := by
+    toBvAux elems x < BitVec.ofNat w i → toBvAux elems y ≠ BitVec.ofNat w i := by
   intro h1 h2
   have hi' : i < 2 ^ w := Nat.lt_trans hi h
-  simp only [BitVec.lt_def, ← BitVec.toNat_inj, toBvAux, BitVec.toNat_ofNatLT, BitVec.toNat_ofNat,
+  simp only [BitVec.lt_def, ← BitVec.toNat_inj, toNat_toBvAux h, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt hi'] at h1 h2
   have hy' : y ∈ elems := by
     apply Classical.byContradiction
@@ -164,9 +165,10 @@ public def toSortAux {α : Type u} {w : Nat} (elems : List α) (default : α) (x
 open Classical in
 theorem toSortAux_toBvAux_eq_of_mem {α : Type u} {w : Nat} (elems : List α) (h : elems.length < 2 ^ w)
     (default : α) {x : α} (hx : x ∈ elems) :
-    toSortAux elems default (toBvAux elems h x) = x := by
-  unfold toSortAux toBvAux
-  simp [List.getElem_idxOf, List.getElem?_eq_getElem (List.idxOf_lt_length_of_mem hx)]
+    toSortAux elems default (toBvAux elems x : BitVec w) = x := by
+  unfold toSortAux
+  simp [toNat_toBvAux h, List.getElem_idxOf,
+    List.getElem?_eq_getElem (List.idxOf_lt_length_of_mem hx)]
 
 meta def toBvPredNames (kind : String) (n : Nat) : Lean.Name × Lean.Name :=
   let pred := Lean.Name.mkSimple ("toBvPred" ++ kind ++ n.toSubscriptString)
@@ -219,7 +221,7 @@ local macro "declare_bv_pred" n:num : command => do
     bvBinders := bvBinders.push <| ← `(bracketedBinder| ($bv : BitVec $w))
     sortArgs := sortArgs.push <| ← `(toSortAux $elems $default $bv)
     xs := xs.push x
-    bvArgs := bvArgs.push <| ← `(toBvAux $elems $h $x)
+    bvArgs := bvArgs.push <| ← `((toBvAux $elems $x : BitVec $w))
   let propPredTy ← sorts.foldrM (fun s acc => `($s → $acc)) (← `(Prop))
   let boolPredTy ← sorts.foldrM (fun s acc => `($s → $acc)) (← `(Bool))
   `(

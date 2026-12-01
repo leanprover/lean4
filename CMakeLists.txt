@@ -51,22 +51,19 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   set(CADICAL_LIB "" CACHE FILEPATH "Path to a static libcadical to link into the Lean libraries")
   set(CADICAL_INCLUDE_DIR "" CACHE PATH "Directory containing cadical.hpp")
   if(NOT (CADICAL AND CADICAL_LIB AND CADICAL_INCLUDE_DIR))
-    set(CADICAL_CXX ${CMAKE_CXX_COMPILER})
     set(CADICAL_EXTRA_CXX_FLAGS "" CACHE STRING "Additional flags used to compile cadical")
     set(CADICAL_CXXFLAGS "${CMAKE_CXX_FLAGS} ${CADICAL_EXTRA_CXX_FLAGS}")
     option(CADICAL_USE_LEANC_LINKER_FLAGS "Link the cadical executable with the leanc linker flags" OFF)
     set(CADICAL_LDFLAGS "")
+    set(CADICAL_BUILD_RPATH "")
     if(CADICAL_USE_LEANC_LINKER_FLAGS)
       string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}/stage1" CADICAL_LDFLAGS "${LEANC_INTERNAL_LINKER_FLAGS}")
       if(CMAKE_SYSTEM_NAME MATCHES "Linux")
         # find the bundled `libc++.so`
-        string(APPEND CADICAL_LDFLAGS " -Wl,-rpath=\\$$ORIGIN/../lib")
+        set(CADICAL_BUILD_RPATH "$ORIGIN/../lib")
       endif()
     endif()
     find_program(CCACHE ccache)
-    if(CCACHE)
-      set(CADICAL_CXX "${CCACHE} ${CADICAL_CXX}")
-    endif()
     # missing stdio locking API on Windows
     if(CMAKE_SYSTEM_NAME MATCHES "Windows")
       string(APPEND CADICAL_CXXFLAGS " -DNUNLOCKED")
@@ -79,20 +76,50 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
       # do not re-export cadical from `libleanshared`
       string(APPEND CADICAL_CXXFLAGS " -fvisibility=hidden")
     endif()
+    FetchContent_Declare(
+      cadical_src
+      GIT_REPOSITORY https://github.com/arminbiere/cadical
+      GIT_TAG rel-3.0.1
+      SOURCE_DIR "${CMAKE_BINARY_DIR}/cadical/src/cadical"
+    )
+    # cadical has no `CMakeLists.txt`, so this only fetches the sources
+    FetchContent_MakeAvailable(cadical_src)
+    set(CADICAL_EXTRA_CACHE_ARGS "")
+    foreach(
+      var
+      CMAKE_TOOLCHAIN_FILE
+      CMAKE_RANLIB
+      CMAKE_OSX_SYSROOT
+      CMAKE_OSX_DEPLOYMENT_TARGET
+      CMAKE_OSX_ARCHITECTURES
+    )
+      if(NOT "${${var}}" STREQUAL "")
+        list(APPEND CADICAL_EXTRA_CACHE_ARGS "-D${var}:STRING=${${var}}")
+      endif()
+    endforeach()
+    if(CCACHE)
+      list(APPEND CADICAL_EXTRA_CACHE_ARGS "-DCMAKE_CXX_COMPILER_LAUNCHER:STRING=${CCACHE}")
+    endif()
     ExternalProject_Add(
       cadical
       PREFIX cadical
-      GIT_REPOSITORY https://github.com/arminbiere/cadical
-      GIT_TAG rel-3.0.1
-      CONFIGURE_COMMAND ""
-      BUILD_COMMAND
-        $(MAKE) -f ${CMAKE_SOURCE_DIR}/src/cadical.mk CMAKE_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}
-        CXX=${CADICAL_CXX} CXXFLAGS=${CADICAL_CXXFLAGS} LDFLAGS=${CADICAL_LDFLAGS} AR=${CMAKE_AR}
-      BUILD_IN_SOURCE ON
+      SOURCE_DIR "${CMAKE_SOURCE_DIR}/src/cmake/cadical"
+      CMAKE_CACHE_ARGS
+        -DCADICAL_SOURCE_DIR:PATH=${cadical_src_SOURCE_DIR}
+        -DCADICAL_OUTPUT_DIR:PATH=${CMAKE_BINARY_DIR}/cadical
+        -DCADICAL_BUILD_RPATH:STRING=${CADICAL_BUILD_RPATH}
+        -DCMAKE_BUILD_TYPE:STRING=
+        -DCMAKE_CXX_COMPILER:FILEPATH=${CMAKE_CXX_COMPILER}
+        -DCMAKE_CXX_FLAGS:STRING=${CADICAL_CXXFLAGS}
+        -DCMAKE_EXE_LINKER_FLAGS:STRING=${CADICAL_LDFLAGS}
+        -DCMAKE_AR:FILEPATH=${CMAKE_AR}
+        ${CADICAL_EXTRA_CACHE_ARGS}
       INSTALL_COMMAND ""
       BUILD_BYPRODUCTS
         ${CMAKE_BINARY_DIR}/cadical/cadical${CMAKE_EXECUTABLE_SUFFIX} ${CMAKE_BINARY_DIR}/cadical/libcadical.a
     )
+    # without a download step, ExternalProject does not notice changes to the sub-project
+    ExternalProject_Add_StepDependencies(cadical configure "${CMAKE_SOURCE_DIR}/src/cmake/cadical/CMakeLists.txt")
     if(NOT CADICAL)
       set(CADICAL ${CMAKE_BINARY_DIR}/cadical/cadical${CMAKE_EXECUTABLE_SUFFIX})
     endif()

@@ -433,7 +433,11 @@ mutual
               return false
       cacheSpec key specDecl.name
       specDecl.saveBase
-      let specDecl ← specDecl.etaExpand
+      -- A declaration with a function result may have a deliberate application boundary.
+      let specDecl ← if getArrowArity decl.type > decl.getArity then
+        pure specDecl
+      else
+        specDecl.etaExpand
       specDecl.saveBase
       let specDecl ← specDecl.simp {}
       let specDecl ← specDecl.simp { etaPoly := true, inlinePartial := true, implementedBy := true }

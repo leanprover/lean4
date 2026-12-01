@@ -38,6 +38,47 @@ def declIsNotUnsafe (declName : Name) : CoreM Bool := do
     else
       return true
 
+private partial def endsInClosure (body : Expr) : CoreM Bool := do
+  match body with
+  | .letE _ _ _ k _ | .mdata _ k => endsInClosure k
+  | .lam .. => return true
+  | .app .. =>
+    let .const name _ := body.getAppFn.consumeMData | return false
+    let some info := (← getEnv).find? name | return false
+    return body.getAppNumArgs < info.type.getForallArity
+  | _ => return false
+
+private partial def hasCapturedSetup (body : Expr) : MetaM Bool := do
+  let .letE name type value k nondep := body.consumeMData | return false
+  if value.isApp && value.hasFVar && k.hasLooseBVar 0 then
+    unless (← Meta.isProp type) || (← Meta.isTypeFormerType type) do
+      return true
+  Meta.withLetDecl name type value (nondep := nondep) fun localLet =>
+    hasCapturedSetup (k.instantiate1 localLet)
+
+/--
+Keep the work between the declaration's parameters and a returned closure in one thunk.
+Force the thunk at the original eta-expanded arity so an unused partial application
+does not run the setup.
+-/
+private def shareClosureSetup? (body : Expr) : MetaM (Option Expr) := do
+  unless body.consumeMData.isLet && (← endsInClosure body) do
+    return none
+  let env ← getEnv
+  unless env.contains ``Thunk.mk && env.contains ``Thunk.get do
+    return none
+  unless ← hasCapturedSetup body do
+    return none
+  -- A nontrivial product keeps the producer's result from becoming a function type
+  -- again during monomorphization, which would let the simplifier eta-expand it.
+  let packed ← Meta.mkAppM ``Prod.mk #[body, mkConst ``Bool.true]
+  let thunk ← Meta.withLocalDeclD `_ (mkConst ``Unit) fun unit => do
+    Meta.mkAppM ``Thunk.mk #[← Meta.mkLambdaFVars #[unit] packed]
+  Meta.withLetDecl `setup (← Meta.inferType thunk) thunk fun thunk => do
+    let packed ← Meta.mkAppM ``Thunk.get #[thunk]
+    let closure ← Meta.etaExpand (← Meta.mkAppM ``Prod.fst #[packed])
+    return some (← Meta.mkLetFVars #[thunk] closure)
+
 /--
 Convert the given declaration from the Lean environment into `Decl`.
 The steps for this are roughly:
@@ -75,10 +116,14 @@ def toDecl (declName : Name) : CompilerM (Decl .pure) := do
     return { name := declName, params, type, value := .extern { entries := [] }, levelParams := info.levelParams, safe, inlineAttr? }
   else
     let some value := info.value? (allowOpaque := true) | throwError "declaration `{.ofConstName declName}` does not have a value"
-    let (type, value) ← Meta.MetaM.run' do
-      let type  ← toLCNFType info.type
-      let value ← Meta.lambdaTelescope value fun xs body => do Meta.mkLambdaFVars xs (← Meta.etaExpand body)
-      return (type, value)
+    let (type, value, sharesClosureSetup) ← Meta.MetaM.run' do
+      let type ← toLCNFType info.type
+      Meta.lambdaTelescope value fun xs body => do
+        -- The generated C entry points use the original eta-expanded calling convention.
+        if safe && !xs.isEmpty && declName != `main && !isExport env declName then
+          if let some body ← shareClosureSetup? body then
+            return (type, ← Meta.mkLambdaFVars xs body, true)
+        return (type, ← Meta.mkLambdaFVars xs (← Meta.etaExpand body), false)
     let code ← toLCNF value type
     let mut decl ← if let .fun decl (.return _) := code then
       eraseFunDecl decl (recursive := false)
@@ -86,7 +131,8 @@ def toDecl (declName : Name) : CompilerM (Decl .pure) := do
     else
       pure { name := declName, params := #[], type, value := .code code, levelParams := info.levelParams, safe, inlineAttr? }
     /- `toLCNF` may eta-reduce simple declarations. -/
-    decl ← decl.etaExpand
+    unless sharesClosureSetup do
+      decl ← decl.etaExpand
     if compiler.ignoreBorrowAnnotation.get (← getOptions) then
       decl := { decl with params := ← decl.params.mapM (·.updateBorrow false) }
     if isExport env decl.name && decl.params.any (·.borrow) then

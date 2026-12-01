@@ -29,7 +29,8 @@ Application over application.
 let g := f a
 g b
 ```
-is simplified to `f a b`.
+is simplified to `f a b`. If `f` is a known declaration that returns a function at
+its LCNF arity, keep a saturated `f a` bound so its result can be shared.
 -/
 def simpAppApp? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) := do
   let .fvar g args := e | failure
@@ -42,6 +43,9 @@ def simpAppApp? (e : LetValue .pure) : OptionT SimpM (LetValue .pure) := do
   | .const declName us args' =>
     /- If `args` is empty then `g` is an alias that is going to be eliminated by `elimVar?` -/
     guard (!args.isEmpty)
+    unless args'.isEmpty do
+      if let some ⟨.pure, f⟩ ← getDecl? declName then
+        guard (args'.size < f.getArity || getArrowArity f.type <= f.getArity)
     return .const declName us (args' ++ args)
   | .erased => return .erased
   | .proj .. | .lit .. => failure

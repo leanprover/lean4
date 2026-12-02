@@ -765,9 +765,8 @@ Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived
 from their Lake content hash and, in a multi-package cache, prefixed by
-the repository or scope. Artifact uploads send `If-None-Match: *`, so the
-bucket rejects an artifact that it already holds, and Lake skips it. The
-mappings file is uploaded to the revision endpoint with a file name derived
+the repository or scope. Lake skips any artifact that the bucket already holds.
+The mappings file is uploaded to the revision endpoint with a file name derived
 from the package's current Git revision (and prefixed by the full scope), and
 replaces any existing file. As such, the command will warn if the work tree
 currently has changes."

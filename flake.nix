@@ -55,12 +55,12 @@
           # Sync version with `OPENSSL_SRC_VERSION` and major version with `openssl@4` in
           # .github/workflows/build-template.yml, and major version with script/prepare-llvm-macos.sh.
           opensslForDist = pkgsDist.stdenv.mkDerivation {
-            name = "openssl-static-4.1.0";
+            name = "openssl-static-4.1.1";
             src = pkgs.fetchFromGitHub {
               owner = "openssl";
               repo = "openssl";
-              rev = "openssl-4.1.0";
-              hash = "sha256-adqRWTdNKPwBnwMnIeFThSoiwc3sZpBX/3AWNpWUeGw=";
+              rev = "openssl-4.1.1";
+              hash = "sha256-t0xDTDPRpaQhKojQPwUFwvlbtKv1zmIoWBfhqNs/URc=";
             };
             nativeBuildInputs = [ pkgsDist.perl ];
             configurePhase = ''

@@ -628,9 +628,24 @@ public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) :
     unless e matches .noFileOrDirectory .. && (← path.pathExists) do
       error (artifactReadFailed tmpPath e)
 
-/-- Uploads a file to an online bucket using the Amazon S3 protocol. -/
+/--
+The `curl` arguments that make the bucket reject an upload of an object that it already holds.
+The bucket answers such an upload with status 412 (Precondition Failed) or 409 (Conflict).
+-/
+def noOverwriteArgs : Array String :=
+  #["-H", "If-None-Match: *"]
+
+/-- Whether the status of an upload with `noOverwriteArgs` shows that the bucket holds the object. -/
+def isAlreadyStored (code : Nat) : Bool :=
+  code == 412 || code == 409
+
+/--
+Uploads a file to an online bucket using the Amazon S3 protocol.
+
+With `overwrite := false`, the upload skips a file that the bucket already holds.
+-/
 def uploadS3
-  (file : FilePath) (contentType : String) (url : String) (key : String)
+  (file : FilePath) (contentType : String) (url : String) (key : String) (overwrite := true)
 : LoggerIO Unit := do
   let out ← captureProc' {
     cmd := ← Internal.getCurl
@@ -639,7 +654,7 @@ def uploadS3
       "--aws-sigv4", "aws:amz:auto:s3", "--user", key,
       "-X", "PUT", "-T", file.toString, url,
       "-H",  s!"Content-Type: {contentType}"
-    ]
+    ] ++ (if overwrite then #[] else noOverwriteArgs)
   }
   match Json.parse out.stderr >>= JsonObject.fromJson? with
   | .ok data =>
@@ -648,7 +663,9 @@ def uploadS3
       | .ok (some code) => return code
       | .ok none => error s!"curl's JSON output did not contain a response code; JSON received:\n{out.stderr}"
       | .error e => error s!"curl's JSON output contained an invalid JSON response code: {e}; JSON received:\n{out.stderr}"
-    unless code == 200 do
+    if !overwrite && isAlreadyStored code then
+      logInfo s!"remote file already exists (status code: {code}); upload skipped"
+    else unless code == 200 do
       error s!"failed to upload artifact, error {code}; received:\n{out.stdout}"
   | .error e =>
     error s!"curl produced invalid JSON output: {e}; received:\n{out.stderr}"
@@ -830,7 +847,7 @@ public def uploadArtifact
   logInfo s!"{caption}uploading artifact {contentHash}\
     \n  local path: {art}\
     \n  remote URL: {url}"
-  uploadS3 art artifactContentType url service.impl.key
+  uploadS3 art artifactContentType url service.impl.key (overwrite := false)
 
 /-! ## Multi-Artifact Transfer -/
 
@@ -936,6 +953,11 @@ partial def monitorTransfer
           | .ok code@200
           | .ok code@201 =>
             handleTransfer i info code out line
+          | .ok code =>
+            if cfg.kind == .put && isAlreadyStored code then
+              handleAlreadyStored i info code
+            else
+              handleFailure i info (retryableStatus (.ok code)) (.ok code) out line
           | code? =>
             handleFailure i info (retryableStatus code?) code? out line
         | _ =>
@@ -1012,6 +1034,12 @@ where
         \n  local path: {path}\
         \n  remote URL: {url}"
       recordSuccess i
+  handleAlreadyStored i info code : StateT TransferState LoggerIO Unit := do
+    logInfo s!"{cfg.remoteCaption}remote artifact {info.hash} already exists \
+      (status code: {code}); upload skipped\
+      \n  local path: {info.path}\
+      \n  remote URL: {info.url}"
+    recordSuccess i
   handleFailure i info retryable code? out line : StateT TransferState LoggerIO Unit := do
     let action := match cfg.kind with | .get => "download" | .put => "upload"
     let mut msg := s!"{cfg.remoteCaption}failed to {action} artifact {info.hash}"
@@ -1064,7 +1092,8 @@ def runTransferAttempt
       h.flush
       return #[
         "-Z", "-X", "PUT", "-L",
-        "-H", s!"Content-Type: {artifactContentType}",
+        "-H", s!"Content-Type: {artifactContentType}"
+      ] ++ noOverwriteArgs ++ #[
         "--aws-sigv4", "aws:amz:auto:s3", "--user", cfg.key,
         "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
       ]

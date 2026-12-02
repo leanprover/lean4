@@ -9,12 +9,12 @@ prelude
 public import LeanExport.Scan.Records
 public import Init.Data.ByteArray.Basic
 import Init.Data.UInt.Lemmas
-import Init.Data.String.Extra
-import Init.Data.String.TakeDrop
-import Init.Data.String.Iterate
+public import Init.Data.String.Extra
+public import Init.Data.String.TakeDrop
+public import Init.Data.String.Iterate
 import Init.Omega
 
-public section
+@[expose] public section
 
 /-!
 # The line scanner for the export format
@@ -32,6 +32,9 @@ against the RFC 8259 grammar `tests/verif/Verif/LeanExport/Json/Text.lean` and t
 strings that are not valid UTF-8 or that escape a lone surrogate are all errors. The error tags and
 positions are the scanner's own diagnostics: the theorems say when a line fails, not how it reports
 it.
+
+The definitions here and in `LeanExport.Scan.Records` are exposed, since they are the subject of
+those proofs.
 
 **Total and first-order.** Every function here is total and explicitly recursive, with no
 `partial`, no `IO` and no local closure; an error is a position and a static tag.

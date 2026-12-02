@@ -1,6 +1,9 @@
+module
+@[expose] public section
+
 inductive type : Type
 | word : type
-deriving Repr, BEq
+deriving DecidableEq, Repr
 
 @[reducible]
 def type.Interp (t : type) : Type :=
@@ -68,8 +71,9 @@ abbrev Pre : List type → Type := fun t => vars type.Interp t → Prop
 
 inductive Body.Wp {t : type} : (b : Body type.Interp Pre FnWp t) →  (Q : type.Interp t → Prop) → Prop
   | ret {Q v} : Q v → Wp (.ret v) Q
-  | call {f x k Q} :
-    f x Q →
+  | call {f x k Q Q'} :
+    f x Q' →
+    (∀ r, Q' r → Wp (k r) Q) →
     Wp (.call f x k) Q
   | letin {t' k Q} {Q' : type.Interp t' → Prop} {argts args op}:
     ((op.Wp argts args Q')) →
@@ -83,8 +87,8 @@ inductive Body.Wp {t : type} : (b : Body type.Interp Pre FnWp t) →  (Q : type.
     l arg →
     Wp (.goto arg l) Q
   | loop {Q} {t_b t_c : List type} {arg body after} (P_c : Pre t_c) (P_b : Pre t_b) :
-    P_c arg →
-    (∀ arg_c, P_c arg_c → Wp ( body P_c P_b arg_c) Q) →
+    Wp ( body P_c P_b arg) Q →
+    (∀ arg_c, P_c arg_c → Wp (@Body.loop type.Interp Pre FnWp t t_c t_b arg_c body after) Q) →
     (∀ arg_b, P_b arg_b → Wp (after arg_b) Q) →
     Wp (@Body.loop type.Interp Pre FnWp t t_c t_b arg body after) Q
 

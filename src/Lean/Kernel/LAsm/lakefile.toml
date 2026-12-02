@@ -1,6 +1,7 @@
 name = "lasm"
-defaultTargets = ["Simple.Semantics"]
+defaultTargets = ["Simple"]
 srcDir = "."
 
 [[lean_lib]]
-name = "Simple.Semantics"
+name = "Simple"
+globs = 'Simple.+'

@@ -272,6 +272,10 @@ and implicit parameters are also converted into new goals.
 -/
 syntax (name := refine') "refine' " term : tactic
 
+deprecated_syntax Lean.Parser.Tactic.refine'
+  "use `refine` instead, writing `?_` for the holes that should become new goals"
+  (since := "2026-12-02")
+
 /-- `exfalso` converts a goal `⊢ tgt` into `⊢ False` by applying `False.elim`. -/
 macro "exfalso" : tactic => `(tactic| refine False.elim ?_)
 
@@ -998,6 +1002,15 @@ macro "refine_lift' " e:term : tactic => `(tactic| focus (refine' no_implicit_la
 macro (name := tacticHave') "have'" c:letConfig d:letDecl : tactic => `(tactic| refine_lift' have $c:letConfig $d:letDecl; ?_)
 /-- Similar to `let`, but using `refine'` -/
 macro "let'" c:letConfig d:letDecl : tactic => `(tactic| refine_lift' let $c:letConfig $d:letDecl; ?_)
+
+deprecated_syntax Lean.Parser.Tactic.«tacticRefine_lift'_» "use `refine_lift` instead"
+  (since := "2026-12-02")
+
+deprecated_syntax Lean.Parser.Tactic.tacticHave' "use `have` instead" (since := "2026-12-02")
+  | `(tactic| have' $c:letConfig $d:letDecl) => `(tactic| have $c:letConfig $d:letDecl)
+
+deprecated_syntax Lean.Parser.Tactic.«tacticLet'__» "use `let` instead" (since := "2026-12-02")
+  | `(tactic| let' $c:letConfig $d:letDecl) => `(tactic| let $c:letConfig $d:letDecl)
 
 /--
 The left hand side of an induction arm, `| foo a b c` or `| @foo a b c`

@@ -1,3 +1,5 @@
+/-! Regression test for #4144: stack overflow in `refine'`. -/
+
 /--
 error: Invalid projection: Type of
   x✝

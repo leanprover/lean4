@@ -32,33 +32,17 @@ It is opt-in via `compiler.postponeCompile` and only meaningful under the module
   Compiler.compiler.postponeCompile.get self.leanOptions.toOptions
 
 /--
-Whether the options make `lean` elaborate at the `.server` level even in a build, where as in the
-language server every import's full IR is loaded.
+Whether elaborating a module with these options needs no IR of its plain imports, so that its build
+must not wait on their `irArts`: it postpones its own code generation and is not elaborated at the
+`.server` level (`Elab.inServer`), where every import's IR is loaded.
 -/
-def elabsInServer (opts : LeanOptions) : Bool :=
-  opts.toOptions.getBool `Elab.inServer
+def elabOnlyImports (isModule : Bool) (opts : LeanOptions) : Bool :=
+  let opts := opts.toOptions
+  isModule && Compiler.compiler.postponeCompile.get opts && !opts.getBool `Elab.inServer
 
-/--
-Fetches the information importers of the module need, including its IR.
-
-The language server needs the IR because it imports at the `.server` level, where every import's
-IR is loaded (see `Lean.importModulesCore`), as does `leanir`. When code generation is postponed,
-only `metaExportInfo` can report it. See also `Module.fetchElabExportInfo`.
--/
-@[inline] def Module.fetchExportInfo (self : Module) : FetchM (Job ModuleMetaExportInfo) :=
-  self.metaExportInfo.fetch
-
-/--
-Fetches the information a plain `import` of the module needs outside the language server when the
-importer postpones its code generation: no IR, so this does not wait on the module's `irArts`.
--/
-def Module.fetchElabExportInfo (self : Module) : FetchM (Job ModuleExportInfo) := do
-  let expInfoJob ← self.exportInfo.fetch
-  (← self.elabArts.fetch).bindM (sync := true) fun arts =>
-  expInfoJob.mapM (sync := true) fun info => do
-    -- keep the `.server` part so that the entry reads as a module system one
-    let some oleanServer := arts.oleanServer? | return info
-    return {info with arts := .ofArrays #[#[arts.olean.path, oleanServer.path]]}
+/-- `elabOnlyImports` for the module being set up. -/
+@[inline] def ModulePreSetup.elabOnly (self : ModulePreSetup) : Bool :=
+  elabOnlyImports self.isModule self.leanOptions
 
 /-! ## Facet Builds
 Build function definitions for a module's builtin facets.
@@ -349,8 +333,9 @@ where
       let existing? := s.find? mod.name
       -- Re-process an existing entry only to widen a module-system entry (`.server` present) with a
       -- newly-required dimension. Otherwise, leave it untouched (nothing new, or a non-module entry).
-      if let some arts := existing? then
-        unless arts.oleanServer?.isSome && (doAll || doMeta) do
+      let input ← (← snap.fetch mod.input).await
+      if existing?.isSome then
+        unless input.header.isModule && (doAll || doMeta) do
           return ← walk snap s allVisited metaVisited q
       let allVisited := if importAll then allVisited.insert mod.name else allVisited
       let metaVisited := if needsMeta then metaVisited.insert mod.name else metaVisited
@@ -358,12 +343,11 @@ where
       let wantAll := allVisited.contains mod.name || existing?.any (·.oleanPrivate?.isSome)
       let arts ←
         if elabOnly && !wantAll && !metaVisited.contains mod.name then
-          pure (← (← mod.fetchElabExportInfo).await).arts
+          pure (← (← snap.fetch mod.exportInfo).await).arts
         else
           let info ← (← snap.fetch mod.metaExportInfo).await
           pure (if wantAll then info.allArts else info.arts)
       let s := s.insert mod.name arts
-      let input ← (← snap.fetch mod.input).await
       -- `import all`/`meta import` are transitive. Propagate both flags to children.
       let q := enqueue importAll needsMeta input q
       walk snap s allVisited metaVisited q
@@ -562,9 +546,9 @@ def fetchImportInfo
       -- the same module may also be imported as `meta` or `all`, which does need its IR
       let needsIR := header.imports.any fun i => i.module == imp.module && (i.isMeta || i.importAll)
       if elabOnly && !nonModule && !needsIR then
-        let importJob ← mod.fetchElabExportInfo
+        let importJob ← mod.exportInfo.fetch
         return s.zipWith (sync := true) (·.addElabImport imp ·) importJob
-      let importJob ← mod.fetchExportInfo
+      let importJob ← mod.metaExportInfo.fetch
       return s.zipWith (sync := true) (·.addImport nonModule imp ·) importJob
     else
       -- Remark: We've decided to disable this check for now
@@ -585,7 +569,7 @@ def fetchImportInfo
       --   logError msg
       --   return .error
       let mods : Vector Module n := .mk mods rfl
-      let expInfosJob ← Job.collectVector <$> mods.mapM (·.fetchExportInfo)
+      let expInfosJob ← Job.collectVector <$> mods.mapM (·.metaExportInfo.fetch)
       s.bindM (sync := true) fun impInfo => do
       expInfosJob.mapM (sync := true) fun expInfos => do
         let expInfo := expInfos[0]
@@ -616,7 +600,7 @@ public def Module.elabImportInfoFacetConfig : ModuleFacetConfig elabImportInfoFa
     -- A module that postpones its code generation does not need the IR of its plain imports for
     -- elaboration, so it must not wait on their `irArts`.
     let opts := mod.leanOptions ++ extra
-    if header.isModule && Compiler.compiler.postponeCompile.get opts.toOptions && !elabsInServer opts then
+    if elabOnlyImports header.isModule opts then
       fetchImportInfo mod.relLeanFile.toString mod.pkg.keyName mod.name header
         (allowNonModules := mod.allowNonModules) (elabOnly := true)
     else
@@ -845,7 +829,7 @@ public def Module.depsFacetConfig : ModuleFacetConfig depsFacet :=
 
 def mkModuleSetup
   (mod : Module) (presetup : ModulePreSetup)
-  (elabOnly := presetup.isModule && presetup.postponeCompile && !elabsInServer presetup.leanOptions)
+  (elabOnly := presetup.elabOnly)
 : FetchM ModuleSetup := do
   let importArts ← fetchTransImportArts presetup.directImports presetup.directImportArts
     (importLevel presetup.isModule (inServer := false)) elabOnly

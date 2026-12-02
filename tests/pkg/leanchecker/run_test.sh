@@ -22,3 +22,38 @@ for f in LeanCheckerTests/*.lean; do
         fi
     fi
 done
+
+grep -q '"mdata"' "$TMP_DIR/LeanCheckerTests.Mdata.jsonl" || fail "expected mdata in the export of LeanCheckerTests.Mdata"
+
+# Edited exports that the reader must reject: literals that do not denote a value (#16877), and
+# lines that are not JSON as the format has it.
+lit_export="$TMP_DIR/LeanCheckerTests.Lit.jsonl"
+lake env leanexport LeanCheckerTests.Lit -- s n > "$lit_export"
+capture_only "$TMP_DIR/Lit" lake env leanchecker --from-export "$lit_export"
+check_exit_is_success
+
+# Indices need not be dense or in order.
+LC_ALL=C sed -e '1a\
+{"in":100000,"str":{"pre":0,"str":"sparse"}}' -e '1a\
+{"il":100000,"param":100000}' "$lit_export" > "$TMP_DIR/Lit.sparse.jsonl"
+capture_only "$TMP_DIR/Lit.sparse" lake env leanchecker --from-export "$TMP_DIR/Lit.sparse.jsonl"
+check_exit_is_success
+
+function check_rejected {
+  local name="$1" msg="$2"; shift 2
+  LC_ALL=C sed "$@" "$lit_export" > "$TMP_DIR/Lit.$name.jsonl"
+  if cmp -s "$lit_export" "$TMP_DIR/Lit.$name.jsonl"; then
+    fail "the edit for $name did not apply"
+  fi
+  capture_only "$TMP_DIR/Lit.$name" lake env leanchecker --from-export "$TMP_DIR/Lit.$name.jsonl"
+  check_exit_is_fail
+  check_out_contains "$msg"
+}
+
+check_rejected surrogate 'string escapes a surrogate without its pair' -e 's/"strVal":"a"/"strVal":"\\ud800"/'
+check_rejected invalid-utf8 'string is not valid UTF-8' -e 's/"strVal":"a"/"strVal":"'$'\xff''"/'
+check_rejected underscore 'malformed natVal literal' -e 's/"natVal":"10"/"natVal":"1_0"/'
+check_rejected duplicate-key 'duplicate key' -e '2s/"pre":0,/"pre":0,"pre":0,/'
+check_rejected unknown-key 'unknown key' -e '2s/"pre":0,/"pre":0,"prefix":0,/'
+check_rejected trailing-comma "expected a key" -e '2s/}}$/,}}/'
+check_rejected no-header 'the first line must be the `meta` header' -e '1d'

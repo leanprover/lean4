@@ -275,16 +275,60 @@ register_builtin_option meta.restrict : Bool := {
     `leanOptions`; `set_option` cannot enable or disable it."
 }
 
-private builtin_initialize metaRestrictedRef : IO.Ref Bool ← IO.mkRef false
+register_builtin_option meta.restrict.notation : Bool := {
+  defValue := false
+  descr := "Allow modules elaborated with `meta.restrict` to declare notations using `notation` \
+    and the mixfix commands (`infixl`, `prefix`, ...), which do not run code of the module but \
+    change how terms are parsed and displayed in the module and, unless the notation is `local`, \
+    in modules importing it.\n\n\
+    Like `meta.restrict`, this option takes effect only when passed on the command line or via \
+    Lake's `leanOptions`."
+}
 
-/-- Enables the restrictions of `meta.restrict` for the remainder of the process if it is set in `opts`. -/
-def restrictMetaIfRequested (opts : Options) : BaseIO Unit := do
-  if meta.restrict.get opts then
-    metaRestrictedRef.set true
+register_builtin_option meta.restrict.notation.local : Bool := {
+  defValue := false
+  descr := "Allow modules elaborated with `meta.restrict` to declare `local` notations, which \
+    do not affect modules importing them; see `meta.restrict.notation`.\n\n\
+    Like `meta.restrict`, this option takes effect only when passed on the command line or via \
+    Lake's `leanOptions`."
+}
+
+/-- The restrictions of `meta.restrict` enabled for this process. -/
+private structure MetaRestrictions where
+  restricted : Bool := false
+  allowNotation : Bool := false
+  allowLocalNotation : Bool := false
+  deriving Nonempty
+
+private builtin_initialize metaRestrictionsRef : IO.Ref MetaRestrictions ← IO.mkRef {}
+
+/--
+Enables the restrictions of `meta.restrict` for the remainder of the process if it is set in `opts`,
+and the exceptions to them that `opts` allows.
+-/
+def restrictMetaIfRequested (opts : Options) : BaseIO Unit :=
+  metaRestrictionsRef.modify fun r => {
+    restricted := r.restricted || meta.restrict.get opts
+    allowNotation := r.allowNotation || meta.restrict.notation.get opts
+    allowLocalNotation := r.allowLocalNotation || meta.restrict.notation.local.get opts
+  }
 
 /-- Returns whether the restrictions of `meta.restrict` are enabled for this process. -/
 @[export lean_is_meta_restricted]
 def isMetaRestricted : BaseIO Bool :=
-  metaRestrictedRef.get
+  return (← metaRestrictionsRef.get).restricted
+
+/--
+Returns whether `meta.restrict` prevents this process from declaring a notation that is `local` or
+not according to `isLocal`.
+-/
+def isNotationRestricted (isLocal : Bool) : BaseIO Bool := do
+  let r ← metaRestrictionsRef.get
+  return r.restricted && !r.allowNotation && !(isLocal && r.allowLocalNotation)
+
+/-- Returns whether `optionName` can only be set when starting the process. -/
+def isMetaRestrictOption (optionName : Name) : Bool :=
+  optionName == meta.restrict.name || optionName == meta.restrict.notation.name ||
+    optionName == meta.restrict.notation.local.name
 
 end Lean

@@ -225,6 +225,10 @@ private def addNotationRule (attrKind : TSyntax ``attrKind) (kind : Name) (varSt
 @[builtin_command_elab Lean.Parser.Command.notation] def elabNotation : CommandElab
   | ref@`($[$doc?:docComment]? $[@[$attrs?,*]]? $attrKind:attrKind
       notation $[: $prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $items* => $rhs) => do
+    if (← isNotationRestricted (isLocalAttrKind attrKind)) then
+      throwError "Cannot declare notation because `meta.restrict` is set; notations can be allowed \
+        using the option `meta.restrict.notation`, or `meta.restrict.notation.local` for local \
+        notations only"
     let vars := items.filter fun item => item.raw.getKind == ``identPrec
     let vars := vars.map fun var => var.raw[0]
     checkNotation vars rhs

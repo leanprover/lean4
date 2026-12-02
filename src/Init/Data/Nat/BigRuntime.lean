@@ -73,13 +73,13 @@ big.
 /-- Whether the big `Int` `b` is negative. -/
 @[inline] public def isNegBig (b : @& ByteArray) : Bool := b.usize &&& 3 == 1
 
-/-- Whether an `Int` is negative, and its magnitude. -/
-@[inline] public unsafe def intMag (i : @& Int) : Bool × BigNat :=
+/-- The `BigInt` of an `Int`; its magnitude is normalized, and not zero if the `Int` is negative. -/
+@[inline] public unsafe def toBigInt (i : @& Int) : BigInt :=
   if isScalarInt i then
     let v := scalarToInt64 i
-    if v < 0 then (true, ofUInt64 (0 - v.toUInt64)) else (false, ofUInt64 v.toUInt64)
+    if v < 0 then ⟨true, ofUInt64 (0 - v.toUInt64)⟩ else ⟨false, ofUInt64 v.toUInt64⟩
   else
-    (isNegBig (unsafeCast i), unsafeCast i)
+    ⟨isNegBig (unsafeCast i), unsafeCast i⟩
 
 /-- The `Int` with sign `neg` and the normalized magnitude `m`, which may end in a sign byte. -/
 public unsafe def ofIntMag (neg : Bool) (m : BigNat) : Int :=
@@ -90,6 +90,9 @@ public unsafe def ofIntMag (neg : Bool) (m : BigNat) : Int :=
   else
     let m := if m.bytes.usize &&& 3 == 0 then m.bytes else m.bytes.shrink (n <<< 2).toNat
     if neg then unsafeCast (m.push 1) else unsafeCast m
+
+@[inline] public unsafe def ofBigInt : BigInt → Int
+  | ⟨n, m⟩ => ofIntMag n m
 
 /-! ## Construction -/
 
@@ -235,85 +238,58 @@ public unsafe def intTrailingZeros (a : Int) : Nat :=
   if isScalarInt a then
     let v := (scalarToInt64 a).toUInt64
     box (v &&& (0 - v)).log2.toUSize
-  else (trailingZeros (intMag a).2).toNat
+  else (match toBigInt a with | ⟨_, m⟩ => trailingZeros m).toNat
 
 /-! ## `Int` arithmetic -/
 
 @[export lean_bignum_big_int_to_nat]
 public unsafe def bigIntToNat (a : Int) : Nat := ofBigNat (unsafeCast a)
 
+/-- Applies a `BigInt` operation to `Int`s. Destructuring each argument right away keeps the
+`BigInt`s from being allocated. -/
+@[inline] public unsafe def intBinop (f : BigInt → BigInt → BigInt) (a b : @& Int) : Int :=
+  match toBigInt a with
+  | ⟨na, ma⟩ =>
+    match toBigInt b with
+    | ⟨nb, mb⟩ => ofBigInt (f ⟨na, ma⟩ ⟨nb, mb⟩)
+
 @[export lean_bignum_int_big_neg]
 public unsafe def intNeg (a : Int) : Int :=
-  let (n, m) := intMag a
-  ofIntMag (!n) m
-
-@[inline] public unsafe def signedAdd (na : Bool) (ma : BigNat) (nb : Bool) (mb : BigNat) : Int :=
-  if na == nb then ofIntMag na (add ma mb)
-  else if cmp ma mb == .lt then ofIntMag nb (sub mb ma)
-  else ofIntMag na (sub ma mb)
+  match toBigInt a with
+  | ⟨n, m⟩ => ofIntMag (!n) m
 
 @[export lean_bignum_int_big_add]
-public unsafe def intAdd (a b : Int) : Int :=
-  let (na, ma) := intMag a
-  let (nb, mb) := intMag b
-  signedAdd na ma nb mb
+public unsafe def intAdd (a b : Int) : Int := intBinop BigInt.add a b
 
 @[export lean_bignum_int_big_sub]
-public unsafe def intSub (a b : Int) : Int :=
-  let (na, ma) := intMag a
-  let (nb, mb) := intMag b
-  signedAdd na ma (!nb) mb
+public unsafe def intSub (a b : Int) : Int := intBinop BigInt.sub a b
 
 @[export lean_bignum_int_big_mul]
-public unsafe def intMul (a b : Int) : Int :=
-  let (na, ma) := intMag a
-  let (nb, mb) := intMag b
-  ofIntMag (na != nb) (mul ma mb)
-
-@[inline] public unsafe def isZeroInt (i : @& Int) : Bool := isScalarInt i && scalarToInt64 i == 0
+public unsafe def intMul (a b : Int) : Int := intBinop BigInt.mul a b
 
 /-- Division rounding toward zero. -/
 @[export lean_bignum_int_big_div]
-public unsafe def intDiv (a b : Int) : Int :=
-  if isZeroInt b then b else
-    let (na, ma) := intMag a
-    let (nb, mb) := intMag b
-    ofIntMag (na != nb) (divMod ma mb).1
+public unsafe def intDiv (a b : Int) : Int := intBinop BigInt.tdiv a b
 
 @[export lean_bignum_int_big_div_exact]
 public unsafe def intDivExact (a b : Int) : Int := intDiv a b
 
 /-- The remainder of `intDiv`, which has the sign of `a`. -/
 @[export lean_bignum_int_big_mod]
-public unsafe def intMod (a b : Int) : Int :=
-  if isZeroInt b then a else
-    let (na, ma) := intMag a
-    let (_, mb) := intMag b
-    ofIntMag na (divMod ma mb).2
+public unsafe def intMod (a b : Int) : Int := intBinop BigInt.tmod a b
 
 /-- Euclidean division: the remainder is non-negative. -/
 @[export lean_bignum_int_big_ediv]
-public unsafe def intEDiv (a b : Int) : Int :=
-  if isZeroInt b then b else
-    let (na, ma) := intMag a
-    let (nb, mb) := intMag b
-    let (q, r) := divMod ma mb
-    if na && r.usize != 0 then ofIntMag (!nb) (add q (one ())) else ofIntMag (na != nb) q
+public unsafe def intEDiv (a b : Int) : Int := intBinop BigInt.ediv a b
 
 @[export lean_bignum_int_big_emod]
-public unsafe def intEMod (a b : Int) : Int :=
-  if isZeroInt b then a else
-    let (na, ma) := intMag a
-    let (_, mb) := intMag b
-    let r := (divMod ma mb).2
-    if na && r.usize != 0 then ofIntMag false (sub mb r) else ofIntMag false r
+public unsafe def intEMod (a b : Int) : Int := intBinop BigInt.emod a b
 
 @[inline] public unsafe def intCmp (a b : @& Int) : Ordering :=
-  let (na, ma) := intMag a
-  let (nb, mb) := intMag b
-  if na != nb then (if na then .lt else .gt)
-  else if na then cmp mb ma
-  else cmp ma mb
+  match toBigInt a with
+  | ⟨na, ma⟩ =>
+    match toBigInt b with
+    | ⟨nb, mb⟩ => BigInt.cmp ⟨na, ma⟩ ⟨nb, mb⟩
 
 @[export lean_bignum_int_big_eq]
 public unsafe def intEq (a b : Int) : Bool := intCmp a b == .eq
@@ -325,7 +301,9 @@ public unsafe def intLe (a b : Int) : Bool := intCmp a b != .gt
 public unsafe def intLt (a b : Int) : Bool := intCmp a b == .lt
 
 @[export lean_bignum_int_big_nonneg]
-public unsafe def intNonneg (a : Int) : Bool := !(intMag a).1
+public unsafe def intNonneg (a : Int) : Bool :=
+  match toBigInt a with
+  | ⟨n, _⟩ => !n
 
 /-! ## Conversions to fixed-width integers (modulo the width) -/
 
@@ -346,8 +324,8 @@ public unsafe def usizeOfBigNat (a : Nat) : USize := (low64 (toBigNat a)).toUSiz
 
 /-- The two's complement bits of `a` modulo `2^64`. -/
 @[inline] public unsafe def low64Int (a : @& Int) : UInt64 :=
-  let (n, m) := intMag a
-  if n then 0 - low64 m else low64 m
+  match toBigInt a with
+  | ⟨n, m⟩ => BigInt.low64 ⟨n, m⟩
 
 @[export lean_bignum_int8_of_big_int]
 public unsafe def int8OfBigInt (a : Int) : Int8 := (low64Int a).toUInt8.toInt8

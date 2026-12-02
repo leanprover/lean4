@@ -1244,6 +1244,14 @@ def readBinFile (fname : FilePath) : IO ByteArray := do
   handle.readBinToEndInto buf
 
 /--
+Reads the file at `fname`, up to `maxBytes` bytes. Other processes can delete or replace the file
+while it is read. On POSIX systems, `readBinFile` allows this too, but on Windows this needs an open
+with `FILE_SHARE_DELETE`, which `Handle.mk` does not use.
+-/
+@[extern "lean_io_read_bin_file_shared"]
+opaque readBinFileShared (fname : @& FilePath) (maxBytes : UInt64 := 0xFFFFFFFFFFFFFFFF) : IO ByteArray
+
+/--
 Reads the entire contents of the UTF-8-encoded file at the given path as a `String`.
 
 An exception is thrown if the contents of the file are not valid UTF-8. This is in addition to

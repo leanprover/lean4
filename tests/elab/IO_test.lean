@@ -211,6 +211,22 @@ def testReplaceFile : IO Unit := do
 #guard_msgs in
 #eval testReplaceFile
 
+def testReadBinFileShared : IO Unit := do
+  let fn : System.FilePath := "IO_test.lean.dir/shared.bin"
+  let content := ByteArray.mk ((List.range 100000).map (·.toUInt8)).toArray
+  writeBinFile fn content
+  check_eq "whole file" content.toList (← readBinFileShared fn).toList
+  check_eq "prefix" (content.extract 0 32).toList (← readBinFileShared fn 32).toList
+  writeBinFile fn .empty
+  check_eq "empty file" 0 (← readBinFileShared fn).size
+  removeFile fn
+  match ← (readBinFileShared fn).toBaseIO with
+  | .error (.noFileOrDirectory ..) => pure ()
+  | r => throw <| .userError s!"expected a missing file, got {r.toOption.map (·.size)}"
+
+#guard_msgs in
+#eval testReadBinFileShared
+
 def testRemoveFile : IO Unit := do
   -- `removeFile` should remove read-only files
   -- even on Windows where `std::remove` cannot

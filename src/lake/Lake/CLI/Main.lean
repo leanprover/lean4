@@ -742,18 +742,19 @@ def computeUploadService
       error unsupportedReservoirService
     let some key := lakeEnv.cacheKey?
       | error missingLakeCacheKey
-    return service.withKey key
+    return service.withKey key lakeEnv.cacheSessionToken?
   else
     match lakeEnv.cacheKey?, lakeEnv.cacheArtifactEndpoint?, lakeEnv.cacheRevisionEndpoint? with
     | some key, some artifactEndpoint, some revisionEndpoint =>
       return .uploadService key artifactEndpoint revisionEndpoint
+        (sessionToken? := lakeEnv.cacheSessionToken?)
     | key?, none, none =>
       if let some service := lakeCfg.defaultCacheUploadService? then
         if service.isReservoir then
           error unsupportedReservoirService
         let some key := key?
           | error missingLakeCacheKey
-        return service.withKey key
+        return service.withKey key lakeEnv.cacheSessionToken?
       else
         error noDefaultService
     | key?, artifactEndpoint?, revisionEndpoint? =>

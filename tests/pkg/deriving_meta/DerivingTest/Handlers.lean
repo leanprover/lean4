@@ -847,7 +847,7 @@ where
 meta abbrev commonHelperSuffix := "_commonHelper"
 meta abbrev commonHelperLawSuffix := "_commonHelper_law"
 
-meta def makeCommonHelper (ind : Name) : MetaM Unit := do
+meta def makeCommonHelper (ind : Name) (isMeta : Bool) : MetaM Unit := do
   let info ← getConstInfoInduct ind
   let levelParams := info.levelParams
   let lparams := levelParams.map Level.param
@@ -861,6 +861,8 @@ meta def makeCommonHelper (ind : Name) : MetaM Unit := do
       let value ← mkLambdaFVars (vars.push major) value
       let type ← mkForallFVars (vars.push major) Nat.mkType
       withExporting (isExporting := info.ctors.all (! isPrivateName ·)) do
+        if isMeta then
+          modifyEnv (markMeta · name)
         addAndCompile <| .defnDecl {
           name
           type
@@ -902,7 +904,7 @@ meta def deriveUnbundledVersion : DerivingHandler :=
       | ``UnbundledVersion.asNat => fun input => do
         let helperName := input.induct.str commonHelperSuffix
         unless (← getEnv).contains helperName do
-          makeCommonHelper input.induct
+          makeCommonHelper input.induct (← read).isMeta
         return .inline (input.typeApp.replaceFn helperName)
       | _ => .unhandled
     return true
@@ -937,7 +939,7 @@ meta def deriveBundledVersion : DerivingHandler :=
         let helperName := input.induct.str commonHelperSuffix
         let lawName := input.induct.str commonHelperLawSuffix
         unless (← getEnv).contains helperName do
-          makeCommonHelper input.induct
+          makeCommonHelper input.induct (← read).isMeta
         unless (← getEnv).contains lawName do
           makeCommonHelperLaw input.induct
         withLocalDeclD `x input.typeApp fun x => do

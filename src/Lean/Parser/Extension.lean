@@ -272,6 +272,23 @@ declarations are not evaluated when they are used as parsers.
 -/
 builtin_initialize parserDescrExt : MapDeclarationExtension ParserDescr ← mkMapDeclarationExtension
 
+/--
+Like `Expr.name?`, but also accepts the `Name.mkStr` and `Name.mkNum` applications that `quote`
+generates for names that are not name literals, such as private names.
+-/
+private partial def reifyName? (e : Expr) : Option Name := do
+  let e := e.consumeMData
+  if let some n := e.name? then
+    return n
+  let nat? (e : Expr) := e.rawNatLit? <|> e.nat?
+  if e.isAppOfArity ``Name.mkStr 2 then
+    let .lit (.strVal s) := e.appArg!.consumeMData | none
+    return .str (← reifyName? e.appFn!.appArg!) s
+  else if e.isAppOfArity ``Name.mkNum 2 then
+    return .num (← reifyName? e.appFn!.appArg!) (← nat? e.appArg!.consumeMData)
+  else
+    none
+
 private partial def reifyParserDescr? (env : Environment) (e : Expr) : Option ParserDescr := do
   let e := e.consumeMData
   let .const c _ := e.getAppFn.consumeMData | none
@@ -286,21 +303,21 @@ private partial def reifyParserDescr? (env : Environment) (e : Expr) : Option Pa
     else none
   let descr? := reifyParserDescr? env
   match c, args with
-  | ``ParserDescr.const, #[n] => return .const (← n.name?)
-  | ``ParserDescr.unary, #[n, p] => return .unary (← n.name?) (← descr? p)
-  | ``ParserDescr.binary, #[n, p₁, p₂] => return .binary (← n.name?) (← descr? p₁) (← descr? p₂)
-  | ``ParserDescr.node, #[k, prec, p] => return .node (← k.name?) (← nat? prec) (← descr? p)
+  | ``ParserDescr.const, #[n] => return .const (← reifyName? n)
+  | ``ParserDescr.unary, #[n, p] => return .unary (← reifyName? n) (← descr? p)
+  | ``ParserDescr.binary, #[n, p₁, p₂] => return .binary (← reifyName? n) (← descr? p₁) (← descr? p₂)
+  | ``ParserDescr.node, #[k, prec, p] => return .node (← reifyName? k) (← nat? prec) (← descr? p)
   | ``ParserDescr.trailingNode, #[k, prec, lhsPrec, p] =>
-    return .trailingNode (← k.name?) (← nat? prec) (← nat? lhsPrec) (← descr? p)
+    return .trailingNode (← reifyName? k) (← nat? prec) (← nat? lhsPrec) (← descr? p)
   | ``ParserDescr.symbol, #[val] => return .symbol (← str? val)
   | ``ParserDescr.nonReservedSymbol, #[val, includeIdent] =>
     return .nonReservedSymbol (← str? val) (← bool? includeIdent)
   | ``ParserDescr.unicodeSymbol, #[val, asciiVal, preserveForPP] =>
     return .unicodeSymbol (← str? val) (← str? asciiVal) (← bool? preserveForPP)
-  | ``ParserDescr.cat, #[catName, rbp] => return .cat (← catName.name?) (← nat? rbp)
-  | ``ParserDescr.parser, #[declName] => return .parser (← declName.name?)
+  | ``ParserDescr.cat, #[catName, rbp] => return .cat (← reifyName? catName) (← nat? rbp)
+  | ``ParserDescr.parser, #[declName] => return .parser (← reifyName? declName)
   | ``ParserDescr.nodeWithAntiquot, #[name, k, p] =>
-    return .nodeWithAntiquot (← str? name) (← k.name?) (← descr? p)
+    return .nodeWithAntiquot (← str? name) (← reifyName? k) (← descr? p)
   | ``ParserDescr.sepBy, #[p, sep, psep, allowTrailingSep] =>
     return .sepBy (← descr? p) (← str? sep) (← descr? psep) (← bool? allowTrailingSep)
   | ``ParserDescr.sepBy1, #[p, sep, psep, allowTrailingSep] =>

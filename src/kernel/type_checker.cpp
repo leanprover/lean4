@@ -255,8 +255,7 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     inductive_val I_val = I_info.to_inductive_val();
     if (!I_val.has_projections())
         throw invalid_proj_exception(env(), m_lctx, e);
-    if (length(I_val.get_cnstrs()) != 1 || args.size() != I_val.get_nparams() + I_val.get_nindices())
-        throw invalid_proj_exception(env(), m_lctx, e);
+    lean_assert(length(I_val.get_cnstrs()) == 1 && args.size() = I_val.get_nparams() && I_val.get_nindices() == 0);
 
     constant_info c_info = env().get(head(I_val.get_cnstrs()));
     expr r = instantiate_type_lparams(c_info, const_levels(I));

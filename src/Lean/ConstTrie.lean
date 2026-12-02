@@ -456,21 +456,16 @@ def placeCandChildren (cands : Array (Nat × ConstTrie α)) (shift : UInt64) (k 
     (idxs, cs)
 termination_by cands.size - k
 
-/--
-Moves `x` with module index `i` and key hash `hash` from position `k` down past the preceding
-elements with a greater hash.
--/
-def insertDown {cands : Array (Nat × ConstTrie α)} (idxs : Array Nat)
-    (cs : Array (CandChild cands)) (i : Nat) (x : CandChild cands) (hash : UInt64) (k : Nat) :
-    Array Nat × Array (CandChild cands) :=
-  if h : 0 < k ∧ k - 1 < cs.size then
-    let y := cs[k - 1]
-    if hash < y.1.key.hash then
-      insertDown (idxs.set! k idxs[k - 1]!) (cs.set! k y) i x hash (k - 1)
+/-- Swaps the element at index `k` down past the preceding elements with a greater key hash. -/
+def swapDown {cands : Array (Nat × ConstTrie α)} (idxs : Array Nat)
+    (cs : Array (CandChild cands)) (k : Nat) : Array Nat × Array (CandChild cands) :=
+  if h : 0 < k ∧ k < cs.size then
+    if cs[k].1.key.hash < cs[k - 1].1.key.hash then
+      swapDown (idxs.swapIfInBounds (k - 1) k) (cs.swap (k - 1) k) (k - 1)
     else
-      (idxs.set! k i, cs.set! k x)
+      (idxs, cs)
   else
-    (idxs.set! k i, cs.set! k x)
+    (idxs, cs)
 termination_by k
 decreasing_by omega
 
@@ -478,16 +473,8 @@ decreasing_by omega
 def insertionPass {cands : Array (Nat × ConstTrie α)} (n : Nat) (idxs : Array Nat)
     (cs : Array (CandChild cands)) (j : Nat) : Array Nat × Array (CandChild cands) :=
   if _ : j < n then
-    if h : 0 < j ∧ j < cs.size then
-      let x := cs[j]
-      let hash := x.1.key.hash
-      if hash < cs[j - 1].1.key.hash then
-        let (idxs, cs) := insertDown idxs cs idxs[j]! x hash j
-        insertionPass n idxs cs (j + 1)
-      else
-        insertionPass n idxs cs (j + 1)
-    else
-      insertionPass n idxs cs (j + 1)
+    let (idxs, cs) := swapDown idxs cs j
+    insertionPass n idxs cs (j + 1)
   else
     (idxs, cs)
 termination_by n - j

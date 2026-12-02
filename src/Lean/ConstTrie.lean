@@ -406,6 +406,112 @@ theorem GroupsOk.push {cands : Array (Nat × ConstTrie α)}
       Nat.lt_add_one, List.mem_toArray, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq, hx, and_self]
 
+/-- A child of one of the candidate nodes; see `IsCandChild`. -/
+abbrev CandChild (cands : Array (Nat × ConstTrie α)) := {c : ConstTrie α // IsCandChild cands c}
+
+/-- The bucket of a key hash in `sortCandChildren`: its top bits. -/
+@[inline] def hashBucket (hash shift : UInt64) : Nat :=
+  (hash >>> shift).toNat
+
+def firstCandChild? (cands : Array (Nat × ConstTrie α)) (k : Nat) : Option (CandChild cands) :=
+  if h : k < cands.size then
+    if h' : 0 < cands[k].2.children.size then
+      some ⟨cands[k].2.children[0], cands[k], Array.getElem_mem h, Array.getElem_mem h'⟩
+    else
+      firstCandChild? cands (k + 1)
+  else
+    none
+termination_by cands.size - k
+
+/-- Replaces each element from index `j` on by the sum of `acc` and the elements up to it. -/
+def prefixSums (a : Array Nat) (j acc : Nat) : Array Nat :=
+  if h : j < a.size then
+    let acc := acc + a[j]
+    prefixSums (a.set j acc) (j + 1) acc
+  else
+    a
+termination_by a.size - j
+decreasing_by simp only [Array.size_set]; omega
+
+/-- Moves the children of `p` from index `j` on to the next free position of their bucket. -/
+def placeChildren (cands : Array (Nat × ConstTrie α)) (shift : UInt64) (p : Nat × ConstTrie α)
+    (hp : p ∈ cands) (j : Nat) (pos idxs : Array Nat) (cs : Array (CandChild cands)) :
+    Array Nat × Array Nat × Array (CandChild cands) :=
+  if h : j < p.2.children.size then
+    let c := p.2.children[j]
+    let b := hashBucket c.key.hash shift
+    let dst := pos[b]!
+    placeChildren cands shift p hp (j + 1) (pos.set! b (dst + 1)) (idxs.set! dst p.1)
+      (cs.set! dst ⟨c, p, hp, Array.getElem_mem h⟩)
+  else
+    (pos, idxs, cs)
+termination_by p.2.children.size - j
+
+def placeCandChildren (cands : Array (Nat × ConstTrie α)) (shift : UInt64) (k : Nat)
+    (pos idxs : Array Nat) (cs : Array (CandChild cands)) : Array Nat × Array (CandChild cands) :=
+  if h : k < cands.size then
+    let (pos, idxs, cs) := placeChildren cands shift cands[k] (Array.getElem_mem h) 0 pos idxs cs
+    placeCandChildren cands shift (k + 1) pos idxs cs
+  else
+    (idxs, cs)
+termination_by cands.size - k
+
+/--
+Moves `x` with module index `i` and key hash `hash` from position `k` down past the preceding
+elements with a greater hash.
+-/
+def insertDown {cands : Array (Nat × ConstTrie α)} (idxs : Array Nat)
+    (cs : Array (CandChild cands)) (i : Nat) (x : CandChild cands) (hash : UInt64) (k : Nat) :
+    Array Nat × Array (CandChild cands) :=
+  if h : 0 < k ∧ k - 1 < cs.size then
+    let y := cs[k - 1]
+    if hash < y.1.key.hash then
+      insertDown (idxs.set! k idxs[k - 1]!) (cs.set! k y) i x hash (k - 1)
+    else
+      (idxs.set! k i, cs.set! k x)
+  else
+    (idxs.set! k i, cs.set! k x)
+termination_by k
+decreasing_by omega
+
+/-- Stable insertion sort by key hash of the elements from index `j` on, below index `n`. -/
+def insertionPass {cands : Array (Nat × ConstTrie α)} (n : Nat) (idxs : Array Nat)
+    (cs : Array (CandChild cands)) (j : Nat) : Array Nat × Array (CandChild cands) :=
+  if _ : j < n then
+    if h : 0 < j ∧ j < cs.size then
+      let x := cs[j]
+      let hash := x.1.key.hash
+      if hash < cs[j - 1].1.key.hash then
+        let (idxs, cs) := insertDown idxs cs idxs[j]! x hash j
+        insertionPass n idxs cs (j + 1)
+      else
+        insertionPass n idxs cs (j + 1)
+    else
+      insertionPass n idxs cs (j + 1)
+  else
+    (idxs, cs)
+termination_by n - j
+
+/--
+The children of `cands` in key hash order, children with equal hashes in module order, together
+with their module indices. The children are distributed in module order over about as many buckets
+as there are children by the top bits of their hashes, which leaves little work for the final
+insertion sort.
+-/
+def sortCandChildren (cands : Array (Nat × ConstTrie α)) : Array Nat × Array (CandChild cands) :=
+  match firstCandChild? cands 0 with
+  | none => (#[], #[])
+  | some c₀ =>
+    let total := cands.foldl (fun n p => n + p.2.children.size) 0
+    let bits := max 1 total.log2
+    let shift := (64 - bits).toUInt64
+    let counts := cands.foldl (init := Array.replicate ((1 <<< bits) + 1) 0) fun counts p =>
+      p.2.children.foldl (init := counts) fun counts c =>
+        counts.modify (hashBucket c.key.hash shift + 1) (· + 1)
+    let (idxs, cs) := placeCandChildren cands shift 0 (prefixSums counts 0 0)
+      (.replicate total 0) (.replicate total c₀)
+    insertionPass total idxs cs 1
+
 /--
 Folds over the children of `cands`, the nodes of several modules for one name prefix, grouped by
 key in key hash order. `single` receives a child whose key occurs in only one of the modules,
@@ -414,33 +520,25 @@ key in key hash order. `single` receives a child whose key occurs in only one of
 @[inline] def foldChildGroups (cands : Array (Nat × ConstTrie α)) (init : σ)
     (single : σ → Nat → ConstTrie α → σ)
     (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
-      (∀ x ∈ g, IsCandChild cands x.2) → σ) : σ := Id.run do
-  -- Flatten the candidates' children with their key hashes so that sort comparisons stay within
-  -- the flattened elements, then sort by (hash, module order).
-  let mut total := 0
-  for (_, t) in cands do
-    total := total + t.children.size
-  let mut all : Array (UInt64 × Nat × {c // IsCandChild cands c}) := .mkEmpty total
-  for h : p in cands do
-    for h' : c in p.2.children do
-      all := all.push (c.key.hash, p.1, ⟨c, p, h, h'⟩)
-  let sorted := all.qsort fun (h₁, i₁, _) (h₂, i₂, _) => h₁ < h₂ || (h₁ == h₂ && i₁ < i₂)
-  return go sorted 0 init
+      (∀ x ∈ g, IsCandChild cands x.2) → σ) : σ :=
+  let (idxs, sorted) := sortCandChildren cands
+  go idxs sorted 0 init
 where
-  @[specialize] go (sorted : Array (UInt64 × Nat × {c // IsCandChild cands c})) (idx : Nat)
-      (s : σ) : σ :=
+  @[specialize] go (idxs : Array Nat) (sorted : Array (CandChild cands)) (idx : Nat) (s : σ) : σ :=
     if h : idx < sorted.size then
-      let (hash₀, i, c) := sorted[idx]
+      let c := sorted[idx]
+      let hash₀ := c.1.key.hash
+      let i := idxs[idx]!
       let idx := idx + 1
       if h' : idx < sorted.size then
-        if sorted[idx].1 == hash₀ then
-          let ⟨(groups, idx'), hgroups, _⟩ := gather sorted hash₀ idx #[#[(i, c.1)]]
+        if sorted[idx].1.key.hash == hash₀ then
+          let ⟨(groups, idx'), hgroups, _⟩ := gather idxs sorted hash₀ idx #[#[(i, c.1)]]
             (GroupsOk.push (groups := #[]) (by simp [GroupsOk]) (i, c.1) c.2)
-          go sorted idx' (flush groups hgroups 0 s)
+          go idxs sorted idx' (flush groups hgroups 0 s)
         else
-          go sorted idx (single s i c.1)
+          go idxs sorted idx (single s i c.1)
       else
-        go sorted idx (single s i c.1)
+        go idxs sorted idx (single s i c.1)
     else
       s
   termination_by sorted.size - idx
@@ -448,17 +546,18 @@ where
   Gathers the run of children with key hash `hash₀` from `idx` on into `groups`, partitioned by
   actual key in case of hash collisions.
   -/
-  gather (sorted : Array (UInt64 × Nat × {c // IsCandChild cands c})) (hash₀ : UInt64) (idx : Nat)
+  gather (idxs : Array Nat) (sorted : Array (CandChild cands)) (hash₀ : UInt64) (idx : Nat)
       (groups : Array (Array (Nat × ConstTrie α))) (hgroups : GroupsOk cands groups) :
       {r : Array (Array (Nat × ConstTrie α)) × Nat // GroupsOk cands r.1 ∧ idx ≤ r.2} :=
     if h : idx < sorted.size then
-      if sorted[idx].1 == hash₀ then
-        let (_, i, c) := sorted[idx]
+      let c := sorted[idx]
+      if c.1.key.hash == hash₀ then
+        let i := idxs[idx]!
         let ⟨groups, hgroups⟩ : {gs // GroupsOk cands gs} :=
           match groups.findIdx? fun g => lastPartEq g[0]!.2.key c.1.key with
           | some gi => ⟨groups.modify gi (·.push (i, c.1)), hgroups.modify gi (i, c.1) c.2⟩
           | none    => ⟨groups.push #[(i, c.1)], hgroups.push (i, c.1) c.2⟩
-        let ⟨r, hr, hidx⟩ := gather sorted hash₀ (idx + 1) groups hgroups
+        let ⟨r, hr, hidx⟩ := gather idxs sorted hash₀ (idx + 1) groups hgroups
         ⟨r, hr, by omega⟩
       else
         ⟨(groups, idx), hgroups, Nat.le_refl _⟩

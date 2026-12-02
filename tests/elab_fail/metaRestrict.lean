@@ -71,14 +71,20 @@ example (x y : BitVec 8) : x &&& y = y &&& x := by bv_decide (config := { graphv
 set_option sat.solver "/bin/false" in
 example (x : BitVec 8) : x = x := by bv_decide
 
-/-! The option cannot be reset from within the file. -/
+/-! The option cannot be changed from within the file. -/
 
 set_option meta.restrict false
 
-syntax "my_cmd'" : command
+#eval 1 + 1
 
 set_option meta.restrict false in
-syntax "my_cmd''" : command
+#eval 1 + 1
+
+example : True := by
+  set_option meta.restrict false in
+  trivial
+
+set_option meta.restrict true
 
 set_option sat.solver "/bin/false" in
 example (x : BitVec 8) : x = x := by bv_decide

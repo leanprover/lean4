@@ -1,0 +1,6 @@
+name = "lasm"
+defaultTargets = ["Simple.Semantics"]
+srcDir = "."
+
+[[lean_lib]]
+name = "Simple.Semantics"

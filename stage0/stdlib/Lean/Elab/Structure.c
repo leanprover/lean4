@@ -311,7 +311,7 @@ lean_object* l_Lean_Elab_Modifiers_addFirstAttr(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_getLevel(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_instantiate_level_mvars(lean_object*, lean_object*);
 lean_object* l_Lean_Level_normalize(lean_object*);
-uint8_t l_Lean_Level_geq(lean_object*, lean_object*);
+uint8_t lean_level_geq(lean_object*, lean_object*);
 lean_object* l_Lean_indentExpr(lean_object*);
 lean_object* l_Lean_MessageData_ofLevel(lean_object*);
 extern lean_object* l_Lean_maxRecDepth;
@@ -61377,7 +61377,9 @@ lean_inc(v_a_21494_);
 lean_dec_ref_known(v___x_21493_, 1);
 v___x_21495_ = l_Lean_Level_normalize(v_a_21494_);
 lean_dec(v_a_21494_);
-v___x_21496_ = l_Lean_Level_geq(v_u_21465_, v___x_21495_);
+lean_inc(v___x_21495_);
+lean_inc(v_u_21465_);
+v___x_21496_ = lean_level_geq(v_u_21465_, v___x_21495_);
 if (v___x_21496_ == 0)
 {
 lean_object* v___x_21497_; lean_object* v___x_21498_; lean_object* v___x_21499_; lean_object* v___x_21500_; lean_object* v___x_21501_; lean_object* v___x_21502_; lean_object* v___x_21503_; lean_object* v___x_21504_; lean_object* v___x_21505_; lean_object* v___x_21506_; lean_object* v___x_21507_; lean_object* v___x_21508_; lean_object* v___x_21509_; lean_object* v___x_21510_; lean_object* v___x_21511_; lean_object* v___x_21512_; lean_object* v___x_21513_; lean_object* v___x_21514_; 

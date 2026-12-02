@@ -11,4 +11,5 @@ its own code generation.
 
 #eval twice 21
 
+set_option trustEvalAsAxioms true in
 theorem twice_two : twice 2 = 4 := by native_decide

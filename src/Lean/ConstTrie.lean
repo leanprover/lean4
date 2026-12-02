@@ -574,32 +574,43 @@ public def mergeModuleTreesLazy (trees : Array (Nat × ConstTrie α))
   { tree := mergeLazy resolve .anonymous trees }
 
 /--
-Restricts `t`, an unmodified result of `mergeModuleTreesLazy`, to the modules satisfying `keep`.
-The result equals the merge of these modules' trees but shares every node of `t` that contains no
-other module, so that forcing a node in one tree forces it in the other.
+Restricts `t`, a node built by `mergeLazy` with the same `resolve`, to the modules satisfying `keep`.
+The result is equivalent to merging the subtrees of these modules, but shares every node of `t`
+that contains no other module, so that forcing such a node in one tree forces it in the other.
+Nodes more than `depth` levels below `t` are not shared.
 -/
-partial def restrictTree (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (α × Nat)) :
-    ImportedTree α → Option (ImportedTree α)
-  | t@(.mod i _) => if keep i then some t else none
-  | t@(.merged ..) => some t
-  | t@(.lazy key _ cands children) =>
+def restrictTree (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (α × Nat)) :
+    (depth : Nat) → ImportedTree α → Option (ImportedTree α)
+  | _, t@(.mod i _) => if keep i then some t else none
+  | _, t@(.merged ..) => some t
+  | depth, t@(.lazy key _ cands children) =>
     if cands.all (keep ·.1) then
       some t
     else
       let cands := cands.filter (keep ·.1)
-      if h : cands.size = 1 then
-        some (.mod cands[0].1 cands[0].2)
-      else if cands.isEmpty then
+      if cands.isEmpty then
         none
       else
-        let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
-        some <| .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
-          (Thunk.mk fun _ => children.get.filterMap (restrictTree keep resolve))
+        match depth with
+        | 0 => some (mergeLazy resolve key cands)
+        | depth + 1 =>
+          if cands.size = 1 then
+            some (mergeLazy resolve key cands)
+          else
+            let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
+            some <| .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
+              (Thunk.mk fun _ => children.get.filterMap (restrictTree keep resolve depth))
 
-@[inherit_doc restrictTree]
+/--
+Restricts `t`, a result of `mergeModuleTreesLazy` with the same `resolve`, to the modules satisfying
+`keep`. Lookups agree with `mergeModuleTreesLazy` applied to the trees of these modules, but the
+result shares every node of `t` that contains no other module, so that forcing such a node in one
+of them forces it in the other. Nodes more than `depth` levels below the root are not shared.
+-/
 public def restrictLazy (t : ImportedConsts α) (keep : Nat → Bool)
-    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) : ImportedConsts α :=
-  match restrictTree keep resolve t.tree with
+    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) (depth : Nat := 32) :
+    ImportedConsts α :=
+  match restrictTree keep resolve depth t.tree with
   | some tree => { tree }
   | none => .empty
 

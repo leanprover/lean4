@@ -1437,9 +1437,18 @@ extern "C" LEAN_EXPORT obj_res lean_io_remove_file(b_obj_arg filename) {
 extern "C" LEAN_EXPORT obj_res lean_io_app_path() {
 #if defined(LEAN_WINDOWS)
     HMODULE hModule = GetModuleHandle(NULL);
-    char path[MAX_PATH];
-    GetModuleFileName(hModule, path, MAX_PATH);
-    std::string pathstr(path);
+    std::string pathstr(MAX_PATH, '\0');
+    while (true) {
+        DWORD sz = GetModuleFileName(hModule, pathstr.data(), static_cast<DWORD>(pathstr.size()));
+        if (sz == 0) {
+            return io_result_mk_error((sstream() << GetLastError()).str());
+        } else if (sz < pathstr.size()) {
+            pathstr.resize(sz);
+            break;
+        }
+        // truncated
+        pathstr.resize(pathstr.size() * 2);
+    }
     // Hack for making sure disk is lower case
     // TODO(Leo): more robust solution
     if (pathstr.size() >= 2 && pathstr[1] == ':') {

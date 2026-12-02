@@ -82,7 +82,7 @@ into a binary executable. This excludes the arguments already present in
 `self.root.linkArgs`.
 
 If `supportInterpreter := true`, Lake adds `-rdynamic` on non-Windows
-systems. On Windows, it links in a manifest for Unicode path support.
+systems. On Windows, it links in a manifest for Unicode and long path support.
 -/
 public def exeOnlyLinkArgs (self : LeanExe) : Array String :=
   if System.Platform.isWindows then
@@ -97,7 +97,7 @@ The arguments to pass to `leanc` when linking the binary executable.
 
 By default, the package's plus the executable's `moreLinkArgs`.
 If `supportInterpreter := true`, Lake adds `-rdynamic` on non-Windows
-systems. On Windows, it links in a manifest for Unicode path support.
+systems. On Windows, it links in a manifest for Unicode and long path support.
 -/
 public def linkArgs (self : LeanExe) : Array String :=
   self.exeOnlyLinkArgs ++ self.pkg.moreLinkArgs ++ self.config.moreLinkArgs

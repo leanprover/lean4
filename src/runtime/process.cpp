@@ -29,12 +29,16 @@ namespace lean {
 #if defined(LEAN_WINDOWS)
 
 extern "C" LEAN_EXPORT obj_res lean_io_process_get_current_dir() {
-    char path[MAX_PATH];
-    DWORD sz = GetCurrentDirectory(MAX_PATH, path);
-    if (sz != 0) {
-        return io_result_mk_ok(lean_mk_string_from_bytes(path, sz));
-    } else {
-        return io_result_mk_error((sstream() << GetLastError()).str());
+    std::string path(MAX_PATH, '\0');
+    while (true) {
+        DWORD sz = GetCurrentDirectory(static_cast<DWORD>(path.size()), path.data());
+        if (sz == 0) {
+            return io_result_mk_error((sstream() << GetLastError()).str());
+        } else if (sz < path.size()) {
+            return io_result_mk_ok(lean_mk_string_from_bytes(path.data(), sz));
+        }
+        // too small: `sz` is the required size including the terminator
+        path.resize(sz);
     }
 }
 

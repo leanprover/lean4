@@ -6,6 +6,7 @@ The wrappers are `@[noinline]` so that each primitive is applied to runtime valu
 -/
 
 @[noinline] def natPow (b e : Nat) : Nat := b ^ e
+@[noinline] def natShiftRight (a s : Nat) : Nat := a >>> s
 @[noinline] def intNeg (a : Int) : Int := -a
 @[noinline] def intAdd (a b : Int) : Int := a + b
 @[noinline] def intSub (a b : Int) : Int := a - b
@@ -22,6 +23,20 @@ for exponents that do not fit in 31 bits. -/
 #guard natPow 1 (2 ^ 32 - 1) = 1
 #guard natPow 0 (2 ^ 31) = 0
 #guard natPow 0 (2 ^ 32 - 1) = 0
+
+/-! For larger exponents, including ones that are not scalars, only bases `0` and `1` are accepted. -/
+#guard natPow 1 (2 ^ 32) = 1
+#guard natPow 0 (2 ^ 32) = 0
+#guard natPow 1 (2 ^ 64) = 1
+#guard natPow 0 (2 ^ 64 + 1) = 0
+
+/-! `Nat.shiftRight` by amounts around and above `2 ^ 32`, including ones that are not scalars. -/
+#guard natShiftRight (2 ^ 100 + 2 ^ 99) 99 = 3
+#guard natShiftRight (2 ^ 100) (2 ^ 32 - 1) = 0
+#guard natShiftRight (2 ^ 100) (2 ^ 32) = 0
+#guard natShiftRight (2 ^ 100) (2 ^ 32 + 1) = 0
+#guard natShiftRight (2 ^ 100) (2 ^ 64) = 0
+#guard natShiftRight 5 (2 ^ 64) = 0
 
 /-! `Nat.pow` agrees with repeated multiplication, for exponents around powers of two and for
 bases spanning one or more 32-bit digits. -/

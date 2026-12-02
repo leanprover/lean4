@@ -202,3 +202,17 @@ syntax (name := mySyntax) "mySyntax(" term,+ ")" : term
 /-- info: true -/
 #guard_msgs in
 #eval show CoreM Bool from return (Parser.parserDescrExt.find? (← getEnv) ``mySyntax).isSome
+
+/-! All parser declarations of this file, including those of local notations, have a recorded value. -/
+
+/-- info: [] -/
+#guard_msgs in
+run_cmd
+  let env := (← getEnv).setExporting false
+  let missing := env.constants.map₂.toList.filterMap fun (n, info) =>
+    if (info.type.isConstOf ``ParserDescr || info.type.isConstOf ``TrailingParserDescr) &&
+        !Parser.parserDescrExt.contains env n then
+      some n
+    else
+      none
+  logInfo m!"{missing}"

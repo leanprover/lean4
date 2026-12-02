@@ -36,10 +36,34 @@ namespace Parse
 
 open Lean Scan
 
+/--
+A table indexed by the export's indices. `LeanExport.Basic` numbers names, levels and expressions
+densely from 0, in order, so the common insertion is a push onto `dense`; an index that does not
+extend the dense prefix goes to `sparse`.
+-/
+structure IdTable (α : Type) where
+  dense : Array α := #[]
+  sparse : Std.HashMap Nat α := {}
+
+namespace IdTable
+
+@[inline] def get? (t : IdTable α) (i : Nat) : Option α :=
+  if h : i < t.dense.size then some t.dense[i] else t.sparse[i]?
+
+@[inline] def contains (t : IdTable α) (i : Nat) : Bool :=
+  i < t.dense.size || (!t.sparse.isEmpty && t.sparse.contains i)
+
+/-- Binds an index that is not yet bound. -/
+@[inline] def insert (t : IdTable α) (i : Nat) (x : α) : IdTable α :=
+  if i == t.dense.size then { t with dense := t.dense.push x }
+  else { t with sparse := t.sparse.insert i x }
+
+end IdTable
+
 structure State where
-  nameMap : Std.HashMap Nat Name := { (0, .anonymous) }
-  levelMap : Std.HashMap Nat Level := { (0, .zero) }
-  exprMap : Std.HashMap Nat Expr := {}
+  nameMap : IdTable Name := { dense := #[.anonymous] }
+  levelMap : IdTable Level := { dense := #[.zero] }
+  exprMap : IdTable Expr := {}
   constMap : Std.HashMap Name ConstantInfo := {}
   constOrder : Array Name := #[]
   /-- The number of the line being read, counting from 1. -/
@@ -52,7 +76,7 @@ def fail (msg : String) : M α := do
 
 @[inline]
 def getName (nidx : Nat) : M Name := do
-  let some n := (← get).nameMap[nidx]? | fail s!"Name not found {nidx}"
+  let some n := (← get).nameMap.get? nidx | fail s!"Name not found {nidx}"
   return n
 
 @[inline]
@@ -63,7 +87,7 @@ def addName (nidx : Nat) (n : Name) : M Unit := do
 
 @[inline]
 def getLevel (uidx : Nat) : M Level := do
-  let some l := (← get).levelMap[uidx]? | fail s!"Level not found {uidx}"
+  let some l := (← get).levelMap.get? uidx | fail s!"Level not found {uidx}"
   return l
 
 @[inline]
@@ -74,7 +98,7 @@ def addLevel (uidx : Nat) (l : Level) : M Unit := do
 
 @[inline]
 def getExpr (eidx : Nat) : M Expr := do
-  let some e := (← get).exprMap[eidx]? | fail s!"Expr not found {eidx}"
+  let some e := (← get).exprMap.get? eidx | fail s!"Expr not found {eidx}"
   return e
 
 @[inline]

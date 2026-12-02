@@ -106,7 +106,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   endif()
   find_program(LEANTAR leantar)
   if(NOT LEANTAR)
-    set(LEANTAR_VERSION v0.1.22-pre1)
+    set(LEANTAR_VERSION v0.1.22-pre2)
     if(CMAKE_SYSTEM_NAME MATCHES "Windows")
       set(LEANTAR_ARCHIVE_SUFFIX .zip)
       set(LEANTAR_TARGET x86_64-pc-windows-msvc)
@@ -131,7 +131,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     if(NOT EXISTS "${LEANTAR}")
       file(
         DOWNLOAD
-          https://github.com/nomeata/leangz/releases/download/${LEANTAR_VERSION}/leantar-${LEANTAR_VERSION}-${LEANTAR_TARGET}${LEANTAR_ARCHIVE_SUFFIX}
+          https://github.com/Kha/leangz/releases/download/${LEANTAR_VERSION}/leantar-${LEANTAR_VERSION}-${LEANTAR_TARGET}${LEANTAR_ARCHIVE_SUFFIX}
         ${CMAKE_BINARY_DIR}/leantar${LEANTAR_ARCHIVE_SUFFIX}
         STATUS LEANTAR_DOWNLOAD_STATUS
       )

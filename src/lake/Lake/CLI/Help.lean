@@ -757,7 +757,6 @@ via `curl`. Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the `LAKE_CACHE_KEY` environment variable.
 With temporary credentials, `LAKE_CACHE_KEY` holds the temporary key, and
 the `LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
-Lake sends the token in the `x-amz-security-token` header of each upload.
 
 Since Lake does not currently use cryptographically secure hashes for
 artifacts and outputs, uploads to a multi-package cache are prefixed with a

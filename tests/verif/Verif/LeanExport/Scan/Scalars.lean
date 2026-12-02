@@ -1,7 +1,12 @@
-import Verif.LeanExport.Scan.Kit
-import Verif.LeanExport.Json.ParseCorrect
-import Verif.LeanExport.Json.Parse
-import Verif.LeanExport.Scan.Schema
+module
+
+public import Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Json.ParseCorrect
+public import Verif.LeanExport.Json.Parse
+import all Verif.LeanExport.Json.Parse
+public import Verif.LeanExport.Scan.Schema
+import all Verif.LeanExport.Scan.Schema
 
 /-!
 # The scalars: the scanner's primitives against the JSON reading
@@ -12,6 +17,8 @@ line: whitespace, digit runs and numbers, literals.  The proofs are the
 primitives' own inductions, with `lineRest_of_lt` turning the byte at
 `i` into the head of the line.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 
@@ -102,7 +109,7 @@ theorem lineRest_skipWs (b : ByteArray) (i : USize) :
 
 /-! ## Digit runs -/
 
-theorem isDigit_json : Json.isDigit = isDigit := rfl
+theorem isDigit_json : Json.isDigit = isDigit := by rfl
 
 theorem skipDigits_toNat (b : ByteArray) (i : USize) :
     (skipDigits b i).toNat = i.toNat + ((tailAt b i).takeWhile isDigit).length := by

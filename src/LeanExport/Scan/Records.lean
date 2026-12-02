@@ -10,7 +10,7 @@ public import Init.Data.String.Basic
 public import Init.Data.ToString.Basic
 import Init.Data.ToString.Macro
 
-@[expose] public section
+public section
 
 /-!
 # The export format's line records and its key alphabet

@@ -1,8 +1,13 @@
-import Verif.LeanExport.Scan.Kit
-import Verif.LeanExport.Scan.LineLoop
-import Verif.LeanExport.Json.ParseCorrect
-import Verif.LeanExport.Json.Parse
-import Verif.LeanExport.Scan.Schema
+module
+
+public import Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Scan.LineLoop
+import all Verif.LeanExport.Json.ParseCorrect
+public import Verif.LeanExport.Json.Parse
+import all Verif.LeanExport.Json.Parse
+public import Verif.LeanExport.Scan.Schema
+import all Verif.LeanExport.Scan.Schema
 
 /-!
 # The line scanner reads standard JSON, then the schema
@@ -19,6 +24,8 @@ line is no such text.  How it reports a failure is not specified.
 The line is `lineAt b i`: the bytes from `i` up to the first newline,
 or to the end of the array.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 

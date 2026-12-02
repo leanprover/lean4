@@ -1,4 +1,7 @@
-import Verif.LeanExport.Json.Text
+module
+
+public import Verif.LeanExport.Json.Text
+import all Verif.LeanExport.Json.Text
 
 /-!
 # A JSON parser
@@ -21,6 +24,8 @@ continues after a value it read guards the recursion with
 `rest.length < l.length`, which makes termination the input's length;
 the guard always holds (`Verif.LeanExport.Json.ParseCorrect`).
 -/
+
+@[expose] public section
 
 namespace LeanExport.Spec.Json
 

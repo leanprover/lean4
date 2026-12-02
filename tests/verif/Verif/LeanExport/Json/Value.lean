@@ -1,3 +1,5 @@
+module
+
 
 /-!
 # JSON values
@@ -14,6 +16,8 @@ The value a JSON text denotes (RFC 8259 §3), as the grammar of
   schema's decision (`Verif.LeanExport.Scan.Schema`), not the
   grammar's.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Spec
 

@@ -1,9 +1,13 @@
-import Verif.LeanExport.Scan.Line
-import Verif.LeanExport.Json.ParseCorrect
+module
+
+import all Verif.LeanExport.Scan.Line
+import all Verif.LeanExport.Json.ParseCorrect
 
 /-!
 The theorems about the export line scanner use only the standard axioms.
 -/
+
+@[expose] public section
 
 /--
 info: 'LeanExport.Scan.scanLineFwd_ok_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

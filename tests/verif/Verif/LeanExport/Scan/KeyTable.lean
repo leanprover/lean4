@@ -1,7 +1,11 @@
-import Verif.LeanExport.Scan.Scalars
-import Verif.LeanExport.Scan.Kit
-import Verif.LeanExport.Json.ParseCorrect
-import Verif.LeanExport.Json.Parse
+module
+
+import all Verif.LeanExport.Scan.Scalars
+public import Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Json.ParseCorrect
+public import Verif.LeanExport.Json.Parse
+import all Verif.LeanExport.Json.Parse
 
 /-!
 # The key classifier against the key table
@@ -13,6 +17,8 @@ spelling whose bytes are `k` — and a key it knows is plain ASCII, whose
 text (`Json.unescape`) is its spelling, so `keyOf` agrees with
 `Key.ofString` on it (`keyOf_sound`).
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 

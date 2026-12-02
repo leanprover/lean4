@@ -1,5 +1,10 @@
-import Verif.LeanExport.Json.Value
-import LeanExport.Scan.Scanner
+module
+
+public import Verif.LeanExport.Json.Value
+import all Verif.LeanExport.Json.Value
+public import LeanExport.Scan.Scanner
+import all LeanExport.Scan.Scanner
+import all LeanExport.Scan.Records
 
 /-!
 # The lean4export line format, as a schema over JSON values
@@ -35,6 +40,8 @@ expression payload with `ie`, a declaration with none.  The header is
 the line `{"meta": {…}}`: its value is any JSON object, of which
 nothing is read.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 

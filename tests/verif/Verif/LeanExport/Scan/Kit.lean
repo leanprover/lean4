@@ -1,4 +1,8 @@
-import LeanExport.Scan.Scanner
+module
+
+public import LeanExport.Scan.Scanner
+import all LeanExport.Scan.Scanner
+import all LeanExport.Scan.Records
 
 /-!
 # The bridge between the line scanner and the JSON reading of a line
@@ -20,6 +24,8 @@ on `lineRest b i` both fail, or both succeed with the same value, and
 the scanner's position is that of the parser's rest (`posOf`).  The
 scanner's error tags and positions are not compared.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 

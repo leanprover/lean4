@@ -1,8 +1,12 @@
-import Verif.LeanExport.Scan.KeyTable
-import Verif.LeanExport.Scan.Scalars
-import Verif.LeanExport.Scan.Kit
-import Verif.LeanExport.Json.ParseCorrect
-import Verif.LeanExport.Json.Parse
+module
+
+import all Verif.LeanExport.Scan.KeyTable
+import all Verif.LeanExport.Scan.Scalars
+public import Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Scan.Kit
+import all Verif.LeanExport.Json.ParseCorrect
+public import Verif.LeanExport.Json.Parse
+import all Verif.LeanExport.Json.Parse
 
 /-!
 # The member step: a key, a colon, a value position
@@ -15,6 +19,8 @@ reading of the line at `i + 1`: the key is the string the parser reads
 the scanner classifies in place is plain ASCII, so its bytes are its
 text), and the value starts where the parser looks for it.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 

@@ -1,4 +1,7 @@
-import Verif.LeanExport.Json.Parse
+module
+
+public import Verif.LeanExport.Json.Parse
+import all Verif.LeanExport.Json.Parse
 
 /-!
 # The parser reads the grammar
@@ -16,6 +19,8 @@ directions:
   can be continued (by a digit); every other production ends at a
   closing byte of its own.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Spec.Json
 

@@ -1,4 +1,7 @@
-import Verif.LeanExport.Json.Value
+module
+
+public import Verif.LeanExport.Json.Value
+import all Verif.LeanExport.Json.Value
 
 /-!
 # The JSON grammar (RFC 8259), as a relation
@@ -27,6 +30,8 @@ What the grammar fixes beyond the RFC's text:
 * Whitespace is the RFC's four bytes, and may stand around every
   structural character and around the text.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Spec.Json
 

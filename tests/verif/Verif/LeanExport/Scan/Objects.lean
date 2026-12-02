@@ -1,6 +1,9 @@
-import Verif.LeanExport.Scan.Keys
-import Verif.LeanExport.Scan.Scalars
-import Verif.LeanExport.Json.ParseCorrect
+module
+
+import all Verif.LeanExport.Scan.Keys
+public import Verif.LeanExport.Scan.Scalars
+import all Verif.LeanExport.Scan.Scalars
+import all Verif.LeanExport.Json.ParseCorrect
 
 /-!
 # The slot loops are the generic object decode
@@ -14,6 +17,8 @@ after a member, after a comma), decoded from the loop's state on.  Each
 loop agrees with it (`…Loop_agrees`), by the loop's own induction, one
 step lemma per case shape.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 

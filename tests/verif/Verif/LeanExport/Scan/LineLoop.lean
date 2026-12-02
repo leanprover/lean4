@@ -1,5 +1,8 @@
-import Verif.LeanExport.Scan.Objects
-import Verif.LeanExport.Json.ParseCorrect
+module
+
+public import Verif.LeanExport.Scan.Objects
+import all Verif.LeanExport.Scan.Objects
+import all Verif.LeanExport.Json.ParseCorrect
 
 /-!
 # The line loop is the line schema
@@ -15,6 +18,8 @@ followed by `closeLine`; so the loop's specification at a point inside
 the line is `lineSpec`, the slot loops' `objSpec` with `closeLine` after
 it, and the loop agrees with it by the slot loops' case lemmas.
 -/
+
+@[expose] public section
 
 namespace LeanExport.Scan
 

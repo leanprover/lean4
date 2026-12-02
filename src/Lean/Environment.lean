@@ -2823,16 +2823,24 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   let importedExtraConsts ← withCache <|
     ImportedConsts.mergeModuleTreesLazy <|
       irData.mapIdx fun modIdx data => (modIdx, data.extraConstTrie?.get!)
-  let mut publicTrees := #[]
-  if isModule then
-    for h : modIdx in *...modules.size do
-      let mod := modules[modIdx]
-      if mod.isExported then
-        if let some data := mod.publicModule? then
-          publicTrees := publicTrees.push (modIdx, data.constTrie?.get!)
-  let publicImported ← withCache <|
-    ImportedConsts.mergeModuleTreesLazy publicTrees
-      (resolveImportedEntry (ConstTrie.findFirst? publicTrees))
+  let publicImported ←
+    if !isModule then
+      withCache .empty
+    else
+      let mut publicTrees := #[]
+      for h : modIdx in *...modules.size do
+        let mod := modules[modIdx]
+        if mod.isExported then
+          if let some data := mod.publicModule? then
+            publicTrees := publicTrees.push (modIdx, data.constTrie?.get!)
+      let resolve := resolveImportedEntry (ConstTrie.findFirst? publicTrees)
+      if modules.any fun mod => mod.isExported && mod.importAll then
+        withCache <| ImportedConsts.mergeModuleTreesLazy publicTrees resolve
+      else
+        -- The exported modules contribute the same trees to both views, so the public view can
+        -- share the merged nodes of the private one.
+        let exported := modules.map (·.isExported)
+        withCache <| privImported.restrictLazy (exported.getD · false) resolve
 
   let exts ← mkInitialExtensionStates
   let privateBase : Kernel.Environment := {

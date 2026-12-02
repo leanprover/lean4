@@ -64,7 +64,9 @@ run_meta do
   map1 := map1.insert `T (.inductInfo {
     name := `T, levelParams := [], type := .sort .zero,
     numParams := 0, numIndices := 0, all := [`T], ctors := [`T.mk],
-    numNested := 0, isRec := false, isUnsafe := false, isReflexive := false
+    numNested := 0, isRec := false, isUnsafe := false,
+    isImpredicative := false, isK := false, hasProjections := false, hasEta := false,
+    hasLargeElim := false
   })
   map1 := map1.insert `T.mk (.ctorInfo {
     name := `T.mk, levelParams := [], type := .const `T [],
@@ -84,7 +86,9 @@ run_meta do
   map2 := map2.insert `U (.inductInfo {
     name := `U, levelParams := [], type := .sort .zero,
     numParams := 0, numIndices := 0, all := [`U], ctors := [],
-    numNested := 0, isRec := false, isUnsafe := false, isReflexive := false
+    numNested := 0, isRec := false, isUnsafe := false,
+    isImpredicative := false, isK := false, hasProjections := false, hasEta := false,
+    hasLargeElim := true
   })
   let uTy := Expr.const `U []
   let motiveTy := Expr.forallE `t uTy (.sort .zero) .default

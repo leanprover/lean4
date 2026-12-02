@@ -125,6 +125,11 @@ public def find? (t : ConstTrie α) (n : Name) : Option α :=
   let path := prefixesOf n
   t.findAux path path.size
 
+/-- The value of `n` in the first of the given trees that contains it. -/
+public def findFirst? (trees : Array (Nat × ConstTrie α)) (n : Name) : Option α :=
+  let path := prefixesOf n
+  trees.findSome? fun (_, t) => t.findAux path path.size
+
 public def foldlM [Monad m] (t : ConstTrie α) (f : σ → Name → α → m σ) (init : σ) :
     m σ := do
   match t with
@@ -222,10 +227,12 @@ public inductive ImportedTree (α : Type) where
   -/
   | merged (key : Name) (entry? : Option (α × Nat)) (children : Array (ImportedTree α))
   /--
-  Like `merged`, but with the children computed on first access from the candidate subtrees
-  sharing the prefix, one level at a time (see `ImportedConsts.mergeModuleTreesLazy`).
+  Like `merged`, but with the children computed on first access from `cands`, the subtrees sharing
+  the prefix with their module indices, one level at a time (see
+  `ImportedConsts.mergeModuleTreesLazy`).
   -/
-  | lazy (key : Name) (entry? : Option (α × Nat)) (children : Thunk (Array (ImportedTree α)))
+  | lazy (key : Name) (entry? : Option (α × Nat)) (cands : Array (Nat × ConstTrie α))
+    (children : Thunk (Array (ImportedTree α)))
 
 public instance : Inhabited (ImportedTree α) := ⟨.merged .anonymous none #[]⟩
 
@@ -250,7 +257,7 @@ def key : ImportedTree α → Name
 /-- Walks from `t`, the node for `path[i]` (or the root for `i = path.size`), to `path[0]`. -/
 def findValAux : ImportedTree α → Array Name → Nat → Option α
   | .mod _ tr, path, i => tr.findAux path i
-  | .lazy _ e? children, path, i =>
+  | .lazy _ e? _ children, path, i =>
     if _ : i = 0 then
       e?.map (·.1)
     else
@@ -271,7 +278,7 @@ decreasing_by all_goals omega
 def findEntryAux : ImportedTree α → Array Name → Nat → Option (α × Nat)
   | .mod modIdx tr, path, i =>
     (tr.findAux path i).map (·, modIdx)
-  | .lazy _ e? children, path, i =>
+  | .lazy _ e? _ children, path, i =>
     if _ : i = 0 then
       e?
     else
@@ -543,7 +550,7 @@ def mergeLazy (resolve : Array (α × Nat) → Option (α × Nat)) (key : Name)
     .mod i t
   else
     let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
-    .lazy key (if entries.size < 2 then entries[0]? else resolve entries)
+    .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
       (Thunk.mk fun _ => expandLazy cands)
 termination_by (maxSize cands, 1)
 decreasing_by exact Prod.Lex.right _ (by decide)
@@ -566,6 +573,36 @@ public def mergeModuleTreesLazy (trees : Array (Nat × ConstTrie α))
     (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) : ImportedConsts α :=
   { tree := mergeLazy resolve .anonymous trees }
 
+/--
+Restricts `t`, an unmodified result of `mergeModuleTreesLazy`, to the modules satisfying `keep`.
+The result equals the merge of these modules' trees but shares every node of `t` that contains no
+other module, so that forcing a node in one tree forces it in the other.
+-/
+partial def restrictTree (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (α × Nat)) :
+    ImportedTree α → Option (ImportedTree α)
+  | t@(.mod i _) => if keep i then some t else none
+  | t@(.merged ..) => some t
+  | t@(.lazy key _ cands children) =>
+    if cands.all (keep ·.1) then
+      some t
+    else
+      let cands := cands.filter (keep ·.1)
+      if h : cands.size = 1 then
+        some (.mod cands[0].1 cands[0].2)
+      else if cands.isEmpty then
+        none
+      else
+        let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
+        some <| .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
+          (Thunk.mk fun _ => children.get.filterMap (restrictTree keep resolve))
+
+@[inherit_doc restrictTree]
+public def restrictLazy (t : ImportedConsts α) (keep : Nat → Bool)
+    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) : ImportedConsts α :=
+  match restrictTree keep resolve t.tree with
+  | some tree => { tree }
+  | none => .empty
+
 end ImportedConsts
 
 namespace ImportedTree
@@ -581,7 +618,7 @@ where
   @[inline] modifyChild (n : Name) (f : ImportedTree α → ImportedTree α) :
       ImportedTree α → ImportedTree α
     | t@(.mod ..)       => t
-    | .lazy k e? cs =>
+    | .lazy k e? _ cs =>
       -- force the node so the modification is not lost on re-expansion
       modifyChild n f (.merged k e? cs.get)
     | .merged k e? cs =>
@@ -597,7 +634,7 @@ partial def foldlM [Monad m] (t : ImportedTree α) (f : σ → Name → α → m
     if let some (v, _) := e? then
       s ← f s k v
     cs.foldlM (fun s c => c.foldlM f s) s
-  | .lazy k e? children =>
+  | .lazy k e? _ children =>
     let mut s := init
     if let some (v, _) := e? then
       s ← f s k v
@@ -612,7 +649,7 @@ partial def foldlEntriesM [Monad m] (t : ImportedTree α) (f : σ → Name → �
     if let some e := e? then
       s ← f s k e
     cs.foldlM (fun s c => c.foldlEntriesM f s) s
-  | .lazy k e? children =>
+  | .lazy k e? _ children =>
     let mut s := init
     if let some e := e? then
       s ← f s k e

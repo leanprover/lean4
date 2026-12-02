@@ -916,6 +916,15 @@ Errors if `new` already exists.
 @[extern "lean_io_rename_if_new"] opaque renameIfNew (old new : @& FilePath) : IO Unit
 
 /--
+Whether the files of the file system of the existing file or directory `path` can be on another
+host: a network file system such as NFS or SMB, a cluster file system, or a folder that a virtual
+machine shares with its host. On Linux, FUSE file systems count too, because the kernel does not
+know where their data is, and many of them hold the files of another host, for example sshfs.
+-/
+@[extern "lean_io_is_network_file_system"]
+opaque isNetworkFileSystem (path : @& FilePath) : IO Bool
+
+/--
 Atomically moves the file `src` to `dst` and replaces `dst` if it exists. Readers of `dst` see
 either the previous or the new file.
 

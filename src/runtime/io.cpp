@@ -33,6 +33,12 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #endif
 #include <dirent.h>
 #include <fcntl.h>
+#if defined(__APPLE__)
+#include <sys/param.h>
+#include <sys/mount.h>
+#elif defined(__linux__) && !defined(LEAN_EMSCRIPTEN)
+#include <sys/vfs.h>
+#endif
 #include <iostream>
 #include <chrono>
 #include <sstream>
@@ -1364,6 +1370,58 @@ extern "C" LEAN_EXPORT obj_res lean_io_read_bin_file_shared(b_obj_arg filename, 
     close(fd);
 #endif
     return io_result_mk_ok(arr);
+}
+
+/* isNetworkFileSystem : (path : @& FilePath) → IO Bool */
+extern "C" LEAN_EXPORT obj_res lean_io_is_network_file_system(b_obj_arg path) {
+    const char* p = string_cstr(path);
+    if (strlen(p) != lean_string_size(path) - 1) {
+        return mk_embedded_nul_error(path);
+    }
+#if defined(LEAN_WINDOWS)
+    char root[MAX_PATH + 1];
+    if (!GetVolumePathNameA(p, root, sizeof(root))) {
+        return io_result_mk_error((sstream() << "failed to find the volume of '" << p << "': " << GetLastError()).str());
+    }
+    return io_result_mk_ok(box(GetDriveTypeA(root) == DRIVE_REMOTE));
+#elif defined(__APPLE__)
+    struct statfs st;
+    if (statfs(p, &st) != 0) {
+        return io_result_mk_error(decode_io_error(errno, path));
+    }
+    return io_result_mk_ok(box((st.f_flags & MNT_LOCAL) == 0));
+#elif defined(__linux__) && !defined(LEAN_EMSCRIPTEN)
+    struct statfs st;
+    if (statfs(p, &st) != 0) {
+        return io_result_mk_error(decode_io_error(errno, path));
+    }
+    switch (static_cast<unsigned long>(st.f_type) & 0xFFFFFFFFul) {
+    case 0x6969ul:      // NFS
+    case 0x517Bul:      // SMB
+    case 0xFF534D42ul:  // CIFS
+    case 0xFE534D42ul:  // SMB2
+    case 0x5346414Ful:  // AFS (OpenAFS)
+    case 0x6B414653ul:  // AFS (kAFS)
+    case 0x73757245ul:  // Coda
+    case 0x00C36400ul:  // Ceph
+    case 0x01021997ul:  // 9P
+    case 0x0BD00BD0ul:  // Lustre
+    case 0x47504653ul:  // GPFS
+    case 0x564Cul:      // NCP
+    case 0x7461636Ful:  // OCFS2
+    case 0x01161970ul:  // GFS2
+    case 0x19830326ul:  // BeeGFS
+    case 0x786F4256ul:  // VirtualBox shared folders
+    case 0xBACBACBCul:  // VMware shared folders
+    // sshfs, virtiofs, the mounts of Docker Desktop, GlusterFS and other FUSE file systems
+    case 0x65735546ul:
+        return io_result_mk_ok(box(1));
+    default:
+        return io_result_mk_ok(box(0));
+    }
+#else
+    return io_result_mk_ok(box(0));
+#endif
 }
 
 #ifdef LEAN_WINDOWS

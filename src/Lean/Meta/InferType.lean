@@ -150,7 +150,7 @@ private def inferConstTypeLazy (c : Name) (us : List Level) : MetaM (Expr × Lev
   else
     throwIncorrectNumberOfLevels c us
 
-def inferProjType (structName : Name) (idx : Nat) (e : Expr) (checkHasProjs : Bool := true): MetaM Expr := do
+def inferProjType (structName : Name) (idx : Nat) (e : Expr): MetaM Expr := do
   let structType ← inferType e
   let structType ← whnf structType
   let failed {α} : Unit → MetaM α := fun _ => do
@@ -158,7 +158,7 @@ def inferProjType (structName : Name) (idx : Nat) (e : Expr) (checkHasProjs : Bo
   matchConstStructure structType.getAppFn failed fun structVal structLvls ctorVal => do
     unless structVal.name == structName do
       failed ()
-    unless !checkHasProjs || structVal.hasProjections do
+    unless structVal.hasProjections do
       failed ()
     let structTypeArgs := structType.getAppArgs
     let mut ctorType ← inferAppType (mkConst ctorVal.name structLvls) structTypeArgs[*...<structVal.numParams]

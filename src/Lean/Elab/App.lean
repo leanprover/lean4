@@ -111,10 +111,6 @@ where
 private def mkProjAndCheck (structName : Name) (idx : Nat) (e : Expr) : MetaM Expr := do
   let eType ← inferType e
   if (← isProp eType) then
-    let rType ← inferProjType structName idx e false
-    if !(← isProp rType) then
-      throwNamedError lean.projNonPropFromProp "Invalid projection: Cannot project a value of non-propositional \
-        type{indentExpr rType}\nfrom the expression{indentExpr e}\nwhich has propositional type{indentExpr eType}"
     if let some res ← mkProjUsingRec eType idx e then
       trace[Elab.app.args] "projFromRec: {res}"
       return res

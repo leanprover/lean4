@@ -37,33 +37,14 @@ namespace Parse
 open Lean Scan
 
 /--
-A table indexed by the export's indices. `LeanExport.Basic` numbers names, levels and expressions
-densely from 0, in order, so the common insertion is a push onto `dense`; an index that does not
-extend the dense prefix goes to `sparse`.
+The export numbers names, levels and expressions densely from 0, in the order their lines appear
+(name 0 is `.anonymous` and level 0 is `.zero`, neither written to the file), so each table is an
+array and a line must bind the next index.
 -/
-structure IdTable (α : Type) where
-  dense : Array α := #[]
-  sparse : Std.HashMap Nat α := {}
-
-namespace IdTable
-
-@[inline] def get? (t : IdTable α) (i : Nat) : Option α :=
-  if h : i < t.dense.size then some t.dense[i] else t.sparse[i]?
-
-@[inline] def contains (t : IdTable α) (i : Nat) : Bool :=
-  i < t.dense.size || (!t.sparse.isEmpty && t.sparse.contains i)
-
-/-- Binds an index that is not yet bound. -/
-@[inline] def insert (t : IdTable α) (i : Nat) (x : α) : IdTable α :=
-  if i == t.dense.size then { t with dense := t.dense.push x }
-  else { t with sparse := t.sparse.insert i x }
-
-end IdTable
-
 structure State where
-  nameMap : IdTable Name := { dense := #[.anonymous] }
-  levelMap : IdTable Level := { dense := #[.zero] }
-  exprMap : IdTable Expr := {}
+  names : Array Name := #[.anonymous]
+  levels : Array Level := #[.zero]
+  exprs : Array Expr := #[]
   constMap : Std.HashMap Name ConstantInfo := {}
   constOrder : Array Name := #[]
   /-- The number of the line being read, counting from 1. -/
@@ -76,36 +57,36 @@ def fail (msg : String) : M α := do
 
 @[inline]
 def getName (nidx : Nat) : M Name := do
-  let some n := (← get).nameMap.get? nidx | fail s!"Name not found {nidx}"
+  let some n := (← get).names[nidx]? | fail s!"Name not found {nidx}"
   return n
 
 @[inline]
 def addName (nidx : Nat) (n : Name) : M Unit := do
-  if (← get).nameMap.contains nidx then
-    fail s!"Name index {nidx} bound twice"
-  modify fun s => { s with nameMap := s.nameMap.insert nidx n }
+  let next := (← get).names.size
+  unless nidx == next do fail s!"Name index {nidx} out of order, expected {next}"
+  modify fun s => { s with names := s.names.push n }
 
 @[inline]
 def getLevel (uidx : Nat) : M Level := do
-  let some l := (← get).levelMap.get? uidx | fail s!"Level not found {uidx}"
+  let some l := (← get).levels[uidx]? | fail s!"Level not found {uidx}"
   return l
 
 @[inline]
 def addLevel (uidx : Nat) (l : Level) : M Unit := do
-  if (← get).levelMap.contains uidx then
-    fail s!"Level index {uidx} bound twice"
-  modify fun s => { s with levelMap := s.levelMap.insert uidx l }
+  let next := (← get).levels.size
+  unless uidx == next do fail s!"Level index {uidx} out of order, expected {next}"
+  modify fun s => { s with levels := s.levels.push l }
 
 @[inline]
 def getExpr (eidx : Nat) : M Expr := do
-  let some e := (← get).exprMap.get? eidx | fail s!"Expr not found {eidx}"
+  let some e := (← get).exprs[eidx]? | fail s!"Expr not found {eidx}"
   return e
 
 @[inline]
 def addExpr (eidx : Nat) (e : Expr) : M Unit := do
-  if (← get).exprMap.contains eidx then
-    fail s!"Expr index {eidx} bound twice"
-  modify fun s => { s with exprMap := s.exprMap.insert eidx e }
+  let next := (← get).exprs.size
+  unless eidx == next do fail s!"Expr index {eidx} out of order, expected {next}"
+  modify fun s => { s with exprs := s.exprs.push e }
 
 @[inline]
 def addConst (name : Name) (d : ConstantInfo) : M Unit := do

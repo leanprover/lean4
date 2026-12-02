@@ -3,7 +3,7 @@ import LeanExport.Parse
 /-!
 Tests that the `LeanExport` NDJSON reader rejects malformed lines: trailing bytes after the JSON
 object, objects with duplicate or unknown keys, literals that denote no value (#16877), a missing
-header, and an index of a name, level or expression that is bound twice.
+header, and an index of a name, level or expression that is not the next one.
 -/
 
 def parseBytes (input : ByteArray) : IO Unit := do
@@ -54,33 +54,37 @@ def parse (lines : List String) : IO Unit :=
 #guard_msgs in
 #eval parse ["{\"in\":1,\"str\":{\"pre\":0,\"\\u0070re\":1,\"str\":\"a\"}}"]
 
--- Indices bound twice
+-- Indices must be dense and in order
 
-/-- error: line 2: Name index 0 bound twice -/
+/-- error: line 2: Name index 0 out of order, expected 1 -/
 #guard_msgs in
 #eval parse ["{\"in\":0,\"str\":{\"pre\":0,\"str\":\"a\"}}"]
 
-/-- error: line 3: Name index 1 bound twice -/
+/-- error: line 3: Name index 1 out of order, expected 2 -/
 #guard_msgs in
 #eval parse [
   "{\"in\":1,\"str\":{\"pre\":0,\"str\":\"a\"}}",
   "{\"in\":1,\"str\":{\"pre\":0,\"str\":\"b\"}}"]
 
-/-- error: line 2: Level index 0 bound twice -/
+/-- error: line 2: Level index 0 out of order, expected 1 -/
 #guard_msgs in
 #eval parse ["{\"il\":0,\"succ\":0}"]
 
-/-- error: line 3: Level index 1 bound twice -/
+/-- error: line 3: Level index 1 out of order, expected 2 -/
 #guard_msgs in
 #eval parse [
   "{\"il\":1,\"succ\":0}",
   "{\"il\":1,\"succ\":1}"]
 
-/-- error: line 3: Expr index 0 bound twice -/
+/-- error: line 3: Expr index 0 out of order, expected 1 -/
 #guard_msgs in
 #eval parse [
   "{\"ie\":0,\"bvar\":0}",
   "{\"ie\":0,\"bvar\":1}"]
+
+/-- error: line 2: Expr index 1 out of order, expected 0 -/
+#guard_msgs in
+#eval parse ["{\"ie\":1,\"bvar\":0}"]
 
 -- Unknown and missing keys
 

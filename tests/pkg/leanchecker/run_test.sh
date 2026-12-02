@@ -32,13 +32,6 @@ lake env leanexport LeanCheckerTests.Lit -- s n > "$lit_export"
 capture_only "$TMP_DIR/Lit" lake env leanchecker --from-export "$lit_export"
 check_exit_is_success
 
-# Indices need not be dense or in order.
-LC_ALL=C sed -e '1a\
-{"in":100000,"str":{"pre":0,"str":"sparse"}}' -e '1a\
-{"il":100000,"param":100000}' "$lit_export" > "$TMP_DIR/Lit.sparse.jsonl"
-capture_only "$TMP_DIR/Lit.sparse" lake env leanchecker --from-export "$TMP_DIR/Lit.sparse.jsonl"
-check_exit_is_success
-
 function check_rejected {
   local name="$1" msg="$2"; shift 2
   LC_ALL=C sed "$@" "$lit_export" > "$TMP_DIR/Lit.$name.jsonl"
@@ -57,3 +50,5 @@ check_rejected duplicate-key 'duplicate key' -e '2s/"pre":0,/"pre":0,"pre":0,/'
 check_rejected unknown-key 'unknown key' -e '2s/"pre":0,/"pre":0,"prefix":0,/'
 check_rejected trailing-comma "expected a key" -e '2s/}}$/,}}/'
 check_rejected no-header 'the first line must be the `meta` header' -e '1d'
+check_rejected sparse-index 'Name index 100000 out of order' -e '1a\
+{"in":100000,"str":{"pre":0,"str":"sparse"}}'

@@ -562,4 +562,293 @@ theorem swap_step (idxs : Array Nat) (vs : Array (ConstTrie α)) (k : Nat)
   rw [e]
   exact (Array.perm_iff_toList_perm.1 (Array.swap_perm _ _)).trans (by simp)
 
+/-- The properties that the insertion pass preserves. -/
+structure Keeps (idxs : Array Nat) (vs : Array (ConstTrie α))
+    (r : Array Nat × Array (ConstTrie α)) : Prop where
+  size₁ : r.1.size = r.2.size
+  size₂ : r.2.size = vs.size
+  perm : (pairs r.1 r.2).Perm (pairs idxs vs)
+  stab : PStab idxs vs → PStab r.1 r.2
+
+theorem hashAt_swap (vs : Array (ConstTrie α)) (k : Nat)
+    {h₁ : k - 1 < vs.size} {h₂ : k < vs.size}
+    (hv : ∀ q, (vs.swap (k - 1) k h₁ h₂)[q]! = vs[tr k q]!) (q : Nat) :
+    hashAt (vs.swap (k - 1) k h₁ h₂) q = hashAt vs (tr k q) := by
+  simp only [hashAt, hv]
+
+theorem swapDownE_keeps (idxs : Array Nat) (vs : Array (ConstTrie α)) (k : Nat)
+    (hsz : idxs.size = vs.size) : Keeps idxs vs (swapDownE idxs vs k) := by
+  fun_induction swapDownE idxs vs k with
+  | case1 idxs vs k h hlt ih =>
+    obtain ⟨s1, s2, hv, hi, hperm⟩ := swap_step idxs vs k hsz h
+    have ih' := ih s1
+    refine ⟨ih'.size₁, ih'.size₂.trans s2, ih'.perm.trans hperm, fun hst => ih'.stab ?_⟩
+    intro p q hpq hq heq
+    rw [hashAt_swap vs k hv, hashAt_swap vs k hv] at heq
+    rw [hi p, hi q]
+    have hq' : q < vs.size := by simpa using hq
+    have hσ : tr k p < tr k q ∨ (p = k - 1 ∧ q = k) := by
+      simp only [tr]; (repeat' split) <;> omega
+    have hσq : tr k q < vs.size := by simp only [tr]; (repeat' split) <;> omega
+    rcases hσ with hσ | ⟨hp', hq''⟩
+    · exact hst _ _ hσ hσq heq
+    · exfalso
+      rw [hp', hq''] at heq
+      have e1 : tr k (k - 1) = k := by simp [tr]
+      have e2 : tr k k = k - 1 := by
+        have : k ≠ k - 1 := by omega
+        simp [tr, this]
+      rw [e1, e2] at heq
+      simp only [hashAt, getElem!_pos vs k h.2, getElem!_pos vs (k - 1) (by omega)] at heq
+      have := UInt64.lt_iff_toNat_lt.1 hlt
+      omega
+  | case2 idxs vs k h hlt => exact ⟨hsz, rfl, List.Perm.refl _, id⟩
+  | case3 idxs vs k h => exact ⟨hsz, rfl, List.Perm.refl _, id⟩
+
+theorem swapDownE_sorted (idxs : Array Nat) (vs : Array (ConstTrie α)) (k : Nat)
+    (hsz : idxs.size = vs.size) :
+    ∀ j, k ≤ j → j < vs.size →
+      (∀ p q, p ≤ q → q ≤ j → p ≠ k → q ≠ k → hashAt vs p ≤ hashAt vs q) →
+      (∀ q, k < q → q ≤ j → hashAt vs k < hashAt vs q) →
+      ∀ p q, p ≤ q → q ≤ j → hashAt (swapDownE idxs vs k).2 p ≤ hashAt (swapDownE idxs vs k).2 q := by
+  fun_induction swapDownE idxs vs k with
+  | case1 idxs vs k h hlt ih =>
+    intro j hkj hj A B
+    obtain ⟨s1, s2, hv, hi, -⟩ := swap_step idxs vs k hsz h
+    have hlt' : hashAt vs k < hashAt vs (k - 1) := by
+      simp only [hashAt, getElem!_pos vs k h.2, getElem!_pos vs (k - 1) (by omega)]
+      exact UInt64.lt_iff_toNat_lt.1 hlt
+    refine ih s1 j (by omega) (by simpa using hj) ?_ ?_
+    · intro p q hpq hqj hp hq
+      rw [hashAt_swap vs k hv, hashAt_swap vs k hv]
+      by_cases e : p = q
+      · subst e; exact Nat.le_refl _
+      · exact A (tr k p) (tr k q) (by simp only [tr]; (repeat' split) <;> omega)
+          (by simp only [tr]; (repeat' split) <;> omega)
+          (by simp only [tr]; (repeat' split) <;> omega)
+          (by simp only [tr]; (repeat' split) <;> omega)
+    · intro q hq hqj
+      rw [hashAt_swap vs k hv, hashAt_swap vs k hv]
+      have e1 : tr k (k - 1) = k := by simp [tr]
+      rw [e1]
+      by_cases e : q = k
+      · subst e
+        have e2 : tr q q = q - 1 := by
+          have : q ≠ q - 1 := by omega
+          simp [tr, this]
+        rw [e2]; exact hlt'
+      · have e2 : tr k q = q := by simp only [tr]; (repeat' split) <;> omega
+        rw [e2]; exact B q (by omega) hqj
+  | case2 idxs vs k h hlt =>
+    intro j hkj hj A B p q hpq hqj
+    have hge : hashAt vs (k - 1) ≤ hashAt vs k := by
+      simp only [hashAt, getElem!_pos vs k h.2, getElem!_pos vs (k - 1) (by omega)]
+      have := mt UInt64.lt_iff_toNat_lt.2 hlt
+      omega
+    by_cases e : p = q
+    · subst e; exact Nat.le_refl _
+    by_cases hp : p = k
+    · subst hp; exact Nat.le_of_lt (B q (by omega) hqj)
+    by_cases hq : q = k
+    · subst hq
+      exact Nat.le_trans (A p (q - 1) (by omega) (by omega) hp (by omega)) hge
+    · exact A p q hpq hqj hp hq
+  | case3 idxs vs k h =>
+    intro j hkj hj A B p q hpq hqj
+    have hk0 : k = 0 := by omega
+    by_cases e : p = q
+    · subst e; exact Nat.le_refl _
+    by_cases hp : p = k
+    · subst hp; exact Nat.le_of_lt (B q (by omega) hqj)
+    · exact A p q hpq hqj hp (by omega)
+
+theorem insertionPassE_spec (n : Nat) (idxs : Array Nat) (vs : Array (ConstTrie α)) (j : Nat)
+    (hsz : idxs.size = vs.size) (hn : n ≤ vs.size)
+    (hsorted : ∀ p q, p ≤ q → q < j → hashAt vs p ≤ hashAt vs q) :
+    Keeps idxs vs (insertionPassE n idxs vs j) ∧
+      ∀ p q, p ≤ q → q < max j n →
+        hashAt (insertionPassE n idxs vs j).2 p ≤ hashAt (insertionPassE n idxs vs j).2 q := by
+  fun_induction insertionPassE n idxs vs j with
+  | case1 idxs vs j h r ih =>
+    have hk := swapDownE_keeps idxs vs j hsz
+    have hs := swapDownE_sorted idxs vs j hsz j (Nat.le_refl _) (by omega)
+      (fun p q hpq hqj hp hq => hsorted p q hpq (by omega)) (fun q h1 h2 => by omega)
+    obtain ⟨ih1, ih2⟩ := ih hk.size₁ (by rw [hk.size₂]; exact hn)
+      (fun p q hpq hq => hs p q hpq (by omega))
+    refine ⟨⟨ih1.size₁, ih1.size₂.trans hk.size₂, ih1.perm.trans hk.perm,
+      fun hst => ih1.stab (hk.stab hst)⟩, ?_⟩
+    intro p q hpq hq
+    exact ih2 p q hpq (by omega)
+  | case2 idxs vs j h =>
+    refine ⟨⟨hsz, rfl, List.Perm.refl _, id⟩, ?_⟩
+    intro p q hpq hq
+    exact hsorted p q hpq (by omega)
+
+theorem pairs_length (idxs : Array Nat) (vs : Array (ConstTrie α)) :
+    (pairs idxs vs).length = vs.size := by
+  simp [pairs]
+
+theorem pairs_getElem (idxs : Array Nat) (vs : Array (ConstTrie α)) (q : Nat)
+    (h : q < (pairs idxs vs).length) : (pairs idxs vs)[q] = (idxs[q]!, vs[q]!) := by
+  simp [pairs]
+
+theorem stab_iff (idxs : Array Nat) (vs : Array (ConstTrie α)) :
+    Stab (pairs idxs vs) ↔ PStab idxs vs := by
+  unfold Stab PStab
+  rw [List.pairwise_iff_getElem]
+  simp only [pairs_length, pairs_getElem, hashAt, ← UInt64.toNat_inj]
+  exact ⟨fun h p q hpq hq => h p q (by omega) hq hpq, fun h p q hp hq hpq => h p q hpq hq⟩
+
+/-! ## `sortCandChildren` -/
+
+theorem replicate_get! (n k : Nat) : (Array.replicate n 0)[k]! = 0 := by
+  by_cases h : k < n <;> simp [h]
+
+theorem bkt_lt (bits : Nat) (hbits : 1 ≤ bits) (x : Nat × ConstTrie α) :
+    bkt (64 - bits).toUInt64 x < 1 <<< bits := by
+  have hlt := x.2.key.hash.toNat_lt
+  simp only [bkt, hashBucket, UInt64.toNat_shiftRight, Nat.shiftLeft_eq, Nat.one_mul,
+    Nat.shiftRight_eq_div_pow]
+  have e : (64 - bits).toUInt64.toNat % 64 = 64 - bits := by
+    simp [Nat.toUInt64, UInt64.toNat_ofNat']
+    omega
+  rw [e, Nat.div_lt_iff_lt_mul (Nat.pow_pos (by omega)), ← Nat.pow_add]
+  by_cases h : bits ≤ 64
+  · rw [show bits + (64 - bits) = 64 by omega]; exact hlt
+  · exact Nat.lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by omega) (by omega))
+
+theorem total_eq (cands : Array (Nat × ConstTrie α)) :
+    cands.foldl (fun n p => n + p.2.children.size) 0 = (flatPairs cands).length := by
+  rw [← Array.foldl_toList, flatPairs]
+  suffices ∀ (l : List (Nat × ConstTrie α)) (n : Nat),
+      l.foldl (fun n p => n + p.2.children.size) n =
+        n + (l.flatMap fun p => p.2.children.toList.map fun c => (p.1, c)).length from by
+    simpa using this cands.toList 0
+  intro l
+  induction l with
+  | nil => simp
+  | cons a l ih => intro n; simp [ih]; omega
+
+theorem flatPairs_nil_of_none (h : firstCandChild? cands 0 = none) : flatPairs cands = [] := by
+  have key : ∀ k, firstCandChild? cands k = none →
+      ∀ i (hi : i < cands.size), k ≤ i → cands[i].2.children.size = 0 := by
+    intro k
+    fun_induction firstCandChild? cands k with
+    | case1 k h1 h2 => intro h; cases h
+    | case2 k h1 h2 ih =>
+      intro h i hi hki
+      by_cases e : i = k
+      · subst e; omega
+      · exact ih h i hi (by omega)
+    | case3 k h1 => intro _ i hi hki; omega
+  rw [flatPairs, List.flatMap_eq_nil_iff]
+  intro p hp
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hp
+  have := key 0 h i (by simpa using hi) (Nat.zero_le _)
+  simp only [Array.getElem_toList] at this ⊢
+  simp [Array.size_eq_zero_iff.1 this]
+
+/--
+`sortCandChildren` returns a permutation of the candidates' children in candidate order that is
+sorted by key hash and in which children with equal key hashes have nondecreasing module indices.
+-/
+theorem sortCandChildren_spec (cands : Array (Nat × ConstTrie α))
+    (hidx : (flatPairs cands).Pairwise fun a b => a.1 ≤ b.1) :
+    let r := sortCandChildren cands
+    r.1.size = r.2.size ∧
+    (pairs r.1 (r.2.map (·.1))).Perm (flatPairs cands) ∧
+    Stab (pairs r.1 (r.2.map (·.1))) ∧
+    (pairs r.1 (r.2.map (·.1))).Pairwise
+      (fun a b => a.2.key.hash.toNat ≤ b.2.key.hash.toNat) := by
+  intro r
+  simp only [r, sortCandChildren]
+  split
+  · rename_i hnone
+    rw [flatPairs_nil_of_none hnone]
+    simp [pairs, Stab]
+  · rename_i c₀ hsome
+    -- names for the pieces of the computation
+    generalize hF : flatPairs cands = F at hidx ⊢
+    rw [total_eq, hF]
+    generalize hbits : max 1 F.length.log2 = bits
+    have hb1 : 1 ≤ bits := by omega
+    generalize hshift : (64 - bits).toUInt64 = shift
+    rw [counts_eq, hF]
+    have hb : ∀ x ∈ F, bkt shift x < 1 <<< bits := fun x _ => hshift ▸ bkt_lt bits hb1 x
+    have hn : start shift F (1 <<< bits) = F.length := sumTo_cnt shift F _ hb
+    generalize hcounts : countL shift F (Array.replicate ((1 <<< bits) + 1) 0) = counts
+    have hcsz : counts.size = (1 <<< bits) + 1 := by rw [← hcounts, countL_size]; simp
+    have hc0 : counts[0]! = 0 := by
+      rw [← hcounts, countL_getElem _ _ _ 0 (by simp)]
+      simp
+    have hcs : ∀ i, i < 1 <<< bits → counts[i + 1]! = cnt shift F i := by
+      intro i hi
+      rw [← hcounts, countL_getElem _ _ _ (i + 1) (by simp; omega)]
+      simp [cnt, replicate_get!]
+    -- the initial positions are the starts of the buckets
+    have aux : ∀ j, j ≤ 1 <<< bits → sumTo (fun i => counts[i]!) (j + 1) = start shift F j := by
+      intro j
+      induction j with
+      | zero => intro _; simp [sumTo, start, hc0]
+      | succ j ih =>
+        intro hj
+        rw [start_succ, ← ih (by omega), ← hcs j (by omega)]
+        rfl
+    have hpos : ∀ j, j ≤ 1 <<< bits → (prefixSums counts 0 0)[j]! = start shift F j := by
+      intro j hj
+      rw [prefixSums_spec (fun i => counts[i]!) counts 0 0 rfl (fun i hi => by omega)
+        (fun i _ _ => rfl) j (by omega)]
+      exact aux j hj
+    -- the placement
+    generalize hpos0 : prefixSums counts 0 0 = pos0 at hpos
+    have hpl := placeCandChildren_eq (cands := cands) shift 0 pos0 (Array.replicate F.length 0)
+      (Array.replicate F.length c₀)
+    have hF' : (cands.toList.flatMap fun p => p.2.children.toList.map fun c => (p.1, c)) = F := hF
+    simp only [List.drop_zero, hF'] at hpl
+    generalize placeCandChildren cands shift 0 pos0 (Array.replicate F.length 0)
+      (Array.replicate F.length c₀) = pl at hpl ⊢
+    obtain ⟨idxs₁, cs₁⟩ := pl
+    have hinv0 : Inv shift F (1 <<< bits) []
+        (pos0, Array.replicate F.length 0, (Array.replicate F.length c₀).map (·.1)) :=
+      ⟨by rw [← hpos0, prefixSums_size, hcsz], by simp, by simp,
+        fun j hj => by simpa [cnt] using hpos j (by omega),
+        fun j hj t ht => by simp [cnt] at ht⟩
+    have hinv := inv_placeL hb hn F [] _ rfl hinv0
+    have hpairs := pairs_of_inv hn hinv
+    generalize placeL shift F
+      (pos0, Array.replicate F.length 0, (Array.replicate F.length c₀).map (·.1)) = s
+      at hpl hinv hpairs
+    have hi1 : idxs₁ = s.2.1 := congrArg Prod.fst hpl
+    have hc1 : cs₁.map (·.1) = s.2.2 := congrArg Prod.snd hpl
+    -- the insertion pass
+    have hins := insertionPass_eq F.length idxs₁ cs₁ 1
+    have hspec := insertionPassE_spec F.length idxs₁ (cs₁.map (·.1)) 1
+      (by rw [hi1, hc1, hinv.size₂, hinv.size₃])
+      (by rw [hc1, hinv.size₃]; exact Nat.le_refl _)
+      (fun p q hpq hq => by
+        have : p = q := by omega
+        subst this; exact Nat.le_refl _)
+    rw [← hins] at hspec
+    simp only
+    generalize insertionPass F.length idxs₁ cs₁ 1 = res at hspec ⊢
+    obtain ⟨hk, hsorted⟩ := hspec
+    simp only at hk hsorted
+    have hbk : pairs idxs₁ (cs₁.map (·.1)) =
+        (List.range (1 <<< bits)).flatMap fun j => F.filter (bkt shift · == j) := by
+      rw [hi1, hc1]; exact hpairs
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · simpa using hk.size₁
+    · exact hk.perm.trans (hbk ▸ flatMap_filter_perm (bkt shift) _ F hb)
+    · rw [stab_iff]
+      apply hk.stab
+      rw [← stab_iff, hbk]
+      exact stab_buckets shift F _ hidx
+    · rw [List.pairwise_iff_getElem]
+      intro p q hp hq hpq
+      simp only [pairs_getElem]
+      have hq' : q < F.length := by
+        rw [pairs_length, hk.size₂, hc1, hinv.size₃] at hq; exact hq
+      have := hsorted p q (by omega) (by omega)
+      simpa [hashAt] using this
+
 end ConstTrieSortSpec

@@ -40,8 +40,8 @@ open Nat.Big
 /-- Must only be applied to values in the small `Int` range. -/
 @[extern "lean_int64_to_int_sint"] public unsafe opaque ofSmallInt64 (n : Int64) : Int
 /--
-Aborts the process because the exponent of `Nat.shiftLeft` (`op = 0`), `Nat.shiftRight` (`op = 1`)
-or `Nat.pow` (`op = 2`) is too big.
+Aborts the process because the exponent of `Nat.shiftLeft` (`op = 0`) or `Nat.pow` (`op = 1`) is too
+big.
 -/
 @[extern "lean_bignum_panic_exponent_too_big"] public unsafe opaque exponentTooBig (op : UInt8) : Nat
 
@@ -180,25 +180,21 @@ public unsafe def natShiftLeft (a b : Nat) : Nat :=
 
 @[export lean_bignum_nat_big_shiftr]
 public unsafe def natShiftRight (a b : Nat) : Nat :=
-  if !isScalar b then box 0 else
-    let s := unbox b
-    let ma := toBigNat a
-    if s > uintMax then
-      if ma.usize != 0 && log2 ma ≥ s then exponentTooBig 1 else box 0
-    else ofBigNat (shiftRight ma s)
+  -- a shift amount that is not a scalar exceeds the bit length of any `Nat`
+  if !isScalar b then box 0 else ofBigNat (shiftRight (toBigNat a) (unbox b))
 
 @[export lean_bignum_nat_pow]
 public unsafe def natPow (a b : Nat) : Nat :=
   if !isScalar b || unbox b > uintMax then
     -- The result would exhaust memory for any base `≥ 2`.
-    if isScalar a && unbox a ≤ 1 then a else exponentTooBig 2
+    if isScalar a && unbox a ≤ 1 then a else exponentTooBig 1
   else
     let ma := toBigNat a
     let e := unbox b
     if ma.usize != 0 && trailingZeros ma == log2 ma then
       -- a power of two: shift instead of repeated squaring
       let k := log2 ma
-      if k != 0 && e > ((0 : USize) - 1) / k then exponentTooBig 2
+      if k != 0 && e > ((0 : USize) - 1) / k then exponentTooBig 1
       else ofBigNat (shiftLeft (one ()) (k * e))
     else ofBigNat (pow ma e)
 

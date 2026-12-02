@@ -1420,9 +1420,9 @@ extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_out_of_memo
     lean_internal_panic_out_of_memory();
 }
 
-/* `op` is `0` for `Nat.shiftLeft`, `1` for `Nat.shiftRight` and `2` for `Nat.pow`. */
+/* `op` is `0` for `Nat.shiftLeft` and `1` for `Nat.pow`. */
 extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_exponent_too_big(uint8_t op) {
-    lean_internal_panic(op == 0 ? "Nat.shiftl exponent is too big" : op == 1 ? "Nat.shiftr exponent is too big" : "Nat.pow exponent is too big");
+    lean_internal_panic(op == 0 ? "Nat.shiftl exponent is too big" : "Nat.pow exponent is too big");
 }
 
 extern "C" LEAN_EXPORT object * lean_cstr_to_nat(char const * n) {

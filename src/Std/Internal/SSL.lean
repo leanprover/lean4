@@ -7,3 +7,4 @@ module
 
 prelude
 public import Std.Internal.SSL.Context
+public import Std.Internal.SSL.Session

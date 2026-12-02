@@ -29,11 +29,6 @@ Author: Sofia Rodrigues
 
 namespace lean {
 
-// For a TLS library that cannot meet Lean's policy, or a build without one.
-static lean_obj_res mk_tls_unsupported(char const * msg) {
-    return lean_io_result_mk_error(lean_mk_io_error_unsupported_operation(ENOTSUP, mk_string(msg)));
-}
-
 #ifndef LEAN_EMSCRIPTEN
 
 // Registered on first use rather than at runtime start-up, so that a program that does not import the
@@ -704,23 +699,6 @@ static lean_obj_res mk_client_ctx(b_obj_arg trust, b_obj_arg cas, b_obj_arg env_
 
     SSL_CTX_set_verify(ctx.get(), SSL_VERIFY_PEER, nullptr);
     return wrap_ssl_context(std::move(ctx));
-}
-
-// Initializes OpenSSL with Lean's flags before any other call can initialize it with the defaults, and
-// keeps C++ exceptions out of Lean code.
-template<typename F>
-static lean_obj_res ssl_entry_point(F && build) {
-    try {
-        if (!ensure_openssl_initialized()) {
-            ERR_clear_error();
-            return mk_tls_unsupported("could not initialize the TLS library");
-        }
-
-        return build();
-    } catch (std::exception & ex) {
-        ERR_clear_error();
-        return lean_io_result_mk_error(lean_mk_io_user_error(mk_string(ex.what())));
-    }
 }
 
 /* Std.Internal.SSL.Context.Server.mkImpl (cert key : @& LoadedPEM) (clientAuth : @& ClientAuth)

@@ -1,13 +1,15 @@
 module
 
-public import Verif.LeanExport.Scan.Kit
-import all Verif.LeanExport.Scan.Kit
-import all Verif.LeanExport.Scan.LineLoop
-import all Verif.LeanExport.Json.ParseCorrect
-public import Verif.LeanExport.Json.Parse
-import all Verif.LeanExport.Json.Parse
-public import Verif.LeanExport.Scan.Schema
-import all Verif.LeanExport.Scan.Schema
+public import Verif.LeanExport.Spec.Line
+import all Verif.LeanExport.Spec.Line
+public import Verif.LeanExport.Proof.Kit
+import all Verif.LeanExport.Proof.Kit
+import all Verif.LeanExport.Proof.LineLoop
+import all Verif.LeanExport.Proof.JsonParseCorrect
+public import Verif.LeanExport.Proof.JsonParse
+import all Verif.LeanExport.Proof.JsonParse
+public import Verif.LeanExport.Spec.Schema
+import all Verif.LeanExport.Spec.Schema
 
 /-!
 # The line scanner reads standard JSON, then the schema
@@ -15,8 +17,8 @@ import all Verif.LeanExport.Scan.Schema
 `scanLineFwd b i` (`LeanExport.Scan.Scanner`) reads the
 line that starts at `i`.  **`scanLineFwd_ok_iff`**: it returns the
 record `r` exactly when the line's bytes are a JSON text
-(`Verif.LeanExport.Json.Text`) whose value the format schema decodes to
-`r` (`decodeLine`, `Verif.LeanExport.Scan.Schema`), and then the
+(`Verif.LeanExport.Spec.JsonText`) whose value the format schema decodes to
+`r` (`decodeLine`, `Verif.LeanExport.Spec.Schema`), and then the
 position it returns is where the next line begins (`0` when no newline
 ends the line).  **`scanLineFwd_err_iff`**: it fails exactly when the
 line is no such text.  How it reports a failure is not specified.
@@ -32,15 +34,13 @@ namespace LeanExport.Scan
 open LeanExport.Spec (Json)
 open LeanExport.Spec.Json (JsonText TextBytes)
 
-/-- The bytes of the line at `i`: up to its newline, or to the end. -/
-def lineAt (b : ByteArray) (i : USize) : ByteArray := ⟨⟨lineRest b i⟩⟩
+theorem lineAt_eq (b : ByteArray) (i : USize) : lineAt b i = ⟨⟨lineRest b i⟩⟩ := rfl
 
-/-- Where the line after the one at `i` begins: past the newline that
-ends it, or `0` when no newline does. -/
-def nextLine (b : ByteArray) (i : USize) : USize :=
-  if (lineRest b i).length < (tailAt b i).length then
-    (i.toNat + (lineRest b i).length + 1).toUSize
-  else 0
+theorem nextLine_eq (b : ByteArray) (i : USize) :
+    nextLine b i =
+      if (lineRest b i).length < (tailAt b i).length then
+        (i.toNat + (lineRest b i).length + 1).toUSize
+      else 0 := rfl
 
 /-- The record of a line by the specification: its bytes are a JSON
 text, and the schema decodes the text's value. -/
@@ -166,7 +166,7 @@ theorem scanLineFwd_spec (b : ByteArray) (i : USize) :
           refine ⟨trivial, ?_⟩
           have h1 := hlen hnil
           have h2 := USize.lt_iff_toNat_lt.mp hpi
-          unfold nextLine
+          rw [nextLine_eq]
           rw [length_tailAt]
           have : (lineRest b i).length < b.usize.toNat - i.toNat := by omega
           simp only [this, ↓reduceIte]
@@ -185,7 +185,7 @@ theorem scanLineFwd_spec (b : ByteArray) (i : USize) :
         simp only [hnil, ↓reduceIte]
         refine ⟨trivial, ?_⟩
         have h1 := hlen hnil
-        unfold nextLine
+        rw [nextLine_eq]
         rw [length_tailAt]
         have : ¬ (lineRest b i).length < b.usize.toNat - i.toNat := by
           have := USize.le_iff_toNat_le.mp hle; omega
@@ -194,6 +194,8 @@ theorem scanLineFwd_spec (b : ByteArray) (i : USize) :
     dsimp only
     simp only [h123', ↓reduceIte]
     rw [hL, lineObj_none b s h123]; rfl
+
+namespace Proof
 
 /-- **The line scanner reads standard JSON, then the schema.** -/
 theorem scanLineFwd_ok_iff (b : ByteArray) (i : USize) (r : LineRec) (j : USize) :
@@ -231,5 +233,7 @@ theorem scanLineFwd_err_iff (b : ByteArray) (i : USize) :
     | ok r j =>
       rw [hs] at h
       exact absurd ⟨_, _, ((lineRecord_eq_some_iff _ r).mp h.1).choose_spec⟩ hn
+
+end Proof
 
 end LeanExport.Scan

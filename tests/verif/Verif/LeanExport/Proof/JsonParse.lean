@@ -1,15 +1,15 @@
 module
 
-public import Verif.LeanExport.Json.Text
-import all Verif.LeanExport.Json.Text
+public import Verif.LeanExport.Spec.JsonText
+import all Verif.LeanExport.Spec.JsonText
 
 /-!
 # A JSON parser
 
-`parseJson` reads a JSON text (`Verif.LeanExport.Json.Text`) into its
+`parseJson` reads a JSON text (`Verif.LeanExport.Spec.JsonText`) into its
 value: a plain recursive-descent parser over the byte list, written for
 clarity, not speed.  It is the relation's executable reading —
-`parseJson_eq_some_iff` (`Verif.LeanExport.Json.ParseCorrect`) says it
+`parseJson_eq_some_iff` (`Verif.LeanExport.Proof.JsonParseCorrect`) says it
 returns `v` exactly when `JsonText b v` — and the route by which the
 grammar's unambiguity (`jsonText_det`) and the line scanner's
 correctness (`Verif.LeanExport.Scan`) are proved.  Nothing in the
@@ -22,7 +22,7 @@ bracket, at an element (member), after an element (member) — which are
 the states a byte-at-a-time scanner passes through.  A reader that
 continues after a value it read guards the recursion with
 `rest.length < l.length`, which makes termination the input's length;
-the guard always holds (`Verif.LeanExport.Json.ParseCorrect`).
+the guard always holds (`Verif.LeanExport.Proof.JsonParseCorrect`).
 -/
 
 @[expose] public section

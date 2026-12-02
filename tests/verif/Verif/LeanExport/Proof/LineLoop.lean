@@ -1,15 +1,15 @@
 module
 
-public import Verif.LeanExport.Scan.Objects
-import all Verif.LeanExport.Scan.Objects
-import all Verif.LeanExport.Json.ParseCorrect
+public import Verif.LeanExport.Proof.Objects
+import all Verif.LeanExport.Proof.Objects
+import all Verif.LeanExport.Proof.JsonParseCorrect
 
 /-!
 # The line loop is the line schema
 
 `scanLineLoop` (`LeanExport.Scan.Scanner`) reads the
 members of a line.  Its specification is `decodeLine`
-(`Verif.LeanExport.Scan.Schema`), which folds `decodeLineMember`
+(`Verif.LeanExport.Spec.Schema`), which folds `decodeLineMember`
 over the members and matches the index key with the payload at the
 end (`closeLine`).  That fold is the generic object decode of the slot
 loops (`decodeMembers`) over the table `lineFields`, whose seen-bits

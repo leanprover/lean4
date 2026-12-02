@@ -9,7 +9,7 @@ import all LeanExport.Scan.Records
 
 The scanner (`LeanExport.Scan.Scanner`) reads a
 `ByteArray` at `USize` positions; the JSON parser
-(`Verif.LeanExport.Json.Parse`) reads a byte list and returns the unread
+(`Verif.LeanExport.Proof.JsonParse`) reads a byte list and returns the unread
 rest.  This module is the dictionary between the two.
 
 `bytes b` is the list the scanner can reach (the array cut at

@@ -1,7 +1,7 @@
 module
 
-public import Verif.LeanExport.Json.Value
-import all Verif.LeanExport.Json.Value
+public import Verif.LeanExport.Spec.Json
+import all Verif.LeanExport.Spec.Json
 
 /-!
 # The JSON grammar (RFC 8259), as a relation
@@ -12,8 +12,8 @@ rules over byte lists, by concatenation, one rule per production: it
 describes which byte strings are JSON and what they mean, and says
 nothing about how to find out.  It is not executable; the line scanner
 the reader runs (`LeanExport.Scan.Scanner`) is proved against it
-(`Verif.LeanExport.Scan.Line`), and `jsonText_det`
-(`Verif.LeanExport.Json.Parse`) says that it is unambiguous.
+(`Verif.LeanExport.Proof.Line`), and `jsonText_det`
+(`Verif.LeanExport.Proof.JsonParse`) says that it is unambiguous.
 
 What the grammar fixes beyond the RFC's text:
 

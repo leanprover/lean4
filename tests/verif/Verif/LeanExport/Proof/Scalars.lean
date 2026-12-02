@@ -1,18 +1,18 @@
 module
 
-public import Verif.LeanExport.Scan.Kit
-import all Verif.LeanExport.Scan.Kit
-import all Verif.LeanExport.Json.ParseCorrect
-public import Verif.LeanExport.Json.Parse
-import all Verif.LeanExport.Json.Parse
-public import Verif.LeanExport.Scan.Schema
-import all Verif.LeanExport.Scan.Schema
+public import Verif.LeanExport.Proof.Kit
+import all Verif.LeanExport.Proof.Kit
+import all Verif.LeanExport.Proof.JsonParseCorrect
+public import Verif.LeanExport.Proof.JsonParse
+import all Verif.LeanExport.Proof.JsonParse
+public import Verif.LeanExport.Spec.Schema
+import all Verif.LeanExport.Spec.Schema
 
 /-!
 # The scalars: the scanner's primitives against the JSON reading
 
 Each primitive of `LeanExport.Scan.Scanner` against the
-corresponding reader of `Verif.LeanExport.Json.Parse` on the rest of the
+corresponding reader of `Verif.LeanExport.Proof.JsonParse` on the rest of the
 line: whitespace, digit runs and numbers, literals.  The proofs are the
 primitives' own inductions, with `lineRest_of_lt` turning the byte at
 `i` into the head of the line.

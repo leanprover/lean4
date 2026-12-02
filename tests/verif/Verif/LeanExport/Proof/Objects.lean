@@ -1,16 +1,16 @@
 module
 
-import all Verif.LeanExport.Scan.Keys
-public import Verif.LeanExport.Scan.Scalars
-import all Verif.LeanExport.Scan.Scalars
-import all Verif.LeanExport.Json.ParseCorrect
+import all Verif.LeanExport.Proof.Keys
+public import Verif.LeanExport.Proof.Scalars
+import all Verif.LeanExport.Proof.Scalars
+import all Verif.LeanExport.Proof.JsonParseCorrect
 
 /-!
 # The slot loops are the generic object decode
 
 Every object of the format is read by a slot loop of the scanner, and
 specified by `decodeObject` with the kind's field table
-(`Verif.LeanExport.Scan.Schema`).  `objSpec` is the specification
+(`Verif.LeanExport.Spec.Schema`).  `objSpec` is the specification
 at a point inside the object: the rest of its members as the JSON
 parser reads them (`objFrom`, by where the loop stands — after `{`,
 after a member, after a comma), decoded from the loop's state on.  Each

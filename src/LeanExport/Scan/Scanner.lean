@@ -26,9 +26,9 @@ builds no line `String`, no JSON tree and no key map.
 **What it reads.** A line is a JSON text (RFC 8259, integer numbers only) whose value the format's
 schema decodes into a record; the scanner does both at once, in one pass, directed by the schema.
 That this is exactly "standard JSON, then the schema" is proved in the test suite
-(`scanLineFwd_ok_iff` and `scanLineFwd_err_iff` in `tests/verif/Verif/LeanExport/Scan/Line.lean`,
-against the RFC 8259 grammar `tests/verif/Verif/LeanExport/Json/Text.lean` and the schema
-`tests/verif/Verif/LeanExport/Scan/Schema.lean`). Duplicate keys, unknown keys, missing keys,
+(`scanLineFwd_ok_iff` and `scanLineFwd_err_iff` in `tests/verif/Verif/LeanExport/Proof/Line.lean`,
+against the RFC 8259 grammar `tests/verif/Verif/LeanExport/Spec/JsonText.lean` and the schema
+`tests/verif/Verif/LeanExport/Spec/Schema.lean`). Duplicate keys, unknown keys, missing keys,
 strings that are not valid UTF-8 or that escape a lone surrogate are all errors. The error tags and
 positions are the scanner's own diagnostics: the theorems say when a line fails, not how it reports
 it.

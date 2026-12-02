@@ -1,11 +1,11 @@
 module
 
-import all Verif.LeanExport.Scan.Scalars
-public import Verif.LeanExport.Scan.Kit
-import all Verif.LeanExport.Scan.Kit
-import all Verif.LeanExport.Json.ParseCorrect
-public import Verif.LeanExport.Json.Parse
-import all Verif.LeanExport.Json.Parse
+import all Verif.LeanExport.Proof.Scalars
+public import Verif.LeanExport.Proof.Kit
+import all Verif.LeanExport.Proof.Kit
+import all Verif.LeanExport.Proof.JsonParseCorrect
+public import Verif.LeanExport.Proof.JsonParse
+import all Verif.LeanExport.Proof.JsonParse
 
 /-!
 # The key classifier against the key table

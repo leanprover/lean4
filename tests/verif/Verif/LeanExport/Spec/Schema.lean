@@ -1,7 +1,7 @@
 module
 
-public import Verif.LeanExport.Json.Value
-import all Verif.LeanExport.Json.Value
+public import Verif.LeanExport.Spec.Json
+import all Verif.LeanExport.Spec.Json
 public import LeanExport.Scan.Scanner
 import all LeanExport.Scan.Scanner
 import all LeanExport.Scan.Records
@@ -9,13 +9,13 @@ import all LeanExport.Scan.Records
 /-!
 # The lean4export line format, as a schema over JSON values
 
-A line of the stream is a JSON text (`Verif.LeanExport.Json.Text`), and
+A line of the stream is a JSON text (`Verif.LeanExport.Spec.JsonText`), and
 `decodeLine` says which JSON values are lines of the format and which
 record each one is.  This is the format's specification: the line
 scanner (`LeanExport.Scan.Scanner`) is proved to accept a
 line exactly when it is the JSON text of a value `decodeLine` accepts,
 with that record (`scanLineFwd_ok_iff`,
-`Verif.LeanExport.Scan.Line`).
+`Verif.LeanExport.Proof.Line`).
 
 **Objects.**  Every object of the format is read by ONE generic fold,
 `decodeMembers`, over its members in order: a table gives each key of

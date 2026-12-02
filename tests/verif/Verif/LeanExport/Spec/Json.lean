@@ -5,7 +5,7 @@ module
 # JSON values
 
 The value a JSON text denotes (RFC 8259 §3), as the grammar of
-`Verif.LeanExport.Json.Text` reads it.  Two deliberate choices:
+`Verif.LeanExport.Spec.JsonText` reads it.  Two deliberate choices:
 
 * a number is an integer — the grammar has no fractions and no
   exponents (the lean4export format writes none), so `num` carries an
@@ -13,7 +13,7 @@ The value a JSON text denotes (RFC 8259 §3), as the grammar of
 * an object is the LIST of its members, in the order they are written,
   duplicates kept: RFC 8259 leaves the meaning of a repeated name to the
   application, and what a repeated or unknown name means is the format
-  schema's decision (`Verif.LeanExport.Scan.Schema`), not the
+  schema's decision (`Verif.LeanExport.Spec.Schema`), not the
   grammar's.
 -/
 

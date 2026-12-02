@@ -39,6 +39,7 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #include <fstream>
 #include <iomanip>
 #include <string>
+#include <algorithm>
 #include <cstdlib>
 #include <cctype>
 #include <cmath>
@@ -1284,6 +1285,85 @@ extern "C" LEAN_EXPORT obj_res lean_io_rename(b_obj_arg from, b_obj_arg to) {
     }
 #endif
     return io_result_mk_ok(box(0));
+}
+
+/* readBinFileShared : (fname : @& FilePath) → (maxBytes : UInt64) → IO ByteArray */
+extern "C" LEAN_EXPORT obj_res lean_io_read_bin_file_shared(b_obj_arg filename, uint64_t max_bytes) {
+    const char* fname = string_cstr(filename);
+    if (strlen(fname) != lean_string_size(filename) - 1) {
+        return mk_embedded_nul_error(filename);
+    }
+    uint64_t size_hint = 0;
+#ifdef LEAN_WINDOWS
+    // Unlike the CRT `open`, this shares delete access, so that another process can delete or
+    // replace the file while it is open.
+    HANDLE h = CreateFile(fname, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                          NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) {
+        // A typed error, for example "permission denied" for a file that another process deletes.
+        return io_result_mk_error(decode_uv_error(uv_translate_sys_error(GetLastError()), filename));
+    }
+    LARGE_INTEGER size;
+    if (GetFileSizeEx(h, &size)) {
+        size_hint = static_cast<uint64_t>(size.QuadPart);
+    }
+#else
+    int fd = open(fname, O_RDONLY | O_CLOEXEC);
+    if (fd == -1) {
+        return io_result_mk_error(decode_io_error(errno, filename));
+    }
+    struct stat st;
+    if (fstat(fd, &st) == 0) {
+        size_hint = static_cast<uint64_t>(st.st_size);
+    }
+#endif
+    // One byte more than the size, so that the read that finds the end needs no larger buffer.
+    size_t capacity = static_cast<size_t>(std::min<uint64_t>(size_hint + 1, max_bytes));
+    object * arr = lean_alloc_sarray(1, 0, capacity);
+    size_t len = 0;
+    // The file can grow while it is read, so this reads until the end or `max_bytes`.
+    while (len < max_bytes) {
+        if (len == capacity) {
+            size_t new_capacity = static_cast<size_t>(std::min<uint64_t>(capacity * 2, max_bytes));
+            object * new_arr = lean_alloc_sarray(1, len, new_capacity);
+            memcpy(lean_sarray_cptr(new_arr), lean_sarray_cptr(arr), len);
+            lean_dec(arr);
+            arr = new_arr;
+            capacity = new_capacity;
+        }
+        // At most 1 GiB in one read: Windows takes a 32-bit count, and macOS rejects a count above
+        // `INT_MAX`.
+        size_t want = std::min<size_t>(capacity - len, 0x40000000);
+#ifdef LEAN_WINDOWS
+        DWORD got = 0;
+        if (!ReadFile(h, lean_sarray_cptr(arr) + len, static_cast<DWORD>(want), &got, NULL)) {
+            DWORD err = GetLastError();
+            CloseHandle(h);
+            lean_dec(arr);
+            return io_result_mk_error(decode_uv_error(uv_translate_sys_error(err), filename));
+        }
+#else
+        ssize_t got = read(fd, lean_sarray_cptr(arr) + len, want);
+        if (got < 0) {
+            if (errno == EINTR) continue;
+            int errnum = errno;
+            close(fd);
+            lean_dec(arr);
+            return io_result_mk_error(decode_io_error(errnum, filename));
+        }
+#endif
+        if (got == 0) {
+            break;
+        }
+        len += static_cast<size_t>(got);
+        lean_to_sarray(arr)->m_size = len;
+    }
+#ifdef LEAN_WINDOWS
+    CloseHandle(h);
+#else
+    close(fd);
+#endif
+    return io_result_mk_ok(arr);
 }
 
 #ifdef LEAN_WINDOWS

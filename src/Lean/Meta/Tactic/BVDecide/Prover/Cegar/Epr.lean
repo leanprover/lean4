@@ -315,28 +315,8 @@ def getEprTemplate : CegarM EprTemplate := do
   CegarM.modifyTheoryState fun s => { s with eprState.template := some template }
   return template
 
-def getIntroduced : CegarM (Std.HashMap EPR.SortId EPR.IntroducedElements) := do
-  if let some introduced := (← CegarM.getTheoryState).eprState.introduced then
-    return introduced
-  else
-    initializeIntroduced
-where
-  initializeIntroduced : CegarM (Std.HashMap EPR.SortId EPR.IntroducedElements) := do
-    let problem := (← getThe BVDecide.State).theoryState.eprState.problem
-    let mut introduced := Std.HashMap.emptyWithCapacity problem.sortInfo.size
-    for (sort, sortInfo) in problem.sortInfo do
-      let mut elems : EPR.IntroducedElements := {}
-      for element in sortInfo.elements do
-        let some memProof := sortInfo.elemListMemProofs[element]?
-          | throwError m!"Failed to find a membership proof for {element}, this is a bug."
-        elems := elems.insert {
-          bv := ← Sym.share <| sortInfo.appToBv element
-          imageProof := sortInfo.mkImageProof element memProof
-          display := element
-        }
-      introduced := introduced.insert sort elems
-    CegarM.modifyTheoryState fun s => { s with eprState.introduced := some introduced }
-    return introduced
+def getIntroduced : CegarM (Std.HashMap EPR.SortId EPR.IntroducedElements) :=
+  return (← CegarM.getTheoryState).eprState.introduced
 
 def getInstSets : CegarM EPR.InstSets := do
   unless (← CegarM.getTacticContext).config.eprProjections do return {}
@@ -588,8 +568,7 @@ def introduceElements (hyp : EPR.BvQuantifiedFact) (args : Array EPR.IntroducedE
     if EPR.isIntroduced (← getIntroduced) template.sort elem.bv then continue
     trace[Meta.Tactic.bv.epr] m!"New element: {elem.display}"
     CegarM.modifyTheoryState fun s =>
-      { s with eprState.introduced :=
-          s.eprState.introduced.map (·.modify template.sort (·.insert elem)) }
+      { s with eprState.introduced := s.eprState.introduced.modify template.sort (·.insert elem) }
     let sortInfo := problem.sortInfo[template.sort]!
     bounds := bounds.push {
       name := .anonymous

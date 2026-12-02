@@ -12,6 +12,7 @@ import Std.Tactic.BVDecide.Normalize.Prop
 import Lean.Meta.Sym.Simp.Rewrite
 import Lean.Meta.Sym.AbstractS
 import Lean.Meta.AppBuilder
+import Lean.Util.ForEachExpr
 import Init.Data.Range.Polymorphic.Iterators
 
 /-!
@@ -139,6 +140,10 @@ def translateAtom (ctx : TranslateCtx) : Sym.Simp.Simproc := fun e => do
 
 structure TranslateState where
   simpCache : Sym.Simp.Cache := {}
+  /--
+  The elements of each sort that occur in the facts translated so far.
+  -/
+  introduced : Std.HashMap SortId IntroducedElements := {}
 
 abbrev TranslateExprM := ReaderT TranslateCtx StateRefT TranslateState Sym.SymM
 
@@ -174,9 +179,32 @@ where
   takeSimpCache : TranslateExprM Sym.Simp.Cache := do
     modifyGet fun s => (s.simpCache, { s with simpCache := {} })
 
+def introduce (sort : SortId) (element : Expr) : TranslateExprM Unit := do
+  let sortInfo ← getSortInfo sort
+  let some memProof := sortInfo.elemListMemProofs[element]?
+    | throwError m!"Failed to find a membership proof for {element}, this is a bug."
+  let elem := {
+    bv := ← Sym.share <| sortInfo.appToBv element
+    imageProof := sortInfo.mkImageProof element memProof
+    display := element
+  }
+  modify fun s =>
+    { s with introduced := s.introduced.alter sort fun elems => some ((elems.getD {}).insert elem) }
+
+/--
+Introduce the elements of sorts that occur in `e`.
+-/
+def introduceOccurring (e : Expr) : TranslateExprM Unit := do
+  let sortMap := (← read).sortMap
+  e.forEach' fun e => do
+    let some sort := sortMap[e]? | return true
+    introduce sort e
+    return false
+
 end TranslateExprM
 
 def translateGround (hyp : Normalize.Hyp) : TranslateExprM Normalize.Hyp := do
+  TranslateExprM.introduceOccurring hyp.type
   let (type, value) ← TranslateExprM.translateProp hyp.type hyp.value
   return { hyp with type, value }
 
@@ -187,6 +215,7 @@ Translate a fact `∀ (x₁ : α₁) ... (xₙ : αₙ), body x₁ ... xₙ` int
 ```
 -/
 def translateQuantified (hyp : QuantifiedFact) : TranslateExprM BvQuantifiedFact := do
+  TranslateExprM.introduceOccurring hyp.hyp.type
   forallBoundedTelescope hyp.hyp.type hyp.boundSorts.size fun xs body => do
     assert! xs.size == hyp.boundSorts.size
     let infos ← hyp.boundSorts.mapM TranslateExprM.getSortInfo
@@ -319,12 +348,17 @@ public def epr2BitVec (problem : EprProblem) (g : MVarId)
   TranslateExprM.run { predInfo, sortInfo, sortMap := problem.sortMap } do
     let groundFacts ← problem.groundFacts.mapM translateGround
     let quantifiedFacts ← problem.quantifiedFacts.mapM translateQuantified
+    -- The quantifier check needs at least one element of every sort.
+    for (sort, info) in sortInfo do
+      unless (← get).introduced.contains sort do
+        TranslateExprM.introduce sort info.default
     return {
       sortInfo := sortInfo,
       sortMap := problem.sortMap
       predInfo := predInfo
       groundFacts := groundFacts ++ additionalFacts
       quantifiedFacts := quantifiedFacts
+      introduced := (← get).introduced
     }
 
 end Lean.Meta.Tactic.BVDecide.EPR

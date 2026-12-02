@@ -375,6 +375,11 @@ public structure EprBvProblem where
   The quantified facts participating in the problem. All encoded as `BitVec` facts.
   -/
   quantifiedFacts : Array BvQuantifiedFact := {}
+  /--
+  The elements of each sort that are introduced from the start: the ones that occur in the facts,
+  or the default element of the sort if there is none.
+  -/
+  introduced : Std.HashMap SortId IntroducedElements := {}
   deriving Inhabited
 
 end Lean.Meta.Tactic.BVDecide.EPR

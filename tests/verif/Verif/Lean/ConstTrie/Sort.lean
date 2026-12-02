@@ -13,7 +13,7 @@ open Lean ImportedConsts
 
 namespace ConstTrieSortSpec
 
-variable {α : Type} {cands : Array (Nat × ConstTrie α)}
+variable {α σ : Type} {cands : Array (Nat × ConstTrie α)}
 
 /-- The children of the candidates with their module indices, in candidate order. -/
 def flatPairs (cands : Array (Nat × ConstTrie α)) : List (Nat × ConstTrie α) :=
@@ -752,12 +752,11 @@ theorem flatPairs_nil_of_none (h : firstCandChild? cands 0 = none) : flatPairs c
 `sortCandChildren` returns a permutation of the candidates' children in candidate order that is
 sorted by key hash and in which children with equal key hashes have nondecreasing module indices.
 -/
-theorem sortCandChildren_spec (cands : Array (Nat × ConstTrie α))
-    (hidx : (flatPairs cands).Pairwise fun a b => a.1 ≤ b.1) :
+theorem sortCandChildren_spec (cands : Array (Nat × ConstTrie α)) :
     let r := sortCandChildren cands
     r.1.size = r.2.size ∧
     (pairs r.1 (r.2.map (·.1))).Perm (flatPairs cands) ∧
-    Stab (pairs r.1 (r.2.map (·.1))) ∧
+    ((flatPairs cands).Pairwise (fun a b => a.1 ≤ b.1) → Stab (pairs r.1 (r.2.map (·.1)))) ∧
     (pairs r.1 (r.2.map (·.1))).Pairwise
       (fun a b => a.2.key.hash.toNat ≤ b.2.key.hash.toNat) := by
   intro r
@@ -768,7 +767,7 @@ theorem sortCandChildren_spec (cands : Array (Nat × ConstTrie α))
     simp [pairs, Stab]
   · rename_i c₀ hsome
     -- names for the pieces of the computation
-    generalize hF : flatPairs cands = F at hidx ⊢
+    generalize hF : flatPairs cands = F
     rw [total_eq, hF]
     generalize hbits : max 1 F.length.log2 = bits
     have hb1 : 1 ≤ bits := by omega
@@ -839,7 +838,8 @@ theorem sortCandChildren_spec (cands : Array (Nat × ConstTrie α))
     refine ⟨?_, ?_, ?_, ?_⟩
     · simpa using hk.size₁
     · exact hk.perm.trans (hbk ▸ flatMap_filter_perm (bkt shift) _ F hb)
-    · rw [stab_iff]
+    · intro hidx
+      rw [stab_iff]
       apply hk.stab
       rw [← stab_iff, hbk]
       exact stab_buckets shift F _ hidx
@@ -850,5 +850,175 @@ theorem sortCandChildren_spec (cands : Array (Nat × ConstTrie α))
         rw [pairs_length, hk.size₂, hc1, hinv.size₃] at hq; exact hq
       have := hsorted p q (by omega) (by omega)
       simpa [hashAt] using this
+
+/-! ## `foldChildGroups` in terms of a sorted array of tuples -/
+
+/-- A child with its key hash and module index. -/
+abbrev Elem (cands : Array (Nat × ConstTrie α)) :=
+  UInt64 × Nat × {c : ConstTrie α // IsCandChild cands c}
+
+/-- `foldChildGroups.gather` on an array of tuples. -/
+def gatherS (sorted : Array (Elem cands)) (hash₀ : UInt64) (idx : Nat)
+    (groups : Array (Array (Nat × ConstTrie α))) (hgroups : GroupsOk cands groups) :
+    {r : Array (Array (Nat × ConstTrie α)) × Nat // GroupsOk cands r.1 ∧ idx ≤ r.2} :=
+  if h : idx < sorted.size then
+    if sorted[idx].1 == hash₀ then
+      let (_, i, c) := sorted[idx]
+      let ⟨groups, hgroups⟩ : {gs // GroupsOk cands gs} :=
+        match groups.findIdx? fun g => lastPartEq g[0]!.2.key c.1.key with
+        | some gi => ⟨groups.modify gi (·.push (i, c.1)), hgroups.modify gi (i, c.1) c.2⟩
+        | none    => ⟨groups.push #[(i, c.1)], hgroups.push (i, c.1) c.2⟩
+      let ⟨r, hr, hidx⟩ := gatherS sorted hash₀ (idx + 1) groups hgroups
+      ⟨r, hr, by omega⟩
+    else
+      ⟨(groups, idx), hgroups, Nat.le_refl _⟩
+  else
+    ⟨(groups, idx), hgroups, Nat.le_refl _⟩
+termination_by sorted.size - idx
+
+theorem gatherS_le (sorted : Array (Elem cands)) (hash₀ : UInt64) (idx : Nat)
+    (groups : Array (Array (Nat × ConstTrie α))) (hgroups : GroupsOk cands groups) :
+    idx ≤ (gatherS sorted hash₀ idx groups hgroups).1.2 :=
+  (gatherS sorted hash₀ idx groups hgroups).2.2
+
+/-- `foldChildGroups.go` on an array of tuples. -/
+def goS (single : σ → Nat → ConstTrie α → σ)
+    (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
+      (∀ x ∈ g, IsCandChild cands x.2) → σ)
+    (sorted : Array (Elem cands)) (idx : Nat) (s : σ) : σ :=
+  if h : idx < sorted.size then
+    let (hash₀, i, c) := sorted[idx]
+    let idx := idx + 1
+    if h' : idx < sorted.size then
+      if sorted[idx].1 == hash₀ then
+        let ⟨(groups, idx'), hgroups, _⟩ := gatherS sorted hash₀ idx #[#[(i, c.1)]]
+          (GroupsOk.push (groups := #[]) (by simp [GroupsOk]) (i, c.1) c.2)
+        goS single multi sorted idx' (foldChildGroups.flush cands single multi groups hgroups 0 s)
+      else
+        goS single multi sorted idx (single s i c.1)
+    else
+      goS single multi sorted idx (single s i c.1)
+  else
+    s
+termination_by sorted.size - idx
+
+/-- The tuples for two parallel arrays. -/
+def zipE (idxs : Array Nat) (cs : Array (CandChild cands)) : Array (Elem cands) :=
+  cs.mapIdx fun k c => (c.1.key.hash, idxs[k]!, c)
+
+theorem zipE_size (idxs : Array Nat) (cs : Array (CandChild cands)) :
+    (zipE idxs cs).size = cs.size := by
+  simp [zipE]
+
+theorem zipE_getElem (idxs : Array Nat) (cs : Array (CandChild cands)) (k : Nat)
+    (h : k < (zipE idxs cs).size) :
+    (zipE idxs cs)[k] = ((cs[k]'(by simpa [zipE] using h)).1.key.hash, idxs[k]!,
+      cs[k]'(by simpa [zipE] using h)) := by
+  simp [zipE]
+
+theorem gather_eq (idxs : Array Nat) (cs : Array (CandChild cands)) (hash₀ : UInt64) (idx : Nat)
+    (groups : Array (Array (Nat × ConstTrie α))) (hgroups : GroupsOk cands groups) :
+    foldChildGroups.gather cands idxs cs hash₀ idx groups hgroups =
+      gatherS (zipE idxs cs) hash₀ idx groups hgroups := by
+  generalize hn : cs.size - idx = n
+  induction n using Nat.strongRecOn generalizing idx groups with
+  | _ n ih =>
+    rw [foldChildGroups.gather, gatherS]
+    simp only [zipE_size, zipE_getElem]
+    by_cases h : idx < cs.size
+    · simp only [h, ↓reduceDIte]
+      by_cases hh : (cs[idx].1.key.hash == hash₀) = true
+      · simp only [hh, ↓reduceIte]
+        rw [ih _ (by omega) (idx + 1) _ _ rfl]
+        rfl
+      · simp only [hh]
+        rfl
+    · simp only [h, ↓reduceDIte]
+
+theorem go_eq (single : σ → Nat → ConstTrie α → σ)
+    (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
+      (∀ x ∈ g, IsCandChild cands x.2) → σ)
+    (idxs : Array Nat) (cs : Array (CandChild cands)) (idx : Nat) (s : σ) :
+    foldChildGroups.go cands single multi idxs cs idx s =
+      goS single multi (zipE idxs cs) idx s := by
+  generalize hn : cs.size - idx = n
+  induction n using Nat.strongRecOn generalizing idx s with
+  | _ n ih =>
+    rw [foldChildGroups.go, goS]
+    simp only [zipE_size, zipE_getElem]
+    by_cases h : idx < cs.size
+    · simp only [h, ↓reduceDIte]
+      by_cases h' : idx + 1 < cs.size
+      · simp only [h', ↓reduceDIte]
+        by_cases hh : (cs[idx + 1].1.key.hash == cs[idx].1.key.hash) = true
+        · simp only [hh, ↓reduceIte]
+          rw [gather_eq]
+          refine ih _ ?_ _ _ rfl
+          exact Nat.lt_of_le_of_lt (Nat.sub_le_sub_left (gatherS_le _ _ _ _ _) _) (by omega)
+        · simp only [hh]
+          exact ih _ (by omega) (idx + 1) _ rfl
+      · simp only [h', ↓reduceDIte]
+        exact ih _ (by omega) (idx + 1) _ rfl
+    · simp only [h, ↓reduceDIte]
+
+/-- The module index and child of a tuple. -/
+def pr (x : Elem cands) : Nat × ConstTrie α := (x.2.1, x.2.2.1)
+
+theorem map_pr_zipE (idxs : Array Nat) (cs : Array (CandChild cands)) :
+    (zipE idxs cs).toList.map pr = pairs idxs (cs.map (·.1)) := by
+  apply List.ext_getElem
+  · simp [pairs_length, zipE_size]
+  · intro k h1 h2
+    have hk : k < cs.size := by simpa [zipE_size] using h1
+    simp [pairs_getElem, zipE_getElem, pr, hk]
+
+theorem flatPairs_idx_le (h : cands.toList.Pairwise fun p q => p.1 ≤ q.1) :
+    (flatPairs cands).Pairwise fun a b => a.1 ≤ b.1 := by
+  rw [flatPairs, List.pairwise_flatMap]
+  refine ⟨fun p _ => ?_, h.imp ?_⟩
+  · rw [List.pairwise_map]
+    exact List.pairwise_of_forall (fun _ _ => Nat.le_refl _)
+  · intro p q hpq a ha b hb
+    simp only [List.mem_map] at ha hb
+    obtain ⟨_, _, rfl⟩ := ha
+    obtain ⟨_, _, rfl⟩ := hb
+    exact hpq
+
+/--
+`foldChildGroups` runs `goS` on the children of the candidates with their key hashes and module
+indices, sorted by key hash, in which children with equal hashes have nondecreasing module indices
+if the candidates do.
+-/
+theorem foldChildGroups_eq_goS (cands : Array (Nat × ConstTrie α)) :
+    ∃ sorted : Array (Elem cands),
+      (∀ {σ : Type} (init : σ) (single : σ → Nat → ConstTrie α → σ)
+          (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
+            (∀ x ∈ g, IsCandChild cands x.2) → σ),
+        foldChildGroups cands init single multi = goS single multi sorted 0 init) ∧
+      (∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].2.2.1.key.hash) ∧
+      (sorted.toList.map pr).Perm (flatPairs cands) ∧
+      (∀ p q (hpq : p ≤ q) (hq : q < sorted.size),
+        (sorted[p]'(by omega)).1.toNat ≤ sorted[q].1.toNat) ∧
+      ((cands.toList.Pairwise fun p q => p.1 ≤ q.1) →
+        (sorted.toList.map pr).Pairwise fun a b => a.2.key.hash = b.2.key.hash → a.1 ≤ b.1) := by
+  obtain ⟨-, hperm, hstab, hsorted⟩ := sortCandChildren_spec cands
+  refine ⟨zipE (sortCandChildren cands).1 (sortCandChildren cands).2, ?_, ?_, ?_, ?_, ?_⟩
+  · intro σ init single multi
+    rw [← go_eq]
+    rfl
+  · intro k h
+    rw [zipE_getElem]
+  · rw [map_pr_zipE]; exact hperm
+  · intro p q hpq hq
+    rw [zipE_getElem, zipE_getElem]
+    have hq' : q < (sortCandChildren cands).2.size := by simpa [zipE_size] using hq
+    by_cases e : p = q
+    · subst e; exact Nat.le_refl _
+    · have := List.pairwise_iff_getElem.1 hsorted p q (by simp [pairs_length]; omega)
+        (by simp [pairs_length]; omega) (by omega)
+      simpa [pairs_getElem, hq', show p < (sortCandChildren cands).2.size by omega] using this
+  · intro h
+    rw [map_pr_zipE]
+    exact hstab (flatPairs_idx_le h)
 
 end ConstTrieSortSpec

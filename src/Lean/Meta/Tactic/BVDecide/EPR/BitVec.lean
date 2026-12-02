@@ -186,7 +186,7 @@ Translate a fact `∀ (x₁ : α₁) ... (xₙ : αₙ), body x₁ ... xₙ` int
 ∀ (v₁ : BitVec w₁) ... (vₙ : BitVec wₙ), InImage .. v₁ → ... → InImage .. vₙ → body' v₁ ... vₙ
 ```
 -/
-def translateQuantified (hyp : QuantifiedFact) : TranslateExprM QuantifiedFact := do
+def translateQuantified (hyp : QuantifiedFact) : TranslateExprM BvQuantifiedFact := do
   forallBoundedTelescope hyp.hyp.type hyp.boundSorts.size fun xs body => do
     assert! xs.size == hyp.boundSorts.size
     let infos ← hyp.boundSorts.mapM TranslateExprM.getSortInfo

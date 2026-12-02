@@ -88,15 +88,16 @@ def completion (model : FunModel) (pred : EprTemplate.PredAtom) (proj : Nat → 
 end FunModel
 
 /--
-The model dependent information about the terms of a sort that occur in the problem.
+The model dependent information about the elements of a sort that have been introduced into the
+problem.
 -/
 structure RoundSortInfo where
   /--
-  The values of the terms, without duplicates.
+  The values of the elements, without duplicates.
   -/
   values : Array BVExpr.PackedBitVec
   /--
-  For each value the first term that has it.
+  For each value the `BitVec` encoding of the first element that has it.
   -/
   inv : Std.HashMap BVExpr.PackedBitVec Expr
   deriving Inhabited
@@ -125,7 +126,7 @@ structure RoundInstSetInfo where
   -/
   values : Array BVExpr.PackedBitVec
   /--
-  For each value the first term in the instantiation set that has it.
+  For each value the `BitVec` encoding of the first term in the instantiation set that has it.
   -/
   inv : Std.HashMap BVExpr.PackedBitVec Expr
   /--
@@ -149,32 +150,29 @@ structure EprCtx where
   -/
   cex : CegarM.CounterExample
   /--
-  The instantiation set analysis.
-  -/
-  instSets : EPR.InstSets
-  /--
-  The model dependent information about the classes of `instSets`.
+  The model dependent information about the classes of the instantiation sets.
   -/
   round : Std.HashMap Nat RoundInstSetInfo
   /--
-  The model dependent information about the terms of each sort.
+  The model dependent information about the introduced elements of each sort.
   -/
   sorts : Std.HashMap EPR.SortId RoundSortInfo
   /--
-  For each instantiation constant the restriction of its value to the values of the terms of its
-  sort, shared between all quantifiers that use the constant.
+  For each instantiation constant the restriction of its value to the values of the introduced
+  elements of its sort, shared between all quantifiers that use the constant.
   -/
   instConstRestrictions : Std.HashMap Expr BVLogicalExpr
 
 structure EprState where
   /--
-  Here we record quantifiers and arguments we want to instantiate them with.
+  Here we record quantifiers and the `BitVec` encodings of the introduced elements we want to
+  instantiate them with.
   -/
-  instances : Array (EPR.QuantifiedFact × Array Expr) := #[]
+  instances : Array (EPR.BvQuantifiedFact × Array Expr) := #[]
 
 abbrev EprM := SubsolverT <| ReaderT EprCtx StateRefT EprState CegarM
 
-def mkInstConsts (hyp : EPR.QuantifiedFact) : CegarM (Array Expr) := do
+def mkInstConsts (hyp : EPR.BvQuantifiedFact) : CegarM (Array Expr) := do
   let mut consts := Array.emptyWithCapacity hyp.boundSorts.size
   let eprProblem := (← getThe BVDecide.State).theoryState.eprState.problem
   for h : varIdx in 0...hyp.boundSorts.size do
@@ -317,6 +315,59 @@ def getEprTemplate : CegarM EprTemplate := do
   CegarM.modifyTheoryState fun s => { s with eprState.template := some template }
   return template
 
+def getIntroduced : CegarM (Std.HashMap EPR.SortId EPR.IntroducedElements) := do
+  if let some introduced := (← CegarM.getTheoryState).eprState.introduced then
+    return introduced
+  else
+    initializeIntroduced
+where
+  initializeIntroduced : CegarM (Std.HashMap EPR.SortId EPR.IntroducedElements) := do
+    let problem := (← getThe BVDecide.State).theoryState.eprState.problem
+    let mut introduced := Std.HashMap.emptyWithCapacity problem.sortInfo.size
+    for (sort, sortInfo) in problem.sortInfo do
+      let mut elems : EPR.IntroducedElements := {}
+      for element in sortInfo.elements do
+        let some memProof := sortInfo.elemListMemProofs[element]?
+          | throwError m!"Failed to find a membership proof for {element}, this is a bug."
+        elems := elems.insert {
+          bv := ← Sym.share <| sortInfo.appToBv element
+          imageProof := sortInfo.mkImageProof element memProof
+          display := element
+        }
+      introduced := introduced.insert sort elems
+    CegarM.modifyTheoryState fun s => { s with eprState.introduced := some introduced }
+    return introduced
+
+def getInstSets : CegarM EPR.InstSets := do
+  unless (← CegarM.getTacticContext).config.eprProjections do return {}
+  if let some instSets := (← CegarM.getTheoryState).eprState.instSets then
+    return instSets
+  initializeInstSets
+where
+  initializeInstSets : CegarM EPR.InstSets := do
+    let problem := (← getThe BVDecide.State).theoryState.eprState.problem
+    let introduced ← getIntroduced
+    let mut instSets ← EPR.InstSets.build problem introduced
+    for hyp in (← readThe BVDecide.Context).hypotheses do
+      instSets ← instSets.addGround introduced hyp.type
+    instSets.traceAnalysis (EPR.displayIntroduced introduced)
+    CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
+    return instSets
+
+def takeInstSets : CegarM EPR.InstSets := do
+  let sets ← getInstSets
+  CegarM.modifyTheoryState fun s => { s with eprState.instSets := none }
+  return sets
+
+def setInstSets (instSets : EPR.InstSets) : CegarM Unit := do
+  CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
+
+def addGroundToInstSets (e : Expr) : CegarM Unit := do
+  unless (← CegarM.getTacticContext).config.eprProjections do return
+  let instSets ← takeInstSets
+  let instSets ← instSets.addGround (← getIntroduced) e
+  setInstSets instSets
+
 namespace EprM
 
 def run (template : EprTemplate) (ctx : EprCtx) (x : EprM α) : CegarM (α × EprState) := do
@@ -325,18 +376,19 @@ def run (template : EprTemplate) (ctx : EprCtx) (x : EprM α) : CegarM (α × Ep
   let x := SubsolverT.run tacticCtx goal x (reifyState := template.reifyState)
   StateRefT'.run (ReaderT.run x ctx) {}
 
-def recordInstance (hyp : EPR.QuantifiedFact) (args : Array Expr) : EprM Unit := do
+def recordInstance (hyp : EPR.BvQuantifiedFact) (args : Array Expr) : EprM Unit := do
   modifyThe EprState fun s => { s with instances := s.instances.push (hyp, args) }
 
 /--
 Record an instance of `hyp` with the values that `quantCex` assigns to `instConsts`. Whenever the
 value is in `invs` for a variable we use the associated term of the instantiation set, otherwise the
-first term of the sort that has the value.
+first introduced element of the sort that has the value.
 -/
-def recordCounterInst (hyp : EPR.QuantifiedFact) (quantCex : CegarM.CounterExample)
+def recordCounterInst (hyp : EPR.BvQuantifiedFact) (quantCex : CegarM.CounterExample)
     (instConsts : Array Expr) (invs : Array (Option (Std.HashMap BVExpr.PackedBitVec Expr))) :
     EprM Unit := do
   let sorts := (← read).sorts
+  let introduced ← getIntroduced
   let mut assignment := #[]
   for instConst in instConsts, sort in hyp.boundSorts, inv? in invs do
     let instConstVal := quantCex.exprCex[instConst]!
@@ -346,7 +398,9 @@ def recordCounterInst (hyp : EPR.QuantifiedFact) (quantCex : CegarM.CounterExamp
       assignment := assignment.push term
     else
       throwError m!"Failed to recover sort value for {instConstVal.bv}, this is a bug."
-  withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"New instance with: {assignment}") do
+  let display := assignment.zipWith (bs := hyp.boundSorts) fun term sort =>
+    EPR.displayIntroduced introduced sort term
+  withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"New instance with: {display}") do
     recordInstance hyp assignment
 
 /--
@@ -366,7 +420,8 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
   let hyp := quant.fact
   let instConsts := quant.instConsts
   withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"MBQI check for {hyp.hyp.type}") do
-  let { instSets, round, instConstRestrictions, .. } ← read
+  let { round, instConstRestrictions, .. } ← read
+  let instSets ← getInstSets
   -- If a round configuration does not contain an entry we assume the variable to be unrestricted
   -- Without `eprProjections` there are no classes.
   let classes := match instSets.varRoots[quantIdx]? with
@@ -423,9 +478,9 @@ end EprM
 
 def checkModel (template : EprTemplate) : EprM Unit := do
   let funModel := (← getThe CegarM.State).theoryState.funState.currentModel
-  let { instSets, round, cex, .. } ← read
+  let { round, cex, .. } ← read
   let subst : EprTemplate.Substitution :=
-    { template, cex, funModel, proj := Projection.of? instSets round }
+    { template, cex, funModel, proj := Projection.of? (← getInstSets) round }
   let exprs := BVLogicalExpr.substituteAll subst (template.quants.flatMap (·.exprs))
   let mut offset := 0
   for h : idx in 0...template.quants.size do
@@ -438,15 +493,15 @@ def checkModel (template : EprTemplate) : EprM Unit := do
 Compute the model dependent information about the instantiation sets. Like Z3 an empty
 instantiation set is treated as if it contained the default element of its sort.
 -/
-def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample) (problem : EPR.EprBvProblem)
+def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample)
+    (introduced : Std.HashMap EPR.SortId EPR.IntroducedElements)
     (sorts : Std.HashMap EPR.SortId RoundSortInfo) : Std.HashMap Nat RoundInstSetInfo := Id.run do
-  let eval (sort : EPR.SortId) (e : Expr) : BVExpr.PackedBitVec :=
-    cex.exprCex[problem.sortInfo[sort]!.appToBv e]!
+  let eval (e : Expr) : BVExpr.PackedBitVec := cex.exprCex[e]!
   let mut round := {}
   for (root, cls) in instSets.classes do
     if cls.full then continue
-    let terms := if cls.terms.isEmpty then #[problem.sortInfo[cls.sort]!.default] else cls.terms
-    let (values, inv) := invertTerms terms (eval cls.sort)
+    let terms := if cls.terms.isEmpty then #[introduced[cls.sort]!.elems[0]!.bv] else cls.terms
+    let (values, inv) := invertTerms terms eval
     -- If the instantiation set covers the whole sort, projections and restrictions are the identity.
     let covers := sorts[cls.sort]!.values.all inv.contains
     if covers then continue
@@ -470,7 +525,7 @@ def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample) (pro
     let cls := instSets.classes[root]!
     let mut avoid : Std.HashSet BVExpr.PackedBitVec := {}
     for exception in cls.exceptions do
-      let value := eval cls.sort exception
+      let value := eval exception
       avoid := avoid.insert value
     for other in cls.avoid do
       if let some otherRoundCls := round[other]? then
@@ -481,30 +536,18 @@ def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample) (pro
   return round
 
 /--
-Get the instantiation sets, running the analysis if this is the first MBQI round.
+Compute the model dependent information about the introduced elements of each sort.
 -/
-def getInstSets : CegarM EPR.InstSets := do
-  if let some instSets := (← CegarM.getTheoryState).eprState.instSets then
-    return instSets
-  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
-  let mut instSets ← EPR.InstSets.build problem
-  for hyp in (← readThe BVDecide.Context).hypotheses do
-    instSets ← instSets.addGround hyp.type
-  instSets.traceAnalysis
-  CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
-  return instSets
-
-/--
-Compute the model dependent information about the elements of each sort.
--/
-def mkRoundSorts (cex : CegarM.CounterExample) (problem : EPR.EprBvProblem) :
+def mkRoundSorts (cex : CegarM.CounterExample)
+    (introduced : Std.HashMap EPR.SortId EPR.IntroducedElements) :
     Std.HashMap EPR.SortId RoundSortInfo :=
-  problem.sortInfo.map fun _ info =>
-    let (values, inv) := invertTerms info.elements (cex.exprCex[info.appToBv ·]!)
+  introduced.map fun _ elems =>
+    let (values, inv) := invertTerms (elems.elems.map (·.bv)) (cex.exprCex[·]!)
     { values, inv }
 
 /--
-Restrict every instantiation constant of `template` to the values of the terms of its sort.
+Restrict every instantiation constant of `template` to the values of the introduced elements of its
+sort.
 -/
 def mkInstConstRestrictions (template : EprTemplate) (sorts : Std.HashMap EPR.SortId RoundSortInfo) :
     Std.HashMap Expr BVLogicalExpr := Id.run do
@@ -517,19 +560,12 @@ def mkInstConstRestrictions (template : EprTemplate) (sorts : Std.HashMap EPR.So
   return restrictions
 
 /--
-Instantiate `hyp` with the encodings of elements of the sorts, proving that they are in the image of
-the encoding from the membership of the elements.
+Instantiate `hyp` with the introduced elements `args` of the sorts.
 -/
-def instantiate (hyp : EPR.QuantifiedFact) (args : Array Expr) : CegarM Normalize.Hyp := do
-  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
-  let mut bvs := Array.emptyWithCapacity args.size
-  let mut proofs := Array.emptyWithCapacity args.size
-  for arg in args, sort in hyp.boundSorts do
-    let sortInfo := problem.sortInfo[sort]!
-    let some memProof := sortInfo.elemListMemProofs[arg]?
-      | throwError m!"Failed to find a membership proof for {arg}, this is a bug."
-    bvs := bvs.push <| sortInfo.appToBv arg
-    proofs := proofs.push <| sortInfo.mkImageProof arg memProof
+def instantiate (hyp : EPR.BvQuantifiedFact) (args : Array EPR.IntroducedElement) :
+    CegarM Normalize.Hyp := do
+  let bvs := args.map (·.bv)
+  let proofs := args.map (·.imageProof)
   return {
     name := hyp.hyp.name ++ `inst
     type := ← Sym.shareCommon <| hyp.instantiateBody bvs
@@ -537,38 +573,63 @@ def instantiate (hyp : EPR.QuantifiedFact) (args : Array Expr) : CegarM Normaliz
     source := hyp.hyp.source
   }
 
+/--
+Introduce the elements that the instance of `hyp` with `args` introduces into the problem, unless
+they have been introduced before. Returns the bounds of the new elements by the size of their sort.
+-/
+def introduceElements (hyp : EPR.BvQuantifiedFact) (args : Array EPR.IntroducedElement) :
+    CegarM (Array Normalize.Hyp) := do
+  if hyp.introductionTemplates.isEmpty then return #[]
+  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
+  let mut bounds := #[]
+  for template in hyp.introductionTemplates do
+    let elem := template.instantiate args
+    let elem := { elem with bv := ← Sym.shareCommon elem.bv }
+    if EPR.isIntroduced (← getIntroduced) template.sort elem.bv then continue
+    trace[Meta.Tactic.bv.epr] m!"New element: {elem.display}"
+    CegarM.modifyTheoryState fun s =>
+      { s with eprState.introduced :=
+          s.eprState.introduced.map (·.modify template.sort (·.insert elem)) }
+    let sortInfo := problem.sortInfo[template.sort]!
+    bounds := bounds.push {
+      name := .anonymous
+      type := ← Sym.shareCommon <| sortInfo.mkGuard elem.bv
+      value := sortInfo.mkGuardProof elem.bv elem.imageProof
+      source := .epr
+    }
+  return bounds
+
 public def checkEpr (cex : CegarM.CounterExample) : CegarM Bool :=
   withTraceNode `Meta.Tactic.bv (fun _ => return m!"EPR MBQI") do
   let config := (← CegarM.getTacticContext).config
   unless config.epr do return false
-  let instSets ← do
-    if config.eprProjections then
-      let sets ← getInstSets
-      sets.traceSets
-      pure sets
-    else
-      pure {}
-  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
-  let sorts := mkRoundSorts cex problem
-  let round := mkRoundInstSets instSets cex problem sorts
+  let introduced ← getIntroduced
+  let instSets ← getInstSets
+  if config.eprProjections then
+    instSets.traceSets (EPR.displayIntroduced introduced)
+  let sorts := mkRoundSorts cex introduced
+  let round := mkRoundInstSets instSets cex introduced sorts
   let template ← getEprTemplate
   let instConstRestrictions := mkInstConstRestrictions template sorts
-  let (_, s) ← EprM.run template { cex, instSets, round, sorts, instConstRestrictions } do
+  let (_, s) ← EprM.run template { cex, round, sorts, instConstRestrictions } do
     checkModel template
-  let mut instSets := instSets
-  for (hyp, args) in s.instances do
-    let inst ← instantiate hyp args
-    trace[Meta.Tactic.bv.epr] m!"Instance: {inst}"
-    if config.eprProjections then
-      instSets ← instSets.addGround inst.type
+  let pushHyp (hyp : Normalize.Hyp) : CegarM Unit :=
     CegarM.pushNewHyp {
-      hyp := inst
+      hyp
       tacticProof := throwError m!"Squeezing EPR proofs has not been implemented yet."
       grindProof := throwError m!"Squeezing EPR proofs has not been implemented yet."
       isNormalized := true
     }
-  if config.eprProjections then
-    CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
+  for (hyp, args) in s.instances do
+    let args ← args.zipWithM (bs := hyp.boundSorts) fun arg sort => do
+      let some elem := (← getIntroduced)[sort]!.get? arg
+        | throwError m!"Failed to find the introduced element {arg}, this is a bug."
+      return elem
+    (← introduceElements hyp args).forM pushHyp
+    let inst ← instantiate hyp args
+    trace[Meta.Tactic.bv.epr] m!"Instance: {inst}"
+    addGroundToInstSets inst.type
+    pushHyp inst
   return !s.instances.isEmpty
 
 end Cegar

@@ -16,7 +16,8 @@ import Lean.Meta.Tactic.BVDecide.EPR.PolarityVisitor
 /-!
 This module implements a Z3 style analysis of instantiation sets for the MBQI procedure on
 `BitVec` encoded EPR problems. The procedure tracks the following sets:
-- For every predicate `p` for each argument position `i` a set of ground terms `A_p_i`
+- For every predicate `p` for each argument position `i` a set of ground terms `A_p_i`. All ground
+  terms are represented by their `BitVec` encoding.
 - For every quantified variable `x`
   - a set of ground terms `S_x`, referred to as the instantiation set of `x`
   - a set of variables, called the "avoid set"
@@ -50,12 +51,6 @@ namespace Lean.Meta.Tactic.BVDecide.EPR
 open Std.Tactic.BVDecide.EPR.BitVec
 
 /--
-If `e` is `toBvAux elems x`, return `x`.
--/
-public def toBvAuxArg? (e : Expr) : Option Expr :=
-  if e.isAppOfArity ``toBvAux 4 then some e.appArg! else none
-
-/--
 If `e` is a full application of `toBvPredₙ`, return `n`. A full application consists of `4 * n`
 sort encoding arguments, the predicate itself and `n` `BitVec` arguments.
 -/
@@ -86,12 +81,13 @@ public structure InstClass where
   -/
   full : Bool := false
   /--
-  The ground terms in the instantiation set, in the order they were discovered.
+  The `BitVec` encodings of the ground terms in the instantiation set, in the order they were
+  discovered.
   -/
   terms : Array Expr := #[]
   termSet : Std.HashSet Expr := {}
   /--
-  Ground terms whose value the projection else value should avoid.
+  The `BitVec` encodings of the ground terms whose value the projection else value should avoid.
   -/
   exceptions : Std.HashSet Expr := {}
   /--
@@ -163,11 +159,21 @@ structure Builder where
   avoids : Array (Nat × Nat) := #[]
   /--
   Used to mark equivalence classes that represent their full sort.
-  Tracking them like this is faster than inserting every individual element.
+  This is relevant as we do not eagerly manifest the sort but only keep the already introduced
+  elements around. However, equivalence classes marked as full already stand for the entire sort
+  and would thus have to be updated on every new element introduction otherwise.
   -/
   full : Array Nat := #[]
 
-abbrev BuildM := StateRefT Builder MetaM
+structure BuildCtx where
+  problem : EprBvProblem
+  /--
+  The elements of each sort that have been introduced into the problem. A ground term of a sort is
+  the `BitVec` encoding of one of them.
+  -/
+  introduced : Std.HashMap SortId IntroducedElements
+
+abbrev BuildM := ReaderT BuildCtx StateRefT Builder MetaM
 
 def freshClass (sort : SortId) : BuildM Nat :=
   modifyGet fun s =>
@@ -184,43 +190,32 @@ def posClass (pred : Expr) (idx : Nat) (sort : SortId) : BuildM Nat := do
   modify fun s => { s with posClasses := s.posClasses.insert (pred, idx) cls }
   return cls
 
-inductive Term where
-  | var (cls : Nat)
-  | ground (elem : Expr)
-  | other
-
-def classify (problem : EprBvProblem) (varMap : Std.HashMap Expr Nat) (e : Expr) : Term :=
-  if let some cls := varMap[e]? then
-    .var cls
-  else
-    match toBvAuxArg? e with
-    | some x => if problem.sortMap.contains x then .ground x else .other
-    | none => .other
-
-def analyzeAtom (problem : EprBvProblem) (varMap : Std.HashMap Expr Nat) (atom : Expr)
-    (pol : Bool) : BuildM Unit := do
+def analyzeAtom (varMap : Std.HashMap Expr Nat) (atom : Expr) (pol : Bool) :
+    BuildM Unit := do
   match_expr (meta := false) atom with
   | BEq.beq _ _ lhs rhs =>
-    match classify problem varMap lhs, classify problem varMap rhs with
-    | .var x, .var y =>
+    match varMap[lhs]?, varMap[rhs]? with
+    | some x, some y =>
       if pol then
         modify fun s => { s with avoids := s.avoids.push (x, y) |>.push (y, x) }
       else
         union x y
-    | .var x, .ground t | .ground t, .var x =>
+    | some x, none | none, some x =>
+      let t := if varMap.contains lhs then rhs else lhs
+      assert! isIntroduced (← read).introduced (← get).classSorts[x]! t
       if pol then
         modify fun s => { s with exceptions := s.exceptions.push (x, t), full := s.full.push x }
       else
         modify fun s => { s with inserts := s.inserts.push (x, t) }
-    | _, _ => return ()
+    | none, none => return ()
   | _ =>
     let some (pred, args) := toBvPredApp? atom | return ()
-    let some info := problem.predInfo[pred]? | return ()
+    let some info := (← read).problem.predInfo[pred]? | return ()
     for h : idx in 0...args.size do
-      let .var x := classify problem varMap args[idx] | continue
+      let some x := varMap[args[idx]]? | continue
       union x (← posClass pred idx info.argumentSorts[idx]!)
 
-def analyzeQuantifiedFact (problem : EprBvProblem) (fact : QuantifiedFact) : BuildM Unit := do
+def analyzeQuantifiedFact (fact : BvQuantifiedFact) : BuildM Unit := do
   let vars ← fact.boundSorts.mapM freshClass
   modify fun s => { s with varClasses := s.varClasses.push vars }
   forallBoundedTelescope fact.hyp.type fact.boundSorts.size fun xs body => do
@@ -229,7 +224,7 @@ def analyzeQuantifiedFact (problem : EprBvProblem) (fact : QuantifiedFact) : Bui
     let mut varMap := {}
     for x in xs, cls in vars do
       varMap := varMap.insert x cls
-    PolarityVisitor.visitBool lhs (analyzeAtom problem varMap)
+    PolarityVisitor.visitBool lhs (analyzeAtom varMap)
 
 def freeze : BuildM InstSets := do
   let mut uf := (← get).uf
@@ -260,44 +255,54 @@ def freeze : BuildM InstSets := do
   }
 
 /--
-Analyze the quantified facts of `problem`. The ground terms of the problem are not taken into
-account yet, they have to be added through `addGround`.
+Analyze the quantified facts of `problem`, where a ground term of a sort is the `BitVec` encoding of
+one of its `introduced` elements.
 -/
-public def build (problem : EprBvProblem) : MetaM InstSets := do
-  go.run' {}
+public def build (problem : EprBvProblem) (introduced : Std.HashMap SortId IntroducedElements) :
+    MetaM InstSets := do
+  go |>.run { problem, introduced} |>.run' {}
 where
   go : BuildM InstSets := do
-    problem.quantifiedFacts.forM (analyzeQuantifiedFact problem)
+    problem.quantifiedFacts.forM analyzeQuantifiedFact
     freeze
 
-def addGroundApp (sets : InstSets) (app : Expr) : InstSets := Id.run do
+def addGroundApp (introduced : Std.HashMap SortId IntroducedElements) (sets : InstSets)
+    (app : Expr) : InstSets := Id.run do
   let some (pred, args) := toBvPredApp? app | return sets
   let mut sets := sets
   for h : idx in 0...args.size do
     let some root := sets.posRoot[(pred, idx)]? | continue
-    let some elem := toBvAuxArg? args[idx] | continue
-    sets := { sets with classes := sets.classes.modify root (·.insertTerm elem) }
+    let some sort := sets.classes[root]?.map (·.sort) | continue
+    assert! isIntroduced introduced sort args[idx]
+    sets := { sets with classes := sets.classes.modify root (·.insertTerm args[idx]) }
   return sets
 
 /--
-Add the arguments of all ground predicate applications in `e` to the instantiation sets.
+Add the arguments of all ground predicate applications in `e` that are `BitVec` encodings of
+`introduced` elements to the instantiation sets.
 -/
-public def addGround (sets : InstSets) (e : Expr) : MetaM InstSets := do
+public def addGround (sets : InstSets) (introduced : Std.HashMap SortId IntroducedElements)
+    (e : Expr) : MetaM InstSets := do
   -- Stopping at `toBvAux` skips the element lists of the sorts and the membership proofs.
   let stop (e : Expr) := e.isAppOf ``toBvAux || (toBvPredAppArity? e).isSome
   let go : StateRefT InstSets MetaM Unit :=
     e.forEachWhere (stopWhenVisited := true) stop fun app =>
-      modify (·.addGroundApp app)
+      modify (addGroundApp introduced · app)
   let ((), sets) ← go.run sets
   return sets
 
-def traceClass (root : Nat) (cls : InstClass) : MetaM Unit := do
+/--
+The trace functions take `display`, which maps the `BitVec` encoding of a ground term of a sort to
+the expression that should be printed for it.
+-/
+def traceClass (display : SortId → Expr → Expr) (root : Nat) (cls : InstClass) : MetaM Unit := do
   let full := if cls.full then ", full" else ""
-  let exceptions := cls.exceptions.toArray.qsort Expr.lt
+  let terms := cls.terms.map (display cls.sort)
+  let exceptions := cls.exceptions.toArray.map (display cls.sort) |>.qsort Expr.lt
   let avoid := cls.avoid.toArray.qsort (· < ·)
-  trace[Meta.Tactic.bv.epr.instSets] m!"class {root}: terms {cls.terms}, exceptions {exceptions}, avoid {avoid}{full}"
+  trace[Meta.Tactic.bv.epr.instSets] m!"class {root}: terms {terms}, exceptions {exceptions}, avoid {avoid}{full}"
 
-public def traceAnalysis (sets : InstSets) : MetaM Unit := do
+public def traceAnalysis (sets : InstSets) (display : SortId → Expr → Expr) : MetaM Unit := do
   unless ← isTracingEnabledFor `Meta.Tactic.bv.epr.instSets do return
   withTraceNode `Meta.Tactic.bv.epr.instSets (fun _ => return m!"Instantiation set analysis") do
     for h : quantIdx in 0...sets.varRoots.size do
@@ -311,17 +316,17 @@ public def traceAnalysis (sets : InstSets) : MetaM Unit := do
 where
   traceClasses (sets : InstSets) : MetaM Unit := do
     for (root, cls) in sets.classes.toArray.qsort (·.1 < ·.1) do
-      traceClass root cls
+      traceClass display root cls
 
 /--
 Trace the instantiation sets of all classes that are not unrestricted.
 -/
-public def traceSets (sets : InstSets) : MetaM Unit := do
+public def traceSets (sets : InstSets) (display : SortId → Expr → Expr) : MetaM Unit := do
   unless ← isTracingEnabledFor `Meta.Tactic.bv.epr.instSets do return
   withTraceNode `Meta.Tactic.bv.epr.instSets (fun _ => return m!"Instantiation sets") do
     for (root, cls) in sets.classes.toArray.qsort (·.1 < ·.1) do
       unless cls.full do
-        trace[Meta.Tactic.bv.epr.instSets] m!"class {root}: {cls.terms}"
+        trace[Meta.Tactic.bv.epr.instSets] m!"class {root}: {cls.terms.map (display cls.sort)}"
 
 end InstSets
 

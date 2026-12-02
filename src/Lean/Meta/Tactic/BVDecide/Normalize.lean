@@ -96,8 +96,8 @@ public def normalizeEprQuantifiers : PreProcessM Unit := do
       problem.quantifiedFacts.filterMapM (normalizeEprFact rewrite)
     modify fun s => { s with eprBvProblem := { problem with quantifiedFacts := facts } }
 where
-  normalizeEprFact (rewrite : Expr → PreProcessM RewrittenProp) (fact : EPR.QuantifiedFact) :
-      PreProcessM (Option EPR.QuantifiedFact) := do
+  normalizeEprFact (rewrite : Expr → PreProcessM RewrittenProp) (fact : EPR.BvQuantifiedFact) :
+      PreProcessM (Option EPR.BvQuantifiedFact) := do
     let n := fact.boundSorts.size
     forallBoundedTelescope fact.hyp.type (some (2 * n)) fun xs body => do
       assert! xs.size == 2 * n

@@ -6,6 +6,14 @@ metaRestrict.lean:37:0-37:7: error: Cannot evaluate `_eval`: code generation is 
 metaRestrict.lean:43:0-43:30: error: Cannot evaluate `_aux_elab_fail_metaRestrict___macroRules_termMy_term_1`: code generation is disabled by `meta.restrict`
 metaRestrict.lean:45:11-45:18: error: elaboration function for `termMy_term` has not been implemented
   my_term
+metaRestrict.lean:47:0-47:20: error: Cannot declare notation because `meta.restrict` is set; notations can be allowed using the option `meta.restrict.notation`, or `meta.restrict.notation.local` for local notations only
+metaRestrict.lean:49:16-49:17: error(lean.synthInstanceFailed): failed to synthesize instance of type class
+  OfNat ℕ' 1
+numerals are polymorphic in Lean, but the numeral `1` cannot be used in a context where the expected type is
+  ℕ'
+due to the absence of the instance above
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
 metaRestrict.lean:51:0-51:33: error: Cannot evaluate `_aux_elab_fail_metaRestrict___elabRules_tacticMy_tac_1`: code generation is disabled by `meta.restrict`
 metaRestrict.lean:53:21-53:27: error: Tactic `tacticMy_tac` has not been implemented
 metaRestrict.lean:55:0-55:42: error: Cannot use `[init]` because `meta.restrict` is set

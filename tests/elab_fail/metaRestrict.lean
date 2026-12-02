@@ -58,7 +58,7 @@ initialize myRef : IO.Ref Nat ← IO.mkRef 0
 
 @[init IO.monoMsNow] opaque now : Nat
 
-/-! `bv_decide` cannot run a SAT solver or write files. -/
+/-! `bv_decide` cannot be used. -/
 
 example (x : BitVec 8) : x = x := by bv_decide
 

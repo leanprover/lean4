@@ -24,14 +24,15 @@ metaRestrict.lean:53:18-53:27: error: unsolved goals
 ⊢ True
 metaRestrict.lean:55:0-55:42: error: Cannot use `[init]` because `meta.restrict` is set
 metaRestrict.lean:59:2-59:19: error: Cannot use `[init]` because `meta.restrict` is set
-metaRestrict.lean:65:51-65:60: error: Cannot run the SAT solver because `meta.restrict` is set
+metaRestrict.lean:63:37-63:46: error: `bv_decide` and related tactics cannot be used because `meta.restrict` is set
+metaRestrict.lean:65:51-65:60: error: `bv_decide` and related tactics cannot be used because `meta.restrict` is set
 metaRestrict.lean:67:51-67:61: error: cannot compute parent directory of `metaRestrict.lean`
-metaRestrict.lean:69:51-69:93: error: The `graphviz` option cannot be used because `meta.restrict` is set
-metaRestrict.lean:72:37-72:46: error: The option `sat.solver` cannot be used because `meta.restrict` is set
+metaRestrict.lean:69:51-69:93: error: `bv_decide` and related tactics cannot be used because `meta.restrict` is set
+metaRestrict.lean:72:37-72:46: error: `bv_decide` and related tactics cannot be used because `meta.restrict` is set
 metaRestrict.lean:76:0-76:30: error: Invalid `set_option` command: The option `meta.restrict` cannot be configured using `set_option`
 metaRestrict.lean:78:0-78:5: error: Cannot evaluate `_eval`: code generation is disabled by `meta.restrict`
 metaRestrict.lean:80:0-80:30: error: Invalid `set_option` command: The option `meta.restrict` cannot be configured using `set_option`
 metaRestrict.lean:81:0-81:5: error: Cannot evaluate `_eval`: code generation is disabled by `meta.restrict`
 metaRestrict.lean:84:2-85:9: error: Invalid `set_option` command: The option `meta.restrict` cannot be configured using `set_option`
 metaRestrict.lean:87:0-87:29: error: Invalid `set_option` command: The option `meta.restrict` cannot be configured using `set_option`
-metaRestrict.lean:90:37-90:46: error: The option `sat.solver` cannot be used because `meta.restrict` is set
+metaRestrict.lean:90:37-90:46: error: `bv_decide` and related tactics cannot be used because `meta.restrict` is set

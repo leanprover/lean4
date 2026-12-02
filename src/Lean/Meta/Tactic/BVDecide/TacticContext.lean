@@ -37,6 +37,8 @@ structure TacticContext where
 
 def TacticContext.new (lratPath : System.FilePath) (config : BVDecideConfig)
     (restrictedTypes : Option (Array Name) := none) : TermElabM TacticContext := do
+  if (← isMetaRestricted) then
+    throwError "`bv_decide` and related tactics cannot be used because `meta.restrict` is set"
   let exprDef ← Lean.Elab.Term.mkAuxName `_expr_def
   let certDef ← Lean.Elab.Term.mkAuxName `_cert_def
   let reflectionDef ← Lean.Elab.Term.mkAuxName `_reflection_def
@@ -55,8 +57,6 @@ where
   determineSolver : CoreM System.FilePath := do
     let opts ← getOptions
     let option := sat.solver.get opts
-    if option != "" && (← isMetaRestricted) then
-      throwError "The option `sat.solver` cannot be used because `meta.restrict` is set"
     if option == "" then
       let cadicalPath := (← IO.appPath).parent.get! / "cadical" |>.withExtension System.FilePath.exeExtension
       if ← cadicalPath.pathExists then

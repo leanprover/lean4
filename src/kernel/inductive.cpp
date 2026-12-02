@@ -513,21 +513,25 @@ public:
         if (!m_has_large_elim)
             return;
         if (m_is_impredicative)
-            throw kernel_exception(m_env, sstream() << "Type is incorrectly marked as having large elimination");
+            throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: impredicative types only eliminate to Prop");
         if (m_is_not_zero)
             /* For every universe parameter assignment, the resultant universe is not 0.
                So, it is not an inductive predicate */
             return;
         if (m_ind_types.size() > 1)
             /* Mutually recursive inductive predicates only eliminate into Prop. */
-            throw kernel_exception(m_env, sstream() << "Type is incorrectly marked as having large elimination");
+            throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: mutually recursive inductive predicates only eliminate to Prop");
         size_t num_intros = length(m_ind_types[0].get_cnstrs());
         if (num_intros == 0)
             /* empty inductive predicate (e.g., `false`) can eliminate into any universe */
             return;
-        if (num_intros == 1 && (m_has_eta[0] || m_K_target))
-            return;
-        throw kernel_exception(m_env, sstream() << "Type is incorrectly marked as having large elimination");
+        if (num_intros == 1) {
+            if (m_has_eta[0] || m_K_target)
+                return;
+            else
+                throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop and has one constructor, but is neither a K-like type or eta-expandable");
+        }
+        throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop but has more than one constructor");
     }
 
     /** \brief Initialize m_elim_level. */
@@ -550,16 +554,16 @@ public:
         if (!m_K_target){
             for (size_t i = 1; i < m_ind_types.size(); i++) {
                 if (m_ind_types[i].is_k())
-                    throw kernel_exception(m_env, sstream() << "Type is incorrectly marked as K-like");
+                    throw kernel_exception(m_env, sstream() << "type is incorrectly marked as K-like: not all types in the mutual blog have the same `is_k` flag value");
             }
             return;
         }
-        if (!(m_ind_types.size() == 1 && /* It is not a mutual declaration (for simplicity, we don't gain anything by supporting K in mutual declarations. */
-            normalizes_to_zero(m_result_level) &&   /* It is an inductive predicate. */
-            length(m_ind_types[0].get_cnstrs()) == 1 /* Inductive datatype has only one constructor.*/
-            )) {
-            throw kernel_exception(m_env, sstream() << "Type is incorrectly marked as K-like");
-            }
+        if (m_ind_types.size() != 1) /* It is not a mutual declaration (for simplicity, we don't gain anything by supporting K in mutual declarations. */
+            throw kernel_exception(m_env, sstream() << "type is incorrectly marked as K-like: mutual types cannot be K-like");
+        if (!normalizes_to_zero(m_result_level)) /* It is an inductive predicate. */
+            throw kernel_exception(m_env, sstream() << "type is incorrectly marked as K-like: It doesn't always live in Prop");
+        if (length(m_ind_types[0].get_cnstrs()) != 1) /* Inductive datatype has only one constructor.*/
+            throw kernel_exception(m_env, sstream() << "type is incorrectly marked as K-like: It does not have exactly 1 constructor");
         expr it = constructor_type(head(m_ind_types[0].get_cnstrs()));
         size_t i = 0;
         while (is_pi(it)) {
@@ -567,7 +571,7 @@ public:
                 it = binding_body(it);
             } else {
                 /* See comment above */
-                throw kernel_exception(m_env, sstream() << "Type is incorrectly marked as K-like");
+                throw kernel_exception(m_env, sstream() << "type is incorrectly marked as K-like: Its constructor has arguments");
             }
             i++;
         }
@@ -578,22 +582,22 @@ public:
             inductive_type const & ind_type = m_ind_types[idx];
             if (!ind_type.has_projections()) {
                 if (ind_type.has_eta())
-                    throw kernel_exception(m_env, sstream() << "Type cannot have eta with no projections");
+                    throw kernel_exception(m_env, sstream() << "type cannot have eta with no projections");
                 m_has_projs.push_back(false);
                 m_has_eta.push_back(false);
                 continue;
             }
             constructors cnstrs = ind_type.get_cnstrs();
             if (length(cnstrs) != 1)
-                throw kernel_exception(m_env, sstream() << "Type cannot have projections: it doesn't have exactly one constructor");
+                throw kernel_exception(m_env, sstream() << "type cannot have projections: it doesn't have exactly one constructor");
             if (m_nindices[idx] != 0)
-                throw kernel_exception(m_env, sstream() << "Types cannot have projections: it has indices");
+                throw kernel_exception(m_env, sstream() << "types cannot have projections: it has indices");
             if (m_is_impredicative)
-                throw kernel_exception(m_env, sstream() << "Impredicative types cannot have projections");
+                throw kernel_exception(m_env, sstream() << "impredicative types cannot have projections");
             m_has_projs.push_back(true);
             if (ind_type.has_eta()) {
                 if (is_rec())
-                    throw kernel_exception(m_env, sstream() << "Recursive types cannot be eta-expandable");
+                    throw kernel_exception(m_env, sstream() << "recursive types cannot be eta-expandable");
                 m_has_eta.push_back(true);
             } else {
                 m_has_eta.push_back(false);

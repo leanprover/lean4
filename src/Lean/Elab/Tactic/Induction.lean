@@ -1014,7 +1014,7 @@ In contrast to `generalize`, the reparametrization is purely definitional and do
 propositional equalities.
 -/
 
-private structure Result where
+structure Result where
   /-- The reparametrized goal. -/
   mvarId : MVarId
   /-- The `y` variable in the context of the reparametrized goal. -/
@@ -1041,7 +1041,7 @@ Returns `none` if the result is not type correct, or if a declaration that would
 context, such as `x` itself or a local declaration depending on it, is still needed: by an auxiliary
 declaration, by `xInTermsOfY`, or by the type of `y`.
 -/
-private def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Expr)
+def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Expr)
     (fold : Expr → Option Expr := fun _ => none) : MetaM (Option Result) := do
   mvarId.checkNotAssigned `reparametrize
   let mvarDecl ← mvarId.getDecl
@@ -1099,7 +1099,7 @@ private def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTerms
 Replaces `x : S params` by `⟨y⟩`, where `y` is a fresh variable named like `x`. The projections
 `⟨y⟩.f` created by the substitution fold back to `y`.
 -/
-private def replaceByCtor (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorVal) (us : List Level)
+def replaceByCtor (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorVal) (us : List Level)
     (params : Array Expr) : MetaM (Option Result) := do
   let yInTermsOfX ← mkProjFn ctorVal us params 0 (mkFVar x)
   -- The field type of a one-field structure depends on the params only.
@@ -1115,7 +1115,7 @@ private def replaceByCtor (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorV
 Replaces `x` by `y.f`, where `y : S params` is a fresh variable named like `x`. The constructor
 applications `⟨y.f⟩` created by the substitution fold back to `y`.
 -/
-private def replaceByProj (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorVal) (us : List Level)
+def replaceByProj (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorVal) (us : List Level)
     (params : Array Expr) : MetaM (Option Result) := do
   withLocalDeclD (← x.getUserName) (mkAppN (mkConst ctorVal.induct us) params) fun y => do
     let xInTermsOfY ← mkProjFn ctorVal us params 0 y
@@ -1128,43 +1128,43 @@ private def replaceByProj (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorV
 The goal of `induction` together with the expressions that have to be kept in sync with it while
 the indices of the targets are turned into variables.
 -/
-private structure IndexState where
+structure IndexState where
   mvarId   : MVarId
   targets  : Array Expr
   elimInfo : ElimInfo
   toTag    : Array (Ident × FVarId)
 
 /-- Transports `s` along a change of variables of `s.mvarId`. -/
-private def IndexState.apply (s : IndexState) (r : Result) : IndexState where
+def IndexState.apply (s : IndexState) (r : Result) : IndexState where
   mvarId   := r.mvarId
   targets  := s.targets.map r.transport
   elimInfo := { s.elimInfo with
     elimExpr := r.transport s.elimInfo.elimExpr, elimType := r.transport s.elimInfo.elimType }
   toTag    := s.toTag.map fun (id, x) => (id, (r.transport (mkFVar x)).fvarId!)
 
-private structure IndexBijection where
+structure IndexBijection where
   isCtor : Bool
   ctorVal : ConstructorVal
   us : List Level
   params : Array Expr
 
-private def IndexBijection.ctor (ctorVal : ConstructorVal) (us : List Level) (params : Array Expr) :
+def IndexBijection.ctor (ctorVal : ConstructorVal) (us : List Level) (params : Array Expr) :
     IndexBijection :=
   { isCtor := true, ctorVal, us, params }
 
-private def IndexBijection.proj (ctorVal : ConstructorVal) (us : List Level) (params : Array Expr) :
+def IndexBijection.proj (ctorVal : ConstructorVal) (us : List Level) (params : Array Expr) :
     IndexBijection :=
   { isCtor := false, ctorVal, us, params }
 
 /-- Turns `b x` into a fresh variable by replacing the base `x`, see `replaceByProj`/`replaceByCtor`. -/
-private def IndexBijection.invertBijection (b : IndexBijection) (mvarId : MVarId) (x : FVarId) :
+def IndexBijection.invertBijection (b : IndexBijection) (mvarId : MVarId) (x : FVarId) :
     MetaM (Option Result) :=
   if b.isCtor then
     replaceByProj mvarId x b.ctorVal b.us b.params
   else
     replaceByCtor mvarId x b.ctorVal b.us b.params
 
-private structure BijectionTower where
+structure BijectionTower where
   fvarId : FVarId
   bijectionsInsideOut : List IndexBijection
 
@@ -1177,11 +1177,11 @@ which cannot serve as the base variable.
 `r` must have been obtained by `reparametrize` so that in all other cases the tower's fvar remains
 an fvar under `r.transport`.
 -/
-private def BijectionTower.transport (t : BijectionTower) (x : FVarId) (r : Result) : BijectionTower :=
+def BijectionTower.transport (t : BijectionTower) (x : FVarId) (r : Result) : BijectionTower :=
   { fvarId := if t.fvarId == x then r.newFVarId else (r.transport (mkFVar t.fvarId)).fvarId!
     bijectionsInsideOut := t.bijectionsInsideOut.map fun b => { b with params := b.params.map r.transport } }
 
-private partial def bijectionTower? (e : Expr) (outerBijections : List IndexBijection := []) :
+partial def bijectionTower? (e : Expr) (outerBijections : List IndexBijection := []) :
     MetaM (Option BijectionTower) := do
   let e := e.consumeMData
   let env ← getEnv
@@ -1227,7 +1227,7 @@ variable `y` by `x ↦ y.f` resp. `x ↦ ⟨y⟩`, from the innermost operation 
 other shape are left to `checkInductionTargets`. Returns all targets and the updated `toTag` and
 `elimInfo`.
 -/
-private def makeTargetsFVars (elimInfo : ElimInfo) (targets : Array Expr)
+def makeTargetsFVars (elimInfo : ElimInfo) (targets : Array Expr)
     (toTag : Array (Ident × FVarId)) :
     TacticM (Array Expr × Array (Ident × FVarId) × ElimInfo) := do
   let mvarId ← getMainGoal

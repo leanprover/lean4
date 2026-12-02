@@ -271,8 +271,8 @@ register_builtin_option meta.restrict : Bool := {
     outside Lean itself, it cannot and does not aim to obviate the need for operating \
     system-level sandboxing of untrusted code but any known defects (in the `lean4` \
     repository) will be handled as high-priority issues and fixed.\n\n\
-    This option takes effect only when passed on the command line or via the module \
-    setup; `set_option` cannot enable or disable it."
+    This option takes effect only when passed on the command line or via Lake's \
+    `leanOptions`; `set_option` cannot enable or disable it."
 }
 
 private builtin_initialize metaRestrictedRef : IO.Ref Bool ← IO.mkRef false

@@ -916,6 +916,13 @@ Errors if `new` already exists.
 @[extern "lean_io_rename_if_new"] opaque renameIfNew (old new : @& FilePath) : IO Unit
 
 /--
+Whether the existing file or directory `path` is on a file system of another host, for example NFS
+or SMB. FUSE file systems count as local, because the kernel does not know where their data is.
+-/
+@[extern "lean_io_is_network_file_system"]
+opaque isNetworkFileSystem (path : @& FilePath) : IO Bool
+
+/--
 Atomically moves the file `src` to `dst` and replaces `dst` if it exists. Readers of `dst` see
 either the previous or the new file.
 

@@ -227,6 +227,17 @@ def testReadBinFileShared : IO Unit := do
 #guard_msgs in
 #eval testReadBinFileShared
 
+def testIsNetworkFileSystem : IO Unit := do
+  -- The test directories are on a local disk.
+  check_eq "local directory" false (← isNetworkFileSystem "IO_test.lean.dir")
+  match ← (isNetworkFileSystem "IO_test.lean.dir/missing").toBaseIO with
+  | .error (.noFileOrDirectory ..) => pure ()
+  | .error e => throw e
+  | .ok r => unless System.Platform.isWindows do throw <| .userError s!"expected an error, got {r}"
+
+#guard_msgs in
+#eval testIsNetworkFileSystem
+
 def testRemoveFile : IO Unit := do
   -- `removeFile` should remove read-only files
   -- even on Windows where `std::remove` cannot

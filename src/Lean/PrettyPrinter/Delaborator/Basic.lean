@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.KeyedDeclsAttribute
+public import Lean.Elab.SyntaxTemplate
 public import Lean.PrettyPrinter.Delaborator.TopDownAnalyze
 import Lean.Elab.InfoTree.Main
 import Lean.ExtraModUses

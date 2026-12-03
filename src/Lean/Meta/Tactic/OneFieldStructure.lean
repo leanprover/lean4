@@ -34,17 +34,22 @@ protected def Bijection.mkApp (b : Bijection) (e : Expr) : CoreM Expr :=
   else
     mkProjFn b.ctorVal b.us b.params 0 e
 
-private def buildBijection? (isCtor : Bool) (structName : Name) (us : List Level)
-    (params : Array Expr) :
-    MetaM (Option Bijection) := do
+/-- The constructor of `structName` if it is a non-recursive one-field structure but not a class. -/
+private def oneFieldCtor? (structName : Name) : CoreM (Option ConstructorVal) := do
   let env ← getEnv
   -- Inverting a class would replace a local instance by a plain variable.
   if isClass env structName then return none
   let some ctorVal := getNonRecStructureCtor? env structName | return none
-  if ctorVal.numFields ≠ 1 || ctorVal.numParams ≠ params.size then return none
+  if ctorVal.numFields ≠ 1 then return none
+  return some ctorVal
+
+private def buildBijection? (isCtor : Bool) (ctorVal : ConstructorVal) (us : List Level)
+    (params : Array Expr) :
+    MetaM (Option Bijection) := do
+  if ctorVal.numParams ≠ params.size then return none
   -- In a proposition with a data field, the projection would turn a proof into data, which the
   -- kernel rejects.
-  if ← isProp (mkAppN (.const structName us) params) then
+  if ← isProp (mkAppN (.const ctorVal.induct us) params) then
     let .forallE _ fieldType _ _ ← whnfD (← instantiateForall (← inferType (mkConst ctorVal.name us)) params)
       | return none
     unless ← isProp fieldType do return none
@@ -66,9 +71,12 @@ partial def bijectionWrappedFVar? (e : Expr) (outer : List Bijection := []) :
   | .fvar x =>
     return some ⟨x, outer⟩
   | .proj structName 0 x =>
+    let some ctorVal ← oneFieldCtor? structName | return none
+    -- `whnfD` does not unfold irreducible definitions, so the head can be an alias of `structName`.
     let xType ← whnfD (← inferType x)
-    let .const _ us := xType.getAppFn | return none
-    let some b ← buildBijection? (isCtor := false) structName us xType.getAppArgs
+    let .const declName us := xType.getAppFn | return none
+    if declName ≠ structName then return none
+    let some b ← buildBijection? (isCtor := false) ctorVal us xType.getAppArgs
       | return none
     bijectionWrappedFVar? x (b :: outer)
   | .app .. =>
@@ -77,7 +85,8 @@ partial def bijectionWrappedFVar? (e : Expr) (outer : List Bijection := []) :
     -- `args` must be the structure's parameters followed by the argument `x` of the bijection.
     let step (isCtor : Bool) (ctorVal : ConstructorVal) := do
       if args.size ≠ ctorVal.numParams + 1 then return none
-      let some b ← buildBijection? isCtor ctorVal.induct us (args.extract 0 ctorVal.numParams)
+      let some ctorVal ← oneFieldCtor? ctorVal.induct | return none
+      let some b ← buildBijection? isCtor ctorVal us (args.extract 0 ctorVal.numParams)
         | return none
       bijectionWrappedFVar? args[ctorVal.numParams]! (b :: outer)
     if let some projInfo := (← getEnv).getProjectionFnInfo? declName then

@@ -480,3 +480,84 @@ theorem leSection (h : Le ⟨a⟩ ⟨b⟩) : v.val < b + 1 := by
   | zero => exact v.isLt
   | succ _ _ _ ih => exact v.isLt
 end
+
+-- With `with_unfolding_all`, the type of `x` in `x.1` can be an irreducible alias of the structure.
+-- Its arguments are not the parameters of the structure, so the index is not inverted.
+inductive IBox (α : Type) : Type
+  | mk : α → IBox α
+
+def MyBox (_n : Nat) : Type := IBox Nat
+
+inductive IsZeroNat : Nat → Prop
+  | mk : IsZeroNat 0
+
+def StmtIBox : Prop := ∀ (x : MyBox 1), IsZeroNat (x : IBox Nat).1 → True
+
+attribute [irreducible] MyBox
+
+/--
+error: Invalid target: Index in target's type is not a variable (consider using the `cases` tactic instead)
+  x.1
+-/
+#guard_msgs in
+example : StmtIBox := by
+  intro x h
+  with_unfolding_all induction h
+  trivial
+
+-- A natural metavariable whose context contains the base variable becomes a function of it. The
+-- targets have to be transported with its assignment, or else `⟨i⟩` refers to the erased `a`.
+inductive RW (n : Nat) : Wrap → FinWrap n → Prop
+  | zero : RW n ⟨0⟩ ⟨0⟩
+  | succ (w : Wrap) (i : FinWrap n) : RW n w i → RW n ⟨w.inner + 1⟩ i
+
+example {a : Nat} : ∃ n : Nat, ∀ (i : Fin (n + 1)), RW n ⟨a⟩ ⟨i⟩ → n = 0 := by
+  apply Exists.intro
+  intro i h
+  induction h with
+  | zero => rfl
+  | succ _ _ _ ih => exact ih
+
+/-
+Known limitation: a synthetic opaque metavariable cannot be assigned, so `reparametrize` represents
+it by a delayed assignment `?w' a.inner`. `mkElimApp` fails to unify this term with the parameter
+of the eliminator. Plain Lean has the same limitation after `subst`, see below.
+-/
+inductive PW (n : Nat) : Wrap → Prop
+  | zero : PW n ⟨0⟩
+  | succ (w : Wrap) : PW n w → PW n ⟨w.inner + 1⟩
+
+/--
+error: Internal error in mkElimApp: Expected first 2 arguments of motive in conclusion to be one of the targets:
+  ?_ a ?_
+-/
+#guard_msgs in
+set_option pp.mvars false in
+example {a : Nat} : ∃ n : Nat, PW n ⟨a⟩ → n = n := by
+  refine ⟨?w, ?p⟩
+  case p =>
+    intro h
+    induction h with
+    | zero => rfl
+    | succ _ _ ih => exact ih
+  exact 0
+
+inductive PN (n : Nat) : Nat → Prop
+  | zero : PN n 0
+  | succ (k : Nat) : PN n k → PN n (k + 1)
+
+/--
+error: Internal error in mkElimApp: Expected first 2 arguments of motive in conclusion to be one of the targets:
+  ?_ k ?_
+-/
+#guard_msgs in
+set_option pp.mvars false in
+example {a : Nat} : ∃ n : Nat, ∀ (p : Nat × Nat) (k : Nat), a = p.1 → PN n k → n = a := by
+  refine ⟨?w, ?q⟩
+  case q =>
+    intro p k h hp
+    subst h
+    induction hp with
+    | zero => sorry
+    | succ _ _ _ => sorry
+  exact 0

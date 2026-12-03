@@ -1025,11 +1025,12 @@ structure Result where
   /-- The `y` variable in the context of the reparametrized goal. -/
   newFVarId : FVarId
   /--
-  Transports an expression of the original goal's context to the context of `mvarId`: substitutes
-  `x`, simplifies the expression, and renames `y` and the reintroduced declarations to their new
-  fvars.
+  Transports an expression of the original goal's context to the context of `mvarId`: instantiates
+  metavariables, substitutes `x`, simplifies the expression, and renames `y` and the reintroduced
+  declarations to their new fvars. The instantiation is necessary because `reparametrize` turns
+  metavariables that can depend on `x` into functions of `x`.
   -/
-  transport : Expr → Expr
+  transport : Expr → MetaM Expr
 
 /--
 Definitional change of variables: replaces the variable `x` by the term `xInTermsOfY`.
@@ -1089,7 +1090,8 @@ def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Ex
     e.replace simplify
   let newType ← mkForallFVars #[mkFVar y] (transport body)
   let lctx := (toErase ++ auxToClear).foldl (init := mvarDecl.lctx) fun lctx d => lctx.erase d.fvarId
-  let localInsts := mvarDecl.localInstances.filter fun inst => toErase.all (·.fvarId != inst.fvar.fvarId!)
+  let localInsts := mvarDecl.localInstances.filter fun inst =>
+    (toErase ++ auxToClear).all (·.fvarId != inst.fvar.fvarId!)
   -- Note that this type check doesn't cover auxiliary declarations and contexts of metavariables.
   unless ← withLCtx lctx localInsts <| isTypeCorrect newType do
     return none
@@ -1106,7 +1108,9 @@ def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Ex
 
   /- Rename `y` and the reintroduced declarations to their new fvars. -/
   let rename (e : Expr) : Expr := e.replaceFVars (#[mkFVar y] ++ dependentLDecls) (fvarIds.map mkFVar)
-  return some { mvarId := newGoalId, newFVarId := fvarIds[0]!, transport := rename ∘ transport }
+  return some {
+    mvarId := newGoalId, newFVarId := fvarIds[0]!
+    transport e := return rename (transport (← instantiateMVars e)) }
 
 /--
 The goal of `induction` together with the expressions that have to be kept in sync with it while
@@ -1119,12 +1123,13 @@ structure IndexState where
   toTag    : Array (Ident × FVarId)
 
 /-- Transports `s` along a change of variables of `s.mvarId`. -/
-def IndexState.apply (s : IndexState) (r : Result) : IndexState where
-  mvarId   := r.mvarId
-  targets  := s.targets.map r.transport
-  elimInfo := { s.elimInfo with
-    elimExpr := r.transport s.elimInfo.elimExpr, elimType := r.transport s.elimInfo.elimType }
-  toTag    := s.toTag.map fun (id, x) => (id, (r.transport (mkFVar x)).fvarId!)
+def IndexState.apply (s : IndexState) (r : Result) : MetaM IndexState := do
+  return {
+    mvarId   := r.mvarId
+    targets  := ← s.targets.mapM r.transport
+    elimInfo := { s.elimInfo with
+      elimExpr := ← r.transport s.elimInfo.elimExpr, elimType := ← r.transport s.elimInfo.elimType }
+    toTag    := ← s.toTag.mapM fun (id, x) => return (id, (← r.transport (mkFVar x)).fvarId!) }
 
 /--
 Turns `b x` into a fresh variable `y` named like `x` by replacing `x` with `b⁻¹ y`.
@@ -1150,14 +1155,19 @@ def invertBijection (b : Bijection) (mvarId : MVarId) (x : FVarId) :
 Updates the bijection-wrapped fvar `t`, and its bijections, to use the variables in the goal that
 `reparametrize` returned after changing the variable `x`.
 -/
-def transportWrappedFVar (t : BijectionWrappedFVar) (x : FVarId) (r : Result) : BijectionWrappedFVar :=
+def transportWrappedFVar (t : BijectionWrappedFVar) (x : FVarId) (r : Result) :
+    MetaM BijectionWrappedFVar := do
   /-
   For fvars `z` other than `x`, `r.transport` transforms them into fvars again.
   But `x` is replaced with a constructor or projection expression, which cannot serve as the base
   variable.
   -/
-  { fvarId := if t.fvarId == x then r.newFVarId else (r.transport (mkFVar t.fvarId)).fvarId!
-    bijectionsInsideOut := t.bijectionsInsideOut.map fun b => { b with params := b.params.map r.transport } }
+  let fvarId ← if t.fvarId == x then pure r.newFVarId else
+    pure (← r.transport (mkFVar t.fvarId)).fvarId!
+  return {
+    fvarId
+    bijectionsInsideOut := ← t.bijectionsInsideOut.mapM fun b =>
+      return { b with params := ← b.params.mapM r.transport } }
 
 def bijectionWrappedFVarForInduction? (e : Expr) :
     MetaM (Option BijectionWrappedFVar) := do
@@ -1215,8 +1225,8 @@ def makeTargetsFVars (elimInfo : ElimInfo) (targets : Array Expr)
         wrappedFVars := savedWrappedFVars
         setMCtx savedMCtx
         break
-      s := s.apply r
-      wrappedFVars := wrappedFVars.map (·.map (transportWrappedFVar · x r))
+      s ← s.apply r
+      wrappedFVars ← wrappedFVars.mapM (·.mapM (transportWrappedFVar · x r))
       x := r.newFVarId
   replaceMainGoal [s.mvarId]
   return (s.targets, s.toTag, s.elimInfo)

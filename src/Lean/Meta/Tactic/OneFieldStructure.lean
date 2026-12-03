@@ -45,6 +45,7 @@ fine for now. A definitional equality check might be too lenient, so that
 `Bijection.mkAppAndSimplify` would cancel too much, and it is more expensive.
 -/
 private def Bijection.unapply? (b : Bijection) (e : Expr) : MetaM (Option Expr) := do
+  let e := e.consumeMData
   if e.isApp then
     let x := e.appArg!
     return if (← b.mkApp x) == e then some x else none

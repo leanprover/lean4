@@ -53,7 +53,7 @@ structure Tagged (n : Nat) where
 /--
 trace: case mk
 x : Tagged 0
-⊢ x = { val := { val := x.1 }.val }
+⊢ x = { val := { val := x.val }.val }
 -/
 #guard_msgs in
 example (x : Tagged 0) (y : Tagged 1) (h : Same x.val y.val) : x = ⟨y.val⟩ := by
@@ -114,3 +114,109 @@ error: Dependent elimination failed: Failed to solve equation
 #guard_msgs in
 example (b : Box Nat) (h : Occurs b ⟨b.val⟩) : False := by
   cases h
+
+-- `rcases` and `obtain` also invert.
+example (b : Box Nat) (h : IsZero b.val) : b = ⟨0⟩ := by
+  obtain ⟨⟩ := h
+  rfl
+
+-- The inversion happens before `whnf`, so `cases` substitutes the other side as written, as for a
+-- plain variable.
+inductive IsFive : Nat → Prop
+  | mk : IsFive 5
+
+inductive IsSucc : Nat → Prop
+  | mk (n : Nat) : IsSucc (n + 1)
+
+/--
+trace: case mk
+p : Box Nat → Prop
+hp : p { val := 5 }
+⊢ p { val := 5 }
+-/
+#guard_msgs in
+set_option pp.natLit true in
+example (b : Box Nat) (p : Box Nat → Prop) (hp : p b) (h : IsFive b.val) : p ⟨5⟩ := by
+  cases h
+  trace_state
+  exact hp
+
+/--
+trace: case mk
+p : Box Nat → Prop
+n✝ : Nat
+hp : p { val := n✝ + 1 }
+⊢ True
+-/
+#guard_msgs in
+example (b : Box Nat) (p : Box Nat → Prop) (hp : p b) (h : IsSucc b.val) : True := by
+  cases h
+  trace_state
+  trivial
+
+-- A chain that appears only after `whnf` is inverted, too.
+def myVal (b : Box Nat) : Nat := b.val
+
+example (b : Box Nat) (h : IsZero (myVal b)) : b = ⟨0⟩ := by
+  cases h
+  rfl
+
+-- The other side must not depend on the variable, also not through the types of its variables.
+-- Then `cases` tries the other side.
+structure Plain where
+  val : Nat
+
+def PlainOf (_ : Box Nat) := Plain
+
+example (b : Box Nat) (y : PlainOf b) (h : Same y.val b.val) : b.val = y.val := by
+  cases h
+  rfl
+
+/--
+error: Dependent elimination failed: Failed to solve equation
+  b.1 = g y
+-/
+#guard_msgs in
+example (b : Box Nat) (y : Fin b.val) (g : Fin b.val → Nat) (h : Same (g y) b.val) : False := by
+  cases h
+
+-- The parameters of the chain must not depend on the variable either.
+structure DepBox (n : Nat) where
+  val : Nat
+
+inductive OfDepFun (n : Nat) : DepBox n → Prop
+  | mk (f : Unit → DepBox n) : OfDepFun n (f ())
+
+/--
+error: Dependent elimination failed: Failed to solve equation
+  { val := x } = f✝ ()
+-/
+#guard_msgs in
+example (x : Nat) (h : OfDepFun x ⟨x⟩) : False := by
+  cases h
+
+-- Auxiliary declarations of recursive definitions are not inverted.
+inductive SameBox (α : Type) : Box α → Box α → Type
+  | mk (x : Box α) : SameBox α x x
+
+partial def myRec (n : Nat) : Nat := by
+  have : ∀ (y : Box2 (Nat → Nat)), SameBox (Nat → Nat) y.val ⟨myRec⟩ → Nat := by
+    intro y h
+    cases h
+    exact 0
+  exact n
+
+-- Equation lemmas do not invert, so they keep the equation of the discriminant as a hypothesis,
+-- and `simp` and `rw` can use them.
+def matchVal (b : Box Nat) (fuel : Nat) : Nat :=
+  match b.val, fuel with
+  | 0, _ => 0
+  | _, 0 => 1
+  | n + 1, k + 1 => matchVal ⟨n⟩ k
+
+/-- info: matchVal.eq_1 (b : Box Nat) (fuel_1 : Nat) (h : b.val = 0) : matchVal b fuel_1 = 0 -/
+#guard_msgs in
+#check matchVal.eq_1
+
+example (b : Box Nat) (k : Nat) (h : b.val = 0) : matchVal b k = 0 := by
+  simp [matchVal, h]

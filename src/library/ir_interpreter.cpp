@@ -110,11 +110,10 @@ fun_id const & expr_fap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_ki
 array_ref<arg> const & expr_fap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::FAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
 fun_id const & expr_pap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<name>(e, 0); }
 array_ref<arg> const & expr_pap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
-/* The module declaring the callee of an `FAp`/`PAp` as a borrowed `Name`; the anonymous name in IR
-   written without it. */
+/* The module declaring the callee of an `FAp`/`PAp`, as a borrowed `Name`. */
 b_obj_res expr_app_mod(expr const & e) {
     lean_assert(expr_tag(e) == expr_kind::FAp || expr_tag(e) == expr_kind::PAp);
-    return lean_ctor_num_objs(e.raw()) > 2 ? cnstr_get(e.raw(), 2) : box(0);
+    return cnstr_get(e.raw(), 2);
 }
 var_id const & expr_ap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<var_id>(e, 0); }
 array_ref<arg> const & expr_ap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }

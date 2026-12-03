@@ -155,10 +155,12 @@ private def unifyEqInvertingBijections? (mvarId : MVarId) (eqDecl : LocalDecl) (
        to indicate that the goal has been closed.
      - If `a` and `b` are the same constructor, apply `injection`, the result contains the number of new equalities introduced in the goal.
      - If `invertBijections` is true and `a` (`b`) is a chain of constructors and projections of
-       one-field structures applied to a free variable that `b` (`a`) does not depend on, replace
-       the equation by one that substitutes the variable, see `unifyEqInvertingBijections?`.
-       Callers enable this only if a failure of `unifyEq?` is an error for the user, because the
-       inversion can change the result of a successful call, such as an equation lemma.
+       one-field structures applied to a free variable that `b` (`a`) does not depend on,
+       invert the bijections so that the variable becomes exposed and then substitute,
+       see `unifyEqInvertingBijections?`.
+       This behavior should not be enabled if `unifyEq?` is called speculatively.
+       For example, tactics like `cases` where a failure of `unifyEq?` is an error for the user
+       enable `invertBijections`.
      - It also tries to apply the given `acyclic` method to try to close the goal.
        Remark: It is a parameter because `simp` uses `unifyEq?`, and `acyclic` depends on `simp`.
 -/

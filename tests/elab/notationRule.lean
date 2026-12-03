@@ -178,18 +178,23 @@ attribute [-macro] termAnswer
 #guard_msgs in
 #eval answer
 
-/-! Notations with repeated variables fall back to generated definitions. -/
+/-! Notations with a repeated variable or with antiquotations are rejected. -/
 
-set_option linter.unusedVariables false in
+/-- error: Invalid notation: The variable `x` occurs more than once -/
+#guard_msgs in
 notation "dup " x ", " x => myAdd x 1
 
-/-- info: 2 -/
+/--
+error: Invalid notation: Antiquotations are not supported in the expansion of a notation; use `macro` or `macro_rules` instead
+-/
 #guard_msgs in
-#eval dup 1, 2
+notation "quoted" => (`($(mkIdent `x)) : MacroM Term)
 
-/-- info: false -/
+/--
+error: Invalid notation: Antiquotations are not supported in the expansion of a notation; use `macro` or `macro_rules` instead
+-/
 #guard_msgs in
-#eval show CoreM Bool from return (notationRuleExt.find? (← getEnv) `«termDup_,_»).isSome
+notation "escaped" => (`($$x) : MacroM Term)
 
 /-! Syntax defined by `syntax` is pretty-printed without evaluating its parser declaration. -/
 

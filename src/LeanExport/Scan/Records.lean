@@ -8,7 +8,9 @@ module
 prelude
 public import Init.Data.String.Basic
 public import Init.Data.ToString.Basic
+import Init.Data.String.Compare
 import Init.Data.ToString.Macro
+public import LeanExport.Scan.Meta
 
 public section
 
@@ -37,9 +39,11 @@ namespace LeanExport.Scan
 
 /-! ## Errors -/
 
-/-- What went wrong, as a static tag: the recogniser reports a
+/--
+What went wrong, as a static tag: the recogniser reports a
 position and one of these, and the driver renders the sentence.  No
-`s!"…"` runs while a stream is being read. -/
+`s!"…"` runs while a stream is being read.
+-/
 inductive ErrTag where
   /-- a line that is not `{`…`}` -/
   | expectedObject
@@ -65,13 +69,17 @@ inductive ErrTag where
   | expectedString
   /-- `true` or `false` was expected -/
   | expectedBool
-  /-- a string escape JSON does not have: an unknown `\c`, or `\u`
-  without four hexadecimal digits -/
+  /--
+  a string escape JSON does not have: an unknown `\c`, or `\u`
+  without four hexadecimal digits
+  -/
   | badEscape
   /-- a string whose bytes are not UTF-8 -/
   | badUtf8
-  /-- a `\u` escape of a surrogate that is not the first half of a pair
-  followed by its second: it denotes no character -/
+  /--
+  a `\u` escape of a surrogate that is not the first half of a pair
+  followed by its second: it denotes no character
+  -/
   | badSurrogate
   /-- a `binderInfo` spelling that is not one of the four -/
   | badBinderInfo
@@ -81,11 +89,13 @@ inductive ErrTag where
   | badNatVal
   /-- bytes after the line's closing brace -/
   | trailing
-  /-- a scanner that did not advance (unreachable: every scanner
+  /--
+  a scanner that did not advance (unreachable: every scanner
   consumes at least the byte it dispatched on; the check is what makes
-  the loops' termination measure the remaining bytes) -/
+  the loops' termination measure the remaining bytes)
+  -/
   | noProgress
-  deriving DecidableEq
+deriving DecidableEq
 
 /-- Where the recogniser stopped, and why. -/
 structure ScanErr where
@@ -116,23 +126,26 @@ def ErrTag.describe : ErrTag → String
   | .trailing => "trailing bytes after the record"
   | .noProgress => "a scanner made no progress"
 
-/-- A scanner's result: the value and the position after it, or a
+/--
+A scanner's result: the value and the position after it, or a
 failure.  ONE constructor, with the position in the constructor's
 scalar area: an `Except ScanErr (α × USize)` would be three heap
 objects per scan — the `ok`, the pair, and a box for the machine word
-— and the recogniser makes tens of millions of them. -/
+— and the recogniser makes tens of millions of them.
+-/
 inductive ScanRes (α : Type) where
   | ok (val : α) (pos : USize)
   | err (e : ScanErr)
 
 /-- The parse-error message, at the byte offset in the line. -/
-def ScanErr.render (e : ScanErr) : String :=
-  s!"{e.what.describe} (byte {e.offset})"
+def ScanErr.render (e : ScanErr) : String := s!"{e.what.describe} (byte {e.offset})"
 
 /-! ## The syntax records -/
 
-/-- A name-table entry: `{"in":i,"str":{"pre":p,"str":s}}` or
-`{"in":i,"num":{"i":n,"pre":p}}`. -/
+/--
+A name-table entry: `{"in":i,"str":{"pre":p,"str":s}}` or
+`{"in":i,"num":{"i":n,"pre":p}}`.
+-/
 inductive NameRec where
   | str (pre : Nat) (s : String)
   | num (pre : Nat) (n : Nat)
@@ -150,10 +163,13 @@ inductive BinderInfoRec where
   | implicit
   | strictImplicit
   | instImplicit
+deriving Inhabited
 
-/-- An expression-table entry.  An `mdata` entry keeps only the index of
+/--
+An expression-table entry. An `mdata` entry keeps only the index of
 the expression it annotates: its `data` object is validated and
-dropped. -/
+dropped.
+-/
 inductive ExprRec where
   | bvar (k : Nat)
   | sort (u : Nat)
@@ -178,6 +194,7 @@ inductive HintsRec where
   | «abbrev»
   | «opaque»
   | regular (n : Nat)
+deriving Inhabited
 
 /-- One recursor rule. -/
 structure RuleRec where
@@ -218,16 +235,17 @@ structure IndRecRec where
   rules : List RuleRec
   all : List Nat
 
-/-- A declaration record.  `safety` and `kind` keep their spelling,
-which the reader resolves. -/
+/--
+A declaration record. `safety` and `kind` keep their spelling,
+which the reader resolves.
+-/
 inductive DeclRec where
   | ax (cv : CVRec) (isUnsafe : Bool)
   | defn (cv : CVRec) (value : Nat) (hints : HintsRec) (safety : String) (all : List Nat)
   | thm (cv : CVRec) (value : Nat) (all : List Nat)
   | opaq (cv : CVRec) (value : Nat) (isUnsafe : Bool) (all : List Nat)
   | quot (cv : CVRec) (kind : String)
-  | ind (types : List IndTypeRec) (ctors : List IndCtorRec)
-        (recs : List IndRecRec)
+  | ind (types : List IndTypeRec) (ctors : List IndCtorRec) (recs : List IndRecRec)
 
 /-- One line of the stream. -/
 inductive LineRec where
@@ -235,111 +253,22 @@ inductive LineRec where
   | level (i : Nat) (r : LevelRec)
   | expr (i : Nat) (r : ExprRec)
   | decl (d : DeclRec)
-  /-- the `meta` header: its value is a JSON object, and nothing in it
-  is read -/
+  /-- the `meta` header: its value is a JSON object, and nothing in it is read -/
   | header
 
 /-! ## The key alphabet -/
 
-/-- Every key of the format, as a no-argument enumeration: Lean
+/--
+Every key of the format, as a no-argument enumeration: Lean
 compiles such a type to a scalar, so classifying a key allocates
-nothing.  A key outside this alphabet is an error — the recogniser
+nothing. A key outside this alphabet is an error — the recogniser
 knows the whole format, and a key it does not know is a stream it does
-not know. -/
-inductive Key where
-  /-- not a key of the format -/
-  | kUnknown
-  | kAll
-  | kApp
-  | kArg
-  | kAxiom
-  | kBinderInfo
-  | kBody
-  | kBvar
-  | kCidx
-  | kConst
-  | kCtor
-  | kCtors
-  | kData
-  | kDef
-  | kExpr
-  | kFn
-  | kForallE
-  | kHints
-  | kI
-  | kIdx
-  | kIe
-  | kIl
-  | kImax
-  | kIn
-  | kInduct
-  | kInductive
-  | kIsRec
-  | kIsReflexive
-  | kIsUnsafe
-  | kK
-  | kKind
-  | kLam
-  | kLetE
-  | kLevelParams
-  | kMax
-  | kMdata
-  | kMeta
-  | kName
-  | kNatVal
-  | kNfields
-  | kNondep
-  | kNum
-  | kNumFields
-  | kNumIndices
-  | kNumMinors
-  | kNumMotives
-  | kNumNested
-  | kNumParams
-  | kOpaque
-  | kParam
-  | kPre
-  | kProj
-  | kQuot
-  | kRecs
-  | kRegular
-  | kRhs
-  | kRules
-  | kSafety
-  | kSort
-  | kStr
-  | kStrVal
-  | kStruct
-  | kSucc
-  | kThm
-  | kType
-  | kTypeName
-  | kTypes
-  | kUs
-  | kValue
-  deriving DecidableEq
+not know.
+-/
+make_key_type Key
 
 /-- The format's keys, by spelling. -/
-def keyTable : List (String × Key) :=
-  [("all", .kAll), ("app", .kApp), ("arg", .kArg), ("axiom", .kAxiom),
-   ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar),
-   ("cidx", .kCidx), ("const", .kConst), ("ctor", .kCtor), ("ctors", .kCtors),
-   ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE), ("hints", .kHints),
-   ("i", .kI), ("idx", .kIdx), ("ie", .kIe), ("il", .kIl), ("imax", .kImax),
-   ("in", .kIn), ("induct", .kInduct), ("inductive", .kInductive),
-   ("isRec", .kIsRec), ("isReflexive", .kIsReflexive), ("isUnsafe", .kIsUnsafe),
-   ("k", .kK), ("kind", .kKind), ("lam", .kLam), ("letE", .kLetE),
-   ("levelParams", .kLevelParams), ("max", .kMax), ("mdata", .kMdata), ("meta", .kMeta),
-   ("name", .kName), ("natVal", .kNatVal), ("nfields", .kNfields),
-   ("nondep", .kNondep), ("num", .kNum), ("numFields", .kNumFields),
-   ("numIndices", .kNumIndices), ("numMinors", .kNumMinors),
-   ("numMotives", .kNumMotives), ("numNested", .kNumNested),
-   ("numParams", .kNumParams), ("opaque", .kOpaque), ("param", .kParam),
-   ("pre", .kPre), ("proj", .kProj), ("quot", .kQuot),
-   ("recs", .kRecs), ("regular", .kRegular), ("rhs", .kRhs), ("rules", .kRules),
-   ("safety", .kSafety), ("sort", .kSort), ("str", .kStr), ("strVal", .kStrVal),
-   ("struct", .kStruct), ("succ", .kSucc), ("thm", .kThm), ("type", .kType),
-   ("typeName", .kTypeName), ("types", .kTypes), ("us", .kUs), ("value", .kValue)]
+make_key_table keyTable
 
 /-- The key with this spelling; `kUnknown` outside the format. -/
 def Key.ofString (s : String) : Key :=

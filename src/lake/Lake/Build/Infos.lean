@@ -187,6 +187,9 @@ namespace Module
 @[inherit_doc exportInfoFacet] public abbrev exportInfo (self : Module) :=
   self.facetCore exportInfoFacet
 
+@[inherit_doc irSigExportInfoFacet] public abbrev irSigExportInfo (self : Module) :=
+  self.facetCore irSigExportInfoFacet
+
 @[inherit_doc metaExportInfoFacet] public abbrev metaExportInfo (self : Module) :=
   self.facetCore metaExportInfoFacet
 

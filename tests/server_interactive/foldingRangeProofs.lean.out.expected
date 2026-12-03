@@ -5,7 +5,6 @@
  {"startLine": 39, "kind": "region", "endLine": 43},
  {"startLine": 51, "kind": "region", "endLine": 52},
  {"startLine": 54, "kind": "region", "endLine": 55},
- {"startLine": 60, "kind": "region", "endLine": 61},
  {"startLine": 66, "kind": "region", "endLine": 68},
  {"startLine": 70, "kind": "region", "endLine": 75},
  {"startLine": 77, "kind": "region", "endLine": 82},
@@ -23,5 +22,6 @@
  {"startLine": 67, "kind": "proof", "endLine": 68},
  {"startLine": 71, "kind": "proof", "endLine": 72},
  {"startLine": 73, "kind": "proof", "endLine": 74},
- {"startLine": 79, "kind": "proof", "endLine": 80},
- {"startLine": 84, "kind": "proof", "endLine": 85}]
+ {"startLine": 84, "kind": "proof", "endLine": 85},
+ {"startLine": 60, "kind": "private", "endLine": 64},
+ {"startLine": 79, "kind": "private", "endLine": 80}]

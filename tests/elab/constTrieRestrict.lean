@@ -24,7 +24,7 @@ def resolve (es : Array (Nat × Nat)) : Option (Nat × Nat) := es.back?
 
 def check (keep : Nat → Bool) (depth : Nat) : Bool :=
   -- the tree to restrict has to be built for the same `keep`
-  let full := ImportedConsts.mergeModuleTreesLazy trees resolve keep
+  let full := ImportedConsts.mergeModuleTreesLazy trees resolve (some keep)
   let restricted := full.restrictLazy keep resolve depth
   let expected := ImportedConsts.mergeModuleTreesLazy (trees.filter (keep ·.1)) resolve
   allNames.all (fun n => restricted.findEntry? n == expected.findEntry? n) &&
@@ -44,7 +44,7 @@ def full := ImportedConsts.mergeModuleTreesLazy trees resolve
 
 /-- The restriction of a tree built for `keep`. -/
 def restricted (keep : Nat → Bool) :=
-  (ImportedConsts.mergeModuleTreesLazy trees resolve keep).restrictLazy keep resolve
+  (ImportedConsts.mergeModuleTreesLazy trees resolve (some keep)).restrictLazy keep resolve
 
 -- a name of a dropped module is not found
 #guard ((restricted (· != 0)).find? `p).isNone

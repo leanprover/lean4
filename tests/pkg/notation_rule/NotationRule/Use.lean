@@ -50,3 +50,13 @@ run_cmd
 #eval show CoreM _ from do
   let env ← getEnv
   return ((Parser.parserDescrExt.find? env ``itemList).isSome, (Parser.parserDescrExt.find? env ``listItem).isSome)
+
+/-! Private `syntax` abbreviations have a recorded value as well. -/
+
+syntax privAbbrev := "priv!"
+
+/-- info: true -/
+#guard_msgs in
+#eval show CoreM _ from do
+  let env := (← getEnv).setExporting false
+  return Parser.parserDescrExt.contains env (mkPrivateName env `privAbbrev)

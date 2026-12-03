@@ -208,16 +208,30 @@ syntax (name := mySyntax) "mySyntax(" term,+ ")" : term
 #guard_msgs in
 #eval show CoreM Bool from return (Parser.parserDescrExt.find? (← getEnv) ``mySyntax).isSome
 
-/-! All parser declarations of this file, including those of local notations, have a recorded value. -/
+/-!
+The value recorded for a parser declaration is the value of the declaration, for all forms of
+`syntax` syntax, and all parser declarations of this file have one.
+-/
+
+declare_syntax_cat myCat
+syntax myAbbrev := "abbrev(" ident ")"
+syntax "c1" (ppSpace colGt term:max)* : myCat
+syntax "c2" sepBy(term, ", ") ";" sepBy1(ident, "|", " | " myAbbrev, allowTrailingSep) : myCat
+syntax:20 myCat:21 " <+> " myCat:20 : myCat
+syntax "c3" ("a" <|> "b")? &"nonReserved" unicode(" ≤' ", " <=' ") unicode("→'", "->'", preserveForPP) : myCat
+syntax "c4" withPosition(myAbbrev) (num <|> str) : myCat
+local syntax "c5" Lean.Parser.Term.binderIdent : myCat
+
+deriving instance BEq for ParserDescr
 
 /-- info: [] -/
 #guard_msgs in
 run_cmd
   let env := (← getEnv).setExporting false
-  let missing := env.constants.map₂.toList.filterMap fun (n, info) =>
-    if (info.type.isConstOf ``ParserDescr || info.type.isConstOf ``TrailingParserDescr) &&
-        !Parser.parserDescrExt.contains env n then
-      some n
-    else
-      none
-  logInfo m!"{missing}"
+  let mut wrong := #[]
+  for (n, info) in env.constants.map₂.toList do
+    if info.type.isConstOf ``ParserDescr || info.type.isConstOf ``TrailingParserDescr then
+      let val ← Command.liftCoreM <| unsafe evalConst ParserDescr n
+      unless Parser.parserDescrExt.find? env n == some val do
+        wrong := wrong.push n
+  logInfo m!"{wrong}"

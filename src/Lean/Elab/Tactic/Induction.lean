@@ -1220,12 +1220,18 @@ def makeTargetsFVars (elimInfo : ElimInfo) (targets : Array Expr)
     for k in *...wrapped.bijectionsInsideOut.length do
       -- `wrappedFVars` is transported after every step, so the current one has to be re-read.
       let some bijection := wrappedFVars[i]!.bind (·.bijectionsInsideOut[k]?) | break
-      let some r ← s.mvarId.withContext (invertBijection bijection s.mvarId x) | do
+      let step? : MetaM (Option (Result × IndexState)) := do
+        let some r ← s.mvarId.withContext (invertBijection bijection s.mvarId x) | return none
+        let s' ← s.apply r
+        -- The eliminator can need the value of a let-bound `x`, which the substitution removes.
+        unless ← s'.mvarId.withContext (isTypeCorrect s'.elimInfo.elimExpr) do return none
+        return some (r, s')
+      let some (r, s') ← step? | do
         s := savedS
         wrappedFVars := savedWrappedFVars
         setMCtx savedMCtx
         break
-      s ← s.apply r
+      s := s'
       wrappedFVars ← wrappedFVars.mapM (·.mapM (transportWrappedFVar · x r))
       x := r.newFVarId
   replaceMainGoal [s.mvarId]

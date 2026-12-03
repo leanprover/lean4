@@ -561,3 +561,30 @@ example {a : Nat} : ∃ n : Nat, ∀ (p : Nat × Nat) (k : Nat), a = p.1 → PN 
     | zero => sorry
     | succ _ _ _ => sorry
   exact 0
+
+-- The eliminator can need the value of a let-bound base variable to type check. Then the index is
+-- not inverted, because the eliminator would refer to `a.inner` instead of `a`. The proof term
+-- keeps the ill-typed eliminator only if an alternative eliminates the new variable.
+inductive RelW : Wrap → Prop
+  | zero : RelW ⟨0⟩
+  | succ (w : Wrap) : RelW w → RelW ⟨w.inner + 1⟩
+
+theorem RelW.withFin (a : Nat) (v : Fin a) (heq : a = 3) {motive : (w : Wrap) → RelW w → Prop}
+    (zero : (x : Fin 3) → x = heq ▸ v → motive ⟨0⟩ RelW.zero)
+    (succ : ∀ w h, motive w h → motive ⟨w.inner + 1⟩ (RelW.succ w h))
+    {w : Wrap} (h : RelW w) : motive w h :=
+  RelW.rec (motive := motive) (zero (heq ▸ v) rfl) succ h
+
+/--
+error: Invalid target: Index in target's type is not a variable (consider using the `cases` tactic instead)
+  { inner := a }
+-/
+#guard_msgs in
+example : True := by
+  let a := 3
+  have h : RelW ⟨a⟩ := RelW.succ _ (RelW.succ _ (RelW.succ _ RelW.zero))
+  induction h using RelW.withFin a (⟨0, by decide⟩ : Fin 3) rfl with
+  | zero x hx =>
+    cases a
+    trivial
+  | succ w _ _ => trivial

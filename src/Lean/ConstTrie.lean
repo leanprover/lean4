@@ -227,9 +227,10 @@ public inductive ImportedTree (α : Type) where
   -/
   | merged (key : Name) (entry? : Option (α × Nat)) (children : Array (ImportedTree α))
   /--
-  Like `merged`, but with the children computed on first access from `cands`, the subtrees sharing
-  the prefix with their module indices, one level at a time (see
-  `ImportedConsts.mergeModuleTreesLazy`).
+  Like `merged`, but with the children computed on first access from the candidate subtrees sharing
+  the prefix, one level at a time (see `ImportedConsts.mergeModuleTreesLazy`). `cands` holds these
+  subtrees with their module indices if some of their modules are not kept by
+  `ImportedConsts.restrictLazy`, and is empty otherwise.
   -/
   | lazy (key : Name) (entry? : Option (α × Nat)) (cands : Array (Nat × ConstTrie α))
     (children : Thunk (Array (ImportedTree α)))
@@ -543,22 +544,22 @@ public def collectDuplicates (trees : Array (Nat × ConstTrie α))
   if trees.size < 2 then #[]
   else collectDupsAux covered .anonymous trees #[]
 
-def mergeLazy (resolve : Array (α × Nat) → Option (α × Nat)) (key : Name)
+def mergeLazy (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (α × Nat)) (key : Name)
     (cands : Array (Nat × ConstTrie α)) : ImportedTree α :=
   if cands.size == 1 then
     let (i, t) := cands[0]!
     .mod i t
   else
     let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
-    .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
-      (Thunk.mk fun _ => expandLazy cands)
+    .lazy key (if entries.size < 2 then entries[0]? else resolve entries)
+      (if cands.all (keep ·.1) then #[] else cands) (Thunk.mk fun _ => expandLazy cands)
 termination_by (maxSize cands, 1)
 decreasing_by exact Prod.Lex.right _ (by decide)
 where
   expandLazy (cands : Array (Nat × ConstTrie α)) : Array (ImportedTree α) :=
     -- single-module children are borrowed as they are
     foldChildGroups cands #[] (fun cs i c => cs.push (.mod i c))
-      (fun cs g _ _ => cs.push (mergeLazy resolve g[0]!.2.key g))
+      (fun cs g _ _ => cs.push (mergeLazy keep resolve g[0]!.2.key g))
   termination_by (maxSize cands, 0)
   decreasing_by exact Prod.Lex.left _ _ (maxSize_lt ‹_› ‹_›)
 
@@ -567,24 +568,26 @@ Merges per-module trees, given in module order, into a single tree, merging each
 children on first access. Only name prefixes occurring in more than one module get fresh nodes;
 single-module subtrees are shared with the given trees. `resolve` picks the entry stored for a name
 declared by several modules from the candidate entries, given in module order. Conflicting
-declarations must have been ruled out beforehand, e.g. using `collectDuplicates`.
+declarations must have been ruled out beforehand, e.g. using `collectDuplicates`. `keep` gives the
+modules that a later `restrictLazy` of the result keeps.
 -/
 public def mergeModuleTreesLazy (trees : Array (Nat × ConstTrie α))
-    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) : ImportedConsts α :=
-  { tree := mergeLazy resolve .anonymous trees }
+    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?))
+    (keep : Nat → Bool := fun _ => true) : ImportedConsts α :=
+  { tree := mergeLazy keep resolve .anonymous trees }
 
 /--
-Restricts `t`, a node built by `mergeLazy` with the same `resolve`, to the modules satisfying `keep`.
-The result is equivalent to merging the subtrees of these modules, but shares every node of `t`
-that contains no other module, so that forcing such a node in one tree forces it in the other.
-Nodes more than `depth` levels below `t` are not shared.
+Restricts `t`, a node built by `mergeLazy` with the same `keep` and `resolve`, to the modules
+satisfying `keep`. The result is equivalent to merging the subtrees of these modules, but shares
+every node of `t` that contains no other module, so that forcing such a node in one tree forces it
+in the other. Nodes more than `depth` levels below `t` are not shared.
 -/
 def restrictTree (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (α × Nat)) :
     (depth : Nat) → ImportedTree α → Option (ImportedTree α)
   | _, t@(.mod i _) => if keep i then some t else none
   | _, t@(.merged ..) => some t
   | depth, t@(.lazy key _ cands children) =>
-    if cands.all (keep ·.1) then
+    if cands.isEmpty then
       some t
     else
       let cands := cands.filter (keep ·.1)
@@ -592,20 +595,20 @@ def restrictTree (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (
         none
       else
         match depth with
-        | 0 => some (mergeLazy resolve key cands)
+        | 0 => some (mergeLazy keep resolve key cands)
         | depth + 1 =>
           if cands.size = 1 then
-            some (mergeLazy resolve key cands)
+            some (mergeLazy keep resolve key cands)
           else
             let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
-            some <| .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
+            some <| .lazy key (if entries.size < 2 then entries[0]? else resolve entries) #[]
               (Thunk.mk fun _ => children.get.filterMap (restrictTree keep resolve depth))
 
 /--
-Restricts `t`, a result of `mergeModuleTreesLazy` with the same `resolve`, to the modules satisfying
-`keep`. Lookups agree with `mergeModuleTreesLazy` applied to the trees of these modules, but the
-result shares every node of `t` that contains no other module, so that forcing such a node in one
-of them forces it in the other. Nodes more than `depth` levels below the root are not shared.
+Restricts `t`, a result of `mergeModuleTreesLazy` with the same `resolve` and `keep`, to the modules
+satisfying `keep`. Lookups agree with `mergeModuleTreesLazy` applied to the trees of these modules,
+but the result shares every node of `t` that contains no other module, so that forcing such a node
+in one of them forces it in the other. Nodes more than `depth` levels below the root are not shared.
 -/
 public def restrictLazy (t : ImportedConsts α) (keep : Nat → Bool)
     (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) (depth : Nat := 32) :

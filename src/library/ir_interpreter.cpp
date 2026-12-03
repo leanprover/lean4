@@ -109,6 +109,11 @@ fun_id const & expr_fap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_ki
 array_ref<arg> const & expr_fap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::FAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
 fun_id const & expr_pap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<name>(e, 0); }
 array_ref<arg> const & expr_pap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
+/* The module declaring the callee of an `FAp`/`PAp`; the anonymous name in IR written without it. */
+name expr_app_mod(expr const & e) {
+    lean_assert(expr_tag(e) == expr_kind::FAp || expr_tag(e) == expr_kind::PAp);
+    return lean_ctor_num_objs(e.raw()) > 2 ? cnstr_get_ref_t<name>(e, 2) : name();
+}
 var_id const & expr_ap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<var_id>(e, 0); }
 array_ref<arg> const & expr_ap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
 type expr_box_type(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Box); return cnstr_get_type(e, 0); }
@@ -188,17 +193,24 @@ object_ref const & decl_info(decl const & b) { lean_assert(decl_tag(b) == decl_k
 nat const & decl_max_jp(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 1); }
 nat const & decl_max_var(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 2); }
 
-extern "C" object * lean_ir_find_env_decl(object * env, object * n);
-option_ref<decl> find_ir_decl(elab_environment const & env, name const & n) {
-    return option_ref<decl>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
-}
-
 /* isMetaRestricted : BaseIO Bool */
 extern "C" uint8 lean_is_meta_restricted();
 
-extern "C" object * lean_ir_find_env_decl_boxed(object * env, object * n);
-option_ref<decl> find_ir_decl_boxed(elab_environment const & env, name const & n) {
-    return option_ref<decl>(lean_ir_find_env_decl_boxed(env.to_obj_arg(), n.to_obj_arg()));
+/* The module of a resolved declaration: its module index plus one, zero for the current module. */
+typedef size_t decl_mod;
+
+extern "C" object * lean_ir_find_env_decl(object * env, object * n);
+extern "C" object * lean_ir_find_env_decl_in(object * env, object * mod, object * n);
+/* Finds `n`, declared in module `mod` if that is not anonymous. */
+option_ref<object_ref> find_ir_decl(elab_environment const & env, name const & mod, name const & n) {
+    if (mod.is_anonymous())
+        return option_ref<object_ref>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
+    return option_ref<object_ref>(lean_ir_find_env_decl_in(env.to_obj_arg(), mod.to_obj_arg(), n.to_obj_arg()));
+}
+
+extern "C" object * lean_ir_find_env_decl_boxed_at(object * env, object * mod, object * n);
+option_ref<decl> find_ir_decl_boxed(elab_environment const & env, decl_mod mod, name const & n) {
+    return option_ref<decl>(lean_ir_find_env_decl_boxed_at(env.to_obj_arg(), box(mod), n.to_obj_arg()));
 }
 
 extern "C" double lean_float_of_nat(lean_obj_arg a);
@@ -214,9 +226,9 @@ static name_hash_map<object *> * g_init_globals;
 
 // reuse the compiler's name mangling to compute native symbol names
 /* getSymbolStem (env : Environment) (fn : Name) :  String */
-extern "C" obj_res lean_get_symbol_stem(obj_arg env, obj_arg fn);
-string_ref get_symbol_stem(elab_environment const & env, name const & fn) {
-    return string_ref(lean_get_symbol_stem(env.to_obj_arg(), fn.to_obj_arg()));
+extern "C" obj_res lean_ir_get_symbol_stem_at(obj_arg env, obj_arg mod, obj_arg fn);
+string_ref get_symbol_stem(elab_environment const & env, decl_mod mod, name const & fn) {
+    return string_ref(lean_ir_get_symbol_stem_at(env.to_obj_arg(), box(mod), fn.to_obj_arg()));
 }
 
 extern "C" obj_res lean_mk_mangled_boxed_name(obj_arg str);
@@ -236,14 +248,19 @@ static bool type_is_scalar(type t) {
             && t != type::Void;
 }
 
-extern "C" object* lean_get_regular_init_fn_name_for(object* env, object* fn);
-optional<name> get_regular_init_fn_name_for(elab_environment const & env, name const & n) {
-    return to_optional<name>(lean_get_regular_init_fn_name_for(env.to_obj_arg(), n.to_obj_arg()));
+extern "C" object* lean_ir_get_regular_init_fn_name_at(object* env, object* mod, object* fn);
+optional<name> get_regular_init_fn_name_for(elab_environment const & env, decl_mod mod, name const & n) {
+    return to_optional<name>(lean_ir_get_regular_init_fn_name_at(env.to_obj_arg(), box(mod), n.to_obj_arg()));
 }
 
-extern "C" object* lean_get_export_name_for(object* env, object* fn);
-optional<name> get_export_name_for(elab_environment const & env, name const & n) {
-    return to_optional<name>(lean_get_export_name_for(env.to_obj_arg(), n.to_obj_arg()));
+extern "C" object* lean_ir_get_init_fn_name_at(object* env, object* mod, object* fn);
+bool has_init_attribute(elab_environment const & env, decl_mod mod, name const & n) {
+    return static_cast<bool>(to_optional<name>(lean_ir_get_init_fn_name_at(env.to_obj_arg(), box(mod), n.to_obj_arg())));
+}
+
+extern "C" object* lean_ir_get_export_name_at(object* env, object* mod, object* fn);
+optional<name> get_export_name_for(elab_environment const & env, decl_mod mod, name const & n) {
+    return to_optional<name>(lean_ir_get_export_name_at(env.to_obj_arg(), box(mod), n.to_obj_arg()));
 }
 
 /** \brief Value stored in an interpreter variable slot */
@@ -447,8 +464,8 @@ name_hash_map<native_symbol_cache_entry> * g_native_symbol_cache;
 name_hash_map<bool> * g_non_native_modules;
 std::shared_mutex * g_native_symbol_cache_mutex;
 
-/* getImportedDeclModule (env : Environment) (declName : Name) : Name */
-extern "C" obj_res lean_get_imported_decl_module(obj_arg env, obj_arg fn);
+/* getModuleNameAt (env : Environment) (m : Nat) : Name */
+extern "C" obj_res lean_ir_get_module_name_at(obj_arg env, obj_arg mod);
 
 /* markNonNativeModule (mod : @& Name) : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_mark_non_native_module(b_obj_arg mod) {
@@ -490,6 +507,7 @@ class interpreter {
         // looking up IR from .oleans is slow enough to warrant its own cache; but as local IR can
         // be backtracked, this cache needs to be local as well.
         decl m_decl;
+        decl_mod m_mod;
         native_symbol_cache_entry m_native;
     };
     // caches symbol lookup successes _and_ failures
@@ -645,14 +663,14 @@ private:
             }
             case expr_kind::FAp: { // satured ("full") application of top-level function
                 if (expr_fap_args(e).size()) {
-                    return call(expr_fap_fun(e), expr_fap_args(e));
+                    return call(expr_fap_fun(e), expr_app_mod(e), expr_fap_args(e));
                 } else {
                     // nullary function ("constant")
-                    return load(expr_fap_fun(e), t);
+                    return load(expr_fap_fun(e), expr_app_mod(e), t);
                 }
             }
             case expr_kind::PAp: { // unsatured (partial) application of top-level function
-                const symbol_cache_entry& sym = lookup_symbol(expr_pap_fun(e));
+                const symbol_cache_entry& sym = lookup_symbol(expr_pap_fun(e), expr_app_mod(e));
                 if (sym.m_native.m_addr) {
                     // point closure directly at native symbol
                     object * cls = alloc_closure(sym.m_native.m_addr, decl_params(sym.m_decl).size(), expr_pap_args(e).size());
@@ -929,22 +947,23 @@ private:
     }
 
     /** \brief Return cached lookup result for given unmangled function name in the current binary. */
-    const symbol_cache_entry& lookup_symbol(name const & fn) {
+    /* `mod` is the module declaring `fn` if known, else the anonymous name. */
+    const symbol_cache_entry& lookup_symbol(name const & fn, name const & mod = name()) {
         lean_object * k = fn.raw();
         if (lean_is_scalar(k) || !lean_is_persistent(k))
-            return lookup_symbol_core(fn);
+            return lookup_symbol_core(fn, mod);
         if (!m_symbol_ptr_cache)
             m_symbol_ptr_cache = std::make_unique<symbol_ptr_cache_entry[]>(symbol_ptr_cache_size);
         symbol_ptr_cache_entry & c = m_symbol_ptr_cache[(reinterpret_cast<size_t>(k) >> 4) & (symbol_ptr_cache_size - 1)];
         if (c.m_key == k)
             return *c.m_val;
-        symbol_cache_entry const & e = lookup_symbol_core(fn);
+        symbol_cache_entry const & e = lookup_symbol_core(fn, mod);
         c.m_key = k;
         c.m_val = &e;
         return e;
     }
 
-    const symbol_cache_entry& lookup_symbol_core(name const & fn) {
+    const symbol_cache_entry& lookup_symbol_core(name const & fn, name const & mod) {
         auto e = m_symbol_cache.find(fn);
         if (e != m_symbol_cache.end()) {
             return e->second;
@@ -952,23 +971,26 @@ private:
         std::shared_lock<std::shared_mutex> lock(*g_native_symbol_cache_mutex);
         auto ne = g_native_symbol_cache->find(fn);
         if (ne != g_native_symbol_cache->end()) {
-            symbol_cache_entry e_new { get_decl(fn), ne->second };
+            std::pair<decl, decl_mod> d = get_decl(fn, mod);
+            symbol_cache_entry e_new { d.first, d.second, ne->second };
             return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
         }
         lock.unlock();
         std::unique_lock<std::shared_mutex> unique_lock(*g_native_symbol_cache_mutex);
         ne = g_native_symbol_cache->find(fn);
         if (ne != g_native_symbol_cache->end()) {
-            symbol_cache_entry e_new { get_decl(fn), ne->second };
+            std::pair<decl, decl_mod> d = get_decl(fn, mod);
+            symbol_cache_entry e_new { d.first, d.second, ne->second };
             return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
         }
-        symbol_cache_entry e_new { get_decl(fn), {nullptr, false} };
+        std::pair<decl, decl_mod> d = get_decl(fn, mod);
+        symbol_cache_entry e_new { d.first, d.second, {nullptr, false} };
         if (decl_tag(e_new.m_decl) == decl_kind::Extern)
             e_new.m_native.m_prim = find_prim(fn);
         bool is_extern = decl_tag(e_new.m_decl) == decl_kind::Extern;
-        if ((m_prefer_native || is_extern || has_init_attribute(m_env, fn)) &&
-            (is_extern || !is_from_non_native_module(fn))) {
-            string_ref mangled = get_symbol_stem(m_env, fn);
+        if ((m_prefer_native || is_extern || has_init_attribute(m_env, e_new.m_mod, fn)) &&
+            (is_extern || !is_from_non_native_module(e_new.m_mod))) {
+            string_ref mangled = get_symbol_stem(m_env, e_new.m_mod, fn);
             string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
             // check for boxed version first
             if (void *p_boxed = lookup_symbol_in_cur_exe(boxed_mangled.data())) {
@@ -976,7 +998,7 @@ private:
                 e_new.m_native.m_boxed = true;
             } else {
                 // `@[export]` affects only the unboxed symbol name
-                if (optional<name> n = get_export_name_for(m_env, fn)) {
+                if (optional<name> n = get_export_name_for(m_env, e_new.m_mod, fn)) {
                     mangled = n->get_string();
                 }
                 if (void *p = lookup_symbol_in_cur_exe(mangled.data())) {
@@ -989,27 +1011,28 @@ private:
         return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
     }
 
-    /** \brief Whether `fn` was imported from a module without native code. Requires `g_native_symbol_cache_mutex`. */
-    bool is_from_non_native_module(name const & fn) {
-        if (g_non_native_modules->empty())
+    /** \brief Whether `mod` is an imported module without native code. Requires `g_native_symbol_cache_mutex`. */
+    bool is_from_non_native_module(decl_mod mod) {
+        if (mod == 0 || g_non_native_modules->empty())
             return false;
-        name mod(lean_get_imported_decl_module(m_env.to_obj_arg(), fn.to_obj_arg()));
-        return !mod.is_anonymous() && g_non_native_modules->find(mod) != g_non_native_modules->end();
+        name mod_name(lean_ir_get_module_name_at(m_env.to_obj_arg(), box(mod)));
+        return !mod_name.is_anonymous() && g_non_native_modules->find(mod_name) != g_non_native_modules->end();
     }
 
-    /** \brief Retrieve Lean declaration from elab_environment. */
-    decl get_decl(name const & fn) {
-        option_ref<decl> d = find_ir_decl(m_env, fn);
-        if (!d) {
+    /** \brief Retrieve Lean declaration and its module from elab_environment. */
+    std::pair<decl, decl_mod> get_decl(name const & fn, name const & mod = name()) {
+        option_ref<object_ref> r = find_ir_decl(m_env, mod, fn);
+        if (!r) {
             if (lean_is_meta_restricted())
                 throw exception(sstream() << "(interpreter) unknown declaration '" << fn << "'; note that code generation is disabled by `meta.restrict`");
             throw exception(sstream() << "(interpreter) unknown declaration '" << fn << "'");
         }
-        return d.get().value();
+        object_ref p = r.get().value();
+        return { cnstr_get_ref_t<decl>(p, 0), unbox(cnstr_get(p.raw(), 1)) };
     }
 
     /** \brief Evaluate nullary function ("constant"). */
-    value load(name const & fn, type t) {
+    value load(name const & fn, name const & mod, type t) {
         auto cached_entry = m_constant_cache.find(fn);
         if (cached_entry != m_constant_cache.end()) {
             auto cached = cached_entry->second;
@@ -1022,7 +1045,7 @@ private:
             return type_is_scalar(t) ? unbox_t(o, t) : o;
         }
 
-        const symbol_cache_entry& e = lookup_symbol(fn);
+        const symbol_cache_entry& e = lookup_symbol(fn, mod);
         if (e.m_native.m_addr) {
             // we can assume that all native code has been initialized (see e.g. `evalConst`)
 
@@ -1048,7 +1071,7 @@ private:
         }
 
         // no native code, so might be part of the current module
-        if (get_regular_init_fn_name_for(m_env, fn)) {
+        if (get_regular_init_fn_name_for(m_env, e.m_mod, fn)) {
             // We don't know whether `[init]` decls can be re-executed, so let's not.
             throw exception(sstream() << "cannot evaluate `[init]` declaration '" << fn << "' in the same module");
         }
@@ -1110,10 +1133,10 @@ private:
         lean_unreachable();
     }
 
-    value call(name const & fn, array_ref<arg> const & args) {
+    value call(name const & fn, name const & mod, array_ref<arg> const & args) {
         size_t old_size = m_arg_stack.size();
         value r;
-        const symbol_cache_entry& e = lookup_symbol(fn);
+        const symbol_cache_entry& e = lookup_symbol(fn, mod);
         if (e.m_native.m_prim != prim_kind::none)
             return eval_prim(e.m_native.m_prim, args);
         type t = decl_type(e.m_decl);
@@ -1145,7 +1168,7 @@ private:
             }
         } else {
             if (decl_tag(e.m_decl) == decl_kind::Extern) {
-                string_ref mangled = get_symbol_stem(m_env, fn);
+                string_ref mangled = get_symbol_stem(m_env, e.m_mod, fn);
                 string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
                 throw exception(sstream() << "Could not find native implementation of external declaration '" << fn
                                           << "' (symbols '" << boxed_mangled.data() << "' or '" << mangled.data() << "').\n"
@@ -1251,7 +1274,7 @@ public:
         object * r;
         if (arity == 0) {
             type t = decl_type(e.m_decl);
-            r = box_t(load(fn, t), t);
+            r = box_t(load(fn, name(), t), t);
             if (!type_is_scalar(t)) {
                 inc(r);
             }
@@ -1264,7 +1287,7 @@ public:
             } else {
                 // `lookup_symbol` does not prefer the boxed version for interpreted functions, so check manually.
                 decl d = e.m_decl;
-                if (option_ref<decl> d_boxed = find_ir_decl_boxed(m_env, fn)) {
+                if (option_ref<decl> d_boxed = find_ir_decl_boxed(m_env, e.m_mod, fn)) {
                     d = *d_boxed.get();
                 }
                 r = mk_stub_closure(d, 0, nullptr);
@@ -1277,7 +1300,7 @@ public:
     }
 
     uint32 run_main(list_ref<string_ref> const & args) {
-        decl d = get_decl("main");
+        decl d = get_decl("main").first;
         array_ref<param> const & params = decl_params(d);
         buffer<object *> call_args;
         if (params.size() == 2) { // List String -> IO _

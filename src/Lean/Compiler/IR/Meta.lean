@@ -21,8 +21,8 @@ where
   collectFnBody : FnBody → StateM NameSet Unit
     | .vdecl _ _ v b   =>
       match v with
-      | .fap f _ => collect f *> collectFnBody b
-      | .pap f _ => collect f *> collectFnBody b
+      | .fap f .. => collect f *> collectFnBody b
+      | .pap f .. => collect f *> collectFnBody b
       | _        => collectFnBody b
     | .jdecl _ _ v b   => collectFnBody v *> collectFnBody b
     | .case _ _ _ alts => alts.forM fun alt => collectFnBody alt.body

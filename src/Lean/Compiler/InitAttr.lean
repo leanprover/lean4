@@ -54,13 +54,6 @@ for its declarations until the next dynamic library is loaded.
 @[extern "lean_mark_non_native_module"]
 private opaque markNonNativeModule (mod : @& Name) : BaseIO Unit
 
-/-- Returns the module defining the imported declaration, or the anonymous name. -/
-@[export lean_get_imported_decl_module]
-private def getImportedDeclModule (env : Environment) (declName : Name) : Name :=
-  match env.getModuleIdxFor? declName with
-  | some idx => env.header.moduleNames[idx]?.getD .anonymous
-  | none => .anonymous
-
 unsafe def registerInitAttrUnsafe (attrName : Name) (runAfterImport : Bool) (ref : Name) : IO (ParametricAttribute Name) :=
   registerParametricAttribute {
     ref := ref
@@ -227,7 +220,7 @@ private unsafe def runInitAttrForMod
   -- non-`meta` initialize should not have interdependencies.
   let modEntries := modEntries ++ (regularInitAttr.ext.getModuleIREntries env modIdx).filter (!modEntries.contains ·)
   for (decl, initDecl) in modEntries do
-    if !initRuntime && getIRPhases env decl == .runtime then
+    if !initRuntime && getIRPhasesAt env modIdx decl == .runtime then
       continue
     if initDecl.isAnonymous then
         -- Don't check `meta` again as it would not respect `Elab.inServer`

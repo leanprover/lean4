@@ -47,8 +47,8 @@ private def formatExpr : Expr → Format
   | Expr.proj i x       => "proj[" ++ format i ++ "] " ++ format x
   | Expr.uproj i x      => "uproj[" ++ format i ++ "] " ++ format x
   | Expr.sproj n o x    => "sproj[" ++ format n ++ ", " ++ format o ++ "] " ++ format x
-  | Expr.fap c ys       => format c ++ formatArray ys
-  | Expr.pap c ys       => "pap " ++ format c ++ formatArray ys
+  | Expr.fap c ys _     => format c ++ formatArray ys
+  | Expr.pap c ys _     => "pap " ++ format c ++ formatArray ys
   | Expr.ap x ys        => "app " ++ format x ++ formatArray ys
   | Expr.box _ x        => "box " ++ format x
   | Expr.unbox x        => "unbox " ++ format x

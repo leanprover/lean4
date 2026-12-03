@@ -440,9 +440,10 @@ REQUIREMENTS:
   3. The project operates from a clean build, that is, there is no
      pre-existing `.lake` directory.
   4. The, potentially dangerous, build of the solution can be sandboxed:
-     on Linux you have `bubblewrap` installed, and on macOS the system
-     provides `sandbox-exec`. There is no sandbox for other systems, so
-     comparator can only be safely used on Linux and macOS.
+     - on Linux you must have `bubblewrap` installed
+     - on macOS the system provides `sandbox-exec`
+     There is no sandbox for other systems, so comparator can only be safely
+     used on Linux and macOS.
   5. You are not running `lake comparator` as a privileged user.
   6. The lean default kernel, or with `--paranoid` at least one of
      the used kernels, does not have a soundness issue that causes

@@ -469,3 +469,14 @@ error: Invalid target: Index in target's type is not a variable (consider using 
 theorem onNE (x : Nat) (h : OnNE (NE.intro x)) : True := by
   induction h using OnNE.myRec x with
   | h1 n h => trivial
+
+-- The auxiliary declaration of a theorem in a section mentions section variables that depend on
+-- the base variable. It is cleared, as by `revert`.
+section
+variable {a b : Nat} (v : Fin (b + 1))
+
+theorem leSection (h : Le ⟨a⟩ ⟨b⟩) : v.val < b + 1 := by
+  induction h with
+  | zero => exact v.isLt
+  | succ _ _ _ ih => exact v.isLt
+end

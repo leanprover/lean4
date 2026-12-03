@@ -1043,9 +1043,12 @@ The `simplify` function can be used to simplify expressions after the substituti
 For example, it could apply the replacement `yInTermsOfX[x := xInTermsOfY] ↦ y`,
 so that `yInTermsOfX` in the original expression will turn out as `y` in the end.
 
+Auxiliary declarations that depend on a declaration that is removed from the context are cleared,
+like `revert` does.
+
 Returns `none` if the result is not type correct, or if a declaration that would be removed from the
-context, such as `x` itself or a local declaration depending on it, is still needed: by an auxiliary
-declaration, by `xInTermsOfY`, or by the type of `y`.
+context, such as `x` itself or a local declaration depending on it, is still needed: by
+`xInTermsOfY` or by the type of `y`.
 -/
 def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Expr)
     (simplify : Expr → Option Expr := fun _ => none) : MetaM (Option Result) := do
@@ -1062,7 +1065,11 @@ def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Ex
   let toErase := if keepX then dependents else toRevert
 
   let isErased (fvarId : FVarId) := toErase.any (·.fvarId == fvarId)
-  if ← auxDecls.anyM (localDeclDependsOnPred · isErased) then return none
+  /-
+  Like `revert`, clear the auxiliary declarations that depend on an erased declaration. This happens,
+  for example, when the statement of a theorem mentions a section variable that depends on `x`.
+  -/
+  let auxToClear ← auxDecls.filterM (localDeclDependsOnPred · isErased)
   if ← dependsOnPred xInTermsOfY isErased then return none
   if ← dependsOnPred (← y.getType) isErased then return none
 
@@ -1081,7 +1088,7 @@ def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Ex
       if e.consumeMData == mkFVar x then some xInTermsOfY else none
     e.replace simplify
   let newType ← mkForallFVars #[mkFVar y] (transport body)
-  let lctx := toErase.foldl (init := mvarDecl.lctx) fun lctx d => lctx.erase d.fvarId
+  let lctx := (toErase ++ auxToClear).foldl (init := mvarDecl.lctx) fun lctx d => lctx.erase d.fvarId
   let localInsts := mvarDecl.localInstances.filter fun inst => toErase.all (·.fvarId != inst.fvar.fvarId!)
   -- Note that this type check doesn't cover auxiliary declarations and contexts of metavariables.
   unless ← withLCtx lctx localInsts <| isTypeCorrect newType do

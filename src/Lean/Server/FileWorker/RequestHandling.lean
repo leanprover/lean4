@@ -379,32 +379,70 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
   let doc ← readDoc
   let text := doc.meta.text
   mapTaskCostly (waitCmdStxs doc.initSnap).asServerTask fun stxs => do
-    let (_, ranges) ← StateT.run (addRanges text [] stxs.toList) #[]
-    let trees ← IO.wait (waitPartialInfoTrees doc.initSnap)
-    let (_, proofRanges) ← StateT.run (s := #[]) do
-      for cmdTrees in trees do
+    let cmds ← IO.wait (waitPartialInfoTrees doc.initSnap)
+    let mut privateCmdPositions : Std.HashSet String.Pos.Raw := {}
+    for (stx, trees) in cmds do
+      RequestM.checkCancelled
+      if isPrivateCmd stx trees then
+        if let some pos := stx.getPos? then
+          privateCmdPositions := privateCmdPositions.insert pos
+    let isPrivate (stx : Syntax) := stx.getPos?.any privateCmdPositions.contains
+    let (_, ranges) ← StateT.run (addRanges text isPrivate [] stxs.toList) #[]
+    let (_, valueRanges) ← StateT.run (s := #[]) do
+      for (_, cmdTrees) in cmds do
         RequestM.checkCancelled
         for tree in cmdTrees do
-          addProofRanges text tree
+          addValueRanges text tree
     -- VS Code keeps only one of multiple folding ranges with the same start line, so we prefer
-    -- the proof over the region of its declaration
-    let proofStartLines : Std.HashSet Nat :=
-      proofRanges.foldl (init := {}) (·.insert ·.startLine)
-    return ranges.filter (!proofStartLines.contains ·.startLine) ++ proofRanges
+    -- the value over the region of its declaration
+    let valueStartLines := startLines valueRanges
+    return ranges.filter (!valueStartLines.contains ·.startLine) ++ valueRanges
   where
     /-- Waits for the syntax of the header and of all commands. -/
     waitCmdStxs (initSnap : Language.Lean.InitialSnapshot) : Task (Array Syntax) :=
       mapCmdSnaps initSnap (.pure ·.stx) |>.map (sync := true) (#[initSnap.stx] ++ ·)
 
     /--
-    Waits for the info trees of all commands. The info trees are partial: they contain holes for
-    asynchronous elaboration, for example of proofs, and we do not wait for these holes.
-    `DeclInfo` nodes are outside of the holes.
+    Waits for the syntax and the info trees of all commands. The info trees are partial: they
+    contain holes for asynchronous elaboration, for example of proofs, and we do not wait for these
+    holes. `DeclInfo` nodes are outside of the holes.
     -/
     waitPartialInfoTrees (initSnap : Language.Lean.InitialSnapshot) :
-        Task (Array (PersistentArray Elab.InfoTree)) :=
+        Task (Array (Syntax × PersistentArray Elab.InfoTree)) :=
       mapCmdSnaps initSnap fun cmdParsed =>
-        cmdParsed.elabSnap.resultSnap.task.map (sync := true) (·.cmdState.infoState.trees)
+        cmdParsed.elabSnap.resultSnap.task.map (sync := true)
+          ((cmdParsed.stx, ·.cmdState.infoState.trees))
+
+    startLines (ranges : Array FoldingRange) : Std.HashSet Nat :=
+      ranges.foldl (init := {}) (·.insert ·.startLine)
+
+    /--
+    Whether `stx` is a command such as `#eval`, possibly after `set_option ... in`, `open ... in` or
+    `#guard_msgs in`.
+    -/
+    isHashCommand (stx : Syntax) : Bool :=
+      if stx.isOfKind ``Parser.Command.in then
+        isHashCommand stx[2]
+      else if stx.isOfKind ``Lean.guardMsgsCmd then
+        isHashCommand stx[4]
+      else match stx.getHead? with
+        | some (.atom _ val) => val.startsWith "#"
+        | _ => false
+
+    /--
+    Whether importers of the module cannot see the effects of the command with syntax `stx` and the
+    info trees `trees`: either the command is a command such as `#eval`, or it has declarations and
+    all of them are private.
+    -/
+    isPrivateCmd (stx : Syntax) (trees : PersistentArray Elab.InfoTree) : Bool := Id.run do
+      if isHashCommand stx then
+        return true
+      let decls := trees.foldl (init := #[]) fun decls tree =>
+        tree.foldInfo (init := decls) fun _ info decls =>
+          match info with
+          | .ofCustomInfo { value, .. } => (value.get? Elab.Term.DeclInfo).elim decls decls.push
+          | _ => decls
+      return !decls.isEmpty && decls.all (!·.isPublic)
 
     /-- Waits for the snapshots of all commands and for the result of `f` on each of them. -/
     mapCmdSnaps {β : Type} (initSnap : Language.Lean.InitialSnapshot)
@@ -424,49 +462,58 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
 
     isImport stx := stx.isOfKind ``Lean.Parser.Module.header || stx.isOfKind ``Lean.Parser.Command.open
 
-    addRanges (text : FileMap) sections
+    /--
+    Adds the folding ranges of a list of commands, which can start with the header. The ranges of a
+    command for which `isPrivate` is true have the kind `private`.
+    -/
+    addRanges (text : FileMap) (isPrivate : Syntax → Bool) sections
     | [] => do
       if let (_, start)::rest := sections then
         addRange text FoldingRangeKind.region start text.source.rawEndPos
-        addRanges text rest []
+        addRanges text isPrivate rest []
     | stx::stxs => do
       RequestM.checkCancelled
       match stx with
       | `(namespace $id)  =>
-        addRanges text ((id.getId.getNumParts, stx.getPos?)::sections) stxs
+        addRanges text isPrivate ((id.getId.getNumParts, stx.getPos?)::sections) stxs
       | `($_:sectionHeader section $(id)?) =>
-        addRanges text ((id.map (·.getId.getNumParts) |>.getD 1, stx.getPos?)::sections) stxs
+        addRanges text isPrivate ((id.map (·.getId.getNumParts) |>.getD 1, stx.getPos?)::sections) stxs
       | `(end $[$id $[.$_]?]?) => do
         let rec popRanges n sections := do
           if let (size, start)::rest := sections then
             if size == n then
               addRange text FoldingRangeKind.region start stx.getTailPos?
-              addRanges text rest stxs
+              addRanges text isPrivate rest stxs
             else if size > n then
               -- we don't add a range here because vscode doesn't like
               -- multiple folding regions with the same start line
-              addRanges text ((size - n, start)::rest) stxs
+              addRanges text isPrivate ((size - n, start)::rest) stxs
             else
               addRange text FoldingRangeKind.region start stx.getTailPos?
               popRanges (n - size) rest
           else
-            addRanges text sections stxs
+            addRanges text isPrivate sections stxs
         popRanges (id.map (·.getId.getNumParts) |>.getD 1) sections
       | `(mutual $body* end) => do
-        addRangeFromSyntax text FoldingRangeKind.region stx
-        addRanges text [] body.raw.toList
-        addRanges text sections stxs
+        let isMutualPrivate := isPrivate stx
+        addRangeFromSyntax text (regionKind isMutualPrivate) stx
+        addRanges text (fun _ => isMutualPrivate) [] body.raw.toList
+        addRanges text isPrivate sections stxs
       | _ => do
         if isImport stx then
           let (imports, stxs) := stxs.span isImport
           let last := imports.getLastD stx
           addRange text FoldingRangeKind.imports stx.getPos? last.getTailPos?
-          addRanges text sections stxs
+          addRanges text isPrivate sections stxs
         else
-          addCommandRange text stx
-          addRanges text sections stxs
+          addCommandRange text (isPrivate stx) stx
+          addRanges text isPrivate sections stxs
 
-    addCommandRange text stx :=
+    /-- The kind of the region of a command, or of its doc comment if `isComment`. -/
+    regionKind (isPrivate : Bool) (isComment := false) : FoldingRangeKind :=
+      if isPrivate then .private else if isComment then .comment else .region
+
+    addCommandRange text (isPrivate : Bool) stx :=
       match stx.getKind with
       | `Lean.Parser.Command.moduleDoc =>
         addRangeFromSyntax text FoldingRangeKind.comment stx
@@ -476,22 +523,31 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
         -- We never fold other modifiers, such as annotations.
         if let `($dm:declModifiers $decl) := stx then
           if let some comment := dm.raw[0].getOptional? then
-            addRangeFromSyntax text FoldingRangeKind.comment comment
+            addRangeFromSyntax text (regionKind isPrivate (isComment := true)) comment
 
-          addRangeFromSyntax text FoldingRangeKind.region decl
+          addRangeFromSyntax text (regionKind isPrivate) decl
         else
-          addRangeFromSyntax text FoldingRangeKind.region stx
+          addRangeFromSyntax text (regionKind isPrivate) stx
       | _ =>
-        addRangeFromSyntax text FoldingRangeKind.region stx
+        addRangeFromSyntax text (regionKind isPrivate) stx
 
-    addProofRanges (text : FileMap) (tree : Elab.InfoTree) : StateT (Array FoldingRange) RequestM Unit :=
+    /--
+    Adds a folding range of kind `proof` for each proof, and a folding range of kind `private` for
+    each value of a public declaration that importers of the module cannot see.
+    -/
+    addValueRanges (text : FileMap) (tree : Elab.InfoTree) : StateT (Array FoldingRange) RequestM Unit :=
       tree.foldInfoM (init := ()) fun _ info _ => do
         let .ofCustomInfo { value, .. } := info | return
-        let some { headerRef, valueRef? := some valueRef, isProof := true, .. } :=
-          value.get? Elab.Term.DeclInfo | return
-        -- Starting at the end of the header lets folding hide the full proof, even if it starts
+        let some decl := value.get? Elab.Term.DeclInfo | return
+        let some valueRef := decl.valueRef? | return
+        let kind? : Option FoldingRangeKind :=
+          if decl.isProof then some .proof
+          else if decl.isPublic && !decl.isExposed then some .private
+          else none
+        let some kind := kind? | return
+        -- Starting at the end of the header lets folding hide the full value, even if it starts
         -- on a new line
-        addRange text FoldingRangeKind.proof (headerRef.getTailPos? (canonicalOnly := true))
+        addRange text kind (decl.headerRef.getTailPos? (canonicalOnly := true))
           (valueRef.getTailPos? (canonicalOnly := true))
 
     addRangeFromSyntax (text : FileMap) kind stx := addRange text kind stx.getPos? stx.getTailPos?

@@ -124,6 +124,18 @@ structure PlainTermGoal where
   range : Range
   deriving FromJson, ToJson
 
+/--
+`$/lean/extraFoldingRanges` client->server request.
+
+Returns folding ranges that `textDocument/foldingRange` does not report because they can overlap its
+folding ranges. Clients must not show them in their regular folding UI, but can use them for
+specific commands. The kind of a folding range tells what it is for. The reply has the type
+`Array FoldingRange`.
+-/
+structure ExtraFoldingRangeParams where
+  textDocument : TextDocumentIdentifier
+  deriving FromJson, ToJson
+
 structure ModuleHierarchyOptions where
   deriving FromJson, ToJson
 

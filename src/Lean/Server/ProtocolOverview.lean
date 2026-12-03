@@ -301,7 +301,8 @@ def protocolOverview : Array MessageOverview := #[
       "Emitted in VS Code when a file is first opened or when it is changed.\
         \nIn addition to the standard folding range kinds, the language server uses the kind \
         `proof` for the values of declarations whose types are propositions, for example the \
-        proofs of theorems."
+        proofs of theorems, and the kind `private` for the values of public declarations that \
+        importers of the module cannot see because they are not exposed."
   },
   .request {
     method := "textDocument/documentColor"
@@ -555,6 +556,19 @@ def protocolOverview : Array MessageOverview := #[
       "Not used in VS Code.\
         \nEmitted in editors that do not support an interactive InfoView (e.g. Emacs) and \
         interactive tests."
+  },
+  .request {
+    method := "$/lean/extraFoldingRanges"
+    direction := .clientToServer
+    kinds := #[.leanSpecificMethod]
+    parameterType := ExtraFoldingRangeParams
+    responseType := Array FoldingRange
+    description :=
+      "Emitted in VS Code by the commands that hide and show the private code of a file.\
+        \nReturns folding ranges that `textDocument/foldingRange` does not report because they \
+        can overlap its folding ranges, so clients must not show them in their regular folding \
+        UI. The language server reports a range of kind `private` for each run of commands \
+        whose declarations are all private or that are commands such as `#eval`."
   },
   .request {
     method := "textDocument/waitForDiagnostics"

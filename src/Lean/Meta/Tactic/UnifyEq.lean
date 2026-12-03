@@ -13,8 +13,6 @@ import Init.Data.Nat.Internal.Linear
 import Init.Data.Char.Basic
 import Init.Data.Int.Basic
 import Init.Data.SInt.Basic
-import Lean.Structure
-import Lean.ProjFns
 import Lean.Meta.Tactic.OneFieldStructure
 
 public section
@@ -115,15 +113,22 @@ where
 
 /--
 Replaces the equation `eqDecl : b x = t` or `t = b x`, where `b` is a chain of one-field-structure
-constructors and projections and `x` is a free variable not occurring in `t`, by `x = b⁻¹ t`.
+constructors and projections and `x` is a free variable, by `x = b⁻¹ t`.
 The next `unifyEq?` call substitutes `x` by `b⁻¹ t`.
+Neither `t` nor the parameters of `b` may depend on `x`, also not through declarations that depend
+on `x`, because the substitution reverts them.
 -/
 private def unifyEqInvertingBijections? (mvarId : MVarId) (eqDecl : LocalDecl) (subst : FVarSubst)
     (α a b : Expr) : MetaM (Option UnifyEqResult) := do
   let go (bx t : Expr) (symm : Bool) : MetaM (Option UnifyEqResult) := do
     let some ⟨x, bs⟩ ← OneFieldStructure.bijectionWrappedFVar? bx
       | return none
-    if t.containsFVar x || (← x.getDecl).isLet then return none
+    let xDecl ← x.getDecl
+    if xDecl.isLet || xDecl.isImplementationDetail then return none
+    let deps ← collectForwardDeps #[mkFVar x] (preserveOrder := false)
+    let deps : FVarIdSet := deps.foldl (init := ({} : FVarIdSet).insert x) (·.insert ·.fvarId!)
+    let dependsOnX (e : Expr) := findExprDependsOn e deps.contains
+    if ← dependsOnX t <||> bs.anyM (·.params.anyM dependsOnX) then return none
     let inv (e : Expr) := bs.foldrM (·.inv.mkAppAndSimplify ·) e
     let prf := eqDecl.toExpr
     let prf ← if symm then mkEqSymm prf else pure prf
@@ -149,15 +154,17 @@ private def unifyEqInvertingBijections? (mvarId : MVarId) (eqDecl : LocalDecl) (
      - If `a` is `x + k`, where `k` is a positive numeral, and `b` is `0`, or vice versa, return `none`
        to indicate that the goal has been closed.
      - If `a` and `b` are the same constructor, apply `injection`, the result contains the number of new equalities introduced in the goal.
-     - If `a` (`b`) is a chain of constructors and projections of one-field structures applied to a free variable
-       not occurring in `b` (`a`), replace the equation by one that substitutes the variable, see
-       `unifyEqInvertingBijections?`.
+     - If `invertBijections` is true and `a` (`b`) is a chain of constructors and projections of
+       one-field structures applied to a free variable that `b` (`a`) does not depend on, replace
+       the equation by one that substitutes the variable, see `unifyEqInvertingBijections?`.
+       Callers enable this only if a failure of `unifyEq?` is an error for the user, because the
+       inversion can change the result of a successful call, such as an equation lemma.
      - It also tries to apply the given `acyclic` method to try to close the goal.
        Remark: It is a parameter because `simp` uses `unifyEq?`, and `acyclic` depends on `simp`.
 -/
 def unifyEq? (mvarId : MVarId) (eqFVarId : FVarId) (subst : FVarSubst := {})
              (acyclic : MVarId → Expr → MetaM Bool := fun _ _ => return false)
-             (caseName? : Option Name := none)
+             (caseName? : Option Name := none) (invertBijections : Bool := false)
              : MetaM (Option UnifyEqResult) := do
    mvarId.withContext do
     let eqDecl ← eqFVarId.getDecl
@@ -235,6 +242,9 @@ def unifyEq? (mvarId : MVarId) (eqFVarId : FVarId) (subst : FVarSubst := {})
             match (← injectionCore mvarId eqFVarId) with
             | InjectionResultCore.solved                   => return none -- this alternative has been solved
             | InjectionResultCore.subgoal mvarId numNewEqs => return some { mvarId, numNewEqs, subst }
+          else if let some r ← (if invertBijections then
+              unifyEqInvertingBijections? mvarId eqDecl subst α a b else pure none) then
+            return some r
           else
             let a' ← whnf a
             let b' ← whnf b
@@ -245,8 +255,6 @@ def unifyEq? (mvarId : MVarId) (eqFVarId : FVarId) (subst : FVarSubst := {})
               let mvarId ← mvarId.assert eqDecl.userName aEqb' prf
               let mvarId ←  mvarId.clear eqFVarId
               return some { mvarId, subst, numNewEqs := 1 }
-            else if let some r ← unifyEqInvertingBijections? mvarId eqDecl subst α a b then
-              return some r
             else
               match caseName? with
               | none => throwError "Dependent elimination failed: Failed to solve equation{indentExpr eqDecl.type}"

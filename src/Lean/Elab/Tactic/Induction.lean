@@ -1027,8 +1027,10 @@ structure Result where
   /--
   Transports an expression of the original goal's context to the context of `mvarId`: instantiates
   metavariables, substitutes `x`, simplifies the expression, and renames `y` and the reintroduced
-  declarations to their new fvars. The instantiation is necessary because `reparametrize` turns
-  metavariables that can depend on `x` into functions of `x`.
+  declarations to their new fvars. The instantiation is necessary because an assignment of a
+  metavariable can contain `x`, and the substitution reaches only an `x` that is visible in the
+  expression. `reparametrize` itself creates such assignments when it turns metavariables that can
+  depend on `x` into functions of `x`.
   -/
   transport : Expr → MetaM Expr
 

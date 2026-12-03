@@ -39,6 +39,20 @@ string(APPEND TEST_VARS " LEANC_OPTS='${LEANC_OPTS}'")
 # LEANC_OPTS in CXX is necessary for macOS c++ to find its headers
 string(APPEND TEST_VARS " CXX='${CMAKE_CXX_COMPILER} ${LEANC_OPTS}'")
 
+# For tests that compile runtime OpenSSL sources into their own program.
+if(OPENSSL_INCLUDE_DIR)
+  set(OPENSSL_TEST_FLAGS "-I${OPENSSL_INCLUDE_DIR} ${OPENSSL_LIBRARIES_STR}")
+  if(LEAN_STANDALONE)
+    string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_STANDALONE")
+  endif()
+  if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
+    string(APPEND OPENSSL_TEST_FLAGS " -framework CoreFoundation -framework Security")
+  elseif(CMAKE_SYSTEM_NAME MATCHES "Windows")
+    string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_WINDOWS -lcrypt32 -lws2_32")
+  endif()
+  string(APPEND TEST_VARS " OPENSSL_TEST_FLAGS='${OPENSSL_TEST_FLAGS}'")
+endif()
+
 # Pre-elaborated header snapshots reused by tests with matching imports, gated
 # by the `LEAN_HEADER_SNAPSHOTS` option. The `_lean` snapshot is for tests whose
 # only import is `Lean`; the `_init` snapshot is for tests with no imports at

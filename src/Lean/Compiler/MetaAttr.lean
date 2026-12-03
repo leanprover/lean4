@@ -68,6 +68,15 @@ def setDeclMeta (env : Environment) (declName : Name) : Environment :=
   else
     declMetaExt.addEntry env declName
 
+/-- Like `getIRPhases` for a declaration of the given imported module. -/
+def getIRPhasesAt (env : Environment) (modIdx : ModuleIdx) (declName : Name) : IRPhases :=
+  if !env.header.isModule then
+    .all
+  else if metaExt.isTaggedAt env modIdx declName then
+    .comptime
+  else
+    env.header.modules[modIdx]?.map (·.irPhases) |>.get!
+
 /--
 Returns the IR phases of the given declaration that should be considered accessible. Does not take
 additional IR loaded for language server purposes into account.

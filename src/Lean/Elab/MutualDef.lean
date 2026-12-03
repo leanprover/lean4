@@ -1192,6 +1192,30 @@ register_builtin_option warn.redundantExpose : Bool := {
   descr    := "warn about redundant `@[expose]`/`@[no_expose]` attributes"
 }
 
+private def hasExposeAttr (header : DefViewElabHeader) : Bool :=
+  header.modifiers.attrs.any (·.name == `expose)
+
+private def hasNoExposeAttr (header : DefViewElabHeader) : Bool :=
+  header.modifiers.attrs.any (·.name == `no_expose)
+
+/-- Whether the value of `header` is exposed without an explicit `@[expose]` or `@[no_expose]`. -/
+private def isExposedByDefault (sc : Command.Scope) (header : DefViewElabHeader) :
+    TermElabM Bool := do
+  if header.kind == .abbrev then return true
+  if header.kind == .instance then
+    if !(← isProp header.type) then return true
+  let inExposeSection := sc.attrs.any (· matches `(attrInstance| expose))
+  return header.kind == .def && (!header.modifiers.isMeta || sc.isMeta) && inExposeSection
+
+/--
+Whether the values of a public mutual block are exposed. `exposedByDefault` contains the result of
+`isExposedByDefault` for each header.
+-/
+private def isBlockExposed (headers : Array DefViewElabHeader) (exposedByDefault : Array Bool) :
+    Bool :=
+  (headers.zip exposedByDefault).any fun (header, exposed) =>
+    !hasNoExposeAttr header && (exposed || hasExposeAttr header)
+
 def elabMutualDef (vars : Array Expr) (sc : Command.Scope) (views : Array DefView) : TermElabM Unit :=
   if isExample views then
     withoutModifyingEnv do
@@ -1224,9 +1248,16 @@ where
     withSaveInfoContext do  -- save adjusted env in info tree
     let headers ← elabHeaders views expandedDeclIds bodyPromises tacPromises
     let headers ← levelMVarToParamHeaders views headers
+    let exposedByDefault ← headers.mapM (isExposedByDefault sc)
+    let env ← getEnv
+    let blockExposed := env.isExporting && isBlockExposed headers exposedByDefault
     for header in headers do
-      let info : DeclValueInfo := { header with isProof := (← isProp header.type) }
-      pushInfoLeaf <| .ofCustomInfo { stx := header.value, value := .mk info }
+      addDeclInfo (mkNullNode #[header.modifiers.stx, header.ref]) { header with
+        valueRef? := header.value
+        isProof := (← isProp header.type)
+        isPublic := !header.kind.isExample && !isPrivateName header.declName
+        -- `addDecl` never exports the value of a theorem of a module
+        isExposed := !env.header.isModule || (blockExposed && !header.kind.isTheorem) }
 
     -- Now that we have elaborated types, default data instances to `[instance_reducible]`. This
     -- should happen before attribute application as `[instance]` will check for it.
@@ -1241,9 +1272,9 @@ where
           !deprecated.oldSectionVars.get (← getOptions) &&
           -- holes in theorem types is not a fatal error, but it does make parallelism impossible
           !headers[0]!.type.hasMVar then
-        elabAsync headers[0]! view declId
-      else elabSync headers
-    else elabSync headers
+        elabAsync headers[0]! exposedByDefault[0]! view declId
+      else elabSync headers exposedByDefault
+    else elabSync headers exposedByDefault
 
     -- Warn about class-typed `def`s that aren't marked with a reducibility attribute.
     -- This check runs after elaboration so that attributes applied by other attributes
@@ -1263,10 +1294,10 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
       -- NOTE: this should be the full `ref`, and thus needs to be done after any snapshotting
       -- that depends only on a part of the ref
       addDeclarationRangesForBuiltin declId.declName view.modifiers.stx view.ref
-  elabSync headers := do
-    finishElab headers
+  elabSync headers exposedByDefault := do
+    finishElab headers exposedByDefault
     processDeriving headers
-  elabAsync header view declId := do
+  elabAsync header exposedByDefault view declId := do
     assert! view.kind.isTheorem
     let env ← getEnv
     let env :=
@@ -1328,7 +1359,7 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
         (cancelTk? := cancelTk) fun _ => do profileitM Exception "elaboration" (← getOptions) do
       setEnv async.asyncEnv
       try
-        finishElab #[header]
+        finishElab #[header] #[exposedByDefault]
       finally
         reportDiag
         -- must introduce node to fill `infoHole` with multiple info trees
@@ -1347,23 +1378,12 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
     withDeprecationContextFromAttrs view.modifiers.attrs do
       applyAttributesAt declId.declName view.modifiers.attrs .afterTypeChecking
       applyAttributesAt declId.declName view.modifiers.attrs .afterCompilation
-  finishElab headers := withFunLocalDecls headers fun funFVars => do
+  finishElab headers exposedByDefault := withFunLocalDecls headers fun funFVars => do
     let env ← getEnv
-    let inExposeSection := sc.attrs.any (· matches `(attrInstance| expose))
-    -- Determine whether each header would be exposed without any explicit `@[expose]`/`@[no_expose]`
-    let wouldBeExposed ← headers.mapM fun header => do
-      if header.kind == .abbrev then return true
-      if header.kind == .instance then
-        if !(← isProp header.type) then return true
-      if header.kind == .def && (!header.modifiers.isMeta || sc.isMeta) && inExposeSection then return true
-      return false
-    let hasExpose (header : DefViewElabHeader) := header.modifiers.attrs.any (·.name == `expose)
-    let hasNoExpose (header : DefViewElabHeader) := header.modifiers.attrs.any (·.name == `no_expose)
-
     let opts ← getOptions
     let warnExposeOnPrivate := warn.exposeOnPrivate.get opts
     let warnRedundantExpose := warn.redundantExpose.get opts
-    for header in headers, exposed in wouldBeExposed do
+    for header in headers, exposed in exposedByDefault do
       for attr in header.modifiers.attrs do
         -- skip macro-generated attributes
         unless attr.stx.getHeadInfo matches .original .. do continue
@@ -1381,16 +1401,12 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
           if warnRedundantExpose then
             if !env.header.isModule then
               logWarningAt attr.stx m!"`@[no_expose]` has no effect outside a `module` file"
-            else if env.isExporting && !exposed && !hasExpose header then
+            else if env.isExporting && !exposed && !hasExposeAttr header then
               logWarningAt attr.stx m!"`@[no_expose]` has no effect; this declaration would not \
                 be exposed by default"
         | _ => pure ()
 
-    withoutExporting (when :=
-      (← (headers.zip wouldBeExposed).allM (fun (header, exposed) => do
-        if hasNoExpose header then return true
-        if exposed || hasExpose header then return false
-        return true))) do
+    withoutExporting (when := !isBlockExposed headers exposedByDefault) do
 
     -- Never export private decls from theorem bodies to make sure they stay irrelevant for rebuilds
     withOptions (fun opts =>

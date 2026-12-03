@@ -14,6 +14,7 @@ import Init.Data.Nat.Order
 import Init.Data.Order.Lemmas
 import Lean.Elab.Binders
 import Lean.Meta.Tactic.Generalize
+import Lean.Meta.Tactic.OneFieldStructure
 
 
 public section
@@ -975,7 +976,9 @@ The code path shared between `induction` and `fun_induct`; when we already have 
 and the `targets` contains the implicit targets
 -/
 def evalInductionCore (stx : Syntax) (elimInfo : ElimInfo) (targets : Array Expr)
-    (mkInitInfo : TacticM Info) (toTag : Array (Ident × FVarId) := #[]) : TacticM Unit := do
+    (toTag : Array (Ident × FVarId) := #[]) (mkInitInfo? : Option (TacticM Info) := none) :
+    TacticM Unit := do
+  let mkInitInfo ← mkInitInfo?.getDM (mkInitialTacticInfoForInduction stx)
   let mvarId ← getMainGoal
   let tag ← mvarId.getTag
   mvarId.withContext do
@@ -1001,12 +1004,14 @@ def evalInductionCore (stx : Syntax) (elimInfo : ElimInfo) (targets : Array Expr
 
 namespace Induction.Reparametrize
 
+open Lean.Meta.OneFieldStructure
+
 /-!
 This section develops machinery to reparametrize a goal:
 If `x` is an fvar, we'd like to transform the goal such that the context contains
 an fvar `y` that stands for `⟨x⟩`, so `x` becomes `y.1`.
 
-Payoff: An index of an induction target or index that is built from an fvar by constructors and
+Payoff: An index of an induction target that is built from an fvar by constructors and
 projections of one-field structures becomes a plain fvar, a form that is required for
 the application of induction.
 
@@ -1021,7 +1026,8 @@ structure Result where
   newFVarId : FVarId
   /--
   Transports an expression of the original goal's context to the context of `mvarId`: substitutes
-  `x`, folds, and renames `y` and the reintroduced declarations to their new fvars.
+  `x`, simplifies the expression, and renames `y` and the reintroduced declarations to their new
+  fvars.
   -/
   transport : Expr → Expr
 
@@ -1033,7 +1039,7 @@ A let-bound `x` or one that auxiliary declarations depend on is kept in the cont
 The old goal is closed by instantiating `y` with `yInTermsOfX`.
 For this to be type correct, the arguments must satisfy `xInTermsOfY[y := yInTermsOfX] =?= x`.
 
-The `fold` function can be used to simplify expressions after the substitution.
+The `simplify` function can be used to simplify expressions after the substitution.
 For example, it could apply the replacement `yInTermsOfX[x := xInTermsOfY] ↦ y`,
 so that `yInTermsOfX` in the original expression will turn out as `y` in the end.
 
@@ -1042,7 +1048,7 @@ context, such as `x` itself or a local declaration depending on it, is still nee
 declaration, by `xInTermsOfY`, or by the type of `y`.
 -/
 def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Expr)
-    (fold : Expr → Option Expr := fun _ => none) : MetaM (Option Result) := do
+    (simplify : Expr → Option Expr := fun _ => none) : MetaM (Option Result) := do
   mvarId.checkNotAssigned `reparametrize
   let mvarDecl ← mvarId.getDecl
   /-
@@ -1069,11 +1075,11 @@ def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Ex
   -- Metavariables depending on `x` become functions of `x`, so that we can substitute.
   let body ← elimMVarDeps #[mkFVar x] body
 
-  /- Replace `x` with its substitute, fold, then generalize over `y`. -/
+  /- Replace `x` with its substitute, simplify, then generalize over `y`. -/
   let transport (e : Expr) : Expr :=
     let e := e.replace fun e =>
       if e.consumeMData == mkFVar x then some xInTermsOfY else none
-    e.replace fold
+    e.replace simplify
   let newType ← mkForallFVars #[mkFVar y] (transport body)
   let lctx := toErase.foldl (init := mvarDecl.lctx) fun lctx d => lctx.erase d.fvarId
   let localInsts := mvarDecl.localInstances.filter fun inst => toErase.all (·.fvarId != inst.fvar.fvarId!)
@@ -1096,35 +1102,6 @@ def reparametrize (mvarId : MVarId) (x y : FVarId) (xInTermsOfY yInTermsOfX : Ex
   return some { mvarId := newGoalId, newFVarId := fvarIds[0]!, transport := rename ∘ transport }
 
 /--
-Replaces `x : S params` by `⟨y⟩`, where `y` is a fresh variable named like `x`. The projections
-`⟨y⟩.f` created by the substitution fold back to `y`.
--/
-def replaceByCtor (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorVal) (us : List Level)
-    (params : Array Expr) : MetaM (Option Result) := do
-  let yInTermsOfX ← mkProjFn ctorVal us params 0 (mkFVar x)
-  -- The field type of a one-field structure depends on the params only.
-  withLocalDeclD (← x.getUserName) (← inferType yInTermsOfX) fun y => do
-    let xInTermsOfY := mkAppN (mkConst ctorVal.name us) (params.push y)
-    -- `⟨y⟩.f` may be spelled with the projection function or as `Expr.proj`.
-    let projApp ← mkProjFn ctorVal us params 0 xInTermsOfY
-    reparametrize mvarId x y.fvarId! xInTermsOfY yInTermsOfX fun e =>
-      let e := e.consumeMData
-      if e == projApp || e == .proj ctorVal.induct 0 xInTermsOfY then some y else none
-
-/--
-Replaces `x` by `y.f`, where `y : S params` is a fresh variable named like `x`. The constructor
-applications `⟨y.f⟩` created by the substitution fold back to `y`.
--/
-def replaceByProj (mvarId : MVarId) (x : FVarId) (ctorVal : ConstructorVal) (us : List Level)
-    (params : Array Expr) : MetaM (Option Result) := do
-  withLocalDeclD (← x.getUserName) (mkAppN (mkConst ctorVal.induct us) params) fun y => do
-    let xInTermsOfY ← mkProjFn ctorVal us params 0 y
-    let yInTermsOfX := mkAppN (mkConst ctorVal.name us) (params.push (mkFVar x))
-    reparametrize mvarId x y.fvarId! xInTermsOfY yInTermsOfX fun e =>
-      if e.consumeMData == mkAppN (mkConst ctorVal.name us) (params.push xInTermsOfY) then y
-      else none
-
-/--
 The goal of `induction` together with the expressions that have to be kept in sync with it while
 the indices of the targets are turned into variables.
 -/
@@ -1142,90 +1119,59 @@ def IndexState.apply (s : IndexState) (r : Result) : IndexState where
     elimExpr := r.transport s.elimInfo.elimExpr, elimType := r.transport s.elimInfo.elimType }
   toTag    := s.toTag.map fun (id, x) => (id, (r.transport (mkFVar x)).fvarId!)
 
-structure IndexBijection where
-  isCtor : Bool
-  ctorVal : ConstructorVal
-  us : List Level
-  params : Array Expr
-
-def IndexBijection.ctor (ctorVal : ConstructorVal) (us : List Level) (params : Array Expr) :
-    IndexBijection :=
-  { isCtor := true, ctorVal, us, params }
-
-def IndexBijection.proj (ctorVal : ConstructorVal) (us : List Level) (params : Array Expr) :
-    IndexBijection :=
-  { isCtor := false, ctorVal, us, params }
-
-/-- Turns `b x` into a fresh variable by replacing the base `x`, see `replaceByProj`/`replaceByCtor`. -/
-def IndexBijection.invertBijection (b : IndexBijection) (mvarId : MVarId) (x : FVarId) :
-    MetaM (Option Result) :=
-  if b.isCtor then
-    replaceByProj mvarId x b.ctorVal b.us b.params
-  else
-    replaceByCtor mvarId x b.ctorVal b.us b.params
-
-structure BijectionTower where
-  fvarId : FVarId
-  bijectionsInsideOut : List IndexBijection
+/--
+Turns `b x` into a fresh variable `y` named like `x` by replacing `x` with `b⁻¹ y`.
+If this replacement creates subterms of the form `b (b⁻¹ y)`, these are simplified to `y`.
+Currently, such subterms are matched purely syntactically, so `.mk (.proj ...)` might fail to get
+simplified if the constructor's and the projection's parameters are merely definitionally equal.
+-/
+def invertBijection (b : Bijection) (mvarId : MVarId) (x : FVarId) :
+    MetaM (Option Result) := do
+  let yInTermsOfX ← b.mkApp (mkFVar x)
+  -- The type of `b x` depends on the params only, not on `x`.
+  withLocalDeclD (← x.getUserName) (← inferType yInTermsOfX) fun y => do
+    let xInTermsOfY ← b.inv.mkApp y
+    -- A projection `⟨y⟩.f` may be spelled with the projection function or as `Expr.proj`.
+    let redexToSimplify ← b.mkApp xInTermsOfY
+    reparametrize mvarId x y.fvarId! xInTermsOfY yInTermsOfX fun e =>
+      let e := e.consumeMData
+      if e == redexToSimplify || (!b.isCtor && e == .proj b.ctorVal.induct 0 xInTermsOfY) then some y
+      else none
 
 /--
-Updates a tower to use the variables in the goal that `reparametrize` returns.
-If `x` is the tower's fvar, the new base is `r.newFVarId`.
-The substitution `r.transport` replaces `x` with a constructor or projection expression,
-which cannot serve as the base variable.
-
-`r` must have been obtained by `reparametrize` so that in all other cases the tower's fvar remains
-an fvar under `r.transport`.
+Updates the bijection-wrapped fvar `t`, and its bijections, to use the variables in the goal that
+`reparametrize` returned after changing the variable `x`.
 -/
-def BijectionTower.transport (t : BijectionTower) (x : FVarId) (r : Result) : BijectionTower :=
+def transportWrappedFVar (t : BijectionWrappedFVar) (x : FVarId) (r : Result) : BijectionWrappedFVar :=
+  /-
+  For fvars `z` other than `x`, `r.transport` transforms them into fvars again.
+  But `x` is replaced with a constructor or projection expression, which cannot serve as the base
+  variable.
+  -/
   { fvarId := if t.fvarId == x then r.newFVarId else (r.transport (mkFVar t.fvarId)).fvarId!
     bijectionsInsideOut := t.bijectionsInsideOut.map fun b => { b with params := b.params.map r.transport } }
 
-partial def bijectionTower? (e : Expr) (outerBijections : List IndexBijection := []) :
-    MetaM (Option BijectionTower) := do
-  let e := e.consumeMData
-  let env ← getEnv
-  match e with
-  | .fvar fvarId =>
-    if outerBijections.isEmpty ∨ !(← fvarId.getDecl).isImplementationDetail then
-      return some { fvarId, bijectionsInsideOut := outerBijections }
-    else
-      return none
-  | .proj structName _ x =>
-    let some ctorVal := getNonRecStructureCtor? env structName | return none
-    if ctorVal.numFields ≠ 1 then return none
-    let xType ← whnfD (← inferType x)
-    let .const _ us := xType.getAppFn | return none
-    let params := xType.getAppArgs
-    let outerBijections := .proj ctorVal us params :: outerBijections
-    bijectionTower? x outerBijections
-  | .app .. =>
-    let .const declName us := e.getAppFn | return none
-    let args := e.getAppArgs
-    if let some projInfo := env.getProjectionFnInfo? declName then
-      let some ctorVal ← isCtor? projInfo.ctorName | return none
-      if ctorVal.numFields ≠ 1 then return none
-      if args.size ≠ projInfo.numParams + 1 ∨ !isNonRecStructure env ctorVal.induct then return none
-      let params := args.extract 0 projInfo.numParams
-      let outerBijections := .proj ctorVal us params :: outerBijections
-      bijectionTower? args[projInfo.numParams]! outerBijections
-    else
-      let some ctorVal ← isCtor? declName | return none
-      if ctorVal.numFields ≠ 1 then return none
-      if args.size ≠ ctorVal.numParams + ctorVal.numFields ∨ !isNonRecStructure env ctorVal.induct then return none
-      let params := args.extract 0 ctorVal.numParams
-      let field := args[ctorVal.numParams]!
-      let outerBijections := .ctor ctorVal us params :: outerBijections
-      bijectionTower? field outerBijections
-  | _ =>
+def bijectionWrappedFVarForInduction? (e : Expr) :
+    MetaM (Option BijectionWrappedFVar) := do
+  let some bijectionWrappedFVar ← OneFieldStructure.bijectionWrappedFVar? e
+    | return none
+  if bijectionWrappedFVar.bijectionsInsideOut.isEmpty
+      ∨ !(← bijectionWrappedFVar.fvarId.getDecl).isImplementationDetail then
+    return some bijectionWrappedFVar
+  else
     return none
 
 /--
-Makes the implicit targets (the indices of the explicit `targets`) variables where a definitional
-change of variables suffices: a target `⟨x⟩` resp. `x.f` over a one-field structure becomes a fresh
-variable `y` by `x ↦ y.f` resp. `x ↦ ⟨y⟩`, from the innermost operation outwards. Targets of any
-other shape are left to `checkInductionTargets`. Returns all targets and the updated `toTag` and
-`elimInfo`.
+Applies a definitional change of variables that turns the given targets into variables if they
+are composed of one-field-structure constructors and projections.
+If the change of variables introduces reducible compositions of constructors and projections,
+such as `X.mk (y.fieldProjection)` where `y : X`, such occurrences are simplified.
+Currently, the simplification step matches strictly syntactically.
+
+For example, a target `⟨⟨x.fieldProjection⟩⟩` gets turned into `y`, replacing every occurrence of
+`x` with `⟨y.fieldProjection.fieldProjection⟩`.
+
+Targets that cannot be turned into fvars will be rejected by `checkInductionTargets`.
 -/
 def makeTargetsFVars (elimInfo : ElimInfo) (targets : Array Expr)
     (toTag : Array (Ident × FVarId)) :
@@ -1233,25 +1179,35 @@ def makeTargetsFVars (elimInfo : ElimInfo) (targets : Array Expr)
   let mvarId ← getMainGoal
   let mut s : IndexState := { mvarId, targets := ← withMainContext (addImplicitTargets elimInfo targets), elimInfo, toTag }
   let allTargets := s.targets
-  let mut towers : Array (Option BijectionTower) := #[]
+  let mut wrappedFVars : Array (Option BijectionWrappedFVar) := #[]
   for h : i in *...allTargets.size do
     let target := allTargets[i]
-    let some tower ← mvarId.withContext (bijectionTower? target) | towers := towers.push none; continue
+    let some tower ← mvarId.withContext (bijectionWrappedFVarForInduction? target)
+      | wrappedFVars := wrappedFVars.push none; continue
     -- Two targets over the same variable can never become independent variables.
-    if let some j := towers.findIdx? (·.any (·.fvarId == tower.fvarId)) then
-      mvarId.withContext do
-        throwError "Invalid target: The variable `{mkFVar tower.fvarId}` occurs in more than one \
-          target (or index), consider using the `cases` tactic instead{indentExpr allTargets[j]!}{indentExpr target}"
-    towers := towers.push (some tower)
-  for i in *...towers.size do
-    let some tower := towers[i]! | continue
+    -- Duplicate plain variables are left to `checkInductionTargets`.
+    if let some j := wrappedFVars.findIdx? (·.any (·.fvarId == tower.fvarId)) then
+      unless tower.bijectionsInsideOut.isEmpty && wrappedFVars[j]!.any (·.bijectionsInsideOut.isEmpty) do
+        mvarId.withContext do
+          throwError "Invalid target: The variable `{mkFVar tower.fvarId}` occurs in more than one \
+            target (or index), consider using the `cases` tactic instead{indentExpr allTargets[j]!}{indentExpr target}"
+    wrappedFVars := wrappedFVars.push (some tower)
+  for i in *...wrappedFVars.size do
+    let some tower := wrappedFVars[i]! | continue
+    -- A partially inverted tower is still not a variable; undo it so that errors show the target
+    -- as written.
+    let (savedS, savedWrappedFVars, savedMCtx) := (s, wrappedFVars, ← getMCtx)
     let mut x := tower.fvarId
     for k in *...tower.bijectionsInsideOut.length do
-      -- `towers` is transported after every step, so the current one has to be re-read.
-      let some bijection := towers[i]!.bind (·.bijectionsInsideOut[k]?) | break
-      let some r ← s.mvarId.withContext (bijection.invertBijection s.mvarId x) | break
+      -- `wrappedFVars` is transported after every step, so the current tower has to be re-read.
+      let some bijection := wrappedFVars[i]!.bind (·.bijectionsInsideOut[k]?) | break
+      let some r ← s.mvarId.withContext (invertBijection bijection s.mvarId x) | do
+        s := savedS
+        wrappedFVars := savedWrappedFVars
+        setMCtx savedMCtx
+        break
       s := s.apply r
-      towers := towers.map (·.map (·.transport x r))
+      wrappedFVars := wrappedFVars.map (·.map (transportWrappedFVar · x r))
       x := r.newFVarId
   replaceMainGoal [s.mvarId]
   return (s.targets, s.toTag, s.elimInfo)
@@ -1270,7 +1226,7 @@ def evalInduction : Tactic := fun stx =>
       let (targets, toTag) ← elabElimTargets stx[1].getSepArgs
       let elimInfo ← withMainContext <| getElimNameInfo stx[2] targets (induction := true)
       Induction.Reparametrize.makeTargetsFVars elimInfo targets toTag
-    evalInductionCore stx elimInfo targets mkInitInfo toTag
+    evalInductionCore stx elimInfo targets toTag mkInitInfo
 
 
 register_builtin_option tactic.fun_induction.unfolding : Bool := {
@@ -1355,14 +1311,16 @@ def evalFunInduction : Tactic := fun stx =>
       let (elimInfo, targets) ← elabFunTarget (cases := false) stx[1]
       let targets ← generalizeTargets targets
       return (elimInfo, targets)
-    evalInductionCore stx elimInfo targets mkInitInfo
+    evalInductionCore stx elimInfo targets (mkInitInfo? := mkInitInfo)
 
 /--
 The code path shared between `cases` and `fun_cases`; when we already have an `elimInfo`
 and the `targets` contains the implicit targets
 -/
 def evalCasesCore (stx : Syntax) (elimInfo : ElimInfo) (targets : Array Expr)
-    (mkInitInfo : TacticM Info) (toTag : Array (Ident × FVarId) := #[]) : TacticM Unit := do
+    (toTag : Array (Ident × FVarId) := #[]) (mkInitInfo? : Option (TacticM Info) := none) :
+    TacticM Unit := do
+  let mkInitInfo ← mkInitInfo?.getDM (mkInitialTacticInfoForInduction stx)
   let targetRef := stx[1]
   let mvarId ← getMainGoal
   let tag ← mvarId.getTag
@@ -1398,7 +1356,7 @@ def evalCases : Tactic := fun stx =>
       let elimInfo ← withMainContext <| getElimNameInfo stx[2] targets (induction := false)
       let targets ← withMainContext <| addImplicitTargets elimInfo targets
       return (targets, toTag, elimInfo)
-    evalCasesCore stx elimInfo targets mkInitInfo toTag
+    evalCasesCore stx elimInfo targets toTag mkInitInfo
 
 @[builtin_tactic Lean.Parser.Tactic.funCases, builtin_incremental]
 def evalFunCases : Tactic := fun stx =>
@@ -1410,7 +1368,7 @@ def evalFunCases : Tactic := fun stx =>
       let (elimInfo, targets) ← elabFunTarget (cases := true) stx[1]
       let targets ← generalizeTargets targets
       return (elimInfo, targets)
-    evalCasesCore stx elimInfo targets mkInitInfo
+    evalCasesCore stx elimInfo targets (mkInitInfo? := mkInitInfo)
 
 builtin_initialize
   registerTraceClass `Elab.cases

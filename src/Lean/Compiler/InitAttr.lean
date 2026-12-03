@@ -119,19 +119,26 @@ should not be used otherwise.
 @[builtin_doc]
 builtin_initialize builtinInitAttr : ParametricAttribute Name ← registerInitAttr `builtin_init false
 
-def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Option Name :=
-  match attr.getParam? env fn with
+/-- Like `getInitFnNameForCore?` for a declaration of the given imported module, or of the current one. -/
+def getInitFnNameAtCore? (env : Environment) (attr : ParametricAttribute Name)
+    (modIdx? : Option ModuleIdx) (fn : Name) : Option Name :=
+  match attr.getParamAt? env modIdx? fn with
   | some Name.anonymous => none
   | some n              => some n
   | _                   => none
 
+def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Option Name :=
+  getInitFnNameAtCore? env attr (env.getModuleIdxFor? fn) fn
+
 def getBuiltinInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env builtinInitAttr fn
 
-set_option compiler.exportBorrowAnnotation true in
-@[export lean_get_regular_init_fn_name_for]
-def getRegularInitFnNameFor? (env : @& Environment) (fn : @& Name) : Option Name :=
+def getRegularInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env regularInitAttr fn
+
+/-- Like `getInitFnNameFor?` for a declaration of the given imported module, or of the current one. -/
+def getInitFnNameAt? (env : Environment) (modIdx? : Option ModuleIdx) (fn : Name) : Option Name :=
+  getInitFnNameAtCore? env builtinInitAttr modIdx? fn <|> getInitFnNameAtCore? env regularInitAttr modIdx? fn
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_init_fn_name_for]

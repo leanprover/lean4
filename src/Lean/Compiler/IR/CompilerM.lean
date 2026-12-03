@@ -218,32 +218,23 @@ private def findInterpDeclBoxedAt (env : Environment) (m : Nat) (declName : Name
   findInterpDeclAt env (decodeModIdx m) (Compiler.LCNF.mkBoxedName declName)
 
 @[export lean_ir_get_symbol_stem_at]
-private def getSymbolStemAt (env : Environment) (m : Nat) (declName : Name) : String :=
-  let pkg? := match decodeModIdx m with
-    | some idx => env.getModulePackageByIdx? idx
-    | none => env.getModulePackage?
-  declName.mangle (mkPackageSymbolPrefix pkg?)
+private def getInterpSymbolStemAt (env : Environment) (m : Nat) (declName : Name) : String :=
+  getSymbolStemAt env (decodeModIdx m) declName
 
 @[export lean_ir_get_module_name_at]
 private def getModuleNameAt (env : Environment) (m : Nat) : Name :=
   (decodeModIdx m).bind (env.header.moduleNames[·]?) |>.getD .anonymous
 
-private def getInitFnNameAt? (attr : ParametricAttribute Name) (env : Environment) (m : Nat)
-    (declName : Name) : Option Name :=
-  match attr.getParamAt? env (decodeModIdx m) declName with
-  | some .anonymous => none
-  | r => r
-
 @[export lean_ir_get_regular_init_fn_name_at]
-private def getRegularInitFnNameAt (env : Environment) (m : Nat) (declName : Name) : Option Name :=
-  getInitFnNameAt? regularInitAttr env m declName
+private def getInterpRegularInitFnNameAt (env : Environment) (m : Nat) (declName : Name) : Option Name :=
+  getInitFnNameAtCore? env regularInitAttr (decodeModIdx m) declName
 
 @[export lean_ir_get_init_fn_name_at]
-private def getInitFnNameAt (env : Environment) (m : Nat) (declName : Name) : Option Name :=
-  getInitFnNameAt? builtinInitAttr env m declName <|> getInitFnNameAt? regularInitAttr env m declName
+private def getInterpInitFnNameAt (env : Environment) (m : Nat) (declName : Name) : Option Name :=
+  getInitFnNameAt? env (decodeModIdx m) declName
 
 @[export lean_ir_get_export_name_at]
-private def getExportNameAt (env : Environment) (m : Nat) (declName : Name) : Option Name :=
+private def getInterpExportNameAt (env : Environment) (m : Nat) (declName : Name) : Option Name :=
   exportAttr.getParamAt? env (decodeModIdx m) declName
 
 set_option compiler.exportBorrowAnnotation true in

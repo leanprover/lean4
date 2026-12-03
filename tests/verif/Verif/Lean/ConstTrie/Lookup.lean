@@ -865,7 +865,7 @@ end ConstTrieSpec
 namespace ConstTrieSpec.Merge
 open Lean Lean.ImportedConsts Lean.ImportedTree ConstTrieSpec
 
-variable {α σ : Type} {cands : Array (Nat × ConstTrie α)}
+variable {α σ : Type} {cands : Array (Nat × ConstTrie α)} {keep : Nat → Bool}
 
 abbrev Elem (cands : Array (Nat × ConstTrie α)) :=
   UInt64 × Nat × {c : ConstTrie α // IsCandChild cands c}
@@ -1454,7 +1454,7 @@ theorem thunk_get_mk (f : Unit → β) : (Thunk.mk f).get = f () := rfl
 
 theorem mergeLazy_one (resolve : Array (α × Nat) → Option (α × Nat)) (k : Name)
     (g : Array (Nat × ConstTrie α)) (h : g.size = 1) :
-    mergeLazy resolve k g = .mod g[0]!.1 g[0]!.2 := by
+    mergeLazy keep resolve k g = .mod g[0]!.1 g[0]!.2 := by
   rw [mergeLazy]; simp [h]
 
 /-- The entry `mergeLazy` stores for the candidate entries `es`. -/
@@ -1468,14 +1468,15 @@ theorem res_single (resolve : Array (α × Nat) → Option (α × Nat)) (e : α 
 
 theorem mergeLazy_ne (resolve : Array (α × Nat) → Option (α × Nat)) (k : Name)
     (g : Array (Nat × ConstTrie α)) (h : g.size ≠ 1) :
-    mergeLazy resolve k g = .lazy k
-      (res resolve <| g.filterMap fun (i, t) => t.val?.map ((·, i))) g
-      (Thunk.mk fun _ => mergeLazy.expandLazy resolve g) := by
+    mergeLazy keep resolve k g = .lazy k
+      (res resolve <| g.filterMap fun (i, t) => t.val?.map ((·, i)))
+      (if g.all (keep ·.1) then #[] else g)
+      (Thunk.mk fun _ => mergeLazy.expandLazy keep resolve g) := by
   rw [mergeLazy]; simp only [h, beq_iff_eq, ↓reduceIte]; rfl
 
 theorem key_mergeLazy (resolve : Array (α × Nat) → Option (α × Nat))
     (g : Array (Nat × ConstTrie α)) :
-    (mergeLazy resolve (gk g) g).key = gk g := by
+    (mergeLazy keep resolve (gk g) g).key = gk g := by
   by_cases h : g.size = 1
   · rw [mergeLazy_one _ _ _ h]; rfl
   · rw [mergeLazy_ne _ _ _ h]; rfl
@@ -1483,16 +1484,16 @@ theorem key_mergeLazy (resolve : Array (α × Nat) → Option (α × Nat))
 theorem foldl_step_push (resolve : Array (α × Nat) → Option (α × Nat))
     (G : List (Array (Nat × ConstTrie α))) (acc : Array (ImportedTree α)) :
     G.foldl (step (fun cs i c => cs.push (.mod i c))
-        (fun cs g => cs.push (mergeLazy resolve g[0]!.2.key g)))
-      acc = acc ++ (G.map fun g => mergeLazy resolve (gk g) g).toArray := by
+        (fun cs g => cs.push (mergeLazy keep resolve g[0]!.2.key g)))
+      acc = acc ++ (G.map fun g => mergeLazy keep resolve (gk g) g).toArray := by
   induction G generalizing acc with
   | nil => simp
   | cons g G ih =>
     simp only [List.foldl_cons, List.map_cons]
     rw [ih]
     have : step (fun cs i c => cs.push (.mod i c))
-        (fun cs g => cs.push (mergeLazy resolve g[0]!.2.key g))
-        acc g = acc.push (mergeLazy resolve (gk g) g) := by
+        (fun cs g => cs.push (mergeLazy keep resolve g[0]!.2.key g))
+        acc g = acc.push (mergeLazy keep resolve (gk g) g) := by
       unfold step
       split
       · rename_i h; rw [mergeLazy_one _ _ _ (by simpa using h)]
@@ -1503,14 +1504,14 @@ theorem foldl_step_push (resolve : Array (α × Nat) → Option (α × Nat))
 theorem expandLazy_spec {K : Name} (resolve : Array (α × Nat) → Option (α × Nat))
     (hc : ∀ p ∈ cands, WF p.2 ∧ p.2.key = K) (hs : StrictIdx cands) :
     ∃ G : List (Array (Nat × ConstTrie α)),
-      mergeLazy.expandLazy resolve cands = (G.map fun g => mergeLazy resolve (gk g) g).toArray ∧
+      mergeLazy.expandLazy keep resolve cands = (G.map fun g => mergeLazy keep resolve (gk g) g).toArray ∧
       (∀ g ∈ G, 0 < g.size ∧ g.toList = (flatPairs cands).filter (·.2.key == gk g)) ∧
       (G.map gk).Nodup ∧
       (∀ x ∈ flatPairs cands, ∃ g ∈ G, gk g = x.2.key) ∧
       G.Pairwise (fun g g' => (gk g).hash.toNat ≤ (gk g').hash.toNat) := by
   obtain ⟨G, h1, h2⟩ := foldChildGroups_spec hc hs
     (fun (cs : Array (ImportedTree α)) i c => cs.push (.mod i c))
-    (fun (cs : Array (ImportedTree α)) g => cs.push (mergeLazy resolve g[0]!.2.key g))
+    (fun (cs : Array (ImportedTree α)) g => cs.push (mergeLazy keep resolve g[0]!.2.key g))
   refine ⟨G, ?_, h2⟩
   rw [mergeLazy.expandLazy, h1, foldl_step_push]
   simp
@@ -1633,7 +1634,7 @@ theorem resolve_es_single {resolve : Array (α × Nat) → Option (α × Nat)} (
 theorem findEntryAux_mergeLazy {resolve : Array (α × Nat) → Option (α × Nat)} (n : Name) :
     ∀ i (cands : Array (Nat × ConstTrie α)), (∀ p ∈ cands, WF p.2 ∧ p.2.key = pre n i) →
       StrictIdx cands → i ≤ n.getNumParts →
-      findEntryAux (mergeLazy resolve (pre n i) cands) (prefixesOf n) i =
+      findEntryAux (mergeLazy keep resolve (pre n i) cands) (prefixesOf n) i =
         res resolve (es (prefixesOf n) i cands) := by
   intro i
   induction i with
@@ -1665,14 +1666,14 @@ theorem findEntryAux_mergeLazy {resolve : Array (α × Nat) → Option (α × Na
       obtain ⟨y, hy, hyk⟩ := gk_mem (hGeq g hg).1 (hGeq g hg).2
       have := flatPairs_key hc hy
       rw [← hyk]; exact ⟨this.2, this.1⟩
-    have hcsk : ∀ (k : Nat) (hk : k < (G.map fun g => mergeLazy resolve (gk g) g).toArray.size),
-        (G.map fun g => mergeLazy resolve (gk g) g).toArray[k].key =
+    have hcsk : ∀ (k : Nat) (hk : k < (G.map fun g => mergeLazy keep resolve (gk g) g).toArray.size),
+        (G.map fun g => mergeLazy keep resolve (gk g) g).toArray[k].key =
           gk (G[k]'(by simpa using hk)) := by
       intro k hk; simp [key_mergeLazy]
     have sorted : ∀ a b (hab : a ≤ b)
-        (hb : b < (G.map fun g => mergeLazy resolve (gk g) g).toArray.size),
-        ((G.map fun g => mergeLazy resolve (gk g) g).toArray[a]'(by omega)).key.hash ≤
-          (G.map fun g => mergeLazy resolve (gk g) g).toArray[b].key.hash := by
+        (hb : b < (G.map fun g => mergeLazy keep resolve (gk g) g).toArray.size),
+        ((G.map fun g => mergeLazy keep resolve (gk g) g).toArray[a]'(by omega)).key.hash ≤
+          (G.map fun g => mergeLazy keep resolve (gk g) g).toArray[b].key.hash := by
       intro a b hab hb
       rw [hcsk, hcsk]
       by_cases e : a = b
@@ -1680,7 +1681,7 @@ theorem findEntryAux_mergeLazy {resolve : Array (α × Nat) → Option (α × Na
       · have := List.pairwise_iff_getElem.1 hGsorted a b (by simp at hb; omega) (by simpa using hb)
           (by omega)
         grind
-    have ext : ∀ c ∈ (G.map fun g => mergeLazy resolve (gk g) g).toArray,
+    have ext : ∀ c ∈ (G.map fun g => mergeLazy keep resolve (gk g) g).toArray,
         c.key ≠ .anonymous ∧ ConstTrie.parentOf c.key = ConstTrie.parentOf (pre n i) := by
       intro c hc'
       simp only [List.mem_toArray, List.mem_map] at hc'
@@ -1692,7 +1693,7 @@ theorem findEntryAux_mergeLazy {resolve : Array (α × Nat) → Option (α × Na
     split at hspec
     · rename_i j heq
       obtain ⟨hj, hjk⟩ := hspec
-      simp only [getElem!_pos (G.map fun g => mergeLazy resolve (gk g) g).toArray j hj]
+      simp only [getElem!_pos (G.map fun g => mergeLazy keep resolve (gk g) g).toArray j hj]
       have hj' : j < G.length := by simpa using hj
       rw [hcsk] at hjk
       have hG := hGeq G[j] (List.getElem_mem hj')
@@ -1715,7 +1716,7 @@ theorem findEntryAux_mergeLazy {resolve : Array (α × Nat) → Option (α × Na
         rw [List.filter_eq_nil_iff]
         intro x hx e
         obtain ⟨g, hg, hgx⟩ := hGcov x hx
-        apply hspec (mergeLazy resolve (gk g) g) (by simp; exact ⟨g, hg, rfl⟩)
+        apply hspec (mergeLazy keep resolve (gk g) g) (by simp; exact ⟨g, hg, rfl⟩)
         rw [key_mergeLazy, hgx]; simpa using e
       rw [es_step n i (by omega) hc #[] (by simp [hnil])]
       simp [es, res_empty]
@@ -1880,7 +1881,7 @@ theorem mem_flt {keep : Nat → Bool} {g : Array (Nat × ConstTrie α)} {p : Nat
 
 theorem key_mergeLazy_of (resolve : Array (α × Nat) → Option (α × Nat)) {K : Name}
     {g : Array (Nat × ConstTrie α)} (hk : ∀ p ∈ g, p.2.key = K) :
-    (mergeLazy resolve K g).key = K := by
+    (mergeLazy keep resolve K g).key = K := by
   by_cases h : g.size = 1
   · rw [mergeLazy_one _ _ _ h]
     obtain ⟨c, rfl⟩ := Array.size_eq_one_iff.1 h
@@ -1896,33 +1897,41 @@ theorem restrictTree_mod (keep : Nat → Bool) (resolve : Array (α × Nat) → 
 theorem restrictTree_mergeLazy (keep : Nat → Bool)
     (resolve : Array (α × Nat) → Option (α × Nat)) (d : Nat) (K : Name)
     (g : Array (Nat × ConstTrie α)) :
-    restrictTree keep resolve d (mergeLazy resolve K g) =
+    restrictTree keep resolve d (mergeLazy keep resolve K g) =
       if g.size = 1 then
-        if keep g[0]!.1 then some (mergeLazy resolve K g) else none
+        if keep g[0]!.1 then some (mergeLazy keep resolve K g) else none
       else if g.all (keep ·.1) then
-        some (mergeLazy resolve K g)
+        some (mergeLazy keep resolve K g)
       else if (flt keep g).isEmpty then
         none
       else
         match d with
-        | 0 => some (mergeLazy resolve K (flt keep g))
+        | 0 => some (mergeLazy keep resolve K (flt keep g))
         | d + 1 =>
           if (flt keep g).size = 1 then
-            some (mergeLazy resolve K (flt keep g))
+            some (mergeLazy keep resolve K (flt keep g))
           else
             some <| .lazy K
               (res resolve <| (flt keep g).filterMap fun (i, t) => t.val?.map ((·, i)))
-              (flt keep g)
+              #[]
               (Thunk.mk fun _ =>
-                (mergeLazy.expandLazy resolve g).filterMap (restrictTree keep resolve d)) := by
+                (mergeLazy.expandLazy keep resolve g).filterMap (restrictTree keep resolve d)) := by
   by_cases h1 : g.size = 1
   · rw [ite_eq_left h1, mergeLazy_one _ _ _ h1, restrictTree_mod]
   · rw [ite_eq_right h1, mergeLazy_ne _ _ _ h1]
-    cases d <;> rfl
+    by_cases hall : g.all (keep ·.1) = true
+    · simp only [hall, ↓reduceIte]
+      cases d <;> rfl
+    · have hne : g.isEmpty = false := by
+        cases he : g.isEmpty with
+        | false => rfl
+        | true => exact absurd (by simp [Array.isEmpty_iff.1 he]) hall
+      simp only [hall]
+      cases d <;> simp only [restrictTree, hne, Bool.false_eq_true, ↓reduceIte] <;> rfl
 
 theorem restrictTree_none {keep : Nat → Bool} {resolve : Array (α × Nat) → Option (α × Nat)}
     {d : Nat} {K : Name} {g : Array (Nat × ConstTrie α)}
-    (h : restrictTree keep resolve d (mergeLazy resolve K g) = none) : flt keep g = #[] := by
+    (h : restrictTree keep resolve d (mergeLazy keep resolve K g) = none) : flt keep g = #[] := by
   rw [restrictTree_mergeLazy] at h
   split at h
   · rename_i h1
@@ -1940,7 +1949,7 @@ theorem restrictTree_none {keep : Nat → Bool} {resolve : Array (α × Nat) →
 
 theorem key_restrictTree {keep : Nat → Bool} {resolve : Array (α × Nat) → Option (α × Nat)}
     {d : Nat} {K : Name} {g : Array (Nat × ConstTrie α)} (hk : ∀ p ∈ g, p.2.key = K)
-    {t : ImportedTree α} (h : restrictTree keep resolve d (mergeLazy resolve K g) = some t) :
+    {t : ImportedTree α} (h : restrictTree keep resolve d (mergeLazy keep resolve K g) = some t) :
     t.key = K := by
   have hk' : ∀ p ∈ flt keep g, p.2.key = K := fun p hp => hk p (mem_flt hp).1
   rw [restrictTree_mergeLazy] at h
@@ -1971,7 +1980,7 @@ theorem hc_flt {keep : Nat → Bool} {K : Name} {g : Array (Nat × ConstTrie α)
 theorem fe_some_mergeLazy {resolve : Array (α × Nat) → Option (α × Nat)} {n : Name} {i : Nat}
     {g : Array (Nat × ConstTrie α)} (hc : ∀ p ∈ g, WF p.2 ∧ p.2.key = pre n i)
     (hs : StrictIdx g) (hi : i ≤ n.getNumParts) :
-    fe (some (mergeLazy resolve (pre n i) g)) (prefixesOf n) i =
+    fe (some (mergeLazy keep resolve (pre n i) g)) (prefixesOf n) i =
       res resolve (es (prefixesOf n) i g) :=
   findEntryAux_mergeLazy n i g hc hs hi
 
@@ -1983,11 +1992,11 @@ theorem fe_restrictTree_of {resolve : Array (α × Nat) → Option (α × Nat)} 
     (hrec : ∀ d', ¬cands.size = 1 →
       findEntryAux (.lazy (pre n i)
           (res resolve <| (flt keep cands).filterMap fun (i, t) => t.val?.map ((·, i)))
-          (flt keep cands)
+          #[]
           (Thunk.mk fun _ =>
-            (mergeLazy.expandLazy resolve cands).filterMap (restrictTree keep resolve d')))
+            (mergeLazy.expandLazy keep resolve cands).filterMap (restrictTree keep resolve d')))
         (prefixesOf n) i = res resolve (es (prefixesOf n) i (flt keep cands))) :
-    fe (restrictTree keep resolve d (mergeLazy resolve (pre n i) cands)) (prefixesOf n) i =
+    fe (restrictTree keep resolve d (mergeLazy keep resolve (pre n i) cands)) (prefixesOf n) i =
       res resolve (es (prefixesOf n) i (flt keep cands)) := by
   have hc' := hc_flt (keep := keep) hc
   have hs' := strictIdx_flt (keep := keep) hs
@@ -2028,7 +2037,7 @@ theorem fe_restrictTree {resolve : Array (α × Nat) → Option (α × Nat)} (ke
     (n : Name) :
     ∀ i (d : Nat) (cands : Array (Nat × ConstTrie α)),
       (∀ p ∈ cands, WF p.2 ∧ p.2.key = pre n i) → StrictIdx cands → i ≤ n.getNumParts →
-      fe (restrictTree keep resolve d (mergeLazy resolve (pre n i) cands)) (prefixesOf n) i =
+      fe (restrictTree keep resolve d (mergeLazy keep resolve (pre n i) cands)) (prefixesOf n) i =
         res resolve (es (prefixesOf n) i (flt keep cands)) := by
   intro i
   induction i with
@@ -2056,8 +2065,8 @@ theorem fe_restrictTree {resolve : Array (α × Nat) → Option (α × Nat)} (ke
     obtain ⟨G, hcs, hGeq, hGnd, hGcov, hGsorted⟩ := expandLazy_spec resolve hc hs
     rw [hcs]
     -- the restricted children
-    let R := fun g => restrictTree keep resolve d' (mergeLazy resolve (gk g) g)
-    have hC : (G.map fun g => mergeLazy resolve (gk g) g).toArray.filterMap
+    let R := fun g => restrictTree keep resolve d' (mergeLazy keep resolve (gk g) g)
+    have hC : (G.map fun g => mergeLazy keep resolve (gk g) g).toArray.filterMap
         (restrictTree keep resolve d') = (G.filterMap R).toArray := by
       simp [R, List.filterMap_map, Function.comp_def]
     rw [hC]
@@ -2154,7 +2163,7 @@ Looking up `n` in the restriction of a lazily merged `ImportedConsts` to the mod
 theorem findEntry?_restrictLazy (trees : Array (Nat × ConstTrie α))
     (resolve : Array (α × Nat) → Option (α × Nat)) (keep : Nat → Bool) (depth : Nat)
     (hwf : ∀ p ∈ trees, WF p.2 ∧ p.2.key = .anonymous) (hs : StrictIdx trees) (n : Name) :
-    findEntry? ((mergeModuleTreesLazy trees resolve).restrictLazy keep resolve depth) n =
+    findEntry? ((mergeModuleTreesLazy trees resolve keep).restrictLazy keep resolve depth) n =
       findEntry? (mergeModuleTreesLazy (trees.filter (keep ·.1)) resolve) n := by
   obtain ⟨hsz, -⟩ := prefixesOf_spec n (.mkEmpty 8)
   simp only [size_mkEmpty8, Nat.zero_add] at hsz
@@ -2162,13 +2171,14 @@ theorem findEntry?_restrictLazy (trees : Array (Nat × ConstTrie α))
     eq_anonymous_of_depth (by rw [depth_pre]; omega)
   have hwf' : ∀ p ∈ trees, WF p.2 ∧ p.2.key = pre n n.getNumParts := by rw [hroot]; exact hwf
   have h1 := fe_restrictTree (resolve := resolve) keep n _ depth trees hwf' hs (Nat.le_refl _)
-  have h2 := findEntryAux_mergeLazy (resolve := resolve) n _ (flt keep trees) (hc_flt hwf')
+  have h2 := findEntryAux_mergeLazy (keep := fun _ => true) (resolve := resolve) n _
+    (flt keep trees) (hc_flt hwf')
     (strictIdx_flt hs) (Nat.le_refl _)
   rw [hroot] at h1 h2
   unfold findEntry? mergeModuleTreesLazy restrictLazy
   simp only [hsz]
   rw [h2, ← h1]
-  cases restrictTree keep resolve depth (mergeLazy resolve .anonymous trees) with
+  cases restrictTree keep resolve depth (mergeLazy keep resolve .anonymous trees) with
   | none => exact findEntryAux_empty _ _
   | some t => rfl
 

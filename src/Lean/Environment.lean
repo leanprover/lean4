@@ -2818,14 +2818,23 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   let withCache {α : Type} (t : ImportedConsts α) : BaseIO (ImportedConsts α) :=
     if leakEnv then pure t else ImportedConsts.withCache t
   let resolve := resolveImportedEntry (ConstTrie.findFirst? privTrees)
-  let privImported ← withCache <| ImportedConsts.mergeModuleTreesLazy privTrees resolve
+  -- The exported modules contribute the same trees to both views unless one of them is imported
+  -- with `import all`, so the public view can then share the merged nodes of the private one.
+  let shareViews := isModule && !modules.any fun mod => mod.isExported && mod.importAll
+  let exported := modules.map (·.isExported)
+  let keep := if shareViews then (exported.getD · false) else fun _ => true
+  let privImported ← withCache <| ImportedConsts.mergeModuleTreesLazy privTrees resolve keep
   let importedExtraConsts ← withCache <|
     ImportedConsts.mergeModuleTreesLazy <|
       irData.mapIdx fun modIdx data => (modIdx, data.extraConstTrie?.get!)
   let publicImported ←
     if !isModule then
       withCache .empty
-    else if modules.any fun mod => mod.isExported && mod.importAll then
+    else if shareViews then
+      -- Resolving against the private view is fine: head lookups only decide between declarations
+      -- that are equal apart from their module.
+      withCache <| privImported.restrictLazy keep resolve
+    else
       let mut publicTrees := #[]
       for h : modIdx in *...modules.size do
         let mod := modules[modIdx]
@@ -2834,12 +2843,6 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
             publicTrees := publicTrees.push (modIdx, data.constTrie?.get!)
       withCache <| ImportedConsts.mergeModuleTreesLazy publicTrees
         (resolveImportedEntry (ConstTrie.findFirst? publicTrees))
-    else
-      -- The exported modules contribute the same trees to both views, so the public view can share
-      -- the merged nodes of the private one. Resolving against the private view is fine: head
-      -- lookups only decide between declarations that are equal apart from their module.
-      let exported := modules.map (·.isExported)
-      withCache <| privImported.restrictLazy (exported.getD · false) resolve
 
   let exts ← mkInitialExtensionStates
   let privateBase : Kernel.Environment := {

@@ -22,25 +22,32 @@ def allNames := (mod₀ ++ mod₁ ++ mod₂ ++ mod₃ ++ #[`missing, `a.missing,
 /-- Picks the entry of the last module to make the choice among duplicates observable. -/
 def resolve (es : Array (Nat × Nat)) : Option (Nat × Nat) := es.back?
 
-def full := ImportedConsts.mergeModuleTreesLazy trees resolve
-
 def check (keep : Nat → Bool) (depth : Nat) : Bool :=
+  -- the tree to restrict has to be built for the same `keep`
+  let full := ImportedConsts.mergeModuleTreesLazy trees resolve keep
   let restricted := full.restrictLazy keep resolve depth
   let expected := ImportedConsts.mergeModuleTreesLazy (trees.filter (keep ·.1)) resolve
   allNames.all (fun n => restricted.findEntry? n == expected.findEntry? n) &&
-    restricted.toArray == expected.toArray
+    restricted.toArray == expected.toArray &&
+    -- the tree itself is unaffected by `keep`
+    full.toArray == (ImportedConsts.mergeModuleTreesLazy trees resolve).toArray
 
 def subsets : List (Nat → Bool) :=
   (List.range 16).map fun mask i => mask >>> i % 2 == 1
 
 #guard subsets.all fun keep => (List.range 6).all fun depth => check keep depth
-
--- forcing the full tree first makes no difference
-#guard allNames.all fun n => (full.findEntry? n).isSome == (trees.any (·.2.find? n |>.isSome))
 #guard subsets.all fun keep => check keep 32
 
+def full := ImportedConsts.mergeModuleTreesLazy trees resolve
+
+#guard allNames.all fun n => (full.findEntry? n).isSome == (trees.any (·.2.find? n |>.isSome))
+
+/-- The restriction of a tree built for `keep`. -/
+def restricted (keep : Nat → Bool) :=
+  (ImportedConsts.mergeModuleTreesLazy trees resolve keep).restrictLazy keep resolve
+
 -- a name of a dropped module is not found
-#guard ((full.restrictLazy (· != 0) resolve).find? `p).isNone
-#guard ((full.restrictLazy (· != 0) resolve).findEntry? `a) == some (1, 1)
+#guard ((restricted (· != 0)).find? `p).isNone
+#guard ((restricted (· != 0)).findEntry? `a) == some (1, 1)
 #guard (full.findEntry? `a) == some (1, 1)
-#guard ((full.restrictLazy (· == 0) resolve).findEntry? `a) == some (0, 0)
+#guard ((restricted (· == 0)).findEntry? `a) == some (0, 0)

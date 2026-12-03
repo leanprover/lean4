@@ -69,6 +69,11 @@ example (h1 : ∀ x, R x x) (h2 : ¬R a a) : False := by
 example (h0 : a = b) (h1 : ∀ x, P x → Q x) (h2 : P b) (h3 : ¬Q a) : False := by
   bv_decide +epr +uf
 
+-- A sort without an element that occurs in the facts.
+example {β : Type} [Nonempty β] (S : α → β → Prop) (h1 : ∀ x y, S x y → P x) (h2 : ∀ x y, S x y)
+    (h3 : ¬P a) : False := by
+  bv_decide +epr +uf
+
 end Unsat
 
 section Sat

@@ -51,13 +51,43 @@ theorem toBvAux_lt_ofNatLT_length_of_mem {w : Nat} {elems : List α}
 
 /--
 This is the bound used for the BitVec representation of each sort element to achieve a basic, sound
-encoding. Every element is bound by the overall size of its sort.
+encoding. Every element is bound by the overall size `n` of its sort.
 -/
-public theorem toBvAux_lt_ofNat_length_of_mem {α : Type u} {w : Nat} {elems : List α}
-    (h : elems.length < 2 ^ w) {x : α} (hx : x ∈ elems) :
-    toBvAux elems x < BitVec.ofNat w elems.length := by
+public theorem toBvAux_lt_ofNat_length_of_mem {α : Type u} {w : Nat} {elems : List α} {n : Nat}
+    (h : elems.length < 2 ^ w) (hn : elems.length = n) {x : α} (hx : x ∈ elems) :
+    toBvAux elems x < BitVec.ofNat w n := by
+  subst hn
   have := toBvAux_lt_ofNatLT_length_of_mem h hx
   simpa [BitVec.ofNatLT_eq_ofNat] using this
+
+public theorem length_append_eq {α : Type u} (l₁ l₂ : List α) {n₁ n₂ n : Nat}
+    (h₁ : l₁.length = n₁) (h₂ : l₂.length = n₂) (h : n₁ + n₂ = n) :
+    (List.append l₁ l₂).length = n := by
+  subst h₁ h₂ h
+  simp
+
+public theorem length_lt_of_length_eq {α : Type u} {l : List α} {n w : Nat} (hl : l.length = n)
+    (h : n < 2 ^ w) : l.length < 2 ^ w :=
+  hl ▸ h
+
+public theorem mem_append_left' {α : Type u} (l₁ l₂ : List α) (x : α) (h : x ∈ l₁) :
+    x ∈ List.append l₁ l₂ :=
+  List.mem_append_left l₂ h
+
+public theorem mem_append_right' {α : Type u} (l₁ l₂ : List α) (x : α) (h : x ∈ l₂) :
+    x ∈ List.append l₁ l₂ :=
+  List.mem_append_right l₁ h
+
+public theorem getElem?_append_left' {α : Type u} (l₁ l₂ : List α) (i : Nat) (x : α)
+    (h : l₁[i]? = some x) : (List.append l₁ l₂)[i]? = some x := by
+  obtain ⟨hi, _⟩ := List.getElem?_eq_some_iff.mp h
+  simpa [List.getElem?_append_left hi] using h
+
+public theorem getElem?_append_right' {α : Type u} (l₁ l₂ : List α) (n i k : Nat) (x : α)
+    (hn : l₁.length = n) (hk : n + i = k) (h : l₂[i]? = some x) :
+    (List.append l₁ l₂)[k]? = some x := by
+  subst hn hk
+  simpa [List.getElem?_append_right] using h
 
 /--
 `v` is the encoding of an element of `elems`.
@@ -75,10 +105,9 @@ The encodings of the elements of a sort with elements `elems` of size `n` are be
 public theorem ult_of_inImage {α : Type u} {w : Nat} (elems : List α) (h : elems.length < 2 ^ w)
     (n : Nat) (hn : elems.length = n) (v : BitVec w) (hv : InImage elems v) :
     v.ult (BitVec.ofNat w n) = true := by
-  subst hn
   let ⟨x, hx, heq⟩ := hv
   subst heq
-  have := toBvAux_lt_ofNat_length_of_mem h hx
+  have := toBvAux_lt_ofNat_length_of_mem h hn hx
   simpa [BitVec.lt_def, BitVec.ult] using this
 
 open Classical in
@@ -92,9 +121,10 @@ Paradox style symmetry breaking by saying:
 ...
 ```
 -/
-public theorem toBvAux_le_ofNat_of_getElem_eq {α : Type u} {w : Nat} {elems : List α}
-    (h : elems.length < 2 ^ w) {x : α} {i : Nat} (hi : i < elems.length) (hx : elems[i] = x) :
+public theorem toBvAux_le_ofNat_of_getElem?_eq_some {α : Type u} {w : Nat} {elems : List α}
+    (h : elems.length < 2 ^ w) {x : α} {i : Nat} (hx : elems[i]? = some x) :
     toBvAux elems x ≤ BitVec.ofNat w i := by
+  obtain ⟨hi, hx⟩ := List.getElem?_eq_some_iff.mp hx
   have hi' : i < 2 ^ w := Nat.lt_trans hi h
   simp only [BitVec.le_def, toNat_toBvAux h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi']
   subst hx
@@ -112,8 +142,9 @@ member can have the BitVec representation `i`.
 -/
 public theorem toBvAux_ne_of_toBvAux_lt {α : Type u} {w : Nat} {elems : List α}
     (h : elems.length < 2 ^ w)
-    {x : α} {i : Nat} (hi : i < elems.length) (hx : elems[i] = x) (y : α) :
+    {x : α} {i : Nat} (hx : elems[i]? = some x) (y : α) :
     toBvAux elems x < BitVec.ofNat w i → toBvAux elems y ≠ BitVec.ofNat w i := by
+  obtain ⟨hi, hx⟩ := List.getElem?_eq_some_iff.mp hx
   intro h1 h2
   have hi' : i < 2 ^ w := Nat.lt_trans hi h
   simp only [BitVec.lt_def, ← BitVec.toNat_inj, toNat_toBvAux h, BitVec.toNat_ofNat,

@@ -41,7 +41,13 @@ private def buildBijection? (isCtor : Bool) (structName : Name) (us : List Level
   -- Inverting a class would replace a local instance by a plain variable.
   if isClass env structName then return none
   let some ctorVal := getNonRecStructureCtor? env structName | return none
-  if ctorVal.numFields ≠ 1 then return none
+  if ctorVal.numFields ≠ 1 || ctorVal.numParams ≠ params.size then return none
+  -- In a proposition with a data field, the projection would turn a proof into data, which the
+  -- kernel rejects.
+  if ← isProp (mkAppN (.const structName us) params) then
+    let .forallE _ fieldType _ _ ← whnfD (← instantiateForall (← inferType (mkConst ctorVal.name us)) params)
+      | return none
+    unless ← isProp fieldType do return none
   return some { isCtor, ctorVal, us, params }
 
 structure BijectionWrappedFVar where

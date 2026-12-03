@@ -449,3 +449,23 @@ example {α} [OfNat α 0] (a : α) (p : α → Prop) (hp : p 0)
   induction h with
   | single _ => exact hp
   | tail _ _ ih => exact ih
+
+-- A proposition with a data field is not inverted: the projection would turn a proof into data.
+inductive NE (α : Type) : Prop
+  | intro (val : α)
+
+inductive OnNE : NE Nat → Prop
+  | mk (h : NE Nat) : OnNE h
+  | zero : OnNE (NE.intro 0)
+
+theorem OnNE.myRec (_x : Nat) {motive : (n : NE Nat) → OnNE n → Prop} (h1 : ∀ n h, motive n h)
+    {n : NE Nat} (t : OnNE n) : motive n t := h1 n t
+
+/--
+error: Invalid target: Index in target's type is not a variable (consider using the `cases` tactic instead)
+  NE.intro x
+-/
+#guard_msgs in
+theorem onNE (x : Nat) (h : OnNE (NE.intro x)) : True := by
+  induction h using OnNE.myRec x with
+  | h1 n h => trivial

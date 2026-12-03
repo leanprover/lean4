@@ -201,14 +201,16 @@ private def findInterpDecl (env : Environment) (declName : Name) : Option (Decl 
   let modIdx? := env.getModuleIdxFor? declName
   (findInterpDeclAt env modIdx? declName).map (·, modIdx?.elim 0 (·.toNat + 1))
 
-/-- Finds a declaration of the module named `mod`, as recorded at a call site. -/
+/--
+Finds a declaration of the module named `mod`, as recorded at a call site. A module that is not
+imported is the current one; its name may have changed since the call site was compiled
+(`Environment.setMainModule`).
+-/
 @[export lean_ir_find_env_decl_in]
 private def findInterpDeclIn (env : Environment) (mod : Name) (declName : Name) : Option (Decl × Nat) :=
-  if mod == env.mainModule then
-    (findInterpDeclAt env none declName).map (·, 0)
-  else
-    (env.getModuleIdx? mod).bind fun modIdx =>
-      (findInterpDeclAt env (some modIdx) declName).map (·, modIdx.toNat + 1)
+  match env.getModuleIdx? mod with
+  | some modIdx => (findInterpDeclAt env (some modIdx) declName).map (·, modIdx.toNat + 1)
+  | none => (findInterpDeclAt env none declName).map (·, 0)
 
 /-- Finds the boxed version of a declaration of the given module, if any. -/
 @[export lean_ir_find_env_decl_boxed_at]

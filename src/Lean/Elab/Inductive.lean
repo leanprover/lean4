@@ -36,6 +36,8 @@ private def inductiveSyntaxToView (modifiers : Modifiers) (decl : Syntax) (isCoi
     if modifiers.isMeta then
       modifyEnv (markMeta · declName)
     addDeclarationRangesForBuiltin declName modifiers.stx decl
+    Term.addDeclInfo (mkNullNode #[modifiers.stx, decl])
+      { declName, headerRef := decl, isPublic := !isPrivateName declName }
     /-
       Relates to issue
       https://github.com/leanprover/lean4/issues/10503

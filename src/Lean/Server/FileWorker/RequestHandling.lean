@@ -399,7 +399,7 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
     /--
     Waits for the info trees of all commands. The info trees are partial: they contain holes for
     asynchronous elaboration, for example of proofs, and we do not wait for these holes.
-    `DeclValueInfo` nodes are outside of the holes.
+    `DeclInfo` nodes are outside of the holes.
     -/
     waitPartialInfoTrees (initSnap : Language.Lean.InitialSnapshot) :
         Task (Array (PersistentArray Elab.InfoTree)) :=
@@ -486,12 +486,13 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
 
     addProofRanges (text : FileMap) (tree : Elab.InfoTree) : StateT (Array FoldingRange) RequestM Unit :=
       tree.foldInfoM (init := ()) fun _ info _ => do
-        let .ofCustomInfo { stx, value } := info | return
-        let some { headerRef, isProof := true, .. } := value.get? Elab.Term.DeclValueInfo | return
+        let .ofCustomInfo { value, .. } := info | return
+        let some { headerRef, valueRef? := some valueRef, isProof := true, .. } :=
+          value.get? Elab.Term.DeclInfo | return
         -- Starting at the end of the header lets folding hide the full proof, even if it starts
         -- on a new line
         addRange text FoldingRangeKind.proof (headerRef.getTailPos? (canonicalOnly := true))
-          (stx.getTailPos? (canonicalOnly := true))
+          (valueRef.getTailPos? (canonicalOnly := true))
 
     addRangeFromSyntax (text : FileMap) kind stx := addRange text kind stx.getPos? stx.getTailPos?
 

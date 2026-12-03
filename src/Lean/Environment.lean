@@ -2822,8 +2822,9 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   -- with `import all`, so the public view can then share the merged nodes of the private one.
   let shareViews := isModule && !modules.any fun mod => mod.isExported && mod.importAll
   let exported := modules.map (·.isExported)
-  let keep := if shareViews then (exported.getD · false) else fun _ => true
-  let privImported ← withCache <| ImportedConsts.mergeModuleTreesLazy privTrees resolve keep
+  let keep := (exported.getD · false)
+  let privImported ← withCache <|
+    ImportedConsts.mergeModuleTreesLazy privTrees resolve (if shareViews then some keep else none)
   let importedExtraConsts ← withCache <|
     ImportedConsts.mergeModuleTreesLazy <|
       irData.mapIdx fun modIdx data => (modIdx, data.extraConstTrie?.get!)

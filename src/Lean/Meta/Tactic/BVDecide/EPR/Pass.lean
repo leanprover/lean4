@@ -434,8 +434,7 @@ def detectAndEncode (g : MVarId) (hyps : Array Hyp) (symBreak : Elab.Tactic.BVDe
     Sym.SymM (Option (Array Hyp × EprBvProblem)) := g.withContext do
   let { problem, remainingHyps } ← detectEprProblem hyps
   if problem.groundFacts.isEmpty && problem.quantifiedFacts.isEmpty then return none
-  -- Sort inference does not support functions yet.
-  let problem ← if problem.funInfo.isEmpty then problem.inferSorts else pure problem
+  let problem ← problem.inferSorts
   traceProblem problem
   let bvProblem ← epr2BitVec problem g symBreak
   return some (remainingHyps, bvProblem)

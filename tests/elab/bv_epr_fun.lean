@@ -1,7 +1,8 @@
 import Std.Tactic.BVDecide
 
 /-!
-Tests for the detection of functions between sorts in `bv_decide +epr`.
+Tests for functions between sorts in `bv_decide +epr`: their detection and how they connect sorts
+during sort inference.
 -/
 
 set_option trace.Meta.Tactic.bv.epr true
@@ -12,13 +13,13 @@ set_option trace.Meta.Tactic.bv.epr true
 error: EPR functions are not supported yet: [f, g]
 ---
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : α with elements [a]
-  [Meta.Tactic.bv.epr] sort 1 : β with elements [b]
-  [Meta.Tactic.bv.epr] predicate P over [(1, β)]
-  [Meta.Tactic.bv.epr] function f over [(0, α)] to (1, β)
-  [Meta.Tactic.bv.epr] function g over [(1, β)] to (0, α)
+  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
+  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
+  [Meta.Tactic.bv.epr] predicate P over [(0, β)]
+  [Meta.Tactic.bv.epr] function f over [(1, α)] to (0, β)
+  [Meta.Tactic.bv.epr] function g over [(0, β)] to (1, α)
   [Meta.Tactic.bv.epr] ground fact: ¬P (f (g b))
-  [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (x : α), P (f x)
+  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), P (f x)
 -/
 #guard_msgs (error, trace, drop warning) in
 example (α β : Type) (a : α) (b : β) (f : α → β) (g : β → α) (unused : α → α) (P : β → Prop)
@@ -51,5 +52,45 @@ trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
 -/
 #guard_msgs (error, trace, drop warning) in
 example (α : Type) (a b : α) (f : α → α → α) (h1 : ∀ x, f x a = x) (h2 : f b a ≠ b) : False := by
+  bv_normalize +epr
+  sorry
+
+-- `f` connects the classes of `a` and `b` without merging them, so `α` is split into two sorts.
+/--
+error: EPR functions are not supported yet: [f]
+---
+trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
+  [Meta.Tactic.bv.epr] sort 0 : α with elements [a]
+  [Meta.Tactic.bv.epr] sort 5 : α with elements [b]
+  [Meta.Tactic.bv.epr] predicate P over [(0, α)]
+  [Meta.Tactic.bv.epr] predicate Q over [(5, α)]
+  [Meta.Tactic.bv.epr] function f over [(0, α)] to (5, α)
+  [Meta.Tactic.bv.epr] ground fact: f a = b
+  [Meta.Tactic.bv.epr] ground fact: P a
+  [Meta.Tactic.bv.epr] ground fact: Q b
+-/
+#guard_msgs (error, trace, drop warning) in
+example (α : Type) (a b : α) (f : α → α) (P Q : α → Prop) (h1 : f a = b) (h2 : P a) (h3 : Q b) :
+    False := by
+  bv_normalize +epr
+  sorry
+
+-- A naked quantified variable in a positive equality with a function application prevents
+-- splitting.
+/--
+error: EPR functions are not supported yet: [f]
+---
+trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
+  [Meta.Tactic.bv.epr] sort 0 : α with elements [a, b]
+  [Meta.Tactic.bv.epr] predicate P over [(0, α)]
+  [Meta.Tactic.bv.epr] predicate Q over [(0, α)]
+  [Meta.Tactic.bv.epr] function f over [(0, α)] to (0, α)
+  [Meta.Tactic.bv.epr] ground fact: P a
+  [Meta.Tactic.bv.epr] ground fact: Q b
+  [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (x : α), f x = x
+-/
+#guard_msgs (error, trace, drop warning) in
+example (α : Type) (a b : α) (f : α → α) (P Q : α → Prop) (h1 : ∀ x, f x = x) (h2 : P a)
+    (h3 : Q b) : False := by
   bv_normalize +epr
   sorry

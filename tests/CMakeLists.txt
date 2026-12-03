@@ -41,7 +41,12 @@ string(APPEND TEST_VARS " CXX='${CMAKE_CXX_COMPILER} ${LEANC_OPTS}'")
 
 # For tests that compile runtime OpenSSL sources into their own program.
 if(OPENSSL_INCLUDE_DIR)
-  set(OPENSSL_TEST_FLAGS "-I${OPENSSL_INCLUDE_DIR} ${OPENSSL_LIBRARIES_STR}")
+  if(CMAKE_SYSTEM_NAME MATCHES "Windows")
+    # MSYS2's include directory also holds the C headers, which must come after libc++'s, as in the build.
+    set(OPENSSL_TEST_FLAGS "-idirafter ${OPENSSL_INCLUDE_DIR} ${OPENSSL_LIBRARIES_STR}")
+  else()
+    set(OPENSSL_TEST_FLAGS "-I${OPENSSL_INCLUDE_DIR} ${OPENSSL_LIBRARIES_STR}")
+  endif()
   if(LEAN_STANDALONE)
     string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_STANDALONE")
   endif()

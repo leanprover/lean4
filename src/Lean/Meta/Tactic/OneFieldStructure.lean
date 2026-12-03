@@ -55,8 +55,9 @@ structure BijectionWrappedFVar where
   bijectionsInsideOut : List Bijection
 
 /--
-Parses a tower of one-field-structure constructor and projection applications around an fvar
-into a `BijectionWrappedFVar` object or returns `none` if parsing fails.
+Parses a bijection chain around an fvar into a `BijectionWrappedFVar` object or returns `none` if
+parsing fails. A bijection chain is a chain of one-field-structure constructor and projection
+applications.
 -/
 partial def bijectionWrappedFVar? (e : Expr) (outer : List Bijection := []) :
     MetaM (Option BijectionWrappedFVar) := do

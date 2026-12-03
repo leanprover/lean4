@@ -1135,7 +1135,8 @@ simplified if the constructor's and the projection's parameters are merely defin
 def invertBijection (b : Bijection) (mvarId : MVarId) (x : FVarId) :
     MetaM (Option Result) := do
   let yInTermsOfX ← b.mkApp (mkFVar x)
-  -- The type of `b x` depends on the params only, not on `x`.
+  -- The type of `b x` contains `x` only if the params contain `x`. Then `reparametrize` returns
+  -- `none`.
   withLocalDeclD (← x.getUserName) (← inferType yInTermsOfX) fun y => do
     let xInTermsOfY ← b.inv.mkApp y
     -- A projection `⟨y⟩.f` may be spelled with the projection function or as `Expr.proj`.
@@ -1189,24 +1190,25 @@ def makeTargetsFVars (elimInfo : ElimInfo) (targets : Array Expr)
   let mut wrappedFVars : Array (Option BijectionWrappedFVar) := #[]
   for h : i in *...allTargets.size do
     let target := allTargets[i]
-    let some tower ← mvarId.withContext (bijectionWrappedFVarForInduction? target)
+    let some wrapped ← mvarId.withContext (bijectionWrappedFVarForInduction? target)
       | wrappedFVars := wrappedFVars.push none; continue
     -- Two targets over the same variable can never become independent variables.
     -- Duplicate plain variables are left to `checkInductionTargets`.
-    if let some j := wrappedFVars.findIdx? (·.any (·.fvarId == tower.fvarId)) then
-      unless tower.bijectionsInsideOut.isEmpty && wrappedFVars[j]!.any (·.bijectionsInsideOut.isEmpty) do
+    if let some j := wrappedFVars.findIdx? (·.any (·.fvarId == wrapped.fvarId)) then
+      unless wrapped.bijectionsInsideOut.isEmpty &&
+          wrappedFVars[j]!.any (·.bijectionsInsideOut.isEmpty) do
         mvarId.withContext do
-          throwError "Invalid target: The variable `{mkFVar tower.fvarId}` occurs in more than one \
+          throwError "Invalid target: The variable `{mkFVar wrapped.fvarId}` occurs in more than one \
             target (or index), consider using the `cases` tactic instead{indentExpr allTargets[j]!}{indentExpr target}"
-    wrappedFVars := wrappedFVars.push (some tower)
+    wrappedFVars := wrappedFVars.push (some wrapped)
   for i in *...wrappedFVars.size do
-    let some tower := wrappedFVars[i]! | continue
-    -- A partially inverted tower is still not a variable; undo it so that errors show the target
-    -- as written.
+    let some wrapped := wrappedFVars[i]! | continue
+    -- A partially inverted bijection-wrapped fvar is still not a variable; undo it so that errors
+    -- show the target as written.
     let (savedS, savedWrappedFVars, savedMCtx) := (s, wrappedFVars, ← getMCtx)
-    let mut x := tower.fvarId
-    for k in *...tower.bijectionsInsideOut.length do
-      -- `wrappedFVars` is transported after every step, so the current tower has to be re-read.
+    let mut x := wrapped.fvarId
+    for k in *...wrapped.bijectionsInsideOut.length do
+      -- `wrappedFVars` is transported after every step, so the current one has to be re-read.
       let some bijection := wrappedFVars[i]!.bind (·.bijectionsInsideOut[k]?) | break
       let some r ← s.mvarId.withContext (invertBijection bijection s.mvarId x) | do
         s := savedS

@@ -53,6 +53,16 @@ public def Environment.getModulePackageByIdx? (env : Environment) (idx : ModuleI
   modPkgExt.setState env pkg?
 
 /--
+Like {lit}`getSymbolStem` for a constant of the given imported module, or of the current one.
+-/
+public def getSymbolStemAt (env : Environment) (modIdx? : Option ModuleIdx) (declName : Name) : String :=
+  let pkg? :=
+    match modIdx? with
+    | some idx => env.getModulePackageByIdx? idx
+    | none => env.getModulePackage?
+  declName.mangle (mkPackageSymbolPrefix pkg?)
+
+/--
 Returns the standard base of the native symbol for the compiled constant {lean}`declName`.
 
 For many constants, this is the full symbol. However, initializers have an additional prefix
@@ -60,10 +70,5 @@ For many constants, this is the full symbol. However, initializers have an addit
 (see {name}`mkMangledBoxedName`). Furthermore, some constants do not use this stem at all
 (e.g., {lit}`main` and definitions with {lit}`@[export]`).
 -/
-@[export lean_get_symbol_stem]
 public def getSymbolStem (env : Environment) (declName : Name) : String :=
-  let pkg? :=
-    match env.getModuleIdxFor? declName with
-    | some idx => env.getModulePackageByIdx? idx
-    | none => env.getModulePackage?
-  declName.mangle (mkPackageSymbolPrefix pkg?)
+  getSymbolStemAt env (env.getModuleIdxFor? declName) declName

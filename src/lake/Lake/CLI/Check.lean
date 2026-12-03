@@ -201,7 +201,7 @@ structure SandboxArgs where
   system. Seatbelt has no tmpfs and denies reading them instead.
   -/
   tmpfsPaths : Array System.FilePath
-  /-- Whether the child gets a network at all. Neither sandbox narrows one to particular ports. -/
+  /-- Whether the child gets a network at all. -/
   network : Bool := false
   /--
   Different working directory for the sandboxed process to operate in.
@@ -308,7 +308,7 @@ Mounts apply in order, so `readablePaths` binds back what the run does need on t
 Only the paths in `writablePaths` are writable, and the network is a namespace rather than a filter:
 a run either has one or has none at all.
 -/
-def buildSandboxArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
+def buildBwrapArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
     (projectDir : System.FilePath) : Array String :=
   let args := #[
     "--ro-bind", "/", "/",
@@ -349,7 +349,7 @@ def seatbeltExe : System.FilePath := "/usr/bin/sandbox-exec"
 
 /--
 The directories that the Seatbelt profile makes unreadable: the home directories, other volumes and
-the temporary directories. They correspond to the `tmpfs` covers of `buildSandboxArgs`.
+the temporary directories. They correspond to the `tmpfs` covers of `buildBwrapArgs`.
 -/
 def seatbeltHiddenPaths : Array System.FilePath :=
   #["/Users", "/Volumes", "/private/var/root", "/private/tmp", "/private/var/folders"]
@@ -363,19 +363,30 @@ partial def properAncestors (path : System.FilePath) : Array System.FilePath :=
 /--
 The fixed part of the Seatbelt profile.
 
-Seatbelt has no namespaces, so the profile restricts signals and process information to processes
-in the sandbox and, of the system services, allows only the lookup of user information. All files
-are readable at this point except for device nodes other than the data sinks and sources; in
-particular, the terminal is not accessible. The list of readable kernel parameters follows the
-profile of Chromium and the profiles derived from it.
+It sets up a basic sandbox that limits the process to:
+- spawning child processes
+- reading and executing everything except /dev. Certain basic /dev subsystems like /dev/null may
+  still be accessed
+- other basic system functionalities like common `sysctl`s etc.
+
+Most notably it:
+- completely blocks write access except for /dev/null
+- doesn't allow network access
 -/
 def seatbeltBaseProfile : String := r#"(version 1)
+; block everything by default
 (deny default)
+; allow spawning child processes
 (allow process-fork)
+; allow sending signals within the sandbox
 (allow signal (target same-sandbox))
+ ; allow requesting process information within the sandbox
 (allow process-info* (target same-sandbox))
+ ; allow IPC via POSIX semaphores
 (allow ipc-posix-sem)
+; macOS standard library queries opendirectoryd at startup
 (allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))
+; allow access to harmless sysctl parameters, based on what Chromium allows
 (allow sysctl-read
   (sysctl-name "hw.activecpu")
   (sysctl-name "hw.busfrequency_compat")
@@ -425,14 +436,19 @@ def seatbeltBaseProfile : String := r#"(version 1)
   (sysctl-name-prefix "kern.proc.pgrp.")
   (sysctl-name-prefix "kern.proc.pid.")
   (sysctl-name-prefix "machdep.cpu."))
+; any file may be read, executed or used as a dylib
 (allow process-exec* file-read* file-map-executable)
+; /dev and children may not be read or used as a dylib
 (deny process-exec* file-read* file-map-executable (subpath "/dev"))
+; basic /dev subsystems may be read
 (allow file-read*
   (literal "/dev/null")
   (literal "/dev/zero")
   (literal "/dev/random")
   (literal "/dev/urandom"))
+; allow `stat` on `/dev` (not its subdirs)
 (allow file-read-metadata (literal "/dev"))
+; allow writing to /dev/null
 (allow file-write-data (literal "/dev/null"))
 "#
 
@@ -441,8 +457,11 @@ The part of the Seatbelt profile that gives access to the network, including the
 that resolve names and check certificates.
 -/
 def seatbeltNetworkProfile : String := r#"(allow network*)
+; allow creating kernel control sockets, relevant for Apple's networking library internals
 (allow system-socket (require-all (socket-domain AF_SYSTEM) (socket-protocol 2)))
+; allow network/routing related sysctls
 (allow sysctl-read (sysctl-name-prefix "net.routetable."))
+; allow communication with basic network related daemons
 (allow mach-lookup
   (global-name "com.apple.SystemConfiguration.DNSConfiguration")
   (global-name "com.apple.SystemConfiguration.configd")
@@ -453,7 +472,7 @@ def seatbeltNetworkProfile : String := r#"(allow network*)
 /--
 Builds the `sandbox-exec` command line.
 
-The profile denies everything by default and then allows the same accesses as `buildSandboxArgs`:
+The profile denies everything by default and then allows the same accesses as `buildBwrapArgs`:
 all files are readable except for `seatbeltHiddenPaths` and `tmpfsPaths`, on top of which
 `readablePaths` are readable again, only `writablePaths` are writable, and the network is all or
 nothing. As there is no fresh `/tmp`, `scratchDir` is writable in its place.
@@ -468,12 +487,14 @@ where
   param (path : System.FilePath) : StateM (Array String) String :=
     modifyGet fun params =>
       (s!"(param \"P{params.size}\")", params.push s!"-DP{params.size}={path}")
+
   /-- A rule for `paths`; none if there are no paths, because a rule without a filter is total. -/
   rule (action filter : String) (paths : Array System.FilePath) : StateM (Array String) String := do
     if paths.isEmpty then
       return ""
     let filters ← paths.mapM fun path => return s!"({filter} {← param path})"
     return s!"({action} {" ".intercalate filters.toList})\n"
+
   mkProfile : StateM (Array String) String := do
     let writable := spawnArgs.writablePaths.push scratchDir
     let readable := spawnArgs.readablePaths ++ writable
@@ -481,8 +502,7 @@ where
     -- The data volume also shows the hidden directories under its own mount point.
     let hidden := hidden ++ hidden.map fun path => ⟨"/System/Volumes/Data" ++ path.toString⟩
     -- Looking up a path needs the metadata of the directories on the way, hidden or not.
-    let traversed := (readable ++ spawnArgs.cwd.toArray).flatMap properAncestors
-      ++ spawnArgs.cwd.toArray
+    let traversed := (readable ++ spawnArgs.cwd.toArray).flatMap properAncestors ++ spawnArgs.cwd.toArray
     -- Later rules take precedence over earlier ones.
     let mut profile := seatbeltBaseProfile
     profile := profile ++ (← rule "deny process-exec* file-read* file-map-executable" "subpath" hidden)
@@ -511,7 +531,7 @@ def withSandboxSpawnArgs (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs →
   | .bwrap whichSandbox =>
     k {
       cmd := envBin
-      args := #["-i", whichSandbox] ++ buildSandboxArgs spawnArgs (← sandboxEnv spawnArgs) projectDir
+      args := #["-i", whichSandbox] ++ buildBwrapArgs spawnArgs (← sandboxEnv spawnArgs) projectDir
       cwd := projectDir
     }
   | .seatbelt whichSandbox =>
@@ -667,9 +687,14 @@ def safeResolveDeps : M Unit := step .resolveDependencies do
   }
 
 /-- Directories with state of the host system that a build does not need. -/
-def forbiddenPaths : Array System.FilePath :=
+def forbiddenPaths : IO (Array System.FilePath) := do
   -- On macOS, `/var` also contains files that `sh` and time zone lookups need.
-  if System.Platform.isOSX then #["/private/var/run", "/private/var/log"] else #["/run", "/var"]
+  if System.Platform.isOSX then
+    return #["/private/var/run", "/private/var/log"]
+  else if System.Platform.isLinux then
+    return #["/run", "/var"]
+  else
+    throw <| .userError "Unsupported operating system for sandboxing"
 
 /--
 Builds and exports the project in one sandboxed `lake` process, and returns the export.
@@ -692,7 +717,7 @@ def withSafeCheckExport (f : System.FilePath → M α) : M α := do
         envOverride := #[("LEAN_ABORT_ON_PANIC", some "1"), ("LAKE_CHECK_EXPORT", some "1")]
         readablePaths := #[projectDir, ← getLeanPrefix, ← getLakeHome]
         writablePaths := #[projectDir / ".lake"]
-        tmpfsPaths := forbiddenPaths
+        tmpfsPaths := ← forbiddenPaths
       }
       f path
 
@@ -715,7 +740,7 @@ def safeLakeBuild (kind : ModuleKind) (targets : Array Lean.Name) :
     envOverride := #[("LEAN_ABORT_ON_PANIC", some "1")]
     readablePaths := #[projectDir, ← getLeanPrefix, ← getLakeHome]
     writablePaths := #[dotLakeDir]
-    tmpfsPaths := forbiddenPaths
+    tmpfsPaths := ← forbiddenPaths
   }
 
 /-- Runs the bundled exporter in the sandbox, with the grants every export needs. -/
@@ -732,7 +757,7 @@ def withRunExporter (kind : ModuleKind) (args : Array String) (f : System.FilePa
         ("PATH", some (← read).binPath)]
       readablePaths := #[projectDir, projectDir / ".lake", ← getLeanPrefix, whichLean4Export]
       writablePaths := #[]
-      tmpfsPaths := forbiddenPaths
+      tmpfsPaths := ← forbiddenPaths
     }
     f exportPath
 
@@ -782,7 +807,7 @@ def runExternalKernel (kernelName : String) (kernelCommand : Array String)
       envOverride := #[("LEAN_ABORT_ON_PANIC", some "1")]
       readablePaths := #[configPath.toString, solutionPath.toString, kernelExe, ← getLeanPrefix]
       writablePaths := #[]
-      tmpfsPaths := forbiddenPaths
+      tmpfsPaths := ← forbiddenPaths
       cwd := some (← Std.Internal.UV.System.osTmpdir)
     }
     try
@@ -1098,7 +1123,6 @@ def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (js
         IO.eprintln s!"WARNING: Sandbox disabled, this run is not trustworthy."
       pure .noSandbox
     else if System.Platform.isOSX then
-      -- Not looked up on `PATH`: it is a part of the system, and anything else would not be it.
       unless ← seatbeltExe.pathExists do
         return .error (← cannotRun
           s!"`lake {cmd}` needs `{seatbeltExe}` to sandbox the code it checks, and it was not found.")

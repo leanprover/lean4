@@ -54,6 +54,11 @@ if(OPENSSL_INCLUDE_DIR)
     string(APPEND OPENSSL_TEST_FLAGS " -framework CoreFoundation -framework Security")
   elseif(CMAKE_SYSTEM_NAME MATCHES "Windows")
     string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_WINDOWS -lcrypt32 -lws2_32")
+    if(LEAN_STANDALONE)
+      # The bundled clang++ has no MinGW libraries of its own; `prepare-llvm-mingw.sh` copies them, and
+      # the static C++ runtime, into the stage's `lib`, which `leanc` links against.
+      string(APPEND OPENSSL_TEST_FLAGS " -L${CMAKE_BINARY_DIR}/lib ${LEAN_CXX_STDLIB} -lunwind")
+    endif()
   elseif(LEAN_STANDALONE)
     # The bundled clang++ links its own `libc++.so.1`, which the loader does not search.
     execute_process(COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libc++.so.1

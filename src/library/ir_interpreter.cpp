@@ -109,10 +109,11 @@ fun_id const & expr_fap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_ki
 array_ref<arg> const & expr_fap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::FAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
 fun_id const & expr_pap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<name>(e, 0); }
 array_ref<arg> const & expr_pap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::PAp); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
-/* The module declaring the callee of an `FAp`/`PAp`; the anonymous name in IR written without it. */
-name expr_app_mod(expr const & e) {
+/* The module declaring the callee of an `FAp`/`PAp` as a borrowed `Name`; the anonymous name in IR
+   written without it. */
+b_obj_res expr_app_mod(expr const & e) {
     lean_assert(expr_tag(e) == expr_kind::FAp || expr_tag(e) == expr_kind::PAp);
-    return lean_ctor_num_objs(e.raw()) > 2 ? cnstr_get_ref_t<name>(e, 2) : name();
+    return lean_ctor_num_objs(e.raw()) > 2 ? cnstr_get(e.raw(), 2) : box(0);
 }
 var_id const & expr_ap_fun(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<var_id>(e, 0); }
 array_ref<arg> const & expr_ap_args(expr const & e) { lean_assert(expr_tag(e) == expr_kind::Ap); return cnstr_get_ref_t<array_ref<arg>>(e, 1); }
@@ -201,11 +202,12 @@ typedef size_t decl_mod;
 
 extern "C" object * lean_ir_find_env_decl(object * env, object * n);
 extern "C" object * lean_ir_find_env_decl_in(object * env, object * mod, object * n);
-/* Finds `n`, declared in module `mod` if that is not anonymous. */
-option_ref<object_ref> find_ir_decl(elab_environment const & env, name const & mod, name const & n) {
-    if (mod.is_anonymous())
+/* Finds `n`, declared in the module named `mod` if that is not anonymous. */
+option_ref<object_ref> find_ir_decl(elab_environment const & env, b_obj_arg mod, name const & n) {
+    if (is_scalar(mod))
         return option_ref<object_ref>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
-    return option_ref<object_ref>(lean_ir_find_env_decl_in(env.to_obj_arg(), mod.to_obj_arg(), n.to_obj_arg()));
+    inc(mod);
+    return option_ref<object_ref>(lean_ir_find_env_decl_in(env.to_obj_arg(), mod, n.to_obj_arg()));
 }
 
 extern "C" object * lean_ir_find_env_decl_boxed_at(object * env, object * mod, object * n);
@@ -947,8 +949,8 @@ private:
     }
 
     /** \brief Return cached lookup result for given unmangled function name in the current binary. */
-    /* `mod` is the module declaring `fn` if known, else the anonymous name. */
-    const symbol_cache_entry& lookup_symbol(name const & fn, name const & mod = name()) {
+    /* `mod` is the name of the module declaring `fn` if known, else the anonymous name. */
+    const symbol_cache_entry& lookup_symbol(name const & fn, b_obj_arg mod = box(0)) {
         lean_object * k = fn.raw();
         if (lean_is_scalar(k) || !lean_is_persistent(k))
             return lookup_symbol_core(fn, mod);
@@ -963,7 +965,7 @@ private:
         return e;
     }
 
-    const symbol_cache_entry& lookup_symbol_core(name const & fn, name const & mod) {
+    const symbol_cache_entry& lookup_symbol_core(name const & fn, b_obj_arg mod) {
         auto e = m_symbol_cache.find(fn);
         if (e != m_symbol_cache.end()) {
             return e->second;
@@ -1020,7 +1022,7 @@ private:
     }
 
     /** \brief Retrieve Lean declaration and its module from elab_environment. */
-    std::pair<decl, decl_mod> get_decl(name const & fn, name const & mod = name()) {
+    std::pair<decl, decl_mod> get_decl(name const & fn, b_obj_arg mod = box(0)) {
         option_ref<object_ref> r = find_ir_decl(m_env, mod, fn);
         if (!r) {
             if (lean_is_meta_restricted())
@@ -1032,7 +1034,7 @@ private:
     }
 
     /** \brief Evaluate nullary function ("constant"). */
-    value load(name const & fn, name const & mod, type t) {
+    value load(name const & fn, b_obj_arg mod, type t) {
         auto cached_entry = m_constant_cache.find(fn);
         if (cached_entry != m_constant_cache.end()) {
             auto cached = cached_entry->second;
@@ -1133,7 +1135,7 @@ private:
         lean_unreachable();
     }
 
-    value call(name const & fn, name const & mod, array_ref<arg> const & args) {
+    value call(name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
         size_t old_size = m_arg_stack.size();
         value r;
         const symbol_cache_entry& e = lookup_symbol(fn, mod);
@@ -1274,7 +1276,7 @@ public:
         object * r;
         if (arity == 0) {
             type t = decl_type(e.m_decl);
-            r = box_t(load(fn, name(), t), t);
+            r = box_t(load(fn, box(0), t), t);
             if (!type_is_scalar(t)) {
                 inc(r);
             }

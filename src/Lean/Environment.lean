@@ -2821,7 +2821,9 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   -- The exported modules contribute the same trees to both views unless one of them is imported
   -- with `import all`, so the public view can then share the merged nodes of the private one.
   let shareViews := isModule && !modules.any fun mod => mod.isExported && mod.importAll
-  let exported := modules.map (·.isExported)
+  -- Modules without constants, such as those loaded only for their IR, make no difference.
+  let exported := modules.mapIdx fun modIdx mod =>
+    mod.isExported || privTrees[modIdx]?.all fun (_, t) => t.children.isEmpty && t.val?.isNone
   let keep := (exported.getD · false)
   let privImported ← withCache <|
     ImportedConsts.mergeModuleTreesLazy privTrees resolve (if shareViews then some keep else none)

@@ -60,9 +60,20 @@ Complete overview over the full Lean LSP API.
 The Lean language server requires all files for which it receives requests and notifications
 to be opened by a `textDocument/didOpen` notification first, i.e. for the language client
 to fully manage the contents of all files.
-It will discard notifications and error requests for closed files.
+It will discard notifications for closed files.
+Requests for closed files are errored with `ContentModified` (-32801), as VS Code does not display
+an error popup for this error code.
+Requests that the language server answers using the .ilean data (e.g. `textDocument/references`)
+instead yield an empty response for closed files.
 This is in violation with LSP, which leaves the possibility open for language servers to receive
-requests for open files, but this violation does not create problems with either VS Code or NeoVim.
+requests for files that are not open, but this violation does not create problems with either
+VS Code or NeoVim.
+
+When the file worker process of a file terminates unexpectedly, the language server errors all
+pending requests for the file with a Lean-specific error code: `WorkerExited` (-32901) if the file
+worker exited because of an uncaught exception, and `WorkerCrashed` (-32902) otherwise, e.g. after
+a stack overflow. It also emits a `$/lean/fileProgress` notification with the `fatalError` kind.
+The file worker is only restarted on the next `textDocument/didChange` notification for the file.
 -/
 def protocolOverview : Array MessageOverview := #[
   .notification {
@@ -78,7 +89,10 @@ def protocolOverview : Array MessageOverview := #[
     kinds := #[
       .standardViolation "The Lean language server currently ignores almost all standard client capabilities and expects clients to be sufficiently fully-featured.",
       .standardViolation "The `InitializeParams.rootUri?` field is not used by the language server - it instead uses the cwd of the language server process.",
-      .extendedParameterType #[``InitializeParams.initializationOptions?, ``InitializeParams.capabilities, ``ClientCapabilities.lean?]
+      .standardViolation "If the first message of the client is not an `initialize` request, the language server exits with exit code 1 instead of responding to requests with `ServerNotInitialized` (-32002) and dropping notifications.",
+      .extendedParameterAndResponseType
+        #[``InitializeParams.initializationOptions?, ``InitializeParams.capabilities, ``ClientCapabilities.lean?]
+        #[``InitializeResult.capabilities, ``ServerCapabilities.experimental?]
     ]
     parameterType := InitializeParams
     responseType := InitializeResult
@@ -109,7 +123,7 @@ def protocolOverview : Array MessageOverview := #[
   .request {
     method := "client/registerCapability"
     direction := .serverToClient
-    kinds := #[.standard]
+    kinds := #[.standardViolation "Emitted regardless of whether the client sets `workspace.didChangeWatchedFiles.dynamicRegistration` in its capabilities."]
     parameterType := NestedType #[Option RegistrationParams, DidChangeWatchedFilesRegistrationOptions]
     responseType := Option Empty
     description := "Emitted by the language server after receiving the `initialized` notification to register file watchers for `.lean` and `.ilean` files using the `workspace/didChangeWatchedFiles` registration."
@@ -161,7 +175,7 @@ def protocolOverview : Array MessageOverview := #[
     direction := .serverToClient
     kinds := #[.leanSpecificMethod]
     parameterType := LeanFileProgressParams
-    description := "Emitted by the language server whenever the elaboration progress of a file changes."
+    description := "Emitted by the language server whenever the elaboration progress of a file changes. The `fatalError` kind signals that a fatal error prevents the processing of the rest of the file, e.g. an error in the header of the file or a crash of the file worker."
   },
   .request {
     method := "textDocument/completion"
@@ -182,7 +196,7 @@ def protocolOverview : Array MessageOverview := #[
   .request {
     method := "textDocument/codeAction"
     direction := .clientToServer
-    kinds := #[.standard]
+    kinds := #[.extendedResponseType #[``CodeAction.edit?, ``TextEdit.leanExtSnippet?]]
     parameterType := CodeActionParams
     responseType := Array CodeAction
     description := "Emitted in VS Code when code actions are triggered, e.g. automatically while typing, moving the text cursor or when hovering over a diagnostic."
@@ -190,7 +204,7 @@ def protocolOverview : Array MessageOverview := #[
   .request {
     method := "codeAction/resolve"
     direction := .clientToServer
-    kinds := #[.standard]
+    kinds := #[.extendedParameterAndResponseType #[``CodeAction.edit?, ``TextEdit.leanExtSnippet?] #[``CodeAction.edit?, ``TextEdit.leanExtSnippet?]]
     parameterType := CodeAction
     responseType := CodeAction
     description := "Emitted in VS Code when a code action in the light bulb menu is selected."
@@ -244,6 +258,14 @@ def protocolOverview : Array MessageOverview := #[
     description := "Emitted in VS Code when a file is first opened or when it is changed. The language server defines this handler to override the default document color handler of VS Code with an empty one."
   },
   .request {
+    method := "textDocument/formatting"
+    direction := .clientToServer
+    kinds := #[.standardViolation "The language server ignores the `options` field of `DocumentFormattingParams`, i.e. the `FormattingOptions` of the client like the tab size."]
+    parameterType := DocumentFormattingParams
+    responseType := Option (Array TextEdit)
+    description := "Emitted in VS Code when 'Format Document' is run, e.g. from the context menu or when saving a file with `editor.formatOnSave` enabled. The language server waits until the file has been fully elaborated. It responds with a single edit that replaces the full file, or with `null` if the file cannot be formatted, e.g. because it contains parse errors."
+  },
+  .request {
     method := "textDocument/semanticTokens/range"
     direction := .clientToServer
     kinds := #[.standard]
@@ -262,7 +284,7 @@ def protocolOverview : Array MessageOverview := #[
   .request {
     method := "workspace/semanticTokens/refresh"
     direction := .serverToClient
-    kinds := #[.standard]
+    kinds := #[.standardViolation "Emitted regardless of whether the client sets `workspace.semanticTokens.refreshSupport` in its capabilities."]
     parameterType := Option Empty
     responseType := Option Empty
     description := "Emitted by the language server to request another `textDocument/semanticTokens/full` request from the client."
@@ -278,7 +300,7 @@ def protocolOverview : Array MessageOverview := #[
   .request {
     method := "workspace/inlayHint/refresh"
     direction := .serverToClient
-    kinds := #[.standard]
+    kinds := #[.standardViolation "Emitted regardless of whether the client sets `workspace.inlayHint.refreshSupport` in its capabilities."]
     parameterType := Option Empty
     responseType := Option Empty
     description := "Emitted by the language server to request another `textDocument/inlayHint` request from the client."
@@ -289,7 +311,7 @@ def protocolOverview : Array MessageOverview := #[
     kinds := #[.standard]
     parameterType := DefinitionParams
     responseType := Array LocationLink
-    description := "Emitted in VS Code when clicking 'Go to Definition' in the context menu or using Ctrl+Click."
+    description := "Emitted in VS Code when clicking 'Go to Definition' in the context menu or using Ctrl+Click. If the file worker only finds fallback locations, the language server may instead respond with an `Array Location` that it obtains from the .ilean data."
   },
   .request {
     method := "textDocument/declaration"
@@ -297,7 +319,7 @@ def protocolOverview : Array MessageOverview := #[
     kinds := #[.standard]
     parameterType := DefinitionParams
     responseType := Array LocationLink
-    description := "Emitted in VS Code when clicking 'Go to Declaration' in the context menu."
+    description := "Emitted in VS Code when clicking 'Go to Declaration' in the context menu. If the file worker only finds fallback locations, the language server may instead respond with an `Array Location` that it obtains from the .ilean data."
   },
   .request {
     method := "textDocument/typeDefinition"
@@ -305,7 +327,7 @@ def protocolOverview : Array MessageOverview := #[
     kinds := #[.standard]
     parameterType := DefinitionParams
     responseType := Array LocationLink
-    description := "Emitted in VS Code when clicking 'Go to Type Definition' in the context menu."
+    description := "Emitted in VS Code when clicking 'Go to Type Definition' in the context menu. If the file worker only finds fallback locations, the language server may instead respond with an `Array Location` that it obtains from the .ilean data."
   },
   .request {
     method := "textDocument/references"
@@ -417,7 +439,7 @@ def protocolOverview : Array MessageOverview := #[
     kinds := #[.leanSpecificMethod]
     parameterType := WaitForILeansParams
     responseType := WaitForILeans
-    description := "Not used in the editor. Emitted in interactive tests to wait for all .ileans in the project and the .ilean of the given file to be loaded."
+    description := "Not used in the editor. Emitted in interactive tests to wait for all .ileans in the project to be loaded. If `uri?` and `version?` are given, it also waits for the .ilean of that version of the given file to be loaded."
   },
   .request {
     method := "$/lean/rpc/connect"
@@ -447,7 +469,7 @@ def protocolOverview : Array MessageOverview := #[
     kinds := #[.leanSpecificMethod]
     parameterType := RpcCallParams
     responseType := Json
-    description := "Emitted in VS Code when an RPC method is called. `RpcCallParams.method` and `RpcCallParams.params` can be any of the builtin `.rpcRequest`s described in this overview or any custom RPC methods tagged with `@[server_rpc_method]` that can be set up for use in the widget system."
+    description := "Emitted in VS Code when an RPC method is called. `RpcCallParams.method` and `RpcCallParams.params` can be any of the builtin `.rpcRequest`s described in this overview or any custom RPC methods tagged with `@[server_rpc_method]` that can be set up for use in the widget system. If the RPC session of `RpcCallParams.sessionId` does not exist, e.g. because the file worker was restarted, the language server responds with the Lean-specific error code `RpcNeedsReconnect` (-32900), and the client must set up a new RPC session using `$/lean/rpc/connect`."
   },
   .rpcRequest {
     method := `Lean.Widget.getInteractiveDiagnostics

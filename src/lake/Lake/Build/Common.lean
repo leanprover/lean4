@@ -611,7 +611,19 @@ public def resolveArtifact
           downloaded artifact {descr.hash}\
           \n  local path: {path}\
           \n  remote URL: {url}"
-        liftM <| downloadArtifactCore descr.hash url path
+        let fetched ← id do
+          -- Requests to a Reservoir service go to its API host, so they are not batched
+          if service.isReservoir then
+            return false
+          let some fetcher := (← getBuildContext).artifactFetcher?
+            | return false
+          createParentDirs path
+          -- While this job waits, the task pool runs another job in its place
+          IO.wait (← fetcher.fetch descr.hash url path)
+        unless fetched do
+          if let some tk := (← getBuildContext).cancelTk? then
+            if ← tk.isSet then Job.cancelJob
+          liftM <| downloadArtifactCore descr.hash url path ArtifactFetcher.curlArgs
         let r := {read := true, write := false, execution := exe}
         if let .error e ← IO.setAccessRights path ⟨r, r, r⟩ |>.toBaseIO then
           logWarning s!"could not mark downloaded artifact read-only: {e}"

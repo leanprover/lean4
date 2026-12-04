@@ -341,6 +341,12 @@ def monitorJob (ctx : MonitorContext) (job : Job α) : BaseIO (BuildResult α) :
   else
     return {toMonitorResult := result, out := .error "build failed"}
 
+def mkBuildCancelToken? (cfg : BuildConfig) : BaseIO (Option IO.CancelToken) := do
+  if cfg.failFast && (← IO.hasTaskManager) then
+    some <$> IO.CancelToken.new
+  else
+    return none
+
 def mkBuildContext
   (ws : Workspace) (cfg : BuildConfig) (jobs : JobQueue)
   (cancelTk? : Option IO.CancelToken := none)
@@ -363,6 +369,7 @@ def mkBuildContext
     else
       return none
   registeredJobs := jobs
+  artifactFetcher? := ← ArtifactFetcher.new? cancelTk?
   leanTrace := .ofHash (pureHash ws.lakeEnv.leanGithash)
     s!"Lean {Lean.versionStringCore}, commit {ws.lakeEnv.leanGithash}"
   cancelTk?
@@ -395,6 +402,8 @@ def Workspace.startBuild
 def finalizeBuild
   (cfg : BuildConfig) (bctx : BuildContext) (mctx : MonitorContext) (result : BuildResult α)
 : IO α := do
+  if let some fetcher := bctx.artifactFetcher? then
+    fetcher.close
   reportResult cfg mctx.out result
   if let some outputsFile := cfg.outputsFile? then
     bctx.saveOutputs (logger := mctx.logger) mctx.out outputsFile
@@ -416,7 +425,7 @@ public def Workspace.runFetchM
   (ws : Workspace) (build : FetchM α) (cfg : BuildConfig := {}) (caption := "job computation")
 : IO α := do
   let jobs ← mkJobQueue
-  let cancelTk? ← if cfg.failFast then some <$> IO.CancelToken.new else pure none
+  let cancelTk? ← mkBuildCancelToken? cfg
   let mctx ← mkMonitorContext cfg jobs cancelTk?
   let bctx ← mkBuildContext ws cfg jobs cancelTk?
   let job ← startBuild bctx build caption
@@ -450,6 +459,8 @@ public def Workspace.checkNoBuild
   let bctx ← mkBuildContext ws cfg jobs
   let job ← startBuild bctx build
   let result ← monitorBuild mctx job
+  if let some fetcher := bctx.artifactFetcher? then
+    fetcher.close
   return result.isOk -- `isOk` means no failures, and thus no `--no-build` failures
 
 /-- Run a build function in the Workspace's context and await the result. -/
@@ -457,7 +468,7 @@ public def Workspace.runBuild
   (ws : Workspace) (build : FetchM (Job α)) (cfg : BuildConfig := {})
 : IO α := do
   let jobs ← mkJobQueue
-  let cancelTk? ← if cfg.failFast then some <$> IO.CancelToken.new else pure none
+  let cancelTk? ← mkBuildCancelToken? cfg
   let mctx ← mkMonitorContext cfg jobs cancelTk?
   let bctx ← mkBuildContext ws cfg jobs cancelTk?
   let job ← startBuild bctx build

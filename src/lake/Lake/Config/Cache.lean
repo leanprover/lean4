@@ -19,6 +19,7 @@ import Lake.Util.Reservoir
 import Lake.Util.JsonObject
 import Lake.Util.IO
 import Std.Data.HashSet.Basic
+import Std.Sync.Channel
 import Init.Data.Range.Polymorphic.Iterators
 import Init.System.Platform
 import Init.Data.String.Lemmas
@@ -607,9 +608,11 @@ def artifactReadFailed (path : FilePath) (err : IO.Error) : String :=
   s!"{path}: failed to read downloaded artifact: {err}"
 
 /-- **For internal use only.** -/
-public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) : LogIO Unit := do
+public def downloadArtifactCore
+  (hash : Hash) (url : String) (path : FilePath) (curlArgs : Array String := #[])
+: LogIO Unit := do
   let tmpPath := downloadTmpPath path
-  download url tmpPath
+  download url tmpPath (curlArgs := curlArgs)
   match (← IO.FS.readBinFile tmpPath |>.toBaseIO) with
   | .ok contents =>
     let actualHash := Hash.ofByteArray contents
@@ -882,6 +885,9 @@ structure TransferConfig where
   key : String := ""
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
+  curlArgs : Array String := #[]
+  /-- Runs when the download with this index in `infos` is complete and its artifact is in place. -/
+  onDownload : Nat → BaseIO Unit := fun _ => pure ()
 
 structure TransferState where
   didError : Bool := false
@@ -1002,6 +1008,7 @@ where
                 logError (artifactWriteFailed extraPath e)
                 modify ({· with didError := true})
           recordSuccess i
+          cfg.onDownload i
       | .error (.noFileOrDirectory ..) =>
         handleFailure i info true (.ok code) out line
       | .error e =>
@@ -1069,10 +1076,15 @@ def runTransferAttempt
         "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
       ]
   let child ← IO.Process.spawn {
-    cmd := ← Internal.getCurl, args
+    cmd := ← Internal.getCurl, args := args ++ cfg.curlArgs
     stdout := .piped, stderr := .piped
   }
-  let s ← monitorTransfer cfg child.stderr child.stdout {}
+  let s ← try
+    monitorTransfer cfg child.stderr child.stdout {}
+  catch e =>
+    discard child.kill.toBaseIO
+    discard child.wait.toBaseIO
+    throw e
   let rc ← child.wait
   let stdout ← child.stdout.readToEnd
   unless stdout.isEmpty do
@@ -1361,3 +1373,99 @@ public def Internal.noOutputs
     else s!"in {maxRevs} revisions from HEAD"
   let remoteCaption := Internal.remoteCaption service remoteScope
   s!"{remoteCaption}no outputs found {revisions}"
+
+/-! ## On-Demand Artifact Fetcher -/
+
+/-- An on-demand download and the promise of its outcome. -/
+structure FetchRequest where
+  info : CacheService.TransferInfo
+  done : IO.Promise Bool
+
+/--
+Downloads the artifacts that the jobs of one build request on demand.
+
+Requests go through a channel to a fixed set of workers. A worker waits for a request, takes the
+other queued requests up to `maxBatchSize`, downloads them with one `curl` process, and waits
+again. Thus, requests that arrive while all workers are busy share the next batch. A worker holds
+a thread only while it downloads.
+
+**For internal use only.**
+-/
+public structure ArtifactFetcher where
+  private mk ::
+    private requests : Std.CloseableChannel FetchRequest
+    /-- The outcome of each request that is not complete, by artifact path. -/
+    private active : IO.Ref (Std.HashMap FilePath (Task Bool))
+    private workers : Array (Task Unit) := #[]
+
+namespace ArtifactFetcher
+
+/-- Limits each on-demand artifact transfer, including its single-download retry. -/
+public def curlArgs := #["--max-time", "600"]
+
+/-- The number of workers. Each worker runs one `curl` process at a time. -/
+def maxWorkers : Nat := 8
+
+/-- The maximum number of downloads in one batch. This is the default of `curl --parallel-max`. -/
+def maxBatchSize : Nat := 50
+
+partial def work (self : ArtifactFetcher) (cancelTk? : Option IO.CancelToken) : BaseIO (Task Unit) := do
+  BaseIO.bindTask (prio := .dedicated) (← self.requests.recv) fun
+    | none => return .pure ()
+    | some first => do
+      let mut batch := #[first]
+      while batch.size < maxBatchSize do
+        let some req ← self.requests.tryRecv | break
+        batch := batch.push req
+      let resolve (req : FetchRequest) (ok : Bool) : BaseIO Unit := do
+        unless (← req.done.isResolved) do
+          self.active.modify (·.erase req.info.path)
+          req.done.resolve ok
+      let cfg : CacheService.TransferConfig := {
+        kind := .get, remoteCaption := "", infos := batch.map (·.info)
+        -- A download that fails is left to the requester, which reports the error
+        finalAttempt := false, curlArgs := ArtifactFetcher.curlArgs
+        onDownload i := if let some req := batch[i]? then resolve req true else pure ()
+      }
+      unless ← cancelTk?.elim (pure false) IO.CancelToken.isSet do
+        discard <| (CacheService.runTransferAttempt cfg).run?'
+      batch.forM (resolve · false)
+      self.work cancelTk?
+
+/-- Starts the download workers when the runtime can run them. -/
+public def new? (cancelTk? : Option IO.CancelToken := none) : BaseIO (Option ArtifactFetcher) := do
+  unless ← IO.hasTaskManager do return none
+  let self : ArtifactFetcher := {
+    requests := ← Std.CloseableChannel.new
+    active := ← IO.mkRef {}
+  }
+  let workers ← (Array.range maxWorkers).mapM fun _ => self.work cancelTk?
+  return some {self with workers}
+
+/--
+Requests the download of an artifact to `path`. The task returns whether the artifact is in place.
+A request for a path with a download in progress shares its outcome.
+-/
+public def fetch
+  (self : ArtifactFetcher) (hash : Hash) (url : String) (path : FilePath)
+: BaseIO (Task Bool) := do
+  let done ← IO.Promise.new
+  let (task, isNew) ← self.active.modifyGet fun active =>
+    if let some task := active[path]? then
+      ((task, false), active)
+    else
+      let task := done.resultD false
+      ((task, true), active.insert path task)
+  if isNew then
+    unless (← self.requests.trySend {info := {url, hash, path}, done}) do
+      -- The fetcher is closed
+      self.active.modify (·.erase path)
+      done.resolve false
+  return task
+
+/-- Drains accepted requests and waits for the workers to exit. -/
+public def close (self : ArtifactFetcher) : BaseIO Unit := do
+  discard self.requests.close.toBaseIO
+  self.workers.forM IO.wait
+
+end ArtifactFetcher

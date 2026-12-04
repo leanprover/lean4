@@ -105,6 +105,8 @@ public structure BuildContext extends BuildConfig, Context where
    Only the build monitor should set this token: reporting assumes that a counted failure exists when the token is set.
   -/
   cancelTk? : Option IO.CancelToken := none
+  /-- Downloads artifacts on demand in batches. If `none`, each artifact is downloaded on its own. -/
+  artifactFetcher? : Option ArtifactFetcher := none
 
 /-- A transformer to equip a monad with a `BuildContext`. -/
 public abbrev BuildT := ReaderT BuildContext

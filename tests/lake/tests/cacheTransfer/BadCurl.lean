@@ -12,6 +12,8 @@ at `REAL_CURL` performs whatever transfer still has to happen:
   complete and correct
 * `nofile`: report every transfer as successful, having deleted the files it
   wrote from `BAD_CURL_DIR`
+* `log`: misreport nothing, and append the arguments of the invocation as a
+  line to the file `BAD_CURL_LOG`
 -/
 
 def getEnv (name : String) : IO String := do
@@ -36,5 +38,12 @@ def main (args : List String) : IO UInt32 := do
         IO.FS.removeFile entry.path
     IO.print out.stdout
     IO.eprint out.stderr
+  | some "log" =>
+    let log ← IO.FS.Handle.mk (← getEnv "BAD_CURL_LOG") .append
+    log.putStrLn (" ".intercalate args)
+    let out ← runCurl args
+    IO.print out.stdout
+    IO.eprint out.stderr
+    return out.exitCode
   | _ => pure ()
   return 0

@@ -347,7 +347,10 @@ endif()
 # LibUV
 if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   # Only on WebAssembly we compile LibUV ourselves
-  set(LIBUV_EMSCRIPTEN_FLAGS "${EMSCRIPTEN_SETTINGS}")
+  # `_GNU_SOURCE` is required for glibc's `pthread_setname_np`/`pthread_getname_np`
+  # declarations, which LibUV's `src/unix/thread.c` calls on the Linux path that
+  # Emscripten also selects; without it that file does not compile.
+  set(LIBUV_EMSCRIPTEN_FLAGS "${EMSCRIPTEN_SETTINGS} -D_GNU_SOURCE")
 
   # LibUV does not compile on WebAssembly without modifications because
   # building LibUV on a platform requires including stub implementations

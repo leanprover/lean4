@@ -225,7 +225,7 @@ $(OUTBIN)/leanir$(EXE): $(OUTARC)/libLeanIR.a $(OUTARC)/libinitialize_minimal_sh
 	@echo "[    ] Building $@"
 # on Windows, must remove file before writing a new one (since the old one may be in use)
 	@rm -f $@
-	"${CMAKE_BINARY_DIR}/leanc.sh" $< $(OUTARC)/libinitialize_minimal_shim.a ${CMAKE_EXE_LINKER_FLAGS_MAKE} ${CMAKE_DYN_EXE_LINKER_FLAGS_MAKE} ${LEAN_EXE_LINKER_FLAGS} -o $@
+	"${CMAKE_BINARY_DIR}/leanc.sh" $< $(OUTARC)/libinitialize_minimal_shim.a ${CMAKE_EXE_LINKER_FLAGS_MAKE} ${CMAKE_DYN_EXE_LINKER_FLAGS_MAKE} ${LEAN_EXE_LINKER_FLAGS} ${LEANC_OPTS} -o $@
 
 leanir: $(OUTBIN)/leanir$(EXE)
 

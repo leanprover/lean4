@@ -59,7 +59,7 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #endif
 
 #ifndef LEAN_WINDOWS
-#ifndef __APPLE__
+#if !defined(__APPLE__) && !defined(LEAN_EMSCRIPTEN)
 #include <sys/syscall.h>
 #include <linux/fs.h> // RENAME_NOREPLACE
 #endif
@@ -1283,7 +1283,12 @@ extern "C" LEAN_EXPORT obj_res lean_io_rename_if_new(b_obj_arg from, b_obj_arg t
             << "failed to rename '" << from_str << "' to '" << to_str << "': " << GetLastError()).str());
     }
 #else
-#if defined(__APPLE__)
+#if defined(__EMSCRIPTEN__)
+    // Emscripten provides neither renameat2 nor RENAME_NOREPLACE; fail closed
+    // instead of silently overwriting the destination.
+    errno = ENOSYS;
+    bool ok = false;
+#elif defined(__APPLE__)
     bool ok = renameatx_np(AT_FDCWD, from_str, AT_FDCWD, to_str, RENAME_EXCL) == 0;
 #else
     // glibc 2.26 does not yet have `renameat2` (2.28+)

@@ -345,6 +345,8 @@ if(USE_GMP MATCHES "ON")
 endif()
 
 # LibUV
+set(LIBUV_LIB "" CACHE FILEPATH "Path to a libuv library to link instead of the one found by pkg-config")
+set(LIBUV_INCLUDE_DIR "" CACHE PATH "Directory containing uv.h for LIBUV_LIB")
 if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   # Only on WebAssembly we compile LibUV ourselves
   set(LIBUV_EMSCRIPTEN_FLAGS "${EMSCRIPTEN_SETTINGS}")
@@ -398,6 +400,9 @@ index 5e8e0166..f3b29134 100644
   )
   set(LIBUV_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/libuv/src/libuv/include")
   set(LIBUV_LDFLAGS "${CMAKE_BINARY_DIR}/libuv/src/libuv/libuv.a")
+elseif(LIBUV_LIB)
+  set(LIBUV_INCLUDE_DIRS "${LIBUV_INCLUDE_DIR}")
+  set(LIBUV_LDFLAGS "${LIBUV_LIB}")
 else()
   find_package(LibUV 1.0.0 REQUIRED)
 endif()

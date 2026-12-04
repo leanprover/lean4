@@ -365,11 +365,17 @@ jobs:
                 "test": true,
                 // turn off custom allocator & symbolic functions to make TSAN do its magic
                 "CMAKE_PRESET": "sanitize-thread",
+                "libuv-tsan": true,
                 // We take a small subset of tests for tsan and run with reduced test parallelism.
                 // This is necessary as running tsan in parallel on all of our test suite would
                 // easily OOM the runner. Large single-threaded parser tests are excluded too: they have
                 // no races to find and outgrow tsan's memory until they time out.
-                "CTEST_OPTIONS": "-j2 -E 'async_http_body|async_http_dispatch|async_http_encode|async_http_fuzz|async_http_response_framing|async_http_hang_regressions|async_http_h1_rfc_compliance|task_iterators' -R '(compile/534)|(elab/(async.*|sync_.*|task.*|bv_bitwise|net_addr|networkInterfaces|openssl|idbg.*|Process|handleLocking|ioNulBytes|ioRandomBytes|libuv|readDir|realPath|st_test|stateRef|grind_list_count|vcgenSymBlock|doControlInfoAggregate))'"
+                // * `ProcessSpawnDroppedChild` and `ProcessSpawnOutputOnLoopThread` race with libuv's
+                //   exit destructor until #16701 stops the event loop before `exit()`.
+                // * `ProcessSpawnConcurrentChildren` reproduces a race between `uv_spawn` and libuv's
+                //   `SIGCHLD` handler; `ProcessSpawnEnvironment` and `async_signal_selector` hit it
+                //   occasionally.
+                "CTEST_OPTIONS": "-j2 -E 'async_http_body|async_http_dispatch|async_http_encode|async_http_fuzz|async_http_response_framing|async_http_hang_regressions|async_http_h1_rfc_compliance|task_iterators|async_signal_selector|ProcessSpawn(DroppedChild|OutputOnLoopThread|ConcurrentChildren|Environment)' -R '(compile/534)|(elab/(async.*|sync_.*|task.*|bv_bitwise|net_addr|networkInterfaces|openssl|idbg.*|Process|handleLocking|ioNulBytes|ioRandomBytes|libuv|readDir|realPath|st_test|stateRef|grind_list_count|vcgenSymBlock|doControlInfoAggregate))'"
               },
               {
                 "name": "macOS",

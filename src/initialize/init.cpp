@@ -86,31 +86,19 @@ static void initialize_impl(bool minimal) {
        run-time reachability reason below. */
     consume_io_result(initialize_Init(builtin));
     consume_io_result(initialize_Std(builtin));
-#ifdef LEAN_MINIMAL_CORE_INIT
     (void)minimal;
+    /* `Lean` is deliberately not initialized here. Its initializer is the aggregate of the whole
+       library: every module the package transitively imports, including the builtin elaborators,
+       which import the framework rather than the other way round and are therefore reachable from
+       this aggregate alone. Calling it from the runtime made that whole closure - the elaborator,
+       the tactic frameworks, the language server - reachable from `main` of every program that
+       imports anything from `Lean`, so no linker could drop it.
+
+       A program that imports `Lean` gets the aggregate through its own module initializer, which
+       runs before its own code; a program that only imports a leaf module gets that module and its
+       imports and nothing else. Programs that elaborate therefore still initialize the builtin
+       elaborators, and programs that do not no longer link them. */
     initialize_minimal_core(builtin);
-#else
-    if (minimal) {
-        initialize_minimal_core(builtin);
-    } else {
-        /* Initializing `Lean` initializes the whole library, which is critical in two ways that neither
-           the import graph nor the C++ call sites make visible.
-
-           It is the pass that registers the builtin elaborators and attributes: those live in leaf
-           modules, `Lean.Elab.BuiltinCommand` and friends, which import the framework rather than the
-           other way round, so nothing reaches them except this aggregate. Even the `Lean.Elab`
-           initializer does not reach all builtins.
-
-           The other exception is modules like `Lean.Meta.ExprDefEq` that are reachable from
-           extern-export pairs, which may be called at run time without having the module in the direct
-           import closure.
-
-           As almost all binaries shipped with Lean link against `libleanshared`, there is no advantage
-           for them of resolving the above issues to allow for leaner linking and so we make an
-           exception only for the separately linked, never-elaborating paranoid build as above. */
-        consume_io_result(initialize_Lean(builtin));
-    }
-#endif
     initialize_kernel_module();
     init_default_print_fn();
     initialize_library_core_module();

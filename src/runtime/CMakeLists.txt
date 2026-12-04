@@ -94,6 +94,10 @@ set(
   uv/signal.cpp
   uv/process.cpp
   openssl.cpp
+  openssl/trust_store/verifier.cpp
+  openssl/trust_store/linux.cpp
+  openssl/trust_store/macos.cpp
+  openssl/trust_store/windows.cpp
   cadical.cpp
 )
 

@@ -282,7 +282,10 @@ struct print_expr_fn {
             case literal_kind::String: {
                 std::string val(lit_value(a).get_string().to_std_string());
                 out() << "\"" << escaped(val.c_str()) << "\""; break; // HACK Lean string as C string
-            }}
+            }
+            case literal_kind::ByteArray:
+                out() << "b\"<" << lit_value(a).byte_array_size() << " bytes>\""; break;
+            }
             break;
         }
     }

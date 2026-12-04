@@ -132,6 +132,12 @@ def getStringValue? (e : Expr) : (Option String) :=
   | .lit (.strVal s) => some s
   | _ => none
 
+/-- Return `some b` if `e` is of the form `.lit (.byteArrayVal b)`. -/
+def getByteArrayValue? (e : Expr) : Option ByteArray :=
+  match e with
+  | .lit (.byteArrayVal b) => some b
+  | _ => none
+
 /-- Return `some ⟨n, v⟩` if `e` is an `OfNat.ofNat` application encoding a `Fin n` with value `v` -/
 def getFinValue? (e : Expr) : MetaM (Option ((n : Nat) × Fin n)) := OptionT.run do
   let (v, type) ← getOfNatValue? e ``Fin
@@ -304,6 +310,7 @@ def normLitValue (e : Expr) : MetaM Expr := do
   if let some ⟨_, n⟩ ← getFinValue? e then return toExpr n
   if let some ⟨_, n⟩ ← getBitVecValue? e then return toExpr n
   if let some s := getStringValue? e then return toExpr s
+  if let some b := getByteArrayValue? e then return toExpr b
   if let some c ← getCharValue? e then return toExpr c
   if let some n ← getUInt8Value? e then return toExpr n
   if let some n ← getUInt16Value? e then return toExpr n
@@ -376,6 +383,7 @@ Returns `true` if `e` is a literal value, i.e., one of the `get*Value?` function
 def isLitValue (e : Expr) : MetaM Bool := do
   let e ← instantiateMVars e
   if let .lit (.strVal _) := e then return true
+  if let .lit (.byteArrayVal _) := e then return true
   if e.consumeMData.isRawNatLit then return true
   match_expr e with
   | OfNat.ofNat type n _ => isOfNatLitValue type n

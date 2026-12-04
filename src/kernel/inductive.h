@@ -45,7 +45,12 @@ inline expr to_cnstr_when_K(environment const & env, inductive_val induct_val, s
 optional<recursor_rule> get_rec_rule_for(recursor_val const & rec_val, expr const & major);
 
 expr nat_lit_to_constructor(expr const & e);
+/* `String.ofByteArray <byte array literal> (.proj String 1 e)` */
 expr string_lit_to_constructor(expr const & e);
+/* `String.ofList [Char.ofNat c₁, ...]` */
+expr string_lit_to_of_list(expr const & e);
+/* `ByteArray.mk (Array.mk [UInt8.ofNat b₁, ...])` */
+expr byte_array_lit_to_constructor(expr const & e);
 
 /* Auxiliary method for \c to_cnstr_when_structure, convert `e` into `mk e.1 ... e.n` */
 expr expand_eta_struct(environment const & env, inductive_val induct_val, expr const & e_type, expr const & e);
@@ -90,6 +95,8 @@ inline optional<expr> inductive_reduce_rec(environment const & env, expr const &
         major = nat_lit_to_constructor(major);
     else if (is_string_lit(major))
         major = whnf(string_lit_to_constructor(major));
+    else if (is_byte_array_lit(major))
+        major = byte_array_lit_to_constructor(major);
     else
         major = to_cnstr_when_structure(env, induct_val, rec_val, major, whnf, infer_type);
     optional<recursor_rule> rule = get_rec_rule_for(rec_val, major);

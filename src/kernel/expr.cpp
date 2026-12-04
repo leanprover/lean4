@@ -30,11 +30,19 @@ literal::literal(nat const & v):
     object_ref(mk_cnstr(static_cast<unsigned>(literal_kind::Nat), v)) {
 }
 
+literal literal::mk_byte_array(obj_arg ba) {
+    object_ref r = mk_cnstr(static_cast<unsigned>(literal_kind::ByteArray), object_ref(ba));
+    return literal(r.raw(), true);
+}
+
 bool operator==(literal const & a, literal const & b) {
     if (a.kind() != b.kind()) return false;
     switch (a.kind()) {
     case literal_kind::String: return a.get_string() == b.get_string();
     case literal_kind::Nat:    return a.get_nat() == b.get_nat();
+    case literal_kind::ByteArray:
+        return a.byte_array_size() == b.byte_array_size() &&
+            memcmp(a.byte_array_data(), b.byte_array_data(), a.byte_array_size()) == 0;
     }
     lean_unreachable();
 }
@@ -44,6 +52,12 @@ bool operator<(literal const & a, literal const & b) {
     switch (a.kind()) {
     case literal_kind::String: return a.get_string() < b.get_string();
     case literal_kind::Nat:    return a.get_nat() < b.get_nat();
+    case literal_kind::ByteArray: {
+        /* lexicographic, as `ByteArray.lt` */
+        size_t n1 = a.byte_array_size(), n2 = b.byte_array_size();
+        int c = memcmp(a.byte_array_data(), b.byte_array_data(), std::min(n1, n2));
+        return c < 0 || (c == 0 && n1 < n2);
+    }
     }
     lean_unreachable();
 }

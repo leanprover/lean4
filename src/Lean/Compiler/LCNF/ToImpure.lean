@@ -118,7 +118,7 @@ def litValueImpureType (v : LCNF.LitValue) : Expr :=
   match v with
   | .nat n =>
     if Nat.isPossibleRef n then ImpureType.tobject else ImpureType.tagged
-  | .str .. => ImpureType.object
+  | .str .. | .byteArray .. => ImpureType.object
   | .uint8 .. => ImpureType.uint8
   | .uint16 .. => ImpureType.uint16
   | .uint32 .. => ImpureType.uint32

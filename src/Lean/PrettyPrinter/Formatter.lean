@@ -507,6 +507,7 @@ def visitAtom (k : SyntaxNodeKind) : Formatter := do
   goLeft
 
 @[combinator_formatter charLitNoAntiquot, expose] def charLitNoAntiquot.formatter := visitAtom charLitKind
+@[combinator_formatter byteStrLitNoAntiquot, expose] def byteStrLitNoAntiquot.formatter := visitAtom byteStrLitKind
 @[combinator_formatter strLitNoAntiquot, expose] def strLitNoAntiquot.formatter := visitAtom strLitKind
 @[combinator_formatter nameLitNoAntiquot, expose] def nameLitNoAntiquot.formatter := visitAtom nameLitKind
 @[combinator_formatter numLitNoAntiquot, expose] def numLitNoAntiquot.formatter := visitAtom numLitKind

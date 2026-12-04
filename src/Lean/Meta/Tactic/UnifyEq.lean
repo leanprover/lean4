@@ -38,10 +38,11 @@ private def toOffset? (e : Expr) : MetaM (Option (Expr × Nat)) := do
 
 /--
 If `a` and `b` are different literals of the same type, returns a proof of `¬ a = b`.
-The literals supported are the ones of type `String`, `Nat`, `Int`, `Char`, `Fin n`, `BitVec n`,
+The literals supported are the ones of type `String`, `ByteArray`, `Nat`, `Int`, `Char`, `Fin n`, `BitVec n`,
 `UInt8`, `UInt16`, `UInt32`, `UInt64`, `Int8`, `Int16`, `Int32`, and `Int64`.
 
-For `String`, the proof is built with `mkStringLitNeProof`. For the other types, it is an
+For `String` and `ByteArray`, the proof is built with `mkStringLitNeProof` and
+`mkByteArrayLitNeProof`. For the other types, it is an
 application of a theorem such as `Nat.ne_of_beq_eq_false` and `UInt8.ne_of_toNat_beq_eq_false` to
 `Eq.refl false`: the kernel evaluates `Nat.beq` on two numerals, and does not unfold the
 `DecidableEq` instance of the type. Only literals in their standard representation (see
@@ -54,6 +55,11 @@ private def mkLitNeProof? (a b : Expr) : MetaM (Option Expr) := do
     -- The theorem used in the proof is not available in the modules that precede its declaration.
     unless (← getEnv).contains ``String.Internal.ofList_ne_ofList do return none
     return some (← mkStringLitNeProof s₁ s₂)
+  if let .lit (.byteArrayVal b₁) := a then
+    let .lit (.byteArrayVal b₂) := b | return none
+    if b₁ == b₂ then return none
+    unless (← getEnv).contains ``ByteArray.ne_of_getAsNat!_ne do return none
+    return some (mkByteArrayLitNeProof b₁ b₂)
   -- A literal elaborated with a nonstandard instance, such as `(5 : UInt8)` with a local
   -- `OfNat UInt8 5`, may denote a different value: `neThm?` does not inspect the instance.
   unless (← normLitValue a) == a && (← normLitValue b) == b do return none

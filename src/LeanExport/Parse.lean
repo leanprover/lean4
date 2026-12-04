@@ -34,6 +34,19 @@ namespace Parse
 
 open Std.Internal.Parsec Std.Internal.Parsec.String Lean
 
+/-- Decodes `hexEncode`; only lowercase digits are accepted. -/
+def hexDecode? (s : String) : Option ByteArray := do
+  let digit (c : UInt8) : Option Nat :=
+    if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then some (c - '0'.toUInt8).toNat
+    else if 'a'.toUInt8 ≤ c && c ≤ 'f'.toUInt8 then some (c - 'a'.toUInt8 + 10).toNat
+    else none
+  let cs := s.toUTF8
+  guard (cs.size % 2 == 0)
+  let mut b := ByteArray.emptyWithCapacity (cs.size / 2)
+  for i in [0:cs.size / 2] do
+    b := b.push (UInt8.ofNat (16 * (← digit cs[2*i]!) + (← digit cs[2*i+1]!)))
+  return b
+
 structure State where
   stream : IO.FS.Stream
   nameMap : Std.HashMap Nat Lean.Name := { (0, .anonymous) }
@@ -243,6 +256,11 @@ def parseExprNatLit (json : Json) : M Expr := do
 def parseExprStrLit (json : Json) : M Expr := do
   let .str strVal := json | fail s!"Expr.lit strVal invalid"
   return .lit (.strVal strVal)
+
+def parseExprByteArrayLit (json : Json) : M Expr := do
+  let .str hex := json | fail s!"Expr.lit byteArrayVal invalid"
+  let some b := hexDecode? hex | fail s!"Expr.lit byteArrayVal invalid"
+  return .lit (.byteArrayVal b)
 
 def parseExprMdata (json : Json) : M Expr := do
   let .obj data := json | fail s!"Expr.mdata invalid"
@@ -498,6 +516,7 @@ def parseItem (line : String) : M Unit := do
   | [("ie", .num (idx : Nat)),("proj", data)] =>   addExpr idx <| ← parseExprProj data
   | [("ie", .num (idx : Nat)),("natVal", data)] => addExpr idx <| ← parseExprNatLit data
   | [("ie", .num (idx : Nat)),("strVal", data)] => addExpr idx <| ← parseExprStrLit data
+  | [("ie", .num (idx : Nat)),("byteArrayVal", data)] => addExpr idx <| ← parseExprByteArrayLit data
   | [("ie", .num (idx : Nat)),("mdata", data)] => addExpr idx <| ← parseExprMdata data
   | [("axiom", .obj data)] => parseAxiomInfo data
   | [("def", .obj data)] => parseDefnInfo data

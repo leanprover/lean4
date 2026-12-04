@@ -175,8 +175,43 @@ theorem ByteArray.validateUTF8_eq_false_iff {b : ByteArray} :
     b.validateUTF8 = false ↔ ¬ IsValidUTF8 b := by
   simp [← Bool.not_eq_true]
 
+theorem String.Internal.utf8DecodeList_utf8Encode {l : List Char} :
+    utf8DecodeList l.utf8Encode.data.toList = l := by
+  change utf8DecodeList (l.flatMap String.utf8EncodeChar) = l
+  induction l with
+  | nil => simp [utf8DecodeList]
+  | cons c l ih => rw [List.flatMap_cons, utf8DecodeList_utf8EncodeChar_append, ih]
+
+/--
+A variant of `ByteArray.validateUTF8` that the kernel evaluates in linear time on byte array
+literals: it decodes the bytes with the structurally recursive `String.Internal.utf8DecodeList` and
+checks that encoding the result gives back the bytes. It is used by the `Decidable b.IsValidUTF8`
+instance, so that for example `String.fromUTF8!` reduces in the kernel. The compiler replaces it
+with `ByteArray.validateUTF8`.
+-/
+@[expose, implicit_reducible]
+noncomputable def ByteArray.validateUTF8Kernel (b : ByteArray) : Bool :=
+  decide ((String.Internal.utf8DecodeList b.data.toList).flatMap String.utf8EncodeChar =
+    b.data.toList)
+
+theorem ByteArray.validateUTF8Kernel_eq_true_iff {b : ByteArray} :
+    b.validateUTF8Kernel = true ↔ b.IsValidUTF8 := by
+  rw [validateUTF8Kernel, decide_eq_true_iff]
+  constructor
+  · intro h
+    exact ⟨String.Internal.utf8DecodeList b.data.toList, ByteArray.ext (Array.toList_inj.1 h.symm)⟩
+  · rintro ⟨m, rfl⟩
+    rw [String.Internal.utf8DecodeList_utf8Encode]
+    rfl
+
+@[csimp]
+theorem ByteArray.validateUTF8Kernel_eq_validateUTF8 :
+    @validateUTF8Kernel = @validateUTF8 := by
+  funext b
+  exact Bool.eq_iff_iff.2 (validateUTF8Kernel_eq_true_iff.trans validateUTF8_eq_true_iff.symm)
+
 instance {b : ByteArray} : Decidable b.IsValidUTF8 :=
-  decidable_of_iff (b.validateUTF8 = true) ByteArray.validateUTF8_eq_true_iff
+  decidable_of_iff (b.validateUTF8Kernel = true) ByteArray.validateUTF8Kernel_eq_true_iff
 
 /--
 Decodes an array of bytes that encode a string as [UTF-8](https://en.wikipedia.org/wiki/UTF-8) into
@@ -312,13 +347,6 @@ theorem ByteArray.utf8Encode_get_utf8Decode? {b : ByteArray} {h} :
     (b.utf8Decode?.get h).toList.utf8Encode = b := by
   obtain ⟨l, rfl⟩ := isSome_utf8Decode?_iff.1 h
   simp
-
-theorem String.Internal.utf8DecodeList_utf8Encode {l : List Char} :
-    utf8DecodeList l.utf8Encode.data.toList = l := by
-  change utf8DecodeList (l.flatMap String.utf8EncodeChar) = l
-  induction l with
-  | nil => simp [utf8DecodeList]
-  | cons c l ih => rw [List.flatMap_cons, utf8DecodeList_utf8EncodeChar_append, ih]
 
 @[simp]
 theorem String.toList_ofList {l : List Char} : (String.ofList l).toList = l :=

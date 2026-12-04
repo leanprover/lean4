@@ -458,6 +458,22 @@ def evalStringEq (a b : Expr) : SimpM Result := do
     let e ← getFalseExpr
     return .step e proof (done := true)
 
+/--
+Evaluates `@Eq ByteArray a b` for byte array literal arguments, using `mkByteArrayLitNeProof` when
+they differ.
+-/
+def evalByteArrayEq (a b : Expr) : SimpM Result := do
+  let some va := getByteArrayValue? a | return .rfl
+  let some vb := getByteArrayValue? b | return .rfl
+  if va == vb then
+    let e ← getTrueExpr
+    return .step e (mkApp2 (mkConst ``eq_self [.succ .zero]) (mkConst ``ByteArray) a) (done := true)
+  else
+    let proof := mkApp2 (mkConst ``eq_false)
+      (mkApp3 (mkConst ``Eq [.succ .zero]) (mkConst ``ByteArray) a b) (mkByteArrayLitNeProof va vb)
+    let e ← getFalseExpr
+    return .step e proof (done := true)
+
 def evalLT (α : Expr) (a b : Expr) : SimpM Result :=
   match_expr α with
   | Nat => evalBinPred getNatValue? (mkConst ``Nat.lt_eq_true) (mkConst ``Nat.lt_eq_false) (. < .) a b
@@ -518,6 +534,7 @@ def evalEq (α : Expr) (a b : Expr) : SimpM Result :=
   | BitVec n => evalBitVecPred n (mkConst ``BitVec.eq_eq_true) (mkConst ``BitVec.eq_eq_false) (. = .) a b
   | Char => evalBinPred getCharValue? (mkConst ``Char.eq_eq_true) (mkConst ``Char.eq_eq_false) (. = .) a b
   | String => evalStringEq a b
+  | ByteArray => evalByteArrayEq a b
   | _ => return .rfl
 
 def evalDvd (α : Expr) (a b : Expr) : SimpM Result :=

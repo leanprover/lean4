@@ -107,6 +107,44 @@ theorem size_eq_zero_iff {a : ByteArray} : a.size = 0 ↔ a = ByteArray.empty :=
 theorem getElem_eq_getElem_data {a : ByteArray} {i : Nat} {h : i < a.size} :
     a[i] = a.data[i]'(by simpa [← size_data]) := rfl
 
+private theorem getAsNat!_go_eq {l : List UInt8} {i : Nat} :
+    getAsNat!.go l i = if h : i < l.length then l[i].toNat else 0 := by
+  induction l generalizing i with
+  | nil => simp [getAsNat!.go]
+  | cons b l ih => cases i <;> simp [getAsNat!.go, ih, UInt8.toNat]
+
+theorem getAsNat!_eq {a : ByteArray} {i : Nat} :
+    a.getAsNat! i = if h : i < a.size then a[i].toNat else 0 := by
+  simp [getAsNat!, getAsNat!_go_eq, getElem_eq_getElem_data, ← size_data]
+
+@[simp]
+theorem getAsNat!_eq_getElem {a : ByteArray} {i : Nat} (h : i < a.size) :
+    a.getAsNat! i = a[i].toNat := by
+  simp [getAsNat!_eq, h]
+
+theorem getAsNat!_of_size_le {a : ByteArray} {i : Nat} (h : a.size ≤ i) : a.getAsNat! i = 0 := by
+  simp [getAsNat!_eq, Nat.not_lt.2 h]
+
+/--
+Proves `a ≠ b` from their sizes. The hypothesis is checked by the kernel in constant time if `a` and
+`b` are byte array literals; see `Lean.Meta.mkByteArrayLitNeProof`.
+-/
+theorem ne_of_size_ne {a b : ByteArray} (h : Nat.beq a.size b.size = false) : a ≠ b := by
+  rintro rfl; simp at h
+
+/--
+Proves `a ≠ b` from the bytes at index `i`. The hypothesis is checked by the kernel in constant time
+if `a` and `b` are byte array literals; see `Lean.Meta.mkByteArrayLitNeProof`.
+-/
+theorem ne_of_getAsNat!_ne {a b : ByteArray} (i : Nat)
+    (h : Nat.beq (a.getAsNat! i) (b.getAsNat! i) = false) : a ≠ b := by
+  rintro rfl; simp at h
+
+theorem getAsNat!_lt {a : ByteArray} {i : Nat} : a.getAsNat! i < 256 := by
+  rw [getAsNat!_eq]; split
+  · exact (a[i]).toBitVec.isLt
+  · decide
+
 @[simp]
 theorem getElem_append_left {i : Nat} {a b : ByteArray} {h : i < (a ++ b).size}
     (hlt : i < a.size) : (a ++ b)[i] = a[i] := by

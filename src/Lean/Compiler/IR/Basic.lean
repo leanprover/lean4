@@ -144,6 +144,7 @@ protected def Arg.beq : Arg → Arg → Bool
 inductive LitVal where
   | num (v : Nat)
   | str (v : String)
+  | byteArray (v : ByteArray)
   deriving Inhabited, BEq
 
 /-- Constructor information.

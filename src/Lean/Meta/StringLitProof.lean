@@ -36,6 +36,24 @@ where
     | _, _, i => i
 
 /--
+Builds a proof of `a ≠ b` for two distinct byte array literals.
+
+The proof is `ByteArray.ne_of_size_ne (Eq.refl false)` if their sizes differ, and
+`ByteArray.ne_of_getAsNat!_ne i (Eq.refl false)` otherwise, where `i` is the first index where they
+differ. The kernel checks it in constant time, evaluating `ByteArray.size` and
+`ByteArray.getAsNat!` natively on the literals.
+-/
+def mkByteArrayLitNeProof (a b : ByteArray) : Expr :=
+  let h := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``false)
+  let la : Expr := .lit (.byteArrayVal a)
+  let lb : Expr := .lit (.byteArrayVal b)
+  if a.size != b.size then
+    mkApp3 (mkConst ``ByteArray.ne_of_size_ne) la lb h
+  else
+    let i := (List.range a.size).find? (fun i => a[i]! != b[i]!) |>.getD a.size
+    mkApp4 (mkConst ``ByteArray.ne_of_getAsNat!_ne) la lb (mkRawNatLit i) h
+
+/--
 Returns the code of the string `s`: the value of `String.Internal.code s`.
 See `String.Internal.codeOfList`.
 -/

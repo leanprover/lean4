@@ -19,6 +19,11 @@ for the format itself.
 open Lean
 open Std (HashMap)
 
+/-- Lowercase hexadecimal encoding, two digits per byte. -/
+def hexEncode (b : ByteArray) : String :=
+  b.foldl (init := "") fun s x =>
+    s.push (Nat.digitChar (x.toNat / 16)) |>.push (Nat.digitChar (x.toNat % 16))
+
 def Lean.BinderInfo.toJson : BinderInfo → Json
   | .default => "default"
   | .implicit => "implicit"
@@ -185,6 +190,7 @@ public partial def dumpExprAux (e : Expr) : M Nat := do
     | .bvar i => return .mkObj [("bvar", i)]
     | .lit (.natVal i) => dumpNatDeps; return .mkObj [("natVal", s!"{i}")]
     | .lit (.strVal s) => dumpStrDeps; return .mkObj [("strVal", s)]
+    | .lit (.byteArrayVal b) => dumpByteArrayDeps; return .mkObj [("byteArrayVal", hexEncode b)]
     | .sort l => return .mkObj [("sort", ← dumpLevel l)]
     | .const n us => return .mkObj [
       ("const", .mkObj [
@@ -235,13 +241,15 @@ where
     let nat := ``Nat
     if (!(← get).visitedConstants.contains nat) && ((← read).env.find? nat).isSome
     then dumpConstant nat
+  dumpDeps (names : List Name) : M Unit := do
+    for n in names do
+      if (!(← get).visitedConstants.contains n) && ((← read).env.find? n).isSome
+      then dumpConstant n
   dumpStrDeps : M Unit := do
-    let charOfNat := ``Char.ofNat
-    if (!(← get).visitedConstants.contains charOfNat) && ((← read).env.find? charOfNat).isSome
-    then dumpConstant charOfNat
-    let stringOfList := ``String.ofList
-    if (!(← get).visitedConstants.contains stringOfList) && ((← read).env.find? stringOfList).isSome
-    then dumpConstant stringOfList
+    dumpDeps [``Char.ofNat, ``String.ofList, ``String]
+    dumpByteArrayDeps
+  dumpByteArrayDeps : M Unit :=
+    dumpDeps [``ByteArray, ``UInt8.ofNat, ``ByteArray.size, ``ByteArray.getAsNat!]
 
 public partial def dumpExpr (e : Expr) : M Nat := do
     let aux (e : Expr) : M Expr := do

@@ -513,6 +513,7 @@ def litToValue (lit : Literal) : LitValue :=
   match lit with
   | .natVal val => .nat val
   | .strVal val => .str val
+  | .byteArrayVal val => .byteArray val
 
 def constantReplacer (e : Expr) : M (Option Expr) := do
   e.withApp fun fn args => do

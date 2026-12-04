@@ -3,7 +3,7 @@ import LeanExport.Parse
 /-!
 Tests that the `LeanExport` NDJSON reader rejects malformed lines: trailing bytes after the JSON
 object, objects with duplicate keys, and an index of a name, level or expression that is bound
-twice.
+twice. Also tests the hex encoding of byte array literals.
 -/
 
 def parse (lines : List String) : IO Unit := do
@@ -79,3 +79,19 @@ def parse (lines : List String) : IO Unit := do
 #eval parse [
   "{\"ie\":0,\"bvar\":0}",
   "{\"ie\":0,\"bvar\":1}"]
+
+-- Byte array literals are lowercase hex
+
+/-- info: ok: #[] -/
+#guard_msgs in
+#eval parse [
+  "{\"ie\":0,\"byteArrayVal\":\"00ff7a\"}",
+  "{\"ie\":1,\"byteArrayVal\":\"\"}"]
+
+/-- error: Expr.lit byteArrayVal invalid -/
+#guard_msgs in
+#eval parse ["{\"ie\":0,\"byteArrayVal\":\"00FF\"}"]
+
+/-- error: Expr.lit byteArrayVal invalid -/
+#guard_msgs in
+#eval parse ["{\"ie\":0,\"byteArrayVal\":\"0\"}"]

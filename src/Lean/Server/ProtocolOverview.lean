@@ -208,6 +208,24 @@ def protocolOverview : Array MessageOverview := #[
         `isIncremental` is `true`, the diagnostics in the notification should be appended to the \
         existing diagnostics for the same document version rather than replacing them."
   },
+  .request {
+    method := "window/workDoneProgress/create"
+    direction := .serverToClient
+    kinds := #[.standard]
+    parameterType := WorkDoneProgressCreateParams
+    responseType := Option Empty
+    description := "Emitted by the language server when the first build of the reference index starts, if the client supports `window.workDoneProgress`. It creates the progress with the token `lean/referenceIndex`."
+  },
+  .notification {
+    method := "$/progress"
+    direction := .serverToClient
+    kinds := #[.standard]
+    parameterType := NestedType #[
+      ProgressParams WorkDoneProgressBegin, ProgressParams WorkDoneProgressReport,
+      ProgressParams WorkDoneProgressEnd
+    ]
+    description := "Emitted by the language server during the first build of the reference index, with the token `lean/referenceIndex`: a `begin` value, then a `report` value with the number of indexed modules whenever it changes, and an `end` value when the build is done."
+  },
   .notification {
     method := "$/lean/fileProgress"
     direction := .serverToClient

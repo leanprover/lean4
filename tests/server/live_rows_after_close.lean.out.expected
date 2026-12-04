@@ -1,0 +1,2 @@
+before the close: closed file 1, open file 1
+after the close: closed file 0, open file 1

@@ -32,6 +32,7 @@ if [[ -n $DO_COMPILE ]]; then
   capture_only "$1" \
     "./$1.out" "${TEST_ARGS[@]}"
   normalize_measurements
+  normalize_core_artifact_version
   check_out_file
   check_exit_is "${TEST_EXIT:-0}"
 
@@ -45,6 +46,7 @@ if [[ -n $DO_INTERPRET ]]; then
   capture_only "$1" \
     lean "${LEAN_LINTER_ARGS[@]}" "${TEST_LEANI_ARGS[@]}" --run "$1" "${TEST_ARGS[@]}"
   normalize_measurements
+  normalize_core_artifact_version
   check_out_file
   check_exit_is "${TEST_EXIT:-0}"
 

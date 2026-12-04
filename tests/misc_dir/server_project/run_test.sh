@@ -7,5 +7,6 @@ lake build
 FILE=InverseModuleHierarchy/BasicTest.lean
 capture_only "$FILE" \
   lean "${LEAN_LINTER_ARGS[@]}" --run run_test.lean -p "$(realpath "$FILE")"
+normalize_core_artifact_version
 check_out_file
 check_exit_is_success

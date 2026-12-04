@@ -21,32 +21,20 @@ def responseId? : JsonRpc.Message → Option JsonRpc.RequestID
   | .response id _ | .responseError id .. => some id
   | _ => none
 
-def isFatalErrorProgress (uri : DocumentUri) (msg : JsonRpc.Message) : Bool :=
-  match msg with
-  | .notification "$/lean/fileProgress" (some params) =>
-    match fromJson? (α := LeanFileProgressParams) (toJson params) with
-    | .ok p => p.textDocument.uri == uri && p.processing.any (·.kind == .fatalError)
-    | .error _ => false
-  | _ => false
-
-/-- Reads messages until `stop` holds and returns the responses that arrived before. -/
-partial def collectResponsesUntil (stop : JsonRpc.Message → Bool)
-    (acc : Array JsonRpc.Message := #[]) : Ipc.IpcM (Array JsonRpc.Message) := do
-  let msg ← Ipc.readMessage
-  if stop msg then
-    return acc
-  collectResponsesUntil stop (if (responseId? msg).isSome then acc.push msg else acc)
+/-- Reads messages until the responses for all of `ids` arrived, and returns all responses. -/
+def collectResponsesFor (ids : Array Nat) : Ipc.IpcM (Array JsonRpc.Message) := do
+  let mut acc := #[]
+  let mut missing := ids.map fun (id : Nat) => (id : JsonRpc.RequestID)
+  while !missing.isEmpty do
+    let msg ← Ipc.readMessage
+    if let some id := responseId? msg then
+      acc := acc.push msg
+      missing := missing.erase id
+  return acc
 
 /-- Reads messages until the response for `id` and returns it with all responses before it. -/
-def collectResponsesThrough (id : Nat) : Ipc.IpcM (Array JsonRpc.Message) := do
-  let mut acc := #[]
-  repeat
-    let msg ← Ipc.readMessage
-    if (responseId? msg).isSome then
-      acc := acc.push msg
-    if responseId? msg == some (id : JsonRpc.RequestID) then
-      break
-  return acc
+def collectResponsesThrough (id : Nat) : Ipc.IpcM (Array JsonRpc.Message) :=
+  collectResponsesFor #[id]
 
 def findResponse (resps : Array JsonRpc.Message) (id : Nat) : Option JsonRpc.Message :=
   resps.find? (responseId? · == some (id : JsonRpc.RequestID))
@@ -54,14 +42,6 @@ def findResponse (resps : Array JsonRpc.Message) (id : Nat) : Option JsonRpc.Mes
 def waitForILeans (id : Nat) (uri : DocumentUri) (version : Nat) : Ipc.IpcM Unit :=
   Ipc.writeRequest ⟨id, "$/lean/waitForILeans",
     { uri? := some uri, version? := some version : WaitForILeansParams }⟩
-
-/--
-The watchdog answers requests to files without a worker at once. All requests sent before it are
-answered before it, unless they are pending.
--/
-def sentinel (id : Nat) : Ipc.IpcM Unit :=
-  Ipc.writeRequest ⟨id, "textDocument/hover",
-    { textDocument := { uri := "file:///notOpen.lean" }, position := ⟨0, 0⟩ : HoverParams }⟩
 
 def openFile (uri : DocumentUri) (text : String) : Ipc.IpcM Unit :=
   Ipc.writeNotification ⟨"textDocument/didOpen", {
@@ -85,7 +65,7 @@ def finalizationOrder : Ipc.IpcM Unit := do
   discard <| collectResponsesThrough 3
   changeFile uri 3 "def a := 1\ndef b := 2\n"
   waitForILeans 4 uri 3
-  let resps ← collectResponsesThrough 4
+  let resps ← collectResponsesFor #[2, 4]
   IO.println s!"wait for v3 sent before v2 was finalized: {describe (findResponse resps 2)}"
 
 def crash : Ipc.IpcM Unit := do
@@ -96,14 +76,11 @@ def crash : Ipc.IpcM Unit := do
   -- The sleep makes sure that the wait is pending when the worker exits.
   changeFile uri 2 "def a := 1\n#eval show IO Unit from do IO.sleep 1000; IO.Process.forceExit 1\n"
   waitForILeans 11 uri 2
-  let mut resps ← collectResponsesUntil (isFatalErrorProgress uri)
-  sentinel 12
-  resps := resps ++ (← collectResponsesThrough 12)
+  let resps ← collectResponsesThrough 11
   IO.println s!"wait pending during the crash: {describe (findResponse resps 11)}"
   waitForILeans 13 uri 2
   waitForILeans 14 uri 1
-  sentinel 15
-  let laterResps ← collectResponsesThrough 15
+  let laterResps ← collectResponsesFor #[13, 14]
   IO.println s!"new wait for v2 after the crash: {describe (findResponse laterResps 13)}"
   IO.println s!"new wait for v1 after the crash: {describe (findResponse laterResps 14)}"
 
@@ -113,8 +90,7 @@ def close : Ipc.IpcM Unit := do
   waitForILeans 20 uri 1
   Ipc.writeNotification ⟨"textDocument/didClose", {
     textDocument := { uri } : DidCloseTextDocumentParams }⟩
-  sentinel 21
-  let resps ← collectResponsesThrough 21
+  let resps ← collectResponsesThrough 20
   IO.println s!"wait pending during didClose: {describe (findResponse resps 20)}"
 
 def main : IO Unit := do

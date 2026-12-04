@@ -13,6 +13,10 @@ LEAN_LINTER_ARGS=(-Dlinter.all=false -Dlinter.deprecated=true -Dlinter.deprecate
 TMP_DIR="$(mktemp --tmpdir --directory lean4-test-suite.XXXXXXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
+# A language server outside a Lake workspace keeps its reference index in the cache directory, which
+# must not be the one of the user.
+export XDG_CACHE_HOME="$TMP_DIR/cache"
+
 # The scenarios of tests that change files or start processes run only with this variable
 # (`in_test_run`), so that they do not run when a person opens the test file in an editor.
 export LEAN_TEST_RUN=1

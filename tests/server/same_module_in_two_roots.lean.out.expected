@@ -1,0 +1,5 @@
+older document alone: lines #[0, 1], all in this document: true
+newer document: lines #[3, 4, 5], all in this document: true
+older document while the newer one is open: lines #[], all in this document: true
+a wait for the older document returns
+older document after the close of the newer one: lines #[0, 1, 2], all in this document: true

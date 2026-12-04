@@ -405,6 +405,17 @@ structure WorkDoneProgressEnd where
   message? : Option String := none
   deriving ToJson
 
+/--
+Params for the JSON-RPC request `window/workDoneProgress/create`, which asks the client to create a
+work done progress for `token`.
+
+[reference](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#window_workDoneProgress_create)
+-/
+structure WorkDoneProgressCreateParams where
+  /-- The token of the work done progress that the client creates. -/
+  token : ProgressToken
+  deriving ToJson, FromJson
+
 structure WorkDoneProgressParams where
   workDoneToken? : Option ProgressToken := none
   deriving ToJson, FromJson

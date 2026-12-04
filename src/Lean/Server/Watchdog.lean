@@ -8,11 +8,10 @@ module
 
 prelude
 
-public import Lean.Data.FuzzyMatching
 public import Lean.Server.Requests
-public import Lean.Server.References
+public import Lean.Server.ReferenceIndex
+public import Lean.Server.LookupCache
 public import Lean.Server.Completion.CompletionUtils
-public import Init.Data.List.Sort
 public import Std.Sync.Channel
 public import Lean.Server.Logging
 import Lean.Elab.ErrorUtils
@@ -67,6 +66,14 @@ Moreover, we don't implement the full protocol at this level:
 The watchdog itself should implement the LSP standard as closely as possible. However we reserve the
 right to add non-standard extensions in case they're needed, for example to communicate tactic
 state.
+
+## Reference index
+
+The watchdog answers the requests for references, rename, call hierarchy, workspace symbols and the
+module hierarchy from the reference index (`Lean.Server.ReferenceIndex`). It runs the maintainer of
+the delta, and in the `initialize` request of each file worker it passes the layers of the index
+(`referenceIndex?`). File workers write the data of their open files into the live layer directly,
+and they read the index for definitions and auto-import.
 -/
 
 open IO
@@ -253,7 +260,7 @@ section FileWorker
 
   structure FileWorker where
     /-- Unique among all file worker processes that the watchdog starts. -/
-    id        : Nat
+    id        : WorkerId
     doc       : DocumentMeta
     /-- The process of the file worker. `none` if the watchdog could not start it. -/
     proc?     : Option (Process.Child workerCfg)
@@ -270,6 +277,15 @@ section FileWorker
     let some proc := fw.proc?
       | throw <| IO.userError s!"The file worker for {fw.doc.uri} has no process."
     (FS.Stream.ofHandle proc.stdin).writeLspMessage msg
+
+  /--
+  Waits until the process of the worker has exited, if the worker has one. Several threads can wait
+  at once, and `killProcAndWait` can kill the process meanwhile.
+  -/
+  def waitForProc (fw : FileWorker) : IO Unit := do
+    let some proc := fw.proc?
+      | return
+    discard <| proc.wait
 
   /--
   Kills the process of the worker if it has not exited yet, and waits until it has exited. Does
@@ -297,6 +313,12 @@ section ServerM
     imports    : ImportMap
     /-- For every open file, the open files that it is imported by (transitively). -/
     importedBy : ImportMap
+    /--
+    For every open file, the modules that it imports (transitively), also those without a source
+    file. The maintainer of the delta brings the reference index up to date with these modules
+    before the other modules in its work queue.
+    -/
+    importedModules : Std.TreeMap DocumentUri (Array Name)
 
   /-- Updates `d` with the new set of `imports` for the file `uri`. -/
   def ImportData.update (d : ImportData) (uri : DocumentUri) (imports : Std.TreeSet DocumentUri)
@@ -325,18 +347,18 @@ section ServerM
       else
         d.imports.insert uri imports
 
-    return { imports, importedBy }
+    return { d with imports, importedBy }
 
   /--
   Sets the imports of `uri` in `d` to the empty set.
   -/
   def ImportData.eraseImportsOf (d : ImportData) (uri : DocumentUri) : ImportData :=
-    d.update uri ∅
+    { d.update uri ∅ with importedModules := d.importedModules.erase uri }
 
   structure RequestIDTranslation where
     sourceUri : DocumentUri
     /-- `FileWorker.id` of the worker that sent the request. -/
-    workerID  : Nat
+    workerID  : WorkerId
     localID   : RequestID
 
   abbrev PendingServerRequestMap := Std.TreeMap RequestID RequestIDTranslation
@@ -348,7 +370,7 @@ section ServerM
   def ServerRequestData.trackOutboundRequest
       (data      : ServerRequestData)
       (sourceUri : DocumentUri)
-      (workerID  : Nat)
+      (workerID  : WorkerId)
       (localID   : RequestID)
       : RequestID × ServerRequestData :=
     let globalID := data.freshServerRequestID
@@ -359,7 +381,7 @@ section ServerM
     (globalID, data)
 
   /-- Erases the translations for the requests of the file worker with the ID `workerID`. -/
-  def ServerRequestData.eraseWorkerRequests (data : ServerRequestData) (workerID : Nat)
+  def ServerRequestData.eraseWorkerRequests (data : ServerRequestData) (workerID : WorkerId)
       : ServerRequestData :=
     { data with
       pendingServerRequests := data.pendingServerRequests.filter fun _ t => t.workerID != workerID }
@@ -372,40 +394,29 @@ section ServerM
     let data := { data with pendingServerRequests := data.pendingServerRequests.erase globalID }
     (translation?, data)
 
-  structure WaitForILeanRequest where
-    uri     : DocumentUri
-    id      : RequestID
-    version : Nat
-
-  structure ReferenceData where
-    loadingTask : ServerTask Unit
-    references : References
-    finalizedWorkerILeanVersions : Std.TreeMap DocumentUri Nat
-    pendingWaitForILeanRequests : Array WaitForILeanRequest
-
-  def ReferenceData.modifyReferences (rd : ReferenceData) (f : References → References)
-      : ReferenceData :=
-    let refs := rd.references
-    let rd := { rd with references := .empty }
-    { rd with references := f refs }
-
-    def ReferenceData.modifyReferencesM [Monad m] (rd : ReferenceData) (f : References → m References)
-      : m ReferenceData := do
-    let refs := rd.references
-    let rd := { rd with references := .empty }
-    return { rd with references := ← f refs }
-
-  def ReferenceData.modifyPendingWaitForILeanRequests (rd : ReferenceData)
-      (f : Array WaitForILeanRequest → Array WaitForILeanRequest) : ReferenceData :=
-    let pending := rd.pendingWaitForILeanRequests
-    let rd := { rd with pendingWaitForILeanRequests := #[] }
-    { rd with pendingWaitForILeanRequests := f pending }
-
-  def ReferenceData.modifyFinalizedWorkerILeanVersions (rd : ReferenceData)
-      (f : Std.TreeMap DocumentUri Nat → Std.TreeMap DocumentUri Nat) : ReferenceData :=
-    let finalized := rd.finalizedWorkerILeanVersions
-    let rd := { rd with finalizedWorkerILeanVersions := ∅ }
-    { rd with finalizedWorkerILeanVersions := f finalized }
+  /-- The reference index of this watchdog. -/
+  structure IndexContext where
+    /-- The files and locks of the reference index of the watchdog. -/
+    files      : ReferenceIndex.IndexFiles
+    /-- The maintainer of the delta that the watchdog started. -/
+    maintainer : ReferenceIndex.Maintainer
+    /--
+    The reader with which the watchdog answers requests from the layers of the reference index.
+    -/
+    reader     : ReferenceIndex.Reader
+    /--
+    The cancellation tokens of the running requests that the watchdog answers from the reference
+    index, by request id. With the token of such a request, the watchdog cancels this request when
+    the client sends `$/cancelRequest` for it.
+    -/
+    cancelTokens : Std.Mutex (Std.TreeMap RequestID RequestCancellationToken)
+    /-- URIs of modules, for `findUri?`. A module without a source file has no URI. -/
+    uris       : LookupCache Name (Option DocumentUri) Name.quickCmp
+    /--
+    Whether the client refused the progress token of the first build of the reference index
+    (`indexProgressToken`). The watchdog then sends no progress with this token.
+    -/
+    isProgressRefused : Std.Mutex Bool
 
   inductive LogMsg where
     | deserialized (direction : MessageDirection) (msg : JsonRpc.Message)
@@ -424,18 +435,30 @@ section ServerM
     args              : List String
     fileWorkersRef    : IO.Ref (Std.TreeMap DocumentUri FileWorker)
     /-- `FileWorker.id` for the next file worker. -/
-    freshWorkerID     : IO.Ref Nat
+    freshWorkerID     : IO.Ref WorkerId
     /-- We store these to pass them to workers. -/
     initParams        : InitializeParams
     workerPath        : System.FilePath
-    referenceData     : Std.Mutex ReferenceData
+    /-- The reference index of the watchdog: its files, its maintainer and its reader. -/
+    index             : IndexContext
     serverRequestData : IO.Ref ServerRequestData
     importData        : IO.Ref ImportData
     requestData       : RequestDataMutex
 
   structure ReferenceRequestContext where
+    /--
+    The module of each open document that gets results from the reference index, by its URI
+    (`findIndexedDocuments`).
+    -/
     fileWorkerMods : Std.TreeMap DocumentUri Name
-    references     : References
+    /--
+    The URI of the open document of each module in `fileWorkerMods`, as the client opened it.
+    -/
+    openFileUris   : Std.HashMap Name DocumentUri
+    /--
+    The reference index of the watchdog, from which a request with this context gets its answer.
+    -/
+    index          : IndexContext
 
   abbrev ServerM := ReaderT ServerContext IO
 
@@ -446,11 +469,16 @@ section ServerM
       logChan.sync.send <| .deserialized .clientToServer msg
     return msg
 
+  /-- Writes `msg` to the client at `hOut` and to the message log of `logData`. -/
+  def writeLoggedMessage (hOut : FS.Stream) (logData : LogData) (msg : JsonRpc.Message)
+      : IO Unit := do
+    if let some logChan := logData.chan? then
+      logChan.sync.send <| .deserialized .serverToClient msg
+    hOut.writeLspMessage msg
+
   def writeMessage (msg : JsonRpc.Message) : ServerM Unit := do
     let ctx ← read
-    if let some logChan := ctx.logData.chan? then
-      logChan.sync.send <| .deserialized .serverToClient msg
-    (← read).hOut.writeLspMessage msg
+    writeLoggedMessage ctx.hOut ctx.logData msg
 
   def writeSerializedMessage (msg : String) : ServerM Unit := do
     let ctx ← read
@@ -461,19 +489,6 @@ section ServerM
   def updateFileWorkers (val : FileWorker) : ServerM Unit := do
     (←read).fileWorkersRef.modify (fun fileWorkers => fileWorkers.insert val.doc.uri val)
 
-  def getReferences : ServerM References := do
-    let rd ← (← read).referenceData.atomically get
-    return rd.references
-
-  def modifyReferences (f : References → References) : ServerM Unit := do
-    (← read).referenceData.atomically <| modify (·.modifyReferences f)
-
-  def modifyReferencesIO (f : References → IO References) : ServerM Unit := do
-    (← read).referenceData.atomically do
-      let rd ← get
-      let rd ← rd.modifyReferencesM (m := IO) f
-      set rd
-
   def getFileWorker? (uri : DocumentUri) : ServerM (Option FileWorker) :=
     return (← (←read).fileWorkersRef.get).get? uri
 
@@ -483,16 +498,7 @@ section ServerM
   def eraseFileWorker (uri : DocumentUri) : ServerM Unit := do
     let s ← read
     s.importData.modify (·.eraseImportsOf uri)
-    let mod? ← s.fileWorkersRef.modifyGet fun fileWorkers =>
-      let mod? := fileWorkers.get? uri |>.map (·.doc.mod)
-      (mod?, fileWorkers.erase uri)
-    let some mod := mod?
-      | return
-    s.referenceData.atomically do
-      modify fun rd =>
-        let rd := rd.modifyReferences (·.removeWorkerRefs mod)
-        rd.modifyFinalizedWorkerILeanVersions (·.erase uri)
-
+    s.fileWorkersRef.modify fun fileWorkers => fileWorkers.erase uri
 
   def setWorkerState (fw : FileWorker) (s : WorkerState) : ServerM Unit := do
     fw.state.atomically <| set s
@@ -500,9 +506,7 @@ section ServerM
   def getWorkerState (fw : FileWorker) : ServerM WorkerState := do
     fw.state.atomically get
 
-  /--
-  Answers all pending requests for `uri` with an error, including `$/lean/waitForILeans` requests.
-  -/
+  /-- Answers all pending requests for `uri` with an error. -/
   def errorPendingRequests (uri : DocumentUri) (code : ErrorCode) (msg : String)
       : ServerM Unit := do
     let ctx ← read
@@ -511,13 +515,8 @@ section ServerM
       let pendingRequests := d.getRequestQueue uri
       set <| d.clearWorkerRequestData uri
       return pendingRequests
-    let pendingWaitForILeanRequests ← ctx.referenceData.atomically <| modifyGet fun rd =>
-      let (pending, rest) := rd.pendingWaitForILeanRequests.partition (·.uri == uri)
-      (pending, { rd with pendingWaitForILeanRequests := rest })
     for (id, _) in pendingRequests do
       writeMessage { id := id, code := code, message := msg : ResponseError Unit }
-    for pendingWaitForILeanRequest in pendingWaitForILeanRequests do
-      writeMessage { id := pendingWaitForILeanRequest.id, code, message := msg : ResponseError Unit }
 
   def eraseGetPendingRequest (uri : DocumentUri) (id : RequestID) : ServerM (Option (JsonRpc.Request Json)) := do
     let ctx ← read
@@ -531,178 +530,48 @@ section ServerM
     let r? ← eraseGetPendingRequest uri id
     return r?.isSome
 
-  def handleILeanHeaderSetupInfo (fw : FileWorker) (params : LeanILeanHeaderSetupInfoParams) : ServerM Unit := do
-    let module := fw.doc.mod
-    let uri := fw.doc.uri
-    modifyReferencesIO (·.updateWorkerSetupInfo module uri params.version params.directImports params.isSetupFailure)
-
-  def handleIleanInfoUpdate (fw : FileWorker) (params : LeanIleanInfoParams) : ServerM Unit := do
-    let module := fw.doc.mod
-    let uri := fw.doc.uri
-    modifyReferencesIO (·.updateWorkerRefs module uri params.version params.references params.decls)
-
-  def handleIleanInfoFinal (fw : FileWorker) (params : LeanIleanInfoParams) : ServerM Unit := do
-    let s ← read
-    let module := fw.doc.mod
-    let uri := fw.doc.uri
-    s.referenceData.atomically do
-      let rd ← get
-      let rd ← rd.modifyReferencesM (·.finalizeWorkerRefs module uri params.version params.references params.decls)
-      -- Like `finalizeWorkerRefs`, ignore late final notifications for older versions.
-      let finalizedVersion := max params.version (rd.finalizedWorkerILeanVersions[uri]?.getD 0)
-      let (satisfied, rest) := rd.pendingWaitForILeanRequests.partition fun r =>
-        r.uri == uri && r.version ≤ finalizedVersion
-      let rd := { rd with pendingWaitForILeanRequests := rest }
-      let rd := rd.modifyFinalizedWorkerILeanVersions (·.insert uri finalizedVersion)
-      set rd
-      for pendingWaitForILeanRequest in satisfied do
-        writeMessage {
-          id := pendingWaitForILeanRequest.id
-          result := ⟨⟩
-          : Response WaitForILeans
-        }
-
-  def emitServerRequestResponse [ToJson α] (fw : FileWorker) (r : Response α) : IO Unit := do
-    if ! ((← fw.state.atomically get) matches .running) then
-      return
-    try
-      fw.send r
-    catch _ =>
-      pure ()
-
-  def emitServerRequestResponseError (fw : FileWorker) (r : ResponseError Unit) : IO Unit := do
-    if ! ((← fw.state.atomically get) matches .running) then
-      return
-    try
-      fw.send (Message.responseError r.id r.code r.message none)
-    catch _ =>
-      pure ()
-
-  structure ModuleQueryMatchScore where
-    isExactMatch : Bool
-    score        : Float
-
-  def ModuleQueryMatchScore.compare (ms1 ms2 : ModuleQueryMatchScore) : Ordering :=
-    let ⟨e1, s1⟩ := ms1
-    let ⟨e2, s2⟩ := ms2
-    if e1 && !e2 then
-      .gt
-    else if !e1 && e2 then
-      .lt
-    else
-      let d := s1 - s2
-      if d >= 0.0001 then
-        .gt
-      else if d <= -0.0001 then
-        .lt
-      else
-        .eq
-
-  structure ModuleQueryMatch extends ModuleQueryMatchScore where
-    decl : Name
-    declAsString : String
-
-  def ModuleQueryMatch.fastCompare (m1 m2 : ModuleQueryMatch) : Ordering :=
-    let ⟨ms1, _, s1⟩ := m1
-    let ⟨ms2, _, s2⟩ := m2
-    let r := ms1.compare ms2
-    if r != .eq then
-      r
-    else
-      Ord.compare s2.length s1.length
-
-  def ModuleQueryMatch.compare (m1 m2 : ModuleQueryMatch) : Ordering :=
-    let d1 := m1.decl
-    let d2 := m2.decl
-    if d2.isSuffixOf d1 then
-      .lt
-    else if d1.isSuffixOf d2 then
-      .gt
-    else
-      m1.fastCompare m2
-
-  def matchAgainstQuery? (query : LeanModuleQuery) (decl : Name) : Option ModuleQueryMatch := do
-    if isPrivateName decl then
-      none
-    let mut bestMatch? : Option ModuleQueryMatch := matchDecl? decl decl.toString
-    for openNamespace in query.openNamespaces do
-      match openNamespace with
-      | .allExcept «namespace» exceptions =>
-        if exceptions.contains decl then
-          continue
-        if ! «namespace».isPrefixOf decl then
-          continue
-        let namespacedDecl : Name := decl.replacePrefix «namespace» .anonymous
-        let match? := matchDecl? decl namespacedDecl.toString
-        bestMatch? := chooseBestMatch? bestMatch? match?
-      | .renamed «from» to =>
-        if decl != «from» then
-          continue
-        let match? := matchDecl? decl to.toString
-        bestMatch? := chooseBestMatch? bestMatch? match?
-    bestMatch?
-  where
-    matchDecl? (decl : Name) (identifier : String) : Option ModuleQueryMatch := do
-      if identifier == query.identifier then
-        return { decl, declAsString := decl.toString, isExactMatch := true, score := 1.0 }
-      let score ← FuzzyMatching.fuzzyMatchScoreWithThreshold? query.identifier identifier
-      return { decl, declAsString := decl.toString, isExactMatch := false, score }
-    chooseBestMatch? : Option ModuleQueryMatch → Option ModuleQueryMatch → Option ModuleQueryMatch
-      | none, none => none
-      | none, some m => some m
-      | some m, none => some m
-      | some m1, some m2 =>
-        if m1.compare m2 == .lt then
-          m2
-        else
-          m1
-
-  def handleQueryModule (fw : FileWorker) (id : RequestID) (params : LeanQueryModuleParams)
-      : ServerM (ServerTask Unit × CancelToken) := do
-    let cancelTk ← CancelToken.new
-    let refs ← getReferences
-    let task ← ServerTask.IO.asTask do
-      let mut queryResults : Array LeanQueriedModule := #[]
-      for query in params.queries do
-        let filterMapIdent decl := matchAgainstQuery? query decl
-        let symbols ← refs.definitionsMatching filterMapIdent cancelTk
-        let sorted := symbols.toList.mergeSort fun { ident := m1, .. } { ident := m2, .. } =>
-          m1.fastCompare m2 == .gt
-        let result : LeanQueriedModule := sorted.take 10 |>.toArray.map fun m => {
-          module := m.mod
-          decl := m.ident.decl
-          isExactMatch := m.ident.isExactMatch
-        }
-        queryResults := queryResults.push result
-      if ← cancelTk.isSet then
-        emitServerRequestResponseError fw {
-          id, code := ErrorCode.requestCancelled, message := ""
-        }
-        return
-      emitServerRequestResponse fw {
-        id, result := { queryResults }
-        : Response LeanQueryModuleResponse
-      }
-    return (task.mapCheap (fun _ => ()), cancelTk)
-
   /--
   Updates the global import data with the import closure provided by the file worker after it
   successfully processed its header.
   -/
   def handleImportClosure (fw : FileWorker) (params : LeanImportClosureParams) : ServerM Unit := do
     let s ← read
-    s.importData.modify fun importData =>
-      importData.update fw.doc.uri (.ofList params.importClosure.toList)
+    let modules := params.modules.map (·.toName)
+    s.importData.modify fun importData => {
+      importData.update fw.doc.uri (.ofList params.importClosure.toList) with
+      importedModules := importData.importedModules.insert fw.doc.uri modules
+    }
+    -- The indexer copies the modules that open files import first.
+    s.index.maintainer.send (.prioritize modules)
 
-  def findDefinitions (fw : FileWorker) (p : TextDocumentPositionParams) :
-      ServerM (Array Location) := do
-    let module := fw.doc.mod
-    let references ← getReferences
-    let mut definitions := #[]
-    for ident in references.findAt module p.position (includeStop := true) do
-      if let some ⟨definitionLocation, _, _⟩ := references.definitionOf? ident then
-        definitions := definitions.push definitionLocation
-    return definitions
+  /--
+  Deletes the rows of stopped file workers from the live layer once the process of `fw` has exited,
+  so that no late write of `fw` can follow. With `isFileOpen`, the file of `fw` stays open after a
+  crash or for a restart, and `fw` keeps its rows and final records: requests in this file and
+  `$/lean/waitForILeans` use them until the first batch of the next file worker of this file
+  replaces them, or until this file closes.
+  -/
+  def deleteLiveRowsAfterExit (fw : FileWorker) (isFileOpen : Bool) : ServerM Unit := do
+    let ctx ← read
+    let live := ctx.index.files.liveFile
+    -- The workers of this moment, so that a worker that starts later, with a larger id, keeps its
+    -- rows.
+    let nextWorkerId ← ctx.freshWorkerID.get
+    -- The other workers of the file map run or crashed, so they keep their rows.
+    let mut kept : Std.HashSet WorkerId := {}
+    if isFileOpen then
+      kept := kept.insert fw.id
+    for (_, other) in ← ctx.fileWorkersRef.get do
+      if other.id != fw.id then
+        kept := kept.insert other.id
+    discard <| ServerTask.IO.asTask do
+      fw.waitForProc
+      try
+        ReferenceIndex.deleteRowsOfStoppedWorkers live nextWorkerId kept
+      catch e =>
+        -- At the end of the session, the live layer goes away while this task runs.
+        if ← live.pathExists then
+          IO.eprintln s!"reference index: cannot delete the rows of stopped file workers: {e}"
 
   def parseRequestParams? (α : Type) [FromJson α] (request : String) : Except String α := do
     let j ← Json.parse request
@@ -722,57 +591,6 @@ section ServerM
     | _ =>
       Except.error "Got message that isn't a notification in `parseNotificationParams?`."
 
-  def parseResponseResult? (α : Type) [FromJson α] (response : String) : Except String α := do
-    let j ← Json.parse response
-    let msg : JsonRpc.Message ← fromJson? j
-    match msg with
-    | .response _ result =>
-      fromJson? result
-    | _ =>
-      Except.error "Got message that isn't a response in `parseResponseResult?`."
-
-  def bendLocationLinks (fw : FileWorker) (req : JsonRpc.Request Json) (r : Array LeanLocationLink) :
-      ServerM Json := do
-    let refs ← getReferences
-    let r : Array LeanLocationLink := r.filterMap fun ll => Id.run do
-      let some ident := ll.ident?
-        | return ll
-      let ident : RefIdent := .const ident.module.toString ident.decl.toString
-      let some definitionInfo := refs.definitionOf? ident
-        | return ll
-      let newTargetRange := definitionInfo.location.range
-      return some {
-        ll with toLocationLink := {
-          originSelectionRange? := ll.originSelectionRange?
-          targetUri := definitionInfo.location.uri
-          targetRange := newTargetRange
-          targetSelectionRange := newTargetRange
-        }
-      }
-    if r.all (·.isDefault) then
-      -- The file worker produced fallback location links.
-      -- Let's see if we can obtain better ones using the .ileans, just to be safe.
-      let params' ← parseParams TextDocumentPositionParams req.param
-      let definitions ← findDefinitions fw params'
-      if ! definitions.isEmpty then
-        return toJson definitions
-    return toJson <| r.map (·.toLocationLink)
-
-  def handleResponseSpecialCases (fw : FileWorker) (req : JsonRpc.Request Json) (resp : String) :
-      ServerM String := do
-    match req.method with
-    | "textDocument/definition"
-    | "textDocument/declaration"
-    | "textDocument/typeDefinition" =>
-      match parseResponseResult? (Array LeanLocationLink) resp with
-      | .ok r =>
-        let result ← bendLocationLinks fw req r
-        return JsonRpc.Message.response req.id result |> toJson |>.compress
-      | .error _ =>
-        return resp
-    | _ =>
-      return resp
-
   /-- Creates a Task which forwards a worker's messages into the output stream until an event
   which must be handled in the main watchdog thread (e.g. an I/O error) happens. -/
   private partial def forwardMessages (fw : FileWorker) (proc : Process.Child workerCfg)
@@ -783,7 +601,6 @@ section ServerM
       | Except.error e => WorkerEvent.ioError e
   where
     loop : ServerM WorkerEvent := do
-      let mut pendingWorkerToWatchdogRequests : Std.TreeMap RequestID (ServerTask Unit × CancelToken) := ∅
       while true do
         let msg ←
           try
@@ -803,25 +620,15 @@ section ServerM
               | _ => return .crashed exitCode
         let .ok metaData := parseMessageMetaData msg
           | continue
-
-        let (_, pendingWorkerToWatchdogRequests') ←
-          StateT.run (s := pendingWorkerToWatchdogRequests) <| handleMessage msg metaData
-
-        pendingWorkerToWatchdogRequests := ∅
-        for (id, task, cancelTk) in pendingWorkerToWatchdogRequests' do
-          if ← task.hasFinished then
-            continue
-          pendingWorkerToWatchdogRequests := pendingWorkerToWatchdogRequests.insert id (task, cancelTk)
-
+        handleMessage msg metaData
       return .terminated
 
-    handleMessage (msg : String) (metaData : MessageMetaData)
-        : StateT (Std.TreeMap RequestID (ServerTask Unit × CancelToken)) ServerM Unit :=
+    handleMessage (msg : String) (metaData : MessageMetaData) : ServerM Unit :=
       -- When the file worker is terminated by the main thread, the client can immediately launch
       -- another file worker using `didOpen`. In this case, even when this task and the old file
       -- worker process haven't terminated yet, we want to avoid emitting diagnostics and responses
       -- from the old process, so that they can't race with one another in the client.
-      fw.state.atomically (m := StateT (Std.TreeMap RequestID (ServerTask Unit × CancelToken)) ServerM) do
+      fw.state.atomically (m := ServerM) do
         let s ← get
         let uri := fw.doc.uri
         if s matches .terminating then
@@ -836,36 +643,17 @@ section ServerM
           -- worker, discharge all queued requests to it and then get a duplicate response.
           -- This ensures that this scenario can't occur, and we only emit responses for requests
           -- that were still pending.
-          if let some req := req? then
-            let resp ← handleResponseSpecialCases fw req msg
-            writeSerializedMessage resp
-        | .responseError id code _ _ => do
+          if req?.isSome then
+            writeSerializedMessage msg
+        | .responseError id _ _ _ => do
           let wasPending ← erasePendingRequest uri id
-          if code matches .requestCancelled then
-            let pendingWorkerToWatchdogRequests ← getThe (Std.TreeMap RequestID (ServerTask Unit × CancelToken))
-            if let some (_, cancelTk) := pendingWorkerToWatchdogRequests.get? id then
-              cancelTk.set
           if wasPending then
             writeSerializedMessage msg
         | .request id method =>
-          if method == "$/lean/queryModule" then
-            if let .ok params := parseRequestParams? LeanQueryModuleParams msg then
-              let (task, cancelTk) ← handleQueryModule fw id params
-              modifyThe (Std.TreeMap RequestID (ServerTask Unit × CancelToken)) (·.insert params.sourceRequestID (task, cancelTk))
-          else
-            if let .ok params? := parseRequestParams? (Option Json.Structured) msg then
-              let globalID ← (← read).serverRequestData.modifyGet
-                (·.trackOutboundRequest fw.doc.uri fw.id id)
-              writeMessage (Message.request globalID method params?)
-        | .notification "$/lean/ileanHeaderSetupInfo" =>
-          if let .ok params := parseNotificationParams? LeanILeanHeaderSetupInfoParams msg then
-            handleILeanHeaderSetupInfo fw params
-        | .notification "$/lean/ileanInfoUpdate" =>
-          if let .ok params := parseNotificationParams? LeanIleanInfoParams msg then
-            handleIleanInfoUpdate fw params
-        | .notification "$/lean/ileanInfoFinal" =>
-          if let .ok params := parseNotificationParams? LeanIleanInfoParams msg then
-            handleIleanInfoFinal fw params
+          if let .ok params? := parseRequestParams? (Option Json.Structured) msg then
+            let globalID ← (← read).serverRequestData.modifyGet
+              (·.trackOutboundRequest fw.doc.uri fw.id id)
+            writeMessage (Message.request globalID method params?)
         | .notification "$/lean/importClosure" =>
           if let .ok params := parseNotificationParams? LeanImportClosureParams msg then
             handleImportClosure fw params
@@ -875,7 +663,7 @@ section ServerM
   def startFileWorker (m : DocumentMeta) : ServerM Unit := do
     let st ← read
     writeMessage <| mkFileProgressAtPosNotification m 0
-    let workerID ← st.freshWorkerID.modifyGet fun id => (id, id + 1)
+    let workerID ← st.freshWorkerID.modifyGet fun id => (id, { value := id.value + 1 })
     let spawned ←
       (Process.spawn {
         toStdioConfig := workerCfg
@@ -928,7 +716,18 @@ section ServerM
     updateFileWorkers fw
     let stdin := FS.Stream.ofHandle workerProc.stdin
     try
-      stdin.writeLspRequest ⟨0, "initialize", st.initParams⟩
+      let opts := st.initParams.initializationOptions?.getD { hasWidgets? := none, logCfg? := none }
+      -- The layers of the worker are those of the watchdog (`Maintainer.layers`).
+      let referenceIndex? := some {
+        livePath := st.index.files.liveFile
+        deltaPath := st.index.files.deltaFile
+        basePaths := st.index.maintainer.libDirs.map ReferenceIndex.baseFileOf
+        workerId := workerID
+      }
+      let initParams := {
+        st.initParams with initializationOptions? := some { opts with referenceIndex? }
+      }
+      stdin.writeLspRequest ⟨0, "initialize", initParams⟩
       stdin.writeLspNotification {
         method := "textDocument/didOpen"
         param  := {
@@ -973,6 +772,7 @@ section ServerM
     catch _ =>
       -- File worker crashed during termination => Treat it as terminated
       pure ()
+    deleteLiveRowsAfterExit fw (isFileOpen := false)
 
   def tryWriteMessage
       (uri : DocumentUri)
@@ -1002,6 +802,7 @@ section ServerM
       if ! (msg matches .notification "textDocument/didChange" ..) then
         -- Only restart crashed FileWorkers on `didChange`.
         return
+      deleteLiveRowsAfterExit fw (isFileOpen := true)
       eraseFileWorker uri
       startFileWorker fw.doc
     | WorkerState.running =>
@@ -1025,19 +826,88 @@ end ServerM
 
 section RequestHandling
 
-open FuzzyMatching
+/-- The limit for the locations in the results of references, rename and incoming calls. -/
+def referenceLimit : Nat := 100000
 
-def handleReference (p : ReferenceParams) : ReaderT ReferenceRequestContext IO (Array Location) := do
-  let fileWorkerMods := (← read).fileWorkerMods
-  let some module := fileWorkerMods.get? p.textDocument.uri
-    | return #[]
-  let references := (← read).references
-  let mut result := #[]
-  for ident in references.findAt module p.position (includeStop := true) do
-    let identRefs := references.referringTo ident
-      p.context.includeDeclaration
-    result := result.append <| identRefs.map (·.location)
-  return result
+/-- The monad of the requests that the watchdog answers from the reference index. -/
+-- A `def`: instances for it apply only to it.
+@[expose, implicit_reducible]
+def ReferenceM : Type → Type := ReaderT ReferenceRequestContext CancellableM
+deriving Monad, MonadReaderOf ReferenceRequestContext, MonadExceptOf IO.Error,
+  MonadLift CancellableM
+
+/--
+The URI of `module`, or `none` if `module` has no source file. A module with a file worker gets the
+URI of its document. Cached.
+-/
+def findUri? (ctx : ReferenceRequestContext) (module : Name) : IO (Option DocumentUri) := do
+  -- The document as the client opened it, also if it is not on the source search path.
+  if let some uri := ctx.openFileUris[module]? then
+    return some uri
+  ctx.index.uris.find module documentUriFromModule?
+
+/--
+Whether a request that the watchdog answers from the reference index keeps its results in `module`.
+Such a request drops its results in modules without a source file. This rule also drops the modules
+of library directories that only other watchdogs of the delta have on their search paths. A request
+always keeps the module of an open file: the source search path can resolve this module to another
+root than that of its file.
+-/
+def keepModule (ctx : ReferenceRequestContext) (module : Name) : IO Bool := do
+  if ctx.openFileUris.contains module then
+    return true
+  return (← ctx.index.uris.find module documentUriFromModule?).isSome
+
+/-- Runs `act` in a request session of the reference index. -/
+def withRequestSession
+    {Result : Type} (act : ReferenceIndex.RequestSession → ReferenceM Result)
+    : ReferenceM Result := do
+  let ctx ← read
+  let idx := ctx.index
+  idx.reader.withRequestSession fun s => ReaderT.run (act s) ctx
+
+/--
+The locations of the references that `collectReferences` found, whether `referenceLimit` cut them,
+and whether the request session of `collectReferences` left out a layer that can hold some of them
+(`ReferenceIndex.FoundReferences`).
+-/
+structure ReferenceLocations where
+  /-- The locations of the references that `collectReferences` found. -/
+  locations : Array Location
+  /--
+  Whether `referenceLimit` cut the references that `collectReferences` found.
+  `ReferenceLocations.locations` then lacks the references after this limit, so `handleRename`
+  fails.
+  -/
+  isTruncated : Bool
+  /--
+  Whether the request session of `collectReferences` left out a layer of the reference index that
+  can hold some of the references (`ReferenceIndex.FoundReferences.isPartial`).
+  `ReferenceLocations.locations` then can lack references, so `handleRename` fails.
+  -/
+  isPartial : Bool
+
+/-- The references to the identifiers at the position of `p`. -/
+def collectReferences (p : ReferenceParams) : ReferenceM ReferenceLocations := do
+  let ctx ← read
+  let some module := ctx.fileWorkerMods.get? p.textDocument.uri
+    | return { locations := #[], isTruncated := false, isPartial := false }
+  withRequestSession fun s => do
+    let mut result := #[]
+    let mut isTruncated := false
+    let mut isPartial := false
+    for { ident, .. } in ← s.findAt module p.position do
+      let found ← s.findReferences ident p.context.includeDeclaration
+        (limit := referenceLimit - result.size) (keep := keepModule ctx)
+      isTruncated := isTruncated || found.isTruncated
+      isPartial := isPartial || found.isPartial
+      for l in found.locations do
+        let some uri ← findUri? ctx l.module | continue
+        result := result.push { uri, range := l.range }
+    return { locations := result, isTruncated, isPartial }
+
+def handleReference (p : ReferenceParams) : ReferenceM (Array Location) := do
+  return (← collectReferences p).locations
 
 /--
 Used in `CallHierarchyItem.data?` to retain all the data needed to quickly re-identify the
@@ -1054,13 +924,12 @@ Extracts the CallHierarchyItemData from `item.data?` and returns `none` if this 
 def CallHierarchyItemData.fromItem? (item : CallHierarchyItem) : Option CallHierarchyItemData := do
   fromJson? (← item.data?) |>.toOption
 
-private def callHierarchyItemOf?
-    (refs  : References)
-    (ident : RefIdent)
-    : Option CallHierarchyItem := do
-  let some ⟨definitionLocation, definitionModule, parentDecl?⟩ := refs.definitionOf? ident
-    | none
-
+private def callHierarchyItemOf? (s : ReferenceIndex.RequestSession) (ident : RefIdent) :
+    ReferenceM (Option CallHierarchyItem) := do
+  let some d ← s.findDefinition? ident
+    | return none
+  let some uri ← findUri? (← read) d.module
+    | return none
   match ident with
   | .const definitionModule definitionNameString =>
     let definitionName := definitionNameString.toName
@@ -1071,12 +940,12 @@ private def callHierarchyItemOf?
 
     -- Remove private header from name
     let label := Lean.privateToUserName? definitionName |>.getD definitionName
-    return {
+    return some {
       name           := label.toString
       kind           := SymbolKind.constant
-      uri            := definitionLocation.uri
-      range          := definitionLocation.range,
-      selectionRange := definitionLocation.range
+      uri
+      range          := d.range
+      selectionRange := d.range
       data?          := toJson {
         module := definitionModule.toName
         name   := definitionName
@@ -1084,78 +953,74 @@ private def callHierarchyItemOf?
       }
     }
   | _ =>
-    let some ⟨parentDeclNameString, parentDeclRange, parentDeclSelectionRange⟩ := parentDecl?
-      | none
-    let parentDeclName := parentDeclNameString.toName
+    let some parent := d.parent?
+      | return none
+    let parentDeclName := parent.name.toName
 
     -- Remove private header from name
     let label := Lean.privateToUserName? parentDeclName |>.getD parentDeclName
 
-    some {
+    return some {
       name           := label.toString
       kind           := SymbolKind.constant
-      uri            := definitionLocation.uri
-      range          := parentDeclRange,
-      selectionRange := parentDeclSelectionRange
+      uri
+      range          := parent.range
+      selectionRange := parent.selectionRange
       data?          := toJson {
         -- Assumption: The parent declaration of a reference lives in the same module
         -- as the reference.
-        module := definitionModule
+        module := d.module
         name   := parentDeclName
         : CallHierarchyItemData
       }
     }
 
 def handlePrepareCallHierarchy (p : CallHierarchyPrepareParams)
-    : ReaderT ReferenceRequestContext IO (Array CallHierarchyItem) := do
+    : ReferenceM (Array CallHierarchyItem) := do
   let fileWorkerMods := (← read).fileWorkerMods
   let some module := fileWorkerMods.get? p.textDocument.uri
     | return #[]
-
-  let references := (← read).references
-  let idents := references.findAt module p.position (includeStop := true)
-
-  let items := idents.filterMap fun ident =>
-    callHierarchyItemOf? references ident
-  return items.qsort (·.name < ·.name)
+  withRequestSession fun s => do
+    let idents ← s.findAt module p.position
+    let items ← idents.filterMapM fun hit => callHierarchyItemOf? s hit.ident
+    return items.qsort (·.name < ·.name)
 
 def handleCallHierarchyIncomingCalls (p : CallHierarchyIncomingCallsParams)
-    : ReaderT ReferenceRequestContext IO (Array CallHierarchyIncomingCall) := do
+    : ReferenceM (Array CallHierarchyIncomingCall) := do
   let some itemData := CallHierarchyItemData.fromItem? p.item
     | return #[]
+  let ctx ← read
+  withRequestSession fun s => do
+    let refs ← s.findReferences (.const itemData.module.toString itemData.name.toString)
+      (isDefinitionIncluded := false) (limit := referenceLimit) (keep := keepModule ctx)
+    let incomingCalls ← refs.locations.filterMapM fun r => do
+      let some uri ← findUri? ctx r.module
+        | return none
+      let { name := parentDeclNameString, range := parentDeclRange,
+            selectionRange := parentDeclSelectionRange } :=
+        r.parent?.getD { name := "[anonymous]", range := r.range, selectionRange := r.range }
 
-  let references := (← read).references
-  let identRefs := references.referringTo (.const itemData.module.toString itemData.name.toString) false
+      let parentDeclName := parentDeclNameString.toName
 
-  let incomingCalls ← identRefs.mapM fun ⟨location, refModule, parentDecl?⟩ => do
+      -- Remove private header from name
+      let label := Lean.privateToUserName? parentDeclName |>.getD parentDeclName
 
-    let ⟨parentDeclNameString, parentDeclRange, parentDeclSelectionRange⟩ :=
-      match parentDecl? with
-      | some parentDecl => parentDecl
-      | none => ⟨"[anonymous]", location.range, location.range⟩
-
-    let parentDeclName := parentDeclNameString.toName
-
-    -- Remove private header from name
-    let label := Lean.privateToUserName? parentDeclName |>.getD parentDeclName
-
-    return {
-      «from» := {
-        name           := label.toString
-        kind           := SymbolKind.constant
-        uri            := location.uri
-        range          := parentDeclRange
-        selectionRange := parentDeclSelectionRange
-        data?          := toJson {
-          module := refModule
-          name   := parentDeclName
-          : CallHierarchyItemData
+      return some {
+        «from» := {
+          name           := label.toString
+          kind           := SymbolKind.constant
+          uri
+          range          := parentDeclRange
+          selectionRange := parentDeclSelectionRange
+          data?          := toJson {
+            module := r.module
+            name   := parentDeclName
+            : CallHierarchyItemData
+          }
         }
+        fromRanges := #[r.range]
       }
-      fromRanges := #[location.range]
-    }
-
-  return collapseSameIncomingCalls incomingCalls |>.qsort (·.«from».name < ·.«from».name)
+    return collapseSameIncomingCalls incomingCalls |>.qsort (·.«from».name < ·.«from».name)
 
 where
 
@@ -1169,35 +1034,26 @@ where
     collapsed
 
 def handleCallHierarchyOutgoingCalls (p : CallHierarchyOutgoingCallsParams)
-    : ReaderT ReferenceRequestContext IO (Array CallHierarchyOutgoingCall) := do
+    : ReferenceM (Array CallHierarchyOutgoingCall) := do
   let some itemData := CallHierarchyItemData.fromItem? p.item
     | return #[]
-
-  let references := (← read).references
-
-  let some (_, refs, _) := references.getModuleRefs? itemData.module
-    | return #[]
-
-  let items ← refs.toArray.filterMapM fun ⟨ident, info⟩ => do
-    let outgoingUsages := info.usages.filter fun usage => Id.run do
-      let some parentDecl := usage.parentDecl?
-        | return false
-      return itemData.name == parentDecl.toName
-
-    let outgoingUsages := outgoingUsages.map (·.range)
-    if outgoingUsages.isEmpty then
-      return none
-
-    let some item := callHierarchyItemOf? references ident
-      | return none
-
-    -- filter local defs from outgoing calls
-    if item.name == p.item.name then
-      return none
-
-    return some ⟨item, outgoingUsages⟩
-
-  return collapseSameOutgoingCalls items |>.qsort (·.to.name < ·.to.name)
+  withRequestSession fun s => do
+    let rows ← s.findOutgoing itemData.module itemData.name.toString
+    let mut order : Array RefIdent := #[]
+    let mut byIdent : Std.HashMap RefIdent (Array Range) := {}
+    for { ident, range } in rows do
+      if !byIdent.contains ident then
+        order := order.push ident
+      byIdent := byIdent.alter ident fun ranges? => some ((ranges?.getD #[]).push range)
+    let mut items := #[]
+    for ident in order do
+      let some item ← callHierarchyItemOf? s ident
+        | continue
+      -- filter local defs from outgoing calls
+      if item.name == p.item.name then
+        continue
+      items := items.push ⟨item, byIdent.getD ident #[]⟩
+    return collapseSameOutgoingCalls items |>.qsort (·.to.name < ·.to.name)
 
 where
 
@@ -1210,77 +1066,87 @@ where
     }
     collapsed
 
-def handlePrepareModuleHierarchy (p : LeanPrepareModuleHierarchyParams) : ReaderT ReferenceRequestContext IO (Option LeanModule) := do
+def handlePrepareModuleHierarchy (p : LeanPrepareModuleHierarchyParams) : ReferenceM (Option LeanModule) := do
   let uri := p.textDocument.uri
   let fileWorkerMods := (← read).fileWorkerMods
   let some module := fileWorkerMods.get? uri
     | return none
   return some { name := module.toString, uri, data? := none }
 
-def sortModuleImports (imports : Array ModuleImport) : Array ModuleImport :=
-  imports.toList.mergeSort (compare ·.module.toString ·.module.toString == .lt) |>.toArray
+/--
+Pairs each import in `imports` with the URI of its module and sorts these imports by module name.
+Drops the imports of modules without URI.
+-/
+private def resolveImports (imports : Array ReferenceIndex.ImportRow) : ReferenceM (Array LeanImport) := do
+  let ctx ← read
+  let imports := imports.qsort (·.module.toString < ·.module.toString)
+  imports.filterMapM fun i => do
+    let some uri ← findUri? ctx i.module
+      | return none
+    return some {
+      module := { name := i.module.toString, uri, data? := none }
+      kind := { isPrivate := i.isPrivate, isAll := i.isAll, metaKind := i.metaKind }
+    }
 
-def handleModuleHierarchyImports (p : LeanModuleHierarchyImportsParams) : ReaderT ReferenceRequestContext IO (Array LeanImport) := do
+def handleModuleHierarchyImports (p : LeanModuleHierarchyImportsParams) : ReferenceM (Array LeanImport) := do
   let module := p.module.name.toName
-  let references := (← read).references
-  let directImports := references.getDirectImports? module |>.getD ∅ |>.ordered
-  let directImports := directImports.groupByKey (·.module)
-    |>.valuesArray.map ModuleImport.collapseIdenticalImports?
-    |>.map (·.get!)
-  let directImports := sortModuleImports directImports
-  return directImports.map fun i => {
-    module := { name := i.module.toString, uri := i.uri, data? := none }
-    kind := { isPrivate := i.isPrivate, isAll := i.isAll, metaKind := i.metaKind }
-  }
+  withRequestSession fun s => do resolveImports (← s.findImports module)
 
-def handleModuleHierarchyImportedBy (p : LeanModuleHierarchyImportedByParams) : ReaderT ReferenceRequestContext IO (Array LeanImport) := do
+def handleModuleHierarchyImportedBy (p : LeanModuleHierarchyImportedByParams) : ReferenceM (Array LeanImport) := do
   let module := p.module.name.toName
-  let references := (← read).references
-  let importedBy := references.importedBy module
-  let importedBy := sortModuleImports importedBy
-  return importedBy.map fun i => {
-    module := { name := i.module.toString, uri := i.uri, data? := none }
-    kind := { isPrivate := i.isPrivate, isAll := i.isAll, metaKind := i.metaKind }
-  }
+  withRequestSession fun s => do resolveImports (← s.findImporters module)
 
-def handleWorkspaceSymbol (p : WorkspaceSymbolParams) : ReaderT ReferenceRequestContext IO (Array SymbolInformation) := do
+def handleWorkspaceSymbol (p : WorkspaceSymbolParams) : ReferenceM (Array SymbolInformation) := do
   if p.query.isEmpty then
     return #[]
-  let references := (← read).references
-  let filterMapIdent ident := do
-    let ident := privateToUserName? ident |>.getD ident |>.toString
-    let score ← FuzzyMatching.fuzzyMatchScoreWithThreshold? p.query ident
-    return (ident, score)
-  let symbols ← references.definitionsMatching filterMapIdent
-  let ltSymbol symbol1 symbol2 :=
-    let (ident1, score1) := symbol1.ident
-    let (ident2, score2) := symbol2.ident
-    if score1 == score2 then
-      ident1.length < ident2.length
-    else
-      score1 > score2
-  let symbols := symbols.toList.mergeSort ltSymbol
-    |>.extract 0 1000
-    |>.map fun m => {
-      name := m.ident.1
-      kind := SymbolKind.constant
-      location := { uri := m.modUri, range := m.range }
-    }
-  return symbols.toArray
+  let ctx ← read
+  withRequestSession fun s => do
+    let symbols ← s.findSymbols p.query (k := 1000) (isPrivateIncluded := true)
+      (keep := keepModule ctx)
+    symbols.filterMapM fun m => do
+      let some uri ← findUri? ctx m.module
+        | return none
+      return some {
+        name := m.userName
+        kind := SymbolKind.constant
+        location := { uri, range := m.range }
+      }
 
-def handlePrepareRename (p : PrepareRenameParams) : ReaderT ReferenceRequestContext IO (Option Range) := do
+def handlePrepareRename (p : PrepareRenameParams) : ReferenceM (Option Range) := do
   -- This just checks that the cursor is over a renameable identifier
   let fileWorkerMods := (← read).fileWorkerMods
   let some module := fileWorkerMods.get? p.textDocument.uri
     | return none
-  let references := (← read).references
-  return references.findRange? module p.position (includeStop := true)
+  withRequestSession fun s => do
+    return (← s.findAt module p.position)[0]?.map (·.range)
 
-def handleRename (p : RenameParams) : ReaderT ReferenceRequestContext IO Lsp.WorkspaceEdit := do
+/--
+Waits until the maintainer of the delta is idle, or until the client cancels the request that waits.
+While another watchdog writes the delta, `waitForMaintainer` does not wait: the watchdog cannot see
+the work queue of the other watchdog.
+-/
+def waitForMaintainer : ReferenceM Unit := do
+  let idle ← (← read).index.maintainer.whenIdle
+  let cancelled := (← readThe RequestCancellationToken).requestCancellationTask
+  ServerTask.waitAny [idle, cancelled]
+  liftM (m := CancellableM) CancellableM.checkCancelled
+
+def handleRename (p : RenameParams) : ReferenceM Lsp.WorkspaceEdit := do
   if (String.toName p.newName).isAnonymous then
     throwServerError s!"Can't rename: `{p.newName}` is not an identifier"
+  -- The maintainer can still have artifacts in its queue, for example after a build. Their old rows
+  -- would give edits at stale positions.
+  waitForMaintainer
+  let { locations, isTruncated, isPartial } ←
+    collectReferences { p with context.includeDeclaration := true }
+  -- A partial rename makes wrong edits.
+  if isTruncated then
+    throwServerError s!"Can't rename: there are more than {referenceLimit} references"
+  if isPartial then
+    throwServerError "Can't rename: the reference index is not complete, for example during its \
+      first build or because of a base file that it cannot read"
   let mut refs : Std.HashMap DocumentUri (Std.TreeMap Lsp.Position Lsp.Position) := ∅
-  for { uri, range } in (← handleReference { p with context.includeDeclaration := true }) do
+  for { uri, range } in locations do
     refs := refs.insert uri <| (refs.getD uri ∅).insert range.start range.end
   -- We have to filter the list of changes to put the ranges in order and
   -- remove any duplicates or overlapping ranges, or else the rename will not apply
@@ -1352,35 +1218,31 @@ section NotificationHandling
   def handleDidChangeWatchedFiles (p : DidChangeWatchedFilesParams) : ServerM Unit := do
     let changes := p.changes.filterMap fun c => do return (c, ← fileUriToPath? c.uri)
     let leanChanges := changes.filter fun (_, path) => path.extension == "lean"
-    let ileanChanges := changes.filter fun (_, path) => path.extension == "ilean"
+    let ileanPaths := changes.filterMap fun (_, path) =>
+      if path.extension == "ilean" then some path else none
+    let basePaths := changes.filterMap fun (_, path) =>
+      if ReferenceIndex.isBaseFile path then some path else none
     if ! leanChanges.isEmpty then
+      -- Source files that appear or disappear change the URIs of modules.
+      if leanChanges.any fun (c, _) => !(c.type matches .Changed) then
+        (← read).index.uris.clear
       let importData ← (← read).importData.get
       for (c, _) in leanChanges do
         let dependents := importData.importedBy.getD c.uri ∅
         for dependent in dependents do
           notifyAboutStaleDependency dependent c.uri
-    if ! ileanChanges.isEmpty then
-      let oleanSearchPath ← Lean.searchPathRef.get
-      for (c, path) in ileanChanges do
-        if let FileChangeType.Deleted := c.type then
-          modifyReferences (·.removeIlean path)
-          continue
-        let isIleanInSearchPath := (← searchModuleNameOfFileName path oleanSearchPath).isSome
-        if ! isIleanInSearchPath then
-          continue
-        try
-          let ilean ← Ilean.load path
-          if let FileChangeType.Changed := c.type then
-            modifyReferencesIO (·.removeIlean path |>.addIlean path ilean)
-          else
-            modifyReferencesIO (·.addIlean path ilean)
-        catch
-          -- ilean vanished, ignore error
-          | .noFileOrDirectory .. => modifyReferences (·.removeIlean path)
-          | e => throw e
+    let maintainer := (← read).index.maintainer
+    if ! ileanPaths.isEmpty then
+      maintainer.send (.artifactsChanged ileanPaths)
+    if ! basePaths.isEmpty then
+      maintainer.send (.baseFilesChanged basePaths)
 
   def handleCancelRequest (p : CancelParams) : ServerM Unit := do
     let ctx ← read
+    let tk? ← ctx.index.cancelTokens.atomically do return (← get)[p.id]?
+    if let some tk := tk? then
+      tk.cancelByCancelRequest
+      return
     let some uri ← ctx.requestData.getUri? p.id
       | return
     tryWriteMessage uri (Notification.mk "$/cancelRequest" p)
@@ -1391,6 +1253,15 @@ section NotificationHandling
 end NotificationHandling
 
 section MessageHandling
+  /-- The id of the request that registers the file watchers of the watchdog with the client. -/
+  def watcherRegistrationId : RequestID := .str "register_lean_watcher"
+
+  /--
+  The token of the progress of the first build of the reference index. It is also the id of the
+  `window/workDoneProgress/create` request that offers this token to the client.
+  -/
+  def indexProgressToken : String := "lean/referenceIndex"
+
   def forwardRequestToWorker (id : RequestID) (method : String) (params : Json) : ServerM Unit := do
     let fileId : DocumentUri ←
       if method == "$/lean/rpc/connect" then
@@ -1418,27 +1289,126 @@ section MessageHandling
     let r := Request.mk id method params
     tryWriteMessage fileId r
 
+  /--
+  The module of each open document that gets results from the reference index, by its URI. Several
+  open documents can have one module name, for example files at the same module path in two source
+  roots. The live layer has the rows of the newest file worker of a module only
+  (`ReferenceIndex.Fence`), so of these documents only the one of this file worker is in the result.
+  -/
+  def findIndexedDocuments (fileWorkers : Std.TreeMap DocumentUri FileWorker)
+      : Std.TreeMap DocumentUri Name := Id.run do
+    let mut newestWorkers : Std.HashMap Name FileWorker := {}
+    for (_, fw) in fileWorkers do
+      let isNewest : Bool :=
+        match newestWorkers[fw.doc.mod]? with
+        | some newest => newest.id.value < fw.id.value
+        | none => true
+      if isNewest then
+        newestWorkers := newestWorkers.insert fw.doc.mod fw
+    let mut documents := {}
+    for (module, fw) in newestWorkers do
+      documents := documents.insert fw.doc.uri module
+    return documents
+
   def handleReferenceRequest α β [FromJson α] [ToJson β] (id : RequestID) (params : Json)
-      (handler : α → ReaderT ReferenceRequestContext IO β) : ServerM Unit := do
+      (handler : α → ReferenceM β) : ServerM Unit := do
     let ctx ← read
-    let fileWorkerMods := (← ctx.fileWorkersRef.get).map fun _ fw => fw.doc.mod
-    let references ← getReferences
+    let fileWorkerMods := findIndexedDocuments (← ctx.fileWorkersRef.get)
+    let mut openFileUris : Std.HashMap Name DocumentUri := {}
+    for (uri, module) in fileWorkerMods do
+      openFileUris := openFileUris.insert module uri
+    let cancelTk ← RequestCancellationToken.new
+    ctx.index.cancelTokens.atomically (modify (·.insert id cancelTk))
     let _ ← ServerTask.IO.asTask <| ReaderT.run (ρ := ServerContext) (r := ctx) do
       try
         let params ← parseParams α params
-        let result ← ReaderT.run (m := IO)
-          (r := { fileWorkerMods, references : ReferenceRequestContext })
-          <| handler params
-        writeMessage { id, result : Response β }
-      catch
-        -- TODO Do fancier error handling, like in file worker?
-        | e =>
-          writeMessage {
-            id := id
-            code := ErrorCode.internalError
-            message := s!"Failed to process request {id}: {e}"
-            : ResponseError Unit
-          }
+        let result? ← CancellableM.run cancelTk <|
+          ReaderT.run (r := { fileWorkerMods, openFileUris, index := ctx.index : ReferenceRequestContext })
+            (handler params)
+        -- A result that a cancel request overtook still goes out: clients handle it.
+        match result? with
+        | .ok result =>
+          writeMessage { id, result : Response β }
+        | .error _ =>
+          writeMessage { id, code := .requestCancelled, message := "" : ResponseError Unit }
+      catch e =>
+        writeMessage {
+          id := id
+          code := ErrorCode.internalError
+          message := s!"Failed to process request {id}: {e}"
+          : ResponseError Unit
+        }
+      ctx.index.cancelTokens.atomically (modify (·.erase id))
+
+  /--
+  Answers the `$/lean/waitForILeans` request `id` for `version` of `uri` if it can: with a result if
+  the current worker of `uri` finalized `version`, and with an error if `uri` has no worker, its
+  worker crashed, or the live layer of the reference index is gone. It also answers with a result if another open document has the module of `uri`
+  and a newer file worker: the reference index then never gets `version` of `uri`
+  (`findIndexedDocuments`). Returns whether it answered the request.
+  -/
+  def tryAnswerWaitForILeans (id : RequestID) (uri : DocumentUri) (version : Nat)
+      : ServerM Bool := do
+    let some fw ← getFileWorker? uri
+      | writeMessage {
+          id
+          code    := ErrorCode.contentModified
+          message := s!"The file worker for {uri} has been terminated."
+          : ResponseError Unit
+        }
+        return true
+    if !(findIndexedDocuments (← (← read).fileWorkersRef.get)).contains uri then
+      writeMessage { id, result := ⟨⟩ : Response WaitForILeans }
+      return true
+    -- The state comes first: a worker that crashes after this read keeps its final records.
+    let state ← getWorkerState fw
+    let finalized? ←
+      try
+        ReferenceIndex.readFinalizedVersion? (← read).index.files.liveFile fw.doc.mod fw.id
+      catch _ =>
+        -- Other errors of the read can pass, for example a busy live layer.
+        pure none
+    if finalized?.isNone then
+      -- The live layer goes away at the end of the session, while requests still run, or when its
+      -- directory is deleted. No final record comes then.
+      let liveFile := (← read).index.files.liveFile
+      if !(← liveFile.pathExists) then
+        writeMessage {
+          id
+          code    := ErrorCode.contentModified
+          message := s!"The live layer of the reference index is gone: {liveFile}"
+          : ResponseError Unit
+        }
+        return true
+    if let some finalized := finalized? then
+      if version ≤ finalized then
+        writeMessage { id, result := ⟨⟩ : Response WaitForILeans }
+        return true
+    if let some message := state.crashMessage? uri then
+      -- A worker that crashed or did not start never finalizes `version`.
+      writeMessage {
+        id
+        code    := ErrorCode.workerCrashed
+        message
+        : ResponseError Unit
+      }
+      return true
+    return false
+
+  /--
+  Handles the `$/lean/waitForILeans` request `id` once the maintainer of the delta is idle: checks
+  the live layer every 20 milliseconds until the current worker of `uri?` finalized `version?`,
+  crashed or is gone. Without `uri?` or `version?`, it answers the request at once. Only tests send
+  this request.
+  -/
+  def handleWaitForILeans (id : RequestID) (uri? : Option DocumentUri) (version? : Option Nat) :
+      ServerM Unit := do
+    let (some uri, some version) := (uri?, version?)
+      | writeMessage { id, result := ⟨⟩ : Response WaitForILeans }
+    repeat
+      if ← tryAnswerWaitForILeans id uri version then
+        return
+      IO.sleep 20
 
   def handleRequest (id : RequestID) (method : String) (params : Json) : ServerM Unit := do
     let ctx ← read
@@ -1467,43 +1437,32 @@ section MessageHandling
     | "textDocument/rename" =>
       handle RenameParams WorkspaceEdit handleRename
     | "$/lean/waitForILeans" =>
-      let rd ← ctx.referenceData.atomically get
-      IO.wait rd.loadingTask.task
-      let ⟨some uri, some version⟩ ← parseParams WaitForILeansParams params
-        | writeMessage {
-            id
-            result := ⟨⟩
-            : Response WaitForILeans
-          }
-          return
-      let some fw ← getFileWorker? uri
-        | writeMessage {
+      let ⟨uri?, version?⟩ ← parseParams WaitForILeansParams params
+      -- In the main loop, so that a file that closes after this request makes the answer
+      -- "terminated".
+      if let (some uri, some _) := (uri?, version?) then
+        if !(← fileWorkerExists uri) then
+          writeMessage {
             id
             code    := ErrorCode.contentModified
             message := s!"Cannot process '$/lean/waitForILeans' request to closed file '{uri}'"
             : ResponseError Unit
           }
           return
-      let state ← getWorkerState fw
-      ctx.referenceData.atomically do
-        if (← get).finalizedWorkerILeanVersions[uri]?.any (version ≤ ·) then
-          writeMessage {
-            id
-            result := ⟨⟩
-            : Response WaitForILeans
-          }
-          return
-        if let some message := state.crashMessage? uri then
-          -- A worker that crashed or did not start never finalizes `version`.
-          writeMessage {
-            id
-            code    := ErrorCode.workerCrashed
-            message
-            : ResponseError Unit
-          }
-          return
-        modify fun rd =>
-          rd.modifyPendingWaitForILeanRequests (·.push { id, uri, version })
+      -- `whenIdle` finishes after the commands that the maintainer got before this request, and
+      -- after its full scan once this watchdog indexes. Before that, it finishes at once.
+      let idle ← ctx.index.maintainer.whenIdle
+      discard <| ServerTask.IO.mapTaskCostly (t := idle) fun _ =>
+        ReaderT.run (r := ctx) do
+          try
+            handleWaitForILeans id uri? version?
+          catch e =>
+            writeMessage {
+              id
+              code    := ErrorCode.internalError
+              message := s!"Failed to process request {id}: {e}"
+              : ResponseError Unit
+            }
     | _ =>
       forwardRequestToWorker id method params
 
@@ -1542,7 +1501,12 @@ section MessageHandling
       return
     tryWriteMessage translation.sourceUri (mkReply translation.localID)
 
-  def handleResponse (id : RequestID) (result : Json) : ServerM Unit :=
+  def handleResponse (id : RequestID) (result : Json) : ServerM Unit := do
+    if id == watcherRegistrationId then
+      (← read).index.maintainer.send (.fullScan (hasRemovalDelay := true))
+      return
+    if id == .str indexProgressToken then
+      return
     forwardReplyToWorker id fun localID => Response.mk localID result
 
   def handleResponseError
@@ -1550,7 +1514,16 @@ section MessageHandling
       (code    : ErrorCode)
       (message : String)
       (data?   : Option Json)
-      : ServerM Unit :=
+      : ServerM Unit := do
+    if id == watcherRegistrationId then
+      -- Without file watchers, the client reports no changes of artifacts and source files.
+      let index := (← read).index
+      index.maintainer.scanPeriodically index.uris.clear
+      return
+    if id == .str indexProgressToken then
+      -- LSP forbids the use of a token that the client refused.
+      (← read).index.isProgressRefused.atomically (set true)
+      return
     forwardReplyToWorker id fun localID => ResponseError.mk localID code message data?
 end MessageHandling
 
@@ -1618,14 +1591,16 @@ section MainLoop
       | WorkerEvent.ioError e =>
         throwServerError s!"IO error while processing events for {uri}: {e}"
       | WorkerEvent.crashed exitCode =>
+        setWorkerState fw (.crashed exitCode)
         errorPendingRequests uri ErrorCode.workerCrashed (workerCrashedMessage uri exitCode)
         writeMessage <| mkFileProgressAtPosNotification doc 0 (kind := LeanFileProgressKind.fatalError)
-        setWorkerState fw (.crashed exitCode)
+        deleteLiveRowsAfterExit fw (isFileOpen := true)
         mainLoop clientTask
       | WorkerEvent.terminated =>
         throwServerError
           "Internal server error: Got termination event for worker that should have been removed"
       | .importsChanged =>
+        deleteLiveRowsAfterExit fw (isFileOpen := true)
         startFileWorker doc
         mainLoop clientTask
 end MainLoop
@@ -1688,17 +1663,28 @@ def mkLeanServerCapabilities : ServerCapabilities := {
 
 def initAndRunWatchdogAux : ServerM Unit := do
   let st ← read
+  -- The maintainer drops the commands that it gets before this watchdog indexes. Once it indexes,
+  -- the import closures of the files that are open at that point go first.
+  let maintainer := st.index.maintainer
+  discard <| ServerTask.IO.mapTaskCostly (t := .mk maintainer.indexerLockTaken.result?) fun _ => do
+    let mut modules : Std.HashSet Name := {}
+    for (_, closure) in (← st.importData.get).importedModules do
+      modules := modules.insertMany closure
+    if !modules.isEmpty then
+      maintainer.send (.prioritize modules.toArray)
   try
-    discard $ st.hIn.readLspNotificationAs "initialized" InitializedParams
     writeMessage {
-      id := RequestID.str "register_lean_watcher"
+      id := watcherRegistrationId
       method := "client/registerCapability"
       param := some {
         registrations := #[{
           id := "lean_watcher"
           method := "workspace/didChangeWatchedFiles"
           registerOptions := some <| toJson {
-            watchers := #[ { globPattern := "**/*.lean" }, { globPattern := "**/*.ilean" } ]
+            watchers := #[
+              { globPattern := "**/*.lean" }, { globPattern := "**/*.ilean" },
+              { globPattern := ReferenceIndex.baseFileGlob }
+            ]
             : DidChangeWatchedFilesRegistrationOptions
             }
         }]
@@ -1747,58 +1733,99 @@ def findWorkerPath : IO System.FilePath := do
   return workerPath
 
 /--
-Starts loading .ileans present in the search path asynchronously in an IO task.
-This ensures that server startup is not blocked by loading the .ileans.
-In return, while the .ileans are being loaded, users will only get incomplete
-results in requests that need references.
+Reports the progress of the first build of the delta with `$/progress`, if the client supports it.
+The reports stop once `isRefused` holds `true`: the client refused the progress token
+(`indexProgressToken`).
 -/
-def startLoadingReferences (referenceData : Std.Mutex ReferenceData) : IO Unit := do
-  let checkForCompactedIlean := .some "true" == (←IO.getEnv "LEAN_EXPERIMENTAL_CHECK_FOR_MEMORY_BACKED_ILEANS")
-  let task ← ServerTask.IO.asTask do
-    let oleanSearchPath ← Lean.searchPathRef.get
-    let mut compactedIleanCount := 0
-    let mut compactedIleanErrors := 0
-    let mut visitedPaths : Std.HashSet System.FilePath := {}
-    for path in ← oleanSearchPath.findAllWithExt "ilean" do
-      try
-        -- Avoid loading an ilean twice
-        let realPath ← FS.realPath path
-        if visitedPaths.contains realPath then continue
-        visitedPaths := visitedPaths.insert realPath
-
-        let compactedIlean? : Option Ilean ← if checkForCompactedIlean then
-          try
-            let .some compactedIlean ← Ilean.loadCompacted? path | pure .none
-            compactedIleanCount := compactedIleanCount + 1
-            pure compactedIlean
-          catch _ =>
-            -- compacted ilean load errors should not be fatal, but we *should* log them
-            -- individually to help debug the global error message we give on error
-            compactedIleanErrors := compactedIleanErrors + 1
-            compactedIleanCount := compactedIleanCount + 1 -- errors mean there *was* a `.ilean.mmap` file, but something went wrong
-            pure .none
+def mkIndexProgressReporter
+    (write : JsonRpc.Message → IO Unit) (initParams : InitializeParams) (isRefused : Std.Mutex Bool)
+    : IO (Option ReferenceIndex.Maintainer.FirstBuildProgress → IO Unit) := do
+  let isSupported := initParams.capabilities.window?.bind (·.workDoneProgress?) |>.getD false
+  if !isSupported then
+    return fun _ => pure ()
+  let token : ProgressToken := indexProgressToken
+  let isStarted ← Std.Mutex.new false
+  return fun p? => do
+    -- The lock is held during the writes, so no report follows once `isRefused` holds `true`.
+    isRefused.atomically do
+      if ← get then
+        return
+      match p? with
+      | some p =>
+        -- A first build without modules, for example the rest of a build that a kill stopped at
+        -- its end, has nothing to show.
+        if p.total == 0 then
+          return
+        let percentage := p.done * 100 / p.total
+        let message := s!"{p.done}/{p.total} modules"
+        if !(← isStarted.atomically (getModify fun _ => true)) then
+          write (⟨RequestID.str token, "window/workDoneProgress/create",
+            { token : WorkDoneProgressCreateParams }⟩ : Request WorkDoneProgressCreateParams)
+          let value : WorkDoneProgressBegin := {
+            title := "Indexing references"
+            message? := message
+            percentage? := percentage
+          }
+          write {
+            method := "$/progress"
+            param := { token, value : ProgressParams WorkDoneProgressBegin }
+            : Notification (ProgressParams WorkDoneProgressBegin)
+          }
         else
-          pure .none
+          let value : WorkDoneProgressReport := { message? := message, percentage? := percentage }
+          write {
+            method := "$/progress"
+            param := { token, value : ProgressParams WorkDoneProgressReport }
+            : Notification (ProgressParams WorkDoneProgressReport)
+          }
+      | none =>
+        if ← isStarted.atomically get then
+          write {
+            method := "$/progress"
+            param := { token, value := {} : ProgressParams WorkDoneProgressEnd }
+            : Notification (ProgressParams WorkDoneProgressEnd)
+          }
 
-        let ilean ← match compactedIlean? with
-          | .none => Ilean.load path
-          | .some il => pure il
-        referenceData.atomically do
-          let rd ← get
-          let rd ← rd.modifyReferencesM (·.addIlean path ilean)
-          set rd
-      catch _ =>
-        -- could be a race with the build system, for example
-        -- ilean load errors should not be fatal, but we *should* log them
-        -- when we add logging to the server
-        pure ()
-
-    -- This warning message only makes sense if we're only building .ilean.mmap files for read-only toolchain and library files.
-    -- For other use cases, this will be too noisy.
-    if compactedIleanErrors > 0 then
-      (← getStderr).putStrLn s!"Attempted to load {compactedIleanCount} .{Ilean.compactedExt} {compactedIleanCount.plural "file"}, but failed to load {compactedIleanErrors} of them"
-  referenceData.atomically <| modify fun rd =>
-    { rd with loadingTask := task.mapCheap fun _ => () }
+/--
+Starts the reference index of this watchdog in the workspace `cwd`: its files, its maintainer and
+its reader. `sessionsRoot?` overrides the local root of the reference index, in which a session
+lives that cannot be in its workspace (`ReferenceIndex.IndexFiles.start`).
+-/
+def startReferenceIndex
+    (write : JsonRpc.Message → IO Unit) (initParams : InitializeParams) (cwd : System.FilePath)
+    (sessionsRoot? : Option System.FilePath)
+    : IO IndexContext := do
+  let files ← ReferenceIndex.IndexFiles.start cwd (← getBuildDir) sessionsRoot?
+  let isProgressRefused ← Std.Mutex.new false
+  let maintainer ← ReferenceIndex.Maintainer.start (← Lean.searchPathRef.get).toArray {
+    indexFiles := files
+    log := IO.eprintln
+    onFirstBuildProgress := ← mkIndexProgressReporter write initParams isProgressRefused
+  }
+  let uris ← LookupCache.new (maxSize := 100000)
+  -- A client that cannot register file watchers reports no changes of artifacts and source files.
+  let hasFileWatchers := initParams.capabilities.workspace?.bind (·.didChangeWatchedFiles?)
+    |>.bind (·.dynamicRegistration?) |>.getD false
+  if !hasFileWatchers then
+    maintainer.scanPeriodically uris.clear
+  let isDeletionReported ← Std.Mutex.new false
+  let reader ← ReferenceIndex.Reader.new maintainer.layers fun spec e => do
+    ReferenceIndex.Reader.logBaseFileError spec e
+    -- The maintainer can miss damage that only readers find, because it reads other pages.
+    if spec.kind == .delta && Storage.isDamageError e then
+      maintainer.send .checkDelta
+    -- The live layer exists for the whole session, so it is missing only if its directory was
+    -- deleted. The index then lacks the data of the workspace until a restart.
+    if spec.kind == .live then
+      if !(← spec.path.pathExists) then
+        if !(← isDeletionReported.atomically (modifyGet fun isReported => (isReported, true))) then
+          IO.eprintln s!"reference index: {spec.path} was deleted, for example with its `.lake` \
+            directory; restart the server to create the index again"
+  return {
+    files, maintainer, reader
+    uris, isProgressRefused
+    cancelTokens := ← Std.Mutex.new {}
+  }
 
 def runMessageLoggingTask (logData : LogData) : IO Unit := do
   let some ch := logData.chan?
@@ -1828,19 +1855,12 @@ def runMessageLoggingTask (logData : LogData) : IO Unit := do
 
 def initAndRunWatchdog (args : List String) (i o : FS.Stream) : IO Unit := do
   let workerPath ← findWorkerPath
-  let referenceData : Std.Mutex ReferenceData ← Std.Mutex.new {
-    loadingTask := ServerTask.pure ()
-    references := .empty
-    finalizedWorkerILeanVersions := ∅
-    pendingWaitForILeanRequests := #[]
-  }
-  startLoadingReferences referenceData
   let fileWorkersRef ← IO.mkRef ({} : Std.TreeMap DocumentUri FileWorker)
   let serverRequestData ← IO.mkRef {
     pendingServerRequests := Std.TreeMap.empty
     freshServerRequestID  := 0
   }
-  let importData ← IO.mkRef ⟨Std.TreeMap.empty, Std.TreeMap.empty⟩
+  let importData ← IO.mkRef ⟨Std.TreeMap.empty, Std.TreeMap.empty, Std.TreeMap.empty⟩
   let requestData ← RequestDataMutex.new
   let initRequest ← i.readLspRequestAs "initialize" InitializeParams
   o.writeLspResponse {
@@ -1854,6 +1874,9 @@ def initAndRunWatchdog (args : List String) (i o : FS.Stream) : IO Unit := do
       : InitializeResult
     }
   }
+  -- The index starts after `initialized`, so that no reply to a request of the index, such as
+  -- `window/workDoneProgress/create`, can arrive in its place.
+  discard <| i.readLspNotificationAs "initialized" InitializedParams
   let logCfg ← Logging.LogConfig.ofLspLogConfig <| initRequest.param.initializationOptions?.bind (·.logCfg?)
   let logChan? ←
     if logCfg.isEnabled then
@@ -1865,21 +1888,45 @@ def initAndRunWatchdog (args : List String) (i o : FS.Stream) : IO Unit := do
     chan? := logChan?
   }
   runMessageLoggingTask logData
-  ReaderT.run initAndRunWatchdogAux {
+  let temporaryIndexDir ← IO.mkRef (none : Option System.FilePath)
+  let index ←
+    try
+      startReferenceIndex (writeLoggedMessage o logData) initRequest.param (← IO.currentDir) none
+    catch e =>
+      -- A temporary index in a new directory, which only this server uses. Parts of the failed
+      -- start, for example its locks, stay until the server exits.
+      IO.eprintln s!"cannot start the reference index, using a temporary one: {e}"
+      let dir ←
+        try
+          IO.FS.createTempDir
+        catch e =>
+          throw <| .userError s!"cannot create a temporary directory for the reference index: {e}"
+      temporaryIndexDir.set (some dir)
+      try
+        startReferenceIndex (writeLoggedMessage o logData) initRequest.param dir (some dir)
+      catch e =>
+        -- The server ends with this error, so nothing else removes the directory.
+        discard <| (IO.FS.removeDirAll dir).toBaseIO
+        throw <| .userError s!"cannot start the reference index in {dir}: {e}"
+  try ReaderT.run initAndRunWatchdogAux {
     hIn            := i
     hOut           := o
     logData
     args           := args
     fileWorkersRef := fileWorkersRef
-    freshWorkerID  := ← IO.mkRef 0
+    freshWorkerID  := ← IO.mkRef { value := 0 }
     initParams     := initRequest.param
-    referenceData
+    index
     workerPath
     serverRequestData
     importData
     requestData
     : ServerContext
-  }
+  } finally
+    discard <| index.maintainer.stop
+    index.files.stop
+    if let some dir ← temporaryIndexDir.get then
+      discard <| (IO.FS.removeDirAll dir).toBaseIO
 
 def watchdogMain (args : List String) : IO UInt32 := do
   let i ← IO.getStdin

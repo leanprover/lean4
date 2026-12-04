@@ -71,6 +71,26 @@ instance : ToJson WorkerId := ⟨fun w => toJson w.value⟩
 
 instance : FromJson WorkerId := ⟨fun j => return ⟨← fromJson? j⟩⟩
 
+/-- The reference index of a file worker, which the watchdog passes to it. -/
+structure WorkerIndexOptions where
+  /--
+  The path of the live layer of the reference index of the watchdog that started this file worker.
+  -/
+  livePath : System.FilePath
+  /-- The path of the delta of the reference index of the watchdog that started this file worker. -/
+  deltaPath : System.FilePath
+  /--
+  The paths of the base files of the reference index for the library directories of the watchdog
+  that started this file worker, each once, in search-path order.
+  -/
+  basePaths : Array System.FilePath
+  /--
+  The ID of the file worker that gets these options. This ID marks the rows of this file worker in
+  the live layer.
+  -/
+  workerId : WorkerId
+  deriving ToJson, FromJson
+
 /-- Lean-specific initialization options. -/
 structure InitializationOptions where
   /-- Whether the client supports interactive widgets. When true, in order to improve performance
@@ -78,6 +98,11 @@ structure InitializationOptions where
   LSP messages. Defaults to false. -/
   hasWidgets? : Option Bool
   logCfg? : Option LogConfig
+  /--
+  The options for the reference index of a file worker. Only the `initialize` request of the
+  watchdog to a file worker has them, and the file worker needs them. Clients do not send them.
+  -/
+  referenceIndex? : Option WorkerIndexOptions := none
   deriving ToJson, FromJson
 
 structure InitializeParams where

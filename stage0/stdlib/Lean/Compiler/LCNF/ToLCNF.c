@@ -28983,8 +28983,8 @@ goto v___jp_9108_;
 }
 else
 {
-lean_dec(v_tail_9126_);
 lean_dec_ref_known(v_us_9125_, 2);
+lean_dec(v_tail_9126_);
 lean_dec(v_a_9123_);
 lean_dec(v_a_9119_);
 lean_dec(v_a_9115_);

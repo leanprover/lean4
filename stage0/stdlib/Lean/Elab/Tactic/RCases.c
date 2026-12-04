@@ -7993,8 +7993,8 @@ return v___x_2361_;
 }
 else
 {
-lean_dec_ref_known(v_fst_2332_, 2);
 lean_dec(v_tail_2333_);
+lean_dec_ref_known(v_fst_2332_, 2);
 lean_dec_ref(v___x_2331_);
 lean_dec_ref(v___x_2329_);
 lean_dec(v_fs_2307_);

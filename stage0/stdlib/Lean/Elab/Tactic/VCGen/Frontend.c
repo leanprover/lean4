@@ -15154,7 +15154,7 @@ _start:
 lean_object* v___x_4846_; lean_object* v___x_4847_; lean_object* v___x_4848_; lean_object* v___x_4849_; lean_object* v___x_4850_; lean_object* v___x_4851_; 
 v___x_4846_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_Sym_insertPattern___at___00__private_Lean_Elab_Tactic_VCGen_Frontend_0__Lean_Elab_Tactic_VCGen_elabFrameDB_spec__2_spec__2___closed__2));
 v___x_4847_ = lean_unsigned_to_nat(23u);
-v___x_4848_ = lean_unsigned_to_nat(209u);
+v___x_4848_ = lean_unsigned_to_nat(211u);
 v___x_4849_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_Sym_insertPattern___at___00__private_Lean_Elab_Tactic_VCGen_Frontend_0__Lean_Elab_Tactic_VCGen_elabFrameDB_spec__2_spec__2___closed__1));
 v___x_4850_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_Sym_insertPattern___at___00__private_Lean_Elab_Tactic_VCGen_Frontend_0__Lean_Elab_Tactic_VCGen_elabFrameDB_spec__2_spec__2___closed__0));
 v___x_4851_ = l_mkPanicMessageWithDecl(v___x_4850_, v___x_4849_, v___x_4848_, v___x_4847_, v___x_4846_);

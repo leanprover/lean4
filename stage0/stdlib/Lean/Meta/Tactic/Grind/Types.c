@@ -292,7 +292,7 @@ lean_object* l_Id_instMonad___lam__4___boxed(lean_object*, lean_object*, lean_ob
 lean_object* l_Id_instMonad___lam__2___boxed(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Grind_Origin_pp(lean_object*);
 extern lean_object* l_Lean_ShareCommon_objectFactory;
-lean_object* l_ShareCommon_mkStateImpl(lean_object*);
+lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_mkStateImpl(lean_object*);
 static const lean_string_object l_Lean_Meta_Grind_congrPlaceholderProof___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 13, .m_capacity = 13, .m_length = 12, .m_data = "[congruence]"};
 static const lean_object* l_Lean_Meta_Grind_congrPlaceholderProof___closed__0 = (const lean_object*)&l_Lean_Meta_Grind_congrPlaceholderProof___closed__0_value;
 static const lean_ctor_object l_Lean_Meta_Grind_congrPlaceholderProof___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Meta_Grind_congrPlaceholderProof___closed__0_value),LEAN_SCALAR_PTR_LITERAL(245, 19, 4, 145, 156, 138, 126, 143)}};
@@ -7297,7 +7297,7 @@ _start:
 {
 lean_object* v___x_1347_; lean_object* v___x_1348_; 
 v___x_1347_ = l_Lean_ShareCommon_objectFactory;
-v___x_1348_ = l_ShareCommon_mkStateImpl(v___x_1347_);
+v___x_1348_ = l___private_Init_ShareCommon_0__ShareCommon_Internal_mkStateImpl(v___x_1347_);
 return v___x_1348_;
 }
 }

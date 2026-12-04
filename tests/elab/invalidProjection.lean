@@ -70,31 +70,27 @@ example (h : Nat × Nat) := bad_projection
 
 -- Projection to the witness should be rejected.
 /--
-error: Invalid projection: Cannot project a value of non-propositional type
-  Nat
-from the expression
-  Exists.intro 1 (Nat.le_refl 1)
-which has propositional type
-  ∃ x, x ≥ 1
+error: (kernel) application type mismatch
+  Exists.rec
+argument has type
+  (∃ x, x ≥ 1) → Type
+but function has type
+  ∀ {motive : (∃ x, x ≥ 1) → Prop}, (∀ (w : Nat) (h : (fun x => x ≥ 1) w), motive ⋯) → ∀ (t : ∃ x, x ≥ 1), motive t
 -/
 #guard_msgs in
 def witness : Nat := (⟨1, Nat.le_refl _⟩ : ∃ x, x ≥ 1).1
 
 -- Projection to the property as well (it could contain the witness projection).
-/--
-error: (kernel) invalid projection
-  h.2
--/
 #guard_msgs in
-theorem witness_eq (h : ∃ x : Nat, True) : h.2 = h.2 := rfl
+theorem witness_eq (h : ∃ _ : Nat, True) : h.2 = h.2 := rfl
 
 /--
-error: Invalid projection: Cannot project a value of non-propositional type
-  Nat
-from the expression
-  h
-which has propositional type
-  ∃ x, True
+error: (kernel) application type mismatch
+  Exists.rec
+argument has type
+  (∃ x, True) → Type
+but function has type
+  ∀ {motive : (∃ x, True) → Prop}, (∀ (w : Nat) (h : (fun x => True) w), motive ⋯) → ∀ (t : ∃ x, True), motive t
 -/
 #guard_msgs in
 def foo (h : ∃ x: Nat, True) := h.1

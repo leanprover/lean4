@@ -30550,7 +30550,7 @@ v___jp_10901_:
 lean_object* v___x_10908_; lean_object* v___x_10909_; 
 v___x_10908_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_10908_, 0, v_name_10905_);
-v___x_10909_ = l_Lean_Meta_getElimInfo(v___y_10907_, v___x_10908_, v___y_10903_, v___y_10906_, v___y_10904_, v___y_10902_);
+v___x_10909_ = l_Lean_Meta_getElimInfo(v___y_10907_, v___x_10908_, v___y_10904_, v___y_10906_, v___y_10902_, v___y_10903_);
 return v___x_10909_;
 }
 v___jp_10910_:
@@ -30565,9 +30565,9 @@ v_name_10917_ = lean_ctor_get(v_toConstantVal_10916_, 0);
 lean_inc_n(v_name_10917_, 2);
 lean_dec_ref(v_toConstantVal_10916_);
 v___x_10918_ = l_Lean_mkCasesOnName(v_name_10917_);
-v___y_10902_ = v___y_10915_;
-v___y_10903_ = v___y_10912_;
-v___y_10904_ = v___y_10914_;
+v___y_10902_ = v___y_10914_;
+v___y_10903_ = v___y_10915_;
+v___y_10904_ = v___y_10912_;
 v_name_10905_ = v_name_10917_;
 v___y_10906_ = v___y_10913_;
 v___y_10907_ = v___x_10918_;
@@ -30583,9 +30583,9 @@ v_name_10920_ = lean_ctor_get(v_toConstantVal_10919_, 0);
 lean_inc_n(v_name_10920_, 2);
 lean_dec_ref(v_toConstantVal_10919_);
 v___x_10921_ = l_Lean_mkRecName(v_name_10920_);
-v___y_10902_ = v___y_10915_;
-v___y_10903_ = v___y_10912_;
-v___y_10904_ = v___y_10914_;
+v___y_10902_ = v___y_10914_;
+v___y_10903_ = v___y_10915_;
+v___y_10904_ = v___y_10912_;
 v_name_10905_ = v_name_10920_;
 v___y_10906_ = v___y_10913_;
 v___y_10907_ = v___x_10921_;

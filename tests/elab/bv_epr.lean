@@ -55,6 +55,25 @@ example [Nonempty α] (agatha butler charles : α) (lives : α → Prop)
     (h12 : killed butler agatha ∨ killed charles agatha) : False := by
   bv_decide +epr +uf
 
+example (α : Type) (a : α) (h : ∀ x : α, False) : False := by
+  bv_decide +epr +uf
+
+-- Quantified variables that do not occur, or occur several times, in the body.
+example (h1 : ∀ x y : α, P x) (h2 : ¬P a) : False := by
+  bv_decide +epr +uf
+
+example (h1 : ∀ x, R x x) (h2 : ¬R a a) : False := by
+  bv_decide +epr +uf
+
+-- Elements that are equal share an encoding.
+example (h0 : a = b) (h1 : ∀ x, P x → Q x) (h2 : P b) (h3 : ¬Q a) : False := by
+  bv_decide +epr +uf
+
+-- A sort without an element that occurs in the facts.
+example {β : Type} [Nonempty β] (S : α → β → Prop) (h1 : ∀ x y, S x y → P x) (h2 : ∀ x y, S x y)
+    (h3 : ¬P a) : False := by
+  bv_decide +epr +uf
+
 end Unsat
 
 section Sat

@@ -8,6 +8,7 @@ module
 
 prelude
 public import Lean.Server.ReferenceIndex.Schema
+public import Lean.Server.ReferenceIndex.Fence
 public import Lean.Server.Storage.InternTable
 public import Lean.Server.Storage.Basic
 public import Lean.Data.Lsp.Internal
@@ -425,6 +426,7 @@ def nameColumns (kind : LayerKind) : Array IdColumn :=
     { table := "decl", column := "name_id" },
     { table := "module_import", column := "imported_name_id" }
   ] ++ (if kind == .delta then #[{ table := "artifact", column := "module_name_id" }] else #[])
+    ++ (if kind == .live then #[{ table := "worker_final", column := "module_name_id" }] else #[])
 
 /--
 Deletes the entries of `ident` that no reference uses, and then the entries of `name` that no row
@@ -435,6 +437,142 @@ public def sweep (w : WriteStatements) (kind : LayerKind) : IO Unit := do
   w.names.sweep (nameColumns kind)
 
 end WriteStatements
+
+/-- The statements for the writes of a file worker to the live layer. Not for concurrent use. -/
+public structure LiveStatements where
+  /-- The connection to the live layer on which these live statements run. -/
+  db : Connection
+  /--
+  Adds a `module` row to the live layer, with the name id of a module and the writer of its rows:
+  a file worker and a document version.
+  -/
+  insertModule : Statement
+  /--
+  Reads the `module` row of a module in the live layer, by the name of the module: the id of the
+  row and the writer of the rows of the module.
+  -/
+  selectLiveModule : Statement
+  /--
+  Sets the writer of the rows of a module in the live layer, in the `module` row of this module:
+  a file worker and a document version.
+  -/
+  updateWriter : Statement
+  /--
+  Reads the writer of the final record of a module in the live layer (table `worker_final`), by
+  the name of the module.
+  -/
+  selectFinal : Statement
+  /--
+  Sets the final record of a module in the live layer (table `worker_final`): a file worker and
+  the document version of the module that this file worker finalized.
+  -/
+  upsertFinalRecord : Statement
+  /-- Reads whether a module has rows in the table `module_import` of the live layer. -/
+  selectHasImports : Statement
+
+namespace LiveStatements
+
+/-- Prepares the statements for the writes to the live layer of `db`. -/
+public def new (db : Connection) : IO LiveStatements := do
+  let p := preparePersistent db
+  return {
+    db
+    insertModule :=
+      ← p
+        "INSERT INTO module (name_id, content_hash, worker_id, doc_version) VALUES (?, NULL, ?, ?)"
+    selectLiveModule :=
+      ← p "SELECT m.id, m.worker_id, m.doc_version FROM name n \
+        JOIN module m ON m.name_id = n.id WHERE n.value = ?"
+    updateWriter := ← p "UPDATE module SET worker_id = ?, doc_version = ? WHERE id = ?"
+    selectFinal :=
+      ← p "SELECT f.worker_id, f.version FROM name n JOIN worker_final f \
+        ON f.module_name_id = n.id WHERE n.value = ?"
+    upsertFinalRecord := ← p "INSERT OR REPLACE INTO worker_final VALUES (?, ?, ?)"
+    selectHasImports := ← p "SELECT EXISTS (SELECT 1 FROM module_import WHERE module_id = ?)"
+  }
+
+/-- The `module` row of a module in the live layer: its id and the writer of its rows. -/
+public structure LiveModule where
+  /-- The id of the `module` row of a module in the live layer. -/
+  moduleId : ModuleId
+  /--
+  The writer of the rows of the module with the id `LiveModule.moduleId` in the live layer: a file
+  worker and its document version.
+  -/
+  writer : Fence.WorkerVersion
+
+/-- The `module` row of `module`. -/
+public def readLiveModule? (l : LiveStatements) (module : Name) : IO (Option LiveModule) := do
+  let row? ← l.selectLiveModule.firstRow? #[.text module.toString] (·.row (ModuleId × Nat × Nat))
+  return row?.map fun (moduleId, worker, version) => {
+    moduleId
+    writer := { workerId := ⟨worker⟩, version }
+  }
+
+/-- Adds a `module` row for the module named `nameId`, written by `w`, and returns its id. -/
+public def addModule (l : LiveStatements) (nameId : NameId) (w : Fence.WorkerVersion)
+    : IO ModuleId := do
+  l.insertModule.run #[.int nameId.value, Value.ofNat w.workerId.value, Value.ofNat w.version]
+  return ⟨← l.db.lastInsertRowid⟩
+
+/-- Makes `w` the writer of the rows of the module `moduleId`, which are not final yet. -/
+public def setWriter (l : LiveStatements) (moduleId : ModuleId) (w : Fence.WorkerVersion)
+    : IO Unit :=
+  l.updateWriter.run #[Value.ofNat w.workerId.value, Value.ofNat w.version, .int moduleId.value]
+
+/-- Whether the module `moduleId` has rows in `module_import`. -/
+public def containsImports (l : LiveStatements) (moduleId : ModuleId) : IO Bool := do
+  return (← l.selectHasImports.firstRow? #[.int moduleId.value] (·.row Nat)) == some 1
+
+/-- The writer of the final record of `module`. -/
+public def readFinalRecord? (l : LiveStatements) (module : Name)
+    : IO (Option Fence.WorkerVersion) := do
+  let row? ← l.selectFinal.firstRow? #[.text module.toString] (·.row (Nat × Nat))
+  return row?.map fun (worker, version) => { workerId := ⟨worker⟩, version }
+
+/-- Sets the final record of the module named `moduleNameId` to `w`. -/
+public def setFinalRecord (l : LiveStatements) (moduleNameId : NameId) (w : Fence.WorkerVersion)
+    : IO Unit :=
+  l.upsertFinalRecord.run
+    #[.int moduleNameId.value, Value.ofNat w.workerId.value, Value.ofNat w.version]
+
+/-- A module of the live layer with the worker that wrote its rows. -/
+public structure ModuleWriter where
+  /-- A module that the live layer holds. -/
+  module : Name
+  /--
+  The id of the file worker that wrote the rows of the module `ModuleWriter.module` in the live
+  layer.
+  -/
+  workerId : Lsp.WorkerId
+
+/-- The modules of the live layer with the workers that wrote their rows. -/
+public def readModuleWriters (db : Connection) : IO (Array ModuleWriter) := do
+  let st ← db.prepare "SELECT n.value, m.worker_id FROM module m JOIN name n ON n.id = m.name_id"
+  collectRows st #[] fun s => do
+    let (module, worker) ← s.row (String × Nat)
+    return { module := module.toName, workerId := ⟨worker⟩ }
+
+/-- The workers that have final records. -/
+public def readFinalWorkers (db : Connection) : IO (Array Lsp.WorkerId) := do
+  let st ← db.prepare "SELECT DISTINCT worker_id FROM worker_final"
+  collectRows st #[] fun s => return ⟨← s.row Nat⟩
+
+/-- Deletes the final records of the worker `worker`. -/
+public def deleteFinalRecords (db : Connection) (worker : Lsp.WorkerId) : IO Unit :=
+  db.run "DELETE FROM worker_final WHERE worker_id = ?" #[Value.ofNat worker.value]
+
+/-- The last version of `module` that the worker `worker` finalized. -/
+public def readFinalizedVersion? (db : Connection) (module : Name) (worker : Lsp.WorkerId)
+    : IO (Option Nat) := do
+  let r? ←
+    db.queryInt64?
+      "SELECT f.version FROM name n JOIN worker_final f \
+        ON f.module_name_id = n.id WHERE n.value = ? AND f.worker_id = ?"
+      #[.text module.toString, Value.ofNat worker.value]
+  return r?.map (·.toNatClampNeg)
+
+end LiveStatements
 
 /-- The lookup of the content hashes of modules in a layer. Not for concurrent use. -/
 public structure HashStatements where
@@ -789,6 +927,10 @@ public structure ReadStatements where
   selectImportedBy : Statement
   /-- Reads the names of all modules that the layer of `ReadStatements.db` holds. -/
   selectModules : Statement
+  /--
+  Reads the symbols of the layer of `ReadStatements.db` whose user-facing names match an FTS5
+  query, in the order of their row ids in `symbol_trigram`, that is, shortest names first.
+  -/
   selectSymbolCandidates : Statement
   /--
   Reads the range of the definition of an ident in one module from the layer of

@@ -15,9 +15,9 @@ import Init.While
 import Lean.Util.Path
 
 /-!
-Helpers for the tests of the reference index: module data and their artifacts, layers, readers, and
-workspaces with maintainers. Readers and maintainers belong to the temporary directory of a test
-(`TestDir`), which closes and stops them at its end.
+Helpers for the tests of the reference index: module data and their artifacts, layers, readers,
+workspaces with maintainers, and writers of the live layer. Readers and maintainers belong to the
+temporary directory of a test (`TestDir`), which closes and stops them at its end.
 -/
 
 namespace Lean.Server.Test
@@ -366,5 +366,23 @@ public def readRecordedModules (path : FilePath) : IO (Array Name) := do
     collectRows st #[] fun st => return (← st.columnText 0).toName
   finally
     db.close
+
+/-! ## Live layer -/
+
+/--
+Writes `ileans` into the live layer at `path` as the final rows of version 1 of the worker
+`workerId`, with one writer for each module, as file workers do. Waits until the writes are done,
+and throws the first error that a writer logs.
+-/
+public def writeLiveModules (path : FilePath) (workerId : WorkerId) (ileans : Array Ilean)
+    : IO Unit := do
+  let errors ← Std.Mutex.new (#[] : Array String)
+  for i in ileans do
+    let w ← LiveWriter.open path workerId i.module fun e => errors.atomically (modify (·.push e))
+    w.writeFinal 1 i
+    -- Its open connection would keep the files of the live layer on Windows.
+    w.close
+  if let some e := (← errors.atomically get)[0]? then
+    throw <| .userError e
 
 end Lean.Server.Test

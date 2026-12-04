@@ -61,6 +61,16 @@ structure LogConfig where
   disallowedMethods? : Option (Std.HashSet String)
   deriving FromJson, ToJson
 
+/-- The ID of a file worker of the watchdog. A newer worker has a larger ID. -/
+structure WorkerId where
+  /-- The number of a file worker of the watchdog. A newer file worker has a larger number. -/
+  value : Nat
+  deriving BEq, Ord, Hashable, Repr, Inhabited
+
+instance : ToJson WorkerId := ⟨fun w => toJson w.value⟩
+
+instance : FromJson WorkerId := ⟨fun j => return ⟨← fromJson? j⟩⟩
+
 /-- Lean-specific initialization options. -/
 structure InitializationOptions where
   /-- Whether the client supports interactive widgets. When true, in order to improve performance

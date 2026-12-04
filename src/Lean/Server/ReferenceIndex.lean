@@ -15,3 +15,5 @@ public import Lean.Server.ReferenceIndex.Symbols
 public import Lean.Server.ReferenceIndex.Layout
 public import Lean.Server.ReferenceIndex.Artifacts
 public import Lean.Server.ReferenceIndex.Maintainer
+public import Lean.Server.ReferenceIndex.Fence
+public import Lean.Server.ReferenceIndex.LiveLayer

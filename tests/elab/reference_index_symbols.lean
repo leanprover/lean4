@@ -90,9 +90,8 @@ def layers : IO Unit :=
       definitionsIlean `C #["c_comm", "cc_comm"], definitionsIlean `D #["d_comm", "dddddddddd_comm"]
     ]
     let live := d.path / "live.db"
-    let liveIx ← createLayer live .live
-    liveIx.withBatch (liveIx.writeModule (definitionsIlean `D #["live_comm"]) none)
-    liveIx.db.close
+    (← createLayer live .live).db.close
+    writeLiveModules live ⟨1⟩ #[definitionsIlean `D #["live_comm"]]
     let r ←
       d.openReader
         #[

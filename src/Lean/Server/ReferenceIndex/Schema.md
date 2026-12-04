@@ -29,6 +29,7 @@ Keep this file current when you change the schema. A schema change also needs a 
 | `module` | yes | yes | yes, with two more columns |
 | `symbol`, `symbol_trigram` | yes | yes | yes, but always empty |
 | `artifact`, `library_dir`, `delta_state` | no | yes | no |
+| `worker_final`, `live_state` | no | no | yes |
 
 ## Tables of all layers
 
@@ -68,8 +69,8 @@ The live layer has two more columns:
 
 | Column | Type | Description |
 |---|---|---|
-| `worker_id` | `INTEGER` | The file worker that wrote the rows of the module. |
-| `doc_version` | `INTEGER` | The document version of the rows. |
+| `worker_id` | `INTEGER NOT NULL` | The file worker that wrote the rows of the module. |
+| `doc_version` | `INTEGER NOT NULL` | The document version of the rows. |
 
 ### `ref`
 
@@ -180,6 +181,27 @@ The one row of this table holds the state of the delta.
 | `rewrites` | `INTEGER NOT NULL` | The number of module rewrites and deletions since the last sweep of `name` and `ident`. A sweep runs when this number gets to the number of modules in the delta. |
 | `next_symbol_counter` | `INTEGER NOT NULL` | The counter for the next row id of `symbol_trigram`. |
 | `base_state` | `TEXT NOT NULL` | The search path and the base files that the `artifact` rows are up to date with: the id of each library directory of the search path, in order, with the stat of its base file and whether the maintainer can use it. The maintainer checks all modules again when the current state differs. Empty in a new delta. |
+
+## Tables of the live layer
+
+### `worker_final`
+
+Each row is the last document version of a module that its file worker finalized. The row stays when the worker starts a newer version. A version whose header setup failed also gets a row, although the worker writes no other rows for it. After a crash of a worker, or its exit for a restart, the watchdog keeps all rows of the worker while the file stays open, also its row in this table. After the exit of a worker whose file closed, the watchdog deletes its rows, also its row here.
+
+| Column | Type | Description |
+|---|---|---|
+| `module_name_id` | `INTEGER PRIMARY KEY` | The module of the file. |
+| `worker_id` | `INTEGER NOT NULL` | The file worker. |
+| `version` | `INTEGER NOT NULL` | The finalized document version. |
+
+### `live_state`
+
+The one row of this table holds the rewrite count of the live layer, which all its writers share.
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | `INTEGER PRIMARY KEY` | Always 0: with `CHECK (id = 0)`, the table keeps one row. |
+| `rewrites` | `INTEGER NOT NULL` | The number of resets and deletions of module rows since the last sweep of `name` and `ident`. A sweep runs when this number gets to the number of modules in the live layer. |
 
 ## Lookup indexes
 

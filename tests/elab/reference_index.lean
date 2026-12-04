@@ -316,9 +316,8 @@ def layers : IO Unit :=
     -- The delta holds `y` without data rows.
     writeModules ix #[mkIlean y.module #[]]
     let live := d.path / "live.db"
-    let liveIx ← createLayer live .live
-    liveIx.withBatch (liveIx.writeModule (shift 2000 z) none)
-    liveIx.db.close
+    (← createLayer live .live).db.close
+    writeLiveModules live ⟨1⟩ #[shift 2000 z]
     let expected :=
       ileans.filterMap fun i =>
         if i.module == y.module then

@@ -173,8 +173,8 @@ def createModuleTable (db : Connection) (kind : LayerKind) : IO Unit :=
   let liveColumns :=
     if kind == .live then
       ",\
-        \n  worker_id     INTEGER,\
-        \n  doc_version   INTEGER"
+        \n  worker_id     INTEGER NOT NULL,\
+        \n  doc_version   INTEGER NOT NULL"
     else
       ""
   db.exec s!"\nCREATE TABLE module (\
@@ -182,6 +182,19 @@ def createModuleTable (db : Connection) (kind : LayerKind) : IO Unit :=
     \n  name_id       INTEGER NOT NULL UNIQUE,\
     \n  content_hash  INTEGER{liveColumns}\
     \n);\n"
+
+/-- Creates the tables that only the live layer has (`worker_final` and `live_state`). -/
+def createLiveSchema (db : Connection) : IO Unit :=
+  db.exec "\nCREATE TABLE worker_final (\
+    \n  module_name_id INTEGER PRIMARY KEY,\
+    \n  worker_id      INTEGER NOT NULL,\
+    \n  version        INTEGER NOT NULL\
+    \n);\
+    \nCREATE TABLE live_state (\
+    \n  id       INTEGER PRIMARY KEY CHECK (id = 0),\
+    \n  rewrites INTEGER NOT NULL\
+    \n);\
+    \nINSERT INTO live_state VALUES (0, 0);\n"
 
 /--
 Creates the tables that only the delta has: the artifact records of the maintainer (`artifact`,
@@ -245,6 +258,7 @@ public def createSchema (db : Connection) (kind : LayerKind) : IO Unit := do
       createDeltaSchema db
     -- The live layer is small and never has a first build.
     if kind == .live then
+      createLiveSchema db
       createLookupIndexes db
     db.exec s!"PRAGMA application_id = {applicationId}"
     db.exec s!"PRAGMA user_version = {formatVersion}"

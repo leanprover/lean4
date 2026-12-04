@@ -951,6 +951,33 @@ use `hasComplexRecurrence`.
 -/
 def isNested : DerivingM Bool := return (← read).indInfo.isNested
 
+private def identifyRecurrence
+    (inducts : List Name) (complexOnly : Bool)
+    (f : (ctor : Name) → (field : Nat) → Expr → String → MetaM α)
+    : MetaM (Option α) := do
+  for ind in inducts do
+    let info ← getConstInfoInduct ind
+    for ctor in info.ctors do
+      let cinfo ← getConstInfoCtor ctor
+      forallTelescope cinfo.type fun vars _ => do←
+        let fields := vars[cinfo.numParams...*]
+        for h : i in 0...fields.size do
+          let type ← inferType fields[i]
+          if (type.find? fun
+              | .const nm _ => nm ∈ inducts
+              | _ => false).isSome then
+            let fn ← whnfR type.getAppFn
+            if fn.isForall then
+              return ← f ctor i type "reflexive"
+            if let .const nm _ := fn then
+              if inducts.contains nm then
+                if complexOnly then
+                  continue
+                else
+                  return ← f ctor i type "normal"
+            return ← f ctor i type "nested"
+  return none
+
 /--
 Returns whether the mutual inductive block being operated has a recurrence that is not
 syntactically an application of an inductive in the mutual block, like `Array Induct` or
@@ -961,19 +988,8 @@ def hasComplexRecurrence : DerivingM Bool := do
     return false
   if ← isNested then
     return true
-  for ind in (← read).indInfo.all do
-    let info ← getConstInfoInduct ind
-    for ctor in info.ctors do
-      let cinfo ← getConstInfoCtor ctor
-      forallTelescope cinfo.type fun vars _ => do←
-        for field in vars[cinfo.numParams...*] do
-          let type ← inferType field
-          if ← containsRecursiveDecl type then
-            let .const nm _ := type.getAppFn
-              | return true
-            unless nm ∈ (← read).indInfo.all do
-              return true
-  return false
+  Option.isSome
+    <$> identifyRecurrence (complexOnly := true) (← read).indInfo.all fun _ _ _ _ => return ()
 
 /--
 Returns whether the recursors of the mutual inductive block being operated on can only eliminate
@@ -1785,29 +1801,6 @@ private def computeClassApp (typeApp : Expr) : DerivingM Expr := do
         \nReason:{indentD (← err.toMessageData)}{note}"
   return res
 
-private def recurrenceError
-    (inducts : List Name) (complexOnly : Bool) (msg : Name → Nat → Expr → String → MessageData)
-    : MetaM (Option MessageData) := do
-  for ind in inducts do
-    let indInfo ← getConstInfoInduct ind
-    for ctor in indInfo.ctors do
-      forallTelescope (← getConstInfoCtor ctor).type fun vars _ => do←
-        let fields := vars.drop indInfo.numParams
-        for h : i in 0...fields.size do
-          let fieldType ← inferType fields[i]
-          if fieldType.find? (fun
-                | .const c _ => c ∈ inducts
-                | _ => false)
-              |>.isSome then
-            let res ← whnfR fieldType
-            let .const c _ := res.getAppFn
-              | return msg ctor i fieldType (if res.isForall then "reflexive" else "nested")
-            unless c ∈ inducts do
-              return msg ctor i fieldType "nested"
-            unless complexOnly do
-              return msg ctor i fieldType "normal"
-  return none
-
 /--
 Returns the binder index of the first binder that refers to a bound variable `.bvar i` with
 `i >= .bvar bvarIdx`, shifted by `bvarIdx`.
@@ -1852,8 +1845,8 @@ def InstanceInfo.usingCtorCore
         m!"Failed to derive `{.ofConstName className}`, this deriving handler does \
           not work for {failureKind} inductives"
       let where? ←
-        recurrenceError indInfo.all supportsRec fun ctorName fieldIdx type kind =>
-          m!" but the field #{fieldIdx + 1} of {.ofConstName ctorName} \
+        identifyRecurrence indInfo.all supportsRec fun ctorName fieldIdx type kind =>
+          return m!" but the field #{fieldIdx + 1} of {.ofConstName ctorName} \
             contains a {kind} recurrence:{indentExpr type}"
       return m!"{header}{where?.getD "."}"
   -- unfold class `abbrev`s like `Std.ReflOrd`

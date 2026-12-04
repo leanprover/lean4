@@ -621,7 +621,9 @@ public def resolveArtifact
           -- While this job waits, the task pool runs another job in its place
           IO.wait (← fetcher.fetch descr.hash url path)
         unless fetched do
-          liftM <| downloadArtifactCore descr.hash url path
+          if let some tk := (← getBuildContext).cancelTk? then
+            if ← tk.isSet then Job.cancelJob
+          liftM <| downloadArtifactCore descr.hash url path ArtifactFetcher.curlArgs
         let r := {read := true, write := false, execution := exe}
         if let .error e ← IO.setAccessRights path ⟨r, r, r⟩ |>.toBaseIO then
           logWarning s!"could not mark downloaded artifact read-only: {e}"

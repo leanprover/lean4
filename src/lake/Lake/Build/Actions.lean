@@ -168,14 +168,14 @@ public def compileExe
 
 /-- Download a file using `curl`, clobbering any existing file. -/
 public def download
-  (url : String) (file : FilePath) (headers : Array String := #[])
+  (url : String) (file : FilePath) (headers : Array String := #[]) (curlArgs : Array String := #[])
 : LogIO PUnit := do
   createParentDirs file
   -- No `--clobber` to be compatible with older versions of `curl`.
   removeFileIfExists file
   let args := #["-s", "-S", "-f", "-o", file.toString, "-L", url]
   let args := headers.foldl (init := args) (· ++ #["-H", ·])
-  proc (quiet := true) {cmd := ← Internal.getCurl, args}
+  proc (quiet := true) {cmd := ← Internal.getCurl, args := args ++ curlArgs}
 
 /-- Unpack an archive `file` using `tar` into the directory `dir`. -/
 public def untar (file : FilePath) (dir : FilePath) (gzip := true) : LogIO PUnit := do

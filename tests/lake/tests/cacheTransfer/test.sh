@@ -434,11 +434,11 @@ test_cmd cmp -s "$CACHE_DIR/artifacts/$HASH.o" "$CACHE_DIR/artifacts/$HASH.dup"
 test_exp "$(stat_ch "$CACHE_DIR/artifacts/$HASH.dup")" = 1
 test_cmd_eq 1 grep -c "GET /ok/a0/test/$ART" "$SERVER_LOG"
 
-# Verify artifacts missing from the local cache are fetched on demand
+# Verify on-demand downloads also work with the task manager disabled
 test_cmd rm -rf .lake/build "$CACHE_DIR"
 test_run cache get --scope=test --service=ok
 test_cmd rm -rf .lake/build "$CACHE_DIR/artifacts"
-test_out 'downloaded artifact' -v build Test --no-build
+LEAN_NUM_THREADS=0 test_out 'downloaded artifact' -v build Test --no-build
 test_artifacts "$NUM_REPLAY_ARTS"
 
 # Verify a corrupted on-demand fetch is reported

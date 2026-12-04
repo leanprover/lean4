@@ -1135,12 +1135,28 @@ bool type_checker::lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const 
         case reduction_status::DefEqual:   return true;
         case reduction_status::DefUnknown:
         case reduction_status::DefDiff:
+            if (auto t_new = try_unfold_proj_app(t_n)) {
+                t_n = *t_new;
+                if (auto s_new = try_unfold_proj_app(s_n))
+                    s_n = *s_new;
+                if (quick_is_def_eq(t_n, s_n) == l_true)
+                    return true;
+                break;
+            }
+            if (auto s_new = try_unfold_proj_app(s_n)) {
+                s_n = *s_new;
+                if (quick_is_def_eq(t_n, s_n) == l_true)
+                    return true;
+                break;
+            }
             size_t i;
             if (to_proj_idx(idx, i)) {
-                if (auto t = reduce_proj_core(t_n, sname, i)) {
-                if (auto s = reduce_proj_core(s_n, sname, i)) {
+                auto t = reduce_proj_core(t_n, sname, i);
+                auto s = reduce_proj_core(s_n, sname, i);
+                if (t && s)
                     return is_def_eq_core(*t, *s);
-                }}
+                if (t || s)
+                    return false;
             }
             return is_def_eq_core(t_n, s_n);
         }

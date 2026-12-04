@@ -1,0 +1,783 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+
+Authors: Marc Huisinga
+-/
+module
+
+prelude
+public import Lean.Server.ReferenceIndex.Schema
+public import Lean.Server.Storage.InternTable
+public import Lean.Server.Storage.Basic
+public import Lean.Data.Lsp.Internal
+public import Lean.Data.Lsp.Extra
+public import Init.Data.Ord.SInt
+import Init.Data.ToString.Macro
+import Init.Data.Range
+import Init.Data.String.Length
+import Init.Data.String.Search
+import Init.While
+
+/-!
+# Statements
+
+This module holds the SQL for the data of a layer of the reference index. `Schema.lean` creates the
+tables, and `Schema.md` describes them. Other modules read and write the rows through five
+structures, as typed rows: the indexer through `WriteStatements`, the live writer through
+`LiveStatements`, the maintainer through `HashStatements` and, for the artifact records of the
+delta, `RecordStatements`, and the reader through `ReadStatements`.
+-/
+
+namespace Lean.Server.ReferenceIndex
+open Lean.SQLite Lean.Lsp Lean.Server.Storage
+
+/-- A range in four columns: start line, start character, end line and end character. -/
+public instance : Row Lsp.Range where
+  width := 4
+  read stmt idx := do
+    return ⟨
+      ⟨← stmt.columnNat idx, ← stmt.columnNat (idx + 1)⟩,
+      ⟨← stmt.columnNat (idx + 2), ← stmt.columnNat (idx + 3)⟩
+    ⟩
+
+/-- The values of a range for its four columns. -/
+def rangeValues (r : Lsp.Range) : Array Value := #[
+  Value.ofNat r.start.line, Value.ofNat r.start.character, Value.ofNat r.end.line,
+  Value.ofNat r.end.character
+]
+
+/--
+The values of a range within one line for the three columns of `ref`: line, start character and end
+character. The queries of `ref` select the line twice, so that `Row Lsp.Range` reads its range.
+-/
+def lineRangeValues (r : Lsp.Range) : Array Value :=
+  #[Value.ofNat r.start.line, Value.ofNat r.start.character, Value.ofNat r.end.character]
+
+/-- A parent declaration with its ranges. -/
+public structure ParentDecl where
+  /-- The name of a declaration that contains a reference. -/
+  name : String
+  /-- The range of the whole declaration `ParentDecl.name` in the source of its module. -/
+  range : Lsp.Range
+  /-- The selection range of the declaration `ParentDecl.name`, usually the range of its name. -/
+  selectionRange : Lsp.Range
+deriving Inhabited, BEq
+
+/-- One reference in the result of a query. -/
+public structure RefLocation where
+  /-- The module whose source contains a reference that a query of the reference index found. -/
+  module : Name
+  /-- The range of a reference in the source of the module `RefLocation.module`. -/
+  range : Lsp.Range
+  /-- Whether the reference at `RefLocation.range` is the definition of its ident, not a use. -/
+  isDef : Bool
+  /--
+  The declaration that contains the reference at `RefLocation.range`, with its ranges. `none` if
+  the reference has no parent declaration, or if the module `RefLocation.module` has no ranges for
+  this declaration.
+  -/
+  parent? : Option ParentDecl
+deriving Inhabited
+
+/-- An import in the result of a query. -/
+public structure ImportRow where
+  /-- A module that another module imports directly. -/
+  module : Name
+  /-- Whether all imports of the module `ImportRow.module` by one importing module are private. -/
+  isPrivate : Bool
+  /--
+  Whether at least one import of the module `ImportRow.module` by one importing module is an
+  `import all`.
+  -/
+  isAll : Bool
+  /--
+  Whether the imports of the module `ImportRow.module` by one importing module are all `meta`
+  imports, all imports without `meta`, or imports of both kinds (`LeanImportMetaKind.full`).
+  -/
+  metaKind : LeanImportMetaKind
+
+/-- The code of `module_import.meta_kind`. -/
+def metaKindCode : LeanImportMetaKind → Nat
+  | .nonMeta => 0
+  | .meta => 1
+  | .full => 2
+
+def metaKindOf (code : Nat) : LeanImportMetaKind :=
+  match code with
+  | 0 => .nonMeta
+  | 1 => .meta
+  | _ => .full
+
+/-- The statements for writes to a layer. Not for concurrent use. -/
+public structure WriteStatements where
+  /-- The connection to a layer of the reference index on which these write statements run. -/
+  db : Connection
+  /--
+  The intern table `name` of the layer of `WriteStatements.db`, which holds each name of this
+  layer once.
+  -/
+  names : InternTable
+  /--
+  Reads the id of the ident of a constant in the layer of `WriteStatements.db`, by the name ids
+  of the constant and of its module.
+  -/
+  selectIdent : Statement
+  /--
+  Reads the id of the ident of a local variable in the layer of `WriteStatements.db`, by the
+  name id of its module and its number.
+  -/
+  selectLocalIdent : Statement
+  /--
+  Adds an ident to the layer of `WriteStatements.db`: the ident of a constant or of a local
+  variable of a module.
+  -/
+  insertIdent : Statement
+  /--
+  Reads the id of the `module` row of a module in the layer of `WriteStatements.db`, by the
+  name id of the module.
+  -/
+  selectModule : Statement
+  /--
+  Adds a `module` row to the layer of `WriteStatements.db`, with the name id and the content
+  hash of a module.
+  -/
+  insertModule : Statement
+  /-- Sets the content hash of a `module` row in the layer of `WriteStatements.db`. -/
+  updateModule : Statement
+  /-- Deletes a `module` row from the layer of `WriteStatements.db`. -/
+  deleteModuleRow : Statement
+  /-- Deletes the `ref` rows of one module from the layer of `WriteStatements.db`. -/
+  deleteRefs : Statement
+  /-- Deletes the `decl` rows of one module from the layer of `WriteStatements.db`. -/
+  deleteDecls : Statement
+  /-- Deletes the `module_import` rows of one module from the layer of `WriteStatements.db`. -/
+  deleteImports : Statement
+  /--
+  Reads the row ids in `symbol_trigram` of the symbols of one module in the layer of
+  `WriteStatements.db`.
+  -/
+  selectSymbolRows : Statement
+  /-- Deletes a row of `symbol_trigram` from the layer of `WriteStatements.db`, by its row id. -/
+  deleteTrigram : Statement
+  /-- Deletes the `symbol` rows of one module from the layer of `WriteStatements.db`. -/
+  deleteSymbols : Statement
+  /--
+  Adds a `ref` row to the layer of `WriteStatements.db`, unless this layer has a row with the
+  same key.
+  -/
+  insertRef : Statement
+  /--
+  Adds a `decl` row to the layer of `WriteStatements.db`. The new row replaces a row with the
+  same key.
+  -/
+  insertDecl : Statement
+  /--
+  Adds a `module_import` row to the layer of `WriteStatements.db`. The new row replaces a row
+  with the same key.
+  -/
+  insertImport : Statement
+  /--
+  Adds the user-facing name of a symbol to `symbol_trigram` in the layer of
+  `WriteStatements.db`, at a given row id.
+  -/
+  insertTrigram : Statement
+  /--
+  Adds a `symbol` row to the layer of `WriteStatements.db`. The new row replaces a row with the
+  same key.
+  -/
+  insertSymbol : Statement
+
+namespace WriteStatements
+
+/-- Prepares the statements for writes to the layer of `db`. -/
+public def new (db : Connection) : IO WriteStatements := do
+  let p := preparePersistent db
+  return {
+    db
+    names := ← InternTable.new db "name"
+    selectIdent :=
+      ← p "SELECT id FROM ident WHERE name_id = ? AND module_name_id = ? AND local_number IS NULL"
+    selectLocalIdent :=
+      ← p "SELECT id FROM ident WHERE name_id IS NULL AND module_name_id = ? AND local_number = ?"
+    insertIdent := ← p "INSERT INTO ident (module_name_id, name_id, local_number) VALUES (?, ?, ?)"
+    selectModule := ← p "SELECT id FROM module WHERE name_id = ?"
+    insertModule := ← p "INSERT INTO module (name_id, content_hash) VALUES (?, ?)"
+    updateModule := ← p "UPDATE module SET content_hash = ? WHERE id = ?"
+    deleteModuleRow := ← p "DELETE FROM module WHERE id = ?"
+    deleteRefs := ← p "DELETE FROM ref WHERE module_id = ?"
+    deleteDecls := ← p "DELETE FROM decl WHERE module_id = ?"
+    deleteImports := ← p "DELETE FROM module_import WHERE module_id = ?"
+    selectSymbolRows := ← p "SELECT trigram_rowid FROM symbol WHERE module_id = ?"
+    deleteTrigram := ← p "DELETE FROM symbol_trigram WHERE rowid = ?"
+    deleteSymbols := ← p "DELETE FROM symbol WHERE module_id = ?"
+    insertRef := ← p "INSERT OR IGNORE INTO ref VALUES (?, ?, ?, ?, ?, ?, ?)"
+    insertDecl := ← p "INSERT OR REPLACE INTO decl VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    insertImport := ← p "INSERT OR REPLACE INTO module_import VALUES (?, ?, ?, ?, ?)"
+    insertTrigram := ← p "INSERT INTO symbol_trigram (rowid, name) VALUES (?, ?)"
+    -- A plain `INSERT`: a second symbol with the row id of another one is an error of the indexer
+    -- and fails, so the other symbol stays.
+    insertSymbol := ← p "INSERT INTO symbol VALUES (?, ?, ?, ?)"
+  }
+
+/-- The id of the name `s` in the layer of `w`, if this layer has the name. -/
+public def readNameId? (w : WriteStatements) (s : String) : IO (Option NameId) :=
+  return (← w.names.findId? s).map (⟨·⟩)
+
+/-- The id of the name `s` in the layer of `w`. Adds the name if this layer does not have it. -/
+public def internName (w : WriteStatements) (s : String) : IO NameId := return ⟨← w.names.intern s⟩
+
+/--
+The id of the ident of the constant with the name id `nameId` in the module with the name id
+`moduleNameId`, if the layer of `w` has this ident.
+-/
+public def readConstIdentId? (w : WriteStatements) (moduleNameId nameId : NameId)
+    : IO (Option IdentId) :=
+  w.selectIdent.firstRow? #[.int nameId.value, .int moduleNameId.value] (·.row IdentId)
+
+/--
+The id of the ident of the local variable with the number `number` in the module with the name id
+`moduleNameId`, if the layer of `w` has this ident.
+-/
+public def readLocalIdentId? (w : WriteStatements) (moduleNameId : NameId) (number : Nat)
+    : IO (Option IdentId) :=
+  w.selectLocalIdent.firstRow? #[.int moduleNameId.value, Value.ofNat number] (·.row IdentId)
+
+/--
+Adds the ident of the constant with the name id `nameId` in the module with the name id
+`moduleNameId` to the layer of `w`, and returns the id of the ident. Fails if this layer has the
+ident already.
+-/
+public def addConstIdent (w : WriteStatements) (moduleNameId nameId : NameId) : IO IdentId := do
+  w.insertIdent.run #[.int moduleNameId.value, .int nameId.value, .null]
+  return ⟨← w.db.lastInsertRowid⟩
+
+/--
+Adds the ident of the local variable with the number `number` in the module with the name id
+`moduleNameId` to the layer of `w`, and returns the id of the ident. Fails if this layer has the
+ident already.
+-/
+public def addLocalIdent (w : WriteStatements) (moduleNameId : NameId) (number : Nat)
+    : IO IdentId := do
+  w.insertIdent.run #[.int moduleNameId.value, .null, Value.ofNat number]
+  return ⟨← w.db.lastInsertRowid⟩
+
+/-- The id of the `module` row of the module named `nameId`. -/
+public def readModuleId? (w : WriteStatements) (nameId : NameId) : IO (Option ModuleId) :=
+  w.selectModule.firstRow? #[.int nameId.value] (·.row ModuleId)
+
+/-- Adds a `module` row and returns its id. -/
+public def addModule (w : WriteStatements) (nameId : NameId) (contentHash? : Option UInt64)
+    : IO ModuleId := do
+  w.insertModule.run
+    #[.int nameId.value, Value.ofOption (fun h => Value.int h.toInt64) contentHash?]
+  return ⟨← w.db.lastInsertRowid⟩
+
+/-- Sets the content hash of a `module` row. -/
+public def setContentHash (w : WriteStatements) (moduleId : ModuleId) (contentHash? : Option UInt64)
+    : IO Unit :=
+  w.updateModule.run
+    #[Value.ofOption (fun h => Value.int h.toInt64) contentHash?, .int moduleId.value]
+
+/-- Deletes a `module` row. -/
+public def removeModuleRow (w : WriteStatements) (moduleId : ModuleId) : IO Unit :=
+  w.deleteModuleRow.run #[.int moduleId.value]
+
+/-- Deletes the data rows of the module `moduleId`, one key range per table. -/
+public def deleteModuleData (w : WriteStatements) (moduleId : ModuleId) : IO Unit := do
+  w.deleteRefs.run #[.int moduleId.value]
+  w.deleteDecls.run #[.int moduleId.value]
+  w.deleteImports.run #[.int moduleId.value]
+  for rowid in ← collectRows w.selectSymbolRows #[.int moduleId.value] (·.row TrigramRowId) do
+    w.deleteTrigram.run #[.int rowid.value]
+  w.deleteSymbols.run #[.int moduleId.value]
+
+/--
+`rows` with one more reference within one line, as a row of the table `ref` for
+`WriteStatements.addRefs`.
+-/
+public def pushRefRow
+    (rows : ByteArray) (moduleId : ModuleId) (range : Lsp.Range) (identId : IdentId) (isDef : Bool)
+    (parentNameId? : Option NameId)
+    : ByteArray :=
+  let parent :=
+    match parentNameId? with
+    | some id => id.value
+    | none => nullInt64
+  let rows := pushInt64 rows moduleId.value
+  let rows := pushInt64 rows (Int64.ofNat range.start.line)
+  let rows := pushInt64 rows (Int64.ofNat range.start.character)
+  let rows := pushInt64 rows (Int64.ofNat range.end.character)
+  let rows := pushInt64 rows identId.value
+  let rows := pushInt64 rows (if isDef then 1 else 0)
+  pushInt64 rows parent
+
+/--
+Adds the references `rows` to the layer of `w`, which `WriteStatements.pushRefRow` built. A
+reference with the same key as an earlier one keeps the earlier row.
+-/
+public def addRefs (w : WriteStatements) (rows : ByteArray) : IO Unit :=
+  w.insertRef.runInt64Rows 7 rows
+
+/--
+Adds a declaration with its range and selection range. A selection range that equals the range or
+spans several lines is stored as `NULL`, which readers take as the range.
+-/
+public def addDecl
+    (w : WriteStatements) (moduleId : ModuleId) (nameId : NameId) (range selectionRange : Lsp.Range)
+    : IO Unit :=
+  -- A selection range over several lines is the whole command of a generated declaration, such as
+  -- an auxiliary of `macro_rules`, and can even reach beyond `range`.
+  let selection :=
+    if selectionRange == range || selectionRange.start.line != selectionRange.end.line then
+      #[Value.null, .null, .null]
+    else
+      lineRangeValues selectionRange
+  w.insertDecl.run (#[.int moduleId.value, .int nameId.value] ++ rangeValues range ++ selection)
+
+/-- Adds a direct import with merged flags. -/
+public def addImport
+    (w : WriteStatements) (moduleId : ModuleId) (importedNameId : NameId) (isPrivate isAll : Bool)
+    (metaKind : LeanImportMetaKind)
+    : IO Unit :=
+  w.insertImport.run #[
+    .int moduleId.value, .int importedNameId.value, Value.ofBool isPrivate, Value.ofBool isAll,
+    Value.ofNat (metaKindCode metaKind)
+  ]
+
+/--
+Adds a symbol to the layer of `w`. Its user-facing name must also go into the trigram index
+(`symbol_trigram`) of this layer at the row id `rowid`, in the same transaction
+(`WriteStatements.addTrigram`).
+-/
+public def addSymbol
+    (w : WriteStatements) (moduleId : ModuleId) (identId : IdentId) (rowid : TrigramRowId)
+    (isPrivate : Bool)
+    : IO Unit :=
+  w.insertSymbol.run
+    #[.int moduleId.value, .int identId.value, .int rowid.value, Value.ofBool isPrivate]
+
+/--
+Adds the user-facing name `userName` of a symbol to the trigram index (`symbol_trigram`) of the
+layer of `w`, at the row id `rowid`. The index writes its pending data to the database at each row
+id that is not above the row id before it in the same transaction, so a caller with many names
+adds them in the order of their row ids.
+-/
+public def addTrigram (w : WriteStatements) (rowid : TrigramRowId) (userName : String) : IO Unit :=
+  w.insertTrigram.run #[.int rowid.value, .text userName]
+
+/--
+The next counter for row ids in `symbol_trigram`. The delta stores it in `delta_state`. Any other
+layer starts at 0: an indexer builds a base file from an empty file, and the live layer has no
+symbols.
+-/
+public def readNextSymbolCounter (w : WriteStatements) (kind : LayerKind) : IO Nat := do
+  if kind != .delta then
+    return 0
+  return
+    ((← w.db.queryInt64? "SELECT next_symbol_counter FROM delta_state").map (·.toNatClampNeg)).getD
+      0
+
+/--
+Adds `rewrites` to the rewrite count of the delta and sets its next symbol counter to `counter`.
+-/
+public def updateDeltaState (w : WriteStatements) (rewrites counter : Nat) : IO Unit :=
+  w.db.run "UPDATE delta_state SET rewrites = rewrites + ?, next_symbol_counter = ?"
+    #[Value.ofNat rewrites, Value.ofNat counter]
+
+/-- Adds `rewrites` to the rewrite count of the live layer. -/
+public def addLiveRewrites (w : WriteStatements) (rewrites : Nat) : IO Unit :=
+  w.db.run "UPDATE live_state SET rewrites = rewrites + ?" #[Value.ofNat rewrites]
+
+/-- The table with the rewrite count of a delta or live layer. -/
+def stateTable (kind : LayerKind) : String := if kind == .live then "live_state" else "delta_state"
+
+/--
+The number of module rewrites and deletes of the layer of `w`, which has the kind `kind`, since
+the last sweep of this layer.
+-/
+public def readRewrites (w : WriteStatements) (kind : LayerKind) : IO Nat := do
+  return ((← w.db.queryInt64? s!"SELECT rewrites FROM {stateTable kind}").getD 0).toNatClampNeg
+
+/--
+Sets the rewrite count of the layer of `w`, which has the kind `kind`, to zero, after a sweep of
+this layer.
+-/
+public def resetRewrites (w : WriteStatements) (kind : LayerKind) : IO Unit :=
+  w.db.run s!"UPDATE {stateTable kind} SET rewrites = 0"
+
+/-- The number of modules that the layer of `w` holds. -/
+public def readModuleCount (w : WriteStatements) : IO Nat := do
+  return ((← w.db.queryInt64? "SELECT count(*) FROM module").getD 0).toNatClampNeg
+
+/--
+Merges the segments of the trigram index (`symbol_trigram`) of the layer of `w`, at the end of a
+first build.
+-/
+public def optimizeSymbols (w : WriteStatements) : IO Unit :=
+  w.db.exec "INSERT INTO symbol_trigram (symbol_trigram) VALUES ('optimize')"
+
+/-- The columns that hold ids of `name` in a layer of kind `kind`. -/
+def nameColumns (kind : LayerKind) : Array IdColumn :=
+  #[
+    { table := "module", column := "name_id" }, { table := "ident", column := "module_name_id" },
+    { table := "ident", column := "name_id" }, { table := "ref", column := "parent_name_id" },
+    { table := "decl", column := "name_id" },
+    { table := "module_import", column := "imported_name_id" }
+  ] ++ (if kind == .delta then #[{ table := "artifact", column := "module_name_id" }] else #[])
+
+/--
+Deletes the entries of `ident` that no reference uses, and then the entries of `name` that no row
+uses. Run it in a write transaction.
+-/
+public def sweep (w : WriteStatements) (kind : LayerKind) : IO Unit := do
+  w.db.exec "DELETE FROM ident WHERE NOT EXISTS (SELECT 1 FROM ref WHERE ref.ident_id = ident.id)"
+  w.names.sweep (nameColumns kind)
+
+end WriteStatements
+
+/-- The statements for reads from a layer. Not for concurrent use. -/
+public structure ReadStatements where
+  /-- The connection to a layer of the reference index on which these read statements run. -/
+  db : Connection
+  /--
+  Reads the id of the `module` row of a module in the layer of `ReadStatements.db`, by the name
+  of the module.
+  -/
+  selectModuleByName : Statement
+  /--
+  Reads the name of a module in the layer of `ReadStatements.db`, by the id of the `module` row
+  of this module.
+  -/
+  selectModuleName : Statement
+  /--
+  Reads the references of a module on one line from the layer of `ReadStatements.db`: the range
+  and the ident id of each reference, and whether this reference is a definition.
+  -/
+  selectRefsOnLine : Statement
+  /--
+  Reads what an ident id of the layer of `ReadStatements.db` stands for: the module of the ident,
+  and the name of a constant or the number of a local variable.
+  -/
+  selectIdentInfo : Statement
+  /--
+  Reads the id of the ident of a constant in the layer of `ReadStatements.db`, by the names of
+  the constant and of its module.
+  -/
+  selectConstIdent : Statement
+  /--
+  Reads the id of the ident of a local variable in the layer of `ReadStatements.db`, by the name
+  of its module and its number.
+  -/
+  selectLocalIdent : Statement
+  /--
+  Reads the references of an ident from the layer of `ReadStatements.db`, the definition first,
+  each with its parent declaration. A parameter says whether the result includes the definition.
+  -/
+  selectRefsOfIdent : Statement
+  /--
+  Reads the definition of an ident in one module from the layer of `ReadStatements.db`, with its
+  parent declaration.
+  -/
+  selectDefinitionOfIdent : Statement
+  /--
+  Reads the references of one module in the layer of `ReadStatements.db` that have a given parent
+  declaration and are not definitions.
+  -/
+  selectOutgoing : Statement
+  /--
+  Reads the direct imports of one module from the layer of `ReadStatements.db`, with the flags of
+  each import.
+  -/
+  selectImportsOf : Statement
+  /--
+  Reads the modules of the layer of `ReadStatements.db` that import a given module directly, with
+  the flags of each import.
+  -/
+  selectImportedBy : Statement
+  /-- Reads the names of all modules that the layer of `ReadStatements.db` holds. -/
+  selectModules : Statement
+
+namespace ReadStatements
+
+/-- Prepares the statements for reads from the layer of `db`. -/
+public def new (db : Connection) : IO ReadStatements := do
+  -- The reader also opens the delta and the live layer for writing, so each statement is checked.
+  let p := prepareReadOnly db
+  let parentCols :=
+    "p.value, d.start_line, d.start_char, d.end_line, d.end_char, \
+      d.sel_line, d.sel_start_char, d.sel_end_char"
+  let parentJoin :=
+    "LEFT JOIN name p ON p.id = r.parent_name_id \
+      LEFT JOIN decl d ON d.module_id = r.module_id AND d.name_id = r.parent_name_id"
+  return {
+    db
+    selectModuleByName :=
+      ← p "SELECT m.id FROM name n JOIN module m ON m.name_id = n.id WHERE n.value = ?"
+    selectModuleName :=
+      ← p "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id WHERE m.id = ?"
+    selectRefsOnLine :=
+      ← p "SELECT line, start_char, line, end_char, ident_id, is_def FROM ref \
+        WHERE module_id = ? AND line = ?"
+    selectIdentInfo :=
+      ← p "SELECT mn.value, n.value, i.local_number FROM ident i \
+        JOIN name mn ON mn.id = i.module_name_id LEFT JOIN name n ON n.id = i.name_id \
+        WHERE i.id = ?"
+    selectConstIdent :=
+      ← p "SELECT i.id FROM name n, name mn, ident i WHERE n.value = ? AND mn.value = ? \
+        AND i.name_id = n.id AND i.module_name_id = mn.id AND i.local_number IS NULL"
+    selectLocalIdent :=
+      ← p "SELECT i.id FROM name mn, ident i WHERE mn.value = ? \
+        AND i.name_id IS NULL AND i.module_name_id = mn.id AND i.local_number = ?"
+    -- The definition first, so that a truncated result of the layer keeps it; a later layer can
+    -- still hold it. A backward scan of `ref_by_ident`
+    -- gives this order without a sort, which would read all rows before the first one.
+    selectRefsOfIdent :=
+      ← p s!"SELECT r.module_id, r.line, r.start_char, r.line, r.end_char, \
+        r.is_def, {parentCols} FROM ref r {parentJoin} WHERE r.ident_id = ? AND r.is_def <= ? \
+        ORDER BY r.is_def DESC"
+    selectDefinitionOfIdent :=
+      ← p s!"SELECT r.module_id, r.line, r.start_char, r.line, r.end_char, \
+        r.is_def, {parentCols} FROM ref r {parentJoin} \
+        WHERE r.ident_id = ? AND r.module_id = ? AND r.is_def = 1 LIMIT 1"
+    selectOutgoing :=
+      ← p "SELECT r.ident_id, r.line, r.start_char, r.line, r.end_char FROM ref r \
+        WHERE r.module_id = ? AND r.is_def = 0 \
+        AND r.parent_name_id = (SELECT id FROM name WHERE value = ?)"
+    selectImportsOf :=
+      ← p "SELECT n.value, mi.is_private, mi.is_all, mi.meta_kind FROM module_import mi \
+        JOIN name n ON n.id = mi.imported_name_id WHERE mi.module_id = ?"
+    selectImportedBy :=
+      ← p "SELECT mi.module_id, mi.is_private, mi.is_all, mi.meta_kind \
+        FROM module_import mi WHERE mi.imported_name_id = (SELECT id FROM name WHERE value = ?)"
+    selectModules := ← p "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id"
+  }
+
+/--
+Whether `s`, a string of a request, is longer than any name of the index (`maxQueryLength`). Its
+query finds nothing then, and a value above the value limit of base files would count as damage.
+-/
+def isTooLong (s : String) : Bool := s.length > maxQueryLength
+
+/--
+The id of the `module` row of the module named `module`, if the layer of `r` holds this module.
+-/
+public def readModuleId? (r : ReadStatements) (module : String) : IO (Option ModuleId) := do
+  if isTooLong module then
+    return none
+  r.selectModuleByName.firstRow? #[.text module] (·.row ModuleId)
+
+/-- The name of the module with id `moduleId`. -/
+public def readModuleName? (r : ReadStatements) (moduleId : ModuleId) : IO (Option Name) :=
+  r.selectModuleName.firstRow? #[.int moduleId.value] fun s => return (← s.columnText 0).toName
+
+/-- The names of the modules that the layer of `r` holds. -/
+public def readModuleNames (r : ReadStatements) : IO (Array Name) :=
+  collectRows r.selectModules #[] fun s => return (← s.columnText 0).toName
+
+/-- A reference row: its range, the id of its ident and whether it is a definition. -/
+public structure RefRow where
+  /-- The range of a reference in the source of the module that contains this reference. -/
+  range : Lsp.Range
+  /--
+  The id of the ident that the reference at `RefRow.range` refers to, in the layer that holds this
+  reference.
+  -/
+  identId : IdentId
+  /-- Whether the reference at `RefRow.range` is the definition of its ident, not a use. -/
+  isDef : Bool
+
+/-- The references of the module `moduleId` on the line `line`. -/
+public def readRefsOnLine (r : ReadStatements) (moduleId : ModuleId) (line : Nat)
+    : IO (Array RefRow) :=
+  collectRows r.selectRefsOnLine #[.int moduleId.value, Value.ofNat line] fun s => do
+    let (range, identId, isDef) ← s.row (Lsp.Range × IdentId × Bool)
+    return { range, identId, isDef }
+
+/-- The id of `ident` in the layer of `r`, if this layer has the ident. -/
+public def readIdentId? (r : ReadStatements) (ident : RefIdent) : IO (Option IdentId) :=
+  match ident with
+  | .const m n =>
+    if isTooLong m || isTooLong n then
+      return none
+    else
+      r.selectConstIdent.firstRow? #[.text n, .text m] (·.row IdentId)
+  | .fvar m k =>
+    if isTooLong m then
+      return none
+    else
+      match k.toNat? with
+      | some k => r.selectLocalIdent.firstRow? #[.text m, Value.ofNat k] (·.row IdentId)
+      | none => return none
+
+/--
+The `RefIdent` of the ident with id `identId` in the layer of `r`. A local variable gets its number
+in this layer as its id, which `ReadStatements.readIdentId?` accepts.
+-/
+public def readRefIdent? (r : ReadStatements) (identId : IdentId) : IO (Option RefIdent) :=
+  r.selectIdentInfo.firstRow? #[.int identId.value] fun s => do
+    match ← s.row (String × Option String × Nat) with
+    | (m, some n, _) => return .const m n
+    | (m, none, k) => return .fvar m (toString k)
+
+/--
+Reads the selection range of a declaration from its three columns at `idx`: line, start character
+and end character. `NULL` in one of them means that the selection range is `range`, the range of the
+whole declaration.
+-/
+def readSelectionRange (st : Statement) (idx : UInt32) (range : Lsp.Range) : IO Lsp.Range := do
+  for i in #[idx, idx + 1, idx + 2] do
+    if ← st.columnIsNull i then
+      return range
+  let line ← st.columnNat idx
+  return ⟨⟨line, ← st.columnNat (idx + 1)⟩, ⟨line, ← st.columnNat (idx + 2)⟩⟩
+
+/-- Reads a reference from the columns after the module id in column 0. -/
+def readLocation (st : Statement) (module : Name) : IO RefLocation := do
+  let (range, isDef, parentName?) ← st.row (Lsp.Range × Bool × Option String) (first := 1)
+  let parent? ←
+    match parentName? with
+    | some name =>
+      -- The ranges of the parent are `NULL` if its module has no `decl` row for it.
+      if ← st.columnIsNull 7 then
+        pure none
+      else
+        let declRange ← st.row Lsp.Range (first := 7)
+        pure (some {
+          name
+          range := declRange
+          selectionRange := ← readSelectionRange st 11 declRange
+        })
+    | none => pure none
+  return { module, range, isDef, parent? }
+
+/-- A reference of an ident: the id of its module and a function that reads the reference. -/
+public structure RefOfIdent where
+  /--
+  The id of the module whose source contains a reference of an ident, in the layer that holds this
+  reference.
+  -/
+  moduleId : ModuleId
+  /--
+  Reads a reference of an ident in the module with the id `RefOfIdent.moduleId`. The caller gives
+  the name of this module. The function is valid only until the next iteration of the `for … in`
+  loop over a `RefsOfIdent`.
+  -/
+  read : Name → IO RefLocation
+
+/-- The references of an ident (`ReadStatements.readRefsOfIdent`), for `for … in`. -/
+public structure RefsOfIdent where
+  /--
+  The read statements of the layer from which a `for … in` loop reads the references of an ident.
+  -/
+  statements : ReadStatements
+  /--
+  The id of the ident whose references a `for … in` loop reads, in the layer of
+  `RefsOfIdent.statements`.
+  -/
+  identId : IdentId
+  /--
+  Whether the references of the ident `RefsOfIdent.identId` that a `for … in` loop reads include
+  the definition of this ident.
+  -/
+  isDefinitionIncluded : Bool
+
+/--
+The references of the ident `identId` in the layer of `r`, the definition first. They include the
+definition only if `isDefinitionIncluded` is true.
+-/
+public def readRefsOfIdent (r : ReadStatements) (identId : IdentId) (isDefinitionIncluded : Bool)
+    : RefsOfIdent := {
+  statements := r
+  identId
+  isDefinitionIncluded
+}
+
+/-- Steps through the references of an ident that `refs` stands for (`forInRows`). -/
+public def RefsOfIdent.forIn
+    {Acc : Type} (refs : RefsOfIdent) (init : Acc) (f : RefOfIdent → Acc → IO (ForInStep Acc))
+    : IO Acc :=
+  forInRows refs.statements.selectRefsOfIdent
+    #[.int refs.identId.value, Value.ofBool refs.isDefinitionIncluded]
+    (fun st => return { moduleId := ← st.row ModuleId, read := readLocation st })
+    init f
+
+public instance : ForIn IO RefsOfIdent RefOfIdent where
+  forIn refs init f := RefsOfIdent.forIn refs init f
+
+/-- The definition of the ident `identId` in the module `module` with id `moduleId`, if any. -/
+public def readDefinition?
+    (r : ReadStatements) (identId : IdentId) (moduleId : ModuleId) (module : Name)
+    : IO (Option RefLocation) :=
+  r.selectDefinitionOfIdent.firstRow? #[.int identId.value, .int moduleId.value]
+    (readLocation · module)
+
+/-- A reference that is not a definition, with the id of its ident. -/
+public structure OutgoingRow where
+  /--
+  The id of the ident that a reference that is not a definition refers to, in the layer that holds
+  this reference.
+  -/
+  identId : IdentId
+  /--
+  The range of a reference to the ident `OutgoingRow.identId`, in the source of the module that
+  contains this reference.
+  -/
+  range : Lsp.Range
+
+/--
+The references of the module `moduleId` whose parent declaration is `parent` and that are not
+definitions.
+-/
+public def readOutgoing (r : ReadStatements) (moduleId : ModuleId) (parent : String)
+    : IO (Array OutgoingRow) := do
+  if isTooLong parent then
+    return #[]
+  collectRows r.selectOutgoing #[.int moduleId.value, .text parent] fun s => do
+    let (identId, range) ← s.row (IdentId × Lsp.Range)
+    return { identId, range }
+
+/-- The direct imports of the module `moduleId`, with merged flags. -/
+public def readImports (r : ReadStatements) (moduleId : ModuleId) : IO (Array ImportRow) :=
+  collectRows r.selectImportsOf #[.int moduleId.value] fun s => do
+    let (module, isPrivate, isAll, kind) ← s.row (String × Bool × Bool × Nat)
+    return { module := module.toName, isPrivate, isAll, metaKind := metaKindOf kind }
+
+/-- A module that imports another one, with the flags of the import. -/
+public structure ImporterRow where
+  /--
+  The id of a module that imports another module directly, in the layer that holds this importing
+  module.
+  -/
+  moduleId : ModuleId
+  /--
+  Whether all imports of one imported module by the importing module `ImporterRow.moduleId` are
+  private.
+  -/
+  isPrivate : Bool
+  /--
+  Whether at least one import of one imported module by the importing module
+  `ImporterRow.moduleId` is an `import all`.
+  -/
+  isAll : Bool
+  /--
+  Whether the imports of one imported module by the importing module `ImporterRow.moduleId` are all
+  `meta` imports, all imports without `meta`, or imports of both kinds (`LeanImportMetaKind.full`).
+  -/
+  metaKind : LeanImportMetaKind
+
+/--
+The modules of the layer of `r` that import the module `module` directly, each with the flags of
+its import.
+-/
+public def readImporters (r : ReadStatements) (module : Name) : IO (Array ImporterRow) := do
+  let module := module.toString
+  if isTooLong module then
+    return #[]
+  collectRows r.selectImportedBy #[.text module] fun s => do
+    let (moduleId, isPrivate, isAll, kind) ← s.row (ModuleId × Bool × Bool × Nat)
+    return { moduleId, isPrivate, isAll, metaKind := metaKindOf kind }
+
+end ReadStatements
+
+end Lean.Server.ReferenceIndex

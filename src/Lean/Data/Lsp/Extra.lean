@@ -180,7 +180,7 @@ inductive LeanImportMetaKind where
   | «meta»
   /-- This import is imported twice; once with `meta`, once without. -/
   | full
-  deriving Inhabited, FromJson, ToJson
+  deriving Inhabited, FromJson, ToJson, BEq
 
 structure LeanImportKind where
   isPrivate : Bool

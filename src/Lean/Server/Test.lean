@@ -11,3 +11,4 @@ public import Lean.Server.Test.Basic
 public import Lean.Server.Test.Cancel
 public import Lean.Server.Test.Runner
 public import Lean.Server.Test.Refs
+public import Lean.Server.Test.ReferenceIndex

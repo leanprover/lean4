@@ -942,14 +942,14 @@ def mkInstanceForDeriving
   mkInstance instName (← read).levelParams type value (← read).isMeta
 
 /-- Returns whether the mutual inductive block being operated on is recursive. -/
-def isRecursive : DerivingM Bool := do return (← read).indInfo.isRec
+def isRecursive : DerivingM Bool := return (← read).indInfo.isRec
 
 /--
-Returns whether the mutual inductive block being operated on is nested.
-In many cases, you may also want to consider reflexive inductives
-(i.e. types with an `α → Induct ...` recurrence). In those cases, use `isNestedOrReflexive`.
+Returns whether the mutual inductive block being operated on is nested. In many cases, you may also
+want to check for other complex recurrences (e.g. `α → Induct ...` recurrences). In those cases,
+use `hasComplexRecurrence`.
 -/
-def isNested : DerivingM Bool := do return (← read).indInfo.isNested
+def isNested : DerivingM Bool := return (← read).indInfo.isNested
 
 /--
 Returns whether the mutual inductive block being operated has a recurrence that is not
@@ -957,9 +957,9 @@ syntactically an application of an inductive in the mutual block, like `Array In
 `Bool → Induct`.
 -/
 def hasComplexRecurrence : DerivingM Bool := do
-  unless (← read).indInfo.isRec do
+  unless ← isRecursive do
     return false
-  if (← read).indInfo.isNested then
+  if ← isNested then
     return true
   for ind in (← read).indInfo.all do
     let info ← getConstInfoInduct ind
@@ -969,7 +969,8 @@ def hasComplexRecurrence : DerivingM Bool := do
         for field in vars[cinfo.numParams...*] do
           let type ← inferType field
           if ← containsRecursiveDecl type then
-            let .const nm _ := type.getAppFn | return true
+            let .const nm _ := type.getAppFn
+              | return true
             unless nm ∈ (← read).indInfo.all do
               return true
   return false
@@ -978,8 +979,7 @@ def hasComplexRecurrence : DerivingM Bool := do
 Returns whether the recursors of the mutual inductive block being operated on can only eliminate
 into propositions.
 -/
-def eliminatesToProp : DerivingM Bool := do
-  return !(← read).indInfo.hasLargeElim
+def eliminatesToProp : DerivingM Bool := return !(← read).indInfo.hasLargeElim
 
 /--
 Given `induct ∈ (← read).indInfo.all`, returns an application of `induct` with parameters (but

@@ -1,4 +1,5 @@
 import Lean.Server.Ilean
+import Lean.Server.Test.Basic
 
 /-!
 Tests the binary format of module artifacts (`.ilean` files): the round trip of the encoder and the
@@ -187,6 +188,7 @@ def files : IO Unit :=
       | throw <| .userError "reading the output of `lean -i` failed"
     IO.println s!"lean -i: {ilean.decls.toList.map (·.1)}"
 
+in_test_run
 /--
 info: header: true, module: Foo.Bar
 files: #[Foo.ilean]

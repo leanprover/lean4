@@ -204,6 +204,26 @@ In practice this means:
   copy. Lake tests have `copy_to_work` in [`lake/tests/common.sh`](lake/tests/common.sh) for this;
   it copies into the ignored `work/` directory and `cd`s there.
 
+### Keep side effects out of the editor
+
+The language server elaborates a test file that a person opens in an editor. It then runs each
+`#eval` of the file, and it runs them again after each edit. So an `#eval` that changes files,
+starts a process or starts a task must not run there.
+
+For the tests of the language server, `Lean.Server.Test.Basic` has the command `in_test_run`. It
+runs the command after it only while the environment variable `LEAN_TEST_RUN` is set, which
+[`util.sh`](util.sh) does for each test run. Without the variable, it runs nothing and logs a note.
+Put it before the `#eval` of such a scenario and before its `#guard_msgs`:
+
+```lean
+in_test_run
+/-- info: files left: #[] -/
+#guard_msgs in
+#eval cleanup
+```
+
+To run such a test by hand without its run script, set `LEAN_TEST_RUN=1`.
+
 ## How to write a benchmark?
 
 When writing a benchmark, consider that most benchmarks are also executed as tests.

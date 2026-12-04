@@ -259,6 +259,11 @@ bool has_init_attribute(elab_environment const & env, decl_mod mod, name const &
     return static_cast<bool>(to_optional<name>(lean_ir_get_init_fn_name_at(env.raw(), box(mod), n.raw())));
 }
 
+extern "C" object* lean_ir_get_sorry_dep_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+optional<name> get_sorry_dep_at(elab_environment const & env, decl_mod mod, name const & n) {
+    return to_optional<name>(lean_ir_get_sorry_dep_at(env.raw(), box(mod), n.raw()));
+}
+
 extern "C" object* lean_ir_get_export_name_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
 optional<name> get_export_name_for(elab_environment const & env, decl_mod mod, name const & n) {
     return to_optional<name>(lean_ir_get_export_name_at(env.raw(), box(mod), n.raw()));
@@ -1269,13 +1274,13 @@ public:
      *  * takes (owned) `object *`s instead of `arg`s.
      *  * supports under- and over-application.
      *  * supports "calling" (evaluating) nullary constants. */
-    object * call_boxed(name const & fn, unsigned n, object ** args) {
-        const symbol_cache_entry& e = lookup_symbol(fn);
+    object * call_boxed(name const & fn, unsigned n, object ** args, b_obj_arg mod = box(0)) {
+        const symbol_cache_entry& e = lookup_symbol(fn, mod);
         unsigned arity = decl_params(e.m_decl).size();
         object * r;
         if (arity == 0) {
             type t = decl_type(e.m_decl);
-            r = box_t(load(fn, box(0), t), t);
+            r = box_t(load(fn, mod, t), t);
             if (!type_is_scalar(t)) {
                 inc(r);
             }
@@ -1331,15 +1336,26 @@ public:
         }
     }
 
-    object * run_init(name const & decl, name const & init_decl) {
+    /* Evaluates the nullary initializer `fn` declared in the module named `mod`. */
+    object * eval_init(name const & fn, b_obj_arg mod) {
+        const symbol_cache_entry& e = lookup_symbol(fn, mod);
+        if (optional<name> decl_with_sorry = get_sorry_dep_at(m_env, e.m_mod, fn)) {
+            throw exception(sstream() << "cannot evaluate code because '" << *decl_with_sorry
+                << "' uses 'sorry' and/or contains errors");
+        }
+        return call_boxed(fn, 0, nullptr, mod);
+    }
+
+    /* `mod` is the name of the module declaring `decl` and `init_decl`. */
+    object * run_init(name const & decl, name const & init_decl, b_obj_arg mod) {
         try {
             object * args[] = { io_mk_world() };
-            object * r = call_boxed(init_decl, 1, args);
+            object * r = call_boxed(init_decl, 1, args, mod);
             if (io_result_is_ok(r)) {
                 object * o = io_result_get_value(r);
                 mark_persistent(o);
                 dec_ref(r);
-                const symbol_cache_entry& e = lookup_symbol(decl);
+                const symbol_cache_entry& e = lookup_symbol(decl, mod);
                 if (e.m_native.m_addr) {
                     *((object **)e.m_native.m_addr) = o;
                 } else {
@@ -1404,10 +1420,24 @@ extern "C" LEAN_EXPORT obj_res lean_run_mod_init_core(b_obj_arg  sym) {
     }
 }
 
-extern "C" LEAN_EXPORT object * lean_run_init(object * env, object * opts, object * decl, object * init_decl) {
+extern "C" LEAN_EXPORT object * lean_run_init(object * env, object * opts, object * mod, object * decl, object * init_decl) {
     return interpreter::with_interpreter<object *>(TO_REF(elab_environment, env), TO_REF(options, opts), TO_REF(name, decl), [&](interpreter & interp) {
-        return interp.run_init(TO_REF(name, decl), TO_REF(name, init_decl));
+        return interp.run_init(TO_REF(name, decl), TO_REF(name, init_decl), mod);
     });
+}
+
+/* evalInitIn (env : @& Environment) (opts : @& Options) (mod constName : @& Name) : Except String α */
+extern "C" LEAN_EXPORT object * lean_eval_init_in(object * env, object * opts, object * mod, object * c) {
+    try {
+        elab_environment const & e = TO_REF(elab_environment, env);
+        name const & fn = TO_REF(name, c);
+        object * r = interpreter::with_interpreter<object *>(e, TO_REF(options, opts), fn, [&](interpreter & interp) {
+            return interp.eval_init(fn, mod);
+        });
+        return mk_cnstr(1, r).steal();
+    } catch (exception & ex) {
+        return mk_cnstr(0, string_ref(ex.what())).steal();
+    }
 }
 }
 

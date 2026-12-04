@@ -66,6 +66,10 @@ where
       match ← substM expr with
       | .const val => return .const (BitVec.extractLsb' start len val)
       | expr => return .extract start len expr
+    | .parPreSum l expr => do
+      match ← substM expr with
+      | .const val => return .const (BitVec.parPreSum l val)
+      | expr => return .parPreSum l expr
     | .bin lhs op rhs => do
       match ← substM lhs, ← substM rhs with
       | .const lhs, .const rhs => return .const (op.eval lhs rhs)

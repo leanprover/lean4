@@ -53,6 +53,7 @@ where
         return packedBv.bv.truncate w
     | .const val => return val
     | .extract start len expr => return BitVec.extractLsb' start len (← evalEfficientM expr)
+    | .parPreSum l expr => return BitVec.parPreSum l (← evalEfficientM expr)
     | .bin lhs op rhs => return op.eval (← evalEfficientM lhs) (← evalEfficientM rhs)
     | .un op operand => return op.eval (← evalEfficientM operand)
     | .append lhs rhs h => return h ▸ ((← evalEfficientM lhs) ++ (← evalEfficientM rhs))

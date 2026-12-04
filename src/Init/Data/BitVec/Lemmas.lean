@@ -7178,6 +7178,111 @@ theorem toNat_cpop_not {x : BitVec w} :
     cases b
     <;> (simp [ih]; omega)
 
+/-! ### Parallel Prefix Sum -/
+
+@[simp]
+theorem parPreSumAux_zero {x : BitVec (l * w)} {acc : BitVec w} :
+    x.parPreSumAux 0 acc = acc := rfl
+
+@[simp]
+theorem parPreSumAux_succ {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
+    x.parPreSumAux (n + 1) acc = x.parPreSumAux n (acc + extractLsb' (n * w) w x) := rfl
+
+theorem parPreSumAux_eq {x : BitVec (l * w)} {n : Nat} {acc : BitVec w} :
+     x.parPreSumAux n acc = x.parPreSumAux n 0#w + acc := by
+  induction n generalizing acc
+  · case zero =>
+    simp
+  · case succ n ihn =>
+    simp only [parPreSumAux_succ, BitVec.zero_add, ihn (acc := extractLsb' (n * w) w x),
+      BitVec.add_assoc, ihn (acc := acc + extractLsb' (n * w) w x), BitVec.add_right_inj]
+    rw [BitVec.add_comm (x := acc)]
+
+theorem extractLsb'_parPreSumAux_of_le {x : BitVec (len * w)} (h : r ≤ k) :
+    (extractLsb' 0 (k * w) x).parPreSumAux r 0#w = x.parPreSumAux r 0#w := by
+  induction r generalizing x len k
+  · case zero =>
+    simp [parPreSumAux]
+  · case succ diff ihdiff =>
+    simp only [parPreSumAux_succ, BitVec.zero_add,
+      extractLsb'_extractLsb'_of_le (Nat.mul_add_le_mul_of_succ_le h)]
+    rw [parPreSumAux_eq (x := x), parPreSumAux_eq (x := extractLsb' 0 (k * w) x),
+      ihdiff (x := x) (by omega) (k := k)]
+
+theorem parPreSumAux_append_extractLsb' {x : BitVec (len * w)} (ha : 0 < len) :
+    ((x.extractLsb' ((len - 1) * w) w ++
+      x.extractLsb' 0 ((len - 1) * w)).cast (m := len * w) hcast).parPreSumAux len 0#w =
+    x.extractLsb' ((len - 1) * w) w +
+      (x.extractLsb' 0 ((len - 1) * w)).parPreSumAux (len - 1) 0#w := by
+  have hsucc := parPreSumAux_succ (x := x) (acc := 0#w) (n := len - 1)
+  rw [BitVec.zero_add, Nat.sub_one_add_one (by omega)] at hsucc
+  rw [BitVec.append_extractLsb'_of_lt, extractLsb'_parPreSumAux_of_le (Nat.le_refl _), hsucc,
+    parPreSumAux_eq, BitVec.add_comm]
+
+/--
+  The parallel prefix sum of `w`-long words on two flattened bitvectors `x` and `y` (with different
+  number of words `len` and `len'`, respectively) returns the same value, if we can prove
+  that each `w`-long word in `x` results from the addition of two `w`-long words in `y`,
+  using exactly all `w`-long words in `y`.
+-/
+theorem parPreSumAux_eq_of {x : BitVec (len * w)} {y : BitVec (len' * w)}
+    (hlen : len = (len' + 1) / 2) :
+    (∀ (i : Nat) (_h : i < (len' + 1) / 2),
+      extractLsb' (i * w) w x = extractLsb' (2 * i * w) w y + extractLsb' ((2 * i + 1) * w) w y) →
+    x.parPreSumAux len 0#w = y.parPreSumAux len' 0#w := by
+  intro hadd
+  induction len generalizing len' y
+  · case zero =>
+    simp [show len' = 0 by omega]
+  · case succ len ih =>
+    have hcast : w + (len + 1 - 1) * w = (len + 1) * w := by
+      simp [Nat.add_mul, Nat.add_comm]
+    have := Nat.succ_mul (n := len' - 1) (m := w)
+    rw [Nat.succ_eq_add_one, Nat.sub_one_add_one (by omega)] at this
+    have hcast' : w + (len' - 1) * w = len' * w := by omega
+    rw [← BitVec.append_extractLsb'_of_lt (x := x) (hcast := hcast),
+      parPreSumAux_append_extractLsb' (by omega), Nat.add_one_sub_one]
+    by_cases hmod : len' % 2 = 0
+    · /- `sum` results from the addition of the two last elements in `y`, `sum = op1 + op2` -/
+      have := Nat.mul_le_mul_right (n := len' - 1 - 1) (m := len' - 1) (k := w) (by omega)
+      have := Nat.succ_mul (n := len' - 1 - 1) (m := w)
+      rw [Nat.succ_eq_add_one, Nat.sub_one_add_one (by omega)] at this
+      have hcast'' : w + (len' - 1 - 1) * w = (len' - 1) * w := by omega
+      rw [← BitVec.append_extractLsb'_of_lt (x := y) (hcast := hcast'),
+        parPreSumAux_append_extractLsb' (by omega),
+        ← BitVec.append_extractLsb'_of_lt (x := extractLsb' 0 ((len' - 1) * w) y)
+          (hcast := hcast''),
+        parPreSumAux_append_extractLsb' (by omega),
+        extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
+        extractLsb'_extractLsb'_of_le (by omega), ← BitVec.add_assoc, hadd (_h := by omega)]
+      congr 1
+      · rw [show len = (len' + 1) / 2 - 1 by omega, BitVec.add_comm]
+        congr <;> omega
+      · apply ih
+        · omega
+        · intros
+          rw [extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
+            extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
+            extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
+            hadd (_h := by omega)]
+    · /- `sum` results from the addition of the last elements in `y` with `0#w` -/
+      have : len' * w ≤ (len' - 1 + 1) * w := by exact Nat.mul_le_mul_right w (by omega)
+      rw [← BitVec.append_extractLsb'_of_lt (x := y) (hcast := hcast'),
+        parPreSumAux_append_extractLsb' (by omega), hadd (_h := by omega),
+        show 2 * len = len' - 1 by omega]
+      congr 1
+      · rw [BitVec.add_right_eq_self]
+        ext k hk
+        simp only [getElem_extractLsb', getElem_zero]
+        apply getLsbD_of_ge y ((len' - 1 + 1) * w + k) (by omega)
+      · apply ih
+        · omega
+        · intros
+          rw [extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
+            extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
+            extractLsb'_extractLsb'_of_le (by exact Nat.mul_add_le_mul_of_succ_le (by omega)),
+            hadd (_h := by omega)]
+
 theorem cpopNatRec_le_of_acc_le {x : BitVec w} {pos acc acc' : Nat} (h : acc ≤ acc') :
     x.cpopNatRec pos acc ≤ x.cpopNatRec pos acc' := by
   induction pos generalizing acc acc'

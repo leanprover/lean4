@@ -157,6 +157,19 @@ jobs:
           git fetch --depth=${{ matrix.lake-cache && '10' || '1' }} origin ${{ github.sha }}
           git checkout FETCH_HEAD flake.nix flake.lock script/prepare-* tests/elab/importStructure.lean
         if: github.event_name == 'pull_request'
+      - name: Build libuv with TSan
+        # An uninstrumented libuv closes its file descriptors behind TSan's back, so TSan reports
+        # races between unrelated uses of a reused descriptor.
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o libuv.tar.gz "https://dist.libuv.org/dist/v$LIBUV_SRC_VERSION/libuv-v$LIBUV_SRC_VERSION-dist.tar.gz"
+          echo "$LIBUV_SRC_SHA256  libuv.tar.gz" | sha256sum -c
+          tar xf libuv.tar.gz
+          cd "libuv-$LIBUV_SRC_VERSION"
+          ./configure --prefix="$RUNNER_TEMP/libuv-tsan" --disable-shared --enable-static --with-pic CFLAGS="-O2 -g -fsanitize=thread"
+          make -j"$(nproc)"
+          make install
+        if: matrix.libuv-tsan
       # (needs to be after "Checkout" so files don't get overridden)
       - name: Setup emsdk
         uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
@@ -210,6 +223,10 @@ jobs:
             # Replace the system-wide cache with a job-level one to avoid ingesting mismatched
             # oleans from other builds on self-hosted runners.
             echo "LAKE_CACHE_DIR=" >> "$GITHUB_ENV"
+          fi
+          if [[ '${{ matrix.libuv-tsan }}' == true ]]; then
+            # stage0 is not built with TSan, so it keeps the usual libuv
+            OPTIONS+=(-DLIBUV_LIB="$RUNNER_TEMP/libuv-tsan/lib/libuv.a" -DLIBUV_INCLUDE_DIR="$RUNNER_TEMP/libuv-tsan/include")
           fi
           if [[ -n '${{ matrix.cross_target }}' ]]; then
             # used by `prepare-llvm`

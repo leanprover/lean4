@@ -1462,7 +1462,8 @@ def inferInductiveFlags (numParams : Nat) (indFVars : Array Expr) (indTypes : Li
   if ← inferIsK indTypes then
     indTypes := indTypes.map fun indType => {indType with isK := true}
   indTypes ← indTypes.mapM fun indType => return {indType with hasProjections := ← inferHasProjs indType}
-  indTypes ← indTypes.mapM fun indType => return {indType with hasEta := ← inferHasEta indType}
+  if ← inferHasEta indTypes then
+    indTypes ← indTypes.mapM fun indType => return {indType with hasEta := true}
   if ← inferLargeElim indTypes then
     indTypes := indTypes.map fun indType => {indType with hasLargeElim := true}
   return indTypes
@@ -1499,10 +1500,9 @@ where
     forallTelescopeReducing indType.type fun xs _ => do
       return xs.size = numParams
 
-  inferHasEta (indType : InductiveType): MetaM Bool := do
-    unless indType.hasProjections do
-      return false
-    for {type,..} in indType.ctors do
+  inferHasEta (indTypes : List InductiveType): MetaM Bool := do
+    let [{hasProjections := true, ctors,..}] := indTypes | return false
+    for {type,..} in ctors do
       let noRecFields ← forallTelescopeReducing type fun xs _ => do
         for fvar in xs[numParams:] do
           let fieldTy ← inferType fvar

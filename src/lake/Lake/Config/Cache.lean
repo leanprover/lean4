@@ -628,15 +628,27 @@ public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) :
     unless e matches .noFileOrDirectory .. && (← path.pathExists) do
       error (artifactReadFailed tmpPath e)
 
+/--
+The `curl` arguments that sign a request with AWS Signature Version 4.
+
+With a session token (for temporary credentials), the arguments add the `x-amz-security-token`
+header, which `curl` includes in the signature.
+-/
+def sigV4Args (key : String) (sessionToken? : Option String) : Array String :=
+  let args := #["--aws-sigv4", "aws:amz:auto:s3", "--user", key]
+  if let some token := sessionToken? then
+    args ++ #["-H", s!"x-amz-security-token: {token}"]
+  else
+    args
+
 /-- Uploads a file to an online bucket using the Amazon S3 protocol. -/
 def uploadS3
-  (file : FilePath) (contentType : String) (url : String) (key : String)
+  (file : FilePath) (contentType : String) (url : String)
+  (key : String) (sessionToken? : Option String)
 : LoggerIO Unit := do
   let out ← captureProc' {
     cmd := ← Internal.getCurl
-    args := #[
-      "-s", "-w", "%{stderr}%{json}\n",
-      "--aws-sigv4", "aws:amz:auto:s3", "--user", key,
+    args := #["-s", "-w", "%{stderr}%{json}\n"] ++ sigV4Args key sessionToken? ++ #[
       "-X", "PUT", "-T", file.toString, url,
       "-H",  s!"Content-Type: {contentType}"
     ]
@@ -657,6 +669,7 @@ structure CacheServiceImpl where
   name? : Option CacheServiceName := none
   /- S3 Bucket -/
   key : String := ""
+  sessionToken? : Option String := none
   artifactEndpoint : String := ""
   revisionEndpoint : String := ""
   hasPackageScopes : Bool := true
@@ -730,10 +743,15 @@ set_option linter.unusedVariables.funArgs false in
   (apiEndpoint : String) (name? : Option CacheServiceName := none)
 : CacheService := .mk {name?, isReservoir := true, apiEndpoint}
 
-/-- Constructs a `CacheService` to upload artifacts and/or outputs to an S3 endpoint. -/
+/--
+Constructs a `CacheService` to upload artifacts and/or outputs to an S3 endpoint.
+
+Lake signs uploads with `key`. For temporary credentials, `sessionToken?` holds their session token.
+-/
 @[inline] public def uploadService
   (key artifactEndpoint revisionEndpoint : String) (hasPackageScopes : Bool := true)
-: CacheService := .mk {key, artifactEndpoint, revisionEndpoint, hasPackageScopes}
+  (sessionToken? : Option String := none)
+: CacheService := .mk {key, sessionToken?, artifactEndpoint, revisionEndpoint, hasPackageScopes}
 
 /-- Constructs a `CacheService` to download artifacts and/or outputs from an S3 endpoint. -/
 @[inline] public def downloadService
@@ -746,9 +764,14 @@ set_option linter.unusedVariables.funArgs false in
   (artifactEndpoint : String) (name? : Option CacheServiceName := none) (hasPackageScopes : Bool := true)
 : CacheService := .mk {name?, artifactEndpoint, hasPackageScopes}
 
-/-- Reconfigures the cache service to use the provided key (for uploads).-/
-@[inline] public def withKey (service : CacheService) (key : String) : CacheService :=
-  .mk {service.impl with key}
+/--
+Reconfigures the cache service to use the provided key (for uploads).
+For temporary credentials, `sessionToken?` holds their session token.
+The call replaces both the key and any previous session token.
+-/
+@[inline] public def withKey
+  (service : CacheService) (key : String) (sessionToken? : Option String := none)
+: CacheService := .mk {service.impl with key, sessionToken?}
 
 /-- Returns the cache service under a new name. -/
 @[inline] public def withName (service : CacheService) (name : CacheServiceName) : CacheService :=
@@ -830,7 +853,7 @@ public def uploadArtifact
   logInfo s!"{caption}uploading artifact {contentHash}\
     \n  local path: {art}\
     \n  remote URL: {url}"
-  uploadS3 art artifactContentType url service.impl.key
+  uploadS3 art artifactContentType url service.impl.key service.impl.sessionToken?
 
 /-! ## Multi-Artifact Transfer -/
 
@@ -880,6 +903,7 @@ structure TransferConfig where
   remoteCaption : String
   infos : Array TransferInfo
   key : String := ""
+  sessionToken? : Option String := none
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
 
@@ -1064,8 +1088,8 @@ def runTransferAttempt
       h.flush
       return #[
         "-Z", "-X", "PUT", "-L",
-        "-H", s!"Content-Type: {artifactContentType}",
-        "--aws-sigv4", "aws:amz:auto:s3", "--user", cfg.key,
+        "-H", s!"Content-Type: {artifactContentType}"
+      ] ++ sigV4Args cfg.key cfg.sessionToken? ++ #[
         "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
       ]
   let child ← IO.Process.spawn {
@@ -1240,7 +1264,10 @@ public def uploadArtifacts
     let url := service.artifactUrl hash scope
     return s.addIfNew url hash paths[i]
   let remoteCaption := Internal.remoteCaption service scope
-  transferArtifacts {remoteCaption, infos, kind := .put, key := service.impl.key}
+  transferArtifacts {
+    remoteCaption, infos, kind := .put
+    key := service.impl.key, sessionToken? := service.impl.sessionToken?
+  }
 
 /-! ### Output Transfer -/
 
@@ -1321,7 +1348,7 @@ public def uploadRevisionOutputs
   logInfo s!"{caption}uploading build outputs for revision {rev}\
     \n  local path: {outputs}\
     \n  remote URL: {url}"
-  uploadS3 outputs mapContentType url service.impl.key
+  uploadS3 outputs mapContentType url service.impl.key service.impl.sessionToken?
 
 end CacheService
 

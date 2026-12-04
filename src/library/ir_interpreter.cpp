@@ -1003,6 +1003,23 @@ private:
         return d.get().value();
     }
 
+    /** \brief Read a nullary constant's global, forcing its once cell first if it has one.
+     *  The compiler initializes a nullary constant on first use, so its global is null
+     *  until some code asks for it; a native read as below must not observe that. */
+    object * force_lazy_constant(name const & fn, void * addr) {
+        string_ref stem = get_symbol_stem(m_env, fn);
+        std::string stem_str = string_to_std(stem.raw());
+        std::string tok_name = stem_str + "_once";
+        if (void * tok = lookup_symbol_in_cur_exe(tok_name.c_str())) {
+            std::string init_name = "_init_" + stem_str;
+            if (void * init = lookup_symbol_in_cur_exe(init_name.c_str())) {
+                return lean_obj_once(static_cast<object **>(addr), static_cast<lean_once_cell_t *>(tok),
+                                     reinterpret_cast<object *(*)(void)>(init));
+            }
+        }
+        return *static_cast<object **>(addr);
+    }
+
     /** \brief Evaluate nullary function ("constant"). */
     value load(name const & fn, type t) {
         auto cached_entry = m_constant_cache.find(fn);
@@ -1033,6 +1050,7 @@ private:
                 case type::Object:
                 case type::Tagged:
                 case type::TObject:
+                    return force_lazy_constant(fn, e.m_native.m_addr);
                 case type::Irrelevant:
                 case type::Void:
                     return *static_cast<object **>(e.m_native.m_addr);

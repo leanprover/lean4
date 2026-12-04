@@ -43,6 +43,10 @@ def Lean.Expr.toCType : Expr → String
   | void => "lean_object*"
   | _ => unreachable!
 
+def Lean.Expr.isLazyValueType : Expr → Bool
+  | object | tagged | tobject => true
+  | _ => false
+
 def Lean.Expr.unboxOpName (t : Expr) : String :=
   match t with
   | usize => "lean_unbox_usize"
@@ -445,6 +449,33 @@ where
 def toOnceTokenName (cppBaseName : String) : String :=
   s!"{cppBaseName}_once"
 
+/--
+`true` for a constant with no parameters whose value is computed at runtime: it
+is then emitted as a lazily initialized global, so that a module which never
+mentions it never links its initializer, and neither does anything that
+initializer references.
+
+A constant that is externally visible (an `@[export]` or `@[extern]` name) keeps
+the eager global, because code outside Lean reads it without going through the
+once cell, as does a constant with an initialization procedure (`@[init]`),
+whose whole point is to run before the program does.
+-/
+def isLazilyInitialized (n : Name) : EmitM Bool := do
+  let env ← getEnv
+  if isClosedTermName env n || hasInitAttr env n || isExport env n
+      || (getExternNameFor env `c n).isSome then
+    return false
+  -- The defining module holds the declaration itself, so it reads the arity
+  -- from there; an importer only ever sees a public constant, through the
+  -- signature exported with it.
+  if let some decl ← getLocalImpureDecl? n then
+    return decl.params.isEmpty && decl.type.isLazyValueType
+  return match ← getImpureSignature? n with
+    | some sig => sig.params.isEmpty && sig.type.isLazyValueType
+    -- A reference without a signature would be emitted as a call, so this is
+    -- unreachable for an arity that can actually be referenced.
+    | none     => false
+
 @[inline]
 def paramsWithoutVoid (ps : Array (Param .impure)) :=
   ps.filter (!·.type.isVoid)
@@ -457,7 +488,14 @@ def emitFnDecls : EmitM Unit := do
   (← getOtherModuleDecls).forM fun sig => do
     match getExternNameFor (← getEnv) `c sig.name with
     | some externName => emitExternDecl sig externName
-    | none => emitFnDeclStandard sig true
+    | none =>
+      -- an imported lazily initialized constant is read through its once cell
+      -- and its `_init_`, both of which live in the defining translation unit
+      if ← isLazilyInitialized sig.name then
+        let cppBaseName ← toCName sig.name
+        emitLn s!"extern lean_once_cell_t {toOnceTokenName cppBaseName};"
+        emitLn s!"{sig.type.toCType} {← toCInitName sig.name}(void);"
+      emitFnDeclStandard sig true
   (← getLocalDecls).forM fun decl => do
     match getExternNameFor (← getEnv) `c decl.name with
     | some externName => emitExternDecl decl.toSignature externName
@@ -473,14 +511,50 @@ where
     let cppBaseName ← toCName decl.name
     if isSimpleGroundDecl env decl.name then
       emitGroundDecl decl cppBaseName
+      -- A ground constant is a static object, already initialized; its cell is
+      -- published as done so a reader in another translation unit takes the
+      -- `lean_obj_once` fast path and never reaches the cold path, which would
+      -- write a persistence mark into the read-only object.
+      emitEagerOnceCell decl cppBaseName
+      emitInitStubDef decl cppBaseName
     else if isClosedTermName env decl.name then
-      emitFnDeclClosed decl cppBaseName
+      emitFnDeclClosed decl cppBaseName (isLocal := true)
+    else if ← isLazilyInitialized decl.name then
+      emitFnDeclClosed decl cppBaseName (isLocal := false)
+      -- the `_init_` is defined with the body further down; a body emitted
+      -- earlier (mutual recursion) reads the constant through it
+      emitLn s!"{decl.type.toCType} {← toCInitName decl.name}(void);"
     else
       emitFnDeclStandard decl.toSignature isExternal
+      -- A reader in another module cannot always tell a lazy constant from an
+      -- eager one, so it may read any zero-parameter constant through the once
+      -- cell; publish its side of that protocol. The cell starts out done, so
+      -- such a read returns the global the initializer writes.
+      if decl.params.isEmpty && !isExternal && !decl.type.isVoid then
+        emitEagerOnceCell decl cppBaseName
+        if hasInitAttr env decl.name then
+          emitInitStubDef decl cppBaseName
+        else
+          emitInitStubProto decl cppBaseName
 
-  emitFnDeclClosed (decl : Decl .impure) (cppBaseName : String) : EmitM Unit := do
-    emitLn s!"static lean_once_cell_t {toOnceTokenName cppBaseName} = LEAN_ONCE_CELL_INITIALIZER;"
-    emitLn s!"static {decl.type.toCType} {cppBaseName};"
+  -- A once cell that is already done, for a constant the module initializer assigns.
+  emitEagerOnceCell (decl : Decl .impure) (cppBaseName : String) : EmitM Unit := do
+    emitLn s!"LEAN_EXPORT lean_once_cell_t {toOnceTokenName cppBaseName} = \{ .state = 1, .lock = 0 };"
+
+  -- The `_init_` half of the eager read protocol: return the global as is.
+  emitInitStubDef (decl : Decl .impure) (cppBaseName : String) : EmitM Unit := do
+    let ty := decl.type.toCType
+    emit s!"LEAN_EXPORT {ty} _init_{cppBaseName}(void) \{ return "
+    emit cppBaseName
+    emitLn "; }"
+
+  emitInitStubProto (decl : Decl .impure) (cppBaseName : String) : EmitM Unit := do
+    emitLn s!"{decl.type.toCType} _init_{cppBaseName}(void);"
+
+  emitFnDeclClosed (decl : Decl .impure) (cppBaseName : String) (isLocal : Bool) : EmitM Unit := do
+    let visibility := if isLocal then "static " else "LEAN_EXPORT "
+    emitLn s!"{visibility}lean_once_cell_t {toOnceTokenName cppBaseName} = LEAN_ONCE_CELL_INITIALIZER;"
+    emitLn s!"{visibility}{decl.type.toCType} {cppBaseName};"
 
   emitFnDeclStandard (sig : Signature .impure) (isExternal : Bool) : EmitM Unit := do
     let env ← getEnv
@@ -627,6 +701,12 @@ where
     if isSimpleGroundDecl env f then
       emit s!"((lean_object*)({← toCName f}))"
     else if isClosedTermName env f then
+      let cname ← toCName f
+      let cnameRef := s!"&{cname}"
+      let tokenRef := s!"&{toOnceTokenName cname}"
+      let initName ← toCInitName f
+      emitCApp3 ty.closedTermReadOpName cnameRef tokenRef initName
+    else if ← isLazilyInitialized f then
       let cname ← toCName f
       let cnameRef := s!"&{cname}"
       let tokenRef := s!"&{toOnceTokenName cname}"
@@ -934,7 +1014,10 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
     let baseName ← toCName decl.name
     let ps := decl.params
     if ps.isEmpty then
-      emit "static "
+      -- `_init_` is called from other translation units through the once cell of
+      -- any zero-parameter constant that readers cannot classify, so it cannot be
+      -- `static` unless the constant is a closed term and thus never imported
+      if isClosedTermName env decl.name then emit "static " else emit "LEAN_EXPORT "
     else
       -- make the symbol visible to the interpreter for native execution
       emit "LEAN_EXPORT "
@@ -1002,7 +1085,8 @@ def emitDeclInit (decl : Decl .impure) (isBuiltin : Bool) : EmitM Unit := do
         emitLn " = lean_io_result_get_value(res);"
         emitMarkPersistent decl
       emitLn "lean_dec_ref(res);"
-    else if !(isClosedTermName env decl.name || isSimpleGroundDecl env decl.name) then
+    else if !(isClosedTermName env decl.name || isSimpleGroundDecl env decl.name)
+        && !(← isLazilyInitialized decl.name) then
       emitCName decl.name; emit " = "; emitCInitName decl.name; emitLn "();"
       emitMarkPersistent decl
 

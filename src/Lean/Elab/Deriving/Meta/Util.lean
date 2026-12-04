@@ -952,19 +952,34 @@ In many cases, you may also want to consider reflexive inductives
 def isNested : DerivingM Bool := do return (← read).indInfo.isNested
 
 /--
-Returns whether the mutual inductive block being operated on is nested or reflexive, i.e.
-has complex recurrences like `Array Induct` or `Bool → Induct`.
+Returns whether the mutual inductive block being operated has a recurrence that is not
+syntactically an application of an inductive in the mutual block, like `Array Induct` or
+`Bool → Induct`.
 -/
-def isNestedOrReflexive : DerivingM Bool := do
-  return (← read).indInfo.isNested || (← read).indInfo.isReflexive
+def hasComplexRecurrence : DerivingM Bool := do
+  unless (← read).indInfo.isRec do
+    return false
+  if (← read).indInfo.isNested then
+    return true
+  for ind in (← read).indInfo.all do
+    let info ← getConstInfoInduct ind
+    for ctor in info.ctors do
+      let cinfo ← getConstInfoCtor ctor
+      forallTelescope cinfo.type fun vars _ => do←
+        for field in vars[cinfo.numParams...*] do
+          let type ← inferType field
+          if ← containsRecursiveDecl type then
+            let .const nm _ := type.getAppFn | return true
+            unless nm ∈ (← read).indInfo.all do
+              return true
+  return false
 
 /--
 Returns whether the recursors of the mutual inductive block being operated on can only eliminate
 into propositions.
 -/
 def eliminatesToProp : DerivingM Bool := do
-  let recInfo ← getConstInfoRec (mkRecName (← read).indInfo.name)
-  return recInfo.levelParams.length == (← read).indInfo.levelParams.length
+  return !(← read).indInfo.hasLargeElim
 
 /--
 Given `induct ∈ (← read).indInfo.all`, returns an application of `induct` with parameters (but
@@ -1784,7 +1799,7 @@ private def recurrenceError
                 | .const c _ => c ∈ inducts
                 | _ => false)
               |>.isSome then
-            let res ← whnfD fieldType
+            let res ← whnfR fieldType
             let .const c _ := res.getAppFn
               | return msg ctor i fieldType (if res.isForall then "reflexive" else "nested")
             unless c ∈ inducts do
@@ -1815,11 +1830,19 @@ def InstanceInfo.usingCtorCore
     (additionalVars : Array Expr)
     (supportsRec : Bool := true) (supportsNested := false) (supportsPartial := true)
     : DerivingM (InstanceInfo α) := do
-  let usePartial :=
-    (((← isNestedOrReflexive) && !supportsNested) || !supportsRec)
-      -- if we support partial but not recursion with termination
-      -- we may as well use it for non-recursive inductives to be safe
-      && ((← isRecursive) || supportsPartial)
+  let mut usePartial := false
+  if ← isRecursive then
+    if !supportsRec then
+      usePartial := true
+    else if supportsNested then
+      usePartial := false
+    else
+      usePartial ← hasComplexRecurrence
+  else
+    -- without `supportsRec` we may still need `partial`
+    -- because of recursion unrelated to the inductive
+    usePartial := supportsPartial && !supportsRec
+  -- we are recursive and would be forced to use partial
   if usePartial && !supportsPartial then
     let indInfo := (← read).indInfo
     let className := (← read).className

@@ -25,7 +25,9 @@ a test picks one by pointing an endpoint at it (e.g. `.../corrupt/a0`):
   apierror  Reservoir requests return an API error object
 
 A fault that does not apply to a request kind (e.g. `badcount` on a `GET`)
-behaves as `ok`. Each request is logged to stdout as `<method> <path> -> <status>`.
+behaves as `ok`. As in S3, a `PUT` with `If-None-Match: *` of an object that is
+already in the store fails with 412 and leaves the object unchanged. Each request
+is logged to stdout as `<method> <path> -> <status>`.
 
 This is Python rather than `Std.Http` because `truncate` and `reset` are
 transport-level faults: a body cut short of its declared `Content-Length` and a
@@ -258,6 +260,9 @@ class Handler(BaseHTTPRequestHandler):
             self.deny()
         else:
             path = os.path.join(STORE, *parts)
+            if self.headers.get("If-None-Match") == "*" and os.path.exists(path):
+                self.respond(412, b"", "application/xml")
+                return
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "wb") as f:
                 f.write(body)

@@ -765,10 +765,11 @@ Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived
 from their Lake content hash and, in a multi-package cache, prefixed by
-the repository or scope. The mappings file is uploaded to the revision
-endpoint with a file name derived from the package's current Git revision
-(and prefixed by the full scope). As such, the command will warn if the work
-tree currently has changes."
+the repository or scope. Lake skips any artifact that the bucket already holds.
+The mappings file is uploaded to the revision endpoint with a file name derived
+from the package's current Git revision (and prefixed by the full scope), and
+replaces any existing file. As such, the command will warn if the work tree
+currently has changes."
 
 def helpCacheAdd :=
 "Add input-to-output mappings to the Lake cache

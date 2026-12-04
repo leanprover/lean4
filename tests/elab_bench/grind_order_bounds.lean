@@ -10,7 +10,7 @@ l_j : 0 ≤ x_j      u_j : x_j < 4294967296      (j < n)
 ```
 
 The goal does not hold, so `grind` fails. Every bound is an edge to or from the node `0` of the
-order solver, so all variables are connected through it, and the solver stores a distance for
+order solver, so all variables are connected through it. The solver must not store a distance for
 each of the `(n+1)²` pairs of nodes.
 -/
 

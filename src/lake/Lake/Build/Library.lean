@@ -37,7 +37,11 @@ partial def LeanLib.recCollectLocalModules
   (self : LeanLib) : FetchM (Job (Array Module))
 := ensureJob do
   let mut col : ModuleCollection := {}
-  for mod in (← self.getModuleArray) do
+  let mods ← self.getModuleArray
+  -- Start every header parse up front so the walk below does not run them one at a time.
+  for mod in mods do
+    discard <| mod.imports.fetch
+  for mod in mods do
     col ← go mod col (viaImport := false)
   if col.hasErrors then
     -- This is not considered a fatal error because we want the modules
@@ -54,6 +58,10 @@ where
       let some imps ← (← root.imports.fetch).waitUnlessCanceled?
         | let col' := {col with hasErrors := true}
           return if viaImport then col' else {col' with mods := col'.mods.push root}
+      -- Start the parses of the imports about to be visited (matters for root-only libraries).
+      for mod in imps do
+        if mod.lib.name = self.name && !col.modSet.contains mod then
+          discard <| mod.imports.fetch
       for mod in imps do
         if mod.lib.name = self.name then
           col ← go mod col (viaImport := true)

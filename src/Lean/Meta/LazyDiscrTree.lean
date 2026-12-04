@@ -21,7 +21,7 @@ initialization strategy.
 
 The discrimination tree can be created through
 `createImportedDiscrTree`. This creates a discrimination tree from all
-public imported modules in an environment using a callback that provides the
+imported modules in an environment using a callback that provides the
 entries as `InitEntry` values.
 
 The function `getMatch` can be used to get the values that match the

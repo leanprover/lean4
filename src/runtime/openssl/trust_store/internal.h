@@ -42,11 +42,13 @@ inline bool rejected_for(X509 * cert, int trust_id) {
 
 #if defined(__APPLE__) || defined(LEAN_WINDOWS)
 
-// OpenSSL 4.0 and 4.1.0 copy a verification's host names without their terminator, so there a name from
-// `X509_VERIFY_PARAM_get0_host` cannot be read. OpenSSL's own name check goes by length and is unaffected.
-inline bool host_names_readable() {
-    unsigned long version = OpenSSL_version_num();
-    return version < 0x40000000UL || version >= 0x40100010UL;
+// OpenSSL 4.0.0 to 4.0.3 and 4.1.0 copy a verification's host names without their terminator, so there a
+// name from `X509_VERIFY_PARAM_get0_host` cannot be read. OpenSSL's own name check goes by length and is
+// unaffected.
+inline bool host_names_readable(unsigned long version = OpenSSL_version_num()) {
+    bool unterminated = (version >= 0x40000000UL && version < 0x40000040UL) ||
+                        (version >= 0x40100000UL && version < 0x40100010UL);
+    return !unterminated;
 }
 
 // For a chain the platform refused as reaching no root it trusts. OpenSSL's error is kept when it says

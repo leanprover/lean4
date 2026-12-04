@@ -68,6 +68,11 @@ if(OPENSSL_INCLUDE_DIR)
       string(APPEND OPENSSL_TEST_FLAGS " -Wl,-rpath,${LIBCXX_DIR}")
     endif()
   endif()
+  # A sanitizer the runtime is built with also checks the runtime sources these tests compile.
+  string(REGEX MATCHALL "-fsanitize=[^ ]+" OPENSSL_TEST_SANITIZERS "${LEAN_EXTRA_CXX_FLAGS}")
+  foreach(flag IN LISTS OPENSSL_TEST_SANITIZERS)
+    string(APPEND OPENSSL_TEST_FLAGS " ${flag}")
+  endforeach()
   string(APPEND TEST_VARS " OPENSSL_TEST_FLAGS='${OPENSSL_TEST_FLAGS}'")
 endif()
 

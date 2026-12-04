@@ -155,6 +155,12 @@ register_error_explanation lean.invalidField {
 }
 
 /-- -/
+register_error_explanation lean.projNonPropFromProp {
+  summary := "Tried to project data from a proof."
+  sinceVersion := "4.23.0"
+}
+
+/-- -/
 register_error_explanation lean.propRecLargeElim {
   summary := "Attempted to eliminate a proof into a higher type universe."
   sinceVersion := "4.23.0"

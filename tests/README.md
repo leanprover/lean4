@@ -342,6 +342,12 @@ Building the snapshots and wiring them into the ctest suite (as the `build_lean_
 Use of the snapshots at runtime is further controlled by the `LEAN_HEADER_SNAPSHOTS` environment variable:
 set it to `0` to force them off, or to `1` to force them on (if enabled at build time).
 By default, they are turned on only when running under ctest.
+The tests that start a language server use a base file of the reference index for the core library of the build,
+`lib/lean/lean-index/core.db` in the build directory of the stage.
+The `build_core_reference_index` setup fixture writes it before these tests, and writes it again when a module artifact (`.ilean` file) of core is newer.
+With the base file, a server does not index the core modules in each new workspace.
+A manual run of a test works without the base file, but the server then indexes the core modules itself, which takes some seconds.
+
 To use the pre-built snapshots when manually running tests,
 run `tests/with_stage1_test_env.sh tests/build_lean_header_snapshots.sh`
 before running the test itself with `LEAN_HEADER_SNAPSHOTS=1` set.

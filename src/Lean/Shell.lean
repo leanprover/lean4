@@ -10,6 +10,7 @@ import Lean.Elab.Frontend
 import Lean.Elab.ParseImportsFast
 import Lean.Server.Watchdog
 import Lean.Server.FileWorker
+import Lean.Server.ReferenceIndex.BaseFile
 import Lean.Compiler.LCNF.EmitC
 import Init.System.Platform
 import Init.Data.String.Lossy
@@ -157,6 +158,9 @@ def displayHelp (useStderr : Bool) : IO Unit := do
     out.putStrLn  "  -s, --tstack=num       thread stack size in Kb"
     out.putStrLn  "      --server           start lean in server mode"
     out.putStrLn  "      --worker           start lean in server-worker mode"
+  out.putStrLn    "      --ilean-index      `--ilean-index out list` writes a reference index for the language"
+  out.putStrLn    "                         server to `out` from the .ilean files in `list`, one per line;"
+  out.putStrLn    "                         exits with code 2 if a file has another format version"
   out.putStrLn    "      --plugin=file[=fn] load and initialize Lean shared library for registering linters etc."
   out.putStrLn    "      --load-dynlib=file load shared library to make its symbols available to the interpreter"
   out.putStrLn    "      --setup=file       JSON file with module setup data (supersedes the file's header)"
@@ -180,6 +184,7 @@ inductive ShellComponent
 | frontend
 | watchdog
 | worker
+| ileanIndex
 
 builtin_initialize maxMemory : Lean.Option Nat ←
   Lean.Option.register `max_memory {defValue := Internal.getDefaultMaxMemory ()}
@@ -393,6 +398,8 @@ def ShellOptions.process (opts : ShellOptions)
     return {opts with component := .watchdog}
   | 'W' => -- `--worker`
     return {opts with component := .worker}
+  | 'K' => -- `--ilean-index`
+    return {opts with component := .ileanIndex}
   | 'P' => -- `--profile`
     return {opts with leanOpts := profiler.set opts.leanOpts true}
   | 'B' => -- `--debug=tag`
@@ -477,6 +484,21 @@ def shellMain (args : List String) (opts : ShellOptions) : IO UInt32 := do
     return ← Server.Watchdog.watchdogMain opts.forwardedArgs.toList
   | .worker =>
     return ← Server.FileWorker.workerMain opts.leanOpts
+  | .ileanIndex =>
+    let [out, listFile] := args
+      | IO.eprintln "Expected the output file and the list file of `--ilean-index`"
+        displayHelp (useStderr := true)
+        return 1
+    try
+      match ← Server.ReferenceIndex.writeBaseFileFromList out listFile (log := IO.eprintln) with
+      | .written => return 0
+      | .otherFormat path =>
+        IO.eprintln
+          s!"warning: {path} has another format than this `lean`, so no base file is written"
+        return 2
+    catch e =>
+      IO.eprintln s!"error: {e}"
+      return 1
   if opts.onlyDeps && opts.depsJson then
     let fns ←
       if opts.useStdin then

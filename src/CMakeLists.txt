@@ -1210,12 +1210,41 @@ install(
   DIRECTORY "${CMAKE_BINARY_DIR}/lib/"
   DESTINATION lib
   PATTERN temp EXCLUDE
+  # The base file of the reference index that the test suite writes for the build directory.
+  PATTERN lean-index EXCLUDE
+  # The temporary files of a killed run of `lean -i`, which writes each `.ilean` file through a
+  # temporary file.
+  PATTERN "*.tmp.*" EXCLUDE
   PATTERN "*.export" EXCLUDE
   PATTERN "*.hash" EXCLUDE
   PATTERN "*.trace" EXCLUDE
   PATTERN "*.rsp" EXCLUDE
   PATTERN "*.filelist" EXCLUDE
 )
+# The base file of the reference index of the language server for the core library directory,
+# `lib/lean/lean-index/core.db`. The install writes it from the `.ilean` files of core and then
+# removes these files. In a development build, the language server indexes the `.ilean` files
+# itself, unless the test suite wrote a base file next to them (`tests/CMakeLists.txt`). A cross
+# build cannot run the `lean` that it builds, so its install ships the `.ilean` files of core.
+if(STAGE GREATER 0 AND NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten" AND NOT CMAKE_CROSSCOMPILING)
+  install(
+    CODE
+      "
+  execute_process(
+    COMMAND
+      \"${CMAKE_COMMAND}\" \"-DLEAN=${CMAKE_BINARY_DIR}/bin/lean${CMAKE_EXECUTABLE_SUFFIX}\"
+      \"-DLIB_DIR=\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/lean\"
+      \"-DSOURCE_DIR=${LEAN_SOURCE_DIR}\"
+      \"-DLIST_FILE=${CMAKE_BINARY_DIR}/lib/temp/core-reference-index.list\" -P
+      \"${LEAN_SOURCE_DIR}/cmake/CoreReferenceIndex.cmake\"
+    RESULT_VARIABLE result
+  )
+  if(NOT result EQUAL 0)
+    message(FATAL_ERROR \"writing the reference index of core failed\")
+  endif()
+"
+  )
+endif()
 
 # symlink source into expected installation location for go-to-definition, if file system allows it
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/src)

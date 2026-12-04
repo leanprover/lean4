@@ -66,7 +66,13 @@ deriving FromJson
 
 namespace Ilean
 
-/-- The format version of module artifacts. -/
+/--
+The format version of module artifacts. The previous stage writes the artifacts of core, so after a
+change of the version, they have the old version until the next update of stage0. Until then, the
+install of the toolchain writes no base file for core (`lean --ilean-index` exits with code 2) and
+ships the `.ilean` files instead. The tests that need the artifacts of core do not run in that time
+(`skip_unless_core_artifacts_are_current` in `tests/util.sh`).
+-/
 public def formatVersion : UInt32 := 7
 
 /-- The magic value at the start of each module artifact. -/

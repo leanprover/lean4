@@ -70,18 +70,18 @@ public structure FunModel where
 A quantified EPR fact prepared for MBQI.
 -/
 public structure EprTemplate.Quant where
-  fact : EPR.QuantifiedFact
+  fact : EPR.BvQuantifiedFact
   /--
   The instantiation constants used to build the "skolem instance" of `fact`.
   -/
   instConsts : Array Expr
   /--
-  The reified `toBv instConst` for each of `instConsts`.
+  The reified `instConsts`.
   -/
   instConstAtoms : Array ((w : Nat) × BVExpr w)
   /--
-  The guards and the negated body of `fact` instantiated with `instConsts`, as well as the lemmas
-  generated while reifying them.
+  The bounds of `instConsts` by the size of their sort and the negated body of `fact` instantiated
+  with `instConsts`, as well as the lemmas generated while reifying them.
   -/
   exprs : Array BVLogicalExpr
 
@@ -181,6 +181,12 @@ public structure EprState where
   The reified quantifiers for MBQI, built at the first MBQI round.
   -/
   template : Option Cegar.EprTemplate := none
+  /--
+  The elements of each sort that have been introduced into the problem so far.
+  It starts out as the elements that the translation of the problem introduces. We may update it as
+  new instances of quantifiers are added.
+  -/
+  introduced : Std.HashMap EPR.SortId EPR.IntroducedElements := {}
 
 /--
 State carried around by our theory solvers.
@@ -207,8 +213,8 @@ public structure TheoryState where
   -/
   satSolver : Cadical.Solver
 
-def TheoryState.new : BaseIO TheoryState := do
-  return { satSolver := ← Cadical.Solver.new }
+def TheoryState.new (problem : EPR.EprBvProblem) : BaseIO TheoryState := do
+  return { satSolver := ← Cadical.Solver.new, eprState := { introduced := problem.introduced } }
 
 public structure State where
   /--
@@ -323,7 +329,7 @@ public def run (ctx : TacticContext) (x : CegarM (Except CounterExample α)) : U
   fun goal reflectionResult => do
     let state := {
       satExpr := reflectionResult.satExpr
-      theoryState := ← TheoryState.new
+      theoryState := ← TheoryState.new (← getThe BVDecide.State).theoryState.eprState.problem
       solverTimeBudgetMs := ctx.config.timeout * 1000
       roundBudget := ctx.config.cegarRounds
     }

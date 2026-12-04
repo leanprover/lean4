@@ -15,8 +15,9 @@ import Init.While
 import Lean.Util.Path
 
 /-!
-Helpers for the tests of the reference index: module data, layers and readers. Readers belong to
-the temporary directory of a test (`TestDir`), which closes them at its end.
+Helpers for the tests of the reference index: module data and their artifacts, layers, readers, and
+workspaces with maintainers. Readers and maintainers belong to the temporary directory of a test
+(`TestDir`), which closes and stops them at its end.
 -/
 
 namespace Lean.Server.Test
@@ -78,6 +79,13 @@ a module apart by this line (`readDefinitionLine?`, `readDeltaModules`).
 public def definitionIlean (module : Name) (line : Nat) : Ilean :=
   mkIlean module
     #[(.const module.toString s!"{module}.d", { definition? := some (loc line 0), usages := #[] })]
+
+/-- Writes the artifact of `i` below the library directory `dir`, as `lean -i` does. -/
+public def writeArtifact (dir : FilePath) (i : Ilean) : IO Unit := do
+  let path := modToFilePath dir i.module "ilean"
+  if let some parent := path.parent then
+    IO.FS.createDirAll parent
+  i.write path
 
 /-! ## Layers -/
 
@@ -233,5 +241,130 @@ public def readReferences (r : Reader) (ident : RefIdent) : IO (Array String) :=
     let locations :=
       found.locations.map fun l => s!"{l.module}@{l.range.start.line}:{l.range.start.character}"
     return locations.qsort (· < ·)
+
+/-- The line of the definition `<module>.d` of `definitionIlean` in the index of `r`. -/
+public def readDefinitionLine? (r : Reader) (module : Name) : IO (Option Nat) :=
+  withSession r fun s => do
+    let some l ← s.findDefinition? (.const module.toString s!"{module}.d")
+      | return none
+    return some l.range.start.line
+
+/-! ## Workspaces and maintainers -/
+
+/-- Creates the Lake workspace `name` in `d`: a directory with a `lakefile.toml`. -/
+public def TestDir.createWorkspace (d : TestDir) (name : String) : IO FilePath := do
+  let ws := d.path / name
+  IO.FS.createDirAll ws
+  IO.FS.writeFile (ws / "lakefile.toml") s!"name = \"{name}\"\n"
+  return ws
+
+/--
+Sets up the index files of a watchdog in `workspace` with the toolchain `toolchain`, which `d` stops
+at its end. The toolchain is the name of a directory in `d`; only the key of the delta depends on
+it. A watchdog outside a Lake workspace gets its session directory below `d`.
+-/
+public def TestDir.startIndexFiles (d : TestDir) (workspace : FilePath) (toolchain := "toolchain")
+    : IO IndexFiles := do
+  let files ←
+    IndexFiles.start workspace (d.path / toolchain) (sessionsRoot? := some (d.path / "sessions"))
+  d.onRelease files.stop
+  return files
+
+/-- A maintainer of a test, with the messages that it logs and its progress reports. -/
+public structure TestMaintainer where
+  /-- The maintainer of the delta that a test started with `TestDir.startMaintainer`. -/
+  maintainer : Maintainer
+  /--
+  The index files of the watchdog whose delta the maintainer of a test
+  (`TestMaintainer.maintainer`) writes.
+  -/
+  files : IndexFiles
+  /--
+  The messages that the maintainer of a test (`TestMaintainer.maintainer`) logged with
+  `Maintainer.Config.log`, in order.
+  -/
+  logs : Std.Mutex (Array String)
+  /--
+  The progress reports that the maintainer of a test (`TestMaintainer.maintainer`) made with
+  `Maintainer.Config.onFirstBuildProgress`, in order: `<done>/<total>` while the first build of the
+  delta runs, and `done` at the end of the first build.
+  -/
+  progress : Std.Mutex (Array String)
+
+/--
+Starts a maintainer of the delta of `files` for the library directories of `searchPath`, which `d`
+stops at its end. It removes the data of deleted artifacts at once. `adjust` changes its settings.
+-/
+public def TestDir.startMaintainer
+    (d : TestDir) (files : IndexFiles) (searchPath : Array FilePath)
+    (adjust : Maintainer.Config → Maintainer.Config := id)
+    : IO TestMaintainer := do
+  -- `Maintainer.start` sets the temporary directory of SQLite for the whole process, to a directory
+  -- that goes away with `d`. Only the first call has an effect, so this one sets it to the parent of
+  -- `d`, which stays.
+  if let some parent := d.path.parent then
+    setTempDirectory parent.toString
+  let logs ← Std.Mutex.new #[]
+  let progress ← Std.Mutex.new #[]
+  let config :=
+    adjust {
+      indexFiles := files
+      removalDelayMs := 0
+      log := fun msg => logs.atomically (modify (·.push msg))
+      onFirstBuildProgress := fun progress? =>
+        let report :=
+          match progress? with
+          | some p => s!"{p.done}/{p.total}"
+          | none => "done"
+        progress.atomically (modify (·.push report))
+    }
+  let maintainer ← Maintainer.start searchPath config
+  d.onRelease do (← maintainer.stop).wait
+  return { maintainer, files, logs, progress }
+
+namespace TestMaintainer
+
+/-- Waits until the maintainer is idle after all earlier commands. -/
+public def waitIdle (m : TestMaintainer) : IO Unit := do (← m.maintainer.whenIdle).wait
+
+/-- Sends `command` to the maintainer and waits until it is idle again. -/
+public def sendAndWait (m : TestMaintainer) (command : Maintainer.Command) : IO Unit := do
+  m.maintainer.send command
+  m.waitIdle
+
+/-- The messages that the maintainer logged so far. -/
+public def readLogs (m : TestMaintainer) : IO (Array String) := m.logs.atomically get
+
+/-- The progress reports of the maintainer so far. -/
+public def readProgress (m : TestMaintainer) : IO (Array String) := m.progress.atomically get
+
+end TestMaintainer
+
+/--
+The modules of the delta at `path`, sorted, each as `<module>:<line>` with the line of its first
+reference, or as `<module>:none` for a module row without data.
+-/
+public def readDeltaModules (path : FilePath) : IO (Array String) := do
+  let db ← Connection.open path (isReadOnly := true)
+  try
+    let st ←
+      db.prepare "SELECT n.value, (SELECT min(line) FROM ref r WHERE r.module_id = m.id) \
+        FROM module m JOIN name n ON n.id = m.name_id ORDER BY n.value"
+    collectRows st #[] fun st => do
+      let line? ← st.columnInt64? 1
+      return s!"{← st.columnText 0}:{(line?.map toString).getD "none"}"
+  finally
+    db.close
+
+/-- The modules that have a record of their artifact in the delta at `path`, sorted. -/
+public def readRecordedModules (path : FilePath) : IO (Array Name) := do
+  let db ← Connection.open path (isReadOnly := true)
+  try
+    let st ←
+      db.prepare "SELECT n.value FROM artifact a JOIN name n ON n.id = a.module_name_id \
+        ORDER BY n.value"
+    collectRows st #[] fun st => return (← st.columnText 0).toName
+  finally
+    db.close
 
 end Lean.Server.Test

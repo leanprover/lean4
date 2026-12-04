@@ -12,3 +12,6 @@ public import Lean.Server.ReferenceIndex.Statements
 public import Lean.Server.ReferenceIndex.Indexer
 public import Lean.Server.ReferenceIndex.Reader
 public import Lean.Server.ReferenceIndex.Symbols
+public import Lean.Server.ReferenceIndex.Layout
+public import Lean.Server.ReferenceIndex.Artifacts
+public import Lean.Server.ReferenceIndex.Maintainer

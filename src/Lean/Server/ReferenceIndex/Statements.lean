@@ -436,6 +436,298 @@ public def sweep (w : WriteStatements) (kind : LayerKind) : IO Unit := do
 
 end WriteStatements
 
+/-- The lookup of the content hashes of modules in a layer. Not for concurrent use. -/
+public structure HashStatements where
+  /--
+  Reads the content hash that the layer of these hash statements stores for a module, by the name
+  of the module.
+  -/
+  selectHash : Statement
+  /-- Reads the names of all modules that the layer of these hash statements holds. -/
+  selectModuleNames : Statement
+
+/-- Prepares the lookup of content hashes in the layer of `db`. -/
+public def HashStatements.new (db : Connection) : IO HashStatements := do
+  return {
+    selectHash :=
+      ← prepareReadOnly db
+        "SELECT m.content_hash FROM name n JOIN module m ON m.name_id = n.id \
+          WHERE n.value = ?"
+    selectModuleNames :=
+      ← prepareReadOnly db "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id"
+  }
+
+/-- The names of the modules that the layer of `h` holds. -/
+public def HashStatements.readModuleNames (h : HashStatements) : IO (Array Name) :=
+  collectRows h.selectModuleNames #[] fun s => return (← s.columnText 0).toName
+
+/-- What a layer stores for a module, as far as the content hash of its artifact goes. -/
+public inductive StoredHash where
+  /-- A layer of the reference index does not hold a module. -/
+  | absent
+  /--
+  A layer of the reference index holds a module, with a `module` row without a content hash. The
+  indexer writes a content hash into each `module` row of a delta and of a base file, so only a
+  file of another writer has such a row.
+  -/
+  | noData
+  /--
+  A layer of the reference index holds a module, with the data of the module artifact whose content
+  hash is `contentHash`.
+  -/
+  | hash (contentHash : UInt64)
+deriving BEq
+
+/-- What the layer of `h` stores for the module `module` (`StoredHash`). -/
+public def HashStatements.readHash (h : HashStatements) (module : Name) : IO StoredHash := do
+  let row? ← h.selectHash.firstRow? #[.text module.toString] (·.columnInt64? 0)
+  return match row? with
+    | none => .absent
+    | some none => .noData
+    | some (some hash) => .hash hash.toUInt64
+
+/--
+The record in the delta of the artifact of a module in a library directory: the stat and the
+content hash of this artifact when the reference index last got up to date with it, by copying it
+into the delta or by finding its content in the delta or a base file.
+-/
+public structure ArtifactRecord where
+  /-- The module of the artifact that the record in the delta describes. -/
+  module : Name
+  /--
+  The stat of the artifact of `ArtifactRecord.module` when the reference index last got up to date
+  with this artifact.
+  -/
+  stat : FileStat
+  /--
+  The content hash of the artifact of `ArtifactRecord.module` when the reference index last got up
+  to date with this artifact.
+  -/
+  hash : UInt64
+
+/--
+A position in the artifact records of one library directory, for
+`RecordStatements.readRecordPage`. The records after it are those whose module name has a larger id
+in the table `name` of the delta.
+-/
+public structure ArtifactRecordPosition where
+  /--
+  The id in the table `name` of the delta of the module of the last artifact record before this
+  position.
+  -/
+  moduleNameId : Int64
+
+/--
+One page of the artifact records of a library directory, as `RecordStatements.readRecordPage` gives
+it.
+-/
+public structure ArtifactRecordPage where
+  /-- The artifact records of one page of the records of a library directory. -/
+  records : Array ArtifactRecord
+  /--
+  The position after the last artifact record of this page, for the read of the next page
+  (`RecordStatements.readRecordPage`). `none` if the library directory has no records after this
+  page.
+  -/
+  next? : Option ArtifactRecordPosition
+
+/--
+The record of the artifact of a module in one library directory, as
+`RecordStatements.readModuleRecords` gives it.
+-/
+public structure ModuleRecord where
+  /-- The id in the delta of the library directory of the artifact that the record describes. -/
+  dirId : LibraryDirId
+  /--
+  The stat of the artifact that the record describes, in the library directory `ModuleRecord.dirId`,
+  when the reference index last got up to date with this artifact.
+  -/
+  stat : FileStat
+  /--
+  The content hash of the artifact that the record describes, in the library directory
+  `ModuleRecord.dirId`, when the reference index last got up to date with this artifact.
+  -/
+  hash : UInt64
+
+/-- A library directory that the delta has records for, with its key (`libDirKey`). -/
+public structure LibraryDirRow where
+  /-- The id of a library directory in the table `library_dir` of the delta. -/
+  id : LibraryDirId
+  /--
+  The key of the library directory with the id `LibraryDirRow.id` in the delta (`libDirKey`): its
+  path, relative to the workspace root if the directory is in the workspace.
+  -/
+  key : String
+
+/--
+The statements for the records of the maintainer in the delta: the library directories, and the
+artifacts and base files in them. Not for concurrent use.
+-/
+public structure RecordStatements where
+  /-- The connection to the delta on which these record statements run. -/
+  db : Connection
+  /-- The intern table `name` of the delta, for the modules of artifacts. -/
+  names : InternTable
+  /--
+  Reads the id of a library directory in the table `library_dir` of the delta, by the key of this
+  library directory (`libDirKey`).
+  -/
+  selectLibraryDir : Statement
+  /--
+  Adds a library directory to the table `library_dir` of the delta, with the key of this library
+  directory (`libDirKey`).
+  -/
+  insertLibraryDir : Statement
+  /--
+  Reads the records of the module artifacts in one library directory from the table `artifact` of
+  the delta.
+  -/
+  selectArtifactRecords : Statement
+  /--
+  Reads a number of records of the module artifacts in one library directory from the table
+  `artifact` of the delta, in the order of the ids of their module names: those after a given id.
+  -/
+  selectArtifactRecordPage : Statement
+  /--
+  Writes the record of a module artifact to the table `artifact` of the delta. The new record
+  replaces the record of the same module in the same library directory.
+  -/
+  upsertArtifactRecord : Statement
+  /--
+  Deletes the record of the artifact of one module in one library directory from the table
+  `artifact` of the delta.
+  -/
+  deleteArtifactRecord : Statement
+  /--
+  Reads the records of the artifacts of one module from the table `artifact` of the delta, in all
+  library directories that the delta has in its table `library_dir`.
+  -/
+  selectModuleRecords : Statement
+
+namespace RecordStatements
+
+/-- Prepares the statements for the records in the delta `db`, with its intern table `names`. -/
+public def new (db : Connection) (names : InternTable) : IO RecordStatements := do
+  let p := preparePersistent db
+  return {
+    db
+    names
+    selectLibraryDir := ← p "SELECT id FROM library_dir WHERE key = ?"
+    insertLibraryDir := ← p "INSERT INTO library_dir (key) VALUES (?)"
+    selectArtifactRecords :=
+      ← p "SELECT n.value, a.inode, a.mtime_ns, a.size, a.content_hash FROM artifact a \
+        JOIN name n ON n.id = a.module_name_id WHERE a.library_dir_id = ?"
+    selectArtifactRecordPage :=
+      ← p "SELECT a.module_name_id, n.value, a.inode, a.mtime_ns, a.size, a.content_hash \
+        FROM artifact a JOIN name n ON n.id = a.module_name_id \
+        WHERE a.library_dir_id = ? AND a.module_name_id > ? ORDER BY a.module_name_id LIMIT ?"
+    upsertArtifactRecord := ← p "INSERT OR REPLACE INTO artifact VALUES (?, ?, ?, ?, ?, ?)"
+    deleteArtifactRecord :=
+      ← p "DELETE FROM artifact WHERE library_dir_id = ? AND module_name_id = ?"
+    -- The form of the condition lets SQLite use the primary key.
+    selectModuleRecords :=
+      ← p "SELECT library_dir_id, inode, mtime_ns, size, content_hash FROM artifact \
+        WHERE library_dir_id IN (SELECT id FROM library_dir) AND module_name_id = ?"
+  }
+
+/-- The id of the library directory with the key `key`. Adds a row for it if the delta has none. -/
+public def readOrAddLibraryDir (r : RecordStatements) (key : String) : IO LibraryDirId := do
+  if let some id ← r.selectLibraryDir.firstRow? #[.text key] (·.row LibraryDirId) then
+    return id
+  r.insertLibraryDir.run #[.text key]
+  return ⟨← r.db.lastInsertRowid⟩
+
+/-- The library directories that the delta has records for. -/
+public def readLibraryDirs (r : RecordStatements) : IO (Array LibraryDirRow) := do
+  let st ← r.db.prepare "SELECT id, key FROM library_dir"
+  collectRows st #[] fun s => do
+    let (id, key) ← s.row (LibraryDirId × String)
+    return { id, key }
+
+/-- Deletes the library directory `dirId` with the records of its artifacts. -/
+public def deleteLibraryDir (r : RecordStatements) (dirId : LibraryDirId) : IO Unit := do
+  r.db.run "DELETE FROM artifact WHERE library_dir_id = ?" #[.int dirId.value]
+  r.db.run "DELETE FROM library_dir WHERE id = ?" #[.int dirId.value]
+
+/-- The records of the artifacts in the library directory `dirId`. -/
+public def readRecords (r : RecordStatements) (dirId : LibraryDirId) : IO (Array ArtifactRecord) :=
+  collectRows r.selectArtifactRecords #[.int dirId.value] fun s => do
+    let (name, stat, hash) ← s.row (String × FileStat × Int64)
+    return { module := name.toName, stat, hash := hash.toUInt64 }
+
+/--
+Up to `pageSize` records of the artifacts in the library directory `dirId`: the first ones without
+`position?`, else those after `position?`. With `ArtifactRecordPage.next?` of each page as the
+position of the next read, the pages give each record of `dirId` once. A caller that reads the
+records in pages holds only one page in memory.
+-/
+public def readRecordPage
+    (r : RecordStatements) (dirId : LibraryDirId) (position? : Option ArtifactRecordPosition)
+    (pageSize : Nat)
+    : IO ArtifactRecordPage := do
+  let afterNameId :=
+    match position? with
+    | some position => position.moduleNameId
+    | none => Int64.minValue
+  let rows ←
+    collectRows r.selectArtifactRecordPage
+      #[.int dirId.value, .int afterNameId, Value.ofNat pageSize] fun s => do
+        let (nameId, name, stat, hash) ← s.row (Int64 × String × FileStat × Int64)
+        let record : ArtifactRecord := { module := name.toName, stat, hash := hash.toUInt64 }
+        return (nameId, record)
+  let some last := rows.back?
+    | return { records := #[], next? := none }
+  let next? := if rows.size < pageSize then none else some { moduleNameId := last.1 }
+  return { records := rows.map (·.2), next? }
+
+/--
+The modules that the delta holds, but has no artifact record for in the library directories that
+it knows.
+-/
+public def readModulesWithoutRecord (r : RecordStatements) : IO (Array Name) := do
+  let st ←
+    r.db.prepare
+      "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id WHERE NOT EXISTS \
+        (SELECT 1 FROM artifact a WHERE a.library_dir_id IN (SELECT id FROM library_dir) \
+          AND a.module_name_id = m.name_id)"
+  collectRows st #[] fun s => return (← s.columnText 0).toName
+
+/-- Writes the record of an artifact in the library directory `dirId`. -/
+public def writeRecord (r : RecordStatements) (dirId : LibraryDirId) (record : ArtifactRecord)
+    : IO Unit := do
+  r.upsertArtifactRecord.run
+    (#[.int dirId.value, .int (← r.names.intern record.module.toString)] ++ record.stat.columns
+      ++ #[.int record.hash.toInt64])
+
+/-- Deletes the record of the artifact of `module` in the library directory `dirId`, if any. -/
+public def deleteRecord (r : RecordStatements) (dirId : LibraryDirId) (module : Name)
+    : IO Unit := do
+  let some nameId ← r.names.findId? module.toString
+    | return
+  r.deleteArtifactRecord.run #[.int dirId.value, .int nameId]
+
+/-- The records of the artifacts of `module` in all library directories. -/
+public def readModuleRecords (r : RecordStatements) (module : Name) : IO (Array ModuleRecord) := do
+  let some nameId ← r.names.findId? module.toString
+    | return #[]
+  collectRows r.selectModuleRecords #[.int nameId] fun s => do
+    let (dirId, stat, hash) ← s.row (LibraryDirId × FileStat × Int64)
+    return { dirId, stat, hash := hash.toUInt64 }
+
+/--
+The base state that the records of the delta are up to date with: a text for the search path and
+its base files, which the maintainer compares with the current one. Empty in a new delta.
+-/
+public def readBaseState (r : RecordStatements) : IO String := do
+  let st ← r.db.prepare "SELECT base_state FROM delta_state"
+  return (← st.firstRow? #[] (·.columnText 0)).getD ""
+
+/-- Stores `state` as the base state that the records of the delta are up to date with. -/
+public def writeBaseState (r : RecordStatements) (state : String) : IO Unit :=
+  r.db.run "UPDATE delta_state SET base_state = ?" #[.text state]
+
+end RecordStatements
+
 /-- The statements for reads from a layer. Not for concurrent use. -/
 public structure ReadStatements where
   /-- The connection to a layer of the reference index on which these read statements run. -/

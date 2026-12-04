@@ -30,6 +30,26 @@ def testRecordLints : CoreM (Array (Name × String)) := do
 #guard_msgs in
 #eval testRecordLints
 
+/--
+The source file name must not be recorded, so that `.olean` files do not depend on where the
+module was built (#16811).
+-/
+def testRecordLintsDropsFileName : CoreM (Array String) := do
+  let env ← getEnv
+  let msg : Message := {
+    fileName := "/absolute/path/to/Test.lean"
+    pos := ⟨3, 5⟩
+    severity := .warning
+    data := mkLinterMsg `linter.dummy m!"unused variable 'x'"
+  }
+  let log : MessageLog := MessageLog.empty.add msg
+  let env ← Linter.recordLints default env #[(none, log)]
+  return (Linter.lintLogExt.getState env).map (·.message.fileName)
+
+/-- info: #[""] -/
+#guard_msgs in
+#eval testRecordLintsDropsFileName
+
 /-- Untagged messages must be ignored. -/
 def testRecordLintsIgnoresUntagged : CoreM Nat := do
   let env ← getEnv

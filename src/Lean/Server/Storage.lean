@@ -10,3 +10,4 @@ prelude
 public import Lean.Server.Storage.Basic
 public import Lean.Server.Storage.Pool
 public import Lean.Server.Storage.InternTable
+public import Lean.Server.Storage.LayeredStore

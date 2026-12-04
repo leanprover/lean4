@@ -19,18 +19,8 @@ Author: Sofia Rodrigues
 #include "runtime/openssl/trust_store/internal.h"
 
 #include <memory>
-#include <string>
 
 namespace lean {
-
-STACK_OF(X509) * system_rejections(SSL_CTX *) {
-    return nullptr;
-}
-
-system_trust use_system_trust_store(SSL_CTX *, std::string *) {
-    // The platform decides every chain the store cannot (see `install_chain_verifier`).
-    return system_trust::used;
-}
 
 // Defined by `wininet.h` and newer SDKs, which older MinGW headers lack.
 #ifndef SECURITY_FLAG_IGNORE_CERT_CN_INVALID
@@ -68,8 +58,7 @@ static int x509_error_for(CERT_CHAIN_POLICY_STATUS const & status, CERT_CHAIN_CO
 }
 
 // The chain the Windows chain engine builds from `candidates`, leaf first, checked against the
-// `Disallowed` store, allowed uses and the SSL server policy; names are left to the OpenSSL pass. On
-// rejection returns null and sets `*error`.
+// `Disallowed` store, allowed uses and the SSL server policy; names are left to the OpenSSL pass.
 STACK_OF(X509) * platform_chain(X509_STORE_CTX *, STACK_OF(X509) * candidates, int store_error,
                                 int * error) {
     std::unique_ptr<void, released_by<close_cert_store>> extra(
@@ -102,10 +91,11 @@ STACK_OF(X509) * platform_chain(X509_STORE_CTX *, STACK_OF(X509) * candidates, i
     para.RequestedUsage.Usage.rgpszUsageIdentifier = server_auth;
 
     // Issuers the peer names are not downloaded. A root Windows trusts but has not installed yet still
-    // is, from Microsoft's update servers, which can hold the handshake as long as Windows allows.
+    // is, as is its list of trusted and disallowed roots when that is out of date, from Microsoft's update
+    // servers, which can hold the handshake as long as Windows allows.
     CERT_CHAIN_CONTEXT const * raw_chain = nullptr;
     if (!CertGetCertificateChain(nullptr, leaf.get(), nullptr, extra.get(), &para, CERT_CHAIN_DISABLE_AIA,
-                                 nullptr, &raw_chain)) {
+                                 nullptr, &raw_chain) || raw_chain == nullptr) {
         return nullptr;
     }
     std::unique_ptr<CERT_CHAIN_CONTEXT const, released_by<free_chain_context>> chain_ctx(raw_chain);
@@ -123,6 +113,12 @@ STACK_OF(X509) * platform_chain(X509_STORE_CTX *, STACK_OF(X509) * candidates, i
     if (!CertVerifyCertificateChainPolicy(CERT_CHAIN_POLICY_SSL, chain_ctx.get(), &policy, &status)) return nullptr;
     if (status.dwError != 0) {
         *error = x509_error_for(status, chain_ctx.get(), store_error);
+        return nullptr;
+    }
+    // The policy is not documented to report every fault the engine found in the chain (a certificate in
+    // `Disallowed` among them). Validity periods that do not nest are none.
+    if ((chain_ctx->TrustStatus.dwErrorStatus & ~static_cast<DWORD>(CERT_TRUST_IS_NOT_TIME_NESTED)) != 0) {
+        *error = X509_V_ERR_CERT_REJECTED;
         return nullptr;
     }
 

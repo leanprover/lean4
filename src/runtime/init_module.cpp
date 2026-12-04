@@ -33,7 +33,6 @@ extern "C" LEAN_EXPORT void lean_initialize_runtime_module() {
     initialize_process();
     initialize_stack_overflow();
     initialize_libuv();
-    initialize_cadical();
 }
 void initialize_runtime_module() {
     lean_initialize_runtime_module();

@@ -21,6 +21,13 @@ namespace Lean.Cadical.Internal
 
 opaque SolverImpl : NonemptyType.{0}
 
+/-- Registers the solver's external class. This is a module initializer rather than part of the
+runtime initializer so that a program which does not import this module does not link the solver. -/
+@[extern "lean_initialize_cadical"]
+private opaque initializeCadical : IO Unit
+
+@[init] private def initializeCadicalInit : IO Unit := initializeCadical
+
 public inductive Status where
   | satisfiable
   | unsatisfiable

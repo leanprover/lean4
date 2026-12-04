@@ -281,6 +281,8 @@ static void report_task_get_blocked_time(std::chrono::nanoseconds d) {
     }
 }
 
+extern "C" object* initialize_Lean(uint8_t);
+
 extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
 #ifdef LEAN_EMSCRIPTEN
     // When running in command-line mode under Node.js, we make system directories available in the virtual filesystem.
@@ -309,6 +311,10 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
 #endif
     auto init_start = std::chrono::steady_clock::now();
     lean::initializer init;
+    /* The compiler is itself an elaborator, so it initializes the whole `Lean` package. This is
+       where that reference lives: in the shell, not in `lean_initialize`, so that a program
+       generated for a user does not pull the library unless it imports it. */
+    consume_io_result(initialize_Lean(1 /* builtin */));
     second_duration init_time = std::chrono::steady_clock::now() - init_start;
 
     try {

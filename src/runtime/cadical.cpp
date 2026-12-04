@@ -416,4 +416,11 @@ LEAN_CADICAL_IO_ERROR(lean_cadical_solver_resources, b_lean_obj_arg)
 
 #endif
 
+/* Called from the initializer of `Lean.Cadical.Internal`, so that linking the solver is a
+   consequence of importing that module rather than of linking the runtime. */
+extern "C" LEAN_EXPORT lean_obj_res lean_initialize_cadical() {
+    initialize_cadical();
+    return lean_io_result_mk_ok(lean_box(0));
+}
+
 }

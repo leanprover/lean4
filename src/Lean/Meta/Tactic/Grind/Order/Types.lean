@@ -88,19 +88,19 @@ structure Struct where
   For each node with id `u`, `sources[u]` contains
   pairs `(v, k)` s.t. there is a path from `v` to `u` with weight `k`.
   -/
-  sources            : PArray (AssocList NodeId Weight) := {}
+  sources            : PArray (PHashMap NodeId Weight) := {}
   /--
   For each node with id `u`, `targets[u]` contains
   pairs `(v, k)` s.t. there is a path from `u` to `v` with weight `k`.
   -/
-  targets            : PArray (AssocList NodeId Weight) := {}
+  targets            : PArray (PHashMap NodeId Weight) := {}
   /--
   Proof reconstruction information. For each node with id `u`, `proofs[u]` contains
   pairs `(v, { w, proof })` s.t. there is a path from `u` to `v`, and
   `w` is the penultimate node in the path, and `proof` is the justification for
   the last edge.
   -/
-  proofs             : PArray (AssocList NodeId ProofInfo) := {}
+  proofs             : PArray (PHashMap NodeId ProofInfo) := {}
   /-- Truth values and equalities to propagate to core. -/
   propagate          : List ToPropagate := []
   deriving Inhabited

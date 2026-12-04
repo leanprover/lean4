@@ -497,6 +497,22 @@ public structure ReadStatements where
   selectImportedBy : Statement
   /-- Reads the names of all modules that the layer of `ReadStatements.db` holds. -/
   selectModules : Statement
+  selectSymbolCandidates : Statement
+  /--
+  Reads the range of the definition of an ident in one module from the layer of
+  `ReadStatements.db`.
+  -/
+  selectDefinitionRange : Statement
+  /--
+  Reads the definitions of the constants with a given full name from the layer of
+  `ReadStatements.db`: the module id and the range of each definition.
+  -/
+  selectDefinitionsNamed : Statement
+  /--
+  Reads the definitions of all constants of the layer of `ReadStatements.db`: the module id, the
+  full name of the constant and the range of each definition.
+  -/
+  selectLiveDefinitions : Statement
 
 namespace ReadStatements
 
@@ -551,6 +567,22 @@ public def new (db : Connection) : IO ReadStatements := do
       ← p "SELECT mi.module_id, mi.is_private, mi.is_all, mi.meta_kind \
         FROM module_import mi WHERE mi.imported_name_id = (SELECT id FROM name WHERE value = ?)"
     selectModules := ← p "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id"
+    selectSymbolCandidates :=
+      ← p "SELECT s.module_id, s.ident_id, s.is_private, n.value \
+        FROM symbol_trigram t JOIN symbol s ON s.trigram_rowid = t.rowid \
+        JOIN ident i ON i.id = s.ident_id JOIN name n ON n.id = i.name_id \
+        WHERE symbol_trigram MATCH ? ORDER BY t.rowid"
+    selectDefinitionRange :=
+      ← p "SELECT line, start_char, line, end_char FROM ref \
+        WHERE ident_id = ? AND is_def = 1 AND module_id = ? LIMIT 1"
+    selectDefinitionsNamed :=
+      ← p "SELECT r.module_id, r.line, r.start_char, r.line, r.end_char \
+        FROM name n JOIN ident i ON i.name_id = n.id AND i.local_number IS NULL \
+        JOIN ref r ON r.ident_id = i.id AND r.is_def = 1 WHERE n.value = ?"
+    selectLiveDefinitions :=
+      ← p "SELECT r.module_id, n.value, r.line, r.start_char, r.line, \
+        r.end_char FROM ref r JOIN ident i ON i.id = r.ident_id JOIN name n ON n.id = i.name_id \
+        WHERE r.is_def = 1"
   }
 
 /--
@@ -777,6 +809,97 @@ public def readImporters (r : ReadStatements) (module : Name) : IO (Array Import
   collectRows r.selectImportedBy #[.text module] fun s => do
     let (moduleId, isPrivate, isAll, kind) ← s.row (ModuleId × Bool × Bool × Nat)
     return { moduleId, isPrivate, isAll, metaKind := metaKindOf kind }
+
+/-- A definition of a constant: the id of its module and its range. -/
+public structure DefinitionRow where
+  /-- The id of a module that defines a constant, in the layer that holds this definition. -/
+  moduleId : ModuleId
+  /--
+  The range of the definition of a constant in the source of the module `DefinitionRow.moduleId`.
+  -/
+  range : Lsp.Range
+
+/-- The definitions of constants with the full name `name`. -/
+public def readDefinitionsNamed (r : ReadStatements) (name : String) : IO (Array DefinitionRow) :=
+  collectRows r.selectDefinitionsNamed #[.text name] fun s => do
+    let (moduleId, range) ← s.row (ModuleId × Lsp.Range)
+    return { moduleId, range }
+
+/-- A definition of a constant with its full name. -/
+public structure NamedDefinitionRow where
+  /-- The id of a module that defines a constant, in the layer that holds this definition. -/
+  moduleId : ModuleId
+  /-- The full name of a constant that the module `NamedDefinitionRow.moduleId` defines. -/
+  name : String
+  /--
+  The range of the definition of the constant `NamedDefinitionRow.name` in the source of the module
+  `NamedDefinitionRow.moduleId`.
+  -/
+  range : Lsp.Range
+
+/--
+The definitions of all constants of the layer of `r`. The symbol search reads them from the live
+layer, which has no `symbol` rows.
+-/
+public def readLiveDefinitions (r : ReadStatements) : IO (Array NamedDefinitionRow) :=
+  collectRows r.selectLiveDefinitions #[] fun s => do
+    let (moduleId, name, range) ← s.row (ModuleId × String × Lsp.Range)
+    return { moduleId, name, range }
+
+/-- A candidate of the symbol search: a row of `symbol` with the full name of its constant. -/
+public structure SymbolCandidate where
+  /--
+  The id of the module that defines the constant `SymbolCandidate.name`, in the layer that holds
+  this candidate of the symbol search.
+  -/
+  moduleId : ModuleId
+  /--
+  The id of the ident of the constant `SymbolCandidate.name`, in the layer that holds this
+  candidate of the symbol search.
+  -/
+  identId : IdentId
+  /-- Whether the constant `SymbolCandidate.name` is private. -/
+  isPrivate : Bool
+  /-- The full name of a constant that is a candidate of the symbol search. -/
+  name : String
+
+/-- The symbol candidates of a query (`ReadStatements.readSymbolCandidates`), for `for … in`. -/
+public structure SymbolCandidates where
+  /--
+  The read statements of the layer from which a `for … in` loop reads candidates of the symbol
+  search.
+  -/
+  statements : ReadStatements
+  /--
+  The FTS5 query that the user-facing names of the candidates of the symbol search match. A
+  `for … in` loop reads these candidates from the layer of `SymbolCandidates.statements`.
+  -/
+  ftsQuery : String
+
+/-- The symbols whose user-facing names match the FTS5 query `ftsQuery`, shortest names first. -/
+public def readSymbolCandidates (r : ReadStatements) (ftsQuery : String) : SymbolCandidates := {
+  statements := r
+  ftsQuery
+}
+
+/-- Steps through the symbol candidates that `cands` stands for (`forInRows`). -/
+public def SymbolCandidates.forIn
+    {Acc : Type}
+    (cands : SymbolCandidates) (init : Acc) (f : SymbolCandidate → Acc → IO (ForInStep Acc))
+    : IO Acc :=
+  forInRows cands.statements.selectSymbolCandidates #[.text cands.ftsQuery]
+    (fun st => do
+      let (moduleId, identId, isPrivate, name) ← st.row (ModuleId × IdentId × Bool × String)
+      return { moduleId, identId, isPrivate, name })
+    init f
+
+public instance : ForIn IO SymbolCandidates SymbolCandidate where
+  forIn cands init f := SymbolCandidates.forIn cands init f
+
+/-- The range of the definition of the ident `identId` in the module `moduleId`. -/
+public def readDefinitionRange? (r : ReadStatements) (identId : IdentId) (moduleId : ModuleId)
+    : IO (Option Lsp.Range) :=
+  r.selectDefinitionRange.firstRow? #[.int identId.value, .int moduleId.value] (·.row Lsp.Range)
 
 end ReadStatements
 

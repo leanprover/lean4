@@ -186,10 +186,10 @@ Tests for the `Dec` deriving handler
 
 inductive MyTrue : Prop where
   | trivial
-deriving Dec
+deriving Dec, Pointless
 
 inductive MyFalse : Prop where
-deriving Dec
+deriving Dec, Pointless
 
 #guard MyTrue
 #guard !MyFalse
@@ -197,7 +197,7 @@ deriving Dec
 inductive Basic (p q r : Prop) : Prop where
   | one (left : p) (right : q)
   | other (h : r)
-deriving Dec
+deriving Dec, Pointless
 
 #guard Basic False True True
 #guard ! Basic False True False
@@ -206,7 +206,7 @@ deriving Dec
 inductive AlmostFix {α : Type} (f : α → α) (x : α) : Prop where
   | fix (h : f x = x)
   | invol (h : f (f x) = x)
-deriving Dec
+deriving Dec, Pointless
 
 #guard AlmostFix (!·) false
 #guard AlmostFix (· ^ 2 : Nat → Nat) 0

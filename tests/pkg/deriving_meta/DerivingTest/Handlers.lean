@@ -192,6 +192,13 @@ class BundledVersion (α : Sort u) where
   asFin : α → Fin 2
 
 /-!
+An always true law type class which we will however use to test the `ctorApp` parameter
+-/
+
+class Pointless (α : Sort u) where
+  nonempty : α → Nonempty α
+
+/-!
 Convenience type class whose deriving handler calls the deriving handler of all classes that don't
 have special assumptions about the type (i.e. work on almost every non-`Prop` inductive with
 sufficient existing instances).
@@ -203,7 +210,7 @@ automatically.
 class AllGeneralClasses (α : Type u)
     extends FirstDiff α, CompareCtorIdx α, Bounds α, LawfulBounds α, ULiftCtorIdx α, Const α,
       toASimilar : A.Similar α, toBSimilar : B.Similar α, Transform α, Flatten α,
-      UnbundledVersion α, LawfulUnbundledVersion α, BundledVersion α where
+      UnbundledVersion α, LawfulUnbundledVersion α, BundledVersion α, Pointless α where
   -- we use `ToData` as the simplest class to test most error messages but with this as a parent,
   -- this is always an instance for `ToData α` so we'd never get the "missing instance" error
   -- message and only the "unsuitable instance" one
@@ -949,6 +956,14 @@ meta def deriveBundledVersion : DerivingHandler :=
       | _ => .unhandled
     return true
 
+meta def derivePointless : DerivingHandler :=
+  mkInductiveDerivingHandler ``Pointless do
+    makeInstancesUsingCtor (nonRec := true) fun
+      | ``Pointless.nonempty =>
+        .cases fun _ival _cval _field ctorApp () => mkAppM ``Nonempty.intro #[ctorApp]
+      | _ => .unhandled
+    return true
+
 /-!
 At the same time, this is also a good test for `.synthesize` and `derivePrerequisite`
 -/
@@ -972,7 +987,8 @@ meta def deriveAllGeneralClasses : DerivingHandler :=
         | ``toFlatten
         | ``toUnbundledVersion
         | ``toLawfulUnbundledVersion
-        | ``toBundledVersion =>
+        | ``toBundledVersion
+        | ``toPointless =>
           .synthesize
         | _ => .unhandled
       return true
@@ -994,7 +1010,8 @@ meta def deriveAllGeneralClasses : DerivingHandler :=
                               derivePrerequisite ``LawfulUnbundledVersion
                                   deriveLawfulUnbundledVersion <| --
                                 derivePrerequisite ``BundledVersion deriveBundledVersion <| --
-                                  inner
+                                  derivePrerequisite ``Pointless derivePointless <| --
+                                    inner
 
 open OtherDataClasses in
 meta def deriveOtherDataClasses : DerivingHandler :=
@@ -1052,6 +1069,7 @@ meta initialize
   registerDerivingHandler ``UnbundledVersion deriveUnbundledVersion
   registerDerivingHandler ``LawfulUnbundledVersion deriveLawfulUnbundledVersion
   registerDerivingHandler ``BundledVersion deriveBundledVersion
+  registerDerivingHandler ``Pointless derivePointless
   registerDerivingHandler ``AllGeneralClasses deriveAllGeneralClasses
   registerDerivingHandler ``OtherDataClasses deriveOtherDataClasses
   registerDerivingHandler ``OtherLawClasses deriveOtherLawClasses

@@ -58,9 +58,11 @@ instance : ToJson WaitForDiagnostics :=
 /--
 Internal `$/lean/waitForILeans` client->server request.
 
-Yields a response once the watchdog process has loaded all .ilean files and has received
-an ILean finalization notification for the worker and the document version designated in the request.
-Used for test stability in tests that use the .ileans.
+Yields a response once the watchdog process has indexed all module artifacts (.ilean files) that
+it knows of, and the file worker of the document designated in the request has finalized the
+designated document version in the live layer of the reference index. A watchdog process that is
+not the indexer of its workspace, because another one holds the indexer lock, does not wait for the
+artifacts. Used for test stability in tests that use the reference index.
 -/
 structure WaitForILeansParams where
   uri?     : Option DocumentUri := none

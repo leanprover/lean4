@@ -12,20 +12,16 @@ public import Lean.Data.JsonRpc
 public import Lean.Data.DeclarationRange
 public import Init.Data.Array.GetLit
 public import Init.Data.Range.Polymorphic
-import Init.Omega
 
 public section
 
 set_option linter.missingDocs true -- keep it documented
 
-/-! This file contains types for communication between the watchdog and the
-workers. These messages are not visible externally to users of the LSP server.
+/-! This file contains the types of the messages between the watchdog and the workers, which are
+not visible externally to users of the LSP server, and the types of the reference data of a module.
 -/
 
 namespace Lean.Lsp
-
-/-! Most reference-related types have custom FromJson/ToJson implementations to
-reduce the size of the resulting JSON. -/
 
 /-- Information about a single import statement. -/
 structure ImportInfo where
@@ -39,20 +35,6 @@ structure ImportInfo where
   isMeta    : Bool
   deriving Inhabited
 
-instance : ToJson ImportInfo where
-  toJson info := Json.arr #[info.module, info.isPrivate, info.isAll, info.isMeta]
-
-instance : FromJson ImportInfo where
-  fromJson?
-    | .arr #[moduleJson, isPrivateJson, isAllJson, isMetaJson] => do
-      return {
-        module    := ← fromJson? moduleJson
-        isPrivate := ← fromJson? isPrivateJson
-        isAll     := ← fromJson? isAllJson
-        isMeta    := ← fromJson? isMetaJson
-      }
-    | _ => .error "Expected array, got other JSON type"
-
 /--
 Identifier of a reference.
 -/
@@ -64,33 +46,6 @@ inductive RefIdent where
   /-- Unnamed identifier. These are used for all local references. -/
   | fvar (moduleName : String) (id : String) : RefIdent
   deriving BEq, Hashable, Inhabited, Ord
-
-namespace RefIdent
-
-/-- Decodes `RefIdent` from a JSON array `[kind, moduleName, name]`. -/
-def fromJson? : Json → Except String RefIdent
-  | .arr #[kind, m, n] => do
-    let m ← m.getStr?
-    let n ← n.getStr?
-    match (← kind.getNat?) with
-    | 0 => return const m n
-    | 1 => return fvar m n
-    | _ => throw s!"expected 0 or 1, got '{kind}'"
-  | j => throw s!"expected a 3-element array, got '{j}'"
-
-/-- Encodes `RefIdent` as the JSON array `[kind, moduleName, name]`.
-This is a more compact encoding than the `deriving ToJson` default. -/
-def toJson : RefIdent → Json
-  | const m n => .arr #[(0 : Nat), m, n]
-  | fvar m i => .arr #[(1 : Nat), m, i]
-
-instance : FromJson RefIdent where
-  fromJson? := fromJson?
-
-instance : ToJson RefIdent where
-  toJson := toJson
-
-end RefIdent
 
 /-- Position information for a declaration. Inlined to reduce memory consumption. -/
 structure DeclInfo where
@@ -131,48 +86,9 @@ def DeclInfo.selectionRange (i : DeclInfo) : Lsp.Range :=
   ⟨⟨i.selectionRangeStartPosLine, i.selectionRangeStartPosCharacter⟩,
     ⟨i.selectionRangeEndPosLine, i.selectionRangeEndPosCharacter⟩⟩
 
-instance : ToJson DeclInfo where
-  toJson i :=
-    Json.arr #[
-      i.rangeStartPosLine,
-      i.rangeStartPosCharacter,
-      i.rangeEndPosLine,
-      i.rangeEndPosCharacter,
-      i.selectionRangeStartPosLine,
-      i.selectionRangeStartPosCharacter,
-      i.selectionRangeEndPosLine,
-      i.selectionRangeEndPosCharacter
-    ]
-
-instance : FromJson DeclInfo where
-  fromJson?
-    | .arr xs => do
-      if xs.size != 8 then
-        throw s!"Expected list of length 8, not length {xs.size}"
-      return {
-        rangeStartPosLine := ← fromJson? xs[0]!
-        rangeStartPosCharacter := ← fromJson? xs[1]!
-        rangeEndPosLine := ← fromJson? xs[2]!
-        rangeEndPosCharacter := ← fromJson? xs[3]!
-        selectionRangeStartPosLine := ← fromJson? xs[4]!
-        selectionRangeStartPosCharacter := ← fromJson? xs[5]!
-        selectionRangeEndPosLine := ← fromJson? xs[6]!
-        selectionRangeEndPosCharacter := ← fromJson? xs[7]!
-      }
-    | _ => throw "Expected list"
-
 /-- Declarations of a file with associated position information. -/
 @[expose] def Decls := Std.TreeMap String DeclInfo
   deriving EmptyCollection, ForIn Id
-
-instance : ToJson Decls where
-  toJson m := Json.mkObj <| m.toList.map fun (declName, info) => (declName, toJson info)
-
-instance : FromJson Decls where
-  fromJson? j := do
-    let node ← j.getObj?
-    node.foldlM (init := ∅) fun m k v =>
-      return m.insert k (← fromJson? v)
 
 /--
 Denotes the range of a reference, as well as the parent declaration of the reference.
@@ -222,78 +138,12 @@ structure RefInfo where
   /-- Usage sites of the reference. -/
   usages      : Array RefInfo.Location
 
-instance : ToJson RefInfo where
-  toJson i :=
-    let locationToList (l : RefInfo.Location) : List Json :=
-      let range := [l.startPosLine, l.startPosCharacter, l.endPosLine, l.endPosCharacter].map toJson
-      let parentDecl := l.parentDecl?.map ([toJson ·]) |>.getD []
-      range ++ parentDecl
-    Json.mkObj [
-      ("definition", toJson $ i.definition?.map locationToList),
-      ("usages", toJson $ i.usages.map locationToList)
-    ]
-
-instance : FromJson RefInfo where
-  -- This implementation is optimized to prevent redundant intermediate allocations.
-  fromJson? j := do
-    let toLocation (a : Array Json) : Except String RefInfo.Location := do
-      if h : a.size ≠ 4 ∧ a.size ≠ 5 then
-        .error s!"Expected list of length 4 or 5, not {a.size}"
-      else
-        let startPosLine ← fromJson? a[0]
-        let startPosCharacter ← fromJson? a[1]
-        let endPosLine ← fromJson? a[2]
-        let endPosCharacter ← fromJson? a[3]
-        if h' : a.size = 5 then
-          return {
-            startPosLine
-            startPosCharacter
-            endPosLine
-            endPosCharacter
-            parentDecl := ← fromJson? a[4]
-          }
-        else
-          return {
-            startPosLine
-            startPosCharacter
-            endPosLine
-            endPosCharacter
-            parentDecl := ""
-          }
-    let definition? ← j.getObjValAs? (Option $ Array Json) "definition"
-    let definition? ← match definition? with
-      | none => pure none
-      | some array => some <$> toLocation array
-    let usages ← j.getObjValAs? (Array $ Array Json) "usages"
-    let usages ← usages.mapM toLocation
-    pure { definition?, usages }
-
 /-- References from a single module/file -/
 @[expose] def ModuleRefs := Std.TreeMap RefIdent RefInfo
   deriving EmptyCollection
 
 instance [Monad m] : ForIn m ModuleRefs (RefIdent × RefInfo) :=
   inferInstanceAs (ForIn m (Std.TreeMap RefIdent RefInfo) _)
-
-instance : ToJson ModuleRefs where
-  toJson m := Id.run do
-    let mut a := #[]
-    for (ident, info) in m do
-      a := a.push ident.toJson |>.push (toJson info)
-    return Json.arr a
-
-instance : FromJson ModuleRefs where
-  fromJson? j := do
-    let a ← j.getArr?
-    unless a.size % 2 = 0 do
-      throw "expected even-length array"
-    let mut m := {}
-    for h : i in 0...(a.size / 2) do
-      have : 2 * i + 1 < a.size := by
-        have : i < a.size / 2 := h.2
-        omega
-      m := m.insert (← RefIdent.fromJson? a[2 * i]) (← fromJson? a[2 * i + 1])
-    return m
 
 /--
 Used in the `$/lean/importClosure` watchdog <- worker notification.

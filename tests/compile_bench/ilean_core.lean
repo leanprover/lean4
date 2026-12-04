@@ -1,5 +1,4 @@
 import Lean.Server.Ilean
-import Lean.Data.Json
 
 /-!
 Measures the encoding and the decoding of the module artifacts (`.ilean` files) of core in the
@@ -17,10 +16,6 @@ def libDir : IO System.FilePath := do
 def load (path : System.FilePath) : IO Ilean := do
   match ← Ilean.read path with
   | .ok decoded => return decoded.ilean
-  | .error .badMagic =>
-    -- Until stage0 writes the binary format, the build writes the core artifacts as JSON.
-    let json ← IO.ofExcept (Json.parse (← IO.FS.readFile path))
-    IO.ofExcept (fromJson? json : Except String Ilean)
   | .error e => throw <| .userError s!"{path}: {e}"
 
 @[noinline]

@@ -145,8 +145,8 @@ def protocolOverview : Array MessageOverview := #[
     responseType := Option Empty
     description :=
       "Emitted by the language server after receiving the `initialized` notification to register \
-        file watchers for `.lean` and `.ilean` files using the `workspace/didChangeWatchedFiles` \
-        registration."
+        file watchers for `.lean` files, `.ilean` files and the base files of the reference index \
+        (`lean-index/core.db`) using the `workspace/didChangeWatchedFiles` registration."
   },
   .notification {
     method := "textDocument/didOpen"
@@ -609,9 +609,11 @@ def protocolOverview : Array MessageOverview := #[
     responseType := WaitForILeans
     description :=
       "Not used in the editor.\
-        \nEmitted in interactive tests to wait for all .ileans in the project to be loaded.\
-        \nIf `uri?` and `version?` are given, it also waits for the .ilean of that version of the \
-        given file to be loaded."
+        \nEmitted in interactive tests to wait until the reference index holds all .ileans that \
+        the server knows of.\
+        \nIf `uri?` and `version?` are given, it also waits until that version of the given file \
+        is final in the reference index.\
+        \nA server that is not the indexer of its workspace does not wait for the .ileans."
   },
   .request {
     method := "$/lean/rpc/connect"

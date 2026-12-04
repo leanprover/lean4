@@ -18,9 +18,9 @@ trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
   [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (y : β), Q y ↔ y = b₂
 -/
 #guard_msgs (trace, drop warning) in
-example (α : Type) (β : Type 1) (a : α) (b₁ b₂ : β) (f : β → β) (R : α → β → Prop) (Q : β → Prop)
+example (α : Type) (β : Type 1) (a : α) (b₁ b₂ : β) (f : Nat → β) (R : α → β → Prop) (Q : β → Prop)
     (h1 : ∀ x y, R x y → Q y ∨ y = b₁) (h2 : ∀ y, Q y ↔ y = b₂) (h3 : ∀ y, ∃ x, R x y)
-    (h4 : Q (f b₁) ↔ False) : R a b₁ ∨ b₁ = b₂ := by
+    (h4 : Q (f 0) ↔ False) : R a b₁ ∨ b₁ = b₂ := by
   bv_normalize +epr
   sorry
 

@@ -67,6 +67,35 @@ public structure FunModel where
   deriving Inhabited
 
 /--
+An application of an EPR function encoding in an `EprTemplate`.
+-/
+public structure EprTemplate.FunApp where
+  /--
+  The application itself.
+  -/
+  expr : Expr
+  /--
+  The original, unencoded function.
+  -/
+  fn : Expr
+  /--
+  The reified application.
+  -/
+  atom : (w : Nat) × BVExpr w
+  /--
+  The function abstracted over its arguments, the key of the function in a `FunModel`.
+  -/
+  pattern : Expr
+  /--
+  The congruence-relevant arguments that the function is applied to.
+  -/
+  args : Array ((w : Nat) × BVExpr w)
+  /--
+  The sort of the application.
+  -/
+  sort : EPR.SortId
+
+/--
 A quantified EPR fact prepared for MBQI.
 -/
 public structure EprTemplate.Quant where
@@ -84,6 +113,10 @@ public structure EprTemplate.Quant where
   with `instConsts`, as well as the lemmas generated while reifying them.
   -/
   exprs : Array BVLogicalExpr
+  /--
+  The applications of EPR function encodings in the body of `fact` instantiated with `instConsts`.
+  -/
+  funApps : Array EprTemplate.FunApp
 
 /--
 A `Bool` predicate UF atom of an `EprTemplate`.

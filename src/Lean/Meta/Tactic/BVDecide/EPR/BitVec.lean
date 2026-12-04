@@ -12,7 +12,6 @@ import Std.Tactic.BVDecide.Normalize.Prop
 import Lean.Meta.Sym.Simp.Rewrite
 import Lean.Meta.Sym.AbstractS
 import Lean.Meta.AppBuilder
-import Lean.Util.ForEachExpr
 import Init.Data.Range.Polymorphic.Iterators
 
 /-!
@@ -32,6 +31,10 @@ structure TranslateCtx where
   -/
   sortInfo : Std.HashMap SortId BvSortInfo
   /--
+  Information about the functions used in the problem.
+  -/
+  funInfo : Std.HashMap Expr FunInfo
+  /--
   A map from sort elements to their sort. Note that this does not include quantified variables.
   -/
   sortMap : Std.HashMap Expr SortId
@@ -42,14 +45,11 @@ structure TranslateCtx where
 
 namespace TranslateCtx
 
-/--
-The encoding of `e` if it is an element of a sort or stands for a quantified variable.
--/
-def encode? (ctx : TranslateCtx) (e : Expr) : Option EncodedTerm := do
+partial def encode? (ctx : TranslateCtx) (e : Expr) : Option EncodedTerm := do
   if let some encoding := ctx.varMap[e]? then
     return encoding
-  let sort ← ctx.sortMap[e]?
-  ctx.sortInfo[sort]!.encode? e
+  let sort ← ctx.sortMap[e]? <|> ctx.funInfo[e.getAppFn]?.map (·.resultSort)
+  ctx.sortInfo[sort]!.encode? ctx.encode? e
 
 end TranslateCtx
 
@@ -64,6 +64,7 @@ def translateAtom (ctx : TranslateCtx) : Sym.Simp.Simproc := fun e => do
     else
       let some lhsEnc := ctx.encode? lhs | return .rfl
       let some rhsEnc := ctx.encode? rhs | return .rfl
+      assert! lhsEnc.sort == rhsEnc.sort
       let sortInfo := ctx.sortInfo[lhsEnc.sort]!
       let resExpr ← Sym.share <|
         mkApp3 (mkConst ``Eq [1]) sortInfo.bvType lhsEnc.bv rhsEnc.bv
@@ -101,8 +102,9 @@ def translateAtom (ctx : TranslateCtx) : Sym.Simp.Simproc := fun e => do
         if args.size != predInfo.argumentSorts.size then return .rfl
         let mut resExpr := predInfo.bvPred
         let mut resProof := predInfo.eqThm
-        for arg in args do
+        for arg in args, sort in predInfo.argumentSorts do
           let some argEnc := ctx.encode? arg | return .rfl
+          assert! argEnc.sort == sort
           resExpr := mkApp resExpr argEnc.bv
           resProof := mkApp3 resProof arg argEnc.bv argEnc.decodeProof
         if predInfo.encoding == .prop then
@@ -115,6 +117,10 @@ structure TranslateState where
   The elements of each sort that occur in the facts translated so far.
   -/
   introduced : Std.HashMap SortId IntroducedElements := {}
+  /--
+  Additional constraints generated during translation.
+  -/
+  constraints : Array Normalize.Hyp := #[]
 
 abbrev TranslateExprM := ReaderT TranslateCtx StateRefT TranslateState Sym.SymM
 
@@ -150,7 +156,7 @@ where
   takeSimpCache : TranslateExprM Sym.Simp.Cache := do
     modifyGet fun s => (s.simpCache, { s with simpCache := {} })
 
-def introduce (sort : SortId) (element : Expr) : TranslateExprM Unit := do
+def introduceConst (sort : SortId) (element : Expr) : TranslateExprM Unit := do
   let sortInfo ← getSortInfo sort
   let memProof := sortInfo.mkMemProof element
   let elem := {
@@ -158,23 +164,68 @@ def introduce (sort : SortId) (element : Expr) : TranslateExprM Unit := do
     imageProof := sortInfo.mkImageProof element memProof
     display := element
   }
+  -- We don't add a constraint as this is handled by symmetry breaking.
   modify fun s =>
     { s with introduced := s.introduced.alter sort fun elems => some ((elems.getD {}).insert elem) }
 
+structure IntroState where
+  visited : Std.HashSet Expr := {}
+  nonGroundApps : Array Expr := #[]
+
+abbrev IntroM := StateRefT IntroState TranslateExprM
+
 /--
-Introduce the elements of sorts that occur in `e`.
+Introduce the elements of sorts and the ground applications of functions between sorts that occur in
+`e`. Non ground applications are returned instead.
 -/
-def introduceOccurring (e : Expr) : TranslateExprM Unit := do
-  let sortMap := (← read).sortMap
-  e.forEach' fun e => do
-    let some sort := sortMap[e]? | return true
-    introduce sort e
-    return false
+partial def introduceOccurring (e : Expr) (vars : Std.HashSet Expr) :
+    TranslateExprM (Array Expr) := do
+  let (_, { nonGroundApps, .. }) ← go e |>.run {}
+  return nonGroundApps
+where
+  go (e : Expr) : IntroM Unit := do
+    if (← get).visited.contains e then return
+    modify fun s => { s with visited := s.visited.insert e }
+    if let some sort := (← read).sortMap[e]? then
+      introduceConst sort e
+    else
+      match e with
+      | .app .. =>
+        e.withApp fun f args => do
+          go f
+          args.forM go
+          if (← read).funInfo[f]?.any (·.argumentSorts.size == args.size) then
+            if e.hasAnyFVar fun fvarId => vars.contains (mkFVar fvarId) then
+              modify fun s => { s with nonGroundApps := s.nonGroundApps.push e }
+            else
+              introduceFunApp e
+      | .forallE _ d b _ | .lam _ d b _ => go d; go b
+      | .letE _ t v b _ => go t; go v; go b
+      | .mdata _ b | .proj _ _ b => go b
+      | _ => return
+
+  introduceFunApp (app : Expr) : TranslateExprM Unit := do
+    let some encoding := (← read).encode? app | return
+    let sortInfo ← getSortInfo encoding.sort
+    let bv ← Sym.shareCommon encoding.bv
+    let elem := { bv, imageProof := encoding.imageProof, display := app }
+    if (← get).introduced[encoding.sort]?.any (·.contains elem) then return
+    let constr := {
+      name := .anonymous
+      type := ← Sym.shareCommon (sortInfo.mkGuard bv)
+      value := sortInfo.mkGuardProof bv encoding.imageProof
+      source := .epr
+    }
+    modify fun s =>
+      { s with
+          introduced := s.introduced.alter encoding.sort fun elems => some ((elems.getD {}).insert elem)
+          constraints := s.constraints.push constr
+      }
 
 end TranslateExprM
 
 def translateGround (hyp : Normalize.Hyp) : TranslateExprM Normalize.Hyp := do
-  TranslateExprM.introduceOccurring hyp.type
+  discard <| TranslateExprM.introduceOccurring hyp.type {}
   let (type, value) ← TranslateExprM.translateProp hyp.type hyp.value
   return { hyp with type, value }
 
@@ -185,7 +236,6 @@ Translate a fact `∀ (x₁ : α₁) ... (xₙ : αₙ), body x₁ ... xₙ` int
 ```
 -/
 def translateQuantified (hyp : QuantifiedFact) : TranslateExprM BvQuantifiedFact := do
-  TranslateExprM.introduceOccurring hyp.hyp.type
   forallBoundedTelescope hyp.hyp.type hyp.boundSorts.size fun xs body => do
     assert! xs.size == hyp.boundSorts.size
     let infos ← hyp.boundSorts.mapM TranslateExprM.getSortInfo
@@ -203,12 +253,21 @@ def translateQuantified (hyp : QuantifiedFact) : TranslateExprM BvQuantifiedFact
           let decodeProof := mkApp2 (mkConst ``Eq.refl [.succ info.level]) info.type term
           terms := terms.push term
           varMap := varMap.insert term { sort, bv := v, decodeProof, imageProof := img }
+        let nonGroundApps ← TranslateExprM.introduceOccurring body (.ofArray xs)
         let body ← Sym.shareCommon (body.replaceFVars xs terms)
-        let (body, bodyProof) ← TranslateExprM.withVarMap varMap do
-          TranslateExprM.translateProp body (mkAppN hyp.hyp.value terms)
-        let resExpr ← Sym.mkForallFVarsS (vs ++ imgs) body
-        let resProof ← mkLambdaFVars (vs ++ imgs) bodyProof
-        return { hyp with hyp.type := resExpr, hyp.value := resProof }
+        TranslateExprM.withVarMap varMap do
+          let (body, bodyProof) ← TranslateExprM.translateProp body (mkAppN hyp.hyp.value terms)
+          let resExpr ← Sym.mkForallFVarsS (vs ++ imgs) body
+          let resProof ← mkLambdaFVars (vs ++ imgs) bodyProof
+          let mut introductionTemplates := #[]
+          for app in nonGroundApps do
+            let some encoding := (← read).encode? (app.replaceFVars xs terms) | continue
+            introductionTemplates := introductionTemplates.push {
+              sort := encoding.sort
+              bv := ← Sym.shareCommon <| ← mkLambdaFVars vs encoding.bv
+              imageProof := ← mkLambdaFVars (vs ++ imgs) encoding.imageProof
+            }
+          return { hyp with hyp.type := resExpr, hyp.value := resProof, introductionTemplates }
 
 def translatePreds (preds : Std.HashMap Expr PredInfo) (sortInfos : Std.HashMap SortId BvSortInfo) :
     Sym.SymM (Std.HashMap Expr BvPredInfo) := do
@@ -234,6 +293,37 @@ def translatePreds (preds : Std.HashMap Expr PredInfo) (sortInfos : Std.HashMap 
     newInfos := newInfos.insert pred { predInfo with bvPred, eqThm }
   return newInfos
 
+def stratifiedOrder (sorts : Std.HashMap SortId SortInfo) (funInfo : Std.HashMap Expr FunInfo) :
+    Array SortId := Id.run do
+  let mut deps : Std.HashMap SortId (Std.HashSet SortId) := {}
+  for (_, info) in funInfo do
+    deps := deps.alter info.resultSort fun
+      | none => some <| .ofArray info.argumentSorts
+      | some ds => some <| ds.insertMany info.argumentSorts
+  let mut order := #[]
+  let mut visited : Std.HashSet SortId := {}
+  let mut todo : Array SortId := #[]
+  for (sort, _) in sorts do
+    todo := todo.push sort
+    while h : 0 < todo.size do
+      let nextSort := todo.back
+      if visited.contains nextSort then
+        todo := todo.pop
+        continue
+      let mut hasDep := false
+      for dep in deps.getD nextSort {} do
+        if !visited.contains dep then
+          todo := todo.push dep
+          hasDep := true
+      if !hasDep then
+        order := order.push nextSort
+        visited := visited.insert nextSort
+        todo := todo.pop
+  return order
+
+def natRefl (n : Nat) : Expr :=
+  mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) (toExpr n)
+
 def SegmentDescr.ofConstants (sort : SortId) (info : SortInfo) : Sym.SymM SegmentDescr := do
   let list ← Sym.share <| ← mkListLit info.type info.elements.toList
   let lengthProof ← mkDecideProof (← mkEq (← mkAppM ``List.length #[list]) info.cardExpr)
@@ -248,16 +338,17 @@ def SegmentDescr.ofConstants (sort : SortId) (info : SortInfo) : Sym.SymM Segmen
     | some (idx, proof) =>
       mkApp5 (mkConst ``List.mem_of_getElem? [info.level]) info.type list (toExpr idx) e proof
     | none => panic! s!"{e} is not a constant of the EPR sort {info.type}"
-  let encodeTemplate (univ : BvUniverse) (liftMem : Expr → Expr → Expr) (e : Expr) :
-      Option EncodedTerm := do
-    guard <| positions.contains e
-    let memProof := liftMem e (mkMem e)
-    return {
-      sort
-      bv := univ.appToBv e
-      decodeProof := univ.mkDecodeProof e memProof
-      imageProof := univ.mkImageProof e memProof
-    }
+  let encodeTemplate (univ : BvUniverse) (liftMem : Expr → Expr → Expr) :
+      Sym.SymM ((Expr → Option EncodedTerm) → Expr → Option EncodedTerm) :=
+    pure fun _ e => do
+      guard <| positions.contains e
+      let memProof := liftMem e (mkMem e)
+      return {
+        sort
+        bv := univ.appToBv e
+        decodeProof := univ.mkDecodeProof e memProof
+        imageProof := univ.mkImageProof e memProof
+      }
   return {
     list,
     length := info.card,
@@ -267,6 +358,109 @@ def SegmentDescr.ofConstants (sort : SortId) (info : SortInfo) : Sym.SymM Segmen
     mkIdx?,
     encodeTemplate
   }
+
+/--
+For a function `f` between sorts with arguments in `argInfos` build
+- the list that enumerates the applications of `f` to the universes of its argument sorts
+- a proof of its length and that length
+- a proof that the applications of `f` to members of these universes are members of the list:
+  `fun x₁ (h₁ : x₁ ∈ elems₁) ... xₙ (hₙ : xₙ ∈ elemsₙ) => (_ : f x₁ ... xₙ ∈ list)`.
+-/
+def mkFunImage (f : Expr) (argInfos : Array BvSortInfo) (result : SortInfo) :
+    Sym.SymM (Expr × Expr × Nat × Expr) := do
+  let xDecls := argInfos.map fun info => (`x, info.type)
+  withLocalDeclsDND xDecls fun xs => do
+    let hDecls := xs.zipWith (bs := argInfos) fun x info =>
+      (`h, mkListMem info.level info.type info.elemList x)
+    withLocalDeclsDND hDecls fun hs => do
+      let term := mkAppN f xs
+      let last := argInfos.size - 1
+      let info := argInfos[last]!
+      let levels := [info.level, result.level]
+      -- Eta reduced, as the normalizer would otherwise do so inside of atoms.
+      let g := (← mkLambdaFVars #[xs[last]!] term).eta
+      let mut list := mkApp4 (mkConst ``List.map levels) info.type result.type g info.elemList
+      let mut lengthProof :=
+        mkAppN (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.length_map_eq levels)
+          #[info.type, result.type, g, info.elemList, toExpr info.size, info.elemListLength]
+      let mut size := info.size
+      let mut mem :=
+        mkAppN (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.mem_map_of_mem' levels)
+          #[info.type, result.type, g, info.elemList, xs[last]!, hs[last]!]
+      for i in (List.range last).reverse do
+        let info := argInfos[i]!
+        let levels := [info.level, result.level]
+        let x := xs[i]!
+        let g ← mkLambdaFVars #[x] list
+        let innerSize := size
+        size := info.size * innerSize
+        list := mkApp4 (mkConst ``List.flatMap levels) info.type result.type g info.elemList
+        lengthProof :=
+          mkAppN (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.length_flatMap_eq levels)
+            #[info.type, result.type, g, info.elemList, toExpr info.size, toExpr innerSize,
+              toExpr size, info.elemListLength, ← mkLambdaFVars #[x] lengthProof, natRefl size]
+        mem :=
+          mkAppN (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.mem_flatMap_of_mem' levels)
+            #[info.type, result.type, g, info.elemList, x, term, hs[i]!, mem]
+      let mut binders := Array.emptyWithCapacity (2 * xs.size)
+      for x in xs, h in hs do
+        binders := binders.push x |>.push h
+      return (← Sym.shareCommon list, lengthProof, size, ← mkLambdaFVars binders mem)
+
+/--
+The segment of the universe of `result` that consists of the applications of the function `f` to the
+universes of its argument sorts, which have to be encoded in `finished`.
+-/
+def SegmentDescr.ofFun (f : Expr) (funInfo : FunInfo) (finished : Std.HashMap SortId BvSortInfo)
+    (result : SortInfo) :
+    Sym.SymM SegmentDescr := do
+  let arity := funInfo.argumentSorts.size
+  if arity > Std.Tactic.BVDecide.EPR.BitVec.maxToBvFunArity then
+    throwError m!"EPR functions with more than {Std.Tactic.BVDecide.EPR.BitVec.maxToBvFunArity} arguments are not supported yet: {f}"
+  let argInfos := funInfo.argumentSorts.map (finished[·]!)
+  let (list, lengthProof, length, memListClosure) ← mkFunImage f argInfos result
+  let mkMem (e : Expr) : Expr := Id.run do
+    let mut args := #[]
+    for arg in e.getAppArgs, info in argInfos do
+      args := args.push arg |>.push (info.mkMemProof arg)
+    return memListClosure.beta args
+  let encodeTemplate (univ : BvUniverse) (liftMem : Expr → Expr → Expr) :
+      Sym.SymM ((Expr → Option EncodedTerm) → Expr → Option EncodedTerm) := do
+    let (bvFunBase, decodeBase, imageBase) :=
+      Std.Tactic.BVDecide.EPR.BitVec.toBvFunDecls[arity - 1]!
+    let levels := argInfos.map (·.level) |>.push univ.level |>.toList
+    let mut bvFun := mkConst bvFunBase levels
+    let mut decodeThm := mkConst decodeBase levels
+    let mut imageThm := mkConst imageBase levels
+    for sortInfo in argInfos do
+      bvFun := mkApp4 bvFun sortInfo.type (toExpr sortInfo.width) sortInfo.elemList sortInfo.default
+      decodeThm := mkApp5 decodeThm sortInfo.type (toExpr sortInfo.width) sortInfo.elemList sortInfo.elemListLt sortInfo.default
+      imageThm := mkApp5 imageThm sortInfo.type (toExpr sortInfo.width) sortInfo.elemList sortInfo.elemListLt sortInfo.default
+    bvFun ← Sym.share <| mkApp4 bvFun univ.type (toExpr univ.width) univ.elemList f
+    -- An application to members of the universes is a member of the universe of the result sort.
+    let closure ← lambdaBoundedTelescope memListClosure (2 * arity) fun binders proof => do
+      let xs := Array.ofFn (n := arity) fun i => binders[2 * i.val]!
+      mkLambdaFVars binders (liftMem (mkAppN f xs) proof)
+    decodeThm :=
+      mkApp7 decodeThm univ.type (toExpr univ.width) univ.elemList univ.elemListLt univ.default f
+        closure
+    imageThm := mkApp5 imageThm univ.type (toExpr univ.width) univ.elemList f closure
+    return fun encodeArg e => do
+      let args := e.getAppArgs
+      guard <| args.size == arity
+      let argEncs ← args.mapM encodeArg
+      let mut decodeProof := decodeThm
+      for arg in args, argEnc in argEncs, sort in funInfo.argumentSorts do
+        guard <| argEnc.sort == sort
+        decodeProof := mkApp4 decodeProof arg argEnc.bv argEnc.decodeProof argEnc.imageProof
+      let bvs := argEncs.map (·.bv)
+      return {
+        sort := funInfo.resultSort
+        bv := mkAppN bvFun bvs
+        decodeProof
+        imageProof := mkAppN imageThm (bvs ++ argEncs.map (·.imageProof))
+      }
+  return { list, length, lengthProof, heads := #[f], mkMem, encodeTemplate }
 
 /--
 This function compiles an array of segment descriptors into a full BitVec sort information.
@@ -348,18 +542,22 @@ def mkUniverse (info : SortInfo) (descrs : Array SegmentDescr) : Sym.SymM BvSort
     let liftMemProof := mkLambda `x .default info.type <| mkLambda `h .default htype liftMemProof
     for head in descr.heads do
       segmentIdx := segmentIdx.insert head segments.size
-    let encode := descr.encodeTemplate univ fun x mem => liftMemProof.beta #[x, mem]
+    let encode ← descr.encodeTemplate univ fun x mem => liftMemProof.beta #[x, mem]
     segments := segments.push { descr with liftMemProof, liftIdxProof, encode }
   return { univ with segments, segmentIdx }
-where
-  natRefl (n : Nat) : Expr :=
-    mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) (toExpr n)
 
-def translateSorts (sorts : Std.HashMap SortId SortInfo) :
+def translateSorts (sorts : Std.HashMap SortId SortInfo) (funs : Std.HashMap Expr FunInfo) :
     Sym.SymM (Std.HashMap SortId BvSortInfo) := do
+  let mut funsInto : Std.HashMap SortId (Array (Expr × FunInfo)) := {}
+  for (f, info) in funs do
+    funsInto := funsInto.alter info.resultSort fun prev => some ((prev.getD #[]).push (f, info))
   let mut bvSortInfo := Std.HashMap.emptyWithCapacity sorts.size
-  for (sortId, sortInfo) in sorts do
-    let descrs := #[← SegmentDescr.ofConstants sortId sortInfo]
+  for sortId in stratifiedOrder sorts funs do
+    let sortInfo := sorts[sortId]!
+    let mut descrs := #[]
+    descrs := descrs.push <| ← SegmentDescr.ofConstants sortId sortInfo
+    for (f, info) in (funsInto.getD sortId #[]).qsort (·.1.lt ·.1) do
+      descrs := descrs.push (← SegmentDescr.ofFun f info bvSortInfo sortInfo)
     bvSortInfo := bvSortInfo.insert sortId (← mkUniverse sortInfo descrs)
   return bvSortInfo
 
@@ -427,21 +625,22 @@ def mkSymBreakFacts (sorts : Std.HashMap SortId SortInfo)
 
 public def epr2BitVec (problem : EprProblem) (g : MVarId)
     (symBreak : Elab.Tactic.BVDecide.EprSymBreak) : Sym.SymM EprBvProblem := g.withContext do
-  let sortInfo ← translateSorts problem.sortInfo
+  let sortInfo ← translateSorts problem.sortInfo problem.funInfo
   let symBreakFacts ← mkSymBreakFacts problem.sortInfo sortInfo symBreak
   let predInfo ← translatePreds problem.predInfo sortInfo
-  TranslateExprM.run { predInfo, sortInfo, sortMap := problem.sortMap } do
+  TranslateExprM.run { predInfo, sortInfo, funInfo := problem.funInfo, sortMap := problem.sortMap } do
     let groundFacts ← problem.groundFacts.mapM translateGround
     let quantifiedFacts ← problem.quantifiedFacts.mapM translateQuantified
     -- The quantifier check needs at least one element of every sort.
     for (sort, info) in sortInfo do
       unless (← get).introduced.contains sort do
-        TranslateExprM.introduce sort info.default
+        TranslateExprM.introduceConst sort info.default
     return {
       sortInfo := sortInfo,
       sortMap := problem.sortMap
       predInfo := predInfo
-      groundFacts := groundFacts ++ symBreakFacts
+      funInfo := problem.funInfo
+      groundFacts := groundFacts ++ symBreakFacts ++ (← get).constraints
       quantifiedFacts := quantifiedFacts
       introduced := (← get).introduced
     }

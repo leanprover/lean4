@@ -10,20 +10,21 @@ section Traces
 
 set_option trace.Meta.Tactic.bv.epr.instSets true
 
--- Variables of different quantifiers are merged through the predicate positions they share.
+-- Variables of different quantifiers are merged through the predicate positions they share. The
+-- ground `b` below a quantifier enters the class before the ground facts are added.
 /--
 trace: [Meta.Tactic.bv.epr.instSets] ✅️ Instantiation set analysis
   [Meta.Tactic.bv.epr.instSets] quantifier 0 variable 0: class 0
   [Meta.Tactic.bv.epr.instSets] quantifier 1 variable 0: class 0
   [Meta.Tactic.bv.epr.instSets] projection p 0: class 0
   [Meta.Tactic.bv.epr.instSets] projection q 0: class 0
-  [Meta.Tactic.bv.epr.instSets] class 0: terms [a, b], exceptions [], avoid []
+  [Meta.Tactic.bv.epr.instSets] class 0: terms [b, a], exceptions [], avoid []
 [Meta.Tactic.bv.epr.instSets] ✅️ Instantiation sets
-  [Meta.Tactic.bv.epr.instSets] class 0: [a, b]
+  [Meta.Tactic.bv.epr.instSets] class 0: [b, a]
 [Meta.Tactic.bv.epr.instSets] ✅️ Instantiation sets
-  [Meta.Tactic.bv.epr.instSets] class 0: [a, b]
+  [Meta.Tactic.bv.epr.instSets] class 0: [b, a]
 [Meta.Tactic.bv.epr.instSets] ✅️ Instantiation sets
-  [Meta.Tactic.bv.epr.instSets] class 0: [a, b]
+  [Meta.Tactic.bv.epr.instSets] class 0: [b, a]
 -/
 #guard_msgs in
 example (α : Type) (a b _c : α) (p q : α → Prop) (h1 : ∀ x, p x → q x) (h2 : ∀ x, q x → p b)
@@ -65,6 +66,25 @@ trace: [Meta.Tactic.bv.epr.instSets] ✅️ Instantiation set analysis
 #guard_msgs in
 example (α : Type) (a b : α) (r s : α → Prop) (h1 : ∀ x y, x = y ∨ r x ∨ s y) (h2 : ¬r a)
     (h3 : ¬s a) : False := by
+  bv_decide +epr +uf
+
+-- `y` below `f` shares its class with the position of `f`, which receives the argument of the
+-- ground `f a`. `x = f y` does not restrict `x`, which only gets the class of the position of `P`.
+/--
+trace: [Meta.Tactic.bv.epr.instSets] ✅️ Instantiation set analysis
+  [Meta.Tactic.bv.epr.instSets] quantifier 0 variable 0: class 0
+  [Meta.Tactic.bv.epr.instSets] quantifier 0 variable 1: class 1
+  [Meta.Tactic.bv.epr.instSets] projection f 0: class 1
+  [Meta.Tactic.bv.epr.instSets] projection P 0: class 0
+  [Meta.Tactic.bv.epr.instSets] class 0: terms [f a], exceptions [], avoid []
+  [Meta.Tactic.bv.epr.instSets] class 1: terms [a], exceptions [], avoid []
+[Meta.Tactic.bv.epr.instSets] ✅️ Instantiation sets
+  [Meta.Tactic.bv.epr.instSets] class 0: [f a]
+  [Meta.Tactic.bv.epr.instSets] class 1: [a]
+-/
+#guard_msgs in
+example (α β : Type) (a : α) (_b : β) (f : α → β) (P : β → Prop) (h1 : ∀ x y, x ≠ f y ∨ P x)
+    (h2 : ¬P (f a)) : False := by
   bv_decide +epr +uf
 
 end Traces

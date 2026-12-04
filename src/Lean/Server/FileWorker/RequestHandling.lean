@@ -380,31 +380,71 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
   let text := doc.meta.text
   mapTaskCostly (waitCmdStxs doc.initSnap).asServerTask fun stxs => do
     let (_, ranges) ← StateT.run (addRanges text [] stxs.toList) #[]
-    let trees ← IO.wait (waitPartialInfoTrees doc.initSnap)
-    let (_, proofRanges) ← StateT.run (s := #[]) do
-      for cmdTrees in trees do
+    let cmds ← IO.wait (waitPartialInfoTrees doc.initSnap)
+    let (_, valueRanges) ← StateT.run (s := #[]) do
+      for (_, cmdTrees) in cmds do
         RequestM.checkCancelled
         for tree in cmdTrees do
-          addProofRanges text tree
+          addValueRanges text tree
     -- VS Code keeps only one of multiple folding ranges with the same start line, so we prefer
-    -- the proof over the region of its declaration
-    let proofStartLines : Std.HashSet Nat :=
-      proofRanges.foldl (init := {}) (·.insert ·.startLine)
-    return ranges.filter (!proofStartLines.contains ·.startLine) ++ proofRanges
+    -- the value over the region of its declaration, and a run of private commands over both
+    let ranges := ranges.filter (!(startLines valueRanges).contains ·.startLine) ++ valueRanges
+    let (_, runRanges) ← StateT.run (addPrivateRunRanges text cmds) #[]
+    return ranges.filter (!(startLines runRanges).contains ·.startLine) ++ runRanges
   where
     /-- Waits for the syntax of the header and of all commands. -/
     waitCmdStxs (initSnap : Language.Lean.InitialSnapshot) : Task (Array Syntax) :=
       mapCmdSnaps initSnap (.pure ·.stx) |>.map (sync := true) (#[initSnap.stx] ++ ·)
 
     /--
-    Waits for the info trees of all commands. The info trees are partial: they contain holes for
-    asynchronous elaboration, for example of proofs, and we do not wait for these holes.
-    `DeclValueInfo` nodes are outside of the holes.
+    Waits for the syntax and the info trees of all commands. The info trees are partial: they
+    contain holes for asynchronous elaboration, for example of proofs, and we do not wait for these
+    holes. `DeclInfo` nodes are outside of the holes.
     -/
     waitPartialInfoTrees (initSnap : Language.Lean.InitialSnapshot) :
-        Task (Array (PersistentArray Elab.InfoTree)) :=
+        Task (Array (Syntax × PersistentArray Elab.InfoTree)) :=
       mapCmdSnaps initSnap fun cmdParsed =>
-        cmdParsed.elabSnap.resultSnap.task.map (sync := true) (·.cmdState.infoState.trees)
+        cmdParsed.elabSnap.resultSnap.task.map (sync := true)
+          ((cmdParsed.stx, ·.cmdState.infoState.trees))
+
+    startLines (ranges : Array FoldingRange) : Std.HashSet Nat :=
+      ranges.foldl (init := {}) (·.insert ·.startLine)
+
+    /-- Whether `stx` is a command such as `#eval`, possibly after `set_option ... in`. -/
+    isHashCommand (stx : Syntax) : Bool :=
+      if stx.isOfKind ``Parser.Command.in then
+        isHashCommand stx[2]
+      else match stx.getHead? with
+        | some (.atom _ val) => val.startsWith "#"
+        | _ => false
+
+    /--
+    Whether importers of the module cannot see the effects of the command with syntax `stx` and the
+    info trees `trees`: either all declarations of the command are private, or the command has
+    no declarations and is a command such as `#eval`.
+    -/
+    isPrivateCmd (stx : Syntax) (trees : PersistentArray Elab.InfoTree) : Bool :=
+      let decls := trees.foldl (init := #[]) fun decls tree =>
+        tree.foldInfo (init := decls) fun _ info decls =>
+          match info with
+          | .ofCustomInfo { value, .. } => (value.get? Elab.Term.DeclInfo).elim decls decls.push
+          | _ => decls
+      if decls.isEmpty then isHashCommand stx else decls.all (!·.isPublic)
+
+    /-- Adds a folding range of kind `private` for each maximal run of private commands. -/
+    addPrivateRunRanges (text : FileMap) (cmds : Array (Syntax × PersistentArray Elab.InfoTree)) :
+        StateT (Array FoldingRange) RequestM Unit := do
+      let mut run? : Option (String.Pos.Raw × String.Pos.Raw) := none
+      for (stx, trees) in cmds do
+        RequestM.checkCancelled
+        if isPrivateCmd stx trees then
+          if let (some start, some stop) := (stx.getPos?, stx.getTailPos?) then
+            run? := some (run?.map (·.1) |>.getD start, stop)
+        else if let some (start, stop) := run? then
+          addRange text FoldingRangeKind.«private» (some start) (some stop)
+          run? := none
+      if let some (start, stop) := run? then
+        addRange text FoldingRangeKind.«private» (some start) (some stop)
 
     /-- Waits for the snapshots of all commands and for the result of `f` on each of them. -/
     mapCmdSnaps {β : Type} (initSnap : Language.Lean.InitialSnapshot)
@@ -484,14 +524,24 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
       | _ =>
         addRangeFromSyntax text FoldingRangeKind.region stx
 
-    addProofRanges (text : FileMap) (tree : Elab.InfoTree) : StateT (Array FoldingRange) RequestM Unit :=
+    /--
+    Adds a folding range of kind `proof` for each proof, and a folding range of kind `private` for
+    each value of a public declaration that importers of the module cannot see.
+    -/
+    addValueRanges (text : FileMap) (tree : Elab.InfoTree) : StateT (Array FoldingRange) RequestM Unit :=
       tree.foldInfoM (init := ()) fun _ info _ => do
-        let .ofCustomInfo { stx, value } := info | return
-        let some { headerRef, isProof := true, .. } := value.get? Elab.Term.DeclValueInfo | return
-        -- Starting at the end of the header lets folding hide the full proof, even if it starts
+        let .ofCustomInfo { value, .. } := info | return
+        let some decl := value.get? Elab.Term.DeclInfo | return
+        let some valueRef := decl.valueRef? | return
+        let kind? : Option FoldingRangeKind :=
+          if decl.isProof then some .proof
+          else if decl.isPublic && !decl.isExposed then some .private
+          else none
+        let some kind := kind? | return
+        -- Starting at the end of the header lets folding hide the full value, even if it starts
         -- on a new line
-        addRange text FoldingRangeKind.proof (headerRef.getTailPos? (canonicalOnly := true))
-          (stx.getTailPos? (canonicalOnly := true))
+        addRange text kind (decl.headerRef.getTailPos? (canonicalOnly := true))
+          (valueRef.getTailPos? (canonicalOnly := true))
 
     addRangeFromSyntax (text : FileMap) kind stx := addRange text kind stx.getPos? stx.getTailPos?
 

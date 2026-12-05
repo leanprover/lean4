@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.KeyedDeclsAttribute
+public import Lean.Elab.SyntaxTemplate
 public import Lean.PrettyPrinter.Delaborator.TopDownAnalyze
 import Lean.Elab.InfoTree.Main
 import Lean.ExtraModUses
@@ -490,6 +491,9 @@ unsafe builtin_initialize appUnexpanderAttribute : KeyedDeclsAttribute Unexpande
     name  := `app_unexpander,
     descr := "Register an unexpander for applications of a given constant.",
     valueTypeName := `Lean.PrettyPrinter.Unexpander
+    valueOfDecl? := fun env declName => do
+      let rule ← Elab.notationRuleExt.find? env declName
+      rule.unexpand (← rule.unexpandArgs?)
     evalKey := fun _ stx => do
       let idStx ← Attribute.Builtin.getIdent stx
       let id ← Elab.realizeGlobalConstNoOverloadWithInfo idStx

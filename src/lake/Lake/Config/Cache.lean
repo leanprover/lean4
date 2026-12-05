@@ -629,15 +629,16 @@ public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) :
       error (artifactReadFailed tmpPath e)
 
 /--
-The `curl` arguments that make the bucket reject an upload of an object that it already holds.
+The `curl` arguments that make the bucket reject an upload of an object that already exists in
+the bucket.
 The bucket answers such an upload with status 412 (Precondition Failed) or 409 (Conflict).
 -/
 def noOverwriteArgs : Array String :=
   #["-H", "If-None-Match: *"]
 
 /--
-Whether the status of an upload with `noOverwriteArgs` shows that the bucket
-already holds the object.
+Whether the status of an upload with `noOverwriteArgs` shows that the object already exists in
+the bucket.
 -/
 def isAlreadyStored (code : Nat) : Bool :=
   code == 412 || code == 409
@@ -645,7 +646,7 @@ def isAlreadyStored (code : Nat) : Bool :=
 /--
 Uploads a file to an online bucket using the Amazon S3 protocol.
 
-With `overwrite := false`, the function does not replace a file that the bucket already holds.
+With `overwrite := false`, the function does not replace a file that already exists in the bucket.
 -/
 def uploadS3
   (file : FilePath) (contentType : String) (url : String) (key : String) (overwrite := true)
@@ -845,7 +846,8 @@ public def downloadArtifact
 /--
 Uploads an artifact to the cache service.
 
-With `overwrite := false`, the function does not replace an artifact that the bucket already holds.
+With `overwrite := false`, the function does not replace an artifact that already exists in the
+bucket.
 -/
 public def uploadArtifact
   (contentHash : Hash) (art : FilePath) (service : CacheService) (scope : CacheServiceScope)
@@ -906,7 +908,7 @@ structure TransferConfig where
   remoteCaption : String
   infos : Array TransferInfo
   key : String := ""
-  /-- Whether an upload replaces an artifact that the bucket already holds. -/
+  /-- Whether an upload replaces an artifact that already exists in the bucket. -/
   overwrite : Bool := true
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
@@ -1271,7 +1273,8 @@ public def downloadOutputArtifacts
 /--
 Uploads artifacts to the cache service in one batch.
 
-With `overwrite := false`, the function does not replace any artifact that the bucket already holds.
+With `overwrite := false`, the function does not replace any artifact that already exists in the
+bucket.
 -/
 public def uploadArtifacts
   (descrs : Vector ArtifactDescr n) (paths : Vector FilePath n)

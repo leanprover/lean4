@@ -745,7 +745,7 @@ OPTIONS:
   --repo=<github-repo>            scope w/ repository + toolchain & platform
   --toolchain=<name>              without --scope, sets the toolchain
   --platform=<target-triple>      without --scope, sets the platform
-  --force-overwrite               replace artifacts the bucket already holds
+  --force-overwrite               replace artifacts already in the bucket
 
 Uploads the input-to-output mappings contained in the specified file along
 with the corresponding output artifacts to a remote cache. The cache service
@@ -767,7 +767,7 @@ Lake will use the specified scope verbatim.
 Artifacts are uploaded to the artifact endpoint with a file name derived
 from their Lake content hash and, in a multi-package cache, prefixed by
 the repository or scope. Unless `--force-overwrite` is specified, Lake does
-not replace any artifact that the bucket already holds.
+not replace any artifact that already exists in the bucket.
 The mappings file is uploaded to the revision endpoint with a file name derived
 from the package's current Git revision (and prefixed by the full scope), and
 replaces any existing file. As such, the command will warn if the work tree
@@ -842,7 +842,7 @@ OPTIONS:
   --repo=<github-repo>            scope w/ repository + toolchain & platform
   --toolchain=<name>              without --scope, set the toolchain
   --platform=<target-triple>      without --scope, set the platform
-  --force-overwrite               replace artifacts the bucket already holds
+  --force-overwrite               replace artifacts already in the bucket
 
 Works like `lake cache put` but uploads outputs from the staging directory
 instead of the Lake cache.

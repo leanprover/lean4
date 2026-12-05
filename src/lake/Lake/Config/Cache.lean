@@ -646,7 +646,7 @@ def isAlreadyStored (code : Nat) : Bool :=
 /--
 Uploads a file to an online bucket using the Amazon S3 protocol.
 
-With `overwrite := false`, the function does not replace a file that already exists in the bucket.
+With `overwrite := false`, the function does not overwrite a file that already exists in the bucket.
 -/
 def uploadS3
   (file : FilePath) (contentType : String) (url : String) (key : String) (overwrite := true)
@@ -846,7 +846,7 @@ public def downloadArtifact
 /--
 Uploads an artifact to the cache service.
 
-With `overwrite := false`, the function does not replace an artifact that already exists in the
+With `overwrite := false`, the function does not overwrite an artifact that already exists in the
 bucket.
 -/
 public def uploadArtifact
@@ -908,7 +908,7 @@ structure TransferConfig where
   remoteCaption : String
   infos : Array TransferInfo
   key : String := ""
-  /-- Whether an upload replaces an artifact that already exists in the bucket. -/
+  /-- Whether an upload overwrites an artifact that already exists in the bucket. -/
   overwrite : Bool := true
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
@@ -1273,7 +1273,7 @@ public def downloadOutputArtifacts
 /--
 Uploads artifacts to the cache service in one batch.
 
-With `overwrite := false`, the function does not replace any artifact that already exists in the
+With `overwrite := false`, the function does not overwrite any artifact that already exists in the
 bucket.
 -/
 public def uploadArtifacts

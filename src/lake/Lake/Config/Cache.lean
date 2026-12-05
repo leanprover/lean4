@@ -635,14 +635,17 @@ The bucket answers such an upload with status 412 (Precondition Failed) or 409 (
 def noOverwriteArgs : Array String :=
   #["-H", "If-None-Match: *"]
 
-/-- Whether the status of an upload with `noOverwriteArgs` shows that the bucket holds the object. -/
+/--
+Whether the status of an upload with `noOverwriteArgs` shows that the bucket
+already holds the object.
+-/
 def isAlreadyStored (code : Nat) : Bool :=
   code == 412 || code == 409
 
 /--
 Uploads a file to an online bucket using the Amazon S3 protocol.
 
-With `overwrite := false`, the upload skips a file that the bucket already holds.
+With `overwrite := false`, the function does not replace a file that the bucket already holds.
 -/
 def uploadS3
   (file : FilePath) (contentType : String) (url : String) (key : String) (overwrite := true)
@@ -664,7 +667,7 @@ def uploadS3
       | .ok none => error s!"curl's JSON output did not contain a response code; JSON received:\n{out.stderr}"
       | .error e => error s!"curl's JSON output contained an invalid JSON response code: {e}; JSON received:\n{out.stderr}"
     if !overwrite && isAlreadyStored code then
-      logInfo s!"remote file already exists (status code: {code}); upload skipped"
+      logInfo s!"remote file already exists; upload skipped (status code: {code})"
     else unless code == 200 do
       error s!"failed to upload artifact, error {code}; received:\n{out.stdout}"
   | .error e =>
@@ -839,15 +842,21 @@ public def downloadArtifact
     \n  remote URL: {url}"
   downloadArtifactCore descr.hash url path
 
+/--
+Uploads an artifact to the cache service.
+
+With `overwrite := false`, the function does not replace an artifact that the bucket already holds.
+-/
 public def uploadArtifact
   (contentHash : Hash) (art : FilePath) (service : CacheService) (scope : CacheServiceScope)
+  (overwrite := false)
 : LoggerIO Unit := do
   let url := service.s3ArtifactUrl contentHash scope
   let caption := Internal.remoteCaption service scope
   logInfo s!"{caption}uploading artifact {contentHash}\
     \n  local path: {art}\
     \n  remote URL: {url}"
-  uploadS3 art artifactContentType url service.impl.key (overwrite := false)
+  uploadS3 art artifactContentType url service.impl.key overwrite
 
 /-! ## Multi-Artifact Transfer -/
 
@@ -897,6 +906,8 @@ structure TransferConfig where
   remoteCaption : String
   infos : Array TransferInfo
   key : String := ""
+  /-- Whether an upload replaces an artifact that the bucket already holds. -/
+  overwrite : Bool := true
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
 
@@ -954,7 +965,7 @@ partial def monitorTransfer
           | .ok code@201 =>
             handleTransfer i info code out line
           | .ok code =>
-            if cfg.kind == .put && isAlreadyStored code then
+            if cfg.kind == .put && !cfg.overwrite && isAlreadyStored code then
               handleAlreadyStored i info code
             else
               handleFailure i info (retryableStatus (.ok code)) (.ok code) out line
@@ -1035,8 +1046,8 @@ where
         \n  remote URL: {url}"
       recordSuccess i
   handleAlreadyStored i info code : StateT TransferState LoggerIO Unit := do
-    logInfo s!"{cfg.remoteCaption}remote artifact {info.hash} already exists \
-      (status code: {code}); upload skipped\
+    logInfo s!"{cfg.remoteCaption}remote artifact {info.hash} already exists; \
+      upload skipped (status code: {code})\
       \n  local path: {info.path}\
       \n  remote URL: {info.url}"
     recordSuccess i
@@ -1093,7 +1104,7 @@ def runTransferAttempt
       return #[
         "-Z", "-X", "PUT", "-L",
         "-H", s!"Content-Type: {artifactContentType}"
-      ] ++ noOverwriteArgs ++ #[
+      ] ++ (if cfg.overwrite then #[] else noOverwriteArgs) ++ #[
         "--aws-sigv4", "aws:amz:auto:s3", "--user", cfg.key,
         "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
       ]
@@ -1257,9 +1268,14 @@ public def downloadOutputArtifacts
   let descrs ← map.collectOutputDescrs
   service.downloadArtifacts descrs cache remoteScope force
 
+/--
+Uploads artifacts to the cache service in one batch.
+
+With `overwrite := false`, the function does not replace any artifact that the bucket already holds.
+-/
 public def uploadArtifacts
   (descrs : Vector ArtifactDescr n) (paths : Vector FilePath n)
-  (service : CacheService) (scope : CacheServiceScope)
+  (service : CacheService) (scope : CacheServiceScope) (overwrite := false)
 : LoggerIO Unit := do
   if n = 0 then
     logWarning "no artifacts to upload"
@@ -1269,7 +1285,7 @@ public def uploadArtifacts
     let url := service.artifactUrl hash scope
     return s.addIfNew url hash paths[i]
   let remoteCaption := Internal.remoteCaption service scope
-  transferArtifacts {remoteCaption, infos, kind := .put, key := service.impl.key}
+  transferArtifacts {remoteCaption, infos, kind := .put, key := service.impl.key, overwrite}
 
 /-! ### Output Transfer -/
 

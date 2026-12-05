@@ -784,12 +784,12 @@ def computePackageRev (pkgDir : FilePath) : CliStateM String := do
 def putCore
   (rev : GitRev)  (outputs : FilePath) (artDir : FilePath)
   (service : CacheService) (scope : CacheServiceScope)
-  (platform := CachePlatform.none) (toolchain := CacheToolchain.none)
+  (platform := CachePlatform.none) (toolchain := CacheToolchain.none) (overwrite := false)
 : LoggerIO Unit := do
   let map ← CacheMap.load outputs
   let descrs ← map.collectOutputDescrs
   let paths ← computeArtifactPaths descrs
-  service.uploadArtifacts ⟨descrs, rfl⟩ paths scope
+  service.uploadArtifacts ⟨descrs, rfl⟩ paths scope overwrite
   -- Mappings are uploaded after artifacts to allow downloads to assume that
   -- if the mappings exist, the artifacts should also exist
   service.uploadRevisionOutputs rev outputs scope platform toolchain
@@ -821,6 +821,7 @@ protected def put : CliM PUnit := do
   let scope ← validateScope service opts.scope?
   let rev ← computePackageRev pkg.dir
   putCore rev file ws.lakeCache.artifactDir service scope platform toolchain
+    (overwrite := opts.overwrite?.getD false)
 
 protected def add : CliM PUnit := do
   processOptions lakeOption
@@ -949,6 +950,7 @@ protected def putStaged : CliM PUnit := do
   let scope ← validateScope service opts.scope?
   let outputsFile := stagingDir / stagingOutputsFile
   putCore rev outputsFile stagingDir service scope platform toolchain
+    (overwrite := opts.overwrite?.getD false)
 
 protected def services : CliM PUnit := do
   processOptions lakeOption

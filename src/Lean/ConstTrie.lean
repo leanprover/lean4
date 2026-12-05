@@ -125,6 +125,11 @@ public def find? (t : ConstTrie α) (n : Name) : Option α :=
   let path := prefixesOf n
   t.findAux path path.size
 
+/-- The value of `n` in the first of the given trees that contains it. -/
+public def findFirst? (trees : Array (Nat × ConstTrie α)) (n : Name) : Option α :=
+  let path := prefixesOf n
+  trees.findSome? fun (_, t) => t.findAux path path.size
+
 public def foldlM [Monad m] (t : ConstTrie α) (f : σ → Name → α → m σ) (init : σ) :
     m σ := do
   match t with
@@ -222,10 +227,12 @@ public inductive ImportedTree (α : Type) where
   -/
   | merged (key : Name) (entry? : Option (α × Nat)) (children : Array (ImportedTree α))
   /--
-  Like `merged`, but with the children computed on first access from the candidate subtrees
-  sharing the prefix, one level at a time (see `ImportedConsts.mergeModuleTreesLazy`).
+  Like `merged`, but with the children computed on first access from `cands`, the subtrees sharing
+  the prefix with their module indices, one level at a time (see
+  `ImportedConsts.mergeModuleTreesLazy`).
   -/
-  | lazy (key : Name) (entry? : Option (α × Nat)) (children : Thunk (Array (ImportedTree α)))
+  | lazy (key : Name) (entry? : Option (α × Nat)) (cands : Array (Nat × ConstTrie α))
+    (children : Thunk (Array (ImportedTree α)))
 
 public instance : Inhabited (ImportedTree α) := ⟨.merged .anonymous none #[]⟩
 
@@ -250,7 +257,7 @@ def key : ImportedTree α → Name
 /-- Walks from `t`, the node for `path[i]` (or the root for `i = path.size`), to `path[0]`. -/
 def findValAux : ImportedTree α → Array Name → Nat → Option α
   | .mod _ tr, path, i => tr.findAux path i
-  | .lazy _ e? children, path, i =>
+  | .lazy _ e? _ children, path, i =>
     if _ : i = 0 then
       e?.map (·.1)
     else
@@ -271,7 +278,7 @@ decreasing_by all_goals omega
 def findEntryAux : ImportedTree α → Array Name → Nat → Option (α × Nat)
   | .mod modIdx tr, path, i =>
     (tr.findAux path i).map (·, modIdx)
-  | .lazy _ e? children, path, i =>
+  | .lazy _ e? _ children, path, i =>
     if _ : i = 0 then
       e?
     else
@@ -399,6 +406,99 @@ theorem GroupsOk.push {cands : Array (Nat × ConstTrie α)}
       Nat.lt_add_one, List.mem_toArray, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq, hx, and_self]
 
+/-- A child of one of the candidate nodes; see `IsCandChild`. -/
+abbrev CandChild (cands : Array (Nat × ConstTrie α)) := {c : ConstTrie α // IsCandChild cands c}
+
+/-- The bucket of a key hash in `sortCandChildren`: its top bits. -/
+@[inline] def hashBucket (hash shift : UInt64) : Nat :=
+  (hash >>> shift).toNat
+
+def firstCandChild? (cands : Array (Nat × ConstTrie α)) (k : Nat) : Option (CandChild cands) :=
+  if h : k < cands.size then
+    if h' : 0 < cands[k].2.children.size then
+      some ⟨cands[k].2.children[0], cands[k], Array.getElem_mem h, Array.getElem_mem h'⟩
+    else
+      firstCandChild? cands (k + 1)
+  else
+    none
+termination_by cands.size - k
+
+/-- Replaces each element from index `j` on by the sum of `acc` and the elements up to it. -/
+def prefixSums (a : Array Nat) (j acc : Nat) : Array Nat :=
+  if h : j < a.size then
+    let acc := acc + a[j]
+    prefixSums (a.set j acc) (j + 1) acc
+  else
+    a
+termination_by a.size - j
+decreasing_by simp only [Array.size_set]; omega
+
+/-- Moves the children of `p` from index `j` on to the next free position of their bucket. -/
+def placeChildren (cands : Array (Nat × ConstTrie α)) (shift : UInt64) (p : Nat × ConstTrie α)
+    (hp : p ∈ cands) (j : Nat) (pos idxs : Array Nat) (cs : Array (CandChild cands)) :
+    Array Nat × Array Nat × Array (CandChild cands) :=
+  if h : j < p.2.children.size then
+    let c := p.2.children[j]
+    let b := hashBucket c.key.hash shift
+    let dst := pos[b]!
+    placeChildren cands shift p hp (j + 1) (pos.set! b (dst + 1)) (idxs.set! dst p.1)
+      (cs.set! dst ⟨c, p, hp, Array.getElem_mem h⟩)
+  else
+    (pos, idxs, cs)
+termination_by p.2.children.size - j
+
+def placeCandChildren (cands : Array (Nat × ConstTrie α)) (shift : UInt64) (k : Nat)
+    (pos idxs : Array Nat) (cs : Array (CandChild cands)) : Array Nat × Array (CandChild cands) :=
+  if h : k < cands.size then
+    let (pos, idxs, cs) := placeChildren cands shift cands[k] (Array.getElem_mem h) 0 pos idxs cs
+    placeCandChildren cands shift (k + 1) pos idxs cs
+  else
+    (idxs, cs)
+termination_by cands.size - k
+
+/-- Swaps the element at index `k` down past the preceding elements with a greater key hash. -/
+def swapDown {cands : Array (Nat × ConstTrie α)} (idxs : Array Nat)
+    (cs : Array (CandChild cands)) (k : Nat) : Array Nat × Array (CandChild cands) :=
+  if h : 0 < k ∧ k < cs.size then
+    if cs[k].1.key.hash < cs[k - 1].1.key.hash then
+      swapDown (idxs.swapIfInBounds (k - 1) k) (cs.swap (k - 1) k) (k - 1)
+    else
+      (idxs, cs)
+  else
+    (idxs, cs)
+termination_by k
+decreasing_by omega
+
+/-- Stable insertion sort by key hash of the elements from index `j` on, below index `n`. -/
+def insertionPass {cands : Array (Nat × ConstTrie α)} (n : Nat) (idxs : Array Nat)
+    (cs : Array (CandChild cands)) (j : Nat) : Array Nat × Array (CandChild cands) :=
+  if _ : j < n then
+    let (idxs, cs) := swapDown idxs cs j
+    insertionPass n idxs cs (j + 1)
+  else
+    (idxs, cs)
+termination_by n - j
+
+/--
+The children of `cands` in key hash order, children with equal hashes in module order, together
+with their module indices. The children are distributed in module order over about as many buckets
+as there are children by the top bits of their hashes, which leaves little work for the final
+insertion sort.
+-/
+def sortCandChildren (cands : Array (Nat × ConstTrie α)) : Array Nat × Array (CandChild cands) :=
+  match firstCandChild? cands 0 with
+  | none => (#[], #[])
+  | some c₀ =>
+    let total := cands.foldl (fun n p => n + p.2.children.size) 0
+    let bits := max 1 total.log2
+    let shift := (64 - bits).toUInt64
+    let counts := cands.foldl (init := Array.replicate ((1 <<< bits) + 1) 0) fun counts p =>
+      p.2.children.foldl (init := counts) fun counts c =>
+        counts.modify (hashBucket c.key.hash shift + 1) (· + 1)
+    let (idxs, cs) := placeCandChildren cands shift 0 (prefixSums counts 0 0)
+      (.replicate total 0) (.replicate total c₀)
+    insertionPass total idxs cs 1
+
 /--
 Folds over the children of `cands`, the nodes of several modules for one name prefix, grouped by
 key in key hash order. `single` receives a child whose key occurs in only one of the modules,
@@ -407,33 +507,25 @@ key in key hash order. `single` receives a child whose key occurs in only one of
 @[inline] def foldChildGroups (cands : Array (Nat × ConstTrie α)) (init : σ)
     (single : σ → Nat → ConstTrie α → σ)
     (multi : σ → (g : Array (Nat × ConstTrie α)) → 0 < g.size →
-      (∀ x ∈ g, IsCandChild cands x.2) → σ) : σ := Id.run do
-  -- Flatten the candidates' children with their key hashes so that sort comparisons stay within
-  -- the flattened elements, then sort by (hash, module order).
-  let mut total := 0
-  for (_, t) in cands do
-    total := total + t.children.size
-  let mut all : Array (UInt64 × Nat × {c // IsCandChild cands c}) := .mkEmpty total
-  for h : p in cands do
-    for h' : c in p.2.children do
-      all := all.push (c.key.hash, p.1, ⟨c, p, h, h'⟩)
-  let sorted := all.qsort fun (h₁, i₁, _) (h₂, i₂, _) => h₁ < h₂ || (h₁ == h₂ && i₁ < i₂)
-  return go sorted 0 init
+      (∀ x ∈ g, IsCandChild cands x.2) → σ) : σ :=
+  let (idxs, sorted) := sortCandChildren cands
+  go idxs sorted 0 init
 where
-  @[specialize] go (sorted : Array (UInt64 × Nat × {c // IsCandChild cands c})) (idx : Nat)
-      (s : σ) : σ :=
+  @[specialize] go (idxs : Array Nat) (sorted : Array (CandChild cands)) (idx : Nat) (s : σ) : σ :=
     if h : idx < sorted.size then
-      let (hash₀, i, c) := sorted[idx]
+      let c := sorted[idx]
+      let hash₀ := c.1.key.hash
+      let i := idxs[idx]!
       let idx := idx + 1
       if h' : idx < sorted.size then
-        if sorted[idx].1 == hash₀ then
-          let ⟨(groups, idx'), hgroups, _⟩ := gather sorted hash₀ idx #[#[(i, c.1)]]
+        if sorted[idx].1.key.hash == hash₀ then
+          let ⟨(groups, idx'), hgroups, _⟩ := gather idxs sorted hash₀ idx #[#[(i, c.1)]]
             (GroupsOk.push (groups := #[]) (by simp [GroupsOk]) (i, c.1) c.2)
-          go sorted idx' (flush groups hgroups 0 s)
+          go idxs sorted idx' (flush groups hgroups 0 s)
         else
-          go sorted idx (single s i c.1)
+          go idxs sorted idx (single s i c.1)
       else
-        go sorted idx (single s i c.1)
+        go idxs sorted idx (single s i c.1)
     else
       s
   termination_by sorted.size - idx
@@ -441,17 +533,18 @@ where
   Gathers the run of children with key hash `hash₀` from `idx` on into `groups`, partitioned by
   actual key in case of hash collisions.
   -/
-  gather (sorted : Array (UInt64 × Nat × {c // IsCandChild cands c})) (hash₀ : UInt64) (idx : Nat)
+  gather (idxs : Array Nat) (sorted : Array (CandChild cands)) (hash₀ : UInt64) (idx : Nat)
       (groups : Array (Array (Nat × ConstTrie α))) (hgroups : GroupsOk cands groups) :
       {r : Array (Array (Nat × ConstTrie α)) × Nat // GroupsOk cands r.1 ∧ idx ≤ r.2} :=
     if h : idx < sorted.size then
-      if sorted[idx].1 == hash₀ then
-        let (_, i, c) := sorted[idx]
+      let c := sorted[idx]
+      if c.1.key.hash == hash₀ then
+        let i := idxs[idx]!
         let ⟨groups, hgroups⟩ : {gs // GroupsOk cands gs} :=
           match groups.findIdx? fun g => lastPartEq g[0]!.2.key c.1.key with
           | some gi => ⟨groups.modify gi (·.push (i, c.1)), hgroups.modify gi (i, c.1) c.2⟩
           | none    => ⟨groups.push #[(i, c.1)], hgroups.push (i, c.1) c.2⟩
-        let ⟨r, hr, hidx⟩ := gather sorted hash₀ (idx + 1) groups hgroups
+        let ⟨r, hr, hidx⟩ := gather idxs sorted hash₀ (idx + 1) groups hgroups
         ⟨r, hr, by omega⟩
       else
         ⟨(groups, idx), hgroups, Nat.le_refl _⟩
@@ -543,7 +636,7 @@ def mergeLazy (resolve : Array (α × Nat) → Option (α × Nat)) (key : Name)
     .mod i t
   else
     let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
-    .lazy key (if entries.size < 2 then entries[0]? else resolve entries)
+    .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
       (Thunk.mk fun _ => expandLazy cands)
 termination_by (maxSize cands, 1)
 decreasing_by exact Prod.Lex.right _ (by decide)
@@ -566,6 +659,47 @@ public def mergeModuleTreesLazy (trees : Array (Nat × ConstTrie α))
     (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) : ImportedConsts α :=
   { tree := mergeLazy resolve .anonymous trees }
 
+/--
+Restricts `t`, a node built by `mergeLazy` with the same `resolve`, to the modules satisfying `keep`.
+The result is equivalent to merging the subtrees of these modules, but shares every node of `t`
+that contains no other module, so that forcing such a node in one tree forces it in the other.
+Nodes more than `depth` levels below `t` are not shared.
+-/
+def restrictTree (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (α × Nat)) :
+    (depth : Nat) → ImportedTree α → Option (ImportedTree α)
+  | _, t@(.mod i _) => if keep i then some t else none
+  | _, t@(.merged ..) => some t
+  | depth, t@(.lazy key _ cands children) =>
+    if cands.all (keep ·.1) then
+      some t
+    else
+      let cands := cands.filter (keep ·.1)
+      if cands.isEmpty then
+        none
+      else
+        match depth with
+        | 0 => some (mergeLazy resolve key cands)
+        | depth + 1 =>
+          if cands.size = 1 then
+            some (mergeLazy resolve key cands)
+          else
+            let entries := cands.filterMap fun (i, t) => t.val?.map ((·, i))
+            some <| .lazy key (if entries.size < 2 then entries[0]? else resolve entries) cands
+              (Thunk.mk fun _ => children.get.filterMap (restrictTree keep resolve depth))
+
+/--
+Restricts `t`, a result of `mergeModuleTreesLazy` with the same `resolve`, to the modules satisfying
+`keep`. Lookups agree with `mergeModuleTreesLazy` applied to the trees of these modules, but the
+result shares every node of `t` that contains no other module, so that forcing such a node in one
+of them forces it in the other. Nodes more than `depth` levels below the root are not shared.
+-/
+public def restrictLazy (t : ImportedConsts α) (keep : Nat → Bool)
+    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) (depth : Nat := 32) :
+    ImportedConsts α :=
+  match restrictTree keep resolve depth t.tree with
+  | some tree => { tree }
+  | none => .empty
+
 end ImportedConsts
 
 namespace ImportedTree
@@ -581,7 +715,7 @@ where
   @[inline] modifyChild (n : Name) (f : ImportedTree α → ImportedTree α) :
       ImportedTree α → ImportedTree α
     | t@(.mod ..)       => t
-    | .lazy k e? cs =>
+    | .lazy k e? _ cs =>
       -- force the node so the modification is not lost on re-expansion
       modifyChild n f (.merged k e? cs.get)
     | .merged k e? cs =>
@@ -597,7 +731,7 @@ partial def foldlM [Monad m] (t : ImportedTree α) (f : σ → Name → α → m
     if let some (v, _) := e? then
       s ← f s k v
     cs.foldlM (fun s c => c.foldlM f s) s
-  | .lazy k e? children =>
+  | .lazy k e? _ children =>
     let mut s := init
     if let some (v, _) := e? then
       s ← f s k v
@@ -612,7 +746,7 @@ partial def foldlEntriesM [Monad m] (t : ImportedTree α) (f : σ → Name → �
     if let some e := e? then
       s ← f s k e
     cs.foldlM (fun s c => c.foldlEntriesM f s) s
-  | .lazy k e? children =>
+  | .lazy k e? _ children =>
     let mut s := init
     if let some e := e? then
       s ← f s k e

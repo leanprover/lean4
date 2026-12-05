@@ -54,6 +54,13 @@ def bindErased (fvarId : FVarId) : M Unit := do
 def addDecl (d : Decl) : M Unit :=
   Lean.modifyEnv fun env => declMapExt.addEntry env d
 
+/-- Returns the name of the module that declares `fn`, which is the current one if not imported. -/
+def getDeclModule (fn : Name) : M Name := do
+  let env ← getEnv
+  return match env.getModuleIdxFor? fn with
+    | some idx => env.header.moduleNames[idx]!
+    | none => env.mainModule
+
 def lowerLitValue (v : LCNF.LitValue) : LitVal × IRType :=
   match v with
   | .nat n =>
@@ -147,8 +154,8 @@ partial def lowerLet (decl : LCNF.LetDecl .impure) (k : LCNF.Code .impure) : M F
     withGetFVarValue var fun var =>
       continueLet (.sproj i offset var)
   | .ctor info args _ => continueLet (.ctor (lowerCtorInfo info) (← args.mapM lowerArg))
-  | .fap fn args => continueLet (.fap fn (← args.mapM lowerArg))
-  | .pap fn args => continueLet (.pap fn (← args.mapM lowerArg))
+  | .fap fn args => continueLet (.fap fn (← args.mapM lowerArg) (← getDeclModule fn))
+  | .pap fn args => continueLet (.pap fn (← args.mapM lowerArg) (← getDeclModule fn))
   | .fvar fvarId args =>
     withGetFVarValue fvarId fun id => do
       let irArgs ← args.mapM lowerArg

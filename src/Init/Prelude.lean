@@ -346,7 +346,7 @@ Lean by `rfl`, because both sides are the same up to definitional equality.
 @[simp] theorem id_eq (a : α) : Eq (id a) a := rfl
 
 /--
-The substitution principle for equality. If `a = b ` and `P a` holds,
+The substitution principle for equality. If `a = b` and `P a` holds,
 then `P b` also holds. We conventionally use the name `motive` for `P` here,
 so that you can specify it explicitly using e.g.
 `Eq.subst (motive := fun x => x < 5)` if it is not otherwise inferred correctly.
@@ -507,7 +507,7 @@ Lifts a function from an underlying type to a function on a quotient, requiring 
 quotient's relation.
 
 Given a relation `r : α → α → Prop` and a quotient `Quot r`, applying a function `f : α → β`
-requires a proof `a` that `f` respects `r`. In this case, `Quot.lift f a : Quot r → β` computes the
+requires a proof `h` that `f` respects `r`. In this case, `Quot.lift f h : Quot r → β` computes the
 same values as `f`.
 
 Lean's type theory includes a [definitional reduction](lean-manual://section/type-theory) from
@@ -980,10 +980,10 @@ instance [Inhabited α] : Inhabited (ULift α) where
 Lifts a type or proposition to a higher universe level.
 
 `PULift α` wraps a value of type `α`. It is a generalization of
-`PLift` that allows lifting values whose type may live in `Sort s`.
+`ULift` that allows lifting values whose type may live in `Sort s`.
 It also subsumes `PLift`.
 -/
--- The universe variable `r` is written first so that `ULift.{r} α` can be used
+-- The universe variable `r` is written first so that `PULift.{r} α` can be used
 -- when `s` can be inferred from the type of `α`.
 structure PULift.{r, s} (α : Sort s) : Sort (max s r 1) where
   /-- Wraps a value to increase its type's universe level. -/
@@ -5123,7 +5123,7 @@ end SourceInfo
 Specifies the interpretation of a `Syntax.node` value. An abbreviation for `Name`.
 
 Node kinds may be any name, and do not need to refer to declarations in the environment.
-Conventionally, however, a node's kind corresponds to the `Parser` or `ParserDesc` declaration that
+Conventionally, however, a node's kind corresponds to the `Parser` or `ParserDescr` declaration that
 produces it. There are also a number of built-in node kinds that are used by the parsing
 infrastructure, such as `nullKind` and `choiceKind`; these do not correspond to parser declarations.
 -/
@@ -5586,7 +5586,7 @@ inductive ParserDescr where
   /-- Like `node` but for trailing parsers (which start with a nonterminal).
   Assumes the lhs is already on the stack, and parses using `p`, then pops the
   stack including the lhs to create a new node with kind `kind`.
-  The precedence `prec` and `lhsPrec` are used to determine whether the parser
+  The precedences `prec` and `lhsPrec` are used to determine whether the parser
   should apply. -/
   | trailingNode (kind : SyntaxNodeKind) (prec lhsPrec : Nat) (p : ParserDescr)
   /--
@@ -5594,7 +5594,7 @@ inductive ParserDescr where
 
   The symbol is automatically included in the set of reserved tokens ("keywords").
   Keywords cannot be used as identifiers, unless the identifier is otherwise escaped.
-  For example, `"fun"` reserves `fun` as a keyword; to refer an identifier named `fun` one can write `«fun»`.
+  For example, `"fun"` reserves `fun` as a keyword; to refer to an identifier named `fun` one can write `«fun»`.
   Adding a `&` prefix prevents it from being reserved, for example `&"true"`.
 
   Whitespace before or after the atom is used as a pretty printing hint.
@@ -5624,7 +5624,7 @@ inductive ParserDescr where
   | parser (declName : Name)
   /-- Like `node`, but also declares that the body can be matched using an antiquotation
   with name `name`. For example, `def $id:declId := 1` uses an antiquotation with
-  name `declId` in the place where a `declId` is expected. -/
+  name `id` in the place where a `declId` is expected. -/
   | nodeWithAntiquot (name : String) (kind : SyntaxNodeKind) (p : ParserDescr)
   /-- A `sepBy(p, sep)` parses 0 or more occurrences of `p` separated by `sep`.
   `psep` is usually the same as `symbol sep`, but it can be overridden.
@@ -6151,8 +6151,8 @@ The `List String` in each alternative is the deduced list of projections
 (which are ambiguous with name components).
 
 Remark: it will not trigger actions associated with reserved names. Recall that Lean
-has reserved names. For example, a definition `foo` has a reserved name `foo.def` for theorem
-containing stating that `foo` is equal to its definition. The action associated with `foo.def`
+has reserved names. For example, a definition `foo` has a reserved name `foo.eq_def` for a theorem
+stating that `foo` is equal to its definition. The action associated with `foo.eq_def`
 automatically proves the theorem. At the macro level, the name is resolved, but the action is not
 executed. The actions are executed by the elaborator when converting `Syntax` into `Expr`.
 -/

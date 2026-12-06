@@ -789,15 +789,15 @@ instance [ToData α] : ToData (Id α) where
 /-!
 We must treat a recurrence as nested and thus use `partial` if it only reduces to the inductive
 under `default` transparency and not under `reducible` transparency because we are not able to use
-the recur instance in the local context directly and instead nest it inside of another instance
+the recursive instance in the local context directly and instead nest it inside of another instance
 application.
 -/
 
 set_option genSizeOf false in -- see https://github.com/leanprover/lean4/issues/9018
-inductive Thing where
-  | thing (nest : Id Thing)
+inductive NestId where
+  | thing (nest : Id NestId)
 deriving ToData
 
-/-- info: opaque instToDataThing.convert : Thing → Data -/
+/-- info: opaque instToDataNestId.convert : NestId → Data -/
 #guard_msgs in
-#print instToDataThing.convert
+#print instToDataNestId.convert

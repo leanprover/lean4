@@ -2778,9 +2778,8 @@ private def checkImportConflicts (s : ImportState) (imports : Array Import)
   let dups := ImportedConsts.collectDuplicates
     (moduleData.mapIdx fun modIdx data => (modIdx, data.constTrie?.get!)) covered
   unless dups.isEmpty do
-    let firstDecls := ImportedConsts.mergeModuleTreesLazy
+    let find? := ConstTrie.findFirst?
       (moduleData.mapIdx fun modIdx data => (modIdx, data.constTrie?.get!))
-    let find? := firstDecls.find?
     for dup in dups do
       let some (c₀, i₀) := dup.entries[0]? | continue
       let mut winner := c₀
@@ -2814,27 +2813,38 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   -- resolution cannot fail.
   checkImportConflicts s imports modules moduleData
   let privTrees := moduleData.mapIdx fun modIdx data => (modIdx, data.constTrie?.get!)
-  -- the first declaration of each name in module order, for resolving heads of declarations
-  let privFind? := (ImportedConsts.mergeModuleTreesLazy privTrees).find?
   -- The `ImportedConsts` of an environment that may be freed own their lookup caches, which are
   -- thus freed together with the import set; leaked environments use the cheaper global cache.
   let withCache {α : Type} (t : ImportedConsts α) : BaseIO (ImportedConsts α) :=
     if leakEnv then pure t else ImportedConsts.withCache t
+  -- the first declaration of a name in module order resolves heads of declarations
   let privImported ← withCache <|
-    ImportedConsts.mergeModuleTreesLazy privTrees (resolveImportedEntry privFind?)
+    ImportedConsts.mergeModuleTreesLazy privTrees
+      (resolveImportedEntry (ConstTrie.findFirst? privTrees))
   let importedExtraConsts ← withCache <|
     ImportedConsts.mergeModuleTreesLazy <|
       irData.mapIdx fun modIdx data => (modIdx, data.extraConstTrie?.get!)
-  let mut publicTrees := #[]
-  if isModule then
-    for h : modIdx in *...modules.size do
-      let mod := modules[modIdx]
-      if mod.isExported then
-        if let some data := mod.publicModule? then
-          publicTrees := publicTrees.push (modIdx, data.constTrie?.get!)
-  let publicFind? := (ImportedConsts.mergeModuleTreesLazy publicTrees).find?
-  let publicImported ← withCache <|
-    ImportedConsts.mergeModuleTreesLazy publicTrees (resolveImportedEntry publicFind?)
+  -- The public view consists of the same trees as the private one if every module with constants
+  -- is exported and none of them is also imported with `import all`, which selects its private
+  -- part for the private view. Modules without constants, such as those loaded only for their IR,
+  -- make no difference.
+  let sameViews := isModule && modules.size == privTrees.size &&
+    (modules.zip privTrees).all fun (mod, _, t) =>
+      if mod.isExported then !mod.importAll else t.children.isEmpty && t.val?.isNone
+  let publicImported ←
+    if !isModule then
+      withCache .empty
+    else if sameViews then
+      pure privImported
+    else
+      let mut publicTrees := #[]
+      for h : modIdx in *...modules.size do
+        let mod := modules[modIdx]
+        if mod.isExported then
+          if let some data := mod.publicModule? then
+            publicTrees := publicTrees.push (modIdx, data.constTrie?.get!)
+      withCache <| ImportedConsts.mergeModuleTreesLazy publicTrees
+        (resolveImportedEntry (ConstTrie.findFirst? publicTrees))
 
   let exts ← mkInitialExtensionStates
   let privateBase : Kernel.Environment := {

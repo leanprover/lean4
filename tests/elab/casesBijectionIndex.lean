@@ -161,6 +161,132 @@ example (b : Box Nat) (h : IsZero (myVal b)) : b = ⟨0⟩ := by
   cases h
   rfl
 
+/-!
+The following tests record where the inversion before `whnf` gives a different result than `whnf`
+followed by the cancellation of constructors or by the substitution of a variable.
+-/
+
+-- `whnf` would reduce both sides of `ι n✝ = ⟨m⟩` to constructor applications, and `cases` could
+-- then cancel the constructors and keep `m`. Because the inversion happens first, `cases`
+-- replaces `m` and `n` by `(ι n✝).obj`.
+structure LocQ where
+  obj : Nat
+
+def ι (n : Nat) : LocQ := ⟨n⟩
+
+inductive R : LocQ → LocQ → Prop
+  | id (n : Nat) : R (ι n) (ι n)
+
+/--
+trace: case id
+n✝ : Nat
+⊢ (ι n✝).obj = (ι n✝).obj
+-/
+#guard_msgs in
+example (m n : Nat) (r : R ⟨m⟩ ⟨n⟩) : m = n := by
+  cases r
+  trace_state
+  rfl
+
+-- `whnf` would reduce `idQ q✝` to the variable `q✝`, and `cases` could then substitute `q✝` and
+-- keep `m`. Because the inversion happens first, `cases` replaces `m` and `n` by `(idQ q✝).obj`.
+def idQ (q : LocQ) : LocQ := q
+
+inductive RId : LocQ → LocQ → Prop
+  | id (q : LocQ) : RId (idQ q) (idQ q)
+
+/--
+trace: case id
+q✝ : LocQ
+⊢ (idQ q✝).obj = (idQ q✝).obj
+-/
+#guard_msgs in
+example (m n : Nat) (r : RId ⟨m⟩ ⟨n⟩) : m = n := by
+  cases r
+  trace_state
+  rfl
+
+-- `whnf` would reduce `id x✝` to the variable `x✝`, and `cases` could then substitute `x✝` and
+-- keep `m` and `j`. Because the inversion happens first, `cases` replaces `m` by `(id x✝).val`,
+-- and with it `j`.
+inductive DepId : (b : Box Nat) → Fin b.val → Prop
+  | mk (x : Box Nat) (i : Fin x.val) : DepId (id x) i
+
+/--
+trace: case mk
+x✝ : Box Nat
+i✝ : Fin x✝.val
+⊢ ↑i✝ < (id x✝).val
+-/
+#guard_msgs in
+example (m : Nat) (j : Fin m) (h : DepId ⟨m⟩ j) : j.val < m := by
+  cases h
+  trace_state
+  exact Fin.isLt _
+
+-- `whnf` would reduce `id n✝ = b.val` to `n✝ = b.val`, and `cases` could then substitute `n✝` and
+-- after that `b := f ()`. Because the inversion happens first, `cases` substitutes
+-- `b := ⟨id n✝⟩` and cannot solve the second equation.
+inductive OfId (f : Unit → Box Nat) : Nat → Box Nat → Prop
+  | mk (n : Nat) : OfId f (id n) (f ())
+
+/--
+error: Dependent elimination failed: Failed to solve equation
+  { val := id n✝ } = f ()
+-/
+#guard_msgs in
+example (b : Box Nat) (f : Unit → Box Nat) (h : OfId f b.val b) : b = f () := by
+  cases h
+  rfl
+
+-- Because the inversion happens before `whnf`, `cases` does not reduce the other side.
+def count : Nat → Nat
+  | 0 => 0
+  | n + 1 => count n + 1
+
+inductive IsCount : Nat → Prop
+  | mk : IsCount (count 600)
+
+example (n : Nat) (h : IsCount n) : n = count 600 := by
+  cases h
+  rfl
+
+example (b : Box Nat) (h : IsCount b.val) : b = ⟨count 600⟩ := by
+  cases h
+  rfl
+
+-- If one side of the equation is a free variable, `cases` only tries to substitute that variable
+-- and does not invert the other side. Here, `cases` cannot substitute `y`, because `x` depends on
+-- it.
+structure DepCell (n : Nat) where
+  val : Nat
+
+/--
+error: Dependent elimination failed: Failed to solve equation
+  x.val = y
+-/
+#guard_msgs in
+example (y : Nat) (x : DepCell y) (p : DepCell y → Prop) (hp : p x) (h : Same y x.val) : True := by
+  cases h
+  trivial
+
+-- If the same side is not syntactically a variable, `cases` inverts.
+def idN (n : Nat) : Nat := n
+
+/--
+trace: case mk
+y : Nat
+p : DepCell y → Prop
+hp : p { val := idN y }
+⊢ True
+-/
+#guard_msgs in
+example (y : Nat) (x : DepCell y) (p : DepCell y → Prop) (hp : p x) (h : Same (idN y) x.val) :
+    True := by
+  cases h
+  trace_state
+  trivial
+
 -- The other side must not depend on the variable, also not through the types of its variables.
 -- Then `cases` tries the other side.
 structure Plain where

@@ -80,22 +80,9 @@ which has propositional type
 #guard_msgs in
 def witness : Nat := (⟨1, Nat.le_refl _⟩ : ∃ x, x ≥ 1).1
 
--- Projection to the property as well (it could contain the witness projection).
-/--
-error: Invalid projection: Cannot project a value of non-propositional type
-  Nat
-from the expression
-  h
-which has propositional type
-  ∃ x, True
----
-error: Invalid projection: Cannot project a value of non-propositional type
-  Nat
-from the expression
-  h
-which has propositional type
-  ∃ x, True
--/
+/- Projection to the property are elaborated away into recursor call.
+Though using a real projection here would be incorrect,
+the recursor translation is valid. -/
 #guard_msgs in
 theorem witness_eq (h : ∃ _ : Nat, True) : h.2 = h.2 := rfl
 

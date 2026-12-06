@@ -82,13 +82,13 @@ where
         go eType (prevs.push p) structLvls numParams ctorName recName (i+1)
     else
       let some proj ← mkProj eType structLvls numParams ctorName recName i ty | return none
+      let rType := ty.instantiate1 e
+      unless ← isProp rType do
+        throwNamedError lean.projNonPropFromProp "Invalid projection: Cannot project a value of non-propositional \
+          type{indentExpr rType}\nfrom the expression{indentExpr e}\nwhich has propositional type{indentExpr eType}"
       mkLetFVars prevs proj
 
   mkProj (eType : Expr) (structLvls : List Level) (numParams : Nat) (ctorName recName : Name) (idx : Nat) (ty : Expr): MetaM (Option Expr) := do
-    let rType := ty.instantiate1 e
-    unless ← isProp rType do
-      throwNamedError lean.projNonPropFromProp "Invalid projection: Cannot project a value of non-propositional \
-        type{indentExpr rType}\nfrom the expression{indentExpr e}\nwhich has propositional type{indentExpr eType}"
     let motive := mkLambda `e .default eType ty
     let params := eType.getAppArgs
     let minor ← forallTelescope (← instantiateTypeLevelParams (← getConstVal ctorName) structLvls) fun xs _ => do

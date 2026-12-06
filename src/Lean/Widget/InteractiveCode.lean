@@ -99,7 +99,7 @@ where
       | some i =>
         let t : SubexprInfo := {
           info? := ← some <$> WithRpcRef.mk { ctx, info := i, children := .empty }
-          subexprPos? := some n
+          subexprPos? := if SubExpr.Pos.isExtra n then none else some n
         }
         return TaggedText.tag t (← go subTt)
 

@@ -247,6 +247,14 @@ test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --serv
 # Verify a rejected outputs upload is reported
 test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --service=denyRevisions
 
+# Verify uploads send the session token in a signed header, if one is set
+LAKE_CACHE_SESSION_TOKEN=mock-token test_run cache put outputs.jsonl --scope=token --service=token
+test_exp -f "$STORE_DIR/r0/token/$REV.jsonl"
+test_artifacts "$NUM_ARTS" "$STORE_DIR/a0/token"
+test_err 'failed to upload artifact' cache put outputs.jsonl --scope=token --service=token
+LAKE_CACHE_SESSION_TOKEN= test_err 'failed to upload artifact' \
+  cache put outputs.jsonl --scope=token --service=token
+
 # Verify a workspace can be restored from the remote cache
 test_cmd rm -rf .lake/build "$CACHE_DIR"
 test_out 'downloaded artifact' cache get --scope=test --service=ok

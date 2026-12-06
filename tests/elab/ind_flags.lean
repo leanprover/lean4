@@ -759,6 +759,15 @@ good_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } 
 inductive EUnit : Type where
   | mk
 
+/- Types in a mutual block cannot eta-expand-/
+bad_inductive [(`PA, {}),(`PB, {hasEta := true })] via  [(`PA, {}),(`PB, {hasEta := false })] in
+mutual
+inductive PA where
+  | mk
+inductive PB where
+  | leaf
+end
+
 /-- Any two values of a unit-like type with `hasEta` are definitionally equal. -/
 good_def eUnitEq : ∀ (x y : EUnit), Eq x y := fun x y => unchecked (Eq.refl x)
 

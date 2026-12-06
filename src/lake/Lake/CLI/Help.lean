@@ -756,6 +756,8 @@ use the system default, or error if none is configured. See the help page of
 Files are uploaded using the AWS Signature Version 4 authentication protocol
 via `curl`. Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the `LAKE_CACHE_KEY` environment variable.
+With temporary credentials, `LAKE_CACHE_KEY` holds the temporary key, and
+the `LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
 
 Since Lake does not currently use cryptographically secure hashes for
 artifacts and outputs, uploads to a multi-package cache are prefixed with a

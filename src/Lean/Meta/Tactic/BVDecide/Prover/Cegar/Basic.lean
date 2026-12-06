@@ -67,6 +67,35 @@ public structure FunModel where
   deriving Inhabited
 
 /--
+An application of an EPR function encoding in an `EprTemplate`.
+-/
+public structure EprTemplate.FunApp where
+  /--
+  The application itself.
+  -/
+  expr : Expr
+  /--
+  The original, unencoded function.
+  -/
+  fn : Expr
+  /--
+  The reified application.
+  -/
+  atom : (w : Nat) × BVExpr w
+  /--
+  The function abstracted over its arguments, the key of the function in a `FunModel`.
+  -/
+  pattern : Expr
+  /--
+  The congruence-relevant arguments that the function is applied to.
+  -/
+  args : Array ((w : Nat) × BVExpr w)
+  /--
+  The sort of the application.
+  -/
+  sort : EPR.SortId
+
+/--
 A quantified EPR fact prepared for MBQI.
 -/
 public structure EprTemplate.Quant where
@@ -84,6 +113,10 @@ public structure EprTemplate.Quant where
   with `instConsts`, as well as the lemmas generated while reifying them.
   -/
   exprs : Array BVLogicalExpr
+  /--
+  The applications of EPR function encodings in the body of `fact` instantiated with `instConsts`.
+  -/
+  funApps : Array EprTemplate.FunApp
 
 /--
 A `Bool` predicate UF atom of an `EprTemplate`.
@@ -183,11 +216,10 @@ public structure EprState where
   template : Option Cegar.EprTemplate := none
   /--
   The elements of each sort that have been introduced into the problem so far.
-  During the first MBQI round we initialize this set with all ground values already present in the
-  initial problem. After the initialization we may update it as new instances of quantifiers are
-  added.
+  It starts out as the elements that the translation of the problem introduces. We may update it as
+  new instances of quantifiers are added.
   -/
-  introduced : Option (Std.HashMap EPR.SortId EPR.IntroducedElements) := none
+  introduced : Std.HashMap EPR.SortId EPR.IntroducedElements := {}
 
 /--
 State carried around by our theory solvers.
@@ -214,8 +246,8 @@ public structure TheoryState where
   -/
   satSolver : Cadical.Solver
 
-def TheoryState.new : BaseIO TheoryState := do
-  return { satSolver := ← Cadical.Solver.new }
+def TheoryState.new (problem : EPR.EprBvProblem) : BaseIO TheoryState := do
+  return { satSolver := ← Cadical.Solver.new, eprState := { introduced := problem.introduced } }
 
 public structure State where
   /--
@@ -330,7 +362,7 @@ public def run (ctx : TacticContext) (x : CegarM (Except CounterExample α)) : U
   fun goal reflectionResult => do
     let state := {
       satExpr := reflectionResult.satExpr
-      theoryState := ← TheoryState.new
+      theoryState := ← TheoryState.new (← getThe BVDecide.State).theoryState.eprState.problem
       solverTimeBudgetMs := ctx.config.timeout * 1000
       roundBudget := ctx.config.cegarRounds
     }

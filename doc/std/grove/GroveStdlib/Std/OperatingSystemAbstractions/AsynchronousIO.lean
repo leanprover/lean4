@@ -24,7 +24,8 @@ def asynchronousIO : Section where
     ``Std.Async.Waiter, ``Std.Async.Selector, ``Std.Async.Selectable, ``Std.Async.Selectable.β,
     ``Std.Async.IO.AsyncRead, ``Std.Async.IO.AsyncWrite, ``Std.Async.IO.AsyncStream,
     ``Std.AnyAsyncStream, ``Std.StreamMap, ``Std.Async.Sleep, ``Std.Async.Interval,
-    ``Std.Async.ContextAsync, ``Std.Async.Signal, ``Std.Async.Signal.Waiter
+    ``Std.Async.ContextAsync, ``Std.Async.Signal, ``Std.Async.Signal.Waiter,
+    ``Std.Async.Watchdog
   ]
 
 end GroveStdlib.Std.OperatingSystemAbstractions

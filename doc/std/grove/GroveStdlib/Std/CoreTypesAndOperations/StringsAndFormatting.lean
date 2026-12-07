@@ -119,7 +119,7 @@ def stringsAndFormatting : Section where
     ``String.Slice.SplitIterator, ``String.Slice.SplitIterator.PlausibleStep,
     ``String.Slice.SplitInclusiveIterator, ``String.Slice.RevSplitIterator,
     ``String.Slice.PosIterator, ``String.Slice.RevPosIterator, ``String.Slice.ByteIterator,
-    ``String.Slice.RevByteIterator, ``String.Legacy.Iterator,
+    ``String.Slice.RevByteIterator,
     ``String.Slice.Pattern.Model.PatternModel, ``String.Slice.Pattern.Model.PatternModel.Matches,
     ``String.Slice.Pattern.Model.StrictPatternModel, ``String.Slice.Pattern.Model.IsMatch,
     ``String.Slice.Pattern.Model.IsRevMatch, ``String.Slice.Pattern.Model.IsLongestMatch,

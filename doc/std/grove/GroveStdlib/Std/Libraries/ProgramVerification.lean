@@ -26,7 +26,8 @@ def programVerification : Section where
     ``Std.WP.Triple, ``Std.WP.LawfulWPMonadAttach, ``Std.WP.WP.Frames, ``Std.WP.Invariant,
     ``Std.WP.StringInvariant, ``Std.WP.StringSliceInvariant, ``Std.WP.RepeatInvariant,
     ``Std.WP.WhileInvariant, ``Std.WP.Variant, ``Std.WP.Variant.γ, ``Std.WP.Variant.rel,
-    ``Std.WP.EPostSlot
+    ``Std.WP.EPostSlot, ``Std.WP.WP.IsConjunctive, ``Std.WP.MonadicWP,
+    ``Std.WP.MonadicWP.IsLaxDistrib, ``Std.WP.MonadicWP.IsDistrib, ``Std.WP.MonadicWP.IsConjunctive
   ]
 
 end GroveStdlib.Std.Libraries

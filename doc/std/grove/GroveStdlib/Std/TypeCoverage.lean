@@ -21,34 +21,13 @@ def notStandardLibrary : Array Lean.Name := #[
   -- elaborator and compiler gadgets
   ``optParam, ``outParam, ``semiOutParam, ``autoParam, ``noConfusionTypeEnum,
   -- `do` notation
-  ``DoResultPRBC, ``DoResultPR, ``DoResultBC, ``DoResultSBC, ``EarlyReturnT, ``BreakT, ``ContinueT,
+  ``EarlyReturnT, ``BreakT, ``ContinueT,
   -- runtime
   ``NonScalar, ``PNonScalar,
   -- `ShareCommon`
   ``ShareCommon.StateFactory, ``ShareCommon.StateFactoryBuilder,
   ``ShareCommon.StateFactoryBuilder.Map, ``ShareCommon.StateFactoryBuilder.Set, ``ShareCommon.State,
   ``MonadShareCommon, ``ShareCommonT, ``ShareCommonM,
-  -- `bv_decide`
-  ``Std.Sat.AIG.Fanin, ``Std.Sat.AIG.Decl, ``Std.Sat.AIG.Cache.WF, ``Std.Sat.AIG.Cache,
-  ``Std.Sat.AIG.CacheHit, ``Std.Sat.AIG.IsDAG, ``Std.Sat.AIG, ``Std.Sat.AIG.Mem, ``Std.Sat.AIG.Ref,
-  ``Std.Sat.AIG.BinaryInput, ``Std.Sat.AIG.TernaryInput, ``Std.Sat.AIG.Entrypoint,
-  ``Std.Sat.AIG.RefVec, ``Std.Sat.AIG.RefVecEntry, ``Std.Sat.AIG.ShiftTarget,
-  ``Std.Sat.AIG.ArbitraryShiftTarget, ``Std.Sat.AIG.ExtendTarget, ``Std.Sat.AIG.UnsatAt,
-  ``Std.Sat.AIG.Entrypoint.Unsat, ``Std.Sat.AIG.IsPrefix, ``Std.Sat.AIG.ExtendingEntrypoint,
-  ``Std.Sat.AIG.ExtendingRefVecEntry, ``Std.Sat.AIG.LawfulOperator, ``Std.Sat.Literal,
-  ``Std.Sat.CNF.Clause, ``Std.Sat.CNF, ``Std.Sat.CNF.Clause.VarMem, ``Std.Sat.CNF.Mem,
-  ``Std.Sat.CNF.VarMem, ``Std.Sat.CNF.Clause.Sat, ``Std.Sat.CNF.Clause.Unsat, ``Std.Sat.CNF.Sat,
-  ``Std.Sat.CNF.Unsat, ``Std.Sat.CNF.Entails, ``Std.Sat.CNF.EntailsClause, ``Std.Sat.CNF.BiEntails,
-  ``Std.Sat.CNF.IsNegationOf, ``Std.Sat.AIG.toCNF.Cache.Inv, ``Std.Sat.AIG.toCNF.Cache,
-  ``Std.Sat.AIG.toCNF.State.Inv, ``Std.Sat.AIG.toCNF.State, ``Std.Sat.AIG.RelabelNat.State.Inv1,
-  ``Std.Sat.AIG.RelabelNat.State.Inv2, ``Std.Sat.AIG.RelabelNat.State, ``Std.Sat.AIG.BinaryRefVec,
-  ``Std.Sat.AIG.LawfulVecOperator, ``Std.Sat.AIG.RefVec.LawfulMapOperator,
-  ``Std.Sat.AIG.RefVec.MapTarget, ``Std.Sat.AIG.RefVec.LawfulZipOperator,
-  ``Std.Sat.AIG.RefVec.IfInput,
-  -- `mvcgen` and the `Std.Do` proof mode
-  ``Std.Do.SPred.Tactic.tautological,
-  ``Std.Do.SPred.Tactic.PropAsSPredTautology, ``Std.Do.SPred.Tactic.IsPure,
-  ``Std.Do.SPred.Tactic.IsAnd, ``Std.Do.SPred.Tactic.SimpAnd, ``Std.Do.SPred.Tactic.HasFrame
 ]
 
 /--
@@ -97,7 +76,7 @@ def exceptionLists : Array ExceptionList := #[
 ]
 
 def isIgnoredName (n : Name) : Bool :=
-  (`Std.Tactic).isPrefixOf n || n.iter.any (fun c => c == `Lean || c == `Internal || c == `Legacy)
+  n.iter.any (fun c => c == `Lean || c == `Internal || c == `Legacy || c == `Tactic)
 
 /--
 Whether `n` is a type from `Init` or `Std` that must be covered by some section: an inductive type or

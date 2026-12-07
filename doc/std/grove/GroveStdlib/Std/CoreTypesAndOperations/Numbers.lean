@@ -47,7 +47,7 @@ def numbers : Section where
     ``Int64.le, ``ISize.lt, ``ISize.le, ``Float.Model.UnpackedFloat.Sign,
     ``Float.Model.UnpackedFloat, ``Float.Model.Format, ``Float.Model.Format.Valid,
     ``Float.Model.UnpackedFloat.Accuracy, ``Float.Model.UnpackedFloat.ExtendedMantissa,
-    ``Float.Model, ``Float, ``Float32.Model, ``Float32, ``Dyadic
+    ``Float.Model, ``Float, ``Float32.Model, ``Float32, ``Dyadic, ``Nat.ExtendedGcdResult
   ]
   content := #[.table Numbers.orderInstances]
 

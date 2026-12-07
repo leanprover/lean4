@@ -22,7 +22,8 @@ def environmentFileSystemProcesses : Section where
     ``System.FilePath, ``System.SearchPath, ``IO.FS.Mode, ``IO.FS.DirEntry, ``IO.FS.FileType,
     ``IO.FS.SystemTime, ``IO.FS.Metadata, ``IO.Process.Stdio, ``IO.Process.Stdio.toHandleType,
     ``IO.Process.StdioConfig, ``IO.Process.SpawnArgs, ``IO.Process.Child, ``IO.Process.Output,
-    ``IO.AccessRight, ``IO.FileRight, ``Std.IO.Process.ResourceUsageStats, ``Std.IO.Process.PId,
+    ``IO.Process.BinOutput, ``IO.AccessRight, ``IO.FileRight, ``Std.IO.Process.ResourceUsageStats,
+    ``Std.IO.Process.PId,
     ``Std.Async.System.GroupId, ``Std.Async.System.UserId, ``Std.Async.System.SystemUser,
     ``Std.Async.System.GroupInfo, ``Std.Async.System.CPUTimes, ``Std.Async.System.CPUInfo,
     ``Std.Async.System.OSInfo, ``Std.Async.System.Environment

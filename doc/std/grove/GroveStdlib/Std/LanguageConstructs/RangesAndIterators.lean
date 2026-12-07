@@ -38,7 +38,7 @@ def rangesAndIterators : Section where
     ``Std.Iterators.PostconditionT.Property, ``Std.Iterators.Types.FilterMap,
     ``Std.Iterators.Types.Map, ``Std.Iterators.Types.FilterMap.PlausibleStep,
     ``Std.IterM.toArray.RecursionRel, ``Std.IterM.IsPlausibleNthOutputStep, ``Std.IteratorAccess,
-    ``Std.Legacy.Range, ``Std.ToIterator, ``Std.PRange.UpwardEnumerable,
+    ``Std.ToIterator, ``Std.PRange.UpwardEnumerable,
     ``Std.PRange.UpwardEnumerable.LE, ``Std.PRange.UpwardEnumerable.LT, ``Std.PRange.Least?,
     ``Std.PRange.LawfulUpwardEnumerable, ``Std.PRange.InfinitelyUpwardEnumerable,
     ``Std.PRange.LinearlyUpwardEnumerable, ``Std.PRange.LawfulUpwardEnumerableLE,

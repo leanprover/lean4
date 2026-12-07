@@ -40,13 +40,9 @@ deriving BEq, Hashable, TypeName
     return finfo
 
 /-- Returns the sorted indices of the variables in `fvars` that occur in `e`. -/
-private def collectDeps (fvars : Array Expr) (e : Expr) : Array Nat := Id.run do
+private def collectDeps (fvars : Array Expr) (e : Expr) : Array Nat :=
   let fvarSet := (collectFVars {} e).fvarSet
-  let mut deps := #[]
-  for h : i in *...fvars.size do
-    if fvarSet.contains fvars[i].fvarId! then
-      deps := deps.push i
-  return deps
+  (Array.range fvars.size).filter fun i => fvarSet.contains fvars[i]!.fvarId!
 
 /-- Update `hasFwdDeps` fields using new `backDeps` -/
 private def updateHasFwdDeps (pinfo : Array ParamInfo) (backDeps : Array Nat) : Array ParamInfo :=

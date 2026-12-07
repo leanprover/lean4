@@ -28,12 +28,15 @@ indices and lists of objects are what they say.  `binderInfo` is one
 of four spellings and `hints` is `"abbrev"`, `"opaque"` or
 `{"regular": n}`.
 
-**Lines.**  A line is an object with at most one index key (`in`,
-`il`, `ie`) and exactly one payload key, in either order, matched at
-the end: a name payload with `in`, a level payload with `il`, an
-expression payload with `ie`, a declaration with none.  The header is
-the line `{"meta": {…}}`: its value is any JSON object, of which
-nothing is read.
+**Lines.**  A line is an object of one of three shapes.  The header is
+`{"meta": {…}}`: its value is any JSON object, of which nothing is
+read.  A declaration is one member, its kind's key with the
+declaration object.  Every other line has two members, in either
+order: an index key (`in`, `il`, `ie`) with a natural number, and a
+payload key of the matching kind (a name, a universe level, an
+expression).  An index key is never a payload key, so a line with two
+index keys, two payload keys, or an index and a payload of different
+kinds has no reading.
 -/
 
 @[expose] public section
@@ -41,21 +44,6 @@ nothing is read.
 namespace LeanExport.Scan
 
 open LeanExport.Spec (Json)
-
-/-- Why a JSON value is not a line of the format. -/
-inductive DecodeErr where
-  /-- a value that should be an object is not one -/
-  | notObject
-  /-- a key that the object kind does not have -/
-  | unknownKey (k : String)
-  /-- the same key twice in one object -/
-  | duplicateKey
-  /-- an object that lacks a key its kind requires -/
-  | missingKey
-  /-- a line that mixes two kinds' keys, or has no payload -/
-  | mixedKeys
-  /-- a value of the wrong shape for its key -/
-  | badValue (k : String)
 
 /-! ## Values -/
 
@@ -96,6 +84,12 @@ def _root_.LeanExport.Spec.Json.str? : Json → Option String
 /-- A list of natural numbers. -/
 def _root_.LeanExport.Spec.Json.natList? : Json → Option (List Nat)
   | .arr xs => xs.mapM Json.nat?
+  | _ => none
+
+/-- A list of exactly two natural numbers. -/
+def _root_.LeanExport.Spec.Json.natPair? (j : Json) : Option (Nat × Nat) :=
+  match j.natList? with
+  | some [a, d] => some (a, d)
   | _ => none
 
 /-- A `natVal` literal: a string of decimal digits. -/
@@ -139,34 +133,27 @@ def Field.check (key : String) (get : Json → Option α) : Field σ :=
 def fieldOf (fields : List (Field σ)) (k : String) : Option (Field σ) :=
   fields.find? (·.key == k)
 
-/-- The members' values, in order, read into the state `st`. A key that
-names no field, or a value of the wrong shape, is an error. -/
-def readMembers (fields : List (Field σ)) (st : σ) : List (String × Json) → Except DecodeErr σ
-  | [] => .ok st
-  | (k, v) :: kvs =>
-    match fieldOf fields k with
-    | none => .error (.unknownKey k)
-    | some f =>
-      match f.read v st with
-      | none => .error (.badValue k)
-      | some st' => readMembers fields st' kvs
+/-- The members' values, in order, read into the state `st`: every key
+names a field, and every value has the shape its field reads. -/
+def readMembers (fields : List (Field σ)) (st : σ) : List (String × Json) → Option σ
+  | [] => some st
+  | (k, v) :: kvs => do
+    let f ← fieldOf fields k
+    readMembers fields (← f.read v st) kvs
 
 /-- An object of the kind with the given `fields`: no key occurs twice,
-every field occurs, and the record is `finish` of
-the members' values read into `init` (which also requires every key to
-name a field). -/
-def decodeObject (fields : List (Field σ)) (init : σ) (finish : σ → α) :
-    Json → Except DecodeErr α
+every field occurs, and the record is `finish` of the members' values
+read into `init`. -/
+def decodeObject (fields : List (Field σ)) (init : σ) (finish : σ → α) : Json → Option α
   | .obj kvs =>
     let keys := kvs.map (·.1)
-    if ¬ keys.Nodup then .error .duplicateKey
-    else if ∃ f ∈ fields, f.key ∉ keys then .error .missingKey
-    else finish <$> readMembers fields init kvs
-  | _ => .error .notObject
+    if keys.Nodup ∧ ∀ f ∈ fields, f.key ∈ keys then finish <$> readMembers fields init kvs
+    else none
+  | _ => none
 
 /-- A list of objects of one kind. -/
-def decodeList (item : Json → Except DecodeErr α) : Json → Option (List α)
-  | .arr xs => (xs.mapM item).toOption
+def decodeList (item : Json → Option α) : Json → Option (List α)
+  | .arr xs => xs.mapM item
   | _ => none
 
 /-! ### The name-table payloads -/
@@ -176,7 +163,7 @@ def strNameFields : List (Field (Nat × String)) :=
   [.of "pre" Json.nat? fun p (_, s) => (p, s),
    .of "str" Json.str? fun s (p, _) => (p, s)]
 
-def decodeStrName : Json → Except DecodeErr NameRec :=
+def decodeStrName : Json → Option NameRec :=
   decodeObject strNameFields (0, "") fun (p, s) => .str p s
 
 /-- `{"i":n,"pre":p}` — state `(n, pre)`. -/
@@ -184,7 +171,7 @@ def numNameFields : List (Field (Nat × Nat)) :=
   [.of "i" Json.nat? fun n (_, p) => (n, p),
    .of "pre" Json.nat? fun p (n, _) => (n, p)]
 
-def decodeNumName : Json → Except DecodeErr NameRec :=
+def decodeNumName : Json → Option NameRec :=
   decodeObject numNameFields (0, 0) fun (n, p) => .num p n
 
 /-! ### The expression payloads -/
@@ -194,7 +181,7 @@ def appFields : List (Field (Nat × Nat)) :=
   [.of "arg" Json.nat? fun a (_, f) => (a, f),
    .of "fn" Json.nat? fun f (a, _) => (a, f)]
 
-def decodeApp : Json → Except DecodeErr ExprRec :=
+def decodeApp : Json → Option ExprRec :=
   decodeObject appFields (0, 0) fun (a, f) => .app f a
 
 /-- A binder, `lam` or `forallE`: `binderInfo`, `body`, `name`, `type`
@@ -205,10 +192,10 @@ def binderFields : List (Field (BinderInfoRec × Nat × Nat × Nat)) :=
    .of "name" Json.nat? fun n (bi, b, _, t) => (bi, b, n, t),
    .of "type" Json.nat? fun t (bi, b, n, _) => (bi, b, n, t)]
 
-def decodeLam : Json → Except DecodeErr ExprRec :=
+def decodeLam : Json → Option ExprRec :=
   decodeObject binderFields (.default, 0, 0, 0) fun (bi, b, n, t) => .lam n bi t b
 
-def decodeForall : Json → Except DecodeErr ExprRec :=
+def decodeForall : Json → Option ExprRec :=
   decodeObject binderFields (.default, 0, 0, 0) fun (bi, b, n, t) => .forallE n bi t b
 
 /-- `letE`: `body`, `name`, `nondep`, `type`, `value` — state
@@ -220,7 +207,7 @@ def letFields : List (Field (Nat × Nat × Bool × Nat × Nat)) :=
    .of "type" Json.nat? fun t (b, n, d, _, v) => (b, n, d, t, v),
    .of "value" Json.nat? fun v (b, n, d, t, _) => (b, n, d, t, v)]
 
-def decodeLet : Json → Except DecodeErr ExprRec :=
+def decodeLet : Json → Option ExprRec :=
   decodeObject letFields (0, 0, false, 0, 0) fun (b, n, d, t, v) => .letE n t v b d
 
 /-- `{"name":N,"us":[…]}` — state `(name, us)`. -/
@@ -228,7 +215,7 @@ def constFields : List (Field (Nat × List Nat)) :=
   [.of "name" Json.nat? fun n (_, us) => (n, us),
    .of "us" Json.natList? fun us (n, _) => (n, us)]
 
-def decodeConst : Json → Except DecodeErr ExprRec :=
+def decodeConst : Json → Option ExprRec :=
   decodeObject constFields (0, []) fun (n, us) => .const n us
 
 /-- `{"idx":i,"struct":S,"typeName":T}` — state `(idx, struct, typeName)`. -/
@@ -237,7 +224,7 @@ def projFields : List (Field (Nat × Nat × Nat)) :=
    .of "struct" Json.nat? fun s (i, _, t) => (i, s, t),
    .of "typeName" Json.nat? fun t (i, s, _) => (i, s, t)]
 
-def decodeProj : Json → Except DecodeErr ExprRec :=
+def decodeProj : Json → Option ExprRec :=
   decodeObject projFields (0, 0, 0) fun (i, s, t) => .proj t i s
 
 /-- `{"data":{…},"expr":e}` — the data object is any object, and dropped;
@@ -246,7 +233,7 @@ def mdataFields : List (Field Nat) :=
   [.check "data" Json.object?,
    .of "expr" Json.nat? fun e _ => e]
 
-def decodeMdata : Json → Except DecodeErr ExprRec :=
+def decodeMdata : Json → Option ExprRec :=
   decodeObject mdataFields 0 .mdata
 
 /-! ### The inductive block's members -/
@@ -256,7 +243,7 @@ def ruleFields : List (Field RuleRec) :=
    .of "nfields" Json.nat? fun n r => { r with nfields := n },
    .of "rhs" Json.nat? fun e r => { r with rhs := e }]
 
-def decodeRule : Json → Except DecodeErr RuleRec :=
+def decodeRule : Json → Option RuleRec :=
   decodeObject ruleFields ⟨0, 0, 0⟩ id
 
 /-- A recursor. -/
@@ -273,7 +260,7 @@ def indRecFields : List (Field IndRecRec) :=
    .of "rules" (decodeList decodeRule) fun rs r => { r with rules := rs },
    .of "type" Json.nat? fun t r => { r with cv.type := t }]
 
-def decodeIndRec : Json → Except DecodeErr IndRecRec :=
+def decodeIndRec : Json → Option IndRecRec :=
   decodeObject indRecFields ⟨⟨0, [], 0⟩, false, false, 0, 0, 0, 0, [], []⟩ id
 
 /-- An inductive type. -/
@@ -294,7 +281,7 @@ def indTypeFields : List (Field IndTypeRec) :=
    .of "hasEta" Json.bool? fun b r => { r with hasEta := b },
    .of "hasLargeElim" Json.bool? fun b r => { r with hasLargeElim := b }]
 
-def decodeIndType : Json → Except DecodeErr IndTypeRec :=
+def decodeIndType : Json → Option IndTypeRec :=
   decodeObject indTypeFields
     ⟨⟨0, [], 0⟩, [], false, false, 0, 0, 0, [], false, false, false, false, false⟩ id
 
@@ -309,7 +296,7 @@ def indCtorFields : List (Field IndCtorRec) :=
    .of "numParams" Json.nat? fun n r => { r with numParams := n },
    .of "type" Json.nat? fun t r => { r with cv.type := t }]
 
-def decodeIndCtor : Json → Except DecodeErr IndCtorRec :=
+def decodeIndCtor : Json → Option IndCtorRec :=
   decodeObject indCtorFields ⟨⟨0, [], 0⟩, false, 0, 0, 0, 0⟩ id
 
 /-! ### The declarations -/
@@ -341,7 +328,7 @@ def isUnsafeField : Field DeclFields :=
 /-- `axiom`: `isUnsafe` and the common keys. -/
 def axiomFields : List (Field DeclFields) := isUnsafeField :: cvFields
 
-def decodeAxiom : Json → Except DecodeErr DeclRec :=
+def decodeAxiom : Json → Option DeclRec :=
   decodeObject axiomFields {} fun d => .ax d.cv d.isUnsafe
 
 /-- `def`: `all`, `hints`, `safety`, `value` and the common keys. -/
@@ -351,27 +338,27 @@ def defFields : List (Field DeclFields) :=
    .of "safety" Json.str? fun s d => { d with safety := s },
    valueField] ++ cvFields
 
-def decodeDef : Json → Except DecodeErr DeclRec :=
+def decodeDef : Json → Option DeclRec :=
   decodeObject defFields {} fun d => .defn d.cv d.value d.hints d.safety d.all
 
 /-- `thm`: `all`, `value` and the common keys. -/
 def thmFields : List (Field DeclFields) := [allField, valueField] ++ cvFields
 
-def decodeThm : Json → Except DecodeErr DeclRec :=
+def decodeThm : Json → Option DeclRec :=
   decodeObject thmFields {} fun d => .thm d.cv d.value d.all
 
 /-- `opaque`: `all`, `isUnsafe`, `value` and the common keys. -/
 def opaqueFields : List (Field DeclFields) :=
   [allField, isUnsafeField, valueField] ++ cvFields
 
-def decodeOpaque : Json → Except DecodeErr DeclRec :=
+def decodeOpaque : Json → Option DeclRec :=
   decodeObject opaqueFields {} fun d => .opaq d.cv d.value d.isUnsafe d.all
 
 /-- `quot`: `kind` and the common keys. -/
 def quotFields : List (Field DeclFields) :=
   .of "kind" Json.str? (fun s d => { d with kind := s }) :: cvFields
 
-def decodeQuot : Json → Except DecodeErr DeclRec :=
+def decodeQuot : Json → Option DeclRec :=
   decodeObject quotFields {} fun d => .quot d.cv d.kind
 
 /-- `inductive`: state `(ctors, recs, types)`. -/
@@ -380,99 +367,68 @@ def indFields : List (Field (List IndCtorRec × List IndRecRec × List IndTypeRe
    .of "recs" (decodeList decodeIndRec) fun rs (cs, _, ts) => (cs, rs, ts),
    .of "types" (decodeList decodeIndType) fun ts (cs, rs, _) => (cs, rs, ts)]
 
-def decodeInductive : Json → Except DecodeErr DeclRec :=
+def decodeInductive : Json → Option DeclRec :=
   decodeObject indFields ([], [], []) fun (cs, rs, ts) => .ind ts cs rs
 
 /-! ## The line -/
 
-/-- The index key a line may carry. -/
-inductive IdxKey where
-  | «in»
-  | il
-  | ie
+/-- The name a payload key with the value `v` holds. -/
+def namePayload : String → Json → Option NameRec
+  | "str", v => decodeStrName v
+  | "num", v => decodeNumName v
+  | _, _ => none
 
-/-- A line's payload, before it is matched with its index key. -/
-inductive _root_.LeanExport.Spec.LinePayload where
-  | absent
-  | name (r : NameRec)
-  | level (r : LevelRec)
-  | expr (r : ExprRec)
-  | decl (d : DeclRec)
-  | header
+/-- The universe level a payload key with the value `v` holds. -/
+def levelPayload : String → Json → Option LevelRec
+  | "succ", v => .succ <$> v.nat?
+  | "max", v => (fun (a, d) => .max a d) <$> v.natPair?
+  | "imax", v => (fun (a, d) => .imax a d) <$> v.natPair?
+  | "param", v => .param <$> v.nat?
+  | _, _ => none
 
-def _root_.LeanExport.Spec.LinePayload.isAbsent : Spec.LinePayload → Bool
-  | .absent => true
-  | _ => false
+/-- The expression a payload key with the value `v` holds. -/
+def exprPayload : String → Json → Option ExprRec
+  | "bvar", v => .bvar <$> v.nat?
+  | "sort", v => .sort <$> v.nat?
+  | "const", v => decodeConst v
+  | "app", v => decodeApp v
+  | "lam", v => decodeLam v
+  | "forallE", v => decodeForall v
+  | "letE", v => decodeLet v
+  | "proj", v => decodeProj v
+  | "mdata", v => decodeMdata v
+  | "natVal", v => .natVal <$> v.natVal?
+  | "strVal", v => .strVal <$> v.str?
+  | _, _ => none
 
-/-- One member of a line: its index key, or its payload. -/
-def decodeLineMember (k : String) (v : Json) (idx : Option (IdxKey × Nat)) (pl : Spec.LinePayload) :
-    Except DecodeErr (Option (IdxKey × Nat) × Spec.LinePayload) :=
-  let bad := DecodeErr.badValue k
-  let payload (p : Except DecodeErr Spec.LinePayload) := do
-    if !pl.isAbsent then throw .duplicateKey
-    return (idx, ← p)
-  let nat := (v.nat?.map Except.ok).getD (.error bad)
-  let index (ik : IdxKey) :=
-    if idx.isSome then .error .duplicateKey
-    else do return (some (ik, ← nat), pl)
-  let pair := match v.natList? with
-    | some [a, d] => .ok (a, d)
-    | _ => .error bad
-  match k with
-  | "in" => index .in
-  | "il" => index .il
-  | "ie" => index .ie
-  | "bvar" => payload do return .expr (.bvar (← nat))
-  | "sort" => payload do return .expr (.sort (← nat))
-  | "succ" => payload do return .level (.succ (← nat))
-  | "param" => payload do return .level (.param (← nat))
-  | "max" => payload do let (a, d) ← pair; return .level (.max a d)
-  | "imax" => payload do let (a, d) ← pair; return .level (.imax a d)
-  | "str" => payload do return .name (← decodeStrName v)
-  | "num" => payload do return .name (← decodeNumName v)
-  | "app" => payload do return .expr (← decodeApp v)
-  | "lam" => payload do return .expr (← decodeLam v)
-  | "forallE" => payload do return .expr (← decodeForall v)
-  | "letE" => payload do return .expr (← decodeLet v)
-  | "const" => payload do return .expr (← decodeConst v)
-  | "proj" => payload do return .expr (← decodeProj v)
-  | "mdata" => payload do return .expr (← decodeMdata v)
-  | "natVal" => payload do return .expr (.natVal (← (v.natVal?.map Except.ok).getD (.error bad)))
-  | "strVal" => payload do return .expr (.strVal (← (v.str?.map Except.ok).getD (.error bad)))
-  | "axiom" => payload do return .decl (← decodeAxiom v)
-  | "def" => payload do return .decl (← decodeDef v)
-  | "thm" => payload do return .decl (← decodeThm v)
-  | "opaque" => payload do return .decl (← decodeOpaque v)
-  | "quot" => payload do return .decl (← decodeQuot v)
-  | "inductive" => payload do return .decl (← decodeInductive v)
-  | "meta" => payload do
-    match v with
-    | .obj _ => return .header
-    | _ => throw bad
-  | _ => .error (.unknownKey k)
+/-- The declaration a payload key with the value `v` holds. -/
+def declPayload : String → Json → Option DeclRec
+  | "axiom", v => decodeAxiom v
+  | "def", v => decodeDef v
+  | "thm", v => decodeThm v
+  | "opaque", v => decodeOpaque v
+  | "quot", v => decodeQuot v
+  | "inductive", v => decodeInductive v
+  | _, _ => none
 
-/-- A line's members, in order. -/
-def decodeLineMembers : List (String × Json) → Option (IdxKey × Nat) → Spec.LinePayload →
-    Except DecodeErr (Option (IdxKey × Nat) × Spec.LinePayload)
-  | [], idx, pl => .ok (idx, pl)
-  | (k, v) :: kvs, idx, pl => do
-    let (idx, pl) ← decodeLineMember k v idx pl
-    decodeLineMembers kvs idx pl
-
-/-- The payload and the index key, matched. -/
-def closeLine : Spec.LinePayload → Option (IdxKey × Nat) → Except DecodeErr LineRec
-  | .name r, some (.in, i) => .ok (.name i r)
-  | .level r, some (.il, i) => .ok (.level i r)
-  | .expr r, some (.ie, i) => .ok (.expr i r)
-  | .decl d, none => .ok (.decl d)
-  | .header, none => .ok .header
-  | _, _ => .error .mixedKeys
-
-/-- **The record a JSON value is**, as a line of the format. -/
-def decodeLine : Json → Except DecodeErr LineRec
-  | .obj kvs => do
-    let (idx, pl) ← decodeLineMembers kvs none .absent
-    closeLine pl idx
-  | _ => .error .notObject
+/-- **The record a JSON value is**, as a line of the format: the header,
+a declaration (one member), or an index key with a natural number
+together with one payload key of the matching kind, in either order. -/
+def decodeLine : Json → Option LineRec
+  | .obj [(k, v)] => header k v <|> .decl <$> declPayload k v
+  | .obj [(k₁, v₁), (k₂, v₂)] => indexed k₁ v₁ k₂ v₂ <|> indexed k₂ v₂ k₁ v₁
+  | _ => none
+where
+  /-- The header `{"meta": {…}}`: its object is not read. -/
+  header (k : String) (v : Json) : Option LineRec :=
+    if k = "meta" then (fun _ => .header) <$> v.object? else none
+  /-- The index key `ik` with the value `iv`, and the payload key `k` with the value `v`. -/
+  indexed (ik : String) (iv : Json) (k : String) (v : Json) : Option LineRec := do
+    let i ← iv.nat?
+    match ik with
+    | "in" => .name i <$> namePayload k v
+    | "il" => .level i <$> levelPayload k v
+    | "ie" => .expr i <$> exprPayload k v
+    | _ => none
 
 end LeanExport.Scan

@@ -1,6 +1,8 @@
 module
 
 public import Verif.LeanExport.Proof.Objects
+public import Verif.LeanExport.Proof.LineFold
+import all Verif.LeanExport.Proof.LineFold
 import all Verif.LeanExport.Proof.Objects
 import all Verif.LeanExport.Proof.JsonParseCorrect
 
@@ -9,9 +11,10 @@ import all Verif.LeanExport.Proof.JsonParseCorrect
 
 `scanLineLoop` (`LeanExport.Scan.Scanner`) reads the
 members of a line.  Its specification is `decodeLine`
-(`Verif.LeanExport.Spec.Schema`), which folds `decodeLineMember`
-over the members and matches the index key with the payload at the
-end (`closeLine`).  That fold is the generic object decode of the slot
+(`Verif.LeanExport.Spec.Schema`), which is the fold `foldLine`
+(`Verif.LeanExport.Proof.LineFold`) of `decodeLineMember` over the
+members, matching the index key with the payload at the end
+(`closeLine`).  That fold is the generic object decode of the slot
 loops (`decodeBits`) over the table `lineFields`, whose seen-bits
 are `1` for the index key and `2` for the payload (`lineMembers_eq`),
 followed by `closeLine`; so the loop's specification at a point inside
@@ -27,17 +30,11 @@ open LeanExport.Spec (Json)
 
 /-! ## The line as an object kind -/
 
-/-- A list of exactly two indices (`max`, `imax`). -/
-def _root_.LeanExport.Spec.Json.pair? (j : Json) : Option (Nat × Nat) :=
-  match j.natList? with
-  | some [a, d] => some (a, d)
-  | _ => none
-
 /-- The state of a line's decode: its index key and its payload. -/
-abbrev LineSt := Option (IdxKey × Nat) × Spec.LinePayload
+abbrev LineSt := Option (IdxKey × Nat) × FoldPayload
 
 /-- The scanner's payload as the specification's. -/
-def LinePayload.toSpec : LinePayload → Spec.LinePayload
+def LinePayload.toSpec : LinePayload → FoldPayload
   | .absent => .absent
   | .name r => .name r
   | .level r => .level r
@@ -58,30 +55,30 @@ def lineFields : Key → Option (BitField LineSt)
   | .kSort => some (.of 2 Json.nat? fun n (ix, _) => (ix, .expr (.sort n)))
   | .kSucc => some (.of 2 Json.nat? fun n (ix, _) => (ix, .level (.succ n)))
   | .kParam => some (.of 2 Json.nat? fun n (ix, _) => (ix, .level (.param n)))
-  | .kMax => some (.of 2 Json.pair? fun (a, d) (ix, _) => (ix, .level (.max a d)))
-  | .kImax => some (.of 2 Json.pair? fun (a, d) (ix, _) => (ix, .level (.imax a d)))
-  | .kStr => some (.of 2 (fun j => (decodeStrName j).toOption) fun r (ix, _) => (ix, .name r))
-  | .kNum => some (.of 2 (fun j => (decodeNumName j).toOption) fun r (ix, _) => (ix, .name r))
-  | .kApp => some (.of 2 (fun j => (decodeApp j).toOption) fun r (ix, _) => (ix, .expr r))
-  | .kLam => some (.of 2 (fun j => (decodeLam j).toOption) fun r (ix, _) => (ix, .expr r))
-  | .kForallE => some (.of 2 (fun j => (decodeForall j).toOption) fun r (ix, _) => (ix, .expr r))
-  | .kLetE => some (.of 2 (fun j => (decodeLet j).toOption) fun r (ix, _) => (ix, .expr r))
-  | .kConst => some (.of 2 (fun j => (decodeConst j).toOption) fun r (ix, _) => (ix, .expr r))
-  | .kProj => some (.of 2 (fun j => (decodeProj j).toOption) fun r (ix, _) => (ix, .expr r))
-  | .kMdata => some (.of 2 (fun j => (decodeMdata j).toOption) fun r (ix, _) => (ix, .expr r))
+  | .kMax => some (.of 2 Json.natPair? fun (a, d) (ix, _) => (ix, .level (.max a d)))
+  | .kImax => some (.of 2 Json.natPair? fun (a, d) (ix, _) => (ix, .level (.imax a d)))
+  | .kStr => some (.of 2 decodeStrName fun r (ix, _) => (ix, .name r))
+  | .kNum => some (.of 2 decodeNumName fun r (ix, _) => (ix, .name r))
+  | .kApp => some (.of 2 decodeApp fun r (ix, _) => (ix, .expr r))
+  | .kLam => some (.of 2 decodeLam fun r (ix, _) => (ix, .expr r))
+  | .kForallE => some (.of 2 decodeForall fun r (ix, _) => (ix, .expr r))
+  | .kLetE => some (.of 2 decodeLet fun r (ix, _) => (ix, .expr r))
+  | .kConst => some (.of 2 decodeConst fun r (ix, _) => (ix, .expr r))
+  | .kProj => some (.of 2 decodeProj fun r (ix, _) => (ix, .expr r))
+  | .kMdata => some (.of 2 decodeMdata fun r (ix, _) => (ix, .expr r))
   | .kNatVal => some (.of 2 Json.natVal? fun n (ix, _) => (ix, .expr (.natVal n)))
   | .kStrVal => some (.of 2 Json.str? fun s (ix, _) => (ix, .expr (.strVal s)))
-  | .kAxiom => some (.of 2 (fun j => (decodeAxiom j).toOption) fun d (ix, _) => (ix, .decl d))
-  | .kDef => some (.of 2 (fun j => (decodeDef j).toOption) fun d (ix, _) => (ix, .decl d))
-  | .kThm => some (.of 2 (fun j => (decodeThm j).toOption) fun d (ix, _) => (ix, .decl d))
-  | .kOpaque => some (.of 2 (fun j => (decodeOpaque j).toOption) fun d (ix, _) => (ix, .decl d))
-  | .kQuot => some (.of 2 (fun j => (decodeQuot j).toOption) fun d (ix, _) => (ix, .decl d))
-  | .kInductive => some (.of 2 (fun j => (decodeInductive j).toOption) fun d (ix, _) => (ix, .decl d))
+  | .kAxiom => some (.of 2 decodeAxiom fun d (ix, _) => (ix, .decl d))
+  | .kDef => some (.of 2 decodeDef fun d (ix, _) => (ix, .decl d))
+  | .kThm => some (.of 2 decodeThm fun d (ix, _) => (ix, .decl d))
+  | .kOpaque => some (.of 2 decodeOpaque fun d (ix, _) => (ix, .decl d))
+  | .kQuot => some (.of 2 decodeQuot fun d (ix, _) => (ix, .decl d))
+  | .kInductive => some (.of 2 decodeInductive fun d (ix, _) => (ix, .decl d))
   | .kMeta => some (.of 2 Json.object? fun _ (ix, _) => (ix, .header))
   | _ => none
 
 /-- The record at the end of a line: its payload and index key matched. -/
-def lineFin (st : LineSt) : Option LineRec := (closeLine st.2 st.1).toOption
+def lineFin (st : LineSt) : Option LineRec := closeLine st.2 st.1
 
 /-- The seen-bits of a line's state. -/
 def seenOf (st : LineSt) : UInt32 :=
@@ -104,12 +101,8 @@ theorem seenOf_cases (st : LineSt) :
   unfold seenOf
   cases st.1.isSome <;> cases st.2.isAbsent <;> decide
 
-theorem toOption_bind2 {ε α β γ : Type} (E : Except ε α) (g : α → β) (h : β → γ) :
-    (do let p ← (do let x ← E; pure (g x)); pure (h p)).toOption = E.toOption.map (fun x => h (g x)) := by
-  cases E <;> rfl
-
 theorem lineMember_eq (k : String) (v : Json) (st : LineSt) :
-    (decodeLineMember k v st.1 st.2).toOption =
+    decodeLineMember k v st.1 st.2 =
       match lineFields (Key.ofString k) with
       | none => none
       | some f => if (seenOf st &&& f.mask) != 0 then none else f.read v st := by
@@ -118,52 +111,39 @@ theorem lineMember_eq (k : String) (v : Json) (st : LineSt) :
     decide
   have hpl : ∀ a p : Bool, (((if a then 1 else 0) ||| (if p then 0 else 2) : UInt32) &&& 2 != 0) = !p := by
     decide
-  have known : ∀ e ∈ keyTable, (decodeLineMember e.1 v ix pl).toOption =
+  have known : ∀ e ∈ keyTable, decodeLineMember e.1 v ix pl =
       match lineFields e.2 with
       | none => none
       | some f => if (seenOf (ix, pl) &&& f.mask) != 0 then none else f.read v (ix, pl) := by
     simp only [keyTable, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true]
     and_intros
-    all_goals simp only [decodeLineMember, lineFields, seenOf, BitField.of, hix, hpl]
-    all_goals
-      first
-      | rfl
-      | (split <;> rename_i hc <;> (try simp only [hc, ↓reduceIte, Bool.false_eq_true])
-         · rfl
-         · first
-           | (cases v.nat? <;> rfl)
-           | (cases v.str? <;> rfl)
-           | (cases v.natVal? <;> rfl)
-           | (simp only [Json.object?]; cases v <;> rfl)
-           | (simp only [Json.pair?]
-              cases v.natList? with
-              | none => rfl
-              | some l =>
-                match l with
-                | [] => rfl
-                | [_] => rfl
-                | [_, _] => rfl
-                | _ :: _ :: _ :: _ => rfl)
-           | exact toOption_bind2 _ _ _)
+    all_goals simp only [decodeLineMember, memberRead, lineFields, seenOf, BitField.of, hix, hpl]
+    all_goals cases ix.isSome <;> cases pl.isAbsent <;>
+      simp [Option.map_eq_bind, Function.comp_def, Option.bind_assoc]
   by_cases hu : Key.ofString k = .kUnknown
-  · rw [hu]
-    simp only [decodeLineMember]
-    split <;> first | rfl | exact absurd hu (by decide)
+  · have hk : k ∉ lineKeys := by
+      intro hk
+      simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false] at hk
+      rcases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h |
+        h | h | h | h | h | h | h <;> subst h <;> exact absurd hu (by decide)
+    rw [hu]
+    simp only [decodeLineMember, memberRead_of_not_mem hk]
+    rfl
   · exact known _ (Key.ofString_mem hu)
 
-theorem seen_idx (ix : Option (IdxKey × Nat)) (pl : Spec.LinePayload) :
+theorem seen_idx (ix : Option (IdxKey × Nat)) (pl : FoldPayload) :
     (seenOf (ix, pl) &&& 1 != 0) = ix.isSome := by
   unfold seenOf; generalize ix.isSome = a; generalize pl.isAbsent = p; revert a p; decide
 
-theorem seen_pl (ix : Option (IdxKey × Nat)) (pl : Spec.LinePayload) :
+theorem seen_pl (ix : Option (IdxKey × Nat)) (pl : FoldPayload) :
     (seenOf (ix, pl) &&& 2 != 0) = !pl.isAbsent := by
   unfold seenOf; generalize ix.isSome = a; generalize pl.isAbsent = p; revert a p; decide
 
-theorem seen_or1 {ix : Option (IdxKey × Nat)} (h : ix.isSome = false) (pl : Spec.LinePayload)
+theorem seen_or1 {ix : Option (IdxKey × Nat)} (h : ix.isSome = false) (pl : FoldPayload)
     (p : IdxKey × Nat) : seenOf (ix, pl) ||| 1 = seenOf (some p, pl) := by
   unfold seenOf; simp only [h, Option.isSome_some]; generalize pl.isAbsent = q; revert q; decide
 
-theorem seen_or2 (ix : Option (IdxKey × Nat)) {pl pl' : Spec.LinePayload} (h : pl.isAbsent = true)
+theorem seen_or2 (ix : Option (IdxKey × Nat)) {pl pl' : FoldPayload} (h : pl.isAbsent = true)
     (h' : pl'.isAbsent = false) : seenOf (ix, pl) ||| 2 = seenOf (ix, pl') := by
   unfold seenOf; simp only [h, h']; generalize ix.isSome = a; revert a; decide
 
@@ -181,7 +161,7 @@ theorem lineFields_seen {K : Key} {f : BitField LineSt} (hf : lineFields K = som
 /-- **The line fold is the generic decode** over `lineFields`, with the
 seen-bits of the state. -/
 theorem lineMembers_eq (kvs : List (String × Json)) (st : LineSt) :
-    ((decodeLineMembers kvs st.1 st.2) >>= fun (idx, pl) => closeLine pl idx).toOption =
+    ((decodeLineMembers kvs st.1 st.2).bind fun (idx, pl) => closeLine pl idx) =
       (decodeRest lineFields 0 lineFin kvs (seenOf st) st).bind id := by
   induction kvs generalizing st with
   | nil =>
@@ -192,11 +172,10 @@ theorem lineMembers_eq (kvs : List (String × Json)) (st : LineSt) :
     obtain ⟨k, v⟩ := kv
     rw [decodeRest_cons]
     have hm := lineMember_eq k v st
-    simp only [decodeLineMembers]
+    simp only [decodeLineMembers, Option.bind_eq_bind]
     cases hd : decodeLineMember k v st.1 st.2 with
-    | error e =>
+    | none =>
       rw [hd] at hm
-      simp only [Except.toOption] at hm
       show none = _
       split
       · rfl
@@ -208,11 +187,10 @@ theorem lineMembers_eq (kvs : List (String × Json)) (st : LineSt) :
         · rename_i hdup
           simp only [hdup, Bool.false_eq_true, ↓reduceIte] at hm
           rw [← hm]; rfl
-    | ok st' =>
+    | some st' =>
       rw [hd] at hm
-      simp only [Except.toOption] at hm
       obtain ⟨ix', pl'⟩ := st'
-      show ((decodeLineMembers kvs ix' pl') >>= fun (idx, pl) => closeLine pl idx).toOption = _
+      simp only [Option.bind_some]
       rw [ih (ix', pl')]
       split
       · rename_i hf; rw [hf] at hm; cases hm
@@ -226,70 +204,69 @@ theorem lineMembers_eq (kvs : List (String × Json)) (st : LineSt) :
           rw [← hm, Option.bind_some, lineFields_seen hf hm.symm hdup]
 
 theorem decodeLine_obj (kvs : List (String × Json)) :
-    (decodeLine (.obj kvs)).toOption =
-      (decodeRest lineFields 0 lineFin kvs 0 (none, .absent)).bind id := by
+    decodeLine (.obj kvs) = (decodeRest lineFields 0 lineFin kvs 0 (none, .absent)).bind id := by
   have := lineMembers_eq kvs (none, .absent)
   have h0 : seenOf (none, .absent) = 0 := by decide
   rw [h0] at this
-  rw [← this]
+  rw [decodeLine_obj_eq_foldLine, ← this]
   rfl
 
 /-! ## The payload readers -/
 
 theorem scanStrName_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanStrName b v) (valueSpec (fun j => (decodeStrName j).toOption) (lineRest b v)) :=
+    Agrees b v (scanStrName b v) (valueSpec decodeStrName (lineRest b v)) :=
   objWrap_agrees (scanStrNameLoop_agrees b (v + 1) true 0 0 "" (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanNumName_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanNumName b v) (valueSpec (fun j => (decodeNumName j).toOption) (lineRest b v)) :=
+    Agrees b v (scanNumName b v) (valueSpec decodeNumName (lineRest b v)) :=
   objWrap_agrees (scanNumNameLoop_agrees b (v + 1) true 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanAppExpr_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanAppExpr b v) (valueSpec (fun j => (decodeApp j).toOption) (lineRest b v)) :=
+    Agrees b v (scanAppExpr b v) (valueSpec decodeApp (lineRest b v)) :=
   objWrap_agrees (scanAppExprLoop_agrees b (v + 1) true 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanLamExpr_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanLamExpr b v) (valueSpec (fun j => (decodeLam j).toOption) (lineRest b v)) :=
+    Agrees b v (scanLamExpr b v) (valueSpec decodeLam (lineRest b v)) :=
   objWrap_agrees (scanLamExprLoop_agrees b (v + 1) true 0 .default 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanForallExpr_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanForallExpr b v) (valueSpec (fun j => (decodeForall j).toOption) (lineRest b v)) :=
+    Agrees b v (scanForallExpr b v) (valueSpec decodeForall (lineRest b v)) :=
   objWrap_agrees (scanForallExprLoop_agrees b (v + 1) true 0 .default 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanLetExpr_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanLetExpr b v) (valueSpec (fun j => (decodeLet j).toOption) (lineRest b v)) :=
+    Agrees b v (scanLetExpr b v) (valueSpec decodeLet (lineRest b v)) :=
   objWrap_agrees (scanLetExprLoop_agrees b (v + 1) true 0 0 0 false 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanConstExpr_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanConstExpr b v) (valueSpec (fun j => (decodeConst j).toOption) (lineRest b v)) :=
+    Agrees b v (scanConstExpr b v) (valueSpec decodeConst (lineRest b v)) :=
   objWrap_agrees (scanConstExprLoop_agrees b (v + 1) true 0 0 [] (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanProjExpr_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanProjExpr b v) (valueSpec (fun j => (decodeProj j).toOption) (lineRest b v)) :=
+    Agrees b v (scanProjExpr b v) (valueSpec decodeProj (lineRest b v)) :=
   objWrap_agrees (scanProjExprLoop_agrees b (v + 1) true 0 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanAxiomDecl_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanAxiomDecl b v) (valueSpec (fun j => (decodeAxiom j).toOption) (lineRest b v)) :=
+    Agrees b v (scanAxiomDecl b v) (valueSpec decodeAxiom (lineRest b v)) :=
   objWrap_agrees (scanAxiomDeclLoop_agrees b (v + 1) true 0 false [] 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanDefDecl_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanDefDecl b v) (valueSpec (fun j => (decodeDef j).toOption) (lineRest b v)) :=
+    Agrees b v (scanDefDecl b v) (valueSpec decodeDef (lineRest b v)) :=
   objWrap_agrees (scanDefDeclLoop_agrees b (v + 1) true 0 [] (.regular 0) [] 0 "" 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanThmDecl_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanThmDecl b v) (valueSpec (fun j => (decodeThm j).toOption) (lineRest b v)) :=
+    Agrees b v (scanThmDecl b v) (valueSpec decodeThm (lineRest b v)) :=
   objWrap_agrees (scanThmDeclLoop_agrees b (v + 1) true 0 [] [] 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanOpaqueDecl_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanOpaqueDecl b v) (valueSpec (fun j => (decodeOpaque j).toOption) (lineRest b v)) :=
+    Agrees b v (scanOpaqueDecl b v) (valueSpec decodeOpaque (lineRest b v)) :=
   objWrap_agrees (scanOpaqueDeclLoop_agrees b (v + 1) true 0 [] false [] 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanQuotDecl_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanQuotDecl b v) (valueSpec (fun j => (decodeQuot j).toOption) (lineRest b v)) :=
+    Agrees b v (scanQuotDecl b v) (valueSpec decodeQuot (lineRest b v)) :=
   objWrap_agrees (scanQuotDeclLoop_agrees b (v + 1) true 0 "" [] 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanIndDecl_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanIndDecl b v) (valueSpec (fun j => (decodeInductive j).toOption) (lineRest b v)) :=
+    Agrees b v (scanIndDecl b v) (valueSpec decodeInductive (lineRest b v)) :=
   objWrap_agrees (scanIndDeclLoop_agrees b (v + 1) true 0 [] [] [] (fun h => absurd h (by decide))) (by decide) _
 
 /-- `max`/`imax`: an index list of two. -/
@@ -300,12 +277,12 @@ def pairRes (b : ByteArray) (v : USize) : ScanRes (Nat × Nat) :=
   | .err err => .err err
 
 theorem pairRes_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (pairRes b v) (valueSpec Json.pair? (lineRest b v)) := by
+    Agrees b v (pairRes b v) (valueSpec Json.natPair? (lineRest b v)) := by
   have h := scanNatList_agrees' b v
-  have hs : valueSpec Json.pair? (lineRest b v) =
+  have hs : valueSpec Json.natPair? (lineRest b v) =
       (valueSpec Json.natList? (lineRest b v)).bind fun (xs, r) =>
         (match xs with | [a, d] => some (a, d) | _ => none).map (·, r) := by
-    unfold valueSpec Json.pair?
+    unfold valueSpec Json.natPair?
     cases Json.parseValue (lineRest b v) with
     | none => rfl
     | some p =>
@@ -1063,7 +1040,7 @@ theorem scanMdataExprLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : 
   case case21 i w seen ex h => exact obj_end h
 
 theorem scanMdataExpr_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanMdataExpr b v) (valueSpec (fun j => (decodeMdata j).toOption) (lineRest b v)) :=
+    Agrees b v (scanMdataExpr b v) (valueSpec decodeMdata (lineRest b v)) :=
   objWrap_agrees (scanMdataExprLoop_agrees b (v + 1) true 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 /-! ## The line's case lemmas -/

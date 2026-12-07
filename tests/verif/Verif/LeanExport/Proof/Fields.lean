@@ -12,7 +12,7 @@ The scanner's slot loops record the keys an object has seen in a bitset, one bit
 kind. `bitTable order fields` is the kind's field list as such a table, indexed by the scanner's
 `Key` of each field's key, with the bit of a key given by its position in `order` (the scanner's bit
 order), and `decodeRest` decodes an object's
-members with it as the loops do. `decodeObject_toOption_obj` shows that this is the declarative
+members with it as the loops do. `decodeObject_obj` shows that this is the declarative
 `decodeObject` of `Verif.LeanExport.Spec.Schema`, for every field list whose keys all have a bit.
 -/
 
@@ -33,16 +33,16 @@ def BitField.of (mask : UInt32) (get : Json → Option α) (set : α → σ → 
 
 /-- An object's members, in order, into its state, with the bitset of the keys seen. -/
 def decodeBits (fields : Key → Option (BitField σ)) :
-    List (String × Json) → UInt32 → σ → Except DecodeErr (UInt32 × σ)
-  | [], seen, st => .ok (seen, st)
+    List (String × Json) → UInt32 → σ → Option (UInt32 × σ)
+  | [], seen, st => some (seen, st)
   | (k, v) :: kvs, seen, st =>
     match fields (Key.ofString k) with
-    | none => .error (.unknownKey k)
+    | none => none
     | some f =>
-      if (seen &&& f.mask) != 0 then .error .duplicateKey
+      if (seen &&& f.mask) != 0 then none
       else
         match f.read v st with
-        | none => .error (.badValue k)
+        | none => none
         | some st' => decodeBits fields kvs (seen ||| f.mask) st'
 
 /-- The rest of an object's members, decoded from a state on; `req` holds the bits that must be
@@ -50,8 +50,8 @@ seen at the end. -/
 def decodeRest (fields : Key → Option (BitField σ)) (req : UInt32) (fin : σ → α)
     (kvs : List (String × Json)) (seen : UInt32) (st : σ) : Option α :=
   match decodeBits fields kvs seen st with
-  | .ok (seen', st') => if (seen' &&& req) != req then none else some (fin st')
-  | .error _ => none
+  | some (seen', st') => if (seen' &&& req) != req then none else some (fin st')
+  | none => none
 
 /-! ## The bit table of a field list -/
 
@@ -246,7 +246,7 @@ theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit
       let keys := pre ++ kvs.map (·.1)
       if ¬ keys.Nodup then none
       else if ∃ f ∈ fields, f.key ∉ keys then none
-      else (readMembers fields st kvs).toOption.map fin := by
+      else (readMembers fields st kvs).map fin := by
   have h' := h
   obtain ⟨hfit, hunk, hlen⟩ := h
   have hknown : ∀ s, Key.ofString s ∈ order → Key.ofString s ≠ .kUnknown :=
@@ -316,7 +316,7 @@ theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit
             maskOf order ((pre ++ [f.key]).map Key.ofString) := by
           rw [List.map_append, List.map_singleton, maskOf_append]
         rw [hm]
-        simp only [readMembers, hf]
+        simp only [readMembers, hf, Option.bind_eq_bind, Option.bind_some]
         cases hr : f.read v st with
         | none => simp only [Option.bind_none]; split <;> (try split) <;> rfl
         | some st' =>
@@ -325,23 +325,27 @@ theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit
           simp only [hfK, List.map_cons, List.append_assoc, List.singleton_append]
 
 /-- **The bit table decodes as the field list.** -/
-theorem decodeObject_toOption_obj {order : List Key} {fields : List (Field σ)}
+theorem decodeObject_obj {order : List Key} {fields : List (Field σ)}
     (h : BitsFit order fields) (init : σ) (fin : σ → α) (kvs : List (String × Json)) :
-    (decodeObject fields init fin (.obj kvs)).toOption =
+    decodeObject fields init fin (.obj kvs) =
       decodeRest (bitTable order fields) (reqMask order fields) fin kvs 0 init := by
   have := decodeRest_eq h fin kvs [] (by simp) List.nodup_nil init
   simp only [List.map_nil, maskOf, List.foldl_nil, List.nil_append] at this
   rw [this, decodeObject]
   dsimp only
-  split
-  · rfl
-  · split
-    · rfl
-    · cases readMembers fields init kvs <;> rfl
+  by_cases h1 : (kvs.map (·.1)).Nodup
+  · by_cases h2 : ∀ f ∈ fields, f.key ∈ kvs.map (·.1)
+    · have h3 : ¬ ∃ f ∈ fields, f.key ∉ kvs.map (·.1) := fun ⟨f, hf, hn⟩ => hn (h2 f hf)
+      simp only [eq_true h1, eq_true h2, eq_false h3, and_self, not_true_eq_false, ↓reduceIte]
+      rfl
+    · have h3 : ∃ f ∈ fields, f.key ∉ kvs.map (·.1) := Classical.byContradiction
+        fun hn => h2 fun f hf => Classical.byContradiction fun hk => hn ⟨f, hf, hk⟩
+      simp only [eq_true h1, eq_false h2, eq_true h3, and_false, not_true_eq_false, ↓reduceIte]
+  · simp only [eq_false h1, false_and, not_false_eq_true, ↓reduceIte]
 
-theorem decodeObject_toOption_nonobj (fields : List (Field σ)) (init : σ) (fin : σ → α) (j : Json)
+theorem decodeObject_nonobj (fields : List (Field σ)) (init : σ) (fin : σ → α) (j : Json)
     (hj : ∀ kvs, j ≠ .obj kvs) :
-    (decodeObject fields init fin j).toOption = none := by
+    decodeObject fields init fin j = none := by
   cases j with
   | obj kvs => exact absurd rfl (hj kvs)
   | _ => rfl

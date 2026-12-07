@@ -36,12 +36,12 @@ open LeanExport.Spec.Json (JsonText)
 decodes to that record; it then returns where the next line starts. -/
 theorem scanLineFwd_ok_iff (b : ByteArray) (i : USize) (r : LineRec) (j : USize) :
     scanLineFwd b i = .ok r j ↔
-      (∃ v, JsonText (lineAt b i) v ∧ decodeLine v = .ok r) ∧ j = nextLine b i :=
+      (∃ v, JsonText (lineAt b i) v ∧ decodeLine v = some r) ∧ j = nextLine b i :=
   Proof.scanLineFwd_ok_iff b i r j
 
 /-- The scanner fails exactly when the line is not a JSON text that the schema decodes. -/
 theorem scanLineFwd_err_iff (b : ByteArray) (i : USize) :
-    (∃ e, scanLineFwd b i = .err e) ↔ ¬ ∃ v r, JsonText (lineAt b i) v ∧ decodeLine v = .ok r :=
+    (∃ e, scanLineFwd b i = .err e) ↔ ¬ ∃ v r, JsonText (lineAt b i) v ∧ decodeLine v = some r :=
   Proof.scanLineFwd_err_iff b i
 
 end LeanExport.Scan

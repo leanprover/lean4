@@ -13,7 +13,7 @@ import all Verif.LeanExport.Proof.JsonParseCorrect
 Every object of the format is read by a slot loop of the scanner, and
 specified by `decodeObject` with the kind's field list
 (`Verif.LeanExport.Spec.Schema`), which decodes as the list's bit
-table with the scanner's bits (`decodeObject_toOption_obj`,
+table with the scanner's bits (`decodeObject_obj`,
 `Verif.LeanExport.Proof.Fields`).  `objSpec` is the specification
 at a point inside the object: the rest of its members as the JSON
 parser reads them (`objFrom`, by where the loop stands — after `{`,
@@ -683,8 +683,8 @@ theorem nat_other {b : ByteArray} {i : USize} (hi : i < b.usize)
 
 theorem obj_other_head {b : ByteArray} {i : USize} (hi : i < b.usize)
     (hd : ¬ (b.uget i (usizeInBounds b i hi) == 123) = true)
-    (f : Json → Except DecodeErr α) (hf : ∀ j, (∀ kvs, j ≠ .obj kvs) → (f j).toOption = none) :
-    ∀ v r, Json.parseValue (lineRest b i) = some (v, r) → (f v).toOption = none := by
+    (f : Json → Option α) (hf : ∀ j, (∀ kvs, j ≠ .obj kvs) → f j = none) :
+    ∀ v r, Json.parseValue (lineRest b i) = some (v, r) → f v = none := by
   intro v r hv
   apply hf
   intro kvs hk
@@ -961,14 +961,14 @@ theorem parseValue_open_str (t : List UInt8) :
 theorem objSpec_open {order : List Key} {fields : List (Field σ)} (hfit : BitsFit order fields)
     (init : σ) (fin : σ → α) (t : List UInt8) :
     objSpec (bitTable order fields) (reqMask order fields) fin true 0 init t =
-      valueSpec (fun j => (decodeObject fields init fin j).toOption) (0x7B :: t) := by
+      valueSpec (decodeObject fields init fin) (0x7B :: t) := by
   unfold objSpec valueSpec objFrom
   rw [parseValue_open_obj]
   cases Json.parseObjectRest t with
   | none => rfl
   | some p =>
     obtain ⟨kvs, r⟩ := p
-    simp [decodeObject_toOption_obj hfit]
+    simp [decodeObject_obj hfit]
 
 /-- An object reader: `{`, then its slot loop. -/
 theorem objWrap_agrees {order : List Key} {fields : List (Field σ)} {init : σ} {fin : σ → α}
@@ -977,7 +977,7 @@ theorem objWrap_agrees {order : List Key} {fields : List (Field σ)} {init : σ}
       (objSpec (bitTable order fields) (reqMask order fields) fin true 0 init (lineRest b (v + 1))))
     (hfit : BitsFit order fields) (e : ScanErr) :
     Agrees b v (if byteAt b v == 123 then L else .err e)
-      (valueSpec (fun j => (decodeObject fields init fin j).toOption) (lineRest b v)) := by
+      (valueSpec (decodeObject fields init fin) (lineRest b v)) := by
   by_cases h : byteAt b v = 123
   · obtain ⟨hv, hc⟩ := byteAt_eq_some h (by decide)
     have hc10 : b.uget v (usizeInBounds b v hv) ≠ 10 := by rw [hc]; decide
@@ -993,7 +993,7 @@ theorem objWrap_agrees {order : List Key} {fields : List (Field σ)} {init : σ}
     | some p =>
       obtain ⟨j, r⟩ := p
       simp only [Option.bind_some]
-      rw [decodeObject_toOption_nonobj]
+      rw [decodeObject_nonobj]
       · rfl
       · intro kvs hk
         obtain ⟨t, ht⟩ := (parseValue_head hp).2 kvs hk
@@ -1009,23 +1009,8 @@ def listD (D : Json → Option β) : Json → Option (List β)
 theorem natList_eq_listD : Json.natList? = listD Json.nat? := by
   funext j; cases j <;> rfl
 
-theorem mapM_toOption (item : Json → Except DecodeErr α) (xs : List Json) :
-    (xs.mapM item).toOption = xs.mapM (fun j => (item j).toOption) := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    simp only [List.mapM_cons]
-    cases hx : item x with
-    | error e => rfl
-    | ok y =>
-      simp only [Except.toOption, bind, Except.bind] at ih ⊢
-      cases hm : xs.mapM item with
-      | error e => rw [hm] at ih; simp only at ih; rw [← ih]; rfl
-      | ok ys => rw [hm] at ih; simp only at ih; rw [← ih]; rfl
-
-theorem decodeList_eq_listD (item : Json → Except DecodeErr α) :
-    decodeList item = listD (fun j => (item j).toOption) := by
-  funext j; cases j <;> simp [decodeList, listD, mapM_toOption]
+theorem decodeList_eq_listD (item : Json → Option α) : decodeList item = listD item := by
+  funext j; cases j <;> rfl
 
 theorem arrSpec_open (D : Json → Option β) (t : List UInt8) :
     arrSpec D true [] t = valueSpec (listD D) (0x5B :: t) := by
@@ -1874,13 +1859,13 @@ theorem scanRuleLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UInt3
   case case24 i w seen ct nf rhs h => exact obj_end h
 
 theorem scanRule_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanRule b v) (valueSpec (fun j => (decodeRule j).toOption) (lineRest b v)) :=
+    Agrees b v (scanRule b v) (valueSpec decodeRule (lineRest b v)) :=
   objWrap_agrees (scanRuleLoop_agrees b (v + 1) true 0 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanRuleListLoop_agrees (b : ByteArray) (i : USize) (acc : List RuleRec) (w : Bool)
     (hacc : w = false → acc ≠ []) :
     Agrees b i (scanRuleListLoop b i acc w)
-      (arrSpec (fun j => (decodeRule j).toOption) w acc (lineRest b i)) := by
+      (arrSpec decodeRule w acc (lineRest b i)) := by
   fun_induction scanRuleListLoop b i acc w
   case case1 i acc w h c hws ih => exact arr_ws h hws (ih hacc)
   case case2 i acc w h c hws h93 hbad => exact arr_close_err h h93 hbad
@@ -1897,7 +1882,7 @@ theorem scanRuleListLoop_agrees (b : ByteArray) (i : USize) (acc : List RuleRec)
     exact absurd (arr_item_progress (scanRule_agrees b i) hres) hj
   case case10 i acc w h c hws h93 h44 hd =>
     exact arr_other h hws h93 h44
-      (obj_other_head h hd decodeRule (decodeObject_toOption_nonobj _ _ _))
+      (obj_other_head h hd decodeRule (decodeObject_nonobj _ _ _))
   case case11 i acc w h => exact arr_end h
 
 theorem scanRules_agrees' (b : ByteArray) (v : USize) :
@@ -2282,13 +2267,13 @@ theorem scanIndCtorLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UI
   case case44 i w seen isUns lps nm nF nP ty ci ind h => exact obj_end h
 
 theorem scanIndRec_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanIndRec b v) (valueSpec (fun j => (decodeIndRec j).toOption) (lineRest b v)) :=
+    Agrees b v (scanIndRec b v) (valueSpec decodeIndRec (lineRest b v)) :=
   objWrap_agrees (scanIndRecLoop_agrees b (v + 1) true 0 false false [] 0 0 0 0 0 [] 0 [] (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanIndRecListLoop_agrees (b : ByteArray) (i : USize) (acc : List IndRecRec) (w : Bool)
     (hacc : w = false → acc ≠ []) :
     Agrees b i (scanIndRecListLoop b i acc w)
-      (arrSpec (fun j => (decodeIndRec j).toOption) w acc (lineRest b i)) := by
+      (arrSpec decodeIndRec w acc (lineRest b i)) := by
   fun_induction scanIndRecListLoop b i acc w
   case case1 i acc w h c hws ih => exact arr_ws h hws (ih hacc)
   case case2 i acc w h c hws h93 hbad => exact arr_close_err h h93 hbad
@@ -2305,7 +2290,7 @@ theorem scanIndRecListLoop_agrees (b : ByteArray) (i : USize) (acc : List IndRec
     exact absurd (arr_item_progress (scanIndRec_agrees b i) hres) hj
   case case10 i acc w h c hws h93 h44 hd =>
     exact arr_other h hws h93 h44
-      (obj_other_head h hd decodeIndRec (decodeObject_toOption_nonobj _ _ _))
+      (obj_other_head h hd decodeIndRec (decodeObject_nonobj _ _ _))
   case case11 i acc w h => exact arr_end h
 
 theorem scanIndRecs_agrees' (b : ByteArray) (v : USize) :
@@ -2314,14 +2299,14 @@ theorem scanIndRecs_agrees' (b : ByteArray) (v : USize) :
   exact listWrap_agrees (scanIndRecListLoop_agrees b (v + 1) [] true (fun h => absurd h (by decide))) _
 
 theorem scanIndType_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanIndType b v) (valueSpec (fun j => (decodeIndType j).toOption) (lineRest b v)) :=
+    Agrees b v (scanIndType b v) (valueSpec decodeIndType (lineRest b v)) :=
   objWrap_agrees (scanIndTypeLoop_agrees b (v + 1) true 0 [] false false [] 0 0 0 0 0 []
     false false false false false (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanIndTypeListLoop_agrees (b : ByteArray) (i : USize) (acc : List IndTypeRec) (w : Bool)
     (hacc : w = false → acc ≠ []) :
     Agrees b i (scanIndTypeListLoop b i acc w)
-      (arrSpec (fun j => (decodeIndType j).toOption) w acc (lineRest b i)) := by
+      (arrSpec decodeIndType w acc (lineRest b i)) := by
   fun_induction scanIndTypeListLoop b i acc w
   case case1 i acc w h c hws ih => exact arr_ws h hws (ih hacc)
   case case2 i acc w h c hws h93 hbad => exact arr_close_err h h93 hbad
@@ -2338,7 +2323,7 @@ theorem scanIndTypeListLoop_agrees (b : ByteArray) (i : USize) (acc : List IndTy
     exact absurd (arr_item_progress (scanIndType_agrees b i) hres) hj
   case case10 i acc w h c hws h93 h44 hd =>
     exact arr_other h hws h93 h44
-      (obj_other_head h hd decodeIndType (decodeObject_toOption_nonobj _ _ _))
+      (obj_other_head h hd decodeIndType (decodeObject_nonobj _ _ _))
   case case11 i acc w h => exact arr_end h
 
 theorem scanIndTypes_agrees' (b : ByteArray) (v : USize) :
@@ -2347,13 +2332,13 @@ theorem scanIndTypes_agrees' (b : ByteArray) (v : USize) :
   exact listWrap_agrees (scanIndTypeListLoop_agrees b (v + 1) [] true (fun h => absurd h (by decide))) _
 
 theorem scanIndCtor_agrees (b : ByteArray) (v : USize) :
-    Agrees b v (scanIndCtor b v) (valueSpec (fun j => (decodeIndCtor j).toOption) (lineRest b v)) :=
+    Agrees b v (scanIndCtor b v) (valueSpec decodeIndCtor (lineRest b v)) :=
   objWrap_agrees (scanIndCtorLoop_agrees b (v + 1) true 0 false [] 0 0 0 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanIndCtorListLoop_agrees (b : ByteArray) (i : USize) (acc : List IndCtorRec) (w : Bool)
     (hacc : w = false → acc ≠ []) :
     Agrees b i (scanIndCtorListLoop b i acc w)
-      (arrSpec (fun j => (decodeIndCtor j).toOption) w acc (lineRest b i)) := by
+      (arrSpec decodeIndCtor w acc (lineRest b i)) := by
   fun_induction scanIndCtorListLoop b i acc w
   case case1 i acc w h c hws ih => exact arr_ws h hws (ih hacc)
   case case2 i acc w h c hws h93 hbad => exact arr_close_err h h93 hbad
@@ -2370,7 +2355,7 @@ theorem scanIndCtorListLoop_agrees (b : ByteArray) (i : USize) (acc : List IndCt
     exact absurd (arr_item_progress (scanIndCtor_agrees b i) hres) hj
   case case10 i acc w h c hws h93 h44 hd =>
     exact arr_other h hws h93 h44
-      (obj_other_head h hd decodeIndCtor (decodeObject_toOption_nonobj _ _ _))
+      (obj_other_head h hd decodeIndCtor (decodeObject_nonobj _ _ _))
   case case11 i acc w h => exact arr_end h
 
 theorem scanIndCtors_agrees' (b : ByteArray) (v : USize) :

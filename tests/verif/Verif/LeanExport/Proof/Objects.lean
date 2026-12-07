@@ -2603,7 +2603,7 @@ theorem scanThmDeclLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UI
 theorem scanOpaqueDeclLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UInt32)
     (al : List Nat) (isUns : Bool) (lps : List Nat) (nm : Nat) (ty : Nat) (vl : Nat) (hw : w = false → seen ≠ 0) :
     Agrees b i (scanOpaqueDeclLoop b i w seen al isUns lps nm ty vl)
-      (objSpec (bitTable opaqueOrder opaqueFields) 61 (fun d => DeclRec.opaq d.cv d.value d.isUnsafe d.all) w seen ({ cv := ⟨nm, lps, ty⟩, isUnsafe := isUns, value := vl, all := al } : DeclFields) (lineRest b i)) := by
+      (objSpec (bitTable opaqueOrder opaqueFields) 63 (fun d => DeclRec.opaq d.cv d.value d.isUnsafe d.all) w seen ({ cv := ⟨nm, lps, ty⟩, isUnsafe := isUns, value := vl, all := al } : DeclFields) (lineRest b i)) := by
   have hfu : bitTable opaqueOrder opaqueFields .kUnknown = none := rfl
   fun_induction scanOpaqueDeclLoop b i w seen al isUns lps nm ty vl
   case case1 i w seen al isUns lps nm ty vl h c hc ih => exact obj_ws h hc (ih hw)

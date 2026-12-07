@@ -15,10 +15,9 @@ with that record (`scanLineFwd_ok_iff`,
 `Verif.LeanExport.Proof.Line`).
 
 **Objects.**  Each object kind is a list of fields, one per key the
-kind has: how the key's value is read into the object's state, and
-whether the key may be missing.  `decodeObject` says what an object of
-the kind is: every key names one of its fields, no key occurs twice,
-every field that is not optional occurs, and its record is built from
+kind has: how the key's value is read into the object's state.
+`decodeObject` says what an object of the kind is: every key names one
+of its fields, no key occurs twice, every field occurs, and its record is built from
 the members' values read into the state.  The order of a kind's fields
 has no meaning.
 
@@ -122,11 +121,10 @@ def _root_.LeanExport.Spec.Json.hints? : Json → Option HintsRec
 /-! ## Objects -/
 
 /-- One key of an object kind: how its value is read into the object's
-state, and whether an object of the kind may lack it. -/
+state. -/
 structure Field (σ : Type) where
   key : String
   read : Json → σ → Option σ
-  optional : Bool := false
 
 /-- The field that reads its value with `get` and stores it with `set`. -/
 def Field.of (key : String) (get : Json → Option α) (set : α → σ → σ) : Field σ :=
@@ -154,7 +152,7 @@ def readMembers (fields : List (Field σ)) (st : σ) : List (String × Json) →
       | some st' => readMembers fields st' kvs
 
 /-- An object of the kind with the given `fields`: no key occurs twice,
-every field that is not optional occurs, and the record is `finish` of
+every field occurs, and the record is `finish` of
 the members' values read into `init` (which also requires every key to
 name a field). -/
 def decodeObject (fields : List (Field σ)) (init : σ) (finish : σ → α) :
@@ -162,7 +160,7 @@ def decodeObject (fields : List (Field σ)) (init : σ) (finish : σ → α) :
   | .obj kvs =>
     let keys := kvs.map (·.1)
     if ¬ keys.Nodup then .error .duplicateKey
-    else if ∃ f ∈ fields, f.optional = false ∧ f.key ∉ keys then .error .missingKey
+    else if ∃ f ∈ fields, f.key ∉ keys then .error .missingKey
     else finish <$> readMembers fields init kvs
   | _ => .error .notObject
 
@@ -362,10 +360,9 @@ def thmFields : List (Field DeclFields) := [allField, valueField] ++ cvFields
 def decodeThm : Json → Except DecodeErr DeclRec :=
   decodeObject thmFields {} fun d => .thm d.cv d.value d.all
 
-/-- `opaque`: `all`, `isUnsafe`, `value` and the common keys; a missing
-`isUnsafe` is `false`. -/
+/-- `opaque`: `all`, `isUnsafe`, `value` and the common keys. -/
 def opaqueFields : List (Field DeclFields) :=
-  [allField, { isUnsafeField with optional := true }, valueField] ++ cvFields
+  [allField, isUnsafeField, valueField] ++ cvFields
 
 def decodeOpaque : Json → Except DecodeErr DeclRec :=
   decodeObject opaqueFields {} fun d => .opaq d.cv d.value d.isUnsafe d.all

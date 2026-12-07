@@ -66,12 +66,12 @@ def maskOf (order : List Key) (ks : List Key) : UInt32 :=
 def bitTable (order : List Key) (fields : List (Field σ)) (k : Key) : Option (BitField σ) :=
   (fields.find? (Key.ofString ·.key == k)).map fun f => ⟨bitOf order (Key.ofString f.key), f.read⟩
 
-/-- The bits of the fields that are not optional. -/
-def reqMask (order : List Key) (fields : List (Field σ)) : UInt32 :=
-  maskOf order ((fields.filter (·.optional = false)).map (Key.ofString ·.key))
-
 /-- The keys of `fields`, in order. -/
 def keysOf (fields : List (Field σ)) : List Key := fields.map (Key.ofString ·.key)
+
+/-- The bits of all the fields: an object must have every one. -/
+def reqMask (order : List Key) (fields : List (Field σ)) : UInt32 :=
+  maskOf order (keysOf fields)
 
 /-- Every key of `fields` is a key of the format with a bit in `order`. -/
 def BitsFit (order : List Key) (fields : List (Field σ)) : Prop :=
@@ -245,7 +245,7 @@ theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit
         (maskOf order (pre.map Key.ofString)) st =
       let keys := pre ++ kvs.map (·.1)
       if ¬ keys.Nodup then none
-      else if ∃ f ∈ fields, f.optional = false ∧ f.key ∉ keys then none
+      else if ∃ f ∈ fields, f.key ∉ keys then none
       else (readMembers fields st kvs).toOption.map fin := by
   have h' := h
   obtain ⟨hfit, hunk, hlen⟩ := h
@@ -258,22 +258,20 @@ theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit
     simp only [List.map_nil, List.append_nil, hnd, not_true_eq_false, ↓reduceIte]
     unfold decodeRest reqMask
     simp only [decodeBits]
-    have hreq : ∀ k ∈ (fields.filter (·.optional = false)).map (Key.ofString ·.key), k ∈ order := by
+    have hreq : ∀ k ∈ keysOf fields, k ∈ order := by
       intro k hk
       obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hk
-      exact hfit f (List.mem_filter.mp hf).1
+      exact hfit f hf
     rw [maskOf_and_req hlen hpreK hreq]
-    have hA : (∀ k ∈ (fields.filter (·.optional = false)).map (Key.ofString ·.key),
-          k ∈ pre.map Key.ofString) ↔
-        ¬ ∃ f ∈ fields, f.optional = false ∧ f.key ∉ pre := by
-      simp only [List.mem_map, List.mem_filter, decide_eq_true_eq, forall_exists_index, and_imp,
-        not_exists, not_and, Classical.not_not]
+    have hA : (∀ k ∈ keysOf fields, k ∈ pre.map Key.ofString) ↔ ¬ ∃ f ∈ fields, f.key ∉ pre := by
+      simp only [keysOf, List.mem_map, forall_exists_index, and_imp, not_exists, not_and,
+        Classical.not_not]
       constructor
-      · intro hall f hf ho
-        obtain ⟨a, ha, he⟩ := hall _ f hf ho rfl
+      · intro hall f hf
+        obtain ⟨a, ha, he⟩ := hall _ f hf rfl
         rw [← Key.ofString_inj he (hknown a (hpre a ha))]; exact ha
-      · rintro hall _ f hf ho rfl; exact ⟨f.key, hall f hf ho, rfl⟩
-    by_cases hm : ∃ f ∈ fields, f.optional = false ∧ f.key ∉ pre
+      · rintro hall _ f hf rfl; exact ⟨f.key, hall f hf, rfl⟩
+    by_cases hm : ∃ f ∈ fields, f.key ∉ pre
     · have : ¬ _ := fun h => hA.mp h hm
       simp only [this, hm, decide_false, Bool.not_false, ↓reduceIte]
     · rw [ite_eq_right hm]

@@ -3,8 +3,8 @@ import LeanExport.Parse
 /-!
 Tests that the `LeanExport` NDJSON reader rejects malformed lines: trailing bytes after the JSON
 object, objects with duplicate or unknown keys (including the `isReflexive` of format 3.1.0) or
-missing keys, literals that denote no value (#16877), a missing header, and an index of a name,
-level or expression that is not the next one.
+missing keys (including the `isUnsafe` of an `opaque`), literals that denote no value (#16877), a
+missing header, and an index of a name, level or expression that is not the next one.
 -/
 
 def parseBytes (input : ByteArray) : IO Unit := do
@@ -100,6 +100,23 @@ def parse (lines : List String) : IO Unit :=
   "{\"il\":1,\"succ\":0}",
   "{\"ie\":0,\"sort\":1}",
   "{\"axiom\":{\"name\":1,\"levelParams\":[],\"type\":0}}"]
+
+-- `isUnsafe` of an `opaque` is required.
+
+def opaqueLines (isUnsafe : String) : List String := [
+  "{\"in\":1,\"str\":{\"pre\":0,\"str\":\"a\"}}",
+  "{\"il\":1,\"succ\":0}",
+  "{\"ie\":0,\"sort\":1}",
+  "{\"opaque\":{\"name\":1,\"levelParams\":[],\"type\":0,\"value\":0,\"all\":[1]" ++
+    isUnsafe ++ "}}"]
+
+/-- info: ok: #[a] -/
+#guard_msgs in
+#eval parse (opaqueLines ",\"isUnsafe\":false")
+
+/-- error: line 5: missing key (byte 65) -/
+#guard_msgs in
+#eval parse (opaqueLines "")
 
 -- An inductive type carries the feature flags of format 3.2.0; `isReflexive` (format 3.1.0) is
 -- an unknown key.

@@ -2572,7 +2572,7 @@ def scanOpaqueDeclLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
     if isWs c then scanOpaqueDeclLoop b (i + 1) wantMember seen al isUns lps nm ty vl
     else if c == 125 then
       if wantMember && seen != 0 then .err ⟨i.toNat, .expectedKey⟩
-      else if (seen &&& 61) != 61 then .err ⟨i.toNat, .missingKey⟩
+      else if (seen &&& 63) != 63 then .err ⟨i.toNat, .missingKey⟩
       else .ok (.opaq ⟨nm, lps, ty⟩ vl isUns al) (i + 1)
     else if c == 44 then
       if wantMember then .err ⟨i.toNat, .expectedKey⟩

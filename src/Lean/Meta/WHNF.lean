@@ -22,26 +22,28 @@ public section
 namespace Lean.Expr
 
 /--
-Expands a literal to a constructor application, as the kernel does: a string literal `s` becomes
-`String.ofByteArray b (.proj String 1 s)` where `b` is the byte array literal of its UTF-8 encoding.
+Expands a literal to a constructor application. String and byte array literals are expanded by
+structure eta, to `String.ofByteArray s.1 s.2` and `ByteArray.mk b.1`.
 -/
 def toCtorIfLit : Expr → MetaM Expr
   | .lit (.natVal v) =>
     if v == 0 then return mkConst ``Nat.zero
     else return mkApp (mkConst ``Nat.succ) (mkRawNatLit (v-1))
-  | e@(.lit (.strVal v)) => do
+  | e@(.lit (.strVal _)) => do
     unless (← Lean.Meta.getConfig).stringLitToCtor do
       throw <| .internal Lean.Meta.stringLitToCtorExceptionId
-    return mkApp2 (mkConst ``String.ofByteArray) (.lit (.byteArrayVal v.toUTF8)) (.proj ``String 1 e)
-  | .lit (.byteArrayVal v) => return byteArrayLitToCtor v
+    return mkApp2 (mkConst ``String.ofByteArray) (.proj ``String 0 e) (.proj ``String 1 e)
+  | e@(.lit (.byteArrayVal _)) => return mkApp (mkConst ``ByteArray.mk) (.proj ``ByteArray 0 e)
   | e => return e
-where
-  /-- `ByteArray.mk (Array.mk [UInt8.ofNat b₁, …])`, as in the kernel. -/
-  byteArrayLitToCtor (v : ByteArray) : Expr :=
-    let u8 := mkConst ``UInt8
-    let l := v.toList.foldr (init := mkApp (mkConst ``List.nil [0]) u8) fun b l =>
-      mkApp3 (mkConst ``List.cons [0]) u8 (mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit b.toNat)) l
-    mkApp (mkConst ``ByteArray.mk) (mkApp2 (mkConst ``Array.mk [0]) u8 l)
+
+/--
+`Array.mk [UInt8.ofNat b₁, …]`: the field of the byte array literal of `v`, as in the kernel.
+-/
+def byteArrayLitData (v : ByteArray) : Expr :=
+  let u8 := mkConst ``UInt8
+  let l := v.toList.foldr (init := mkApp (mkConst ``List.nil [0]) u8) fun b l =>
+    mkApp3 (mkConst ``List.cons [0]) u8 (mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit b.toNat)) l
+  mkApp2 (mkConst ``Array.mk [0]) u8 l
 
 end Lean.Expr
 
@@ -582,7 +584,14 @@ def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
     return ReduceMatcherResult.stuck auxApp
 
 def projectCore? (e : Expr) (i : Nat) : MetaM (Option Expr) := do
-  let e ← e.toCtorIfLit
+  -- As in the kernel, only the first field of a string or byte array literal reduces.
+  match e with
+  | .lit (.strVal s) =>
+    unless (← getConfig).stringLitToCtor do
+      throw <| .internal stringLitToCtorExceptionId
+    return if i == 0 then some (.lit (.byteArrayVal s.toUTF8)) else none
+  | .lit (.byteArrayVal b) => return if i == 0 then some (Expr.byteArrayLitData b) else none
+  | _ =>
   matchConstCtor e.getAppFn (fun _ => pure none) fun ctorVal _ =>
     let numArgs := e.getAppNumArgs
     let idx := ctorVal.numParams + i

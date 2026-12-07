@@ -1356,8 +1356,6 @@ environment environment::add_inductive(declaration const & d) const {
 
 static expr * g_nat_zero       = nullptr;
 static expr * g_nat_succ       = nullptr;
-static expr * g_string_of_byte_array = nullptr;
-static expr * g_byte_array_mk  = nullptr;
 static expr * g_array_mk_uint8 = nullptr;
 static expr * g_list_cons_uint8 = nullptr;
 static expr * g_list_nil_uint8 = nullptr;
@@ -1372,16 +1370,16 @@ expr nat_lit_to_constructor(expr const & e) {
         return mk_app(*g_nat_succ, mk_lit(literal(v - nat(1))));
 }
 
-expr string_lit_to_constructor(expr const & e) {
+expr string_lit_bytes(expr const & e) {
     lean_assert(is_string_lit(e));
     string_ref const & s = lit_value(e).get_string();
     size_t n = s.num_bytes();
     object * ba = lean_alloc_sarray(1, n, n);
     memcpy(lean_sarray_cptr(ba), s.data(), n);
-    return mk_app(*g_string_of_byte_array, mk_lit(literal::mk_byte_array(ba)), mk_proj(name("String"), 1u, e));
+    return mk_lit(literal::mk_byte_array(ba));
 }
 
-expr byte_array_lit_to_constructor(expr const & e) {
+expr byte_array_lit_data(expr const & e) {
     lean_assert(is_byte_array_lit(e));
     literal const & l = lit_value(e);
     uint8 const * d = l.byte_array_data();
@@ -1391,7 +1389,7 @@ expr byte_array_lit_to_constructor(expr const & e) {
         i--;
         r = mk_app(*g_list_cons_uint8, mk_app(*g_uint8_of_nat, mk_lit(literal(static_cast<unsigned>(d[i])))), r);
     }
-    return mk_app(*g_byte_array_mk, mk_app(*g_array_mk_uint8, r));
+    return mk_app(*g_array_mk_uint8, r);
 }
 
 
@@ -1407,10 +1405,6 @@ void initialize_inductive() {
     mark_persistent(g_nat_zero->raw());
     g_nat_succ       = new expr(mk_constant(name{"Nat", "succ"}));
     mark_persistent(g_nat_succ->raw());
-    g_string_of_byte_array = new expr(mk_constant(name{"String", "ofByteArray"}));
-    mark_persistent(g_string_of_byte_array->raw());
-    g_byte_array_mk  = new expr(mk_constant(name{"ByteArray", "mk"}));
-    mark_persistent(g_byte_array_mk->raw());
     expr uint8_type  = mk_constant(name{"UInt8"});
     g_array_mk_uint8 = new expr(mk_app(mk_constant(name{"Array", "mk"}, {level()}), uint8_type));
     mark_persistent(g_array_mk_uint8->raw());
@@ -1430,8 +1424,6 @@ void finalize_inductive() {
     delete g_nested_fresh;
     delete g_nat_succ;
     delete g_nat_zero;
-    delete g_string_of_byte_array;
-    delete g_byte_array_mk;
     delete g_array_mk_uint8;
     delete g_list_cons_uint8;
     delete g_list_nil_uint8;

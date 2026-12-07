@@ -80,6 +80,11 @@ example : "abc".toByteArray = b"abc" := rfl
 example : "äb".toByteArray = b"\xc3\xa4b" := rfl
 example : "ab" = String.ofList ['a', 'b'] := rfl
 example : "ab" = String.ofByteArray b"ab" (String.isValidUTF8 "ab") := rfl
+-- Recursors on literals go through structure eta and the projections
+example : String.rec (motive := fun _ => ByteArray) (fun b _ => b) "äb" = b"\xc3\xa4b" := rfl
+example : ByteArray.rec (motive := fun _ => Nat) (fun d => d.size) b"abc" = 3 := rfl
+example : ByteArray.rec (motive := fun _ => Nat) (fun d => d.size) b"abc" = 3 := by decide
+example : (match "ab" with | ⟨b, _⟩ => b.size) = 2 := by decide
 
 /-! The same via `decide`, which also uses `Meta.whnf` -/
 

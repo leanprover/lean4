@@ -50,6 +50,8 @@ static expr * g_nat_lor      = nullptr;
 static expr * g_nat_xor      = nullptr;
 static expr * g_nat_shiftLeft  = nullptr;
 static expr * g_nat_shiftRight = nullptr;
+static name * g_string_name = nullptr;
+static name * g_byte_array_name = nullptr;
 static expr * g_byte_array_size = nullptr;
 static expr * g_byte_array_get_as_nat = nullptr;
 
@@ -410,10 +412,16 @@ expr type_checker::whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj) {
 
 /* Auxiliary method for `reduce_proj` */
 optional<expr> type_checker::reduce_proj_core(expr c, name const & sname, size_t idx) {
-    if (is_string_lit(c))
-        c = whnf(string_lit_to_constructor(c));
-    else if (is_byte_array_lit(c))
-        c = byte_array_lit_to_constructor(c);
+    /* `String` and `ByteArray` have eta, so recursors on their literals only need these projections.
+       The second field of a string, a proof, does not reduce. */
+    if (is_string_lit(c)) {
+        if (sname == *g_string_name && idx == 0) return some_expr(string_lit_bytes(c));
+        return none_expr();
+    }
+    if (is_byte_array_lit(c)) {
+        if (sname == *g_byte_array_name && idx == 0) return some_expr(byte_array_lit_data(c));
+        return none_expr();
+    }
     buffer<expr> args;
     expr const & mk = get_app_args(c, args);
     if (!is_constant(mk))
@@ -1358,6 +1366,10 @@ void initialize_type_checker() {
     g_nat_xor      = new_persistent_expr_const({"Nat", "xor"});
     g_nat_shiftLeft  = new_persistent_expr_const({"Nat", "shiftLeft"});
     g_nat_shiftRight = new_persistent_expr_const({"Nat", "shiftRight"});
+    g_string_name = new name{"String"};
+    mark_persistent(g_string_name->raw());
+    g_byte_array_name = new name{"ByteArray"};
+    mark_persistent(g_byte_array_name->raw());
     g_byte_array_size = new_persistent_expr_const({"ByteArray", "size"});
     g_byte_array_get_as_nat = new_persistent_expr_const({"ByteArray", "getAsNat!"});
     register_name_generator_prefix(*g_kernel_fresh);
@@ -1384,6 +1396,8 @@ void finalize_type_checker() {
     delete g_nat_xor;
     delete g_nat_shiftLeft;
     delete g_nat_shiftRight;
+    delete g_string_name;
+    delete g_byte_array_name;
     delete g_byte_array_size;
     delete g_byte_array_get_as_nat;
 }

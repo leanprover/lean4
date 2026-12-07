@@ -52,8 +52,6 @@ optional<recursor_rule> get_rec_rule_for(recursor_val const & rec_val, expr cons
 expr nat_lit_to_constructor(expr const & e);
 /* `String.ofByteArray <byte array literal> (.proj String 1 e)` */
 expr string_lit_to_constructor(expr const & e);
-/* `String.ofList [Char.ofNat c₁, ...]` */
-expr string_lit_to_of_list(expr const & e);
 /* `ByteArray.mk (Array.mk [UInt8.ofNat b₁, ...])` */
 expr byte_array_lit_to_constructor(expr const & e);
 

@@ -9,7 +9,6 @@ public import Lean.Meta.UnificationHint
 public import Lean.Util.OccursCheck
 import Lean.Meta.WHNF
 import Lean.Meta.LitValues
-import Init.Data.String.Csimp
 public section
 namespace Lean.Meta
 
@@ -299,20 +298,6 @@ def isDefEqFloatLit (s t : Expr) : MetaM LBool := do
   if !eq then return .false
   if (← getTransparency) matches .default | .all then return .true
   return .undef
-
-/-- Support for constraints of the form `("..." =?= String.ofList cs)` -/
-def isDefEqStringLit (s t : Expr) : MetaM LBool := do
-  let isDefEq (s t) : MetaM LBool := toLBoolM <| Meta.isExprDefEqAux s t
-  if let .lit (.strVal v) := s then
-    if t.isAppOf ``String.ofList then return ← isDefEq (← ofList v) t
-  if let .lit (.strVal v) := t then
-    if s.isAppOf ``String.ofList then return ← isDefEq s (← ofList v)
-  pure LBool.undef
-where
-  ofList (v : String) : MetaM Expr := do
-    unless (← getConfig).stringLitToCtor do
-      throw <| .internal stringLitToCtorExceptionId
-    return mkApp (mkConst ``String.ofList) (toExpr v.toList)
 
 /--
   Return `true` if `e` is of the form `fun (x_1 ... x_n) => ?m x_1 ... x_n)`, and `?m` is unassigned.
@@ -2448,9 +2433,7 @@ is a decline (the rule does not apply), not a negative verdict, hence `.undef`.
 private def isDefEqLateSpecialCases (t s : Expr) : MetaM LBool := do
   match (← isDefEqProjInst t s) with
   | .undef =>
-    match (← isDefEqStringLit t s) with
-    | .undef => return if (← isDefEqUnitLike t s) then .true else .undef
-    | r      => return r
+    return if (← isDefEqUnitLike t s) then .true else .undef
   | r => return r
 
 /--
@@ -2494,8 +2477,6 @@ private def isExprDefEqExpensive (t : Expr) (s : Expr) : MetaM Bool := do
     whenUndefDo (isDefEqNat t s) do
     whenUndefDo (isDefEqOffset t s) do
     whenUndefDo (isDefEqFloatLit t s) do
-    -- before delta, which would unfold `String.ofList` (see the kernel's `is_def_eq_core`)
-    whenUndefDo (isDefEqStringLit t s) do
     whenUndefDo (isDefEqDelta t s) do
     -- We try structure eta *after* lazy delta reduction;
     -- otherwise we would end up applying it at every step of a reduction chain

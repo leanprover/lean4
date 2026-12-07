@@ -7,3 +7,4 @@ module
 
 prelude
 public import Lean.Elab.Deriving.Meta.Util
+public import Lean.Elab.Deriving.Meta.Repr

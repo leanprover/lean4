@@ -23,7 +23,7 @@ import Init.Data.Nat.Internal.Linear
 import Init.Grind.Ordered.Order
 import Init.Omega
 import Init.WFTactics
-import Init.Data.Int.Repr
+public import Init.Data.Int.Repr
 public import Init.Data.Nat.Gcd
 
 @[expose] public section

@@ -131,6 +131,7 @@ void lean_notify_assert(const char * fileName, int line, const char * condition)
 #define LeanStructArray 247
 #define LeanScalarArray 248
 #define LeanString      249
+/* 250 is unused, formerly `LeanMPZ`. */
 #define LeanThunk       251
 #define LeanTask        252
 #define LeanRef         253

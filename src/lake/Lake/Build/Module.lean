@@ -625,8 +625,10 @@ def noCError :=
 def Module.computeExportInfo (mod : Module) : FetchM (Job ModuleExportInfo) := do
   (← mod.elabArts.fetch).mapM (sync := true) fun arts => do
     let input ← (← mod.input.fetch).await
-    -- Already complete because `elabArts` waits on it
-    let importInfo ← (← mod.elabImportInfo.fetch).await
+    -- Already complete because `elabArts` waits on it, which also reports its log. A replay here
+    -- would copy the log into the logs of every importer.
+    let some importInfo ← (← mod.elabImportInfo.fetch).waitUnlessCanceled?
+      | error s!"bad imports (see the '{mod.name}' job for details)"
     let artsTrace := BuildTrace.nil s!"{mod.name}:importArts"
     return {
       srcTrace := input.trace
@@ -645,7 +647,9 @@ def Module.computeMetaExportInfo (mod : Module) : FetchM (Job ModuleMetaExportIn
   let expInfoJob ← mod.exportInfo.fetch
   irJob.bindM (sync := true) fun arts =>
   expInfoJob.mapM (sync := true) fun info => do
-    let importInfo ← (← mod.importInfo.fetch).await
+    -- Already complete because `irArts` waits on it, which also reports its log
+    let some importInfo ← (← mod.importInfo.fetch).waitUnlessCanceled?
+      | error s!"bad imports (see the '{mod.name}' job for details)"
     let metaArtsTrace := BuildTrace.nil s!"{mod.name}:importArts (meta)"
     let irSigArtsTrace := BuildTrace.nil s!"{mod.name}:importArts (leanir)"
     let allArtsTrace := BuildTrace.nil s!"{mod.name}:importAllArts"
@@ -1442,8 +1446,9 @@ def Module.recBuildIRArts (mod : Module) : FetchM (Job ModuleOutputArtifacts) :=
   let impInfoJob ← mod.importInfo.fetch
   elabJob.bindM (sync := true) fun elabArts =>
   impInfoJob.mapM fun impInfo => do
-    -- Already complete because `elabArts` waits on it
-    let presetup ← (← mod.presetup.fetch).await
+    -- Already complete because `elabArts` waits on it, which also reports its log
+    let some presetup ← (← mod.presetup.fetch).waitUnlessCanceled?
+      | error s!"bad imports (see the '{mod.name}' job for details)"
     -- Use the same trace as `elabArts` to maintain compatibility
     setTrace presetup.trace
     unless elabArts.c?.isNone do

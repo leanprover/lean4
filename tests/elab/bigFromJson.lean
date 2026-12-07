@@ -31,6 +31,6 @@ deriving FromJson, ToJson, Repr
 #guard_msgs in
 #eval toJson Big.v103
 
-/-- info: Except.ok (Big.v103) -/
+/-- info: Except.ok Big.v103 -/
 #guard_msgs in
 #eval fromJson? (α := Big) (toJson Big.v103)

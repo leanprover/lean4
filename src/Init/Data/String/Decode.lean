@@ -302,7 +302,7 @@ theorem String.map_toBitVec_utf8EncodeChar_of_utf8Size_eq_four {c : Char} (h : c
     String.toBitVec_getElem_utf8EncodeChar_two_of_utf8Size_eq_four h,
     String.toBitVec_getElem_utf8EncodeChar_three_of_utf8Size_eq_four h]
 
-namespace ByteArray.utf8DecodeChar?
+namespace ByteArray.Internal
 
 /-! # `parseFirstByte` -/
 
@@ -1061,9 +1061,9 @@ theorem verify₄_eq_isSome_assemble₄ {w x y z : UInt8} :
       · simp_all
       · simp_all [← UInt32.not_lt]
 
-end ByteArray.utf8DecodeChar?
+end ByteArray.Internal
 
-open ByteArray.utf8DecodeChar?
+open ByteArray.Internal
 
 /- # `utf8DecodeChar?` and `validateUTF8At` -/
 
@@ -1599,7 +1599,7 @@ public def utf8ByteSize (c : UInt8) (_h : c.IsUTF8FirstByte) : Nat :=
 public theorem utf8ByteSize_pos (c : UInt8) (h : c.IsUTF8FirstByte) : 0 < c.utf8ByteSize h := by
   fun_cases utf8ByteSize <;> simp
 
-def _root_.ByteArray.utf8DecodeChar?.FirstByte.utf8ByteSize : FirstByte → Nat
+def _root_.ByteArray.Internal.FirstByte.utf8ByteSize : FirstByte → Nat
   | .invalid => 0
   | .done => 1
   | .oneMore => 2

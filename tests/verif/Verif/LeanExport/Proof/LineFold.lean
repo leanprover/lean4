@@ -2,6 +2,7 @@ module
 
 public import Verif.LeanExport.Spec.Schema
 import all Verif.LeanExport.Spec.Schema
+import Verif.LeanExport.Proof.Fields
 
 /-!
 # The line as a fold over its members
@@ -10,7 +11,8 @@ The scanner reads a line's members one at a time, remembering the index key and 
 has seen. `foldLine` is that reading of `Verif.LeanExport.Spec.Schema`'s line format: each member
 (`memberRead`) is an index key or a payload, at most one of each is allowed (`decodeLineMember`),
 and at the end the two are matched (`closeLine`). `decodeLine_obj_eq_foldLine` shows that it is the
-specification's shape-based `decodeLine`.
+specification's `decodeLine`, whose line kinds are objects of one or two fields
+(`decodeObject_one`, `decodeObject_two`, `Verif.LeanExport.Proof.Fields`) with pairwise different keys.
 -/
 
 @[expose] public section
@@ -109,85 +111,54 @@ def lineKeys : List String :=
 theorem memberRead_of_not_mem {k : String} (hk : k ∉ lineKeys) (v : Json) : memberRead k v = none := by
   unfold memberRead; split <;> simp_all [lineKeys]
 
-/-- The payload a member read, if it is one. -/
-def payloadOf? (m : Option ((IdxKey × Nat) ⊕ FoldPayload)) : Option FoldPayload :=
-  m.bind Sum.getRight?
+/-! ## The line kinds -/
 
-theorem namePayload_eq (k : String) (v : Json) :
-    namePayload k v = (payloadOf? (memberRead k v)).bind fun | .name r => some r | _ => none := by
-  by_cases hk : k ∈ lineKeys
-  · revert k
-    simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    and_intros
-    all_goals simp only [memberRead, namePayload]
-    all_goals simp [payloadOf?, Function.comp_def, Option.bind_assoc, Option.map_eq_bind]
-  · rw [memberRead_of_not_mem hk, namePayload.eq_def]; split <;> simp_all [lineKeys, payloadOf?]
+theorem indexedLine_obj [Inhabited α] {ik key : String} (h : ik ≠ key) (mk : Nat → α → LineRec)
+    (payload : Json → Option α) (kvs : List (String × Json)) :
+    indexedLine ik mk key payload (.obj kvs) =
+      match kvs with
+      | [(k₁, v₁), (k₂, v₂)] =>
+        if k₁ = ik ∧ k₂ = key then (v₁.nat?).bind fun i => (payload v₂).map (mk i)
+        else if k₁ = key ∧ k₂ = ik then (payload v₁).bind fun r => (v₂.nat?).map (mk · r)
+        else none
+      | _ => none := by
+  rw [indexedLine, decodeObject_two h]
+  match kvs with
+  | [(k₁, v₁), (k₂, v₂)] =>
+    simp only [Field.of]
+    by_cases h₁ : k₁ = ik ∧ k₂ = key
+    · simp only [h₁, and_self, ite_true]
+      cases v₁.nat? <;> cases payload v₂ <;> rfl
+    · by_cases h₂ : k₁ = key ∧ k₂ = ik
+      · obtain ⟨rfl, rfl⟩ := h₂
+        simp only [Ne.symm h, false_and, and_self, ite_true, ite_false]
+        cases v₂.nat? <;> cases payload v₁ <;> rfl
+      · simp only [h₁, h₂, ite_false]
+  | [] | [_] | _ :: _ :: _ :: _ => rfl
 
-theorem levelPayload_eq (k : String) (v : Json) :
-    levelPayload k v = (payloadOf? (memberRead k v)).bind fun | .level r => some r | _ => none := by
-  by_cases hk : k ∈ lineKeys
-  · revert k
-    simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    and_intros
-    all_goals simp only [memberRead, levelPayload]
-    all_goals simp [payloadOf?, Function.comp_def, Option.bind_assoc, Option.map_eq_bind]
-  · rw [memberRead_of_not_mem hk, levelPayload.eq_def]; split <;> simp_all [lineKeys, payloadOf?]
+theorem declLine_obj (key : String) (payload : Json → Option DeclRec) (kvs : List (String × Json)) :
+    declLine key payload (.obj kvs) =
+      match kvs with
+      | [(k, v)] => if k = key then .decl <$> payload v else none
+      | _ => none := by
+  rw [declLine, decodeObject_one]
+  match kvs with
+  | [(k, v)] => by_cases hk : k = key <;> simp [hk, Field.of]
+  | [] | _ :: _ :: _ => rfl
 
-theorem exprPayload_eq (k : String) (v : Json) :
-    exprPayload k v = (payloadOf? (memberRead k v)).bind fun | .expr r => some r | _ => none := by
-  by_cases hk : k ∈ lineKeys
-  · revert k
-    simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    and_intros
-    all_goals simp only [memberRead, exprPayload]
-    all_goals simp [payloadOf?, Function.comp_def, Option.bind_assoc, Option.map_eq_bind]
-  · rw [memberRead_of_not_mem hk, exprPayload.eq_def]; split <;> simp_all [lineKeys, payloadOf?]
-
-theorem declPayload_eq (k : String) (v : Json) :
-    declPayload k v = (payloadOf? (memberRead k v)).bind fun | .decl r => some r | _ => none := by
-  by_cases hk : k ∈ lineKeys
-  · revert k
-    simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    and_intros
-    all_goals simp only [memberRead, declPayload]
-    all_goals simp [payloadOf?, Function.comp_def, Option.bind_assoc, Option.map_eq_bind]
-  · rw [memberRead_of_not_mem hk, declPayload.eq_def]; split <;> simp_all [lineKeys, payloadOf?]
-
-theorem header_eq (k : String) (v : Json) :
-    decodeLine.header k v =
-      (payloadOf? (memberRead k v)).bind fun | .header => some .header | _ => none := by
-  by_cases hk : k ∈ lineKeys
-  · revert k
-    simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    and_intros
-    all_goals simp only [memberRead, decodeLine.header]
-    all_goals simp [payloadOf?, Function.comp_def, Option.bind_assoc, Option.map_eq_bind]
-  · rw [memberRead_of_not_mem hk, decodeLine.header]
-    have : k ≠ "meta" := fun h => hk (by simp [h, lineKeys])
-    simp [this, payloadOf?]
-
-/-- The index key a member read, if it is one. -/
-def idxOf? (m : Option ((IdxKey × Nat) ⊕ FoldPayload)) : Option (IdxKey × Nat) :=
-  m.bind Sum.getLeft?
-
-theorem indexed_eq (ik : String) (iv : Json) (k : String) (v : Json) :
-    decodeLine.indexed ik iv k v =
-      (idxOf? (memberRead ik iv)).bind fun p =>
-        (payloadOf? (memberRead k v)).bind fun q => closeLine q (some p) := by
-  unfold decodeLine.indexed
-  simp only [namePayload_eq, levelPayload_eq, exprPayload_eq]
-  generalize payloadOf? (memberRead k v) = q
-  by_cases hk : ik ∈ lineKeys
-  · revert ik
-    simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    and_intros
-    all_goals simp only [memberRead, idxOf?]
-    all_goals rcases q with _ | (_ | _ | _ | _ | _ | _)
-    all_goals simp [Function.comp_def, Option.bind_assoc, Option.map_eq_bind, closeLine]
-  · rw [memberRead_of_not_mem hk]
-    cases iv.nat? with
-    | none => rfl
-    | some i => simp only [Option.bind_eq_bind, Option.bind_some]; split <;> simp_all [lineKeys, idxOf?]
+theorem headerLine_obj (kvs : List (String × Json)) :
+    headerLine (.obj kvs) =
+      match kvs with
+      | [(k, v)] => if k = "meta" then (fun _ => .header) <$> v.object? else none
+      | _ => none := by
+  rw [headerLine, decodeObject_one]
+  match kvs with
+  | [(k, v)] =>
+    by_cases hk : k = "meta"
+    · simp only [hk, ↓reduceIte, Field.check, Field.of]
+      cases v.object? <;> rfl
+    · simp only [hk, ↓reduceIte, Field.check, Field.of]
+  | [] | _ :: _ :: _ => rfl
 
 theorem memberRead_ne_absent (k : String) (v : Json) : memberRead k v ≠ some (.inr .absent) := by
   by_cases hk : k ∈ lineKeys
@@ -201,27 +172,85 @@ theorem isAbsent_of_memberRead {k : String} {v : Json} {q : FoldPayload}
     (h : memberRead k v = some (.inr q)) : q.isAbsent = false := by
   cases q <;> first | rfl | exact absurd h (memberRead_ne_absent k v)
 
+theorem memberRead_inl {k : String} {v : Json} {p : IdxKey × Nat}
+    (h : memberRead k v = some (.inl p)) : k = "in" ∨ k = "il" ∨ k = "ie" := by
+  unfold memberRead at h
+  split at h <;> simp_all
+
+theorem decodeLine_one (k : String) (v : Json) : decodeLine (.obj [(k, v)]) = foldLine [(k, v)] := by
+  simp (disch := decide) only [decodeLine, nameLines, levelLines, exprLines, declLines, nameLine,
+    levelLine, exprLine, headerLine_obj, declLine_obj, indexedLine_obj]
+  simp only [foldLine, decodeLineMembers, decodeLineMember]
+  by_cases hk : k ∈ lineKeys
+  · revert k
+    simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    and_intros
+    all_goals simp [memberRead, closeLine, FoldPayload.isAbsent, Function.comp_def,
+      Option.bind_assoc, Option.map_eq_bind]
+  · rw [memberRead_of_not_mem hk]
+    simp [lineKeys] at hk
+    simp [hk]
+
+theorem decodeLine_idx_first {k₁ : String} (h₁ : k₁ = "in" ∨ k₁ = "il" ∨ k₁ = "ie") (v₁ : Json)
+    (k₂ : String) (v₂ : Json) :
+    decodeLine (.obj [(k₁, v₁), (k₂, v₂)]) = foldLine [(k₁, v₁), (k₂, v₂)] := by
+  simp (disch := decide) only [decodeLine, nameLines, levelLines, exprLines, declLines, nameLine,
+    levelLine, exprLine, headerLine_obj, declLine_obj, indexedLine_obj]
+  simp only [foldLine, decodeLineMembers, decodeLineMember]
+  rcases h₁ with rfl | rfl | rfl <;>
+  · by_cases hk : k₂ ∈ lineKeys
+    · revert k₂
+      simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+      and_intros
+      all_goals simp [memberRead, closeLine, FoldPayload.isAbsent, Function.comp_def,
+        Option.bind_assoc, Option.map_eq_bind]
+    · rw [memberRead_of_not_mem hk]
+      simp [lineKeys] at hk
+      simp [hk, memberRead, Option.map_eq_bind, Option.bind_assoc]
+
+theorem decodeLine_idx_second (k₁ : String) (v₁ : Json) {k₂ : String}
+    (h₂ : k₂ = "in" ∨ k₂ = "il" ∨ k₂ = "ie") (v₂ : Json) :
+    decodeLine (.obj [(k₁, v₁), (k₂, v₂)]) = foldLine [(k₁, v₁), (k₂, v₂)] := by
+  simp (disch := decide) only [decodeLine, nameLines, levelLines, exprLines, declLines, nameLine,
+    levelLine, exprLine, headerLine_obj, declLine_obj, indexedLine_obj]
+  simp only [foldLine, decodeLineMembers, decodeLineMember]
+  rcases h₂ with rfl | rfl | rfl <;>
+  · by_cases hk : k₁ ∈ lineKeys
+    · revert k₁
+      simp only [lineKeys, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+      and_intros
+      all_goals simp [memberRead, closeLine, FoldPayload.isAbsent, Function.comp_def,
+        Option.bind_assoc, Option.map_eq_bind]
+    · rw [memberRead_of_not_mem hk]
+      simp [lineKeys] at hk
+      simp [hk]
+
 /-- **The fold is the specification's line decoder.** -/
 theorem decodeLine_obj_eq_foldLine (kvs : List (String × Json)) :
     decodeLine (.obj kvs) = foldLine kvs := by
   match kvs with
   | [] => rfl
-  | [(k, v)] =>
-    simp only [decodeLine, foldLine, decodeLineMembers, decodeLineMember, header_eq, declPayload_eq]
-    have := @isAbsent_of_memberRead k v
-    generalize memberRead k v = m at this
-    rcases m with _ | p | (_ | _ | _ | _ | _ | _)
-    all_goals simp_all [payloadOf?, closeLine, FoldPayload.isAbsent]
+  | [(k, v)] => exact decodeLine_one k v
   | [(k₁, v₁), (k₂, v₂)] =>
-    simp only [decodeLine, foldLine, decodeLineMembers, decodeLineMember, indexed_eq]
-    have h₁ := @isAbsent_of_memberRead k₁ v₁
-    have h₂ := @isAbsent_of_memberRead k₂ v₂
-    generalize memberRead k₁ v₁ = m₁ at h₁
-    generalize memberRead k₂ v₂ = m₂ at h₂
-    rcases m₁ with _ | ⟨⟨_ | _ | _⟩, i⟩ | (_ | _ | _ | _ | _ | _) <;>
-      rcases m₂ with _ | ⟨⟨_ | _ | _⟩, i⟩ | (_ | _ | _ | _ | _ | _)
-    all_goals simp_all [payloadOf?, idxOf?, closeLine, FoldPayload.isAbsent]
+    by_cases h₁ : k₁ = "in" ∨ k₁ = "il" ∨ k₁ = "ie"
+    · exact decodeLine_idx_first h₁ v₁ k₂ v₂
+    by_cases h₂ : k₂ = "in" ∨ k₂ = "il" ∨ k₂ = "ie"
+    · exact decodeLine_idx_second k₁ v₁ h₂ v₂
+    have i₁ : ∀ p, memberRead k₁ v₁ ≠ some (.inl p) := fun _ h => h₁ (memberRead_inl h)
+    have i₂ : ∀ p, memberRead k₂ v₂ ≠ some (.inl p) := fun _ h => h₂ (memberRead_inl h)
+    simp only [not_or] at h₁ h₂
+    simp (disch := decide) only [decodeLine, nameLines, levelLines, exprLines, declLines, nameLine,
+      levelLine, exprLine, headerLine_obj, declLine_obj, indexedLine_obj, h₁, h₂, false_and,
+      ite_false]
+    simp only [foldLine, decodeLineMembers, decodeLineMember]
+    have a₁ := @isAbsent_of_memberRead k₁ v₁
+    generalize memberRead k₁ v₁ = m₁ at i₁ a₁
+    generalize memberRead k₂ v₂ = m₂ at i₂
+    rcases m₁ with _ | p₁ | q₁ <;> rcases m₂ with _ | p₂ | q₂
+    all_goals simp_all [FoldPayload.isAbsent]
   | (k₁, v₁) :: (k₂, v₂) :: (k₃, v₃) :: kvs =>
+    simp (disch := decide) only [decodeLine, nameLines, levelLines, exprLines, declLines, nameLine,
+      levelLine, exprLine, headerLine_obj, declLine_obj, indexedLine_obj]
     show none = _
     simp only [foldLine, decodeLineMembers, decodeLineMember]
     have h₁ := @isAbsent_of_memberRead k₁ v₁

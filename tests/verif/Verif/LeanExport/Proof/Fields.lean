@@ -14,6 +14,7 @@ kind. `bitTable order fields` is the kind's field list as such a table, indexed 
 order), and `decodeRest` decodes an object's
 members with it as the loops do. `decodeObject_obj` shows that this is the declarative
 `decodeObject` of `Verif.LeanExport.Spec.Schema`, for every field list whose keys all have a bit.
+`decodeObject_one` and `decodeObject_two` spell out the objects of one and two fields.
 -/
 
 @[expose] public section
@@ -349,5 +350,88 @@ theorem decodeObject_nonobj (fields : List (Field σ)) (init : σ) (fin : σ →
   cases j with
   | obj kvs => exact absurd rfl (hj kvs)
   | _ => rfl
+
+/-! ## Objects of one and two fields -/
+
+theorem readMembers_keys {fields : List (Field σ)} :
+    ∀ {st kvs s}, readMembers fields st kvs = some s → ∀ p ∈ kvs, ∃ f ∈ fields, f.key = p.1
+  | _, [], _, _ => by simp
+  | st, (k, v) :: kvs, s, h => by
+    simp only [readMembers, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨f, hf, s', -, h⟩ := h
+    intro p hp
+    rcases List.mem_cons.mp hp with rfl | hp
+    · exact ⟨f, List.mem_of_find?_eq_some hf, by simpa using List.find?_some hf⟩
+    · exact readMembers_keys h p hp
+
+theorem decodeObject_one (f : Field σ) (init : σ) (fin : σ → α) (kvs : List (String × Json)) :
+    decodeObject [f] init fin (.obj kvs) =
+      match kvs with
+      | [(k, v)] => if k = f.key then fin <$> f.read v init else none
+      | _ => none := by
+  match kvs with
+  | [] => simp [decodeObject]
+  | [(k, v)] =>
+    by_cases hk : k = f.key
+    · subst hk; simp [decodeObject, readMembers, fieldOf]
+    · simp [decodeObject, hk, Ne.symm hk]
+  | (k₁, v₁) :: (k₂, v₂) :: kvs =>
+    simp only [decodeObject]
+    split
+    · rename_i h
+      cases hr : readMembers [f] init ((k₁, v₁) :: (k₂, v₂) :: kvs) with
+      | none => rfl
+      | some s =>
+        have h1 := readMembers_keys hr (k₁, v₁) (by simp)
+        have h2 := readMembers_keys hr (k₂, v₂) (by simp)
+        simp at h1 h2 h
+        exact absurd (h1.symm.trans h2) h.1.1.1
+    · rfl
+
+theorem decodeObject_two {f g : Field σ} (hfg : f.key ≠ g.key) (init : σ) (fin : σ → α)
+    (kvs : List (String × Json)) :
+    decodeObject [f, g] init fin (.obj kvs) =
+      match kvs with
+      | [(k₁, v₁), (k₂, v₂)] =>
+        if k₁ = f.key ∧ k₂ = g.key then fin <$> (f.read v₁ init >>= g.read v₂)
+        else if k₁ = g.key ∧ k₂ = f.key then fin <$> (g.read v₁ init >>= f.read v₂)
+        else none
+      | _ => none := by
+  match kvs with
+  | [] => exact ite_eq_right fun h => by simpa using h.2 f (by simp)
+  | [(k, v)] =>
+    refine ite_eq_right fun h => ?_
+    have hf := h.2 f (by simp)
+    have hg := h.2 g (by simp)
+    simp at hf hg
+    exact hfg (hf.trans hg.symm)
+  | [(k₁, v₁), (k₂, v₂)] =>
+    simp only [decodeObject, List.map_cons, List.map_nil]
+    by_cases h₁ : k₁ = f.key ∧ k₂ = g.key
+    · obtain ⟨rfl, rfl⟩ := h₁
+      simp [hfg, readMembers, fieldOf, Ne.symm hfg]
+    · by_cases h₂ : k₁ = g.key ∧ k₂ = f.key
+      · obtain ⟨rfl, rfl⟩ := h₂
+        simp [hfg, readMembers, fieldOf, Ne.symm hfg]
+      · simp only [h₁, h₂, ite_false]
+        refine ite_eq_right fun ⟨_, hall⟩ => ?_
+        have hf := hall f (by simp)
+        have hg := hall g (by simp)
+        simp at hf hg
+        rcases hf with hf | hf <;> rcases hg with hg | hg <;> simp_all
+  | (k₁, v₁) :: (k₂, v₂) :: (k₃, v₃) :: kvs =>
+    simp only [decodeObject]
+    split
+    · rename_i h
+      cases hr : readMembers [f, g] init ((k₁, v₁) :: (k₂, v₂) :: (k₃, v₃) :: kvs) with
+      | none => rfl
+      | some s =>
+        have h1 := readMembers_keys hr (k₁, v₁) (by simp)
+        have h2 := readMembers_keys hr (k₂, v₂) (by simp)
+        have h3 := readMembers_keys hr (k₃, v₃) (by simp)
+        simp at h1 h2 h3 h
+        rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3 <;>
+          simp_all
+    · rfl
 
 end LeanExport.Scan

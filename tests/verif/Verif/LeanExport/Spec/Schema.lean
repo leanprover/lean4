@@ -28,15 +28,13 @@ indices and lists of objects are what they say.  `binderInfo` is one
 of four spellings and `hints` is `"abbrev"`, `"opaque"` or
 `{"regular": n}`.
 
-**Lines.**  A line is an object of one of three shapes.  The header is
-`{"meta": {…}}`: its value is any JSON object, of which nothing is
-read.  A declaration is one member, its kind's key with the
-declaration object.  Every other line has two members, in either
-order: an index key (`in`, `il`, `ie`) with a natural number, and a
-payload key of the matching kind (a name, a universe level, an
-expression).  An index key is never a payload key, so a line with two
-index keys, two payload keys, or an index and a payload of different
-kinds has no reading.
+**Lines.**  A line is an object of one of the line kinds, each a field
+list like any other object: an index key (`in`, `il`, `ie`) with a
+natural number and a payload key of the matching kind (a name, a
+universe level, an expression), or the one key of a declaration's kind
+with the declaration object, or `meta` with any JSON object (the
+header, of which nothing is read).  No two kinds have the same keys,
+so a line is of at most one kind.
 -/
 
 @[expose] public section
@@ -372,63 +370,70 @@ def decodeInductive : Json → Option DeclRec :=
 
 /-! ## The line -/
 
-/-- The name a payload key with the value `v` holds. -/
-def namePayload : String → Json → Option NameRec
-  | "str", v => decodeStrName v
-  | "num", v => decodeNumName v
-  | _, _ => none
+deriving instance Inhabited for NameRec, LevelRec, ExprRec, CVRec, DeclRec
 
-/-- The universe level a payload key with the value `v` holds. -/
-def levelPayload : String → Json → Option LevelRec
-  | "succ", v => .succ <$> v.nat?
-  | "max", v => (fun (a, d) => .max a d) <$> v.natPair?
-  | "imax", v => (fun (a, d) => .imax a d) <$> v.natPair?
-  | "param", v => .param <$> v.nat?
-  | _, _ => none
+/-- A line of an indexed kind: the index key `ik` with a natural
+number, and the payload key `key` with what `payload` reads. -/
+def indexedLine [Inhabited α] (ik : String) (mk : Nat → α → LineRec) (key : String)
+    (payload : Json → Option α) : Json → Option LineRec :=
+  decodeObject [.of ik Json.nat? fun i (_, r) => (i, r), .of key payload fun r (i, _) => (i, r)]
+    (0, default) fun (i, r) => mk i r
 
-/-- The expression a payload key with the value `v` holds. -/
-def exprPayload : String → Json → Option ExprRec
-  | "bvar", v => .bvar <$> v.nat?
-  | "sort", v => .sort <$> v.nat?
-  | "const", v => decodeConst v
-  | "app", v => decodeApp v
-  | "lam", v => decodeLam v
-  | "forallE", v => decodeForall v
-  | "letE", v => decodeLet v
-  | "proj", v => decodeProj v
-  | "mdata", v => decodeMdata v
-  | "natVal", v => .natVal <$> v.natVal?
-  | "strVal", v => .strVal <$> v.str?
-  | _, _ => none
+/-- A name-table line: the index key `in` and a name payload key. -/
+def nameLine : String → (Json → Option NameRec) → Json → Option LineRec := indexedLine "in" .name
 
-/-- The declaration a payload key with the value `v` holds. -/
-def declPayload : String → Json → Option DeclRec
-  | "axiom", v => decodeAxiom v
-  | "def", v => decodeDef v
-  | "thm", v => decodeThm v
-  | "opaque", v => decodeOpaque v
-  | "quot", v => decodeQuot v
-  | "inductive", v => decodeInductive v
-  | _, _ => none
+/-- A level-table line: the index key `il` and a level payload key. -/
+def levelLine : String → (Json → Option LevelRec) → Json → Option LineRec := indexedLine "il" .level
 
-/-- **The record a JSON value is**, as a line of the format: the header,
-a declaration (one member), or an index key with a natural number
-together with one payload key of the matching kind, in either order. -/
-def decodeLine : Json → Option LineRec
-  | .obj [(k, v)] => header k v <|> .decl <$> declPayload k v
-  | .obj [(k₁, v₁), (k₂, v₂)] => indexed k₁ v₁ k₂ v₂ <|> indexed k₂ v₂ k₁ v₁
-  | _ => none
-where
-  /-- The header `{"meta": {…}}`: its object is not read. -/
-  header (k : String) (v : Json) : Option LineRec :=
-    if k = "meta" then (fun _ => .header) <$> v.object? else none
-  /-- The index key `ik` with the value `iv`, and the payload key `k` with the value `v`. -/
-  indexed (ik : String) (iv : Json) (k : String) (v : Json) : Option LineRec := do
-    let i ← iv.nat?
-    match ik with
-    | "in" => .name i <$> namePayload k v
-    | "il" => .level i <$> levelPayload k v
-    | "ie" => .expr i <$> exprPayload k v
-    | _ => none
+/-- An expression-table line: the index key `ie` and an expression payload key. -/
+def exprLine : String → (Json → Option ExprRec) → Json → Option LineRec := indexedLine "ie" .expr
+
+/-- A declaration line: the one key of the declaration's kind. -/
+def declLine (key : String) (payload : Json → Option DeclRec) : Json → Option LineRec :=
+  decodeObject [.of key payload fun d _ => d] default .decl
+
+/-- The header `{"meta": {…}}`: its object is not read. -/
+def headerLine : Json → Option LineRec :=
+  decodeObject [.check "meta" Json.object?] () fun _ => .header
+
+/-- The name-table lines. -/
+def nameLines (v : Json) : Option LineRec :=
+  nameLine "str" decodeStrName v <|>
+  nameLine "num" decodeNumName v
+
+/-- The level-table lines. -/
+def levelLines (v : Json) : Option LineRec :=
+  levelLine "succ" (·.nat?.map .succ) v <|>
+  levelLine "max" (·.natPair?.map fun (a, d) => .max a d) v <|>
+  levelLine "imax" (·.natPair?.map fun (a, d) => .imax a d) v <|>
+  levelLine "param" (·.nat?.map .param) v
+
+/-- The expression-table lines. -/
+def exprLines (v : Json) : Option LineRec :=
+  exprLine "bvar" (·.nat?.map .bvar) v <|>
+  exprLine "sort" (·.nat?.map .sort) v <|>
+  exprLine "const" decodeConst v <|>
+  exprLine "app" decodeApp v <|>
+  exprLine "lam" decodeLam v <|>
+  exprLine "forallE" decodeForall v <|>
+  exprLine "letE" decodeLet v <|>
+  exprLine "proj" decodeProj v <|>
+  exprLine "mdata" decodeMdata v <|>
+  exprLine "natVal" (·.natVal?.map .natVal) v <|>
+  exprLine "strVal" (·.str?.map .strVal) v
+
+/-- The declaration lines. -/
+def declLines (v : Json) : Option LineRec :=
+  declLine "axiom" decodeAxiom v <|>
+  declLine "def" decodeDef v <|>
+  declLine "thm" decodeThm v <|>
+  declLine "opaque" decodeOpaque v <|>
+  declLine "quot" decodeQuot v <|>
+  declLine "inductive" decodeInductive v
+
+/-- **The record a JSON value is**, as a line of the format: an object
+of one of the line kinds. -/
+def decodeLine (v : Json) : Option LineRec :=
+  headerLine v <|> nameLines v <|> levelLines v <|> exprLines v <|> declLines v
 
 end LeanExport.Scan

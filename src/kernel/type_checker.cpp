@@ -255,8 +255,11 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     if (!I_info.is_inductive())
         throw invalid_proj_exception(env(), m_lctx, e);
     inductive_val I_val = I_info.to_inductive_val();
-    if (length(I_val.get_cnstrs()) != 1 || args.size() != I_val.get_nparams() + I_val.get_nindices())
+    if (!I_val.has_projections())
         throw invalid_proj_exception(env(), m_lctx, e);
+    if (args.size() != I_val.get_nparams())
+        throw invalid_proj_exception(env(), m_lctx, e);
+    lean_assert(length(I_val.get_cnstrs()) == 1 && I_val.get_nindices() == 0);
 
     constant_info c_info = env().get(head(I_val.get_cnstrs()));
     expr r = instantiate_type_lparams(c_info, const_levels(I));
@@ -266,13 +269,10 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
         if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
         r = instantiate(binding_body(r), args[i]);
     }
-    bool is_prop_type = is_prop(type);
     for (size_t i = 0; i < idx; i++) {
         r = whnf(r);
         if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
         if (has_loose_bvars(binding_body(r))) {
-            if (is_prop_type && !is_prop(binding_domain(r)))
-                throw invalid_proj_exception(env(), m_lctx, e);
             r = instantiate(binding_body(r), mk_proj(I_name, i, proj_expr(e)));
         } else {
             r = binding_body(r);
@@ -281,8 +281,6 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     r = whnf(r);
     if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
     r = binding_domain(r);
-    if (is_prop_type && !is_prop(r))
-        throw invalid_proj_exception(env(), m_lctx, e);
     return r;
 }
 
@@ -874,7 +872,7 @@ optional<expr> type_checker::eta_expand_iota_reduce_recursor(expr const & s) {
     if (!s_info.is_recursor()) return none_expr();
     recursor_val rec_val = s_info.to_recursor_val();
     if (s_args.size() > rec_val.get_major_idx()) return none_expr();
-    if (!rec_val.is_k() && !is_non_rec_structure(env(), rec_val.get_major_induct()))
+    if (!rec_val.is_k() && !has_eta(env(), rec_val.get_major_induct()))
         return none_expr();
     size_t n_exps = rec_val.get_major_idx() + 1 - s_args.size();
     expr s_type = whnf(infer_type(s));
@@ -915,7 +913,7 @@ bool type_checker::try_eta_struct_core(expr const & t_, expr const & s_) {
     constant_info sf_info = env().get(const_name(sf));
     if (!sf_info.is_constructor()) return false;
     constructor_val sf_val = sf_info.to_constructor_val();
-    if (!is_non_rec_structure(env(), sf_val.get_induct())) return false;
+    if (!has_eta(env(), sf_val.get_induct())) return false;
     expr t_type = infer_type(t);
     expr s_type = infer_type(s);
     if (!is_def_eq(t_type,s_type)) return false;
@@ -1174,15 +1172,54 @@ bool type_checker::lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const 
 }
 
 
-/* Return `true` if the types of the given expressions is an inductive datatype with an inductive datatype with a single constructor with no fields. */
+/** Takes a type of the form `A1 -> ... -> An-> I As`, checks that `I` is a (non-recursive) structure, and that each (instantiated) fields is itself either a proposition or a unit-like type*/
+bool type_checker::is_unit_like(expr const & t) {
+    buffer<expr> args;
+    buffer<expr> fvars;
+    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+
+    expr I = whnf(t);
+    // If type is an arrow-type, we check if the final codomain is unit-like
+    while (is_pi(I)) {
+        expr hd = binding_domain(I);
+        expr x  = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(I), hd, binding_info(I));
+        fvars.push_back(x);
+        I       = whnf(instantiate(binding_body(I), x));
+    }
+    I = get_app_args(I, args);
+    if (!is_constant(I))
+        return false;
+    name I_name = const_name(I);
+    // same check as in try_eta_struct_core
+    if (!has_eta(env(), I_name))
+        return false;
+    name ctor_name = head(env().get(I_name).to_inductive_val().get_cnstrs());
+    constant_val ctor_val = env().get(ctor_name).to_constructor_val().to_constant_val();
+    expr ctor_ty = ctor_val.get_type();
+    ctor_ty = instantiate_lparams(ctor_ty, ctor_val.get_lparams(), const_levels(I));
+    // `I` is a structure, and in particular has no indices. Furthermore, it is a type, so `args.size() = I_val.nparams()`
+    for (unsigned i = 0; i < args.size(); i++)
+        ctor_ty = binding_body(ctor_ty);
+    ctor_ty = instantiate_rev(ctor_ty, args.size(), args.data());
+    // Check that every field (read, every domain) of the constructor are themselves unit-like
+    while (is_pi(ctor_ty)) {
+        expr hd = binding_domain(ctor_ty);
+        if (!is_prop(hd) && !is_unit_like(hd))
+            return false;
+        expr x  = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(ctor_ty), hd, binding_info(ctor_ty));
+        fvars.push_back(x);
+        ctor_ty = whnf(instantiate(binding_body(ctor_ty), x));
+    }
+    return true;
+}
+
+/*
+  Return `true` if the types of the given expressions is a structure-like inductive datatype
+  with a single constructor for which all fields are unit-like or Prop types,
+  or a dependent arrow for which the final codomain is unit-like. */
 bool type_checker::is_def_eq_unit_like(expr const & t, expr const & s) {
     expr t_type = whnf(infer_type(t));
-    expr I = get_app_fn(t_type);
-    if (!is_constant(I) || !is_non_rec_structure(env(), const_name(I)))
-        return false;
-    name ctor_name = head(env().get(const_name(I)).to_inductive_val().get_cnstrs());
-    constructor_val ctor_val = env().get(ctor_name).to_constructor_val();
-    if (ctor_val.get_nfields() != 0)
+    if (!is_unit_like(t_type))
         return false;
     return is_def_eq_core(t_type, infer_type(s));
 }

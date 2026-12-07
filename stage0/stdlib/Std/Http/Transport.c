@@ -13,32 +13,32 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* l_IO_Promise_result_x21___redArg(lean_object*);
-lean_object* lean_io_promise_resolve(lean_object*, lean_object*);
-lean_object* lean_byte_array_size(lean_object*);
-lean_object* lean_byte_array_copy_slice(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
-lean_object* l_Std_CloseableChannel_tryRecv___redArg(lean_object*);
-lean_object* l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
-lean_object* l_BaseIO_chainTask___redArg(lean_object*, lean_object*, lean_object*, uint8_t);
-uint64_t lean_uint64_of_nat(lean_object*);
-uint8_t lean_uint64_dec_le(uint64_t, uint64_t);
 lean_object* lean_mk_io_user_error(lean_object*);
 lean_object* lean_task_map(lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Std_CloseableChannel_send___redArg(lean_object*, lean_object*);
-size_t lean_array_size(lean_object*);
-uint8_t lean_usize_dec_lt(size_t, size_t);
-size_t lean_usize_add(size_t, size_t);
-lean_object* lean_array_uget(lean_object*, size_t);
+lean_object* l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
+lean_object* lean_array_get_size(lean_object*);
+uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
+lean_object* lean_array_fget_borrowed(lean_object*, lean_object*);
+lean_object* lean_nat_add(lean_object*, lean_object*);
+uint8_t lean_io_get_task_state(lean_object*);
+lean_object* lean_task_get_own(lean_object*);
+lean_object* lean_io_promise_new();
+lean_object* lean_io_promise_resolve(lean_object*, lean_object*);
+lean_object* l_BaseIO_chainTask___redArg(lean_object*, lean_object*, lean_object*, uint8_t);
+lean_object* l_IO_Promise_result_x21___redArg(lean_object*);
+lean_object* l_Std_CloseableChannel_tryRecv___redArg(lean_object*);
+lean_object* lean_byte_array_size(lean_object*);
+lean_object* lean_byte_array_copy_slice(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
+uint64_t lean_uint64_of_nat(lean_object*);
+uint8_t lean_uint64_dec_le(uint64_t, uint64_t);
 uint8_t l_Std_CloseableChannel_isClosed___redArg(lean_object*);
 lean_object* l_Std_CloseableChannel_close___redArg(lean_object*);
-lean_object* lean_io_promise_new();
 lean_object* l_Std_CloseableChannel_recv___redArg(lean_object*);
 lean_object* l_Std_Internal_UV_TCP_Socket_close___boxed(lean_object*, lean_object*);
 lean_object* lean_uv_tcp_send(lean_object*, lean_object*);
 lean_object* l_Std_CloseableChannel_recvSelector___redArg(lean_object*);
 lean_object* lean_io_promise_result_opt(lean_object*);
-lean_object* lean_task_get_own(lean_object*);
-uint8_t lean_io_get_task_state(lean_object*);
 lean_object* lean_uv_tcp_recv(lean_object*, uint64_t);
 lean_object* lean_uv_tcp_shutdown(lean_object*);
 lean_object* l_Std_Async_TCP_Socket_Client_recvSelector___boxed(lean_object*, lean_object*);
@@ -81,11 +81,11 @@ LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__7(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__7___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__8(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__8___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9(lean_object*, lean_object*, uint8_t, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Std_Http_instTransportClient___lam__10___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*1, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Http_instTransportClient___lam__8___boxed, .m_arity = 2, .m_num_fixed = 1, .m_objs = {((lean_object*)&l_Std_Http_instTransportClient___lam__2___closed__0_value)} };
 static const lean_object* l_Std_Http_instTransportClient___lam__10___closed__0 = (const lean_object*)&l_Std_Http_instTransportClient___lam__10___closed__0_value;
-static const lean_closure_object l_Std_Http_instTransportClient___lam__10___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*3, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Http_instTransportClient___lam__9___boxed, .m_arity = 5, .m_num_fixed = 3, .m_objs = {((lean_object*)&l_Std_Http_instTransportClient___lam__10___closed__0_value),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1))} };
+static const lean_closure_object l_Std_Http_instTransportClient___lam__10___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*2, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Http_instTransportClient___lam__9___boxed, .m_arity = 4, .m_num_fixed = 2, .m_objs = {((lean_object*)&l_Std_Http_instTransportClient___lam__10___closed__0_value),((lean_object*)(((size_t)(0) << 1) | 1))} };
 static const lean_object* l_Std_Http_instTransportClient___lam__10___closed__1 = (const lean_object*)&l_Std_Http_instTransportClient___lam__10___closed__1_value;
 LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__10(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__10___boxed(lean_object*, lean_object*, lean_object*);
@@ -112,27 +112,29 @@ LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_new();
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_new___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__0(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__0___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__1(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__1___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__2(lean_object*, lean_object*, lean_object*, lean_object*, uint8_t, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__2___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__4(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__5(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__5___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___lam__0(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___lam__0___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___lam__0(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___lam__0___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__2(lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Std_Http_Internal_Mock_recvJoined___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Http_Internal_Mock_recvJoined___lam__0___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Std_Http_Internal_Mock_recvJoined___closed__0 = (const lean_object*)&l_Std_Http_Internal_Mock_recvJoined___closed__0_value;
-static const lean_closure_object l_Std_Http_Internal_Mock_recvJoined___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Http_Internal_Mock_recvJoined___lam__4, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_closure_object l_Std_Http_Internal_Mock_recvJoined___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Http_Internal_Mock_recvJoined___lam__2, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Std_Http_Internal_Mock_recvJoined___closed__1 = (const lean_object*)&l_Std_Http_Internal_Mock_recvJoined___closed__1_value;
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Std_Http_Internal_Mock_send___lam__0___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 44, .m_capacity = 44, .m_length = 43, .m_data = "trying to send on an already closed channel"};
 static const lean_object* l_Std_Http_Internal_Mock_send___lam__0___closed__0 = (const lean_object*)&l_Std_Http_Internal_Mock_send___lam__0___closed__0_value;
 static const lean_string_object l_Std_Http_Internal_Mock_send___lam__0___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 42, .m_capacity = 42, .m_length = 41, .m_data = "trying to close an already closed channel"};
@@ -148,14 +150,14 @@ LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send(lean_object*, lean_object
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___lam__0(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___lam__0___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__1(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__1___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_closure_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*1, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__1___boxed, .m_arity = 3, .m_num_fixed = 1, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1))} };
-static const lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___closed__0 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0(lean_object*, lean_object*, size_t, size_t, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0(size_t, lean_object*, lean_object*, size_t, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0___boxed(lean_object*, lean_object*, lean_object*);
+static const lean_closure_object l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*1, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0___boxed, .m_arity = 3, .m_num_fixed = 1, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1))} };
+static const lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___closed__0 = (const lean_object*)&l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___closed__0_value;
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_closure_object l_Std_Http_Internal_Mock_sendAll___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Std_Http_Internal_Mock_sendAll___lam__0___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Std_Http_Internal_Mock_sendAll___closed__0 = (const lean_object*)&l_Std_Http_Internal_Mock_sendAll___closed__0_value;
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll(lean_object*, lean_object*);
@@ -377,7 +379,7 @@ lean_dec_ref_known(v_a_21_, 1);
 v___x_32_ = lean_io_promise_result_opt(v_a_31_);
 lean_dec(v_a_31_);
 v___x_33_ = lean_unsigned_to_nat(0u);
-v___x_34_ = 0;
+v___x_34_ = 1;
 v___x_35_ = lean_task_map(v___f_9_, v___x_32_, v___x_33_, v___x_34_);
 v___x_36_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_36_, 0, v___x_35_);
@@ -1047,116 +1049,117 @@ lean_dec(v_x_222_);
 return v_res_223_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9(lean_object* v___f_224_, lean_object* v___x_225_, uint8_t v___x_226_, lean_object* v_x_227_){
+LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9(lean_object* v___f_224_, lean_object* v___x_225_, lean_object* v_x_226_){
 _start:
 {
-if (lean_obj_tag(v_x_227_) == 0)
+if (lean_obj_tag(v_x_226_) == 0)
 {
-lean_object* v_a_229_; lean_object* v___x_231_; uint8_t v_isShared_232_; uint8_t v_isSharedCheck_237_; 
+lean_object* v_a_228_; lean_object* v___x_230_; uint8_t v_isShared_231_; uint8_t v_isSharedCheck_236_; 
 lean_dec(v___x_225_);
 lean_dec_ref(v___f_224_);
-v_a_229_ = lean_ctor_get(v_x_227_, 0);
-v_isSharedCheck_237_ = !lean_is_exclusive(v_x_227_);
-if (v_isSharedCheck_237_ == 0)
+v_a_228_ = lean_ctor_get(v_x_226_, 0);
+v_isSharedCheck_236_ = !lean_is_exclusive(v_x_226_);
+if (v_isSharedCheck_236_ == 0)
 {
-v___x_231_ = v_x_227_;
-v_isShared_232_ = v_isSharedCheck_237_;
-goto v_resetjp_230_;
+v___x_230_ = v_x_226_;
+v_isShared_231_ = v_isSharedCheck_236_;
+goto v_resetjp_229_;
 }
 else
 {
-lean_inc(v_a_229_);
-lean_dec(v_x_227_);
-v___x_231_ = lean_box(0);
-v_isShared_232_ = v_isSharedCheck_237_;
-goto v_resetjp_230_;
+lean_inc(v_a_228_);
+lean_dec(v_x_226_);
+v___x_230_ = lean_box(0);
+v_isShared_231_ = v_isSharedCheck_236_;
+goto v_resetjp_229_;
 }
-v_resetjp_230_:
+v_resetjp_229_:
+{
+lean_object* v___x_233_; 
+if (v_isShared_231_ == 0)
+{
+v___x_233_ = v___x_230_;
+goto v_reusejp_232_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_235_; 
+v_reuseFailAlloc_235_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_235_, 0, v_a_228_);
+v___x_233_ = v_reuseFailAlloc_235_;
+goto v_reusejp_232_;
+}
+v_reusejp_232_:
 {
 lean_object* v___x_234_; 
-if (v_isShared_232_ == 0)
-{
-v___x_234_ = v___x_231_;
-goto v_reusejp_233_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_236_; 
-v_reuseFailAlloc_236_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_236_, 0, v_a_229_);
-v___x_234_ = v_reuseFailAlloc_236_;
-goto v_reusejp_233_;
-}
-v_reusejp_233_:
-{
-lean_object* v___x_235_; 
-v___x_235_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_235_, 0, v___x_234_);
-return v___x_235_;
+v___x_234_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_234_, 0, v___x_233_);
+return v___x_234_;
 }
 }
 }
 else
 {
-lean_object* v_a_238_; 
-v_a_238_ = lean_ctor_get(v_x_227_, 0);
-lean_inc(v_a_238_);
-lean_dec_ref_known(v_x_227_, 1);
-if (lean_obj_tag(v_a_238_) == 0)
+lean_object* v_a_237_; 
+v_a_237_ = lean_ctor_get(v_x_226_, 0);
+lean_inc(v_a_237_);
+lean_dec_ref_known(v_x_226_, 1);
+if (lean_obj_tag(v_a_237_) == 0)
 {
-lean_object* v_a_239_; lean_object* v___x_241_; uint8_t v_isShared_242_; uint8_t v_isSharedCheck_247_; 
+lean_object* v_a_238_; lean_object* v___x_240_; uint8_t v_isShared_241_; uint8_t v_isSharedCheck_246_; 
 lean_dec(v___x_225_);
 lean_dec_ref(v___f_224_);
-v_a_239_ = lean_ctor_get(v_a_238_, 0);
-v_isSharedCheck_247_ = !lean_is_exclusive(v_a_238_);
-if (v_isSharedCheck_247_ == 0)
+v_a_238_ = lean_ctor_get(v_a_237_, 0);
+v_isSharedCheck_246_ = !lean_is_exclusive(v_a_237_);
+if (v_isSharedCheck_246_ == 0)
 {
-v___x_241_ = v_a_238_;
-v_isShared_242_ = v_isSharedCheck_247_;
-goto v_resetjp_240_;
+v___x_240_ = v_a_237_;
+v_isShared_241_ = v_isSharedCheck_246_;
+goto v_resetjp_239_;
 }
 else
 {
-lean_inc(v_a_239_);
-lean_dec(v_a_238_);
-v___x_241_ = lean_box(0);
-v_isShared_242_ = v_isSharedCheck_247_;
-goto v_resetjp_240_;
+lean_inc(v_a_238_);
+lean_dec(v_a_237_);
+v___x_240_ = lean_box(0);
+v_isShared_241_ = v_isSharedCheck_246_;
+goto v_resetjp_239_;
 }
-v_resetjp_240_:
+v_resetjp_239_:
+{
+lean_object* v___x_243_; 
+if (v_isShared_241_ == 0)
+{
+v___x_243_ = v___x_240_;
+goto v_reusejp_242_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_245_; 
+v_reuseFailAlloc_245_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_245_, 0, v_a_238_);
+v___x_243_ = v_reuseFailAlloc_245_;
+goto v_reusejp_242_;
+}
+v_reusejp_242_:
 {
 lean_object* v___x_244_; 
-if (v_isShared_242_ == 0)
-{
-v___x_244_ = v___x_241_;
-goto v_reusejp_243_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_246_; 
-v_reuseFailAlloc_246_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_246_, 0, v_a_239_);
-v___x_244_ = v_reuseFailAlloc_246_;
-goto v_reusejp_243_;
-}
-v_reusejp_243_:
-{
-lean_object* v___x_245_; 
-v___x_245_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_245_, 0, v___x_244_);
-return v___x_245_;
+v___x_244_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_244_, 0, v___x_243_);
+return v___x_244_;
 }
 }
 }
 else
 {
-lean_object* v_a_248_; lean_object* v___x_249_; lean_object* v___x_250_; lean_object* v___x_251_; 
-v_a_248_ = lean_ctor_get(v_a_238_, 0);
-lean_inc(v_a_248_);
-lean_dec_ref_known(v_a_238_, 1);
-v___x_249_ = lean_io_promise_result_opt(v_a_248_);
-lean_dec(v_a_248_);
-v___x_250_ = lean_task_map(v___f_224_, v___x_249_, v___x_225_, v___x_226_);
+lean_object* v_a_247_; lean_object* v___x_248_; uint8_t v___x_249_; lean_object* v___x_250_; lean_object* v___x_251_; 
+v_a_247_ = lean_ctor_get(v_a_237_, 0);
+lean_inc(v_a_247_);
+lean_dec_ref_known(v_a_237_, 1);
+v___x_248_ = lean_io_promise_result_opt(v_a_247_);
+lean_dec(v_a_247_);
+v___x_249_ = 1;
+v___x_250_ = lean_task_map(v___f_224_, v___x_248_, v___x_225_, v___x_249_);
 v___x_251_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_251_, 0, v___x_250_);
 return v___x_251_;
@@ -1164,488 +1167,597 @@ return v___x_251_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9___boxed(lean_object* v___f_252_, lean_object* v___x_253_, lean_object* v___x_254_, lean_object* v_x_255_, lean_object* v___y_256_){
+LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__9___boxed(lean_object* v___f_252_, lean_object* v___x_253_, lean_object* v_x_254_, lean_object* v___y_255_){
 _start:
 {
-uint8_t v___x_1718__boxed_257_; lean_object* v_res_258_; 
-v___x_1718__boxed_257_ = lean_unbox(v___x_254_);
-v_res_258_ = l_Std_Http_instTransportClient___lam__9(v___f_252_, v___x_253_, v___x_1718__boxed_257_, v_x_255_);
-return v_res_258_;
+lean_object* v_res_256_; 
+v_res_256_ = l_Std_Http_instTransportClient___lam__9(v___f_252_, v___x_253_, v_x_254_);
+return v_res_256_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__10(lean_object* v___f_266_, lean_object* v_client_267_){
+LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__10(lean_object* v___f_262_, lean_object* v_client_263_){
 _start:
 {
-lean_object* v___x_269_; uint8_t v___x_270_; lean_object* v___f_271_; lean_object* v_val_273_; lean_object* v___x_278_; 
-v___x_269_ = lean_unsigned_to_nat(0u);
-v___x_270_ = 0;
-v___f_271_ = ((lean_object*)(l_Std_Http_instTransportClient___lam__10___closed__1));
-v___x_278_ = lean_uv_tcp_shutdown(v_client_267_);
-if (lean_obj_tag(v___x_278_) == 0)
+lean_object* v___x_265_; uint8_t v___x_266_; lean_object* v___f_267_; lean_object* v_val_269_; lean_object* v___x_274_; 
+v___x_265_ = lean_unsigned_to_nat(0u);
+v___x_266_ = 0;
+v___f_267_ = ((lean_object*)(l_Std_Http_instTransportClient___lam__10___closed__1));
+v___x_274_ = lean_uv_tcp_shutdown(v_client_263_);
+if (lean_obj_tag(v___x_274_) == 0)
 {
-lean_object* v_a_279_; lean_object* v___x_281_; uint8_t v_isShared_282_; uint8_t v_isSharedCheck_286_; 
-v_a_279_ = lean_ctor_get(v___x_278_, 0);
-v_isSharedCheck_286_ = !lean_is_exclusive(v___x_278_);
-if (v_isSharedCheck_286_ == 0)
+lean_object* v_a_275_; lean_object* v___x_277_; uint8_t v_isShared_278_; uint8_t v_isSharedCheck_282_; 
+v_a_275_ = lean_ctor_get(v___x_274_, 0);
+v_isSharedCheck_282_ = !lean_is_exclusive(v___x_274_);
+if (v_isSharedCheck_282_ == 0)
 {
-v___x_281_ = v___x_278_;
-v_isShared_282_ = v_isSharedCheck_286_;
-goto v_resetjp_280_;
+v___x_277_ = v___x_274_;
+v_isShared_278_ = v_isSharedCheck_282_;
+goto v_resetjp_276_;
 }
 else
 {
-lean_inc(v_a_279_);
-lean_dec(v___x_278_);
-v___x_281_ = lean_box(0);
-v_isShared_282_ = v_isSharedCheck_286_;
-goto v_resetjp_280_;
+lean_inc(v_a_275_);
+lean_dec(v___x_274_);
+v___x_277_ = lean_box(0);
+v_isShared_278_ = v_isSharedCheck_282_;
+goto v_resetjp_276_;
 }
-v_resetjp_280_:
+v_resetjp_276_:
 {
-lean_object* v___x_284_; 
-if (v_isShared_282_ == 0)
+lean_object* v___x_280_; 
+if (v_isShared_278_ == 0)
 {
-lean_ctor_set_tag(v___x_281_, 1);
-v___x_284_ = v___x_281_;
-goto v_reusejp_283_;
+lean_ctor_set_tag(v___x_277_, 1);
+v___x_280_ = v___x_277_;
+goto v_reusejp_279_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_285_; 
-v_reuseFailAlloc_285_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_285_, 0, v_a_279_);
-v___x_284_ = v_reuseFailAlloc_285_;
-goto v_reusejp_283_;
+lean_object* v_reuseFailAlloc_281_; 
+v_reuseFailAlloc_281_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_281_, 0, v_a_275_);
+v___x_280_ = v_reuseFailAlloc_281_;
+goto v_reusejp_279_;
 }
-v_reusejp_283_:
+v_reusejp_279_:
 {
-v_val_273_ = v___x_284_;
-goto v___jp_272_;
+v_val_269_ = v___x_280_;
+goto v___jp_268_;
 }
 }
 }
 else
 {
-lean_object* v_a_287_; lean_object* v___x_289_; uint8_t v_isShared_290_; uint8_t v_isSharedCheck_294_; 
-v_a_287_ = lean_ctor_get(v___x_278_, 0);
-v_isSharedCheck_294_ = !lean_is_exclusive(v___x_278_);
-if (v_isSharedCheck_294_ == 0)
+lean_object* v_a_283_; lean_object* v___x_285_; uint8_t v_isShared_286_; uint8_t v_isSharedCheck_290_; 
+v_a_283_ = lean_ctor_get(v___x_274_, 0);
+v_isSharedCheck_290_ = !lean_is_exclusive(v___x_274_);
+if (v_isSharedCheck_290_ == 0)
 {
-v___x_289_ = v___x_278_;
-v_isShared_290_ = v_isSharedCheck_294_;
-goto v_resetjp_288_;
+v___x_285_ = v___x_274_;
+v_isShared_286_ = v_isSharedCheck_290_;
+goto v_resetjp_284_;
 }
 else
 {
-lean_inc(v_a_287_);
-lean_dec(v___x_278_);
-v___x_289_ = lean_box(0);
-v_isShared_290_ = v_isSharedCheck_294_;
-goto v_resetjp_288_;
+lean_inc(v_a_283_);
+lean_dec(v___x_274_);
+v___x_285_ = lean_box(0);
+v_isShared_286_ = v_isSharedCheck_290_;
+goto v_resetjp_284_;
 }
-v_resetjp_288_:
+v_resetjp_284_:
 {
-lean_object* v___x_292_; 
-if (v_isShared_290_ == 0)
+lean_object* v___x_288_; 
+if (v_isShared_286_ == 0)
 {
-lean_ctor_set_tag(v___x_289_, 0);
-v___x_292_ = v___x_289_;
-goto v_reusejp_291_;
+lean_ctor_set_tag(v___x_285_, 0);
+v___x_288_ = v___x_285_;
+goto v_reusejp_287_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_293_; 
-v_reuseFailAlloc_293_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_293_, 0, v_a_287_);
-v___x_292_ = v_reuseFailAlloc_293_;
-goto v_reusejp_291_;
+lean_object* v_reuseFailAlloc_289_; 
+v_reuseFailAlloc_289_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_289_, 0, v_a_283_);
+v___x_288_ = v_reuseFailAlloc_289_;
+goto v_reusejp_287_;
 }
-v_reusejp_291_:
+v_reusejp_287_:
 {
-v_val_273_ = v___x_292_;
-goto v___jp_272_;
+v_val_269_ = v___x_288_;
+goto v___jp_268_;
 }
 }
 }
-v___jp_272_:
+v___jp_268_:
 {
-lean_object* v___x_274_; lean_object* v___x_275_; lean_object* v___x_276_; lean_object* v___x_277_; 
-v___x_274_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_274_, 0, v_val_273_);
-v___x_275_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_275_, 0, v___x_274_);
-v___x_276_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_269_, v___x_270_, v___x_275_, v___f_271_);
-v___x_277_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_269_, v___x_270_, v___x_276_, v___f_266_);
-return v___x_277_;
+lean_object* v___x_270_; lean_object* v___x_271_; lean_object* v___x_272_; lean_object* v___x_273_; 
+v___x_270_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_270_, 0, v_val_269_);
+v___x_271_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_271_, 0, v___x_270_);
+v___x_272_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_265_, v___x_266_, v___x_271_, v___f_267_);
+v___x_273_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_265_, v___x_266_, v___x_272_, v___f_262_);
+return v___x_273_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__10___boxed(lean_object* v___f_295_, lean_object* v_client_296_, lean_object* v___y_297_){
+LEAN_EXPORT lean_object* l_Std_Http_instTransportClient___lam__10___boxed(lean_object* v___f_291_, lean_object* v_client_292_, lean_object* v___y_293_){
 _start:
 {
-lean_object* v_res_298_; 
-v_res_298_ = l_Std_Http_instTransportClient___lam__10(v___f_295_, v_client_296_);
-lean_dec(v_client_296_);
-return v_res_298_;
+lean_object* v_res_294_; 
+v_res_294_ = l_Std_Http_instTransportClient___lam__10(v___f_291_, v_client_292_);
+lean_dec(v_client_292_);
+return v_res_294_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_new(){
 _start:
 {
-lean_object* v___x_318_; lean_object* v___x_319_; lean_object* v___x_320_; lean_object* v___x_321_; lean_object* v___x_322_; 
-v___x_318_ = lean_box(0);
-v___x_319_ = l_Std_CloseableChannel_new___redArg(v___x_318_);
-v___x_320_ = l_Std_CloseableChannel_new___redArg(v___x_318_);
-v___x_321_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_321_, 0, v___x_319_);
-lean_ctor_set(v___x_321_, 1, v___x_320_);
-lean_inc_ref(v___x_321_);
-v___x_322_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_322_, 0, v___x_321_);
-lean_ctor_set(v___x_322_, 1, v___x_321_);
-return v___x_322_;
+lean_object* v___x_314_; lean_object* v___x_315_; lean_object* v___x_316_; lean_object* v___x_317_; lean_object* v___x_318_; 
+v___x_314_ = lean_box(0);
+v___x_315_ = l_Std_CloseableChannel_new___redArg(v___x_314_);
+v___x_316_ = l_Std_CloseableChannel_new___redArg(v___x_314_);
+v___x_317_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_317_, 0, v___x_315_);
+lean_ctor_set(v___x_317_, 1, v___x_316_);
+lean_inc_ref(v___x_317_);
+v___x_318_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_318_, 0, v___x_317_);
+lean_ctor_set(v___x_318_, 1, v___x_317_);
+return v___x_318_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_new___boxed(lean_object* v_a_323_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_new___boxed(lean_object* v_a_319_){
 _start:
 {
-lean_object* v_res_324_; 
-v_res_324_ = l_Std_Http_Internal_Mock_new();
-return v_res_324_;
+lean_object* v_res_320_; 
+v_res_320_ = l_Std_Http_Internal_Mock_new();
+return v_res_320_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__0(lean_object* v_x_325_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__0(lean_object* v_x_321_){
 _start:
 {
-if (lean_obj_tag(v_x_325_) == 0)
+if (lean_obj_tag(v_x_321_) == 0)
 {
-lean_object* v_a_327_; lean_object* v___x_329_; uint8_t v_isShared_330_; uint8_t v_isSharedCheck_335_; 
-v_a_327_ = lean_ctor_get(v_x_325_, 0);
-v_isSharedCheck_335_ = !lean_is_exclusive(v_x_325_);
-if (v_isSharedCheck_335_ == 0)
+lean_object* v_a_323_; lean_object* v___x_325_; uint8_t v_isShared_326_; uint8_t v_isSharedCheck_331_; 
+v_a_323_ = lean_ctor_get(v_x_321_, 0);
+v_isSharedCheck_331_ = !lean_is_exclusive(v_x_321_);
+if (v_isSharedCheck_331_ == 0)
 {
-v___x_329_ = v_x_325_;
-v_isShared_330_ = v_isSharedCheck_335_;
-goto v_resetjp_328_;
+v___x_325_ = v_x_321_;
+v_isShared_326_ = v_isSharedCheck_331_;
+goto v_resetjp_324_;
 }
 else
 {
-lean_inc(v_a_327_);
-lean_dec(v_x_325_);
-v___x_329_ = lean_box(0);
-v_isShared_330_ = v_isSharedCheck_335_;
-goto v_resetjp_328_;
+lean_inc(v_a_323_);
+lean_dec(v_x_321_);
+v___x_325_ = lean_box(0);
+v_isShared_326_ = v_isSharedCheck_331_;
+goto v_resetjp_324_;
 }
-v_resetjp_328_:
+v_resetjp_324_:
 {
-lean_object* v___x_332_; 
-if (v_isShared_330_ == 0)
+lean_object* v___x_328_; 
+if (v_isShared_326_ == 0)
 {
-v___x_332_ = v___x_329_;
-goto v_reusejp_331_;
+v___x_328_ = v___x_325_;
+goto v_reusejp_327_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_334_; 
-v_reuseFailAlloc_334_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_334_, 0, v_a_327_);
-v___x_332_ = v_reuseFailAlloc_334_;
-goto v_reusejp_331_;
+lean_object* v_reuseFailAlloc_330_; 
+v_reuseFailAlloc_330_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_330_, 0, v_a_323_);
+v___x_328_ = v_reuseFailAlloc_330_;
+goto v_reusejp_327_;
 }
-v_reusejp_331_:
+v_reusejp_327_:
 {
-lean_object* v___x_333_; 
-v___x_333_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_333_, 0, v___x_332_);
-return v___x_333_;
+lean_object* v___x_329_; 
+v___x_329_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_329_, 0, v___x_328_);
+return v___x_329_;
 }
 }
 }
 else
 {
-lean_object* v_a_336_; lean_object* v___x_338_; uint8_t v_isShared_339_; uint8_t v_isSharedCheck_345_; 
-v_a_336_ = lean_ctor_get(v_x_325_, 0);
-v_isSharedCheck_345_ = !lean_is_exclusive(v_x_325_);
-if (v_isSharedCheck_345_ == 0)
+lean_object* v_a_332_; lean_object* v___x_334_; uint8_t v_isShared_335_; uint8_t v_isSharedCheck_341_; 
+v_a_332_ = lean_ctor_get(v_x_321_, 0);
+v_isSharedCheck_341_ = !lean_is_exclusive(v_x_321_);
+if (v_isSharedCheck_341_ == 0)
 {
-v___x_338_ = v_x_325_;
-v_isShared_339_ = v_isSharedCheck_345_;
-goto v_resetjp_337_;
+v___x_334_ = v_x_321_;
+v_isShared_335_ = v_isSharedCheck_341_;
+goto v_resetjp_333_;
 }
 else
 {
-lean_inc(v_a_336_);
-lean_dec(v_x_325_);
-v___x_338_ = lean_box(0);
-v_isShared_339_ = v_isSharedCheck_345_;
-goto v_resetjp_337_;
+lean_inc(v_a_332_);
+lean_dec(v_x_321_);
+v___x_334_ = lean_box(0);
+v_isShared_335_ = v_isSharedCheck_341_;
+goto v_resetjp_333_;
 }
-v_resetjp_337_:
+v_resetjp_333_:
 {
-lean_object* v___x_340_; lean_object* v___x_342_; 
-v___x_340_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_340_, 0, v_a_336_);
-if (v_isShared_339_ == 0)
+lean_object* v___x_336_; lean_object* v___x_338_; 
+v___x_336_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_336_, 0, v_a_332_);
+if (v_isShared_335_ == 0)
 {
-lean_ctor_set(v___x_338_, 0, v___x_340_);
-v___x_342_ = v___x_338_;
-goto v_reusejp_341_;
+lean_ctor_set(v___x_334_, 0, v___x_336_);
+v___x_338_ = v___x_334_;
+goto v_reusejp_337_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_344_; 
-v_reuseFailAlloc_344_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_344_, 0, v___x_340_);
-v___x_342_ = v_reuseFailAlloc_344_;
-goto v_reusejp_341_;
+lean_object* v_reuseFailAlloc_340_; 
+v_reuseFailAlloc_340_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_340_, 0, v___x_336_);
+v___x_338_ = v_reuseFailAlloc_340_;
+goto v_reusejp_337_;
 }
-v_reusejp_341_:
+v_reusejp_337_:
 {
-lean_object* v___x_343_; 
-v___x_343_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_343_, 0, v___x_342_);
-return v___x_343_;
+lean_object* v___x_339_; 
+v___x_339_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_339_, 0, v___x_338_);
+return v___x_339_;
 }
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__0___boxed(lean_object* v_x_346_, lean_object* v___y_347_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__0___boxed(lean_object* v_x_342_, lean_object* v___y_343_){
 _start:
 {
-lean_object* v_res_348_; 
-v_res_348_ = l_Std_Http_Internal_Mock_recvJoined___lam__0(v_x_346_);
-return v_res_348_;
+lean_object* v_res_344_; 
+v_res_344_ = l_Std_Http_Internal_Mock_recvJoined___lam__0(v_x_342_);
+return v_res_344_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1(lean_object* v_a_349_, lean_object* v_x_350_){
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___lam__0(lean_object* v_b_345_, lean_object* v_x_346_){
 _start:
 {
-if (lean_obj_tag(v_x_350_) == 0)
+if (lean_obj_tag(v_x_346_) == 0)
 {
-lean_object* v_a_352_; lean_object* v___x_354_; uint8_t v_isShared_355_; uint8_t v_isSharedCheck_360_; 
-v_a_352_ = lean_ctor_get(v_x_350_, 0);
-v_isSharedCheck_360_ = !lean_is_exclusive(v_x_350_);
-if (v_isSharedCheck_360_ == 0)
+lean_object* v_a_348_; lean_object* v___x_350_; uint8_t v_isShared_351_; uint8_t v_isSharedCheck_356_; 
+lean_dec_ref(v_b_345_);
+v_a_348_ = lean_ctor_get(v_x_346_, 0);
+v_isSharedCheck_356_ = !lean_is_exclusive(v_x_346_);
+if (v_isSharedCheck_356_ == 0)
 {
-v___x_354_ = v_x_350_;
-v_isShared_355_ = v_isSharedCheck_360_;
-goto v_resetjp_353_;
+v___x_350_ = v_x_346_;
+v_isShared_351_ = v_isSharedCheck_356_;
+goto v_resetjp_349_;
 }
 else
 {
-lean_inc(v_a_352_);
-lean_dec(v_x_350_);
-v___x_354_ = lean_box(0);
-v_isShared_355_ = v_isSharedCheck_360_;
-goto v_resetjp_353_;
+lean_inc(v_a_348_);
+lean_dec(v_x_346_);
+v___x_350_ = lean_box(0);
+v_isShared_351_ = v_isSharedCheck_356_;
+goto v_resetjp_349_;
 }
-v_resetjp_353_:
+v_resetjp_349_:
 {
-lean_object* v___x_357_; 
-if (v_isShared_355_ == 0)
+lean_object* v___x_353_; 
+if (v_isShared_351_ == 0)
 {
-v___x_357_ = v___x_354_;
-goto v_reusejp_356_;
+v___x_353_ = v___x_350_;
+goto v_reusejp_352_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_359_; 
-v_reuseFailAlloc_359_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_359_, 0, v_a_352_);
-v___x_357_ = v_reuseFailAlloc_359_;
-goto v_reusejp_356_;
+lean_object* v_reuseFailAlloc_355_; 
+v_reuseFailAlloc_355_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_355_, 0, v_a_348_);
+v___x_353_ = v_reuseFailAlloc_355_;
+goto v_reusejp_352_;
 }
-v_reusejp_356_:
+v_reusejp_352_:
 {
-lean_object* v___x_358_; 
-v___x_358_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_358_, 0, v___x_357_);
-return v___x_358_;
+lean_object* v___x_354_; 
+v___x_354_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_354_, 0, v___x_353_);
+return v___x_354_;
 }
 }
 }
 else
 {
-lean_object* v___x_361_; lean_object* v___x_362_; 
-lean_dec_ref_known(v_x_350_, 1);
-v___x_361_ = l_IO_Promise_result_x21___redArg(v_a_349_);
-v___x_362_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_362_, 0, v___x_361_);
-return v___x_362_;
+lean_object* v_a_357_; lean_object* v___x_359_; uint8_t v_isShared_360_; uint8_t v_isSharedCheck_383_; 
+v_a_357_ = lean_ctor_get(v_x_346_, 0);
+v_isSharedCheck_383_ = !lean_is_exclusive(v_x_346_);
+if (v_isSharedCheck_383_ == 0)
+{
+v___x_359_ = v_x_346_;
+v_isShared_360_ = v_isSharedCheck_383_;
+goto v_resetjp_358_;
+}
+else
+{
+lean_inc(v_a_357_);
+lean_dec(v_x_346_);
+v___x_359_ = lean_box(0);
+v_isShared_360_ = v_isSharedCheck_383_;
+goto v_resetjp_358_;
+}
+v_resetjp_358_:
+{
+if (lean_obj_tag(v_a_357_) == 0)
+{
+lean_object* v___x_361_; lean_object* v___x_363_; 
+v___x_361_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_361_, 0, v_b_345_);
+if (v_isShared_360_ == 0)
+{
+lean_ctor_set(v___x_359_, 0, v___x_361_);
+v___x_363_ = v___x_359_;
+goto v_reusejp_362_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_365_; 
+v_reuseFailAlloc_365_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_365_, 0, v___x_361_);
+v___x_363_ = v_reuseFailAlloc_365_;
+goto v_reusejp_362_;
+}
+v_reusejp_362_:
+{
+lean_object* v___x_364_; 
+v___x_364_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_364_, 0, v___x_363_);
+return v___x_364_;
+}
+}
+else
+{
+lean_object* v_val_366_; lean_object* v___x_368_; uint8_t v_isShared_369_; uint8_t v_isSharedCheck_382_; 
+v_val_366_ = lean_ctor_get(v_a_357_, 0);
+v_isSharedCheck_382_ = !lean_is_exclusive(v_a_357_);
+if (v_isSharedCheck_382_ == 0)
+{
+v___x_368_ = v_a_357_;
+v_isShared_369_ = v_isSharedCheck_382_;
+goto v_resetjp_367_;
+}
+else
+{
+lean_inc(v_val_366_);
+lean_dec(v_a_357_);
+v___x_368_ = lean_box(0);
+v_isShared_369_ = v_isSharedCheck_382_;
+goto v_resetjp_367_;
+}
+v_resetjp_367_:
+{
+lean_object* v___x_370_; lean_object* v___x_371_; lean_object* v___x_372_; uint8_t v___x_373_; lean_object* v___x_374_; lean_object* v___x_376_; 
+v___x_370_ = lean_unsigned_to_nat(0u);
+v___x_371_ = lean_byte_array_size(v_b_345_);
+v___x_372_ = lean_byte_array_size(v_val_366_);
+v___x_373_ = 0;
+v___x_374_ = lean_byte_array_copy_slice(v_val_366_, v___x_370_, v_b_345_, v___x_371_, v___x_372_, v___x_373_);
+lean_dec(v_val_366_);
+if (v_isShared_369_ == 0)
+{
+lean_ctor_set(v___x_368_, 0, v___x_374_);
+v___x_376_ = v___x_368_;
+goto v_reusejp_375_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_381_; 
+v_reuseFailAlloc_381_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_381_, 0, v___x_374_);
+v___x_376_ = v_reuseFailAlloc_381_;
+goto v_reusejp_375_;
+}
+v_reusejp_375_:
+{
+lean_object* v___x_378_; 
+if (v_isShared_360_ == 0)
+{
+lean_ctor_set(v___x_359_, 0, v___x_376_);
+v___x_378_ = v___x_359_;
+goto v_reusejp_377_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_380_; 
+v_reuseFailAlloc_380_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_380_, 0, v___x_376_);
+v___x_378_ = v_reuseFailAlloc_380_;
+goto v_reusejp_377_;
+}
+v_reusejp_377_:
+{
+lean_object* v___x_379_; 
+v___x_379_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_379_, 0, v___x_378_);
+return v___x_379_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1___boxed(lean_object* v_a_363_, lean_object* v_x_364_, lean_object* v___y_365_){
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___lam__0___boxed(lean_object* v_b_384_, lean_object* v_x_385_, lean_object* v___y_386_){
 _start:
 {
-lean_object* v_res_366_; 
-v_res_366_ = l_Std_Http_Internal_Mock_recvJoined___lam__1(v_a_363_, v_x_364_);
-lean_dec(v_a_363_);
-return v_res_366_;
+lean_object* v_res_387_; 
+v_res_387_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___lam__0(v_b_384_, v_x_385_);
+return v_res_387_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__1(lean_object* v_b_367_, lean_object* v_x_368_){
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___lam__0(lean_object* v_a_388_, lean_object* v_x_389_){
 _start:
 {
-if (lean_obj_tag(v_x_368_) == 0)
+if (lean_obj_tag(v_x_389_) == 0)
 {
-lean_object* v_a_370_; lean_object* v___x_372_; uint8_t v_isShared_373_; uint8_t v_isSharedCheck_378_; 
-lean_dec_ref(v_b_367_);
-v_a_370_ = lean_ctor_get(v_x_368_, 0);
-v_isSharedCheck_378_ = !lean_is_exclusive(v_x_368_);
-if (v_isSharedCheck_378_ == 0)
+lean_object* v_a_391_; lean_object* v___x_393_; uint8_t v_isShared_394_; uint8_t v_isSharedCheck_399_; 
+lean_dec_ref(v_a_388_);
+v_a_391_ = lean_ctor_get(v_x_389_, 0);
+v_isSharedCheck_399_ = !lean_is_exclusive(v_x_389_);
+if (v_isSharedCheck_399_ == 0)
 {
-v___x_372_ = v_x_368_;
-v_isShared_373_ = v_isSharedCheck_378_;
-goto v_resetjp_371_;
+v___x_393_ = v_x_389_;
+v_isShared_394_ = v_isSharedCheck_399_;
+goto v_resetjp_392_;
 }
 else
 {
-lean_inc(v_a_370_);
-lean_dec(v_x_368_);
-v___x_372_ = lean_box(0);
-v_isShared_373_ = v_isSharedCheck_378_;
-goto v_resetjp_371_;
+lean_inc(v_a_391_);
+lean_dec(v_x_389_);
+v___x_393_ = lean_box(0);
+v_isShared_394_ = v_isSharedCheck_399_;
+goto v_resetjp_392_;
 }
-v_resetjp_371_:
+v_resetjp_392_:
 {
-lean_object* v___x_375_; 
-if (v_isShared_373_ == 0)
+lean_object* v___x_396_; 
+if (v_isShared_394_ == 0)
 {
-v___x_375_ = v___x_372_;
-goto v_reusejp_374_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_377_; 
-v_reuseFailAlloc_377_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_377_, 0, v_a_370_);
-v___x_375_ = v_reuseFailAlloc_377_;
-goto v_reusejp_374_;
-}
-v_reusejp_374_:
-{
-lean_object* v___x_376_; 
-v___x_376_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_376_, 0, v___x_375_);
-return v___x_376_;
-}
-}
+v___x_396_ = v___x_393_;
+goto v_reusejp_395_;
 }
 else
 {
-lean_object* v_a_379_; lean_object* v___x_381_; uint8_t v_isShared_382_; uint8_t v_isSharedCheck_405_; 
-v_a_379_ = lean_ctor_get(v_x_368_, 0);
-v_isSharedCheck_405_ = !lean_is_exclusive(v_x_368_);
-if (v_isSharedCheck_405_ == 0)
-{
-v___x_381_ = v_x_368_;
-v_isShared_382_ = v_isSharedCheck_405_;
-goto v_resetjp_380_;
+lean_object* v_reuseFailAlloc_398_; 
+v_reuseFailAlloc_398_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_398_, 0, v_a_391_);
+v___x_396_ = v_reuseFailAlloc_398_;
+goto v_reusejp_395_;
 }
-else
+v_reusejp_395_:
 {
-lean_inc(v_a_379_);
-lean_dec(v_x_368_);
-v___x_381_ = lean_box(0);
-v_isShared_382_ = v_isSharedCheck_405_;
-goto v_resetjp_380_;
+lean_object* v___x_397_; 
+v___x_397_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_397_, 0, v___x_396_);
+return v___x_397_;
 }
-v_resetjp_380_:
-{
-if (lean_obj_tag(v_a_379_) == 0)
-{
-lean_object* v___x_383_; lean_object* v___x_385_; 
-v___x_383_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_383_, 0, v_b_367_);
-if (v_isShared_382_ == 0)
-{
-lean_ctor_set(v___x_381_, 0, v___x_383_);
-v___x_385_ = v___x_381_;
-goto v_reusejp_384_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_387_; 
-v_reuseFailAlloc_387_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_387_, 0, v___x_383_);
-v___x_385_ = v_reuseFailAlloc_387_;
-goto v_reusejp_384_;
-}
-v_reusejp_384_:
-{
-lean_object* v___x_386_; 
-v___x_386_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_386_, 0, v___x_385_);
-return v___x_386_;
 }
 }
 else
 {
-lean_object* v_val_388_; lean_object* v___x_390_; uint8_t v_isShared_391_; uint8_t v_isSharedCheck_404_; 
-v_val_388_ = lean_ctor_get(v_a_379_, 0);
-v_isSharedCheck_404_ = !lean_is_exclusive(v_a_379_);
-if (v_isSharedCheck_404_ == 0)
+lean_object* v_a_400_; lean_object* v___x_402_; uint8_t v_isShared_403_; uint8_t v_isSharedCheck_426_; 
+v_a_400_ = lean_ctor_get(v_x_389_, 0);
+v_isSharedCheck_426_ = !lean_is_exclusive(v_x_389_);
+if (v_isSharedCheck_426_ == 0)
 {
-v___x_390_ = v_a_379_;
-v_isShared_391_ = v_isSharedCheck_404_;
-goto v_resetjp_389_;
+v___x_402_ = v_x_389_;
+v_isShared_403_ = v_isSharedCheck_426_;
+goto v_resetjp_401_;
 }
 else
 {
-lean_inc(v_val_388_);
-lean_dec(v_a_379_);
-v___x_390_ = lean_box(0);
-v_isShared_391_ = v_isSharedCheck_404_;
-goto v_resetjp_389_;
+lean_inc(v_a_400_);
+lean_dec(v_x_389_);
+v___x_402_ = lean_box(0);
+v_isShared_403_ = v_isSharedCheck_426_;
+goto v_resetjp_401_;
 }
-v_resetjp_389_:
+v_resetjp_401_:
 {
-lean_object* v___x_392_; lean_object* v___x_393_; lean_object* v___x_394_; uint8_t v___x_395_; lean_object* v___x_396_; lean_object* v___x_398_; 
-v___x_392_ = lean_unsigned_to_nat(0u);
-v___x_393_ = lean_byte_array_size(v_b_367_);
-v___x_394_ = lean_byte_array_size(v_val_388_);
-v___x_395_ = 0;
-v___x_396_ = lean_byte_array_copy_slice(v_val_388_, v___x_392_, v_b_367_, v___x_393_, v___x_394_, v___x_395_);
-lean_dec(v_val_388_);
-if (v_isShared_391_ == 0)
+if (lean_obj_tag(v_a_400_) == 0)
 {
-lean_ctor_set(v___x_390_, 0, v___x_396_);
-v___x_398_ = v___x_390_;
-goto v_reusejp_397_;
+lean_object* v___x_404_; lean_object* v___x_406_; 
+v___x_404_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_404_, 0, v_a_388_);
+if (v_isShared_403_ == 0)
+{
+lean_ctor_set(v___x_402_, 0, v___x_404_);
+v___x_406_ = v___x_402_;
+goto v_reusejp_405_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_403_; 
-v_reuseFailAlloc_403_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_403_, 0, v___x_396_);
-v___x_398_ = v_reuseFailAlloc_403_;
-goto v_reusejp_397_;
+lean_object* v_reuseFailAlloc_408_; 
+v_reuseFailAlloc_408_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_408_, 0, v___x_404_);
+v___x_406_ = v_reuseFailAlloc_408_;
+goto v_reusejp_405_;
 }
-v_reusejp_397_:
+v_reusejp_405_:
 {
-lean_object* v___x_400_; 
-if (v_isShared_382_ == 0)
-{
-lean_ctor_set(v___x_381_, 0, v___x_398_);
-v___x_400_ = v___x_381_;
-goto v_reusejp_399_;
+lean_object* v___x_407_; 
+v___x_407_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_407_, 0, v___x_406_);
+return v___x_407_;
+}
 }
 else
 {
-lean_object* v_reuseFailAlloc_402_; 
-v_reuseFailAlloc_402_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_402_, 0, v___x_398_);
-v___x_400_ = v_reuseFailAlloc_402_;
-goto v_reusejp_399_;
-}
-v_reusejp_399_:
+lean_object* v_val_409_; lean_object* v___x_411_; uint8_t v_isShared_412_; uint8_t v_isSharedCheck_425_; 
+v_val_409_ = lean_ctor_get(v_a_400_, 0);
+v_isSharedCheck_425_ = !lean_is_exclusive(v_a_400_);
+if (v_isSharedCheck_425_ == 0)
 {
-lean_object* v___x_401_; 
-v___x_401_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_401_, 0, v___x_400_);
-return v___x_401_;
+v___x_411_ = v_a_400_;
+v_isShared_412_ = v_isSharedCheck_425_;
+goto v_resetjp_410_;
+}
+else
+{
+lean_inc(v_val_409_);
+lean_dec(v_a_400_);
+v___x_411_ = lean_box(0);
+v_isShared_412_ = v_isSharedCheck_425_;
+goto v_resetjp_410_;
+}
+v_resetjp_410_:
+{
+lean_object* v___x_413_; lean_object* v___x_414_; lean_object* v___x_415_; uint8_t v___x_416_; lean_object* v___x_417_; lean_object* v___x_419_; 
+v___x_413_ = lean_unsigned_to_nat(0u);
+v___x_414_ = lean_byte_array_size(v_a_388_);
+v___x_415_ = lean_byte_array_size(v_val_409_);
+v___x_416_ = 0;
+v___x_417_ = lean_byte_array_copy_slice(v_val_409_, v___x_413_, v_a_388_, v___x_414_, v___x_415_, v___x_416_);
+lean_dec(v_val_409_);
+if (v_isShared_412_ == 0)
+{
+lean_ctor_set(v___x_411_, 0, v___x_417_);
+v___x_419_ = v___x_411_;
+goto v_reusejp_418_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_424_; 
+v_reuseFailAlloc_424_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_424_, 0, v___x_417_);
+v___x_419_ = v_reuseFailAlloc_424_;
+goto v_reusejp_418_;
+}
+v_reusejp_418_:
+{
+lean_object* v___x_421_; 
+if (v_isShared_403_ == 0)
+{
+lean_ctor_set(v___x_402_, 0, v___x_419_);
+v___x_421_ = v___x_402_;
+goto v_reusejp_420_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_423_; 
+v_reuseFailAlloc_423_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_423_, 0, v___x_419_);
+v___x_421_ = v_reuseFailAlloc_423_;
+goto v_reusejp_420_;
+}
+v_reusejp_420_:
+{
+lean_object* v___x_422_; 
+v___x_422_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_422_, 0, v___x_421_);
+return v___x_422_;
 }
 }
 }
@@ -1654,2214 +1766,2456 @@ return v___x_401_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__1___boxed(lean_object* v_b_406_, lean_object* v_x_407_, lean_object* v___y_408_){
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___lam__0___boxed(lean_object* v_a_427_, lean_object* v_x_428_, lean_object* v___y_429_){
 _start:
 {
-lean_object* v_res_409_; 
-v_res_409_ = l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__1(v_b_406_, v_x_407_);
-return v_res_409_;
+lean_object* v_res_430_; 
+v_res_430_ = l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___lam__0(v_a_427_, v_x_428_);
+return v_res_430_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__0___boxed(lean_object* v_promise_410_, lean_object* v_recvChan_411_, lean_object* v_expect_412_, lean_object* v_prio_413_, lean_object* v_x_414_, lean_object* v___y_415_){
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___boxed(lean_object* v_recvChan_431_, lean_object* v_expect_432_, lean_object* v_prio_433_, lean_object* v_promise_434_, lean_object* v_r_435_, lean_object* v_a_436_){
 _start:
 {
-lean_object* v_res_416_; 
-v_res_416_ = l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__0(v_promise_410_, v_recvChan_411_, v_expect_412_, v_prio_413_, v_x_414_);
-return v_res_416_;
+lean_object* v_res_437_; 
+v_res_437_ = l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg(v_recvChan_431_, v_expect_432_, v_prio_433_, v_promise_434_, v_r_435_);
+return v_res_437_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0(lean_object* v_recvChan_417_, lean_object* v_expect_418_, lean_object* v_prio_419_, lean_object* v_promise_420_, lean_object* v_b_421_){
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg(lean_object* v_recvChan_438_, lean_object* v_expect_439_, lean_object* v_prio_440_, lean_object* v_promise_441_, lean_object* v_r_442_){
 _start:
 {
-lean_object* v_a_424_; lean_object* v___f_427_; lean_object* v___f_428_; 
-lean_inc(v_prio_419_);
-lean_inc(v_expect_418_);
-lean_inc_ref(v_recvChan_417_);
-lean_inc(v_promise_420_);
-v___f_427_ = lean_alloc_closure((void*)(l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__0___boxed), 6, 4);
-lean_closure_set(v___f_427_, 0, v_promise_420_);
-lean_closure_set(v___f_427_, 1, v_recvChan_417_);
-lean_closure_set(v___f_427_, 2, v_expect_418_);
-lean_closure_set(v___f_427_, 3, v_prio_419_);
-lean_inc_ref(v_b_421_);
-v___f_428_ = lean_alloc_closure((void*)(l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__1___boxed), 3, 1);
-lean_closure_set(v___f_428_, 0, v_b_421_);
-if (lean_obj_tag(v_expect_418_) == 1)
+if (lean_obj_tag(v_r_442_) == 0)
 {
-lean_object* v_val_452_; lean_object* v___x_453_; uint64_t v___x_454_; uint64_t v___x_455_; uint8_t v___x_456_; 
-v_val_452_ = lean_ctor_get(v_expect_418_, 0);
-v___x_453_ = lean_byte_array_size(v_b_421_);
-v___x_454_ = lean_uint64_of_nat(v___x_453_);
-v___x_455_ = lean_unbox_uint64(v_val_452_);
-v___x_456_ = lean_uint64_dec_le(v___x_455_, v___x_454_);
-if (v___x_456_ == 0)
+lean_object* v_a_444_; lean_object* v___x_446_; uint8_t v_isShared_447_; uint8_t v_isSharedCheck_452_; 
+lean_dec(v_prio_440_);
+lean_dec(v_expect_439_);
+lean_dec_ref(v_recvChan_438_);
+v_a_444_ = lean_ctor_get(v_r_442_, 0);
+v_isSharedCheck_452_ = !lean_is_exclusive(v_r_442_);
+if (v_isSharedCheck_452_ == 0)
 {
-lean_dec_ref(v_b_421_);
-goto v___jp_429_;
+v___x_446_ = v_r_442_;
+v_isShared_447_ = v_isSharedCheck_452_;
+goto v_resetjp_445_;
 }
 else
 {
-lean_dec_ref_known(v_expect_418_, 1);
-lean_dec_ref(v___f_428_);
-lean_dec_ref(v___f_427_);
-lean_dec(v_prio_419_);
-lean_dec_ref(v_recvChan_417_);
-v_a_424_ = v_b_421_;
-goto v___jp_423_;
+lean_inc(v_a_444_);
+lean_dec(v_r_442_);
+v___x_446_ = lean_box(0);
+v_isShared_447_ = v_isSharedCheck_452_;
+goto v_resetjp_445_;
 }
-}
-else
+v_resetjp_445_:
 {
-lean_dec_ref(v_b_421_);
-goto v___jp_429_;
-}
-v___jp_423_:
+lean_object* v___x_449_; 
+if (v_isShared_447_ == 0)
 {
-lean_object* v___x_425_; lean_object* v___x_426_; 
-v___x_425_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_425_, 0, v_a_424_);
-v___x_426_ = lean_io_promise_resolve(v___x_425_, v_promise_420_);
-lean_dec(v_promise_420_);
-return v___x_426_;
-}
-v___jp_429_:
-{
-lean_object* v___x_430_; uint8_t v___x_431_; lean_object* v___x_432_; lean_object* v___x_433_; lean_object* v___x_434_; lean_object* v___x_435_; 
-v___x_430_ = lean_unsigned_to_nat(0u);
-v___x_431_ = 0;
-lean_inc_ref(v_recvChan_417_);
-v___x_432_ = l_Std_CloseableChannel_tryRecv___redArg(v_recvChan_417_);
-v___x_433_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_433_, 0, v___x_432_);
-v___x_434_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_434_, 0, v___x_433_);
-v___x_435_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_430_, v___x_431_, v___x_434_, v___f_428_);
-if (lean_obj_tag(v___x_435_) == 0)
-{
-lean_object* v_a_436_; 
-lean_dec_ref(v___f_427_);
-v_a_436_ = lean_ctor_get(v___x_435_, 0);
-lean_inc(v_a_436_);
-lean_dec_ref_known(v___x_435_, 1);
-if (lean_obj_tag(v_a_436_) == 0)
-{
-lean_object* v_a_437_; lean_object* v___x_439_; uint8_t v_isShared_440_; uint8_t v_isSharedCheck_445_; 
-lean_dec(v_prio_419_);
-lean_dec(v_expect_418_);
-lean_dec_ref(v_recvChan_417_);
-v_a_437_ = lean_ctor_get(v_a_436_, 0);
-v_isSharedCheck_445_ = !lean_is_exclusive(v_a_436_);
-if (v_isSharedCheck_445_ == 0)
-{
-v___x_439_ = v_a_436_;
-v_isShared_440_ = v_isSharedCheck_445_;
-goto v_resetjp_438_;
+v___x_449_ = v___x_446_;
+goto v_reusejp_448_;
 }
 else
 {
-lean_inc(v_a_437_);
-lean_dec(v_a_436_);
-v___x_439_ = lean_box(0);
-v_isShared_440_ = v_isSharedCheck_445_;
-goto v_resetjp_438_;
+lean_object* v_reuseFailAlloc_451_; 
+v_reuseFailAlloc_451_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_451_, 0, v_a_444_);
+v___x_449_ = v_reuseFailAlloc_451_;
+goto v_reusejp_448_;
 }
-v_resetjp_438_:
+v_reusejp_448_:
 {
-lean_object* v___x_442_; 
-if (v_isShared_440_ == 0)
-{
-v___x_442_ = v___x_439_;
-goto v_reusejp_441_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_444_; 
-v_reuseFailAlloc_444_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_444_, 0, v_a_437_);
-v___x_442_ = v_reuseFailAlloc_444_;
-goto v_reusejp_441_;
-}
-v_reusejp_441_:
-{
-lean_object* v___x_443_; 
-v___x_443_ = lean_io_promise_resolve(v___x_442_, v_promise_420_);
-lean_dec(v_promise_420_);
-return v___x_443_;
+lean_object* v___x_450_; 
+v___x_450_ = lean_io_promise_resolve(v___x_449_, v_promise_441_);
+lean_dec(v_promise_441_);
+return v___x_450_;
 }
 }
 }
 else
 {
-lean_object* v_a_446_; 
-v_a_446_ = lean_ctor_get(v_a_436_, 0);
-lean_inc(v_a_446_);
-lean_dec_ref_known(v_a_436_, 1);
-if (lean_obj_tag(v_a_446_) == 0)
+lean_object* v_a_453_; lean_object* v___x_455_; uint8_t v_isShared_456_; uint8_t v_isSharedCheck_495_; 
+v_a_453_ = lean_ctor_get(v_r_442_, 0);
+v_isSharedCheck_495_ = !lean_is_exclusive(v_r_442_);
+if (v_isSharedCheck_495_ == 0)
 {
-lean_object* v_a_447_; 
-lean_dec(v_prio_419_);
-lean_dec(v_expect_418_);
-lean_dec_ref(v_recvChan_417_);
-v_a_447_ = lean_ctor_get(v_a_446_, 0);
-lean_inc(v_a_447_);
-lean_dec_ref_known(v_a_446_, 1);
-v_a_424_ = v_a_447_;
-goto v___jp_423_;
+v___x_455_ = v_r_442_;
+v_isShared_456_ = v_isSharedCheck_495_;
+goto v_resetjp_454_;
 }
 else
 {
-lean_object* v_a_448_; 
-v_a_448_ = lean_ctor_get(v_a_446_, 0);
-lean_inc(v_a_448_);
-lean_dec_ref_known(v_a_446_, 1);
-v_b_421_ = v_a_448_;
+lean_inc(v_a_453_);
+lean_dec(v_r_442_);
+v___x_455_ = lean_box(0);
+v_isShared_456_ = v_isSharedCheck_495_;
+goto v_resetjp_454_;
+}
+v_resetjp_454_:
+{
+if (lean_obj_tag(v_a_453_) == 0)
+{
+lean_object* v_a_457_; lean_object* v___x_459_; 
+lean_dec(v_prio_440_);
+lean_dec(v_expect_439_);
+lean_dec_ref(v_recvChan_438_);
+v_a_457_ = lean_ctor_get(v_a_453_, 0);
+lean_inc(v_a_457_);
+lean_dec_ref_known(v_a_453_, 1);
+if (v_isShared_456_ == 0)
+{
+lean_ctor_set(v___x_455_, 0, v_a_457_);
+v___x_459_ = v___x_455_;
+goto v_reusejp_458_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_461_; 
+v_reuseFailAlloc_461_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_461_, 0, v_a_457_);
+v___x_459_ = v_reuseFailAlloc_461_;
+goto v_reusejp_458_;
+}
+v_reusejp_458_:
+{
+lean_object* v___x_460_; 
+v___x_460_ = lean_io_promise_resolve(v___x_459_, v_promise_441_);
+lean_dec(v_promise_441_);
+return v___x_460_;
+}
+}
+else
+{
+lean_object* v_a_462_; lean_object* v___x_464_; uint8_t v_isShared_465_; uint8_t v_isSharedCheck_494_; 
+v_a_462_ = lean_ctor_get(v_a_453_, 0);
+v_isSharedCheck_494_ = !lean_is_exclusive(v_a_453_);
+if (v_isSharedCheck_494_ == 0)
+{
+v___x_464_ = v_a_453_;
+v_isShared_465_ = v_isSharedCheck_494_;
+goto v_resetjp_463_;
+}
+else
+{
+lean_inc(v_a_462_);
+lean_dec(v_a_453_);
+v___x_464_ = lean_box(0);
+v_isShared_465_ = v_isSharedCheck_494_;
+goto v_resetjp_463_;
+}
+v_resetjp_463_:
+{
+lean_object* v___f_466_; 
+lean_inc(v_a_462_);
+v___f_466_ = lean_alloc_closure((void*)(l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_466_, 0, v_a_462_);
+if (lean_obj_tag(v_expect_439_) == 1)
+{
+lean_object* v_val_484_; lean_object* v___x_485_; uint64_t v___x_486_; uint64_t v___x_487_; uint8_t v___x_488_; 
+v_val_484_ = lean_ctor_get(v_expect_439_, 0);
+v___x_485_ = lean_byte_array_size(v_a_462_);
+v___x_486_ = lean_uint64_of_nat(v___x_485_);
+v___x_487_ = lean_unbox_uint64(v_val_484_);
+v___x_488_ = lean_uint64_dec_le(v___x_487_, v___x_486_);
+if (v___x_488_ == 0)
+{
+lean_del_object(v___x_464_);
+lean_dec(v_a_462_);
+goto v___jp_467_;
+}
+else
+{
+lean_object* v___x_490_; 
+lean_dec_ref(v___f_466_);
+lean_del_object(v___x_455_);
+if (v_isShared_465_ == 0)
+{
+lean_ctor_set_tag(v___x_464_, 0);
+v___x_490_ = v___x_464_;
+goto v_reusejp_489_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_493_; 
+v_reuseFailAlloc_493_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_493_, 0, v_a_462_);
+v___x_490_ = v_reuseFailAlloc_493_;
+goto v_reusejp_489_;
+}
+v_reusejp_489_:
+{
+lean_object* v___x_491_; 
+v___x_491_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_491_, 0, v___x_490_);
+v_r_442_ = v___x_491_;
 goto _start;
 }
 }
 }
 else
 {
-lean_object* v_a_450_; lean_object* v___x_451_; 
-lean_dec(v_promise_420_);
-lean_dec(v_expect_418_);
-lean_dec_ref(v_recvChan_417_);
-v_a_450_ = lean_ctor_get(v___x_435_, 0);
-lean_inc_ref(v_a_450_);
-lean_dec_ref_known(v___x_435_, 1);
-v___x_451_ = l_BaseIO_chainTask___redArg(v_a_450_, v___f_427_, v_prio_419_, v___x_431_);
-return v___x_451_;
+lean_del_object(v___x_464_);
+lean_dec(v_a_462_);
+goto v___jp_467_;
 }
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___lam__0(lean_object* v_promise_457_, lean_object* v_recvChan_458_, lean_object* v_expect_459_, lean_object* v_prio_460_, lean_object* v_x_461_){
-_start:
+v___jp_467_:
 {
-if (lean_obj_tag(v_x_461_) == 0)
+lean_object* v___x_468_; uint8_t v___x_469_; lean_object* v___x_470_; lean_object* v___x_472_; 
+v___x_468_ = lean_unsigned_to_nat(0u);
+v___x_469_ = 0;
+lean_inc_ref(v_recvChan_438_);
+v___x_470_ = l_Std_CloseableChannel_tryRecv___redArg(v_recvChan_438_);
+if (v_isShared_456_ == 0)
 {
-lean_object* v_a_463_; lean_object* v___x_465_; uint8_t v_isShared_466_; uint8_t v_isSharedCheck_471_; 
-lean_dec(v_prio_460_);
-lean_dec(v_expect_459_);
-lean_dec_ref(v_recvChan_458_);
-v_a_463_ = lean_ctor_get(v_x_461_, 0);
-v_isSharedCheck_471_ = !lean_is_exclusive(v_x_461_);
-if (v_isSharedCheck_471_ == 0)
-{
-v___x_465_ = v_x_461_;
-v_isShared_466_ = v_isSharedCheck_471_;
-goto v_resetjp_464_;
+lean_ctor_set(v___x_455_, 0, v___x_470_);
+v___x_472_ = v___x_455_;
+goto v_reusejp_471_;
 }
 else
 {
-lean_inc(v_a_463_);
-lean_dec(v_x_461_);
-v___x_465_ = lean_box(0);
-v_isShared_466_ = v_isSharedCheck_471_;
-goto v_resetjp_464_;
+lean_object* v_reuseFailAlloc_483_; 
+v_reuseFailAlloc_483_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_483_, 0, v___x_470_);
+v___x_472_ = v_reuseFailAlloc_483_;
+goto v_reusejp_471_;
 }
-v_resetjp_464_:
+v_reusejp_471_:
 {
-lean_object* v___x_468_; 
-if (v_isShared_466_ == 0)
+lean_object* v___x_473_; lean_object* v___x_474_; 
+v___x_473_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_473_, 0, v___x_472_);
+v___x_474_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_468_, v___x_469_, v___x_473_, v___f_466_);
+if (lean_obj_tag(v___x_474_) == 0)
 {
-v___x_468_ = v___x_465_;
-goto v_reusejp_467_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_470_; 
-v_reuseFailAlloc_470_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_470_, 0, v_a_463_);
-v___x_468_ = v_reuseFailAlloc_470_;
-goto v_reusejp_467_;
-}
-v_reusejp_467_:
-{
-lean_object* v___x_469_; 
-v___x_469_ = lean_io_promise_resolve(v___x_468_, v_promise_457_);
-lean_dec(v_promise_457_);
-return v___x_469_;
-}
-}
+lean_object* v_a_475_; 
+v_a_475_ = lean_ctor_get(v___x_474_, 0);
+lean_inc(v_a_475_);
+lean_dec_ref_known(v___x_474_, 1);
+v_r_442_ = v_a_475_;
+goto _start;
 }
 else
 {
-lean_object* v_a_472_; lean_object* v___x_474_; uint8_t v_isShared_475_; uint8_t v_isSharedCheck_483_; 
-v_a_472_ = lean_ctor_get(v_x_461_, 0);
-v_isSharedCheck_483_ = !lean_is_exclusive(v_x_461_);
-if (v_isSharedCheck_483_ == 0)
-{
-v___x_474_ = v_x_461_;
-v_isShared_475_ = v_isSharedCheck_483_;
-goto v_resetjp_473_;
-}
-else
-{
-lean_inc(v_a_472_);
-lean_dec(v_x_461_);
-v___x_474_ = lean_box(0);
-v_isShared_475_ = v_isSharedCheck_483_;
-goto v_resetjp_473_;
-}
-v_resetjp_473_:
-{
-if (lean_obj_tag(v_a_472_) == 0)
-{
-lean_object* v_a_476_; lean_object* v___x_478_; 
-lean_dec(v_prio_460_);
-lean_dec(v_expect_459_);
-lean_dec_ref(v_recvChan_458_);
-v_a_476_ = lean_ctor_get(v_a_472_, 0);
-lean_inc(v_a_476_);
-lean_dec_ref_known(v_a_472_, 1);
-if (v_isShared_475_ == 0)
-{
-lean_ctor_set(v___x_474_, 0, v_a_476_);
-v___x_478_ = v___x_474_;
-goto v_reusejp_477_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_480_; 
-v_reuseFailAlloc_480_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_480_, 0, v_a_476_);
-v___x_478_ = v_reuseFailAlloc_480_;
-goto v_reusejp_477_;
-}
-v_reusejp_477_:
+lean_object* v_a_477_; uint8_t v___x_478_; 
+v_a_477_ = lean_ctor_get(v___x_474_, 0);
+lean_inc_ref(v_a_477_);
+lean_dec_ref_known(v___x_474_, 1);
+v___x_478_ = lean_io_get_task_state(v_a_477_);
+if (v___x_478_ == 2)
 {
 lean_object* v___x_479_; 
-v___x_479_ = lean_io_promise_resolve(v___x_478_, v_promise_457_);
-lean_dec(v_promise_457_);
-return v___x_479_;
-}
+v___x_479_ = lean_task_get_own(v_a_477_);
+v_r_442_ = v___x_479_;
+goto _start;
 }
 else
 {
-lean_object* v_a_481_; lean_object* v___x_482_; 
-lean_del_object(v___x_474_);
-v_a_481_ = lean_ctor_get(v_a_472_, 0);
-lean_inc(v_a_481_);
-lean_dec_ref_known(v_a_472_, 1);
-v___x_482_ = l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0(v_recvChan_458_, v_expect_459_, v_prio_460_, v_promise_457_, v_a_481_);
+lean_object* v___x_481_; lean_object* v___x_482_; 
+lean_inc(v_prio_440_);
+v___x_481_ = lean_alloc_closure((void*)(l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg___boxed), 6, 4);
+lean_closure_set(v___x_481_, 0, v_recvChan_438_);
+lean_closure_set(v___x_481_, 1, v_expect_439_);
+lean_closure_set(v___x_481_, 2, v_prio_440_);
+lean_closure_set(v___x_481_, 3, v_promise_441_);
+v___x_482_ = l_BaseIO_chainTask___redArg(v_a_477_, v___x_481_, v_prio_440_, v___x_469_);
 return v___x_482_;
 }
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0___boxed(lean_object* v_recvChan_484_, lean_object* v_expect_485_, lean_object* v_prio_486_, lean_object* v_promise_487_, lean_object* v_b_488_, lean_object* v_a_489_){
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0(lean_object* v_recvChan_496_, lean_object* v_expect_497_, lean_object* v_prio_498_, lean_object* v_promise_499_, lean_object* v_c_500_, lean_object* v_r_501_){
 _start:
-{
-lean_object* v_res_490_; 
-v_res_490_ = l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0(v_recvChan_484_, v_expect_485_, v_prio_486_, v_promise_487_, v_b_488_);
-return v_res_490_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__2(lean_object* v_recvChan_491_, lean_object* v_expect_492_, lean_object* v___x_493_, lean_object* v_val_494_, uint8_t v___x_495_, lean_object* v_x_496_){
-_start:
-{
-if (lean_obj_tag(v_x_496_) == 0)
-{
-lean_object* v_a_498_; lean_object* v___x_500_; uint8_t v_isShared_501_; uint8_t v_isSharedCheck_506_; 
-lean_dec_ref(v_val_494_);
-lean_dec(v___x_493_);
-lean_dec(v_expect_492_);
-lean_dec_ref(v_recvChan_491_);
-v_a_498_ = lean_ctor_get(v_x_496_, 0);
-v_isSharedCheck_506_ = !lean_is_exclusive(v_x_496_);
-if (v_isSharedCheck_506_ == 0)
-{
-v___x_500_ = v_x_496_;
-v_isShared_501_ = v_isSharedCheck_506_;
-goto v_resetjp_499_;
-}
-else
-{
-lean_inc(v_a_498_);
-lean_dec(v_x_496_);
-v___x_500_ = lean_box(0);
-v_isShared_501_ = v_isSharedCheck_506_;
-goto v_resetjp_499_;
-}
-v_resetjp_499_:
 {
 lean_object* v___x_503_; 
-if (v_isShared_501_ == 0)
-{
-v___x_503_ = v___x_500_;
-goto v_reusejp_502_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_505_; 
-v_reuseFailAlloc_505_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_505_, 0, v_a_498_);
-v___x_503_ = v_reuseFailAlloc_505_;
-goto v_reusejp_502_;
-}
-v_reusejp_502_:
-{
-lean_object* v___x_504_; 
-v___x_504_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_504_, 0, v___x_503_);
-return v___x_504_;
+v___x_503_ = l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___redArg(v_recvChan_496_, v_expect_497_, v_prio_498_, v_promise_499_, v_r_501_);
+return v___x_503_;
 }
 }
-}
-else
-{
-lean_object* v_a_507_; lean_object* v___x_509_; uint8_t v_isShared_510_; uint8_t v_isSharedCheck_518_; 
-v_a_507_ = lean_ctor_get(v_x_496_, 0);
-v_isSharedCheck_518_ = !lean_is_exclusive(v_x_496_);
-if (v_isSharedCheck_518_ == 0)
-{
-v___x_509_ = v_x_496_;
-v_isShared_510_ = v_isSharedCheck_518_;
-goto v_resetjp_508_;
-}
-else
-{
-lean_inc(v_a_507_);
-lean_dec(v_x_496_);
-v___x_509_ = lean_box(0);
-v_isShared_510_ = v_isSharedCheck_518_;
-goto v_resetjp_508_;
-}
-v_resetjp_508_:
-{
-lean_object* v___f_511_; lean_object* v___x_512_; lean_object* v___x_514_; 
-lean_inc(v_a_507_);
-v___f_511_ = lean_alloc_closure((void*)(l_Std_Http_Internal_Mock_recvJoined___lam__1___boxed), 3, 1);
-lean_closure_set(v___f_511_, 0, v_a_507_);
-lean_inc(v___x_493_);
-v___x_512_ = l___private_Std_Async_Basic_0__Std_Async_EAsync_forIn_loop___at___00Std_Http_Internal_Mock_recvJoined_spec__0(v_recvChan_491_, v_expect_492_, v___x_493_, v_a_507_, v_val_494_);
-if (v_isShared_510_ == 0)
-{
-lean_ctor_set(v___x_509_, 0, v___x_512_);
-v___x_514_ = v___x_509_;
-goto v_reusejp_513_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_517_; 
-v_reuseFailAlloc_517_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_517_, 0, v___x_512_);
-v___x_514_ = v_reuseFailAlloc_517_;
-goto v_reusejp_513_;
-}
-v_reusejp_513_:
-{
-lean_object* v___x_515_; lean_object* v___x_516_; 
-v___x_515_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_515_, 0, v___x_514_);
-v___x_516_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_493_, v___x_495_, v___x_515_, v___f_511_);
-return v___x_516_;
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__2___boxed(lean_object* v_recvChan_519_, lean_object* v_expect_520_, lean_object* v___x_521_, lean_object* v_val_522_, lean_object* v___x_523_, lean_object* v_x_524_, lean_object* v___y_525_){
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___boxed(lean_object* v_recvChan_504_, lean_object* v_expect_505_, lean_object* v_prio_506_, lean_object* v_promise_507_, lean_object* v_c_508_, lean_object* v_r_509_, lean_object* v_a_510_){
 _start:
 {
-uint8_t v___x_2249__boxed_526_; lean_object* v_res_527_; 
-v___x_2249__boxed_526_ = lean_unbox(v___x_523_);
-v_res_527_ = l_Std_Http_Internal_Mock_recvJoined___lam__2(v_recvChan_519_, v_expect_520_, v___x_521_, v_val_522_, v___x_2249__boxed_526_, v_x_524_);
-return v_res_527_;
+lean_object* v_res_511_; 
+v_res_511_ = l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0(v_recvChan_504_, v_expect_505_, v_prio_506_, v_promise_507_, v_c_508_, v_r_509_);
+return v_res_511_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3(lean_object* v_recvChan_528_, lean_object* v_expect_529_, lean_object* v___f_530_, lean_object* v_x_531_){
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg(lean_object* v_recvChan_512_, lean_object* v_expect_513_, lean_object* v_prio_514_, lean_object* v_b_515_){
 _start:
 {
-if (lean_obj_tag(v_x_531_) == 0)
+lean_object* v_e_518_; lean_object* v_b_522_; lean_object* v___f_525_; lean_object* v___x_526_; 
+lean_inc_ref(v_b_515_);
+v___f_525_ = lean_alloc_closure((void*)(l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___lam__0___boxed), 3, 1);
+lean_closure_set(v___f_525_, 0, v_b_515_);
+v___x_526_ = lean_box(0);
+if (lean_obj_tag(v_expect_513_) == 1)
 {
-lean_object* v___x_533_; 
-lean_dec_ref(v___f_530_);
-lean_dec(v_expect_529_);
-lean_dec_ref(v_recvChan_528_);
-v___x_533_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_533_, 0, v_x_531_);
-return v___x_533_;
+lean_object* v_val_559_; lean_object* v___x_560_; uint64_t v___x_561_; uint64_t v___x_562_; uint8_t v___x_563_; 
+v_val_559_ = lean_ctor_get(v_expect_513_, 0);
+v___x_560_ = lean_byte_array_size(v_b_515_);
+v___x_561_ = lean_uint64_of_nat(v___x_560_);
+v___x_562_ = lean_unbox_uint64(v_val_559_);
+v___x_563_ = lean_uint64_dec_le(v___x_562_, v___x_561_);
+if (v___x_563_ == 0)
+{
+lean_dec_ref(v_b_515_);
+goto v___jp_527_;
 }
 else
+{
+lean_dec_ref_known(v_expect_513_, 1);
+lean_dec_ref(v___f_525_);
+lean_dec(v_prio_514_);
+lean_dec_ref(v_recvChan_512_);
+v_b_522_ = v_b_515_;
+goto v___jp_521_;
+}
+}
+else
+{
+lean_dec_ref(v_b_515_);
+goto v___jp_527_;
+}
+v___jp_517_:
+{
+lean_object* v___x_519_; lean_object* v___x_520_; 
+v___x_519_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_519_, 0, v_e_518_);
+v___x_520_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_520_, 0, v___x_519_);
+return v___x_520_;
+}
+v___jp_521_:
+{
+lean_object* v___x_523_; lean_object* v___x_524_; 
+v___x_523_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_523_, 0, v_b_522_);
+v___x_524_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_524_, 0, v___x_523_);
+return v___x_524_;
+}
+v___jp_527_:
+{
+lean_object* v___x_528_; uint8_t v___x_529_; lean_object* v___x_530_; lean_object* v___x_531_; lean_object* v___x_532_; lean_object* v___x_533_; 
+v___x_528_ = lean_unsigned_to_nat(0u);
+v___x_529_ = 0;
+lean_inc_ref(v_recvChan_512_);
+v___x_530_ = l_Std_CloseableChannel_tryRecv___redArg(v_recvChan_512_);
+v___x_531_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_531_, 0, v___x_530_);
+v___x_532_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_532_, 0, v___x_531_);
+v___x_533_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_528_, v___x_529_, v___x_532_, v___f_525_);
+if (lean_obj_tag(v___x_533_) == 0)
 {
 lean_object* v_a_534_; 
-v_a_534_ = lean_ctor_get(v_x_531_, 0);
+v_a_534_ = lean_ctor_get(v___x_533_, 0);
 lean_inc(v_a_534_);
+lean_dec_ref_known(v___x_533_, 1);
 if (lean_obj_tag(v_a_534_) == 0)
 {
-lean_object* v___x_535_; 
-lean_dec_ref(v___f_530_);
-lean_dec(v_expect_529_);
-lean_dec_ref(v_recvChan_528_);
-v___x_535_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_535_, 0, v_x_531_);
-return v___x_535_;
+lean_object* v_a_535_; 
+lean_dec(v_prio_514_);
+lean_dec(v_expect_513_);
+lean_dec_ref(v_recvChan_512_);
+v_a_535_ = lean_ctor_get(v_a_534_, 0);
+lean_inc(v_a_535_);
+lean_dec_ref_known(v_a_534_, 1);
+v_e_518_ = v_a_535_;
+goto v___jp_517_;
 }
 else
 {
-lean_object* v___x_537_; uint8_t v_isShared_538_; uint8_t v_isSharedCheck_557_; 
-v_isSharedCheck_557_ = !lean_is_exclusive(v_x_531_);
-if (v_isSharedCheck_557_ == 0)
+lean_object* v_a_536_; 
+v_a_536_ = lean_ctor_get(v_a_534_, 0);
+lean_inc(v_a_536_);
+lean_dec_ref_known(v_a_534_, 1);
+if (lean_obj_tag(v_a_536_) == 0)
 {
-lean_object* v_unused_558_; 
-v_unused_558_ = lean_ctor_get(v_x_531_, 0);
-lean_dec(v_unused_558_);
-v___x_537_ = v_x_531_;
-v_isShared_538_ = v_isSharedCheck_557_;
-goto v_resetjp_536_;
+lean_object* v_a_537_; 
+lean_dec(v_prio_514_);
+lean_dec(v_expect_513_);
+lean_dec_ref(v_recvChan_512_);
+v_a_537_ = lean_ctor_get(v_a_536_, 0);
+lean_inc(v_a_537_);
+lean_dec_ref_known(v_a_536_, 1);
+v_b_522_ = v_a_537_;
+goto v___jp_521_;
 }
 else
 {
-lean_dec(v_x_531_);
-v___x_537_ = lean_box(0);
-v_isShared_538_ = v_isSharedCheck_557_;
-goto v_resetjp_536_;
-}
-v_resetjp_536_:
-{
-lean_object* v_val_539_; lean_object* v___x_541_; uint8_t v_isShared_542_; uint8_t v_isSharedCheck_556_; 
-v_val_539_ = lean_ctor_get(v_a_534_, 0);
-v_isSharedCheck_556_ = !lean_is_exclusive(v_a_534_);
-if (v_isSharedCheck_556_ == 0)
-{
-v___x_541_ = v_a_534_;
-v_isShared_542_ = v_isSharedCheck_556_;
-goto v_resetjp_540_;
-}
-else
-{
-lean_inc(v_val_539_);
-lean_dec(v_a_534_);
-v___x_541_ = lean_box(0);
-v_isShared_542_ = v_isSharedCheck_556_;
-goto v_resetjp_540_;
-}
-v_resetjp_540_:
-{
-lean_object* v___x_543_; uint8_t v___x_544_; lean_object* v___x_545_; lean_object* v___f_546_; lean_object* v___x_547_; lean_object* v___x_549_; 
-v___x_543_ = lean_unsigned_to_nat(0u);
-v___x_544_ = 0;
-v___x_545_ = lean_box(v___x_544_);
-v___f_546_ = lean_alloc_closure((void*)(l_Std_Http_Internal_Mock_recvJoined___lam__2___boxed), 7, 5);
-lean_closure_set(v___f_546_, 0, v_recvChan_528_);
-lean_closure_set(v___f_546_, 1, v_expect_529_);
-lean_closure_set(v___f_546_, 2, v___x_543_);
-lean_closure_set(v___f_546_, 3, v_val_539_);
-lean_closure_set(v___f_546_, 4, v___x_545_);
-v___x_547_ = lean_io_promise_new();
-if (v_isShared_538_ == 0)
-{
-lean_ctor_set(v___x_537_, 0, v___x_547_);
-v___x_549_ = v___x_537_;
-goto v_reusejp_548_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_555_; 
-v_reuseFailAlloc_555_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_555_, 0, v___x_547_);
-v___x_549_ = v_reuseFailAlloc_555_;
-goto v_reusejp_548_;
-}
-v_reusejp_548_:
-{
-lean_object* v___x_551_; 
-if (v_isShared_542_ == 0)
-{
-lean_ctor_set_tag(v___x_541_, 0);
-lean_ctor_set(v___x_541_, 0, v___x_549_);
-v___x_551_ = v___x_541_;
-goto v_reusejp_550_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_554_; 
-v_reuseFailAlloc_554_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_554_, 0, v___x_549_);
-v___x_551_ = v_reuseFailAlloc_554_;
-goto v_reusejp_550_;
-}
-v_reusejp_550_:
-{
-lean_object* v___x_552_; lean_object* v___x_553_; 
-v___x_552_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_543_, v___x_544_, v___x_551_, v___f_546_);
-v___x_553_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_543_, v___x_544_, v___x_552_, v___f_530_);
-return v___x_553_;
-}
-}
-}
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3___boxed(lean_object* v_recvChan_559_, lean_object* v_expect_560_, lean_object* v___f_561_, lean_object* v_x_562_, lean_object* v___y_563_){
-_start:
-{
-lean_object* v_res_564_; 
-v_res_564_ = l_Std_Http_Internal_Mock_recvJoined___lam__3(v_recvChan_559_, v_expect_560_, v___f_561_, v_x_562_);
-return v_res_564_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__4(lean_object* v_a_565_){
-_start:
-{
-lean_object* v___x_566_; 
-v___x_566_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_566_, 0, v_a_565_);
-return v___x_566_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__5(lean_object* v___f_567_, lean_object* v___f_568_, lean_object* v_x_569_){
-_start:
-{
-if (lean_obj_tag(v_x_569_) == 0)
-{
-lean_object* v_a_571_; lean_object* v___x_573_; uint8_t v_isShared_574_; uint8_t v_isSharedCheck_579_; 
-lean_dec_ref(v___f_568_);
-lean_dec_ref(v___f_567_);
-v_a_571_ = lean_ctor_get(v_x_569_, 0);
-v_isSharedCheck_579_ = !lean_is_exclusive(v_x_569_);
-if (v_isSharedCheck_579_ == 0)
-{
-v___x_573_ = v_x_569_;
-v_isShared_574_ = v_isSharedCheck_579_;
-goto v_resetjp_572_;
-}
-else
-{
-lean_inc(v_a_571_);
-lean_dec(v_x_569_);
-v___x_573_ = lean_box(0);
-v_isShared_574_ = v_isSharedCheck_579_;
-goto v_resetjp_572_;
-}
-v_resetjp_572_:
-{
-lean_object* v___x_576_; 
-if (v_isShared_574_ == 0)
-{
-v___x_576_ = v___x_573_;
-goto v_reusejp_575_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_578_; 
-v_reuseFailAlloc_578_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_578_, 0, v_a_571_);
-v___x_576_ = v_reuseFailAlloc_578_;
-goto v_reusejp_575_;
-}
-v_reusejp_575_:
-{
-lean_object* v___x_577_; 
-v___x_577_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_577_, 0, v___x_576_);
-return v___x_577_;
-}
-}
-}
-else
-{
-lean_object* v_a_580_; lean_object* v___x_581_; uint8_t v___x_582_; lean_object* v___x_583_; lean_object* v___x_584_; lean_object* v___x_585_; 
-v_a_580_ = lean_ctor_get(v_x_569_, 0);
-lean_inc(v_a_580_);
-lean_dec_ref_known(v_x_569_, 1);
-v___x_581_ = lean_unsigned_to_nat(0u);
-v___x_582_ = 0;
-v___x_583_ = lean_task_map(v___f_567_, v_a_580_, v___x_581_, v___x_582_);
-v___x_584_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_584_, 0, v___x_583_);
-v___x_585_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_581_, v___x_582_, v___x_584_, v___f_568_);
-return v___x_585_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__5___boxed(lean_object* v___f_586_, lean_object* v___f_587_, lean_object* v_x_588_, lean_object* v___y_589_){
-_start:
-{
-lean_object* v_res_590_; 
-v_res_590_ = l_Std_Http_Internal_Mock_recvJoined___lam__5(v___f_586_, v___f_587_, v_x_588_);
-return v_res_590_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined(lean_object* v_recvChan_593_, lean_object* v_expect_594_){
-_start:
-{
-lean_object* v___f_596_; lean_object* v___f_597_; lean_object* v___f_598_; lean_object* v___f_599_; lean_object* v___x_600_; uint8_t v___x_601_; lean_object* v___x_602_; lean_object* v___x_603_; lean_object* v___x_604_; lean_object* v___x_605_; 
-v___f_596_ = ((lean_object*)(l_Std_Http_Internal_Mock_recvJoined___closed__0));
-lean_inc_ref(v_recvChan_593_);
-v___f_597_ = lean_alloc_closure((void*)(l_Std_Http_Internal_Mock_recvJoined___lam__3___boxed), 5, 3);
-lean_closure_set(v___f_597_, 0, v_recvChan_593_);
-lean_closure_set(v___f_597_, 1, v_expect_594_);
-lean_closure_set(v___f_597_, 2, v___f_596_);
-v___f_598_ = ((lean_object*)(l_Std_Http_Internal_Mock_recvJoined___closed__1));
-v___f_599_ = lean_alloc_closure((void*)(l_Std_Http_Internal_Mock_recvJoined___lam__5___boxed), 4, 2);
-lean_closure_set(v___f_599_, 0, v___f_598_);
-lean_closure_set(v___f_599_, 1, v___f_597_);
-v___x_600_ = lean_unsigned_to_nat(0u);
-v___x_601_ = 0;
-v___x_602_ = l_Std_CloseableChannel_recv___redArg(v_recvChan_593_);
-v___x_603_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_603_, 0, v___x_602_);
-v___x_604_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_604_, 0, v___x_603_);
-v___x_605_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_600_, v___x_601_, v___x_604_, v___f_599_);
-return v___x_605_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___boxed(lean_object* v_recvChan_606_, lean_object* v_expect_607_, lean_object* v_a_608_){
-_start:
-{
-lean_object* v_res_609_; 
-v_res_609_ = l_Std_Http_Internal_Mock_recvJoined(v_recvChan_606_, v_expect_607_);
-return v_res_609_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___lam__0(lean_object* v___y_612_){
-_start:
-{
-lean_object* v___y_614_; 
-if (lean_obj_tag(v___y_612_) == 0)
-{
-lean_object* v_a_617_; uint8_t v___x_618_; 
-v_a_617_ = lean_ctor_get(v___y_612_, 0);
-lean_inc(v_a_617_);
-lean_dec_ref_known(v___y_612_, 1);
-v___x_618_ = lean_unbox(v_a_617_);
-lean_dec(v_a_617_);
-if (v___x_618_ == 0)
-{
-lean_object* v___x_619_; 
-v___x_619_ = ((lean_object*)(l_Std_Http_Internal_Mock_send___lam__0___closed__0));
-v___y_614_ = v___x_619_;
-goto v___jp_613_;
-}
-else
-{
-lean_object* v___x_620_; 
-v___x_620_ = ((lean_object*)(l_Std_Http_Internal_Mock_send___lam__0___closed__1));
-v___y_614_ = v___x_620_;
-goto v___jp_613_;
-}
-}
-else
-{
-lean_object* v_a_621_; lean_object* v___x_623_; uint8_t v_isShared_624_; uint8_t v_isSharedCheck_628_; 
-v_a_621_ = lean_ctor_get(v___y_612_, 0);
-v_isSharedCheck_628_ = !lean_is_exclusive(v___y_612_);
-if (v_isSharedCheck_628_ == 0)
-{
-v___x_623_ = v___y_612_;
-v_isShared_624_ = v_isSharedCheck_628_;
-goto v_resetjp_622_;
-}
-else
-{
-lean_inc(v_a_621_);
-lean_dec(v___y_612_);
-v___x_623_ = lean_box(0);
-v_isShared_624_ = v_isSharedCheck_628_;
-goto v_resetjp_622_;
-}
-v_resetjp_622_:
-{
-lean_object* v___x_626_; 
-if (v_isShared_624_ == 0)
-{
-v___x_626_ = v___x_623_;
-goto v_reusejp_625_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_627_; 
-v_reuseFailAlloc_627_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_627_, 0, v_a_621_);
-v___x_626_ = v_reuseFailAlloc_627_;
-goto v_reusejp_625_;
-}
-v_reusejp_625_:
-{
-return v___x_626_;
-}
-}
-}
-v___jp_613_:
-{
-lean_object* v___x_615_; lean_object* v___x_616_; 
-lean_inc_ref(v___y_614_);
-v___x_615_ = lean_mk_io_user_error(v___y_614_);
-v___x_616_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_616_, 0, v___x_615_);
-return v___x_616_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___lam__1(lean_object* v___f_629_, lean_object* v_x_630_){
-_start:
-{
-if (lean_obj_tag(v_x_630_) == 0)
-{
-lean_object* v_a_632_; lean_object* v___x_634_; uint8_t v_isShared_635_; uint8_t v_isSharedCheck_640_; 
-lean_dec_ref(v___f_629_);
-v_a_632_ = lean_ctor_get(v_x_630_, 0);
-v_isSharedCheck_640_ = !lean_is_exclusive(v_x_630_);
-if (v_isSharedCheck_640_ == 0)
-{
-v___x_634_ = v_x_630_;
-v_isShared_635_ = v_isSharedCheck_640_;
-goto v_resetjp_633_;
-}
-else
-{
-lean_inc(v_a_632_);
-lean_dec(v_x_630_);
-v___x_634_ = lean_box(0);
-v_isShared_635_ = v_isSharedCheck_640_;
-goto v_resetjp_633_;
-}
-v_resetjp_633_:
-{
-lean_object* v___x_637_; 
-if (v_isShared_635_ == 0)
-{
-v___x_637_ = v___x_634_;
-goto v_reusejp_636_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_639_; 
-v_reuseFailAlloc_639_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_639_, 0, v_a_632_);
-v___x_637_ = v_reuseFailAlloc_639_;
-goto v_reusejp_636_;
-}
-v_reusejp_636_:
-{
-lean_object* v___x_638_; 
-v___x_638_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_638_, 0, v___x_637_);
-return v___x_638_;
-}
-}
-}
-else
-{
-lean_object* v_a_641_; lean_object* v___x_642_; uint8_t v___x_643_; lean_object* v___x_644_; lean_object* v___x_645_; 
-v_a_641_ = lean_ctor_get(v_x_630_, 0);
-lean_inc(v_a_641_);
-lean_dec_ref_known(v_x_630_, 1);
-v___x_642_ = lean_unsigned_to_nat(0u);
-v___x_643_ = 0;
-v___x_644_ = lean_task_map(v___f_629_, v_a_641_, v___x_642_, v___x_643_);
-v___x_645_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_645_, 0, v___x_644_);
-return v___x_645_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___lam__1___boxed(lean_object* v___f_646_, lean_object* v_x_647_, lean_object* v___y_648_){
-_start:
-{
-lean_object* v_res_649_; 
-v_res_649_ = l_Std_Http_Internal_Mock_send___lam__1(v___f_646_, v_x_647_);
-return v_res_649_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send(lean_object* v_sendChan_653_, lean_object* v_data_654_){
-_start:
-{
-lean_object* v___f_656_; lean_object* v___x_657_; uint8_t v___x_658_; lean_object* v___x_659_; lean_object* v___x_660_; lean_object* v___x_661_; lean_object* v___x_662_; 
-v___f_656_ = ((lean_object*)(l_Std_Http_Internal_Mock_send___closed__1));
-v___x_657_ = lean_unsigned_to_nat(0u);
-v___x_658_ = 0;
-v___x_659_ = l_Std_CloseableChannel_send___redArg(v_sendChan_653_, v_data_654_);
-v___x_660_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_660_, 0, v___x_659_);
-v___x_661_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_661_, 0, v___x_660_);
-v___x_662_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_657_, v___x_658_, v___x_661_, v___f_656_);
-return v___x_662_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___boxed(lean_object* v_sendChan_663_, lean_object* v_data_664_, lean_object* v_a_665_){
-_start:
-{
-lean_object* v_res_666_; 
-v_res_666_ = l_Std_Http_Internal_Mock_send(v_sendChan_663_, v_data_664_);
-return v_res_666_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___lam__0(lean_object* v_x_667_){
-_start:
-{
-if (lean_obj_tag(v_x_667_) == 0)
-{
-lean_object* v___x_669_; 
-v___x_669_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_669_, 0, v_x_667_);
-return v___x_669_;
-}
-else
-{
-lean_object* v___x_670_; 
-lean_dec_ref_known(v_x_667_, 1);
-v___x_670_ = ((lean_object*)(l_Std_Http_instTransportClient___lam__4___closed__2));
-return v___x_670_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___lam__0___boxed(lean_object* v_x_671_, lean_object* v___y_672_){
-_start:
-{
-lean_object* v_res_673_; 
-v_res_673_ = l_Std_Http_Internal_Mock_sendAll___lam__0(v_x_671_);
-return v_res_673_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__1(lean_object* v___x_674_, lean_object* v_x_675_){
-_start:
-{
-if (lean_obj_tag(v_x_675_) == 0)
-{
-lean_object* v_a_677_; lean_object* v___x_679_; uint8_t v_isShared_680_; uint8_t v_isSharedCheck_685_; 
-v_a_677_ = lean_ctor_get(v_x_675_, 0);
-v_isSharedCheck_685_ = !lean_is_exclusive(v_x_675_);
-if (v_isSharedCheck_685_ == 0)
-{
-v___x_679_ = v_x_675_;
-v_isShared_680_ = v_isSharedCheck_685_;
-goto v_resetjp_678_;
-}
-else
-{
-lean_inc(v_a_677_);
-lean_dec(v_x_675_);
-v___x_679_ = lean_box(0);
-v_isShared_680_ = v_isSharedCheck_685_;
-goto v_resetjp_678_;
-}
-v_resetjp_678_:
-{
-lean_object* v___x_682_; 
-if (v_isShared_680_ == 0)
-{
-v___x_682_ = v___x_679_;
-goto v_reusejp_681_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_684_; 
-v_reuseFailAlloc_684_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_684_, 0, v_a_677_);
-v___x_682_ = v_reuseFailAlloc_684_;
-goto v_reusejp_681_;
-}
-v_reusejp_681_:
-{
-lean_object* v___x_683_; 
-v___x_683_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_683_, 0, v___x_682_);
-return v___x_683_;
-}
-}
-}
-else
-{
-lean_object* v___x_687_; uint8_t v_isShared_688_; uint8_t v_isSharedCheck_694_; 
-v_isSharedCheck_694_ = !lean_is_exclusive(v_x_675_);
-if (v_isSharedCheck_694_ == 0)
-{
-lean_object* v_unused_695_; 
-v_unused_695_ = lean_ctor_get(v_x_675_, 0);
-lean_dec(v_unused_695_);
-v___x_687_ = v_x_675_;
-v_isShared_688_ = v_isSharedCheck_694_;
-goto v_resetjp_686_;
-}
-else
-{
-lean_dec(v_x_675_);
-v___x_687_ = lean_box(0);
-v_isShared_688_ = v_isSharedCheck_694_;
-goto v_resetjp_686_;
-}
-v_resetjp_686_:
-{
-lean_object* v___x_689_; lean_object* v___x_691_; 
-v___x_689_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_689_, 0, v___x_674_);
-if (v_isShared_688_ == 0)
-{
-lean_ctor_set(v___x_687_, 0, v___x_689_);
-v___x_691_ = v___x_687_;
-goto v_reusejp_690_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_693_; 
-v_reuseFailAlloc_693_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_693_, 0, v___x_689_);
-v___x_691_ = v_reuseFailAlloc_693_;
-goto v_reusejp_690_;
-}
-v_reusejp_690_:
-{
-lean_object* v___x_692_; 
-v___x_692_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_692_, 0, v___x_691_);
-return v___x_692_;
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__1___boxed(lean_object* v___x_696_, lean_object* v_x_697_, lean_object* v___y_698_){
-_start:
-{
-lean_object* v_res_699_; 
-v_res_699_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__1(v___x_696_, v_x_697_);
-return v_res_699_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0___boxed(lean_object* v_i_700_, lean_object* v_sendChan_701_, lean_object* v_as_702_, lean_object* v_sz_703_, lean_object* v_x_704_, lean_object* v___y_705_){
-_start:
-{
-size_t v_i_boxed_706_; size_t v_sz_boxed_707_; lean_object* v_res_708_; 
-v_i_boxed_706_ = lean_unbox_usize(v_i_700_);
-lean_dec(v_i_700_);
-v_sz_boxed_707_ = lean_unbox_usize(v_sz_703_);
-lean_dec(v_sz_703_);
-v_res_708_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0(v_i_boxed_706_, v_sendChan_701_, v_as_702_, v_sz_boxed_707_, v_x_704_);
-return v_res_708_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0(lean_object* v_sendChan_711_, lean_object* v_as_712_, size_t v_sz_713_, size_t v_i_714_, lean_object* v_b_715_){
-_start:
-{
-uint8_t v___x_717_; 
-v___x_717_ = lean_usize_dec_lt(v_i_714_, v_sz_713_);
-if (v___x_717_ == 0)
-{
-lean_object* v___x_718_; lean_object* v___x_719_; 
-lean_dec_ref(v_as_712_);
-lean_dec_ref(v_sendChan_711_);
-v___x_718_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_718_, 0, v_b_715_);
-v___x_719_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_719_, 0, v___x_718_);
-return v___x_719_;
-}
-else
-{
-lean_object* v___x_720_; lean_object* v___x_721_; lean_object* v___f_722_; lean_object* v___f_723_; lean_object* v_a_724_; lean_object* v___x_725_; uint8_t v___x_726_; lean_object* v___x_727_; lean_object* v___x_728_; lean_object* v___x_729_; 
-v___x_720_ = lean_box_usize(v_i_714_);
-v___x_721_ = lean_box_usize(v_sz_713_);
-lean_inc_ref(v_as_712_);
-lean_inc_ref(v_sendChan_711_);
-v___f_722_ = lean_alloc_closure((void*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0___boxed), 6, 4);
-lean_closure_set(v___f_722_, 0, v___x_720_);
-lean_closure_set(v___f_722_, 1, v_sendChan_711_);
-lean_closure_set(v___f_722_, 2, v_as_712_);
-lean_closure_set(v___f_722_, 3, v___x_721_);
-v___f_723_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___closed__0));
-v_a_724_ = lean_array_uget(v_as_712_, v_i_714_);
-lean_dec_ref(v_as_712_);
-v___x_725_ = lean_unsigned_to_nat(0u);
-v___x_726_ = 0;
-v___x_727_ = l_Std_Http_Internal_Mock_send(v_sendChan_711_, v_a_724_);
-v___x_728_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_725_, v___x_726_, v___x_727_, v___f_723_);
-v___x_729_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_725_, v___x_726_, v___x_728_, v___f_722_);
-return v___x_729_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0(size_t v_i_730_, lean_object* v_sendChan_731_, lean_object* v_as_732_, size_t v_sz_733_, lean_object* v_x_734_){
-_start:
-{
-if (lean_obj_tag(v_x_734_) == 0)
-{
-lean_object* v_a_736_; lean_object* v___x_738_; uint8_t v_isShared_739_; uint8_t v_isSharedCheck_744_; 
-lean_dec_ref(v_as_732_);
-lean_dec_ref(v_sendChan_731_);
-v_a_736_ = lean_ctor_get(v_x_734_, 0);
-v_isSharedCheck_744_ = !lean_is_exclusive(v_x_734_);
-if (v_isSharedCheck_744_ == 0)
-{
-v___x_738_ = v_x_734_;
-v_isShared_739_ = v_isSharedCheck_744_;
-goto v_resetjp_737_;
-}
-else
-{
-lean_inc(v_a_736_);
-lean_dec(v_x_734_);
-v___x_738_ = lean_box(0);
-v_isShared_739_ = v_isSharedCheck_744_;
-goto v_resetjp_737_;
-}
-v_resetjp_737_:
-{
-lean_object* v___x_741_; 
-if (v_isShared_739_ == 0)
-{
-v___x_741_ = v___x_738_;
-goto v_reusejp_740_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_743_; 
-v_reuseFailAlloc_743_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_743_, 0, v_a_736_);
-v___x_741_ = v_reuseFailAlloc_743_;
-goto v_reusejp_740_;
-}
-v_reusejp_740_:
-{
-lean_object* v___x_742_; 
-v___x_742_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_742_, 0, v___x_741_);
-return v___x_742_;
-}
-}
-}
-else
-{
-lean_object* v_a_745_; lean_object* v___x_747_; uint8_t v_isShared_748_; uint8_t v_isSharedCheck_764_; 
-v_a_745_ = lean_ctor_get(v_x_734_, 0);
-v_isSharedCheck_764_ = !lean_is_exclusive(v_x_734_);
-if (v_isSharedCheck_764_ == 0)
-{
-v___x_747_ = v_x_734_;
-v_isShared_748_ = v_isSharedCheck_764_;
-goto v_resetjp_746_;
-}
-else
-{
-lean_inc(v_a_745_);
-lean_dec(v_x_734_);
-v___x_747_ = lean_box(0);
-v_isShared_748_ = v_isSharedCheck_764_;
-goto v_resetjp_746_;
-}
-v_resetjp_746_:
-{
-if (lean_obj_tag(v_a_745_) == 0)
-{
-lean_object* v_a_749_; lean_object* v___x_751_; uint8_t v_isShared_752_; uint8_t v_isSharedCheck_759_; 
-lean_dec_ref(v_as_732_);
-lean_dec_ref(v_sendChan_731_);
-v_a_749_ = lean_ctor_get(v_a_745_, 0);
-v_isSharedCheck_759_ = !lean_is_exclusive(v_a_745_);
-if (v_isSharedCheck_759_ == 0)
-{
-v___x_751_ = v_a_745_;
-v_isShared_752_ = v_isSharedCheck_759_;
-goto v_resetjp_750_;
-}
-else
-{
-lean_inc(v_a_749_);
-lean_dec(v_a_745_);
-v___x_751_ = lean_box(0);
-v_isShared_752_ = v_isSharedCheck_759_;
-goto v_resetjp_750_;
-}
-v_resetjp_750_:
-{
-lean_object* v___x_754_; 
-if (v_isShared_748_ == 0)
-{
-lean_ctor_set(v___x_747_, 0, v_a_749_);
-v___x_754_ = v___x_747_;
-goto v_reusejp_753_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_758_; 
-v_reuseFailAlloc_758_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_758_, 0, v_a_749_);
-v___x_754_ = v_reuseFailAlloc_758_;
-goto v_reusejp_753_;
-}
-v_reusejp_753_:
-{
-lean_object* v___x_756_; 
-if (v_isShared_752_ == 0)
-{
-lean_ctor_set(v___x_751_, 0, v___x_754_);
-v___x_756_ = v___x_751_;
-goto v_reusejp_755_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_757_; 
-v_reuseFailAlloc_757_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_757_, 0, v___x_754_);
-v___x_756_ = v_reuseFailAlloc_757_;
-goto v_reusejp_755_;
-}
-v_reusejp_755_:
-{
-return v___x_756_;
-}
-}
-}
-}
-else
-{
-lean_object* v_a_760_; size_t v___x_761_; size_t v___x_762_; lean_object* v___x_763_; 
-lean_del_object(v___x_747_);
-v_a_760_ = lean_ctor_get(v_a_745_, 0);
-lean_inc(v_a_760_);
-lean_dec_ref_known(v_a_745_, 1);
-v___x_761_ = ((size_t)1ULL);
-v___x_762_ = lean_usize_add(v_i_730_, v___x_761_);
-v___x_763_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0(v_sendChan_731_, v_as_732_, v_sz_733_, v___x_762_, v_a_760_);
-return v___x_763_;
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0___boxed(lean_object* v_sendChan_765_, lean_object* v_as_766_, lean_object* v_sz_767_, lean_object* v_i_768_, lean_object* v_b_769_, lean_object* v___y_770_){
-_start:
-{
-size_t v_sz_boxed_771_; size_t v_i_boxed_772_; lean_object* v_res_773_; 
-v_sz_boxed_771_ = lean_unbox_usize(v_sz_767_);
-lean_dec(v_sz_767_);
-v_i_boxed_772_ = lean_unbox_usize(v_i_768_);
-lean_dec(v_i_768_);
-v_res_773_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0(v_sendChan_765_, v_as_766_, v_sz_boxed_771_, v_i_boxed_772_, v_b_769_);
-return v_res_773_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll(lean_object* v_sendChan_775_, lean_object* v_data_776_){
-_start:
-{
-lean_object* v___f_778_; lean_object* v___x_779_; size_t v_sz_780_; size_t v___x_781_; lean_object* v___x_782_; uint8_t v___x_783_; lean_object* v___x_784_; lean_object* v___x_785_; 
-v___f_778_ = ((lean_object*)(l_Std_Http_Internal_Mock_sendAll___closed__0));
-v___x_779_ = lean_box(0);
-v_sz_780_ = lean_array_size(v_data_776_);
-v___x_781_ = ((size_t)0ULL);
-v___x_782_ = lean_unsigned_to_nat(0u);
-v___x_783_ = 0;
-v___x_784_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Std_Http_Internal_Mock_sendAll_spec__0(v_sendChan_775_, v_data_776_, v_sz_780_, v___x_781_, v___x_779_);
-v___x_785_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_782_, v___x_783_, v___x_784_, v___f_778_);
-return v___x_785_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___boxed(lean_object* v_sendChan_786_, lean_object* v_data_787_, lean_object* v_a_788_){
-_start:
-{
-lean_object* v_res_789_; 
-v_res_789_ = l_Std_Http_Internal_Mock_sendAll(v_sendChan_786_, v_data_787_);
-return v_res_789_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvSelector(lean_object* v_recvChan_790_){
-_start:
-{
-lean_object* v___x_791_; 
-v___x_791_ = l_Std_CloseableChannel_recvSelector___redArg(v_recvChan_790_);
-return v___x_791_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getRecvChan(lean_object* v_client_792_){
-_start:
-{
-lean_object* v_serverToClient_793_; 
-v_serverToClient_793_ = lean_ctor_get(v_client_792_, 1);
-lean_inc_ref(v_serverToClient_793_);
-return v_serverToClient_793_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getRecvChan___boxed(lean_object* v_client_794_){
-_start:
-{
-lean_object* v_res_795_; 
-v_res_795_ = l_Std_Http_Internal_Mock_Client_getRecvChan(v_client_794_);
-lean_dec_ref(v_client_794_);
-return v_res_795_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getSendChan(lean_object* v_client_796_){
-_start:
-{
-lean_object* v_clientToServer_797_; 
-v_clientToServer_797_ = lean_ctor_get(v_client_796_, 0);
-lean_inc_ref(v_clientToServer_797_);
-return v_clientToServer_797_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getSendChan___boxed(lean_object* v_client_798_){
-_start:
-{
-lean_object* v_res_799_; 
-v_res_799_ = l_Std_Http_Internal_Mock_Client_getSendChan(v_client_798_);
-lean_dec_ref(v_client_798_);
-return v_res_799_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_send(lean_object* v_client_800_, lean_object* v_data_801_){
-_start:
-{
-lean_object* v_clientToServer_803_; lean_object* v___x_804_; 
-v_clientToServer_803_ = lean_ctor_get(v_client_800_, 0);
-lean_inc_ref(v_clientToServer_803_);
-lean_dec_ref(v_client_800_);
-v___x_804_ = l_Std_Http_Internal_Mock_send(v_clientToServer_803_, v_data_801_);
-return v___x_804_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_send___boxed(lean_object* v_client_805_, lean_object* v_data_806_, lean_object* v_a_807_){
-_start:
-{
-lean_object* v_res_808_; 
-v_res_808_ = l_Std_Http_Internal_Mock_Client_send(v_client_805_, v_data_806_);
-return v_res_808_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_recv_x3f(lean_object* v_client_809_, lean_object* v_expect_810_){
-_start:
-{
-lean_object* v_serverToClient_812_; lean_object* v___x_813_; 
-v_serverToClient_812_ = lean_ctor_get(v_client_809_, 1);
-lean_inc_ref(v_serverToClient_812_);
-lean_dec_ref(v_client_809_);
-v___x_813_ = l_Std_Http_Internal_Mock_recvJoined(v_serverToClient_812_, v_expect_810_);
-return v___x_813_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_recv_x3f___boxed(lean_object* v_client_814_, lean_object* v_expect_815_, lean_object* v_a_816_){
-_start:
-{
-lean_object* v_res_817_; 
-v_res_817_ = l_Std_Http_Internal_Mock_Client_recv_x3f(v_client_814_, v_expect_815_);
-return v_res_817_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(lean_object* v___x_818_, lean_object* v_a_819_){
-_start:
-{
-lean_object* v___x_821_; 
-lean_inc_ref(v___x_818_);
-v___x_821_ = l_Std_CloseableChannel_tryRecv___redArg(v___x_818_);
-if (lean_obj_tag(v___x_821_) == 0)
-{
-lean_dec_ref(v___x_818_);
-return v_a_819_;
-}
-else
-{
-lean_object* v_val_822_; lean_object* v___x_823_; lean_object* v___x_824_; lean_object* v___x_825_; uint8_t v___x_826_; lean_object* v___x_827_; 
-v_val_822_ = lean_ctor_get(v___x_821_, 0);
-lean_inc(v_val_822_);
-lean_dec_ref_known(v___x_821_, 1);
-v___x_823_ = lean_unsigned_to_nat(0u);
-v___x_824_ = lean_byte_array_size(v_a_819_);
-v___x_825_ = lean_byte_array_size(v_val_822_);
-v___x_826_ = 0;
-v___x_827_ = lean_byte_array_copy_slice(v_val_822_, v___x_823_, v_a_819_, v___x_824_, v___x_825_, v___x_826_);
-lean_dec(v_val_822_);
-v_a_819_ = v___x_827_;
+lean_object* v_a_538_; 
+v_a_538_ = lean_ctor_get(v_a_536_, 0);
+lean_inc(v_a_538_);
+lean_dec_ref_known(v_a_536_, 1);
+v_b_515_ = v_a_538_;
 goto _start;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg___boxed(lean_object* v___x_829_, lean_object* v_a_830_, lean_object* v___y_831_){
+else
+{
+lean_object* v_a_540_; lean_object* v___x_542_; uint8_t v_isShared_543_; uint8_t v_isSharedCheck_558_; 
+v_a_540_ = lean_ctor_get(v___x_533_, 0);
+v_isSharedCheck_558_ = !lean_is_exclusive(v___x_533_);
+if (v_isSharedCheck_558_ == 0)
+{
+v___x_542_ = v___x_533_;
+v_isShared_543_ = v_isSharedCheck_558_;
+goto v_resetjp_541_;
+}
+else
+{
+lean_inc(v_a_540_);
+lean_dec(v___x_533_);
+v___x_542_ = lean_box(0);
+v_isShared_543_ = v_isSharedCheck_558_;
+goto v_resetjp_541_;
+}
+v_resetjp_541_:
+{
+uint8_t v___x_544_; 
+v___x_544_ = lean_io_get_task_state(v_a_540_);
+if (v___x_544_ == 2)
+{
+lean_object* v___x_545_; 
+lean_del_object(v___x_542_);
+v___x_545_ = lean_task_get_own(v_a_540_);
+if (lean_obj_tag(v___x_545_) == 0)
+{
+lean_object* v_a_546_; 
+lean_dec(v_prio_514_);
+lean_dec(v_expect_513_);
+lean_dec_ref(v_recvChan_512_);
+v_a_546_ = lean_ctor_get(v___x_545_, 0);
+lean_inc(v_a_546_);
+lean_dec_ref_known(v___x_545_, 1);
+v_e_518_ = v_a_546_;
+goto v___jp_517_;
+}
+else
+{
+lean_object* v_a_547_; 
+v_a_547_ = lean_ctor_get(v___x_545_, 0);
+lean_inc(v_a_547_);
+lean_dec_ref_known(v___x_545_, 1);
+if (lean_obj_tag(v_a_547_) == 0)
+{
+lean_object* v_a_548_; 
+lean_dec(v_prio_514_);
+lean_dec(v_expect_513_);
+lean_dec_ref(v_recvChan_512_);
+v_a_548_ = lean_ctor_get(v_a_547_, 0);
+lean_inc(v_a_548_);
+lean_dec_ref_known(v_a_547_, 1);
+v_b_522_ = v_a_548_;
+goto v___jp_521_;
+}
+else
+{
+lean_object* v_a_549_; 
+v_a_549_ = lean_ctor_get(v_a_547_, 0);
+lean_inc(v_a_549_);
+lean_dec_ref_known(v_a_547_, 1);
+v_b_515_ = v_a_549_;
+goto _start;
+}
+}
+}
+else
+{
+lean_object* v___x_551_; lean_object* v___x_552_; lean_object* v___x_553_; lean_object* v___x_554_; lean_object* v___x_556_; 
+v___x_551_ = lean_io_promise_new();
+lean_inc(v___x_551_);
+lean_inc(v_prio_514_);
+v___x_552_ = lean_alloc_closure((void*)(l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0_spec__0___boxed), 7, 5);
+lean_closure_set(v___x_552_, 0, v_recvChan_512_);
+lean_closure_set(v___x_552_, 1, v_expect_513_);
+lean_closure_set(v___x_552_, 2, v_prio_514_);
+lean_closure_set(v___x_552_, 3, v___x_551_);
+lean_closure_set(v___x_552_, 4, v___x_526_);
+v___x_553_ = l_BaseIO_chainTask___redArg(v_a_540_, v___x_552_, v_prio_514_, v___x_529_);
+v___x_554_ = l_IO_Promise_result_x21___redArg(v___x_551_);
+lean_dec(v___x_551_);
+if (v_isShared_543_ == 0)
+{
+lean_ctor_set(v___x_542_, 0, v___x_554_);
+v___x_556_ = v___x_542_;
+goto v_reusejp_555_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_557_; 
+v_reuseFailAlloc_557_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_557_, 0, v___x_554_);
+v___x_556_ = v_reuseFailAlloc_557_;
+goto v_reusejp_555_;
+}
+v_reusejp_555_:
+{
+return v___x_556_;
+}
+}
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg___boxed(lean_object* v_recvChan_564_, lean_object* v_expect_565_, lean_object* v_prio_566_, lean_object* v_b_567_, lean_object* v_a_568_){
 _start:
 {
-lean_object* v_res_832_; 
-v_res_832_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v___x_829_, v_a_830_);
-return v_res_832_;
+lean_object* v_res_569_; 
+v_res_569_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg(v_recvChan_564_, v_expect_565_, v_prio_566_, v_b_567_);
+return v_res_569_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg(lean_object* v_client_833_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1(lean_object* v_recvChan_570_, lean_object* v_expect_571_, lean_object* v___f_572_, lean_object* v_x_573_){
 _start:
 {
-lean_object* v_serverToClient_835_; lean_object* v___x_836_; 
-v_serverToClient_835_ = lean_ctor_get(v_client_833_, 1);
-lean_inc_ref_n(v_serverToClient_835_, 2);
-lean_dec_ref(v_client_833_);
-v___x_836_ = l_Std_CloseableChannel_tryRecv___redArg(v_serverToClient_835_);
-if (lean_obj_tag(v___x_836_) == 0)
+if (lean_obj_tag(v_x_573_) == 0)
 {
-lean_dec_ref(v_serverToClient_835_);
-return v___x_836_;
+lean_object* v___x_575_; 
+lean_dec_ref(v___f_572_);
+lean_dec(v_expect_571_);
+lean_dec_ref(v_recvChan_570_);
+v___x_575_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_575_, 0, v_x_573_);
+return v___x_575_;
 }
 else
 {
-lean_object* v_val_837_; lean_object* v___x_839_; uint8_t v_isShared_840_; uint8_t v_isSharedCheck_845_; 
-v_val_837_ = lean_ctor_get(v___x_836_, 0);
-v_isSharedCheck_845_ = !lean_is_exclusive(v___x_836_);
-if (v_isSharedCheck_845_ == 0)
+lean_object* v_a_576_; 
+v_a_576_ = lean_ctor_get(v_x_573_, 0);
+if (lean_obj_tag(v_a_576_) == 0)
 {
-v___x_839_ = v___x_836_;
-v_isShared_840_ = v_isSharedCheck_845_;
-goto v_resetjp_838_;
+lean_object* v___x_577_; 
+lean_dec_ref(v___f_572_);
+lean_dec(v_expect_571_);
+lean_dec_ref(v_recvChan_570_);
+v___x_577_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_577_, 0, v_x_573_);
+return v___x_577_;
 }
 else
 {
-lean_inc(v_val_837_);
-lean_dec(v___x_836_);
-v___x_839_ = lean_box(0);
-v_isShared_840_ = v_isSharedCheck_845_;
-goto v_resetjp_838_;
-}
-v_resetjp_838_:
-{
-lean_object* v___x_841_; lean_object* v___x_843_; 
-v___x_841_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v_serverToClient_835_, v_val_837_);
-if (v_isShared_840_ == 0)
-{
-lean_ctor_set(v___x_839_, 0, v___x_841_);
-v___x_843_ = v___x_839_;
-goto v_reusejp_842_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_844_; 
-v_reuseFailAlloc_844_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_844_, 0, v___x_841_);
-v___x_843_ = v_reuseFailAlloc_844_;
-goto v_reusejp_842_;
-}
-v_reusejp_842_:
-{
-return v___x_843_;
+lean_object* v_val_578_; lean_object* v___x_579_; uint8_t v___x_580_; lean_object* v___x_581_; lean_object* v___x_582_; 
+lean_inc_ref(v_a_576_);
+lean_dec_ref_known(v_x_573_, 1);
+v_val_578_ = lean_ctor_get(v_a_576_, 0);
+lean_inc(v_val_578_);
+lean_dec_ref_known(v_a_576_, 1);
+v___x_579_ = lean_unsigned_to_nat(0u);
+v___x_580_ = 0;
+v___x_581_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg(v_recvChan_570_, v_expect_571_, v___x_579_, v_val_578_);
+v___x_582_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_579_, v___x_580_, v___x_581_, v___f_572_);
+return v___x_582_;
 }
 }
 }
 }
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg___boxed(lean_object* v_client_846_, lean_object* v_a_847_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__1___boxed(lean_object* v_recvChan_583_, lean_object* v_expect_584_, lean_object* v___f_585_, lean_object* v_x_586_, lean_object* v___y_587_){
 _start:
 {
-lean_object* v_res_848_; 
-v_res_848_ = l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg(v_client_846_);
-return v_res_848_;
+lean_object* v_res_588_; 
+v_res_588_ = l_Std_Http_Internal_Mock_recvJoined___lam__1(v_recvChan_583_, v_expect_584_, v___f_585_, v_x_586_);
+return v_res_588_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f(lean_object* v_client_849_, uint64_t v___expect_850_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__2(lean_object* v_a_589_){
 _start:
 {
-lean_object* v___x_852_; 
-v___x_852_ = l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg(v_client_849_);
-return v___x_852_;
+lean_object* v___x_590_; 
+v___x_590_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_590_, 0, v_a_589_);
+return v___x_590_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f___boxed(lean_object* v_client_853_, lean_object* v___expect_854_, lean_object* v_a_855_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3(lean_object* v___f_591_, lean_object* v___f_592_, lean_object* v_x_593_){
 _start:
 {
-uint64_t v___expect_boxed_856_; lean_object* v_res_857_; 
-v___expect_boxed_856_ = lean_unbox_uint64(v___expect_854_);
-lean_dec_ref(v___expect_854_);
-v_res_857_ = l_Std_Http_Internal_Mock_Client_tryRecv_x3f(v_client_853_, v___expect_boxed_856_);
-return v_res_857_;
+if (lean_obj_tag(v_x_593_) == 0)
+{
+lean_object* v_a_595_; lean_object* v___x_597_; uint8_t v_isShared_598_; uint8_t v_isSharedCheck_603_; 
+lean_dec_ref(v___f_592_);
+lean_dec_ref(v___f_591_);
+v_a_595_ = lean_ctor_get(v_x_593_, 0);
+v_isSharedCheck_603_ = !lean_is_exclusive(v_x_593_);
+if (v_isSharedCheck_603_ == 0)
+{
+v___x_597_ = v_x_593_;
+v_isShared_598_ = v_isSharedCheck_603_;
+goto v_resetjp_596_;
+}
+else
+{
+lean_inc(v_a_595_);
+lean_dec(v_x_593_);
+v___x_597_ = lean_box(0);
+v_isShared_598_ = v_isSharedCheck_603_;
+goto v_resetjp_596_;
+}
+v_resetjp_596_:
+{
+lean_object* v___x_600_; 
+if (v_isShared_598_ == 0)
+{
+v___x_600_ = v___x_597_;
+goto v_reusejp_599_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_602_; 
+v_reuseFailAlloc_602_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_602_, 0, v_a_595_);
+v___x_600_ = v_reuseFailAlloc_602_;
+goto v_reusejp_599_;
+}
+v_reusejp_599_:
+{
+lean_object* v___x_601_; 
+v___x_601_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_601_, 0, v___x_600_);
+return v___x_601_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0(lean_object* v___x_858_, lean_object* v_inst_859_, lean_object* v_a_860_){
+}
+else
+{
+lean_object* v_a_604_; lean_object* v___x_605_; uint8_t v___x_606_; uint8_t v___x_607_; lean_object* v___x_608_; lean_object* v___x_609_; lean_object* v___x_610_; 
+v_a_604_ = lean_ctor_get(v_x_593_, 0);
+lean_inc(v_a_604_);
+lean_dec_ref_known(v_x_593_, 1);
+v___x_605_ = lean_unsigned_to_nat(0u);
+v___x_606_ = 0;
+v___x_607_ = 1;
+v___x_608_ = lean_task_map(v___f_591_, v_a_604_, v___x_605_, v___x_607_);
+v___x_609_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_609_, 0, v___x_608_);
+v___x_610_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_605_, v___x_606_, v___x_609_, v___f_592_);
+return v___x_610_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___lam__3___boxed(lean_object* v___f_611_, lean_object* v___f_612_, lean_object* v_x_613_, lean_object* v___y_614_){
 _start:
 {
-lean_object* v___x_862_; 
-v___x_862_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v___x_858_, v_a_860_);
-return v___x_862_;
+lean_object* v_res_615_; 
+v_res_615_ = l_Std_Http_Internal_Mock_recvJoined___lam__3(v___f_611_, v___f_612_, v_x_613_);
+return v_res_615_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___boxed(lean_object* v___x_863_, lean_object* v_inst_864_, lean_object* v_a_865_, lean_object* v___y_866_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined(lean_object* v_recvChan_618_, lean_object* v_expect_619_){
 _start:
 {
-lean_object* v_res_867_; 
-v_res_867_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0(v___x_863_, v_inst_864_, v_a_865_);
-return v_res_867_;
+lean_object* v___f_621_; lean_object* v___f_622_; lean_object* v___f_623_; lean_object* v___f_624_; lean_object* v___x_625_; uint8_t v___x_626_; lean_object* v___x_627_; lean_object* v___x_628_; lean_object* v___x_629_; lean_object* v___x_630_; 
+v___f_621_ = ((lean_object*)(l_Std_Http_Internal_Mock_recvJoined___closed__0));
+lean_inc_ref(v_recvChan_618_);
+v___f_622_ = lean_alloc_closure((void*)(l_Std_Http_Internal_Mock_recvJoined___lam__1___boxed), 5, 3);
+lean_closure_set(v___f_622_, 0, v_recvChan_618_);
+lean_closure_set(v___f_622_, 1, v_expect_619_);
+lean_closure_set(v___f_622_, 2, v___f_621_);
+v___f_623_ = ((lean_object*)(l_Std_Http_Internal_Mock_recvJoined___closed__1));
+v___f_624_ = lean_alloc_closure((void*)(l_Std_Http_Internal_Mock_recvJoined___lam__3___boxed), 4, 2);
+lean_closure_set(v___f_624_, 0, v___f_623_);
+lean_closure_set(v___f_624_, 1, v___f_622_);
+v___x_625_ = lean_unsigned_to_nat(0u);
+v___x_626_ = 0;
+v___x_627_ = l_Std_CloseableChannel_recv___redArg(v_recvChan_618_);
+v___x_628_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_628_, 0, v___x_627_);
+v___x_629_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_629_, 0, v___x_628_);
+v___x_630_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_625_, v___x_626_, v___x_629_, v___f_624_);
+return v___x_630_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_close(lean_object* v_client_872_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvJoined___boxed(lean_object* v_recvChan_631_, lean_object* v_expect_632_, lean_object* v_a_633_){
 _start:
 {
-lean_object* v_clientToServer_874_; lean_object* v_serverToClient_875_; uint8_t v___x_903_; 
-v_clientToServer_874_ = lean_ctor_get(v_client_872_, 0);
-lean_inc_ref_n(v_clientToServer_874_, 2);
-v_serverToClient_875_ = lean_ctor_get(v_client_872_, 1);
-lean_inc_ref(v_serverToClient_875_);
-lean_dec_ref(v_client_872_);
-v___x_903_ = l_Std_CloseableChannel_isClosed___redArg(v_clientToServer_874_);
-if (v___x_903_ == 0)
+lean_object* v_res_634_; 
+v_res_634_ = l_Std_Http_Internal_Mock_recvJoined(v_recvChan_631_, v_expect_632_);
+return v_res_634_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0(lean_object* v_recvChan_635_, lean_object* v_expect_636_, lean_object* v_prio_637_, lean_object* v_c_638_, lean_object* v_b_639_){
+_start:
 {
-lean_object* v___x_904_; 
-v___x_904_ = l_Std_CloseableChannel_close___redArg(v_clientToServer_874_);
-if (lean_obj_tag(v___x_904_) == 0)
+lean_object* v___x_641_; 
+v___x_641_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___redArg(v_recvChan_635_, v_expect_636_, v_prio_637_, v_b_639_);
+return v___x_641_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0___boxed(lean_object* v_recvChan_642_, lean_object* v_expect_643_, lean_object* v_prio_644_, lean_object* v_c_645_, lean_object* v_b_646_, lean_object* v_a_647_){
+_start:
 {
-lean_dec_ref_known(v___x_904_, 1);
-goto v___jp_876_;
+lean_object* v_res_648_; 
+v_res_648_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_recvJoined_spec__0(v_recvChan_642_, v_expect_643_, v_prio_644_, v_c_645_, v_b_646_);
+return v_res_648_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___lam__0(lean_object* v___y_651_){
+_start:
+{
+lean_object* v___y_653_; 
+if (lean_obj_tag(v___y_651_) == 0)
+{
+lean_object* v_a_656_; uint8_t v___x_657_; 
+v_a_656_ = lean_ctor_get(v___y_651_, 0);
+lean_inc(v_a_656_);
+lean_dec_ref_known(v___y_651_, 1);
+v___x_657_ = lean_unbox(v_a_656_);
+lean_dec(v_a_656_);
+if (v___x_657_ == 0)
+{
+lean_object* v___x_658_; 
+v___x_658_ = ((lean_object*)(l_Std_Http_Internal_Mock_send___lam__0___closed__0));
+v___y_653_ = v___x_658_;
+goto v___jp_652_;
 }
 else
 {
-lean_object* v_a_905_; lean_object* v___x_907_; uint8_t v_isShared_908_; uint8_t v_isSharedCheck_918_; 
-lean_dec_ref(v_serverToClient_875_);
-v_a_905_ = lean_ctor_get(v___x_904_, 0);
-v_isSharedCheck_918_ = !lean_is_exclusive(v___x_904_);
-if (v_isSharedCheck_918_ == 0)
-{
-v___x_907_ = v___x_904_;
-v_isShared_908_ = v_isSharedCheck_918_;
-goto v_resetjp_906_;
-}
-else
-{
-lean_inc(v_a_905_);
-lean_dec(v___x_904_);
-v___x_907_ = lean_box(0);
-v_isShared_908_ = v_isSharedCheck_918_;
-goto v_resetjp_906_;
-}
-v_resetjp_906_:
-{
-uint8_t v___x_909_; 
-v___x_909_ = lean_unbox(v_a_905_);
-lean_dec(v_a_905_);
-if (v___x_909_ == 0)
-{
-lean_object* v___x_910_; lean_object* v___x_912_; 
-v___x_910_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
-if (v_isShared_908_ == 0)
-{
-lean_ctor_set(v___x_907_, 0, v___x_910_);
-v___x_912_ = v___x_907_;
-goto v_reusejp_911_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_913_; 
-v_reuseFailAlloc_913_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_913_, 0, v___x_910_);
-v___x_912_ = v_reuseFailAlloc_913_;
-goto v_reusejp_911_;
-}
-v_reusejp_911_:
-{
-return v___x_912_;
+lean_object* v___x_659_; 
+v___x_659_ = ((lean_object*)(l_Std_Http_Internal_Mock_send___lam__0___closed__1));
+v___y_653_ = v___x_659_;
+goto v___jp_652_;
 }
 }
 else
 {
-lean_object* v___x_914_; lean_object* v___x_916_; 
-v___x_914_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
-if (v_isShared_908_ == 0)
+lean_object* v_a_660_; lean_object* v___x_662_; uint8_t v_isShared_663_; uint8_t v_isSharedCheck_667_; 
+v_a_660_ = lean_ctor_get(v___y_651_, 0);
+v_isSharedCheck_667_ = !lean_is_exclusive(v___y_651_);
+if (v_isSharedCheck_667_ == 0)
 {
-lean_ctor_set(v___x_907_, 0, v___x_914_);
-v___x_916_ = v___x_907_;
-goto v_reusejp_915_;
+v___x_662_ = v___y_651_;
+v_isShared_663_ = v_isSharedCheck_667_;
+goto v_resetjp_661_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_917_; 
-v_reuseFailAlloc_917_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_917_, 0, v___x_914_);
-v___x_916_ = v_reuseFailAlloc_917_;
-goto v_reusejp_915_;
+lean_inc(v_a_660_);
+lean_dec(v___y_651_);
+v___x_662_ = lean_box(0);
+v_isShared_663_ = v_isSharedCheck_667_;
+goto v_resetjp_661_;
 }
-v_reusejp_915_:
+v_resetjp_661_:
 {
-return v___x_916_;
+lean_object* v___x_665_; 
+if (v_isShared_663_ == 0)
+{
+v___x_665_ = v___x_662_;
+goto v_reusejp_664_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_666_; 
+v_reuseFailAlloc_666_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_666_, 0, v_a_660_);
+v___x_665_ = v_reuseFailAlloc_666_;
+goto v_reusejp_664_;
+}
+v_reusejp_664_:
+{
+return v___x_665_;
 }
 }
+}
+v___jp_652_:
+{
+lean_object* v___x_654_; lean_object* v___x_655_; 
+lean_inc_ref(v___y_653_);
+v___x_654_ = lean_mk_io_user_error(v___y_653_);
+v___x_655_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_655_, 0, v___x_654_);
+return v___x_655_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___lam__1(lean_object* v___f_668_, lean_object* v_x_669_){
+_start:
+{
+if (lean_obj_tag(v_x_669_) == 0)
+{
+lean_object* v_a_671_; lean_object* v___x_673_; uint8_t v_isShared_674_; uint8_t v_isSharedCheck_679_; 
+lean_dec_ref(v___f_668_);
+v_a_671_ = lean_ctor_get(v_x_669_, 0);
+v_isSharedCheck_679_ = !lean_is_exclusive(v_x_669_);
+if (v_isSharedCheck_679_ == 0)
+{
+v___x_673_ = v_x_669_;
+v_isShared_674_ = v_isSharedCheck_679_;
+goto v_resetjp_672_;
+}
+else
+{
+lean_inc(v_a_671_);
+lean_dec(v_x_669_);
+v___x_673_ = lean_box(0);
+v_isShared_674_ = v_isSharedCheck_679_;
+goto v_resetjp_672_;
+}
+v_resetjp_672_:
+{
+lean_object* v___x_676_; 
+if (v_isShared_674_ == 0)
+{
+v___x_676_ = v___x_673_;
+goto v_reusejp_675_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_678_; 
+v_reuseFailAlloc_678_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_678_, 0, v_a_671_);
+v___x_676_ = v_reuseFailAlloc_678_;
+goto v_reusejp_675_;
+}
+v_reusejp_675_:
+{
+lean_object* v___x_677_; 
+v___x_677_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_677_, 0, v___x_676_);
+return v___x_677_;
 }
 }
 }
 else
 {
-lean_dec_ref(v_clientToServer_874_);
-goto v___jp_876_;
+lean_object* v_a_680_; lean_object* v___x_681_; uint8_t v___x_682_; lean_object* v___x_683_; lean_object* v___x_684_; 
+v_a_680_ = lean_ctor_get(v_x_669_, 0);
+lean_inc(v_a_680_);
+lean_dec_ref_known(v_x_669_, 1);
+v___x_681_ = lean_unsigned_to_nat(0u);
+v___x_682_ = 0;
+v___x_683_ = lean_task_map(v___f_668_, v_a_680_, v___x_681_, v___x_682_);
+v___x_684_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_684_, 0, v___x_683_);
+return v___x_684_;
 }
-v___jp_876_:
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___lam__1___boxed(lean_object* v___f_685_, lean_object* v_x_686_, lean_object* v___y_687_){
+_start:
 {
-uint8_t v___x_877_; 
-lean_inc_ref(v_serverToClient_875_);
-v___x_877_ = l_Std_CloseableChannel_isClosed___redArg(v_serverToClient_875_);
-if (v___x_877_ == 0)
+lean_object* v_res_688_; 
+v_res_688_ = l_Std_Http_Internal_Mock_send___lam__1(v___f_685_, v_x_686_);
+return v_res_688_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send(lean_object* v_sendChan_692_, lean_object* v_data_693_){
+_start:
 {
-lean_object* v___x_878_; 
-v___x_878_ = l_Std_CloseableChannel_close___redArg(v_serverToClient_875_);
-if (lean_obj_tag(v___x_878_) == 0)
+lean_object* v___f_695_; lean_object* v___x_696_; uint8_t v___x_697_; lean_object* v___x_698_; lean_object* v___x_699_; lean_object* v___x_700_; lean_object* v___x_701_; 
+v___f_695_ = ((lean_object*)(l_Std_Http_Internal_Mock_send___closed__1));
+v___x_696_ = lean_unsigned_to_nat(0u);
+v___x_697_ = 0;
+v___x_698_ = l_Std_CloseableChannel_send___redArg(v_sendChan_692_, v_data_693_);
+v___x_699_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_699_, 0, v___x_698_);
+v___x_700_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_700_, 0, v___x_699_);
+v___x_701_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_696_, v___x_697_, v___x_700_, v___f_695_);
+return v___x_701_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_send___boxed(lean_object* v_sendChan_702_, lean_object* v_data_703_, lean_object* v_a_704_){
+_start:
 {
-lean_object* v_a_879_; lean_object* v___x_881_; uint8_t v_isShared_882_; uint8_t v_isSharedCheck_886_; 
-v_a_879_ = lean_ctor_get(v___x_878_, 0);
-v_isSharedCheck_886_ = !lean_is_exclusive(v___x_878_);
-if (v_isSharedCheck_886_ == 0)
+lean_object* v_res_705_; 
+v_res_705_ = l_Std_Http_Internal_Mock_send(v_sendChan_702_, v_data_703_);
+return v_res_705_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___lam__0(lean_object* v_x_706_){
+_start:
 {
-v___x_881_ = v___x_878_;
-v_isShared_882_ = v_isSharedCheck_886_;
-goto v_resetjp_880_;
+if (lean_obj_tag(v_x_706_) == 0)
+{
+lean_object* v___x_708_; 
+v___x_708_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_708_, 0, v_x_706_);
+return v___x_708_;
 }
 else
 {
-lean_inc(v_a_879_);
-lean_dec(v___x_878_);
-v___x_881_ = lean_box(0);
-v_isShared_882_ = v_isSharedCheck_886_;
-goto v_resetjp_880_;
+lean_object* v___x_709_; 
+lean_dec_ref_known(v_x_706_, 1);
+v___x_709_ = ((lean_object*)(l_Std_Http_instTransportClient___lam__4___closed__2));
+return v___x_709_;
 }
-v_resetjp_880_:
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___lam__0___boxed(lean_object* v_x_710_, lean_object* v___y_711_){
+_start:
 {
-lean_object* v___x_884_; 
-if (v_isShared_882_ == 0)
+lean_object* v_res_712_; 
+v_res_712_ = l_Std_Http_Internal_Mock_sendAll___lam__0(v_x_710_);
+return v_res_712_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0(lean_object* v___x_713_, lean_object* v_x_714_){
+_start:
 {
-v___x_884_ = v___x_881_;
-goto v_reusejp_883_;
+if (lean_obj_tag(v_x_714_) == 0)
+{
+lean_object* v_a_716_; lean_object* v___x_718_; uint8_t v_isShared_719_; uint8_t v_isSharedCheck_724_; 
+v_a_716_ = lean_ctor_get(v_x_714_, 0);
+v_isSharedCheck_724_ = !lean_is_exclusive(v_x_714_);
+if (v_isSharedCheck_724_ == 0)
+{
+v___x_718_ = v_x_714_;
+v_isShared_719_ = v_isSharedCheck_724_;
+goto v_resetjp_717_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_885_; 
-v_reuseFailAlloc_885_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_885_, 0, v_a_879_);
-v___x_884_ = v_reuseFailAlloc_885_;
-goto v_reusejp_883_;
+lean_inc(v_a_716_);
+lean_dec(v_x_714_);
+v___x_718_ = lean_box(0);
+v_isShared_719_ = v_isSharedCheck_724_;
+goto v_resetjp_717_;
 }
-v_reusejp_883_:
+v_resetjp_717_:
 {
+lean_object* v___x_721_; 
+if (v_isShared_719_ == 0)
+{
+v___x_721_ = v___x_718_;
+goto v_reusejp_720_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_723_; 
+v_reuseFailAlloc_723_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_723_, 0, v_a_716_);
+v___x_721_ = v_reuseFailAlloc_723_;
+goto v_reusejp_720_;
+}
+v_reusejp_720_:
+{
+lean_object* v___x_722_; 
+v___x_722_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_722_, 0, v___x_721_);
+return v___x_722_;
+}
+}
+}
+else
+{
+lean_object* v___x_726_; uint8_t v_isShared_727_; uint8_t v_isSharedCheck_733_; 
+v_isSharedCheck_733_ = !lean_is_exclusive(v_x_714_);
+if (v_isSharedCheck_733_ == 0)
+{
+lean_object* v_unused_734_; 
+v_unused_734_ = lean_ctor_get(v_x_714_, 0);
+lean_dec(v_unused_734_);
+v___x_726_ = v_x_714_;
+v_isShared_727_ = v_isSharedCheck_733_;
+goto v_resetjp_725_;
+}
+else
+{
+lean_dec(v_x_714_);
+v___x_726_ = lean_box(0);
+v_isShared_727_ = v_isSharedCheck_733_;
+goto v_resetjp_725_;
+}
+v_resetjp_725_:
+{
+lean_object* v___x_728_; lean_object* v___x_730_; 
+v___x_728_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_728_, 0, v___x_713_);
+if (v_isShared_727_ == 0)
+{
+lean_ctor_set(v___x_726_, 0, v___x_728_);
+v___x_730_ = v___x_726_;
+goto v_reusejp_729_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_732_; 
+v_reuseFailAlloc_732_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_732_, 0, v___x_728_);
+v___x_730_ = v_reuseFailAlloc_732_;
+goto v_reusejp_729_;
+}
+v_reusejp_729_:
+{
+lean_object* v___x_731_; 
+v___x_731_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_731_, 0, v___x_730_);
+return v___x_731_;
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0___boxed(lean_object* v___x_735_, lean_object* v_x_736_, lean_object* v___y_737_){
+_start:
+{
+lean_object* v_res_738_; 
+v_res_738_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___lam__0(v___x_735_, v_x_736_);
+return v_res_738_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___boxed(lean_object* v_data_741_, lean_object* v_sendChan_742_, lean_object* v_prio_743_, lean_object* v_promise_744_, lean_object* v_c_745_, lean_object* v_r_746_, lean_object* v_a_747_){
+_start:
+{
+lean_object* v_res_748_; 
+v_res_748_ = l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0(v_data_741_, v_sendChan_742_, v_prio_743_, v_promise_744_, v_c_745_, v_r_746_);
+return v_res_748_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0(lean_object* v_data_749_, lean_object* v_sendChan_750_, lean_object* v_prio_751_, lean_object* v_promise_752_, lean_object* v_c_753_, lean_object* v_r_754_){
+_start:
+{
+if (lean_obj_tag(v_r_754_) == 0)
+{
+lean_object* v_a_756_; lean_object* v___x_758_; uint8_t v_isShared_759_; uint8_t v_isSharedCheck_764_; 
+lean_dec(v_c_753_);
+lean_dec(v_prio_751_);
+lean_dec_ref(v_sendChan_750_);
+lean_dec_ref(v_data_749_);
+v_a_756_ = lean_ctor_get(v_r_754_, 0);
+v_isSharedCheck_764_ = !lean_is_exclusive(v_r_754_);
+if (v_isSharedCheck_764_ == 0)
+{
+v___x_758_ = v_r_754_;
+v_isShared_759_ = v_isSharedCheck_764_;
+goto v_resetjp_757_;
+}
+else
+{
+lean_inc(v_a_756_);
+lean_dec(v_r_754_);
+v___x_758_ = lean_box(0);
+v_isShared_759_ = v_isSharedCheck_764_;
+goto v_resetjp_757_;
+}
+v_resetjp_757_:
+{
+lean_object* v___x_761_; 
+if (v_isShared_759_ == 0)
+{
+v___x_761_ = v___x_758_;
+goto v_reusejp_760_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_763_; 
+v_reuseFailAlloc_763_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_763_, 0, v_a_756_);
+v___x_761_ = v_reuseFailAlloc_763_;
+goto v_reusejp_760_;
+}
+v_reusejp_760_:
+{
+lean_object* v___x_762_; 
+v___x_762_ = lean_io_promise_resolve(v___x_761_, v_promise_752_);
+lean_dec(v_promise_752_);
+return v___x_762_;
+}
+}
+}
+else
+{
+lean_object* v_a_765_; lean_object* v___x_767_; uint8_t v_isShared_768_; uint8_t v_isSharedCheck_797_; 
+v_a_765_ = lean_ctor_get(v_r_754_, 0);
+v_isSharedCheck_797_ = !lean_is_exclusive(v_r_754_);
+if (v_isSharedCheck_797_ == 0)
+{
+v___x_767_ = v_r_754_;
+v_isShared_768_ = v_isSharedCheck_797_;
+goto v_resetjp_766_;
+}
+else
+{
+lean_inc(v_a_765_);
+lean_dec(v_r_754_);
+v___x_767_ = lean_box(0);
+v_isShared_768_ = v_isSharedCheck_797_;
+goto v_resetjp_766_;
+}
+v_resetjp_766_:
+{
+if (lean_obj_tag(v_a_765_) == 0)
+{
+lean_object* v_a_769_; lean_object* v___x_771_; 
+lean_dec(v_c_753_);
+lean_dec(v_prio_751_);
+lean_dec_ref(v_sendChan_750_);
+lean_dec_ref(v_data_749_);
+v_a_769_ = lean_ctor_get(v_a_765_, 0);
+lean_inc(v_a_769_);
+lean_dec_ref_known(v_a_765_, 1);
+if (v_isShared_768_ == 0)
+{
+lean_ctor_set(v___x_767_, 0, v_a_769_);
+v___x_771_ = v___x_767_;
+goto v_reusejp_770_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_773_; 
+v_reuseFailAlloc_773_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_773_, 0, v_a_769_);
+v___x_771_ = v_reuseFailAlloc_773_;
+goto v_reusejp_770_;
+}
+v_reusejp_770_:
+{
+lean_object* v___x_772_; 
+v___x_772_ = lean_io_promise_resolve(v___x_771_, v_promise_752_);
+lean_dec(v_promise_752_);
+return v___x_772_;
+}
+}
+else
+{
+lean_object* v_a_774_; lean_object* v___x_775_; uint8_t v___x_776_; 
+v_a_774_ = lean_ctor_get(v_a_765_, 0);
+lean_inc(v_a_774_);
+lean_dec_ref_known(v_a_765_, 1);
+v___x_775_ = lean_array_get_size(v_data_749_);
+v___x_776_ = lean_nat_dec_lt(v_c_753_, v___x_775_);
+if (v___x_776_ == 0)
+{
+lean_object* v___x_778_; 
+lean_dec(v_c_753_);
+lean_dec(v_prio_751_);
+lean_dec_ref(v_sendChan_750_);
+lean_dec_ref(v_data_749_);
+if (v_isShared_768_ == 0)
+{
+lean_ctor_set(v___x_767_, 0, v_a_774_);
+v___x_778_ = v___x_767_;
+goto v_reusejp_777_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_780_; 
+v_reuseFailAlloc_780_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_780_, 0, v_a_774_);
+v___x_778_ = v_reuseFailAlloc_780_;
+goto v_reusejp_777_;
+}
+v_reusejp_777_:
+{
+lean_object* v___x_779_; 
+v___x_779_ = lean_io_promise_resolve(v___x_778_, v_promise_752_);
+lean_dec(v_promise_752_);
+return v___x_779_;
+}
+}
+else
+{
+lean_object* v___f_781_; lean_object* v___x_782_; lean_object* v___x_783_; lean_object* v___x_784_; lean_object* v___x_785_; uint8_t v___x_786_; lean_object* v___x_787_; lean_object* v___x_788_; 
+lean_dec(v_a_774_);
+lean_del_object(v___x_767_);
+v___f_781_ = ((lean_object*)(l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___closed__0));
+v___x_782_ = lean_array_fget_borrowed(v_data_749_, v_c_753_);
+v___x_783_ = lean_unsigned_to_nat(1u);
+v___x_784_ = lean_nat_add(v_c_753_, v___x_783_);
+lean_dec(v_c_753_);
+v___x_785_ = lean_unsigned_to_nat(0u);
+v___x_786_ = 0;
+lean_inc(v___x_782_);
+lean_inc_ref(v_sendChan_750_);
+v___x_787_ = l_Std_Http_Internal_Mock_send(v_sendChan_750_, v___x_782_);
+v___x_788_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_785_, v___x_786_, v___x_787_, v___f_781_);
+if (lean_obj_tag(v___x_788_) == 0)
+{
+lean_object* v_a_789_; 
+v_a_789_ = lean_ctor_get(v___x_788_, 0);
+lean_inc(v_a_789_);
+lean_dec_ref_known(v___x_788_, 1);
+v_c_753_ = v___x_784_;
+v_r_754_ = v_a_789_;
+goto _start;
+}
+else
+{
+lean_object* v_a_791_; uint8_t v___x_792_; 
+v_a_791_ = lean_ctor_get(v___x_788_, 0);
+lean_inc_ref(v_a_791_);
+lean_dec_ref_known(v___x_788_, 1);
+v___x_792_ = lean_io_get_task_state(v_a_791_);
+if (v___x_792_ == 2)
+{
+lean_object* v___x_793_; 
+v___x_793_ = lean_task_get_own(v_a_791_);
+v_c_753_ = v___x_784_;
+v_r_754_ = v___x_793_;
+goto _start;
+}
+else
+{
+lean_object* v___x_795_; lean_object* v___x_796_; 
+lean_inc(v_prio_751_);
+v___x_795_ = lean_alloc_closure((void*)(l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___boxed), 7, 5);
+lean_closure_set(v___x_795_, 0, v_data_749_);
+lean_closure_set(v___x_795_, 1, v_sendChan_750_);
+lean_closure_set(v___x_795_, 2, v_prio_751_);
+lean_closure_set(v___x_795_, 3, v_promise_752_);
+lean_closure_set(v___x_795_, 4, v___x_784_);
+v___x_796_ = l_BaseIO_chainTask___redArg(v_a_791_, v___x_795_, v_prio_751_, v___x_786_);
+return v___x_796_;
+}
+}
+}
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0(lean_object* v_data_798_, lean_object* v_sendChan_799_, lean_object* v_prio_800_, lean_object* v_c_801_, lean_object* v_b_802_){
+_start:
+{
+lean_object* v_b_805_; lean_object* v_e_809_; lean_object* v___x_812_; uint8_t v___x_813_; 
+v___x_812_ = lean_array_get_size(v_data_798_);
+v___x_813_ = lean_nat_dec_lt(v_c_801_, v___x_812_);
+if (v___x_813_ == 0)
+{
+lean_object* v___x_814_; lean_object* v___x_815_; 
+lean_dec(v_c_801_);
+lean_dec(v_prio_800_);
+lean_dec_ref(v_sendChan_799_);
+lean_dec_ref(v_data_798_);
+v___x_814_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_814_, 0, v_b_802_);
+v___x_815_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_815_, 0, v___x_814_);
+return v___x_815_;
+}
+else
+{
+lean_object* v___f_816_; lean_object* v___x_817_; lean_object* v___x_818_; lean_object* v___x_819_; lean_object* v___x_820_; uint8_t v___x_821_; lean_object* v___x_822_; lean_object* v___x_823_; 
+v___f_816_ = ((lean_object*)(l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___closed__0));
+v___x_817_ = lean_array_fget_borrowed(v_data_798_, v_c_801_);
+v___x_818_ = lean_unsigned_to_nat(1u);
+v___x_819_ = lean_nat_add(v_c_801_, v___x_818_);
+lean_dec(v_c_801_);
+v___x_820_ = lean_unsigned_to_nat(0u);
+v___x_821_ = 0;
+lean_inc(v___x_817_);
+lean_inc_ref(v_sendChan_799_);
+v___x_822_ = l_Std_Http_Internal_Mock_send(v_sendChan_799_, v___x_817_);
+v___x_823_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_820_, v___x_821_, v___x_822_, v___f_816_);
+if (lean_obj_tag(v___x_823_) == 0)
+{
+lean_object* v_a_824_; 
+v_a_824_ = lean_ctor_get(v___x_823_, 0);
+lean_inc(v_a_824_);
+lean_dec_ref_known(v___x_823_, 1);
+if (lean_obj_tag(v_a_824_) == 0)
+{
+lean_object* v_a_825_; 
+lean_dec(v___x_819_);
+lean_dec(v_prio_800_);
+lean_dec_ref(v_sendChan_799_);
+lean_dec_ref(v_data_798_);
+v_a_825_ = lean_ctor_get(v_a_824_, 0);
+lean_inc(v_a_825_);
+lean_dec_ref_known(v_a_824_, 1);
+v_e_809_ = v_a_825_;
+goto v___jp_808_;
+}
+else
+{
+lean_object* v_a_826_; 
+v_a_826_ = lean_ctor_get(v_a_824_, 0);
+lean_inc(v_a_826_);
+lean_dec_ref_known(v_a_824_, 1);
+if (lean_obj_tag(v_a_826_) == 0)
+{
+lean_object* v_a_827_; 
+lean_dec(v___x_819_);
+lean_dec(v_prio_800_);
+lean_dec_ref(v_sendChan_799_);
+lean_dec_ref(v_data_798_);
+v_a_827_ = lean_ctor_get(v_a_826_, 0);
+lean_inc(v_a_827_);
+lean_dec_ref_known(v_a_826_, 1);
+v_b_805_ = v_a_827_;
+goto v___jp_804_;
+}
+else
+{
+lean_object* v_a_828_; 
+v_a_828_ = lean_ctor_get(v_a_826_, 0);
+lean_inc(v_a_828_);
+lean_dec_ref_known(v_a_826_, 1);
+v_c_801_ = v___x_819_;
+v_b_802_ = v_a_828_;
+goto _start;
+}
+}
+}
+else
+{
+lean_object* v_a_830_; lean_object* v___x_832_; uint8_t v_isShared_833_; uint8_t v_isSharedCheck_848_; 
+v_a_830_ = lean_ctor_get(v___x_823_, 0);
+v_isSharedCheck_848_ = !lean_is_exclusive(v___x_823_);
+if (v_isSharedCheck_848_ == 0)
+{
+v___x_832_ = v___x_823_;
+v_isShared_833_ = v_isSharedCheck_848_;
+goto v_resetjp_831_;
+}
+else
+{
+lean_inc(v_a_830_);
+lean_dec(v___x_823_);
+v___x_832_ = lean_box(0);
+v_isShared_833_ = v_isSharedCheck_848_;
+goto v_resetjp_831_;
+}
+v_resetjp_831_:
+{
+uint8_t v___x_834_; 
+v___x_834_ = lean_io_get_task_state(v_a_830_);
+if (v___x_834_ == 2)
+{
+lean_object* v___x_835_; 
+lean_del_object(v___x_832_);
+v___x_835_ = lean_task_get_own(v_a_830_);
+if (lean_obj_tag(v___x_835_) == 0)
+{
+lean_object* v_a_836_; 
+lean_dec(v___x_819_);
+lean_dec(v_prio_800_);
+lean_dec_ref(v_sendChan_799_);
+lean_dec_ref(v_data_798_);
+v_a_836_ = lean_ctor_get(v___x_835_, 0);
+lean_inc(v_a_836_);
+lean_dec_ref_known(v___x_835_, 1);
+v_e_809_ = v_a_836_;
+goto v___jp_808_;
+}
+else
+{
+lean_object* v_a_837_; 
+v_a_837_ = lean_ctor_get(v___x_835_, 0);
+lean_inc(v_a_837_);
+lean_dec_ref_known(v___x_835_, 1);
+if (lean_obj_tag(v_a_837_) == 0)
+{
+lean_object* v_a_838_; 
+lean_dec(v___x_819_);
+lean_dec(v_prio_800_);
+lean_dec_ref(v_sendChan_799_);
+lean_dec_ref(v_data_798_);
+v_a_838_ = lean_ctor_get(v_a_837_, 0);
+lean_inc(v_a_838_);
+lean_dec_ref_known(v_a_837_, 1);
+v_b_805_ = v_a_838_;
+goto v___jp_804_;
+}
+else
+{
+lean_object* v_a_839_; 
+v_a_839_ = lean_ctor_get(v_a_837_, 0);
+lean_inc(v_a_839_);
+lean_dec_ref_known(v_a_837_, 1);
+v_c_801_ = v___x_819_;
+v_b_802_ = v_a_839_;
+goto _start;
+}
+}
+}
+else
+{
+lean_object* v___x_841_; lean_object* v___x_842_; lean_object* v___x_843_; lean_object* v___x_844_; lean_object* v___x_846_; 
+v___x_841_ = lean_io_promise_new();
+lean_inc(v___x_841_);
+lean_inc(v_prio_800_);
+v___x_842_ = lean_alloc_closure((void*)(l_Std_Async_EAsync_forInCursorAsync___at___00Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0_spec__0___boxed), 7, 5);
+lean_closure_set(v___x_842_, 0, v_data_798_);
+lean_closure_set(v___x_842_, 1, v_sendChan_799_);
+lean_closure_set(v___x_842_, 2, v_prio_800_);
+lean_closure_set(v___x_842_, 3, v___x_841_);
+lean_closure_set(v___x_842_, 4, v___x_819_);
+v___x_843_ = l_BaseIO_chainTask___redArg(v_a_830_, v___x_842_, v_prio_800_, v___x_821_);
+v___x_844_ = l_IO_Promise_result_x21___redArg(v___x_841_);
+lean_dec(v___x_841_);
+if (v_isShared_833_ == 0)
+{
+lean_ctor_set(v___x_832_, 0, v___x_844_);
+v___x_846_ = v___x_832_;
+goto v_reusejp_845_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_847_; 
+v_reuseFailAlloc_847_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_847_, 0, v___x_844_);
+v___x_846_ = v_reuseFailAlloc_847_;
+goto v_reusejp_845_;
+}
+v_reusejp_845_:
+{
+return v___x_846_;
+}
+}
+}
+}
+}
+v___jp_804_:
+{
+lean_object* v___x_806_; lean_object* v___x_807_; 
+v___x_806_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_806_, 0, v_b_805_);
+v___x_807_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_807_, 0, v___x_806_);
+return v___x_807_;
+}
+v___jp_808_:
+{
+lean_object* v___x_810_; lean_object* v___x_811_; 
+v___x_810_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_810_, 0, v_e_809_);
+v___x_811_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_811_, 0, v___x_810_);
+return v___x_811_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0___boxed(lean_object* v_data_849_, lean_object* v_sendChan_850_, lean_object* v_prio_851_, lean_object* v_c_852_, lean_object* v_b_853_, lean_object* v_a_854_){
+_start:
+{
+lean_object* v_res_855_; 
+v_res_855_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0(v_data_849_, v_sendChan_850_, v_prio_851_, v_c_852_, v_b_853_);
+return v_res_855_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll(lean_object* v_sendChan_857_, lean_object* v_data_858_){
+_start:
+{
+lean_object* v___f_860_; lean_object* v___x_861_; lean_object* v___x_862_; uint8_t v___x_863_; lean_object* v___x_864_; lean_object* v___x_865_; 
+v___f_860_ = ((lean_object*)(l_Std_Http_Internal_Mock_sendAll___closed__0));
+v___x_861_ = lean_box(0);
+v___x_862_ = lean_unsigned_to_nat(0u);
+v___x_863_ = 0;
+v___x_864_ = l_Std_Async_EAsync_forInCursorSync___at___00Std_Http_Internal_Mock_sendAll_spec__0(v_data_858_, v_sendChan_857_, v___x_862_, v___x_862_, v___x_861_);
+v___x_865_ = l___private_Std_Async_Basic_0__Std_Async_BaseAsync_bind_bindAsyncTask(lean_box(0), lean_box(0), v___x_862_, v___x_863_, v___x_864_, v___f_860_);
+return v___x_865_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_sendAll___boxed(lean_object* v_sendChan_866_, lean_object* v_data_867_, lean_object* v_a_868_){
+_start:
+{
+lean_object* v_res_869_; 
+v_res_869_ = l_Std_Http_Internal_Mock_sendAll(v_sendChan_866_, v_data_867_);
+return v_res_869_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_recvSelector(lean_object* v_recvChan_870_){
+_start:
+{
+lean_object* v___x_871_; 
+v___x_871_ = l_Std_CloseableChannel_recvSelector___redArg(v_recvChan_870_);
+return v___x_871_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getRecvChan(lean_object* v_client_872_){
+_start:
+{
+lean_object* v_serverToClient_873_; 
+v_serverToClient_873_ = lean_ctor_get(v_client_872_, 1);
+lean_inc_ref(v_serverToClient_873_);
+return v_serverToClient_873_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getRecvChan___boxed(lean_object* v_client_874_){
+_start:
+{
+lean_object* v_res_875_; 
+v_res_875_ = l_Std_Http_Internal_Mock_Client_getRecvChan(v_client_874_);
+lean_dec_ref(v_client_874_);
+return v_res_875_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getSendChan(lean_object* v_client_876_){
+_start:
+{
+lean_object* v_clientToServer_877_; 
+v_clientToServer_877_ = lean_ctor_get(v_client_876_, 0);
+lean_inc_ref(v_clientToServer_877_);
+return v_clientToServer_877_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_getSendChan___boxed(lean_object* v_client_878_){
+_start:
+{
+lean_object* v_res_879_; 
+v_res_879_ = l_Std_Http_Internal_Mock_Client_getSendChan(v_client_878_);
+lean_dec_ref(v_client_878_);
+return v_res_879_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_send(lean_object* v_client_880_, lean_object* v_data_881_){
+_start:
+{
+lean_object* v_clientToServer_883_; lean_object* v___x_884_; 
+v_clientToServer_883_ = lean_ctor_get(v_client_880_, 0);
+lean_inc_ref(v_clientToServer_883_);
+lean_dec_ref(v_client_880_);
+v___x_884_ = l_Std_Http_Internal_Mock_send(v_clientToServer_883_, v_data_881_);
 return v___x_884_;
 }
 }
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_send___boxed(lean_object* v_client_885_, lean_object* v_data_886_, lean_object* v_a_887_){
+_start:
+{
+lean_object* v_res_888_; 
+v_res_888_ = l_Std_Http_Internal_Mock_Client_send(v_client_885_, v_data_886_);
+return v_res_888_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_recv_x3f(lean_object* v_client_889_, lean_object* v_expect_890_){
+_start:
+{
+lean_object* v_serverToClient_892_; lean_object* v___x_893_; 
+v_serverToClient_892_ = lean_ctor_get(v_client_889_, 1);
+lean_inc_ref(v_serverToClient_892_);
+lean_dec_ref(v_client_889_);
+v___x_893_ = l_Std_Http_Internal_Mock_recvJoined(v_serverToClient_892_, v_expect_890_);
+return v___x_893_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_recv_x3f___boxed(lean_object* v_client_894_, lean_object* v_expect_895_, lean_object* v_a_896_){
+_start:
+{
+lean_object* v_res_897_; 
+v_res_897_ = l_Std_Http_Internal_Mock_Client_recv_x3f(v_client_894_, v_expect_895_);
+return v_res_897_;
+}
+}
+LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(lean_object* v___x_898_, lean_object* v_a_899_){
+_start:
+{
+lean_object* v___x_901_; 
+lean_inc_ref(v___x_898_);
+v___x_901_ = l_Std_CloseableChannel_tryRecv___redArg(v___x_898_);
+if (lean_obj_tag(v___x_901_) == 0)
+{
+lean_dec_ref(v___x_898_);
+return v_a_899_;
 }
 else
 {
-lean_object* v_a_887_; lean_object* v___x_889_; uint8_t v_isShared_890_; uint8_t v_isSharedCheck_900_; 
-v_a_887_ = lean_ctor_get(v___x_878_, 0);
-v_isSharedCheck_900_ = !lean_is_exclusive(v___x_878_);
-if (v_isSharedCheck_900_ == 0)
+lean_object* v_val_902_; lean_object* v___x_903_; lean_object* v___x_904_; lean_object* v___x_905_; uint8_t v___x_906_; lean_object* v___x_907_; 
+v_val_902_ = lean_ctor_get(v___x_901_, 0);
+lean_inc(v_val_902_);
+lean_dec_ref_known(v___x_901_, 1);
+v___x_903_ = lean_unsigned_to_nat(0u);
+v___x_904_ = lean_byte_array_size(v_a_899_);
+v___x_905_ = lean_byte_array_size(v_val_902_);
+v___x_906_ = 0;
+v___x_907_ = lean_byte_array_copy_slice(v_val_902_, v___x_903_, v_a_899_, v___x_904_, v___x_905_, v___x_906_);
+lean_dec(v_val_902_);
+v_a_899_ = v___x_907_;
+goto _start;
+}
+}
+}
+LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg___boxed(lean_object* v___x_909_, lean_object* v_a_910_, lean_object* v___y_911_){
+_start:
 {
-v___x_889_ = v___x_878_;
-v_isShared_890_ = v_isSharedCheck_900_;
-goto v_resetjp_888_;
+lean_object* v_res_912_; 
+v_res_912_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v___x_909_, v_a_910_);
+return v_res_912_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg(lean_object* v_client_913_){
+_start:
+{
+lean_object* v_serverToClient_915_; lean_object* v___x_916_; 
+v_serverToClient_915_ = lean_ctor_get(v_client_913_, 1);
+lean_inc_ref_n(v_serverToClient_915_, 2);
+lean_dec_ref(v_client_913_);
+v___x_916_ = l_Std_CloseableChannel_tryRecv___redArg(v_serverToClient_915_);
+if (lean_obj_tag(v___x_916_) == 0)
+{
+lean_dec_ref(v_serverToClient_915_);
+return v___x_916_;
 }
 else
 {
-lean_inc(v_a_887_);
-lean_dec(v___x_878_);
-v___x_889_ = lean_box(0);
-v_isShared_890_ = v_isSharedCheck_900_;
-goto v_resetjp_888_;
-}
-v_resetjp_888_:
+lean_object* v_val_917_; lean_object* v___x_919_; uint8_t v_isShared_920_; uint8_t v_isSharedCheck_925_; 
+v_val_917_ = lean_ctor_get(v___x_916_, 0);
+v_isSharedCheck_925_ = !lean_is_exclusive(v___x_916_);
+if (v_isSharedCheck_925_ == 0)
 {
-uint8_t v___x_891_; 
-v___x_891_ = lean_unbox(v_a_887_);
-lean_dec(v_a_887_);
-if (v___x_891_ == 0)
-{
-lean_object* v___x_892_; lean_object* v___x_894_; 
-v___x_892_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
-if (v_isShared_890_ == 0)
-{
-lean_ctor_set(v___x_889_, 0, v___x_892_);
-v___x_894_ = v___x_889_;
-goto v_reusejp_893_;
+v___x_919_ = v___x_916_;
+v_isShared_920_ = v_isSharedCheck_925_;
+goto v_resetjp_918_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_895_; 
-v_reuseFailAlloc_895_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_895_, 0, v___x_892_);
-v___x_894_ = v_reuseFailAlloc_895_;
-goto v_reusejp_893_;
+lean_inc(v_val_917_);
+lean_dec(v___x_916_);
+v___x_919_ = lean_box(0);
+v_isShared_920_ = v_isSharedCheck_925_;
+goto v_resetjp_918_;
 }
-v_reusejp_893_:
+v_resetjp_918_:
 {
-return v___x_894_;
-}
+lean_object* v___x_921_; lean_object* v___x_923_; 
+v___x_921_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v_serverToClient_915_, v_val_917_);
+if (v_isShared_920_ == 0)
+{
+lean_ctor_set(v___x_919_, 0, v___x_921_);
+v___x_923_ = v___x_919_;
+goto v_reusejp_922_;
 }
 else
 {
-lean_object* v___x_896_; lean_object* v___x_898_; 
-v___x_896_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
-if (v_isShared_890_ == 0)
+lean_object* v_reuseFailAlloc_924_; 
+v_reuseFailAlloc_924_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_924_, 0, v___x_921_);
+v___x_923_ = v_reuseFailAlloc_924_;
+goto v_reusejp_922_;
+}
+v_reusejp_922_:
 {
-lean_ctor_set(v___x_889_, 0, v___x_896_);
-v___x_898_ = v___x_889_;
-goto v_reusejp_897_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_899_; 
-v_reuseFailAlloc_899_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_899_, 0, v___x_896_);
-v___x_898_ = v_reuseFailAlloc_899_;
-goto v_reusejp_897_;
-}
-v_reusejp_897_:
-{
-return v___x_898_;
+return v___x_923_;
 }
 }
 }
 }
 }
-else
-{
-lean_object* v___x_901_; lean_object* v___x_902_; 
-lean_dec_ref(v_serverToClient_875_);
-v___x_901_ = lean_box(0);
-v___x_902_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_902_, 0, v___x_901_);
-return v___x_902_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_close___boxed(lean_object* v_client_919_, lean_object* v_a_920_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg___boxed(lean_object* v_client_926_, lean_object* v_a_927_){
 _start:
 {
-lean_object* v_res_921_; 
-v_res_921_ = l_Std_Http_Internal_Mock_Client_close(v_client_919_);
-return v_res_921_;
+lean_object* v_res_928_; 
+v_res_928_ = l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg(v_client_926_);
+return v_res_928_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getRecvChan(lean_object* v_server_922_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f(lean_object* v_client_929_, uint64_t v___expect_930_){
 _start:
 {
-lean_object* v_clientToServer_923_; 
-v_clientToServer_923_ = lean_ctor_get(v_server_922_, 0);
-lean_inc_ref(v_clientToServer_923_);
-return v_clientToServer_923_;
+lean_object* v___x_932_; 
+v___x_932_ = l_Std_Http_Internal_Mock_Client_tryRecv_x3f___redArg(v_client_929_);
+return v___x_932_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getRecvChan___boxed(lean_object* v_server_924_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_tryRecv_x3f___boxed(lean_object* v_client_933_, lean_object* v___expect_934_, lean_object* v_a_935_){
 _start:
 {
-lean_object* v_res_925_; 
-v_res_925_ = l_Std_Http_Internal_Mock_Server_getRecvChan(v_server_924_);
-lean_dec_ref(v_server_924_);
-return v_res_925_;
+uint64_t v___expect_boxed_936_; lean_object* v_res_937_; 
+v___expect_boxed_936_ = lean_unbox_uint64(v___expect_934_);
+lean_dec_ref(v___expect_934_);
+v_res_937_ = l_Std_Http_Internal_Mock_Client_tryRecv_x3f(v_client_933_, v___expect_boxed_936_);
+return v_res_937_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getSendChan(lean_object* v_server_926_){
+LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0(lean_object* v___x_938_, lean_object* v_inst_939_, lean_object* v_a_940_){
 _start:
 {
-lean_object* v_serverToClient_927_; 
-v_serverToClient_927_ = lean_ctor_get(v_server_926_, 1);
-lean_inc_ref(v_serverToClient_927_);
-return v_serverToClient_927_;
+lean_object* v___x_942_; 
+v___x_942_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v___x_938_, v_a_940_);
+return v___x_942_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getSendChan___boxed(lean_object* v_server_928_){
-_start:
-{
-lean_object* v_res_929_; 
-v_res_929_ = l_Std_Http_Internal_Mock_Server_getSendChan(v_server_928_);
-lean_dec_ref(v_server_928_);
-return v_res_929_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_send(lean_object* v_server_930_, lean_object* v_data_931_){
-_start:
-{
-lean_object* v_serverToClient_933_; lean_object* v___x_934_; 
-v_serverToClient_933_ = lean_ctor_get(v_server_930_, 1);
-lean_inc_ref(v_serverToClient_933_);
-lean_dec_ref(v_server_930_);
-v___x_934_ = l_Std_Http_Internal_Mock_send(v_serverToClient_933_, v_data_931_);
-return v___x_934_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_send___boxed(lean_object* v_server_935_, lean_object* v_data_936_, lean_object* v_a_937_){
-_start:
-{
-lean_object* v_res_938_; 
-v_res_938_ = l_Std_Http_Internal_Mock_Server_send(v_server_935_, v_data_936_);
-return v_res_938_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_recv_x3f(lean_object* v_server_939_, lean_object* v_expect_940_){
-_start:
-{
-lean_object* v_clientToServer_942_; lean_object* v___x_943_; 
-v_clientToServer_942_ = lean_ctor_get(v_server_939_, 0);
-lean_inc_ref(v_clientToServer_942_);
-lean_dec_ref(v_server_939_);
-v___x_943_ = l_Std_Http_Internal_Mock_recvJoined(v_clientToServer_942_, v_expect_940_);
-return v___x_943_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_recv_x3f___boxed(lean_object* v_server_944_, lean_object* v_expect_945_, lean_object* v_a_946_){
+LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___boxed(lean_object* v___x_943_, lean_object* v_inst_944_, lean_object* v_a_945_, lean_object* v___y_946_){
 _start:
 {
 lean_object* v_res_947_; 
-v_res_947_ = l_Std_Http_Internal_Mock_Server_recv_x3f(v_server_944_, v_expect_945_);
+v_res_947_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0(v___x_943_, v_inst_944_, v_a_945_);
 return v_res_947_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg(lean_object* v_server_948_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_close(lean_object* v_client_952_){
 _start:
 {
-lean_object* v_clientToServer_950_; lean_object* v___x_951_; 
-v_clientToServer_950_ = lean_ctor_get(v_server_948_, 0);
-lean_inc_ref_n(v_clientToServer_950_, 2);
-lean_dec_ref(v_server_948_);
-v___x_951_ = l_Std_CloseableChannel_tryRecv___redArg(v_clientToServer_950_);
-if (lean_obj_tag(v___x_951_) == 0)
+lean_object* v_clientToServer_954_; lean_object* v_serverToClient_955_; uint8_t v___x_983_; 
+v_clientToServer_954_ = lean_ctor_get(v_client_952_, 0);
+lean_inc_ref_n(v_clientToServer_954_, 2);
+v_serverToClient_955_ = lean_ctor_get(v_client_952_, 1);
+lean_inc_ref(v_serverToClient_955_);
+lean_dec_ref(v_client_952_);
+v___x_983_ = l_Std_CloseableChannel_isClosed___redArg(v_clientToServer_954_);
+if (v___x_983_ == 0)
 {
-lean_dec_ref(v_clientToServer_950_);
-return v___x_951_;
+lean_object* v___x_984_; 
+v___x_984_ = l_Std_CloseableChannel_close___redArg(v_clientToServer_954_);
+if (lean_obj_tag(v___x_984_) == 0)
+{
+lean_dec_ref_known(v___x_984_, 1);
+goto v___jp_956_;
 }
 else
 {
-lean_object* v_val_952_; lean_object* v___x_954_; uint8_t v_isShared_955_; uint8_t v_isSharedCheck_960_; 
-v_val_952_ = lean_ctor_get(v___x_951_, 0);
-v_isSharedCheck_960_ = !lean_is_exclusive(v___x_951_);
-if (v_isSharedCheck_960_ == 0)
+lean_object* v_a_985_; lean_object* v___x_987_; uint8_t v_isShared_988_; uint8_t v_isSharedCheck_998_; 
+lean_dec_ref(v_serverToClient_955_);
+v_a_985_ = lean_ctor_get(v___x_984_, 0);
+v_isSharedCheck_998_ = !lean_is_exclusive(v___x_984_);
+if (v_isSharedCheck_998_ == 0)
 {
-v___x_954_ = v___x_951_;
-v_isShared_955_ = v_isSharedCheck_960_;
-goto v_resetjp_953_;
+v___x_987_ = v___x_984_;
+v_isShared_988_ = v_isSharedCheck_998_;
+goto v_resetjp_986_;
 }
 else
 {
-lean_inc(v_val_952_);
-lean_dec(v___x_951_);
-v___x_954_ = lean_box(0);
-v_isShared_955_ = v_isSharedCheck_960_;
-goto v_resetjp_953_;
+lean_inc(v_a_985_);
+lean_dec(v___x_984_);
+v___x_987_ = lean_box(0);
+v_isShared_988_ = v_isSharedCheck_998_;
+goto v_resetjp_986_;
 }
-v_resetjp_953_:
+v_resetjp_986_:
 {
-lean_object* v___x_956_; lean_object* v___x_958_; 
-v___x_956_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v_clientToServer_950_, v_val_952_);
-if (v_isShared_955_ == 0)
+uint8_t v___x_989_; 
+v___x_989_ = lean_unbox(v_a_985_);
+lean_dec(v_a_985_);
+if (v___x_989_ == 0)
 {
-lean_ctor_set(v___x_954_, 0, v___x_956_);
-v___x_958_ = v___x_954_;
-goto v_reusejp_957_;
+lean_object* v___x_990_; lean_object* v___x_992_; 
+v___x_990_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
+if (v_isShared_988_ == 0)
+{
+lean_ctor_set(v___x_987_, 0, v___x_990_);
+v___x_992_ = v___x_987_;
+goto v_reusejp_991_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_959_; 
-v_reuseFailAlloc_959_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_959_, 0, v___x_956_);
-v___x_958_ = v_reuseFailAlloc_959_;
-goto v_reusejp_957_;
+lean_object* v_reuseFailAlloc_993_; 
+v_reuseFailAlloc_993_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_993_, 0, v___x_990_);
+v___x_992_ = v_reuseFailAlloc_993_;
+goto v_reusejp_991_;
 }
-v_reusejp_957_:
+v_reusejp_991_:
 {
-return v___x_958_;
+return v___x_992_;
+}
+}
+else
+{
+lean_object* v___x_994_; lean_object* v___x_996_; 
+v___x_994_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
+if (v_isShared_988_ == 0)
+{
+lean_ctor_set(v___x_987_, 0, v___x_994_);
+v___x_996_ = v___x_987_;
+goto v_reusejp_995_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_997_; 
+v_reuseFailAlloc_997_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_997_, 0, v___x_994_);
+v___x_996_ = v_reuseFailAlloc_997_;
+goto v_reusejp_995_;
+}
+v_reusejp_995_:
+{
+return v___x_996_;
 }
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg___boxed(lean_object* v_server_961_, lean_object* v_a_962_){
+else
+{
+lean_dec_ref(v_clientToServer_954_);
+goto v___jp_956_;
+}
+v___jp_956_:
+{
+uint8_t v___x_957_; 
+lean_inc_ref(v_serverToClient_955_);
+v___x_957_ = l_Std_CloseableChannel_isClosed___redArg(v_serverToClient_955_);
+if (v___x_957_ == 0)
+{
+lean_object* v___x_958_; 
+v___x_958_ = l_Std_CloseableChannel_close___redArg(v_serverToClient_955_);
+if (lean_obj_tag(v___x_958_) == 0)
+{
+lean_object* v_a_959_; lean_object* v___x_961_; uint8_t v_isShared_962_; uint8_t v_isSharedCheck_966_; 
+v_a_959_ = lean_ctor_get(v___x_958_, 0);
+v_isSharedCheck_966_ = !lean_is_exclusive(v___x_958_);
+if (v_isSharedCheck_966_ == 0)
+{
+v___x_961_ = v___x_958_;
+v_isShared_962_ = v_isSharedCheck_966_;
+goto v_resetjp_960_;
+}
+else
+{
+lean_inc(v_a_959_);
+lean_dec(v___x_958_);
+v___x_961_ = lean_box(0);
+v_isShared_962_ = v_isSharedCheck_966_;
+goto v_resetjp_960_;
+}
+v_resetjp_960_:
+{
+lean_object* v___x_964_; 
+if (v_isShared_962_ == 0)
+{
+v___x_964_ = v___x_961_;
+goto v_reusejp_963_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_965_; 
+v_reuseFailAlloc_965_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_965_, 0, v_a_959_);
+v___x_964_ = v_reuseFailAlloc_965_;
+goto v_reusejp_963_;
+}
+v_reusejp_963_:
+{
+return v___x_964_;
+}
+}
+}
+else
+{
+lean_object* v_a_967_; lean_object* v___x_969_; uint8_t v_isShared_970_; uint8_t v_isSharedCheck_980_; 
+v_a_967_ = lean_ctor_get(v___x_958_, 0);
+v_isSharedCheck_980_ = !lean_is_exclusive(v___x_958_);
+if (v_isSharedCheck_980_ == 0)
+{
+v___x_969_ = v___x_958_;
+v_isShared_970_ = v_isSharedCheck_980_;
+goto v_resetjp_968_;
+}
+else
+{
+lean_inc(v_a_967_);
+lean_dec(v___x_958_);
+v___x_969_ = lean_box(0);
+v_isShared_970_ = v_isSharedCheck_980_;
+goto v_resetjp_968_;
+}
+v_resetjp_968_:
+{
+uint8_t v___x_971_; 
+v___x_971_ = lean_unbox(v_a_967_);
+lean_dec(v_a_967_);
+if (v___x_971_ == 0)
+{
+lean_object* v___x_972_; lean_object* v___x_974_; 
+v___x_972_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
+if (v_isShared_970_ == 0)
+{
+lean_ctor_set(v___x_969_, 0, v___x_972_);
+v___x_974_ = v___x_969_;
+goto v_reusejp_973_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_975_; 
+v_reuseFailAlloc_975_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_975_, 0, v___x_972_);
+v___x_974_ = v_reuseFailAlloc_975_;
+goto v_reusejp_973_;
+}
+v_reusejp_973_:
+{
+return v___x_974_;
+}
+}
+else
+{
+lean_object* v___x_976_; lean_object* v___x_978_; 
+v___x_976_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
+if (v_isShared_970_ == 0)
+{
+lean_ctor_set(v___x_969_, 0, v___x_976_);
+v___x_978_ = v___x_969_;
+goto v_reusejp_977_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_979_; 
+v_reuseFailAlloc_979_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_979_, 0, v___x_976_);
+v___x_978_ = v_reuseFailAlloc_979_;
+goto v_reusejp_977_;
+}
+v_reusejp_977_:
+{
+return v___x_978_;
+}
+}
+}
+}
+}
+else
+{
+lean_object* v___x_981_; lean_object* v___x_982_; 
+lean_dec_ref(v_serverToClient_955_);
+v___x_981_ = lean_box(0);
+v___x_982_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_982_, 0, v___x_981_);
+return v___x_982_;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Client_close___boxed(lean_object* v_client_999_, lean_object* v_a_1000_){
 _start:
 {
-lean_object* v_res_963_; 
-v_res_963_ = l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg(v_server_961_);
-return v_res_963_;
+lean_object* v_res_1001_; 
+v_res_1001_ = l_Std_Http_Internal_Mock_Client_close(v_client_999_);
+return v_res_1001_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f(lean_object* v_server_964_, uint64_t v___expect_965_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getRecvChan(lean_object* v_server_1002_){
 _start:
 {
-lean_object* v___x_967_; 
-v___x_967_ = l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg(v_server_964_);
-return v___x_967_;
+lean_object* v_clientToServer_1003_; 
+v_clientToServer_1003_ = lean_ctor_get(v_server_1002_, 0);
+lean_inc_ref(v_clientToServer_1003_);
+return v_clientToServer_1003_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f___boxed(lean_object* v_server_968_, lean_object* v___expect_969_, lean_object* v_a_970_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getRecvChan___boxed(lean_object* v_server_1004_){
 _start:
 {
-uint64_t v___expect_boxed_971_; lean_object* v_res_972_; 
-v___expect_boxed_971_ = lean_unbox_uint64(v___expect_969_);
-lean_dec_ref(v___expect_969_);
-v_res_972_ = l_Std_Http_Internal_Mock_Server_tryRecv_x3f(v_server_968_, v___expect_boxed_971_);
-return v_res_972_;
+lean_object* v_res_1005_; 
+v_res_1005_ = l_Std_Http_Internal_Mock_Server_getRecvChan(v_server_1004_);
+lean_dec_ref(v_server_1004_);
+return v_res_1005_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_close(lean_object* v_server_973_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getSendChan(lean_object* v_server_1006_){
 _start:
 {
-lean_object* v_clientToServer_975_; lean_object* v_serverToClient_976_; uint8_t v___x_1004_; 
-v_clientToServer_975_ = lean_ctor_get(v_server_973_, 0);
-lean_inc_ref_n(v_clientToServer_975_, 2);
-v_serverToClient_976_ = lean_ctor_get(v_server_973_, 1);
-lean_inc_ref(v_serverToClient_976_);
-lean_dec_ref(v_server_973_);
-v___x_1004_ = l_Std_CloseableChannel_isClosed___redArg(v_clientToServer_975_);
-if (v___x_1004_ == 0)
-{
-lean_object* v___x_1005_; 
-v___x_1005_ = l_Std_CloseableChannel_close___redArg(v_clientToServer_975_);
-if (lean_obj_tag(v___x_1005_) == 0)
-{
-lean_dec_ref_known(v___x_1005_, 1);
-goto v___jp_977_;
-}
-else
-{
-lean_object* v_a_1006_; lean_object* v___x_1008_; uint8_t v_isShared_1009_; uint8_t v_isSharedCheck_1019_; 
-lean_dec_ref(v_serverToClient_976_);
-v_a_1006_ = lean_ctor_get(v___x_1005_, 0);
-v_isSharedCheck_1019_ = !lean_is_exclusive(v___x_1005_);
-if (v_isSharedCheck_1019_ == 0)
-{
-v___x_1008_ = v___x_1005_;
-v_isShared_1009_ = v_isSharedCheck_1019_;
-goto v_resetjp_1007_;
-}
-else
-{
-lean_inc(v_a_1006_);
-lean_dec(v___x_1005_);
-v___x_1008_ = lean_box(0);
-v_isShared_1009_ = v_isSharedCheck_1019_;
-goto v_resetjp_1007_;
-}
-v_resetjp_1007_:
-{
-uint8_t v___x_1010_; 
-v___x_1010_ = lean_unbox(v_a_1006_);
-lean_dec(v_a_1006_);
-if (v___x_1010_ == 0)
-{
-lean_object* v___x_1011_; lean_object* v___x_1013_; 
-v___x_1011_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
-if (v_isShared_1009_ == 0)
-{
-lean_ctor_set(v___x_1008_, 0, v___x_1011_);
-v___x_1013_ = v___x_1008_;
-goto v_reusejp_1012_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_1014_; 
-v_reuseFailAlloc_1014_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_1014_, 0, v___x_1011_);
-v___x_1013_ = v_reuseFailAlloc_1014_;
-goto v_reusejp_1012_;
-}
-v_reusejp_1012_:
-{
-return v___x_1013_;
+lean_object* v_serverToClient_1007_; 
+v_serverToClient_1007_ = lean_ctor_get(v_server_1006_, 1);
+lean_inc_ref(v_serverToClient_1007_);
+return v_serverToClient_1007_;
 }
 }
-else
-{
-lean_object* v___x_1015_; lean_object* v___x_1017_; 
-v___x_1015_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
-if (v_isShared_1009_ == 0)
-{
-lean_ctor_set(v___x_1008_, 0, v___x_1015_);
-v___x_1017_ = v___x_1008_;
-goto v_reusejp_1016_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_1018_; 
-v_reuseFailAlloc_1018_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_1018_, 0, v___x_1015_);
-v___x_1017_ = v_reuseFailAlloc_1018_;
-goto v_reusejp_1016_;
-}
-v_reusejp_1016_:
-{
-return v___x_1017_;
-}
-}
-}
-}
-}
-else
-{
-lean_dec_ref(v_clientToServer_975_);
-goto v___jp_977_;
-}
-v___jp_977_:
-{
-uint8_t v___x_978_; 
-lean_inc_ref(v_serverToClient_976_);
-v___x_978_ = l_Std_CloseableChannel_isClosed___redArg(v_serverToClient_976_);
-if (v___x_978_ == 0)
-{
-lean_object* v___x_979_; 
-v___x_979_ = l_Std_CloseableChannel_close___redArg(v_serverToClient_976_);
-if (lean_obj_tag(v___x_979_) == 0)
-{
-lean_object* v_a_980_; lean_object* v___x_982_; uint8_t v_isShared_983_; uint8_t v_isSharedCheck_987_; 
-v_a_980_ = lean_ctor_get(v___x_979_, 0);
-v_isSharedCheck_987_ = !lean_is_exclusive(v___x_979_);
-if (v_isSharedCheck_987_ == 0)
-{
-v___x_982_ = v___x_979_;
-v_isShared_983_ = v_isSharedCheck_987_;
-goto v_resetjp_981_;
-}
-else
-{
-lean_inc(v_a_980_);
-lean_dec(v___x_979_);
-v___x_982_ = lean_box(0);
-v_isShared_983_ = v_isSharedCheck_987_;
-goto v_resetjp_981_;
-}
-v_resetjp_981_:
-{
-lean_object* v___x_985_; 
-if (v_isShared_983_ == 0)
-{
-v___x_985_ = v___x_982_;
-goto v_reusejp_984_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_986_; 
-v_reuseFailAlloc_986_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_986_, 0, v_a_980_);
-v___x_985_ = v_reuseFailAlloc_986_;
-goto v_reusejp_984_;
-}
-v_reusejp_984_:
-{
-return v___x_985_;
-}
-}
-}
-else
-{
-lean_object* v_a_988_; lean_object* v___x_990_; uint8_t v_isShared_991_; uint8_t v_isSharedCheck_1001_; 
-v_a_988_ = lean_ctor_get(v___x_979_, 0);
-v_isSharedCheck_1001_ = !lean_is_exclusive(v___x_979_);
-if (v_isSharedCheck_1001_ == 0)
-{
-v___x_990_ = v___x_979_;
-v_isShared_991_ = v_isSharedCheck_1001_;
-goto v_resetjp_989_;
-}
-else
-{
-lean_inc(v_a_988_);
-lean_dec(v___x_979_);
-v___x_990_ = lean_box(0);
-v_isShared_991_ = v_isSharedCheck_1001_;
-goto v_resetjp_989_;
-}
-v_resetjp_989_:
-{
-uint8_t v___x_992_; 
-v___x_992_ = lean_unbox(v_a_988_);
-lean_dec(v_a_988_);
-if (v___x_992_ == 0)
-{
-lean_object* v___x_993_; lean_object* v___x_995_; 
-v___x_993_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
-if (v_isShared_991_ == 0)
-{
-lean_ctor_set(v___x_990_, 0, v___x_993_);
-v___x_995_ = v___x_990_;
-goto v_reusejp_994_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_996_; 
-v_reuseFailAlloc_996_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_996_, 0, v___x_993_);
-v___x_995_ = v_reuseFailAlloc_996_;
-goto v_reusejp_994_;
-}
-v_reusejp_994_:
-{
-return v___x_995_;
-}
-}
-else
-{
-lean_object* v___x_997_; lean_object* v___x_999_; 
-v___x_997_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
-if (v_isShared_991_ == 0)
-{
-lean_ctor_set(v___x_990_, 0, v___x_997_);
-v___x_999_ = v___x_990_;
-goto v_reusejp_998_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_1000_; 
-v_reuseFailAlloc_1000_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_1000_, 0, v___x_997_);
-v___x_999_ = v_reuseFailAlloc_1000_;
-goto v_reusejp_998_;
-}
-v_reusejp_998_:
-{
-return v___x_999_;
-}
-}
-}
-}
-}
-else
-{
-lean_object* v___x_1002_; lean_object* v___x_1003_; 
-lean_dec_ref(v_serverToClient_976_);
-v___x_1002_ = lean_box(0);
-v___x_1003_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_1003_, 0, v___x_1002_);
-return v___x_1003_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_close___boxed(lean_object* v_server_1020_, lean_object* v_a_1021_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_getSendChan___boxed(lean_object* v_server_1008_){
 _start:
 {
-lean_object* v_res_1022_; 
-v_res_1022_ = l_Std_Http_Internal_Mock_Server_close(v_server_1020_);
-return v_res_1022_;
+lean_object* v_res_1009_; 
+v_res_1009_ = l_Std_Http_Internal_Mock_Server_getSendChan(v_server_1008_);
+lean_dec_ref(v_server_1008_);
+return v_res_1009_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__0(lean_object* v_client_1023_, uint64_t v_expect_1024_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_send(lean_object* v_server_1010_, lean_object* v_data_1011_){
 _start:
 {
-lean_object* v_serverToClient_1026_; lean_object* v___x_1027_; lean_object* v___x_1028_; lean_object* v___x_1029_; 
-v_serverToClient_1026_ = lean_ctor_get(v_client_1023_, 1);
-lean_inc_ref(v_serverToClient_1026_);
-lean_dec_ref(v_client_1023_);
-v___x_1027_ = lean_box_uint64(v_expect_1024_);
-v___x_1028_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1028_, 0, v___x_1027_);
-v___x_1029_ = l_Std_Http_Internal_Mock_recvJoined(v_serverToClient_1026_, v___x_1028_);
-return v___x_1029_;
+lean_object* v_serverToClient_1013_; lean_object* v___x_1014_; 
+v_serverToClient_1013_ = lean_ctor_get(v_server_1010_, 1);
+lean_inc_ref(v_serverToClient_1013_);
+lean_dec_ref(v_server_1010_);
+v___x_1014_ = l_Std_Http_Internal_Mock_send(v_serverToClient_1013_, v_data_1011_);
+return v___x_1014_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__0___boxed(lean_object* v_client_1030_, lean_object* v_expect_1031_, lean_object* v___y_1032_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_send___boxed(lean_object* v_server_1015_, lean_object* v_data_1016_, lean_object* v_a_1017_){
 _start:
 {
-uint64_t v_expect_boxed_1033_; lean_object* v_res_1034_; 
-v_expect_boxed_1033_ = lean_unbox_uint64(v_expect_1031_);
-lean_dec_ref(v_expect_1031_);
-v_res_1034_ = l_Std_Http_Internal_instTransportClient___lam__0(v_client_1030_, v_expect_boxed_1033_);
-return v_res_1034_;
+lean_object* v_res_1018_; 
+v_res_1018_ = l_Std_Http_Internal_Mock_Server_send(v_server_1015_, v_data_1016_);
+return v_res_1018_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__1(lean_object* v_client_1035_, lean_object* v_data_1036_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_recv_x3f(lean_object* v_server_1019_, lean_object* v_expect_1020_){
 _start:
 {
-lean_object* v_clientToServer_1038_; lean_object* v___x_1039_; 
-v_clientToServer_1038_ = lean_ctor_get(v_client_1035_, 0);
-lean_inc_ref(v_clientToServer_1038_);
-lean_dec_ref(v_client_1035_);
-v___x_1039_ = l_Std_Http_Internal_Mock_sendAll(v_clientToServer_1038_, v_data_1036_);
-return v___x_1039_;
+lean_object* v_clientToServer_1022_; lean_object* v___x_1023_; 
+v_clientToServer_1022_ = lean_ctor_get(v_server_1019_, 0);
+lean_inc_ref(v_clientToServer_1022_);
+lean_dec_ref(v_server_1019_);
+v___x_1023_ = l_Std_Http_Internal_Mock_recvJoined(v_clientToServer_1022_, v_expect_1020_);
+return v___x_1023_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__1___boxed(lean_object* v_client_1040_, lean_object* v_data_1041_, lean_object* v___y_1042_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_recv_x3f___boxed(lean_object* v_server_1024_, lean_object* v_expect_1025_, lean_object* v_a_1026_){
+_start:
+{
+lean_object* v_res_1027_; 
+v_res_1027_ = l_Std_Http_Internal_Mock_Server_recv_x3f(v_server_1024_, v_expect_1025_);
+return v_res_1027_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg(lean_object* v_server_1028_){
+_start:
+{
+lean_object* v_clientToServer_1030_; lean_object* v___x_1031_; 
+v_clientToServer_1030_ = lean_ctor_get(v_server_1028_, 0);
+lean_inc_ref_n(v_clientToServer_1030_, 2);
+lean_dec_ref(v_server_1028_);
+v___x_1031_ = l_Std_CloseableChannel_tryRecv___redArg(v_clientToServer_1030_);
+if (lean_obj_tag(v___x_1031_) == 0)
+{
+lean_dec_ref(v_clientToServer_1030_);
+return v___x_1031_;
+}
+else
+{
+lean_object* v_val_1032_; lean_object* v___x_1034_; uint8_t v_isShared_1035_; uint8_t v_isSharedCheck_1040_; 
+v_val_1032_ = lean_ctor_get(v___x_1031_, 0);
+v_isSharedCheck_1040_ = !lean_is_exclusive(v___x_1031_);
+if (v_isSharedCheck_1040_ == 0)
+{
+v___x_1034_ = v___x_1031_;
+v_isShared_1035_ = v_isSharedCheck_1040_;
+goto v_resetjp_1033_;
+}
+else
+{
+lean_inc(v_val_1032_);
+lean_dec(v___x_1031_);
+v___x_1034_ = lean_box(0);
+v_isShared_1035_ = v_isSharedCheck_1040_;
+goto v_resetjp_1033_;
+}
+v_resetjp_1033_:
+{
+lean_object* v___x_1036_; lean_object* v___x_1038_; 
+v___x_1036_ = l___private_Init_While_0__repeatM_erased___at___00Std_Http_Internal_Mock_Client_tryRecv_x3f_spec__0___redArg(v_clientToServer_1030_, v_val_1032_);
+if (v_isShared_1035_ == 0)
+{
+lean_ctor_set(v___x_1034_, 0, v___x_1036_);
+v___x_1038_ = v___x_1034_;
+goto v_reusejp_1037_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1039_; 
+v_reuseFailAlloc_1039_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1039_, 0, v___x_1036_);
+v___x_1038_ = v_reuseFailAlloc_1039_;
+goto v_reusejp_1037_;
+}
+v_reusejp_1037_:
+{
+return v___x_1038_;
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg___boxed(lean_object* v_server_1041_, lean_object* v_a_1042_){
 _start:
 {
 lean_object* v_res_1043_; 
-v_res_1043_ = l_Std_Http_Internal_instTransportClient___lam__1(v_client_1040_, v_data_1041_);
+v_res_1043_ = l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg(v_server_1041_);
 return v_res_1043_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__2(lean_object* v_client_1044_, uint64_t v_x_1045_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f(lean_object* v_server_1044_, uint64_t v___expect_1045_){
 _start:
 {
-lean_object* v_serverToClient_1046_; lean_object* v___x_1047_; 
-v_serverToClient_1046_ = lean_ctor_get(v_client_1044_, 1);
-lean_inc_ref(v_serverToClient_1046_);
-lean_dec_ref(v_client_1044_);
-v___x_1047_ = l_Std_CloseableChannel_recvSelector___redArg(v_serverToClient_1046_);
+lean_object* v___x_1047_; 
+v___x_1047_ = l_Std_Http_Internal_Mock_Server_tryRecv_x3f___redArg(v_server_1044_);
 return v___x_1047_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__2___boxed(lean_object* v_client_1048_, lean_object* v_x_1049_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_tryRecv_x3f___boxed(lean_object* v_server_1048_, lean_object* v___expect_1049_, lean_object* v_a_1050_){
 _start:
 {
-uint64_t v_x_176__boxed_1050_; lean_object* v_res_1051_; 
-v_x_176__boxed_1050_ = lean_unbox_uint64(v_x_1049_);
-lean_dec_ref(v_x_1049_);
-v_res_1051_ = l_Std_Http_Internal_instTransportClient___lam__2(v_client_1048_, v_x_176__boxed_1050_);
-return v_res_1051_;
+uint64_t v___expect_boxed_1051_; lean_object* v_res_1052_; 
+v___expect_boxed_1051_ = lean_unbox_uint64(v___expect_1049_);
+lean_dec_ref(v___expect_1049_);
+v_res_1052_ = l_Std_Http_Internal_Mock_Server_tryRecv_x3f(v_server_1048_, v___expect_boxed_1051_);
+return v_res_1052_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__3(lean_object* v_x_1057_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_close(lean_object* v_server_1053_){
 _start:
+{
+lean_object* v_clientToServer_1055_; lean_object* v_serverToClient_1056_; uint8_t v___x_1084_; 
+v_clientToServer_1055_ = lean_ctor_get(v_server_1053_, 0);
+lean_inc_ref_n(v_clientToServer_1055_, 2);
+v_serverToClient_1056_ = lean_ctor_get(v_server_1053_, 1);
+lean_inc_ref(v_serverToClient_1056_);
+lean_dec_ref(v_server_1053_);
+v___x_1084_ = l_Std_CloseableChannel_isClosed___redArg(v_clientToServer_1055_);
+if (v___x_1084_ == 0)
+{
+lean_object* v___x_1085_; 
+v___x_1085_ = l_Std_CloseableChannel_close___redArg(v_clientToServer_1055_);
+if (lean_obj_tag(v___x_1085_) == 0)
+{
+lean_dec_ref_known(v___x_1085_, 1);
+goto v___jp_1057_;
+}
+else
+{
+lean_object* v_a_1086_; lean_object* v___x_1088_; uint8_t v_isShared_1089_; uint8_t v_isSharedCheck_1099_; 
+lean_dec_ref(v_serverToClient_1056_);
+v_a_1086_ = lean_ctor_get(v___x_1085_, 0);
+v_isSharedCheck_1099_ = !lean_is_exclusive(v___x_1085_);
+if (v_isSharedCheck_1099_ == 0)
+{
+v___x_1088_ = v___x_1085_;
+v_isShared_1089_ = v_isSharedCheck_1099_;
+goto v_resetjp_1087_;
+}
+else
+{
+lean_inc(v_a_1086_);
+lean_dec(v___x_1085_);
+v___x_1088_ = lean_box(0);
+v_isShared_1089_ = v_isSharedCheck_1099_;
+goto v_resetjp_1087_;
+}
+v_resetjp_1087_:
+{
+uint8_t v___x_1090_; 
+v___x_1090_ = lean_unbox(v_a_1086_);
+lean_dec(v_a_1086_);
+if (v___x_1090_ == 0)
+{
+lean_object* v___x_1091_; lean_object* v___x_1093_; 
+v___x_1091_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
+if (v_isShared_1089_ == 0)
+{
+lean_ctor_set(v___x_1088_, 0, v___x_1091_);
+v___x_1093_ = v___x_1088_;
+goto v_reusejp_1092_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1094_; 
+v_reuseFailAlloc_1094_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1094_, 0, v___x_1091_);
+v___x_1093_ = v_reuseFailAlloc_1094_;
+goto v_reusejp_1092_;
+}
+v_reusejp_1092_:
+{
+return v___x_1093_;
+}
+}
+else
+{
+lean_object* v___x_1095_; lean_object* v___x_1097_; 
+v___x_1095_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
+if (v_isShared_1089_ == 0)
+{
+lean_ctor_set(v___x_1088_, 0, v___x_1095_);
+v___x_1097_ = v___x_1088_;
+goto v_reusejp_1096_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1098_; 
+v_reuseFailAlloc_1098_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1098_, 0, v___x_1095_);
+v___x_1097_ = v_reuseFailAlloc_1098_;
+goto v_reusejp_1096_;
+}
+v_reusejp_1096_:
+{
+return v___x_1097_;
+}
+}
+}
+}
+}
+else
+{
+lean_dec_ref(v_clientToServer_1055_);
+goto v___jp_1057_;
+}
+v___jp_1057_:
+{
+uint8_t v___x_1058_; 
+lean_inc_ref(v_serverToClient_1056_);
+v___x_1058_ = l_Std_CloseableChannel_isClosed___redArg(v_serverToClient_1056_);
+if (v___x_1058_ == 0)
 {
 lean_object* v___x_1059_; 
-v___x_1059_ = ((lean_object*)(l_Std_Http_Internal_instTransportClient___lam__3___closed__1));
-return v___x_1059_;
+v___x_1059_ = l_Std_CloseableChannel_close___redArg(v_serverToClient_1056_);
+if (lean_obj_tag(v___x_1059_) == 0)
+{
+lean_object* v_a_1060_; lean_object* v___x_1062_; uint8_t v_isShared_1063_; uint8_t v_isSharedCheck_1067_; 
+v_a_1060_ = lean_ctor_get(v___x_1059_, 0);
+v_isSharedCheck_1067_ = !lean_is_exclusive(v___x_1059_);
+if (v_isSharedCheck_1067_ == 0)
+{
+v___x_1062_ = v___x_1059_;
+v_isShared_1063_ = v_isSharedCheck_1067_;
+goto v_resetjp_1061_;
+}
+else
+{
+lean_inc(v_a_1060_);
+lean_dec(v___x_1059_);
+v___x_1062_ = lean_box(0);
+v_isShared_1063_ = v_isSharedCheck_1067_;
+goto v_resetjp_1061_;
+}
+v_resetjp_1061_:
+{
+lean_object* v___x_1065_; 
+if (v_isShared_1063_ == 0)
+{
+v___x_1065_ = v___x_1062_;
+goto v_reusejp_1064_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1066_; 
+v_reuseFailAlloc_1066_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1066_, 0, v_a_1060_);
+v___x_1065_ = v_reuseFailAlloc_1066_;
+goto v_reusejp_1064_;
+}
+v_reusejp_1064_:
+{
+return v___x_1065_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__3___boxed(lean_object* v_x_1060_, lean_object* v___y_1061_){
+}
+else
+{
+lean_object* v_a_1068_; lean_object* v___x_1070_; uint8_t v_isShared_1071_; uint8_t v_isSharedCheck_1081_; 
+v_a_1068_ = lean_ctor_get(v___x_1059_, 0);
+v_isSharedCheck_1081_ = !lean_is_exclusive(v___x_1059_);
+if (v_isSharedCheck_1081_ == 0)
+{
+v___x_1070_ = v___x_1059_;
+v_isShared_1071_ = v_isSharedCheck_1081_;
+goto v_resetjp_1069_;
+}
+else
+{
+lean_inc(v_a_1068_);
+lean_dec(v___x_1059_);
+v___x_1070_ = lean_box(0);
+v_isShared_1071_ = v_isSharedCheck_1081_;
+goto v_resetjp_1069_;
+}
+v_resetjp_1069_:
+{
+uint8_t v___x_1072_; 
+v___x_1072_ = lean_unbox(v_a_1068_);
+lean_dec(v_a_1068_);
+if (v___x_1072_ == 0)
+{
+lean_object* v___x_1073_; lean_object* v___x_1075_; 
+v___x_1073_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__0));
+if (v_isShared_1071_ == 0)
+{
+lean_ctor_set(v___x_1070_, 0, v___x_1073_);
+v___x_1075_ = v___x_1070_;
+goto v_reusejp_1074_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1076_; 
+v_reuseFailAlloc_1076_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1076_, 0, v___x_1073_);
+v___x_1075_ = v_reuseFailAlloc_1076_;
+goto v_reusejp_1074_;
+}
+v_reusejp_1074_:
+{
+return v___x_1075_;
+}
+}
+else
+{
+lean_object* v___x_1077_; lean_object* v___x_1079_; 
+v___x_1077_ = ((lean_object*)(l_Std_Http_Internal_Mock_Client_close___closed__1));
+if (v_isShared_1071_ == 0)
+{
+lean_ctor_set(v___x_1070_, 0, v___x_1077_);
+v___x_1079_ = v___x_1070_;
+goto v_reusejp_1078_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_1080_; 
+v_reuseFailAlloc_1080_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_1080_, 0, v___x_1077_);
+v___x_1079_ = v_reuseFailAlloc_1080_;
+goto v_reusejp_1078_;
+}
+v_reusejp_1078_:
+{
+return v___x_1079_;
+}
+}
+}
+}
+}
+else
+{
+lean_object* v___x_1082_; lean_object* v___x_1083_; 
+lean_dec_ref(v_serverToClient_1056_);
+v___x_1082_ = lean_box(0);
+v___x_1083_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_1083_, 0, v___x_1082_);
+return v___x_1083_;
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_Mock_Server_close___boxed(lean_object* v_server_1100_, lean_object* v_a_1101_){
 _start:
 {
-lean_object* v_res_1062_; 
-v_res_1062_ = l_Std_Http_Internal_instTransportClient___lam__3(v_x_1060_);
-lean_dec_ref(v_x_1060_);
-return v_res_1062_;
+lean_object* v_res_1102_; 
+v_res_1102_ = l_Std_Http_Internal_Mock_Server_close(v_server_1100_);
+return v_res_1102_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__0(lean_object* v_server_1075_, uint64_t v_expect_1076_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__0(lean_object* v_client_1103_, uint64_t v_expect_1104_){
 _start:
 {
-lean_object* v_clientToServer_1078_; lean_object* v___x_1079_; lean_object* v___x_1080_; lean_object* v___x_1081_; 
-v_clientToServer_1078_ = lean_ctor_get(v_server_1075_, 0);
-lean_inc_ref(v_clientToServer_1078_);
-lean_dec_ref(v_server_1075_);
-v___x_1079_ = lean_box_uint64(v_expect_1076_);
-v___x_1080_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1080_, 0, v___x_1079_);
-v___x_1081_ = l_Std_Http_Internal_Mock_recvJoined(v_clientToServer_1078_, v___x_1080_);
-return v___x_1081_;
+lean_object* v_serverToClient_1106_; lean_object* v___x_1107_; lean_object* v___x_1108_; lean_object* v___x_1109_; 
+v_serverToClient_1106_ = lean_ctor_get(v_client_1103_, 1);
+lean_inc_ref(v_serverToClient_1106_);
+lean_dec_ref(v_client_1103_);
+v___x_1107_ = lean_box_uint64(v_expect_1104_);
+v___x_1108_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1108_, 0, v___x_1107_);
+v___x_1109_ = l_Std_Http_Internal_Mock_recvJoined(v_serverToClient_1106_, v___x_1108_);
+return v___x_1109_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__0___boxed(lean_object* v_server_1082_, lean_object* v_expect_1083_, lean_object* v___y_1084_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__0___boxed(lean_object* v_client_1110_, lean_object* v_expect_1111_, lean_object* v___y_1112_){
 _start:
 {
-uint64_t v_expect_boxed_1085_; lean_object* v_res_1086_; 
-v_expect_boxed_1085_ = lean_unbox_uint64(v_expect_1083_);
-lean_dec_ref(v_expect_1083_);
-v_res_1086_ = l_Std_Http_Internal_instTransportServer___lam__0(v_server_1082_, v_expect_boxed_1085_);
-return v_res_1086_;
+uint64_t v_expect_boxed_1113_; lean_object* v_res_1114_; 
+v_expect_boxed_1113_ = lean_unbox_uint64(v_expect_1111_);
+lean_dec_ref(v_expect_1111_);
+v_res_1114_ = l_Std_Http_Internal_instTransportClient___lam__0(v_client_1110_, v_expect_boxed_1113_);
+return v_res_1114_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__1(lean_object* v_server_1087_, lean_object* v_data_1088_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__1(lean_object* v_client_1115_, lean_object* v_data_1116_){
 _start:
 {
-lean_object* v_serverToClient_1090_; lean_object* v___x_1091_; 
-v_serverToClient_1090_ = lean_ctor_get(v_server_1087_, 1);
-lean_inc_ref(v_serverToClient_1090_);
-lean_dec_ref(v_server_1087_);
-v___x_1091_ = l_Std_Http_Internal_Mock_sendAll(v_serverToClient_1090_, v_data_1088_);
-return v___x_1091_;
+lean_object* v_clientToServer_1118_; lean_object* v___x_1119_; 
+v_clientToServer_1118_ = lean_ctor_get(v_client_1115_, 0);
+lean_inc_ref(v_clientToServer_1118_);
+lean_dec_ref(v_client_1115_);
+v___x_1119_ = l_Std_Http_Internal_Mock_sendAll(v_clientToServer_1118_, v_data_1116_);
+return v___x_1119_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__1___boxed(lean_object* v_server_1092_, lean_object* v_data_1093_, lean_object* v___y_1094_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__1___boxed(lean_object* v_client_1120_, lean_object* v_data_1121_, lean_object* v___y_1122_){
 _start:
 {
-lean_object* v_res_1095_; 
-v_res_1095_ = l_Std_Http_Internal_instTransportServer___lam__1(v_server_1092_, v_data_1093_);
-return v_res_1095_;
+lean_object* v_res_1123_; 
+v_res_1123_ = l_Std_Http_Internal_instTransportClient___lam__1(v_client_1120_, v_data_1121_);
+return v_res_1123_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__2(lean_object* v_server_1096_, uint64_t v_x_1097_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__2(lean_object* v_client_1124_, uint64_t v_x_1125_){
 _start:
 {
-lean_object* v_clientToServer_1098_; lean_object* v___x_1099_; 
-v_clientToServer_1098_ = lean_ctor_get(v_server_1096_, 0);
-lean_inc_ref(v_clientToServer_1098_);
-lean_dec_ref(v_server_1096_);
-v___x_1099_ = l_Std_CloseableChannel_recvSelector___redArg(v_clientToServer_1098_);
-return v___x_1099_;
+lean_object* v_serverToClient_1126_; lean_object* v___x_1127_; 
+v_serverToClient_1126_ = lean_ctor_get(v_client_1124_, 1);
+lean_inc_ref(v_serverToClient_1126_);
+lean_dec_ref(v_client_1124_);
+v___x_1127_ = l_Std_CloseableChannel_recvSelector___redArg(v_serverToClient_1126_);
+return v___x_1127_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__2___boxed(lean_object* v_server_1100_, lean_object* v_x_1101_){
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__2___boxed(lean_object* v_client_1128_, lean_object* v_x_1129_){
 _start:
 {
-uint64_t v_x_176__boxed_1102_; lean_object* v_res_1103_; 
-v_x_176__boxed_1102_ = lean_unbox_uint64(v_x_1101_);
-lean_dec_ref(v_x_1101_);
-v_res_1103_ = l_Std_Http_Internal_instTransportServer___lam__2(v_server_1100_, v_x_176__boxed_1102_);
-return v_res_1103_;
+uint64_t v_x_176__boxed_1130_; lean_object* v_res_1131_; 
+v_x_176__boxed_1130_ = lean_unbox_uint64(v_x_1129_);
+lean_dec_ref(v_x_1129_);
+v_res_1131_ = l_Std_Http_Internal_instTransportClient___lam__2(v_client_1128_, v_x_176__boxed_1130_);
+return v_res_1131_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__3(lean_object* v_x_1137_){
+_start:
+{
+lean_object* v___x_1139_; 
+v___x_1139_ = ((lean_object*)(l_Std_Http_Internal_instTransportClient___lam__3___closed__1));
+return v___x_1139_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportClient___lam__3___boxed(lean_object* v_x_1140_, lean_object* v___y_1141_){
+_start:
+{
+lean_object* v_res_1142_; 
+v_res_1142_ = l_Std_Http_Internal_instTransportClient___lam__3(v_x_1140_);
+lean_dec_ref(v_x_1140_);
+return v_res_1142_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__0(lean_object* v_server_1155_, uint64_t v_expect_1156_){
+_start:
+{
+lean_object* v_clientToServer_1158_; lean_object* v___x_1159_; lean_object* v___x_1160_; lean_object* v___x_1161_; 
+v_clientToServer_1158_ = lean_ctor_get(v_server_1155_, 0);
+lean_inc_ref(v_clientToServer_1158_);
+lean_dec_ref(v_server_1155_);
+v___x_1159_ = lean_box_uint64(v_expect_1156_);
+v___x_1160_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1160_, 0, v___x_1159_);
+v___x_1161_ = l_Std_Http_Internal_Mock_recvJoined(v_clientToServer_1158_, v___x_1160_);
+return v___x_1161_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__0___boxed(lean_object* v_server_1162_, lean_object* v_expect_1163_, lean_object* v___y_1164_){
+_start:
+{
+uint64_t v_expect_boxed_1165_; lean_object* v_res_1166_; 
+v_expect_boxed_1165_ = lean_unbox_uint64(v_expect_1163_);
+lean_dec_ref(v_expect_1163_);
+v_res_1166_ = l_Std_Http_Internal_instTransportServer___lam__0(v_server_1162_, v_expect_boxed_1165_);
+return v_res_1166_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__1(lean_object* v_server_1167_, lean_object* v_data_1168_){
+_start:
+{
+lean_object* v_serverToClient_1170_; lean_object* v___x_1171_; 
+v_serverToClient_1170_ = lean_ctor_get(v_server_1167_, 1);
+lean_inc_ref(v_serverToClient_1170_);
+lean_dec_ref(v_server_1167_);
+v___x_1171_ = l_Std_Http_Internal_Mock_sendAll(v_serverToClient_1170_, v_data_1168_);
+return v___x_1171_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__1___boxed(lean_object* v_server_1172_, lean_object* v_data_1173_, lean_object* v___y_1174_){
+_start:
+{
+lean_object* v_res_1175_; 
+v_res_1175_ = l_Std_Http_Internal_instTransportServer___lam__1(v_server_1172_, v_data_1173_);
+return v_res_1175_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__2(lean_object* v_server_1176_, uint64_t v_x_1177_){
+_start:
+{
+lean_object* v_clientToServer_1178_; lean_object* v___x_1179_; 
+v_clientToServer_1178_ = lean_ctor_get(v_server_1176_, 0);
+lean_inc_ref(v_clientToServer_1178_);
+lean_dec_ref(v_server_1176_);
+v___x_1179_ = l_Std_CloseableChannel_recvSelector___redArg(v_clientToServer_1178_);
+return v___x_1179_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Http_Internal_instTransportServer___lam__2___boxed(lean_object* v_server_1180_, lean_object* v_x_1181_){
+_start:
+{
+uint64_t v_x_176__boxed_1182_; lean_object* v_res_1183_; 
+v_x_176__boxed_1182_ = lean_unbox_uint64(v_x_1181_);
+lean_dec_ref(v_x_1181_);
+v_res_1183_ = l_Std_Http_Internal_instTransportServer___lam__2(v_server_1180_, v_x_176__boxed_1182_);
+return v_res_1183_;
 }
 }
 lean_object* runtime_initialize_Std_Http_Protocol_H1(uint8_t builtin);

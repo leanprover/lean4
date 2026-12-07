@@ -524,7 +524,7 @@ lean_object* v___x_88_; lean_object* v___x_89_; uint8_t v___x_90_; lean_object* 
 v___x_88_ = lean_io_promise_result_opt(v_a_84_);
 lean_dec(v_a_84_);
 v___x_89_ = lean_unsigned_to_nat(0u);
-v___x_90_ = 0;
+v___x_90_ = 1;
 v___x_91_ = lean_task_map(v___f_82_, v___x_88_, v___x_89_, v___x_90_);
 if (v_isShared_87_ == 0)
 {
@@ -1729,7 +1729,7 @@ lean_object* v___x_420_; lean_object* v___x_421_; uint8_t v___x_422_; lean_objec
 v___x_420_ = lean_io_promise_result_opt(v_a_416_);
 lean_dec(v_a_416_);
 v___x_421_ = lean_unsigned_to_nat(0u);
-v___x_422_ = 0;
+v___x_422_ = 1;
 v___x_423_ = lean_task_map(v___f_414_, v___x_420_, v___x_421_, v___x_422_);
 if (v_isShared_419_ == 0)
 {
@@ -2539,7 +2539,7 @@ lean_object* v___x_668_; lean_object* v___x_669_; uint8_t v___x_670_; lean_objec
 v___x_668_ = lean_io_promise_result_opt(v_a_664_);
 lean_dec(v_a_664_);
 v___x_669_ = lean_unsigned_to_nat(0u);
-v___x_670_ = 0;
+v___x_670_ = 1;
 v___x_671_ = lean_task_map(v___f_662_, v___x_668_, v___x_669_, v___x_670_);
 if (v_isShared_667_ == 0)
 {

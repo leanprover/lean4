@@ -28501,7 +28501,7 @@ _start:
 lean_object* v___x_9268_; lean_object* v___x_9269_; lean_object* v___x_9270_; lean_object* v___x_9271_; lean_object* v___x_9272_; lean_object* v___x_9273_; 
 v___x_9268_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_SimpTheorems_addSimpTheorem_spec__0___closed__2));
 v___x_9269_ = lean_unsigned_to_nat(23u);
-v___x_9270_ = lean_unsigned_to_nat(209u);
+v___x_9270_ = lean_unsigned_to_nat(211u);
 v___x_9271_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_SimpTheorems_addSimpTheorem_spec__0___closed__1));
 v___x_9272_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_SimpTheorems_addSimpTheorem_spec__0___closed__0));
 v___x_9273_ = l_mkPanicMessageWithDecl(v___x_9272_, v___x_9271_, v___x_9270_, v___x_9269_, v___x_9268_);

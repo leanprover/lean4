@@ -4445,7 +4445,7 @@ lean_dec_ref_known(v_a_1384_, 1);
 v___x_1395_ = lean_io_promise_result_opt(v_a_1394_);
 lean_dec(v_a_1394_);
 v___x_1396_ = lean_unsigned_to_nat(0u);
-v___x_1397_ = 0;
+v___x_1397_ = 1;
 v___x_1398_ = lean_task_map(v___f_1372_, v___x_1395_, v___x_1396_, v___x_1397_);
 v___x_1399_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_1399_, 0, v___x_1398_);

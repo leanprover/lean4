@@ -260,7 +260,7 @@ public partial def dumpExpr (e : Expr) : M Nat := do
 public partial def dumpConstant (c : Name) : M Unit := do
   let some declar := (← read).env.find? c
     | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
-  if (declar.isUnsafe && !(← get).exportUnsafe) || (← get).visitedConstants.contains c then
+  if ((declar.isUnsafe || declar.isPartial) && !(← get).exportUnsafe) || (← get).visitedConstants.contains c then
     return
   modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
   match declar with
@@ -383,8 +383,12 @@ public partial def dumpConstant (c : Name) : M Unit := do
           ("ctors", ← dumpNames indVal.ctors),
           ("numNested", indVal.numNested),
           ("isRec", indVal.isRec),
-          ("isReflexive", indVal.isReflexive),
           ("isUnsafe", indVal.isUnsafe),
+          ("isImpredicative", indVal.isImpredicative),
+          ("isK", indVal.isK),
+          ("hasProjections", indVal.hasProjections),
+          ("hasEta", indVal.hasEta),
+          ("hasLargeElim", indVal.hasLargeElim),
       ]
     let ctorValsJson ← ctorVals.mapM <| fun ctorVal => do
       pure <| Json.mkObj [
@@ -471,7 +475,7 @@ Each constant is dumped with its dependencies, so the export is closed under the
 public def dumpEnv
     (env : Environment) (constants? : Option (List Name) := none) (cliOptions : List String := [])
 : IO Unit :=
-  let constants := constants?.getD (env.constants.toList.map Prod.fst |>.filter (!·.isInternal))
+  let constants := constants?.getD (env.constants.toList.map Prod.fst)
   M.run env do
     let _ ← initState env cliOptions
     dumpMetadata

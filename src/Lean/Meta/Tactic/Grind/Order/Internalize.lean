@@ -198,13 +198,17 @@ def mkNode (e : Expr) : OrderM NodeId := do
     return nodeId
   let nodeId : NodeId := (← getStruct).nodes.size
   trace[grind.order.internalize.term] "{e} ↦ #{nodeId}"
+  let isZero ← pure (isZeroNumeral e) <&&> isRing
   modifyStruct fun s => { s with
-    nodes   := s.nodes.push e
-    nodeMap := s.nodeMap.insert { expr := e } nodeId
-    sources := s.sources.push {}
-    targets := s.targets.push {}
-    proofs  := s.proofs.push {}
+    nodes      := s.nodes.push e
+    nodeMap    := s.nodeMap.insert { expr := e } nodeId
+    cnstrPeers := s.cnstrPeers.push []
+    sources    := s.sources.push {}
+    targets    := s.targets.push {}
+    proofs     := s.proofs.push {}
   }
+  if isZero && (← getStruct).zero?.isNone then
+    modifyStruct fun s => { s with zero? := some nodeId, fixed := s.fixed.insert 0 [nodeId] }
   setStructId e
   /-
   **Note**: not all node expressions have been internalized because this solver
@@ -216,6 +220,10 @@ def mkNode (e : Expr) : OrderM NodeId := do
     orderExt.markTerm e'
   return nodeId
 where
+  isZeroNumeral (e : Expr) : Bool :=
+    match_expr e with
+    | OfNat.ofNat _ n _ => n.rawNatLit? == some 0
+    | _ => false
   getOriginal? (e : Expr) : OrderM (Option Expr) := do
     if let some (e', _) := (← get').termMapInv.find? { expr := e } then
       return some e'
@@ -261,19 +269,23 @@ def internalizeCnstr (e : Expr) (kind : CnstrKind) (lhs rhs : Expr) : OrderM Uni
     return ()
   if let some k ← getDist? u v then
     if k ≤ k' then
-      propagateEqTrue c e u v k k'
+      propagateEqTrue c e u v k'
       return ()
   if let some k ← getDist? v u then
     if (k + k').isNeg then
-      propagateEqFalse c e v u k k'
+      propagateEqFalse c e v u k'
       return ()
   setStructId e
-  modifyStruct fun s => { s with
-    cnstrs   := s.cnstrs.insert { expr := e } c
-    cnstrsOf :=
-      let cs := if let some cs := s.cnstrsOf.find? (u, v) then (c, e) :: cs else [(c, e)]
-      s.cnstrsOf.insert (u, v) cs
-  }
+  modifyStruct fun s =>
+    let cs? := s.cnstrsOf.find? (u, v)
+    let cnstrPeers := if cs?.isSome || s.cnstrsOf.contains (v, u) then
+      s.cnstrPeers
+    else
+      s.cnstrPeers.modify u (v :: ·) |>.modify v (u :: ·)
+    { s with
+      cnstrs   := s.cnstrs.insert { expr := e } c
+      cnstrsOf := s.cnstrsOf.insert (u, v) ((c, e) :: cs?.getD [])
+      cnstrPeers }
 
 /--
 Normalization result. A nested term `e` is normalized as `a + k` and

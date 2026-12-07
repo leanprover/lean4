@@ -42,8 +42,8 @@ jobs:
       CXX: c++
       MACOSX_DEPLOYMENT_TARGET: 11.0
       # OpenSSL built from source on Intel macOS; sync with `opensslForDist` in flake.nix
-      OPENSSL_SRC_VERSION: 4.1.0
-      OPENSSL_SRC_SHA256: 50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd
+      OPENSSL_SRC_VERSION: 4.1.1
+      OPENSSL_SRC_SHA256: cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62
       # libuv built from source on Intel macOS; sync with `libuvPinned` in flake.nix
       LIBUV_SRC_VERSION: 1.53.0
       LIBUV_SRC_SHA256: 21425fa398be98b51181a1885df31428092d5435c4373a396351e427322e5f1b
@@ -157,6 +157,19 @@ jobs:
           git fetch --depth=${{ matrix.lake-cache && '10' || '1' }} origin ${{ github.sha }}
           git checkout FETCH_HEAD flake.nix flake.lock script/prepare-* tests/elab/importStructure.lean
         if: github.event_name == 'pull_request'
+      - name: Build libuv with TSan
+        # An uninstrumented libuv closes its file descriptors behind TSan's back, so TSan reports
+        # races between unrelated uses of a reused descriptor.
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o libuv.tar.gz "https://dist.libuv.org/dist/v$LIBUV_SRC_VERSION/libuv-v$LIBUV_SRC_VERSION-dist.tar.gz"
+          echo "$LIBUV_SRC_SHA256  libuv.tar.gz" | sha256sum -c
+          tar xf libuv.tar.gz
+          cd "libuv-$LIBUV_SRC_VERSION"
+          ./configure --prefix="$RUNNER_TEMP/libuv-tsan" --disable-shared --enable-static --with-pic CFLAGS="-O2 -g -fsanitize=thread"
+          make -j"$(nproc)"
+          make install
+        if: matrix.libuv-tsan
       # (needs to be after "Checkout" so files don't get overridden)
       - name: Setup emsdk
         uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
@@ -210,6 +223,10 @@ jobs:
             # Replace the system-wide cache with a job-level one to avoid ingesting mismatched
             # oleans from other builds on self-hosted runners.
             echo "LAKE_CACHE_DIR=" >> "$GITHUB_ENV"
+          fi
+          if [[ '${{ matrix.libuv-tsan }}' == true ]]; then
+            # stage0 is not built with TSan, so it keeps the usual libuv
+            OPTIONS+=(-DLIBUV_LIB="$RUNNER_TEMP/libuv-tsan/lib/libuv.a" -DLIBUV_INCLUDE_DIR="$RUNNER_TEMP/libuv-tsan/include")
           fi
           if [[ -n '${{ matrix.cross_target }}' ]]; then
             # used by `prepare-llvm`
@@ -329,7 +346,8 @@ jobs:
         if: matrix.release && !matrix.wasm
         run: |
           elan --version  # fails step if not found
-          make -C build/$TARGET_STAGE lean4lean con-leche
+          # lean4lean: disabled until caught up with the kernel renovation
+          make -C build/$TARGET_STAGE con-leche
       - name: Build lean-beam
         if: (matrix.release || matrix.lean-beam) && !matrix.wasm && runner.os != 'Windows'
         run: |
@@ -352,7 +370,8 @@ jobs:
             unset CC CXX
           fi
           cargo --version  # fails step if not found
-          make -C build/$TARGET_STAGE nanoda con-ron
+          # nanoda: disabled until caught up with the kernel renovation
+          make -C build/$TARGET_STAGE con-ron
       - name: Install
         run: |
           make -C build/$TARGET_STAGE install

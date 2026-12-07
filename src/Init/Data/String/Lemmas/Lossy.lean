@@ -201,13 +201,13 @@ public theorem fromUTF8Lossy_surrogate_append {x y : UInt8} {b : ByteArray}
     String.fromUTF8Lossy ([0xed, x, y].toByteArray ++ b) =
       String.singleton '\ufffd' ++ String.fromUTF8Lossy b := by
   apply fromUTF8Lossy_append_of_utf8DecodeChar?_eq_none (by simp) _ _ hb
-  · rw [utf8DecodeChar?_eq_assemble₃ (by simp) (by simp [ByteArray.utf8DecodeChar?.parseFirstByte])]
+  · rw [utf8DecodeChar?_eq_assemble₃ (by simp) (by simp [ByteArray.Internal.parseFirstByte])]
     clear hb
     simp only [List.size_toByteArray, List.length_cons, List.length_nil, Nat.zero_add,
       Nat.reduceAdd, Nat.zero_lt_succ, ByteArray.getElem_append_left, List.getElem_toByteArray,
       List.getElem_cons_zero, Nat.reduceLT, List.getElem_cons_succ, Nat.lt_add_one]
     suffices ∀ (x' : Nat), x' < 32 → ∀ (y' : Nat), y' < 64 →
-        ByteArray.utf8DecodeChar?.assemble₃ 237 (UInt8.ofNat (160 + x')) (UInt8.ofNat (128 + y')) = none by
+        ByteArray.Internal.assemble₃ 237 (UInt8.ofNat (160 + x')) (UInt8.ofNat (128 + y')) = none by
       simp only [UInt8.le_iff_toNat_le, UInt8.reduceToNat, UInt8.lt_iff_toNat_lt] at hx hy
       have hx' : UInt8.ofNat (160 + (x.toNat - 160)) = x := by simp [← UInt8.toNat_inj]; omega
       have hy' : UInt8.ofNat (128 + (y.toNat - 128)) = y := by simp [← UInt8.toNat_inj]; omega

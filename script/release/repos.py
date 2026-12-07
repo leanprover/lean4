@@ -64,15 +64,17 @@ LEAN4_API_DOCS = ReleaseRepo(github=("leanprover", "lean4-api-docs"))
 
 
 # Some rc1 bump PRs are created with changes from this repo.
+#
+# After all repos have been updated for a `v4.X.0-rc1` release, subrepos in its
+# `repos.toml` whose `target_rev` is `bump/v4.X.0` should be updated to point to
+# `bump/v4.X+1.0` instead.
 DOWNSTREAM_LEAN4 = ReleaseRepo(github=("leanprover", "downstream-lean4"))
 # Don't register this repo!
 
 
 # To create a new release, open a PR into `main`. In it, bump the toolchain.
 #
-# For `v4.X.0-rc1` releases, use the existing `bump/v4.X.0` branch. To get the
-# latest nightly fixes, you may need to merge the latest
-# `bump/nightly-YYYY-MM-DD` PRs, or merge `nightly-testing` directly. After
+# For `v4.X.0-rc1` releases, use the existing `bump/v4.X.0` branch. After
 # merging the PR, create a new `bump/v4.X+1.0` branch off of `main`.
 #
 # For other releases, create a new branch off of `main` and use it for the PR.
@@ -341,13 +343,14 @@ _register(REFERENCE_MANUAL)
 
 
 # To create a new release, open a PR into `main`. In it, bump the toolchain and
-# all dependencies. Also bump the toolchain and dependencies in `examples/hero`.
+# all dependencies. Also bump the toolchain and dependencies in `examples/hero`,
+# including the mathlib rev.
 # Finally, run `scripts/update.sh`. For `v4.X.0-rc1` releases, you may need to
 # merge `nightly-testing` into the PR.
 LEAN_FRO_ORG = ReleaseRepo(
     github=("leanprover", "lean-fro.org"),
     rc1_pr_base="default",
-    strong_deps=[VERSO, VERSO_WEB_COMPONENTS],
+    strong_deps=[VERSO, VERSO_WEB_COMPONENTS, MATHLIB4],
 )
 _register(LEAN_FRO_ORG)
 

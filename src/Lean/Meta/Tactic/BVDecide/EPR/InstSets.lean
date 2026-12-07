@@ -7,7 +7,6 @@ module
 prelude
 public import Lean.Meta.Tactic.BVDecide.EPR.Basic
 import Lean.Data.UnionFind
-import Lean.Util.ForEachExprWhere
 import Std.Tactic.BVDecide.EPR.BitVec
 import Init.Data.Range.Polymorphic.Iterators
 import Init.Data.Range.Polymorphic.Nat
@@ -72,6 +71,17 @@ public def toBvPredApp? (e : Expr) : Option (Expr × Array Expr) := do
   return (args[4 * arity]!, args[(4 * arity + 1)...*].toArray)
 
 /--
+If `e` is a full application of `toBvFunₙ` return the original function and the `BitVec` arguments it
+is applied to.
+-/
+public def toBvFunApp? (e : Expr) : Option (Expr × Array Expr) := do
+  let .const name _ := e.getAppFn | none
+  let arity ← toBvFunArity[name]?
+  guard <| e.getAppNumArgs == 5 * arity + 4
+  let args := e.getAppArgs
+  return (args[4 * arity + 3]!, args[(4 * arity + 4)...*].toArray)
+
+/--
 The information associated with a frozen class of the instantiation set analysis.
 -/
 public structure InstClass where
@@ -120,8 +130,7 @@ public structure InstSets where
   -/
   varRoots : Array (Array Nat) := #[]
   /--
-  For each `(p, i)` that has a quantified variable at argument `i` of `p` the eqc root of `A_p_i`.
-  Exactly these positions require a projection.
+  For each `(f, i)` the eqc root of `A_f_i`.
   -/
   posRoot : Std.HashMap (Expr × Nat) Nat := {}
   deriving Inhabited
@@ -146,7 +155,7 @@ structure Builder where
   -/
   posClasses : Std.HashMap (Expr × Nat) Nat := {}
   /--
-  Ground terms `t` inserted into `S_x`.
+  Pairs `(eqc, t)` that indicate a ground term `t` being inserted into equivalence class `eqc`.
   -/
   inserts : Array (Nat × Expr) := #[]
   /--
@@ -183,12 +192,39 @@ def freshClass (sort : SortId) : BuildM Nat :=
 def union (lhs rhs : Nat) : BuildM Unit :=
   modify fun s => { s with uf := s.uf.union! lhs rhs }
 
-def posClass (pred : Expr) (idx : Nat) (sort : SortId) : BuildM Nat := do
-  if let some cls := (← get).posClasses[(pred, idx)]? then
+def posClass (f : Expr) (idx : Nat) (sort : SortId) : BuildM Nat := do
+  if let some cls := (← get).posClasses[(f, idx)]? then
     return cls
   let cls ← freshClass sort
-  modify fun s => { s with posClasses := s.posClasses.insert (pred, idx) cls }
+  modify fun s => { s with posClasses := s.posClasses.insert (f, idx) cls }
   return cls
+
+def isGround (e : Expr) (varMap : Std.HashMap Expr Nat) : Bool :=
+  !e.hasAnyFVar (varMap.contains <| mkFVar ·)
+
+mutual
+
+partial def analyzeArg (arg : Expr) (argSort : SortId) (posEqc : Nat)
+    (varMap : Std.HashMap Expr Nat) : BuildM Unit := do
+  if let some x := varMap[arg]? then
+    union x posEqc
+  else
+    if isGround arg varMap then
+      assert! isIntroduced (← read).introduced argSort arg
+      modify fun s => { s with inserts := s.inserts.push (posEqc, arg)}
+    analyzeTerm arg varMap
+
+partial def analyzeTerm (term : Expr) (varMap : Std.HashMap Expr Nat)  :
+    BuildM Unit := do
+  let some (func, args) := toBvFunApp? term | return ()
+  let some info := (← read).problem.funInfo[func]? | return ()
+  for h : idx in 0...args.size do
+    let arg := args[idx]
+    let argSort := info.argumentSorts[idx]!
+    let posEqc ← posClass func idx argSort
+    analyzeArg arg argSort posEqc varMap
+
+end
 
 def analyzeAtom (varMap : Std.HashMap Expr Nat) (atom : Expr) (pol : Bool) :
     BuildM Unit := do
@@ -202,18 +238,24 @@ def analyzeAtom (varMap : Std.HashMap Expr Nat) (atom : Expr) (pol : Bool) :
         union x y
     | some x, none | none, some x =>
       let t := if varMap.contains lhs then rhs else lhs
-      assert! isIntroduced (← read).introduced (← get).classSorts[x]! t
-      if pol then
-        modify fun s => { s with exceptions := s.exceptions.push (x, t), full := s.full.push x }
-      else
-        modify fun s => { s with inserts := s.inserts.push (x, t) }
-    | none, none => return ()
+      if isGround t varMap then
+        assert! isIntroduced (← read).introduced (← get).classSorts[x]! t
+        if pol then
+          modify fun s => { s with exceptions := s.exceptions.push (x, t), full := s.full.push x }
+        else
+          modify fun s => { s with inserts := s.inserts.push (x, t) }
+      analyzeTerm t varMap
+    | none, none =>
+      analyzeTerm lhs varMap
+      analyzeTerm rhs varMap
   | _ =>
     let some (pred, args) := toBvPredApp? atom | return ()
     let some info := (← read).problem.predInfo[pred]? | return ()
     for h : idx in 0...args.size do
-      let some x := varMap[args[idx]]? | continue
-      union x (← posClass pred idx info.argumentSorts[idx]!)
+      let arg := args[idx]
+      let argSort := info.argumentSorts[idx]!
+      let posEqc ← posClass pred idx argSort
+      analyzeArg arg argSort posEqc varMap
 
 def analyzeQuantifiedFact (fact : BvQuantifiedFact) : BuildM Unit := do
   let vars ← fact.boundSorts.mapM freshClass
@@ -260,36 +302,53 @@ one of its `introduced` elements.
 -/
 public def build (problem : EprBvProblem) (introduced : Std.HashMap SortId IntroducedElements) :
     MetaM InstSets := do
-  go |>.run { problem, introduced} |>.run' {}
+  go |>.run { problem, introduced } |>.run' {}
 where
   go : BuildM InstSets := do
     problem.quantifiedFacts.forM analyzeQuantifiedFact
     freeze
 
-def addGroundApp (introduced : Std.HashMap SortId IntroducedElements) (sets : InstSets)
-    (app : Expr) : InstSets := Id.run do
-  let some (pred, args) := toBvPredApp? app | return sets
-  let mut sets := sets
-  for h : idx in 0...args.size do
-    let some root := sets.posRoot[(pred, idx)]? | continue
-    let some sort := sets.classes[root]?.map (·.sort) | continue
-    assert! isIntroduced introduced sort args[idx]
-    sets := { sets with classes := sets.classes.modify root (·.insertTerm args[idx]) }
-  return sets
+structure GroundState where
+  visited : Std.HashSet Expr := {}
+  sets : InstSets
+
+abbrev GroundM := StateRefT GroundState MetaM
 
 /--
-Add the arguments of all ground predicate applications in `e` that are `BitVec` encodings of
-`introduced` elements to the instantiation sets.
+Add the arguments of all ground applications of predicates and functions in `e`, which are `BitVec`
+encodings of `introduced` elements, to the instantiation sets of their positions.
 -/
-public def addGround (sets : InstSets) (introduced : Std.HashMap SortId IntroducedElements)
+public partial def addGround (sets : InstSets) (introduced : Std.HashMap SortId IntroducedElements)
     (e : Expr) : MetaM InstSets := do
-  -- Stopping at `toBvAux` skips the element lists of the sorts and the membership proofs.
-  let stop (e : Expr) := e.isAppOf ``toBvAux || (toBvPredAppArity? e).isSome
-  let go : StateRefT InstSets MetaM Unit :=
-    e.forEachWhere (stopWhenVisited := true) stop fun app =>
-      modify (addGroundApp introduced · app)
-  let ((), sets) ← go.run sets
+  let (_, { sets, .. }) ← go e |>.run { sets }
   return sets
+where
+  go (e : Expr) : GroundM Unit := do
+    if (← get).visited.contains e then return
+    modify fun s => { s with visited := s.visited.insert e }
+    if let some (f, args) := toBvPredApp? e <|> toBvFunApp? e then
+      for h : idx in 0...args.size do
+        let arg := args[idx]
+        addArg f idx arg
+        go arg
+    else if e.isAppOf ``toBvAux then
+      -- Fast path to avoid visiting subterms of a constant as all constants are introduced anyway.
+      return
+    else
+      match e with
+      | .app .. => e.withApp fun f args => do go f; args.forM go
+      | .forallE _ d b _ | .lam _ d b _ => go d; go b
+      | .letE _ t v b _ => go t; go v; go b
+      | .mdata _ b | .proj _ _ b => go b
+      | _ => return
+
+  addArg (f : Expr) (idx : Nat) (arg : Expr) : GroundM Unit := do
+    let sets := (← get).sets
+    let some root := sets.posRoot[(f, idx)]? | return
+    let some sort := sets.classes[root]?.map (·.sort) | return
+    assert! isIntroduced introduced sort arg
+    let sets := { sets with classes := sets.classes.modify root (·.insertTerm arg) }
+    modify fun s => { s with sets }
 
 /--
 The trace functions take `display`, which maps the `BitVec` encoding of a ground term of a sort to

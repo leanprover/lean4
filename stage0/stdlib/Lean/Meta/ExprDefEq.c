@@ -206,7 +206,7 @@ lean_object* l_Lean_Expr_constLevels_x21(lean_object*);
 lean_object* l_Array_append___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_reduceRec___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_RecursorVal_getMajorInduct(lean_object*);
-uint8_t l_Lean_isNonRecStructure(lean_object*, lean_object*);
+uint8_t l_Lean_hasEta(lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isLambda(lean_object*);
 lean_object* l_Lean_Meta_whnfD(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_mkBVar(lean_object*);
@@ -579,7 +579,7 @@ static lean_once_cell_t l_Lean_Meta_checkpointDefEq___at___00__private_Lean_Meta
 static lean_object* l_Lean_Meta_checkpointDefEq___at___00__private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go_spec__3___closed__1;
 LEAN_EXPORT lean_object* l_Lean_Meta_checkpointDefEq___at___00__private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go_spec__3(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_checkpointDefEq___at___00__private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go_spec__3___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_string_object l___private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 32, .m_capacity = 32, .m_length = 31, .m_data = "failed, type is not a structure"};
+static const lean_string_object l___private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 41, .m_capacity = 41, .m_length = 40, .m_data = "failed, type is not a structure with eta"};
 static const lean_object* l___private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go___closed__0 = (const lean_object*)&l___private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go___closed__0_value;
 static lean_once_cell_t l___private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l___private_Lean_Meta_ExprDefEq_0__Lean_Meta_isDefEqEtaStruct_go___closed__1;
@@ -4957,7 +4957,7 @@ lean_inc_ref(v_env_1172_);
 lean_dec(v___x_1171_);
 v_induct_1173_ = lean_ctor_get(v_ctorVal_1164_, 1);
 lean_inc(v_induct_1173_);
-v___x_1174_ = l_Lean_isNonRecStructure(v_env_1172_, v_induct_1173_);
+v___x_1174_ = l_Lean_hasEta(v_env_1172_, v_induct_1173_);
 if (v___x_1174_ == 0)
 {
 lean_object* v_toCold_1175_; lean_object* v_options_1176_; uint8_t v_hasTrace_1177_; 
@@ -6721,7 +6721,7 @@ lean_inc_ref(v_env_1903_);
 lean_dec(v___x_1849_);
 lean_inc_ref(v_val_1845_);
 v___x_1904_ = l_Lean_RecursorVal_getMajorInduct(v_val_1845_);
-v___x_1905_ = l_Lean_isNonRecStructure(v_env_1903_, v___x_1904_);
+v___x_1905_ = l_Lean_hasEta(v_env_1903_, v___x_1904_);
 if (v___x_1905_ == 0)
 {
 lean_object* v___x_1906_; lean_object* v___x_1908_; 

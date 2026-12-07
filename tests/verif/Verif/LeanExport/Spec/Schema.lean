@@ -270,7 +270,7 @@ def indTypeFields : Key → Option (Field IndTypeRec)
   | .kAll => some (.of 1 Json.natList? fun a r => { r with all := a })
   | .kCtors => some (.of 2 Json.natList? fun cs r => { r with ctors := cs })
   | .kIsRec => some (.of 4 Json.bool? fun b r => { r with isRec := b })
-  | .kIsReflexive => some (.of 8 Json.bool? fun b r => { r with isReflexive := b })
+  | .kIsImpredicative => some (.of 8 Json.bool? fun b r => { r with isImpredicative := b })
   | .kIsUnsafe => some (.of 16 Json.bool? fun b r => { r with isUnsafe := b })
   | .kLevelParams => some (.of 32 Json.natList? fun ls r => { r with cv.levelParams := ls })
   | .kName => some (.of 64 Json.nat? fun n r => { r with cv.name := n })
@@ -278,10 +278,15 @@ def indTypeFields : Key → Option (Field IndTypeRec)
   | .kNumNested => some (.of 256 Json.nat? fun n r => { r with numNested := n })
   | .kNumParams => some (.of 512 Json.nat? fun n r => { r with numParams := n })
   | .kType => some (.of 1024 Json.nat? fun t r => { r with cv.type := t })
+  | .kIsK => some (.of 2048 Json.bool? fun b r => { r with isK := b })
+  | .kHasProjections => some (.of 4096 Json.bool? fun b r => { r with hasProjections := b })
+  | .kHasEta => some (.of 8192 Json.bool? fun b r => { r with hasEta := b })
+  | .kHasLargeElim => some (.of 16384 Json.bool? fun b r => { r with hasLargeElim := b })
   | _ => none
 
 def decodeIndType : Json → Except DecodeErr IndTypeRec :=
-  decodeObject indTypeFields 2047 ⟨⟨0, [], 0⟩, [], false, false, false, 0, 0, 0, []⟩ id
+  decodeObject indTypeFields 32767
+    ⟨⟨0, [], 0⟩, [], false, false, 0, 0, 0, [], false, false, false, false, false⟩ id
 
 /-- A constructor. -/
 def indCtorFields : Key → Option (Field IndCtorRec)

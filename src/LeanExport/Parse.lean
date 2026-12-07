@@ -148,7 +148,11 @@ def addInductType (r : IndTypeRec) : M Unit := do
     numNested := r.numNested
     isRec := r.isRec
     isUnsafe := r.isUnsafe
-    isReflexive := r.isReflexive
+    isImpredicative := r.isImpredicative
+    isK := r.isK
+    hasProjections := r.hasProjections
+    hasEta := r.hasEta
+    hasLargeElim := r.hasLargeElim
   }
 
 def addInductCtor (r : IndCtorRec) : M Unit := do

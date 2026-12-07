@@ -3284,8 +3284,8 @@ goto v___jp_907_;
 else
 {
 lean_object* v___x_1005_; 
-lean_dec(v_pre_953_);
 lean_dec_ref_known(v_declName_952_, 2);
+lean_dec(v_pre_953_);
 lean_dec_ref_known(v_binderType_946_, 2);
 lean_dec_ref(v_body_947_);
 lean_del_object(v___x_941_);

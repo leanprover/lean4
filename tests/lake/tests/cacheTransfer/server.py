@@ -23,9 +23,13 @@ a test picks one by pointing an endpoint at it (e.g. `.../corrupt/a0`):
             serve normally, so that a retry succeeds
   badcount  Reservoir artifact URL lookup returns too few URLs
   apierror  Reservoir requests return an API error object
+  token     reject (as `deny`) an upload without the session token `mock-token`
+            in a signed `x-amz-security-token` header
 
 A fault that does not apply to a request kind (e.g. `badcount` on a `GET`)
-behaves as `ok`. Each request is logged to stdout as `<method> <path> -> <status>`.
+behaves as `ok`. As in S3, a `PUT` with `If-None-Match: *` of an object that is
+already in the store fails with 412 and leaves the object unchanged. Each request
+is logged to stdout as `<method> <path> -> <status>`.
 
 This is Python rather than `Std.Http` because `truncate` and `reset` are
 transport-level faults: a body cut short of its declared `Content-Length` and a
@@ -53,6 +57,9 @@ DENY_BODY = (
 
 STORE = "."
 
+# The session token that the `token` fault mode requires on uploads
+SESSION_TOKEN = "mock-token"
+
 # Paths the per-path stateful fault modes (`flaky*`) have already seen.
 # Guarded by a lock: the threading server handles requests concurrently.
 SEEN_PATHS = set()
@@ -72,6 +79,7 @@ class Mode(StrEnum):
     FLAKY_CORRUPT = "flakycorrupt"
     BAD_COUNT = "badcount"
     API_ERROR = "apierror"
+    TOKEN = "token"
 
 
 def content_type(path):
@@ -135,6 +143,15 @@ class Handler(BaseHTTPRequestHandler):
         # importantly, does not create its output file.
         self.close_connection = True
         self.log("reset")
+
+    def has_signed_token(self):
+        """Whether the request has the session token and its signature covers it."""
+        auth = self.headers.get("Authorization", "")
+        signed = auth.partition("SignedHeaders=")[2].split(",")[0].split(";")
+        return (
+            self.headers.get("x-amz-security-token") == SESSION_TOKEN
+            and "x-amz-security-token" in signed
+        )
 
     def first_request(self):
         """Whether this is the first request for this path (fault mode included)."""
@@ -254,10 +271,13 @@ class Handler(BaseHTTPRequestHandler):
             self.not_found("no fault mode in path: %s" % self.path)
         elif mode == Mode.RESET or (mode == Mode.FLAKY and self.first_request()):
             self.reset()
-        elif mode == Mode.DENY:
+        elif mode == Mode.DENY or (mode == Mode.TOKEN and not self.has_signed_token()):
             self.deny()
         else:
             path = os.path.join(STORE, *parts)
+            if self.headers.get("If-None-Match") == "*" and os.path.exists(path):
+                self.respond(412, b"", "application/xml")
+                return
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "wb") as f:
                 f.write(body)

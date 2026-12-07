@@ -190,12 +190,16 @@ structure IndTypeRec where
   cv : CVRec
   ctors : List Nat
   isRec : Bool
-  isReflexive : Bool
   isUnsafe : Bool
   numIndices : Nat
   numNested : Nat
   numParams : Nat
   all : List Nat
+  isImpredicative : Bool
+  isK : Bool
+  hasProjections : Bool
+  hasEta : Bool
+  hasLargeElim : Bool
 
 /-- One member of an inductive block's `ctors`. -/
 structure IndCtorRec where
@@ -265,6 +269,9 @@ inductive Key where
   | kExpr
   | kFn
   | kForallE
+  | kHasEta
+  | kHasLargeElim
+  | kHasProjections
   | kHints
   | kI
   | kIdx
@@ -274,8 +281,9 @@ inductive Key where
   | kIn
   | kInduct
   | kInductive
+  | kIsImpredicative
+  | kIsK
   | kIsRec
-  | kIsReflexive
   | kIsUnsafe
   | kK
   | kKind
@@ -324,10 +332,13 @@ def keyTable : List (String × Key) :=
   [("all", .kAll), ("app", .kApp), ("arg", .kArg), ("axiom", .kAxiom),
    ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar),
    ("cidx", .kCidx), ("const", .kConst), ("ctor", .kCtor), ("ctors", .kCtors),
-   ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE), ("hints", .kHints),
+   ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE),
+   ("hasEta", .kHasEta), ("hasLargeElim", .kHasLargeElim), ("hasProjections", .kHasProjections),
+   ("hints", .kHints),
    ("i", .kI), ("idx", .kIdx), ("ie", .kIe), ("il", .kIl), ("imax", .kImax),
    ("in", .kIn), ("induct", .kInduct), ("inductive", .kInductive),
-   ("isRec", .kIsRec), ("isReflexive", .kIsReflexive), ("isUnsafe", .kIsUnsafe),
+   ("isImpredicative", .kIsImpredicative), ("isK", .kIsK), ("isRec", .kIsRec),
+   ("isUnsafe", .kIsUnsafe),
    ("k", .kK), ("kind", .kKind), ("lam", .kLam), ("letE", .kLetE),
    ("levelParams", .kLevelParams), ("max", .kMax), ("mdata", .kMdata), ("meta", .kMeta),
    ("name", .kName), ("natVal", .kNatVal), ("nfields", .kNfields),

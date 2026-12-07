@@ -345,6 +345,8 @@ if(USE_GMP MATCHES "ON")
 endif()
 
 # LibUV
+set(LIBUV_LIB "" CACHE FILEPATH "Path to a libuv library to link instead of the one found by pkg-config")
+set(LIBUV_INCLUDE_DIR "" CACHE PATH "Directory containing uv.h for LIBUV_LIB")
 if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   # Only on WebAssembly we compile LibUV ourselves
   set(LIBUV_EMSCRIPTEN_FLAGS "${EMSCRIPTEN_SETTINGS}")
@@ -398,6 +400,9 @@ index 5e8e0166..f3b29134 100644
   )
   set(LIBUV_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/libuv/src/libuv/include")
   set(LIBUV_LDFLAGS "${CMAKE_BINARY_DIR}/libuv/src/libuv/libuv.a")
+elseif(LIBUV_LIB)
+  set(LIBUV_INCLUDE_DIRS "${LIBUV_INCLUDE_DIR}")
+  set(LIBUV_LDFLAGS "${LIBUV_LIB}")
 else()
   find_package(LibUV 1.0.0 REQUIRED)
 endif()
@@ -1094,7 +1099,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG b39985264357084714510fb740b6bb1bd41d1e67
+    GIT_TAG e93680820f518c341ef632aa456bd66fe421c8fc
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON
@@ -1132,7 +1137,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG 45af676e734c2abdf6d3178f86bdf945b701b963
+    GIT_TAG a2c1972733ddc4cd44365a83c7c2b2995e9c4a69
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked

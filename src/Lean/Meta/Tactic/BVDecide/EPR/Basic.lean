@@ -81,6 +81,20 @@ public structure PredInfo where
   deriving Inhabited
 
 /--
+Information about a particular function between sorts in a many-sorted EPR problem.
+-/
+public structure FunInfo where
+  /--
+  For each of the function's arguments the sort it belongs to.
+  -/
+  argumentSorts : Array SortId
+  /--
+  The sort of the function's result.
+  -/
+  resultSort : SortId
+  deriving Inhabited
+
+/--
 A quantified fact in a many-sorted EPR problem.
 -/
 public structure QuantifiedFact where
@@ -112,6 +126,10 @@ public structure EprProblem where
   -/
   predInfo : Std.HashMap Expr PredInfo := {}
   /--
+  Information about the functions participating in the problem.
+  -/
+  funInfo : Std.HashMap Expr FunInfo := {}
+  /--
   The ground facts participating in the problem.
   -/
   groundFacts : Array Normalize.Hyp := {}
@@ -123,9 +141,40 @@ public structure EprProblem where
   deriving Inhabited
 
 /--
-Information about a BitVec encoded sort in a many-sorted EPR problem.
+The `BitVec` encoding of a term of a sort.
 -/
-public structure BvSortInfo extends SortInfo where
+public structure EncodedTerm where
+  /--
+  The sort the term belongs to.
+  -/
+  sort : SortId
+  /--
+  The `BitVec` expression that encodes the term.
+  -/
+  bv : Expr
+  /--
+  A proof that `bv` decodes to the term: `toSort bv = term`.
+  -/
+  decodeProof : Expr
+  /--
+  A proof that `bv` is in the image of the encoding: `InImage bv`.
+  -/
+  imageProof : Expr
+  deriving Inhabited
+
+public structure BvUniverse where
+  /--
+  The Lean level type of the elements in this sort.
+  -/
+  type : Expr
+  /--
+  The Level `u` of `type : Type u`.
+  -/
+  level : Level
+  /--
+  The default element of the sort.
+  -/
+  default : Expr
   /--
   The chosen width for this sort.
   -/
@@ -139,7 +188,11 @@ public structure BvSortInfo extends SortInfo where
   -/
   toSort : Expr
   /--
-  A reified list of all elements.
+  The overall size of the sort.
+  -/
+  size : Nat
+  /--
+  All elements of the sort as a concatenation of the lists of `segments`.
   -/
   elemList : Expr
   /--
@@ -152,61 +205,185 @@ public structure BvSortInfo extends SortInfo where
   -/
   inImage : Expr
   /--
-  A proof that `elemList.length = card`.
+  A proof that `elemList.length = size`.
   -/
   elemListLength : Expr
+  deriving Inhabited
+
+/--
+A description of a segment of the elements of a sort.
+This can be "compiled" to a full `Segment` (see there for further details).
+-/
+public structure SegmentDescr where
   /--
-  A map from elements to membership proofs in elemList.
+  The list of sort elements in this segment.
   -/
-  elemListMemProofs : Std.HashMap Expr Expr
+  list : Expr
+  /--
+  The length of `list`.
+  -/
+  length : Nat
+  /--
+  A proof that `List.length list = toExpr length`
+  -/
+  lengthProof : Expr
+  /--
+  The head symbols of this `SegmentDescr` used `BvSortInfo`'s segment index.
+  -/
+  heads : Array Expr
+  /--
+  Given an expression `e` that is guaranteed to be a part of this segment returns a proof that
+  `e ∈ segment.list`, otherwise panics.
+  -/
+  mkMem : Expr → Expr
+  /--
+  Given an expression `e` that is guaranteed to be part of this segment may return the index of
+  this element and a proof that `segment.list[idx]? = some e`. This feature is not supported by all
+  segments. If it is supported the segment may be used for symmetry breaking.
+  -/
+  mkIdx? : Expr → Option (Nat × Expr) := fun _ => none
+  /--
+  This is the template for the encoding function from members of this sort to their BitVec encoding.
+  It is parametrized over the universe and `liftMem` because we need to first compute the entire
+  universe before being able to compute the encoding. During compilation to `Segment` this is turned
+  into `Segment.encode`.
+  -/
+  encodeTemplate : BvUniverse → (liftMem : Expr → Expr → Expr) →
+    Sym.SymM ((encodeArg : Expr → Option EncodedTerm) → Expr → Option EncodedTerm)
+  deriving Inhabited
+
+/--
+We split the elements of a sort up into multiple `Segment`s depending on the way they are generated.
+For example, a problem might have two sorts `α` and `β` with elements a₁, a₂ and b₁, b₂ respectively.
+Additionally there might exists a function `f : α → β`. The sort `β` would then be represented by
+two segments:
+1. A segment carrying the constant `b₁`, `b₂`.
+2. A segment that carries the memebers `f a₁` and `f a₂` by mapping `f` over the fully assembled
+   sort membership list of `α`.
+
+This approach allows us to accomodate different kinds of elements within a sort as well as deriving
+elements of one sort from another sort easily.
+-/
+public structure Segment extends SegmentDescr where
+  /--
+  A proof that `∀ x, x ∈ segment.list → x ∈ bvSortInfo.elemList`.
+  -/
+  liftMemProof : Expr
+  /--
+  Given `i`, `x` and a proof of `segment.list[i]? = some x` produces `i'` and `elemList[i'] = some x`.
+  Where `i'` may be shifted to account for the position of the segment in the list.
+  -/
+  liftIdxProof : Nat → Expr → Expr → Nat × Expr
+  /--
+  Try to encode an element of this segment to its `BitVec` encoding.
+  `encodeArg` can be used to recursively encode other subterms that might occur as arguments within
+  the target term.
+  -/
+  encode : (encodeArg : Expr → Option EncodedTerm) → Expr → Option EncodedTerm
+  deriving Inhabited
+
+/--
+Get a proof that `x ∈ bvSortInfo.elemList` given `mem : x ∈ segment.list`.
+-/
+public def Segment.liftMem (segment : Segment) (x mem : Expr) : Expr :=
+  segment.liftMemProof.beta #[x, mem]
+
+/--
+Information about a BitVec encoded sort in a many-sorted EPR problem.
+-/
+public structure BvSortInfo extends BvUniverse where
+  /--
+  The different segments that the universe of the sort consists of.
+  -/
+  segments : Array Segment
+  /--
+  For each head symbol registered by a segment the index of that segment.
+  -/
+  segmentIdx : Std.HashMap Expr Nat
   deriving Inhabited
 
 /--
 The BitVec type associated with the sort described by `info`.
 -/
 @[inline]
-public def BvSortInfo.bvType (info : BvSortInfo) : Expr := toTypeExpr (BitVec info.width)
+public def BvUniverse.bvType (info : BvUniverse) : Expr := toTypeExpr (BitVec info.width)
 
 /--
 Apply the sorts BitVec injection to `e`.
 -/
 @[inline]
-public def BvSortInfo.appToBv (info : BvSortInfo) (e : Expr) : Expr := mkApp info.toBv e
+public def BvUniverse.appToBv (info : BvUniverse) (e : Expr) : Expr := mkApp info.toBv e
 
 /--
 Apply the sorts left inverse of its BitVec injection to the `BitVec` expression `bv`.
 -/
 @[inline]
-public def BvSortInfo.appToSort (info : BvSortInfo) (bv : Expr) : Expr := mkApp info.toSort bv
+public def BvUniverse.appToSort (info : BvUniverse) (bv : Expr) : Expr := mkApp info.toSort bv
 
 /--
-The bound `bv.ult card = true` of a `BitVec` expression `bv` that ranges over the encodings of the
+The bound `bv.ult size = true` of a `BitVec` expression `bv` that ranges over the encodings of the
 elements of the sort.
 -/
-public def BvSortInfo.mkGuard (info : BvSortInfo) (bv : Expr) : Expr :=
-  let card := toExpr (BitVec.ofNat info.width info.card)
-  let ult := mkApp3 (mkConst ``BitVec.ult) (toExpr info.width) bv card
+public def BvUniverse.mkGuard (info : BvUniverse) (bv : Expr) : Expr :=
+  let size := toExpr (BitVec.ofNat info.width info.size)
+  let ult := mkApp3 (mkConst ``BitVec.ult) (toExpr info.width) bv size
   mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) ult (toExpr true)
 
 /--
 Apply `inImage` to `bv`
 -/
 @[inline]
-public def BvSortInfo.mkInImage (info : BvSortInfo) (bv : Expr) : Expr := mkApp info.inImage bv
+public def BvUniverse.mkInImage (info : BvUniverse) (bv : Expr) : Expr := mkApp info.inImage bv
+
+public def mkListMem (level : Level) (type list e : Expr) : Expr :=
+  let listType := mkApp (mkConst ``List [level]) type
+  mkApp5 (mkConst ``Membership.mem [level, level]) type listType (mkApp (mkConst ``List.instMembership [level]) type) list e
 
 /--
 A proof of `info.mkGuard bv` from a proof of `info.mkInImage bv`.
 -/
-public def BvSortInfo.mkGuardProof (info : BvSortInfo) (bv imageProof : Expr) : Expr :=
+public def BvUniverse.mkGuardProof (info : BvUniverse) (bv imageProof : Expr) : Expr :=
   mkApp8
     (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.ult_of_inImage [info.level])
-    info.type (toExpr info.width) info.elemList info.elemListLt info.cardExpr info.elemListLength
+    info.type (toExpr info.width) info.elemList info.elemListLt (toExpr info.size) info.elemListLength
     bv imageProof
+
+/--
+Given an expression `e` try to find the segment in `info` that it belongs to.
+-/
+public def BvSortInfo.segmentOf? (info : BvSortInfo) (e : Expr) : Option Segment := do
+  info.segments[← info.segmentIdx[e.getAppFn]?]?
+
+/--
+Given an expression `e` prove that `e ∈ info.elemList`. This may panic if `e` is not a member.
+-/
+public def BvSortInfo.mkMemProof (info : BvSortInfo) (e : Expr) : Expr :=
+  match info.segmentOf? e with
+  | some segment => segment.liftMem e (segment.mkMem e)
+  | none => panic! s!"{e} is not in a segment of the EPR sort {info.type}"
+
+/--
+Given an expression `e` try to find `some (idx, h)` where `h : info.elemList[idx]? = some e`.
+This may return `none` if the segment that `e` is a part of does not support index proofs.
+This may panic if `e` is not a member of `elemList`.
+-/
+public def BvSortInfo.mkIdxProof? (info : BvSortInfo) (e : Expr) : Option (Nat × Expr) := do
+  let segment ← info.segmentOf? e
+  let (idx, proof) ← segment.mkIdx? e
+  return segment.liftIdxProof idx e proof
+
+/--
+Try to encode an element of this sort into its BitVec representation.
+`encodeArg` is used to recursively encode other subterms that might occur as arguments within `e`.
+-/
+public def BvSortInfo.encode? (info : BvSortInfo) (encodeArg : Expr → Option EncodedTerm)
+    (e : Expr) : Option EncodedTerm := do
+  (← info.segmentOf? e).encode encodeArg e
 
 /--
 A proof of `info.mkInImage (info.appToBv e)` from a proof of `e ∈ elemList`.
 -/
-public def BvSortInfo.mkImageProof (info : BvSortInfo) (e memProof : Expr) : Expr :=
+public def BvUniverse.mkImageProof (info : BvUniverse) (e memProof : Expr) : Expr :=
   mkApp5
     (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.inImage_toBvAux [info.level])
     info.type (toExpr info.width) info.elemList e memProof
@@ -214,7 +391,7 @@ public def BvSortInfo.mkImageProof (info : BvSortInfo) (e memProof : Expr) : Exp
 /--
 A proof of `info.appToSort (info.appToBv e) = e` from a proof of `e ∈ elemList`.
 -/
-public def BvSortInfo.mkDecodeProof (info : BvSortInfo) (e memProof : Expr) : Expr :=
+public def BvUniverse.mkDecodeProof (info : BvUniverse) (e memProof : Expr) : Expr :=
   mkApp7
     (mkConst ``Std.Tactic.BVDecide.EPR.BitVec.toSortAux_toBvAux_eq_of_mem [info.level])
     info.type (toExpr info.width) info.elemList info.elemListLt info.default e memProof
@@ -228,7 +405,7 @@ public structure IntroducedElement where
   -/
   bv : Expr
   /--
-  A proof that `bv` is the encoding of an element of the sort, as stated by `BvSortInfo.mkInImage`.
+  A proof that `bv` is the encoding of an element of the sort, as stated by `BvUniverse.mkInImage`.
   -/
   imageProof : Expr
   /--
@@ -268,6 +445,9 @@ public def insert (elems : IntroducedElements) (elem : IntroducedElement) : Intr
     elems
   else
     { elems := elems.elems.push elem, index := elems.index.insert elem.bv elems.elems.size }
+
+public def contains (elems : IntroducedElements) (elem : IntroducedElement) : Bool :=
+  elems.index.contains elem.bv
 
 public def get? (elems : IntroducedElements) (bv : Expr) : Option IntroducedElement := do
   return elems.elems[← elems.index[bv]?]!
@@ -326,10 +506,10 @@ public structure IntroductionTemplate where
 The element that an instance of the fact with `args` introduces.
 -/
 public def IntroductionTemplate.instantiate (template : IntroductionTemplate)
-    (args : Array IntroducedElement) : IntroducedElement :=
-  let bv := template.bv.beta (args.map (·.bv))
+    (args : Array IntroducedElement) : Sym.SymM IntroducedElement := do
+  let bv ← Sym.shareCommon <| template.bv.beta (args.map (·.bv))
   let imageProof := template.imageProof.beta (args.map (·.bv) ++ args.map (·.imageProof))
-  { bv, imageProof, display := bv }
+  return { bv, imageProof, display := bv }
 
 /--
 A `BitVec` encoded quantified fact in a many-sorted EPR problem.
@@ -368,6 +548,10 @@ public structure EprBvProblem where
   -/
   predInfo : Std.HashMap Expr BvPredInfo := {}
   /--
+  Information about the functions participating in the problem.
+  -/
+  funInfo : Std.HashMap Expr FunInfo := {}
+  /--
   The ground facts participating in the problem. All encoded as `BitVec` facts.
   -/
   groundFacts : Array Normalize.Hyp := {}
@@ -375,6 +559,11 @@ public structure EprBvProblem where
   The quantified facts participating in the problem. All encoded as `BitVec` facts.
   -/
   quantifiedFacts : Array BvQuantifiedFact := {}
+  /--
+  The elements of each sort that are introduced from the start: the ones that occur in the facts,
+  or the default element of the sort if there is none.
+  -/
+  introduced : Std.HashMap SortId IntroducedElements := {}
   deriving Inhabited
 
 end Lean.Meta.Tactic.BVDecide.EPR

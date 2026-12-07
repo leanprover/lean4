@@ -247,6 +247,32 @@ exactly what a literal compare against a short line gives.
     byteAt b (i + 7) == c7 && byteAt b (i + 8) == c8 &&
     byteAt b (i + 9) == c9
 
+/-- The 11 bytes from `i` on are `c0` … `c10`. -/
+@[inline] def lit11 (b : @& ByteArray) (i : USize)
+    (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 : UInt8) : Bool :=
+  byteAt b i == c0 && byteAt b (i + 1) == c1 && byteAt b (i + 2) == c2 &&
+    byteAt b (i + 3) == c3 && byteAt b (i + 4) == c4 && byteAt b (i + 5) == c5 &&
+    byteAt b (i + 6) == c6 && byteAt b (i + 7) == c7 && byteAt b (i + 8) == c8 &&
+    byteAt b (i + 9) == c9 && byteAt b (i + 10) == c10
+
+/-- The 13 bytes from `i` on are `c0` … `c12`. -/
+@[inline] def lit13 (b : @& ByteArray) (i : USize)
+    (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 : UInt8) : Bool :=
+  byteAt b i == c0 && byteAt b (i + 1) == c1 && byteAt b (i + 2) == c2 &&
+    byteAt b (i + 3) == c3 && byteAt b (i + 4) == c4 && byteAt b (i + 5) == c5 &&
+    byteAt b (i + 6) == c6 && byteAt b (i + 7) == c7 && byteAt b (i + 8) == c8 &&
+    byteAt b (i + 9) == c9 && byteAt b (i + 10) == c10 && byteAt b (i + 11) == c11 &&
+    byteAt b (i + 12) == c12
+
+/-- The 14 bytes from `i` on are `c0` … `c13`. -/
+@[inline] def lit14 (b : @& ByteArray) (i : USize)
+    (c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 : UInt8) : Bool :=
+  byteAt b i == c0 && byteAt b (i + 1) == c1 && byteAt b (i + 2) == c2 &&
+    byteAt b (i + 3) == c3 && byteAt b (i + 4) == c4 && byteAt b (i + 5) == c5 &&
+    byteAt b (i + 6) == c6 && byteAt b (i + 7) == c7 && byteAt b (i + 8) == c8 &&
+    byteAt b (i + 9) == c9 && byteAt b (i + 10) == c10 && byteAt b (i + 11) == c11 &&
+    byteAt b (i + 12) == c12 && byteAt b (i + 13) == c13
+
 /-- Classify the key whose opening quote is at `i` and whose length
 is `kl` bytes: a switch on the first byte, then on the length — which
 leaves at most four candidates — and an unrolled `litN` compare of
@@ -310,6 +336,17 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
     if kl == 5 then
       if lit4 b j 105 110 116 115 then .kHints  -- "hints"
       else .kUnknown
+    else if kl == 6 then
+      if lit5 b j 97 115 69 116 97 then .kHasEta  -- "hasEta"
+      else .kUnknown
+    else if kl == 12 then
+      if lit11 b j 97 115 76 97 114 103 101 69 108 105 109 then
+        .kHasLargeElim  -- "hasLargeElim"
+      else .kUnknown
+    else if kl == 14 then
+      if lit13 b j 97 115 80 114 111 106 101 99 116 105 111 110 115 then
+        .kHasProjections  -- "hasProjections"
+      else .kUnknown
     else .kUnknown
   | 105 =>   -- 'i'
     if kl == 2 then
@@ -321,6 +358,7 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
       .kI
     else if kl == 3 then
       if lit2 b j 100 120 then .kIdx  -- "idx"
+      else if lit2 b j 115 75 then .kIsK  -- "isK"
       else .kUnknown
     else if kl == 4 then
       if lit3 b j 109 97 120 then .kImax  -- "imax"
@@ -332,15 +370,15 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
     else if kl == 5 then
       if lit4 b j 115 82 101 99 then .kIsRec  -- "isRec"
       else .kUnknown
-    else if kl == 11 then
-      if lit10 b j 115 82 101 102 108 101 120 105 118 101 then
-        .kIsReflexive  -- "isReflexive"
-      else .kUnknown
     else if kl == 8 then
       if lit7 b j 115 85 110 115 97 102 101 then .kIsUnsafe  -- "isUnsafe"
       else .kUnknown
     else if kl == 6 then
       if lit5 b j 110 100 117 99 116 then .kInduct  -- "induct"
+      else .kUnknown
+    else if kl == 15 then
+      if lit14 b j 115 73 109 112 114 101 100 105 99 97 116 105 118 101 then
+        .kIsImpredicative  -- "isImpredicative"
       else .kUnknown
     else .kUnknown
   | 107 =>   -- 'k'
@@ -1787,7 +1825,6 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
     (seen : UInt32)
     (ctors : List Nat)
     (isRec : Bool)
-    (isRefl : Bool)
     (isUns : Bool)
     (lps : List Nat)
     (nm : Nat)
@@ -1795,17 +1832,18 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
     (nNest : Nat)
     (nP : Nat)
     (ty : Nat)
-    (al : List Nat) : ScanRes IndTypeRec :=
+    (al : List Nat)
+    (fI fK fP fE fL : Bool) : ScanRes IndTypeRec :=
   if h : i < b.usize then
     let c := b.uget i (usizeInBounds b i h)
-    if isWs c then scanIndTypeLoop b (i + 1) wantMember seen ctors isRec isRefl isUns lps nm nIdx nNest nP ty al
+    if isWs c then scanIndTypeLoop b (i + 1) wantMember seen ctors isRec isUns lps nm nIdx nNest nP ty al fI fK fP fE fL
     else if c == 125 then
       if wantMember && seen != 0 then .err ⟨i.toNat, .expectedKey⟩
-      else if (seen &&& 2047) != 2047 then .err ⟨i.toNat, .missingKey⟩
-      else .ok (⟨⟨nm, lps, ty⟩, ctors, isRec, isRefl, isUns, nIdx, nNest, nP, al⟩) (i + 1)
+      else if (seen &&& 32767) != 32767 then .err ⟨i.toNat, .missingKey⟩
+      else .ok (⟨⟨nm, lps, ty⟩, ctors, isRec, isUns, nIdx, nNest, nP, al, fI, fK, fP, fE, fL⟩) (i + 1)
     else if c == 44 then
       if wantMember then .err ⟨i.toNat, .expectedKey⟩
-      else scanIndTypeLoop b (i + 1) true seen ctors isRec isRefl isUns lps nm nIdx nNest nP ty al
+      else scanIndTypeLoop b (i + 1) true seen ctors isRec isUns lps nm nIdx nNest nP ty al fI fK fP fE fL
     else if c == 34 then
       if !wantMember then .err ⟨i.toNat, .expectedComma⟩
       else
@@ -1822,7 +1860,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndTypeLoop b e false (seen ||| 1) ctors isRec isRefl isUns lps nm nIdx nNest nP ty x
+                scanIndTypeLoop b e false (seen ||| 1) ctors isRec isUns lps nm nIdx nNest nP ty x fI fK fP fE fL
               else .err ⟨i.toNat, .noProgress⟩
         | .kCtors =>
           if (seen &&& 2) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1831,7 +1869,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndTypeLoop b e false (seen ||| 2) x isRec isRefl isUns lps nm nIdx nNest nP ty al
+                scanIndTypeLoop b e false (seen ||| 2) x isRec isUns lps nm nIdx nNest nP ty al fI fK fP fE fL
               else .err ⟨i.toNat, .noProgress⟩
         | .kIsRec =>
           if (seen &&& 4) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1840,16 +1878,16 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndTypeLoop b e false (seen ||| 4) ctors x isRefl isUns lps nm nIdx nNest nP ty al
+                scanIndTypeLoop b e false (seen ||| 4) ctors x isUns lps nm nIdx nNest nP ty al fI fK fP fE fL
               else .err ⟨i.toNat, .noProgress⟩
-        | .kIsReflexive =>
+        | .kIsImpredicative =>
           if (seen &&& 8) != 0 then .err ⟨i.toNat, .duplicateKey⟩
           else
             match scanBool b v with
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndTypeLoop b e false (seen ||| 8) ctors isRec x isUns lps nm nIdx nNest nP ty al
+                scanIndTypeLoop b e false (seen ||| 8) ctors isRec isUns lps nm nIdx nNest nP ty al x fK fP fE fL
               else .err ⟨i.toNat, .noProgress⟩
         | .kIsUnsafe =>
           if (seen &&& 16) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1858,7 +1896,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndTypeLoop b e false (seen ||| 16) ctors isRec isRefl x lps nm nIdx nNest nP ty al
+                scanIndTypeLoop b e false (seen ||| 16) ctors isRec x lps nm nIdx nNest nP ty al fI fK fP fE fL
               else .err ⟨i.toNat, .noProgress⟩
         | .kLevelParams =>
           if (seen &&& 32) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1867,7 +1905,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             | .err err => .err err
             | .ok x e =>
               if _hj : i < e then
-                scanIndTypeLoop b e false (seen ||| 32) ctors isRec isRefl isUns x nm nIdx nNest nP ty al
+                scanIndTypeLoop b e false (seen ||| 32) ctors isRec isUns x nm nIdx nNest nP ty al fI fK fP fE fL
               else .err ⟨i.toNat, .noProgress⟩
         | .kName =>
           if (seen &&& 64) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1875,7 +1913,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             let e := numEnd b v
             if e == v then .err ⟨v.toNat, .expectedNat⟩
             else if _hj : i < e then
-              scanIndTypeLoop b e false (seen ||| 64) ctors isRec isRefl isUns lps (readNatAt b v e) nIdx nNest nP ty al
+              scanIndTypeLoop b e false (seen ||| 64) ctors isRec isUns lps (readNatAt b v e) nIdx nNest nP ty al fI fK fP fE fL
             else .err ⟨i.toNat, .noProgress⟩
         | .kNumIndices =>
           if (seen &&& 128) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1883,7 +1921,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             let e := numEnd b v
             if e == v then .err ⟨v.toNat, .expectedNat⟩
             else if _hj : i < e then
-              scanIndTypeLoop b e false (seen ||| 128) ctors isRec isRefl isUns lps nm (readNatAt b v e) nNest nP ty al
+              scanIndTypeLoop b e false (seen ||| 128) ctors isRec isUns lps nm (readNatAt b v e) nNest nP ty al fI fK fP fE fL
             else .err ⟨i.toNat, .noProgress⟩
         | .kNumNested =>
           if (seen &&& 256) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1891,7 +1929,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             let e := numEnd b v
             if e == v then .err ⟨v.toNat, .expectedNat⟩
             else if _hj : i < e then
-              scanIndTypeLoop b e false (seen ||| 256) ctors isRec isRefl isUns lps nm nIdx (readNatAt b v e) nP ty al
+              scanIndTypeLoop b e false (seen ||| 256) ctors isRec isUns lps nm nIdx (readNatAt b v e) nP ty al fI fK fP fE fL
             else .err ⟨i.toNat, .noProgress⟩
         | .kNumParams =>
           if (seen &&& 512) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1899,7 +1937,7 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             let e := numEnd b v
             if e == v then .err ⟨v.toNat, .expectedNat⟩
             else if _hj : i < e then
-              scanIndTypeLoop b e false (seen ||| 512) ctors isRec isRefl isUns lps nm nIdx nNest (readNatAt b v e) ty al
+              scanIndTypeLoop b e false (seen ||| 512) ctors isRec isUns lps nm nIdx nNest (readNatAt b v e) ty al fI fK fP fE fL
             else .err ⟨i.toNat, .noProgress⟩
         | .kType =>
           if (seen &&& 1024) != 0 then .err ⟨i.toNat, .duplicateKey⟩
@@ -1907,8 +1945,44 @@ def scanIndTypeLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
             let e := numEnd b v
             if e == v then .err ⟨v.toNat, .expectedNat⟩
             else if _hj : i < e then
-              scanIndTypeLoop b e false (seen ||| 1024) ctors isRec isRefl isUns lps nm nIdx nNest nP (readNatAt b v e) al
+              scanIndTypeLoop b e false (seen ||| 1024) ctors isRec isUns lps nm nIdx nNest nP (readNatAt b v e) al fI fK fP fE fL
             else .err ⟨i.toNat, .noProgress⟩
+        | .kIsK =>
+          if (seen &&& 2048) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          else
+            match scanBool b v with
+            | .err err => .err err
+            | .ok x e =>
+              if _hj : i < e then
+                scanIndTypeLoop b e false (seen ||| 2048) ctors isRec isUns lps nm nIdx nNest nP ty al fI x fP fE fL
+              else .err ⟨i.toNat, .noProgress⟩
+        | .kHasProjections =>
+          if (seen &&& 4096) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          else
+            match scanBool b v with
+            | .err err => .err err
+            | .ok x e =>
+              if _hj : i < e then
+                scanIndTypeLoop b e false (seen ||| 4096) ctors isRec isUns lps nm nIdx nNest nP ty al fI fK x fE fL
+              else .err ⟨i.toNat, .noProgress⟩
+        | .kHasEta =>
+          if (seen &&& 8192) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          else
+            match scanBool b v with
+            | .err err => .err err
+            | .ok x e =>
+              if _hj : i < e then
+                scanIndTypeLoop b e false (seen ||| 8192) ctors isRec isUns lps nm nIdx nNest nP ty al fI fK fP x fL
+              else .err ⟨i.toNat, .noProgress⟩
+        | .kHasLargeElim =>
+          if (seen &&& 16384) != 0 then .err ⟨i.toNat, .duplicateKey⟩
+          else
+            match scanBool b v with
+            | .err err => .err err
+            | .ok x e =>
+              if _hj : i < e then
+                scanIndTypeLoop b e false (seen ||| 16384) ctors isRec isUns lps nm nIdx nNest nP ty al fI fK fP fE x
+              else .err ⟨i.toNat, .noProgress⟩
         | _ => .err ⟨i.toNat, .unknownKey⟩
     else .err ⟨i.toNat, .expectedComma⟩
   else .err ⟨i.toNat, .expectedComma⟩
@@ -1922,7 +1996,8 @@ decreasing_by
 /-- One member of an inductive record's `types`. -/
 def scanIndType (b : @& ByteArray) (i : USize) : ScanRes IndTypeRec :=
   if byteAt b i == 123 then
-    scanIndTypeLoop b (i + 1) true 0 [] false false false [] 0 0 0 0 0 []
+    scanIndTypeLoop b (i + 1) true 0 [] false false [] 0 0 0 0 0 []
+      false false false false false
   else .err ⟨i.toNat, .expectedObject⟩
 
 def scanIndTypeListLoop (b : @& ByteArray) (i : USize) (acc : List IndTypeRec)

@@ -6,6 +6,7 @@ Author: Leonardo de Moura
 */
 #include <atomic>
 #include <bit>
+#include <cstdint>
 #include <string>
 #include <algorithm>
 #include <vector>
@@ -2694,18 +2695,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_float_array_set_panic(lean_obj_arg a) {
     return lean_panic_fn(a, lean_mk_ascii_string_unchecked("Error: index out of bounds"));
 }
 
-size_t lean_nat_to_size_t(obj_arg n) {
-    if (lean_is_scalar(n)) {
-        return lean_unbox(n);
-    } else {
-        mpz const & v = mpz_value(n);
-        if (!v.is_size_t()) lean_internal_panic_out_of_memory();
-        size_t sz = v.get_size_t();
-        lean_dec(n);
-        return sz;
-    }
-}
-
 extern "C" LEAN_EXPORT obj_res lean_copy_sarray(obj_arg a, size_t cap) {
     unsigned esz   = lean_sarray_elem_size(a);
     size_t sz      = lean_sarray_size(a);
@@ -2776,18 +2765,28 @@ extern "C" LEAN_EXPORT obj_res lean_byte_array_push(obj_arg a, uint8 b) {
     return r;
 }
 
-extern "C" LEAN_EXPORT obj_res lean_byte_array_copy_slice(b_obj_arg src, obj_arg o_src_off, obj_arg dest, obj_arg o_dest_off, obj_arg o_len, uint8 exact) {
+size_t lean_nat_to_size_t_clamp(b_obj_arg n) {
+    if (lean_is_scalar(n)) {
+        return lean_unbox(n);
+    } else {
+        mpz const & v = mpz_value(n);
+        if (v.is_size_t()) {
+            return v.get_size_t();
+        } else {
+            return SIZE_MAX;
+        }
+    }
+}
+
+extern "C" LEAN_EXPORT obj_res lean_byte_array_copy_slice(b_obj_arg src, b_obj_arg o_src_off, obj_arg dest, b_obj_arg o_dest_off, b_obj_arg o_len, uint8 exact) {
     size_t ssz = lean_sarray_size(src);
     size_t dsz = lean_sarray_size(dest);
-    size_t src_off = lean_nat_to_size_t(o_src_off);
+    size_t src_off = lean_nat_to_size_t_clamp(o_src_off);
     if (src_off > ssz) {
         return dest;
     }
-    size_t len = std::min(lean_nat_to_size_t(o_len), ssz - src_off);
-    size_t dest_off = lean_nat_to_size_t(o_dest_off);
-    if (dest_off > dsz) {
-        dest_off = dsz;
-    }
+    size_t len = std::min(lean_nat_to_size_t_clamp(o_len), ssz - src_off);
+    size_t dest_off = std::min(lean_nat_to_size_t_clamp(o_dest_off), dsz);
     size_t new_dsz = std::max(dsz, dest_off + len);
     object * r = lean_sarray_ensure_exclusive(lean_sarray_ensure_capacity(dest, new_dsz, exact));
     lean_to_sarray(r)->m_size = new_dsz;

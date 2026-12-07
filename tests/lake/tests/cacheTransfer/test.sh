@@ -230,10 +230,30 @@ test_exp -f "$STORE_DIR/r0/test/$REV.jsonl"
 test_cmd cmp -s outputs.jsonl "$STORE_DIR/r0/test/$REV.jsonl"
 test_artifacts "$NUM_ARTS" "$STORE_DIR/a0/test"
 
+# Verify a repeated upload does not overwrite the artifacts in the bucket,
+# but overwrites the revision's outputs
+: > "$SERVER_LOG"
+test_out 'already exists' cache put outputs.jsonl --scope=test
+test_cmd_eq "$NUM_ARTS" grep -c "^PUT /ok/a0/test/.* -> 412$" "$SERVER_LOG"
+test_cmd_eq 1 grep -c "^PUT /ok/r0/test/$REV.jsonl -> 200$" "$SERVER_LOG"
+
+# Verify `--force-overwrite` overwrites the artifacts already in the bucket
+: > "$SERVER_LOG"
+test_not_out 'already exists' cache put outputs.jsonl --scope=test --force-overwrite
+test_cmd_eq "$NUM_ARTS" grep -c "^PUT /ok/a0/test/.* -> 200$" "$SERVER_LOG"
+
 # Verify a rejected artifact upload is reported
 test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --service=deny
 # Verify a rejected outputs upload is reported
 test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --service=denyRevisions
+
+# Verify uploads send the session token in a signed header, if one is set
+LAKE_CACHE_SESSION_TOKEN=mock-token test_run cache put outputs.jsonl --scope=token --service=token
+test_exp -f "$STORE_DIR/r0/token/$REV.jsonl"
+test_artifacts "$NUM_ARTS" "$STORE_DIR/a0/token"
+test_err 'failed to upload artifact' cache put outputs.jsonl --scope=token --service=token
+LAKE_CACHE_SESSION_TOKEN= test_err 'failed to upload artifact' \
+  cache put outputs.jsonl --scope=token --service=token
 
 # Verify a workspace can be restored from the remote cache
 test_cmd rm -rf .lake/build "$CACHE_DIR"

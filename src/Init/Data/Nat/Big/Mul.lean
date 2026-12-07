@@ -118,9 +118,8 @@ public theorem n_add_le (a b : BigNat) : (add a b).n ≤ max a.n b.n + 1 := by
     BigNat where
   bytes := a.bytes.extract (lo <<< 2).toNat (hi <<< 2).toNat
   size_mod := by
-    have := maxBytes_lt; have := a.n_le
-    rw [ByteArray.size_extract, shiftLeft_toNat lo (by omega), shiftLeft_toNat hi (by omega),
-      ← a.n_mul_four]
+    have := maxBytes_lt; have := a.n_le; have := a.n_mul_four_le
+    rw [ByteArray.size_extract, shiftLeft_toNat lo (by omega), shiftLeft_toNat hi (by omega)]
     omega
   size_le := by
     have := a.size_le
@@ -129,11 +128,11 @@ public theorem n_add_le (a b : BigNat) : (add a b).n ≤ max a.n b.n + 1 := by
 
 @[simp] public theorem n_extractDigits (a : BigNat) (lo hi h1 h2) :
     (extractDigits a lo hi h1 h2).n = hi.toNat - lo.toNat := by
-  have := maxBytes_lt; have := a.n_le
-  have h := (extractDigits a lo hi h1 h2).n_mul_four
-  have hs : (extractDigits a lo hi h1 h2).bytes.size = min (hi.toNat * 4) (a.n * 4) - lo.toNat * 4 := by
+  have := maxBytes_lt; have := a.n_le; have := a.n_mul_four_le
+  have hs : (extractDigits a lo hi h1 h2).bytes.size = min (hi.toNat * 4) a.bytes.size - lo.toNat * 4 := by
     simp only [extractDigits, ByteArray.size_extract, shiftLeft_toNat lo (by omega),
-      shiftLeft_toNat hi (by omega), ← a.n_mul_four]
+      shiftLeft_toNat hi (by omega)]
+  show (extractDigits a lo hi h1 h2).bytes.size / 4 = _
   omega
 
 /-- `min hi a.usize`. -/
@@ -176,7 +175,8 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
         simp only [ByteArray.size_append, ByteArray.size_extract, c, zeros, ByteArray.shrink,
           size_replicate,
           shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
-          a.usize_toNat, ← a.n_mul_four, ByteArray.size_data]
+          a.usize_toNat, ByteArray.size_data]
+        have := a.n_mul_four_le
         omega
       size_le := by
         have := maxBytes_lt
@@ -184,7 +184,8 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
         simp only [ByteArray.size_append, ByteArray.size_extract, c, zeros, ByteArray.shrink,
           size_replicate,
           shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
-          a.usize_toNat, ← a.n_mul_four, ByteArray.size_data]
+          a.usize_toNat, ByteArray.size_data]
+        have := a.n_mul_four_le
         omega }
   else outOfMemory ()
 

@@ -14,9 +14,9 @@ public import Init.Data.SInt.Basic
 
 A `Nat` larger than `LEAN_MAX_SMALL_NAT` is represented as the `ByteArray` of its `BigNat` (see
 `Init.Data.Nat.Big`). A big `Int` uses the `BigNat` of its magnitude, followed by one byte `1` if it
-is negative; a non-negative big `Int` is thus also a valid big `Nat` if it is large enough. As the
-digit count of a `BigNat` is its byte size divided by four, the sign byte is invisible to the
-`BigNat` functions.
+is negative; a non-negative big `Int` is thus also a valid big `Nat` if it is large enough. A
+`BigNat` may end in one byte past its last digit, so a negative big `Int` is a valid `BigNat` of its
+magnitude as well.
 
 The definitions in this module are exported as `lean_bignum_*` and wrapped by the runtime primitives
 declared in `lean.h`, which borrow their arguments where these functions take ownership. As they are

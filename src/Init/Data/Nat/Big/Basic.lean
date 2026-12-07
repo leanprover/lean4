@@ -57,10 +57,17 @@ public theorem maxBytes_lt : maxBytes * 8 < USize.size := by
 
 public theorem one_le_maxBytes : 1 ≤ maxBytes := by rw [maxBytes_eq]; exact Nat.one_le_two_pow
 
+public theorem maxBytes_mod_four : maxBytes % 4 = 0 := by
+  rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
+
+/--
+A natural number as little-endian 32-bit digits in `bytes`. The bytes may end in one byte past the
+last digit, which is not part of the number: the sign byte of a negative big `Int`.
+-/
 public structure BigNat where
   bytes : ByteArray
-  size_mod : bytes.size % 4 = 0
-  size_le : bytes.size ≤ maxBytes
+  size_mod : bytes.size % 4 ≤ 1
+  size_le : bytes.size ≤ maxBytes + 1
 
 public theorem toNat_succ_of_lt {i n : USize} (h : i < n) : (i + 1).toNat = i.toNat + 1 := by
   have h1 := USize.lt_iff_toNat_lt.mp h
@@ -83,10 +90,14 @@ namespace BigNat
 /-- The number of digits. -/
 @[expose] public def n (a : BigNat) : Nat := a.bytes.size / 4
 
-public theorem n_mul_four (a : BigNat) : a.n * 4 = a.bytes.size := by
+public theorem n_mul_four_le (a : BigNat) : a.n * 4 ≤ a.bytes.size := by
+  simp only [n]; omega
+
+public theorem size_le_n_mul_four (a : BigNat) : a.bytes.size ≤ a.n * 4 + 1 := by
   have := a.size_mod; simp only [n]; omega
 
-public theorem n_le (a : BigNat) : a.n * 4 ≤ maxBytes := by rw [n_mul_four]; exact a.size_le
+public theorem n_le (a : BigNat) : a.n * 4 ≤ maxBytes := by
+  have := a.n_mul_four_le; have := a.size_le; have := maxBytes_mod_four; omega
 
 public theorem two_toNat_mod : (2 : USize).toNat % System.Platform.numBits = 2 := by
   rcases System.Platform.numBits_eq with h | h <;> simp [h]
@@ -94,6 +105,7 @@ public theorem two_toNat_mod : (2 : USize).toNat % System.Platform.numBits = 2 :
 public theorem bytes_usize_toNat (a : BigNat) : a.bytes.usize.toNat = a.bytes.size := by
   have := maxBytes_lt
   have := a.size_le
+  have := one_le_maxBytes
   exact USize.toNat_ofNat_of_lt' (by omega)
 
 /-- The digit count, for loops. -/
@@ -115,7 +127,7 @@ public theorem offset_toNat {a : BigNat} {i : USize} (h : i.toNat < a.n) : (i <<
 
 public theorem offset_ok {a : BigNat} {i : USize} (h : i.toNat < a.n) :
     (i <<< 2).toNat + 4 ≤ a.bytes.size := by
-  rw [offset_toNat h, ← a.n_mul_four]; omega
+  rw [offset_toNat h]; have := a.n_mul_four_le; omega
 
 /-- Digit `i`. -/
 @[inline, expose] public def get (a : BigNat) (i : USize) (h : i.toNat < a.n) : UInt32 :=
@@ -157,7 +169,8 @@ public theorem bytes_zeros (k : USize) (h) : (zeros k h).bytes = ByteArray.repli
   omega
 
 /-- The `BigNat` `0`, allocated on use rather than as a module-level constant. -/
-@[inline, expose] public def empty : BigNat := ⟨ByteArray.replicate 0 0, by rw [size_replicate], by rw [size_replicate]; exact Nat.zero_le _⟩
+@[inline, expose] public def empty : BigNat :=
+  ⟨ByteArray.replicate 0 0, by rw [size_replicate]; decide, by rw [size_replicate]; exact Nat.zero_le _⟩
 
 public instance : Inhabited BigNat := ⟨empty⟩
 
@@ -170,12 +183,12 @@ public theorem size_shrink (b : ByteArray) (k : Nat) : (b.shrink k).size = min k
 /-- The low `k ≤ n` digits. -/
 @[inline, expose] public def take (a : BigNat) (k : USize) (hk : k.toNat ≤ a.n) : BigNat where
   bytes := a.bytes.shrink (k.toNat * 4)
-  size_mod := by rw [size_shrink, ← a.n_mul_four]; omega
+  size_mod := by rw [size_shrink]; have := a.n_mul_four_le; omega
   size_le := by rw [size_shrink]; have := a.size_le; omega
 
 @[simp] public theorem n_take (a : BigNat) (k : USize) (hk) : (a.take k hk).n = k.toNat := by
-  have := a.size_mod
-  simp only [n] at hk
+  have := a.n_mul_four_le
+  simp only [n] at hk this
   simp only [take, n, size_shrink]
   omega
 

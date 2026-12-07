@@ -68,8 +68,9 @@ namespace BigNat
 
 /-! ## Digit model -/
 
-/-- The value of digit `j` (`0` past the end). -/
-@[expose] public def digit (a : BigNat) (j : Nat) : Nat := (a.bytes.readU32 (j * 4)).toNat
+/-- The value of digit `j` (`0` past the end, ignoring a byte past the last digit). -/
+@[expose] public def digit (a : BigNat) (j : Nat) : Nat :=
+  if j < a.n then (a.bytes.readU32 (j * 4)).toNat else 0
 
 /-- The value of the low `k` digits. -/
 @[expose] public def valUpTo (a : BigNat) : Nat → Nat
@@ -82,19 +83,27 @@ namespace BigNat
 /-- No leading zero digit. -/
 @[expose] public def IsNorm (a : BigNat) : Prop := a.n = 0 ∨ a.digit (a.n - 1) ≠ 0
 
-public theorem digit_lt (a : BigNat) (j : Nat) : a.digit j < 2 ^ 32 := (a.bytes.readU32 (j * 4)).toNat_lt
+public theorem digit_lt (a : BigNat) (j : Nat) : a.digit j < 2 ^ 32 := by
+  unfold digit; split
+  · exact (a.bytes.readU32 (j * 4)).toNat_lt
+  · decide
 
 public theorem get_toNat (a : BigNat) (i : USize) (h : i.toNat < a.n) : (a.get i h).toNat = a.digit i.toNat := by
-  simp only [get, digit, ByteArray.ugetUInt32LE_eq, offset_toNat h]
+  simp only [get, digit, ByteArray.ugetUInt32LE_eq, offset_toNat h, h, ↓reduceIte]
 
 public theorem digit_set (a : BigNat) (i : USize) (h : i.toNat < a.n) (v : UInt32) (j : Nat) :
     (a.set i h v).digit j = if j = i.toNat then v.toNat else a.digit j := by
-  simp only [set, digit]
+  have hn := n_set a i h v
   have ho := offset_toNat h
-  split
-  · next hj => subst hj; rw [← ho, ByteArray.readU32_usetUInt32LE_self]
-  · next hj =>
-    rw [ByteArray.readU32_usetUInt32LE_of_disjoint _ _ _ _ _ (by rw [ho]; omega)]
+  by_cases hj : j = i.toNat
+  · subst hj
+    simp only [digit, hn, h, ↓reduceIte]
+    simp only [set]
+    rw [← ho, ByteArray.readU32_usetUInt32LE_self]
+  · simp only [digit, hn, hj, ↓reduceIte]
+    split
+    · simp only [set]; rw [ByteArray.readU32_usetUInt32LE_of_disjoint _ _ _ _ _ (by rw [ho]; omega)]
+    · rfl
 
 public theorem getElem!_replicate (k : Nat) (x : Nat) : (ByteArray.replicate k 0)[x]! = 0 := by
   by_cases hx : x < (ByteArray.replicate k 0).size
@@ -103,7 +112,9 @@ public theorem getElem!_replicate (k : Nat) (x : Nat) : (ByteArray.replicate k 0
   · rw [getElem!_neg (ByteArray.replicate k 0) x hx]; rfl
 
 public theorem digit_zeros (k : USize) (h) (j : Nat) : (zeros k h).digit j = 0 := by
-  simp [digit, bytes_zeros, ByteArray.readU32, getElem!_replicate]
+  unfold digit; split
+  · simp [bytes_zeros, ByteArray.readU32, getElem!_replicate]
+  · rfl
 
 public theorem valUpTo_congr {a b : BigNat} {k : Nat} (h : ∀ j, j < k → a.digit j = b.digit j) :
     a.valUpTo k = b.valUpTo k := by
@@ -120,11 +131,8 @@ public theorem valUpTo_set_succ (a : BigNat) (i : USize) (h) (v : UInt32) :
   rw [valUpTo, valUpTo_set_of_le _ _ _ _ _ (Nat.le_refl _), digit_set]; simp
 
 public theorem digit_of_n_le (a : BigNat) (j : Nat) (hj : a.n ≤ j) : a.digit j = 0 := by
-  have := a.n_mul_four
-  simp only [digit, ByteArray.readU32]
-  rw [getElem!_neg _ _ (by omega), getElem!_neg _ _ (by omega), getElem!_neg _ _ (by omega),
-    getElem!_neg _ _ (by omega)]
-  rfl
+  have : ¬ j < a.n := by omega
+  simp only [digit, this, ↓reduceIte]
 
 public theorem valUpTo_of_n_le (a : BigNat) (k : Nat) (hk : a.n ≤ k) : a.valUpTo k = a.val := by
   induction k with
@@ -158,7 +166,10 @@ public theorem digit_take (a : BigNat) (k : USize) (hk) (j : Nat) :
     (a.take k hk).digit j = if j < k.toNat then a.digit j else 0 := by
   split
   · next hj =>
-    simp only [take, digit, ByteArray.readU32]
+    have h1 : j < (a.take k hk).n := by simp; omega
+    have h2 : j < a.n := by omega
+    simp only [digit, h1, h2, ↓reduceIte]
+    simp only [take, ByteArray.readU32]
     rw [getElem!_shrink _ _ _ (by omega), getElem!_shrink _ _ _ (by omega),
       getElem!_shrink _ _ _ (by omega), getElem!_shrink _ _ _ (by omega)]
   · next hj => exact digit_of_n_le _ _ (by simp; omega)

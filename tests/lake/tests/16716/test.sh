@@ -19,7 +19,7 @@ for k in $(seq 1 $((N-1))); do
 done
 
 WARNING="designed for use with the module system"
-L0_WARNING='Test/L0.lean: imports `Dep`'
+L0_WARNING='L0.lean: imports `Dep`'
 LAST=L$((N-1))
 
 test_run resolve-deps

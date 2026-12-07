@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Data.ToString
 import Lake.Version
+import Lake.Config.Defaults
 
 namespace Lake
 
@@ -684,13 +685,13 @@ STAGING COMMANDS:
 See `lake cache help <command>` for more information on a specific command."
 
 def helpCacheGet :=
-"Download build outputs from a remote service into the Lake cache
+s!"Download build outputs from a remote service into the Lake cache
 
 USAGE:
   lake cache get [<mappings>]
 
 OPTIONS:
-  --max-revs=<n>                  backtrack up to n revisions (default: 100)
+  --max-revs=<n>                  backtrack up to n revisions (default: {defaultMaxRevs})
   --rev=<commit-hash>             lookup artifacts only for set revision
   --package=<name>                fetch outputs for set package
   --service=<name>                fetch outputs from set cache service
@@ -700,6 +701,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, set the toolchain
   --mappings-only                 only download mappings, delay artifacts
   --force-download                redownload existing files
+  --max-transfers=<n>             parallelize up to n artifacts (default: {defaultMaxTransfers})
 
 Downloads build outputs for packages in the workspace from a remote cache
 service. The cache service used can be specified via the `--service` option.
@@ -742,7 +744,7 @@ package fails, Lake will report this and continue on to the next. Once done,
 if any download failed, Lake will exit with a nonzero status code."
 
 def helpCachePut :=
-"Upload build outputs from the Lake cache to a remote service
+s!"Upload build outputs from the Lake cache to a remote service
 
 USAGE:
   lake cache put <mappings>
@@ -755,6 +757,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, sets the toolchain
   --platform=<target-triple>      without --scope, sets the platform
   --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: {defaultMaxTransfers})
 
 Uploads the input-to-output mappings contained in the specified file along
 with the corresponding output artifacts to a remote cache. The cache service
@@ -841,7 +844,7 @@ artifacts already in the cache are not overwritten unless `--force-overwrite`
 is specified."
 
 def helpCachePutStaged :=
-"Upload build outputs from a staging directory to a remote service
+s!"Upload build outputs from a staging directory to a remote service
 
 USAGE:
   lake cache put-staged <staging-directory>
@@ -854,6 +857,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, set the toolchain
   --platform=<target-triple>      without --scope, set the platform
   --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: {defaultMaxTransfers})
 
 Works like `lake cache put` but uploads outputs from the staging directory
 instead of the Lake cache.

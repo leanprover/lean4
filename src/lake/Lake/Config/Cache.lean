@@ -11,6 +11,7 @@ public import Lake.Util.Git
 public import Lake.Util.Log
 public import Lake.Util.Version
 public import Lake.Config.Artifact
+public import Lake.Config.Defaults
 import Lake.Config.InstallPath
 import Lake.Build.Actions
 import Lake.Util.Url
@@ -934,6 +935,8 @@ structure TransferConfig where
   /-- Whether an upload overwrites an artifact that already exists in the bucket. -/
   overwrite : Bool := true
   sessionToken? : Option String := none
+  /-- The maximum number of simultaneous transfers, or `0` to let `curl` choose. -/
+  maxTransfers : Nat := defaultMaxTransfers
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
 
@@ -1126,6 +1129,7 @@ def runTransferAttempt
       h.flush
       return #[
         "-Z", "-X", "GET", "-L",
+        "--parallel-max", toString cfg.maxTransfers,
         "-s", "-w", "%{stderr}%{json}\n", "--config", cfgPath.toString
       ]
     | .put =>
@@ -1137,6 +1141,7 @@ def runTransferAttempt
       h.flush
       return #[
         "-Z", "-X", "PUT", "-L",
+        "--parallel-max", toString cfg.maxTransfers,
         "-H", s!"Content-Type: {artifactContentType}"
       ] ++ (if cfg.overwrite then #[] else noOverwriteArgs)
         ++ sigV4Args cfg.key cfg.sessionToken? ++ #[
@@ -1196,9 +1201,16 @@ def reservoirArtifactsUrl (service : CacheService) (scope : CacheServiceScope) :
     | .str scope => appendScope s!"{endpoint}/packages" scope
   s!"{endpoint}/artifacts"
 
+/--
+Downloads artifacts from the cache service in one batch.
+
+At most `maxTransfers` artifacts are downloaded simultaneously. This is the value of `curl`'s
+`--parallel-max` option, so with `0`, `curl` uses its own default.
+-/
 public def downloadArtifacts
    (descrs : Array ArtifactDescr) (cache : Cache)
    (service : CacheService) (scope : CacheServiceScope) (force := false)
+   (maxTransfers := defaultMaxTransfers)
 : LoggerIO Unit := do
   if descrs.isEmpty then
     logWarning "no artifacts to download"
@@ -1232,7 +1244,7 @@ public def downloadArtifacts
     else return infos
   IO.FS.createDirAll cache.artifactDir
   let remoteCaption := Internal.remoteCaption service scope
-  transferArtifacts {remoteCaption, infos, kind := .get}
+  transferArtifacts {remoteCaption, infos, kind := .get, maxTransfers}
 where
   createExtraPaths path extraPaths := do
     -- Note: No intra-cache hard links (breaks permissions/pruning), so we copy
@@ -1306,11 +1318,13 @@ public def downloadOutputArtifacts
 Uploads artifacts to the cache service in one batch.
 
 With `overwrite := false`, the function does not overwrite any artifact that already exists in the
-bucket.
+bucket. At most `maxTransfers` artifacts are uploaded simultaneously. This is the value of `curl`'s
+`--parallel-max` option, so with `0`, `curl` uses its own default.
 -/
 public def uploadArtifacts
   (descrs : Vector ArtifactDescr n) (paths : Vector FilePath n)
   (service : CacheService) (scope : CacheServiceScope) (overwrite := false)
+  (maxTransfers := defaultMaxTransfers)
 : LoggerIO Unit := do
   if n = 0 then
     logWarning "no artifacts to upload"
@@ -1321,7 +1335,7 @@ public def uploadArtifacts
     return s.addIfNew url hash paths[i]
   let remoteCaption := Internal.remoteCaption service scope
   transferArtifacts {
-    remoteCaption, infos, kind := .put, overwrite
+    remoteCaption, infos, kind := .put, overwrite, maxTransfers
     key := service.impl.key, sessionToken? := service.impl.sessionToken?
   }
 

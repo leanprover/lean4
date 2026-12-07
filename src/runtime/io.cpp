@@ -1857,6 +1857,13 @@ extern "C" LEAN_EXPORT obj_res lean_runtime_forget(obj_arg o) {
     return box(0);
 }
 
+extern "C" LEAN_EXPORT obj_res lean_runtime_release_free_memory() {
+#ifdef LEAN_MIMALLOC
+    mi_collect(true);
+#endif
+    return box(0);
+}
+
 extern "C" LEAN_EXPORT obj_res lean_option_get_or_block(obj_arg o_opt) {
     option_ref<object_ref> opt = option_ref<object_ref>(o_opt);
     if (opt) {

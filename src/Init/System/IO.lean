@@ -2007,6 +2007,12 @@ lead to undefined behavior.
 @[extern "lean_runtime_forget"]
 def Runtime.forget (a : α) : BaseIO Unit := return
 
+/--
+Encourage the allocator to return memory to the OS that has already been on the calling thread.
+-/
+@[extern "lean_runtime_release_free_memory"]
+opaque Runtime.releaseFreeMemory : BaseIO Unit
+
 set_option linter.unusedVariables false in
 /--
 Ensures `a` remains at least alive until the call site by holding a reference to `a`. This can be useful

@@ -563,11 +563,18 @@ private def elabFunValues (headers : Array DefViewElabHeader) (vars : Array Expr
             let type ← instantiateMVars type
             Meta.check type
         if Linter.getLinterValue linter.unusedSectionVars (← Linter.getLinterOptions) && !header.type.hasSorry && !val.hasSorry then
-          let unusedVars ← vars.filterMapM fun var => do
+          let mut used := collectFVars {} header.type
+          for v in vars do
+            used := collectFVars used (← v.fvarId!.getType)
+          let candidates ← vars.filterM fun var => do
+            return !sc.includedVars.contains (← var.fvarId!.getUserName) &&
+              !used.fvarSet.contains var.fvarId!
+          -- The proof term is usually much larger than its type, so only walk it when needed.
+          unless candidates.isEmpty do
+            used := collectFVars used val
+          let unusedVars ← candidates.filterMapM fun var => do
             let varDecl ← var.fvarId!.getDecl
-            return if sc.includedVars.contains varDecl.userName ||
-                header.type.containsFVar var.fvarId! || val.containsFVar var.fvarId! ||
-                (← vars.anyM (fun v => return (← v.fvarId!.getType).containsFVar var.fvarId!)) then
+            return if used.fvarSet.contains var.fvarId! then
               none
             else
               if varDecl.userName.hasMacroScopes && varDecl.binderInfo.isInstImplicit then

@@ -458,6 +458,7 @@ LEAN_EXPORT LEAN_NORETURN void lean_internal_panic_overflow(void);
    do not extract closed terms. */
 LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_out_of_memory(lean_object * unit);
 LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_exponent_too_big(uint8_t op);
+LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_invalid_numeral(lean_object * unit);
 
 static inline bool lean_usize_mul_would_overflow(size_t a, size_t b) {
 #if defined(__GNUC__) || defined(__clang__)

@@ -1420,6 +1420,10 @@ extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_out_of_memo
     lean_internal_panic_out_of_memory();
 }
 
+extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_invalid_numeral(lean_object *) {
+    lean_internal_panic("lean_cstr_to_nat/lean_cstr_to_int: not a decimal numeral");
+}
+
 /* `op` is `0` for `Nat.shiftLeft` and `1` for `Nat.pow`. */
 extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_exponent_too_big(uint8_t op) {
     lean_internal_panic(op == 0 ? "Nat.shiftl exponent is too big" : "Nat.pow exponent is too big");

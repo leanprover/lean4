@@ -44,6 +44,9 @@ Aborts the process because the exponent of `Nat.shiftLeft` (`op = 0`) or `Nat.po
 big.
 -/
 @[extern "lean_bignum_panic_exponent_too_big"] public unsafe opaque exponentTooBig (op : UInt8) : Nat
+/-- Aborts the process because the string given to `lean_cstr_to_nat` or `lean_cstr_to_int` is not a
+decimal numeral. -/
+@[extern "lean_bignum_panic_invalid_numeral"] public unsafe opaque invalidNumeral (u : Unit) : Nat
 
 /-- The value of a scalar `Int`, as `lean_scalar_to_int64`: the low 32 (64-bit platforms) or
 31 (32-bit platforms) bits of the unboxed value, sign-extended. -/
@@ -104,14 +107,26 @@ public unsafe def bigUSizeToNat (n : USize) : Nat :=
 public unsafe def bigUInt64ToNat (n : UInt64) : Nat :=
   if n ≤ maxSmallNat.toUInt64 then box n.toUSize else unsafeCast (ofUInt64 n)
 
-/-- Used by `lean_cstr_to_nat`. -/
-@[export lean_bignum_nat_of_decimal]
-public unsafe def natOfDecimal (s : String) : Nat := ofBigNat (ofDecimal s)
+/-- Whether the bytes of `b` from index `i` on are decimal digits. -/
+public def digitsFrom (b : @& ByteArray) (i : Nat) : Bool :=
+  if h : i < b.size then '0'.toUInt8 ≤ b[i] && b[i] ≤ '9'.toUInt8 && digitsFrom b (i + 1) else true
+termination_by b.size - i
 
-/-- Used by `lean_cstr_to_int`. -/
+/-- Used by `lean_cstr_to_nat`; aborts unless `s` is a non-empty sequence of decimal digits. -/
+@[export lean_bignum_nat_of_decimal]
+public unsafe def natOfDecimal (s : String) : Nat :=
+  let b := s.toUTF8
+  if 0 < b.size && digitsFrom b 0 then ofBigNat (ofDecimal s) else invalidNumeral ()
+
+/-- Used by `lean_cstr_to_int`; aborts unless `s` is a numeral as for `natOfDecimal`, after an
+optional `-`. -/
 @[export lean_bignum_int_of_decimal]
 public unsafe def intOfDecimal (s : String) : Int :=
-  ofIntMag (s.toUTF8.get! 0 == '-'.toUInt8) (ofDecimal s)
+  let b := s.toUTF8
+  let neg := if h : 0 < b.size then b[0] == '-'.toUInt8 else false
+  let start := if neg then 1 else 0
+  if start < b.size && digitsFrom b start then ofIntMag neg (ofDecimal s)
+  else Int.ofNat (invalidNumeral ())
 
 @[export lean_bignum_nat_big_to_decimal]
 public unsafe def natToDecimal (n : Nat) : String := toDecimal (toBigNat n)

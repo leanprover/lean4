@@ -3,6 +3,7 @@ module
 public import Verif.LeanExport.Spec.Line
 public import Verif.LeanExport.Spec.JsonText
 public import Verif.LeanExport.Spec.Schema
+public import LeanExport.Scan.Scanner
 import Verif.LeanExport.Proof.Line
 import Verif.LeanExport.Proof.JsonParseCorrect
 

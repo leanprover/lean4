@@ -1,7 +1,6 @@
 module
 
 public import Verif.LeanExport.Spec.Json
-import all Verif.LeanExport.Spec.Json
 
 /-!
 # The JSON grammar (RFC 8259), as a relation

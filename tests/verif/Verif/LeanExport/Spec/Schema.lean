@@ -1,10 +1,7 @@
 module
 
 public import Verif.LeanExport.Spec.Json
-import all Verif.LeanExport.Spec.Json
-public import LeanExport.Scan.Scanner
-import all LeanExport.Scan.Scanner
-import all LeanExport.Scan.Records
+public import LeanExport.Scan.Records
 
 /-!
 # The lean4export line format, as a schema over JSON values
@@ -63,6 +60,27 @@ inductive DecodeErr where
 
 /-! ## Values -/
 
+/-- The number a `natVal` string denotes: the string is nonempty and
+all ASCII digits, and the number is its decimal value. -/
+def _root_.LeanExport.Spec.decimalValue? (s : String) : Option Nat :=
+  if s.toList ≠ [] ∧ ∀ c ∈ s.toList, c.isDigit then
+    some (s.toList.foldl (fun n c => 10 * n + (c.toNat - '0'.toNat)) 0)
+  else none
+
+/-- The binder info a `binderInfo` spelling names. -/
+def _root_.LeanExport.Spec.binderInfoOfString? : String → Option BinderInfoRec
+  | "default" => some .default
+  | "implicit" => some .implicit
+  | "strictImplicit" => some .strictImplicit
+  | "instImplicit" => some .instImplicit
+  | _ => none
+
+/-- The reducibility hint a `hints` string names. -/
+def _root_.LeanExport.Spec.hintsOfString? : String → Option HintsRec
+  | "abbrev" => some .abbrev
+  | "opaque" => some .opaque
+  | _ => none
+
 /-- A JSON number that is a natural number. -/
 def _root_.LeanExport.Spec.Json.nat? : Json → Option Nat
   | .num n => if 0 ≤ n then some n.toNat else none
@@ -83,11 +101,11 @@ def _root_.LeanExport.Spec.Json.natList? : Json → Option (List Nat)
 
 /-- A `natVal` literal: a string of decimal digits. -/
 def _root_.LeanExport.Spec.Json.natVal? : Json → Option Nat
-  | .str s => decimalValue? s
+  | .str s => Spec.decimalValue? s
   | _ => none
 
 def _root_.LeanExport.Spec.Json.binderInfo? : Json → Option BinderInfoRec
-  | .str s => BinderInfoRec.ofString? s
+  | .str s => Spec.binderInfoOfString? s
   | _ => none
 
 /-- Any JSON object; its contents are not read. -/
@@ -97,7 +115,7 @@ def _root_.LeanExport.Spec.Json.object? : Json → Option Unit
 
 /-- A definition's reducibility hint. -/
 def _root_.LeanExport.Spec.Json.hints? : Json → Option HintsRec
-  | .str s => HintsRec.ofString? s
+  | .str s => Spec.hintsOfString? s
   | .obj [(k, v)] => if Key.ofString k == .kRegular then v.nat?.map .regular else none
   | _ => none
 
@@ -376,11 +394,24 @@ inductive IdxKey where
   | il
   | ie
 
+/-- A line's payload, before it is matched with its index key. -/
+inductive _root_.LeanExport.Spec.LinePayload where
+  | absent
+  | name (r : NameRec)
+  | level (r : LevelRec)
+  | expr (r : ExprRec)
+  | decl (d : DeclRec)
+  | header
+
+def _root_.LeanExport.Spec.LinePayload.isAbsent : Spec.LinePayload → Bool
+  | .absent => true
+  | _ => false
+
 /-- One member of a line: its index key, or its payload. -/
-def decodeLineMember (k : String) (v : Json) (idx : Option (IdxKey × Nat)) (pl : LinePayload) :
-    Except DecodeErr (Option (IdxKey × Nat) × LinePayload) :=
+def decodeLineMember (k : String) (v : Json) (idx : Option (IdxKey × Nat)) (pl : Spec.LinePayload) :
+    Except DecodeErr (Option (IdxKey × Nat) × Spec.LinePayload) :=
   let bad := DecodeErr.badValue k
-  let payload (p : Except DecodeErr LinePayload) := do
+  let payload (p : Except DecodeErr Spec.LinePayload) := do
     if !pl.isAbsent then throw .duplicateKey
     return (idx, ← p)
   let nat := (v.nat?.map Except.ok).getD (.error bad)
@@ -423,15 +454,15 @@ def decodeLineMember (k : String) (v : Json) (idx : Option (IdxKey × Nat)) (pl 
   | _ => .error (.unknownKey k)
 
 /-- A line's members, in order. -/
-def decodeLineMembers : List (String × Json) → Option (IdxKey × Nat) → LinePayload →
-    Except DecodeErr (Option (IdxKey × Nat) × LinePayload)
+def decodeLineMembers : List (String × Json) → Option (IdxKey × Nat) → Spec.LinePayload →
+    Except DecodeErr (Option (IdxKey × Nat) × Spec.LinePayload)
   | [], idx, pl => .ok (idx, pl)
   | (k, v) :: kvs, idx, pl => do
     let (idx, pl) ← decodeLineMember k v idx pl
     decodeLineMembers kvs idx pl
 
 /-- The payload and the index key, matched. -/
-def closeLine : LinePayload → Option (IdxKey × Nat) → Except DecodeErr LineRec
+def closeLine : Spec.LinePayload → Option (IdxKey × Nat) → Except DecodeErr LineRec
   | .name r, some (.in, i) => .ok (.name i r)
   | .level r, some (.il, i) => .ok (.level i r)
   | .expr r, some (.ie, i) => .ok (.expr i r)

@@ -24,6 +24,19 @@ namespace LeanExport.Scan
 
 open LeanExport.Spec (Json)
 
+/-! ## The scanner's helpers are the specification's -/
+
+theorem decimalValue_spec (s : String) : Spec.decimalValue? s = decimalValue? s := by
+  simp [Spec.decimalValue?, decimalValue?, String.foldl_eq_foldl_toList, String.all_bool_eq,
+    List.all_eq_true]
+
+theorem binderInfoOfString_spec (s : String) :
+    Spec.binderInfoOfString? s = BinderInfoRec.ofString? s := by
+  rfl
+
+theorem hintsOfString_spec (s : String) : Spec.hintsOfString? s = HintsRec.ofString? s := by
+  rfl
+
 /-! ## Lists -/
 
 theorem takeWhile_takeWhile_of_imp {p q : UInt8 → Bool} (h : ∀ x, p x = true → q x = true) :
@@ -1438,7 +1451,7 @@ theorem scanQuotedNat_agrees (b : ByteArray) (v : USize) :
       simp only [strSpec, Json.parseStringRest, strBody_digits _ ds hdig,
         unescape_noesc (fun x hx h => by
           have := isDigit_bounds (hdig x hx); subst h; simp at this),
-        fromUTF8_digits hdig, Option.map_some, Option.bind_some, Json.natVal?,
+        fromUTF8_digits hdig, Option.map_some, Option.bind_some, Json.natVal?, decimalValue_spec,
         decimalValue_digits hdsne hdig, Agrees]
       have hsuf : lineRest b (e + 1) <:+ lineRest b v := by
         rw [hL, hLv1]
@@ -1458,7 +1471,7 @@ theorem scanQuotedNat_agrees (b : ByteArray) (v : USize) :
           obtain ⟨y, r⟩ := p
           rw [hsp] at hS
           obtain ⟨rfl, hr, rfl⟩ := hS
-          simp only [Option.bind_some, Json.natVal?]
+          simp only [Option.bind_some, Json.natVal?, decimalValue_spec]
           cases decimalValue? s with
           | none => trivial
           | some n => exact ⟨rfl, hr, rfl⟩
@@ -1504,7 +1517,7 @@ theorem binderInfo_fast (b : ByteArray) (v : USize) (w : List UInt8) (s : String
   rw [hL, ← hrest]
   simp only [strSpec, Json.parseStringRest, strBody_plain _ w hw,
     unescape_noesc (fun d hd h => (hw d hd).2.2 h), hu, Option.map_some, Option.bind_some,
-    Json.binderInfo?, hx, Agrees]
+    Json.binderInfo?, binderInfoOfString_spec, hx, Agrees]
   have hlen : k.toNat ≤ (lineRest b v).length := by
     rw [hk, hL, ← hrest]; simp
   refine ⟨trivial, ?_, ?_⟩
@@ -1562,7 +1575,7 @@ theorem scanBinderInfo_agrees (b : ByteArray) (v : USize) :
         obtain ⟨y, r⟩ := p
         rw [hsp] at hS
         obtain ⟨rfl, hr, rfl⟩ := hS
-        simp only [Option.bind_some, Json.binderInfo?]
+        simp only [Option.bind_some, Json.binderInfo?, binderInfoOfString_spec]
         cases BinderInfoRec.ofString? s with
         | none => trivial
         | some n => exact ⟨rfl, hr, rfl⟩

@@ -12,7 +12,7 @@ members of a line.  Its specification is `decodeLine`
 (`Verif.LeanExport.Spec.Schema`), which folds `decodeLineMember`
 over the members and matches the index key with the payload at the
 end (`closeLine`).  That fold is the generic object decode of the slot
-loops (`decodeMembers`) over the table `lineFields`, whose seen-bits
+loops (`decodeBits`) over the table `lineFields`, whose seen-bits
 are `1` for the index key and `2` for the payload (`lineMembers_eq`),
 followed by `closeLine`; so the loop's specification at a point inside
 the line is `lineSpec`, the slot loops' `objSpec` with `closeLine` after
@@ -38,7 +38,7 @@ abbrev LineSt := Option (IdxKey × Nat) × LinePayload
 
 /-- The keys of a line: an index key has the seen-bit `1`, a payload
 key `2`. -/
-def lineFields : Key → Option (Field LineSt)
+def lineFields : Key → Option (BitField LineSt)
   | .kIn => some (.of 1 Json.nat? fun n (_, pl) => (some (.in, n), pl))
   | .kIl => some (.of 1 Json.nat? fun n (_, pl) => (some (.il, n), pl))
   | .kIe => some (.of 1 Json.nat? fun n (_, pl) => (some (.ie, n), pl))
@@ -108,7 +108,7 @@ theorem lineMember_eq (k : String) (v : Json) (st : LineSt) :
     decide
   unfold decodeLineMember
   cases hk : Key.ofString k <;>
-    simp only [lineFields, seenOf, Field.of, hix, hpl]
+    simp only [lineFields, seenOf, BitField.of, hix, hpl]
   all_goals
     first
     | rfl
@@ -146,13 +146,13 @@ theorem seen_or2 (ix : Option (IdxKey × Nat)) {pl pl' : LinePayload} (h : pl.is
     (h' : pl'.isAbsent = false) : seenOf (ix, pl) ||| 2 = seenOf (ix, pl') := by
   unfold seenOf; simp only [h, h']; generalize ix.isSome = a; revert a; decide
 
-theorem lineFields_seen {K : Key} {f : Field LineSt} (hf : lineFields K = some f) {v : Json}
+theorem lineFields_seen {K : Key} {f : BitField LineSt} (hf : lineFields K = some f) {v : Json}
     {st st' : LineSt} (hr : f.read v st = some st') (hd : ¬ (seenOf st &&& f.mask != 0) = true) :
     seenOf st ||| f.mask = seenOf st' := by
   obtain ⟨ix, pl⟩ := st
   cases K <;> simp only [lineFields, reduceCtorEq, Option.some.injEq] at hf <;> subst hf <;>
-    simp only [Field.of, Option.map_eq_some_iff] at hr <;> obtain ⟨x, -, rfl⟩ := hr <;>
-    simp only [Field.of] at hd ⊢
+    simp only [BitField.of, Option.map_eq_some_iff] at hr <;> obtain ⟨x, -, rfl⟩ := hr <;>
+    simp only [BitField.of] at hd ⊢
   all_goals first
     | exact seen_or1 (by simpa [seen_idx] using hd) _ _
     | exact seen_or2 _ (by simpa [seen_pl] using hd) rfl
@@ -164,7 +164,7 @@ theorem lineMembers_eq (kvs : List (String × Json)) (st : LineSt) :
       (decodeRest lineFields 0 lineFin kvs (seenOf st) st).bind id := by
   induction kvs generalizing st with
   | nil =>
-    simp only [decodeLineMembers, decodeRest, decodeMembers, UInt32.and_zero, bne_self_eq_false,
+    simp only [decodeLineMembers, decodeRest, decodeBits, UInt32.and_zero, bne_self_eq_false,
       Bool.false_eq_true, ↓reduceIte, Option.bind_some, id]
     rfl
   | cons kv kvs ih =>
@@ -217,59 +217,59 @@ theorem decodeLine_obj (kvs : List (String × Json)) :
 
 theorem scanStrName_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanStrName b v) (valueSpec (fun j => (decodeStrName j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanStrNameLoop_agrees b (v + 1) true 0 0 "" (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanStrNameLoop_agrees b (v + 1) true 0 0 "" (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanNumName_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanNumName b v) (valueSpec (fun j => (decodeNumName j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanNumNameLoop_agrees b (v + 1) true 0 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanNumNameLoop_agrees b (v + 1) true 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanAppExpr_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanAppExpr b v) (valueSpec (fun j => (decodeApp j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanAppExprLoop_agrees b (v + 1) true 0 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanAppExprLoop_agrees b (v + 1) true 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanLamExpr_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanLamExpr b v) (valueSpec (fun j => (decodeLam j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanLamExprLoop_agrees b (v + 1) true 0 .default 0 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanLamExprLoop_agrees b (v + 1) true 0 .default 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanForallExpr_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanForallExpr b v) (valueSpec (fun j => (decodeForall j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanForallExprLoop_agrees b (v + 1) true 0 .default 0 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanForallExprLoop_agrees b (v + 1) true 0 .default 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanLetExpr_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanLetExpr b v) (valueSpec (fun j => (decodeLet j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanLetExprLoop_agrees b (v + 1) true 0 0 0 false 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanLetExprLoop_agrees b (v + 1) true 0 0 0 false 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanConstExpr_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanConstExpr b v) (valueSpec (fun j => (decodeConst j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanConstExprLoop_agrees b (v + 1) true 0 0 [] (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanConstExprLoop_agrees b (v + 1) true 0 0 [] (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanProjExpr_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanProjExpr b v) (valueSpec (fun j => (decodeProj j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanProjExprLoop_agrees b (v + 1) true 0 0 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanProjExprLoop_agrees b (v + 1) true 0 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanAxiomDecl_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanAxiomDecl b v) (valueSpec (fun j => (decodeAxiom j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanAxiomDeclLoop_agrees b (v + 1) true 0 false [] 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanAxiomDeclLoop_agrees b (v + 1) true 0 false [] 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanDefDecl_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanDefDecl b v) (valueSpec (fun j => (decodeDef j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanDefDeclLoop_agrees b (v + 1) true 0 [] (.regular 0) [] 0 "" 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanDefDeclLoop_agrees b (v + 1) true 0 [] (.regular 0) [] 0 "" 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanThmDecl_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanThmDecl b v) (valueSpec (fun j => (decodeThm j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanThmDeclLoop_agrees b (v + 1) true 0 [] [] 0 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanThmDeclLoop_agrees b (v + 1) true 0 [] [] 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanOpaqueDecl_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanOpaqueDecl b v) (valueSpec (fun j => (decodeOpaque j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanOpaqueDeclLoop_agrees b (v + 1) true 0 [] false [] 0 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanOpaqueDeclLoop_agrees b (v + 1) true 0 [] false [] 0 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanQuotDecl_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanQuotDecl b v) (valueSpec (fun j => (decodeQuot j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanQuotDeclLoop_agrees b (v + 1) true 0 "" [] 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanQuotDeclLoop_agrees b (v + 1) true 0 "" [] 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 theorem scanIndDecl_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanIndDecl b v) (valueSpec (fun j => (decodeInductive j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanIndDeclLoop_agrees b (v + 1) true 0 [] [] [] (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanIndDeclLoop_agrees b (v + 1) true 0 [] [] [] (fun h => absurd h (by decide))) (by decide) _
 
 /-- `max`/`imax`: an index list of two. -/
 def pairRes (b : ByteArray) (v : USize) : ScanRes (Nat × Nat) :=
@@ -1001,8 +1001,8 @@ theorem metaRes_ok {b : ByteArray} {v : USize} (hb : ¬ (byteAt b v != 123) = tr
 theorem scanMdataExprLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : UInt32)
     (ex : Nat) (hw : w = false → seen ≠ 0) :
     Agrees b i (scanMdataExprLoop b i w seen ex)
-      (objSpec mdataFields 3 ExprRec.mdata w seen ex (lineRest b i)) := by
-  have hfu : mdataFields .kUnknown = none := rfl
+      (objSpec (bitTable (keysOf mdataFields) mdataFields) 3 ExprRec.mdata w seen ex (lineRest b i)) := by
+  have hfu : bitTable (keysOf mdataFields) mdataFields .kUnknown = none := rfl
   fun_induction scanMdataExprLoop b i w seen ex
   case case1 i w seen ex h c hc ih => exact obj_ws h hc (ih hw)
   case case2 i w seen ex h c hws h125 hbad => exact obj_close_err h h125 hws (.inl hbad)
@@ -1043,7 +1043,7 @@ theorem scanMdataExprLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (seen : 
 
 theorem scanMdataExpr_agrees (b : ByteArray) (v : USize) :
     Agrees b v (scanMdataExpr b v) (valueSpec (fun j => (decodeMdata j).toOption) (lineRest b v)) :=
-  objWrap_agrees (scanMdataExprLoop_agrees b (v + 1) true 0 0 (fun h => absurd h (by decide))) _
+  objWrap_agrees (scanMdataExprLoop_agrees b (v + 1) true 0 0 (fun h => absurd h (by decide))) (by decide) _
 
 /-! ## The line's case lemmas -/
 
@@ -1101,14 +1101,14 @@ theorem line_close_ok (hi : i < b.usize) (h125 : (b.uget i (usizeInBounds b i hi
 end LineCases
 
 /-- A slot's value read, as an equation of the specifications. -/
-theorem objSpec_read_eq {σ α β : Type} {fields : Key → Option (Field σ)} {req : UInt32}
+theorem objSpec_read_eq {σ α β : Type} {fields : Key → Option (BitField σ)} {req : UInt32}
     {fin : σ → α} {b : ByteArray} {i : USize} {seen : UInt32} {st : σ}
     (hfu : fields .kUnknown = none) (hi : i < b.usize)
     (h34 : (b.uget i (usizeInBounds b i hi) == 34) = true)
     (hke : ¬ (keyEnd b (i + 1) == 0) = true) (hv : ¬ (valueAt b i (keyEnd b (i + 1)) == i) = true)
     {K : Key} (hk : keyOfMember b i (keyEnd b (i + 1)) = K)
     {m : UInt32} {D : Json → Option β} {set : β → σ → σ}
-    (hf : fields K = some (Field.of m D set))
+    (hf : fields K = some (BitField.of m D set))
     (hdup : ¬ (seen &&& m != 0) = true)
     {R : ScanRes β} (hR : Agrees b (valueAt b i (keyEnd b (i + 1))) R
       (valueSpec D (lineRest b (valueAt b i (keyEnd b (i + 1))))))
@@ -1125,7 +1125,7 @@ theorem objSpec_read_eq {σ α β : Type} {fields : Key → Option (Field σ)} {
   have hre : lineRest b e = r := by rw [hep, lineRest_posOf hrs]
   refine ⟨?_, hre ▸ hrs.trans hvs, ?_⟩
   · rw [objSpec_member fields req fin hfu hi hc, hk]
-    have hm : (Field.of m D set).mask = m := rfl
+    have hm : (BitField.of m D set).mask = m := rfl
     simp only [hke, hv, Bool.false_eq_true, ↓reduceIte, hf, hm, hdup]
     rw [bind_read_of, hspec]
     simp only [Option.bind_some]
@@ -1139,7 +1139,7 @@ theorem line_read_ok {b : ByteArray} {i : USize} {w : Bool} {seen : UInt32} {st 
     (hke : ¬ (keyEnd b (i + 1) == 0) = true) (hv : ¬ (valueAt b i (keyEnd b (i + 1)) == i) = true)
     {K : Key} (hk : keyOfMember b i (keyEnd b (i + 1)) = K)
     {m : UInt32} {D : Json → Option β} {set : β → LineSt → LineSt}
-    (hf : lineFields K = some (Field.of m D set))
+    (hf : lineFields K = some (BitField.of m D set))
     (hdup : ¬ (seen &&& m != 0) = true)
     {R : ScanRes β} (hR : Agrees b (valueAt b i (keyEnd b (i + 1))) R
       (valueSpec D (lineRest b (valueAt b i (keyEnd b (i + 1))))))
@@ -1235,81 +1235,81 @@ theorem scanLineLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (idxKind : UI
   case case14 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv =>
     exact line_of_obj _ (obj_nokey hfu hi h34 hnw (.inr hv))
   case case15 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_idx, idxOf_isSome]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_idx, idxOf_isSome]; exact hdup) rfl)
   case case16 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he))
   case case17 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_idx, idxOf_isSome]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_idx, idxOf_isSome]; exact hdup)
       (natRes_agrees b _) (natRes_ok he) (ih (fun _ => seenOf_ne_zero (.inl (by rw [hk] <;> rfl))) (by rw [hk] <;> decide))
       (by rw [hk]; exact seen_or1 (by rw [idxOf_isSome]; simpa using hdup) _ _) (by rw [hk] <;> rfl)
   case case18 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj =>
     exact absurd (obj_read_progress hi h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
   case case19 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_idx, idxOf_isSome]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_idx, idxOf_isSome]; exact hdup) rfl)
   case case20 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he))
   case case21 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_idx, idxOf_isSome]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_idx, idxOf_isSome]; exact hdup)
       (natRes_agrees b _) (natRes_ok he) (ih (fun _ => seenOf_ne_zero (.inl (by rw [hk] <;> rfl))) (by rw [hk] <;> decide))
       (by rw [hk]; exact seen_or1 (by rw [idxOf_isSome]; simpa using hdup) _ _) (by rw [hk] <;> rfl)
   case case22 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj =>
     exact absurd (obj_read_progress hi h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
   case case23 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_idx, idxOf_isSome]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_idx, idxOf_isSome]; exact hdup) rfl)
   case case24 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he))
   case case25 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_idx, idxOf_isSome]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_idx, idxOf_isSome]; exact hdup)
       (natRes_agrees b _) (natRes_ok he) (ih (fun _ => seenOf_ne_zero (.inl (by rw [hk] <;> rfl))) (by rw [hk] <;> decide))
       (by rw [hk]; exact seen_or1 (by rw [idxOf_isSome]; simpa using hdup) _ _) (by rw [hk] <;> rfl)
   case case26 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj =>
     exact absurd (obj_read_progress hi h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
   case case27 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case28 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he))
   case case29 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj n ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (natRes_agrees b _) (natRes_ok he) (ih (fun _ => seenOf_ne_zero (.inr (by rw [hk] <;> rfl))) hk3)
       (seen_or2 _ (by simpa using hdup) (by rw [hk] <;> rfl)) (by rw [hk] <;> rfl)
   case case30 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj =>
     exact absurd (obj_read_progress hi h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
   case case31 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case32 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he))
   case case33 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj n ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (natRes_agrees b _) (natRes_ok he) (ih (fun _ => seenOf_ne_zero (.inr (by rw [hk] <;> rfl))) hk3)
       (seen_or2 _ (by simpa using hdup) (by rw [hk] <;> rfl)) (by rw [hk] <;> rfl)
   case case34 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj =>
     exact absurd (obj_read_progress hi h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
   case case35 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case36 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he))
   case case37 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj n ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (natRes_agrees b _) (natRes_ok he) (ih (fun _ => seenOf_ne_zero (.inr (by rw [hk] <;> rfl))) hk3)
       (seen_or2 _ (by simpa using hdup) (by rw [hk] <;> rfl)) (by rw [hk] <;> rfl)
   case case38 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj =>
     exact absurd (obj_read_progress hi h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
   case case39 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case40 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (natRes_agrees b _) (natRes_err he))
   case case41 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj n ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (natRes_agrees b _) (natRes_ok he) (ih (fun _ => seenOf_ne_zero (.inr (by rw [hk] <;> rfl))) hk3)
       (seen_or2 _ (by simpa using hdup) (by rw [hk] <;> rfl)) (by rw [hk] <;> rfl)
   case case42 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e he hj =>
     exact absurd (obj_read_progress hi h34 hke hv (natRes_agrees b _) (natRes_ok he)) hj
   case case43 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case44 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (pairRes_agrees b _) (pairRes_err hres))
   case case45 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e a d hj hres ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (pairRes_agrees b _) (pairRes_ok hres) (ih (fun _ => seenOf_ne_zero (.inr (by rw [hk] <;> rfl))) hk3)
       (seen_or2 _ (by simpa using hdup) (by rw [hk] <;> rfl)) (by rw [hk] <;> rfl)
   case case46 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e a d hj hres =>
@@ -1317,11 +1317,11 @@ theorem scanLineLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (idxKind : UI
   case case47 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup xs e hres hx =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (pairRes_agrees b _) (pairRes_bad hres hx))
   case case48 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case49 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (pairRes_agrees b _) (pairRes_err hres))
   case case50 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e a d hj hres ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (pairRes_agrees b _) (pairRes_ok hres) (ih (fun _ => seenOf_ne_zero (.inr (by rw [hk] <;> rfl))) hk3)
       (seen_or2 _ (by simpa using hdup) (by rw [hk] <;> rfl)) (by rw [hk] <;> rfl)
   case case51 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup e a d hj hres =>
@@ -1329,183 +1329,183 @@ theorem scanLineLoop_agrees (b : ByteArray) (i : USize) (w : Bool) (idxKind : UI
   case case52 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup xs e hres hx =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (pairRes_agrees b _) (pairRes_bad hres hx))
   case case53 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case54 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanStrName_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case55 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanStrName_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case56 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanStrName_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case57 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case58 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanNumName_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case59 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanNumName_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case60 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanNumName_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case61 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case62 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanAppExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case63 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanAppExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case64 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanAppExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case65 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case66 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanLamExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case67 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanLamExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case68 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanLamExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case69 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case70 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanForallExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case71 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanForallExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case72 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanForallExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case73 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case74 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanLetExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case75 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanLetExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case76 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanLetExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case77 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case78 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanConstExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case79 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanConstExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case80 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanConstExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case81 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case82 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanProjExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case83 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanProjExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case84 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanProjExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case85 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case86 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanMdataExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case87 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanMdataExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case88 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup r e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanMdataExpr_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case89 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case90 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanQuotedNat_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case91 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup n e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanQuotedNat_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case92 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup n e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanQuotedNat_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case93 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case94 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanString_agrees' b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case95 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup s e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanString_agrees' b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case96 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup s e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanString_agrees' b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case97 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case98 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanAxiomDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case99 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanAxiomDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case100 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanAxiomDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case101 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case102 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanDefDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case103 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanDefDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case104 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanDefDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case105 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case106 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanThmDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case107 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanThmDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case108 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanThmDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case109 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case110 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanOpaqueDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case111 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanOpaqueDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case112 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanOpaqueDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case113 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case114 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanQuotDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case115 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanQuotDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case116 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanQuotDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case117 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case118 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup err hres =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (scanIndDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)))
   case case119 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (scanIndDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres)) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case120 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup d e hres hj =>
     exact absurd (obj_read_progress hi h34 hke hv (scanIndDecl_agrees b _) (by first | exact hres | (rw [hk] at hres; exact hres))) hj
   case case121 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup =>
-    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [Field.of]); rw [seen_pl]; exact hdup) rfl)
+    exact line_of_obj _ (obj_dup hfu hi h34 hnw hk (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup) rfl)
   case case122 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup hb =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (metaRes_agrees b _) (metaRes_err1 hb))
   case case123 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup hb e he =>
     exact line_of_obj _ (obj_read_err hfu hi h34 hnw hke hv hk rfl (metaRes_agrees b _) (metaRes_err2 hb he))
   case case124 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup hb e he hj ih =>
-    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [Field.of]); rw [seen_pl]; exact hdup)
+    exact line_read_ok hi h34 hnw hke hv hk rfl (by (try simp only [BitField.of]); rw [seen_pl]; exact hdup)
       (metaRes_agrees b _) (metaRes_ok hb he) (ih (fun _ => seenOf_ne_zero (.inr rfl)) hk3)
       (seen_or2 _ (by simpa using hdup) rfl) rfl
   case case125 i w k8 idx pl hi c hws h125 h44 h34 hnw ke v hke hv k hk hdup hb e he hj =>

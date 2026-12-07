@@ -118,29 +118,38 @@ theorem lineMember_eq (k : String) (v : Json) (st : LineSt) :
     decide
   have hpl : ∀ a p : Bool, (((if a then 1 else 0) ||| (if p then 0 else 2) : UInt32) &&& 2 != 0) = !p := by
     decide
-  unfold decodeLineMember
-  cases hk : Key.ofString k <;>
-    simp only [lineFields, seenOf, BitField.of, hix, hpl]
-  all_goals
-    first
-    | rfl
-    | (split <;> rename_i hc <;> (try simp only [hc, ↓reduceIte, Bool.false_eq_true])
-       · rfl
-       · first
-         | (cases v.nat? <;> rfl)
-         | (cases v.str? <;> rfl)
-         | (cases v.natVal? <;> rfl)
-         | (simp only [Json.object?]; cases v <;> rfl)
-         | (simp only [Json.pair?]
-            cases v.natList? with
-            | none => rfl
-            | some l =>
-              match l with
-              | [] => rfl
-              | [_] => rfl
-              | [_, _] => rfl
-              | _ :: _ :: _ :: _ => rfl)
-         | exact toOption_bind2 _ _ _)
+  have known : ∀ e ∈ keyTable, (decodeLineMember e.1 v ix pl).toOption =
+      match lineFields e.2 with
+      | none => none
+      | some f => if (seenOf (ix, pl) &&& f.mask) != 0 then none else f.read v (ix, pl) := by
+    simp only [keyTable, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true]
+    and_intros
+    all_goals simp only [decodeLineMember, lineFields, seenOf, BitField.of, hix, hpl]
+    all_goals
+      first
+      | rfl
+      | (split <;> rename_i hc <;> (try simp only [hc, ↓reduceIte, Bool.false_eq_true])
+         · rfl
+         · first
+           | (cases v.nat? <;> rfl)
+           | (cases v.str? <;> rfl)
+           | (cases v.natVal? <;> rfl)
+           | (simp only [Json.object?]; cases v <;> rfl)
+           | (simp only [Json.pair?]
+              cases v.natList? with
+              | none => rfl
+              | some l =>
+                match l with
+                | [] => rfl
+                | [_] => rfl
+                | [_, _] => rfl
+                | _ :: _ :: _ :: _ => rfl)
+           | exact toOption_bind2 _ _ _)
+  by_cases hu : Key.ofString k = .kUnknown
+  · rw [hu]
+    simp only [decodeLineMember]
+    split <;> first | rfl | exact absurd hu (by decide)
+  · exact known _ (Key.ofString_mem hu)
 
 theorem seen_idx (ix : Option (IdxKey × Nat)) (pl : Spec.LinePayload) :
     (seenOf (ix, pl) &&& 1 != 0) = ix.isSome := by

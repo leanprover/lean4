@@ -116,7 +116,7 @@ def _root_.LeanExport.Spec.Json.object? : Json → Option Unit
 /-- A definition's reducibility hint. -/
 def _root_.LeanExport.Spec.Json.hints? : Json → Option HintsRec
   | .str s => Spec.hintsOfString? s
-  | .obj [(k, v)] => if Key.ofString k == .kRegular then v.nat?.map .regular else none
+  | .obj [(k, v)] => if k = "regular" then v.nat?.map .regular else none
   | _ => none
 
 /-! ## Objects -/
@@ -124,22 +124,22 @@ def _root_.LeanExport.Spec.Json.hints? : Json → Option HintsRec
 /-- One key of an object kind: how its value is read into the object's
 state, and whether an object of the kind may lack it. -/
 structure Field (σ : Type) where
-  key : Key
+  key : String
   read : Json → σ → Option σ
   optional : Bool := false
 
 /-- The field that reads its value with `get` and stores it with `set`. -/
-def Field.of (key : Key) (get : Json → Option α) (set : α → σ → σ) : Field σ :=
+def Field.of (key : String) (get : Json → Option α) (set : α → σ → σ) : Field σ :=
   { key, read := fun v st => (get v).map (set · st) }
 
 /-- A field the reader does not keep: its value is checked, then
 dropped. -/
-def Field.check (key : Key) (get : Json → Option α) : Field σ :=
+def Field.check (key : String) (get : Json → Option α) : Field σ :=
   .of key get fun _ st => st
 
 /-- The field of `fields` that the member key `k` names. -/
 def fieldOf (fields : List (Field σ)) (k : String) : Option (Field σ) :=
-  fields.find? (·.key == Key.ofString k)
+  fields.find? (·.key == k)
 
 /-- The members' values, in order, read into the state `st`. A key that
 names no field, or a value of the wrong shape, is an error. -/
@@ -160,7 +160,7 @@ name a field). -/
 def decodeObject (fields : List (Field σ)) (init : σ) (finish : σ → α) :
     Json → Except DecodeErr α
   | .obj kvs =>
-    let keys := kvs.map fun (k, _) => Key.ofString k
+    let keys := kvs.map (·.1)
     if ¬ keys.Nodup then .error .duplicateKey
     else if ∃ f ∈ fields, f.optional = false ∧ f.key ∉ keys then .error .missingKey
     else finish <$> readMembers fields init kvs
@@ -175,16 +175,16 @@ def decodeList (item : Json → Except DecodeErr α) : Json → Option (List α)
 
 /-- `{"pre":p,"str":s}` — state `(pre, s)`. -/
 def strNameFields : List (Field (Nat × String)) :=
-  [.of .kPre Json.nat? fun p (_, s) => (p, s),
-   .of .kStr Json.str? fun s (p, _) => (p, s)]
+  [.of "pre" Json.nat? fun p (_, s) => (p, s),
+   .of "str" Json.str? fun s (p, _) => (p, s)]
 
 def decodeStrName : Json → Except DecodeErr NameRec :=
   decodeObject strNameFields (0, "") fun (p, s) => .str p s
 
 /-- `{"i":n,"pre":p}` — state `(n, pre)`. -/
 def numNameFields : List (Field (Nat × Nat)) :=
-  [.of .kI Json.nat? fun n (_, p) => (n, p),
-   .of .kPre Json.nat? fun p (n, _) => (n, p)]
+  [.of "i" Json.nat? fun n (_, p) => (n, p),
+   .of "pre" Json.nat? fun p (n, _) => (n, p)]
 
 def decodeNumName : Json → Except DecodeErr NameRec :=
   decodeObject numNameFields (0, 0) fun (n, p) => .num p n
@@ -193,8 +193,8 @@ def decodeNumName : Json → Except DecodeErr NameRec :=
 
 /-- `{"arg":A,"fn":F}` — state `(arg, fn)`. -/
 def appFields : List (Field (Nat × Nat)) :=
-  [.of .kArg Json.nat? fun a (_, f) => (a, f),
-   .of .kFn Json.nat? fun f (a, _) => (a, f)]
+  [.of "arg" Json.nat? fun a (_, f) => (a, f),
+   .of "fn" Json.nat? fun f (a, _) => (a, f)]
 
 def decodeApp : Json → Except DecodeErr ExprRec :=
   decodeObject appFields (0, 0) fun (a, f) => .app f a
@@ -202,10 +202,10 @@ def decodeApp : Json → Except DecodeErr ExprRec :=
 /-- A binder, `lam` or `forallE`: `binderInfo`, `body`, `name`, `type`
 — state `(binderInfo, body, name, type)`. -/
 def binderFields : List (Field (BinderInfoRec × Nat × Nat × Nat)) :=
-  [.of .kBinderInfo Json.binderInfo? fun bi (_, b, n, t) => (bi, b, n, t),
-   .of .kBody Json.nat? fun b (bi, _, n, t) => (bi, b, n, t),
-   .of .kName Json.nat? fun n (bi, b, _, t) => (bi, b, n, t),
-   .of .kType Json.nat? fun t (bi, b, n, _) => (bi, b, n, t)]
+  [.of "binderInfo" Json.binderInfo? fun bi (_, b, n, t) => (bi, b, n, t),
+   .of "body" Json.nat? fun b (bi, _, n, t) => (bi, b, n, t),
+   .of "name" Json.nat? fun n (bi, b, _, t) => (bi, b, n, t),
+   .of "type" Json.nat? fun t (bi, b, n, _) => (bi, b, n, t)]
 
 def decodeLam : Json → Except DecodeErr ExprRec :=
   decodeObject binderFields (.default, 0, 0, 0) fun (bi, b, n, t) => .lam n bi t b
@@ -216,28 +216,28 @@ def decodeForall : Json → Except DecodeErr ExprRec :=
 /-- `letE`: `body`, `name`, `nondep`, `type`, `value` — state
 `(body, name, nondep, type, value)`. -/
 def letFields : List (Field (Nat × Nat × Bool × Nat × Nat)) :=
-  [.of .kBody Json.nat? fun b (_, n, d, t, v) => (b, n, d, t, v),
-   .of .kName Json.nat? fun n (b, _, d, t, v) => (b, n, d, t, v),
-   .of .kNondep Json.bool? fun d (b, n, _, t, v) => (b, n, d, t, v),
-   .of .kType Json.nat? fun t (b, n, d, _, v) => (b, n, d, t, v),
-   .of .kValue Json.nat? fun v (b, n, d, t, _) => (b, n, d, t, v)]
+  [.of "body" Json.nat? fun b (_, n, d, t, v) => (b, n, d, t, v),
+   .of "name" Json.nat? fun n (b, _, d, t, v) => (b, n, d, t, v),
+   .of "nondep" Json.bool? fun d (b, n, _, t, v) => (b, n, d, t, v),
+   .of "type" Json.nat? fun t (b, n, d, _, v) => (b, n, d, t, v),
+   .of "value" Json.nat? fun v (b, n, d, t, _) => (b, n, d, t, v)]
 
 def decodeLet : Json → Except DecodeErr ExprRec :=
   decodeObject letFields (0, 0, false, 0, 0) fun (b, n, d, t, v) => .letE n t v b d
 
 /-- `{"name":N,"us":[…]}` — state `(name, us)`. -/
 def constFields : List (Field (Nat × List Nat)) :=
-  [.of .kName Json.nat? fun n (_, us) => (n, us),
-   .of .kUs Json.natList? fun us (n, _) => (n, us)]
+  [.of "name" Json.nat? fun n (_, us) => (n, us),
+   .of "us" Json.natList? fun us (n, _) => (n, us)]
 
 def decodeConst : Json → Except DecodeErr ExprRec :=
   decodeObject constFields (0, []) fun (n, us) => .const n us
 
 /-- `{"idx":i,"struct":S,"typeName":T}` — state `(idx, struct, typeName)`. -/
 def projFields : List (Field (Nat × Nat × Nat)) :=
-  [.of .kIdx Json.nat? fun i (_, s, t) => (i, s, t),
-   .of .kStruct Json.nat? fun s (i, _, t) => (i, s, t),
-   .of .kTypeName Json.nat? fun t (i, s, _) => (i, s, t)]
+  [.of "idx" Json.nat? fun i (_, s, t) => (i, s, t),
+   .of "struct" Json.nat? fun s (i, _, t) => (i, s, t),
+   .of "typeName" Json.nat? fun t (i, s, _) => (i, s, t)]
 
 def decodeProj : Json → Except DecodeErr ExprRec :=
   decodeObject projFields (0, 0, 0) fun (i, s, t) => .proj t i s
@@ -245,8 +245,8 @@ def decodeProj : Json → Except DecodeErr ExprRec :=
 /-- `{"data":{…},"expr":e}` — the data object is any object, and dropped;
 state `expr`. -/
 def mdataFields : List (Field Nat) :=
-  [.check .kData Json.object?,
-   .of .kExpr Json.nat? fun e _ => e]
+  [.check "data" Json.object?,
+   .of "expr" Json.nat? fun e _ => e]
 
 def decodeMdata : Json → Except DecodeErr ExprRec :=
   decodeObject mdataFields 0 .mdata
@@ -254,47 +254,47 @@ def decodeMdata : Json → Except DecodeErr ExprRec :=
 /-! ### The inductive block's members -/
 
 def ruleFields : List (Field RuleRec) :=
-  [.of .kCtor Json.nat? fun c r => { r with ctor := c },
-   .of .kNfields Json.nat? fun n r => { r with nfields := n },
-   .of .kRhs Json.nat? fun e r => { r with rhs := e }]
+  [.of "ctor" Json.nat? fun c r => { r with ctor := c },
+   .of "nfields" Json.nat? fun n r => { r with nfields := n },
+   .of "rhs" Json.nat? fun e r => { r with rhs := e }]
 
 def decodeRule : Json → Except DecodeErr RuleRec :=
   decodeObject ruleFields ⟨0, 0, 0⟩ id
 
 /-- A recursor. -/
 def indRecFields : List (Field IndRecRec) :=
-  [.of .kAll Json.natList? fun a r => { r with all := a },
-   .of .kIsUnsafe Json.bool? fun u r => { r with isUnsafe := u },
-   .of .kK Json.bool? fun k r => { r with k := k },
-   .of .kLevelParams Json.natList? fun ls r => { r with cv.levelParams := ls },
-   .of .kName Json.nat? fun n r => { r with cv.name := n },
-   .of .kNumIndices Json.nat? fun n r => { r with numIndices := n },
-   .of .kNumMinors Json.nat? fun n r => { r with numMinors := n },
-   .of .kNumMotives Json.nat? fun n r => { r with numMotives := n },
-   .of .kNumParams Json.nat? fun n r => { r with numParams := n },
-   .of .kRules (decodeList decodeRule) fun rs r => { r with rules := rs },
-   .of .kType Json.nat? fun t r => { r with cv.type := t }]
+  [.of "all" Json.natList? fun a r => { r with all := a },
+   .of "isUnsafe" Json.bool? fun u r => { r with isUnsafe := u },
+   .of "k" Json.bool? fun k r => { r with k := k },
+   .of "levelParams" Json.natList? fun ls r => { r with cv.levelParams := ls },
+   .of "name" Json.nat? fun n r => { r with cv.name := n },
+   .of "numIndices" Json.nat? fun n r => { r with numIndices := n },
+   .of "numMinors" Json.nat? fun n r => { r with numMinors := n },
+   .of "numMotives" Json.nat? fun n r => { r with numMotives := n },
+   .of "numParams" Json.nat? fun n r => { r with numParams := n },
+   .of "rules" (decodeList decodeRule) fun rs r => { r with rules := rs },
+   .of "type" Json.nat? fun t r => { r with cv.type := t }]
 
 def decodeIndRec : Json → Except DecodeErr IndRecRec :=
   decodeObject indRecFields ⟨⟨0, [], 0⟩, false, false, 0, 0, 0, 0, [], []⟩ id
 
 /-- An inductive type. -/
 def indTypeFields : List (Field IndTypeRec) :=
-  [.of .kAll Json.natList? fun a r => { r with all := a },
-   .of .kCtors Json.natList? fun cs r => { r with ctors := cs },
-   .of .kIsRec Json.bool? fun b r => { r with isRec := b },
-   .of .kIsImpredicative Json.bool? fun b r => { r with isImpredicative := b },
-   .of .kIsUnsafe Json.bool? fun b r => { r with isUnsafe := b },
-   .of .kLevelParams Json.natList? fun ls r => { r with cv.levelParams := ls },
-   .of .kName Json.nat? fun n r => { r with cv.name := n },
-   .of .kNumIndices Json.nat? fun n r => { r with numIndices := n },
-   .of .kNumNested Json.nat? fun n r => { r with numNested := n },
-   .of .kNumParams Json.nat? fun n r => { r with numParams := n },
-   .of .kType Json.nat? fun t r => { r with cv.type := t },
-   .of .kIsK Json.bool? fun b r => { r with isK := b },
-   .of .kHasProjections Json.bool? fun b r => { r with hasProjections := b },
-   .of .kHasEta Json.bool? fun b r => { r with hasEta := b },
-   .of .kHasLargeElim Json.bool? fun b r => { r with hasLargeElim := b }]
+  [.of "all" Json.natList? fun a r => { r with all := a },
+   .of "ctors" Json.natList? fun cs r => { r with ctors := cs },
+   .of "isRec" Json.bool? fun b r => { r with isRec := b },
+   .of "isImpredicative" Json.bool? fun b r => { r with isImpredicative := b },
+   .of "isUnsafe" Json.bool? fun b r => { r with isUnsafe := b },
+   .of "levelParams" Json.natList? fun ls r => { r with cv.levelParams := ls },
+   .of "name" Json.nat? fun n r => { r with cv.name := n },
+   .of "numIndices" Json.nat? fun n r => { r with numIndices := n },
+   .of "numNested" Json.nat? fun n r => { r with numNested := n },
+   .of "numParams" Json.nat? fun n r => { r with numParams := n },
+   .of "type" Json.nat? fun t r => { r with cv.type := t },
+   .of "isK" Json.bool? fun b r => { r with isK := b },
+   .of "hasProjections" Json.bool? fun b r => { r with hasProjections := b },
+   .of "hasEta" Json.bool? fun b r => { r with hasEta := b },
+   .of "hasLargeElim" Json.bool? fun b r => { r with hasLargeElim := b }]
 
 def decodeIndType : Json → Except DecodeErr IndTypeRec :=
   decodeObject indTypeFields
@@ -302,14 +302,14 @@ def decodeIndType : Json → Except DecodeErr IndTypeRec :=
 
 /-- A constructor. -/
 def indCtorFields : List (Field IndCtorRec) :=
-  [.of .kCidx Json.nat? fun n r => { r with cidx := n },
-   .of .kInduct Json.nat? fun n r => { r with induct := n },
-   .of .kIsUnsafe Json.bool? fun b r => { r with isUnsafe := b },
-   .of .kLevelParams Json.natList? fun ls r => { r with cv.levelParams := ls },
-   .of .kName Json.nat? fun n r => { r with cv.name := n },
-   .of .kNumFields Json.nat? fun n r => { r with numFields := n },
-   .of .kNumParams Json.nat? fun n r => { r with numParams := n },
-   .of .kType Json.nat? fun t r => { r with cv.type := t }]
+  [.of "cidx" Json.nat? fun n r => { r with cidx := n },
+   .of "induct" Json.nat? fun n r => { r with induct := n },
+   .of "isUnsafe" Json.bool? fun b r => { r with isUnsafe := b },
+   .of "levelParams" Json.natList? fun ls r => { r with cv.levelParams := ls },
+   .of "name" Json.nat? fun n r => { r with cv.name := n },
+   .of "numFields" Json.nat? fun n r => { r with numFields := n },
+   .of "numParams" Json.nat? fun n r => { r with numParams := n },
+   .of "type" Json.nat? fun t r => { r with cv.type := t }]
 
 def decodeIndCtor : Json → Except DecodeErr IndCtorRec :=
   decodeObject indCtorFields ⟨⟨0, [], 0⟩, false, 0, 0, 0, 0⟩ id
@@ -329,16 +329,16 @@ structure DeclFields where
 
 /-- The keys every declaration has: `levelParams`, `name`, `type`. -/
 def cvFields : List (Field DeclFields) :=
-  [.of .kLevelParams Json.natList? fun ls d => { d with cv.levelParams := ls },
-   .of .kName Json.nat? fun n d => { d with cv.name := n },
-   .of .kType Json.nat? fun t d => { d with cv.type := t }]
+  [.of "levelParams" Json.natList? fun ls d => { d with cv.levelParams := ls },
+   .of "name" Json.nat? fun n d => { d with cv.name := n },
+   .of "type" Json.nat? fun t d => { d with cv.type := t }]
 
-def allField : Field DeclFields := .of .kAll Json.natList? fun a d => { d with all := a }
+def allField : Field DeclFields := .of "all" Json.natList? fun a d => { d with all := a }
 
-def valueField : Field DeclFields := .of .kValue Json.nat? fun v d => { d with value := v }
+def valueField : Field DeclFields := .of "value" Json.nat? fun v d => { d with value := v }
 
 def isUnsafeField : Field DeclFields :=
-  .of .kIsUnsafe Json.bool? fun b d => { d with isUnsafe := b }
+  .of "isUnsafe" Json.bool? fun b d => { d with isUnsafe := b }
 
 /-- `axiom`: `isUnsafe` and the common keys. -/
 def axiomFields : List (Field DeclFields) := isUnsafeField :: cvFields
@@ -349,8 +349,8 @@ def decodeAxiom : Json → Except DecodeErr DeclRec :=
 /-- `def`: `all`, `hints`, `safety`, `value` and the common keys. -/
 def defFields : List (Field DeclFields) :=
   [allField,
-   .of .kHints Json.hints? fun h d => { d with hints := h },
-   .of .kSafety Json.str? fun s d => { d with safety := s },
+   .of "hints" Json.hints? fun h d => { d with hints := h },
+   .of "safety" Json.str? fun s d => { d with safety := s },
    valueField] ++ cvFields
 
 def decodeDef : Json → Except DecodeErr DeclRec :=
@@ -372,16 +372,16 @@ def decodeOpaque : Json → Except DecodeErr DeclRec :=
 
 /-- `quot`: `kind` and the common keys. -/
 def quotFields : List (Field DeclFields) :=
-  .of .kKind Json.str? (fun s d => { d with kind := s }) :: cvFields
+  .of "kind" Json.str? (fun s d => { d with kind := s }) :: cvFields
 
 def decodeQuot : Json → Except DecodeErr DeclRec :=
   decodeObject quotFields {} fun d => .quot d.cv d.kind
 
 /-- `inductive`: state `(ctors, recs, types)`. -/
 def indFields : List (Field (List IndCtorRec × List IndRecRec × List IndTypeRec)) :=
-  [.of .kCtors (decodeList decodeIndCtor) fun cs (_, rs, ts) => (cs, rs, ts),
-   .of .kRecs (decodeList decodeIndRec) fun rs (cs, _, ts) => (cs, rs, ts),
-   .of .kTypes (decodeList decodeIndType) fun ts (cs, rs, _) => (cs, rs, ts)]
+  [.of "ctors" (decodeList decodeIndCtor) fun cs (_, rs, ts) => (cs, rs, ts),
+   .of "recs" (decodeList decodeIndRec) fun rs (cs, _, ts) => (cs, rs, ts),
+   .of "types" (decodeList decodeIndType) fun ts (cs, rs, _) => (cs, rs, ts)]
 
 def decodeInductive : Json → Except DecodeErr DeclRec :=
   decodeObject indFields ([], [], []) fun (cs, rs, ts) => .ind ts cs rs
@@ -415,39 +415,40 @@ def decodeLineMember (k : String) (v : Json) (idx : Option (IdxKey × Nat)) (pl 
     if !pl.isAbsent then throw .duplicateKey
     return (idx, ← p)
   let nat := (v.nat?.map Except.ok).getD (.error bad)
-  match Key.ofString k with
-  | .kIn | .kIl | .kIe =>
+  let index (ik : IdxKey) :=
     if idx.isSome then .error .duplicateKey
-    else do
-      let n ← nat
-      let ik := match Key.ofString k with | .kIn => IdxKey.in | .kIl => .il | _ => .ie
-      return (some (ik, n), pl)
-  | .kBvar => payload do return .expr (.bvar (← nat))
-  | .kSort => payload do return .expr (.sort (← nat))
-  | .kSucc => payload do return .level (.succ (← nat))
-  | .kParam => payload do return .level (.param (← nat))
-  | .kMax | .kImax => payload do
-    match v.natList? with
-    | some [a, d] => return .level (if Key.ofString k == Key.kMax then .max a d else .imax a d)
-    | _ => throw bad
-  | .kStr => payload do return .name (← decodeStrName v)
-  | .kNum => payload do return .name (← decodeNumName v)
-  | .kApp => payload do return .expr (← decodeApp v)
-  | .kLam => payload do return .expr (← decodeLam v)
-  | .kForallE => payload do return .expr (← decodeForall v)
-  | .kLetE => payload do return .expr (← decodeLet v)
-  | .kConst => payload do return .expr (← decodeConst v)
-  | .kProj => payload do return .expr (← decodeProj v)
-  | .kMdata => payload do return .expr (← decodeMdata v)
-  | .kNatVal => payload do return .expr (.natVal (← (v.natVal?.map Except.ok).getD (.error bad)))
-  | .kStrVal => payload do return .expr (.strVal (← (v.str?.map Except.ok).getD (.error bad)))
-  | .kAxiom => payload do return .decl (← decodeAxiom v)
-  | .kDef => payload do return .decl (← decodeDef v)
-  | .kThm => payload do return .decl (← decodeThm v)
-  | .kOpaque => payload do return .decl (← decodeOpaque v)
-  | .kQuot => payload do return .decl (← decodeQuot v)
-  | .kInductive => payload do return .decl (← decodeInductive v)
-  | .kMeta => payload do
+    else do return (some (ik, ← nat), pl)
+  let pair := match v.natList? with
+    | some [a, d] => .ok (a, d)
+    | _ => .error bad
+  match k with
+  | "in" => index .in
+  | "il" => index .il
+  | "ie" => index .ie
+  | "bvar" => payload do return .expr (.bvar (← nat))
+  | "sort" => payload do return .expr (.sort (← nat))
+  | "succ" => payload do return .level (.succ (← nat))
+  | "param" => payload do return .level (.param (← nat))
+  | "max" => payload do let (a, d) ← pair; return .level (.max a d)
+  | "imax" => payload do let (a, d) ← pair; return .level (.imax a d)
+  | "str" => payload do return .name (← decodeStrName v)
+  | "num" => payload do return .name (← decodeNumName v)
+  | "app" => payload do return .expr (← decodeApp v)
+  | "lam" => payload do return .expr (← decodeLam v)
+  | "forallE" => payload do return .expr (← decodeForall v)
+  | "letE" => payload do return .expr (← decodeLet v)
+  | "const" => payload do return .expr (← decodeConst v)
+  | "proj" => payload do return .expr (← decodeProj v)
+  | "mdata" => payload do return .expr (← decodeMdata v)
+  | "natVal" => payload do return .expr (.natVal (← (v.natVal?.map Except.ok).getD (.error bad)))
+  | "strVal" => payload do return .expr (.strVal (← (v.str?.map Except.ok).getD (.error bad)))
+  | "axiom" => payload do return .decl (← decodeAxiom v)
+  | "def" => payload do return .decl (← decodeDef v)
+  | "thm" => payload do return .decl (← decodeThm v)
+  | "opaque" => payload do return .decl (← decodeOpaque v)
+  | "quot" => payload do return .decl (← decodeQuot v)
+  | "inductive" => payload do return .decl (← decodeInductive v)
+  | "meta" => payload do
     match v with
     | .obj _ => return .header
     | _ => throw bad

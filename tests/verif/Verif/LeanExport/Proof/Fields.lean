@@ -2,13 +2,16 @@ module
 
 public import Verif.LeanExport.Spec.Schema
 import all Verif.LeanExport.Spec.Schema
+public import LeanExport.Scan.Scanner
+import all LeanExport.Scan.Scanner
 
 /-!
 # Object kinds as the scanner's bit tables
 
 The scanner's slot loops record the keys an object has seen in a bitset, one bit per key of the
-kind. `bitTable order fields` is the kind's field list as such a table, with the bit of a key
-given by its position in `order` (the scanner's bit order), and `decodeRest` decodes an object's
+kind. `bitTable order fields` is the kind's field list as such a table, indexed by the scanner's
+`Key` of each field's key, with the bit of a key given by its position in `order` (the scanner's bit
+order), and `decodeRest` decodes an object's
 members with it as the loops do. `decodeObject_toOption_obj` shows that this is the declarative
 `decodeObject` of `Verif.LeanExport.Spec.Schema`, for every field list whose keys all have a bit.
 -/
@@ -61,21 +64,63 @@ def maskOf (order : List Key) (ks : List Key) : UInt32 :=
 
 /-- The field list `fields` as a bit table. -/
 def bitTable (order : List Key) (fields : List (Field σ)) (k : Key) : Option (BitField σ) :=
-  (fields.find? (·.key == k)).map fun f => ⟨bitOf order f.key, f.read⟩
+  (fields.find? (Key.ofString ·.key == k)).map fun f => ⟨bitOf order (Key.ofString f.key), f.read⟩
 
 /-- The bits of the fields that are not optional. -/
 def reqMask (order : List Key) (fields : List (Field σ)) : UInt32 :=
-  maskOf order ((fields.filter (·.optional = false)).map (·.key))
+  maskOf order ((fields.filter (·.optional = false)).map (Key.ofString ·.key))
 
 /-- The keys of `fields`, in order. -/
-def keysOf (fields : List (Field σ)) : List Key := fields.map (·.key)
+def keysOf (fields : List (Field σ)) : List Key := fields.map (Key.ofString ·.key)
 
-/-- Every key of `fields` has a bit in `order`. -/
+/-- Every key of `fields` is a key of the format with a bit in `order`. -/
 def BitsFit (order : List Key) (fields : List (Field σ)) : Prop :=
-  (∀ f ∈ fields, f.key ∈ order) ∧ order.length ≤ 32
+  (∀ f ∈ fields, Key.ofString f.key ∈ order) ∧ .kUnknown ∉ order ∧ order.length ≤ 32
 
 instance (order : List Key) (fields : List (Field σ)) : Decidable (BitsFit order fields) :=
-  inferInstanceAs (Decidable (_ ∧ _))
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+/-! ## Keys of the format -/
+
+theorem Key.ofString_mem {s : String} (h : Key.ofString s ≠ .kUnknown) :
+    (s, Key.ofString s) ∈ keyTable := by
+  unfold Key.ofString at h ⊢
+  cases hf : keyTable.find? (·.1 == s) with
+  | none => simp [hf] at h
+  | some e =>
+    obtain ⟨a, k⟩ := e
+    have ha := List.find?_some hf
+    simp only [beq_iff_eq] at ha
+    subst ha
+    exact List.mem_of_find?_eq_some hf
+
+theorem eq_of_mem_of_snd_nodup {a b : String × Key} :
+    ∀ {l : List (String × Key)}, (l.map (·.2)).Nodup → a ∈ l → b ∈ l → a.2 = b.2 → a = b
+  | [], _, ha, _, _ => absurd ha List.not_mem_nil
+  | x :: l, hnd, ha, hb, he => by
+    rw [List.map_cons, List.nodup_cons] at hnd
+    rcases List.mem_cons.mp ha with rfl | ha' <;> rcases List.mem_cons.mp hb with rfl | hb'
+    · rfl
+    · exact absurd (List.mem_map.mpr ⟨b, hb', he.symm⟩ : a.2 ∈ l.map (·.2)) hnd.1
+    · exact absurd (List.mem_map.mpr ⟨a, ha', he⟩ : b.2 ∈ l.map (·.2)) hnd.1
+    · exact eq_of_mem_of_snd_nodup hnd.2 ha' hb' he
+
+/-- `Key.ofString` tells the keys of the format apart. -/
+theorem Key.ofString_inj {s t : String} (h : Key.ofString s = Key.ofString t)
+    (hu : Key.ofString s ≠ .kUnknown) : s = t := by
+  have hnd : (keyTable.map (·.2)).Nodup := by decide
+  have h1 := Key.ofString_mem hu
+  have h2 := Key.ofString_mem (h ▸ hu)
+  rw [← h] at h2
+  exact congrArg Prod.fst (eq_of_mem_of_snd_nodup hnd h1 h2 rfl)
+
+theorem Key.ofString_mem_map {s : String} (hu : Key.ofString s ≠ .kUnknown) (l : List String) :
+    Key.ofString s ∈ l.map Key.ofString ↔ s ∈ l := by
+  constructor
+  · intro h
+    obtain ⟨t, ht, he⟩ := List.mem_map.mp h
+    rw [Key.ofString_inj he.symm hu]; exact ht
+  · exact List.mem_map_of_mem
 
 /-! ## Bits -/
 theorem maskOf_append (order : List Key) (ks : List Key) (k : Key) :
@@ -156,9 +201,23 @@ theorem maskOf_and_req {order : List Key} (hlen : order.length ≤ 32) {ks req :
     exact ⟨k, h k hk, hki, hi⟩
 
 /-! ## The bit table decodes as the field list -/
-theorem bitTable_ofString (order : List Key) (fields : List (Field σ)) (k : String) :
+theorem bitTable_ofString {order : List Key} {fields : List (Field σ)} (h : BitsFit order fields)
+    (k : String) :
     bitTable order fields (Key.ofString k) =
-      (fieldOf fields k).map fun f => ⟨bitOf order f.key, f.read⟩ := rfl
+      (fieldOf fields k).map fun f => ⟨bitOf order (Key.ofString f.key), f.read⟩ := by
+  obtain ⟨hfit, hunk, -⟩ := h
+  unfold bitTable fieldOf
+  congr 1
+  induction fields with
+  | nil => rfl
+  | cons f fs ih =>
+    have hf : Key.ofString f.key ≠ .kUnknown := fun he => hunk (he ▸ hfit f List.mem_cons_self)
+    have hb : (Key.ofString f.key == Key.ofString k) = (f.key == k) := by
+      by_cases he : f.key = k
+      · simp [he]
+      · rw [beq_eq_false_iff_ne.mpr he, beq_eq_false_iff_ne]
+        exact fun h => he (Key.ofString_inj h hf)
+    rw [List.find?_cons, List.find?_cons, hb, ih (fun g hg => hfit g (List.mem_cons_of_mem _ hg))]
 
 theorem decodeRest_cons (fields : Key → Option (BitField σ)) (req : UInt32) (fin : σ → α)
     (k : String) (jv : Json) (kvs : List (String × Json)) (seen : UInt32) (st : σ) :
@@ -180,31 +239,40 @@ theorem decodeRest_cons (fields : Key → Option (BitField σ)) (req : UInt32) (
 
 /-- The bit table's decode from the keys `pre` seen on, as the conditions of `decodeObject`. -/
 theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit order fields)
-    (fin : σ → α) (kvs : List (String × Json)) (pre : List Key)
-    (hpre : ∀ k ∈ pre, k ∈ order) (hnd : pre.Nodup) (st : σ) :
-    decodeRest (bitTable order fields) (reqMask order fields) fin kvs (maskOf order pre) st =
-      let keys := pre ++ kvs.map fun (k, _) => Key.ofString k
+    (fin : σ → α) (kvs : List (String × Json)) (pre : List String)
+    (hpre : ∀ k ∈ pre, Key.ofString k ∈ order) (hnd : pre.Nodup) (st : σ) :
+    decodeRest (bitTable order fields) (reqMask order fields) fin kvs
+        (maskOf order (pre.map Key.ofString)) st =
+      let keys := pre ++ kvs.map (·.1)
       if ¬ keys.Nodup then none
       else if ∃ f ∈ fields, f.optional = false ∧ f.key ∉ keys then none
       else (readMembers fields st kvs).toOption.map fin := by
-  obtain ⟨hfit, hlen⟩ := h
+  have h' := h
+  obtain ⟨hfit, hunk, hlen⟩ := h
+  have hknown : ∀ s, Key.ofString s ∈ order → Key.ofString s ≠ .kUnknown :=
+    fun s hs he => hunk (he ▸ hs)
   induction kvs generalizing pre st with
   | nil =>
+    have hpreK : ∀ K ∈ pre.map Key.ofString, K ∈ order := by
+      intro K hK; obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hK; exact hpre s hs
     simp only [List.map_nil, List.append_nil, hnd, not_true_eq_false, ↓reduceIte]
     unfold decodeRest reqMask
     simp only [decodeBits]
-    have hreq : ∀ k ∈ (fields.filter (·.optional = false)).map (·.key), k ∈ order := by
+    have hreq : ∀ k ∈ (fields.filter (·.optional = false)).map (Key.ofString ·.key), k ∈ order := by
       intro k hk
       obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hk
       exact hfit f (List.mem_filter.mp hf).1
-    rw [maskOf_and_req hlen hpre hreq]
-    have hA : (∀ k ∈ (fields.filter (·.optional = false)).map (·.key), k ∈ pre) ↔
+    rw [maskOf_and_req hlen hpreK hreq]
+    have hA : (∀ k ∈ (fields.filter (·.optional = false)).map (Key.ofString ·.key),
+          k ∈ pre.map Key.ofString) ↔
         ¬ ∃ f ∈ fields, f.optional = false ∧ f.key ∉ pre := by
       simp only [List.mem_map, List.mem_filter, decide_eq_true_eq, forall_exists_index, and_imp,
         not_exists, not_and, Classical.not_not]
       constructor
-      · intro hall f hf ho; exact hall _ f hf ho rfl
-      · rintro hall _ f hf ho rfl; exact hall f hf ho
+      · intro hall f hf ho
+        obtain ⟨a, ha, he⟩ := hall _ f hf ho rfl
+        rw [← Key.ofString_inj he (hknown a (hpre a ha))]; exact ha
+      · rintro hall _ f hf ho rfl; exact ⟨f.key, hall f hf ho, rfl⟩
     by_cases hm : ∃ f ∈ fields, f.optional = false ∧ f.key ∉ pre
     · have : ¬ _ := fun h => hA.mp h hm
       simp only [this, hm, decide_false, Bool.not_false, ↓reduceIte]
@@ -216,23 +284,26 @@ theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit
       · rfl
   | cons kv kvs ih =>
     obtain ⟨k, v⟩ := kv
-    rw [decodeRest_cons, bitTable_ofString]
+    have hpreK : ∀ K ∈ pre.map Key.ofString, K ∈ order := by
+      intro K hK; obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hK; exact hpre s hs
+    rw [decodeRest_cons, bitTable_ofString h']
     cases hf : fieldOf fields k with
     | none =>
       simp only [Option.map_none, readMembers, hf]
       split <;> (try split) <;> rfl
     | some f =>
-      have hfK : f.key = Key.ofString k := by
+      have hfK : f.key = k := by
         have := List.find?_some hf; simpa using this
       have hmem : f ∈ fields := List.mem_of_find?_eq_some hf
       simp only [Option.map_some]
-      rw [maskOf_and_bitOf hlen hpre (hfit f hmem)]
+      simp only [maskOf_and_bitOf hlen hpreK (hfit f hmem),
+        Key.ofString_mem_map (hknown _ (hfit f hmem))]
       by_cases hin : f.key ∈ pre
-      · have : ¬ (pre ++ (Key.ofString k :: kvs.map fun (k, _) => Key.ofString k)).Nodup := by
+      · have : ¬ (pre ++ (k :: kvs.map (·.1))).Nodup := by
           rw [List.nodup_append]; rintro ⟨-, -, h⟩
-          exact h _ hin _ (List.mem_cons_self ..) hfK
+          exact h _ hin _ List.mem_cons_self hfK
         simp [hin, this]
-      · have hpre' : ∀ k ∈ pre ++ [f.key], k ∈ order := by
+      · have hpre' : ∀ k ∈ pre ++ [f.key], Key.ofString k ∈ order := by
           intro k hk
           rcases List.mem_append.mp hk with hk | hk
           · exact hpre k hk
@@ -243,7 +314,10 @@ theorem decodeRest_eq {order : List Key} {fields : List (Field σ)} (h : BitsFit
             and_self, List.mem_cons, or_false, true_and]
           rintro a ha b rfl rfl; exact hin ha
         simp only [hin, decide_false, Bool.false_eq_true, ↓reduceIte]
-        rw [← maskOf_append]
+        have hm : maskOf order (pre.map Key.ofString) ||| bitOf order (Key.ofString f.key) =
+            maskOf order ((pre ++ [f.key]).map Key.ofString) := by
+          rw [List.map_append, List.map_singleton, maskOf_append]
+        rw [hm]
         simp only [readMembers, hf]
         cases hr : f.read v st with
         | none => simp only [Option.bind_none]; split <;> (try split) <;> rfl
@@ -258,7 +332,7 @@ theorem decodeObject_toOption_obj {order : List Key} {fields : List (Field σ)}
     (decodeObject fields init fin (.obj kvs)).toOption =
       decodeRest (bitTable order fields) (reqMask order fields) fin kvs 0 init := by
   have := decodeRest_eq h fin kvs [] (by simp) List.nodup_nil init
-  simp only [maskOf, List.foldl_nil, List.nil_append] at this
+  simp only [List.map_nil, maskOf, List.foldl_nil, List.nil_append] at this
   rw [this, decodeObject]
   dsimp only
   split

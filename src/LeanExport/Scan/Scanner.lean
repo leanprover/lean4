@@ -134,6 +134,121 @@ decreasing_by
     have := usizeStep b (j + 1) h2; omega
   · have := usizeInBounds b j h; have := usizeStep b j h; omega
 
+/-! ## The key alphabet -/
+
+/-- Every key of the format, as a no-argument enumeration: Lean
+compiles such a type to a scalar, so classifying a key allocates
+nothing.  A key outside this alphabet is an error — the recogniser
+knows the whole format, and a key it does not know is a stream it does
+not know. -/
+inductive Key where
+  /-- not a key of the format -/
+  | kUnknown
+  | kAll
+  | kApp
+  | kArg
+  | kAxiom
+  | kBinderInfo
+  | kBody
+  | kBvar
+  | kCidx
+  | kConst
+  | kCtor
+  | kCtors
+  | kData
+  | kDef
+  | kExpr
+  | kFn
+  | kForallE
+  | kHasEta
+  | kHasLargeElim
+  | kHasProjections
+  | kHints
+  | kI
+  | kIdx
+  | kIe
+  | kIl
+  | kImax
+  | kIn
+  | kInduct
+  | kInductive
+  | kIsImpredicative
+  | kIsK
+  | kIsRec
+  | kIsUnsafe
+  | kK
+  | kKind
+  | kLam
+  | kLetE
+  | kLevelParams
+  | kMax
+  | kMdata
+  | kMeta
+  | kName
+  | kNatVal
+  | kNfields
+  | kNondep
+  | kNum
+  | kNumFields
+  | kNumIndices
+  | kNumMinors
+  | kNumMotives
+  | kNumNested
+  | kNumParams
+  | kOpaque
+  | kParam
+  | kPre
+  | kProj
+  | kQuot
+  | kRecs
+  | kRegular
+  | kRhs
+  | kRules
+  | kSafety
+  | kSort
+  | kStr
+  | kStrVal
+  | kStruct
+  | kSucc
+  | kThm
+  | kType
+  | kTypeName
+  | kTypes
+  | kUs
+  | kValue
+  deriving DecidableEq
+
+/-- The format's keys, by spelling. -/
+def keyTable : List (String × Key) :=
+  [("all", .kAll), ("app", .kApp), ("arg", .kArg), ("axiom", .kAxiom),
+   ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar),
+   ("cidx", .kCidx), ("const", .kConst), ("ctor", .kCtor), ("ctors", .kCtors),
+   ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE),
+   ("hasEta", .kHasEta), ("hasLargeElim", .kHasLargeElim), ("hasProjections", .kHasProjections),
+   ("hints", .kHints),
+   ("i", .kI), ("idx", .kIdx), ("ie", .kIe), ("il", .kIl), ("imax", .kImax),
+   ("in", .kIn), ("induct", .kInduct), ("inductive", .kInductive),
+   ("isImpredicative", .kIsImpredicative), ("isK", .kIsK), ("isRec", .kIsRec),
+   ("isUnsafe", .kIsUnsafe),
+   ("k", .kK), ("kind", .kKind), ("lam", .kLam), ("letE", .kLetE),
+   ("levelParams", .kLevelParams), ("max", .kMax), ("mdata", .kMdata), ("meta", .kMeta),
+   ("name", .kName), ("natVal", .kNatVal), ("nfields", .kNfields),
+   ("nondep", .kNondep), ("num", .kNum), ("numFields", .kNumFields),
+   ("numIndices", .kNumIndices), ("numMinors", .kNumMinors),
+   ("numMotives", .kNumMotives), ("numNested", .kNumNested),
+   ("numParams", .kNumParams), ("opaque", .kOpaque), ("param", .kParam),
+   ("pre", .kPre), ("proj", .kProj), ("quot", .kQuot),
+   ("recs", .kRecs), ("regular", .kRegular), ("rhs", .kRhs), ("rules", .kRules),
+   ("safety", .kSafety), ("sort", .kSort), ("str", .kStr), ("strVal", .kStrVal),
+   ("struct", .kStruct), ("succ", .kSucc), ("thm", .kThm), ("type", .kType),
+   ("typeName", .kTypeName), ("types", .kTypes), ("us", .kUs), ("value", .kValue)]
+
+/-- The key with this spelling; `kUnknown` outside the format. -/
+def Key.ofString (s : String) : Key :=
+  match keyTable.find? (·.1 == s) with
+  | some (_, k) => k
+  | none => .kUnknown
+
 /-! ## Keys
 
 A key is classified by its first byte and its length together — the

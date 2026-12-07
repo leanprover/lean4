@@ -1148,13 +1148,17 @@ theorem hints_obj (kvs : List (String × Json)) :
   | [(k, v)] =>
     rw [decodeRest_cons]
     unfold Json.hints?
-    by_cases hk : Key.ofString k = .kRegular
-    · simp only [hk, BEq.rfl, ↓reduceIte, hintFields, BitField.of, h0, Bool.false_eq_true, h1]
+    by_cases hk : k = "regular"
+    · subst hk
+      have hr : Key.ofString "regular" = .kRegular := rfl
+      simp only [hr, ↓reduceIte, hintFields, BitField.of, h0, Bool.false_eq_true, h1]
       cases v.nat? with
       | none => rfl
       | some n => simp [decodeRest, decodeBits, hintFin]
-    · have : (Key.ofString k == .kRegular) = false := by simpa using hk
-      simp only [this, Bool.false_eq_true, ↓reduceIte, hintFields_ne hk]
+    · have hk' : Key.ofString k ≠ .kRegular := fun h =>
+        hk (Key.ofString_inj (h.trans (rfl : Key.kRegular = Key.ofString "regular"))
+          (by rw [h]; decide))
+      simp only [hk, ↓reduceIte, hintFields_ne hk']
   | (k, v) :: (k₂, v₂) :: rest =>
     rw [decodeRest_cons]
     by_cases hk : Key.ofString k = .kRegular

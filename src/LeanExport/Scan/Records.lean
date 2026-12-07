@@ -13,7 +13,7 @@ import Init.Data.ToString.Macro
 public section
 
 /-!
-# The export format's line records and its key alphabet
+# The export format's line records
 
 One record per line shape of the NDJSON export format written by `LeanExport.Basic`, in **stream
 indices**, with nothing resolved. The line scanner (`LeanExport.Scan.Scanner`) produces these;
@@ -21,12 +21,9 @@ indices**, with nothing resolved. The line scanner (`LeanExport.Scan.Scanner`) p
 values. A record keeps every field of its line that the reader needs; the fields it does not need
 (the data of an `mdata` expression) are validated by the scanner and dropped.
 
-Besides the records, this module defines
-
-* `Key`, the format's whole key alphabet as a no-argument enumeration (compiled to a scalar, so
-  classifying a key allocates nothing), with its spelling table `keyTable`;
-* `ScanErr` and `ScanRes`: a failure is a position and a static tag, so the scanner never formats a
-  message, and a success is one object carrying the value and the position after it.
+Besides the records, this module defines `ScanErr` and `ScanRes`: a failure is a position and a
+static tag, so the scanner never formats a message, and a success is one object carrying the value
+and the position after it.
 
 This module and the scanner import nothing but `Init`. Their specification (the format as standard
 JSON followed by a schema) and the proof that the scanner implements it live in the test suite,
@@ -242,120 +239,5 @@ inductive LineRec where
   /-- the `meta` header: its value is a JSON object, and nothing in it
   is read -/
   | header
-
-/-! ## The key alphabet -/
-
-/-- Every key of the format, as a no-argument enumeration: Lean
-compiles such a type to a scalar, so classifying a key allocates
-nothing.  A key outside this alphabet is an error — the recogniser
-knows the whole format, and a key it does not know is a stream it does
-not know. -/
-inductive Key where
-  /-- not a key of the format -/
-  | kUnknown
-  | kAll
-  | kApp
-  | kArg
-  | kAxiom
-  | kBinderInfo
-  | kBody
-  | kBvar
-  | kCidx
-  | kConst
-  | kCtor
-  | kCtors
-  | kData
-  | kDef
-  | kExpr
-  | kFn
-  | kForallE
-  | kHasEta
-  | kHasLargeElim
-  | kHasProjections
-  | kHints
-  | kI
-  | kIdx
-  | kIe
-  | kIl
-  | kImax
-  | kIn
-  | kInduct
-  | kInductive
-  | kIsImpredicative
-  | kIsK
-  | kIsRec
-  | kIsUnsafe
-  | kK
-  | kKind
-  | kLam
-  | kLetE
-  | kLevelParams
-  | kMax
-  | kMdata
-  | kMeta
-  | kName
-  | kNatVal
-  | kNfields
-  | kNondep
-  | kNum
-  | kNumFields
-  | kNumIndices
-  | kNumMinors
-  | kNumMotives
-  | kNumNested
-  | kNumParams
-  | kOpaque
-  | kParam
-  | kPre
-  | kProj
-  | kQuot
-  | kRecs
-  | kRegular
-  | kRhs
-  | kRules
-  | kSafety
-  | kSort
-  | kStr
-  | kStrVal
-  | kStruct
-  | kSucc
-  | kThm
-  | kType
-  | kTypeName
-  | kTypes
-  | kUs
-  | kValue
-  deriving DecidableEq
-
-/-- The format's keys, by spelling. -/
-def keyTable : List (String × Key) :=
-  [("all", .kAll), ("app", .kApp), ("arg", .kArg), ("axiom", .kAxiom),
-   ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar),
-   ("cidx", .kCidx), ("const", .kConst), ("ctor", .kCtor), ("ctors", .kCtors),
-   ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE),
-   ("hasEta", .kHasEta), ("hasLargeElim", .kHasLargeElim), ("hasProjections", .kHasProjections),
-   ("hints", .kHints),
-   ("i", .kI), ("idx", .kIdx), ("ie", .kIe), ("il", .kIl), ("imax", .kImax),
-   ("in", .kIn), ("induct", .kInduct), ("inductive", .kInductive),
-   ("isImpredicative", .kIsImpredicative), ("isK", .kIsK), ("isRec", .kIsRec),
-   ("isUnsafe", .kIsUnsafe),
-   ("k", .kK), ("kind", .kKind), ("lam", .kLam), ("letE", .kLetE),
-   ("levelParams", .kLevelParams), ("max", .kMax), ("mdata", .kMdata), ("meta", .kMeta),
-   ("name", .kName), ("natVal", .kNatVal), ("nfields", .kNfields),
-   ("nondep", .kNondep), ("num", .kNum), ("numFields", .kNumFields),
-   ("numIndices", .kNumIndices), ("numMinors", .kNumMinors),
-   ("numMotives", .kNumMotives), ("numNested", .kNumNested),
-   ("numParams", .kNumParams), ("opaque", .kOpaque), ("param", .kParam),
-   ("pre", .kPre), ("proj", .kProj), ("quot", .kQuot),
-   ("recs", .kRecs), ("regular", .kRegular), ("rhs", .kRhs), ("rules", .kRules),
-   ("safety", .kSafety), ("sort", .kSort), ("str", .kStr), ("strVal", .kStrVal),
-   ("struct", .kStruct), ("succ", .kSucc), ("thm", .kThm), ("type", .kType),
-   ("typeName", .kTypeName), ("types", .kTypes), ("us", .kUs), ("value", .kValue)]
-
-/-- The key with this spelling; `kUnknown` outside the format. -/
-def Key.ofString (s : String) : Key :=
-  match keyTable.find? (·.1 == s) with
-  | some (_, k) => k
-  | none => .kUnknown
 
 end LeanExport.Scan

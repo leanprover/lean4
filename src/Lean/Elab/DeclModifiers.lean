@@ -350,7 +350,7 @@ end Methods
 namespace Term
 
 /--
-If `attrs` contains an `@[deprecated]` attribute, runs the action with `Core.Context.checkDeprecated`
+If `attrs` contains an `@[deprecated]` attribute, possibly forwarded by another attribute, runs the action with `Core.Context.checkDeprecated`
 disabled, suppressing the `linter.deprecated` warning that would otherwise fire when a deprecated
 constant is referenced. Otherwise, runs the action unchanged.
 
@@ -360,7 +360,7 @@ along with the declaration.
 -/
 @[inline] def withDeprecationContextFromAttrs [MonadWithReaderOf Core.Context m]
     (attrs : Array Attribute) : m α → m α :=
-  if attrs.any (·.name == `deprecated) then withoutCheckDeprecated else id
+  if attrs.any (·.anySelfOrForwarded (·.name == `deprecated)) then withoutCheckDeprecated else id
 
 end Term
 

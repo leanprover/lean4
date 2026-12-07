@@ -1107,7 +1107,8 @@ private def applyAttributesCore
   if declName == .anonymous then
     return
   -- Like the declaration's body, its attributes may refer to deprecated constants if it is deprecated
-  let isDeprecated := Linter.isDeprecated (← getEnv) declName || attrs.any (·.name == `deprecated)
+  let isDeprecated := Linter.isDeprecated (← getEnv) declName ||
+    attrs.any (·.anySelfOrForwarded (·.name == `deprecated))
   (if isDeprecated then withoutCheckDeprecated else id) <| withDeclName declName do
     for attr in attrs do
       -- Use same visibility as for other signature elements, independent of call site

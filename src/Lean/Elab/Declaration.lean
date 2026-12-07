@@ -330,7 +330,8 @@ def elabMutual : CommandElab := fun stx => do
     let declName ← ensureNonAmbiguous ident declNames
     let automationAttrs ← attrs.filterM (isAutomationAttr ·.name)
     -- Tagging a deprecated declaration with an automation attribute is reported below instead
-    let isDeprecated := Linter.isDeprecated (← getEnv) declName || attrs.any (·.name == `deprecated)
+    let isDeprecated := Linter.isDeprecated (← getEnv) declName ||
+      attrs.any (·.anySelfOrForwarded (·.name == `deprecated))
     unless attrs.isEmpty || (isDeprecated && !automationAttrs.isEmpty) do
       Linter.checkDeprecatedAt ident declName
     withExporting (isExporting := !isPrivateName declName && attrs.any (·.kind != .local)) do

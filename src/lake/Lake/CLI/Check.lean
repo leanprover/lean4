@@ -621,6 +621,12 @@ def runBuiltinKernel (solutionPath : System.FilePath) : M (Option String) := do
 
 /-- Runs every checker the context names over the export, Lean's own kernel last. -/
 def runKernels (exportPath : System.FilePath) : M Unit := do
+  /-
+  The allocator may still be holding on to the pages from the comparison procedure that just
+  happened. As we are about to wait for a bunch of external processes for a while we encourage it to
+  return those pages to the OS.
+  -/
+  Runtime.releaseFreeMemory
   let mut result := none
   for (kernelName, kernelCommand) in ← getExternalKernels do
     result := result <|> (← runExternalKernel kernelName kernelCommand exportPath)

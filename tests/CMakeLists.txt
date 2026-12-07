@@ -39,6 +39,43 @@ string(APPEND TEST_VARS " LEANC_OPTS='${LEANC_OPTS}'")
 # LEANC_OPTS in CXX is necessary for macOS c++ to find its headers
 string(APPEND TEST_VARS " CXX='${CMAKE_CXX_COMPILER} ${LEANC_OPTS}'")
 
+# For tests that compile runtime OpenSSL sources into their own program.
+if(OPENSSL_INCLUDE_DIR)
+  if(CMAKE_SYSTEM_NAME MATCHES "Windows")
+    # MSYS2's include directory also holds the C headers, which must come after libc++'s, as in the build.
+    set(OPENSSL_TEST_FLAGS "-idirafter ${OPENSSL_INCLUDE_DIR} ${OPENSSL_LIBRARIES_STR}")
+  else()
+    set(OPENSSL_TEST_FLAGS "-I${OPENSSL_INCLUDE_DIR} ${OPENSSL_LIBRARIES_STR}")
+  endif()
+  if(LEAN_STANDALONE)
+    string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_STANDALONE")
+  endif()
+  if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
+    string(APPEND OPENSSL_TEST_FLAGS " -framework CoreFoundation -framework Security")
+  elseif(CMAKE_SYSTEM_NAME MATCHES "Windows")
+    string(APPEND OPENSSL_TEST_FLAGS " -DLEAN_WINDOWS -lcrypt32 -lws2_32")
+    if(LEAN_STANDALONE)
+      # The bundled clang++ has no MinGW libraries of its own; `prepare-llvm-mingw.sh` copies them, and
+      # the static C++ runtime, into the stage's `lib`, which `leanc` links against.
+      string(APPEND OPENSSL_TEST_FLAGS " -L${CMAKE_BINARY_DIR}/lib ${LEAN_CXX_STDLIB} -lunwind")
+    endif()
+  elseif(LEAN_STANDALONE)
+    # The bundled clang++ links its own `libc++.so.1`, which the loader does not search.
+    execute_process(COMMAND ${CMAKE_CXX_COMPILER} -print-file-name=libc++.so.1
+                    OUTPUT_VARIABLE LIBCXX_PATH OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(IS_ABSOLUTE "${LIBCXX_PATH}")
+      get_filename_component(LIBCXX_DIR "${LIBCXX_PATH}" DIRECTORY)
+      string(APPEND OPENSSL_TEST_FLAGS " -Wl,-rpath,${LIBCXX_DIR}")
+    endif()
+  endif()
+  # A sanitizer the runtime is built with also checks the runtime sources these tests compile.
+  string(REGEX MATCHALL "-fsanitize=[^ ]+" OPENSSL_TEST_SANITIZERS "${LEAN_EXTRA_CXX_FLAGS}")
+  foreach(flag IN LISTS OPENSSL_TEST_SANITIZERS)
+    string(APPEND OPENSSL_TEST_FLAGS " ${flag}")
+  endforeach()
+  string(APPEND TEST_VARS " OPENSSL_TEST_FLAGS='${OPENSSL_TEST_FLAGS}'")
+endif()
+
 # Pre-elaborated header snapshots reused by tests with matching imports, gated
 # by the `LEAN_HEADER_SNAPSHOTS` option. The `_lean` snapshot is for tests whose
 # only import is `Lean`; the `_init` snapshot is for tests with no imports at

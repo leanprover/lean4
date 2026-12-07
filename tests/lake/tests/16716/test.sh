@@ -19,16 +19,17 @@ for k in $(seq 1 $((N-1))); do
 done
 
 WARNING="designed for use with the module system"
+L0_WARNING='Test/L0.lean: imports `Dep`'
 LAST=L$((N-1))
 
 test_run resolve-deps
-lake_out build
+test_out "$L0_WARNING" build
 # A file's warning appears in its `elabArts` and its `irArts` job only.
 test_cmd test "$(grep -c -F -- "$WARNING" produced.out)" -le $((2*N))
-test_cmd test "$(grep -c -F -- "Test/L0.lean: imports" .lake/build/lib/lean/Test/$LAST.trace)" = 0
+test_cmd test "$(grep -c -F -- "$L0_WARNING" .lake/build/lib/lean/Test/$LAST.trace)" = 0
 
 # A rebuild replays the logs of the saved traces, so the count stays bounded.
-lake_out build
+test_out "$L0_WARNING" build
 test_cmd test "$(grep -c -F -- "$WARNING" produced.out)" -le $((2*N))
 
 # An error in the first file still fails the last one.

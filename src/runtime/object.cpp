@@ -1493,12 +1493,23 @@ extern "C" LEAN_EXPORT uint64_t lean_nat_big_hash(b_lean_obj_arg a) {
     uint8_t const * p = lean_sarray_cptr(a);
     size_t n = lean_sarray_size(a);
     while (n > 0 && p[n - 1] == 0) n--;
+    // The digits are little-endian, as are all supported platforms.
     uint64_t h = 0;
-    for (size_t i = 0; i < n; i += 8) {
+    if (n < 8) {
+        memcpy(&h, p, n);
+        return h;
+    }
+    memcpy(&h, p, 8);
+    size_t i = 8;
+    for (; i + 8 <= n; i += 8) {
+        uint64_t w;
+        memcpy(&w, p + i, 8);
+        h = lean_uint64_mix_hash(h, w);
+    }
+    if (i < n) {
         uint64_t w = 0;
-        for (size_t j = 0; j < 8 && i + j < n; j++)
-            w |= static_cast<uint64_t>(p[i + j]) << (8 * j);
-        h = i == 0 ? w : lean_uint64_mix_hash(h, w);
+        memcpy(&w, p + i, n - i);
+        h = lean_uint64_mix_hash(h, w);
     }
     return h;
 }

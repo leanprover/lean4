@@ -29,7 +29,7 @@ where
     assert! fields.size = fieldNames.size
     let mut fields? := none
     for fieldName in fieldNames, field in fields do
-      let fieldNameExpr := text (toExpr (toString fieldName))
+      let fieldNameExpr := text (toString fieldName)
       let mut fieldFormat := nil
       if ← isTypeFormer field <||> isProof field then
         -- fieldFormat := q($fieldName ++ " := _")
@@ -58,10 +58,10 @@ where
         fields? := fieldFormat
     if let some fields := fields? then
       return mkApp3 bracket (toExpr "{ ") fields (toExpr " }")
-    return text (toExpr "{}")
+    return text "{}"
 
   forInduct (cval : ConstructorVal) (ctorApp : Expr) (prec : Expr) : DerivingM Expr := do
-    let mut format := text <| toExpr (toString cval.name)
+    let mut format := text (toString cval.name)
     let mut hasExplicitArgs := false
     let mut ctorType := cval.type
     for field in ctorApp.getAppArgs do
@@ -103,17 +103,17 @@ where
     mkApp2 (.const ``instHAppendOfAppend [0]) formatType (.const ``Std.Format.instAppend [])
   append : Expr → Expr → Expr :=
     mkApp6 (.const ``HAppend.hAppend [0, 0, 0]) formatType formatType formatType appendInst
-  text (e : Expr) : Expr := .app (.const ``Std.Format.text []) e
+  text (s : String) : Expr := .app (.const ``Std.Format.text []) (toExpr s)
   line : Expr := .const ``Std.Format.line []
   nil : Expr := .const ``Std.Format.nil []
   group : Expr := .const ``Std.Format.group []
   nest : Expr := .const ``Std.Format.nest []
   bracket : Expr := .const ``Std.Format.bracket []
   addAppParen : Expr := .const ``Repr.addAppParen []
-  comma := text (toExpr ",")
-  colonEq := text (toExpr " := ")
-  colonEqUnderscore := text (toExpr " := _")
-  underscore := text (toExpr "_")
+  comma := text ","
+  colonEq := text " := "
+  colonEqUnderscore := text " := _"
+  underscore := text "_"
 
 builtin_initialize registerDerivingHandler ``Repr deriveRepr
 

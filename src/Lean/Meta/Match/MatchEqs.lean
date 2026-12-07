@@ -59,131 +59,29 @@ private def unfoldElimOffset (mvarId : MVarId) : MetaM MVarId := do
   mvarId.deltaTarget (· == ``Nat.Internal.elimOffset)
 
 /--
-The codes of the `String` literals of a matcher: a mapping from a literal `s` to the numeral `n`
-such that `String.Internal.code s = n`, and a proof of this equation. See `getStrLitCodes`.
--/
-private abbrev StrLitCodes := Std.HashMap String (Expr × Expr)
+The minimum number of `String` literals of a matcher for which the auxiliary theorem
+`strLitChain` is generated.
 
-/--
-Returns `true` if `e` is a `String` literal that has a code in `StrLitCodes`.
-
-A literal with more than `256` characters does not have one: the kernel evaluates
-`String.Internal.codeOfList` with one multiplication for each character, on a number whose size
-is proportional to the number of characters already processed.
--/
-private def hasStrLitCode (e : Expr) : Bool :=
-  match e with
-  | .lit (.strVal s) => s.length ≤ 256
-  | _ => false
-
-/--
-The minimum number of `String` literals of a matcher for which the auxiliary theorems
-`strLitCodes` (see `getStrLitCodes`) and `strLitChain` are generated.
-
-These theorems reduce the time the kernel takes to check the equations of a matcher with many
-literals, but each equation has to request them, and this request has a cost. With less than `32`
-literals, the equations are generated faster without them.
+This theorem reduces the time the kernel takes to check the equations of a matcher with many
+literals, but each equation has to request it, and this request has a cost. With less than `32`
+literals, the equations are generated faster without it.
 -/
 private def minStrLits := 32
 
-/-- Returns `true` if at least `minStrLits` different `String` literals with a code occur in `e`. -/
-private def hasMinStrLits (e : Expr) : MetaM Bool := do
-  let (_, lits) ← e.forEach' visit |>.run {}
-  return lits.size ≥ minStrLits
-where
-  visit (e : Expr) : StateRefT (Std.HashSet String) MetaM Bool := do
-    if (← get).size ≥ minStrLits then return false
-    if hasStrLitCode e then
-      let .lit (.strVal s) := e | unreachable!
-      modify (·.insert s)
-    return true
-
-/-- Returns the `String` literals occurring in `e` that have a code, without duplicates. -/
-private def collectStrLits (e : Expr) : MetaM (Array String) := do
-  let (_, lits, _) ← e.forEach visit |>.run (#[], {})
-  return lits
-where
-  visit (e : Expr) : StateRefT (Array String × Std.HashSet String) MetaM Unit := do
-    unless hasStrLitCode e do return ()
-    let .lit (.strVal s) := e | return ()
-    modify fun (lits, visited) =>
-      if visited.contains s then (lits, visited) else (lits.push s, visited.insert s)
-
-/--
-Returns the codes of the `String` literals occurring in the definition of the matcher
-`matchDeclName`. Only literals with at most `256` characters have a code (see `hasStrLitCode`),
-and the result is empty if there are less than `minStrLits` different ones.
-
-The proof of an equation of a matcher with `n` `String` literal patterns contains up to `n-1`
-proofs that two of these literals are different, and there is one equation for each alternative.
-With `String.Internal.ne_of_code`, such a proof is a comparison between the codes of the two
-literals. Computing the code of a literal is the expensive step: the kernel evaluates
-`String.Internal.codeOfList` on its characters. So, it is performed once for each literal, in
-the auxiliary theorem
-```
-matchDeclName.strLitCodes : code "a" = n₁ ∧ code "b" = n₂ ∧ ...
-```
-and the proof for the literal `i` returned by this function is a projection of this theorem.
--/
-private def getStrLitCodes (matchDeclName : Name) : MetaM StrLitCodes := do
-  -- A matcher with less than `minStrLits` alternatives is not traversed.
-  let some matchInfo ← getMatcherInfo? matchDeclName | return {}
-  if matchInfo.numAlts < minStrLits then return {}
-  let some value := (← getConstInfo matchDeclName).value? | return {}
-  unless (← hasMinStrLits value) do return {}
-  let thmName := mkPrivateName (← getEnv) matchDeclName ++ `strLitCodes
-  realizeConst matchDeclName thmName do
-    let mkFact (lit : String) : Expr × Expr :=
-      let (n, h) := mkStringLitCodeProof lit
-      let code := mkApp (mkConst ``String.Internal.code) (mkStrLit lit)
-      (mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) code n, h)
-    let lits ← collectStrLits value
-    let (type, value) := lits.pop.foldr (init := mkFact lits.back!) fun lit (type, value) =>
-      let (fact, h) := mkFact lit
-      (mkAnd fact type, mkApp4 (mkConst ``And.intro) fact type h value)
-    addDecl <| Declaration.thmDecl { name := thmName, levelParams := [], type, value }
-  -- The literals and their codes are retrieved from the statement of the theorem.
-  let getCode (fact : Expr) : String × Expr :=
-    -- `fact` is `code lit = n`
-    match fact.appFn!.appArg! with
-    | .app _ (.lit (.strVal lit)) => (lit, fact.appArg!)
-    | _ => unreachable!
-  let mut codes : StrLitCodes := {}
-  let mut type := (← getConstInfo thmName).type
-  let mut proof := mkConst thmName
-  repeat
-    let_expr And fact rest := type | break
-    let (lit, n) := getCode fact
-    codes := codes.insert lit (n, .proj ``And 0 proof)
-    type := rest
-    proof := .proj ``And 1 proof
-  let (lit, n) := getCode type
-  return codes.insert lit (n, proof)
-
 /--
 Returns a proof of `¬ a = b`, where `a` and `b` are the `String` literals `s₁` and `s₂`,
-which must be different.
-
-If both literals have a code in `codes`, the proof compares the codes. Otherwise, it compares the
-characters at the first position where the two literals differ (see `mkStringLitNeProof`).
+which must be different (see `mkStringLitNeProof`).
 -/
-private def mkStrLitNeProof (codes : StrLitCodes) (a b : Expr) (s₁ s₂ : String) : MetaM Expr := do
-  let some (n₁, h₁) := codes[s₁]? | mkCharNeProof
-  let some (n₂, h₂) := codes[s₂]? | mkCharNeProof
-  let h := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``false)
-  return mkApp7 (mkConst ``String.Internal.ne_of_code) a b n₁ n₂ h₁ h₂ h
-where
-  mkCharNeProof : MetaM Expr :=
-    return mkExpectedPropHint (← mkStringLitNeProof s₁ s₂)
-      (mkNot (mkApp3 (mkConst ``Eq [1]) (mkConst ``String) a b))
+private def mkStrLitNeProof (a b : Expr) (s₁ s₂ : String) : MetaM Expr :=
+  return mkExpectedPropHint (← mkStringLitNeProof s₁ s₂)
+    (mkNot (mkApp3 (mkConst ``Eq [1]) (mkConst ``String) a b))
 
 /--
 If the left-hand side of the goal is `dite (a = b) t e` where `a` and `b` are `String` literals,
 rewrites it to the selected branch. Distinct literals are proved distinct with `mkStrLitNeProof`;
-reducing `String.decEq` instead compares them character by character.
-`codes` are the codes of the literals of the matcher, see `getStrLitCodes`.
+reducing `String.decEq` instead compares them byte by byte.
 -/
-private def rwStringLitDite? (codes : StrLitCodes) (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withContext do
+private def rwStringLitDite? (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withContext do
   let some (_, lhs, rhs) := (← mvarId.getType).eq? | return none
   let_expr dite@dite α c h t e := lhs | return none
   let_expr Eq _ a b := c | return none
@@ -197,7 +95,7 @@ private def rwStringLitDite? (codes : StrLitCodes) (mvarId : MVarId) : MetaM (Op
     mvarId.assign (← mkEqTrans proof mvarNew)
     return some mvarNew.mvarId!
   else
-    let hc ← mkStrLitNeProof codes a b s₁ s₂
+    let hc ← mkStrLitNeProof a b s₁ s₂
     -- The new goal is `e hc = rhs`, and `dite_eq_of_not` expects a proof of `∀ h, e h = rhs`.
     -- The proof of the new goal is put under the binder without abstracting `hc`:
     -- `e h` and `e hc` are definitionally equal by proof irrelevance.
@@ -422,11 +320,9 @@ private def proveUsingStrLitChain? (matchDeclName : Name) (mvarId : MVarId) : Me
     let some i := chain.lits.idxOf? lit | return false
     unless rhs == mkApp args[chain.altPos[i]!]! (mkConst ``Unit.unit) do return false
     let mut proof ← mkChainThm
-    -- The first case does not need the codes of the literals.
-    let codes ← if i == 0 then pure {} else getStrLitCodes matchDeclName
     for j in *...i do
       let lit' := chain.lits[j]!
-      proof := mkApp (.proj ``And 1 proof) (← mkStrLitNeProof codes a (mkStrLit lit') lit lit')
+      proof := mkApp (.proj ``And 1 proof) (← mkStrLitNeProof a (mkStrLit lit') lit lit')
     mvarId.assign (mkApp (.proj ``And 0 proof) (← mkEqRefl a))
     return true
   | .fvar _ =>
@@ -505,13 +401,13 @@ where
     if (← proveUsingStrLitChain? matchDeclName mvarId) then return
     let mvarId ← mvarId.deltaTarget (· == matchDeclName)
     let mvarId ← mvarId.heqOfEq
-    go (← getStrLitCodes matchDeclName) (← stripDiscrEqProofs matchDeclName mvarId) 0
+    go (← stripDiscrEqProofs matchDeclName mvarId) 0
 
-  go (codes : StrLitCodes) (mvarId : MVarId) (depth : Nat) : MetaM Unit := withIncRecDepth do
+  go (mvarId : MVarId) (depth : Nat) : MetaM Unit := withIncRecDepth do
     trace[Meta.Match.matchEqs] "proveCondEqThm.go {mvarId}"
     let mvarId ← mvarId.modifyTargetEqLHS whnfCore
     let subgoals ←
-      (do let some mvarId ← rwStringLitDite? codes mvarId | throwError "no `String` literal `dite`"
+      (do let some mvarId ← rwStringLitDite? mvarId | throwError "no `String` literal `dite`"
           return #[mvarId])
       <|>
       (do mvarId.refl; return #[])
@@ -541,7 +437,7 @@ where
       (substSomeVar mvarId)
       <|>
       (throwError "failed to generate equality theorems for `match` expression `{matchDeclName}`\n{MessageData.ofGoal mvarId}")
-    subgoals.forM (go codes · (depth+1))
+    subgoals.forM (go · (depth+1))
 
 /--
   Create new alternatives (aka minor premises) by replacing `discrs` with `patterns` at `alts`.

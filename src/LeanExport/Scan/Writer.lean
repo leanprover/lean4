@@ -8,7 +8,6 @@ module
 prelude
 public import LeanExport.Scan.Records
 public import Init.Data.ByteArray.Basic
-public import Init.Data.Repr
 import Init.Omega
 
 public section
@@ -17,7 +16,8 @@ public section
 # The line writer for the export format
 
 `writeLine` appends one line of the NDJSON export format, the record and its newline, to a
-`ByteArray`. It is the inverse of the scanner `LeanExport.Scan.scanLineFwd`.
+`ByteArray`. It is the inverse of the scanner `LeanExport.Scan.scanLineFwd`: the scanner reads back
+every line it writes (`scanLineFwd_writeLine`, proved in `tests/verif/Verif/LeanExport`).
 
 The bytes are those `Lean.Json.compress` would print for the line's JSON value: keys in sorted
 order, no whitespace, numbers in decimal, and strings escaped like `Lean.Json.escape` does (`"`,
@@ -42,11 +42,16 @@ def pushDigits64 (b : ByteArray) (n : UInt64) : (fuel : Nat) → ByteArray
     if n < 10 then b.push (48 + n.toUInt8)
     else (pushDigits64 b (n / 10) fuel).push (48 + (n % 10).toUInt8)
 
+/-- The decimal digits of `n`, most significant first, for numbers beyond `UInt64`. -/
+def pushDigitsNat (b : ByteArray) (n : Nat) : ByteArray :=
+  if n < 10 then b.push (48 + n.toUInt8)
+  else (pushDigitsNat b (n / 10)).push (48 + (n % 10).toUInt8)
+
 /-- Appends `n` in decimal. -/
 def pushNat (b : ByteArray) (n : Nat) : ByteArray :=
   if n < 10 then b.push (48 + n.toUInt8)
   else if n < UInt64.size then pushDigits64 b n.toUInt64 20
-  else b ++ n.repr.toUTF8
+  else pushDigitsNat b n
 
 @[inline] def pushBool (b : ByteArray) (x : Bool) : ByteArray :=
   if x then pushLit b "true" else pushLit b "false"

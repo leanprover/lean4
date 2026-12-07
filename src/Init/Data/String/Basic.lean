@@ -190,13 +190,13 @@ instance, so that for example `String.fromUTF8!` reduces in the kernel. The comp
 with `ByteArray.validateUTF8`.
 -/
 @[expose, implicit_reducible]
-noncomputable def ByteArray.validateUTF8Kernel (b : ByteArray) : Bool :=
+noncomputable def ByteArray.validateUTF8_k (b : ByteArray) : Bool :=
   decide ((String.Internal.utf8DecodeList b.data.toList).flatMap String.utf8EncodeChar =
     b.data.toList)
 
-theorem ByteArray.validateUTF8Kernel_eq_true_iff {b : ByteArray} :
-    b.validateUTF8Kernel = true ↔ b.IsValidUTF8 := by
-  rw [validateUTF8Kernel, decide_eq_true_iff]
+theorem ByteArray.validateUTF8_k_eq_true_iff {b : ByteArray} :
+    b.validateUTF8_k = true ↔ b.IsValidUTF8 := by
+  rw [validateUTF8_k, decide_eq_true_iff]
   constructor
   · intro h
     exact ⟨String.Internal.utf8DecodeList b.data.toList, ByteArray.ext (Array.toList_inj.1 h.symm)⟩
@@ -205,13 +205,13 @@ theorem ByteArray.validateUTF8Kernel_eq_true_iff {b : ByteArray} :
     rfl
 
 @[csimp]
-theorem ByteArray.validateUTF8Kernel_eq_validateUTF8 :
-    @validateUTF8Kernel = @validateUTF8 := by
+theorem ByteArray.validateUTF8_k_eq_validateUTF8 :
+    @validateUTF8_k = @validateUTF8 := by
   funext b
-  exact Bool.eq_iff_iff.2 (validateUTF8Kernel_eq_true_iff.trans validateUTF8_eq_true_iff.symm)
+  exact Bool.eq_iff_iff.2 (validateUTF8_k_eq_true_iff.trans validateUTF8_eq_true_iff.symm)
 
 instance {b : ByteArray} : Decidable b.IsValidUTF8 :=
-  decidable_of_iff (b.validateUTF8Kernel = true) ByteArray.validateUTF8Kernel_eq_true_iff
+  decidable_of_iff (b.validateUTF8_k = true) ByteArray.validateUTF8_k_eq_true_iff
 
 /--
 Decodes an array of bytes that encode a string as [UTF-8](https://en.wikipedia.org/wiki/UTF-8) into

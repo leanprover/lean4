@@ -18,8 +18,10 @@ is negative; a non-negative big `Int` is thus also a valid big `Nat` if it is la
 `BigNat` may end in one byte past its last digit, so a negative big `Int` is a valid `BigNat` of its
 magnitude as well.
 
-The definitions in this module are exported as `lean_bignum_*` and wrapped by the runtime primitives
-declared in `lean.h`, which borrow their arguments where these functions take ownership. As they are
+The definitions in this module implement the primitives declared in `lean.h`. Those without object
+arguments to borrow are exported under the primitive's name; the others are exported as
+`lean_bignum_*` and wrapped in `object.cpp`, which borrows their arguments where these functions take
+ownership. As they are
 called while `Init.Prelude` is being initialized, they must not refer to any module-level
 constants.
 -/
@@ -99,11 +101,11 @@ public unsafe def ofIntMag (neg : Bool) (m : BigNat) : Int :=
 
 /-! ## Construction -/
 
-@[export lean_bignum_big_usize_to_nat]
+@[export lean_big_usize_to_nat]
 public unsafe def bigUSizeToNat (n : USize) : Nat :=
   if n ≤ maxSmallNat then box n else unsafeCast (ofUInt64 n.toUInt64)
 
-@[export lean_bignum_big_uint64_to_nat]
+@[export lean_big_uint64_to_nat]
 public unsafe def bigUInt64ToNat (n : UInt64) : Nat :=
   if n ≤ maxSmallNat.toUInt64 then box n.toUSize else unsafeCast (ofUInt64 n)
 
@@ -131,7 +133,7 @@ public unsafe def intOfDecimal (s : String) : Int :=
 @[export lean_bignum_nat_big_to_decimal]
 public unsafe def natToDecimal (n : Nat) : String := toDecimal (toBigNat n)
 
-@[export lean_bignum_big_size_t_to_int]
+@[export lean_big_size_t_to_int]
 public unsafe def bigSizeTToInt (n : USize) : Int := ofIntMag false (ofUInt64 n.toUInt64)
 
 @[export lean_bignum_big_int64_to_int]
@@ -155,7 +157,7 @@ public unsafe def natSub (a b : Nat) : Nat := ofBigNat (sub (toBigNat a) (toBigN
 @[export lean_bignum_nat_big_mul]
 public unsafe def natMul (a b : Nat) : Nat := ofBigNat (mul (toBigNat a) (toBigNat b))
 
-@[export lean_bignum_nat_overflow_mul]
+@[export lean_nat_overflow_mul]
 public unsafe def natOverflowMul (a b : USize) : Nat :=
   ofBigNat (mul (ofUInt64 a.toUInt64) (ofUInt64 b.toUInt64))
 
@@ -257,7 +259,7 @@ public unsafe def intTrailingZeros (a : Int) : Nat :=
 
 /-! ## `Int` arithmetic -/
 
-@[export lean_bignum_big_int_to_nat]
+@[export lean_big_int_to_nat]
 public unsafe def bigIntToNat (a : Int) : Nat := ofBigNat (unsafeCast a)
 
 /-- Applies a `BigInt` operation to `Int`s. Destructuring each argument right away keeps the

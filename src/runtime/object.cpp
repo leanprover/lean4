@@ -1393,28 +1393,55 @@ void deactivate_promise(lean_promise_object * promise) {
 // =======================================
 // Natural numbers and integers
 
-/* Big numbers are implemented in Lean (`Init.Data.Nat.BigRuntime`), exported as `lean_bignum_*`. Those
-   functions take ownership of their arguments, whereas the primitives below borrow them. */
-
-#define LEAN_BIGNUM_UNARY(ret, name) \
-    extern "C" LEAN_EXPORT ret lean_bignum_##name(obj_arg a); \
-    extern "C" LEAN_EXPORT ret lean_##name(b_obj_arg a) { lean_inc(a); return lean_bignum_##name(a); }
-#define LEAN_BIGNUM_BINARY(ret, name) \
-    extern "C" LEAN_EXPORT ret lean_bignum_##name(obj_arg a1, obj_arg a2); \
-    extern "C" LEAN_EXPORT ret lean_##name(b_obj_arg a1, b_obj_arg a2) { \
-        lean_inc(a1); lean_inc(a2); return lean_bignum_##name(a1, a2); \
-    }
+/* Big numbers are implemented in Lean (`Init.Data.Nat.BigRuntime`). The primitives below wrap its
+   `lean_bignum_*` exports, which take ownership of their arguments where the primitives borrow them
+   or convert them first; the other primitives are exported by it under their own names. */
 
 extern "C" LEAN_EXPORT obj_res lean_bignum_nat_of_decimal(obj_arg s);
 extern "C" LEAN_EXPORT obj_res lean_bignum_int_of_decimal(obj_arg s);
-extern "C" LEAN_EXPORT obj_res lean_bignum_big_usize_to_nat(size_t n);
-extern "C" LEAN_EXPORT obj_res lean_bignum_big_uint64_to_nat(uint64_t n);
-extern "C" LEAN_EXPORT obj_res lean_bignum_nat_overflow_mul(size_t a1, size_t a2);
-extern "C" LEAN_EXPORT obj_res lean_bignum_big_int_to_nat(obj_arg a);
 extern "C" LEAN_EXPORT obj_res lean_bignum_big_int_to_int(uint32_t n);
-extern "C" LEAN_EXPORT obj_res lean_bignum_big_size_t_to_int(size_t n);
 extern "C" LEAN_EXPORT obj_res lean_bignum_big_int64_to_int(uint64_t n);
 extern "C" LEAN_EXPORT obj_res lean_bignum_nat_powmod(obj_arg b, obj_arg e, obj_arg m);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_succ(obj_arg a);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_add(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_sub(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_mul(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_div(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_div_exact(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_mod(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_eq(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_le(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_lt(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_land(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_lor(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_nat_big_xor(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_big_shiftl(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_big_shiftr(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_pow(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_gcd(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_log2(obj_arg a);
+extern "C" LEAN_EXPORT size_t lean_bignum_nat_size_in_bytes(obj_arg a);
+extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_trailing_zeros(obj_arg a);
+extern "C" LEAN_EXPORT lean_obj_res lean_bignum_int_trailing_zeros(obj_arg a);
+extern "C" LEAN_EXPORT obj_res lean_bignum_nat_big_to_decimal(obj_arg a);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_neg(obj_arg a);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_add(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_sub(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_mul(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_div(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_div_exact(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_mod(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_ediv(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_bignum_int_big_emod(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_eq(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_le(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_lt(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_nonneg(obj_arg a);
+extern "C" LEAN_EXPORT uint8 lean_bignum_uint8_of_big_nat(obj_arg a);
+extern "C" LEAN_EXPORT uint16 lean_bignum_uint16_of_big_nat(obj_arg a);
+extern "C" LEAN_EXPORT uint32 lean_bignum_uint32_of_big_nat(obj_arg a);
+extern "C" LEAN_EXPORT uint64 lean_bignum_uint64_of_big_nat(obj_arg a);
+extern "C" LEAN_EXPORT usize lean_bignum_usize_of_big_nat(obj_arg a);
 
 extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_out_of_memory(lean_object *) {
     lean_internal_panic_out_of_memory();
@@ -1433,28 +1460,13 @@ extern "C" LEAN_EXPORT object * lean_cstr_to_nat(char const * n) {
     return lean_bignum_nat_of_decimal(lean_mk_string(n));
 }
 
-extern "C" LEAN_EXPORT object * lean_big_usize_to_nat(size_t n) {
-    return lean_bignum_big_usize_to_nat(n);
-}
-
-extern "C" LEAN_EXPORT object * lean_big_uint64_to_nat(uint64_t n) {
-    return lean_bignum_big_uint64_to_nat(n);
-}
-
-extern "C" LEAN_EXPORT object * lean_nat_overflow_mul(size_t a1, size_t a2) {
-    return lean_bignum_nat_overflow_mul(a1, a2);
-}
-
-LEAN_BIGNUM_UNARY(object *, nat_big_succ)
-LEAN_BIGNUM_BINARY(object *, nat_big_add)
-LEAN_BIGNUM_BINARY(object *, nat_big_sub)
-LEAN_BIGNUM_BINARY(object *, nat_big_mul)
-LEAN_BIGNUM_BINARY(object *, nat_big_div)
-LEAN_BIGNUM_BINARY(object *, nat_big_div_exact)
-LEAN_BIGNUM_BINARY(object *, nat_big_mod)
-extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_eq(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_le(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_lt(obj_arg a1, obj_arg a2);
+extern "C" LEAN_EXPORT object * lean_nat_big_succ(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_big_succ(a); }
+extern "C" LEAN_EXPORT object * lean_nat_big_add(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_add(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_nat_big_sub(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_sub(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_nat_big_mul(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_mul(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_nat_big_div(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_div(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_nat_big_div_exact(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_div_exact(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_nat_big_mod(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_mod(a1, a2); }
 
 // A big `Nat` is larger than every scalar, so comparisons with one scalar side need no magnitudes.
 extern "C" LEAN_EXPORT uint8_t lean_nat_big_eq(b_obj_arg a1, b_obj_arg a2) {
@@ -1473,18 +1485,18 @@ extern "C" LEAN_EXPORT uint8_t lean_nat_big_lt(b_obj_arg a1, b_obj_arg a2) {
     if (lean_is_scalar(a2)) return false;
     lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_lt(a1, a2);
 }
-LEAN_BIGNUM_BINARY(object *, nat_big_land)
-LEAN_BIGNUM_BINARY(object *, nat_big_lor)
-LEAN_BIGNUM_BINARY(object *, nat_big_xor)
-LEAN_BIGNUM_BINARY(lean_obj_res, nat_big_shiftl)
-LEAN_BIGNUM_BINARY(lean_obj_res, nat_big_shiftr)
-LEAN_BIGNUM_BINARY(lean_obj_res, nat_pow)
-LEAN_BIGNUM_BINARY(lean_obj_res, nat_gcd)
-LEAN_BIGNUM_UNARY(lean_obj_res, nat_log2)
-LEAN_BIGNUM_UNARY(size_t, nat_size_in_bytes)
-LEAN_BIGNUM_UNARY(lean_obj_res, nat_trailing_zeros)
-LEAN_BIGNUM_UNARY(lean_obj_res, int_trailing_zeros)
-LEAN_BIGNUM_UNARY(obj_res, nat_big_to_decimal)
+extern "C" LEAN_EXPORT object * lean_nat_big_land(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_land(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_nat_big_lor(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_lor(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_nat_big_xor(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_xor(a1, a2); }
+extern "C" LEAN_EXPORT lean_obj_res lean_nat_big_shiftl(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_shiftl(a1, a2); }
+extern "C" LEAN_EXPORT lean_obj_res lean_nat_big_shiftr(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_shiftr(a1, a2); }
+extern "C" LEAN_EXPORT lean_obj_res lean_nat_pow(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_pow(a1, a2); }
+extern "C" LEAN_EXPORT lean_obj_res lean_nat_gcd(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_gcd(a1, a2); }
+extern "C" LEAN_EXPORT lean_obj_res lean_nat_log2(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_log2(a); }
+extern "C" LEAN_EXPORT size_t lean_nat_size_in_bytes(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_size_in_bytes(a); }
+extern "C" LEAN_EXPORT lean_obj_res lean_nat_trailing_zeros(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_trailing_zeros(a); }
+extern "C" LEAN_EXPORT lean_obj_res lean_int_trailing_zeros(b_obj_arg a) { lean_inc(a); return lean_bignum_int_trailing_zeros(a); }
+extern "C" LEAN_EXPORT obj_res lean_nat_big_to_decimal(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_big_to_decimal(a); }
 
 extern "C" LEAN_EXPORT lean_obj_res lean_nat_powmod(b_lean_obj_arg b, b_lean_obj_arg e, b_lean_obj_arg m) {
     lean_inc(b); lean_inc(e); lean_inc(m);
@@ -1518,10 +1530,6 @@ extern "C" LEAN_EXPORT uint64_t lean_nat_big_hash(b_lean_obj_arg a) {
     return h;
 }
 
-extern "C" LEAN_EXPORT lean_obj_res lean_big_int_to_nat(lean_obj_arg a) {
-    return lean_bignum_big_int_to_nat(a);
-}
-
 extern "C" LEAN_EXPORT object * lean_cstr_to_int(char const * n) {
     return lean_bignum_int_of_decimal(lean_mk_string(n));
 }
@@ -1530,36 +1538,32 @@ extern "C" LEAN_EXPORT object * lean_big_int_to_int(int n) {
     return lean_bignum_big_int_to_int(static_cast<uint32_t>(n));
 }
 
-extern "C" LEAN_EXPORT object * lean_big_size_t_to_int(size_t n) {
-    return lean_bignum_big_size_t_to_int(n);
-}
-
 extern "C" LEAN_EXPORT object * lean_big_int64_to_int(int64_t n) {
     return lean_bignum_big_int64_to_int(static_cast<uint64_t>(n));
 }
 
-LEAN_BIGNUM_UNARY(object *, int_big_neg)
-LEAN_BIGNUM_BINARY(object *, int_big_add)
-LEAN_BIGNUM_BINARY(object *, int_big_sub)
-LEAN_BIGNUM_BINARY(object *, int_big_mul)
-LEAN_BIGNUM_BINARY(object *, int_big_div)
-LEAN_BIGNUM_BINARY(object *, int_big_div_exact)
-LEAN_BIGNUM_BINARY(object *, int_big_mod)
-LEAN_BIGNUM_BINARY(object *, int_big_ediv)
-LEAN_BIGNUM_BINARY(object *, int_big_emod)
-LEAN_BIGNUM_BINARY(uint8_t, int_big_eq)
-LEAN_BIGNUM_BINARY(uint8_t, int_big_le)
-LEAN_BIGNUM_BINARY(uint8_t, int_big_lt)
-LEAN_BIGNUM_UNARY(uint8_t, int_big_nonneg)
+extern "C" LEAN_EXPORT object * lean_int_big_neg(b_obj_arg a) { lean_inc(a); return lean_bignum_int_big_neg(a); }
+extern "C" LEAN_EXPORT object * lean_int_big_add(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_add(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_int_big_sub(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_sub(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_int_big_mul(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_mul(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_int_big_div(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_div(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_int_big_div_exact(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_div_exact(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_int_big_mod(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_mod(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_int_big_ediv(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_ediv(a1, a2); }
+extern "C" LEAN_EXPORT object * lean_int_big_emod(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_emod(a1, a2); }
+extern "C" LEAN_EXPORT uint8_t lean_int_big_eq(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_eq(a1, a2); }
+extern "C" LEAN_EXPORT uint8_t lean_int_big_le(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_le(a1, a2); }
+extern "C" LEAN_EXPORT uint8_t lean_int_big_lt(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_lt(a1, a2); }
+extern "C" LEAN_EXPORT uint8_t lean_int_big_nonneg(b_obj_arg a) { lean_inc(a); return lean_bignum_int_big_nonneg(a); }
 
 // =======================================
 // UInt
 
-LEAN_BIGNUM_UNARY(uint8, uint8_of_big_nat)
-LEAN_BIGNUM_UNARY(uint16, uint16_of_big_nat)
-LEAN_BIGNUM_UNARY(uint32, uint32_of_big_nat)
-LEAN_BIGNUM_UNARY(uint64, uint64_of_big_nat)
-LEAN_BIGNUM_UNARY(usize, usize_of_big_nat)
+extern "C" LEAN_EXPORT uint8 lean_uint8_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint8_of_big_nat(a); }
+extern "C" LEAN_EXPORT uint16 lean_uint16_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint16_of_big_nat(a); }
+extern "C" LEAN_EXPORT uint32 lean_uint32_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint32_of_big_nat(a); }
+extern "C" LEAN_EXPORT uint64 lean_uint64_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint64_of_big_nat(a); }
+extern "C" LEAN_EXPORT usize lean_usize_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_usize_of_big_nat(a); }
 
 // =======================================
 // IntX

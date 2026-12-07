@@ -2,8 +2,9 @@ import LeanExport.Parse
 
 /-!
 Tests that the `LeanExport` NDJSON reader rejects malformed lines: trailing bytes after the JSON
-object, objects with duplicate or unknown keys, literals that denote no value (#16877), a missing
-header, and an index of a name, level or expression that is not the next one.
+object, objects with duplicate or unknown keys (including the `isReflexive` of format 3.1.0) or
+missing keys, literals that denote no value (#16877), a missing header, and an index of a name,
+level or expression that is not the next one.
 -/
 
 def parseBytes (input : ByteArray) : IO Unit := do
@@ -99,6 +100,41 @@ def parse (lines : List String) : IO Unit :=
   "{\"il\":1,\"succ\":0}",
   "{\"ie\":0,\"sort\":1}",
   "{\"axiom\":{\"name\":1,\"levelParams\":[],\"type\":0}}"]
+
+-- An inductive type carries the feature flags of format 3.2.0; `isReflexive` (format 3.1.0) is
+-- an unknown key.
+
+def inductiveLines (flags : String) : List String := [
+  "{\"in\":1,\"str\":{\"pre\":0,\"str\":\"T\"}}",
+  "{\"in\":2,\"str\":{\"pre\":1,\"str\":\"rec\"}}",
+  "{\"il\":1,\"succ\":0}",
+  "{\"ie\":0,\"sort\":1}",
+  "{\"inductive\":{\"ctors\":[],\"recs\":[{\"all\":[1],\"isUnsafe\":false,\"k\":false," ++
+    "\"levelParams\":[],\"name\":2,\"numIndices\":0,\"numMinors\":0,\"numMotives\":1," ++
+    "\"numParams\":0,\"rules\":[],\"type\":0}],\"types\":[{\"all\":[1],\"ctors\":[]," ++
+    "\"isRec\":false," ++ flags ++ "\"isUnsafe\":false,\"levelParams\":[],\"name\":1," ++
+    "\"numIndices\":0,\"numNested\":0,\"numParams\":0,\"type\":0}]}}"]
+
+def flags320 : String :=
+  "\"isImpredicative\":false,\"isK\":false,\"hasProjections\":false,\"hasEta\":false," ++
+  "\"hasLargeElim\":true,"
+
+/-- info: ok: #[T, T.rec] -/
+#guard_msgs in
+#eval parse (inductiveLines flags320)
+
+/-- error: line 6: unknown key (byte 222) -/
+#guard_msgs in
+#eval parse (inductiveLines "\"isReflexive\":false,")
+
+/-- error: line 6: unknown key (byte 222) -/
+#guard_msgs in
+#eval parse (inductiveLines ("\"isReflexive\":false," ++ flags320))
+
+/-- error: line 6: missing key (byte 390) -/
+#guard_msgs in
+#eval parse (inductiveLines
+  "\"isImpredicative\":false,\"isK\":false,\"hasProjections\":false,\"hasEta\":false,")
 
 -- Literals that denote no value (#16877)
 

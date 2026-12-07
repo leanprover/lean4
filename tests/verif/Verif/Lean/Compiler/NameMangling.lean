@@ -1530,22 +1530,6 @@ theorem mangleSuffix_eq_mangleAux (n : Name) (hn : n ≠ anonymous) :
       rw [extendRev_eq_extend]
       simp [ih hpre, mangleAux, mangleSuffix, String.append_assoc]
 
-@[simp]
-theorem demangle_mangleAux (n : Name) : demangle n.mangleAux = n := by
-  by_cases hn : n = anonymous
-  · rw [hn]
-    simp [demangle, demangleAux.nameStart]
-  · rw [demangle, nameStart_thm n.mangleAux.splits_startPos (mangleSuffix_eq_mangleAux n hn)]
-    simp [extendRev_extendRev]
-
-@[simp]
-theorem mangle_inj {n n' : Name} {pre : String} : n.mangle pre = n'.mangle pre ↔ n = n' := by
-  simp only [mangle, String.append_right_inj]
-  constructor
-  · intro h
-    simpa using congrArg demangle h
-  · exact congrArg mangleAux
-
 def countPrefixUnderscores (s : String) : Nat :=
   go s.startPos
 where
@@ -1636,6 +1620,28 @@ theorem countPrefixUnderscores_mangleSuffix {nm : Name} (h : nm ≠ .anonymous) 
   · simp only [show "_" = String.singleton '_' from rfl, ne_eq, String.singleton_append_inj,
       not_and, forall_apply_eq_imp_iff, imp_false] at hs'
     exact absurd hnm (mangleSuffix_ne_append hs')
+
+/-!
+# Main theorems
+-/
+
+/-- Name mangling has an explicit left inverse -/
+@[simp]
+theorem demangle_mangleAux (n : Name) : demangle n.mangleAux = n := by
+  by_cases hn : n = anonymous
+  · rw [hn]
+    simp [demangle, demangleAux.nameStart]
+  · rw [demangle, nameStart_thm n.mangleAux.splits_startPos (mangleSuffix_eq_mangleAux n hn)]
+    simp [extendRev_extendRev]
+
+/-- Name mangling is injective -/
+@[simp]
+theorem mangle_inj {n n' : Name} {pre : String} : n.mangle pre = n'.mangle pre ↔ n = n' := by
+  simp only [mangle, String.append_right_inj]
+  constructor
+  · intro h
+    simpa using congrArg demangle h
+  · exact congrArg mangleAux
 
 /-- Every mangled name has an even amount of preceding underscores -/
 theorem countPrefixUnderscores_mangleAux (nm : Name) : 2 ∣ countPrefixUnderscores nm.mangleAux := by

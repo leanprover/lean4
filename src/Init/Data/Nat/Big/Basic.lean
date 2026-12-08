@@ -630,19 +630,21 @@ decreasing_by
 /-! ## Printing -/
 
 /--
-The base-`10^9` digits of `a`, least significant first. Each step removes at least 29 bits, so a
-budget of `3 * a.n` steps always suffices.
+The base-`10^9` digits of `a`, least significant first, split off two at a time. Each step removes at
+least 59 bits, so a budget of `2 * a.n` steps always suffices.
 -/
 @[expose] public def chunksLoop : Nat → BigNat → Array UInt32 → Array UInt32
   | 0, _, acc => acc
   | fuel + 1, a, acc =>
     if a.usize == 0 then acc else
-      let p := divModSmall a 1000000000
-      chunksLoop fuel p.1 (acc.push p.2.toUInt32)
+      let p := divModSmall a 1000000000000000000
+      let acc := acc.push (p.2 % 1000000000).toUInt32
+      if p.1.usize == 0 && p.2 < 1000000000 then acc
+      else chunksLoop fuel p.1 (acc.push (p.2 / 1000000000).toUInt32)
 
 /-- The decimal representation of `a`. -/
 @[expose] public def toDecimal (a : BigNat) : String :=
-  let chunks := chunksLoop (3 * a.n) a #[]
+  let chunks := chunksLoop (2 * a.n) a #[]
   if chunks.isEmpty then "0" else
     let top := toString chunks.back!
     chunks.pop.foldr (init := top) fun c s =>

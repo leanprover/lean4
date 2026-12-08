@@ -155,7 +155,7 @@ jobs:
       - name: CI Merge Checkout
         run: |
           git fetch --depth=${{ matrix.lake-cache && '10' || '1' }} origin ${{ github.sha }}
-          git checkout FETCH_HEAD flake.nix flake.lock script/prepare-* tests/elab/importStructure.lean
+          git checkout FETCH_HEAD flake.nix flake.lock 'script/prepare-*' tests/elab/importStructure.lean
         if: github.event_name == 'pull_request'
       - name: Build libuv with TSan
         # An uninstrumented libuv closes its file descriptors behind TSan's back, so TSan reports

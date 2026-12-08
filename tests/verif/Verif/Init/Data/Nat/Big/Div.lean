@@ -142,35 +142,20 @@ public theorem trial_spec (dn1 dn2 nu x y : UInt32) (k vrest ulow V W : Nat)
     (hV : V = (dn1.toNat * base + dn2.toNat) * base ^ k + vrest) (hvrest : vrest < base ^ k)
     (hW : W = (x.toNat * base + y.toNat) * base ^ (k+1) + nu.toNat * base ^ k + ulow)
     (hulow : ulow < base ^ k) (hnorm : base ≤ 2 * dn1.toNat) (hWV : W < V * base) :
-    (recheck (((x.toUInt64 <<< 32) ||| y.toUInt64) / dn1.toUInt64)
-        (((x.toUInt64 <<< 32) ||| y.toUInt64) % dn1.toUInt64) dn1.toUInt64 dn2.toUInt64
-        nu.toUInt64).toNat < base ∧
-      W / V ≤ (recheck (((x.toUInt64 <<< 32) ||| y.toUInt64) / dn1.toUInt64)
-        (((x.toUInt64 <<< 32) ||| y.toUInt64) % dn1.toUInt64) dn1.toUInt64 dn2.toUInt64
-        nu.toUInt64).toNat ∧
-      (recheck (((x.toUInt64 <<< 32) ||| y.toUInt64) / dn1.toUInt64)
-        (((x.toUInt64 <<< 32) ||| y.toUInt64) % dn1.toUInt64) dn1.toUInt64 dn2.toUInt64
-        nu.toUInt64).toNat ≤ W / V + 1 := by
+    (trial x y nu dn1 dn2).toNat < base ∧ W / V ≤ (trial x y nu dn1 dn2).toNat ∧
+      (trial x y nu dn1 dn2).toNat ≤ W / V + 1 := by
   have hvtop1 : 1 ≤ dn1.toNat := by simp only [base_eq] at hnorm; omega
   have hd1 : dn1.toNat < base := dn1.toNat_lt_size
   have hd2 : dn2.toNat < base := dn2.toNat_lt_size
   have hnu : nu.toNat < base := nu.toNat_lt_size
+  have hy : y.toNat < base := y.toNat_lt_size
   have hpk : 0 < base ^ k := Nat.pow_pos (by simp)
   have hpk1 : 0 < base ^ (k+1) := Nat.pow_pos (by simp)
   have hpow : base ^ (k+1) = base ^ k * base := Nat.pow_succ base k
-  have htemp := toNat_window x y
-  have hq0 : (((x.toUInt64 <<< 32) ||| y.toUInt64) / dn1.toUInt64).toNat =
-      (x.toNat * base + y.toNat) / dn1.toNat := by
-    rw [UInt64.toNat_div, htemp, UInt32.toNat_toUInt64]
-  have hr0 : (((x.toUInt64 <<< 32) ||| y.toUInt64) % dn1.toUInt64).toNat =
-      (x.toNat * base + y.toNat) % dn1.toNat := by
-    rw [UInt64.toNat_mod, htemp, UInt32.toNat_toUInt64]
-  have hinv0 : x.toNat * base + y.toNat =
-      (((x.toUInt64 <<< 32) ||| y.toUInt64) / dn1.toUInt64).toNat * dn1.toNat +
-        (((x.toUInt64 <<< 32) ||| y.toUInt64) % dn1.toUInt64).toNat := by
-    rw [hq0, hr0]; exact (Nat.div_add_mod' _ _).symm
-  have hrlt : (((x.toUInt64 <<< 32) ||| y.toUInt64) % dn1.toUInt64).toNat < base := by
-    rw [hr0]; exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega)) (Nat.le_of_lt hd1)
+  have hVpos : 0 < V := by
+    have h1 : 1 * base ^ k ≤ (dn1.toNat * base + dn2.toNat) * base ^ k :=
+      Nat.mul_le_mul_right _ (by simp only [base_eq] at hvtop1 ⊢; omega)
+    omega
   -- the low part of the divisor stays below one unit of its leading digit
   have hlowV : dn2.toNat * base ^ k + vrest < base ^ (k+1) := by
     have h1 : dn2.toNat * base ^ k ≤ (base - 1) * base ^ k := Nat.mul_le_mul_right _ (by omega)
@@ -199,17 +184,71 @@ public theorem trial_spec (dn1 dn2 nu x y : UInt32) (k vrest ulow V W : Nat)
     have := Nat.lt_of_mul_lt_mul_right (a := base ^ (k+1)) (Nat.lt_of_le_of_lt hge hlt)
     rw [Nat.add_mul, Nat.one_mul] at this
     omega
-  -- Theorem A: the initial estimate is not too small
-  have hle0 : W / V ≤ (x.toNat * base + y.toNat) / dn1.toNat := by
-    have hVd : V / base ^ (k+1) = dn1.toNat := by
-      rw [hVsplit, Nat.mul_comm, Nat.mul_add_div hpk1, Nat.div_eq_of_lt hlowV, Nat.add_zero]
-    have hUd : W / base ^ (k+1) = x.toNat * base + y.toNat := by
-      rw [hW, Nat.add_assoc, Nat.mul_comm, Nat.mul_add_div hpk1, Nat.div_eq_of_lt hlowW, Nat.add_zero]
-    have := KnuthD.le_qhat (u := W) (v := V) (P := base ^ (k+1)) hpk1 (by rw [hVd]; omega)
-    rw [hVd, hUd] at this
-    exact this
-  exact recheck_spec dn1 dn2 nu k vrest ulow (x.toNat * base + y.toNat) V W hV hW hnorm hvrest
-    hulow hu2bound hWV _ _ hinv0 hrlt (by rw [hq0]; exact hle0)
+  have hqlt : W / V < base := Nat.div_lt_of_lt_mul hWV
+  refine ⟨(trial x y nu dn1 dn2).toNat_lt_size, ?_⟩
+  have h32 : (2 : Nat) ^ 32 = base := rfl
+  unfold trial
+  split
+  · next hlt =>
+    have hxd : x.toNat < dn1.toNat := UInt32.lt_iff_toNat_lt.mp hlt
+    have hq := toNat_divStep_fst x y dn1 hxd
+    have hr := toNat_divStep_snd x y dn1 hxd
+    rw [h32] at hq hr
+    have hinv0 : x.toNat * base + y.toNat =
+        (divStep x y dn1).1.toNat * dn1.toNat + (divStep x y dn1).2.toNat := by
+      rw [hq, hr]; exact (Nat.div_add_mod' _ _).symm
+    -- Theorem A: the initial estimate is not too small
+    have hle0 : W / V ≤ (x.toNat * base + y.toNat) / dn1.toNat := by
+      have hVd : V / base ^ (k+1) = dn1.toNat := by
+        rw [hVsplit, Nat.mul_comm, Nat.mul_add_div hpk1, Nat.div_eq_of_lt hlowV, Nat.add_zero]
+      have hUd : W / base ^ (k+1) = x.toNat * base + y.toNat := by
+        rw [hW, Nat.add_assoc, Nat.mul_comm, Nat.mul_add_div hpk1, Nat.div_eq_of_lt hlowW, Nat.add_zero]
+      have := KnuthD.le_qhat (u := W) (v := V) (P := base ^ (k+1)) hpk1 (by rw [hVd]; omega)
+      rw [hVd, hUd] at this
+      exact this
+    exact recheck_spec dn1 dn2 nu k vrest ulow (x.toNat * base + y.toNat) V W hV hW hnorm hvrest
+      hulow _ _ hinv0 (by rw [hq]; exact hle0)
+  · next hge =>
+    -- the leading digits are equal, and the estimate is `2^32 - 1`
+    have hxd : x.toNat = dn1.toNat := by
+      have h1 : ¬ x.toNat < dn1.toNat := fun h => hge (UInt32.lt_iff_toNat_lt.mpr h)
+      have : x.toNat * base + y.toNat < (dn1.toNat + 1) * base := by
+        rw [Nat.add_mul, Nat.one_mul]; simp only [base_eq] at hu2bound ⊢; omega
+      have := Nat.lt_of_mul_lt_mul_right (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) this)
+      omega
+    have hB : (0xFFFFFFFF : UInt32).toNat = base - 1 := rfl
+    have hleB : W / V ≤ base - 1 := by omega
+    have hinv1 : x.toNat * base + y.toNat = (base - 1) * dn1.toNat + (y.toNat + dn1.toNat) := by
+      rw [hxd, Nat.sub_mul, Nat.one_mul, Nat.mul_comm base]
+      have : dn1.toNat ≤ dn1.toNat * base := Nat.le_mul_of_pos_right _ (by simp)
+      omega
+    obtain ⟨hs1, hs2⟩ := addc_sum y dn1
+    dsimp only
+    split
+    · next hs =>
+      have hs0 : (addc y dn1 0).2.toNat = 0 := by
+        have : (addc y dn1 0).2 = 0 := by simpa using hs
+        rw [this]; rfl
+      have hrn : (addc y dn1 0).1.toNat = y.toNat + dn1.toNat := by
+        rw [hs1]; rw [hs2] at hs0
+        simp only [base_eq] at hs0 ⊢; omega
+      exact recheck_spec dn1 dn2 nu k vrest ulow (x.toNat * base + y.toNat) V W hV hW hnorm hvrest
+        hulow _ _ (by rw [hB, hrn]; exact hinv1) (by rw [hB]; exact hleB)
+    · next hs =>
+      have hrbig : base ≤ y.toNat + dn1.toNat := by
+        have h0 : (addc y dn1 0).2 ≠ 0 := by simpa using hs
+        have : (addc y dn1 0).2.toNat ≠ 0 := fun h => h0 (UInt32.toNat_inj.mp (by rw [h]; rfl))
+        rw [hs2] at this
+        simp only [base_eq] at this ⊢; omega
+      refine ⟨by rw [hB]; exact hleB, ?_⟩
+      rw [hB]
+      refine KnuthD.le_succ_div_of_not_test hV hVpos hW hinv1 hvrest hvtop1 (by omega) ?_
+      calc (base - 1) * dn2.toNat ≤ (base - 1) * (base - 1) :=
+            Nat.mul_le_mul (by omega) (by omega)
+        _ ≤ base * (y.toNat + dn1.toNat) := by
+            have h1 : base * base ≤ base * (y.toNat + dn1.toNat) := Nat.mul_le_mul_left _ hrbig
+            simp only [base_eq] at h1 ⊢; omega
+        _ ≤ base * (y.toNat + dn1.toNat) + nu.toNat := Nat.le_add_right _ _
 
 
 /-! ## The main loop -/
@@ -277,11 +316,11 @@ public theorem divN_arith (Lo P W V qh k Z1 Bn : Nat) (hP : 0 < P) (hLo : Lo < P
     subst hk1
     refine ⟨rfl, rfl, by omega, by omega⟩
 
-public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UInt64) (j1 : USize)
+public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UInt32) (j1 : USize)
     (q u ms : BigNat) (hq hu hms) (dn1 dn2 : UInt32) (V U₀ : Nat)
     (hV : V = v.valUpTo n.toNat) (hvz : v.digit n.toNat = 0)
     (hd1 : dn1.toNat = v.digit (n.toNat - 1)) (hd2 : dn2.toNat = v.digit (n.toNat - 2))
-    (hvtop : vtop = dn1.toUInt64) (hvsec : vsec = dn2.toUInt64) (hnorm : base ≤ 2 * dn1.toNat)
+    (hvtop : vtop = dn1) (hvsec : vsec = dn2) (hnorm : base ≤ 2 * dn1.toNat)
     (hinv : U₀ = q.val * V + u.val) (hlt : u.val < V * 2 ^ (32 * j1.toNat))
     (huz : ∀ p, j1.toNat + n.toNat ≤ p → u.digit p = 0)
     (hqz : ∀ p, p < j1.toNat → q.digit p = 0) :
@@ -289,7 +328,7 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
         (divNLoop v n hn2 hnv vtop vsec j1 q u ms hq hu hms).2.val ∧
       (divNLoop v n hn2 hnv vtop vsec j1 q u ms hq hu hms).2.val < V ∧
       (∀ p, n.toNat ≤ p → (divNLoop v n hn2 hnv vtop vsec j1 q u ms hq hu hms).2.digit p = 0) := by
-  subst hvtop hvsec
+  subst vtop vsec
   have hVlt : V < 2 ^ (32 * n.toNat) := by rw [hV]; exact v.valUpTo_lt _
   have hdn1 : dn1.toNat < base := dn1.toNat_lt_size
   have hVdec : V = (dn1.toNat * base + dn2.toNat) * base ^ (n.toNat - 2) +
@@ -312,12 +351,12 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
     have := Nat.mul_pos h1 (Nat.pow_pos (n := n.toNat - 2) (show 0 < base by decide))
     rw [hVdec]
     exact Nat.lt_of_lt_of_le this (Nat.le_add_right _ _)
-  fun_induction divNLoop v n hn2 hnv dn1.toUInt64 dn2.toUInt64 j1 q u ms hq hu hms
+  fun_induction divNLoop v n hn2 hnv dn1 dn2 j1 q u ms hq hu hms
   · rename_i q u ms hms hq hu
     simp only [USize.toNat_zero, Nat.mul_zero, Nat.pow_zero, Nat.mul_one, Nat.zero_add] at hlt huz
     exact ⟨hinv, hlt, huz⟩
   all_goals
-    rename_i j1 q u ms hq hu hms _ hj1 j hj hjn hjn1 hjn2 temp qh ms1 hms1 hn1 u1 hu1 hcond ih
+    rename_i j1 q u ms hq hu hms _ hj1 j hj hjn hjn1 hjn2 qh ms1 hms1 hn1 u1 hu1 hcond ih
     have hjv : j.toNat + 1 = j1.toNat := by omega
     have hx : (u.get (j + n) (by rw [hjn]; omega)).toNat = u.digit (j.toNat + n.toNat) := by
       rw [BigNat.get_toNat, hjn]
@@ -365,10 +404,8 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
         (u.valFrom j.toNat (n.toNat - 2)) V _ hVdec hvrest hWdec hulow hnorm hWV
     -- multiply and subtract
     have hms1v : ms1.valUpTo (n.toNat + 1) = qh.toNat * V := by
-      have hq32 : qh.toUInt32.toNat = qh.toNat := by
-        rw [UInt64.toNat_toUInt32]; exact Nat.mod_eq_of_lt (by simpa using hqh.1)
-      rw [hV, ← hq32]
-      exact mul1Loop_spec qh.toUInt32 qh.toUInt32.toNat_lt v n hnv 0 0 ms hms (by simp) (by simp)
+      rw [hV]
+      exact mul1Loop_spec qh qh.toNat_lt v n hnv 0 0 ms hms (by simp) (by simp)
         (by simp [BigNat.valUpTo])
     have hsub : ∃ k' : Nat, k' < 2 ∧
         u1.valUpTo (j.toNat + (n + 1).toNat) + ms1.valUpTo (n + 1).toNat * 2 ^ (32 * j.toNat) =
@@ -461,13 +498,8 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
         · exact h
       subst hk'1
       have hqpos : 0 < qh.toNat := by rw [hqv']; exact Nat.succ_pos _
-      have hd : (qh.toUInt32 - 1).toNat = u.valFrom j.toNat (n.toNat + 1) / V := by
-        have h1 : qh.toUInt32.toNat = qh.toNat := by
-          rw [UInt64.toNat_toUInt32]; exact Nat.mod_eq_of_lt (by simpa using hqh.1)
-        have h1' : (1 : UInt32).toNat ≤ qh.toUInt32.toNat := by
-          rw [h1, UInt32.toNat_one]; exact hqpos
-        rw [UInt32.toNat_sub_of_le _ _ (UInt32.le_iff_toNat_le.mpr h1'), h1, UInt32.toNat_one, hqv',
-          Nat.add_sub_cancel]
+      have hd : (qh - 1).toNat = u.valFrom j.toNat (n.toNat + 1) / V := by
+        rw [toNat_pred32 hqpos, hqv', Nat.add_sub_cancel]
       have hu2n : j.toNat + n.toNat + 1 ≤ (addInPlace v (n + 1) j 0 0 u1 (by rw [hn1]; omega)
           (by simp)).n := by simp; omega
       obtain ⟨e1, e2, e3, e4⟩ := hnext _ _ hd hu2n (fun p hp => by
@@ -480,8 +512,7 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
       have hc : u1.get (j + n) (by rw [hjn]; omega) = 0 := by simpa using hcond
       rw [← hget1, hc]; rfl
     rcases harith with ⟨hk0, hqv', hZ1, hlt0⟩ | ⟨-, -, -, hge⟩
-    · have hd : qh.toUInt32.toNat = u.valFrom j.toNat (n.toNat + 1) / V := by
-        rw [UInt64.toNat_toUInt32, Nat.mod_eq_of_lt (by simpa using hqh.1), hqv']
+    · have hd : qh.toNat = u.valFrom j.toNat (n.toNat + 1) / V := hqv'
       obtain ⟨e1, e2, e3, e4⟩ := hnext u1 _ hd (by omega) hu1z hZ1
       exact ih e1 e2 e3 e4
     · rw [htop1] at he
@@ -558,12 +589,12 @@ public theorem knuth_core (a b v u q0 ms : BigNat) (_ha : a.IsNorm) (hb : b.IsNo
     (hv : v.val = b.val * 2 ^ s) (hu : u.val = a.val * 2 ^ s) (hun : u.n = a.n + 1)
     (hq0 : ∀ p, q0.digit p = 0) (lb j1 : USize) (hlb : lb.toNat = b.n)
     (hj1 : j1.toNat = a.n - b.n + 1) (hn2 hnv hq hu' hms) (hg1 hg2) :
-    (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1).toUInt64 (v.get (lb - 2) hg2).toUInt64 j1 q0 u ms hq
+    (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1) (v.get (lb - 2) hg2) j1 q0 u ms hq
         hu' hms).1.val = a.val / b.val ∧
-      (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1).toUInt64 (v.get (lb - 2) hg2).toUInt64 j1 q0 u ms
+      (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1) (v.get (lb - 2) hg2) j1 q0 u ms
         hq hu' hms).2.val = a.val % b.val * 2 ^ s ∧
-      (∀ p, b.n ≤ p → (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1).toUInt64
-        (v.get (lb - 2) hg2).toUInt64 j1 q0 u ms hq hu' hms).2.digit p = 0) := by
+      (∀ p, b.n ≤ p → (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1)
+        (v.get (lb - 2) hg2) j1 q0 u ms hq hu' hms).2.digit p = 0) := by
   obtain ⟨hvV, hvz, hvtop, hvlt⟩ := knuth_norm b v hb hb2 (hs ▸ hv) (by rw [← hlb]; exact hnv)
   have hlb1 : (lb - 1).toNat = b.n - 1 := by rw [toNat_pred (by omega), hlb]
   have hlb2 : (lb - 2).toNat = b.n - 2 := by rw [toNat_sub_two (by omega), hlb]
@@ -590,7 +621,7 @@ public theorem knuth_core (a b v u q0 ms : BigNat) (_ha : a.IsNorm) (hb : b.IsNo
     (fun p hp => u.digit_of_n_le p (by omega))
     (fun p _ => hq0 p)
   obtain ⟨h1, h2, h3⟩ := hspec
-  generalize (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1).toUInt64 (v.get (lb - 2) hg2).toUInt64 j1 q0
+  generalize (divNLoop v lb hn2 hnv (v.get (lb - 1) hg1) (v.get (lb - 2) hg2) j1 q0
     u ms hq hu' hms) = r at h1 h2 h3 ⊢
   rw [hu, hv] at h1
   rw [hv] at h2

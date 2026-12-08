@@ -23,24 +23,36 @@ open BigNat
 
 /-! ## Long division -/
 
-@[inline, expose] public def BASE : UInt64 := 0x100000000
-
-/-- Knuth's correction of the estimated quotient digit `qh`. The test cannot fire at `qh = 0`. -/
-@[expose] public def recheck (qh rh vtop vsec unext : UInt64) : UInt64 :=
-  if qh ≥ BASE || qh * vsec > (rh <<< 32) + unext then
-    let qh' := qh - 1
-    let rh' := rh + vtop
-    if rh' < BASE then recheck qh' rh' vtop vsec unext else qh'
+/--
+Knuth's correction of the estimated quotient digit `qh` with remainder `rh`: decrements `qh` while
+`qh * vsec > rh * 2^32 + unext`, adding `vtop` to `rh`, until `rh` no longer fits in a digit.
+-/
+@[expose] public def recheck (qh rh vtop vsec unext : UInt32) : UInt32 :=
+  let p := mulAdd qh vsec 0 0
+  if qh != 0 && (rh < p.2 || (rh == p.2 && unext < p.1)) then
+    let r := addc rh vtop 0
+    if r.2 == 0 then recheck (qh - 1) r.1 vtop vsec unext else qh - 1
   else qh
 termination_by qh.toNat
 decreasing_by
   rename_i h _
-  have hq : qh ≠ 0 := by
-    intro h0; rw [h0] at h
-    simp [BASE, UInt64.lt_iff_toNat_lt, UInt64.le_iff_toNat_le] at h
-  have h1 : qh.toNat ≠ 0 := fun h0 => hq (UInt64.toNat_inj.mp (by rw [h0]; rfl))
-  rw [UInt64.toNat_sub_of_le _ _ (UInt64.le_iff_toNat_le.mpr (by simp; omega))]
+  have hq : qh ≠ 0 := by simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h; exact h.1
+  have h1 : qh.toNat ≠ 0 := fun h0 => hq (UInt32.toNat_inj.mp (by rw [h0]; rfl))
+  rw [UInt32.toNat_sub_of_le _ _ (UInt32.le_iff_toNat_le.mpr (by simp; omega))]
   simp; omega
+
+/--
+The quotient digit of `uh * 2^64 + ul * 2^32 + u2` by `vtop * 2^32 + vsec`, for `uh ≤ vtop`, estimated
+from the leading digits and corrected by `recheck`.
+-/
+@[inline, expose] public def trial (uh ul u2 vtop vsec : UInt32) : UInt32 :=
+  if uh < vtop then
+    let p := divStep uh ul vtop
+    recheck p.1 p.2 vtop vsec u2
+  else
+    -- `uh = vtop`, where the estimate `2^32 - 1` leaves the remainder `ul + vtop`
+    let r := addc ul vtop 0
+    if r.2 == 0 then recheck 0xFFFFFFFF r.1 vtop vsec u2 else 0xFFFFFFFF
 
 
 /-- `ms[0..n] := q * v[0..n)`. -/
@@ -95,7 +107,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
   fun_induction addInPlace v len off i k u hu hi <;> simp_all
 
 /-- Knuth's algorithm D on the normalized `u` and `v` (`n ≥ 2` digits). -/
-@[expose] public def divNLoop (v : BigNat) (n : USize) (hn2 : 2 ≤ n.toNat) (hnv : n.toNat ≤ v.n) (vtop vsec : UInt64)
+@[expose] public def divNLoop (v : BigNat) (n : USize) (hn2 : 2 ≤ n.toNat) (hnv : n.toNat ≤ v.n) (vtop vsec : UInt32)
     (j1 : USize) (q u ms : BigNat) (hq : j1.toNat ≤ q.n) (hu : j1.toNat + n.toNat ≤ u.n)
     (hms : n.toNat < ms.n) : BigNat × BigNat :=
   if h : j1 = 0 then (q, u) else
@@ -108,19 +120,19 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
       toNat_add_of_lt_size (by have := u.n_lt_size; omega)
     have hjn1 : (j + n - 1).toNat = j.toNat + n.toNat - 1 := by rw [toNat_pred (by omega), hjn]
     have hjn2 : (j + n - 2).toNat = j.toNat + n.toNat - 2 := by rw [toNat_sub_two (by omega), hjn]
-    let temp := ((u.get (j + n) (by omega)).toUInt64 <<< 32) ||| (u.get (j + n - 1) (by omega)).toUInt64
-    let qh := recheck (temp / vtop) (temp % vtop) vtop vsec (u.get (j + n - 2) (by omega)).toUInt64
-    let ms1 := mul1Loop qh.toUInt32 v n hnv 0 0 ms hms (by simp)
+    let qh := trial (u.get (j + n) (by omega)) (u.get (j + n - 1) (by omega)) (u.get (j + n - 2) (by omega))
+      vtop vsec
+    let ms1 := mul1Loop qh v n hnv 0 0 ms hms (by simp)
     have hms1 : n.toNat < ms1.n := by simp [ms1]; omega
     have hn1 : (n + 1).toNat = n.toNat + 1 := toNat_succ_of_lt_size (by have := ms.n_lt_size; omega)
     let u1 := subInPlace ms1 (n + 1) j (by rw [hn1]; omega) 0 0 u (by rw [hn1]; omega) (by simp)
     have hu1 : j1.toNat + n.toNat ≤ u1.n := by simp [u1]; omega
     if u1.get (j + n) (by omega) != 0 then
-      divNLoop v n hn2 hnv vtop vsec j (q.set j (by omega) (qh.toUInt32 - 1))
+      divNLoop v n hn2 hnv vtop vsec j (q.set j (by omega) (qh - 1))
         (addInPlace v (n + 1) j 0 0 u1 (by rw [hn1]; omega) (by simp)) ms1 (by simp; omega)
         (by simp; omega) hms1
     else
-      divNLoop v n hn2 hnv vtop vsec j (q.set j (by omega) qh.toUInt32) u1 ms1 (by simp; omega)
+      divNLoop v n hn2 hnv vtop vsec j (q.set j (by omega) qh) u1 ms1 (by simp; omega)
         (by omega) hms1
 termination_by j1.toNat
 decreasing_by all_goals (rw [toNat_pred hj1]; omega)
@@ -172,8 +184,8 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
     USize.toNat_sub_of_le _ _ (USize.le_iff_toNat_le.mpr (by omega))
   have hm1 : (a.usize - b.usize + 1).toNat = a.usize.toNat - b.usize.toNat + 1 := by
     rw [toNat_succ_of_lt_size (by have := maxBytes_lt; omega), hm]
-  let p := divNLoop v.1 b.usize (by omega) v.2 (v.1.get (b.usize - 1) (by have := v.2; omega)).toUInt64
-    (v.1.get (b.usize - 2) (by have := v.2; omega)).toUInt64 (a.usize - b.usize + 1)
+  let p := divNLoop v.1 b.usize (by omega) v.2 (v.1.get (b.usize - 1) (by have := v.2; omega))
+    (v.1.get (b.usize - 2) (by have := v.2; omega)) (a.usize - b.usize + 1)
     (zeros (a.usize - b.usize + 1) (by omega)) u.1 (zeros (b.usize + 1) (by omega)) (by simp)
     (by have := u.2; omega) (by simp only [n_zeros]; omega)
   have hp : b.usize.toNat ≤ p.2.n := by simp only [p, n_divNLoop_snd]; have := u.2; omega

@@ -69,6 +69,13 @@ def starChild? (t : Trie α) : Option (Trie α) :=
   | ⟨.chain k c, _⟩ => if k == .star then some c else none
   | ⟨.node _ cs, _⟩ => if h : 0 < cs.size then (if cs[0].1 == .star then some cs[0].2 else none) else none
 
+/-- Returns the child of the current trie node for `Key.star` if it is its only child. -/
+@[inline]
+def onlyStarChild? (t : Trie α) : Option (Trie α) :=
+  match t.force with
+  | ⟨.chain k c, _⟩ => if k == .star then some c else none
+  | ⟨.node _ cs, _⟩ => if h : cs.size = 1 then (if cs[0].1 == .star then some cs[0].2 else none) else none
+
 /-- Returns the child of the current trie node for `k`. -/
 @[inline]
 def findChild? (t : Trie α) (k : Key) : Option (Trie α) :=
@@ -107,10 +114,12 @@ termination_by ks.size - i
 /--
 Appends the values of the patterns below `c` matching the subterms `todo` to `result`. `key` and
 `push` are as for `matchesSuffix`; a subterm with key `Key.star` only matches `Key.star` patterns.
+If `lazyKeys` is set, the key of a subterm is not computed at a node whose only child is for
+`Key.star`, which matches the subterm whatever its key; `key` must then not have observable effects.
 -/
 @[specialize]
 partial def getMatchLoop [Monad m] (key : Expr → m (Key × β)) (push : Array Expr → β → Array Expr)
-    (todo : Array Expr) (c : Trie α) (result : Array α) : m (Array α) := do
+    (todo : Array Expr) (c : Trie α) (result : Array α) (lazyKeys := false) : m (Array α) := do
   if let .suffix ks i v := c then
     return if (← matchesSuffix key push todo ks i) then result.push v else result
   if todo.isEmpty then
@@ -120,15 +129,18 @@ partial def getMatchLoop [Monad m] (key : Expr → m (Key × β)) (push : Array 
   else
     let e := todo.back!
     let todo := todo.pop
+    if lazyKeys then
+      if let some c := c.onlyStarChild? then
+        return (← getMatchLoop key push todo c result lazyKeys)
     let (k, args) ← key e
     -- `Key.star` children are wildcards, so `todo` is used again for the child for `k`
     let result ← match c.starChild? with
-      | some c => getMatchLoop key push todo c result
+      | some c => getMatchLoop key push todo c result lazyKeys
       | none   => pure result
     if k == .star then
       return result
     match c.findChild? k with
-    | some c => getMatchLoop key push (push todo args) c result
+    | some c => getMatchLoop key push (push todo args) c result lazyKeys
     | none   => return result
 
 /--

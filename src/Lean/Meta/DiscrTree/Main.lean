@@ -347,14 +347,34 @@ def insertIfSpecific [BEq α] (d : DiscrTree α) (e : Expr) (v : α) (noIndexAtA
   else
     return d.insertKeyValue keys v
 
-private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Array Expr) := do
+/-- Pushes the arguments of the application `e` onto `todo`, the last argument first. -/
+private def pushAppArgs (todo : Array Expr) : Expr → Array Expr
+  | .app f a => pushAppArgs (todo.push a) f
+  | _        => todo
+
+/--
+Pushes the subterms of `e` that are matched after its key onto `todo`: the arguments of an
+application, preceded by the structure of a projection, or the domain of an arrow.
+-/
+private def pushKeyArgs (todo : Array Expr) (e : Expr) : Array Expr :=
+  match e.getAppFn with
+  | .proj _ _ a      => pushAppArgs (todo.push a) e
+  | .forallE _ d _ _ => todo.push d
+  | _                => pushAppArgs todo e
+
+/--
+Returns the key of `e` after `reduceDT`, and the term whose subterms `pushKeyArgs` pushes onto the
+traversal stack. For a key without such subterms, this term is the head of `e`, which is not an
+application.
+-/
+private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Expr) := do
   let e ← reduceDT e root
   unless root do
     -- See pushArgs
     if let some v := toNatLit? e then
-      return (.lit v, #[])
+      return (.lit v, e.getAppFn)
   match e.getAppFn with
-  | .lit v         => return (.lit v, #[])
+  | .lit v         => return (.lit v, e.getAppFn)
   | .const c _     =>
     if (← getConfig).isDefEqStuckEx && e.hasExprMVar then
       if (← isReducible c) then
@@ -385,13 +405,13 @@ private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Array Ex
            because of metavariables. -/
         Meta.throwIsDefEqStuck
     let nargs := e.getAppNumArgs
-    return (.const c nargs, e.getAppRevArgs)
+    return (.const c nargs, e)
   | .fvar fvarId   =>
     let nargs := e.getAppNumArgs
-    return (.fvar fvarId nargs, e.getAppRevArgs)
+    return (.fvar fvarId nargs, e)
   | .mvar mvarId   =>
     if isMatch then
-      return (.other, #[])
+      return (.other, e.getAppFn)
     else do
       let cfg ← getConfig
       if cfg.isDefEqStuckEx then
@@ -409,21 +429,21 @@ private def getKeyArgs (e : Expr) (isMatch root : Bool) : MetaM (Key × Array Ex
           a regular metavariable here, otherwise we return the empty set of candidates.
           This is incorrect because it is equivalent to saying that there is no solution even if
           the caller assigns `?m` and try again. -/
-        return (.star, #[])
+        return (.star, e.getAppFn)
       else if (← mvarId.isReadOnlyOrSyntheticOpaque) then
-        return (.other, #[])
+        return (.other, e.getAppFn)
       else
-        return (.star, #[])
-  | .proj s i a .. =>
+        return (.star, e.getAppFn)
+  | .proj s i .. =>
     let nargs := e.getAppNumArgs
-    return (.proj s i nargs, #[a] ++ e.getAppRevArgs)
-  | .forallE _ d _ _ => return (.arrow, #[d])
-  | _ => return (.other, #[])
+    return (.proj s i nargs, e)
+  | .forallE .. => return (.arrow, e)
+  | _ => return (.other, e.getAppFn)
 
-private abbrev getMatchKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Array Expr) :=
+private abbrev getMatchKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Expr) :=
   getKeyArgs e (isMatch := true) (root := root)
 
-private abbrev getUnifyKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Array Expr) :=
+private abbrev getUnifyKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Expr) :=
   getKeyArgs e (isMatch := false) (root := root)
 
 private def getStarResult (d : DiscrTree α) : Array α :=
@@ -432,13 +452,16 @@ private def getStarResult (d : DiscrTree α) : Array α :=
   | none => result
   | some c => result ++ c.nodeValues
 
-private def getMatchLoop (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) :=
-  c.getMatchLoop (getMatchKeyArgs (root := false)) (· ++ ·) todo result
+private def getMatchLoop (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) := do
+  -- `getKeyArgs` only throws `isDefEqStuck` if `isDefEqStuckEx` is set, and its zeta-delta
+  -- reductions are only observable while they are tracked.
+  let lazyKeys := !(← getConfig).isDefEqStuckEx && !(← read).trackZetaDelta
+  c.getMatchLoop (getMatchKeyArgs (root := false)) pushKeyArgs todo result lazyKeys
 
-private def getMatchRoot (d : DiscrTree α) (k : Key) (args : Array Expr) (result : Array α) : MetaM (Array α) :=
+private def getMatchRoot (d : DiscrTree α) (k : Key) (args : Expr) (result : Array α) : MetaM (Array α) :=
   match d.root.find? k with
   | none   => return result
-  | some c => getMatchLoop args c result
+  | some c => getMatchLoop (pushKeyArgs (.mkEmpty initCapacity) args) c result
 
 private def getMatchCore (d : DiscrTree α) (e : Expr) : MetaM (Key × Array α) :=
   withReducible do
@@ -542,7 +565,7 @@ partial def getUnify (d : DiscrTree α) (e : Expr) : MetaM (Array α) :=
       let result := getStarResult d
       match d.root.find? k with
       | none   => return result
-      | some c => process 0 args c result
+      | some c => process 0 (pushKeyArgs (.mkEmpty initCapacity) args) c result
 where
   process (skip : Nat) (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) := do
     if let .suffix ks i v := c then
@@ -565,7 +588,7 @@ where
           | some c => process 0 todo c result
           | none   => pure result
         match c.findChild? k with
-        | some c => process 0 (todo ++ args) c result
+        | some c => process 0 (pushKeyArgs todo args) c result
         | none   => return result
   /-- `process` on `.suffix ks i v`, without allocating its unfolding. -/
   processSuffix (skip : Nat) (todo : Array Expr) (ks : Array Key) (i : Nat) (v : α)
@@ -584,7 +607,7 @@ where
         | .star  => processSuffix key.arity todo ks (i + 1) v result
         | _      =>
           let result ← if key == .star then processSuffix 0 todo ks (i + 1) v result else pure result
-          if key == k then processSuffix 0 (todo ++ args) ks (i + 1) v result else return result
+          if key == k then processSuffix 0 (pushKeyArgs todo args) ks (i + 1) v result else return result
     else
       return if skip == 0 && todo.isEmpty then result.push v else result
 

@@ -1046,6 +1046,7 @@ def evalGroundCore (e : Expr) : EvalM Result :=
   | ToString.toString α _ a => evalToString α a
   | String.push s c => evalStringPush s c
   | String.singleton c => evalCharUnary String.singleton c
+  | String.length a => evalUnary getStringValue? String.length a
   | Int.toNat a => evalUnary getIntValue? Int.toNat a
   | Int.natAbs a => evalUnary getIntValue? Int.natAbs a
   | UInt8.toNat a => evalUnary getUInt8Value? UInt8.toNat a

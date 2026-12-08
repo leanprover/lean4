@@ -578,7 +578,7 @@ theorem unescape_sound (body : List UInt8) : ∀ str, BodyOk body → unescape b
   case case1 =>
     intro str _ h
     simp only [Option.some.injEq] at h
-    exact ⟨[], .nil, by rw [← h]⟩
+    exact ⟨[], .nil, by rw [← h, String.ofList_nil]⟩
   case case4 c hc d l' hd u hu hns ih =>
     intro str hb h
     simp only [beq_iff_eq] at hc hd; subst hc hd

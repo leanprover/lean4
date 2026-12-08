@@ -1,5 +1,10 @@
 import Lean
 
+/-!
+Tests that `shareCommon` shares equal `Nat` literals, including big ones that were computed in
+different ways and so may differ in the capacity of their digit arrays.
+-/
+
 open Lean Meta Tactic Grind
 
 def runGrind (x : GrindM α) : MetaM α := do

@@ -28,6 +28,8 @@ static name * g_kernel_fresh = nullptr;
 static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
+static name * g_string       = nullptr;
+static name * g_byte_array   = nullptr;
 /* Upper bound (in bytes) on the numerals the kernel computes while reducing `Nat`
    literals (see `reduce_nat`). Protects the kernel from spending unbounded memory
    and time evaluating giant numerals. Configurable via the `LEAN_NAT_MAX_SIZE`
@@ -50,8 +52,6 @@ static expr * g_nat_lor      = nullptr;
 static expr * g_nat_xor      = nullptr;
 static expr * g_nat_shiftLeft  = nullptr;
 static expr * g_nat_shiftRight = nullptr;
-static name * g_string_name = nullptr;
-static name * g_byte_array_name = nullptr;
 static expr * g_byte_array_size = nullptr;
 static expr * g_byte_array_get_as_nat = nullptr;
 
@@ -415,11 +415,11 @@ optional<expr> type_checker::reduce_proj_core(expr c, name const & sname, size_t
     /* `String` and `ByteArray` have eta, so recursors on their literals only need these projections.
        The second field of a string, a proof, does not reduce. */
     if (is_string_lit(c)) {
-        if (sname == *g_string_name && idx == 0) return some_expr(string_lit_bytes(c));
+        if (sname == *g_string && idx == 0) return some_expr(string_lit_bytes(c));
         return none_expr();
     }
     if (is_byte_array_lit(c)) {
-        if (sname == *g_byte_array_name && idx == 0) return some_expr(byte_array_lit_data(c));
+        if (sname == *g_byte_array && idx == 0) return some_expr(byte_array_lit_data(c));
         return none_expr();
     }
     buffer<expr> args;
@@ -1351,6 +1351,10 @@ void initialize_type_checker() {
     g_bool_true    = new name{"Bool", "true"};
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
+    g_string       = new name{"String"};
+    mark_persistent(g_string->raw());
+    g_byte_array   = new name{"ByteArray"};
+    mark_persistent(g_byte_array->raw());
     g_dont_care    = new_persistent_expr_const("dontcare");
     g_nat_zero     = new_persistent_expr_const({"Nat", "zero"});
     g_nat_succ     = new_persistent_expr_const({"Nat", "succ"});
@@ -1368,10 +1372,6 @@ void initialize_type_checker() {
     g_nat_xor      = new_persistent_expr_const({"Nat", "xor"});
     g_nat_shiftLeft  = new_persistent_expr_const({"Nat", "shiftLeft"});
     g_nat_shiftRight = new_persistent_expr_const({"Nat", "shiftRight"});
-    g_string_name = new name{"String"};
-    mark_persistent(g_string_name->raw());
-    g_byte_array_name = new name{"ByteArray"};
-    mark_persistent(g_byte_array_name->raw());
     g_byte_array_size = new_persistent_expr_const({"ByteArray", "size"});
     g_byte_array_get_as_nat = new_persistent_expr_const({"ByteArray", "getAsNat!"});
     register_name_generator_prefix(*g_kernel_fresh);
@@ -1381,6 +1381,8 @@ void finalize_type_checker() {
     delete g_kernel_fresh;
     delete g_bool_true;
     delete g_eager_reduce;
+    delete g_string;
+    delete g_byte_array;
     delete g_dont_care;
     delete g_nat_succ;
     delete g_nat_zero;
@@ -1398,8 +1400,6 @@ void finalize_type_checker() {
     delete g_nat_xor;
     delete g_nat_shiftLeft;
     delete g_nat_shiftRight;
-    delete g_string_name;
-    delete g_byte_array_name;
     delete g_byte_array_size;
     delete g_byte_array_get_as_nat;
 }

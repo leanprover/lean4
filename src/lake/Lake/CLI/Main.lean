@@ -550,6 +550,10 @@ def sandboxRequest? (policy : Sandbox.Policy := {}) : CliM (Option Sandbox.Reque
     return none
   unless (← configFileExists cfg.configFile) do
     return none
+  -- The sandbox runs `lake` in the working directory, which it hides unless it is the package's.
+  if opts.rootDir != "." || opts.configFile != defaultConfigFile then
+    error "`--sandbox` cannot be combined with `-d`/`--dir` or `-f`/`--file` yet; \
+      run Lake from the package directory instead"
   return some {
     args := opts.args.toArray
     loadArgs := opts.loadArgs

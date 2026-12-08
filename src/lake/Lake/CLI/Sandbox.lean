@@ -102,9 +102,6 @@ def inheritedEnv : IO (Array (String × String)) := do
 def isUnder (root path : FilePath) : Bool :=
   path == root || path.toString.startsWith (root.toString ++ "/")
 
-/-- The home and temporary directories `bwrap` covers. -/
-def coveredPaths : Array FilePath := #["/home", "/root", "/run/user", "/tmp"]
-
 /--
 Replaces `path` by what it links to if it lies below `Check.forbiddenPaths`, which keeps a system
 profile such as NixOS's `/run/current-system` usable.
@@ -274,12 +271,6 @@ def Setup.spawn (s : Setup) (req : Request) (args : Array String)
     (resolves writesProject : Bool) (stdout : IO.Process.Stdio) : IO (ExitCode × String) := do
   let gitDir := s.projectDir / ".git"
   let toolchain := if resolves && (← s.toolchainFile.pathExists) then #[s.toolchainFile] else #[]
-  -- `bwrap` cannot change to a directory its covers hide, so it gets an empty one in its place.
-  let cwdCover :=
-    if s.sandbox matches .bwrap _ then
-      if !isUnder s.projectDir s.cwd && coveredPaths.any (isUnder · s.cwd) then #[s.cwd] else #[]
-    else
-      #[]
   let spec : Check.SandboxArgs := {
     cmd := req.lakeEnv.lake.lake.toString
     args
@@ -290,7 +281,7 @@ def Setup.spawn (s : Setup) (req : Request) (args : Array String)
       (if writesProject then #[s.projectDir] else #[s.projectDir / ".lake"])
         ++ s.cache?.toArray ++ (if resolves then #[s.manifest] ++ toolchain else #[])
     protectedPaths := if writesProject && (← gitDir.pathExists) then #[gitDir] else #[]
-    tmpfsPaths := (if resolves then #[] else s.forbidden) ++ cwdCover
+    tmpfsPaths := if resolves then #[] else s.forbidden
     network := resolves
     cwd := some s.cwd
   }

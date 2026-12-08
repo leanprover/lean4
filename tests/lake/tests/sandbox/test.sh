@@ -102,7 +102,7 @@ script greet do
   return 0
 EOF
 rm -f "$LOG"
-(unset LAKE_SANDBOX; test_out "secret=shown sandbox=1" --sandbox -d script run greet)
+(cd script && unset LAKE_SANDBOX && test_out "secret=shown sandbox=1" --sandbox run greet)
 linux_run_grants() {
   runs_of "resolve-deps"
   match_text "--share-net" runs.log
@@ -155,16 +155,24 @@ EOF
   LEAN_SANDBOX_TEST_TOOLCHAIN=leanprover/lean4:v4.1.0 test_run update -R &&
   test_cmd_out "leanprover/lean4:v4.1.0" cat lean-toolchain)
 
-# Leading options reach the resolution too, and a working directory outside the project is kept.
+# Leading options reach the resolution too.
 rm -f "$LOG"
-(cd .. && test_run -d work -Kfoo=bar build)
+test_run -Kfoo=bar build
 linux_leading_option_grants() {
-  runs_of "-d work -Kfoo=bar --log-level=error resolve-deps"
+  runs_of "-Kfoo=bar --log-level=error resolve-deps"
   match_text "--share-net" runs.log
-  runs_of "-d work -Kfoo=bar build"
-  match_text "--chdir ${PROJ%/work}" runs.log
+  runs_of "-Kfoo=bar build"
+  test_exp -s runs.log
 }
 on_linux linux_leading_option_grants
+
+# The sandbox cannot be combined with a package elsewhere yet, but without the sandbox that works.
+rm -f "$LOG"
+(cd .. && test_status_out 1 "cannot be combined with" -d work build &&
+  test_status_out 1 "cannot be combined with" -f work/lakefile.toml build &&
+  test_run --inadvisably-no-sandbox -d work build)
+test_status_out 1 "cannot be combined with" -f lakefile.toml build
+on_linux test_exp ! -e "$LOG"
 
 # The user's Lake configuration is readable inside.
 rm -f "$LOG"

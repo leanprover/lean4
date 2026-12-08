@@ -110,7 +110,8 @@ SANDBOX:
   dependency resolution.
 
   `--inadvisably-no-sandbox` and `LAKE_INADVISABLY_NO_SANDBOX=1` disable the
-  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`.
+  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`. The
+  sandbox cannot yet be combined with `-d` or `-f`.
 
   `lake new`, `lake init`, `lake cache`, `lake upload` and `lake samply` are
   not sandboxed. `lake check` and `lake comparator` have a sandbox of their

@@ -1,8 +1,9 @@
 module
 
+public import Lean.Compiler.NameMangling
+public import Verif.Lean.NameLemmas
 import all Lean.Compiler.NameMangling
 import all Init.Data.String.Basic
-import all Init.Data.String.Defs
 import Init.Data.String.Lemmas
 import all Init.Data.Repr
 import all Init.Data.Nat.Basic
@@ -122,27 +123,7 @@ theorem utf8ByteSize_encodeHex {n val : Nat} : (encodeHex n val).utf8ByteSize = 
 
 theorem Nat.shiftLeft_or_eq_add (a b c : Nat) (h : c < 2 ^ b)
     : (a <<< b) ||| c = a * 2 ^ b + c := by
-  refine Nat.eq_of_testBit_eq fun i => ?_
-  rw (occs := [2]) [Nat.testBit_eq_decide_div_mod_eq]
-  rw [Bool.eq_iff_iff, decide_eq_true_eq]
-  simp only [testBit_or, testBit_shiftLeft, ge_iff_le, Bool.or_eq_true, Bool.and_eq_true,
-    decide_eq_true_eq]
-  by_cases hb : b ≤ i
-  · have : c.testBit i = false := by
-      rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_false_iff_not, Nat.div_eq_of_lt]
-      · decide
-      · exact Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) hb)
-    simp only [hb, true_and, this, Bool.false_eq_true, or_false]
-    obtain ⟨i, rfl⟩ := hb.dest
-    simp [Nat.pow_add, ← Nat.div_div_eq_div_mul, Nat.add_comm _ c, Nat.add_mul_div_right,
-      Nat.two_pow_pos, Nat.div_eq_of_lt h, Nat.testBit_eq_decide_div_mod_eq]
-  · simp only [hb, false_and, false_or]
-    simp only [Nat.not_le] at hb
-    obtain ⟨d, rfl⟩ := hb.dest
-    rw [Nat.succ_add, ← Nat.add_succ, Nat.pow_add', ← Nat.mul_assoc, Nat.add_comm,
-      Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), ← Nat.add_mod_mod, Nat.pow_succ,
-      ← Nat.mul_assoc, Nat.mul_mod_left, Nat.add_zero, testBit_eq_decide_div_mod_eq,
-      decide_eq_true_eq]
+  rw [Nat.shiftLeft_eq, Nat.mul_comm, Nat.two_pow_add_eq_or_of_lt h]
 
 theorem fromHex?_digitChar (hn : n < 16) : Lean.fromHex? (Nat.digitChar n) = some n := by
   decide +revert
@@ -241,35 +222,25 @@ theorem String.Internal.mangle_singleton_append
 
 @[simp]
 theorem Char.mangle_ne_empty : Char.mangle c ≠ "" := by
-  rw [Char.mangle]
-  split
-  · simp
-  split
-  · simp
-  split
-  · rw [pushHex_eq_encodeHex (by decide)]
-    simp
-  split
-  · rw [pushHex_eq_encodeHex (by decide)]
-    simp
-  · rw [pushHex_eq_encodeHex (by decide)]
-    simp
+  fun_cases Char.mangle <;> simp [pushHex_eq_encodeHex]
 
 @[simp]
 theorem String.Internal.mangle_eq_empty : mangle s = "" ↔ s = "" := by
   obtain rfl | ⟨c, s, rfl⟩ := s.singleton_append_cases <;> simp
 
 @[simp]
-theorem String.pushn_zero : String.pushn s c 0 = s := rfl
+theorem String.pushn_zero : String.pushn s c 0 = s := by simp [pushn_eq_iterate_push, Nat.iterate]
 
 @[simp]
-theorem String.pushn_one : String.pushn s c 1 = s.push c := rfl
+theorem String.pushn_one : String.pushn s c 1 = s.push c := by
+  simp [pushn_eq_iterate_push, Nat.iterate]
 
-theorem String.pushn_succ : String.pushn s c (n + 1) = (s.pushn c n).push c := rfl
+theorem String.pushn_succ : String.pushn s c (n + 1) = (s.pushn c n).push c := by
+  simp [pushn_eq_iterate_push, Nat.iterate]
 
 theorem String.pushn_succ' : String.pushn s c (n + 1) = (s.push c).pushn c n := by
-  rw [String.pushn, Nat.iterate_eq_iterateTR, Nat.iterateTR, Nat.iterateTR.loop]
-  rw [String.pushn, Nat.iterate_eq_iterateTR, Nat.iterateTR]
+  rw [String.pushn_eq_iterate_push, Nat.iterate_eq_iterateTR, Nat.iterateTR, Nat.iterateTR.loop]
+  rw [String.pushn_eq_iterate_push, Nat.iterate_eq_iterateTR, Nat.iterateTR]
 
 @[simp]
 theorem String.pushn_eq_empty : String.pushn s c n = "" ↔ s = "" ∧ n = 0 := by
@@ -288,32 +259,18 @@ theorem String.push_eq_singleton_iff {s : String} {a b : Char}
     : s.push a = singleton b ↔ s = "" ∧ a = b := by
   simpa using String.push_inj (t := "")
 
-theorem String.append_eq_pushn_empty_iff
-    : s ++ t = pushn "" c n ↔ ∃ i j, i + j = n ∧ s = pushn "" c i ∧ t = pushn "" c j := by
-  induction n generalizing s t with
-  | zero => simp [and_assoc]
-  | succ k ih =>
-    rw [pushn_succ]
-    induction t using String.push_induction
-    · induction s using String.push_induction
-      · simp
-      · simp [pushn_succ]
-    · rw [append_push]
-      simp only [push_inj, ih]
-      constructor
-      · rintro ⟨⟨i, j, rfl, rfl, rfl⟩, rfl⟩
-        exists i, j + 1
-      · rintro ⟨i, j, hk, rfl, hj⟩
-        rcases j with _ | j
-        · simp at hj
-        · cases hk
-          simp only [pushn_succ, push_inj] at hj
-          exact ⟨⟨i, j, rfl, rfl, hj.1⟩, hj.2⟩
-
 @[simp]
 theorem String.toList_pushn (s : String) (c : Char) (n : Nat)
     : (s.pushn c n).toList = s.toList ++ List.replicate n c := by
   induction n <;> simp_all [String.pushn_succ, List.replicate_succ']
+
+theorem String.append_eq_pushn_empty_iff
+    : s ++ t = pushn "" c n ↔ ∃ i j, i + j = n ∧ s = pushn "" c i ∧ t = pushn "" c j := by
+  simp [← String.toList_inj, List.append_eq_replicate_iff]
+  constructor
+  · intro h
+    exact ⟨_, _, h⟩
+  · simp_all
 
 theorem String.push_eq_pushn_iff {s : String}
     : s.push c = pushn "" c' n ↔ c = c' ∧ ∃ i, i + 1 = n ∧ s = pushn "" c' i := by
@@ -327,19 +284,10 @@ theorem String.singleton_eq_pushn_empty_iff : singleton c = pushn "" c' n ↔ c 
   rcases n with _ | _ | n <;> simp [pushn_succ]
 
 theorem String.pushn_normalize : String.pushn s c n = s ++ "".pushn c n := by
-  simp only [String.pushn, Nat.iterate_eq_iterateTR, Nat.iterateTR]
-  induction n generalizing s with
-  | zero => simp [Nat.iterateTR.loop]
-  | succ k ih =>
-    simp only [Nat.iterateTR.loop]
-    conv => lhs; rw [ih]
-    conv => rhs; rw [ih]
-    simp [push_append]
+  simp [← String.toList_inj]
 
 theorem String.pushn_empty_succ : pushn "" c (n + 1) = singleton c ++ pushn "" c n := by
-  induction n with
-  | zero => simp
-  | succ k ih => rw [pushn_succ', pushn_normalize, push_empty, ih]
+  simp [← String.toList_inj, List.replicate_succ]
 
 theorem String.ValidPos.lt_trans {p₁ p₂ p₃ : String.Pos s} : p₁ < p₂ → p₂ < p₃ → p₁ < p₃ :=
   Nat.lt_trans
@@ -452,13 +400,6 @@ theorem mangleAux_eq_empty : mangleAux nm = "" ↔ nm = .anonymous := by
   · simp
   · simp
 
--- "dummy" append
-def extend (n n' : Name) : Name :=
-  match n' with
-  | .anonymous => n
-  | .str n' s => (n.extend n').str s
-  | .num n' i => (n.extend n').num i
-
 -- "n +-+ n'.reverse"
 def extendRev (n n' : Name) : Name :=
   match n' with
@@ -466,44 +407,18 @@ def extendRev (n n' : Name) : Name :=
   | .str n' s => (n.str s).extendRev n'
   | .num n' i => (n.num i).extendRev n'
 
-attribute [simp] extend.eq_1 extend.eq_2 extend.eq_3
+attribute [simp] Name.appendCore.eq_1 Name.appendCore.eq_2 Name.appendCore.eq_3
 attribute [simp] extendRev.eq_1 extendRev.eq_2 extendRev.eq_3
 
-local infixl:65 " +-+ " => extend
-local infixl:65 " +-+! " => extendRev
+local infixl:65 " +-+ " => Name.appendCore
 
 @[simp]
-theorem anonymous_extend (n : Name) : anonymous.extend n = n := by induction n <;> simp_all
-
-theorem extend_assoc (n₁ n₂ n₃ : Name) : n₁ +-+ n₂ +-+ n₃ = n₁ +-+ (n₂ +-+ n₃) := by
-  induction n₃ <;> simp_all
-
-theorem extendRev_extend (n₁ n₂ n₃ : Name) : n₁ +-+! (n₃ +-+ n₂) = n₁ +-+! n₂ +-+! n₃ := by
-  induction n₂ generalizing n₁ <;> simp_all
-
-theorem extend_extendRev (n₁ n₂ n₃ : Name) : n₁ +-+ (n₂ +-+! n₃) = n₁ +-+ n₂ +-+! n₃ := by
-  induction n₃ generalizing n₁ n₂ <;> simp_all
-
-theorem extendRev_eq_extend (n₁ n₂ : Name) : n₁ +-+! n₂ = n₁ +-+ (anonymous +-+! n₂) := by
-  rw [extend_extendRev, extend]
-
-theorem extendRev_extendRev (n₁ n₂ n₃ : Name) : n₁ +-+! (n₃ +-+! n₂) = n₁ +-+ n₂ +-+! n₃ := by
-  conv => rhs; rw [extendRev_eq_extend, extend_extendRev]
-  induction n₂ generalizing n₁ n₃ <;> simp_all
-
-@[simp]
-theorem extendRev_eq_anonymous_iff (n₁ n₂ : Name)
-    : n₁ +-+! n₂ = anonymous ↔ n₁ = anonymous ∧ n₂ = anonymous := by
-  induction n₂ generalizing n₁ with simp_all
-
 def prependStr (s : String) (n : Name) : Name :=
   match n with
   | .anonymous => .anonymous
   | .str .anonymous s' => .str .anonymous (s ++ s')
   | .str n s' => .str (n.prependStr s) s'
   | .num n i => .num (n.prependStr s) i
-
-attribute [simp] prependStr.eq_1 prependStr.eq_2 prependStr.eq_4
 
 @[simp]
 theorem prependStr_empty (n : Name) : n.prependStr "" = n := by
@@ -514,19 +429,9 @@ theorem prependStr_eq_anonymous (n : Name) : n.prependStr s = anonymous ↔ n = 
   fun_cases prependStr <;> simp
 
 @[simp]
-theorem extend_eq_anonymous (n n' : Name)
-    : n +-+ n' = anonymous ↔ n = anonymous ∧ n' = anonymous := by
-  cases n' <;> simp
-
-@[simp]
-theorem prependStr_str_anonymous_extend (s s' : String) (n : Name)
+theorem prependStr_str_anonymous_appendCore (s s' : String) (n : Name)
     : (str anonymous s' +-+ n).prependStr s = str anonymous (s ++ s') +-+ n := by
   induction n <;> simp_all [prependStr]
-
-@[simp]
-theorem prependStr_str_anonymous_extendRev (s s' : String) (n : Name)
-    : (str anonymous s' +-+! n).prependStr s = str anonymous (s ++ s') +-+! n := by
-  rw [extendRev_eq_extend, prependStr_str_anonymous_extend, ← extendRev_eq_extend]
 
 @[simp]
 theorem prependStr_prependStr (n : Name)
@@ -1057,8 +962,8 @@ theorem demangleAux_nameStart_normal_str
       2 * tt.toList.length + ucount < 2 * t.toList.length → p.Splits ss tt
         → String.Internal.mangle part ++ mangleSuffix (tailUnderscore part) nm
           = "".pushn '_' ucount ++ tt
-        → demangleAux s p res acc ucount = str res (acc ++ part) +-+! nm)
-    : demangleAux.nameStart s p res = str res s' +-+! n := by
+        → demangleAux s p res acc ucount = str res (acc ++ part) +-+ nm.reverse)
+    : demangleAux.nameStart s p res = str res s' +-+ n.reverse := by
   generalize hm : String.Internal.mangle s' = m at h ht
   obtain rfl | ⟨c, s, rfl⟩ := s'.singleton_append_cases
   · simp only [String.Internal.mangle_empty] at hm
@@ -1247,13 +1152,13 @@ theorem demangleAux_thm
     (part nm b)
     (ht : String.Internal.mangle part ++ mangleSuffix (b || tailUnderscore part) nm
       = "".pushn '_' ucount ++ t)
-    : demangleAux s p res acc ucount = str res (acc ++ part) +-+! nm := by
+    : demangleAux s p res acc ucount = str res (acc ++ part) +-+ nm.reverse := by
   obtain rfl | ⟨tc, t', htc⟩ := t.singleton_append_cases
   · rw [demangleAux]
     simp only [hp.eq_endPos, ↓ reduceDIte]
     rw [String.append_empty] at ht
     obtain ⟨hdvd, rfl, rfl⟩ := of_mangle_append_mangleSuffix_eq_pushn ht
-    rw [← String.pushn_normalize, extendRev]
+    simp [← String.pushn_normalize]
   by_cases htc1 : tc = '_'
   · rw [htc, htc1] at hp
     rw [demangleAux]
@@ -1265,7 +1170,7 @@ theorem demangleAux_thm
   · obtain ⟨ucount, rfl⟩ := hu
     rw [htc] at hp
     suffices demangleAux s (p.next hp.ne_endPos_of_singleton) res ((acc.pushn '_' ucount).push tc) 0
-        = res.str (acc ++ part) +-+! nm by
+        = res.str (acc ++ part) +-+ nm.reverse by
       as_aux_lemma => rw [demangleAux]; simpa [htc1, hp.eq_endPos_iff, hp.get_eq]
     rw [htc] at ht
     obtain ⟨p2, b, hb, hpart⟩ := demangleAux_ucount_reduction htc1 ht
@@ -1296,7 +1201,7 @@ theorem demangleAux_thm
         suffices demangleAux s
               ((p.next hp.ne_endPos_of_singleton).next hp.next.ne_endPos_of_singleton) (res.str acc)
               "" 0
-            = (res.str acc).str ss +-+! nm by
+            = (res.str acc).str ss +-+ nm.reverse by
           as_aux_lemma =>
             rw [demangleAux]
             simpa [hp.eq_endPos_iff, hp.get_eq, hp.next.get_eq, hp.next.eq_endPos_iff]
@@ -1316,7 +1221,7 @@ theorem demangleAux_thm
             (String.Internal.mangle ss).splits_startPos hp.next 0 htc1 ht hdis
         suffices demangleAux s (p.next hp.ne_endPos_of_singleton) (res.str acc)
               (("".pushn '_' ((2 * u + 1) / 2)).push tc) 0
-            = (res.str acc).str ss +-+! nm by
+            = (res.str acc).str ss +-+ nm.reverse by
           as_aux_lemma =>
             rw [demangleAux]; simpa +contextual [htc1, thing, hp.get_eq, hp.eq_endPos_iff]
         simp only [Nat.zero_lt_succ, Nat.mul_add_div, Nat.reduceDiv, Nat.add_zero]
@@ -1336,7 +1241,7 @@ theorem demangleAux_thm
       simp only [Nat.mul_zero, String.pushn_zero, String.empty_append, String.singleton_append_inj]
         at ht
       cases ht.1
-      simp only [Nat.mul_zero, Nat.zero_add, String.append_empty, extendRev]
+      simp only [Nat.mul_zero, Nat.zero_add, String.append_empty]
       rw [htc] at hp
       have thing : ¬(d = 0
           ∧ ∃ h : t' ≠ "",
@@ -1348,7 +1253,7 @@ theorem demangleAux_thm
         rw [← ht] at hp
         simp [hp.next.get_eq]
       suffices demangleAux.decodeNum s (p.next hp.ne_endPos_of_singleton) (res.str acc) ↑d
-          = (res.str acc).num ii +-+! nm by
+          = (res.str acc).num ii +-+ nm.reverse by
         as_aux_lemma =>
           rw [demangleAux]; simpa [thing, hp.eq_endPos_iff, hp.get_eq, hp.next.eq_endPos_iff]
       rw [← hdsval, digitsToNat, Nat.zero_mul, Nat.zero_add, decodeNum_thm hp.next]
@@ -1390,7 +1295,7 @@ theorem demangleAux_thm
                 ++ mangleSuffix (b || tailUnderscore (String.singleton pc ++ pt)) nm)
               (by rw [hp.eq_append]; simp [← String.append_assoc]))
             res (acc.push (Char.ofNat (pc.val.toNat % 256))) 0
-          = res.str (acc ++ (String.singleton pc ++ pt)) +-+! nm by
+          = res.str (acc ++ (String.singleton pc ++ pt)) +-+ nm.reverse by
         as_aux_lemma =>
           rw [demangleAux]
           simp [hp.eq_endPos_iff, hp.get_eq]
@@ -1418,7 +1323,7 @@ theorem demangleAux_thm
                 ++ mangleSuffix (b || tailUnderscore (String.singleton pc ++ pt)) nm)
               (by rw [hp.eq_append]; simp [← String.append_assoc]))
             res (acc.push (Char.ofNat (pc.val.toNat % 65536))) 0
-          = res.str (acc ++ (String.singleton pc ++ pt)) +-+! nm by
+          = res.str (acc ++ (String.singleton pc ++ pt)) +-+ nm.reverse by
         as_aux_lemma =>
           rw [demangleAux]
           simp [hp.eq_endPos_iff, hp.get_eq]
@@ -1446,7 +1351,7 @@ theorem demangleAux_thm
                 ++ mangleSuffix (b || tailUnderscore (String.singleton pc ++ pt)) nm)
               (by rw [hp.eq_append]; simp [← String.append_assoc]))
             res (acc.push (Char.ofNat pc.val.toNat)) 0
-          = res.str (acc ++ (String.singleton pc ++ pt)) +-+! nm by
+          = res.str (acc ++ (String.singleton pc ++ pt)) +-+ nm.reverse by
         as_aux_lemma =>
           rw [demangleAux]
           simp [hp.eq_endPos_iff, hp.get_eq]
@@ -1472,7 +1377,7 @@ termination_by 2 * t.toList.length + ucount
 theorem decodeNum_thm
     {s : String} {p : s.Pos} (hp : p.Splits pre t)
     (h : t = digitsToString l ++ ("_" ++ mangleSuffix false nm))
-    : demangleAux.decodeNum s p res acc = num res (digitsToNat l acc) +-+! nm := by
+    : demangleAux.decodeNum s p res acc = num res (digitsToNat l acc) +-+ nm.reverse := by
   subst h
   rcases hl_eq : l with _ | ⟨c, l⟩
   · rw [hl_eq, digitsToString, String.empty_append, show "_" = .singleton '_' by rfl] at hp
@@ -1484,7 +1389,7 @@ theorem decodeNum_thm
            demangleAux.nameStart s
              ((p.next hp.ne_endPos_of_singleton).next (by simpa [hp.next.eq_endPos_iff]))
              (res.num acc))
-          = res.num acc +-+! nm by
+          = res.num acc +-+ nm.reverse by
       as_aux_lemma =>
         rw [demangleAux.decodeNum]
         simpa [hp.eq_endPos_iff, hp.get_eq, hp.next.eq_endPos_iff]
@@ -1495,24 +1400,19 @@ theorem decodeNum_thm
       rw [nameStart_thm hp.next.next ht]
   · rw [hl_eq, digitsToString, String.append_assoc] at hp
     suffices demangleAux.decodeNum s (p.next hp.ne_endPos_of_singleton) res (acc * 10 + ↑c)
-        = res.num (digitsToNat l (acc * 10 + ↑c)) +-+! nm by
+        = res.num (digitsToNat l (acc * 10 + ↑c)) +-+ nm.reverse by
       as_aux_lemma => rw [demangleAux.decodeNum]; simpa [hp.eq_endPos_iff, hp.get_eq]
     rw [decodeNum_thm hp.next rfl]
 termination_by 2 * t.toList.length
 decreasing_by
-  · rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 _
-    clear a1 a2 a3 a4 a5 a6 a7 a8 a9 a10
-    rw [ht] at h
-    subst h
-    simp +arith
-  · rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12
-    clear a1 a2 a4 a5 a6 a7 a8 a9 a10 a11 a12
-    subst hl_eq h
+  · rw [ht] at h
+    simp +arith [h]
+  · subst hl_eq h
     simp [digitsToString]
 
 theorem nameStart_thm
     {s : String} {p : s.Pos} (hp : p.Splits pre t) (h : mangleSuffix b nm = "_" ++ t)
-    : demangleAux.nameStart s p res = res +-+! nm := by
+    : demangleAux.nameStart s p res = res +-+ nm.reverse := by
   revert h
   fun_cases mangleSuffix
   · simp
@@ -1525,16 +1425,17 @@ theorem nameStart_thm
     rename_i n' s' m hm
     suffices Lean.Name.demangleAux s
           ((p.next hp.ne_endPos_of_singleton).next hp.next.ne_endPos_of_singleton) res "" 0
-        = res.str s' +-+! n' by
+        = res.str s' +-+ n'.reverse by
       as_aux_lemma =>
         simpa [demangleAux.nameStart, hp.eq_endPos_iff, hp.get_eq, hp.next.get_eq,
           hp.next.eq_endPos_iff]
-    rw [demangleAux_thm hp.next.next s' n' false rfl, String.empty_append]
+    rw [demangleAux_thm hp.next.next s' n' false (by simp [m]), String.empty_append]
   · intro ht
     rw [String.append_assoc, String.append_right_inj] at ht
     rename_i h
     simp only [not_or, Bool.not_eq_true] at h
-    rw [extendRev, demangleAux_nameStart_normal_str hp ht.symm h.2]
+    rw [reverse_str, appendCore_assoc, appendCore_str, appendCore_anonymous,
+      demangleAux_nameStart_normal_str hp ht.symm h.2]
     intros
     rw [demangleAux_thm ‹_› _ _ false]
     assumption
@@ -1551,9 +1452,9 @@ theorem nameStart_thm
     rw [demangleAux.nameStart]
     rw [dite_eq_right hp.ne_endPos_of_singleton, ite_eq_left (by simp [hp.get_eq])]
     rw [dite_eq_right]
-    · simp only [extendRev]
-      simp only [hp.get_eq, val_adigit, UInt32.add_sub_cancel, UInt32.toNat_ofNatLT]
+    · simp only [hp.get_eq, val_adigit, UInt32.add_sub_cancel, UInt32.toNat_ofNatLT]
       rw [decodeNum_thm hp.next rfl, digitsToNat, Nat.zero_mul, Nat.zero_add]
+      simp
     · suffices d = 0
           → ¬ (p.next hp.ne_endPos_of_singleton).get (by simp [hp.next.eq_endPos_iff]) = '0' by
         simpa [hp.get_eq, hp.next.eq_endPos_iff]
@@ -1590,58 +1491,58 @@ theorem mangleSuffix_extend (b : Bool) (n n' : Name)
     : mangleSuffix b (n +-+ n') = mangleSuffix b n' ++ mangleSuffix (extendDisamb b n') n := by
   induction n' generalizing b with
   | anonymous => rfl
-  | str pre s ih => simp only [extend, mangleSuffix, ih, String.append_assoc, extendDisamb]
-  | num pre n ih => simp only [extend, mangleSuffix, ih, String.append_assoc, extendDisamb]
+  | str pre s ih => simp [mangleSuffix, ih, String.append_assoc, extendDisamb]
+  | num pre n ih => simp [mangleSuffix, ih, String.append_assoc, extendDisamb]
 
 theorem needDisambiguation_def
     : needDisambiguation prev next
-      ↔ extendDisamb false (anonymous +-+! prev) ∨ checkDisambiguation next next.startPos := by
+      ↔ extendDisamb false prev.reverse ∨ checkDisambiguation next next.startPos := by
   cases prev
   · rw [needDisambiguation]
     · simp [extendDisamb]
     · simp
   · rw [needDisambiguation, ← tailUnderscore]
-    simp only [Bool.or_eq_true, extendRev]
+    simp only [Bool.or_eq_true]
     apply or_congr_left
-    rw [extendRev_eq_extend]
+    rw [reverse_str]
     rename_i pre _
     generalize false = b
-    generalize anonymous +-+! pre = pre
+    generalize pre.reverse = pre
     symm
     induction pre generalizing b <;> simp_all [extendDisamb, -Bool.forall_bool]
   · rw [needDisambiguation]
-    · simp only [Bool.false_or, extendRev, iff_or_self]
+    · simp only [Bool.false_or, iff_or_self]
       intro h
       exfalso
       revert h
-      rw [imp_false]
-      rw [extendRev_eq_extend]
+      rw [imp_false, reverse_num]
       rename_i pre _
       generalize false = b
-      generalize anonymous +-+! pre = pre
+      generalize pre.reverse = pre
       induction pre generalizing b <;> simp_all [extendDisamb, -Bool.forall_bool]
     · simp
 
 theorem mangleSuffix_eq_mangleAux (n : Name) (hn : n ≠ anonymous)
-    : mangleSuffix false (anonymous +-+! n) = "_" ++ n.mangleAux := by
+    : mangleSuffix false n.reverse = "_" ++ n.mangleAux := by
   induction n with
   | anonymous => contradiction
   | str pre s ih =>
     by_cases hpre : pre = anonymous
     · rw [hpre, mangleAux]
-      simp only [extendRev, mangleSuffix, Bool.false_eq_true, false_or, String.append_empty]
+      simp only [reverse_str, reverse_anonymous, appendCore_anonymous, mangleSuffix,
+        Bool.false_eq_true, false_or, String.append_empty]
       split
       · rw [← String.append_assoc]; rfl
       · rfl
-    · simp only [extendRev, mangleAux]
-      rw [extendRev_eq_extend, mangleSuffix_extend]
+    · simp only [reverse_str, mangleSuffix_extend, mangleAux]
       simp [mangleSuffix, needDisambiguation_def, ih hpre, String.append_assoc]
   | num pre i ih =>
     by_cases hpre : pre = anonymous
     · simp [hpre, mangleAux, mangleSuffix, String.append_assoc]
-    · simp only [extendRev]
-      rw [extendRev_eq_extend]
+    · simp only [reverse_num, mangleSuffix_extend]
       simp [ih hpre, mangleAux, mangleSuffix, String.append_assoc]
+
+public section
 
 def countPrefixUnderscores (s : String) : Nat := go s.startPos
 where
@@ -1654,9 +1555,9 @@ where
       0
   termination_by p
 
-theorem Nat.add_eq_iff_eq_sub_and_le (a b c : Nat) : a + b = c ↔ b ≤ c ∧ a = c - b := by lia
+private theorem Nat.add_eq_iff_eq_sub_and_le (a b c : Nat) : a + b = c ↔ b ≤ c ∧ a = c - b := by lia
 
-theorem countPrefixUnderscores.go_eq_iff {str s t : String} {p : str.Pos} (h : p.Splits s t)
+private theorem countPrefixUnderscores.go_eq_iff {str s t : String} {p : str.Pos} (h : p.Splits s t)
     : go str p = n ↔ ∃ s', t = "".pushn '_' n ++ s' ∧ ∀ x, s' ≠ "_" ++ x := by
   fun_induction go generalizing s t n with
   | case1 =>
@@ -1716,7 +1617,7 @@ theorem countPrefixUnderscores_u_append (str : String)
     exists s'
     simp_all [String.pushn_empty_succ, String.append_assoc, String.reduceSingleton]
 
-theorem countPrefixUnderscores_mangleSuffix {nm : Name} (h : nm ≠ .anonymous) (b : Bool)
+private theorem countPrefixUnderscores_mangleSuffix {nm : Name} (h : nm ≠ .anonymous) (b : Bool)
     : countPrefixUnderscores (nm.mangleSuffix b) % 2 = 1 := by
   false_or_by_contra
   rename_i h'
@@ -1738,27 +1639,38 @@ theorem countPrefixUnderscores_mangleSuffix {nm : Name} (h : nm ≠ .anonymous) 
 
 /-- Name mangling has an explicit left inverse -/
 @[simp]
-theorem demangle_mangleAux (n : Name) : demangle n.mangleAux = n := by
+theorem demangle_mangleAux (n : Name) : demangle (n.mangle "") = n := by
+  rw [Name.mangle, String.empty_append]
   by_cases hn : n = anonymous
   · rw [hn]
     simp [demangle, demangleAux.nameStart]
   · rw [demangle, nameStart_thm n.mangleAux.splits_startPos (mangleSuffix_eq_mangleAux n hn)]
-    simp [extendRev_extendRev]
+    simp
+
+@[simp]
+theorem mangle_append {nm : Name} {pre pre' : String}
+    : nm.mangle (pre ++ pre') = pre ++ nm.mangle pre' := by
+  simp [Name.mangle, String.append_assoc]
+
+theorem mangle_eq_append {nm : Name} {pre : String} : nm.mangle pre = pre ++ nm.mangle "" := by
+  simp [Name.mangle]
 
 /-- Name mangling is injective -/
 @[simp]
 theorem mangle_inj {n n' : Name} {pre : String} : n.mangle pre = n'.mangle pre ↔ n = n' := by
-  simp only [mangle, String.append_right_inj]
+  rw [mangle_eq_append (nm := n), mangle_eq_append (nm := n'), String.append_right_inj]
   constructor
   · intro h
     simpa using congrArg demangle h
-  · exact congrArg mangleAux
+  · exact congrArg (mangle · "")
 
 /-- Every mangled name has an even amount of preceding underscores -/
-theorem countPrefixUnderscores_mangleAux (nm : Name) : 2 ∣ countPrefixUnderscores nm.mangleAux := by
+theorem countPrefixUnderscores_mangleAux (nm : Name)
+    : 2 ∣ countPrefixUnderscores (nm.mangle "") := by
+  rw [Name.mangle, String.empty_append]
   by_cases h : nm = .anonymous
   · simp [h, countPrefixUnderscores, countPrefixUnderscores.go]
-  · have hne : anonymous +-+! nm ≠ anonymous := by simpa using h
+  · have hne : nm.reverse ≠ anonymous := by simpa using h
     have hcount := countPrefixUnderscores_mangleSuffix hne false
     rw [mangleSuffix_eq_mangleAux nm h, countPrefixUnderscores_u_append] at hcount
     lia

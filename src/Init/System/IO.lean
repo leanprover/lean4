@@ -1737,20 +1737,14 @@ def run (args : SpawnArgs) (input? : Option String := none) : IO String := do
 Terminates the current process with the provided exit code. `0` indicates success, all other values
 indicate failure.
 
-Pending socket writes and shutdowns get up to `gracePeriodMs` milliseconds to complete. They keep
-the time that `main` returning or an earlier call gave them, if that ends later. A call from a
-`(sync := true)` continuation run by the event loop waits for none of this and ends the process at
-once, also cutting short the time that `main` returning or earlier calls gave.
+Pending socket writes and shutdowns get up to `gracePeriodMs` milliseconds to complete, or longer if
+`main` returning or an earlier call gave them more. Meanwhile event-loop I/O started afterwards fails
+with an error for which `IO.Error.isCanceled` holds. A call from a `(sync := true)` continuation run
+by the event loop ends the process at once.
 
-Meanwhile event-loop I/O started afterwards fails with an error for which `IO.Error.isCanceled`
-holds, while pending I/O carries on until the process ends. The exceptions never complete: waits for
-signals, which get their default action back once the event loop is free, and DNS lookups and
-random-byte requests that no thread-pool worker has started yet.
-
-If a blocked `(sync := true)` continuation keeps the event loop busy for one second past the end of
-the time that pending writes get, the process ends as with `IO.Process.forceExit` instead, after
-flushing standard output and standard error. On POSIX platforms, a DNS lookup that a thread-pool
-worker is running delays the end of the process until it completes.
+If a blocked `(sync := true)` continuation keeps the event loop busy for one second past that time,
+the process ends as with `IO.Process.forceExit` instead, after flushing standard output and standard
+error. On POSIX platforms, a DNS lookup in progress delays the end of the process until it completes.
 -/
 @[extern "lean_io_exit"] opaque exit (code : UInt8) (gracePeriodMs : UInt32 := 2000) : IO α
 

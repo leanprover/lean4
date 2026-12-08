@@ -410,8 +410,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args_) {
     return lean_io_result_mk_ok(child.steal());
 }
 
-// How long a wait that a finalization cancelled still looks for the child's exit: the end of its
-// output, which a caller usually reads first, comes just before libuv can reap it.
+// How long a cancelled wait still looks for the child's exit, which follows the end of its output.
 static constexpr auto g_cancelled_wait_grace = std::chrono::milliseconds(100);
 
 /* IO.Process.Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32 */
@@ -465,7 +464,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_child_kill(b_obj_arg, b_obj_arg c
     lean_uv_run_stopped_loop();
     {
         // libuv reaps the child under the loop lock, so `uv_process_kill` cannot signal another
-        // process that has reused the child's pid, also while a flush runs the loop after the stop.
+        // process that has reused the child's pid.
         event_loop_guard guard;
         if (guard.exiting()) {
             err = UV_ECANCELED;

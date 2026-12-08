@@ -65,9 +65,8 @@ void initialize_libuv_tcp_socket() {
     g_uv_tcp_socket_external_class = lean_register_external_class(tcp_socket_finalizer, uv_foreach_refs<lean_uv_tcp_socket_object>);
 }
 
-// What a closed socket's pending operations report: `UV_ECANCELED`, which means the program is
-// finishing, when a finalization closed it, and `EBADF` after a user's `close`. libuv completes pending
-// writes and connects with `UV_ECANCELED`.
+// What a closed socket's pending operations report: `UV_ECANCELED` when a finalization closed it, and
+// `EBADF` after a user's `close`. libuv completes pending writes and connects with `UV_ECANCELED`.
 static int closed_status(lean_uv_tcp_socket_object * tcp_socket, int status) {
     return status == UV_ECANCELED && tcp_socket->m_closed && !tcp_socket->m_cancelled ? UV_EBADF : status;
 }
@@ -116,8 +115,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_connect(b_obj_arg socket, b_obj_
     auto on_connect = [](uv_connect_t * uv, int status) {
         std::unique_ptr<tcp_connect_req_t> req(static_cast<tcp_connect_req_t*>(uv->data));
         req->unlink();
-        // Finalization reported this connect as cancelled, which means that its socket is closed, also
-        // when the connect completed or failed meanwhile.
+        // Finalization reported this connect as cancelled, so its socket is closed whatever the outcome.
         if (req->promise.get() == nullptr) {
             tcp_close_cancelled(req->socket.get());
             return;
@@ -663,8 +661,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket) {
     owned_ref accept_keep_alive;
     uv_pending_op read;
     uv_pending_op accept;
-    // Taken here, since finalization skips closing handles, and libuv may complete the shutdown only
-    // once the task manager is gone.
+    // Finalization skips closing handles, and libuv may complete the shutdown without a task manager.
     owned_ref shutdown;
     int status;
     {

@@ -99,10 +99,9 @@ struct uv_tracked_req;
 // Every request libuv owns. Guarded by the loop lock.
 inline uv_tracked_req * g_uv_requests = nullptr;
 
-// A request whose callback settles `promise`. While libuv owns it, it is linked into `g_uv_requests`
-// under the loop lock, so that finalization can take and settle the promise without its callback,
-// which then finds `promise` empty. Finalization leaves it linked, since libuv still owns it: the
-// list keeps it reachable, and a restarted loop runs the callback, which unlinks and frees it.
+// A request whose callback settles `promise`, linked into `g_uv_requests` while libuv owns it, so that
+// finalization can take the promise; the callback then finds it empty. It stays linked after that: a
+// restarted loop runs the callback, which unlinks and frees it.
 struct uv_tracked_req {
     uv_tracked_req * m_prev = nullptr;
     uv_tracked_req * m_next = nullptr;
@@ -135,8 +134,7 @@ struct uv_tracked_req {
 
 #ifndef LEAN_EMSCRIPTEN
 // Starts `req` with `start`, which returns libuv's status, and returns the promise its callback settles.
-// The promise is created after the stop check under the same lock, and a request that does not start is
-// freed under it: once libuv has stopped there may be no task manager to create or release a promise.
+// Under one lock with the stop check: once libuv has stopped there may be no task manager for a promise.
 template<class Req, class Start>
 lean_obj_res start_tracked(Req * req, Start start) {
     event_loop_guard guard;
@@ -155,8 +153,7 @@ lean_obj_res start_tracked(Req * req, Start start) {
 #endif
 
 // What finalization takes from pending operations under the loop lock: their promises, settled with
-// `UV_ECANCELED` once the lock is released, and the loop's references to their handles, released
-// after that.
+// `UV_ECANCELED` once the lock is released, and the loop's references to their handles.
 struct uv_finalize_batch {
     std::vector<owned_ref> m_promises;
     std::vector<owned_ref> m_refs;

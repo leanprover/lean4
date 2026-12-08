@@ -43,8 +43,7 @@ struct lean_uv_process_object {
 static inline lean_object * lean_uv_process_new(lean_uv_process_object * p) { return lean_alloc_external(g_uv_process_external_class, p); }
 static inline lean_uv_process_object * lean_to_uv_process(lean_object * o) { return (lean_uv_process_object *)(lean_get_external_data(o)); }
 
-// Set by finalization, since a later exit may never be seen without the loop thread, and cleared
-// before a restart, whose loop sees it again.
+// Set by finalization, since no loop thread may be left to see a later exit; cleared before a restart.
 void process_set_cancelled(uv_handle_t * handle, bool cancelled);
 
 #endif

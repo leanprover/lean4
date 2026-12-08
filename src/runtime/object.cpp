@@ -95,9 +95,9 @@ FILE * g_saved_stderr = stderr;
 extern "C" LEAN_EXPORT void lean_internal_panic(char const * msg) {
     fprintf(g_saved_stderr, "INTERNAL PANIC: %s\n", msg);
     abort_on_panic();
-    // Not `exit()`: it runs libuv's destructor alongside threads that may be inside libuv, which this
-    // may be called from (or out of memory) and so cannot stop first.
-    flush_standard_streams();
+    // Not `exit()`: it runs libuv's destructor alongside threads that may be inside libuv.
+    fflush(stdout);
+    fflush(stderr);
     std::_Exit(1);
 }
 
@@ -1167,8 +1167,7 @@ extern "C" LEAN_EXPORT void lean_init_task_manager() {
 }
 
 extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
-    // First, since libuv callbacks resolve promises through the task manager. Pending and later libuv
-    // operations fail with `UV_ECANCELED`, so that tasks waiting on them finish.
+    // First, since libuv callbacks resolve promises through the task manager.
     lean_uv_stop();
     if (g_task_manager) {
         delete g_task_manager;

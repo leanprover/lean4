@@ -70,13 +70,12 @@ operation pending then or started afterwards fails with an error for which `IO.E
 holds; a loop that retries failed operations should stop on it, or the program cannot exit. A UDP
 send still queued after that time fails the same way, but its datagram may still be sent.
 
-`IO.Process.exit` gives pending writes and shutdowns up to its `gracePeriodMs` instead. Operations
-started afterwards fail the same way, while pending ones carry on until the process ends, except
-waits for signals, which get their default action back, and queued DNS lookups and random-byte
-requests: these never complete. Neither `main` returning nor an `IO.Process.exit` cuts short the
-time that an earlier one gave to pending writes: they have until the latest of these ends. The
-exception is an `IO.Process.exit` from a `(sync := true)` continuation run by the event loop, which
-ends the process at once.
+`IO.Process.exit` gives pending writes and shutdowns up to its `gracePeriodMs` instead, and never
+less than `main` returning or an earlier call gave them. Operations started afterwards fail the
+same way, while pending ones carry on until the process ends, except waits for signals, which get
+their default action back, and queued DNS lookups and random-byte requests: these never complete.
+An `IO.Process.exit` from a `(sync := true)` continuation run by the event loop ends the process
+at once.
 
 -/
 

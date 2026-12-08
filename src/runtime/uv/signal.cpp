@@ -276,8 +276,7 @@ void signal_take_pending(lean_object * obj, uv_finalize_batch & batch) {
     if (signal->m_state != signal_state::Running) {
         return;
     }
-    // Restores the signal's default action once no other handle listens for it: the program can no
-    // longer handle it, and a stuck finalization must stay interruptible.
+    // Restores the default action once no other handle listens: a stuck finalization stays interruptible.
     uv_signal_stop(&signal->m_uv_signal);
     // So that `next` starts it again after a restart.
     signal->m_state = signal_state::Initial;

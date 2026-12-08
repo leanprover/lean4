@@ -1672,17 +1672,12 @@ extern "C" LEAN_EXPORT obj_res lean_io_wait_any(b_obj_arg task_list) {
     return v;
 }
 
-void flush_standard_streams() {
-    fflush(stdout);
-    fflush(stderr);
-}
-
 extern "C" LEAN_EXPORT obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms) {
     if (!lean_uv_stop_for_exit(grace_period_ms)) {
-        // A thread blocked inside libuv's lock would run alongside libuv's destructor, another thread
-        // is ending the process already, or this thread stopped libuv for good, so the program ends
-        // without running destructors or `atexit` handlers.
-        flush_standard_streams();
+        // `exit()` must not run. Not `fflush(nullptr)`: it also locks standard input, which a thread
+        // blocked reading it holds.
+        fflush(stdout);
+        fflush(stderr);
         std::_Exit((int)code);
     }
 

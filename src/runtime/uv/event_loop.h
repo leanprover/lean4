@@ -32,12 +32,10 @@ class event_loop_guard;
 //   and waits on `m_cond` instead of starting another iteration.
 //
 // - The loop thread lets only the waiters that had arrived when it took the mutex go first: it waits
-//   until `m_departures` reaches that count. Threads that keep calling into libuv therefore cannot keep
-//   it from running.
+//   until `m_departures` reaches that count, so threads that keep calling into libuv cannot starve it.
 //
-// - `unlock` signals `m_cond` every time; the loop thread checks its count again. A waiter that gives up
-//   at a deadline counts itself departed without the mutex, so its signal may be missed: the loop thread
-//   waits with a timeout for that case.
+// - `unlock` always signals `m_cond`. A waiter that gives up at a deadline counts itself departed
+//   without the mutex, so its signal may be missed: the loop thread waits with a timeout.
 //
 // - The mutex is recursive, since callbacks call back into the bindings. The loop thread waits on
 //   `m_cond` only between iterations, at depth 1, where waiting fully releases the mutex.
@@ -76,19 +74,18 @@ public:
 
     // If `stop` joined the loop thread, runs the loop on this thread as the loop thread would, until
     // `pending` returns false or `timeout_ms` passes. `on_loop_thread` holds for this thread meanwhile.
-    void flush(uint64_t timeout_ms, bool (*pending)());
+    void run_stopped(uint64_t timeout_ms, bool (*pending)());
 
-    // The deadline of `flush`.
-    uv_timer_t       m_flush_timer;
+    // The deadline of `run_stopped`.
+    uv_timer_t       m_deadline_timer;
 
     // Whether `handle` is one of the loop's own handles, which are not Lean objects and are never closed.
     bool is_own_handle(uv_handle_t const * handle) const {
-        return handle == (uv_handle_t const *)&m_async || handle == (uv_handle_t const *)&m_flush_timer;
+        return handle == (uv_handle_t const *)&m_async || handle == (uv_handle_t const *)&m_deadline_timer;
     }
 
-    // Stops libuv for `IO.Process.exit`, whose `exit()` runs libuv's destructor while other threads
-    // keep running. Takes the lock and never releases it, so that no thread is inside libuv by then,
-    // and the loop thread runs no more callbacks. Returns false if the lock is not free by `until`.
+    // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor.
+    // Returns false if the lock is not free by `until`.
     bool stop_for_exit(deadline until);
 
 private:
@@ -106,8 +103,7 @@ private:
     void lock();
     bool lock_until(deadline until);
     void unlock();
-    // Called by the thread that runs the loop, with `m_mutex` held at depth 1: lets the threads waiting
-    // for it go first.
+    // Lets the threads waiting for `m_mutex` go first. Called with it held at depth 1.
     void let_waiters_go();
     void run();
 
@@ -156,9 +152,8 @@ public:
 // Global event loop manipulation functions
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg options);
 extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive();
-// Returns false if `exit()` must not run: a thread kept libuv busy past a deadline, so that libuv's
-// destructor must not run, another thread is ending the process already, or this thread stopped libuv
-// for good, inside `exit()` or after `lean_finalize_for_exit`.
+// Returns false if `exit()` must not run: a thread kept libuv busy past the deadline, another thread
+// is ending the process already, or this thread stopped libuv for good.
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);
 extern "C" LEAN_EXPORT void lean_uv_stop();
 // After the task manager is finalized: frees the handles that finalizers closed after the stop.

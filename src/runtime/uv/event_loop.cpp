@@ -16,8 +16,7 @@ event_loop global_ev;
 LEAN_THREAD_VALUE(bool, g_on_loop_thread, false);
 LEAN_THREAD_VALUE(bool, g_holds_exit_lock, false);
 
-// How long the loop thread waits for a waiter before it checks again, which matters only when it missed
-// the signal of one that gave up.
+// How often the loop thread rechecks its waiters, in case it missed the signal of one that gave up.
 static constexpr uint64_t g_waiter_recheck_ns = 10 * 1000 * 1000;
 
 void poll_backoff::wait(event_loop::deadline until) {
@@ -47,8 +46,8 @@ void event_loop::start() {
     check_uv(uv_mutex_init_recursive(&m_mutex), "Failed to initialize mutex");
     check_uv(uv_cond_init(&m_cond), "Failed to initialize condition variable");
     check_uv(uv_async_init(m_loop, &m_async, nullptr), "Failed to initialize async");
-    check_uv(uv_timer_init(m_loop, &m_flush_timer), "Failed to initialize the flush timer");
-    uv_unref((uv_handle_t*)&m_flush_timer);
+    check_uv(uv_timer_init(m_loop, &m_deadline_timer), "Failed to initialize the deadline timer");
+    uv_unref((uv_handle_t*)&m_deadline_timer);
 
     m_thread = new lthread([this]() { run(); });
 }
@@ -76,12 +75,10 @@ bool event_loop::lock_until(deadline until) {
     int result = uv_async_send(&m_async);
     (void)result;
     lean_assert(result == 0);
-    // libuv has no timed lock, so this polls. The loop thread releases the mutex within microseconds of
-    // the send.
+    // libuv has no timed lock, so this polls.
     poll_backoff backoff;
     while (uv_mutex_trylock(&m_mutex) != 0) {
         if (std::chrono::steady_clock::now() >= until) {
-            // Without the mutex, which another thread holds; the loop thread checks again on its own.
             m_departures++;
             uv_cond_signal(&m_cond);
             return false;
@@ -137,15 +134,14 @@ void event_loop::restart() {
         return;
     }
     m_thread_stop = false;
-    // A timer started before the loop thread's first iteration counts from the cached time, which is as
-    // old as the stop.
+    // A timer started before the loop thread's first iteration would count from the stale cached time.
     lock();
     uv_update_time(m_loop);
     unlock();
     m_thread = new lthread([this]() { run(); });
 }
 
-void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
+void event_loop::run_stopped(uint64_t timeout_ms, bool (*pending)()) {
     // The loop thread still runs when the stop happened on it.
     if (exiting() || m_loop == nullptr || m_thread != nullptr) {
         return;
@@ -156,19 +152,18 @@ void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
     g_on_loop_thread = true;
 
     lock();
-    // The loop's cached time may be long stale after a task manager's finalization.
+    // The cached time may be stale.
     uv_update_time(m_loop);
     // Inactive once it has fired.
-    uv_timer_start(&m_flush_timer, [](uv_timer_t *) {}, timeout_ms, 0);
+    uv_timer_start(&m_deadline_timer, [](uv_timer_t *) {}, timeout_ms, 0);
     unlock();
 
-    // As in `run`: waiting threads take the lock between iterations, find the loop stopped, and fail
-    // or clean up instead of waiting for the whole flush.
+    // As in `run`, waiting threads take the lock between iterations.
     while (true) {
         uv_mutex_lock(&m_mutex);
         let_waiters_go();
-        if (!uv_is_active((uv_handle_t*)&m_flush_timer) || !pending()) {
-            uv_timer_stop(&m_flush_timer);
+        if (!uv_is_active((uv_handle_t*)&m_deadline_timer) || !pending()) {
+            uv_timer_stop(&m_deadline_timer);
             uv_mutex_unlock(&m_mutex);
             break;
         }
@@ -182,9 +177,8 @@ void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
 
 bool event_loop::stop_for_exit(deadline until) {
     mark_stopped();
-    // Recursive, so this also works on the loop thread. Taken before `exiting` is set: a finalizer that
-    // then skips `uv_close` leaves `data` dangling, so no other thread may walk the handles or run the
-    // loop by then.
+    // Taken before `exiting` is set: a finalizer that then skips `uv_close` leaves `data` dangling, so
+    // no other thread may walk the handles by then.
     if (!lock_until(until)) {
         return false;
     }

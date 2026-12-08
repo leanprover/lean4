@@ -11,8 +11,8 @@ public import Verif.Init.Data.Nat.Big.Basic
 
 namespace Nat.Big
 
-public abbrev base : Nat := 4294967296
-public theorem base_eq : base = 4294967296 := rfl
+public abbrev base : Nat := 18446744073709551616
+public theorem base_eq : base = 18446744073709551616 := rfl
 
 namespace KnuthD
 
@@ -124,43 +124,43 @@ public theorem q_le_of_inv {q r vtop u2 : Nat} (hinv : u2 = q * vtop + r)
     omega
 
 /-- The correction test of `recheck` in terms of the values of its digits. -/
-public theorem recheck_test_iff (dn2 nu q r : UInt32) (p : UInt32 × UInt32) (hp : p = mulAdd q dn2 0 0) :
+public theorem recheck_test_iff (dn2 nu q r : UInt64) (p : UInt64 × UInt64) (hp : p = mulAdd q dn2 0 0) :
     ((q != 0 && (decide (r < p.2) || r == p.2 && decide (nu < p.1))) = true) ↔
       base * r.toNat + nu.toNat < q.toNat * dn2.toNat := by
   have h1 := toNat_mulAdd_fst q dn2 0 0
   have h2 := toNat_mulAdd_snd q dn2 0 0
   rw [← hp] at h1 h2
-  simp only [UInt32.toNat_zero, Nat.add_zero] at h1 h2
+  simp only [UInt64.toNat_zero, Nat.add_zero] at h1 h2
   have hq0 : q.toNat = 0 → q.toNat * dn2.toNat = 0 := fun h => by rw [h, Nat.zero_mul]
-  have hP := Nat.div_add_mod (q.toNat * dn2.toNat) (2 ^ 32)
-  have hm := Nat.mod_lt (q.toNat * dn2.toNat) (show 0 < 2 ^ 32 by decide)
+  have hP := Nat.div_add_mod (q.toNat * dn2.toNat) (2 ^ 64)
+  have hm := Nat.mod_lt (q.toNat * dn2.toNat) (show 0 < 2 ^ 64 by decide)
   have := r.toNat_lt; have := nu.toNat_lt
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq,
-    UInt32.lt_iff_toNat_lt, ← UInt32.toNat_inj, h1, h2, UInt32.toNat_zero]
+    UInt64.lt_iff_toNat_lt, ← UInt64.toNat_inj, h1, h2, UInt64.toNat_zero]
   generalize q.toNat * dn2.toNat = P at *
   simp only [base_eq]
-  have : (2 : Nat) ^ 32 = 4294967296 := rfl
+  have : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
   constructor
   · rintro ⟨hq, h | ⟨h, h'⟩⟩ <;> omega
   · intro h
     refine ⟨fun h0 => by have := hq0 h0; omega, ?_⟩
     omega
 
-public theorem toNat_pred32 {q : UInt32} (h : 0 < q.toNat) : (q - 1).toNat = q.toNat - 1 := by
-  rw [UInt32.toNat_sub_of_le _ _ (UInt32.le_iff_toNat_le.mpr (by simp; omega))]
+public theorem toNat_pred32 {q : UInt64} (h : 0 < q.toNat) : (q - 1).toNat = q.toNat - 1 := by
+  rw [UInt64.toNat_sub_of_le _ _ (UInt64.le_iff_toNat_le.mpr (by simp; omega))]
   simp
 
 /-- `addc r d 0` as the sum `r + d`, with a zero carry exactly if the sum fits in a digit. -/
-public theorem addc_sum (r d : UInt32) :
+public theorem addc_sum (r d : UInt64) :
     (addc r d 0).1.toNat = (r.toNat + d.toNat) % base ∧ (addc r d 0).2.toNat = (r.toNat + d.toNat) / base := by
   rw [toNat_addc_fst, toNat_addc_snd]; simp
 
-public theorem recheck_spec (dn1 dn2 nu : UInt32) (k vrest ulow u2 V U : Nat)
+public theorem recheck_spec (dn1 dn2 nu : UInt64) (k vrest ulow u2 V U : Nat)
     (hV : V = (dn1.toNat * base + dn2.toNat) * base ^ k + vrest)
     (hU : U = u2 * base ^ (k+1) + nu.toNat * base ^ k + ulow)
     (hnorm : base ≤ 2 * dn1.toNat)
     (hvrest : vrest < base ^ k) (hulow : ulow < base ^ k)
-    (q r : UInt32) (hinv : u2 = q.toNat * dn1.toNat + r.toNat) (hle : U / V ≤ q.toNat) :
+    (q r : UInt64) (hinv : u2 = q.toNat * dn1.toNat + r.toNat) (hle : U / V ≤ q.toNat) :
     U / V ≤ (recheck q r dn1 dn2 nu).toNat ∧ (recheck q r dn1 dn2 nu).toNat ≤ U / V + 1 := by
   have hvtop1 : 1 ≤ dn1.toNat := by simp only [base_eq] at hnorm; omega
   have hd1 : dn1.toNat < base := dn1.toNat_lt_size
@@ -199,7 +199,7 @@ public theorem recheck_spec (dn1 dn2 nu : UInt32) (k vrest ulow u2 V U : Nat)
     obtain ⟨-, hs2⟩ := addc_sum r dn1
     have hrbig : base ≤ r.toNat + dn1.toNat := by
       have h0 : s.2 ≠ 0 := by simpa using hs
-      have : s.2.toNat ≠ 0 := fun h => h0 (UInt32.toNat_inj.mp (by rw [h]; rfl))
+      have : s.2.toNat ≠ 0 := fun h => h0 (UInt64.toNat_inj.mp (by rw [h]; rfl))
       simp only [s] at this
       rw [hs2] at this
       simp only [base_eq] at this ⊢; omega

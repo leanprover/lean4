@@ -25,9 +25,9 @@ open BigNat
 
 /--
 Knuth's correction of the estimated quotient digit `qh` with remainder `rh`: decrements `qh` while
-`qh * vsec > rh * 2^32 + unext`, adding `vtop` to `rh`, until `rh` no longer fits in a digit.
+`qh * vsec > rh * 2^64 + unext`, adding `vtop` to `rh`, until `rh` no longer fits in a digit.
 -/
-@[expose] public def recheck (qh rh vtop vsec unext : UInt32) : UInt32 :=
+@[expose] public def recheck (qh rh vtop vsec unext : UInt64) : UInt64 :=
   let p := mulAdd qh vsec 0 0
   if qh != 0 && (rh < p.2 || (rh == p.2 && unext < p.1)) then
     let r := addc rh vtop 0
@@ -37,26 +37,26 @@ termination_by qh.toNat
 decreasing_by
   rename_i h _
   have hq : qh ≠ 0 := by simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h; exact h.1
-  have h1 : qh.toNat ≠ 0 := fun h0 => hq (UInt32.toNat_inj.mp (by rw [h0]; rfl))
-  rw [UInt32.toNat_sub_of_le _ _ (UInt32.le_iff_toNat_le.mpr (by simp; omega))]
+  have h1 : qh.toNat ≠ 0 := fun h0 => hq (UInt64.toNat_inj.mp (by rw [h0]; rfl))
+  rw [UInt64.toNat_sub_of_le _ _ (UInt64.le_iff_toNat_le.mpr (by simp; omega))]
   simp; omega
 
 /--
-The quotient digit of `uh * 2^64 + ul * 2^32 + u2` by `vtop * 2^32 + vsec`, for `uh ≤ vtop`, estimated
+The quotient digit of `uh * 2^128 + ul * 2^64 + u2` by `vtop * 2^64 + vsec`, for `uh ≤ vtop`, estimated
 from the leading digits and corrected by `recheck`.
 -/
-@[inline, expose] public def trial (uh ul u2 vtop vsec : UInt32) : UInt32 :=
+@[inline, expose] public def trial (uh ul u2 vtop vsec : UInt64) : UInt64 :=
   if uh < vtop then
     let p := divStep uh ul vtop
     recheck p.1 p.2 vtop vsec u2
   else
-    -- `uh = vtop`, where the estimate `2^32 - 1` leaves the remainder `ul + vtop`
+    -- `uh = vtop`, where the estimate `2^64 - 1` leaves the remainder `ul + vtop`
     let r := addc ul vtop 0
-    if r.2 == 0 then recheck 0xFFFFFFFF r.1 vtop vsec u2 else 0xFFFFFFFF
+    if r.2 == 0 then recheck 0xFFFFFFFFFFFFFFFF r.1 vtop vsec u2 else 0xFFFFFFFFFFFFFFFF
 
 
 /-- `ms[0..n] := q * v[0..n)`. -/
-@[expose] public def mul1Loop (q : UInt32) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n) (i : USize) (k : UInt32)
+@[expose] public def mul1Loop (q : UInt64) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n) (i : USize) (k : UInt64)
     (ms : BigNat) (hms : n.toNat < ms.n) (_hi : i.toNat ≤ n.toNat) : BigNat :=
   if h : i < n then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -71,7 +71,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
   fun_induction mul1Loop q v n hn i k ms hms hi <;> simp_all
 
 /-- `u[off..off+len) -= b[0..len)`, dropping the final borrow. -/
-@[expose] public def subInPlace (b : BigNat) (len off : USize) (hb : len.toNat ≤ b.n) (i : USize) (k : UInt32) (u : BigNat)
+@[expose] public def subInPlace (b : BigNat) (len off : USize) (hb : len.toNat ≤ b.n) (i : USize) (k : UInt64) (u : BigNat)
     (hu : off.toNat + len.toNat ≤ u.n) (_hi : i.toNat ≤ len.toNat) : BigNat :=
   if h : i < len then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -90,7 +90,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `u[off..off+len) += v[0..len)` (reading digits of `v` past its end as `0`), dropping the final
 carry. -/
-@[expose] public def addInPlace (v : BigNat) (len off : USize) (i : USize) (k : UInt32) (u : BigNat)
+@[expose] public def addInPlace (v : BigNat) (len off : USize) (i : USize) (k : UInt64) (u : BigNat)
     (hu : off.toNat + len.toNat ≤ u.n) (_hi : i.toNat ≤ len.toNat) : BigNat :=
   if h : i < len then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -107,7 +107,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
   fun_induction addInPlace v len off i k u hu hi <;> simp_all
 
 /-- Knuth's algorithm D on the normalized `u` and `v` (`n ≥ 2` digits). -/
-@[expose] public def divNLoop (v : BigNat) (n : USize) (hn2 : 2 ≤ n.toNat) (hnv : n.toNat ≤ v.n) (vtop vsec : UInt32)
+@[expose] public def divNLoop (v : BigNat) (n : USize) (hn2 : 2 ≤ n.toNat) (hnv : n.toNat ≤ v.n) (vtop vsec : UInt64)
     (j1 : USize) (q u ms : BigNat) (hq : j1.toNat ≤ q.n) (hu : j1.toNat + n.toNat ≤ u.n)
     (hms : n.toNat < ms.n) : BigNat × BigNat :=
   if h : j1 = 0 then (q, u) else
@@ -141,18 +141,18 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
     (divNLoop v n hn2 hnv vtop vsec j1 q u ms hq hu hms).2.n = u.n := by
   fun_induction divNLoop v n hn2 hnv vtop vsec j1 q u ms hq hu hms <;> simp_all +zetaDelta
 
-/-- The divisor shifted left by `s < 32`. -/
-@[inline, expose] public def shiftDivisor (b : BigNat) (lb : USize) (hlb : lb.toNat = b.n) (s : UInt32)
-    (h : (lb.toNat + 1) * 4 ≤ maxBytes) : {v : BigNat // lb.toNat ≤ v.n} :=
+/-- The divisor shifted left by `s < 64`. -/
+@[inline, expose] public def shiftDivisor (b : BigNat) (lb : USize) (hlb : lb.toNat = b.n) (s : UInt64)
+    (h : (lb.toNat + 1) * 8 ≤ maxBytes) : {v : BigNat // lb.toNat ≤ v.n} :=
   have hlb1 : (lb + 1).toNat = lb.toNat + 1 := toNat_succ_of_lt_size (by have := maxBytes_lt; omega)
   if s == 0 then ⟨b, by omega⟩
   else ⟨shlLoop b lb 0 s 0 hlb 0 (zeros (lb + 1) (by omega))
       (by simp only [n_zeros, USize.toNat_zero, Nat.zero_add]; omega) (by simp),
     by simp only [n_zeros, n_shlLoop]; omega⟩
 
-/-- The dividend shifted left by `s < 32`, with one more digit. -/
-@[inline, expose] public def shiftDividend (a : BigNat) (la : USize) (hla : la.toNat = a.n) (s : UInt32)
-    (h : (la.toNat + 1) * 4 ≤ maxBytes) : {u : BigNat // u.n = la.toNat + 1} :=
+/-- The dividend shifted left by `s < 64`, with one more digit. -/
+@[inline, expose] public def shiftDividend (a : BigNat) (la : USize) (hla : la.toNat = a.n) (s : UInt64)
+    (h : (la.toNat + 1) * 8 ≤ maxBytes) : {u : BigNat // u.n = la.toNat + 1} :=
   have hla1 : (la + 1).toNat = la.toNat + 1 := toNat_succ_of_lt_size (by have := maxBytes_lt; omega)
   if s == 0 then
     ⟨copyLoop a la 0 0 hla (zeros (la + 1) (by omega))
@@ -163,14 +163,14 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
       (by simp only [n_zeros, USize.toNat_zero, Nat.zero_add]; omega) (by simp),
       by simp only [n_zeros, n_shlLoop]; omega⟩
 
-/-- The low `lb` digits of `u`, shifted right by `s < 32`. -/
-@[inline, expose] public def knuthRem (u : BigNat) (lb : USize) (hlb : lb.toNat ≤ u.n) (s : UInt32)
-    (h : lb.toNat * 4 ≤ maxBytes) : BigNat :=
+/-- The low `lb` digits of `u`, shifted right by `s < 64`. -/
+@[inline, expose] public def knuthRem (u : BigNat) (lb : USize) (hlb : lb.toNat ≤ u.n) (s : UInt64)
+    (h : lb.toNat * 8 ≤ maxBytes) : BigNat :=
   if s == 0 then u.take lb hlb
   else shrLoop (u.take lb hlb) 0 lb s (by simp) 0 (zeros lb h) (by simp) (by simp)
 
 /-- Algorithm D on the operands `v` and `u`, already shifted left by `s`. -/
-@[inline, expose] public def knuthCore (a b : BigNat) (h : 2 ≤ b.n ∧ b.n ≤ a.n ∧ (a.n + 1) * 4 ≤ maxBytes) (s : UInt32)
+@[inline, expose] public def knuthCore (a b : BigNat) (h : 2 ≤ b.n ∧ b.n ≤ a.n ∧ (a.n + 1) * 8 ≤ maxBytes) (s : UInt64)
     (v : {v : BigNat // b.usize.toNat ≤ v.n}) (u : {u : BigNat // u.n = a.usize.toNat + 1}) : BigNat × BigNat :=
   have hla : a.usize.toNat = a.n := a.usize_toNat
   have hlb : b.usize.toNat = b.n := b.usize_toNat
@@ -192,12 +192,12 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
   (p.1.normalize, (knuthRem p.2 b.usize hp s (by omega)).normalize)
 
 /-- Knuth's algorithm D for `2 ≤ b.n ≤ a.n`. -/
-@[expose] public def knuth (a b : BigNat) (h : 2 ≤ b.n ∧ b.n ≤ a.n ∧ (a.n + 1) * 4 ≤ maxBytes) : BigNat × BigNat :=
+@[expose] public def knuth (a b : BigNat) (h : 2 ≤ b.n ∧ b.n ≤ a.n ∧ (a.n + 1) * 8 ≤ maxBytes) : BigNat × BigNat :=
   have hlb : b.usize.toNat = b.n := b.usize_toNat
   have hla : a.usize.toNat = a.n := a.usize_toNat
   have hlb1 : (b.usize - 1).toNat = b.usize.toNat - 1 := toNat_pred (by omega)
   -- normalize so that the top digit of the divisor has its high bit set
-  let s := 31 - (b.get (b.usize - 1) (by omega)).log2
+  let s := 63 - (b.get (b.usize - 1) (by omega)).log2
   knuthCore a b h s (shiftDivisor b b.usize hlb s (by omega)) (shiftDividend a a.usize hla s (by omega))
 
 /-- Quotient and remainder by long division; `b = 0` gives `(0, a)`. -/
@@ -205,9 +205,9 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
   if cmp a b == .lt then (empty, a)
   else if h1 : b.usize = 1 then
     let p := divModSmall a (b.get 0 (by have := b.usize_toNat; rw [h1] at this; simp at this ⊢; omega))
-    (p.1, ofUInt64 p.2.toUInt64)
+    (p.1, ofUInt64 p.2)
   else if h : 2 ≤ b.n ∧ b.n ≤ a.n then
-    if h' : (a.n + 1) * 4 ≤ maxBytes then knuth a b ⟨h.1, h.2, h'⟩ else (outOfMemory (), empty)
+    if h' : (a.n + 1) * 8 ≤ maxBytes then knuth a b ⟨h.1, h.2, h'⟩ else (outOfMemory (), empty)
   else (empty, a)
 
 
@@ -220,7 +220,7 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
     have hn : 0 < n.toNat := by
       have : n.toNat ≠ 0 := fun h' => h (USize.toNat_inj.mp (by simpa using h'))
       omega
-    ((n - 1) <<< 5) + (a.get (n - 1) (by rw [toNat_pred hn, a.usize_toNat] at *; omega)).log2.toUSize + 1
+    ((n - 1) <<< 6) + (a.get (n - 1) (by rw [toNat_pred hn, a.usize_toNat] at *; omega)).log2.toUSize + 1
 
 @[inline, expose] public def pow2 (k : USize) : BigNat := shiftLeft (ofUInt64 1) k
 
@@ -317,13 +317,13 @@ Euclid's algorithm with a step budget. Two steps at least halve the remainder, s
   | 0, a, _ => a
   | fuel + 1, a, b => if b.usize == 0 then a else gcdLoop fuel b (divMod a b).2
 
-@[expose] public def gcd (a b : BigNat) : BigNat := gcdLoop (64 * (a.n + b.n) + 2) a b
+@[expose] public def gcd (a b : BigNat) : BigNat := gcdLoop (128 * (a.n + b.n) + 2) a b
 
 /-! ## Modular powers -/
 
 @[expose] public def powModLoop (e m : BigNat) (nbits i : USize) (base acc : BigNat) : BigNat :=
   if h : i < nbits then
-    let bit := (getOr0 e (i >>> 5) >>> (i &&& 31).toUInt32) &&& 1
+    let bit := (getOr0 e (i >>> 6) >>> (i &&& 63).toUInt64) &&& 1
     let acc := if bit == 1 then (divMod (mul acc base) m).2 else acc
     let base := if i + 1 < nbits then (divMod (mul base base) m).2 else base
     powModLoop e m nbits (i + 1) base acc

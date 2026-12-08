@@ -56,23 +56,17 @@ namespace Nat.Big
 public theorem BigNat.digit_extractDigits (a : BigNat) (lo hi h1 h2) (p : Nat) :
     (extractDigits a lo hi h1 h2).digit p =
       if p < hi.toNat - lo.toNat then a.digit (lo.toNat + p) else 0 := by
-  have := maxBytes_lt; have := a.n_le; have := a.n_mul_four_le
-  have hs : min (hi.toNat * 4) a.bytes.size - lo.toNat * 4 = (hi.toNat - lo.toNat) * 4 := by omega
+  have := maxBytes_lt; have := a.n_le; have := a.n_mul_eight_le
+  have hs : min (hi.toNat * 8) a.bytes.size - lo.toNat * 8 = (hi.toNat - lo.toNat) * 8 := by omega
   have hn := n_extractDigits a lo hi h1 h2
   by_cases hp : p < hi.toNat - lo.toNat
   · have ha : lo.toNat + p < a.n := by omega
     simp only [BigNat.digit, hn, hp, ha, ↓reduceIte]
-    simp only [extractDigits, ByteArray.readU32, ByteArray.getElem!_extract',
+    simp only [extractDigits, ByteArray.readU64, ByteArray.getElem!_extract',
       shiftLeft_toNat lo (by omega), shiftLeft_toNat hi (by omega), hs]
-    have q0 : p * 4 < (hi.toNat - lo.toNat) * 4 := by omega
-    have q1 : p * 4 + 1 < (hi.toNat - lo.toNat) * 4 := by omega
-    have q2 : p * 4 + 2 < (hi.toNat - lo.toNat) * 4 := by omega
-    have q3 : p * 4 + 3 < (hi.toNat - lo.toNat) * 4 := by omega
-    simp only [q0, q1, q2, q3, ite_true,
-      show lo.toNat * 4 + p * 4 = (lo.toNat + p) * 4 by omega,
-      show lo.toNat * 4 + (p * 4 + 1) = (lo.toNat + p) * 4 + 1 by omega,
-      show lo.toNat * 4 + (p * 4 + 2) = (lo.toNat + p) * 4 + 2 by omega,
-      show lo.toNat * 4 + (p * 4 + 3) = (lo.toNat + p) * 4 + 3 by omega]
+    have e0 : lo.toNat * 8 + p * 8 = (lo.toNat + p) * 8 := by omega
+    have e : ∀ m, lo.toNat * 8 + (p * 8 + m) = (lo.toNat + p) * 8 + m := fun m => by omega
+    simp (disch := omega) only [ite_eq_left, e0, e]
   · simp only [BigNat.digit, hn, hp, ↓reduceIte]
 
 public theorem BigNat.valUpTo_extractDigits (a : BigNat) (lo hi h1 h2) (k : Nat) (hk : k ≤ hi.toNat - lo.toNat) :
@@ -86,12 +80,12 @@ public theorem BigNat.val_extractDigits (a : BigNat) (lo hi h1 h2) :
     (extractDigits a lo hi h1 h2).val = a.valFrom lo.toNat (hi.toNat - lo.toNat) := by
   rw [BigNat.val, n_extractDigits, BigNat.valUpTo_extractDigits _ _ _ _ _ _ (Nat.le_refl _)]
 
-public theorem BigNat.n_le_of_val_lt (x : BigNat) (hx : x.IsNorm) (k : Nat) (h : x.val < 2 ^ (32 * k)) :
+public theorem BigNat.n_le_of_val_lt (x : BigNat) (hx : x.IsNorm) (k : Nat) (h : x.val < 2 ^ (64 * k)) :
     x.n ≤ k := by
   rcases Nat.eq_zero_or_pos x.n with h0 | h0
   · omega
   · have := x.pow_le_val hx h0
-    have : 2 ^ (32 * (x.n - 1)) < 2 ^ (32 * k) := Nat.lt_of_le_of_lt this h
+    have : 2 ^ (64 * (x.n - 1)) < 2 ^ (64 * k) := Nat.lt_of_le_of_lt this h
     have := (Nat.pow_lt_pow_iff_right (by omega)).mp this
     omega
 
@@ -101,7 +95,7 @@ public theorem BigNat.valFrom_zero (a : BigNat) (k : Nat) : a.valFrom 0 k = a.va
   rw [this, show a.valUpTo 0 = 0 from rfl, Nat.zero_add]
 
 public theorem BigNat.val_eq_valUpTo_add_valFrom (a : BigNat) (m : Nat) (hm : m ≤ a.n) :
-    a.val = a.valUpTo m + 2 ^ (32 * m) * a.valFrom m (a.n - m) := by
+    a.val = a.valUpTo m + 2 ^ (64 * m) * a.valFrom m (a.n - m) := by
   rw [BigNat.val, ← BigNat.valUpTo_add, show m + (a.n - m) = a.n by omega]
 
 /-- A slice is the value of the digits it covers. -/
@@ -122,18 +116,18 @@ public theorem val_slice (a : BigNat) (lo hi : USize) (h : lo.toNat ≤ min hi.t
 
 
 public theorem BigNat.n_of_shifted (a S : BigNat) (k : Nat)
-    (hS : S.bytes = a.bytes.copySlice 0 (ByteArray.replicate ((a.n + k) * 4) 0) (k * 4) (a.n * 4)) :
+    (hS : S.bytes = a.bytes.copySlice 0 (ByteArray.replicate ((a.n + k) * 8) 0) (k * 8) (a.n * 8)) :
     S.n = a.n + k := by
-  have hsz := a.n_mul_four_le
-  show S.bytes.size / 4 = _
+  have hsz := a.n_mul_eight_le
+  show S.bytes.size / 8 = _
   rw [hS, ByteArray.copySlice_eq_append]
   simp only [ByteArray.size_append, ByteArray.size_extract, ByteArray.size_data, size_replicate]
   omega
 
-public theorem BigNat.digit_of_shifted (a S : BigNat) (k : Nat) (_hfit : (a.n + k) * 4 ≤ maxBytes)
-    (hS : S.bytes = a.bytes.copySlice 0 (ByteArray.replicate ((a.n + k) * 4) 0) (k * 4) (a.n * 4))
+public theorem BigNat.digit_of_shifted (a S : BigNat) (k : Nat) (_hfit : (a.n + k) * 8 ≤ maxBytes)
+    (hS : S.bytes = a.bytes.copySlice 0 (ByteArray.replicate ((a.n + k) * 8) 0) (k * 8) (a.n * 8))
     (p : Nat) : S.digit p = if k ≤ p ∧ p < k + a.n then a.digit (p - k) else 0 := by
-  have hsz := a.n_mul_four_le
+  have hsz := a.n_mul_eight_le
   have hn := BigNat.n_of_shifted a S k hS
   by_cases hpn : p < a.n + k
   case neg =>
@@ -141,32 +135,19 @@ public theorem BigNat.digit_of_shifted (a S : BigNat) (k : Nat) (_hfit : (a.n + 
     simp only [BigNat.digit, hn, hpn, this, ↓reduceIte]
   have hp' : k ≤ p ∧ p < k + a.n → p - k < a.n := by omega
   simp only [BigNat.digit, hn, hpn, ↓reduceIte]
-  simp only [hS, ByteArray.readU32]
-  rw [ByteArray.getElem!_copySlice _ _ _ _ _ (by omega) (by rw [size_replicate]; omega),
-    ByteArray.getElem!_copySlice _ _ _ _ _ (by omega) (by rw [size_replicate]; omega),
-    ByteArray.getElem!_copySlice _ _ _ _ _ (by omega) (by rw [size_replicate]; omega),
-    ByteArray.getElem!_copySlice _ _ _ _ _ (by omega) (by rw [size_replicate]; omega)]
+  simp only [hS, ByteArray.readU64]
+  simp (disch := first | omega | (rw [size_replicate]; omega)) only [ByteArray.getElem!_copySlice]
   by_cases hp : k ≤ p ∧ p < k + a.n
   · simp only [hp, hp' hp, and_self, ↓reduceIte]
-    have q0 : k * 4 ≤ p * 4 ∧ p * 4 < k * 4 + a.n * 4 := by omega
-    have q1 : k * 4 ≤ p * 4 + 1 ∧ p * 4 + 1 < k * 4 + a.n * 4 := by omega
-    have q2 : k * 4 ≤ p * 4 + 2 ∧ p * 4 + 2 < k * 4 + a.n * 4 := by omega
-    have q3 : k * 4 ≤ p * 4 + 3 ∧ p * 4 + 3 < k * 4 + a.n * 4 := by omega
-    simp only [q0, q1, q2, q3, and_self, ite_true,
-      show 0 + (p * 4 - k * 4) = (p - k) * 4 by omega,
-      show 0 + (p * 4 + 1 - k * 4) = (p - k) * 4 + 1 by omega,
-      show 0 + (p * 4 + 2 - k * 4) = (p - k) * 4 + 2 by omega,
-      show 0 + (p * 4 + 3 - k * 4) = (p - k) * 4 + 3 by omega]
-  · have q0 : ¬ (k * 4 ≤ p * 4 ∧ p * 4 < k * 4 + a.n * 4) := by omega
-    have q1 : ¬ (k * 4 ≤ p * 4 + 1 ∧ p * 4 + 1 < k * 4 + a.n * 4) := by omega
-    have q2 : ¬ (k * 4 ≤ p * 4 + 2 ∧ p * 4 + 2 < k * 4 + a.n * 4) := by omega
-    have q3 : ¬ (k * 4 ≤ p * 4 + 3 ∧ p * 4 + 3 < k * 4 + a.n * 4) := by omega
-    simp only [q0, q1, q2, q3, hp, ite_false, BigNat.getElem!_replicate]
+    have e0 : 0 + (p * 8 - k * 8) = (p - k) * 8 := by omega
+    have e : ∀ m, m < 8 → 0 + (p * 8 + m - k * 8) = (p - k) * 8 + m := fun m _ => by omega
+    simp (disch := omega) only [ite_eq_left, e0, e]
+  · simp (disch := omega) only [hp, ite_eq_right, ite_false, BigNat.getElem!_replicate]
     rfl
 
-public theorem BigNat.val_of_shifted (a S : BigNat) (k : Nat) (hfit : (a.n + k) * 4 ≤ maxBytes)
-    (hS : S.bytes = a.bytes.copySlice 0 (ByteArray.replicate ((a.n + k) * 4) 0) (k * 4) (a.n * 4)) :
-    S.n = a.n + k ∧ S.val = a.val * 2 ^ (32 * k) := by
+public theorem BigNat.val_of_shifted (a S : BigNat) (k : Nat) (hfit : (a.n + k) * 8 ≤ maxBytes)
+    (hS : S.bytes = a.bytes.copySlice 0 (ByteArray.replicate ((a.n + k) * 8) 0) (k * 8) (a.n * 8)) :
+    S.n = a.n + k ∧ S.val = a.val * 2 ^ (64 * k) := by
   have hn := BigNat.n_of_shifted a S k hS
   have hd := BigNat.digit_of_shifted a S k hfit hS
   refine ⟨hn, ?_⟩
@@ -183,8 +164,8 @@ public theorem BigNat.val_of_shifted (a S : BigNat) (k : Nat) (hfit : (a.n + k) 
     Nat.mul_comm]
   rfl
 
-public theorem val_shiftDigits (a : BigNat) (k : USize) (h : (a.n + k.toNat) * 4 ≤ maxBytes) :
-    (shiftDigits a k).val = a.val * 2 ^ (32 * k.toNat) ∧ (shiftDigits a k).n ≤ a.n + k.toNat := by
+public theorem val_shiftDigits (a : BigNat) (k : USize) (h : (a.n + k.toNat) * 8 ≤ maxBytes) :
+    (shiftDigits a k).val = a.val * 2 ^ (64 * k.toNat) ∧ (shiftDigits a k).n ≤ a.n + k.toNat := by
   unfold shiftDigits
   split
   · next h0 =>
@@ -203,18 +184,18 @@ public theorem val_shiftDigits (a : BigNat) (k : USize) (h : (a.n + k.toNat) * 4
       simp only [BigNat.bytes_zeros, hk, BigNat.shiftLeft_toNat k (by omega),
         BigNat.shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), a.usize_toNat]
 
-public theorem mul_lt_pow32 (x y m n : Nat) (hx : x < 2 ^ (32 * m)) (hy : y < 2 ^ (32 * n)) :
-    x * y < 2 ^ (32 * (m + n)) := by
+public theorem mul_lt_pow32 (x y m n : Nat) (hx : x < 2 ^ (64 * m)) (hy : y < 2 ^ (64 * n)) :
+    x * y < 2 ^ (64 * (m + n)) := by
   rw [Nat.mul_add, Nat.pow_add]
-  calc x * y ≤ x * (2 ^ (32 * n) - 1) := Nat.mul_le_mul_left _ (by omega)
-    _ < 2 ^ (32 * m) * 2 ^ (32 * n) := by
-      have h1 : x * (2 ^ (32 * n) - 1) ≤ (2 ^ (32 * m) - 1) * (2 ^ (32 * n) - 1) :=
+  calc x * y ≤ x * (2 ^ (64 * n) - 1) := Nat.mul_le_mul_left _ (by omega)
+    _ < 2 ^ (64 * m) * 2 ^ (64 * n) := by
+      have h1 : x * (2 ^ (64 * n) - 1) ≤ (2 ^ (64 * m) - 1) * (2 ^ (64 * n) - 1) :=
         Nat.mul_le_mul_right _ (by omega)
-      have h2 : (2 ^ (32 * m) - 1) * (2 ^ (32 * n) - 1) < 2 ^ (32 * m) * 2 ^ (32 * n) := by
-        have := Nat.two_pow_pos (32 * m); have := Nat.two_pow_pos (32 * n)
-        calc (2 ^ (32 * m) - 1) * (2 ^ (32 * n) - 1) ≤ (2 ^ (32 * m) - 1) * 2 ^ (32 * n) :=
+      have h2 : (2 ^ (64 * m) - 1) * (2 ^ (64 * n) - 1) < 2 ^ (64 * m) * 2 ^ (64 * n) := by
+        have := Nat.two_pow_pos (64 * m); have := Nat.two_pow_pos (64 * n)
+        calc (2 ^ (64 * m) - 1) * (2 ^ (64 * n) - 1) ≤ (2 ^ (64 * m) - 1) * 2 ^ (64 * n) :=
               Nat.mul_le_mul_left _ (by omega)
-          _ < 2 ^ (32 * m) * 2 ^ (32 * n) := Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
+          _ < 2 ^ (64 * m) * 2 ^ (64 * n) := Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
       omega
 
 /-- A normalized product has at most as many digits as its factors together. -/
@@ -222,7 +203,7 @@ public theorem n_le_of_mul (P x y : BigNat) (hP : P.IsNorm) (hv : P.val = x.val 
   P.n_le_of_val_lt hP _ (by rw [hv]; exact mul_lt_pow32 _ _ _ _ x.val_lt y.val_lt)
 
 /-- Karatsuba multiplication computes the product unless it exceeds `maxBytes`. -/
-public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n + b.n + 1) * 4 ≤ maxBytes) :
+public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n + b.n + 1) * 8 ≤ maxBytes) :
     (mul a b).val = a.val * b.val ∧ (mul a b).IsNorm := by
   fun_induction mul a b
   · rename_i a b _ ih
@@ -253,7 +234,7 @@ public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n 
     obtain ⟨vR, nR⟩ := val_add (shiftDigits (mul a1 b) m) (mul a0 b) (by omega)
     refine ⟨?_, nR⟩
     rw [vR, vS, vP1, vP0, hsplit]
-    generalize 2 ^ (32 * m.toNat) = X
+    generalize 2 ^ (64 * m.toNat) = X
     grind
   · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm b0 b1 hb0 hb1 z0 z2 z1 ih3 ih2 ih1
     have e48 : (48 : USize).toNat = 48 := by
@@ -310,18 +291,18 @@ public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n 
           a0.val * b0.val + a0.val * b1.val + a1.val * b0.val + a1.val * b1.val := by
         rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
       rw [e]; omega
-    have hab : a.val * b.val = z2.val * 2 ^ (32 * (2 * m.toNat)) + z1.val * 2 ^ (32 * m.toNat) +
+    have hab : a.val * b.val = z2.val * 2 ^ (64 * (2 * m.toNat)) + z1.val * 2 ^ (64 * m.toNat) +
         z0.val := by
-      rw [hz1, vz0, vz2, hsa, hsb, show 32 * (2 * m.toNat) = 32 * m.toNat + 32 * m.toNat by omega,
+      rw [hz1, vz0, vz2, hsa, hsb, show 64 * (2 * m.toNat) = 64 * m.toNat + 64 * m.toNat by omega,
         Nat.pow_add]
-      generalize 2 ^ (32 * m.toNat) = X
+      generalize 2 ^ (64 * m.toNat) = X
       grind
     have habl := mul_lt_pow32 _ _ _ _ a.val_lt b.val_lt
     -- the shifted middle product fits below the full product
     have sz1 : z1.n + m.toNat ≤ a.n + b.n := by
-      have : z1.val < 2 ^ (32 * (a.n + b.n - m.toNat)) := by
-        have h3 : z1.val * 2 ^ (32 * m.toNat) < 2 ^ (32 * (a.n + b.n - m.toNat)) * 2 ^ (32 * m.toNat) := by
-          rw [← Nat.pow_add, show 32 * (a.n + b.n - m.toNat) + 32 * m.toNat = 32 * (a.n + b.n) by omega]
+      have : z1.val < 2 ^ (64 * (a.n + b.n - m.toNat)) := by
+        have h3 : z1.val * 2 ^ (64 * m.toNat) < 2 ^ (64 * (a.n + b.n - m.toNat)) * 2 ^ (64 * m.toNat) := by
+          rw [← Nat.pow_add, show 64 * (a.n + b.n - m.toNat) + 64 * m.toNat = 64 * (a.n + b.n) by omega]
           omega
         exact Nat.lt_of_mul_lt_mul_right h3
       have := z1.n_le_of_val_lt nz1 _ this

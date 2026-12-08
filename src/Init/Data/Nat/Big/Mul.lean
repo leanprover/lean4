@@ -24,7 +24,7 @@ open BigNat
 /-! ## Multiplication -/
 
 /-- `c[j..] += a * v`, writing the final carry to `c[j + la]`. -/
-@[expose] public def mulInner (a : BigNat) (la j : USize) (hla : la.toNat = a.n) (v : UInt32) (i : USize) (k : UInt32)
+@[expose] public def mulInner (a : BigNat) (la j : USize) (hla : la.toNat = a.n) (v : UInt64) (i : USize) (k : UInt64)
     (c : BigNat) (hc : j.toNat + la.toNat < c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -59,20 +59,20 @@ termination_by lb.toNat - j.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 
-public theorem BigNat.usize_add_toNat (a b : BigNat) (h : (a.n + b.n) * 4 ≤ maxBytes) :
+public theorem BigNat.usize_add_toNat (a b : BigNat) (h : (a.n + b.n) * 8 ≤ maxBytes) :
     (a.usize + b.usize).toNat = a.n + b.n := by
   have := maxBytes_lt
   rw [toNat_add_of_lt_size (by rw [usize_toNat, usize_toNat]; omega), usize_toNat, usize_toNat]
 
 /-- Schoolbook `a * b`, with `a.n + b.n` digits (not normalized). -/
-@[expose] public def mulCore (a b : BigNat) (h : (a.n + b.n) * 4 ≤ maxBytes) : BigNat :=
+@[expose] public def mulCore (a b : BigNat) (h : (a.n + b.n) * 8 ≤ maxBytes) : BigNat :=
   mulOuter a b a.usize b.usize 0 (usize_toNat a) (usize_toNat b)
     (zeros (a.usize + b.usize) (by rw [BigNat.usize_add_toNat a b h]; exact h))
     (by rw [n_zeros, BigNat.usize_add_toNat a b h]; omega) (by simp)
 
 /-- Schoolbook multiplication; aborts if the result would exceed `maxBytes`. -/
 @[expose] public def mulBasecase (a b : BigNat) : BigNat :=
-  if h : (a.n + b.n) * 4 ≤ maxBytes then
+  if h : (a.n + b.n) * 8 ≤ maxBytes then
     -- the longer operand goes into the inner loop
     if b.n ≤ a.n then (mulCore a b h).normalize else (mulCore b a (by omega)).normalize
   else outOfMemory ()
@@ -116,9 +116,9 @@ public theorem n_add_le (a b : BigNat) : (add a b).n ≤ max a.n b.n + 1 := by
 /-- Digits `[lo, hi)` of `a` for `lo ≤ hi ≤ a.n`. -/
 @[inline, expose] public def extractDigits (a : BigNat) (lo hi : USize) (h1 : lo.toNat ≤ hi.toNat) (h2 : hi.toNat ≤ a.n) :
     BigNat where
-  bytes := a.bytes.extract (lo <<< 2).toNat (hi <<< 2).toNat
+  bytes := a.bytes.extract (lo <<< 3).toNat (hi <<< 3).toNat
   size_mod := by
-    have := maxBytes_lt; have := a.n_le; have := a.n_mul_four_le
+    have := maxBytes_lt; have := a.n_le; have := a.n_mul_eight_le
     rw [ByteArray.size_extract, shiftLeft_toNat lo (by omega), shiftLeft_toNat hi (by omega)]
     omega
   size_le := by
@@ -128,11 +128,11 @@ public theorem n_add_le (a b : BigNat) : (add a b).n ≤ max a.n b.n + 1 := by
 
 @[simp] public theorem n_extractDigits (a : BigNat) (lo hi h1 h2) :
     (extractDigits a lo hi h1 h2).n = hi.toNat - lo.toNat := by
-  have := maxBytes_lt; have := a.n_le; have := a.n_mul_four_le
-  have hs : (extractDigits a lo hi h1 h2).bytes.size = min (hi.toNat * 4) a.bytes.size - lo.toNat * 4 := by
+  have := maxBytes_lt; have := a.n_le; have := a.n_mul_eight_le
+  have hs : (extractDigits a lo hi h1 h2).bytes.size = min (hi.toNat * 8) a.bytes.size - lo.toNat * 8 := by
     simp only [extractDigits, ByteArray.size_extract, shiftLeft_toNat lo (by omega),
       shiftLeft_toNat hi (by omega)]
-  show (extractDigits a lo hi h1 h2).bytes.size / 4 = _
+  show (extractDigits a lo hi h1 h2).bytes.size / 8 = _
   omega
 
 /-- `min hi a.usize`. -/
@@ -161,14 +161,14 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
     rw [n_extractDigits] at h1
     omega
 
-/-- `a * 2^(32 k)`; aborts if the result would exceed `maxBytes`. -/
+/-- `a * 2^(64 k)`; aborts if the result would exceed `maxBytes`. -/
 @[inline, expose] public def shiftDigits (a : BigNat) (k : USize) : BigNat :=
   if a.usize == 0 then a else
-  if h : (a.n + k.toNat) * 4 ≤ maxBytes then
+  if h : (a.n + k.toNat) * 8 ≤ maxBytes then
     have hk : (a.usize + k).toNat = a.n + k.toNat := by
       rw [toNat_add_of_lt_size (by have := maxBytes_lt; rw [a.usize_toNat]; omega), a.usize_toNat]
     let c := zeros (a.usize + k) (by rw [hk]; exact h)
-    { bytes := a.bytes.copySlice 0 c.bytes (k <<< 2).toNat (a.usize <<< 2).toNat
+    { bytes := a.bytes.copySlice 0 c.bytes (k <<< 3).toNat (a.usize <<< 3).toNat
       size_mod := by
         have := maxBytes_lt
         rw [ByteArray.copySlice_eq_append]
@@ -176,7 +176,7 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
           size_replicate,
           shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
           a.usize_toNat, ByteArray.size_data]
-        have := a.n_mul_four_le
+        have := a.n_mul_eight_le
         omega
       size_le := by
         have := maxBytes_lt
@@ -185,7 +185,7 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
           size_replicate,
           shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
           a.usize_toNat, ByteArray.size_data]
-        have := a.n_mul_four_le
+        have := a.n_mul_eight_le
         omega }
   else outOfMemory ()
 

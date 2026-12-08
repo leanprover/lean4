@@ -11,6 +11,7 @@ public import Init.Data.ByteArray.Extra
 public import Init.Data.String.Defs
 public import Init.Data.Ord.Basic
 public import Init.Data.UInt.Log2
+public import Init.Data.UInt.Wide
 public import Init.Data.UInt.Basic
 public import Init.Data.Repr
 public import Init.Data.Array.Basic
@@ -57,7 +58,7 @@ public theorem maxBytes_lt : maxBytes * 8 < USize.size := by
 
 public theorem one_le_maxBytes : 1 ≤ maxBytes := by rw [maxBytes_eq]; exact Nat.one_le_two_pow
 
-public theorem maxBytes_mod_four : maxBytes % 4 = 0 := by
+public theorem maxBytes_mod_eight : maxBytes % 8 = 0 := by
   rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
 
 /--
@@ -66,7 +67,7 @@ last digit, which is not part of the number: the sign byte of a negative big `In
 -/
 public structure BigNat where
   bytes : ByteArray
-  size_mod : bytes.size % 4 ≤ 1
+  size_mod : bytes.size % 8 ≤ 1
   size_le : bytes.size ≤ maxBytes + 1
 
 public theorem toNat_succ_of_lt {i n : USize} (h : i < n) : (i + 1).toNat = i.toNat + 1 := by
@@ -88,18 +89,18 @@ public theorem not_lt_toNat {i n : USize} (h : ¬ i < n) : n.toNat ≤ i.toNat :
 namespace BigNat
 
 /-- The number of digits. -/
-@[expose] public def n (a : BigNat) : Nat := a.bytes.size / 4
+@[expose] public def n (a : BigNat) : Nat := a.bytes.size / 8
 
-public theorem n_mul_four_le (a : BigNat) : a.n * 4 ≤ a.bytes.size := by
+public theorem n_mul_eight_le (a : BigNat) : a.n * 8 ≤ a.bytes.size := by
   simp only [n]; omega
 
-public theorem size_le_n_mul_four (a : BigNat) : a.bytes.size ≤ a.n * 4 + 1 := by
+public theorem size_le_n_mul_eight (a : BigNat) : a.bytes.size ≤ a.n * 8 + 1 := by
   have := a.size_mod; simp only [n]; omega
 
-public theorem n_le (a : BigNat) : a.n * 4 ≤ maxBytes := by
-  have := a.n_mul_four_le; have := a.size_le; have := maxBytes_mod_four; omega
+public theorem n_le (a : BigNat) : a.n * 8 ≤ maxBytes := by
+  have := a.n_mul_eight_le; have := a.size_le; have := maxBytes_mod_eight; omega
 
-public theorem two_toNat_mod : (2 : USize).toNat % System.Platform.numBits = 2 := by
+public theorem three_toNat_mod : (3 : USize).toNat % System.Platform.numBits = 3 := by
   rcases System.Platform.numBits_eq with h | h <;> simp [h]
 
 public theorem bytes_usize_toNat (a : BigNat) : a.bytes.usize.toNat = a.bytes.size := by
@@ -109,43 +110,43 @@ public theorem bytes_usize_toNat (a : BigNat) : a.bytes.usize.toNat = a.bytes.si
   exact USize.toNat_ofNat_of_lt' (by omega)
 
 /-- The digit count, for loops. -/
-@[inline, expose] public def usize (a : BigNat) : USize := a.bytes.usize >>> 2
+@[inline, expose] public def usize (a : BigNat) : USize := a.bytes.usize >>> 3
 
 public theorem usize_toNat (a : BigNat) : a.usize.toNat = a.n := by
-  rw [usize, USize.toNat_shiftRight, two_toNat_mod, bytes_usize_toNat, Nat.shiftRight_eq_div_pow]
+  rw [usize, USize.toNat_shiftRight, three_toNat_mod, bytes_usize_toNat, Nat.shiftRight_eq_div_pow]
   rfl
 
-public theorem shiftLeft_toNat (i : USize) (h : i.toNat * 4 < USize.size) :
-    (i <<< 2).toNat = i.toNat * 4 := by
-  rw [USize.toNat_shiftLeft, two_toNat_mod, Nat.shiftLeft_eq, ← USize.size_eq_two_pow,
+public theorem shiftLeft_toNat (i : USize) (h : i.toNat * 8 < USize.size) :
+    (i <<< 3).toNat = i.toNat * 8 := by
+  rw [USize.toNat_shiftLeft, three_toNat_mod, Nat.shiftLeft_eq, ← USize.size_eq_two_pow,
     Nat.mod_eq_of_lt (by omega)]
 
-public theorem offset_toNat {a : BigNat} {i : USize} (h : i.toNat < a.n) : (i <<< 2).toNat = i.toNat * 4 := by
+public theorem offset_toNat {a : BigNat} {i : USize} (h : i.toNat < a.n) : (i <<< 3).toNat = i.toNat * 8 := by
   have h1 := maxBytes_lt
   have h2 := a.n_le
   exact shiftLeft_toNat i (by omega)
 
 public theorem offset_ok {a : BigNat} {i : USize} (h : i.toNat < a.n) :
-    (i <<< 2).toNat + 4 ≤ a.bytes.size := by
-  rw [offset_toNat h]; have := a.n_mul_four_le; omega
+    (i <<< 3).toNat + 8 ≤ a.bytes.size := by
+  rw [offset_toNat h]; have := a.n_mul_eight_le; omega
 
 /-- Digit `i`. -/
-@[inline, expose] public def get (a : BigNat) (i : USize) (h : i.toNat < a.n) : UInt32 :=
-  a.bytes.ugetUInt32LE (i <<< 2) (offset_ok h)
+@[inline, expose] public def get (a : BigNat) (i : USize) (h : i.toNat < a.n) : UInt64 :=
+  a.bytes.ugetUInt64LE (i <<< 3) (offset_ok h)
 
-public theorem size_usetUInt32LE (b : ByteArray) (i : USize) (v : UInt32) (h) :
-    (b.usetUInt32LE i v h).size = b.size := by
-  simp [ByteArray.usetUInt32LE]
+public theorem size_usetUInt64LE (b : ByteArray) (i : USize) (v : UInt64) (h) :
+    (b.usetUInt64LE i v h).size = b.size := by
+  simp [ByteArray.usetUInt64LE]
 
 /-- Sets digit `i`. -/
-@[inline, expose] public def set (a : BigNat) (i : USize) (h : i.toNat < a.n) (v : UInt32) : BigNat where
-  bytes := a.bytes.usetUInt32LE (i <<< 2) v (offset_ok h)
-  size_mod := by rw [size_usetUInt32LE]; exact a.size_mod
-  size_le := by rw [size_usetUInt32LE]; exact a.size_le
+@[inline, expose] public def set (a : BigNat) (i : USize) (h : i.toNat < a.n) (v : UInt64) : BigNat where
+  bytes := a.bytes.usetUInt64LE (i <<< 3) v (offset_ok h)
+  size_mod := by rw [size_usetUInt64LE]; exact a.size_mod
+  size_le := by rw [size_usetUInt64LE]; exact a.size_le
 
-@[simp] public theorem n_set (a : BigNat) (i : USize) (h : i.toNat < a.n) (v : UInt32) :
+@[simp] public theorem n_set (a : BigNat) (i : USize) (h : i.toNat < a.n) (v : UInt64) :
     (a.set i h v).n = a.n := by
-  simp [set, n, size_usetUInt32LE]
+  simp [set, n, size_usetUInt64LE]
 
 public theorem size_replicate (k : Nat) (v : UInt8) : (ByteArray.replicate k v).size = k := by
   simp [ByteArray.replicate, ByteArray.size]
@@ -154,15 +155,15 @@ public theorem size_replicate (k : Nat) (v : UInt8) : (ByteArray.replicate k v).
 `k` zero digits. The buffer has room for one more byte, so that a big `Int` can append its sign
 byte in place.
 -/
-@[inline, expose] public def zeros (k : USize) (h : k.toNat * 4 ≤ maxBytes) : BigNat where
-  bytes := (ByteArray.replicate (k.toNat * 4 + 1) 0).shrink (k.toNat * 4)
+@[inline, expose] public def zeros (k : USize) (h : k.toNat * 8 ≤ maxBytes) : BigNat where
+  bytes := (ByteArray.replicate (k.toNat * 8 + 1) 0).shrink (k.toNat * 8)
   size_mod := by rw [ByteArray.shrink, ByteArray.size_extract, size_replicate]; omega
   size_le := by rw [ByteArray.shrink, ByteArray.size_extract, size_replicate]; omega
 
 @[simp] public theorem n_zeros (k : USize) (h) : (zeros k h).n = k.toNat := by
   simp [zeros, n, ByteArray.shrink, ByteArray.size_extract, size_replicate]
 
-public theorem bytes_zeros (k : USize) (h) : (zeros k h).bytes = ByteArray.replicate (k.toNat * 4) 0 := by
+public theorem bytes_zeros (k : USize) (h) : (zeros k h).bytes = ByteArray.replicate (k.toNat * 8) 0 := by
   apply ByteArray.ext
   simp only [zeros, ByteArray.shrink, ByteArray.data_extract, ByteArray.replicate, Array.extract_replicate]
   congr 1
@@ -182,12 +183,12 @@ public theorem size_shrink (b : ByteArray) (k : Nat) : (b.shrink k).size = min k
 
 /-- The low `k ≤ n` digits. -/
 @[inline, expose] public def take (a : BigNat) (k : USize) (hk : k.toNat ≤ a.n) : BigNat where
-  bytes := a.bytes.shrink (k.toNat * 4)
-  size_mod := by rw [size_shrink]; have := a.n_mul_four_le; omega
+  bytes := a.bytes.shrink (k.toNat * 8)
+  size_mod := by rw [size_shrink]; have := a.n_mul_eight_le; omega
   size_le := by rw [size_shrink]; have := a.size_le; omega
 
 @[simp] public theorem n_take (a : BigNat) (k : USize) (hk) : (a.take k hk).n = k.toNat := by
-  have := a.n_mul_four_le
+  have := a.n_mul_eight_le
   simp only [n] at hk this
   simp only [take, n, size_shrink]
   omega
@@ -230,25 +231,30 @@ open BigNat
 The digit loops use only these operations, each of which returns a low and a high digit.
 -/
 
-/-- `a + b + k = lo + hi * 2^32`; for a carry `k ≤ 1`, `hi` is again a carry. -/
-@[inline, expose] public def addc (a b k : UInt32) : UInt32 × UInt32 :=
-  let t := a.toUInt64 + b.toUInt64 + k.toUInt64
-  (t.toUInt32, (t >>> 32).toUInt32)
+/-- `a + b + k = lo + hi * 2^64`; for a carry `k ≤ 1`, `hi` is again a carry. -/
+@[inline, expose] public def addc (a b k : UInt64) : UInt64 × UInt64 :=
+  let s := a + b
+  let t := s + k
+  (t, (if s < a then 1 else 0) + (if t < s then 1 else 0))
 
-/-- `a - b - k = lo - hi * 2^32`; for a borrow `k ≤ 1`, `hi` is again a borrow. -/
-@[inline, expose] public def subb (a b k : UInt32) : UInt32 × UInt32 :=
-  let t := a.toUInt64 - b.toUInt64 - k.toUInt64
-  (t.toUInt32, (t >>> 63).toUInt32)
+/-- `a - b - k = lo - hi * 2^64`; for a borrow `k ≤ 1`, `hi` is again a borrow. -/
+@[inline, expose] public def subb (a b k : UInt64) : UInt64 × UInt64 :=
+  let d := a - b
+  (d - k, (if a < b then 1 else 0) + (if d < k then 1 else 0))
 
-/-- `a * b + c + k = lo + hi * 2^32`. -/
-@[inline, expose] public def mulAdd (a b c k : UInt32) : UInt32 × UInt32 :=
-  let t := a.toUInt64 * b.toUInt64 + c.toUInt64 + k.toUInt64
-  (t.toUInt32, (t >>> 32).toUInt32)
+/-- `a * b + c + k = lo + hi * 2^64`. -/
+@[inline, expose] public def mulAdd (a b c k : UInt64) : UInt64 × UInt64 :=
+  let lo := a * b
+  let hi := a.mulHi b
+  let l1 := lo + c
+  let h1 := hi + (if l1 < lo then 1 else 0)
+  let l2 := l1 + k
+  (l2, h1 + (if l2 < l1 then 1 else 0))
 
-/-- The quotient and remainder of `r * 2^32 + a` by `d`, for `r < d`. -/
-@[inline, expose] public def divStep (r a d : UInt32) : UInt32 × UInt32 :=
-  let t := (r.toUInt64 <<< 32) ||| a.toUInt64
-  ((t / d.toUInt64).toUInt32, (t % d.toUInt64).toUInt32)
+/-- The quotient and remainder of `r * 2^64 + a` by `d`, for `r < d`. -/
+@[inline, expose] public def divStep (r a d : UInt64) : UInt64 × UInt64 :=
+  let q := UInt64.divWide r a d
+  (q, a - q * d)
 
 /-! ## Comparison -/
 
@@ -273,7 +279,7 @@ decreasing_by rw [toNat_pred h]; omega
 
 /-! ## Addition -/
 
-@[expose] public def addTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt32) (c : BigNat)
+@[expose] public def addTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt64) (c : BigNat)
     (hc : a.n < c.n) (hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -285,7 +291,7 @@ termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 @[expose] public def addLoop (a b : BigNat) (la lb i : USize) (hla : la.toNat = a.n) (hlb : lb.toNat = b.n)
-    (hab : b.n ≤ a.n) (k : UInt32) (c : BigNat) (hc : a.n < c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
+    (hab : b.n ≤ a.n) (k : UInt64) (c : BigNat) (hc : a.n < c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
   if h : i < lb then
     have hi' := USize.lt_iff_toNat_lt.mp h
     let p := addc (a.get i (by omega)) (b.get i (by omega)) k
@@ -296,7 +302,7 @@ termination_by lb.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `a + b` for `b.n ≤ a.n`, with `a.n + 1` digits (not normalized). -/
-@[expose] public def addCore (a b : BigNat) (hab : b.n ≤ a.n) (h : (a.n + 1) * 4 ≤ maxBytes) : BigNat :=
+@[expose] public def addCore (a b : BigNat) (hab : b.n ≤ a.n) (h : (a.n + 1) * 8 ≤ maxBytes) : BigNat :=
   addLoop a b a.usize b.usize 0 (usize_toNat a) (usize_toNat b) hab 0
     (zeros (a.usize + 1) (by rw [usize_succ_toNat]; exact h))
     (by rw [n_zeros, usize_succ_toNat]; omega) (by simp)
@@ -304,14 +310,14 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 /-- `a + b`; aborts if the result would exceed `maxBytes`. -/
 @[expose] public def add (a b : BigNat) : BigNat :=
   if hab : b.n ≤ a.n then
-    if h : (a.n + 1) * 4 ≤ maxBytes then (addCore a b hab h).normalize else outOfMemory ()
+    if h : (a.n + 1) * 8 ≤ maxBytes then (addCore a b hab h).normalize else outOfMemory ()
   else
-    if h : (b.n + 1) * 4 ≤ maxBytes then (addCore b a (by omega) h).normalize
+    if h : (b.n + 1) * 8 ≤ maxBytes then (addCore b a (by omega) h).normalize
     else outOfMemory ()
 
 /-! ## Subtraction -/
 
-@[expose] public def subTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt32) (c : BigNat)
+@[expose] public def subTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt64) (c : BigNat)
     (hc : a.n ≤ c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -323,7 +329,7 @@ termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 @[expose] public def subLoop (a b : BigNat) (la lb i : USize) (hla : la.toNat = a.n) (hlb : lb.toNat = b.n)
-    (hab : b.n ≤ a.n) (k : UInt32) (c : BigNat) (hc : a.n ≤ c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
+    (hab : b.n ≤ a.n) (k : UInt64) (c : BigNat) (hc : a.n ≤ c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
   if h : i < lb then
     have hi' := USize.lt_iff_toNat_lt.mp h
     let p := subb (a.get i (by omega)) (b.get i (by omega)) k
@@ -367,28 +373,28 @@ public theorem BigNat.n_lt_size (c : BigNat) : c.n < USize.size := by
 termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
-/-- `c[q + i] := a[i] << s | a[i-1] >> (32 - s)` for `i ≤ la`, for `0 < s < 32`. -/
-@[expose] public def shlLoop (a : BigNat) (la q : USize) (s : UInt32) (i : USize) (hla : la.toNat = a.n) (prev : UInt32)
+/-- `c[q + i] := a[i] << s | a[i-1] >> (64 - s)` for `i ≤ la`, for `0 < s < 64`. -/
+@[expose] public def shlLoop (a : BigNat) (la q : USize) (s : UInt64) (i : USize) (hla : la.toNat = a.n) (prev : UInt64)
     (c : BigNat) (hc : q.toNat + la.toNat < c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
     have hqi : (q + i).toNat = q.toNat + i.toNat := toNat_add_of_lt_size (by
       have := c.n_lt_size; omega)
     let x := a.get i (by omega)
-    shlLoop a la q s (i+1) hla x (c.set (q + i) (by omega) ((x <<< s) ||| (prev >>> (32 - s))))
+    shlLoop a la q s (i+1) hla x (c.set (q + i) (by omega) ((x <<< s) ||| (prev >>> (64 - s))))
       (by simp; omega) (by rw [toNat_succ_of_lt h]; omega)
   else
     have hql : (q + la).toNat = q.toNat + la.toNat := toNat_add_of_lt_size (by
       have := c.n_lt_size; omega)
-    c.set (q + la) (by omega) (prev >>> (32 - s))
+    c.set (q + la) (by omega) (prev >>> (64 - s))
 termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `a * 2^sh`; aborts if the result would exceed `maxBytes`. -/
 @[expose] public def shiftLeft (a : BigNat) (sh : USize) : BigNat :=
-  let q := sh >>> 5
-  let s := (sh &&& 31).toUInt32
-  if h : (a.n + q.toNat + 1) * 4 ≤ maxBytes then
+  let q := sh >>> 6
+  let s := (sh &&& 63).toUInt64
+  if h : (a.n + q.toNat + 1) * 8 ≤ maxBytes then
     have hq : (a.usize + q + 1).toNat = a.n + q.toNat + 1 := by
       have := maxBytes_lt
       have h1 : (a.usize + q).toNat = a.n + q.toNat := by
@@ -414,9 +420,9 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 termination_by n.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
-/-- `c[i] := a[q + i] >> s | a[q + i + 1] << (32 - s)` for `i < n`, where `q + n = a.n` and digits
+/-- `c[i] := a[q + i] >> s | a[q + i + 1] << (64 - s)` for `i < n`, where `q + n = a.n` and digits
 past the end are `0`, for `0 < s < 32`. -/
-@[expose] public def shrLoop (a : BigNat) (q n : USize) (s : UInt32) (hqn : q.toNat + n.toNat = a.n) (i : USize) (c : BigNat)
+@[expose] public def shrLoop (a : BigNat) (q n : USize) (s : UInt64) (hqn : q.toNat + n.toNat = a.n) (i : USize) (c : BigNat)
     (hc : n.toNat ≤ c.n) (_hi : i.toNat ≤ n.toNat) : BigNat :=
   if h : i < n then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -429,7 +435,7 @@ past the end are `0`, for `0 < s < 32`. -/
         have := USize.lt_iff_toNat_lt.mp h2
         a.get (q + i + 1) (by rw [toNat_succ_of_lt h] at this; omega)
       else 0
-    shrLoop a q n s hqn (i+1) (c.set i (by omega) ((x >>> s) ||| (y <<< (32 - s)))) (by simp; omega)
+    shrLoop a q n s hqn (i+1) (c.set i (by omega) ((x >>> s) ||| (y <<< (64 - s)))) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
   else c
 termination_by n.toNat - i.toNat
@@ -437,8 +443,8 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `a / 2^sh`. -/
 @[expose] public def shiftRight (a : BigNat) (sh : USize) : BigNat :=
-  let q := sh >>> 5
-  let s := (sh &&& 31).toUInt32
+  let q := sh >>> 6
+  let s := (sh &&& 63).toUInt64
   if h : q.toNat < a.n then
     let n := a.usize - q
     have hn : n.toNat = a.n - q.toNat := by
@@ -451,11 +457,11 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
   else empty
 
 
-@[inline, expose] public def getOr0 (a : BigNat) (i : USize) : UInt32 :=
+@[inline, expose] public def getOr0 (a : BigNat) (i : USize) : UInt64 :=
   if h : i < a.usize then a.get i (by rw [← usize_toNat]; exact USize.lt_iff_toNat_lt.mp h) else 0
 
 /-- `c[i] := f a[i] b[i]` for `i < n`, reading digits past the end as `0`. -/
-@[specialize, expose] public def zipLoop (f : UInt32 → UInt32 → UInt32) (a b : BigNat) (n i : USize) (c : BigNat)
+@[specialize, expose] public def zipLoop (f : UInt64 → UInt64 → UInt64) (a b : BigNat) (n i : USize) (c : BigNat)
     (hc : n.toNat ≤ c.n) (_hi : i.toNat ≤ n.toNat) : BigNat :=
   if h : i < n then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -465,7 +471,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 termination_by n.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
-@[inline, expose] public def zipWith (f : UInt32 → UInt32 → UInt32) (a b : BigNat) (n : USize)
+@[inline, expose] public def zipWith (f : UInt64 → UInt64 → UInt64) (a b : BigNat) (n : USize)
     (hn : n.toNat ≤ max a.n b.n) : BigNat :=
   zipLoop f a b n 0 (zeros n (by have := a.n_le; have := b.n_le; omega)) (by simp) (by simp)
 
@@ -484,7 +490,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-! ## Single-digit operations -/
 
-@[expose] public def mulAddSmallLoop (a : BigNat) (la : USize) (hla : la.toNat = a.n) (m : UInt32) (i : USize) (k : UInt32)
+@[expose] public def mulAddSmallLoop (a : BigNat) (la : USize) (hla : la.toNat = a.n) (m : UInt64) (i : USize) (k : UInt64)
     (c : BigNat) (hc : la.toNat < c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
@@ -496,15 +502,15 @@ termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `a * m + k`. -/
-@[expose] public def mulAddSmall (a : BigNat) (m k : UInt32) : BigNat :=
-  if h : (a.n + 1) * 4 ≤ maxBytes then
+@[expose] public def mulAddSmall (a : BigNat) (m k : UInt64) : BigNat :=
+  if h : (a.n + 1) * 8 ≤ maxBytes then
     (mulAddSmallLoop a a.usize a.usize_toNat m 0 k
       (zeros (a.usize + 1) (by rw [a.usize_succ_toNat]; exact h))
       (by rw [n_zeros, a.usize_succ_toNat, a.usize_toNat]; omega) (by simp)).normalize
   else outOfMemory ()
 
-@[expose] public def div1Loop (a : BigNat) (d : UInt32) (j : USize) (hj : j.toNat ≤ a.n) (r : UInt32) (q : BigNat)
-    (hq : j.toNat ≤ q.n) : BigNat × UInt32 :=
+@[expose] public def div1Loop (a : BigNat) (d : UInt64) (j : USize) (hj : j.toNat ≤ a.n) (r : UInt64) (q : BigNat)
+    (hq : j.toNat ≤ q.n) : BigNat × UInt64 :=
   if h : 0 < j then
     have hj0 : 0 < j.toNat := USize.lt_iff_toNat_lt.mp h
     have hp := toNat_pred hj0
@@ -516,7 +522,7 @@ termination_by j.toNat
 decreasing_by rw [hp]; omega
 
 /-- Quotient and remainder by a nonzero single digit `d`. -/
-@[expose] public def divModSmall (a : BigNat) (d : UInt32) : BigNat × UInt32 :=
+@[expose] public def divModSmall (a : BigNat) (d : UInt64) : BigNat × UInt64 :=
   let p := div1Loop a d a.usize a.usize_le 0 (zeros a.usize (by
     rw [a.usize_toNat]; exact a.n_le)) (by rw [n_zeros]; exact Nat.le_refl _)
   (p.1.normalize, p.2)
@@ -533,9 +539,8 @@ public theorem eight_le_maxBytes : 8 ≤ maxBytes := by
   rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
 
 @[expose] public def ofUInt64 (x : UInt64) : BigNat :=
-  have h2 := two_usize_toNat
-  (((zeros 2 (by rw [h2]; have := eight_le_maxBytes; omega)).set 0 (by simp [h2]) x.toUInt32).set 1
-    (by simp [h2]) (x >>> 32).toUInt32).normalize
+  have h1 : (1 : USize).toNat = 1 := by simp
+  ((zeros 1 (by rw [h1]; have := eight_le_maxBytes; omega)).set 0 (by simp [h1]) x).normalize
 
 @[simp] public theorem n_copyLoop (a la q i hla c hc hi) : (copyLoop a la q i hla c hc hi).n = c.n := by
   fun_induction copyLoop a la q i hla c hc hi <;> simp_all
@@ -557,21 +562,21 @@ public theorem eight_le_maxBytes : 8 ≤ maxBytes := by
     have hn : 0 < n.toNat := by
       have : n.toNat ≠ 0 := fun h' => h (USize.toNat_inj.mp (by simpa using h'))
       omega
-    ((n - 1) <<< 5) + (a.get (n - 1) (by rw [toNat_pred hn, a.usize_toNat] at *; omega)).log2.toUSize
+    ((n - 1) <<< 6) + (a.get (n - 1) (by rw [toNat_pred hn, a.usize_toNat] at *; omega)).log2.toUSize
 
 /-- The number of trailing zero bits of `x`, plus `i`, for `x ≠ 0`. -/
-@[expose] public def ctz32 (x : UInt32) (i : USize) (hi : i.toNat ≤ 32) : USize :=
-  if h : i < 32 ∧ x &&& 1 = 0 then
-    have : i.toNat < 32 := by
+@[expose] public def ctz64 (x : UInt64) (i : USize) (hi : i.toNat ≤ 64) : USize :=
+  if h : i < 64 ∧ x &&& 1 = 0 then
+    have : i.toNat < 64 := by
       have h1 := USize.lt_iff_toNat_lt.mp h.1
-      have e32 : (32 : USize).toNat = 32 := by
+      have e64 : (64 : USize).toNat = 64 := by
         rcases System.Platform.numBits_eq with e | e <;> simp [USize.toNat_ofNat, e]
       omega
-    have : 32 < USize.size := by
+    have : 64 < USize.size := by
       rcases System.Platform.numBits_eq with e | e <;> simp [USize.size, e]
-    ctz32 (x >>> 1) (i + 1) (by rw [toNat_succ_of_lt_size (by omega)]; omega)
+    ctz64 (x >>> 1) (i + 1) (by rw [toNat_succ_of_lt_size (by omega)]; omega)
   else i
-termination_by 32 - i.toNat
+termination_by 64 - i.toNat
 decreasing_by
   rw [toNat_succ_of_lt_size (by omega)]; omega
 
@@ -581,7 +586,7 @@ decreasing_by
     let x := a.get i hi'
     if x == 0 then
       trailingZerosLoop a (i + 1) (by rw [toNat_succ_of_lt_size (by have := a.n_lt_size; omega)]; omega)
-    else (i <<< 5) + ctz32 x 0 (by simp)
+    else (i <<< 6) + ctz64 x 0 (by simp)
   else 0
 termination_by a.n - i.toNat
 decreasing_by rw [toNat_succ_of_lt_size (by have := a.n_lt_size; omega)]; omega
@@ -590,8 +595,7 @@ decreasing_by rw [toNat_succ_of_lt_size (by have := a.n_lt_size; omega)]; omega
 @[expose] public def trailingZeros (a : BigNat) : USize := trailingZerosLoop a 0 (by simp)
 
 /-- The value modulo `2^64`. -/
-@[expose] public def low64 (a : BigNat) : UInt64 :=
-  (getOr0 a 0).toUInt64 ||| (getOr0 a 1).toUInt64 <<< 32
+@[expose] public def low64 (a : BigNat) : UInt64 := getOr0 a 0
 
 
 /-! ## Parsing -/
@@ -604,7 +608,7 @@ public structure DecimalState where
 @[expose] public def ofDecimalStep (st : DecimalState) (c : UInt8) : DecimalState :=
   if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then
     let chunk := st.chunk * 10 + (c - '0'.toUInt8).toUInt32
-    if st.ndig + 1 == 9 then ⟨mulAddSmall st.acc 1000000000 chunk, 0, 0⟩
+    if st.ndig + 1 == 9 then ⟨mulAddSmall st.acc 1000000000 chunk.toUInt64, 0, 0⟩
     else ⟨st.acc, chunk, st.ndig + 1⟩
   else st
 
@@ -621,24 +625,24 @@ decreasing_by
 /-- Parses the decimal digits of `s`, ignoring all other characters. -/
 @[expose] public def ofDecimal (s : String) : BigNat :=
   let st := ofDecimalLoop s.toUTF8 0 ⟨BigNat.empty, 0, 0⟩
-  mulAddSmall st.acc (pow10 st.ndig 1) st.chunk
+  mulAddSmall st.acc (pow10 st.ndig 1).toUInt64 st.chunk.toUInt64
 
 /-! ## Printing -/
 
 /--
 The base-`10^9` digits of `a`, least significant first. Each step removes at least 29 bits, so a
-budget of `2 * a.n` steps always suffices.
+budget of `3 * a.n` steps always suffices.
 -/
 @[expose] public def chunksLoop : Nat → BigNat → Array UInt32 → Array UInt32
   | 0, _, acc => acc
   | fuel + 1, a, acc =>
     if a.usize == 0 then acc else
       let p := divModSmall a 1000000000
-      chunksLoop fuel p.1 (acc.push p.2)
+      chunksLoop fuel p.1 (acc.push p.2.toUInt32)
 
 /-- The decimal representation of `a`. -/
 @[expose] public def toDecimal (a : BigNat) : String :=
-  let chunks := chunksLoop (2 * a.n) a #[]
+  let chunks := chunksLoop (3 * a.n) a #[]
   if chunks.isEmpty then "0" else
     let top := toString chunks.back!
     chunks.pop.foldr (init := top) fun c s =>

@@ -39,7 +39,7 @@ public theorem cmp_ne_lt_iff (x y : BigNat) (hx : x.IsNorm) (hy : y.IsNorm) :
     have : compare x.val y.val ≠ .lt := fun h' => Nat.not_lt.mpr h (Nat.compare_eq_lt.mp h')
     simpa using this
 
-public theorem newtonDown_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hfit : (a.n + 1) * 4 ≤ maxBytes)
+public theorem newtonDown_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hfit : (a.n + 1) * 8 ≤ maxBytes)
     (hbpos : 0 < b.val) (fuel : Nat) (q qb : BigNat) (hq : q.IsNorm) (hqb : qb.IsNorm)
     (hinv : qb.val = q.val * b.val) (hgt : a.val < qb.val) :
     (newtonDown a b fuel q qb).1.val = a.val / b.val ∧
@@ -71,7 +71,7 @@ public theorem newtonDown_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h
       (R := a.val - qb'.val) hbpos (by omega) (by omega)
     exact ⟨by rw [vq', hd], by rw [vr, hm], nq', nr⟩
 
-public theorem newtonUp_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hfit : (a.n + 3) * 4 ≤ maxBytes)
+public theorem newtonUp_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hfit : (a.n + 3) * 8 ≤ maxBytes)
     (hbpos : 0 < b.val) (fuel : Nat) (q r : BigNat) (hq : q.IsNorm) (hr : r.IsNorm)
     (hinv : q.val * b.val + r.val = a.val) :
     (newtonUp a b fuel q r).1.val = a.val / b.val ∧ (newtonUp a b fuel q r).2.val = a.val % b.val ∧
@@ -97,7 +97,7 @@ public theorem newtonUp_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hfi
     exact ⟨hd.symm, hm.symm, hq, hr⟩
 
 public theorem newtonFinish_spec (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hq : q.IsNorm)
-    (hfit : (a.n + 3) * 4 ≤ maxBytes) (hbpos : 0 < b.val) :
+    (hfit : (a.n + 3) * 8 ≤ maxBytes) (hbpos : 0 < b.val) :
     (newtonFinish a b q).1.val = a.val / b.val ∧ (newtonFinish a b q).2.val = a.val % b.val ∧
       (newtonFinish a b q).1.IsNorm ∧ (newtonFinish a b q).2.IsNorm := by
   unfold newtonFinish
@@ -117,7 +117,7 @@ public theorem newtonFinish_spec (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm
   · exact divModBasecase_spec a b ha hb (by omega)
 
 public theorem divModNewton_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (hfit : (a.n + 3) * 4 ≤ maxBytes) (hbpos : 0 < b.val) :
+    (hfit : (a.n + 3) * 8 ≤ maxBytes) (hbpos : 0 < b.val) :
     (divModNewton a b).1.val = a.val / b.val ∧ (divModNewton a b).2.val = a.val % b.val ∧
       (divModNewton a b).1.IsNorm ∧ (divModNewton a b).2.IsNorm := by
   unfold divModNewton
@@ -129,7 +129,7 @@ public theorem bitLen_eq_zero (b : BigNat) (h : b.n = 0) : bitLen b = 0 := by
   simp [this]
 
 /-- `divMod` computes quotient and remainder (with `a / 0 = 0` and `a % 0 = a`). -/
-public theorem divMod_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hfit : (a.n + 3) * 4 ≤ maxBytes) :
+public theorem divMod_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hfit : (a.n + 3) * 8 ≤ maxBytes) :
     (divMod a b).1.val = a.val / b.val ∧ (divMod a b).2.val = a.val % b.val ∧
       (divMod a b).1.IsNorm ∧ (divMod a b).2.IsNorm := by
   unfold divMod

@@ -69,10 +69,8 @@ jobs:
         with:
           # the default is to use a virtual merge commit between the PR and master: just use the PR
           ref: ${{ github.event.pull_request.head.sha }}
-          # `lake cache get` walks git history to resolve a cached ancestor revision, so on
-          # push/merge_group it needs more than the default single commit. (PRs instead get depth
-          # from the "Fetch Merge Commit" step below.)
-          fetch-depth: ${{ (matrix.lake-cache && github.event_name != 'pull_request') && 10 || 1 }}
+          # `lake cache get` walks git history to resolve a cached ancestor revision
+          fetch-depth: ${{ matrix.lake-cache && 10 || 1 }}
       - name: Install Dependencies
         run: |
           if [[ -f script/ci-install-deps.sh ]]; then
@@ -156,11 +154,6 @@ jobs:
       - name: Open Nix shell once
         run: true
         if: runner.os == 'Linux'
-      # for "Check for stage0 update" and "Download Lake Cache"
-      - name: Fetch Merge Commit
-        run: |
-          git fetch --depth=${{ matrix.lake-cache && '10' || '1' }} origin ${{ github.sha }}
-        if: github.event_name == 'pull_request'
       - name: Build libuv with TSan
         # An uninstrumented libuv closes its file descriptors behind TSan's back, so TSan reports
         # races between unrelated uses of a reused descriptor.
@@ -260,25 +253,23 @@ jobs:
           # Key every subsequent Lake invocation's cache trace the same way as the CMake-driven
           # stdlib build, using the githash the stage1 configure emitted (see `src/CMakeLists.txt`).
           echo "LEAN_GITHASH=$(cat build/stage1/lake-githash)" >> "$GITHUB_ENV"
-      - name: Check for stage0 update
-        id: check-stage0
-        # A stage0 update replaces the bootstrap compiler, which invalidates every Lake artifact
-        # (Lake does not track stage0), so there is nothing reusable in the cache to download.
-        # `github.sha` is the pushed commit (push/merge_group) or the virtual merge commit (PRs),
-        # so `github.sha^1` is the parent / PR base to diff `stage0` against in both cases.
+      - name: Download Lake Cache
         if: matrix.lake-cache
         run: |
-          sha='${{ github.sha }}'
-          if git rev-parse --verify --quiet "$sha^1" >/dev/null && ! git diff --quiet "$sha^1" "$sha" -- stage0; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+          # Lake does not track stage0, so only artifacts of revisions with the same stage0 are
+          # valid: restrict the backtracking to the leading run of such revisions.
+          stage0=$(git rev-parse HEAD:stage0)
+          n=0
+          for rev in $(git rev-list HEAD); do
+            [[ "$(git rev-parse "$rev:stage0")" == "$stage0" ]] || break
+            n=$((n + 1))
+          done
+          if (( n == 1 )); then
+            echo "stage0 changed in HEAD, so no cached revision can match"
+            exit 0
           fi
-      - name: Download Lake Cache
-        if: matrix.lake-cache && steps.check-stage0.outputs.changed != 'true'
-        run: |
           cd src
-          ../build/stage0/bin/lake cache get --repo=${{ github.repository }}
+          ../build/stage0/bin/lake cache get --repo=${{ github.repository }} --max-revs=$n
         timeout-minutes: 20 # prevent excessive hanging from network issues
         continue-on-error: true
       - name: Build Target Stage

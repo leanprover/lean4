@@ -61,14 +61,14 @@ jobs:
           # installer tarball's package database
           update: true
           # `:` means do not prefix with msystem
-          pacboy: "make: python: cmake clang ccache libuv openssl: git: zip: unzip: diffutils: binutils: tree: zstd tar:"
+          pacboy: "make: python: cmake clang ccache gmp libuv openssl: git: zip: unzip: diffutils: binutils: tree: zstd tar:"
         if: runner.os == 'Windows'
       - name: Install Brew Packages
         # without the update, the runner image's possibly outdated formula data considers its
         # preinstalled versions up to date; skip it on Intel, where Homebrew no longer builds
         # bottles, so updated formulae (and their dependency trees) would be built from source
         run: |
-          PACKAGES=(ccache tree zstd coreutils)
+          PACKAGES=(ccache tree zstd coreutils gmp)
           if [[ "$(uname -m)" == arm64 ]]; then
             brew update
             PACKAGES+=(libuv openssl@4)

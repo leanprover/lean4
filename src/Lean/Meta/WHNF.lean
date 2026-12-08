@@ -726,6 +726,34 @@ where
       | _ => unreachable!
 
 /--
+`ite`, `dite`, `cond`, `Bool.and`, and `Bool.or` are `match`-expressions in disguise. If `e` is an
+application of one of them and its condition reduces to `true` or `false`, return the selected
+argument. Otherwise, return `none`.
+-/
+private def reduceSmartUnfoldingCond? (e : Expr) : MetaM (Option Expr) := do
+  match_expr e with
+  | Bool.and x y => select x y (mkConst ``Bool.false)
+  | Bool.or x y => select x (mkConst ``Bool.true) y
+  | cond _ c x y => select c x y
+  | ite _ c h t e => select (mkDecide c h) t e
+  | dite _ c h t e =>
+    let d := mkDecide c h
+    let mkProof (declName : Name) (b : Expr) : Expr :=
+      mkApp3 (mkConst declName) c h (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) b)
+    select d (t.beta #[mkProof ``of_decide_eq_true (mkConst ``Bool.true)])
+      (e.beta #[mkProof ``of_decide_eq_false (mkConst ``Bool.false)])
+  | _ => return none
+where
+  mkDecide (c h : Expr) : Expr :=
+    mkApp2 (mkConst ``Decidable.decide) c h
+
+  select (c t e : Expr) : MetaM (Option Expr) := do
+    let c ← whnf c
+    if c.isConstOf ``Bool.true then return some t
+    else if c.isConstOf ``Bool.false then return some e
+    else return none
+
+/--
   Recall that `_sunfold` auxiliary definitions contains the markers: `markSmartUnfoldingMatch` (*) and `markSmartUnfoldingMatchAlt` (**).
   For example, consider the following definition
   ```
@@ -762,7 +790,10 @@ where
     match e with
     | .letE n t v b nondep => mapLetDecl n t (← go v) (nondep := nondep) fun x => go (b.instantiate1 x)
     | .lam .. => lambdaTelescope e fun xs b => do mkLambdaFVars xs (← go b)
-    | .app f a .. => return mkApp (← go f) (← go a)
+    | .app f a =>
+      -- Do not visit the discarded argument: a marked `match` there may be stuck.
+      if let some e ← OptionT.lift (reduceSmartUnfoldingCond? e) then go e
+      else return mkApp (← go f) (← go a)
     | .proj _ _ s => return e.updateProj! (← go s)
     | .mdata _ b  =>
       if let some m := smartUnfoldingMatch? e then

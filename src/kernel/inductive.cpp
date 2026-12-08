@@ -1373,7 +1373,7 @@ expr nat_lit_to_constructor(expr const & e) {
 expr string_lit_bytes(expr const & e) {
     lean_assert(is_string_lit(e));
     string_ref const & s = lit_value(e).get_string();
-    return mk_lit(literal(byte_array_ref(reinterpret_cast<uint8 const *>(s.data()), s.num_bytes())));
+    return mk_lit(literal(byte_array_ref(s.data(), s.num_bytes())));
 }
 
 expr byte_array_lit_data(expr const & e) {

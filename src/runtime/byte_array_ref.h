@@ -12,7 +12,7 @@ namespace lean {
 /* Wrapper for Lean `ByteArray` objects (scalar arrays of bytes) */
 class byte_array_ref : public object_ref {
 public:
-    byte_array_ref(uint8 const * data, size_t n):object_ref(lean_alloc_sarray(1, n, n)) {
+    byte_array_ref(void const * data, size_t n):object_ref(lean_alloc_sarray(1, n, n)) {
         if (n > 0) memcpy(lean_sarray_cptr(raw()), data, n);
     }
     byte_array_ref(byte_array_ref const & other):object_ref(other) {}

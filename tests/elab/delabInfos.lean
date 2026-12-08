@@ -54,3 +54,26 @@ info: ⟪1|if ⟪2|h⟫ : ⟪257|⟪4113|1⟫ = ⟪1029|0⟫⟫ then ⟪69|true�
 -/
 #guard_msgs in
 #delab_infos if h : 1 = 0 then true else false
+
+-- Test that `delabDoElems` annotates `let` and `have` binders in `do` blocks.
+/--
+info: ⟪1|do
+  let ⟪2|x⟫ ← ⟪17|some ⟪69|1⟫⟫
+  let ⟪3|y⟫ : ⟪84|Nat⟫ := ⟪85|x⟫
+  have ⟪8|z⟫ : ⟪344|Nat⟫ := ⟪345|y⟫
+  ⟪346|pure ⟪1385|z⟫⟫⟫
+1: (type := Option Nat)
+2: (type := Nat)
+3: (type := Nat)
+8: (type := Nat)
+17: (type := Option Nat)
+69: (type := Nat)
+84: (type := Type)
+85: (type := Nat)
+344: (type := Type)
+345: (type := Nat)
+346: (type := Option Nat)
+1385: (type := Nat)
+-/
+#guard_msgs in
+#delab_infos (do let x ← some 1; let y := x; have z := y; return z)

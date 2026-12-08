@@ -1,6 +1,6 @@
 module
 
-public import Lean
+public import Lean.Data.Name
 public import Verif.Init.Data.Ordering
 import all Init.Meta.Defs
 import all Lean.Data.Name

@@ -611,6 +611,7 @@ _start:
 {
 lean_object* v_res_46_; 
 v_res_46_ = l_Lean_Server_RequestError_ofException(v_e_44_);
+lean_dec_ref(v_e_44_);
 return v_res_46_;
 }
 }
@@ -1129,6 +1130,7 @@ v_a_225_ = lean_ctor_get(v___x_216_, 0);
 lean_inc(v_a_225_);
 lean_dec_ref_known(v___x_216_, 1);
 v___x_226_ = l_Lean_Server_RequestError_ofException(v_a_225_);
+lean_dec(v_a_225_);
 v_a_227_ = lean_ctor_get(v___x_226_, 0);
 v_isSharedCheck_234_ = !lean_is_exclusive(v___x_226_);
 if (v_isSharedCheck_234_ == 0)
@@ -2708,11 +2710,13 @@ v___x_917_ = 3;
 v___x_918_ = ((lean_object*)(l_Lean_Server_RequestM_withWaitFindSnapAtPos___redArg___closed__0));
 v___x_919_ = ((lean_object*)(l_Lean_Server_RequestM_withWaitFindSnapAtPos___redArg___closed__1));
 v___x_920_ = l_Nat_reprFast(v_line_913_);
+lean_dec(v_line_913_);
 v___x_921_ = lean_string_append(v___x_919_, v___x_920_);
 lean_dec_ref(v___x_920_);
 v___x_922_ = ((lean_object*)(l_Lean_Server_RequestM_withWaitFindSnapAtPos___redArg___closed__2));
 v___x_923_ = lean_string_append(v___x_921_, v___x_922_);
 v___x_924_ = l_Nat_reprFast(v_character_914_);
+lean_dec(v_character_914_);
 v___x_925_ = lean_string_append(v___x_923_, v___x_924_);
 lean_dec_ref(v___x_924_);
 v___x_926_ = ((lean_object*)(l_Lean_Server_RequestM_withWaitFindSnapAtPos___redArg___closed__3));
@@ -2845,6 +2849,7 @@ v_a_971_ = lean_ctor_get(v___x_957_, 0);
 lean_inc(v_a_971_);
 lean_dec_ref_known(v___x_957_, 1);
 v___x_972_ = l_Lean_Server_RequestError_ofException(v_a_971_);
+lean_dec(v_a_971_);
 v_a_973_ = lean_ctor_get(v___x_972_, 0);
 v_isSharedCheck_980_ = !lean_is_exclusive(v___x_972_);
 if (v_isSharedCheck_980_ == 0)
@@ -3003,6 +3008,7 @@ v_a_1020_ = lean_ctor_get(v___x_1006_, 0);
 lean_inc(v_a_1020_);
 lean_dec_ref_known(v___x_1006_, 1);
 v___x_1021_ = l_Lean_Server_RequestError_ofException(v_a_1020_);
+lean_dec(v_a_1020_);
 v_a_1022_ = lean_ctor_get(v___x_1021_, 0);
 v_isSharedCheck_1029_ = !lean_is_exclusive(v___x_1021_);
 if (v_isSharedCheck_1029_ == 0)
@@ -3161,6 +3167,7 @@ v_a_1069_ = lean_ctor_get(v___x_1055_, 0);
 lean_inc(v_a_1069_);
 lean_dec_ref_known(v___x_1055_, 1);
 v___x_1070_ = l_Lean_Server_RequestError_ofException(v_a_1069_);
+lean_dec(v_a_1069_);
 v_a_1071_ = lean_ctor_get(v___x_1070_, 0);
 v_isSharedCheck_1078_ = !lean_is_exclusive(v___x_1070_);
 if (v_isSharedCheck_1078_ == 0)

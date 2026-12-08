@@ -1015,6 +1015,7 @@ v___x_281_ = lean_nat_sub(v___x_279_, v___x_274_);
 lean_dec(v___x_274_);
 lean_dec(v___x_279_);
 v___x_282_ = l_Nat_reprFast(v___x_281_);
+lean_dec(v___x_281_);
 if (v_isShared_278_ == 0)
 {
 lean_ctor_set_tag(v___x_277_, 3);

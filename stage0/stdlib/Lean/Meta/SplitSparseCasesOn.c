@@ -5697,7 +5697,6 @@ else
 {
 lean_object* v___x_1969_; lean_object* v___x_1970_; lean_object* v___x_1971_; lean_object* v___x_1972_; lean_object* v___x_1973_; 
 v___x_1969_ = lean_obj_once(&l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1, &l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1_once, _init_l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1);
-lean_inc_ref(v_a_1963_);
 v___x_1970_ = l_Lean_Exception_toMessageData(v_a_1963_);
 v___x_1971_ = l_Lean_indentD(v___x_1970_);
 v___x_1972_ = lean_alloc_ctor(7, 2, 0);
@@ -5857,7 +5856,6 @@ else
 {
 lean_object* v___x_2014_; lean_object* v___x_2015_; lean_object* v___x_2016_; lean_object* v___x_2017_; lean_object* v___x_2018_; 
 v___x_2014_ = lean_obj_once(&l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1, &l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1_once, _init_l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1);
-lean_inc_ref(v_a_2008_);
 v___x_2015_ = l_Lean_Exception_toMessageData(v_a_2008_);
 v___x_2016_ = l_Lean_indentD(v___x_2015_);
 v___x_2017_ = lean_alloc_ctor(7, 2, 0);
@@ -6200,7 +6198,6 @@ else
 lean_object* v___x_1815_; lean_object* v___x_1816_; lean_object* v___x_1817_; lean_object* v___x_1818_; lean_object* v___x_1819_; 
 lean_del_object(v___x_1809_);
 v___x_1815_ = lean_obj_once(&l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1, &l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1_once, _init_l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1);
-lean_inc_ref(v_a_1803_);
 v___x_1816_ = l_Lean_Exception_toMessageData(v_a_1803_);
 v___x_1817_ = l_Lean_indentD(v___x_1816_);
 v___x_1818_ = lean_alloc_ctor(7, 2, 0);
@@ -6387,7 +6384,6 @@ else
 lean_object* v___x_1854_; lean_object* v___x_1855_; lean_object* v___x_1856_; lean_object* v___x_1857_; lean_object* v___x_1858_; 
 lean_del_object(v___x_1848_);
 v___x_1854_ = lean_obj_once(&l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1, &l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1_once, _init_l_Lean_Expr_withAppAux___at___00Lean_Meta_splitSparseCasesOn_spec__6___closed__1);
-lean_inc_ref(v_a_1842_);
 v___x_1855_ = l_Lean_Exception_toMessageData(v_a_1842_);
 v___x_1856_ = l_Lean_indentD(v___x_1855_);
 v___x_1857_ = lean_alloc_ctor(7, 2, 0);

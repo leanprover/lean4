@@ -2616,7 +2616,6 @@ else
 {
 lean_object* v___x_737_; lean_object* v___x_738_; lean_object* v___x_740_; 
 v___x_737_ = lean_obj_once(&l_Lean_Meta_injectionCore___lam__1___closed__9, &l_Lean_Meta_injectionCore___lam__1___closed__9_once, _init_l_Lean_Meta_injectionCore___lam__1___closed__9);
-lean_inc(v___x_733_);
 v___x_738_ = l_Nat_reprFast(v___x_733_);
 if (v_isShared_723_ == 0)
 {
@@ -4573,7 +4572,6 @@ else
 {
 lean_object* v___x_1325_; lean_object* v___x_1326_; lean_object* v___x_1327_; lean_object* v___x_1328_; lean_object* v___x_1329_; lean_object* v___x_1330_; lean_object* v___x_1331_; lean_object* v___x_1332_; lean_object* v___x_1333_; lean_object* v___x_1334_; 
 v___x_1325_ = lean_obj_once(&l_Lean_Meta_injectionIntro___closed__4, &l_Lean_Meta_injectionIntro___closed__4_once, _init_l_Lean_Meta_injectionIntro___closed__4);
-lean_inc(v_numEqs_1303_);
 v___x_1326_ = l_Nat_reprFast(v_numEqs_1303_);
 v___x_1327_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1327_, 0, v___x_1326_);

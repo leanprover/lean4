@@ -3913,6 +3913,7 @@ v___x_1279_ = lean_alloc_ctor(2, 2, 0);
 lean_ctor_set(v___x_1279_, 0, v___y_1250_);
 lean_ctor_set(v___x_1279_, 1, v___x_1278_);
 v___x_1280_ = l_Nat_reprFast(v___y_1253_);
+lean_dec(v___y_1253_);
 v___x_1281_ = lean_box(2);
 v___x_1282_ = l_Lean_Syntax_mkNumLit(v___x_1280_, v___x_1281_);
 v___x_1283_ = ((lean_object*)(l_Lean_Elab_Command_elabBinderPred___closed__29));

@@ -4730,6 +4730,7 @@ v_reusejp_1563_:
 {
 lean_object* v___x_1565_; lean_object* v___x_1566_; lean_object* v___x_1567_; lean_object* v___x_1568_; lean_object* v___x_1570_; 
 v___x_1565_ = l_Nat_reprFast(v_fst_1536_);
+lean_dec(v_fst_1536_);
 v___x_1566_ = lean_box(2);
 v___x_1567_ = l_Lean_Syntax_mkNumLit(v___x_1565_, v___x_1566_);
 v___x_1568_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_foldrMUnsafe_fold___at___00Lean_Elab_ConfigEval_ensureEvalExpr_spec__4___closed__28));
@@ -4941,6 +4942,7 @@ v_reusejp_1630_:
 {
 lean_object* v___x_1632_; lean_object* v___x_1633_; lean_object* v___x_1634_; lean_object* v___x_1635_; lean_object* v___x_1637_; 
 v___x_1632_ = l_Nat_reprFast(v_fst_1608_);
+lean_dec(v_fst_1608_);
 v___x_1633_ = lean_box(2);
 v___x_1634_ = l_Lean_Syntax_mkNumLit(v___x_1632_, v___x_1633_);
 v___x_1635_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_foldrMUnsafe_fold___at___00Lean_Elab_ConfigEval_ensureEvalExpr_spec__4___closed__28));
@@ -8981,6 +8983,7 @@ v___x_3279_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3279_, 0, v___x_3277_);
 lean_ctor_set(v___x_3279_, 1, v___x_3278_);
 v___x_3280_ = l_Lean_Exception_toMessageData(v_a_3272_);
+lean_dec(v_a_3272_);
 v___x_3281_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3281_, 0, v___x_3279_);
 lean_ctor_set(v___x_3281_, 1, v___x_3280_);

@@ -3108,6 +3108,7 @@ if (v___x_1104_ == 0)
 lean_object* v___x_1105_; lean_object* v___x_1107_; 
 lean_del_object(v___x_1101_);
 v___x_1105_ = l_Lean_Exception_toMessageData(v_a_1099_);
+lean_dec(v_a_1099_);
 if (v_isShared_1091_ == 0)
 {
 lean_ctor_set(v___x_1090_, 1, v___x_1105_);

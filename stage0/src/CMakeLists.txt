@@ -100,10 +100,6 @@ option(SAVE_INFO "SAVE_INFO" ON)
 option(MMAP "MMAP" ON)
 option(RUNTIME_STATS "RUNTIME_STATS" OFF)
 option(BSYMBOLIC "Link with -Bsymbolic to reduce call overhead in shared libraries (Linux)" ON)
-option(USE_GMP "USE_GMP" ON)
-# GMP versions before 6.3.0 contain bugs that can make Lean produce unsound results.
-# When ON, build against whatever GMP is available even if it is older than 6.3.0.
-option(FORCE_GMP "Build against the available GMP even if older than the required 6.3.0" OFF)
 option(USE_MIMALLOC "use mimalloc" ON)
 set(LEAN_MI_SECURE 0 CACHE STRING "Configure mimalloc memory safety mitigations (https://github.com/microsoft/mimalloc/blob/v2.2.7/include/mimalloc/types.h#L56-L60)")
 
@@ -290,61 +286,9 @@ elseif(MULTI_THREAD)
   set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/MT ${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
 endif()
 
-if(USE_GMP MATCHES "ON")
-  set(CMAKE_CXX_FLAGS "-D LEAN_USE_GMP ${CMAKE_CXX_FLAGS}")
-  if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
-    include_directories(${GMP_INSTALL_PREFIX}/include)
-    set(GMP_LIBRARIES "${GMP_INSTALL_PREFIX}/lib/libgmp.a")
-  else()
-    # GMP. Versions before 6.3.0 contain bugs that can make Lean produce unsound
-    # results, so require 6.3.0 unless the user opts out via FORCE_GMP.
-    if(FORCE_GMP)
-      find_package(GMP REQUIRED)
-      if(NOT GMP_VERSION OR GMP_VERSION VERSION_LESS 6.3.0)
-        if(GMP_VERSION)
-          set(_gmp_forced_version "GMP ${GMP_VERSION}")
-        else()
-          set(_gmp_forced_version "a GMP whose version could not be determined")
-        endif()
-        message(WARNING
-          "FORCE_GMP is set: building against ${_gmp_forced_version}, which does not meet the "
-          "required GMP 6.3.0. Versions before 6.3.0 contain bugs that can cause Lean to produce "
-          "UNSOUND (i.e., INCORRECT) results in corner cases. Independent kernels that do not depend "
-          "on GMP will catch the unsoundness. Build only if you understand the risk.")
-      endif()
-    else()
-      find_package(GMP 6.3.0)
-      # An undetermined version is conservatively treated as too old;
-      # find_package would otherwise accept it since VERSION_VAR is empty.
-      if(NOT GMP_FOUND OR NOT GMP_VERSION)
-        if(NOT GMP_INCLUDE_DIR)
-          set(_gmp_detail "no GMP was found")
-        elseif(GMP_VERSION)
-          set(_gmp_detail "found GMP ${GMP_VERSION}")
-        elseif(NOT PKG_CONFIG_FOUND)
-          set(_gmp_detail "found a GMP, but no pkg-config to read its version with")
-        else()
-          set(_gmp_detail "found a GMP, but no `gmp.pc` reporting its version")
-        endif()
-        message(FATAL_ERROR
-          "Lean requires GMP 6.3.0 or newer (${_gmp_detail}). "
-          "GMP versions before 6.3.0 contain bugs that can cause Lean to produce UNSOUND "
-          "(i.e., INCORRECT) results in corner cases. Independent kernels that do not depend on GMP "
-          "will catch the unsoundness.\n"
-          "Choose one of:\n"
-          "  * Install GMP >= 6.3.0, then reconfigure; or\n"
-          "  * -DUSE_GMP=OFF   use Lean's built-in bignum implementation (safest; some performance cost); or\n"
-          "  * -DFORCE_GMP=ON  build against the GMP that is present anyway (NOT recommended: Lean may produce unsound results).")
-      endif()
-    endif()
-    include_directories(${GMP_INCLUDE_DIR})
-  endif()
-  if(NOT LEAN_STANDALONE)
-    string(APPEND LEAN_EXTRA_LINKER_FLAGS " ${GMP_LIBRARIES}")
-  endif()
-endif()
-
 # LibUV
+set(LIBUV_LIB "" CACHE FILEPATH "Path to a libuv library to link instead of the one found by pkg-config")
+set(LIBUV_INCLUDE_DIR "" CACHE PATH "Directory containing uv.h for LIBUV_LIB")
 if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   # Only on WebAssembly we compile LibUV ourselves
   set(LIBUV_EMSCRIPTEN_FLAGS "${EMSCRIPTEN_SETTINGS}")
@@ -398,6 +342,9 @@ index 5e8e0166..f3b29134 100644
   )
   set(LIBUV_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/libuv/src/libuv/include")
   set(LIBUV_LDFLAGS "${CMAKE_BINARY_DIR}/libuv/src/libuv/libuv.a")
+elseif(LIBUV_LIB)
+  set(LIBUV_INCLUDE_DIRS "${LIBUV_INCLUDE_DIR}")
+  set(LIBUV_LDFLAGS "${LIBUV_LIB}")
 else()
   find_package(LibUV 1.0.0 REQUIRED)
 endif()
@@ -1094,7 +1041,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG afdc393f31f494fdfe86f76ae53f98097224e4f3
+    GIT_TAG e93680820f518c341ef632aa456bd66fe421c8fc
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON
@@ -1132,7 +1079,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG 9447ffce8733b8171bb23d81bedc84c962f64214
+    GIT_TAG a2c1972733ddc4cd44365a83c7c2b2995e9c4a69
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked
@@ -1258,7 +1205,7 @@ add_custom_target(
   lean-headers
   COMMAND
     ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/include/lean/lean.h"
-    "${CMAKE_SOURCE_DIR}/include/lean/lean_gmp.h" "${CMAKE_SOURCE_DIR}/include/lean/lean_libuv.h"
+    "${CMAKE_SOURCE_DIR}/include/lean/lean_libuv.h"
     "${CMAKE_BINARY_DIR}/include/lean"
 )
 

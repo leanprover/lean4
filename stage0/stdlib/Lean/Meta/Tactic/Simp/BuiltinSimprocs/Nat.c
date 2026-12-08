@@ -6017,7 +6017,6 @@ v_resetjp_1587_:
 {
 uint8_t v_warnExponents_1590_; lean_object* v___x_1591_; 
 v_warnExponents_1590_ = lean_ctor_get_uint8(v_config_1585_, sizeof(void*)*3 + 25);
-lean_inc(v_val_1586_);
 v___x_1591_ = l_Lean_checkExponent(v_val_1586_, v_warnExponents_1590_, v_a_1551_, v_a_1552_);
 if (lean_obj_tag(v___x_1591_) == 0)
 {
@@ -6599,7 +6598,6 @@ else
 lean_object* v_config_1773_; uint8_t v_warnExponents_1774_; lean_object* v___x_1775_; 
 v_config_1773_ = lean_ctor_get(v_a_1720_, 0);
 v_warnExponents_1774_ = lean_ctor_get_uint8(v_config_1773_, sizeof(void*)*3 + 25);
-lean_inc(v_val_1752_);
 v___x_1775_ = l_Lean_checkExponent(v_val_1752_, v_warnExponents_1774_, v_a_1723_, v_a_1724_);
 if (lean_obj_tag(v___x_1775_) == 0)
 {
@@ -8415,7 +8413,6 @@ v_resetjp_2359_:
 {
 uint8_t v_warnExponents_2362_; lean_object* v___x_2363_; 
 v_warnExponents_2362_ = lean_ctor_get_uint8(v_config_2357_, sizeof(void*)*3 + 25);
-lean_inc(v_val_2358_);
 v___x_2363_ = l_Lean_checkShiftLeft(v_val_2351_, v_val_2358_, v_warnExponents_2362_, v_a_2323_, v_a_2324_);
 if (lean_obj_tag(v___x_2363_) == 0)
 {

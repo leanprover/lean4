@@ -225,6 +225,8 @@ _start:
 lean_object* v_res_83_; 
 v_res_83_ = l_mkPanicMessage(v_modName_79_, v_line_80_, v_col_81_, v_msg_82_);
 lean_dec_ref(v_msg_82_);
+lean_dec(v_col_81_);
+lean_dec(v_line_80_);
 lean_dec_ref(v_modName_79_);
 return v_res_83_;
 }
@@ -244,6 +246,8 @@ _start:
 lean_object* v_res_96_; 
 v_res_96_ = l_panicWithPos___redArg(v_inst_91_, v_modName_92_, v_line_93_, v_col_94_, v_msg_95_);
 lean_dec_ref(v_msg_95_);
+lean_dec(v_col_94_);
+lean_dec(v_line_93_);
 lean_dec_ref(v_modName_92_);
 lean_dec(v_inst_91_);
 return v_res_96_;
@@ -264,6 +268,8 @@ _start:
 lean_object* v_res_111_; 
 v_res_111_ = l_panicWithPos(v_00_u03b1_105_, v_inst_106_, v_modName_107_, v_line_108_, v_col_109_, v_msg_110_);
 lean_dec_ref(v_msg_110_);
+lean_dec(v_col_109_);
+lean_dec(v_line_108_);
 lean_dec_ref(v_modName_107_);
 lean_dec(v_inst_106_);
 return v_res_111_;
@@ -299,6 +305,8 @@ _start:
 lean_object* v_res_138_; 
 v_res_138_ = l_mkPanicMessageWithDecl(v_modName_133_, v_declName_134_, v_line_135_, v_col_136_, v_msg_137_);
 lean_dec_ref(v_msg_137_);
+lean_dec(v_col_136_);
+lean_dec(v_line_135_);
 lean_dec_ref(v_declName_134_);
 lean_dec_ref(v_modName_133_);
 return v_res_138_;
@@ -319,6 +327,8 @@ _start:
 lean_object* v_res_153_; 
 v_res_153_ = l_panicWithPosWithDecl___redArg(v_inst_147_, v_modName_148_, v_declName_149_, v_line_150_, v_col_151_, v_msg_152_);
 lean_dec_ref(v_msg_152_);
+lean_dec(v_col_151_);
+lean_dec(v_line_150_);
 lean_dec_ref(v_declName_149_);
 lean_dec_ref(v_modName_148_);
 lean_dec(v_inst_147_);
@@ -340,6 +350,8 @@ _start:
 lean_object* v_res_170_; 
 v_res_170_ = l_panicWithPosWithDecl(v_00_u03b1_163_, v_inst_164_, v_modName_165_, v_declName_166_, v_line_167_, v_col_168_, v_msg_169_);
 lean_dec_ref(v_msg_169_);
+lean_dec(v_col_168_);
+lean_dec(v_line_167_);
 lean_dec_ref(v_declName_166_);
 lean_dec_ref(v_modName_165_);
 lean_dec(v_inst_164_);

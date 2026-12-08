@@ -289,6 +289,7 @@ v___jp_78_:
 lean_object* v___x_80_; lean_object* v___x_81_; lean_object* v___x_83_; 
 v___x_80_ = ((lean_object*)(l_Lean_Doc_instReprDeferredCheckSite_repr___closed__7));
 v___x_81_ = l_Nat_reprFast(v_n_74_);
+lean_dec(v_n_74_);
 if (v_isShared_77_ == 0)
 {
 lean_ctor_set_tag(v___x_76_, 3);

@@ -1369,6 +1369,7 @@ lean_dec(v_a_375_);
 lean_dec_ref(v_a_374_);
 lean_dec(v_a_373_);
 lean_dec_ref(v_a_372_);
+lean_dec_ref(v_ex_371_);
 return v_res_377_;
 }
 }
@@ -1389,6 +1390,7 @@ lean_dec(v_a_393_);
 lean_dec_ref(v_a_392_);
 lean_dec(v_a_391_);
 lean_dec_ref(v_a_390_);
+lean_dec_ref(v_ex_389_);
 return v_res_395_;
 }
 }

@@ -2111,7 +2111,6 @@ v_a_662_ = lean_ctor_get(v___x_661_, 0);
 lean_inc(v_a_662_);
 lean_dec_ref_known(v___x_661_, 1);
 v___x_663_ = lean_obj_once(&l_Lean_Meta_Grind_AC_internalize___closed__8, &l_Lean_Meta_Grind_AC_internalize___closed__8_once, _init_l_Lean_Meta_Grind_AC_internalize___closed__8);
-lean_inc(v_val_632_);
 v___x_664_ = l_Nat_reprFast(v_val_632_);
 if (v_isShared_653_ == 0)
 {

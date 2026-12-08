@@ -210,6 +210,7 @@ v_resetjp_37_:
 {
 lean_object* v___x_40_; lean_object* v___x_41_; lean_object* v___x_42_; lean_object* v___x_44_; 
 v___x_40_ = l_Nat_reprFast(v_s1_35_);
+lean_dec(v_s1_35_);
 v___x_41_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_41_, 0, v___x_40_);
 v___x_42_ = ((lean_object*)(l_instReprStdGen___lam__0___closed__2));
@@ -234,6 +235,7 @@ v_reusejp_43_:
 {
 lean_object* v___x_45_; lean_object* v___x_46_; lean_object* v___x_47_; lean_object* v___x_48_; lean_object* v___x_49_; lean_object* v___x_50_; lean_object* v___x_51_; lean_object* v___x_52_; lean_object* v___x_53_; uint8_t v___x_54_; lean_object* v___x_55_; 
 v___x_45_ = l_Nat_reprFast(v_s2_36_);
+lean_dec(v_s2_36_);
 v___x_46_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_46_, 0, v___x_45_);
 v___x_47_ = lean_alloc_ctor(5, 2, 0);

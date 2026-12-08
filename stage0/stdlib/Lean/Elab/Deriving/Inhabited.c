@@ -12430,6 +12430,7 @@ else
 lean_object* v___x_4547_; lean_object* v___x_4548_; lean_object* v___x_4549_; lean_object* v___x_4550_; 
 v___x_4547_ = lean_obj_once(&l___private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_mkInstanceCmd_x3f___lam__1___closed__11, &l___private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_mkInstanceCmd_x3f___lam__1___closed__11_once, _init_l___private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_mkInstanceCmd_x3f___lam__1___closed__11);
 v___x_4548_ = l_Lean_Exception_toMessageData(v_a_4537_);
+lean_dec(v_a_4537_);
 v___x_4549_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_4549_, 0, v___x_4547_);
 lean_ctor_set(v___x_4549_, 1, v___x_4548_);

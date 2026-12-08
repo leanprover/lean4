@@ -17,7 +17,7 @@ lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, 
 lean_object* l_List_reverse___redArg(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_decodeNameLit(lean_object*);
-lean_object* l_panic___at___00__private_Lean_Meta_Tactic_Grind_Order_Proof_0__Lean_Meta_Grind_Order_mkPropagateEqFalseProofCore_spec__0(lean_object*);
+lean_object* l_panic___at___00__private_Lean_Elab_Deriving_Meta_Util_0__Lean_Meta_Deriving_tryApplyCanonicalInstance_spec__4(lean_object*);
 lean_object* l_Lean_findSysroot(lean_object*);
 lean_object* l_Lean_initSearchPath(lean_object*, lean_object*);
 lean_object* lean_string_utf8_byte_size(lean_object*);
@@ -304,7 +304,7 @@ if (lean_obj_tag(v___x_73_) == 0)
 {
 lean_object* v___x_74_; lean_object* v___x_75_; 
 v___x_74_ = lean_obj_once(&l_List_mapTR_loop___at___00main_spec__3___closed__4, &l_List_mapTR_loop___at___00main_spec__3___closed__4_once, _init_l_List_mapTR_loop___at___00main_spec__3___closed__4);
-v___x_75_ = l_panic___at___00__private_Lean_Meta_Tactic_Grind_Order_Proof_0__Lean_Meta_Grind_Order_mkPropagateEqFalseProofCore_spec__0(v___x_74_);
+v___x_75_ = l_panic___at___00__private_Lean_Elab_Deriving_Meta_Util_0__Lean_Meta_Deriving_tryApplyCanonicalInstance_spec__4(v___x_74_);
 v___y_66_ = v___x_75_;
 goto v___jp_65_;
 }
@@ -451,7 +451,7 @@ if (lean_obj_tag(v___x_115_) == 0)
 {
 lean_object* v___x_116_; lean_object* v___x_117_; 
 v___x_116_ = lean_obj_once(&l_List_mapTR_loop___at___00main_spec__3___closed__4, &l_List_mapTR_loop___at___00main_spec__3___closed__4_once, _init_l_List_mapTR_loop___at___00main_spec__3___closed__4);
-v___x_117_ = l_panic___at___00__private_Lean_Meta_Tactic_Grind_Order_Proof_0__Lean_Meta_Grind_Order_mkPropagateEqFalseProofCore_spec__0(v___x_116_);
+v___x_117_ = l_panic___at___00__private_Lean_Elab_Deriving_Meta_Util_0__Lean_Meta_Deriving_tryApplyCanonicalInstance_spec__4(v___x_116_);
 v___y_106_ = v___x_117_;
 goto v___jp_105_;
 }

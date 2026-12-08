@@ -7954,6 +7954,7 @@ v_reusejp_3349_:
 {
 lean_object* v___x_3351_; lean_object* v___x_3352_; lean_object* v___x_3353_; lean_object* v___x_3354_; lean_object* v___x_3355_; lean_object* v___x_3356_; lean_object* v___x_3357_; lean_object* v___x_3358_; lean_object* v___x_3359_; lean_object* v___x_3360_; lean_object* v___x_3361_; 
 v___x_3351_ = l_Nat_reprFast(v___x_3323_);
+lean_dec(v___x_3323_);
 v___x_3352_ = lean_box(2);
 v___x_3353_ = l_Lean_Syntax_mkNumLit(v___x_3351_, v___x_3352_);
 v___x_3354_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Elab_Deriving_FromToJson_mkToJsonBodyForStruct_spec__0___redArg___closed__43));
@@ -8047,6 +8048,7 @@ v_reusejp_3384_:
 {
 lean_object* v___x_3386_; lean_object* v___x_3387_; lean_object* v___x_3388_; lean_object* v___x_3389_; lean_object* v___x_3390_; lean_object* v___x_3391_; lean_object* v___x_3392_; lean_object* v___x_3393_; lean_object* v___x_3394_; lean_object* v___x_3395_; lean_object* v___x_3396_; 
 v___x_3386_ = l_Nat_reprFast(v___x_3323_);
+lean_dec(v___x_3323_);
 v___x_3387_ = lean_box(2);
 v___x_3388_ = l_Lean_Syntax_mkNumLit(v___x_3386_, v___x_3387_);
 v___x_3389_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Elab_Deriving_FromToJson_mkToJsonBodyForStruct_spec__0___redArg___closed__43));
@@ -8339,7 +8341,6 @@ lean_ctor_set(v___x_3557_, 3, v___x_3556_);
 v___x_3558_ = lean_box(2);
 lean_inc_ref(v___x_3485_);
 v___x_3559_ = l_Lean_Syntax_mkStrLit(v___x_3485_, v___x_3558_);
-lean_inc(v_numFields_3486_);
 v___x_3560_ = l_Nat_reprFast(v_numFields_3486_);
 v___x_3561_ = l_Lean_Syntax_mkNumLit(v___x_3560_, v___x_3558_);
 v___x_3562_ = l_Lean_Syntax_node4(v___x_3530_, v___x_3552_, v___x_3557_, v___x_3559_, v___x_3561_, v_userNamesOpt_3523_);

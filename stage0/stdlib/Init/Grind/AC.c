@@ -276,6 +276,7 @@ v___jp_66_:
 lean_object* v___x_68_; lean_object* v___x_69_; lean_object* v___x_71_; 
 v___x_68_ = ((lean_object*)(l_Lean_Grind_AC_instReprExpr_repr___closed__2));
 v___x_69_ = l_Nat_reprFast(v_x_62_);
+lean_dec(v_x_62_);
 if (v_isShared_65_ == 0)
 {
 lean_ctor_set_tag(v___x_64_, 3);
@@ -607,6 +608,7 @@ v___jp_193_:
 lean_object* v___x_195_; lean_object* v___x_196_; lean_object* v___x_198_; 
 v___x_195_ = ((lean_object*)(l_Lean_Grind_AC_instReprSeq_repr___closed__2));
 v___x_196_ = l_Nat_reprFast(v_x_189_);
+lean_dec(v_x_189_);
 if (v_isShared_192_ == 0)
 {
 lean_ctor_set_tag(v___x_191_, 3);
@@ -688,6 +690,7 @@ lean_object* v___x_218_; lean_object* v___x_219_; lean_object* v___x_220_; lean_
 v___x_218_ = lean_box(1);
 v___x_219_ = ((lean_object*)(l_Lean_Grind_AC_instReprSeq_repr___closed__5));
 v___x_220_ = l_Nat_reprFast(v_x_210_);
+lean_dec(v_x_210_);
 v___x_221_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_221_, 0, v___x_220_);
 if (v_isShared_214_ == 0)

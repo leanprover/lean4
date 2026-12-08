@@ -3733,7 +3733,6 @@ goto v___jp_1032_;
 else
 {
 lean_object* v___x_1060_; 
-lean_inc(v_val_1028_);
 v___x_1060_ = l_Lean_checkShiftLeft(v_snd_1022_, v_val_1028_, v___x_1001_, v___y_1012_, v___y_1013_);
 if (lean_obj_tag(v___x_1060_) == 0)
 {
@@ -11769,7 +11768,6 @@ goto v_resetjp_3657_;
 v_resetjp_3657_:
 {
 lean_object* v___x_3660_; 
-lean_inc(v_val_3656_);
 v___x_3660_ = l_Lean_checkShiftLeft(v_snd_3650_, v_val_3656_, v___x_3629_, v___y_3640_, v___y_3641_);
 if (lean_obj_tag(v___x_3660_) == 0)
 {
@@ -14223,7 +14221,6 @@ goto v___jp_4353_;
 else
 {
 lean_object* v___x_4390_; 
-lean_inc(v_i_4383_);
 v___x_4390_ = l_Lean_checkShiftLeft(v_snd_4352_, v_i_4383_, v___x_4328_, v___y_4388_, v___y_4389_);
 if (lean_obj_tag(v___x_4390_) == 0)
 {
@@ -14729,7 +14726,6 @@ return v___x_4614_;
 v___jp_4538_:
 {
 lean_object* v___x_4546_; 
-lean_inc(v_i_4539_);
 v___x_4546_ = l_Lean_checkShiftLeft(v_snd_4537_, v_i_4539_, v___x_4513_, v___y_4544_, v___y_4545_);
 if (lean_obj_tag(v___x_4546_) == 0)
 {

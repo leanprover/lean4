@@ -4287,6 +4287,7 @@ v_resetjp_1535_:
 lean_object* v___x_1538_; lean_object* v___x_1539_; lean_object* v___x_1541_; 
 v___x_1538_ = lean_obj_once(&l_Lean_Elab_Tactic_Conv_evalPattern___lam__6___closed__10, &l_Lean_Elab_Tactic_Conv_evalPattern___lam__6___closed__10_once, _init_l_Lean_Elab_Tactic_Conv_evalPattern___lam__6___closed__10);
 v___x_1539_ = l_Nat_reprFast(v_idx_1526_);
+lean_dec(v_idx_1526_);
 if (v_isShared_1533_ == 0)
 {
 lean_ctor_set_tag(v___x_1532_, 3);
@@ -4350,6 +4351,7 @@ lean_object* v___x_1548_; lean_object* v___x_1549_; lean_object* v___x_1550_; le
 v___x_1548_ = lean_nat_add(v_fst_1534_, v___x_1463_);
 lean_dec(v_fst_1534_);
 v___x_1549_ = l_Nat_reprFast(v___x_1548_);
+lean_dec(v___x_1548_);
 v___x_1550_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1550_, 0, v___x_1549_);
 v___x_1551_ = l_Lean_MessageData_ofFormat(v___x_1550_);

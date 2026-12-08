@@ -1148,6 +1148,7 @@ lean_object* v___x_285_; lean_object* v___x_286_; lean_object* v___x_287_; lean_
 v___x_285_ = l_List_lengthTR___redArg(v___x_280_);
 lean_dec(v___x_280_);
 v___x_286_ = l_Nat_reprFast(v___x_285_);
+lean_dec(v___x_285_);
 v___x_287_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_287_, 0, v___x_286_);
 v___x_288_ = lean_alloc_ctor(5, 2, 0);

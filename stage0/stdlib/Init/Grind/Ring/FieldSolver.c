@@ -316,6 +316,7 @@ v___x_93_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_93_, 0, v___x_92_);
 lean_ctor_set(v___x_93_, 1, v___x_77_);
 v___x_94_ = l_Nat_reprFast(v_den_73_);
+lean_dec(v_den_73_);
 v___x_95_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_95_, 0, v___x_94_);
 v___x_96_ = lean_alloc_ctor(4, 2, 0);

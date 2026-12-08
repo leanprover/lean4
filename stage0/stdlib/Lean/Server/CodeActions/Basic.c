@@ -6876,7 +6876,6 @@ else
 lean_object* v_a_2423_; lean_object* v___x_2425_; uint8_t v_isShared_2426_; uint8_t v_isSharedCheck_2430_; 
 lean_dec_ref(v_snap_2363_);
 lean_dec_ref(v_param_2361_);
-lean_dec(v_providerResultIndex_2360_);
 lean_dec_ref(v_params_2359_);
 v_a_2423_ = lean_ctor_get(v___x_2421_, 0);
 v_isSharedCheck_2430_ = !lean_is_exclusive(v___x_2421_);
@@ -6992,7 +6991,6 @@ else
 {
 lean_object* v___x_2384_; lean_object* v_lazy_x3f_2385_; 
 v___x_2384_ = lean_array_fget(v_a_2369_, v_providerResultIndex_2360_);
-lean_dec(v_providerResultIndex_2360_);
 lean_dec(v_a_2369_);
 v_lazy_x3f_2385_ = lean_ctor_get(v___x_2384_, 1);
 lean_inc(v_lazy_x3f_2385_);
@@ -7121,7 +7119,6 @@ else
 {
 lean_object* v_a_2409_; lean_object* v___x_2411_; uint8_t v_isShared_2412_; uint8_t v_isSharedCheck_2416_; 
 lean_dec_ref(v_param_2361_);
-lean_dec(v_providerResultIndex_2360_);
 v_a_2409_ = lean_ctor_get(v___x_2368_, 0);
 v_isSharedCheck_2416_ = !lean_is_exclusive(v___x_2368_);
 if (v_isSharedCheck_2416_ == 0)
@@ -7169,6 +7166,7 @@ _start:
 lean_object* v_res_2439_; 
 v_res_2439_ = l_Lean_Server_handleCodeActionResolve___lam__0(v_params_2432_, v_providerResultIndex_2433_, v_param_2434_, v_providerName_2435_, v_snap_2436_, v___y_2437_);
 lean_dec_ref(v___y_2437_);
+lean_dec(v_providerResultIndex_2433_);
 return v_res_2439_;
 }
 }

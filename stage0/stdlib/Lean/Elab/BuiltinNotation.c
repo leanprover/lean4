@@ -7710,7 +7710,6 @@ v___x_1952_ = lean_obj_once(&l_Lean_Elab_Term_elabAnonymousCtor___closed__24, &l
 v___x_1953_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1953_, 0, v___x_1951_);
 lean_ctor_set(v___x_1953_, 1, v___x_1952_);
-lean_inc(v___y_1939_);
 v___x_1954_ = l_Nat_reprFast(v___y_1939_);
 v___x_1955_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1955_, 0, v___x_1954_);
@@ -7868,7 +7867,6 @@ if (v___x_2000_ == 0)
 {
 lean_object* v___x_2001_; lean_object* v___x_2002_; lean_object* v___x_2003_; lean_object* v___x_2004_; lean_object* v___x_2005_; 
 v___x_2001_ = ((lean_object*)(l_Lean_Elab_Term_elabAnonymousCtor___closed__29));
-lean_inc(v___y_1992_);
 v___x_2002_ = l_Nat_reprFast(v___y_1992_);
 v___x_2003_ = lean_string_append(v___x_2001_, v___x_2002_);
 lean_dec_ref(v___x_2002_);
@@ -11288,8 +11286,10 @@ v___x_4013_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(
 v___x_4014_ = lean_box(2);
 v___x_4015_ = l_Lean_Syntax_mkStrLit(v___x_4013_, v___x_4014_);
 v___x_4016_ = l_Nat_reprFast(v_line_4002_);
+lean_dec(v_line_4002_);
 v___x_4017_ = l_Lean_Syntax_mkNumLit(v___x_4016_, v___x_4014_);
 v___x_4018_ = l_Nat_reprFast(v_column_4003_);
+lean_dec(v_column_4003_);
 v___x_4019_ = l_Lean_Syntax_mkNumLit(v___x_4018_, v___x_4014_);
 v___x_4020_ = l_Lean_Syntax_node4(v___x_4007_, v___x_4011_, v___x_4015_, v___x_4017_, v___x_4019_, v___x_3990_);
 v___x_4021_ = l_Lean_Syntax_node2(v___x_4007_, v___x_4008_, v___x_4010_, v___x_4020_);
@@ -11341,8 +11341,10 @@ v___x_4041_ = ((lean_object*)(l_Lean_Elab_Term_elabAnonymousCtor___closed__8));
 v___x_4042_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_val_4023_, v___x_3975_);
 v___x_4043_ = l_Lean_Syntax_mkStrLit(v___x_4042_, v___x_4034_);
 v___x_4044_ = l_Nat_reprFast(v_line_4028_);
+lean_dec(v_line_4028_);
 v___x_4045_ = l_Lean_Syntax_mkNumLit(v___x_4044_, v___x_4034_);
 v___x_4046_ = l_Nat_reprFast(v_column_4029_);
+lean_dec(v_column_4029_);
 v___x_4047_ = l_Lean_Syntax_mkNumLit(v___x_4046_, v___x_4034_);
 v___x_4048_ = l_Lean_Syntax_node5(v___x_4037_, v___x_4041_, v___x_4035_, v___x_4043_, v___x_4045_, v___x_4047_, v___x_3990_);
 v___x_4049_ = l_Lean_Syntax_node2(v___x_4037_, v___x_4038_, v___x_4040_, v___x_4048_);
@@ -13590,6 +13592,7 @@ v___x_5299_ = lean_array_get_size(v_a_5210_);
 v___x_5300_ = lean_unsigned_to_nat(1u);
 v___x_5301_ = lean_nat_add(v___x_5299_, v___x_5300_);
 v___x_5302_ = l_Nat_reprFast(v___x_5301_);
+lean_dec(v___x_5301_);
 v___x_5303_ = lean_string_append(v___x_5298_, v___x_5302_);
 lean_dec_ref(v___x_5302_);
 v___x_5304_ = l___private_Lean_Elab_BuiltinNotation_0__Lean_Elab_Term_expandCDot_x3f_mkVarFrom(v_stx_5209_, v___x_5303_, v_a_5211_, v_a_5212_);

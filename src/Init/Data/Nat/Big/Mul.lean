@@ -24,19 +24,19 @@ open BigNat
 /-! ## Multiplication -/
 
 /-- `c[j..] += a * v`, writing the final carry to `c[j + la]`. -/
-@[expose] public def mulInner (a : BigNat) (la j : USize) (hla : la.toNat = a.n) (v : UInt64) (i : USize) (k : UInt64)
+@[expose] public def mulInner (a : BigNat) (la j : USize) (hla : la.toNat = a.n) (v : UInt32) (i : USize) (k : UInt32)
     (c : BigNat) (hc : j.toNat + la.toNat < c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
     have hij : (i + j).toNat = i.toNat + j.toNat := toNat_add_of_lt_size (by
       have := c.n_lt_size; omega)
-    let t := (a.get i (by omega)).toUInt64 * v + (c.get (i + j) (by omega)).toUInt64 + k
-    mulInner a la j hla v (i+1) (t >>> 32) (c.set (i + j) (by omega) t.toUInt32) (by simp; omega)
+    let p := mulAdd (a.get i (by omega)) v (c.get (i + j) (by omega)) k
+    mulInner a la j hla v (i+1) p.2 (c.set (i + j) (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
   else
     have hjl : (j + la).toNat = j.toNat + la.toNat := toNat_add_of_lt_size (by
       have := c.n_lt_size; omega)
-    c.set (j + la) (by omega) k.toUInt32
+    c.set (j + la) (by omega) k
 termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
@@ -52,7 +52,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
     have hj' := USize.lt_iff_toNat_lt.mp h
     let v := b.get j (by omega)
     mulOuter a b la lb (j+1) hla hlb
-      (if v == 0 then c else mulInner a la j hla v.toUInt64 0 0 c (by omega) (by simp))
+      (if v == 0 then c else mulInner a la j hla v 0 0 c (by omega) (by simp))
       (by split <;> simp_all [n_mulInner]) (by rw [toNat_succ_of_lt h]; omega)
   else c
 termination_by lb.toNat - j.toNat

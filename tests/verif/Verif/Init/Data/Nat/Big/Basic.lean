@@ -592,8 +592,33 @@ public theorem mul_step (x v d k : Nat) (hx : x < 2 ^ 32) (hv : v < 2 ^ 32) (hd 
   have : (2 : Nat) ^ 32 = 4294967296 := rfl
   omega
 
-public theorem mulInner_spec (a : BigNat) (la j : USize) (hla) (v : UInt64) (hv : v.toNat < 2 ^ 32) (i : USize)
-    (k : UInt64) (c : BigNat) (hc) (hi) (hk : k.toNat < 2 ^ 32) (c₀ : BigNat) (T : Nat)
+public theorem toNat_mulAdd_fst (a b c k : UInt32) :
+    (mulAdd a b c k).1.toNat = (a.toNat * b.toNat + c.toNat + k.toNat) % 2 ^ 32 := by
+  have hb := mul_step a.toNat b.toNat c.toNat k.toNat a.toNat_lt b.toNat_lt c.toNat_lt k.toNat_lt
+  have := c.toNat_lt; have := k.toNat_lt
+  show (a.toUInt64 * b.toUInt64 + c.toUInt64 + k.toUInt64).toUInt32.toNat = _
+  simp only [UInt64.toNat_toUInt32, UInt64.toNat_add, UInt64.toNat_mul, UInt32.toNat_toUInt64]
+  generalize a.toNat * b.toNat = P at *
+  have : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
+  have : (2 : Nat) ^ 32 = 4294967296 := rfl
+  omega
+
+public theorem toNat_mulAdd_snd (a b c k : UInt32) :
+    (mulAdd a b c k).2.toNat = (a.toNat * b.toNat + c.toNat + k.toNat) / 2 ^ 32 := by
+  have hb := mul_step a.toNat b.toNat c.toNat k.toNat a.toNat_lt b.toNat_lt c.toNat_lt k.toNat_lt
+  have := c.toNat_lt; have := k.toNat_lt
+  show ((a.toUInt64 * b.toUInt64 + c.toUInt64 + k.toUInt64) >>> 32).toUInt32.toNat = _
+  simp only [UInt64.toNat_toUInt32, UInt64.toNat_shiftRight, UInt64.toNat_add, UInt64.toNat_mul,
+    UInt32.toNat_toUInt64, Nat.shiftRight_eq_div_pow]
+  have : (32 : UInt64).toNat % 64 = 32 := rfl
+  simp only [this]
+  generalize a.toNat * b.toNat = P at *
+  have : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
+  have : (2 : Nat) ^ 32 = 4294967296 := rfl
+  omega
+
+public theorem mulInner_spec (a : BigNat) (la j : USize) (hla) (v : UInt32) (hv : v.toNat < 2 ^ 32) (i : USize)
+    (k : UInt32) (c : BigNat) (hc) (hi) (hk : k.toNat < 2 ^ 32) (c₀ : BigNat) (T : Nat)
     (hT : T = j.toNat + la.toNat + 1)
     (hz : c₀.digit (j.toNat + la.toNat) = 0)
     (hsame : ∀ p, j.toNat + i.toNat ≤ p → c.digit p = c₀.digit p)
@@ -602,20 +627,18 @@ public theorem mulInner_spec (a : BigNat) (la j : USize) (hla) (v : UInt64) (hv 
     (mulInner a la j hla v i k c hc hi).valUpTo T =
       c₀.valUpTo T + a.val * v.toNat * 2 ^ (32 * j.toNat) := by
   fun_induction mulInner a la j hla v i k c hc hi with
-  | case1 i k c hc hi h hi' hij t ih =>
+  | case1 i k c hc hi h hi' hij p ih =>
     have hga : (a.get i (by omega)).toNat = a.digit i.toNat := BigNat.get_toNat _ _ _
     have hgc : (c.get (i + j) (by omega)).toNat = c.digit (i.toNat + j.toNat) := by
       rw [BigNat.get_toNat, hij]
     have hx := a.digit_lt i.toNat
     have hd := c.digit_lt (i.toNat + j.toNat)
     have hb := mul_step _ _ _ _ hx hv hd hk
-    have ht : t.toNat = a.digit i.toNat * v.toNat + c.digit (i.toNat + j.toNat) + k.toNat := by
-      simp only [t, UInt64.toNat_add, UInt64.toNat_mul, UInt32.toNat_toUInt64, hga, hgc]
-      rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hcarry : (t >>> 32).toNat = t.toNat / 2 ^ 32 := by
-      simp [UInt64.toNat_shiftRight, Nat.shiftRight_eq_div_pow]
-    have hst : t.toUInt32.toNat = t.toNat % 2 ^ 32 := by simp
-    have hset := c.valUpTo_set' (i + j) (by omega) t.toUInt32 T _ hij (by omega)
+    have hcarry : p.2.toNat = (a.digit i.toNat * v.toNat + c.digit (i.toNat + j.toNat) + k.toNat) / 2 ^ 32 := by
+      simp only [p, toNat_mulAdd_snd, hga, hgc]
+    have hst : p.1.toNat = (a.digit i.toNat * v.toNat + c.digit (i.toNat + j.toNat) + k.toNat) % 2 ^ 32 := by
+      simp only [p, toNat_mulAdd_fst, hga, hgc]
+    have hset := c.valUpTo_set' (i + j) (by omega) p.1 T _ hij (by omega)
     have hsucc := toNat_succ_of_lt h
     apply ih (by rw [hcarry]; omega)
     · intro p hp
@@ -627,25 +650,22 @@ public theorem mulInner_spec (a : BigNat) (la j : USize) (hla) (v : UInt64) (hv 
       rw [show 32 * (i.toNat + j.toNat) = 32 * i.toNat + 32 * j.toNat by omega, Nat.pow_add] at *
       generalize (2 : Nat) ^ (32 * i.toNat) = X at *
       generalize (2 : Nat) ^ (32 * j.toNat) = Y at *
-      have hdm := Nat.div_add_mod t.toNat (2 ^ 32)
-      rw [ht] at hdm hset ⊢
+      have hdm := Nat.div_add_mod (a.digit i.toNat * v.toNat + c.digit (i.toNat + j.toNat) + k.toNat) (2 ^ 32)
       grind
   | case2 i k c hc hi h hjl =>
     have hle := not_lt_toNat h
-    have hset := c.valUpTo_set' (j + la) (by omega) k.toUInt32 T _ hjl (by omega)
+    have hset := c.valUpTo_set' (j + la) (by omega) k T _ hjl (by omega)
     have hil : i.toNat = la.toNat := by omega
     rw [hsame (j.toNat + la.toNat) (by omega), hz] at hset
-    have hk32 : k.toUInt32.toNat = k.toNat := by simp; omega
-    rw [hk32] at hset
     rw [hil, BigNat.valUpTo_of_n_le a la.toNat (by omega)] at hinv
     omega
 
 
-public theorem mulInner_frame (a : BigNat) (la j : USize) (hla) (v : UInt64) (i : USize) (k : UInt64) (c : BigNat)
+public theorem mulInner_frame (a : BigNat) (la j : USize) (hla) (v : UInt32) (i : USize) (k : UInt32) (c : BigNat)
     (hc) (hi) (p : Nat) (hp : p < j.toNat + i.toNat ∨ j.toNat + la.toNat < p) :
     (mulInner a la j hla v i k c hc hi).digit p = c.digit p := by
   fun_induction mulInner a la j hla v i k c hc hi with
-  | case1 i k c hc hi h hi' hij t ih =>
+  | case1 i k c hc hi h hi' hij p ih =>
     have hsucc := toNat_succ_of_lt h
     rw [ih (by omega), BigNat.digit_set, ite_eq_right (by rw [hij]; omega)]
   | case2 i k c hc hi h hjl => rw [BigNat.digit_set, ite_eq_right (by rw [hjl]; omega)]
@@ -671,12 +691,12 @@ public theorem mulOuter_spec (a b : BigNat) (la lb j : USize) (hla hlb) (c : Big
         rw [this, hinv]; simp
       · next h0 =>
         have hvlt := v.toNat_lt
-        have hspec := mulInner_spec a la j hla v.toUInt64 (by simp; omega) 0 0 c (by omega)
+        have hspec := mulInner_spec a la j hla v hvlt 0 0 c (by omega)
           (by simp) (by simp) c (j.toNat + la.toNat + 1) rfl (hz _ (Nat.le_refl _))
           (fun p _ => rfl) (by simp [BigNat.valUpTo])
         -- the row leaves the digits beyond `j + la` (all zero) untouched
-        have hT : (mulInner a la j hla v.toUInt64 0 0 c (by omega) (by simp)).valUpTo N =
-            (mulInner a la j hla v.toUInt64 0 0 c (by omega) (by simp)).valUpTo
+        have hT : (mulInner a la j hla v 0 0 c (by omega) (by simp)).valUpTo N =
+            (mulInner a la j hla v 0 0 c (by omega) (by simp)).valUpTo
               (j.toNat + la.toNat + 1) := by
           apply BigNat.valUpTo_eq_of_zero _ _ _ (by omega)
           intro p hp1 hp2
@@ -684,7 +704,6 @@ public theorem mulOuter_spec (a b : BigNat) (la lb j : USize) (hla hlb) (c : Big
         have hc0 : c.valUpTo N = c.valUpTo (j.toNat + la.toNat + 1) :=
           BigNat.valUpTo_eq_of_zero _ _ _ (by omega) (fun p hp1 _ => hz p (by omega))
         rw [hT, hspec, ← hc0, hinv]
-        simp only [UInt32.toNat_toUInt64]
         rw [Nat.mul_add]; grind
   | case2 j c hc hj h =>
     have hle := not_lt_toNat h
@@ -1196,36 +1215,32 @@ public theorem val_lor (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) :
 
 /-! ## Single-digit operations -/
 
-public theorem mulAddSmallLoop_spec (a : BigNat) (la : USize) (hla) (m : UInt64) (hm : m.toNat < 2 ^ 32)
-    (i : USize) (k : UInt64) (c : BigNat) (hc hi) (hk : k.toNat < 2 ^ 32) (k₀ : Nat)
+public theorem mulAddSmallLoop_spec (a : BigNat) (la : USize) (hla) (m : UInt32) (hm : m.toNat < 2 ^ 32)
+    (i : USize) (k : UInt32) (c : BigNat) (hc hi) (hk : k.toNat < 2 ^ 32) (k₀ : Nat)
     (hinv : c.valUpTo i.toNat + k.toNat * 2 ^ (32 * i.toNat) = a.valUpTo i.toNat * m.toNat + k₀) :
     (mulAddSmallLoop a la hla m i k c hc hi).valUpTo (la.toNat + 1) = a.val * m.toNat + k₀ ∧
       (mulAddSmallLoop a la hla m i k c hc hi).n = c.n := by
   fun_induction mulAddSmallLoop a la hla m i k c hc hi with
-  | case1 i k c hc hi h hi' t ih =>
+  | case1 i k c hc hi h hi' p ih =>
     have hga : (a.get i (by omega)).toNat = a.digit i.toNat := BigNat.get_toNat _ _ _
     have hx := a.digit_lt i.toNat
     have hb := mul_step _ _ 0 _ hx hm (by omega) hk
-    have ht : t.toNat = a.digit i.toNat * m.toNat + k.toNat := by
-      simp only [t, UInt64.toNat_add, UInt64.toNat_mul, UInt32.toNat_toUInt64, hga]
-      rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hcarry : (t >>> 32).toNat = t.toNat / 2 ^ 32 := by
-      simp [UInt64.toNat_shiftRight, Nat.shiftRight_eq_div_pow]
-    have hst : t.toUInt32.toNat = t.toNat % 2 ^ 32 := by simp
+    have hcarry : p.2.toNat = (a.digit i.toNat * m.toNat + k.toNat) / 2 ^ 32 := by
+      simp only [p, toNat_mulAdd_snd, hga, UInt32.toNat_zero, Nat.add_zero]
+    have hst : p.1.toNat = (a.digit i.toNat * m.toNat + k.toNat) % 2 ^ 32 := by
+      simp only [p, toNat_mulAdd_fst, hga, UInt32.toNat_zero, Nat.add_zero]
     obtain ⟨h1, h2⟩ := ih (by rw [hcarry]; omega) (by
       rw [toNat_succ_of_lt h, BigNat.valUpTo_set_succ, hst, hcarry, BigNat.valUpTo,
         show 32 * (i.toNat + 1) = 32 * i.toNat + 32 by omega, Nat.pow_add]
-      have hdm := Nat.div_add_mod t.toNat (2 ^ 32)
-      rw [ht] at hdm ⊢
+      have hdm := Nat.div_add_mod (a.digit i.toNat * m.toNat + k.toNat) (2 ^ 32)
       generalize (2 : Nat) ^ (32 * i.toNat) = X at *
       grind)
     exact ⟨h1, by simpa using h2⟩
   | case2 i k c hc hi h =>
     have hle := not_lt_toNat h
     have hil : i.toNat = la.toNat := by omega
-    have hk32 : k.toUInt32.toNat = k.toNat := by simp; omega
     refine ⟨?_, by simp⟩
-    rw [BigNat.valUpTo_set_succ, hk32, ← hil, hinv, hil, BigNat.valUpTo_of_n_le a la.toNat (by omega)]
+    rw [BigNat.valUpTo_set_succ, ← hil, hinv, hil, BigNat.valUpTo_of_n_le a la.toNat (by omega)]
 
 /-- `mulAddSmall` computes `a * m + k` unless the result exceeds `maxBytes`. -/
 public theorem val_mulAddSmall (a : BigNat) (m k : UInt32) (h : (a.n + 1) * 4 ≤ maxBytes) :
@@ -1234,8 +1249,7 @@ public theorem val_mulAddSmall (a : BigNat) (m k : UInt32) (h : (a.n + 1) * 4 �
   rw [dite_eq_left h]
   refine ⟨?_, BigNat.isNorm_normalize _⟩
   rw [BigNat.val_normalize]
-  obtain ⟨h1, h2⟩ := mulAddSmallLoop_spec a a.usize a.usize_toNat m.toUInt64
-    (by simpa using m.toNat_lt) 0 k.toUInt64 _ _ _ (by simpa using k.toNat_lt) k.toNat
+  obtain ⟨h1, h2⟩ := mulAddSmallLoop_spec a a.usize a.usize_toNat m m.toNat_lt 0 k _ _ _ k.toNat_lt k.toNat
     (by simp [BigNat.valUpTo])
   rw [BigNat.val, h2, BigNat.n_zeros, a.usize_succ_toNat, ← a.usize_toNat]
   simpa using h1

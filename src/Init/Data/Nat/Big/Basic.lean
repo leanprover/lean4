@@ -484,21 +484,21 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-! ## Single-digit operations -/
 
-@[expose] public def mulAddSmallLoop (a : BigNat) (la : USize) (hla : la.toNat = a.n) (m : UInt64) (i : USize) (k : UInt64)
+@[expose] public def mulAddSmallLoop (a : BigNat) (la : USize) (hla : la.toNat = a.n) (m : UInt32) (i : USize) (k : UInt32)
     (c : BigNat) (hc : la.toNat < c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
-    let t := (a.get i (by omega)).toUInt64 * m + k
-    mulAddSmallLoop a la hla m (i+1) (t >>> 32) (c.set i (by omega) t.toUInt32) (by simp; omega)
+    let p := mulAdd (a.get i (by omega)) m 0 k
+    mulAddSmallLoop a la hla m (i+1) p.2 (c.set i (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
-  else c.set la (by omega) k.toUInt32
+  else c.set la (by omega) k
 termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `a * m + k`. -/
 @[expose] public def mulAddSmall (a : BigNat) (m k : UInt32) : BigNat :=
   if h : (a.n + 1) * 4 ≤ maxBytes then
-    (mulAddSmallLoop a a.usize a.usize_toNat m.toUInt64 0 k.toUInt64
+    (mulAddSmallLoop a a.usize a.usize_toNat m 0 k
       (zeros (a.usize + 1) (by rw [a.usize_succ_toNat]; exact h))
       (by rw [n_zeros, a.usize_succ_toNat, a.usize_toNat]; omega) (by simp)).normalize
   else outOfMemory ()

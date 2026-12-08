@@ -56,22 +56,25 @@ def checkSchemaVersion (inputName : String) (line : String) : LogIO Unit := do
   | .error e =>
     logWarning s!"{inputName}: invalid header on line 1: {e}"
 
-def parseCacheEntry [Monad m] [MonadLog m]
+@[inline] def parseCacheEntry [Monad m] [MonadLog m]
   (inputName : String) (lineNo : Nat) (cache : CacheMap) (line : String)
   (platformIndependent : Bool)
 : m CacheMap := do
-  match go with
-  | .ok cache =>
+  match go.run.run cache with
+  | (.ok _, cache) =>
     return cache
-  | .error e =>
+  | (.error e, cache) =>
     logWarning s!"{inputName}: invalid JSON on line {lineNo}: {e}"
     return cache
-where go : Except String CacheMap := do
+where go : ExceptT String (StateM CacheMap) Unit := do
   let json ← Json.parse line
   let a : Array Json ← fromJson? json
-  let inputHash ← a[0]?.elim (throw "expected array of size > 0") (fromJson? ·)
-  let out ← a[1]?.elim (throw "expected array of size > 1") (fromJson? ·)
-  return cache.insert inputHash {out, platformIndependent}
+  if h : 1 < a.size then
+    let inputHash ← fromJson? a[0]
+    let out ← fromJson? a[1]
+    modify (·.insert inputHash {out, platformIndependent})
+  else
+    throw "expected array of size > 1"
 
 /--
 Parse a `Cache` from a JSON Lines string.

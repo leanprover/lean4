@@ -247,9 +247,11 @@ where
       then dumpConstant n
   dumpStrDeps : M Unit := do
     dumpDeps [``Char.ofNat, ``String.ofList, ``String]
+    -- `s.1` reduces to a byte array literal
     dumpByteArrayDeps
   dumpByteArrayDeps : M Unit :=
-    dumpDeps [``ByteArray, ``UInt8.ofNat, ``ByteArray.size, ``ByteArray.getAsNat!]
+    -- `b.1` reduces to `Array.mk [UInt8.ofNat …]`
+    dumpDeps [``ByteArray, ``UInt8.ofNat]
 
 public partial def dumpExpr (e : Expr) : M Nat := do
     let aux (e : Expr) : M Expr := do

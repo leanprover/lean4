@@ -1264,6 +1264,28 @@ public theorem div1_word (r : UInt64) (x : UInt32) (hr : r.toNat < 2 ^ 32) :
       exact Nat.lt_of_lt_of_le this (by decide)),
     ByteArray.or_shift_eq_add _ _ _ (by simpa using hx)]
 
+public theorem toNat_divStep_fst (r a d : UInt32) (hr : r.toNat < d.toNat) :
+    (divStep r a d).1.toNat = (r.toNat * 2 ^ 32 + a.toNat) / d.toNat := by
+  have ht := div1_word r.toUInt64 a (by simpa using r.toNat_lt)
+  simp only [UInt32.toNat_toUInt64] at ht
+  have ha := a.toNat_lt
+  have htd : r.toNat * 2 ^ 32 + a.toNat < d.toNat * 2 ^ 32 := by
+    have : r.toNat * 2 ^ 32 + 2 ^ 32 ≤ d.toNat * 2 ^ 32 := by
+      rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hr
+    omega
+  show (((r.toUInt64 <<< 32) ||| a.toUInt64) / d.toUInt64).toUInt32.toNat = _
+  simp only [UInt64.toNat_toUInt32, UInt64.toNat_div, ht, UInt32.toNat_toUInt64]
+  exact Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul htd)
+
+public theorem toNat_divStep_snd (r a d : UInt32) (hr : r.toNat < d.toNat) :
+    (divStep r a d).2.toNat = (r.toNat * 2 ^ 32 + a.toNat) % d.toNat := by
+  have ht := div1_word r.toUInt64 a (by simpa using r.toNat_lt)
+  simp only [UInt32.toNat_toUInt64] at ht
+  have hd := d.toNat_lt
+  show (((r.toUInt64 <<< 32) ||| a.toUInt64) % d.toUInt64).toUInt32.toNat = _
+  simp only [UInt64.toNat_toUInt32, UInt64.toNat_mod, ht, UInt32.toNat_toUInt64]
+  exact Nat.mod_eq_of_lt (Nat.lt_trans (Nat.mod_lt _ (by omega)) hd)
+
 public theorem BigNat.val_set_of_zero (c : BigNat) (p : USize) (h) (v : UInt32) (hz : c.digit p.toNat = 0) :
     (c.set p h v).val = c.val + v.toNat * 2 ^ (32 * p.toNat) := by
   have := c.valUpTo_set p h v c.n h
@@ -1271,28 +1293,20 @@ public theorem BigNat.val_set_of_zero (c : BigNat) (p : USize) (h) (v : UInt32) 
   rw [BigNat.val, BigNat.val, show (c.set p h v).n = c.n by simp]
   omega
 
-public theorem div1Loop_spec (a : BigNat) (d : UInt64) (hd0 : 0 < d.toNat) (hd : d.toNat ≤ 2 ^ 32)
-    (j : USize) (hj) (r : UInt64) (q : BigNat) (hq) (hr : r.toNat < d.toNat)
+public theorem div1Loop_spec (a : BigNat) (d : UInt32) (hd0 : 0 < d.toNat) (j : USize) (hj) (r : UInt32) (q : BigNat) (hq) (hr : r.toNat < d.toNat)
     (hz : ∀ p, p < j.toNat → q.digit p = 0)
     (hinv : a.val = a.valUpTo j.toNat + q.val * d.toNat + r.toNat * 2 ^ (32 * j.toNat)) :
     a.val = (div1Loop a d j hj r q hq).1.val * d.toNat + (div1Loop a d j hj r q hq).2.toNat ∧
       (div1Loop a d j hj r q hq).2.toNat < d.toNat := by
   fun_induction div1Loop a d j hj r q hq with
-  | case1 j hj r q hq h hj0 hp t ih =>
+  | case1 j hj r q hq h hj0 hp p ih =>
     have hga : (a.get (j - 1) (by omega)).toNat = a.digit (j.toNat - 1) := by
       rw [BigNat.get_toNat, hp]
-    have ht : t.toNat = r.toNat * 2 ^ 32 + a.digit (j.toNat - 1) := by
-      simp only [t]; rw [div1_word _ _ (by omega), hga]
     have hx := a.digit_lt (j.toNat - 1)
-    have htd : t.toNat < d.toNat * 2 ^ 32 := by
-      rw [ht]
-      have : r.toNat * 2 ^ 32 + 2 ^ 32 ≤ d.toNat * 2 ^ 32 := by
-        rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hr
-      omega
-    have hqd : (t / d).toUInt32.toNat = t.toNat / d.toNat := by
-      simp only [UInt64.toNat_toUInt32, UInt64.toNat_div]
-      exact Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul htd)
-    have hmd : (t % d).toNat = t.toNat % d.toNat := UInt64.toNat_mod _ _
+    have hqd : p.1.toNat = (r.toNat * 2 ^ 32 + a.digit (j.toNat - 1)) / d.toNat := by
+      simp only [p, toNat_divStep_fst _ _ _ hr, hga]
+    have hmd : p.2.toNat = (r.toNat * 2 ^ 32 + a.digit (j.toNat - 1)) % d.toNat := by
+      simp only [p, toNat_divStep_snd _ _ _ hr, hga]
     apply ih (by rw [hmd]; exact Nat.mod_lt _ hd0)
     · intro p hpj
       rw [BigNat.digit_set, ite_eq_right (by rw [hp]; omega), hz p (by omega)]
@@ -1301,8 +1315,7 @@ public theorem div1Loop_spec (a : BigNat) (d : UInt64) (hd0 : 0 < d.toNat) (hd :
         conv => lhs; rw [show j.toNat = (j.toNat - 1) + 1 by omega]
         rfl
       rw [hv, show 32 * j.toNat = 32 * (j.toNat - 1) + 32 by omega, Nat.pow_add] at hinv
-      have hdm := Nat.div_add_mod t.toNat d.toNat
-      rw [ht] at hdm ⊢
+      have hdm := Nat.div_add_mod (r.toNat * 2 ^ 32 + a.digit (j.toNat - 1)) d.toNat
       generalize (2 : Nat) ^ (32 * (j.toNat - 1)) = X at *
       generalize (r.toNat * 2 ^ 32 + a.digit (j.toNat - 1)) / d.toNat = Q at *
       generalize (r.toNat * 2 ^ 32 + a.digit (j.toNat - 1)) % d.toNat = R at *
@@ -1319,19 +1332,18 @@ public theorem val_divModSmall (a : BigNat) (d : UInt32) (hd : 0 < d.toNat) :
     (divModSmall a d).1.val = a.val / d.toNat ∧ (divModSmall a d).2.toNat = a.val % d.toNat ∧
       (divModSmall a d).1.IsNorm := by
   have hdl := d.toNat_lt
-  obtain ⟨h1, h2⟩ := div1Loop_spec a d.toUInt64 (by simpa using hd) (by simp; omega) a.usize
+  obtain ⟨h1, h2⟩ := div1Loop_spec a d hd a.usize
     a.usize_le 0 (BigNat.zeros a.usize (by rw [a.usize_toNat]; exact a.n_le)) _ (by simpa using hd)
     (fun p _ => BigNat.digit_zeros _ _ _)
     (by rw [BigNat.valUpTo_of_n_le a a.usize.toNat (by rw [a.usize_toNat]; exact Nat.le_refl _),
           BigNat.val, BigNat.val, BigNat.valUpTo_zeros]
         simp)
-  simp only [UInt32.toNat_toUInt64] at h1 h2
   unfold divModSmall
   dsimp only
   refine ⟨?_, ?_, BigNat.isNorm_normalize _⟩
   · rw [BigNat.val_normalize, h1, Nat.add_comm, Nat.add_mul_div_right _ _ hd, Nat.div_eq_of_lt h2,
       Nat.zero_add]
-  · rw [UInt64.toNat_toUInt32, Nat.mod_eq_of_lt (by omega), h1, Nat.add_comm,
+  · rw [h1, Nat.add_comm,
       Nat.add_mul_mod_self_right,
       Nat.mod_eq_of_lt h2]
 

@@ -503,13 +503,13 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
       (by rw [n_zeros, a.usize_succ_toNat, a.usize_toNat]; omega) (by simp)).normalize
   else outOfMemory ()
 
-@[expose] public def div1Loop (a : BigNat) (d : UInt64) (j : USize) (hj : j.toNat ≤ a.n) (r : UInt64) (q : BigNat)
-    (hq : j.toNat ≤ q.n) : BigNat × UInt64 :=
+@[expose] public def div1Loop (a : BigNat) (d : UInt32) (j : USize) (hj : j.toNat ≤ a.n) (r : UInt32) (q : BigNat)
+    (hq : j.toNat ≤ q.n) : BigNat × UInt32 :=
   if h : 0 < j then
     have hj0 : 0 < j.toNat := USize.lt_iff_toNat_lt.mp h
     have hp := toNat_pred hj0
-    let t := (r <<< 32) ||| (a.get (j - 1) (by omega)).toUInt64
-    div1Loop a d (j - 1) (by omega) (t % d) (q.set (j - 1) (by omega) (t / d).toUInt32)
+    let p := divStep r (a.get (j - 1) (by omega)) d
+    div1Loop a d (j - 1) (by omega) p.2 (q.set (j - 1) (by omega) p.1)
       (by simp; omega)
   else (q, r)
 termination_by j.toNat
@@ -517,9 +517,9 @@ decreasing_by rw [hp]; omega
 
 /-- Quotient and remainder by a nonzero single digit `d`. -/
 @[expose] public def divModSmall (a : BigNat) (d : UInt32) : BigNat × UInt32 :=
-  let p := div1Loop a d.toUInt64 a.usize a.usize_le 0 (zeros a.usize (by
+  let p := div1Loop a d a.usize a.usize_le 0 (zeros a.usize (by
     rw [a.usize_toNat]; exact a.n_le)) (by rw [n_zeros]; exact Nat.le_refl _)
-  (p.1.normalize, p.2.toUInt32)
+  (p.1.normalize, p.2)
 
 
 public theorem two_usize_toNat : (2 : USize).toNat = 2 := by

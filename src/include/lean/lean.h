@@ -2552,6 +2552,7 @@ static inline uint64_t lean_uint64_div_wide(uint64_t hi, uint64_t lo, uint64_t d
 #if defined(__SIZEOF_INT128__)
     return (uint64_t)((((__uint128_t)hi << 64) | lo) / d);
 #else
+    /* Modelled and proved correct in `tests/verif/Verif/runtime/Wide.lean`. */
     /* Dropping multiples of `d * 2^64` changes only the quotient's high word. */
     hi %= d;
     for (int i = 0; i < 64; i++) {

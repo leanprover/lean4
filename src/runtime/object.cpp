@@ -1133,6 +1133,10 @@ public:
 
 static task_manager * g_task_manager = nullptr;
 
+extern "C" LEAN_EXPORT uint8_t lean_io_has_task_manager() {
+    return g_task_manager != nullptr;
+}
+
 extern "C" LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers) {
     lean_assert(g_task_manager == nullptr);
 #if defined(LEAN_MULTI_THREAD)

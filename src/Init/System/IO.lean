@@ -229,6 +229,9 @@ the value of an opaque constant.
 -/
 @[extern "lean_io_initializing"] opaque IO.initializing : BaseIO Bool
 
+/-- Returns whether the runtime can schedule tasks on worker threads. -/
+@[extern "lean_io_has_task_manager"] opaque IO.hasTaskManager : BaseIO Bool
+
 namespace BaseIO
 
 /--

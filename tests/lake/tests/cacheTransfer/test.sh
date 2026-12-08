@@ -454,11 +454,11 @@ test_cmd cmp -s "$CACHE_DIR/artifacts/$HASH.o" "$CACHE_DIR/artifacts/$HASH.dup"
 test_exp "$(stat_ch "$CACHE_DIR/artifacts/$HASH.dup")" = 1
 test_cmd_eq 1 grep -c "GET /ok/a0/test/$ART" "$SERVER_LOG"
 
-# Verify artifacts missing from the local cache are fetched on demand
+# Verify on-demand downloads also work with the task manager disabled
 test_cmd rm -rf .lake/build "$CACHE_DIR"
 test_run cache get --scope=test --service=ok
 test_cmd rm -rf .lake/build "$CACHE_DIR/artifacts"
-test_out 'downloaded artifact' -v build Test --no-build
+LEAN_NUM_THREADS=0 test_out 'downloaded artifact' -v build Test --no-build
 test_artifacts "$NUM_REPLAY_ARTS"
 
 # Verify a corrupted on-demand fetch is reported
@@ -466,6 +466,34 @@ test_cmd rm -rf .lake/build "$CACHE_DIR/artifacts"
 test_run cache add outputs.jsonl --scope=test --service=corrupt
 test_err 'hash mismatch' build Test --no-build
 test_artifacts 0
+
+# Verify on-demand fetches are downloaded in batches (`curl --config`),
+# without a download of a single artifact (`curl -f`)
+test_cmd rm -rf .lake/build
+test_run build curl
+test_cmd rm -rf "$CACHE_DIR"
+test_run cache add outputs.jsonl --scope=test --service=ok
+CURL_LOG="$WORK_DIR/curl.log"
+: > "$CURL_LOG"
+CURL="$CURL_MOCK" BAD_CURL=log REAL_CURL="$CURL_REAL" BAD_CURL_LOG="$CURL_LOG" \
+  test_out 'Fetched Test' build Test --no-build
+test_artifacts "$NUM_REPLAY_ARTS"
+match_text '--config' "$CURL_LOG"
+no_match_text '-f -o' "$CURL_LOG"
+
+# Verify an on-demand fetch that fails in its batch is downloaded on its own,
+# which reports the failure
+test_cmd rm -rf .lake/build/lib .lake/build/ir "$CACHE_DIR"
+test_run cache add outputs.jsonl --scope=test --service=ok
+MISSING="$(ls -1 "$STORE_DIR/a0/test" | head -1)"
+test_cmd mv "$STORE_DIR/a0/test/$MISSING" "$WORK_DIR/$MISSING"
+: > "$CURL_LOG"
+: > "$SERVER_LOG"
+CURL="$CURL_MOCK" BAD_CURL=log REAL_CURL="$CURL_REAL" BAD_CURL_LOG="$CURL_LOG" \
+  test_err 'curl: (22)' build Test --no-build
+test_cmd_eq 1 grep -c -- '-f -o' "$CURL_LOG"
+test_cmd_eq 2 grep -c "GET /ok/a0/test/$MISSING" "$SERVER_LOG"
+test_cmd mv "$WORK_DIR/$MISSING" "$STORE_DIR/a0/test/$MISSING"
 
 # Verify a repository scope is uploaded under its platform and toolchain
 test_cmd rm -rf .lake/build "$CACHE_DIR"

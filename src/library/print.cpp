@@ -284,7 +284,7 @@ struct print_expr_fn {
                 out() << "\"" << escaped(val.c_str()) << "\""; break; // HACK Lean string as C string
             }
             case literal_kind::ByteArray:
-                out() << "b\"<" << lit_value(a).byte_array_size() << " bytes>\""; break;
+                out() << "b\"<" << lit_value(a).get_byte_array().size() << " bytes>\""; break;
             }
             break;
         }

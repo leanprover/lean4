@@ -354,17 +354,17 @@ theorem String.ofList_inj {l₁ l₂ : List Char} : String.ofList l₁ = String.
 Proves `s ≠ t` from the sizes of their UTF-8 encodings. The hypothesis is checked by the kernel in
 constant time if `s` and `t` are string literals; see `Lean.Meta.mkStringLitNeProof`.
 -/
-theorem String.ne_of_toByteArray_size_ne {s t : String}
+theorem String.Internal.ne_of_toByteArray_size_beq_false {s t : String}
     (h : Nat.beq s.toByteArray.size t.toByteArray.size = false) : s ≠ t :=
-  fun e => ByteArray.ne_of_size_ne h (congrArg String.toByteArray e)
+  fun e => ByteArray.Internal.ne_of_size_beq_false h (congrArg String.toByteArray e)
 
 /--
 Proves `s ≠ t` from the bytes at index `i` of their UTF-8 encodings. The hypothesis is checked by
 the kernel in constant time if `s` and `t` are string literals; see `Lean.Meta.mkStringLitNeProof`.
 -/
-theorem String.ne_of_toByteArray_getAsNat!_ne {s t : String} (i : Nat)
+theorem String.Internal.ne_of_toByteArray_getAsNat!_beq_false {s t : String} (i : Nat)
     (h : Nat.beq (s.toByteArray.getAsNat! i) (t.toByteArray.getAsNat! i) = false) : s ≠ t :=
-  fun e => ByteArray.ne_of_getAsNat!_ne i h (congrArg String.toByteArray e)
+  fun e => ByteArray.Internal.ne_of_getAsNat!_beq_false i h (congrArg String.toByteArray e)
 
 @[deprecated String.ofList_inj (since := "2025-10-30")]
 theorem List.asString_inj {l₁ l₂ : List Char} : String.ofList l₁ = String.ofList l₂ ↔ l₁ = l₂ :=

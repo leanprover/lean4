@@ -77,6 +77,7 @@ enum class lit_val_kind { Num, Str, ByteArray };
 lit_val_kind lit_val_tag(lit_val const & l) { return static_cast<lit_val_kind>(cnstr_tag(l.raw())); }
 nat const & lit_val_num(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Num); return cnstr_get_ref_t<nat>(l, 0); }
 string_ref const & lit_val_str(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Str); return cnstr_get_ref_t<string_ref>(l, 0); }
+byte_array_ref const & lit_val_byte_array(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::ByteArray); return cnstr_get_ref_t<byte_array_ref>(l, 0); }
 
 nat const & ctor_info_tag(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 1); }
 nat const & ctor_info_size(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 2); }
@@ -715,11 +716,8 @@ private:
                     }
                     case lit_val_kind::Str:
                         return lit_val_str(expr_lit_val(e)).to_obj_arg();
-                    case lit_val_kind::ByteArray: {
-                        object * ba = cnstr_get(expr_lit_val(e).raw(), 0);
-                        inc(ba);
-                        return ba;
-                    }
+                    case lit_val_kind::ByteArray:
+                        return lit_val_byte_array(expr_lit_val(e)).to_obj_arg();
                 }
                 break;
             case expr_kind::IsShared:

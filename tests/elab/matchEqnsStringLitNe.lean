@@ -1,8 +1,8 @@
 import Lean
 /-!
 The equations of a `match` on `String` literals prove that two literals are different by comparing
-their UTF-8 encodings at a single position, with `String.ne_of_toByteArray_size_ne` or
-`String.ne_of_toByteArray_getAsNat!_ne`, which the kernel checks in constant time (#16898). This
+their UTF-8 encodings at a single position, with `String.Internal.ne_of_toByteArray_size_beq_false` or
+`String.Internal.ne_of_toByteArray_getAsNat!_beq_false`, which the kernel checks in constant time (#16898). This
 keeps generating the equations of a `match` with many literals cheap (#16313).
 -/
 open Lean Meta
@@ -21,8 +21,8 @@ partial def numOccs (declName : Name) (e : Expr) : Nat :=
 def numNeProofs (matcherName : Name) : MetaM (Array Nat) := do
   (← Match.genMatchCongrEqns matcherName).mapM fun eqn => do
     let some (.thmInfo info) := (← getEnv).find? eqn | throwError "theorem expected: {eqn}"
-    return numOccs ``String.ne_of_toByteArray_size_ne info.value +
-      numOccs ``String.ne_of_toByteArray_getAsNat!_ne info.value
+    return numOccs ``String.Internal.ne_of_toByteArray_size_beq_false info.value +
+      numOccs ``String.Internal.ne_of_toByteArray_getAsNat!_beq_false info.value
 
 /-! A matcher with 32 literals. The equation of the literal `i` skips `i` tests. -/
 

@@ -242,8 +242,17 @@ test_cmd_eq 1 grep -c "^PUT /ok/r0/test/$REV.jsonl -> 200$" "$SERVER_LOG"
 test_not_out 'already exists' cache put outputs.jsonl --scope=test --force-overwrite
 test_cmd_eq "$NUM_ARTS" grep -c "^PUT /ok/a0/test/.* -> 200$" "$SERVER_LOG"
 
-# Verify a rejected artifact upload is reported
+# Verify large upload response bodies do not stall the upload,
+# both when it stores the artifacts and when they already exist
+: > "$SERVER_LOG"
+test_out 'uploaded artifact' cache put outputs.jsonl --scope=verbose --service=verbose
+test_artifacts "$NUM_ARTS" "$STORE_DIR/a0/verbose"
+test_out 'already exists' cache put outputs.jsonl --scope=verbose --service=verbose
+test_cmd_eq "$NUM_ARTS" grep -c "^PUT /verbose/a0/verbose/.* -> 412$" "$SERVER_LOG"
+
+# Verify a rejected artifact upload is reported with the bucket's response
 test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --service=deny
+match_text 'AccessDenied' produced.out
 # Verify a rejected outputs upload is reported
 test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --service=denyRevisions
 

@@ -96,3 +96,9 @@ name = "token"
 kind = "s3"
 artifactEndpoint = "%URL%/token/a0"
 revisionEndpoint = "%URL%/token/r0"
+
+[[cache.service]]
+name = "verbose"
+kind = "s3"
+artifactEndpoint = "%URL%/verbose/a0"
+revisionEndpoint = "%URL%/ok/r0"

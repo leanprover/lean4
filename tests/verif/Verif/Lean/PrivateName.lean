@@ -1,22 +1,11 @@
 module
 
-public import Lean.PrivateName
-import all Init.Meta.Defs
+public import Verif.Lean.NameLemmas
 import all Lean.PrivateName
 
 public section
 
 namespace Lean
-
-attribute [simp] Name.appendCore Name.hasNum
-
-theorem Name.appendCore_eq_anonymous_iff {n n' : Name} :
-    n.appendCore n' = anonymous ↔ n = anonymous ∧ n' = anonymous := by
-  fun_induction appendCore with simp_all
-
-theorem Name.appendCore_eq_right_iff {n n' : Name} :
-    n.appendCore n' = n' ↔ n = anonymous := by
-  fun_induction appendCore with simp_all
 
 theorem isSome_privatePrefix? (n : Name) :
     (privatePrefix? n).isSome = isPrivateName n := by
@@ -48,45 +37,6 @@ theorem isPrivateName_appendCore_right {n n' : Name} (h : isPrivateName n) :
     isPrivateName (n.appendCore n') := by
   induction n' with simp_all [isPrivateName]
 
-@[simp]
-theorem Name.hasNum_appendCore (n n' : Name) :
-    Name.hasNum (n.appendCore n') = (n.hasNum || n'.hasNum) := by
-  induction n' with simp_all
-
-@[simp ←]
-theorem Name.appendCore_assoc (n n' n'' : Name) :
-    (n.appendCore n').appendCore n'' = n.appendCore (n'.appendCore n'') := by
-  induction n'' with simp_all
-
-@[simp]
-theorem Name.appendCore_right_cancel {n n' n'' : Name} :
-    n.appendCore n'' = n'.appendCore n'' ↔ n = n' := by
-  induction n'' with simp_all
-
-@[simp]
-theorem Name.anonymous_appendCore {n : Name} :
-    anonymous.appendCore n = n := by
-  induction n <;> simp_all
-
-theorem Name.sizeOf_appendCore_add_one {n n' : Name} :
-    (n.appendCore n').sizeOf + 1 = n.sizeOf + n'.sizeOf := by
-  induction n' <;> simp_all +arith [Name.sizeOf]
-
-@[simp]
-theorem Name.sizeOf_appendCore {n n' : Name} :
-    (n.appendCore n').sizeOf = n.sizeOf + n'.sizeOf - 1 := by
-  simp [← Name.sizeOf_appendCore_add_one]
-
-@[grind! .]
-theorem Name.sizeOf_pos {n : Name} : 0 < n.sizeOf := by
-  fun_cases Name.sizeOf <;> simp +arith
-
-@[simp]
-theorem Name.appendCore_left_cancel {n n' n'' : Name} :
-    n.appendCore n' = n.appendCore n'' ↔ n' = n'' := by
-  induction n' generalizing n'' <;> cases n'' <;> simp_all <;>
-    apply ne_of_apply_ne Name.sizeOf <;> simp +arith [Name.sizeOf] <;> grind
-
 private theorem isPrivatePrefix_go_implies_exists {n : Name} :
     isPrivatePrefix.go n → ∃ modNm, modNm.hasNum = false ∧ n = privateHeader.appendCore modNm := by
   induction n with
@@ -94,7 +44,7 @@ private theorem isPrivatePrefix_go_implies_exists {n : Name} :
   | str pre s ih =>
     simp only [isPrivatePrefix.go, Bool.or_eq_true, beq_iff_eq]
     rintro (h | h)
-    · exists .anonymous
+    · exists .anonymous; simpa
     · obtain ⟨modNm, h₁, h₂⟩ := ih h
       exists modNm.str s
       simp [*]

@@ -471,10 +471,12 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
     return whnf_core_cached(e, cheap_rec, cheap_proj, true);
 }
 
-/* Each reduction step below ends in a tail call whose result is also the result of `e`. Only the
-   first term of such a chain (`cache = true`) is looked up and gets a cache entry: the
-   intermediate terms are fresh, large and practically never cached already, and keeping them
-   would retain them until the end of the declaration. */
+/* Each reduction step below ends in a tail call whose result is also the result of `e`. The term
+   after a β, ι or `let` step is neither looked up nor cached (`cache = false`): it is fresh, large
+   and practically never cached already, and keeping it would retain it until the end of the
+   declaration. The term after a projection step is a field of a constructor application, so it is
+   shared with other terms and is reached again. It is looked up and cached like the first term of
+   a chain. */
 expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool cache) {
     scope_rec_depth guard;
     check_system("type checker: whnf", /* do_check_interrupted */ true);
@@ -514,7 +516,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         return whnf_fvar(e, cheap_rec, cheap_proj);
     case expr_kind::Proj: {
         if (auto m = reduce_proj(e, cheap_rec, cheap_proj))
-            r = whnf_core_cached(*m, cheap_rec, cheap_proj, false);
+            r = whnf_core_cached(*m, cheap_rec, cheap_proj, true);
         else
             r = e;
         break;

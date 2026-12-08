@@ -1379,8 +1379,10 @@ LEAN_EXPORT lean_obj_res lean_byte_array_set_panic(lean_obj_arg a);
 #if defined(__GNUC__) || defined(__clang__)
 /* Unlike byte-wise or `memcpy` stores, stores through this type cannot alias an object header's
    `m_rc` under type-based alias analysis, which lets compilers hoist the exclusivity check of
-   `lean_byte_array_uset_uint32_le` out of loops. */
+   `lean_byte_array_uset_uint{16,32,64}_le` out of loops. */
+typedef struct __attribute__((packed)) { uint16_t m_val; } lean_unaligned_uint16;
 typedef struct __attribute__((packed)) { uint32_t m_val; } lean_unaligned_uint32;
+typedef struct __attribute__((packed)) { uint64_t m_val; } lean_unaligned_uint64;
 #endif
 
 static inline uint32_t lean_byte_array_uget_uint32_le(b_lean_obj_arg a, size_t i) {
@@ -1412,6 +1414,75 @@ static inline lean_obj_res lean_byte_array_uset_uint32_le(lean_obj_arg a, size_t
     p[1] = (uint8_t)(v >> 8);
     p[2] = (uint8_t)(v >> 16);
     p[3] = (uint8_t)(v >> 24);
+#endif
+    return r;
+}
+
+static inline uint16_t lean_byte_array_uget_uint16_le(b_lean_obj_arg a, size_t i) {
+    assert(i + 2 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uget_uint16_le` assumes a little-endian platform
+#endif
+    uint16_t v;
+    __builtin_memcpy(&v, p, sizeof(v));
+    return v;
+#else
+    return (uint16_t)(p[0] | (p[1] << 8));
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint16_le(lean_obj_arg a, size_t i, uint16_t v) {
+    assert(i + 2 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uset_uint16_le` assumes a little-endian platform
+#endif
+    ((lean_unaligned_uint16 *)p)->m_val = v;
+#else
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+#endif
+    return r;
+}
+
+static inline uint64_t lean_byte_array_uget_uint64_le(b_lean_obj_arg a, size_t i) {
+    assert(i + 8 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uget_uint64_le` assumes a little-endian platform
+#endif
+    uint64_t v;
+    __builtin_memcpy(&v, p, sizeof(v));
+    return v;
+#else
+    return (uint64_t)p[0] | ((uint64_t)p[1] << 8) | ((uint64_t)p[2] << 16) | ((uint64_t)p[3] << 24) |
+        ((uint64_t)p[4] << 32) | ((uint64_t)p[5] << 40) | ((uint64_t)p[6] << 48) | ((uint64_t)p[7] << 56);
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint64_le(lean_obj_arg a, size_t i, uint64_t v) {
+    assert(i + 8 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uset_uint64_le` assumes a little-endian platform
+#endif
+    ((lean_unaligned_uint64 *)p)->m_val = v;
+#else
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+    p[4] = (uint8_t)(v >> 32);
+    p[5] = (uint8_t)(v >> 40);
+    p[6] = (uint8_t)(v >> 48);
+    p[7] = (uint8_t)(v >> 56);
 #endif
     return r;
 }

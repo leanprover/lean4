@@ -225,6 +225,31 @@ end BigNat
 
 open BigNat
 
+/-! ## Digit arithmetic
+
+The digit loops use only these operations, each of which returns a low and a high digit.
+-/
+
+/-- `a + b + k = lo + hi * 2^32`; for a carry `k ≤ 1`, `hi` is again a carry. -/
+@[inline, expose] public def addc (a b k : UInt32) : UInt32 × UInt32 :=
+  let t := a.toUInt64 + b.toUInt64 + k.toUInt64
+  (t.toUInt32, (t >>> 32).toUInt32)
+
+/-- `a - b - k = lo - hi * 2^32`; for a borrow `k ≤ 1`, `hi` is again a borrow. -/
+@[inline, expose] public def subb (a b k : UInt32) : UInt32 × UInt32 :=
+  let t := a.toUInt64 - b.toUInt64 - k.toUInt64
+  (t.toUInt32, (t >>> 63).toUInt32)
+
+/-- `a * b + c + k = lo + hi * 2^32`. -/
+@[inline, expose] public def mulAdd (a b c k : UInt32) : UInt32 × UInt32 :=
+  let t := a.toUInt64 * b.toUInt64 + c.toUInt64 + k.toUInt64
+  (t.toUInt32, (t >>> 32).toUInt32)
+
+/-- The quotient and remainder of `r * 2^32 + a` by `d`, for `r < d`. -/
+@[inline, expose] public def divStep (r a d : UInt32) : UInt32 × UInt32 :=
+  let t := (r.toUInt64 <<< 32) ||| a.toUInt64
+  ((t / d.toUInt64).toUInt32, (t % d.toUInt64).toUInt32)
+
 /-! ## Comparison -/
 
 /-- Compares the low `i` digits of `a` and `b`, which must both have at least `i` digits. -/
@@ -248,23 +273,23 @@ decreasing_by rw [toNat_pred h]; omega
 
 /-! ## Addition -/
 
-@[expose] public def addTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt64) (c : BigNat)
+@[expose] public def addTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt32) (c : BigNat)
     (hc : a.n < c.n) (hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
-    let t := (a.get i (by omega)).toUInt64 + k
-    addTail a la (i+1) hla (t >>> 32) (c.set i (by omega) t.toUInt32) (by simp; omega)
+    let p := addc (a.get i (by omega)) 0 k
+    addTail a la (i+1) hla p.2 (c.set i (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
-  else c.set i (by have := not_lt_toNat h; omega) k.toUInt32
+  else c.set i (by have := not_lt_toNat h; omega) k
 termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 @[expose] public def addLoop (a b : BigNat) (la lb i : USize) (hla : la.toNat = a.n) (hlb : lb.toNat = b.n)
-    (hab : b.n ≤ a.n) (k : UInt64) (c : BigNat) (hc : a.n < c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
+    (hab : b.n ≤ a.n) (k : UInt32) (c : BigNat) (hc : a.n < c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
   if h : i < lb then
     have hi' := USize.lt_iff_toNat_lt.mp h
-    let t := (a.get i (by omega)).toUInt64 + (b.get i (by omega)).toUInt64 + k
-    addLoop a b la lb (i+1) hla hlb hab (t >>> 32) (c.set i (by omega) t.toUInt32)
+    let p := addc (a.get i (by omega)) (b.get i (by omega)) k
+    addLoop a b la lb (i+1) hla hlb hab p.2 (c.set i (by omega) p.1)
       (by simp; omega) (by rw [toNat_succ_of_lt h]; omega)
   else addTail a la i hla k c hc (by have := not_lt_toNat h; omega)
 termination_by lb.toNat - i.toNat
@@ -286,24 +311,23 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-! ## Subtraction -/
 
--- Differences are computed in 64 bits, taking the borrow from the sign bit.
-@[expose] public def subTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt64) (c : BigNat)
+@[expose] public def subTail (a : BigNat) (la i : USize) (hla : la.toNat = a.n) (k : UInt32) (c : BigNat)
     (hc : a.n ≤ c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
   if h : i < la then
     have hi' := USize.lt_iff_toNat_lt.mp h
-    let t := (a.get i (by omega)).toUInt64 - k
-    subTail a la (i+1) hla (t >>> 63) (c.set i (by omega) t.toUInt32) (by simp; omega)
+    let p := subb (a.get i (by omega)) 0 k
+    subTail a la (i+1) hla p.2 (c.set i (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
   else c
 termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 @[expose] public def subLoop (a b : BigNat) (la lb i : USize) (hla : la.toNat = a.n) (hlb : lb.toNat = b.n)
-    (hab : b.n ≤ a.n) (k : UInt64) (c : BigNat) (hc : a.n ≤ c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
+    (hab : b.n ≤ a.n) (k : UInt32) (c : BigNat) (hc : a.n ≤ c.n) (hi : i.toNat ≤ lb.toNat) : BigNat :=
   if h : i < lb then
     have hi' := USize.lt_iff_toNat_lt.mp h
-    let t := (a.get i (by omega)).toUInt64 - (b.get i (by omega)).toUInt64 - k
-    subLoop a b la lb (i+1) hla hlb hab (t >>> 63) (c.set i (by omega) t.toUInt32)
+    let p := subb (a.get i (by omega)) (b.get i (by omega)) k
+    subLoop a b la lb (i+1) hla hlb hab p.2 (c.set i (by omega) p.1)
       (by simp; omega) (by rw [toNat_succ_of_lt h]; omega)
   else subTail a la i hla k c hc (by have := not_lt_toNat h; omega)
 termination_by lb.toNat - i.toNat

@@ -1384,7 +1384,7 @@ expr byte_array_lit_data(expr const & e) {
     expr r = *g_list_nil_uint8;
     while (i > 0) {
         i--;
-        r = mk_app(*g_list_cons_uint8, mk_app(*g_uint8_of_nat, mk_lit(literal(static_cast<unsigned>(d[i])))), r);
+        r = mk_app(*g_list_cons_uint8, mk_app(*g_uint8_of_nat, mk_lit(literal(d[i]))), r);
     }
     return mk_app(*g_array_mk_uint8, r);
 }

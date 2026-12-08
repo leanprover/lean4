@@ -685,7 +685,7 @@ template<typename F> optional<expr> type_checker::reduce_bin_nat_pred(F const & 
 optional<expr> type_checker::reduce_byte_array_size(expr const & e) {
     expr arg = whnf(app_arg(e));
     if (!is_byte_array_lit(arg)) return none_expr();
-    return some_expr(mk_lit(literal(nat(static_cast<unsigned long long>(lit_value(arg).get_byte_array().size())))));
+    return some_expr(mk_lit(literal(nat(lit_value(arg).get_byte_array().size()))));
 }
 
 optional<expr> type_checker::reduce_byte_array_get_as_nat(expr const & e) {
@@ -696,7 +696,7 @@ optional<expr> type_checker::reduce_byte_array_get_as_nat(expr const & e) {
     byte_array_ref const & ba = lit_value(arg1).get_byte_array();
     nat i = get_nat_val(arg2);
     if (i.is_small() && i.get_small_value() < ba.size())
-        return some_expr(mk_lit(literal(static_cast<unsigned>(ba.data()[i.get_small_value()]))));
+        return some_expr(mk_lit(literal(ba.data()[i.get_small_value()])));
     return some_expr(mk_lit(literal(0u)));
 }
 

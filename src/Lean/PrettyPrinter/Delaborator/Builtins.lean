@@ -1539,13 +1539,14 @@ partial def delabDoElems : DelabM (List Syntax) := do
     let n ← getUnusedName n b
     let stxT ← descend t 0 delab
     let stxV ← descend v 1 delab
-    withLetDecl n t v (nondep := nondep) fun fvar =>
+    withLetDecl n t v (nondep := nondep) fun fvar => do
+      let stxN ← mkAnnotatedIdent n fvar
       let b := b.instantiate1 fvar
       descend b 2 $
         if nondep then
-          prependAndRec `(doElem|have $(mkIdent n) : $stxT := $stxV)
+          prependAndRec `(doElem|have $stxN : $stxT := $stxV)
         else
-          prependAndRec `(doElem|let $(mkIdent n) : $stxT := $stxV)
+          prependAndRec `(doElem|let $stxN : $stxT := $stxV)
   else
     let stx ← delab
     return [← `(doElem|$stx:term)]

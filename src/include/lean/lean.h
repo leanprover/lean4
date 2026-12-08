@@ -2539,6 +2539,7 @@ static inline uint64_t lean_uint64_mul_hi(uint64_t a, uint64_t b) {
 #if defined(__SIZEOF_INT128__)
     return (uint64_t)(((__uint128_t)a * (__uint128_t)b) >> 64);
 #else
+    /* Modelled and proved correct in `tests/verif/Verif/runtime/Wide.lean`. */
     uint64_t a0 = (uint32_t)a, a1 = a >> 32, b0 = (uint32_t)b, b1 = b >> 32;
     uint64_t p01 = a0 * b1, p10 = a1 * b0;
     uint64_t mid = ((a0 * b0) >> 32) + (uint32_t)p01 + (uint32_t)p10;

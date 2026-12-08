@@ -44,14 +44,14 @@ decreasing_by
 
 
 /-- `ms[0..n] := q * v[0..n)`. -/
-@[expose] public def mul1Loop (q : UInt64) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n) (i : USize) (k : UInt64)
+@[expose] public def mul1Loop (q : UInt32) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n) (i : USize) (k : UInt32)
     (ms : BigNat) (hms : n.toNat < ms.n) (_hi : i.toNat ≤ n.toNat) : BigNat :=
   if h : i < n then
     have hi' := USize.lt_iff_toNat_lt.mp h
-    let t := q * (v.get i (by omega)).toUInt64 + k
-    mul1Loop q v n hn (i+1) (t >>> 32) (ms.set i (by omega) t.toUInt32) (by simp; omega)
+    let p := mulAdd q (v.get i (by omega)) 0 k
+    mul1Loop q v n hn (i+1) p.2 (ms.set i (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
-  else ms.set n hms k.toUInt32
+  else ms.set n hms k
 termination_by n.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
@@ -59,14 +59,14 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
   fun_induction mul1Loop q v n hn i k ms hms hi <;> simp_all
 
 /-- `u[off..off+len) -= b[0..len)`, dropping the final borrow. -/
-@[expose] public def subInPlace (b : BigNat) (len off : USize) (hb : len.toNat ≤ b.n) (i : USize) (k : UInt64) (u : BigNat)
+@[expose] public def subInPlace (b : BigNat) (len off : USize) (hb : len.toNat ≤ b.n) (i : USize) (k : UInt32) (u : BigNat)
     (hu : off.toNat + len.toNat ≤ u.n) (_hi : i.toNat ≤ len.toNat) : BigNat :=
   if h : i < len then
     have hi' := USize.lt_iff_toNat_lt.mp h
     have hoi : (off + i).toNat = off.toNat + i.toNat :=
       toNat_add_of_lt_size (by have := u.n_lt_size; omega)
-    let t := (u.get (off + i) (by omega)).toUInt64 - (b.get i (by omega)).toUInt64 - k
-    subInPlace b len off hb (i+1) (t >>> 63) (u.set (off + i) (by omega) t.toUInt32) (by simp; omega)
+    let p := subb (u.get (off + i) (by omega)) (b.get i (by omega)) k
+    subInPlace b len off hb (i+1) p.2 (u.set (off + i) (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
   else u
 termination_by len.toNat - i.toNat
@@ -78,14 +78,14 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `u[off..off+len) += v[0..len)` (reading digits of `v` past its end as `0`), dropping the final
 carry. -/
-@[expose] public def addInPlace (v : BigNat) (len off : USize) (i : USize) (k : UInt64) (u : BigNat)
+@[expose] public def addInPlace (v : BigNat) (len off : USize) (i : USize) (k : UInt32) (u : BigNat)
     (hu : off.toNat + len.toNat ≤ u.n) (_hi : i.toNat ≤ len.toNat) : BigNat :=
   if h : i < len then
     have hi' := USize.lt_iff_toNat_lt.mp h
     have hoi : (off + i).toNat = off.toNat + i.toNat :=
       toNat_add_of_lt_size (by have := u.n_lt_size; omega)
-    let t := (getOr0 v i).toUInt64 + (u.get (off + i) (by omega)).toUInt64 + k
-    addInPlace v len off (i+1) (t >>> 32) (u.set (off + i) (by omega) t.toUInt32) (by simp; omega)
+    let p := addc (getOr0 v i) (u.get (off + i) (by omega)) k
+    addInPlace v len off (i+1) p.2 (u.set (off + i) (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
   else u
 termination_by len.toNat - i.toNat
@@ -110,7 +110,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
     have hjn2 : (j + n - 2).toNat = j.toNat + n.toNat - 2 := by rw [toNat_sub_two (by omega), hjn]
     let temp := ((u.get (j + n) (by omega)).toUInt64 <<< 32) ||| (u.get (j + n - 1) (by omega)).toUInt64
     let qh := recheck (temp / vtop) (temp % vtop) vtop vsec (u.get (j + n - 2) (by omega)).toUInt64
-    let ms1 := mul1Loop qh v n hnv 0 0 ms hms (by simp)
+    let ms1 := mul1Loop qh.toUInt32 v n hnv 0 0 ms hms (by simp)
     have hms1 : n.toNat < ms1.n := by simp [ms1]; omega
     have hn1 : (n + 1).toNat = n.toNat + 1 := toNat_succ_of_lt_size (by have := ms.n_lt_size; omega)
     let u1 := subInPlace ms1 (n + 1) j (by rw [hn1]; omega) 0 0 u (by rw [hn1]; omega) (by simp)

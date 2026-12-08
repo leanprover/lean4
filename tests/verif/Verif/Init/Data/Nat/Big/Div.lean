@@ -13,34 +13,30 @@ namespace Nat.Big
 
 /-! ## Digit loops -/
 
-public theorem mul1Loop_spec (q : UInt64) (hq : q.toNat < 2 ^ 32) (v : BigNat) (n : USize) (hn) (i : USize)
-    (k : UInt64) (ms : BigNat) (hms hi) (hk : k.toNat < 2 ^ 32)
+public theorem mul1Loop_spec (q : UInt32) (hq : q.toNat < 2 ^ 32) (v : BigNat) (n : USize) (hn) (i : USize)
+    (k : UInt32) (ms : BigNat) (hms hi) (hk : k.toNat < 2 ^ 32)
     (hinv : ms.valUpTo i.toNat + k.toNat * 2 ^ (32 * i.toNat) = q.toNat * v.valUpTo i.toNat) :
     (mul1Loop q v n hn i k ms hms hi).valUpTo (n.toNat + 1) = q.toNat * v.valUpTo n.toNat := by
   fun_induction mul1Loop q v n hn i k ms hms hi with
-  | case1 i k ms hms hi h hi' t ih =>
+  | case1 i k ms hms hi h hi' p ih =>
     have hg : (v.get i (by omega)).toNat = v.digit i.toNat := BigNat.get_toNat _ _ _
     have hx := v.digit_lt i.toNat
     have hb := mul_step _ _ 0 _ hq hx (by omega) hk
-    have ht : t.toNat = q.toNat * v.digit i.toNat + k.toNat := by
-      simp only [t, UInt64.toNat_add, UInt64.toNat_mul, UInt32.toNat_toUInt64, hg]
-      rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hcarry : (t >>> 32).toNat = t.toNat / 2 ^ 32 := by
-      simp [UInt64.toNat_shiftRight, Nat.shiftRight_eq_div_pow]
-    have hst : t.toUInt32.toNat = t.toNat % 2 ^ 32 := by simp
+    have hcarry : p.2.toNat = (q.toNat * v.digit i.toNat + k.toNat) / 2 ^ 32 := by
+      simp only [p, toNat_mulAdd_snd, hg, UInt32.toNat_zero, Nat.add_zero]
+    have hst : p.1.toNat = (q.toNat * v.digit i.toNat + k.toNat) % 2 ^ 32 := by
+      simp only [p, toNat_mulAdd_fst, hg, UInt32.toNat_zero, Nat.add_zero]
     apply ih (by rw [hcarry]; omega)
     rw [toNat_succ_of_lt h, BigNat.valUpTo_set_succ, hst, hcarry, BigNat.valUpTo,
       show 32 * (i.toNat + 1) = 32 * i.toNat + 32 by omega, Nat.pow_add]
-    have hdm := Nat.div_add_mod t.toNat (2 ^ 32)
-    rw [ht] at hdm ⊢
+    have hdm := Nat.div_add_mod (q.toNat * v.digit i.toNat + k.toNat) (2 ^ 32)
     generalize (2 : Nat) ^ (32 * i.toNat) = X at *
     grind
   | case2 i k ms hms hi h =>
     have hle := not_lt_toNat h
-    have hk32 : k.toUInt32.toNat = k.toNat := by simp; omega
-    rw [BigNat.valUpTo_set_succ, hk32, show n.toNat = i.toNat by omega, hinv]
+    rw [BigNat.valUpTo_set_succ, show n.toNat = i.toNat by omega, hinv]
 
-public theorem subInPlace_spec (b : BigNat) (len off : USize) (hb) (i : USize) (k : UInt64) (u : BigNat) (hu hi)
+public theorem subInPlace_spec (b : BigNat) (len off : USize) (hb) (i : USize) (k : UInt32) (u : BigNat) (hu hi)
     (hk : k.toNat < 2) (Z₀ : Nat)
     (hinv : u.valUpTo (off.toNat + len.toNat) + b.valUpTo i.toNat * 2 ^ (32 * off.toNat) =
       Z₀ + k.toNat * 2 ^ (32 * (off.toNat + i.toNat))) :
@@ -49,14 +45,16 @@ public theorem subInPlace_spec (b : BigNat) (len off : USize) (hb) (i : USize) (
           b.valUpTo len.toNat * 2 ^ (32 * off.toNat) =
         Z₀ + k' * 2 ^ (32 * (off.toNat + len.toNat)) := by
   fun_induction subInPlace b len off hb i k u hu hi with
-  | case1 i k u hu hi h hi' hoi t ih =>
+  | case1 i k u hu hi h hi' hoi p ih =>
     have hga : (u.get (off + i) (by omega)).toNat = u.digit (off.toNat + i.toNat) := by
       rw [BigNat.get_toNat, hoi]
     have hgb : (b.get i (by omega)).toNat = b.digit i.toNat := BigNat.get_toNat _ _ _
-    obtain ⟨hs1, hs2⟩ := sub_step (u.get (off + i) (by omega)) (b.get i (by omega)) k hk
+    obtain ⟨hs1, hs2⟩ := subb_spec (u.get (off + i) (by omega)) (b.get i (by omega)) k hk
+    have hp : subb (u.get (off + i) (by omega)) (b.get i (by omega)) k = p := rfl
+    rw [hp] at hs1 hs2
     simp only [hga, hgb] at hs1
     apply ih hs2
-    have hset := u.valUpTo_set' (off + i) (by omega) t.toUInt32 (off.toNat + len.toNat) _ hoi
+    have hset := u.valUpTo_set' (off + i) (by omega) p.1 (off.toNat + len.toNat) _ hoi
       (by omega)
     rw [toNat_succ_of_lt h, BigNat.valUpTo, show 32 * (off.toNat + (i.toNat + 1)) =
       32 * off.toNat + 32 * i.toNat + 32 by omega, Nat.pow_add, Nat.pow_add]
@@ -72,34 +70,24 @@ public theorem subInPlace_spec (b : BigNat) (len off : USize) (hb) (i : USize) (
     rw [show i.toNat = len.toNat by omega] at hinv
     exact ⟨k.toNat, hk, hinv⟩
 
-public theorem subInPlace_frame (b : BigNat) (len off : USize) (hb) (i : USize) (k : UInt64) (u : BigNat) (hu hi)
+public theorem subInPlace_frame (b : BigNat) (len off : USize) (hb) (i : USize) (k : UInt32) (u : BigNat) (hu hi)
     (p : Nat) (hp : p < off.toNat + i.toNat ∨ off.toNat + len.toNat ≤ p) :
     (subInPlace b len off hb i k u hu hi).digit p = u.digit p := by
   fun_induction subInPlace b len off hb i k u hu hi with
-  | case1 i k u hu hi h hi' hoi t ih =>
+  | case1 i k u hu hi h hi' hoi pr ih =>
     have := toNat_succ_of_lt h
     rw [ih (by omega), BigNat.digit_set, ite_eq_right (by rw [hoi]; omega)]
   | case2 => rfl
 
-public theorem add_step3 (x y : UInt32) (k : UInt64) (hk : k.toNat < 2) :
-    let t := x.toUInt64 + y.toUInt64 + k
-    t.toUInt32.toNat + (t >>> 32).toNat * 2 ^ 32 = x.toNat + y.toNat + k.toNat ∧
-      (t >>> 32).toNat < 2 := by
-  intro t
+public theorem addc_spec (x y k : UInt32) (hk : k.toNat < 2) :
+    (addc x y k).1.toNat + (addc x y k).2.toNat * 2 ^ 32 = x.toNat + y.toNat + k.toNat ∧
+      (addc x y k).2.toNat < 2 := by
+  rw [toNat_addc_fst, toNat_addc_snd]
   have := x.toNat_lt; have := y.toNat_lt
-  have ht : t.toNat = x.toNat + y.toNat + k.toNat := by
-    simp only [t, UInt64.toNat_add, UInt32.toNat_toUInt64]
-    have : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
-    have : (2 : Nat) ^ 32 = 4294967296 := rfl
-    omega
-  have h1 : (t >>> 32).toNat = t.toNat / 2 ^ 32 := by
-    simp [UInt64.toNat_shiftRight, Nat.shiftRight_eq_div_pow]
-  have h2 : t.toUInt32.toNat = t.toNat % 2 ^ 32 := by simp
-  rw [h1, h2, ht]
   have : (2 : Nat) ^ 32 = 4294967296 := rfl
   omega
 
-public theorem addInPlace_spec (v : BigNat) (len off : USize) (i : USize) (k : UInt64) (u : BigNat) (hu hi)
+public theorem addInPlace_spec (v : BigNat) (len off : USize) (i : USize) (k : UInt32) (u : BigNat) (hu hi)
     (hk : k.toNat < 2) (Z₀ L T : Nat) (hL : L = len.toNat) (hT : T = off.toNat + len.toNat)
     (hinv : u.valUpTo T + k.toNat * 2 ^ (32 * (off.toNat + i.toNat)) =
       Z₀ + v.valUpTo i.toNat * 2 ^ (32 * off.toNat)) :
@@ -108,14 +96,16 @@ public theorem addInPlace_spec (v : BigNat) (len off : USize) (i : USize) (k : U
         Z₀ + v.valUpTo L * 2 ^ (32 * off.toNat) := by
   subst hL hT
   fun_induction addInPlace v len off i k u hu hi with
-  | case1 i k u hu hi h hi' hoi t ih =>
+  | case1 i k u hu hi h hi' hoi p ih =>
     have hga : (u.get (off + i) (by omega)).toNat = u.digit (off.toNat + i.toNat) := by
       rw [BigNat.get_toNat, hoi]
     have hgv : (getOr0 v i).toNat = v.digit i.toNat := getOr0_toNat v i
-    obtain ⟨hs1, hs2⟩ := add_step3 (getOr0 v i) (u.get (off + i) (by omega)) k hk
+    obtain ⟨hs1, hs2⟩ := addc_spec (getOr0 v i) (u.get (off + i) (by omega)) k hk
+    have hp : addc (getOr0 v i) (u.get (off + i) (by omega)) k = p := rfl
+    rw [hp] at hs1 hs2
     simp only [hga, hgv] at hs1
     apply ih hs2
-    have hset := u.valUpTo_set' (off + i) (by omega) t.toUInt32 (off.toNat + len.toNat) _ hoi
+    have hset := u.valUpTo_set' (off + i) (by omega) p.1 (off.toNat + len.toNat) _ hoi
       (by omega)
     rw [toNat_succ_of_lt h, BigNat.valUpTo, show 32 * (off.toNat + (i.toNat + 1)) =
       32 * off.toNat + 32 * i.toNat + 32 by omega, Nat.pow_add, Nat.pow_add]
@@ -131,11 +121,11 @@ public theorem addInPlace_spec (v : BigNat) (len off : USize) (i : USize) (k : U
     rw [show i.toNat = len.toNat by omega] at hinv
     exact ⟨k.toNat, hk, hinv⟩
 
-public theorem addInPlace_frame (v : BigNat) (len off : USize) (i : USize) (k : UInt64) (u : BigNat) (hu hi)
+public theorem addInPlace_frame (v : BigNat) (len off : USize) (i : USize) (k : UInt32) (u : BigNat) (hu hi)
     (p : Nat) (hp : p < off.toNat + i.toNat ∨ off.toNat + len.toNat ≤ p) :
     (addInPlace v len off i k u hu hi).digit p = u.digit p := by
   fun_induction addInPlace v len off i k u hu hi with
-  | case1 i k u hu hi h hi' hoi t ih =>
+  | case1 i k u hu hi h hi' hoi pr ih =>
     have := toNat_succ_of_lt h
     rw [ih (by omega), BigNat.digit_set, ite_eq_right (by rw [hoi]; omega)]
   | case2 => rfl
@@ -375,8 +365,10 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec : UIn
         (u.valFrom j.toNat (n.toNat - 2)) V _ hVdec hvrest hWdec hulow hnorm hWV
     -- multiply and subtract
     have hms1v : ms1.valUpTo (n.toNat + 1) = qh.toNat * V := by
-      rw [hV]
-      exact mul1Loop_spec qh (by simpa using hqh.1) v n hnv 0 0 ms hms (by simp) (by simp)
+      have hq32 : qh.toUInt32.toNat = qh.toNat := by
+        rw [UInt64.toNat_toUInt32]; exact Nat.mod_eq_of_lt (by simpa using hqh.1)
+      rw [hV, ← hq32]
+      exact mul1Loop_spec qh.toUInt32 qh.toUInt32.toNat_lt v n hnv 0 0 ms hms (by simp) (by simp)
         (by simp [BigNat.valUpTo])
     have hsub : ∃ k' : Nat, k' < 2 ∧
         u1.valUpTo (j.toNat + (n + 1).toNat) + ms1.valUpTo (n + 1).toNat * 2 ^ (32 * j.toNat) =

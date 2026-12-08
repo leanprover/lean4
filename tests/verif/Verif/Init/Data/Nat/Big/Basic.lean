@@ -420,24 +420,6 @@ public theorem cmp_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) : cmp a b
 
 /-! ## Subtraction -/
 
-/-- One borrowing step in 64-bit arithmetic, as used by `subInPlace`. -/
-public theorem sub_step (x y : UInt32) (k : UInt64) (hk : k.toNat < 2) :
-    let t := x.toUInt64 - y.toUInt64 - k
-    x.toNat + (t >>> 63).toNat * 2 ^ 32 = y.toNat + k.toNat + t.toUInt32.toNat ∧
-      (t >>> 63).toNat < 2 := by
-  intro t
-  have := x.toNat_lt; have := y.toNat_lt
-  have ht : t.toNat = (2 ^ 64 - k.toNat + (2 ^ 64 - y.toNat + x.toNat) % 2 ^ 64) % 2 ^ 64 := by
-    simp [t, UInt64.toNat_sub, UInt32.toNat_toUInt64]
-  have h1 : (t >>> 63).toNat = t.toNat / 2 ^ 63 := by
-    simp [UInt64.toNat_shiftRight, Nat.shiftRight_eq_div_pow]
-  have h2 : t.toUInt32.toNat = t.toNat % 2 ^ 32 := by simp
-  rw [h1, h2, ht]
-  have : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
-  have : (2 : Nat) ^ 63 = 9223372036854775808 := rfl
-  have : (2 : Nat) ^ 32 = 4294967296 := rfl
-  omega
-
 /-- One borrowing step: `x + k' 2^32 = y + k + s` for the stored digit `s` and new borrow `k'`. -/
 public theorem subb_spec (x y k : UInt32) (hk : k.toNat < 2) :
     x.toNat + (subb x y k).2.toNat * 2 ^ 32 = y.toNat + k.toNat + (subb x y k).1.toNat ∧

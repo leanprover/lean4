@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Meta.Constructions.CasesOn
 public import Lean.Compiler.ImplementedByAttr
+import Lean.Compiler.Specialize
 public import Lean.Elab.PreDefinition.WF.Eqns
 import Lean.Compiler.ExternAttr
 
@@ -242,10 +243,8 @@ def setComputedFields (computedFields : Array (Name × Array Name)) : MetaM Unit
         logError m!"'{computedFieldName}' must be tagged with @[computed_field]"
     mkComputedFieldOverrides indName computedFieldNames
 
-  -- Once all the implemented_by infrastructure is set up, compile everything.
-  compileDecls <| computedFields.map fun (indName, _) =>
+  let casesOnOverrides := computedFields.map fun (indName, _) =>
     mkCasesOnName indName ++ `_override
-
   let mut toCompile := #[]
   for (declName, computedFields) in computedFields do
     let ind ← getConstInfoInduct declName
@@ -254,4 +253,11 @@ def setComputedFields (computedFields : Array (Name × Array Name)) : MetaM Unit
     for fieldName in computedFields do
       unless isExtern (← getEnv) fieldName do
         toCompile := toCompile.push <| fieldName ++ `_override
+
+  -- It's not safe to specialize computed fields at the moment (#16925).
+  for declName in casesOnOverrides ++ toCompile do
+    Compiler.nospecializeAttr.setTag declName
+
+  -- Once all the implemented_by infrastructure is set up, compile everything.
+  compileDecls casesOnOverrides
   compileDecls toCompile

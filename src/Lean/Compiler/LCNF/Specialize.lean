@@ -27,15 +27,90 @@ public structure CacheEntry where
 public def addEntry (cache : Cache) (e : CacheEntry) : Cache :=
   cache.insert e.key e.declName
 
-builtin_initialize specCacheExt : SimplePersistentEnvExtension CacheEntry Cache ←
+/--
+The specialization cache entries of all imported modules, indexed by the hash of their keys but not
+deduplicated: `heads` is a power-of-two bucket array, and the chain of a bucket starts at the entry
+`heads[b] - 1` and continues at `next[i] - 1` (`0` ends a chain). Entries are prepended in import
+order, so a lookup finds the entry that was imported last, as inserting them into a hash map one by
+one would. Unlike such a map, the index is built without comparing any keys: an expression in the
+cache of several modules is not compared structurally at import time.
+-/
+structure ImportedIndex where
+  entries : Array CacheEntry := #[]
+  heads   : Array Nat := #[]
+  next    : Array Nat := #[]
+  deriving Inhabited
+
+def ImportedIndex.bucket (h : UInt64) (numBuckets : Nat) : Nat :=
+  ((h ^^^ (h >>> 32)) % numBuckets.toUInt64).toNat
+
+def ImportedIndex.ofImported (es : Array (Array CacheEntry)) : ImportedIndex := Id.run do
+  let total := es.foldl (· + ·.size) 0
+  if total == 0 then return {}
+  let numBuckets := (2 * total).nextPowerOfTwo
+  let mut heads := Array.replicate numBuckets 0
+  let mut entries := Array.mkEmpty total
+  let mut next := Array.mkEmpty total
+  for mod in es do
+    for e in mod do
+      let b := bucket e.key.hash numBuckets
+      next := next.push heads[b]!
+      entries := entries.push e
+      heads := heads.set! b entries.size
+  return { entries, heads, next }
+
+/-- Walks the chain starting at entry `i - 1` for the first entry with key `key` (of hash `h`). -/
+partial def ImportedIndex.findChain (t : ImportedIndex) (key : Expr) (h : UInt64) (i : Nat) :
+    Option Name :=
+  if i == 0 then
+    none
+  else
+    let e := t.entries[i - 1]!
+    if e.key.hash == h && e.key == key then some e.declName else t.findChain key h t.next[i - 1]!
+
+/-- Whether some entry of the chain starting at entry `i - 1` has key `key` (of hash `h`). -/
+partial def ImportedIndex.containsChain (t : ImportedIndex) (key : Expr) (h : UInt64) (i : Nat) : Bool :=
+  i != 0 &&
+    let e := t.entries[i - 1]!
+    (e.key.hash == h && e.key == key) || t.containsChain key h t.next[i - 1]!
+
+def ImportedIndex.contains (t : ImportedIndex) (key : Expr) : Bool :=
+  !t.heads.isEmpty &&
+    let h := key.hash
+    t.containsChain key h t.heads[bucket h t.heads.size]!
+
+def ImportedIndex.find? (t : ImportedIndex) (key : Expr) : Option Name :=
+  if t.heads.isEmpty then
+    none
+  else
+    let h := key.hash
+    t.findChain key h t.heads[bucket h t.heads.size]!
+
+/-- State of `specCacheExt`: the imported entries and the entries added in the current module. -/
+structure CacheState where
+  imported : ImportedIndex := {}
+  /-- Entries of the current module; they take precedence over imported ones. -/
+  localEntries : PHashMap Expr Name := {}
+  deriving Inhabited
+
+def CacheState.find? (s : CacheState) (key : Expr) : Option Name :=
+  (s.localEntries.find? key).orElse fun _ => s.imported.find? key
+
+def CacheState.contains (s : CacheState) (key : Expr) : Bool :=
+  s.localEntries.contains key || s.imported.contains key
+
+def CacheState.addEntry (s : CacheState) (e : CacheEntry) : CacheState :=
+  { s with localEntries := s.localEntries.insert e.key e.declName }
+
+builtin_initialize specCacheExt : SimplePersistentEnvExtension CacheEntry CacheState ←
   registerSimplePersistentEnvExtension {
-    addEntryFn    := addEntry
-    addImportedFn := fun es => (mkStateFromImportedEntries addEntry {} es).switch
+    addEntryFn    := CacheState.addEntry
+    addImportedFn := fun es => { imported := ImportedIndex.ofImported es }
     exportEntriesFnEx? := some fun _ _ entries =>
       { exported := #[], server := #[], «private» := entries.toArray }
     asyncMode     := .sync
     replay?       := some <| SimplePersistentEnvExtension.replayOfFilter
-      (!·.contains ·.key) addEntry
+      (!·.contains ·.key) CacheState.addEntry
   }
 
 public def cacheSpec (key : Expr) (declName : Name) : CoreM Unit :=

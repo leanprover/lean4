@@ -6447,6 +6447,7 @@ lean_dec(v_num_2016_);
 v___x_2040_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_traceModel_spec__1___closed__2));
 v___x_2041_ = lean_string_append(v___x_2039_, v___x_2040_);
 v___x_2042_ = l_Nat_reprFast(v_den_2017_);
+lean_dec(v_den_2017_);
 v___x_2043_ = lean_string_append(v___x_2041_, v___x_2042_);
 lean_dec_ref(v___x_2042_);
 v___y_2027_ = v___x_2043_;

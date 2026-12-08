@@ -4184,6 +4184,7 @@ v___x_1099_ = ((lean_object*)(l___private_Lean_Elab_PreDefinition_PartialFixpoin
 v___x_1100_ = lean_string_append(v_base_1095_, v___x_1099_);
 v___x_1101_ = lean_nat_add(v_x_1096_, v___x_1097_);
 v___x_1102_ = l_Nat_reprFast(v___x_1101_);
+lean_dec(v___x_1101_);
 v___x_1103_ = lean_string_append(v___x_1100_, v___x_1102_);
 lean_dec_ref(v___x_1102_);
 v___x_1104_ = lean_box(0);
@@ -12092,6 +12093,7 @@ lean_ctor_set(v___x_4037_, 0, v___x_4035_);
 lean_ctor_set(v___x_4037_, 1, v___x_4036_);
 v___x_4038_ = l_Array_idxOf___at___00__private_Lean_Elab_PreDefinition_PartialFixpoint_Induction_0__Lean_Elab_PartialFixpoint_getInductionPrinciplePostfix_spec__0(v_name_3921_, v_declNames_3922_);
 v___x_4039_ = l_Nat_reprFast(v___x_4038_);
+lean_dec(v___x_4038_);
 if (v_isShared_3969_ == 0)
 {
 lean_ctor_set_tag(v___x_3968_, 3);
@@ -24823,6 +24825,7 @@ v___x_8972_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapFinI
 v___x_8973_ = lean_nat_add(v___x_8971_, v___x_8969_);
 lean_dec(v___x_8971_);
 v___x_8974_ = l_Nat_reprFast(v___x_8973_);
+lean_dec(v___x_8973_);
 v___x_8975_ = lean_string_append(v___x_8972_, v___x_8974_);
 lean_dec_ref(v___x_8974_);
 v___x_8976_ = lean_box(0);

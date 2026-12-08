@@ -765,6 +765,7 @@ v_resetjp_200_:
 {
 lean_object* v___x_203_; lean_object* v___x_205_; 
 v___x_203_ = l_Nat_reprFast(v_v_199_);
+lean_dec(v_v_199_);
 if (v_isShared_202_ == 0)
 {
 lean_ctor_set(v___x_201_, 0, v___x_203_);

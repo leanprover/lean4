@@ -19548,6 +19548,7 @@ v___x_6925_ = lean_alloc_ctor(2, 2, 0);
 lean_ctor_set(v___x_6925_, 0, v___x_6919_);
 lean_ctor_set(v___x_6925_, 1, v___x_6924_);
 v___x_6926_ = l_Nat_reprFast(v___x_6882_);
+lean_dec(v___x_6882_);
 v___x_6927_ = lean_box(2);
 v___x_6928_ = l_Lean_Syntax_mkNumLit(v___x_6926_, v___x_6927_);
 v___x_6929_ = l_Lean_Syntax_node3(v___x_6919_, v___x_6923_, v_a_6877_, v___x_6925_, v___x_6928_);
@@ -30492,6 +30493,7 @@ v_resetjp_11077_:
 {
 lean_object* v___x_11080_; lean_object* v___x_11082_; 
 v___x_11080_ = l_Nat_reprFast(v_v_11076_);
+lean_dec(v_v_11076_);
 if (v_isShared_11079_ == 0)
 {
 lean_ctor_set(v___x_11078_, 0, v___x_11080_);

@@ -12248,6 +12248,7 @@ v___x_4457_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_4457_, 0, v___x_4455_);
 lean_ctor_set(v___x_4457_, 1, v___x_4456_);
 v___x_4458_ = l_Lean_Exception_toMessageData(v_a_4440_);
+lean_dec(v_a_4440_);
 v___x_4459_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_4459_, 0, v___x_4457_);
 lean_ctor_set(v___x_4459_, 1, v___x_4458_);
@@ -14971,7 +14972,6 @@ else
 {
 lean_object* v___x_5460_; lean_object* v___x_5461_; lean_object* v___x_5463_; 
 v___x_5460_ = lean_obj_once(&l_List_foldlM___at___00__private_Lean_Meta_Tactic_Split_0__Lean_Meta_Split_applyMatchSplitterCore_spec__2___closed__5, &l_List_foldlM___at___00__private_Lean_Meta_Tactic_Split_0__Lean_Meta_Split_applyMatchSplitterCore_spec__2___closed__5_once, _init_l_List_foldlM___at___00__private_Lean_Meta_Tactic_Split_0__Lean_Meta_Split_applyMatchSplitterCore_spec__2___closed__5);
-lean_inc(v_fst_5293_);
 v___x_5461_ = l_Nat_reprFast(v_fst_5293_);
 if (v_isShared_5458_ == 0)
 {
@@ -20216,6 +20216,7 @@ v___x_6854_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_6854_, 0, v___x_6852_);
 lean_ctor_set(v___x_6854_, 1, v___x_6853_);
 v___x_6855_ = l_Lean_Exception_toMessageData(v_a_6834_);
+lean_dec(v_a_6834_);
 v___x_6856_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_6856_, 0, v___x_6854_);
 lean_ctor_set(v___x_6856_, 1, v___x_6855_);

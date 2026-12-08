@@ -444,6 +444,7 @@ lean_dec(v___y_53_);
 lean_dec_ref(v___y_52_);
 lean_dec(v___y_51_);
 lean_dec_ref(v___y_50_);
+lean_dec(v_childIdx_48_);
 return v_res_57_;
 }
 }
@@ -2070,6 +2071,7 @@ lean_dec(v___y_727_);
 lean_dec_ref(v___y_726_);
 lean_dec(v___y_725_);
 lean_dec_ref(v___y_724_);
+lean_dec(v_childIdx_722_);
 return v_res_731_;
 }
 }

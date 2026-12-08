@@ -5860,6 +5860,7 @@ v_reusejp_2002_:
 {
 lean_object* v___x_2004_; lean_object* v___x_2005_; lean_object* v___x_2006_; lean_object* v___x_2007_; lean_object* v___x_2008_; lean_object* v___x_2009_; size_t v___x_2010_; size_t v___x_2011_; lean_object* v___x_2012_; 
 v___x_2004_ = l_Nat_reprFast(v_snd_1987_);
+lean_dec(v_snd_1987_);
 v___x_2005_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2005_, 0, v___x_2004_);
 v___x_2006_ = l_Lean_MessageData_ofFormat(v___x_2005_);
@@ -7644,7 +7645,6 @@ v___x_2861_ = lean_obj_once(&l___private_Lean_Elab_Tactic_Grind_Lint_0__Lean_Ela
 v___x_2862_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_2862_, 0, v___x_2860_);
 lean_ctor_set(v___x_2862_, 1, v___x_2861_);
-lean_inc(v___x_2820_);
 v___x_2863_ = l_Nat_reprFast(v___x_2820_);
 v___x_2864_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2864_, 0, v___x_2863_);
@@ -7727,7 +7727,6 @@ v___x_2881_ = lean_obj_once(&l___private_Lean_Elab_Tactic_Grind_Lint_0__Lean_Ela
 v___x_2882_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_2882_, 0, v___x_2880_);
 lean_ctor_set(v___x_2882_, 1, v___x_2881_);
-lean_inc(v___x_2820_);
 v___x_2883_ = l_Nat_reprFast(v___x_2820_);
 v___x_2884_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2884_, 0, v___x_2883_);
@@ -10233,6 +10232,7 @@ v___x_3794_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3794_, 0, v___x_3792_);
 lean_ctor_set(v___x_3794_, 1, v___x_3793_);
 v___x_3795_ = l_Lean_Exception_toMessageData(v_a_3786_);
+lean_dec(v_a_3786_);
 v___x_3796_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3796_, 0, v___x_3794_);
 lean_ctor_set(v___x_3796_, 1, v___x_3795_);

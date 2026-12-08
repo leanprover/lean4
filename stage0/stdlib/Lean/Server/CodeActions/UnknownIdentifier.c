@@ -9177,22 +9177,22 @@ lean_inc_ref(v___y_2764_);
 v___x_2765_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_2765_, 0, v___y_2764_);
 lean_ctor_set(v___x_2765_, 1, v___y_2764_);
-v___x_2766_ = lean_mk_empty_array_with_capacity(v___y_2760_);
+v___x_2766_ = lean_mk_empty_array_with_capacity(v___y_2763_);
 v___x_2767_ = lean_obj_once(&l_Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f___closed__0, &l_Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f___closed__0_once, _init_l_Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f___closed__0);
-lean_inc(v___y_2760_);
+lean_inc(v___y_2763_);
 v___x_2768_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_2768_, 0, v___y_2760_);
+lean_ctor_set(v___x_2768_, 0, v___y_2763_);
 lean_ctor_set(v___x_2768_, 1, v___x_2767_);
 v___x_2769_ = lean_array_get_size(v___y_2761_);
-v___x_2770_ = l_Array_toSubarray___redArg(v___y_2761_, v___y_2760_, v___x_2769_);
+v___x_2770_ = l_Array_toSubarray___redArg(v___y_2761_, v___y_2763_, v___x_2769_);
 v___x_2771_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_2771_, 0, v___x_2768_);
 lean_ctor_set(v___x_2771_, 1, v___x_2770_);
 v___x_2772_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_2772_, 0, v___x_2766_);
 lean_ctor_set(v___x_2772_, 1, v___x_2771_);
-v___x_2773_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f_spec__3___redArg(v___x_2765_, v___y_2763_, v___y_2759_, v___y_2762_, v___x_2772_);
-lean_dec_ref(v___y_2763_);
+v___x_2773_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Server_FileWorker_handleResolveImportAllUnknownIdentifiersCodeAction_x3f_spec__3___redArg(v___x_2765_, v___y_2760_, v___y_2759_, v___y_2762_, v___x_2772_);
+lean_dec_ref(v___y_2760_);
 if (lean_obj_tag(v___x_2773_) == 0)
 {
 lean_object* v_a_2774_; lean_object* v___x_2776_; uint8_t v_isShared_2777_; uint8_t v_isSharedCheck_2811_; 
@@ -9446,10 +9446,10 @@ if (lean_obj_tag(v___x_2842_) == 0)
 lean_object* v___x_2843_; 
 v___x_2843_ = ((lean_object*)(l_Lean_Server_FileWorker_handleUnknownIdentifierCodeAction___closed__5));
 v___y_2759_ = v_sz_2830_;
-v___y_2760_ = v___x_2827_;
+v___y_2760_ = v_a_2825_;
 v___y_2761_ = v_response_2840_;
 v___y_2762_ = v___x_2831_;
-v___y_2763_ = v_a_2825_;
+v___y_2763_ = v___x_2827_;
 v___y_2764_ = v___x_2843_;
 goto v___jp_2758_;
 }
@@ -9506,10 +9506,10 @@ goto v_reusejp_2852_;
 v_reusejp_2852_:
 {
 v___y_2759_ = v_sz_2830_;
-v___y_2760_ = v___x_2827_;
+v___y_2760_ = v_a_2825_;
 v___y_2761_ = v_response_2840_;
 v___y_2762_ = v___x_2831_;
-v___y_2763_ = v_a_2825_;
+v___y_2763_ = v___x_2827_;
 v___y_2764_ = v___x_2853_;
 goto v___jp_2758_;
 }

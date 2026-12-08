@@ -1859,6 +1859,7 @@ v___x_207_ = ((lean_object*)(l___private_Lean_Linter_MissingDocs_0__Lean_Linter_
 v___x_208_ = l_List_lengthTR___redArg(v_fst_203_);
 lean_dec(v_fst_203_);
 v___x_209_ = l_Nat_reprFast(v___x_208_);
+lean_dec(v___x_208_);
 v___x_210_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_210_, 0, v___x_209_);
 if (v_isShared_206_ == 0)
@@ -13479,6 +13480,7 @@ v_resetjp_4543_:
 {
 lean_object* v___x_4546_; lean_object* v___x_4548_; 
 v___x_4546_ = l_Nat_reprFast(v_v_4542_);
+lean_dec(v_v_4542_);
 if (v_isShared_4545_ == 0)
 {
 lean_ctor_set(v___x_4544_, 0, v___x_4546_);

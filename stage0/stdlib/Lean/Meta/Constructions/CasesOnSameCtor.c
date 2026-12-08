@@ -2661,6 +2661,7 @@ lean_dec(v_v_1059_);
 v___x_1096_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapFinIdxMUnsafe_map___at___00Lean_mkCasesOnSameCtorHet_spec__6___redArg___lam__0___closed__0));
 v___x_1097_ = lean_nat_add(v___x_1060_, v___x_1051_);
 v___x_1098_ = l_Nat_reprFast(v___x_1097_);
+lean_dec(v___x_1097_);
 v___x_1099_ = lean_string_append(v___x_1096_, v___x_1098_);
 lean_dec_ref(v___x_1098_);
 v___x_1100_ = lean_box(0);
@@ -9526,6 +9527,7 @@ v___x_3905_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapFinI
 v___x_3906_ = lean_nat_add(v___x_3875_, v___x_3876_);
 lean_dec(v___x_3875_);
 v___x_3907_ = l_Nat_reprFast(v___x_3906_);
+lean_dec(v___x_3906_);
 v___x_3908_ = lean_string_append(v___x_3905_, v___x_3907_);
 lean_dec_ref(v___x_3907_);
 v___x_3909_ = lean_box(0);

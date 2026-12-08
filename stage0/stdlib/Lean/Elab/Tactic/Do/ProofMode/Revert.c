@@ -1900,6 +1900,7 @@ v___f_778_ = lean_alloc_closure((void*)(l_Lean_Elab_Tactic_Do_ProofMode_mRevertF
 lean_closure_set(v___f_778_, 0, v___f_775_);
 v___x_779_ = lean_obj_once(&l_Lean_Elab_Tactic_Do_ProofMode_mRevertForallN___redArg___closed__3, &l_Lean_Elab_Tactic_Do_ProofMode_mRevertForallN___redArg___closed__3_once, _init_l_Lean_Elab_Tactic_Do_ProofMode_mRevertForallN___redArg___closed__3);
 v___x_780_ = l_Nat_reprFast(v_n_700_);
+lean_dec(v_n_700_);
 v___x_781_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_781_, 0, v___x_780_);
 v___x_782_ = l_Lean_MessageData_ofFormat(v___x_781_);
@@ -4781,6 +4782,7 @@ lean_dec(v_u_1967_);
 lean_dec_ref(v_k_1955_);
 v___x_2100_ = lean_obj_once(&l_Lean_Elab_Tactic_Do_ProofMode_mRevertForallN___redArg___closed__3, &l_Lean_Elab_Tactic_Do_ProofMode_mRevertForallN___redArg___closed__3_once, _init_l_Lean_Elab_Tactic_Do_ProofMode_mRevertForallN___redArg___closed__3);
 v___x_2101_ = l_Nat_reprFast(v_n_1953_);
+lean_dec(v_n_1953_);
 v___x_2102_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2102_, 0, v___x_2101_);
 v___x_2103_ = l_Lean_MessageData_ofFormat(v___x_2102_);

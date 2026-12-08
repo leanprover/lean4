@@ -71,6 +71,7 @@ lean_dec_ref_known(v___x_5_, 1);
 v___x_7_ = lean_io_process_get_pid();
 v___x_8_ = lean_uint32_to_nat(v___x_7_);
 v___x_9_ = l_Nat_reprFast(v___x_8_);
+lean_dec(v___x_8_);
 v___x_10_ = l_IO_FS_Handle_putStrLn(v_a_6_, v___x_9_);
 lean_dec(v_a_6_);
 return v___x_10_;

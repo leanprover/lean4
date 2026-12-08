@@ -3022,6 +3022,7 @@ v___jp_1000_:
 {
 lean_object* v___x_1014_; lean_object* v___x_1015_; lean_object* v___x_1016_; lean_object* v___x_1017_; lean_object* v___x_1018_; lean_object* v___x_1019_; lean_object* v___x_1020_; lean_object* v___x_1021_; lean_object* v___x_1022_; lean_object* v___x_1023_; lean_object* v___x_1024_; lean_object* v___x_1025_; lean_object* v___x_1026_; lean_object* v___x_1027_; 
 v___x_1014_ = l_Nat_reprFast(v___y_1009_);
+lean_dec(v___y_1009_);
 v___x_1015_ = lean_box(2);
 v___x_1016_ = l_Lean_Syntax_mkNumLit(v___x_1014_, v___x_1015_);
 v___x_1017_ = ((lean_object*)(l_Lake_DSL_mkConfigDef___at___00__private_Lake_DSL_Package_0__Lake_DSL_elabPackageCommand_spec__1___closed__14));

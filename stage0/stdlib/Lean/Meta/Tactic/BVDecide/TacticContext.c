@@ -1108,9 +1108,9 @@ v___jp_330_:
 lean_object* v___x_335_; lean_object* v___x_336_; 
 v___x_335_ = lean_alloc_ctor(0, 7, 0);
 lean_ctor_set(v___x_335_, 0, v___y_334_);
-lean_ctor_set(v___x_335_, 1, v___y_332_);
+lean_ctor_set(v___x_335_, 1, v___y_331_);
 lean_ctor_set(v___x_335_, 2, v___y_333_);
-lean_ctor_set(v___x_335_, 3, v___y_331_);
+lean_ctor_set(v___x_335_, 3, v___y_332_);
 lean_ctor_set(v___x_335_, 4, v_lratPath_320_);
 lean_ctor_set(v___x_335_, 5, v_config_321_);
 lean_ctor_set(v___x_335_, 6, v_restrictedTypes_322_);
@@ -1158,8 +1158,8 @@ lean_object* v_a_357_;
 v_a_357_ = lean_ctor_get(v___x_353_, 0);
 lean_inc(v_a_357_);
 lean_dec_ref_known(v___x_353_, 1);
-v___y_331_ = v_a_357_;
-v___y_332_ = v_a_349_;
+v___y_331_ = v_a_349_;
+v___y_332_ = v_a_357_;
 v___y_333_ = v_a_352_;
 v___y_334_ = v_a_346_;
 goto v___jp_330_;
@@ -1176,8 +1176,8 @@ v___x_361_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_TacticContext_new___clos
 v___x_362_ = l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(v_inheritedTraceOptions_359_, v_options_355_, v___x_361_);
 if (v___x_362_ == 0)
 {
-v___y_331_ = v_a_358_;
-v___y_332_ = v_a_349_;
+v___y_331_ = v_a_349_;
+v___y_332_ = v_a_358_;
 v___y_333_ = v_a_352_;
 v___y_334_ = v_a_346_;
 goto v___jp_330_;
@@ -1201,8 +1201,8 @@ v___x_369_ = l_Lean_addTrace___at___00Lean_Meta_Tactic_BVDecide_TacticContext_ne
 if (lean_obj_tag(v___x_369_) == 0)
 {
 lean_dec_ref_known(v___x_369_, 1);
-v___y_331_ = v_a_358_;
-v___y_332_ = v_a_349_;
+v___y_331_ = v_a_349_;
+v___y_332_ = v_a_358_;
 v___y_333_ = v_a_352_;
 v___y_334_ = v_a_346_;
 goto v___jp_330_;

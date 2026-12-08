@@ -767,6 +767,7 @@ lean_ctor_set(v___x_184_, 0, v___x_183_);
 lean_ctor_set(v___x_184_, 1, v___x_169_);
 v___x_185_ = lean_obj_once(&l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10, &l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10_once, _init_l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10);
 v___x_186_ = l_Nat_reprFast(v_numNested_165_);
+lean_dec(v_numNested_165_);
 v___x_187_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_187_, 0, v___x_186_);
 v___x_188_ = lean_alloc_ctor(4, 2, 0);

@@ -5224,7 +5224,6 @@ goto v_resetjp_1567_;
 v_resetjp_1567_:
 {
 lean_object* v___x_1570_; lean_object* v___x_1571_; lean_object* v___x_1572_; lean_object* v___x_1573_; lean_object* v___f_1574_; lean_object* v___x_1575_; lean_object* v___x_1576_; lean_object* v___x_1577_; size_t v_sz_1578_; size_t v___x_1579_; lean_object* v___x_2461__overap_1580_; lean_object* v___x_1581_; 
-lean_inc(v_snd_1566_);
 v___x_1570_ = l_Nat_reprFast(v_snd_1566_);
 v___x_1571_ = ((lean_object*)(l___private_Lean_DocString_Markdown_0__Lean_Doc_blockMarkdown___redArg___lam__2___closed__0));
 v___x_1572_ = lean_string_append(v___x_1570_, v___x_1571_);
@@ -10440,6 +10439,7 @@ lean_object* v___x_3461_; lean_object* v___x_3462_; lean_object* v___x_3463_; le
 lean_dec_ref_known(v___x_3456_, 1);
 v___x_3461_ = ((lean_object*)(l_Lean_Doc_runMarkdown___redArg___closed__16));
 v___x_3462_ = l_Nat_reprFast(v_id_3455_);
+lean_dec(v_id_3455_);
 v___x_3463_ = lean_string_append(v___x_3461_, v___x_3462_);
 lean_dec_ref(v___x_3462_);
 v___x_3464_ = ((lean_object*)(l_Lean_Doc_runMarkdown___redArg___closed__17));
@@ -12202,7 +12202,6 @@ v_resetjp_4036_:
 lean_object* v___x_4039_; lean_object* v_a_4040_; lean_object* v___x_4041_; lean_object* v___x_4042_; lean_object* v___x_4043_; lean_object* v___x_4044_; lean_object* v___x_4045_; lean_object* v___x_4046_; size_t v_sz_4047_; size_t v___x_4048_; lean_object* v___x_4049_; 
 v___x_4039_ = lean_unsigned_to_nat(1u);
 v_a_4040_ = lean_array_uget_borrowed(v_as_4024_, v_i_4026_);
-lean_inc(v_snd_4035_);
 v___x_4041_ = l_Nat_reprFast(v_snd_4035_);
 v___x_4042_ = ((lean_object*)(l___private_Lean_DocString_Markdown_0__Lean_Doc_blockMarkdown___redArg___lam__2___closed__0));
 v___x_4043_ = lean_string_append(v___x_4041_, v___x_4042_);

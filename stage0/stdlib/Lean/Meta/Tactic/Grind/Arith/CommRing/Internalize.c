@@ -6927,7 +6927,6 @@ v_resetjp_2072_:
 {
 lean_object* v___x_2075_; lean_object* v___x_2076_; lean_object* v___x_2078_; 
 v___x_2075_ = lean_obj_once(&l___private_Init_Data_Range_Basic_0__Std_Legacy_Range_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_Grind_Arith_CommRing_Internalize_0__Lean_Meta_Grind_Arith_CommRing_processPowIdentityVars_spec__1___redArg___closed__10, &l___private_Init_Data_Range_Basic_0__Std_Legacy_Range_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_Grind_Arith_CommRing_Internalize_0__Lean_Meta_Grind_Arith_CommRing_processPowIdentityVars_spec__1___redArg___closed__10_once, _init_l___private_Init_Data_Range_Basic_0__Std_Legacy_Range_forIn_x27_loop___at___00__private_Lean_Meta_Tactic_Grind_Arith_CommRing_Internalize_0__Lean_Meta_Grind_Arith_CommRing_processPowIdentityVars_spec__1___redArg___closed__10);
-lean_inc(v_snd_2012_);
 v___x_2076_ = l_Nat_reprFast(v_snd_2012_);
 if (v_isShared_2074_ == 0)
 {
@@ -17795,6 +17794,7 @@ v_resetjp_5740_:
 lean_object* v___x_5743_; lean_object* v___x_5744_; lean_object* v___x_5746_; 
 v___x_5743_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__4, &l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__4_once, _init_l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__4);
 v___x_5744_ = l_Nat_reprFast(v_val_5723_);
+lean_dec(v_val_5723_);
 if (v_isShared_5742_ == 0)
 {
 lean_ctor_set_tag(v___x_5741_, 3);
@@ -18062,7 +18062,6 @@ v_resetjp_5788_:
 {
 lean_object* v___x_5791_; lean_object* v___x_5792_; lean_object* v___x_5794_; 
 v___x_5791_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__8, &l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__8_once, _init_l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__8);
-lean_inc(v_val_5772_);
 v___x_5792_ = l_Nat_reprFast(v_val_5772_);
 if (v_isShared_5790_ == 0)
 {
@@ -18328,7 +18327,6 @@ v_resetjp_5836_:
 {
 lean_object* v___x_5839_; lean_object* v___x_5840_; lean_object* v___x_5842_; 
 v___x_5839_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__10, &l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__10_once, _init_l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__10);
-lean_inc(v_val_5820_);
 v___x_5840_ = l_Nat_reprFast(v_val_5820_);
 if (v_isShared_5838_ == 0)
 {
@@ -18608,7 +18606,6 @@ v_resetjp_5887_:
 {
 lean_object* v___x_5890_; lean_object* v___x_5891_; lean_object* v___x_5893_; 
 v___x_5890_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__12, &l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__12_once, _init_l_Lean_Meta_Grind_Arith_CommRing_internalize___closed__12);
-lean_inc(v_val_5871_);
 v___x_5891_ = l_Nat_reprFast(v_val_5871_);
 if (v_isShared_5889_ == 0)
 {

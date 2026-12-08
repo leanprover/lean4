@@ -81,6 +81,10 @@ def getOrCreateBackwardRuleFromTerm (term : Syntax) : GrindTacticM Sym.BackwardR
   if let some rule := (← get).cache.backwardRuleSyntax.find? pos then
     return rule
   let e ← withMainContext do
+    -- As in ordinary `apply`, leave implicit arguments for the backward rule.
+    if term.isIdent then
+      if let some e ← Term.resolveId? term (withInfo := true) then
+        return e
     let e ← Term.elabTerm term none
     Term.synthesizeSyntheticMVars (postpone := .no)
     instantiateMVars e
@@ -93,14 +97,13 @@ def getOrCreateBackwardRuleFromTerm (term : Syntax) : GrindTacticM Sym.BackwardR
   let `(grind| apply $term:term) := stx | throwUnsupportedSyntax
   let goal ← getMainGoal
   goal.withContext do
-  -- Try to interpret as a declaration name for efficient caching
+  -- The declaration-name cache must respect local shadowing.
   let rule ← match term with
   | `($id:ident) =>
     try
-      let declName ← realizeGlobalConstNoOverload id
-      let rule ← getOrCreateBackwardRule declName
-      Linter.checkDeprecatedAt id declName
-      pure rule
+      let some (.const declName _) ← Term.resolveId? id (withInfo := true)
+        | failure
+      getOrCreateBackwardRule declName
     catch _ =>
       getOrCreateBackwardRuleFromTerm term
   | _ =>

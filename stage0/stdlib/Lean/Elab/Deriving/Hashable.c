@@ -3047,7 +3047,6 @@ else
 lean_object* v_a_972_; lean_object* v___x_974_; uint8_t v_isShared_975_; uint8_t v_isSharedCheck_979_; 
 lean_dec(v_head_873_);
 lean_dec_ref(v___f_872_);
-lean_dec(v_snd_868_);
 lean_dec_ref(v_alts_867_);
 lean_dec(v___x_866_);
 v_a_972_ = lean_ctor_get(v___x_885_, 0);
@@ -3124,6 +3123,7 @@ lean_dec_ref(v_xs_989_);
 lean_dec_ref(v_ctx_986_);
 lean_dec_ref(v_allIndVals_985_);
 lean_dec(v_numFields_984_);
+lean_dec(v_snd_983_);
 lean_dec_ref(v_indVal_980_);
 return v_res_998_;
 }

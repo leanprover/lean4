@@ -33,6 +33,4 @@ def deriveHashable : DerivingHandler :=
           hash? := fieldHash
       return hash?.getD (toExpr (0 : UInt64))
 
-builtin_initialize
-  registerDerivingHandler ``Hashable deriveHashable
-  registerTraceClass `Elab.Deriving.hashable
+builtin_initialize registerDerivingHandler ``Hashable deriveHashable

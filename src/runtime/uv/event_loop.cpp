@@ -14,7 +14,6 @@ namespace lean {
 event_loop global_ev;
 
 LEAN_THREAD_VALUE(bool, g_on_loop_thread, false);
-LEAN_THREAD_VALUE(bool, g_flushing, false);
 LEAN_THREAD_VALUE(bool, g_holds_exit_lock, false);
 
 // How long the loop thread waits for a waiter before it checks again, which matters only when it missed
@@ -117,21 +116,11 @@ bool event_loop::on_loop_thread() const {
     return g_on_loop_thread;
 }
 
-bool event_loop::flushing() const {
-    return g_flushing;
-}
-
 bool event_loop::exiting_on_this_thread() const {
     return g_holds_exit_lock;
 }
 
-bool event_loop::stop() {
-    mark_stopped();
-
-    if (m_loop == nullptr || on_loop_thread()) {
-        return false;
-    }
-
+void event_loop::stop() {
     if (m_thread != nullptr) {
         lock();
         m_thread_stop = true;
@@ -141,7 +130,6 @@ bool event_loop::stop() {
         delete m_thread;
         m_thread = nullptr;
     }
-    return true;
 }
 
 void event_loop::restart() {
@@ -163,11 +151,9 @@ void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
         return;
     }
 
-    // Callbacks that check for the loop thread, such as a finalizer run by a continuation, must take
-    // this thread for it.
+    // Callbacks that check for the loop thread, such as a finalizer, must take this thread for it.
     bool was_on_loop_thread = g_on_loop_thread;
     g_on_loop_thread = true;
-    g_flushing = true;
 
     lock();
     // The loop's cached time may be long stale after a task manager's finalization.
@@ -192,15 +178,10 @@ void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
     }
 
     g_on_loop_thread = was_on_loop_thread;
-    g_flushing = false;
 }
 
 bool event_loop::stop_for_exit(deadline until) {
     mark_stopped();
-    // Before `start`, the mutex is not initialized yet.
-    if (m_loop == nullptr) {
-        return true;
-    }
     // Recursive, so this also works on the loop thread. Taken before `exiting` is set: a finalizer that
     // then skips `uv_close` leaves `data` dangling, so no other thread may walk the handles or run the
     // loop by then.

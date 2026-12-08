@@ -1753,10 +1753,6 @@ static inline lean_obj_res lean_thunk_get_own(b_lean_obj_arg t) {
 LEAN_EXPORT void lean_init_task_manager(void);
 LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers);
 LEAN_EXPORT void lean_finalize_task_manager(void);
-/* Called after `lean_finalize_task_manager` when the process is about to end, so that what was written
-   to sockets left open is still sent. Every libuv operation fails afterwards, also after another
-   `lean_init_task_manager`, and `IO.Process.exit` ends the process with `_Exit`, without `atexit`
-   handlers; on another thread only one second after the time that pending writes got has ended. */
 LEAN_EXPORT void lean_finalize_for_exit(void);
 
 /* All priorities above `Task.Priority.max` mean the same; `UINT_MAX` is reserved for synchronous tasks. */

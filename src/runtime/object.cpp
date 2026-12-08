@@ -1177,10 +1177,6 @@ extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
     lean_uv_free_closed();
 }
 
-extern "C" LEAN_EXPORT void lean_finalize_for_exit() {
-    lean_uv_close_for_exit();
-}
-
 scoped_task_manager::scoped_task_manager(unsigned num_workers) {
     lean_assert(g_task_manager == nullptr);
 #if defined(LEAN_MULTI_THREAD)

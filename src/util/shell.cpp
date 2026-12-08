@@ -345,22 +345,18 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
         report_profiling_time("initialization", init_time);
     }
 
+    scoped_task_manager scope_task_man(get_shell_num_threads(shell_opts));
+
     int shell_rc = 1;
-    {
-        scoped_task_manager scope_task_man(get_shell_num_threads(shell_opts));
-
-        // Do not rely on OS thread stack size, as for Lean executables
-        run_with_thread_stack([&]() {
-            try {
-                shell_rc = run_shell_main(argc - optind, argv + optind, shell_opts);
-            } catch (lean::throwable & ex) {
-                std::cerr << ex.what() << "\n";
-            } catch (std::bad_alloc & ex) {
-                std::cerr << "out of memory" << std::endl;
-            }
-        });
-    }
-
-    lean_finalize_for_exit();
+    // Do not rely on OS thread stack size, as for Lean executables
+    run_with_thread_stack([&]() {
+        try {
+            shell_rc = run_shell_main(argc - optind, argv + optind, shell_opts);
+        } catch (lean::throwable & ex) {
+            std::cerr << ex.what() << "\n";
+        } catch (std::bad_alloc & ex) {
+            std::cerr << "out of memory" << std::endl;
+        }
+    });
     return shell_rc;
 }

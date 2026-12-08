@@ -65,21 +65,17 @@ public:
     // Whether this thread ran `stop_for_exit`, and so holds the lock for good.
     bool exiting_on_this_thread() const;
 
-    // Whether this thread runs the loop in `flush`, which `on_loop_thread` also reports.
-    bool flushing() const;
-
     // Marks libuv stopped, so that new operations fail.
     void mark_stopped() { m_stopped.store(true, std::memory_order_release); }
     void clear_stopped() { m_stopped.store(false, std::memory_order_release); }
 
-    // Marks libuv stopped and joins the loop thread, so that no callback runs afterwards. Returns false
-    // without a loop, or on the loop thread, which cannot join itself.
-    bool stop();
+    // Joins the loop thread, so that no callback runs afterwards. Not on the loop thread.
+    void stop();
     // Starts the loop thread again after `stop`. libuv stays marked stopped until `clear_stopped`.
     void restart();
 
     // If `stop` joined the loop thread, runs the loop on this thread as the loop thread would, until
-    // `pending` returns false or `timeout_ms` passes. Callbacks run, but new operations still fail.
+    // `pending` returns false or `timeout_ms` passes. `on_loop_thread` holds for this thread meanwhile.
     void flush(uint64_t timeout_ms, bool (*pending)());
 
     // The deadline of `flush`.
@@ -167,9 +163,6 @@ extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);
 extern "C" LEAN_EXPORT void lean_uv_stop();
 // After the task manager is finalized: frees the handles that finalizers closed after the stop.
 extern "C" LEAN_EXPORT void lean_uv_free_closed();
-// When `main` returns: prepares the TCP sockets still open for the end of the process, as
-// `lean_uv_stop_for_exit` does.
-extern "C" LEAN_EXPORT void lean_uv_close_for_exit();
 // After the stop no thread runs the loop, so libuv reaps no child that exits. Runs one iteration that
 // does not block, on this thread; does nothing while the loop thread runs.
 extern "C" LEAN_EXPORT void lean_uv_run_stopped_loop();

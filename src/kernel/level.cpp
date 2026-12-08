@@ -118,9 +118,9 @@ level mk_imax(level const & l1, level const & l2) {
 }
 
 bool operator==(level const & l1, level const & l2) {
+    if (is_eqp(l1, l2))       return true;
     if (kind(l1) != kind(l2)) return false;
     if (hash(l1) != hash(l2)) return false;
-    if (is_eqp(l1, l2))       return true;
     switch (kind(l1)) {
     case level_kind::Zero:
         return true;

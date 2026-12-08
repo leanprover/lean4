@@ -76,6 +76,9 @@ class expr_eq_fn {
             expr const * curr_a = &app_fn(a);
             expr const * curr_b = &app_fn(b);
             while (true) {
+                // Applications that differ only in their last arguments often share the function. The
+                // remaining arguments are then identical, and comparing them would not count heartbeats.
+                if (is_eqp(*curr_a, *curr_b)) return true;
                 if (!is_app(*curr_a)) break;
                 if (!is_app(*curr_b)) return false;
                 if (!apply(app_arg(*curr_a), app_arg(*curr_b))) return false;
@@ -108,16 +111,24 @@ public:
     bool operator()(expr const & a, expr const & b) { return apply(a, b, true); }
 };
 
+/* Makes the first checks of `expr_eq_fn::apply` before setting up a comparison. */
+template<bool CompareBinderInfo>
+static bool expr_eq(expr const & a, expr const & b) {
+    if (is_eqp(a, b))       return true;
+    if (hash(a) != hash(b)) return false;
+    return expr_eq_fn<CompareBinderInfo>()(a, b);
+}
+
 bool is_equal(expr const & a, expr const & b) {
-    return expr_eq_fn<false>()(a, b);
+    return expr_eq<false>(a, b);
 }
 
 extern "C" LEAN_EXPORT uint8 lean_expr_eqv(b_obj_arg a, b_obj_arg b) {
-    return expr_eq_fn<false>()(TO_REF(expr, a), TO_REF(expr, b));
+    return expr_eq<false>(TO_REF(expr, a), TO_REF(expr, b));
 }
 
 extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a, b_obj_arg b) {
-    return expr_eq_fn<true>()(TO_REF(expr, a), TO_REF(expr, b));
+    return expr_eq<true>(TO_REF(expr, a), TO_REF(expr, b));
 }
 
 // Constructor indices of Lean.LBool.
@@ -259,6 +270,8 @@ class budgeted_expr_eq_fn {
             if (!apply(app_arg(a), app_arg(b))) return false;
             expr const * curr_a = &app_fn(a);
             expr const * curr_b = &app_fn(b);
+            // Unlike in `expr_eq_fn`, a shared spine suffix must still be walked: it consumes budget, so
+            // stopping early would change which comparisons are exhausted.
             while (true) {
                 if (!is_app(*curr_a)) break;
                 if (!is_app(*curr_b)) return false;

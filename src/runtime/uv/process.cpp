@@ -191,8 +191,6 @@ static int build_env(array_ref<pair_ref<string_ref, option_ref<string_ref>>> con
 
 // libuv fails with the same error for a missing working directory as for a missing executable.
 static obj_res mk_spawn_error(int err, string_ref const & cmd, option_ref<string_ref> const & cwd) {
-    // Not about the command: the program is finishing.
-    if (err == UV_ECANCELED) return io_result_mk_uv_error(err);
     if (cwd) {
         uv_fs_t req;
         int stat_err = uv_fs_stat(nullptr, &req, cwd.get()->data(), nullptr);

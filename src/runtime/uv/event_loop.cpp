@@ -46,8 +46,6 @@ void event_loop::start() {
     check_uv(uv_mutex_init_recursive(&m_mutex), "Failed to initialize mutex");
     check_uv(uv_cond_init(&m_cond), "Failed to initialize condition variable");
     check_uv(uv_async_init(m_loop, &m_async, nullptr), "Failed to initialize async");
-    check_uv(uv_timer_init(m_loop, &m_deadline_timer), "Failed to initialize the deadline timer");
-    uv_unref((uv_handle_t*)&m_deadline_timer);
 
     m_thread = new lthread([this]() { run(); });
 }
@@ -141,42 +139,22 @@ void event_loop::restart() {
     m_thread = new lthread([this]() { run(); });
 }
 
-void event_loop::run_stopped(uint64_t timeout_ms, bool (*pending)()) {
-    // The loop thread still runs when the stop happened on it.
+bool event_loop::run_stopped() {
     if (exiting() || m_loop == nullptr || m_thread != nullptr) {
-        return;
+        return false;
     }
-
-    // Callbacks that check for the loop thread, such as a finalizer, must take this thread for it.
-    bool was_on_loop_thread = g_on_loop_thread;
-    g_on_loop_thread = true;
 
     lock();
-    // The cached time may be stale.
-    uv_update_time(m_loop);
-    // Inactive once it has fired.
-    uv_timer_start(&m_deadline_timer, [](uv_timer_t *) {}, timeout_ms, 0);
+    uv_run(m_loop, UV_RUN_NOWAIT);
+    bool closing = false;
+    uv_walk(m_loop, [](uv_handle_t * handle, void * arg) {
+        *static_cast<bool*>(arg) |= uv_is_closing(handle) != 0;
+    }, &closing);
     unlock();
-
-    // As in `run`, waiting threads take the lock between iterations.
-    while (true) {
-        uv_mutex_lock(&m_mutex);
-        let_waiters_go();
-        if (!uv_is_active((uv_handle_t*)&m_deadline_timer) || !pending()) {
-            uv_timer_stop(&m_deadline_timer);
-            uv_mutex_unlock(&m_mutex);
-            break;
-        }
-        // The deadline timer bounds how long this blocks.
-        uv_run(m_loop, UV_RUN_ONCE);
-        uv_mutex_unlock(&m_mutex);
-    }
-
-    g_on_loop_thread = was_on_loop_thread;
+    return closing;
 }
 
 bool event_loop::stop_for_exit(deadline until) {
-    mark_stopped();
     // Taken before `exiting` is set: a finalizer that then skips `uv_close` leaves `data` dangling, so
     // no other thread may walk the handles by then.
     if (!lock_until(until)) {

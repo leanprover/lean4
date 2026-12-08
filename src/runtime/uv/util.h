@@ -157,10 +157,9 @@ lean_obj_res start_tracked(Req * req, Start start) {
 struct uv_finalize_batch {
     std::vector<owned_ref> m_promises;
     std::vector<owned_ref> m_refs;
-    // Before the flush: leave operations that send data, such as a TCP shutdown, to finish.
+    // Before the flush: leave operations that send data, such as a TCP shutdown, to finish. After it,
+    // they are cancelled and their TCP sockets closed.
     bool m_keep_flushable = false;
-    // After the flush: TCP sockets to close, since they have cancelled writes, connects or shutdowns.
-    std::vector<uv_handle_t *> m_close;
 
     // Takes a pending promise and the loop's reference to `handle`, held while the promise is pending.
     void take(owned_ref & promise, lean_object * handle) {

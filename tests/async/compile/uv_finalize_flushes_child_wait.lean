@@ -37,15 +37,13 @@ def sender (port : UInt16) (exit : Bool) : IO Unit := do
     IO.Process.exit 0
 
 def receive (socket : TCP.Socket) : IO Nat := do
+  -- Longer than a canceled `Child.wait` takes to return, so that the send is still pending by then,
+  -- and well within the flush.
+  IO.sleep 300
   let mut count := 0
   repeat
     match ← IO.ofExcept (← await (← socket.recv? 65536)) with
-    | some bytes =>
-      count := count + bytes.size
-      -- Slow at first, so that the send is still pending when the sender begins to finish, and then
-      -- fast, so that it finishes well within the flush.
-      if count < 2 * 1024 * 1024 then
-        IO.sleep 2
+    | some bytes => count := count + bytes.size
     | none => break
   return count
 

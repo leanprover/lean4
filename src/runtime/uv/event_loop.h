@@ -72,17 +72,9 @@ public:
     // Starts the loop thread again after `stop`. libuv stays marked stopped until `clear_stopped`.
     void restart();
 
-    // If `stop` joined the loop thread, runs the loop on this thread as the loop thread would, until
-    // `pending` returns false or `timeout_ms` passes. `on_loop_thread` holds for this thread meanwhile.
-    void run_stopped(uint64_t timeout_ms, bool (*pending)());
-
-    // The deadline of `run_stopped`.
-    uv_timer_t       m_deadline_timer;
-
-    // Whether `handle` is one of the loop's own handles, which are not Lean objects and are never closed.
-    bool is_own_handle(uv_handle_t const * handle) const {
-        return handle == (uv_handle_t const *)&m_async || handle == (uv_handle_t const *)&m_deadline_timer;
-    }
+    // While the loop thread is joined, runs one loop iteration that does not block on this thread.
+    // Returns whether a closed handle still waits for its close callback.
+    bool run_stopped();
 
     // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor.
     // Returns false if the lock is not free by `until`.
@@ -156,7 +148,8 @@ extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive();
 // is ending the process already, or this thread stopped libuv for good.
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);
 extern "C" LEAN_EXPORT void lean_uv_stop();
-// After the task manager is finalized: frees the handles that finalizers closed after the stop.
+// After the task manager is finalized: frees the handles that finalizers closed after the stop, and
+// lets libuv drop the signals it caught for stopped handles, which a restart would otherwise report.
 extern "C" LEAN_EXPORT void lean_uv_free_closed();
 // After the stop no thread runs the loop, so libuv reaps no child that exits. Runs one iteration that
 // does not block, on this thread; does nothing while the loop thread runs.

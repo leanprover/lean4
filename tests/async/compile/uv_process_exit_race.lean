@@ -17,7 +17,7 @@ def child : IO Unit := do
         discard <| IO.wait (← timer.nextResult).result?
     discard <| IO.asTask (prio := .dedicated) do
       for _ in [0:100000] do
-        discard <| (Async.DNS.getAddrInfo "localhost" "80").block.toBaseIO
+        discard <| IO.wait (← (Async.DNS.getAddrInfo "localhost" "80").asTask)
   IO.sleep 20
   discard <| IO.wait (← IO.asTask (IO.Process.exit 0 : IO Unit))
 

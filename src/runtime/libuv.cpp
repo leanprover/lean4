@@ -36,12 +36,8 @@ extern "C" LEAN_EXPORT char ** lean_setup_args(int argc, char ** argv) {
 
 // Takes what a handle's pending operations hold. Reads `data` as the owning object.
 static void take_pending(uv_handle_t * handle, void * arg) {
-    // A closing handle already released what it held.
-    if (uv_is_closing(handle) || global_ev.is_own_handle(handle)) return;
-
-    if (handle->data == nullptr) {
-        lean_internal_panic((std::string("libuv finalization found a ") + uv_handle_type_name(handle->type) + " handle without its object").c_str());
-    }
+    // A closing handle already released what it held, and the loop's own handle has no object.
+    if (uv_is_closing(handle) || handle->data == nullptr) return;
 
     uv_finalize_batch & batch = *static_cast<uv_finalize_batch *>(arg);
     lean_object * obj = static_cast<lean_object *>(handle->data);
@@ -70,13 +66,13 @@ static void keep_until_exit(uv_finalize_batch & batch) {
 
 // Keeps queued thread-pool requests (DNS, random) from starting, which libuv's exit destructor may
 // otherwise run. Called under the loop lock. `keep` receives the promises of the cancelled requests.
-static void cancel_queued_work(std::vector<owned_ref> * keep = nullptr) {
+static void cancel_queued_work(std::vector<owned_ref> & keep) {
     for (uv_tracked_req * req = g_uv_requests; req != nullptr; req = req->m_next) {
         uv_req_type type = req->m_uv->type;
         if (type == UV_GETADDRINFO || type == UV_GETNAMEINFO || type == UV_RANDOM) {
             // Fails for a request that a worker is running, which completes as usual.
-            if (uv_cancel(req->m_uv) == 0 && keep != nullptr && req->promise.get() != nullptr) {
-                keep->push_back(std::move(req->promise));
+            if (uv_cancel(req->m_uv) == 0 && req->promise.get() != nullptr) {
+                keep.push_back(std::move(req->promise));
             }
         }
     }
@@ -102,6 +98,11 @@ static event_loop::deadline flush_until() {
     return g_uv_stop.m_flush_until;
 }
 
+static bool exit_started() {
+    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
+    return g_uv_stop.m_exit_started;
+}
+
 // Whether a write, UDP send or TCP shutdown is still pending. A request without its promise was
 // cancelled by an earlier finalization. Called under the loop lock.
 static bool flush_pending() {
@@ -117,17 +118,17 @@ static bool flush_pending() {
     return shutdown;
 }
 
-// Serializes the finalizations and restarts of libuv, which share the loop thread and its deadline timer.
+// Serializes the finalizations and restarts of libuv, which share the loop thread.
 static std::mutex & g_uv_lifecycle_mutex = *new std::mutex;
 
-// Waits until no write or shutdown is pending, or their deadline has passed. With `bounded`, gives up
-// on the loop lock one second after it: a blocked `(sync := true)` continuation keeps the lock.
-static void wait_for_writes(bool bounded) {
+// Waits until no write or shutdown is pending, or their deadline has passed. Gives up on the loop
+// lock one second after it: a blocked `(sync := true)` continuation keeps the lock.
+static void wait_for_writes() {
     poll_backoff backoff;
     while (true) {
         auto until = flush_until();
         {
-            event_loop_guard guard(bounded ? until + std::chrono::seconds(1) : event_loop::no_deadline);
+            event_loop_guard guard(until + std::chrono::seconds(1));
             if (!guard.locked() || !flush_pending()) return;
         }
         if (std::chrono::steady_clock::now() >= until) return;
@@ -135,67 +136,52 @@ static void wait_for_writes(bool bounded) {
     }
 }
 
-// Leaves the end of the process to the `IO.Process.exit` of another thread.
-[[noreturn]] static void wait_for_exit() {
-    while (true) std::this_thread::sleep_for(std::chrono::hours(1));
-}
-
-// One pass of `lean_uv_stop`: takes what it cancels and closes the sockets in `m_close`. Returns false
-// if `lean_finalize_for_exit` has stopped libuv for good. Takes nothing once an `IO.Process.exit` has
-// started, which sets its flag before it takes the loop lock.
+// One pass of `lean_uv_stop`: takes what it cancels. Returns false without the loop lock, which
+// `lean_finalize_for_exit` or a blocked continuation keeps. Takes nothing once an `IO.Process.exit`
+// has started, which sets its flag before it takes the loop lock.
 static bool finalize_pass(uv_finalize_batch & batch) {
-    bool exit;
     {
-        event_loop_guard guard;
-        {
-            std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-            exit = g_uv_stop.m_exit_started;
-        }
-        if (!exit && !guard.exiting()) {
+        event_loop_guard guard(flush_until() + std::chrono::seconds(1));
+        if (guard.locked() && !exit_started()) {
+            // Under the loop lock, so that no operation fails as cancelled before the pending ones are taken.
+            global_ev.mark_stopped();
             uv_walk(global_ev.m_loop, take_pending, &batch);
 
             if (batch.m_keep_flushable) {
-                cancel_queued_work();
+                cancel_queued_work(batch.m_promises);
             }
             for (uv_tracked_req * req = g_uv_requests; req != nullptr; req = req->m_next) {
                 uv_req_type type = req->m_uv->type;
                 if (batch.m_keep_flushable) {
                     if (type == UV_WRITE || type == UV_UDP_SEND) continue;
                 } else if (type == UV_WRITE) {
-                    batch.m_close.push_back((uv_handle_t*)((uv_write_t*)req->m_uv)->handle);
+                    tcp_close_cancelled((lean_object*)((uv_write_t*)req->m_uv)->handle->data);
                 } else if (type == UV_CONNECT) {
-                    batch.m_close.push_back((uv_handle_t*)((uv_connect_t*)req->m_uv)->handle);
+                    tcp_close_cancelled((lean_object*)((uv_connect_t*)req->m_uv)->handle->data);
                 }
                 if (req->promise.get() != nullptr) batch.m_promises.push_back(std::move(req->promise));
-            }
-            for (uv_handle_t * socket : batch.m_close) {
-                if (!uv_is_closing(socket)) tcp_close_cancelled((lean_object*)socket->data);
             }
             return true;
         }
     }
     keep_until_exit(batch);
-    if (exit) wait_for_exit();
+    // Leaves the end of the process to the `IO.Process.exit` of another thread.
+    while (exit_started()) std::this_thread::sleep_for(std::chrono::hours(1));
     return false;
 }
 
 extern "C" LEAN_EXPORT void lean_uv_stop() {
-    // The loop thread cannot join itself.
-    if (global_ev.m_loop == nullptr || global_ev.on_loop_thread()) {
+    if (global_ev.m_loop == nullptr) {
         global_ev.mark_stopped();
         return;
     }
     std::unique_lock<std::mutex> lifecycle(g_uv_lifecycle_mutex);
     {
-        // Under the lock that an `IO.Process.exit` sets its flag with, so that a later exit keeps this time.
-        std::unique_lock<std::mutex> lock(g_uv_stop.m_mutex);
-        if (g_uv_stop.m_exit_started) {
-            lock.unlock();
-            wait_for_exit();
-        }
-        g_uv_stop.extend_flush(g_exit_grace_period_ms);
+        // Under the lock that an `IO.Process.exit` sets its flag with, so that a later exit keeps this
+        // time. An earlier one keeps its own, and the first pass waits for it to end the process.
+        std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
+        if (!g_uv_stop.m_exit_started) g_uv_stop.extend_flush(g_exit_grace_period_ms);
     }
-    global_ev.mark_stopped();
 
     // Settled only once the loop thread is joined: a continuation that closes a socket earlier would
     // cut short the writes being flushed.
@@ -205,7 +191,7 @@ extern "C" LEAN_EXPORT void lean_uv_stop() {
     batch.m_keep_flushable = true;
     if (!finalize_pass(batch)) return;
 
-    wait_for_writes(false);
+    wait_for_writes();
 
     // Then everything still in flight, closing its TCP sockets so that a restarted loop does not send
     // what was reported cancelled. A queued UDP send is only settled: libuv cannot cancel it without
@@ -214,11 +200,6 @@ extern "C" LEAN_EXPORT void lean_uv_stop() {
     if (!finalize_pass(batch)) return;
 
     global_ev.stop();
-
-    // libuv drops the signals it caught for the handles that the first pass stopped, which a restart
-    // would otherwise report.
-    global_ev.run_stopped(0, [] { return true; });
-
     lifecycle.unlock();
     for (owned_ref & promise : batch.m_promises) {
         lean_promise_resolve(mk_except_err(lean_decode_uv_error(UV_ECANCELED, nullptr)), promise.get());
@@ -263,11 +244,11 @@ extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms) {
                 }
             }, nullptr);
             uv_finalize_batch cancelled;
-            cancel_queued_work(&cancelled.m_promises);
+            cancel_queued_work(cancelled.m_promises);
             keep_until_exit(cancelled);
         }
     }
-    if (flush) wait_for_writes(true);
+    if (flush) wait_for_writes();
     // Also fails while another thread's `IO.Process.exit` holds the lock for good.
     if (!global_ev.stop_for_exit(flush_until() + std::chrono::seconds(1))) {
         return false;
@@ -277,40 +258,35 @@ extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms) {
 }
 
 extern "C" LEAN_EXPORT void lean_finalize_for_exit() {
-    // `lean_finalize_task_manager` has joined the loop thread, so the lock is free unless a thread
-    // outside the task manager is blocked inside libuv.
-    if (global_ev.m_loop != nullptr && global_ev.stop_for_exit(event_loop::no_deadline)) {
+    if (global_ev.m_loop == nullptr) return;
+    // `lean_finalize_task_manager` has joined the loop thread, so the lock is free unless a blocked
+    // continuation kept that thread, or a thread outside the task manager is inside libuv.
+    if (global_ev.stop_for_exit(std::chrono::steady_clock::now() + std::chrono::seconds(1))) {
         close_sockets_for_exit();
+        return;
     }
+    // Leaves the end of the process to the `IO.Process.exit` of another thread.
+    while (exit_started()) std::this_thread::sleep_for(std::chrono::hours(1));
 }
 
 // How long `lean_uv_free_closed` waits for close callbacks.
-static constexpr uint64_t g_uv_free_timeout_ms = 500;
+static constexpr auto g_uv_free_timeout = std::chrono::milliseconds(500);
 
 extern "C" LEAN_EXPORT void lean_uv_free_closed() {
     // The stop took every promise, so no callback needs the task manager.
-    if (global_ev.on_loop_thread()) {
-        return;
-    }
     std::lock_guard<std::mutex> lifecycle(g_uv_lifecycle_mutex);
-    // Until no closed handle waits for its close callback.
-    global_ev.run_stopped(g_uv_free_timeout_ms, [] {
-        bool closing = false;
-        uv_walk(global_ev.m_loop, [](uv_handle_t * handle, void * arg) {
-            *static_cast<bool*>(arg) |= uv_is_closing(handle) != 0;
-        }, &closing);
-        return closing;
-    });
+    auto until = std::chrono::steady_clock::now() + g_uv_free_timeout;
+    poll_backoff backoff;
+    while (global_ev.run_stopped() && std::chrono::steady_clock::now() < until) {
+        backoff.wait(until);
+    }
 }
 
 extern "C" LEAN_EXPORT void lean_uv_run_stopped_loop() {
-    if (global_ev.on_loop_thread()) {
-        return;
-    }
     // Whoever holds the lock runs the loop itself, or is about to start the loop thread.
     std::unique_lock<std::mutex> lifecycle(g_uv_lifecycle_mutex, std::try_to_lock);
     if (lifecycle.owns_lock()) {
-        global_ev.run_stopped(0, [] { return true; });
+        global_ev.run_stopped();
     }
 }
 
@@ -319,27 +295,8 @@ extern "C" LEAN_EXPORT uint32_t lean_uv_canceled_code(lean_obj_arg) {
     return static_cast<uint32_t>(-UV_ECANCELED);
 }
 
-// Under the lock that `IO.Process.exit` sets its flag with, so that a later exit marks libuv stopped
-// again only afterwards.
-static void clear_stopped_unless_exit() {
-    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-    if (!g_uv_stop.m_exit_started) global_ev.clear_stopped();
-}
-
 extern "C" LEAN_EXPORT void lean_uv_restart() {
-    if (global_ev.on_loop_thread()) {
-        // The loop thread only undoes the mark of a `lean_uv_stop` on it.
-        clear_stopped_unless_exit();
-        return;
-    }
     std::lock_guard<std::mutex> lifecycle(g_uv_lifecycle_mutex);
-    {
-        // `IO.Process.exit` keeps libuv stopped until it ends the process.
-        std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-        if (g_uv_stop.m_exit_started) return;
-        // The next finalization's flush starts from its own deadline.
-        g_uv_stop.m_flush_until = event_loop::deadline::min();
-    }
     if (global_ev.m_loop != nullptr) {
         event_loop_guard guard;
         if (guard.exiting()) return;
@@ -351,7 +308,14 @@ extern "C" LEAN_EXPORT void lean_uv_restart() {
         }, nullptr);
     }
     global_ev.restart();
-    clear_stopped_unless_exit();
+    // Under the lock that `IO.Process.exit` sets its flag with: it marks libuv stopped only afterwards,
+    // and keeps it stopped until it ends the process.
+    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
+    if (!g_uv_stop.m_exit_started) {
+        // The next finalization's flush starts from its own deadline.
+        g_uv_stop.m_flush_until = event_loop::deadline::min();
+        global_ev.clear_stopped();
+    }
 }
 
 /* Lean.libUVVersionFn : Unit → Nat */

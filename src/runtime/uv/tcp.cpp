@@ -663,7 +663,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket) {
     uv_pending_op accept;
     // Finalization skips closing handles, and libuv may complete the shutdown without a task manager.
     owned_ref shutdown;
-    int status;
     {
         event_loop_guard guard;
 
@@ -671,7 +670,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket) {
             return lean_io_result_mk_ok(lean_box(0));
         }
         tcp_socket->m_closed = true;
-        status = closed_status(tcp_socket, UV_ECANCELED);
         shutdown = std::move(tcp_socket->m_promise_shutdown);
 
         if (tcp_socket->m_read.pending()) {
@@ -703,14 +701,14 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket) {
     }
 
     if (read.pending()) {
-        resolve_with_code(status, read.m_promise.get());
+        resolve_with_code(UV_EBADF, read.m_promise.get());
     }
 
     if (accept.pending()) {
-        resolve_with_code(status, accept.m_promise.get());
+        resolve_with_code(UV_EBADF, accept.m_promise.get());
     }
 
-    resolve_with_code(status, shutdown.get());
+    resolve_with_code(UV_EBADF, shutdown.get());
 
     return lean_io_result_mk_ok(lean_box(0));
 }
@@ -811,7 +809,7 @@ void tcp_take_pending(lean_object * obj, uv_finalize_batch & batch) {
     // The shutdown request keeps its own reference to the socket.
     if (!batch.m_keep_flushable && tcp_socket->m_promise_shutdown.get() != nullptr) {
         batch.m_promises.push_back(std::move(tcp_socket->m_promise_shutdown));
-        batch.m_close.push_back((uv_handle_t*)&tcp_socket->m_uv_tcp);
+        tcp_close_cancelled(obj);
     }
 }
 

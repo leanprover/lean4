@@ -68,7 +68,9 @@ with non async code that uses them.
 When `main` returns, pending writes and shutdowns get up to 2 seconds to complete. Every other I/O
 operation pending then or started afterwards fails with an error for which `IO.Error.isCanceled`
 holds; a loop that retries failed operations should stop on it, or the program cannot exit. A UDP
-send still queued after that time fails the same way, but its datagram may still be sent.
+send still queued after that time fails the same way, but its datagram may still be sent. If a
+blocked `(sync := true)` continuation keeps the event loop busy for one second past that time, the
+program ends with its operations left pending.
 
 `IO.Process.exit` gives pending writes and shutdowns up to its `gracePeriodMs` instead, and never
 less than `main` returning or an earlier call gave them. Operations started afterwards fail the

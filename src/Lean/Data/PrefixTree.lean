@@ -59,7 +59,7 @@ partial def findLongestPrefix? (cmp : α → α → Ordering) (t : PrefixTreeNod
     | PrefixTreeNode.Node val _, [] => val <|> acc?
     | PrefixTreeNode.Node val m, k :: ks =>
       match m.get? k with
-      | none   => val
+      | none   => val <|> acc?
       | some t => loop (val <|> acc?) t ks
   loop none t k
 

@@ -373,30 +373,193 @@ public theorem foldr_string (L : List UInt32) (hL : ∀ c ∈ L, c.toNat < 10 ^ 
     rw [List.foldr_cons, List.foldr_cons, String.append_assoc, String.toList_append,
       padDigits_chunk c (hL c (by simp)), ih (fun d hd => hL d (by simp [hd]))]
 
-/-- `toDecimal` produces the decimal representation, as `toString` does on `Nat`. -/
-public theorem toDecimal_spec (a : BigNat) (ha : a.IsNorm) : (toDecimal a).toList = Nat.toDigits 10 a.val := by
-  unfold toDecimal
-  have hc := chunksLoop_spec (2 * a.n) (2 * a.n) a #[] ha
-    (Nat.lt_of_lt_of_le a.val_lt (Nat.pow_le_pow_right (by decide) (by omega))) (Nat.le_refl _)
-  rw [List.nil_append] at hc
-  dsimp only
-  generalize chunksLoop (2 * a.n) a #[] = arr at hc ⊢
+/-- `renderDecimal` renders the chunks of `v` as the decimal representation of `v`. -/
+public theorem renderDecimal_spec (arr : Array UInt32) (v : Nat) (hc : arr.toList = chunkList v) :
+    (renderDecimal arr).toList = Nat.toDigits 10 v := by
+  unfold renderDecimal
   split
   · next h =>
-    have : chunkList a.val = [] := by rw [← hc]; simpa using h
-    have h0 : a.val = 0 := by
+    have : chunkList v = [] := by rw [← hc]; simpa using h
+    have h0 : v = 0 := by
       rw [chunkList.eq_def] at this; split at this
       · assumption
       · simp at this
     rw [h0, Nat.toDigits_zero]; rfl
   · next h =>
     have hne : arr.toList ≠ [] := by simpa using h
-    have hpos : 0 < a.val := by
-      rcases Nat.eq_zero_or_pos a.val with h0 | h0
+    have hpos : 0 < v := by
+      rcases Nat.eq_zero_or_pos v with h0 | h0
       · rw [h0, chunkList.eq_def, dite_eq_left rfl] at hc; exact absurd hc hne
       · exact h0
+    dsimp only
     rw [← Array.foldr_toList, Array.toList_pop, back!_eq_getLast arr hne]
     rw [← renderChunks_chunkList _ hpos, ← hc, ← foldr_render _ hne]
-    exact foldr_string _ (fun c h => chunkList_lt a.val c (hc ▸ List.dropLast_subset _ h)) _
+    exact foldr_string _ (fun c h => chunkList_lt v c (hc ▸ List.dropLast_subset _ h)) _
+
+/-- The base-`10^9` digits of `n`, least significant first, padded with zeros to `len` digits. -/
+@[expose] public def chunkListPad (n len : Nat) : List UInt32 :=
+  chunkList n ++ List.replicate (len - (chunkList n).length) 0
+
+public theorem chunkListPad_zero (n : Nat) : chunkListPad n 0 = chunkList n := by
+  simp [chunkListPad]
+
+public theorem chunkList_pos (n : Nat) (hn : n ≠ 0) :
+    chunkList n = (n % 1000000000).toUInt32 :: chunkList (n / 1000000000) := by
+  rw [chunkList.eq_def, dite_eq_right hn]
+
+public theorem chunkListPad_succ (n m : Nat) :
+    chunkListPad n (m + 1) = (n % 1000000000).toUInt32 :: chunkListPad (n / 1000000000) m := by
+  by_cases hn : n = 0
+  · subst hn
+    simp [chunkListPad, chunkList.eq_def, List.replicate_succ]
+  · simp only [chunkListPad, chunkList_pos n hn, List.length_cons, List.cons_append]
+    rw [Nat.add_sub_add_right]
+
+public theorem length_chunkList_le (m r : Nat) (hr : r < 10 ^ (9 * m)) :
+    (chunkList r).length ≤ m := by
+  induction m generalizing r with
+  | zero => simp at hr; subst hr; simp [chunkList.eq_def]
+  | succ m ih =>
+    by_cases hn : r = 0
+    · subst hn; simp [chunkList.eq_def]
+    · rw [chunkList_pos r hn, List.length_cons]
+      have := ih (r / 1000000000) (by
+        rw [Nat.div_lt_iff_lt_mul (by decide)]
+        rw [show 9 * (m + 1) = 9 * m + 9 by omega, Nat.pow_add] at hr
+        exact hr)
+      omega
+
+public theorem length_chunkListPad (m r : Nat) (hr : r < 10 ^ (9 * m)) :
+    (chunkListPad r m).length = m := by
+  have := length_chunkList_le m r hr
+  simp only [chunkListPad, List.length_append, List.length_replicate]
+  omega
+
+public theorem chunkList_split (q : Nat) (hq : 0 < q) (m r : Nat) (hr : r < 10 ^ (9 * m)) :
+    chunkList (q * 10 ^ (9 * m) + r) = chunkListPad r m ++ chunkList q := by
+  induction m generalizing r with
+  | zero => simp at hr; subst hr; simp [chunkListPad, chunkList.eq_def (n := 0)]
+  | succ m ih =>
+    have he : 10 ^ (9 * (m + 1)) = 10 ^ (9 * m) * 1000000000 := by
+      rw [show 9 * (m + 1) = 9 * m + 9 by omega, Nat.pow_add]
+    have hp : 0 < 10 ^ (9 * m) := Nat.pow_pos (by decide)
+    have hpos : q * 10 ^ (9 * (m + 1)) + r ≠ 0 := by
+      have : 0 < q * 10 ^ (9 * (m + 1)) := Nat.mul_pos hq (Nat.pow_pos (by decide))
+      omega
+    have hmod : (q * 10 ^ (9 * (m + 1)) + r) % 1000000000 = r % 1000000000 := by
+      rw [he, ← Nat.mul_assoc, Nat.add_comm, Nat.add_mul_mod_self_right]
+    have hdiv : (q * 10 ^ (9 * (m + 1)) + r) / 1000000000 = q * 10 ^ (9 * m) + r / 1000000000 := by
+      rw [he, ← Nat.mul_assoc, Nat.add_comm, Nat.add_mul_div_right _ _ (by decide), Nat.add_comm]
+    rw [chunkList_pos _ hpos, hmod, hdiv, chunkListPad_succ,
+      ih (r / 1000000000) (by rw [Nat.div_lt_iff_lt_mul (by decide), ← he]; exact hr)]
+    rfl
+
+public theorem chunkListPad_split (q : Nat) (hq : 0 < q) (m r len : Nat) (hr : r < 10 ^ (9 * m)) :
+    chunkListPad (q * 10 ^ (9 * m) + r) len = chunkListPad r m ++ chunkListPad q (len - m) := by
+  have e : chunkListPad (q * 10 ^ (9 * m) + r) len = chunkList (q * 10 ^ (9 * m) + r) ++
+      List.replicate (len - (chunkList (q * 10 ^ (9 * m) + r)).length) 0 := rfl
+  have e2 : chunkListPad q (len - m) =
+      chunkList q ++ List.replicate (len - m - (chunkList q).length) 0 := rfl
+  rw [e, e2, chunkList_split q hq m r hr, List.length_append, length_chunkListPad m r hr,
+    List.append_assoc, Nat.sub_sub]
+
+public theorem usize_eq_zero_iff (a : BigNat) (ha : a.IsNorm) : a.usize = 0 ↔ a.val = 0 := by
+  constructor
+  · intro h0
+    have : a.n = 0 := by have := a.usize_toNat; rw [h0] at this; simpa using this.symm
+    rw [BigNat.val, this]; rfl
+  · intro hv
+    have := a.n_le_of_val_lt ha 0 (by rw [hv]; decide)
+    exact USize.toNat_inj.mp (by rw [a.usize_toNat]; simp; omega)
+
+public theorem chunksPadded_spec (a : BigNat) (ha : a.IsNorm) (len : Nat) (acc : Array UInt32) :
+    (chunksPadded a len acc).toList = acc.toList ++ chunkListPad a.val len := by
+  have hc := chunksLoop_spec (2 * a.n) (2 * a.n) a acc ha
+    (Nat.lt_of_lt_of_le a.val_lt (Nat.pow_le_pow_right (by decide) (by omega))) (Nat.le_refl _)
+  have hs : (chunksLoop (2 * a.n) a acc).size = acc.size + (chunkList a.val).length := by
+    rw [← Array.length_toList, hc, List.length_append, Array.length_toList]
+  unfold chunksPadded
+  simp only [Array.toList_append, hc, hs, Array.toList_replicate, chunkListPad, List.append_assoc]
+  congr 3
+  omega
+
+/-- Each entry `pows[j]` is the normalized number `10^(9 * 2^j)`. -/
+@[expose] public def PowsInv (pows : Array BigNat) : Prop :=
+  ∀ j (h : j < pows.size), pows[j].val = 10 ^ (9 * 2 ^ j) ∧ pows[j].IsNorm
+
+public theorem decimalPows_spec (n fuel : Nat) (acc : Array BigNat) (hne : 0 < acc.size)
+    (hacc : PowsInv acc) : PowsInv (decimalPows n fuel acc) := by
+  induction fuel generalizing acc with
+  | zero => exact hacc
+  | succ fuel ih =>
+    simp only [decimalPows]
+    split
+    · next h =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      refine ih _ (by simp) ?_
+      have hb : acc.back! = acc[acc.size - 1] := by
+        rw [Array.back!, getElem!_pos acc _ (by omega)]
+      obtain ⟨hv, hn⟩ := hacc (acc.size - 1) (by omega)
+      rw [← hb] at hv hn
+      obtain ⟨mv, mn⟩ := val_mul acc.back! acc.back! hn hn (by omega)
+      intro j hj
+      rw [Array.size_push] at hj
+      rw [Array.getElem_push]
+      split
+      · exact hacc j (by assumption)
+      · have : j = acc.size - 1 + 1 := by omega
+        subst this
+        refine ⟨?_, mn⟩
+        rw [mv, hv, ← Nat.pow_add, Nat.pow_succ]
+        congr 1
+        omega
+    · exact hacc
+
+public theorem chunksRec_spec (pows : Array BigNat) (hp : PowsInv pows) (i : Nat) :
+    ∀ (a : BigNat) (len : Nat) (acc : Array UInt32), a.IsNorm →
+    (chunksRec pows i a len acc).toList = acc.toList ++ chunkListPad a.val len := by
+  induction i with
+  | zero => intro a len acc ha; exact chunksPadded_spec a ha len acc
+  | succ i ih =>
+    intro a len acc ha
+    simp only [chunksRec]
+    split
+    · next h =>
+      obtain ⟨pv, pn⟩ := hp i h.1
+      obtain ⟨qv, rv, qn, rn⟩ := divMod_spec a pows[i] ha pn h.2.2
+      have hdm :
+          a.val = (divMod a pows[i]).1.val * 10 ^ (9 * 2 ^ i) + (divMod a pows[i]).2.val := by
+        rw [qv, rv, pv]; exact (Nat.div_add_mod' _ _).symm
+      have hr : (divMod a pows[i]).2.val < 10 ^ (9 * 2 ^ i) := by
+        rw [rv, pv]; exact Nat.mod_lt _ (Nat.pow_pos (by decide))
+      generalize divMod a pows[i] = p at hdm hr qn rn ⊢
+      split
+      · next hq =>
+        have : p.1.val = 0 := (usize_eq_zero_iff _ qn).mp (beq_iff_eq.mp hq)
+        rw [ih _ _ _ rn, hdm, this]; simp
+      · next hq =>
+        have : p.1.val ≠ 0 := fun h' => hq (beq_iff_eq.mpr ((usize_eq_zero_iff _ qn).mpr h'))
+        rw [ih _ _ _ qn, ih _ _ _ rn, hdm, chunkListPad_split _ (by omega) _ _ _ hr,
+          List.append_assoc]
+    · exact chunksPadded_spec a ha len acc
+
+/-- `toDecimal` produces the decimal representation, as `toString` does on `Nat`. -/
+public theorem toDecimal_spec (a : BigNat) (ha : a.IsNorm) :
+    (toDecimal a).toList = Nat.toDigits 10 a.val := by
+  unfold toDecimal
+  split
+  · apply renderDecimal_spec
+    rw [chunksLoop_spec (2 * a.n) (2 * a.n) a #[] ha
+      (Nat.lt_of_lt_of_le a.val_lt (Nat.pow_le_pow_right (by decide) (by omega))) (Nat.le_refl _)]
+    rfl
+  · apply renderDecimal_spec
+    have hp := decimalPows_spec a.n 64 #[ofUInt64 1000000000] (by simp) (by
+      intro j hj
+      have : j = 0 := by simp at hj; omega
+      subst this
+      have := val_ofUInt64 1000000000
+      exact ⟨this.1, this.2⟩)
+    rw [chunksRec_spec _ hp _ a 0 #[] ha, chunkListPad_zero]
+    rfl
 
 end Nat.Big

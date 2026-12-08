@@ -642,9 +642,8 @@ least 59 bits, so a budget of `2 * a.n` steps always suffices.
       if p.1.usize == 0 && p.2 < 1000000000 then acc
       else chunksLoop fuel p.1 (acc.push (p.2 / 1000000000).toUInt32)
 
-/-- The decimal representation of `a`. -/
-@[expose] public def toDecimal (a : BigNat) : String :=
-  let chunks := chunksLoop (2 * a.n) a #[]
+/-- The decimal representation of the number with the base-`10^9` chunks `chunks`, lowest first. -/
+@[expose] public def renderDecimal (chunks : Array UInt32) : String :=
   if chunks.isEmpty then "0" else
     let top := toString chunks.back!
     chunks.pop.foldr (init := top) fun c s =>

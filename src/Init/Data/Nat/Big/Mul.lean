@@ -189,10 +189,10 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
         omega }
   else outOfMemory ()
 
-/-- Karatsuba multiplication, falling back to `mulBasecase` below 48 digits. -/
+/-- Karatsuba multiplication, falling back to `mulBasecase` below 64 digits. -/
 @[expose] public def mul (a b : BigNat) : BigNat :=
   if h : a.usize < b.usize then mul b a
-  else if hb : b.usize < 48 then mulBasecase a b
+  else if hb : b.usize < 64 then mulBasecase a b
   else
     have ha := a.usize_toNat
     have hb' := b.usize_toNat
@@ -229,7 +229,7 @@ decreasing_by
     · simp only [this, ite_true]; split <;> omega
   all_goals
     have hm' : (a.usize >>> 1).toNat = a.n / 2 := hm
-    have e48 : (48 : USize).toNat = 48 := by
+    have e64 : (64 : USize).toNat = 64 := by
       rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
     have ha0' := n_slice_le a 0 (a.usize >>> 1)
     have ha1' := n_slice_le a (a.usize >>> 1) a.usize
@@ -238,7 +238,7 @@ decreasing_by
     have e1 := n_add_le (slice a 0 (a.usize >>> 1)) (slice a (a.usize >>> 1) a.usize)
     have e2 := n_add_le (slice b 0 (a.usize >>> 1)) (slice b (a.usize >>> 1) b.usize)
     simp only [USize.toNat_zero, Nat.sub_zero] at ha0' hb0'
-    rw [e48] at h2
+    rw [e64] at h2
     apply Prod.Lex.left
     first
       | (have hbm' : b.usize.toNat ≤ (a.usize >>> 1).toNat := USize.le_iff_toNat_le.mp hbm; omega)

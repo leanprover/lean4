@@ -211,9 +211,9 @@ public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n 
     exact ⟨by rw [h1, Nat.mul_comm], h2⟩
   · exact val_mulBasecase _ _ (by omega)
   · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm ih2 ih1
-    have e48 : (48 : USize).toNat = 48 := by
+    have e64 : (64 : USize).toNat = 64 := by
       rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
-    rw [e48] at h2
+    rw [e64] at h2
     have hbm' : b.n ≤ m.toNat := by have := USize.le_iff_toNat_le.mp hbm; omega
     obtain ⟨va0, na0⟩ : a0.val = a.valUpTo m.toNat ∧ a0.IsNorm := by
       have := val_slice a 0 m (by simp)
@@ -237,9 +237,9 @@ public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n 
     generalize 2 ^ (64 * m.toNat) = X
     grind
   · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm b0 b1 hb0 hb1 z0 z2 z1 ih3 ih2 ih1
-    have e48 : (48 : USize).toNat = 48 := by
+    have e64 : (64 : USize).toNat = 64 := by
       rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
-    rw [e48] at h2
+    rw [e64] at h2
     have hbm' : m.toNat < b.n := by have := not_le_toNat hbm; omega
     have hm2 : (m <<< 1).toNat = 2 * m.toNat := by
       have h1' : (1 : USize).toNat % System.Platform.numBits = 1 := by

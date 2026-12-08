@@ -1942,6 +1942,7 @@ lean_object* v___x_456_; lean_object* v___x_457_; lean_object* v___x_458_; lean_
 lean_dec_ref(v___f_452_);
 v___x_456_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Acyclic_0__Lean_MVarId_acyclic_go___closed__8, &l___private_Lean_Meta_Tactic_Acyclic_0__Lean_MVarId_acyclic_go___closed__8_once, _init_l___private_Lean_Meta_Tactic_Acyclic_0__Lean_MVarId_acyclic_go___closed__8);
 v___x_457_ = l_Lean_Exception_toMessageData(v_a_444_);
+lean_dec_ref(v_a_444_);
 v___x_458_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_458_, 0, v___x_456_);
 lean_ctor_set(v___x_458_, 1, v___x_457_);

@@ -1024,6 +1024,7 @@ v___jp_409_:
 {
 lean_object* v___x_411_; lean_object* v___x_412_; 
 v___x_411_ = l_Lean_Exception_toMessageData(v___y_410_);
+lean_dec_ref(v___y_410_);
 v___x_412_ = l_Lean_Meta_Sym_getConfig___redArg(v_a_397_);
 if (lean_obj_tag(v___x_412_) == 0)
 {

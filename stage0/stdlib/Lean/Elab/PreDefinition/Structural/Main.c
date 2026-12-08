@@ -5799,6 +5799,7 @@ v_resetjp_1815_:
 {
 lean_object* v___x_1818_; lean_object* v___x_1819_; lean_object* v___x_1820_; lean_object* v___x_1822_; 
 v___x_1818_ = l_Nat_reprFast(v_head_1813_);
+lean_dec(v_head_1813_);
 v___x_1819_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1819_, 0, v___x_1818_);
 v___x_1820_ = l_Lean_MessageData_ofFormat(v___x_1819_);

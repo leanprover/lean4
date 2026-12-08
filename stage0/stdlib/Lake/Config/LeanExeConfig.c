@@ -451,6 +451,7 @@ v_i_28_ = lean_ctor_get(v_n_15_, 1);
 lean_inc(v_i_28_);
 lean_dec_ref_known(v_n_15_, 2);
 v___x_29_ = l_Nat_reprFast(v_i_28_);
+lean_dec(v_i_28_);
 return v___x_29_;
 }
 else
@@ -463,6 +464,7 @@ lean_dec_ref_known(v_n_15_, 2);
 v___x_31_ = l_Lean_Name_toStringWithSep___at___00Lean_Name_toStringWithSep___at___00Lake_instInhabitedLeanExeConfig_default_spec__0_spec__0(v_sep_13_, v_escape_14_, v_pre_27_);
 v___x_32_ = lean_string_append(v___x_31_, v_sep_13_);
 v___x_33_ = l_Nat_reprFast(v_i_30_);
+lean_dec(v_i_30_);
 v___x_34_ = lean_string_append(v___x_32_, v___x_33_);
 lean_dec_ref(v___x_33_);
 return v___x_34_;
@@ -529,6 +531,7 @@ v_i_53_ = lean_ctor_get(v_n_42_, 1);
 lean_inc(v_i_53_);
 lean_dec_ref_known(v_n_42_, 2);
 v___x_54_ = l_Nat_reprFast(v_i_53_);
+lean_dec(v_i_53_);
 return v___x_54_;
 }
 else
@@ -541,6 +544,7 @@ lean_dec_ref_known(v_n_42_, 2);
 v___x_56_ = l_Lean_Name_toStringWithSep___at___00Lean_Name_toStringWithSep___at___00Lake_instInhabitedLeanExeConfig_default_spec__0_spec__0(v_sep_40_, v_escape_41_, v_pre_52_);
 v___x_57_ = lean_string_append(v___x_56_, v_sep_40_);
 v___x_58_ = l_Nat_reprFast(v_i_55_);
+lean_dec(v_i_55_);
 v___x_59_ = lean_string_append(v___x_57_, v___x_58_);
 lean_dec_ref(v___x_58_);
 return v___x_59_;

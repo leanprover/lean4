@@ -1726,6 +1726,7 @@ v_resetjp_354_:
 {
 lean_object* v___x_357_; lean_object* v___x_359_; 
 v___x_357_ = l_Nat_reprFast(v_val_353_);
+lean_dec(v_val_353_);
 if (v_isShared_356_ == 0)
 {
 lean_ctor_set_tag(v___x_355_, 3);
@@ -1815,6 +1816,7 @@ v___x_378_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_378_, 0, v___x_376_);
 lean_ctor_set(v___x_378_, 1, v___x_377_);
 v___x_379_ = l_Nat_reprFast(v_a_373_);
+lean_dec(v_a_373_);
 v___x_380_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_380_, 0, v___x_379_);
 v___x_381_ = lean_alloc_ctor(5, 2, 0);
@@ -3712,6 +3714,7 @@ v_resetjp_1066_:
 {
 lean_object* v___x_1069_; lean_object* v___x_1071_; 
 v___x_1069_ = l_Nat_reprFast(v_val_1065_);
+lean_dec(v_val_1065_);
 if (v_isShared_1068_ == 0)
 {
 lean_ctor_set_tag(v___x_1067_, 3);
@@ -4069,6 +4072,7 @@ v___x_1148_ = lean_unsigned_to_nat(1u);
 v___x_1149_ = lean_nat_add(v_a_1136_, v___x_1148_);
 lean_dec(v_a_1136_);
 v___x_1150_ = l_Nat_reprFast(v___x_1149_);
+lean_dec(v___x_1149_);
 if (v_isShared_1145_ == 0)
 {
 lean_ctor_set_tag(v___x_1144_, 3);

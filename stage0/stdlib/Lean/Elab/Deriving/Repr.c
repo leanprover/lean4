@@ -1717,6 +1717,7 @@ v___x_545_ = lean_unsigned_to_nat(4u);
 v___x_546_ = lean_nat_add(v___x_544_, v___x_545_);
 lean_dec(v___x_544_);
 v___x_547_ = l_Nat_reprFast(v___x_546_);
+lean_dec(v___x_546_);
 v___x_548_ = l_Lean_Syntax_mkNumLit(v___x_547_, v___x_492_);
 lean_inc(v___y_502_);
 lean_inc_ref(v___y_501_);

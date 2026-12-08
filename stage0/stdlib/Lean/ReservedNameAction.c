@@ -3029,6 +3029,7 @@ v___x_829_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_829_, 0, v___x_827_);
 lean_ctor_set(v___x_829_, 1, v___x_828_);
 v___x_830_ = l_Lean_Exception_toMessageData(v_a_819_);
+lean_dec(v_a_819_);
 v___x_831_ = l_Lean_indentD(v___x_830_);
 v___x_832_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_832_, 0, v___x_829_);

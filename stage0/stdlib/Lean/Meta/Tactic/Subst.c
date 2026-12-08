@@ -2944,6 +2944,7 @@ else
 lean_object* v___x_702_; lean_object* v___x_703_; lean_object* v___x_704_; lean_object* v___x_705_; lean_object* v___x_707_; 
 v___x_702_ = lean_obj_once(&l_Lean_Meta_substCore___lam__1___closed__3, &l_Lean_Meta_substCore___lam__1___closed__3_once, _init_l_Lean_Meta_substCore___lam__1___closed__3);
 v___x_703_ = l_Nat_reprFast(v___x_685_);
+lean_dec(v___x_685_);
 v___x_704_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_704_, 0, v___x_703_);
 v___x_705_ = l_Lean_MessageData_ofFormat(v___x_704_);
@@ -11886,6 +11887,7 @@ else
 lean_object* v___x_3239_; lean_object* v___x_3240_; lean_object* v___x_3241_; lean_object* v___x_3242_; lean_object* v___x_3243_; lean_object* v___x_3245_; 
 v___x_3239_ = lean_obj_once(&l_Lean_Meta_introSubstEq___closed__4, &l_Lean_Meta_introSubstEq___closed__4_once, _init_l_Lean_Meta_introSubstEq___closed__4);
 v___x_3240_ = l_Lean_Exception_toMessageData(v_a_3223_);
+lean_dec(v_a_3223_);
 v___x_3241_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3241_, 0, v___x_3239_);
 lean_ctor_set(v___x_3241_, 1, v___x_3240_);

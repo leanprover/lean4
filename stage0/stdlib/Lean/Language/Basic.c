@@ -2881,7 +2881,7 @@ return v_res_980_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_PersistentArray_foldlM___at___00__private_Lean_Language_Basic_0__Lean_Language_reportMessages_spec__4_spec__5(lean_object* v_opts_983_, uint8_t v_json_984_, uint8_t v_includeEndPos_985_, lean_object* v_severityOverrides_986_, lean_object* v_as_987_, size_t v_i_988_, size_t v_stop_989_, lean_object* v_b_990_){
 _start:
 {
-lean_object* v_a_993_; lean_object* v___y_998_; uint8_t v___y_999_; uint8_t v___y_1011_; lean_object* v___y_1012_; lean_object* v___y_1013_; uint8_t v_isSilent_1014_; lean_object* v___y_1037_; lean_object* v___y_1038_; uint8_t v___y_1039_; uint8_t v___x_1041_; lean_object* v___y_1043_; lean_object* v___y_1044_; lean_object* v___y_1074_; uint8_t v_severity_1075_; 
+lean_object* v_a_993_; uint8_t v___y_998_; lean_object* v___y_999_; uint8_t v___y_1011_; lean_object* v___y_1012_; lean_object* v___y_1013_; uint8_t v_isSilent_1014_; lean_object* v___y_1037_; lean_object* v___y_1038_; uint8_t v___y_1039_; uint8_t v___x_1041_; lean_object* v___y_1043_; lean_object* v___y_1044_; lean_object* v___y_1074_; uint8_t v_severity_1075_; 
 v___x_1041_ = lean_usize_dec_eq(v_i_988_, v_stop_989_);
 if (v___x_1041_ == 0)
 {
@@ -2995,9 +2995,9 @@ goto _start;
 }
 v___jp_997_:
 {
-if (v___y_999_ == 0)
+if (v___y_998_ == 0)
 {
-v_a_993_ = v___y_998_;
+v_a_993_ = v___y_999_;
 goto v___jp_992_;
 }
 else
@@ -3008,13 +3008,13 @@ v___x_1001_ = lean_io_exit(v___x_1000_);
 if (lean_obj_tag(v___x_1001_) == 0)
 {
 lean_dec_ref_known(v___x_1001_, 1);
-v_a_993_ = v___y_998_;
+v_a_993_ = v___y_999_;
 goto v___jp_992_;
 }
 else
 {
 lean_object* v_a_1002_; lean_object* v___x_1004_; uint8_t v_isShared_1005_; uint8_t v_isSharedCheck_1009_; 
-lean_dec(v___y_998_);
+lean_dec(v___y_999_);
 v_a_1002_ = lean_ctor_get(v___x_1001_, 0);
 v_isSharedCheck_1009_ = !lean_is_exclusive(v___x_1001_);
 if (v_isSharedCheck_1009_ == 0)
@@ -3067,8 +3067,8 @@ v___x_1016_ = l_IO_print___at___00__private_Lean_Language_Basic_0__Lean_Language
 if (lean_obj_tag(v___x_1016_) == 0)
 {
 lean_dec_ref_known(v___x_1016_, 1);
-v___y_998_ = v___y_1012_;
-v___y_999_ = v___y_1011_;
+v___y_998_ = v___y_1011_;
+v___y_999_ = v___y_1012_;
 goto v___jp_997_;
 }
 else
@@ -3123,8 +3123,8 @@ v___x_1027_ = l_IO_println___at___00__private_Lean_Language_Basic_0__Lean_Langua
 if (lean_obj_tag(v___x_1027_) == 0)
 {
 lean_dec_ref_known(v___x_1027_, 1);
-v___y_998_ = v___y_1012_;
-v___y_999_ = v___y_1011_;
+v___y_998_ = v___y_1011_;
+v___y_999_ = v___y_1012_;
 goto v___jp_997_;
 }
 else
@@ -3174,8 +3174,8 @@ return v___x_1033_;
 else
 {
 lean_dec_ref(v___y_1013_);
-v___y_998_ = v___y_1012_;
-v___y_999_ = v___y_1011_;
+v___y_998_ = v___y_1011_;
+v___y_999_ = v___y_1012_;
 goto v___jp_997_;
 }
 }
@@ -3246,6 +3246,7 @@ uint8_t v___x_1060_; lean_object* v___x_1061_; lean_object* v___x_1062_; lean_ob
 v___x_1060_ = 2;
 v___x_1061_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_PersistentArray_foldlM___at___00__private_Lean_Language_Basic_0__Lean_Language_reportMessages_spec__4_spec__5___closed__0));
 v___x_1062_ = l_Nat_reprFast(v___x_1047_);
+lean_dec(v___x_1047_);
 v___x_1063_ = lean_string_append(v___x_1061_, v___x_1062_);
 lean_dec_ref(v___x_1062_);
 v___x_1064_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_PersistentArray_foldlM___at___00__private_Lean_Language_Basic_0__Lean_Language_reportMessages_spec__4_spec__5___closed__1));

@@ -225,6 +225,7 @@ v___jp_67_:
 lean_object* v___x_69_; lean_object* v___x_70_; lean_object* v___x_72_; 
 v___x_69_ = ((lean_object*)(l_Std_Http_Body_instReprLength_repr___closed__6));
 v___x_70_ = l_Nat_reprFast(v_n_63_);
+lean_dec(v_n_63_);
 if (v_isShared_66_ == 0)
 {
 lean_ctor_set_tag(v___x_65_, 3);

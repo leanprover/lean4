@@ -6186,7 +6186,6 @@ else
 {
 lean_object* v___x_1638_; lean_object* v___x_1639_; lean_object* v___x_1640_; lean_object* v___x_1641_; 
 v___x_1638_ = lean_obj_once(&l___private_Lean_Elab_Tactic_Do_Spec_0__Lean_Elab_Tactic_Do_elabTermIntoSpecTheorem___closed__1, &l___private_Lean_Elab_Tactic_Do_Spec_0__Lean_Elab_Tactic_Do_elabTermIntoSpecTheorem___closed__1_once, _init_l___private_Lean_Elab_Tactic_Do_Spec_0__Lean_Elab_Tactic_Do_elabTermIntoSpecTheorem___closed__1);
-lean_inc_ref(v_a_1626_);
 v___x_1639_ = l_Lean_Exception_toMessageData(v_a_1626_);
 v___x_1640_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1640_, 0, v___x_1638_);

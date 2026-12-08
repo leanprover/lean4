@@ -8804,6 +8804,7 @@ v___x_3454_ = lean_array_get_size(v_a_3439_);
 lean_dec_ref(v_a_3439_);
 v___x_3455_ = lean_nat_add(v___x_3454_, v___x_3450_);
 v___x_3456_ = l_Nat_reprFast(v___x_3455_);
+lean_dec(v___x_3455_);
 v___x_3457_ = lean_string_append(v___x_3453_, v___x_3456_);
 lean_dec_ref(v___x_3456_);
 v___x_3458_ = lean_box(0);

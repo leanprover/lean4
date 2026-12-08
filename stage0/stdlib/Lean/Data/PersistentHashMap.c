@@ -380,7 +380,8 @@ static const lean_object* l_Lean_PersistentHashMap_Stats_toString___closed__3 = 
 static const lean_string_object l_Lean_PersistentHashMap_Stats_toString___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = "}"};
 static const lean_object* l_Lean_PersistentHashMap_Stats_toString___closed__4 = (const lean_object*)&l_Lean_PersistentHashMap_Stats_toString___closed__4_value;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_Stats_toString(lean_object*);
-static const lean_closure_object l_Lean_PersistentHashMap_instToStringStats___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PersistentHashMap_Stats_toString, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_Stats_toString___boxed(lean_object*);
+static const lean_closure_object l_Lean_PersistentHashMap_instToStringStats___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_PersistentHashMap_Stats_toString___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lean_PersistentHashMap_instToStringStats___closed__0 = (const lean_object*)&l_Lean_PersistentHashMap_instToStringStats___closed__0_value;
 LEAN_EXPORT const lean_object* l_Lean_PersistentHashMap_instToStringStats = (const lean_object*)&l_Lean_PersistentHashMap_instToStringStats___closed__0_value;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_Entry_ctorIdx___impl___redArg(lean_object* v_x_1_){
@@ -5695,14 +5696,9 @@ _start:
 {
 lean_object* v_numNodes_2323_; lean_object* v_numNull_2324_; lean_object* v_numCollisions_2325_; lean_object* v_maxDepth_2326_; lean_object* v___x_2327_; lean_object* v___x_2328_; lean_object* v___x_2329_; lean_object* v___x_2330_; lean_object* v___x_2331_; lean_object* v___x_2332_; lean_object* v___x_2333_; lean_object* v___x_2334_; lean_object* v___x_2335_; lean_object* v___x_2336_; lean_object* v___x_2337_; lean_object* v___x_2338_; lean_object* v___x_2339_; lean_object* v___x_2340_; lean_object* v___x_2341_; lean_object* v___x_2342_; lean_object* v___x_2343_; 
 v_numNodes_2323_ = lean_ctor_get(v_s_2322_, 0);
-lean_inc(v_numNodes_2323_);
 v_numNull_2324_ = lean_ctor_get(v_s_2322_, 1);
-lean_inc(v_numNull_2324_);
 v_numCollisions_2325_ = lean_ctor_get(v_s_2322_, 2);
-lean_inc(v_numCollisions_2325_);
 v_maxDepth_2326_ = lean_ctor_get(v_s_2322_, 3);
-lean_inc(v_maxDepth_2326_);
-lean_dec_ref(v_s_2322_);
 v___x_2327_ = ((lean_object*)(l_Lean_PersistentHashMap_Stats_toString___closed__0));
 v___x_2328_ = l_Nat_reprFast(v_numNodes_2323_);
 v___x_2329_ = lean_string_append(v___x_2327_, v___x_2328_);
@@ -5725,6 +5721,15 @@ lean_dec_ref(v___x_2340_);
 v___x_2342_ = ((lean_object*)(l_Lean_PersistentHashMap_Stats_toString___closed__4));
 v___x_2343_ = lean_string_append(v___x_2341_, v___x_2342_);
 return v___x_2343_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_Stats_toString___boxed(lean_object* v_s_2344_){
+_start:
+{
+lean_object* v_res_2345_; 
+v_res_2345_ = l_Lean_PersistentHashMap_Stats_toString(v_s_2344_);
+lean_dec_ref(v_s_2344_);
+return v_res_2345_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Array_BasicAux(uint8_t builtin);

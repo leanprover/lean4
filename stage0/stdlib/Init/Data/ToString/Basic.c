@@ -22,6 +22,7 @@ uint8_t lean_string_any(lean_object*, lean_object*);
 lean_object* lean_uint32_to_nat(uint32_t);
 lean_object* lean_uint8_to_nat(uint8_t);
 lean_object* lean_usize_to_nat(size_t);
+lean_object* l_Nat_reprFast___boxed(lean_object*);
 extern lean_object* l_Std_Format_defWidth;
 lean_object* l_Std_Format_pretty(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Repr_addAppParen(lean_object*, lean_object*);
@@ -84,7 +85,7 @@ LEAN_EXPORT const lean_object* l_instToStringPUnit = (const lean_object*)&l_inst
 LEAN_EXPORT lean_object* l_instToStringULift___redArg___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_instToStringULift___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_instToStringULift(lean_object*, lean_object*);
-static const lean_closure_object l_instToStringNat___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Nat_reprFast, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_closure_object l_instToStringNat___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Nat_reprFast___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_instToStringNat___closed__0 = (const lean_object*)&l_instToStringNat___closed__0_value;
 LEAN_EXPORT const lean_object* l_instToStringNat = (const lean_object*)&l_instToStringNat___closed__0_value;
 LEAN_EXPORT const lean_object* l_instToStringRaw__1 = (const lean_object*)&l_instToStringNat___closed__0_value;
@@ -532,6 +533,7 @@ _start:
 lean_object* v___x_113_; lean_object* v___x_114_; 
 v___x_113_ = lean_uint32_to_nat(v_n_112_);
 v___x_114_ = l_Nat_reprFast(v___x_113_);
+lean_dec(v___x_113_);
 return v___x_114_;
 }
 }
@@ -551,6 +553,7 @@ _start:
 lean_object* v___x_121_; lean_object* v___x_122_; 
 v___x_121_ = lean_uint64_to_nat(v_n_120_);
 v___x_122_ = l_Nat_reprFast(v___x_121_);
+lean_dec(v___x_121_);
 return v___x_122_;
 }
 }
@@ -570,6 +573,7 @@ _start:
 lean_object* v___x_129_; lean_object* v___x_130_; 
 v___x_129_ = lean_usize_to_nat(v_n_128_);
 v___x_130_ = l_Nat_reprFast(v___x_129_);
+lean_dec(v___x_129_);
 return v___x_130_;
 }
 }

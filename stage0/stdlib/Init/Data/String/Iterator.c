@@ -1568,6 +1568,7 @@ lean_ctor_set(v___x_512_, 0, v___x_510_);
 lean_ctor_set(v___x_512_, 1, v___x_511_);
 v___x_513_ = ((lean_object*)(l_instReprIterator___lam__0___closed__5));
 v___x_514_ = l_Nat_reprFast(v_i_502_);
+lean_dec(v_i_502_);
 v___x_515_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_515_, 0, v___x_514_);
 v___x_516_ = lean_alloc_ctor(5, 2, 0);

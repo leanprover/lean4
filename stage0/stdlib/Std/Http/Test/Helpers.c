@@ -15539,7 +15539,6 @@ else
 {
 lean_object* v___x_4747_; 
 lean_dec(v_n_4738_);
-lean_dec(v_ms_4720_);
 v___x_4747_ = lean_io_wait(v_task_4721_);
 if (lean_obj_tag(v___x_4747_) == 0)
 {
@@ -15634,6 +15633,7 @@ _start:
 {
 lean_object* v_res_4769_; 
 v_res_4769_ = l___private_Std_Http_Test_Helpers_0__Std_Http_Internal_Test_withTimeout_loop___redArg(v_name_4764_, v_ms_4765_, v_task_4766_, v_a_4767_);
+lean_dec(v_ms_4765_);
 lean_dec_ref(v_name_4764_);
 return v_res_4769_;
 }
@@ -15651,6 +15651,7 @@ _start:
 {
 lean_object* v_res_4783_; 
 v_res_4783_ = l___private_Std_Http_Test_Helpers_0__Std_Http_Internal_Test_withTimeout_loop(v_00_u03b1_4777_, v_name_4778_, v_ms_4779_, v_task_4780_, v_a_4781_);
+lean_dec(v_ms_4779_);
 lean_dec_ref(v_name_4778_);
 return v_res_4783_;
 }
@@ -15776,6 +15777,7 @@ _start:
 {
 lean_object* v_res_4822_; 
 v_res_4822_ = l___private_Std_Http_Test_Helpers_0__Std_Http_Internal_Test_withTimeout___redArg(v_name_4818_, v_ms_4819_, v_action_4820_);
+lean_dec(v_ms_4819_);
 lean_dec_ref(v_name_4818_);
 return v_res_4822_;
 }
@@ -15793,6 +15795,7 @@ _start:
 {
 lean_object* v_res_4834_; 
 v_res_4834_ = l___private_Std_Http_Test_Helpers_0__Std_Http_Internal_Test_withTimeout(v_00_u03b1_4829_, v_name_4830_, v_ms_4831_, v_action_4832_);
+lean_dec(v_ms_4831_);
 lean_dec_ref(v_name_4830_);
 return v_res_4834_;
 }
@@ -16142,6 +16145,7 @@ _start:
 {
 lean_object* v_res_4963_; 
 v_res_4963_ = l_Std_Http_Internal_Test_checkTimed(v_name_4956_, v_ms_4957_, v_raw_4958_, v_handler_4959_, v_expect_4960_, v_config_4961_);
+lean_dec(v_ms_4957_);
 return v_res_4963_;
 }
 }
@@ -16903,6 +16907,7 @@ lean_dec_ref(v___x_5237_);
 v___x_5239_ = ((lean_object*)(l_Std_Http_Internal_Test_assertResponseCount___closed__2));
 v___x_5240_ = lean_string_append(v___x_5238_, v___x_5239_);
 v___x_5241_ = l_Nat_reprFast(v_got_5234_);
+lean_dec(v_got_5234_);
 v___x_5242_ = lean_string_append(v___x_5240_, v___x_5241_);
 lean_dec_ref(v___x_5241_);
 v___x_5243_ = ((lean_object*)(l_Std_Http_Internal_Test_assertResponseCount___closed__3));
@@ -16920,7 +16925,6 @@ else
 lean_object* v___x_5249_; lean_object* v___x_5250_; 
 lean_dec(v_got_5234_);
 lean_dec_ref(v___y_5227_);
-lean_dec(v_n_5224_);
 v___x_5249_ = lean_box(0);
 v___x_5250_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_5250_, 0, v___x_5249_);
@@ -16934,6 +16938,7 @@ _start:
 {
 lean_object* v_res_5258_; 
 v_res_5258_ = l_Std_Http_Internal_Test_assertResponseCount(v_response_5255_, v_n_5256_);
+lean_dec(v_n_5256_);
 return v_res_5258_;
 }
 }
@@ -17545,6 +17550,7 @@ lean_object* v___x_5453_; lean_object* v___x_5454_; lean_object* v___x_5455_; le
 v___x_5453_ = ((lean_object*)(l___private_Std_Http_Data_Body_Stream_0__Std_Http_Body_Stream_readAll_loop___at___00Std_Http_Body_Stream_readAll___at___00Std_Http_Internal_Test_echoHandler_spec__0_spec__0___lam__5___closed__0));
 v___x_5454_ = lean_uint64_to_nat(v_val_5437_);
 v___x_5455_ = l_Nat_reprFast(v___x_5454_);
+lean_dec(v___x_5454_);
 v___x_5456_ = lean_string_append(v___x_5453_, v___x_5455_);
 lean_dec_ref(v___x_5455_);
 v___x_5457_ = ((lean_object*)(l___private_Std_Http_Data_Body_Stream_0__Std_Http_Body_Stream_readAll_loop___at___00Std_Http_Body_Stream_readAll___at___00Std_Http_Internal_Test_echoHandler_spec__0_spec__0___lam__5___closed__1));

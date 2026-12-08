@@ -10769,6 +10769,7 @@ v___x_3297_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3297_, 0, v___x_3295_);
 lean_ctor_set(v___x_3297_, 1, v___x_3296_);
 v___x_3298_ = l_Lean_Exception_toMessageData(v_a_3285_);
+lean_dec_ref(v_a_3285_);
 v___x_3299_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3299_, 0, v___x_3297_);
 lean_ctor_set(v___x_3299_, 1, v___x_3298_);
@@ -12997,7 +12998,6 @@ else
 {
 lean_object* v___x_3968_; lean_object* v___x_3969_; lean_object* v___x_3970_; lean_object* v___x_3971_; lean_object* v___x_3972_; lean_object* v___x_3973_; lean_object* v___x_3974_; lean_object* v___x_3975_; lean_object* v___x_3976_; lean_object* v___x_3977_; lean_object* v___x_3978_; lean_object* v___x_3979_; lean_object* v___x_3980_; lean_object* v___x_3981_; lean_object* v___x_3982_; lean_object* v___x_3983_; lean_object* v___x_3984_; lean_object* v___x_3985_; 
 v___x_3968_ = lean_obj_once(&l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Meta_WrapInstance_0__Lean_Meta_wrapInstance_go_spec__11___redArg___closed__9, &l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Meta_WrapInstance_0__Lean_Meta_wrapInstance_go_spec__11___redArg___closed__9_once, _init_l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Meta_WrapInstance_0__Lean_Meta_wrapInstance_go_spec__11___redArg___closed__9);
-lean_inc(v_a_3742_);
 v___x_3969_ = l_Nat_reprFast(v_a_3742_);
 v___x_3970_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_3970_, 0, v___x_3969_);
@@ -20329,7 +20329,6 @@ else
 {
 lean_object* v___x_5665_; lean_object* v___x_5666_; lean_object* v___x_5667_; lean_object* v___x_5668_; lean_object* v___x_5669_; lean_object* v___x_5670_; lean_object* v___x_5671_; lean_object* v___x_5672_; lean_object* v___x_5673_; lean_object* v___x_5674_; lean_object* v___x_5675_; lean_object* v___x_5676_; lean_object* v___x_5677_; lean_object* v___x_5678_; lean_object* v___x_5679_; lean_object* v___x_5680_; lean_object* v___x_5681_; lean_object* v___x_5682_; 
 v___x_5665_ = lean_obj_once(&l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Meta_WrapInstance_0__Lean_Meta_wrapInstance_go_spec__11___redArg___closed__9, &l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Meta_WrapInstance_0__Lean_Meta_wrapInstance_go_spec__11___redArg___closed__9_once, _init_l_WellFounded_opaqueFix_u2083___at___00__private_Lean_Meta_WrapInstance_0__Lean_Meta_wrapInstance_go_spec__11___redArg___closed__9);
-lean_inc(v_a_5439_);
 v___x_5666_ = l_Nat_reprFast(v_a_5439_);
 v___x_5667_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_5667_, 0, v___x_5666_);

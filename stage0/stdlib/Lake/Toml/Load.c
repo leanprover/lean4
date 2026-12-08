@@ -687,6 +687,7 @@ v_resetjp_172_:
 {
 lean_object* v___x_175_; lean_object* v___x_176_; lean_object* v___x_177_; lean_object* v___x_179_; 
 v___x_175_ = l_Lake_mkExceptionMessage(v_ictx_77_, v_a_171_);
+lean_dec(v_a_171_);
 v___x_176_ = l_Lean_MessageLog_empty;
 v___x_177_ = l_Lean_MessageLog_add(v___x_175_, v___x_176_);
 if (v_isShared_174_ == 0)

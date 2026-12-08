@@ -7714,11 +7714,11 @@ v_a_2020_ = lean_ctor_get(v___x_2019_, 0);
 lean_inc(v_a_2020_);
 lean_dec_ref_known(v___x_2019_, 1);
 v___x_2021_ = lean_box(0);
-v___x_2022_ = l_Lean_mkConst(v___y_2011_, v___x_2021_);
+v___x_2022_ = l_Lean_mkConst(v___y_2012_, v___x_2021_);
 v___x_2023_ = l_Lean_Expr_app___override(v___x_2022_, v_a_2020_);
 v___x_2024_ = lean_mk_empty_array_with_capacity(v___x_2016_);
 v___x_2025_ = lean_array_push(v___x_2024_, v___x_2023_);
-v___x_2026_ = l_Lean_Meta_mkAppM(v___y_2012_, v___x_2025_, v___y_1829_, v___y_1830_, v___y_1831_, v___y_1832_);
+v___x_2026_ = l_Lean_Meta_mkAppM(v___y_2011_, v___x_2025_, v___y_1829_, v___y_1830_, v___y_1831_, v___y_1832_);
 if (lean_obj_tag(v___x_2026_) == 0)
 {
 lean_object* v_a_2027_; 
@@ -7887,8 +7887,8 @@ lean_dec(v_a_2054_);
 lean_dec(v_snd_1999_);
 lean_dec(v_fst_1998_);
 v___y_2010_ = v_a_2056_;
-v___y_2011_ = v___x_2048_;
-v___y_2012_ = v___x_2051_;
+v___y_2011_ = v___x_2051_;
+v___y_2012_ = v___x_2048_;
 goto v___jp_2009_;
 }
 else
@@ -7902,8 +7902,8 @@ if (v___x_2059_ == 0)
 lean_dec(v_snd_1999_);
 lean_dec(v_fst_1998_);
 v___y_2010_ = v_a_2056_;
-v___y_2011_ = v___x_2048_;
-v___y_2012_ = v___x_2051_;
+v___y_2011_ = v___x_2051_;
+v___y_2012_ = v___x_2048_;
 goto v___jp_2009_;
 }
 else
@@ -9141,8 +9141,8 @@ return v___x_2217_;
 else
 {
 lean_object* v___x_2220_; 
-lean_dec_ref_known(v_a_2191_, 1);
 lean_dec(v_a_2193_);
+lean_dec_ref_known(v_a_2191_, 1);
 v___x_2220_ = l___private_Lean_Meta_Tactic_UnifyEq_0__Lean_Meta_unifyEq_x3f_substEq(v_mvarId_2165_, v_eqFVarId_2164_, v_subst_2166_, v_acyclic_2167_, v_a_2175_, v___x_2188_, v___x_2189_, v___x_2177_, v___y_2169_, v___y_2170_, v___y_2171_, v___y_2172_);
 lean_dec(v_a_2175_);
 return v___x_2220_;

@@ -1334,6 +1334,7 @@ v___x_246_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_246_, 0, v___x_245_);
 lean_ctor_set(v___x_246_, 1, v___y_241_);
 v___x_247_ = l_Nat_reprFast(v_v_237_);
+lean_dec(v_v_237_);
 v___x_248_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_248_, 0, v___x_247_);
 v___x_249_ = lean_alloc_ctor(5, 2, 0);
@@ -1577,6 +1578,7 @@ v___jp_366_:
 lean_object* v___x_368_; lean_object* v___x_369_; lean_object* v___x_371_; 
 v___x_368_ = ((lean_object*)(l_Int_Internal_Linear_instReprExpr__lean_repr___closed__5));
 v___x_369_ = l_Nat_reprFast(v_i_362_);
+lean_dec(v_i_362_);
 if (v_isShared_365_ == 0)
 {
 lean_ctor_set_tag(v___x_364_, 3);

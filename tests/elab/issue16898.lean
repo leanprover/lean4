@@ -122,6 +122,43 @@ example (h : b"abc" = b"abd") : False := by cases h
 example : b"abc" ≠ b"abd" := by grind
 example (x : ByteArray) (h : x = b"abc") : x ≠ b"abd" := by grind
 
+/-! Byte array literals in patterns, with equations like for `String` literals -/
+
+def matchBytes : ByteArray → Nat
+  | b"abc" => 1
+  | b"" => 2
+  | b"\x00\xff" => 3
+  | _ => 4
+
+/-- info: [1, 2, 3, 4] -/
+#guard_msgs in
+#eval [matchBytes b"abc", matchBytes b"", matchBytes b"\x00\xff", matchBytes b"q"]
+
+example : matchBytes b"abc" = 1 := rfl
+example : matchBytes b"q" = 4 := by decide
+example : matchBytes b"\x00\xff" = 3 := by simp [matchBytes]
+example (b : ByteArray) (h₁ : b ≠ b"abc") (h₂ : b ≠ b"") (h₃ : b ≠ b"\x00\xff") :
+    matchBytes b = 4 := by simp [matchBytes, *]
+
+/--
+info: equations:
+theorem matchBytes.eq_1 : matchBytes b"abc" = 1
+theorem matchBytes.eq_2 : matchBytes b"" = 2
+theorem matchBytes.eq_3 : matchBytes b"\x00\xff" = 3
+theorem matchBytes.eq_4 : ∀ (x : ByteArray),
+  (x = b"abc" → False) → (x = b"" → False) → (x = b"\x00\xff" → False) → matchBytes x = 4
+-/
+#guard_msgs in
+#print equations matchBytes
+
+def matchPair : ByteArray × Nat → Nat
+  | (b"a", 0) => 1
+  | (b"a", _) => 2
+  | (_, n) => n
+
+example : matchPair (b"a", 5) = 2 := by simp [matchPair]
+example : matchPair (b"b", 5) = 5 := by simp [matchPair]
+
 /-! Larger literals stay fast in the kernel -/
 
 def big : ByteArray := b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"

@@ -278,6 +278,8 @@ partial def collect (stx : Syntax) : M Syntax := withRef stx <| withFreshMacroSc
     return stx
   else if k == strLitKind then
     return stx
+  else if k == ``Lean.Parser.Term.byteStr then
+    return stx
   else if k == numLitKind then
     return stx
   else if k == scientificLitKind then

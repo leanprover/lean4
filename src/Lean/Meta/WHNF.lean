@@ -33,7 +33,10 @@ def toCtorIfLit : Expr → MetaM Expr
     unless (← Lean.Meta.getConfig).stringLitToCtor do
       throw <| .internal Lean.Meta.stringLitToCtorExceptionId
     return mkApp2 (mkConst ``String.ofByteArray) (.proj ``String 0 e) (.proj ``String 1 e)
-  | e@(.lit (.byteArrayVal _)) => return mkApp (mkConst ``ByteArray.mk) (.proj ``ByteArray 0 e)
+  | e@(.lit (.byteArrayVal _)) => do
+    unless (← Lean.Meta.getConfig).stringLitToCtor do
+      throw <| .internal Lean.Meta.stringLitToCtorExceptionId
+    return mkApp (mkConst ``ByteArray.mk) (.proj ``ByteArray 0 e)
   | e => return e
 
 /--
@@ -590,7 +593,10 @@ def projectCore? (e : Expr) (i : Nat) : MetaM (Option Expr) := do
     unless (← getConfig).stringLitToCtor do
       throw <| .internal stringLitToCtorExceptionId
     return if i == 0 then some (.lit (.byteArrayVal s.toUTF8)) else none
-  | .lit (.byteArrayVal b) => return if i == 0 then some (Expr.byteArrayLitData b) else none
+  | .lit (.byteArrayVal b) =>
+    unless (← getConfig).stringLitToCtor do
+      throw <| .internal stringLitToCtorExceptionId
+    return if i == 0 then some (Expr.byteArrayLitData b) else none
   | _ =>
   matchConstCtor e.getAppFn (fun _ => pure none) fun ctorVal _ =>
     let numArgs := e.getAppNumArgs

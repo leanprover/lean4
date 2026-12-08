@@ -68,25 +68,34 @@ fast without it, and the matcher does not need the extra theorem.
 -/
 private def minStrLits := 32
 
-/--
-Returns a proof of `¬ a = b`, where `a` and `b` are the `String` literals `s₁` and `s₂`,
-which must be different (see `mkStringLitNeProof`).
--/
-private def mkStrLitNeProof (a b : Expr) (s₁ s₂ : String) : MetaM Expr :=
-  return mkExpectedPropHint (← mkStringLitNeProof s₁ s₂)
-    (mkNot (mkApp3 (mkConst ``Eq [1]) (mkConst ``String) a b))
+/-- The `String` or `ByteArray` literal `e`, whose equations are proved like those of `String`s. -/
+private def getStrLit? (e : Expr) : Option Literal :=
+  match e with
+  | .lit l@(.strVal _) | .lit l@(.byteArrayVal _) => some l
+  | _ => none
 
 /--
-If the left-hand side of the goal is `dite (a = b) t e` where `a` and `b` are `String` literals,
-rewrites it to the selected branch. Distinct literals are proved distinct with `mkStrLitNeProof`;
-reducing `String.decEq` instead compares them byte by byte.
+Returns a proof of `¬ a = b`, where `a` and `b` are the `String` or `ByteArray` literals `l₁` and
+`l₂`, which must be different (see `mkStringLitNeProof` and `mkByteArrayLitNeProof`).
+-/
+private def mkStrLitNeProof (a b : Expr) (l₁ l₂ : Literal) : MetaM Expr := do
+  let (proof, type) ← match l₁, l₂ with
+    | .strVal s₁, .strVal s₂ => pure (← mkStringLitNeProof s₁ s₂, mkConst ``String)
+    | .byteArrayVal b₁, .byteArrayVal b₂ => pure (mkByteArrayLitNeProof b₁ b₂, mkConst ``ByteArray)
+    | _, _ => throwError "unexpected literals {a} and {b}"
+  return mkExpectedPropHint proof (mkNot (mkApp3 (mkConst ``Eq [1]) type a b))
+
+/--
+If the left-hand side of the goal is `dite (a = b) t e` where `a` and `b` are `String` or
+`ByteArray` literals, rewrites it to the selected branch. Distinct literals are proved distinct with
+`mkStrLitNeProof`; reducing the `DecidableEq` instance instead compares them byte by byte.
 -/
 private def rwStringLitDite? (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withContext do
   let some (_, lhs, rhs) := (← mvarId.getType).eq? | return none
   let_expr dite@dite α c h t e := lhs | return none
   let_expr Eq _ a b := c | return none
-  let some s₁ := getStringValue? a | return none
-  let some s₂ := getStringValue? b | return none
+  let some s₁ := getStrLit? a | return none
+  let some s₂ := getStrLit? b | return none
   let us := dite.constLevels!
   if s₁ == s₂ then
     let hc ← mkEqRefl a
@@ -168,7 +177,7 @@ private def stripDiscrEqProofs (matchDeclName : Name) (mvarId : MVarId) : MetaM 
   return mvarNew.mvarId!
 
 /--
-A matcher whose definition starts with a chain of tests on `String` literals
+A matcher whose definition starts with a chain of tests on `String` (or `ByteArray`) literals
 ```
 dite (x = "a₁") (Eq.ndrec_symm (alt₁ ())) fun _ => dite (x = "a₂") (Eq.ndrec_symm (alt₂ ())) fun _ => ... e
 ```
@@ -180,7 +189,7 @@ private structure StrLitChain where
   /-- The position of the discriminant in the arguments of the matcher. -/
   discrPos : Nat
   /-- The literals tested by the chain. -/
-  lits     : Array String
+  lits     : Array Literal
   /-- `altPos[i]` is the position, in the arguments of the matcher, of the alternative for `lits[i]`. -/
   altPos   : Array Nat
   /--
@@ -230,7 +239,7 @@ private def getStrLitChain? (matchDeclName : Name) : MetaM (Option StrLitChain) 
     let_expr dite α c inst t e' := e | break
     let_expr Eq _ x v := c | break
     let_expr Eq.ndrec_symm _ _ motive m _ := t | break
-    let .lit (.strVal lit) := v | break
+    let some lit := getStrLit? v | break
     let .lam _ _ rest _ := e' | break
     let .app (.bvar altIdx) unit := m | break
     unless x == .bvar (depth - 1 - discrPos) && unit.isConstOf ``Unit.unit do break
@@ -316,23 +325,23 @@ private def proveUsingStrLitChain? (matchDeclName : Name) (mvarId : MVarId) : Me
     let thmName ← getStrLitChainThm matchDeclName chain
     return mkAppN (mkConst thmName lhs.getAppFn.constLevels!) (args ++ #[lhs, ← mkEqRefl lhs])
   match a with
-  | .lit (.strVal lit) =>
+  | .lit lit =>
     let some i := chain.lits.idxOf? lit | return false
     unless rhs == mkApp args[chain.altPos[i]!]! (mkConst ``Unit.unit) do return false
     let mut proof ← mkChainThm
     for j in *...i do
       let lit' := chain.lits[j]!
-      proof := mkApp (.proj ``And 1 proof) (← mkStrLitNeProof a (mkStrLit lit') lit lit')
+      proof := mkApp (.proj ``And 1 proof) (← mkStrLitNeProof a (.lit lit') lit lit')
     mvarId.assign (mkApp (.proj ``And 0 proof) (← mkEqRefl a))
     return true
   | .fvar _ =>
     unless rhs == chain.rest.instantiateRev args do return false
     -- The hypotheses `a = "aᵢ" → False`
-    let mut hyps : Std.HashMap String Expr := {}
+    let mut hyps : Std.HashMap Literal Expr := {}
     for localDecl in (← getLCtx) do
       let .forallE _ d b _ := localDecl.type | continue
       let_expr Eq _ x v := d | continue
-      let .lit (.strVal lit) := v | continue
+      let some lit := getStrLit? v | continue
       if x == a && b.isConstOf ``False then
         hyps := hyps.insert lit localDecl.toExpr
     let mut hs := #[]

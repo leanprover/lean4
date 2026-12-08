@@ -2535,6 +2535,33 @@ static inline uint64_t lean_uint64_mul_mod(uint64_t a, uint64_t b, uint64_t modu
     return result;
 #endif
 }
+static inline uint64_t lean_uint64_mul_hi(uint64_t a, uint64_t b) {
+#if defined(__SIZEOF_INT128__)
+    return (uint64_t)(((__uint128_t)a * (__uint128_t)b) >> 64);
+#else
+    uint64_t a0 = (uint32_t)a, a1 = a >> 32, b0 = (uint32_t)b, b1 = b >> 32;
+    uint64_t p01 = a0 * b1, p10 = a1 * b0;
+    uint64_t mid = ((a0 * b0) >> 32) + (uint32_t)p01 + (uint32_t)p10;
+    return a1 * b1 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
+#endif
+}
+/* The quotient of `hi * 2^64 + lo` by `d`, wrapped to 64 bits, or `0` if `d = 0`. */
+static inline uint64_t lean_uint64_div_wide(uint64_t hi, uint64_t lo, uint64_t d) {
+    if (d == 0) return 0;
+#if defined(__SIZEOF_INT128__)
+    return (uint64_t)((((__uint128_t)hi << 64) | lo) / d);
+#else
+    /* Dropping multiples of `d * 2^64` changes only the quotient's high word. */
+    hi %= d;
+    for (int i = 0; i < 64; i++) {
+        uint64_t top = hi >> 63;
+        hi = (hi << 1) | (lo >> 63);
+        lo <<= 1;
+        if (top || hi >= d) { hi -= d; lo |= 1; }
+    }
+    return lo;
+#endif
+}
 static inline uint64_t lean_uint64_div(uint64_t a1, uint64_t a2) { return a2 == 0 ? 0  : a1/a2; }
 static inline uint64_t lean_uint64_mod(uint64_t a1, uint64_t a2) { return a2 == 0 ? a1 : a1%a2; }
 static inline uint64_t lean_uint64_land(uint64_t a, uint64_t b) { return a & b; }

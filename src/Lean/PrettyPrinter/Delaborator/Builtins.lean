@@ -763,41 +763,49 @@ structure AppMatchState where
   motiveNamed : Bool := false
   /-- The delaborated discriminants, without `h :` annotations. -/
   discrs      : Array Term := #[]
-  /-- The collection of names used for the `h :` discriminant annotations, in order.
-  Uniquified names are constructed after the first phase. -/
-  hNames?     : Array (Option Name) := #[]
+  /-- The collection of identifiers used for `h :` discriminant annotations, in order.
+  Uniquified names are constructed after the first phase.
+  In the second phase,
+  they are annotated with `TermInfo`s from the first alternative. -/
+  hNames?     : Array (Option Ident) := #[]
   /-- Lambda subexpressions for each alternate. -/
   alts        : Array SubExpr := #[]
   /-- For each match alternative, the names to use for the pattern variables.
-  Each ends with `hNames?.filterMap id` exactly. -/
+  Each ends with `hNames?.filterMap id |>.map (·.getId)` exactly. -/
   varNames    : Array (Array Name) := #[]
   /-- The delaborated right-hand sides for each match alternative. -/
   rhss        : Array Term := #[]
 
 /--
-Skips `numParams` binders, and execute `x varNames` where `varNames` contains the new binder names.
-The `hNames` array is used for the last params.
+Skips `numParams` binders, and executes `x varIdents` where `varIdents` contains the new binder identifiers.
+The `hNames` array is used for the last params;
+when `recordHIdents` is true, those binders are annotated with `TermInfo`.
 Helper for `delabAppMatch`.
 -/
-private partial def skippingBinders {α} (numParams : Nat) (hNames : Array Name) (x : Array Name → DelabM α) : DelabM α := do
+private partial def skippingBinders {α} (numParams : Nat) (hNames : Array Name)
+    (recordHIdents : Bool) (x : Array Ident → DelabM α) : DelabM α := do
   loop 0 #[]
 where
-  loop (i : Nat) (varNames : Array Name) : DelabM α := do
+  loop (i : Nat) (varIdents : Array Ident) : DelabM α := do
     let rec visitLambda : DelabM α := do
       let varName := (← getExpr).bindingName!.eraseMacroScopes
       if numParams - hNames.size ≤ i then
         -- It is an "h annotation", so use the one we have already chosen.
         let varName := hNames[i + hNames.size - numParams]!
-        withBindingBody varName do
-          loop (i + 1) (varNames.push varName)
-      else if varNames.contains varName then
+        if recordHIdents then
+          withBindingBody' varName (mkAnnotatedIdent varName) fun hIdent =>
+            loop (i + 1) (varIdents.push hIdent)
+        else
+          withBindingBody varName do
+            loop (i + 1) (varIdents.push (mkIdent varName))
+      else if varIdents.any (·.getId == varName) then
         -- Pattern variables must not shadow each other, so ensure a unique name
         let varName := (← getLCtx).getUnusedName varName
         withBindingBody varName do
-          loop (i + 1) (varNames.push varName)
+          loop (i + 1) (varIdents.push (mkIdent varName))
       else
         withBindingBodyUnusedName fun id => do
-          loop (i + 1) (varNames.push id.getId)
+          loop (i + 1) (varIdents.push ⟨id⟩)
     if i < numParams then
       let e ← getExpr
       if e.isLambda then
@@ -814,7 +822,7 @@ where
           else
             mkLambdaFVars xs (mkAppN e xs)
         withTheReader SubExpr (fun ctx => { ctx with expr := e }) visitLambda
-    else x varNames
+    else x varIdents
 
 /--
 Delaborates applications of "matchers" such as
@@ -865,14 +873,32 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
     -- come *last* in each alternative.
     let st ← withDummyBinders (st.info.discrInfos.map (·.hName?)) (← getExpr) fun hNames? => do
       let hNames := hNames?.filterMap id
-      let mut st := {st with hNames? := hNames?}
+      let mut st := { st with hNames? := hNames?.map (Option.map mkIdent) }
       for i in *...st.alts.size do
         st ← withTheReader SubExpr (fun _ => st.alts[i]!) do
           -- We save the variables names here to be able to implement safe shadowing.
           -- The pattern delaboration must use the names saved here.
-          skippingBinders st.info.altNumParams[i]! hNames fun varNames => do
+          skippingBinders st.info.altNumParams[i]! hNames (recordHIdents := i == 0) fun varIdents => do
             let rhs ← delab
-            return { st with rhss := st.rhss.push rhs, varNames := st.varNames.push varNames }
+            let mut hNames? := st.hNames?
+            if i == 0 then
+              -- In the first alternative,
+              -- we copy `h :` discriminant binder idents
+              -- which are annotated with equality `TermInfo`.
+              let mut hIdx := varIdents.size - hNames.size
+              let mut newHNames? := Array.mkEmpty hNames?.size
+              for hIdent? in hNames? do
+                match hIdent? with
+                | none => newHNames? := newHNames?.push none
+                | some hIdent =>
+                  newHNames? := newHNames?.push (some (varIdents[hIdx]?.getD hIdent))
+                  hIdx := hIdx + 1
+              hNames? := newHNames?
+            return { st with
+              rhss := st.rhss.push rhs
+              varNames := st.varNames.push (varIdents.map (·.getId))
+              hNames?
+            }
       return st
 
     if st.rhss.isEmpty then
@@ -897,7 +923,7 @@ partial def delabAppMatch : Delab := whenNotPPOption getPPExplicit <| whenPPOpti
       let discrs ← st.hNames?.zipWithM (bs := st.discrs) fun hName? discr =>
         match hName? with
         | none => `(matchDiscr| $discr:term)
-        | some hName => `(matchDiscr| $(mkIdent hName) : $discr)
+        | some hName => `(matchDiscr| $hName:ident : $discr)
       let (piStx, lamMotive) := st.motive.get!
       let opts ← getOptions
       -- TODO: disable the match if other implicits are needed?

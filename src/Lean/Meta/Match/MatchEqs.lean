@@ -63,8 +63,8 @@ The minimum number of `String` literals of a matcher for which the auxiliary the
 `strLitChain` is generated.
 
 This theorem reduces the time the kernel takes to check the equations of a matcher with many
-literals, but each equation has to request it, and this request has a cost. With less than `32`
-literals, the equations are generated faster without it.
+literals; it pays off from about `32` literals on. Below that, the equations are generated equally
+fast without it, and the matcher does not need the extra theorem.
 -/
 private def minStrLits := 32
 

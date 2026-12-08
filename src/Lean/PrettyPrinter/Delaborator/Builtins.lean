@@ -1348,15 +1348,15 @@ def delabDIte : Delab := whenNotPPOption getPPExplicit <| whenPPOption getPPNota
   let c ← withAppFn $ withAppFn $ withAppFn $ withAppArg delab
   let (t, h) ← withAppFn $ withAppArg $ delabBranch none
   let (e, _) ← withAppArg $ delabBranch h
-  `(if $(mkIdent h):ident : $c then $t else $e)
+  `(if $h:ident : $c then $t else $e)
 where
-  delabBranch (h? : Option Name) : DelabM (Syntax × Name) := do
+  delabBranch (h? : Option Ident) : DelabM (Term × Ident) := do
     let e ← getExpr
     guard e.isLambda
     match h? with
-    | some h => return (← withBindingBody h delab, h)
+    | some h => return (← withBindingBody h.getId delab, h)
     | none   => withBindingBodyUnusedName fun h => do
-      return (← delab, h.getId)
+      return (← delab, ⟨h⟩)
 
 @[builtin_delab app.cond]
 def delabCond : Delab := whenNotPPOption getPPExplicit <| whenPPOption getPPNotation <| withOverApp 4 do

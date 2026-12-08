@@ -129,8 +129,7 @@ theorem reverse_num : reverse (.num p i) = .num .anonymous i +-+ reverse p := by
   simp [← toListRev_inj]
 
 @[simp]
-theorem reverse_reverse : reverse (reverse nm) = nm := by
-  simp [← toListRev_inj]
+theorem reverse_reverse : reverse (reverse nm) = nm := by simp [← toListRev_inj]
 
 @[simp]
 theorem hasNum_anonymous : hasNum anonymous = false := (rfl)
@@ -245,7 +244,6 @@ instance : Std.LawfulEqCmp Name.quickCmpAux where
     induction a generalizing b <;> cases b <;> simp [Name.quickCmpAux] <;> split <;> simp_all
 
 instance : Std.LawfulEqCmp Name.quickCmp where
-  eq_of_compare {a b} := by
-    simp [Name.quickCmp] <;> split <;> simp_all [ne_of_apply_ne Name.hash]
+  eq_of_compare {a b} := by simp [Name.quickCmp] <;> split <;> simp_all [ne_of_apply_ne Name.hash]
 
 end Lean.Name

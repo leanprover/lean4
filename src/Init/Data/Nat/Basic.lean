@@ -757,6 +757,9 @@ theorem mul_le_mul_left {n m : Nat} (k : Nat) (h : n ≤ m) : k * n ≤ k * m :=
 theorem mul_le_mul_right {n m : Nat} (k : Nat) (h : n ≤ m) : n * k ≤ m * k :=
   Nat.mul_comm k m ▸ Nat.mul_comm k n ▸ mul_le_mul_left k h
 
+theorem mul_add_le_mul_of_succ_le {a b c : Nat} (h : a + 1 ≤ c) : a * b + b ≤ c * b :=
+  Nat.succ_mul a b ▸ mul_le_mul_right b h
+
 protected theorem mul_le_mul {n₁ m₁ n₂ m₂ : Nat} (h₁ : n₁ ≤ n₂) (h₂ : m₁ ≤ m₂) : n₁ * m₁ ≤ n₂ * m₂ :=
   Nat.le_trans (mul_le_mul_right _ h₁) (mul_le_mul_left _ h₂)
 

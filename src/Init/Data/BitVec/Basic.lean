@@ -981,6 +981,31 @@ def cpopNatRec (x : BitVec w) (pos acc : Nat) : Nat :=
 @[suggest_for BitVec.popcount BitVec.popcnt, implicit_reducible]
 def cpop (x : BitVec w) : BitVec w := BitVec.ofNat w (cpopNatRec x w 0)
 
+/-- Recursive addition of `l` elements with length `w` in a flattened bitvec,
+  starting from the `rem`-th element. -/
+def parPreSumAux (x : BitVec (l * w)) (rem : Nat) (acc : BitVec w) : BitVec w :=
+  match rem with
+  | 0 => acc
+  | n + 1 => x.parPreSumAux n (acc + x.extractLsb' (n * w) w)
+
+/-- Add `l`-long portions of a `w`-long bitvector. -/
+def parPreSum (l : Nat) (x : BitVec w) : BitVec l :=
+  if hl : l = 0 then 0#l
+  else if hle : w ≤ l then x.zeroExtend l
+  else if hmod : 0 < w % l then
+    let diff := l - (w % l)
+    have hmodeq : (w + diff) % l = 0 := by
+      exact Nat.add_sub_mod_mod_eq_zero w (by omega)
+    let len := (w + diff) / l
+    let xcast := (x.zeroExtend (w + diff)).cast (m := len * l)
+      (by exact (Nat.div_mul_cancel_of_mod_eq_zero hmodeq).symm)
+    parPreSumAux xcast len 0#l
+  else
+    let len := w / l
+    let xcast := x.cast (m := len * l)
+      (by exact (Nat.div_mul_cancel_of_mod_eq_zero (by omega)).symm)
+    parPreSumAux xcast len 0#l
+
 instance : Min (BitVec w) := minOfLe
 
 instance : Max (BitVec w) := maxOfLe

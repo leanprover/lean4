@@ -689,6 +689,21 @@ example {x : BitVec 8} (h : x = 0#8) : x.ctz = x.clz := by bv_decide
 example {x : BitVec 8} (h : ¬ x = 0#8) : (x <<< 1).ctz = x.ctz + 1 := by bv_decide
 example {x : BitVec 8} : x.ctz ≤ 8 := by bv_decide
 
+-- parPreSum
+example : (BitVec.ofNat 16 8211).parPreSum 4 = 6#4 := by bv_decide
+example : (0#64).parPreSum 4 = 0#4 := by bv_decide
+example :
+    BitVec.parPreSum 4 ((BitVec.replicate 8 (BitVec.ofNat 2 2)).cast (m := 16) (by simp)) = 8 := by
+  bv_decide
+example (hx : x = 0#8) : BitVec.parPreSum 8 x = 0 := by bv_decide
+example {x : BitVec 8} : x.parPreSum 4 = x.extractLsb' 0 4 + x.extractLsb' 4 4 := by bv_decide
+example {x y : BitVec 8} : (x + y).parPreSum 4 = (y + x).parPreSum 4 := by bv_decide
+example {x : BitVec 7} :
+    x.parPreSum 3 = x.extractLsb' 0 3 + x.extractLsb' 3 3 + (x.extractLsb' 6 1).zeroExtend 3 := by
+  bv_decide
+example {x : BitVec 4} : x.parPreSum 8 = x.zeroExtend 8 := by bv_decide
+example {x : BitVec 4} : x.parPreSum 4 = x := by bv_decide
+
 -- CPOP
 example : (BitVec.allOnes 3).cpop = 3#3 := by bv_decide
 example : (0#64).cpop = 0#64 := by bv_decide

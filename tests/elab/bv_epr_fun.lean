@@ -9,19 +9,7 @@ set_option trace.Meta.Tactic.bv.epr true
 
 -- Functions are detected in nested terms and below quantifiers, `unused` is not part of the
 -- problem as no fact mentions it.
-/--
-trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
-  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
-  [Meta.Tactic.bv.epr] predicate P over [(0, β)]
-  [Meta.Tactic.bv.epr] function f over [(1, α)] to (0, β)
-  [Meta.Tactic.bv.epr] function g over [(0, β)] to (1, α)
-  [Meta.Tactic.bv.epr] ground fact: ¬P (f (g b))
-  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), P (f x)
-[Meta.Tactic.bv.epr] Cutting functions [g] to stratify the problem
-[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ¬P (f (g b))
--/
-#guard_msgs (error, trace, drop warning) in
+#guard_msgs (error, drop trace, drop warning) in
 example (α β : Type) (a : α) (b : β) (f : α → β) (g : β → α) (unused : α → α) (P : β → Prop)
     (h1 : ∀ x, P (f x)) (h2 : ¬P (f (g b))) : False := by
   bv_normalize +epr

@@ -410,6 +410,10 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args_) {
     return lean_io_result_mk_ok(child.steal());
 }
 
+// How long a wait that a finalization cancelled still looks for the child's exit: the end of its
+// output, which a caller usually reads first, comes just before libuv can reap it.
+static constexpr auto g_cancelled_wait_grace = std::chrono::milliseconds(100);
+
 /* IO.Process.Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32 */
 extern "C" LEAN_EXPORT obj_res lean_io_process_child_wait(b_obj_arg, b_obj_arg child) {
     lean_uv_process_object * p = lean_to_uv_process(cnstr_get(child, 3));
@@ -418,16 +422,30 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_child_wait(b_obj_arg, b_obj_arg c
     if (!p->m_exited && global_ev.on_loop_thread()) {
         return io_result_mk_error("cannot wait for a child process on the event loop thread");
     }
-    p->m_exited_cond.wait(lock, [&] { return p->m_exited || p->m_cancelled; });
-    if (!p->m_exited) {
-        return io_result_mk_uv_error(UV_ECANCELED);
+    event_loop::deadline until = event_loop::no_deadline;
+    poll_backoff backoff;
+    while (true) {
+        p->m_exited_cond.wait(lock, [&] { return p->m_exited || p->m_cancelled; });
+        if (p->m_exited) {
+            return lean_io_result_mk_ok(box_uint32(p->m_exit_code));
+        }
+        auto now = std::chrono::steady_clock::now();
+        if (until == event_loop::no_deadline) until = now + g_cancelled_wait_grace;
+        if (now >= until) {
+            return io_result_mk_uv_error(UV_ECANCELED);
+        }
+        // The exit callback takes `m_mutex`.
+        lock.unlock();
+        lean_uv_run_stopped_loop();
+        backoff.wait(until);
+        lock.lock();
     }
-    return lean_io_result_mk_ok(box_uint32(p->m_exit_code));
 }
 
 /* IO.Process.Child.tryWait {cfg : @& StdioConfig} : @& Child cfg → IO (Option UInt32) */
 extern "C" LEAN_EXPORT obj_res lean_io_process_child_try_wait(b_obj_arg, b_obj_arg child) {
     lean_uv_process_object * p = lean_to_uv_process(cnstr_get(child, 3));
+    lean_uv_run_stopped_loop();
     lock_guard<mutex> lock(p->m_mutex);
     if (!p->m_exited) {
         if (p->m_cancelled) {
@@ -443,6 +461,8 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_child_kill(b_obj_arg, b_obj_arg c
     lean_uv_process_object * p = lean_to_uv_process(cnstr_get(child, 3));
     int sig = force ? SIGKILL : SIGTERM;
     int err;
+    // So that a child that has exited is reaped: macOS fails with `EPERM` for a group of zombies.
+    lean_uv_run_stopped_loop();
     {
         // libuv reaps the child under the loop lock, so `uv_process_kill` cannot signal another
         // process that has reused the child's pid, also while a flush runs the loop after the stop.

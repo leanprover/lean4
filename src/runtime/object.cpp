@@ -97,7 +97,7 @@ extern "C" LEAN_EXPORT void lean_internal_panic(char const * msg) {
     abort_on_panic();
     // Not `exit()`: it runs libuv's destructor alongside threads that may be inside libuv, which this
     // may be called from (or out of memory) and so cannot stop first.
-    fflush(nullptr);
+    flush_standard_streams();
     std::_Exit(1);
 }
 
@@ -1175,6 +1175,10 @@ extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
         g_task_manager = nullptr;
     }
     lean_uv_free_closed();
+}
+
+extern "C" LEAN_EXPORT void lean_finalize_for_exit() {
+    lean_uv_close_for_exit();
 }
 
 scoped_task_manager::scoped_task_manager(unsigned num_workers) {

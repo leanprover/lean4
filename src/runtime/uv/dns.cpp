@@ -65,8 +65,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_dns_get_info(b_obj_arg name, b_obj_a
         return io_result_mk_enomem();
     }
     req->uv.data = req;
-    req->promise = owned_ref(mk_mt_promise());
-    owned_ref promise = owned_ref::retain(req->promise.get());
 
     addrinfo hints;
     memset(&hints, 0, sizeof(hints));
@@ -111,22 +109,9 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_dns_get_info(b_obj_arg name, b_obj_a
         lean_promise_resolve(mk_except_ok(arr), req->promise.get());
     };
 
-    int result;
-
-    {
-        event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_getaddrinfo(global_ev.m_loop, &req->uv, on_resolved, name_cstr, service_cstr, &hints);
-        if (result == 0) {
-            req->link((uv_req_t*)&req->uv);
-        }
-    }
-
-    if (result != 0) {
-        delete req;
-        return io_result_mk_uv_error(result);
-    }
-
-    return lean_io_result_mk_ok(promise.release());
+    return start_tracked(req, [&] {
+        return uv_getaddrinfo(global_ev.m_loop, &req->uv, on_resolved, name_cstr, service_cstr, &hints);
+    });
 }
 
 // Std.Internal.IO.Async.DNS.getNameInfo (host : @& SocketAddress) : IO (IO.Promise (Except IO.Error (String × String)))
@@ -136,8 +121,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_dns_get_name(b_obj_arg addr) {
         return io_result_mk_enomem();
     }
     req->uv.data = req;
-    req->promise = owned_ref(mk_mt_promise());
-    owned_ref promise = owned_ref::retain(req->promise.get());
 
     sockaddr_storage addr_ptr;
     lean_socket_address_to_sockaddr_storage(addr, &addr_ptr);
@@ -158,21 +141,9 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_dns_get_name(b_obj_arg addr) {
         lean_promise_resolve(mk_except_ok(r), req->promise.get());
     };
 
-    int result;
-    {
-        event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_getnameinfo(global_ev.m_loop, &req->uv, on_resolved, (const struct sockaddr*)&addr_ptr, 0);
-        if (result == 0) {
-            req->link((uv_req_t*)&req->uv);
-        }
-    }
-
-    if (result != 0) {
-        delete req;
-        return io_result_mk_uv_error(result);
-    }
-
-    return lean_io_result_mk_ok(promise.release());
+    return start_tracked(req, [&] {
+        return uv_getnameinfo(global_ev.m_loop, &req->uv, on_resolved, (const struct sockaddr*)&addr_ptr, 0);
+    });
 }
 
 #else

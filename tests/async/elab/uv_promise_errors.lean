@@ -7,7 +7,7 @@ A failed timer or signal promise reaches whoever waits: `Sleep.wait` and a `Sele
 selector failed before the select (`tryFn`) or while it waits (`registerFn`) fail with the error
 instead of hanging or counting as fired. The tests fail a promise from `nextResult` by resolving it
 themselves. `uv_finalize_cancels` covers a timer selector failing during the select. The promise of
-`Signal.next` stays pending when the promise it follows fails.
+`Signal.next` resolves to `0` when the promise it follows fails.
 -/
 
 def boom : IO.Error := .userError "boom"
@@ -65,7 +65,7 @@ signal fails during the select: boom
   other.stop
 
 /--
-info: signal fails: pending
+info: signal fails: 0
 -/
 #guard_msgs in
 #eval show IO Unit from do
@@ -73,6 +73,5 @@ info: signal fails: pending
   let signal ← Internal.UV.Signal.mk 28 false
   let received ← signal.next
   (← signal.nextResult).resolve (.error boom)
-  IO.sleep 50
-  IO.println s!"signal fails: {if ← received.isResolved then "resolved" else "pending"}"
+  IO.println s!"signal fails: {← bounded (IO.wait received.result!)}"
   signal.stop

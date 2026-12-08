@@ -28,8 +28,11 @@ LEAN_EXPORT bool is_env_var_name(char const * name);
 LEAN_EXPORT lean_obj_res io_wrap_handle(FILE * hfile);
 // `IO.Process.exit`.
 extern "C" LEAN_EXPORT lean_obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms);
-// The default `gracePeriodMs` of `IO.Process.exit`.
+// The default `gracePeriodMs` of `IO.Process.exit`, and how long pending writes get when `main` returns.
 constexpr uint32_t g_exit_grace_period_ms = 2000;
+// Flushes standard output and standard error before `_Exit`. Not `fflush(nullptr)`: it also locks
+// standard input, which a thread blocked reading it holds.
+void flush_standard_streams();
 void initialize_io();
 void finalize_io();
 }

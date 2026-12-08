@@ -8,6 +8,7 @@ Author: Sofia Rodrigues
 #include <lean/lean.h>
 #include "runtime/debug.h"
 #include "runtime/object.h"
+#include "runtime/uv/event_loop.h"
 #include <array>
 #include <utility>
 #include <vector>
@@ -131,6 +132,27 @@ struct uv_tracked_req {
         m_next = nullptr;
     }
 };
+
+#ifndef LEAN_EMSCRIPTEN
+// Starts `req` with `start`, which returns libuv's status, and returns the promise its callback settles.
+// The promise is created after the stop check under the same lock, and a request that does not start is
+// freed under it: once libuv has stopped there may be no task manager to create or release a promise.
+template<class Req, class Start>
+lean_obj_res start_tracked(Req * req, Start start) {
+    event_loop_guard guard;
+    int result = UV_ECANCELED;
+    if (!guard.stopped()) {
+        req->promise = owned_ref(mk_mt_promise());
+        result = start();
+    }
+    if (result != 0) {
+        delete req;
+        return io_result_mk_uv_error(result);
+    }
+    req->link((uv_req_t*)&req->uv);
+    return lean_io_result_mk_ok(owned_ref::retain(req->promise.get()).release());
+}
+#endif
 
 // What finalization takes from pending operations under the loop lock: their promises, settled with
 // `UV_ECANCELED` once the lock is released, and the loop's references to their handles, released

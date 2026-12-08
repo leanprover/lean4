@@ -376,9 +376,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_random(uint64_t size) {
         return io_result_mk_enomem();
     }
     req->uv.data = req;
-    req->promise = owned_ref(mk_mt_promise());
     req->byte_array = owned_ref(lean_alloc_sarray(1, 0, size));
-    owned_ref promise = owned_ref::retain(req->promise.get());
 
     auto on_random = [](uv_random_t* uv, int status, void* buf, size_t buflen) {
         std::unique_ptr<random_req_t> req(static_cast<random_req_t*>(uv->data));
@@ -392,21 +390,9 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_random(uint64_t size) {
         }
     };
 
-    int result;
-    {
-        event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_random(global_ev.m_loop, &req->uv, lean_sarray_cptr(req->byte_array.get()), size, 0, on_random);
-        if (result == 0) {
-            req->link((uv_req_t*)&req->uv);
-        }
-    }
-
-    if (result < 0) {
-        delete req;
-        return io_result_mk_uv_error(result);
-    }
-
-    return lean_io_result_mk_ok(promise.release());
+    return start_tracked(req, [&] {
+        return uv_random(global_ev.m_loop, &req->uv, lean_sarray_cptr(req->byte_array.get()), size, 0, on_random);
+    });
 }
 
 static inline uint64_t timeval_to_millis(uv_timeval_t t) {

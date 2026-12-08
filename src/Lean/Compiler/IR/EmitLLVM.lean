@@ -1453,6 +1453,14 @@ def callLeanFinalizeTaskManager (builder : LLVM.Builder llvmctx) : M llvmctx Uni
   let fnty ← LLVM.functionType retty argtys
    let _ ← LLVM.buildCall2 builder fnty fn #[]
 
+def callLeanFinalizeForExit (builder : LLVM.Builder llvmctx) : M llvmctx Unit := do
+  let fnName :=  "lean_finalize_for_exit"
+  let retty ← LLVM.voidType llvmctx
+  let argtys := #[]
+  let fn ← getOrCreateFunctionPrototype (← getLLVMModule) retty fnName argtys
+  let fnty ← LLVM.functionType retty argtys
+  let _ ← LLVM.buildCall2 builder fnty fn #[]
+
 def callLeanUnboxUint32 (builder : LLVM.Builder llvmctx)
     (v : LLVM.Value llvmctx) (name : String := "") : M llvmctx (LLVM.Value llvmctx) := do
   let fnName :=  "lean_unbox_uint32"
@@ -1574,6 +1582,7 @@ def emitMainFn (mod : LLVM.Module llvmctx) (builder : LLVM.Builder llvmctx) : M 
   -- finalize at least the task manager to avoid leak sanitizer false positives
   -- from tasks outliving the main thread
   callLeanFinalizeTaskManager builder
+  callLeanFinalizeForExit builder
   let resv ← LLVM.buildLoad2 builder resty res "resv"
   let res_is_ok ← callLeanIOResultIsOk builder resv "res_is_ok"
   buildIfThenElse_ builder "res.is.ok" res_is_ok

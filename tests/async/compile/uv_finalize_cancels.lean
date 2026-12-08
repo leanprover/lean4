@@ -9,8 +9,8 @@ is reserved for operations cut short because the program is finishing.
 
 Once `main` returns, every pending libuv operation fails with the canceled error so that its waiters
 finish: a timer, an accept, a `Child.wait`, a select on a sleep, and a send to a peer that does not
-read, after the 2 s flush. The promise of `Timer.next` resolves instead, and that of `Signal.next`
-stays pending, so that `result!` on them does not block finalization. DNS lookups still in flight
+read, after the 2 s flush. The promises of `Timer.next` and `Signal.next` resolve instead, so that
+`result!` on them does not block finalization. DNS lookups still in flight
 when `main` returns must not crash the program. A spawn started afterwards
 fails at once, `kill` still works and `Loop.alive` is `false`.
 

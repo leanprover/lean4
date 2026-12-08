@@ -77,19 +77,17 @@ resolved by the code holding it; the handler then treats it as fulfilled when th
 @[extern "lean_uv_signal_next"]
 opaque nextResult (signal : @& Signal) : IO (IO.Promise (Except IO.Error Int))
 
-@[extern "lean_uv_keep_pending"]
-private opaque keepPending (promise : @& IO.Promise Int) : BaseIO Unit
-
 /--
 Like `nextResult`, but each call returns a new promise of the signal number, which resolves once the
-one from `nextResult` resolves to `.ok` and stays pending for good if it fails.
+one from `nextResult` does. It resolves to `0`, which is no signal number, when that one fails, so
+that a wait on it ends.
 -/
 def next (signal : Signal) : IO (IO.Promise Int) := do
   let result ← signal.nextResult
   let promise ← IO.Promise.new
   BaseIO.chainTask (sync := true) result.result? fun
     | some (.ok signum) => promise.resolve signum
-    | some (.error _) => keepPending promise
+    | some (.error _) => promise.resolve 0
     | none => pure ()
   return promise
 

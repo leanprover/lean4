@@ -6,6 +6,7 @@ Author: Sofia Rodrigues, Henrik Böving
 */
 #include "runtime/uv/event_loop.h"
 #include "runtime/thread.h"
+#include <algorithm>
 #include <thread>
 
 namespace lean {
@@ -13,6 +14,23 @@ namespace lean {
 event_loop global_ev;
 
 LEAN_THREAD_VALUE(bool, g_on_loop_thread, false);
+LEAN_THREAD_VALUE(bool, g_flushing, false);
+LEAN_THREAD_VALUE(bool, g_holds_exit_lock, false);
+
+// How long the loop thread waits for a waiter before it checks again, which matters only when it missed
+// the signal of one that gave up.
+static constexpr uint64_t g_waiter_recheck_ns = 10 * 1000 * 1000;
+
+void poll_backoff::wait(event_loop::deadline until) {
+    auto now = std::chrono::steady_clock::now();
+    if (now >= until) return;
+    if (now - m_start < std::chrono::microseconds(200)) {
+        std::this_thread::yield();
+        return;
+    }
+    std::this_thread::sleep_until(std::min(until, now + m_pause));
+    m_pause = std::min(m_pause * 2, std::chrono::microseconds(1000));
+}
 
 // Utility function for error checking. This function is only used inside the
 // initializition of the event loop.
@@ -32,19 +50,18 @@ void event_loop::start() {
     check_uv(uv_async_init(m_loop, &m_async, nullptr), "Failed to initialize async");
     check_uv(uv_timer_init(m_loop, &m_flush_timer), "Failed to initialize the flush timer");
     uv_unref((uv_handle_t*)&m_flush_timer);
-    m_waiters = 0;
 
     m_thread = new lthread([this]() { run(); });
 }
 
 void event_loop::lock() {
     if (uv_mutex_trylock(&m_mutex) != 0) {
-        m_waiters++;
+        m_arrivals++;
         int result = uv_async_send(&m_async);
         (void)result;
         lean_assert(result == 0);
         uv_mutex_lock(&m_mutex);
-        m_waiters--;
+        m_departures++;
     }
 }
 
@@ -56,29 +73,36 @@ bool event_loop::lock_until(deadline until) {
     if (uv_mutex_trylock(&m_mutex) == 0) {
         return true;
     }
-    m_waiters++;
+    m_arrivals++;
     int result = uv_async_send(&m_async);
     (void)result;
     lean_assert(result == 0);
-    // libuv has no timed lock. The loop thread releases the mutex while it waits for the waiters.
+    // libuv has no timed lock, so this polls. The loop thread releases the mutex within microseconds of
+    // the send.
+    poll_backoff backoff;
     while (uv_mutex_trylock(&m_mutex) != 0) {
         if (std::chrono::steady_clock::now() >= until) {
-            if (--m_waiters == 0) {
-                uv_cond_signal(&m_cond);
-            }
+            // Without the mutex, which another thread holds; the loop thread checks again on its own.
+            m_departures++;
+            uv_cond_signal(&m_cond);
             return false;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        backoff.wait(until);
     }
-    m_waiters--;
+    m_departures++;
     return true;
 }
 
 void event_loop::unlock() {
-    if (m_waiters == 0) {
-        uv_cond_signal(&m_cond);
-    }
+    uv_cond_signal(&m_cond);
     uv_mutex_unlock(&m_mutex);
+}
+
+void event_loop::let_waiters_go() {
+    uint64_t arrived = m_arrivals.load();
+    while (m_departures.load() < arrived) {
+        uv_cond_timedwait(&m_cond, &m_mutex, g_waiter_recheck_ns);
+    }
 }
 
 bool event_loop::alive(event_loop_guard const &) {
@@ -93,17 +117,23 @@ bool event_loop::on_loop_thread() const {
     return g_on_loop_thread;
 }
 
-event_loop::stop_result event_loop::stop(deadline until) {
-    m_stopped.store(true, std::memory_order_release);
+bool event_loop::flushing() const {
+    return g_flushing;
+}
+
+bool event_loop::exiting_on_this_thread() const {
+    return g_holds_exit_lock;
+}
+
+bool event_loop::stop() {
+    mark_stopped();
 
     if (m_loop == nullptr || on_loop_thread()) {
-        return stop_result::not_joined;
+        return false;
     }
 
     if (m_thread != nullptr) {
-        if (!lock_until(until)) {
-            return stop_result::timed_out;
-        }
+        lock();
         m_thread_stop = true;
         // Wakes a loop thread waiting on `m_cond`; `lock` already made a running `uv_run` return.
         unlock();
@@ -111,18 +141,20 @@ event_loop::stop_result event_loop::stop(deadline until) {
         delete m_thread;
         m_thread = nullptr;
     }
-    return stop_result::joined;
+    return true;
 }
 
 void event_loop::restart() {
-    if (exiting()) {
+    if (exiting() || m_thread != nullptr || m_loop == nullptr) {
         return;
     }
-    m_stopped.store(false, std::memory_order_release);
-    if (m_thread == nullptr && m_loop != nullptr) {
-        m_thread_stop = false;
-        m_thread = new lthread([this]() { run(); });
-    }
+    m_thread_stop = false;
+    // A timer started before the loop thread's first iteration counts from the cached time, which is as
+    // old as the stop.
+    lock();
+    uv_update_time(m_loop);
+    unlock();
+    m_thread = new lthread([this]() { run(); });
 }
 
 void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
@@ -135,6 +167,7 @@ void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
     // this thread for it.
     bool was_on_loop_thread = g_on_loop_thread;
     g_on_loop_thread = true;
+    g_flushing = true;
 
     lock();
     // The loop's cached time may be long stale after a task manager's finalization.
@@ -147,9 +180,7 @@ void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
     // or clean up instead of waiting for the whole flush.
     while (true) {
         uv_mutex_lock(&m_mutex);
-        while (m_waiters != 0) {
-            uv_cond_wait(&m_cond, &m_mutex);
-        }
+        let_waiters_go();
         if (!uv_is_active((uv_handle_t*)&m_flush_timer) || !pending()) {
             uv_timer_stop(&m_flush_timer);
             uv_mutex_unlock(&m_mutex);
@@ -161,11 +192,12 @@ void event_loop::flush(uint64_t timeout_ms, bool (*pending)()) {
     }
 
     g_on_loop_thread = was_on_loop_thread;
+    g_flushing = false;
 }
 
 bool event_loop::stop_for_exit(deadline until) {
-    m_stopped.store(true, std::memory_order_release);
-    // An exit-on-panic panic may come before `start`, when the mutex is not initialized yet.
+    mark_stopped();
+    // Before `start`, the mutex is not initialized yet.
     if (m_loop == nullptr) {
         return true;
     }
@@ -176,6 +208,7 @@ bool event_loop::stop_for_exit(deadline until) {
         return false;
     }
 
+    g_holds_exit_lock = true;
     m_exiting.store(true, std::memory_order_release);
     return true;
 }
@@ -186,9 +219,7 @@ void event_loop::run() {
     while (true) {
         uv_mutex_lock(&m_mutex);
 
-        while (m_waiters != 0) {
-            uv_cond_wait(&m_cond, &m_mutex);
-        }
+        let_waiters_go();
 
         // Checked with the lock held, since `alive` unreferences `m_async` under it.
         if (m_thread_stop || !uv_loop_alive(m_loop)) {

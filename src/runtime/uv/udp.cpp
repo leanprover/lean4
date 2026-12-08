@@ -129,6 +129,11 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_send(b_obj_arg socket, obj_arg d
     owned_ref data(data_array);
 
     if (lean_array_size(data_array) == 0) {
+        // Made under the lock after the stop check, as in `start_tracked`.
+        event_loop_guard guard;
+        if (guard.stopped()) {
+            return io_result_mk_uv_error(UV_ECANCELED);
+        }
         lean_object * promise = mk_mt_promise();
         resolve_with_code(0, promise);
 
@@ -152,8 +157,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_send(b_obj_arg socket, obj_arg d
     req->uv.data = req;
     req->data = std::move(data);
     req->socket = owned_ref::retain(socket);
-    req->promise = owned_ref(mk_mt_promise());
-    owned_ref promise = owned_ref::retain(req->promise.get());
 
     // libuv copies the destination address too.
     sockaddr_storage addr_storage;
@@ -170,21 +173,9 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_send(b_obj_arg socket, obj_arg d
         resolve_with_code(status, req->promise.get());
     };
 
-    int result;
-    {
-        event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_send(&req->uv, &udp_socket->m_uv_udp, bufs.data(), bufs.count(), addr_ptr, on_send);
-        if (result == 0) {
-            req->link((uv_req_t*)&req->uv);
-        }
-    }
-
-    if (result < 0) {
-        delete req;
-        return io_result_mk_uv_error(result);
-    }
-
-    return lean_io_result_mk_ok(promise.release());
+    return start_tracked(req, [&] {
+        return uv_udp_send(&req->uv, &udp_socket->m_uv_udp, bufs.data(), bufs.count(), addr_ptr, on_send);
+    });
 }
 
 /* Std.Internal.UV.UDP.Socket.recv (socket : @& Socket) (size : UInt64) : IO (IO.Promise (Except IO.Error (ByteArray × SocketAddress))) */

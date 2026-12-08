@@ -1148,6 +1148,7 @@ where
     -- finalize at least the task manager to avoid leak sanitizer false positives from tasks outliving the main thread
     emitLns [
       "  lean_finalize_task_manager();",
+      "  lean_finalize_for_exit();",
       "  if (lean_io_result_is_ok(res)) {",
       "    int ret = " ++ if hasExitCode then "lean_unbox_uint32(lean_io_result_get_value(res));" else "0;",
       "    lean_dec_ref(res);",

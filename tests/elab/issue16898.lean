@@ -66,6 +66,12 @@ syntax "bytes!" byteStr : term
 macro_rules | `(bytes! $x) => `(ByteArray.size $x)
 example : bytes! b"abcd" = 4 := rfl
 
+open Lean in
+/-- Byte string literals are `ByteStrLit`s also in term antiquotations. -/
+example (x : ByteStrLit) : MacroM Term := do
+  let `($y:byteStr) ← `($x:byteStr) | Macro.throwUnsupported
+  return ⟨Syntax.mkStrLit (toString y.getByteArray.size)⟩
+
 /-! Kernel reduction -/
 
 example : b"abc".size = 3 := rfl

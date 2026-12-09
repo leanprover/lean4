@@ -201,14 +201,15 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
   knuthCore a b h s (shiftDivisor b b.usize hlb s (by omega)) (shiftDividend a a.usize hla s (by omega))
 
 /-- Quotient and remainder by long division; `b = 0` gives `(0, a)`. -/
-@[expose] public def divModBasecase (a b : BigNat) : BigNat × BigNat :=
-  if cmp a b == .lt then (empty, a)
+@[expose] public def divModBasecase (a b : BigNat) : Res (BigNat × BigNat) :=
+  if cmp a b == .lt then pure (empty, a)
   else if h1 : b.usize = 1 then
     let p := divModSmall a (b.get 0 (by have := b.usize_toNat; rw [h1] at this; simp at this ⊢; omega))
-    (p.1, ofUInt64 p.2)
+    pure (p.1, ofUInt64 p.2)
   else if h : 2 ≤ b.n ∧ b.n ≤ a.n then
-    if h' : (a.n + 1) * 8 ≤ maxBytes then knuth a b ⟨h.1, h.2, h'⟩ else (outOfMemory (), empty)
-  else (empty, a)
+    if h' : (a.n + 1) * 8 ≤ maxBytes then pure (knuth a b ⟨h.1, h.2, h'⟩)
+    else (·, empty) <$> Res.oom ()
+  else pure (empty, a)
 
 
 /-! ## Newton division -/
@@ -222,30 +223,30 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
       omega
     ((n - 1) <<< 6) + (a.get (n - 1) (by rw [toNat_pred hn, a.usize_toNat] at *; omega)).log2.toUSize + 1
 
-@[inline, expose] public def pow2 (k : USize) : BigNat := shiftLeft (ofUInt64 1) k
+@[inline, expose] public def pow2 (k : USize) : Res BigNat := shiftLeft (ofUInt64 1) k
 
 /--
 Approximates `2^(m + L) / b`, where `m` is the bit length of `b`, by Newton iteration, using only the
 top `L + 64` bits of `b`. Division only relies on the result through checked corrections.
 -/
-@[expose] public def recip (b : BigNat) (L : USize) : BigNat :=
+@[expose] public def recip (b : BigNat) (L : USize) : Res BigNat :=
   let m := bitLen b
   let b := if m > L + 64 then shiftRight b (m - (L + 64)) else b
   let m := bitLen b
-  if _hL : L < 2048 then (divModBasecase (pow2 (m + L)) b).1
-  else
+  if _hL : L < 2048 then do return (← divModBasecase (← pow2 (m + L)) b).1
+  else do
     let h := (L >>> 1) + 1
     -- `y ≈ 2^(m + h) / b`
-    let y := recip b h
+    let y ← recip b h
     -- one Newton step: `x = y 2^(L-h) + y (2^(m+h) - b y) / 2^(m + 2h - L)`
-    let t := pow2 (m + h)
-    let p := mul b y
+    let t ← pow2 (m + h)
+    let p ← mul b y
     let sh := m + 2 * h - L
-    let base := shiftLeft y (L - h)
-    if cmp p t != .gt then add base (shiftRight (mul y (sub t p)) sh)
+    let base ← shiftLeft y (L - h)
+    if cmp p t != .gt then add base (shiftRight (← mul y (sub t p)) sh)
     else
-      let d := shiftRight (mul y (sub p t)) sh
-      if cmp d base == .gt then empty else sub base d
+      let d := shiftRight (← mul y (sub p t)) sh
+      return if cmp d base == .gt then empty else sub base d
 termination_by L.toNat
 decreasing_by
   have hL' := not_lt_toNat _hL
@@ -269,11 +270,11 @@ decreasing_by
   return (q, sub a qb)
 
 /-- Steps the quotient estimate `q` (with `q * b + r = a`) up until `r < b`. -/
-@[expose] public def newtonUp (b q r : BigNat) : BigNat × BigNat := Id.run do
+@[expose] public def newtonUp (b q r : BigNat) : Res (BigNat × BigNat) := do
   let mut q := q
   let mut r := r
   while cmp r b != .lt do
-    q := add q (ofUInt64 1)
+    q ← add q (ofUInt64 1)
     r := sub r b
   return (q, r)
 
@@ -281,27 +282,27 @@ decreasing_by
 Corrects the quotient estimate `q` to the exact quotient and remainder. The size check, which a
 good estimate always passes, keeps `mul q b` from overflowing.
 -/
-@[inline, expose] public def newtonFinish (a b q : BigNat) : BigNat × BigNat :=
-  if q.n + b.n ≤ a.n + 2 then
-    let qb := mul q b
-    if cmp qb a == .gt then newtonDown a b q qb else newtonUp b q (sub a qb)
+@[inline, expose] public def newtonFinish (a b q : BigNat) : Res (BigNat × BigNat) :=
+  if q.n + b.n ≤ a.n + 2 then do
+    let qb ← mul q b
+    if cmp qb a == .gt then return newtonDown a b q qb else newtonUp b q (sub a qb)
   else divModBasecase a b
 
 /-- Quotient and remainder by `b ≠ 0` via a Newton reciprocal, for `b ≤ a`. -/
-@[expose] public def divModNewton (a b : BigNat) : BigNat × BigNat :=
+@[expose] public def divModNewton (a b : BigNat) : Res (BigNat × BigNat) := do
   let m := bitLen b
   let n := bitLen a
   let L := n - m + 1
-  let x := recip b L
+  let x ← recip b L
   -- only the top `L + 64` bits of `a` affect the quotient beyond the final correction
   let s := if n > L + 64 then n - (L + 64) else 0
-  newtonFinish a b (shiftRight (mul (shiftRight a s) x) (m + L - s))
+  newtonFinish a b (shiftRight (← mul (shiftRight a s) x) (m + L - s))
 
 /--
 Quotient and remainder. Uses Newton division if both `b` and the quotient have at least 24576 bits
 (above the measured break-even point), and long division otherwise.
 -/
-@[expose] public def divMod (a b : BigNat) : BigNat × BigNat :=
+@[expose] public def divMod (a b : BigNat) : Res (BigNat × BigNat) :=
   let m := bitLen b
   let n := bitLen a
   if m ≥ 24576 && n ≥ m + 24576 then divModNewton a b else divModBasecase a b
@@ -310,31 +311,33 @@ Quotient and remainder. Uses Newton division if both `b` and the quotient have a
 /-! ## Greatest common divisor -/
 
 /-- Euclid's algorithm. -/
-@[expose] public def gcd (a b : BigNat) : BigNat := Id.run do
+@[expose] public def gcd (a b : BigNat) : Res BigNat := do
   let mut a := a
   let mut b := b
   while b.usize != 0 do
-    (a, b) := (b, (divMod a b).2)
+    (a, b) := (b, (← divMod a b).2)
   return a
 
 /-! ## Modular powers -/
 
-@[expose] public def powModLoop (e m : BigNat) (nbits i : USize) (base acc : BigNat) : BigNat :=
-  if h : i < nbits then
+@[expose] public def powModLoop (e m : BigNat) (nbits i : USize) (base acc : BigNat) :
+    Res BigNat :=
+  if _h : i < nbits then do
     let bit := (getOr0 e (i >>> 6) >>> (i &&& 63).toUInt64) &&& 1
-    let acc := if bit == 1 then (divMod (mul acc base) m).2 else acc
-    let base := if i + 1 < nbits then (divMod (mul base base) m).2 else base
+    -- parenthesized so that `do` does not move the continuations into the branches
+    let acc ← (if bit == 1 then do return (← divMod (← mul acc base) m).2 else pure acc)
+    let base ← (if i + 1 < nbits then do return (← divMod (← mul base base) m).2 else pure base)
     powModLoop e m nbits (i + 1) base acc
-  else acc
+  else pure acc
 termination_by nbits.toNat - i.toNat
 decreasing_by
-  have := USize.lt_iff_toNat_lt.mp h
+  have := USize.lt_iff_toNat_lt.mp _h
   rw [toNat_succ_of_lt_size (by have := nbits.toNat_lt_size; omega)]; omega
 
 /-- `a ^ e % m` for `m > 1`. -/
-@[expose] public def powMod (a e m : BigNat) : BigNat :=
-  if e.usize == 0 then ofUInt64 1
-  else powModLoop e m (log2 e + 1) 0 (divMod a m).2 (ofUInt64 1)
+@[expose] public def powMod (a e m : BigNat) : Res BigNat :=
+  if e.usize == 0 then pure (ofUInt64 1)
+  else do powModLoop e m (log2 e + 1) 0 (← divMod a m).2 (ofUInt64 1)
 
 /-! ## Printing -/
 
@@ -345,12 +348,12 @@ decreasing_by
 @[expose] public def decimalSplitDigits : Nat := 160
 
 /-- Extends `acc`, which ends in a power of `10^9`, by squares that have at most `n` digits. -/
-@[expose] public def decimalPows (n : Nat) : Nat → Array BigNat → Array BigNat
-  | 0, acc => acc
+@[expose] public def decimalPows (n : Nat) : Nat → Array BigNat → Res (Array BigNat)
+  | 0, acc => pure acc
   | fuel + 1, acc =>
     let p := acc.back!
-    if 2 * p.n ≤ n && (2 * p.n + 1) * 8 ≤ maxBytes then decimalPows n fuel (acc.push (mul p p))
-    else acc
+    if 2 * p.n ≤ n && (2 * p.n + 1) * 8 ≤ maxBytes then do decimalPows n fuel (acc.push (← mul p p))
+    else pure acc
 
 /-- Pushes the base-`10^9` chunks of `a` to `acc`, padded with zeros to at least `len` chunks. -/
 @[expose] public def chunksPadded (a : BigNat) (len : Nat) (acc : Array UInt32) : Array UInt32 :=
@@ -364,20 +367,20 @@ level `i + 1`, splits `a` by `pows[i]`, which is `10^(9 * 2^i)`, and converts bo
 `i`, the low one padded to `2^i` chunks unless the high one is zero.
 -/
 @[expose] public def chunksRec (pows : Array BigNat) :
-    Nat → BigNat → Nat → Array UInt32 → Array UInt32
-  | 0, a, len, acc => chunksPadded a len acc
+    Nat → BigNat → Nat → Array UInt32 → Res (Array UInt32)
+  | 0, a, len, acc => pure (chunksPadded a len acc)
   | i + 1, a, len, acc =>
-    if h : i < pows.size ∧ decimalBasecaseDigits ≤ a.n ∧ (a.n + 3) * 8 ≤ maxBytes then
-      let p := divMod a pows[i]
+    if h : i < pows.size ∧ decimalBasecaseDigits ≤ a.n ∧ (a.n + 3) * 8 ≤ maxBytes then do
+      let p ← divMod a pows[i]
       if p.1.usize == 0 then chunksRec pows i p.2 len acc
-      else chunksRec pows i p.1 (len - 2 ^ i) (chunksRec pows i p.2 (2 ^ i) acc)
-    else chunksPadded a len acc
+      else chunksRec pows i p.1 (len - 2 ^ i) (← chunksRec pows i p.2 (2 ^ i) acc)
+    else pure (chunksPadded a len acc)
 
 /-- The decimal representation of `a`. -/
-@[expose] public def toDecimal (a : BigNat) : String :=
-  if a.n < decimalSplitDigits then renderDecimal (chunksLoop a #[]) else
-    let pows := decimalPows a.n 64 #[ofUInt64 1000000000]
-    renderDecimal (chunksRec pows pows.size a 0 #[])
+@[expose] public def toDecimal (a : BigNat) : Res String :=
+  if a.n < decimalSplitDigits then pure (renderDecimal (chunksLoop a #[])) else do
+    let pows ← decimalPows a.n 64 #[ofUInt64 1000000000]
+    return renderDecimal (← chunksRec pows pows.size a 0 #[])
 
 /-! ## Parsing -/
 
@@ -388,36 +391,37 @@ level `i + 1`, splits `a` by `pows[i]`, which is `10^(9 * 2^i)`, and converts bo
 Extends `acc`, which ends in `10^(9 * 2^(acc.size - 1))`, by squares until `9 * 2^acc.size` is at
 least `len`.
 -/
-@[expose] public def parsePows (len : Nat) : Nat → Array BigNat → Array BigNat
-  | 0, acc => acc
+@[expose] public def parsePows (len : Nat) : Nat → Array BigNat → Res (Array BigNat)
+  | 0, acc => pure acc
   | fuel + 1, acc =>
     let p := acc.back!
-    if 9 <<< acc.size < len && (2 * p.n + 1) * 8 ≤ maxBytes then
-      parsePows len fuel (acc.push (mul p p))
-    else acc
+    if 9 <<< acc.size < len && (2 * p.n + 1) * 8 ≤ maxBytes then do
+      parsePows len fuel (acc.push (← mul p p))
+    else pure acc
 
 /--
 The value of the decimal digits `b[lo, lo + len)`. At level `i + 1`, splits off the low
 `9 * 2^i` digits, parses both parts at level `i` and combines them with `pows[i]`, which is
 `10^(9 * 2^i)`.
 -/
-@[expose] public def ofDigitsRec (pows : Array BigNat) (b : ByteArray) : Nat → Nat → Nat → BigNat
+@[expose] public def ofDigitsRec (pows : Array BigNat) (b : ByteArray) :
+    Nat → Nat → Nat → Res BigNat
   | 0, lo, len => ofDigits b lo len
   | i + 1, lo, len =>
     if h : i < pows.size ∧ parseBasecaseDigits < len then
       let l := 9 <<< i
-      if l < len then
-        let hi := ofDigitsRec pows b i lo (len - l)
-        let lw := ofDigitsRec pows b i (lo + (len - l)) l
-        if (hi.n + pows[i].n + lw.n + 2) * 8 ≤ maxBytes then add (mul hi pows[i]) lw
+      if l < len then do
+        let hi ← ofDigitsRec pows b i lo (len - l)
+        let lw ← ofDigitsRec pows b i (lo + (len - l)) l
+        if (hi.n + pows[i].n + lw.n + 2) * 8 ≤ maxBytes then add (← mul hi pows[i]) lw
         else ofDigits b lo len
       else ofDigitsRec pows b i lo len
     else ofDigits b lo len
 
 /-- The value of the decimal digits `b[lo, lo + len)`, which must all be digits. -/
-@[expose] public def ofDigitsDC (b : ByteArray) (lo len : Nat) : BigNat :=
-  if len ≤ parseBasecaseDigits then ofDigits b lo len else
-    let pows := parsePows len 64 #[ofUInt64 1000000000]
+@[expose] public def ofDigitsDC (b : ByteArray) (lo len : Nat) : Res BigNat :=
+  if len ≤ parseBasecaseDigits then ofDigits b lo len else do
+    let pows ← parsePows len 64 #[ofUInt64 1000000000]
     ofDigitsRec pows b pows.size lo len
 
 end Nat.Big

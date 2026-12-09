@@ -119,7 +119,7 @@ termination_by b.size - i
 @[export lean_bignum_nat_of_decimal]
 public unsafe def natOfDecimal (s : String) : Nat :=
   let b := s.toUTF8
-  if 0 < b.size && digitsFrom b 0 then ofBigNat (ofDigitsDC b 0 b.size) else invalidNumeral ()
+  if 0 < b.size && digitsFrom b 0 then ofBigNat (ofDigitsDC b 0 b.size).get else invalidNumeral ()
 
 /-- Used by `lean_cstr_to_int`; aborts unless `s` is a numeral as for `natOfDecimal`, after an
 optional `-`. -/
@@ -128,7 +128,8 @@ public unsafe def intOfDecimal (s : String) : Int :=
   let b := s.toUTF8
   let neg := if h : 0 < b.size then b[0] == '-'.toUInt8 else false
   let start := if neg then 1 else 0
-  if start < b.size && digitsFrom b start then ofIntMag neg (ofDigitsDC b start (b.size - start))
+  if start < b.size && digitsFrom b start then
+    ofIntMag neg (ofDigitsDC b start (b.size - start)).get
   else Int.ofNat (invalidNumeral ())
 
 /-! ## Parsing strings -/
@@ -168,7 +169,7 @@ termination_by stop - i
     if cnt ≤ 19 then some (bigUInt64ToNat v)
     else
       let b := collectDigits s stop start (ByteArray.emptyWithCapacity cnt)
-      some (ofBigNat (ofDigitsDC b 0 b.size))
+      some (ofBigNat (ofDigitsDC b 0 b.size).get)
 
 /-- Implements `String.Slice.toNat?`. -/
 @[export lean_string_slice_to_nat]
@@ -184,7 +185,7 @@ public unsafe def decodeDecimalLit (s : String) : Option Nat :=
   digitsToNat s false 0 s.utf8ByteSize
 
 @[export lean_bignum_nat_big_to_decimal]
-public unsafe def natToDecimal (n : Nat) : String := toDecimal (toBigNat n)
+public unsafe def natToDecimal (n : Nat) : String := (toDecimal (toBigNat n)).get
 
 @[export lean_big_size_t_to_int]
 public unsafe def bigSizeTToInt (n : USize) : Int := ofIntMag false (ofUInt64 n.toUInt64)
@@ -199,33 +200,33 @@ public unsafe def bigIntToInt (n : Int32) : Int := bigInt64ToInt n.toInt64
 /-! ## `Nat` arithmetic -/
 
 @[export lean_bignum_nat_big_succ]
-public unsafe def natSucc (a : Nat) : Nat := ofBigNat (add (toBigNat a) (one ()))
+public unsafe def natSucc (a : Nat) : Nat := ofBigNat (add (toBigNat a) (one ())).get
 
 @[export lean_bignum_nat_big_add]
-public unsafe def natAdd (a b : Nat) : Nat := ofBigNat (add (toBigNat a) (toBigNat b))
+public unsafe def natAdd (a b : Nat) : Nat := ofBigNat (add (toBigNat a) (toBigNat b)).get
 
 @[export lean_bignum_nat_big_sub]
 public unsafe def natSub (a b : Nat) : Nat := ofBigNat (sub (toBigNat a) (toBigNat b))
 
 @[export lean_bignum_nat_big_mul]
-public unsafe def natMul (a b : Nat) : Nat := ofBigNat (mul (toBigNat a) (toBigNat b))
+public unsafe def natMul (a b : Nat) : Nat := ofBigNat (mul (toBigNat a) (toBigNat b)).get
 
 @[export lean_nat_overflow_mul]
 public unsafe def natOverflowMul (a b : USize) : Nat :=
-  ofBigNat (mul (ofUInt64 a.toUInt64) (ofUInt64 b.toUInt64))
+  ofBigNat (mul (ofUInt64 a.toUInt64) (ofUInt64 b.toUInt64)).get
 
 @[inline] public unsafe def isZero (n : @& Nat) : Bool := isScalar n && unbox n == 0
 
 @[export lean_bignum_nat_big_div]
 public unsafe def natDiv (a b : Nat) : Nat :=
-  if isZero b then box 0 else ofBigNat (divMod (toBigNat a) (toBigNat b)).1
+  if isZero b then box 0 else ofBigNat (divMod (toBigNat a) (toBigNat b)).get.1
 
 @[export lean_bignum_nat_big_div_exact]
 public unsafe def natDivExact (a b : Nat) : Nat := natDiv a b
 
 @[export lean_bignum_nat_big_mod]
 public unsafe def natMod (a b : Nat) : Nat :=
-  if isZero b then a else ofBigNat (divMod (toBigNat a) (toBigNat b)).2
+  if isZero b then a else ofBigNat (divMod (toBigNat a) (toBigNat b)).get.2
 
 @[export lean_bignum_nat_big_eq]
 public unsafe def natEq (a b : Nat) : Bool := cmp (toBigNat a) (toBigNat b) == .eq
@@ -249,7 +250,7 @@ public unsafe def natXor (a b : Nat) : Nat := ofBigNat (xor (toBigNat a) (toBigN
 public unsafe def natShiftLeft (a b : Nat) : Nat :=
   if isZero a then box 0
   else if !isScalar b || unbox b > uintMax then exponentTooBig 0
-  else ofBigNat (shiftLeft (toBigNat a) (unbox b))
+  else ofBigNat (shiftLeft (toBigNat a) (unbox b)).get
 
 @[export lean_bignum_nat_big_shiftr]
 public unsafe def natShiftRight (a b : Nat) : Nat :=
@@ -268,21 +269,21 @@ public unsafe def natPow (a b : Nat) : Nat :=
       -- a power of two: shift instead of repeated squaring
       let k := log2 ma
       if k != 0 && e > ((0 : USize) - 1) / k then exponentTooBig 1
-      else ofBigNat (shiftLeft (one ()) (k * e))
-    else ofBigNat (pow ma e)
+      else ofBigNat (shiftLeft (one ()) (k * e)).get
+    else ofBigNat (pow ma e).get
 
 @[export lean_bignum_nat_powmod]
 public unsafe def natPowMod (b e m : Nat) : Nat :=
   if isZero m then natPow b e
   else if isScalar m && unbox m == 1 then box 0
-  else ofBigNat (powMod (toBigNat b) (toBigNat e) (toBigNat m))
+  else ofBigNat (powMod (toBigNat b) (toBigNat e) (toBigNat m)).get
 
 public unsafe def gcdUSize (a b : USize) : USize := if b == 0 then a else gcdUSize b (a % b)
 
 @[export lean_bignum_nat_gcd]
 public unsafe def natGcd (a b : Nat) : Nat :=
   if isScalar a && isScalar b then box (gcdUSize (unbox a) (unbox b))
-  else ofBigNat (gcd (toBigNat a) (toBigNat b))
+  else ofBigNat (gcd (toBigNat a) (toBigNat b)).get
 
 public def log2USize (n : USize) : USize := (n.toUInt64.log2).toUSize
 
@@ -317,11 +318,11 @@ public unsafe def bigIntToNat (a : Int) : Nat := ofBigNat (unsafeCast a)
 
 /-- Applies a `BigInt` operation to `Int`s. Destructuring each argument right away keeps the
 `BigInt`s from being allocated. -/
-@[inline] public unsafe def intBinop (f : BigInt → BigInt → BigInt) (a b : @& Int) : Int :=
+@[inline] public unsafe def intBinop (f : BigInt → BigInt → Res BigInt) (a b : @& Int) : Int :=
   match toBigInt a with
   | ⟨na, ma⟩ =>
     match toBigInt b with
-    | ⟨nb, mb⟩ => ofBigInt (f ⟨na, ma⟩ ⟨nb, mb⟩)
+    | ⟨nb, mb⟩ => ofBigInt (f ⟨na, ma⟩ ⟨nb, mb⟩).get
 
 @[export lean_bignum_int_big_neg]
 public unsafe def intNeg (a : Int) : Int :=

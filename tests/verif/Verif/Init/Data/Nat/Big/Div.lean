@@ -746,15 +746,34 @@ public theorem val_ofUInt64 (x : UInt64) : (ofUInt64 x).val = x.toNat ∧ (ofUIn
   rw [BigNat.val_normalize, BigNat.val]
   simp [BigNat.valUpTo, BigNat.digit_set]
 
-/-- Long division computes quotient and remainder (with `a / 0 = 0` and `a % 0 = a`). -/
+/-- Long division does not run out of memory if the dividend has room for one more digit. -/
+public theorem divModBasecase_ok (a b : BigNat) (hfit : (a.n + 1) * 8 ≤ maxBytes) :
+    (divModBasecase a b).ok := by
+  unfold divModBasecase
+  split
+  · trivial
+  split
+  · trivial
+  split
+  · trivial
+  · trivial
+
+/--
+Long division computes quotient and remainder (with `a / 0 = 0` and `a % 0 = a`) unless it runs out
+of memory.
+-/
 public theorem divModBasecase_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (hfit : (a.n + 1) * 8 ≤ maxBytes) :
-    (divModBasecase a b).1.val = a.val / b.val ∧ (divModBasecase a b).2.val = a.val % b.val ∧
-      (divModBasecase a b).1.IsNorm ∧ (divModBasecase a b).2.IsNorm := by
+    (hok : (divModBasecase a b).ok) :
+    (divModBasecase a b).get.1.val = a.val / b.val ∧
+      (divModBasecase a b).get.2.val = a.val % b.val ∧
+      (divModBasecase a b).get.1.IsNorm ∧ (divModBasecase a b).get.2.IsNorm := by
   have hcmp := cmp_spec a b ha hb
+  revert hok
   unfold divModBasecase
   split
   · next hlt =>
+    intro _
+    simp only [Res.pure_get]
     rw [hcmp] at hlt
     have hlt' : a.val < b.val := Nat.compare_eq_lt.mp (by simpa using hlt)
     exact ⟨by rw [BigNat.val_empty, Nat.div_eq_of_lt hlt'], by rw [Nat.mod_eq_of_lt hlt'],
@@ -762,6 +781,7 @@ public theorem divModBasecase_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm
   · next hnlt =>
     split
     · next h1 =>
+      intro _
       have hn1 : b.n = 1 := by have := b.usize_toNat; rw [h1] at this; simpa using this.symm
       have hbv : b.val = b.digit 0 := by rw [BigNat.val, hn1]; simp [BigNat.valUpTo]
       have hd : (b.get 0 (by rw [USize.toNat_zero]; omega)).toNat = b.digit 0 := by rw [BigNat.get_toNat]; rfl
@@ -772,6 +792,7 @@ public theorem divModBasecase_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm
         · rw [hn1] at h; exact Nat.pos_of_ne_zero h
       obtain ⟨hq, hr, hqn⟩ := val_divModSmall a _ hd0
       dsimp only
+      simp only [Res.pure_get]
       rw [hd] at hq hr
       obtain ⟨hv, hvn⟩ := val_ofUInt64 (divModSmall a (b.get 0 (by rw [USize.toNat_zero]; omega))).2
       refine ⟨by rw [hq, hbv], ?_, hqn, hvn⟩
@@ -779,8 +800,13 @@ public theorem divModBasecase_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm
     · next h1 =>
       split
       · next h2 =>
-        exact knuth_spec a b _ ha hb
+        split
+        · intro _
+          exact knuth_spec a b ⟨h2.1, h2.2, ‹_›⟩ ha hb
+        · exact False.elim
       · next h2 =>
+        intro _
+        simp only [Res.pure_get]
         -- only `b = 0` remains: a nonzero `b` longer than `a` would compare greater
         have hb0 : b.n = 0 := by
           have hn1 : b.n ≠ 1 := fun h' => h1 (by

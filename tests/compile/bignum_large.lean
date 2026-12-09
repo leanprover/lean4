@@ -1,7 +1,7 @@
 /-!
 Tests big `Nat` multiplication and division on large and unbalanced operands, which use Karatsuba
-multiplication and Newton division (`Init.Data.Nat.Big`). The expected output was produced with the
-former GMP-based implementation.
+multiplication and Newton division (`Init.Data.Nat.Big`), and printing by divide and conquer. Except
+for the last line, the expected output was produced with the former GMP-based implementation.
 -/
 
 def P : Nat := 2^61 - 1
@@ -37,3 +37,6 @@ def main : IO Unit := do
   IO.println (digest ((a * a) % (a + 1)))
   -- quotient just above the threshold
   IO.println (digest ((c * 2^24600 + 3) / c))
+  -- printing by divide and conquer, read back by `String.toNat!`, which does not use it
+  let s := toString a
+  IO.println s!"{s.length} {s.toNat! == a}"

@@ -49,10 +49,6 @@ def shouldBeRenamed : Array Lean.Name := #[
   -- bitblasting of `BitVec` division
   ``BitVec.DivModState, ``BitVec.DivModArgs, ``BitVec.DivModState.Lawful,
   ``BitVec.DivModState.Poised,
-  -- iterator termination proofs
-  ``Std.IteratorLoop.WithWF, ``Std.Iterators.Types.Take.Rel, ``Std.Iterators.Types.Append.Rel,
-  ``Std.Iterators.Types.Append.ProductiveRel, ``Std.Iterators.Types.Zip.Rel₁,
-  ``Std.Iterators.Types.Zip.Rel₂, ``Std.Iterators.Types.Zip.Rel₃,
 ]
 
 /-- A list of types that do not need to be covered by a section. -/

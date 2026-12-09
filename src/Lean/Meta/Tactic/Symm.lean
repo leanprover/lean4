@@ -87,8 +87,14 @@ private def throwSymmErrors {α} (errors : Array MessageData) (tgt : Expr) : Met
   else
     throwError MessageData.joinSep errors.toList "\n\n"
 
-/-- Given a term `e : a ~ b`, construct a term in `b ~ a` using `@[symm]` lemmas. -/
-def applySymm (e : Expr) : MetaM Expr := do
+/--
+Given a term `e : a ~ b`, construct a term of type `b ~ a` using `@[symm]` lemmas.
+
+If `synthInstances` is true (default: true), then tries synthesizing instance arguments and
+then checks that every argument is solved for. Otherwise, if it is false, no synthesis or checking
+is done — the resulting lemma may have new metavariables that the caller must solve for.
+-/
+def applySymm (e : Expr) (synthInstances : Bool := true) : MetaM Expr := do
   let tgt := (← instantiateMVars (← inferType e)).cleanupAnnotations
   let lems ← tgt.getSymmLems
   let s ← saveState
@@ -105,9 +111,10 @@ def applySymm (e : Expr) : MetaM Expr := do
         Expression {← mkHasTypeButIsExpectedMsg tgt hTy}"
       continue
     h.assign e
-    if let some error ← postprocessSymmArgs lem none xs.pop bis.pop then
-      errors := errors.push <| ← addMessageContext error
-      continue
+    if synthInstances then
+      if let some error ← postprocessSymmArgs lem none xs.pop bis.pop then
+        errors := errors.push <| ← addMessageContext error
+        continue
     return ← instantiateMVars <| mkAppN lem' xs
   throwSymmErrors errors tgt
 

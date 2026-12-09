@@ -13549,6 +13549,7 @@ v___x_4124_ = lean_unsigned_to_nat(1u);
 v___x_4125_ = lean_nat_add(v_head_4119_, v___x_4124_);
 lean_dec(v_head_4119_);
 v___x_4126_ = l_Lean_Internal_ErrorUtils_Nat_toOrdinal(v___x_4125_);
+lean_dec(v___x_4125_);
 if (v_isShared_4123_ == 0)
 {
 lean_ctor_set(v___x_4122_, 1, v_a_4117_);

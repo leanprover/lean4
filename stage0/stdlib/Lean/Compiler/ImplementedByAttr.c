@@ -1333,6 +1333,7 @@ v___x_451_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_451_, 0, v___x_449_);
 lean_ctor_set(v___x_451_, 1, v___x_450_);
 v___x_452_ = l_Nat_reprFast(v___x_442_);
+lean_dec(v___x_442_);
 if (v_isShared_365_ == 0)
 {
 lean_ctor_set_tag(v___x_364_, 3);
@@ -1367,6 +1368,7 @@ v___x_461_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_461_, 0, v___x_460_);
 lean_ctor_set(v___x_461_, 1, v___x_450_);
 v___x_462_ = l_Nat_reprFast(v___x_441_);
+lean_dec(v___x_441_);
 v___x_463_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_463_, 0, v___x_462_);
 v___x_464_ = l_Lean_MessageData_ofFormat(v___x_463_);

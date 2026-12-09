@@ -5672,7 +5672,6 @@ else
 {
 lean_object* v___x_1995_; lean_object* v___x_1996_; lean_object* v___x_1998_; 
 v___x_1995_ = lean_obj_once(&l_Lean_Meta_Sym_foldProjs___lam__1___closed__4, &l_Lean_Meta_Sym_foldProjs___lam__1___closed__4_once, _init_l_Lean_Meta_Sym_foldProjs___lam__1___closed__4);
-lean_inc(v_idx_1976_);
 v___x_1996_ = l_Nat_reprFast(v_idx_1976_);
 if (v_isShared_1984_ == 0)
 {

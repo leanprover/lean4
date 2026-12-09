@@ -666,6 +666,7 @@ v___jp_195_:
 lean_object* v___x_197_; lean_object* v___x_198_; lean_object* v___x_200_; 
 v___x_197_ = ((lean_object*)(l_Lean_Grind_Linarith_instReprExpr_repr___closed__6));
 v___x_198_ = l_Nat_reprFast(v_i_191_);
+lean_dec(v_i_191_);
 if (v_isShared_194_ == 0)
 {
 lean_ctor_set_tag(v___x_193_, 3);
@@ -963,6 +964,7 @@ lean_object* v___x_284_; lean_object* v___x_285_; lean_object* v___x_286_; lean_
 v___x_284_ = lean_box(1);
 v___x_285_ = ((lean_object*)(l_Lean_Grind_Linarith_instReprExpr_repr___closed__18));
 v___x_286_ = l_Nat_reprFast(v_k_276_);
+lean_dec(v_k_276_);
 v___x_287_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_287_, 0, v___x_286_);
 if (v_isShared_280_ == 0)
@@ -1629,12 +1631,8 @@ else
 {
 lean_object* v_k_521_; lean_object* v_v_522_; lean_object* v_p_523_; lean_object* v___x_524_; lean_object* v___y_526_; lean_object* v___y_527_; lean_object* v___y_528_; lean_object* v___y_529_; lean_object* v___y_543_; uint8_t v___x_553_; 
 v_k_521_ = lean_ctor_get(v_x_508_, 0);
-lean_inc(v_k_521_);
 v_v_522_ = lean_ctor_get(v_x_508_, 1);
-lean_inc(v_v_522_);
 v_p_523_ = lean_ctor_get(v_x_508_, 2);
-lean_inc(v_p_523_);
-lean_dec_ref_known(v_x_508_, 3);
 v___x_524_ = lean_unsigned_to_nat(1024u);
 v___x_553_ = lean_nat_dec_le(v___x_524_, v_prec_509_);
 if (v___x_553_ == 0)
@@ -1697,7 +1695,6 @@ if (v___x_547_ == 0)
 {
 lean_object* v___x_548_; lean_object* v___x_549_; 
 v___x_548_ = l_Int_repr(v_k_521_);
-lean_dec(v_k_521_);
 v___x_549_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_549_, 0, v___x_548_);
 v___y_526_ = v___x_545_;
@@ -1710,7 +1707,6 @@ else
 {
 lean_object* v___x_550_; lean_object* v___x_551_; lean_object* v___x_552_; 
 v___x_550_ = l_Int_repr(v_k_521_);
-lean_dec(v_k_521_);
 v___x_551_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_551_, 0, v___x_550_);
 v___x_552_ = l_Repr_addAppParen(v___x_551_, v___x_524_);
@@ -1745,6 +1741,7 @@ _start:
 lean_object* v_res_558_; 
 v_res_558_ = l_Lean_Grind_Linarith_instReprPoly_repr(v_x_556_, v_prec_557_);
 lean_dec(v_prec_557_);
+lean_dec(v_x_556_);
 return v_res_558_;
 }
 }

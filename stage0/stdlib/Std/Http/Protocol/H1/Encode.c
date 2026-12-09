@@ -1264,7 +1264,6 @@ if (v_tunnel_330_ == 0)
 if (lean_obj_tag(v_size_329_) == 0)
 {
 uint8_t v___x_347_; uint8_t v___x_348_; 
-lean_dec(v___y_342_);
 v___x_347_ = 0;
 v___x_348_ = l_Std_Http_instBEqVersion_beq(v_version_325_, v___x_347_);
 if (v___x_348_ == 0)
@@ -1301,21 +1300,18 @@ goto v___jp_331_;
 }
 else
 {
-lean_dec(v___y_342_);
 v___y_332_ = v___y_341_;
 goto v___jp_331_;
 }
 }
 else
 {
-lean_dec(v___y_342_);
 v___y_332_ = v___y_341_;
 goto v___jp_331_;
 }
 }
 else
 {
-lean_dec(v___y_342_);
 v___y_332_ = v___y_341_;
 goto v___jp_331_;
 }
@@ -1348,7 +1344,6 @@ goto v___jp_339_;
 }
 else
 {
-lean_dec(v___y_363_);
 v___y_332_ = v___y_364_;
 goto v___jp_331_;
 }

@@ -459,11 +459,15 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
     return whnf_core_cached(e, cheap_rec, cheap_proj, true);
 }
 
-/* Each reduction step below ends in a tail call whose result is also the result of `e`. Only the
-   first term of such a chain (`cache = true`) is looked up and gets a cache entry: the
-   intermediate terms are fresh, large and practically never cached already, and keeping them
-   would retain them until the end of the declaration. */
-expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool cache) {
+/* Each reduction step below ends in a tail call whose result is also the result of `e`. Every term
+   is looked up, but the term after a β, ι or `let` step gets no cache entry
+   (`update_cache = false`): it is fresh and large, and an entry would retain it until the end of
+   the declaration. The lookup is still needed. Such a term can be the first term of another chain,
+   for example a projection `s.i` that `cheap_proj` leaves stuck, and without the hit a failing
+   `s.i =?= t.i` is exponential in the depth of `s`. The term after a projection step is a field of
+   a constructor application, so it is shared with other terms and is reached again. It gets a
+   cache entry like the first term of a chain. */
+expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool update_cache) {
     scope_rec_depth guard;
     check_system("type checker: whnf", /* do_check_interrupted */ true);
 
@@ -474,7 +478,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
     case expr_kind::Lit:
         return e;
     case expr_kind::MData:
-        return whnf_core_cached(mdata_expr(e), cheap_rec, cheap_proj, cache);
+        return whnf_core_cached(mdata_expr(e), cheap_rec, cheap_proj, update_cache);
     case expr_kind::FVar:
         if (is_let_fvar(m_lctx, e))
             break;
@@ -485,11 +489,9 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         break;
     }
 
-    if (cache) {
-        auto it = m_st->m_whnf_core.find(e);
-        if (it != m_st->m_whnf_core.end())
-            return it->second;
-    }
+    auto it = m_st->m_whnf_core.find(e);
+    if (it != m_st->m_whnf_core.end())
+        return it->second;
 
     // do the actual work
     expr r;
@@ -502,7 +504,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         return whnf_fvar(e, cheap_rec, cheap_proj);
     case expr_kind::Proj: {
         if (auto m = reduce_proj(e, cheap_rec, cheap_proj))
-            r = whnf_core_cached(*m, cheap_rec, cheap_proj, false);
+            r = whnf_core_cached(*m, cheap_rec, cheap_proj, true);
         else
             r = e;
         break;
@@ -543,7 +545,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         break;
     }
 
-    if (cache && !cheap_rec && !cheap_proj) {
+    if (update_cache && !cheap_rec && !cheap_proj) {
         m_st->m_whnf_core.insert(mk_pair(e, r));
     }
     return r;

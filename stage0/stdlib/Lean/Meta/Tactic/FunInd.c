@@ -36210,6 +36210,7 @@ lean_inc(v_a_11180_);
 lean_dec_ref_known(v___x_11179_, 1);
 v___x_11181_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_assertIHs_spec__0___closed__0));
 v___x_11182_ = l_Nat_reprFast(v___x_11174_);
+lean_dec(v___x_11174_);
 v___x_11183_ = lean_string_append(v___x_11181_, v___x_11182_);
 lean_dec_ref(v___x_11182_);
 v___x_11184_ = lean_box(0);
@@ -63293,7 +63294,7 @@ _start:
 lean_object* v___x_20055_; lean_object* v___x_20056_; lean_object* v___x_20057_; lean_object* v___x_20058_; lean_object* v___x_20059_; lean_object* v___x_20060_; 
 v___x_20055_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_buildInductionBody___lam__33___closed__5));
 v___x_20056_ = lean_unsigned_to_nat(17u);
-v___x_20057_ = lean_unsigned_to_nat(1951u);
+v___x_20057_ = lean_unsigned_to_nat(1962u);
 v___x_20058_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_buildInductionBody___lam__33___closed__4));
 v___x_20059_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_buildInductionBody___lam__33___closed__3));
 v___x_20060_ = l_mkPanicMessageWithDecl(v___x_20059_, v___x_20058_, v___x_20057_, v___x_20056_, v___x_20055_);
@@ -76000,6 +76001,7 @@ v___x_23715_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tacti
 v___x_23716_ = lean_unsigned_to_nat(1u);
 v___x_23717_ = lean_nat_add(v_x_23714_, v___x_23716_);
 v___x_23718_ = l_Nat_reprFast(v___x_23717_);
+lean_dec(v___x_23717_);
 v___x_23719_ = lean_string_append(v___x_23715_, v___x_23718_);
 lean_dec_ref(v___x_23718_);
 v___x_23720_ = lean_box(0);
@@ -78448,7 +78450,6 @@ else
 {
 lean_object* v___x_24721_; lean_object* v___x_24722_; lean_object* v___x_24723_; lean_object* v___x_24724_; lean_object* v___x_24725_; lean_object* v___x_24726_; lean_object* v___x_24727_; lean_object* v___x_24728_; lean_object* v___x_24729_; lean_object* v___x_24730_; lean_object* v___x_24731_; lean_object* v___x_24732_; lean_object* v___x_24733_; 
 v___x_24721_ = lean_obj_once(&l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_abstractIndependentMVars___closed__4, &l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_abstractIndependentMVars___closed__4_once, _init_l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_abstractIndependentMVars___closed__4);
-lean_inc(v_index_24642_);
 v___x_24722_ = l_Nat_reprFast(v_index_24642_);
 v___x_24723_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_24723_, 0, v___x_24722_);
@@ -81563,6 +81564,7 @@ lean_ctor_set(v___x_25837_, 0, v___x_25835_);
 lean_ctor_set(v___x_25837_, 1, v___x_25836_);
 v___x_25838_ = l_Lean_Expr_getAppNumArgs(v_funBody_25715_);
 v___x_25839_ = l_Nat_reprFast(v___x_25838_);
+lean_dec(v___x_25838_);
 v___x_25840_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_25840_, 0, v___x_25839_);
 v___x_25841_ = l_Lean_MessageData_ofFormat(v___x_25840_);
@@ -91481,6 +91483,7 @@ lean_object* v___x_29765_; lean_object* v___x_29766_; lean_object* v___x_29767_;
 v___x_29765_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_deriveInductionStructural_doRealize___lam__1___closed__0));
 v___x_29766_ = lean_nat_add(v_x_29763_, v___x_29762_);
 v___x_29767_ = l_Nat_reprFast(v___x_29766_);
+lean_dec(v___x_29766_);
 v___x_29768_ = lean_string_append(v___x_29765_, v___x_29767_);
 lean_dec_ref(v___x_29767_);
 v___x_29769_ = lean_box(0);
@@ -93919,7 +93922,6 @@ else
 {
 lean_object* v___x_30590_; lean_object* v___x_30591_; 
 lean_dec_ref(v_xs_30554_);
-lean_dec(v___x_30553_);
 v___x_30590_ = lean_box(0);
 lean_inc(v___y_30561_);
 lean_inc_ref(v___y_30560_);
@@ -93940,6 +93942,7 @@ lean_dec(v___y_30601_);
 lean_dec_ref(v___y_30600_);
 lean_dec(v___y_30599_);
 lean_dec_ref(v___y_30598_);
+lean_dec(v___x_30593_);
 return v_res_30604_;
 }
 }

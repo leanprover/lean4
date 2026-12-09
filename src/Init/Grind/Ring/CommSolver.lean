@@ -17,7 +17,7 @@ public import Init.Data.Int.DivMod.Lemmas
 public import Init.Data.Int.Kernel
 public import Init.Data.RArray
 public import Init.Ext
-import Init.Data.Hashable
+public import Init.Data.Hashable
 import Init.Data.Int.LemmasAux
 import Init.Data.Nat.Internal.Linear
 import Init.Grind.Ordered.Order

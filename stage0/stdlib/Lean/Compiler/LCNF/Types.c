@@ -5117,6 +5117,7 @@ v_reusejp_1592_:
 {
 lean_object* v___x_1594_; lean_object* v___x_1596_; 
 v___x_1594_ = l_Nat_reprFast(v___x_1581_);
+lean_dec(v___x_1581_);
 if (v_isShared_1588_ == 0)
 {
 lean_ctor_set_tag(v___x_1587_, 3);

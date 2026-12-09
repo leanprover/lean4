@@ -1852,6 +1852,7 @@ v___jp_517_:
 lean_object* v___x_526_; lean_object* v___x_527_; lean_object* v___x_528_; lean_object* v___x_529_; lean_object* v___x_530_; lean_object* v___x_531_; lean_object* v___x_532_; lean_object* v___x_533_; lean_object* v___x_534_; uint8_t v___x_535_; lean_object* v___x_536_; lean_object* v___x_537_; lean_object* v___x_538_; lean_object* v___x_539_; 
 v___x_526_ = ((lean_object*)(l___private_Lake_DSL_Config_0__Lake_DSL_elabNameConst___closed__3));
 v___x_527_ = l_Nat_reprFast(v___y_519_);
+lean_dec(v___y_519_);
 v___x_528_ = lean_box(2);
 v___x_529_ = l_Lean_Syntax_mkNumLit(v___x_527_, v___x_528_);
 v___x_530_ = lean_unsigned_to_nat(2u);

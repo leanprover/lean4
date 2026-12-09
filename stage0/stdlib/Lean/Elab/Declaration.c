@@ -7875,6 +7875,7 @@ lean_inc(v___x_2352_);
 lean_inc_n(v___x_2354_, 5);
 v___x_2360_ = l_Lean_Syntax_node2(v___x_2354_, v___x_2357_, v___x_2359_, v___x_2352_);
 v___x_2361_ = l_Lean_Parser_Command_InternalSyntax_endLocalScopeSyntax(v___x_2346_);
+lean_dec(v___x_2346_);
 v___x_2362_ = ((lean_object*)(l_Lean_Elab_Command_expandNamespacedDeclaration___closed__2));
 v___x_2363_ = ((lean_object*)(l_Lean_Elab_Command_expandNamespacedDeclaration___closed__3));
 v___x_2364_ = lean_alloc_ctor(2, 2, 0);

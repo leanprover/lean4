@@ -7414,6 +7414,7 @@ uint8_t v_warnExponents_2607_; lean_object* v___x_2608_; lean_object* v___x_2609
 v_warnExponents_2607_ = lean_ctor_get_uint8(v_config_2602_, sizeof(void*)*3 + 25);
 v___x_2608_ = lean_nat_abs(v_val_2603_);
 v___x_2609_ = l_Lean_checkExponent(v___x_2608_, v_warnExponents_2607_, v_a_2566_, v_a_2567_);
+lean_dec(v___x_2608_);
 if (lean_obj_tag(v___x_2609_) == 0)
 {
 lean_object* v_a_2610_; lean_object* v___x_2612_; uint8_t v_isShared_2613_; uint8_t v_isSharedCheck_2646_; 

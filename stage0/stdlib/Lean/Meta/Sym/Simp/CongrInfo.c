@@ -2492,6 +2492,7 @@ v_resetjp_771_:
 lean_object* v___x_774_; lean_object* v___x_775_; lean_object* v___x_776_; lean_object* v___x_777_; lean_object* v___x_779_; 
 v___x_774_ = lean_obj_once(&l___private_Lean_Meta_Sym_Simp_CongrInfo_0__Lean_Meta_Sym_CongrInfo_toMessageData___closed__4, &l___private_Lean_Meta_Sym_Simp_CongrInfo_0__Lean_Meta_Sym_CongrInfo_toMessageData___closed__4_once, _init_l___private_Lean_Meta_Sym_Simp_CongrInfo_0__Lean_Meta_Sym_CongrInfo_toMessageData___closed__4);
 v___x_775_ = l_Nat_reprFast(v_prefixSize_769_);
+lean_dec(v_prefixSize_769_);
 v___x_776_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_776_, 0, v___x_775_);
 v___x_777_ = l_Lean_MessageData_ofFormat(v___x_776_);
@@ -2520,6 +2521,7 @@ v___x_781_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_781_, 0, v___x_779_);
 lean_ctor_set(v___x_781_, 1, v___x_780_);
 v___x_782_ = l_Nat_reprFast(v_suffixSize_770_);
+lean_dec(v_suffixSize_770_);
 v___x_783_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_783_, 0, v___x_782_);
 v___x_784_ = l_Lean_MessageData_ofFormat(v___x_783_);

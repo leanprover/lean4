@@ -4604,7 +4604,6 @@ v___x_1392_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Cutsat_mkVarImpl___closed__
 v___x_1393_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1393_, 0, v___x_1391_);
 lean_ctor_set(v___x_1393_, 1, v___x_1392_);
-lean_inc(v_size_1337_);
 v___x_1394_ = l_Nat_reprFast(v_size_1337_);
 v___x_1395_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1395_, 0, v___x_1394_);

@@ -1387,6 +1387,7 @@ lean_inc_ref(v_stdout_594_);
 lean_dec_ref(v___y_582_);
 v___x_595_ = ((lean_object*)(l_Lake_getUrl_x3f___closed__3));
 v___x_596_ = l_Nat_reprFast(v_val_586_);
+lean_dec(v_val_586_);
 v___x_597_ = lean_string_append(v___x_595_, v___x_596_);
 lean_dec_ref(v___x_596_);
 v___x_598_ = ((lean_object*)(l_Lake_getUrl_x3f___closed__4));

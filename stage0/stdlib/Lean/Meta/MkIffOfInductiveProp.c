@@ -2066,6 +2066,7 @@ v___x_612_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v
 v___x_613_ = ((lean_object*)(l___private_Lean_Meta_MkIffOfInductiveProp_0__Lean_Meta_MVarId_nthConstructor___lam__0___closed__7));
 v___x_614_ = lean_string_append(v___x_612_, v___x_613_);
 v___x_615_ = l_Nat_reprFast(v_val_604_);
+lean_dec(v_val_604_);
 v___x_616_ = lean_string_append(v___x_614_, v___x_615_);
 lean_dec_ref(v___x_615_);
 v___x_617_ = ((lean_object*)(l___private_Lean_Meta_MkIffOfInductiveProp_0__Lean_Meta_MVarId_nthConstructor___lam__0___closed__6));
@@ -2188,11 +2189,13 @@ lean_dec(v_ctors_578_);
 lean_dec(v_us_560_);
 v___x_581_ = ((lean_object*)(l___private_Lean_Meta_MkIffOfInductiveProp_0__Lean_Meta_MVarId_nthConstructor___lam__0___closed__4));
 v___x_582_ = l_Nat_reprFast(v_idx_545_);
+lean_dec(v_idx_545_);
 v___x_583_ = lean_string_append(v___x_581_, v___x_582_);
 lean_dec_ref(v___x_582_);
 v___x_584_ = ((lean_object*)(l___private_Lean_Meta_MkIffOfInductiveProp_0__Lean_Meta_MVarId_nthConstructor___lam__0___closed__5));
 v___x_585_ = lean_string_append(v___x_583_, v___x_584_);
 v___x_586_ = l_Nat_reprFast(v___x_579_);
+lean_dec(v___x_579_);
 v___x_587_ = lean_string_append(v___x_585_, v___x_586_);
 lean_dec_ref(v___x_586_);
 v___x_588_ = ((lean_object*)(l___private_Lean_Meta_MkIffOfInductiveProp_0__Lean_Meta_MVarId_nthConstructor___lam__0___closed__6));
@@ -6575,8 +6578,8 @@ goto v___jp_2087_;
 }
 else
 {
-lean_dec(v_tail_2146_);
 lean_dec_ref_known(v_fst_2145_, 2);
+lean_dec(v_tail_2146_);
 lean_dec_ref_known(v___x_2141_, 8);
 lean_dec(v_n_2134_);
 lean_dec_ref(v___f_2128_);
@@ -11930,8 +11933,8 @@ goto v___jp_3591_;
 }
 else
 {
-lean_dec(v_tail_3643_);
 lean_dec_ref_known(v_a_3642_, 2);
+lean_dec(v_tail_3643_);
 lean_dec(v_fst_3636_);
 lean_dec(v_a_3632_);
 lean_dec(v_snd_3619_);

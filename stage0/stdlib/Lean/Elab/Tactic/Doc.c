@@ -2348,7 +2348,6 @@ v_resetjp_513_:
 lean_object* v___x_516_; lean_object* v_a_517_; lean_object* v___x_518_; lean_object* v___x_519_; lean_object* v___x_520_; lean_object* v___x_521_; lean_object* v___x_522_; lean_object* v___x_523_; size_t v_sz_524_; size_t v___x_525_; lean_object* v___x_526_; 
 v___x_516_ = lean_unsigned_to_nat(1u);
 v_a_517_ = lean_array_uget_borrowed(v_as_501_, v_i_503_);
-lean_inc(v_snd_512_);
 v___x_518_ = l_Nat_reprFast(v_snd_512_);
 v___x_519_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_DocString_Markdown_0__Lean_Doc_blockMarkdown___at___00__private_Lean_Elab_Tactic_Doc_0__Lean_Elab_Tactic_Doc_docCommentMarkdown_spec__2_spec__10___closed__0));
 v___x_520_ = lean_string_append(v___x_518_, v___x_519_);

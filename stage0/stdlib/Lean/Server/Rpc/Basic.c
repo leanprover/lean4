@@ -456,6 +456,7 @@ _start:
 lean_object* v___x_27_; lean_object* v___x_28_; 
 v___x_27_ = lean_usize_to_nat(v_r_26_);
 v___x_28_ = l_Nat_reprFast(v___x_27_);
+lean_dec(v___x_27_);
 return v___x_28_;
 }
 }
@@ -1151,6 +1152,7 @@ lean_dec(v___x_284_);
 v___x_294_ = ((lean_object*)(l_Lean_Server_rpcGetRef___redArg___closed__0));
 v___x_295_ = lean_usize_to_nat(v_r_271_);
 v___x_296_ = l_Nat_reprFast(v___x_295_);
+lean_dec(v___x_295_);
 v___x_297_ = lean_string_append(v___x_294_, v___x_296_);
 lean_dec_ref(v___x_296_);
 v___x_298_ = ((lean_object*)(l_Lean_Server_rpcGetRef___redArg___closed__1));
@@ -1201,6 +1203,7 @@ lean_dec(v_inst_270_);
 v___x_316_ = ((lean_object*)(l_Lean_Server_rpcGetRef___redArg___closed__5));
 v___x_317_ = lean_usize_to_nat(v_r_271_);
 v___x_318_ = l_Nat_reprFast(v___x_317_);
+lean_dec(v___x_317_);
 v___x_319_ = lean_string_append(v___x_316_, v___x_318_);
 lean_dec_ref(v___x_318_);
 v___x_320_ = ((lean_object*)(l_Lean_Server_rpcGetRef___redArg___closed__6));
@@ -4444,6 +4447,7 @@ v___x_1403_ = lean_unbox_usize(v_fst_1396_);
 lean_dec(v_fst_1396_);
 v___x_1404_ = lean_usize_to_nat(v___x_1403_);
 v___x_1405_ = l_Lean_bignumToJson(v___x_1404_);
+lean_dec(v___x_1404_);
 lean_inc_ref(v___y_1402_);
 if (v_isShared_1400_ == 0)
 {

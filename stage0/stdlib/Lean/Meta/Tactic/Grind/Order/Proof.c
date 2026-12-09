@@ -1891,7 +1891,7 @@ goto v___jp_618_;
 v___jp_596_:
 {
 lean_object* v___x_600_; 
-v___x_600_ = l___private_Lean_Meta_Tactic_Grind_Order_Proof_0__Lean_Meta_Grind_Order_mkTransCoreProof(v___y_598_, v___y_597_, v___y_599_, v_strict_589_, v_strict_592_, v_proof_575_, v_proof_591_, v_a_561_, v_a_562_, v_a_563_, v_a_564_, v_a_565_, v_a_566_, v_a_567_, v_a_568_, v_a_569_, v_a_570_, v_a_571_);
+v___x_600_ = l___private_Lean_Meta_Tactic_Grind_Order_Proof_0__Lean_Meta_Grind_Order_mkTransCoreProof(v___y_597_, v___y_598_, v___y_599_, v_strict_589_, v_strict_592_, v_proof_575_, v_proof_591_, v_a_561_, v_a_562_, v_a_563_, v_a_564_, v_a_565_, v_a_566_, v_a_567_, v_a_568_, v_a_569_, v_a_570_, v_a_571_);
 if (lean_obj_tag(v___x_600_) == 0)
 {
 lean_object* v_a_601_; lean_object* v___x_602_; 
@@ -1967,8 +1967,8 @@ if (v___x_615_ == 0)
 lean_object* v___x_616_; 
 lean_dec_ref(v_nodes_611_);
 v___x_616_ = l_outOfBounds___redArg(v___x_593_);
-v___y_597_ = v___y_614_;
-v___y_598_ = v___y_613_;
+v___y_597_ = v___y_613_;
+v___y_598_ = v___y_614_;
 v___y_599_ = v___x_616_;
 goto v___jp_596_;
 }
@@ -1977,8 +1977,8 @@ else
 lean_object* v___x_617_; 
 v___x_617_ = l_Lean_PersistentArray_get_x21___redArg(v___x_593_, v_nodes_611_, v_v_560_);
 lean_dec_ref(v_nodes_611_);
-v___y_597_ = v___y_614_;
-v___y_598_ = v___y_613_;
+v___y_597_ = v___y_613_;
+v___y_598_ = v___y_614_;
 v___y_599_ = v___x_617_;
 goto v___jp_596_;
 }

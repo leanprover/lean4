@@ -8811,7 +8811,7 @@ _start:
 lean_object* v___x_2625_; lean_object* v___x_2626_; lean_object* v___x_2627_; lean_object* v___x_2628_; lean_object* v___x_2629_; lean_object* v___x_2630_; 
 v___x_2625_ = ((lean_object*)(l_Lean_Meta_Simp_simpProj___lam__0___closed__2));
 v___x_2626_ = lean_unsigned_to_nat(18u);
-v___x_2627_ = lean_unsigned_to_nat(1962u);
+v___x_2627_ = lean_unsigned_to_nat(1973u);
 v___x_2628_ = ((lean_object*)(l_Lean_Meta_Simp_simpProj___lam__0___closed__1));
 v___x_2629_ = ((lean_object*)(l_Lean_Meta_Simp_simpProj___lam__0___closed__0));
 v___x_2630_ = l_mkPanicMessageWithDecl(v___x_2629_, v___x_2628_, v___x_2627_, v___x_2626_, v___x_2625_);
@@ -10324,7 +10324,7 @@ _start:
 lean_object* v___x_3114_; lean_object* v___x_3115_; lean_object* v___x_3116_; lean_object* v___x_3117_; lean_object* v___x_3118_; lean_object* v___x_3119_; 
 v___x_3114_ = ((lean_object*)(l_Lean_Meta_Simp_simpArrow___lam__1___closed__1));
 v___x_3115_ = lean_unsigned_to_nat(24u);
-v___x_3116_ = lean_unsigned_to_nat(1988u);
+v___x_3116_ = lean_unsigned_to_nat(1999u);
 v___x_3117_ = ((lean_object*)(l_Lean_Meta_Simp_simpArrow___lam__1___closed__0));
 v___x_3118_ = ((lean_object*)(l_Lean_Meta_Simp_simpProj___lam__0___closed__0));
 v___x_3119_ = l_mkPanicMessageWithDecl(v___x_3118_, v___x_3117_, v___x_3116_, v___x_3115_, v___x_3114_);
@@ -32109,6 +32109,7 @@ lean_object* v___x_10501_; lean_object* v___x_10502_;
 lean_del_object(v___x_10495_);
 v___x_10501_ = ((lean_object*)(l_Lean_Meta_Simp_withCatchingRuntimeEx___redArg___closed__0));
 v___x_10502_ = l_Lean_Meta_throwNestedTacticEx___redArg(v___x_10501_, v_a_10489_, v_a_10480_, v_a_10481_, v_a_10482_, v_a_10483_);
+lean_dec(v_a_10489_);
 return v___x_10502_;
 }
 }
@@ -32283,6 +32284,7 @@ lean_object* v___x_10549_; lean_object* v___x_10550_;
 lean_del_object(v___x_10543_);
 v___x_10549_ = ((lean_object*)(l_Lean_Meta_Simp_withCatchingRuntimeEx___redArg___closed__0));
 v___x_10550_ = l_Lean_Meta_throwNestedTacticEx___redArg(v___x_10549_, v_a_10537_, v_a_10528_, v_a_10529_, v_a_10530_, v_a_10531_);
+lean_dec(v_a_10537_);
 return v___x_10550_;
 }
 }
@@ -34681,6 +34683,7 @@ lean_dec(v___y_11461_);
 lean_dec_ref(v___y_11460_);
 lean_dec(v___y_11459_);
 lean_dec_ref(v___y_11458_);
+lean_dec(v_a_11467_);
 return v___x_11480_;
 }
 }
@@ -35181,6 +35184,7 @@ lean_dec(v___y_11608_);
 lean_dec_ref(v___y_11607_);
 lean_dec(v___y_11606_);
 lean_dec_ref(v___y_11605_);
+lean_dec(v_a_11614_);
 return v___x_11627_;
 }
 }

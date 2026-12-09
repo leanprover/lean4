@@ -563,17 +563,22 @@ private def elabFunValues (headers : Array DefViewElabHeader) (vars : Array Expr
             let type ← instantiateMVars type
             Meta.check type
         if Linter.getLinterValue linter.unusedSectionVars (← Linter.getLinterOptions) && !header.type.hasSorry && !val.hasSorry then
-          let unusedVars ← vars.filterMapM fun var => do
+          let mut used := collectFVars {} header.type
+          for var in vars do
+            used := collectFVars used (← var.fvarId!.getType)
+          let mut unused ← vars.filterM fun var => do
+            return !sc.includedVars.contains (← var.fvarId!.getUserName) &&
+              !used.fvarSet.contains var.fvarId!
+          -- The proof term is usually much larger than its type, so only walk it when needed.
+          unless unused.isEmpty do
+            used := collectFVars used val
+            unused := unused.filter (!used.fvarSet.contains ·.fvarId!)
+          let unusedVars ← unused.mapM fun var => do
             let varDecl ← var.fvarId!.getDecl
-            return if sc.includedVars.contains varDecl.userName ||
-                header.type.containsFVar var.fvarId! || val.containsFVar var.fvarId! ||
-                (← vars.anyM (fun v => return (← v.fvarId!.getType).containsFVar var.fvarId!)) then
-              none
+            return if varDecl.userName.hasMacroScopes && varDecl.binderInfo.isInstImplicit then
+              m!"[{varDecl.type}]"
             else
-              if varDecl.userName.hasMacroScopes && varDecl.binderInfo.isInstImplicit then
-                some m!"[{varDecl.type}]"
-              else
-                some m!"{var}"
+              m!"{var}"
           if unusedVars.size > 0 then
             Linter.logLint linter.unusedSectionVars header.ref
               m!"automatically included section variable(s) unused in theorem `{header.declName}`:\

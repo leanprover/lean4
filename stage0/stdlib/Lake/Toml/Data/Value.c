@@ -1525,6 +1525,7 @@ v_dt_459_ = lean_ctor_get(v_v_449_, 1);
 lean_inc_ref(v_dt_459_);
 lean_dec_ref_known(v_v_449_, 2);
 v___x_460_ = l_Lake_Toml_DateTime_toString(v_dt_459_);
+lean_dec_ref(v_dt_459_);
 return v___x_460_;
 }
 case 5:

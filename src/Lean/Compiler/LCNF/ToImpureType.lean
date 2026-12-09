@@ -78,6 +78,18 @@ def builtinImpureType? : Name → Option Expr
   | _ => none
 
 /--
+Returns `true` if the constructor has a field that is not erased at runtime.
+-/
+public def ctorHasRelevantField (ctorInfo : ConstructorVal) : CoreM Bool :=
+  Meta.MetaM.run' <| Meta.forallTelescope ctorInfo.type fun params _ => do
+    for field in params[ctorInfo.numParams...*] do
+      let fieldType ← field.fvarId!.getType
+      let lcnfFieldType ← toLCNFType fieldType
+      let monoFieldType ← toMonoType lcnfFieldType
+      if !monoFieldType.isErased then return true
+    return false
+
+/--
 Computes the IR (impure) type of `name` from scratch by inspecting its constructors. For inductives
 this walks the constructor field types, so it must run in the defining module, where those types
 (including private ones) are accessible.
@@ -91,15 +103,7 @@ def computeImpureType (name : Name) : CoreM Expr := do
   let mut numScalarCtors := 0
   for ctorName in ctorNames do
     let some (.ctorInfo ctorInfo) := env.find? ctorName | unreachable!
-    let hasRelevantField ← Meta.MetaM.run' <|
-                           Meta.forallTelescope ctorInfo.type fun params _ => do
-      for field in params[ctorInfo.numParams...*] do
-        let fieldType ← field.fvarId!.getType
-        let lcnfFieldType ← toLCNFType fieldType
-        let monoFieldType ← toMonoType lcnfFieldType
-        if !monoFieldType.isErased then return true
-      return false
-    if !hasRelevantField then
+    if !(← ctorHasRelevantField ctorInfo) then
       numScalarCtors := numScalarCtors + 1
   if numScalarCtors == numCtors then
     return impureTypeForEnum numCtors

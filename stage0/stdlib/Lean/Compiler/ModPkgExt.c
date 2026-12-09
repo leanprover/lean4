@@ -874,6 +874,7 @@ lean_object* v___x_305_; lean_object* v___x_306_;
 v___x_305_ = l_Lean_mkPackageSymbolPrefix(v___y_304_);
 lean_dec(v___y_304_);
 v___x_306_ = l_Lean_Name_mangle(v_declName_302_, v___x_305_);
+lean_dec(v_declName_302_);
 return v___x_306_;
 }
 }

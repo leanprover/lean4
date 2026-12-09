@@ -2398,7 +2398,7 @@ return v___x_739_;
 LEAN_EXPORT lean_object* l_Std_Time_TimeZone_ZoneRules_fixedOffsetZone(lean_object* v_second_742_, lean_object* v_identifier_743_, lean_object* v_abbreviation_744_){
 _start:
 {
-uint8_t v___x_745_; lean_object* v___y_747_; uint8_t v___y_748_; uint8_t v___y_749_; lean_object* v___y_750_; lean_object* v___y_756_; 
+uint8_t v___x_745_; uint8_t v___y_747_; uint8_t v___y_748_; lean_object* v___y_749_; lean_object* v___y_750_; lean_object* v___y_756_; 
 v___x_745_ = 0;
 if (lean_obj_tag(v_abbreviation_744_) == 0)
 {
@@ -2423,11 +2423,11 @@ v___jp_746_:
 lean_object* v___x_751_; lean_object* v___x_752_; lean_object* v___x_753_; lean_object* v___x_754_; 
 v___x_751_ = lean_alloc_ctor(0, 3, 3);
 lean_ctor_set(v___x_751_, 0, v_second_742_);
-lean_ctor_set(v___x_751_, 1, v___y_747_);
+lean_ctor_set(v___x_751_, 1, v___y_749_);
 lean_ctor_set(v___x_751_, 2, v___y_750_);
 lean_ctor_set_uint8(v___x_751_, sizeof(void*)*3, v___x_745_);
 lean_ctor_set_uint8(v___x_751_, sizeof(void*)*3 + 1, v___y_748_);
-lean_ctor_set_uint8(v___x_751_, sizeof(void*)*3 + 2, v___y_749_);
+lean_ctor_set_uint8(v___x_751_, sizeof(void*)*3 + 2, v___y_747_);
 v___x_752_ = ((lean_object*)(l_Std_Time_TimeZone_ZoneRules_fixedOffsetZone___closed__0));
 v___x_753_ = lean_box(0);
 v___x_754_ = lean_alloc_ctor(0, 3, 0);
@@ -2447,9 +2447,9 @@ lean_object* v___x_759_; lean_object* v___x_760_;
 v___x_759_ = lean_box(0);
 lean_inc(v_second_742_);
 v___x_760_ = l_Std_Time_TimeZone_ZoneRules_fixedOffsetZone___lam__0(v_second_742_, v___x_759_);
-v___y_747_ = v___y_756_;
+v___y_747_ = v___x_758_;
 v___y_748_ = v___x_757_;
-v___y_749_ = v___x_758_;
+v___y_749_ = v___y_756_;
 v___y_750_ = v___x_760_;
 goto v___jp_746_;
 }
@@ -2459,9 +2459,9 @@ lean_object* v_val_761_;
 v_val_761_ = lean_ctor_get(v_identifier_743_, 0);
 lean_inc(v_val_761_);
 lean_dec_ref_known(v_identifier_743_, 1);
-v___y_747_ = v___y_756_;
+v___y_747_ = v___x_758_;
 v___y_748_ = v___x_757_;
-v___y_749_ = v___x_758_;
+v___y_749_ = v___y_756_;
 v___y_750_ = v_val_761_;
 goto v___jp_746_;
 }

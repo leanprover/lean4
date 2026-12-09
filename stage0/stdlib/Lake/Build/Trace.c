@@ -768,6 +768,7 @@ v___x_210_ = ((lean_object*)(l_Lake_instReprHash_repr___redArg___closed__6));
 v___x_211_ = lean_obj_once(&l_Lake_instReprHash_repr___redArg___closed__7, &l_Lake_instReprHash_repr___redArg___closed__7_once, _init_l_Lake_instReprHash_repr___redArg___closed__7);
 v___x_212_ = lean_uint64_to_nat(v_x_209_);
 v___x_213_ = l_Nat_reprFast(v___x_212_);
+lean_dec(v___x_212_);
 v___x_214_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_214_, 0, v___x_213_);
 v___x_215_ = lean_alloc_ctor(4, 2, 0);

@@ -44,8 +44,8 @@ where
         let inst ← synthInstanceDeriving (.app (.const ``Repr [u]) type)
         -- we have to use `reprPrec` directly to allow termination
         -- this is a limitation of the current framework
-        -- but make sure this corresponds to the definition of `repr`
-        have : @repr = fun (α : Type) [Repr α] a => reprPrec a 0 := rfl
+        -- but make sure this is the definition of `repr`:
+        have _check (α : Type) [Repr α] (a : α) : repr a = reprPrec a 0 := rfl
         let fieldRepr := mkApp4 (.const ``reprPrec [u]) type inst field (toExpr 0)
         let indent := (toString fieldName).chars.length + " := ".lengthAssumingAscii
         let behavior := .const ``Std.Format.FlattenBehavior.allOrNone []
@@ -82,8 +82,8 @@ where
         let inst ← synthInstanceDeriving (.app (.const ``Repr [u]) type)
         -- we have to use `reprPrec` directly to allow termination
         -- this is a limitation of the current framework
-        -- but make sure this corresponds to the definition of `reprArg`
-        have : @reprArg = fun (α : Type) [Repr α] a => reprPrec a max_prec := rfl
+        -- but make sure this is the definition of `reprArg`:
+        have _check (α : Type) [Repr α] (a : α) : reprArg a = reprPrec a max_prec := rfl
         let fieldRepr := mkApp4 (.const ``reprPrec [u]) type inst field (toExpr max_prec)
         format := append format (append line fieldRepr)
       hasExplicitArgs := true

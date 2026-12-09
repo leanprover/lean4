@@ -40,14 +40,21 @@ def http : Section where
     ``Std.Http.Protocol.H1.Direction, ``Std.Http.Protocol.H1.Message.Head,
     ``Std.Http.Protocol.H1.Error, ``Std.Http.Protocol.H1.Reader.BodyState,
     ``Std.Http.Protocol.H1.Reader.State, ``Std.Http.Protocol.H1.Reader,
-    ``Std.Http.Protocol.H1.Writer.State, ``Std.Http.Protocol.H1.Writer,
+    ``Std.Http.Protocol.H1.Rules.BodyMode, ``Std.Http.Protocol.H1.LineKind,
+    ``Std.Http.Protocol.H1.LineScan.Phase, ``Std.Http.Protocol.H1.LineScan,
+    ``Std.Http.Protocol.H1.BodyRead, ``Std.Http.Protocol.H1.Writer.BodyState,
+    ``Std.Http.Protocol.H1.Writer.Framing, ``Std.Http.Protocol.H1.Writer.State,
+    ``Std.Http.Protocol.H1.Writer,
     ``Std.Http.Protocol.H1.Event, ``Std.Http.Protocol.H1.RedirectBodyAction,
     ``Std.Http.Protocol.H1.RedirectPlan, ``Std.Http.Protocol.H1.RedirectOutcome,
     ``Std.Http.Protocol.H1.StepResult, ``Std.Http.Protocol.H1.PulledChunk,
     ``Std.Http.Protocol.H1.Machine, ``Std.Http.Config, ``Std.Http.Server.Handler,
     ``Std.Http.Server.Handler.ResponseBody, ``Std.Http.Server.StatelessHandler,
     ``Std.Http.Transport, ``Std.Http.Server.RemoteAddr, ``Std.Http.Server.Connection,
-    ``Std.Http.Server
+    ``Std.Http.Server.Driver.Stage, ``Std.Http.Server.Driver.Timer,
+    ``Std.Http.Server.Driver.Arm, ``Std.Http.Server.Driver.Input,
+    ``Std.Http.Server.Driver.Sources, ``Std.Http.Server.Driver.Command,
+    ``Std.Http.Server.Driver.State, ``Std.Http.Server
   ]
 
 end GroveStdlib.Std.Libraries

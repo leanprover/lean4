@@ -43,7 +43,9 @@ def dueForRedesign : Array Lean.Name := #[
 Types from `Init` and `Std` that are implementation details and should live in a `Lean` or
 `Internal` namespace.
 -/
-def shouldBeRenamed : Array Lean.Name := #[]
+def shouldBeRenamed : Array Lean.Name := #[
+  ``Nat.Big.BigNat, ``Nat.Big.BigInt, ``Nat.Big.DecimalState
+]
 
 /-- A list of types that do not need to be covered by a section. -/
 structure ExceptionList where

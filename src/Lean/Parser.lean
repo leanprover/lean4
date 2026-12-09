@@ -78,6 +78,7 @@ def mkAntiquot.parenthesizer (name : String) (kind : SyntaxNodeKind) (anonymous 
 @[builtin_parenthesizer num] def numLit.parenthesizer : Parenthesizer := Parser.Term.num.parenthesizer
 @[builtin_parenthesizer scientific] def scientificLit.parenthesizer : Parenthesizer := Parser.Term.scientific.parenthesizer
 @[builtin_parenthesizer char] def charLit.parenthesizer : Parenthesizer := Parser.Term.char.parenthesizer
+@[builtin_parenthesizer byteStr] def byteStrLit.parenthesizer : Parenthesizer := Parser.Term.byteStr.parenthesizer
 @[builtin_parenthesizer str] def strLit.parenthesizer : Parenthesizer := Parser.Term.str.parenthesizer
 
 open Lean.Parser
@@ -113,6 +114,7 @@ def mkAntiquot.formatter (name : String) (kind : SyntaxNodeKind) (anonymous := t
 @[builtin_formatter num] def numLit.formatter : Formatter := Parser.Term.num.formatter
 @[builtin_formatter scientific] def scientificLit.formatter : Formatter := Parser.Term.scientific.formatter
 @[builtin_formatter char] def charLit.formatter : Formatter := Parser.Term.char.formatter
+@[builtin_formatter byteStr] def byteStrLit.formatter : Formatter := Parser.Term.byteStr.formatter
 @[builtin_formatter str] def strLit.formatter : Formatter := Parser.Term.str.formatter
 
 open Lean.Parser

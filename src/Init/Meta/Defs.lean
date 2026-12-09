@@ -497,7 +497,7 @@ instance : Coe CharLit Term where
   coe s := ⟨s.raw⟩
 
 instance : Coe ByteStrLit Term where
-  coe s := ⟨Syntax.node .none `Lean.Parser.Term.byteStr #[s.raw]⟩
+  coe s := ⟨s.raw⟩
 
 instance : Coe Ident Syntax.Level where
   coe s := ⟨s.raw⟩

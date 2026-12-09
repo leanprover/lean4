@@ -56,5 +56,8 @@ where
 instance : Repr ByteArray where
   reprPrec bs _ := ByteArray.quote bs
 
+instance : Lean.Quote ByteArray Lean.byteStrLitKind where
+  quote bs := ⟨Lean.Syntax.mkLit Lean.byteStrLitKind bs.quote⟩
+
 instance : ToString Int where
   toString := Int.repr

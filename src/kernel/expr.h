@@ -15,6 +15,7 @@ Author: Leonardo de Moura
 #include "runtime/thread.h"
 #include "runtime/hash.h"
 #include "runtime/buffer.h"
+#include "runtime/byte_array_ref.h"
 #include "util/name.h"
 #include "util/nat.h"
 #include "util/kvmap.h"
@@ -46,8 +47,7 @@ class literal : public object_ref {
 public:
     explicit literal(unsigned v);
     explicit literal(nat const & v);
-    /* Byte array literal; takes ownership of the `ByteArray` object `ba`. */
-    static literal mk_byte_array(obj_arg ba);
+    explicit literal(byte_array_ref const & v);
     literal():literal(0u) {}
     literal(literal const & other):object_ref(other) {}
     literal(literal && other) noexcept:object_ref(std::move(other)) {}
@@ -58,10 +58,7 @@ public:
     literal_kind kind() const { return kind(raw()); }
     string_ref const & get_string() const { lean_assert(kind() == literal_kind::String); return static_cast<string_ref const &>(cnstr_get_ref(*this, 0)); }
     nat const & get_nat() const { lean_assert(kind() == literal_kind::Nat); return static_cast<nat const &>(cnstr_get_ref(*this, 0)); }
-    /* Borrowed `ByteArray` object (a scalar array of bytes). */
-    b_obj_arg get_byte_array() const { lean_assert(kind() == literal_kind::ByteArray); return cnstr_get(raw(), 0); }
-    size_t byte_array_size() const { return lean_sarray_size(get_byte_array()); }
-    uint8 const * byte_array_data() const { return lean_sarray_cptr(get_byte_array()); }
+    byte_array_ref const & get_byte_array() const { lean_assert(kind() == literal_kind::ByteArray); return static_cast<byte_array_ref const &>(cnstr_get_ref(*this, 0)); }
     bool is_zero() const { return kind() == literal_kind::Nat && get_nat().is_zero(); }
     friend bool operator==(literal const & a, literal const & b);
     friend bool operator<(literal const & a, literal const & b);

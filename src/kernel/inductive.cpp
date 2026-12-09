@@ -1373,21 +1373,18 @@ expr nat_lit_to_constructor(expr const & e) {
 expr string_lit_bytes(expr const & e) {
     lean_assert(is_string_lit(e));
     string_ref const & s = lit_value(e).get_string();
-    size_t n = s.num_bytes();
-    object * ba = lean_alloc_sarray(1, n, n);
-    memcpy(lean_sarray_cptr(ba), s.data(), n);
-    return mk_lit(literal::mk_byte_array(ba));
+    return mk_lit(literal(byte_array_ref(s.data(), s.num_bytes())));
 }
 
 expr byte_array_lit_data(expr const & e) {
     lean_assert(is_byte_array_lit(e));
-    literal const & l = lit_value(e);
-    uint8 const * d = l.byte_array_data();
-    size_t i = l.byte_array_size();
+    byte_array_ref const & ba = lit_value(e).get_byte_array();
+    uint8 const * d = ba.data();
+    size_t i = ba.size();
     expr r = *g_list_nil_uint8;
     while (i > 0) {
         i--;
-        r = mk_app(*g_list_cons_uint8, mk_app(*g_uint8_of_nat, mk_lit(literal(static_cast<unsigned>(d[i])))), r);
+        r = mk_app(*g_list_cons_uint8, mk_app(*g_uint8_of_nat, mk_lit(literal(d[i]))), r);
     }
     return mk_app(*g_array_mk_uint8, r);
 }

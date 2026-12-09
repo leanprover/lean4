@@ -1308,16 +1308,16 @@ def strLitNoAntiquot : Parser := {
 
 def charLitFn : ParserFn := expectTokenFn charLitKind "character literal"
 
+def charLitNoAntiquot : Parser := {
+  fn   := charLitFn
+  info := mkAtomicInfo "char"
+}
+
 def byteStrLitFn : ParserFn := expectTokenFn byteStrLitKind "byte string literal"
 
 def byteStrLitNoAntiquot : Parser := {
   fn   := byteStrLitFn
   info := mkAtomicInfo "byteStr"
-}
-
-def charLitNoAntiquot : Parser := {
-  fn   := charLitFn
-  info := mkAtomicInfo "char"
 }
 
 def nameLitFn : ParserFn := expectTokenFn nameLitKind "Name literal"

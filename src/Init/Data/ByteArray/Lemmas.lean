@@ -125,18 +125,26 @@ theorem getAsNat!_eq_getElem {a : ByteArray} {i : Nat} (h : i < a.size) :
 theorem getAsNat!_of_size_le {a : ByteArray} {i : Nat} (h : a.size ≤ i) : a.getAsNat! i = 0 := by
   simp [getAsNat!_eq, Nat.not_lt.2 h]
 
+theorem ne_of_size_ne {a b : ByteArray} (h : a.size ≠ b.size) : a ≠ b := by
+  rintro rfl; simp_all
+
+theorem ne_of_getAsNat!_ne {a b : ByteArray} {i : Nat} (h : a.getAsNat! i ≠ b.getAsNat! i) :
+    a ≠ b := by
+  rintro rfl; simp_all
+
 /--
 Proves `a ≠ b` from their sizes. The hypothesis is checked by the kernel in constant time if `a` and
 `b` are byte array literals; see `Lean.Meta.mkByteArrayLitNeProof`.
 -/
-theorem ne_of_size_ne {a b : ByteArray} (h : Nat.beq a.size b.size = false) : a ≠ b := by
+theorem Internal.ne_of_size_beq_false {a b : ByteArray} (h : Nat.beq a.size b.size = false) :
+    a ≠ b := by
   rintro rfl; simp at h
 
 /--
 Proves `a ≠ b` from the bytes at index `i`. The hypothesis is checked by the kernel in constant time
 if `a` and `b` are byte array literals; see `Lean.Meta.mkByteArrayLitNeProof`.
 -/
-theorem ne_of_getAsNat!_ne {a b : ByteArray} (i : Nat)
+theorem Internal.ne_of_getAsNat!_beq_false {a b : ByteArray} (i : Nat)
     (h : Nat.beq (a.getAsNat! i) (b.getAsNat! i) = false) : a ≠ b := by
   rintro rfl; simp at h
 

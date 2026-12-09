@@ -175,43 +175,8 @@ theorem ByteArray.validateUTF8_eq_false_iff {b : ByteArray} :
     b.validateUTF8 = false ↔ ¬ IsValidUTF8 b := by
   simp [← Bool.not_eq_true]
 
-theorem String.Internal.utf8DecodeList_utf8Encode {l : List Char} :
-    utf8DecodeList l.utf8Encode.data.toList = l := by
-  change utf8DecodeList (l.flatMap String.utf8EncodeChar) = l
-  induction l with
-  | nil => simp [utf8DecodeList]
-  | cons c l ih => rw [List.flatMap_cons, utf8DecodeList_utf8EncodeChar_append, ih]
-
-/--
-A variant of `ByteArray.validateUTF8` that the kernel evaluates in linear time on byte array
-literals: it decodes the bytes with the structurally recursive `String.Internal.utf8DecodeList` and
-checks that encoding the result gives back the bytes. It is used by the `Decidable b.IsValidUTF8`
-instance, so that for example `String.fromUTF8!` reduces in the kernel. The compiler replaces it
-with `ByteArray.validateUTF8`.
--/
-@[expose, implicit_reducible]
-noncomputable def ByteArray.validateUTF8_k (b : ByteArray) : Bool :=
-  decide ((String.Internal.utf8DecodeList b.data.toList).flatMap String.utf8EncodeChar =
-    b.data.toList)
-
-theorem ByteArray.validateUTF8_k_eq_true_iff {b : ByteArray} :
-    b.validateUTF8_k = true ↔ b.IsValidUTF8 := by
-  rw [validateUTF8_k, decide_eq_true_iff]
-  constructor
-  · intro h
-    exact ⟨String.Internal.utf8DecodeList b.data.toList, ByteArray.ext (Array.toList_inj.1 h.symm)⟩
-  · rintro ⟨m, rfl⟩
-    rw [String.Internal.utf8DecodeList_utf8Encode]
-    rfl
-
-@[csimp]
-theorem ByteArray.validateUTF8_k_eq_validateUTF8 :
-    @validateUTF8_k = @validateUTF8 := by
-  funext b
-  exact Bool.eq_iff_iff.2 (validateUTF8_k_eq_true_iff.trans validateUTF8_eq_true_iff.symm)
-
 instance {b : ByteArray} : Decidable b.IsValidUTF8 :=
-  decidable_of_iff (b.validateUTF8_k = true) ByteArray.validateUTF8_k_eq_true_iff
+  decidable_of_iff (b.validateUTF8 = true) ByteArray.validateUTF8_eq_true_iff
 
 /--
 Decodes an array of bytes that encode a string as [UTF-8](https://en.wikipedia.org/wiki/UTF-8) into
@@ -348,6 +313,13 @@ theorem ByteArray.utf8Encode_get_utf8Decode? {b : ByteArray} {h} :
   obtain ⟨l, rfl⟩ := isSome_utf8Decode?_iff.1 h
   simp
 
+theorem String.Internal.utf8DecodeList_utf8Encode {l : List Char} :
+    utf8DecodeList l.utf8Encode.data.toList = l := by
+  change utf8DecodeList (l.flatMap String.utf8EncodeChar) = l
+  induction l with
+  | nil => simp [utf8DecodeList]
+  | cons c l ih => rw [List.flatMap_cons, utf8DecodeList_utf8EncodeChar_append, ih]
+
 @[simp]
 theorem String.toList_ofList {l : List Char} : (String.ofList l).toList = l :=
   String.Internal.utf8DecodeList_utf8Encode
@@ -382,17 +354,17 @@ theorem String.ofList_inj {l₁ l₂ : List Char} : String.ofList l₁ = String.
 Proves `s ≠ t` from the sizes of their UTF-8 encodings. The hypothesis is checked by the kernel in
 constant time if `s` and `t` are string literals; see `Lean.Meta.mkStringLitNeProof`.
 -/
-theorem String.ne_of_toByteArray_size_ne {s t : String}
+theorem String.Internal.ne_of_toByteArray_size_beq_false {s t : String}
     (h : Nat.beq s.toByteArray.size t.toByteArray.size = false) : s ≠ t :=
-  fun e => ByteArray.ne_of_size_ne h (congrArg String.toByteArray e)
+  fun e => ByteArray.Internal.ne_of_size_beq_false h (congrArg String.toByteArray e)
 
 /--
 Proves `s ≠ t` from the bytes at index `i` of their UTF-8 encodings. The hypothesis is checked by
 the kernel in constant time if `s` and `t` are string literals; see `Lean.Meta.mkStringLitNeProof`.
 -/
-theorem String.ne_of_toByteArray_getAsNat!_ne {s t : String} (i : Nat)
+theorem String.Internal.ne_of_toByteArray_getAsNat!_beq_false {s t : String} (i : Nat)
     (h : Nat.beq (s.toByteArray.getAsNat! i) (t.toByteArray.getAsNat! i) = false) : s ≠ t :=
-  fun e => ByteArray.ne_of_getAsNat!_ne i h (congrArg String.toByteArray e)
+  fun e => ByteArray.Internal.ne_of_getAsNat!_beq_false i h (congrArg String.toByteArray e)
 
 @[deprecated String.ofList_inj (since := "2025-10-30")]
 theorem List.asString_inj {l₁ l₂ : List Char} : String.ofList l₁ = String.ofList l₂ ↔ l₁ = l₂ :=

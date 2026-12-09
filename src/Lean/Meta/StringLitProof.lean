@@ -35,12 +35,12 @@ where
 
 /-- Builds a proof of `s₁ ≠ s₂` for two distinct string literals, see `mkLitNeProof`. -/
 def mkStringLitNeProof (s₁ s₂ : String) : MetaM Expr :=
-  return mkLitNeProof ``String.ne_of_toByteArray_size_ne ``String.ne_of_toByteArray_getAsNat!_ne
+  return mkLitNeProof ``String.Internal.ne_of_toByteArray_size_beq_false ``String.Internal.ne_of_toByteArray_getAsNat!_beq_false
     (mkStrLit s₁) (mkStrLit s₂) s₁.toUTF8 s₂.toUTF8
 
 /-- Builds a proof of `a ≠ b` for two distinct byte array literals, see `mkLitNeProof`. -/
 def mkByteArrayLitNeProof (a b : ByteArray) : Expr :=
-  mkLitNeProof ``ByteArray.ne_of_size_ne ``ByteArray.ne_of_getAsNat!_ne
+  mkLitNeProof ``ByteArray.Internal.ne_of_size_beq_false ``ByteArray.Internal.ne_of_getAsNat!_beq_false
     (.lit (.byteArrayVal a)) (.lit (.byteArrayVal b)) a b
 
 end Lean.Meta

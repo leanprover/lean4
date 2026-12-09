@@ -14,6 +14,14 @@ import Lean.DocString.Formatter
 
 public section
 
+set_option linter.coreInternal.internalModule false in
+/--
+Placeholder that lets the builtin attributes accept the syntax kind `byteStr` (of `b"…"` literals)
+while stage0 does not know it yet; see `Lean.Parser.isValidSyntaxNodeKind`. To be removed after the
+next stage0 update.
+-/
+def byteStr : Unit := ()
+
 namespace Lean
 namespace Parser
 

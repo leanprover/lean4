@@ -2,8 +2,9 @@ import Lean
 
 /-!
 Tests for byte array literals in `Lean.Expr` and the kernel (#16898): the `b"..."` syntax, kernel
-and `whnf` evaluation of `ByteArray.size` and `ByteArray.getAsNat!` on literals, the kernel-friendly
-`ByteArray.decEq`, `String.decEq` and UTF-8 validation, and compilation of literals.
+and `whnf` evaluation of `ByteArray.size` and `ByteArray.getAsNat!` and of projections of literals,
+equality and disequality of literals in the kernel and in tactics, literals in patterns, and
+compilation of literals.
 -/
 
 /-! Syntax and pretty printing -/
@@ -104,18 +105,6 @@ example : "abc" = "abc" := by decide
 example : "abc" ≠ "abd" := by decide
 example : "äbc".utf8ByteSize = 4 := by decide
 
-/-! UTF-8 validation -/
-
-example : String.fromUTF8! b"abc" = "abc" := by decide
-example : String.fromUTF8! b"abc" = "abc" := rfl
-example : String.fromUTF8! b"\xc3\xa4b" = "äb" := by decide
-example : String.fromUTF8? b"\xe2\x82\xac\xf0\x9f\x98\x80" = some "€😀" := by decide
-example : String.fromUTF8? b"\xc3\x28" = none := by decide
-example : String.fromUTF8? b"\xc3" = none := by decide
-example : String.fromUTF8? b"\xed\xa0\x80" = none := by decide  -- surrogate
-example : String.fromUTF8? b"\xc0\x80" = none := by decide      -- overlong
-example : String.fromUTF8? b"\xf4\x90\x80\x80" = none := by decide  -- above U+10FFFF
-
 /-! Tactics decide equalities of byte array literals -/
 
 example : b"abc" ≠ b"abd" := by simp
@@ -171,7 +160,6 @@ def big : ByteArray := b"0123456789abcdef0123456789abcdef0123456789abcdef0123456
 
 example : big.size = 256 := by decide +kernel
 example : big ≠ big.set! 255 0 := by decide +kernel
-example : (String.fromUTF8? big).isSome := by decide +kernel
 
 theorem big_ne : big ≠ b"" := by decide
 
@@ -208,3 +196,10 @@ open Lean in
 /-- info: b"\x00\x01" -/
 #guard_msgs in
 #eval show MetaM Unit from do logInfo m!"{toExpr (ByteArray.mk #[0, 1])}"
+
+/-! `Quote ByteArray` produces byte string literals -/
+
+open Lean in
+/-- info: b"a\x00\"" -/
+#guard_msgs in
+#eval show MetaM Unit from do logInfo m!"{(quote (b"a\x00\"" : ByteArray) : Term)}"

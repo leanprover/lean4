@@ -1,5 +1,5 @@
 module
-#guard_msgs (drop info) in
+#guard_msgs (drop trace) in
 open Std Lean Grind Linarith in
 set_option trace.grind.debug.proof true in -- Context should contain only `f 2` and `One`
 example [CommRing α] [LE α] [LT α] [LawfulOrderLT α] [IsLinearOrder α] [OrderedRing α] (f : Nat → α) :

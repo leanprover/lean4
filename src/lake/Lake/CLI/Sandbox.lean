@@ -45,10 +45,6 @@ public structure Request where
   relManifestFile : FilePath
   lakeEnv : Lake.Env
   policy : Policy := {}
-  /-- Further variables for the command, on top of the inherited ones. -/
-  env : Array (String × String) := #[]
-  /-- Whether to return what the command writes to standard out instead of passing it on. -/
-  captureStdout : Bool := false
 
 /--
 Variables the sandboxed command inherits. Anything else may hold a credential, so this list is
@@ -118,13 +114,12 @@ def sandboxEnv (req : Request) (cache? config? : Option FilePath) :
       env := env.push (name, some (← resolveForbidden forbidden value).toString)
     else
       env := env.push (name, some value)
-  env := env ++ #[
+  return env ++ #[
     ("LAKE_CACHE_DIR", some (cache?.elim "" (·.toString))),
     ("LAKE_CONFIG", some (config?.elim "" (·.toString))),
     -- Without `elan`, a toolchain update ends the command with `restartCode` for `withToolchain`.
     ("ELAN", some "")
   ]
-  return env ++ req.env.map fun (name, value) => (name, some value)
 
 def unavailable (reason : String) : IO α :=
   throw <| .userError s!"{reason}\n\
@@ -177,15 +172,14 @@ The file decides which toolchain `elan` downloads and runs the next time, outsid
 the only change accepted is the one Lake's own update makes, to a newer official release or
 nightly; anything else is undone and fails.
 -/
-def withToolchain (req : Request) (toolchainFile : FilePath) (x : IO (ExitCode × String)) :
-    IO (ExitCode × String) := do
+def withToolchain (req : Request) (toolchainFile : FilePath) (x : IO ExitCode) : IO ExitCode := do
   unless ← toolchainFile.pathExists do
     return ← x
   let old ← IO.FS.readFile toolchainFile
-  let (rc, out) ← x
+  let rc ← x
   let new ← IO.FS.readFile toolchainFile
   if new == old then
-    return (rc, out)
+    return rc
   let oldVer := ToolchainVer.ofString old.trimAscii.copy
   let newVer := ToolchainVer.ofString new.trimAscii.copy
   unless oldVer < newVer && newVer.toString == new.trimAscii.copy do
@@ -193,17 +187,17 @@ def withToolchain (req : Request) (toolchainFile : FilePath) (x : IO (ExitCode �
     throw <| .userError s!"the sandboxed command changed '{toolchainFile}' to something other \
       than a newer release or nightly of Lean; the change was undone"
   unless rc == restartCode do
-    return (rc, out)
+    return rc
   let some elan := req.lakeEnv.elan?
     | IO.eprintln "info: no Elan detected; you will need to manually restart Lake"
-      return (rc, out)
+      return rc
   IO.eprintln "info: restarting Lake via Elan"
   let child ← IO.Process.spawn {
     cmd := elan.elan.toString
     args := #["run", "--install", newVer.toString, "lake"] ++ req.args
     env := req.lakeEnv.noToolchainVars
   }
-  return (← child.wait, "")
+  child.wait
 
 /-- The parts of a sandboxed command that do not depend on its step. -/
 structure Setup where
@@ -245,7 +239,7 @@ Runs `lake` with `args` in the sandbox. A step that `resolves` gets the network,
 the toolchain file; one that `writesProject` gets the project directory except for its `.git`.
 -/
 def Setup.spawn (s : Setup) (req : Request) (args : Array String)
-    (resolves writesProject : Bool) (stdout : IO.Process.Stdio) : IO (ExitCode × String) := do
+    (resolves writesProject : Bool) (stdout : IO.Process.Stdio) : IO ExitCode := do
   let gitDir := s.projectDir / ".git"
   let toolchain := if resolves && (← s.toolchainFile.pathExists) then #[s.toolchainFile] else #[]
   let spec : Check.SandboxArgs := {
@@ -263,17 +257,10 @@ def Setup.spawn (s : Setup) (req : Request) (args : Array String)
     cwd := some s.cwd
   }
   Check.withSandboxInvocation s.sandbox s.envBin.toString s.projectDir spec fun spawnArgs => do
-    if req.captureStdout && stdout matches .inherit then
-      let child ← IO.Process.spawn { spawnArgs with stdout := .piped }
-      let out ← child.stdout.readToEnd
-      return (← child.wait, out)
-    else
-      let child ← IO.Process.spawn { spawnArgs with stdout }
-      return (← child.wait, "")
+    (← IO.Process.spawn { spawnArgs with stdout }).wait
 
 /-- Runs the step `x` that resolves dependencies. -/
-def Setup.resolving (s : Setup) (req : Request) (x : IO (ExitCode × String)) :
-    IO (ExitCode × String) :=
+def Setup.resolving (s : Setup) (req : Request) (x : IO ExitCode) : IO ExitCode :=
   withToolchain req s.toolchainFile <| withManifest s.manifest x
 
 /--
@@ -285,28 +272,21 @@ follows says as well.
 def Setup.resolve (s : Setup) (req : Request) : IO ExitCode := do
   let args := req.loadArgs ++ #["--log-level=error", "resolve-deps"]
   -- Standard out belongs to the command itself.
-  return (← s.resolving req <| s.spawn req args true false .null).1
+  s.resolving req <| s.spawn req args true false .null
 
 /--
-Resolves the dependencies of the workspace of `req` in the sandbox and returns the exit code.
-Fails if there is no usable sandbox.
--/
-public def resolve (req : Request) : IO ExitCode := do
-  (← Setup.ofRequest req).resolve req
-
-/--
-Re-runs the command of `req` under the sandbox and returns its exit code and, if asked for, its
-standard out. Fails if there is no usable sandbox.
+Re-runs the command of `req` under the sandbox and returns its exit code. Fails if there is no
+usable sandbox.
 
 A command that is not the dependency resolution is preceded by one, because fetching dependencies
 needs a network and the command itself gets none.
 -/
-public def run (req : Request) : IO (ExitCode × String) := do
+public def run (req : Request) : IO ExitCode := do
   let s ← Setup.ofRequest req
   let writesProject := req.policy.writesProject
   if req.policy.resolves then
     return ← s.resolving req <| s.spawn req req.args true writesProject .inherit
   let rc ← s.resolve req
   if rc != 0 && !req.policy.toleratesUnresolved then
-    return (rc, "")
+    return rc
   s.spawn req req.args false writesProject .inherit

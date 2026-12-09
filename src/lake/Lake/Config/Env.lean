@@ -286,13 +286,6 @@ Combines the initial path of the environment with that of the Lean installation.
 public def sharedLibPath (env : Env) : SearchPath :=
   env.lean.sharedLibPath ++ env.initSharedLibPath
 
-/--
-Names the workspace directory for a command that runs outside the sandbox after the workspace was
-resolved and its configuration elaborated inside. The configuration must not be elaborated again
-out there.
--/
-public def sandboxResolvedEnvVar : String := "LAKE_SANDBOX_RESOLVED"
-
 /-- Unset toolchain-specific environment variables. -/
 public def noToolchainVars (env : Env) : Array (String × Option String) :=
   #[

@@ -564,43 +564,12 @@ def sandboxRequest? (policy : Sandbox.Policy := {}) : CliM (Option Sandbox.Reque
   }
 
 /--
-Puts `lake exe` and `lake env` into their half that runs inside the sandbox: it loads the workspace
-and builds the executable and, rather than running anything, reports on standard out what the half
-outside needs to do so, as a `RunInfo`.
--/
-def runInfoEnvVar : String := "LAKE_RUN_INFO"
-
-structure RunInfo where
-  /-- The executable that `lake exe` built. -/
-  exe : String := ""
-  /-- The environment of the workspace. -/
-  env : Array (String × Option String)
-  deriving Lean.ToJson, Lean.FromJson
-
-/--
-Runs the half of this command inside the sandbox and returns what it reports, with the environment
-for a program that the half outside runs: the workspace's, with Lake's own settings as they are out
-here, so that a `lake` the program starts sandboxes itself too. Returns `none` if there is no
-sandbox to run in (see `sandboxRequest?`).
--/
-def sandboxedRunInfo? : CliM (Option RunInfo) := do
-  let some req ← sandboxRequest? | return none
-  let (rc, out) ← Sandbox.run {req with env := #[(runInfoEnvVar, "1")], captureStdout := true}
-  exitIfErrorCode rc
-  let info ← match Json.parse out >>= fromJson? (α := RunInfo) with
-    | .ok info => pure info
-    | .error e => error s!"the sandboxed command did not report its result: {e}"
-  let cacheDir := if let some cache := req.lakeEnv.lakeCache? then cache.dir.toString else ""
-  return some {info with
-    env := info.env ++ req.lakeEnv.baseVars.push ("LAKE_CACHE_DIR", some cacheDir)}
-
-/--
 Re-runs this command inside the sandbox and exits with its result, unless it is to run in this
 process (see `sandboxRequest?`).
 -/
 def sandboxed (policy : Sandbox.Policy := {}) : CliM PUnit := do
   if let some req ← sandboxRequest? policy then
-    exit (← Sandbox.run req).1
+    exit (← Sandbox.run req)
 
 /-! ## Commands -/
 
@@ -1112,22 +1081,8 @@ protected def list : CliM PUnit := do
 
 protected nonrec def run : CliM PUnit := do
   processLeadingOptions lakeOption  -- between `lake [script] run` and `<name>`
-  let opts ← getThe LakeOptions
-  let config ← mkLoadConfig opts
-  -- Running a script is the user's decision, so it runs with their access, as does the
-  -- configuration that defines it. Only resolving the workspace and elaborating the
-  -- configuration happen in the sandbox, after which this command starts over outside.
-  let resolved := (← IO.getEnv Env.sandboxResolvedEnvVar) == some config.wsDir.toString
-  unless resolved do
-    if let some req ← sandboxRequest? then
-      exitIfErrorCode (← Sandbox.resolve req)
-      let child ← IO.Process.spawn {
-        cmd := config.lakeEnv.lake.lake.toString
-        args := opts.args.toArray
-        env := config.lakeEnv.baseVars.push (Env.sandboxResolvedEnvVar, some config.wsDir.toString)
-      }
-      exit (← child.wait)
-  let config := if resolved then {config with reconfigure := false, updateDeps := false} else config
+  sandboxed
+  let config ← mkLoadConfig (← getThe LakeOptions)
   let ws ← loadWorkspace config
   if let some spec ← takeArg? then
     let args ← takeArgs
@@ -1520,18 +1475,13 @@ protected def serve : CliM PUnit := do
   noArgsRem do exit <| ← serve config args
 
 protected def env : CliM PUnit := do
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   let env ← do
-    -- Only loading the workspace is contained. Running the command is the user's decision.
-    if let some info ← sandboxedRunInfo? then
-      pure info.env
-    else if (← configFileExists config.configFile) then
+    if (← configFileExists config.configFile) then
       pure (← loadWorkspace config).augmentedEnvVars
     else
       pure config.lakeEnv.vars
-  if (← IO.getEnv runInfoEnvVar).isSome then
-    IO.println (toJson ({ env } : RunInfo)).compress
-    exit 0
   if let some cmd ← takeArg? then
     let child ← IO.Process.spawn {cmd, args := (← takeArgs).toArray, env}
     exit <| ← child.wait
@@ -1541,22 +1491,14 @@ protected def env : CliM PUnit := do
     exit 0
 
 protected def exe : CliM PUnit := do
+  sandboxed
   let exeSpec ← takeArg "executable target"
   let args ← takeArgs
   let opts ← getThe LakeOptions
-  -- Only the build is contained. Running the program is the user's decision, and it is theirs to
-  -- run with the access they have.
-  if let some info ← sandboxedRunInfo? then
-    let child ← IO.Process.spawn { cmd := info.exe, args := args.toArray, env := info.env }
-    exit <| ← child.wait
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
   let exe ← parseExeTargetSpec ws exeSpec
   let exeFile ← ws.runBuild exe.fetch (mkBuildConfig opts)
-  if (← IO.getEnv runInfoEnvVar).isSome then
-    let info : RunInfo := { exe := exeFile.toString, env := ws.augmentedEnvVars }
-    IO.println (toJson info).compress
-    exit 0
   exit <| ← (Lake.env exeFile.toString args.toArray).run <| mkLakeContext ws
 
 protected def samply : CliM PUnit := do

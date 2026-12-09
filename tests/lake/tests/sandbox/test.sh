@@ -2,7 +2,7 @@
 source ../common.sh
 
 # Tests that the commands which load the workspace re-run themselves in the sandbox on request,
-# what they run inside and outside of it, and which grants each of them gets.
+# and which grants each of them gets.
 
 ./clean.sh
 
@@ -70,25 +70,27 @@ export SANDBOX_TEST_SECRET=shown LAKE_CACHE_KEY=secret
 test_out "secret= key= sandbox=1 nosandbox=1 cache=$PROJ/cache-sandbox" test
 test_exp -d cache-sandbox
 
-# `lake exe` only builds in the sandbox. The program runs outside of it, as the caller, and a
-# `lake` that it starts sandboxes itself again.
+# `lake exe` runs the program inside the sandbox as well, like the test driver, and passes on its
+# exit code.
 rm -f "$LOG"
-test_out "secret=shown key=secret sandbox=1 nosandbox= cache=$PROJ/cache" exe hello
+test_out "secret= key= sandbox=1 nosandbox=1 cache=$PROJ/cache-sandbox" exe hello
 test_status 4 exe hello arg
 linux_exe_grants() {
   runs_of "exe hello"
+  test_exp "$(wc -l < runs.log)" = 1
   no_match_text "--share-net" runs.log
-  match_text "--setenv LAKE_RUN_INFO" runs.log
+  match_text "--tmpfs /home" runs.log
 }
 on_linux linux_exe_grants
 
-# So does the command of `lake env`, also where the sandbox was asked for by option.
-test_out "shown" env printenv SANDBOX_TEST_SECRET
+# So does the command of `lake env`, also where the sandbox was asked for by option. Without a
+# command, it prints the environment inside the sandbox.
+test_status 1 env printenv SANDBOX_TEST_SECRET
 test_status 3 env sh -c 'exit 3'
-(unset LAKE_SANDBOX; test_out "1" --sandbox env printenv LAKE_SANDBOX)
-test_fails env printenv LAKE_INADVISABLY_NO_SANDBOX
+(unset LAKE_SANDBOX; test_out "1" --sandbox env printenv LAKE_INADVISABLY_NO_SANDBOX)
+test_out "LAKE_CACHE_DIR=$PROJ/cache-sandbox" env
 
-# A script runs outside the sandbox as well, on a configuration that was elaborated inside.
+# A script runs inside the sandbox too, and so does the configuration that defines it.
 mkdir script
 cat > script/lakefile.lean <<'EOF'
 import Lake
@@ -98,16 +100,17 @@ package scripts
 
 script greet do
   IO.println s!"secret={(← IO.getEnv "SANDBOX_TEST_SECRET").getD ""} \
-    sandbox={(← IO.getEnv "LAKE_SANDBOX").getD ""}"
+    nosandbox={(← IO.getEnv "LAKE_INADVISABLY_NO_SANDBOX").getD ""}"
   return 0
 EOF
 rm -f "$LOG"
-(cd script && unset LAKE_SANDBOX && test_out "secret=shown sandbox=1" --sandbox run greet)
+(cd script && unset LAKE_SANDBOX && test_out "secret= nosandbox=1" --sandbox run greet)
 linux_run_grants() {
   runs_of "resolve-deps"
   match_text "--share-net" runs.log
   runs_of "run greet"
-  test_exp ! -s runs.log
+  test_exp "$(wc -l < runs.log)" = 1
+  no_match_text "--share-net" runs.log
 }
 on_linux linux_run_grants
 unset SANDBOX_TEST_SECRET LAKE_CACHE_KEY

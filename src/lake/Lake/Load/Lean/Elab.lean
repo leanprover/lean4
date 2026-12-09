@@ -231,9 +231,6 @@ public def importConfigFile (cfg : LoadConfig) : LogIO Environment := do
         "another process may already be reconfiguring the package"
   let configHash ← computeTextFileHash cfg.configFile
   let elabConfig h (lakeOpts : NameMap String) : LogIO Environment := id do
-    if (← IO.getEnv Env.sandboxResolvedEnvVar) == some cfg.wsDir.toString then
-      error s!"{cfg.configFile}: the configuration is out of date, and this command only \
-        elaborates it inside the sandbox"
     /-
     Remark:
     We write the trace before elaborating the configuration file

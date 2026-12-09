@@ -164,12 +164,8 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
         mkLambdaFVars #[f] body'.headBeta
     -- The monotonicity proof is abstracted below with its exact type `monotone F`, because the
     -- kernel's check of `fix F h` against a normalized `monotone F'` can unfold every matcher in `F`
-    -- (#17078). So the nested proofs in `F` are abstracted first, as `addNonRec` would do.
-    let abstractProofs := !preDefs[0]!.kind.isTheorem && !preDefs[0]!.kind.isExample
-    let Fs ← if abstractProofs then
-      withDeclNameForAuxNaming preDefs[0]!.declName <| Fs.mapM (Meta.abstractNestedProofs ·)
-    else
-      pure Fs
+    -- (#17078). So the nested proofs in `F` are abstracted first.
+    let Fs ← withDeclNameForAuxNaming preDefs[0]!.declName <| Fs.mapM (Meta.abstractNestedProofs ·)
 
     -- Construct and solve monotonicity goals for each function separately
     -- This way we preserve the user's parameter names as much as possible
@@ -198,7 +194,7 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
     -- The `RecAppSyntax` markers are only needed for the monotonicity error messages above
     let hmono ← eraseRecAppSyntaxExpr hmono
     let hmonoType ← eraseRecAppSyntaxExpr hmonoType
-    let hmono ← if abstractProofs && !hmono.hasSorry then
+    let hmono ← if !hmono.hasSorry then
       withDeclNameForAuxNaming preDefs[0]!.declName <|
         mkAuxTheorem hmonoType hmono (zetaDelta := true)
     else

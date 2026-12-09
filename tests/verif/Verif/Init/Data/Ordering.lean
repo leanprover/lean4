@@ -54,7 +54,6 @@ theorem Ordering.transRotate_eq_middle_iff : TransRotate a eq b ↔ a = b.swap :
 @[simp]
 theorem Ordering.transRotate_eq_right_iff : TransRotate a b eq ↔ a = b.swap := by decide +revert
 
-@[simp]
 theorem Ordering.TransRotate.isGE_right_of_isLE (h : TransRotate a b c) (ha : a.isLE) (hb : b.isLE)
     : c.isGE := by
   decide +revert

@@ -43,13 +43,7 @@ def dueForRedesign : Array Lean.Name := #[
 Types from `Init` and `Std` that are implementation details and should live in a `Lean` or
 `Internal` namespace.
 -/
-def shouldBeRenamed : Array Lean.Name := #[
-  -- UTF-8 decoding
-  ``ByteArray.utf8DecodeChar?.FirstByte,
-  -- bitblasting of `BitVec` division
-  ``BitVec.DivModState, ``BitVec.DivModArgs, ``BitVec.DivModState.Lawful,
-  ``BitVec.DivModState.Poised,
-]
+def shouldBeRenamed : Array Lean.Name := #[]
 
 /-- A list of types that do not need to be covered by a section. -/
 structure ExceptionList where

@@ -25,8 +25,8 @@ def formatArray {α : Type} [ToFormat α] (args : Array α) : Format :=
 
 private def formatLitVal : LitVal → Format
   | LitVal.num v => format v
-  | LitVal.str v => format (repr v)
-  | LitVal.byteArray v => format (repr v)
+  | LitVal.str v => repr v
+  | LitVal.byteArray v => repr v
 
 instance : ToFormat LitVal := ⟨private_decl% formatLitVal⟩
 

@@ -190,3 +190,10 @@ open Lean in
 /-- info: b"\x00\x01" -/
 #guard_msgs in
 #eval show MetaM Unit from do logInfo m!"{toExpr (ByteArray.mk #[0, 1])}"
+
+/-! `Quote ByteArray` produces byte string literals -/
+
+open Lean in
+/-- info: b"a\x00\"" -/
+#guard_msgs in
+#eval show MetaM Unit from do logInfo m!"{(quote (b"a\x00\"" : ByteArray) : Term)}"

@@ -1,6 +1,7 @@
 module
 
 public import Verif.Lean.NameLemmas
+public import Lean.PrivateName
 import all Lean.PrivateName
 
 public section

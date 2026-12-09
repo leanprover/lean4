@@ -85,37 +85,50 @@ OUTPUT OPTIONS:
                         (same as --fail-level=warning)
 
 SANDBOX:
-  Loading a package configuration, building a package and running its scripts
-  all may execute code from the package and its dependencies. With `--sandbox`
-  or `LAKE_SANDBOX=1`, every command that loads the package configuration
-  therefore runs in a sandbox: `bwrap` (bubblewrap) on Linux and Seatbelt on
-  macOS. In it, the home and temporary directories are hidden, only `.lake`
-  and a Lake cache of the sandbox's own are writable, and only Lean's, Lake's
-  and a few common environment variables are kept.
+  The built-in Lake sandbox can be enabled by either passing `--sandbox`
+  or by setting the environment variable `LAKE_SANDBOX=1`. When enabled the
+  sandbox will isolate Lake commands from most of the system and use a separate
+  local cache if one is configured. Crucially, two Lake commands running in the
+  sandbox in different projects may still influence each other if a local Lake
+  cache is being used. The Lake cache used by the sandbox is however isolated
+  from the one used by the non-sandboxed commands. Furthermore, executing an
+  unsandboxed Lake command in a package that previously executed a sandboxed
+  one is not secure. Using the sandbox requires having `bwrap` (bubblewrap)
+  installed on Linux and nothing additional on MacOS. The is sandbox
+  not supported on Windows.
 
-  Such a command first resolves dependencies. Only that step and
-  `lake update` have a network, a writable manifest and a writable
-  `lean-toolchain`, which they can only change to a newer release or nightly.
-  `lake shake --fix`, `lake lint --record-exceptions` and
-  `lake translate-config` can write to the whole package directory except for
-  `.git`.
+  The precise guarantees of the sandbox depend on the commands being run
+  as some commands require more access to the system to be sensible.
 
-  `lake exe`, `lake env` and `lake run` run the program, the command and the
-  script outside the sandbox, with `LAKE_SANDBOX=1` set for what these start.
-  Building the program and loading the configuration stay inside; `lake run`
-  also evaluates the loaded configuration outside.
+  The commands for building a package (`lake build`), executing its binaries
+  (`lake exe`), running its tests (`lake test`), running the linter
+  (`lake lint`) running a command in its lake environment (`lake env`),
+  and running its scripts (`lake script`, `lake run`):
+  - generally have read-only access to the entire file system
+  - do not see the home directories, `/run`, `/var`, and `/tmp`
+  - may write to `.lake` and the cache of the sandbox if configured
+  - may run a dependency resolution step that is additionally able to edit
+    `lean-toolchain`, `lake-manifest.json` and has network access. Note that
+    this step can evaluate arbitrary code inside of `lakefile.lean` and
+    potential dependencies with network access. The remaining part of the
+    command does not have network access.
+  Additionally, only Lean's, Lake's and a few common environment variables are
+  kept.
 
-  A sandboxed package cannot keep build outputs outside of `.lake`, depend on
-  a path outside of its directory, or download build caches outside of
-  dependency resolution.
+  Updating dependencies (`lake update`) or running `lake build --update` has the
+  same access as the dependency resolution step in a sandboxed build.
 
-  `--inadvisably-no-sandbox` and `LAKE_INADVISABLY_NO_SANDBOX=1` disable the
-  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`. The
-  sandbox cannot yet be combined with `-d` or `-f`.
+  Commands that are expected to interact with the package source, such as
+  `lake lint --record-exceptions`, `lake shake --fix`, and
+  `lake translate-config` additionally get write access to the entire package
+  directory except `.git`.
 
   `lake new`, `lake init`, `lake cache`, `lake upload` and `lake samply` are
   not sandboxed. `lake check` and `lake comparator` have a sandbox of their
   own, which the environment cannot turn off.
+
+  `--inadvisably-no-sandbox` and `LAKE_INADVISABLY_NO_SANDBOX=1` disable the
+  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`.
 
 See `lake help <command>` for more information on a specific command."
 

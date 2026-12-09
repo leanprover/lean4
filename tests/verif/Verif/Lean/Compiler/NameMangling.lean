@@ -3,10 +3,8 @@ module
 public import Lean.Compiler.NameMangling
 public import Verif.Lean.NameLemmas
 import all Lean.Compiler.NameMangling
-import all Init.Data.String.Basic
 import Init.Data.String.Lemmas
 import all Init.Data.Repr
-import all Init.Data.Nat.Basic
 
 attribute [-simp] String.reduceSingleton String.reducePush
 
@@ -238,9 +236,13 @@ theorem String.pushn_one : String.pushn s c 1 = s.push c := by
 theorem String.pushn_succ : String.pushn s c (n + 1) = (s.pushn c n).push c := by
   simp [pushn_eq_iterate_push, Nat.iterate]
 
+@[simp]
+theorem String.toList_pushn (s : String) (c : Char) (n : Nat)
+    : (s.pushn c n).toList = s.toList ++ List.replicate n c := by
+  induction n <;> simp_all [String.pushn_succ, List.replicate_succ']
+
 theorem String.pushn_succ' : String.pushn s c (n + 1) = (s.push c).pushn c n := by
-  rw [String.pushn_eq_iterate_push, Nat.iterate_eq_iterateTR, Nat.iterateTR, Nat.iterateTR.loop]
-  rw [String.pushn_eq_iterate_push, Nat.iterate_eq_iterateTR, Nat.iterateTR]
+  simp [← String.toList_inj, List.replicate_succ]
 
 @[simp]
 theorem String.pushn_eq_empty : String.pushn s c n = "" ↔ s = "" ∧ n = 0 := by
@@ -258,11 +260,6 @@ theorem String.singleton_eq_push_iff {s : String} {a b : Char}
 theorem String.push_eq_singleton_iff {s : String} {a b : Char}
     : s.push a = singleton b ↔ s = "" ∧ a = b := by
   simpa using String.push_inj (t := "")
-
-@[simp]
-theorem String.toList_pushn (s : String) (c : Char) (n : Nat)
-    : (s.pushn c n).toList = s.toList ++ List.replicate n c := by
-  induction n <;> simp_all [String.pushn_succ, List.replicate_succ']
 
 theorem String.append_eq_pushn_empty_iff
     : s ++ t = pushn "" c n ↔ ∃ i j, i + j = n ∧ s = pushn "" c i ∧ t = pushn "" c j := by
@@ -299,7 +296,7 @@ def adigit (n : Fin 10) : Char :=
 theorem isDigit_adigit (i : Fin 10) : (adigit i).isDigit := by decide +revert
 
 @[simp]
-theorem isDigit_ne_u (i : Fin 10) : adigit i ≠ '_' := by decide +revert
+theorem adigit_ne_u (i : Fin 10) : adigit i ≠ '_' := by decide +revert
 
 @[simp]
 theorem val_adigit (i : Fin 10)
@@ -332,52 +329,23 @@ theorem digitsToNat_concat {l : List (Fin 10)} (i : Fin 10)
 
 def IsDigits (l : List (Fin 10)) : Prop := l ≠ [] ∧ (l.head? = some 0 → l = [0])
 
-theorem Nat.toDigitsCore_normalize (base fuel val : Nat) (acc : List Char)
-    : Nat.toDigitsCore base fuel val acc = Nat.toDigitsCore base fuel val [] ++ acc := by
-  induction fuel generalizing val acc
-  · rfl
-  · rename_i ih
-    simp only [toDigitsCore]
-    conv => lhs; rw [ih]
-    conv => rhs; rw [ih]
-    simp [apply_ite (· ++ acc)]
-
-theorem Nat.exists_toDigitsCore_eq (h : val < fuel)
-    : ∃ l,
-      IsDigits l ∧ digitsToString l = String.ofList (Nat.toDigitsCore 10 fuel val [])
-        ∧ digitsToNat l 0 = val := by
-  induction fuel generalizing val with
-  | zero => nomatch h
-  | succ k ih =>
-    rw [Nat.toDigitsCore]
-    dsimp only
-    split
-    · rename_i h'
-      simp only [Nat.div_eq_zero_iff, reduceCtorEq, false_or] at h'
-      refine ⟨[Fin.mk val h'], ?_⟩
-      simp only [digitsToString, String.append_empty, ← String.toList_inj, String.toList_singleton,
-        String.toList_ofList, List.cons.injEq, and_true]
-      refine ⟨?_, ?_, ?_⟩
-      · simp [IsDigits]
-      · clear h; decide +revert
-      · simp [digitsToNat]
-    · rename_i h'
-      simp only [Nat.div_eq_zero_iff, reduceCtorEq, false_or, Nat.not_lt] at h'
-      rw [Nat.lt_add_one_iff] at h
-      specialize ih (Nat.lt_of_lt_of_le
-        (Nat.div_lt_self (k := 10) (Nat.zero_lt_of_lt h') (by decide)) h)
-      obtain ⟨l, ⟨hd₁, hd₂⟩, hl₁, hl₂⟩ := ih
-      refine ⟨l ++ [Fin.ofNat 10 val], ?_, ?_⟩
-      · obtain ⟨a, b, rfl⟩ := List.ne_nil_iff_exists_cons.mp hd₁
-        grind [IsDigits, digitsToNat]
-      · rw [toDigitsCore_normalize]
-        simp [digitsToString_concat, Fin.val_ofNat, digitsToNat_concat, ← hl₁, hl₂,
-          Nat.div_add_mod']
-
 theorem Nat.exists_repr_eq (n : Nat)
     : ∃ l, IsDigits l ∧ digitsToString l = n.repr ∧ digitsToNat l 0 = n := by
-  rw [Nat.repr, toDigits]
-  exact Nat.exists_toDigitsCore_eq n.lt_add_one
+  induction n using Nat.strongRecOn with | ind n ih
+  by_cases hn : n < 10
+  · exists [⟨n, hn⟩]
+    simp [IsDigits, digitsToString, Nat.repr_of_lt hn, Nat.toNat_digitChar_of_lt_ten hn, adigit, ← Char.toNat_inj, digitsToNat,
+      Nat.add_comm]
+    omega
+  · rw [Nat.not_lt] at hn
+    obtain ⟨l, ⟨hl, hl'⟩, hstr, hnat⟩ := ih (n / 10) (by omega)
+    exists l ++ [⟨n % 10, Nat.mod_lt n (by decide)⟩]
+    refine ⟨?_, ?_⟩
+    · let fst :: l := l
+      suffices fst ≠ 0 by simpa [IsDigits]
+      intro rfl
+      simp_all [digitsToNat]; omega
+    · simp [Nat.repr_of_ge hn, ← hstr, digitsToString_concat, digitsToNat_concat, hnat, Nat.div_add_mod']
 
 namespace Lean.Name
 
@@ -399,16 +367,6 @@ theorem mangleAux_eq_empty : mangleAux nm = "" ↔ nm = .anonymous := by
   · split <;> simp
   · simp
   · simp
-
--- "n +-+ n'.reverse"
-def extendRev (n n' : Name) : Name :=
-  match n' with
-  | .anonymous => n
-  | .str n' s => (n.str s).extendRev n'
-  | .num n' i => (n.num i).extendRev n'
-
-attribute [simp] Name.appendCore.eq_1 Name.appendCore.eq_2 Name.appendCore.eq_3
-attribute [simp] extendRev.eq_1 extendRev.eq_2 extendRev.eq_3
 
 local infixl:65 " +-+ " => Name.appendCore
 
@@ -442,17 +400,17 @@ theorem prependStr_prependStr (n : Name)
 theorem demangleAux_cast
     {s t : String} (h : s = t) {p : s.Pos} {res : Name} {acc : String} {ucount : Nat}
     : demangleAux t (p.cast h) res acc ucount = demangleAux s p res acc ucount := by
-  cases h; rfl
+  cases h; simp
 
 @[simp]
 theorem demangleAux_nameStart_cast {s t : String} (h : s = t) {p : s.Pos} {res : Name}
     : demangleAux.nameStart t (p.cast h) res = demangleAux.nameStart s p res := by
-  cases h; rfl
+  cases h; simp
 
 @[simp]
 theorem demangleAux_decodeNum_cast {s t : String} (h : s = t) {p : s.Pos} {res : Name} {n : Nat}
     : demangleAux.decodeNum t (p.cast h) res n = demangleAux.decodeNum s p res n := by
-  cases h; rfl
+  cases h; simp
 
 def tailUnderscore (s : String) : Bool := ∃ h, (s.endPos.prev h).get (by simp) = '_'
 
@@ -631,28 +589,9 @@ theorem checkDisambiguation_pushHex__U
   rw [checkDisambiguation_singleton_append hp, checkDisambiguation_pushHex_U hp.next]
 
 theorem _root_.Nat.repr_ne_pushn : Nat.repr n ≠ String.pushn "" '_' k := by
-  rw [Nat.repr, ne_eq, ← String.toList_inj]
-  simp only [String.toList_ofList, String.toList_pushn, String.toList_empty, List.nil_append]
-  rw [Nat.toDigits, Nat.toDigitsCore]
-  dsimp only
-  split
-  · generalize hi : n % 10 = i
-    have : i < 10 := hi ▸ Nat.mod_lt _ (by decide)
-    simp only [List.eq_replicate_iff, List.length_cons, List.length_nil, Nat.zero_add,
-      List.mem_cons, List.not_mem_nil, or_false, forall_eq, not_and]
-    intro
-    clear hi
-    decide +revert
-  · rw [Nat.toDigitsCore_normalize]
-    simp only [List.append_eq_replicate_iff, List.length_cons, List.length_nil, Nat.zero_add,
-      List.replicate_one, List.cons.injEq, and_true, not_and]
-    intro
-    intro
-    generalize hi : n % 10 = i
-    have : i < 10 := hi ▸ Nat.mod_lt _ (by decide)
-    clear hi
-    revert i
-    decide
+  obtain ⟨l, hl, hrepr, hn⟩ := Nat.exists_repr_eq n
+  rw [← hrepr]; clear hrepr
+  cases k <;> cases l <;> simp_all [digitsToString, IsDigits, String.pushn_empty_succ]
 
 @[simp]
 theorem charMangle_append_eq_uu_append_iff

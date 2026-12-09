@@ -15,6 +15,7 @@ public import Lean.Language.Util
 public import Lean.Language.Lean.Types
 public import Lean.Language.Lean.Util
 public import Lean.Elab.Import
+import Lean.Server.References
 
 public section
 
@@ -647,6 +648,7 @@ where
       let finishedPromise ← IO.Promise.new
       let reportPromise ← IO.Promise.new
       let minimalSnapshots := internal.cmdlineSnapshots.get cmdState.scopes.head!.opts
+      let ileanRefs := minimalSnapshots && internal.cmdlineIleanRefs.get cmdState.scopes.head!.opts
       let (stx', parserState') := if minimalSnapshots && !Parser.isTerminalCommand stx then
         (default, default)
       else
@@ -709,9 +711,15 @@ where
               pos      := ctx.fileMap.toPosition beginPos
               data     := data
             }
+        -- Under `cmdlineSnapshots`, the info tree is used only for the `.ilean` file, so we store
+        -- just its references to let the tree be freed.
         finishedPromise.resolve {
           diagnostics := (← Snapshot.Diagnostics.ofMessageLog msgLog)
-          infoTree? := infoTree
+          infoTree? := if minimalSnapshots then none else infoTree
+          ileanRefs? := if ileanRefs then
+            some (Server.findDetachedRefs ctx.fileMap #[infoTree])
+          else
+            none
         }
 
       -- report traces when *all* tasks are finished

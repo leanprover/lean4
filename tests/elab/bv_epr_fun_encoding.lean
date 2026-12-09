@@ -12,7 +12,49 @@ The universe of `β` consists of `c` and the applications of `f` to the universe
 encoded as an application of the `BitVec` function and is bounded by the size of its universe.
 -/
 
-#guard_msgs (drop error) in
+/--
+error: unsolved goals
+α β γ : Type
+a b : α
+c : β
+d : γ
+f : α → β
+g : α → β → γ
+P : γ → Prop
+h✝ : ¬P (g a (f b))
+h :
+  (!Std.Tactic.BVDecide.EPR.BitVec.toBvPredProp₁
+        ([d].append (List.flatMap (fun x => List.map (g x) ([c].append (List.map f [b]))) [a])) d P
+        (Std.Tactic.BVDecide.EPR.BitVec.toBvFun₂ [a] a ([c].append (List.map f [b])) c
+          ([d].append (List.flatMap (fun x => List.map (g x) ([c].append (List.map f [b]))) [a])) g
+          (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [a] a)
+          (Std.Tactic.BVDecide.EPR.BitVec.toBvFun₁ [b] b ([c].append (List.map f [b])) f
+            (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [b] b)))) =
+    true
+a✝⁵ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [a] a == 0#1) = true
+a✝⁴ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [b] b == 0#1) = true
+a✝³ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux ([c].append (List.map f [b])) c).ult 2#2 = true
+a✝² :
+  (!Std.Tactic.BVDecide.EPR.BitVec.toBvAux
+          ([d].append (List.flatMap (fun x => List.map (g x) ([c].append (List.map f [b]))) [a])) d ==
+        3#2) =
+    true
+a✝¹ :
+  (Std.Tactic.BVDecide.EPR.BitVec.toBvFun₁ [b] b ([c].append (List.map f [b])) f
+          (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [b] b)).ult
+      2#2 =
+    true
+a✝ :
+  (!Std.Tactic.BVDecide.EPR.BitVec.toBvFun₂ [a] a ([c].append (List.map f [b])) c
+          ([d].append (List.flatMap (fun x => List.map (g x) ([c].append (List.map f [b]))) [a])) g
+          (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [a] a)
+          (Std.Tactic.BVDecide.EPR.BitVec.toBvFun₁ [b] b ([c].append (List.map f [b])) f
+            (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [b] b)) ==
+        3#2) =
+    true
+⊢ False
+-/
+#guard_msgs in
 example (α β γ : Type) (a b : α) (c : β) (d : γ) (f : α → β) (g : α → β → γ) (P : γ → Prop)
     (h : ¬P (g a (f b))) : False := by
   bv_normalize +epr (eprSymBreak := .off)

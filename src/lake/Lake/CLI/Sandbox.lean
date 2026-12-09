@@ -50,11 +50,16 @@ public structure Request where
   /-- Whether to return what the command writes to standard out instead of passing it on. -/
   captureStdout : Bool := false
 
-/-- Variables the sandboxed command inherits. Anything else may hold a credential. -/
+/--
+Variables the sandboxed command inherits. Anything else may hold a credential, so this list is
+exhaustive rather than a pattern.
+-/
 def inheritedVars : Array String := #[
-  "PATH", "TERM", "COLORTERM", "NO_COLOR", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "TZ", "USER",
-  "LOGNAME", "SHELL",
+  "PATH", "TERM", "COLORTERM", "NO_COLOR", "TZ", "USER", "LOGNAME", "SHELL",
+  "LANG", "LANGUAGE", "LC_ALL", "LC_COLLATE", "LC_CTYPE", "LC_MESSAGES", "LC_MONETARY",
+  "LC_NUMERIC", "LC_TIME",
   "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "LIBRARY_PATH", "CPATH", "C_INCLUDE_PATH", "CC", "CXX",
+  "NIX_LD", "NIX_LD_LIBRARY_PATH", "NIX_SSL_CERT_FILE",
   "SSL_CERT_FILE", "SSL_CERT_DIR", "CURL_CA_BUNDLE", "GIT_SSL_CAINFO",
   "http_proxy", "https_proxy", "no_proxy", "all_proxy",
   "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY",
@@ -67,28 +72,9 @@ def inheritedVars : Array String := #[
   "ELAN_HOME", "ELAN_TOOLCHAIN"
 ]
 
-/-- Prefixes of further variables the sandboxed command inherits. -/
-def inheritedPrefixes : Array String := #["LEAN_", "LAKE_", "ELAN_", "LC_", "NIX_"]
-
-/-- Variables withheld although `inheritedPrefixes` covers them. -/
-def withheldVars : Array String :=
-  #["LAKE_CACHE_KEY", "LAKE_CACHE_SESSION_TOKEN", Env.sandboxResolvedEnvVar]
-
-/--
-The variables of this process's environment that the sandboxed command inherits. Lean cannot list
-the environment, so `envBin` lists it.
--/
-def inheritedEnv (envBin : FilePath) : IO (Array (String × String)) := do
-  let out ← IO.Process.output { cmd := envBin.toString, args := #["-0"], stdin := .null }
-  if out.exitCode != 0 then
-    throw <| .userError s!"`{envBin} -0` failed: {out.stderr.trimAscii}"
-  let mut env := #[]
-  for entry in out.stdout.split (· == '\x00') do
-    if let name :: value := entry.toString.split '=' |>.toStringList then
-      if (inheritedVars.contains name || inheritedPrefixes.any (name.startsWith ·)) &&
-          !withheldVars.contains name then
-        env := env.push (name, "=".intercalate value)
-  return env
+/-- The variables of this process's environment that the sandboxed command inherits. -/
+def inheritedEnv : IO (Array (String × String)) :=
+  inheritedVars.filterMapM fun name => return (← IO.getEnv name).map (name, ·)
 
 def isUnder (root path : FilePath) : Bool :=
   path == root || path.toString.startsWith (root.toString ++ "/")
@@ -118,11 +104,11 @@ def sandboxCache? (lakeEnv : Lake.Env) : IO (Option FilePath) := do
     return none
 
 /-- The environment of the sandboxed command. -/
-def sandboxEnv (req : Request) (envBin : FilePath) (cache? config? : Option FilePath) :
+def sandboxEnv (req : Request) (cache? config? : Option FilePath) :
     IO (Array (String × Option String)) := do
   let forbidden ← Check.forbiddenPaths
   let mut env := #[]
-  for (name, value) in ← inheritedEnv envBin do
+  for (name, value) in ← inheritedEnv do
     if name == "PATH" then
       -- `lean` and `lake` must not resolve to an `elan` proxy under the hidden home directory.
       let binDirs := [req.lakeEnv.lake.binDir, req.lakeEnv.lean.binDir]
@@ -247,7 +233,7 @@ def Setup.ofRequest (req : Request) : IO Setup := do
     manifest := projectDir / req.relManifestFile
     toolchainFile := projectDir / toolchainFileName
     cwd := ← IO.currentDir
-    env := ← sandboxEnv req envBin cache? config?
+    env := ← sandboxEnv req cache? config?
     readablePaths :=
       (#[projectDir, req.lakeEnv.lean.sysroot, req.lakeEnv.lake.home] ++ config?.toArray)
         |>.toList.eraseDups.toArray

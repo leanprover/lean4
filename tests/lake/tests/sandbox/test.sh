@@ -145,14 +145,16 @@ import Lake
 open Lake DSL
 
 #eval show IO Unit from do
-  IO.FS.writeFile "lean-toolchain" ((← IO.getEnv "LEAN_SANDBOX_TEST_TOOLCHAIN").getD "")
+  IO.FS.writeFile "lean-toolchain" (← IO.FS.readFile "new-toolchain")
 
 package tc
 EOF
 (cd toolchain &&
-  LEAN_SANDBOX_TEST_TOOLCHAIN=evil/lean4:v9.0.0 test_status_out 1 "the change was undone" update &&
+  echo 'evil/lean4:v9.0.0' > new-toolchain &&
+  test_status_out 1 "the change was undone" update &&
   test_cmd_out "leanprover/lean4:v4.0.0" cat lean-toolchain &&
-  LEAN_SANDBOX_TEST_TOOLCHAIN=leanprover/lean4:v4.1.0 test_run update -R &&
+  echo 'leanprover/lean4:v4.1.0' > new-toolchain &&
+  test_run update -R &&
   test_cmd_out "leanprover/lean4:v4.1.0" cat lean-toolchain)
 
 # Leading options reach the resolution too.

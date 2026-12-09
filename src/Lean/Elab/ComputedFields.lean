@@ -8,6 +8,8 @@ module
 prelude
 public import Lean.Meta.Constructions.CasesOn
 public import Lean.Compiler.ImplementedByAttr
+import Lean.Compiler.Specialize
+import Lean.Compiler.LCNF.ToImpureType
 public import Lean.Elab.PreDefinition.WF.Eqns
 import Lean.Compiler.ExternAttr
 
@@ -68,8 +70,9 @@ builtin_initialize computedFieldAttr : TagAttribute ←
 def mkUnsafeCastTo (expectedType : Expr) (e : Expr) : MetaM Expr :=
   mkAppOptM ``unsafeCast #[none, expectedType, e]
 
+/-- Must agree with the IR type of the inductive, which only considers runtime relevant fields. -/
 def isScalarField (ctor : Name) : CoreM Bool :=
-  return (← getConstInfoCtor ctor).numFields == 0 -- TODO
+  return !(← Compiler.LCNF.ctorHasRelevantField (← getConstInfoCtor ctor))
 
 structure Context extends InductiveVal where
   lparams : List Level
@@ -96,7 +99,13 @@ def getComputedFieldValue (computedField : Name) (ctorTerm : Expr) : MetaM Expr 
   throwError "computed field {computedField} does not reduce for constructor {ctorName}"
 
 def validateComputedFields : M Unit := do
-  let {compFieldVars, indices, val ..} ← read
+  let {compFields, compFieldVars, indices, val ..} ← read
+  -- These would expose the implementation before `cases` on the inductive is lowered to `_impl`.
+  for cfn in compFields do
+    if Compiler.hasMacroInlineAttribute (← getEnv) cfn then
+      throwError "computed field `{.ofConstName cfn}` must not be tagged with `@[macro_inline]`"
+    if Compiler.hasSpecializeAttribute (← getEnv) cfn then
+      throwError "computed field `{.ofConstName cfn}` must not be tagged with `@[specialize]`"
   for cf in compFieldVars do
     let ty ← inferType cf
     if ty.containsFVar val.fvarId! then
@@ -242,10 +251,8 @@ def setComputedFields (computedFields : Array (Name × Array Name)) : MetaM Unit
         logError m!"'{computedFieldName}' must be tagged with @[computed_field]"
     mkComputedFieldOverrides indName computedFieldNames
 
-  -- Once all the implemented_by infrastructure is set up, compile everything.
-  compileDecls <| computedFields.map fun (indName, _) =>
+  let casesOnOverrides := computedFields.map fun (indName, _) =>
     mkCasesOnName indName ++ `_override
-
   let mut toCompile := #[]
   for (declName, computedFields) in computedFields do
     let ind ← getConstInfoInduct declName
@@ -254,4 +261,11 @@ def setComputedFields (computedFields : Array (Name × Array Name)) : MetaM Unit
     for fieldName in computedFields do
       unless isExtern (← getEnv) fieldName do
         toCompile := toCompile.push <| fieldName ++ `_override
+
+  -- It's not safe to specialize computed fields at the moment (#16925).
+  for declName in casesOnOverrides ++ toCompile do
+    Compiler.nospecializeAttr.setTag declName
+
+  -- Once all the implemented_by infrastructure is set up, compile everything.
+  compileDecls casesOnOverrides
   compileDecls toCompile

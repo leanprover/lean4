@@ -865,20 +865,19 @@ open Lean Lean.ImportedConsts Lean.ImportedTree ConstTrieSpec
 
 variable {α σ : Type} {cands : Array (Nat × ConstTrie α)}
 
-abbrev Elem (cands : Array (Nat × ConstTrie α)) :=
-  UInt64 × Nat × {c : ConstTrie α // IsCandChild cands c}
+abbrev Elem (cands : Array (Nat × ConstTrie α)) := SortElem cands
 
-def pr (x : Elem cands) : Nat × ConstTrie α := (x.2.1, x.2.2.1)
+def pr (x : Elem cands) : Nat × ConstTrie α := (x.idx, x.c.1)
 
 /-- The children of the candidates with their module indices, in candidate order. -/
 def flatPairs (cands : Array (Nat × ConstTrie α)) : List (Nat × ConstTrie α) :=
   cands.toList.flatMap fun p => p.2.children.toList.map fun c => (p.1, c)
 
 def ltE (a b : Elem cands) : Bool :=
-  decide (a.1 < b.1) || a.1 == b.1 && decide (a.2.1 < b.2.1)
+  decide (a.1 < b.1) || a.1 == b.1 && decide (a.idx < b.idx)
 
 theorem ltE_iff {a b : Elem cands} :
-    ltE a b = true ↔ a.1.toNat < b.1.toNat ∨ (a.1.toNat = b.1.toNat ∧ a.2.1 < b.2.1) := by
+    ltE a b = true ↔ a.1.toNat < b.1.toNat ∨ (a.1.toNat = b.1.toNat ∧ a.idx < b.idx) := by
   simp only [ltE, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq,
     UInt64.lt_iff_toNat_lt, ← UInt64.toNat_inj]
 
@@ -921,7 +920,7 @@ theorem gather_fst (sorted : Array (Elem cands)) (h₀ : UInt64) (idx : Nat)
       if h : idx < sorted.size then
         if sorted[idx].1 == h₀ then
           (foldChildGroups.gather cands sorted h₀ (idx + 1) (ins groups (pr sorted[idx]))
-            (groupsOk_ins hg _ sorted[idx].2.2.2)).1
+            (groupsOk_ins hg _ sorted[idx].c.2)).1
         else (groups, idx)
       else (groups, idx) := by
   rw [foldChildGroups.gather.eq_def]
@@ -1072,7 +1071,7 @@ theorem forall_mem_append_singleton {R : List β} {x : β} {P : β → Prop} (hR
   List.forall_mem_append.2 ⟨hR, List.forall_mem_singleton.2 hx⟩
 
 theorem gather_spec (sorted : Array (Elem cands)) (h₀ : UInt64)
-    (hS1 : ∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].2.2.1.key.hash)
+    (hS1 : ∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].c.1.key.hash)
     (hkeys : ∀ a ∈ sorted.toList.map pr, ∀ b ∈ sorted.toList.map pr,
       lastPartEq a.2.key b.2.key = true ↔ a.2.key = b.2.key)
     (idx : Nat) (groups : Array (Array (Nat × ConstTrie α))) (hg : GroupsOk cands groups)
@@ -1097,7 +1096,7 @@ theorem gather_spec (sorted : Array (Elem cands)) (h₀ : UInt64)
       have hxh : (pr sorted[idx]).2.key.hash = h₀ := by
         simp only [pr]; rw [← hS1 idx h]; simpa using hh
       obtain ⟨M, h1, h2, h3, h4, h5, h6⟩ := gather_spec sorted h₀ hS1 hkeys (idx + 1)
-        (ins groups (pr sorted[idx])) (groupsOk_ins hg _ sorted[idx].2.2.2) (R ++ [pr sorted[idx]])
+        (ins groups (pr sorted[idx])) (groupsOk_ins hg _ sorted[idx].c.2) (R ++ [pr sorted[idx]])
         (hR.ins fun a ha b hb => hkeys a (forall_mem_append_singleton hRL hx a ha)
           b (forall_mem_append_singleton hRL hx b hb))
         (forall_mem_append_singleton hRL hx) (forall_mem_append_singleton hRh hxh) h
@@ -1197,7 +1196,7 @@ theorem mem_drop_L {sorted : Array (Elem cands)} {p : Nat} {y : Nat × ConstTrie
 
 theorem go_spec (single : σ → Nat → ConstTrie α → σ) (m : σ → Array (Nat × ConstTrie α) → σ)
     (sorted : Array (Elem cands))
-    (hS1 : ∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].2.2.1.key.hash)
+    (hS1 : ∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].c.1.key.hash)
     (hS3 : ∀ p q (hpq : p ≤ q) (hq : q < sorted.size),
       (sorted[p]'(by omega)).1.toNat ≤ sorted[q].1.toNat)
     (hkeys : ∀ a ∈ sorted.toList.map pr, ∀ b ∈ sorted.toList.map pr,
@@ -1223,7 +1222,7 @@ theorem go_spec (single : σ → Nat → ConstTrie α → σ) (m : σ → Array 
     by_cases hA : ∃ h' : idx + 1 < sorted.size, sorted[idx + 1].1 == sorted[idx].1
     · obtain ⟨h', hh⟩ := hA
       have hok : GroupsOk cands #[#[pr sorted[idx]]] :=
-        GroupsOk.push (groups := #[]) (by simp [GroupsOk]) _ sorted[idx].2.2.2
+        GroupsOk.push (groups := #[]) (by simp [GroupsOk]) _ sorted[idx].c.2
       obtain ⟨M, h1, h2, h3, h4, h5, h6⟩ := gather_spec sorted sorted[idx].1 hS1 hkeys (idx + 1)
         #[#[pr sorted[idx]]] hok
         [pr sorted[idx]] (Grp.single _) (by
@@ -1279,7 +1278,7 @@ theorem foldChildGroups_eq (single : σ → Nat → ConstTrie α → σ)
 theorem sorted_facts (all : Array (Elem cands))
     (hall : all.toList.map (fun x => (x.1, pr x)) =
       (flatPairs cands).map (fun z => (z.2.key.hash, z))) :
-    (∀ k (h : k < (all.qsort ltE).size), (all.qsort ltE)[k].1 = (all.qsort ltE)[k].2.2.1.key.hash) ∧
+    (∀ k (h : k < (all.qsort ltE).size), (all.qsort ltE)[k].1 = (all.qsort ltE)[k].c.1.key.hash) ∧
     ((all.qsort ltE).toList.map pr).Perm (flatPairs cands) ∧
     (∀ p q (hpq : p < q) (hq : q < (all.qsort ltE).size),
       ¬ltE (all.qsort ltE)[q] ((all.qsort ltE)[p]'(by omega)) = true) := by
@@ -1379,7 +1378,7 @@ theorem foldChildGroups_spec_aux {K : Name} (hc : ∀ p ∈ cands, WF p.2 ∧ p.
     (sorted : Array (Elem cands))
     (heq : ∀ init, foldChildGroups cands init single (fun s g _ _ => m s g) =
       foldChildGroups.go cands single (fun s g _ _ => m s g) sorted 0 init)
-    (S1 : ∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].2.2.1.key.hash)
+    (S1 : ∀ k (h : k < sorted.size), sorted[k].1 = sorted[k].c.1.key.hash)
     (hperm : (sorted.toList.map pr).Perm (flatPairs cands))
     (hinv : ∀ p q (hpq : p < q) (hq : q < sorted.size),
       ¬ltE sorted[q] (sorted[p]'(by omega)) = true) :

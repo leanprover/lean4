@@ -617,12 +617,6 @@ LEAN_EXPORT lean_object * lean_alloc_object(size_t sz);
 LEAN_EXPORT void lean_free_object(lean_object * o);
 
 
-static inline void lean_del_object(lean_object * o) {
-    if (!lean_is_scalar(o)) {
-        lean_free_object(o);
-    }
-}
-
 static inline uint8_t lean_ptr_tag(lean_object * o) {
     return o->m_tag;
 }
@@ -805,6 +799,13 @@ static inline uint8_t lean_is_exclusive_obj(lean_object * o) {
     }
 }
 
+static inline void lean_del_object(lean_object * o) {
+    if (!lean_is_scalar(o)) {
+        assert(lean_is_ctor(o));
+        lean_free_small_object(o);
+    }
+}
+
 static inline bool lean_is_shared(lean_object * o) {
     if (LEAN_LIKELY(lean_is_st(o))) {
         return lean_internal_get_rc(o) > 1;
@@ -888,7 +889,7 @@ static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
         for(unsigned i = 0; i < objs; i++) {
             lean_dec(lean_ctor_get(o, i));
         }
-        lean_free_object(o);
+        lean_free_small_object(o);
     } else {
         lean_dec_ref(o);
     }

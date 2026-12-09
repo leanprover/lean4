@@ -828,6 +828,10 @@ def instDecidableEqOfLawfulBEq [BEq α] [LawfulBEq α] : DecidableEq α := fun x
     | false => not_eq_of_beq_eq_false h
     | true => eq_of_beq h)
 
+/-- Internal theorem for the `LawfulBEq` deriving handler -/
+theorem Bool.Internal.elim_eq_of_ne {p : Prop} {b : Bool} {l r : Nat}
+    (hb : b = false) (_hne : ¬ l = r) : b = true → p := by subst hb; nofun
+
 /-! # Logical connectives and equality -/
 
 @[inherit_doc True.intro] theorem trivial : True := ⟨⟩

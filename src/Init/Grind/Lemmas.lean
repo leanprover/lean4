@@ -14,9 +14,6 @@ import Init.Data.Bool
 public section
 namespace Lean.Grind
 
-theorem rfl_true : true = true :=
-  rfl
-
 def intro_with_eq (p p' : Prop) (q : Sort u) (he : p = p') (h : p' → q) : p → q :=
   fun hp => h (he.mp hp)
 
@@ -24,6 +21,9 @@ def intro_with_eq' (p p' : Prop) (q : p → Sort u) (he : p = p') (h : (h : p') 
   fun hp => h (he.mp hp)
 
 /-! And -/
+
+theorem and_imp_of_left {a b c : Prop} (f : a → c) (h : a ∧ b) : c := f h.1
+theorem and_imp_of_right {a b c : Prop} (f : b → c) (h : a ∧ b) : c := f h.2
 
 theorem and_eq_of_eq_true_left {a b : Prop} (h : a = True) : (a ∧ b) = b := by simp [h]
 theorem and_eq_of_eq_true_right {a b : Prop} (h : b = True) : (a ∧ b) = a := by simp [h]
@@ -37,6 +37,8 @@ theorem or_of_and_eq_false {a b : Prop} (h : (a ∧ b) = False) : (¬a ∨ ¬b) 
   by_cases a <;> by_cases b <;> simp_all
 
 /-! Or -/
+
+theorem or_imp_of_imp {a b c : Prop} (f : a → c) (g : b → c) (h : a ∨ b) : c := h.elim f g
 
 theorem or_eq_of_eq_true_left {a b : Prop} (h : a = True) : (a ∨ b) = True := by simp [h]
 theorem or_eq_of_eq_true_right {a b : Prop} (h : b = True) : (a ∨ b) = True := by simp [h]

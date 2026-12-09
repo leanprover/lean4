@@ -2553,6 +2553,7 @@ lean_object* v___x_781_; lean_object* v___x_782_; lean_object* v___x_783_; lean_
 v___x_781_ = ((lean_object*)(l___private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr___closed__2));
 v___x_782_ = ((lean_object*)(l___private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr___closed__3));
 v___x_783_ = l_Nat_reprFast(v_sz_779_);
+lean_dec(v_sz_779_);
 v___x_784_ = lean_string_append(v___x_782_, v___x_783_);
 lean_dec_ref(v___x_783_);
 v___x_785_ = l_Lean_Name_str___override(v___x_781_, v___x_784_);

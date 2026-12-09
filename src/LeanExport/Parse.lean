@@ -1,18 +1,16 @@
 /-
 Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Henrik Böving
+Authors: Henrik Böving, Joachim Breitner
 -/
 module
 
 prelude
 public import Std.Data.HashMap
 public import Lean.Declaration
-import Init.Data.Array.GetLit
-import Init.Data.String.Search
+import LeanExport.Scan.Scanner
 import Init.System.IO
-import Std.Internal.Parsec.String
-import Lean.Data.Json.Parser
+import Init.Data.ToString.Macro
 
 /-!
 # Reader for the Lean 4 NDJSON export format
@@ -20,6 +18,11 @@ import Lean.Data.Json.Parser
 Reconstructs a constant map from an export produced by `LeanExport.Basic`. The result is a plain
 `Std.HashMap`, not an `Environment`: nothing here is trusted, and nothing is added to the
 environment of the process doing the reading.
+
+Each line is read by the byte scanner `LeanExport.Scan.scanLineFwd` into a record in stream indices;
+this module resolves the indices and builds the `Name`, `Level`, `Expr` and `ConstantInfo` values.
+That the scanner accepts exactly the lines that are standard JSON texts whose value the format's
+schema decodes is proved in `tests/verif/Verif/LeanExport`.
 -/
 
 namespace LeanExport
@@ -31,65 +34,62 @@ public structure ExportedEnv where
 
 namespace Parse
 
+open Lean Scan
 
-open Std.Internal.Parsec Std.Internal.Parsec.String Lean
-
+/--
+The export numbers names, levels and expressions densely from 0, in the order their lines appear
+(name 0 is `.anonymous` and level 0 is `.zero`, neither written to the file), so each table is an
+array and a line must bind the next index.
+-/
 structure State where
-  stream : IO.FS.Stream
-  nameMap : Std.HashMap Nat Lean.Name := { (0, .anonymous) }
-  levelMap : Std.HashMap Nat Lean.Level := { (0, .zero) }
-  exprMap : Std.HashMap Nat Lean.Expr := {}
-  recursorRuleMap : Std.HashMap Nat Lean.RecursorRule := {}
-  constMap : Std.HashMap Lean.Name Lean.ConstantInfo := {}
-  constOrder : Array Lean.Name := #[]
+  names : Array Name := #[.anonymous]
+  levels : Array Level := #[.zero]
+  exprs : Array Expr := #[]
+  constMap : Std.HashMap Name ConstantInfo := {}
+  constOrder : Array Name := #[]
+  /-- The number of the line being read, counting from 1. -/
+  lineNo : Nat := 0
 
-abbrev M := StateT State <| IO
+abbrev M := StateT State IO
 
-def M.run (x : M α) (stream : IO.FS.Stream) : IO (α × State) := do
-  StateT.run x { stream := stream }
-
-@[inline]
-def fail (msg : String) : M α :=
-  throw (.userError msg)
+def fail (msg : String) : M α := do
+  throw (.userError s!"line {(← get).lineNo}: {msg}")
 
 @[inline]
-def getName (nidx : Nat) : M Lean.Name := do
-  let some n := (← get).nameMap[nidx]? | fail s!"Name not found {nidx}"
+def getName (nidx : Nat) : M Name := do
+  let some n := (← get).names[nidx]? | fail s!"Name not found {nidx}"
   return n
 
 @[inline]
-def addName (nidx : Nat) (n : Lean.Name) : M Unit := do
-  modify fun s => { s with nameMap := s.nameMap.insert nidx n }
+def addName (nidx : Nat) (n : Name) : M Unit := do
+  let next := (← get).names.size
+  unless nidx == next do fail s!"Name index {nidx} out of order, expected {next}"
+  modify fun s => { s with names := s.names.push n }
 
 @[inline]
-def getLevel (uidx : Nat) : M Lean.Level := do
-  let some l := (← get).levelMap[uidx]? | fail s!"Level not found {uidx}"
+def getLevel (uidx : Nat) : M Level := do
+  let some l := (← get).levels[uidx]? | fail s!"Level not found {uidx}"
   return l
 
 @[inline]
-def addLevel (uidx : Nat) (l : Lean.Level) : M Unit := do
-  modify fun s => { s with levelMap := s.levelMap.insert uidx l }
+def addLevel (uidx : Nat) (l : Level) : M Unit := do
+  let next := (← get).levels.size
+  unless uidx == next do fail s!"Level index {uidx} out of order, expected {next}"
+  modify fun s => { s with levels := s.levels.push l }
 
 @[inline]
-def getExpr (eidx : Nat) : M Lean.Expr := do
-  let some e := (← get).exprMap[eidx]? | fail s!"Expr not found {eidx}"
+def getExpr (eidx : Nat) : M Expr := do
+  let some e := (← get).exprs[eidx]? | fail s!"Expr not found {eidx}"
   return e
 
 @[inline]
-def addExpr (eidx : Nat) (e : Lean.Expr) : M Unit := do
-  modify fun s => { s with exprMap := s.exprMap.insert eidx e }
+def addExpr (eidx : Nat) (e : Expr) : M Unit := do
+  let next := (← get).exprs.size
+  unless eidx == next do fail s!"Expr index {eidx} out of order, expected {next}"
+  modify fun s => { s with exprs := s.exprs.push e }
 
 @[inline]
-def getRecursorRule (ridx : Nat) : M Lean.RecursorRule := do
-  let some r := (← get).recursorRuleMap[ridx]? | fail s!"RecursorRule not found {ridx}"
-  return r
-
-@[inline]
-def addRecursorRule (ridx : Nat) (r : Lean.RecursorRule) : M Unit := do
-  modify fun s => { s with recursorRuleMap := s.recursorRuleMap.insert ridx r }
-
-@[inline]
-def addConst (name : Lean.Name) (d : Lean.ConstantInfo) : M Unit := do
+def addConst (name : Name) (d : ConstantInfo) : M Unit := do
   if (← get).constMap.contains name then
     fail s!"Duplicate declaration: {name}"
   modify fun s => {
@@ -98,426 +98,186 @@ def addConst (name : Lean.Name) (d : Lean.ConstantInfo) : M Unit := do
       constOrder := s.constOrder.push name
     }
 
-@[inline]
-def parseJsonObj (line : String) : M (Std.TreeMap.Raw String Json) := do
-  let .ok (.obj obj) := Json.Parser.anyCore.run line | fail "Expected JSON object"
-  return obj
+def getNames (idxs : List Nat) : M (List Name) :=
+  idxs.mapM getName
 
-def parseNameStr (json : Json) : M Name := do
-  let .obj data := json | fail s!"Name.str invalid"
-  let some (.num (preIdx : Nat)) := data["pre"]? | fail s!"Name.str invalid"
-  let some (.str str) := data["str"]? | fail s!"Name.str invalid"
-  return .str (← getName preIdx) str
+def _root_.LeanExport.Scan.BinderInfoRec.toBinderInfo : BinderInfoRec → BinderInfo
+  | .default => .default
+  | .implicit => .implicit
+  | .strictImplicit => .strictImplicit
+  | .instImplicit => .instImplicit
 
-def parseNameNum (json : Json) : M Name := do
-  let .obj data := json | fail s!"Name.num invalid"
-  let some (.num (preIdx : Nat)) := data["pre"]? | fail s!"Name.str invalid"
-  let some (.num (i : Nat)) := data["i"]? | fail s!"Name.num invalid"
-  return .num (← getName preIdx) i
+def nameOf : NameRec → M Name
+  | .str pre s => return .str (← getName pre) s
+  | .num pre i => return .num (← getName pre) i
 
-def parseLevelSucc (json : Json) : M Level := do
-  let .num (lIdx : Nat) := json | fail s!"Level.succ invalid"
-  return .succ (← getLevel lIdx)
+def levelOf : LevelRec → M Level
+  | .succ u => return .succ (← getLevel u)
+  | .max u v => return .max (← getLevel u) (← getLevel v)
+  | .imax u v => return .imax (← getLevel u) (← getLevel v)
+  | .param n => return .param (← getName n)
 
-def parseLevelMax (json : Json) : M Level := do
-  let .arr #[.num (lhsIdx : Nat), .num (rhsIdx : Nat)] := json
-    | fail s!"Level.max invalid"
-  return .max (← getLevel lhsIdx) (← getLevel rhsIdx)
+def exprOf : ExprRec → M Expr
+  | .bvar k => return .bvar k
+  | .sort u => return .sort (← getLevel u)
+  | .const n us => return .const (← getName n) (← us.mapM getLevel)
+  | .app f a => return .app (← getExpr f) (← getExpr a)
+  | .lam n bi t b =>
+    return .lam (← getName n) (← getExpr t) (← getExpr b) bi.toBinderInfo
+  | .forallE n bi t b =>
+    return .forallE (← getName n) (← getExpr t) (← getExpr b) bi.toBinderInfo
+  | .letE n t v b nondep =>
+    return .letE (← getName n) (← getExpr t) (← getExpr v) (← getExpr b) nondep
+  | .proj t i s => return .proj (← getName t) i (← getExpr s)
+  | .natVal n => return .lit (.natVal n)
+  | .strVal s => return .lit (.strVal s)
+  -- The export format does not carry the metadata's values in a form that can be read back.
+  | .mdata e => return .mdata {} (← getExpr e)
 
-def parseLevelImax (json : Json) : M Level := do
-  let .arr #[.num (lhsIdx : Nat), .num (rhsIdx : Nat)] := json
-    | fail s!"Level.imax invalid"
-  return .imax (← getLevel lhsIdx) (← getLevel rhsIdx)
+def constantVal (cv : CVRec) : M ConstantVal := do
+  return { name := ← getName cv.name, levelParams := ← getNames cv.levelParams, type := ← getExpr cv.type }
 
-def parseLevelParam (json : Json) : M Level := do
-  let .num (nIdx : Nat) := json | fail s!"Level.param invalid"
-  return .param (← getName nIdx)
-
-def parseExprBVar (json : Json) : M Expr := do
-  let .num (deBruijnIndex : Nat) := json | fail s!"Expr.bvar invalid"
-  return .bvar deBruijnIndex
-
-def parseExprSort (json : Json) : M Expr := do
-  let .num (uIdx : Nat) := json | fail s!"Expr.sort invalid"
-  return .sort (← getLevel uIdx)
-
-def parseExprConst (json : Json) : M Expr := do
-  let .obj data := json | fail s!"Expr.const invalid"
-  let some (.num (declNameIdx : Nat)) := data["name"]? | fail s!"Expr.const invalid"
-  let some (.arr usIdxs) := data["us"]? | fail s!"Expr.const invalid"
-
-  let declName ← getName declNameIdx
-  let us ← usIdxs.mapM fun uIdx => do
-    let (.num (uIdx : Nat)) := uIdx | fail s!"Expr.const invalid"
-    getLevel uIdx
-
-  return .const declName us.toList
-
-def parseExprApp (json : Json) : M Expr := do
-  let .obj data := json | fail s!"Expr.app invalid"
-  let some (.num (fnIdx : Nat)) := data["fn"]? | fail s!"Expr.app invalid"
-  let some (.num (argIdx : Nat)) := data["arg"]? | fail s!"Expr.app invalid"
-  let fn ← getExpr fnIdx
-  let arg ← getExpr argIdx
-
-  return .app fn arg
-
-def parseBinderInfo (info : String) : M BinderInfo :=
-  match info with
-  | "default" => return .default
-  | "implicit" => return .implicit
-  | "strictImplicit" => return .strictImplicit
-  | "instImplicit" => return .instImplicit
-  | _ => fail s!"Invalid binder info: {info}"
-
-def parseExprLam (json : Json) : M Expr := do
-  let .obj data := json | fail s!"Expr.lam invalid"
-  let some (.num (binderNameIdx : Nat)) := data["name"]? | fail s!"Expr.lam invalid"
-  let some (.num (binderTypeIdx : Nat)) := data["type"]? | fail s!"Expr.lam invalid"
-  let some (.num (bodyIdx : Nat)) := data["body"]? | fail s!"Expr.lam invalid"
-  let some (.str binderInfoStr) := data["binderInfo"]? | fail s!"Expr.lam invalid"
-
-  let binderName ← getName binderNameIdx
-  let binderType ← getExpr binderTypeIdx
-  let body ← getExpr bodyIdx
-  let binderInfo ← parseBinderInfo binderInfoStr
-
-  return .lam binderName binderType body binderInfo
-
-def parseExprForallE (json : Json) : M Expr := do
-  let .obj data := json | fail s!"Expr.forallE invalid"
-  let some (.num (binderNameIdx : Nat)) := data["name"]? | fail s!"Expr.forallE invalid"
-  let some (.num (binderTypeIdx : Nat)) := data["type"]? | fail s!"Expr.forallE invalid"
-  let some (.num (bodyIdx : Nat)) := data["body"]? | fail s!"Expr.forallE invalid"
-  let some (.str binderInfoStr) := data["binderInfo"]? | fail s!"Expr.forallE invalid"
-
-  let binderName ← getName binderNameIdx
-  let binderType ← getExpr binderTypeIdx
-  let body ← getExpr bodyIdx
-  let binderInfo ← parseBinderInfo binderInfoStr
-
-  return .forallE binderName binderType body binderInfo
-
-def parseExprLetE (json : Json) : M Expr := do
-  let .obj data := json | fail s!"Expr.letE invalid"
-  let some (.num (binderNameIdx : Nat)) := data["name"]? | fail s!"Expr.letE invalid"
-  let some (.num (binderTypeIdx : Nat)) := data["type"]? | fail s!"Expr.letE invalid"
-  let some (.num (valueIdx : Nat)) := data["value"]? | fail s!"Expr.letE invalid"
-  let some (.num (bodyIdx : Nat)) := data["body"]? | fail s!"Expr.letE invalid"
-  let some (.bool nondep) := data["nondep"]? | fail s!"Expr.letE invalid"
-
-  let binderName ← getName binderNameIdx
-  let binderType ← getExpr binderTypeIdx
-  let value ← getExpr valueIdx
-  let body ← getExpr bodyIdx
-
-  return .letE binderName binderType value body nondep
-
-def parseExprProj (json : Json) : M Expr := do
-  let .obj data := json | fail s!"Expr.proj invalid"
-  let some (.num (typeNameIdx : Nat)) := data["typeName"]? | fail s!"Expr.proj invalid"
-  let some (.num (projIdx : Nat)) := data["idx"]? | fail s!"Expr.proj invalid"
-  let some (.num (structIdx : Nat)) := data["struct"]? | fail s!"Expr.proj invalid"
-
-  let typeName ← getName typeNameIdx
-  let struct ← getExpr structIdx
-
-  return .proj typeName projIdx struct
-
-def parseExprNatLit (json : Json) : M Expr := do
-  let .str natValStr := json | fail s!"Expr.lit natVal invalid"
-  let some natVal := String.toNat? natValStr | fail s!"Expr.lit natVal invalid"
-
-  return .lit (.natVal natVal)
-
-def parseExprStrLit (json : Json) : M Expr := do
-  let .str strVal := json | fail s!"Expr.lit strVal invalid"
-  return .lit (.strVal strVal)
-
-def parseExprMdata (json : Json) : M Expr := do
-  let .obj data := json | fail s!"Expr.mdata invalid"
-  let some (.num (exprIdx : Nat)) := data["expr"]? | fail s!"Expr.mdata invalid"
-  let some (.obj _dataObj) := data["data"]? | fail s!"Expr.mdata invalid"
-  let expr ← getExpr exprIdx
-
-  -- TODO: Unclear how to perfectly recover with the current output format
-  return .mdata {} expr
-
-def getNameList (idxs : Array Json) : M (List Name) := do
-  idxs.toList.mapM fun idx => do
-    let (.num (idx : Nat)) := idx | fail s!"failed to convert to name idx"
-    getName idx
-
-def parseAxiomInfo (data : Std.TreeMap.Raw String Json) : M Unit := do
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"axiomInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"axiomInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"axiomInfo invalid"
-  let some (.bool isUnsafe) := data["isUnsafe"]? | fail s!"axiomInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-
-  addConst name <| .axiomInfo { name, levelParams, type, isUnsafe }
-
-def parseDefnInfo (data : Std.TreeMap.Raw String Json) : M Unit := do
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"defnInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"defnInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"defnInfo invalid"
-  let some (.num (valueIdx : Nat)) := data["value"]? | fail s!"defnInfo invalid"
-  let some hints := data["hints"]? | fail s!"defnInfo invalid"
-  let some (.str safetyStr) := data["safety"]? | fail s!"defnInfo invalid"
-  let some (.arr allIdxs) := data["all"]? | fail s!"defnInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let value ← getExpr valueIdx
-  let hints ←
-    match hints with
-    | .str "opaque" => pure .opaque
-    | .str "abbrev" => pure .abbrev
-    | .obj obj =>
-      let some (.num (level : Nat)) := obj["regular"]? | fail s!"defnInfo invalid"
-      pure <| .regular level.toUInt32
-    | _ => fail s!"defnInfo invalid"
-  let safety ←
-    match safetyStr with
-    | "unsafe" => pure .unsafe
-    | "safe" => pure .safe
-    | "partial" => pure .partial
-    | _ => fail s!"Unknown safety parameter: {safetyStr}"
-  let all ← getNameList allIdxs
-
-  addConst name <| .defnInfo { name, levelParams, type, value, hints, safety, all }
-
-def parseThmInfo (data : Std.TreeMap.Raw String Json) : M Unit := do
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"thmInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"thmInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"thmInfo invalid"
-  let some (.num (valueIdx : Nat)) := data["value"]? | fail s!"thmInfo invalid"
-  let some (.arr allIdxs) := data["all"]? | fail s!"thmInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let value ← getExpr valueIdx
-  let all ← getNameList allIdxs
-
-  addConst name <| .thmInfo { name, levelParams, type, value, all }
-
-def parseOpaqueInfo (data : Std.TreeMap.Raw String Json) : M Unit := do
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"opaqueInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"opaqueInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"opaqueInfo invalid"
-  let some (.num (valueIdx : Nat)) := data["value"]? | fail s!"opaqueInfo invalid"
-  -- Work around until the exporter always includes isUnsafe
-  let (.bool isUnsafe) := data["isUnsafe"]?.getD (.bool false) | fail s!"axiomInfo invalid"
-  let some (.arr allIdxs) := data["all"]? | fail s!"opaqueInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let value ← getExpr valueIdx
-  let all ← getNameList allIdxs
-
-  addConst name <| .opaqueInfo { name, levelParams, type, value, all, isUnsafe }
-
-def parseQuotInfo (data : Std.TreeMap.Raw String Json) : M Unit := do
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"quotInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"quotInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"quotInfo invalid"
-  let some (.str kindStr) := data["kind"]? | fail s!"quotInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let kind ←
-    match kindStr with
-    | "type" => pure .type
-    | "ctor" => pure .ctor
-    | "lift" => pure .lift
-    | "ind" => pure .ind
-    | _ => fail s!"unknown quot kind: {kindStr}"
-
-  addConst name <| .quotInfo { name, levelParams, type, kind }
-
-def parseInductInfo (json : Json) : M Unit := do
-  let .obj data := json | fail "inductInfo invalid: Expected JSON object"
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"inductInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"inductInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"inductInfo invalid"
-  let some (.num (numParams : Nat)) := data["numParams"]? | fail s!"inductInfo invalid"
-  let some (.num (numIndices : Nat)) := data["numIndices"]? | fail s!"inductInfo invalid"
-  let some (.arr allIdxs) := data["all"]? | fail s!"inductInfo invalid"
-  let some (.arr ctorsIdxs) := data["ctors"]? | fail s!"inductInfo invalid"
-  let some (.num (numNested : Nat)) := data["numNested"]? | fail s!"inductInfo invalid"
-  let some (.bool isRec) := data["isRec"]? | fail s!"inductInfo invalid"
-  let some (.bool isUnsafe) := data["isUnsafe"]? | fail s!"inductInfo invalid"
-  let some (.bool isReflexive) := data["isReflexive"]? | fail s!"inductInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let all ← getNameList allIdxs
-  let ctors ← getNameList ctorsIdxs
-
-  addConst name <| .inductInfo {
-    name,
-    levelParams,
-    type,
-    numParams,
-    numIndices,
-    all,
-    ctors,
-    numNested,
-    isRec,
-    isUnsafe,
-    isReflexive,
+def addInductType (r : IndTypeRec) : M Unit := do
+  let cv ← constantVal r.cv
+  addConst cv.name <| .inductInfo {
+    cv with
+    numParams := r.numParams
+    numIndices := r.numIndices
+    all := ← getNames r.all
+    ctors := ← getNames r.ctors
+    numNested := r.numNested
+    isRec := r.isRec
+    isUnsafe := r.isUnsafe
+    isImpredicative := r.isImpredicative
+    isK := r.isK
+    hasProjections := r.hasProjections
+    hasEta := r.hasEta
+    hasLargeElim := r.hasLargeElim
   }
 
-def parseCtorInfo (json : Json) : M Unit := do
-  let .obj data := json | fail s!"ctorInfo invalid"
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"ctorInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"ctorInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"ctorInfo invalid"
-  let some (.num (inductIdx : Nat)) := data["induct"]? | fail s!"ctorInfo invalid"
-  let some (.num (cidx : Nat)) := data["cidx"]? | fail s!"ctorInfo invalid"
-  let some (.num (numParams : Nat)) := data["numParams"]? | fail s!"ctorInfo invalid"
-  let some (.num (numFields : Nat)) := data["numFields"]? | fail s!"ctorInfo invalid"
-  let some (.bool isUnsafe) := data["isUnsafe"]? | fail s!"ctorInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let induct ← getName inductIdx
-
-  addConst name <| .ctorInfo {
-    name,
-    levelParams,
-    type,
-    induct,
-    cidx,
-    numParams,
-    numFields,
-    isUnsafe,
+def addInductCtor (r : IndCtorRec) : M Unit := do
+  let cv ← constantVal r.cv
+  addConst cv.name <| .ctorInfo {
+    cv with
+    induct := ← getName r.induct
+    cidx := r.cidx
+    numParams := r.numParams
+    numFields := r.numFields
+    isUnsafe := r.isUnsafe
   }
 
-def parseRecInfo (json : Json) : M Unit := do
-  let .obj data := json | fail s!"recInfo invalid"
-  let some (.num (nameIdx : Nat)) := data["name"]? | fail s!"recInfo invalid"
-  let some (.arr levelParamsIdxs) := data["levelParams"]? | fail s!"recInfo invalid"
-  let some (.num (typeIdx : Nat)) := data["type"]? | fail s!"recInfo invalid"
-  let some (.arr allIdxs) := data["all"]? | fail s!"recInfo invalid"
-  let some (.num (numParams : Nat)) := data["numParams"]? | fail s!"recInfo invalid"
-  let some (.num (numIndices : Nat)) := data["numIndices"]? | fail s!"recInfo invalid"
-  let some (.num (numMotives : Nat)) := data["numMotives"]? | fail s!"recInfo invalid"
-  let some (.num (numMinors : Nat)) := data["numMinors"]? | fail s!"recInfo invalid"
-  let some (.bool k) := data["k"]? | fail s!"recInfo invalid"
-  let some (.arr rules) := data["rules"]? | fail s!"recInfo invalid"
-  let some (.bool isUnsafe) := data["isUnsafe"]? | fail s!"recInfo invalid"
-
-  let name ← getName nameIdx
-  let levelParams ← getNameList levelParamsIdxs
-  let type ← getExpr typeIdx
-  let all ← getNameList allIdxs
-  let rules ← rules.toList.mapM fun rule => do
-    let .obj rule := rule | fail s!"recInfo invalid"
-    let some (.num (ctorIdx : Nat)) := rule["ctor"]? | fail s!"recInfo invalid"
-    let some (.num (nfields : Nat)) := rule["nfields"]? | fail s!"recInfo invalid"
-    let some (.num (rhsIdx : Nat)) := rule["rhs"]? | fail s!"recInfo invalid"
-
-    let ctor ← getName ctorIdx
-    let rhs ← getExpr rhsIdx
-    return { ctor, nfields, rhs }
-
-  addConst name <| .recInfo {
-    name,
-    levelParams,
-    type,
-    all,
-    numParams,
-    numIndices,
-    numMotives,
-    numMinors,
-    rules,
-    k,
-    isUnsafe,
+def addInductRec (r : IndRecRec) : M Unit := do
+  let cv ← constantVal r.cv
+  let rules ← r.rules.mapM fun rule => do
+    return { ctor := ← getName rule.ctor, nfields := rule.nfields, rhs := ← getExpr rule.rhs }
+  addConst cv.name <| .recInfo {
+    cv with
+    all := ← getNames r.all
+    numParams := r.numParams
+    numIndices := r.numIndices
+    numMotives := r.numMotives
+    numMinors := r.numMinors
+    rules
+    k := r.k
+    isUnsafe := r.isUnsafe
   }
 
-def parseInductive (data : Std.TreeMap.Raw String Json) : M Unit := do
-  let some (.arr types) := data["types"]? | fail s!"Inductive invalid, no `types`"
-  let some (.arr ctors) := data["ctors"]? | fail s!"Inductive invalid, no `ctors`"
-  let some (.arr recs) := data["recs"]? | fail s!"Inductive invalid, no `recs`"
-  types.forM parseInductInfo
-  ctors.forM parseCtorInfo
-  recs.forM parseRecInfo
+def addDecl : DeclRec → M Unit
+  | .ax cv isUnsafe => do
+    let cv ← constantVal cv
+    addConst cv.name <| .axiomInfo { cv with isUnsafe }
+  | .defn cv value hints safety all => do
+    let cv ← constantVal cv
+    let hints : ReducibilityHints := match hints with
+      | .opaque => .opaque
+      | .abbrev => .abbrev
+      | .regular n => .regular n.toUInt32
+    let safety ← match safety with
+      | "unsafe" => pure .unsafe
+      | "safe" => pure .safe
+      | "partial" => pure .partial
+      | _ => fail s!"Unknown safety parameter: {safety}"
+    addConst cv.name <| .defnInfo { cv with value := ← getExpr value, hints, safety, all := ← getNames all }
+  | .thm cv value all => do
+    let cv ← constantVal cv
+    addConst cv.name <| .thmInfo { cv with value := ← getExpr value, all := ← getNames all }
+  | .opaq cv value isUnsafe all => do
+    let cv ← constantVal cv
+    addConst cv.name <| .opaqueInfo { cv with value := ← getExpr value, isUnsafe, all := ← getNames all }
+  | .quot cv kind => do
+    let cv ← constantVal cv
+    let kind ← match kind with
+      | "type" => pure .type
+      | "ctor" => pure .ctor
+      | "lift" => pure .lift
+      | "ind" => pure .ind
+      | _ => fail s!"unknown quot kind: {kind}"
+    addConst cv.name <| .quotInfo { cv with kind }
+  | .ind types ctors recs => do
+    types.forM addInductType
+    ctors.forM addInductCtor
+    recs.forM addInductRec
 
-def parseItem (line : String) : M Unit := do
-  let obj ← parseJsonObj line
-  let kv := obj.toList
-  -- Normalize key order...
-  let kv := match kv with
-    | [x, y@("in", _)] => [y,x]
-    | [x, y@("ie", _)] => [y,x]
-    | [x, y@("il", _)] => [y,x]
-    | _ =>kv
-  -- so that we can match on it easily
-  match kv with
-  | [("in", .num (idx : Nat)),("str", data)] =>   addName idx <| ← parseNameStr data
-  | [("in", .num (idx : Nat)),("num", data)] =>   addName idx <| ← parseNameNum data
-  | [("il", .num (idx : Nat)),("succ", data)] =>  addLevel idx <| ← parseLevelSucc data
-  | [("il", .num (idx : Nat)),("max", data)] =>   addLevel idx <| ← parseLevelMax data
-  | [("il", .num (idx : Nat)),("imax", data)] =>  addLevel idx <| ← parseLevelImax data
-  | [("il", .num (idx : Nat)),("param", data)] => addLevel idx <| ← parseLevelParam data
-  | [("ie", .num (idx : Nat)),("bvar", data)] =>  addExpr idx <| ← parseExprBVar data
-  | [("ie", .num (idx : Nat)),("sort", data)] =>  addExpr idx <| ← parseExprSort data
-  | [("ie", .num (idx : Nat)),("const", data)] => addExpr idx <| ← parseExprConst data
-  | [("ie", .num (idx : Nat)),("app", data)] =>   addExpr idx <| ← parseExprApp data
-  | [("ie", .num (idx : Nat)),("lam", data)] =>   addExpr idx <| ← parseExprLam data
-  | [("ie", .num (idx : Nat)),("forallE", data)] =>addExpr idx <| ← parseExprForallE data
-  | [("ie", .num (idx : Nat)),("letE", data)] =>   addExpr idx <| ← parseExprLetE data
-  | [("ie", .num (idx : Nat)),("proj", data)] =>   addExpr idx <| ← parseExprProj data
-  | [("ie", .num (idx : Nat)),("natVal", data)] => addExpr idx <| ← parseExprNatLit data
-  | [("ie", .num (idx : Nat)),("strVal", data)] => addExpr idx <| ← parseExprStrLit data
-  | [("ie", .num (idx : Nat)),("mdata", data)] => addExpr idx <| ← parseExprMdata data
-  | [("axiom", .obj data)] => parseAxiomInfo data
-  | [("def", .obj data)] => parseDefnInfo data
-  | [("thm", .obj data)] => parseThmInfo data
-  | [("opaque", .obj data)] => parseOpaqueInfo data
-  | [("quot", .obj data)] => parseQuotInfo data
-  | [("inductive", .obj data)] => parseInductive data
-  | _ => fail s!"Unknown export object with keys {obj.keys}"
+/-- Applies the record of the next line. -/
+def applyLine (r : LineRec) : M Unit := do
+  modify fun s => { s with lineNo := s.lineNo + 1 }
+  let first := (← get).lineNo == 1
+  match r with
+  | .header => unless first do fail "the `meta` header may only be the first line"
+  | r =>
+    if first then fail "the first line must be the `meta` header"
+    match r with
+    | .name i r => addName i (← nameOf r)
+    | .level i r => addLevel i (← levelOf r)
+    | .expr i r => addExpr i (← exprOf r)
+    | .decl d => addDecl d
+    | .header => pure ()
 
-partial def parseItems : M Unit :=
-  go
-where
-  go : M Unit := do
-    let line ← (← get).stream.getLine
-    unless line.isEmpty do
-      parseItem line
-      go
+/-- Fails with the scanner's error `e` in the line starting at `lineStart`. -/
+def scanFail (e : ScanErr) (lineStart : USize) : M α := do
+  modify fun s => { s with lineNo := s.lineNo + 1 }
+  fail (ScanErr.render { e with offset := e.offset - lineStart.toNat })
 
-def parseMdata : M Unit := do
-  let _line ← (← get).stream.getLine
+/--
+Applies every complete line of `b` from `i` on and returns the position where the incomplete tail
+starts. A line that fails to scan is an error if a newline follows it in `b`; otherwise it may be
+cut off by the end of the buffer and is left for the next read.
+-/
+partial def feed (b : ByteArray) (i : USize) : M USize := do
+  if i < b.usize then
+    match scanLineFwd b i with
+    | .err e => if newlineFrom b i then scanFail e i else return i
+    | .ok r j =>
+      if j == 0 then return i
+      applyLine r
+      feed b j
+  else
+    return i
 
-def parseFile : M Unit := do
-  parseMdata
-  parseItems
+/-- How many bytes to read at a time. -/
+def chunkSize : USize := 1024 * 1024
+
+partial def parseLoop (stream : IO.FS.Stream) (carry : ByteArray) : M Unit := do
+  let chunk ← stream.read chunkSize
+  if chunk.isEmpty then
+    -- the last line, which no newline ends
+    unless carry.isEmpty do
+      match scanLineFwd carry 0 with
+      | .err e => scanFail e 0
+      | .ok r _ => applyLine r
+  else
+    let b := if carry.isEmpty then chunk else carry ++ chunk
+    let tail ← feed b 0
+    parseLoop stream (b.extract tail.toNat b.size)
 
 end Parse
 
 public def parseStream (stream : IO.FS.Stream) : IO ExportedEnv := do
-  let (_, state) ← Parse.M.run Parse.parseFile stream
+  let (_, state) ← (Parse.parseLoop stream .empty).run {}
   let { constMap, constOrder, .. } := state
   return {
     constMap,
     constOrder,
   }
-
--- We cannot turn pure Strings into Streams?
--- def parse (input : String) : Except String ExportedEnv := do
---   parseStream (IO.FS.Stream.ofString input)
-
 
 end LeanExport

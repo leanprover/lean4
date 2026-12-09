@@ -24,7 +24,6 @@ uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
 lean_object* lean_string_utf8_next_fast(lean_object*, lean_object*);
 lean_object* l_Repr_addAppParen(lean_object*, lean_object*);
 lean_object* l_IO_FS_instReprSystemTime_repr___redArg(lean_object*);
-lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l_Lean_Json_getStr_x3f(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* lean_string_utf8_byte_size(lean_object*);
@@ -158,8 +157,6 @@ static const lean_object* l_Lake_instReprArtifact___closed__0 = (const lean_obje
 LEAN_EXPORT const lean_object* l_Lake_instReprArtifact = (const lean_object*)&l_Lake_instReprArtifact___closed__0_value;
 LEAN_EXPORT lean_object* l_Lake_Artifact_withName(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Artifact_useLocalFile(lean_object*, lean_object*);
-static const lean_array_object l_Lake_Artifact_trace___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
-static const lean_object* l_Lake_Artifact_trace___closed__0 = (const lean_object*)&l_Lake_Artifact_trace___closed__0_value;
 LEAN_EXPORT lean_object* l_Lake_Artifact_trace(lean_object*);
 LEAN_EXPORT lean_object* l_Lake_Artifact_trace___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lake_artifactPath(uint64_t v_contentHash_2_, lean_object* v_ext_3_){
@@ -1095,32 +1092,32 @@ return v___x_363_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Artifact_trace(lean_object* v_self_370_){
+LEAN_EXPORT lean_object* l_Lake_Artifact_trace(lean_object* v_self_368_){
 _start:
 {
-lean_object* v_descr_371_; lean_object* v_name_372_; lean_object* v_mtime_373_; uint64_t v_hash_374_; lean_object* v___x_375_; lean_object* v___x_376_; 
-v_descr_371_ = lean_ctor_get(v_self_370_, 0);
-v_name_372_ = lean_ctor_get(v_self_370_, 2);
-v_mtime_373_ = lean_ctor_get(v_self_370_, 3);
-v_hash_374_ = lean_ctor_get_uint64(v_descr_371_, sizeof(void*)*1);
-v___x_375_ = ((lean_object*)(l_Lake_Artifact_trace___closed__0));
-lean_inc_ref(v_mtime_373_);
-lean_inc_ref(v_name_372_);
-v___x_376_ = lean_alloc_ctor(0, 3, 8);
-lean_ctor_set(v___x_376_, 0, v_name_372_);
-lean_ctor_set(v___x_376_, 1, v___x_375_);
-lean_ctor_set(v___x_376_, 2, v_mtime_373_);
-lean_ctor_set_uint64(v___x_376_, sizeof(void*)*3, v_hash_374_);
-return v___x_376_;
+lean_object* v_descr_369_; lean_object* v_name_370_; lean_object* v_mtime_371_; uint64_t v_hash_372_; lean_object* v___x_373_; lean_object* v___x_374_; 
+v_descr_369_ = lean_ctor_get(v_self_368_, 0);
+v_name_370_ = lean_ctor_get(v_self_368_, 2);
+v_mtime_371_ = lean_ctor_get(v_self_368_, 3);
+v_hash_372_ = lean_ctor_get_uint64(v_descr_369_, sizeof(void*)*1);
+v___x_373_ = lean_box(0);
+lean_inc_ref(v_mtime_371_);
+lean_inc_ref(v_name_370_);
+v___x_374_ = lean_alloc_ctor(0, 3, 8);
+lean_ctor_set(v___x_374_, 0, v_name_370_);
+lean_ctor_set(v___x_374_, 1, v___x_373_);
+lean_ctor_set(v___x_374_, 2, v_mtime_371_);
+lean_ctor_set_uint64(v___x_374_, sizeof(void*)*3, v_hash_372_);
+return v___x_374_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_Artifact_trace___boxed(lean_object* v_self_377_){
+LEAN_EXPORT lean_object* l_Lake_Artifact_trace___boxed(lean_object* v_self_375_){
 _start:
 {
-lean_object* v_res_378_; 
-v_res_378_ = l_Lake_Artifact_trace(v_self_377_);
-lean_dec_ref(v_self_377_);
-return v_res_378_;
+lean_object* v_res_376_; 
+v_res_376_ = l_Lake_Artifact_trace(v_self_375_);
+lean_dec_ref(v_self_375_);
+return v_res_376_;
 }
 }
 lean_object* runtime_initialize_Lake_Build_Trace(uint8_t builtin);

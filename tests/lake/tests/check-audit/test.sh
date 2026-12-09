@@ -3,13 +3,7 @@ source ../common.sh
 
 ./clean.sh
 
-if [ "`uname`" != Linux ]; then
-  echo "Skipping test: lake check needs Linux namespaces"
-  exit 0
-fi
-
-# User namespaces cannot be assumed available in CI containers; see `../fake-bwrap.sh`.
-export COMPARATOR_BWRAP="$PWD/../fake-bwrap.sh"
+init_check_sandbox
 
 # Without a manifest the command refuses up front, rather than failing inside the sandbox with a
 # bare `permission denied` on the manifest it cannot write.
@@ -21,6 +15,6 @@ test_status_out 2 'has no `lake-manifest.json`' check
 "$LAKE" resolve-deps
 
 test_status_out 0 'Lean default kernel accepts the solution' check
-match_text 'Uses axioms: propext, Quot.sound, Classical.choice' produced.out
+match_text 'Uses axioms: propext, Classical.choice, Quot.sound' produced.out
 
 rm -f produced.out

@@ -932,9 +932,9 @@ v___jp_201_:
 lean_object* v___x_206_; lean_object* v___x_207_; lean_object* v_a_208_; lean_object* v___x_209_; lean_object* v___x_210_; 
 v___x_206_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___redArg(v___f_197_, v___y_205_, v___y_204_);
 v___x_207_ = lean_array_to_list(v___x_206_);
-v_a_208_ = l_List_appendTR___redArg(v___y_203_, v___x_207_);
+v_a_208_ = l_List_appendTR___redArg(v___y_202_, v___x_207_);
 v___x_209_ = l_List_lengthTR___redArg(v_a_208_);
-v___x_210_ = l_List_toSlice___redArg(v_a_208_, v___y_202_, v___x_209_);
+v___x_210_ = l_List_toSlice___redArg(v_a_208_, v___y_203_, v___x_209_);
 lean_dec(v___x_209_);
 lean_dec(v_a_208_);
 return v___x_210_;
@@ -988,8 +988,8 @@ goto v_reusejp_222_;
 }
 v_reusejp_222_:
 {
-v___y_202_ = v___x_218_;
-v___y_203_ = v___x_221_;
+v___y_202_ = v___x_221_;
+v___y_203_ = v___x_218_;
 v___y_204_ = v___x_219_;
 v___y_205_ = v___x_223_;
 goto v___jp_201_;
@@ -1022,8 +1022,8 @@ goto v_reusejp_228_;
 }
 v_reusejp_228_:
 {
-v___y_202_ = v___x_218_;
-v___y_203_ = v___x_221_;
+v___y_202_ = v___x_221_;
+v___y_203_ = v___x_218_;
 v___y_204_ = v___x_219_;
 v___y_205_ = v___x_229_;
 goto v___jp_201_;
@@ -1148,6 +1148,7 @@ lean_object* v___x_285_; lean_object* v___x_286_; lean_object* v___x_287_; lean_
 v___x_285_ = l_List_lengthTR___redArg(v___x_280_);
 lean_dec(v___x_280_);
 v___x_286_ = l_Nat_reprFast(v___x_285_);
+lean_dec(v___x_285_);
 v___x_287_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_287_, 0, v___x_286_);
 v___x_288_ = lean_alloc_ctor(5, 2, 0);

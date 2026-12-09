@@ -10,6 +10,7 @@ public import Lean.Elab.Tactic.Meta
 public import Lean.Elab.Tactic.VCGen.Context
 public import Lean.Elab.Tactic.VCGen.Solve
 public import Lean.Meta.Sym.Grind
+import Lean.Elab.Tactic.RenameInaccessibles
 
 open Lean Meta Elab Tactic Sym Sym.Internal Lean.Order
 open Lean.Elab.Tactic.Do.SpecAttr
@@ -23,73 +24,79 @@ and emits VCs (or invariant holes) for those `solve` cannot decompose further.
 
 
 /--
-Try to elaborate the user's invariant alt for invariant number `n` inline,
-discharging `mv` if successful. Looks up `Context.invariantAlts[n]?` (pre-parsed
-in `Frontend`) and dispatches to `exact $rhs` for bullet form or
-`rename_i $args*; exact $rhs` for labelled form. Returns whether elaboration
-succeeded. Numbering is 1-based; out-of-order labelled forms (e.g. `| inv2 => …`
-before `| inv1 => …`) are supported because the map is keyed by parsed number,
-not position.
+Elaborate the `invariants` alternative of the invariant hole `mv` with number `n`, if there is one,
+and assign `mv`. In `| inv1 a b => e`, the names `a b` rename the inaccessible hypotheses of `mv`.
+Reports elaboration errors and returns whether `mv` is assigned.
 -/
-public def elabInvariant (invariantAlts : Std.HashMap Nat Syntax) (n : Nat) (mv : MVarId) : SymM Bool := do
+public def elabInvariant (ctx : Context) (n : Nat) (mv : MVarId) : SymM Bool := do
+  let some alt := ctx.invariantAlts[n]? | return false
+  let (names, rhs) ← match alt with
+    | `(Lean.Parser.Tactic.invariantDotAlt| · $rhs) => pure (#[], rhs)
+    | `(Lean.Parser.Tactic.invariantCaseAlt| | $_tag $names* => $rhs) => pure (names, rhs)
+    | _ => return false
+  let elabRhs : TermElabM Expr := do
+    let mv ← withRef alt[1] <| renameInaccessibles mv names
+    mv.withContext <| Term.withSynthesize <| Term.elabTermEnsuringType rhs (← mv.getType)
   try
-    let some alt := invariantAlts[n]? | return false
-    let tac ← match alt with
-      | `(Lean.Parser.Tactic.invariantDotAlt| · $rhs) => `(tactic| exact $rhs)
-      | `(Lean.Parser.Tactic.invariantCaseAlt| | $_tag $args* => $rhs) =>
-          `(tactic| (rename_i $args*; exact $rhs))
-      | _ => return false
-    -- `withDefault`: the surrounding grind context forces reducible transparency,
-    -- under which the invariant's type isn't resolved enough for term elaboration
-    -- of the alternative's right-hand side to succeed.
-    withRef alt <| discard <| Meta.withDefault <| Lean.Elab.runTactic mv tac {} {}
-    -- The tactic runs without throwing even when it fails to close the goal;
-    -- check explicitly that the MVar got assigned.
-    if ← mv.isAssigned then
-      -- Preprocess the assignment to `mv` because it will interact with the `SymM` world
-      if let some val ← getExprMVarAssignment? mv then
-        let val ← unfoldReducible val
-        let val ← shareCommon val
-        mv.assign val
-      return true
-    else
-      return false
-  catch _ => return false
+    -- The surrounding grind context forces reducible transparency, under which the type of `mv`
+    -- is not unfolded enough to elaborate `rhs`.
+    let val ← Meta.withDefault <| elabRhs.run' ctx.termCtx { levelNames := ctx.levelNames }
+    mv.assign (← shareCommon (← unfoldReducible (← instantiateMVars val)))
+    return true
+  catch ex =>
+    logException ex
+    return false
 
-/-- Pull invariant subgoals out of `subgoals` and handle them eagerly: register
-each in `State.invariants` (1-based stable index) and try to inline-elaborate
-its matching user alt. Returns the remaining non-invariant subgoals for `work`
-to enqueue. Eager handling here ensures dependent VCs see `?inv` assigned by
-the time they reach `emitVC`. -/
-private def handleInvariantSubgoals (subgoals : List MVarId) : VCGenM (Array MVarId) := do
+/-- Pull invariant subgoals out of `subgoals`: register each in `State.invariants` (1-based stable
+index) and elaborate its `invariants` alternative. Returns the remaining non-invariant subgoals for
+`work` to enqueue. Elaborating here ensures dependent VCs see `?inv` assigned by the time they reach
+`emitVC`. -/
+def handleInvariantSubgoals (subgoals : List MVarId) : VCGenM (Array MVarId) := do
   let env ← getEnv
   let mut others : Array MVarId := #[]
   for sg in subgoals do
     if isSpecInvariantType env (← sg.getType) then
       let n := (← get).invariants.size + 1
       modify fun s => { s with invariants := s.invariants.push sg }
-      if ← elabInvariant (← read).invariantAlts n sg then
-        modify fun s => { s with inlineHandledInvariants := s.inlineHandledInvariants.insert n }
-      else
+      unless ← elabInvariant (← read) n sg do
         sg.setKind .syntheticOpaque
     else
       others := others.push sg
   return others
 
+/-- Simplify the target of a verification condition with `Context.simpMethods`. -/
+def simpVC (goal : MVarId) : VCGenM Sym.SimpGoalResult := goal.withContext do
+  let some methods := (← read).simpMethods | return .noProgress
+  let target ← goal.getType
+  (← runSimp methods (Sym.Simp.simp target)).toSimpGoalResult goal
+
 /--
 Called when decomposing the goal further did not succeed; in this case we emit a VC for the goal.
+`simp` rewrites the VC only when `reason` says that nothing is left to decompose, so a VC that
+`until`, a missing spec or the step limit leaves behind keeps its program as written.
 Invariant subgoals are handled separately by `handleInvariantSubgoals` directly inside `work`,
 so they never reach this path.
 -/
-public def emitVC (goal : Grind.Goal) : VCGenM Unit := do
+public def emitVC (goal : Grind.Goal) (reason : SolveResult.StopReason) : VCGenM Unit := do
   let mut goal := { goal with mvarId := ← elimTopPre goal.mvarId }
+  if reason matches .noEntailment .. | .noProgress .. then
+    -- An invariant from an `invariants` alternative is assigned while the target is built, as in
+    -- `?inv pref suff (a, b)`. Instantiating it lets `simp` reduce the body of the invariant.
+    let target ← goal.mvarId.getType
+    let target' ← instantiateMVarsS target
+    unless isSameExpr target target' do
+      goal := { goal with mvarId := ← goal.mvarId.replaceTargetDefEqFast target' }
+    match ← simpVC goal.mvarId with
+    | .closed => return
+    | .goal mvarId => goal := { goal with mvarId }
+    | .noProgress => pure ()
   goal ← processHypotheses goal
   if goal.inconsistent then return
   let some mvarId ← cleanupVC goal.mvarId | return
   mvarId.setKind .syntheticOpaque
   modify fun s => { s with vcs := s.vcs.push { goal with mvarId } }
 
-private structure WorkItem where
+structure WorkItem where
   goal : Grind.Goal
   scope : Scope
 
@@ -99,11 +106,11 @@ public def work (scope : Scope) (goal : Grind.Goal) : VCGenM Unit := do
   while let some s := worklist.back? do
     worklist := worklist.pop
     if ← s.goal.mvarId.isAssigned then continue
-    let goal ← processHypotheses s.goal
+    let goal ← processHypotheses { s.goal with mvarId := ← finalizeJoinPoint s.goal.mvarId }
     if goal.inconsistent then continue
     match ← solve s.scope goal.mvarId with
-    | .stop _reason =>
-      emitVC goal
+    | .stop reason =>
+      emitVC goal reason
     | .goals scope subgoals =>
       -- Handle invariant subgoals eagerly here, so that VC subgoals popped
       -- from the worklist later see the invariant MVar already assigned.
@@ -115,15 +122,11 @@ public def work (scope : Scope) (goal : Grind.Goal) : VCGenM Unit := do
 public structure Result where
   /-- All invariant goals emitted during VC generation, in emit order. The MVarId at
   index `i` carries tag `inv{i+1}`, so callers can treat the array index as the
-  invariant number. Some entries may already be assigned (inline-elaborated by
-  `Driver.emitVC`); the caller is responsible for filtering before discharging. -/
+  invariant number. The entries with an `invariants` alternative are assigned; the caller is
+  responsible for filtering before discharging. -/
   invariants : Array MVarId
   /-- Unassigned VCs. Each shares the parent `Grind.Goal`'s state. -/
   vcs : Array Grind.Goal
-  /-- Invariant numbers handled inline by `Driver.emitVC`. Used by `Frontend` to
-  avoid spurious "alt does not match any invariant" warnings for inline-consumed
-  alts. -/
-  inlineHandledInvariants : Std.HashSet Nat := {}
   /-- Frame terms of `frames` alternatives whose program pattern matched no program. -/
   unmatchedFrames : Array Syntax := #[]
 
@@ -153,7 +156,6 @@ public partial def run (goal : Grind.Goal) (ctx : Context) (scope : Scope)
   return {
     invariants := state.invariants,
     vcs,
-    inlineHandledInvariants := state.inlineHandledInvariants,
     unmatchedFrames }
 
 

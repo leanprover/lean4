@@ -10,6 +10,7 @@ public import Lake.Check.Axioms
 public import Lake.Check.Compare
 public import Lake.Config.InstallPath
 public import Lake.Util.Exit
+public import Lake.Util.Version
 public import Lean.Data.Json.FromToJson
 import Lean.Environment
 import Lean.Replay
@@ -27,22 +28,127 @@ Builds and exports Lean code, then establishes that it is accepted by the kernel
 is a challenge to compare against, that it proves the challenge's statements using no axiom outside
 a whitelist. This backs `lake comparator` and `lake check`.
 
-The code being judged is adversarial input: it is built and exported inside a `bwrap` sandbox,
-and no `.olean` produced from it is ever mapped into the process that reports the verdict. Only the
-resulting NDJSON export crosses the boundary.
+The code being judged is adversarial input: it is built and exported inside a sandbox, `bwrap` on
+Linux and Seatbelt on macOS, and no `.olean` produced from it is ever mapped into the process that
+reports the verdict. Only the resulting NDJSON export crosses the boundary.
 -/
 
 namespace Lake.Check
 
 inductive SandboxLocation where
   | noSandbox
-  | path (path : String)
+  /-- The `bwrap` executable at `path`. -/
+  | bwrap (path : String)
+  /-- The `sandbox-exec` executable at `path`, which applies a Seatbelt profile. -/
+  | seatbelt (path : String)
 
 inductive ModuleKind where
   | check
   | solution
   | challenge
   deriving DecidableEq, Repr, Hashable
+
+/--
+The judgement for an individual step of the pipeline.
+-/
+public inductive StepJudgement where
+  /--
+  The step succeeded.
+  -/
+  | success
+  /--
+  Some error happened during the step.
+  -/
+  | failure
+  /--
+  The step was skipped, either because a previous step failed, or because it was unnecessary.
+  -/
+  | skipped
+  deriving Lean.ToJson, Lean.FromJson, DecidableEq, Repr
+
+/--
+The final judgement for a whole problem.
+-/
+public inductive Judgement where
+  /--
+  The problem passed the check.
+  -/
+  | accepted
+  /--
+  The problem failed the check.
+  -/
+  | failure
+  deriving Lean.ToJson, Lean.FromJson, DecidableEq, Repr
+
+/--
+Output of an individual checking step.
+-/
+public inductive Output where
+  /--
+  Some generic string output.
+  -/
+  | str (string : String)
+  /-- Process output, note that the export itself from lean4export is left out for this. -/
+  | proc (stdout : String) (stderr : String)
+  deriving Lean.ToJson, Lean.FromJson, DecidableEq, Repr
+
+def Output.append : Output → Output → Output
+  | .str a, .str b => .str (a ++ b)
+  | .proc o e, .proc o' e' => .proc (o ++ o') (e ++ e')
+  | .str a, .proc o e => .proc (a ++ o) e
+  | .proc o e, .str b => .proc (o ++ b) e
+
+instance : Append Output := ⟨Output.append⟩
+
+/--
+The report on an individual checking step.
+-/
+public structure StepReport where
+  /--
+  The judgement of the step itself.
+  -/
+  judgement : StepJudgement
+  /--
+  Output recorded from the step if any.
+  -/
+  output : Output
+  deriving Lean.ToJson, Lean.FromJson, DecidableEq, Repr
+
+/--
+A step of the checking pipelines.
+-/
+inductive Step where
+  /--
+  `lake resolve-deps`
+  -/
+  | resolveDependencies
+  /-- `lake build` on the challenge/solution or the module that we check. -/
+  | buildModule (kind : ModuleKind)
+  /-- `lean4export` on the challenge/solution or the module that we check. -/
+  | exportModule (kind : ModuleKind)
+  /--
+  Comparing statements in comparator.
+  -/
+  | compareStatements
+  /--
+  Checking absence of illegal axioms in comparator.
+  -/
+  | checkAxioms
+  /--
+  Checking the problem with the kernel named `name`.
+  -/
+  | kernel (name : String)
+  deriving BEq, Hashable
+
+structure State where
+  /-- Steps recorded so far -/
+  steps : Std.HashMap Step StepReport := {}
+  /-- What the step running now reports as its output, if not the error it throws. -/
+  output? : Option Output := none
+
+/-- The report of `step`, which was skipped if it never ran. -/
+def State.get (s : State) (step : Step) : StepReport :=
+  s.steps.getD step { judgement := .skipped, output := .str "" }
 
 structure Context where
   projectDir : System.FilePath
@@ -75,8 +181,12 @@ structure Context where
   /-- The checkers `--paranoid` adds, each as a name and a command as for `externalKernels`. -/
   bundledKernels : Array (String × Array String)
   moduleStore : Std.HashMap ModuleKind System.FilePath
+  /--
+  Whether the run prints a JSON report instead of its progress.
+  -/
+  json : Bool
 
-abbrev M := ReaderT Context IO
+abbrev M := ReaderT Context <| StateRefT State IO
 
 structure SandboxArgs where
   cmd : String
@@ -88,10 +198,10 @@ structure SandboxArgs where
   writablePaths : Array System.FilePath
   /--
   Paths that get masked with a tmpfs so they exist but do not have the same content as the host
-  system.
+  system. Seatbelt has no tmpfs and denies reading them instead.
   -/
   tmpfsPaths : Array System.FilePath
-  /-- Whether the child gets a network at all. `bwrap` cannot narrow one to particular ports. -/
+  /-- Whether the child gets a network at all. -/
   network : Bool := false
   /--
   Different working directory for the sandboxed process to operate in.
@@ -124,6 +234,40 @@ def getSolutionModule : M Lean.Name := do return (← read).solutionModule
 
 @[inline]
 def getLegalAxioms : M (Array Lean.Name) := do return (← read).legalAxioms
+
+def progress (msg : String) : M Unit := do
+  unless (← read).json do
+    IO.println msg
+
+/-- Adds `output` to what the step running now has output so far. -/
+def appendOutput (output : Output) : M Unit :=
+  modify fun s => { s with output? := some <| s.output?.elim output (· ++ output) }
+
+/-- Passes on the standard error of a child whose standard out the run consumes itself. -/
+def passStderr (stderr : String) : M Unit := do
+  if (← read).json then
+    appendOutput (.proc "" stderr)
+  else
+    IO.eprint stderr
+
+def record (step : Step) (judgement : StepJudgement) (msg := "") : M Unit :=
+  modify fun s => {
+    steps := s.steps.insert step { judgement, output := s.output?.getD (.str msg) }
+    output? := none
+  }
+
+/--
+Runs `x` as `step`, which fails if `x` throws. Steps do not nest: what `x` outputs goes to the first
+step that records, so `x` must not run later steps.
+-/
+def step (s : Step) (x : M α) : M α := do
+  try
+    let a ← x
+    record s .success
+    return a
+  catch e =>
+    record s .failure e.toString
+    throw e
 
 /-- Resolves `exe` to an absolute path via `PATH`, or `none` if it is not there. -/
 def whichExe (exe : String) : IO (Option System.FilePath) := do
@@ -164,7 +308,7 @@ Mounts apply in order, so `readablePaths` binds back what the run does need on t
 Only the paths in `writablePaths` are writable, and the network is a namespace rather than a filter:
 a run either has one or has none at all.
 -/
-def buildSandboxArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
+def buildBwrapArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
     (projectDir : System.FilePath) : Array String :=
   let args := #[
     "--ro-bind", "/", "/",
@@ -200,29 +344,236 @@ def buildSandboxArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
       args ++ #["--chdir", projectDir.toString]
   args ++ #["--", spawnArgs.cmd] ++ spawnArgs.args
 
-/-- The `bwrap` invocation that puts `spawnArgs` under the sandbox. -/
-def sandboxSpawnArgs (spawnArgs : SandboxArgs) : M IO.Process.SpawnArgs := do
+/-- `sandbox-exec`, which runs a command under a Seatbelt profile. It is part of macOS. -/
+def seatbeltExe : System.FilePath := "/usr/bin/sandbox-exec"
+
+/--
+The directories that the Seatbelt profile makes unreadable: the home directories, other volumes and
+the temporary directories. They correspond to the `tmpfs` covers of `buildBwrapArgs`.
+-/
+def seatbeltHiddenPaths : Array System.FilePath :=
+  #["/Users", "/Volumes", "/private/var/root", "/private/tmp", "/private/var/folders"]
+
+/-- The proper ancestors of `path`, except for the root directory. -/
+partial def properAncestors (path : System.FilePath) : Array System.FilePath :=
+  match path.parent with
+  | some parent => if parent.parent.isSome then (properAncestors parent).push parent else #[]
+  | none => #[]
+
+/--
+The fixed part of the Seatbelt profile.
+
+It sets up a basic sandbox that limits the process to:
+- spawning child processes
+- reading and executing everything except /dev. Certain basic /dev subsystems like /dev/null may
+  still be accessed
+- other basic system functionalities like common `sysctl`s etc.
+
+Most notably it:
+- completely blocks write access except for /dev/null
+- doesn't allow network access
+-/
+def seatbeltBaseProfile : String := r#"(version 1)
+; block everything by default
+(deny default)
+; allow spawning child processes
+(allow process-fork)
+; allow sending signals within the sandbox
+(allow signal (target same-sandbox))
+ ; allow requesting process information within the sandbox
+(allow process-info* (target same-sandbox))
+ ; allow IPC via POSIX semaphores
+(allow ipc-posix-sem)
+; macOS standard library queries opendirectoryd at startup
+(allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))
+; allow access to harmless sysctl parameters, based on what Chromium allows
+(allow sysctl-read
+  (sysctl-name "hw.activecpu")
+  (sysctl-name "hw.busfrequency_compat")
+  (sysctl-name "hw.byteorder")
+  (sysctl-name "hw.cacheconfig")
+  (sysctl-name "hw.cachelinesize_compat")
+  (sysctl-name "hw.cpufamily")
+  (sysctl-name "hw.cpufrequency")
+  (sysctl-name "hw.cpufrequency_compat")
+  (sysctl-name "hw.cputype")
+  (sysctl-name "hw.l1dcachesize_compat")
+  (sysctl-name "hw.l1icachesize_compat")
+  (sysctl-name "hw.l2cachesize_compat")
+  (sysctl-name "hw.l3cachesize_compat")
+  (sysctl-name "hw.logicalcpu")
+  (sysctl-name "hw.logicalcpu_max")
+  (sysctl-name "hw.machine")
+  (sysctl-name "hw.memsize")
+  (sysctl-name "hw.model")
+  (sysctl-name "hw.ncpu")
+  (sysctl-name "hw.nperflevels")
+  (sysctl-name "hw.packages")
+  (sysctl-name "hw.pagesize")
+  (sysctl-name "hw.pagesize_compat")
+  (sysctl-name "hw.physicalcpu")
+  (sysctl-name "hw.physicalcpu_max")
+  (sysctl-name "hw.tbfrequency_compat")
+  (sysctl-name "hw.vectorunit")
+  (sysctl-name "kern.argmax")
+  (sysctl-name "kern.hostname")
+  (sysctl-name "kern.maxfiles")
+  (sysctl-name "kern.maxfilesperproc")
+  (sysctl-name "kern.maxproc")
+  (sysctl-name "kern.ngroups")
+  (sysctl-name "kern.osproductversion")
+  (sysctl-name "kern.osrelease")
+  (sysctl-name "kern.ostype")
+  (sysctl-name "kern.osvariant_status")
+  (sysctl-name "kern.osversion")
+  (sysctl-name "kern.secure_kernel")
+  (sysctl-name "kern.usrstack64")
+  (sysctl-name "kern.version")
+  (sysctl-name "sysctl.proc_cputype")
+  (sysctl-name "vm.loadavg")
+  (sysctl-name-prefix "hw.optional.")
+  (sysctl-name-prefix "hw.perflevel")
+  (sysctl-name-prefix "kern.proc.pgrp.")
+  (sysctl-name-prefix "kern.proc.pid.")
+  (sysctl-name-prefix "machdep.cpu."))
+; any file may be read, executed or used as a dylib
+(allow process-exec* file-read* file-map-executable)
+; /dev and children may not be read or used as a dylib
+(deny process-exec* file-read* file-map-executable (subpath "/dev"))
+; basic /dev subsystems may be read
+(allow file-read*
+  (literal "/dev/null")
+  (literal "/dev/zero")
+  (literal "/dev/random")
+  (literal "/dev/urandom"))
+; allow `stat` on `/dev` (not its subdirs)
+(allow file-read-metadata (literal "/dev"))
+; allow writing to /dev/null
+(allow file-write-data (literal "/dev/null"))
+"#
+
+/--
+The part of the Seatbelt profile that gives access to the network, including the system services
+that resolve names and check certificates.
+-/
+def seatbeltNetworkProfile : String := r#"(allow network*)
+; allow creating kernel control sockets, relevant for Apple's networking library internals
+(allow system-socket (require-all (socket-domain AF_SYSTEM) (socket-protocol 2)))
+; allow network/routing related sysctls
+(allow sysctl-read (sysctl-name-prefix "net.routetable."))
+; allow communication with basic network related daemons
+(allow mach-lookup
+  (global-name "com.apple.SystemConfiguration.DNSConfiguration")
+  (global-name "com.apple.SystemConfiguration.configd")
+  (global-name "com.apple.trustd.agent")
+  (global-name "com.apple.ocspd"))
+"#
+
+/--
+Builds the `sandbox-exec` command line.
+
+The profile denies everything by default and then allows the same accesses as `buildBwrapArgs`:
+all files are readable except for `seatbeltHiddenPaths` and `tmpfsPaths`, on top of which
+`readablePaths` are readable again, only `writablePaths` are writable, and the network is all or
+nothing. As there is no fresh `/tmp`, `scratchDir` is writable in its place.
+
+Seatbelt matches paths after resolving symbolic links, so all paths have to be canonical. They are
+passed as parameters so that they cannot inject rules into the profile.
+-/
+def buildSeatbeltArgs (spawnArgs : SandboxArgs) (scratchDir : System.FilePath) : Array String :=
+  let (profile, params) := mkProfile.run #[]
+  #["-p", profile] ++ params ++ #["--", spawnArgs.cmd] ++ spawnArgs.args
+where
+  param (path : System.FilePath) : StateM (Array String) String :=
+    modifyGet fun params =>
+      (s!"(param \"P{params.size}\")", params.push s!"-DP{params.size}={path}")
+
+  /-- A rule for `paths`; none if there are no paths, because a rule without a filter is total. -/
+  rule (action filter : String) (paths : Array System.FilePath) : StateM (Array String) String := do
+    if paths.isEmpty then
+      return ""
+    let filters ← paths.mapM fun path => return s!"({filter} {← param path})"
+    return s!"({action} {" ".intercalate filters.toList})\n"
+
+  mkProfile : StateM (Array String) String := do
+    let writable := spawnArgs.writablePaths.push scratchDir
+    let readable := spawnArgs.readablePaths ++ writable
+    let hidden := seatbeltHiddenPaths ++ spawnArgs.tmpfsPaths
+    -- The data volume also shows the hidden directories under its own mount point.
+    let hidden := hidden ++ hidden.map fun path => ⟨"/System/Volumes/Data" ++ path.toString⟩
+    -- Looking up a path needs the metadata of the directories on the way, hidden or not.
+    let traversed := (readable ++ spawnArgs.cwd.toArray).flatMap properAncestors ++ spawnArgs.cwd.toArray
+    -- Later rules take precedence over earlier ones.
+    let mut profile := seatbeltBaseProfile
+    profile := profile ++ (← rule "deny process-exec* file-read* file-map-executable" "subpath" hidden)
+    profile := profile ++ (← rule "allow file-read-metadata" "literal" traversed)
+    profile := profile ++ (← rule "allow process-exec* file-read* file-map-executable" "subpath" readable)
+    profile := profile ++ (← rule "allow file-write*" "subpath" writable)
+    if spawnArgs.network then
+      profile := profile ++ seatbeltNetworkProfile
+    return profile
+
+/--
+Runs `k` on the invocation that puts `spawnArgs` under the sandbox. The invocation is only good for
+the duration of `k`.
+-/
+def withSandboxSpawnArgs (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs → M α) : M α := do
+  let projectDir ← getProjectDir
+  let envBin := (← read).whichEnvBin.toString
   match (← read).whichSandbox with
   | .noSandbox =>
-    return {
+    k {
       cmd := spawnArgs.cmd,
       args := spawnArgs.args,
-      cwd := if let some cwd := spawnArgs.cwd then cwd else ← getProjectDir
+      cwd := spawnArgs.cwd.getD projectDir
       env := spawnArgs.envOverride
     }
-  | .path whichSandbox =>
-    return {
-      cmd := (← read).whichEnvBin.toString
-      args :=
-        #["-i", whichSandbox]
-          ++ buildSandboxArgs spawnArgs (← sandboxEnv spawnArgs) (← getProjectDir)
-      cwd := ← getProjectDir
+  | .bwrap whichSandbox =>
+    k {
+      cmd := envBin
+      args := #["-i", whichSandbox] ++ buildBwrapArgs spawnArgs (← sandboxEnv spawnArgs) projectDir
+      cwd := projectDir
     }
+  | .seatbelt whichSandbox =>
+    let scratchDir ← IO.FS.realPath (← IO.FS.createTempDir)
+    let invocation (spawnArgs : SandboxArgs) : IO IO.Process.SpawnArgs := do
+      let env := (← sandboxEnv spawnArgs).map fun (name, value) => s!"{name}={value}"
+      return {
+        cmd := envBin
+        args := #["-i"] ++ env ++ #[whichSandbox] ++ buildSeatbeltArgs spawnArgs scratchDir
+        cwd := spawnArgs.cwd
+      }
+    try
+      -- The invoking user's `HOME` and temporary directory are hidden, and `git` and Lake's caches
+      -- want somewhere writable. These go with the run.
+      let home := scratchDir / "home"
+      let tmp := scratchDir / "tmp"
+      IO.FS.createDir home
+      IO.FS.createDir tmp
+      let canonical (path : System.FilePath) : M System.FilePath := do
+        if path.isAbsolute && (← path.pathExists) then IO.FS.realPath path else pure path
+      k <| ← invocation { spawnArgs with
+        cmd := (← canonical spawnArgs.cmd).toString
+        envOverride := spawnArgs.envOverride ++
+          #[("HOME", some home.toString), ("TMPDIR", some tmp.toString)]
+        readablePaths := ← spawnArgs.readablePaths.mapM canonical
+        writablePaths := ← spawnArgs.writablePaths.mapM canonical
+        tmpfsPaths := ← spawnArgs.tmpfsPaths.mapM canonical
+        cwd := some (← canonical (spawnArgs.cwd.getD projectDir))
+      }
+    finally
+      -- Processes of the run can outlive it and swap in links during the removal, so the removal
+      -- runs under the same sandbox and cannot delete anything that they could not delete.
+      let remove ← invocation {
+        cmd := "/bin/rm", args := #["-rf", scratchDir.toString], envPass := #[]
+        readablePaths := #[], writablePaths := #[], tmpfsPaths := #[]
+      }
+      discard <| (IO.Process.output remove).toBaseIO
 
 open IO.Process in
 partial def runSandBoxedWithStdoutTo (handle : IO.FS.Handle) (spawnArgs : SandboxArgs) : M Unit := do
-  let (stderr, exitCode) ← pipedOutput (← sandboxSpawnArgs spawnArgs)
-  IO.eprint stderr
+  let (stderr, exitCode) ← withSandboxSpawnArgs spawnArgs (pipedOutput ·)
+  passStderr stderr
   if exitCode != 0 then
     throw <| .userError s!"Child exited with {exitCode}"
 where
@@ -244,16 +595,25 @@ where
     return (stderr, exitCode)
 
 def runSandBoxedWithStdout (spawnArgs : SandboxArgs) : M String := do
-  let { stdout, stderr, exitCode } ← IO.Process.output (← sandboxSpawnArgs spawnArgs)
-  IO.eprint stderr
+  let { stdout, stderr, exitCode } ← withSandboxSpawnArgs spawnArgs (IO.Process.output ·)
+  passStderr stderr
   if exitCode != 0 then
     throw <| .userError s!"Child exited with {exitCode}"
   return stdout
 
-/-- Runs `spawnArgs` sandboxed, letting its output through, and returns its exit code. -/
-def runSandBoxedExitCode (spawnArgs : SandboxArgs) : M UInt32 := do
-  let proc ← IO.Process.spawn (← sandboxSpawnArgs spawnArgs)
-  proc.wait
+/--
+Runs `spawnArgs` sandboxed, recording the output either to stdout or into JSON, returning the exit
+code.
+-/
+def runSandBoxedExitCode (spawnArgs : SandboxArgs) : M UInt32 :=
+  withSandboxSpawnArgs spawnArgs fun args => do
+  if (← read).json then
+    let { stdout, stderr, exitCode } ← IO.Process.output args
+    appendOutput (.proc stdout stderr)
+    return exitCode
+  else
+    let proc ← IO.Process.spawn args
+    proc.wait
 
 def runSandBoxed (spawnArgs : SandboxArgs) : M Unit := do
   let ret ← runSandBoxedExitCode spawnArgs
@@ -269,8 +629,8 @@ sandbox; this is also the only step permitted to reach the network. `lake env` r
 in one invocation, so the export step can run the exporter directly against the search path
 recorded here.
 -/
-def safeResolveWorkspace : M (String × String) := do
-  IO.println "Resolving dependencies"
+def safeResolveWorkspace : M (String × String) := step .resolveDependencies do
+  progress "Resolving dependencies"
   let projectDir ← getProjectDir
   let dotLakeDir := projectDir / ".lake"
 
@@ -308,8 +668,8 @@ Resolution elaborates the project's configuration, which is code, so it runs in 
 also the only step permitted to reach the network. Nothing has to come back: the process that
 exports loads the workspace itself and so already knows the search path.
 -/
-def safeResolveDeps : M Unit := do
-  IO.println "Resolving dependencies"
+def safeResolveDeps : M Unit := step .resolveDependencies do
+  progress "Resolving dependencies"
   let projectDir ← getProjectDir
   let dotLakeDir := projectDir / ".lake"
   if !(← System.FilePath.pathExists dotLakeDir) then
@@ -326,7 +686,15 @@ def safeResolveDeps : M Unit := do
     network := true
   }
 
-def forbiddenPaths : Array System.FilePath := #["/run", "/var"]
+/-- Directories with state of the host system that a build does not need. -/
+def forbiddenPaths : IO (Array System.FilePath) := do
+  -- On macOS, `/var` also contains files that `sh` and time zone lookups need.
+  if System.Platform.isOSX then
+    return #["/private/var/run", "/private/var/log"]
+  else if System.Platform.isLinux then
+    return #["/run", "/var"]
+  else
+    throw <| .userError "Unsupported operating system for sandboxing"
 
 /--
 Builds and exports the project in one sandboxed `lake` process, and returns the export.
@@ -339,24 +707,25 @@ def withSafeCheckExport (f : System.FilePath → M α) : M α := do
   if let some checkPath := (← read).moduleStore[ModuleKind.check]? then
     f checkPath
   else
-    IO.println "Building and exporting"
+    progress "Building and exporting"
     let projectDir ← getProjectDir
     IO.FS.withTempFile fun handle path => do
-      runSandBoxedWithStdoutTo handle {
+      step (.buildModule .check) <| runSandBoxedWithStdoutTo handle {
         cmd := (← read).whichLake.toString,
         args := #["check"],
-        envPass := #["PATH", "HOME", "LEAN_ABORT_ON_PANIC"]
+        envPass := #["PATH", "HOME", "LEAN_ABORT_ON_PANIC", "LEAN_NUM_THREADS"]
         envOverride := #[("LEAN_ABORT_ON_PANIC", some "1"), ("LAKE_CHECK_EXPORT", some "1")]
         readablePaths := #[projectDir, ← getLeanPrefix, ← getLakeHome]
         writablePaths := #[projectDir / ".lake"]
-        tmpfsPaths := forbiddenPaths
+        tmpfsPaths := ← forbiddenPaths
       }
       f path
 
-def safeLakeBuild (targets : Array Lean.Name) : M Unit := do
+def safeLakeBuild (kind : ModuleKind) (targets : Array Lean.Name) :
+    M Unit := step (.buildModule kind) do
   let targetArgs := targets.map (·.toString)
   let targetList := " ".intercalate targetArgs.toList
-  IO.println s!"Building {targetList}"
+  progress s!"Building {targetList}"
   let projectDir ← getProjectDir
   let dotLakeDir := projectDir / ".lake"
 
@@ -367,46 +736,47 @@ def safeLakeBuild (targets : Array Lean.Name) : M Unit := do
   runSandBoxed {
     cmd := whichLake.toString,
     args := #["build"] ++ targetArgs,
-    envPass := #["PATH", "LEAN_ABORT_ON_PANIC"]
+    envPass := #["PATH", "LEAN_ABORT_ON_PANIC", "LEAN_NUM_THREADS"]
     envOverride := #[("LEAN_ABORT_ON_PANIC", some "1")]
     readablePaths := #[projectDir, ← getLeanPrefix, ← getLakeHome]
     writablePaths := #[dotLakeDir]
-    tmpfsPaths := forbiddenPaths
+    tmpfsPaths := ← forbiddenPaths
   }
 
 /-- Runs the bundled exporter in the sandbox, with the grants every export needs. -/
-def withRunExporter (args : Array String) (f : System.FilePath → M α) : M α := do
+def withRunExporter (kind : ModuleKind) (args : Array String) (f : System.FilePath → M α) :
+    M α := do
   let projectDir ← getProjectDir
   let whichLean4Export := (← read).whichLean4Export
   IO.FS.withTempFile fun exportHandle exportPath => do
-    runSandBoxedWithStdoutTo exportHandle {
+    step (.exportModule kind) <| runSandBoxedWithStdoutTo exportHandle {
       cmd := whichLean4Export.toString
       args
-      envPass := #["PATH", "LEAN_PATH", "LEAN_ABORT_ON_PANIC"]
+      envPass := #["PATH", "LEAN_PATH", "LEAN_ABORT_ON_PANIC", "LEAN_NUM_THREADS"]
       envOverride := #[("LEAN_ABORT_ON_PANIC", some "1"), ("LEAN_PATH", some (← read).leanPath),
         ("PATH", some (← read).binPath)]
       readablePaths := #[projectDir, projectDir / ".lake", ← getLeanPrefix, whichLean4Export]
       writablePaths := #[]
-      tmpfsPaths := forbiddenPaths
+      tmpfsPaths := ← forbiddenPaths
     }
     f exportPath
 
-def withSafeExport (module : Lean.Name) (decls : Array Lean.Name) (f : System.FilePath → M α) :
-    M α := do
-  IO.println s!"Exporting {decls} from {module}"
-  withRunExporter (#[module.toString, "--"] ++ decls.map (·.toString)) f
+def withSafeExport (kind : ModuleKind) (module : Lean.Name) (decls : Array Lean.Name)
+    (f : System.FilePath → M α) : M α := do
+  progress s!"Exporting {decls} from {module}"
+  withRunExporter kind (#[module.toString, "--"] ++ decls.map (·.toString)) f
 
 def withSafeBuildAndExport (kind : ModuleKind) (module : Lean.Name) (decls : Array Lean.Name) (f : System.FilePath → M α) :
     M α := do
   if let some modulePath := (← read).moduleStore[kind]? then
     f modulePath
   else
-    safeLakeBuild #[module]
-    withSafeExport module decls f
+    safeLakeBuild kind #[module]
+    withSafeExport kind module decls f
 
 def runExternalKernel (kernelName : String) (kernelCommand : Array String)
     (solutionPath : System.FilePath) : M (Option String) := do
-  IO.println s!"Running {kernelName} kernel on solution"
+  progress s!"Running {kernelName} kernel on solution"
   -- just always put out a nanoda-like config file for now
   IO.FS.withTempFile fun configHandle configPath => do
     let legalAxioms ← getLegalAxioms
@@ -433,35 +803,48 @@ def runExternalKernel (kernelName : String) (kernelCommand : Array String)
     let spawnArgs := {
       cmd := kernelExe.toString,
       args := kernelArgs,
-      envPass := #["LEAN_ABORT_ON_PANIC"],
+      envPass := #["LEAN_ABORT_ON_PANIC", "LEAN_NUM_THREADS"],
       envOverride := #[("LEAN_ABORT_ON_PANIC", some "1")]
       readablePaths := #[configPath.toString, solutionPath.toString, kernelExe, ← getLeanPrefix]
       writablePaths := #[]
-      tmpfsPaths := forbiddenPaths
+      tmpfsPaths := ← forbiddenPaths
       cwd := some (← Std.Internal.UV.System.osTmpdir)
     }
     try
       let ret ← runSandBoxedExitCode spawnArgs
       if ret != 0 then
-        IO.println s!"{kernelName} kernel rejected the solution"
-        return some s!"{kernelName} exited with {ret}"
+        progress s!"{kernelName} kernel rejected the solution"
+        let msg := s!"{kernelName} exited with {ret}"
+        record (.kernel kernelName) .failure msg
+        return some msg
       else
-        IO.println s!"{kernelName} kernel accepts the solution"
+        progress s!"{kernelName} kernel accepts the solution"
+        record (.kernel kernelName) .success
         return none
     catch e => do
-      IO.println s!"Error while interacting with {kernelName} kernel"
-      return some s!"Error while interacting with {kernelName} kernel: {e.toString}"
+      progress s!"Error while interacting with {kernelName} kernel"
+      let msg := s!"Error while interacting with {kernelName} kernel: {e.toString}"
+      record (.kernel kernelName) .failure msg
+      return some msg
 where
   isNanodaKernel (kernelName : String) : Bool :=
     -- TODO: get rid of this heuristic
     kernelName.contains "noda"
 
+def builtinKernelName : String := "Lean default"
+
 def runBuiltinKernel (solutionPath : System.FilePath) : M (Option String) := do
   let cmd := #[(← read).whichLeanChecker.toString, "--silent", "--from-export"]
-  runExternalKernel "Lean default" cmd solutionPath
+  runExternalKernel builtinKernelName cmd solutionPath
 
 /-- Runs every checker the context names over the export, Lean's own kernel last. -/
 def runKernels (exportPath : System.FilePath) : M Unit := do
+  /-
+  The allocator may still be holding on to the pages from the comparison procedure that just
+  happened. As we are about to wait for a bunch of external processes for a while we encourage it to
+  return those pages to the OS.
+  -/
+  Runtime.releaseFreeMemory
   let mut result := none
   for (kernelName, kernelCommand) in ← getExternalKernels do
     result := result <|> (← runExternalKernel kernelName kernelCommand exportPath)
@@ -498,7 +881,7 @@ def primitiveTargets : M (Array Lean.Name) := do
     ``eagerReduce,
     ``Nat,
     ``String,
-    ``String.mk,
+    set_option linter.deprecated false in ``String.mk,
     ``Char,
     ``optParam,
     ``autoParam,
@@ -518,13 +901,16 @@ def verifyMatch (challengeExportPath : System.FilePath) (solutionExportPath : Sy
   runKernels solutionExportPath
 where
   verifyCompare : M Unit := do
-    let challenge ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk challengeExportPath .read)
-    let solution ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk solutionExportPath .read)
     let theoremNames ← getTheoremNames
     let definitionNames ← getDefinitionNames
-    let targets := (← getTheoremNames) ++ (← getLegalAxioms)
-    IO.ofExcept <| compareAt challenge solution targets definitionNames (← primitiveTargets)
-    IO.ofExcept <| checkAxioms solution theoremNames definitionNames (← getLegalAxioms)
+    let solution ← step .compareStatements do
+      let challenge ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk challengeExportPath .read)
+      let solution ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk solutionExportPath .read)
+      let targets := (← getTheoremNames) ++ (← getLegalAxioms)
+      IO.ofExcept <| compareAt challenge solution targets definitionNames (← primitiveTargets)
+      return solution
+    step .checkAxioms do
+      IO.ofExcept <| checkAxioms solution theoremNames definitionNames (← getLegalAxioms)
 
 def compareIt : M Unit := do
   let exportTargets := (← builtinTargets) ++ (← getTheoremNames) ++ (← getLegalAxioms)
@@ -535,7 +921,7 @@ def compareIt : M Unit := do
     let solutionModule ← getSolutionModule
     withSafeBuildAndExport .solution solutionModule exportTargets fun solutionExportPath => do
       verifyMatch challengeExportPath solutionExportPath
-      IO.println "Your solution is okay!"
+      progress "Your solution is okay!"
 
 public structure Config where
   challenge_module : String
@@ -546,6 +932,143 @@ public structure Config where
   enable_nanoda? : Option Bool
   external_kernels? : Option (Std.TreeMap String (Array String))
   deriving Lean.FromJson, Lean.ToJson, Repr
+
+/--
+Report on a run of `lake comparator`.
+-/
+public structure CompareReport where
+  /--
+  `lake resolve-deps`.
+  -/
+  resolve_dependencies : StepReport
+  /--
+  `lake build Challenge`.
+  -/
+  build_challenge : StepReport
+  /--
+  `lean4export Challenge`.
+  -/
+  export_challenge : StepReport
+  /--
+  `lake build Solution`.
+  -/
+  build_solution : StepReport
+  /--
+  `lean4export Solution`.
+  -/
+  export_solution : StepReport
+  /--
+  Check that the statements from Challenge match the ones in Solution.
+  -/
+  compare_statements : StepReport
+  /--
+  Check that the statements from solution do not use illegal axioms.
+  -/
+  check_axioms : StepReport
+  /--
+  For each configured kernel its judgement.
+  -/
+  kernel_reports : Std.TreeMap String StepReport
+  /--
+  The comparator config repeated for ease of use.
+  -/
+  config : Config
+  deriving Lean.FromJson, Lean.ToJson
+
+/--
+Report of a run of `lake check`.
+-/
+public structure CheckReport where
+  /--
+  `lake resolve-deps`.
+  -/
+  resolve_dependencies : StepReport
+  /--
+  `lake build`
+  -/
+  build_report : StepReport
+  /--
+  Check that the statements do not use non-standard axioms.
+  -/
+  check_axioms : StepReport
+  /--
+  For each configured kernel its judgement on the theorems.
+  -/
+  kernel_reports : Std.TreeMap String StepReport
+  deriving Lean.FromJson, Lean.ToJson
+
+/-- The version of the layout of `Report`. -/
+public def Report.currentVersion : StdVer := { major := 0, minor := 1, patch := 0 }
+
+/-- What `lake comparator --json` and `lake check --json` print. -/
+public structure Report (α : Type) where
+  /--
+  Version of the reporting format.
+  -/
+  version : StdVer := Report.currentVersion
+  /--
+  Overall problem judgement.
+  -/
+  judgement : Judgement
+  /--
+  The command specific report.
+  -/
+  report : α
+  /--
+  Whether the run was done with a sandbox.
+  -/
+  sandboxed : Bool
+  deriving Lean.FromJson, Lean.ToJson
+
+public abbrev LakeComparatorReport := Report CompareReport
+public abbrev LakeCheckReport := Report CheckReport
+
+/-- Every kernel the run is to check with, including those it skipped. -/
+def State.kernelReports (s : State) (ctx : Context) : Std.TreeMap String StepReport :=
+  let names := ctx.externalKernels.keys.toArray ++ ctx.bundledKernels.map (·.1)
+    |>.push builtinKernelName
+  names.foldl (init := {}) fun reports name => reports.insert name (s.get (.kernel name))
+
+def State.toCompareReport (s : State) (ctx : Context) (config : Config) : CompareReport where
+  resolve_dependencies := s.get .resolveDependencies
+  build_challenge := s.get <| .buildModule .challenge
+  export_challenge := s.get <| .exportModule .challenge
+  build_solution := s.get <| .buildModule .solution
+  export_solution := s.get <| .exportModule .solution
+  compare_statements := s.get .compareStatements
+  check_axioms := s.get .checkAxioms
+  kernel_reports := s.kernelReports ctx
+  config
+
+def State.toCheckReport (s : State) (ctx : Context) : CheckReport where
+  resolve_dependencies := s.get .resolveDependencies
+  build_report := s.get <| .buildModule .check
+  check_axioms := s.get .checkAxioms
+  kernel_reports := s.kernelReports ctx
+
+/--
+Runs `x` as the whole of a run, and reports the verdict: in JSON mode as the report `mkReport` makes
+of the run's steps, otherwise by printing any error.
+-/
+def runReporting [Lean.ToJson α] (ctx : Context) (mkReport : State → α) (x : M Unit) :
+    IO ExitCode := do
+  let run : M Bool := do
+    try
+      x
+      return true
+    catch e =>
+      unless ctx.json do
+        IO.eprintln s!"error: {e}"
+      return false
+  let (accepted, state) ← run.run ctx |>.run {}
+  if ctx.json then
+    let report : Report α := {
+      judgement := if accepted then .accepted else .failure
+      report := mkReport state
+      sandboxed := !(ctx.whichSandbox matches .noSandbox)
+    }
+    IO.println (Lean.toJson report).pretty
+  return if accepted then 0 else 1
 
 /-- Reports a failure to even start, which is distinct from a judgment. -/
 def cannotRun (msg : String) : IO ExitCode := do
@@ -573,8 +1096,9 @@ def bundledKernels (lean : LeanInstall) : Array (String × Array String) :=
   let exe (name : String) := lean.binDir / name |>.addExtension System.FilePath.exeExtension
   #[
     ("Lean paranoid", #[(exe "leanchecker-paranoid").toString, "--silent", "--from-export"]),
-    ("lean4lean", #[(exe "lean4lean").toString, "--import"]),
-    ("nanoda", #[(exe "nanoda_bin").toString]),
+    -- lean4lean and nanoda: disabled until caught up with the kernel renovation
+    -- ("lean4lean", #[(exe "lean4lean").toString, "--import"]),
+    -- ("nanoda", #[(exe "nanoda_bin").toString]),
     ("con-leche", #[(exe "con-leche").toString]),
     ("con-ron", #[(exe "con-ron").toString])
   ]
@@ -596,22 +1120,29 @@ def resolveModuleStore (cmd : String)
 Resolves the external tools the commands need and builds the context they share, or reports why
 that is not possible.
 -/
-def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (lean : LeanInstall)
-    (lake : LakeInstall) (projectDir : System.FilePath)
+def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (json : Bool)
+    (lean : LeanInstall) (lake : LakeInstall) (projectDir : System.FilePath)
     (moduleStore : Std.HashMap ModuleKind System.FilePath) : IO (Except ExitCode Context) := do
   let whichSandbox ←
     if inadvisablyNoSandbox then
-      IO.eprintln s!"WARNING: Sandbox disabled, this run is not trustworthy."
+      -- The JSON report says so instead.
+      unless json do
+        IO.eprintln s!"WARNING: Sandbox disabled, this run is not trustworthy."
       pure .noSandbox
+    else if System.Platform.isOSX then
+      unless ← seatbeltExe.pathExists do
+        return .error (← cannotRun
+          s!"`lake {cmd}` needs `{seatbeltExe}` to sandbox the code it checks, and it was not found.")
+      pure <| .seatbelt seatbeltExe.toString
     else
       if !System.Platform.isLinux then
-        return .error (← cannotRun
-          s!"`lake {cmd}` sandboxes the code it checks with `bwrap`, which needs Linux namespaces.")
+        return .error (← cannotRun s!"`lake {cmd}` sandboxes the code it checks with `bwrap` on \
+          Linux and with Seatbelt on macOS, and has no sandbox for this platform.")
 
       let whichSandbox := (← IO.getEnv "COMPARATOR_BWRAP").getD "bwrap"
       let some sandboxPath ← whichExe whichSandbox
         | return .error (← cannotRun (missingSandboxError cmd whichSandbox))
-      pure <| .path sandboxPath.toString
+      pure <| .bwrap sandboxPath.toString
   -- Always the bundled exporter: the export format has to match the compiler that produced the
   -- oleans, so letting this be pointed elsewhere would reintroduce the toolchain-pinning problem.
   let whichLean4Export := lean.binDir / "leanexport" |>.addExtension System.FilePath.exeExtension
@@ -641,6 +1172,7 @@ def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (le
     externalKernels := {}
     bundledKernels
     moduleStore
+    json
   }
 
 /-- Resolves the external kernels a configuration asks for. -/
@@ -663,25 +1195,27 @@ def standardAxioms : Array Lean.Name :=
   #[``propext, ``Classical.choice, ``Quot.sound]
 
 /-- Reports the axioms the checked modules rest on, and rejects any beyond `standardAxioms`. -/
-def checkUsedAxioms (exported : LeanExport.ExportedEnv) : M Unit := do
+def checkUsedAxioms (exported : LeanExport.ExportedEnv) : M Unit := step .checkAxioms do
   let used := usedAxioms exported
-  if used.isEmpty then
-    IO.println "Uses no axioms"
-  else
-    IO.println s!"Uses axioms: {", ".intercalate (used.toList.map (·.1.toString))}"
+  let msg :=
+    if used.isEmpty then
+      "Uses no axioms"
+    else
+      s!"Uses axioms: {", ".intercalate (used.toList.map (·.1.toString))}"
+  progress msg
   let illegal := used.filter fun (ax, _) => !standardAxioms.contains ax
   unless illegal.isEmpty do
     throw <| .userError <| "\n".intercalate <| illegal.toList.map fun (ax, ref) =>
       s!"Axiom '{ax}' is not permitted; it is used by '{ref}'"
+  appendOutput (.str msg)
 
 /-- Checks a set of module roots at once against the kernel with no challenge to compare it to. -/
 def checkProject : M Unit := do
   unless (← read).moduleStore.contains .check do
     safeResolveDeps
   withSafeCheckExport fun exportPath => do
+    checkUsedAxioms (← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk exportPath .read))
     runKernels exportPath
-    let exported ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk exportPath .read)
-    checkUsedAxioms exported
 
 /--
 Runs `lake comparator`: builds and exports the challenge and the solution in a sandbox, then judges
@@ -689,7 +1223,7 @@ the solution against the challenge.
 -/
 public def runComparator (configFile? : Option System.FilePath)
     (challengeFromExport? solutionFromExport? : Option System.FilePath) (paranoid : Bool)
-    (inadvisablyNoSandbox : Bool) (lean : LeanInstall) (lake : LakeInstall)
+    (inadvisablyNoSandbox : Bool) (json : Bool) (lean : LeanInstall) (lake : LakeInstall)
     (projectDir : System.FilePath) : IO ExitCode := do
   let resolved ← resolveModuleStore "comparator" #[
       ("--challenge-from-export", .challenge, challengeFromExport?),
@@ -700,7 +1234,8 @@ public def runComparator (configFile? : Option System.FilePath)
     | .error rc => return rc
     | .ok store => pure store
   let base ←
-    match ← mkContext "comparator" paranoid inadvisablyNoSandbox lean lake projectDir moduleStore with
+    match ← mkContext "comparator" paranoid inadvisablyNoSandbox json lean lake projectDir
+      moduleStore with
     | .error rc => return rc
     | .ok ctx => pure ctx
 
@@ -721,37 +1256,36 @@ public def runComparator (configFile? : Option System.FilePath)
     match ← resolveExternalKernels cfg with
     | .error rc => return rc
     | .ok ks => pure ks
+  let ownKernels := base.bundledKernels.map (·.1) |>.push builtinKernelName
+  if let some name := ownKernels.find? externalKernels.contains then
+    return ← cannotRun s!"the external kernel `{name}` has the name of a kernel Lake runs itself"
 
   let needsProject := !(moduleStore.contains .challenge && moduleStore.contains .solution)
   if needsProject then
     if let some rc ← checkManifest "comparator" base.projectDir then
       return rc
 
-  try
-    let ctx := { base with
-      challengeModule := cfg.challenge_module.toName,
-      solutionModule := cfg.solution_module.toName,
-      theoremNames,
-      definitionNames,
-      legalAxioms := cfg.permitted_axioms.map String.toName,
-      externalKernels
-    }
+  let ctx := { base with
+    challengeModule := cfg.challenge_module.toName,
+    solutionModule := cfg.solution_module.toName,
+    theoremNames,
+    definitionNames,
+    legalAxioms := cfg.permitted_axioms.map String.toName,
+    externalKernels
+  }
+  runReporting ctx (·.toCompareReport ctx cfg) do
     if needsProject then
-      let (leanPath, binPath) ← ReaderT.run safeResolveWorkspace ctx
-      ReaderT.run compareIt { ctx with leanPath, binPath }
+      let (leanPath, binPath) ← safeResolveWorkspace
+      withReader (fun ctx => { ctx with leanPath, binPath }) compareIt
     else
-      ReaderT.run compareIt ctx
-    return 0
-  catch e =>
-    IO.eprintln s!"error: {e}"
-    return 1
+      compareIt
 
 /--
 Runs `lake check`: builds and exports the project's default targets in the sandbox and checks them
 with the kernel, with no challenge to compare them against.
 -/
 public def runCheck (fromExport? : Option System.FilePath) (paranoid : Bool)
-    (inadvisablyNoSandbox : Bool) (lean : LeanInstall) (lake : LakeInstall)
+    (inadvisablyNoSandbox : Bool) (json : Bool) (lean : LeanInstall) (lake : LakeInstall)
     (projectDir : System.FilePath) : IO ExitCode := do
   let resolved ← resolveModuleStore "check" #[("--from-export", .check, fromExport?)]
   let moduleStore ←
@@ -759,18 +1293,14 @@ public def runCheck (fromExport? : Option System.FilePath) (paranoid : Bool)
     | .error rc => return rc
     | .ok store => pure store
   let base ←
-    match ← mkContext "check" paranoid inadvisablyNoSandbox lean lake projectDir moduleStore with
+    match ← mkContext "check" paranoid inadvisablyNoSandbox json lean lake projectDir moduleStore with
     | .error rc => return rc
     | .ok ctx => pure ctx
   unless moduleStore.contains .check do
     if let some rc ← checkManifest "check" base.projectDir then
       return rc
-  try
-    -- Checkers that police axioms themselves are held to the axioms `checkUsedAxioms` permits.
-    checkProject.run { base with legalAxioms := standardAxioms }
-    return 0
-  catch e =>
-    IO.eprintln s!"error: {e}"
-    return 1
+  -- Checkers that police axioms themselves are held to the axioms `checkUsedAxioms` permits.
+  let ctx := { base with legalAxioms := standardAxioms }
+  runReporting ctx (·.toCheckReport ctx) checkProject
 
 end Lake.Check

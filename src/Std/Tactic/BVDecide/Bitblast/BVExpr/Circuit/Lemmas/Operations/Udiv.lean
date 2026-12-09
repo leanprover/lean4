@@ -25,8 +25,8 @@ This module contains the verification of the `BitVec.udiv` bitblaster from `Impl
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
-open Std.Sat.AIG
+open Std.Internal.Sat
+open Std.Internal.Sat.AIG
 
 namespace BVExpr
 namespace bitblast
@@ -93,16 +93,16 @@ theorem denote_blastDivSubtractShift_q (aig : AIG α) (assign : α → Bool) (lh
         assign
       ⟧
         =
-      (BitVec.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).q.getLsbD idx := by
+      (BitVec.Bitblast.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).q.getLsbD idx := by
   intro idx hidx
-  unfold blastDivSubtractShift BitVec.divSubtractShift
+  unfold blastDivSubtractShift BitVec.Bitblast.divSubtractShift
   dsimp only
   rw [AIG.LawfulVecOperator.denote_mem_prefix (f := AIG.RefVec.ite)]
   . simp only [Ref.cast_eq, RefVec.cast_cast, RefVec.get_cast]
     rw [AIG.RefVec.denote_ite]
     conv =>
       rhs
-      rw [apply_ite (f := BitVec.DivModState.q)]
+      rw [apply_ite (f := BitVec.Bitblast.DivModState.q)]
       rw [apply_ite (f := (BitVec.getLsbD · idx))]
     apply ite_congr
     · rw [BVPred.mkUlt_denote_eq (assign := assign) (lhs := rbv.shiftConcat (lhs.getLsbD (wn - 1))) (rhs := rhs)]
@@ -187,9 +187,9 @@ theorem denote_blastDivSubtractShift_r (aig : AIG α) (assign : α → Bool) (lh
         assign
       ⟧
         =
-      (BitVec.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).r.getLsbD idx := by
+      (BitVec.Bitblast.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).r.getLsbD idx := by
   intro idx hidx
-  unfold blastDivSubtractShift BitVec.divSubtractShift
+  unfold blastDivSubtractShift BitVec.Bitblast.divSubtractShift
   simp only [RefVec.denote_ite, LawfulVecOperator.denote_cast_entry, RefVec.get_cast]
   rw [BVPred.mkUlt_denote_eq (lhs := rbv.shiftConcat (lhs.getLsbD (wn - 1))) (rhs := rhs)]
   · split
@@ -305,8 +305,8 @@ theorem denote_blastDivSubtractShift_wn (aig : AIG α) (lhs rhs : BitVec w)
       :
     (blastDivSubtractShift aig n d wn wr q r).wn
       =
-    (BitVec.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).wn := by
-  unfold blastDivSubtractShift BitVec.divSubtractShift
+    (BitVec.Bitblast.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).wn := by
+  unfold blastDivSubtractShift BitVec.Bitblast.divSubtractShift
   dsimp only
   split <;> simp
 
@@ -317,8 +317,8 @@ theorem denote_blastDivSubtractShift_wr (aig : AIG α) (lhs rhs : BitVec w)
       :
     (blastDivSubtractShift aig n d wn wr q r).wr
       =
-    (BitVec.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).wr := by
-  unfold blastDivSubtractShift BitVec.divSubtractShift
+    (BitVec.Bitblast.divSubtractShift { n := lhs, d := rhs } { wn := wn, wr := wr, q := qbv, r := rbv }).wr := by
+  unfold blastDivSubtractShift BitVec.Bitblast.divSubtractShift
   dsimp only
   split <;> simp
 
@@ -336,14 +336,14 @@ theorem denote_go_eq_divRec_q (aig : AIG α) (assign : α → Bool) (curr : Nat)
         assign
       ⟧
         =
-      (BitVec.divRec curr { n := lhs, d := rhs} { wn, wr, q := qbv, r := rbv }).q.getLsbD idx := by
+      (BitVec.Bitblast.divRec curr { n := lhs, d := rhs} { wn, wr, q := qbv, r := rbv }).q.getLsbD idx := by
   induction curr generalizing aig wn wr q r qbv rbv with
   | zero =>
     intro idx hidx
     simp [go, hq]
   | succ curr ih =>
     intro idx hidx
-    rw [go, BitVec.divRec_succ, BitVec.divSubtractShift]
+    simp only [go, BitVec.Bitblast.divRec_succ, BitVec.Bitblast.divSubtractShift]
     split
     next hdiscr =>
       rw [ih]
@@ -358,7 +358,7 @@ theorem denote_go_eq_divRec_q (aig : AIG α) (assign : α → Bool) (curr : Nat)
         · simp [Ref.hgate]
       · intro idx hidx
         rw [denote_blastDivSubtractShift_q (rbv := rbv) (qbv := qbv) (lhs := lhs) (rhs := rhs)]
-        · rw [BitVec.divSubtractShift]
+        · rw [BitVec.Bitblast.divSubtractShift]
           simp [hdiscr]
         · exact hleft
         · exact hright
@@ -366,7 +366,7 @@ theorem denote_go_eq_divRec_q (aig : AIG α) (assign : α → Bool) (curr : Nat)
         · exact hr
       · intro idx hidx
         rw [denote_blastDivSubtractShift_r (rbv := rbv) (qbv := qbv) (lhs := lhs) (rhs := rhs)]
-        · rw [BitVec.divSubtractShift]
+        · rw [BitVec.Bitblast.divSubtractShift]
           simp [hdiscr]
         · exact hleft
         · exact hright
@@ -384,7 +384,7 @@ theorem denote_go_eq_divRec_q (aig : AIG α) (assign : α → Bool) (curr : Nat)
         · simp [Ref.hgate]
       · intro idx hidx
         rw [denote_blastDivSubtractShift_q (rbv := rbv) (qbv := qbv) (lhs := lhs) (rhs := rhs)]
-        · rw [BitVec.divSubtractShift]
+        · rw [BitVec.Bitblast.divSubtractShift]
           simp [hdiscr]
         · exact hleft
         · exact hright
@@ -392,7 +392,7 @@ theorem denote_go_eq_divRec_q (aig : AIG α) (assign : α → Bool) (curr : Nat)
         · exact hr
       · intro idx hidx
         rw [denote_blastDivSubtractShift_r (rbv := rbv) (qbv := qbv) (lhs := lhs) (rhs := rhs)]
-        · rw [BitVec.divSubtractShift]
+        · rw [BitVec.Bitblast.divSubtractShift]
           simp [hdiscr]
         · exact hleft
         · exact hright
@@ -415,8 +415,8 @@ theorem denote_go (aig : AIG α) (assign : α → Bool) (lhs rhs : BitVec w)
         =
       (lhs / rhs).getLsbD idx := by
   intro idx hidx
-  rw [BitVec.udiv_eq_divRec hzero]
-  rw [BitVec.DivModState.init]
+  rw [BitVec.Bitblast.udiv_eq_divRec hzero]
+  rw [BitVec.Bitblast.DivModState.init]
   rw [denote_go_eq_divRec_q (lhs := lhs) (rhs := rhs) (qbv := 0#w) (rbv := 0#w)]
   · exact hleft
   · exact hright

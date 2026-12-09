@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Data.List.Perm
-// Imports: import all Init.Data.List.Attach public import Init.Data.List.Attach import Init.Data.List.Erase import Init.Data.List.Pairwise import Init.Data.List.Sublist import Init.Data.List.TakeDrop import Init.Data.Nat.Lemmas
+// Imports: import all Init.Data.List.Attach public import Init.Data.List.Attach import Init.Data.List.Erase public import Init.Data.List.Impl import Init.Data.List.Pairwise import Init.Data.List.Sublist import Init.Data.List.TakeDrop import Init.Data.Nat.Lemmas
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 lean_object* l_instBEqOfDecidableEq___redArg___lam__0___boxed(lean_object*, lean_object*, lean_object*);
-uint8_t l_List_isPerm___redArg(lean_object*, lean_object*, lean_object*);
+uint8_t l_List_isPermTR___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_List_instTransPerm___redArg();
 LEAN_EXPORT lean_object* l_List_instTransPerm___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_List_instTransPerm(lean_object*);
@@ -231,7 +231,7 @@ _start:
 lean_object* v___f_71_; uint8_t v___x_72_; 
 v___f_71_ = lean_alloc_closure((void*)(l_instBEqOfDecidableEq___redArg___lam__0___boxed), 3, 1);
 lean_closure_set(v___f_71_, 0, v_inst_68_);
-v___x_72_ = l_List_isPerm___redArg(v___f_71_, v_l_u2081_69_, v_l_u2082_70_);
+v___x_72_ = l_List_isPermTR___redArg(v___f_71_, v_l_u2081_69_, v_l_u2082_70_);
 return v___x_72_;
 }
 }
@@ -264,6 +264,7 @@ return v_r_88_;
 lean_object* runtime_initialize_Init_Data_List_Attach(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Attach(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Erase(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_List_Impl(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Pairwise(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Sublist(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_TakeDrop(uint8_t builtin);
@@ -282,6 +283,9 @@ res = runtime_initialize_Init_Data_List_Attach(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_List_Erase(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Init_Data_List_Impl(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_List_Pairwise(builtin);
@@ -308,6 +312,7 @@ return lean_io_result_mk_ok(lean_box(0));
 lean_object* initialize_Init_Data_List_Attach(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Attach(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Erase(uint8_t builtin);
+lean_object* initialize_Init_Data_List_Impl(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Pairwise(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Sublist(uint8_t builtin);
 lean_object* initialize_Init_Data_List_TakeDrop(uint8_t builtin);
@@ -324,6 +329,9 @@ res = initialize_Init_Data_List_Attach(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_List_Erase(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Init_Data_List_Impl(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_List_Pairwise(builtin);

@@ -121,6 +121,12 @@ static const lean_ctor_object l_Lake_Module_importInfoFacet___closed__1_value_au
 static const lean_ctor_object l_Lake_Module_importInfoFacet___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lake_Module_importInfoFacet___closed__1_value_aux_0),((lean_object*)&l_Lake_Module_importInfoFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(152, 240, 22, 25, 216, 32, 113, 216)}};
 static const lean_object* l_Lake_Module_importInfoFacet___closed__1 = (const lean_object*)&l_Lake_Module_importInfoFacet___closed__1_value;
 LEAN_EXPORT const lean_object* l_Lake_Module_importInfoFacet = (const lean_object*)&l_Lake_Module_importInfoFacet___closed__1_value;
+static const lean_string_object l_Lake_Module_elabImportInfoFacet___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 15, .m_capacity = 15, .m_length = 14, .m_data = "elabImportInfo"};
+static const lean_object* l_Lake_Module_elabImportInfoFacet___closed__0 = (const lean_object*)&l_Lake_Module_elabImportInfoFacet___closed__0_value;
+static const lean_ctor_object l_Lake_Module_elabImportInfoFacet___closed__1_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lake_Module_leanFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(119, 13, 181, 135, 119, 7, 66, 71)}};
+static const lean_ctor_object l_Lake_Module_elabImportInfoFacet___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lake_Module_elabImportInfoFacet___closed__1_value_aux_0),((lean_object*)&l_Lake_Module_elabImportInfoFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(33, 39, 124, 109, 27, 87, 43, 229)}};
+static const lean_object* l_Lake_Module_elabImportInfoFacet___closed__1 = (const lean_object*)&l_Lake_Module_elabImportInfoFacet___closed__1_value;
+LEAN_EXPORT const lean_object* l_Lake_Module_elabImportInfoFacet = (const lean_object*)&l_Lake_Module_elabImportInfoFacet___closed__1_value;
 static lean_once_cell_t l_Lake_instInhabitedModuleExportInfo_default___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lake_instInhabitedModuleExportInfo_default___closed__0;
 LEAN_EXPORT lean_object* l_Lake_instInhabitedModuleExportInfo_default;
@@ -302,6 +308,18 @@ static const lean_ctor_object l_Lake_Package_buildCacheFacet___closed__1_value_a
 static const lean_ctor_object l_Lake_Package_buildCacheFacet___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lake_Package_buildCacheFacet___closed__1_value_aux_0),((lean_object*)&l_Lake_Package_buildCacheFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(246, 133, 139, 244, 84, 108, 212, 171)}};
 static const lean_object* l_Lake_Package_buildCacheFacet___closed__1 = (const lean_object*)&l_Lake_Package_buildCacheFacet___closed__1_value;
 LEAN_EXPORT const lean_object* l_Lake_Package_buildCacheFacet = (const lean_object*)&l_Lake_Package_buildCacheFacet___closed__1_value;
+static const lean_string_object l_Lake_Package_optArtifactCacheFacet___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 17, .m_capacity = 17, .m_length = 16, .m_data = "optArtifactCache"};
+static const lean_object* l_Lake_Package_optArtifactCacheFacet___closed__0 = (const lean_object*)&l_Lake_Package_optArtifactCacheFacet___closed__0_value;
+static const lean_ctor_object l_Lake_Package_optArtifactCacheFacet___closed__1_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lake_Package_optBuildCacheFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(79, 155, 211, 46, 225, 213, 150, 92)}};
+static const lean_ctor_object l_Lake_Package_optArtifactCacheFacet___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lake_Package_optArtifactCacheFacet___closed__1_value_aux_0),((lean_object*)&l_Lake_Package_optArtifactCacheFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(199, 0, 30, 186, 30, 190, 158, 69)}};
+static const lean_object* l_Lake_Package_optArtifactCacheFacet___closed__1 = (const lean_object*)&l_Lake_Package_optArtifactCacheFacet___closed__1_value;
+LEAN_EXPORT const lean_object* l_Lake_Package_optArtifactCacheFacet = (const lean_object*)&l_Lake_Package_optArtifactCacheFacet___closed__1_value;
+static const lean_string_object l_Lake_Package_artifactCacheFacet___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 14, .m_capacity = 14, .m_length = 13, .m_data = "artifactCache"};
+static const lean_object* l_Lake_Package_artifactCacheFacet___closed__0 = (const lean_object*)&l_Lake_Package_artifactCacheFacet___closed__0_value;
+static const lean_ctor_object l_Lake_Package_artifactCacheFacet___closed__1_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lake_Package_optBuildCacheFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(79, 155, 211, 46, 225, 213, 150, 92)}};
+static const lean_ctor_object l_Lake_Package_artifactCacheFacet___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lake_Package_artifactCacheFacet___closed__1_value_aux_0),((lean_object*)&l_Lake_Package_artifactCacheFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(112, 203, 33, 99, 82, 21, 70, 174)}};
+static const lean_object* l_Lake_Package_artifactCacheFacet___closed__1 = (const lean_object*)&l_Lake_Package_artifactCacheFacet___closed__1_value;
+LEAN_EXPORT const lean_object* l_Lake_Package_artifactCacheFacet = (const lean_object*)&l_Lake_Package_artifactCacheFacet___closed__1_value;
 static const lean_string_object l_Lake_Package_optReservoirBarrelFacet___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 10, .m_capacity = 10, .m_length = 9, .m_data = "optBarrel"};
 static const lean_object* l_Lake_Package_optReservoirBarrelFacet___closed__0 = (const lean_object*)&l_Lake_Package_optReservoirBarrelFacet___closed__0_value;
 static const lean_ctor_object l_Lake_Package_optReservoirBarrelFacet___closed__1_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lake_Package_optBuildCacheFacet___closed__0_value),LEAN_SCALAR_PTR_LITERAL(79, 155, 211, 46, 225, 213, 150, 92)}};
@@ -616,67 +634,67 @@ return v___x_123_;
 static lean_object* _init_l_Lake_instInhabitedModuleExportInfo_default___closed__0(void){
 _start:
 {
-lean_object* v___x_129_; lean_object* v___x_130_; lean_object* v___x_131_; 
-v___x_129_ = l_Lean_instInhabitedImportArtifacts_default;
-v___x_130_ = lean_obj_once(&l_Lake_instInhabitedModuleImportInfo_default___closed__1, &l_Lake_instInhabitedModuleImportInfo_default___closed__1_once, _init_l_Lake_instInhabitedModuleImportInfo_default___closed__1);
-v___x_131_ = lean_alloc_ctor(0, 4, 0);
-lean_ctor_set(v___x_131_, 0, v___x_130_);
-lean_ctor_set(v___x_131_, 1, v___x_129_);
-lean_ctor_set(v___x_131_, 2, v___x_130_);
-lean_ctor_set(v___x_131_, 3, v___x_130_);
-return v___x_131_;
+lean_object* v___x_134_; lean_object* v___x_135_; lean_object* v___x_136_; 
+v___x_134_ = l_Lean_instInhabitedImportArtifacts_default;
+v___x_135_ = lean_obj_once(&l_Lake_instInhabitedModuleImportInfo_default___closed__1, &l_Lake_instInhabitedModuleImportInfo_default___closed__1_once, _init_l_Lake_instInhabitedModuleImportInfo_default___closed__1);
+v___x_136_ = lean_alloc_ctor(0, 4, 0);
+lean_ctor_set(v___x_136_, 0, v___x_135_);
+lean_ctor_set(v___x_136_, 1, v___x_134_);
+lean_ctor_set(v___x_136_, 2, v___x_135_);
+lean_ctor_set(v___x_136_, 3, v___x_135_);
+return v___x_136_;
 }
 }
 static lean_object* _init_l_Lake_instInhabitedModuleExportInfo_default(void){
 _start:
 {
-lean_object* v___x_132_; 
-v___x_132_ = lean_obj_once(&l_Lake_instInhabitedModuleExportInfo_default___closed__0, &l_Lake_instInhabitedModuleExportInfo_default___closed__0_once, _init_l_Lake_instInhabitedModuleExportInfo_default___closed__0);
-return v___x_132_;
+lean_object* v___x_137_; 
+v___x_137_ = lean_obj_once(&l_Lake_instInhabitedModuleExportInfo_default___closed__0, &l_Lake_instInhabitedModuleExportInfo_default___closed__0_once, _init_l_Lake_instInhabitedModuleExportInfo_default___closed__0);
+return v___x_137_;
 }
 }
 static lean_object* _init_l_Lake_instInhabitedModuleExportInfo(void){
 _start:
 {
-lean_object* v___x_133_; 
-v___x_133_ = l_Lake_instInhabitedModuleExportInfo_default;
-return v___x_133_;
+lean_object* v___x_138_; 
+v___x_138_ = l_Lake_instInhabitedModuleExportInfo_default;
+return v___x_138_;
 }
 }
 static lean_object* _init_l_Lake_instInhabitedModuleMetaExportInfo_default___closed__0(void){
 _start:
 {
-lean_object* v___x_134_; lean_object* v___x_135_; lean_object* v___x_136_; lean_object* v___x_137_; 
-v___x_134_ = l_Lean_instInhabitedImportArtifacts_default;
-v___x_135_ = lean_obj_once(&l_Lake_instInhabitedModuleImportInfo_default___closed__1, &l_Lake_instInhabitedModuleImportInfo_default___closed__1_once, _init_l_Lake_instInhabitedModuleImportInfo_default___closed__1);
-v___x_136_ = l_Lake_instInhabitedModuleExportInfo_default;
-v___x_137_ = lean_alloc_ctor(0, 9, 0);
-lean_ctor_set(v___x_137_, 0, v___x_136_);
-lean_ctor_set(v___x_137_, 1, v___x_135_);
-lean_ctor_set(v___x_137_, 2, v___x_135_);
-lean_ctor_set(v___x_137_, 3, v___x_134_);
-lean_ctor_set(v___x_137_, 4, v___x_135_);
-lean_ctor_set(v___x_137_, 5, v___x_135_);
-lean_ctor_set(v___x_137_, 6, v___x_135_);
-lean_ctor_set(v___x_137_, 7, v___x_135_);
-lean_ctor_set(v___x_137_, 8, v___x_135_);
-return v___x_137_;
+lean_object* v___x_139_; lean_object* v___x_140_; lean_object* v___x_141_; lean_object* v___x_142_; 
+v___x_139_ = l_Lean_instInhabitedImportArtifacts_default;
+v___x_140_ = lean_obj_once(&l_Lake_instInhabitedModuleImportInfo_default___closed__1, &l_Lake_instInhabitedModuleImportInfo_default___closed__1_once, _init_l_Lake_instInhabitedModuleImportInfo_default___closed__1);
+v___x_141_ = l_Lake_instInhabitedModuleExportInfo_default;
+v___x_142_ = lean_alloc_ctor(0, 9, 0);
+lean_ctor_set(v___x_142_, 0, v___x_141_);
+lean_ctor_set(v___x_142_, 1, v___x_140_);
+lean_ctor_set(v___x_142_, 2, v___x_140_);
+lean_ctor_set(v___x_142_, 3, v___x_139_);
+lean_ctor_set(v___x_142_, 4, v___x_140_);
+lean_ctor_set(v___x_142_, 5, v___x_140_);
+lean_ctor_set(v___x_142_, 6, v___x_140_);
+lean_ctor_set(v___x_142_, 7, v___x_140_);
+lean_ctor_set(v___x_142_, 8, v___x_140_);
+return v___x_142_;
 }
 }
 static lean_object* _init_l_Lake_instInhabitedModuleMetaExportInfo_default(void){
 _start:
 {
-lean_object* v___x_138_; 
-v___x_138_ = lean_obj_once(&l_Lake_instInhabitedModuleMetaExportInfo_default___closed__0, &l_Lake_instInhabitedModuleMetaExportInfo_default___closed__0_once, _init_l_Lake_instInhabitedModuleMetaExportInfo_default___closed__0);
-return v___x_138_;
+lean_object* v___x_143_; 
+v___x_143_ = lean_obj_once(&l_Lake_instInhabitedModuleMetaExportInfo_default___closed__0, &l_Lake_instInhabitedModuleMetaExportInfo_default___closed__0_once, _init_l_Lake_instInhabitedModuleMetaExportInfo_default___closed__0);
+return v___x_143_;
 }
 }
 static lean_object* _init_l_Lake_instInhabitedModuleMetaExportInfo(void){
 _start:
 {
-lean_object* v___x_139_; 
-v___x_139_ = l_Lake_instInhabitedModuleMetaExportInfo_default;
-return v___x_139_;
+lean_object* v___x_144_; 
+v___x_144_ = l_Lake_instInhabitedModuleMetaExportInfo_default;
+return v___x_144_;
 }
 }
 lean_object* runtime_initialize_Lake_Build_Job_Basic(uint8_t builtin);

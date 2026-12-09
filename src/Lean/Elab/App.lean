@@ -10,7 +10,7 @@ public import Lean.Meta.Tactic.ElimInfo
 public import Lean.Elab.Binders
 public import Lean.Elab.RecAppSyntax
 public import Lean.IdentifierSuggestion
-import all Lean.Elab.ErrorUtils
+import Lean.Elab.ErrorUtils
 import Lean.Elab.DeprecatedArg
 import Init.Omega
 import Init.Data.List.MapIdx
@@ -18,7 +18,7 @@ import Init.Data.List.MapIdx
 public section
 
 namespace Lean.Elab.Term
-open Meta
+open Meta Internal.ErrorUtils
 
 /--
 Instructs the elaborator to elaborate applications of the given declaration without an expected
@@ -62,14 +62,63 @@ private def ensureArgType (f : Expr) (arg : Expr) (expectedType : Expr) : TermEl
         throw ex
     | ex => throw ex
 
+def mkProjUsingRec (eType : Expr) (idx : Nat) (e : Expr) : MetaM (Option Expr) := do
+  let eType ← whnf (← instantiateMVars eType)
+  let fn := eType.getAppFn'
+  matchConstStructure fn (fun _ => pure none) fun structVal structLvls ctorVal => do
+    if structVal.hasProjections then
+      return none
+    let recName := mkRecName structVal.name
+    let numParams := structVal.numParams
+    let ctorName := ctorVal.name
+    go eType #[] structLvls numParams ctorName recName 0
+where
+  go (eType : Expr) (prevs : Array Expr) (structLvls : List Level) (numParams : Nat) (ctorName recName : Name) (i : Nat) : MetaM (Option Expr) := do
+    let some ty ← mkType eType prevs structLvls numParams ctorName i | return none
+    if i < idx then
+      let some prev ← mkProj eType structLvls numParams ctorName recName i ty | return none
+      let ty ← inferType prev
+      withLetDecl `p ty prev fun p => do
+        go eType (prevs.push p) structLvls numParams ctorName recName (i+1)
+    else
+      let some proj ← mkProj eType structLvls numParams ctorName recName i ty | return none
+      let rType := ty.instantiate1 e
+      unless ← isProp rType do
+        throwNamedError lean.projNonPropFromProp "Invalid projection: Cannot project a value of non-propositional \
+          type{indentExpr rType}\nfrom the expression{indentExpr e}\nwhich has propositional type{indentExpr eType}"
+      mkLetFVars prevs proj
+
+  mkProj (eType : Expr) (structLvls : List Level) (numParams : Nat) (ctorName recName : Name) (idx : Nat) (ty : Expr): MetaM (Option Expr) := do
+    let motive := mkLambda `e .default eType ty
+    let params := eType.getAppArgs
+    let minor ← forallTelescope (← instantiateTypeLevelParams (← getConstVal ctorName) structLvls) fun xs _ => do
+      return (← mkLambdaFVars xs[numParams:] xs[numParams + idx]!).replaceFVars xs[:numParams] params
+    return mkAppN (.const recName structLvls) (params ++ #[motive, minor, e])
+
+  mkType (eType : Expr) (prevs : Array Expr) (structLvls : List Level) (numParams : Nat) (ctorName : Name) (idx : Nat): MetaM (Option Expr) := do
+    let structTypeArgs := eType.getAppArgs
+    let mut ctorType ← inferAppType (.const ctorName structLvls) structTypeArgs[*...<numParams]
+    for i in *...idx do
+      ctorType ← whnf ctorType
+      match ctorType with
+      | .forallE _ _ body _ =>
+        if body.hasLooseBVars then
+          ctorType := body.instantiate1 <| prevs[i]!
+        else
+          ctorType := body
+      | _ => return none
+    ctorType ← whnf ctorType
+    match ctorType with
+    | .forallE _ d _ _ => kabstract d.consumeTypeAnnotations e
+    | _                => return none
+
 private def mkProjAndCheck (structName : Name) (idx : Nat) (e : Expr) : MetaM Expr := do
-  let r := mkProj structName idx e
   let eType ← inferType e
   if (← isProp eType) then
-    let rType ← inferType r
-    if !(← isProp rType) then
-      throwNamedError lean.projNonPropFromProp "Invalid projection: Cannot project a value of non-propositional \
-        type{indentExpr rType}\nfrom the expression{indentExpr e}\nwhich has propositional type{indentExpr eType}"
+    if let some fakeProj ← mkProjUsingRec eType idx e then
+      trace[Elab.app.args] "projFromRec: {fakeProj}"
+      return fakeProj
+  let r := mkProj structName idx e
   return r
 
 def synthesizeAppInstMVars (instMVars : Array MVarId) (app : Expr) : TermElabM Unit :=
@@ -1840,6 +1889,32 @@ private def addProjTermInfo
     : TermElabM Expr :=
   addTermInfo (Syntax.node .none Parser.Term.identProjKind #[stx]) e expectedType? lctx? elaborator isBinder force isDisplayableTerm
 
+/--
+Reports `constName`, which is used through field notation at the field `ref`, if it is deprecated.
+If the replacement is in the same namespace, offers to replace the field by it.
+-/
+private def checkDeprecatedField (ref : Syntax) (constName : Name) : TermElabM Unit :=
+  withRef ref <| checkDeprecatedCore constName <| .custom fun newName => do
+    if newName.getPrefix == constName.getPrefix then
+      Linter.mkReplacementHint ref newName.getString!
+    else
+      return .nil
+
+/--
+Reports the constant `e` resolved from the leading-dot identifier `ref` if it is deprecated, offering
+to replace `ref` by a leading-dot identifier for the replacement if it is in the same namespace, and by
+the replacement's shortest name otherwise.
+-/
+private def checkDeprecatedDotIdent (ref : Syntax) (e : Expr) : TermElabM Unit := do
+  let .const declName _ := e.getAppFn | return
+  withRef ref <| checkDeprecatedCore declName <| .custom fun newName => do
+    if newName.getPrefix == declName.getPrefix then
+      Linter.mkReplacementHint ref ("." ++ newName.getString!)
+    else if let some replacement ← unresolveNameGlobalAvoidingLocals? newName then
+      Linter.mkReplacementHint ref replacement.toString
+    else
+      return .nil
+
 private def elabAppLValsAux (namedArgs : Array NamedArg) (args : Array Arg) (expectedType? : Option Expr) (explicit ellipsis : Bool)
     (f : Expr) (lvals : List LVal) : TermElabM Expr :=
   let rec loop : Expr → List LVal → TermElabM Expr
@@ -1859,7 +1934,8 @@ private def elabAppLValsAux (namedArgs : Array NamedArg) (args : Array Arg) (exp
       let some info := getFieldInfo? (← getEnv) baseStructName fieldName | unreachable!
       if (← isInaccessiblePrivateName info.projFn) then
         throwError "Field `{fieldName}` from structure `{structName}` is private"
-      let projFn ← withRef lval.getRef <| mkConst info.projFn levels
+      let projFn ← withRef lval.getRef <| withoutCheckDeprecated <| mkConst info.projFn levels
+      checkDeprecatedField lval.getRef info.projFn
       let projFn ← addProjTermInfo lval.getRef projFn
       let baseStructInfo ← getConstInfoInduct baseStructName
       let namedArg : NamedArg :=
@@ -1872,7 +1948,8 @@ private def elabAppLValsAux (namedArgs : Array NamedArg) (args : Array Arg) (exp
         loop f lvals
     | LValResolution.const baseStructName structName constName levels =>
       let f ← if baseStructName != structName then mkBaseProjections baseStructName structName f else pure f
-      let projFn ← withRef lval.getRef <| mkConst constName levels
+      let projFn ← withRef lval.getRef <| withoutCheckDeprecated <| mkConst constName levels
+      checkDeprecatedField lval.getRef constName
       let projFn ← addProjTermInfo lval.getRef projFn
       if lvals.isEmpty then
         let (args, namedArgs) ← addLValArg baseStructName f args namedArgs projFn explicit
@@ -1925,7 +2002,7 @@ Elaborates the resolutions of a function. The `fns` array is the output of `reso
 -/
 private def elabAppFnResolutions (fRef : Syntax) (fns : List (Expr × Syntax × List Syntax × List Level)) (lvals : List LVal)
     (namedArgs : Array NamedArg) (args : Array Arg) (expectedType? : Option Expr) (explicit ellipsis overloaded : Bool)
-    (acc : Array (TermElabResult Expr)) (forceTermInfo : Bool := false) :
+    (acc : Array (TermElabResult Expr)) (forceTermInfo : Bool := false) (isDotIdent : Bool := false) :
     TermElabM (Array (TermElabResult Expr)) := do
   let overloaded := overloaded || fns.length > 1
   -- Set `errToSorry` to `false` if `fns` > 1. See comment above about the interaction between `errToSorry` and `observing`.
@@ -1937,7 +2014,7 @@ private def elabAppFnResolutions (fRef : Syntax) (fns : List (Expr × Syntax × 
         let levels  := if idx == lastIdx then projLevels            else []
         LVal.fieldName field field.getId.getString! levels suffix? fRef
       let s ← observing do
-        checkDeprecated fIdent f
+        if isDotIdent then checkDeprecatedDotIdent fIdent f else checkDeprecated fIdent f
         let f ← addTermInfo fIdent f expectedType? (force := forceTermInfo)
         let e ← elabAppLVals f (lvals' ++ lvals) namedArgs args expectedType? explicit ellipsis
         if overloaded then ensureHasType expectedType? e else return e
@@ -2106,7 +2183,8 @@ private partial def elabAppFn (f : Syntax) (lvals : List LVal) (namedArgs : Arra
     let elabDottedIdent (id : Syntax) (explicitUnivs : List Level) : TermElabM (Array (TermElabResult Expr)) := do
       let res ← withRef f <| resolveDottedIdentFn id id.getId.eraseMacroScopes explicitUnivs expectedType?
       -- Use (forceTermInfo := true) because we want to record the result of .ident resolution even in patterns
-      elabAppFnResolutions f res lvals namedArgs args expectedType? explicit ellipsis overloaded acc (forceTermInfo := true)
+      elabAppFnResolutions f res lvals namedArgs args expectedType? explicit ellipsis overloaded acc
+        (forceTermInfo := true) (isDotIdent := true)
     match f with
     | `($(e).$idx:fieldIdx)
     | `($e |>.$idx:fieldIdx) =>

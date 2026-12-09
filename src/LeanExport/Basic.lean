@@ -8,6 +8,7 @@ module
 prelude
 public import Lean
 public import Std.Data.HashMap.Basic
+public import LeanExport.Scan.Writer
 
 /-!
 # Writer for the Lean 4 NDJSON export format
@@ -18,25 +19,30 @@ for the format itself.
 
 open Lean
 open Std (HashMap)
+open LeanExport.Scan
 
-def Lean.BinderInfo.toJson : BinderInfo → Json
-  | .default => "default"
-  | .implicit => "implicit"
-  | .strictImplicit => "strictImplicit"
-  | .instImplicit => "instImplicit"
+instance : Inhabited NameRec := ⟨.num 0 0⟩
+instance : Inhabited LevelRec := ⟨.succ 0⟩
+instance : Inhabited ExprRec := ⟨.bvar 0⟩
 
-def Lean.ReducibilityHints.toJson : ReducibilityHints → Json
-  | .opaque => "opaque"
-  | .abbrev => "abbrev"
-  | .regular n => .mkObj [("regular", n.toNat)]
+def Lean.BinderInfo.toRec : BinderInfo → BinderInfoRec
+  | .default => .default
+  | .implicit => .implicit
+  | .strictImplicit => .strictImplicit
+  | .instImplicit => .instImplicit
 
-def Lean.QuotKind.toJson : QuotKind → Json
+def Lean.ReducibilityHints.toRec : ReducibilityHints → HintsRec
+  | .opaque => .opaque
+  | .abbrev => .abbrev
+  | .regular n => .regular n.toNat
+
+def Lean.QuotKind.spelling : QuotKind → String
   | type => "type"
   | ctor => "ctor"
   | lift => "lift"
   | ind => "ind"
 
-def Lean.DefinitionSafety.toJson : DefinitionSafety → Json
+def Lean.DefinitionSafety.spelling : DefinitionSafety → String
   | «unsafe» => "unsafe"
   | safe => "safe"
   | «partial» => "partial"
@@ -48,6 +54,8 @@ namespace LeanExport
 
 public structure Context where
   env : Environment
+  /-- The output not yet written to stdout. -/
+  out : IO.Ref ByteArray
 
 public structure State where
   visitedNames : HashMap Name Nat := HashMap.emptyWithCapacity 200000 |>.insert .anonymous 0
@@ -64,10 +72,29 @@ public structure State where
 
 public abbrev M := ReaderT Context <| StateT State IO
 
-public def M.run (env : Environment) (act : M α) : IO α :=
-  StateT.run' (s := {}) do
-    ReaderT.run (r := { env }) do
+/-- Output is written to stdout in chunks of about this many bytes. -/
+def chunkSize : Nat := 1 <<< 20
+
+/-- Writes the buffered output to stdout. -/
+def flushOut (out : IO.Ref ByteArray) : IO Unit := do
+  let b ← out.modifyGet fun b => (b, ByteArray.emptyWithCapacity (chunkSize + chunkSize / 4))
+  (← IO.getStdout).write b
+
+/-- Appends to the output buffer, writing it out once it holds a chunk. -/
+@[inline] def emit (f : ByteArray → ByteArray) : M Unit := do
+  let out := (← read).out
+  out.modify f
+  if (← out.get).size ≥ chunkSize then
+    flushOut out
+
+public def M.run (env : Environment) (act : M α) : IO α := do
+  let out ← IO.mkRef (ByteArray.emptyWithCapacity (chunkSize + chunkSize / 4))
+  let a ← StateT.run' (s := {}) do
+    ReaderT.run (r := { env, out }) do
       act
+  flushOut out
+  (← IO.getStdout).flush
+  return a
 
 /--
 Initialize the exporter state from an environment and cli options.
@@ -95,54 +122,45 @@ public def initState (env : Environment) (cliOptions : List String := []) : M Un
 /--
 For a given primitive (name, level, expr) to be exported:
 IFF it's been seen before, return its index within the export file
-IFF it has not been seen before, add it to the cache, print it into the export, and return its cache index.
+IFF it has not been seen before, add it to the cache, write its line with `write` into the export, and return its cache index.
 -/
 @[inline]
-def getIdx [Hashable α] [BEq α] (x : α) (namespaced: String) (getM : State → HashMap α Nat) (setM : State → HashMap α Nat → State) (rec : M Json) : M Nat := do
+def getIdx [Hashable α] [BEq α] (x : α) (getM : State → HashMap α Nat) (setM : State → HashMap α Nat → State) (rec : M σ) (write : Nat → σ → ByteArray → ByteArray) : M Nat := do
   let m ← getM <$> get
   if let some idx := m[x]? then
     return idx
   let s ← rec
   let m ← getM <$> get
   let idx := m.size
-  IO.println (s.setObjVal! namespaced idx).compress
+  emit (write idx s)
   modify fun st => setM st ((getM st).insert x idx)
   return idx
 
-def dumpName (n : Name) : M Nat := getIdx n "in" (·.visitedNames) ({ · with visitedNames := · }) do
+def dumpName (n : Name) : M Nat :=
+  getIdx n (·.visitedNames) ({ · with visitedNames := · })
+    (write := fun i r => writeLine (.name i r)) do
   match n with
   | .anonymous => unreachable!
-  | .str n s =>
-    return .mkObj [
-      ("str", .mkObj [
-        ("pre", ← dumpName n),
-        ("str", s)
-      ])
-    ]
-  | .num n i =>
-    return .mkObj [
-      ("num", .mkObj [
-        ("pre", ← dumpName n),
-        ("i", i)
-      ])
-    ]
+  | .str n s => return .str (← dumpName n) s
+  | .num n i => return .num (← dumpName n) i
 
-def dumpLevel (l : Level) : M Nat := getIdx l "il" (·.visitedLevels) ({ · with visitedLevels := · }) do
+def dumpLevel (l : Level) : M Nat :=
+  getIdx l (·.visitedLevels) ({ · with visitedLevels := · })
+    (write := fun i r => writeLine (.level i r)) do
   match l with
   | .zero | .mvar _ => unreachable!
-  | .succ l => return .mkObj [("succ", ← dumpLevel l)]
-  | .max l1 l2 => return .mkObj [("max", Json.arr #[← dumpLevel l1, ← dumpLevel l2])]
-  | .imax l1 l2 => return .mkObj [("imax", Json.arr #[← dumpLevel l1, ← dumpLevel l2])]
-  | .param n => return .mkObj [("param", ← dumpName n)]
+  | .succ l => return .succ (← dumpLevel l)
+  | .max l1 l2 => return .max (← dumpLevel l1) (← dumpLevel l2)
+  | .imax l1 l2 => return .imax (← dumpLevel l1) (← dumpLevel l2)
+  | .param n => return .param (← dumpName n)
 
-def dumpUparams (uparams : List Name) : M Json := do
+def dumpUparams (uparams : List Name) : M (List Nat) := do
   let nameIdxs ← uparams.mapM dumpName
   let _ ← (uparams.map (Level.param)).mapM dumpLevel
-  pure nameIdxs.toJson
+  pure nameIdxs
 
-def dumpNames (uparams : List Name) : M Json := do
-  let nameIdxs ← uparams.mapM dumpName
-  return nameIdxs.toJson
+def dumpNames (uparams : List Name) : M (List Nat) :=
+  uparams.mapM dumpName
 
 def removeMData (e : Expr) : M Expr := do
   if let some x := (← get).noMDataExprs[e]? then
@@ -172,64 +190,44 @@ def removeMData (e : Expr) : M Expr := do
 mutual
 
 public partial def dumpExprAux (e : Expr) : M Nat := do
-  getIdx e "ie" (·.visitedExprs) ({ · with visitedExprs := · }) do
+  match e with
+  | .mdata a e' =>
+    -- the record type drops the annotation, so this line is written from its rendered data
+    getIdx e (·.visitedExprs) ({ · with visitedExprs := · })
+      (write := fun i (d, e) => writeMdataLine i d e) do
+      return (a.toJson.compress, ← dumpExprAux e')
+  | _ =>
+  getIdx e (·.visitedExprs) ({ · with visitedExprs := · })
+    (write := fun i r => writeLine (.expr i r)) do
     match e with
     | .fvar .. | .mvar .. => panic! "cannot export free variables or metavariables"
-    | .mdata a e' =>
-      return .mkObj [
-        ("mdata", .mkObj [
-            ("data", a.toJson),
-            ("expr", ← dumpExprAux e')
-        ])
-      ]
-    | .bvar i => return .mkObj [("bvar", i)]
-    | .lit (.natVal i) => dumpNatDeps; return .mkObj [("natVal", s!"{i}")]
-    | .lit (.strVal s) => dumpStrDeps; return .mkObj [("strVal", s)]
-    | .sort l => return .mkObj [("sort", ← dumpLevel l)]
-    | .const n us => return .mkObj [
-      ("const", .mkObj [
-        ("name", ← dumpName n),
-        ("us", (← us.mapM dumpLevel).toJson)
-      ])
-    ]
-    | .app f a => return .mkObj [
-      ("app", .mkObj [
-        ("fn", ← dumpExprAux f),
-        ("arg", ← dumpExprAux a)
-      ])
-    ]
-    | .lam n d b bi => return .mkObj [
-      ("lam", .mkObj [
-        ("name", ← dumpName n),
-        ("type", ← dumpExprAux d),
-        ("body", ← dumpExprAux b),
-        ("binderInfo", bi.toJson)
-      ])
-    ]
-    | .forallE n d b bi => return .mkObj [
-      ("forallE", .mkObj [
-        ("name", ← dumpName n),
-        ("type", ← dumpExprAux d),
-        ("body", ← dumpExprAux b),
-        ("binderInfo", bi.toJson)
-      ])
-    ]
-    | .letE n d v b nondep => return .mkObj [
-      ("letE", .mkObj [
-        ("name", ← dumpName n),
-        ("type", ← dumpExprAux d),
-        ("value", ← dumpExprAux v),
-        ("body", ← dumpExprAux b),
-        ("nondep", nondep)
-      ])
-    ]
-    | .proj s i e => return .mkObj [
-      ("proj", .mkObj [
-        ("typeName", ← dumpName s),
-        ("idx", i),
-        ("struct", ← dumpExprAux e)
-      ])
-    ]
+    | .mdata .. => unreachable!
+    | .bvar i => return .bvar i
+    | .lit (.natVal i) => dumpNatDeps; return .natVal i
+    | .lit (.strVal s) => dumpStrDeps; return .strVal s
+    | .sort l => return .sort (← dumpLevel l)
+    | .const n us =>
+      let name ← dumpName n
+      return .const name (← us.mapM dumpLevel)
+    | .app f a =>
+      let fn ← dumpExprAux f
+      return .app fn (← dumpExprAux a)
+    | .lam n d b bi =>
+      let name ← dumpName n
+      let type ← dumpExprAux d
+      return .lam name bi.toRec type (← dumpExprAux b)
+    | .forallE n d b bi =>
+      let name ← dumpName n
+      let type ← dumpExprAux d
+      return .forallE name bi.toRec type (← dumpExprAux b)
+    | .letE n d v b nondep =>
+      let name ← dumpName n
+      let type ← dumpExprAux d
+      let value ← dumpExprAux v
+      return .letE name type value (← dumpExprAux b) nondep
+    | .proj s i e =>
+      let typeName ← dumpName s
+      return .proj typeName i (← dumpExprAux e)
 where
   dumpNatDeps : M Unit := do
     let nat := ``Nat
@@ -252,59 +250,32 @@ public partial def dumpExpr (e : Expr) : M Nat := do
 public partial def dumpConstant (c : Name) : M Unit := do
   let some declar := (← read).env.find? c
     | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
-  if (declar.isUnsafe && !(← get).exportUnsafe) || (← get).visitedConstants.contains c then
+  if ((declar.isUnsafe || declar.isPartial) && !(← get).exportUnsafe) || (← get).visitedConstants.contains c then
     return
   modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
   match declar with
   | .axiomInfo val => do
     dumpDeps val.type
-    dumpObj [
-      ("axiom", Json.mkObj [
-        ("name", ← dumpName val.name),
-        ("levelParams", ← dumpUparams val.levelParams),
-        ("type", ← dumpExpr val.type),
-        ("isUnsafe", val.isUnsafe)
-      ])
-    ]
+    let cv ← dumpCV val.toConstantVal
+    dumpObj <| .ax cv val.isUnsafe
   | .defnInfo val => do
     dumpDeps val.type
     dumpDeps val.value
-    dumpObj [
-      ("def", Json.mkObj [
-        ("name", ← dumpName val.name),
-        ("levelParams", ← dumpUparams val.levelParams),
-        ("type", ← dumpExpr val.type),
-        ("value", ← dumpExpr val.value),
-        ("hints", val.hints.toJson),
-        ("safety", val.safety.toJson),
-        ("all", ← dumpNames val.all)
-      ])
-    ]
+    let cv ← dumpCV val.toConstantVal
+    let value ← dumpExpr val.value
+    dumpObj <| .defn cv value val.hints.toRec val.safety.spelling (← dumpNames val.all)
   | .opaqueInfo val => do
     dumpDeps val.type
     dumpDeps val.value
-    dumpObj [
-      ("opaque", Json.mkObj [
-        ("name", ← dumpName val.name),
-        ("levelParams", ← dumpUparams val.levelParams),
-        ("type", ← dumpExpr val.type),
-        ("value", ← dumpExpr val.value),
-        ("all", ← dumpNames val.all),
-        ("isUnsafe", val.isUnsafe)
-      ])
-    ]
+    let cv ← dumpCV val.toConstantVal
+    let value ← dumpExpr val.value
+    dumpObj <| .opaq cv value val.isUnsafe (← dumpNames val.all)
   | .thmInfo val => do
     dumpDeps val.type
     dumpDeps val.value
-    dumpObj [
-      ("thm", Json.mkObj [
-        ("name", ← dumpName val.name),
-        ("levelParams", ← dumpUparams val.levelParams),
-        ("type", ← dumpExpr val.type),
-        ("value", ← dumpExpr val.value),
-        ("all", ← dumpNames val.all)
-      ])
-    ]
+    let cv ← dumpCV val.toConstantVal
+    let value ← dumpExpr val.value
+    dumpObj <| .thm cv value (← dumpNames val.all)
   | .quotInfo _ =>
     -- Always dump full Quot package in the sensible order
     dumpConstant ``Eq
@@ -312,14 +283,7 @@ public partial def dumpConstant (c : Name) : M Unit := do
       let some (.quotInfo val) := (← read).env.find? c
         | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
       modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
-      dumpObj [
-        ("quot", .mkObj [
-          ("name", ← dumpName val.name),
-          ("levelParams", ← dumpUparams val.levelParams),
-          ("type", ← dumpExpr val.type),
-          ("kind", val.kind.toJson)
-        ])
-      ]
+      dumpObj <| .quot (← dumpCV val.toConstantVal) val.kind.spelling
   | .inductInfo baseIndVal => do
     let mut indVals := #[]
     let mut ctorVals := #[]
@@ -364,52 +328,47 @@ public partial def dumpConstant (c : Name) : M Unit := do
       for rule in recursorVal.rules do
         dumpDeps rule.rhs
 
-    let inductiveValsJson ← indVals.mapM <| fun indVal => do
-      pure <| Json.mkObj [
-          ("name", ← dumpName indVal.name),
-          ("levelParams", ← dumpUparams indVal.levelParams),
-          ("type", ← dumpExpr indVal.type),
-          ("numParams", indVal.numParams),
-          ("numIndices", indVal.numIndices),
-          ("all", ← dumpNames indVal.all),
-          ("ctors", ← dumpNames indVal.ctors),
-          ("numNested", indVal.numNested),
-          ("isRec", indVal.isRec),
-          ("isReflexive", indVal.isReflexive),
-          ("isUnsafe", indVal.isUnsafe),
-      ]
-    let ctorValsJson ← ctorVals.mapM <| fun ctorVal => do
-      pure <| Json.mkObj [
-          ("name", ← dumpName ctorVal.name),
-          ("levelParams", ← dumpUparams ctorVal.levelParams),
-          ("type", ← dumpExpr ctorVal.type),
-          ("induct", ← dumpName ctorVal.induct),
-          ("cidx", ctorVal.cidx),
-          ("numParams", ctorVal.numParams),
-          ("numFields", ctorVal.numFields),
-          ("isUnsafe", ctorVal.isUnsafe)
-      ]
-    let recursorValsJson ← recursorVals.mapM <| fun recursorVal => do
-      pure <| Json.mkObj [
-          ("name", ← dumpName recursorVal.name),
-          ("levelParams", ← dumpUparams recursorVal.levelParams),
-          ("type", ← dumpExpr recursorVal.type),
-          ("all", ← dumpNames recursorVal.all),
-          ("numParams", recursorVal.numParams),
-          ("numIndices", recursorVal.numIndices),
-          ("numMotives", recursorVal.numMotives),
-          ("numMinors", recursorVal.numMinors),
-          ("rules", (← recursorVal.rules.mapM dumpRecRule).toJson),
-          ("k", recursorVal.k),
-          ("isUnsafe", recursorVal.isUnsafe),
-      ]
-    dumpObj [
-      ("inductive", Json.mkObj [
-        ("types", inductiveValsJson.toJson),
-        ("ctors", ctorValsJson.toJson),
-        ("recs", recursorValsJson.toJson),
-      ])
-    ]
+    let types ← indVals.toList.mapM fun indVal => do
+      let cv ← dumpCV indVal.toConstantVal
+      let all ← dumpNames indVal.all
+      let ctors ← dumpNames indVal.ctors
+      pure {
+        cv, all, ctors
+        numParams := indVal.numParams
+        numIndices := indVal.numIndices
+        numNested := indVal.numNested
+        isRec := indVal.isRec
+        isUnsafe := indVal.isUnsafe
+        isImpredicative := indVal.isImpredicative
+        isK := indVal.isK
+        hasProjections := indVal.hasProjections
+        hasEta := indVal.hasEta
+        hasLargeElim := indVal.hasLargeElim
+        : IndTypeRec }
+    let ctors ← ctorVals.toList.mapM fun ctorVal => do
+      let cv ← dumpCV ctorVal.toConstantVal
+      let induct ← dumpName ctorVal.induct
+      pure {
+        cv, induct
+        cidx := ctorVal.cidx
+        numParams := ctorVal.numParams
+        numFields := ctorVal.numFields
+        isUnsafe := ctorVal.isUnsafe
+        : IndCtorRec }
+    let recs ← recursorVals.toList.mapM fun recursorVal => do
+      let cv ← dumpCV recursorVal.toConstantVal
+      let all ← dumpNames recursorVal.all
+      let rules ← recursorVal.rules.mapM dumpRecRule
+      pure {
+        cv, all, rules
+        numParams := recursorVal.numParams
+        numIndices := recursorVal.numIndices
+        numMotives := recursorVal.numMotives
+        numMinors := recursorVal.numMinors
+        k := recursorVal.k
+        isUnsafe := recursorVal.isUnsafe
+        : IndRecRec }
+    dumpObj <| .ind types ctors recs
   | .ctorInfo val => dumpConstant val.induct
   | .recInfo val =>
     for indName in val.all do
@@ -418,15 +377,17 @@ where
   dumpDeps e := do
     for c in e.getUsedConstants do
       dumpConstant c
+  /-- The name, level parameters and type, dumped in this order. -/
+  dumpCV (cv : ConstantVal) : M CVRec := do
+    let name ← dumpName cv.name
+    let levelParams ← dumpUparams cv.levelParams
+    return { name, levelParams, type := ← dumpExpr cv.type }
   /- Return these for inclusion inline with the exported `recInfo`. -/
-  dumpRecRule (rule : RecursorRule) : M Json := do
-    return Json.mkObj [
-      ("ctor", ← dumpName rule.ctor),
-      ("nfields", rule.nfields),
-      ("rhs", ← dumpExpr rule.rhs),
-    ]
-  dumpObj (fields : List (String × Json)) : M Unit :=
-    IO.println <| Json.mkObj fields |>.compress
+  dumpRecRule (rule : RecursorRule) : M RuleRec := do
+    let ctor ← dumpName rule.ctor
+    return { ctor, nfields := rule.nfields, rhs := ← dumpExpr rule.rhs }
+  dumpObj (d : DeclRec) : M Unit :=
+    emit (writeLine (.decl d))
 
 end
 
@@ -437,10 +398,10 @@ def exportMetadata : Json :=
   ]
   let exporterMeta := Json.mkObj [
     ("name", "lean4export"),
-    ("version", "3.1.0")
+    ("version", "3.2.0")
   ]
   let formatMeta := Json.mkObj [
-    ("version", "3.1.0")
+    ("version", "3.2.0")
   ]
 
   Json.mkObj [
@@ -452,7 +413,8 @@ def exportMetadata : Json :=
   ]
 
 public def dumpMetadata : M Unit := do
-  IO.println exportMetadata.compress
+  let some m := exportMetadata.getObjVal? "meta" |>.toOption | unreachable!
+  emit (writeHeaderLine m.compress)
 
 
 /--
@@ -463,7 +425,7 @@ Each constant is dumped with its dependencies, so the export is closed under the
 public def dumpEnv
     (env : Environment) (constants? : Option (List Name) := none) (cliOptions : List String := [])
 : IO Unit :=
-  let constants := constants?.getD (env.constants.toList.map Prod.fst |>.filter (!·.isInternal))
+  let constants := constants?.getD (env.constants.toList.map Prod.fst)
   M.run env do
     let _ ← initState env cliOptions
     dumpMetadata

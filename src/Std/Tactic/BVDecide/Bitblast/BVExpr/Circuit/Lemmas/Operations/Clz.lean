@@ -23,8 +23,8 @@ bits `0` until `n`.
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
-open Std.Sat.AIG
+open Std.Internal.Sat
+open Std.Internal.Sat.AIG
 
 variable [Hashable α] [DecidableEq α]
 
@@ -38,7 +38,7 @@ theorem go_denote_eq {w : Nat} (aig : AIG α)
     (hx : ∀ (idx : Nat) (hidx : idx < w), ⟦aig, xc.get idx hidx, assign⟧ = x.getLsbD idx)
     (hacc : ∀ (idx : Nat) (hidx : idx < w),
       if curr = 0 then ⟦aig, acc.get idx hidx, assign⟧ = (BitVec.ofNat w w).getLsbD idx
-      else ⟦aig, acc.get idx hidx, assign⟧ = (BitVec.clzAuxRec x (curr - 1)).getLsbD idx)
+      else ⟦aig, acc.get idx hidx, assign⟧ = (BitVec.Bitblast.clzAuxRec x (curr - 1)).getLsbD idx)
     :
     ∀ (idx : Nat) (hidx : idx < w),
         ⟦
@@ -47,7 +47,7 @@ theorem go_denote_eq {w : Nat} (aig : AIG α)
           assign
         ⟧
           =
-        (BitVec.clzAuxRec x (w - 1)).getLsbD idx := by
+        (BitVec.Bitblast.clzAuxRec x (w - 1)).getLsbD idx := by
     intro idx hidx
     generalize hgo: go aig xc curr acc = res
     unfold go at hgo
@@ -68,25 +68,25 @@ theorem go_denote_eq {w : Nat} (aig : AIG α)
           rw [hx] at h
           have : 1 < 2 ^ w := by exact Nat.one_lt_two_pow_iff.mpr (by omega)
           rcases curr with _|curr
-          · simp [denote_blastConst, BitVec.clzAuxRec_zero, h, BitVec.ofNat_sub_ofNat_of_le (x := w) (y := 1) (by omega) (by omega)]
+          · simp [denote_blastConst, BitVec.Bitblast.clzAuxRec_zero, h, BitVec.ofNat_sub_ofNat_of_le (x := w) (y := 1) (by omega) (by omega)]
           · have := Nat.lt_pow_self (n := curr + 1) (a := 2) (by omega)
             have := Nat.pow_lt_pow_of_lt (a := 2) (n := curr + 1) (m := w) (by omega) (by omega)
-            simp only [denote_blastConst, BitVec.clzAuxRec_succ, h, reduceIte]
+            simp only [denote_blastConst, BitVec.Bitblast.clzAuxRec_succ, h, reduceIte]
             rw [BitVec.ofNat_sub_ofNat_of_le (x := w) (y := 1) (by omega) (by omega),
                 BitVec.ofNat_sub_ofNat_of_le (x := w - 1) (y := curr + 1) (by omega) (by omega)]
         · split at hacc
           next h1 h2 =>
             have hxc : x.getLsbD 0 = false := by rw [hx] at h1; simp [h2] at h1; exact h1
-            simp [hacc, h2, BitVec.clzAuxRec_zero, hxc]
+            simp [hacc, h2, BitVec.Bitblast.clzAuxRec_zero, hxc]
           next h1 h2 =>
             obtain ⟨curr, hcurr⟩ : ∃ curr', curr = curr' + 1 := by apply Nat.exists_eq_add_one.mpr (by omega)
             subst hcurr
             have hxc : x.getLsbD (curr + 1) = false := by rw [hx] at h1; simp at h1; exact h1
-            simp [hacc, BitVec.clzAuxRec_succ, hxc]
+            simp [hacc, BitVec.Bitblast.clzAuxRec_succ, hxc]
     case isFalse h =>
       rw [← hgo]
       simp only [show ¬curr = 0 by omega, reduceIte] at hacc
-      simp only [hacc, BitVec.clzAuxRec_eq_clzAuxRec_of_le (x := x) (n := curr - 1) (by omega)]
+      simp only [hacc, BitVec.Bitblast.clzAuxRec_eq_clzAuxRec_of_le (x := x) (n := curr - 1) (by omega)]
 
 end blastClz
 
@@ -97,7 +97,7 @@ theorem denote_blastClz (aig : AIG α) (xc : RefVec aig w) (x : BitVec w) (assig
       ∀ (idx : Nat) (hidx : idx < w),
         ⟦(blastClz aig xc).aig, (blastClz aig xc).vec.get idx hidx, assign⟧
           =
-        (BitVec.clzAuxRec x (w - 1)).getLsbD idx := by
+        (BitVec.Bitblast.clzAuxRec x (w - 1)).getLsbD idx := by
   intro idx hidx
   generalize hb : blastClz aig xc = res
   unfold blastClz at hb

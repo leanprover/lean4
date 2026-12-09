@@ -63,6 +63,7 @@ private:
     names const *             m_lparams;
 
     expr ensure_sort_core(expr e, expr const & s);
+    expr whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool update_cache);
     expr ensure_pi_core(expr e, expr const & s);
     void check_level(level const & l);
     expr infer_fvar(expr const & e);
@@ -77,8 +78,9 @@ private:
     expr infer_type(expr const & e);
 
     enum class reduction_status { Continue, DefUnknown, DefEqual, DefDiff };
+    optional<expr> inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj);
     optional<expr> reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj);
-    optional<expr> reduce_proj_core(expr c, name const & sname, unsigned idx);
+    optional<expr> reduce_proj_core(expr c, name const & sname, size_t idx);
     optional<expr> reduce_proj(expr const & e, bool cheap_rec, bool cheap_proj);
     expr whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj);
     optional<constant_info> is_delta(expr const & e) const;
@@ -90,6 +92,7 @@ private:
     lbool quick_is_def_eq(expr const & t, expr const & s);
     lbool is_def_eq_offset(expr const & t, expr const & s);
     bool is_def_eq_args(expr t, expr s);
+    optional<expr> eta_expand_iota_reduce_recursor(expr const & s);
     bool try_eta_expansion_core(expr const & t, expr const & s);
     bool try_eta_expansion(expr const & t, expr const & s) {
         return try_eta_expansion_core(t, s) || try_eta_expansion_core(s, t);
@@ -102,6 +105,7 @@ private:
     lbool try_string_lit_expansion(expr const & t, expr const & s);
     bool is_def_eq_app(expr const & t, expr const & s);
     lbool is_def_eq_proof_irrel(expr const & t, expr const & s);
+    bool is_unit_like(expr const & t);
     bool is_def_eq_unit_like(expr const & t, expr const & s);
     bool failed_before(expr const & t, expr const & s) const;
     void cache_failure(expr const & t, expr const & s);

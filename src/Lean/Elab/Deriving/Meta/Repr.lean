@@ -16,13 +16,15 @@ open Lean Elab Command
 
 def deriveRepr : DerivingHandler :=
   mkInductiveDerivingHandler ``Repr do
-    deriveTransformationInstPerConstructor fun ival cval fields ctorApp => do
-      withLocalDeclD `prec Nat.mkType fun prec => do
-        mkLambdaFVars #[prec] <| ← do
-          if isStructure (← getEnv) ival.name then
-            forStruct ival fields
-          else
-            forInduct cval ctorApp prec
+    -- don't expose Repr instances
+    withoutExporting do
+      deriveTransformationInstPerConstructor fun ival cval fields ctorApp => do
+        withLocalDeclD `prec Nat.mkType fun prec => do
+          mkLambdaFVars #[prec] <| ← do
+            if isStructure (← getEnv) ival.name then
+              forStruct ival fields
+            else
+              forInduct cval ctorApp prec
 where
   forStruct (ival : InductiveVal) (fields : Array Expr) : DerivingM Expr := do
     let fieldNames := getStructureFields (← getEnv) ival.name

@@ -20,6 +20,9 @@ We use this data structure while processing hypotheses.
 
 -/
 
+-- most defs used in proofs by reflection
+@[expose] section
+
 namespace Lean.Omega
 
 private local instance : Append String where
@@ -39,12 +42,7 @@ structure LinearCombo where
   const : Int := 0
   /-- Coefficients of the atoms. -/
   coeffs : Coeffs := []
-deriving Repr -- it would be nice if we had `deriving @[no_expose]` for this
-
--- most defs used in proofs by reflection
-@[expose] section
-
-deriving instance DecidableEq for LinearCombo
+deriving DecidableEq, Repr
 
 namespace LinearCombo
 
@@ -203,7 +201,5 @@ theorem mul_eval (l₁ l₂ : LinearCombo) (v : Coeffs) (w : l₁.coeffs.isZero 
   · rw [mul_eval_of_const_right _ _ _ w]
 
 end LinearCombo
-
-end
 
 end Lean.Omega

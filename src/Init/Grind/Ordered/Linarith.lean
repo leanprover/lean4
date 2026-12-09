@@ -18,7 +18,7 @@ import Init.Data.Nat.Lemmas
 import Init.Grind.Ordered.Order
 import Init.Omega
 import Init.WFTactics
-public import Init.Data.Int.Repr
+import Init.Data.Int.Repr
 
 @[expose] public section
 

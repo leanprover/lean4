@@ -16,7 +16,6 @@ public import Lean.Elab.Deriving.DecEq
 public import Lean.Elab.Deriving.Repr
 public import Lean.Elab.Deriving.FromToJson
 public import Lean.Elab.Deriving.SizeOf
-public import Lean.Elab.Deriving.Hashable
 public import Lean.Elab.Deriving.Ord
 public import Lean.Elab.Deriving.ReflBEq
 public import Lean.Elab.Deriving.LawfulBEq

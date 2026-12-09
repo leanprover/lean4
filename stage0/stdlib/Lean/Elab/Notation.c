@@ -7771,6 +7771,7 @@ v___x_2607_ = lean_alloc_ctor(2, 2, 0);
 lean_ctor_set(v___x_2607_, 0, v___y_2590_);
 lean_ctor_set(v___x_2607_, 1, v___x_2606_);
 v___x_2608_ = l_Nat_reprFast(v___y_2593_);
+lean_dec(v___y_2593_);
 v___x_2609_ = lean_box(2);
 v___x_2610_ = l_Lean_Syntax_mkNumLit(v___x_2608_, v___x_2609_);
 v___x_2611_ = ((lean_object*)(l_Lean_Elab_Command_mkUnexpander___closed__37));

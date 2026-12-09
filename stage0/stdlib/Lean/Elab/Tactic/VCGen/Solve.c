@@ -25667,6 +25667,7 @@ v___x_8696_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_8696_, 0, v___x_8694_);
 lean_ctor_set(v___x_8696_, 1, v___x_8695_);
 v___x_8697_ = l_Lean_Exception_toMessageData(v_a_8676_);
+lean_dec(v_a_8676_);
 v___x_8698_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_8698_, 0, v___x_8696_);
 lean_ctor_set(v___x_8698_, 1, v___x_8697_);

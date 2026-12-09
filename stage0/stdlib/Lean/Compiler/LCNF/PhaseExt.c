@@ -2921,6 +2921,7 @@ v___x_996_ = lean_unsigned_to_nat(0u);
 v_numEntries_997_ = l_Lean_PersistentHashMap_foldl___at___00__private_Lean_Compiler_LCNF_PhaseExt_0__Lean_Compiler_LCNF_sortedEntries_spec__0___redArg(v_state_994_, v___f_995_, v___x_996_);
 v___x_998_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_PhaseExt_0__Lean_Compiler_LCNF_statsFn___redArg___closed__2));
 v___x_999_ = l_Nat_reprFast(v_numEntries_997_);
+lean_dec(v_numEntries_997_);
 v___x_1000_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1000_, 0, v___x_999_);
 v___x_1001_ = lean_alloc_ctor(5, 2, 0);

@@ -5175,6 +5175,7 @@ v_newEntries_1678_ = lean_ctor_get(v_s_1677_, 2);
 v___x_1679_ = ((lean_object*)(l_Lean_registerScopedEnvExtensionUnsafe___redArg___lam__1___closed__1));
 v___x_1680_ = l_List_lengthTR___redArg(v_newEntries_1678_);
 v___x_1681_ = l_Nat_reprFast(v___x_1680_);
+lean_dec(v___x_1680_);
 v___x_1682_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1682_, 0, v___x_1681_);
 v___x_1683_ = lean_alloc_ctor(5, 2, 0);

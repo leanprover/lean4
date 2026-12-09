@@ -365,6 +365,7 @@ v___jp_85_:
 lean_object* v___x_87_; lean_object* v___x_88_; lean_object* v___x_90_; 
 v___x_87_ = ((lean_object*)(l_Std_Http_Protocol_H1_Writer_instReprBodyState_repr___closed__6));
 v___x_88_ = l_Nat_reprFast(v_remaining_81_);
+lean_dec(v_remaining_81_);
 if (v_isShared_84_ == 0)
 {
 lean_ctor_set_tag(v___x_83_, 3);

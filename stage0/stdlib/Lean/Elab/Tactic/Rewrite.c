@@ -744,6 +744,7 @@ if (v___x_48_ == 0)
 lean_object* v___x_49_; lean_object* v___x_50_; lean_object* v___x_51_; lean_object* v___x_52_; lean_object* v___x_53_; lean_object* v___x_55_; 
 v___x_49_ = lean_obj_once(&l_Lean_Meta_withInstancesTypeCheckNote___at___00Lean_Elab_Tactic_elabRewrite_spec__0___redArg___lam__1___closed__1, &l_Lean_Meta_withInstancesTypeCheckNote___at___00Lean_Elab_Tactic_elabRewrite_spec__0___redArg___lam__1___closed__1_once, _init_l_Lean_Meta_withInstancesTypeCheckNote___at___00Lean_Elab_Tactic_elabRewrite_spec__0___redArg___lam__1___closed__1);
 v___x_50_ = l_Lean_Exception_toMessageData(v_a_43_);
+lean_dec(v_a_43_);
 v___x_51_ = l_Lean_indentD(v___x_50_);
 v___x_52_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_52_, 0, v___x_49_);

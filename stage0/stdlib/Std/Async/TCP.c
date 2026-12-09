@@ -292,6 +292,7 @@ if (v___x_7_ == 0)
 lean_object* v___x_8_; lean_object* v___x_9_; lean_object* v___x_10_; lean_object* v___x_11_; lean_object* v___x_12_; lean_object* v___x_13_; lean_object* v___x_14_; 
 v___x_8_ = ((lean_object*)(l___private_Std_Async_TCP_0__Std_Async_TCP_Socket_keepAliveDelay___closed__0));
 v___x_9_ = l_Nat_reprFast(v_seconds_5_);
+lean_dec(v_seconds_5_);
 v___x_10_ = lean_string_append(v___x_8_, v___x_9_);
 lean_dec_ref(v___x_9_);
 v___x_11_ = ((lean_object*)(l___private_Std_Async_TCP_0__Std_Async_TCP_Socket_keepAliveDelay___closed__1));

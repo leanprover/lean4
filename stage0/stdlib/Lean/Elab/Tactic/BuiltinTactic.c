@@ -15635,6 +15635,7 @@ v_resetjp_5252_:
 {
 lean_object* v___x_5255_; lean_object* v___x_5257_; 
 v___x_5255_ = l_Nat_reprFast(v_line_5250_);
+lean_dec(v_line_5250_);
 if (v_isShared_5245_ == 0)
 {
 lean_ctor_set_tag(v___x_5244_, 3);
@@ -15676,6 +15677,7 @@ v_reusejp_5260_:
 {
 lean_object* v___x_5262_; lean_object* v___x_5263_; lean_object* v___x_5264_; lean_object* v___x_5265_; lean_object* v___x_5266_; lean_object* v___x_5267_; lean_object* v___x_5268_; lean_object* v___x_5269_; lean_object* v___x_5271_; 
 v___x_5262_ = l_Nat_reprFast(v_column_5251_);
+lean_dec(v_column_5251_);
 v___x_5263_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_5263_, 0, v___x_5262_);
 v___x_5264_ = l_Lean_MessageData_ofFormat(v___x_5263_);
@@ -15756,6 +15758,7 @@ lean_dec_ref(v___y_5286_);
 lean_dec(v___y_5285_);
 lean_dec_ref(v___y_5284_);
 lean_dec(v___y_5283_);
+lean_dec_ref(v_ex_5282_);
 return v_res_5293_;
 }
 }
@@ -15778,6 +15781,7 @@ v_v_5309_ = lean_array_uget(v_bs_5296_, v_i_5295_);
 v___x_5310_ = lean_unsigned_to_nat(0u);
 v_bs_x27_5311_ = lean_array_uset(v_bs_5296_, v_i_5295_, v___x_5310_);
 v___x_5312_ = l_Lean_Elab_nestedExceptionToMessageData___at___00Lean_Elab_throwErrorWithNestedErrors___at___00Lean_Elab_OpenDecl_resolveNameUsingNamespacesCore___at___00Lean_Elab_OpenDecl_elabOpenDecl___at___00Lean_Elab_Tactic_evalOpen_spec__3_spec__21_spec__43_spec__53(v_v_5309_, v___y_5297_, v___y_5298_, v___y_5299_, v___y_5300_, v___y_5301_, v___y_5302_, v___y_5303_, v___y_5304_, v___y_5305_);
+lean_dec(v_v_5309_);
 if (lean_obj_tag(v___x_5312_) == 0)
 {
 lean_object* v_a_5313_; size_t v___x_5314_; size_t v___x_5315_; lean_object* v___x_5316_; 
@@ -21838,6 +21842,7 @@ v_resetjp_7999_:
 {
 lean_object* v___x_8002_; lean_object* v___x_8004_; 
 v___x_8002_ = l_Nat_reprFast(v_v_7998_);
+lean_dec(v_v_7998_);
 if (v_isShared_8001_ == 0)
 {
 lean_ctor_set(v___x_8000_, 0, v___x_8002_);

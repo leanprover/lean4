@@ -164,11 +164,11 @@ Note that the actual `List.forM` application has 6 arguments, the extra argument
 For the first `IO.println` application, the collector collects `_x.5`.
 For the `List.forM`, it collects `_x.2`, `_x.9`, and `_f.72`.
 The collected values are used to construct a key to identify the specialization. Arguments that were not considered are
-replaced with `lcErased`. The key is used to make sure we don't keep generating the same specialization over and over again.
+replaced with `lcUnusedSpec`. The key is used to make sure we don't keep generating the same specialization over and over again.
 This is not an optimization, it is essential to prevent the code specializer from looping while specializing recursive functions.
 The keys for these two applications are the terms.
 ```
-@IO.println Nat instToStringNat lcErased lcErased
+@IO.println Nat instToStringNat lcUnusedSpec lcUnusedSpec
 ```
 and
 ```
@@ -285,9 +285,23 @@ Create the "key" that uniquely identifies a code specialization.
 The result contains the list of universe level parameter names the key that `params`, `decls`, and `body` depends on.
 We use this information to create the new auxiliary declaration and resulting application.
 -/
-def mkKey (params : Array (Param .pure)) (decls : Array (CodeDecl .pure)) (body : LetValue .pure) :
-    CompilerM (Expr × List Name) := do
-  let body ← expandCodeDecls decls body
+def mkKey (params : Array (Param .pure)) (decls : Array (CodeDecl .pure)) (declName : Name)
+    (us : List Level) (argMask : Array (Option (Arg .pure))) : CompilerM (Expr × List Name) := do
+  /-
+  We remove trailing unused arguments so we this key is equivalent to a potentially less eta
+  expanded application that might occur elsewhere.
+  -/
+  let argMask := argMask.popWhile Option.isNone
+  let keyArgs := argMask.map fun
+    | none =>
+      /-
+      crucial: lcUnusedSpec may not occur in the input fragment as this can otherwise cause cache
+      key confusion.
+      -/
+      .type (.const ``lcUnusedSpec [])
+    | some arg => arg
+  let keyBody := .const declName us keyArgs
+  let body ← expandCodeDecls decls keyBody
   let key := ToExpr.run do
     ToExpr.withParams params do
       ToExpr.mkLambdaM params (← ToExpr.abstractM body)
@@ -406,8 +420,7 @@ mutual
     trace[Compiler.specialize.candidate] "{e.toExpr}, {specEntry}"
     let paramsInfo := specEntry.paramsInfo
     let (argMask, params, decls) ← Collector.collect paramsInfo args
-    let keyBody := .const declName us (argMask.filterMap id)
-    let (key, levelParamsNew) ← mkKey params decls keyBody
+    let (key, levelParamsNew) ← mkKey params decls declName us argMask
     trace[Compiler.specialize.candidate] "key: {key}"
     assert! !key.hasLooseBVars
     assert! !key.hasFVar

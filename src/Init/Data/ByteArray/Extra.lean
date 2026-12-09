@@ -86,3 +86,58 @@ If there are no other references to the array, it is shrunk in-place without cop
 @[extern "lean_byte_array_shrink"]
 public def ByteArray.shrink (a : ByteArray) (n : @& Nat) : ByteArray :=
   a.extract 0 n
+
+/--
+Reads the little-endian {name}`UInt16` stored in the two bytes starting at byte offset {name}`i`.
+
+The offset need not be a multiple of two.
+-/
+@[extern "lean_byte_array_uget_uint16_le"]
+public def ByteArray.ugetUInt16LE (a : @& ByteArray) (i : USize)
+    (h : i.toNat + 2 ≤ a.size := by get_elem_tactic) : UInt16 :=
+  have hk {k} (hk : k < 2) : i.toNat + k < a.size := Nat.lt_of_lt_of_le (Nat.add_lt_add_left hk _) h
+  (a[i.toNat + 0]'(hk (by decide))).toUInt16 |||
+  (a[i.toNat + 1]'(hk (by decide))).toUInt16 <<< 8
+
+/--
+Stores {name}`v` in little-endian order in the two bytes starting at byte offset {name}`i`.
+
+The offset need not be a multiple of two. The array is modified in-place if there are no other
+references to it.
+-/
+@[extern "lean_byte_array_uset_uint16_le"]
+public def ByteArray.usetUInt16LE (a : ByteArray) (i : USize) (v : UInt16)
+    (_h : i.toNat + 2 ≤ a.size := by get_elem_tactic) : ByteArray :=
+  a.set! i.toNat v.toUInt8 |>.set! (i.toNat + 1) (v >>> 8).toUInt8
+
+/--
+Reads the little-endian {name}`UInt64` stored in the eight bytes starting at byte offset {name}`i`.
+
+The offset need not be a multiple of eight.
+-/
+@[extern "lean_byte_array_uget_uint64_le"]
+public def ByteArray.ugetUInt64LE (a : @& ByteArray) (i : USize)
+    (h : i.toNat + 8 ≤ a.size := by get_elem_tactic) : UInt64 :=
+  have hk {k} (hk : k < 8) : i.toNat + k < a.size := Nat.lt_of_lt_of_le (Nat.add_lt_add_left hk _) h
+  (a[i.toNat + 0]'(hk (by decide))).toUInt64 |||
+  (a[i.toNat + 1]'(hk (by decide))).toUInt64 <<< 8 |||
+  (a[i.toNat + 2]'(hk (by decide))).toUInt64 <<< 16 |||
+  (a[i.toNat + 3]'(hk (by decide))).toUInt64 <<< 24 |||
+  (a[i.toNat + 4]'(hk (by decide))).toUInt64 <<< 32 |||
+  (a[i.toNat + 5]'(hk (by decide))).toUInt64 <<< 40 |||
+  (a[i.toNat + 6]'(hk (by decide))).toUInt64 <<< 48 |||
+  (a[i.toNat + 7]'(hk (by decide))).toUInt64 <<< 56
+
+/--
+Stores {name}`v` in little-endian order in the eight bytes starting at byte offset {name}`i`.
+
+The offset need not be a multiple of eight. The array is modified in-place if there are no other
+references to it.
+-/
+@[extern "lean_byte_array_uset_uint64_le"]
+public def ByteArray.usetUInt64LE (a : ByteArray) (i : USize) (v : UInt64)
+    (_h : i.toNat + 8 ≤ a.size := by get_elem_tactic) : ByteArray :=
+  a.set! i.toNat v.toUInt8 |>.set! (i.toNat + 1) (v >>> 8).toUInt8
+    |>.set! (i.toNat + 2) (v >>> 16).toUInt8 |>.set! (i.toNat + 3) (v >>> 24).toUInt8
+    |>.set! (i.toNat + 4) (v >>> 32).toUInt8 |>.set! (i.toNat + 5) (v >>> 40).toUInt8
+    |>.set! (i.toNat + 6) (v >>> 48).toUInt8 |>.set! (i.toNat + 7) (v >>> 56).toUInt8

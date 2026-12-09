@@ -2407,6 +2407,7 @@ v_resetjp_823_:
 lean_object* v___x_826_; lean_object* v___x_827_; lean_object* v___x_829_; 
 v___x_826_ = ((lean_object*)(l___private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go___closed__15));
 v___x_827_ = l_Nat_reprFast(v_line_815_);
+lean_dec(v_line_815_);
 if (v_isShared_807_ == 0)
 {
 lean_ctor_set_tag(v___x_806_, 3);
@@ -2467,6 +2468,7 @@ v_reusejp_833_:
 {
 lean_object* v___x_835_; lean_object* v___x_836_; lean_object* v___x_838_; 
 v___x_835_ = l_Nat_reprFast(v_column_816_);
+lean_dec(v_column_816_);
 v___x_836_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_836_, 0, v___x_835_);
 if (v_isShared_813_ == 0)
@@ -2498,6 +2500,7 @@ v___x_842_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_842_, 0, v___x_840_);
 lean_ctor_set(v___x_842_, 1, v___x_841_);
 v___x_843_ = l_Nat_reprFast(v_line_821_);
+lean_dec(v_line_821_);
 v___x_844_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_844_, 0, v___x_843_);
 v___x_845_ = lean_alloc_ctor(5, 2, 0);
@@ -2507,6 +2510,7 @@ v___x_846_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_846_, 0, v___x_845_);
 lean_ctor_set(v___x_846_, 1, v___x_832_);
 v___x_847_ = l_Nat_reprFast(v_column_822_);
+lean_dec(v_column_822_);
 v___x_848_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_848_, 0, v___x_847_);
 v___x_849_ = lean_alloc_ctor(5, 2, 0);

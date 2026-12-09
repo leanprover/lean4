@@ -113,7 +113,8 @@ LEAN_EXPORT lean_object* l_String_toFormat(lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00String_toFormat_spec__1(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00String_toFormat_spec__1___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_instToFormatRaw___lam__0(lean_object*);
-static const lean_closure_object l_instToFormatRaw___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_instToFormatRaw___lam__0, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+LEAN_EXPORT lean_object* l_instToFormatRaw___lam__0___boxed(lean_object*);
+static const lean_closure_object l_instToFormatRaw___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_instToFormatRaw___lam__0___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_instToFormatRaw___closed__0 = (const lean_object*)&l_instToFormatRaw___closed__0_value;
 LEAN_EXPORT const lean_object* l_instToFormatRaw = (const lean_object*)&l_instToFormatRaw___closed__0_value;
 LEAN_EXPORT lean_object* l_instToFormatOfToString___redArg___lam__0(lean_object* v_a_1_){
@@ -797,6 +798,15 @@ v___x_250_ = l_Nat_reprFast(v_p_249_);
 v___x_251_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_251_, 0, v___x_250_);
 return v___x_251_;
+}
+}
+LEAN_EXPORT lean_object* l_instToFormatRaw___lam__0___boxed(lean_object* v_p_252_){
+_start:
+{
+lean_object* v_res_253_; 
+v_res_253_ = l_instToFormatRaw___lam__0(v_p_252_);
+lean_dec(v_p_252_);
+return v_res_253_;
 }
 }
 lean_object* runtime_initialize_Init_Data_String_Search(uint8_t builtin);

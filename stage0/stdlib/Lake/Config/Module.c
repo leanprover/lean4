@@ -2701,6 +2701,7 @@ lean_dec_ref(v_lib_944_);
 v___x_947_ = l_Lake_Package_id_x3f(v_pkg_946_);
 v___x_948_ = l_Lean_mkModuleInitializationStem(v_name_945_, v___x_947_);
 lean_dec(v___x_947_);
+lean_dec(v_name_945_);
 return v___x_948_;
 }
 }
@@ -2728,6 +2729,7 @@ v___x_961_ = l_Lake_joinRelative(v___x_959_, v___x_960_);
 v___x_962_ = l_Lake_Package_id_x3f(v_pkg_952_);
 v___x_963_ = l_Lean_mkModuleInitializationStem(v_name_954_, v___x_962_);
 lean_dec(v___x_962_);
+lean_dec(v_name_954_);
 v___x_964_ = ((lean_object*)(l_Lake_Module_dynlibFile___closed__0));
 v___x_965_ = lean_string_append(v___x_963_, v___x_964_);
 v___x_966_ = l_Lake_sharedLibExt;

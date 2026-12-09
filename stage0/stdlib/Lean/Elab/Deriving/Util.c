@@ -4291,6 +4291,7 @@ lean_inc_ref(v_fnPrefix_1618_);
 v___x_1630_ = lean_string_append(v_fnPrefix_1618_, v___x_1629_);
 v___x_1631_ = lean_nat_add(v_i_1622_, v___x_1628_);
 v___x_1632_ = l_Nat_reprFast(v___x_1631_);
+lean_dec(v___x_1631_);
 v___x_1633_ = lean_string_append(v___x_1630_, v___x_1632_);
 lean_dec_ref(v___x_1632_);
 v___x_1634_ = lean_box(0);

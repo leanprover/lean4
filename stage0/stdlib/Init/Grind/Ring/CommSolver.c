@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Grind.Ring.CommSolver
-// Imports: public import Init.Data.Ord.Basic public import Init.Grind.Ring.Field public import Init.Grind.Ordered.Ring public import Init.GrindInstances.Ring.Int import all Init.Data.Ord.Basic import Init.LawfulBEqTactics public import Init.Classical public import Init.Data.Bool public import Init.Data.Int.DivMod.Lemmas public import Init.Data.Int.Kernel public import Init.Data.RArray public import Init.Ext import Init.Data.Hashable import Init.Data.Int.LemmasAux import Init.Data.Nat.Internal.Linear import Init.Grind.Ordered.Order import Init.Omega import Init.WFTactics import Init.Data.Int.Repr public import Init.Data.Nat.Gcd
+// Imports: public import Init.Data.Ord.Basic public import Init.Grind.Ring.Field public import Init.Grind.Ordered.Ring public import Init.GrindInstances.Ring.Int import all Init.Data.Ord.Basic import Init.LawfulBEqTactics public import Init.Classical public import Init.Data.Bool public import Init.Data.Int.DivMod.Lemmas public import Init.Data.Int.Kernel public import Init.Data.RArray public import Init.Ext public import Init.Data.Hashable import Init.Data.Int.LemmasAux import Init.Data.Nat.Internal.Linear import Init.Grind.Ordered.Order import Init.Omega import Init.WFTactics import Init.Data.Int.Repr public import Init.Data.Nat.Gcd
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -1349,6 +1349,7 @@ v___jp_356_:
 lean_object* v___x_358_; lean_object* v___x_359_; lean_object* v___x_361_; 
 v___x_358_ = ((lean_object*)(l_Lean_Grind_CommRing_instReprExpr_repr___closed__7));
 v___x_359_ = l_Nat_reprFast(v_k_352_);
+lean_dec(v_k_352_);
 if (v_isShared_355_ == 0)
 {
 lean_ctor_set_tag(v___x_354_, 3);
@@ -1533,6 +1534,7 @@ v___jp_401_:
 lean_object* v___x_403_; lean_object* v___x_404_; lean_object* v___x_406_; 
 v___x_403_ = ((lean_object*)(l_Lean_Grind_CommRing_instReprExpr_repr___closed__13));
 v___x_404_ = l_Nat_reprFast(v_i_397_);
+lean_dec(v_i_397_);
 if (v_isShared_400_ == 0)
 {
 lean_ctor_set(v___x_399_, 0, v___x_404_);
@@ -1939,6 +1941,7 @@ v___x_520_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_520_, 0, v___x_519_);
 lean_ctor_set(v___x_520_, 1, v___x_515_);
 v___x_521_ = l_Nat_reprFast(v_k_508_);
+lean_dec(v_k_508_);
 v___x_522_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_522_, 0, v___x_521_);
 v___x_523_ = lean_alloc_ctor(5, 2, 0);
@@ -2183,6 +2186,7 @@ v___x_628_ = ((lean_object*)(l_Lean_Grind_CommRing_instReprPower_repr___redArg__
 v___x_629_ = ((lean_object*)(l_Lean_Grind_CommRing_instReprPower_repr___redArg___closed__6));
 v___x_630_ = lean_obj_once(&l_Lean_Grind_CommRing_instReprPower_repr___redArg___closed__7, &l_Lean_Grind_CommRing_instReprPower_repr___redArg___closed__7_once, _init_l_Lean_Grind_CommRing_instReprPower_repr___redArg___closed__7);
 v___x_631_ = l_Nat_reprFast(v_x_623_);
+lean_dec(v_x_623_);
 v___x_632_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_632_, 0, v___x_631_);
 if (v_isShared_627_ == 0)
@@ -2228,6 +2232,7 @@ v___x_644_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_644_, 0, v___x_643_);
 lean_ctor_set(v___x_644_, 1, v___x_628_);
 v___x_645_ = l_Nat_reprFast(v_k_624_);
+lean_dec(v_k_624_);
 v___x_646_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_646_, 0, v___x_645_);
 v___x_647_ = lean_alloc_ctor(4, 2, 0);

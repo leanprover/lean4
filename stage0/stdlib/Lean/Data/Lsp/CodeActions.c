@@ -1123,6 +1123,7 @@ if (v___x_88_ == 0)
 lean_object* v___x_89_; lean_object* v___x_90_; lean_object* v___x_91_; lean_object* v___x_93_; 
 v___x_89_ = ((lean_object*)(l_Lean_Lsp_instFromJsonCodeActionTriggerKind___lam__0___closed__0));
 v___x_90_ = l_Nat_reprFast(v_a_81_);
+lean_dec(v_a_81_);
 v___x_91_ = lean_string_append(v___x_89_, v___x_90_);
 lean_dec_ref(v___x_90_);
 if (v_isShared_84_ == 0)
@@ -1494,6 +1495,7 @@ if (v___x_196_ == 0)
 lean_object* v___x_197_; lean_object* v___x_198_; lean_object* v___x_199_; lean_object* v___x_201_; 
 v___x_197_ = ((lean_object*)(l_Lean_Lsp_instFromJsonCodeActionTriggerKind___lam__0___closed__0));
 v___x_198_ = l_Nat_reprFast(v_a_189_);
+lean_dec(v_a_189_);
 v___x_199_ = lean_string_append(v___x_197_, v___x_198_);
 lean_dec_ref(v___x_198_);
 if (v_isShared_192_ == 0)

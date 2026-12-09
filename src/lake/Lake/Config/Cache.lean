@@ -965,8 +965,12 @@ def retryableStatus : Except String Nat → Bool
   | .ok _ => false
   | .error _ => true
 
+/-- The file to which `curl` writes the response body of the batch's `i`-th upload. -/
+@[inline] def uploadRespPath (respDir : FilePath) (i : Nat) : FilePath :=
+  respDir / toString i
+
 partial def monitorTransfer
-  (cfg : TransferConfig) (h hOut : IO.FS.Handle) (s : TransferState)
+  (cfg : TransferConfig) (h : IO.FS.Handle) (respDir : FilePath) (s : TransferState)
 : LoggerIO TransferState := do
   let line ← h.getLine
   if line.trimAscii.isEmpty then
@@ -1003,7 +1007,7 @@ partial def monitorTransfer
           handleFailure i info true (out.get "http_code") out line
       | .error e =>
         logStray s!"curl produced invalid JSON: {e}; received: {line.trimAscii}"
-    monitorTransfer cfg h hOut s
+    monitorTransfer cfg h respDir s
 where
   getInfo? out :=
     match out.getAs Nat "urlnum" with
@@ -1098,9 +1102,9 @@ where
                 if let .ok resp ← IO.FS.readFile tmpPath |>.toBaseIO then
                   msg := s!"{msg}\nunexpected response:\n{resp}"
     | .put =>
-      if let .ok size := out.getAs Nat "size_download" then
-        if size > 0 then
-          if let some resp := String.fromUTF8? (← hOut.read size.toUSize) then
+      if let .ok resp ← IO.FS.readBinFile (uploadRespPath respDir i) |>.toBaseIO then
+        if let some resp := String.fromUTF8? resp then
+          unless resp.isEmpty do
             msg := s!"{msg}\nunexpected response:\n{resp}"
     recordFailure i retryable msg
     logVerbose s!"curl JSON: {line.trimAsciiEnd}"
@@ -1108,7 +1112,9 @@ where
 /-- Performs one attempt of a batch transfer: spawns `curl` and monitors its transfers. -/
 def runTransferAttempt
   (cfg : TransferConfig)
-: LoggerIO TransferState := IO.FS.withTempFile fun h path => do
+: LoggerIO TransferState := IO.FS.withTempDir fun dir => do
+  let cfgPath := dir / "curl.cfg"
+  let h ← IO.FS.Handle.mk cfgPath .write
   let args ← id do
     match cfg.kind with
     | .get =>
@@ -1120,25 +1126,27 @@ def runTransferAttempt
       h.flush
       return #[
         "-Z", "-X", "GET", "-L",
-        "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
+        "-s", "-w", "%{stderr}%{json}\n", "--config", cfgPath.toString
       ]
     | .put =>
-      cfg.infos.forM fun info => do
+      for hi : i in 0...<cfg.infos.size do
+        let info := cfg.infos[i]
         h.putStrLn s!"-T {info.path.toString.quote}"
         h.putStrLn s!"url = {info.url.quote}"
+        h.putStrLn s!"-o {(uploadRespPath dir i).toString.quote}"
       h.flush
       return #[
         "-Z", "-X", "PUT", "-L",
         "-H", s!"Content-Type: {artifactContentType}"
       ] ++ (if cfg.overwrite then #[] else noOverwriteArgs)
         ++ sigV4Args cfg.key cfg.sessionToken? ++ #[
-        "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
+        "-s", "-w", "%{stderr}%{json}\n", "--config", cfgPath.toString
       ]
   let child ← IO.Process.spawn {
     cmd := ← Internal.getCurl, args
     stdout := .piped, stderr := .piped
   }
-  let s ← monitorTransfer cfg child.stderr child.stdout {}
+  let s ← monitorTransfer cfg child.stderr dir {}
   let rc ← child.wait
   let stdout ← child.stdout.readToEnd
   unless stdout.isEmpty do

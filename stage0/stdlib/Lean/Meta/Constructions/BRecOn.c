@@ -7518,6 +7518,7 @@ v___x_2661_ = lean_nat_sub(v_x_2651_, v___x_2657_);
 v___x_2662_ = lean_nat_add(v___x_2661_, v___x_2650_);
 lean_dec(v___x_2661_);
 v___x_2663_ = l_Nat_reprFast(v___x_2662_);
+lean_dec(v___x_2662_);
 v___x_2664_ = lean_string_append(v___x_2660_, v___x_2663_);
 lean_dec_ref(v___x_2663_);
 lean_inc(v___x_2659_);
@@ -10197,6 +10198,7 @@ v___f_3451_ = lean_alloc_closure((void*)(l___private_Init_Data_Array_Basic_0__Ar
 lean_closure_set(v___f_3451_, 0, v_a_3450_);
 v___x_3452_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Meta_Constructions_BRecOn_0__Lean_mkBRecOnFromRec_spec__6___closed__0));
 v___x_3453_ = l_Nat_reprFast(v___x_3426_);
+lean_dec(v___x_3426_);
 v___x_3454_ = lean_string_append(v___x_3452_, v___x_3453_);
 lean_dec_ref(v___x_3453_);
 v___x_3455_ = lean_box(0);

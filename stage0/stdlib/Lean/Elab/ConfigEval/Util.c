@@ -6334,6 +6334,7 @@ v_a_2114_ = lean_ctor_get(v_r_2092_, 0);
 lean_inc(v_a_2114_);
 lean_dec_ref_known(v_r_2092_, 1);
 v___x_2115_ = l_Lean_Exception_toMessageData(v_a_2114_);
+lean_dec(v_a_2114_);
 v___y_2111_ = v___x_2115_;
 goto v___jp_2110_;
 }
@@ -7874,7 +7875,6 @@ v___x_2664_ = lean_obj_once(&l___private_Lean_Elab_ConfigEval_Util_0__Lean_Elab_
 v___x_2665_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_2665_, 0, v___x_2663_);
 lean_ctor_set(v___x_2665_, 1, v___x_2664_);
-lean_inc(v_a_2627_);
 v___x_2666_ = l_Lean_Exception_toMessageData(v_a_2627_);
 v___x_2667_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_2667_, 0, v___x_2665_);

@@ -7248,7 +7248,6 @@ return v___x_2371_;
 }
 else
 {
-lean_dec_ref(v_a_2354_);
 return v___y_2367_;
 }
 }
@@ -7288,7 +7287,6 @@ lean_dec_ref(v___y_2361_);
 lean_dec(v_a_2374_);
 if (lean_obj_tag(v___x_2380_) == 0)
 {
-lean_dec_ref(v_a_2354_);
 return v___x_2380_;
 }
 else
@@ -7414,6 +7412,7 @@ v_res_2439_ = l___private_Lean_Elab_Tactic_Decide_0__Lean_Elab_Tactic_evalDecide
 lean_dec(v___y_2435_);
 lean_dec_ref(v___y_2434_);
 lean_dec(v___y_2433_);
+lean_dec_ref(v_a_2425_);
 return v_res_2439_;
 }
 }

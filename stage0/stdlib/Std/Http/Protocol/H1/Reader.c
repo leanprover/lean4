@@ -896,6 +896,7 @@ v___jp_266_:
 lean_object* v___x_268_; lean_object* v___x_269_; lean_object* v___x_271_; 
 v___x_268_ = ((lean_object*)(l_Std_Http_Protocol_H1_Reader_instReprBodyState_repr___closed__6));
 v___x_269_ = l_Nat_reprFast(v_remaining_262_);
+lean_dec(v_remaining_262_);
 if (v_isShared_265_ == 0)
 {
 lean_ctor_set_tag(v___x_264_, 3);
@@ -1021,6 +1022,7 @@ v___x_299_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_299_, 0, v___x_298_);
 lean_ctor_set(v___x_299_, 1, v___x_294_);
 v___x_300_ = l_Nat_reprFast(v_remaining_288_);
+lean_dec(v_remaining_288_);
 v___x_301_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_301_, 0, v___x_300_);
 v___x_302_ = lean_alloc_ctor(5, 2, 0);
@@ -1110,6 +1112,7 @@ v___x_325_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_325_, 0, v___x_324_);
 lean_ctor_set(v___x_325_, 1, v___x_320_);
 v___x_326_ = l_Nat_reprFast(v_count_314_);
+lean_dec(v_count_314_);
 v___x_327_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_327_, 0, v___x_326_);
 v___x_328_ = lean_alloc_ctor(5, 2, 0);
@@ -1769,6 +1772,7 @@ v___jp_592_:
 lean_object* v___x_594_; lean_object* v___x_595_; lean_object* v___x_597_; 
 v___x_594_ = ((lean_object*)(l_Std_Http_Protocol_H1_Reader_instReprState_repr___closed__10));
 v___x_595_ = l_Nat_reprFast(v_count_588_);
+lean_dec(v_count_588_);
 if (v_isShared_591_ == 0)
 {
 lean_ctor_set_tag(v___x_590_, 3);

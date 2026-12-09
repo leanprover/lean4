@@ -9751,6 +9751,7 @@ lean_inc(v_idx_3007_);
 lean_dec(v_a_3006_);
 v___x_3008_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_Internalize_0__Lean_Meta_Grind_internalizeMatchCond___closed__7, &l___private_Lean_Meta_Tactic_Grind_Internalize_0__Lean_Meta_Grind_internalizeMatchCond___closed__7_once, _init_l___private_Lean_Meta_Tactic_Grind_Internalize_0__Lean_Meta_Grind_internalizeMatchCond___closed__7);
 v___x_3009_ = l_Nat_reprFast(v_idx_3007_);
+lean_dec(v_idx_3007_);
 if (v_isShared_3002_ == 0)
 {
 lean_ctor_set_tag(v___x_3001_, 3);
@@ -24266,7 +24267,6 @@ v___x_7982_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_Internalize_0__L
 v___x_7983_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_7983_, 0, v___x_7981_);
 lean_ctor_set(v___x_7983_, 1, v___x_7982_);
-lean_inc(v_i_7862_);
 v___x_7984_ = l_Nat_reprFast(v_i_7862_);
 if (v_isShared_7980_ == 0)
 {
@@ -29671,7 +29671,6 @@ v_resetjp_10161_:
 {
 lean_object* v___x_10164_; lean_object* v___x_10165_; lean_object* v___x_10167_; 
 v___x_10164_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_Internalize_0__Lean_Meta_Grind_internalizeImpl_go___closed__13, &l___private_Lean_Meta_Tactic_Grind_Internalize_0__Lean_Meta_Grind_internalizeImpl_go___closed__13_once, _init_l___private_Lean_Meta_Tactic_Grind_Internalize_0__Lean_Meta_Grind_internalizeImpl_go___closed__13);
-lean_inc(v_generation_9958_);
 v___x_10165_ = l_Nat_reprFast(v_generation_9958_);
 if (v_isShared_10163_ == 0)
 {

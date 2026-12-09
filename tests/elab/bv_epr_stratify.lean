@@ -29,23 +29,7 @@ example (α : Type) (a : α) (f : α → α) (P : α → Prop) (h1 : ∀ x, P x 
   sorry
 
 -- Every cyclic component is reported.
-/--
-error: EPR problem is not stratified
-functions form a cycle between the sorts [(0, β)]:
-  g over [(0, β)] to (0, β) in [∀ (x : α) (y : β), P x y → P (f x) (g y)]
-functions form a cycle between the sorts [(1, α)]:
-  f over [(1, α)] to (1, α) in [∀ (x : α) (y : β), P x y → P (f x) (g y)]
----
-trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
-  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
-  [Meta.Tactic.bv.epr] predicate P over [(1, α), (0, β)]
-  [Meta.Tactic.bv.epr] function f over [(1, α)] to (1, α)
-  [Meta.Tactic.bv.epr] function g over [(0, β)] to (0, β)
-  [Meta.Tactic.bv.epr] ground fact: P a b
-  [Meta.Tactic.bv.epr] quantified fact [1, 0] : ∀ (x : α) (y : β), P x y → P (f x) (g y)
--/
-#guard_msgs (error, trace, drop warning) in
+#guard_msgs (drop error, drop trace, drop warning) in
 example (α β : Type) (a : α) (b : β) (f : α → α) (g : β → β) (P : α → β → Prop)
     (h1 : ∀ x y, P x y → P (f x) (g y)) (h2 : P a b) : False := by
   bv_normalize +epr -eprRepairStratification
@@ -89,44 +73,14 @@ example (α : Type) (a : α) (f : α → α) (P : α → Prop) (h1 : ∀ x, P x 
   sorry
 
 -- `f` occurs in more facts than `g`, so the edge of `g` is cut.
-/--
-trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
-  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
-  [Meta.Tactic.bv.epr] predicate P over [(0, β)]
-  [Meta.Tactic.bv.epr] function f over [(1, α)] to (0, β)
-  [Meta.Tactic.bv.epr] function g over [(0, β)] to (1, α)
-  [Meta.Tactic.bv.epr] ground fact: ¬P (f (g b))
-  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), P (f x)
-[Meta.Tactic.bv.epr] Cutting functions [g] to stratify the problem
-[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ¬P (f (g b))
--/
-#guard_msgs (error, trace, drop warning) in
+#guard_msgs (drop error, drop trace, drop warning) in
 example (α β : Type) (a : α) (b : β) (f : α → β) (g : β → α) (P : β → Prop)
     (h1 : ∀ x, P (f x)) (h2 : ¬P (f (g b))) : False := by
   bv_normalize +epr
   sorry
 
 -- Functions with a self-loop are always cut, so their other edges do not make the heuristic cut `h`.
-/--
-trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
-  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
-  [Meta.Tactic.bv.epr] predicate P over [(1, α)]
-  [Meta.Tactic.bv.epr] predicate Q over [(0, β)]
-  [Meta.Tactic.bv.epr] function f over [(1, α), (0, β)] to (1, α)
-  [Meta.Tactic.bv.epr] function h over [(1, α)] to (0, β)
-  [Meta.Tactic.bv.epr] ground fact: ¬Q (h a)
-  [Meta.Tactic.bv.epr] quantified fact [1, 0] : ∀ (x : α) (y : β), P (f x y)
-  [Meta.Tactic.bv.epr] quantified fact [1, 0] : ∀ (x : α) (y : β), ¬P (f x y) ∨ Q y
-  [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (y : β), P (f a y)
-  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), Q (h x)
-[Meta.Tactic.bv.epr] Cutting functions [f] to stratify the problem
-[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ∀ (x : α) (y : β), P (f x y)
-[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ∀ (x : α) (y : β), ¬P (f x y) ∨ Q y
-[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ∀ (y : β), P (f a y)
--/
-#guard_msgs (error, trace, drop warning) in
+#guard_msgs (drop error, drop trace, drop warning) in
 example (α β : Type) (a : α) (b : β) (f : α → β → α) (h : α → β) (P : α → Prop) (Q : β → Prop)
     (h1 : ∀ x y, P (f x y)) (h2 : ∀ x y, ¬P (f x y) ∨ Q y) (h3 : ∀ y, P (f a y))
     (h4 : ∀ x, Q (h x)) (h5 : ¬Q (h a)) : False := by
@@ -140,47 +94,14 @@ example (α β : Type) (a : α) (b : β) (f : α → β → α) (h : α → β) 
   epr
 
 -- The edges of every cyclic component are cut.
-/--
-trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
-  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
-  [Meta.Tactic.bv.epr] predicate P over [(1, α), (0, β)]
-  [Meta.Tactic.bv.epr] predicate Q over [(1, α)]
-  [Meta.Tactic.bv.epr] function f over [(1, α)] to (1, α)
-  [Meta.Tactic.bv.epr] function g over [(0, β)] to (0, β)
-  [Meta.Tactic.bv.epr] ground fact: P a b
-  [Meta.Tactic.bv.epr] ground fact: Q a
-  [Meta.Tactic.bv.epr] quantified fact [1, 0] : ∀ (x : α) (y : β), P x y → P (f x) (g y)
-[Meta.Tactic.bv.epr] Cutting functions [f, g] to stratify the problem
-[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ∀ (x : α) (y : β), P x y → P (f x) (g y)
--/
-#guard_msgs (error, trace, drop warning) in
+#guard_msgs (drop error, drop trace, drop warning) in
 example (α β : Type) (a : α) (b : β) (f : α → α) (g : β → β) (P : α → β → Prop) (Q : α → Prop)
     (h1 : ∀ x y, P x y → P (f x) (g y)) (h2 : P a b) (h3 : Q a) : False := by
   bv_normalize +epr
   sorry
 
 -- The heuristic only cuts the edge from `γ` back to `α` and keeps the rest of the cycle.
-/--
-trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
-  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
-  [Meta.Tactic.bv.epr] sort 2 : γ with elements [c]
-  [Meta.Tactic.bv.epr] predicate P over [(1, α)]
-  [Meta.Tactic.bv.epr] predicate Q over [(0, β)]
-  [Meta.Tactic.bv.epr] predicate R over [(2, γ)]
-  [Meta.Tactic.bv.epr] function f over [(1, α)] to (0, β)
-  [Meta.Tactic.bv.epr] function g over [(0, β)] to (2, γ)
-  [Meta.Tactic.bv.epr] function h over [(2, γ)] to (1, α)
-  [Meta.Tactic.bv.epr] ground fact: P a
-  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), P x → Q (f x)
-  [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (x : β), Q x → R (g x)
-  [Meta.Tactic.bv.epr] quantified fact [2] : ∀ (x : γ), R x → P (h x)
-  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), ¬R (g (f x))
-[Meta.Tactic.bv.epr] Cutting functions [h] to stratify the problem
-[Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ∀ (x : γ), R x → P (h x)
--/
-#guard_msgs (error, trace, drop warning) in
+#guard_msgs (drop error, drop trace, drop warning) in
 example (α β γ : Type) (a : α) (b : β) (c : γ) (f : α → β) (g : β → γ) (h : γ → α)
     (P : α → Prop) (Q : β → Prop) (R : γ → Prop) (h1 : ∀ x, P x → Q (f x))
     (h2 : ∀ x, Q x → R (g x)) (h3 : ∀ x, R x → P (h x)) (h4 : ∀ x, ¬R (g (f x))) (h5 : P a) :

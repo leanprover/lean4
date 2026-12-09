@@ -559,6 +559,7 @@ lean_object* v___x_114_; lean_object* v___x_115_; lean_object* v___x_116_; lean_
 v___x_114_ = ((lean_object*)(l_Lake_compileLeanModule___lam__0___closed__0));
 v___x_115_ = lean_uint32_to_nat(v___y_113_);
 v___x_116_ = l_Nat_reprFast(v___x_115_);
+lean_dec(v___x_115_);
 v___x_117_ = lean_string_append(v___x_114_, v___x_116_);
 lean_dec_ref(v___x_116_);
 v___x_118_ = 3;

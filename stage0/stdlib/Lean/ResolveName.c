@@ -1132,8 +1132,8 @@ v___x_212_ = lean_nat_dec_lt(v___x_210_, v___x_211_);
 if (v___x_212_ == 0)
 {
 lean_dec(v___x_209_);
-lean_dec_ref_known(v_name_202_, 2);
 lean_dec_ref(v_str_203_);
+lean_dec_ref_known(v_name_202_, 2);
 lean_dec_ref(v_env_201_);
 return v___x_212_;
 }
@@ -1142,8 +1142,8 @@ else
 if (v___x_212_ == 0)
 {
 lean_dec(v___x_209_);
-lean_dec_ref_known(v_name_202_, 2);
 lean_dec_ref(v_str_203_);
+lean_dec_ref_known(v_name_202_, 2);
 lean_dec_ref(v_env_201_);
 return v___x_212_;
 }
@@ -6284,8 +6284,8 @@ if (v___x_2317_ == 0)
 {
 lean_object* v___x_2318_; 
 lean_inc(v_toPure_2310_);
-lean_dec_ref_known(v_x_2307_, 4);
 lean_dec(v_toBind_2309_);
+lean_dec_ref_known(v_x_2307_, 4);
 lean_dec_ref(v_inst_2306_);
 lean_dec_ref(v_inst_2305_);
 lean_dec_ref(v_inst_2304_);
@@ -6803,8 +6803,8 @@ if (v___x_2575_ == 0)
 {
 lean_object* v___x_2576_; 
 lean_dec_ref(v_toMonadRef_2569_);
-lean_dec(v_toBind_2567_);
 lean_dec_ref_known(v_stx_2564_, 4);
+lean_dec(v_toBind_2567_);
 lean_dec(v_k_2565_);
 v___x_2576_ = lean_apply_2(v_toPure_2568_, lean_box(0), v_pre_2574_);
 return v___x_2576_;

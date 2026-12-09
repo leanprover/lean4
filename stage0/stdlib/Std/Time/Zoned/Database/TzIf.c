@@ -814,6 +814,7 @@ lean_ctor_set(v___x_240_, 0, v___x_239_);
 lean_ctor_set(v___x_240_, 1, v___x_224_);
 v___x_241_ = lean_uint32_to_nat(v_isutcnt_218_);
 v___x_242_ = l_Nat_reprFast(v___x_241_);
+lean_dec(v___x_241_);
 v___x_243_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_243_, 0, v___x_242_);
 v___x_244_ = lean_alloc_ctor(4, 2, 0);
@@ -841,6 +842,7 @@ lean_ctor_set(v___x_251_, 1, v___x_224_);
 v___x_252_ = lean_obj_once(&l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__14, &l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__14_once, _init_l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__14);
 v___x_253_ = lean_uint32_to_nat(v_isstdcnt_219_);
 v___x_254_ = l_Nat_reprFast(v___x_253_);
+lean_dec(v___x_253_);
 v___x_255_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_255_, 0, v___x_254_);
 v___x_256_ = lean_alloc_ctor(4, 2, 0);
@@ -867,6 +869,7 @@ lean_ctor_set(v___x_263_, 0, v___x_262_);
 lean_ctor_set(v___x_263_, 1, v___x_224_);
 v___x_264_ = lean_uint32_to_nat(v_leapcnt_220_);
 v___x_265_ = l_Nat_reprFast(v___x_264_);
+lean_dec(v___x_264_);
 v___x_266_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_266_, 0, v___x_265_);
 v___x_267_ = lean_alloc_ctor(4, 2, 0);
@@ -893,6 +896,7 @@ lean_ctor_set(v___x_274_, 0, v___x_273_);
 lean_ctor_set(v___x_274_, 1, v___x_224_);
 v___x_275_ = lean_uint32_to_nat(v_timecnt_221_);
 v___x_276_ = l_Nat_reprFast(v___x_275_);
+lean_dec(v___x_275_);
 v___x_277_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_277_, 0, v___x_276_);
 v___x_278_ = lean_alloc_ctor(4, 2, 0);
@@ -919,6 +923,7 @@ lean_ctor_set(v___x_285_, 0, v___x_284_);
 lean_ctor_set(v___x_285_, 1, v___x_224_);
 v___x_286_ = lean_uint32_to_nat(v_typecnt_222_);
 v___x_287_ = l_Nat_reprFast(v___x_286_);
+lean_dec(v___x_286_);
 v___x_288_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_288_, 0, v___x_287_);
 v___x_289_ = lean_alloc_ctor(4, 2, 0);
@@ -945,6 +950,7 @@ lean_ctor_set(v___x_296_, 0, v___x_295_);
 lean_ctor_set(v___x_296_, 1, v___x_224_);
 v___x_297_ = lean_uint32_to_nat(v_charcnt_223_);
 v___x_298_ = l_Nat_reprFast(v___x_297_);
+lean_dec(v___x_297_);
 v___x_299_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_299_, 0, v___x_298_);
 v___x_300_ = lean_alloc_ctor(4, 2, 0);
@@ -1253,7 +1259,7 @@ goto v_resetjp_435_;
 }
 v_resetjp_435_:
 {
-lean_object* v___y_439_; uint8_t v___y_440_; lean_object* v___y_441_; lean_object* v___y_442_; lean_object* v___x_455_; lean_object* v___x_456_; lean_object* v___x_457_; lean_object* v___y_459_; lean_object* v___x_480_; lean_object* v___x_481_; uint8_t v___x_482_; 
+uint8_t v___y_439_; lean_object* v___y_440_; lean_object* v___y_441_; lean_object* v___y_442_; lean_object* v___x_455_; lean_object* v___x_456_; lean_object* v___x_457_; lean_object* v___y_459_; lean_object* v___x_480_; lean_object* v___x_481_; uint8_t v___x_482_; 
 v___x_455_ = ((lean_object*)(l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__5));
 v___x_456_ = ((lean_object*)(l_Std_Time_TimeZone_TZif_instReprLeapSecond_repr___redArg___closed__3));
 v___x_457_ = lean_obj_once(&l_Std_Time_TimeZone_TZif_instReprLeapSecond_repr___redArg___closed__4, &l_Std_Time_TimeZone_TZif_instReprLeapSecond_repr___redArg___closed__4_once, _init_l_Std_Time_TimeZone_TZif_instReprLeapSecond_repr___redArg___closed__4);
@@ -1307,9 +1313,9 @@ v_reusejp_443_:
 lean_object* v___x_445_; lean_object* v___x_446_; lean_object* v___x_447_; lean_object* v___x_448_; lean_object* v___x_449_; lean_object* v___x_450_; lean_object* v___x_451_; lean_object* v___x_452_; lean_object* v___x_453_; 
 v___x_445_ = lean_alloc_ctor(6, 1, 1);
 lean_ctor_set(v___x_445_, 0, v___x_444_);
-lean_ctor_set_uint8(v___x_445_, sizeof(void*)*1, v___y_440_);
+lean_ctor_set_uint8(v___x_445_, sizeof(void*)*1, v___y_439_);
 v___x_446_ = lean_alloc_ctor(5, 2, 0);
-lean_ctor_set(v___x_446_, 0, v___y_439_);
+lean_ctor_set(v___x_446_, 0, v___y_440_);
 lean_ctor_set(v___x_446_, 1, v___x_445_);
 v___x_447_ = lean_obj_once(&l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__25, &l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__25_once, _init_l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__25);
 v___x_448_ = ((lean_object*)(l_Std_Time_TimeZone_TZif_instReprHeader_repr___redArg___closed__26));
@@ -1325,7 +1331,7 @@ lean_ctor_set(v___x_452_, 0, v___x_447_);
 lean_ctor_set(v___x_452_, 1, v___x_451_);
 v___x_453_ = lean_alloc_ctor(6, 1, 1);
 lean_ctor_set(v___x_453_, 0, v___x_452_);
-lean_ctor_set_uint8(v___x_453_, sizeof(void*)*1, v___y_440_);
+lean_ctor_set_uint8(v___x_453_, sizeof(void*)*1, v___y_439_);
 return v___x_453_;
 }
 }
@@ -1368,8 +1374,8 @@ v___x_475_ = l_Int_repr(v_correction_434_);
 lean_dec(v_correction_434_);
 v___x_476_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_476_, 0, v___x_475_);
-v___y_439_ = v___x_470_;
-v___y_440_ = v___x_461_;
+v___y_439_ = v___x_461_;
+v___y_440_ = v___x_470_;
 v___y_441_ = v___x_471_;
 v___y_442_ = v___x_476_;
 goto v___jp_438_;
@@ -1382,8 +1388,8 @@ lean_dec(v_correction_434_);
 v___x_478_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_478_, 0, v___x_477_);
 v___x_479_ = l_Repr_addAppParen(v___x_478_, v___x_472_);
-v___y_439_ = v___x_470_;
-v___y_440_ = v___x_461_;
+v___y_439_ = v___x_461_;
+v___y_440_ = v___x_470_;
 v___y_441_ = v___x_471_;
 v___y_442_ = v___x_479_;
 goto v___jp_438_;
@@ -3813,6 +3819,7 @@ v_resetjp_1349_:
 {
 lean_object* v___x_1352_; uint64_t v___x_1353_; lean_object* v___x_1354_; lean_object* v___x_1356_; 
 v___x_1352_ = l_ByteSlice_toByteArray(v_res_1348_);
+lean_dec(v_res_1348_);
 v___x_1353_ = l_ByteArray_toUInt64LE_x21(v___x_1352_);
 lean_dec_ref(v___x_1352_);
 v___x_1354_ = lean_box_uint64(v___x_1353_);
@@ -3914,6 +3921,7 @@ v_resetjp_1373_:
 {
 lean_object* v___x_1376_; lean_object* v___x_1377_; lean_object* v___x_1379_; 
 v___x_1376_ = l_ByteSlice_toByteArray(v_res_1372_);
+lean_dec(v_res_1372_);
 v___x_1377_ = l___private_Std_Time_Zoned_Database_TzIf_0__Std_Time_TimeZone_TZif_toInt64(v___x_1376_);
 lean_dec_ref(v___x_1376_);
 if (v_isShared_1375_ == 0)
@@ -4014,6 +4022,7 @@ v_resetjp_1396_:
 {
 lean_object* v___x_1399_; uint32_t v___x_1400_; lean_object* v___x_1401_; lean_object* v___x_1403_; 
 v___x_1399_ = l_ByteSlice_toByteArray(v_res_1395_);
+lean_dec(v_res_1395_);
 v___x_1400_ = l___private_Std_Time_Zoned_Database_TzIf_0__Std_Time_TimeZone_TZif_toUInt32(v___x_1399_);
 lean_dec_ref(v___x_1399_);
 v___x_1401_ = lean_box_uint32(v___x_1400_);
@@ -4115,6 +4124,7 @@ v_resetjp_1420_:
 {
 lean_object* v___x_1423_; lean_object* v___x_1424_; lean_object* v___x_1426_; 
 v___x_1423_ = l_ByteSlice_toByteArray(v_res_1419_);
+lean_dec(v_res_1419_);
 v___x_1424_ = l___private_Std_Time_Zoned_Database_TzIf_0__Std_Time_TimeZone_TZif_toInt32(v___x_1423_);
 lean_dec_ref(v___x_1423_);
 if (v_isShared_1422_ == 0)

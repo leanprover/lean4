@@ -92,110 +92,38 @@ public theorem pow_spec (a : BigNat) (e : USize) (ha : a.IsNorm) (hfit : (a.n * 
 
 /-! ## Greatest common divisor -/
 
-/-- A remainder is less than half of the dividend. -/
-public theorem two_mul_mod_lt (x y : Nat) (hy : 0 < y) (hyx : y ≤ x) : 2 * (x % y) < x := by
-  have h1 := Nat.mod_lt x hy
-  rcases Nat.lt_or_ge x (2 * y) with h | h
-  · have : x % y = x - y := by
-      rw [Nat.mod_eq_sub_mod hyx, Nat.mod_eq_of_lt (by omega)]
-    omega
-  · omega
-
-public theorem gcdLoop_spec (k : Nat) : ∀ (fuel : Nat) (a b : BigNat), a.IsNorm → b.IsNorm →
-    (max a.n b.n + 3) * 8 ≤ maxBytes → b.val ≤ a.val → b.val < 2 ^ k → 2 * k + 1 ≤ fuel →
-    (gcdLoop fuel a b).val = Nat.gcd a.val b.val ∧ (gcdLoop fuel a b).IsNorm := by
-  induction k with
-  | zero =>
-    intro fuel a b ha hb hfit hle hlt hf
-    have hb0 : b.val = 0 := by simpa using hlt
-    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    have : b.usize = 0 := by
-      have := b.n_le_of_val_lt hb 0 (by rw [hb0]; decide)
-      exact USize.toNat_inj.mp (by rw [b.usize_toNat]; simp; omega)
-    simp only [gcdLoop, this, beq_self_eq_true, ite_true]
-    exact ⟨by rw [hb0, Nat.gcd_zero_right], ha⟩
-  | succ k ih =>
-    intro fuel a b ha hb hfit hle hlt hf
-    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    simp only [gcdLoop]
-    split
-    · next h =>
-      have : b.n = 0 := by
-        have := b.usize_toNat; rw [beq_iff_eq.mp h] at this; simpa using this.symm
-      have hv : b.val = 0 := by rw [BigNat.val, this]; rfl
-      exact ⟨by rw [hv, Nat.gcd_zero_right], ha⟩
-    · next h =>
-      have hbn : 0 < b.n := by
-        have : b.usize.toNat ≠ 0 :=
-          fun h' => h (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
-        rw [b.usize_toNat] at this; omega
-      have hbpos : 0 < b.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (b.pow_le_val hb hbn)
-      obtain ⟨-, vr, -, nr⟩ := divMod_spec a b ha hb (by omega)
-      have hrl : (divMod a b).2.val < b.val := by rw [vr]; exact Nat.mod_lt _ hbpos
-      have sr : (divMod a b).2.n ≤ b.n := (divMod a b).2.n_le_of_val_lt nr _
-        (Nat.lt_of_lt_of_le hrl (Nat.le_of_lt b.val_lt))
-      have hg : Nat.gcd a.val b.val = Nat.gcd b.val (divMod a b).2.val := by
-        rw [vr, Nat.gcd_comm b.val, ← Nat.gcd_rec, Nat.gcd_comm]
-      rw [hg]
-      -- one more step: the remainder after two steps is below half of `b`
-      obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-      simp only [gcdLoop]
-      split
-      · next h' =>
-        have : (divMod a b).2.n = 0 := by
-          have := (divMod a b).2.usize_toNat; rw [beq_iff_eq.mp h'] at this; simpa using this.symm
-        have hv : (divMod a b).2.val = 0 := by rw [BigNat.val, this]; rfl
-        exact ⟨by rw [hv, Nat.gcd_zero_right], hb⟩
-      · next h' =>
-        generalize (divMod a b).2 = r at *
-        have hrn : 0 < r.n := by
-          have : r.usize.toNat ≠ 0 :=
-            fun h'' => h' (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h'')))
-          rw [r.usize_toNat] at this; omega
-        have hrpos : 0 < r.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (r.pow_le_val nr hrn)
-        obtain ⟨-, vs, -, ns⟩ := divMod_spec b r hb nr (by omega)
-        have hsl : (divMod b r).2.val < r.val := by rw [vs]; exact Nat.mod_lt _ hrpos
-        have hhalf : 2 * (divMod b r).2.val < b.val := by
-          rw [vs]; exact two_mul_mod_lt _ _ hrpos (Nat.le_of_lt hrl)
-        have ss : (divMod b r).2.n ≤ r.n := (divMod b r).2.n_le_of_val_lt ns _
-          (Nat.lt_of_lt_of_le hsl (Nat.le_of_lt r.val_lt))
-        have hg' : Nat.gcd b.val r.val = Nat.gcd r.val (divMod b r).2.val := by
-          rw [vs, Nat.gcd_comm r.val, ← Nat.gcd_rec, Nat.gcd_comm]
-        rw [hg']
-        exact ih f' r (divMod b r).2 nr ns (by omega) (Nat.le_of_lt hsl)
-          (by rw [Nat.pow_succ] at hlt; omega) (by omega)
-
 /-- `gcd` computes `Nat.gcd`. -/
 public theorem gcd_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     (hfit : (max a.n b.n + 3) * 8 ≤ maxBytes) :
     (gcd a b).val = Nat.gcd a.val b.val ∧ (gcd a b).IsNorm := by
   unfold gcd
-  rcases Nat.le_total b.val a.val with hle | hle
-  · exact gcdLoop_spec (64 * b.n) (128 * (a.n + b.n) + 2) a b ha hb hfit hle b.val_lt (by omega)
-  · -- the first step swaps the operands
-    simp only [gcdLoop]
-    split
-    · next h =>
-      have : b.n = 0 := by
-        have := b.usize_toNat; rw [beq_iff_eq.mp h] at this; simpa using this.symm
-      have hv : b.val = 0 := by rw [BigNat.val, this]; rfl
-      exact ⟨by rw [hv, Nat.gcd_zero_right], ha⟩
-    · next h =>
-      have hbn : 0 < b.n := by
-        have : b.usize.toNat ≠ 0 :=
-          fun h' => h (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
-        rw [b.usize_toNat] at this; omega
-      have hbpos : 0 < b.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (b.pow_le_val hb hbn)
-      obtain ⟨-, vr, -, nr⟩ := divMod_spec a b ha hb (by omega)
-      have hrl : (divMod a b).2.val < b.val := by rw [vr]; exact Nat.mod_lt _ hbpos
-      have hra : (divMod a b).2.val ≤ a.val := by rw [vr]; exact Nat.mod_le _ _
-      have sr : (divMod a b).2.n ≤ a.n := (divMod a b).2.n_le_of_val_lt nr _
-        (Nat.lt_of_le_of_lt hra a.val_lt)
-      have hg : Nat.gcd a.val b.val = Nat.gcd b.val (divMod a b).2.val := by
-        rw [vr, Nat.gcd_comm b.val, ← Nat.gcd_rec, Nat.gcd_comm]
-      rw [hg]
-      exact gcdLoop_spec (64 * a.n) (128 * (a.n + b.n) + 1) b _ hb nr (by omega) (Nat.le_of_lt hrl)
-        (Nat.lt_of_le_of_lt hra a.val_lt) (by omega)
+  simp only [Id.run_bind, Id.run_pure]
+  refine Loop.forIn_id_induct
+    (Q := fun s : BigNat × BigNat => s.1.val = Nat.gcd a.val b.val ∧ s.1.IsNorm) (fun s => s.2.val)
+    (fun s => s.1.IsNorm ∧ s.2.IsNorm ∧ (max s.1.n s.2.n + 3) * 8 ≤ maxBytes ∧
+      Nat.gcd s.1.val s.2.val = Nat.gcd a.val b.val) ?_ (a, b) ?_
+  rotate_left
+  · exact ⟨ha, hb, hfit, rfl⟩
+  rintro ⟨x, y⟩ ⟨hx, hy, hfit, hg⟩
+  dsimp only at hx hy hfit hg ⊢
+  by_cases hc : (y.usize != 0) = true
+  · simp only [hc, ↓reduceIte, Id.run_pure]
+    have hyn : 0 < y.n := by
+      have : y.usize.toNat ≠ 0 :=
+        fun h' => by simp at hc; exact hc (USize.toNat_inj.mp (by simpa using h'))
+      rw [y.usize_toNat] at this; omega
+    have hypos : 0 < y.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (y.pow_le_val hy hyn)
+    obtain ⟨-, vr, -, nr⟩ := divMod_spec x y hx hy (by omega)
+    have hrl : (divMod x y).2.val < y.val := by rw [vr]; exact Nat.mod_lt _ hypos
+    have sr : (divMod x y).2.n ≤ y.n := (divMod x y).2.n_le_of_val_lt nr _
+      (Nat.lt_of_lt_of_le hrl (Nat.le_of_lt y.val_lt))
+    refine ⟨⟨hy, nr, by omega, ?_⟩, hrl⟩
+    rw [vr, Nat.gcd_comm y.val, ← Nat.gcd_rec, Nat.gcd_comm, hg]
+  · simp only [hc, Bool.false_eq_true, ↓reduceIte, Id.run_pure]
+    have : y.n = 0 := by
+      have := y.usize_toNat; rw [show y.usize = 0 by simpa using hc] at this; simpa using this.symm
+    have hv : y.val = 0 := by rw [BigNat.val, this]; rfl
+    exact ⟨by rw [← hg, hv, Nat.gcd_zero_right], hx⟩
 
 /-! ## Modular powers -/
 

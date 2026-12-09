@@ -25,6 +25,7 @@ public import Init.Data.Nat.Lemmas
 public import Init.Data.Nat.Bitwise.Lemmas
 public import Init.Data.Array.Lemmas
 public import Init.Data.String.Length
+public import Init.While
 
 /-!
 # Big natural numbers: representation and basic operations
@@ -630,18 +631,17 @@ decreasing_by
 
 /-! ## Printing -/
 
-/--
-The base-`10^9` digits of `a`, least significant first, split off two at a time. Each step removes at
-least 59 bits, so a budget of `2 * a.n` steps always suffices.
--/
-@[expose] public def chunksLoop : Nat → BigNat → Array UInt32 → Array UInt32
-  | 0, _, acc => acc
-  | fuel + 1, a, acc =>
-    if a.usize == 0 then acc else
-      let p := divModSmall a 1000000000000000000
-      let acc := acc.push (p.2 % 1000000000).toUInt32
-      if p.1.usize == 0 && p.2 < 1000000000 then acc
-      else chunksLoop fuel p.1 (acc.push (p.2 / 1000000000).toUInt32)
+/-- Pushes the base-`10^9` digits of `a` to `acc`, least significant first, two at a time. -/
+@[expose] public def chunksLoop (a : BigNat) (acc : Array UInt32) : Array UInt32 := Id.run do
+  let mut a := a
+  let mut acc := acc
+  while a.usize != 0 do
+    let p := divModSmall a 1000000000000000000
+    acc := acc.push (p.2 % 1000000000).toUInt32
+    if p.1.usize != 0 || p.2 ≥ 1000000000 then
+      acc := acc.push (p.2 / 1000000000).toUInt32
+    a := p.1
+  return acc
 
 /-- The decimal representation of the number with the base-`10^9` chunks `chunks`, lowest first. -/
 @[expose] public def renderDecimal (chunks : Array UInt32) : String :=

@@ -259,23 +259,23 @@ decreasing_by
   rw [toNat_succ_of_lt_size (by omega), hs]
   omega
 
-/-- Steps the quotient estimate `q` (with `qb = q * b > a`) down. -/
-@[expose] public def newtonDown (a b : BigNat) (fuel : Nat) (q qb : BigNat) : BigNat × BigNat :=
-  let q := sub q (ofUInt64 1)
-  let qb := sub qb b
-  if cmp qb a == .gt then
-    match fuel with
-    | 0 => divModBasecase a b
-    | fuel + 1 => newtonDown a b fuel q qb
-  else (q, sub a qb)
+/-- Steps the quotient estimate `q` (with `qb = q * b`) down until `qb ≤ a`. -/
+@[expose] public def newtonDown (a b : BigNat) (q qb : BigNat) : BigNat × BigNat := Id.run do
+  let mut q := q
+  let mut qb := qb
+  while cmp qb a == .gt do
+    q := sub q (ofUInt64 1)
+    qb := sub qb b
+  return (q, sub a qb)
 
-/-- Steps the quotient estimate `q` (with `q * b + r = a`) up. -/
-@[expose] public def newtonUp (a b : BigNat) (fuel : Nat) (q r : BigNat) : BigNat × BigNat :=
-  if cmp r b != .lt then
-    match fuel with
-    | 0 => divModBasecase a b
-    | fuel + 1 => newtonUp a b fuel (add q (ofUInt64 1)) (sub r b)
-  else (q, r)
+/-- Steps the quotient estimate `q` (with `q * b + r = a`) up until `r < b`. -/
+@[expose] public def newtonUp (b q r : BigNat) : BigNat × BigNat := Id.run do
+  let mut q := q
+  let mut r := r
+  while cmp r b != .lt do
+    q := add q (ofUInt64 1)
+    r := sub r b
+  return (q, r)
 
 /--
 Corrects the quotient estimate `q` to the exact quotient and remainder. The size check, which a
@@ -284,7 +284,7 @@ good estimate always passes, keeps `mul q b` from overflowing.
 @[inline, expose] public def newtonFinish (a b q : BigNat) : BigNat × BigNat :=
   if q.n + b.n ≤ a.n + 2 then
     let qb := mul q b
-    if cmp qb a == .gt then newtonDown a b 64 q qb else newtonUp a b 64 q (sub a qb)
+    if cmp qb a == .gt then newtonDown a b q qb else newtonUp b q (sub a qb)
   else divModBasecase a b
 
 /-- Quotient and remainder by `b ≠ 0` via a Newton reciprocal, for `b ≤ a`. -/
@@ -309,15 +309,13 @@ Quotient and remainder. Uses Newton division if both `b` and the quotient have a
 
 /-! ## Greatest common divisor -/
 
-/--
-Euclid's algorithm with a step budget. Two steps at least halve the remainder, so the budget of
-`gcd` always suffices for normalized inputs.
--/
-@[expose] public def gcdLoop : Nat → BigNat → BigNat → BigNat
-  | 0, a, _ => a
-  | fuel + 1, a, b => if b.usize == 0 then a else gcdLoop fuel b (divMod a b).2
-
-@[expose] public def gcd (a b : BigNat) : BigNat := gcdLoop (128 * (a.n + b.n) + 2) a b
+/-- Euclid's algorithm. -/
+@[expose] public def gcd (a b : BigNat) : BigNat := Id.run do
+  let mut a := a
+  let mut b := b
+  while b.usize != 0 do
+    (a, b) := (b, (divMod a b).2)
+  return a
 
 /-! ## Modular powers -/
 
@@ -357,7 +355,7 @@ decreasing_by
 /-- Pushes the base-`10^9` chunks of `a` to `acc`, padded with zeros to at least `len` chunks. -/
 @[expose] public def chunksPadded (a : BigNat) (len : Nat) (acc : Array UInt32) : Array UInt32 :=
   let target := acc.size + len
-  let acc := chunksLoop (2 * a.n) a acc
+  let acc := chunksLoop a acc
   acc ++ Array.replicate (target - acc.size) 0
 
 /--
@@ -377,7 +375,7 @@ level `i + 1`, splits `a` by `pows[i]`, which is `10^(9 * 2^i)`, and converts bo
 
 /-- The decimal representation of `a`. -/
 @[expose] public def toDecimal (a : BigNat) : String :=
-  if a.n < decimalSplitDigits then renderDecimal (chunksLoop (2 * a.n) a #[]) else
+  if a.n < decimalSplitDigits then renderDecimal (chunksLoop a #[]) else
     let pows := decimalPows a.n 64 #[ofUInt64 1000000000]
     renderDecimal (chunksRec pows pows.size a 0 #[])
 

@@ -201,75 +201,78 @@ public theorem chunkList_two (n : Nat) (hn : n ≠ 0) :
       show n / 1000000000 % 1000000000 = n % 1000000000000000000 / 1000000000 by omega,
       show n / 1000000000 / 1000000000 = n / 1000000000000000000 by omega]
 
-public theorem chunksLoop_spec (j : Nat) : ∀ (fuel : Nat) (a : BigNat) (acc : Array UInt32), a.IsNorm →
-    a.val < 2 ^ (59 * j) → j ≤ fuel → (chunksLoop fuel a acc).toList = acc.toList ++ chunkList a.val := by
-  induction j with
-  | zero =>
-    intro fuel a acc ha hlt _
-    have hv : a.val = 0 := by simpa using hlt
-    have hc : chunkList a.val = [] := by rw [hv, chunkList]; simp
-    rw [hc, List.append_nil]
-    rcases fuel with _ | f
-    · rfl
-    · have : a.usize = 0 := by
-        have := a.n_le_of_val_lt ha 0 (by rw [hv]; decide)
-        exact USize.toNat_inj.mp (by rw [a.usize_toNat]; simp; omega)
-      simp [chunksLoop, this]
-  | succ j ih =>
-    intro fuel a acc ha hlt hf
-    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    simp only [chunksLoop]
-    split
-    · next h =>
-      have : a.n = 0 := by have := a.usize_toNat; rw [beq_iff_eq.mp h] at this; simpa using this.symm
-      have hv : a.val = 0 := by rw [BigNat.val, this]; rfl
-      rw [hv, chunkList]; simp
-    · next h =>
-      have hn : 0 < a.n := by
-        have : a.usize.toNat ≠ 0 := fun h' => h (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
-        rw [a.usize_toNat] at this; omega
-      have hpos : a.val ≠ 0 := by
-        have := a.pow_le_val ha hn; have := Nat.two_pow_pos (64 * (a.n - 1)); omega
-      obtain ⟨hq, hr, hqn⟩ := val_divModSmall a 1000000000000000000 (by decide)
-      simp only [show (1000000000000000000 : UInt64).toNat = 1000000000000000000 from rfl] at hq hr
-      rw [chunkList_two _ hpos, ← hq, ← hr]
-      generalize divModSmall a 1000000000000000000 = p at hq hr hqn ⊢
-      obtain ⟨q, r⟩ := p
-      dsimp only at hq hr hqn ⊢
-      have hql : q.val < 2 ^ (59 * j) := by
-        rw [hq, Nat.div_lt_iff_lt_mul (by decide)]
-        have : 2 ^ (59 * (j + 1)) = 2 ^ (59 * j) * 2 ^ 59 := by
-          rw [← Nat.pow_add, Nat.mul_succ]
-        have : 2 ^ (59 * j) * 2 ^ 59 ≤ 2 ^ (59 * j) * 1000000000000000000 :=
-          Nat.mul_le_mul_left _ (by decide)
-        omega
-      have hrl : r.toNat < 1000000000000000000 := by rw [hr]; omega
-      have hlo : (r % 1000000000).toUInt32 = (r.toNat % 1000000000).toUInt32 := by
-        apply UInt32.toNat_inj.mp
-        have hm : r.toNat % 1000000000 < 2 ^ 32 := by omega
-        rw [UInt64.toNat_toUInt32, UInt64.toNat_mod, show (1000000000 : UInt64).toNat = 1000000000 from rfl,
-          Nat.mod_eq_of_lt hm, toNat_natToUInt32 _ hm]
-      have hhi : (r / 1000000000).toUInt32 = (r.toNat / 1000000000).toUInt32 := by
-        apply UInt32.toNat_inj.mp
-        have hm : r.toNat / 1000000000 < 2 ^ 32 := by omega
-        rw [UInt64.toNat_toUInt32, UInt64.toNat_div, show (1000000000 : UInt64).toNat = 1000000000 from rfl,
-          Nat.mod_eq_of_lt hm, toNat_natToUInt32 _ hm]
-      have hc : ((q.usize == 0 && r < 1000000000) = true) ↔ (q.val = 0 ∧ r.toNat < 1000000000) := by
-        have hz : q.usize = 0 ↔ q.val = 0 := by
-          constructor
-          · intro h0
-            have : q.n = 0 := by have := q.usize_toNat; rw [h0] at this; simpa using this.symm
-            rw [BigNat.val, this]; rfl
-          · intro hv
-            have := q.n_le_of_val_lt hqn 0 (by rw [hv]; decide)
-            exact USize.toNat_inj.mp (by rw [q.usize_toNat]; simp; omega)
-        simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, hz, UInt64.lt_iff_toNat_lt,
-          show (1000000000 : UInt64).toNat = 1000000000 from rfl]
-      by_cases hb : q.val = 0 ∧ r.toNat < 1000000000
-      · rw [ite_eq_left (hc.mpr hb), ite_eq_left hb, Array.toList_push, hlo]
-      · rw [ite_eq_right (fun h' => hb (hc.mp h')), ite_eq_right hb, ih f _ _ hqn hql (by omega),
-          Array.toList_push, Array.toList_push, hlo, hhi]
-        simp
+public theorem chunksLoop_spec (a : BigNat) (acc : Array UInt32) (ha : a.IsNorm) :
+    (chunksLoop a acc).toList = acc.toList ++ chunkList a.val := by
+  unfold chunksLoop
+  simp only [Id.run_bind, Id.run_pure]
+  refine Loop.forIn_id_induct (Q := fun s : BigNat × Array UInt32 =>
+      s.2.toList = acc.toList ++ chunkList a.val) (fun s => s.1.val)
+    (fun s => s.1.IsNorm ∧ s.2.toList ++ chunkList s.1.val = acc.toList ++ chunkList a.val)
+    ?_ (a, acc) ?_
+  rotate_left
+  · exact ⟨ha, rfl⟩
+  rintro ⟨x, xs⟩ ⟨hx, hinv⟩
+  dsimp only at hx hinv ⊢
+  by_cases h : (x.usize != 0) = true
+  · simp only [h, ↓reduceIte]
+    have hn : 0 < x.n := by
+      have : x.usize.toNat ≠ 0 :=
+        fun h' => by simp at h; exact h (USize.toNat_inj.mp (by simpa using h'))
+      rw [x.usize_toNat] at this; omega
+    have hpos : x.val ≠ 0 := by
+      have := x.pow_le_val hx hn; have := Nat.two_pow_pos (64 * (x.n - 1)); omega
+    obtain ⟨hq, hr, hqn⟩ := val_divModSmall x 1000000000000000000 (by decide)
+    simp only [show (1000000000000000000 : UInt64).toNat = 1000000000000000000 from rfl] at hq hr
+    rw [chunkList_two _ hpos, ← hq, ← hr] at hinv
+    have hqlt : (divModSmall x 1000000000000000000).1.val < x.val := by
+      rw [hq]; exact Nat.div_lt_self (by omega) (by decide)
+    generalize divModSmall x 1000000000000000000 = p at hq hr hqn hinv hqlt ⊢
+    obtain ⟨q, r⟩ := p
+    dsimp only at hq hr hqn hinv hqlt ⊢
+    have hrl : r.toNat < 1000000000000000000 := by rw [hr]; omega
+    have hlo : (r % 1000000000).toUInt32 = (r.toNat % 1000000000).toUInt32 := by
+      apply UInt32.toNat_inj.mp
+      have hm : r.toNat % 1000000000 < 2 ^ 32 := by omega
+      rw [UInt64.toNat_toUInt32, UInt64.toNat_mod,
+        show (1000000000 : UInt64).toNat = 1000000000 from rfl, Nat.mod_eq_of_lt hm,
+        toNat_natToUInt32 _ hm]
+    have hhi : (r / 1000000000).toUInt32 = (r.toNat / 1000000000).toUInt32 := by
+      apply UInt32.toNat_inj.mp
+      have hm : r.toNat / 1000000000 < 2 ^ 32 := by omega
+      rw [UInt64.toNat_toUInt32, UInt64.toNat_div,
+        show (1000000000 : UInt64).toNat = 1000000000 from rfl, Nat.mod_eq_of_lt hm,
+        toNat_natToUInt32 _ hm]
+    have hz : q.usize = 0 ↔ q.val = 0 := by
+      constructor
+      · intro h0
+        have : q.n = 0 := by have := q.usize_toNat; rw [h0] at this; simpa using this.symm
+        rw [BigNat.val, this]; rfl
+      · intro hv
+        have := q.n_le_of_val_lt hqn 0 (by rw [hv]; decide)
+        exact USize.toNat_inj.mp (by rw [q.usize_toNat]; simp; omega)
+    have hc : ((q.usize != 0 || decide (r ≥ 1000000000)) = true) ↔
+        ¬(q.val = 0 ∧ r.toNat < 1000000000) := by
+      simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, hz, decide_eq_true_eq, ge_iff_le,
+        UInt64.le_iff_toNat_le, show (1000000000 : UInt64).toNat = 1000000000 from rfl]
+      omega
+    by_cases hb : q.val = 0 ∧ r.toNat < 1000000000
+    · rw [ite_eq_right (fun h' => hc.mp h' hb)]
+      rw [ite_eq_left hb] at hinv
+      refine ⟨⟨hqn, ?_⟩, hqlt⟩
+      rw [← hinv, Array.toList_push, hlo, hb.1]
+      simp [chunkList]
+    · rw [ite_eq_left (hc.mpr hb)]
+      rw [ite_eq_right hb] at hinv
+      refine ⟨⟨hqn, ?_⟩, hqlt⟩
+      rw [← hinv, Array.toList_push, Array.toList_push, hlo, hhi]
+      simp
+  · simp only [h, Bool.false_eq_true, ↓reduceIte]
+    have : x.n = 0 := by
+      have := x.usize_toNat; rw [show x.usize = 0 by simpa using h] at this
+      simpa using this.symm
+    have hv : x.val = 0 := by rw [BigNat.val, this]; rfl
+    rw [← hinv, hv]
+    simp [chunkList]
 
 /-- The last `k` decimal digits of `r`, zero-padded. -/
 @[expose] public def padDigits : Nat → Nat → List Char
@@ -499,9 +502,8 @@ public theorem usize_eq_zero_iff (a : BigNat) (ha : a.IsNorm) : a.usize = 0 ↔ 
 
 public theorem chunksPadded_spec (a : BigNat) (ha : a.IsNorm) (len : Nat) (acc : Array UInt32) :
     (chunksPadded a len acc).toList = acc.toList ++ chunkListPad a.val len := by
-  have hc := chunksLoop_spec (2 * a.n) (2 * a.n) a acc ha
-    (Nat.lt_of_lt_of_le a.val_lt (Nat.pow_le_pow_right (by decide) (by omega))) (Nat.le_refl _)
-  have hs : (chunksLoop (2 * a.n) a acc).size = acc.size + (chunkList a.val).length := by
+  have hc := chunksLoop_spec a acc ha
+  have hs : (chunksLoop a acc).size = acc.size + (chunkList a.val).length := by
     rw [← Array.length_toList, hc, List.length_append, Array.length_toList]
   unfold chunksPadded
   simp only [Array.toList_append, hc, hs, Array.toList_replicate, chunkListPad, List.append_assoc]
@@ -574,8 +576,7 @@ public theorem toDecimal_spec (a : BigNat) (ha : a.IsNorm) :
   unfold toDecimal
   split
   · apply renderDecimal_spec
-    rw [chunksLoop_spec (2 * a.n) (2 * a.n) a #[] ha
-      (Nat.lt_of_lt_of_le a.val_lt (Nat.pow_le_pow_right (by decide) (by omega))) (Nat.le_refl _)]
+    rw [chunksLoop_spec a #[] ha]
     rfl
   · apply renderDecimal_spec
     have hp := decimalPows_spec a.n 64 #[ofUInt64 1000000000] (by simp) (by

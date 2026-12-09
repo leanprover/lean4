@@ -30,7 +30,7 @@ struct lean_uv_tcp_socket_object {
     bool          m_listening = false;          // Whether `uv_listen` succeeded on this socket.
     unsigned      m_pending_connections = 0;    // Connections the listen callback reported that nobody accepted yet.
     bool          m_closed = false;             // Whether `close` closed the handle. Every later operation fails.
-    bool          m_cancelled = false;          // Whether a finalization closed it, which reports `UV_ECANCELED`.
+    bool          m_cancelled = false;          // Whether a finalization closed it, which reports `LEAN_UV_ESTOPPED`.
 
     // The loop holds one reference to the socket for each pending read, accept and shutdown.
     unsigned loop_refs() const {
@@ -49,7 +49,7 @@ static inline lean_object* lean_uv_tcp_socket_new(lean_uv_tcp_socket_object* s) 
 static inline lean_uv_tcp_socket_object* lean_to_uv_tcp_socket(lean_object* o) { return (lean_uv_tcp_socket_object*)(lean_get_external_data(o)); }
 void tcp_take_pending(lean_object * socket, uv_finalize_batch & batch);
 // Closes a socket whose operations a finalization reported cancelled. Called under the loop lock.
-void tcp_close_cancelled(lean_object * socket);
+void tcp_close_cancelled(lean_object * socket, uv_finalize_batch & batch);
 
 #endif
 

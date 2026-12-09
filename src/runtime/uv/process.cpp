@@ -48,7 +48,6 @@ static void process_close_cb(uv_handle_t * handle) {
 static void process_finalizer(void * ptr) {
     lean_uv_process_object * p = static_cast<lean_uv_process_object *>(ptr);
     event_loop_guard guard;
-    if (guard.exiting()) return;
     if (p->m_exited) {
         uv_close((uv_handle_t *)&p->m_uv_process, process_close_cb);
     } else {
@@ -249,7 +248,7 @@ static lean_uv_process_object * spawn_process(uv_process_options_t const & optio
     event_loop_guard guard;
     if (guard.stopped()) {
         delete p;
-        err = UV_ECANCELED;
+        err = LEAN_UV_ESTOPPED;
         return nullptr;
     }
     err = uv_spawn(global_ev.m_loop, &p->m_uv_process, &options);
@@ -400,7 +399,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args_) {
     }
 #endif
     if (p == nullptr) {
-        return err == UV_ENOMEM ? io_result_mk_enomem() : mk_spawn_error(err, cmd, cwd);
+        return err == UV_ENOMEM ? io_result_mk_enomem() : err == LEAN_UV_ESTOPPED ? io_result_mk_uv_error(err) : mk_spawn_error(err, cmd, cwd);
     }
 
     object_ref child = mk_cnstr(0, parent_ends[0].steal(), parent_ends[1].steal(), parent_ends[2].steal(),
@@ -429,7 +428,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_child_wait(b_obj_arg, b_obj_arg c
         auto now = std::chrono::steady_clock::now();
         if (until == event_loop::no_deadline) until = now + g_cancelled_wait_grace;
         if (now >= until) {
-            return io_result_mk_uv_error(UV_ECANCELED);
+            return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         }
         // The exit callback takes `m_mutex`.
         lock.unlock();
@@ -446,7 +445,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_child_try_wait(b_obj_arg, b_obj_a
     lock_guard<mutex> lock(p->m_mutex);
     if (!p->m_exited) {
         if (p->m_cancelled) {
-            return io_result_mk_uv_error(UV_ECANCELED);
+            return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         }
         return lean_io_result_mk_ok(mk_option_none());
     }
@@ -464,9 +463,6 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_child_kill(b_obj_arg, b_obj_arg c
         // libuv reaps the child under the loop lock, so `uv_process_kill` cannot signal another
         // process that has reused the child's pid.
         event_loop_guard guard;
-        if (guard.exiting()) {
-            err = UV_ECANCELED;
-        } else
 #if !defined(LEAN_WINDOWS)
         if (p->m_setsid) {
             // The group outlives its leader as long as it has members, so it is killed even after

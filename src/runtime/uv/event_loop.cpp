@@ -128,7 +128,7 @@ void event_loop::stop() {
 }
 
 void event_loop::restart() {
-    if (exiting() || m_thread != nullptr || m_loop == nullptr) {
+    if (m_thread != nullptr || m_loop == nullptr) {
         return;
     }
     m_thread_stop = false;
@@ -140,7 +140,7 @@ void event_loop::restart() {
 }
 
 bool event_loop::run_stopped() {
-    if (exiting() || m_loop == nullptr || m_thread != nullptr) {
+    if (m_loop == nullptr || m_thread != nullptr) {
         return false;
     }
 
@@ -155,14 +155,14 @@ bool event_loop::run_stopped() {
 }
 
 bool event_loop::stop_for_exit(deadline until) {
-    // Taken before `exiting` is set: a finalizer that then skips `uv_close` leaves `data` dangling, so
-    // no other thread may walk the handles by then.
     if (!lock_until(until)) {
         return false;
     }
 
     g_holds_exit_lock = true;
-    m_exiting.store(true, std::memory_order_release);
+    // Waits for running thread-pool requests now. `exit()` would do so in libuv's exit handler, which
+    // may run after the allocator's, while other threads still start and allocate.
+    uv_library_shutdown();
     return true;
 }
 
@@ -199,7 +199,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg optio
         event_loop_guard guard;
 
         if (guard.stopped()) {
-            result = UV_ECANCELED;
+            result = LEAN_UV_ESTOPPED;
         } else if (accum) {
             result = uv_loop_configure(global_ev.m_loop, UV_METRICS_IDLE_TIME);
         }

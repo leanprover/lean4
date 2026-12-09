@@ -152,12 +152,13 @@ static bool finalize_pass(uv_finalize_batch & batch) {
             }
             for (uv_tracked_req * req = g_uv_requests; req != nullptr; req = req->m_next) {
                 uv_req_type type = req->m_uv->type;
-                if (batch.m_keep_flushable) {
+                if (type == UV_CONNECT) {
+                    // Also fails the writes queued behind it, which would otherwise be waited for.
+                    tcp_close_cancelled((lean_object*)((uv_connect_t*)req->m_uv)->handle->data, batch);
+                } else if (batch.m_keep_flushable) {
                     if (type == UV_WRITE || type == UV_UDP_SEND) continue;
                 } else if (type == UV_WRITE) {
-                    tcp_close_cancelled((lean_object*)((uv_write_t*)req->m_uv)->handle->data);
-                } else if (type == UV_CONNECT) {
-                    tcp_close_cancelled((lean_object*)((uv_connect_t*)req->m_uv)->handle->data);
+                    tcp_close_cancelled((lean_object*)((uv_write_t*)req->m_uv)->handle->data, batch);
                 }
                 if (req->promise.get() != nullptr) batch.m_promises.push_back(std::move(req->promise));
             }
@@ -170,11 +171,8 @@ static bool finalize_pass(uv_finalize_batch & batch) {
     return false;
 }
 
-extern "C" LEAN_EXPORT void lean_uv_stop() {
-    if (global_ev.m_loop == nullptr) {
-        global_ev.mark_stopped();
-        return;
-    }
+extern "C" LEAN_EXPORT bool lean_uv_stop() {
+    if (global_ev.m_loop == nullptr) return true;
     std::unique_lock<std::mutex> lifecycle(g_uv_lifecycle_mutex);
     {
         // Under the lock that an `IO.Process.exit` sets its flag with, so that a later exit keeps this
@@ -189,7 +187,7 @@ extern "C" LEAN_EXPORT void lean_uv_stop() {
 
     // First everything that sends nothing, except child waits.
     batch.m_keep_flushable = true;
-    if (!finalize_pass(batch)) return;
+    if (!finalize_pass(batch)) return false;
 
     wait_for_writes();
 
@@ -197,13 +195,14 @@ extern "C" LEAN_EXPORT void lean_uv_stop() {
     // what was reported cancelled. A queued UDP send is only settled: libuv cannot cancel it without
     // closing the socket.
     batch.m_keep_flushable = false;
-    if (!finalize_pass(batch)) return;
+    if (!finalize_pass(batch)) return false;
 
     global_ev.stop();
     lifecycle.unlock();
     for (owned_ref & promise : batch.m_promises) {
-        lean_promise_resolve(mk_except_err(lean_decode_uv_error(UV_ECANCELED, nullptr)), promise.get());
+        lean_promise_resolve(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr)), promise.get());
     }
+    return true;
 }
 
 // Windows resets a socket that is still open when the process ends, discarding its send buffer, while
@@ -292,14 +291,13 @@ extern "C" LEAN_EXPORT void lean_uv_run_stopped_loop() {
 
 /* IO.Error.canceledCode : Unit → UInt32 */
 extern "C" LEAN_EXPORT uint32_t lean_uv_canceled_code(lean_obj_arg) {
-    return static_cast<uint32_t>(-UV_ECANCELED);
+    return static_cast<uint32_t>(-LEAN_UV_ESTOPPED);
 }
 
 extern "C" LEAN_EXPORT void lean_uv_restart() {
     std::lock_guard<std::mutex> lifecycle(g_uv_lifecycle_mutex);
     if (global_ev.m_loop != nullptr) {
         event_loop_guard guard;
-        if (guard.exiting()) return;
         // Children that the last finalization cancelled can be waited for again.
         uv_walk(global_ev.m_loop, [](uv_handle_t * handle, void *) {
             if (!uv_is_closing(handle) && handle->type == UV_PROCESS) {
@@ -311,11 +309,7 @@ extern "C" LEAN_EXPORT void lean_uv_restart() {
     // Under the lock that `IO.Process.exit` sets its flag with: it marks libuv stopped only afterwards,
     // and keeps it stopped until it ends the process.
     std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-    if (!g_uv_stop.m_exit_started) {
-        // The next finalization's flush starts from its own deadline.
-        g_uv_stop.m_flush_until = event_loop::deadline::min();
-        global_ev.clear_stopped();
-    }
+    if (!g_uv_stop.m_exit_started) global_ev.clear_stopped();
 }
 
 /* Lean.libUVVersionFn : Unit → Nat */
@@ -335,7 +329,7 @@ extern "C" LEAN_EXPORT char ** lean_setup_args(int argc, char ** argv) {
     return argv;
 }
 
-extern "C" LEAN_EXPORT void lean_uv_stop() {}
+extern "C" LEAN_EXPORT bool lean_uv_stop() { return true; }
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t) { return true; }
 extern "C" LEAN_EXPORT void lean_uv_free_closed() {}
 extern "C" LEAN_EXPORT void lean_finalize_for_exit() {}

@@ -1138,9 +1138,9 @@ public:
 static task_manager * g_task_manager = nullptr;
 
 extern "C" LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers) {
-    lean_assert(g_task_manager == nullptr);
 #if defined(LEAN_MULTI_THREAD)
-    if (num_workers > 0) {
+    // A finalization that could not stop the loop thread kept the task manager.
+    if (num_workers > 0 && g_task_manager == nullptr) {
         g_task_manager = new task_manager(num_workers);
     }
 #endif
@@ -1167,8 +1167,9 @@ extern "C" LEAN_EXPORT void lean_init_task_manager() {
 }
 
 extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
-    // First, since libuv callbacks resolve promises through the task manager.
-    lean_uv_stop();
+    // First, since libuv callbacks resolve promises through the task manager, which a loop thread that
+    // could not be stopped still needs.
+    if (!lean_uv_stop()) return;
     if (g_task_manager) {
         delete g_task_manager;
         g_task_manager = nullptr;

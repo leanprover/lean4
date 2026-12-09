@@ -58,8 +58,6 @@ public:
     // these run inline. No callback runs while that thread is blocked.
     bool on_loop_thread() const;
 
-    bool exiting() const { return m_exiting.load(std::memory_order_acquire); }
-
     // Whether this thread ran `stop_for_exit`, and so holds the lock for good.
     bool exiting_on_this_thread() const;
 
@@ -76,8 +74,8 @@ public:
     // Returns whether a closed handle still waits for its close callback.
     bool run_stopped();
 
-    // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor.
-    // Returns false if the lock is not free by `until`.
+    // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor:
+    // every other thread that calls into libuv blocks. Returns false if the lock is not free by `until`.
     bool stop_for_exit(deadline until);
 
 private:
@@ -88,7 +86,6 @@ private:
     std::atomic<uint64_t> m_arrivals{0};
     std::atomic<uint64_t> m_departures{0};
     std::atomic<bool> m_stopped{false};
-    std::atomic<bool> m_exiting{false};
     lthread *        m_thread = nullptr;
     bool             m_thread_stop = false; // Asks the loop thread to return. Guarded by `m_mutex`.
 
@@ -118,23 +115,18 @@ public:
 // immediately. libuv callbacks already run under the lock and do not take it, but a finalizer or an FFI
 // call from a continuation they run inline does; the lock is recursive, so this nests.
 class event_loop_guard {
-    bool m_locked;
+    bool m_locked = true;
 public:
-    [[nodiscard]] event_loop_guard() : m_locked(!global_ev.exiting()) {
-        if (m_locked) global_ev.lock();
-    }
-    // Gives up on the lock at `until`. Check `locked` first: `stopped` and `exiting` assume the lock.
-    [[nodiscard]] explicit event_loop_guard(event_loop::deadline until)
-        : m_locked(!global_ev.exiting() && global_ev.lock_until(until)) {}
+    [[nodiscard]] event_loop_guard() { global_ev.lock(); }
+    // Gives up on the lock at `until`. Check `locked` first: `stopped` assumes the lock.
+    [[nodiscard]] explicit event_loop_guard(event_loop::deadline until) : m_locked(global_ev.lock_until(until)) {}
     ~event_loop_guard() { if (m_locked) global_ev.unlock(); }
     event_loop_guard(event_loop_guard const &) = delete;
     event_loop_guard & operator=(event_loop_guard const &) = delete;
 
-    // Whether libuv has stopped: new operations fail with `UV_ECANCELED`, but cancellations, closes and
-    // finalizers still clean up. Checked under the lock, since libuv may stop while waiting for it.
-    bool stopped() const { return !m_locked || global_ev.m_stopped.load(std::memory_order_acquire); }
-    // Whether `stop_for_exit` ran, so that the guard holds no lock: callers then do nothing.
-    bool exiting() const { return !m_locked; }
+    // Whether libuv has stopped: new operations fail with `LEAN_UV_ESTOPPED`, but cancellations, closes
+    // and finalizers still clean up. Checked under the lock, since libuv may stop while waiting for it.
+    bool stopped() const { return global_ev.m_stopped.load(std::memory_order_acquire); }
     bool locked() const { return m_locked; }
 };
 
@@ -147,7 +139,8 @@ extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive();
 // Returns false if `exit()` must not run: a thread kept libuv busy past the deadline, another thread
 // is ending the process already, or this thread stopped libuv for good.
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);
-extern "C" LEAN_EXPORT void lean_uv_stop();
+// Returns false if a blocked continuation kept the loop thread, which then still runs callbacks.
+extern "C" LEAN_EXPORT bool lean_uv_stop();
 // After the task manager is finalized: frees the handles that finalizers closed after the stop, and
 // lets libuv drop the signals it caught for stopped handles, which a restart would otherwise report.
 extern "C" LEAN_EXPORT void lean_uv_free_closed();

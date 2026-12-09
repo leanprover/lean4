@@ -117,18 +117,16 @@ struct uv_tracked_req {
         g_uv_requests = this;
     }
 
-    // Does nothing if the request is not linked.
+    // Called once, by the callback of a linked request.
     void unlink() {
         if (m_prev != nullptr) {
             m_prev->m_next = m_next;
-        } else if (g_uv_requests == this) {
+        } else {
             g_uv_requests = m_next;
         }
         if (m_next != nullptr) {
             m_next->m_prev = m_prev;
         }
-        m_prev = nullptr;
-        m_next = nullptr;
     }
 };
 
@@ -138,7 +136,7 @@ struct uv_tracked_req {
 template<class Req, class Start>
 lean_obj_res start_tracked(Req * req, Start start) {
     event_loop_guard guard;
-    int result = UV_ECANCELED;
+    int result = LEAN_UV_ESTOPPED;
     if (!guard.stopped()) {
         req->promise = owned_ref(mk_mt_promise());
         result = start();
@@ -153,7 +151,7 @@ lean_obj_res start_tracked(Req * req, Start start) {
 #endif
 
 // What finalization takes from pending operations under the loop lock: their promises, settled with
-// `UV_ECANCELED` once the lock is released, and the loop's references to their handles.
+// `LEAN_UV_ESTOPPED` once the lock is released, and the loop's references to their handles.
 struct uv_finalize_batch {
     std::vector<owned_ref> m_promises;
     std::vector<owned_ref> m_refs;

@@ -35,7 +35,6 @@ static void udp_socket_finalizer(void* ptr) {
     }
 
     event_loop_guard guard;
-    if (guard.exiting()) return;
 
     // The Lean object is being freed, so the close callback gets the struct instead. No callback
     // reads `data` as the Lean object after `uv_close`.
@@ -61,7 +60,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_new() {
     }
 
     event_loop_guard guard;
-    int result = guard.stopped() ? UV_ECANCELED : uv_udp_init(global_ev.m_loop, &udp_socket->m_uv_udp);
+    int result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_init(global_ev.m_loop, &udp_socket->m_uv_udp);
 
     if (result != 0) {
         delete udp_socket;
@@ -93,7 +92,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_bind(b_obj_arg socket, b_obj_arg
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_bind(&udp_socket->m_uv_udp, (sockaddr*)&addr_ptr, port == 0 ? 0 : UV_UDP_REUSEADDR);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_bind(&udp_socket->m_uv_udp, (sockaddr*)&addr_ptr, port == 0 ? 0 : UV_UDP_REUSEADDR);
     }
 
     if (result < 0) {
@@ -113,7 +112,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_connect(b_obj_arg socket, b_obj_
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_connect(&udp_socket->m_uv_udp, (sockaddr*)&addr_ptr);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_connect(&udp_socket->m_uv_udp, (sockaddr*)&addr_ptr);
     }
 
     if (result < 0) {
@@ -132,7 +131,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_send(b_obj_arg socket, obj_arg d
         // Made under the lock after the stop check, as in `start_tracked`.
         event_loop_guard guard;
         if (guard.stopped()) {
-            return io_result_mk_uv_error(UV_ECANCELED);
+            return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         }
         lean_object * promise = mk_mt_promise();
         resolve_with_code(0, promise);
@@ -230,7 +229,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_recv(b_obj_arg socket, uint64_t 
     {
         // Locking earlier to avoid parallelism issues with `m_read`.
         event_loop_guard guard;
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
 
         if (udp_socket->m_read.pending()) {
             return io_result_mk_uv_error(UV_EALREADY);
@@ -301,7 +300,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_wait_readable(b_obj_arg socket) 
     {
         // Locking earlier to avoid parallelism issues with `m_read`.
         event_loop_guard guard;
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
 
         if (udp_socket->m_read.pending()) {
             return io_result_mk_uv_error(UV_EALREADY);
@@ -336,7 +335,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_cancel_recv(b_obj_arg socket) {
     uv_pending_op op;
     {
         event_loop_guard guard;
-        if (guard.exiting()) return lean_io_result_mk_ok(lean_box(0));
 
         if (udp_socket->m_read.pending()) {
             uv_udp_recv_stop(&udp_socket->m_uv_udp);
@@ -363,7 +361,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_getpeername(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_getpeername(&udp_socket->m_uv_udp, (struct sockaddr*)&addr_storage, &addr_len);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_getpeername(&udp_socket->m_uv_udp, (struct sockaddr*)&addr_storage, &addr_len);
     }
 
     if (result < 0) {
@@ -385,7 +383,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_getsockname(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_getsockname(&udp_socket->m_uv_udp, (struct sockaddr*)&addr_storage, &addr_len);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_getsockname(&udp_socket->m_uv_udp, (struct sockaddr*)&addr_storage, &addr_len);
     }
 
     if (result < 0) {
@@ -403,7 +401,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_set_broadcast(b_obj_arg socket, 
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_set_broadcast(&udp_socket->m_uv_udp, enable);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_set_broadcast(&udp_socket->m_uv_udp, enable);
     }
 
     if (result < 0) {
@@ -420,7 +418,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_set_multicast_loop(b_obj_arg soc
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_set_multicast_loop(&udp_socket->m_uv_udp, enable);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_set_multicast_loop(&udp_socket->m_uv_udp, enable);
     }
 
     if (result < 0) {
@@ -437,7 +435,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_set_multicast_ttl(b_obj_arg sock
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_set_multicast_ttl(&udp_socket->m_uv_udp, ttl);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_set_multicast_ttl(&udp_socket->m_uv_udp, ttl);
     }
 
     if (result < 0) {
@@ -465,7 +463,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_set_membership(b_obj_arg socket,
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_set_membership(&udp_socket->m_uv_udp, multicast_addr_str, is_interface_null ? nullptr : interface_addr_str, (uv_membership)membership);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_set_membership(&udp_socket->m_uv_udp, multicast_addr_str, is_interface_null ? nullptr : interface_addr_str, (uv_membership)membership);
     }
 
     if (result < 0) {
@@ -485,7 +483,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_set_multicast_interface(b_obj_ar
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_set_multicast_interface(&udp_socket->m_uv_udp, interface_addr_str);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_set_multicast_interface(&udp_socket->m_uv_udp, interface_addr_str);
     }
 
     if (result < 0) {
@@ -502,7 +500,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_udp_set_ttl(b_obj_arg socket, uint32
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : uv_udp_set_ttl(&udp_socket->m_uv_udp, ttl);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_udp_set_ttl(&udp_socket->m_uv_udp, ttl);
     }
 
     if (result < 0) {

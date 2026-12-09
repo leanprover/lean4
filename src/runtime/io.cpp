@@ -381,6 +381,9 @@ extern "C" LEAN_EXPORT obj_res lean_decode_io_error(int errnum, b_lean_obj_arg f
 }
 
 extern "C" LEAN_EXPORT obj_res lean_decode_uv_error(int errnum, b_lean_obj_arg fname) {
+    if (errnum == LEAN_UV_ESTOPPED) {
+        return lean_mk_io_error_other_error(-errnum, mk_string("operation canceled, the program is finishing"));
+    }
     /* On Unix libuv error codes are negated `errno` values, so this approximately reconstructs
        the value C library calls would report. */
     return decode_uv_error_impl(errnum, -errnum, fname);

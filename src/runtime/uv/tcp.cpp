@@ -50,7 +50,6 @@ static void tcp_socket_finalizer(void* ptr) {
     }
 
     event_loop_guard guard;
-    if (guard.exiting()) return;
 
     // The Lean object is being freed, so the close callback gets the struct instead. No callback
     // reads `data` as the Lean object after `uv_close`.
@@ -65,10 +64,12 @@ void initialize_libuv_tcp_socket() {
     g_uv_tcp_socket_external_class = lean_register_external_class(tcp_socket_finalizer, uv_foreach_refs<lean_uv_tcp_socket_object>);
 }
 
-// What a closed socket's pending operations report: `UV_ECANCELED` when a finalization closed it, and
-// `EBADF` after a user's `close`. libuv completes pending writes and connects with `UV_ECANCELED`.
+// What a closed socket's pending operations report: `LEAN_UV_ESTOPPED` when a finalization closed it,
+// and `EBADF` after a user's `close`. libuv completes pending writes and connects with `UV_ECANCELED`,
+// as it does for a write queued behind a connect that fails, which is reported as it is.
 static int closed_status(lean_uv_tcp_socket_object * tcp_socket, int status) {
-    return status == UV_ECANCELED && tcp_socket->m_closed && !tcp_socket->m_cancelled ? UV_EBADF : status;
+    if (status != UV_ECANCELED || !tcp_socket->m_closed) return status;
+    return tcp_socket->m_cancelled ? LEAN_UV_ESTOPPED : UV_EBADF;
 }
 
 // =======================================
@@ -82,7 +83,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_new() {
     }
 
     event_loop_guard guard;
-    int result = guard.stopped() ? UV_ECANCELED : uv_tcp_init(global_ev.m_loop, &tcp_socket->m_uv_tcp);
+    int result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_tcp_init(global_ev.m_loop, &tcp_socket->m_uv_tcp);
 
     if (result != 0) {
         delete tcp_socket;
@@ -115,11 +116,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_connect(b_obj_arg socket, b_obj_
     auto on_connect = [](uv_connect_t * uv, int status) {
         std::unique_ptr<tcp_connect_req_t> req(static_cast<tcp_connect_req_t*>(uv->data));
         req->unlink();
-        // Finalization reported this connect as cancelled, so its socket is closed whatever the outcome.
-        if (req->promise.get() == nullptr) {
-            tcp_close_cancelled(req->socket.get());
-            return;
-        }
         resolve_with_code(closed_status(lean_to_uv_tcp_socket(req->socket.get()), status), req->promise.get());
     };
 
@@ -137,7 +133,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_send(b_obj_arg socket, obj_arg d
         // Made under the lock after the stop check, as in `start_tracked`.
         event_loop_guard guard;
         if (guard.stopped()) {
-            return io_result_mk_uv_error(UV_ECANCELED);
+            return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         }
         lean_object * promise = mk_mt_promise();
         resolve_with_code(0, promise);
@@ -210,7 +206,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_recv(b_obj_arg socket, uint64_t 
         // Locking early prevents potential parallelism issues setting the receive buffer.
         event_loop_guard guard;
 
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         if (tcp_socket->m_closed) {
             return io_result_mk_uv_error(UV_EBADF);
         }
@@ -282,7 +278,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_wait_readable(b_obj_arg socket) 
     {
         event_loop_guard guard;
 
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         if (tcp_socket->m_closed) {
             return io_result_mk_uv_error(UV_EBADF);
         }
@@ -320,7 +316,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_cancel_recv(b_obj_arg socket) {
     uv_pending_op op;
     {
         event_loop_guard guard;
-        if (guard.exiting()) return lean_io_result_mk_ok(lean_box(0));
 
         if (tcp_socket->m_read.pending()) {
             uv_read_stop((uv_stream_t*)&tcp_socket->m_uv_tcp);
@@ -344,7 +339,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_bind(b_obj_arg socket, b_obj_arg
     {
         event_loop_guard guard;
         // On a closed handle, libuv would open a new socket.
-        result = guard.stopped() ? UV_ECANCELED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_bind(&tcp_socket->m_uv_tcp, (sockaddr*)&addr_ptr, 0);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_bind(&tcp_socket->m_uv_tcp, (sockaddr*)&addr_ptr, 0);
     }
 
     if (result < 0) {
@@ -395,7 +390,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_listen(b_obj_arg socket, int32_t
     {
         event_loop_guard guard;
 
-        result = guard.stopped() ? UV_ECANCELED : tcp_socket->m_closed ? UV_EBADF : uv_listen((uv_stream_t*)&tcp_socket->m_uv_tcp, backlog, on_connection);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_listen((uv_stream_t*)&tcp_socket->m_uv_tcp, backlog, on_connection);
 
         if (result == 0) {
             tcp_socket->m_listening = true;
@@ -425,7 +420,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_accept(b_obj_arg socket) {
         // Locking early prevents potential parallelism issues setting `m_accept`.
         event_loop_guard guard;
 
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         if (tcp_socket->m_closed) {
             return io_result_mk_uv_error(UV_EBADF);
         }
@@ -484,7 +479,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_try_accept(b_obj_arg socket) {
         // Locking early prevents potential parallelism issues setting `m_accept`.
         event_loop_guard guard;
 
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         if (tcp_socket->m_closed) {
             return io_result_mk_uv_error(UV_EBADF);
         }
@@ -534,7 +529,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_wait_acceptable(b_obj_arg socket
     {
         event_loop_guard guard;
 
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
         if (tcp_socket->m_closed) {
             return io_result_mk_uv_error(UV_EBADF);
         }
@@ -574,7 +569,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_cancel_accept(b_obj_arg socket) 
     uv_pending_op op;
     {
         event_loop_guard guard;
-        if (guard.exiting()) return lean_io_result_mk_ok(lean_box(0));
 
         if (tcp_socket->m_accept.pending()) {
             op = std::move(tcp_socket->m_accept);
@@ -609,7 +603,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_shutdown(b_obj_arg socket) {
         // Locking early prevents potential parallelism issues setting the m_promise_shutdown.
         event_loop_guard guard;
 
-        if (guard.stopped()) return io_result_mk_uv_error(UV_ECANCELED);
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
 
         // `uv_shutdown` clears the writable flag right away, so a second request fails with `ENOTCONN`
         // no matter whether the first one is still pending; reject it here to report a meaningful error.
@@ -666,7 +660,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket) {
     {
         event_loop_guard guard;
 
-        if (guard.exiting() || tcp_socket->m_closed) {
+        if (tcp_socket->m_closed) {
             return lean_io_result_mk_ok(lean_box(0));
         }
         tcp_socket->m_closed = true;
@@ -723,7 +717,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_getpeername(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_getpeername(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_getpeername(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
     }
 
     if (result < 0) {
@@ -745,7 +739,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_getsockname(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_getsockname(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_getsockname(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
     }
 
     if (result < 0) {
@@ -763,7 +757,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_nodelay(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = guard.stopped() ? UV_ECANCELED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_nodelay(&tcp_socket->m_uv_tcp, 1);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_nodelay(&tcp_socket->m_uv_tcp, 1);
     }
 
     if (result < 0) {
@@ -781,7 +775,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_keepalive(b_obj_arg socket, uint
     {
         event_loop_guard guard;
         // Lean passes `Int8` as `uint8_t`.
-        result = guard.stopped() ? UV_ECANCELED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_keepalive(&tcp_socket->m_uv_tcp, (int8_t)enable, delay);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_keepalive(&tcp_socket->m_uv_tcp, (int8_t)enable, delay);
     }
 
     if (result < 0) {
@@ -791,10 +785,14 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_keepalive(b_obj_arg socket, uint
     return lean_io_result_mk_ok(lean_box(0));
 }
 
-void tcp_close_cancelled(lean_object * socket) {
+void tcp_close_cancelled(lean_object * socket, uv_finalize_batch & batch) {
     lean_uv_tcp_socket_object * tcp_socket = lean_to_uv_tcp_socket(socket);
     if (tcp_socket->m_closed) return;
     tcp_socket->m_cancelled = true;
+    // The close would settle it. The shutdown request keeps its own reference to the socket.
+    if (tcp_socket->m_promise_shutdown.get() != nullptr) {
+        batch.m_promises.push_back(std::move(tcp_socket->m_promise_shutdown));
+    }
     lean_dec(lean_uv_tcp_close(socket));
 }
 
@@ -806,10 +804,8 @@ void tcp_take_pending(lean_object * obj, uv_finalize_batch & batch) {
     // An accept's payload is a socket whose finalizer closes a handle, so it must outlive the walk.
     batch.take(tcp_socket->m_read, obj);
     batch.take(tcp_socket->m_accept, obj);
-    // The shutdown request keeps its own reference to the socket.
     if (!batch.m_keep_flushable && tcp_socket->m_promise_shutdown.get() != nullptr) {
-        batch.m_promises.push_back(std::move(tcp_socket->m_promise_shutdown));
-        tcp_close_cancelled(obj);
+        tcp_close_cancelled(obj, batch);
     }
 }
 

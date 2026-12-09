@@ -296,6 +296,20 @@ instance : FromJson ModuleRefs where
     return m
 
 /--
+A reference in `.ilean` form, detached from the info tree it was found in. Collecting these per
+command lets the command's info tree be freed before the `.ilean` file is written.
+-/
+structure DetachedRef where
+  /-- Identifier of the reference. -/
+  ident           : RefIdent
+  /-- Whether the reference is a binder of `ident`. -/
+  isBinder        : Bool
+  /-- Range and parent declaration of the reference. -/
+  location        : RefInfo.Location
+  /-- Ranges of the parent declaration, if known. -/
+  parentDeclInfo? : Option DeclInfo
+
+/--
 Used in the `$/lean/ileanHeaderSetupInfo` watchdog <- worker notifications.
 Contains status information about `lake setup-file` and the direct imports of the file managed by
 a worker.

@@ -28,24 +28,22 @@ deriving DecidableEq
 #with_exporting
 #check decide (PubEnum.b = PubEnum.b)
 
-/-! `DecidableEq` instances are exposed by default -/
-
 public inductive PubInd where
   | a (n : Nat) | b
 deriving DecidableEq
 
-/-- info: true -/
+/--
+info: (instDecidableEqPubInd.decEq PubInd.b PubInd.b).1
+-/
 #guard_msgs in
 #with_exporting
 #reduce decide (PubInd.b = PubInd.b)
 
-/-! ... unless the inductive has a private constructor (or a private field) -/
+public inductive PubExpInd where
+  | a (n : Nat) | b
+deriving @[expose] DecidableEq
 
-public inductive PubIndPrivCtor where
-  | private a (n : Nat) | b
-deriving DecidableEq
-
-/-- info: (instDecidableEqPubIndPrivCtor.decEq PubIndPrivCtor.b PubIndPrivCtor.b).1 -/
+/-- info: true -/
 #guard_msgs in
 #with_exporting
-#reduce decide (PubIndPrivCtor.b = PubIndPrivCtor.b)
+#reduce decide (PubExpInd.b = PubExpInd.b)

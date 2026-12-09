@@ -203,6 +203,35 @@ def tryTheorem? (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
         return none
 
 /--
+Like `tryTheorem?`, but for an equation theorem `thm` of the matcher described by `info`, rewriting
+the matcher application `e`.
+
+The motive and the alternatives of the theorem's left-hand side are assigned from `e` without
+unification. The alternatives of `e` may have their expected types only up to unfolding of
+definitions that the type check of a metavariable assignment does not unfold, e.g. the alternative
+`id : Nat → Nat` when `Formula := Nat → Nat` is the type of the `match` (issue #17091).
+-/
+def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
+  let eNumArgs := e.getAppNumArgs
+  if eNumArgs < info.arity then
+    return none
+  withNewMCtxDepth do
+    let val  ← thm.getValue
+    let type ← inferType val
+    let (xs, bis, type) ← forallMetaTelescopeReducing type
+    let type ← whnf (← instantiateMVars type)
+    let lhs := type.appFn!.appArg!
+    let lhsArgs := lhs.getAppArgs
+    unless lhsArgs.size == info.arity do
+      return none
+    let eArgs := e.getAppArgs
+    for i in #[info.getMotivePos] ++ info.getAltRange.toArray do
+      if let .mvar mvarId := lhsArgs[i]! then
+        unless (← mvarId.isAssigned) do
+          mvarId.assign eArgs[i]!
+    tryTheoremCore lhs xs bis val type e thm (eNumArgs - info.arity)
+
+/--
 Remark: the parameter tag is used for creating trace messages. It is irrelevant otherwise.
 -/
 def rewrite? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String) (rflOnly : Bool) : SimpM (Option Result) := do
@@ -417,7 +446,7 @@ def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
     if hasValue then
       if (← skipMatchEqn info discrValues matchEq) then continue
     -- Try lemma
-    match (← withReducible <| Simp.tryTheorem? e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
+    match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()
     | some r => return .visit r
   return .continue

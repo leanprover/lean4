@@ -72,6 +72,10 @@ When asked to implement new features:
 * write comprehensive tests first (expecting that these will initially fail)
 * and then iterate on the implementation until the tests pass.
 
+## Deprecations
+
+Do not add a test whose only purpose is to check that a renamed or removed declaration is deprecated correctly (the warning fires, the alias points to the right name, old and new forms are interchangeable). Building the library and updating the existing use sites is enough.
+
 ## Comments
 
 Inline comments should be concise. Use them for important, non-obvious facts about the code at hand. Avoid comments that:

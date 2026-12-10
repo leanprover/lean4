@@ -230,11 +230,11 @@ theorem parseNumber_complete {s r : List UInt8} {n : Int} (hs : NumberText s n)
 
 /-! ## UTF-8 -/
 
-theorem charOfNat_toNat {u : Nat} (h : u.isValidChar) : (Char.ofNat u).toNat = u := by
+theorem charOfNat_toNat {u : Nat} (h : u.IsValidChar) : (Char.ofNat u).toNat = u := by
   simp only [Char.ofNat, h, ↓reduceDIte, Char.ofNatAux, Char.toNat]
   simp
 
-theorem char_isValid (c : Char) : c.toNat.isValidChar := c.valid
+theorem char_isValid (c : Char) : c.toNat.IsValidChar := c.isValidChar_val
 
 /-- `String.fromUTF8?` on a byte list: the bytes are the encoding of the
 string's characters. -/
@@ -594,8 +594,8 @@ theorem unescape_sound (body : List UInt8) : ∀ str, BodyOk body → unescape b
       simp only [Option.map_eq_map, Option.map_some, Option.some.injEq] at h
       obtain ⟨cs, hcs, rfl⟩ := ih str' hbt hrest
       have hlt := hhex.lt
-      have hvalid : u.isValidChar := by
-        simp only [Nat.isValidChar]; simp only [Bool.or_eq_true, decide_eq_true_eq] at hns; omega
+      have hvalid : u.IsValidChar := by
+        simp only [Nat.IsValidChar]; simp only [Bool.or_eq_true, decide_eq_true_eq] at hns; omega
       refine ⟨Char.ofNat u :: cs, ?_, by rw [← h, ofList_cons]⟩
       have hch : StrChar (0x5C :: 0x75 :: hx) (Char.ofNat u) := by
         apply StrChar.unicode
@@ -642,8 +642,8 @@ theorem unescape_sound (body : List UInt8) : ∀ str, BodyOk body → unescape b
       have hlt₂ := hhex₂.lt
       simp only [Bool.or_eq_true, decide_eq_true_eq, not_or, Nat.not_le, Nat.not_lt] at hns hlo
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hlo2
-      have hvalid : (0x10000 + (u - 0xD800) * 0x400 + (u2 - 0xDC00)).isValidChar := by
-        simp only [Nat.isValidChar]; omega
+      have hvalid : (0x10000 + (u - 0xD800) * 0x400 + (u2 - 0xDC00)).IsValidChar := by
+        simp only [Nat.IsValidChar]; omega
       refine ⟨Char.ofNat (0x10000 + (u - 0xD800) * 0x400 + (u2 - 0xDC00)) :: cs, ?_,
         by rw [← h, ofList_cons]⟩
       have hch : StrChar (0x5C :: 0x75 :: hx₁ ++ 0x5C :: 0x75 :: hx₂)
@@ -725,7 +725,7 @@ theorem unescape_unicode {hx : List UInt8} {c : Char} (h : Hex4 hx c.val.toNat)
   have hc : c.val.toNat = c.toNat := rfl
   rw [hc] at h hlt
   have hns : (decide (c.toNat < 0xD800) || decide (0xE000 ≤ c.toNat)) = true := by
-    simp only [Nat.isValidChar] at hv
+    simp only [Nat.IsValidChar] at hv
     simp only [Bool.or_eq_true, decide_eq_true_eq]; omega
   have hdrop : (hx ++ t).drop 4 = t := by
     rw [List.drop_append_of_le_length (by rw [h.length]; exact Nat.le_refl _)]; simp [h.length]

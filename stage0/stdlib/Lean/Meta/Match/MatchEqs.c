@@ -184,7 +184,7 @@ lean_object* l___private_Lean_Meta_Basic_0__Lean_Meta_withLocalContextImp(lean_o
 lean_object* l_Lean_addDecl(lean_object*, uint8_t, lean_object*, lean_object*);
 lean_object* lean_string_length(lean_object*);
 uint8_t l_Lean_Meta_isEqnReservedNameSuffix(lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 uint8_t l_Lean_Meta_isMatcherCore(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Match_Extension_getMatcherInfo_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Match_MatcherInfo_getNumDiscrEqs(lean_object*);
@@ -40780,8 +40780,7 @@ lean_object* v_val_12145_; lean_object* v___x_12146_;
 v_val_12145_ = lean_ctor_get(v___x_12143_, 0);
 lean_inc(v_val_12145_);
 lean_dec_ref_known(v___x_12143_, 1);
-v___x_12146_ = l_String_Slice_toNat_x3f(v_val_12145_);
-lean_dec(v_val_12145_);
+v___x_12146_ = lean_string_slice_to_nat(v_val_12145_);
 if (lean_obj_tag(v___x_12146_) == 0)
 {
 lean_object* v___x_12147_; 

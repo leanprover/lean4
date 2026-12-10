@@ -162,7 +162,7 @@ uint8_t l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(lean_object*, le
 double lean_float_of_nat(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_realizeConst(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x21(lean_object*);
+lean_object* l_String_Slice_toNatImpl_x21(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 uint8_t l_Lean_Environment_containsOnBranch(lean_object*, lean_object*);
 lean_object* l_Lean_executeReservedNameAction(lean_object*, lean_object*, lean_object*);
@@ -12134,8 +12134,7 @@ v___x_4761_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_4761_, 0, v_str_4681_);
 lean_ctor_set(v___x_4761_, 1, v___x_4760_);
 lean_ctor_set(v___x_4761_, 2, v___x_4758_);
-v___x_4762_ = l_String_Slice_toNat_x21(v___x_4761_);
-lean_dec_ref_known(v___x_4761_, 3);
+v___x_4762_ = l_String_Slice_toNatImpl_x21(v___x_4761_);
 v___x_4763_ = 0;
 v___x_4772_ = 1;
 v___x_4773_ = 0;

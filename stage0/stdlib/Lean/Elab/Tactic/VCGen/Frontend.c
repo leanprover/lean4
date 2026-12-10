@@ -99,7 +99,7 @@ lean_object* l_Lean_TSyntax_getId(lean_object*);
 lean_object* lean_string_utf8_byte_size(lean_object*);
 uint8_t lean_string_memcmp(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_String_Slice_pos_x21(lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Lean_MessageLog_add(lean_object*, lean_object*);
 lean_object* l___private_Lean_Log_0__Lean_MessageData_appendDescriptionWidgetIfNamed(lean_object*);
 lean_object* l_Lean_FileMap_toPosition(lean_object*, lean_object*);
@@ -10377,8 +10377,7 @@ lean_object* v_val_3257_; lean_object* v___x_3258_;
 v_val_3257_ = lean_ctor_get(v___x_3256_, 0);
 lean_inc(v_val_3257_);
 lean_dec_ref_known(v___x_3256_, 1);
-v___x_3258_ = l_String_Slice_toNat_x3f(v_val_3257_);
-lean_dec(v_val_3257_);
+v___x_3258_ = lean_string_slice_to_nat(v_val_3257_);
 if (lean_obj_tag(v___x_3258_) == 1)
 {
 lean_object* v_val_3259_; 

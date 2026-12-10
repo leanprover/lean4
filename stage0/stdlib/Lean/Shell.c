@@ -79,7 +79,7 @@ lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* lean_load_dynlib(lean_object*);
 lean_object* lean_load_plugin(lean_object*, lean_object*);
 lean_object* lean_register_option(lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 uint32_t lean_uint32_of_nat(lean_object*);
 extern lean_object* l_Lean_Compiler_compiler_postponeCompile;
@@ -6416,8 +6416,7 @@ v___x_2060_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_2060_, 0, v_a_2054_);
 lean_ctor_set(v___x_2060_, 1, v___x_2058_);
 lean_ctor_set(v___x_2060_, 2, v___x_2059_);
-v___x_2061_ = l_String_Slice_toNat_x3f(v___x_2060_);
-lean_dec_ref_known(v___x_2060_, 3);
+v___x_2061_ = lean_string_slice_to_nat(v___x_2060_);
 if (lean_obj_tag(v___x_2061_) == 1)
 {
 lean_object* v_val_2062_; lean_object* v___x_2063_; uint8_t v___x_2064_; 
@@ -6635,8 +6634,7 @@ v___x_2122_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_2122_, 0, v_a_2116_);
 lean_ctor_set(v___x_2122_, 1, v___x_2120_);
 lean_ctor_set(v___x_2122_, 2, v___x_2121_);
-v___x_2123_ = l_String_Slice_toNat_x3f(v___x_2122_);
-lean_dec_ref_known(v___x_2122_, 3);
+v___x_2123_ = lean_string_slice_to_nat(v___x_2122_);
 if (lean_obj_tag(v___x_2123_) == 1)
 {
 lean_object* v_val_2124_; lean_object* v_leanOpts_2125_; lean_object* v_forwardedArgs_2126_; uint8_t v_component_2127_; uint8_t v_printPrefix_2128_; uint8_t v_printLibDir_2129_; uint8_t v_useStdin_2130_; uint8_t v_onlyDeps_2131_; uint8_t v_onlySrcDeps_2132_; uint8_t v_depsJson_2133_; lean_object* v_opts_2134_; uint32_t v_trustLevel_2135_; uint32_t v_numThreads_2136_; lean_object* v_rootDir_x3f_2137_; lean_object* v_setupFileName_x3f_2138_; lean_object* v_oleanFileName_x3f_2139_; lean_object* v_ileanFileName_x3f_2140_; lean_object* v_cFileName_x3f_2141_; lean_object* v_bcFileName_x3f_2142_; uint8_t v_jsonOutput_2143_; lean_object* v_errorOnKinds_2144_; uint8_t v_printStats_2145_; uint8_t v_run_2146_; lean_object* v_incrSaveFileName_x3f_2147_; lean_object* v_incrLoadFileName_x3f_2148_; lean_object* v_incrHeaderSaveFileName_x3f_2149_; lean_object* v___x_2151_; uint8_t v_isShared_2152_; uint8_t v_isSharedCheck_2164_; 
@@ -6837,8 +6835,7 @@ v___x_2182_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_2182_, 0, v_a_2176_);
 lean_ctor_set(v___x_2182_, 1, v___x_2180_);
 lean_ctor_set(v___x_2182_, 2, v___x_2181_);
-v___x_2183_ = l_String_Slice_toNat_x3f(v___x_2182_);
-lean_dec_ref_known(v___x_2182_, 3);
+v___x_2183_ = lean_string_slice_to_nat(v___x_2182_);
 if (lean_obj_tag(v___x_2183_) == 1)
 {
 lean_object* v_val_2184_; lean_object* v_leanOpts_2185_; lean_object* v_forwardedArgs_2186_; uint8_t v_component_2187_; uint8_t v_printPrefix_2188_; uint8_t v_printLibDir_2189_; uint8_t v_useStdin_2190_; uint8_t v_onlyDeps_2191_; uint8_t v_onlySrcDeps_2192_; uint8_t v_depsJson_2193_; lean_object* v_opts_2194_; uint32_t v_trustLevel_2195_; uint32_t v_numThreads_2196_; lean_object* v_rootDir_x3f_2197_; lean_object* v_setupFileName_x3f_2198_; lean_object* v_oleanFileName_x3f_2199_; lean_object* v_ileanFileName_x3f_2200_; lean_object* v_cFileName_x3f_2201_; lean_object* v_bcFileName_x3f_2202_; uint8_t v_jsonOutput_2203_; lean_object* v_errorOnKinds_2204_; uint8_t v_printStats_2205_; uint8_t v_run_2206_; lean_object* v_incrSaveFileName_x3f_2207_; lean_object* v_incrLoadFileName_x3f_2208_; lean_object* v_incrHeaderSaveFileName_x3f_2209_; lean_object* v___x_2211_; uint8_t v_isShared_2212_; uint8_t v_isSharedCheck_2224_; 
@@ -7766,8 +7763,7 @@ v___x_2458_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_2458_, 0, v_a_2452_);
 lean_ctor_set(v___x_2458_, 1, v___x_2456_);
 lean_ctor_set(v___x_2458_, 2, v___x_2457_);
-v___x_2459_ = l_String_Slice_toNat_x3f(v___x_2458_);
-lean_dec_ref_known(v___x_2458_, 3);
+v___x_2459_ = lean_string_slice_to_nat(v___x_2458_);
 if (lean_obj_tag(v___x_2459_) == 1)
 {
 lean_object* v_val_2460_; lean_object* v___x_2461_; lean_object* v___x_2462_; lean_object* v___x_2463_; lean_object* v___x_2464_; lean_object* v___x_2465_; lean_object* v___x_2466_; lean_object* v___x_2467_; uint8_t v___x_2468_; 
@@ -8699,8 +8695,7 @@ v___x_2710_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_2710_, 0, v_a_2704_);
 lean_ctor_set(v___x_2710_, 1, v___x_2708_);
 lean_ctor_set(v___x_2710_, 2, v___x_2709_);
-v___x_2711_ = l_String_Slice_toNat_x3f(v___x_2710_);
-lean_dec_ref_known(v___x_2710_, 3);
+v___x_2711_ = lean_string_slice_to_nat(v___x_2710_);
 if (lean_obj_tag(v___x_2711_) == 1)
 {
 lean_object* v_val_2712_; lean_object* v___x_2713_; uint8_t v___x_2714_; 

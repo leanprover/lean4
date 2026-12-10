@@ -138,7 +138,7 @@ lean_object* lean_uint32_to_nat(uint32_t);
 extern uint8_t l_System_Platform_isEmscripten;
 lean_object* lean_io_getenv(lean_object*);
 lean_object* l_String_Slice_trimAscii(lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Std_Mutex_new___redArg(lean_object*);
 lean_object* l_Std_CloseableChannel_new___redArg(lean_object*);
 lean_object* l_Repr_addAppParen(lean_object*, lean_object*);
@@ -11040,8 +11040,7 @@ lean_ctor_set(v___x_3375_, 0, v_val_3372_);
 lean_ctor_set(v___x_3375_, 1, v___x_3373_);
 lean_ctor_set(v___x_3375_, 2, v___x_3374_);
 v___x_3376_ = l_String_Slice_trimAscii(v___x_3375_);
-v___x_3377_ = l_String_Slice_toNat_x3f(v___x_3376_);
-lean_dec_ref(v___x_3376_);
+v___x_3377_ = lean_string_slice_to_nat(v___x_3376_);
 if (lean_obj_tag(v___x_3377_) == 0)
 {
 return v___x_3373_;

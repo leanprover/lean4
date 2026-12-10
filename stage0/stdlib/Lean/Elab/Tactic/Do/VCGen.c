@@ -114,7 +114,7 @@ lean_object* lean_string_utf8_byte_size(lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 uint8_t lean_string_memcmp(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_String_Slice_pos_x21(lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Lean_Elab_Tactic_Do_getSplitInfo_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Core_mkFreshUserName(lean_object*, lean_object*, lean_object*);
 lean_object* l_List_foldl___at___00Array_appendList_spec__0___redArg(lean_object*, lean_object*);
@@ -47539,8 +47539,7 @@ lean_object* v_val_17592_; lean_object* v___x_17593_;
 v_val_17592_ = lean_ctor_get(v___x_17591_, 0);
 lean_inc(v_val_17592_);
 lean_dec_ref_known(v___x_17591_, 1);
-v___x_17593_ = l_String_Slice_toNat_x3f(v_val_17592_);
-lean_dec(v_val_17592_);
+v___x_17593_ = lean_string_slice_to_nat(v_val_17592_);
 if (lean_obj_tag(v___x_17593_) == 0)
 {
 lean_dec(v___x_17492_);

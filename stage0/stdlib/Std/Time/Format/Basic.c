@@ -54,7 +54,7 @@ uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 size_t lean_usize_of_nat(lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 lean_object* lean_array_uget_borrowed(lean_object*, size_t);
-lean_object* l_String_Slice_toNat_x21(lean_object*);
+lean_object* l_String_Slice_toNatImpl_x21(lean_object*);
 lean_object* lean_string_length(lean_object*);
 lean_object* l_Nat_reprFast(lean_object*);
 uint8_t l_Std_Time_Weekday_ofOrdinal(lean_object*);
@@ -9095,8 +9095,7 @@ v___x_2247_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_2247_, 0, v___x_2244_);
 lean_ctor_set(v___x_2247_, 1, v___x_2245_);
 lean_ctor_set(v___x_2247_, 2, v___x_2246_);
-v___x_2248_ = l_String_Slice_toNat_x21(v___x_2247_);
-lean_dec_ref_known(v___x_2247_, 3);
+v___x_2248_ = l_String_Slice_toNatImpl_x21(v___x_2247_);
 if (v_isShared_2243_ == 0)
 {
 lean_ctor_set(v___x_2242_, 1, v___x_2248_);
@@ -9770,8 +9769,7 @@ v___x_2429_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_2429_, 0, v___x_2426_);
 lean_ctor_set(v___x_2429_, 1, v___x_2427_);
 lean_ctor_set(v___x_2429_, 2, v___x_2428_);
-v___x_2430_ = l_String_Slice_toNat_x21(v___x_2429_);
-lean_dec_ref_known(v___x_2429_, 3);
+v___x_2430_ = l_String_Slice_toNatImpl_x21(v___x_2429_);
 if (v_isShared_2424_ == 0)
 {
 lean_ctor_set(v___x_2423_, 1, v___x_2430_);

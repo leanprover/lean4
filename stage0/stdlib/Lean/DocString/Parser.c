@@ -161,7 +161,7 @@ lean_object* lean_string_length(lean_object*);
 lean_object* l_Lean_Parser_optionalFn(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_getArg(lean_object*, lean_object*);
 lean_object* l_Lean_Parser_sepBy1Fn(uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Lean_Parser_orelseInfo(lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
 lean_object* l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(lean_object*, lean_object*);
@@ -19689,8 +19689,7 @@ v___x_6672_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_6672_, 0, v_digits_6669_);
 lean_ctor_set(v___x_6672_, 1, v___x_6670_);
 lean_ctor_set(v___x_6672_, 2, v___x_6671_);
-v___x_6673_ = l_String_Slice_toNat_x3f(v___x_6672_);
-lean_dec_ref_known(v___x_6672_, 3);
+v___x_6673_ = lean_string_slice_to_nat(v___x_6672_);
 if (lean_obj_tag(v___x_6673_) == 0)
 {
 lean_object* v___x_6674_; lean_object* v___x_6675_; lean_object* v___x_6676_; lean_object* v___x_6677_; lean_object* v___x_6678_; lean_object* v_stxStack_6679_; lean_object* v_lhsPrec_6680_; lean_object* v_cache_6681_; lean_object* v_errorMsg_6682_; lean_object* v_recoveredErrors_6683_; lean_object* v___x_6685_; uint8_t v_isShared_6686_; uint8_t v_isSharedCheck_6690_; 

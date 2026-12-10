@@ -37,7 +37,7 @@ lean_object* l_Lake_OutStream_logEntry(lean_object*, lean_object*, uint8_t, uint
 lean_object* l_Lake_Manifest_loadEntries(lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
 lean_object* l_Lake_LogLevel_ofString_x3f(lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Lake_CacheToolchain_length(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* l_Lake_CacheToolchain_ofString(lean_object*);
@@ -19061,8 +19061,7 @@ v___x_5569_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_5569_, 0, v_fst_5562_);
 lean_ctor_set(v___x_5569_, 1, v___x_5567_);
 lean_ctor_set(v___x_5569_, 2, v___x_5568_);
-v___x_5570_ = l_String_Slice_toNat_x3f(v___x_5569_);
-lean_dec_ref_known(v___x_5569_, 3);
+v___x_5570_ = lean_string_slice_to_nat(v___x_5569_);
 if (lean_obj_tag(v___x_5570_) == 1)
 {
 lean_object* v_val_5571_; lean_object* v_args_5572_; lean_object* v_rootDir_5573_; lean_object* v_configFile_5574_; lean_object* v_elanInstall_x3f_5575_; lean_object* v_leanInstall_x3f_5576_; lean_object* v_lakeInstall_x3f_5577_; lean_object* v_configOpts_5578_; lean_object* v_packageOverrides_5579_; lean_object* v_subArgs_5580_; uint8_t v_wantsHelp_5581_; uint8_t v_verbosity_5582_; uint8_t v_updateDeps_5583_; uint8_t v_updateToolchain_5584_; uint8_t v_reconfigure_5585_; uint8_t v_oldMode_5586_; uint8_t v_trustHash_5587_; uint8_t v_allowEmpty_5588_; uint8_t v_noBuild_5589_; uint8_t v_failFast_5590_; lean_object* v_noCache_5591_; uint8_t v_failLv_5592_; lean_object* v_outLv_x3f_5593_; uint8_t v_ansiMode_5594_; uint8_t v_outFormat_5595_; uint8_t v_offline_5596_; lean_object* v_outputsFile_x3f_5597_; lean_object* v_overwrite_x3f_5598_; uint8_t v_forceDownload_5599_; uint8_t v_mappingsOnly_5600_; lean_object* v_service_x3f_5601_; lean_object* v_package_x3f_5602_; lean_object* v_scope_x3f_5603_; lean_object* v_platform_x3f_5604_; lean_object* v_toolchain_x3f_5605_; lean_object* v_rev_x3f_5606_; lean_object* v_shake_5607_; lean_object* v_comparatorConfig_x3f_5608_; lean_object* v_checkFromExport_x3f_5609_; lean_object* v_challengeFromExport_x3f_5610_; lean_object* v_solutionFromExport_x3f_5611_; uint8_t v_paranoid_5612_; uint8_t v_inadvisablyNoSandbox_5613_; lean_object* v_builtinLint_5614_; uint8_t v_runBuiltinLint_5615_; uint8_t v_builtinOnly_5616_; uint8_t v_samplyRaw_5617_; uint8_t v_samplyNoServe_5618_; lean_object* v___x_5620_; uint8_t v_isShared_5621_; uint8_t v_isSharedCheck_5638_; 

@@ -152,7 +152,7 @@ lean_object* l_Lean_Name_replacePrefix(lean_object*, lean_object*, lean_object*)
 lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* l_Std_DTreeMap_Internal_Impl_insert___at___00Lean_NameMap_insert_spec__0___redArg(lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Name_isPrefixOf(lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(lean_object*, uint8_t);
 uint8_t lean_name_eq(lean_object*, lean_object*);
 lean_object* l_Lean_Elab_Command_mkState(lean_object*, lean_object*, lean_object*);
@@ -1209,8 +1209,7 @@ v___x_253_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_253_, 0, v_val_231_);
 lean_ctor_set(v___x_253_, 1, v___x_251_);
 lean_ctor_set(v___x_253_, 2, v___x_252_);
-v___x_254_ = l_String_Slice_toNat_x3f(v___x_253_);
-lean_dec_ref_known(v___x_253_, 3);
+v___x_254_ = lean_string_slice_to_nat(v___x_253_);
 if (lean_obj_tag(v___x_254_) == 1)
 {
 lean_object* v_val_255_; lean_object* v___x_257_; uint8_t v_isShared_258_; uint8_t v_isSharedCheck_263_; 

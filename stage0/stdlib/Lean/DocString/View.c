@@ -66,7 +66,7 @@ lean_object* lean_nat_add(lean_object*, lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_string_utf8_extract_fast(lean_object*, lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Lean_Syntax_setInfo(lean_object*, lean_object*);
 uint8_t l_Lean_Syntax_isNone(lean_object*);
 lean_object* l_Lean_TSyntax_getVersoImageAlt(lean_object*);
@@ -5054,8 +5054,7 @@ v___x_1733_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_1733_, 0, v___x_1731_);
 lean_ctor_set(v___x_1733_, 1, v___x_1726_);
 lean_ctor_set(v___x_1733_, 2, v___x_1732_);
-v___x_1734_ = l_String_Slice_toNat_x3f(v___x_1733_);
-lean_dec_ref_known(v___x_1733_, 3);
+v___x_1734_ = lean_string_slice_to_nat(v___x_1733_);
 return v___x_1734_;
 }
 }

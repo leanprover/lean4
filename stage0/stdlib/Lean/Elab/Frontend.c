@@ -74,7 +74,7 @@ lean_object* lean_io_error_to_string(lean_object*);
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
 lean_object* lean_io_getenv(lean_object*);
 lean_object* lean_string_utf8_byte_size(lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 lean_object* lean_array_fset(lean_object*, lean_object*, lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
@@ -5172,8 +5172,7 @@ v___x_1625_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_1625_, 0, v_val_1622_);
 lean_ctor_set(v___x_1625_, 1, v___x_1623_);
 lean_ctor_set(v___x_1625_, 2, v___x_1624_);
-v___x_1626_ = l_String_Slice_toNat_x3f(v___x_1625_);
-lean_dec_ref_known(v___x_1625_, 3);
+v___x_1626_ = lean_string_slice_to_nat(v___x_1625_);
 if (lean_obj_tag(v___x_1626_) == 0)
 {
 v___y_1614_ = v___x_1621_;

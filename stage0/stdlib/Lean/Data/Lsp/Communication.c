@@ -52,7 +52,7 @@ lean_object* lean_mk_io_user_error(lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* lean_string_push(lean_object*, uint32_t);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 lean_object* l_Lean_IO_FS_Stream_readResponseAs___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Json_toStructured_x3f___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_IO_FS_Stream_readNotificationAs___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
@@ -1643,8 +1643,7 @@ v___x_390_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_390_, 0, v_val_387_);
 lean_ctor_set(v___x_390_, 1, v___x_388_);
 lean_ctor_set(v___x_390_, 2, v___x_389_);
-v___x_391_ = l_String_Slice_toNat_x3f(v___x_390_);
-lean_dec_ref_known(v___x_390_, 3);
+v___x_391_ = lean_string_slice_to_nat(v___x_390_);
 if (lean_obj_tag(v___x_391_) == 0)
 {
 lean_object* v___x_392_; lean_object* v___x_393_; lean_object* v___x_394_; lean_object* v___x_395_; lean_object* v___x_396_; lean_object* v___x_398_; 

@@ -4363,7 +4363,6 @@ lean_dec(v_b_202_);
 lean_dec(v_startPos_163_);
 lean_dec_ref(v_str_162_);
 v___x_206_ = l_Lean_Syntax_decodeNatLitVal_x3f(v_digits_205_);
-lean_dec_ref(v_digits_205_);
 if (lean_obj_tag(v___x_206_) == 0)
 {
 lean_object* v___x_207_; lean_object* v___x_208_; 

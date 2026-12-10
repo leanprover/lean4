@@ -7,6 +7,7 @@ A `curl` that misreports its transfers, covering failures that no server
 response can produce. `BAD_CURL` selects the misreport, and the real `curl`
 at `REAL_CURL` performs whatever transfer still has to happen:
 
+* `crashOnce`: exit before reporting the first transfer, then delegate to real curl
 * `quiet`: report no transfer at all, and exit successfully
 * `exitcode`: report every transfer as failed, leaving each output file
   complete and correct
@@ -24,6 +25,14 @@ def runCurl (args : List String) : IO IO.Process.Output := do
 
 def main (args : List String) : IO UInt32 := do
   match ← IO.getEnv "BAD_CURL" with
+  | some "crashOnce" =>
+    unless ← (System.FilePath.mk "curl-crashed").pathExists do
+      IO.FS.writeFile "curl-crashed" ""
+      return 1
+    let out ← runCurl args
+    IO.print out.stdout
+    IO.eprint out.stderr
+    return out.exitCode
   | some "exitcode" =>
     let out ← runCurl args
     IO.print out.stdout

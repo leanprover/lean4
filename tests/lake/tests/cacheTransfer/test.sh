@@ -350,19 +350,6 @@ test_run build Test --no-build
 FLAKY_ART="$(ls -1 "$STORE_DIR/a0/test" | head -1)"
 test_cmd_eq 2 grep -c "GET /flaky/a0/test/$FLAKY_ART" "$SERVER_LOG"
 
-# Verify a build retries an artifact download that it starts on demand,
-# so that a transient failure does not make it build the module
-# (a fresh scope, so that the mock drops the first request for each artifact)
-test_run cache put outputs.jsonl --scope=lazy
-test_cmd rm -rf .lake/build "$CACHE_DIR"
-: > "$SERVER_LOG"
-test_run cache get --scope=lazy --service=flaky --mappings-only
-test_artifacts 0
-test_out 'retrying download of artifact' -v build Test --no-build
-test_artifacts "$NUM_REPLAY_ARTS"
-FLAKY_ART="$(ls -1 "$CACHE_DIR/artifacts" | head -1)"
-test_cmd_eq 2 grep -c "GET /flaky/a0/lazy/${FLAKY_ART%.*}.art" "$SERVER_LOG"
-
 # Verify a download that arrives corrupted once is retried
 # (a hash mismatch that `curl` itself cannot detect).
 # The detail of the recovered failure is logged as a warning.
@@ -416,6 +403,7 @@ test_run build Test --no-build
 # which no server response can produce.
 # Lake runs the `CURL` command, if set, which is the only way to reach the mock
 # on Windows, where `PATH` cannot shadow the system `curl`.
+test_cmd rm -rf .lake/build "$CACHE_DIR"
 test_run build curl
 CURL_MOCK="$($LAKE query curl:exe)"
 CURL_REAL="$(type -P curl)"
@@ -438,6 +426,23 @@ test_cmd rm -rf "$CACHE_DIR"
 CURL="$CURL_MOCK" BAD_CURL=nofile REAL_CURL="$CURL_REAL" BAD_CURL_DIR="$CACHE_DIR/artifacts" \
   test_err 'failed to download some artifacts' cache get outputs.jsonl --scope=test --service=ok
 test_artifacts 0
+
+# A missing on-demand artifact fails on its first request.
+test_run cache add outputs.jsonl --scope=missing --service=ok
+: > "$SERVER_LOG"
+test_err '404' -v build +Test.Basic --no-build
+test_cmd_eq 1 grep -c '^GET /ok/a0/missing/.* -> 404$' "$SERVER_LOG"
+
+# A downloader can exit before it reports the transfer. The build retries it.
+test_cmd rm -rf "$CACHE_DIR"
+test_run cache get --scope=test --service=ok --mappings-only
+: > "$SERVER_LOG"
+CURL="$CURL_MOCK" BAD_CURL=crashOnce REAL_CURL="$CURL_REAL" \
+  test_out 'retrying download of artifact' -v --wfail build Test --no-build
+test_artifacts "$NUM_REPLAY_ARTS"
+for art in "$STORE_DIR"/a0/test/*.art; do
+  test_cmd_eq 1 grep -Fc "GET /ok/a0/test/${art##*/} " "$SERVER_LOG"
+done
 
 # Verify an error response is reported along with its body
 test_cmd rm -rf .lake/build "$CACHE_DIR"

@@ -1117,24 +1117,10 @@ private def levelMVarToParamAtInductives
 
 end LevelInference
 
-/--
-Heuristic: users don't tend to want types that are universe polymorphic across both `Prop` and `Type _`.
-This can be disabled by setting the option `bootstrap.inductiveCheckResultingUniverse` to false.
--/
-private def checkResultingUniversePolymorphism (views : Array InductiveView) (u : Level) (_numParams : Nat) (_indTypes : List InductiveType) : TermElabM Unit := do
-  unless u.isZero || u.isNeverZero do
-    if bootstrap.inductiveCheckResultingUniverse.get (← getOptions) then
-      -- TODO: heuristic for allowing `Sort` polymorphism?
-      views[0]!.withTypeRef do
-        throwError m!"\
-          Invalid universe polymorphic resulting type: The resulting universe is not `Prop`, but it may be `Prop` for some parameter values:{indentD (mkSort u)}"
-          ++ .hint' m!"A possible solution is to use levels of the form `max 1 _` or `_ + 1` to ensure the universe is of the form `Type _`"
-
 /-- Checks the universe constraints for each constructor. -/
 private def checkResultingUniverses (views : Array InductiveView) (elabs' : Array InductiveElabStep2)
     (numParams : Nat) (indTypes : List InductiveType) : TermElabM Unit := do
   let u := (← instantiateLevelMVars (← getResultingUniverse indTypes)).normalize
-  checkResultingUniversePolymorphism views u numParams indTypes
   unless u.isZero do
     for h : i in *...indTypes.length do
       let indType := indTypes[i]

@@ -220,8 +220,7 @@ def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : Sim
     let val  ← thm.getValue
     let type ← inferType val
     let (xs, bis, type) ← forallMetaTelescopeReducing type
-    let type ← whnf (← instantiateMVars type)
-    let lhs := type.appFn!.appArg!
+    let some (_, lhs, _) := type.eq? | return none
     let lhsArgs := lhs.getAppArgs
     unless lhsArgs.size == info.arity do
       return none

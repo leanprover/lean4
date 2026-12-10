@@ -188,15 +188,15 @@ LEAN_EXPORT lean_object* l_Lean_instHashableHtml_hash___boxed(lean_object*);
 static const lean_closure_object l_Lean_instHashableHtml___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_instHashableHtml_hash___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lean_instHashableHtml___closed__0 = (const lean_object*)&l_Lean_instHashableHtml___closed__0_value;
 LEAN_EXPORT const lean_object* l_Lean_instHashableHtml = (const lean_object*)&l_Lean_instHashableHtml___closed__0_value;
-static const lean_string_object l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
-static const lean_object* l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148_ = (const lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value;
-static const lean_string_object l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Html"};
-static const lean_object* l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148_ = (const lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value;
-static const lean_ctor_object l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
-static const lean_ctor_object l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
-static const lean_object* l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148_ = (const lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value;
-LEAN_EXPORT const lean_object* l_Lean_instImpl_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148_ = (const lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value;
-LEAN_EXPORT const lean_object* l_Lean_instTypeNameHtml = (const lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value;
+static const lean_string_object l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
+static const lean_object* l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122_ = (const lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value;
+static const lean_string_object l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Html"};
+static const lean_object* l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122_ = (const lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value;
+static const lean_ctor_object l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
+static const lean_ctor_object l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
+static const lean_object* l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122_ = (const lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value;
+LEAN_EXPORT const lean_object* l_Lean_instImpl_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122_ = (const lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value;
+LEAN_EXPORT const lean_object* l_Lean_instTypeNameHtml = (const lean_object*)&l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value;
 static const lean_string_object l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_instToExprHtml_toExpr_spec__0___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "String"};
 static const lean_object* l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_instToExprHtml_toExpr_spec__0___closed__0 = (const lean_object*)&l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_instToExprHtml_toExpr_spec__0___closed__0_value;
 static const lean_ctor_object l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_instToExprHtml_toExpr_spec__0___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_instToExprHtml_toExpr_spec__0___closed__0_value),LEAN_SCALAR_PTR_LITERAL(6, 130, 56, 8, 41, 104, 134, 43)}};
@@ -220,8 +220,8 @@ LEAN_EXPORT lean_object* l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___0
 LEAN_EXPORT lean_object* l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_instToExprHtml_toExpr_spec__0___boxed(lean_object*, lean_object*, lean_object*);
 static const lean_string_object l_Lean_instToExprHtml_toExpr___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 8, .m_capacity = 8, .m_length = 7, .m_data = "element"};
 static const lean_object* l_Lean_instToExprHtml_toExpr___closed__0 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__0_value;
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__1_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__1_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__1_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__1_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__1_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__1_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
 static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__1_value_aux_1),((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__0_value),LEAN_SCALAR_PTR_LITERAL(111, 132, 38, 126, 255, 196, 59, 29)}};
 static const lean_object* l_Lean_instToExprHtml_toExpr___closed__1 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__1_value;
 static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__2_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -261,28 +261,28 @@ static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__17_once = LEAN_ON
 static lean_object* l_Lean_instToExprHtml_toExpr___closed__17;
 static const lean_string_object l_Lean_instToExprHtml_toExpr___closed__18_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "text"};
 static const lean_object* l_Lean_instToExprHtml_toExpr___closed__18 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__18_value;
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__19_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__19_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__19_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__19_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__19_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__19_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
 static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__19_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__19_value_aux_1),((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__18_value),LEAN_SCALAR_PTR_LITERAL(238, 210, 74, 251, 7, 54, 231, 214)}};
 static const lean_object* l_Lean_instToExprHtml_toExpr___closed__19 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__19_value;
 static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__20_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_instToExprHtml_toExpr___closed__20;
 static const lean_string_object l_Lean_instToExprHtml_toExpr___closed__21_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "raw"};
 static const lean_object* l_Lean_instToExprHtml_toExpr___closed__21 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__21_value;
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__22_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__22_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__22_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__22_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__22_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__22_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
 static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__22_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__22_value_aux_1),((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__21_value),LEAN_SCALAR_PTR_LITERAL(180, 158, 139, 217, 84, 192, 171, 23)}};
 static const lean_object* l_Lean_instToExprHtml_toExpr___closed__22 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__22_value;
 static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__23_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_instToExprHtml_toExpr___closed__23;
-static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__24_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_instToExprHtml_toExpr___closed__24;
-static const lean_string_object l_Lean_instToExprHtml_toExpr___closed__25_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "seq"};
+static const lean_string_object l_Lean_instToExprHtml_toExpr___closed__24_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "seq"};
+static const lean_object* l_Lean_instToExprHtml_toExpr___closed__24 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__24_value;
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__25_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__25_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__25_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
+static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__25_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__25_value_aux_1),((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__24_value),LEAN_SCALAR_PTR_LITERAL(187, 159, 6, 14, 33, 55, 218, 203)}};
 static const lean_object* l_Lean_instToExprHtml_toExpr___closed__25 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__25_value;
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__26_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_instImpl___closed__0_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__26_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__26_value_aux_0),((lean_object*)&l_Lean_instImpl___closed__1_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148__value),LEAN_SCALAR_PTR_LITERAL(63, 204, 11, 254, 52, 252, 208, 28)}};
-static const lean_ctor_object l_Lean_instToExprHtml_toExpr___closed__26_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__26_value_aux_1),((lean_object*)&l_Lean_instToExprHtml_toExpr___closed__25_value),LEAN_SCALAR_PTR_LITERAL(187, 159, 6, 14, 33, 55, 218, 203)}};
-static const lean_object* l_Lean_instToExprHtml_toExpr___closed__26 = (const lean_object*)&l_Lean_instToExprHtml_toExpr___closed__26_value;
+static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__26_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lean_instToExprHtml_toExpr___closed__26;
 static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__27_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_instToExprHtml_toExpr___closed__27;
 static lean_once_cell_t l_Lean_instToExprHtml_toExpr___closed__28_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -1832,17 +1832,17 @@ v_r_497_ = lean_box_uint64(v_res_496_);
 return v_r_497_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_instHashableHtml_hash(lean_object* v_x_498_){
+LEAN_EXPORT uint64_t l_Lean_instHashableHtml_hash(lean_object* v_t_498_){
 _start:
 {
-switch(lean_obj_tag(v_x_498_))
+switch(lean_obj_tag(v_t_498_))
 {
 case 0:
 {
 lean_object* v_tag_499_; lean_object* v_attrs_500_; lean_object* v_children_501_; uint64_t v___x_502_; uint64_t v___x_503_; uint64_t v___x_504_; uint64_t v___y_506_; uint64_t v___x_510_; lean_object* v___x_511_; lean_object* v___x_512_; uint8_t v___x_513_; 
-v_tag_499_ = lean_ctor_get(v_x_498_, 0);
-v_attrs_500_ = lean_ctor_get(v_x_498_, 1);
-v_children_501_ = lean_ctor_get(v_x_498_, 2);
+v_tag_499_ = lean_ctor_get(v_t_498_, 0);
+v_attrs_500_ = lean_ctor_get(v_t_498_, 1);
+v_children_501_ = lean_ctor_get(v_t_498_, 2);
 v___x_502_ = 0ULL;
 v___x_503_ = lean_string_hash(v_tag_499_);
 v___x_504_ = lean_uint64_mix_hash(v___x_502_, v___x_503_);
@@ -1876,7 +1876,7 @@ return v___x_509_;
 case 1:
 {
 lean_object* v_a_517_; uint64_t v___x_518_; uint64_t v___x_519_; uint64_t v___x_520_; 
-v_a_517_ = lean_ctor_get(v_x_498_, 0);
+v_a_517_ = lean_ctor_get(v_t_498_, 0);
 v___x_518_ = 1ULL;
 v___x_519_ = lean_string_hash(v_a_517_);
 v___x_520_ = lean_uint64_mix_hash(v___x_518_, v___x_519_);
@@ -1885,7 +1885,7 @@ return v___x_520_;
 case 2:
 {
 lean_object* v_a_521_; uint64_t v___x_522_; uint64_t v___x_523_; uint64_t v___x_524_; 
-v_a_521_ = lean_ctor_get(v_x_498_, 0);
+v_a_521_ = lean_ctor_get(v_t_498_, 0);
 v___x_522_ = 2ULL;
 v___x_523_ = lean_string_hash(v_a_521_);
 v___x_524_ = lean_uint64_mix_hash(v___x_522_, v___x_523_);
@@ -1894,7 +1894,7 @@ return v___x_524_;
 default: 
 {
 lean_object* v_a_525_; lean_object* v___x_526_; lean_object* v___x_527_; uint8_t v___x_528_; 
-v_a_525_ = lean_ctor_get(v_x_498_, 0);
+v_a_525_ = lean_ctor_get(v_t_498_, 0);
 v___x_526_ = lean_unsigned_to_nat(0u);
 v___x_527_ = lean_array_get_size(v_a_525_);
 v___x_528_ = lean_nat_dec_lt(v___x_526_, v___x_527_);
@@ -1958,12 +1958,12 @@ v_r_555_ = lean_box_uint64(v_res_554_);
 return v_r_555_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_instHashableHtml_hash___boxed(lean_object* v_x_556_){
+LEAN_EXPORT lean_object* l_Lean_instHashableHtml_hash___boxed(lean_object* v_t_556_){
 _start:
 {
 uint64_t v_res_557_; lean_object* v_r_558_; 
-v_res_557_ = l_Lean_instHashableHtml_hash(v_x_556_);
-lean_dec_ref(v_x_556_);
+v_res_557_ = l_Lean_instHashableHtml_hash(v_t_556_);
+lean_dec_ref(v_t_556_);
 v_r_558_ = lean_box_uint64(v_res_557_);
 return v_r_558_;
 }
@@ -2131,31 +2131,31 @@ v___x_665_ = l_Lean_Expr_const___override(v___x_664_, v___x_663_);
 return v___x_665_;
 }
 }
-static lean_object* _init_l_Lean_instToExprHtml_toExpr___closed__24(void){
+static lean_object* _init_l_Lean_instToExprHtml_toExpr___closed__26(void){
 _start:
 {
-lean_object* v___x_666_; lean_object* v___x_667_; lean_object* v_type_668_; 
-v___x_666_ = lean_box(0);
-v___x_667_ = ((lean_object*)(l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_148_));
-v_type_668_ = l_Lean_Expr_const___override(v___x_667_, v___x_666_);
-return v_type_668_;
+lean_object* v___x_671_; lean_object* v___x_672_; lean_object* v___x_673_; 
+v___x_671_ = lean_box(0);
+v___x_672_ = ((lean_object*)(l_Lean_instToExprHtml_toExpr___closed__25));
+v___x_673_ = l_Lean_Expr_const___override(v___x_672_, v___x_671_);
+return v___x_673_;
 }
 }
 static lean_object* _init_l_Lean_instToExprHtml_toExpr___closed__27(void){
 _start:
 {
-lean_object* v___x_674_; lean_object* v___x_675_; lean_object* v___x_676_; 
+lean_object* v___x_674_; lean_object* v___x_675_; lean_object* v_type_676_; 
 v___x_674_ = lean_box(0);
-v___x_675_ = ((lean_object*)(l_Lean_instToExprHtml_toExpr___closed__26));
-v___x_676_ = l_Lean_Expr_const___override(v___x_675_, v___x_674_);
-return v___x_676_;
+v___x_675_ = ((lean_object*)(l_Lean_instImpl___closed__2_00___x40_Lean_Data_Html_Basic_2686543190____hygCtx___hyg_122_));
+v_type_676_ = l_Lean_Expr_const___override(v___x_675_, v___x_674_);
+return v_type_676_;
 }
 }
 static lean_object* _init_l_Lean_instToExprHtml_toExpr___closed__28(void){
 _start:
 {
 lean_object* v_type_677_; lean_object* v___x_678_; lean_object* v_nil_679_; 
-v_type_677_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__24, &l_Lean_instToExprHtml_toExpr___closed__24_once, _init_l_Lean_instToExprHtml_toExpr___closed__24);
+v_type_677_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__27, &l_Lean_instToExprHtml_toExpr___closed__27_once, _init_l_Lean_instToExprHtml_toExpr___closed__27);
 v___x_678_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__12, &l_Lean_instToExprHtml_toExpr___closed__12_once, _init_l_Lean_instToExprHtml_toExpr___closed__12);
 v_nil_679_ = l_Lean_Expr_app___override(v___x_678_, v_type_677_);
 return v_nil_679_;
@@ -2165,27 +2165,27 @@ static lean_object* _init_l_Lean_instToExprHtml_toExpr___closed__29(void){
 _start:
 {
 lean_object* v_type_680_; lean_object* v___x_681_; lean_object* v_cons_682_; 
-v_type_680_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__24, &l_Lean_instToExprHtml_toExpr___closed__24_once, _init_l_Lean_instToExprHtml_toExpr___closed__24);
+v_type_680_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__27, &l_Lean_instToExprHtml_toExpr___closed__27_once, _init_l_Lean_instToExprHtml_toExpr___closed__27);
 v___x_681_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__16, &l_Lean_instToExprHtml_toExpr___closed__16_once, _init_l_Lean_instToExprHtml_toExpr___closed__16);
 v_cons_682_ = l_Lean_Expr_app___override(v___x_681_, v_type_680_);
 return v_cons_682_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_instToExprHtml_toExpr(lean_object* v_x_683_){
+LEAN_EXPORT lean_object* l_Lean_instToExprHtml_toExpr(lean_object* v_t_683_){
 _start:
 {
-switch(lean_obj_tag(v_x_683_))
+switch(lean_obj_tag(v_t_683_))
 {
 case 0:
 {
 lean_object* v_tag_684_; lean_object* v_attrs_685_; lean_object* v_children_686_; lean_object* v___x_687_; lean_object* v___x_688_; lean_object* v___x_689_; lean_object* v_type_690_; lean_object* v___x_691_; lean_object* v_nil_692_; lean_object* v_cons_693_; lean_object* v___x_694_; lean_object* v___x_695_; lean_object* v___x_696_; lean_object* v___x_697_; lean_object* v___x_698_; lean_object* v___x_699_; 
-v_tag_684_ = lean_ctor_get(v_x_683_, 0);
+v_tag_684_ = lean_ctor_get(v_t_683_, 0);
 lean_inc_ref(v_tag_684_);
-v_attrs_685_ = lean_ctor_get(v_x_683_, 1);
+v_attrs_685_ = lean_ctor_get(v_t_683_, 1);
 lean_inc_ref(v_attrs_685_);
-v_children_686_ = lean_ctor_get(v_x_683_, 2);
+v_children_686_ = lean_ctor_get(v_t_683_, 2);
 lean_inc_ref(v_children_686_);
-lean_dec_ref_known(v_x_683_, 3);
+lean_dec_ref_known(v_t_683_, 3);
 v___x_687_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__2, &l_Lean_instToExprHtml_toExpr___closed__2_once, _init_l_Lean_instToExprHtml_toExpr___closed__2);
 v___x_688_ = l_Lean_mkStrLit(v_tag_684_);
 v___x_689_ = l_Lean_Expr_app___override(v___x_687_, v___x_688_);
@@ -2204,9 +2204,9 @@ return v___x_699_;
 case 1:
 {
 lean_object* v_a_700_; lean_object* v___x_701_; lean_object* v___x_702_; lean_object* v___x_703_; 
-v_a_700_ = lean_ctor_get(v_x_683_, 0);
+v_a_700_ = lean_ctor_get(v_t_683_, 0);
 lean_inc_ref(v_a_700_);
-lean_dec_ref_known(v_x_683_, 1);
+lean_dec_ref_known(v_t_683_, 1);
 v___x_701_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__20, &l_Lean_instToExprHtml_toExpr___closed__20_once, _init_l_Lean_instToExprHtml_toExpr___closed__20);
 v___x_702_ = l_Lean_mkStrLit(v_a_700_);
 v___x_703_ = l_Lean_Expr_app___override(v___x_701_, v___x_702_);
@@ -2215,9 +2215,9 @@ return v___x_703_;
 case 2:
 {
 lean_object* v_a_704_; lean_object* v___x_705_; lean_object* v___x_706_; lean_object* v___x_707_; 
-v_a_704_ = lean_ctor_get(v_x_683_, 0);
+v_a_704_ = lean_ctor_get(v_t_683_, 0);
 lean_inc_ref(v_a_704_);
-lean_dec_ref_known(v_x_683_, 1);
+lean_dec_ref_known(v_t_683_, 1);
 v___x_705_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__23, &l_Lean_instToExprHtml_toExpr___closed__23_once, _init_l_Lean_instToExprHtml_toExpr___closed__23);
 v___x_706_ = l_Lean_mkStrLit(v_a_704_);
 v___x_707_ = l_Lean_Expr_app___override(v___x_705_, v___x_706_);
@@ -2225,19 +2225,19 @@ return v___x_707_;
 }
 default: 
 {
-lean_object* v_a_708_; lean_object* v_type_709_; lean_object* v___x_710_; lean_object* v___x_711_; lean_object* v_nil_712_; lean_object* v_cons_713_; lean_object* v___x_714_; lean_object* v___x_715_; lean_object* v___x_716_; lean_object* v___x_717_; 
-v_a_708_ = lean_ctor_get(v_x_683_, 0);
+lean_object* v_a_708_; lean_object* v___x_709_; lean_object* v_type_710_; lean_object* v___x_711_; lean_object* v_nil_712_; lean_object* v_cons_713_; lean_object* v___x_714_; lean_object* v___x_715_; lean_object* v___x_716_; lean_object* v___x_717_; 
+v_a_708_ = lean_ctor_get(v_t_683_, 0);
 lean_inc_ref(v_a_708_);
-lean_dec_ref_known(v_x_683_, 1);
-v_type_709_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__24, &l_Lean_instToExprHtml_toExpr___closed__24_once, _init_l_Lean_instToExprHtml_toExpr___closed__24);
-v___x_710_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__27, &l_Lean_instToExprHtml_toExpr___closed__27_once, _init_l_Lean_instToExprHtml_toExpr___closed__27);
+lean_dec_ref_known(v_t_683_, 1);
+v___x_709_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__26, &l_Lean_instToExprHtml_toExpr___closed__26_once, _init_l_Lean_instToExprHtml_toExpr___closed__26);
+v_type_710_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__27, &l_Lean_instToExprHtml_toExpr___closed__27_once, _init_l_Lean_instToExprHtml_toExpr___closed__27);
 v___x_711_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__9, &l_Lean_instToExprHtml_toExpr___closed__9_once, _init_l_Lean_instToExprHtml_toExpr___closed__9);
 v_nil_712_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__28, &l_Lean_instToExprHtml_toExpr___closed__28_once, _init_l_Lean_instToExprHtml_toExpr___closed__28);
 v_cons_713_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__29, &l_Lean_instToExprHtml_toExpr___closed__29_once, _init_l_Lean_instToExprHtml_toExpr___closed__29);
 v___x_714_ = lean_array_to_list(v_a_708_);
 v___x_715_ = l___private_Lean_ToExpr_0__Lean_List_toExprAux___at___00Lean_instToExprHtml_toExpr_spec__1(v_nil_712_, v_cons_713_, v___x_714_);
-v___x_716_ = l_Lean_mkAppB(v___x_711_, v_type_709_, v___x_715_);
-v___x_717_ = l_Lean_Expr_app___override(v___x_710_, v___x_716_);
+v___x_716_ = l_Lean_mkAppB(v___x_711_, v_type_710_, v___x_715_);
+v___x_717_ = l_Lean_Expr_app___override(v___x_709_, v___x_716_);
 return v___x_717_;
 }
 }
@@ -2281,7 +2281,7 @@ static lean_object* _init_l_Lean_instToExprHtml___closed__1(void){
 _start:
 {
 lean_object* v___x_731_; lean_object* v___x_732_; lean_object* v___x_733_; 
-v___x_731_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__24, &l_Lean_instToExprHtml_toExpr___closed__24_once, _init_l_Lean_instToExprHtml_toExpr___closed__24);
+v___x_731_ = lean_obj_once(&l_Lean_instToExprHtml_toExpr___closed__27, &l_Lean_instToExprHtml_toExpr___closed__27_once, _init_l_Lean_instToExprHtml_toExpr___closed__27);
 v___x_732_ = ((lean_object*)(l_Lean_instToExprHtml___closed__0));
 v___x_733_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_733_, 0, v___x_732_);
@@ -4783,7 +4783,7 @@ lean_object* v_a_1542_; lean_object* v___x_1543_; lean_object* v___x_1544_; lean
 v_a_1542_ = lean_ctor_get(v_x_1511_, 0);
 lean_inc_ref(v_a_1542_);
 lean_dec_ref_known(v_x_1511_, 1);
-v___x_1543_ = ((lean_object*)(l_Lean_instToExprHtml_toExpr___closed__26));
+v___x_1543_ = ((lean_object*)(l_Lean_instToExprHtml_toExpr___closed__25));
 v___x_1544_ = l___private_Init_Meta_Defs_0__Lean_quoteArray___at___00Lean_Html_instQuoteMkStr1_q_spec__1(v_a_1542_);
 v___x_1545_ = lean_unsigned_to_nat(1u);
 v___x_1546_ = lean_mk_empty_array_with_capacity(v___x_1545_);

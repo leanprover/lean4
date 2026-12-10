@@ -2762,8 +2762,8 @@ return v___x_849_;
 default: 
 {
 uint8_t v___x_852_; lean_object* v___x_853_; lean_object* v___x_854_; 
-lean_dec_ref(v___x_804_);
 lean_dec_ref_known(v_e_760_, 2);
+lean_dec_ref(v___x_804_);
 v___x_852_ = 3;
 v___x_853_ = lean_box(v___x_852_);
 v___x_854_ = lean_alloc_ctor(0, 1, 0);

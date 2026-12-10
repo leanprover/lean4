@@ -5213,18 +5213,18 @@ v___jp_1698_:
 {
 lean_object* v_dummy_1705_; lean_object* v_nargs_1706_; lean_object* v___x_1707_; lean_object* v___x_1708_; lean_object* v___x_1709_; lean_object* v___x_1710_; lean_object* v___x_1711_; size_t v_sz_1712_; size_t v___x_1713_; lean_object* v___x_1714_; 
 v_dummy_1705_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_mkSimpCongrTheorem_spec__7___lam__0___closed__0, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_mkSimpCongrTheorem_spec__7___lam__0___closed__0_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_mkSimpCongrTheorem_spec__7___lam__0___closed__0);
-v_nargs_1706_ = l_Lean_Expr_getAppNumArgs(v___y_1700_);
+v_nargs_1706_ = l_Lean_Expr_getAppNumArgs(v___y_1699_);
 lean_inc(v_nargs_1706_);
 v___x_1707_ = lean_mk_array(v_nargs_1706_, v_dummy_1705_);
 v___x_1708_ = lean_unsigned_to_nat(1u);
 v___x_1709_ = lean_nat_sub(v_nargs_1706_, v___x_1708_);
 lean_dec(v_nargs_1706_);
-lean_inc_ref(v___y_1700_);
-v___x_1710_ = l___private_Lean_Expr_0__Lean_Expr_getAppArgsAux(v___y_1700_, v___x_1707_, v___x_1709_);
+lean_inc_ref(v___y_1699_);
+v___x_1710_ = l___private_Lean_Expr_0__Lean_Expr_getAppArgsAux(v___y_1699_, v___x_1707_, v___x_1709_);
 v___x_1711_ = lean_box(0);
 v_sz_1712_ = lean_array_size(v___x_1710_);
 v___x_1713_ = ((size_t)0ULL);
-v___x_1714_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_mkSimpCongrTheorem_spec__4(v_fst_1688_, v___y_1700_, v___x_1710_, v_sz_1712_, v___x_1713_, v___x_1711_, v___y_1701_, v___y_1702_, v___y_1703_, v___y_1704_);
+v___x_1714_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_mkSimpCongrTheorem_spec__4(v_fst_1688_, v___y_1699_, v___x_1710_, v_sz_1712_, v___x_1713_, v___x_1711_, v___y_1701_, v___y_1702_, v___y_1703_, v___y_1704_);
 lean_dec_ref(v___x_1710_);
 if (lean_obj_tag(v___x_1714_) == 0)
 {
@@ -5250,7 +5250,7 @@ v_resetjp_1715_:
 {
 lean_object* v___x_1718_; lean_object* v___x_1720_; 
 v___x_1718_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1718_, 0, v___y_1699_);
+lean_ctor_set(v___x_1718_, 0, v___y_1700_);
 if (v_isShared_1717_ == 0)
 {
 lean_ctor_set(v___x_1716_, 0, v___x_1718_);
@@ -5274,7 +5274,7 @@ return v___x_1720_;
 else
 {
 lean_object* v_a_1724_; lean_object* v___x_1726_; uint8_t v_isShared_1727_; uint8_t v_isSharedCheck_1731_; 
-lean_dec_ref(v___y_1699_);
+lean_dec_ref(v___y_1700_);
 v_a_1724_ = lean_ctor_get(v___x_1714_, 0);
 v_isSharedCheck_1731_ = !lean_is_exclusive(v___x_1714_);
 if (v_isSharedCheck_1731_ == 0)
@@ -5317,7 +5317,7 @@ return v___x_1729_;
 v___jp_1732_:
 {
 lean_object* v___x_1739_; uint8_t v___x_1740_; 
-v___x_1739_ = l_Lean_Expr_mvarId_x21(v___y_1733_);
+v___x_1739_ = l_Lean_Expr_mvarId_x21(v___y_1734_);
 v___x_1740_ = l_Std_DTreeMap_Internal_Impl_contains___at___00__private_Lean_Meta_Tactic_Simp_SimpCongrTheorems_0__Lean_Meta_mkSimpCongrTheorem_onlyMVarsAt_spec__0___redArg(v___x_1739_, v_fst_1689_);
 lean_dec(v_fst_1689_);
 lean_dec(v___x_1739_);
@@ -5349,8 +5349,8 @@ v___x_1748_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x2
 v___x_1749_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1749_, 0, v___x_1747_);
 lean_ctor_set(v___x_1749_, 1, v___x_1748_);
-lean_inc_ref(v___y_1734_);
-v___x_1750_ = l_Lean_indentExpr(v___y_1734_);
+lean_inc_ref(v___y_1733_);
+v___x_1750_ = l_Lean_indentExpr(v___y_1733_);
 v___x_1751_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1751_, 0, v___x_1749_);
 lean_ctor_set(v___x_1751_, 1, v___x_1750_);
@@ -5443,8 +5443,8 @@ v___x_1776_ = l_Lean_throwError___at___00Lean_Meta_mkSimpCongrTheorem_spec__3___
 if (lean_obj_tag(v___x_1776_) == 0)
 {
 lean_dec_ref_known(v___x_1776_, 1);
-v___y_1733_ = v___x_1763_;
-v___y_1734_ = v___y_1762_;
+v___y_1733_ = v___y_1762_;
+v___y_1734_ = v___x_1763_;
 v___y_1735_ = v___y_1693_;
 v___y_1736_ = v___y_1694_;
 v___y_1737_ = v___y_1695_;
@@ -5498,8 +5498,8 @@ return v___x_1782_;
 }
 else
 {
-v___y_1733_ = v___x_1763_;
-v___y_1734_ = v___y_1762_;
+v___y_1733_ = v___y_1762_;
+v___y_1734_ = v___x_1763_;
 v___y_1735_ = v___y_1693_;
 v___y_1736_ = v___y_1694_;
 v___y_1737_ = v___y_1695_;

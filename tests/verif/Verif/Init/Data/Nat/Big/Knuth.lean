@@ -5,13 +5,14 @@ import all Init.Data.ByteArray.Extra
 import all Init.Data.UInt.Log2
 import all Init.Data.Fin.Log2
 public import Init.Data.Nat.Big
+public import Verif.Init.Data.Nat.Big.Basic
 
 /-! Arithmetic facts behind Knuth's algorithm D, ported from the `mpn_model` proof. -/
 
 namespace Nat.Big
 
-public abbrev base : Nat := 4294967296
-public theorem base_eq : base = 4294967296 := rfl
+public abbrev base : Nat := 18446744073709551616
+public theorem base_eq : base = 18446744073709551616 := rfl
 
 namespace KnuthD
 
@@ -122,116 +123,106 @@ public theorem q_le_of_inv {q r vtop u2 : Nat} (hinv : u2 = q * vtop + r)
     simp only [base_eq] at *
     omega
 
-public theorem recheck_test_iff (dn2 nu : UInt32) (q r : UInt64)
-    (hq : q.toNat ≤ base + 1) (hr : r.toNat < base) :
-    ((q ≥ BASE || q * dn2.toUInt64 > (r <<< 32) + nu.toUInt64) = true)
-      = (base ≤ q.toNat ∨ base * r.toNat + nu.toNat < q.toNat * dn2.toNat) := by
-  have hd2 : dn2.toNat < base := dn2.toNat_lt_size
-  have hnu : nu.toNat < base := nu.toNat_lt_size
-  have hmul : (q * dn2.toUInt64).toNat = q.toNat * dn2.toNat := by
-    rw [UInt64.toNat_mul, UInt32.toNat_toUInt64]
-    refine Nat.mod_eq_of_lt ?_
-    calc q.toNat * dn2.toNat ≤ (base + 1) * (base - 1) := Nat.mul_le_mul hq (by omega)
-      _ < 2 ^ 64 := by simp only [base_eq]; omega
-  have hshl : ((r <<< 32) + nu.toUInt64).toNat = base * r.toNat + nu.toNat := by
-    have h1 : (r <<< 32).toNat = r.toNat * 4294967296 := by
-      rw [UInt64.toNat_shiftLeft, show (32 : UInt64).toNat % 64 = 32 from rfl, Nat.shiftLeft_eq]
-      simp only [base_eq] at hr
-      exact Nat.mod_eq_of_lt (by omega)
-    rw [UInt64.toNat_add, UInt32.toNat_toUInt64, h1]
-    simp only [base_eq] at hr hnu ⊢
+/-- The correction test of `recheck` in terms of the values of its digits. -/
+public theorem recheck_test_iff (dn2 nu q r : UInt64) (p : UInt64 × UInt64) (hp : p = mulAdd q dn2 0 0) :
+    ((q != 0 && (decide (r < p.2) || r == p.2 && decide (nu < p.1))) = true) ↔
+      base * r.toNat + nu.toNat < q.toNat * dn2.toNat := by
+  have h1 := toNat_mulAdd_fst q dn2 0 0
+  have h2 := toNat_mulAdd_snd q dn2 0 0
+  rw [← hp] at h1 h2
+  simp only [UInt64.toNat_zero, Nat.add_zero] at h1 h2
+  have hq0 : q.toNat = 0 → q.toNat * dn2.toNat = 0 := fun h => by rw [h, Nat.zero_mul]
+  have hP := Nat.div_add_mod (q.toNat * dn2.toNat) (2 ^ 64)
+  have hm := Nat.mod_lt (q.toNat * dn2.toNat) (show 0 < 2 ^ 64 by decide)
+  have := r.toNat_lt; have := nu.toNat_lt
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq,
+    UInt64.lt_iff_toNat_lt, ← UInt64.toNat_inj, h1, h2, UInt64.toNat_zero]
+  generalize q.toNat * dn2.toNat = P at *
+  simp only [base_eq]
+  have : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
+  constructor
+  · rintro ⟨hq, h | ⟨h, h'⟩⟩ <;> omega
+  · intro h
+    refine ⟨fun h0 => by have := hq0 h0; omega, ?_⟩
     omega
-  have hB : BASE.toNat = base := rfl
-  simp only [ge_iff_le, gt_iff_lt, UInt64.le_iff_toNat_le, UInt64.lt_iff_toNat_lt, hmul, hshl, hB,
-    Bool.or_eq_true, decide_eq_true_eq]
 
-public theorem toNat_pred64 {q : UInt64} (h : 0 < q.toNat) : (q - 1).toNat = q.toNat - 1 := by
+public theorem toNat_pred32 {q : UInt64} (h : 0 < q.toNat) : (q - 1).toNat = q.toNat - 1 := by
   rw [UInt64.toNat_sub_of_le _ _ (UInt64.le_iff_toNat_le.mpr (by simp; omega))]
   simp
 
-public theorem toNat_add_digit (r : UInt64) (d : UInt32) (hr : r.toNat < base) :
-    (r + d.toUInt64).toNat = r.toNat + d.toNat := by
-  have hd : d.toNat < base := d.toNat_lt_size
-  simp only [base_eq] at hr hd
-  rw [UInt64.toNat_add, UInt32.toNat_toUInt64]
-  exact Nat.mod_eq_of_lt (by omega)
+/-- `addc r d 0` as the sum `r + d`, with a zero carry exactly if the sum fits in a digit. -/
+public theorem addc_sum (r d : UInt64) :
+    (addc r d 0).1.toNat = (r.toNat + d.toNat) % base ∧ (addc r d 0).2.toNat = (r.toNat + d.toNat) / base := by
+  rw [toNat_addc_fst, toNat_addc_snd]; simp
 
-/--
-Step D3's postcondition: the trial digit fits in a single digit and is either exact or one too
-big, so the single add-back of step D6 suffices.
--/
-public theorem recheck_spec (dn1 dn2 nu : UInt32) (k vrest ulow u2 V U : Nat)
+public theorem recheck_spec (dn1 dn2 nu : UInt64) (k vrest ulow u2 V U : Nat)
     (hV : V = (dn1.toNat * base + dn2.toNat) * base ^ k + vrest)
     (hU : U = u2 * base ^ (k+1) + nu.toNat * base ^ k + ulow)
     (hnorm : base ≤ 2 * dn1.toNat)
     (hvrest : vrest < base ^ k) (hulow : ulow < base ^ k)
-    (hu2 : u2 ≤ dn1.toNat * base + (base - 1))
-    (hUV : U < V * base) (q r : UInt64)
-    (hinv : u2 = q.toNat * dn1.toNat + r.toNat) (hr : r.toNat < base) (hle : U / V ≤ q.toNat) :
-    (recheck q r dn1.toUInt64 dn2.toUInt64 nu.toUInt64).toNat < base ∧
-      U / V ≤ (recheck q r dn1.toUInt64 dn2.toUInt64 nu.toUInt64).toNat ∧
-      (recheck q r dn1.toUInt64 dn2.toUInt64 nu.toUInt64).toNat ≤ U / V + 1 := by
+    (q r : UInt64) (hinv : u2 = q.toNat * dn1.toNat + r.toNat) (hle : U / V ≤ q.toNat) :
+    U / V ≤ (recheck q r dn1 dn2 nu).toNat ∧ (recheck q r dn1 dn2 nu).toNat ≤ U / V + 1 := by
   have hvtop1 : 1 ≤ dn1.toNat := by simp only [base_eq] at hnorm; omega
+  have hd1 : dn1.toNat < base := dn1.toNat_lt_size
   have hd2 : dn2.toNat < base := dn2.toNat_lt_size
   have hVpos : 0 < V := by
     have h1 : 1 * base ^ k ≤ (dn1.toNat * base + dn2.toNat) * base ^ k :=
       Nat.mul_le_mul_right _ (by simp only [base_eq] at hvtop1 ⊢; omega)
     have : 0 < base ^ k := Nat.pow_pos (by simp)
     omega
-  have hqlt : U / V < base := Nat.div_lt_of_lt_mul hUV
-  fun_induction recheck q r dn1.toUInt64 dn2.toUInt64 nu.toUInt64 with
-  | case1 q r hfire q' r' hr' ih =>
-    have hq := q_le_of_inv hinv hu2 hnorm
-    have hdec : U / V < q.toNat := by
-      rw [recheck_test_iff dn2 nu q r hq hr] at hfire
-      rcases hfire with h | h
-      · omega
-      · exact KnuthD.div_lt_of_test hV hVpos hU hulow hinv h
+  fun_induction recheck q r dn1 dn2 nu with
+  | case1 q r p hfire s hs ih =>
+    have hr := r.toNat_lt_size
+    have hdec : U / V < q.toNat :=
+      KnuthD.div_lt_of_test hV hVpos hU hulow hinv ((recheck_test_iff dn2 nu q r p rfl).mp hfire)
     have hqpos : 0 < q.toNat := Nat.lt_of_le_of_lt (Nat.zero_le _) hdec
-    have hqp : q'.toNat = q.toNat - 1 := toNat_pred64 hqpos
-    have hrn : r'.toNat = r.toNat + dn1.toNat := toNat_add_digit r dn1 hr
-    have hrlt : r'.toNat < base := UInt64.lt_iff_toNat_lt.mp hr'
-    refine ih ?_ hrlt (by rw [hqp]; exact Nat.le_pred_of_lt hdec)
+    have hqp : (q - 1).toNat = q.toNat - 1 := toNat_pred32 hqpos
+    obtain ⟨hs1, hs2⟩ := addc_sum r dn1
+    have hs0 : s.2.toNat = 0 := by
+      have : s.2 = 0 := by simpa using hs
+      rw [this]; rfl
+    have hrn : s.1.toNat = r.toNat + dn1.toNat := by
+      simp only [s] at hs0 ⊢
+      rw [hs1]; rw [hs2] at hs0
+      simp only [base_eq] at hs0 ⊢; omega
+    refine ih ?_ (by rw [hqp]; exact Nat.le_pred_of_lt hdec)
     obtain ⟨m, hm⟩ : ∃ m, q.toNat = m + 1 := ⟨q.toNat - 1, (Nat.succ_pred_eq_of_pos hqpos).symm⟩
     rw [hrn, hqp, hm]
     rw [hm] at hinv
     grind
-  | case2 q r hfire q' r' hr' =>
-    have hq := q_le_of_inv hinv hu2 hnorm
-    have hdec : U / V < q.toNat := by
-      rw [recheck_test_iff dn2 nu q r hq hr] at hfire
-      rcases hfire with h | h
-      · omega
-      · exact KnuthD.div_lt_of_test hV hVpos hU hulow hinv h
+  | case2 q r p hfire s hs =>
+    have hr := r.toNat_lt_size
+    have hdec : U / V < q.toNat :=
+      KnuthD.div_lt_of_test hV hVpos hU hulow hinv ((recheck_test_iff dn2 nu q r p rfl).mp hfire)
     have hqpos : 0 < q.toNat := Nat.lt_of_le_of_lt (Nat.zero_le _) hdec
-    have hqn : q'.toNat = q.toNat - 1 := toNat_pred64 hqpos
-    have hrn : r'.toNat = r.toNat + dn1.toNat := toNat_add_digit r dn1 hr
-    have hrbig : base ≤ r'.toNat := by
-      have := mt UInt64.lt_iff_toNat_lt.mpr hr'
-      simp only [show BASE.toNat = base from rfl] at this
-      omega
-    have hinv' : u2 = q'.toNat * dn1.toNat + r'.toNat := by
+    have hqn : (q - 1).toNat = q.toNat - 1 := toNat_pred32 hqpos
+    obtain ⟨-, hs2⟩ := addc_sum r dn1
+    have hrbig : base ≤ r.toNat + dn1.toNat := by
+      have h0 : s.2 ≠ 0 := by simpa using hs
+      have : s.2.toNat ≠ 0 := fun h => h0 (UInt64.toNat_inj.mp (by rw [h]; rfl))
+      simp only [s] at this
+      rw [hs2] at this
+      simp only [base_eq] at this ⊢; omega
+    have hinv' : u2 = (q.toNat - 1) * dn1.toNat + (r.toNat + dn1.toNat) := by
       obtain ⟨m, hm⟩ : ∃ m, q.toNat = m + 1 := ⟨q.toNat - 1, (Nat.succ_pred_eq_of_pos hqpos).symm⟩
-      rw [hqn, hrn, hm]
+      rw [hm]
       rw [hm] at hinv
       grind
-    have hqsmall : q'.toNat < base := by
-      refine Nat.lt_of_mul_lt_mul_right (a := dn1.toNat) ?_
-      simp only [base_eq] at hu2 hrbig hinv' ⊢; omega
-    refine ⟨hqsmall, by rw [hqn]; exact Nat.le_pred_of_lt hdec, ?_⟩
+    have hqsmall : q.toNat - 1 < base := by have : q.toNat < base := q.toNat_lt_size; omega
+    refine ⟨by rw [hqn]; exact Nat.le_pred_of_lt hdec, ?_⟩
+    rw [hqn]
     refine KnuthD.le_succ_div_of_not_test hV hVpos hU hinv' hvrest hvtop1 hqsmall ?_
-    calc q'.toNat * dn2.toNat ≤ (base - 1) * (base - 1) :=
+    calc (q.toNat - 1) * dn2.toNat ≤ (base - 1) * (base - 1) :=
           Nat.mul_le_mul (by omega) (by omega)
-      _ ≤ base * r'.toNat := by
-          have h1 : base * base ≤ base * r'.toNat := Nat.mul_le_mul_left _ hrbig
+      _ ≤ base * (r.toNat + dn1.toNat) := by
+          have h1 : base * base ≤ base * (r.toNat + dn1.toNat) := Nat.mul_le_mul_left _ hrbig
           simp only [base_eq] at h1 ⊢; omega
-      _ ≤ base * r'.toNat + nu.toNat := Nat.le_add_right _ _
-  | case3 q r hfail =>
-    have hq := q_le_of_inv hinv hu2 hnorm
-    have harith : ¬ (base ≤ q.toNat ∨ base * r.toNat + nu.toNat < q.toNat * dn2.toNat) := by
-      rw [← recheck_test_iff dn2 nu q r hq hr]; simpa using hfail
-    have hf1 : q.toNat < base := by omega
-    have hf2 : q.toNat * dn2.toNat ≤ base * r.toNat + nu.toNat := by omega
-    exact ⟨hf1, hle, KnuthD.le_succ_div_of_not_test hV hVpos hU hinv hvrest hvtop1 hf1 hf2⟩
+      _ ≤ base * (r.toNat + dn1.toNat) + nu.toNat := Nat.le_add_right _ _
+  | case3 q r p hfail =>
+    have hf1 : q.toNat < base := q.toNat_lt_size
+    have hf2 : q.toNat * dn2.toNat ≤ base * r.toNat + nu.toNat := by
+      have := mt (recheck_test_iff dn2 nu q r p rfl).mpr (by simpa using hfail)
+      omega
+    exact ⟨hle, KnuthD.le_succ_div_of_not_test hV hVpos hU hinv hvrest hvtop1 hf1 hf2⟩
 
 end Nat.Big

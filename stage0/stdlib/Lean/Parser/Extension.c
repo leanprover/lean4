@@ -16550,8 +16550,8 @@ return v___x_5508_;
 else
 {
 lean_object* v___x_5509_; 
-lean_dec(v_pre_5471_);
 lean_dec_ref_known(v_declName_5470_, 2);
+lean_dec(v_pre_5471_);
 lean_del_object(v___x_5467_);
 v___x_5509_ = lean_box(0);
 return v___x_5509_;

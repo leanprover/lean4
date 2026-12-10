@@ -31,7 +31,7 @@ lean_object* lean_io_metadata(lean_object*);
 uint8_t l_Lake_isHex(lean_object*);
 uint8_t lean_uint64_dec_eq(uint64_t, uint64_t);
 uint8_t l_IO_FS_instBEqSystemTime_beq(lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 uint64_t lean_uint64_of_nat(lean_object*);
 lean_object* lean_uint64_to_nat(uint64_t);
 lean_object* l_Nat_reprFast(lean_object*);
@@ -1196,8 +1196,7 @@ v___x_380_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_380_, 0, v_s_377_);
 lean_ctor_set(v___x_380_, 1, v___x_378_);
 lean_ctor_set(v___x_380_, 2, v___x_379_);
-v___x_381_ = l_String_Slice_toNat_x3f(v___x_380_);
-lean_dec_ref_known(v___x_380_, 3);
+v___x_381_ = lean_string_slice_to_nat(v___x_380_);
 if (lean_obj_tag(v___x_381_) == 0)
 {
 lean_object* v___x_382_; 

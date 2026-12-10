@@ -3364,8 +3364,8 @@ goto v_reusejp_1012_;
 }
 v_reusejp_1012_:
 {
-v___y_985_ = v_val_1007_;
-v___y_986_ = v___f_1011_;
+v___y_985_ = v___f_1011_;
+v___y_986_ = v_val_1007_;
 v___y_987_ = v___x_1013_;
 goto v___jp_984_;
 }
@@ -3409,8 +3409,8 @@ goto v_reusejp_1019_;
 }
 v_reusejp_1019_:
 {
-v___y_985_ = v_val_1007_;
-v___y_986_ = v___f_1011_;
+v___y_985_ = v___f_1011_;
+v___y_986_ = v_val_1007_;
 v___y_987_ = v___x_1020_;
 goto v___jp_984_;
 }
@@ -3519,12 +3519,12 @@ v_mapConst_989_ = lean_ctor_get(v_toFunctor_988_, 1);
 lean_inc(v_mapConst_989_);
 lean_dec_ref(v_toFunctor_988_);
 v___x_990_ = lean_alloc_closure((void*)(l___private_Std_Http_Data_Body_Stream_0__Std_Http_Body_Channel_Consumer_resolve___boxed), 3, 2);
-lean_closure_set(v___x_990_, 0, v___y_985_);
+lean_closure_set(v___x_990_, 0, v___y_986_);
 lean_closure_set(v___x_990_, 1, v___y_987_);
 v___x_991_ = lean_apply_2(v_inst_974_, lean_box(0), v___x_990_);
 v___x_992_ = lean_box(0);
 v___x_993_ = lean_apply_4(v_mapConst_989_, lean_box(0), lean_box(0), v___x_992_, v___x_991_);
-v___x_994_ = lean_apply_4(v_toBind_975_, lean_box(0), lean_box(0), v___x_993_, v___y_986_);
+v___x_994_ = lean_apply_4(v_toBind_975_, lean_box(0), lean_box(0), v___x_993_, v___y_985_);
 return v___x_994_;
 }
 }
@@ -8592,8 +8592,8 @@ lean_object* v___x_2777_;
 if (v_isShared_2770_ == 0)
 {
 lean_ctor_set(v___x_2769_, 3, v_closedWaiter_2774_);
-lean_ctor_set(v___x_2769_, 2, v___y_2772_);
-lean_ctor_set(v___x_2769_, 1, v___y_2773_);
+lean_ctor_set(v___x_2769_, 2, v___y_2773_);
+lean_ctor_set(v___x_2769_, 1, v___y_2772_);
 v___x_2777_ = v___x_2769_;
 goto v_reusejp_2776_;
 }
@@ -8602,8 +8602,8 @@ else
 lean_object* v_reuseFailAlloc_2780_; 
 v_reuseFailAlloc_2780_ = lean_alloc_ctor(0, 7, 1);
 lean_ctor_set(v_reuseFailAlloc_2780_, 0, v_pendingProducer_2760_);
-lean_ctor_set(v_reuseFailAlloc_2780_, 1, v___y_2773_);
-lean_ctor_set(v_reuseFailAlloc_2780_, 2, v___y_2772_);
+lean_ctor_set(v_reuseFailAlloc_2780_, 1, v___y_2772_);
+lean_ctor_set(v_reuseFailAlloc_2780_, 2, v___y_2773_);
 lean_ctor_set(v_reuseFailAlloc_2780_, 3, v_closedWaiter_2774_);
 lean_ctor_set(v_reuseFailAlloc_2780_, 4, v_ended_2764_);
 lean_ctor_set(v_reuseFailAlloc_2780_, 5, v_knownSize_2765_);
@@ -8625,8 +8625,8 @@ v___jp_2781_:
 {
 if (lean_obj_tag(v_closedWaiter_2763_) == 0)
 {
-v___y_2772_ = v_interestWaiter_2783_;
-v___y_2773_ = v___y_2782_;
+v___y_2772_ = v___y_2782_;
+v___y_2773_ = v_interestWaiter_2783_;
 v_closedWaiter_2774_ = v_closedWaiter_2763_;
 v___y_2775_ = v___y_2784_;
 goto v___jp_2771_;
@@ -8641,8 +8641,8 @@ v___x_2788_ = lean_unbox(v___x_2787_);
 lean_dec(v___x_2787_);
 if (v___x_2788_ == 0)
 {
-v___y_2772_ = v_interestWaiter_2783_;
-v___y_2773_ = v___y_2782_;
+v___y_2772_ = v___y_2782_;
+v___y_2773_ = v_interestWaiter_2783_;
 v_closedWaiter_2774_ = v_closedWaiter_2763_;
 v___y_2775_ = v___y_2784_;
 goto v___jp_2771_;
@@ -8652,8 +8652,8 @@ else
 lean_object* v___x_2789_; 
 lean_dec_ref_known(v_closedWaiter_2763_, 1);
 v___x_2789_ = lean_box(0);
-v___y_2772_ = v_interestWaiter_2783_;
-v___y_2773_ = v___y_2782_;
+v___y_2772_ = v___y_2782_;
+v___y_2773_ = v_interestWaiter_2783_;
 v_closedWaiter_2774_ = v___x_2789_;
 v___y_2775_ = v___y_2784_;
 goto v___jp_2771_;
@@ -9277,9 +9277,9 @@ goto v___jp_2954_;
 v___jp_2967_:
 {
 uint8_t v___x_2971_; 
-v___x_2971_ = l___private_Std_Http_Data_Body_Stream_0__Std_Http_Body_Channel_Consumer_resolve(v___y_2969_, v___y_2970_);
-lean_dec_ref(v___y_2969_);
-v_leftover_2962_ = v___y_2968_;
+v___x_2971_ = l___private_Std_Http_Data_Body_Stream_0__Std_Http_Body_Channel_Consumer_resolve(v___y_2968_, v___y_2970_);
+lean_dec_ref(v___y_2968_);
+v_leftover_2962_ = v___y_2969_;
 v_knownSize_2963_ = v_knownSize_2912_;
 v___y_2964_ = v_a_2904_;
 goto v___jp_2961_;
@@ -9328,8 +9328,8 @@ goto v_reusejp_2978_;
 }
 v_reusejp_2978_:
 {
-v___y_2968_ = v___y_2973_;
-v___y_2969_ = v_val_2974_;
+v___y_2968_ = v_val_2974_;
+v___y_2969_ = v___y_2973_;
 v___y_2970_ = v___x_2979_;
 goto v___jp_2967_;
 }
@@ -9376,8 +9376,8 @@ goto v_reusejp_2987_;
 }
 v_reusejp_2987_:
 {
-v___y_2968_ = v___y_2973_;
-v___y_2969_ = v_val_2982_;
+v___y_2968_ = v_val_2982_;
+v___y_2969_ = v___y_2973_;
 v___y_2970_ = v___x_2988_;
 goto v___jp_2967_;
 }

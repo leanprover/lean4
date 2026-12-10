@@ -1905,8 +1905,8 @@ return v___x_651_;
 else
 {
 lean_del_object(v___x_644_);
-lean_dec(v_snd_642_);
 lean_dec_ref_known(v_fst_641_, 1);
+lean_dec(v_snd_642_);
 lean_del_object(v___x_639_);
 v___y_624_ = v_a_620_;
 v___y_625_ = v_a_621_;

@@ -22,7 +22,7 @@ public theorem usize_beq_zero_iff (m : BigNat) (h : m.IsNorm) : (m.usize == 0) =
     rcases Nat.eq_zero_or_pos m.n with h0 | h0
     · exact h0
     · have := m.pow_le_val h h0
-      have := Nat.two_pow_pos (32 * (m.n - 1))
+      have := Nat.two_pow_pos (64 * (m.n - 1))
       omega
 
 public theorem val_neg (a : BigInt) : (neg a).val = -a.val := by
@@ -30,7 +30,7 @@ public theorem val_neg (a : BigInt) : (neg a).val = -a.val := by
   cases n <;> simp [neg, val]
 
 public theorem val_add (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
-    (h : (max a.mag.n b.mag.n + 1) * 4 ≤ maxBytes) :
+    (h : (max a.mag.n b.mag.n + 1) * 8 ≤ maxBytes) :
     (add a b).val = a.val + b.val ∧ (add a b).mag.IsNorm := by
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
@@ -58,7 +58,7 @@ public theorem val_add (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
       cases na <;> cases nb <;> simp_all [val] <;> omega
 
 public theorem val_sub (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
-    (h : (max a.mag.n b.mag.n + 1) * 4 ≤ maxBytes) :
+    (h : (max a.mag.n b.mag.n + 1) * 8 ≤ maxBytes) :
     (sub a b).val = a.val - b.val ∧ (sub a b).mag.IsNorm := by
   obtain ⟨nb, mb⟩ := b
   have := val_add a (neg ⟨nb, mb⟩) ha hb h
@@ -66,7 +66,7 @@ public theorem val_sub (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
   exact ⟨by rw [sub, this.1]; omega, this.2⟩
 
 public theorem val_mul (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
-    (h : (a.mag.n + b.mag.n + 1) * 4 ≤ maxBytes) :
+    (h : (a.mag.n + b.mag.n + 1) * 8 ≤ maxBytes) :
     (mul a b).val = a.val * b.val ∧ (mul a b).mag.IsNorm := by
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
@@ -75,7 +75,7 @@ public theorem val_mul (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
   cases na <;> cases nb <;> simp [mul, val, hm.1, Int.natCast_mul, Int.neg_mul, Int.mul_neg]
 
 public theorem val_tdiv (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
-    (hfit : (a.mag.n + 3) * 4 ≤ maxBytes) :
+    (hfit : (a.mag.n + 3) * 8 ≤ maxBytes) :
     (tdiv a b).val = a.val.tdiv b.val ∧ (tdiv a b).mag.IsNorm := by
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
@@ -84,7 +84,7 @@ public theorem val_tdiv (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
   cases na <;> cases nb <;> simp [tdiv, val, hd.1]
 
 public theorem val_tmod (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
-    (hfit : (a.mag.n + 3) * 4 ≤ maxBytes) :
+    (hfit : (a.mag.n + 3) * 8 ≤ maxBytes) :
     (tmod a b).val = a.val.tmod b.val ∧ (tmod a b).mag.IsNorm := by
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
@@ -111,7 +111,7 @@ public theorem neg_ediv_emod (x y : Nat) (hy : 0 < y) :
     refine ⟨by omega, by omega, by omega⟩
 
 public theorem val_ediv (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
-    (hfit : (a.mag.n + 3) * 4 ≤ maxBytes) :
+    (hfit : (a.mag.n + 3) * 8 ≤ maxBytes) :
     (ediv a b).val = a.val / b.val ∧ (ediv a b).mag.IsNorm := by
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
@@ -151,7 +151,7 @@ public theorem val_ediv (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
         cases nb <;> simp [val, hd.1, hneg.1, hr0]
 
 public theorem val_emod (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
-    (hfit : (a.mag.n + 3) * 4 ≤ maxBytes) :
+    (hfit : (a.mag.n + 3) * 8 ≤ maxBytes) :
     (emod a b).val = a.val % b.val ∧ (emod a b).mag.IsNorm := by
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b

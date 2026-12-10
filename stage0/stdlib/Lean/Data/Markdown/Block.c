@@ -1020,10 +1020,10 @@ v_r_238_ = lean_box(v_res_237_);
 return v_r_238_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableBulletKind_hash(uint8_t v_x_241_){
+LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableBulletKind_hash(uint8_t v_t_241_){
 _start:
 {
-switch(v_x_241_)
+switch(v_t_241_)
 {
 case 0:
 {
@@ -1046,12 +1046,12 @@ return v___x_244_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableBulletKind_hash___boxed(lean_object* v_x_245_){
+LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableBulletKind_hash___boxed(lean_object* v_t_245_){
 _start:
 {
-uint8_t v_x_40__boxed_246_; uint64_t v_res_247_; lean_object* v_r_248_; 
-v_x_40__boxed_246_ = lean_unbox(v_x_245_);
-v_res_247_ = l_Lean_Markdown_instHashableBulletKind_hash(v_x_40__boxed_246_);
+uint8_t v_t_boxed_246_; uint64_t v_res_247_; lean_object* v_r_248_; 
+v_t_boxed_246_ = lean_unbox(v_t_245_);
+v_res_247_ = l_Lean_Markdown_instHashableBulletKind_hash(v_t_boxed_246_);
 v_r_248_ = lean_box_uint64(v_res_247_);
 return v_r_248_;
 }
@@ -1286,10 +1286,10 @@ v_r_346_ = lean_box(v_res_345_);
 return v_r_346_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableOrderedDelim_hash(uint8_t v_x_349_){
+LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableOrderedDelim_hash(uint8_t v_t_349_){
 _start:
 {
-if (v_x_349_ == 0)
+if (v_t_349_ == 0)
 {
 uint64_t v___x_350_; 
 v___x_350_ = 0ULL;
@@ -1303,12 +1303,12 @@ return v___x_351_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableOrderedDelim_hash___boxed(lean_object* v_x_352_){
+LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableOrderedDelim_hash___boxed(lean_object* v_t_352_){
 _start:
 {
-uint8_t v_x_28__boxed_353_; uint64_t v_res_354_; lean_object* v_r_355_; 
-v_x_28__boxed_353_ = lean_unbox(v_x_352_);
-v_res_354_ = l_Lean_Markdown_instHashableOrderedDelim_hash(v_x_28__boxed_353_);
+uint8_t v_t_boxed_353_; uint64_t v_res_354_; lean_object* v_r_355_; 
+v_t_boxed_353_ = lean_unbox(v_t_352_);
+v_res_354_ = l_Lean_Markdown_instHashableOrderedDelim_hash(v_t_boxed_353_);
 v_r_355_ = lean_box_uint64(v_res_354_);
 return v_r_355_;
 }
@@ -1610,13 +1610,13 @@ v_r_476_ = lean_box(v_res_475_);
 return v_r_476_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableListKind_hash(lean_object* v_x_479_){
+LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableListKind_hash(lean_object* v_t_479_){
 _start:
 {
-if (lean_obj_tag(v_x_479_) == 0)
+if (lean_obj_tag(v_t_479_) == 0)
 {
 uint8_t v_kind_480_; uint64_t v___x_481_; uint64_t v___x_482_; uint64_t v___x_483_; 
-v_kind_480_ = lean_ctor_get_uint8(v_x_479_, 0);
+v_kind_480_ = lean_ctor_get_uint8(v_t_479_, 0);
 v___x_481_ = 0ULL;
 v___x_482_ = l_Lean_Markdown_instHashableBulletKind_hash(v_kind_480_);
 v___x_483_ = lean_uint64_mix_hash(v___x_481_, v___x_482_);
@@ -1625,8 +1625,8 @@ return v___x_483_;
 else
 {
 lean_object* v_start_484_; uint8_t v_delim_485_; uint64_t v___x_486_; uint64_t v___x_487_; uint64_t v___x_488_; uint64_t v___x_489_; uint64_t v___x_490_; 
-v_start_484_ = lean_ctor_get(v_x_479_, 0);
-v_delim_485_ = lean_ctor_get_uint8(v_x_479_, sizeof(void*)*1);
+v_start_484_ = lean_ctor_get(v_t_479_, 0);
+v_delim_485_ = lean_ctor_get_uint8(v_t_479_, sizeof(void*)*1);
 v___x_486_ = 1ULL;
 v___x_487_ = lean_uint64_of_nat(v_start_484_);
 v___x_488_ = lean_uint64_mix_hash(v___x_486_, v___x_487_);
@@ -1636,12 +1636,12 @@ return v___x_490_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableListKind_hash___boxed(lean_object* v_x_491_){
+LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableListKind_hash___boxed(lean_object* v_t_491_){
 _start:
 {
 uint64_t v_res_492_; lean_object* v_r_493_; 
-v_res_492_ = l_Lean_Markdown_instHashableListKind_hash(v_x_491_);
-lean_dec_ref(v_x_491_);
+v_res_492_ = l_Lean_Markdown_instHashableListKind_hash(v_t_491_);
+lean_dec_ref(v_t_491_);
 v_r_493_ = lean_box_uint64(v_res_492_);
 return v_r_493_;
 }
@@ -1876,10 +1876,10 @@ v_r_591_ = lean_box(v_res_590_);
 return v_r_591_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableFenceChar_hash(uint8_t v_x_594_){
+LEAN_EXPORT uint64_t l_Lean_Markdown_instHashableFenceChar_hash(uint8_t v_t_594_){
 _start:
 {
-if (v_x_594_ == 0)
+if (v_t_594_ == 0)
 {
 uint64_t v___x_595_; 
 v___x_595_ = 0ULL;
@@ -1893,12 +1893,12 @@ return v___x_596_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableFenceChar_hash___boxed(lean_object* v_x_597_){
+LEAN_EXPORT lean_object* l_Lean_Markdown_instHashableFenceChar_hash___boxed(lean_object* v_t_597_){
 _start:
 {
-uint8_t v_x_28__boxed_598_; uint64_t v_res_599_; lean_object* v_r_600_; 
-v_x_28__boxed_598_ = lean_unbox(v_x_597_);
-v_res_599_ = l_Lean_Markdown_instHashableFenceChar_hash(v_x_28__boxed_598_);
+uint8_t v_t_boxed_598_; uint64_t v_res_599_; lean_object* v_r_600_; 
+v_t_boxed_598_ = lean_unbox(v_t_597_);
+v_res_599_ = l_Lean_Markdown_instHashableFenceChar_hash(v_t_boxed_598_);
 v_r_600_ = lean_box_uint64(v_res_599_);
 return v_r_600_;
 }

@@ -10217,8 +10217,8 @@ return v___x_2725_;
 else
 {
 lean_object* v_a_2728_; lean_object* v___x_2730_; uint8_t v_isShared_2731_; uint8_t v_isSharedCheck_2735_; 
-lean_dec_ref_known(v_code_2505_, 1);
 lean_dec(v_fvarId_2698_);
+lean_dec_ref_known(v_code_2505_, 1);
 v_a_2728_ = lean_ctor_get(v___x_2703_, 0);
 v_isSharedCheck_2735_ = !lean_is_exclusive(v___x_2703_);
 if (v_isSharedCheck_2735_ == 0)
@@ -10271,8 +10271,8 @@ return v___x_2736_;
 else
 {
 lean_object* v_a_2737_; lean_object* v___x_2739_; uint8_t v_isShared_2740_; uint8_t v_isSharedCheck_2744_; 
-lean_dec_ref_known(v_code_2505_, 1);
 lean_dec(v_fvarId_2698_);
+lean_dec_ref_known(v_code_2505_, 1);
 v_a_2737_ = lean_ctor_get(v___x_2700_, 0);
 v_isSharedCheck_2744_ = !lean_is_exclusive(v___x_2700_);
 if (v_isSharedCheck_2744_ == 0)

@@ -8,6 +8,7 @@ public import Verif.LeanExport.Proof.WriterJson
 import all Verif.LeanExport.Proof.WriterJson
 public meta import Lean.Meta.Tactic.Simp.Types
 import Lean.Expr
+import all Init.Data.Repr
 
 /-!
 # The writer writes the compact JSON text
@@ -82,14 +83,21 @@ theorem pushDigits64_data (b : ByteArray) :
       rw [List.append_assoc, UInt64.toNat_div]
       congr 3
 
-theorem pushDigitsNat_data (b : ByteArray) (n : Nat) :
-    (pushDigitsNat b n).data.toList = b.data.toList ++ natBytes n := by
+theorem lit_digitChar (d : Nat) (h : d < 10) :
+    lit (.singleton d.digitChar) = [48 + d.toUInt8] := by
+  rw [lit_toList, String.toList_singleton, List.flatMap_singleton]
+  exact (by decide +kernel : ∀ d : Fin 10,
+    String.utf8EncodeChar (Nat.digitChar d) = [48 + Nat.toUInt8 d]) ⟨d, h⟩
+
+/-- `Nat.repr` spells a number with the bytes of `natBytes`. -/
+theorem lit_repr (n : Nat) : lit n.repr = natBytes n := by
   induction n using Nat.strongRecOn with
   | _ n ih =>
-    rw [pushDigitsNat, natBytes]
+    rw [natBytes]
     split
-    · simp
-    · rw [data_push, ih _ (by omega), List.append_assoc]
+    · rw [Nat.repr_of_lt (by assumption), lit_digitChar n (by assumption)]
+    · rw [Nat.repr_of_ge (by omega), lit_append, lit_digitChar _ (Nat.mod_lt _ (by omega)),
+        ih _ (by omega)]
 
 @[simp] theorem pushNat_data (b : ByteArray) (n : Nat) :
     (pushNat b n).data.toList = b.data.toList ++ render (jnat n) := by
@@ -102,7 +110,7 @@ theorem pushDigitsNat_data (b : ByteArray) (n : Nat) :
     have h64 : n.toUInt64.toNat = n := by simp; omega
     have := pushDigits64_data b 19 n.toUInt64 (by rw [h64]; simp [UInt64.size] at h ⊢; omega)
     rwa [h64] at this
-  · exact pushDigitsNat_data b n
+  · rw [data_pushLit, lit_repr]
 
 theorem pushEscaped_data (s : String) : ∀ (k i : Nat) (b : ByteArray), s.utf8ByteSize - i = k →
     (pushEscaped b s i).data.toList = b.data.toList ++ ((lit s).drop i).flatMap escByte := by

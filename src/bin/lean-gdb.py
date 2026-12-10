@@ -57,7 +57,7 @@ class LeanObjectPrinter:
         ('sarray', ['m_size', 'm_capacity']),
         ('sarray', ['m_size', 'm_capacity']),
         ('string', ['m_size', 'm_capacity', 'm_length']),
-        ('mpz', ['m_value']),
+        ('unused', []),  # formerly `mpz`
         ('thunk', ['m_value', 'm_closure']),
         ('task', ['m_value', 'm_imp']),
         ('ref', ['m_value']),
@@ -99,28 +99,6 @@ class LeanObjectPrinter:
                 yield ('', val['m_objs'][i].cast(gdb.lookup_type('lean_object').pointer()))
         elif typ == 'string':
             yield ('', val['m_data'])
-
-
-class LeanOptionalPrinter:
-    """Print a lean::optional object."""
-
-    def __init__(self, val):
-        self.val = val
-
-    def get_val(self):
-        if hasattr(self.val, 'm_some'):
-            if not self.val['m_some']:
-                return None
-        elif not self.val['m_value'].cast(gdb.lookup_type('char').pointer()):
-            return None
-        return self.val['m_value']
-
-    def children(self):
-        val = self.get_val()
-        return [('', val)] if val else []
-
-    def to_string(self):
-        return str(self.val.type)
 
 class LeanNamePrinter:
     """Print a lean::name object."""
@@ -300,7 +278,6 @@ class LeanRBMapPrinter:
 def build_pretty_printer():
     pp = gdb.printing.RegexpCollectionPrettyPrinter("lean")
     pp.add_printer('object', '^lean(_|::)object$', LeanObjectPrinter)
-    pp.add_printer('optional', '^lean::optional', LeanOptionalPrinter)
     pp.add_printer('name', '^lean::name$', LeanNamePrinter)
     pp.add_printer('expr', '^lean::expr$', LeanExprPrinter)
     #pp.add_printer('level', '^lean::level$', LeanLevelPrinter)

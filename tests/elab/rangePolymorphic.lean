@@ -1,5 +1,7 @@
 import Std.Data.Iterators
 
+set_option trustEvalAsAxioms true
+
 open Std.Iterators
 
 /-- info: true -/
@@ -39,7 +41,7 @@ open Std.Iterators
 #eval (2<...<15).iter.stepSize 2 |>.toList
 
 example : (1...5).size = 4 := by
-  simp [← Std.Rco.size_toArray, Std.Rco.toArray_eq_if_rco]
+  simp [← Std.Rco.size_toArray, Std.Rco.toArray_eq_ite_rco]
 
 /-- info: true -/
 #guard_msgs in

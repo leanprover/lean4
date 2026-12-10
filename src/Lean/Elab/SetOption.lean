@@ -63,6 +63,8 @@ def elabSetOption (id : Syntax) (val : Syntax) : m (Options × OptionDecl) := do
   let optionName := id.getId.eraseMacroScopes
   let decl ← IO.toEIO (fun (ex : IO.Error) => Exception.error ref ex.toString) (getOptionDecl optionName)
   pushInfoLeaf <| .ofOptionInfo { stx := id, optionName, declName := decl.declName }
+  if optionName == meta.restrict.name then
+    throwUnconfigurable optionName
   let rec setOption (val : DataValue) : m (Options × OptionDecl) := do
     validateOptionValue optionName decl val
     return ((← getOptions).set optionName val, decl)
@@ -90,9 +92,10 @@ variable {m : Type → Type} [Monad m] [MonadOptions m] [MonadLog m] [AddMessage
 def checkDeprecatedOption (optionName : Name) (decl : OptionDecl) : m Unit := do
   unless linter.deprecated.options.get (← getOptions) do return
   let some dep := decl.deprecation? | return
-  let extraMsg := match dep.text? with
-    | some text => m!": {text}"
-    | none => m!""
+  let extraMsg := match dep.text?, dep.newName? with
+    | some text, _ => m!": {text}"
+    | none, some newName => m!": Use `{newName}` instead"
+    | none, none => m!""
   logWarning m!"`{optionName}` has been deprecated{extraMsg}"
 
 end Lean.Elab

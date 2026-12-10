@@ -11,7 +11,7 @@ public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Sub
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Extract
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Append
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.ZeroExtend
-public import Std.Sat.AIG.If
+public import Std.Internal.Sat.AIG.If
 
 import Init.Omega
 
@@ -23,7 +23,7 @@ This module contains the implementation of a bitblaster for `BitVec.cpop`.
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
+open Std.Internal.Sat
 
 variable [Hashable α] [DecidableEq α]
 
@@ -51,15 +51,13 @@ def blastExtractAndExtendBit (aig : AIG α) (target : ExtractAndExtendBitTarget 
 instance : AIG.LawfulVecOperator α ExtractAndExtendBitTarget blastExtractAndExtendBit where
   le_size := by
     intros
-    unfold blastExtractAndExtendBit
-    dsimp only
+    simp only [blastExtractAndExtendBit]
     apply AIG.LawfulVecOperator.le_size_of_le_aig_size (f := blastZeroExtend)
     apply AIG.LawfulVecOperator.le_size_of_le_aig_size (f := blastExtract)
     omega
   decl_eq := by
     intros
-    unfold blastExtractAndExtendBit
-    dsimp only
+    simp only [blastExtractAndExtendBit]
     rw [AIG.LawfulVecOperator.decl_eq (f := blastZeroExtend),
       AIG.LawfulVecOperator.decl_eq (f := blastExtract)]
     apply AIG.LawfulVecOperator.lt_size_of_lt_aig_size

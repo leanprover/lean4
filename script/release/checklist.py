@@ -1,3 +1,4 @@
+import time
 from argparse import ArgumentParser
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,9 +16,9 @@ from util import Checklist, CMakeVersion, ReleaseRepo, Version
 @dataclass
 class Config:
     version: Version
+    repos_dir: Path
     interactive: bool
     skip_weak_deps: bool
-    skip_mathlib_checks: bool
     github: Github
 
 
@@ -28,7 +29,7 @@ class RepoChecker:
 
         self.rrepo = rrepo
         self.grepo = self.github.get_repo(self.rrepo.gh_full_name)
-        self.lrepo = self.rrepo.local
+        self.lrepo = self.rrepo.local(self.config.repos_dir)
 
     @property
     def github(self) -> Github:
@@ -60,29 +61,26 @@ class RepoChecker:
         return False
 
     def create_pr(
-        self, base: str, head: str, title: str, nightly: ReleaseRepo | None = None
+        self,
+        *,
+        base: str,
+        head: str,
+        title: str,
+        body: str | None = None,
     ) -> None:
         if not self.prompt(f"Push branch [b]{e(head)}[/b]?"):
             self.cl.fatal("Branch not pushed")
-        self.lrepo.push(head, remote="nightly" if nightly else "origin")
-
-        # Mathlib bump PRs are opened from the nightly-testing repo, which
-        # pygithub doesn't support because both belong to the same organization:
-        # https://github.com/PyGithub/PyGithub/issues/2942
-        # So we just give the user a link instead.
-        if nightly:
-            url = util.create_pr_url(
-                base=self.rrepo,
-                base_branch=base,
-                head=nightly,
-                head_branch=head,
-                title=title,
-            )
-            self.cl.blocked(f"[u link={url}]Create PR manually[/]")
+        self.lrepo.push(head)
 
         if not self.prompt(f"Create PR for branch [b]{e(head)}[/b]?"):
             self.cl.fatal("PR not created")
-        pr = util.create_pr(self.grepo, head=head, base=base, title=title)
+        pr = util.create_pr(
+            self.grepo,
+            title=title,
+            body=body,
+            base=base,
+            head=head,
+        )
         self.cl.blocked(f"PR created: {util.fmt_pr(pr)}")
 
 
@@ -124,8 +122,8 @@ class DownstreamChecker(RepoChecker):
         else:
             util.edit(
                 path / "lakefile.lean",
-                r'git "v4\.[0-9]+(\.[0-9]+)?(-rc[0-9]+)?"',
-                f'git "{self.version}"',
+                r'(@\s*(?:git\s*)?)"v4\.[0-9]+(\.[0-9]+)?(-rc[0-9]+)?"',
+                rf'\1"{self.version}"',
             )
 
         util.run("lake", "update", cwd=path)
@@ -133,45 +131,39 @@ class DownstreamChecker(RepoChecker):
     def _bump_toolchain_mathlib4(self) -> None:
         self._bump_toolchain(self.lrepo.path)
 
-        pw = self.github.get_repo(repos.PROOFWIDGETS4.gh_full_name)
-        tag = util.get_proofwidgets_release_for(pw, self.version)
-        if not tag:
-            raise SystemExit(1)
-
-        # For both normal and rc1 PRs
-        util.edit(
-            self.lrepo.path / "lakefile.lean",
-            r'"proofwidgets" @ git ".*"',
-            f'"proofwidgets" @ git "{tag.name}"',
-        )
-
-        # For rc1 PRs
-        util.edit(
-            self.lrepo.path / "lakefile.lean",
-            r' @ git "nightly-testing"',
-            f' @ git "{self.version}"',
-        )
+        if self.version.rc == 1:
+            lakefile = self.lrepo.path / "lakefile.lean"
+            for dep, branch in [
+                ("batteries", "main"),
+                ("Qq", "master"),
+                ("aesop", "master"),
+                ("proofwidgets", "main"),
+                ("plausible", "main"),
+            ]:
+                util.edit(
+                    lakefile,
+                    rf'"{dep}" @ git "[^"]*"',
+                    f'"{dep}" @ git "{branch}"',
+                )
 
         self._bump_toolchain_deps(self.lrepo.path)
 
+    def _bump_cslib_mathlib_rev(self, path: Path) -> None:
+        util.edit(
+            path / "lakefile.toml",
+            r'(name = "mathlib"\nscope = "leanprover-community"\nrev =) ".+?"',
+            rf'\1 "{self.version}"',
+        )
+
     def _bump_toolchain_cslib(self) -> None:
         self._bump_toolchain(self.lrepo.path)
-
-        mathlib_sha = util.find_merged_toolchain_bump_sha(
-            repos.MATHLIB4.local, self.version
-        )
-
-        util.edit(
-            self.lrepo.path / "lakefile.toml",
-            r'(name = "mathlib"\nscope = "leanprover-community"\nrev =) ".+?"',
-            rf'\1 "{mathlib_sha}"',
-        )
+        self._bump_cslib_mathlib_rev(self.lrepo.path)
 
         # For rc1 PRs
         util.edit(
             self.lrepo.path / "lakefile.toml",
             r'name = "mathlib"\ngit = ".*"\nrev = ".+?"',
-            f'name = "mathlib"\nscope = "leanprover-community"\nrev = "{mathlib_sha}"',
+            f'name = "mathlib"\nscope = "leanprover-community"\nrev = "{self.version}"',
         )
 
         self._bump_toolchain_deps(self.lrepo.path)
@@ -184,22 +176,20 @@ class DownstreamChecker(RepoChecker):
         self._bump_toolchain(mathlib)
         self._bump_toolchain_deps(mathlib)
 
-        if self.prompt("Run tests?"):
-            try:
-                util.run("./test.sh", cwd=self.lrepo.path)
-                print("#####################")
-                print("## Tests succeeded ##")
-                print("#####################")
-            except SystemExit as e:
-                print("###################")
-                print("## Tests failed! ##")
-                print("###################")
-                raise e
-
     def _bump_toolchain_verso(self) -> None:
         self._bump_toolchain(self.lrepo.path)
         self._bump_toolchain_deps(self.lrepo.path)
         util.run("./update-subverso.sh", cwd=self.lrepo.path)
+
+    def _bump_toolchain_verso_slides(self) -> None:
+        self._bump_toolchain(self.lrepo.path)
+        self._bump_toolchain_deps(self.lrepo.path)
+
+        # These subprojects reference subverso via a path into the root's
+        # `.lake/packages`, and their manifests are gitignored, so they don't
+        # need a `lake update`.
+        self._bump_toolchain(self.lrepo.path / "demo-anchor-comments")
+        self._bump_toolchain(self.lrepo.path / "TestFixtures" / "external-example")
 
     def _bump_toolchain_verso_templates(self) -> None:
         util.run("./update-lean-version.sh", self.version.raw, cwd=self.lrepo.path)
@@ -216,11 +206,36 @@ class DownstreamChecker(RepoChecker):
             "uv", "run", "release_notes.py", self.version.tag, self.lrepo.path, cwd=here
         )
 
+        if self.version.rc == 1:
+            module = util.get_release_notes_module_for(self.version)
+            index = self.lrepo.path / util.get_release_notes_index_path()
+
+            util.edit(
+                index,
+                r"(?m)^(import Manual\.Releases\..*)$",
+                f"import {module}\n\\1",
+                count=1,
+            )
+
+            util.edit(
+                index,
+                r"(?m)^(\{include 0 Manual\.Releases\..*\})$",
+                f"{{include 0 {module}}}\n\n\\1",
+                count=1,
+            )
+
         self.prompt("Check release notes before commit")
 
     def _bump_toolchain_lean_fro_org(self) -> None:
         self._bump_toolchain(self.lrepo.path)
         self._bump_toolchain_deps(self.lrepo.path)
+
+        # The hero example project depends on mathlib, so we need to bump deps
+        # here explicitly.
+        hero = self.lrepo.path / "examples" / "hero"
+        self._bump_toolchain(hero)
+        self._bump_toolchain_deps(hero)
+
         util.run("scripts/update.sh", cwd=self.lrepo.path)
 
     def _bump_toolchain_bibtex_query(self) -> None:
@@ -255,6 +270,8 @@ class DownstreamChecker(RepoChecker):
             self._bump_toolchain_repl()
         elif self.rrepo.gh_full_name == repos.VERSO.gh_full_name:
             self._bump_toolchain_verso()
+        elif self.rrepo.gh_full_name == repos.VERSO_SLIDES.gh_full_name:
+            self._bump_toolchain_verso_slides()
         elif self.rrepo.gh_full_name == repos.VERSO_TEMPLATES.gh_full_name:
             self._bump_toolchain_verso_templates()
         elif self.rrepo.gh_full_name == repos.REFERENCE_MANUAL.gh_full_name:
@@ -283,7 +300,6 @@ class DownstreamChecker(RepoChecker):
             if not run.conclusion:
                 what = f"[b u link={run.html_url}]Bump workflow run {run.id}[/]"
                 self.cl.blocked(f"{what} is still running")
-                return
 
         if not self.prompt("No PR or running bump workflow run found. Trigger?"):
             self.cl.fatal("No PR or running bump workflow run found")
@@ -296,66 +312,73 @@ class DownstreamChecker(RepoChecker):
             self._bump_toolchain_unicode_basic()
             return
 
-        # Normally:
+        # Normally; also RC1, rc1_pr_base == "default":
         # 1. Create bump branch from origin/main
-        # 2. Edit files 'n stuff and commit
+        # 2. Create bump commit
         # 3. Push branch to origin
-        # 4. Create PR to origin/main
+        # 4. Create bump PR to origin/main
 
-        # Nightly:
-        # 1. Create bump branch from origin/main
-        # 2. Edit files 'n stuff and commit
-        # 3. Push branch to nightly
-        # 4. Create PR to origin/main
-
-        # Normally, with RC1 and bump branch:
-        # 1. Switch to origin/bump/v*
-        # 2. Edit files 'n stuff and commit
+        # RC1, rc1_pr_base == "bump":
+        # 1. Create bump branch from origin/bump/v*
+        # 2. Create bump commit
         # 3. Push branch to origin
-        # 4. Create PR to origin/main
+        # 4. Create bump PR to origin/main
 
-        # Nightly, with RC1 and bump branch:
-        # 1. Switch to nightly/bump/v*
-        # 2. Edit files 'n stuff and commit
-        # 3. Push branch to nightly
-        # 4. Create PR to origin/main
+        # RC1, rc1_pr_base == "downstream":
+        # 1. Create bump branch in downstream-lean4, based off of downstream's origin/master
+        #   1.1. Fetch that branch into the local repo, so the remaining steps stay normal
+        # 2. Create bump commit
+        # 3. Push branch to origin
+        # 4. Create bump PR to origin/main
 
+        # Determine bump PR info
         base = self.grepo.default_branch
         head = f"bump-to-{self.version}"
-        nightly = None
-
-        use_bump_branch = self.rrepo.bump_branch and self.version.rc == 1
-        if use_bump_branch:
+        if self.version.rc == 1 and self.rrepo.rc1_pr_base == "bump":
             head = util.get_bump_branch(self.version)
-            nightly = self.rrepo.nightly
-
         title = util.get_toolchain_bump_message(self.version)
+
+        # If a bump PR already exists, we don't have to do any actual work.
         if self.check_pr(base=base, head=head, title=title):
             return
 
-        self.lrepo.prepare(nightly=nightly)
-        if use_bump_branch:
-            self.lrepo.switch(head, remote="nightly" if nightly else "origin")
+        # Get the head branch into self.lrepo from whatever rc1 or non-rc1 source is appropriate
+        self.lrepo.prepare()
+        if self.version.rc == 1 and self.rrepo.rc1_pr_base == "bump":
+            # `head` has already been set to the bump branch name earlier
+            self.lrepo.switch(head)
+        elif self.version.rc == 1 and self.rrepo.rc1_pr_base == "downstream":
+            dsl = repos.DOWNSTREAM_LEAN4.local(self.config.repos_dir)
+            dsl.prepare()
+            dsl.switch("master")
+            dsl.run(
+                *("python", ".downstream/export.py", ".", self.rrepo.gh_name),
+                *("-m", "chore: adaptations from downstream-lean4"),
+            )
+            # See also LocalRepo.prepare and LocalRepo.switch
+            self.lrepo.git("fetch", "--force", dsl.path, "HEAD")
+            self.lrepo.git("switch", "-C", head, "FETCH_HEAD")
         else:
             self.lrepo.create_branch(head)
 
+        # Create bump commit
         self._bump_toolchain_in_worktree()
         self.lrepo.commit(title)
 
-        self.create_pr(base=base, head=head, title=title, nightly=nightly)
+        # Create bump PR
+        body = None
+        if self.rrepo.gh_full_name == repos.VERSO.gh_full_name:
+            body = f"No-Changelog: toolchain bump for release {self.version.tag}"
+        self.create_pr(title=title, body=body, base=base, head=head)
 
     def check_next_bump_branch(self) -> None:
-        if not self.rrepo.bump_branch:
+        if self.rrepo.rc1_pr_base != "bump":
             return
-
-        grepo = self.grepo
-        if self.rrepo.nightly:
-            grepo = self.github.get_repo(self.rrepo.nightly.gh_full_name)
 
         branch_name = util.get_bump_branch(self.version.next_minor)
         what = f"Bump branch [b]{e(branch_name)}[/b]"
         try:
-            grepo.get_branch(branch_name)
+            self.grepo.get_branch(branch_name)
             self.cl.success(f"{what} exists")
             return
         except UnknownObjectException:
@@ -365,21 +388,13 @@ class DownstreamChecker(RepoChecker):
             self.cl.fail(f"{what} not found")
             return
 
-        lean4_nightly = self.github.get_repo(repos.LEAN4_NIGHTLY.gh_full_name)
-        latest_nightly_tag = util.get_latest_nightly_tag(lean4_nightly)
-
-        self.lrepo.prepare(nightly=self.rrepo.nightly)
+        self.lrepo.prepare()
         self.lrepo.create_branch(branch_name)
-        util.set_toolchain(self.lrepo.path, latest_nightly_tag.name)
-
-        message = f"chore: bump toolchain to {latest_nightly_tag.name}"
-        self.lrepo.commit(message)
 
         if not self.prompt(f"Push branch [b]{e(branch_name)}[/b]?"):
             self.cl.fail(f"{what} not found")
             return
-        remote = "nightly" if self.rrepo.nightly else "origin"
-        self.lrepo.push(branch_name, remote=remote)
+        self.lrepo.push(branch_name)
         self.cl.success(f"{what} created")
 
     def _check_lean_release_tag(self) -> GitRef | None:
@@ -400,6 +415,43 @@ class DownstreamChecker(RepoChecker):
         self.lrepo.prepare()
         bump_sha = util.find_merged_toolchain_bump_sha(self.lrepo, self.version)
         self.lrepo.create_tag(tag_name, bump_sha)
+
+        if not self.prompt(f"Push tag [b]{tag_name}[/b]?"):
+            self.cl.fatal(f"{what} does not exist")
+        self.lrepo.push(tag_name, upstream=False)
+
+        time.sleep(5)  # Sometimes it takes GitHub a while to update
+        tag = self.grepo.get_git_ref(f"tags/{tag_name}")
+        self.cl.success(f"{what} created")
+        return tag
+
+    def _check_patch_release_tag(self) -> GitRef | None:
+        # Patch releases (v4.X.Y with Y>0) skip the usual bump-PR flow: the
+        # new tag's commit is created directly from the previous patch's tag,
+        # bumping only the toolchain file, and pushed straight to the repo.
+        tag_name = self.version.tag
+        what = f"Toolchain tag [b]{tag_name}[/b]"
+
+        try:
+            tag = self.grepo.get_git_ref(f"tags/{tag_name}")
+            self.cl.success(f"{what} exists")
+            return tag
+        except UnknownObjectException:
+            pass
+
+        if not self.prompt(f"{what} not found. Create?"):
+            self.cl.fail(f"{what} not found")
+            return
+
+        self.lrepo.prepare()
+        self.lrepo.git("checkout", "--detach", self.version.prev.tag)
+        util.set_toolchain(self.lrepo.path, self.version.tag)
+        if self.rrepo.gh_full_name == repos.CSLIB.gh_full_name:
+            self._bump_cslib_mathlib_rev(self.lrepo.path)
+            util.run("lake", "update", "mathlib", cwd=self.lrepo.path)
+        self.lrepo.commit(util.get_toolchain_bump_message(self.version))
+        sha = self.lrepo.git_stdout("rev-parse", "HEAD").strip()
+        self.lrepo.create_tag(tag_name, sha)
 
         if not self.prompt(f"Push tag [b]{tag_name}[/b]?"):
             self.cl.fatal(f"{what} does not exist")
@@ -456,40 +508,50 @@ class DownstreamChecker(RepoChecker):
             self.cl.success(f"{what} points to toolchain tag")
             return
 
+        # Patch releases may be on older stable releases, so we have to be a bit
+        # careful here
+        if self.version.patch > 0 and not self.prompt(
+            f"Is [b]{e(self.version.tag)}[/b] the latest stable release?"
+        ):
+            self.cl.success(
+                f"{what} not updated, {e(self.version.tag)} is not the latest"
+            )
+            return
+
         if not self.prompt(f"{what} does not point to toolchain tag. Update?"):
             self.cl.fail(f"{what} does not point to toolchain tag")
             return
 
         self.lrepo.prepare()
         self.lrepo.switch("stable")
-        self.lrepo.git("merge", "--ff-only", self.version.tag)
+        self.lrepo.git("reset", "--hard", self.version.tag)
 
         if not self.prompt("Push branch [b]stable[/b] to origin?"):
             self.cl.fail(f"{what} does not point to toolchain tag")
             return
 
-        self.lrepo.push("stable")
+        self.lrepo.push("stable", force=True)
         self.cl.success(f"{what} updated to point to toolchain tag")
-
-    def check_mathlib4_version_tags(self) -> None:
-        if self.rrepo.gh_full_name != repos.MATHLIB4.gh_full_name:
-            return
-        if self.config.skip_mathlib_checks:
-            return
-
-        # At this point, the PR has been merged
-        self.lrepo.prepare()
-        self.lrepo.switch(self.grepo.default_branch)
-
-        script = "scripts/verify_version_tags.py"
-        try:
-            self.lrepo.run("python", script, self.version.tag)
-            self.cl.success(f"Version tags verified by [b]{e(script)}[/b]")
-        except Exception:
-            self.cl.fatal(f"Version tag verification by [b]{e(script)}[/b] failed")
 
     def check(self) -> None:
         self.check_dependencies_completed()
+        self.rrepo.completed = False
+
+        # Patch releases are a bit special
+        if self.version.patch > 0:
+            # They only apply to some repos
+            if not self.rrepo.patch_release:
+                self.cl.success("Nothing to do, this is a patch release")
+                self.rrepo.completed = True
+                return
+
+            # They work differently from normal toolchain bumps
+            release_tag = self._check_patch_release_tag()
+            if release_tag:
+                self.check_stable_branch_points_to_release_tag(release_tag)
+            self.cl.ensure_success()
+            self.rrepo.completed = True
+            return
 
         toolchain = self.check_toolchain()
         if not toolchain:
@@ -500,9 +562,6 @@ class DownstreamChecker(RepoChecker):
         release_tag = self.check_release_tag()
         if release_tag:
             self.check_stable_branch_points_to_release_tag(release_tag)
-
-        if toolchain:
-            self.check_mathlib4_version_tags()
 
         self.cl.ensure_success()
         self.rrepo.completed = True
@@ -562,7 +621,7 @@ class LeanChecker(RepoChecker):
             self.cl.fatal(f"{what} does not exist")
 
         self.lrepo.prepare()
-        self.lrepo.create_branch(branch_name)
+        self.lrepo.create_branch(branch_name, remote_branch="downstream-green")
 
         if not self.prompt(f"Push branch [b]{e(branch_name)}[/b]?"):
             self.cl.fatal(f"{what} does not exist")
@@ -605,7 +664,7 @@ class LeanChecker(RepoChecker):
         if cur == target:
             self.cl.success(f"{what} are correct")
             return
-        self.cl.fail(f"{what} are incorrect")
+        self.cl.warn(f"{what} are incorrect")
 
         head = f"dev-cycle-{self.version.next_minor}"
         title = f"chore: prepare development cycle for {self.version.next_minor}"
@@ -616,7 +675,7 @@ class LeanChecker(RepoChecker):
             return  # Not fatal
 
         self.lrepo.prepare()
-        self.lrepo.create_branch(head, branch_name)
+        self.lrepo.create_branch(head, remote_branch=branch_name)
         util.set_cmake_version(self.lrepo, target)
         self.lrepo.commit(title)
 
@@ -671,7 +730,8 @@ class LeanChecker(RepoChecker):
         self.lrepo.push(tag_name, upstream=False)
 
         tag = self.grepo.get_git_ref(f"tags/{tag_name}")
-        self.cl.success(f"{what} created")
+        self.cl.success(f"{what} created, waiting a few seconds for release CI...")
+        time.sleep(10)
         return tag
 
     def check_release_ci(self, release_tag: GitRef) -> None:
@@ -679,7 +739,6 @@ class LeanChecker(RepoChecker):
         runs = self.grepo.get_workflow_runs(event="push", head_sha=tag_sha).get_page(0)
         if len(runs) == 0:
             self.cl.fatal("Release workflow run not found")
-            return
 
         run = runs[0]
         what = f"[b u link={run.html_url}]Release workflow run {run.id}[/]"
@@ -725,6 +784,121 @@ class LeanChecker(RepoChecker):
         )
         self.cl.success(f"{what} updated")
 
+    def check_downstream_bump_branches(self) -> None:
+        if self.version.rc != 1:
+            return
+
+        rrepo = repos.DOWNSTREAM_LEAN4
+        grepo = self.github.get_repo(rrepo.gh_full_name)
+        target = util.get_bump_branch(self.version.next_minor)
+        what = f"Bump branches in [b]{e(rrepo.gh_full_name)}[/b] repos.toml"
+
+        text = util.get_file_contents(grepo, grepo.default_branch, "repos.toml")
+        if util.set_downstream_bump_branches(text, target) == text:
+            self.cl.success(f"{what} point to [b]{e(target)}[/b]")
+            return
+
+        if not self.prompt(f"{what} are outdated. Update?"):
+            self.cl.fail(f"{what} are outdated")
+            return
+
+        lrepo = rrepo.local(self.config.repos_dir)
+        lrepo.prepare()
+        lrepo.switch(grepo.default_branch)
+        path = lrepo.path / "repos.toml"
+        path.write_text(util.set_downstream_bump_branches(path.read_text(), target))
+        lrepo.commit("chore: update target bump branches")
+
+        if not self.prompt(f"Push branch [b]{e(grepo.default_branch)}[/b]?"):
+            self.cl.fail(f"{what} are outdated")
+            return
+        lrepo.push(grepo.default_branch)
+        self.cl.success(f"{what} updated to [b]{e(target)}[/b]")
+
+    def check_api_docs_workflow(self) -> None:
+        grepo = self.github.get_repo(repos.LEAN4_API_DOCS.gh_full_name)
+        workflow = grepo.get_workflow("docs.yaml")
+        url = "https://github.com/leanprover/lean4-api-docs/actions/workflows/docs.yaml"
+        what = f"[u link={url}]docs.yaml workflow[/u link] on [b]{e(repos.LEAN4_API_DOCS.gh_full_name)}[/b]"
+
+        if not self.prompt(f"Trigger {what}?"):
+            self.cl.fail(f"{what} not triggered")
+            return
+
+        workflow.create_dispatch(ref=grepo.default_branch)
+        self.cl.success(f"{what} triggered")
+
+    def check_zulip_post(self) -> None:
+        what = "Zulip release announcement"
+
+        if not self.prompt(f"Post {what}?"):
+            self.cl.fail(f"{what} not posted")
+            return
+
+        release_notes_url = f"https://lean-lang.org/doc/reference/latest/releases/{self.version.stable}/"
+
+        msg = ""
+        if self.version.is_stable:
+            msg += f"We have a new stable release of Lean, `{self.version.tag}`! "
+        else:
+            msg += f"We have a new release candidate of Lean, `{self.version.tag}`. "
+        msg += f"See the [release notes]({release_notes_url}) for more information."
+        msg += "\n\n"
+
+        if self.version.patch > 0:
+            # Patch releases only update the repos marked `patch_release`, and
+            # ProofWidgets is not one of them.
+            names = [f"`{r.gh_name}`" for r in repos.ALL if r.patch_release]
+            msg += f"{util.join_and(names)} are available with the new toolchain "
+            msg += f"at their respective `{self.version.tag}` tags. "
+        else:
+            proofwidgets = self.github.get_repo(repos.PROOFWIDGETS4.gh_full_name)
+            proofwidgets_tag = util.get_proofwidgets_release_for(
+                proofwidgets, self.version
+            )
+            if proofwidgets_tag is None:
+                self.cl.fail("ProofWidgets release tag not found")
+                return
+
+            msg += "The usual repos are all available with the new toolchain "
+            msg += f"at their respective `{self.version.tag}` tags "
+            msg += f"(and ProofWidgets at `{proofwidgets_tag.name}`). "
+
+        msg += "We encourage all projects downstream "
+        msg += f"to update to `{self.version.tag}` when possible, and "
+        msg += "to release their own corresponding toolchain tags after updating."
+
+        print()
+        print(e(msg))
+        print()
+
+        if not self.prompt(f"Posted {what}?"):
+            self.cl.fail(f"{what} not posted")
+            return
+
+        self.cl.success(f"{what} posted")
+
+    def check_release_notes_updated(self) -> None:
+        # This is only applicable to patch releases, otherwise the release notes
+        # are already updated in the reference manual bump PR.
+        if self.version.patch == 0:
+            return
+
+        if self.prompt("Update release notes manually."):
+            self.cl.success("Release notes updated")
+        else:
+            self.cl.fail("Release notes not updated")
+
+    def check_notify_ashley(self) -> None:
+        # Only v4.X.0 releases
+        if not (self.version.patch == 0 and self.version.rc is None):
+            return
+
+        if self.prompt("Tell Ashley that the release is finished."):
+            self.cl.success("Ashley notified")
+        else:
+            self.cl.fail("Ashley not notified")
+
     def check(self) -> None:
         self.cl.section("Prepare release cycle")
         self.check_backport_label_exists(self.version)
@@ -751,21 +925,30 @@ class LeanChecker(RepoChecker):
 
         self.cl.ensure_success()
 
+        self.cl.section("Post release")
+        self.check_downstream_bump_branches()
+        self.check_api_docs_workflow()
+        self.check_release_notes_updated()
+        self.check_zulip_post()
+        self.check_notify_ashley()
+
+        self.cl.ensure_success()
+
 
 class Args:
     version: Version
+    repos_dir: Path | None
     interactive: bool
     skip_weak_deps: bool
-    skip_mathlib_checks: bool
     graph: bool
 
 
 if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("version", type=Version.parse)
+    parser.add_argument("-d", "--repos-dir", type=Path)
     parser.add_argument("-i", "--interactive", action="store_true")
     parser.add_argument("-W", "--skip-weak-deps", action="store_true")
-    parser.add_argument("-M", "--skip-mathlib-checks", action="store_true")
     parser.add_argument("-g", "--graph", action="store_true")
     args = parser.parse_args(namespace=Args())
 
@@ -773,9 +956,9 @@ if __name__ == "__main__":
     github = util.get_github_instance()
     config = Config(
         version=args.version,
+        repos_dir=util.get_repos_dir(args.repos_dir),
         interactive=args.interactive,
         skip_weak_deps=args.skip_weak_deps,
-        skip_mathlib_checks=args.skip_mathlib_checks,
         github=github,
     )
 

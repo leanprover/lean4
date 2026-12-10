@@ -6,7 +6,7 @@ Authors: Henrik Böving
 module
 
 prelude
-public import Std.Sat.AIG.RefVecOperator
+public import Std.Internal.Sat.AIG.RefVecOperator
 
 @[expose] public section
 
@@ -16,7 +16,7 @@ This module contains the implementation of a bitblaster for `BitVec` equality.
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
+open Std.Internal.Sat
 
 namespace BVPred
 
@@ -31,14 +31,12 @@ def mkEq (aig : AIG α) (pair : AIG.BinaryRefVec aig w) : AIG.Entrypoint α :=
 instance {w : Nat} : AIG.LawfulOperator α (AIG.BinaryRefVec · w) mkEq where
   le_size := by
     intros
-    unfold mkEq
-    dsimp only
+    simp only [mkEq]
     apply AIG.RefVec.fold_le_size_of_le_aig_size
     apply AIG.RefVec.zip_le_size
   decl_eq := by
     intros
-    unfold mkEq
-    dsimp only
+    simp only [mkEq]
     rw [AIG.RefVec.fold_decl_eq]
     rw [AIG.RefVec.zip_decl_eq]
     apply AIG.RefVec.zip_lt_size_of_lt_aig_size

@@ -46,6 +46,7 @@ v___x_10_ = l_Lake_joinRelative(v_wsDir_7_, v___x_9_);
 v___x_11_ = ((lean_object*)(l_Lake_LoadConfig_configDir___closed__0));
 v___x_12_ = l_Lake_joinRelative(v___x_10_, v___x_11_);
 v___x_13_ = l_Nat_reprFast(v_pkgIdx_8_);
+lean_dec(v_pkgIdx_8_);
 v___x_14_ = l_Lake_joinRelative(v___x_12_, v___x_13_);
 return v___x_14_;
 }
@@ -54,11 +55,13 @@ lean_object* runtime_initialize_Lake_Config_Env(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Config_Lang(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Config_LakeConfig(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Load_Manifest(uint8_t builtin);
+void lean_initialize();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Lake_Load_Config(uint8_t builtin) {
 lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
+lean_initialize();
 res = runtime_initialize_Lake_Config_Env(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);

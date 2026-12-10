@@ -2553,6 +2553,7 @@ lean_object* v___x_781_; lean_object* v___x_782_; lean_object* v___x_783_; lean_
 v___x_781_ = ((lean_object*)(l___private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr___closed__2));
 v___x_782_ = ((lean_object*)(l___private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr___closed__3));
 v___x_783_ = l_Nat_reprFast(v_sz_779_);
+lean_dec(v_sz_779_);
 v___x_784_ = lean_string_append(v___x_782_, v___x_783_);
 lean_dec_ref(v___x_783_);
 v___x_785_ = l_Lean_Name_str___override(v___x_781_, v___x_784_);
@@ -3444,11 +3445,13 @@ return v___x_1204_;
 }
 lean_object* runtime_initialize_Lean_ToLevel(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Rat_Basic(uint8_t builtin);
+void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Lean_ToExpr(uint8_t builtin) {
 lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
+lean_initialize_runtime_module();
 res = runtime_initialize_Lean_ToLevel(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);

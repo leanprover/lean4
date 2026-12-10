@@ -32,11 +32,6 @@ public structure CompactedRegion where
   /-- Whether the region's buffer is backed by a memory mapping of its file. -/
   isMemoryMapped : Bool
   /--
-  Paths of the dep regions this region depends on, recorded at load time so a consumer can re-open
-  them after a snapshot round-trip.
-  -/
-  depPaths       : Array System.FilePath
-  /--
   Logical base address the region's mapping is relative to (`olean_header.base_addr`), used to
   translate cross-region pointers when this region is used as a dependency.
   -/
@@ -85,11 +80,9 @@ align save and load sites. Mismatched types between save and load yield undefine
 not be re-serialized. `prev`, when present, likewise allows for reuse of objects from prior saves
 in the same session.
 
-If `allowClosures` is `true`, closures in the compacted data are tolerated and the file is written
-in the extended `v3` olean format (which may become the default in the future). This is an
-EXPERIMENTAL option. The saving and loading process must be using identical executables, including
-dependent libraries. When `false`, encountering a closure is an error and the file is written in the
-old `v2` format.
+If `allowClosures` is `true`, closures in the compacted data are tolerated. This is an EXPERIMENTAL
+option. The saving and loading process must be using identical executables, including dependent
+libraries. When `false`, encountering a closure is an error.
 
 Returns a `Compactor` that may be passed as `prev` to subsequent saves. Unsafe because the
 returned `Compactor` carries thread-safety and `depRegions` lifetime contracts the type system

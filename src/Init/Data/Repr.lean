@@ -228,17 +228,22 @@ Examples:
  * `USize.repr 307 = "307"`
 -/
 @[extern "lean_string_of_usize"]
-protected def _root_.USize.repr (n : @& USize) : String :=
+protected def _root_.USize.repr (n : USize) : String :=
   String.ofList (toDigits 10 n.toNat)
 
 /-- We statically allocate and memoize reprs for small natural numbers. -/
 private def reprArray : Array String := Id.run do
   List.range 128 |>.map (·.toUSize.repr) |> Array.mk
 
+/-- The decimal representation of a `Nat` that is not a scalar (see `Init.Data.Nat.Big`). -/
+@[extern "lean_nat_big_to_decimal"]
+private opaque bigToDecimal (n : @& Nat) : String
+
 def reprFast (n : Nat) : String :=
   if h : n < Nat.reprArray.size then Nat.reprArray.getInternal n h else
   if h : n < USize.size then (USize.ofNatLT n h).repr
-  else String.ofList (toDigits 10 n)
+  -- `n ≥ USize.size` is never a scalar
+  else bigToDecimal n
 
 /--
 Converts a natural number to its decimal string representation.
@@ -288,7 +293,7 @@ def toSuperDigits (n : Nat) : List Char :=
   toSuperDigitsAux n []
 
 /--
-Converts a natural number to a string that contains the its decimal representation as Unicode
+Converts a natural number to a string that contains its decimal representation as Unicode
 superscript digit characters.
 
 Examples:
@@ -339,7 +344,7 @@ def toSubDigits (n : Nat) : List Char :=
   toSubDigitsAux n []
 
 /--
-Converts a natural number to a string that contains the its decimal representation as Unicode
+Converts a natural number to a string that contains its decimal representation as Unicode
 subscript digit characters.
 
 Examples:

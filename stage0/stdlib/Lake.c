@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Lake
-// Imports: public import Lake.Build public import Lake.CLI.Actions public import Lake.Config public import Lake.DSL public import Lake.Toml public import Lake.Util public import Lake.Version
+// Imports: public import Lake.Build public import Lake.CLI.Actions public import Lake.Config public import Lake.DSL public import Lake.Formatters public import Lake.Toml public import Lake.Util public import Lake.Version
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -17,14 +17,17 @@ lean_object* runtime_initialize_Lake_Build(uint8_t builtin);
 lean_object* runtime_initialize_Lake_CLI_Actions(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Config(uint8_t builtin);
 lean_object* runtime_initialize_Lake_DSL(uint8_t builtin);
+lean_object* runtime_initialize_Lake_Formatters(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Toml(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Util(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Version(uint8_t builtin);
+void lean_initialize();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Lake(uint8_t builtin) {
 lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
+lean_initialize();
 res = runtime_initialize_Lake_Build(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
@@ -35,6 +38,9 @@ res = runtime_initialize_Lake_Config(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lake_DSL(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Lake_Formatters(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lake_Toml(builtin);
@@ -59,6 +65,7 @@ lean_object* initialize_Lake_Build(uint8_t builtin);
 lean_object* initialize_Lake_CLI_Actions(uint8_t builtin);
 lean_object* initialize_Lake_Config(uint8_t builtin);
 lean_object* initialize_Lake_DSL(uint8_t builtin);
+lean_object* initialize_Lake_Formatters(uint8_t builtin);
 lean_object* initialize_Lake_Toml(uint8_t builtin);
 lean_object* initialize_Lake_Util(uint8_t builtin);
 lean_object* initialize_Lake_Version(uint8_t builtin);
@@ -77,6 +84,9 @@ res = initialize_Lake_Config(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lake_DSL(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lake_Formatters(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lake_Toml(builtin);

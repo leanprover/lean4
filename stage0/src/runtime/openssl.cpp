@@ -13,9 +13,6 @@ Author: Sofia Rodrigues
 namespace lean {
 
 void initialize_openssl() {
-    if (OPENSSL_init_ssl(0, nullptr) != 1) {
-        lean_internal_panic("failed to initialize OpenSSL");
-    }
 }
 
 void finalize_openssl() {}
@@ -24,6 +21,10 @@ void finalize_openssl() {}
 
 extern "C" LEAN_EXPORT lean_obj_res lean_openssl_version(lean_obj_arg o) {
     return lean_unsigned_to_nat(OPENSSL_VERSION_NUMBER);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_openssl_linked_version(lean_obj_arg o) {
+    return lean_unsigned_to_nat(OpenSSL_version_num());
 }
 
 #else
@@ -36,6 +37,10 @@ void finalize_openssl() {}
 }
 
 extern "C" LEAN_EXPORT lean_obj_res lean_openssl_version(lean_obj_arg o) {
+    return lean_box(0);
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_openssl_linked_version(lean_obj_arg o) {
     return lean_box(0);
 }
 

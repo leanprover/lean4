@@ -11,6 +11,29 @@ set_option linter.missingDocs true -- keep it documented
 namespace Lean.Parser.Tactic
 
 /--
+`+opt` is short for `(opt := true)`. It sets the `opt` configuration option to `true`.
+-/
+syntax posConfigItem := " +" noWs ident
+/--
+`-opt` is short for `(opt := false)`. It sets the `opt` configuration option to `false`.
+-/
+syntax negConfigItem := " -" noWs ident
+/--
+`(opt := val)` sets the `opt` configuration option to `val`.
+
+As a special case, `(config := ...)` sets the entire configuration.
+-/
+syntax valConfigItem := atomic(" (" notFollowedBy(&"discharger" <|> &"disch") ident " := ") withoutPosition(term) ")"
+/-- A configuration item for a tactic configuration. -/
+syntax configItem := posConfigItem <|> negConfigItem <|> valConfigItem
+
+/-- Configuration options for tactics. -/
+syntax optConfig := (colGt configItem)*
+
+/-- Optional configuration option for tactics. (Deprecated. Replace `(config)?` with `optConfig`.) -/
+syntax config := atomic(" (" &"config") " := " withoutPosition(term) ")"
+
+/--
 `as_aux_lemma => tac` does the same as `tac`, except that it wraps the resulting expression
 into an auxiliary lemma. In some cases, this significantly reduces the size of expressions
 because the proof term is not duplicated.
@@ -249,14 +272,38 @@ and implicit parameters are also converted into new goals.
 -/
 syntax (name := refine') "refine' " term : tactic
 
+deprecated_syntax Lean.Parser.Tactic.refine'
+  "use `refine` instead, writing `?_` for the holes that should become new goals"
+  (since := "2026-12-02")
+
 /-- `exfalso` converts a goal `⊢ tgt` into `⊢ False` by applying `False.elim`. -/
 macro "exfalso" : tactic => `(tactic| refine False.elim ?_)
+
+/-- Configuration for the `constructor` tactic. -/
+structure ConstructorConfig where
+  /--
+  If `true` (default: `false`), then the first matching constructor is used without checking whether
+  any of the remaining constructors match as well. Otherwise, a warning is issued when more than one
+  constructor matches.
+  -/
+  first : Bool := false
 
 /--
 If the main goal's target type is an inductive type, `constructor` solves it with
 the first matching constructor, or else fails.
+
+If more than one constructor matches, `constructor` still uses the first one, but it issues a
+warning. Use `constructor!`, which is short for `constructor +first`, to select the first matching
+constructor without a warning. To choose a specific constructor of a two-constructor inductive type,
+use `left` or `right`.
 -/
-syntax (name := constructor) "constructor" : tactic
+syntax (name := constructor) "constructor" optConfig : tactic
+
+/--
+`constructor!` is short for `constructor +first`: it solves the main goal with the first matching
+constructor of its target type, without checking whether any further constructors match.
+-/
+syntax (name := constructorBang) "constructor!" optConfig : tactic
 
 /--
 Applies the first constructor when
@@ -364,6 +411,13 @@ In this setting only definitions tagged as `[reducible]` or type class instances
 syntax (name := withReducibleAndInstances) "with_reducible_and_instances " tacticSeq : tactic
 
 /--
+`withImplicit tacs` executes `tacs` using the `.implicit` transparency setting.
+In this setting only definitions tagged as `[reducible]`, `[instance_reducible]` or
+`[implicit_reducible]` are unfolded.
+-/
+syntax (name := withImplicit) "with_implicit " tacticSeq : tactic
+
+/--
 `with_unfolding_all tacs` executes `tacs` using the `.all` transparency setting.
 In this setting all definitions that are not opaque are unfolded.
 -/
@@ -466,29 +520,6 @@ macro "admit" : tactic => `(tactic| sorry)
 It synthesizes a value of any target type by typeclass inference.
 -/
 macro "infer_instance" : tactic => `(tactic| exact inferInstance)
-
-/--
-`+opt` is short for `(opt := true)`. It sets the `opt` configuration option to `true`.
--/
-syntax posConfigItem := " +" noWs ident
-/--
-`-opt` is short for `(opt := false)`. It sets the `opt` configuration option to `false`.
--/
-syntax negConfigItem := " -" noWs ident
-/--
-`(opt := val)` sets the `opt` configuration option to `val`.
-
-As a special case, `(config := ...)` sets the entire configuration.
--/
-syntax valConfigItem := atomic(" (" notFollowedBy(&"discharger" <|> &"disch") ident " := ") withoutPosition(term) ")"
-/-- A configuration item for a tactic configuration. -/
-syntax configItem := posConfigItem <|> negConfigItem <|> valConfigItem
-
-/-- Configuration options for tactics. -/
-syntax optConfig := (colGt configItem)*
-
-/-- Optional configuration option for tactics. (Deprecated. Replace `(config)?` with `optConfig`.) -/
-syntax config := atomic(" (" &"config") " := " withoutPosition(term) ")"
 
 /-- The `*` location refers to all hypotheses and the goal. -/
 syntax locationWildcard := " *"
@@ -609,9 +640,34 @@ macro (name := rwSeq) "rw " c:optConfig s:rwRuleSeq l:(location)? : tactic =>
     `(tactic| (rewrite $c [$rs,*] $(l)?; with_annotate_state $rbrak (try (with_reducible rfl))))
   | _ => Macro.throwUnsupported
 
-/-- `rwa` is short-hand for `rw; assumption`. -/
-macro "rwa " rws:rwRuleSeq loc:(location)? : tactic =>
-  `(tactic| (rw $rws:rwRuleSeq $[$loc:location]?; assumption))
+/--
+`rwa [rules]` rewrites the target of the first goal using `rules`, then tries to close that goal
+using `assumption`. `rwa [rules] at h` instead rewrites the type of `h` and tries to close the main
+goal using `h`.
+
+As with `rw`, `rwa` first tries to close rewritten goals using reducible reflexivity. If this closes
+the main goal and rewriting generated no side goals, `rwa` emits a warning suggesting `rw`. It tries
+to close side goals generated by rewriting using `assumption`, leaving any that cannot be closed.
+Goals other than the initial first goal are not affected.
+
+The legacy syntax with any location other than a single hypothesis, such as
+`rwa [rules] at h₁ h₂` or `rwa [rules] at *`, is deprecated. Use
+`rw [rules] at ... <;> assumption` instead.
+-/
+syntax (name := rwa) "rwa " rwRuleSeq : tactic
+
+@[inherit_doc rwa, tactic_alt rwa]
+syntax (name := rwaAt) "rwa " rwRuleSeq " at " term:max : tactic
+
+@[inherit_doc rwa, tactic_alt rwa]
+macro (name := rwaAtLegacyLocation) (priority := low) "rwa " rws:rwRuleSeq
+    loc:location : tactic =>
+  `(tactic| (rw $rws:rwRuleSeq $loc:location; assumption))
+
+deprecated_syntax Lean.Parser.Tactic.rwaAtLegacyLocation
+  "use `rw [...] at ... <;> assumption` instead" (since := "2026-08-27")
+  | `(tactic| rwa $rws:rwRuleSeq $loc:location) =>
+    `(tactic| rw $rws:rwRuleSeq $loc:location <;> assumption)
 
 /--
 The `injection` tactic is based on the fact that constructors of inductive data
@@ -712,7 +768,7 @@ meta def dsimpArg := simpErase.binary `orelse simpLemma
 syntax dsimpArgs := " [" dsimpArg,*,? "]"
 
 /-- The common arguments of `simp?` and `simp?!`. -/
-syntax simpTraceArgsRest := optConfig (discharger)? (&" only")? (simpArgs)? (ppSpace location)?
+syntax simpTraceArgsRest := optConfig (discharger)? (&" only")? (simpArgs)? (location)?
 
 /--
 `simp?` takes the same arguments as `simp`, but reports an equivalent call to `simp only`
@@ -946,6 +1002,15 @@ macro "refine_lift' " e:term : tactic => `(tactic| focus (refine' no_implicit_la
 macro (name := tacticHave') "have'" c:letConfig d:letDecl : tactic => `(tactic| refine_lift' have $c:letConfig $d:letDecl; ?_)
 /-- Similar to `let`, but using `refine'` -/
 macro "let'" c:letConfig d:letDecl : tactic => `(tactic| refine_lift' let $c:letConfig $d:letDecl; ?_)
+
+deprecated_syntax Lean.Parser.Tactic.«tacticRefine_lift'_» "use `refine_lift` instead"
+  (since := "2026-12-02")
+
+deprecated_syntax Lean.Parser.Tactic.tacticHave' "use `have` instead" (since := "2026-12-02")
+  | `(tactic| have' $c:letConfig $d:letDecl) => `(tactic| have $c:letConfig $d:letDecl)
+
+deprecated_syntax Lean.Parser.Tactic.«tacticLet'__» "use `let` instead" (since := "2026-12-02")
+  | `(tactic| let' $c:letConfig $d:letDecl) => `(tactic| let $c:letConfig $d:letDecl)
 
 /--
 The left hand side of an induction arm, `| foo a b c` or `| @foo a b c`
@@ -1379,10 +1444,13 @@ structure DecideConfig where
   This is more efficient, since the default mode reduces twice (once in the elaborator and again in the kernel),
   however kernel reduction ignores transparency settings. -/
   kernel : Bool := false
-  /-- If true (default: false), then uses the native code compiler to evaluate the `Decidable` instance,
-  admitting the result via an axiom. This can be significantly more efficient,
-  but it is at the cost of increasing the trusted code base, namely the Lean compiler
-  and all definitions with an `@[implemented_by]` attribute.
+  /-- If true (default: false), then evaluates the `Decidable` instance like `#eval` does,
+  using compiled code that follows `@[implemented_by]` and `@[extern]` implementations,
+  and asserts the result as a new axiom. This axiom shows up in `#print axioms` for the proof
+  and everything depending on it, and makes `lake comparator` and `lake check` fail on them.
+  Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
+  This can be significantly more efficient than reduction, at the cost of trusting the Lean compiler
+  and all `@[implemented_by]` and `@[extern]` implementations involved.
   The instance is only evaluated once. The `native_decide` tactic is a synonym for `decide +native`. -/
   native : Bool := false
   /-- If true (default: true), then when preprocessing the goal, do zeta reduction to attempt to eliminate free variables. -/
@@ -1394,8 +1462,8 @@ structure DecideConfig where
 
 /--
 `decide` attempts to prove the main goal (with target type `p`) by synthesizing an instance of `Decidable p`
-and then reducing that instance to evaluate the truth value of `p`.
-If it reduces to `isTrue h`, then `h` is a proof of `p` that closes the goal.
+and then reducing `decide p`, the `Bool` stored in that instance, to evaluate the truth value of `p`.
+If it reduces to `true`, then `of_decide_eq_true` turns this into a proof of `p` that closes the goal.
 
 The target is not allowed to contain local variables or metavariables.
 If there are local variables, you can first try using the `revert` tactic with these local variables to move them into the target,
@@ -1409,15 +1477,20 @@ Options:
 - `decide +kernel` uses kernel for reduction instead of the elaborator.
   It has two key properties: (1) since it uses the kernel, it ignores transparency and can unfold everything,
   and (2) it reduces the `Decidable` instance only once instead of twice.
-- `decide +native` uses the native code compiler (`#eval`) to evaluate the `Decidable` instance,
-  admitting the result via an axiom. This can be significantly more efficient than using reduction, but it is at the cost of increasing the size
-  This can be significantly more efficient than using reduction, but it is at the cost of increasing the size
-  of the trusted code base.
-  Namely, it depends on the correctness of the Lean compiler and all definitions with an `@[implemented_by]` attribute.
+- `decide +native` evaluates the `Decidable` instance like `#eval` does,
+  using compiled code that follows `@[implemented_by]` and `@[extern]` implementations,
+  and asserts the result as a new axiom.
+  This axiom shows up in `#print axioms` for the proof and everything depending on it,
+  and makes `lake comparator` and `lake check` fail on them.
+  Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
+  This can be significantly more efficient than using reduction, at the cost of trusting
+  the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved,
+  including those introduced by `unsafe` terms.
   Like with `+kernel`, the `Decidable` instance is evaluated only once.
 
 Limitation: In the default mode or `+kernel` mode, since `decide` uses reduction to evaluate the term,
-`Decidable` instances defined by well-founded recursion might not work because evaluating them requires reducing proofs.
+`Decidable` instances that rely on well-founded recursion might not work: such definitions are irreducible
+by default, and evaluating them requires reducing proofs of well-foundedness.
 Reduction can also get stuck on `Decidable` instances with `Eq.rec` terms.
 These can appear in instances defined using tactics (such as `rw` and `simp`).
 To avoid this, create such instances using definitions such as `decidable_of_iff` instead.
@@ -1433,7 +1506,7 @@ Trying to prove a false proposition:
 ```lean
 example : 1 ≠ 1 := by decide
 /-
-tactic 'decide' proved that the proposition
+Tactic `decide` proved that the proposition
   1 ≠ 1
 is false
 -/
@@ -1446,11 +1519,12 @@ opaque unknownProp : Prop
 open scoped Classical in
 example : unknownProp := by decide
 /-
-tactic 'decide' failed for proposition
-  unknownProp
-since its 'Decidable' instance reduced to
+Tactic `decide` failed to reduce
+  @decide unknownProp (Classical.propDecidable unknownProp)
+to `true` or `false`.
+
+After unfolding the instance `Classical.propDecidable`, reduction got stuck at
   Classical.choice ⋯
-rather than to the 'isTrue' constructor.
 -/
 ```
 
@@ -1467,15 +1541,21 @@ syntax (name := decide) "decide" optConfig : tactic
 /--
 `native_decide` is a synonym for `decide +native`.
 It will attempt to prove a goal of type `p` by synthesizing an instance
-of `Decidable p` and then evaluating it to `isTrue ..`. Unlike `decide`, this
-uses `#eval` to evaluate the decidability instance.
+of `Decidable p` and then evaluating `decide p` to `true`. Unlike `decide`, this
+evaluates the instance like `#eval` does, using compiled code that follows
+`@[implemented_by]` and `@[extern]` implementations, and asserts the result as a new axiom.
+This axiom shows up in `#print axioms` for the proof and everything depending on it,
+and makes `lake comparator` and `lake check` fail on them.
+Declarations using it are rejected unless the option `trustEvalAsAxioms` is set.
 
-This should be used with care because it adds the entire lean compiler to the trusted
-part, and a new axiom will show up in `#print axioms` for theorems using
-this method or anything that transitively depends on them. Nevertheless, because it is
-compiled, this can be significantly more efficient than using `decide`, and for very
-large computations this is one way to run external programs and trust the result.
+This should be used with care because it trusts the Lean compiler and all
+`@[implemented_by]` and `@[extern]` implementations involved, including those introduced by
+`unsafe` terms, in addition to the kernel.
+Nevertheless, because it is compiled, this can be significantly more efficient than using
+`decide`, and for very large computations this is one way to run external programs and trust
+the result.
 ```lean
+set_option trustEvalAsAxioms true in
 example : (List.range 1000).length = 1000 := by native_decide
 ```
 -/
@@ -1516,6 +1596,7 @@ can be used to:
 * `splitNatSub`: for each appearance of `((a - b : Nat) : Int)`, split on `a ≤ b` if necessary.
 * `splitNatAbs`: for each appearance of `Int.natAbs a`, split on `0 ≤ a` if necessary.
 * `splitMinMax`: for each occurrence of `min a b`, split on `min a b = a ∨ min a b = b`
+
 Currently, all of these are on by default.
 -/
 syntax (name := omega) "omega" optConfig : tactic
@@ -1864,6 +1945,24 @@ The suggestions are printed in the order of their confidence, from highest to lo
 syntax (name := suggestions) "suggestions" : tactic
 
 /--
+`types [T₁, ..., Tₙ]` restricts the structure and enum inductive analysis of the `bv_decide` family
+of tactics to `T₁, ..., Tₙ`. Every other structure or enum inductive is treated as an opaque
+variable, even if the analysis would usually pick it up. This is useful to keep preprocessing
+tractable on goals that mention many types of which only a few matter for the proof.
+-/
+syntax bvTypes := &" types" " [" ident,* "]"
+
+/--
+This tactic works just like `bv_decide` but skips calling a SAT solver by using a proof that is
+already stored on disk. It is called with the name of an LRAT file in the same directory as the
+current Lean file:
+```
+bv_check "proof.lrat"
+```
+-/
+syntax (name := bvCheck) "bv_check" optConfig (bvTypes)? ppSpace str : tactic
+
+/--
 Close fixed-width `BitVec` and `Bool` goals by obtaining a proof from an external SAT solver and
 verifying it inside Lean. The solvable goals are currently limited to
 - the Lean equivalent of [`QF_BV`](https://smt-lib.org/logics-all.shtml#QF_BV)
@@ -1886,22 +1985,22 @@ In order to avoid calling a SAT solver every time, the proof can be cached with 
 If solving your problem relies inherently on using associativity or commutativity, consider enabling
 the `bv.ac_nf` option.
 
-Note: `bv_decide` trusts the correctness of the code generator and adds a axioms asserting its result.
+`bv_decide types [T₁, ..., Tₙ]` restricts the analysis of structures and enum inductives to
+`T₁, ..., Tₙ`, treating all other ones as opaque variables.
+
+Note: `bv_decide` trusts the correctness of the code generator and adds axioms asserting its
+result. Proofs using it are rejected by `lake comparator` and `lake check`.
 
 Note: include `import Std.Tactic.BVDecide`
 -/
-macro (name := bvDecideMacro) (priority:=low) "bv_decide" optConfig : tactic =>
-  Macro.throwError "to use `bv_decide`, please include `import Std.Tactic.BVDecide`"
-
+syntax (name := bvDecide) "bv_decide" optConfig (bvTypes)? : tactic
 
 /--
 Suggest a proof script for a `bv_decide` tactic call. Useful for caching LRAT proofs.
 
 Note: include `import Std.Tactic.BVDecide`
 -/
-macro (name := bvTraceMacro) (priority:=low) "bv_decide?" optConfig : tactic =>
-  Macro.throwError "to use `bv_decide?`, please include `import Std.Tactic.BVDecide`"
-
+syntax (name := bvTrace) "bv_decide?" optConfig (bvTypes)? : tactic
 
 /--
 Run the normalization procedure of `bv_decide` only. Sometimes this is enough to solve basic
@@ -1909,9 +2008,15 @@ Run the normalization procedure of `bv_decide` only. Sometimes this is enough to
 
 Note: include `import Std.Tactic.BVDecide`
 -/
-macro (name := bvNormalizeMacro) (priority:=low) "bv_normalize" optConfig : tactic =>
-  Macro.throwError "to use `bv_normalize`, please include `import Std.Tactic.BVDecide`"
+syntax (name := bvNormalize) "bv_normalize" optConfig (bvTypes)? : tactic
 
+/--
+Extract the EPR (effectively propositional first order logic) components out of the goal and try
+to solve with a decision procedure for EPR.
+
+Note: include `import Std.Tactic.BVDecide`
+-/
+syntax (name := epr) "epr" optConfig : tactic
 
 /--
 `massumption` is like `assumption`, but operating on a stateful `Std.Do.SPred` goal.
@@ -2270,6 +2375,8 @@ macro (name := mspecMacro) (priority:=low) "mspec" : tactic =>
 `mvcgen` will break down a Hoare triple proof goal like `⦃P⦄ prog ⦃Q⦄` into verification conditions,
 provided that all functions used in `prog` have specifications registered with `@[spec]`.
 
+`mvcgen` is deprecated in favor of `vcgen`.
+
 ### Verification Conditions and specifications
 
 A verification condition is an entailment in the stateful logic of `Std.Do.SPred`
@@ -2355,9 +2462,117 @@ theorem mySum_suggest_invariant (l : List Nat) : mySum l = l.sum := by
 macro (name := mvcgenMacro) (priority:=low) "mvcgen" : tactic =>
   Macro.throwError "to use `mvcgen`, please include `import Std.Tactic.Do`"
 
-/-- Experimental Sym-based drop-in for `mvcgen`; see `mvcgen` for documentation. -/
-macro (name := mvcgen'Macro) (priority:=low) "mvcgen'" : tactic =>
-  Macro.throwError "to use `mvcgen'`, please include `import Std.Tactic.Do`"
+/--
+`vcgen` will break down a Hoare triple proof goal like `⦃P⦄ prog ⦃Q⦄` into verification conditions,
+provided that all functions used in `prog` have specifications registered with `@[spec]`.
+
+`vcgen` is experimental and subject to change. `set_option experimental.vcgen true` acknowledges
+its experimental status and silences the warning that each call reports.
+
+### Program types
+
+`vcgen` works on any program type `Prog` that carries a `Std.WP.WP` interpretation. A monad
+is one such program type. An inductive type of commands is another, once its weakest precondition is
+defined in terms of an operational semantics.
+
+### Verification conditions and specifications
+
+A verification condition is an entailment `pre ⊑ post` in the assertion lattice of the goal. The
+original program `prog` no longer occurs in it. The assertion lattice is any `CompleteLattice`, and
+the entailment is its order, so a verification condition is an ordinary Lean goal that `grind` can
+attack.
+
+A `@[spec]` theorem declares a specification in one of two forms. A Hoare triple
+`foo_spec : ⦃P⦄ foo a b c ⦃Q⦄` states it directly. An equation `baz_eq : baz a b c = ...` states it
+by rewriting.
+
+### Features
+
+When used like `vcgen [foo_spec, bar_def, baz_eq]`, `vcgen` will additionally
+
+* add a Hoare triple specification `foo_spec : ⦃P⦄ foo ... ⦃Q⦄` to the `spec` set for a function
+  `foo` occurring in `prog`,
+* unfold a definition `def bar_def ... := ...` in `prog`,
+* rewrite with an equational specification `baz_eq : baz ... = ...` in `prog`.
+
+### Config options
+
+See `Lean.Elab.Tactic.Do.VCGen.Config` for the options. Of particular note are `stepLimit = some 42`,
+which is useful for bisecting bugs and tracing execution, and `errorOnMissingSpec := false`, which
+leaves a goal whose head has no matching spec as a verification condition for you to discharge.
+
+### Extended syntax
+
+Often, `vcgen` will be used like this:
+```
+vcgen [...] invariants
+· I1
+· I2
+with try finish
+```
+The `with` clause takes one step of `grind` mode, such as `finish`. That step shares the E-graph that
+`vcgen` builds, so it sees the hypotheses of every verification condition. A sequence of steps needs
+explicit grouping, as in `with (s₁; s₂)`.
+
+Invariants also take a labelled form, which is useful for naming inaccessibles:
+```
+vcgen [...] invariants
+| inv1 _ acc _ => I1 acc
+| _ => I2
+```
+
+`vcgen` has three further clauses.
+
+```
+vcgen until f a _ c
+```
+stops VC generation at the first program that matches the pattern, and leaves that program in the
+goal. Holes are written `_`, as in `conv in`.
+
+```
+vcgen frames
+| f a _ c => F
+```
+supplies a frame for a call. Take `mkFreshNat : StateM (Nat × Nat) Nat`, which returns `s.1` and
+increments it. Its specification mentions `s.1` alone:
+```
+@[spec] theorem mkFreshNat_spec :
+    ⦃fun s => ⌜s.1 = n⌝⦄ mkFreshNat ⦃fun r s => ⌜r = n ∧ s.1 = n + 1⌝⦄
+```
+A caller that knows `s.2 = 7` loses that fact at the call, because the postcondition says nothing
+about `s.2`. Writing
+```
+vcgen frames
+| mkFreshNat => fun s => ⌜s.2 = 7⌝
+```
+carries `s.2 = 7` past the call, and `vcgen` proves that `mkFreshNat` preserves it. The named binders
+are in scope in the frame, bound to the matched arguments.
+
+```
+vcgen simp [Nat.add_assoc, h]
+```
+adds theorems to the simp set of `vcgen`. `vcgen` rewrites the hypotheses it introduces, the state
+arguments of the program and the verification conditions with the theorems tagged
+`@[vcgen_simp]`, the theorems of the clause, and the evaluation of ground terms such as `41 + 1`
+and `"x" = "y"`. An argument is a theorem or definition name, a local hypothesis, a proof term, or
+`*` for every local hypothesis. A theorem with hypotheses, such as
+`wrap_of_lt (h : n < 2 ^ w) : wrap w n = n`, rewrites only if the same simplification proves each
+hypothesis.
+`vcgen -simp` turns this simplification off.
+
+### Invariant suggestions
+
+`vcgen [...] invariants?` warns that invariant suggestions are not available in `vcgen` and that
+the keyword is slated for removal. Alternatives after `invariants?` elaborate like `invariants`.
+-/
+macro (name := vcgenMacro) (priority:=low) "vcgen" : tactic =>
+  Macro.throwError "to use `vcgen`, please include `import Std.WP`"
+
+/-- The triple notation `⦃ P ⦄ x ⦃ Q ⦄` outside `open Std.WP`. -/
+macro:60 (name := tripleNotationMacro) (priority := low)
+    "⦃ " term " ⦄ " term " ⦃ " term (("; " term))? " ⦄" : term =>
+  Macro.throwError
+    "to use the triple notation `⦃ P ⦄ x ⦃ Q ⦄`, please include `import Std.WP` and `open Std.WP`"
 
 /--
 `cbv` performs simplification that closely mimics call-by-value evaluation.
@@ -2373,7 +2588,9 @@ after reduction to close the goal.
 - `cbv` — reduce the goal target
 - `cbv at h` — reduce hypothesis `h`
 - `cbv at h |-` — reduce hypothesis `h` and the goal target
-- `cbv at *` — reduce all non-dependent propositional hypotheses and the goal target
+- `cbv at *` — reduce the goal target and all non-dependent propositional hypotheses
+
+If a hypothesis reduces to `False`, the goal is closed immediately.
 
 `cbv` is not a finishing tactic in general: it may leave a new (simpler) goal.
 
@@ -2452,7 +2669,7 @@ If there are several with the same priority, it is uses the "most recent one". E
   cases d <;> rfl
 ```
 -/
-syntax (name := simp) "simp" (Tactic.simpPre <|> Tactic.simpPost)? unicode("← ", "<- ")? (ppSpace prio)? : attr
+syntax (name := simp) "simp" (Tactic.simpPre <|> Tactic.simpPost)? unicode(" ←", " <-")? (ppSpace prio)? : attr
 
 /--
 Theorems tagged with the `wf_preprocess` attribute are used during the processing of functions defined
@@ -2466,7 +2683,7 @@ that diverges as compiled to be accepted without an explicit `partial` keyword, 
 remove irrelevant subterms or change the evaluation order by hiding terms under binders. Therefore
 avoid tagging theorems with `[wf_preprocess]` unless they preserve also operational behavior.
 -/
-syntax (name := wf_preprocess) "wf_preprocess" (Tactic.simpPre <|> Tactic.simpPost)? unicode("← ", "<- ")? (ppSpace prio)? : attr
+syntax (name := wf_preprocess) "wf_preprocess" (Tactic.simpPre <|> Tactic.simpPost)? unicode(" ←", " <-")? (ppSpace prio)? : attr
 
 /--
 Theorems tagged with the `method_specs_simp` attribute are used by `@[method_specs]` to further
@@ -2478,7 +2695,7 @@ The `method_specs` theorems are created on demand (using the realizable constant
 this simp set should behave the same in all modules. Do not add theorems to it except in the module
 defining the thing you are rewriting.
 -/
-syntax (name := method_specs_simp) "method_specs_simp" (Tactic.simpPre <|> Tactic.simpPost)? unicode("← ", "<- ")? (ppSpace prio)? : attr
+syntax (name := method_specs_simp) "method_specs_simp" (Tactic.simpPre <|> Tactic.simpPost)? unicode(" ←", " <-")? (ppSpace prio)? : attr
 
 /--
 Register a theorem as a rewrite rule for `cbv` evaluation of a given definition.
@@ -2488,7 +2705,7 @@ You can instruct `cbv` to rewrite the lemma from right-to-left:
 @[cbv_eval ←] theorem my_thm : rhs = lhs := ...
 ```
 -/
-syntax (name := cbv_eval) "cbv_eval" unicode("← ", "<- ")? (ppSpace ident)? : attr
+syntax (name := cbv_eval) "cbv_eval" unicode(" ←", " <-")? (ppSpace ident)? : attr
 
 /-- The possible `norm_cast` kinds: `elim`, `move`, or `squash`. -/
 syntax normCastLabel := &"elim" <|> &"move" <|> &"squash"

@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Data.List.Sort.Lemmas
-// Imports: public import Init.Data.List.Sort.Basic import all Init.Data.List.Sort.Basic public import Init.BinderPredicates public import Init.Data.Bool import Init.Data.List.Nat.Range import Init.Data.List.Pairwise import Init.Data.List.Perm import Init.Data.List.Range import Init.Data.List.Sublist import Init.Data.Nat.Linear import Init.Data.Prod
+// Imports: public import Init.Data.List.Sort.Basic import all Init.Data.List.Sort.Basic public import Init.BinderPredicates public import Init.Data.Bool import Init.Data.List.Nat.Range import Init.Data.List.Pairwise import Init.Data.List.Perm import Init.Data.List.Range import Init.Data.List.Sublist import Init.Data.Nat.Internal.Linear import Init.Data.Prod
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -19,6 +19,8 @@ LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__List_mergeSor
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__List_mergeSort_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__List_findIdx_go_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__List_findIdx_go_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__instDecidableEqList_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__instDecidableEqList_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__List_merge_match__1_splitter___redArg(lean_object* v_xs_1_, lean_object* v_ys_2_, lean_object* v_h__1_3_, lean_object* v_h__2_4_, lean_object* v_h__3_5_){
 _start:
 {
@@ -239,6 +241,56 @@ return v___x_72_;
 }
 }
 }
+LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__instDecidableEqList_match__1_splitter___redArg(lean_object* v_ys_73_, lean_object* v_h__1_74_, lean_object* v_h__2_75_){
+_start:
+{
+if (lean_obj_tag(v_ys_73_) == 0)
+{
+lean_object* v___x_76_; lean_object* v___x_77_; 
+lean_dec(v_h__2_75_);
+v___x_76_ = lean_box(0);
+v___x_77_ = lean_apply_1(v_h__1_74_, v___x_76_);
+return v___x_77_;
+}
+else
+{
+lean_object* v_head_78_; lean_object* v_tail_79_; lean_object* v___x_80_; 
+lean_dec(v_h__1_74_);
+v_head_78_ = lean_ctor_get(v_ys_73_, 0);
+lean_inc(v_head_78_);
+v_tail_79_ = lean_ctor_get(v_ys_73_, 1);
+lean_inc(v_tail_79_);
+lean_dec_ref_known(v_ys_73_, 2);
+v___x_80_ = lean_apply_2(v_h__2_75_, v_head_78_, v_tail_79_);
+return v___x_80_;
+}
+}
+}
+LEAN_EXPORT lean_object* l___private_Init_Data_List_Sort_Lemmas_0__instDecidableEqList_match__1_splitter(lean_object* v_00_u03b1_81_, lean_object* v_motive_82_, lean_object* v_ys_83_, lean_object* v_h__1_84_, lean_object* v_h__2_85_){
+_start:
+{
+if (lean_obj_tag(v_ys_83_) == 0)
+{
+lean_object* v___x_86_; lean_object* v___x_87_; 
+lean_dec(v_h__2_85_);
+v___x_86_ = lean_box(0);
+v___x_87_ = lean_apply_1(v_h__1_84_, v___x_86_);
+return v___x_87_;
+}
+else
+{
+lean_object* v_head_88_; lean_object* v_tail_89_; lean_object* v___x_90_; 
+lean_dec(v_h__1_84_);
+v_head_88_ = lean_ctor_get(v_ys_83_, 0);
+lean_inc(v_head_88_);
+v_tail_89_ = lean_ctor_get(v_ys_83_, 1);
+lean_inc(v_tail_89_);
+lean_dec_ref_known(v_ys_83_, 2);
+v___x_90_ = lean_apply_2(v_h__2_85_, v_head_88_, v_tail_89_);
+return v___x_90_;
+}
+}
+}
 lean_object* runtime_initialize_Init_Data_List_Sort_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Sort_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_BinderPredicates(uint8_t builtin);
@@ -248,13 +300,15 @@ lean_object* runtime_initialize_Init_Data_List_Pairwise(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Perm(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Range(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Sublist(uint8_t builtin);
-lean_object* runtime_initialize_Init_Data_Nat_Linear(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_Nat_Internal_Linear(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Prod(uint8_t builtin);
+void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Init_Data_List_Sort_Lemmas(uint8_t builtin) {
 lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
+lean_initialize_runtime_module();
 res = runtime_initialize_Init_Data_List_Sort_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
@@ -282,7 +336,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data_List_Sublist(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = runtime_initialize_Init_Data_Nat_Linear(builtin);
+res = runtime_initialize_Init_Data_Nat_Internal_Linear(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Prod(builtin);
@@ -306,7 +360,7 @@ lean_object* initialize_Init_Data_List_Pairwise(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Perm(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Range(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Sublist(uint8_t builtin);
-lean_object* initialize_Init_Data_Nat_Linear(uint8_t builtin);
+lean_object* initialize_Init_Data_Nat_Internal_Linear(uint8_t builtin);
 lean_object* initialize_Init_Data_Prod(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Init_Data_List_Sort_Lemmas(uint8_t builtin) {
@@ -340,7 +394,7 @@ lean_dec_ref(res);
 res = initialize_Init_Data_List_Sublist(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = initialize_Init_Data_Nat_Linear(builtin);
+res = initialize_Init_Data_Nat_Internal_Linear(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Data_Prod(builtin);

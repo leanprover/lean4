@@ -11,6 +11,8 @@ public import Lean.DefEqAttrib
 public import Lean.Meta.RecExt
 public import Lean.Meta.LetToHave
 import Lean.Meta.AppBuilder
+public import Lean.Meta.ExprDefEq
+public import Lean.Meta.WHNF
 
 public section
 
@@ -41,7 +43,9 @@ This is implemented by storing their values at definition time (when non-default
 extension, and restoring them when the equations are lazily realized.
 -/
 def eqnAffectingOptions : Array (Lean.Option Bool) :=
-  #[backward.eqns.nonrecursive, backward.eqns.deepRecursiveSplit, backward.defeqAttrib.useBackward]
+  #[backward.eqns.nonrecursive, backward.eqns.deepRecursiveSplit, backward.defeqAttrib.useBackward,
+    backward.isDefEq.respectTransparency, backward.isDefEq.respectTransparency.types,
+    backward.whnf.reducibleClassField, smartUnfolding]
 
 /-- Environment extension that stores the values of `eqnAffectingOptions` at definition time,
 keyed by declaration name. Only populated when at least one option has a non-default value.
@@ -96,7 +100,7 @@ def ensureEqnReservedNamesAvailable (declName : Name) : CoreM Unit := do
 /--
 Ensures that `f.eq_def`, `f.unfold` and `f.eq_<idx>` are reserved names if `f` is a safe definition.
 -/
-builtin_initialize registerReservedNamePredicate fun env n => Id.run do
+builtin_initialize registerReservedNamePredicate isEqnLikeSuffix fun env n => Id.run do
   if let some (declName, suffix) := declFromEqLikeName env n then
     -- The reserved name predicate has to be precise, as `resolveExact`
     -- will believe it. So make sure that `n` is exactly the name we expect,
@@ -157,7 +161,7 @@ structure EqnsExtState where
 
 /-- A mapping from equational theorem to the declaration it was derived from.  -/
 builtin_initialize eqnsExt : EnvExtension EqnsExtState ←
-  registerEnvExtension (pure {}) (asyncMode := .local)
+  registerEnvExtension (pure {}) (asyncMode := .local) (logWrites := true)
 
 /--
 Runs `act` with the equation-affecting options restored to the values stored for `declName`
@@ -215,14 +219,26 @@ def isEqnThm (thmName : Name) : CoreM Bool := do
 Stores in the `eqnsExt` environment extension that `eqThms` are the equational theorems for `declName`
 -/
 private def registerEqnThms (declName : Name) (eqThms : Array Name) : CoreM Unit := do
-  modifyEnv fun env => eqnsExt.modifyState env fun s => { s with
-    mapInv := eqThms.foldl (init := s.mapInv) fun mapInv eqThm => mapInv.insert eqThm declName
+  -- unlogged: populated on demand and write-once, thus no observable change
+  modifyEnv fun env => eqnsExt.modifyState (log := .unlogged) env fun s => { s with
+    mapInv := eqThms.foldl (init := s.mapInv) fun mapInv eqThm =>
+      have : Inhabited _ := ⟨mapInv⟩
+      -- Write-once, as for `MapDeclarationExtension.insert`. Re-registration with the same parent is
+      -- idempotent (e.g. `alreadyGenerated?` re-registers realized equations).
+      match mapInv.find? eqThm with
+      | some prev =>
+        if prev != declName then
+          panic! s!"equation theorem `{eqThm}` is already registered for `{prev}`"
+        else
+          mapInv
+      | none => mapInv.insert eqThm declName
   }
 
 /--
-Equation theorems are generated on demand, check whether they were generated in an imported file.
+Returns the equation theorems of `declName` if they are already in the environment, which includes
+those generated on demand in an imported file.
 -/
-private partial def alreadyGenerated? (declName : Name) : MetaM (Option (Array Name)) := do
+partial def alreadyGenerated? (declName : Name) : MetaM (Option (Array Name)) := do
   let env ← getEnv
   let eq1 := mkEqLikeNameFor env declName eqn1ThmSuffix
   if env.contains eq1 then
@@ -306,25 +322,25 @@ def registerGetUnfoldEqnFn (f : GetUnfoldEqnFn) : IO Unit := do
 
 /--
 Returns an "unfold" theorem (`f.eq_def`) for the given declaration.
-By default, we do not create unfold theorems for nonrecursive definitions.
-You can use `nonRec := true` to override this behavior.
+By default, the result is `none` for nonrecursive definitions, even if their unfold theorem already
+exists. You can use `nonRec := true` to override this behavior.
 -/
 def getUnfoldEqnFor? (declName : Name) (nonRec := false) : MetaM (Option Name) := withLCtx {} {} do
   let unfoldName := mkEqLikeNameFor (← getEnv) declName unfoldThmSuffix
   let r? ← withoutExporting do
-    let env := (← getEnv)
-
-    if env.contains unfoldName then
-      return some unfoldName
     if (← shouldGenerateEqnThms declName) then
       if (← isRecursiveDefinition declName) then
+        if (← getEnv).contains unfoldName then
+          return some unfoldName
         for f in (← getUnfoldEqnFnsRef.get) do
           if let some r ← f declName then
             return some r
-      else
-        if nonRec then
-          let name := mkEqLikeNameFor (← getEnv) declName unfoldThmSuffix
-          return (← mkSimpleEqThm declName name)
+      else if nonRec then
+        -- An existing theorem must not be returned for `nonRec := false`: whether another caller
+        -- has realized it yet, and whether that realization is visible here, is arbitrary.
+        if (← getEnv).contains unfoldName then
+          return some unfoldName
+        return (← mkSimpleEqThm declName unfoldName)
     return none
   if let some r := r? then
     unless r == unfoldName do

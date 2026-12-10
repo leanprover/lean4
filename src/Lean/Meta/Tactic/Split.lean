@@ -71,6 +71,8 @@ private def simpMatchTargetCore (mvarId : MVarId) (matchDeclName : Name) (matchE
   mvarId.withContext do
     let target ← instantiateMVars (← mvarId.getType)
     let r ← simpMatchCore matchDeclName matchEqDeclName target
+    if r.expr == target then
+      throwError "`split` tactic failed to rewrite the goal using `{.ofConstName matchEqDeclName}`\n{MessageData.ofGoal mvarId}"
     match r.proof? with
     | some proof => mvarId.replaceTargetEq r.expr proof
     | none => mvarId.replaceTargetDefEq r.expr
@@ -346,6 +348,10 @@ def mkDiscrGenErrorMsg (e : Expr) : MessageData :=
 def throwDiscrGenError (e : Expr) : MetaM α :=
   throwError (mkDiscrGenErrorMsg e)
 
+/--
+Splits the `match` application `e` in the target of `mvarId`, and rewrites each resulting goal with
+the corresponding match equation. Fails if one of these rewrites does not change the goal.
+-/
 def splitMatch (mvarId : MVarId) (e : Expr) : MetaM (List MVarId) := mvarId.withContext do
   let some app ← matchMatcherApp? e | throwInternalMisuseError m!"Internal error in `split` tactic: Match application expected{indentExpr e}"
   let matchEqns ← Match.getEquationsFor app.matcherName

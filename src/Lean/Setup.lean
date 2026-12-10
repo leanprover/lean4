@@ -21,7 +21,7 @@ Data types used by Lean module headers and the `--setup` CLI.
 
 namespace Lean
 
-/- Abstract structure of an `import` statement. -/
+/-- Abstract structure of an {lit}`import` statement. -/
 structure Import where
   module     : Name
   /-- `import all`; whether to import and expose all data saved by the module. -/
@@ -32,11 +32,6 @@ structure Import where
   isMeta     : Bool := false
   deriving Repr, Inhabited, ToJson, FromJson,
     BEq, Hashable -- needed by Lake (in `Lake.Load.Elab.Lean`)
-
--- TODO: move further up into `Init` by using simpler representation for `imports`
-@[extern "lean_idbg_client_loop"]
-opaque Idbg.idbgClientLoop {α : Type} [Nonempty α]
-  (siteId : String) (imports : Array Import) (apply : α → String) : IO Unit
 
 instance : Coe Name Import := ⟨({module := ·})⟩
 

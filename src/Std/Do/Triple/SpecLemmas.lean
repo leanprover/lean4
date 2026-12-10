@@ -22,6 +22,7 @@ import Init.Data.List.Nat.Range
 import Init.Data.List.Nat.TakeDrop
 import Init.Data.List.Range
 import Init.Data.List.TakeDrop
+import Init.Data.List.Impl
 import Init.Data.Nat.Mod
 import Init.Data.Slice.Lemmas
 import Init.Omega
@@ -2272,7 +2273,7 @@ theorem Spec.repeatM
   induction n using Nat.strongRecOn with
   | _ n ih =>
     intro a
-    rw [repeatM_eq_of_monadTail (f := f) a]
+    rw [_root_.repeatM.Internal.eq_of_monadTail (f := f) a]
     refine Triple.bind (f := fun x => match x with
       | .inl a' => _root_.repeatM f a' | .inr a' => Pure.pure a')
       (f a) (step a n) ?_

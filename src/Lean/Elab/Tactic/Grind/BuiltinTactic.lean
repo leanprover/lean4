@@ -83,7 +83,7 @@ def evalGrindSeq : GrindTactic := fun stx =>
 @[builtin_grind_tactic paren] def evalParen : GrindTactic := fun stx =>
   evalGrindTactic stx[1]
 
-open Meta Grind
+open Meta Lean.Meta.Grind
 
 @[builtin_grind_tactic finish] def evalFinish : GrindTactic := fun stx => withMainContext do
   let `(grind| finish $[$configItems]* $[only%$only]? $[[$params?,*]]?) := stx | throwUnsupportedSyntax
@@ -94,7 +94,7 @@ open Meta Grind
     if let some goal ← liftGrindM <| solve goal then
       let params := (← read).params
       let result ← liftGrindM do mkResult params (some goal)
-      throwError "`finish` failed\n{← result.toMessageData}"
+      throwError (← result.toErrorMessageData `finish)
     else
       replaceMainGoal []
 
@@ -105,7 +105,7 @@ If the goal is not inconsistent and progress has been made,
 `pp?` is executed to produce an info message.
 -/
 def evalCheck (tacticName : Name) (k : GoalM Bool)
-    (pp? : Goal → MetaM (Option MessageData)) : GrindTacticM Unit := do
+    (pp? : Goal → Sym.SymM (Option MessageData)) : GrindTacticM Unit := do
   /- In sym mode, introduce remaining binders + by-contradiction + internalize
      so that satellite solvers (lia, ring, linarith) see all hypotheses.
      This matches the behavior of these tactics in default tactic mode
@@ -119,7 +119,7 @@ def evalCheck (tacticName : Name) (k : GoalM Bool)
     let progress ← k
     unless progress do
       throwError "`{tacticName}` failed"
-    processNewFacts
+    processToDo
     unless (← Grind.getConfig).verbose do return ()
     unless recover do return ()
     if (← get).inconsistent then return ()
@@ -127,16 +127,16 @@ def evalCheck (tacticName : Name) (k : GoalM Bool)
     logInfo msg
 
 @[builtin_grind_tactic lia] def evalLIA : GrindTactic := fun _ =>
-  evalCheck `lia Arith.Cutsat.check Arith.Cutsat.pp?
+  evalCheck `lia Arith.Cutsat.check fun goal => Arith.Cutsat.pp? goal
 
 @[builtin_grind_tactic linarith] def evalLinarith : GrindTactic := fun _ => do
-  evalCheck `linarith Arith.Linear.check Arith.Linear.pp?
+  evalCheck `linarith Arith.Linear.check fun goal => Arith.Linear.pp? goal
 
 @[builtin_grind_tactic ring] def evalRing : GrindTactic := fun _ => do
-  evalCheck `ring Arith.CommRing.check' Arith.CommRing.pp?
+  evalCheck `ring Arith.CommRing.check' fun goal => do Arith.CommRing.pp? goal (← Sym.Arith.getArithState).rings
 
 @[builtin_grind_tactic ac] def evalAC : GrindTactic := fun _ => do
-  evalCheck `ac AC.check' AC.pp?
+  evalCheck `ac AC.check' fun goal => AC.pp? goal
 
 def logTheoremAnchor (proof : Expr) : TermElabM Unit := do
   let stx ← getRef
@@ -233,6 +233,9 @@ where
       (id : TSyntax `ident)
       (minIndexable : Bool) : GrindTacticM (Array EMatchTheorem) := do
     let declName ← realizeGlobalConstNoOverloadWithInfo id
+    -- Definitions are unfolded, acting on occurrences that are already in the goal.
+    unless (← isDefn? declName).isSome do
+      Linter.checkDeprecatedAt id declName
     let kind ← if let some mod := mod? then Grind.getAttrKindCore mod else pure .infer
     match kind with
     | .ematch .user =>
@@ -247,12 +250,13 @@ where
       elabEMatchTheorem declName kind minIndexable
     | .infer =>
       let goal ← getMainGoal
-      let thms := goal.ematch.thmMap.find (.decl declName)
+      -- Registered theorems are reused only if they match the requested `!` modifier.
+      let thms := goal.ematch.thmMap.find (.decl declName) |>.filter (·.minIndexable == minIndexable)
       if thms.isEmpty then
         elabEMatchTheorem declName (.default false) minIndexable
       else
         return thms.toArray
-    | .cases _ | .intro | .inj | .ext | .symbol _ | .funCC | .norm .. | .unfold =>
+    | .cases _ | .intro | .inj | .ext | .symbol _ | .funCC | .norm .. | .unfold | .homo .. | .homoPred =>
       throwError "invalid modifier"
 
 def logAnchor (c : SplitInfo) : TermElabM Unit := do
@@ -287,7 +291,18 @@ def split? (c : SplitInfo) : Action := fun goal kna kp => do
     Action.splitCore c numCases isRec (stopAtFirstFailure := false) (compress := false) >> Action.intros genNew >> Action.assertAll
   a goal kna kp
 
-@[builtin_grind_tactic cases] def evalCases : GrindTactic := fun stx => withMainContext do
+/--
+Drains the pending raw facts (e.g., queued by `internalize_all` in `sym` mode) before a
+case-split tactic, so that split candidates are inspected in a fully propagated state and
+the queued facts are not preprocessed once per subgoal created by the split.
+Returns `true` if draining closed the goal.
+-/
+def drainRawFacts : GrindTacticM Bool := do
+  match (← liftActionCore Action.assertAll) with
+  | .closed => return true
+  | .subgoals => return false
+
+@[builtin_grind_tactic cases] def evalCases : GrindTactic := fun stx => do
   let (anchor, ordinal) ← match stx with
     | `(grind| cases #$anchor:hexnum) => pure ((anchor : TSyntax `hexnum), 1)
     | `(grind| cases #$anchor:hexnum/$i:num) =>
@@ -295,6 +310,8 @@ def split? (c : SplitInfo) : Action := fun goal kna kp => do
         throwErrorAt i "invalid anchor ordinal, it must be ≥ 1"
       pure (anchor, i.getNat)
     | _ => throwUnsupportedSyntax
+  if (← drainRawFacts) then return ()
+  withMainContext do
   let anchorRef ← elabAnchorRef anchor
   let c? ← liftGoalM do
     let mut remaining := ordinal
@@ -345,8 +362,10 @@ def mkCasesSuggestions (candidates : Array SplitCandidateWithAnchor) (numDigits 
     }
   return suggestions
 
-@[builtin_grind_tactic casesTrace] def evalCasesTrace : GrindTactic := fun stx => withMainContext do
+@[builtin_grind_tactic casesTrace] def evalCasesTrace : GrindTactic := fun stx => do
   let `(grind| cases? $[$filter?]?) := stx | throwUnsupportedSyntax
+  if (← drainRawFacts) then return ()
+  withMainContext do
   let filter ← elabFilter filter?
   let { candidates, numDigits } ← liftGoalM <| getSplitCandidateAnchors filter.eval
   let suggestions ← mkCasesSuggestions candidates numDigits
@@ -354,6 +373,13 @@ def mkCasesSuggestions (candidates : Array SplitCandidateWithAnchor) (numDigits 
   return ()
 
 @[builtin_grind_tactic casesNext] def evalCasesNext : GrindTactic := fun _ => do
+  /-
+  **Note**: We cannot use `Action.assertAll >> Action.splitNext` here: `assertAll` is
+  always applicable, and `>>` treats the second action's "not applicable" as a skip, so
+  the composition would never fail. `cases_next` must fail when there is no split
+  candidate (see `grind_finish_trace.lean`); `repeat`/`first` idioms rely on it.
+  -/
+  if (← drainRawFacts) then return ()
   liftAction (Action.splitNext (stopAtFirstFailure := false))
 
 @[builtin_grind_tactic Parser.Tactic.Grind.focus] def evalFocus : GrindTactic := fun stx => do
@@ -419,6 +445,7 @@ public def renameInaccessibles (mvarId : MVarId) (hs : TSyntaxArray ``binderIden
 @[builtin_grind_tactic «next»] def evalNext : GrindTactic := fun stx => do
   let `(grind| next%$nextTk $hs* =>%$arr $seq:grindSeq) := stx | throwUnsupportedSyntax
   let goal :: goals ← getUnsolvedGoals | throwNoGoalsToBeSolved
+  -- **Note**: `renameInaccessibles` resets cached anchors.
   let mvarId ← renameInaccessibles goal.mvarId hs
   let goal := { goal with mvarId }
   setGoals [goal]
@@ -427,13 +454,62 @@ public def renameInaccessibles (mvarId : MVarId) (hs : TSyntaxArray ``binderIden
     evalGrindTactic stx[3]
   setGoals goals
 
+/--
+Searches `goals` for one whose case tag matches `tag`, using the same heuristic as the
+standard `case` tactic: prefer an exact match, then a suffix match, then a prefix match.
+-/
+def findGrindTag? (goals : List Goal) (tag : Name) : GrindTacticM (Option Goal) := do
+  let byName (p : Name → Name → Bool) : GrindTacticM (Option Goal) :=
+    goals.findM? fun g => return p tag (← g.mvarId.getDecl).userName.eraseMacroScopes
+  if let some g ← byName (· == ·) then return some g
+  if let some g ← byName (·.isSuffixOf ·) then return some g
+  byName (·.isPrefixOf ·)
+
+/--
+Returns the goal selected by the case tag `tag` together with the remaining goals.
+If `tag` is a hole (`_`), the main goal is selected.
+-/
+def getCaseGoal (tag : TSyntax ``binderIdent) : GrindTacticM (Goal × List Goal) := do
+  let gs ← getUnsolvedGoals
+  if let `(binderIdent| $tagId:ident) := tag then
+    let tagId := tagId.getId.eraseMacroScopes
+    let some g ← findGrindTag? gs tagId | notFound gs tagId
+    return (g, gs.filter (·.mvarId != g.mvarId))
+  else
+    let g ← getMainGoal
+    return (g, gs.filter (·.mvarId != g.mvarId))
+where
+  notFound {α} (available : List Goal) (tag : Name) : GrindTacticM α := do
+    let names := (← available.mapM fun g => return (← g.mvarId.getDecl).userName)
+      |>.filter (· != .anonymous) |>.eraseDups
+    let hint := match names with
+      | []      => m!"There are no cases to select."
+      | [name]  => m!"The only available case tag is `{name}`."
+      | names   => m!"Available tags: {MessageData.joinSep (names.map (m!"`{·}`")) ", "}"
+    throwError "Case tag `{tag}` not found.\n{hint}"
+
+@[builtin_grind_tactic «case»] def evalCase : GrindTactic := fun stx => do
+  let `(grind| case%$caseTk $[$tags $hss*]|* =>%$arr $seq:grindSeq) := stx | throwUnsupportedSyntax
+  for tag in tags, hs in hss do
+    let (goal, goals) ← getCaseGoal tag
+    -- **Note**: `renameInaccessibles` resets cached anchors.
+    let mvarId ← renameInaccessibles goal.mvarId hs
+    let goal := { goal with mvarId }
+    setGoals [goal]
+    goal.mvarId.setTag Name.anonymous
+    withCaseRef arr seq <| closeUsingOrAdmit <| withTacticInfoContext (mkNullNode #[caseTk, arr]) <|
+      evalGrindTactic seq
+    setGoals goals
+
 @[builtin_grind_tactic nestedTacticCore] def evalNestedTactic : GrindTactic := fun stx => do
   let `(grind| tactic%$tacticTk =>%$arr $seq:tacticSeq) := stx | throwUnsupportedSyntax
   let goal ← getMainGoal
   let recover := (← read).recover
-  discard <| Tactic.run goal.mvarId <| withCaseRef arr seq <| Tactic.closeUsingOrAdmit
-    <| Tactic.withTacticInfoContext (mkNullNode #[tacticTk, arr])
-    <| Tactic.withRecover recover <| evalTactic seq
+  -- `withRecover` must enclose `closeUsingOrAdmit`, which admits the goal on failure only when
+  -- recovery is enabled; `Tactic.run` alone starts with recovery enabled.
+  discard <| Tactic.run goal.mvarId <| Tactic.withRecover recover <| withCaseRef arr seq
+    <| Tactic.closeUsingOrAdmit <| Tactic.withTacticInfoContext (mkNullNode #[tacticTk, arr])
+    <| evalTactic seq
   replaceMainGoal []
 
 @[builtin_grind_tactic «first»] partial def evalFirst : GrindTactic := fun stx => do

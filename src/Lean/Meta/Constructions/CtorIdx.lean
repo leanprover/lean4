@@ -11,19 +11,23 @@ public import Lean.Meta.Basic
 import Lean.AddDecl
 import Lean.Meta.CompletionName
 import Lean.Linter.Deprecated
+import Lean.Compiler.ImplementedByAttr
+import Lean.Compiler.LCNF.Util
 
 open Lean Meta
+
+namespace Lean
 
 register_builtin_option genCtorIdx : Bool := {
   defValue := true
   descr    := "generate the `CtorIdx` functions for inductive datatypes"
 }
 
-public def mkToCtorIdxName (indName : Name) : Name :=
-  Name.mkStr indName "toCtorIdx"
-
 public def mkCtorIdxName (indName : Name) : Name :=
   Name.mkStr indName "ctorIdx"
+
+def mkCtorIdxImplName (indName : Name) : Name :=
+  Name.mkStr (mkCtorIdxName indName) "_impl"
 
 public def isCtorIdxCore? (env : Environment) (declName : Name) : Option InductiveVal := do
   let .str indName "ctorIdx" := declName | none
@@ -32,6 +36,37 @@ public def isCtorIdxCore? (env : Environment) (declName : Name) : Option Inducti
 
 public def isCtorIdx? (declName : Name) : MetaM (Option InductiveVal) := do
   return isCtorIdxCore? (← getEnv) declName
+
+def mkCtorIdxImpl (indName : Name) (levelParams : List Name) (declType : Expr) :
+    MetaM Name := do
+  let implName := mkCtorIdxImplName indName
+
+  let value ← forallTelescope declType fun args _ => do
+    let discr := args[args.size - 1]!
+    let indType ← inferType discr
+    let body := mkApp2 (mkConst ``getObjTagNat [← getLevel indType]) indType discr
+    mkLambdaFVars args body
+
+  let decl := .defnDecl {
+    name := implName
+    levelParams := levelParams
+    type := declType
+    value := value
+    hints := .opaque
+    safety := .unsafe
+  }
+
+  addDecl decl
+
+  modifyEnv fun env => addToCompletionBlackList env implName
+  modifyEnv fun env => addProtected env implName
+  if isMarkedMeta (← getEnv) indName then
+    modifyEnv (markMeta · implName)
+
+  setInlineAttribute implName .alwaysInline
+  compileDecl decl
+
+  return implName
 
 /--
 For an inductive type `T` with more than one function builds a function `T.ctorIdx : T → Nat` that
@@ -89,27 +124,38 @@ public def mkCtorIdx (indName : Name) : MetaM Unit :=
       addDecl decl
       modifyEnv fun env => addToCompletionBlackList env declName
       modifyEnv fun env => addProtected env declName
-      if info.numCtors = 1 then
-        setInlineAttribute declName .macroInline
       if isMarkedMeta (← getEnv) indName then
         modifyEnv (markMeta · declName)
+      if info.numCtors = 1 then
+        setInlineAttribute declName .macroInline
+      else if !Compiler.LCNF.isRuntimeBuiltinType indName then
+        /-
+        This branch is not just an optimization, calling getObjTagNat on:
+        - a single ctor inductive is wrong if it is an inductive with trivial structure that gets
+          uwnrapped later
+        - built-in types like `Nat` and `Int` is wrong as they don't have a normal tag
+        -/
+        let implName ← mkCtorIdxImpl indName info.levelParams declType
+        setImplementedBy declName implName
       compileDecl decl
       enableRealizationsForConst declName
 
-      -- Deprecated alias for enumeration types (which used to have `toCtorIdx`)
-      if (← isEnumType indName) then
-        let aliasName := mkToCtorIdxName indName
-        addDecl (.defnDecl (← mkDefinitionValInferringUnsafe
-          (name        := aliasName)
-          (levelParams := info.levelParams)
-          (type        := declType)
-          (value       := mkConst declName us)
-          (hints       := ReducibilityHints.abbrev)
-        ))
-        if isMarkedMeta (← getEnv) indName then
-          modifyEnv (markMeta · aliasName)
-        compileDecls #[aliasName]
-        modifyEnv fun env => addToCompletionBlackList env aliasName
-        modifyEnv fun env => addProtected env aliasName
-        setReducibleAttribute aliasName
-        Lean.Linter.setDeprecated aliasName { newName? := some declName, since? := "2025-08-25" }
+/--
+Given an expression `e` whose type is an inductive type, returns the constructor index of `e` as an
+expression of type `Nat`. If the inductive type has at most one constructor, returns `nat_lit 0`
+instead of an application of `ctorIdx`.
+-/
+public def Meta.mkCtorIdxApp (e : Expr) : MetaM Expr := do
+  let ty ← whnfD (← inferType e)
+  ty.withApp fun fn args => do
+    let fail := throwError m!"Expected the type of the input of {.ofConstName decl_name%} \
+      to be an inductive application but found{indentExpr ty}"
+    let .const nm us := fn | fail
+    let some indInfo ← isInductive? nm | fail
+    if indInfo.ctors matches [_] | [] then
+      return mkRawNatLit 0
+    unless (← getEnv).contains (mkCtorIdxName nm) do
+      throwError "Error in {.ofConstName decl_name%}, could not find {mkCtorIdxName nm}"
+    return mkAppN (.const (mkCtorIdxName nm) us) args |>.app e
+
+end Lean

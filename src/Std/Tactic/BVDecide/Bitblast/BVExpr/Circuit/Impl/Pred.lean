@@ -19,7 +19,7 @@ This module contains the implementation of a bitblaster for predicates over `Bit
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
+open Std.Internal.Sat
 
 structure Return (aig : AIG BVBit) where
   result : AIG.ExtendingEntrypoint aig
@@ -66,7 +66,7 @@ theorem bitblast_decl_eq (aig : AIG BVBit) (input : BVExpr.WithCache BVPred aig)
     ∀ (idx : Nat) (h1) (h2), (bitblast aig input).result.val.aig.decls[idx]'h2 = aig.decls[idx]'h1 := by
   intro idx h1 h2
   rcases input with ⟨pred, cache⟩
-  unfold BVPred.bitblast
+  simp only [BVPred.bitblast]
   cases pred with
   | bin lhs op rhs =>
     cases op with

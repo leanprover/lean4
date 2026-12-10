@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Lean
-// Imports: public import Init public meta import Init public import Lean.Data public import Lean.Compiler public import Lean.Environment public import Lean.Modifiers public import Lean.ProjFns public import Lean.Runtime public import Lean.ResolveName public import Lean.Attributes public import Lean.Parser public import Lean.ReducibilityAttrs public import Lean.Elab public import Lean.Class public import Lean.LocalContext public import Lean.MetavarContext public import Lean.AuxRecursor public import Lean.Meta public import Lean.Util public import Lean.Structure public import Lean.PrettyPrinter public import Lean.CoreM public import Lean.ReservedNameAction public import Lean.InternalExceptionId public import Lean.Server public import Lean.ScopedEnvExtension public import Lean.DocString public import Lean.DeclarationRange public import Lean.LoadDynlib public import Lean.Widget public import Lean.Log public import Lean.Linter public import Lean.SubExpr public import Lean.LabelAttribute public import Lean.AutoDecl public import Lean.AddDecl public import Lean.Replay public import Lean.PrivateName public import Lean.LibrarySuggestions public import Lean.Namespace public import Lean.EnvExtension public import Lean.ErrorExplanation public import Lean.DefEqAttrib public import Lean.Shell public import Lean.ExtraModUses public import Lean.OriginalConstKind
+// Imports: public import Init public meta import Init public import Lean.Data public import Lean.Compiler public import Lean.Environment public import Lean.Modifiers public import Lean.ProjFns public import Lean.Runtime public import Lean.ResolveName public import Lean.Attributes public import Lean.Parser public import Lean.ReducibilityAttrs public import Lean.Elab public import Lean.Fmt public import Lean.Class public import Lean.LocalContext public import Lean.MetavarContext public import Lean.AuxRecursor public import Lean.Meta public import Lean.Util public import Lean.Structure public import Lean.PrettyPrinter public import Lean.CoreM public import Lean.ReservedNameAction public import Lean.InternalExceptionId public import Lean.Server public import Lean.ScopedEnvExtension public import Lean.DocString public import Lean.DeclarationRange public import Lean.LoadDynlib public import Lean.Widget public import Lean.Log public import Lean.Linter public import Lean.SubExpr public import Lean.LabelAttribute public import Lean.AutoDecl public import Lean.AddDecl public import Lean.Replay public import Lean.PrivateName public import Lean.LibrarySuggestions public import Lean.Namespace public import Lean.EnvExtension public import Lean.ErrorExplanation public import Lean.DefEqAttrib public import Lean.Shell public import Lean.ExtraModUses public import Lean.OriginalConstKind public import Lean.PostprocessTraces public import Lean.Cadical
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -25,6 +25,7 @@ lean_object* runtime_initialize_Lean_Attributes(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Parser(uint8_t builtin);
 lean_object* runtime_initialize_Lean_ReducibilityAttrs(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Elab(uint8_t builtin);
+lean_object* runtime_initialize_Lean_Fmt(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Class(uint8_t builtin);
 lean_object* runtime_initialize_Lean_LocalContext(uint8_t builtin);
 lean_object* runtime_initialize_Lean_MetavarContext(uint8_t builtin);
@@ -58,11 +59,15 @@ lean_object* runtime_initialize_Lean_DefEqAttrib(uint8_t builtin);
 lean_object* runtime_initialize_Lean_Shell(uint8_t builtin);
 lean_object* runtime_initialize_Lean_ExtraModUses(uint8_t builtin);
 lean_object* runtime_initialize_Lean_OriginalConstKind(uint8_t builtin);
+lean_object* runtime_initialize_Lean_PostprocessTraces(uint8_t builtin);
+lean_object* runtime_initialize_Lean_Cadical(uint8_t builtin);
+void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Lean(uint8_t builtin) {
 lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
+lean_initialize_runtime_module();
 res = runtime_initialize_Init(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
@@ -97,6 +102,9 @@ res = runtime_initialize_Lean_ReducibilityAttrs(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lean_Elab(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Lean_Fmt(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lean_Class(builtin);
@@ -198,6 +206,12 @@ lean_dec_ref(res);
 res = runtime_initialize_Lean_OriginalConstKind(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
+res = runtime_initialize_Lean_PostprocessTraces(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Lean_Cadical(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* runtime_initialize_Init(uint8_t builtin);
@@ -224,6 +238,7 @@ lean_object* initialize_Lean_Attributes(uint8_t builtin);
 lean_object* initialize_Lean_Parser(uint8_t builtin);
 lean_object* initialize_Lean_ReducibilityAttrs(uint8_t builtin);
 lean_object* initialize_Lean_Elab(uint8_t builtin);
+lean_object* initialize_Lean_Fmt(uint8_t builtin);
 lean_object* initialize_Lean_Class(uint8_t builtin);
 lean_object* initialize_Lean_LocalContext(uint8_t builtin);
 lean_object* initialize_Lean_MetavarContext(uint8_t builtin);
@@ -257,6 +272,8 @@ lean_object* initialize_Lean_DefEqAttrib(uint8_t builtin);
 lean_object* initialize_Lean_Shell(uint8_t builtin);
 lean_object* initialize_Lean_ExtraModUses(uint8_t builtin);
 lean_object* initialize_Lean_OriginalConstKind(uint8_t builtin);
+lean_object* initialize_Lean_PostprocessTraces(uint8_t builtin);
+lean_object* initialize_Lean_Cadical(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Lean(uint8_t builtin) {
 lean_object * res;
@@ -299,6 +316,9 @@ res = initialize_Lean_ReducibilityAttrs(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lean_Elab(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lean_Fmt(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lean_Class(builtin);
@@ -398,6 +418,12 @@ res = initialize_Lean_ExtraModUses(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lean_OriginalConstKind(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lean_PostprocessTraces(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lean_Cadical(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lean(builtin);

@@ -8,7 +8,6 @@ module
 prelude
 public import Lean.Data.Json
 import Init.Data.Nat.Fold
-meta import Init.Data.Nat.Fold
 public import Lake.Util.String
 public import Init.Data.String.Search
 public import Init.Data.String.Extra
@@ -68,23 +67,23 @@ export MixTrace (mixTrace)
 section
 variable [MixTrace τ] [NilTrace τ]
 
-/- Combine a `List` of traces (left-to-right). -/
+/-- Combine a `List` of traces (left-to-right). -/
 public def mixTraceList (traces : List τ) : τ :=
   traces.foldl mixTrace nilTrace
 
-/- Combine an `Array` of traces (left-to-right). -/
+/-- Combine an `Array` of traces (left-to-right). -/
 public def mixTraceArray (traces : Array τ) : τ :=
   traces.foldl mixTrace nilTrace
 
 variable [ComputeTrace α m τ]
 
-/- Compute the trace of each element of a `List` and combine them (left-to-right). -/
+/-- Compute the trace of each element of a `List` and combine them (left-to-right). -/
 @[inline] public def computeListTrace [MonadLiftT m n] [Monad n] (as : List α) : n τ :=
   as.foldlM (fun ts t => return mixTrace ts (← computeTrace t)) nilTrace
 
 public instance [Monad m] : ComputeTrace (List α) m τ := ⟨computeListTrace⟩
 
-/- Compute the trace of each element of an `Array` and combine them (left-to-right). -/
+/-- Compute the trace of each element of an `Array` and combine them (left-to-right). -/
 @[inline] public def computeArrayTrace [MonadLiftT m n] [Monad n] (as : Array α) : n τ :=
   as.foldlM (fun ts t => return mixTrace ts (← computeTrace t)) nilTrace
 
@@ -132,10 +131,6 @@ public def ofHex (s : String) : Hash :=
     else if 97 ≤ c then n*16 + (c - 87).toUInt64 -- c - 'a' + 10 = (c - 87)
     else n*16 + (c - 55).toUInt64 -- c - 'A' + 10 = (c - 55)
 
--- sanity check
-example : ofHex "0123456789" = ⟨0x0123456789⟩ ∧
-  ofHex "abcdeF" = ⟨0xabcdef⟩ ∧ ofHex "ABCDEF" = ⟨0xABCDEF⟩ := by native_decide
-
 /-- Parse a hash from a 16-digit string of hexadecimal digits. -/
 public def ofHex? (s : String) : Option Hash :=
   if s.utf8ByteSize = 16 && isHex s then ofHex s else none
@@ -181,7 +176,7 @@ public instance : ToString Hash := ⟨Hash.toString⟩
 @[inline] public def ofByteArray (bytes : ByteArray) : Hash :=
   ofHashable bytes
 
-@[inline, deprecated ofHashable (since := "2026-02-06")]
+@[inline, deprecated ofHashable +typeChanged (since := "2026-02-06")]
 public def ofBool (b : Bool) : Hash  :=
   ofHashable b
 
@@ -317,7 +312,8 @@ That is, check if the info is newer than `self`.
 /-- Trace used for common Lake targets. Combines `Hash` and `MTime`. -/
 public structure BuildTrace where
   caption : String := ""
-  inputs : Array BuildTrace := #[]
+  /-- Stored in reverse order so that `mix` is O(1), then reversed on serialization. -/
+  inputs : List BuildTrace := []
   hash : Hash
   mtime : MTime
   deriving Repr
@@ -333,7 +329,7 @@ Clear the inputs of the build trace.
 This is used to remove unnecessary repetition of trace trees across multiple trace files.
 -/
 @[inline] public def withoutInputs (self : BuildTrace) : BuildTrace :=
-  {self with inputs := #[]}
+  {self with inputs := []}
 
 @[inline] public def ofHash (hash : Hash) (caption := "<hash>") : BuildTrace :=
   {caption, hash, mtime := 0}
@@ -365,7 +361,7 @@ public instance
 
 public def mix (t1 t2 : BuildTrace) : BuildTrace where
   caption := t1.caption
-  inputs := t1.inputs.push t2
+  inputs := t2 :: t1.inputs
   hash := Hash.mix t1.hash t2.hash
   mtime := max t1.mtime t2.mtime
 

@@ -24,13 +24,10 @@ open Lean.Order
 private def replaceRecApps (recFnNames : Array Name) (fixedParamPerms : FixedParamPerms) (f : Expr) (e : Expr) : MetaM Expr := do
   assert! recFnNames.size = fixedParamPerms.perms.size
   let t ← inferType f
-  return e.replace fun e => do
-    let fn := e.getAppFn
-    guard fn.isConst
-    let idx ← recFnNames.idxOf? fn.constName!
-    let args := e.getAppArgs
+  Meta.transform e fun e => e.withApp fun fn args => do
+    let some idx := fn.constName?.bind (recFnNames.idxOf? ·) | return .continue
     let varying := fixedParamPerms.perms[idx]!.pickVarying args
-    return mkAppN (PProdN.proj recFnNames.size idx t f) varying
+    return .continue (mkAppN (PProdN.proj recFnNames.size idx t f) varying)
 
 /--
 For pretty error messages:
@@ -96,12 +93,12 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
         | .coinductiveFixpoint =>
           forallTelescopeReducing type fun xs e => do
             unless e.isProp do
-              throwError "`coinductive_fixpoint` can be only used to define predicates"
+              throwError "`coinductive_fixpoint` can only be used to define predicates"
             mkInstPiOfInstsForall xs (mkConst ``ReverseImplicationOrder.instCompleteLattice)
         | .inductiveFixpoint =>
           forallTelescopeReducing type fun xs e => do
             unless e.isProp do
-              throwError "`inductive_fixpoint` can be only used to define predicates"
+              throwError "`inductive_fixpoint` can only be used to define predicates"
             mkInstPiOfInstsForall xs (mkConst ``ImplicationOrder.instCompleteLattice)
         | .partialFixpoint => try
             synthInstance (← mkAppM ``CCPO #[type])
@@ -115,7 +112,9 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
       mkLambdaFVars xs inst
 
   let declNames := preDefs.map (·.declName)
-  let fixedParamPerms ← getFixedParamPerms preDefs
+  let fixedParamPerms ← withoutModifyingEnv do
+    preDefs.forM (addAsAxiom ·)
+    getFixedParamPerms preDefs
   fixedParamPerms.perms[0]!.forallTelescope preDefs[0]!.type fun fixedArgs => do
     -- Either: ∀ x y, CCPO (rᵢ x y)
     -- Or:     ∀ x y, CompleteLattice (rᵢ x y)
@@ -160,7 +159,13 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
           -- replaceRecApps needs the constants in the env to typecheck things
           preDefs.forM (addAsAxiom ·)
           replaceRecApps declNames fixedParamPerms f body
-        mkLambdaFVars #[f] body'
+        -- Values coming from `elabCoinductive` are a redex over the `.existential` lambda;
+        -- beta-reduce so monotonicity goals and errors are stated in terms of its body.
+        mkLambdaFVars #[f] body'.headBeta
+    -- The monotonicity proof is abstracted below with its exact type `monotone F`, because the
+    -- kernel's check of `fix F h` against a normalized `monotone F'` can unfold every matcher in `F`
+    -- (#17078). So the nested proofs in `F` are abstracted first.
+    let Fs ← withDeclNameForAuxNaming preDefs[0]!.declName <| Fs.mapM (Meta.abstractNestedProofs ·)
 
     -- Construct and solve monotonicity goals for each function separately
     -- This way we preserve the user's parameter names as much as possible
@@ -185,9 +190,18 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
           solveMono failK hmono.mvarId!
         trace[Elab.definition.partialFixpoint] "monotonicity proof for {preDef.declName}: {hmono}"
         pure (goal, ← instantiateMVars hmono)
-    let (_, hmono) ← PProdN.genMk mkMonoPProd hmonos
-
-    let packedValue ← mkFixOfMonFun packedType packedInst hmono
+    let (hmonoType, hmono) ← PProdN.genMk mkMonoPProd hmonos
+    -- The `RecAppSyntax` markers are only needed for the monotonicity error messages above
+    let hmono ← eraseRecAppSyntaxExpr hmono
+    let hmonoType ← eraseRecAppSyntaxExpr hmonoType
+    let hmono ← if !hmono.hasSorry then
+      withDeclNameForAuxNaming preDefs[0]!.declName <|
+        mkAuxTheorem hmonoType hmono (zetaDelta := true)
+    else
+      pure hmono
+    -- `F` is taken from `hmonoType` rather than inferred from `hmono`, whose type may come from a
+    -- cached auxiliary lemma with different binder names.
+    let packedValue ← mkFixOfMonFun packedType packedInst hmonoType.appArg! hmono
 
     trace[Elab.definition.partialFixpoint] "packedValue: {packedValue}"
 

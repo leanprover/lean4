@@ -7,14 +7,12 @@ module
 prelude
 public import Init.Grind.Ring.Basic
 public import Init.NotationExtra
+public import Init.GetElem
 import Init.ByCases
 import Init.Classical
 import Init.Data.Bool
 public section
 namespace Lean.Grind
-
-theorem rfl_true : true = true :=
-  rfl
 
 def intro_with_eq (p p' : Prop) (q : Sort u) (he : p = p') (h : p' → q) : p → q :=
   fun hp => h (he.mp hp)
@@ -23,6 +21,9 @@ def intro_with_eq' (p p' : Prop) (q : p → Sort u) (he : p = p') (h : (h : p') 
   fun hp => h (he.mp hp)
 
 /-! And -/
+
+theorem and_imp_of_left {a b c : Prop} (f : a → c) (h : a ∧ b) : c := f h.1
+theorem and_imp_of_right {a b c : Prop} (f : b → c) (h : a ∧ b) : c := f h.2
 
 theorem and_eq_of_eq_true_left {a b : Prop} (h : a = True) : (a ∧ b) = b := by simp [h]
 theorem and_eq_of_eq_true_right {a b : Prop} (h : b = True) : (a ∧ b) = a := by simp [h]
@@ -36,6 +37,8 @@ theorem or_of_and_eq_false {a b : Prop} (h : (a ∧ b) = False) : (¬a ∨ ¬b) 
   by_cases a <;> by_cases b <;> simp_all
 
 /-! Or -/
+
+theorem or_imp_of_imp {a b c : Prop} (f : a → c) (g : b → c) (h : a ∨ b) : c := h.elim f g
 
 theorem or_eq_of_eq_true_left {a b : Prop} (h : a = True) : (a ∨ b) = True := by simp [h]
 theorem or_eq_of_eq_true_right {a b : Prop} (h : b = True) : (a ∨ b) = True := by simp [h]
@@ -192,6 +195,26 @@ theorem Nat.xor_congr {a b : Nat} {k₁ k₂ k : Nat} (h₁ : a = k₁) (h₂ : 
 theorem Nat.or_congr {a b : Nat} {k₁ k₂ k : Nat} (h₁ : a = k₁) (h₂ : b = k₂) : k == k₁ ||| k₂ → a ||| b = k := by simp_all
 theorem Nat.shiftLeft_congr {a b : Nat} {k₁ k₂ k : Nat} (h₁ : a = k₁) (h₂ : b = k₂) : k == k₁ <<< k₂ → a <<< b = k := by simp_all
 theorem Nat.shiftRight_congr {a b : Nat} {k₁ k₂ k : Nat} (h₁ : a = k₁) (h₂ : b = k₂) : k == k₁ >>> k₂ → a >>> b = k := by simp_all
+
+/-! Literal evaluation propagators -/
+
+theorem eval_congr₁ {α : Sort u} {β : Sort v} {f : α → β} {a a' : α} {b : β}
+    (h₁ : a = a') (h₂ : f a' = b) : f a = b := by
+  subst h₁; exact h₂
+
+theorem eval_congr₂ {α₁ : Sort u} {α₂ : Sort v} {β : Sort w} {f : α₁ → α₂ → β}
+    {a₁ a₁' : α₁} {a₂ a₂' : α₂} {b : β}
+    (h₁ : a₁ = a₁') (h₂ : a₂ = a₂') (h₃ : f a₁' a₂' = b) : f a₁ a₂ = b := by
+  subst h₁; subst h₂; exact h₃
+
+/-
+**Note**: the universe parameter order in the following theorem must match
+`GetElem.getElem` since the propagators reuse its level list.
+-/
+theorem getElem_congr {coll : Type u} {idx : Type v} {elem : Type w} {valid : coll → idx → Prop}
+    [GetElem coll idx elem valid] {as bs : coll} {i j : idx} {w₁ : valid as i} {a : elem}
+    (h₁ : as = bs) (h₂ : i = j) (h₃ : ∀ w₂ : valid bs j, bs[j]'w₂ = a) : as[i]'w₁ = a := by
+  subst h₁; subst h₂; exact h₃ w₁
 
 /-! Semiring propagators -/
 

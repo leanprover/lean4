@@ -36,6 +36,11 @@ def inductive_0 : Lean.InductiveType where
   name := name_2
   type := expr_9
   ctors := [constructor_0, constructor_1]
+  isImpredicative := false
+  isK := false
+  hasProjections := false
+  hasEta := false
+  hasLargeElim := true
 def decl_0 : Lean.Declaration :=
   .inductDecl [name_4] 1 [inductive_0] false
 def name_13 : Lean.Name := .str name_2 "rec"
@@ -635,9 +640,9 @@ open Lean
 -- We avoid `Lean.addDecl` as it may be doing additional checks that hide the expected error.
 run_meta do
   for decl in [decl_0, decl_1, decl_2, decl_3, decl_4, decl_5, decl_6, decl_7, decl_8] do
-    setEnv (← ofExceptKernelException <| (← getEnv).addDeclCore 0 decl none)
+    setEnv (← ofExceptKernelException <| (← getEnv).addDeclCore 0 0 decl none)
 
 /-- error: (kernel) constant has already been declared '«term_+_»' -/
 #guard_msgs in
 run_meta
-    setEnv (← ofExceptKernelException <| (← getEnv).addDeclCore 0 decl_9 none)
+    setEnv (← ofExceptKernelException <| (← getEnv).addDeclCore 0 0 decl_9 none)

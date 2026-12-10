@@ -69,7 +69,7 @@ Examples:
 * `(-12 : Int) / (7 : Int) = -2`
 * `(-12 : Int) / (-7 : Int) = 2`
 -/
-@[extern "lean_int_ediv"]
+@[extern "lean_int_ediv", implicit_reducible]
 def ediv : (@& Int) → (@& Int) → Int
   | ofNat m, ofNat n => ofNat (m / n)
   | ofNat m, -[n+1]  => -ofNat (m / succ n)
@@ -99,7 +99,7 @@ Examples:
 * `(-12 : Int) % (7 : Int) = 2`
 * `(-12 : Int) % (-7 : Int) = 2`
 -/
-@[extern "lean_int_emod"]
+@[extern "lean_int_emod", implicit_reducible]
 def emod : (@& Int) → (@& Int) → Int
   | ofNat m, n => ofNat (m % natAbs n)
   | -[m+1],  n => subNatNat (natAbs n) (succ (m % natAbs n))
@@ -174,7 +174,7 @@ Examples:
 * `(-12 : Int).tdiv (7 : Int) = -1`
 * `(-12 : Int).tdiv (-7 : Int) = 1`
 -/
-@[extern "lean_int_div"]
+@[extern "lean_int_div", implicit_reducible]
 def tdiv : (@& Int) → (@& Int) → Int
   | ofNat m, ofNat n =>  ofNat (m / n)
   | ofNat m, -[n +1] => -ofNat (m / succ n)
@@ -207,7 +207,7 @@ Examples:
 * `(-12 : Int).tmod (7 : Int) = -5`
 * `(-12 : Int).tmod (-7 : Int) = -5`
 -/
-@[extern "lean_int_mod"]
+@[extern "lean_int_mod", implicit_reducible]
 def tmod : (@& Int) → (@& Int) → Int
   | ofNat m, ofNat n =>  ofNat (m % n)
   | ofNat m, -[n +1] =>  ofNat (m % succ n)
@@ -217,14 +217,17 @@ def tmod : (@& Int) → (@& Int) → Int
 theorem ofNat_tdiv (m n : Nat) : ↑(m / n) = tdiv ↑m ↑n := rfl
 
 /-! ### F-rounding division
-This pair satisfies `fdiv x y = floor (x / y)`.
+For `y ≠ 0`, this pair satisfies `fdiv x y = ⌊x / y⌋`, where `x / y` is the exact rational quotient.
 -/
 
 /--
 Integer division using the F-rounding convention.
 
 In the F-rounding convention (flooring division), `Int.fdiv x y` satisfies `Int.fdiv x y = ⌊x / y⌋`
-and `Int.fmod` is the unique function satisfying `Int.fmod x y + (Int.fdiv x y) * y = x`.
+for `y ≠ 0`, where `x / y` is the exact rational quotient rather than `Int` division. `Int.fmod` is
+the unique function satisfying `Int.fmod x y + (Int.fdiv x y) * y = x`.
+
+If `y = 0`, then `Int.fdiv x y = 0` and `Int.fmod x y = x`.
 
 Examples:
 * `(7 : Int).fdiv (0 : Int) = 0`
@@ -238,6 +241,7 @@ Examples:
 * `(-12 : Int).fdiv (7 : Int) = -2`
 * `(-12 : Int).fdiv (-7 : Int) = 1`
 -/
+@[implicit_reducible]
 def fdiv : Int → Int → Int
   | 0,       _       => 0
   | ofNat m, ofNat n => ofNat (m / n)
@@ -250,7 +254,10 @@ def fdiv : Int → Int → Int
 Integer modulus using the F-rounding convention.
 
 In the F-rounding convention (flooring division), `Int.fdiv x y` satisfies `Int.fdiv x y = ⌊x / y⌋`
-and `Int.fmod` is the unique function satisfying `Int.fmod x y + (Int.fdiv x y) * y = x`.
+for `y ≠ 0`, where `x / y` is the exact rational quotient rather than `Int` division. `Int.fmod` is
+the unique function satisfying `Int.fmod x y + (Int.fdiv x y) * y = x`.
+
+If `y = 0`, then `Int.fdiv x y = 0` and `Int.fmod x y = x`.
 
 Examples:
 
@@ -268,6 +275,7 @@ Examples:
 * `(-12 : Int).fmod (-7 : Int) = -5`
 
 -/
+@[implicit_reducible]
 def fmod : Int → Int → Int
   | 0,       _       => 0
   | ofNat m, ofNat n => ofNat (m % n)
@@ -312,6 +320,7 @@ Examples:
 * `(-12 : Int).bmod 8 = -4`
 * `(-12 : Int).bmod 9 = -3`
 -/
+@[implicit_reducible]
 def bmod (x : Int) (m : Nat) : Int :=
   let r := x % m
   if r < (m + 1) / 2 then
@@ -322,7 +331,9 @@ def bmod (x : Int) (m : Nat) : Int :=
 /--
 Balanced division.
 
-This returns the unique integer so that `b * (Int.bdiv a b) + Int.bmod a b = a`.
+For `m ≠ 0`, this returns the unique integer `q` such that `m * q + Int.bmod x m = x`.
+
+If `m = 0`, then `Int.bdiv x m = 0`.
 
 Examples:
 * `(7 : Int).bdiv 0 = 0`
@@ -336,6 +347,7 @@ Examples:
 * `(-12 : Int).bdiv 8 = -1`
 * `(-12 : Int).bdiv 9 = -1`
 -/
+@[implicit_reducible]
 def bdiv (x : Int) (m : Nat) : Int :=
   if m = 0 then
     0

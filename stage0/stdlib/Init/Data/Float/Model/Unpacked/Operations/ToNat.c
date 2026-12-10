@@ -363,7 +363,7 @@ static lean_object* _init_l_Float_Model_UnpackedFloat_toUInt32___closed__0(void)
 _start:
 {
 lean_object* v___x_66_; lean_object* v___x_67_; 
-v___x_66_ = lean_cstr_to_nat("4294967296");
+v___x_66_ = lean_uint64_to_nat(4294967296ULL);
 v___x_67_ = lean_nat_to_int(v___x_66_);
 return v___x_67_;
 }
@@ -646,6 +646,7 @@ _start:
 lean_object* v___x_148_; uint32_t v___x_149_; 
 v___x_148_ = lean_unsigned_to_nat(2147483648u);
 v___x_149_ = lean_int32_of_nat(v___x_148_);
+lean_dec(v___x_148_);
 return v___x_149_;
 }
 }
@@ -711,7 +712,7 @@ static lean_object* _init_l_Float_Model_UnpackedFloat_toInt64___closed__0(void){
 _start:
 {
 lean_object* v___x_166_; 
-v___x_166_ = lean_cstr_to_nat("9223372036854775808");
+v___x_166_ = lean_uint64_to_nat(9223372036854775808ULL);
 return v___x_166_;
 }
 }
@@ -746,8 +747,9 @@ static uint64_t _init_l_Float_Model_UnpackedFloat_toInt64___closed__4(void){
 _start:
 {
 lean_object* v___x_173_; uint64_t v___x_174_; 
-v___x_173_ = lean_cstr_to_nat("9223372036854775807");
+v___x_173_ = lean_uint64_to_nat(9223372036854775807ULL);
 v___x_174_ = lean_int64_of_nat(v___x_173_);
+lean_dec(v___x_173_);
 return v___x_174_;
 }
 }
@@ -890,11 +892,13 @@ return v_r_213_;
 }
 lean_object* runtime_initialize_Init_Data_Float_Model_Unpacked_Round(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_SInt_Basic(uint8_t builtin);
+void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Init_Data_Float_Model_Unpacked_Operations_ToNat(uint8_t builtin) {
 lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
+lean_initialize_runtime_module();
 res = runtime_initialize_Init_Data_Float_Model_Unpacked_Round(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);

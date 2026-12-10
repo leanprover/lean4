@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2018 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Leonardo de Moura
+Authors: Leonardo de Moura, Mario Carneiro
 -/
 module
 
@@ -10,14 +10,15 @@ public import Init.Data.Array.QSort
 public import Lean.Data.PersistentHashSet
 public import Lean.Hygiene
 public import Init.Data.Option.Coe
-import Init.Data.Nat.Linear
+import Init.Data.Nat.Internal.Linear
 
 public section
 
+namespace Lean
+
+-- This is intentionally in the `Lean` namespace to avoid polluting the `Nat` namespace.
 def Nat.imax (n m : Nat) : Nat :=
   if m = 0 then 0 else Nat.max n m
-
-namespace Lean
 
 /--
  Cached hash code, cached results, and other data for `Level`.
@@ -154,7 +155,6 @@ abbrev levelOne := Level.one
 
 @[export lean_level_mk_zero] def mkLevelZeroEx : Unit → Level := fun _ => .zero
 @[export lean_level_mk_succ] def mkLevelSuccEx : Level → Level := mkLevelSucc
-@[export lean_level_mk_mvar] def mkLevelMVarEx : LMVarId → Level := mkLevelMVar
 @[export lean_level_mk_param] def mkLevelParamEx : Name → Level := mkLevelParam
 @[export lean_level_mk_max] def mkLevelMaxEx : Level → Level → Level := mkLevelMax
 @[export lean_level_mk_imax] def mkLevelIMaxEx : Level → Level → Level := mkLevelIMax
@@ -307,14 +307,14 @@ def isAlreadyNormalizedCheap : Level → Bool
   | succ u  => isAlreadyNormalizedCheap u
   | _       => false
 
-/- Auxiliary function used at `normalize` -/
+/-- Auxiliary function used at `normalize` -/
 private def mkIMaxAux : Level → Level → Level
   | _,    zero   => zero
   | zero, u      => u
   | succ zero, u => u
   | u₁,   u₂     => if u₁ == u₂ then u₁ else mkLevelIMax u₁ u₂
 
-/- Auxiliary function used at `normalize` -/
+/-- Auxiliary function used at `normalize` -/
 @[specialize] private partial def getMaxArgsAux (normalize : Level → Level) : Level → Bool → Array Level → Array Level
   | max l₁ l₂, alreadyNormalized, lvls => getMaxArgsAux normalize l₂ alreadyNormalized (getMaxArgsAux normalize l₁ alreadyNormalized lvls)
   | l,           false,             lvls => getMaxArgsAux normalize (normalize l) true lvls
@@ -324,14 +324,15 @@ private def accMax (result : Level) (prev : Level) (offset : Nat) : Level :=
   if result.isZero then prev.addOffset offset
   else mkLevelMax result (prev.addOffset offset)
 
-/- Auxiliary function used at `normalize`.
+/--
+   Auxiliary function used at `normalize`.
    Remarks:
    - `lvls` are sorted using `normLt`
    - `extraK` is the outer offset of the `max` term. We will push it inside.
    - `i` is the current array index
    - `prev + prevK` is the "previous" level that has not been added to `result` yet.
    - `result` is the accumulator
- -/
+-/
 private partial def mkMaxAux (lvls : Array Level) (extraK : Nat) (i : Nat) (prev : Level) (prevK : Nat) (result : Level) : Level :=
   if h : i < lvls.size then
     let lvl   := lvls[i]
@@ -344,9 +345,10 @@ private partial def mkMaxAux (lvls : Array Level) (extraK : Nat) (i : Nat) (prev
   else
     accMax result prev (extraK + prevK)
 
-/-
+/--
   Auxiliary function for `normalize`. It assumes `lvls` has been sorted using `normLt`.
-  It finds the first position that is not an explicit universe. -/
+  It finds the first position that is not an explicit universe.
+-/
 private partial def skipExplicit (lvls : Array Level) (i : Nat) : Nat :=
   if h : i < lvls.size then
     let lvl := lvls[i]
@@ -369,7 +371,7 @@ private partial def isExplicitSubsumedAux (lvls : Array Level) (maxExplicit : Na
   else
     false
 
-/- Auxiliary function for `normalize`. See `isExplicitSubsumedAux` -/
+/-- Auxiliary function for `normalize`. See `isExplicitSubsumedAux` -/
 private def isExplicitSubsumed (lvls : Array Level) (firstNonExplicit : Nat) : Bool :=
   if firstNonExplicit == 0 then false
   else
@@ -400,12 +402,183 @@ partial def normalize (l : Level) : Level :=
         addOffset (mkIMaxAux l₁ l₂) k
     | _ => unreachable!
 
+/-!
+## Level normalization
+
+Based on Yoan Géran, "A Canonical Form for Universe Levels in Impredicative Type Theory"
+<https://lmf.cnrs.fr/downloads/Perso/long.pdf>.
+-/
+
+namespace Canonical
+
+local instance : Ord Name := ⟨Name.cmp⟩
+
+/-- represents v+n -/
+structure VarNode where
+  var : Name
+  offset : Nat
+  deriving BEq, Ord, Repr
+
+/-- A key-value pair `vs => { const, var }` in NormLevel represents
+the max of `C(vs, const)` and `V(vs, v, n)` for each `v+n ∈ var`, using the `C` and `V` sublevel
+functions from <https://lmf.cnrs.fr/downloads/Perso/long.pdf>. -/
+structure Node where
+  const : Nat := 0
+  var : List VarNode := []
+  deriving Repr, Inhabited
+
+instance : BEq Node where
+  beq n₁ n₂ := n₁.const == n₂.const && n₁.var == n₂.var
+instance : Ord Node where
+  compare n₁ n₂ := compare n₁.const n₂.const |>.then <| compare n₁.var n₂.var
+
+def Node.isEmpty (n : Node) : Bool := n.const == 0 && n.var.isEmpty
+
+def subset (cmp : α → α → Ordering) : List α → List α → Bool
+  | [], _ => true
+  | _, [] => false
+  | x :: xs, y :: ys =>
+    match cmp x y with
+    | .lt => false
+    | .eq => subset cmp xs ys
+    | .gt => subset cmp (x :: xs) ys
+
+def orderedInsert (cmp : α → α → Ordering) (a : α) : List α → Option (List α)
+  | [] => some [a]
+  | b :: l =>
+    match cmp a b with
+    | .lt => some (a :: b :: l)
+    | .eq => none
+    | .gt => (orderedInsert cmp a l).map (b :: ·)
+
+abbrev NormLevel := Std.TreeMap (List Name) Node compare
+
+instance : BEq NormLevel where
+  beq l₁ l₂ :=
+    (l₁.all fun p n => l₂.get? p == some n) &&
+    (l₂.all fun p n => l₁.get? p == some n)
+
+def VarNode.addVar (v : Name) (k : Nat) : List VarNode → List VarNode
+  | [] => [⟨v, k⟩]
+  | v' :: l =>
+    match Name.cmp v v'.var with
+    | .lt => ⟨v, k⟩ :: v' :: l
+    | .eq => ⟨v, v'.offset.max k⟩ :: l
+    | .gt => v' :: addVar v k l
+
+def NormLevel.addVar (v : Name) (k : Nat) (path' : List Name) (s : NormLevel) : NormLevel :=
+  s.modify path' fun n => { n with var := VarNode.addVar v k n.var }
+
+def NormLevel.addNode (v : Name) (k : Nat) (path' : List Name) (s : NormLevel) : NormLevel :=
+  s.alter path' fun
+    | none => some { var := [⟨v, k⟩] }
+    | some n => some { n with var := VarNode.addVar v k n.var }
+
+def NormLevel.addConst (k : Nat) (path : List Name) (acc : NormLevel) : NormLevel :=
+  if k = 0 || k = 1 && !path.isEmpty then acc else
+  acc.alter path fun
+    | none => some { const := k }
+    | some n => some { n with const := k.max n.const }
+
+def normalizeAux (l : Level) (path : List Name) (k : Nat) (acc : NormLevel) : NormLevel :=
+  match l with
+  | .zero | .imax _ .zero => acc.addConst k path
+  | .succ u => normalizeAux u path (k+1) acc
+  | .max u v => normalizeAux u path k acc |> normalizeAux v path k
+  | .imax u (.succ v) => normalizeAux u path k acc |> normalizeAux v path (k+1)
+  | .imax u (.max v w) => normalizeAux (.imax u v) path k acc |> normalizeAux (.imax u w) path k
+  | .imax u (.imax v w) => normalizeAux (.imax u w) path k acc |> normalizeAux (.imax v w) path k
+  | .imax u (.param v) | .imax u (.mvar ⟨v⟩) =>
+    match orderedInsert Name.cmp v path with
+    | some path' => acc.addConst k path |>.addNode v k path' |> normalizeAux u path' k
+    | none =>
+      let acc := if k = 0 then acc else acc.addVar v k path
+      normalizeAux u path k acc
+  | .mvar ⟨v⟩ | .param v =>
+    match orderedInsert Name.cmp v path with
+    | some path' => acc.addConst k path |>.addNode v k path'
+    | none => if k = 0 then acc else acc.addVar v k path
+
+def subsumeVars : List VarNode → List VarNode → List VarNode
+  | [], _ => []
+  | xs, [] => xs
+  | x :: xs, y :: ys =>
+    match Name.cmp x.var y.var with
+    | .lt => x :: subsumeVars xs (y :: ys)
+    | .eq => if x.offset ≤ y.offset then subsumeVars xs ys else x :: subsumeVars xs ys
+    | .gt => subsumeVars (x :: xs) ys
+
+/-- Remove from `n₁` the sublevels dominated by `n₂`, whose condition set is a subset of
+`n₁`'s: `C(c)` is dominated by `C(c')` when `c ≤ c'` and by `V(x+k)` when `c ≤ k + 1`, and
+`V(x+k)` is dominated by `V(x+k')` when `k ≤ k'`.
+
+`same` says the two sit at the *same* condition set, where a variable may still discharge the
+constant but the variables must not discharge themselves. -/
+def Node.subsumeBy (same : Bool) (n₁ n₂ : Node) : Node :=
+  let n₁ :=
+    if n₁.const = 0 ||
+      (same || n₁.const > n₂.const) &&
+      (n₂.var.isEmpty || n₁.const > n₂.var.foldl (·.max ·.offset) 0 + 1)
+    then n₁ else { n₁ with const := 0 }
+  if same || n₂.var.isEmpty then n₁ else { n₁ with var := subsumeVars n₁.var n₂.var }
+
+/-- Remove the parts of the sublevels at `(p₁, n₁)` that are dominated by the sublevels
+at `(p₂, n₂)`. -/
+def Node.subsume (p₁ : List Name) (n₁ : Node) (p₂ : List Name) (n₂ : Node) : Node :=
+  if subset compare p₂ p₁ then n₁.subsumeBy (p₁.length == p₂.length) n₂ else n₁
+
+/-- Remove the parts of the sublevels at `(p₁, n₁)` dominated by other entries of the map. -/
+def NormLevel.minimize (acc : NormLevel) (p₁ : List Name) (n₁ : Node) : Node :=
+  acc.foldl (init := n₁) (Node.subsume p₁)
+
+def NormLevel.subsumption (acc : NormLevel) : NormLevel :=
+  acc.foldl (init := acc) fun acc p₁ n₁ =>
+    let n := acc.minimize p₁ n₁
+    if n.isEmpty then acc.erase p₁ else acc.insert p₁ n
+
+def normalize (l : Level) : NormLevel :=
+  Canonical.normalizeAux l [] 0 {} |>.subsumption
+
+/-- Sublevel comparison, following Theorem 39 of the paper: `l₁ ≤ l₂` iff every sublevel
+of `l₁` is dominated by some sublevel of `l₂`, where
+`C(E, L) ≤ C(F, K) ↔ F ⊆ E ∧ L ≤ K`, `C(E, L) ≤ V(F, x, K) ↔ F ⊆ E ∧ L ≤ K + 1`,
+and `V(E, x, L) ≤ V(F, y, K) ↔ F ⊆ E ∧ x = y ∧ L ≤ K`.
+
+Each sublevel picks its own dominator, and a node bundles several of them, so it is not
+enough to look for a single entry of `l₂` dominating a whole node of `l₁`: for
+`imax 2 v ≤ max 2 v` the constant is dominated at `∅` and the variable at `{v}`. Instead
+each entry of `l₂` discharges what it can from the sublevels of `n₁` that are still
+outstanding, which is the same `subsumeBy` step minimization uses; the node is dominated
+once nothing is left, and the fold stops there. -/
+def NormLevel.le (l₁ l₂ : NormLevel) : Bool :=
+  l₁.all fun p₁ n₁ =>
+    -- `none` means nothing is left to discharge, which stops the fold
+    Option.isNone <| l₂.foldlM (init := n₁) (m := Option) fun n p₂ n₂ =>
+      if subset compare p₂ p₁ then
+        let n := n.subsumeBy false n₂
+        if n.isEmpty then none else some n
+      else some n
+
+end Canonical
+
 /--
 Return true if `u` and `v` denote the same level.
-Check is currently incomplete.
+Assumes that `u` and `v` don't contain meta-variables.
 -/
+@[export lean_level_is_equiv]
 def isEquiv (u v : Level) : Bool :=
-  u == v || u.normalize == v.normalize
+  -- the first two (redundant) cases are the most common
+  -- only use the Canonical procedure if both others failed
+  if u == v then
+    true
+  else
+    let un := u.normalize
+    let vn := v.normalize
+    if un == vn then
+      true
+    else
+     Canonical.normalize un == Canonical.normalize vn
+
 
 /-- Reduce (if possible) universe level by 1 -/
 def dec : Level → Option Level
@@ -617,8 +790,13 @@ def getParamSubst : List Name → List Level → Name → Option Level
 def instantiateParams (u : Level) (paramNames : List Name) (vs : List Level) : Level :=
   u.substParams (getParamSubst paramNames vs)
 
+@[export lean_level_instantiate_params]
+private def instantiateParamsEx (u : Level) (paramNames : List Name) (vs : List Level) : Level :=
+  u.instantiateParams paramNames vs
+
+@[export lean_level_geq]
 def geq (u v : Level) : Bool :=
-  go u.normalize v.normalize
+  u == v || go u.normalize v.normalize || (Canonical.normalize v).le (Canonical.normalize u)
 where
   go (u v : Level) : Bool :=
     u == v ||
@@ -637,6 +815,8 @@ where
     | succ u,     succ v    => go u v
     | _,          _         => k ()
   termination_by (u, v)
+
+
 
 end Level
 
@@ -668,7 +848,13 @@ def Level.find? (u : Level) (p : Level → Bool) : Option Level :=
 def Level.any (u : Level) (p : Level → Bool) : Bool :=
   u.find? p |>.isSome
 
-end Lean
+/--
+Converts a natural number to the corresponding `Lean.Level`.
 
+This is intentionally in the `Lean` namespace to avoid polluting the `Nat` namespace. Note that
+after `open Lean`, `n.toLevel` will work for `n : Nat`.
+-/
 abbrev Nat.toLevel (n : Nat) : Lean.Level :=
   Lean.Level.ofNat n
+
+end Lean

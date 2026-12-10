@@ -37,7 +37,7 @@ variable (a : Nat → (_ : Nat := 0) → Nat) in
 /-!
 Prints as `@a` to block optional argument insertion.
 -/
-/-- info: @a : Nat → optParam Nat 0 → Nat -/
+/-- info: @a : Nat → (x : Nat := 0) → Nat -/
 #guard_msgs in
 variable (a : Nat → (_ : Nat := 0) → Nat) in
 #check @a
@@ -53,7 +53,7 @@ variable (a : Nat → (_ : Nat := by exact 0) → Nat) in
 /-!
 Prints as `@a` to block tactic argument insertion.
 -/
-/-- info: @a : Nat → autoParam Nat _auto_21 → Nat -/
+/-- info: @a : Nat → (x : Nat := by exact 0) → Nat -/
 #guard_msgs in
 variable (a : Nat → (_ : Nat := by exact 0) → Nat) in
 #check @a
@@ -78,7 +78,7 @@ structure S where
   f : Nat → optParam Nat 0 → Nat
 
 /--
-info: @S.casesOn : {motive : S → Sort u_1} → (t : S) → ((f : Nat → optParam Nat 0 → Nat) → motive (S.mk @f)) → motive t
+info: @S.casesOn : {motive : S → Sort u_1} → (t : S) → ((f : Nat → (a : Nat := 0) → Nat) → motive (S.mk @f)) → motive t
 -/
 #guard_msgs in
 set_option pp.structureInstances false in

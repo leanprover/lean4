@@ -2984,15 +2984,17 @@ instance : Inhabited USize where
   default := USize.ofNatLT 0 USize.size_pos
 
 /--
-A `Nat` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for natural numbers that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
 abbrev Nat.IsValidChar (n : Nat) : Prop :=
   Or (LT.lt n 0xd800) (And (LT.lt 0xdfff n) (LT.lt n 0x110000))
 
 /--
-A `UInt32` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for `UInt32` values that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
 abbrev UInt32.IsValidChar (n : UInt32) : Prop :=
   n.toNat.IsValidChar

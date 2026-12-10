@@ -181,9 +181,17 @@ def ParamKind.isRegularExplicit (param : ParamKind) : Bool :=
   param.bInfo.isExplicit && !param.isAutoParam && param.defVal.isNone
 
 /--
+When finding parameter kinds for parameters after the supplied arguments, the maximum number
+of delta reductions to try before giving up.
+-/
+private def getParamKinds.MAX_EXTRA_REDUCTIONS := 8
+
+/--
 Given a function `f` supplied with arguments `args`, returns an array whose n-th element
-is set to the kind of the n-th argument's associated parameter.
-We do not assume the expression `mkAppN f args` is sensical,
+is set to the kind of the n-th argument's associated parameter, along with a flag denoting
+whether or not this array is complete.
+
+We do not assume the expression `mkAppN f args` is type correct,
 and this function captures errors (except for panics) and returns the empty array in that case.
 
 The returned array might be longer than the number of arguments.
@@ -195,27 +203,51 @@ This function properly handles "overapplied" functions.
 For example, while `id` takes one explicit argument, it can take more than one explicit
 argument when its arguments are specialized to function types, like in `id id 2`.
 -/
-def getParamKinds (f : Expr) (args : Array Expr) : MetaM (Array ParamKind) := do
+partial def getParamKinds (f : Expr) (args : Array Expr) : MetaM (Bool × Array ParamKind) := do
   try
+    if f.hasLooseBVars then
+      return (false, #[])
     let mut result : Array ParamKind := Array.mkEmpty args.size
     let mut fnType ← inferType f
     let mut j := 0
     for i in *...args.size do
       unless fnType.isForall do
-        fnType ← withTransparency .all <| whnf (fnType.instantiateRevRange j i args)
+        fnType := fnType.instantiateRevRange j i args
+        if fnType.hasLooseBVars then
+          return (false, #[])
+        fnType ← withTransparency .all <| whnf fnType
         j := i
       let .forallE n t b bi := fnType | failure
       let defVal := t.getOptParamDefault? |>.map (·.instantiateRevRange j i args)
       result := result.push { name := n, bInfo := bi, defVal, isAutoParam := t.isAutoParam }
       fnType := b
     fnType := fnType.instantiateRevRange j args.size args
-    -- We still want to consider parameters past the ones for the supplied arguments for analysis.
-    forallTelescopeReducing fnType fun xs _ => do
-      xs.foldlM (init := result) fun result x => do
-        let l ← x.fvarId!.getDecl
-        -- Warning: the defVal might refer to fvars that are only valid in this context
-        pure <| result.push { name := l.userName, bInfo := l.binderInfo, defVal := l.type.getOptParamDefault?, isAutoParam := l.type.isAutoParam }
-  catch _ => pure #[] -- recall that expr may be nonsensical
+    if fnType.hasLooseBVars then
+      return (false, result)
+    -- We still want to consider parameters past the ones for the supplied arguments for analysis
+    -- of trailing implicits and of optParam/autoParam
+    collectExtraParams result 0 fnType
+  catch _ =>
+    -- recall that expr may be nonsensical
+    return (false, #[])
+where
+  collectExtraParams (result : Array ParamKind) (n : Nat) (fnType : Expr) :
+      MetaM (Bool × Array ParamKind) := do
+    if n >= getParamKinds.MAX_EXTRA_REDUCTIONS then
+      return (false, result)
+    else
+      forallTelescope fnType fun xs fnType' => do
+        let result ← xs.foldlM (init := result) fun result x => do
+          let l ← x.fvarId!.getDecl
+          -- Warning: the defVal might refer to fvars that are only valid in this context
+          pure <| result.push { name := l.userName, bInfo := l.binderInfo, defVal := l.type.getOptParamDefault?, isAutoParam := l.type.isAutoParam }
+        let fnType' ← whnfCore fnType'
+        if fnType'.isForall then
+          collectExtraParams result n fnType'
+        else if let some fnType' ← unfoldDefinition? fnType' then
+          collectExtraParams result (n + 1) fnType'
+        else
+          return (true, result)
 
 def shouldShowMotive (motive : Expr) (opts : Options) : MetaM Bool := do
   pure (getPPMotivesAll opts)
@@ -301,8 +333,11 @@ Delaborates a function application in explicit mode.
 * If `fieldNotation` is true, then allows the application to be pretty printed using field notation.
   Field notation will not be used when `insertExplicit` is true.
 -/
-def delabAppExplicitCore (fieldNotation : Bool) (numArgs : Nat) (delabHead : (insertExplicit : Bool) → Delab) (paramKinds : Array ParamKind) : Delab := do
-  let insertExplicit := needsExplicit ((← getExpr).getBoundedAppFn numArgs) numArgs paramKinds
+def delabAppExplicitCore (fieldNotation : Bool) (numArgs : Nat)
+    (delabHead : (insertExplicit : Bool) → Delab)
+    (paramKindsComplete : Bool)
+    (paramKinds : Array ParamKind) : Delab := do
+  let insertExplicit := !paramKindsComplete || needsExplicit ((← getExpr).getBoundedAppFn numArgs) numArgs paramKinds
   let fieldNotation ← pure (fieldNotation && !insertExplicit) <&&> getPPOption getPPFieldNotation
     <&&> not <$> getPPOption getPPAnalysisNoDot
     <&&> withBoundedAppFn numArgs do
@@ -524,10 +559,10 @@ def delabAppCore (maxArgs : Nat) (delabHead : (insertExplicit : Bool) → Delab)
   let e ← getExpr
   let fn := e.getBoundedAppFn maxArgs
   let args := e.getBoundedAppArgs maxArgs
-  let paramKinds ← getParamKinds fn args
-  if (← useAppExplicit args.size paramKinds) then
+  let (paramKindsComplete, paramKinds) ← getParamKinds fn args
+  if (← pure !paramKindsComplete <||> useAppExplicit args.size paramKinds) then
     -- Don't use field notation when `pp.tagAppFns` is true since that obscures the head application.
-    delabAppExplicitCore (fieldNotation := unexpand && !tagAppFn) args.size delabHead' paramKinds
+    delabAppExplicitCore (fieldNotation := unexpand && !tagAppFn) args.size delabHead' paramKindsComplete paramKinds
   else
     delabAppImplicitCore (unexpand := unexpand) args.size (delabHead' false) paramKinds
 
@@ -554,8 +589,8 @@ Delaborator for unapplied fvars. Inserts `@` as necessary.
 -/
 @[builtin_delab fvar]
 def delabFVar : Delab := do
-  let paramKinds ← getParamKinds (← getExpr) #[]
-  let insertExplicit := needsExplicit (← getExpr) 0 paramKinds
+  let (paramKindsComplete, paramKinds) ← getParamKinds (← getExpr) #[]
+  let insertExplicit := !paramKindsComplete || needsExplicit (← getExpr) 0 paramKinds
   let stx ← delabFVarCore
   if insertExplicit then addBlockImplicit stx else pure stx
 

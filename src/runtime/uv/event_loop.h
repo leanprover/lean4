@@ -70,8 +70,9 @@ public:
     // Starts the loop thread again after `stop`. libuv stays marked stopped until `clear_stopped`.
     void restart();
 
-    // While the loop thread is joined, runs one loop iteration that does not block on this thread.
-    // Returns whether a closed handle still waits for its close callback.
+    // After `stop`, when libuv reaps no child that exits and frees no handle that is closed: runs one
+    // loop iteration that does not block, on this thread. Returns whether a closed handle still waits
+    // for its close callback. Does nothing while the loop thread runs.
     bool run_stopped();
 
     // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor:
@@ -87,10 +88,11 @@ private:
     std::atomic<uint64_t> m_departures{0};
     std::atomic<bool> m_stopped{false};
     lthread *        m_thread = nullptr;
-    bool             m_thread_stop = false; // Asks the loop thread to return. Guarded by `m_mutex`.
+    std::atomic<bool> m_thread_stop{false}; // Asks the loop thread to return. Written under `m_mutex`.
 
-    void lock();
+    // Returns false if the lock is not free by `until`.
     bool lock_until(deadline until);
+    void lock() { lock_until(no_deadline); }
     void unlock();
     // Lets the threads waiting for `m_mutex` go first. Called with it held at depth 1.
     void let_waiters_go();
@@ -144,9 +146,6 @@ extern "C" LEAN_EXPORT bool lean_uv_stop();
 // After the task manager is finalized: frees the handles that finalizers closed after the stop, and
 // lets libuv drop the signals it caught for stopped handles, which a restart would otherwise report.
 extern "C" LEAN_EXPORT void lean_uv_free_closed();
-// After the stop no thread runs the loop, so libuv reaps no child that exits. Runs one iteration that
-// does not block, on this thread; does nothing while the loop thread runs.
-extern "C" LEAN_EXPORT void lean_uv_run_stopped_loop();
 extern "C" LEAN_EXPORT void lean_uv_restart();
 
 }

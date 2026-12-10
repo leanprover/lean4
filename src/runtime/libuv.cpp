@@ -118,9 +118,6 @@ static bool flush_pending() {
     return shutdown;
 }
 
-// Serializes the finalizations and restarts of libuv, which share the loop thread.
-static std::mutex & g_uv_lifecycle_mutex = *new std::mutex;
-
 // Waits until no write or shutdown is pending, or their deadline has passed. Gives up on the loop
 // lock one second after it: a blocked `(sync := true)` continuation keeps the lock.
 static void wait_for_writes() {
@@ -173,7 +170,6 @@ static bool finalize_pass(uv_finalize_batch & batch) {
 
 extern "C" LEAN_EXPORT bool lean_uv_stop() {
     if (global_ev.m_loop == nullptr) return true;
-    std::unique_lock<std::mutex> lifecycle(g_uv_lifecycle_mutex);
     {
         // Under the lock that an `IO.Process.exit` sets its flag with, so that a later exit keeps this
         // time. An earlier one keeps its own, and the first pass waits for it to end the process.
@@ -198,7 +194,6 @@ extern "C" LEAN_EXPORT bool lean_uv_stop() {
     if (!finalize_pass(batch)) return false;
 
     global_ev.stop();
-    lifecycle.unlock();
     for (owned_ref & promise : batch.m_promises) {
         lean_promise_resolve(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr)), promise.get());
     }
@@ -273,7 +268,6 @@ static constexpr auto g_uv_free_timeout = std::chrono::milliseconds(500);
 
 extern "C" LEAN_EXPORT void lean_uv_free_closed() {
     // The stop took every promise, so no callback needs the task manager.
-    std::lock_guard<std::mutex> lifecycle(g_uv_lifecycle_mutex);
     auto until = std::chrono::steady_clock::now() + g_uv_free_timeout;
     poll_backoff backoff;
     while (global_ev.run_stopped() && std::chrono::steady_clock::now() < until) {
@@ -281,21 +275,7 @@ extern "C" LEAN_EXPORT void lean_uv_free_closed() {
     }
 }
 
-extern "C" LEAN_EXPORT void lean_uv_run_stopped_loop() {
-    // Whoever holds the lock runs the loop itself, or is about to start the loop thread.
-    std::unique_lock<std::mutex> lifecycle(g_uv_lifecycle_mutex, std::try_to_lock);
-    if (lifecycle.owns_lock()) {
-        global_ev.run_stopped();
-    }
-}
-
-/* IO.Error.canceledCode : Unit → UInt32 */
-extern "C" LEAN_EXPORT uint32_t lean_uv_canceled_code(lean_obj_arg) {
-    return static_cast<uint32_t>(-LEAN_UV_ESTOPPED);
-}
-
 extern "C" LEAN_EXPORT void lean_uv_restart() {
-    std::lock_guard<std::mutex> lifecycle(g_uv_lifecycle_mutex);
     if (global_ev.m_loop != nullptr) {
         event_loop_guard guard;
         // Children that the last finalization cancelled can be waited for again.
@@ -333,13 +313,7 @@ extern "C" LEAN_EXPORT bool lean_uv_stop() { return true; }
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t) { return true; }
 extern "C" LEAN_EXPORT void lean_uv_free_closed() {}
 extern "C" LEAN_EXPORT void lean_finalize_for_exit() {}
-extern "C" LEAN_EXPORT void lean_uv_run_stopped_loop() {}
 extern "C" LEAN_EXPORT void lean_uv_restart() {}
-
-// Without libuv nothing is canceled, so this matches no error code.
-extern "C" LEAN_EXPORT uint32_t lean_uv_canceled_code(lean_obj_arg) {
-    return UINT32_MAX;
-}
 
 #endif
 }

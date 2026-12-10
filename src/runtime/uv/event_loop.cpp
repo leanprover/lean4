@@ -50,22 +50,7 @@ void event_loop::start() {
     m_thread = new lthread([this]() { run(); });
 }
 
-void event_loop::lock() {
-    if (uv_mutex_trylock(&m_mutex) != 0) {
-        m_arrivals++;
-        int result = uv_async_send(&m_async);
-        (void)result;
-        lean_assert(result == 0);
-        uv_mutex_lock(&m_mutex);
-        m_departures++;
-    }
-}
-
 bool event_loop::lock_until(deadline until) {
-    if (until == no_deadline) {
-        lock();
-        return true;
-    }
     if (uv_mutex_trylock(&m_mutex) == 0) {
         return true;
     }
@@ -73,18 +58,22 @@ bool event_loop::lock_until(deadline until) {
     int result = uv_async_send(&m_async);
     (void)result;
     lean_assert(result == 0);
-    // libuv has no timed lock, so this polls.
-    poll_backoff backoff;
-    while (uv_mutex_trylock(&m_mutex) != 0) {
-        if (std::chrono::steady_clock::now() >= until) {
-            m_departures++;
-            uv_cond_signal(&m_cond);
-            return false;
+    bool locked = true;
+    if (until == no_deadline) {
+        uv_mutex_lock(&m_mutex);
+    } else {
+        // libuv has no timed lock, so this polls.
+        poll_backoff backoff;
+        while (locked && uv_mutex_trylock(&m_mutex) != 0) {
+            locked = std::chrono::steady_clock::now() < until;
+            backoff.wait(until);
         }
-        backoff.wait(until);
     }
     m_departures++;
-    return true;
+    if (!locked) {
+        uv_cond_signal(&m_cond);
+    }
+    return locked;
 }
 
 void event_loop::unlock() {
@@ -131,25 +120,28 @@ void event_loop::restart() {
     if (m_thread != nullptr || m_loop == nullptr) {
         return;
     }
+    lock();
     m_thread_stop = false;
     // A timer started before the loop thread's first iteration would count from the stale cached time.
-    lock();
     uv_update_time(m_loop);
     unlock();
     m_thread = new lthread([this]() { run(); });
 }
 
 bool event_loop::run_stopped() {
-    if (m_loop == nullptr || m_thread != nullptr) {
+    // Read without the lock, which a blocked callback keeps while the loop thread runs.
+    if (!m_thread_stop.load(std::memory_order_acquire)) {
         return false;
     }
 
-    lock();
-    uv_run(m_loop, UV_RUN_NOWAIT);
     bool closing = false;
-    uv_walk(m_loop, [](uv_handle_t * handle, void * arg) {
-        *static_cast<bool*>(arg) |= uv_is_closing(handle) != 0;
-    }, &closing);
+    lock();
+    if (m_thread_stop) {
+        uv_run(m_loop, UV_RUN_NOWAIT);
+        uv_walk(m_loop, [](uv_handle_t * handle, void * arg) {
+            *static_cast<bool*>(arg) |= uv_is_closing(handle) != 0;
+        }, &closing);
+    }
     unlock();
     return closing;
 }

@@ -17,8 +17,8 @@ LEAN_EXPORT lean_obj_res io_result_mk_error(char const * msg);
 LEAN_EXPORT lean_obj_res io_result_mk_error(std::string const & msg);
 inline lean_obj_res decode_io_error(int errnum, b_lean_obj_arg fname) { return lean_decode_io_error(errnum, fname); }
 // The status of an event loop operation canceled because the program is finishing, which decodes to
-// the error `IO.Error.isCanceled` holds for. libuv has no code of this value, so it never reports it,
-// unlike `UV_ECANCELED`.
+// the error `IO.Error.isCanceled` matches by this value. libuv has no code of this value, so it never
+// reports it, unlike `UV_ECANCELED`.
 constexpr int LEAN_UV_ESTOPPED = -5000;
 inline lean_obj_res decode_uv_error(int errnum, b_lean_obj_arg fname) { return lean_decode_uv_error(errnum, fname); }
 inline lean_obj_res io_result_mk_uv_error(int errnum) { return io_result_mk_error(decode_uv_error(errnum, nullptr)); }

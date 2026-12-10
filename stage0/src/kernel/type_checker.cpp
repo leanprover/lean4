@@ -28,6 +28,8 @@ static name * g_kernel_fresh = nullptr;
 static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
+static name * g_string       = nullptr;
+static name * g_byte_array   = nullptr;
 /* Upper bound (in bytes) on the numerals the kernel computes while reducing `Nat`
    literals (see `reduce_nat`). Protects the kernel from spending unbounded memory
    and time evaluating giant numerals. Configurable via the `LEAN_NAT_MAX_SIZE`
@@ -50,6 +52,8 @@ static expr * g_nat_lor      = nullptr;
 static expr * g_nat_xor      = nullptr;
 static expr * g_nat_shiftLeft  = nullptr;
 static expr * g_nat_shiftRight = nullptr;
+static expr * g_byte_array_size = nullptr;
+static expr * g_byte_array_get_as_nat = nullptr;
 
 type_checker::state::state(environment const & env):
     m_env(env), m_ngen(*g_kernel_fresh) {}
@@ -408,8 +412,16 @@ expr type_checker::whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj) {
 
 /* Auxiliary method for `reduce_proj` */
 optional<expr> type_checker::reduce_proj_core(expr c, name const & sname, size_t idx) {
-    if (is_string_lit(c))
-        c = whnf(string_lit_to_constructor(c));
+    /* `String` and `ByteArray` have eta, so recursors on their literals only need these projections.
+       The second field of a string, a proof, does not reduce. */
+    if (is_string_lit(c)) {
+        if (sname == *g_string && idx == 0) return some_expr(string_lit_bytes(c));
+        return none_expr();
+    }
+    if (is_byte_array_lit(c)) {
+        if (sname == *g_byte_array && idx == 0) return some_expr(byte_array_lit_data(c));
+        return none_expr();
+    }
     buffer<expr> args;
     expr const & mk = get_app_args(c, args);
     if (!is_constant(mk))
@@ -670,10 +682,29 @@ template<typename F> optional<expr> type_checker::reduce_bin_nat_pred(F const & 
     return f(v1.raw(), v2.raw()) ? some_expr(mk_bool_true()) : some_expr(mk_bool_false());
 }
 
+optional<expr> type_checker::reduce_byte_array_size(expr const & e) {
+    expr arg = whnf(app_arg(e));
+    if (!is_byte_array_lit(arg)) return none_expr();
+    return some_expr(mk_lit(literal(nat(lit_value(arg).get_byte_array().size()))));
+}
+
+optional<expr> type_checker::reduce_byte_array_get_as_nat(expr const & e) {
+    expr arg1 = whnf(app_arg(app_fn(e)));
+    if (!is_byte_array_lit(arg1)) return none_expr();
+    expr arg2 = whnf(app_arg(e));
+    if (!is_nat_lit_ext(arg2)) return none_expr();
+    byte_array_ref const & ba = lit_value(arg1).get_byte_array();
+    nat i = get_nat_val(arg2);
+    if (i.is_small() && i.get_small_value() < ba.size())
+        return some_expr(mk_lit(literal(ba.data()[i.get_small_value()])));
+    return some_expr(mk_lit(literal(0u)));
+}
+
 optional<expr> type_checker::reduce_nat(expr const & e) {
     size_t nargs = get_app_num_args(e);
     if (nargs == 1) {
         expr const & f = app_fn(e);
+        if (f == *g_byte_array_size) return reduce_byte_array_size(e);
         if (f == *g_nat_succ) {
             expr arg = whnf(app_arg(e));
             if (!is_nat_lit_ext(arg)) return none_expr();
@@ -699,6 +730,7 @@ optional<expr> type_checker::reduce_nat(expr const & e) {
         if (f == *g_nat_xor)  return reduce_bin_nat_op(nat_lxor, e);
         if (f == *g_nat_shiftLeft) return reduce_shiftLeft(e);
         if (f == *g_nat_shiftRight) return reduce_bin_nat_op(lean_nat_shiftr, e);
+        if (f == *g_byte_array_get_as_nat) return reduce_byte_array_get_as_nat(e);
     }
     return none_expr();
 }
@@ -1150,21 +1182,6 @@ bool type_checker::lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const 
 }
 
 
-static expr * g_string_mk = nullptr;
-
-lbool type_checker::try_string_lit_expansion_core(expr const & t, expr const & s) {
-    if (is_string_lit(t) && is_app(s) && app_fn(s) == *g_string_mk) {
-        return to_lbool(is_def_eq_core(whnf(string_lit_to_constructor(t)), s));
-    }
-    return l_undef;
-}
-
-lbool type_checker::try_string_lit_expansion(expr const & t, expr const & s) {
-    lbool r = try_string_lit_expansion_core(t, s);
-    if (r != l_undef) return r;
-    return try_string_lit_expansion_core(s, t);
-}
-
 /** Takes a type of the form `A1 -> ... -> An-> I As`, checks that `I` is a (non-recursive) structure, and that each (instantiated) fields is itself either a proposition or a unit-like type*/
 bool type_checker::is_unit_like(expr const & t) {
     buffer<expr> args;
@@ -1285,9 +1302,6 @@ bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
     if (try_eta_struct(t_n, s_n))
         return true;
 
-    r = try_string_lit_expansion(t_n, s_n);
-    if (r != l_undef) return r == l_true;
-
     if (is_def_eq_unit_like(t_n, s_n))
         return true;
 
@@ -1337,6 +1351,10 @@ void initialize_type_checker() {
     g_bool_true    = new name{"Bool", "true"};
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
+    g_string       = new name{"String"};
+    mark_persistent(g_string->raw());
+    g_byte_array   = new name{"ByteArray"};
+    mark_persistent(g_byte_array->raw());
     g_dont_care    = new_persistent_expr_const("dontcare");
     g_nat_zero     = new_persistent_expr_const({"Nat", "zero"});
     g_nat_succ     = new_persistent_expr_const({"Nat", "succ"});
@@ -1354,7 +1372,8 @@ void initialize_type_checker() {
     g_nat_xor      = new_persistent_expr_const({"Nat", "xor"});
     g_nat_shiftLeft  = new_persistent_expr_const({"Nat", "shiftLeft"});
     g_nat_shiftRight = new_persistent_expr_const({"Nat", "shiftRight"});
-    g_string_mk    = new_persistent_expr_const({"String", "ofList"});
+    g_byte_array_size = new_persistent_expr_const({"ByteArray", "size"});
+    g_byte_array_get_as_nat = new_persistent_expr_const({"ByteArray", "getAsNat!"});
     register_name_generator_prefix(*g_kernel_fresh);
 }
 
@@ -1362,6 +1381,8 @@ void finalize_type_checker() {
     delete g_kernel_fresh;
     delete g_bool_true;
     delete g_eager_reduce;
+    delete g_string;
+    delete g_byte_array;
     delete g_dont_care;
     delete g_nat_succ;
     delete g_nat_zero;
@@ -1379,6 +1400,7 @@ void finalize_type_checker() {
     delete g_nat_xor;
     delete g_nat_shiftLeft;
     delete g_nat_shiftRight;
-    delete g_string_mk;
+    delete g_byte_array_size;
+    delete g_byte_array_get_as_nat;
 }
 }

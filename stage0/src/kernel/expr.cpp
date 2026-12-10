@@ -30,11 +30,16 @@ literal::literal(nat const & v):
     object_ref(mk_cnstr(static_cast<unsigned>(literal_kind::Nat), v)) {
 }
 
+literal::literal(byte_array_ref const & v):
+    object_ref(mk_cnstr(static_cast<unsigned>(literal_kind::ByteArray), v)) {
+}
+
 bool operator==(literal const & a, literal const & b) {
     if (a.kind() != b.kind()) return false;
     switch (a.kind()) {
     case literal_kind::String: return a.get_string() == b.get_string();
     case literal_kind::Nat:    return a.get_nat() == b.get_nat();
+    case literal_kind::ByteArray: return a.get_byte_array() == b.get_byte_array();
     }
     lean_unreachable();
 }
@@ -44,6 +49,7 @@ bool operator<(literal const & a, literal const & b) {
     switch (a.kind()) {
     case literal_kind::String: return a.get_string() < b.get_string();
     case literal_kind::Nat:    return a.get_nat() < b.get_nat();
+    case literal_kind::ByteArray: return a.get_byte_array() < b.get_byte_array();
     }
     lean_unreachable();
 }

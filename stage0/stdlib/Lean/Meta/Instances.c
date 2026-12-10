@@ -5158,7 +5158,7 @@ _start:
 lean_object* v___x_1213_; lean_object* v___x_1214_; lean_object* v___x_1215_; lean_object* v___x_1216_; lean_object* v___x_1217_; lean_object* v___x_1218_; 
 v___x_1213_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_addImportedInstanceEntry_spec__0___closed__2));
 v___x_1214_ = lean_unsigned_to_nat(23u);
-v___x_1215_ = lean_unsigned_to_nat(211u);
+v___x_1215_ = lean_unsigned_to_nat(213u);
 v___x_1216_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_addImportedInstanceEntry_spec__0___closed__1));
 v___x_1217_ = ((lean_object*)(l_Lean_Meta_DiscrTree_insertKeyValue___at___00Lean_Meta_addImportedInstanceEntry_spec__0___closed__0));
 v___x_1218_ = l_mkPanicMessageWithDecl(v___x_1217_, v___x_1216_, v___x_1215_, v___x_1214_, v___x_1213_);

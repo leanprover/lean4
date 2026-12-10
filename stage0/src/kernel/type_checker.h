@@ -101,8 +101,6 @@ private:
     bool try_eta_struct(expr const & t, expr const & s) {
         return try_eta_struct_core(t, s) || try_eta_struct_core(s, t);
     }
-    lbool try_string_lit_expansion_core(expr const & t, expr const & s);
-    lbool try_string_lit_expansion(expr const & t, expr const & s);
     bool is_def_eq_app(expr const & t, expr const & s);
     lbool is_def_eq_proof_irrel(expr const & t, expr const & s);
     bool is_unit_like(expr const & t);
@@ -124,6 +122,8 @@ private:
     optional<expr> reduce_pow(expr const & e);
     optional<expr> reduce_shiftLeft(expr const & e);
     optional<expr> reduce_nat(expr const & e);
+    optional<expr> reduce_byte_array_size(expr const & e);
+    optional<expr> reduce_byte_array_get_as_nat(expr const & e);
 public:
     type_checker(environment const & env, local_ctx const & lctx, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe);
     type_checker(environment const & env, diagnostics * diag = nullptr, definition_safety ds = definition_safety::safe):type_checker(env, local_ctx(), diag, ds) {}

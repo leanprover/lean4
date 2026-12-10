@@ -15474,7 +15474,7 @@ _start:
 lean_object* v___x_5113_; lean_object* v___x_5114_; lean_object* v___x_5115_; lean_object* v___x_5116_; lean_object* v___x_5117_; lean_object* v___x_5118_; 
 v___x_5113_ = ((lean_object*)(l_Lean_Meta_Simp_mkImpCongr___closed__2));
 v___x_5114_ = lean_unsigned_to_nat(24u);
-v___x_5115_ = lean_unsigned_to_nat(1999u);
+v___x_5115_ = lean_unsigned_to_nat(2012u);
 v___x_5116_ = ((lean_object*)(l_Lean_Meta_Simp_mkImpCongr___closed__1));
 v___x_5117_ = ((lean_object*)(l_Lean_Meta_Simp_mkImpCongr___closed__0));
 v___x_5118_ = l_mkPanicMessageWithDecl(v___x_5117_, v___x_5116_, v___x_5115_, v___x_5114_, v___x_5113_);
@@ -18021,7 +18021,7 @@ _start:
 lean_object* v___x_5873_; lean_object* v___x_5874_; lean_object* v___x_5875_; lean_object* v___x_5876_; lean_object* v___x_5877_; lean_object* v___x_5878_; 
 v___x_5873_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Simp_Types_0__Lean_Meta_Simp_mkCongrFun_x27___closed__5));
 v___x_5874_ = lean_unsigned_to_nat(18u);
-v___x_5875_ = lean_unsigned_to_nat(1924u);
+v___x_5875_ = lean_unsigned_to_nat(1937u);
 v___x_5876_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Simp_Types_0__Lean_Meta_Simp_mkCongrFun_x27___closed__4));
 v___x_5877_ = ((lean_object*)(l_Lean_Meta_Simp_mkImpCongr___closed__0));
 v___x_5878_ = l_mkPanicMessageWithDecl(v___x_5877_, v___x_5876_, v___x_5875_, v___x_5874_, v___x_5873_);

@@ -2403,6 +2403,12 @@ extern "C" LEAN_EXPORT obj_res lean_byte_array_copy_slice(b_obj_arg src, b_obj_a
     return r;
 }
 
+extern "C" LEAN_EXPORT obj_res lean_mk_byte_array_unchecked(char const * s, size_t sz) {
+    object * r = lean_alloc_sarray(1, sz, sz);
+    memcpy(lean_sarray_cptr(r), s, sz);
+    return r;
+}
+
 extern "C" LEAN_EXPORT uint64_t lean_byte_array_hash(b_obj_arg a) {
     return hash_str(lean_sarray_size(a), lean_sarray_cptr(a), 11);
 }

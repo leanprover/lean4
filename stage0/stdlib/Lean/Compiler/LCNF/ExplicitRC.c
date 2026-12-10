@@ -11206,7 +11206,7 @@ _start:
 lean_object* v___x_3974_; lean_object* v___x_3975_; lean_object* v___x_3976_; lean_object* v___x_3977_; lean_object* v___x_3978_; lean_object* v___x_3979_; 
 v___x_3974_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_ExplicitRC_0__Lean_Compiler_LCNF_collectResetTargets_go___closed__2));
 v___x_3975_ = lean_unsigned_to_nat(9u);
-v___x_3976_ = lean_unsigned_to_nat(633u);
+v___x_3976_ = lean_unsigned_to_nat(635u);
 v___x_3977_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_ExplicitRC_0__Lean_Compiler_LCNF_LetDecl_explicitRc___closed__1));
 v___x_3978_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_ExplicitRC_0__Lean_Compiler_LCNF_LetDecl_explicitRc___closed__0));
 v___x_3979_ = l_mkPanicMessageWithDecl(v___x_3978_, v___x_3977_, v___x_3976_, v___x_3975_, v___x_3974_);

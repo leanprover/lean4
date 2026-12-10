@@ -63294,7 +63294,7 @@ _start:
 lean_object* v___x_20055_; lean_object* v___x_20056_; lean_object* v___x_20057_; lean_object* v___x_20058_; lean_object* v___x_20059_; lean_object* v___x_20060_; 
 v___x_20055_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_buildInductionBody___lam__33___closed__5));
 v___x_20056_ = lean_unsigned_to_nat(17u);
-v___x_20057_ = lean_unsigned_to_nat(1962u);
+v___x_20057_ = lean_unsigned_to_nat(1975u);
 v___x_20058_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_buildInductionBody___lam__33___closed__4));
 v___x_20059_ = ((lean_object*)(l___private_Lean_Meta_Tactic_FunInd_0__Lean_Tactic_FunInd_buildInductionBody___lam__33___closed__3));
 v___x_20060_ = l_mkPanicMessageWithDecl(v___x_20059_, v___x_20058_, v___x_20057_, v___x_20056_, v___x_20055_);

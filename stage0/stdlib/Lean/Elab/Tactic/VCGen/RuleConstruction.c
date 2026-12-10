@@ -158,7 +158,7 @@ lean_object* l_Lean_Expr_getAppFn(lean_object*);
 lean_object* l_Lean_Expr_sort___override(lean_object*);
 lean_object* lean_mk_array(lean_object*, lean_object*);
 lean_object* l___private_Lean_Expr_0__Lean_Expr_getAppArgsAux(lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Meta_projectCore_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Meta_projectCore_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Expr_headBeta(lean_object*);
 lean_object* l_Lean_Expr_constLevels_x21(lean_object*);
 lean_object* l_Lean_Meta_synthInstance(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -2494,7 +2494,7 @@ lean_object* v___x_722_; lean_object* v___x_723_; lean_object* v___x_724_;
 lean_del_object(v___x_706_);
 v___x_722_ = lean_array_fget_borrowed(v___x_716_, v_numParams_709_);
 v___x_723_ = l_Lean_Expr_consumeMData(v___x_722_);
-v___x_724_ = l_Lean_Meta_projectCore_x3f(v___x_723_, v_i_710_, v_a_696_, v_a_697_, v_a_698_, v_a_699_);
+v___x_724_ = l_Lean_Meta_projectCore_x3f___redArg(v___x_723_, v_i_710_, v_a_696_, v_a_699_);
 lean_dec(v_i_710_);
 if (lean_obj_tag(v___x_724_) == 0)
 {

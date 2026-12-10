@@ -35,14 +35,20 @@ def withTypeAscription (d : Delab) (cond : Bool := true) : Delab := do
   else
     return stx
 
+def addBlockImplicit (stx : Term) : DelabM Term := do
+  if !stx.raw.isOfKind ``Lean.Parser.Term.explicit then `(@$stx) else pure stx
+
 /--
 Wraps the identifier (or identifier with explicit universe levels) with `@` if `pp.analysis.blockImplicit` is set to true.
 -/
-def maybeAddBlockImplicit (identLike : Syntax) : DelabM Syntax := do
+def maybeAddBlockImplicit (identLike : Term) : DelabM Term := do
   if ← getPPOption getPPAnalysisBlockImplicit then `(@$identLike) else pure identLike
 
-@[builtin_delab fvar]
-def delabFVar : Delab := do
+/--
+Delaborator for fvars, without taking into account `@` insertion.
+The `delabFVar` delaborator handles this.
+-/
+def delabFVarCore : Delab := do
   let Expr.fvar fvarId ← getExpr | unreachable!
   try
     let l ← fvarId.getDecl
@@ -83,9 +89,9 @@ def delabSort : Delab := do
 
 /--
 Delaborator for `const` expressions.
-This is not registered as a delaborator, as `const` is not an expression kind
+This is not registered as a delaborator.
+Rather, it is called through the `app` delaborator
 (see [delab] description and `Lean.PrettyPrinter.Delaborator.getExprKind`).
-Rather, it is called through the `app` delaborator.
 -/
 def delabConst : Delab := do
   let Expr.const c₀ ls ← getExpr | unreachable!
@@ -535,10 +541,23 @@ def delabApp : Delab := do
     let stx ←
       if ← pure e.consumeMData.isConst <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
         withMDatasOptions delabConst
+      else if ← pure e.consumeMData.isFVar <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
+        -- Delaborate without inserting `@`
+        withMDatasOptions delabFVarCore
       else
         delab
-    if insertExplicit && !stx.raw.isOfKind ``Lean.Parser.Term.explicit then `(@$stx) else pure stx
+    if insertExplicit then addBlockImplicit stx else pure stx
   delabAppCore (← getExpr).getAppNumArgs delabAppFn (unexpand := true)
+
+/--
+Delaborator for unapplied fvars. Inserts `@` as necessary.
+-/
+@[builtin_delab fvar]
+def delabFVar : Delab := do
+  let paramKinds ← getParamKinds (← getExpr) #[]
+  let insertExplicit := needsExplicit (← getExpr) 0 paramKinds
+  let stx ← delabFVarCore
+  if insertExplicit then addBlockImplicit stx else pure stx
 
 /--
 The `withOverApp` combinator allows delaborators to handle "over-application" by using the core

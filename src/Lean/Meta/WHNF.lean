@@ -1275,35 +1275,11 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
   | _ =>
     return none
 
-
-/--
-Only check locals on insertion. Contexts sharing the cache must give each `FVarId`
-the same meaning. Wherever a variable is in scope, so are its dependencies.
-Use `withFreshCache` when giving an existing variable a different meaning.
-
-We conservatively exclude local definitions to avoid tracking which ones unfold,
-and types containing metavariables since reduction may inspect a local's type.
--/
-private def canCacheOpenWHNF (e r : Expr) (lctx : LocalContext) : Bool :=
-  !e.hasMVar && !r.hasMVar && e != r && go e
-where
-  go (e : Expr) : Bool :=
-    if !e.hasFVar then true
-    else match e with
-    | .fvar id =>
-      -- Reduction can discard an argument whose free variables are not in the current context.
-      match lctx.find? id with
-      | some (.cdecl (type := type) ..) => !type.hasMVar
-      | _ => false
-    | .app f a => go f && go a
-    | .proj _ _ c => go c
-    | _ => false
-
-@[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
-  -- We cache only closed terms without expr metavars.
-  -- Potential refinement: cache if `e` is not stuck at a metavariable
+private def useWHNFCache (e : Expr) : MetaM Bool := do
   if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
     return false
+  else if e.hasFVar && (← getConfig).zetaDelta then
+    return !(← getLCtx).any fun decl => decl.value?.any Expr.hasExprMVar
   else
     return true
 

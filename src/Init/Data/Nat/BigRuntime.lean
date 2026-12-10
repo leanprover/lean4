@@ -23,7 +23,8 @@ arguments to borrow are exported under the primitive's name; the others are expo
 `lean_bignum_*` and wrapped in `object.cpp`, which borrows their arguments where these functions take
 ownership. As they are
 called while `Init.Prelude` is being initialized, they must not refer to any module-level
-constants.
+constants. The module also implements `String.Slice.toNat?` and the decoding of decimal literals,
+which are declared `@[extern]` where they are defined.
 -/
 
 set_option compiler.extract_closed false
@@ -118,7 +119,7 @@ termination_by b.size - i
 @[export lean_bignum_nat_of_decimal]
 public unsafe def natOfDecimal (s : String) : Nat :=
   let b := s.toUTF8
-  if 0 < b.size && digitsFrom b 0 then ofBigNat (ofDecimal s) else invalidNumeral ()
+  if 0 < b.size && digitsFrom b 0 then ofBigNat (ofDigitsDC b 0 b.size) else invalidNumeral ()
 
 /-- Used by `lean_cstr_to_int`; aborts unless `s` is a numeral as for `natOfDecimal`, after an
 optional `-`. -/
@@ -127,8 +128,60 @@ public unsafe def intOfDecimal (s : String) : Int :=
   let b := s.toUTF8
   let neg := if h : 0 < b.size then b[0] == '-'.toUInt8 else false
   let start := if neg then 1 else 0
-  if start < b.size && digitsFrom b start then ofIntMag neg (ofDecimal s)
+  if start < b.size && digitsFrom b start then ofIntMag neg (ofDigitsDC b start (b.size - start))
   else Int.ofNat (invalidNumeral ())
+
+/-! ## Parsing strings -/
+
+/--
+Scans the bytes `s[i, stop)`, which must lie in `s`, as decimal digits and `_`, and returns the
+number of digits and their value modulo `2^64`, or `none` if a byte is neither. If `strict`, each
+`_` must follow a digit and the last byte must be a digit, as in `String.Slice.isNat`; `prev` says
+whether the byte before `i` is a digit.
+-/
+public def scanDigits (s : @& String) (strict : Bool) (stop i : Nat) (prev : Bool) (cnt : Nat)
+    (v : UInt64) : Option (Nat × UInt64) :=
+  if h : i < stop ∧ i < s.utf8ByteSize then
+    let c := s.getUTF8Byte ⟨i⟩ (String.Pos.Raw.lt_iff.mpr h.2)
+    if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then
+      scanDigits s strict stop (i + 1) true (cnt + 1) (v * 10 + (c - '0'.toUInt8).toUInt64)
+    else if c == '_'.toUInt8 && (prev || !strict) then scanDigits s strict stop (i + 1) false cnt v
+    else none
+  else if prev || !strict then some (cnt, v) else none
+termination_by stop - i
+
+/-- Appends the bytes of `s[i, stop)` other than `_` to `acc`. -/
+public def collectDigits (s : @& String) (stop i : Nat) (acc : ByteArray) : ByteArray :=
+  if h : i < stop ∧ i < s.utf8ByteSize then
+    let c := s.getUTF8Byte ⟨i⟩ (String.Pos.Raw.lt_iff.mpr h.2)
+    collectDigits s stop (i + 1) (if c == '_'.toUInt8 then acc else acc.push c)
+  else acc
+termination_by stop - i
+
+/-- The value of the decimal digits in `s[start, stop)` if `scanDigits` accepts them. -/
+@[inline] public unsafe def digitsToNat (s : @& String) (strict : Bool) (start stop : Nat) :
+    Option Nat :=
+  match scanDigits s strict stop start false 0 0 with
+  | none => none
+  | some (cnt, v) =>
+    -- up to 19 digits fit in `v`
+    if cnt ≤ 19 then some (bigUInt64ToNat v)
+    else
+      let b := collectDigits s stop start (ByteArray.emptyWithCapacity cnt)
+      some (ofBigNat (ofDigitsDC b 0 b.size))
+
+/-- Implements `String.Slice.toNat?`. -/
+@[export lean_string_slice_to_nat]
+public unsafe def sliceToNat (s : String.Slice) : Option Nat :=
+  digitsToNat s.str true s.startInclusive.offset.byteIdx s.endExclusive.offset.byteIdx
+
+/--
+Implements the decimal case of `Lean.Syntax.decodeNatLitVal?`: the value of the digits of `s`,
+which may contain `_` anywhere, or `none` if `s` contains other characters.
+-/
+@[export lean_decode_decimal_lit]
+public unsafe def decodeDecimalLit (s : String) : Option Nat :=
+  digitsToNat s false 0 s.utf8ByteSize
 
 @[export lean_bignum_nat_big_to_decimal]
 public unsafe def natToDecimal (n : Nat) : String := toDecimal (toBigNat n)

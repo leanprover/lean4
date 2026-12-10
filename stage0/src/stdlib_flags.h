@@ -16,7 +16,7 @@ options get_option_overrides() {
 
     // uncomment for ABI-breaking changes affecting meta code;
     // see also next option!
-    //opts = opts.update({"interpreter", "prefer_native"}, true);
+    opts = opts.update({"interpreter", "prefer_native"}, true);
 
     // comment out when enabling `prefer_native` should also affect use
     // of built-in parsers in quotations; this should usually be done, but setting

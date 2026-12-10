@@ -338,4 +338,88 @@ decreasing_by
   if e.usize == 0 then ofUInt64 1
   else powModLoop e m (log2 e + 1) 0 (divMod a m).2 (ofUInt64 1)
 
+/-! ## Printing -/
+
+/-- Below this many digits, `chunksRec` converts by repeated division by `10^18`. -/
+@[expose] public def decimalBasecaseDigits : Nat := 64
+
+/-- Below this many digits, `toDecimal` converts by repeated division by `10^18` alone. -/
+@[expose] public def decimalSplitDigits : Nat := 160
+
+/-- Extends `acc`, which ends in a power of `10^9`, by squares that have at most `n` digits. -/
+@[expose] public def decimalPows (n : Nat) : Nat → Array BigNat → Array BigNat
+  | 0, acc => acc
+  | fuel + 1, acc =>
+    let p := acc.back!
+    if 2 * p.n ≤ n && (2 * p.n + 1) * 8 ≤ maxBytes then decimalPows n fuel (acc.push (mul p p))
+    else acc
+
+/-- Pushes the base-`10^9` chunks of `a` to `acc`, padded with zeros to at least `len` chunks. -/
+@[expose] public def chunksPadded (a : BigNat) (len : Nat) (acc : Array UInt32) : Array UInt32 :=
+  let target := acc.size + len
+  let acc := chunksLoop (2 * a.n) a acc
+  acc ++ Array.replicate (target - acc.size) 0
+
+/--
+Pushes the base-`10^9` chunks of `a` to `acc`, padded with zero chunks to at least `len` chunks. At
+level `i + 1`, splits `a` by `pows[i]`, which is `10^(9 * 2^i)`, and converts both halves at level
+`i`, the low one padded to `2^i` chunks unless the high one is zero.
+-/
+@[expose] public def chunksRec (pows : Array BigNat) :
+    Nat → BigNat → Nat → Array UInt32 → Array UInt32
+  | 0, a, len, acc => chunksPadded a len acc
+  | i + 1, a, len, acc =>
+    if h : i < pows.size ∧ decimalBasecaseDigits ≤ a.n ∧ (a.n + 3) * 8 ≤ maxBytes then
+      let p := divMod a pows[i]
+      if p.1.usize == 0 then chunksRec pows i p.2 len acc
+      else chunksRec pows i p.1 (len - 2 ^ i) (chunksRec pows i p.2 (2 ^ i) acc)
+    else chunksPadded a len acc
+
+/-- The decimal representation of `a`. -/
+@[expose] public def toDecimal (a : BigNat) : String :=
+  if a.n < decimalSplitDigits then renderDecimal (chunksLoop (2 * a.n) a #[]) else
+    let pows := decimalPows a.n 64 #[ofUInt64 1000000000]
+    renderDecimal (chunksRec pows pows.size a 0 #[])
+
+/-! ## Parsing -/
+
+/-- Below this many digits, `ofDigitsRec` parses by the chunk loop `ofDigits`. -/
+@[expose] public def parseBasecaseDigits : Nat := 1024
+
+/--
+Extends `acc`, which ends in `10^(9 * 2^(acc.size - 1))`, by squares until `9 * 2^acc.size` is at
+least `len`.
+-/
+@[expose] public def parsePows (len : Nat) : Nat → Array BigNat → Array BigNat
+  | 0, acc => acc
+  | fuel + 1, acc =>
+    let p := acc.back!
+    if 9 <<< acc.size < len && (2 * p.n + 1) * 8 ≤ maxBytes then
+      parsePows len fuel (acc.push (mul p p))
+    else acc
+
+/--
+The value of the decimal digits `b[lo, lo + len)`. At level `i + 1`, splits off the low
+`9 * 2^i` digits, parses both parts at level `i` and combines them with `pows[i]`, which is
+`10^(9 * 2^i)`.
+-/
+@[expose] public def ofDigitsRec (pows : Array BigNat) (b : ByteArray) : Nat → Nat → Nat → BigNat
+  | 0, lo, len => ofDigits b lo len
+  | i + 1, lo, len =>
+    if h : i < pows.size ∧ parseBasecaseDigits < len then
+      let l := 9 <<< i
+      if l < len then
+        let hi := ofDigitsRec pows b i lo (len - l)
+        let lw := ofDigitsRec pows b i (lo + (len - l)) l
+        if (hi.n + pows[i].n + lw.n + 2) * 8 ≤ maxBytes then add (mul hi pows[i]) lw
+        else ofDigits b lo len
+      else ofDigitsRec pows b i lo len
+    else ofDigits b lo len
+
+/-- The value of the decimal digits `b[lo, lo + len)`, which must all be digits. -/
+@[expose] public def ofDigitsDC (b : ByteArray) (lo len : Nat) : BigNat :=
+  if len ≤ parseBasecaseDigits then ofDigits b lo len else
+    let pows := parsePows len 64 #[ofUInt64 1000000000]
+    ofDigitsRec pows b pows.size lo len
+
 end Nat.Big

@@ -612,9 +612,10 @@ public structure DecimalState where
     else ⟨st.acc, chunk, st.ndig + 1⟩
   else st
 
-@[expose] public def ofDecimalLoop (b : ByteArray) (i : Nat) (st : DecimalState) : DecimalState :=
-  if h : i < b.size then ofDecimalLoop b (i + 1) (ofDecimalStep st b[i]) else st
-termination_by b.size - i
+@[expose] public def ofDecimalLoop (b : ByteArray) (stop i : Nat) (st : DecimalState) :
+    DecimalState :=
+  if h : i < stop ∧ i < b.size then ofDecimalLoop b stop (i + 1) (ofDecimalStep st b[i]) else st
+termination_by stop - i
 
 @[expose] public def pow10 (n acc : UInt32) : UInt32 := if h : n = 0 then acc else pow10 (n - 1) (acc * 10)
 termination_by n.toNat
@@ -622,9 +623,9 @@ decreasing_by
   have : n.toNat ≠ 0 := fun h' => h (UInt32.toNat_inj.mp (by simpa using h'))
   rw [UInt32.toNat_sub_of_le _ _ (UInt32.le_iff_toNat_le.mpr (by simp; omega))]; simp; omega
 
-/-- Parses the decimal digits of `s`, ignoring all other characters. -/
-@[expose] public def ofDecimal (s : String) : BigNat :=
-  let st := ofDecimalLoop s.toUTF8 0 ⟨BigNat.empty, 0, 0⟩
+/-- Parses the decimal digits among the bytes `b[lo, lo + len)`, ignoring all other bytes. -/
+@[expose] public def ofDigits (b : ByteArray) (lo len : Nat) : BigNat :=
+  let st := ofDecimalLoop b (lo + len) lo ⟨BigNat.empty, 0, 0⟩
   mulAddSmall st.acc (pow10 st.ndig 1).toUInt64 st.chunk.toUInt64
 
 /-! ## Printing -/
@@ -642,9 +643,8 @@ least 59 bits, so a budget of `2 * a.n` steps always suffices.
       if p.1.usize == 0 && p.2 < 1000000000 then acc
       else chunksLoop fuel p.1 (acc.push (p.2 / 1000000000).toUInt32)
 
-/-- The decimal representation of `a`. -/
-@[expose] public def toDecimal (a : BigNat) : String :=
-  let chunks := chunksLoop (2 * a.n) a #[]
+/-- The decimal representation of the number with the base-`10^9` chunks `chunks`, lowest first. -/
+@[expose] public def renderDecimal (chunks : Array UInt32) : String :=
   if chunks.isEmpty then "0" else
     let top := toString chunks.back!
     chunks.pop.foldr (init := top) fun c s =>

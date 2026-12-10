@@ -1530,6 +1530,28 @@ extern "C" LEAN_EXPORT uint64_t lean_nat_big_hash(b_lean_obj_arg a) {
     return h;
 }
 
+extern "C" LEAN_EXPORT lean_obj_res lean_nat_popcount(b_lean_obj_arg a) {
+    if (lean_is_scalar(a)) {
+        return lean_box(std::popcount(lean_unbox(a)));
+    }
+    // Byte order is irrelevant here, and zero padding digits contribute no set bits.
+    uint8_t const * p = lean_sarray_cptr(a);
+    size_t n = lean_sarray_size(a);
+    uint64_t count = 0;
+    size_t i = 0;
+    for (; i + 8 <= n; i += 8) {
+        uint64_t w;
+        memcpy(&w, p + i, 8);
+        count += std::popcount(w);
+    }
+    if (i < n) {
+        uint64_t w = 0;
+        memcpy(&w, p + i, n - i);
+        count += std::popcount(w);
+    }
+    return lean_uint64_to_nat(count);
+}
+
 extern "C" LEAN_EXPORT object * lean_cstr_to_int(char const * n) {
     return lean_bignum_int_of_decimal(lean_mk_string(n));
 }

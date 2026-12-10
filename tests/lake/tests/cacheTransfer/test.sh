@@ -317,7 +317,7 @@ test_err 'hash mismatch' cache get --scope=test --service=corrupt
 test_artifacts 0
 CORRUPT_ART="$(ls -1 "$STORE_DIR/a0/test" | head -1)"
 # A download that is corrupted on every attempt is abandoned at the attempt limit
-# (`Lake.CacheService.transferAttempts`, which this count must match)
+# (`Lake.transferAttempts`, which this count must match)
 test_cmd_eq 3 grep -c "GET /corrupt/a0/test/$CORRUPT_ART" "$SERVER_LOG"
 test_run cache get --scope=test --service=ok
 test_artifacts "$NUM_ARTS"
@@ -349,6 +349,19 @@ test_run build Test --no-build
 # Each artifact was requested twice: the dropped attempt and its retry
 FLAKY_ART="$(ls -1 "$STORE_DIR/a0/test" | head -1)"
 test_cmd_eq 2 grep -c "GET /flaky/a0/test/$FLAKY_ART" "$SERVER_LOG"
+
+# Verify a build retries an artifact download that it starts on demand,
+# so that a transient failure does not make it build the module
+# (a fresh scope, so that the mock drops the first request for each artifact)
+test_run cache put outputs.jsonl --scope=lazy
+test_cmd rm -rf .lake/build "$CACHE_DIR"
+: > "$SERVER_LOG"
+test_run cache get --scope=lazy --service=flaky --mappings-only
+test_artifacts 0
+test_out 'retrying download of artifact' -v build Test --no-build
+test_artifacts "$NUM_REPLAY_ARTS"
+FLAKY_ART="$(ls -1 "$CACHE_DIR/artifacts" | head -1)"
+test_cmd_eq 2 grep -c "GET /flaky/a0/lazy/${FLAKY_ART%.*}.art" "$SERVER_LOG"
 
 # Verify a download that arrives corrupted once is retried
 # (a hash mismatch that `curl` itself cannot detect).

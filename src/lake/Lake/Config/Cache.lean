@@ -606,8 +606,14 @@ def artifactWriteFailed (artPath : FilePath) (err : IO.Error) : String :=
 def artifactReadFailed (path : FilePath) (err : IO.Error) : String :=
   s!"{path}: failed to read downloaded artifact: {err}"
 
-/-- **For internal use only.** -/
-public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) : LogIO Unit := do
+/--
+The number of times Lake attempts an artifact transfer: one initial attempt plus
+retries of a transfer that failed in a way a retry may fix (e.g., a dropped
+connection, a crashed `curl` or a corrupted download).
+-/
+def transferAttempts : Nat := 3
+
+def downloadArtifactOnce (hash : Hash) (url : String) (path : FilePath) : LogIO Unit := do
   let tmpPath := downloadTmpPath path
   download url tmpPath
   match (← IO.FS.readBinFile tmpPath |>.toBaseIO) with
@@ -627,6 +633,27 @@ public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) :
     -- A racing download may have created it already.
     unless e matches .noFileOrDirectory .. && (← path.pathExists) do
       error (artifactReadFailed tmpPath e)
+
+/--
+Downloads the artifact with the content hash `hash` from `url` to `path`.
+A failed attempt is retried, up to `transferAttempts` attempts in all.
+The errors of an attempt that is retried are logged as trace messages, so that
+a recovered failure does not fail a build that rejects warnings.
+
+**For internal use only.**
+-/
+public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) : LogIO Unit := do
+  for attempt in [1:transferAttempts] do
+    let iniPos ← getLogPos
+    try
+      downloadArtifactOnce hash url path
+      return
+    catch _ =>
+      let log ← takeLogFrom iniPos
+      let msg := s!"retrying download of artifact {hash} \
+        (attempt {attempt + 1} of {transferAttempts}) after:"
+      logVerbose <| log.entries.foldl (s!"{·}\n- {·.message}") msg
+  downloadArtifactOnce hash url path
 
 /--
 The `curl` arguments that make the bucket reject an upload of an object that already exists in
@@ -945,13 +972,6 @@ structure TransferState where
   fix. A batch retries its unsettled transfers on its next attempt.
   -/
   settled : Std.HashSet Nat := {}
-
-/--
-The number of times a batch transfer is attempted: one initial attempt plus
-retries of the transfers that failed in ways a retry may fix (e.g., a dropped
-connection or a corrupted download).
--/
-def transferAttempts : Nat := 3
 
 /--
 Whether a transfer that failed with this HTTP status may succeed if retried.

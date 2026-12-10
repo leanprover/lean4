@@ -42,16 +42,12 @@ def pushDigits64 (b : ByteArray) (n : UInt64) : (fuel : Nat) → ByteArray
     if n < 10 then b.push (48 + n.toUInt8)
     else (pushDigits64 b (n / 10) fuel).push (48 + (n % 10).toUInt8)
 
-/-- The decimal digits of `n`, most significant first, for numbers beyond `UInt64`. -/
-def pushDigitsNat (b : ByteArray) (n : Nat) : ByteArray :=
-  if n < 10 then b.push (48 + n.toUInt8)
-  else (pushDigitsNat b (n / 10)).push (48 + (n % 10).toUInt8)
-
-/-- Appends `n` in decimal. -/
+/-- Appends `n` in decimal. Numbers below `2 ^ 64`, nearly all numbers of an export, skip the
+`String` that `Nat.repr` allocates. -/
 def pushNat (b : ByteArray) (n : Nat) : ByteArray :=
   if n < 10 then b.push (48 + n.toUInt8)
   else if n < UInt64.size then pushDigits64 b n.toUInt64 20
-  else pushDigitsNat b n
+  else pushLit b n.repr
 
 @[inline] def pushBool (b : ByteArray) (x : Bool) : ByteArray :=
   if x then pushLit b "true" else pushLit b "false"

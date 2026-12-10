@@ -613,17 +613,18 @@ connection, a crashed `curl` or a corrupted download).
 def transferAttempts : Nat := 3
 
 /--
-Whether a transfer that failed with this HTTP status may succeed if retried.
-Covers the response codes `curl --retry` deems transient (408, 429, 500, 502,
-503, 504) plus status 0, which `curl` reports when no response arrived (e.g.,
-a dropped connection) rather than a server rejection. An unreadable status is
-also retried.
+Lake retries the HTTP statuses listed below, which
+[`curl --retry`](https://curl.se/docs/manpage.html#--retry) treats as transient.
+It also retries when curl received no response (status 0) or the status is unreadable.
 -/
 def retryableStatus : Option Nat → Bool
   | none | some 0 | some 408 | some 429 | some 500 | some 502 | some 503 | some 504 => true
   | some _ => false
 
-/-- Whether curl reported a DNS, connection, timeout, or interrupted transfer error. -/
+/--
+The [curl exit codes](https://everything.curl.dev/cmdline/exitcode.html#available-exit-codes)
+for DNS, connection, timeout, and transfer failures that Lake retries.
+-/
 def retryableCurlExit : UInt32 → Bool
   | 5 | 6 | 7 | 16 | 18 | 28 | 52 | 55 | 56 | 92 | 95 | 96 => true
   | _ => false

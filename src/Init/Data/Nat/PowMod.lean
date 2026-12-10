@@ -66,7 +66,7 @@ square-and-multiply. Small bases make the left-to-right window products cheaper.
 For positive `m`, the six-, four-, three-, and two-bit windows have intermediate
 bounds `m ^ 127`, `m ^ 31`, `m ^ 15`, and `m ^ 7`; the small-base windows have bounds
 `m ^ 4 * 2 ^ 192` and `m ^ 2 * 2 ^ 64`. The binary loop stays below `m ^ 2`.
-Compiled execution uses GMP modular exponentiation.
+Compiled execution uses the runtime's `lean_nat_powmod`.
 
 Because `Nat.mod` satisfies `n % 0 = n`, `powMod b e 0` is `b ^ e`; in that case
 intermediates can be as large as the result.

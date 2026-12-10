@@ -70,13 +70,13 @@ decimal numeral. -/
 
 /-- The `Nat` with the normalized `BigNat` `m`. -/
 @[inline] public unsafe def ofBigNat (m : BigNat) : Nat :=
-  if m.usize ≤ 2 then
+  if m.usize ≤ 1 then
     let v := low64 m
     if v ≤ maxSmallNat.toUInt64 then box v.toUSize else unsafeCast m
   else unsafeCast m
 
 /-- Whether the big `Int` `b` is negative. -/
-@[inline] public def isNegBig (b : @& ByteArray) : Bool := b.usize &&& 3 == 1
+@[inline] public def isNegBig (b : @& ByteArray) : Bool := b.usize &&& 7 == 1
 
 /-- The `BigInt` of an `Int`; its magnitude is normalized, and not zero if the `Int` is negative. -/
 @[inline] public unsafe def toBigInt (i : @& Int) : BigInt :=
@@ -90,10 +90,10 @@ decimal numeral. -/
 public unsafe def ofIntMag (neg : Bool) (m : BigNat) : Int :=
   let n := m.usize
   let v := low64 m
-  if n ≤ 2 && (if neg then v ≤ smallIntBound else v < smallIntBound) then
+  if n ≤ 1 && (if neg then v ≤ smallIntBound else v < smallIntBound) then
     ofSmallInt64 (if neg then (0 - v).toInt64 else v.toInt64)
   else
-    let m := if m.bytes.usize &&& 3 == 0 then m.bytes else m.bytes.shrink (n <<< 2).toNat
+    let m := if m.bytes.usize &&& 7 == 0 then m.bytes else m.bytes.shrink (n <<< 3).toNat
     if neg then unsafeCast (m.push 1) else unsafeCast m
 
 @[inline] public unsafe def ofBigInt : BigInt → Int

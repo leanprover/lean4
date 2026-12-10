@@ -206,10 +206,11 @@ def tryTheorem? (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
 Like `tryTheorem?`, but for an equation theorem `thm` of the matcher described by `info`, rewriting
 the matcher application `e`.
 
-The motive and the alternatives of the theorem's left-hand side are assigned from `e` without
-unification. The alternatives of `e` may have their expected types only up to unfolding of
-definitions that the type check of a metavariable assignment does not unfold, e.g. the alternative
-`id : Nat → Nat` when `Formula := Nat → Nat` is the type of the `match` (issue #17091).
+The motive and the alternatives of the theorem's left-hand side are instantiated with those of `e`
+instead of being unified with them; only the discriminants are unified with the theorem's
+patterns. Unifying the alternatives type-checks them again, which is unnecessary and fails when an
+alternative has its expected type only after unfolding a definition that the type check does not
+unfold, e.g. `id : Nat → Nat` in a `match` of type `Formula := Nat → Nat` (#17091).
 -/
 def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
   let eNumArgs := e.getAppNumArgs

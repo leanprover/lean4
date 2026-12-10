@@ -605,77 +605,42 @@ def artifactWriteFailed (artPath : FilePath) (err : IO.Error) : String :=
 def artifactReadFailed (path : FilePath) (err : IO.Error) : String :=
   s!"{path}: failed to read downloaded artifact: {err}"
 
-/--
-The number of times Lake attempts an artifact transfer: one initial attempt plus
-retries of a transfer that failed in a way a retry may fix (e.g., a dropped
-connection, a crashed `curl` or a corrupted download).
--/
-def transferAttempts : Nat := 3
-
-/--
-Lake retries the HTTP statuses listed below, which
-[`curl --retry`](https://curl.se/docs/manpage.html#--retry) treats as transient.
-It also retries when curl received no response (status 0) or the status is unreadable.
--/
-def retryableStatus : Option Nat → Bool
-  | none | some 0 | some 408 | some 429 | some 500 | some 502 | some 503 | some 504 => true
-  | some _ => false
-
-/--
-The [curl exit codes](https://everything.curl.dev/cmdline/exitcode.html#available-exit-codes)
-for DNS, connection, timeout, and transfer failures that Lake retries.
--/
-def retryableCurlExit : UInt32 → Bool
-  | 5 | 6 | 7 | 16 | 18 | 28 | 52 | 55 | 56 | 92 | 95 | 96 => true
-  | _ => false
-
-/-- Returns a reason to retry, or throws if the failure is final. -/
-def downloadArtifactOnce (hash : Hash) (url : String) (path : FilePath) : LogIO (Option String) := do
+/-- **For internal use only.** -/
+public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) : LogIO Unit := do
   let tmpPath := downloadTmpPath path
   createParentDirs tmpPath
-  removeFileIfExists tmpPath
-  let out ← rawProc {
-    cmd := ← Internal.getCurl
-    args := #["-s", "-S", "-f", "-L", "-o", tmpPath.toString, "-w", "%{http_code}", url]
-  }
+  let downloadOnce : LogIO IO.Process.Output := do
+    removeFileIfExists tmpPath
+    rawProc {
+      cmd := ← Internal.getCurl
+      args := #["-s", "-S", "-f", "-L", "-o", tmpPath.toString, "-w", "%{http_code}", url]
+    }
+  let mut out ← downloadOnce
+  -- curl reports "000" when it receives no HTTP response. A crash can leave the report empty.
+  if out.exitCode != 0 && out.stdout.isEmpty then
+    logVerbose s!"retrying download of artifact {hash}: \
+      curl exited with code {out.exitCode} before reporting a status"
+    logOutput out logVerbose
+    out ← downloadOnce
   if out.exitCode != 0 then
-    let msg := s!"curl exited with code {out.exitCode}: {out.stderr.trimAscii}"
-    -- A crashed curl can exit before it writes its transfer status.
-    if out.stdout.isEmpty || retryableCurlExit out.exitCode then
-      return some msg
-    if out.exitCode == 22 then -- --fail rejected an HTTP response
-      let msg := s!"{msg} (HTTP {out.stdout})"
-      if retryableStatus out.stdout.toNat? then
-        return some msg
-      error msg
-    error msg
+    error s!"curl exited with code {out.exitCode}: {out.stderr.trimAscii}"
   match (← IO.FS.readBinFile tmpPath |>.toBaseIO) with
   | .ok contents =>
     let actualHash := Hash.ofByteArray contents
-    if actualHash != hash then
-      -- Do not remove the file to avoid deleting a racing download.
-      return some (artifactHashMismatch tmpPath actualHash)
-    if let .error e ← writeBinFileAtomicIfNew path contents |>.toBaseIO then
-      error (artifactWriteFailed path e)
-    try IO.FS.removeFile tmpPath catch _ => pure ()
+    if actualHash == hash then
+      if let .error e ← writeBinFileAtomicIfNew path contents |>.toBaseIO then
+        error (artifactWriteFailed path e)
+      else
+        try IO.FS.removeFile tmpPath catch _ => pure ()
+    else
+      let errPos ← getLogPos
+      logError (artifactHashMismatch tmpPath actualHash)
+      -- Do not remove file to avoid deleting a racing download
+      throw errPos
   | .error e =>
     -- A racing download may have created it already.
     unless e matches .noFileOrDirectory .. && (← path.pathExists) do
       error (artifactReadFailed tmpPath e)
-  return none
-
-/--
-Downloads the artifact with the content hash `hash` from `url` to `path`.
-Retries transient failures up to `transferAttempts` attempts in all.
-
-**For internal use only.**
--/
-public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) : LogIO Unit := do
-  for attempt in [1:transferAttempts+1] do
-    let some msg ← downloadArtifactOnce hash url path | return
-    if attempt == transferAttempts then
-      error msg
-    logVerbose s!"retrying download of artifact {hash} (attempt {attempt + 1} of {transferAttempts}): {msg}"
 
 /--
 The `curl` arguments that make the bucket reject an upload of an object that already exists in
@@ -995,6 +960,25 @@ structure TransferState where
   -/
   settled : Std.HashSet Nat := {}
 
+/--
+The number of times a batch transfer is attempted: one initial attempt plus
+retries of the transfers that failed in ways a retry may fix (e.g., a dropped
+connection or a corrupted download).
+-/
+def transferAttempts : Nat := 3
+
+/--
+Whether a transfer that failed with this HTTP status may succeed if retried.
+Covers the response codes `curl --retry` deems transient (408, 429, 500, 502,
+503, 504) plus status 0, which `curl` reports when no response arrived (e.g.,
+a dropped connection) rather than a server rejection. An unreadable status is
+also retried.
+-/
+def retryableStatus : Except String Nat → Bool
+  | .ok 0 | .ok 408 | .ok 429 | .ok 500 | .ok 502 | .ok 503 | .ok 504 => true
+  | .ok _ => false
+  | .error _ => true
+
 /-- The file to which `curl` writes the response body of the batch's `i`-th upload. -/
 @[inline] def uploadRespPath (respDir : FilePath) (i : Nat) : FilePath :=
   respDir / toString i
@@ -1028,9 +1012,9 @@ partial def monitorTransfer
             if cfg.kind == .put && !cfg.overwrite && isAlreadyStored code then
               handleAlreadyStored i info code
             else
-              handleFailure i info (retryableStatus (some code)) (.ok code) out line
+              handleFailure i info (retryableStatus (.ok code)) (.ok code) out line
           | code? =>
-            handleFailure i info (retryableStatus code?.toOption) code? out line
+            handleFailure i info (retryableStatus code?) code? out line
         | _ =>
           -- curl failed the transfer itself (e.g., a dropped connection),
           -- whatever the HTTP status; such failures are usually transient

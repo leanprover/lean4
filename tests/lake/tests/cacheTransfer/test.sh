@@ -317,7 +317,7 @@ test_err 'hash mismatch' cache get --scope=test --service=corrupt
 test_artifacts 0
 CORRUPT_ART="$(ls -1 "$STORE_DIR/a0/test" | head -1)"
 # A download that is corrupted on every attempt is abandoned at the attempt limit
-# (`Lake.transferAttempts`, which this count must match)
+# (`Lake.CacheService.transferAttempts`, which this count must match)
 test_cmd_eq 3 grep -c "GET /corrupt/a0/test/$CORRUPT_ART" "$SERVER_LOG"
 test_run cache get --scope=test --service=ok
 test_artifacts "$NUM_ARTS"

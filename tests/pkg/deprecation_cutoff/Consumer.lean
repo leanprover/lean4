@@ -25,6 +25,9 @@ set_option Dep.oldOption true
 #guard_msgs in
 example := set_option Dep.oldOption true in 1
 
+#guard_msgs in
+attribute [local simp] Dep.oldThm
+
 /-- warning: `ownOld` has been deprecated: old local name -/
 #guard_msgs in
 example : Nat := ownOld
@@ -79,3 +82,7 @@ set_option Dep.oldOption true
 /-- warning: `Dep.oldOption` has been deprecated: old dependency option -/
 #guard_msgs in
 example := set_option Dep.oldOption true in 1
+
+/-- warning: `Dep.oldThm` is deprecated, but the `[simp]` attribute lets automation use it -/
+#guard_msgs (substring := true) in
+attribute [local simp] Dep.oldThm

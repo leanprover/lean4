@@ -312,7 +312,8 @@ def checkDeprecatedAutomationAttr (ref : Syntax) (declName attrName : Name)
     -- Not `Core.shouldCheckDeprecated`, which is disabled in the declaration being deprecated
     unless ref.getHeadInfo matches .original .. do return
     let env ← getEnv
-    unless isDeprecated env declName do return
+    let some attr := deprecatedAttr.getParam? env declName | return
+    unless Deprecation.shouldWarnForDecl env (← getOptions) declName attr.since? do return
     -- If automation only uses `declName` on terms that mention a deprecated declaration, those uses
     -- go away when that declaration is removed. This holds even for instances, whose use is not
     -- reported, and for the constructors and projections of a deprecated type.

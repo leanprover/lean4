@@ -16,6 +16,9 @@ def renamed (new : Nat) : Nat := new
 
 def upstreamFunction (new : Nat) : Nat := new
 
+@[deprecated "old dependency theorem" (since := "2000-01-02")]
+theorem oldThm : upstreamFunction 0 = 0 := by rfl
+
 syntax (name := oldTerm) "dep_old_term" : term
 macro_rules | `(dep_old_term) => `(1)
 deprecated_syntax oldTerm "old dependency syntax" (since := "2000-01-02")

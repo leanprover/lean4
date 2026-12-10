@@ -44,6 +44,7 @@ def preprocessLCtx (lctx : LocalContext) : SymM LocalContext := do
   let auxDeclToFullName := lctx.auxDeclToFullName
   let mut fvarIdToDecl := {}
   let mut decls := {}
+  let mut mvarLetFVarIds := {}
   let mut index := 0
   for decl in lctx do
     let decl ← match decl with
@@ -57,7 +58,8 @@ def preprocessLCtx (lctx : LocalContext) : SymM LocalContext := do
     index := index + 1
     decls := decls.push (some decl)
     fvarIdToDecl := fvarIdToDecl.insert decl.fvarId decl
-  return { fvarIdToDecl, decls, auxDeclToFullName }
+    mvarLetFVarIds := LocalContext.updateMVarLetFVarIds mvarLetFVarIds decl
+  return { fvarIdToDecl, decls, auxDeclToFullName, mvarLetFVarIds }
 
 /--
 Instantiates assigned metavariables, applies `shareCommon`, and eliminates holes (aka `none` cells)

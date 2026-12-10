@@ -144,6 +144,53 @@ theorem pushEscaped_data (s : String) : ∀ (k i : Nat) (b : ByteArray), s.utf8B
     (pushStr b s).data.toList = b.data.toList ++ render (.str s) := by
   simp [pushStr, pushEscaped_data s _ 0 _ rfl, render, strBytes]
 
+/-- The two lowercase hexadecimal digits of a byte. -/
+abbrev hexPair (x : UInt8) : List UInt8 := [hexDigit (x / 16), hexDigit (x % 16)]
+
+theorem pushHexFrom_data (a : ByteArray) : ∀ (k i : Nat) (b : ByteArray), a.size - i = k →
+    (pushHexFrom b a i).data.toList = b.data.toList ++ (a.data.toList.drop i).flatMap hexPair := by
+  intro k
+  induction k with
+  | zero =>
+    intro i b hk
+    have hi : ¬ i < a.size := by omega
+    have : a.data.toList.drop i = [] := List.drop_of_length_le (by
+      simp only [Array.length_toList]; exact Nat.le_of_not_lt hi)
+    rw [pushHexFrom]
+    simp only [hi, ↓reduceDIte, this, List.flatMap_nil, List.append_nil]
+  | succ k ih =>
+    intro i b hk
+    have hi : i < a.size := by omega
+    have hi' : i < a.data.toList.length := by simp only [Array.length_toList]; exact hi
+    rw [pushHexFrom]
+    simp only [hi, ↓reduceDIte]
+    rw [ih (i + 1) _ (by omega), List.drop_eq_getElem_cons hi',
+      List.flatMap_cons, data_push, data_push]
+    have : a[i] = a.data.toList[i] := by simp [ByteArray.getElem_eq_getElem_data]
+    rw [this]
+    simp only [hexPair, List.append_assoc, List.cons_append, List.nil_append]
+
+theorem hexChar_esc : ∀ d : UInt8, d < 16 →
+    (String.utf8EncodeChar (hexChar d)).flatMap escByte = [hexDigit d] :=
+  uint8_forall (by decide +kernel)
+
+theorem esc_hexString (a : ByteArray) :
+    (lit (hexString a)).flatMap escByte = a.data.toList.flatMap hexPair := by
+  rw [hexString, lit_toList, String.toList_ofList, List.flatMap_assoc, hexChars, List.flatMap_assoc]
+  generalize a.data.toList = l
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    rw [List.flatMap_cons, List.flatMap_cons, ih]
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, hexChar_esc _ (div16_lt x),
+      hexChar_esc _ (mod16_lt x), hexPair, List.cons_append, List.nil_append]
+
+@[simp] theorem pushHex_data (b : ByteArray) (a : ByteArray) :
+    (pushHex b a).data.toList = b.data.toList ++ render (.str (hexString a)) := by
+  rw [pushHex, data_push, pushHexFrom_data a _ 0 _ rfl, data_push, List.drop_zero, render, strBytes,
+    esc_hexString]
+  simp
+
 @[simp] theorem pushBool_data (b : ByteArray) (x : Bool) :
     (pushBool b x).data.toList = b.data.toList ++ render (.bool x) := by
   cases x <;> simp [pushBool, render]

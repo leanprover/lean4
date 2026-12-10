@@ -36,6 +36,15 @@ def natChars (n : Nat) : List Char :=
 /-- The digits of `n` as a string, the `natVal` literal. -/
 def natString (n : Nat) : String := String.ofList (natChars n)
 
+/-- The lowercase hexadecimal digit `d`, as a character. -/
+def hexChar (d : UInt8) : Char := Char.ofNat (hexDigit d).toNat
+
+/-- The bytes `bs`, two lowercase hexadecimal digits each. -/
+def hexChars (bs : List UInt8) : List Char := bs.flatMap fun x => [hexChar (x / 16), hexChar (x % 16)]
+
+/-- The bytes of `b` in hexadecimal, the `byteArrayVal` literal. -/
+def hexString (b : ByteArray) : String := String.ofList (hexChars b.data.toList)
+
 def BinderInfoRec.json (bi : BinderInfoRec) : Json := .str bi.spelling
 
 def HintsRec.json : HintsRec → Json
@@ -62,6 +71,7 @@ def binderJson (name : Nat) (bi : BinderInfoRec) (type body : Nat) : Json :=
 /-- An expression line's members. -/
 def ExprRec.json (i : Nat) : ExprRec → List (String × Json)
   | .bvar k => [("bvar", jnat k), ("ie", jnat i)]
+  | .byteArrayVal b => [("byteArrayVal", .str (hexString b)), ("ie", jnat i)]
   | .app fn arg => [("app", .obj [("arg", jnat arg), ("fn", jnat fn)]), ("ie", jnat i)]
   | .const name us => [("const", .obj [("name", jnat name), ("us", jnats us)]), ("ie", jnat i)]
   | .forallE name bi type body => [("forallE", binderJson name bi type body), ("ie", jnat i)]
@@ -185,6 +195,28 @@ theorem natVal?_natString (n : Nat) : Json.natVal? (.str (natString n)) = some n
   simp [Json.natVal?, Spec.decimalValue?, natString, h1]
   exact ⟨h2, h3⟩
 
+theorem hexDigit?_hexChar : ∀ d : UInt8, d < 16 → Spec.hexDigit? (hexChar d) = some d.toNat :=
+  uint8_forall (by decide +kernel)
+
+theorem div16_lt : ∀ x : UInt8, x / 16 < 16 := uint8_forall (by decide +kernel)
+
+theorem mod16_lt : ∀ x : UInt8, x % 16 < 16 := uint8_forall (by decide +kernel)
+
+theorem ofNat_hex : ∀ x : UInt8, 16 * UInt8.ofNat (x.toNat / 16) + UInt8.ofNat (x.toNat % 16) = x :=
+  uint8_forall (by decide +kernel)
+
+theorem hexBytes?_hexChars : ∀ bs : List UInt8, Spec.hexBytes? (hexChars bs) = some bs
+  | [] => rfl
+  | x :: bs => by
+    have h1 := hexDigit?_hexChar (x / 16) (div16_lt x)
+    have h2 := hexDigit?_hexChar (x % 16) (mod16_lt x)
+    simp [hexChars] at hexBytes?_hexChars ⊢
+    simp [Spec.hexBytes?, h1, h2, hexBytes?_hexChars bs, ofNat_hex]
+
+theorem byteArrayVal?_hexString (b : ByteArray) :
+    Json.byteArrayVal? (.str (hexString b)) = some b := by
+  simp [Json.byteArrayVal?, Spec.hexValue?, hexString, hexBytes?_hexChars]
+
 theorem binderInfo?_json (bi : BinderInfoRec) : bi.json.binderInfo? = some bi := by
   cases bi <;> rfl
 
@@ -214,6 +246,7 @@ theorem decodeLine_lineJson (r : LineRec) : decodeLine (lineJson r) = some r := 
       decodeLineMembers, decodeLineMember, memberRead, closeLine, FoldPayload.isAbsent,
       decodeObject, readMembers, fieldOf, Field.of, Field.check, nat?_jnat, natList?_jnats,
       Json.bool?, Json.str?, Json.object?, ExprRec.json, binderJson, binderInfo?_json, natVal?_natString,
+      byteArrayVal?_hexString,
       decodeApp, decodeLam, decodeForall, decodeLet, decodeConst, decodeProj, decodeMdata,
       appFields, binderFields, letFields, constFields, projFields, mdataFields]
   | decl d =>

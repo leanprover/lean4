@@ -5,7 +5,8 @@ Tests that the `LeanExport` NDJSON reader rejects malformed lines: trailing byte
 object, objects with duplicate or unknown keys (including the `isReflexive` of format 3.1.0) or
 missing keys (including the `isUnsafe` of an `opaque`), literals that denote no value (#16877), a
 missing header, and an index of a name, level or expression that is not the next one. Also tests
-that `natVal` literals of any length read as their value.
+that `natVal` literals of any length read as their value, and the hex encoding of byte array
+literals.
 -/
 
 def parseBytes (input : ByteArray) : IO Unit := do
@@ -194,6 +195,22 @@ def flags320 : String :=
 #guard_msgs in
 #eval parseBytes ("{\"meta\":{}}\n{\"ie\":0,\"bvar\":0}\n" ++
   "{\"ie\":1,\"mdata\":{\"data\":{\"borrowed\":\"Lean.DataValue.ofBool true\"},\"expr\":0}}").toUTF8
+
+-- Byte array literals are lowercase hex
+
+/-- info: ok: #[] -/
+#guard_msgs in
+#eval parse [
+  "{\"ie\":0,\"byteArrayVal\":\"00ff7a\"}",
+  "{\"ie\":1,\"byteArrayVal\":\"\"}"]
+
+/-- error: line 2: malformed byteArrayVal literal (byte 23) -/
+#guard_msgs in
+#eval parse ["{\"ie\":0,\"byteArrayVal\":\"00FF\"}"]
+
+/-- error: line 2: malformed byteArrayVal literal (byte 23) -/
+#guard_msgs in
+#eval parse ["{\"ie\":0,\"byteArrayVal\":\"0\"}"]
 
 -- `natVal` literals of any length, around the 18-digit machine-word limit and well beyond it
 

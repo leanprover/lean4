@@ -886,7 +886,15 @@ def primitiveTargets : M (Array Lean.Name) := do
     ``optParam,
     ``autoParam,
     ``semiOutParam,
-    ``outParam
+    ``outParam,
+    -- byte array literals, and the first field of string and byte array literals
+    ``ByteArray,
+    ``ByteArray.size,
+    ``ByteArray.getAsNat!,
+    ``UInt8,
+    ``UInt8.ofNat,
+    ``Array,
+    ``Array.mk
   ]
 
 def builtinTargets : M (Array Lean.Name) := do

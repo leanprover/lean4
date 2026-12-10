@@ -141,6 +141,7 @@ inductive Key where
   | kBinderInfo
   | kBody
   | kBvar
+  | kByteArrayVal
   | kCidx
   | kConst
   | kCtor
@@ -211,7 +212,7 @@ inductive Key where
 /-- The format's keys, by spelling. -/
 def keyTable : List (String × Key) :=
   [("all", .kAll), ("app", .kApp), ("arg", .kArg), ("axiom", .kAxiom),
-   ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar),
+   ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar), ("byteArrayVal", .kByteArrayVal),
    ("cidx", .kCidx), ("const", .kConst), ("ctor", .kCtor), ("ctors", .kCtors),
    ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE),
    ("hasEta", .kHasEta), ("hasLargeElim", .kHasLargeElim), ("hasProjections", .kHasProjections),
@@ -404,6 +405,10 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
     else if kl == 10 then
       if lit9 b j 105 110 100 101 114 73 110 102 111 then
         .kBinderInfo  -- "binderInfo"
+      else .kUnknown
+    else if kl == 12 then
+      if lit11 b j 121 116 101 65 114 114 97 121 86 97 108 then
+        .kByteArrayVal  -- "byteArrayVal"
       else .kUnknown
     else .kUnknown
   | 99 =>   -- 'c'
@@ -838,6 +843,37 @@ def scanQuotedNat (b : @& ByteArray) (i : USize) : ScanRes Nat :=
         match decimalValue? s with
         | some n => .ok n e
         | none => .err ⟨i.toNat, .badNatVal⟩
+
+/-- The value of a lowercase hexadecimal digit. -/
+def hexDigitValue? (c : UInt8) : Option Nat :=
+  if 48 ≤ c && c ≤ 57 then some (c - 48).toNat         -- '0' … '9'
+  else if 97 ≤ c && c ≤ 102 then some (c - 87).toNat   -- 'a' … 'f'
+  else none
+
+/-- The bytes that the pairs of lowercase hexadecimal digits from `i` on denote, appended to `r`. -/
+def hexPairs? (cs : ByteArray) (i : Nat) (r : ByteArray) : Option ByteArray :=
+  if h : i + 1 < cs.size then
+    match hexDigitValue? cs[i], hexDigitValue? cs[i + 1] with
+    | some hi, some lo => hexPairs? cs (i + 2) (r.push (UInt8.ofNat (16 * hi + lo)))
+    | _, _ => none
+  else if i < cs.size then none  -- an odd number of digits
+  else some r
+termination_by cs.size - i
+
+/-- The bytes that a string of pairs of lowercase hexadecimal digits denotes. -/
+def hexValue? (s : String) : Option ByteArray :=
+  let cs := s.toUTF8
+  hexPairs? cs 0 (ByteArray.emptyWithCapacity (cs.size / 2))
+
+/-- A byte array literal (`"byteArrayVal":"00ff"`): a string of pairs of lowercase hexadecimal
+digits. -/
+def scanQuotedHex (b : @& ByteArray) (i : USize) : ScanRes ByteArray :=
+  match scanString b i with
+  | .err err => .err err
+  | .ok s e =>
+    match hexValue? s with
+    | some v => .ok v e
+    | none => .err ⟨i.toNat, .badByteArrayVal⟩
 
 /-- The binder info a spelling names. -/
 def BinderInfoRec.ofString? : String → Option BinderInfoRec
@@ -2925,6 +2961,15 @@ def scanLineLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
               | .ok str e =>
                 if _hj : i < e then
                   scanLineLoop b e false idxKind idx (.expr (.strVal str))
+                else .err ⟨i.toNat, .noProgress⟩
+          | .kByteArrayVal =>
+            if !pl.isAbsent then .err ⟨i.toNat, .duplicateKey⟩
+            else
+              match scanQuotedHex b v with
+              | .err err => .err err
+              | .ok bytes e =>
+                if _hj : i < e then
+                  scanLineLoop b e false idxKind idx (.expr (.byteArrayVal bytes))
                 else .err ⟨i.toNat, .noProgress⟩
           | .kAxiom | .kDef | .kThm | .kOpaque | .kQuot | .kInductive =>
             if !pl.isAbsent then .err ⟨i.toNat, .duplicateKey⟩

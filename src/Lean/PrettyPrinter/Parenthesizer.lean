@@ -501,6 +501,7 @@ def trailingNode.parenthesizer (k : SyntaxNodeKind) (prec lhsPrec : Nat) (p : Pa
 @[combinator_parenthesizer identEq, expose] def identEq.parenthesizer (_id : Name) := visitToken
 
 @[combinator_parenthesizer charLitNoAntiquot, expose] def charLitNoAntiquot.parenthesizer := visitToken
+@[combinator_parenthesizer byteStrLitNoAntiquot, expose] def byteStrLitNoAntiquot.parenthesizer := visitToken
 @[combinator_parenthesizer strLitNoAntiquot, expose] def strLitNoAntiquot.parenthesizer := visitToken
 @[combinator_parenthesizer nameLitNoAntiquot, expose] def nameLitNoAntiquot.parenthesizer := visitToken
 @[combinator_parenthesizer numLitNoAntiquot, expose] def numLitNoAntiquot.parenthesizer := visitToken

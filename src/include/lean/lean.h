@@ -1353,6 +1353,11 @@ static inline uint8_t lean_byte_array_get(b_lean_obj_arg a, b_lean_obj_arg i) {
     /* See lean_array_get */
     return lean_byte_array_get_panic();
 }
+/* Byte array with the first `sz` bytes of `s`; used for byte array literals. */
+LEAN_EXPORT lean_obj_res lean_mk_byte_array_unchecked(char const * s, size_t sz);
+static inline lean_obj_res lean_byte_array_get_as_nat(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_box(lean_byte_array_get(a, i));
+}
 static inline uint8_t lean_byte_array_fget(b_lean_obj_arg a, b_lean_obj_arg i) {
     return lean_byte_array_uget(a, lean_unbox(i));
 }

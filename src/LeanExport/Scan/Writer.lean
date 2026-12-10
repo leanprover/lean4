@@ -76,6 +76,17 @@ termination_by s.utf8ByteSize - i
 def pushStr (b : ByteArray) (s : @& String) : ByteArray :=
   (pushEscaped (b.push 34) s 0).push 34
 
+/-- The bytes of `a` from `i` on, two lowercase hexadecimal digits each. -/
+def pushHexFrom (b : ByteArray) (a : @& ByteArray) (i : Nat) : ByteArray :=
+  if h : i < a.size then
+    pushHexFrom ((b.push (hexDigit (a[i] / 16))).push (hexDigit (a[i] % 16))) a (i + 1)
+  else b
+termination_by a.size - i
+
+/-- Appends `a` as a JSON string of lowercase hexadecimal digits. -/
+def pushHex (b : ByteArray) (a : @& ByteArray) : ByteArray :=
+  (pushHexFrom (b.push 34) a 0).push 34
+
 def pushNatListRest (b : ByteArray) : List Nat → ByteArray
   | [] => b
   | n :: ns => pushNatListRest (pushNat (b.push 44) n) ns
@@ -232,6 +243,9 @@ def writeLevelLine (i : Nat) (r : LevelRec) (b : ByteArray) : ByteArray :=
 def writeExprLine (i : Nat) (r : ExprRec) (b : ByteArray) : ByteArray :=
   -- `ie` sorts after `app`, `bvar`, `const` and `forallE` and before the other payload keys.
   match r with
+  | .byteArrayVal a =>
+    let b := pushHex (pushLit b "{\"byteArrayVal\":") a
+    pushLit (pushNat (pushLit b ",\"ie\":") i) "}\n"
   | .bvar k =>
     pushLit (pushNat (pushLit (pushNat (pushLit b "{\"bvar\":") k) ",\"ie\":") i) "}\n"
   | .app fn arg =>

@@ -214,10 +214,9 @@ structure Config where
   -/
   canUnfoldPredicateConfig : CanUnfoldPredicateConfig := .default
   /--
-  If `true`, `whnf` and `isDefEq` convert a `String` literal into the constructor application
-  `String.ofList [c₁, ..., cₙ]` when a reduction step needs its constructor, e.g., to reduce
-  `String.decEq` on two literals. The reductions enabled by this conversion are linear in the
-  size of the literal.
+  If `true`, `whnf` and `isDefEq` take a `String` or `ByteArray` literal apart when a reduction
+  step needs its constructor or its fields, e.g., to reduce `String.decEq` on two literals. The
+  reductions enabled by this are linear in the size of the literal.
   If `false`, the internal exception `stringLitToCtor` is thrown instead of performing the
   conversion. See `withoutStringLitToCtor`.
   -/
@@ -1409,7 +1408,8 @@ def elimMVarDeps (xs : Array Expr) (e : Expr) (preserveOrder : Bool := false) : 
 
 /--
 Executes `x` with `Config.stringLitToCtor := false`. That is, `x` is interrupted with the internal
-exception `stringLitToCtor` if a reduction step needs the constructor of a `String` literal.
+exception `stringLitToCtor` if a reduction step needs the constructor or the fields of a `String` or
+`ByteArray` literal.
 -/
 @[inline] def withoutStringLitToCtor : n α → n α :=
   withConfig ({ · with stringLitToCtor := false })

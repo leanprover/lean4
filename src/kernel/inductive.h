@@ -45,7 +45,10 @@ inline expr to_cnstr_when_K(environment const & env, inductive_val induct_val, s
 optional<recursor_rule> get_rec_rule_for(recursor_val const & rec_val, expr const & major);
 
 expr nat_lit_to_constructor(expr const & e);
-expr string_lit_to_constructor(expr const & e);
+/* The byte array literal of the UTF-8 encoding of the string literal `e`: the reduct of `e.1`. */
+expr string_lit_bytes(expr const & e);
+/* `Array.mk [UInt8.ofNat b₁, ...]` for the byte array literal `e`: the reduct of `e.1`. */
+expr byte_array_lit_data(expr const & e);
 
 /* Auxiliary method for \c to_cnstr_when_structure, convert `e` into `mk e.1 ... e.n` */
 expr expand_eta_struct(environment const & env, inductive_val induct_val, expr const & e_type, expr const & e);
@@ -88,8 +91,6 @@ inline optional<expr> inductive_reduce_rec(environment const & env, expr const &
         major = whnf(major);
     if (is_nat_lit(major))
         major = nat_lit_to_constructor(major);
-    else if (is_string_lit(major))
-        major = whnf(string_lit_to_constructor(major));
     else
         major = to_cnstr_when_structure(env, induct_val, rec_val, major, whnf, infer_type);
     optional<recursor_rule> rule = get_rec_rule_for(rec_val, major);

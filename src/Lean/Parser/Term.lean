@@ -14,6 +14,14 @@ import Lean.DocString.Formatter
 
 public section
 
+set_option linter.coreInternal.internalModule false in
+/--
+Placeholder that lets the builtin attributes accept the syntax kind `byteStr` (of `b"…"` literals)
+while stage0 does not know it yet; see `Lean.Parser.isValidSyntaxNodeKind`. To be removed after the
+next stage0 update.
+-/
+def byteStr : Unit := ()
+
 namespace Lean
 namespace Parser
 
@@ -255,6 +263,9 @@ def optSemicolon (p : Parser) : Parser :=
   checkPrec maxPrec >> strLit
 @[builtin_term_parser] def char : Parser :=
   checkPrec maxPrec >> charLit
+/-- A byte string literal `b"..."` of type `ByteArray`. -/
+@[builtin_term_parser] def byteStr : Parser :=
+  checkPrec maxPrec >> byteStrLit
 /-- A type universe. `Type ≡ Type 0`, `Type u ≡ Sort (u + 1)`. -/
 @[builtin_term_parser] def type := leading_parser
   "Type" >> optional (checkWsBefore "" >> checkPrec leadPrec >> checkColGt >> levelParser maxPrec)

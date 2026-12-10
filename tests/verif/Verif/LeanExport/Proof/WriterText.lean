@@ -138,7 +138,7 @@ theorem flatMap_escByte_plain : ∀ {l : List UInt8}, (∀ b ∈ l, IsPlain b) �
       flatMap_escByte_plain (fun b hb => h b (List.mem_cons_of_mem _ hb))]
     rfl
 
-theorem hexValue?_hexDigit : ∀ d : UInt8, d < 16 → hexValue? (hexDigit d) = some d.toNat :=
+theorem hexValue?_hexDigit : ∀ d : UInt8, d < 16 → Json.hexValue? (hexDigit d) = some d.toNat :=
   uint8_forall (by decide +kernel)
 
 theorem isPlain_of_ge {b : UInt8} (h : 0x80 ≤ b) : IsPlain b := by
@@ -172,7 +172,7 @@ theorem strChar_esc (c : Char) : StrChar ((String.utf8EncodeChar c).flatMap escB
         have : c = '\r' := Char.toNat_inj.mp (by rw [← hx, h]; rfl)
         subst this; exact .escaped .carriageReturn
       rename_i h3 _ _
-      have h48 : hexValue? 48 = some 0 := by decide
+      have h48 : Json.hexValue? 48 = some 0 := by decide
       have := Hex4.mk h48 h48 (hexValue?_hexDigit (c.val.toUInt8 / 16) (by u8omega))
         (hexValue?_hexDigit (c.val.toUInt8 % 16) (by u8omega))
       apply StrChar.unicode

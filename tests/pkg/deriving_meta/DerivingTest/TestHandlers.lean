@@ -31,7 +31,7 @@ are nested and would fail
 -/
 
 -- can be derived even though the `ToData` instances were handwritten
-deriving instance IsSmallToData for Nat, Int, String, UInt8, UInt16, UInt32, UInt64, USize, Fin
+deriving instance IsSmallToData for Nat, Int, String, ByteArray, UInt8, UInt16, UInt32, UInt64, USize, Fin
 
 -- can't do much against this right now because `Syntax` is a nested inductive
 -- and its instance is partial

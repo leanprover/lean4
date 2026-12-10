@@ -23,7 +23,8 @@ has no meaning.
 
 **Values.**  A field that holds an index is a JSON number that is a
 natural number (`-0` is the number `0`, so it is one); a `natVal`
-literal is a string of decimal digits; booleans, strings, lists of
+literal is a string of decimal digits; a `byteArrayVal` literal is a
+string of pairs of lowercase hexadecimal digits, one pair per byte; booleans, strings, lists of
 indices and lists of objects are what they say.  `binderInfo` is one
 of four spellings and `hints` is `"abbrev"`, `"opaque"` or
 `{"regular": n}`.
@@ -51,6 +52,29 @@ def _root_.LeanExport.Spec.decimalValue? (s : String) : Option Nat :=
   if s.toList ≠ [] ∧ ∀ c ∈ s.toList, c.isDigit then
     some (s.toList.foldl (fun n c => 10 * n + (c.toNat - '0'.toNat)) 0)
   else none
+
+/-- The value of a lowercase hexadecimal digit. -/
+def _root_.LeanExport.Spec.hexDigit? (c : Char) : Option Nat :=
+  if '0' ≤ c ∧ c ≤ '9' then some (c.toNat - '0'.toNat)
+  else if 'a' ≤ c ∧ c ≤ 'f' then some (c.toNat - 'a'.toNat + 10)
+  else none
+
+/-- The bytes a list of lowercase hexadecimal digits denotes: the list
+has even length, and each pair of digits is one byte, the high digit
+first. -/
+def _root_.LeanExport.Spec.hexBytes? : List Char → Option (List UInt8)
+  | [] => some []
+  | [_] => none
+  | hi :: lo :: cs => do
+    let h ← Spec.hexDigit? hi
+    let l ← Spec.hexDigit? lo
+    let bs ← Spec.hexBytes? cs
+    return UInt8.ofNat (16 * h + l) :: bs
+
+/-- The bytes a `byteArrayVal` string denotes (`Spec.hexBytes?` of its
+characters). -/
+def _root_.LeanExport.Spec.hexValue? (s : String) : Option ByteArray :=
+  (Spec.hexBytes? s.toList).map fun bs => ⟨bs.toArray⟩
 
 /-- The binder info a `binderInfo` spelling names. -/
 def _root_.LeanExport.Spec.binderInfoOfString? : String → Option BinderInfoRec
@@ -93,6 +117,12 @@ def _root_.LeanExport.Spec.Json.natPair? (j : Json) : Option (Nat × Nat) :=
 /-- A `natVal` literal: a string of decimal digits. -/
 def _root_.LeanExport.Spec.Json.natVal? : Json → Option Nat
   | .str s => Spec.decimalValue? s
+  | _ => none
+
+/-- A `byteArrayVal` literal: a string of pairs of lowercase hexadecimal
+digits. -/
+def _root_.LeanExport.Spec.Json.byteArrayVal? : Json → Option ByteArray
+  | .str s => Spec.hexValue? s
   | _ => none
 
 def _root_.LeanExport.Spec.Json.binderInfo? : Json → Option BinderInfoRec
@@ -420,7 +450,8 @@ def exprLines (v : Json) : Option LineRec :=
   exprLine "proj" decodeProj v <|>
   exprLine "mdata" decodeMdata v <|>
   exprLine "natVal" (·.natVal?.map .natVal) v <|>
-  exprLine "strVal" (·.str?.map .strVal) v
+  exprLine "strVal" (·.str?.map .strVal) v <|>
+  exprLine "byteArrayVal" (·.byteArrayVal?.map .byteArrayVal) v
 
 /-- The declaration lines. -/
 def declLines (v : Json) : Option LineRec :=

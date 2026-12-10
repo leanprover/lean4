@@ -728,6 +728,29 @@ partial def strLitFnAux (startPos : String.Pos.Raw) (includeWhitespace := true) 
     else strLitFnAux startPos includeWhitespace c s
 
 /--
+Parses the rest of a byte string literal `b"..."` after the opening `"`. Only ASCII characters are
+allowed, and the escapes are those of string literals except for `\u`.
+-/
+partial def byteStrLitFnAux (startPos : String.Pos.Raw) : ParserFn := fun c s =>
+  let i := s.pos
+  if h : c.atEnd i then s.mkUnexpectedErrorAt "unterminated byte string literal" startPos
+  else
+    let curr := c.get' i h
+    if curr == '\"' then
+      mkNodeToken byteStrLitKind startPos true c (s.next' c i h)
+    else if curr == '\\' then
+      let s := s.next' c i h
+      let j := s.pos
+      if h : c.atEnd j then s.mkEOIError
+      else if c.get' j h == 'u' then
+        s.mkUnexpectedError "invalid escape sequence in byte string literal"
+      else
+        andthenFn quotedStringFn (byteStrLitFnAux startPos) c s
+    else if curr.toNat ≥ 128 then
+      s.mkUnexpectedError "non-ASCII character in byte string literal, use `\\x` escapes"
+    else byteStrLitFnAux startPos c (s.next' c i h)
+
+/--
 Raw strings have the syntax `r##...#"..."#...##` with zero or more `#`'s.
 If we are looking at a valid start to a raw string (`r##...#"`),
 returns true.
@@ -1037,6 +1060,8 @@ private def tokenFnAux : ParserFn := fun c s =>
     nameLitAux i c s
   else if curr == 'r' && isRawStrLitStart c (c.next i) then
     rawStrLitFnAux i c (s.next c i)
+  else if curr == 'b' && c.getNext i == '\"' then
+    byteStrLitFnAux i c (s.next c (c.next i))
   else
     let tk := c.tokens.matchPrefix c.inputString i c.endPos.byteIdx <| by
       have := c.endPos_valid
@@ -1286,6 +1311,13 @@ def charLitFn : ParserFn := expectTokenFn charLitKind "character literal"
 def charLitNoAntiquot : Parser := {
   fn   := charLitFn
   info := mkAtomicInfo "char"
+}
+
+def byteStrLitFn : ParserFn := expectTokenFn byteStrLitKind "byte string literal"
+
+def byteStrLitNoAntiquot : Parser := {
+  fn   := byteStrLitFn
+  info := mkAtomicInfo "byteStr"
 }
 
 def nameLitFn : ParserFn := expectTokenFn nameLitKind "Name literal"

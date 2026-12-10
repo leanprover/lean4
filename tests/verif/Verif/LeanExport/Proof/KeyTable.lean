@@ -48,6 +48,9 @@ theorem lit_binderInfo :
   rw [lit_eq_toByteArray]; rfl
 theorem lit_body : lit "body" = [98, 111, 100, 121] := by rw [lit_eq_toByteArray]; rfl
 theorem lit_bvar : lit "bvar" = [98, 118, 97, 114] := by rw [lit_eq_toByteArray]; rfl
+theorem lit_byteArrayVal :
+    lit "byteArrayVal" = [98, 121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108] := by
+  rw [lit_eq_toByteArray]; rfl
 theorem lit_cidx : lit "cidx" = [99, 105, 100, 120] := by rw [lit_eq_toByteArray]; rfl
 theorem lit_const : lit "const" = [99, 111, 110, 115, 116] := by rw [lit_eq_toByteArray]; rfl
 theorem lit_ctor : lit "ctor" = [99, 116, 111, 114] := by rw [lit_eq_toByteArray]; rfl
@@ -172,7 +175,7 @@ theorem keyOf_97 (k' : List UInt8) : keyOf (97 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -208,10 +211,11 @@ theorem keyOf_98 (k' : List UInt8) : keyOf (98 :: k') =
     if k' = [105, 110, 100, 101, 114, 73, 110, 102, 111] then Key.kBinderInfo
     else if k' = [111, 100, 121] then Key.kBody
     else if k' = [118, 97, 114] then Key.kBvar
+    else if k' = [121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108] then Key.kByteArrayVal
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -226,6 +230,8 @@ theorem keyOf_98 (k' : List UInt8) : keyOf (98 :: k') =
   case pos => subst h1; simp
   by_cases h2 : k' = [118, 97, 114]
   case pos => subst h2; simp
+  by_cases h3 : k' = [121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108]
+  case pos => subst h3; simp
   have b0 : (([105, 110, 100, 101, 114, 73, 110, 102, 111] : List UInt8) == k') = false := by
     simp only [beq_eq_false_iff_ne, ne_eq]
     exact Ne.symm h0
@@ -235,8 +241,11 @@ theorem keyOf_98 (k' : List UInt8) : keyOf (98 :: k') =
   have b2 : (([118, 97, 114] : List UInt8) == k') = false := by
     simp only [beq_eq_false_iff_ne, ne_eq]
     exact Ne.symm h2
-  simp only [b0, b1, b2]
-  rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2]
+  have b3 : (([121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108] : List UInt8) == k') = false := by
+    simp only [beq_eq_false_iff_ne, ne_eq]
+    exact Ne.symm h3
+  simp only [b0, b1, b2, b3]
+  rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]
 
 theorem keyOf_99 (k' : List UInt8) : keyOf (99 :: k') =
     if k' = [105, 100, 120] then Key.kCidx
@@ -246,7 +255,7 @@ theorem keyOf_99 (k' : List UInt8) : keyOf (99 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -284,7 +293,7 @@ theorem keyOf_100 (k' : List UInt8) : keyOf (100 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -311,7 +320,7 @@ theorem keyOf_101 (k' : List UInt8) : keyOf (101 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -334,7 +343,7 @@ theorem keyOf_102 (k' : List UInt8) : keyOf (102 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -364,7 +373,7 @@ theorem keyOf_104 (k' : List UInt8) : keyOf (104 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -412,7 +421,7 @@ theorem keyOf_105 (k' : List UInt8) : keyOf (105 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -491,7 +500,7 @@ theorem keyOf_107 (k' : List UInt8) : keyOf (107 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -521,7 +530,7 @@ theorem keyOf_108 (k' : List UInt8) : keyOf (108 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -555,7 +564,7 @@ theorem keyOf_109 (k' : List UInt8) : keyOf (109 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -597,7 +606,7 @@ theorem keyOf_110 (k' : List UInt8) : keyOf (110 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -670,7 +679,7 @@ theorem keyOf_111 (k' : List UInt8) : keyOf (111 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -694,7 +703,7 @@ theorem keyOf_112 (k' : List UInt8) : keyOf (112 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -726,7 +735,7 @@ theorem keyOf_113 (k' : List UInt8) : keyOf (113 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -751,7 +760,7 @@ theorem keyOf_114 (k' : List UInt8) : keyOf (114 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -793,7 +802,7 @@ theorem keyOf_115 (k' : List UInt8) : keyOf (115 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -843,7 +852,7 @@ theorem keyOf_116 (k' : List UInt8) : keyOf (116 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -880,7 +889,7 @@ theorem keyOf_117 (k' : List UInt8) : keyOf (117 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -902,7 +911,7 @@ theorem keyOf_118 (k' : List UInt8) : keyOf (118 :: k') =
     else Key.kUnknown := by
   unfold keyOf keyTable
   simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body,
-    lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
+    lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints,
     lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec,
     lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata,
     lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields,
@@ -1299,7 +1308,11 @@ theorem keyAt_eq {b : ByteArray} {i kl : USize} {k r : List UInt8}
           intro hx
           rw [hx] at hL0
           simp at hL0
-        simp only [ite_eq_right n0, ite_eq_right e0, ite_eq_right e1]
+        have n3 : ¬ k' = [121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108] := by
+          intro hx
+          rw [hx] at hL0
+          simp at hL0
+        simp only [ite_eq_right n0, ite_eq_right e0, ite_eq_right e1, ite_eq_right n3]
       rw [ite_eq_right (kl_beq_ne (by rw [hkl, usz4]; omega))]
       by_cases hL1 : k'.length = 9
       case pos =>
@@ -1315,8 +1328,32 @@ theorem keyAt_eq {b : ByteArray} {i kl : USize} {k r : List UInt8}
           intro hx
           rw [hx] at hL1
           simp at hL1
-        simp only [ite_eq_right e0, ite_eq_right n1, ite_eq_right n2]
+        have n3 : ¬ k' = [121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108] := by
+          intro hx
+          rw [hx] at hL1
+          simp at hL1
+        simp only [ite_eq_right e0, ite_eq_right n1, ite_eq_right n2, ite_eq_right n3]
       rw [ite_eq_right (kl_beq_ne (by rw [hkl, usz10]; omega))]
+      by_cases hL2 : k'.length = 11
+      case pos =>
+        rw [ite_eq_left (kl_beq (by rw [hkl, hL2, usz12]))]
+        simp only [lit11_key b (i + 1 + 1) 121 116 101 65 114 114 97 121 86 97 108 k' r hT2 (by simp [hL2])]
+        by_cases e0 : k' = [121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108]
+        case pos => subst e0; simp
+        have n0 : ¬ k' = [105, 110, 100, 101, 114, 73, 110, 102, 111] := by
+          intro hx
+          rw [hx] at hL2
+          simp at hL2
+        have n1 : ¬ k' = [111, 100, 121] := by
+          intro hx
+          rw [hx] at hL2
+          simp at hL2
+        have n2 : ¬ k' = [118, 97, 114] := by
+          intro hx
+          rw [hx] at hL2
+          simp at hL2
+        simp only [ite_eq_right n0, ite_eq_right n1, ite_eq_right n2, ite_eq_right e0]
+      rw [ite_eq_right (kl_beq_ne (by rw [hkl, usz12]; omega))]
       have m0 : ¬ k' = [105, 110, 100, 101, 114, 73, 110, 102, 111] := by
         intro hx
         exact hL1 (by simp [hx])
@@ -1326,7 +1363,10 @@ theorem keyAt_eq {b : ByteArray} {i kl : USize} {k r : List UInt8}
       have m2 : ¬ k' = [118, 97, 114] := by
         intro hx
         exact hL0 (by simp [hx])
-      simp only [ite_eq_right m0, ite_eq_right m1, ite_eq_right m2]
+      have m3 : ¬ k' = [121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108] := by
+        intro hx
+        exact hL2 (by simp [hx])
+      simp only [ite_eq_right m0, ite_eq_right m1, ite_eq_right m2, ite_eq_right m3]
     · -- 'c'
       rw [keyOf_99]
       by_cases hL0 : k'.length = 4
@@ -2946,7 +2986,7 @@ theorem keyAt_eq {b : ByteArray} {i kl : USize} {k r : List UInt8}
       have hu : keyOf (c :: k') = Key.kUnknown := by
         unfold keyOf keyTable
         simp only [List.find?_cons, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo,
-          lit_body, lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn,
+          lit_body, lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn,
           lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints, lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct,
           lit_inductive, lit_isImpredicative, lit_isK, lit_isRec, lit_isUnsafe, lit_k, lit_kind, lit_lam,
           lit_letE, lit_levelParams, lit_max, lit_mdata, lit_meta, lit_name, lit_natVal, lit_nfields,
@@ -2973,7 +3013,7 @@ theorem lit_inj {s t : String} (h : lit s = lit t) : s = t := by
 
 theorem keyTable_noesc : ∀ e ∈ keyTable, ∀ x ∈ lit e.1, x ≠ 92 := by
   simp only [keyTable, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-    and_true, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body, lit_bvar, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints, lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec, lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata, lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields, lit_numIndices, lit_numMinors, lit_numMotives, lit_numNested, lit_numParams, lit_opaque, lit_param, lit_pre, lit_proj, lit_quot, lit_recs, lit_regular, lit_rhs, lit_rules, lit_safety, lit_sort, lit_str, lit_strVal, lit_struct, lit_succ, lit_thm, lit_type, lit_typeName, lit_types, lit_us, lit_value]
+    and_true, lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body, lit_bvar, lit_byteArrayVal, lit_cidx, lit_const, lit_ctor, lit_ctors, lit_data, lit_def, lit_expr, lit_fn, lit_forallE, lit_hasEta, lit_hasLargeElim, lit_hasProjections, lit_hints, lit_i, lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative, lit_isK, lit_isRec, lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams, lit_max, lit_mdata, lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num, lit_numFields, lit_numIndices, lit_numMinors, lit_numMotives, lit_numNested, lit_numParams, lit_opaque, lit_param, lit_pre, lit_proj, lit_quot, lit_recs, lit_regular, lit_rhs, lit_rules, lit_safety, lit_sort, lit_str, lit_strVal, lit_struct, lit_succ, lit_thm, lit_type, lit_typeName, lit_types, lit_us, lit_value]
   simp
 
 /-- **The table lookup on a key's bytes is `Key.ofString` of its text**,

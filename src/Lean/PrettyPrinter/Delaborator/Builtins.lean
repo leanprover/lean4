@@ -1113,6 +1113,7 @@ def delabLit : Delab := do
     else
       return quote n
   | Literal.strVal s => return quote s
+  | Literal.byteArrayVal b => return quote b
 
 /--
 Core function that delaborates a natural number (an `OfNat.ofNat` literal).

@@ -570,7 +570,7 @@ def Folder.toNat (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) 
   match lit with
   | .uint8 v | .uint16 v | .uint32 v | .uint64 v => return some (.lit (.nat v.toNat))
   | .usize v => if v.toUInt32.toUInt64 == v then return some (.lit (.nat v.toNat)) else return none
-  | .nat _ | .str _ => return none
+  | .nat _ | .str _ | .byteArray _ => return none
 
 def Folder.getObjTagNat (args : Array (Arg .pure)) : FolderM (Option (LetValue .pure)) := do
   let #[_, .fvar fvarId] := args | return none

@@ -1572,6 +1572,157 @@ theorem scanQuotedNat_agrees (b : ByteArray) (v : USize) :
     simp only [hb34, ↓reduceIte, Option.bind_none]
     trivial
 
+/-! ## Byte array literals -/
+
+/-- `Spec.hexBytes?` on bytes, with the scanner's digit reader. -/
+def hexBytesB : List UInt8 → Option (List UInt8)
+  | [] => some []
+  | [_] => none
+  | hi :: lo :: cs => do
+    let h ← hexDigitValue? hi
+    let l ← hexDigitValue? lo
+    let bs ← hexBytesB cs
+    return UInt8.ofNat (16 * h + l) :: bs
+
+theorem hexBytesB_head_none {x : UInt8} (hx : hexDigitValue? x = none) (t : List UInt8) :
+    hexBytesB (x :: t) = none := by
+  cases t <;> simp [hexBytesB, hx]
+
+theorem hexBytesB_second_none (x : UInt8) {y : UInt8} (hy : hexDigitValue? y = none)
+    (t : List UInt8) : hexBytesB (x :: y :: t) = none := by
+  simp only [hexBytesB, hy]; cases hexDigitValue? x <;> rfl
+
+theorem digit_high {x : UInt8} (h : 0x80 ≤ x) : hexDigitValue? x = none := by
+  rw [UInt8.le_iff_toNat_le] at h
+  unfold hexDigitValue?
+  simp [UInt8.le_iff_toNat_le] at h ⊢
+  have h1 : ¬ (48 ≤ x.toNat ∧ x.toNat ≤ 57) := by omega
+  have h2 : ¬ (97 ≤ x.toNat ∧ x.toNat ≤ 102) := by omega
+  simp only [h1, h2, ite_false]
+
+theorem hexDigit_high {c : Char} (h : 0x80 ≤ c.toNat) : Spec.hexDigit? c = none := by
+  have h' : 0x80 ≤ c.val.toNat := h
+  unfold Spec.hexDigit?
+  simp only [Char.le_def, UInt32.le_iff_toNat_le]
+  simp at h' ⊢
+  have h1 : ¬ (48 ≤ c.toNat ∧ c.toNat ≤ 57) := by omega
+  have h2 : ¬ (97 ≤ c.toNat ∧ c.toNat ≤ 102) := by omega
+  simp only [h1, h2, ite_false]
+
+theorem digit_ascii {c : Char} (h : c.toNat < 0x80) :
+    hexDigitValue? c.val.toUInt8 = Spec.hexDigit? c := by
+  have h' : c.val.toNat < 0x80 := h
+  show _ = Spec.hexDigit? c
+  unfold hexDigitValue? Spec.hexDigit?
+  simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt8.le_iff_toNat_le]
+  have e : c.val.toUInt8.toNat = c.toNat := by
+    show c.val.toNat % 2 ^ 8 = c.val.toNat; omega
+  simp only [Char.toUInt8_val] at e
+  simp at h' ⊢
+  simp only [e, decide_eq_true_eq]
+  by_cases h1 : 48 ≤ c.toNat ∧ c.toNat ≤ 57
+  · have hs : (c.toUInt8 - 48).toNat = c.toNat - 48 := by
+      rw [UInt8.toNat_sub_of_le _ _ (by rw [UInt8.le_iff_toNat_le, e]; simp; omega), e]; rfl
+    simp only [h1, and_self, ite_true, hs]
+  · simp only [h1, ite_false]
+    by_cases h2 : 97 ≤ c.toNat ∧ c.toNat ≤ 102
+    · have hs : (c.toUInt8 - 87).toNat = c.toNat - 97 + 10 := by
+        rw [UInt8.toNat_sub_of_le _ _ (by rw [UInt8.le_iff_toNat_le, e]; simp; omega), e]
+        simp; omega
+      simp only [h2, and_self, ite_true, hs]
+    · simp only [h2, ite_false]
+
+/-- The first byte of a character outside ASCII is no digit. -/
+theorem utf8EncodeChar_high {c : Char} (h : 0x80 ≤ c.toNat) :
+    ∃ x t, String.utf8EncodeChar c = x :: t ∧ hexDigitValue? x = none := by
+  rcases Json.utf8EncodeChar_bytes c with ⟨h', _⟩ | ⟨_, hb⟩
+  · omega
+  · cases he : String.utf8EncodeChar c with
+    | nil => exact absurd he String.utf8EncodeChar_ne_nil
+    | cons x t => exact ⟨x, t, rfl, digit_high (hb x (by rw [he]; exact List.mem_cons_self))⟩
+
+theorem hexBytesB_flatMap : ∀ cs : List Char,
+    hexBytesB (cs.flatMap String.utf8EncodeChar) = Spec.hexBytes? cs
+  | [] => rfl
+  | [c] => by
+    rcases Json.utf8EncodeChar_bytes c with ⟨_, he⟩ | ⟨hc, _⟩
+    · simp [he, hexBytesB, Spec.hexBytes?]
+    · obtain ⟨x, t, he, hx⟩ := utf8EncodeChar_high hc
+      simp [he, hexBytesB_head_none hx, Spec.hexBytes?]
+  | hi :: lo :: cs => by
+    rcases Json.utf8EncodeChar_bytes hi with ⟨hhi, ehi⟩ | ⟨hhi, _⟩
+    · rcases Json.utf8EncodeChar_bytes lo with ⟨hlo, elo⟩ | ⟨hlo, _⟩
+      · simp only [List.flatMap_cons, ehi, elo, List.cons_append, List.nil_append, hexBytesB,
+          Spec.hexBytes?, digit_ascii hhi, digit_ascii hlo, hexBytesB_flatMap cs]
+      · obtain ⟨x, t, he, hx⟩ := utf8EncodeChar_high hlo
+        simp only [List.flatMap_cons, ehi, he, List.cons_append, List.nil_append,
+          hexBytesB_second_none _ hx, Spec.hexBytes?, hexDigit_high hlo]
+        cases Spec.hexDigit? hi <;> rfl
+    · obtain ⟨x, t, he, hx⟩ := utf8EncodeChar_high hhi
+      simp only [List.flatMap_cons, he, List.cons_append, hexBytesB_head_none hx, Spec.hexBytes?,
+        hexDigit_high hhi]
+      rfl
+
+theorem byteArray_drop_cons (cs : ByteArray) {i : Nat} (h : i < cs.size) :
+    cs.data.toList.drop i = cs[i] :: cs.data.toList.drop (i + 1) := by
+  rw [List.drop_eq_getElem_cons (by simpa using h)]
+  rfl
+
+/-- The scanner's digit-pair loop is `hexBytesB` on the bytes from `i` on. -/
+theorem hexPairs_eq (cs : ByteArray) (i : Nat) (r : ByteArray) :
+    hexPairs? cs i r =
+      (hexBytesB (cs.data.toList.drop i)).map fun l => ⟨r.data ++ l.toArray⟩ := by
+  fun_induction hexPairs? cs i r
+  case case1 i r h hi lo elo ehi ih =>
+    rw [ih, byteArray_drop_cons cs (i := i) (by omega), byteArray_drop_cons cs (i := i + 1) h]
+    simp only [hexBytesB, ehi, elo]
+    cases hexBytesB (List.drop (i + 1 + 1) cs.data.toList) <;> simp [ByteArray.push]
+  case case2 i r h hne =>
+    rw [byteArray_drop_cons cs (i := i) (by omega), byteArray_drop_cons cs (i := i + 1) h]
+    cases ha : hexDigitValue? cs[i] with
+    | none => rw [hexBytesB_head_none ha]; rfl
+    | some hi =>
+      cases hb : hexDigitValue? cs[i + 1] with
+      | none => rw [hexBytesB_second_none _ hb]; rfl
+      | some lo => exact (hne hi lo ha hb).elim
+  case case3 i r h hi =>
+    rw [byteArray_drop_cons cs hi, List.drop_eq_nil_of_le (by simp; omega)]
+    rfl
+  case case4 i r h hi =>
+    rw [List.drop_eq_nil_of_le (by simp; omega)]
+    simp [hexBytesB]
+
+/-- **The scanner's `hexValue?` is the specification's.** -/
+theorem hexValue_spec (s : String) : Spec.hexValue? s = hexValue? s := by
+  have key : s.toUTF8.data.toList = s.toList.flatMap String.utf8EncodeChar := by
+    rw [String.toUTF8_eq_toByteArray, ← String.utf8Encode_toList, List.utf8Encode]
+  simp only [Spec.hexValue?, hexValue?, hexPairs_eq, List.drop_zero, key, hexBytesB_flatMap]
+  cases Spec.hexBytes? s.toList <;> simp [ByteArray.emptyWithCapacity] <;> rfl
+
+theorem byteArrayVal_ofStr : ∀ j : Json, (∀ s, j ≠ .str s) → Json.byteArrayVal? j = none := by
+  intro j hj; cases j <;> first | rfl | exact absurd rfl (hj _)
+
+theorem scanQuotedHex_agrees (b : ByteArray) (v : USize) :
+    Agrees b v (scanQuotedHex b v) (valueSpec Json.byteArrayVal? (lineRest b v)) := by
+  rw [valueSpec_ofStr Json.byteArrayVal? byteArrayVal_ofStr]
+  have hS := scanString_agrees b v
+  unfold scanQuotedHex
+  revert hS
+  cases scanString b v with
+  | err e => intro hS; rw [hS.err_none]; trivial
+  | ok s e =>
+    intro hS
+    cases hsp : strSpec (lineRest b v) with
+    | none => rw [hsp] at hS; exact absurd hS id
+    | some p =>
+      obtain ⟨y, r⟩ := p
+      rw [hsp] at hS
+      obtain ⟨rfl, hr, rfl⟩ := hS
+      simp only [Option.bind_some, Json.byteArrayVal?, hexValue_spec]
+      cases hexValue? s with
+      | none => trivial
+      | some n => exact ⟨rfl, hr, rfl⟩
+
 /-! ## Binder infos -/
 
 theorem strBody_plain (r : List UInt8) :

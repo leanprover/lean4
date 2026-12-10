@@ -131,6 +131,7 @@ def exprOf : ExprRec → M Expr
   | .proj t i s => return .proj (← getName t) i (← getExpr s)
   | .natVal n => return .lit (.natVal n)
   | .strVal s => return .lit (.strVal s)
+  | .byteArrayVal b => return .lit (.byteArrayVal b)
   -- The export format does not carry the metadata's values in a form that can be read back.
   | .mdata e => return .mdata {} (← getExpr e)
 

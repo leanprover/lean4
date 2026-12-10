@@ -3640,6 +3640,23 @@ def ByteArray.size : (@& ByteArray) → Nat
   | ⟨bs⟩ => bs.size
 
 /--
+Returns the byte at index `i` as a natural number, or `0` if `i` is out of bounds (panicking at
+runtime, like `ByteArray.get!`).
+
+The kernel evaluates this function natively on byte array literals, which is why it returns a `Nat`
+rather than a `UInt8`.
+-/
+@[extern "lean_byte_array_get_as_nat", tagged_return, implicit_reducible]
+def ByteArray.getAsNat! (a : @& ByteArray) (i : @& Nat) : Nat :=
+  go a.data.toList i
+where
+  /-- Implementation of `ByteArray.getAsNat!`, by structural recursion on the list of bytes. -/
+  @[implicit_reducible] go : List UInt8 → Nat → Nat
+  | List.nil,       _          => 0
+  | List.cons b _,  Nat.zero   => b.toBitVec.toNat
+  | List.cons _ bs, Nat.succ i => go bs i
+
+/--
 Returns the sequence of bytes in a character's UTF-8 encoding.
 -/
 @[implicit_reducible]

@@ -180,11 +180,6 @@ def Char.mangle (c : Char) : String :=
 theorem Char.mangle_u : Char.mangle '_' = .singleton '_' ++ .singleton '_' := rfl
 
 @[simp]
-theorem String.length_ofList' {s : List Char} :
-    (no_index (String.ofList s)).length = s.length := by
-  simp
-
-@[simp]
 theorem Char.length_mangle_pos (c : Char) : 0 < c.mangle.length := by
   fun_cases Char.mangle <;> simp +arith [pushHex_eq_encodeHex]
 
@@ -315,11 +310,6 @@ theorem String.append_eq_pushn_empty_iff :
 theorem String.toList_pushn (s : String) (c : Char) (n : Nat) :
     (s.pushn c n).toList = s.toList ++ List.replicate n c := by
   induction n <;> simp_all [String.pushn_succ, List.replicate_succ']
-
-@[simp]
-theorem String.ofList_eq_pushn_empty_iff (s : List Char) (c : Char) :
-    no_index (String.ofList s) = pushn "" c n ↔ s = List.replicate n c := by
-  simp [← toList_inj]
 
 theorem String.push_eq_pushn_iff {s : String} :
     s.push c = pushn "" c' n ↔ c = c' ∧ ∃ i, i + 1 = n ∧ s = pushn "" c' i := by
@@ -655,11 +645,11 @@ theorem of_mangle_eq_pushn {part : String}
         simp [String.pushn_empty_succ, *, Nat.dvd_add_right]
       apply of_mangle_eq_pushn hs
     · rw [pushHex_eq_encodeHex (by decide)]
-      simp [String.append_eq_pushn_empty_iff, List.eq_replicate_iff]
+      simp [List.eq_replicate_iff, ← String.toList_inj]
     · rw [pushHex_eq_encodeHex (by decide)]
-      simp [String.append_eq_pushn_empty_iff, List.eq_replicate_iff]
+      simp [List.eq_replicate_iff, ← String.toList_inj]
     · rw [pushHex_eq_encodeHex (by decide)]
-      simp [String.append_eq_pushn_empty_iff, List.eq_replicate_iff]
+      simp [List.eq_replicate_iff, ← String.toList_inj]
 termination_by part.length
 
 theorem checkDisambiguation_singleton_append {s t₁ t₂ : String} {p : s.Pos}
@@ -815,7 +805,7 @@ theorem of_mangle_append_mangleSuffix_eq_pushn {b : Bool} {nm : Name}
         rw [String.pushn_empty_succ] at hp
         rw [checkDisambiguation_singleton_append hp, ih _ _ _ hp.next]
   · intro h
-    simp only [String.append_eq_pushn_empty_iff, String.ofList_eq_pushn_empty_iff] at h
+    simp only [String.append_eq_pushn_empty_iff] at h
     exfalso
     obtain ⟨-, -, rfl, -, -, -, rfl, ⟨-, -, rfl, ⟨-, l, rfl, -, h''⟩, -⟩, -⟩ := h
     exact Nat.repr_ne_pushn h''

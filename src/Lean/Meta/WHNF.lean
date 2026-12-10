@@ -1215,7 +1215,7 @@ private def useWHNFCache (e : Expr) : MetaM Bool := do
   if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
     return false
   else if e.hasFVar && (← getConfig).zetaDelta then
-    return !(← getLCtx).any fun decl => decl.value?.any Expr.hasExprMVar
+    return !(← getLCtx).hasMVarLetValue
   else
     return true
 

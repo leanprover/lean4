@@ -44,7 +44,7 @@ let f := fun x =>
     (@OfNat.ofNat Nat (nat_lit 1)
       (instOfNatNat (nat_lit 1)))) : optParam Nat (@OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10)))
 fun x =>
-  x : optParam Nat (@OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10))) →
+  x : (x : Nat := @OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10))) →
   optParam Nat (@OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10)))
 have x := @OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10));
 @HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat) x (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))) : Nat

@@ -49,10 +49,6 @@ inductive ReducibilityHints where
   | regular : UInt32 → ReducibilityHints
   deriving Inhabited, BEq
 
-@[export lean_mk_reducibility_hints_regular]
-def mkReducibilityHintsRegularEx (h : UInt32) : ReducibilityHints :=
-  ReducibilityHints.regular h
-
 @[export lean_reducibility_hints_get_height]
 def ReducibilityHints.getHeightEx (h : ReducibilityHints) : UInt32 :=
   match h with
@@ -104,10 +100,7 @@ structure AxiomVal extends ConstantVal where
 
 @[export lean_mk_axiom_val]
 def mkAxiomValEx (name : Name) (levelParams : List Name) (type : Expr) (isUnsafe : Bool) : AxiomVal := {
-  name := name,
-  levelParams := levelParams,
-  type := type,
-  isUnsafe := isUnsafe
+  name, levelParams, type, isUnsafe
 }
 
 @[export lean_axiom_val_is_unsafe] def AxiomVal.isUnsafeEx (v : AxiomVal) : Bool :=
@@ -147,11 +140,6 @@ structure TheoremVal extends ConstantVal where
   all : List Name := [name]
   deriving Inhabited, BEq
 
-@[export lean_mk_theorem_val]
-def mkTheoremValEx (name : Name) (levelParams : List Name) (type : Expr) (value : Expr) (all : List Name) : TheoremVal := {
-  name, levelParams, type, value, all
-}
-
 /-- Value for an opaque constant declaration `opaque x : t := e` -/
 structure OpaqueVal extends ConstantVal where
   value : Expr
@@ -161,11 +149,6 @@ structure OpaqueVal extends ConstantVal where
     See comment at `DefinitionVal.all`. -/
   all : List Name := [name]
   deriving Inhabited, BEq
-
-@[export lean_mk_opaque_val]
-def mkOpaqueValEx (name : Name) (levelParams : List Name) (type : Expr) (value : Expr) (isUnsafe : Bool) (all : List Name) : OpaqueVal := {
-  name, levelParams, type, value, isUnsafe, all
-}
 
 @[export lean_opaque_val_is_unsafe] def OpaqueVal.isUnsafeEx (v : OpaqueVal) : Bool :=
   v.isUnsafe
@@ -179,7 +162,23 @@ structure InductiveType where
   name : Name
   type : Expr
   ctors : List Constructor
+  isImpredicative : Bool
+  isK : Bool
+  hasProjections : Bool
+  hasEta : Bool
+  hasLargeElim : Bool
   deriving Inhabited, BEq
+
+@[export lean_mk_inductive_type]
+def mkInductiveTypeEx (name : Name) (type : Expr) (ctors : List Constructor)
+    (isImpredicative isK hasProjections hasEta hasLargeElim : Bool) : InductiveType :=
+  { name, type, ctors, isImpredicative, isK, hasProjections, hasEta, hasLargeElim }
+
+@[export lean_inductive_type_is_impredicative] def InductiveType.isImpredicativeEx (v : InductiveType) : Bool := v.isImpredicative
+@[export lean_inductive_type_is_k] def InductiveType.isKEx (v : InductiveType) : Bool := v.isK
+@[export lean_inductive_type_has_projections] def InductiveType.hasProjectionsEx (v : InductiveType) : Bool := v.hasProjections
+@[export lean_inductive_type_has_eta] def InductiveType.hasEtaEx (v : InductiveType) : Bool := v.hasEta
+@[export lean_inductive_type_has_large_elim] def InductiveType.hasLargeElimEx (v : InductiveType) : Bool := v.hasLargeElim
 
 /-- Declaration object that can be sent to the kernel. -/
 inductive Declaration where
@@ -284,42 +283,41 @@ structure InductiveVal extends ConstantVal where
   isRec : Bool
   /-- Whether the definition is flagged as unsafe. -/
   isUnsafe : Bool
-  /-- An inductive type is called reflexive if it has at least one constructor that takes as an argument a function returning the
-  same type we are defining.
-  Consider the type:
-  ```
-  inductive WideTree where
-  | branch: (Nat -> WideTree) -> WideTree
-  | leaf: WideTree
-  ```
-  this is reflexive due to the presence of the `branch : (Nat -> WideTree) -> WideTree` constructor.
+  isImpredicative : Bool
+  isK : Bool
+  hasProjections : Bool
+  hasEta : Bool
+  hasLargeElim : Bool
 
-  See also: 'Inductive Definitions in the system Coq Rules and Properties' by Christine Paulin-Mohring
-  Section 2.2, Definition 3
-  -/
-  isReflexive : Bool
-
-  deriving Inhabited
+  deriving Inhabited, BEq
 
 @[export lean_mk_inductive_val]
 def mkInductiveValEx (name : Name) (levelParams : List Name) (type : Expr) (numParams numIndices : Nat)
-    (all ctors : List Name) (numNested : Nat) (isRec isUnsafe isReflexive : Bool) : InductiveVal := {
-  name := name
-  levelParams := levelParams
-  type := type
-  numParams := numParams
-  numIndices := numIndices
-  all := all
-  ctors := ctors
-  numNested := numNested
-  isRec := isRec
-  isUnsafe := isUnsafe
-  isReflexive := isReflexive
+    (all ctors : List Name) (numNested : Nat) (isRec isUnsafe isImpredicative isK hasProjections hasEta hasLargeElim : Bool) : InductiveVal := {
+  name
+  levelParams
+  type
+  numParams
+  numIndices
+  all
+  ctors
+  numNested
+  isRec
+  isUnsafe
+  isImpredicative
+  isK
+  hasProjections
+  hasEta
+  hasLargeElim
 }
 
 @[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : InductiveVal) : Bool := v.isRec
 @[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : InductiveVal) : Bool := v.isUnsafe
-@[export lean_inductive_val_is_reflexive] def InductiveVal.isReflexiveEx (v : InductiveVal) : Bool := v.isReflexive
+@[export lean_inductive_val_is_impredicative] def InductiveVal.isImpredicativeEx (v : InductiveVal) : Bool := v.isImpredicative
+@[export lean_inductive_val_is_k] def InductiveVal.isKEx (v : InductiveVal) : Bool := v.isK
+@[export lean_inductive_val_has_projections] def InductiveVal.hasProjectionsEx (v : InductiveVal) : Bool := v.hasProjections
+@[export lean_inductive_val_has_eta] def InductiveVal.hasEtaEx (v : InductiveVal) : Bool := v.hasEta
+@[export lean_inductive_val_has_large_elim] def InductiveVal.hasLargeElimEx (v : InductiveVal) : Bool := v.hasLargeElim
 
 def InductiveVal.numCtors (v : InductiveVal) : Nat := v.ctors.length
 def InductiveVal.isNested (v : InductiveVal) : Bool := v.numNested > 0
@@ -413,18 +411,16 @@ inductive QuotKind where
   | ctor  -- `Quot.mk`
   | lift  -- `Quot.lift`
   | ind   -- `Quot.ind`
-  deriving Inhabited
+  deriving Inhabited, BEq
 
 structure QuotVal extends ConstantVal where
   kind : QuotKind
-  deriving Inhabited
+  deriving Inhabited, BEq
 
 @[export lean_mk_quot_val]
 def mkQuotValEx (name : Name) (levelParams : List Name) (type : Expr) (kind : QuotKind) : QuotVal := {
   name := name, levelParams := levelParams, type := type, kind := kind
 }
-
-@[export lean_quot_val_kind] def QuotVal.kindEx (v : QuotVal) : QuotKind := v.kind
 
 /-- Information associated with constant declarations. -/
 inductive ConstantInfo where
@@ -436,7 +432,7 @@ inductive ConstantInfo where
   | inductInfo   (val : InductiveVal)
   | ctorInfo     (val : ConstructorVal)
   | recInfo      (val : RecursorVal)
-  deriving Inhabited
+  deriving Inhabited, BEq
 
 namespace ConstantInfo
 

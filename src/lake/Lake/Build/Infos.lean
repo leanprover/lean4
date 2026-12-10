@@ -120,6 +120,9 @@ builtin_facet deps : Package => Array Package
 /-- The package's complete array of transitive dependencies. -/
 builtin_facet transDeps : Package => Array Package
 
+/-- The Lean modules of the package's default targets. -/
+builtin_facet defaultModules : Package => Array Module
+
 /-!
 ### Facet Build Info Helper Constructors
 
@@ -178,8 +181,14 @@ namespace Module
 @[inherit_doc importInfoFacet] public abbrev importInfo (self : Module) :=
   self.facetCore importInfoFacet
 
+@[inherit_doc elabImportInfoFacet] public abbrev elabImportInfo (self : Module) :=
+  self.facetCore elabImportInfoFacet
+
 @[inherit_doc exportInfoFacet] public abbrev exportInfo (self : Module) :=
   self.facetCore exportInfoFacet
+
+@[inherit_doc metaExportInfoFacet] public abbrev metaExportInfo (self : Module) :=
+  self.facetCore metaExportInfoFacet
 
 @[inherit_doc importArtsFacet] public abbrev importArts (self : Module) :=
   self.facetCore importArtsFacet
@@ -187,7 +196,14 @@ namespace Module
 @[inherit_doc importAllArtsFacet] public abbrev importAllArts (self : Module) :=
   self.facetCore importAllArtsFacet
 
-@[inherit_doc leanArtsFacet] public abbrev leanArts (self : Module) :=
+@[inherit_doc elabArtsFacet] public abbrev elabArts (self : Module) :=
+  self.facetCore elabArtsFacet
+
+@[inherit_doc irArtsFacet] public abbrev irArts (self : Module) :=
+  self.facetCore irArtsFacet
+
+@[inherit_doc leanArtsFacet, deprecated "Use `elabArts` or `irArts` instead." (since := "2026-09-05")]
+public abbrev leanArts (self : Module) :=
   self.facetCore leanArtsFacet
 
 @[inherit_doc oleanFacet] public abbrev olean (self : Module) :=
@@ -276,6 +292,14 @@ public abbrev buildCache (self : Package) : BuildInfo :=
 public abbrev optBuildCache (self : Package) : BuildInfo :=
   self.facetCore optBuildCacheFacet
 
+@[inherit_doc artifactCacheFacet]
+public abbrev artifactCache (self : Package) : BuildInfo :=
+  self.facetCore artifactCacheFacet
+
+@[inherit_doc optArtifactCacheFacet]
+public abbrev optArtifactCache (self : Package) : BuildInfo :=
+  self.facetCore optArtifactCacheFacet
+
 @[inherit_doc reservoirBarrelFacet]
 public abbrev reservoirBarrel (self : Package) : BuildInfo :=
   self.facetCore reservoirBarrelFacet
@@ -299,6 +323,10 @@ public abbrev extraDep (self : Package) : BuildInfo :=
 @[inherit_doc depsFacet]
 public abbrev deps (self : Package) : BuildInfo :=
   self.facetCore depsFacet
+
+@[inherit_doc defaultModulesFacet]
+public abbrev defaultModules (self : Package) : BuildInfo :=
+  self.facetCore defaultModulesFacet
 
 @[inherit_doc transDepsFacet]
 public abbrev transDeps (self : Package) : BuildInfo :=
@@ -329,7 +357,15 @@ public abbrev default (self : LeanLib) : BuildInfo :=
 public abbrev modules (self : LeanLib) : BuildInfo :=
   self.facetCore modulesFacet
 
-@[inherit_doc leanArtsFacet]
+@[inherit_doc elabArtsFacet]
+public abbrev elabArts (self : LeanLib) : BuildInfo :=
+  self.facetCore elabArtsFacet
+
+@[inherit_doc irArtsFacet]
+public abbrev irArts (self : LeanLib) : BuildInfo :=
+  self.facetCore irArtsFacet
+
+@[inherit_doc leanArtsFacet, deprecated "Use `elabArts` or `irArts` instead." (since := "2026-09-05")]
 public abbrev leanArts (self : LeanLib) : BuildInfo :=
   self.facetCore leanArtsFacet
 

@@ -63,7 +63,7 @@ def notFollowedByRedefinedTermToken :=
   -- an "open" command follows the `do`-block.
   -- If we don't add `do`, then users would have to indent `do` blocks or use `{ ... }`.
   notFollowedBy ("set_option" <|> "open" <|> "if" <|> "match" <|> "match_expr" <|> "let" <|> "let_expr" <|> "have" <|>
-      "do" <|> "dbg_trace" <|> "idbg" <|> "assert!" <|> "debug_assert!" <|> "for" <|> "unless" <|> "return" <|> symbol "try")
+      "do" <|> "dbg_trace" <|> "assert!" <|> "debug_assert!" <|> "for" <|> "unless" <|> "return" <|> symbol "try")
     "token at 'do' element"
 
 namespace InternalSyntax
@@ -108,6 +108,13 @@ Motivations:
 -/
 def letIdDeclNoBinders := leading_parser
   atomic (node ``letId ident >> pushNone >> optType >> " := ") >> termParser
+
+/-- `erased x := e` declares a verification-only variable; `mut` allows reassignment. -/
+@[builtin_doElem_parser default+10] def doErased := leading_parser
+  nonReservedSymbol "erased " (includeIdent := true) >> optional "mut " >> letIdDeclNoBinders
+/-- `erased x ← act` runs `act` and hides its result in a verification-only variable. -/
+@[builtin_doElem_parser default+10] def doErasedArrow := leading_parser
+  nonReservedSymbol "erased " (includeIdent := true) >> optional "mut " >> doIdDecl
 
 @[builtin_doElem_parser] def doReassign      := leading_parser
   notFollowedByRedefinedTermToken >> (letIdDeclNoBinders <|> letPatDecl)
@@ -175,7 +182,29 @@ def doIfCond    :=
 @[builtin_doElem_parser] def doUnless := leading_parser
   "unless " >> withForbidden "do" termParser >> " do " >> doSeq
 def doForDecl := leading_parser
-  optional (atomic (ident >> " : ")) >> termParser >> " in " >> withForbidden "do" termParser
+  optional (atomic (ident >> " : ")) >> termParser >> " in " >>
+    withForbiddens #["do", "invariant", "decreasing"] termParser
+/--
+The optional `invariant` clause of a loop, written like a `fun`: the invariant annotates the loop so
+`vcgen` reads it from the program, and mutable variables are referenced by name.
+
+On a `for` loop the clause is `invariant pref suff a b c => e`, with `pref` bound to the elements
+consumed so far and `suff` to the elements remaining. On a `repeat` or `while` loop it is
+`invariant exit a b c => e`, with `exit` bound to whether the loop has left. Any further binders,
+here `a b c`, bind the arguments of the assertion itself, such as the state of a state monad.
+-/
+def doLoopInvariant := leading_parser
+  ppIndent (ppLine >> nonReservedSymbol "invariant" >>
+    withForbiddens #["do", "decreasing"] basicFun)
+/--
+A `decreasing` clause gives a `repeat` or `while` loop its termination measure, which every
+iteration must lower. The measure is a term over the loop's mutable variables; the form
+`decreasing a b c => e` binds the arguments of the measure itself, such as the state of a state
+monad.
+-/
+def doLoopDecreasing := leading_parser
+  ppIndent (ppLine >> nonReservedSymbol "decreasing" >>
+    withForbidden "do" (atomic basicFun <|> (ppSpace >> termParser)))
 /--
 `for x in e do s` iterates over `e` assuming `e`'s type has an instance of the `ForIn` typeclass.
 `break` and `continue` are supported inside `for` loops.
@@ -184,7 +213,8 @@ until at least one of them is exhausted.
 The types of `e2` etc. must implement the `Std.ToStream` typeclass.
 -/
 @[builtin_doElem_parser] def doFor    := leading_parser
-  "for " >> sepBy1 doForDecl ", " >> "do " >> doSeq
+  "for " >> sepBy1 doForDecl ", " >> optional doLoopInvariant >> optional doLoopDecreasing >>
+    " do " >> doSeq
 
 def dependentParam := leading_parser
   atomic ("(" >> nonReservedSymbol "dependent") >> " := " >>
@@ -240,46 +270,17 @@ do not constitute a surrounding block in this sense;
 in supported editors, the corresponding `do` keyword of the surrounding block
 is highlighted when hovering over `return`.
 
-`return` not followed by a term starting on the same line is equivalent to `return ()`.
+The term `e` can start on a later line if it starts in a column to the right of `return`.
+`return` not followed by such a term is equivalent to `return ()`.
 -/
 @[builtin_doElem_parser] def doReturn    := leading_parser:leadPrec
-  withPosition ("return" >> optional (ppSpace >> checkLineEq >> termParser))
+  withPosition ("return" >> optional (ppSpace >> checkColGt >> termParser))
 /--
 `dbg_trace e` prints `e` (which can be an interpolated string literal) to stderr.
 It should only be used for debugging.
 -/
 @[builtin_doElem_parser] def doDbgTrace  := leading_parser:leadPrec
   "dbg_trace " >> ((interpolatedStr termParser) <|> termParser)
-/--
-*experimental*
-
-`idbg e` enables live inspection of program state from the editor. When placed in a `do` block,
-it captures all local variables in scope and the expression `e`, then:
-
-- **In the language server**: starts a TCP server on localhost waiting for the running program to
-  connect; the editor will mark this part of the program as "in progress" during this wait but that
-  will not block `lake build` of the project.
-- **In the compiled program**: on first execution of the `idbg` call site, connects to the server,
-  receives the expression, compiles and evaluates it using the program's actual runtime values, and
-  sends the `repr` result back.
-
-The result is displayed as an info diagnostic on the `idbg` keyword. The expression `e` can be
-edited while the program is running - each edit triggers re-elaboration of `e`, a new TCP exchange,
-and an updated result. This makes `idbg` a live REPL for inspecting and experimenting with
-program state at a specific point in execution. Only when `idbg` is inserted, moved, or removed does
-the program need to be recompiled and restarted.
-
-# Known Limitations
-
-* The program will poll the server for up to 10 minutes and needs to be killed manually
-  otherwise.
-* Use of multiple `idbg` at once untested, likely too much overhead from overlapping imports without
-  further changes.
-* `LEAN_PATH` must be properly set up so the compiled program can import its origin module.
-* Untested on Windows and macOS.
--/
-@[builtin_doElem_parser] def doIdbg      := leading_parser:leadPrec
-  withPosition ("idbg " >> termParser)
 /--
 `assert! cond` panics if `cond` evaluates to `false`.
 -/
@@ -291,13 +292,23 @@ with debug assertions enabled (see the `debugAssertions` option).
 -/
 @[builtin_doElem_parser] def doDebugAssert := leading_parser:leadPrec
   "debug_assert! " >> termParser
+/--
+`assert P` states that `P` holds at this point in the program. The form `assert s => P s` binds the
+arguments of the assertion itself, such as the state of a state monad. `vcgen` reads the assertion
+from the program and proves it; at runtime the element does nothing.
+-/
+@[builtin_doElem_parser default+10] def doAssertion := leading_parser:leadPrec
+  nonReservedSymbol "assert" (includeIdent := true) >>
+    (atomic basicFun <|> (ppSpace >> termParser))
 
 @[builtin_doElem_parser] def doRepeat      := leading_parser
-  "repeat " >> doSeq
+  "repeat " >> optional doLoopInvariant >> optional doLoopDecreasing >> doSeq
 @[builtin_doElem_parser] def doWhile       := leading_parser
-  "while " >> withForbidden "do" doIfCond >> " do " >> doSeq
+  "while " >> withForbiddens #["do", "invariant", "decreasing"] doIfCond >>
+    optional doLoopInvariant >> optional doLoopDecreasing >> " do " >> doSeq
 @[builtin_doElem_parser] def doRepeatUntil := leading_parser
-  "repeat " >> doSeq >> ppDedent ppLine >> "until " >> termParser
+  "repeat " >> optional doLoopInvariant >> optional doLoopDecreasing >> doSeq >>
+    ppDedent ppLine >> "until " >> termParser
 
 /-
 We use `notFollowedBy` to avoid counterintuitive behavior.
@@ -334,7 +345,8 @@ They expand into `do unless ...`, `do for ...`, `do try ...`, and `do return ...
 @[builtin_term_parser] def termUnless := leading_parser
   "unless " >> withForbidden "do" termParser >> " do " >> doSeq
 @[builtin_term_parser] def termFor := leading_parser
-  "for " >> sepBy1 doForDecl ", " >> " do " >> doSeq
+  "for " >> sepBy1 doForDecl ", " >> optional doLoopInvariant >> optional doLoopDecreasing >>
+    " do " >> doSeq
 @[builtin_term_parser] def termTry    := leading_parser
   "try " >> doSeq >> many (doCatch <|> doCatchMatch) >> optional doFinally
 /--
@@ -342,7 +354,7 @@ They expand into `do unless ...`, `do for ...`, `do try ...`, and `do return ...
 and thus is equivalent to `pure e`, but helps with avoiding parentheses.
 -/
 @[builtin_term_parser] def termReturn := leading_parser:leadPrec
-  withPosition ("return" >> optional (ppSpace >> checkLineEq >> termParser))
+  withPosition ("return" >> optional (ppSpace >> checkColGt >> termParser))
 
 end Term
 end Parser

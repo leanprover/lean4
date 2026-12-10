@@ -209,6 +209,9 @@ theorem toArray_mk {xs : Array α} (h : xs.size = n) : (Vector.mk xs h).toArray 
 @[simp] theorem set_mk {xs : Array α} (h : xs.size = n) {i x} (w) :
     (Vector.mk xs h).set i x w = Vector.mk (xs.set i x) (by simp [h]) := rfl
 
+@[simp] theorem modify_mk {xs : Array α} (h : xs.size = n) {i : Nat} {f : α → α} :
+    (Vector.mk xs h).modify i f = Vector.mk (xs.modify i f) (by simp [h]) := rfl
+
 @[simp] theorem set!_mk {xs : Array α} (h : xs.size = n) {i x} :
     (Vector.mk xs h).set! i x = Vector.mk (xs.set! i x) (by simp [h]) := rfl
 
@@ -384,6 +387,9 @@ private theorem toArray_mapM_go [Monad m] [LawfulMonad m] {f : α → m β} {xs 
 
 @[simp, grind =] theorem toArray_set {xs : Vector α n} {i x} (h : i < n) :
     (xs.set i x).toArray = xs.toArray.set i x (by simpa using h):= rfl
+
+@[simp, grind =] theorem toArray_modify {xs : Vector α n} {i : Nat} {f : α → α} :
+    (xs.modify i f).toArray = xs.toArray.modify i f := rfl
 
 @[simp, grind =] theorem toArray_set! {xs : Vector α n} {i x} :
     (xs.set! i x).toArray = xs.toArray.set! i x := rfl
@@ -1101,7 +1107,7 @@ theorem forall_mem_iff_forall_getElem {P : α → Prop} {xs : Vector α n} :
     (∀ x ∈ xs, P x) ↔ ∀ (i : Nat) (hi : i < n), P (xs[i]) := by
   cases xs; simp [*, Array.forall_mem_iff_forall_getElem]
 
-@[deprecated forall_mem_iff_forall_getElem (since := "2026-01-29")]
+@[deprecated forall_mem_iff_forall_getElem +typeChanged (since := "2026-01-29")]
 theorem forall_getElem {xs : Vector α n} {p : α → Prop} :
     (∀ (i : Nat) h, p (xs[i]'h)) ↔ ∀ a, a ∈ xs → p a :=
   forall_mem_iff_forall_getElem.symm
@@ -1351,6 +1357,51 @@ theorem mem_or_eq_of_mem_set {xs : Vector α n} {i : Nat} {a b : α} {hi : i < n
   simpa using Array.mem_or_eq_of_mem_set (by simpa using h)
 
 grind_pattern mem_or_eq_of_mem_set => a ∈ xs.set i b
+
+/-! ### modify -/
+
+@[simp, grind =] theorem toList_modify {xs : Vector α n} {i : Nat} {f : α → α} :
+    (xs.modify i f).toList = xs.toList.modify i f := by
+  simp [toList]
+
+@[grind =] theorem getElem_modify {xs : Vector α n} {i : Nat} {f : α → α}
+    {j : Nat} (hj : j < n) :
+    (xs.modify i f)[j] = if i = j then f xs[j] else xs[j] := by
+  rcases xs with ⟨xs, rfl⟩
+  simp only [modify_mk, getElem_mk]
+  rw [Array.getElem_modify]
+
+@[simp] theorem getElem_modify_self {xs : Vector α n} {i : Nat} {f : α → α} (hi : i < n) :
+    (xs.modify i f)[i] = f xs[i] := by
+  simp [getElem_modify]
+
+@[simp] theorem getElem_modify_of_ne {xs : Vector α n} {i j : Nat} {f : α → α}
+    (hj : j < n) (h : i ≠ j) :
+    (xs.modify i f)[j] = xs[j] := by
+  simp [getElem_modify, h]
+
+@[grind =] theorem getElem?_modify {xs : Vector α n} {i : Nat} {f : α → α} {j : Nat} :
+    (xs.modify i f)[j]? = if i = j then xs[j]?.map f else xs[j]? := by
+  rcases xs with ⟨xs, rfl⟩
+  simp only [modify_mk, getElem?_mk, Array.getElem?_modify]
+
+theorem modify_eq_set {xs : Vector α n} {i : Nat} {f : α → α} (hi : i < n) :
+    xs.modify i f = xs.set i (f xs[i]) := by
+  apply Vector.ext
+  intro j hj
+  simp only [getElem_modify, getElem_set]
+  split <;> simp_all
+
+@[simp] theorem modify_eq_of_size_le {xs : Vector α n} {i : Nat} {f : α → α} (h : n ≤ i) :
+    xs.modify i f = xs := by
+  apply Vector.ext
+  intro j hj
+  simp [show i ≠ j by omega]
+
+@[simp] theorem modify_id {xs : Vector α n} {i : Nat} : xs.modify i id = xs := by
+  apply Vector.ext
+  intro j hj
+  simp [getElem_modify]
 
 /-! ### setIfInBounds -/
 
@@ -1736,7 +1787,7 @@ theorem getElem_append_left {xs : Vector α n} {ys : Vector α m} (hi : i < n) :
 @[simp]
 theorem getElem_append_right {xs : Vector α n} {ys : Vector α m} (h : i < n + m) (hi : n ≤ i) :
     (xs ++ ys)[i] = ys[i - n] := by
-  rw [getElem_append, dif_neg (by omega)]
+  rw [getElem_append, dite_eq_right (by omega)]
 
 theorem getElem?_append_left {xs : Vector α n} {ys : Vector α m} (hn : i < n) :
     (xs ++ ys)[i]? = xs[i]? := by
@@ -1813,7 +1864,7 @@ theorem append_eq_append_iff {ws : Vector α n} {xs : Vector α m} {ys : Vector 
   simp only [mk_append_mk, Array.append_eq_append_iff, mk_eq, toArray_cast]
   constructor
   · rintro (⟨as, rfl, rfl⟩ | ⟨cs, rfl, rfl⟩)
-    · rw [dif_pos (by simp)]
+    · rw [dite_eq_left (by simp)]
       exact ⟨as.toVector.cast (by simp), by simp⟩
     · split <;> rename_i h
       · have hc : cs.size = 0 := by simp at h; omega
@@ -1861,7 +1912,7 @@ theorem append_eq_append_iff {ws : Vector α n} {xs : Vector α m} {ys : Vector 
 @[simp] theorem set_append_right {xs : Vector α n} {ys : Vector α m} {i : Nat} {x : α}
     (h' : i < n + m) (h : n ≤ i) :
     (xs ++ ys).set i x = xs ++ ys.set (i - n) x := by
-  rw [set_append, dif_neg (by omega)]
+  rw [set_append, dite_eq_right (by omega)]
 
 @[grind =] theorem setIfInBounds_append {xs : Vector α n} {ys : Vector α m} {i : Nat} {x : α} :
     (xs ++ ys).setIfInBounds i x =
@@ -1881,7 +1932,7 @@ theorem append_eq_append_iff {ws : Vector α n} {xs : Vector α m} {ys : Vector 
 @[simp] theorem setIfInBounds_append_right {xs : Vector α n} {ys : Vector α m} {i : Nat} {x : α}
     (h : n ≤ i) :
     (xs ++ ys).setIfInBounds i x = xs ++ ys.setIfInBounds (i - n) x := by
-  rw [setIfInBounds_append, if_neg (by omega)]
+  rw [setIfInBounds_append, ite_eq_right (by omega)]
 
 @[simp, grind =] theorem map_append {f : α → β} {xs : Vector α n} {ys : Vector α m} :
     map f (xs ++ ys) = map f xs ++ map f ys := by

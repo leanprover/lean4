@@ -50,7 +50,7 @@ def setCommandState (commandState : Command.State) : FrontendM Unit :=
 
 def elabCommandAtFrontend (stx : Syntax) : FrontendM Unit := do
   runCommandElabM do
-    Command.elabCommandTopLevel stx #[]
+    Command.elabCommandTopLevel stx
 
 def updateCmdPos : FrontendM Unit := do
   modify fun s => { s with cmdPos := s.parserState.pos }
@@ -284,6 +284,9 @@ def runFrontend
     (incrHeaderSaveFileName? : Option System.FilePath := none)
     : IO (Option Environment) := do
   let startTime := (← IO.monoNanosNow).toFloat / 1000000000
+  restrictMetaIfRequested opts
+  if let some setup := setup? then
+    restrictMetaIfRequested setup.options.toOptions
   let inputCtx := Parser.mkInputContext input fileName
   -- default `cmdlineSnapshots` to true (not done as default value for API back-compat reasons)
   -- except when full-snapshotting so that enough information for resumption is available
@@ -342,8 +345,15 @@ def runFrontend
 
   let some cmdState := Language.Lean.waitForFinalCmdState? snap
     | return none
-  let env := cmdState.env
+
+  let mut env := cmdState.env
   let finalOpts := cmdState.scopes[0]!.opts
+
+  -- the fold cannot fail as `waitForFinalCmdState?` succeeded, so the header was processed
+  let codeQualityEntryTasks := Language.Lean.foldCmdSnaps? snap #[]
+    (· ++ ·.elabSnap.resultSnap.get.codeQualityEntryTasks) |>.getD #[]
+  for task in codeQualityEntryTasks do
+    env := Lean.Linter.codeQualityLogExt.modifyState env fun entries => entries ++ task.get
 
   -- Saves `snapToSave` wrapped with the init-mod indices used by `runInitAttrsForModules` on load.
   -- Writes a `<incrFile>.deps` JSON helper alongside: the dep regions grouped per module (see
@@ -401,7 +411,7 @@ def runFrontend
     let traceStates := snaps.getAll.map (·.traces)
     let profile ← Firefox.Profile.export mainModuleName.toString startTime traceStates opts
     IO.FS.writeFile ⟨out⟩ <| Json.compress <| toJson profile
-  else if trace.profiler.serve.get finalOpts then
+  else if trace.profiler.serve.get opts then
     let traceStates := snaps.getAll.map (·.traces)
     let profile ← Firefox.Profile.export mainModuleName.toString startTime traceStates opts
     Firefox.Profile.serve <| Json.compress <| toJson profile

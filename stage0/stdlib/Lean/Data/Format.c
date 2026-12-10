@@ -840,6 +840,7 @@ v_resetjp_225_:
 {
 lean_object* v___x_228_; lean_object* v___x_230_; 
 v___x_228_ = l_Nat_reprFast(v_v_224_);
+lean_dec(v_v_224_);
 if (v_isShared_227_ == 0)
 {
 lean_ctor_set(v___x_226_, 0, v___x_228_);
@@ -1117,6 +1118,7 @@ v_resetjp_291_:
 {
 lean_object* v___x_294_; lean_object* v___x_296_; 
 v___x_294_ = l_Nat_reprFast(v_v_290_);
+lean_dec(v_v_290_);
 if (v_isShared_293_ == 0)
 {
 lean_ctor_set(v___x_292_, 0, v___x_294_);
@@ -1484,6 +1486,7 @@ v_resetjp_378_:
 {
 lean_object* v___x_381_; lean_object* v___x_383_; 
 v___x_381_ = l_Nat_reprFast(v_v_377_);
+lean_dec(v_v_377_);
 if (v_isShared_380_ == 0)
 {
 lean_ctor_set(v___x_379_, 0, v___x_381_);
@@ -1897,6 +1900,7 @@ v_resetjp_467_:
 {
 lean_object* v___x_470_; lean_object* v___x_472_; 
 v___x_470_ = l_Nat_reprFast(v_v_466_);
+lean_dec(v_v_466_);
 if (v_isShared_469_ == 0)
 {
 lean_ctor_set(v___x_468_, 0, v___x_470_);
@@ -2336,6 +2340,7 @@ v_resetjp_556_:
 {
 lean_object* v___x_559_; lean_object* v___x_561_; 
 v___x_559_ = l_Nat_reprFast(v_v_555_);
+lean_dec(v_v_555_);
 if (v_isShared_558_ == 0)
 {
 lean_ctor_set(v___x_557_, 0, v___x_559_);
@@ -2533,11 +2538,13 @@ return v___x_616_;
 }
 lean_object* runtime_initialize_Lean_Data_Options(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Format_Instances(uint8_t builtin);
+void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Lean_Data_Format(uint8_t builtin) {
 lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
+lean_initialize_runtime_module();
 res = runtime_initialize_Lean_Data_Options(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);

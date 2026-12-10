@@ -19,7 +19,7 @@ open Lean
 
   -- Build a minimal constant map with just Quot.sound, Eq, and their direct requirements
   let mut constants : Std.HashMap Name ConstantInfo := {}
-  for name in [`Quot.sound, `Eq, `Eq.refl, `Quot] do
+  for name in [`Quot.sound, `Eq, `Eq.refl, `Eq.rec, `Quot] do
     if let some ci := env.find? name then
       constants := constants.insert name ci
 
@@ -28,6 +28,6 @@ open Lean
   -- Replay from a fresh environment - this would fail before the fix
   -- if Quot was processed before Eq
   let freshEnv ← mkEmptyEnvironment
-  let _ ← freshEnv.replay constants
+  let _ ← freshEnv.toKernelEnv.replay constants
 
   IO.println "Replay succeeded!"

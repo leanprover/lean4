@@ -7,6 +7,8 @@ public import Verif.LeanExport.Proof.JsonParse
 import all Verif.LeanExport.Proof.JsonParse
 public import Verif.LeanExport.Spec.Schema
 import all Verif.LeanExport.Spec.Schema
+import all Init.Data.String.Slice.Numeric
+import all Init.Data.String.Search
 
 /-!
 # The scalars: the scanner's primitives against the JSON reading
@@ -138,16 +140,94 @@ theorem skipDigits_toNat (b : ByteArray) (i : USize) :
 theorem le_skipDigits (b : ByteArray) (i : USize) : i ≤ skipDigits b i := by
   rw [USize.le_iff_toNat_le, skipDigits_toNat]; omega
 
-theorem readNat_eq (b : ByteArray) (i : USize) (acc : Nat) :
-    readNat b i acc =
-      ((tailAt b i).takeWhile isDigit).foldl (fun acc d => acc * 10 + (d.toNat - 48)) acc := by
-  fun_induction readNat b i acc with
-  | case1 i acc h c hd ih =>
-    rw [tailAt_of_lt h, List.takeWhile_cons_of_pos hd, List.foldl_cons, ih]
-  | case2 i acc h c hd =>
-    rw [tailAt_of_lt h, List.takeWhile_cons_of_neg hd, List.foldl_nil]
-  | case3 i acc h =>
-    rw [tailAt_of_not_lt h, List.takeWhile_nil, List.foldl_nil]
+/-- A digit byte is the one-byte UTF-8 encoding of its character, which
+`String.toNat?` reads as its digit. -/
+theorem digit_char : ∀ d : UInt8, isDigit d = true →
+    String.utf8EncodeChar (Char.ofNat d.toNat) = [d] ∧ (Char.ofNat d.toNat).isDigit = true ∧
+      Char.ofNat d.toNat ≠ '_' ∧ (Char.ofNat d.toNat).toNat - '0'.toNat = d.toNat - 48 :=
+  uint8_forall (by decide +kernel)
+
+/-- The characters of a digit run. -/
+def digitChars (ds : List UInt8) : List Char := ds.map fun d => Char.ofNat d.toNat
+
+theorem utf8Encode_digitChars (ds : List UInt8) (h : ∀ d ∈ ds, isDigit d = true) :
+    (digitChars ds).utf8Encode = ⟨ds.toArray⟩ := by
+  suffices (digitChars ds).flatMap String.utf8EncodeChar = ds by
+    rw [List.utf8Encode, this]
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    simp only [digitChars, List.map_cons, List.flatMap_cons] at ih ⊢
+    rw [(digit_char d (h d (by simp))).1, ih (fun d hd => h d (by simp [hd]))]
+    rfl
+
+/-- The loop of `String.Slice.isNat` runs through a digit run. -/
+theorem forIn_digitChars (ds : List UInt8) (h : ∀ d ∈ ds, isDigit d = true) (x : Bool) :
+    (forIn (m := Id) ds ((none : Option Bool), x) fun a (s : Option Bool × Bool) =>
+      if Char.ofNat a.toNat = '_' then
+        if s.snd = false then pure (ForInStep.done (some false, s.snd))
+        else pure (ForInStep.yield (none, false))
+      else
+        if (Char.ofNat a.toNat).isDigit = true then pure (ForInStep.yield (none, true))
+        else pure (ForInStep.done (some false, s.snd)))
+      = ((none : Option Bool), x || !ds.isEmpty) := by
+  induction ds generalizing x with
+  | nil => simp; rfl
+  | cons d ds ih =>
+    obtain ⟨-, hdig, hne, -⟩ := digit_char d (h d (by simp))
+    rw [List.forIn_cons]
+    simp only [hdig, hne, ite_false, ite_true, pure_bind]
+    rw [ih (fun d hd => h d (by simp [hd]))]
+    simp
+
+theorem isNat_digitChars (ds : List UInt8) (hne : ds ≠ []) (h : ∀ d ∈ ds, isDigit d = true) :
+    (String.ofList (digitChars ds)).toSlice.isNat = true := by
+  simp [String.Slice.isNat, digitChars, forIn_digitChars ds h]
+  cases ds with
+  | nil => exact absurd rfl hne
+  | cons => rfl
+
+theorem foldl_digitChars (ds : List UInt8) (h : ∀ d ∈ ds, isDigit d = true) (acc : Nat) :
+    ds.foldl (fun n d => if Char.ofNat d.toNat = '_' then n
+      else n * 10 + ((Char.ofNat d.toNat).toNat - '0'.toNat)) acc
+      = ds.foldl (fun acc d => acc * 10 + (d.toNat - 48)) acc := by
+  induction ds generalizing acc with
+  | nil => rfl
+  | cons d ds ih =>
+    obtain ⟨-, -, hne, hv⟩ := digit_char d (h d (by simp))
+    simp only [List.foldl_cons, hne, hv, ite_false]
+    exact ih (fun d hd => h d (by simp [hd])) _
+
+/-- `String.toNat?` on the bytes of a digit run is its value. -/
+theorem toNat?_digits (ds : List UInt8) (hne : ds ≠ []) (h : ∀ d ∈ ds, isDigit d = true) :
+    (String.fromUTF8? ⟨ds.toArray⟩ |>.bind String.toNat?)
+      = some (ds.foldl (fun acc d => acc * 10 + (d.toNat - 48)) 0) := by
+  have hv : String.fromUTF8? ⟨ds.toArray⟩ = some (String.ofList (digitChars ds)) := by
+    rw [← utf8Encode_digitChars ds h]
+    simp only [String.fromUTF8?, ByteArray.isValidUTF8_utf8Encode, dite_true]
+    rfl
+  rw [hv, Option.bind_some, String.toNat?, String.Slice.toNat?,
+    ite_eq_left_of_eq_true _ _ (eq_true (isNat_digitChars ds hne h)),
+    String.Slice.foldl_eq_foldl_toList, String.copy_toSlice, String.toList_ofList, digitChars,
+    List.foldl_map, foldl_digitChars ds h]
+
+/-- The bytes of the digit run at `i`. -/
+theorem extract_skipDigits (b : ByteArray) (i : USize) :
+    b.extract i.toNat (skipDigits b i).toNat = ⟨((tailAt b i).takeWhile isDigit).toArray⟩ := by
+  apply ByteArray.ext
+  rw [ByteArray.data_extract]
+  apply Array.toList_inj.mp
+  rw [Array.toList_extract, skipDigits_toNat, List.extract_eq_take_drop, Nat.add_sub_cancel_left]
+  have hpre := List.prefix_iff_eq_take.mp (List.takeWhile_prefix (p := isDigit) (l := tailAt b i))
+  have hlen := (List.takeWhile_prefix (p := isDigit) (l := tailAt b i)).length_le
+  generalize (tailAt b i).takeWhile isDigit = ds at hpre hlen ⊢
+  conv => rhs; rw [hpre]
+  unfold tailAt bytes at hlen ⊢
+  rw [List.drop_take, List.take_take]
+  rw [List.drop_take, List.length_take, List.length_drop] at hlen
+  show _ = List.take _ _
+  congr 1
+  omega
 
 theorem digitStep (acc : UInt64) (c : UInt8) (hdig : isDigit c = true) (k : Nat)
     (hb : acc.toNat * 10 ^ (k + 1) + (10 ^ (k + 1) - 1) < 2 ^ 64) :
@@ -264,7 +344,16 @@ theorem readNatAt_digits (b : ByteArray) (i : USize) (h45 : byteAt b i ≠ 45) :
         + (10 ^ ((tailAt b i).takeWhile isDigit).length - 1) < 2 ^ 64 := by
       rw [h0, Nat.zero_mul]; omega
     rw [readNat64_eq b i (skipDigits b i) 0 rfl hbound, h0]
-  · exact readNat_eq b i 0
+  · rename_i hgt
+    have hne : (tailAt b i).takeWhile isDigit ≠ [] := by
+      intro hnil
+      apply hgt
+      have hsd := skipDigits_toNat b i
+      rw [hnil, List.length_nil, Nat.add_zero] at hsd
+      rw [USize.toNat_inj.mp hsd, USize.sub_self]
+      decide
+    rw [extract_skipDigits, toNat?_digits _ hne (List.all_eq_true.mp List.all_takeWhile),
+      Option.getD_some]
 
 /-! ## Agreement, generically -/
 

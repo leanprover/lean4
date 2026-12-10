@@ -225,18 +225,43 @@ def resolveImported (env : Environment) (fileName : String) (inServer : Bool)
 end CollectAxioms
 
 /--
+How `collectAxioms` handles imported declarations whose bodies are not loaded, such as imported
+theorems under the module system.
+-/
+public inductive CollectAxioms.OnUnresolved where
+  /-- Throw an error. -/
+  | error
+  /--
+  Collect their axioms by running `lake collect-axioms`, which loads the private data of the
+  imported modules in a separate process. This requires that data to be available and, in a Lake
+  project, the imports to be up to date.
+  -/
+  | lake
+  /-- Leave out their axioms. -/
+  | ignore
+  deriving Inhabited, BEq
+
+/--
 Collects all axioms transitively used by a constant.
 
 Under the module system, the proofs and non-exposed bodies of imported declarations are not
-loaded. If the constant depends on such declarations, their axioms are collected by a separate
-process that loads the private data of the imported modules; this requires that data to be
-available and, in a Lake project, the imports to be up to date.
+loaded. `onUnresolved` determines what happens if the constant depends on such declarations.
 -/
 public def collectAxioms [Monad m] [MonadEnv m] [MonadLog m] [MonadOptions m] [MonadLiftT IO m]
-    (constName : Name) : m (Array Name) := do
+    (constName : Name) (onUnresolved : CollectAxioms.OnUnresolved := .error) : m (Array Name) := do
   let { axioms, unresolved } ← collectAxiomsCore constName
   if unresolved.isEmpty then
     return axioms
+  match onUnresolved with
+  | .ignore => return axioms
+  | .error =>
+    let shown := unresolved[:5].toArray.toList
+    let more := if unresolved.size > 5 then s!" and {unresolved.size - 5} more" else ""
+    (throw <| .userError s!"cannot collect the axioms of '{constName}': it depends on \
+      imported declarations whose bodies are not loaded, {shown}{more}. Pass \
+      `onUnresolved := .lake` to collect their axioms via `lake collect-axioms`, or \
+      `onUnresolved := .ignore` to leave them out." : IO Unit)
+  | .lake => pure ()
   let env ← getEnv
   let fileName ← getFileName
   let inServer := Elab.inServer.get (← getOptions)

@@ -7670,6 +7670,7 @@ v___x_2410_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_2410_, 0, v___x_2408_);
 lean_ctor_set(v___x_2410_, 1, v___x_2409_);
 v___x_2411_ = l_Lean_Exception_toMessageData(v_a_2395_);
+lean_dec(v_a_2395_);
 v___x_2412_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_2412_, 0, v___x_2410_);
 lean_ctor_set(v___x_2412_, 1, v___x_2411_);
@@ -7876,6 +7877,7 @@ lean_dec_ref(v___y_2480_);
 lean_dec(v___y_2479_);
 lean_dec_ref(v___y_2478_);
 lean_dec(v___y_2477_);
+lean_dec(v_idx_2474_);
 return v_res_2487_;
 }
 }
@@ -14995,6 +14997,7 @@ v_resetjp_4400_:
 lean_object* v___x_4403_; lean_object* v___x_4404_; lean_object* v___x_4405_; lean_object* v___x_4407_; 
 v___x_4403_ = lean_obj_once(&l_Lean_Meta_Tactic_Cbv_cbvEntry___lam__1___closed__1, &l_Lean_Meta_Tactic_Cbv_cbvEntry___lam__1___closed__1_once, _init_l_Lean_Meta_Tactic_Cbv_cbvEntry___lam__1___closed__1);
 v___x_4404_ = l_Lean_Exception_toMessageData(v_a_4399_);
+lean_dec(v_a_4399_);
 v___x_4405_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_4405_, 0, v___x_4403_);
 lean_ctor_set(v___x_4405_, 1, v___x_4404_);
@@ -16726,6 +16729,7 @@ v_resetjp_4991_:
 lean_object* v___x_4994_; lean_object* v___x_4995_; lean_object* v___x_4996_; lean_object* v___x_4998_; 
 v___x_4994_ = lean_obj_once(&l_Lean_Meta_Tactic_Cbv_cbvGoalCore___lam__0___closed__1, &l_Lean_Meta_Tactic_Cbv_cbvGoalCore___lam__0___closed__1_once, _init_l_Lean_Meta_Tactic_Cbv_cbvGoalCore___lam__0___closed__1);
 v___x_4995_ = l_Lean_Exception_toMessageData(v_a_4990_);
+lean_dec(v_a_4990_);
 v___x_4996_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_4996_, 0, v___x_4994_);
 lean_ctor_set(v___x_4996_, 1, v___x_4995_);
@@ -19616,6 +19620,7 @@ v___x_5989_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_5989_, 0, v___x_5987_);
 lean_ctor_set(v___x_5989_, 1, v___x_5988_);
 v___x_5990_ = l_Lean_Exception_toMessageData(v_a_5980_);
+lean_dec(v_a_5980_);
 v___x_5991_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_5991_, 0, v___x_5989_);
 lean_ctor_set(v___x_5991_, 1, v___x_5990_);
@@ -21799,6 +21804,7 @@ v_resetjp_6651_:
 lean_object* v___x_6654_; lean_object* v___x_6655_; lean_object* v___x_6656_; lean_object* v___x_6658_; 
 v___x_6654_ = lean_obj_once(&l_Lean_Meta_Tactic_Cbv_cbvDecideGoal___lam__2___closed__1, &l_Lean_Meta_Tactic_Cbv_cbvDecideGoal___lam__2___closed__1_once, _init_l_Lean_Meta_Tactic_Cbv_cbvDecideGoal___lam__2___closed__1);
 v___x_6655_ = l_Lean_Exception_toMessageData(v_a_6650_);
+lean_dec(v_a_6650_);
 v___x_6656_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_6656_, 0, v___x_6654_);
 lean_ctor_set(v___x_6656_, 1, v___x_6655_);

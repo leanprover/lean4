@@ -1492,7 +1492,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_current_dir() {
     if (cwd) {
         return io_result_mk_ok(mk_string(cwd));
     } else {
-        return io_result_mk_error("failed to retrieve current working directory");
+        return io_result_mk_error(decode_io_error(errno, nullptr));
     }
 }
 
@@ -1543,7 +1543,8 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
         }
     } else {
         object * val = lean_to_ref(ref)->m_value;
-        lean_assert(val != nullptr);
+        if (val == nullptr)
+            lean_internal_panic("null reference read");
         inc(val);
         return val;
     }
@@ -1559,7 +1560,8 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
         }
     } else {
         object * val = lean_to_ref(ref)->m_value;
-        lean_assert(val != nullptr);
+        if (val == nullptr)
+            lean_internal_panic("null reference read");
         lean_to_ref(ref)->m_value = nullptr;
         return val;
     }
@@ -1767,9 +1769,6 @@ extern "C" LEAN_EXPORT obj_res lean_runtime_deep_copy(b_obj_arg o) {
                 memcpy(lean_to_string(new_o)->m_data, lean_to_string(src)->m_data, sz);
                 break;
             }
-            case LeanMPZ:
-                new_o = alloc_mpz(mpz_value(src));
-                break;
             case LeanClosure: {
                 unsigned num_fixed = lean_closure_num_fixed(src);
                 // the code pointer `m_fun` is shared with the input; only captured values are copied
@@ -1851,6 +1850,13 @@ extern "C" LEAN_EXPORT obj_res lean_runtime_forget(obj_arg o) {
 #if __has_feature(address_sanitizer)
     __lsan_ignore_object(o);
 #endif
+#endif
+    return box(0);
+}
+
+extern "C" LEAN_EXPORT obj_res lean_runtime_release_free_memory() {
+#ifdef LEAN_MIMALLOC
+    mi_collect(true);
 #endif
     return box(0);
 }

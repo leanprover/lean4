@@ -23,6 +23,9 @@ use `PUnit` in the desugaring of `do` notation, or in the pattern match compiler
 
 universe u v w
 
+/-- Marker for unused specialization arguments. -/
+unsafe axiom lcUnusedSpec : Type
+
 /-- Marker for information that has been erased by the code generator. -/
 unsafe axiom lcErased : Type
 
@@ -87,7 +90,7 @@ type, and casting `a` across the equality yields `b`, and vice versa.
 You should avoid using this type if you can. Heterogeneous equality does not
 have all the same properties as `Eq`, because the assumption that the types of
 `a` and `b` are equal is often too weak to prove theorems of interest. One
-public important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
+important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
 and `f x` and `g y` are well typed it does not follow that `f x ≍ g y`.
 (This does follow if you have `f = g` instead.) However if `a` and `b` have
 the same type then `a = b` and `a ≍ b` are equivalent.
@@ -100,7 +103,7 @@ inductive HEq : {α : Sort u} → α → {β : Sort u} → β → Prop where
 The Boolean values, `true` and `false`.
 
 Logically speaking, this is equivalent to `Prop` (the type of propositions). The distinction is
-public important for programming: both propositions and their proofs are erased in the code generator,
+important for programming: both propositions and their proofs are erased in the code generator,
 while `Bool` corresponds to the Boolean type in most programming languages and carries precisely one
 bit of run-time information.
 -/
@@ -1358,8 +1361,8 @@ set_option genCtorIdx false in
 The natural numbers, starting at zero.
 
 This type is special-cased by both the kernel and the compiler, and overridden with an efficient
-implementation. Both use a fast arbitrary-precision arithmetic library (usually
-[GMP](https://gmplib.org/)); at runtime, `Nat` values that are sufficiently small are unboxed.
+implementation. Both use an arbitrary-precision arithmetic implementation written in Lean
+(`Init.Data.Nat.Big`); at runtime, `Nat` values that are sufficiently small are unboxed.
 -/
 @[suggest_for ℕ]
 inductive Nat where

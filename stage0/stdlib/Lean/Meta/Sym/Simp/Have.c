@@ -855,23 +855,23 @@ goto v___jp_174_;
 v___jp_165_:
 {
 uint8_t v___x_170_; 
-v___x_170_ = lean_nat_dec_le(v___y_169_, v___y_166_);
+v___x_170_ = lean_nat_dec_le(v___y_169_, v___y_167_);
 if (v___x_170_ == 0)
 {
 lean_object* v___x_171_; 
-lean_dec(v___y_166_);
+lean_dec(v___y_167_);
 lean_inc(v___y_169_);
-v___x_171_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_168_, v___y_167_, v___y_169_, v___y_169_);
+v___x_171_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_166_, v___y_168_, v___y_169_, v___y_169_);
 lean_dec(v___y_169_);
-lean_dec(v___y_168_);
+lean_dec(v___y_166_);
 return v___x_171_;
 }
 else
 {
 lean_object* v___x_172_; 
-v___x_172_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_168_, v___y_167_, v___y_169_, v___y_166_);
+v___x_172_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_166_, v___y_168_, v___y_169_, v___y_167_);
+lean_dec(v___y_167_);
 lean_dec(v___y_166_);
-lean_dec(v___y_168_);
 return v___x_172_;
 }
 }
@@ -889,17 +889,17 @@ v___x_180_ = lean_nat_dec_le(v___x_173_, v___x_179_);
 if (v___x_180_ == 0)
 {
 lean_inc(v___x_179_);
-v___y_166_ = v___x_179_;
-v___y_167_ = v___y_175_;
-v___y_168_ = v___x_176_;
+v___y_166_ = v___x_176_;
+v___y_167_ = v___x_179_;
+v___y_168_ = v___y_175_;
 v___y_169_ = v___x_179_;
 goto v___jp_165_;
 }
 else
 {
-v___y_166_ = v___x_179_;
-v___y_167_ = v___y_175_;
-v___y_168_ = v___x_176_;
+v___y_166_ = v___x_176_;
+v___y_167_ = v___x_179_;
+v___y_168_ = v___y_175_;
 v___y_169_ = v___x_173_;
 goto v___jp_165_;
 }
@@ -9087,8 +9087,8 @@ else
 {
 lean_object* v_a_3038_; lean_object* v___x_3040_; uint8_t v_isShared_3041_; uint8_t v_isSharedCheck_3045_; 
 lean_dec(v_u_3002_);
-lean_dec_ref_known(v_result_2967_, 2);
 lean_dec_ref(v_00_u03b1_3001_);
+lean_dec_ref_known(v_result_2967_, 2);
 lean_dec_ref(v_e_u2081_2953_);
 v_a_3038_ = lean_ctor_get(v___x_3006_, 0);
 v_isSharedCheck_3045_ = !lean_is_exclusive(v___x_3006_);

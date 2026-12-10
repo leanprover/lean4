@@ -105,7 +105,7 @@ public:
 
 // Bump when the layout or the meaning of the stored data changes (e.g. the `Expr` hash function),
 // as external tools such as `leantar` reconstruct that data.
-static constexpr uint8_t OLEAN_VERSION = 4;
+static constexpr uint8_t OLEAN_VERSION = 5;
 
 /** On-disk format of a .olean file. */
 struct olean_header {
@@ -114,14 +114,11 @@ struct olean_header {
     // 1 byte: `OLEAN_VERSION`
     uint8_t version;
     // 1 byte of flags:
-    // * bit 0: whether persisted bignums use GMP or Lean-native encoding
+    // * bit 0: up to version 4, whether persisted bignums use the GMP encoding rather than the
+    //   built-in `mpz` one; always unset since version 5, where bignums are scalar arrays (see
+    //   `Init.Data.Nat.BigRuntime`)
     // * bit 1-7: reserved
-    uint8_t flags =
-#ifdef LEAN_USE_GMP
-        0b1;
-#else
-        0b0;
-#endif
+    uint8_t flags = 0b0;
     // 33 bytes: Lean version string, padded with '\0' to the right
     // e.g. "4.12.0-nightly-2024-10-18". Other suffixes after the version
     // triple currently in use are `-rcN` for some `N` and `-pre` for any
@@ -229,24 +226,29 @@ static size_t lib_table_size(std::vector<lib_info> const & libs) {
 }
 
 
+// Copies `n` bytes at `p` to `dst` and advances `p`, checking that they lie before `end`.
+static void read_bytes(char const * & p, char const * end, void * dst, size_t n) {
+    if (static_cast<size_t>(end - p) < n)
+        throw exception("unexpected end of file");
+    memcpy(dst, p, n);
+    p += n;
+}
+
 // Parse the closure fn-pointer relocation table from `p` (pointing at `num_libs` in the loaded
-// file) into sorted `(saved_base, delta)` pairs. `memcpy` keeps the loads alignment-safe.
-static std::vector<std::pair<size_t, ptrdiff_t>> read_lib_table_from_buffer(char const * p) {
+// file, which ends at `end`) into sorted `(saved_base, delta)` pairs.
+static std::vector<std::pair<size_t, ptrdiff_t>> read_lib_table_from_buffer(char const * p, char const * end) {
     std::vector<std::pair<size_t, ptrdiff_t>> relocs;
     uint32_t n;
-    memcpy(&n, p, sizeof(n));
-    p += sizeof(n);
+    read_bytes(p, end, &n, sizeof(n));
     if (n == 0) return relocs;
     std::vector<lib_info> current_libs = get_loaded_libs();
     for (uint32_t i = 0; i < n; i++) {
         size_t old_base;
-        memcpy(&old_base, p, sizeof(old_base));
-        p += sizeof(old_base);
+        read_bytes(p, end, &old_base, sizeof(old_base));
         uint32_t len;
-        memcpy(&len, p, sizeof(len));
-        p += sizeof(len);
-        std::string id(p, len);
-        p += len;
+        read_bytes(p, end, &len, sizeof(len));
+        std::string id(len, '\0');
+        read_bytes(p, end, &id[0], len);
         size_t new_base = 0;
         bool found = false;
         for (lib_info const & lib : current_libs) {
@@ -421,6 +423,25 @@ static object * mk_compacted_region(b_obj_arg ofname, object * root,
     return r;
 }
 
+// Releases the memory of a loaded compacted region, which is either a file mapping or a `malloc`ed
+// copy of the file.
+static void release_region_buffer(char * buffer, size_t size, bool is_mmap) {
+    if (is_mmap) {
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+        __lsan_unregister_root_region(buffer, size);
+#endif
+#endif
+#ifdef LEAN_WINDOWS
+        lean_always_assert(UnmapViewOfFile(buffer));
+#else
+        lean_always_assert(munmap(buffer, size) == 0);
+#endif
+    } else {
+        free_sized(buffer, size);
+    }
+}
+
 // Implements `Lean.CompactedRegion.read`. Loads a compacted region from disk. `odep_regions`
 // carries `CompactedRegion`s whose address ranges must be known to resolve cross-region pointers
 // in this file. Returns `(α × CompactedRegion)`, where `α` is the type the Lean caller asks the
@@ -573,40 +594,53 @@ extern "C" LEAN_EXPORT object * lean_compacted_region_read(b_obj_arg ofname, b_o
 #endif
         }
 
-        std::vector<std::pair<size_t, ptrdiff_t>> lib_relocs;
-        std::vector<size_t> closure_offsets;
-        size_t data_size;
-        memcpy(&data_size, buffer + sizeof(olean_header), sizeof(data_size));
-        size_t data_section_off = sizeof(olean_header) + sizeof(size_t);
-        size_t data_section_sz = data_size;
-        char const * p = buffer + data_section_off + data_size;
-        uint32_t num_closure_offsets;
-        memcpy(&num_closure_offsets, p, sizeof(num_closure_offsets));
-        p += sizeof(num_closure_offsets);
-        if (num_closure_offsets > 0) {
-            closure_offsets.reserve(num_closure_offsets);
-            for (uint32_t i = 0; i < num_closure_offsets; i++) {
-                uint64_t off;
-                memcpy(&off, p, sizeof(off));
-                p += sizeof(off);
-                closure_offsets.push_back(static_cast<size_t>(off));
+        try {
+            std::vector<std::pair<size_t, ptrdiff_t>> lib_relocs;
+            std::vector<size_t> closure_offsets;
+            // The checks below only validate the section framing against the file size, which detects
+            // truncated files. The compacted data itself is trusted.
+            char const * p = buffer + sizeof(olean_header);
+            char const * end = buffer + size;
+            size_t data_size;
+            read_bytes(p, end, &data_size, sizeof(data_size));
+            if (data_size > static_cast<size_t>(end - p))
+                throw exception("unexpected end of file");
+            size_t data_section_off = sizeof(olean_header) + sizeof(size_t);
+            size_t data_section_sz = data_size;
+            p += data_size;
+            uint32_t num_closure_offsets;
+            read_bytes(p, end, &num_closure_offsets, sizeof(num_closure_offsets));
+            if (num_closure_offsets > 0) {
+                if (num_closure_offsets > static_cast<size_t>(end - p) / sizeof(uint64_t))
+                    throw exception("unexpected end of file");
+                closure_offsets.reserve(num_closure_offsets);
+                for (uint32_t i = 0; i < num_closure_offsets; i++) {
+                    uint64_t off;
+                    read_bytes(p, end, &off, sizeof(off));
+                    if (data_size < sizeof(void*) || off > data_size - sizeof(void*))
+                        throw exception("closure offset out of bounds");
+                    closure_offsets.push_back(static_cast<size_t>(off));
+                }
+                lib_relocs = read_lib_table_from_buffer(p, end);
             }
-            lib_relocs = read_lib_table_from_buffer(p);
-        }
 
-        region_reader reader(
-            data_section_sz, buffer + data_section_off,
-            base_addr + data_section_off,
-            std::move(dep_regions),
-            std::move(lib_relocs), std::move(closure_offsets));
-        object * mod = reader.read();
-        object * pair = alloc_cnstr(0, 2, 0);
-        cnstr_set(pair, 0, mod);
-        // The Lean region is framed by its whole mapping (`buffer`, `base_addr` = the mapped-at
-        // logical address, `size` = the file size), not the inner data section.
-        cnstr_set(pair, 1, mk_compacted_region(ofname, mod,
-            buffer, reinterpret_cast<size_t>(base_addr), size, is_mmap));
-        return io_result_mk_ok(pair);
+            region_reader reader(
+                data_section_sz, buffer + data_section_off,
+                base_addr + data_section_off,
+                std::move(dep_regions),
+                std::move(lib_relocs), std::move(closure_offsets));
+            object * mod = reader.read();
+            object * pair = alloc_cnstr(0, 2, 0);
+            cnstr_set(pair, 0, mod);
+            // The Lean region is framed by its whole mapping (`buffer`, `base_addr` = the mapped-at
+            // logical address, `size` = the file size), not the inner data section.
+            cnstr_set(pair, 1, mk_compacted_region(ofname, mod,
+                buffer, reinterpret_cast<size_t>(base_addr), size, is_mmap));
+            return io_result_mk_ok(pair);
+        } catch (...) {
+            release_region_buffer(buffer, size, is_mmap);
+            throw;
+        }
     } catch (exception & ex) {
         return io_result_mk_error((sstream() << "failed to read '" << olean_fn << "': " << ex.what()).str());
     }
@@ -622,20 +656,7 @@ extern "C" LEAN_EXPORT obj_res lean_compacted_region_free(obj_arg region) {
     // refcount-free buffer object, so it needs no decrement.
     lean_ctor_set(region, 1, lean_box(0));
     lean_dec_ref(region);
-    if (is_mmap) {
-#if defined(__has_feature)
-#if __has_feature(address_sanitizer)
-        __lsan_unregister_root_region(buffer, full_sz);
-#endif
-#endif
-#ifdef LEAN_WINDOWS
-        lean_always_assert(UnmapViewOfFile(buffer));
-#else
-        lean_always_assert(munmap(buffer, full_sz) == 0);
-#endif
-    } else {
-        free_sized(buffer, full_sz);
-    }
+    release_region_buffer(buffer, full_sz, is_mmap);
     return lean_io_result_mk_ok(lean_box(0));
 }
 

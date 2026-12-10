@@ -2272,6 +2272,7 @@ lean_object* v___x_589_; lean_object* v___x_590_; lean_object* v___x_591_; lean_
 lean_dec_ref_known(v___x_584_, 1);
 v___x_589_ = ((lean_object*)(l_main___lam__2___closed__1));
 v___x_590_ = l_Nat_reprFast(v_id_583_);
+lean_dec(v_id_583_);
 v___x_591_ = lean_string_append(v___x_589_, v___x_590_);
 lean_dec_ref(v___x_590_);
 v___x_592_ = ((lean_object*)(l_main___lam__2___closed__2));
@@ -11301,6 +11302,7 @@ if (v___x_3061_ == 0)
 {
 lean_object* v___x_3062_; lean_object* v___x_3063_; 
 v___x_3062_ = l_Lean_Exception_toMessageData(v_a_3060_);
+lean_dec(v_a_3060_);
 v___x_3063_ = l_Lean_logError___at___00main_spec__13(v___x_3062_, v___y_3049_, v___y_3052_);
 lean_dec(v___y_3052_);
 lean_dec_ref(v___y_3049_);

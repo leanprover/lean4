@@ -6859,8 +6859,8 @@ goto v___jp_1682_;
 }
 else
 {
-lean_dec_ref_known(v_declName_1701_, 2);
 lean_dec(v_pre_1702_);
+lean_dec_ref_known(v_declName_1701_, 2);
 lean_dec_ref(v_compileParserDescr_1681_);
 lean_dec_ref(v_env_1678_);
 goto v___jp_1682_;
@@ -12777,8 +12777,8 @@ goto v___jp_4054_;
 }
 else
 {
-lean_dec(v_pre_4077_);
 lean_dec_ref_known(v_declName_4076_, 2);
+lean_dec(v_pre_4077_);
 lean_dec(v_a_4069_);
 lean_dec(v_catName_4041_);
 v___y_4055_ = v_a_4074_;
@@ -14592,8 +14592,8 @@ goto v___jp_4814_;
 }
 else
 {
-lean_dec_ref_known(v_args_4813_, 2);
 lean_dec(v_head_4816_);
+lean_dec_ref_known(v_args_4813_, 2);
 lean_dec(v_ref_4812_);
 goto v___jp_4814_;
 }

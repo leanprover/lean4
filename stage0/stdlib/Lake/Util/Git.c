@@ -2272,7 +2272,6 @@ goto v___jp_858_;
 }
 else
 {
-lean_dec(v_n_855_);
 v___y_859_ = v_args_905_;
 goto v___jp_858_;
 }
@@ -2457,6 +2456,7 @@ _start:
 {
 lean_object* v_res_916_; 
 v_res_916_ = l_Lake_GitRepo_getHeadRevisions(v_repo_912_, v_n_913_, v_a_914_);
+lean_dec(v_n_913_);
 return v_res_916_;
 }
 }

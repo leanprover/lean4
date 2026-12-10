@@ -100,8 +100,8 @@ def underLambda : List (String → Nat) :=
 example := @underLambda.eq_1
 
 /-!
-The equation for a `String` literal alternative is proved with the `match` equation, and not by
-`rfl` after unfolding the definition.
+The equation for a `String` literal alternative is proved with the congruence equation of the
+`match`, and not by `rfl` after unfolding the definition.
 -/
 
 def lits : String → Nat
@@ -113,9 +113,9 @@ def lits : String → Nat
 /--
 info: theorem lits.eq_3 : lits "c" = 2 :=
 Eq.trans (lits.eq_def "c")
-  (Eq.mpr
-    (id
-      (congrFun' (congrArg Eq (lits.match_1.eq_3 (fun x => Nat) (fun _ => 0) (fun _ => 1) (fun _ => 2) fun x => 3)) 2))
+  (Eq.trans
+    (eq_of_heq
+      (lits.match_1.congr_eq_3 (fun x => Nat) "c" (fun _ => 0) (fun _ => 1) (fun _ => 2) (fun x => 3) (Eq.refl "c")))
     (Eq.refl 2))
 -/
 #guard_msgs in

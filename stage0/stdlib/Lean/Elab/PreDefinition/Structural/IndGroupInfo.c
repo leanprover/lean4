@@ -26,7 +26,7 @@ uint8_t lean_name_eq(lean_object*, lean_object*);
 lean_object* l_List_lengthTR___redArg(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l___private_Init_Data_List_Impl_0__List_zipWithTR_go(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-uint8_t l_Lean_Level_isEquiv(lean_object*, lean_object*);
+uint8_t lean_level_is_equiv(lean_object*, lean_object*);
 lean_object* l_Array_zip___redArg(lean_object*, lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 size_t lean_usize_of_nat(lean_object*);
@@ -767,6 +767,7 @@ lean_ctor_set(v___x_184_, 0, v___x_183_);
 lean_ctor_set(v___x_184_, 1, v___x_169_);
 v___x_185_ = lean_obj_once(&l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10, &l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10_once, _init_l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10);
 v___x_186_ = l_Nat_reprFast(v_numNested_165_);
+lean_dec(v_numNested_165_);
 v___x_187_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_187_, 0, v___x_186_);
 v___x_188_ = lean_alloc_ctor(4, 2, 0);
@@ -1563,12 +1564,19 @@ else
 {
 lean_object* v_head_482_; lean_object* v_tail_483_; lean_object* v_fst_484_; lean_object* v_snd_485_; uint8_t v___x_486_; 
 v_head_482_ = lean_ctor_get(v_x_480_, 0);
+lean_inc(v_head_482_);
 v_tail_483_ = lean_ctor_get(v_x_480_, 1);
+lean_inc(v_tail_483_);
+lean_dec_ref_known(v_x_480_, 2);
 v_fst_484_ = lean_ctor_get(v_head_482_, 0);
+lean_inc(v_fst_484_);
 v_snd_485_ = lean_ctor_get(v_head_482_, 1);
-v___x_486_ = l_Lean_Level_isEquiv(v_fst_484_, v_snd_485_);
+lean_inc(v_snd_485_);
+lean_dec(v_head_482_);
+v___x_486_ = lean_level_is_equiv(v_fst_484_, v_snd_485_);
 if (v___x_486_ == 0)
 {
+lean_dec(v_tail_483_);
 return v___x_486_;
 }
 else
@@ -1584,7 +1592,6 @@ _start:
 {
 uint8_t v_res_489_; lean_object* v_r_490_; 
 v_res_489_ = l_List_all___at___00Lean_Elab_Structural_IndGroupInst_isDefEq_spec__0(v_x_488_);
-lean_dec(v_x_488_);
 v_r_490_ = lean_box(v_res_489_);
 return v_r_490_;
 }
@@ -1771,7 +1778,6 @@ v___x_563_ = lean_unsigned_to_nat(0u);
 v___x_564_ = ((lean_object*)(l_Lean_Elab_Structural_IndGroupInst_isDefEq___closed__1));
 v___x_565_ = l___private_Init_Data_List_Impl_0__List_zipWithTR_go(lean_box(0), lean_box(0), lean_box(0), v___f_562_, v_levels_549_, v_levels_552_, v___x_564_);
 v___x_566_ = l_List_all___at___00Lean_Elab_Structural_IndGroupInst_isDefEq_spec__0(v___x_565_);
-lean_dec(v___x_565_);
 if (v___x_566_ == 0)
 {
 lean_object* v___x_567_; lean_object* v___x_568_; 

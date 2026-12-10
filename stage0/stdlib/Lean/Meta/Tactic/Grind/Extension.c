@@ -2331,15 +2331,15 @@ lean_dec(v_x_628_);
 return v_res_630_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(lean_object* v_x_633_){
+LEAN_EXPORT uint64_t l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(lean_object* v_t_633_){
 _start:
 {
-switch(lean_obj_tag(v_x_633_))
+switch(lean_obj_tag(v_t_633_))
 {
 case 0:
 {
 uint8_t v_gen_634_; 
-v_gen_634_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_634_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_634_ == 0)
 {
 uint64_t v___x_635_; 
@@ -2356,7 +2356,7 @@ return v___x_636_;
 case 1:
 {
 uint8_t v_gen_637_; 
-v_gen_637_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_637_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_637_ == 0)
 {
 uint64_t v___x_638_; 
@@ -2373,7 +2373,7 @@ return v___x_639_;
 case 2:
 {
 uint8_t v_gen_640_; 
-v_gen_640_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_640_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_640_ == 0)
 {
 uint64_t v___x_641_; 
@@ -2402,7 +2402,7 @@ return v___x_644_;
 case 5:
 {
 uint8_t v_gen_645_; 
-v_gen_645_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_645_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_645_ == 0)
 {
 uint64_t v___x_646_; 
@@ -2431,7 +2431,7 @@ return v___x_649_;
 case 8:
 {
 uint8_t v_gen_650_; 
-v_gen_650_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_650_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_650_ == 0)
 {
 uint64_t v___x_651_; 
@@ -2454,12 +2454,12 @@ return v___x_653_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash___boxed(lean_object* v_x_654_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash___boxed(lean_object* v_t_654_){
 _start:
 {
 uint64_t v_res_655_; lean_object* v_r_656_; 
-v_res_655_ = l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(v_x_654_);
-lean_dec(v_x_654_);
+v_res_655_ = l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(v_t_654_);
+lean_dec(v_t_654_);
 v_r_656_ = lean_box_uint64(v_res_655_);
 return v_r_656_;
 }
@@ -2949,6 +2949,7 @@ lean_ctor_set(v___x_854_, 0, v___x_853_);
 lean_ctor_set(v___x_854_, 1, v___x_840_);
 v___x_855_ = lean_obj_once(&l_Lean_Meta_Grind_instReprCnstrRHS_repr___redArg___closed__10, &l_Lean_Meta_Grind_instReprCnstrRHS_repr___redArg___closed__10_once, _init_l_Lean_Meta_Grind_instReprCnstrRHS_repr___redArg___closed__10);
 v___x_856_ = l_Nat_reprFast(v_numMVars_838_);
+lean_dec(v_numMVars_838_);
 v___x_857_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_857_, 0, v___x_856_);
 v___x_858_ = lean_alloc_ctor(4, 2, 0);
@@ -3410,6 +3411,7 @@ lean_object* v___x_1099_; lean_object* v___x_1100_; lean_object* v___x_1101_; le
 v___x_1099_ = lean_box(1);
 v___x_1100_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__2));
 v___x_1101_ = l_Nat_reprFast(v_lhs_1092_);
+lean_dec(v_lhs_1092_);
 v___x_1102_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1102_, 0, v___x_1101_);
 if (v_isShared_1096_ == 0)
@@ -3499,6 +3501,7 @@ lean_object* v___x_1125_; lean_object* v___x_1126_; lean_object* v___x_1127_; le
 v___x_1125_ = lean_box(1);
 v___x_1126_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__5));
 v___x_1127_ = l_Nat_reprFast(v_lhs_1118_);
+lean_dec(v_lhs_1118_);
 v___x_1128_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1128_, 0, v___x_1127_);
 if (v_isShared_1122_ == 0)
@@ -3588,6 +3591,7 @@ lean_object* v___x_1151_; lean_object* v___x_1152_; lean_object* v___x_1153_; le
 v___x_1151_ = lean_box(1);
 v___x_1152_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__8));
 v___x_1153_ = l_Nat_reprFast(v_lhs_1144_);
+lean_dec(v_lhs_1144_);
 v___x_1154_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1154_, 0, v___x_1153_);
 if (v_isShared_1148_ == 0)
@@ -3614,6 +3618,7 @@ v___x_1157_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_1157_, 0, v___x_1156_);
 lean_ctor_set(v___x_1157_, 1, v___x_1151_);
 v___x_1158_ = l_Nat_reprFast(v_n_1145_);
+lean_dec(v_n_1145_);
 v___x_1159_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1159_, 0, v___x_1158_);
 v___x_1160_ = lean_alloc_ctor(5, 2, 0);
@@ -3679,6 +3684,7 @@ lean_object* v___x_1178_; lean_object* v___x_1179_; lean_object* v___x_1180_; le
 v___x_1178_ = lean_box(1);
 v___x_1179_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__11));
 v___x_1180_ = l_Nat_reprFast(v_lhs_1171_);
+lean_dec(v_lhs_1171_);
 v___x_1181_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1181_, 0, v___x_1180_);
 if (v_isShared_1175_ == 0)
@@ -3705,6 +3711,7 @@ v___x_1184_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_1184_, 0, v___x_1183_);
 lean_ctor_set(v___x_1184_, 1, v___x_1178_);
 v___x_1185_ = l_Nat_reprFast(v_n_1172_);
+lean_dec(v_n_1172_);
 v___x_1186_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1186_, 0, v___x_1185_);
 v___x_1187_ = lean_alloc_ctor(5, 2, 0);
@@ -3767,6 +3774,7 @@ v___jp_1202_:
 lean_object* v___x_1204_; lean_object* v___x_1205_; lean_object* v___x_1207_; 
 v___x_1204_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__14));
 v___x_1205_ = l_Nat_reprFast(v_n_1198_);
+lean_dec(v_n_1198_);
 if (v_isShared_1201_ == 0)
 {
 lean_ctor_set_tag(v___x_1200_, 3);
@@ -3845,6 +3853,7 @@ v___jp_1223_:
 lean_object* v___x_1225_; lean_object* v___x_1226_; lean_object* v___x_1228_; 
 v___x_1225_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__17));
 v___x_1226_ = l_Nat_reprFast(v_bvarIdx_1219_);
+lean_dec(v_bvarIdx_1219_);
 if (v_isShared_1222_ == 0)
 {
 lean_ctor_set_tag(v___x_1221_, 3);
@@ -3925,6 +3934,7 @@ lean_object* v___x_1247_; lean_object* v___x_1248_; lean_object* v___x_1249_; le
 v___x_1247_ = lean_box(1);
 v___x_1248_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__20));
 v___x_1249_ = l_Nat_reprFast(v_bvarIdx_1240_);
+lean_dec(v_bvarIdx_1240_);
 v___x_1250_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1250_, 0, v___x_1249_);
 v___x_1251_ = lean_alloc_ctor(5, 2, 0);
@@ -4009,6 +4019,7 @@ v___jp_1270_:
 lean_object* v___x_1272_; lean_object* v___x_1273_; lean_object* v___x_1275_; 
 v___x_1272_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__23));
 v___x_1273_ = l_Nat_reprFast(v_n_1266_);
+lean_dec(v_n_1266_);
 if (v_isShared_1269_ == 0)
 {
 lean_ctor_set_tag(v___x_1268_, 3);
@@ -4175,6 +4186,7 @@ lean_object* v___x_1324_; lean_object* v___x_1325_; lean_object* v___x_1326_; le
 v___x_1324_ = lean_box(1);
 v___x_1325_ = ((lean_object*)(l_Lean_Meta_Grind_instReprEMatchTheoremConstraint_repr___closed__32));
 v___x_1326_ = l_Nat_reprFast(v_bvarIdx_1317_);
+lean_dec(v_bvarIdx_1317_);
 v___x_1327_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1327_, 0, v___x_1326_);
 v___x_1328_ = lean_alloc_ctor(5, 2, 0);
@@ -6591,8 +6603,8 @@ return v___x_2080_;
 }
 else
 {
-lean_dec_ref_known(v_symbols_2038_, 2);
 lean_dec(v_head_2039_);
+lean_dec_ref_known(v_symbols_2038_, 2);
 lean_dec_ref(v_thm_2034_);
 lean_dec_ref(v_s_2033_);
 goto v___jp_2035_;

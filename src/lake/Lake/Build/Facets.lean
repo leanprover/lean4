@@ -89,6 +89,14 @@ public structure ModuleImportInfo where
 /-- **For internal use only.** Information about the imports of this module. -/
 builtin_facet importInfo : Module => ModuleImportInfo
 
+/--
+**For internal use only.**
+The part of `importInfo` needed to elaborate the module outside the language server. If the module
+postpones its code generation, this does not wait on the IR of its plain imports and only
+`directArts`, `trace`, and `transTrace` are valid.
+-/
+builtin_facet elabImportInfo : Module => ModuleImportInfo
+
 /-- Information useful to importers of a module. -/
 public structure ModuleExportInfo where
   /-- The trace of the module's source file. -/
@@ -124,10 +132,19 @@ public structure ModuleMetaExportInfo extends ModuleExportInfo where
   irSigTransTrace : BuildTrace
   deriving Inhabited
 
-/-- **For internal use only.** Information useful to importers of this module. -/
+/--
+**For internal use only.** Information useful to importers of this module that only elaborate
+against it: its `.olean` but no IR, so it does not wait on the module's `irArts`.
+-/
 builtin_facet exportInfo : Module => ModuleExportInfo
 
-/-- **For internal use only.** Information useful to `meta` importers of this module. -/
+/--
+**For internal use only.** Information useful to importers of this module, including its IR.
+
+Importers generally need the IR because the language server imports at the `.server` level, where
+every import's IR is loaded, as does `leanir`. When code generation is postponed, only this facet
+can report it.
+-/
 builtin_facet metaExportInfo : Module => ModuleMetaExportInfo
 
 /-- Artifacts directly needed for an `import` of this module with the module system enabled. -/

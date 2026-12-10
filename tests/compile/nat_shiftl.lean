@@ -1,6 +1,6 @@
 /-!
 Tests the runtime implementation of `Nat.shiftLeft`, in particular the scalar fast path and its
-overflow check around the boundary between small (scalar) and big (GMP) `Nat`s.
+overflow check around the boundary between small (scalar) and big `Nat`s.
 -/
 
 def test (a : Nat) : IO Unit :=

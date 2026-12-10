@@ -220,6 +220,98 @@ where
       if discrLit != patLit then return true
     return false
 
+/-!
+## Skipping `reduceRecMatcher?`
+
+`simpEqn` tries `reduceRecMatcher?` before `rwMatcherApp?`. `reduceRecMatcher?` unfolds the
+matcher and uses `whnf`, which is expensive if the matcher has many alternatives. `simpEqn` skips
+it if every discriminant is a free variable or a literal, see `skipMatcherReduction`.
+
+- Free variable: `whnf` gets stuck, and `reduceRecMatcher?` fails.
+  ```
+  match s with
+  | "a" => 1
+  | "b" => 2
+  | _   => 3
+  ```
+- Literal: `reduceRecMatcher?` succeeds, but `rwMatcherApp?` finds the alternative by comparing
+  the literals with the patterns, which is cheaper.
+  ```
+  match "b" with
+  | "a" => 1
+  | "b" => 2
+  | _   => 3
+  ```
+
+A discriminant can be an arbitrary term if all its patterns match any term, because it does not
+affect whether the matcher application reduces. In the following example, `reduceRecMatcher?` is
+skipped if `s` is a free variable or a literal.
+```
+match f x, s with
+| y, "a" => 1
+| y, _   => 2
+```
+-/
+
+/--
+Returns `true` if the pattern `p` matches any term: `p` is a variable, or a constructor of a
+structure with eta (see `hasEta`) applied to patterns that match any term.
+
+`p` is taken from the type of a matcher alternative, where pattern variables are loose bound
+variables.
+
+Examples:
+- `true`: `x`, `()`, `(a, b)`.
+- `false`: `"x"`, `some x`, `n + 1`, `(a, "x")`, `rfl`.
+
+The test is syntactic: the result is `false` for an inaccessible pattern such as `.(n + 1)`.
+-/
+partial def matchesAnyTerm (p : Expr) : MetaM Bool := do
+  if p.isBVar then return true
+  let .const declName _ := p.getAppFn | return false
+  let .ctorInfo ctorVal ← getConstInfo declName | return false
+  unless hasEta (← getEnv) ctorVal.induct do return false
+  let args := p.getAppArgs
+  for i in ctorVal.numParams...args.size do
+    unless (← matchesAnyTerm args[i]!) do return false
+  return true
+
+/--
+Returns `true` if `simpEqn` must not use `reduceRecMatcher?` at the matcher application `app`.
+
+The result is `true` if
+- every discriminant is a literal, or a free variable that is not a let-variable, or all its
+  patterns match any term (see `matchesAnyTerm`), and
+- some discriminant has a pattern that does not match any term.
+
+Example: all patterns for `p` match any term. The result is `true` if `s` is a literal or a free
+variable, and `false` if `s` is `g y`.
+```
+match p, s with
+| (a, b), "x" => a + b
+| _,      _   => 0
+```
+-/
+def skipMatcherReduction (app : MatcherApp) : MetaM Bool := do
+  let mut type := (← getConstVal app.matcherName).type
+  for _ in *...(app.numParams + 1 + app.numDiscrs) do
+    let .forallE _ _ b _ := type | return false
+    type := b
+  -- `anyTerm[j]` is `true` if all patterns for the `j`-th discriminant match any term.
+  let mut anyTerm := Array.replicate app.numDiscrs true
+  for _ in *...app.numAlts do
+    let .forallE _ d b _ := type | return false
+    -- The type of an alternative is `∀ fields, motive patterns`.
+    let pats := d.getForallBody.getAppArgs
+    for h : j in *...pats.size do
+      unless (← matchesAnyTerm pats[j]) do anyTerm := anyTerm.set! j false
+    type := b
+  for discr in app.discrs, any in anyTerm do
+    if !any && (← rwMatcherApp?.litValue? discr).isNone then
+      let .fvar fvarId := discr | return false
+      if (← fvarId.getDecl).value?.isSome then return false
+  return anyTerm.any (!·)
+
 /--
 Rewrites a matcher application on the left-hand side of an equality goal with `rwMatcherApp?`.
 Equation statements are computed with the same rewrite, so it proves equations whose
@@ -268,6 +360,49 @@ partial def unifyDiscrEqs (mvarId : MVarId) (skip : LocalContext := {}) : MetaM 
   return some mvarId
 
 /--
+Same as `simpMatch?`, but rewrites a matcher application with its equations before trying to
+reduce it definitionally.
+
+Example: the matcher application in the following goal is rewritten with its second equation,
+using `h`. Trying to reduce it first fails after traversing the alternatives.
+```
+h : s = "a" → False
+⊢ (match s with
+    | "a" => 1
+    | _   => 2) + n = 2 + n
+```
+
+Reduction is still needed when the equations do not apply. Example: `match wrap n with ...`, where
+`wrap` is a `[match_pattern]` definition and `wrap n` unfolds to `some n`. `reduceRecMatcher?`
+unfolds `wrap`, and rewriting with the equations does not.
+-/
+def simpMatchEqn? (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withContext do
+  let target ← instantiateMVars (← mvarId.getType)
+  let discharge? ← SplitIf.mkDischarge?
+  let pre (e : Expr) : Simp.SimpM Simp.Step := do
+    let some app ← matchMatcherApp? e | return .continue
+    match (← Simp.simpMatchCore app.matcherName e) with
+    | .continue none =>
+      if let some e' ← reduceRecMatcher? e then return .done { expr := e' }
+      return .continue
+    | step => return step
+  let (r, _) ← Simp.main target (← Split.getSimpMatchContext) (methods := { pre, discharge? })
+  let mvarId' ← applySimpResultToTarget mvarId target r
+  if mvarId != mvarId' then return some mvarId' else return none
+
+/--
+Same as `rwMatcherLHS?`, but only if a discriminant of the matcher application is a literal.
+Otherwise, `rwMatcherApp?` cannot skip alternatives by comparing literals, and tries them one by
+one.
+-/
+def rwLitMatcherLHS? (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withContext do
+  let target ← mvarId.getType'
+  let some (_, lhs, _) := target.eq? | return none
+  let some app ← matchMatcherApp? lhs | return none
+  unless (← app.discrs.anyM fun d => return (← rwMatcherApp?.litValue? d).isSome) do return none
+  rwMatcherLHS? mvarId
+
+/--
 Proves a generated equation type for `declName`. After introducing its parameters and hypotheses,
 tries reflexivity, then unfolds the definition and reduces or splits the remaining cases.
 -/
@@ -299,7 +434,9 @@ partial def mkEqnProof (declName : Name) (type : Expr) : MetaM Expr := do
     reflOrProve rfl do
       if (← tryContradiction mvarId) then
         return ()
-      else if let some mvarId ← simpMatch? mvarId then
+      else if let some mvarId ← rwLitMatcherLHS? mvarId then
+        go mvarId
+      else if let some mvarId ← simpMatchEqn? mvarId then
         go mvarId
       else if let some mvarId ← simpIf? mvarId (useNewSemantics := true) then
         go mvarId
@@ -682,7 +819,8 @@ A changed telescope is revisited: removing dependent uses or restoring a `have` 
 previously fixed value eligible for propositional rewriting. A stable telescope returns `.done`.
 
 For a matcher, first try definitional reduction, then its congruence equations using local
-hypotheses to discharge branch conditions. Other expressions use the default traversal.
+hypotheses to discharge branch conditions. Definitional reduction is not tried if
+`skipMatcherReduction` holds. Other expressions use the default traversal.
 Since matcher rewriting can use hypotheses introduced under binders, callers with
 `contextual := false` must set `wellBehavedDischarge := false` to isolate cached results by scope.
 -/
@@ -694,9 +832,10 @@ partial def simpEqn : Simp.Simproc := fun e => do
     let r := { expr := ← zetaUnused r.expr, proof? := r.proof? : Simp.Result }
     if r.expr == e then return .done r
     return .visit { r with expr := (← letToHave r.expr) }
-  if ← isMatcherApp e then
-    if let some e' ← reduceRecMatcher? e then
-      return .visit { expr := e' }
+  if let some app ← matchMatcherApp? e then
+    unless (← skipMatcherReduction app) do
+      if let some e' ← reduceRecMatcher? e then
+        return .visit { expr := e' }
     if let some r ← rwMatcherApp? e then
       return .visit r
   return .continue

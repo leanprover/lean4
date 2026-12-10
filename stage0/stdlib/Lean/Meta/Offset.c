@@ -4970,7 +4970,7 @@ lean_object* v_val_1060_; uint8_t v___x_1061_; lean_object* v___x_1062_;
 lean_inc_ref(v_a_1059_);
 lean_dec_ref_known(v___x_1058_, 1);
 v_val_1060_ = lean_ctor_get(v_a_1059_, 0);
-lean_inc_n(v_val_1060_, 2);
+lean_inc(v_val_1060_);
 lean_dec_ref_known(v_a_1059_, 1);
 v___x_1061_ = 1;
 v___x_1062_ = l_Lean_checkExponent(v_val_1060_, v___x_1061_, v_a_1055_, v_a_1056_);

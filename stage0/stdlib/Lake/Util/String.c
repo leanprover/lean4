@@ -150,6 +150,7 @@ _start:
 lean_object* v_res_47_; 
 v_res_47_ = l_Lake_zpad(v_n_45_, v_len_46_);
 lean_dec(v_len_46_);
+lean_dec(v_n_45_);
 return v_res_47_;
 }
 }

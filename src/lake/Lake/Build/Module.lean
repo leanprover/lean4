@@ -32,15 +32,17 @@ It is opt-in via `compiler.postponeCompile` and only meaningful under the module
   Compiler.compiler.postponeCompile.get self.leanOptions.toOptions
 
 /--
-Fetches the information importers of the module need, including its IR.
-
-Importers need the IR because the language server imports at the `.server` level, where every
-import's IR is loaded (see `Lean.importModulesCore`). When code generation is postponed, only
-`metaExportInfo` can report it.
+Whether elaborating a module with these options needs no IR of its plain imports, so that its build
+must not wait on their `irArts`: it postpones its own code generation and is not elaborated at the
+`.server` level (`Elab.inServer`), where every import's IR is loaded.
 -/
--- TODO: Do not always include IR
-@[inline] def Module.fetchExportInfo (self : Module) : FetchM (Job ModuleMetaExportInfo) :=
-  self.metaExportInfo.fetch
+def elabOnlyImports (isModule : Bool) (opts : LeanOptions) : Bool :=
+  let opts := opts.toOptions
+  isModule && Compiler.compiler.postponeCompile.get opts && !opts.getBool `Elab.inServer
+
+/-- `elabOnlyImports` for the module being set up. -/
+@[inline] def ModulePreSetup.elabOnly (self : ModulePreSetup) : Bool :=
+  elabOnlyImports self.isModule self.leanOptions
 
 /-! ## Facet Builds
 Build function definitions for a module's builtin facets.
@@ -303,6 +305,7 @@ because it loads IR from private imports.
 -/
 partial def fetchTransImportArts
   (directImports : Array ModuleImport) (directArts : NameMap ImportArtifacts) (level : OLeanLevel)
+  (elabOnly := false)
 : FetchM (NameMap ImportArtifacts) := do
   let snap ← getBuildStore
   let q ← directImports.foldrM (init := #[]) fun imp q => do
@@ -330,16 +333,21 @@ where
       let existing? := s.find? mod.name
       -- Re-process an existing entry only to widen a module-system entry (`.server` present) with a
       -- newly-required dimension. Otherwise, leave it untouched (nothing new, or a non-module entry).
-      if let some arts := existing? then
-        unless arts.oleanServer?.isSome && (doAll || doMeta) do
+      let input ← (← snap.fetch mod.input).await
+      if existing?.isSome then
+        unless input.header.isModule && (doAll || doMeta) do
           return ← walk snap s allVisited metaVisited q
       let allVisited := if importAll then allVisited.insert mod.name else allVisited
       let metaVisited := if needsMeta then metaVisited.insert mod.name else metaVisited
       -- Widest level seen so far, never below an existing entry's (no demotion).
       let wantAll := allVisited.contains mod.name || existing?.any (·.oleanPrivate?.isSome)
-      let info ← (← snap.fetch mod.metaExportInfo).await
-      let s := s.insert mod.name (if wantAll then info.allArts else info.arts)
-      let input ← (← snap.fetch mod.input).await
+      let arts ←
+        if elabOnly && !wantAll && !metaVisited.contains mod.name then
+          pure (← (← snap.fetch mod.exportInfo).await).arts
+        else
+          let info ← (← snap.fetch mod.metaExportInfo).await
+          pure (if wantAll then info.allArts else info.arts)
+      let s := s.insert mod.name arts
       -- `import all`/`meta import` are transitive. Propagate both flags to children.
       let q := enqueue importAll needsMeta input q
       walk snap s allVisited metaVisited q
@@ -473,10 +481,40 @@ def Package.discriminant (self : Package) :=
   else
     s!"{self.prettyName}@{self.version}"
 
+/--
+Adds a plain `import` whose IR is not needed.
+Only `directArts`, `trace`, and `transTrace` are maintained, as in `addImport`.
+-/
+def ModuleImportInfo.addElabImport
+  (info : ModuleImportInfo) (imp : Import) (expInfo : ModuleExportInfo)
+: ModuleImportInfo :=
+  let info :=
+    if !info.directArts.contains imp.module then -- do not demote `import all`
+      {info with directArts := info.directArts.insert imp.module expInfo.arts}
+    else
+      info
+  let info := {info with
+    trace := info.trace.mix expInfo.transTrace |>.mix expInfo.artsTrace.withoutInputs
+  }
+  if imp.isExported then
+    {info with
+      transTrace := info.transTrace
+      |>.mix expInfo.transTrace
+      |>.mix expInfo.artsTrace.withoutInputs
+      |>.withoutInputs
+    }
+  else
+    info
+
 set_option linter.unusedVariables.funArgs false in
+/--
+Computes the import information of a module from its header.
+
+With `elabOnly`, plain imports do not wait on the IR of the imported module; see `elabImportInfo`.
+-/
 def fetchImportInfo
   (fileName : String) (pkgName modName : Name) (header : ModuleHeader)
-  (allowNonModules : Bool := false)
+  (allowNonModules : Bool := false) (elabOnly := false)
 : FetchM (Job ModuleImportInfo) := do
   let nonModule := !header.isModule
   let info := ModuleImportInfo.nil modName
@@ -505,7 +543,12 @@ def fetchImportInfo
       --   logError s!"{fileName}: cannot `import all` \
       --     the module `{imp.module}` from the package `{mod.pkg.discriminant}`"
       --   return .error
-      let importJob ← mod.fetchExportInfo
+      -- the same module may also be imported as `meta` or `all`, which does need its IR
+      let needsIR := header.imports.any fun i => i.module == imp.module && (i.isMeta || i.importAll)
+      if elabOnly && !nonModule && !needsIR then
+        let importJob ← mod.exportInfo.fetch
+        return s.zipWith (sync := true) (·.addElabImport imp ·) importJob
+      let importJob ← mod.metaExportInfo.fetch
       return s.zipWith (sync := true) (·.addImport nonModule imp ·) importJob
     else
       -- Remark: We've decided to disable this check for now
@@ -526,7 +569,7 @@ def fetchImportInfo
       --   logError msg
       --   return .error
       let mods : Vector Module n := .mk mods rfl
-      let expInfosJob ← Job.collectVector <$> mods.mapM (·.fetchExportInfo)
+      let expInfosJob ← Job.collectVector <$> mods.mapM (·.metaExportInfo.fetch)
       s.bindM (sync := true) fun impInfo => do
       expInfosJob.mapM (sync := true) fun expInfos => do
         let expInfo := expInfos[0]
@@ -549,6 +592,20 @@ public def Module.importInfoFacetConfig : ModuleFacetConfig importInfoFacet :=
     fetchImportInfo mod.relLeanFile.toString mod.pkg.keyName mod.name header
       (allowNonModules := mod.allowNonModules)
 
+/-- The `ModuleFacetConfig` for the builtin `elabImportInfoFacet`. -/
+public def Module.elabImportInfoFacetConfig : ModuleFacetConfig elabImportInfoFacet :=
+  mkFacetJobConfig fun mod => do
+    let header ← (← mod.header.fetch).await
+    let extra := (← getLeanOptOverrides).find? mod.pkg.baseName |>.getD {}
+    -- A module that postpones its code generation does not need the IR of its plain imports for
+    -- elaboration, so it must not wait on their `irArts`.
+    let opts := mod.leanOptions ++ extra
+    if elabOnlyImports header.isModule opts then
+      fetchImportInfo mod.relLeanFile.toString mod.pkg.keyName mod.name header
+        (allowNonModules := mod.allowNonModules) (elabOnly := true)
+    else
+      mod.importInfo.fetch
+
 def noServerOLeanError :=
   "No server olean generated. Ensure the module system is enabled."
 
@@ -568,7 +625,8 @@ def noCError :=
 def Module.computeExportInfo (mod : Module) : FetchM (Job ModuleExportInfo) := do
   (← mod.elabArts.fetch).mapM (sync := true) fun arts => do
     let input ← (← mod.input.fetch).await
-    let importInfo ← (← mod.importInfo.fetch).await
+    -- Already complete because `elabArts` waits on it
+    let importInfo ← (← mod.elabImportInfo.fetch).await
     let artsTrace := BuildTrace.nil s!"{mod.name}:importArts"
     return {
       srcTrace := input.trace
@@ -671,7 +729,9 @@ def Module.recFetchPreSetup (mod : Module) : FetchM (Job ModulePreSetup) := ensu
   precompiled imports so that errors in the import block of transitive imports
   will not kill this job before the direct imports are built.
   -/
-  let impInfoJob ← mod.importInfo.fetch
+  let extra := (← getLeanOptOverrides).find? mod.pkg.baseName |>.getD {}
+  let leanOptions := mod.leanOptions ++ extra
+  let impInfoJob ← mod.elabImportInfo.fetch
 
   /-
   Remark: It should be possible to avoid transitive imports here when the module
@@ -727,8 +787,6 @@ def Module.recFetchPreSetup (mod : Module) : FetchM (Job ModulePreSetup) := ensu
     | some false => addTrace depTrace; addTrace libTrace; addPlatformTrace
     | some true => addTrace depTrace; addTrace nilLibTrace
     let {dynlibs, plugins} ← computeModuleDeps impLibs externLibs dynlibs plugins
-    let extra := (← getLeanOptOverrides).find? mod.pkg.baseName |>.getD {}
-    let leanOptions := mod.leanOptions ++ extra
     addLeanTrace
     addTrace input.trace
     addTrace <| traceOptions leanOptions "options"
@@ -743,7 +801,6 @@ def Module.recFetchPreSetup (mod : Module) : FetchM (Job ModulePreSetup) := ensu
       isModule := input.header.isModule
       directImports := input.imports
       directImportArts := info.directArts
-      irSigTrace := info.irSigTrace
       dynlibs, plugins, leanOptions
     }
 where
@@ -770,9 +827,12 @@ public def Module.depHashFacetConfig : ModuleFacetConfig depHashFacet :=
 public def Module.depsFacetConfig : ModuleFacetConfig depsFacet :=
   mkFacetJobConfig fun mod => (·.toOpaque) <$> mod.presetup.fetch
 
-def mkModuleSetup (mod : Module) (presetup : ModulePreSetup) : FetchM ModuleSetup := do
+def mkModuleSetup
+  (mod : Module) (presetup : ModulePreSetup)
+  (elabOnly := presetup.elabOnly)
+: FetchM ModuleSetup := do
   let importArts ← fetchTransImportArts presetup.directImports presetup.directImportArts
-    (importLevel presetup.isModule (inServer := false))
+    (importLevel presetup.isModule (inServer := false)) elabOnly
   return {
     name := mod.name
     isModule := presetup.isModule
@@ -1378,7 +1438,10 @@ Otherwise, `leanir` runs once elaboration (`elabArts`) has produced the `.olean`
 def Module.recBuildIRArts (mod : Module) : FetchM (Job ModuleOutputArtifacts) := do
   withRegisterJob s!"{mod.name}:irArts" do
   let elabJob ← mod.elabArts.fetch
-  elabJob.mapM fun elabArts => do
+  -- Unlike elaboration, `leanir` needs the IR of all imports
+  let impInfoJob ← mod.importInfo.fetch
+  elabJob.bindM (sync := true) fun elabArts =>
+  impInfoJob.mapM fun impInfo => do
     -- Already complete because `elabArts` waits on it
     let presetup ← (← mod.presetup.fetch).await
     -- Use the same trace as `elabArts` to maintain compatibility
@@ -1387,10 +1450,11 @@ def Module.recBuildIRArts (mod : Module) : FetchM (Job ModuleOutputArtifacts) :=
       let elabArts ← trackOutputsIfEnabled elabArts
       return elabArts
     let depTrace := BuildTrace.nil s!"{mod.name} (leanir)"
-      |>.mix (← importAllTrace elabArts) |>.mix presetup.irSigTrace
+      |>.mix (← importAllTrace elabArts) |>.mix impInfo.irSigTrace
     let upToDate ← buildUnlessUpToDate? (oldTrace := presetup.srcMTime) mod.irFile depTrace mod.irTraceFile do
       createParentDirs mod.irSetupFile
-      let irSetup ← mkModuleSetup mod presetup
+      let irSetup ← mkModuleSetup mod {presetup with directImportArts := impInfo.directArts}
+        (elabOnly := false)
       IO.FS.writeFile mod.irSetupFile (toJson irSetup).pretty
       mod.clearIROutputArtifacts
       compileLeanIR mod.irSetupFile mod.irFile mod.cFile (← getLeanPath) (← getLeanir)
@@ -1646,6 +1710,7 @@ public def Module.initFacetConfigs : DNameMap ModuleFacetConfig :=
   |>.insert transImportsFacet transImportsFacetConfig
   |>.insert precompileImportsFacet precompileImportsFacetConfig
   |>.insert importInfoFacet importInfoFacetConfig
+  |>.insert elabImportInfoFacet elabImportInfoFacetConfig
   |>.insert presetupFacet presetupFacetConfig
   |>.insert setupFacet setupFacetConfig
   |>.insert depTraceFacet depTraceFacetConfig

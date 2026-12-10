@@ -26,6 +26,7 @@ lean_object* lean_nat_to_int(lean_object*);
 uint8_t lean_int_dec_lt(lean_object*, lean_object*);
 lean_object* lean_nat_abs(lean_object*);
 lean_object* lean_nat_sub(lean_object*, lean_object*);
+lean_object* l_BitVec_Bitblast_clzAuxRec(lean_object*, lean_object*, lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 static lean_once_cell_t l___private_Init_Data_BitVec_Lemmas_0__Int_toNat_match__1_splitter___redArg___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l___private_Init_Data_BitVec_Lemmas_0__Int_toNat_match__1_splitter___redArg___closed__0;
@@ -59,6 +60,8 @@ LEAN_EXPORT lean_object* l___private_Init_Data_BitVec_Lemmas_0__BitVec_reverse_m
 LEAN_EXPORT lean_object* l___private_Init_Data_BitVec_Lemmas_0__BitVec_reverse_match__1_splitter___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_BitVec_Lemmas_0__BitVec_reverse_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_BitVec_Lemmas_0__BitVec_reverse_match__1_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_BitVec_clzAuxRec(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_BitVec_clzAuxRec___boxed(lean_object*, lean_object*, lean_object*);
 static lean_object* _init_l___private_Init_Data_BitVec_Lemmas_0__Int_toNat_match__1_splitter___redArg___closed__0(void){
 _start:
 {
@@ -677,6 +680,24 @@ lean_object* v_res_255_;
 v_res_255_ = l___private_Init_Data_BitVec_Lemmas_0__BitVec_reverse_match__1_splitter(v_motive_250_, v_x_251_, v_x_252_, v_h__1_253_, v_h__2_254_);
 lean_dec(v_x_251_);
 return v_res_255_;
+}
+}
+LEAN_EXPORT lean_object* l_BitVec_clzAuxRec(lean_object* v_w_256_, lean_object* v_x_257_, lean_object* v_n_258_){
+_start:
+{
+lean_object* v___x_259_; 
+v___x_259_ = l_BitVec_Bitblast_clzAuxRec(v_w_256_, v_x_257_, v_n_258_);
+return v___x_259_;
+}
+}
+LEAN_EXPORT lean_object* l_BitVec_clzAuxRec___boxed(lean_object* v_w_260_, lean_object* v_x_261_, lean_object* v_n_262_){
+_start:
+{
+lean_object* v_res_263_; 
+v_res_263_ = l_BitVec_clzAuxRec(v_w_260_, v_x_261_, v_n_262_);
+lean_dec(v_x_261_);
+lean_dec(v_w_260_);
+return v_res_263_;
 }
 }
 lean_object* runtime_initialize_Init_Data_BitVec_Basic(uint8_t builtin);

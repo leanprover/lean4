@@ -42,8 +42,8 @@ jobs:
       CXX: c++
       MACOSX_DEPLOYMENT_TARGET: 11.0
       # OpenSSL built from source on Intel macOS; sync with `opensslForDist` in flake.nix
-      OPENSSL_SRC_VERSION: 4.1.0
-      OPENSSL_SRC_SHA256: 50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd
+      OPENSSL_SRC_VERSION: 4.1.1
+      OPENSSL_SRC_SHA256: cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62
       # libuv built from source on Intel macOS; sync with `libuvPinned` in flake.nix
       LIBUV_SRC_VERSION: 1.53.0
       LIBUV_SRC_SHA256: 21425fa398be98b51181a1885df31428092d5435c4373a396351e427322e5f1b
@@ -60,21 +60,35 @@ jobs:
           # without the update, packages are installed in the versions of the possibly outdated MSYS2
           # installer tarball's package database
           update: true
-          # `:` means do not prefix with msystem
-          pacboy: "make: python: cmake clang ccache gmp libuv openssl: git: zip: unzip: diffutils: binutils: tree: zstd tar:"
         if: runner.os == 'Windows'
-      - name: Install Brew Packages
-        # without the update, the runner image's possibly outdated formula data considers its
-        # preinstalled versions up to date; skip it on Intel, where Homebrew no longer builds
-        # bottles, so updated formulae (and their dependency trees) would be built from source
+      # On PRs, everything describing the build environment (`flake.nix`, `script/`) is taken from
+      # the PR head, like the sources, while this workflow is always taken from the merge commit.
+      # So steps here must keep working with the scripts and Nix shells of all open PR heads.
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # the default is to use a virtual merge commit between the PR and master: just use the PR
+          ref: ${{ github.event.pull_request.head.sha }}
+          # `lake cache get` walks git history to resolve a cached ancestor revision
+          fetch-depth: ${{ matrix.lake-cache && 10 || 1 }}
+      - name: Install Dependencies
         run: |
-          PACKAGES=(ccache tree zstd coreutils gmp)
-          if [[ "$(uname -m)" == arm64 ]]; then
-            brew update
-            PACKAGES+=(libuv openssl@4)
+          if [[ -f script/ci-install-deps.sh ]]; then
+            bash script/ci-install-deps.sh
+          # PR heads from before the script was added; remove once none are open
+          elif [[ "$RUNNER_OS" == Windows ]]; then
+            p=$MINGW_PACKAGE_PREFIX
+            pacman -S --noconfirm --needed make python openssl git zip unzip diffutils binutils tree tar \
+              $p-cmake $p-clang $p-ccache $p-gmp $p-libuv $p-zstd
+          else
+            PACKAGES=(ccache tree zstd coreutils gmp)
+            if [[ "$(uname -m)" == arm64 ]]; then
+              brew update
+              PACKAGES+=(libuv openssl@4)
+            fi
+            brew install "${PACKAGES[@]}"
           fi
-          brew install "${PACKAGES[@]}"
-        if: runner.os == 'macOS'
+        if: runner.os == 'Windows' || runner.os == 'macOS'
       - name: Restore OpenSSL
         id: restore-openssl
         uses: actions/cache/restore@v6
@@ -137,26 +151,22 @@ jobs:
           # picked up by script/prepare-llvm-macos.sh
           echo "LIBUV=$RUNNER_TEMP/libuv" >> "$GITHUB_ENV"
         if: runner.os == 'macOS' && runner.arch == 'X64'
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          # the default is to use a virtual merge commit between the PR and master: just use the PR
-          ref: ${{ github.event.pull_request.head.sha }}
-          # `lake cache get` walks git history to resolve a cached ancestor revision, so on
-          # push/merge_group it needs more than the default single commit. (PRs instead get depth
-          # from the "CI Merge Checkout" step below.)
-          fetch-depth: ${{ (matrix.lake-cache && github.event_name != 'pull_request') && 10 || 1 }}
       - name: Open Nix shell once
         run: true
         if: runner.os == 'Linux'
-      # Do check out some CI-relevant files from virtual merge commit to accommodate CI changes on
-      # master (as the workflow files themselves are always taken from the merge)
-      # (needs to be after "Install *" to use the right shell)
-      - name: CI Merge Checkout
+      - name: Build libuv with TSan
+        # An uninstrumented libuv closes its file descriptors behind TSan's back, so TSan reports
+        # races between unrelated uses of a reused descriptor.
         run: |
-          git fetch --depth=${{ matrix.lake-cache && '10' || '1' }} origin ${{ github.sha }}
-          git checkout FETCH_HEAD flake.nix flake.lock script/prepare-* tests/elab/importStructure.lean
-        if: github.event_name == 'pull_request'
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o libuv.tar.gz "https://dist.libuv.org/dist/v$LIBUV_SRC_VERSION/libuv-v$LIBUV_SRC_VERSION-dist.tar.gz"
+          echo "$LIBUV_SRC_SHA256  libuv.tar.gz" | sha256sum -c
+          tar xf libuv.tar.gz
+          cd "libuv-$LIBUV_SRC_VERSION"
+          ./configure --prefix="$RUNNER_TEMP/libuv-tsan" --disable-shared --enable-static --with-pic CFLAGS="-O2 -g -fsanitize=thread"
+          make -j"$(nproc)"
+          make install
+        if: matrix.libuv-tsan
       # (needs to be after "Checkout" so files don't get overridden)
       - name: Setup emsdk
         uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
@@ -211,6 +221,10 @@ jobs:
             # oleans from other builds on self-hosted runners.
             echo "LAKE_CACHE_DIR=" >> "$GITHUB_ENV"
           fi
+          if [[ '${{ matrix.libuv-tsan }}' == true ]]; then
+            # stage0 is not built with TSan, so it keeps the usual libuv
+            OPTIONS+=(-DLIBUV_LIB="$RUNNER_TEMP/libuv-tsan/lib/libuv.a" -DLIBUV_INCLUDE_DIR="$RUNNER_TEMP/libuv-tsan/include")
+          fi
           if [[ -n '${{ matrix.cross_target }}' ]]; then
             # used by `prepare-llvm`
             export EXTRA_FLAGS=--target=${{ matrix.cross_target }}
@@ -239,25 +253,23 @@ jobs:
           # Key every subsequent Lake invocation's cache trace the same way as the CMake-driven
           # stdlib build, using the githash the stage1 configure emitted (see `src/CMakeLists.txt`).
           echo "LEAN_GITHASH=$(cat build/stage1/lake-githash)" >> "$GITHUB_ENV"
-      - name: Check for stage0 update
-        id: check-stage0
-        # A stage0 update replaces the bootstrap compiler, which invalidates every Lake artifact
-        # (Lake does not track stage0), so there is nothing reusable in the cache to download.
-        # `github.sha` is the pushed commit (push/merge_group) or the virtual merge commit (PRs),
-        # so `github.sha^1` is the parent / PR base to diff `stage0` against in both cases.
+      - name: Download Lake Cache
         if: matrix.lake-cache
         run: |
-          sha='${{ github.sha }}'
-          if git rev-parse --verify --quiet "$sha^1" >/dev/null && ! git diff --quiet "$sha^1" "$sha" -- stage0; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+          # Lake does not track stage0, so only artifacts of revisions with the same stage0 are
+          # valid: restrict the backtracking to the leading run of such revisions.
+          stage0=$(git rev-parse HEAD:stage0)
+          n=0
+          for rev in $(git rev-list HEAD); do
+            [[ "$(git rev-parse "$rev:stage0")" == "$stage0" ]] || break
+            n=$((n + 1))
+          done
+          if (( n == 1 )); then
+            echo "stage0 changed in HEAD, so no cached revision can match"
+            exit 0
           fi
-      - name: Download Lake Cache
-        if: matrix.lake-cache && steps.check-stage0.outputs.changed != 'true'
-        run: |
           cd src
-          ../build/stage0/bin/lake cache get --repo=${{ github.repository }}
+          ../build/stage0/bin/lake cache get --repo=${{ github.repository }} --max-revs=$n
         timeout-minutes: 20 # prevent excessive hanging from network issues
         continue-on-error: true
       - name: Build Target Stage
@@ -286,7 +298,8 @@ jobs:
           curl --version
           cd src
           time ../build/stage0/bin/lake build -o ../build/lake-mappings.jsonl
-          time ../build/stage0/bin/lake cache put ../build/lake-mappings.jsonl --repo=${{ github.repository }}
+          # `--force-overwrite`: no-overwrite (`If-None-Match`) uploads currently hang against the bucket
+          time ../build/stage0/bin/lake cache put ../build/lake-mappings.jsonl --repo=${{ github.repository }} --force-overwrite
         env:
           LAKE_CACHE_KEY: ${{ secrets.LAKE_CACHE_KEY }}
           LAKE_CACHE_ARTIFACT_ENDPOINT: ${{ vars.LAKE_CACHE_ENDPOINT }}/a1

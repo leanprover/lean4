@@ -9,18 +9,18 @@ reasoning and MBQI, and counterexamples reported in terms of the original proble
 set_option trace.Meta.Tactic.bv.epr true in
 /--
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b₁, b₂]
-  [Meta.Tactic.bv.epr] sort 2 : α with elements [a]
-  [Meta.Tactic.bv.epr] predicate R over [(2, α), (0, β)]
-  [Meta.Tactic.bv.epr] predicate Q over [(0, β)]
+  [Meta.Tactic.bv.epr] sort 0 : α with elements [a]
+  [Meta.Tactic.bv.epr] sort 1 : β with elements [b₁, b₂]
+  [Meta.Tactic.bv.epr] predicate R over [(0, α), (1, β)]
+  [Meta.Tactic.bv.epr] predicate Q over [(1, β)]
   [Meta.Tactic.bv.epr] ground fact: ¬(R a b₁ ∨ b₁ = b₂)
-  [Meta.Tactic.bv.epr] quantified fact [2, 0] : ∀ (x : α) (y : β), R x y → Q y ∨ y = b₁
-  [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (y : β), Q y ↔ y = b₂
+  [Meta.Tactic.bv.epr] quantified fact [0, 1] : ∀ (x : α) (y : β), R x y → Q y ∨ y = b₁
+  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (y : β), Q y ↔ y = b₂
 -/
 #guard_msgs (trace, drop warning) in
-example (α : Type) (β : Type 1) (a : α) (b₁ b₂ : β) (f : β → β) (R : α → β → Prop) (Q : β → Prop)
+example (α : Type) (β : Type 1) (a : α) (b₁ b₂ : β) (f : Nat → β) (R : α → β → Prop) (Q : β → Prop)
     (h1 : ∀ x y, R x y → Q y ∨ y = b₁) (h2 : ∀ y, Q y ↔ y = b₂) (h3 : ∀ y, ∃ x, R x y)
-    (h4 : Q (f b₁) ↔ False) : R a b₁ ∨ b₁ = b₂ := by
+    (h4 : Q (f 0) ↔ False) : R a b₁ ∨ b₁ = b₂ := by
   bv_normalize +epr
   sorry
 
@@ -67,6 +67,11 @@ example (h1 : ∀ x, R x x) (h2 : ¬R a a) : False := by
 
 -- Elements that are equal share an encoding.
 example (h0 : a = b) (h1 : ∀ x, P x → Q x) (h2 : P b) (h3 : ¬Q a) : False := by
+  bv_decide +epr +uf
+
+-- A sort without an element that occurs in the facts.
+example {β : Type} [Nonempty β] (S : α → β → Prop) (h1 : ∀ x y, S x y → P x) (h2 : ∀ x y, S x y)
+    (h3 : ¬P a) : False := by
   bv_decide +epr +uf
 
 end Unsat

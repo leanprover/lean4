@@ -253,8 +253,11 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     if (!I_info.is_inductive())
         throw invalid_proj_exception(env(), m_lctx, e);
     inductive_val I_val = I_info.to_inductive_val();
-    if (length(I_val.get_cnstrs()) != 1 || args.size() != I_val.get_nparams() + I_val.get_nindices())
+    if (!I_val.has_projections())
         throw invalid_proj_exception(env(), m_lctx, e);
+    if (args.size() != I_val.get_nparams())
+        throw invalid_proj_exception(env(), m_lctx, e);
+    lean_assert(length(I_val.get_cnstrs()) == 1 && I_val.get_nindices() == 0);
 
     constant_info c_info = env().get(head(I_val.get_cnstrs()));
     expr r = instantiate_type_lparams(c_info, const_levels(I));
@@ -264,13 +267,10 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
         if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
         r = instantiate(binding_body(r), args[i]);
     }
-    bool is_prop_type = is_prop(type);
     for (size_t i = 0; i < idx; i++) {
         r = whnf(r);
         if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
         if (has_loose_bvars(binding_body(r))) {
-            if (is_prop_type && !is_prop(binding_domain(r)))
-                throw invalid_proj_exception(env(), m_lctx, e);
             r = instantiate(binding_body(r), mk_proj(I_name, i, proj_expr(e)));
         } else {
             r = binding_body(r);
@@ -279,8 +279,6 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     r = whnf(r);
     if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
     r = binding_domain(r);
-    if (is_prop_type && !is_prop(r))
-        throw invalid_proj_exception(env(), m_lctx, e);
     return r;
 }
 
@@ -461,11 +459,15 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
     return whnf_core_cached(e, cheap_rec, cheap_proj, true);
 }
 
-/* Each reduction step below ends in a tail call whose result is also the result of `e`. Only the
-   first term of such a chain (`cache = true`) is looked up and gets a cache entry: the
-   intermediate terms are fresh, large and practically never cached already, and keeping them
-   would retain them until the end of the declaration. */
-expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool cache) {
+/* Each reduction step below ends in a tail call whose result is also the result of `e`. Every term
+   is looked up, but the term after a β, ι or `let` step gets no cache entry
+   (`update_cache = false`): it is fresh and large, and an entry would retain it until the end of
+   the declaration. The lookup is still needed. Such a term can be the first term of another chain,
+   for example a projection `s.i` that `cheap_proj` leaves stuck, and without the hit a failing
+   `s.i =?= t.i` is exponential in the depth of `s`. The term after a projection step is a field of
+   a constructor application, so it is shared with other terms and is reached again. It gets a
+   cache entry like the first term of a chain. */
+expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool update_cache) {
     scope_rec_depth guard;
     check_system("type checker: whnf", /* do_check_interrupted */ true);
 
@@ -476,7 +478,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
     case expr_kind::Lit:
         return e;
     case expr_kind::MData:
-        return whnf_core_cached(mdata_expr(e), cheap_rec, cheap_proj, cache);
+        return whnf_core_cached(mdata_expr(e), cheap_rec, cheap_proj, update_cache);
     case expr_kind::FVar:
         if (is_let_fvar(m_lctx, e))
             break;
@@ -487,11 +489,9 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         break;
     }
 
-    if (cache) {
-        auto it = m_st->m_whnf_core.find(e);
-        if (it != m_st->m_whnf_core.end())
-            return it->second;
-    }
+    auto it = m_st->m_whnf_core.find(e);
+    if (it != m_st->m_whnf_core.end())
+        return it->second;
 
     // do the actual work
     expr r;
@@ -504,7 +504,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         return whnf_fvar(e, cheap_rec, cheap_proj);
     case expr_kind::Proj: {
         if (auto m = reduce_proj(e, cheap_rec, cheap_proj))
-            r = whnf_core_cached(*m, cheap_rec, cheap_proj, false);
+            r = whnf_core_cached(*m, cheap_rec, cheap_proj, true);
         else
             r = e;
         break;
@@ -545,7 +545,7 @@ expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_p
         break;
     }
 
-    if (cache && !cheap_rec && !cheap_proj) {
+    if (update_cache && !cheap_rec && !cheap_proj) {
         m_st->m_whnf_core.insert(mk_pair(e, r));
     }
     return r;
@@ -850,7 +850,7 @@ optional<expr> type_checker::eta_expand_iota_reduce_recursor(expr const & s) {
     if (!s_info.is_recursor()) return none_expr();
     recursor_val rec_val = s_info.to_recursor_val();
     if (s_args.size() > rec_val.get_major_idx()) return none_expr();
-    if (!rec_val.is_k() && !is_non_rec_structure(env(), rec_val.get_major_induct()))
+    if (!rec_val.is_k() && !has_eta(env(), rec_val.get_major_induct()))
         return none_expr();
     size_t n_exps = rec_val.get_major_idx() + 1 - s_args.size();
     expr s_type = whnf(infer_type(s));
@@ -891,7 +891,7 @@ bool type_checker::try_eta_struct_core(expr const & t_, expr const & s_) {
     constant_info sf_info = env().get(const_name(sf));
     if (!sf_info.is_constructor()) return false;
     constructor_val sf_val = sf_info.to_constructor_val();
-    if (!is_non_rec_structure(env(), sf_val.get_induct())) return false;
+    if (!has_eta(env(), sf_val.get_induct())) return false;
     expr t_type = infer_type(t);
     expr s_type = infer_type(s);
     if (!is_def_eq(t_type,s_type)) return false;
@@ -1184,7 +1184,7 @@ bool type_checker::is_unit_like(expr const & t) {
         return false;
     name I_name = const_name(I);
     // same check as in try_eta_struct_core
-    if (!is_non_rec_structure(env(), I_name))
+    if (!has_eta(env(), I_name))
         return false;
     name ctor_name = head(env().get(I_name).to_inductive_val().get_cnstrs());
     constant_val ctor_val = env().get(ctor_name).to_constructor_val().to_constant_val();

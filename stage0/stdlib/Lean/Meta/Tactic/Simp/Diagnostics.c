@@ -1656,6 +1656,7 @@ lean_inc(v_val_462_);
 lean_dec_ref_known(v___x_461_, 1);
 v___x_463_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Simp_mkSimpDiagSummary_spec__3___redArg___closed__7));
 v___x_464_ = l_Nat_reprFast(v_val_462_);
+lean_dec(v_val_462_);
 v___x_465_ = lean_string_append(v___x_463_, v___x_464_);
 lean_dec_ref(v___x_464_);
 v_usedMsg_439_ = v___x_465_;
@@ -1714,6 +1715,7 @@ v_reusejp_446_:
 {
 lean_object* v___x_448_; lean_object* v___x_449_; lean_object* v___x_450_; lean_object* v___x_451_; lean_object* v___x_452_; lean_object* v___x_453_; lean_object* v___x_454_; lean_object* v___x_455_; size_t v___x_456_; size_t v___x_457_; 
 v___x_448_ = l_Nat_reprFast(v_snd_431_);
+lean_dec(v_snd_431_);
 v___x_449_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_449_, 0, v___x_448_);
 v___x_450_ = l_Lean_MessageData_ofFormat(v___x_449_);
@@ -4135,12 +4137,16 @@ v___x_1323_ = 1;
 v___x_1324_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Simp_mkSimpDiagSummary_spec__3___redArg___closed__0));
 v___x_1325_ = ((lean_object*)(l_Lean_Meta_Simp_mkDiagMessages___closed__1));
 v___x_1326_ = l_Lean_Meta_appendSection(v___x_1324_, v___x_1310_, v___x_1325_, v_a_1306_, v___x_1323_);
+lean_dec(v_a_1306_);
 v___x_1327_ = ((lean_object*)(l_Lean_Meta_Simp_mkDiagMessages___closed__2));
 v___x_1328_ = l_Lean_Meta_appendSection(v___x_1326_, v___x_1310_, v___x_1327_, v_a_1309_, v___x_1323_);
+lean_dec(v_a_1309_);
 v___x_1329_ = ((lean_object*)(l_Lean_Meta_Simp_mkDiagMessages___closed__3));
 v___x_1330_ = l_Lean_Meta_appendSection(v___x_1328_, v___x_1310_, v___x_1329_, v_a_1312_, v___x_1323_);
+lean_dec(v_a_1312_);
 v___x_1331_ = ((lean_object*)(l_Lean_Meta_Simp_mkDiagMessages___closed__4));
 v___x_1332_ = l_Lean_Meta_appendSection(v___x_1330_, v___x_1310_, v___x_1331_, v_a_1317_, v___y_1322_);
+lean_dec(v_a_1317_);
 v___x_1333_ = lean_obj_once(&l_Lean_Meta_Simp_mkDiagMessages___closed__7, &l_Lean_Meta_Simp_mkDiagMessages___closed__7_once, _init_l_Lean_Meta_Simp_mkDiagMessages___closed__7);
 v___x_1334_ = lean_array_push(v___x_1332_, v___x_1333_);
 if (v_isShared_1320_ == 0)

@@ -7354,6 +7354,7 @@ lean_object* v___x_2377_; lean_object* v___x_2378_; lean_object* v___x_2379_; le
 lean_dec_ref(v_b_2360_);
 v___x_2377_ = lean_obj_once(&l___private_Init_Data_Range_Basic_0__Std_Legacy_Range_forIn_x27_loop___at___00Lean_Meta_Grind_Arith_CommRing_pp_x3f_spec__1___redArg___closed__1, &l___private_Init_Data_Range_Basic_0__Std_Legacy_Range_forIn_x27_loop___at___00Lean_Meta_Grind_Arith_CommRing_pp_x3f_spec__1___redArg___closed__1_once, _init_l___private_Init_Data_Range_Basic_0__Std_Legacy_Range_forIn_x27_loop___at___00Lean_Meta_Grind_Arith_CommRing_pp_x3f_spec__1___redArg___closed__1);
 v___x_2378_ = l_Nat_reprFast(v_i_2361_);
+lean_dec(v_i_2361_);
 v___x_2379_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2379_, 0, v___x_2378_);
 v___x_2380_ = l_Lean_MessageData_ofFormat(v___x_2379_);

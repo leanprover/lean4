@@ -628,18 +628,49 @@ public def downloadArtifactCore (hash : Hash) (url : String) (path : FilePath) :
     unless e matches .noFileOrDirectory .. && (← path.pathExists) do
       error (artifactReadFailed tmpPath e)
 
-/-- Uploads a file to an online bucket using the Amazon S3 protocol. -/
+/--
+The `curl` arguments that make the bucket reject an upload of an object that already exists in
+the bucket.
+The bucket answers such an upload with status 412 (Precondition Failed) or 409 (Conflict).
+-/
+def noOverwriteArgs : Array String :=
+  #["-H", "If-None-Match: *"]
+
+/--
+Whether the status of an upload with `noOverwriteArgs` shows that the object already exists in
+the bucket.
+-/
+def isAlreadyStored (code : Nat) : Bool :=
+  code == 412 || code == 409
+
+/--
+The `curl` arguments that sign a request with AWS Signature Version 4.
+
+With a session token (for temporary credentials), the arguments add the `x-amz-security-token`
+header, which `curl` includes in the signature.
+-/
+def sigV4Args (key : String) (sessionToken? : Option String) : Array String :=
+  let args := #["--aws-sigv4", "aws:amz:auto:s3", "--user", key]
+  if let some token := sessionToken? then
+    args ++ #["-H", s!"x-amz-security-token: {token}"]
+  else
+    args
+
+/--
+Uploads a file to an online bucket using the Amazon S3 protocol.
+
+With `overwrite := false`, the function does not overwrite a file that already exists in the bucket.
+-/
 def uploadS3
-  (file : FilePath) (contentType : String) (url : String) (key : String)
+  (file : FilePath) (contentType : String) (url : String)
+  (key : String) (sessionToken? : Option String) (overwrite := true)
 : LoggerIO Unit := do
   let out ← captureProc' {
     cmd := ← Internal.getCurl
-    args := #[
-      "-s", "-w", "%{stderr}%{json}\n",
-      "--aws-sigv4", "aws:amz:auto:s3", "--user", key,
+    args := #["-s", "-w", "%{stderr}%{json}\n"] ++ sigV4Args key sessionToken? ++ #[
       "-X", "PUT", "-T", file.toString, url,
       "-H",  s!"Content-Type: {contentType}"
-    ]
+    ] ++ (if overwrite then #[] else noOverwriteArgs)
   }
   match Json.parse out.stderr >>= JsonObject.fromJson? with
   | .ok data =>
@@ -648,7 +679,9 @@ def uploadS3
       | .ok (some code) => return code
       | .ok none => error s!"curl's JSON output did not contain a response code; JSON received:\n{out.stderr}"
       | .error e => error s!"curl's JSON output contained an invalid JSON response code: {e}; JSON received:\n{out.stderr}"
-    unless code == 200 do
+    if !overwrite && isAlreadyStored code then
+      logInfo s!"remote file already exists; upload skipped (status code: {code})"
+    else unless code == 200 do
       error s!"failed to upload artifact, error {code}; received:\n{out.stdout}"
   | .error e =>
     error s!"curl produced invalid JSON output: {e}; received:\n{out.stderr}"
@@ -657,6 +690,7 @@ structure CacheServiceImpl where
   name? : Option CacheServiceName := none
   /- S3 Bucket -/
   key : String := ""
+  sessionToken? : Option String := none
   artifactEndpoint : String := ""
   revisionEndpoint : String := ""
   hasPackageScopes : Bool := true
@@ -730,10 +764,15 @@ set_option linter.unusedVariables.funArgs false in
   (apiEndpoint : String) (name? : Option CacheServiceName := none)
 : CacheService := .mk {name?, isReservoir := true, apiEndpoint}
 
-/-- Constructs a `CacheService` to upload artifacts and/or outputs to an S3 endpoint. -/
+/--
+Constructs a `CacheService` to upload artifacts and/or outputs to an S3 endpoint.
+
+Lake signs uploads with `key`. For temporary credentials, `sessionToken?` holds their session token.
+-/
 @[inline] public def uploadService
   (key artifactEndpoint revisionEndpoint : String) (hasPackageScopes : Bool := true)
-: CacheService := .mk {key, artifactEndpoint, revisionEndpoint, hasPackageScopes}
+  (sessionToken? : Option String := none)
+: CacheService := .mk {key, sessionToken?, artifactEndpoint, revisionEndpoint, hasPackageScopes}
 
 /-- Constructs a `CacheService` to download artifacts and/or outputs from an S3 endpoint. -/
 @[inline] public def downloadService
@@ -746,9 +785,14 @@ set_option linter.unusedVariables.funArgs false in
   (artifactEndpoint : String) (name? : Option CacheServiceName := none) (hasPackageScopes : Bool := true)
 : CacheService := .mk {name?, artifactEndpoint, hasPackageScopes}
 
-/-- Reconfigures the cache service to use the provided key (for uploads).-/
-@[inline] public def withKey (service : CacheService) (key : String) : CacheService :=
-  .mk {service.impl with key}
+/--
+Reconfigures the cache service to use the provided key (for uploads).
+For temporary credentials, `sessionToken?` holds their session token.
+The call replaces both the key and any previous session token.
+-/
+@[inline] public def withKey
+  (service : CacheService) (key : String) (sessionToken? : Option String := none)
+: CacheService := .mk {service.impl with key, sessionToken?}
 
 /-- Returns the cache service under a new name. -/
 @[inline] public def withName (service : CacheService) (name : CacheServiceName) : CacheService :=
@@ -822,15 +866,22 @@ public def downloadArtifact
     \n  remote URL: {url}"
   downloadArtifactCore descr.hash url path
 
+/--
+Uploads an artifact to the cache service.
+
+With `overwrite := false`, the function does not overwrite an artifact that already exists in the
+bucket.
+-/
 public def uploadArtifact
   (contentHash : Hash) (art : FilePath) (service : CacheService) (scope : CacheServiceScope)
+  (overwrite := false)
 : LoggerIO Unit := do
   let url := service.s3ArtifactUrl contentHash scope
   let caption := Internal.remoteCaption service scope
   logInfo s!"{caption}uploading artifact {contentHash}\
     \n  local path: {art}\
     \n  remote URL: {url}"
-  uploadS3 art artifactContentType url service.impl.key
+  uploadS3 art artifactContentType url service.impl.key service.impl.sessionToken? overwrite
 
 /-! ## Multi-Artifact Transfer -/
 
@@ -880,6 +931,9 @@ structure TransferConfig where
   remoteCaption : String
   infos : Array TransferInfo
   key : String := ""
+  /-- Whether an upload overwrites an artifact that already exists in the bucket. -/
+  overwrite : Bool := true
+  sessionToken? : Option String := none
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
 
@@ -911,8 +965,12 @@ def retryableStatus : Except String Nat → Bool
   | .ok _ => false
   | .error _ => true
 
+/-- The file to which `curl` writes the response body of the batch's `i`-th upload. -/
+@[inline] def uploadRespPath (respDir : FilePath) (i : Nat) : FilePath :=
+  respDir / toString i
+
 partial def monitorTransfer
-  (cfg : TransferConfig) (h hOut : IO.FS.Handle) (s : TransferState)
+  (cfg : TransferConfig) (h : IO.FS.Handle) (respDir : FilePath) (s : TransferState)
 : LoggerIO TransferState := do
   let line ← h.getLine
   if line.trimAscii.isEmpty then
@@ -936,6 +994,11 @@ partial def monitorTransfer
           | .ok code@200
           | .ok code@201 =>
             handleTransfer i info code out line
+          | .ok code =>
+            if cfg.kind == .put && !cfg.overwrite && isAlreadyStored code then
+              handleAlreadyStored i info code
+            else
+              handleFailure i info (retryableStatus (.ok code)) (.ok code) out line
           | code? =>
             handleFailure i info (retryableStatus code?) code? out line
         | _ =>
@@ -944,7 +1007,7 @@ partial def monitorTransfer
           handleFailure i info true (out.get "http_code") out line
       | .error e =>
         logStray s!"curl produced invalid JSON: {e}; received: {line.trimAscii}"
-    monitorTransfer cfg h hOut s
+    monitorTransfer cfg h respDir s
 where
   getInfo? out :=
     match out.getAs Nat "urlnum" with
@@ -1012,6 +1075,12 @@ where
         \n  local path: {path}\
         \n  remote URL: {url}"
       recordSuccess i
+  handleAlreadyStored i info code : StateT TransferState LoggerIO Unit := do
+    logInfo s!"{cfg.remoteCaption}remote artifact {info.hash} already exists; \
+      upload skipped (status code: {code})\
+      \n  local path: {info.path}\
+      \n  remote URL: {info.url}"
+    recordSuccess i
   handleFailure i info retryable code? out line : StateT TransferState LoggerIO Unit := do
     let action := match cfg.kind with | .get => "download" | .put => "upload"
     let mut msg := s!"{cfg.remoteCaption}failed to {action} artifact {info.hash}"
@@ -1033,9 +1102,9 @@ where
                 if let .ok resp ← IO.FS.readFile tmpPath |>.toBaseIO then
                   msg := s!"{msg}\nunexpected response:\n{resp}"
     | .put =>
-      if let .ok size := out.getAs Nat "size_download" then
-        if size > 0 then
-          if let some resp := String.fromUTF8? (← hOut.read size.toUSize) then
+      if let .ok resp ← IO.FS.readBinFile (uploadRespPath respDir i) |>.toBaseIO then
+        if let some resp := String.fromUTF8? resp then
+          unless resp.isEmpty do
             msg := s!"{msg}\nunexpected response:\n{resp}"
     recordFailure i retryable msg
     logVerbose s!"curl JSON: {line.trimAsciiEnd}"
@@ -1043,7 +1112,9 @@ where
 /-- Performs one attempt of a batch transfer: spawns `curl` and monitors its transfers. -/
 def runTransferAttempt
   (cfg : TransferConfig)
-: LoggerIO TransferState := IO.FS.withTempFile fun h path => do
+: LoggerIO TransferState := IO.FS.withTempDir fun dir => do
+  let cfgPath := dir / "curl.cfg"
+  let h ← IO.FS.Handle.mk cfgPath .write
   let args ← id do
     match cfg.kind with
     | .get =>
@@ -1055,24 +1126,27 @@ def runTransferAttempt
       h.flush
       return #[
         "-Z", "-X", "GET", "-L",
-        "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
+        "-s", "-w", "%{stderr}%{json}\n", "--config", cfgPath.toString
       ]
     | .put =>
-      cfg.infos.forM fun info => do
+      for hi : i in 0...<cfg.infos.size do
+        let info := cfg.infos[i]
         h.putStrLn s!"-T {info.path.toString.quote}"
         h.putStrLn s!"url = {info.url.quote}"
+        h.putStrLn s!"-o {(uploadRespPath dir i).toString.quote}"
       h.flush
       return #[
         "-Z", "-X", "PUT", "-L",
-        "-H", s!"Content-Type: {artifactContentType}",
-        "--aws-sigv4", "aws:amz:auto:s3", "--user", cfg.key,
-        "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
+        "-H", s!"Content-Type: {artifactContentType}"
+      ] ++ (if cfg.overwrite then #[] else noOverwriteArgs)
+        ++ sigV4Args cfg.key cfg.sessionToken? ++ #[
+        "-s", "-w", "%{stderr}%{json}\n", "--config", cfgPath.toString
       ]
   let child ← IO.Process.spawn {
     cmd := ← Internal.getCurl, args
     stdout := .piped, stderr := .piped
   }
-  let s ← monitorTransfer cfg child.stderr child.stdout {}
+  let s ← monitorTransfer cfg child.stderr dir {}
   let rc ← child.wait
   let stdout ← child.stdout.readToEnd
   unless stdout.isEmpty do
@@ -1228,9 +1302,15 @@ public def downloadOutputArtifacts
   let descrs ← map.collectOutputDescrs
   service.downloadArtifacts descrs cache remoteScope force
 
+/--
+Uploads artifacts to the cache service in one batch.
+
+With `overwrite := false`, the function does not overwrite any artifact that already exists in the
+bucket.
+-/
 public def uploadArtifacts
   (descrs : Vector ArtifactDescr n) (paths : Vector FilePath n)
-  (service : CacheService) (scope : CacheServiceScope)
+  (service : CacheService) (scope : CacheServiceScope) (overwrite := false)
 : LoggerIO Unit := do
   if n = 0 then
     logWarning "no artifacts to upload"
@@ -1240,7 +1320,10 @@ public def uploadArtifacts
     let url := service.artifactUrl hash scope
     return s.addIfNew url hash paths[i]
   let remoteCaption := Internal.remoteCaption service scope
-  transferArtifacts {remoteCaption, infos, kind := .put, key := service.impl.key}
+  transferArtifacts {
+    remoteCaption, infos, kind := .put, overwrite
+    key := service.impl.key, sessionToken? := service.impl.sessionToken?
+  }
 
 /-! ### Output Transfer -/
 
@@ -1321,7 +1404,7 @@ public def uploadRevisionOutputs
   logInfo s!"{caption}uploading build outputs for revision {rev}\
     \n  local path: {outputs}\
     \n  remote URL: {url}"
-  uploadS3 outputs mapContentType url service.impl.key
+  uploadS3 outputs mapContentType url service.impl.key service.impl.sessionToken?
 
 end CacheService
 

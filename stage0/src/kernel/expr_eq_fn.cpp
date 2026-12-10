@@ -180,6 +180,13 @@ class budgeted_expr_eq_fn {
         return consume(n) && s1 == s2;
     }
 
+    bool byte_array_eq(byte_array_ref const & a1, byte_array_ref const & a2) {
+        if (a1.raw() == a2.raw()) return true;
+        size_t n = a1.size();
+        if (n != a2.size()) return false;
+        return consume(n) && a1 == a2;
+    }
+
     bool data_value_eq(data_value const & a, data_value const & b) {
         if (a.raw() == b.raw()) return true;
         if (a.kind() != b.kind()) return false;
@@ -216,6 +223,8 @@ class budgeted_expr_eq_fn {
             return a.get_nat() == b.get_nat();
         case literal_kind::String:
             return string_eq(a.get_string(), b.get_string());
+        case literal_kind::ByteArray:
+            return byte_array_eq(a.get_byte_array(), b.get_byte_array());
         }
         lean_unreachable(); // LCOV_EXCL_LINE
     }

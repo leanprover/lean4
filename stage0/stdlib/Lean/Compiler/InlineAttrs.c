@@ -599,10 +599,10 @@ v_r_101_ = lean_box(v_res_100_);
 return v_r_101_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Compiler_instHashableInlineAttributeKind_hash(uint8_t v_x_104_){
+LEAN_EXPORT uint64_t l_Lean_Compiler_instHashableInlineAttributeKind_hash(uint8_t v_t_104_){
 _start:
 {
-switch(v_x_104_)
+switch(v_t_104_)
 {
 case 0:
 {
@@ -637,12 +637,12 @@ return v___x_109_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_instHashableInlineAttributeKind_hash___boxed(lean_object* v_x_110_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_instHashableInlineAttributeKind_hash___boxed(lean_object* v_t_110_){
 _start:
 {
-uint8_t v_x_64__boxed_111_; uint64_t v_res_112_; lean_object* v_r_113_; 
-v_x_64__boxed_111_ = lean_unbox(v_x_110_);
-v_res_112_ = l_Lean_Compiler_instHashableInlineAttributeKind_hash(v_x_64__boxed_111_);
+uint8_t v_t_boxed_111_; uint64_t v_res_112_; lean_object* v_r_113_; 
+v_t_boxed_111_ = lean_unbox(v_t_110_);
+v_res_112_ = l_Lean_Compiler_instHashableInlineAttributeKind_hash(v_t_boxed_111_);
 v_r_113_ = lean_box_uint64(v_res_112_);
 return v_r_113_;
 }

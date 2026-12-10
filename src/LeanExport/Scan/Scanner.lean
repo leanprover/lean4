@@ -12,6 +12,7 @@ import Init.Data.UInt.Lemmas
 public import Init.Data.String.Extra
 public import Init.Data.String.TakeDrop
 public import Init.Data.String.Iterate
+import Init.Data.String.Search
 import Init.Omega
 
 public section
@@ -96,17 +97,6 @@ def skipDigits (b : @& ByteArray) (i : USize) : USize :=
   if h : i < b.usize then
     if isDigit (b.uget i (usizeInBounds b i h)) then skipDigits b (i + 1) else i
   else i
-termination_by b.size - i.toNat
-decreasing_by
-  have := usizeInBounds b i h; have := usizeStep b i h; omega
-
-/-- The value of the decimal digit run at `i`.  `Nat` accumulation, so
-a literal too large for a machine word overflows into GMP by itself. -/
-def readNat (b : @& ByteArray) (i : USize) (acc : Nat) : Nat :=
-  if h : i < b.usize then
-    let c := b.uget i (usizeInBounds b i h)
-    if isDigit c then readNat b (i + 1) (acc * 10 + (c.toNat - 48)) else acc
-  else acc
 termination_by b.size - i.toNat
 decreasing_by
   have := usizeInBounds b i h; have := usizeStep b i h; omega
@@ -648,7 +638,7 @@ def valueAt (b : @& ByteArray) (i ke : USize) : USize :=
 
 Every scanner below takes the position of its value and returns the
 value with the position after it.  The primitive digit scanners
-(`skipDigits`, `readNat`) return positions and values separately, so
+(`skipDigits`, `readNatAt`) return positions and values separately, so
 reading a `Nat` — the overwhelmingly common value — allocates
 nothing at all. -/
 
@@ -661,7 +651,7 @@ def scanBool (b : @& ByteArray) (i : USize) : ScanRes Bool :=
 /-- The value of the decimal digit run `[i, e)` in a machine word.
 The caller checks the run is at most 18 digits, which cannot
 overflow — every stream index and every `numParams` is far below
-that, and the rare long `natVal` literal takes `readNat`. -/
+that, and the rare long `natVal` literal takes `String.toNat?`. -/
 def readNat64 (b : @& ByteArray) (i e : USize) (acc : UInt64) : UInt64 :=
   if h : i < b.usize then
     if i < e then
@@ -703,13 +693,14 @@ def numEnd (b : @& ByteArray) (i : USize) : USize :=
 
 /-- The value of the number `[i, e)` that `numEnd` delimited: `0` for
 `-0`, otherwise the digit run's, in a machine word while the run is
-short enough for one, by `Nat` accumulation (which overflows into GMP
-by itself) for a long literal. -/
+short enough for one, by `String.toNat?` (subquadratic) for a long
+literal.  The run is digits only, as the caller delimited it; `toNat?`
+alone would also accept `_` separators (#16877). -/
 def readNatAt (b : @& ByteArray) (i e : USize) : Nat :=
   if e - i ≤ 18 then
     -- `-0` is the one number of two bytes that is not a digit run
     if e - i == 2 && byteAt b i == 45 then 0 else (readNat64 b i e 0).toNat
-  else readNat b i 0
+  else (String.fromUTF8? (b.extract i.toNat e.toNat) |>.bind String.toNat?).getD 0
 
 /-- Does the string body `[j, e)` contain a backslash? -/
 def hasEscape (b : @& ByteArray) (j e : USize) : Bool :=

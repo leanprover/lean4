@@ -4238,9 +4238,9 @@ return v___x_1522_;
 v___jp_1523_:
 {
 lean_object* v___x_1528_; 
-v___x_1528_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Meta_Tactic_BVDecide_ReifyM_atoms_spec__1___redArg(v___y_1525_, v___y_1526_, v___y_1524_, v___y_1527_);
+v___x_1528_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Meta_Tactic_BVDecide_ReifyM_atoms_spec__1___redArg(v___y_1526_, v___y_1525_, v___y_1524_, v___y_1527_);
 lean_dec(v___y_1527_);
-lean_dec(v___y_1525_);
+lean_dec(v___y_1526_);
 v___y_1518_ = v___x_1528_;
 goto v___jp_1517_;
 }
@@ -4283,16 +4283,16 @@ if (v___x_1542_ == 0)
 {
 lean_inc(v___x_1541_);
 v___y_1530_ = v___x_1541_;
-v___y_1531_ = v___x_1537_;
-v___y_1532_ = v___y_1536_;
+v___y_1531_ = v___y_1536_;
+v___y_1532_ = v___x_1537_;
 v___y_1533_ = v___x_1541_;
 goto v___jp_1529_;
 }
 else
 {
 v___y_1530_ = v___x_1541_;
-v___y_1531_ = v___x_1537_;
-v___y_1532_ = v___y_1536_;
+v___y_1531_ = v___y_1536_;
+v___y_1532_ = v___x_1537_;
 v___y_1533_ = v___x_1538_;
 goto v___jp_1529_;
 }

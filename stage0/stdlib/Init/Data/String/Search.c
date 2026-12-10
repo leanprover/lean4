@@ -18,7 +18,7 @@ lean_object* l_String_Slice_revFind_x3f___redArg(lean_object*, lean_object*, lea
 uint8_t l_String_Slice_isNat(lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
 uint8_t l_String_Slice_contains___redArg(lean_object*, lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x3f(lean_object*);
+lean_object* lean_string_slice_to_nat(lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 uint32_t lean_string_utf8_get_fast(lean_object*, lean_object*);
 uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
@@ -34,7 +34,7 @@ extern lean_object* l_Int_instInhabited;
 lean_object* l_panic___redArg(lean_object*, lean_object*);
 lean_object* l_String_Slice_splitToSubslice___redArg(lean_object*, lean_object*);
 lean_object* l_String_Slice_splitInclusive___redArg(lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x21(lean_object*);
+lean_object* l_String_Slice_toNatImpl_x21(lean_object*);
 LEAN_EXPORT lean_object* l_String_replace___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_replace(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_replace___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -2091,8 +2091,7 @@ v___x_831_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_831_, 0, v_s_828_);
 lean_ctor_set(v___x_831_, 1, v___x_829_);
 lean_ctor_set(v___x_831_, 2, v___x_830_);
-v___x_832_ = l_String_Slice_toNat_x3f(v___x_831_);
-lean_dec_ref_known(v___x_831_, 3);
+v___x_832_ = lean_string_slice_to_nat(v___x_831_);
 return v___x_832_;
 }
 }
@@ -2106,8 +2105,7 @@ v___x_836_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_836_, 0, v_s_833_);
 lean_ctor_set(v___x_836_, 1, v___x_834_);
 lean_ctor_set(v___x_836_, 2, v___x_835_);
-v___x_837_ = l_String_Slice_toNat_x21(v___x_836_);
-lean_dec_ref_known(v___x_836_, 3);
+v___x_837_ = l_String_Slice_toNatImpl_x21(v___x_836_);
 return v___x_837_;
 }
 }

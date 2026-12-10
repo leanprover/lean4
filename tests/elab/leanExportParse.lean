@@ -5,7 +5,8 @@ Tests that the `LeanExport` NDJSON reader rejects malformed lines: trailing byte
 object, objects with duplicate or unknown keys (including the `isReflexive` of format 3.1.0) or
 missing keys (including the `isUnsafe` of an `opaque`), literals that denote no value (#16877), a
 missing header, and an index of a name, level or expression that is not the next one. Also tests
-the hex encoding of byte array literals.
+that `natVal` literals of any length read as their value, and the hex encoding of byte array
+literals.
 -/
 
 def parseBytes (input : ByteArray) : IO Unit := do
@@ -164,6 +165,10 @@ def flags320 : String :=
 #guard_msgs in
 #eval parse ["{\"ie\":0,\"natVal\":\"1_0\"}"]
 
+/-- error: line 2: malformed natVal literal (byte 17) -/
+#guard_msgs in
+#eval parse ["{\"ie\":0,\"natVal\":\"12345678901234567890_12345678901234567890\"}"]
+
 /-- error: line 2: string is not valid UTF-8 (byte 17) -/
 #guard_msgs in
 #eval parseBytes ("{\"meta\":{}}\n{\"ie\":0,\"strVal\":\"".toUTF8 ++ ⟨#[0xff]⟩ ++ "\"}\n".toUTF8)
@@ -206,3 +211,35 @@ def flags320 : String :=
 /-- error: line 2: malformed byteArrayVal literal (byte 23) -/
 #guard_msgs in
 #eval parse ["{\"ie\":0,\"byteArrayVal\":\"0\"}"]
+
+-- `natVal` literals of any length, around the 18-digit machine-word limit and well beyond it
+
+def natValOf (digits : String) : IO Nat := do
+  let input := String.intercalate "\n" [
+    "{\"meta\":{}}",
+    "{\"in\":1,\"str\":{\"pre\":0,\"str\":\"a\"}}",
+    "{\"ie\":0,\"natVal\":\"" ++ digits ++ "\"}",
+    "{\"axiom\":{\"name\":1,\"levelParams\":[],\"type\":0,\"isUnsafe\":false}}"] ++ "\n"
+  let buf ← IO.mkRef { data := input.toUTF8 : IO.FS.Stream.Buffer }
+  let env ← LeanExport.parseStream (.ofBuffer buf)
+  match env.constMap[`a]!.type with
+  | .lit (.natVal n) => return n
+  | _ => throw <| IO.userError "not a natVal"
+
+/-- The digits `123456789012…` up to length `k`. -/
+def digitPattern (k : Nat) : String :=
+  String.ofList ((List.range k).map fun j => Char.ofNat (48 + (j + 1) % 10))
+
+/-- info: [] -/
+#guard_msgs in
+#eval show IO _ from do
+  let mut bad := #[]
+  for k in [1, 2, 17, 18, 19, 20, 35, 36, 37, 38, 73, 100, 1000, 10000] do
+    let ds := digitPattern k
+    unless (← natValOf ds) == ds.toNat! do bad := bad.push (k, "pattern")
+    unless (← natValOf ("1" ++ "".pushn '0' (k - 1))) == 10 ^ (k - 1) do bad := bad.push (k, "pow")
+    unless (← natValOf ("".pushn '9' k)) == 10 ^ k - 1 do bad := bad.push (k, "nines")
+    -- with an escape, the literal is decoded first
+    unless (← natValOf ("\\u0031" ++ "".pushn '0' (k - 1))) == 10 ^ (k - 1) do
+      bad := bad.push (k, "escaped")
+  return bad.toList

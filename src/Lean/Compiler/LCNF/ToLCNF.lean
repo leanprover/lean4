@@ -430,12 +430,17 @@ def mustEtaExpand (env : Environment) (e : Expr) : Bool :=
 /--
 Eta-expand with `n` lambdas.
 -/
-def etaExpandN (e : Expr) (n : Nat) : M Expr := do
+def etaExpandNMeta (e : Expr) (n : Nat) : MetaM Expr := do
   if n == 0 then
     return e
-  else liftMetaM do
+  else
     Meta.forallBoundedTelescope (← Meta.inferType e) n fun xs _ =>
       Meta.mkLambdaFVars xs (mkAppN e xs)
+/--
+Eta-expand with `n` lambdas.
+-/
+def etaExpandN (e : Expr) (n : Nat) : M Expr := do
+  liftMetaM <| etaExpandNMeta e n
 
 def checkComputable (ref : Name) : M Unit := do
   if (← read).ignoreNoncomputable then
@@ -585,8 +590,7 @@ where
         let body ← Meta.withLetDecl (← mkFreshUserName `_k) (← Meta.inferType body) body fun x => Meta.mkLetFVars #[x] x
         Meta.mkLambdaFVars xs[*...numParams] body
       else
-        Meta.forallBoundedTelescope (← Meta.inferType e) (numParams - xs.size) fun ys _ =>
-          Meta.mkLambdaFVars (xs ++ ys) (mkAppN e ys)
+        Meta.mkLambdaFVars xs (← etaExpandNMeta body (numParams - xs.size))
 
 /--
 Put the given expression in `LCNF`.

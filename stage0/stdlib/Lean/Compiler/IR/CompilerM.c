@@ -1861,10 +1861,10 @@ else
 {
 lean_dec(v_val_569_);
 lean_inc(v_f_565_);
-lean_inc(v_type_567_);
 lean_inc_ref(v_xs_566_);
-v___y_556_ = v_xs_566_;
-v___y_557_ = v_type_567_;
+lean_inc(v_type_567_);
+v___y_556_ = v_type_567_;
+v___y_557_ = v_xs_566_;
 v___y_558_ = v_f_565_;
 goto v___jp_555_;
 }
@@ -1873,10 +1873,10 @@ else
 {
 lean_dec(v___x_568_);
 lean_inc(v_f_565_);
-lean_inc(v_type_567_);
 lean_inc_ref(v_xs_566_);
-v___y_556_ = v_xs_566_;
-v___y_557_ = v_type_567_;
+lean_inc(v_type_567_);
+v___y_556_ = v_type_567_;
+v___y_557_ = v_xs_566_;
 v___y_558_ = v_f_565_;
 goto v___jp_555_;
 }
@@ -1911,8 +1911,8 @@ lean_object* v___x_559_; lean_object* v___x_560_; lean_object* v___x_561_;
 v___x_559_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Array_filterMapM___at___00__private_Lean_Compiler_IR_CompilerM_0__Lean_IR_initFn_00___x40_Lean_Compiler_IR_CompilerM_3612076334____hygCtx___hyg_2__spec__0_spec__0___closed__0));
 v___x_560_ = lean_alloc_ctor(1, 4, 0);
 lean_ctor_set(v___x_560_, 0, v___y_558_);
-lean_ctor_set(v___x_560_, 1, v___y_556_);
-lean_ctor_set(v___x_560_, 2, v___y_557_);
+lean_ctor_set(v___x_560_, 1, v___y_557_);
+lean_ctor_set(v___x_560_, 2, v___y_556_);
 lean_ctor_set(v___x_560_, 3, v___x_559_);
 v___x_561_ = lean_array_push(v_b_549_, v___x_560_);
 v___y_551_ = v___x_561_;
@@ -3371,16 +3371,16 @@ v___x_1179_ = lean_nat_dec_le(v___x_1172_, v___x_1178_);
 if (v___x_1179_ == 0)
 {
 lean_inc(v___x_1178_);
-v___y_1163_ = v___x_1175_;
-v___y_1164_ = v___x_1178_;
+v___y_1163_ = v___x_1178_;
+v___y_1164_ = v___x_1175_;
 v___y_1165_ = v___y_1174_;
 v___y_1166_ = v___x_1178_;
 goto v___jp_1162_;
 }
 else
 {
-v___y_1163_ = v___x_1175_;
-v___y_1164_ = v___x_1178_;
+v___y_1163_ = v___x_1178_;
+v___y_1164_ = v___x_1175_;
 v___y_1165_ = v___y_1174_;
 v___y_1166_ = v___x_1172_;
 goto v___jp_1162_;
@@ -3401,9 +3401,9 @@ return v___x_1180_;
 v___jp_1155_:
 {
 lean_object* v___x_1160_; lean_object* v___x_1161_; 
-v___x_1160_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Compiler_IR_CompilerM_0__Lean_IR_initFn_00___x40_Lean_Compiler_IR_CompilerM_2973882765____hygCtx___hyg_2__spec__0___redArg(v___y_1156_, v___y_1157_, v___y_1158_, v___y_1159_);
+v___x_1160_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Compiler_IR_CompilerM_0__Lean_IR_initFn_00___x40_Lean_Compiler_IR_CompilerM_2973882765____hygCtx___hyg_2__spec__0___redArg(v___y_1157_, v___y_1158_, v___y_1156_, v___y_1159_);
 lean_dec(v___y_1159_);
-lean_dec(v___y_1156_);
+lean_dec(v___y_1157_);
 lean_inc_ref_n(v___x_1160_, 2);
 v___x_1161_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_1161_, 0, v___x_1160_);
@@ -3414,23 +3414,23 @@ return v___x_1161_;
 v___jp_1162_:
 {
 uint8_t v___x_1167_; 
-v___x_1167_ = lean_nat_dec_le(v___y_1166_, v___y_1164_);
+v___x_1167_ = lean_nat_dec_le(v___y_1166_, v___y_1163_);
 if (v___x_1167_ == 0)
 {
-lean_dec(v___y_1164_);
+lean_dec(v___y_1163_);
 lean_inc(v___y_1166_);
-v___y_1156_ = v___y_1163_;
-v___y_1157_ = v___y_1165_;
-v___y_1158_ = v___y_1166_;
+v___y_1156_ = v___y_1166_;
+v___y_1157_ = v___y_1164_;
+v___y_1158_ = v___y_1165_;
 v___y_1159_ = v___y_1166_;
 goto v___jp_1155_;
 }
 else
 {
-v___y_1156_ = v___y_1163_;
-v___y_1157_ = v___y_1165_;
-v___y_1158_ = v___y_1166_;
-v___y_1159_ = v___y_1164_;
+v___y_1156_ = v___y_1166_;
+v___y_1157_ = v___y_1164_;
+v___y_1158_ = v___y_1165_;
+v___y_1159_ = v___y_1163_;
 goto v___jp_1155_;
 }
 }
@@ -5372,7 +5372,7 @@ return v___x_1900_;
 LEAN_EXPORT lean_object* l_Lean_IR_addDecl___redArg(lean_object* v_decl_1901_, lean_object* v_a_1902_){
 _start:
 {
-lean_object* v_nextMacroScope_1905_; lean_object* v_ngen_1906_; lean_object* v_auxDeclNGen_1907_; lean_object* v_traceState_1908_; lean_object* v_recordedDeps_1909_; lean_object* v_messages_1910_; lean_object* v_infoState_1911_; lean_object* v_snapshotTasks_1912_; lean_object* v___y_1913_; lean_object* v___y_1914_; lean_object* v___y_1915_; lean_object* v___x_1922_; lean_object* v_env_1923_; lean_object* v_nextMacroScope_1924_; lean_object* v_ngen_1925_; lean_object* v_auxDeclNGen_1926_; lean_object* v_traceState_1927_; lean_object* v_recordedDeps_1928_; lean_object* v_messages_1929_; lean_object* v_infoState_1930_; lean_object* v_snapshotTasks_1931_; lean_object* v___x_1933_; uint8_t v_isShared_1934_; uint8_t v_isSharedCheck_1980_; 
+lean_object* v___y_1905_; lean_object* v_nextMacroScope_1906_; lean_object* v_ngen_1907_; lean_object* v_auxDeclNGen_1908_; lean_object* v_traceState_1909_; lean_object* v_recordedDeps_1910_; lean_object* v_messages_1911_; lean_object* v_infoState_1912_; lean_object* v_snapshotTasks_1913_; lean_object* v___y_1914_; lean_object* v___y_1915_; lean_object* v___x_1922_; lean_object* v_env_1923_; lean_object* v_nextMacroScope_1924_; lean_object* v_ngen_1925_; lean_object* v_auxDeclNGen_1926_; lean_object* v_traceState_1927_; lean_object* v_recordedDeps_1928_; lean_object* v_messages_1929_; lean_object* v_infoState_1930_; lean_object* v_snapshotTasks_1931_; lean_object* v___x_1933_; uint8_t v_isShared_1934_; uint8_t v_isSharedCheck_1980_; 
 v___x_1922_ = lean_st_ref_take(v_a_1902_);
 v_env_1923_ = lean_ctor_get(v___x_1922_, 0);
 v_nextMacroScope_1924_ = lean_ctor_get(v___x_1922_, 1);
@@ -5415,18 +5415,18 @@ lean_object* v___x_1916_; lean_object* v___x_1917_; lean_object* v___x_1918_;
 lean_inc_ref(v___y_1914_);
 v___x_1916_ = lean_alloc_ctor(0, 10, 0);
 lean_ctor_set(v___x_1916_, 0, v___y_1915_);
-lean_ctor_set(v___x_1916_, 1, v_nextMacroScope_1905_);
-lean_ctor_set(v___x_1916_, 2, v_ngen_1906_);
-lean_ctor_set(v___x_1916_, 3, v_auxDeclNGen_1907_);
-lean_ctor_set(v___x_1916_, 4, v_traceState_1908_);
+lean_ctor_set(v___x_1916_, 1, v_nextMacroScope_1906_);
+lean_ctor_set(v___x_1916_, 2, v_ngen_1907_);
+lean_ctor_set(v___x_1916_, 3, v_auxDeclNGen_1908_);
+lean_ctor_set(v___x_1916_, 4, v_traceState_1909_);
 lean_ctor_set(v___x_1916_, 5, v___y_1914_);
-lean_ctor_set(v___x_1916_, 6, v_recordedDeps_1909_);
-lean_ctor_set(v___x_1916_, 7, v_messages_1910_);
-lean_ctor_set(v___x_1916_, 8, v_infoState_1911_);
-lean_ctor_set(v___x_1916_, 9, v_snapshotTasks_1912_);
+lean_ctor_set(v___x_1916_, 6, v_recordedDeps_1910_);
+lean_ctor_set(v___x_1916_, 7, v_messages_1911_);
+lean_ctor_set(v___x_1916_, 8, v_infoState_1912_);
+lean_ctor_set(v___x_1916_, 9, v_snapshotTasks_1913_);
 v___x_1917_ = lean_st_ref_put(v_a_1902_, v___x_1916_);
 v___x_1918_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_1918_, 0, v___y_1913_);
+lean_ctor_set(v___x_1918_, 0, v___y_1905_);
 return v___x_1918_;
 }
 v___jp_1919_:
@@ -5557,15 +5557,15 @@ if (v_logWrites_1959_ == 0)
 lean_object* v___x_1965_; 
 lean_inc_ref(v_toEnvExtension_1956_);
 v___x_1965_ = l___private_Lean_Environment_0__Lean_EnvExtension_modifyStateCore(lean_box(0), v_toEnvExtension_1956_, v_env_1946_, v___f_1962_, v_asyncMode_1958_, v___x_1963_, v___x_1964_);
-v_nextMacroScope_1905_ = v_nextMacroScope_1947_;
-v_ngen_1906_ = v_ngen_1948_;
-v_auxDeclNGen_1907_ = v_auxDeclNGen_1949_;
-v_traceState_1908_ = v_traceState_1950_;
-v_recordedDeps_1909_ = v_recordedDeps_1951_;
-v_messages_1910_ = v_messages_1952_;
-v_infoState_1911_ = v_infoState_1953_;
-v_snapshotTasks_1912_ = v_snapshotTasks_1954_;
-v___y_1913_ = v___x_1960_;
+v___y_1905_ = v___x_1960_;
+v_nextMacroScope_1906_ = v_nextMacroScope_1947_;
+v_ngen_1907_ = v_ngen_1948_;
+v_auxDeclNGen_1908_ = v_auxDeclNGen_1949_;
+v_traceState_1909_ = v_traceState_1950_;
+v_recordedDeps_1910_ = v_recordedDeps_1951_;
+v_messages_1911_ = v_messages_1952_;
+v_infoState_1912_ = v_infoState_1953_;
+v_snapshotTasks_1913_ = v_snapshotTasks_1954_;
 v___y_1914_ = v___x_1937_;
 v___y_1915_ = v___x_1965_;
 goto v___jp_1904_;
@@ -5577,15 +5577,15 @@ lean_inc_ref_n(v_toEnvExtension_1956_, 2);
 v___x_1966_ = l___private_Lean_Environment_0__Lean_EnvExtension_panicUnloggedWrite(lean_box(0), v_toEnvExtension_1956_, v_env_1946_);
 lean_dec_ref(v_env_1946_);
 v___x_1967_ = l___private_Lean_Environment_0__Lean_EnvExtension_modifyStateCore(lean_box(0), v_toEnvExtension_1956_, v___x_1966_, v___f_1962_, v_asyncMode_1958_, v___x_1963_, v___x_1964_);
-v_nextMacroScope_1905_ = v_nextMacroScope_1947_;
-v_ngen_1906_ = v_ngen_1948_;
-v_auxDeclNGen_1907_ = v_auxDeclNGen_1949_;
-v_traceState_1908_ = v_traceState_1950_;
-v_recordedDeps_1909_ = v_recordedDeps_1951_;
-v_messages_1910_ = v_messages_1952_;
-v_infoState_1911_ = v_infoState_1953_;
-v_snapshotTasks_1912_ = v_snapshotTasks_1954_;
-v___y_1913_ = v___x_1960_;
+v___y_1905_ = v___x_1960_;
+v_nextMacroScope_1906_ = v_nextMacroScope_1947_;
+v_ngen_1907_ = v_ngen_1948_;
+v_auxDeclNGen_1908_ = v_auxDeclNGen_1949_;
+v_traceState_1909_ = v_traceState_1950_;
+v_recordedDeps_1910_ = v_recordedDeps_1951_;
+v_messages_1911_ = v_messages_1952_;
+v_infoState_1912_ = v_infoState_1953_;
+v_snapshotTasks_1913_ = v_snapshotTasks_1954_;
 v___y_1914_ = v___x_1937_;
 v___y_1915_ = v___x_1967_;
 goto v___jp_1904_;

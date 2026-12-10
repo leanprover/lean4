@@ -2331,15 +2331,15 @@ lean_dec(v_x_628_);
 return v_res_630_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(lean_object* v_x_633_){
+LEAN_EXPORT uint64_t l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(lean_object* v_t_633_){
 _start:
 {
-switch(lean_obj_tag(v_x_633_))
+switch(lean_obj_tag(v_t_633_))
 {
 case 0:
 {
 uint8_t v_gen_634_; 
-v_gen_634_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_634_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_634_ == 0)
 {
 uint64_t v___x_635_; 
@@ -2356,7 +2356,7 @@ return v___x_636_;
 case 1:
 {
 uint8_t v_gen_637_; 
-v_gen_637_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_637_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_637_ == 0)
 {
 uint64_t v___x_638_; 
@@ -2373,7 +2373,7 @@ return v___x_639_;
 case 2:
 {
 uint8_t v_gen_640_; 
-v_gen_640_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_640_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_640_ == 0)
 {
 uint64_t v___x_641_; 
@@ -2402,7 +2402,7 @@ return v___x_644_;
 case 5:
 {
 uint8_t v_gen_645_; 
-v_gen_645_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_645_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_645_ == 0)
 {
 uint64_t v___x_646_; 
@@ -2431,7 +2431,7 @@ return v___x_649_;
 case 8:
 {
 uint8_t v_gen_650_; 
-v_gen_650_ = lean_ctor_get_uint8(v_x_633_, 0);
+v_gen_650_ = lean_ctor_get_uint8(v_t_633_, 0);
 if (v_gen_650_ == 0)
 {
 uint64_t v___x_651_; 
@@ -2454,12 +2454,12 @@ return v___x_653_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash___boxed(lean_object* v_x_654_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash___boxed(lean_object* v_t_654_){
 _start:
 {
 uint64_t v_res_655_; lean_object* v_r_656_; 
-v_res_655_ = l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(v_x_654_);
-lean_dec(v_x_654_);
+v_res_655_ = l_Lean_Meta_Grind_instHashableEMatchTheoremKind_hash(v_t_654_);
+lean_dec(v_t_654_);
 v_r_656_ = lean_box_uint64(v_res_655_);
 return v_r_656_;
 }
@@ -6876,8 +6876,8 @@ return v___x_2149_;
 }
 else
 {
-lean_dec_ref_known(v_symbols_2112_, 2);
 lean_dec(v_head_2113_);
+lean_dec_ref_known(v_symbols_2112_, 2);
 lean_dec_ref(v_thm_2108_);
 lean_dec_ref(v_s_2107_);
 goto v___jp_2109_;

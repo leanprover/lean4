@@ -162,7 +162,7 @@ uint8_t l___private_Lean_Util_Trace_0__Lean_checkTraceOption_go(lean_object*, le
 double lean_float_of_nat(lean_object*);
 lean_object* l_Lean_PersistentArray_push___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Meta_realizeConst(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_String_Slice_toNat_x21(lean_object*);
+lean_object* l_String_Slice_toNatImpl_x21(lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 uint8_t l_Lean_Environment_containsOnBranch(lean_object*, lean_object*);
 lean_object* l_Lean_executeReservedNameAction(lean_object*, lean_object*, lean_object*);
@@ -11818,8 +11818,8 @@ v___x_4685_ = l_Lean_Environment_contains(v_env_4683_, v_pre_4680_, v___x_4684_)
 if (v___x_4685_ == 0)
 {
 lean_object* v___x_4686_; lean_object* v___x_4687_; 
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v___x_4675_);
 v___x_4686_ = lean_box(v___x_4685_);
 v___x_4687_ = lean_alloc_ctor(0, 1, 0);
@@ -11839,8 +11839,8 @@ v___x_4698_ = lean_string_dec_eq(v_str_4681_, v___x_4697_);
 if (v___x_4698_ == 0)
 {
 lean_object* v___x_4699_; lean_object* v___x_4700_; 
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v___x_4675_);
 v___x_4699_ = lean_box(v___x_4698_);
 v___x_4700_ = lean_alloc_ctor(0, 1, 0);
@@ -12049,8 +12049,8 @@ lean_object* v_a_4752_;
 lean_dec(v___x_4725_);
 lean_dec(v___x_4717_);
 lean_dec_ref_known(v___x_4712_, 7);
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 v_a_4752_ = lean_ctor_get(v___x_4733_, 0);
 lean_inc(v_a_4752_);
 lean_dec_ref_known(v___x_4733_, 1);
@@ -12066,8 +12066,8 @@ lean_dec_ref(v___x_4728_);
 lean_dec(v___x_4725_);
 lean_dec(v___x_4717_);
 lean_dec_ref_known(v___x_4712_, 7);
-lean_dec(v_pre_4680_);
 lean_dec_ref_known(v_name_4676_, 2);
+lean_dec(v_pre_4680_);
 v_a_4753_ = lean_ctor_get(v___x_4731_, 0);
 lean_inc(v_a_4753_);
 lean_dec_ref_known(v___x_4731_, 1);
@@ -12134,8 +12134,7 @@ v___x_4761_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_4761_, 0, v_str_4681_);
 lean_ctor_set(v___x_4761_, 1, v___x_4760_);
 lean_ctor_set(v___x_4761_, 2, v___x_4758_);
-v___x_4762_ = l_String_Slice_toNat_x21(v___x_4761_);
-lean_dec_ref_known(v___x_4761_, 3);
+v___x_4762_ = l_String_Slice_toNatImpl_x21(v___x_4761_);
 v___x_4763_ = 0;
 v___x_4772_ = 1;
 v___x_4773_ = 0;
@@ -12343,8 +12342,8 @@ lean_object* v_a_4822_;
 lean_dec(v___x_4790_);
 lean_dec(v___x_4787_);
 lean_dec_ref_known(v___x_4782_, 7);
-lean_dec_ref_known(v_name_4676_, 2);
 lean_dec(v_pre_4680_);
+lean_dec_ref_known(v_name_4676_, 2);
 v_a_4822_ = lean_ctor_get(v___x_4794_, 0);
 lean_inc(v_a_4822_);
 lean_dec_ref_known(v___x_4794_, 1);

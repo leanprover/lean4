@@ -137,14 +137,17 @@ template<class Req, class Start>
 lean_obj_res start_tracked(Req * req, Start start) {
     event_loop_guard guard;
     int result = LEAN_UV_ESTOPPED;
+
     if (!guard.stopped()) {
         req->promise = owned_ref(mk_mt_promise());
         result = start();
     }
+
     if (result != 0) {
         delete req;
         return io_result_mk_uv_error(result);
     }
+
     req->link((uv_req_t*)&req->uv);
     return lean_io_result_mk_ok(owned_ref::retain(req->promise.get()).release());
 }

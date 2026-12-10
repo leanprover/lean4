@@ -11,6 +11,8 @@ runs in a child process whose `main` returns 7:
 * `loop`: the continuation of a timer blocks the event loop thread on a mutex that is never released.
 * `flush`: the flush of `main`'s finalization runs the continuation of a send to the parent, which
   blocks the same way.
+* `stdin`: the continuation blocks reading standard input, whose lock `exit()` would wait for. What
+  `main` printed must still arrive.
 
 The parent kills a child that has not exited after 10 s.
 -/
@@ -41,6 +43,14 @@ def child : List String → IO Unit
     let returning ← IO.mkRef false
     discard <| IO.mapTask (sync := true) (fun _ => do if (← returning.get) then m.lock) send.result?
     returning.set true
+  | ["stdin"] => do
+    let started ← IO.Promise.new
+    let fired ← (← Timer.mk 10 false).nextResult
+    discard <| IO.mapTask (sync := true) (t := fired.result?) fun _ => do
+      started.resolve ()
+      discard <| (← IO.getStdin).getLine
+    discard <| IO.wait started.result?
+    IO.print "printed"
   | args => throw <| .userError s!"unknown arguments {args}"
 
 /-- Reads until the connection ends, slowly at first so that the send is still pending when the child's
@@ -50,7 +60,7 @@ partial def receive (socket : TCP.Socket) (count : Nat := 0) : IO Unit := do
     if count < size / 2 then IO.sleep 1
     receive socket (count + bytes.size)
 
-def waitBounded (mode : String) (proc : IO.Process.Child {}) : IO Unit := do
+def waitBounded (mode : String) (proc : IO.Process.Child cfg) : IO Unit := do
   let start ← IO.monoMsNow
   repeat
     if let some code ← proc.tryWait then
@@ -78,6 +88,10 @@ def main (args : List String) : IO UInt32 := do
   let reader ← IO.asTask (prio := .dedicated) (receive peer)
   waitBounded "loop" loop
   waitBounded "flush" flush
+  -- Keeps standard input open, so that the read never returns.
+  let stdin ← IO.Process.spawn { cmd := self, args := #["stdin"], stdin := .piped, stdout := .piped }
+  waitBounded "stdin" stdin
+  IO.println s!"stdin: output {← stdin.stdout.readToEnd}"
   discard <| IO.wait reader
   peer.close
   server.close

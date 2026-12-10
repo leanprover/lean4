@@ -1676,7 +1676,6 @@ extern "C" LEAN_EXPORT obj_res lean_io_wait_any(b_obj_arg task_list) {
 }
 
 void exit_without_finalization(int code) {
-    // Not `fflush(nullptr)`: it also locks standard input, which a thread blocked reading it holds.
     fflush(stdout);
     fflush(stderr);
     std::_Exit(code);

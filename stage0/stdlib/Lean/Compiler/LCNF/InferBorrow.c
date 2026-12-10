@@ -732,13 +732,13 @@ v_r_56_ = lean_box(v_res_55_);
 return v_r_56_;
 }
 }
-LEAN_EXPORT uint64_t l___private_Lean_Compiler_LCNF_InferBorrow_0__Lean_Compiler_LCNF_ParamMap_instHashableKey_hash(lean_object* v_x_59_){
+LEAN_EXPORT uint64_t l___private_Lean_Compiler_LCNF_InferBorrow_0__Lean_Compiler_LCNF_ParamMap_instHashableKey_hash(lean_object* v_t_59_){
 _start:
 {
-if (lean_obj_tag(v_x_59_) == 0)
+if (lean_obj_tag(v_t_59_) == 0)
 {
 lean_object* v_name_60_; uint64_t v___x_61_; 
-v_name_60_ = lean_ctor_get(v_x_59_, 0);
+v_name_60_ = lean_ctor_get(v_t_59_, 0);
 v___x_61_ = 0ULL;
 if (lean_obj_tag(v_name_60_) == 0)
 {
@@ -757,8 +757,8 @@ return v___x_64_;
 else
 {
 lean_object* v_name_65_; lean_object* v_jpId_66_; uint64_t v___x_67_; uint64_t v___y_69_; 
-v_name_65_ = lean_ctor_get(v_x_59_, 0);
-v_jpId_66_ = lean_ctor_get(v_x_59_, 1);
+v_name_65_ = lean_ctor_get(v_t_59_, 0);
+v_jpId_66_ = lean_ctor_get(v_t_59_, 1);
 v___x_67_ = 1ULL;
 if (lean_obj_tag(v_name_65_) == 0)
 {
@@ -785,12 +785,12 @@ return v___x_72_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_InferBorrow_0__Lean_Compiler_LCNF_ParamMap_instHashableKey_hash___boxed(lean_object* v_x_75_){
+LEAN_EXPORT lean_object* l___private_Lean_Compiler_LCNF_InferBorrow_0__Lean_Compiler_LCNF_ParamMap_instHashableKey_hash___boxed(lean_object* v_t_75_){
 _start:
 {
 uint64_t v_res_76_; lean_object* v_r_77_; 
-v_res_76_ = l___private_Lean_Compiler_LCNF_InferBorrow_0__Lean_Compiler_LCNF_ParamMap_instHashableKey_hash(v_x_75_);
-lean_dec_ref(v_x_75_);
+v_res_76_ = l___private_Lean_Compiler_LCNF_InferBorrow_0__Lean_Compiler_LCNF_ParamMap_instHashableKey_hash(v_t_75_);
+lean_dec_ref(v_t_75_);
 v_r_77_ = lean_box_uint64(v_res_76_);
 return v_r_77_;
 }
@@ -11748,8 +11748,8 @@ goto v___jp_3801_;
 else
 {
 lean_object* v___x_3842_; uint8_t v___x_3843_; 
-lean_inc(v_pre_3837_);
 lean_inc_ref(v_str_3838_);
+lean_inc(v_pre_3837_);
 lean_dec_ref_known(v_fn_3767_, 2);
 v___x_3842_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_InferBorrow_0__Lean_Compiler_LCNF_infer_collectLetValue___closed__1));
 v___x_3843_ = lean_string_dec_eq(v_str_3838_, v___x_3842_);

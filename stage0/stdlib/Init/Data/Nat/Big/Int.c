@@ -776,7 +776,7 @@ uint8_t v_isNeg_176_; lean_object* v_mag_177_; size_t v___x_178_; size_t v___x_1
 v_isNeg_176_ = lean_ctor_get_uint8(v_x_170_, sizeof(void*)*1);
 v_mag_177_ = lean_ctor_get(v_x_170_, 0);
 v___x_178_ = lean_sarray_size(v_mag_177_);
-v___x_179_ = ((size_t)2ULL);
+v___x_179_ = ((size_t)3ULL);
 v___x_180_ = lean_usize_shift_right(v___x_178_, v___x_179_);
 v___x_181_ = ((size_t)0ULL);
 v___x_182_ = lean_usize_dec_eq(v___x_180_, v___x_181_);
@@ -967,7 +967,7 @@ v_resetjp_218_:
 {
 size_t v___x_221_; size_t v___x_222_; size_t v___x_223_; size_t v___x_224_; uint8_t v___x_225_; 
 v___x_221_ = lean_sarray_size(v_mag_217_);
-v___x_222_ = ((size_t)2ULL);
+v___x_222_ = ((size_t)3ULL);
 v___x_223_ = lean_usize_shift_right(v___x_221_, v___x_222_);
 v___x_224_ = ((size_t)0ULL);
 v___x_225_ = lean_usize_dec_eq(v___x_223_, v___x_224_);
@@ -1124,7 +1124,7 @@ v___jp_252_:
 {
 size_t v___x_253_; size_t v___x_254_; size_t v___x_255_; size_t v___x_256_; uint8_t v___x_257_; 
 v___x_253_ = lean_sarray_size(v_mag_246_);
-v___x_254_ = ((size_t)2ULL);
+v___x_254_ = ((size_t)3ULL);
 v___x_255_ = lean_usize_shift_right(v___x_253_, v___x_254_);
 v___x_256_ = ((size_t)0ULL);
 v___x_257_ = lean_usize_dec_eq(v___x_255_, v___x_256_);

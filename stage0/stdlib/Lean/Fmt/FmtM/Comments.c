@@ -37,7 +37,7 @@ size_t lean_usize_of_nat(lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 lean_object* l_Array_append___redArg(lean_object*, lean_object*);
 lean_object* l_Array_zipIdx___redArg(lean_object*, lean_object*);
-uint64_t l_String_instHashablePos__1_hash___redArg(lean_object*);
+uint64_t lean_uint64_of_nat(lean_object*);
 uint64_t lean_uint64_shift_right(uint64_t, uint64_t);
 uint64_t lean_uint64_xor(uint64_t, uint64_t);
 size_t lean_uint64_to_usize(uint64_t);
@@ -103,7 +103,6 @@ uint64_t lean_usize_to_uint64(size_t);
 lean_object* l_Lean_Name_mkStr1(lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
 lean_object* lean_nat_shiftr(lean_object*, lean_object*);
-uint64_t lean_uint64_of_nat(lean_object*);
 extern lean_object* l_Lean_Fmt_instInhabitedComment_default;
 lean_object* l_Array_toSubarray___redArg(lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Fmt_Doc_isAlwaysEmpty___redArg(lean_object*);
@@ -27856,7 +27855,7 @@ v_resetjp_8919_:
 {
 lean_object* v___x_8922_; uint64_t v___x_8923_; uint64_t v___x_8924_; uint64_t v___x_8925_; uint64_t v_fold_8926_; uint64_t v___x_8927_; uint64_t v___x_8928_; uint64_t v___x_8929_; size_t v___x_8930_; size_t v___x_8931_; size_t v___x_8932_; size_t v___x_8933_; size_t v___x_8934_; lean_object* v___x_8935_; lean_object* v___x_8937_; 
 v___x_8922_ = lean_array_get_size(v_x_8914_);
-v___x_8923_ = l_String_instHashablePos__1_hash___redArg(v_key_8916_);
+v___x_8923_ = lean_uint64_of_nat(v_key_8916_);
 v___x_8924_ = 32ULL;
 v___x_8925_ = lean_uint64_shift_right(v___x_8923_, v___x_8924_);
 v_fold_8926_ = lean_uint64_xor(v___x_8923_, v___x_8925_);
@@ -27967,7 +27966,7 @@ lean_object* v_size_8977_; lean_object* v_buckets_8978_; lean_object* v___x_8979
 v_size_8977_ = lean_ctor_get(v_m_8974_, 0);
 v_buckets_8978_ = lean_ctor_get(v_m_8974_, 1);
 v___x_8979_ = lean_array_get_size(v_buckets_8978_);
-v___x_8980_ = l_String_instHashablePos__1_hash___redArg(v_a_8975_);
+v___x_8980_ = lean_uint64_of_nat(v_a_8975_);
 v___x_8981_ = 32ULL;
 v___x_8982_ = lean_uint64_shift_right(v___x_8980_, v___x_8981_);
 v_fold_8983_ = lean_uint64_xor(v___x_8980_, v___x_8982_);
@@ -28210,7 +28209,7 @@ _start:
 lean_object* v_buckets_9069_; lean_object* v___x_9070_; uint64_t v___x_9071_; uint64_t v___x_9072_; uint64_t v___x_9073_; uint64_t v_fold_9074_; uint64_t v___x_9075_; uint64_t v___x_9076_; uint64_t v___x_9077_; size_t v___x_9078_; size_t v___x_9079_; size_t v___x_9080_; size_t v___x_9081_; size_t v___x_9082_; lean_object* v___x_9083_; lean_object* v___x_9084_; 
 v_buckets_9069_ = lean_ctor_get(v_m_9067_, 1);
 v___x_9070_ = lean_array_get_size(v_buckets_9069_);
-v___x_9071_ = l_String_instHashablePos__1_hash___redArg(v_a_9068_);
+v___x_9071_ = lean_uint64_of_nat(v_a_9068_);
 v___x_9072_ = 32ULL;
 v___x_9073_ = lean_uint64_shift_right(v___x_9071_, v___x_9072_);
 v_fold_9074_ = lean_uint64_xor(v___x_9071_, v___x_9073_);
@@ -28244,7 +28243,7 @@ _start:
 lean_object* v_buckets_9092_; lean_object* v___x_9093_; uint64_t v___x_9094_; uint64_t v___x_9095_; uint64_t v___x_9096_; uint64_t v_fold_9097_; uint64_t v___x_9098_; uint64_t v___x_9099_; uint64_t v___x_9100_; size_t v___x_9101_; size_t v___x_9102_; size_t v___x_9103_; size_t v___x_9104_; size_t v___x_9105_; lean_object* v___x_9106_; uint8_t v___x_9107_; 
 v_buckets_9092_ = lean_ctor_get(v_m_9090_, 1);
 v___x_9093_ = lean_array_get_size(v_buckets_9092_);
-v___x_9094_ = l_String_instHashablePos__1_hash___redArg(v_a_9091_);
+v___x_9094_ = lean_uint64_of_nat(v_a_9091_);
 v___x_9095_ = 32ULL;
 v___x_9096_ = lean_uint64_shift_right(v___x_9094_, v___x_9095_);
 v_fold_9097_ = lean_uint64_xor(v___x_9094_, v___x_9096_);
@@ -28391,7 +28390,7 @@ v_resetjp_9137_:
 {
 lean_object* v___x_9140_; uint64_t v___x_9141_; uint64_t v___x_9142_; uint64_t v___x_9143_; uint64_t v_fold_9144_; uint64_t v___x_9145_; uint64_t v___x_9146_; uint64_t v___x_9147_; size_t v___x_9148_; size_t v___x_9149_; size_t v___x_9150_; size_t v___x_9151_; size_t v___x_9152_; lean_object* v_bkt_9153_; uint8_t v___x_9154_; 
 v___x_9140_ = lean_array_get_size(v_buckets_9136_);
-v___x_9141_ = l_String_instHashablePos__1_hash___redArg(v_a_9133_);
+v___x_9141_ = lean_uint64_of_nat(v_a_9133_);
 v___x_9142_ = 32ULL;
 v___x_9143_ = lean_uint64_shift_right(v___x_9141_, v___x_9142_);
 v_fold_9144_ = lean_uint64_xor(v___x_9141_, v___x_9143_);
@@ -28702,7 +28701,7 @@ v_resetjp_9228_:
 {
 lean_object* v___x_9231_; uint64_t v___x_9232_; uint64_t v___x_9233_; uint64_t v___x_9234_; uint64_t v_fold_9235_; uint64_t v___x_9236_; uint64_t v___x_9237_; uint64_t v___x_9238_; size_t v___x_9239_; size_t v___x_9240_; size_t v___x_9241_; size_t v___x_9242_; size_t v___x_9243_; lean_object* v_bkt_9244_; uint8_t v___x_9245_; 
 v___x_9231_ = lean_array_get_size(v_buckets_9227_);
-v___x_9232_ = l_String_instHashablePos__1_hash___redArg(v_a_9225_);
+v___x_9232_ = lean_uint64_of_nat(v_a_9225_);
 v___x_9233_ = 32ULL;
 v___x_9234_ = lean_uint64_shift_right(v___x_9232_, v___x_9233_);
 v_fold_9235_ = lean_uint64_xor(v___x_9232_, v___x_9234_);

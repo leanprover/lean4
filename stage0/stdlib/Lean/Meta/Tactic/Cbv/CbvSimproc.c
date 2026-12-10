@@ -1125,10 +1125,10 @@ v_r_75_ = lean_box(v_res_74_);
 return v_r_75_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Meta_Tactic_Cbv_instHashableCbvSimprocPhase_hash(uint8_t v_x_78_){
+LEAN_EXPORT uint64_t l_Lean_Meta_Tactic_Cbv_instHashableCbvSimprocPhase_hash(uint8_t v_t_78_){
 _start:
 {
-switch(v_x_78_)
+switch(v_t_78_)
 {
 case 0:
 {
@@ -1151,12 +1151,12 @@ return v___x_81_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_Cbv_instHashableCbvSimprocPhase_hash___boxed(lean_object* v_x_82_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_Cbv_instHashableCbvSimprocPhase_hash___boxed(lean_object* v_t_82_){
 _start:
 {
-uint8_t v_x_40__boxed_83_; uint64_t v_res_84_; lean_object* v_r_85_; 
-v_x_40__boxed_83_ = lean_unbox(v_x_82_);
-v_res_84_ = l_Lean_Meta_Tactic_Cbv_instHashableCbvSimprocPhase_hash(v_x_40__boxed_83_);
+uint8_t v_t_boxed_83_; uint64_t v_res_84_; lean_object* v_r_85_; 
+v_t_boxed_83_ = lean_unbox(v_t_82_);
+v_res_84_ = l_Lean_Meta_Tactic_Cbv_instHashableCbvSimprocPhase_hash(v_t_boxed_83_);
 v_r_85_ = lean_box_uint64(v_res_84_);
 return v_r_85_;
 }
@@ -8318,8 +8318,8 @@ goto v___jp_2586_;
 }
 else
 {
-lean_dec(v_pre_2608_);
 lean_dec_ref_known(v_pre_2607_, 2);
+lean_dec(v_pre_2608_);
 lean_dec_ref_known(v_pre_2606_, 2);
 lean_dec_ref_known(v_pre_2605_, 2);
 lean_dec_ref_known(v_declName_2604_, 2);

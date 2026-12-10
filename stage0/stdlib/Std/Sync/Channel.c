@@ -1240,10 +1240,10 @@ v_r_108_ = lean_box(v_res_107_);
 return v_r_108_;
 }
 }
-LEAN_EXPORT uint64_t l_Std_CloseableChannel_instHashableError_hash(uint8_t v_x_109_){
+LEAN_EXPORT uint64_t l_Std_CloseableChannel_instHashableError_hash(uint8_t v_t_109_){
 _start:
 {
-if (v_x_109_ == 0)
+if (v_t_109_ == 0)
 {
 uint64_t v___x_110_; 
 v___x_110_ = 0ULL;
@@ -1257,12 +1257,12 @@ return v___x_111_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_CloseableChannel_instHashableError_hash___boxed(lean_object* v_x_112_){
+LEAN_EXPORT lean_object* l_Std_CloseableChannel_instHashableError_hash___boxed(lean_object* v_t_112_){
 _start:
 {
-uint8_t v_x_28__boxed_113_; uint64_t v_res_114_; lean_object* v_r_115_; 
-v_x_28__boxed_113_ = lean_unbox(v_x_112_);
-v_res_114_ = l_Std_CloseableChannel_instHashableError_hash(v_x_28__boxed_113_);
+uint8_t v_t_boxed_113_; uint64_t v_res_114_; lean_object* v_r_115_; 
+v_t_boxed_113_ = lean_unbox(v_t_112_);
+v_res_114_ = l_Std_CloseableChannel_instHashableError_hash(v_t_boxed_113_);
 v_r_115_ = lean_box_uint64(v_res_114_);
 return v_r_115_;
 }

@@ -622,12 +622,6 @@ LEAN_EXPORT lean_object * lean_alloc_object(size_t sz);
 LEAN_EXPORT void lean_free_object(lean_object * o);
 
 
-static inline void lean_del_object(lean_object * o) {
-    if (!lean_is_scalar(o)) {
-        lean_free_object(o);
-    }
-}
-
 static inline uint8_t lean_ptr_tag(lean_object * o) {
     return o->m_tag;
 }
@@ -809,6 +803,13 @@ static inline uint8_t lean_is_exclusive_obj(lean_object * o) {
     }
 }
 
+static inline void lean_del_object(lean_object * o) {
+    if (!lean_is_scalar(o)) {
+        assert(lean_is_ctor(o));
+        lean_free_small_object(o);
+    }
+}
+
 static inline bool lean_is_shared(lean_object * o) {
     if (LEAN_LIKELY(lean_is_st(o))) {
         return lean_internal_get_rc(o) > 1;
@@ -892,7 +893,7 @@ static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
         for(unsigned i = 0; i < objs; i++) {
             lean_dec(lean_ctor_get(o, i));
         }
-        lean_free_object(o);
+        lean_free_small_object(o);
     } else {
         lean_dec_ref(o);
     }
@@ -2532,6 +2533,35 @@ static inline uint64_t lean_uint64_mul_mod(uint64_t a, uint64_t b, uint64_t modu
         if (b != 0) a = lean_uint64_add_mod(a, a, modulus);
     }
     return result;
+#endif
+}
+static inline uint64_t lean_uint64_mul_hi(uint64_t a, uint64_t b) {
+#if defined(__SIZEOF_INT128__)
+    return (uint64_t)(((__uint128_t)a * (__uint128_t)b) >> 64);
+#else
+    /* Modelled and proved correct in `tests/verif/Verif/runtime/Wide.lean`. */
+    uint64_t a0 = (uint32_t)a, a1 = a >> 32, b0 = (uint32_t)b, b1 = b >> 32;
+    uint64_t p01 = a0 * b1, p10 = a1 * b0;
+    uint64_t mid = ((a0 * b0) >> 32) + (uint32_t)p01 + (uint32_t)p10;
+    return a1 * b1 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
+#endif
+}
+/* The quotient of `hi * 2^64 + lo` by `d`, wrapped to 64 bits, or `0` if `d = 0`. */
+static inline uint64_t lean_uint64_div_wide(uint64_t hi, uint64_t lo, uint64_t d) {
+    if (d == 0) return 0;
+#if defined(__SIZEOF_INT128__)
+    return (uint64_t)((((__uint128_t)hi << 64) | lo) / d);
+#else
+    /* Modelled and proved correct in `tests/verif/Verif/runtime/Wide.lean`. */
+    /* Dropping multiples of `d * 2^64` changes only the quotient's high word. */
+    hi %= d;
+    for (int i = 0; i < 64; i++) {
+        uint64_t top = hi >> 63;
+        hi = (hi << 1) | (lo >> 63);
+        lo <<= 1;
+        if (top || hi >= d) { hi -= d; lo |= 1; }
+    }
+    return lo;
 #endif
 }
 static inline uint64_t lean_uint64_div(uint64_t a1, uint64_t a2) { return a2 == 0 ? 0  : a1/a2; }

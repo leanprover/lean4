@@ -1044,11 +1044,18 @@ private partial def delabForallBinders (prop : Bool) (delabGroup : Array Syntax 
       let (stx, stxN) ← withBindingBodyUnusedName (preserveName := preserve) fun stxN => return (← delab, stxN)
       delabGroup (curNames.push stxN) curDep stx
 
+private def evalTacticSyntaxConstant (constName : Name) :
+    DelabM (TSyntax ``Parser.Tactic.tacticSeq) := do
+  let env ← getEnv
+  let opts ← getOptions
+  ofExcept <| unsafe env.evalConstCheck Syntax opts ``Syntax constName
+
 @[builtin_delab forallE]
 def delabForall : Delab := do
   let prop ← try isProp (← getExpr) catch _ => pure false
   delabForallBinders prop fun curNames dependent stxBody => do
     let e ← getExpr
+    -- Monadic value since we do not always make use of the binder type
     let mstxT := withBindingDomain delab
     let group ← match e.binderInfo with
     | BinderInfo.implicit       => `(bracketedBinderF|{$curNames* : $(← mstxT)})
@@ -1061,13 +1068,25 @@ def delabForall : Delab := do
         -- omit the binder name if it's not used and not accessible
         `(bracketedBinderF|[$(← mstxT)])
     | BinderInfo.default        =>
-      -- NOTE: non-dependent arrows are available only for the default binder info
-      if dependent then
+      -- Analyze optParam/autoParam. If either is present, we treat it like a dependent argument
+      if e.bindingDomain!.isOptParam then
+        withBindingDomain do
+          let stxV ← withAppArg delab
+          let stxT ← withAppFn <| withAppArg delab
+          `(bracketedBinderF|($curNames* : $stxT := $stxV))
+      else if let some (.const tacticDecl _) := e.bindingDomain!.getAutoParamTactic? then
+        withBindingDomain do
+          let tacticSyntax ← evalTacticSyntaxConstant tacticDecl
+          let stxT ← withAppFn <| withAppArg delab
+          `(bracketedBinderF|($curNames* : $stxT := by $tacticSyntax))
+      else if dependent then
         if prop && !(← getPPOption getPPPiBinderTypes) && (← getPPOption getPPForalls) then
+          -- Immediately construct forall using multiple identifiers and return
           return ← `(∀ $curNames:ident*, $stxBody)
         else
           `(bracketedBinderF|($curNames* : $(← mstxT)))
       else
+        -- NOTE: non-dependent arrows are available only for the default binder info
         let stxT ← mstxT
         return ← curNames.foldrM (fun _ stxBody => `($stxT → $stxBody)) stxBody
     if prop && (← getPPOption getPPForalls) then
@@ -1541,12 +1560,6 @@ def delabSorry : Delab := whenPPOption getPPNotation <| whenNotPPOption getPPExp
   else
     withOverApp 2 `(sorry)
 
-private unsafe def evalSyntaxConstantUnsafe (env : Environment) (opts : Options) (constName : Name) : ExceptT String Id Syntax :=
-  env.evalConstCheck Syntax opts ``Syntax constName
-
-@[implemented_by evalSyntaxConstantUnsafe]
-private opaque evalSyntaxConstant (env : Environment) (opts : Options) (constName : Name) : ExceptT String Id Syntax := throw ""
-
 /--
 Pretty-prints the parameters of a `forall`. The pretty-printed parameters are passed to
 `delabForall` at the end.
@@ -1615,7 +1628,7 @@ where
             pure fun curIds => `(bracketedBinderF|($curIds* : $ty := $val))
           else if let some (.const tacticDecl _) := d.getAutoParamTactic? then
             let ty ← withAppFn <| withAppArg delabTy
-            let tacticSyntax ← ofExcept <| evalSyntaxConstant (← getEnv) (← getOptions) tacticDecl
+            let tacticSyntax ← evalTacticSyntaxConstant tacticDecl
             pure fun curIds => `(bracketedBinderF|($curIds* : $ty := by $tacticSyntax))
           else
             let ty ← delabTy

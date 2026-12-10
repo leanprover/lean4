@@ -1,12 +1,27 @@
 /-!
 Tests big `Nat` multiplication and division on large and unbalanced operands, which use Karatsuba
-multiplication and Newton division (`Init.Data.Nat.Big`), and printing by divide and conquer. Except
-for the last line, the expected output was produced with the former GMP-based implementation.
+multiplication and Newton division (`Init.Data.Nat.Big`), and printing and parsing by divide and
+conquer. Except for the last three lines, the expected output was produced with the former GMP-based
+implementation.
 -/
 
 def P : Nat := 2^61 - 1
 
 def digest (n : Nat) : String := s!"{n % P} {n.log2}"
+
+/-- `3^2400`, a literal above the divide-and-conquer parsing threshold. -/
+def lit : Nat :=
+  123313699526477253432737743221759831638595141060516462075484818741283290075518589052677097304176684050669795273879415397367309979082696516036369176239929230311362991064820698529655266740728392470112830808416843590877540516945476272590696463519123953959624686805331202089975870459906024364344753141525179393739878754178201304792154064857882570138590040421154797110654473000598026876218335517803795124666490161840490461191302235546737401214868545498450121599766714209531751755863682812189392535845174765674499004303736303984811561708542800405032198006279564569834078717442236377637183953025868484980540642899360979838439095415033514583954183232421088191023547782930152722633911002271770973550421936763192623657212525472548353565682292234390687221224579501254743349986993823528702937091846273539865765944119402155063516078612641690045254131829219247567028723469172060503978457605512960885310138051096399857602310217852002006482585431886215035400041861379127364296052425837798284291304579271411982916208724604395934286793928581307982505888628652772828111697373382001968656809399498591695055273528848656165220740008580894755143220883190431016164528001
+
+/-- Inserts `_` between groups of seven characters. -/
+def sep (s : String) : String := Id.run do
+  let mut r := ""
+  let mut i := 0
+  for c in s.toList do
+    if i > 0 && i % 7 == 0 then r := r.push '_'
+    r := r.push c
+    i := i + 1
+  return r
 
 def fact : Nat → Nat
   | 0 => 1
@@ -37,6 +52,9 @@ def main : IO Unit := do
   IO.println (digest ((a * a) % (a + 1)))
   -- quotient just above the threshold
   IO.println (digest ((c * 2^24600 + 3) / c))
-  -- printing by divide and conquer, read back by `String.toNat!`, which does not use it
+  -- printing and parsing by divide and conquer
   let s := toString a
   IO.println s!"{s.length} {s.toNat! == a}"
+  IO.println s!"{(sep s).toNat? == some a} {("-" ++ sep s).toInt? == some (-(a : Int))} \
+    {(sep s ++ "_").toNat?.isNone} {("00" ++ s).toNat! == a} {(s ++ "x").toNat?.isNone}"
+  IO.println s!"{digest lit} {lit == 3^2400}"

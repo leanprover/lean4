@@ -978,8 +978,16 @@ private partial def decodeHexLitAux (s : String) (i : String.Pos.Raw) (val : Nat
       if String.Internal.get s i == '_' then decodeHexLitAux s (String.Internal.next s i) val
       else none
 
+/--
+The value of the decimal digits of `s`, which may contain `_` anywhere, or `none` if `s` contains
+other characters. Implemented by the runtime in subquadratic time.
+-/
+@[extern "lean_decode_decimal_lit"]
+private opaque decodeDecimalLit (s : String) : Option Nat
+
 private partial def decodeDecimalLitAux (s : String) (i : String.Pos.Raw) (val : Nat) : Option Nat :=
-  if String.Internal.atEnd s i then some val
+  if i.byteIdx == 0 && val == 0 then decodeDecimalLit s
+  else if String.Internal.atEnd s i then some val
   else
     let c := String.Internal.get s i
     if '0' ≤ c && c ≤ '9' then decodeDecimalLitAux s (String.Internal.next s i) (10*val + c.toNat - '0'.toNat)

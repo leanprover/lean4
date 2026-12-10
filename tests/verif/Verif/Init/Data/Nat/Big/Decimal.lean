@@ -13,25 +13,43 @@ namespace Nat.Big
 
 /-! ## Correctness of parsing -/
 
-/-- The value of the decimal digits among the first `k` bytes of `b`. -/
-@[expose] public def decVal (b : ByteArray) : Nat → Nat
+/-- The value of the decimal digits among the bytes `b[lo, lo + k)`. -/
+@[expose] public def decRange (b : ByteArray) (lo : Nat) : Nat → Nat
   | 0 => 0
   | k + 1 =>
-    if ('0'.toUInt8 ≤ b[k]! && b[k]! ≤ '9'.toUInt8) = true then decVal b k * 10 + (b[k]!.toNat - 48)
-    else decVal b k
+    if ('0'.toUInt8 ≤ b[lo + k]! && b[lo + k]! ≤ '9'.toUInt8) = true then
+      decRange b lo k * 10 + (b[lo + k]!.toNat - 48)
+    else decRange b lo k
 
-public theorem decVal_lt (b : ByteArray) (k : Nat) : decVal b k < 10 ^ k := by
+public theorem decRange_lt (b : ByteArray) (lo k : Nat) : decRange b lo k < 10 ^ k := by
   induction k with
-  | zero => simp [decVal]
+  | zero => simp [decRange]
   | succ k ih =>
-    simp only [decVal]
+    simp only [decRange]
     split
     · next h =>
-      have : b[k]!.toNat ≤ 57 := by
+      have : b[lo + k]!.toNat ≤ 57 := by
         simp only [Bool.and_eq_true, decide_eq_true_eq] at h
         exact UInt8.le_iff_toNat_le.mp h.2
       rw [Nat.pow_succ]; omega
     · rw [Nat.pow_succ]; omega
+
+/-- All bytes of `b[lo, lo + len)` are decimal digits. -/
+@[expose] public def AllDigits (b : ByteArray) (lo len : Nat) : Prop :=
+  ∀ k, k < len → ('0'.toUInt8 ≤ b[lo + k]! && b[lo + k]! ≤ '9'.toUInt8) = true
+
+/-- Splitting a range of digits into a high part and the `L` low digits. -/
+public theorem decRange_add (b : ByteArray) (lo m L : Nat) (h : AllDigits b (lo + m) L) :
+    decRange b lo (m + L) = decRange b lo m * 10 ^ L + decRange b (lo + m) L := by
+  induction L with
+  | zero => simp [decRange]
+  | succ L ih =>
+    have hd := h L (by omega)
+    rw [← Nat.add_assoc, decRange, decRange, ← Nat.add_assoc lo m L, ite_eq_left hd, ite_eq_left hd,
+      ih (fun k hk => h k (by omega)), Nat.pow_succ]
+    generalize decRange b lo m = x
+    generalize decRange b (lo + m) L = y
+    rw [Nat.add_mul, Nat.mul_assoc, Nat.mul_comm (10 ^ L) 10, ← Nat.mul_assoc, Nat.add_assoc]
 
 public theorem pow10_spec (n acc : UInt32) (h : acc.toNat * 10 ^ n.toNat < 2 ^ 32) :
     (pow10 n acc).toNat = acc.toNat * 10 ^ n.toNat := by
@@ -59,25 +77,26 @@ public structure DecimalState.Inv (st : DecimalState) (v : Nat) : Prop where
   chunk : st.chunk.toNat < 10 ^ st.ndig.toNat
   norm : st.acc.IsNorm
 
-public theorem ofDecimalStep_spec (st : DecimalState) (b : ByteArray) (k : Nat) (hst : st.Inv (decVal b k))
-    (hfit : (k + 2) * 8 ≤ maxBytes) :
-    (ofDecimalStep st b[k]!).Inv (decVal b (k + 1)) := by
+public theorem ofDecimalStep_spec (st : DecimalState) (b : ByteArray) (lo k : Nat)
+    (hst : st.Inv (decRange b lo k)) (hfit : (k + 2) * 8 ≤ maxBytes) :
+    (ofDecimalStep st b[lo + k]!).Inv (decRange b lo (k + 1)) := by
   obtain ⟨hv, hn, hc, ha⟩ := hst
-  have hacc : st.acc.val ≤ decVal b k := by
+  have hacc : st.acc.val ≤ decRange b lo k := by
     rw [← hv]; exact Nat.le_trans (Nat.le_mul_of_pos_right _ (Nat.pow_pos (by omega)))
       (Nat.le_add_right _ _)
   unfold ofDecimalStep
-  simp only [decVal]
+  simp only [decRange]
   split
   · next hd =>
     have hd' := hd
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hd'
-    have h48 : 48 ≤ b[k]!.toNat := UInt8.le_iff_toNat_le.mp hd'.1
-    have h57 : b[k]!.toNat ≤ 57 := UInt8.le_iff_toNat_le.mp hd'.2
-    have hc8 : st.chunk.toNat < 10 ^ 8 := Nat.lt_of_lt_of_le hc (Nat.pow_le_pow_right (by omega) (by omega))
-    have hch : (st.chunk * 10 + (b[k]! - '0'.toUInt8).toUInt32).toNat =
-        st.chunk.toNat * 10 + (b[k]!.toNat - 48) := by
-      have e : (b[k]! - '0'.toUInt8).toNat = b[k]!.toNat - 48 := by
+    have h48 : 48 ≤ b[lo + k]!.toNat := UInt8.le_iff_toNat_le.mp hd'.1
+    have h57 : b[lo + k]!.toNat ≤ 57 := UInt8.le_iff_toNat_le.mp hd'.2
+    have hc8 : st.chunk.toNat < 10 ^ 8 :=
+      Nat.lt_of_lt_of_le hc (Nat.pow_le_pow_right (by omega) (by omega))
+    have hch : (st.chunk * 10 + (b[lo + k]! - '0'.toUInt8).toUInt32).toNat =
+        st.chunk.toNat * 10 + (b[lo + k]!.toNat - 48) := by
+      have e : (b[lo + k]! - '0'.toUInt8).toNat = b[lo + k]!.toNat - 48 := by
         rw [UInt8.toNat_sub_of_le _ _ hd'.1]; rfl
       rw [UInt32.toNat_add, UInt32.toNat_mul, UInt8.toNat_toUInt32, e]
       simp only [show (10 : UInt32).toNat = 10 from rfl]
@@ -89,10 +108,10 @@ public theorem ofDecimalStep_spec (st : DecimalState) (b : ByteArray) (k : Nat) 
         have := congrArg UInt32.toNat (beq_iff_eq.mp h9)
         rw [UInt32.toNat_add] at this; simp at this; omega
       have hsz : st.acc.n ≤ k := st.acc.n_le_of_val_lt ha k (Nat.lt_of_le_of_lt hacc
-        (Nat.lt_of_lt_of_le (decVal_lt b k) (by
+        (Nat.lt_of_lt_of_le (decRange_lt b lo k) (by
           rw [Nat.pow_mul]; exact Nat.pow_le_pow_left (by decide) k)))
       obtain ⟨v, nm⟩ := val_mulAddSmall st.acc 1000000000
-        (st.chunk * 10 + (b[k]! - '0'.toUInt8).toUInt32).toUInt64 (by omega)
+        (st.chunk * 10 + (b[lo + k]! - '0'.toUInt8).toUInt32).toUInt64 (by omega)
       refine ⟨?_, by simp, by simp, nm⟩
       simp only [UInt32.toNat_zero, Nat.pow_zero, Nat.mul_one, Nat.add_zero]
       rw [v, UInt32.toNat_toUInt64, hch, ← hv, h9']
@@ -108,29 +127,35 @@ public theorem ofDecimalStep_spec (st : DecimalState) (b : ByteArray) (k : Nat) 
       · simp only [hn1, hch, Nat.pow_succ]; omega
   · exact ⟨hv, hn, hc, ha⟩
 
-public theorem ofDecimalLoop_spec (b : ByteArray) (hfit : (b.size + 2) * 8 ≤ maxBytes) (i : Nat)
-    (st : DecimalState) (hi : i ≤ b.size) (hst : st.Inv (decVal b i)) :
-    (ofDecimalLoop b i st).Inv (decVal b b.size) := by
-  fun_induction ofDecimalLoop b i st with
+public theorem ofDecimalLoop_spec (b : ByteArray) (stop lo : Nat) (hstop : stop ≤ b.size)
+    (hfit : (stop - lo + 2) * 8 ≤ maxBytes) (i : Nat) (st : DecimalState) (hlo : lo ≤ i)
+    (hi : i ≤ stop) (hst : st.Inv (decRange b lo (i - lo))) :
+    (ofDecimalLoop b stop i st).Inv (decRange b lo (stop - lo)) := by
+  fun_induction ofDecimalLoop b stop i st with
   | case1 i st h ih =>
-    refine ih (by omega) ?_
-    rw [← getElem!_pos b i h]
-    exact ofDecimalStep_spec st b i hst (by omega)
-  | case2 i st h => rw [show i = b.size by omega] at hst; exact hst
+    refine ih (by omega) (by omega) ?_
+    rw [← getElem!_pos b i h.2, show i + 1 - lo = (i - lo) + 1 by omega]
+    have := ofDecimalStep_spec st b lo (i - lo) hst (by omega)
+    rwa [show lo + (i - lo) = i by omega] at this
+  | case2 i st h => rw [show i = stop by omega] at hst; exact hst
 
-/-- `ofDecimal` computes the value of the decimal digits of `s`. -/
-public theorem ofDecimal_spec (s : String) (hfit : (s.toUTF8.size + 2) * 8 ≤ maxBytes) :
-    (ofDecimal s).val = decVal s.toUTF8 s.toUTF8.size ∧ (ofDecimal s).IsNorm := by
-  unfold ofDecimal
+/-- `ofDigits` computes the value of the decimal digits among the bytes `b[lo, lo + len)`. -/
+public theorem ofDigits_spec (b : ByteArray) (lo len : Nat) (hlen : lo + len ≤ b.size)
+    (hfit : (len + 2) * 8 ≤ maxBytes) :
+    (ofDigits b lo len).val = decRange b lo len ∧ (ofDigits b lo len).IsNorm := by
+  unfold ofDigits
   dsimp only
-  obtain ⟨hv, hn, hc, ha⟩ := ofDecimalLoop_spec s.toUTF8 hfit 0 ⟨BigNat.empty, 0, 0⟩ (Nat.zero_le _)
-    ⟨by simp [decVal], by simp, by simp, BigNat.isNorm_empty⟩
-  generalize ofDecimalLoop s.toUTF8 0 ⟨BigNat.empty, 0, 0⟩ = st at hv hn hc ha ⊢
-  have hacc : st.acc.val ≤ decVal s.toUTF8 s.toUTF8.size := by
+  obtain ⟨hv, hn, hc, ha⟩ := ofDecimalLoop_spec b (lo + len) lo hlen (by omega) lo
+    ⟨BigNat.empty, 0, 0⟩ (Nat.le_refl _) (by omega)
+    ⟨by simp [decRange], by simp, by simp, BigNat.isNorm_empty⟩
+  rw [show lo + len - lo = len by omega] at hv
+  generalize ofDecimalLoop b (lo + len) lo ⟨BigNat.empty, 0, 0⟩ = st at hv hn hc ha ⊢
+  have hacc : st.acc.val ≤ decRange b lo len := by
     rw [← hv]; exact Nat.le_trans (Nat.le_mul_of_pos_right _ (Nat.pow_pos (by omega)))
       (Nat.le_add_right _ _)
-  have hsz : st.acc.n ≤ s.toUTF8.size := st.acc.n_le_of_val_lt ha _ (Nat.lt_of_le_of_lt hacc
-    (Nat.lt_of_lt_of_le (decVal_lt _ _) (by rw [Nat.pow_mul]; exact Nat.pow_le_pow_left (by decide) _)))
+  have hsz : st.acc.n ≤ len := st.acc.n_le_of_val_lt ha _ (Nat.lt_of_le_of_lt hacc
+    (Nat.lt_of_lt_of_le (decRange_lt _ _ _) (by
+      rw [Nat.pow_mul]; exact Nat.pow_le_pow_left (by decide) _)))
   have hp : (pow10 st.ndig 1).toNat = 10 ^ st.ndig.toNat := by
     rw [pow10_spec _ _ (by
       simp only [UInt32.toNat_one, Nat.one_mul]
@@ -561,5 +586,97 @@ public theorem toDecimal_spec (a : BigNat) (ha : a.IsNorm) :
       exact ⟨this.1, this.2⟩)
     rw [chunksRec_spec _ hp _ a 0 #[] ha, chunkListPad_zero]
     rfl
+
+
+/-! ## Correctness of divide-and-conquer parsing -/
+
+public theorem parsePows_spec (len fuel : Nat) (acc : Array BigNat) (hne : 0 < acc.size)
+    (hacc : PowsInv acc) : PowsInv (parsePows len fuel acc) := by
+  induction fuel generalizing acc with
+  | zero => exact hacc
+  | succ fuel ih =>
+    simp only [parsePows]
+    split
+    · next h =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      refine ih _ (by simp) ?_
+      have hb : acc.back! = acc[acc.size - 1] := by
+        rw [Array.back!, getElem!_pos acc _ (by omega)]
+      obtain ⟨hv, hn⟩ := hacc (acc.size - 1) (by omega)
+      rw [← hb] at hv hn
+      obtain ⟨mv, mn⟩ := val_mul acc.back! acc.back! hn hn (by omega)
+      intro j hj
+      rw [Array.size_push] at hj
+      rw [Array.getElem_push]
+      split
+      · exact hacc j (by assumption)
+      · have : j = acc.size - 1 + 1 := by omega
+        subst this
+        refine ⟨?_, mn⟩
+        rw [mv, hv, ← Nat.pow_add, Nat.pow_succ]
+        congr 1
+        omega
+    · exact hacc
+
+/-- The product of normalized numbers has at most the sum of their digit counts. -/
+public theorem n_mul_le (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (h : (a.n + b.n + 1) * 8 ≤ maxBytes) : (mul a b).n ≤ a.n + b.n := by
+  obtain ⟨v, nm⟩ := val_mul a b ha hb h
+  refine (mul a b).n_le_of_val_lt nm _ ?_
+  rw [v, Nat.mul_add, Nat.pow_add]
+  exact Nat.mul_lt_mul_of_lt_of_le a.val_lt (Nat.le_of_lt b.val_lt) (Nat.two_pow_pos _)
+
+public theorem ofDigitsRec_spec (pows : Array BigNat) (hp : PowsInv pows) (b : ByteArray)
+    (i : Nat) :
+    ∀ lo len, lo + len ≤ b.size → AllDigits b lo len → (len + 2) * 8 ≤ maxBytes →
+    (ofDigitsRec pows b i lo len).val = decRange b lo len ∧
+      (ofDigitsRec pows b i lo len).IsNorm := by
+  induction i with
+  | zero => intro lo len hlen _ hfit; exact ofDigits_spec b lo len hlen hfit
+  | succ i ih =>
+    intro lo len hlen hd hfit
+    simp only [ofDigitsRec]
+    split
+    · next h =>
+      split
+      · next hl =>
+        rw [Nat.shiftLeft_eq] at hl ⊢
+        obtain ⟨hv, hn⟩ := ih lo (len - 9 * 2 ^ i) (by omega) (fun k hk => hd k (by omega))
+          (by omega)
+        obtain ⟨lv, ln⟩ := ih (lo + (len - 9 * 2 ^ i)) (9 * 2 ^ i) (by omega)
+          (fun k hk => by rw [Nat.add_assoc]; exact hd _ (by omega)) (by omega)
+        generalize ofDigitsRec pows b i lo (len - 9 * 2 ^ i) = x at hv hn
+        generalize ofDigitsRec pows b i (lo + (len - 9 * 2 ^ i)) (9 * 2 ^ i) = y at lv ln
+        obtain ⟨pv, pn⟩ := hp i h.1
+        split
+        · next hs =>
+          obtain ⟨mv, mn⟩ := val_mul x pows[i] hn pn (by omega)
+          have hm := n_mul_le x pows[i] hn pn (by omega)
+          obtain ⟨av, an⟩ := val_add (mul x pows[i]) y (by
+            rcases Nat.le_total (mul x pows[i]).n y.n with h' | h'
+            · rw [Nat.max_eq_right h']; omega
+            · rw [Nat.max_eq_left h']; omega)
+          refine ⟨?_, an⟩
+          rw [av, mv, hv, lv, pv]
+          conv => rhs; rw [show len = (len - 9 * 2 ^ i) + 9 * 2 ^ i by omega]
+          rw [decRange_add b lo _ _ (fun k hk => by rw [Nat.add_assoc]; exact hd _ (by omega))]
+        · exact ofDigits_spec b lo len hlen hfit
+      · exact ih lo len hlen hd hfit
+    · exact ofDigits_spec b lo len hlen hfit
+
+/-- `ofDigitsDC` computes the value of the decimal digits `b[lo, lo + len)`. -/
+public theorem ofDigitsDC_spec (b : ByteArray) (lo len : Nat) (hlen : lo + len ≤ b.size)
+    (hd : AllDigits b lo len) (hfit : (len + 2) * 8 ≤ maxBytes) :
+    (ofDigitsDC b lo len).val = decRange b lo len ∧ (ofDigitsDC b lo len).IsNorm := by
+  unfold ofDigitsDC
+  split
+  · exact ofDigits_spec b lo len hlen hfit
+  · have hp := parsePows_spec len 64 #[ofUInt64 1000000000] (by simp) (by
+      intro j hj
+      have : j = 0 := by simp at hj; omega
+      subst this
+      have := val_ofUInt64 1000000000
+      exact ⟨this.1, this.2⟩)
+    exact ofDigitsRec_spec _ hp b _ lo len hlen hd hfit
 
 end Nat.Big

@@ -81,13 +81,6 @@ void event_loop::unlock() {
     uv_mutex_unlock(&m_mutex);
 }
 
-void event_loop::let_waiters_go() {
-    uint64_t arrived = m_arrivals.load();
-    while (m_departures.load() < arrived) {
-        uv_cond_timedwait(&m_cond, &m_mutex, g_waiter_recheck_ns);
-    }
-}
-
 bool event_loop::alive(event_loop_guard const &) {
     // `m_async` only wakes the loop for waiting threads and is always active, so it is left out.
     uv_unref((uv_handle_t*)&m_async);
@@ -155,6 +148,16 @@ bool event_loop::stop_for_exit(deadline until) {
     // Waits for running thread-pool requests now. `exit()` would do so in libuv's exit handler, which
     // may run after the allocator's, while other threads still start and allocate.
     uv_library_shutdown();
+#ifdef LEAN_WINDOWS
+    // Windows resets a socket that is still open when the process ends, discarding its send buffer,
+    // while `closesocket` keeps sending it.
+    uv_walk(m_loop, [](uv_handle_t * handle, void *) {
+        uv_os_fd_t fd;
+        if (handle->type == UV_TCP && !uv_is_closing(handle) && uv_fileno(handle, &fd) == 0) {
+            closesocket((SOCKET)fd);
+        }
+    }, nullptr);
+#endif
     return true;
 }
 
@@ -164,7 +167,11 @@ void event_loop::run() {
     while (true) {
         uv_mutex_lock(&m_mutex);
 
-        let_waiters_go();
+        // The waiters that had arrived by now go first.
+        uint64_t arrived = m_arrivals.load();
+        while (m_departures.load() < arrived) {
+            uv_cond_timedwait(&m_cond, &m_mutex, g_waiter_recheck_ns);
+        }
 
         // Checked with the lock held, since `alive` unreferences `m_async` under it.
         if (m_thread_stop || !uv_loop_alive(m_loop)) {

@@ -161,7 +161,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_timer_next(b_obj_arg obj) {
     }
 
     // Without a promise, `stop` dropped this timer's promise, so the fresh one is never resolved, as
-    // documented on `next`.
+    // documented on `nextResult`.
     return lean_io_result_mk_ok(promise.get() != nullptr ? promise.release() : mk_mt_promise());
 }
 

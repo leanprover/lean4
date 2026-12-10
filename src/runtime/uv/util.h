@@ -83,7 +83,7 @@ inline lean_obj_res mk_mt_promise() {
 }
 
 // Resolves `promise` with `.ok ()` if `status` is zero, and with the decoded libuv error otherwise.
-// A null `promise` was taken by finalization, which settled it already.
+// Does nothing without a promise, which finalization or `close` took and settles.
 inline void resolve_with_code(int status, b_obj_arg promise) {
     if (promise == nullptr) {
         return;
@@ -151,12 +151,12 @@ lean_obj_res start_tracked(Req * req, Start start) {
 #endif
 
 // What finalization takes from pending operations under the loop lock: their promises, settled with
-// `LEAN_UV_ESTOPPED` once the lock is released, and the loop's references to their handles.
+// `LEAN_UV_ESTOPPED` once the loop thread is joined, and the loop's references to their handles.
 struct uv_finalize_batch {
     std::vector<owned_ref> m_promises;
     std::vector<owned_ref> m_refs;
-    // Before the flush: leave operations that send data, such as a TCP shutdown, to finish. After it,
-    // they are cancelled and their TCP sockets closed.
+    // Before the flush: leave writes, UDP sends, TCP shutdowns and child waits pending. After it, they
+    // are cancelled, closing the TCP sockets of writes and shutdowns.
     bool m_keep_flushable = false;
 
     // Takes a pending promise and the loop's reference to `handle`, held while the promise is pending.

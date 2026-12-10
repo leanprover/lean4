@@ -30,7 +30,10 @@ LEAN_EXPORT lean_obj_res mk_embedded_nul_error(b_lean_obj_arg str);
 // a name no variable has can find another variable instead.
 LEAN_EXPORT bool is_env_var_name(char const * name);
 LEAN_EXPORT lean_obj_res io_wrap_handle(FILE * hfile);
-extern "C" LEAN_EXPORT lean_obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms);
+extern "C" [[noreturn]] LEAN_EXPORT lean_obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms);
+// Ends the process with `code` without `exit()`, which must not run while other threads still use
+// what it finalizes. Flushes standard output and error first.
+[[noreturn]] LEAN_EXPORT void exit_without_finalization(int code);
 // The default `gracePeriodMs` of `IO.Process.exit`, and how long pending writes get when `main` returns.
 constexpr uint32_t g_exit_grace_period_ms = 2000;
 void initialize_io();

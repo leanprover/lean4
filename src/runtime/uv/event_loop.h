@@ -76,7 +76,8 @@ public:
     bool run_stopped();
 
     // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor:
-    // every other thread that calls into libuv blocks. Returns false if the lock is not free by `until`.
+    // every other thread that calls into libuv blocks. On Windows, also closes the open TCP sockets.
+    // Returns false if the lock is not free by `until`.
     bool stop_for_exit(deadline until);
 
 private:
@@ -94,8 +95,6 @@ private:
     bool lock_until(deadline until);
     void lock() { lock_until(no_deadline); }
     void unlock();
-    // Lets the threads waiting for `m_mutex` go first. Called with it held at depth 1.
-    void let_waiters_go();
     void run();
 
     friend class event_loop_guard;
@@ -142,6 +141,7 @@ extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive();
 // is ending the process already, or this thread stopped libuv for good.
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);
 // Returns false if a blocked continuation kept the loop thread, which then still runs callbacks.
+// Never returns if an `IO.Process.exit` started first: that call ends the process.
 extern "C" LEAN_EXPORT bool lean_uv_stop();
 // After the task manager is finalized: frees the handles that finalizers closed after the stop, and
 // lets libuv drop the signals it caught for stopped handles, which a restart would otherwise report.

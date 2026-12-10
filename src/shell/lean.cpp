@@ -10,10 +10,10 @@ Author: Sebastian Ullrich
 // We put `main` in this separate file included only in `lean` so linking against `libleanshared` does not accidentally use it.
 
 extern "C" int lean_main(int argc, char ** argv);
-extern "C" void lean_finalize_for_exit(void);
+extern "C" void lean_finalize_for_exit_with_code(int code);
 
 int main(int argc, char ** argv) {
     int rc = lean_main(argc, argv);
-    lean_finalize_for_exit();
+    lean_finalize_for_exit_with_code(rc);
     return rc;
 }

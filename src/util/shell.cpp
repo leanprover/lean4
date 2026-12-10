@@ -361,9 +361,6 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
     });
     // A blocked continuation kept the event loop thread, so tasks still use what returning would
     // finalize: the process ends without unwinding, as with `IO.Process.exit`.
-    if (!lean_uv_stop()) {
-        lean_finalize_for_exit();
-        exit(shell_rc);
-    }
+    if (!lean_uv_stop()) lean_finalize_for_exit_with_code(shell_rc);
     return shell_rc;
 }

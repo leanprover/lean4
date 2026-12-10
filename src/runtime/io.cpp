@@ -1675,15 +1675,15 @@ extern "C" LEAN_EXPORT obj_res lean_io_wait_any(b_obj_arg task_list) {
     return v;
 }
 
-extern "C" LEAN_EXPORT obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms) {
-    if (!lean_uv_stop_for_exit(grace_period_ms)) {
-        // `exit()` must not run. Not `fflush(nullptr)`: it also locks standard input, which a thread
-        // blocked reading it holds.
-        fflush(stdout);
-        fflush(stderr);
-        std::_Exit((int)code);
-    }
+void exit_without_finalization(int code) {
+    // Not `fflush(nullptr)`: it also locks standard input, which a thread blocked reading it holds.
+    fflush(stdout);
+    fflush(stderr);
+    std::_Exit(code);
+}
 
+extern "C" LEAN_EXPORT obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms) {
+    if (!lean_uv_stop_for_exit(grace_period_ms)) exit_without_finalization(code);
     exit(code);
 }
 

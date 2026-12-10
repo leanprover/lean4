@@ -117,6 +117,9 @@ def getDecl (n : Name) : M llvmctx Decl := do
 def constInt8 (n : Nat) : M llvmctx (LLVM.Value llvmctx) :=  do
     LLVM.constInt8 llvmctx (UInt64.ofNat n)
 
+def constInt32 (n : Nat) : M llvmctx (LLVM.Value llvmctx) :=  do
+    LLVM.constInt32 llvmctx (UInt64.ofNat n)
+
 def constInt64 (n : Nat) : M llvmctx (LLVM.Value llvmctx) :=  do
     LLVM.constInt64 llvmctx (UInt64.ofNat n)
 
@@ -1453,13 +1456,14 @@ def callLeanFinalizeTaskManager (builder : LLVM.Builder llvmctx) : M llvmctx Uni
   let fnty ← LLVM.functionType retty argtys
    let _ ← LLVM.buildCall2 builder fnty fn #[]
 
-def callLeanFinalizeForExit (builder : LLVM.Builder llvmctx) : M llvmctx Unit := do
-  let fnName :=  "lean_finalize_for_exit"
+def callLeanFinalizeForExitWithCode (builder : LLVM.Builder llvmctx) (code : LLVM.Value llvmctx) :
+    M llvmctx Unit := do
+  let fnName :=  "lean_finalize_for_exit_with_code"
   let retty ← LLVM.voidType llvmctx
-  let argtys := #[]
+  let argtys := #[ ← LLVM.i32Type llvmctx ]
   let fn ← getOrCreateFunctionPrototype (← getLLVMModule) retty fnName argtys
   let fnty ← LLVM.functionType retty argtys
-  let _ ← LLVM.buildCall2 builder fnty fn #[]
+  let _ ← LLVM.buildCall2 builder fnty fn #[code]
 
 def callLeanUnboxUint32 (builder : LLVM.Builder llvmctx)
     (v : LLVM.Value llvmctx) (name : String := "") : M llvmctx (LLVM.Value llvmctx) := do
@@ -1582,7 +1586,6 @@ def emitMainFn (mod : LLVM.Module llvmctx) (builder : LLVM.Builder llvmctx) : M 
   -- finalize at least the task manager to avoid leak sanitizer false positives
   -- from tasks outliving the main thread
   callLeanFinalizeTaskManager builder
-  callLeanFinalizeForExit builder
   let resv ← LLVM.buildLoad2 builder resty res "resv"
   let res_is_ok ← callLeanIOResultIsOk builder resv "res_is_ok"
   buildIfThenElse_ builder "res.is.ok" res_is_ok
@@ -1590,12 +1593,14 @@ def emitMainFn (mod : LLVM.Module llvmctx) (builder : LLVM.Builder llvmctx) : M 
       if retTy.constName? == some ``UInt32 then do
         let resv ← LLVM.buildLoad2 builder resty res "resv"
         let retv ← callLeanUnboxUint32 builder (← callLeanIOResultGetValue builder resv "io_val") "retv"
-        let retv ← LLVM.buildSext builder retv (← LLVM.i64Type llvmctx) "retv_sext"
         callLeanDecRef builder resv
+        callLeanFinalizeForExitWithCode builder retv
+        let retv ← LLVM.buildSext builder retv (← LLVM.i64Type llvmctx) "retv_sext"
         let _ ← LLVM.buildRet builder retv
         pure ShouldForwardControlFlow.no
       else do
         callLeanDecRef builder resv
+        callLeanFinalizeForExitWithCode builder (← constInt32 0)
         let _ ← LLVM.buildRet builder (← constInt64 0)
         pure ShouldForwardControlFlow.no
 
@@ -1604,6 +1609,7 @@ def emitMainFn (mod : LLVM.Module llvmctx) (builder : LLVM.Builder llvmctx) : M 
         let resv ← LLVM.buildLoad2 builder resty res "resv"
         callLeanIOResultShowError builder resv
         callLeanDecRef builder resv
+        callLeanFinalizeForExitWithCode builder (← constInt32 1)
         let _ ← LLVM.buildRet builder (← constInt64 1)
         pure ShouldForwardControlFlow.no)
   -- at the merge

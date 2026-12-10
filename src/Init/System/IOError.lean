@@ -300,7 +300,7 @@ instance : ToString IO.Error := ⟨ IO.Error.toString ⟩
 
 /--
 Whether `e` reports an I/O operation of the event loop canceled because the program is finishing
-(`main` returned or `IO.Process.exit` was called). Retrying it fails again at once.
+(`main` returned or `IO.Process.exit` was called).
 -/
 def isCanceled : IO.Error → Bool
   -- The code is `-LEAN_UV_ESTOPPED` of `runtime/io.h`.

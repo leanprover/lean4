@@ -65,15 +65,17 @@ This function has different behavior depending on the state and configuration of
     one.
 
 Once the program is finishing this throws instead. The promise resolves to `.ok ()` when the timer
-fires, or to an error when it fails, as every timer does then. A promise from `nextResult` may also
-be resolved by the code holding it; the timer then treats it as fulfilled when it fires.
+fires, or to an error for which `IO.Error.isCanceled` holds when `main` returns before that. A
+promise from `nextResult` may also be resolved by the code holding it; the timer then treats it as
+fulfilled when it fires.
 -/
 @[extern "lean_uv_timer_next"]
 opaque nextResult (timer : @& Timer) : IO (IO.Promise (Except IO.Error Unit))
 
 /--
-Like `nextResult`, but each call returns a new promise without the error, which resolves once the
-one from `nextResult` does, also to an error, so that a wait on it ends.
+Like `nextResult`, but each call returns a new promise, which resolves to `()` once the one from
+`nextResult` resolves, also when that one fails: when `main` returns, it resolves as if the timer
+had fired. Use `nextResult` where the two must be told apart.
 -/
 def next (timer : Timer) : IO (IO.Promise Unit) := do
   let result ← timer.nextResult

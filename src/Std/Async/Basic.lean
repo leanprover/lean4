@@ -63,14 +63,42 @@ These functions should not be used directly. Instead, prefer higher-level combin
 how to write your async code, it to avoid using the concurrent units of work, and only use it when integrating
 with non async code that uses them.
 
+## Continuations on the event loop
+
+A `(sync := true)` continuation runs on the thread that finishes what it waits for. For the
+operations of `Std.Internal.UV`, and so for the sockets, timers, signals, DNS lookups and child
+processes built on them, that is the event loop's thread, which holds the event loop's lock
+meanwhile: no other thread can start or end an operation until the continuation returns. Some
+functions add such continuations themselves, for example `await`, `IO.Promise.result!` and
+`Std.Internal.UV.Timer.next`, and `IO.CancelToken.onSet` runs its action as one.
+
+Such a continuation may start and close operations, resolve promises, spawn tasks and call
+`IO.Process.exit`, which then ends the process at once. It must not block: `Task.get` and `IO.wait`
+panic there, `IO.Process.Child.wait` throws, and waiting for a lock that another thread holds while
+it starts an operation deadlocks. A continuation that blocks stops all I/O of the program, and delays
+its end as described below.
+
 ## Exit
 
-When `main` returns, pending writes and shutdowns get up to 2 seconds to complete. Every other I/O
-operation pending then or started afterwards fails with an error for which `IO.Error.isCanceled`
-holds; a loop that retries failed operations should stop on it, or the program cannot exit. A UDP
-send still queued after that time fails the same way, but its datagram may still be sent. If a
-blocked `(sync := true)` continuation keeps the event loop busy for one second past that time, the
-program ends with its operations left pending.
+When `main` returns, pending writes and shutdowns get up to 2 seconds to complete. Every other
+event-loop operation pending then or started afterwards fails with an error for which
+`IO.Error.isCanceled` holds; a loop that retries failed operations should stop on it, or the program
+cannot exit. A UDP send still queued after that time fails the same way, but its datagram may still
+be sent. The promises of `Timer.next` and `Signal.next` resolve as well, as if the timer had fired or
+signal 0 had arrived.
+
+Continuations of writes that complete meanwhile run on the event loop's thread. Continuations of the
+operations that fail run afterwards on the thread that returned from `main`, one after the other, so
+one that waits for what a later one provides never returns. Operations they start fail the same way,
+tasks they spawn complete before the program ends, and an `IO.Process.exit` they call sets the exit
+code.
+
+A `(sync := true)` continuation that keeps the event loop busy for one second past the 2 seconds
+holds all of this up, and the program waits for its tasks instead: a task that waits for an
+event-loop operation then keeps it from ending, since that operation stays pending. Once no task is
+queued or running, the program ends as with `IO.Process.forceExit`, after flushing standard output
+and standard error: the continuation does not finish, its operations are left pending, and output
+buffered in other file handles is lost.
 
 `IO.Process.exit` gives pending writes and shutdowns up to its `gracePeriodMs` instead, and never
 less than `main` returning or an earlier call gave them. Operations started afterwards fail the

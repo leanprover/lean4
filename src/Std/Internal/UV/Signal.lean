@@ -71,16 +71,17 @@ This function has different behavior depending on the state and configuration of
     one.
 
 Once the program is finishing this throws instead. The promise resolves to `.ok signum`, or to an
-error when the handler fails, as every handler does then. A promise from `nextResult` may also be
-resolved by the code holding it; the handler then treats it as fulfilled when the signal arrives.
+error for which `IO.Error.isCanceled` holds when `main` returns before the signal arrives. A promise
+from `nextResult` may also be resolved by the code holding it; the handler then treats it as
+fulfilled when the signal arrives.
 -/
 @[extern "lean_uv_signal_next"]
 opaque nextResult (signal : @& Signal) : IO (IO.Promise (Except IO.Error Int))
 
 /--
 Like `nextResult`, but each call returns a new promise of the signal number, which resolves once the
-one from `nextResult` does. It resolves to `0`, which is no signal number, when that one fails, so
-that a wait on it ends.
+one from `nextResult` does. It resolves to `0`, which is no signal number, when that one fails, for
+example when `main` returns, so that a wait on it ends.
 -/
 def next (signal : Signal) : IO (IO.Promise Int) := do
   let result ← signal.nextResult

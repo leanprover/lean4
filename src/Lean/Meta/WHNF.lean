@@ -1159,11 +1159,11 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     return none
 
 
-@[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
-  -- We cache only closed terms without expr metavars.
-  -- Potential refinement: cache if `e` is not stuck at a metavariable
+private def useWHNFCache (e : Expr) : MetaM Bool := do
   if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
     return false
+  else if e.hasFVar && (← getConfig).zetaDelta then
+    return !(← getLCtx).any fun decl => decl.value?.any Expr.hasExprMVar
   else
     return true
 

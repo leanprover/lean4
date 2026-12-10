@@ -93,9 +93,6 @@ structure InductiveView where
   isClass         : Bool
   /-- Whether the command should allow indices (like `inductive`) or not (like `structure`). -/
   allowIndices    : Bool
-  /-- Whether the command supports creating inductive types that can be polymorphic across both `Prop` and `Type _`.
-  If false, then either the universe must be `Prop` or it must be of the form `Type _`. -/
-  allowSortPolymorphism : Bool
   shortDeclName   : Name
   declName        : Name
   levelNames      : List Name
@@ -1122,22 +1119,16 @@ end LevelInference
 
 /--
 Heuristic: users don't tend to want types that are universe polymorphic across both `Prop` and `Type _`.
-This can be disabled by setting the option `bootstrap.inductiveCheckResultingUniverse` to false,
-unless one of the inductive commands requires it (for instance `structure` due to projections).
+This can be disabled by setting the option `bootstrap.inductiveCheckResultingUniverse` to false.
 -/
 private def checkResultingUniversePolymorphism (views : Array InductiveView) (u : Level) (_numParams : Nat) (_indTypes : List InductiveType) : TermElabM Unit := do
-  let doErrFor := fun view =>
-    view.withTypeRef do
-      throwError m!"\
-        Invalid universe polymorphic resulting type: The resulting universe is not `Prop`, but it may be `Prop` for some parameter values:{indentD (mkSort u)}"
-        ++ .hint' m!"A possible solution is to use levels of the form `max 1 _` or `_ + 1` to ensure the universe is of the form `Type _`"
   unless u.isZero || u.isNeverZero do
-    for view in views do
-      if !view.allowSortPolymorphism then
-        doErrFor view
     if bootstrap.inductiveCheckResultingUniverse.get (← getOptions) then
       -- TODO: heuristic for allowing `Sort` polymorphism?
-      doErrFor views[0]!
+      views[0]!.withTypeRef do
+        throwError m!"\
+          Invalid universe polymorphic resulting type: The resulting universe is not `Prop`, but it may be `Prop` for some parameter values:{indentD (mkSort u)}"
+          ++ .hint' m!"A possible solution is to use levels of the form `max 1 _` or `_ + 1` to ensure the universe is of the form `Type _`"
 
 /-- Checks the universe constraints for each constructor. -/
 private def checkResultingUniverses (views : Array InductiveView) (elabs' : Array InductiveElabStep2)

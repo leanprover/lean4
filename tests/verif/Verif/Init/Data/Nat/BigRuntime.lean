@@ -31,7 +31,10 @@ that the digits fit into a `BigNat`, which implies `ok`.
 
 namespace Nat.Big
 
-namespace Runtime
+end Nat.Big
+
+namespace Lean.Runtime
+open Nat.Big
 
 /-! ## Platform constants -/
 
@@ -123,7 +126,9 @@ public structure NumRepr.Lawful (R : NumRepr) : Prop where
     (if m.bytes.size % 8 = 1 then smallIntBound.toNat < m.val else smallIntBound.toNat ≤ m.val) →
     R.ofIntBytes m.bytes = if m.bytes.size % 8 = 1 then -(m.val : Int) else m.val
 
-end Runtime
+end Lean.Runtime
+
+namespace Nat.Big
 
 /-! ## Byte-level facts about `BigNat` -/
 
@@ -176,7 +181,10 @@ public theorem size_set (a : BigNat) (i : USize) (h) (v : UInt64) :
 
 end BigNat
 
-namespace Runtime
+end Nat.Big
+
+namespace Lean.Runtime
+open Nat.Big
 
 /-! ## The model
 
@@ -747,7 +755,7 @@ public theorem natXor_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b
   obtain ⟨va, -, -⟩ := toBigNat_spec hR a ha
   obtain ⟨vb, -, -⟩ := toBigNat_spec hR b hb
   obtain ⟨v, n⟩ := val_xor (R.toBigNat a) (R.toBigNat b)
-  rw [natXor, ofBigNat_spec hR _ n (by unfold xor; exact BigNat.size_normalize _), v, va, vb]
+  rw [natXor, ofBigNat_spec hR _ n (by unfold Nat.Big.xor; exact BigNat.size_normalize _), v, va, vb]
 
 /--
 `natShiftLeft` computes `a <<< b` unless it aborts, which it does exactly if `a ≠ 0` and `b` exceeds
@@ -2395,6 +2403,8 @@ public theorem decodeDecimalLit_spec (hR : R.Lawful) (s : String) (hok : decodeD
 
 end NumRepr
 
-end Runtime
+end Lean.Runtime
+
+namespace Nat.Big
 
 end Nat.Big

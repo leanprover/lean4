@@ -25,8 +25,10 @@ def child : IO Unit := do
   let client ← TCP.Socket.new
   discard <| IO.ofExcept (← await (← client.connect (← server.getSockName)))
   let peer ← IO.ofExcept (← await accepted)
-  -- Stays pending, since the peer never reads.
-  let send ← client.send #[ByteArray.mk (Array.replicate (64 * 1024 * 1024) 1)]
+  -- Stays pending, since the peer never reads. Built from one piece: a 64 MiB array takes the thread
+  -- sanitizer most of the 15 s.
+  let piece := ByteArray.mk (Array.replicate (1024 * 1024) 1)
+  let send ← client.send (Array.replicate 64 piece)
   discard <| IO.mapTask (sync := true) (t := send.result?) fun _ => IO.sleep 6000
   let timer ← (← Timer.mk 200 false).nextResult
   discard <| IO.asTask (prio := .dedicated) do

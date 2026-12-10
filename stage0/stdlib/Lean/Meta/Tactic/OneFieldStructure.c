@@ -2251,8 +2251,8 @@ return v___x_506_;
 else
 {
 lean_object* v___x_554_; lean_object* v___x_555_; 
-lean_dec_ref(v___x_441_);
 lean_dec_ref_known(v_e_348_, 2);
+lean_dec_ref(v___x_441_);
 lean_dec(v_outer_339_);
 v___x_554_ = lean_box(0);
 v___x_555_ = lean_alloc_ctor(0, 1, 0);

@@ -405,7 +405,7 @@ lean_object* v___x_81_; lean_object* v___x_82_; lean_object* v___x_83_; lean_obj
 v___x_81_ = lean_unsigned_to_nat(1u);
 v___x_82_ = lean_mk_empty_array_with_capacity(v___x_81_);
 v___x_83_ = lean_array_push(v___x_82_, v___y_80_);
-v___x_84_ = l_Lean_Fmt_fmtDeclWithModifiers(v___y_79_, v___y_77_, v___x_83_, v___y_75_, v___y_76_, v___y_78_);
+v___x_84_ = l_Lean_Fmt_fmtDeclWithModifiers(v___y_79_, v___y_77_, v___x_83_, v___y_76_, v___y_78_, v___y_75_);
 lean_dec_ref(v___x_83_);
 return v___x_84_;
 }
@@ -456,10 +456,10 @@ lean_dec_ref_known(v___x_106_, 2);
 v___x_109_ = lean_box(0);
 if (lean_obj_tag(v_visibility_x3f_87_) == 0)
 {
-v___y_75_ = v_a_107_;
-v___y_76_ = v___y_88_;
+v___y_75_ = v_a_108_;
+v___y_76_ = v_a_107_;
 v___y_77_ = v___x_109_;
-v___y_78_ = v_a_108_;
+v___y_78_ = v___y_88_;
 v___y_79_ = v___y_86_;
 v___y_80_ = v___x_109_;
 goto v___jp_74_;
@@ -501,10 +501,10 @@ goto v_reusejp_114_;
 }
 v_reusejp_114_:
 {
-v___y_75_ = v_a_107_;
-v___y_76_ = v___y_88_;
+v___y_75_ = v_a_108_;
+v___y_76_ = v_a_107_;
 v___y_77_ = v___x_109_;
-v___y_78_ = v_a_108_;
+v___y_78_ = v___y_88_;
 v___y_79_ = v___y_86_;
 v___y_80_ = v___x_115_;
 goto v___jp_74_;

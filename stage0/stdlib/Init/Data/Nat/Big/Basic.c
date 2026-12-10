@@ -783,8 +783,8 @@ goto v___jp_239_;
 v___jp_228_:
 {
 uint64_t v___x_232_; lean_object* v___x_233_; lean_object* v___x_234_; lean_object* v___x_235_; 
-v___x_232_ = lean_uint64_add(v___y_230_, v___y_231_);
-v___x_233_ = lean_box_uint64(v___y_229_);
+v___x_232_ = lean_uint64_add(v___y_229_, v___y_231_);
+v___x_233_ = lean_box_uint64(v___y_230_);
 v___x_234_ = lean_box_uint64(v___x_232_);
 v___x_235_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_235_, 0, v___x_233_);
@@ -801,8 +801,8 @@ if (v___x_243_ == 0)
 {
 uint64_t v___x_244_; 
 v___x_244_ = 0ULL;
-v___y_229_ = v_l2_242_;
-v___y_230_ = v_h1_241_;
+v___y_229_ = v_h1_241_;
+v___y_230_ = v_l2_242_;
 v___y_231_ = v___x_244_;
 goto v___jp_228_;
 }
@@ -810,8 +810,8 @@ else
 {
 uint64_t v___x_245_; 
 v___x_245_ = 1ULL;
-v___y_229_ = v_l2_242_;
-v___y_230_ = v_h1_241_;
+v___y_229_ = v_h1_241_;
+v___y_230_ = v_l2_242_;
 v___y_231_ = v___x_245_;
 goto v___jp_228_;
 }

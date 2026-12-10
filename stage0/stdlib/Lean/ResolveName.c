@@ -1132,8 +1132,8 @@ v___x_212_ = lean_nat_dec_lt(v___x_210_, v___x_211_);
 if (v___x_212_ == 0)
 {
 lean_dec(v___x_209_);
-lean_dec_ref(v_str_203_);
 lean_dec_ref_known(v_name_202_, 2);
+lean_dec_ref(v_str_203_);
 lean_dec_ref(v_env_201_);
 return v___x_212_;
 }
@@ -1142,8 +1142,8 @@ else
 if (v___x_212_ == 0)
 {
 lean_dec(v___x_209_);
-lean_dec_ref(v_str_203_);
 lean_dec_ref_known(v_name_202_, 2);
+lean_dec_ref(v_str_203_);
 lean_dec_ref(v_env_201_);
 return v___x_212_;
 }

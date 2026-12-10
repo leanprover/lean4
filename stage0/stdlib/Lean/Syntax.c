@@ -4173,8 +4173,8 @@ return v___x_1141_;
 }
 else
 {
-lean_dec_ref_known(v_x_1124_, 2);
 lean_dec(v_info_1130_);
+lean_dec_ref_known(v_x_1124_, 2);
 v___y_1127_ = v_a_1125_;
 goto v___jp_1126_;
 }
@@ -4248,8 +4248,8 @@ return v___x_1158_;
 }
 else
 {
-lean_dec_ref_known(v_x_1124_, 4);
 lean_dec(v_info_1145_);
+lean_dec_ref_known(v_x_1124_, 4);
 v___y_1127_ = v_a_1125_;
 goto v___jp_1126_;
 }
@@ -4414,8 +4414,8 @@ return v___x_1195_;
 }
 else
 {
-lean_dec(v_info_1182_);
 lean_dec_ref_known(v___y_1162_, 4);
+lean_dec(v_info_1182_);
 goto v___jp_1164_;
 }
 }
@@ -5548,8 +5548,8 @@ return v___x_1537_;
 else
 {
 lean_object* v___x_1538_; 
-lean_dec(v_info_1485_);
 lean_dec_ref_known(v_stx_1483_, 4);
+lean_dec(v_info_1485_);
 lean_dec(v_nFields_x3f_1484_);
 v___x_1538_ = lean_box(0);
 return v___x_1538_;
@@ -6615,11 +6615,11 @@ lean_object* v___x_1877_; lean_object* v___x_1878_; size_t v_sz_1879_; size_t v_
 v___x_1877_ = lean_box(0);
 v___x_1878_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_1878_, 0, v___x_1877_);
-lean_ctor_set(v___x_1878_, 1, v___y_1876_);
-v_sz_1879_ = lean_array_size(v___y_1875_);
+lean_ctor_set(v___x_1878_, 1, v___y_1875_);
+v_sz_1879_ = lean_array_size(v___y_1876_);
 v___x_1880_ = ((size_t)0ULL);
-v___x_1881_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Syntax_instForInTopDownOfMonad_loop___at___00Lean_Syntax_reprint_spec__1_spec__1(v_firstChoiceOnly_1867_, v___y_1875_, v_sz_1879_, v___x_1880_, v___x_1878_);
-lean_dec_ref(v___y_1875_);
+v___x_1881_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Syntax_instForInTopDownOfMonad_loop___at___00Lean_Syntax_reprint_spec__1_spec__1(v_firstChoiceOnly_1867_, v___y_1876_, v_sz_1879_, v___x_1880_, v___x_1878_);
+lean_dec_ref(v___y_1876_);
 if (lean_obj_tag(v___x_1881_) == 0)
 {
 return v___x_1877_;
@@ -6658,8 +6658,8 @@ lean_object* v_args_1888_;
 v_args_1888_ = lean_ctor_get(v_stx_1868_, 2);
 lean_inc_ref(v_args_1888_);
 lean_dec_ref_known(v_stx_1868_, 3);
-v___y_1875_ = v_args_1888_;
-v___y_1876_ = v_a_1887_;
+v___y_1875_ = v_a_1887_;
+v___y_1876_ = v_args_1888_;
 goto v___jp_1874_;
 }
 else
@@ -6675,8 +6675,8 @@ v___x_1892_ = lean_name_eq(v_kind_1889_, v___x_1891_);
 lean_dec(v_kind_1889_);
 if (v___x_1892_ == 0)
 {
-v___y_1875_ = v_args_1890_;
-v___y_1876_ = v_a_1887_;
+v___y_1875_ = v_a_1887_;
+v___y_1876_ = v_args_1890_;
 goto v___jp_1874_;
 }
 else

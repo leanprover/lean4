@@ -683,7 +683,7 @@ v___jp_231_:
 {
 lean_object* v___x_237_; lean_object* v___x_238_; 
 lean_inc_ref(v_a_200_);
-v___x_237_ = l_Lean_mkApp8(v___x_230_, v_type_219_, v___y_233_, v___y_235_, v___y_232_, v_val_226_, v___y_234_, v___y_236_, v_a_200_);
+v___x_237_ = l_Lean_mkApp8(v___x_230_, v_type_219_, v___y_232_, v___y_234_, v___y_233_, v_val_226_, v___y_235_, v___y_236_, v_a_200_);
 lean_inc(v_a_211_);
 lean_inc_ref(v_a_210_);
 lean_inc(v_a_209_);
@@ -806,8 +806,8 @@ v___x_266_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Reif
 v___x_267_ = l_panic___at___00__private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_assertNatCastNonneg_spec__0(v___x_266_);
 v___y_232_ = v___y_262_;
 v___y_233_ = v___y_263_;
-v___y_234_ = v___y_265_;
-v___y_235_ = v___y_264_;
+v___y_234_ = v___y_264_;
+v___y_235_ = v___y_265_;
 v___y_236_ = v___x_267_;
 goto v___jp_231_;
 }
@@ -819,8 +819,8 @@ lean_inc(v_val_268_);
 lean_dec_ref_known(v_orderedRingInst_x3f_225_, 1);
 v___y_232_ = v___y_262_;
 v___y_233_ = v___y_263_;
-v___y_234_ = v___y_265_;
-v___y_235_ = v___y_264_;
+v___y_234_ = v___y_264_;
+v___y_235_ = v___y_265_;
 v___y_236_ = v_val_268_;
 goto v___jp_231_;
 }
@@ -832,8 +832,8 @@ if (lean_obj_tag(v_isPreorderInst_x3f_223_) == 0)
 lean_object* v___x_273_; lean_object* v___x_274_; 
 v___x_273_ = lean_obj_once(&l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_assertNatCastNonneg___closed__10, &l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_assertNatCastNonneg___closed__10_once, _init_l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_assertNatCastNonneg___closed__10);
 v___x_274_ = l_panic___at___00__private_Lean_Meta_Tactic_Grind_Arith_Linear_Reify_0__Lean_Meta_Grind_Arith_Linear_assertNatCastNonneg_spec__0(v___x_273_);
-v___y_262_ = v___y_272_;
-v___y_263_ = v___y_270_;
+v___y_262_ = v___y_270_;
+v___y_263_ = v___y_272_;
 v___y_264_ = v___y_271_;
 v___y_265_ = v___x_274_;
 goto v___jp_261_;
@@ -844,8 +844,8 @@ lean_object* v_val_275_;
 v_val_275_ = lean_ctor_get(v_isPreorderInst_x3f_223_, 0);
 lean_inc(v_val_275_);
 lean_dec_ref_known(v_isPreorderInst_x3f_223_, 1);
-v___y_262_ = v___y_272_;
-v___y_263_ = v___y_270_;
+v___y_262_ = v___y_270_;
+v___y_263_ = v___y_272_;
 v___y_264_ = v___y_271_;
 v___y_265_ = v_val_275_;
 goto v___jp_261_;

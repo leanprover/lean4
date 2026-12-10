@@ -2991,8 +2991,8 @@ goto v___jp_924_;
 v___jp_915_:
 {
 uint64_t v___x_919_; uint64_t v___x_920_; uint64_t v___x_921_; uint64_t v___x_922_; lean_object* v___x_923_; 
-v___x_919_ = lean_uint64_mix_hash(v___y_916_, v___y_918_);
-v___x_920_ = lean_uint64_mix_hash(v___y_917_, v___x_919_);
+v___x_919_ = lean_uint64_mix_hash(v___y_917_, v___y_918_);
+v___x_920_ = lean_uint64_mix_hash(v___y_916_, v___x_919_);
 v___x_921_ = lean_uint64_mix_hash(v___x_914_, v___x_920_);
 v___x_922_ = lean_uint64_mix_hash(v___x_913_, v___x_921_);
 v___x_923_ = lean_alloc_ctor(3, 3, 9);
@@ -3013,8 +3013,8 @@ case 0:
 {
 uint64_t v_hashCode_927_; 
 v_hashCode_927_ = lean_ctor_get_uint64(v_rhs_912_, sizeof(void*)*2);
-v___y_916_ = v___x_926_;
-v___y_917_ = v___y_925_;
+v___y_916_ = v___y_925_;
+v___y_917_ = v___x_926_;
 v___y_918_ = v_hashCode_927_;
 goto v___jp_915_;
 }
@@ -3022,8 +3022,8 @@ case 1:
 {
 uint64_t v_hashCode_928_; 
 v_hashCode_928_ = lean_ctor_get_uint64(v_rhs_912_, sizeof(void*)*2);
-v___y_916_ = v___x_926_;
-v___y_917_ = v___y_925_;
+v___y_916_ = v___y_925_;
+v___y_917_ = v___x_926_;
 v___y_918_ = v_hashCode_928_;
 goto v___jp_915_;
 }
@@ -3031,8 +3031,8 @@ case 3:
 {
 uint64_t v_hashCode_929_; 
 v_hashCode_929_ = lean_ctor_get_uint64(v_rhs_912_, sizeof(void*)*3);
-v___y_916_ = v___x_926_;
-v___y_917_ = v___y_925_;
+v___y_916_ = v___y_925_;
+v___y_917_ = v___x_926_;
 v___y_918_ = v_hashCode_929_;
 goto v___jp_915_;
 }
@@ -3040,8 +3040,8 @@ case 4:
 {
 uint64_t v_hashCode_930_; 
 v_hashCode_930_ = lean_ctor_get_uint64(v_rhs_912_, sizeof(void*)*3);
-v___y_916_ = v___x_926_;
-v___y_917_ = v___y_925_;
+v___y_916_ = v___y_925_;
+v___y_917_ = v___x_926_;
 v___y_918_ = v_hashCode_930_;
 goto v___jp_915_;
 }
@@ -3049,8 +3049,8 @@ case 5:
 {
 uint64_t v_hashCode_931_; 
 v_hashCode_931_ = lean_ctor_get_uint64(v_rhs_912_, sizeof(void*)*5);
-v___y_916_ = v___x_926_;
-v___y_917_ = v___y_925_;
+v___y_916_ = v___y_925_;
+v___y_917_ = v___x_926_;
 v___y_918_ = v_hashCode_931_;
 goto v___jp_915_;
 }
@@ -3058,8 +3058,8 @@ default:
 {
 uint64_t v_hashCode_932_; 
 v_hashCode_932_ = lean_ctor_get_uint64(v_rhs_912_, sizeof(void*)*4);
-v___y_916_ = v___x_926_;
-v___y_917_ = v___y_925_;
+v___y_916_ = v___y_925_;
+v___y_917_ = v___x_926_;
 v___y_918_ = v_hashCode_932_;
 goto v___jp_915_;
 }
@@ -7320,8 +7320,8 @@ goto v___jp_2245_;
 v___jp_2230_:
 {
 uint64_t v___x_2234_; uint64_t v___x_2235_; uint64_t v___x_2236_; lean_object* v___x_2237_; 
-v___x_2234_ = lean_uint64_mix_hash(v___y_2232_, v___y_2233_);
-v___x_2235_ = lean_uint64_mix_hash(v___y_2231_, v___x_2234_);
+v___x_2234_ = lean_uint64_mix_hash(v___y_2231_, v___y_2233_);
+v___x_2235_ = lean_uint64_mix_hash(v___y_2232_, v___x_2234_);
 v___x_2236_ = lean_uint64_mix_hash(v___x_2229_, v___x_2235_);
 v___x_2237_ = lean_alloc_ctor(4, 3, 8);
 lean_ctor_set(v___x_2237_, 0, v_a_2226_);
@@ -7338,8 +7338,8 @@ case 1:
 {
 uint64_t v_hashCode_2241_; 
 v_hashCode_2241_ = lean_ctor_get_uint64(v_a_2228_, 0);
-v___y_2231_ = v___y_2239_;
-v___y_2232_ = v___y_2240_;
+v___y_2231_ = v___y_2240_;
+v___y_2232_ = v___y_2239_;
 v___y_2233_ = v_hashCode_2241_;
 goto v___jp_2230_;
 }
@@ -7347,8 +7347,8 @@ case 3:
 {
 uint64_t v_hashCode_2242_; 
 v_hashCode_2242_ = lean_ctor_get_uint64(v_a_2228_, sizeof(void*)*2);
-v___y_2231_ = v___y_2239_;
-v___y_2232_ = v___y_2240_;
+v___y_2231_ = v___y_2240_;
+v___y_2232_ = v___y_2239_;
 v___y_2233_ = v_hashCode_2242_;
 goto v___jp_2230_;
 }
@@ -7356,8 +7356,8 @@ case 4:
 {
 uint64_t v_hashCode_2243_; 
 v_hashCode_2243_ = lean_ctor_get_uint64(v_a_2228_, sizeof(void*)*3);
-v___y_2231_ = v___y_2239_;
-v___y_2232_ = v___y_2240_;
+v___y_2231_ = v___y_2240_;
+v___y_2232_ = v___y_2239_;
 v___y_2233_ = v_hashCode_2243_;
 goto v___jp_2230_;
 }
@@ -7365,8 +7365,8 @@ default:
 {
 uint64_t v_hashCode_2244_; 
 v_hashCode_2244_ = lean_ctor_get_uint64(v_a_2228_, sizeof(void*)*1);
-v___y_2231_ = v___y_2239_;
-v___y_2232_ = v___y_2240_;
+v___y_2231_ = v___y_2240_;
+v___y_2232_ = v___y_2239_;
 v___y_2233_ = v_hashCode_2244_;
 goto v___jp_2230_;
 }

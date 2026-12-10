@@ -4732,7 +4732,7 @@ return v_r_1518_;
 LEAN_EXPORT uint8_t l_Lean_Meta_DiscrTree_Trie_foldValuesM___at___00Lean_Meta_Ext_ExtTheorems_contains_spec__0(lean_object* v_declName_1519_, uint8_t v_init_1520_, lean_object* v_t_1521_){
 _start:
 {
-lean_object* v___y_1523_; lean_object* v_val_1524_; uint8_t v___y_1534_; size_t v___y_1535_; lean_object* v___y_1536_; lean_object* v_val_1537_; lean_object* v___y_1546_; lean_object* v_val_1558_; 
+lean_object* v___y_1523_; lean_object* v_val_1524_; size_t v___y_1534_; uint8_t v___y_1535_; lean_object* v___y_1536_; lean_object* v_val_1537_; lean_object* v___y_1546_; lean_object* v_val_1558_; 
 if (lean_obj_tag(v_t_1521_) == 3)
 {
 if (v_init_1520_ == 0)
@@ -4825,7 +4825,7 @@ lean_object* v_child_1538_;
 v_child_1538_ = lean_ctor_get(v_val_1537_, 1);
 lean_inc_ref(v_child_1538_);
 lean_dec_ref_known(v_val_1537_, 2);
-v_init_1520_ = v___y_1534_;
+v_init_1520_ = v___y_1535_;
 v_t_1521_ = v_child_1538_;
 goto _start;
 }
@@ -4840,13 +4840,13 @@ v___x_1542_ = lean_nat_dec_lt(v___y_1536_, v___x_1541_);
 if (v___x_1542_ == 0)
 {
 lean_dec_ref(v_children_1540_);
-return v___y_1534_;
+return v___y_1535_;
 }
 else
 {
 size_t v___x_1543_; uint8_t v___x_1544_; 
 v___x_1543_ = lean_usize_of_nat(v___x_1541_);
-v___x_1544_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_Meta_DiscrTree_Trie_foldValuesM___at___00Lean_Meta_Ext_ExtTheorems_contains_spec__0_spec__0(v_declName_1519_, v_children_1540_, v___y_1535_, v___x_1543_, v___y_1534_);
+v___x_1544_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lean_Meta_DiscrTree_Trie_foldValuesM___at___00Lean_Meta_Ext_ExtTheorems_contains_spec__0_spec__0(v_declName_1519_, v_children_1540_, v___y_1534_, v___x_1543_, v___y_1535_);
 lean_dec_ref(v_children_1540_);
 return v___x_1544_;
 }
@@ -4900,8 +4900,8 @@ case 2:
 {
 lean_object* v___x_1555_; 
 v___x_1555_ = l___private_Lean_Meta_DiscrTree_Basic_0__Lean_Meta_DiscrTree_Trie_forceSlow(lean_box(0), v_t_1521_);
-v___y_1534_ = v___x_1554_;
-v___y_1535_ = v___x_1552_;
+v___y_1534_ = v___x_1552_;
+v___y_1535_ = v___x_1554_;
 v___y_1536_ = v___x_1547_;
 v_val_1537_ = v___x_1555_;
 goto v___jp_1533_;
@@ -4910,16 +4910,16 @@ case 3:
 {
 lean_object* v___x_1556_; 
 v___x_1556_ = l___private_Lean_Meta_DiscrTree_Basic_0__Lean_Meta_DiscrTree_Trie_forceSlow(lean_box(0), v_t_1521_);
-v___y_1534_ = v___x_1554_;
-v___y_1535_ = v___x_1552_;
+v___y_1534_ = v___x_1552_;
+v___y_1535_ = v___x_1554_;
 v___y_1536_ = v___x_1547_;
 v_val_1537_ = v___x_1556_;
 goto v___jp_1533_;
 }
 default: 
 {
-v___y_1534_ = v___x_1554_;
-v___y_1535_ = v___x_1552_;
+v___y_1534_ = v___x_1552_;
+v___y_1535_ = v___x_1554_;
 v___y_1536_ = v___x_1547_;
 v_val_1537_ = v_t_1521_;
 goto v___jp_1533_;

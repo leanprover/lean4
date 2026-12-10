@@ -2893,8 +2893,8 @@ goto v___jp_725_;
 }
 else
 {
-lean_dec_ref_known(v___x_747_, 2);
 lean_dec(v_tail_748_);
+lean_dec_ref_known(v___x_747_, 2);
 lean_del_object(v___x_745_);
 goto v___jp_725_;
 }
@@ -3263,8 +3263,8 @@ else
 lean_inc(v_endExclusive_724_);
 lean_inc(v_startInclusive_723_);
 lean_inc_ref(v_str_722_);
-lean_dec_ref_known(v___x_822_, 2);
 lean_dec(v_tail_823_);
+lean_dec_ref_known(v___x_822_, 2);
 v___y_741_ = v___x_819_;
 goto v___jp_740_;
 }

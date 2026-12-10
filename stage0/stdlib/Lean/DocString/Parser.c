@@ -25555,14 +25555,14 @@ v___jp_9206_:
 {
 lean_object* v___x_9213_; lean_object* v___x_9214_; 
 v___x_9213_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_9213_, 0, v___y_9210_);
+lean_ctor_set(v___x_9213_, 0, v___y_9208_);
 v___x_9214_ = lean_alloc_ctor(0, 6, 0);
-lean_ctor_set(v___x_9214_, 0, v___y_9207_);
-lean_ctor_set(v___x_9214_, 1, v___y_9209_);
-lean_ctor_set(v___x_9214_, 2, v___y_9208_);
-lean_ctor_set(v___x_9214_, 3, v___y_9211_);
+lean_ctor_set(v___x_9214_, 0, v___y_9212_);
+lean_ctor_set(v___x_9214_, 1, v___y_9207_);
+lean_ctor_set(v___x_9214_, 2, v___y_9211_);
+lean_ctor_set(v___x_9214_, 3, v___y_9210_);
 lean_ctor_set(v___x_9214_, 4, v___x_9213_);
-lean_ctor_set(v___x_9214_, 5, v___y_9212_);
+lean_ctor_set(v___x_9214_, 5, v___y_9209_);
 return v___x_9214_;
 }
 v___jp_9221_:
@@ -25578,12 +25578,12 @@ lean_inc_ref(v_cache_9219_);
 lean_inc(v_lhsPrec_9217_);
 lean_inc_ref(v_stxStack_9216_);
 lean_dec_ref(v_s_9205_);
-v___y_9207_ = v_stxStack_9216_;
-v___y_9208_ = v_fst_9222_;
-v___y_9209_ = v_lhsPrec_9217_;
-v___y_9210_ = v_snd_9223_;
-v___y_9211_ = v_cache_9219_;
-v___y_9212_ = v_recoveredErrors_9220_;
+v___y_9207_ = v_lhsPrec_9217_;
+v___y_9208_ = v_snd_9223_;
+v___y_9209_ = v_recoveredErrors_9220_;
+v___y_9210_ = v_cache_9219_;
+v___y_9211_ = v_fst_9222_;
+v___y_9212_ = v_stxStack_9216_;
 goto v___jp_9206_;
 }
 else
@@ -25595,12 +25595,12 @@ lean_inc_ref(v_cache_9219_);
 lean_inc(v_lhsPrec_9217_);
 lean_inc_ref(v_stxStack_9216_);
 lean_dec_ref(v_s_9205_);
-v___y_9207_ = v_stxStack_9216_;
-v___y_9208_ = v_fst_9222_;
-v___y_9209_ = v_lhsPrec_9217_;
-v___y_9210_ = v_snd_9223_;
-v___y_9211_ = v_cache_9219_;
-v___y_9212_ = v_recoveredErrors_9220_;
+v___y_9207_ = v_lhsPrec_9217_;
+v___y_9208_ = v_snd_9223_;
+v___y_9209_ = v_recoveredErrors_9220_;
+v___y_9210_ = v_cache_9219_;
+v___y_9211_ = v_fst_9222_;
+v___y_9212_ = v_stxStack_9216_;
 goto v___jp_9206_;
 }
 else
@@ -25616,12 +25616,12 @@ lean_inc_ref(v_cache_9219_);
 lean_inc(v_lhsPrec_9217_);
 lean_inc_ref(v_stxStack_9216_);
 lean_dec_ref(v_s_9205_);
-v___y_9207_ = v_stxStack_9216_;
-v___y_9208_ = v_fst_9222_;
-v___y_9209_ = v_lhsPrec_9217_;
-v___y_9210_ = v_snd_9223_;
-v___y_9211_ = v_cache_9219_;
-v___y_9212_ = v_recoveredErrors_9220_;
+v___y_9207_ = v_lhsPrec_9217_;
+v___y_9208_ = v_snd_9223_;
+v___y_9209_ = v_recoveredErrors_9220_;
+v___y_9210_ = v_cache_9219_;
+v___y_9211_ = v_fst_9222_;
+v___y_9212_ = v_stxStack_9216_;
 goto v___jp_9206_;
 }
 else

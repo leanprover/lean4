@@ -621,8 +621,8 @@ return v_p_98_;
 }
 else
 {
-lean_dec(v_tail_106_);
 lean_dec_ref_known(v___x_105_, 2);
+lean_dec(v_tail_106_);
 return v_p_98_;
 }
 }
@@ -1397,23 +1397,23 @@ goto v___jp_398_;
 v___jp_387_:
 {
 lean_object* v___x_392_; uint8_t v___x_393_; 
-lean_inc(v___y_389_);
+lean_inc(v___y_388_);
 v___x_392_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_392_, 0, v___y_389_);
-v___x_393_ = l_Option_instDecidableEq___redArg(v___y_388_, v___y_391_, v___x_392_);
+lean_ctor_set(v___x_392_, 0, v___y_388_);
+v___x_393_ = l_Option_instDecidableEq___redArg(v___y_390_, v___y_391_, v___x_392_);
 if (v___x_393_ == 0)
 {
-lean_dec(v___y_389_);
+lean_dec(v___y_388_);
 lean_dec_ref(v_p_386_);
-return v___y_390_;
+return v___y_389_;
 }
 else
 {
 lean_object* v___x_394_; lean_object* v___x_395_; lean_object* v___x_396_; 
-lean_dec(v___y_390_);
-v___x_394_ = lean_unsigned_to_nat(0u);
-v___x_395_ = lean_string_utf8_extract_fast(v_p_386_, v___x_394_, v___y_389_);
 lean_dec(v___y_389_);
+v___x_394_ = lean_unsigned_to_nat(0u);
+v___x_395_ = lean_string_utf8_extract_fast(v_p_386_, v___x_394_, v___y_388_);
+lean_dec(v___y_388_);
 lean_dec_ref(v_p_386_);
 v___x_396_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_396_, 0, v___x_395_);
@@ -1446,9 +1446,9 @@ v___x_404_ = lean_alloc_closure((void*)(l_String_instDecidableEqPos___boxed), 3,
 lean_closure_set(v___x_404_, 0, v_p_386_);
 if (lean_obj_tag(v___x_397_) == 0)
 {
-v___y_388_ = v___x_404_;
-v___y_389_ = v_afterRootDirectory_401_;
-v___y_390_ = v___y_399_;
+v___y_388_ = v_afterRootDirectory_401_;
+v___y_389_ = v___y_399_;
+v___y_390_ = v___x_404_;
 v___y_391_ = v___x_397_;
 goto v___jp_387_;
 }
@@ -1471,9 +1471,9 @@ if (lean_obj_tag(v___x_408_) == 0)
 {
 lean_object* v___x_409_; 
 v___x_409_ = lean_box(0);
-v___y_388_ = v___x_404_;
-v___y_389_ = v_afterRootDirectory_401_;
-v___y_390_ = v___y_399_;
+v___y_388_ = v_afterRootDirectory_401_;
+v___y_389_ = v___y_399_;
+v___y_390_ = v___x_404_;
 v___y_391_ = v___x_409_;
 goto v___jp_387_;
 }
@@ -1514,9 +1514,9 @@ goto v_reusejp_414_;
 }
 v_reusejp_414_:
 {
-v___y_388_ = v___x_404_;
-v___y_389_ = v_afterRootDirectory_401_;
-v___y_390_ = v___y_399_;
+v___y_388_ = v_afterRootDirectory_401_;
+v___y_389_ = v___y_399_;
+v___y_390_ = v___x_404_;
 v___y_391_ = v___x_415_;
 goto v___jp_387_;
 }

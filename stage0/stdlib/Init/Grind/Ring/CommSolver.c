@@ -1266,8 +1266,8 @@ goto v_reusejp_338_;
 }
 v_reusejp_338_:
 {
-v___y_320_ = v___y_333_;
-v___y_321_ = v___x_334_;
+v___y_320_ = v___x_334_;
+v___y_321_ = v___y_333_;
 v___y_322_ = v___x_339_;
 goto v___jp_319_;
 }
@@ -1297,8 +1297,8 @@ v_reusejp_343_:
 {
 lean_object* v___x_345_; 
 v___x_345_ = l_Repr_addAppParen(v___x_344_, v___x_341_);
-v___y_320_ = v___y_333_;
-v___y_321_ = v___x_334_;
+v___y_320_ = v___x_334_;
+v___y_321_ = v___y_333_;
 v___y_322_ = v___x_345_;
 goto v___jp_319_;
 }
@@ -1983,13 +1983,13 @@ return v___x_318_;
 v___jp_319_:
 {
 lean_object* v___x_323_; lean_object* v___x_324_; uint8_t v___x_325_; lean_object* v___x_326_; lean_object* v___x_327_; 
-lean_inc(v___y_321_);
-v___x_323_ = lean_alloc_ctor(5, 2, 0);
-lean_ctor_set(v___x_323_, 0, v___y_321_);
-lean_ctor_set(v___x_323_, 1, v___y_322_);
 lean_inc(v___y_320_);
+v___x_323_ = lean_alloc_ctor(5, 2, 0);
+lean_ctor_set(v___x_323_, 0, v___y_320_);
+lean_ctor_set(v___x_323_, 1, v___y_322_);
+lean_inc(v___y_321_);
 v___x_324_ = lean_alloc_ctor(4, 2, 0);
-lean_ctor_set(v___x_324_, 0, v___y_320_);
+lean_ctor_set(v___x_324_, 0, v___y_321_);
 lean_ctor_set(v___x_324_, 1, v___x_323_);
 v___x_325_ = 0;
 v___x_326_ = lean_alloc_ctor(6, 1, 1);

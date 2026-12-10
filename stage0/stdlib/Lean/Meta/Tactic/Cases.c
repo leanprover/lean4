@@ -8593,10 +8593,10 @@ lean_inc(v_ctors_2887_);
 lean_dec_ref(v_inductiveVal_2886_);
 v___x_2888_ = lean_array_mk(v_ctors_2887_);
 lean_inc(v_majorFVarId_2865_);
-v___x_2889_ = l_Lean_MVarId_induction(v_mvarId_2864_, v_majorFVarId_2865_, v___y_2885_, v_givenNames_2866_, v___y_2883_, v___y_2882_, v___y_2881_, v___y_2884_);
+v___x_2889_ = l_Lean_MVarId_induction(v_mvarId_2864_, v_majorFVarId_2865_, v___y_2885_, v_givenNames_2866_, v___y_2883_, v___y_2884_, v___y_2882_, v___y_2881_);
+lean_dec(v___y_2881_);
+lean_dec_ref(v___y_2882_);
 lean_dec(v___y_2884_);
-lean_dec_ref(v___y_2881_);
-lean_dec(v___y_2882_);
 lean_dec_ref(v___y_2883_);
 if (lean_obj_tag(v___x_2889_) == 0)
 {
@@ -8711,10 +8711,10 @@ v___x_2921_ = lean_st_ref_get(v___y_2920_);
 if (v_useNatCasesAuxOn_2867_ == 0)
 {
 lean_dec(v___x_2921_);
-v___y_2908_ = v___y_2919_;
-v___y_2909_ = v___y_2918_;
+v___y_2908_ = v___y_2920_;
+v___y_2909_ = v___y_2919_;
 v___y_2910_ = v___y_2917_;
-v___y_2911_ = v___y_2920_;
+v___y_2911_ = v___y_2918_;
 goto v___jp_2907_;
 }
 else
@@ -8731,10 +8731,10 @@ v___x_2927_ = lean_name_eq(v_name_2925_, v___x_2926_);
 if (v___x_2927_ == 0)
 {
 lean_dec_ref(v_env_2924_);
-v___y_2908_ = v___y_2919_;
-v___y_2909_ = v___y_2918_;
+v___y_2908_ = v___y_2920_;
+v___y_2909_ = v___y_2919_;
 v___y_2910_ = v___y_2917_;
-v___y_2911_ = v___y_2920_;
+v___y_2911_ = v___y_2918_;
 goto v___jp_2907_;
 }
 else
@@ -8744,18 +8744,18 @@ v___x_2928_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Cases_0__Lean_Meta_Ca
 v___x_2929_ = l_Lean_Environment_contains(v_env_2924_, v___x_2928_, v___x_2927_);
 if (v___x_2929_ == 0)
 {
-v___y_2908_ = v___y_2919_;
-v___y_2909_ = v___y_2918_;
+v___y_2908_ = v___y_2920_;
+v___y_2909_ = v___y_2919_;
 v___y_2910_ = v___y_2917_;
-v___y_2911_ = v___y_2920_;
+v___y_2911_ = v___y_2918_;
 goto v___jp_2907_;
 }
 else
 {
-v___y_2881_ = v___y_2919_;
-v___y_2882_ = v___y_2918_;
+v___y_2881_ = v___y_2920_;
+v___y_2882_ = v___y_2919_;
 v___y_2883_ = v___y_2917_;
-v___y_2884_ = v___y_2920_;
+v___y_2884_ = v___y_2918_;
 v___y_2885_ = v___x_2928_;
 goto v___jp_2880_;
 }

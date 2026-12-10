@@ -1013,8 +1013,8 @@ return v___x_291_;
 else
 {
 lean_object* v___x_292_; 
-lean_dec_ref_known(v___x_273_, 2);
 lean_dec(v_tail_274_);
+lean_dec_ref_known(v___x_273_, 2);
 v___x_292_ = lean_box(0);
 return v___x_292_;
 }

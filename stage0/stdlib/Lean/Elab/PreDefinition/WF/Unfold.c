@@ -14611,7 +14611,7 @@ return v_res_5172_;
 LEAN_EXPORT lean_object* l_Lean_Elab_WF_mkBinaryUnfoldEq___lam__2(lean_object* v_value_5173_, lean_object* v___f_5174_, uint8_t v___x_5175_, lean_object* v___y_5176_, lean_object* v___y_5177_, lean_object* v___y_5178_, lean_object* v___y_5179_){
 _start:
 {
-lean_object* v___y_5182_; uint16_t v___y_5183_; lean_object* v_fileName_5184_; lean_object* v_fileMap_5185_; lean_object* v_currNamespace_5186_; lean_object* v_openDecls_5187_; lean_object* v_initHeartbeats_5188_; lean_object* v_maxHeartbeats_5189_; lean_object* v_quotContext_5190_; lean_object* v_currMacroScope_5191_; lean_object* v_cancelTk_x3f_5192_; lean_object* v_inheritedTraceOptions_5193_; lean_object* v_currRecDepth_5194_; lean_object* v_ref_5195_; uint8_t v_suppressElabErrors_5196_; uint8_t v_checkDeprecated_5197_; uint8_t v_isRecordingDeps_5198_; lean_object* v___y_5199_; lean_object* v_toCold_5205_; lean_object* v_currRecDepth_5206_; lean_object* v_ref_5207_; uint8_t v_suppressElabErrors_5208_; uint8_t v_checkDeprecated_5209_; uint8_t v_isRecordingDeps_5210_; lean_object* v_fileName_5211_; lean_object* v_fileMap_5212_; lean_object* v_options_5213_; lean_object* v_currNamespace_5214_; lean_object* v_openDecls_5215_; lean_object* v_initHeartbeats_5216_; lean_object* v_maxHeartbeats_5217_; lean_object* v_quotContext_5218_; lean_object* v_currMacroScope_5219_; lean_object* v_cancelTk_x3f_5220_; lean_object* v_inheritedTraceOptions_5221_; lean_object* v___y_5223_; uint8_t v___y_5224_; uint16_t v___y_5225_; lean_object* v___y_5248_; 
+lean_object* v___y_5182_; uint16_t v___y_5183_; lean_object* v_fileName_5184_; lean_object* v_fileMap_5185_; lean_object* v_currNamespace_5186_; lean_object* v_openDecls_5187_; lean_object* v_initHeartbeats_5188_; lean_object* v_maxHeartbeats_5189_; lean_object* v_quotContext_5190_; lean_object* v_currMacroScope_5191_; lean_object* v_cancelTk_x3f_5192_; lean_object* v_inheritedTraceOptions_5193_; lean_object* v_currRecDepth_5194_; lean_object* v_ref_5195_; uint8_t v_suppressElabErrors_5196_; uint8_t v_checkDeprecated_5197_; uint8_t v_isRecordingDeps_5198_; lean_object* v___y_5199_; lean_object* v_toCold_5205_; lean_object* v_currRecDepth_5206_; lean_object* v_ref_5207_; uint8_t v_suppressElabErrors_5208_; uint8_t v_checkDeprecated_5209_; uint8_t v_isRecordingDeps_5210_; lean_object* v_fileName_5211_; lean_object* v_fileMap_5212_; lean_object* v_options_5213_; lean_object* v_currNamespace_5214_; lean_object* v_openDecls_5215_; lean_object* v_initHeartbeats_5216_; lean_object* v_maxHeartbeats_5217_; lean_object* v_quotContext_5218_; lean_object* v_currMacroScope_5219_; lean_object* v_cancelTk_x3f_5220_; lean_object* v_inheritedTraceOptions_5221_; uint8_t v___y_5223_; lean_object* v___y_5224_; uint16_t v___y_5225_; lean_object* v___y_5248_; 
 v_toCold_5205_ = lean_ctor_get(v___y_5178_, 0);
 v_currRecDepth_5206_ = lean_ctor_get(v___y_5178_, 1);
 v_ref_5207_ = lean_ctor_get(v___y_5178_, 2);
@@ -14720,7 +14720,7 @@ goto v_resetjp_5236_;
 v_resetjp_5236_:
 {
 lean_object* v___x_5239_; lean_object* v___x_5240_; lean_object* v___x_5242_; 
-v___x_5239_ = l_Lean_Kernel_enableDiag(v_env_5227_, v___y_5224_);
+v___x_5239_ = l_Lean_Kernel_enableDiag(v_env_5227_, v___y_5223_);
 v___x_5240_ = lean_obj_once(&l_Lean_withExporting___at___00Lean_withoutExporting___at___00Lean_Elab_WF_mkUnfoldEq_spec__3_spec__3___redArg___closed__1, &l_Lean_withExporting___at___00Lean_withoutExporting___at___00Lean_Elab_WF_mkUnfoldEq_spec__3_spec__3___redArg___closed__1_once, _init_l_Lean_withExporting___at___00Lean_withoutExporting___at___00Lean_Elab_WF_mkUnfoldEq_spec__3_spec__3___redArg___closed__1);
 if (v_isShared_5238_ == 0)
 {
@@ -14760,7 +14760,7 @@ lean_inc(v_openDecls_5215_);
 lean_inc(v_currNamespace_5214_);
 lean_inc_ref(v_fileMap_5212_);
 lean_inc_ref(v_fileName_5211_);
-v___y_5182_ = v___y_5223_;
+v___y_5182_ = v___y_5224_;
 v___y_5183_ = v___y_5225_;
 v_fileName_5184_ = v_fileName_5211_;
 v_fileMap_5185_ = v_fileMap_5212_;
@@ -14802,8 +14802,8 @@ if (v___x_5252_ == 0)
 {
 uint8_t v___x_5257_; 
 v___x_5257_ = 1;
-v___y_5223_ = v___y_5248_;
-v___y_5224_ = v___x_5257_;
+v___y_5223_ = v___x_5257_;
+v___y_5224_ = v___y_5248_;
 v___y_5225_ = v___x_5249_;
 goto v___jp_5222_;
 }
@@ -14876,8 +14876,8 @@ goto v___jp_5181_;
 }
 else
 {
-v___y_5223_ = v___y_5248_;
-v___y_5224_ = v___x_5175_;
+v___y_5223_ = v___x_5175_;
+v___y_5224_ = v___y_5248_;
 v___y_5225_ = v___x_5249_;
 goto v___jp_5222_;
 }

@@ -4212,17 +4212,17 @@ v___jp_1426_:
 lean_object* v___x_1435_; 
 lean_inc_ref(v_f_1416_);
 lean_inc_ref(v_p_1415_);
-v___x_1435_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00Lean_MVarId_getNondepPropHyps_spec__1_spec__3(v_p_1415_, v_f_1416_, v_stopWhenVisited_1417_, v_d_1432_, v___y_1434_, v___y_1427_, v___y_1430_, v___y_1429_, v___y_1428_, v___y_1431_);
+v___x_1435_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00Lean_MVarId_getNondepPropHyps_spec__1_spec__3(v_p_1415_, v_f_1416_, v_stopWhenVisited_1417_, v_d_1432_, v___y_1434_, v___y_1429_, v___y_1431_, v___y_1427_, v___y_1430_, v___y_1428_);
 if (lean_obj_tag(v___x_1435_) == 0)
 {
 lean_dec_ref_known(v___x_1435_, 1);
 v_e_1418_ = v_b_1433_;
 v_a_1419_ = v___y_1434_;
-v___y_1420_ = v___y_1427_;
-v___y_1421_ = v___y_1430_;
-v___y_1422_ = v___y_1429_;
-v___y_1423_ = v___y_1428_;
-v___y_1424_ = v___y_1431_;
+v___y_1420_ = v___y_1429_;
+v___y_1421_ = v___y_1431_;
+v___y_1422_ = v___y_1427_;
+v___y_1423_ = v___y_1430_;
+v___y_1424_ = v___y_1428_;
 goto _start;
 }
 else
@@ -4245,11 +4245,11 @@ lean_inc_ref(v_binderType_1444_);
 v_body_1445_ = lean_ctor_get(v_e_1418_, 2);
 lean_inc_ref(v_body_1445_);
 lean_dec_ref_known(v_e_1418_, 3);
-v___y_1427_ = v___y_1439_;
-v___y_1428_ = v___y_1442_;
-v___y_1429_ = v___y_1441_;
-v___y_1430_ = v___y_1440_;
-v___y_1431_ = v___y_1443_;
+v___y_1427_ = v___y_1441_;
+v___y_1428_ = v___y_1443_;
+v___y_1429_ = v___y_1439_;
+v___y_1430_ = v___y_1442_;
+v___y_1431_ = v___y_1440_;
 v_d_1432_ = v_binderType_1444_;
 v_b_1433_ = v_body_1445_;
 v___y_1434_ = v___y_1438_;
@@ -4263,11 +4263,11 @@ lean_inc_ref(v_binderType_1446_);
 v_body_1447_ = lean_ctor_get(v_e_1418_, 2);
 lean_inc_ref(v_body_1447_);
 lean_dec_ref_known(v_e_1418_, 3);
-v___y_1427_ = v___y_1439_;
-v___y_1428_ = v___y_1442_;
-v___y_1429_ = v___y_1441_;
-v___y_1430_ = v___y_1440_;
-v___y_1431_ = v___y_1443_;
+v___y_1427_ = v___y_1441_;
+v___y_1428_ = v___y_1443_;
+v___y_1429_ = v___y_1439_;
+v___y_1430_ = v___y_1442_;
+v___y_1431_ = v___y_1440_;
 v_d_1432_ = v_binderType_1446_;
 v_b_1433_ = v_body_1447_;
 v___y_1434_ = v___y_1438_;

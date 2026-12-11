@@ -10,10 +10,10 @@ Author: Leonardo de Moura
 
 namespace lean {
 
-extern "C" uint32 lean_reducibility_hints_get_height(object * o);
+extern "C" uint32 lean_reducibility_hints_get_height(b_obj_arg o);
 
 unsigned reducibility_hints::get_height() const {
-    return lean_reducibility_hints_get_height(to_obj_arg());
+    return lean_reducibility_hints_get_height(raw());
 }
 
 int compare(reducibility_hints const & h1, reducibility_hints const & h2) {

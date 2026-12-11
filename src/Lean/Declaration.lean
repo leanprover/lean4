@@ -49,8 +49,9 @@ inductive ReducibilityHints where
   | regular : UInt32 → ReducibilityHints
   deriving Inhabited, BEq
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_reducibility_hints_get_height]
-def ReducibilityHints.getHeightEx (h : ReducibilityHints) : UInt32 :=
+def ReducibilityHints.getHeightEx (h : @& ReducibilityHints) : UInt32 :=
   match h with
   | .regular h => h
   | _ => 0

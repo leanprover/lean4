@@ -119,8 +119,9 @@ def isTracingEnabledFor (cls : Name) : m Bool := do
   -- unrestricted: trace collection only
   return checkTraceOption (← MonadTrace.getInheritedTraceOptions) (← getOptionsUnrestricted) cls
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_is_trace_class_enabled]
-private def isTracingEnabledForExport (opts : Options) (cls : Name) : BaseIO Bool := do
+private def isTracingEnabledForExport (opts : @& Options) (cls : @& Name) : BaseIO Bool := do
   -- Replicate `checkTraceOption` fast path to make sure it happens before `IORef.get` (which
   -- itself is slower than `MonadTrace.getInheritedTraceOptions` but at least that's only on the
   -- slow path).

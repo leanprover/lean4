@@ -425,8 +425,9 @@ def getLevelMVarAssignmentExp (m : MetavarContext) (mvarId : LMVarId) : Option L
 def MetavarContext.getExprAssignmentCore? (m : MetavarContext) (mvarId : MVarId) : Option Expr :=
   m.eAssignment.find? mvarId
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_mvar_assignment]
-def MetavarContext.getExprAssignmentExp (m : MetavarContext) (mvarId : MVarId) : Option Expr :=
+def MetavarContext.getExprAssignmentExp (m : @& MetavarContext) (mvarId : @& MVarId) : Option Expr :=
   m.eAssignment.find? mvarId
 
 def getExprMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : MVarId) : m (Option Expr) :=

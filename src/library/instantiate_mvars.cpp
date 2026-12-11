@@ -77,7 +77,7 @@ Pass 2 (`instantiate_delayed_fn`):
 namespace lean {
 extern "C" object * lean_get_lmvar_assignment(obj_arg mctx, obj_arg mid);
 extern "C" object * lean_assign_lmvar(obj_arg mctx, obj_arg mid, obj_arg val);
-extern "C" object * lean_get_mvar_assignment(obj_arg mctx, obj_arg mid);
+extern "C" object * lean_get_mvar_assignment(b_obj_arg mctx, b_obj_arg mid);
 extern "C" object * lean_get_delayed_mvar_assignment(obj_arg mctx, obj_arg mid);
 extern "C" object * lean_delayed_mvar_assignment_fvars(obj_arg d);
 extern "C" object * lean_delayed_mvar_assignment_mvar_id_pending(obj_arg d);
@@ -100,7 +100,7 @@ static void assign_mvar(metavar_ctx & mctx, name const & mid, expr const & e) {
 }
 
 static option_ref<expr> get_mvar_assignment(metavar_ctx & mctx, name const & mid) {
-    return option_ref<expr>(lean_get_mvar_assignment(mctx.to_obj_arg(), mid.to_obj_arg()));
+    return option_ref<expr>(lean_get_mvar_assignment(mctx.raw(), mid.raw()));
 }
 
 static option_ref<delayed_assignment> get_delayed_mvar_assignment(metavar_ctx & mctx, name const & mid) {

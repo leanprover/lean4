@@ -301,7 +301,10 @@ def protocolOverview : Array MessageOverview := #[
       "Emitted in VS Code when a file is first opened or when it is changed.\
         \nIn addition to the standard folding range kinds, the language server uses the kind \
         `proof` for the values of declarations whose types are propositions, for example the \
-        proofs of theorems."
+        proofs of theorems. It uses the kind `private` for code that importers of the module \
+        cannot see: for the values of public declarations that are not exposed, and instead of \
+        `region` and `comment` for the ranges of commands whose declarations are all private or \
+        that are commands such as `#eval`."
   },
   .request {
     method := "textDocument/documentColor"

@@ -1649,19 +1649,46 @@ def getBodyInfo? : Info → Option BodyInfo
   | _ => none
 
 /--
-Info node for the value of a definition-like declaration, for example the proof of a theorem. The
-`stx` of the node is the value. `elabMutualDef` adds this node directly after it elaborates the
-header. Thus, in contrast to `BodyInfo`, the node is available before the (possibly asynchronous)
-elaboration of the value finishes.
+Info node for a declaration, added with `addDeclInfo`. The `stx` of the node is the full
+declaration, including its modifiers.
+
+The elaborators of declarations add this node before the (possibly asynchronous) elaboration of the
+value. Thus, in contrast to `BodyInfo`, the node is never inside a hole of the info tree.
 -/
-structure DeclValueInfo where
+structure DeclInfo where
   /-- The full name of the declaration. -/
   declName  : Name
-  /-- The header of the declaration, i.e. everything up to the value. -/
+  /--
+  The header of the declaration, i.e. everything up to the value. For a declaration without a
+  value, this is the declaration without its modifiers.
+  -/
   headerRef : Syntax
+  /--
+  The value of the declaration, or `none` for declarations without a value such as `axiom` and
+  `structure`.
+  -/
+  valueRef? : Option Syntax := none
   /-- Whether the type of the declaration is a proposition, i.e. whether the value is a proof. -/
-  isProof   : Bool
+  isProof   : Bool := false
+  /--
+  Whether importers of the module can refer to the declaration. `false` for private declarations,
+  for declarations of a `module` that are neither `public` nor in a `public section`, and for
+  `example`s.
+  -/
+  isPublic  : Bool
+  /--
+  Whether importers of the module can see the value, for example because of `@[expose]`. Always
+  `true` for a value outside of the module system, and `false` for a declaration without a value.
+  -/
+  isExposed : Bool := false
 deriving TypeName
+
+/--
+Adds a `DeclInfo` node for a declaration. `ref` is the full declaration, including its modifiers.
+Elaborators that add declarations must call this function before any asynchronous elaboration.
+-/
+def addDeclInfo [Monad m] [MonadInfoTree m] (ref : Syntax) (info : DeclInfo) : m Unit :=
+  pushInfoLeaf <| .ofCustomInfo { stx := ref, value := .mk info }
 
 def withTermInfoContext' (elaborator : Name) (stx : Syntax) (x : TermElabM Expr)
     (expectedType? : Option Expr := none) (lctx? : Option LocalContext := none)

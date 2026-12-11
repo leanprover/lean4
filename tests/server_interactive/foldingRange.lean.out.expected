@@ -11,4 +11,4 @@
  {"startLine": 35, "kind": "region", "endLine": 36},
  {"startLine": 11, "kind": "region", "endLine": 39},
  {"startLine": 6, "kind": "region", "endLine": 40},
- {"startLine": 42, "kind": "region", "endLine": 46}]
+ {"startLine": 42, "kind": "private", "endLine": 46}]

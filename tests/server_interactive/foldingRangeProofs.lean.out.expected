@@ -5,7 +5,7 @@
  {"startLine": 39, "kind": "region", "endLine": 43},
  {"startLine": 51, "kind": "region", "endLine": 52},
  {"startLine": 54, "kind": "region", "endLine": 55},
- {"startLine": 60, "kind": "region", "endLine": 61},
+ {"startLine": 60, "kind": "private", "endLine": 61},
  {"startLine": 66, "kind": "region", "endLine": 68},
  {"startLine": 70, "kind": "region", "endLine": 75},
  {"startLine": 77, "kind": "region", "endLine": 82},

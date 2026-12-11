@@ -239,14 +239,16 @@ def unfoldDeclsFrom (biggerEnv : Environment) (e : Expr) : CoreM Expr := do
     let biggerEnv := biggerEnv.setExporting false
     setEnv biggerEnv -- `e` has declarations from `biggerEnv` that are not in `env`
     let pre (e : Expr) : CoreM TransformStep := do
-      let .const declName us := e | return .continue
+      let .const declName us := e.getAppFn | return .continue
       if env.contains declName then
-        return .done e
-      let some info := biggerEnv.find? declName | return .done e
+        return .continue
+      let some info := biggerEnv.find? declName | return .continue
       if info.hasValue (allowOpaque := true) then
-        return .visit (← instantiateValueLevelParams info us (allowOpaque := true))
+        -- Beta-reduce, as later passes (e.g. functional induction) expect no redexes here
+        let val ← instantiateValueLevelParams info us (allowOpaque := true)
+        return .visit (val.beta e.getAppArgs)
       else
-        return .done e
+        return .continue
     Core.transform e (pre := pre)
 
 /--

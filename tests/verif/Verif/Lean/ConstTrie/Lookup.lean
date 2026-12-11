@@ -11,7 +11,7 @@ search over hash-sorted children (`findChildIdx?`), lookup via `ConstTrie.find?`
 tries, and that `ConstTrie.ofArrays` builds a well-formed trie whose `find?` and `foldlM` agree with
 its input. Furthermore, looking up a name in the lazily merged `ImportedConsts` of several module
 tries (`ImportedConsts.mergeModuleTreesLazy`) via `ImportedConsts.findEntry?` agrees with the
-lookups in the individual tries.
+lookups in the individual tries; with the default `resolve`, it agrees with `ConstTrie.findFirst?`.
 -/
 
 namespace ConstTrieSpec
@@ -1804,6 +1804,27 @@ theorem find?_mergeModuleTreesLazy (trees : Array (Nat × ConstTrie α))
       (let es := trees.filterMap fun p => (p.2.find? n).map (·, p.1)
        if es.size < 2 then es[0]? else resolve es).map Prod.fst := by
   rw [find?_eq_findEntry?, findEntry?_mergeModuleTreesLazy trees resolve hwf hs]
+
+theorem findSome?_eq_filterMap_head (f : Nat × ConstTrie α → Option α) (l : List (Nat × ConstTrie α)) :
+    l.findSome? f = ((l.filterMap fun p => (f p).map (·, p.1))[0]?).map Prod.fst := by
+  induction l with
+  | nil => rfl
+  | cons p l ih =>
+    simp only [List.findSome?_cons, List.filterMap_cons]
+    cases f p <;> simp [ih]
+
+/--
+`ConstTrie.findFirst?` finds the same value as a lookup in the merged `ImportedConsts` with the
+default `resolve`, the value in the first module declaring the name.
+-/
+theorem findFirst?_eq_find?_mergeModuleTreesLazy (trees : Array (Nat × ConstTrie α))
+    (hwf : ∀ p ∈ trees, WF p.2 ∧ p.2.key = .anonymous) (hs : StrictIdx trees) (n : Name) :
+    ConstTrie.findFirst? trees n = (mergeModuleTreesLazy trees).find? n := by
+  rw [find?_eq_findEntry?, findEntry?_mergeModuleTreesLazy_default trees hwf hs n]
+  rcases trees with ⟨l⟩
+  simp only [ConstTrie.findFirst?, List.findSome?_toArray, List.filterMap_toArray,
+    List.getElem?_toArray]
+  exact findSome?_eq_filterMap_head (fun p => p.2.find? n) l
 
 /-- Tries built by `ConstTrie.ofArrays` satisfy the assumptions of the `ImportedConsts` theorems. -/
 theorem wf_of_ofArrays {trees : Array (Nat × ConstTrie α)}

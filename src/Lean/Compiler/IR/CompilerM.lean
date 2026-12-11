@@ -174,7 +174,7 @@ private def exportIREntries (env : Environment) : Array (Name × Array EnvExtens
     (modPkgExt.name, modPkg)]
 
 def findEnvDecl (env : Environment) (declName : Name) : Option Decl :=
-  Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.find?)
+  Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.get.find?)
 
 /-!
 The interpreter passes the module of a declaration it has resolved as the module index plus one, or

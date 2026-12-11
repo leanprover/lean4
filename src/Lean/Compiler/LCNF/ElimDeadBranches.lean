@@ -308,7 +308,7 @@ def addFunctionSummary (env : Environment) (fid : Name) (v : Value) : Environmen
 Obtain the `Value` for a function name if possible.
 -/
 def getFunctionSummary? (env : Environment) (fid : Name) : Option Value :=
-  findExtEntry? env functionSummariesExt fid findAtSorted? (·.2.find?)
+  findExtEntry? env functionSummariesExt fid findAtSorted? (·.2.get.find?)
 
 /--
 A map from variable identifiers to the `Value` produced by the abstract

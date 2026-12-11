@@ -320,7 +320,8 @@ def mkInductiveValEx (name : Name) (levelParams : List Name) (type : Expr) (numP
   hasLargeElim
 }
 
-@[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : InductiveVal) : Bool := v.isRec
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : @& InductiveVal) : Bool := v.isRec
 @[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : InductiveVal) : Bool := v.isUnsafe
 @[export lean_inductive_val_is_impredicative] def InductiveVal.isImpredicativeEx (v : InductiveVal) : Bool := v.isImpredicative
 @[export lean_inductive_val_is_k] def InductiveVal.isKEx (v : InductiveVal) : Bool := v.isK

@@ -152,7 +152,8 @@ structure OpaqueVal extends ConstantVal where
   all : List Name := [name]
   deriving Inhabited, BEq
 
-@[export lean_opaque_val_is_unsafe] def OpaqueVal.isUnsafeEx (v : OpaqueVal) : Bool :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_opaque_val_is_unsafe] def OpaqueVal.isUnsafeEx (v : @& OpaqueVal) : Bool :=
   v.isUnsafe
 
 structure Constructor where

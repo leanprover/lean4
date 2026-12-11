@@ -63,9 +63,9 @@ definition_val::definition_val(name const & n, names const & lparams, expr const
 
 definition_safety definition_val::get_safety() const { return static_cast<definition_safety>(lean_definition_val_get_safety(raw())); }
 
-extern "C" uint8 lean_opaque_val_is_unsafe(object * v);
+extern "C" uint8 lean_opaque_val_is_unsafe(b_obj_arg v);
 
-bool opaque_val::is_unsafe() const { return lean_opaque_val_is_unsafe(to_obj_arg()); }
+bool opaque_val::is_unsafe() const { return lean_opaque_val_is_unsafe(raw()); }
 
 extern "C" object * lean_mk_quot_val(object * n, object * lparams, object * type, uint8 k);
 

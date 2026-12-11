@@ -200,13 +200,13 @@ extern "C" uint8 lean_inductive_type_is_impredicative(b_obj_arg v);
 extern "C" uint8 lean_inductive_type_is_k(b_obj_arg v);
 extern "C" uint8 lean_inductive_type_has_projections(b_obj_arg v);
 extern "C" uint8 lean_inductive_type_has_eta(b_obj_arg v);
-extern "C" uint8 lean_inductive_type_has_large_elim(object * v);
+extern "C" uint8 lean_inductive_type_has_large_elim(b_obj_arg v);
 
 bool inductive_type::is_impredicative() const { return lean_inductive_type_is_impredicative(raw()); }
 bool inductive_type::is_k() const { return lean_inductive_type_is_k(raw()); }
 bool inductive_type::has_projections() const { return lean_inductive_type_has_projections(raw()); }
 bool inductive_type::has_eta() const { return lean_inductive_type_has_eta(raw()); }
-bool inductive_type::has_large_elim() const { return lean_inductive_type_has_large_elim(to_obj_arg()); }
+bool inductive_type::has_large_elim() const { return lean_inductive_type_has_large_elim(raw()); }
 
 extern "C" object * lean_mk_inductive_decl(object * lparams, object * nparams, object * types, uint8 unsafe);
 extern "C" uint8 lean_is_unsafe_inductive_decl(object * d);

@@ -9,7 +9,7 @@ meta import Lean
 open Lean
 
 /--
-error: cannot collect the axioms of 'leftThm': it depends on imported declarations whose bodies are not loaded, [leftThm]. Pass `onUnresolved := .lake` to collect their axioms via `lake collect-axioms`, or `onUnresolved := .ignore` to leave them out.
+error: cannot collect the axioms of 'leftThm': it depends on imported declarations whose bodies are not loaded, [leftThm]. Pass `onUnresolved := .interactive` to collect their axioms via `lake collect-axioms` for display, or `onUnresolved := .ignore` to leave them out.
 -/
 #guard_msgs in
 #eval show CoreM _ from collectAxioms ``leftThm
@@ -20,18 +20,18 @@ error: cannot collect the axioms of 'leftThm': it depends on imported declaratio
 
 /-- info: #[`_private.CollectAxioms.Left.0.ax] -/
 #guard_msgs in
-#eval show CoreM _ from collectAxioms ``leftThm (onUnresolved := .lake)
+#eval show CoreM _ from collectAxioms ``leftThm (onUnresolved := .interactive)
 
 /-! Local declarations depending on imported ones are affected the same way. -/
 
 public theorem localThm : True := chainThm
 
 /--
-error: cannot collect the axioms of 'localThm': it depends on imported declarations whose bodies are not loaded, [chainThm]. Pass `onUnresolved := .lake` to collect their axioms via `lake collect-axioms`, or `onUnresolved := .ignore` to leave them out.
+error: cannot collect the axioms of 'localThm': it depends on imported declarations whose bodies are not loaded, [chainThm]. Pass `onUnresolved := .interactive` to collect their axioms via `lake collect-axioms` for display, or `onUnresolved := .ignore` to leave them out.
 -/
 #guard_msgs in
 #eval show CoreM _ from collectAxioms ``localThm
 
 /-- info: #[`chainAx] -/
 #guard_msgs in
-#eval show CoreM _ from collectAxioms ``localThm (onUnresolved := .lake)
+#eval show CoreM _ from collectAxioms ``localThm (onUnresolved := .interactive)

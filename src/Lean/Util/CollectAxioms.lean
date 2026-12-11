@@ -235,8 +235,12 @@ public inductive CollectAxioms.OnUnresolved where
   Collect their axioms by running `lake collect-axioms`, which loads the private data of the
   imported modules in a separate process. This requires that data to be available and, in a Lake
   project, the imports to be up to date.
+
+  The result may only be reported to the user, as `#print axioms` does, and must not influence
+  elaboration: Lake does not rebuild a module when the proofs of its imports change, so anything
+  derived from the result would not be invalidated.
   -/
-  | lake
+  | interactive
   /-- Leave out their axioms. -/
   | ignore
   deriving Inhabited, BEq
@@ -259,9 +263,9 @@ public def collectAxioms [Monad m] [MonadEnv m] [MonadLog m] [MonadOptions m] [M
     let more := if unresolved.size > 5 then s!" and {unresolved.size - 5} more" else ""
     (throw <| .userError s!"cannot collect the axioms of '{constName}': it depends on \
       imported declarations whose bodies are not loaded, {shown}{more}. Pass \
-      `onUnresolved := .lake` to collect their axioms via `lake collect-axioms`, or \
-      `onUnresolved := .ignore` to leave them out." : IO Unit)
-  | .lake => pure ()
+      `onUnresolved := .interactive` to collect their axioms via `lake collect-axioms` for \
+      display, or `onUnresolved := .ignore` to leave them out." : IO Unit)
+  | .interactive => pure ()
   let env ← getEnv
   let fileName ← getFileName
   let inServer := Elab.inServer.get (← getOptions)

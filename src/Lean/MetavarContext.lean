@@ -418,8 +418,9 @@ abbrev setMCtx [MonadMCtx m] (mctx : MetavarContext) : m Unit :=
 abbrev getLevelMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : LMVarId) : m (Option Level) :=
   return (← getMCtx).lAssignment.find? mvarId
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_lmvar_assignment]
-def getLevelMVarAssignmentExp (m : MetavarContext) (mvarId : LMVarId) : Option Level :=
+def getLevelMVarAssignmentExp (m : @& MetavarContext) (mvarId : @& LMVarId) : Option Level :=
   m.lAssignment.find? mvarId
 
 def MetavarContext.getExprAssignmentCore? (m : MetavarContext) (mvarId : MVarId) : Option Expr :=

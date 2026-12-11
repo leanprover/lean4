@@ -34,6 +34,10 @@ structure PreDefinition where
   modifiers   : Modifiers
   declName    : Name
   binders     : Syntax
+  /--
+  Number of leading parameters that are not part of the user-written signature: the section
+  variables of a top-level definition, or the captured variables of a lifted `let rec`.
+  -/
   numSectionVars : Nat := 0
   type        : Expr
   value       : Expr

@@ -791,8 +791,9 @@ def getParamSubst : List Name → List Level → Name → Option Level
 def instantiateParams (u : Level) (paramNames : List Name) (vs : List Level) : Level :=
   u.substParams (getParamSubst paramNames vs)
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_level_instantiate_params]
-private def instantiateParamsEx (u : Level) (paramNames : List Name) (vs : List Level) : Level :=
+private def instantiateParamsEx (u : Level) (paramNames : @& List Name) (vs : @& List Level) : Level :=
   u.instantiateParams paramNames vs
 
 set_option compiler.exportBorrowAnnotation true in

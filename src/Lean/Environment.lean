@@ -758,8 +758,9 @@ accessible in both the private and public scope. All other data is empty.
 def ofKernelEnv (env : Kernel.Environment) : Environment :=
   { base.private := env, base.public := env, importRealizationCtx? := none }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_elab_environment_to_kernel_env]
-def toKernelEnv (env : Environment) : Kernel.Environment :=
+def toKernelEnv (env : @& Environment) : Kernel.Environment :=
   env.checked.get
 
 /-- Updates `env.isExporting`. Ignored if `env.header.isModule` is false. -/

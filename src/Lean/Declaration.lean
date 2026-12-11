@@ -326,7 +326,8 @@ set_option compiler.exportBorrowAnnotation true in
 @[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : @& InductiveVal) : Bool := v.isUnsafe
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_inductive_val_is_impredicative] def InductiveVal.isImpredicativeEx (v : @& InductiveVal) : Bool := v.isImpredicative
-@[export lean_inductive_val_is_k] def InductiveVal.isKEx (v : InductiveVal) : Bool := v.isK
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_is_k] def InductiveVal.isKEx (v : @& InductiveVal) : Bool := v.isK
 @[export lean_inductive_val_has_projections] def InductiveVal.hasProjectionsEx (v : InductiveVal) : Bool := v.hasProjections
 @[export lean_inductive_val_has_eta] def InductiveVal.hasEtaEx (v : InductiveVal) : Bool := v.hasEta
 @[export lean_inductive_val_has_large_elim] def InductiveVal.hasLargeElimEx (v : InductiveVal) : Bool := v.hasLargeElim

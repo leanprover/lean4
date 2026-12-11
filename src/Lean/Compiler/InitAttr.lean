@@ -135,8 +135,9 @@ def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) 
 def getBuiltinInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env builtinInitAttr fn
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_regular_init_fn_name_for]
-def getRegularInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
+def getRegularInitFnNameFor? (env : @& Environment) (fn : @& Name) : Option Name :=
   getInitFnNameForCore? env regularInitAttr fn
 
 set_option compiler.exportBorrowAnnotation true in

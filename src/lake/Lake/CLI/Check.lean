@@ -35,7 +35,7 @@ reports the verdict. Only the resulting NDJSON export crosses the boundary.
 
 namespace Lake.Check
 
-inductive SandboxLocation where
+public inductive SandboxLocation where
   | noSandbox
   /-- The `bwrap` executable at `path`. -/
   | bwrap (path : String)
@@ -188,14 +188,16 @@ structure Context where
 
 abbrev M := ReaderT Context <| StateRefT State IO
 
-structure SandboxArgs where
+public structure SandboxArgs where
   cmd : String
   args : Array String
   envPass : Array String
   envOverride : Array (String × Option String) := #[]
-  /-- Bound back read-only over the covered home directories, so the run can still read these. -/
+  /-- Paths the run can read even where they lie under the hidden home directories. -/
   readablePaths : Array System.FilePath
   writablePaths : Array System.FilePath
+  /-- Paths inside `writablePaths` that stay read-only. -/
+  protectedPaths : Array System.FilePath := #[]
   /--
   Paths that get masked with a tmpfs so they exist but do not have the same content as the host
   system. Seatbelt has no tmpfs and denies reading them instead.
@@ -270,7 +272,7 @@ def step (s : Step) (x : M α) : M α := do
     throw e
 
 /-- Resolves `exe` to an absolute path via `PATH`, or `none` if it is not there. -/
-def whichExe (exe : String) : IO (Option System.FilePath) := do
+public def whichExe (exe : String) : IO (Option System.FilePath) := do
   let out ←
     try IO.Process.output { cmd := "which", args := #[exe] }
     catch _ => return none
@@ -287,9 +289,15 @@ s!"`lake {cmd}` needs `{exe}` to sandbox the code it checks, and it was not foun
   namespaces or a `bwrap` installed setuid root, which is how distributions
   that disable them ship it."
 
+/--
+Keeps a `lake` child from sandboxing itself again: the commands here decide how their children are
+contained, and a sandbox cannot be nested inside another.
+-/
+public def noSandboxEnvVar : String := "LAKE_INADVISABLY_NO_SANDBOX"
+
 /-- The environment the sandboxed child runs with; `envOverride` wins over `envPass`. -/
 def sandboxEnv (spawnArgs : SandboxArgs) : IO (Array (String × String)) := do
-  let mut env := #[]
+  let mut env := #[(noSandboxEnvVar, "1")]
   for name in spawnArgs.envPass do
     if let some value ← IO.getEnv name then
       env := env.push (name, value)
@@ -304,7 +312,7 @@ Builds the `bwrap` command line.
 
 `/` is bound read-only and the home directories are then covered with a `tmpfs`, so the code being
 judged is built against the system it expects while none of the invoking user's files are readable.
-Mounts apply in order, so `readablePaths` binds back what the run does need on top of those covers.
+Mounts apply in order, so the `readablePaths` mounted after those covers stay visible.
 Only the paths in `writablePaths` are writable, and the network is a namespace rather than a filter:
 a run either has one or has none at all.
 -/
@@ -327,6 +335,8 @@ def buildBwrapArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
     (fun acc path => acc ++ #["--ro-bind", path.toString, path.toString])
   let args := spawnArgs.writablePaths.foldl (init := args)
     (fun acc path => acc ++ #["--bind", path.toString, path.toString])
+  let args := spawnArgs.protectedPaths.foldl (init := args)
+    (fun acc path => acc ++ #["--ro-bind", path.toString, path.toString])
   let args := env.foldl (init := args) (fun acc (name, value) => acc ++ #["--setenv", name, value])
   -- Set last, so it wins over an inherited one: the invoking user's `HOME` is no longer there to
   -- point at, and `git` and Lake's caches want somewhere writable. This one goes with the run.
@@ -345,7 +355,7 @@ def buildBwrapArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
   args ++ #["--", spawnArgs.cmd] ++ spawnArgs.args
 
 /-- `sandbox-exec`, which runs a command under a Seatbelt profile. It is part of macOS. -/
-def seatbeltExe : System.FilePath := "/usr/bin/sandbox-exec"
+public def seatbeltExe : System.FilePath := "/usr/bin/sandbox-exec"
 
 /--
 The directories that the Seatbelt profile makes unreadable: the home directories, other volumes and
@@ -509,24 +519,25 @@ where
     profile := profile ++ (← rule "allow file-read-metadata" "literal" traversed)
     profile := profile ++ (← rule "allow process-exec* file-read* file-map-executable" "subpath" readable)
     profile := profile ++ (← rule "allow file-write*" "subpath" writable)
+    profile := profile ++ (← rule "deny file-write*" "subpath" spawnArgs.protectedPaths)
     if spawnArgs.network then
       profile := profile ++ seatbeltNetworkProfile
     return profile
 
 /--
-Runs `k` on the invocation that puts `spawnArgs` under the sandbox. The invocation is only good for
-the duration of `k`.
+Runs `k` on the invocation that puts `spawnArgs` under `sandbox`, with `envBin` as the `env`
+executable. The invocation is only good for the duration of `k`.
 -/
-def withSandboxSpawnArgs (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs → M α) : M α := do
-  let projectDir ← getProjectDir
-  let envBin := (← read).whichEnvBin.toString
-  match (← read).whichSandbox with
+public def withSandboxInvocation [Monad m] [MonadLiftT IO m] [MonadFinally m]
+    (sandbox : SandboxLocation) (envBin : String) (projectDir : System.FilePath)
+    (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs → m α) : m α := do
+  match sandbox with
   | .noSandbox =>
     k {
       cmd := spawnArgs.cmd,
       args := spawnArgs.args,
       cwd := spawnArgs.cwd.getD projectDir
-      env := spawnArgs.envOverride
+      env := spawnArgs.envOverride.push (noSandboxEnvVar, some "1")
     }
   | .bwrap whichSandbox =>
     k {
@@ -550,17 +561,19 @@ def withSandboxSpawnArgs (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs →
       let tmp := scratchDir / "tmp"
       IO.FS.createDir home
       IO.FS.createDir tmp
-      let canonical (path : System.FilePath) : M System.FilePath := do
+      let canonical (path : System.FilePath) : IO System.FilePath := do
         if path.isAbsolute && (← path.pathExists) then IO.FS.realPath path else pure path
-      k <| ← invocation { spawnArgs with
-        cmd := (← canonical spawnArgs.cmd).toString
-        envOverride := spawnArgs.envOverride ++
-          #[("HOME", some home.toString), ("TMPDIR", some tmp.toString)]
-        readablePaths := ← spawnArgs.readablePaths.mapM canonical
-        writablePaths := ← spawnArgs.writablePaths.mapM canonical
-        tmpfsPaths := ← spawnArgs.tmpfsPaths.mapM canonical
-        cwd := some (← canonical (spawnArgs.cwd.getD projectDir))
-      }
+      k <| ← show IO IO.Process.SpawnArgs from do
+        invocation { spawnArgs with
+          cmd := (← canonical spawnArgs.cmd).toString
+          envOverride := spawnArgs.envOverride ++
+            #[("HOME", some home.toString), ("TMPDIR", some tmp.toString)]
+          readablePaths := ← spawnArgs.readablePaths.mapM canonical
+          writablePaths := ← spawnArgs.writablePaths.mapM canonical
+          protectedPaths := ← spawnArgs.protectedPaths.mapM canonical
+          tmpfsPaths := ← spawnArgs.tmpfsPaths.mapM canonical
+          cwd := some (← canonical (spawnArgs.cwd.getD projectDir))
+        }
     finally
       -- Processes of the run can outlive it and swap in links during the removal, so the removal
       -- runs under the same sandbox and cannot delete anything that they could not delete.
@@ -568,7 +581,12 @@ def withSandboxSpawnArgs (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs →
         cmd := "/bin/rm", args := #["-rf", scratchDir.toString], envPass := #[]
         readablePaths := #[], writablePaths := #[], tmpfsPaths := #[]
       }
-      discard <| (IO.Process.output remove).toBaseIO
+      discard <| show IO _ from (IO.Process.output remove).toBaseIO
+
+/-- Runs `k` on the invocation that puts `spawnArgs` under the sandbox of this run. -/
+def withSandboxSpawnArgs (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs → M α) : M α := do
+  withSandboxInvocation (← read).whichSandbox (← read).whichEnvBin.toString (← getProjectDir)
+    spawnArgs k
 
 open IO.Process in
 partial def runSandBoxedWithStdoutTo (handle : IO.FS.Handle) (spawnArgs : SandboxArgs) : M Unit := do
@@ -687,7 +705,7 @@ def safeResolveDeps : M Unit := step .resolveDependencies do
   }
 
 /-- Directories with state of the host system that a build does not need. -/
-def forbiddenPaths : IO (Array System.FilePath) := do
+public def forbiddenPaths : IO (Array System.FilePath) := do
   -- On macOS, `/var` also contains files that `sh` and time zone lookups need.
   if System.Platform.isOSX then
     return #["/private/var/run", "/private/var/log"]
@@ -798,7 +816,7 @@ def runExternalKernel (kernelName : String) (kernelCommand : Array String)
       kernelArgs := kernelArgs.push solutionPath.toString
 
     -- Resolved rather than left to `PATH`: an external kernel installed under the home directory
-    -- the sandbox covers has to be bound back, which needs its path.
+    -- the sandbox hides has to be made readable again, which needs its path.
     let kernelExe := (← whichExe kernelCommand[0]!).getD kernelCommand[0]!
     let spawnArgs := {
       cmd := kernelExe.toString,

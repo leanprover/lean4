@@ -34,6 +34,7 @@ import Lake.Build.Module
 import Lean.Util.CollectAxioms
 public import Lake.CLI.BuiltinLint
 import Lake.CLI.Samply
+import Lake.CLI.Sandbox
 import Init.Data.String.Modify
 
 -- # CLI
@@ -54,6 +55,8 @@ public structure LakeOptions where
   lakeInstall? : Option LakeInstall := none
   configOpts : NameMap String := {}
   packageOverrides : Array PackageEntry := #[]
+  /-- The files `packageOverrides` was read from (via `--packages`). -/
+  packageOverrideFiles : Array FilePath := #[]
   subArgs : List String := []
   wantsHelp : Bool := false
   verbosity : Verbosity := .normal
@@ -92,7 +95,12 @@ public structure LakeOptions where
   solutionFromExport? : Option FilePath := none
   /-- Whether `lake check` and `lake comparator` run every bundled checker (via `--paranoid`). -/
   paranoid : Bool := false
-  /-- Whether `lake check` and `lake comparator` should disable their sandbox (very insecure) -/
+  /-- Whether commands should run the project's code in a sandbox (via `--sandbox`). -/
+  sandbox : Bool := false
+  /--
+  Whether commands should run the project's code without a sandbox (very insecure). Wins over
+  `sandbox`.
+  -/
   inadvisablyNoSandbox : Bool := false
   builtinLint : BuiltinLint.Args := {}
   /-- Whether `lake lint` should also run builtin lints (via `--builtin-lint`). -/
@@ -129,8 +137,11 @@ def LakeOptions.getInstall (opts : LakeOptions) : Except CliError (LeanInstall �
 
 /-- Compute the Lake environment based on `opts`. Error if an install is missing. -/
 def LakeOptions.computeEnv (opts : LakeOptions) : EIO CliError Lake.Env := do
-  Env.compute (← opts.getLakeInstall) (← opts.getLeanInstall) opts.elanInstall?
+  let env ← Env.compute (← opts.getLakeInstall) (← opts.getLeanInstall) opts.elanInstall?
     opts.noCache |>.adapt fun msg => .invalidEnv msg
+  return {env with
+    sandbox := env.sandbox || opts.sandbox
+    noSandbox := env.noSandbox || opts.inadvisablyNoSandbox}
 
 /-- Make a `LoadConfig` from a `LakeOptions`. -/
 public def LakeOptions.mkLoadConfig (opts : LakeOptions) : EIO CliError LoadConfig := do
@@ -168,6 +179,25 @@ def LakeOptions.mkBuildConfig
   out; showSuccess
 
 export LakeOptions (mkLoadConfig mkBuildConfig)
+
+/-- The options that decide how the workspace is loaded, as command line arguments. -/
+def LakeOptions.loadArgs (opts : LakeOptions) : Array String := Id.run do
+  let mut args := #[]
+  if opts.rootDir != "." then
+    args := args ++ #["-d", opts.rootDir.toString]
+  if opts.configFile != defaultConfigFile then
+    args := args ++ #["-f", opts.configFile.toString]
+  for (key, val) in opts.configOpts do
+    args := args.push s!"-K{key.toString (escape := false)}={val}"
+  for file in opts.packageOverrideFiles do
+    args := args.push s!"--packages={file}"
+  if opts.reconfigure then
+    args := args.push "-R"
+  if opts.updateDeps then
+    args := args.push "--update"
+  unless opts.updateToolchain do
+    args := args.push "--keep-toolchain"
+  return args
 
 /-! ## Monad -/
 
@@ -367,7 +397,9 @@ def lakeLongOption : (opt : String) → CliM PUnit
   let file ← takeOptArg "--packages" "package overrides file"
   let overrides ← Manifest.loadEntries file
   modifyThe LakeOptions fun opts =>
-    {opts with packageOverrides := opts.packageOverrides ++ overrides}
+    {opts with
+      packageOverrides := opts.packageOverrides ++ overrides
+      packageOverrideFiles := opts.packageOverrideFiles.push file}
 | "--dir"         => do
   let rootDir ← takeOptArg "--dir" "path"
   modifyThe LakeOptions ({· with rootDir})
@@ -445,6 +477,7 @@ def lakeLongOption : (opt : String) → CliM PUnit
   let file ← takeOptArg "--solution-from-export" "path"
   modifyThe LakeOptions ({· with solutionFromExport? := some file})
 | "--paranoid" => modifyThe LakeOptions ({· with paranoid := true})
+| "--sandbox" => modifyThe LakeOptions ({· with sandbox := true})
 | "--inadvisably-no-sandbox" => modifyThe LakeOptions ({· with inadvisablyNoSandbox := true})
 | opt             =>  throw <| CliError.unknownLongOption opt
 
@@ -504,6 +537,39 @@ def parseTemplateLangSpec (spec : String) : Except CliError (InitTemplate × Con
   | [tmp, lang] => return (← parseTemplateSpec tmp, ← parseLangSpec lang)
   | [tmp] => return (← parseTemplateSpec tmp, default)
   | _ => return default
+
+/--
+The request to run this command in the sandbox, or `none` if the command is to run in this process:
+the sandbox was not asked for or is turned off, the command already is inside, or there is no
+workspace configuration, and so no code of the project, to load.
+-/
+def sandboxRequest? (policy : Sandbox.Policy := {}) : CliM (Option Sandbox.Request) := do
+  let opts ← getThe LakeOptions
+  let cfg ← mkLoadConfig opts
+  unless cfg.lakeEnv.sandbox && !cfg.lakeEnv.noSandbox do
+    return none
+  unless (← configFileExists cfg.configFile) do
+    return none
+  -- The sandbox runs `lake` in the working directory, which it hides unless it is the package's.
+  if opts.rootDir != "." || opts.configFile != defaultConfigFile then
+    error "`--sandbox` cannot be combined with `-d`/`--dir` or `-f`/`--file` yet; \
+      run Lake from the package directory instead"
+  return some {
+    args := opts.args.toArray
+    loadArgs := opts.loadArgs
+    wsDir := cfg.wsDir
+    relManifestFile := cfg.relManifestFile
+    lakeEnv := cfg.lakeEnv
+    policy := {policy with resolves := policy.resolves || opts.updateDeps}
+  }
+
+/--
+Re-runs this command inside the sandbox and exits with its result, unless it is to run in this
+process (see `sandboxRequest?`).
+-/
+def sandboxed (policy : Sandbox.Policy := {}) : CliM PUnit := do
+  if let some req ← sandboxRequest? policy then
+    exit (← Sandbox.run req)
 
 /-! ## Commands -/
 
@@ -1005,6 +1071,7 @@ namespace script
 
 protected def list : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   noArgsRem do
     let ws ← loadWorkspace config
@@ -1014,6 +1081,7 @@ protected def list : CliM PUnit := do
 
 protected nonrec def run : CliM PUnit := do
   processLeadingOptions lakeOption  -- between `lake [script] run` and `<name>`
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   let ws ← loadWorkspace config
   if let some spec ← takeArg? then
@@ -1027,6 +1095,7 @@ protected nonrec def run : CliM PUnit := do
 
 protected def doc : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let spec ← takeArg "script name"
   let config ← mkLoadConfig (← getThe LakeOptions)
   noArgsRem do
@@ -1066,6 +1135,7 @@ protected def init : CliM PUnit := do
 
 protected def build : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
@@ -1091,11 +1161,13 @@ protected def build : CliM PUnit := do
 
 protected def checkBuild : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let pkg ← loadPackage (← mkLoadConfig (← getThe LakeOptions))
   noArgsRem do exit <| if pkg.defaultTargets.isEmpty then 1 else 0
 
 protected def query : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
@@ -1108,6 +1180,7 @@ protected def query : CliM PUnit := do
 
 protected def queryKind : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
@@ -1128,6 +1201,7 @@ protected def queryKind : CliM PUnit := do
 
 protected def resolveDeps : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {resolves := true}
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   noArgsRem do
@@ -1135,6 +1209,7 @@ protected def resolveDeps : CliM PUnit := do
 
 protected def update : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {resolves := true}
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let toUpdate := (← getArgs).foldl (·.insert <| stringToLegalOrSimpleName ·) {}
@@ -1142,6 +1217,7 @@ protected def update : CliM PUnit := do
 
 protected def pack : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let file? ← takeArg?
   noArgsRem do
   let ws ← loadWorkspace (← mkLoadConfig (← getThe LakeOptions))
@@ -1150,6 +1226,7 @@ protected def pack : CliM PUnit := do
 
 protected def unpack : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let file? ← takeArg?
   noArgsRem do
   let ws ← loadWorkspace (← mkLoadConfig (← getThe LakeOptions))
@@ -1175,6 +1252,7 @@ protected def cache : CliM PUnit := do
 
 protected def setupFile : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let loadConfig ← mkLoadConfig opts
   let buildConfig := mkBuildConfig opts
@@ -1216,6 +1294,7 @@ protected def collectAxioms : CliM PUnit := do
 
 protected def test : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let ws ← loadWorkspace (← mkLoadConfig opts)
   noArgsRem do
@@ -1224,6 +1303,7 @@ protected def test : CliM PUnit := do
 
 protected def checkTest : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let pkg ← loadPackage (← mkLoadConfig (← getThe LakeOptions))
   noArgsRem do exit <| if pkg.testDriver.isEmpty then 1 else 0
 
@@ -1264,6 +1344,7 @@ def runBuiltinLint
 protected def lint : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  sandboxed {writesProject := opts.builtinLint.mode == .recordExceptions}
   let ws ← loadWorkspace (← mkLoadConfig opts)
   let hasDriver := !ws.root.lintDriver.isEmpty && !opts.builtinOnly
   let pkgBuiltinLint := ws.root.config.builtinLint?
@@ -1283,6 +1364,7 @@ protected def lint : CliM PUnit := do
 
 protected def checkLint : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let pkg ← loadPackage (← mkLoadConfig (← getThe LakeOptions))
   noArgsRem do
   let hasLint := !pkg.lintDriver.isEmpty || pkg.config.builtinLint? == some true
@@ -1290,6 +1372,7 @@ protected def checkLint : CliM PUnit := do
 
 protected def clean : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   let ws ← loadWorkspace config
   let pkgSpecs ← takeArgs
@@ -1306,6 +1389,7 @@ protected def clean : CliM PUnit := do
 protected def shake : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  sandboxed {writesProject := opts.shake.fix}
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
   -- Get remaining arguments as module names
@@ -1384,12 +1468,14 @@ protected def script : CliM PUnit := do
 
 protected def serve : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {toleratesUnresolved := true}
   let opts ← getThe LakeOptions
   let args := opts.subArgs.toArray
   let config ← mkLoadConfig opts
   noArgsRem do exit <| ← serve config args
 
 protected def env : CliM PUnit := do
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   let env ← do
     if (← configFileExists config.configFile) then
@@ -1405,6 +1491,7 @@ protected def env : CliM PUnit := do
     exit 0
 
 protected def exe : CliM PUnit := do
+  sandboxed
   let exeSpec ← takeArg "executable target"
   let args ← takeArgs
   let opts ← getThe LakeOptions
@@ -1427,6 +1514,7 @@ protected def samply : CliM PUnit := do
 
 protected def lean : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let leanFile ← takeArg "Lean file"
   let opts ← getThe LakeOptions
   noArgsRem do
@@ -1436,6 +1524,7 @@ protected def lean : CliM PUnit := do
 
 protected def translateConfig : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {writesProject := true}
   let opts ← getThe LakeOptions
   let cfg ← mkLoadConfig opts
   let lang ← parseLangSpec (← takeArg "configuration language")
@@ -1468,6 +1557,7 @@ structure ReservoirConfig where
 
 protected def reservoirConfig : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let cfg ← mkLoadConfig opts
   let _ ← id do
@@ -1500,6 +1590,7 @@ protected def reservoirConfig : CliM PUnit := do
 
 protected def versionTags : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let cfg ← mkLoadConfig opts
   noArgsRem do

@@ -327,7 +327,7 @@ def updateAndMaterializeDep
 Exit code returned if Lake needs a manual restart.
 Used, for instance, if the toolchain is updated and no Elan is detected.
 -/
-def restartCode : ExitCode := 4
+public def restartCode : ExitCode := 4
 
 /-- The toolchain information of a package. -/
 structure ToolchainCandidate where

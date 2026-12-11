@@ -353,8 +353,9 @@ opaque addDeclWithoutChecking (env : Environment) (decl : @& Declaration) : Exce
 private def add (env : Environment) (cinfo : ConstantInfo) : Environment :=
   { env with constants := env.constants.insert cinfo.name cinfo }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_kernel_diag_is_enabled]
-def Diagnostics.isEnabled (d : Diagnostics) : Bool :=
+def Diagnostics.isEnabled (d : @& Diagnostics) : Bool :=
   d.enabled
 
 /-- Enables/disables kernel diagnostics. -/

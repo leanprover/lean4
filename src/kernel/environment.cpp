@@ -24,7 +24,7 @@ extern "C" uint8 lean_environment_quot_init(b_obj_arg);
 extern "C" object* lean_kernel_record_unfold (object*, object*);
 extern "C" object* lean_kernel_get_diag(b_obj_arg);
 extern "C" object* lean_kernel_set_diag(object*, object*);
-extern "C" uint8 lean_kernel_diag_is_enabled(object*);
+extern "C" uint8 lean_kernel_diag_is_enabled(b_obj_arg);
 
 void diagnostics::record_unfold(name const & decl_name) {
     m_obj = lean_kernel_record_unfold(m_obj, decl_name.to_obj_arg());
@@ -33,7 +33,7 @@ void diagnostics::record_unfold(name const & decl_name) {
 scoped_diagnostics::scoped_diagnostics(environment const & env, bool collect) {
     if (collect) {
         diagnostics d(env.get_diag());
-        if (lean_kernel_diag_is_enabled(d.to_obj_arg())) {
+        if (lean_kernel_diag_is_enabled(d.raw())) {
             m_diag = new diagnostics(d);
         } else
             m_diag = nullptr;

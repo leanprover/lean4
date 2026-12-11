@@ -67,4 +67,4 @@ def f8 : ∀ x y, Bla x y → Unit
   | _, _, .left => ()
   | _, _, .right => ()
 
-example (x : Bla () ((), ())) : f8 () ((), ()) x = () := by simp only [f8]
+example (x : Bla () ((), ())) : f8 () ((), ()) x = () := by cases x <;> simp only [f8]

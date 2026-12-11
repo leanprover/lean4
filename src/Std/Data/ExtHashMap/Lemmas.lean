@@ -990,17 +990,17 @@ theorem getElem?_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
 theorem getElem_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} {h} :
     (insertManyIfNewUnit m l)[k] = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem getElem!_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} :
     (insertManyIfNewUnit m l)[k]! = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem getD_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} {fallback : Unit} :
-    getD (insertManyIfNewUnit m l) k fallback = () := by
-  rfl
+    getD (insertManyIfNewUnit m l) k fallback = () :=
+  PUnit.eq_punit _
 
 theorem getKey?_insertManyIfNewUnit_list_of_not_mem_of_contains_eq_false
     [EquivBEq α] [LawfulHashable α] {l : List α} {k : α}
@@ -1305,19 +1305,19 @@ theorem getElem?_unitOfList [EquivBEq α] [LawfulHashable α]
 theorem getElem_unitOfList [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} {h} :
     (unitOfList l)[k] = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem getElem!_unitOfList [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} :
     (unitOfList l)[k]! = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem getD_unitOfList [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} {fallback : Unit} :
     getD (unitOfList l) k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem getKey?_unitOfList_of_contains_eq_false [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} (contains_eq_false : l.contains k = false) :

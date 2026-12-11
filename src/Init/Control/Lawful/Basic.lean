@@ -52,7 +52,8 @@ attribute [simp] id_map
   (comp_map _ _ _).symm
 
 theorem Functor.map_unit [Functor f] [LawfulFunctor f] {a : f PUnit} : (fun _ => PUnit.unit) <$> a = a := by
-  simp
+  have : (fun _ : PUnit => PUnit.unit) = id := funext fun | .unit => rfl
+  rw [this, id_map]
 
 /--
 An applicative functor satisfies the laws of an applicative functor.
@@ -116,11 +117,11 @@ attribute [simp] map_pure seq_pure
   simp [seqLeft_eq]
 
 @[simp] theorem seqRight_pure_unit [Applicative f] [LawfulApplicative f] (x : f Unit) : x *> pure () = x := by
-  simp [seqRight_eq]
+  simp [seqRight_eq] <;> exact Functor.map_unit
 
 @[simp] theorem pure_unit_seqLeft [Applicative f] [LawfulApplicative f] (x : f Unit) : pure () <* x = x := by
   simp [seqLeft_eq, pure_seq, map_pure]
-  apply LawfulFunctor.id_map
+  exact Functor.map_unit
 
 /--
 Lawful monads are those that satisfy a certain behavioral specification. While all instances of
@@ -180,7 +181,7 @@ theorem bind_congr [Bind m] {x : m α} {f g : α → m β} (h : ∀ a, f a = g a
   simp [funext h]
 
 theorem bind_pure_unit [Monad m] [LawfulMonad m] {x : m PUnit} : (x >>= fun _ => pure ⟨⟩) = x := by
-  rw [bind_pure]
+  exact (bind_congr (g := pure) fun | .unit => rfl).trans (bind_pure x)
 
 theorem map_congr [Functor m] {x : m α} {f g : α → β} (h : ∀ a, f a = g a) : (f <$> x : m β) = g <$> x := by
   simp [funext h]

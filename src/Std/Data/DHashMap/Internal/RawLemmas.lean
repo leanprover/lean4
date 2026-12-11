@@ -2020,7 +2020,7 @@ theorem insertManyIfNewUnit_ind {motive : Raw₀ α (fun _ => Unit) → Prop}
     (m : Raw₀ α fun _ => Unit) (l : ρ)
     (init : motive m) (insert : ∀ m a, motive m → motive (m.insertIfNew a ())) :
     motive (insertManyIfNewUnit m l).1 :=
-  (insertManyIfNewUnit m l).2 motive (insert _ _) init
+  (insertManyIfNewUnit m l).2 motive (fun {m a b} h => by cases b; exact insert m a h) init
 
 @[simp]
 theorem insertManyIfNewUnit_nil :
@@ -2184,17 +2184,17 @@ theorem get?_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α] (h : m.1
 theorem get_insertManyIfNewUnit_list
     {l : List α} {k : α} {h} :
     get (insertManyIfNewUnit m l).1 k h = () := by
-  simp
+  exact PUnit.eq_punit _
 
 theorem get!_insertManyIfNewUnit_list
     {l : List α} {k : α} :
     get! (insertManyIfNewUnit m l).1 k = () := by
-  simp
+  exact PUnit.eq_punit _
 
 theorem getD_insertManyIfNewUnit_list
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit m l).1 k fallback = () := by
-  simp
+  exact PUnit.eq_punit _
 
 end Const
 
@@ -2586,17 +2586,17 @@ theorem get?_insertManyIfNewUnit_emptyWithCapacity_list [EquivBEq α] [LawfulHas
 theorem get_insertManyIfNewUnit_emptyWithCapacity_list
     {l : List α} {k : α} {h} :
     get (insertManyIfNewUnit (emptyWithCapacity : Raw₀ α (fun _ => Unit)) l) k h = () := by
-  simp
+  exact PUnit.eq_punit _
 
 theorem get!_insertManyIfNewUnit_emptyWithCapacity_list
     {l : List α} {k : α} :
     get! (insertManyIfNewUnit (emptyWithCapacity : Raw₀ α (fun _ => Unit)) l) k = () := by
-  simp
+  exact PUnit.eq_punit _
 
 theorem getD_insertManyIfNewUnit_emptyWithCapacity_list
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit (emptyWithCapacity : Raw₀ α (fun _ => Unit)) l) k fallback = () := by
-  simp
+  exact PUnit.eq_punit _
 
 end Const
 
@@ -4360,7 +4360,8 @@ theorem equiv_iff_keys_perm_keys (m₁ m₂ : Raw α fun _ => Unit) :
   · exact List.Perm.map _
   · intro h
     have := h.map (fun x => (⟨x, ()⟩ : (_ : α) × Unit))
-    simpa only [List.map_map, Function.comp_def, List.map_id'] using this
+    simp only [List.map_map, Function.comp_def] at this
+    rwa [List.map_id'' (fun ⟨_, ()⟩ => rfl), List.map_id'' (fun ⟨_, ()⟩ => rfl)] at this
 
 end Const
 

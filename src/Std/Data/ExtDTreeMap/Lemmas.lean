@@ -1978,18 +1978,18 @@ theorem get?_insertManyIfNewUnit_list [TransCmp cmp] [BEq α] [LawfulBEqCmp cmp]
 @[simp]
 theorem get_insertManyIfNewUnit_list [TransCmp cmp] {l : List α} {k : α} {h'} :
     get (insertManyIfNewUnit t l) k h' = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem get!_insertManyIfNewUnit_list [TransCmp cmp] {l : List α} {k : α} :
     get! (insertManyIfNewUnit t l) k = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem getD_insertManyIfNewUnit_list [TransCmp cmp]
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit t l) k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem insertManyIfNewUnit_list_eq_foldl [TransCmp cmp] {l : List α} :
     insertManyIfNewUnit t l = l.foldl (init := t) fun acc a => acc.insertIfNew a () := by
@@ -2395,17 +2395,17 @@ theorem get?_unitOfList [TransCmp cmp] [BEq α] [LawfulBEqCmp cmp] {l : List α}
 @[simp]
 theorem get_unitOfList [TransCmp cmp] {l : List α} {k : α} {h} :
     get (unitOfList l cmp) k h = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem get!_unitOfList [TransCmp cmp] {l : List α} {k : α} :
     get! (unitOfList l cmp) k = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem getD_unitOfList [TransCmp cmp] {l : List α} {k : α} {fallback : Unit} :
     getD (unitOfList l cmp) k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem unitOfList_eq_foldl [TransCmp cmp] {l : List α} :
     unitOfList l cmp = l.foldl (init := ∅) fun acc a => acc.insertIfNew a () := by

@@ -10,6 +10,7 @@ public import Init.Data.Array.QSort
 public import Lean.Data.PersistentHashSet
 public import Lean.Hygiene
 public import Init.Data.Option.Coe
+public import Lean.Data.NameMap.Basic
 import Init.Data.Nat.Internal.Linear
 
 public section
@@ -215,6 +216,17 @@ def isAlwaysZero : Level → Bool
   | succ ..      => false
   | max l₁ l₂    => isAlwaysZero l₁ && isAlwaysZero l₂
   | imax _  l₂   => isAlwaysZero l₂
+
+/--
+Returns `some ps` if `l` is zero exactly when all parameters and metavariables in `ps` are zero,
+and `none` if `l` can never be zero.
+-/
+def zeroConstraints : Level → Option NameSet
+  | zero => some {}
+  | param p | mvar ⟨p⟩ => some {p}
+  | succ _ => none
+  | imax _ v => zeroConstraints v
+  | max u v => return (← zeroConstraints u) ∪ (← zeroConstraints v)
 
 @[expose, implicit_reducible] def ofNat : Nat → Level
   | 0   => Level.zero

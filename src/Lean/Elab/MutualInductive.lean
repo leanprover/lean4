@@ -54,15 +54,6 @@ register_builtin_option inductive.autoPromoteIndices : Bool := {
   descr    := "Promote indices to parameters in inductive types whenever possible."
 }
 
-register_builtin_option bootstrap.inductiveCheckResultingUniverse : Bool := {
-  defValue := true,
-  descr    := "by default the `inductive`/`structure` commands report an error if the resulting universe is not zero, \
-    but may be zero for some universe parameters. Reason: unless this type is a subsingleton, \
-    it is hardly what the user wants since it can only eliminate into `Prop`. \
-    In the `Init` package, we define subsingletons, and we use this option to disable the check. \
-    This option may be deleted in the future after we improve the validator"
-}
-
 /-- View of a constructor. Only `ref`, `modifiers`, `declName`, and `declId` are required by the mutual inductive elaborator itself. -/
 structure CtorView where
   /-- Syntax for the whole constructor. -/
@@ -886,6 +877,29 @@ where
             accLevelAtCtor ctorParam r rOffset typeLMVarIds
 
 /--
+Decides whether a non-mutual inductive type with resulting universe `Sort u` may be universe
+polymorphic across `Prop` and `Type _`. This is the case when it has a single constructor with at least
+one field, no field refers to the type itself, and the type is a `Prop` whenever all of its fields are
+proofs. Such a type has eta (see `inferHasEta`), and therefore large elimination.
+-/
+private def isSortPolyCandidate (numParams : Nat) (indTypes : List InductiveType) (indFVars : Array Expr)
+    (u : Level) : MetaM Bool := do
+  let [{ ctors := [ctor], .. }] := indTypes | return false
+  if u.isAlwaysZero then
+    return false
+  forallTelescopeReducing ctor.type fun xs _ => do
+    let mut atoms : NameSet := {}
+    for field in xs[numParams...*] do
+      let fieldTy ← instantiateMVars (← inferType field)
+      if fieldTy.hasAnyFVar (indFVars.contains <| .fvar ·) then
+        return false
+      -- A field that is never a proof makes the type never a `Prop`, which the final check detects.
+      if let some fieldAtoms := (← instantiateLevelMVars (← getLevel fieldTy)).zeroConstraints then
+        atoms := atoms ∪ fieldAtoms
+    let uAtZero := u.replace fun |.param p | .mvar ⟨p⟩ => if atoms.contains p then some .zero else none | _ => none
+    return uAtZero.isAlwaysZero
+
+/--
 Decides whether the inductive type should be `Prop`-valued when the universe is not given.
 
 Heuristic:
@@ -962,8 +976,13 @@ private def inferResultingUniverse (views : Array InductiveView)
   let rOffset := univForInfer.getOffset
   /- Collect universe level constraints -/
   let acc ← collectUniverseConstraints views r rOffset numParams indTypes typeLMVarIds
-  -- Add `1 ≤ ?r + rOffset` if `rOffset = 0`.
-  let acc := if rOffset == 0 then acc.push .zero (-1) else acc
+  -- Add `1 ≤ ?r + rOffset` if `rOffset = 0`, unless the type can be universe polymorphic across
+  -- `Prop` and `Type _` without the constraint.
+  let sortPoly ← pure (rOffset == 0) <&&> do
+    let rNoOne := acc.levels.fold (init := Level.zero) fun r' l k => mkLevelMax' r' (l.addOffset (-k).toNat)
+    let uNoOne := u.replace fun v => if v == r then some rNoOne else none
+    isSortPolyCandidate numParams indTypes indFVars uNoOne
+  let acc := if rOffset == 0 && !sortPoly then acc.push .zero (-1) else acc
   -- Filter the accumulated constraints for the ones that are not already satisfied.
   let rConstraints := acc.levels.fold (init := []) fun parts l k =>
     /-
@@ -1478,17 +1497,26 @@ where
       return xs.size = numParams
 
   inferHasEta (indTypes : List InductiveType): MetaM Bool := do
-    let [{hasProjections := true, ctors,..}] := indTypes | return false
-    for {type,..} in ctors do
-      let noRecFields ← forallTelescopeReducing type fun xs _ => do
-        for fvar in xs[numParams:] do
-          let fieldTy ← inferType fvar
-          if fieldTy.hasAnyFVar (indFVars.contains <| .fvar ·) then
-            return false
-        return true
-      unless noRecFields do
-        return false
-    return true
+    let [{hasProjections := true, type, ctors := [{type := ctorType, ..}],..}] := indTypes | return false
+    forallTelescopeReducing ctorType fun xs _ => do
+      -- If the type has fields that are proofs conditional on some universe levels being 0, we accept the type iff the type itself is a Prop under those constraints. In particular, if the type has no fields, then it has no constraints, and has eta iff it always lives in Prop
+      let mut univConstraints? : Option NameSet := some {}
+      for fvar in xs[numParams:] do
+        let fieldTy ← inferType fvar
+        if fieldTy.hasAnyFVar (indFVars.contains <| .fvar ·) then
+          -- recursive types don't have eta
+          return false
+        let fieldLevel := (← whnfD (← inferType fieldTy)) |>.sortLevel!
+        let some constraints := fieldLevel.zeroConstraints | univConstraints? := none
+        if let some univConstraints := univConstraints? then
+          univConstraints? := some (univConstraints ∪ constraints)
+      let some constraints := univConstraints? | return true
+      trace[Elab.inductive] "constraints : {constraints.toList}"
+      let some indLvl ← typeFormerTypeLevel type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+      let indLvl := indLvl.instantiateParams constraints.toList (List.replicate constraints.size Level.zero)
+      trace[Elab.inductive] "indLvl instantiated : {indLvl} ({indLvl.isAlwaysZero})"
+      return indLvl.isAlwaysZero
+
 
   inferLargeElim (indTypes : List InductiveType): MetaM Bool := do
     let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"

@@ -2,7 +2,11 @@
       default
     ==>
       PUnit.unit
-[Meta.Tactic.simp.rewrite] eq_self:1000:
+[Meta.Tactic.simp.unify] eq_self:1000, failed to unify
+      ?a = ?a
+    with
+      PUnit.unit = x
+[Meta.Tactic.simp.rewrite] eq_iff_true_of_subsingleton:1000:
       PUnit.unit = x
     ==>
       True

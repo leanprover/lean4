@@ -155,7 +155,6 @@ def scratchElabInductive (cmd : Syntax) : CommandElabM Block := do
   -- Skip the auxiliary constructions, some of which do not cope with all flags
   let opts := (← getOptions)
     |>.set `genInjectivity false |>.set `genSizeOfSpec false
-    |>.set `bootstrap.inductiveCheckResultingUniverse false
   withScope (fun sc => { sc with opts }) do
     elabCommand cmd
   let env' ← getEnv
@@ -458,8 +457,8 @@ good_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } 
 inductive LTrueEta : Prop where
   | intro
 
-/-- A proposition with one constructor needs `isK` or `hasEta` for large elimination. -/
-bad_inductive { hasLargeElim := true } via { isK := true, hasLargeElim := true } in
+/-- A proposition with one constructor without fields cannot have large elimination without `isK` or `hasEta`. -/
+bad_inductive { hasLargeElim := true } via { hasLargeElim := true } lifted in
 inductive LTrueNone : Prop where
   | intro
 
@@ -584,8 +583,8 @@ good_inductive {} in
 inductive SEq.{u} {α : Sort u} (a : α) : α → Prop where
   | refl : SEq a a
 
-/-- Like `Eq`, but without `isK`, so it cannot have large elimination. -/
-bad_inductive { hasLargeElim := true } via { isK := true, hasLargeElim := true } in
+/-- Like `Eq`, but without `isK`, so it cannot have large elimination even though its constructor has no fields. -/
+bad_inductive { hasLargeElim := true } via { hasLargeElim := true } lifted in
 inductive LEqNoK.{u} {α : Sort u} (a : α) : α → Prop where
   | refl : LEqNoK a a
 
@@ -768,8 +767,8 @@ inductive PB where
   | leaf
 end
 
-/-- Any two values of a unit-like type with `hasEta` are definitionally equal. -/
-good_def eUnitEq : ∀ (x y : EUnit), Eq x y := fun x y => unchecked (Eq.refl x)
+/-- Two values of a unit-like type are not definitionally equal, even with `hasEta`. -/
+bad_def eUnitEq : ∀ (x y : EUnit), Eq x y := fun x y => unchecked (Eq.refl x)
 
 /-- Every value of a unit-like type with `hasEta` is definitionally equal to its constructor. -/
 good_def eUnitMk : ∀ (x : EUnit), Eq x EUnit.mk := fun x => unchecked (Eq.refl x)

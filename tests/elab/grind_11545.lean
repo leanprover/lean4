@@ -6,7 +6,7 @@ example (a : Fin 3) : a = 0 → P a := by
 end MWE
 
 -- Inline Opposite from Mathlib.Data.Opposite
-structure Opposite (α : Sort _) where
+structure Opposite (α : Sort u) where
   op ::
   unop : α
 

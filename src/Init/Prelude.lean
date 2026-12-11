@@ -44,7 +44,6 @@ unsafe axiom lcAny : Type
 /-- Internal representation of `ST.Internal.Void` in the compiler. -/
 unsafe axiom lcVoid : Type
 
-set_option bootstrap.inductiveCheckResultingUniverse false in
 /--
 The canonical universe-polymorphic type with just one element.
 
@@ -300,7 +299,6 @@ Use `Empty.elim` in contexts where a value of type `Empty` is in scope.
 -/
 inductive Empty : Type
 
-set_option bootstrap.inductiveCheckResultingUniverse false in
 /--
 The universe-polymorphic empty type, with no constructors.
 
@@ -931,7 +929,8 @@ structure PLift (α : Sort u) : Type u where
   down : α
 
 /-- Bijection between `α` and `PLift α` -/
-theorem PLift.up_down {α : Sort u} (b : PLift α) : Eq (up (down b)) b := rfl
+theorem PLift.up_down {α : Sort u} (b : PLift α) : Eq (up (down b)) b :=
+  match b with | up _ => rfl
 
 /-- Bijection between `α` and `PLift α` -/
 theorem PLift.down_up {α : Sort u} (a : α) : Eq (down (up a)) a := rfl
@@ -1004,7 +1003,8 @@ structure PULift.{r, s} (α : Sort s) : Sort (max s r 1) where
   down : α
 
 /-- Bijection between `α` and `PULift.{v} α` -/
-theorem PULift.up_down {α : Sort u} (b : PULift.{v} α) : Eq (up (down b)) b := rfl
+theorem PULift.up_down {α : Sort u} (b : PULift.{v} α) : Eq (up (down b)) b :=
+  match b with | up _ => rfl
 
 /-- Bijection between `α` and `PULift.{v} α` -/
 theorem PULift.down_up {α : Sort u} (a : α) : Eq (down (up.{v} a)) a := rfl

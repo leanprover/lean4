@@ -2020,18 +2020,18 @@ theorem get?_insertManyIfNewUnit_list [TransCmp cmp] [BEq α] [LawfulBEqCmp cmp]
 @[simp]
 theorem get_insertManyIfNewUnit_list {l : List α} {k : α} {h'} :
     get (insertManyIfNewUnit t l) k h' = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem get!_insertManyIfNewUnit_list {l : List α} {k : α} :
     get! (insertManyIfNewUnit t l) k = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem getD_insertManyIfNewUnit_list
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit t l) k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 end Const
 

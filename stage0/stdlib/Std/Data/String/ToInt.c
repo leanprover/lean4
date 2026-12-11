@@ -13,54 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l___private_Std_Data_String_ToInt_0__String_Slice_isInt_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Data_String_ToInt_0__String_Slice_isInt_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Data_String_ToInt_0__String_Slice_isInt_match__1_splitter___redArg(lean_object* v_x_1_, lean_object* v_h__1_2_, lean_object* v_h__2_3_){
-_start:
-{
-if (lean_obj_tag(v_x_1_) == 0)
-{
-lean_object* v___x_4_; lean_object* v___x_5_; 
-lean_dec(v_h__1_2_);
-v___x_4_ = lean_box(0);
-v___x_5_ = lean_apply_1(v_h__2_3_, v___x_4_);
-return v___x_5_;
-}
-else
-{
-lean_object* v_val_6_; lean_object* v___x_7_; 
-lean_dec(v_h__2_3_);
-v_val_6_ = lean_ctor_get(v_x_1_, 0);
-lean_inc(v_val_6_);
-lean_dec_ref_known(v_x_1_, 1);
-v___x_7_ = lean_apply_1(v_h__1_2_, v_val_6_);
-return v___x_7_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Data_String_ToInt_0__String_Slice_isInt_match__1_splitter(lean_object* v_motive_8_, lean_object* v_x_9_, lean_object* v_h__1_10_, lean_object* v_h__2_11_){
-_start:
-{
-if (lean_obj_tag(v_x_9_) == 0)
-{
-lean_object* v___x_12_; lean_object* v___x_13_; 
-lean_dec(v_h__1_10_);
-v___x_12_ = lean_box(0);
-v___x_13_ = lean_apply_1(v_h__2_11_, v___x_12_);
-return v___x_13_;
-}
-else
-{
-lean_object* v_val_14_; lean_object* v___x_15_; 
-lean_dec(v_h__2_11_);
-v_val_14_ = lean_ctor_get(v_x_9_, 0);
-lean_inc(v_val_14_);
-lean_dec_ref_known(v_x_9_, 1);
-v___x_15_ = lean_apply_1(v_h__1_10_, v_val_14_);
-return v___x_15_;
-}
-}
-}
 lean_object* runtime_initialize_Init_Data_String_Slice_Pattern(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_String_Slice_Numeric(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_String_Search(uint8_t builtin);

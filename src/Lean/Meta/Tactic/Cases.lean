@@ -254,9 +254,56 @@ private def unifyCasesEqs (numEqs : Nat) (subgoals : Array CasesSubgoal) (invert
         fields := s.fields.map (subst.apply ·)
       }
 
+/--
+Whether `cases` on a major premise of the type described by `ctx` with goal `target` needs
+`unitCasesViaEq`: the type has a single constructor without fields and no indices, but its
+recursor only eliminates into `Prop` while `target` is not a proposition.
+-/
+private def needsUnitCasesViaEq (ctx : Context) (target : Expr) : MetaM Bool := do
+  let indVal := ctx.inductiveVal
+  if indVal.hasLargeElim || indVal.numIndices != 0 then return false
+  let [ctorName] := indVal.ctors | return false
+  let ctorVal ← getConstInfoCtor ctorName
+  if ctorVal.numFields != 0 then return false
+  return !(← getLevel target).isAlwaysZero
+
+/--
+Case analysis on `x : T ps` for a type `T` accepted by `needsUnitCasesViaEq`, with constructor `c`.
+Its `casesOn` cannot produce the goal, but it can prove `c ps = x`, along which the goal is
+transported with `Eq.ndrec`. This reduces when `x` is `c ps`, like `casesOn` would.
+-/
+private def unitCasesViaEq (mvarId : MVarId) (majorFVarId : FVarId) (ctx : Context) :
+    MetaM (Array CasesSubgoal) := mvarId.withContext do
+  let indVal := ctx.inductiveVal
+  let ctorName := indVal.ctors.head!
+  let majorType ← majorFVarId.getType
+  let (us, params) ← getInductiveUniverseAndParams majorType
+  let ctor := mkAppN (mkConst ctorName us) params
+  let (reverted, mvarId) ← mvarId.revert #[majorFVarId] (preserveOrder := true)
+  let (major, mvarId) ← mvarId.intro1P
+  mvarId.withContext do
+    let x := mkFVar major
+    let target ← mvarId.getType
+    let type ← inferType x
+    let motive ← mkLambdaFVars #[x] target
+    let newGoal ← mkFreshExprSyntheticOpaqueMVar (motive.beta #[ctor]) (← mvarId.getTag)
+    let eqMotive ← mkLambdaFVars #[x] (← mkEq ctor x)
+    let h := mkAppN (mkConst (mkCasesOnName indVal.name) us) (params ++ #[eqMotive, x, ← mkEqRefl ctor])
+    let u ← getLevel target
+    let v ← getLevel type
+    mvarId.assign <| mkAppN (mkConst ``Eq.ndrec [u, v]) #[type, ctor, motive, newGoal, x, h]
+    let (extra, newMVarId) ← newGoal.mvarId!.introNP (reverted.size - 1)
+    let mut subst : FVarSubst := {}
+    subst := subst.insert majorFVarId ctor
+    for h : i in 1...reverted.size do
+      subst := subst.insert reverted[i] (mkFVar extra[i - 1]!)
+    return #[{ mvarId := newMVarId, subst, ctorName := some ctorName }]
+
 private def inductionCasesOn (mvarId : MVarId) (majorFVarId : FVarId) (givenNames : Array AltVarNames) (ctx : Context)
     (useNatCasesAuxOn : Bool := false) (interestingCtors? : Option (Array Name) := none) :
     MetaM (Array CasesSubgoal) := mvarId.withContext do
+  if ← needsUnitCasesViaEq ctx (← mvarId.getType) then
+    return ← unitCasesViaEq mvarId majorFVarId ctx
   let majorType ← inferType (mkFVar majorFVarId)
   let (us, params) ← getInductiveUniverseAndParams majorType
 

@@ -398,7 +398,7 @@ private def propagateEtaStruct (a : Expr) (generation : Nat) : GoalM Unit := do
   matchConstNonRecStructure aType.getAppFn (fun _ => return ()) fun inductVal us ctorVal => do
     unless inductVal.hasEta && a.isAppOf ctorVal.name do
       -- TODO: remove ctorVal.numFields after update stage0
-      if (← isExtTheorem inductVal.name) || ctorVal.numFields == 0 then
+      if (← isExtTheorem inductVal.name) then
         let params := aType.getAppArgs[*...inductVal.numParams]
         let mut ctorApp := mkAppN (mkConst ctorVal.name us) params
         for j in *...ctorVal.numFields do

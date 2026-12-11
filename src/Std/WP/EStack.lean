@@ -81,7 +81,8 @@ macro_rules
 
 open Lean.Order in
 /-- `⊥` at the end of an exception postcondition stack is the empty stack value. -/
-theorem EStackEnd.bot_eq [CCPO EStackEnd] : (⊥ : EStackEnd) = estack⟨⟩ := rfl
+theorem EStackEnd.bot_eq [CCPO EStackEnd] : (⊥ : EStackEnd) = estack⟨⟩ :=
+  PUnit.eq_punit _
 
 open Lean.Order in
 /-- `toEStack` exposes the exception postconditions `E` as a stack. Example: `Thrown` with the field

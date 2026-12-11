@@ -13,14 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__List_forIn_x27__cons_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__List_forIn_x27__cons_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__string__earlyReturn_match__1__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__string__earlyReturn_match__1__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn_x27__list_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn_x27__list_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__stringSlice__earlyReturn_match__1__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__stringSlice__earlyReturn_match__1__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_WP_RepeatInvariant_mk___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_WP_RepeatInvariant_mk(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk___redArg(lean_object*, uint8_t, lean_object*);
@@ -32,365 +24,121 @@ LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_toRepeatInvariant(lean_object*,
 LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure___redArg___lam__0(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__List_forIn_x27__cons_match__1_splitter___redArg(lean_object* v_x_1_, lean_object* v_h__1_2_, lean_object* v_h__2_3_){
+LEAN_EXPORT lean_object* l_Std_WP_RepeatInvariant_mk___redArg(lean_object* v_inv_1_, lean_object* v_a_2_){
 _start:
 {
-if (lean_obj_tag(v_x_1_) == 0)
-{
-lean_object* v_a_4_; lean_object* v___x_5_; 
-lean_dec(v_h__2_3_);
-v_a_4_ = lean_ctor_get(v_x_1_, 0);
-lean_inc(v_a_4_);
-lean_dec_ref_known(v_x_1_, 1);
-v___x_5_ = lean_apply_1(v_h__1_2_, v_a_4_);
-return v___x_5_;
-}
-else
-{
-lean_object* v_a_6_; lean_object* v___x_7_; 
-lean_dec(v_h__1_2_);
-v_a_6_ = lean_ctor_get(v_x_1_, 0);
-lean_inc(v_a_6_);
-lean_dec_ref_known(v_x_1_, 1);
-v___x_7_ = lean_apply_1(v_h__2_3_, v_a_6_);
-return v___x_7_;
+lean_object* v___x_3_; 
+v___x_3_ = lean_apply_1(v_inv_1_, v_a_2_);
+return v___x_3_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__List_forIn_x27__cons_match__1_splitter(lean_object* v_00_u03b2_8_, lean_object* v_motive_9_, lean_object* v_x_10_, lean_object* v_h__1_11_, lean_object* v_h__2_12_){
+LEAN_EXPORT lean_object* l_Std_WP_RepeatInvariant_mk(lean_object* v_00_u03b1_4_, lean_object* v_00_u03b2_5_, lean_object* v_Pred_6_, lean_object* v_inv_7_, lean_object* v_a_8_){
 _start:
 {
-if (lean_obj_tag(v_x_10_) == 0)
+lean_object* v___x_9_; 
+v___x_9_ = lean_apply_1(v_inv_7_, v_a_8_);
+return v___x_9_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk___redArg(lean_object* v_inv_10_, uint8_t v_a_11_, lean_object* v_a_12_){
+_start:
 {
-lean_object* v_a_13_; lean_object* v___x_14_; 
-lean_dec(v_h__2_12_);
-v_a_13_ = lean_ctor_get(v_x_10_, 0);
-lean_inc(v_a_13_);
-lean_dec_ref_known(v_x_10_, 1);
-v___x_14_ = lean_apply_1(v_h__1_11_, v_a_13_);
+lean_object* v___x_13_; lean_object* v___x_14_; 
+v___x_13_ = lean_box(v_a_11_);
+v___x_14_ = lean_apply_2(v_inv_10_, v___x_13_, v_a_12_);
 return v___x_14_;
 }
-else
-{
-lean_object* v_a_15_; lean_object* v___x_16_; 
-lean_dec(v_h__1_11_);
-v_a_15_ = lean_ctor_get(v_x_10_, 0);
-lean_inc(v_a_15_);
-lean_dec_ref_known(v_x_10_, 1);
-v___x_16_ = lean_apply_1(v_h__2_12_, v_a_15_);
-return v___x_16_;
 }
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__string__earlyReturn_match__1__1_splitter___redArg(lean_object* v_x_17_, lean_object* v_h__1_18_, lean_object* v_h__2_19_){
+LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk___redArg___boxed(lean_object* v_inv_15_, lean_object* v_a_16_, lean_object* v_a_17_){
 _start:
 {
-if (lean_obj_tag(v_x_17_) == 0)
-{
-lean_object* v___x_20_; lean_object* v___x_21_; 
-lean_dec(v_h__2_19_);
-v___x_20_ = lean_box(0);
-v___x_21_ = lean_apply_1(v_h__1_18_, v___x_20_);
-return v___x_21_;
-}
-else
-{
-lean_object* v_val_22_; lean_object* v___x_23_; 
-lean_dec(v_h__1_18_);
-v_val_22_ = lean_ctor_get(v_x_17_, 0);
-lean_inc(v_val_22_);
-lean_dec_ref_known(v_x_17_, 1);
-v___x_23_ = lean_apply_1(v_h__2_19_, v_val_22_);
-return v___x_23_;
+uint8_t v_a_9__boxed_18_; lean_object* v_res_19_; 
+v_a_9__boxed_18_ = lean_unbox(v_a_16_);
+v_res_19_ = l_Std_WP_WhileInvariant_mk___redArg(v_inv_15_, v_a_9__boxed_18_, v_a_17_);
+return v_res_19_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__string__earlyReturn_match__1__1_splitter(lean_object* v_00_u03b3_24_, lean_object* v_motive_25_, lean_object* v_x_26_, lean_object* v_h__1_27_, lean_object* v_h__2_28_){
+LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk(lean_object* v_00_u03b1_20_, lean_object* v_Pred_21_, lean_object* v_inv_22_, uint8_t v_a_23_, lean_object* v_a_24_){
 _start:
 {
-if (lean_obj_tag(v_x_26_) == 0)
-{
-lean_object* v___x_29_; lean_object* v___x_30_; 
-lean_dec(v_h__2_28_);
-v___x_29_ = lean_box(0);
-v___x_30_ = lean_apply_1(v_h__1_27_, v___x_29_);
-return v___x_30_;
-}
-else
-{
-lean_object* v_val_31_; lean_object* v___x_32_; 
-lean_dec(v_h__1_27_);
-v_val_31_ = lean_ctor_get(v_x_26_, 0);
-lean_inc(v_val_31_);
-lean_dec_ref_known(v_x_26_, 1);
-v___x_32_ = lean_apply_1(v_h__2_28_, v_val_31_);
-return v___x_32_;
+lean_object* v___x_25_; lean_object* v___x_26_; 
+v___x_25_ = lean_box(v_a_23_);
+v___x_26_ = lean_apply_2(v_inv_22_, v___x_25_, v_a_24_);
+return v___x_26_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn_x27__list_match__1_splitter___redArg(lean_object* v_r_33_, lean_object* v_h__1_34_, lean_object* v_h__2_35_){
+LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk___boxed(lean_object* v_00_u03b1_27_, lean_object* v_Pred_28_, lean_object* v_inv_29_, lean_object* v_a_30_, lean_object* v_a_31_){
 _start:
 {
-if (lean_obj_tag(v_r_33_) == 0)
-{
-lean_object* v_a_36_; lean_object* v___x_37_; 
-lean_dec(v_h__1_34_);
-v_a_36_ = lean_ctor_get(v_r_33_, 0);
-lean_inc(v_a_36_);
-lean_dec_ref_known(v_r_33_, 1);
-v___x_37_ = lean_apply_1(v_h__2_35_, v_a_36_);
-return v___x_37_;
+uint8_t v_a_19__boxed_32_; lean_object* v_res_33_; 
+v_a_19__boxed_32_ = lean_unbox(v_a_30_);
+v_res_33_ = l_Std_WP_WhileInvariant_mk(v_00_u03b1_27_, v_Pred_28_, v_inv_29_, v_a_19__boxed_32_, v_a_31_);
+return v_res_33_;
 }
-else
+}
+LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_toRepeatInvariant___redArg(lean_object* v_inv_34_, lean_object* v_a_35_){
+_start:
 {
-lean_object* v_a_38_; lean_object* v___x_39_; 
-lean_dec(v_h__2_35_);
-v_a_38_ = lean_ctor_get(v_r_33_, 0);
-lean_inc(v_a_38_);
-lean_dec_ref_known(v_r_33_, 1);
-v___x_39_ = lean_apply_1(v_h__1_34_, v_a_38_);
+if (lean_obj_tag(v_a_35_) == 0)
+{
+lean_object* v_val_36_; uint8_t v___x_37_; lean_object* v___x_38_; lean_object* v___x_39_; 
+v_val_36_ = lean_ctor_get(v_a_35_, 0);
+lean_inc(v_val_36_);
+lean_dec_ref_known(v_a_35_, 1);
+v___x_37_ = 0;
+v___x_38_ = lean_box(v___x_37_);
+v___x_39_ = lean_apply_2(v_inv_34_, v___x_38_, v_val_36_);
 return v___x_39_;
 }
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn_x27__list_match__1_splitter(lean_object* v_00_u03b2_40_, lean_object* v_motive_41_, lean_object* v_r_42_, lean_object* v_h__1_43_, lean_object* v_h__2_44_){
-_start:
-{
-if (lean_obj_tag(v_r_42_) == 0)
-{
-lean_object* v_a_45_; lean_object* v___x_46_; 
-lean_dec(v_h__1_43_);
-v_a_45_ = lean_ctor_get(v_r_42_, 0);
-lean_inc(v_a_45_);
-lean_dec_ref_known(v_r_42_, 1);
-v___x_46_ = lean_apply_1(v_h__2_44_, v_a_45_);
-return v___x_46_;
-}
 else
 {
-lean_object* v_a_47_; lean_object* v___x_48_; 
-lean_dec(v_h__2_44_);
-v_a_47_ = lean_ctor_get(v_r_42_, 0);
-lean_inc(v_a_47_);
-lean_dec_ref_known(v_r_42_, 1);
-v___x_48_ = lean_apply_1(v_h__1_43_, v_a_47_);
+lean_object* v_val_40_; uint8_t v___x_41_; lean_object* v___x_42_; lean_object* v___x_43_; 
+v_val_40_ = lean_ctor_get(v_a_35_, 0);
+lean_inc(v_val_40_);
+lean_dec_ref_known(v_a_35_, 1);
+v___x_41_ = 1;
+v___x_42_ = lean_box(v___x_41_);
+v___x_43_ = lean_apply_2(v_inv_34_, v___x_42_, v_val_40_);
+return v___x_43_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_toRepeatInvariant(lean_object* v_00_u03b1_44_, lean_object* v_Pred_45_, lean_object* v_inv_46_, lean_object* v_a_47_){
+_start:
+{
+lean_object* v___x_48_; 
+v___x_48_ = l_Std_WP_WhileInvariant_toRepeatInvariant___redArg(v_inv_46_, v_a_47_);
 return v___x_48_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__stringSlice__earlyReturn_match__1__1_splitter___redArg(lean_object* v_x_49_, lean_object* v_h__1_50_, lean_object* v_h__2_51_){
+LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure___redArg___lam__0(lean_object* v_f_49_, lean_object* v_inst_50_, lean_object* v_a_51_, lean_object* v_n_52_){
 _start:
 {
-if (lean_obj_tag(v_x_49_) == 0)
-{
-lean_object* v___x_52_; lean_object* v___x_53_; 
-lean_dec(v_h__2_51_);
-v___x_52_ = lean_box(0);
-v___x_53_ = lean_apply_1(v_h__1_50_, v___x_52_);
-return v___x_53_;
-}
-else
-{
-lean_object* v_val_54_; lean_object* v___x_55_; 
-lean_dec(v_h__1_50_);
-v_val_54_ = lean_ctor_get(v_x_49_, 0);
-lean_inc(v_val_54_);
-lean_dec_ref_known(v_x_49_, 1);
-v___x_55_ = lean_apply_1(v_h__2_51_, v_val_54_);
-return v___x_55_;
+lean_object* v___x_53_; lean_object* v___x_54_; 
+v___x_53_ = lean_apply_1(v_f_49_, v_a_51_);
+v___x_54_ = lean_apply_2(v_inst_50_, v___x_53_, v_n_52_);
+return v___x_54_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Std_WP_Spec_forIn__stringSlice__earlyReturn_match__1__1_splitter(lean_object* v_00_u03b3_56_, lean_object* v_motive_57_, lean_object* v_x_58_, lean_object* v_h__1_59_, lean_object* v_h__2_60_){
+LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure___redArg(lean_object* v_inst_55_, lean_object* v_inst_56_, lean_object* v_f_57_){
 _start:
 {
-if (lean_obj_tag(v_x_58_) == 0)
-{
-lean_object* v___x_61_; lean_object* v___x_62_; 
-lean_dec(v_h__2_60_);
-v___x_61_ = lean_box(0);
-v___x_62_ = lean_apply_1(v_h__1_59_, v___x_61_);
-return v___x_62_;
-}
-else
-{
-lean_object* v_val_63_; lean_object* v___x_64_; 
-lean_dec(v_h__1_59_);
-v_val_63_ = lean_ctor_get(v_x_58_, 0);
-lean_inc(v_val_63_);
-lean_dec_ref_known(v_x_58_, 1);
-v___x_64_ = lean_apply_1(v_h__2_60_, v_val_63_);
-return v___x_64_;
+lean_object* v___f_58_; lean_object* v___x_59_; 
+v___f_58_ = lean_alloc_closure((void*)(l_Std_WP_Variant_ofMeasure___redArg___lam__0), 4, 2);
+lean_closure_set(v___f_58_, 0, v_f_57_);
+lean_closure_set(v___f_58_, 1, v_inst_55_);
+v___x_59_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_59_, 0, v_inst_56_);
+lean_ctor_set(v___x_59_, 1, v___f_58_);
+return v___x_59_;
 }
 }
-}
-LEAN_EXPORT lean_object* l_Std_WP_RepeatInvariant_mk___redArg(lean_object* v_inv_65_, lean_object* v_a_66_){
+LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure(lean_object* v_Pred_60_, lean_object* v_inst_61_, lean_object* v_00_u03b1_62_, lean_object* v_00_u03b3_63_, lean_object* v_Fun_64_, lean_object* v_inst_65_, lean_object* v_inst_66_, lean_object* v_f_67_){
 _start:
 {
-lean_object* v___x_67_; 
-v___x_67_ = lean_apply_1(v_inv_65_, v_a_66_);
-return v___x_67_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_RepeatInvariant_mk(lean_object* v_00_u03b1_68_, lean_object* v_00_u03b2_69_, lean_object* v_Pred_70_, lean_object* v_inv_71_, lean_object* v_a_72_){
-_start:
-{
-lean_object* v___x_73_; 
-v___x_73_ = lean_apply_1(v_inv_71_, v_a_72_);
-return v___x_73_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk___redArg(lean_object* v_inv_74_, uint8_t v_a_75_, lean_object* v_a_76_){
-_start:
-{
-lean_object* v___x_77_; lean_object* v___x_78_; 
-v___x_77_ = lean_box(v_a_75_);
-v___x_78_ = lean_apply_2(v_inv_74_, v___x_77_, v_a_76_);
-return v___x_78_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk___redArg___boxed(lean_object* v_inv_79_, lean_object* v_a_80_, lean_object* v_a_81_){
-_start:
-{
-uint8_t v_a_9__boxed_82_; lean_object* v_res_83_; 
-v_a_9__boxed_82_ = lean_unbox(v_a_80_);
-v_res_83_ = l_Std_WP_WhileInvariant_mk___redArg(v_inv_79_, v_a_9__boxed_82_, v_a_81_);
-return v_res_83_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk(lean_object* v_00_u03b1_84_, lean_object* v_Pred_85_, lean_object* v_inv_86_, uint8_t v_a_87_, lean_object* v_a_88_){
-_start:
-{
-lean_object* v___x_89_; lean_object* v___x_90_; 
-v___x_89_ = lean_box(v_a_87_);
-v___x_90_ = lean_apply_2(v_inv_86_, v___x_89_, v_a_88_);
-return v___x_90_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_mk___boxed(lean_object* v_00_u03b1_91_, lean_object* v_Pred_92_, lean_object* v_inv_93_, lean_object* v_a_94_, lean_object* v_a_95_){
-_start:
-{
-uint8_t v_a_19__boxed_96_; lean_object* v_res_97_; 
-v_a_19__boxed_96_ = lean_unbox(v_a_94_);
-v_res_97_ = l_Std_WP_WhileInvariant_mk(v_00_u03b1_91_, v_Pred_92_, v_inv_93_, v_a_19__boxed_96_, v_a_95_);
-return v_res_97_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_toRepeatInvariant___redArg(lean_object* v_inv_98_, lean_object* v_a_99_){
-_start:
-{
-if (lean_obj_tag(v_a_99_) == 0)
-{
-lean_object* v_val_100_; uint8_t v___x_101_; lean_object* v___x_102_; lean_object* v___x_103_; 
-v_val_100_ = lean_ctor_get(v_a_99_, 0);
-lean_inc(v_val_100_);
-lean_dec_ref_known(v_a_99_, 1);
-v___x_101_ = 0;
-v___x_102_ = lean_box(v___x_101_);
-v___x_103_ = lean_apply_2(v_inv_98_, v___x_102_, v_val_100_);
-return v___x_103_;
-}
-else
-{
-lean_object* v_val_104_; uint8_t v___x_105_; lean_object* v___x_106_; lean_object* v___x_107_; 
-v_val_104_ = lean_ctor_get(v_a_99_, 0);
-lean_inc(v_val_104_);
-lean_dec_ref_known(v_a_99_, 1);
-v___x_105_ = 1;
-v___x_106_ = lean_box(v___x_105_);
-v___x_107_ = lean_apply_2(v_inv_98_, v___x_106_, v_val_104_);
-return v___x_107_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_WhileInvariant_toRepeatInvariant(lean_object* v_00_u03b1_108_, lean_object* v_Pred_109_, lean_object* v_inv_110_, lean_object* v_a_111_){
-_start:
-{
-lean_object* v___x_112_; 
-v___x_112_ = l_Std_WP_WhileInvariant_toRepeatInvariant___redArg(v_inv_110_, v_a_111_);
-return v___x_112_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure___redArg___lam__0(lean_object* v_f_113_, lean_object* v_inst_114_, lean_object* v_a_115_, lean_object* v_n_116_){
-_start:
-{
-lean_object* v___x_117_; lean_object* v___x_118_; 
-v___x_117_ = lean_apply_1(v_f_113_, v_a_115_);
-v___x_118_ = lean_apply_2(v_inst_114_, v___x_117_, v_n_116_);
-return v___x_118_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure___redArg(lean_object* v_inst_119_, lean_object* v_inst_120_, lean_object* v_f_121_){
-_start:
-{
-lean_object* v___f_122_; lean_object* v___x_123_; 
-v___f_122_ = lean_alloc_closure((void*)(l_Std_WP_Variant_ofMeasure___redArg___lam__0), 4, 2);
-lean_closure_set(v___f_122_, 0, v_f_121_);
-lean_closure_set(v___f_122_, 1, v_inst_119_);
-v___x_123_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_123_, 0, v_inst_120_);
-lean_ctor_set(v___x_123_, 1, v___f_122_);
-return v___x_123_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_Variant_ofMeasure(lean_object* v_Pred_124_, lean_object* v_inst_125_, lean_object* v_00_u03b1_126_, lean_object* v_00_u03b3_127_, lean_object* v_Fun_128_, lean_object* v_inst_129_, lean_object* v_inst_130_, lean_object* v_f_131_){
-_start:
-{
-lean_object* v___x_132_; 
-v___x_132_ = l_Std_WP_Variant_ofMeasure___redArg(v_inst_129_, v_inst_130_, v_f_131_);
-return v___x_132_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter___redArg(lean_object* v_____do__lift_133_, lean_object* v_h__1_134_, lean_object* v_h__2_135_){
-_start:
-{
-if (lean_obj_tag(v_____do__lift_133_) == 0)
-{
-lean_object* v_a_136_; lean_object* v___x_137_; 
-lean_dec(v_h__2_135_);
-v_a_136_ = lean_ctor_get(v_____do__lift_133_, 0);
-lean_inc(v_a_136_);
-lean_dec_ref_known(v_____do__lift_133_, 1);
-v___x_137_ = lean_apply_1(v_h__1_134_, v_a_136_);
-return v___x_137_;
-}
-else
-{
-lean_object* v_a_138_; lean_object* v___x_139_; 
-lean_dec(v_h__1_134_);
-v_a_138_ = lean_ctor_get(v_____do__lift_133_, 0);
-lean_inc(v_a_138_);
-lean_dec_ref_known(v_____do__lift_133_, 1);
-v___x_139_ = lean_apply_1(v_h__2_135_, v_a_138_);
-return v___x_139_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter(lean_object* v_00_u03b2_140_, lean_object* v_motive_141_, lean_object* v_____do__lift_142_, lean_object* v_h__1_143_, lean_object* v_h__2_144_){
-_start:
-{
-if (lean_obj_tag(v_____do__lift_142_) == 0)
-{
-lean_object* v_a_145_; lean_object* v___x_146_; 
-lean_dec(v_h__2_144_);
-v_a_145_ = lean_ctor_get(v_____do__lift_142_, 0);
-lean_inc(v_a_145_);
-lean_dec_ref_known(v_____do__lift_142_, 1);
-v___x_146_ = lean_apply_1(v_h__1_143_, v_a_145_);
-return v___x_146_;
-}
-else
-{
-lean_object* v_a_147_; lean_object* v___x_148_; 
-lean_dec(v_h__1_143_);
-v_a_147_ = lean_ctor_get(v_____do__lift_142_, 0);
-lean_inc(v_a_147_);
-lean_dec_ref_known(v_____do__lift_142_, 1);
-v___x_148_ = lean_apply_1(v_h__2_144_, v_a_147_);
-return v___x_148_;
-}
+lean_object* v___x_68_; 
+v___x_68_ = l_Std_WP_Variant_ofMeasure___redArg(v_inst_65_, v_inst_66_, v_f_67_);
+return v___x_68_;
 }
 }
 lean_object* runtime_initialize_Init_BinderNameHint(uint8_t builtin);

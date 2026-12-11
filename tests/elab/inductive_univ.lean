@@ -26,7 +26,7 @@ Here, `x : α : Sort v`, so `v ≤ ?u` and the additional `1 ≤ ?u` gives `Sort
 inductive ExResultUni2 (α : Sort v) where
   | mk (x : α)
 /--
-info: inductive ExResultUni2.{v} : Sort v → Sort (max 1 v)
+info: inductive ExResultUni2.{v} : Sort v → Sort v
 number of parameters: 1
 constructors:
 ExResultUni2.mk : {α : Sort v} → α → ExResultUni2.{v} α
@@ -108,7 +108,7 @@ Inference can also handle parameters already existing in the resulting universe.
 -/
 inductive ExResultUni7 (α : Sort v) : Sort (max v _) where
   | mk (x : α)-- (n : Nat)
-/-- info: ExResultUni7.{v} (α : Sort v) : Sort (max v 1) -/
+/-- info: ExResultUni7.{v} (α : Sort v) : Sort v -/
 #guard_msgs in #check ExResultUni7
 
 /--
@@ -226,6 +226,14 @@ inductive E2 : Type where
 -/
 inductive P (α : Sort u) : Sort u where
   | mk (x : α)
+  | mk' (x : α)
+
+inductive P' (α : Sort u) : Sort u where
+  | mk (x : α)
+
+/-- info: P'.{u} (α : Sort u) : Sort u -/
+#guard_msgs in
+#check P'
 
 /-- info: P.{u} (α : Sort u) : Sort u -/
 #guard_msgs in

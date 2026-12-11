@@ -3771,20 +3771,20 @@ theorem get?_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α] (h : m.W
 @[simp]
 theorem get_insertManyIfNewUnit_list
     {l : List α} {k : α} {h} :
-    get (insertManyIfNewUnit m l) k h = () := by
-  simp
+    get (insertManyIfNewUnit m l) k h = () :=
+  PUnit.eq_punit _
 
 @[simp]
 theorem get!_insertManyIfNewUnit_list
     {l : List α} {k : α} :
-    get! (insertManyIfNewUnit m l) k = () := by
-  simp
+    get! (insertManyIfNewUnit m l) k = () :=
+  PUnit.eq_punit _
 
 @[simp]
 theorem getD_insertManyIfNewUnit_list
     {l : List α} {k : α} {fallback : Unit} :
-    getD (insertManyIfNewUnit m l) k fallback = () := by
-  simp
+    getD (insertManyIfNewUnit m l) k fallback = () :=
+  PUnit.eq_punit _
 
 end Const
 
@@ -4259,20 +4259,20 @@ theorem get?_unitOfList [EquivBEq α] [LawfulHashable α]
 @[simp]
 theorem get_unitOfList
     {l : List α} {k : α} {h} :
-    get (unitOfList l) k h = () := by
-  simp
+    get (unitOfList l) k h = () :=
+  PUnit.eq_punit _
 
 @[simp]
 theorem get!_unitOfList
     {l : List α} {k : α} :
-    get! (unitOfList l) k = () := by
-  simp
+    get! (unitOfList l) k = () :=
+  PUnit.eq_punit _
 
 @[simp]
 theorem getD_unitOfList
     {l : List α} {k : α} {fallback : Unit} :
-    getD (unitOfList l) k fallback = () := by
-  simp
+    getD (unitOfList l) k fallback = () :=
+  PUnit.eq_punit _
 
 end Const
 end Raw

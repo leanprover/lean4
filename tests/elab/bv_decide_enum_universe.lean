@@ -37,6 +37,20 @@ example (_a : PUnit.{1}) (h : test2 x = true) : False := by
   unfold test2 at h
   bv_normalize
 
+def test7 (x : PUnit.{1}) : Bool :=
+  match x with
+  | .unit => true
+
+example (x : PUnit.{1}) : test7 x = true := by
+  unfold test7
+  bv_decide
+
+example (x y : PUnit) : x = y := by
+  bv_decide
+
+example (x y : PUnit.{1}) (b : Bool) (h : x = y → b = true) : b = true := by
+  bv_decide
+
 inductive PBool : Type u where
   | true
   | false

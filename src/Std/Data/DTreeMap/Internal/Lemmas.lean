@@ -3085,28 +3085,28 @@ theorem get?_insertManyIfNewUnit!_list [TransOrd α] [BEq α] [LawfulBEqOrd α] 
 
 theorem get_insertManyIfNewUnit_list (h : t.WF) {l : List α} {k : α} {h'} :
     get (insertManyIfNewUnit t l h.balanced).1 k h' = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem get_insertManyIfNewUnit!_list {l : List α} {k : α} {h'} :
     get (insertManyIfNewUnit! t l).1 k h' = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem get!_insertManyIfNewUnit_list (h : t.WF) {l : List α} {k : α} :
     get! (insertManyIfNewUnit t l h.balanced).1 k = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem get!_insertManyIfNewUnit!_list {l : List α} {k : α} :
     get! (insertManyIfNewUnit! t l).1 k = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem getD_insertManyIfNewUnit_list (h : t.WF) {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit t l h.balanced).1 k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem getD_insertManyIfNewUnit!_list
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit! t l).1 k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem unitOfList_eq_insertManyIfNewUnit {l : List α} :
     unitOfList l = insertManyIfNewUnit .empty l balanced_empty := rfl
@@ -3544,17 +3544,17 @@ theorem get?_insertManyIfNewUnit_empty_list [TransOrd α] [BEq α] [LawfulBEqOrd
 theorem get_insertManyIfNewUnit_empty_list
     {l : List α} {k : α} {h} :
     get (insertManyIfNewUnit (empty : Impl α Unit) l WF.empty.balanced) k h = () := by
-  simp
+  exact PUnit.eq_punit _
 
 theorem get!_insertManyIfNewUnit_empty_list
     {l : List α} {k : α} :
     get! (insertManyIfNewUnit (empty : Impl α Unit) l WF.empty.balanced) k = () := by
-  simp
+  exact PUnit.eq_punit _
 
 theorem getD_insertManyIfNewUnit_empty_list
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit (empty : Impl α Unit) l WF.empty.balanced) k fallback = () := by
-  simp
+  exact PUnit.eq_punit _
 
 end Const
 
@@ -9678,7 +9678,8 @@ theorem Const.equiv_iff_keys_perm {t₁ t₂ : Impl α Unit} :
   · exact List.Perm.map _
   · intro h
     have := h.map (fun x => (⟨x, ()⟩ : (_ : α) × Unit))
-    simpa only [List.map_map, Function.comp_def, List.map_id'] using this
+    simp only [List.map_map, Function.comp_def] at this
+    rwa [List.map_id'' (fun ⟨_, ()⟩ => rfl), List.map_id'' (fun ⟨_, ()⟩ => rfl)] at this
 
 theorem Const.Equiv.of_keys_perm {t₁ t₂ : Impl α Unit} :
     t₁.keys.Perm t₂.keys → t₁ ~m t₂ :=
@@ -9697,7 +9698,7 @@ theorem Const.equiv_iff_keys_eq {t₁ t₂ : Impl α Unit} [TransOrd α] (h₁ :
     t₁ ~m t₂ ↔ t₁.keys = t₂.keys := by
   simp_to_model [keys]
   simp only [List.keys_eq_map]
-  rw [List.map_inj_right fun _ _ => congrArg fun x : α => (⟨x, ()⟩ : (_ : α) × Unit)]
+  rw [List.map_inj_right fun ⟨_, ()⟩ ⟨_, ()⟩ => congrArg fun x : α => (⟨x, ()⟩ : (_ : α) × Unit)]
   exact ⟨(·.toListModel_eq h₁.ordered h₂.ordered), .mk ∘ .of_eq⟩
 
 theorem Const.equiv_iff_keysArray_eq {t₁ t₂ : Impl α Unit} [TransOrd α] (h₁ : t₁.WF) (h₂ : t₂.WF) :

@@ -1715,17 +1715,17 @@ theorem get?_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
 theorem get_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} {h} :
     get (insertManyIfNewUnit m l) k h = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem get!_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} :
     get! (insertManyIfNewUnit m l) k = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem getD_insertManyIfNewUnit_list [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit m l) k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 theorem insertManyIfNewUnit_list_eq_foldl [EquivBEq α] [LawfulHashable α] {l : List α} :
     insertManyIfNewUnit m l = l.foldl (init := m) fun acc a => acc.insertIfNew a () := by

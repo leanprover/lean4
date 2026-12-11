@@ -2397,17 +2397,6 @@ private def isDefEqApp (t s : Expr) : MetaM Bool := do
   else
     checkpointDefEq (Meta.isExprDefEqAux tFn s.getAppFn <&&> isDefEqArgs tFn t.getAppArgs s.getAppArgs)
 
-/-- Return `true` if the type of the given expression is an inductive datatype with a single constructor with no fields. -/
-private def isDefEqUnitLike (t : Expr) (s : Expr) : MetaM Bool := do
-  let tType ← whnf (← inferType t)
-  matchConstNonRecStructure tType.getAppFn (fun _ => return false) fun _ _ ctorVal => do
-    if ctorVal.numFields != 0 then
-      return false
-    else if (← useEtaStruct ctorVal.induct) then
-      Meta.isExprDefEqAux tType (← inferType s) -- TODO: Should we recover the old state if this fails?
-    else
-      return false
-
 /--
   The `whnf` procedure has support for unfolding class projections when the
   transparency mode is set to `.instances` or `.implicit`. This method ensures the
@@ -2422,25 +2411,12 @@ private def isDefEqProjInst (t : Expr) (s : Expr) : MetaM LBool := do
   else
     return .undef
 
-/--
-The special cases tried *after* the main `isExprDefEqExpensive` machinery has failed, as opposed
-to the early ones (`isDefEqNat`, `isDefEqOffset`).
-
-`.false` means one of them decided the terms are *not* definitionally equal, and must not be read
-as "declined". `.undef` means they all declined — note that `isDefEqUnitLike` returning `false`
-is a decline (the rule does not apply), not a negative verdict, hence `.undef`.
--/
-private def isDefEqLateSpecialCases (t s : Expr) : MetaM LBool := do
-  match (← isDefEqProjInst t s) with
-  | .undef =>
-    return if (← isDefEqUnitLike t s) then .true else .undef
-  | r => return r
 
 /--
 Fallback for a failing comparison of two applications; see `backward.isDefEq.throwOnStuckAfterApp`
 for the two behaviors.
 
-In the new behavior, `isDefEqOnFailure` runs before `isDefEqLateSpecialCases` because those
+In the new behavior, `isDefEqOnFailure` runs before `isDefEqProjInst t s` because those
 unfold the class projections that `getStuckMVar?` needs to see.
 When `isDefEqOnFailure` throws a stuck exception, one of the late special cases may
 still close the goal, so the exception is suppressed and re-thrown only if the special cases don't
@@ -2451,7 +2427,7 @@ See `tests/elab/isDefEqProjInstWithMVar.lean` for an example that fails with the
 private def isDefEqAppFallback (t : Expr) (s : Expr) : MetaM Bool := do
   if (← getOptionFlags).throwOnStuckAfterApp then
     if (← isDefEqOnFailure t s) then return true
-    whenUndefDo (isDefEqLateSpecialCases t s) do
+    whenUndefDo (isDefEqProjInst t s) do
     isDefEqOnFailure t s
   else
     let saved ← saveState
@@ -2460,7 +2436,7 @@ private def isDefEqAppFallback (t : Expr) (s : Expr) : MetaM Bool := do
       saved.restore
       return none
     if r? == some true then return true
-    if (← isDefEqLateSpecialCases t s) matches .true then return true
+    if (← isDefEqProjInst t s) matches .true then return true
     if r?.isNone then
       Meta.throwIsDefEqStuck
     return false
@@ -2490,7 +2466,7 @@ private def isExprDefEqExpensive (t : Expr) (s : Expr) : MetaM Bool := do
       if (← isDefEqApp t s) then return true
       isDefEqAppFallback t s
     else
-      whenUndefDo (isDefEqLateSpecialCases t s) do
+      whenUndefDo (isDefEqProjInst t s) do
       isDefEqOnFailure t s
 
 inductive DefEqCacheKind where

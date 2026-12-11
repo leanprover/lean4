@@ -273,11 +273,6 @@ info: @[instance_reducible, expose] def instToDataPSigma_2.{v} : {α : Prop} →
 -/
 #guard_msgs in
 #print sig instToDataPSigma_2
-/--
-info: @[instance_reducible, expose] def instToDataPSigma_3 : {α : Prop} → {β : α → Prop} → ToData (PSigma β)
--/
-#guard_msgs in
-#print sig instToDataPSigma_3
 
 /-!
 The deriving handler will complain if there are too many possibilities (default limit is 8)
@@ -316,10 +311,11 @@ set_option deriving.univPoly.limit 0 in
 deriving instance AllGeneralClasses, OtherDataClasses, OtherLawClasses for ReallyPolymorphic
 
 /--
-info: @[instance_reducible, expose] def instToDataReallyPolymorphic_15 : {α β γ δ : Prop} → ToData (ReallyPolymorphic α β γ δ)
+info: @[instance_reducible, expose] def instToDataReallyPolymorphic_14.{x} : {α β γ : Prop} →
+  {δ : Type x} → [ToData δ] → ToData (ReallyPolymorphic α β γ δ)
 -/
 #guard_msgs in
-#print sig instToDataReallyPolymorphic_15
+#print sig instToDataReallyPolymorphic_14
 
 /-!
 `deriving.univPoly false` just causes one instance to be generated

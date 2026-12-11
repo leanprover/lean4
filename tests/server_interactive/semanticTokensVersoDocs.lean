@@ -35,7 +35,7 @@ def foo3 := helper where
 /--
 *bold* _emph_ *_both_* {lit}`code` {syntax term}`x + 1`
 ```leanTerm
-(fun _ => rfl : ∀ y : Unit, x = y)
+(fun _ => rfl : ∀ y : Unit, y = y)
 ```
 ```
 a plain fence

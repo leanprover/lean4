@@ -8179,11 +8179,11 @@ v___jp_3196_:
 {
 lean_object* v___x_3203_; lean_object* v___x_3204_; lean_object* v___x_3205_; 
 lean_inc(v_i_3183_);
-v___x_3203_ = l_List_get_x21Internal___redArg(v___x_3189_, v___y_3198_, v_i_3183_);
-lean_dec(v___y_3198_);
+v___x_3203_ = l_List_get_x21Internal___redArg(v___x_3189_, v___y_3197_, v_i_3183_);
+lean_dec(v___y_3197_);
 v___x_3204_ = l_Lean_Expr_bindingName_x21(v_a_3195_);
 lean_dec(v_a_3195_);
-v___x_3205_ = l_Lean_Meta_withLocalDeclD___at___00Lean_Meta_ArgsPacker_Unary_uncurryType_spec__1___redArg(v___x_3204_, v___x_3203_, v___y_3197_, v___y_3199_, v___y_3200_, v___y_3201_, v___y_3202_);
+v___x_3205_ = l_Lean_Meta_withLocalDeclD___at___00Lean_Meta_ArgsPacker_Unary_uncurryType_spec__1___redArg(v___x_3204_, v___x_3203_, v___y_3198_, v___y_3199_, v___y_3200_, v___y_3201_, v___y_3202_);
 if (lean_obj_tag(v___x_3205_) == 0)
 {
 lean_object* v_a_3206_; lean_object* v___x_3207_; lean_object* v___x_3208_; 
@@ -8272,8 +8272,8 @@ return v___x_3227_;
 }
 else
 {
-v___y_3197_ = v___f_3217_;
-v___y_3198_ = v_a_3216_;
+v___y_3197_ = v_a_3216_;
+v___y_3198_ = v___f_3217_;
 v___y_3199_ = v___y_3210_;
 v___y_3200_ = v___y_3211_;
 v___y_3201_ = v___y_3212_;

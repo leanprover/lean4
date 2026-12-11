@@ -148,7 +148,8 @@ Computed values are cached, so the value is not recomputed.
 -- Ensure `Thunk.fn` is still computable even if it shouldn't be accessed directly.
 /-- Implementation detail. -/
 @[inline] def Thunk.fnImpl (x : Thunk α) : Unit → α := fun _ => x.get
-@[csimp] theorem Thunk.fn_eq_fnImpl : @Thunk.fn = @Thunk.fnImpl := rfl
+@[csimp] theorem Thunk.fn_eq_fnImpl : @Thunk.fn = @Thunk.fnImpl :=
+  funext fun _ => funext fun _ => funext fun | .unit => rfl
 
 /--
 Constructs a new thunk that forces `x` and then applies `x` to the result. Upon forcing, the result
@@ -1589,6 +1590,20 @@ theorem PUnit.subsingleton (a b : PUnit) : a = b := by
 
 theorem PUnit.eq_punit (a : PUnit) : a = ⟨⟩ :=
   PUnit.ext a ⟨⟩
+
+/--
+Case analysis on `PUnit` into any `Sort`. `PUnit.casesOn` only eliminates into `Prop`, so this
+transports along `PUnit.eq_punit`, which reduces when `t` is `PUnit.unit`.
+-/
+@[elab_as_elim, cases_eliminator]
+abbrev PUnit.casesOnSort {motive : PUnit.{v} → Sort u} (t : PUnit.{v}) (unit : motive ⟨⟩) :
+    motive t :=
+  @Eq.ndrec PUnit.{v} ⟨⟩ motive unit t (PUnit.eq_punit t).symm
+
+/-- `PUnit.casesOnSort` for `Unit`, as `cases` looks up eliminators by the unreduced type. -/
+@[elab_as_elim, cases_eliminator]
+abbrev Unit.casesOnSort {motive : Unit → Sort u} (t : Unit) (unit : motive ()) : motive t :=
+  PUnit.casesOnSort (motive := motive) t unit
 
 instance : Subsingleton PUnit :=
   Subsingleton.intro PUnit.ext

@@ -42,9 +42,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 
 @[simp] public theorem n_mulInner (a : BigNat) (la j hla v i k c hc hi) :
     (mulInner a la j hla v i k c hc hi).n = c.n := by
-  fun_induction mulInner a la j hla v i k c hc hi with
-  | case1 i k c hc hi h _ _ _ ih => rw [ih]; simp
-  | case2 => simp
+  fun_induction mulInner a la j hla v i k c hc hi <;> simp [*]
 
 @[expose] public def mulOuter (a b : BigNat) (la lb j : USize) (hla : la.toNat = a.n) (hlb : lb.toNat = b.n)
     (c : BigNat) (hc : a.n + b.n ≤ c.n) (_hj : j.toNat ≤ lb.toNat) : BigNat :=

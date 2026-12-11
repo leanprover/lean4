@@ -77,7 +77,7 @@ theorem getElem_buildTable_le (pat : Slice) (i : Nat) (hi) : (buildTable pat)[i]
     intro pat' table ht₀ ht h i hi
     fun_induction buildTable.go with
     | case1 => assumption
-    | case2 table ht₀ ht ht' ht'' => apply ht'
+    | case2 => apply_assumption
 
 inductive _root_.String.Slice.Pattern.ForwardSliceSearcher (s : Slice) where
   | emptyBefore (pos : s.Pos)

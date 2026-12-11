@@ -30,7 +30,7 @@ expr local_decl::mk_ref() const {
 }
 
 extern "C" object * lean_mk_empty_local_ctx(object*);
-extern "C" object * lean_local_ctx_num_indices(object*);
+extern "C" object * lean_local_ctx_num_indices(b_obj_arg);
 extern "C" object * lean_local_ctx_mk_local_decl(object * lctx, object * name, object * user_name, object * expr, uint8 bi);
 extern "C" object * lean_local_ctx_mk_let_decl(object * lctx, object * name, object * user_name, object * type, object * value, uint8 non_dep);
 extern "C" object * lean_local_ctx_find(b_obj_arg lctx, b_obj_arg name);
@@ -39,13 +39,13 @@ local_ctx::local_ctx():object_ref(lean_mk_empty_local_ctx(box(0))) {
 }
 
 local_decl local_ctx::mk_local_decl(name const & n, name const & un, expr const & type, expr const & value) {
-    size_t idx = unbox(lean_local_ctx_num_indices(to_obj_arg()));
+    size_t idx = unbox(lean_local_ctx_num_indices(raw()));
     m_obj = lean_local_ctx_mk_let_decl(raw(), n.to_obj_arg(), un.to_obj_arg(), type.to_obj_arg(), value.to_obj_arg(), false);
     return local_decl(idx, n, un, type, value);
 }
 
 local_decl local_ctx::mk_local_decl(name const & n, name const & un, expr const & type, binder_info bi) {
-    size_t idx = unbox(lean_local_ctx_num_indices(to_obj_arg()));
+    size_t idx = unbox(lean_local_ctx_num_indices(raw()));
     m_obj = lean_local_ctx_mk_local_decl(raw(), n.to_obj_arg(), un.to_obj_arg(), type.to_obj_arg(), static_cast<uint8>(bi));
     return local_decl(idx, n, un, type, bi);
 }

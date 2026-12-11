@@ -489,8 +489,9 @@ def setBinderInfo (lctx : LocalContext) (fvarId : FVarId) (bi : BinderInfo) : Lo
 def setType (lctx : LocalContext) (fvarId : FVarId) (type : Expr) : LocalContext :=
   modifyLocalDecl lctx fvarId fun decl => decl.setType type
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_ctx_num_indices]
-def numIndices (lctx : LocalContext) : Nat :=
+def numIndices (lctx : @& LocalContext) : Nat :=
   lctx.decls.size
 
 def getAt? (lctx : LocalContext) (i : Nat) : Option LocalDecl :=

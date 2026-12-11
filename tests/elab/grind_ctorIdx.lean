@@ -13,10 +13,10 @@ example (heq_1 : double n = .con1 5) : (double n).ctorIdx = 0 := by
 example  (h : (double n).ctorIdx > 5) (heq_1 : double n = .con1 5) : False := by
   grind
 
-example  (h : Nat.hasNotBit 1 0) : False := by
+example  (h : Lean.HasNotBit 1 0) : False := by
   grind
 
-example  (h : Nat.hasNotBit 1 (double n).ctorIdx) (heq_1 : double n = .con1 5) : False := by
+example  (h : Lean.HasNotBit 1 (double n).ctorIdx) (heq_1 : double n = .con1 5) : False := by
   grind
 
 inductive IT : Nat → Type where
@@ -69,13 +69,13 @@ example (h : Bool = Nat) (x : Bool) (heq : x ≍ Nat.succ n) : x.ctorIdx = 0 := 
 
 -- Nat constructors are represented as `n + k` or as literals, so check that that works
 
-example (n x1 : Nat) (h : Nat.hasNotBit 2 x1.ctorIdx) (heq_1 : x1 = n.succ) : False := by
+example (n x1 : Nat) (h : Lean.HasNotBit 2 x1.ctorIdx) (heq_1 : x1 = n.succ) : False := by
   grind
 
-example (n x1 : Nat) (h : Nat.hasNotBit 2 x1.ctorIdx) (heq_1 : x1 = n + 5) : False := by
+example (n x1 : Nat) (h : Lean.HasNotBit 2 x1.ctorIdx) (heq_1 : x1 = n + 5) : False := by
   grind
 
-example (x1 : Nat) (h : Nat.hasNotBit 2 x1.ctorIdx) (heq_1 : x1 = 5) : False := by
+example (x1 : Nat) (h : Lean.HasNotBit 2 x1.ctorIdx) (heq_1 : x1 = 5) : False := by
   grind
 
 inductive S where
@@ -84,7 +84,7 @@ inductive S where
   | mk3 (n : Bool)
   | mk4 (s1 s2 : S)
 
-example (h : Nat.hasNotBit 5 x.ctorIdx) (heq_1 : x = S.mk1 n) : False := by grind
+example (h : Lean.HasNotBit 5 x.ctorIdx) (heq_1 : x = S.mk1 n) : False := by grind
 
 -- Some tests provided by claude
 

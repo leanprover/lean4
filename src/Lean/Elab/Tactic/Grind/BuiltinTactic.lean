@@ -94,7 +94,7 @@ open Meta Lean.Meta.Grind
     if let some goal ← liftGrindM <| solve goal then
       let params := (← read).params
       let result ← liftGrindM do mkResult params (some goal)
-      throwError "`finish` failed\n{← result.toMessageData}"
+      throwError (← result.toErrorMessageData `finish)
     else
       replaceMainGoal []
 
@@ -119,7 +119,7 @@ def evalCheck (tacticName : Name) (k : GoalM Bool)
     let progress ← k
     unless progress do
       throwError "`{tacticName}` failed"
-    processNewFacts
+    processToDo
     unless (← Grind.getConfig).verbose do return ()
     unless recover do return ()
     if (← get).inconsistent then return ()
@@ -233,6 +233,9 @@ where
       (id : TSyntax `ident)
       (minIndexable : Bool) : GrindTacticM (Array EMatchTheorem) := do
     let declName ← realizeGlobalConstNoOverloadWithInfo id
+    -- Definitions are unfolded, acting on occurrences that are already in the goal.
+    unless (← isDefn? declName).isSome do
+      Linter.checkDeprecatedAt id declName
     let kind ← if let some mod := mod? then Grind.getAttrKindCore mod else pure .infer
     match kind with
     | .ematch .user =>
@@ -247,12 +250,13 @@ where
       elabEMatchTheorem declName kind minIndexable
     | .infer =>
       let goal ← getMainGoal
-      let thms := goal.ematch.thmMap.find (.decl declName)
+      -- Registered theorems are reused only if they match the requested `!` modifier.
+      let thms := goal.ematch.thmMap.find (.decl declName) |>.filter (·.minIndexable == minIndexable)
       if thms.isEmpty then
         elabEMatchTheorem declName (.default false) minIndexable
       else
         return thms.toArray
-    | .cases _ | .intro | .inj | .ext | .symbol _ | .funCC | .norm .. | .unfold | .homo | .homoPred =>
+    | .cases _ | .intro | .inj | .ext | .symbol _ | .funCC | .norm .. | .unfold | .homo .. | .homoPred =>
       throwError "invalid modifier"
 
 def logAnchor (c : SplitInfo) : TermElabM Unit := do
@@ -454,7 +458,7 @@ public def renameInaccessibles (mvarId : MVarId) (hs : TSyntaxArray ``binderIden
 Searches `goals` for one whose case tag matches `tag`, using the same heuristic as the
 standard `case` tactic: prefer an exact match, then a suffix match, then a prefix match.
 -/
-private def findGrindTag? (goals : List Goal) (tag : Name) : GrindTacticM (Option Goal) := do
+def findGrindTag? (goals : List Goal) (tag : Name) : GrindTacticM (Option Goal) := do
   let byName (p : Name → Name → Bool) : GrindTacticM (Option Goal) :=
     goals.findM? fun g => return p tag (← g.mvarId.getDecl).userName.eraseMacroScopes
   if let some g ← byName (· == ·) then return some g
@@ -465,7 +469,7 @@ private def findGrindTag? (goals : List Goal) (tag : Name) : GrindTacticM (Optio
 Returns the goal selected by the case tag `tag` together with the remaining goals.
 If `tag` is a hole (`_`), the main goal is selected.
 -/
-private def getCaseGoal (tag : TSyntax ``binderIdent) : GrindTacticM (Goal × List Goal) := do
+def getCaseGoal (tag : TSyntax ``binderIdent) : GrindTacticM (Goal × List Goal) := do
   let gs ← getUnsolvedGoals
   if let `(binderIdent| $tagId:ident) := tag then
     let tagId := tagId.getId.eraseMacroScopes
@@ -501,9 +505,11 @@ where
   let `(grind| tactic%$tacticTk =>%$arr $seq:tacticSeq) := stx | throwUnsupportedSyntax
   let goal ← getMainGoal
   let recover := (← read).recover
-  discard <| Tactic.run goal.mvarId <| withCaseRef arr seq <| Tactic.closeUsingOrAdmit
-    <| Tactic.withTacticInfoContext (mkNullNode #[tacticTk, arr])
-    <| Tactic.withRecover recover <| evalTactic seq
+  -- `withRecover` must enclose `closeUsingOrAdmit`, which admits the goal on failure only when
+  -- recovery is enabled; `Tactic.run` alone starts with recovery enabled.
+  discard <| Tactic.run goal.mvarId <| Tactic.withRecover recover <| withCaseRef arr seq
+    <| Tactic.closeUsingOrAdmit <| Tactic.withTacticInfoContext (mkNullNode #[tacticTk, arr])
+    <| evalTactic seq
   replaceMainGoal []
 
 @[builtin_grind_tactic «first»] partial def evalFirst : GrindTactic := fun stx => do

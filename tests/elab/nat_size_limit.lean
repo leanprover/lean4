@@ -14,11 +14,11 @@ def kwhnf (a : Name) : CoreM Unit := do
   let r ← ofExceptKernelException (Kernel.whnf env {} (mkConst a))
   IO.println (toString r)
 
--- Operands of at most two limbs (<= 16 bytes) are accepted; their three-limb
--- product exceeds the limit and is rejected.
+-- Operands of at most 16 bytes are accepted; their 20-byte product exceeds the limit and is
+-- rejected.
 def a : Nat := 18446744073709551616            -- 2^64
-def mulOk  : Nat := 4294967296 * 4294967296     -- 2^64, still two limbs
-def mulBig : Nat := a * a                        -- 2^128, three limbs
+def mulOk  : Nat := 4294967296 * 4294967296     -- 2^64, 12 bytes
+def mulBig : Nat := a * a                        -- 2^128, 20 bytes
 
 /-- info: 18446744073709551616 -/
 #guard_msgs in

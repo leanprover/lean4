@@ -10,7 +10,7 @@ public import Lean.Meta.Basic
 import Lean.Meta.MatchUtil
 
 /-!
-Utility functions around `Nat.hasNotBit`, used by sparse cases.
+Utility functions around `Lean.HasNotBit`, used by sparse cases.
 -/
 
 open Lean Meta
@@ -21,7 +21,7 @@ public def mkHasNotBit (e : Expr) (ns : Array Nat) : Expr := Id.run do
   let mut mask := 0
   for n in ns do
     mask := mask ||| (1 <<< n)
-  return mkApp2 (mkConst `Nat.hasNotBit) (mkRawNatLit mask) e
+  return mkApp2 (mkConst ``Lean.HasNotBit) (mkRawNatLit mask) e
 
 public def mkHasNotBitProof (e : Expr) (ns : Array Nat) : MetaM Expr := do
   /-
@@ -38,21 +38,21 @@ public def mkHasNotBitProof (e : Expr) (ns : Array Nat) : MetaM Expr := do
 
 public def isHasNotBit? (e : Expr) : Option Expr :=
   match_expr e with
-  | Nat.hasNotBit _mask e' => some e'
+  | Lean.HasNotBit _mask e' => some e'
   | _                      => none
 
 /--
-Is `e` a `hasNotBit` type that can be refuted?
+Is `e` a `HasNotBit` type that can be refuted?
 Then return an expression that's the negation of it.
 (This is used by `contradiction`)
 -/
 public def refutableHasNotBit? (e : Expr) : MetaM (Option Expr) := do
   match_expr e with
-  | Nat.hasNotBit mask bit =>
+  | Lean.HasNotBit mask bit =>
     let bit' ← whnf bit -- reduce ctorIdxApp, to get closed terms
     if bit'.hasFVar then return none
     -- Reduce to get equalities
-    let some (_, lhs, rhs) ← matchNe? (mkApp2 (mkConst `Nat.hasNotBit) mask bit') | unreachable!
+    let some (_, lhs, rhs) ← matchNe? (mkApp2 (mkConst ``Lean.HasNotBit) mask bit') | unreachable!
     if (← isDefEq lhs rhs) then
       return some <| mkApp3 (mkConst ``Nat.eq_of_beq_eq_true) lhs rhs reflBoolTrue
     else

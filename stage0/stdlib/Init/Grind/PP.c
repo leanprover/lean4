@@ -153,6 +153,7 @@ v___x_43_ = ((lean_object*)(l_Lean_Grind_nodeDefUnexpander___redArg___closed__7)
 v___x_44_ = l_Lean_TSyntax_getNat(v_id_38_);
 lean_dec(v_id_38_);
 v___x_45_ = l_Nat_reprFast(v___x_44_);
+lean_dec(v___x_44_);
 v___x_46_ = lean_string_append(v___x_43_, v___x_45_);
 lean_dec_ref(v___x_45_);
 v___x_47_ = lean_box(0);

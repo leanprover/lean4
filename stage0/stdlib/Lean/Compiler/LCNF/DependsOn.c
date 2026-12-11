@@ -161,66 +161,22 @@ else
 {
 switch(lean_obj_tag(v_e_32_))
 {
-case 7:
+case 1:
 {
-lean_object* v_binderType_39_; lean_object* v_body_40_; 
-v_binderType_39_ = lean_ctor_get(v_e_32_, 1);
-v_body_40_ = lean_ctor_get(v_e_32_, 2);
-v_d_35_ = v_binderType_39_;
-v_b_36_ = v_body_40_;
-goto v___jp_34_;
-}
-case 6:
-{
-lean_object* v_binderType_41_; lean_object* v_body_42_; 
-v_binderType_41_ = lean_ctor_get(v_e_32_, 1);
-v_body_42_ = lean_ctor_get(v_e_32_, 2);
-v_d_35_ = v_binderType_41_;
-v_b_36_ = v_body_42_;
-goto v___jp_34_;
-}
-case 10:
-{
-lean_object* v_expr_43_; 
-v_expr_43_ = lean_ctor_get(v_e_32_, 1);
-v_e_32_ = v_expr_43_;
-goto _start;
-}
-case 8:
-{
-lean_object* v_type_45_; lean_object* v_value_46_; lean_object* v_body_47_; uint8_t v___x_48_; 
-v_type_45_ = lean_ctor_get(v_e_32_, 1);
-v_value_46_ = lean_ctor_get(v_e_32_, 2);
-v_body_47_ = lean_ctor_get(v_e_32_, 3);
-v___x_48_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_typeDepOn_spec__0(v_a_31_, v_type_45_);
-if (v___x_48_ == 0)
-{
-uint8_t v___x_49_; 
-v___x_49_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_typeDepOn_spec__0(v_a_31_, v_value_46_);
-if (v___x_49_ == 0)
-{
-v_e_32_ = v_body_47_;
-goto _start;
-}
-else
-{
-return v___x_33_;
-}
-}
-else
-{
-return v___x_33_;
-}
+lean_object* v_fvarId_39_; uint8_t v___x_40_; 
+v_fvarId_39_ = lean_ctor_get(v_e_32_, 0);
+v___x_40_ = l_Std_DTreeMap_Internal_Impl_contains___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_fvarDepOn_spec__0___redArg(v_fvarId_39_, v_a_31_);
+return v___x_40_;
 }
 case 5:
 {
-lean_object* v_fn_51_; lean_object* v_arg_52_; uint8_t v___x_53_; 
-v_fn_51_ = lean_ctor_get(v_e_32_, 0);
-v_arg_52_ = lean_ctor_get(v_e_32_, 1);
-v___x_53_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_typeDepOn_spec__0(v_a_31_, v_fn_51_);
-if (v___x_53_ == 0)
+lean_object* v_fn_41_; lean_object* v_arg_42_; uint8_t v___x_43_; 
+v_fn_41_ = lean_ctor_get(v_e_32_, 0);
+v_arg_42_ = lean_ctor_get(v_e_32_, 1);
+v___x_43_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_typeDepOn_spec__0(v_a_31_, v_fn_41_);
+if (v___x_43_ == 0)
 {
-v_e_32_ = v_arg_52_;
+v_e_32_ = v_arg_42_;
 goto _start;
 }
 else
@@ -228,19 +184,63 @@ else
 return v___x_33_;
 }
 }
-case 11:
+case 6:
 {
-lean_object* v_struct_55_; 
-v_struct_55_ = lean_ctor_get(v_e_32_, 2);
-v_e_32_ = v_struct_55_;
+lean_object* v_binderType_45_; lean_object* v_body_46_; 
+v_binderType_45_ = lean_ctor_get(v_e_32_, 1);
+v_body_46_ = lean_ctor_get(v_e_32_, 2);
+v_d_35_ = v_binderType_45_;
+v_b_36_ = v_body_46_;
+goto v___jp_34_;
+}
+case 7:
+{
+lean_object* v_binderType_47_; lean_object* v_body_48_; 
+v_binderType_47_ = lean_ctor_get(v_e_32_, 1);
+v_body_48_ = lean_ctor_get(v_e_32_, 2);
+v_d_35_ = v_binderType_47_;
+v_b_36_ = v_body_48_;
+goto v___jp_34_;
+}
+case 8:
+{
+lean_object* v_type_49_; lean_object* v_value_50_; lean_object* v_body_51_; uint8_t v___x_52_; 
+v_type_49_ = lean_ctor_get(v_e_32_, 1);
+v_value_50_ = lean_ctor_get(v_e_32_, 2);
+v_body_51_ = lean_ctor_get(v_e_32_, 3);
+v___x_52_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_typeDepOn_spec__0(v_a_31_, v_type_49_);
+if (v___x_52_ == 0)
+{
+uint8_t v___x_53_; 
+v___x_53_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_typeDepOn_spec__0(v_a_31_, v_value_50_);
+if (v___x_53_ == 0)
+{
+v_e_32_ = v_body_51_;
 goto _start;
 }
-case 1:
+else
 {
-lean_object* v_fvarId_57_; uint8_t v___x_58_; 
-v_fvarId_57_ = lean_ctor_get(v_e_32_, 0);
-v___x_58_ = l_Std_DTreeMap_Internal_Impl_contains___at___00__private_Lean_Compiler_LCNF_DependsOn_0__Lean_Compiler_LCNF_fvarDepOn_spec__0___redArg(v_fvarId_57_, v_a_31_);
-return v___x_58_;
+return v___x_33_;
+}
+}
+else
+{
+return v___x_33_;
+}
+}
+case 10:
+{
+lean_object* v_expr_55_; 
+v_expr_55_ = lean_ctor_get(v_e_32_, 1);
+v_e_32_ = v_expr_55_;
+goto _start;
+}
+case 11:
+{
+lean_object* v_struct_57_; 
+v_struct_57_ = lean_ctor_get(v_e_32_, 2);
+v_e_32_ = v_struct_57_;
+goto _start;
 }
 default: 
 {

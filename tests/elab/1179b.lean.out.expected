@@ -7,8 +7,9 @@ fun {l₂} motive t₂ h_1 h_2 =>
       Eq.ndrec (motive := fun {l} => (t : Foo l) → t₂ ≍ t.cons → motive t₂) (fun t h => Eq.symm (eq_of_heq h) ▸ h_1 t) h
         t)
     (fun h h_3 =>
-      Eq.ndrec (motive := fun a => (t₂_1 : Foo a) → Nat.hasNotBit 2 t₂_1.ctorIdx → t₂ ≍ t₂_1 → motive t₂)
+      Eq.ndrec (motive := fun a => (t₂_1 : Foo a) → Lean.HasNotBit 2 t₂_1.ctorIdx → t₂ ≍ t₂_1 → motive t₂)
         (fun t₂_1 h h_4 =>
-          Eq.ndrec (motive := fun t₂_2 => Nat.hasNotBit 2 t₂_2.ctorIdx → motive t₂) (fun h => h_2 t₂) (eq_of_heq h_4) h)
+          Eq.ndrec (motive := fun t₂_2 => Lean.HasNotBit 2 t₂_2.ctorIdx → motive t₂) (fun h => h_2 t₂) (eq_of_heq h_4)
+            h)
         h_3 t₂ h)
     (Eq.refl l₂) (HEq.refl t₂)

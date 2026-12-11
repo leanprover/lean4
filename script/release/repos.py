@@ -56,9 +56,6 @@ def _register(repo: ReleaseRepo) -> None:
 LEAN4 = ReleaseRepo(github=("leanprover", "lean4"))
 # Don't register this repo!
 
-LEAN4_NIGHTLY = ReleaseRepo(github=("leanprover", "lean4-nightly"))
-# Don't register this repo!
-
 
 # After the doc-gen4 bump PR has been merged, a workflow in this repo needs to
 # be manually triggered.
@@ -67,15 +64,17 @@ LEAN4_API_DOCS = ReleaseRepo(github=("leanprover", "lean4-api-docs"))
 
 
 # Some rc1 bump PRs are created with changes from this repo.
+#
+# After all repos have been updated for a `v4.X.0-rc1` release, subrepos in its
+# `repos.toml` whose `target_rev` is `bump/v4.X.0` should be updated to point to
+# `bump/v4.X+1.0` instead.
 DOWNSTREAM_LEAN4 = ReleaseRepo(github=("leanprover", "downstream-lean4"))
 # Don't register this repo!
 
 
 # To create a new release, open a PR into `main`. In it, bump the toolchain.
 #
-# For `v4.X.0-rc1` releases, use the existing `bump/v4.X.0` branch. To get the
-# latest nightly fixes, you may need to merge the latest
-# `bump/nightly-YYYY-MM-DD` PRs, or merge `nightly-testing` directly. After
+# For `v4.X.0-rc1` releases, use the existing `bump/v4.X.0` branch. After
 # merging the PR, create a new `bump/v4.X+1.0` branch off of `main`.
 #
 # For other releases, create a new branch off of `main` and use it for the PR.
@@ -189,10 +188,8 @@ _register(LEAN_SEARCH_CLIENT)
 # To create a new release, open a PR into `master`. In it, bump the toolchain
 # and all dependencies.
 #
-# For `v4.X.0-rc1` releases, use the existing `bump/v4.X.0` branch from the
-# nightly repo. To get the latest nightly fixes, you may need to merge the
-# latest `bump/nightly-YYYY-MM-DD` PRs, or merge `nightly-testing` directly.
-# After merging the PR, create a new `bump/v4.X+1.0` branch off of `master`.
+# For `v4.X.0-rc1` releases, use the existing `bump/v4.X.0` branch. After
+# merging the PR, create a new `bump/v4.X+1.0` branch off of `master`.
 #
 # For other releases, create a new branch off of `master` and use it for the PR.
 #
@@ -200,7 +197,6 @@ _register(LEAN_SEARCH_CLIENT)
 # Then, update the `stable` branch to point to the same commit.
 MATHLIB4 = ReleaseRepo(
     github=("leanprover-community", "mathlib4"),
-    nightly=ReleaseRepo(github=("leanprover-community", "mathlib4-nightly-testing")),
     rc1_pr_base="bump",
     release_tag="lean",
     stable_branch="stable",
@@ -274,7 +270,7 @@ _register(ILLUMINATE)
 # Once the release PR is merged, tag the resulting commit with the lean version.
 VERSO = ReleaseRepo(
     github=("leanprover", "verso"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="bump",
     release_tag="lean",
     strong_deps=[PLAUSIBLE, ILLUMINATE],
     ignored_deps=[MATHLIB4],  # For benchmarks
@@ -347,13 +343,14 @@ _register(REFERENCE_MANUAL)
 
 
 # To create a new release, open a PR into `main`. In it, bump the toolchain and
-# all dependencies. Also bump the toolchain and dependencies in `examples/hero`.
+# all dependencies. Also bump the toolchain and dependencies in `examples/hero`,
+# including the mathlib rev.
 # Finally, run `scripts/update.sh`. For `v4.X.0-rc1` releases, you may need to
 # merge `nightly-testing` into the PR.
 LEAN_FRO_ORG = ReleaseRepo(
     github=("leanprover", "lean-fro.org"),
     rc1_pr_base="default",
-    strong_deps=[VERSO, VERSO_WEB_COMPONENTS],
+    strong_deps=[VERSO, VERSO_WEB_COMPONENTS, MATHLIB4],
 )
 _register(LEAN_FRO_ORG)
 
@@ -417,31 +414,6 @@ _register(DOC_GEN4)
 BATTERIES.ignored_deps.append(DOC_GEN4)
 
 
-# To create a new release, open a PR into `master`. In it, bump the toolchain
-# and all dependencies.
-#
-# Once the release PR is merged, tag the resulting commit with the lean version.
-LEAN4EXPORT = ReleaseRepo(
-    github=("leanprover", "lean4export"),
-    rc1_pr_base="downstream",
-    release_tag="lean",
-)
-_register(LEAN4EXPORT)
-
-
-# To create a new release, open a PR into `master`. In it, bump the toolchain
-# and all dependencies.
-#
-# Once the release PR is merged, tag the resulting commit with the lean version.
-COMPARATOR = ReleaseRepo(
-    github=("leanprover", "comparator"),
-    rc1_pr_base="downstream",
-    release_tag="lean",
-    strong_deps=[LEAN4EXPORT],
-)
-_register(COMPARATOR)
-
-
 ###################
 ## Visualization ##
 ###################
@@ -495,6 +467,9 @@ def print_graphviz_dot(
         if repo.completed:
             attrs["style"] = "filled"
             attrs["color"] = "palegreen"
+        elif repo.completed is False:
+            attrs["style"] = "filled"
+            attrs["color"] = "lightgoldenrod1"
         print(f'  "{repo.gh_full_name}"{graphviz_attrs(**attrs)};')
 
         for dep in repo.strong_deps:

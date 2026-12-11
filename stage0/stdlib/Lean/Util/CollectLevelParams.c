@@ -1065,93 +1065,93 @@ _start:
 lean_object* v_d_356_; lean_object* v_b_357_; lean_object* v___y_358_; 
 switch(lean_obj_tag(v_x_353_))
 {
-case 11:
+case 3:
 {
-lean_object* v_struct_361_; lean_object* v___x_362_; 
-v_struct_361_ = lean_ctor_get(v_x_353_, 2);
-lean_inc_ref(v_struct_361_);
-lean_dec_ref_known(v_x_353_, 3);
-v___x_362_ = l_Lean_CollectLevelParams_visitExpr(v_struct_361_, v_a_354_);
+lean_object* v_u_361_; lean_object* v___x_362_; 
+v_u_361_ = lean_ctor_get(v_x_353_, 0);
+lean_inc(v_u_361_);
+lean_dec_ref_known(v_x_353_, 1);
+v___x_362_ = l_Lean_CollectLevelParams_visitLevel(v_u_361_, v_a_354_);
 return v___x_362_;
 }
-case 7:
+case 4:
 {
-lean_object* v_binderType_363_; lean_object* v_body_364_; 
-v_binderType_363_ = lean_ctor_get(v_x_353_, 1);
-lean_inc_ref(v_binderType_363_);
-v_body_364_ = lean_ctor_get(v_x_353_, 2);
-lean_inc_ref(v_body_364_);
-lean_dec_ref_known(v_x_353_, 3);
-v_d_356_ = v_binderType_363_;
-v_b_357_ = v_body_364_;
-v___y_358_ = v_a_354_;
-goto v___jp_355_;
+lean_object* v_us_363_; lean_object* v___x_364_; 
+v_us_363_ = lean_ctor_get(v_x_353_, 1);
+lean_inc(v_us_363_);
+lean_dec_ref_known(v_x_353_, 2);
+v___x_364_ = l_List_foldl___at___00Lean_CollectLevelParams_visitLevels_spec__0(v_a_354_, v_us_363_);
+return v___x_364_;
+}
+case 5:
+{
+lean_object* v_fn_365_; lean_object* v_arg_366_; lean_object* v___x_367_; lean_object* v___x_368_; 
+v_fn_365_ = lean_ctor_get(v_x_353_, 0);
+lean_inc_ref(v_fn_365_);
+v_arg_366_ = lean_ctor_get(v_x_353_, 1);
+lean_inc_ref(v_arg_366_);
+lean_dec_ref_known(v_x_353_, 2);
+v___x_367_ = l_Lean_CollectLevelParams_visitExpr(v_fn_365_, v_a_354_);
+v___x_368_ = l_Lean_CollectLevelParams_visitExpr(v_arg_366_, v___x_367_);
+return v___x_368_;
 }
 case 6:
 {
-lean_object* v_binderType_365_; lean_object* v_body_366_; 
-v_binderType_365_ = lean_ctor_get(v_x_353_, 1);
-lean_inc_ref(v_binderType_365_);
-v_body_366_ = lean_ctor_get(v_x_353_, 2);
-lean_inc_ref(v_body_366_);
+lean_object* v_binderType_369_; lean_object* v_body_370_; 
+v_binderType_369_ = lean_ctor_get(v_x_353_, 1);
+lean_inc_ref(v_binderType_369_);
+v_body_370_ = lean_ctor_get(v_x_353_, 2);
+lean_inc_ref(v_body_370_);
 lean_dec_ref_known(v_x_353_, 3);
-v_d_356_ = v_binderType_365_;
-v_b_357_ = v_body_366_;
+v_d_356_ = v_binderType_369_;
+v_b_357_ = v_body_370_;
+v___y_358_ = v_a_354_;
+goto v___jp_355_;
+}
+case 7:
+{
+lean_object* v_binderType_371_; lean_object* v_body_372_; 
+v_binderType_371_ = lean_ctor_get(v_x_353_, 1);
+lean_inc_ref(v_binderType_371_);
+v_body_372_ = lean_ctor_get(v_x_353_, 2);
+lean_inc_ref(v_body_372_);
+lean_dec_ref_known(v_x_353_, 3);
+v_d_356_ = v_binderType_371_;
+v_b_357_ = v_body_372_;
 v___y_358_ = v_a_354_;
 goto v___jp_355_;
 }
 case 8:
 {
-lean_object* v_type_367_; lean_object* v_value_368_; lean_object* v_body_369_; lean_object* v___x_370_; lean_object* v___x_371_; lean_object* v___x_372_; 
-v_type_367_ = lean_ctor_get(v_x_353_, 1);
-lean_inc_ref(v_type_367_);
-v_value_368_ = lean_ctor_get(v_x_353_, 2);
-lean_inc_ref(v_value_368_);
-v_body_369_ = lean_ctor_get(v_x_353_, 3);
-lean_inc_ref(v_body_369_);
+lean_object* v_type_373_; lean_object* v_value_374_; lean_object* v_body_375_; lean_object* v___x_376_; lean_object* v___x_377_; lean_object* v___x_378_; 
+v_type_373_ = lean_ctor_get(v_x_353_, 1);
+lean_inc_ref(v_type_373_);
+v_value_374_ = lean_ctor_get(v_x_353_, 2);
+lean_inc_ref(v_value_374_);
+v_body_375_ = lean_ctor_get(v_x_353_, 3);
+lean_inc_ref(v_body_375_);
 lean_dec_ref_known(v_x_353_, 4);
-v___x_370_ = l_Lean_CollectLevelParams_visitExpr(v_type_367_, v_a_354_);
-v___x_371_ = l_Lean_CollectLevelParams_visitExpr(v_value_368_, v___x_370_);
-v___x_372_ = l_Lean_CollectLevelParams_visitExpr(v_body_369_, v___x_371_);
-return v___x_372_;
-}
-case 5:
-{
-lean_object* v_fn_373_; lean_object* v_arg_374_; lean_object* v___x_375_; lean_object* v___x_376_; 
-v_fn_373_ = lean_ctor_get(v_x_353_, 0);
-lean_inc_ref(v_fn_373_);
-v_arg_374_ = lean_ctor_get(v_x_353_, 1);
-lean_inc_ref(v_arg_374_);
-lean_dec_ref_known(v_x_353_, 2);
-v___x_375_ = l_Lean_CollectLevelParams_visitExpr(v_fn_373_, v_a_354_);
-v___x_376_ = l_Lean_CollectLevelParams_visitExpr(v_arg_374_, v___x_375_);
-return v___x_376_;
+v___x_376_ = l_Lean_CollectLevelParams_visitExpr(v_type_373_, v_a_354_);
+v___x_377_ = l_Lean_CollectLevelParams_visitExpr(v_value_374_, v___x_376_);
+v___x_378_ = l_Lean_CollectLevelParams_visitExpr(v_body_375_, v___x_377_);
+return v___x_378_;
 }
 case 10:
 {
-lean_object* v_expr_377_; lean_object* v___x_378_; 
-v_expr_377_ = lean_ctor_get(v_x_353_, 1);
-lean_inc_ref(v_expr_377_);
+lean_object* v_expr_379_; lean_object* v___x_380_; 
+v_expr_379_ = lean_ctor_get(v_x_353_, 1);
+lean_inc_ref(v_expr_379_);
 lean_dec_ref_known(v_x_353_, 2);
-v___x_378_ = l_Lean_CollectLevelParams_visitExpr(v_expr_377_, v_a_354_);
-return v___x_378_;
-}
-case 4:
-{
-lean_object* v_us_379_; lean_object* v___x_380_; 
-v_us_379_ = lean_ctor_get(v_x_353_, 1);
-lean_inc(v_us_379_);
-lean_dec_ref_known(v_x_353_, 2);
-v___x_380_ = l_List_foldl___at___00Lean_CollectLevelParams_visitLevels_spec__0(v_a_354_, v_us_379_);
+v___x_380_ = l_Lean_CollectLevelParams_visitExpr(v_expr_379_, v_a_354_);
 return v___x_380_;
 }
-case 3:
+case 11:
 {
-lean_object* v_u_381_; lean_object* v___x_382_; 
-v_u_381_ = lean_ctor_get(v_x_353_, 0);
-lean_inc(v_u_381_);
-lean_dec_ref_known(v_x_353_, 1);
-v___x_382_ = l_Lean_CollectLevelParams_visitLevel(v_u_381_, v_a_354_);
+lean_object* v_struct_381_; lean_object* v___x_382_; 
+v_struct_381_ = lean_ctor_get(v_x_353_, 2);
+lean_inc_ref(v_struct_381_);
+lean_dec_ref_known(v_x_353_, 3);
+v___x_382_ = l_Lean_CollectLevelParams_visitExpr(v_struct_381_, v_a_354_);
 return v___x_382_;
 }
 default: 

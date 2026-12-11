@@ -94,6 +94,9 @@ private def elimMutualRecursion (preDefs : Array PreDefinition) (fixedParamPerms
       FArgs.mapIdxM fun idx fArg => do
         let fName := preDefs[idx]!.declName ++ `_f
         let fValue ← eraseRecAppSyntaxExpr (← mkLambdaFVars xs fArg)
+        -- With `Elab.async`, the kernel error would be reported too late to fall back to
+        -- well-founded recursion.
+        ensureNoRecFn (preDefs.map (·.declName)) fValue
         let fType ← Meta.letToHave (← inferType fValue)
         let fHeight := getMaxHeight (← getEnv) fValue
         addDecl (.defnDecl {
@@ -129,10 +132,10 @@ private def elimMutualRecursion (preDefs : Array PreDefinition) (fixedParamPerms
 private def inferRecArgPos (preDefs : Array PreDefinition) (termMeasure?s : Array (Option TerminationMeasure)) :
     MetaM (Array Nat × Array PreDefinition × FixedParamPerms) := do
   let fnNames := preDefs.map (·.declName)
-  let numSectionVars := preDefs[0]!.numSectionVars
+  let fns := preDefs.map fun preDef => (preDef.declName, preDef.numSectionVars)
   let preDefs ← withRecFunsAsAxioms preDefs do
     preDefs.mapM fun preDef =>
-      return { preDef with value := (← preprocess preDef.value fnNames numSectionVars) }
+      return { preDef with value := (← preprocess preDef.value fns) }
   let fixedParamPerms ← withRecFunsAsAxioms preDefs do
     getFixedParamPerms preDefs
 
@@ -207,7 +210,7 @@ def structuralRecursion
         See issue #2327
         -/
         registerEqnsInfo preDef (preDefs.map (·.declName)) recArgPos fixedParamPerms
-    addSmartUnfoldingDef docCtx preDef recArgPos
+    addSmartUnfoldingDef docCtx preDef ((preDefs.map (·.declName)).zip recArgPoss)
   for preDef in preDefs do
     saveEqnAffectingOptions preDef.declName
   for preDef in preDefs do

@@ -43,8 +43,9 @@ Preprocesses the expressions to improve the effectiveness of `elimRecursion`.
   (typically abstracted) proofs.
 
 -/
-def preprocess (e : Expr) (recFnNames : Array Name) (numFixedParams : Nat) : CoreM Expr := do
-  let e ← unfoldIfArgIsAppOf recFnNames numFixedParams e
+def preprocess (e : Expr) (recFns : Array (Name × Nat)) : CoreM Expr := do
+  let recFnNames := recFns.map (·.1)
+  let e ← unfoldIfArgIsAppOf recFns e
   Core.transform e
     (pre := fun e =>
       if shouldBetaReduce e recFnNames then

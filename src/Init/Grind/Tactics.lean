@@ -176,6 +176,8 @@ This *model-based* search is **complete for LIA**.
 * `grind -lia` disable the solver (useful for debugging)
 * `grind +qlia` accept rational models (shrinks the search space but is incomplete for ℤ)
 * `grind (liaSteps := n)` cap the number of steps performed by the model search (the solver becomes incomplete when the threshold is reached)
+* `grind (liaReorders := n)` cap the number of times the model search reorders its variables to avoid a large Cooper case split (`0` disables)
+* `grind (liaReorderCases := n)` request such a reordering only for Cooper splits with more than `n` cases
 
 #### Examples:
 
@@ -260,8 +262,8 @@ example [Field α] [NoNatZeroDivisors α] (a : α) :
 
 ### Other options
 
-- `grind (splits := <num>)` caps the *depth* of the search tree.  Once a branch performs `num` splits
-  `grind` stops splitting further in that branch.
+- `grind (branches := <num>)` caps the *size* of the search tree. A case-split with `n` cases creates
+  `n - 1` new branches. Once `num` branches have been created, `grind` stops splitting.
 - `grind -splitIte` disables case splitting on if-then-else expressions.
 - `grind -splitMatch` disables case splitting on `match` expressions.
 - `grind +splitImp` instructs `grind` to split on any hypothesis `A → B` whose antecedent `A` is **propositional**.
@@ -313,6 +315,20 @@ syntax (name := sym)
   "sym" optConfig (&" only")?
   (" [" withoutPosition(grindParam,*) "]")?
   " => " grindSeq : tactic
+
+/--
+`grind_norm` applies the `grind` normalizer to the goal target and replaces the goal with the
+result.
+
+**This tactic exists for debugging purposes only and will be deleted.** It is a temporary aid
+for the migration of the `grind` normalizer from `simp` to `Sym.simp`: it isolates the
+normalization step so that the two implementations can be compared. Do not use it in
+libraries or proofs.
+- `grind_norm` uses the legacy `simp`-based normalizer.
+- `grind_norm sym` uses the `Sym.simp`-based normalizer.
+- `grind_norm check` runs both and fails if the results differ.
+-/
+syntax (name := grindNorm) "grind_norm" optConfig (colGt (&" sym" <|> &" check"))? : tactic
 
 /--
 `cutsat` solves linear integer arithmetic goals.

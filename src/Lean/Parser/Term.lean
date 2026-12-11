@@ -255,6 +255,9 @@ def optSemicolon (p : Parser) : Parser :=
   checkPrec maxPrec >> strLit
 @[builtin_term_parser] def char : Parser :=
   checkPrec maxPrec >> charLit
+/-- A byte string literal `b"..."` of type `ByteArray`. -/
+@[builtin_term_parser] def byteStr : Parser :=
+  checkPrec maxPrec >> byteStrLit
 /-- A type universe. `Type ≡ Type 0`, `Type u ≡ Sort (u + 1)`. -/
 @[builtin_term_parser] def type := leading_parser
   "Type" >> optional (checkWsBefore "" >> checkPrec leadPrec >> checkColGt >> levelParser maxPrec)
@@ -1132,10 +1135,6 @@ interpolated string literal) to stderr. It should only be used for debugging.
 -/
 @[builtin_term_parser] def dbgTrace := leading_parser:leadPrec
   withPosition ("dbg_trace" >> (interpolatedStr termParser <|> termParser)) >>
-  optSemicolon termParser
-/-- Term-level form of the interactive debugger. See the `doIdbg` do element for full documentation. -/
-@[builtin_term_parser] def «idbg» := leading_parser:leadPrec
-  withPosition ("idbg " >> checkColGt >> termParser) >>
   optSemicolon termParser
 /-- `assert! cond` panics if `cond` evaluates to `false`. -/
 @[builtin_term_parser] def assert := leading_parser:leadPrec

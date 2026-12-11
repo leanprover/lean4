@@ -7,17 +7,11 @@ if(NOT DEFINED STAGE)
 endif()
 include(ExternalProject)
 project(LEAN CXX C)
-set(LEAN_VERSION_MAJOR 4 CACHE STRING "")
-set(LEAN_VERSION_MINOR 36 CACHE STRING "")
-set(LEAN_VERSION_PATCH 0 CACHE STRING "")
+set(LEAN_VERSION_MAJOR 4)
+set(LEAN_VERSION_MINOR 38)
+set(LEAN_VERSION_PATCH 0)
 set(LEAN_VERSION_IS_RELEASE 0 CACHE STRING "") # This number is 1 in the release revision, and 0 otherwise.
 set(LEAN_SPECIAL_VERSION_DESC "" CACHE STRING "Additional version description like 'nightly-2018-03-11'")
-# project(LEAN) above implicitly creates empty LEAN_VERSION_{MAJOR,MINOR,PATCH}
-# normal variables (CMake sets <PROJECT>_VERSION_* for the project name). These
-# shadow the cache values. Remove them so ${VAR} falls through to the cache.
-unset(LEAN_VERSION_MAJOR)
-unset(LEAN_VERSION_MINOR)
-unset(LEAN_VERSION_PATCH)
 set(LEAN_VERSION_STRING "${LEAN_VERSION_MAJOR}.${LEAN_VERSION_MINOR}.${LEAN_VERSION_PATCH}")
 if(LEAN_SPECIAL_VERSION_DESC)
   string(APPEND LEAN_VERSION_STRING "-${LEAN_SPECIAL_VERSION_DESC}")
@@ -106,10 +100,6 @@ option(SAVE_INFO "SAVE_INFO" ON)
 option(MMAP "MMAP" ON)
 option(RUNTIME_STATS "RUNTIME_STATS" OFF)
 option(BSYMBOLIC "Link with -Bsymbolic to reduce call overhead in shared libraries (Linux)" ON)
-option(USE_GMP "USE_GMP" ON)
-# GMP versions before 6.3.0 contain bugs that can make Lean produce unsound results.
-# When ON, build against whatever GMP is available even if it is older than 6.3.0.
-option(FORCE_GMP "Build against the available GMP even if older than the required 6.3.0" OFF)
 option(USE_MIMALLOC "use mimalloc" ON)
 set(LEAN_MI_SECURE 0 CACHE STRING "Configure mimalloc memory safety mitigations (https://github.com/microsoft/mimalloc/blob/v2.2.7/include/mimalloc/types.h#L56-L60)")
 
@@ -296,61 +286,9 @@ elseif(MULTI_THREAD)
   set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/MT ${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
 endif()
 
-if(USE_GMP MATCHES "ON")
-  set(CMAKE_CXX_FLAGS "-D LEAN_USE_GMP ${CMAKE_CXX_FLAGS}")
-  if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
-    include_directories(${GMP_INSTALL_PREFIX}/include)
-    set(GMP_LIBRARIES "${GMP_INSTALL_PREFIX}/lib/libgmp.a")
-  else()
-    # GMP. Versions before 6.3.0 contain bugs that can make Lean produce unsound
-    # results, so require 6.3.0 unless the user opts out via FORCE_GMP.
-    if(FORCE_GMP)
-      find_package(GMP REQUIRED)
-      if(NOT GMP_VERSION OR GMP_VERSION VERSION_LESS 6.3.0)
-        if(GMP_VERSION)
-          set(_gmp_forced_version "GMP ${GMP_VERSION}")
-        else()
-          set(_gmp_forced_version "a GMP whose version could not be determined")
-        endif()
-        message(WARNING
-          "FORCE_GMP is set: building against ${_gmp_forced_version}, which does not meet the "
-          "required GMP 6.3.0. Versions before 6.3.0 contain bugs that can cause Lean to produce "
-          "UNSOUND (i.e., INCORRECT) results in corner cases. Independent kernels that do not depend "
-          "on GMP will catch the unsoundness. Build only if you understand the risk.")
-      endif()
-    else()
-      find_package(GMP 6.3.0)
-      # An undetermined version is conservatively treated as too old;
-      # find_package would otherwise accept it since VERSION_VAR is empty.
-      if(NOT GMP_FOUND OR NOT GMP_VERSION)
-        if(NOT GMP_INCLUDE_DIR)
-          set(_gmp_detail "no GMP was found")
-        elseif(GMP_VERSION)
-          set(_gmp_detail "found GMP ${GMP_VERSION}")
-        elseif(NOT PKG_CONFIG_FOUND)
-          set(_gmp_detail "found a GMP, but no pkg-config to read its version with")
-        else()
-          set(_gmp_detail "found a GMP, but no `gmp.pc` reporting its version")
-        endif()
-        message(FATAL_ERROR
-          "Lean requires GMP 6.3.0 or newer (${_gmp_detail}). "
-          "GMP versions before 6.3.0 contain bugs that can cause Lean to produce UNSOUND "
-          "(i.e., INCORRECT) results in corner cases. Independent kernels that do not depend on GMP "
-          "will catch the unsoundness.\n"
-          "Choose one of:\n"
-          "  * Install GMP >= 6.3.0, then reconfigure; or\n"
-          "  * -DUSE_GMP=OFF   use Lean's built-in bignum implementation (safest; some performance cost); or\n"
-          "  * -DFORCE_GMP=ON  build against the GMP that is present anyway (NOT recommended: Lean may produce unsound results).")
-      endif()
-    endif()
-    include_directories(${GMP_INCLUDE_DIR})
-  endif()
-  if(NOT LEAN_STANDALONE)
-    string(APPEND LEAN_EXTRA_LINKER_FLAGS " ${GMP_LIBRARIES}")
-  endif()
-endif()
-
 # LibUV
+set(LIBUV_LIB "" CACHE FILEPATH "Path to a libuv library to link instead of the one found by pkg-config")
+set(LIBUV_INCLUDE_DIR "" CACHE PATH "Directory containing uv.h for LIBUV_LIB")
 if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   # Only on WebAssembly we compile LibUV ourselves
   set(LIBUV_EMSCRIPTEN_FLAGS "${EMSCRIPTEN_SETTINGS}")
@@ -393,7 +331,7 @@ index 5e8e0166..f3b29134 100644
     PREFIX libuv
     GIT_REPOSITORY https://github.com/libuv/libuv
     # Sync version with flake.nix
-    GIT_TAG v1.48.0
+    GIT_TAG v1.53.0
     CMAKE_ARGS
       -DCMAKE_BUILD_TYPE=Release -DLIBUV_BUILD_TESTS=OFF -DLIBUV_BUILD_SHARED=OFF -DCMAKE_AR=${CMAKE_AR}
       -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DCMAKE_POSITION_INDEPENDENT_CODE=ON
@@ -404,6 +342,9 @@ index 5e8e0166..f3b29134 100644
   )
   set(LIBUV_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/libuv/src/libuv/include")
   set(LIBUV_LDFLAGS "${CMAKE_BINARY_DIR}/libuv/src/libuv/libuv.a")
+elseif(LIBUV_LIB)
+  set(LIBUV_INCLUDE_DIRS "${LIBUV_INCLUDE_DIR}")
+  set(LIBUV_LDFLAGS "${LIBUV_LIB}")
 else()
   find_package(LibUV 1.0.0 REQUIRED)
 endif()
@@ -610,6 +551,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
   string(APPEND INIT_SHARED_LINKER_FLAGS " -Wl,-soname=libInit_shared.so")
   string(APPEND LEANSHARED_1_LINKER_FLAGS " -Wl,-soname=libleanshared_1.so")
   string(APPEND LEANSHARED_2_LINKER_FLAGS " -Wl,-soname=libleanshared_2.so")
+  string(APPEND LEANSHARED_3_LINKER_FLAGS " -Wl,-soname=libleanshared_3.so")
   string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,-soname=libleanshared.so")
   string(
     APPEND LAKESHARED_LINKER_FLAGS
@@ -621,6 +563,7 @@ elseif(CMAKE_SYSTEM_NAME MATCHES "Darwin")
   string(APPEND INIT_SHARED_LINKER_FLAGS " -install_name @rpath/libInit_shared.dylib")
   string(APPEND LEANSHARED_1_LINKER_FLAGS " -install_name @rpath/libleanshared_1.dylib")
   string(APPEND LEANSHARED_2_LINKER_FLAGS " -install_name @rpath/libleanshared_2.dylib")
+  string(APPEND LEANSHARED_3_LINKER_FLAGS " -install_name @rpath/libleanshared_3.dylib")
   string(APPEND LEANSHARED_LINKER_FLAGS " -install_name @rpath/libleanshared.dylib")
   string(
     APPEND LAKESHARED_LINKER_FLAGS
@@ -659,7 +602,7 @@ endif()
 # are already loaded) and probably fail unless we set up LD_LIBRARY_PATH.
 if(CMAKE_SYSTEM_NAME MATCHES "Windows")
   # import libraries created by the stdlib.make targets
-  string(APPEND LEANC_SHARED_LINKER_FLAGS " -lInit_shared -lleanshared_2 -lleanshared_1 -lleanshared")
+  string(APPEND LEANC_SHARED_LINKER_FLAGS " -lInit_shared -lleanshared_3 -lleanshared_2 -lleanshared_1 -lleanshared")
 elseif(CMAKE_SYSTEM_NAME MATCHES "Darwin")
   # The second flag is necessary to even *load* dylibs without resolved symbols, as can happen
   # if a Lake `extern_lib` depends on a symbols defined by the Lean library but is loaded even
@@ -981,6 +924,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     leanshared
     ALL
     DEPENDS Init_shared leancpp
+    COMMAND touch ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared_3${CMAKE_SHARED_LIBRARY_SUFFIX}
     COMMAND touch ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared_2${CMAKE_SHARED_LIBRARY_SUFFIX}
     COMMAND touch ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared_1${CMAKE_SHARED_LIBRARY_SUFFIX}
     COMMAND touch ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared${CMAKE_SHARED_LIBRARY_SUFFIX}
@@ -1010,7 +954,7 @@ else()
     VERBATIM
   )
 
-  string(APPEND CMAKE_DYN_EXE_LINKER_FLAGS " -lInit_shared -lleanshared_2 -lleanshared_1 -lleanshared")
+  string(APPEND CMAKE_DYN_EXE_LINKER_FLAGS " -lInit_shared -lleanshared_3 -lleanshared_2 -lleanshared_1 -lleanshared")
 
   # NOTE: `mimalloc_paranoid` in front of `leanrt` and no `leanshared` to replace default allocator
   set(
@@ -1052,8 +996,8 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     lean4lean
     PREFIX lean4lean
     EXCLUDE_FROM_ALL ON
-    GIT_REPOSITORY https://github.com/Kha/lean4lean
-    GIT_TAG lean4-bundle-4.35
+    GIT_REPOSITORY https://github.com/nomeata/lean4lean
+    GIT_TAG 70e8ae8c111bf3f5ac26f1075ef447fe16369578
     PATCH_COMMAND bash ${LEAN_SOURCE_DIR}/../script/lean4lean-minimal-init.sh
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build lean4lean
@@ -1078,8 +1022,8 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     nanoda
     PREFIX nanoda
     EXCLUDE_FROM_ALL ON
-    GIT_REPOSITORY https://github.com/ammkrn/nanoda_lib
-    GIT_TAG 4c544ed4099c8227f07d5de77ad1e69fb0740a27
+    GIT_REPOSITORY https://github.com/nomeata/nanoda_lib
+    GIT_TAG 382140ec28ad1f87248adbdcd6a1a6d66da2cb6f
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked
     BUILD_IN_SOURCE ON
@@ -1097,7 +1041,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG b46cb0e6138d975e657857526839a3c7d8a1df20
+    GIT_TAG e93680820f518c341ef632aa456bd66fe421c8fc
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON
@@ -1106,6 +1050,28 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
       ${CMAKE_BINARY_DIR}/bin
   )
 
+  # Windows distribution support is deferred pending runtime validation.
+  if(STAGE GREATER 0 AND NOT WIN32)
+    # Beam's plugin must be built with the toolchain that will load it.
+    ExternalProject_Add(
+      lean-beam
+      PREFIX lean-beam-native
+      EXCLUDE_FROM_ALL ON
+      GIT_REPOSITORY https://github.com/leanprover/lean-beam
+      GIT_TAG af3ebb9e7a45ce788762ce1739c5bd0ec165c647
+      CONFIGURE_COMMAND ""
+      BUILD_COMMAND ${CMAKE_COMMAND}
+        -DLEAN_PREFIX=${CMAKE_BINARY_DIR}
+        -P <SOURCE_DIR>/scripts/build-toolchain.cmake
+      BUILD_IN_SOURCE ON
+      BUILD_ALWAYS ON
+      INSTALL_COMMAND ${CMAKE_COMMAND}
+        -DLEAN_PREFIX=${CMAKE_BINARY_DIR}
+        -DPREFIX=${CMAKE_BINARY_DIR}
+        -P <SOURCE_DIR>/scripts/install-toolchain.cmake
+    )
+  endif()
+
   # Not in `ALL` as it's expensive; release CI builds it explicitly. Its only submodule is the
   # Aeneas verifier, which the binary does not need.
   ExternalProject_Add(
@@ -1113,7 +1079,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG cb54c9a4e5f604a678b0230f96b8358b9fd73c82
+    GIT_TAG a2c1972733ddc4cd44365a83c7c2b2995e9c4a69
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked
@@ -1150,7 +1116,7 @@ if(PREV_STAGE)
 endif()
 
 if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
-  add_custom_target(leanir ALL DEPENDS leanshared COMMAND $(MAKE) -f ${CMAKE_BINARY_DIR}/stdlib.make leanir VERBATIM)
+  add_custom_target(leanir ALL DEPENDS leanshared initialize_minimal_shim COMMAND $(MAKE) -f ${CMAKE_BINARY_DIR}/stdlib.make leanir VERBATIM)
   add_custom_target(leanexport ALL DEPENDS leanshared COMMAND $(MAKE) -f ${CMAKE_BINARY_DIR}/stdlib.make leanexport VERBATIM)
 endif()
 
@@ -1166,6 +1132,9 @@ if(STAGE GREATER 0 AND NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     COMMAND $(MAKE) -f ${CMAKE_BINARY_DIR}/stdlib.make leanc
     VERBATIM
   )
+  if(TARGET lean-beam)
+    add_dependencies(lean-beam lake leanc)
+  endif()
 endif()
 
 file(COPY ${LEAN_SOURCE_DIR}/bin/leanmake DESTINATION ${CMAKE_BINARY_DIR}/bin)
@@ -1236,7 +1205,7 @@ add_custom_target(
   lean-headers
   COMMAND
     ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/include/lean/lean.h"
-    "${CMAKE_SOURCE_DIR}/include/lean/lean_gmp.h" "${CMAKE_SOURCE_DIR}/include/lean/lean_libuv.h"
+    "${CMAKE_SOURCE_DIR}/include/lean/lean_libuv.h"
     "${CMAKE_BINARY_DIR}/include/lean"
 )
 

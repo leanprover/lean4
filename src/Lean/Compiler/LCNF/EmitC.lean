@@ -231,6 +231,17 @@ def quoteString (s : String) : String :=
     q;
   q ++ "\""
 
+/-- Quotes arbitrary bytes as a C string literal, escaping everything but alphanumerics. -/
+def quoteBytes (b : ByteArray) : String :=
+  let q := b.foldl (init := "\"") fun q c =>
+    let n := c.toNat
+    if ('0'.toNat ≤ n && n ≤ '9'.toNat) || ('a'.toNat ≤ n && n ≤ 'z'.toNat) ||
+        ('A'.toNat ≤ n && n ≤ 'Z'.toNat) || n == ' '.toNat then
+      q.push (Char.ofNat n)
+    else
+      q ++ "\\" ++ toDigit (n / 64) ++ toDigit ((n / 8) % 8) ++ toDigit (n % 8)
+  q ++ "\""
+
 def throwInvalidExportName (n : Name) : EmitM α :=
   throwError s!"invalid export name '{n}'"
 
@@ -703,10 +714,14 @@ where
       | .nat v =>
         if v < UInt32.size then
           emit "lean_unsigned_to_nat("; emit v; emit "u)"
+        else if v < UInt64.size then
+          emit "lean_uint64_to_nat("; emit v; emit "ULL)"
         else
           emit "lean_cstr_to_nat(\""; emit v; emit "\")"
       | .str v =>
         emitCApp3 "lean_mk_string_unchecked" (quoteString v) v.utf8ByteSize v.length
+      | .byteArray v =>
+        emitCApp2 "lean_mk_byte_array_unchecked" (quoteBytes v) v.size
 
   emitErased : EmitM Unit := do
     withEmitAssignment do
@@ -1004,6 +1019,12 @@ def emitDeclInit (decl : Decl .impure) (isBuiltin : Bool) : EmitM Unit := do
       emitCName decl.name; emit " = "; emitCInitName decl.name; emitLn "();"
       emitMarkPersistent decl
 
+/--
+Emits the module initializer for the given phases. Across all phases, the initializers of a module
+reference those of every direct import, so its native code cannot be loaded without theirs;
+outside of stage 0, `runInitAttrs` relies on this to skip looking up initializers of modules
+importing interpreted ones.
+-/
 def emitInitFn (phases : IRPhases) : EmitM Unit := do
   let env ← getEnv
   let impInitFns ← env.imports.filterMapM fun imp => do

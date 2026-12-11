@@ -106,12 +106,12 @@ partial def Code.toExprM (code : Code pu) : ToExprM Expr := do
     let alts ← c.alts.mapM fun
       | .alt ctorName params k _ => do
         let body ← withParams params do mkLambdaM params (← k.toExprM)
-        return mkApp (mkConst ctorName) body
-      | .default k => k.toExprM
+        return mkApp2 (mkConst ``lcCase) (mkConst ctorName) body
+      | .default k => return mkApp (mkConst ``lcCaseDefault) (← k.toExprM)
       | .ctorAlt i k _ => do
         let body ← k.toExprM
-        return mkApp (mkConst i.name) body
-    return mkAppN (mkConst `cases) (#[← c.discr.toExprM] ++ alts)
+        return mkApp2 (mkConst ``lcCase) (mkConst i.name) body
+    return mkAppN (mkConst ``lcCases) (#[← c.discr.toExprM] ++ alts)
   | .sset fvarId i offset y ty k _ =>
     let value := mkApp5 (mkConst `sset) (.fvar fvarId) (toExpr i) (toExpr offset) (.fvar y) ty
     let body ← withFVar fvarId k.toExprM

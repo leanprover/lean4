@@ -96,32 +96,31 @@ v___x_27_ = l_Lean_stringToMessageData(v___x_26_);
 return v___x_27_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0(lean_object* v_toPure_28_, lean_object* v_type_29_, lean_object* v_inst_30_, lean_object* v_inst_31_, lean_object* v_____x_32_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0(lean_object* v_type_28_, lean_object* v_inst_29_, lean_object* v_inst_30_, lean_object* v_toPure_31_, lean_object* v_____x_32_){
 _start:
 {
-if (lean_obj_tag(v_____x_32_) == 1)
+if (lean_obj_tag(v_____x_32_) == 0)
 {
-lean_object* v_val_33_; lean_object* v___x_34_; 
-lean_dec_ref(v_inst_31_);
-lean_dec_ref(v_inst_30_);
-lean_dec_ref(v_type_29_);
-v_val_33_ = lean_ctor_get(v_____x_32_, 0);
-lean_inc(v_val_33_);
-lean_dec_ref_known(v_____x_32_, 1);
-v___x_34_ = lean_apply_2(v_toPure_28_, lean_box(0), v_val_33_);
-return v___x_34_;
+lean_object* v___x_33_; lean_object* v___x_34_; lean_object* v___x_35_; lean_object* v___x_36_; 
+lean_dec(v_toPure_31_);
+v___x_33_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1, &l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1_once, _init_l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1);
+v___x_34_ = l_Lean_indentExpr(v_type_28_);
+v___x_35_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_35_, 0, v___x_33_);
+lean_ctor_set(v___x_35_, 1, v___x_34_);
+v___x_36_ = l_Lean_throwError___redArg(v_inst_29_, v_inst_30_, v___x_35_);
+return v___x_36_;
 }
 else
 {
-lean_object* v___x_35_; lean_object* v___x_36_; lean_object* v___x_37_; lean_object* v___x_38_; 
-lean_dec(v_____x_32_);
-lean_dec(v_toPure_28_);
-v___x_35_ = lean_obj_once(&l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1, &l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1_once, _init_l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0___closed__1);
-v___x_36_ = l_Lean_indentExpr(v_type_29_);
-v___x_37_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_37_, 0, v___x_35_);
-lean_ctor_set(v___x_37_, 1, v___x_36_);
-v___x_38_ = l_Lean_throwError___redArg(v_inst_30_, v_inst_31_, v___x_37_);
+lean_object* v_val_37_; lean_object* v___x_38_; 
+lean_dec_ref(v_inst_30_);
+lean_dec_ref(v_inst_29_);
+lean_dec_ref(v_type_28_);
+v_val_37_ = lean_ctor_get(v_____x_32_, 0);
+lean_inc(v_val_37_);
+lean_dec_ref_known(v_____x_32_, 1);
+v___x_38_ = lean_apply_2(v_toPure_31_, lean_box(0), v_val_37_);
 return v___x_38_;
 }
 }
@@ -141,10 +140,10 @@ lean_inc(v_toPure_46_);
 lean_inc_ref(v_type_42_);
 v___x_47_ = lean_apply_1(v_synthInstance_x3f_45_, v_type_42_);
 v___f_48_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Arith_MonadCanon_synthInstance___redArg___lam__0), 5, 4);
-lean_closure_set(v___f_48_, 0, v_toPure_46_);
-lean_closure_set(v___f_48_, 1, v_type_42_);
-lean_closure_set(v___f_48_, 2, v_inst_39_);
-lean_closure_set(v___f_48_, 3, v_inst_40_);
+lean_closure_set(v___f_48_, 0, v_type_42_);
+lean_closure_set(v___f_48_, 1, v_inst_39_);
+lean_closure_set(v___f_48_, 2, v_inst_40_);
+lean_closure_set(v___f_48_, 3, v_toPure_46_);
 v___x_49_ = lean_apply_4(v_toBind_44_, lean_box(0), lean_box(0), v___x_47_, v___f_48_);
 return v___x_49_;
 }

@@ -1877,8 +1877,8 @@ theorem wellFounded_lt {α} {rel : α → α → Prop} (h : WellFounded rel) :
     · exact hn
     · exact ih _ hy
 
-theorem SomeLtNone.wellFounded_lt {α} {r : α → α → Prop} (h : WellFounded r) :
-    WellFounded (SomeLtNone.lt r) := by
+theorem SomeLTNone.wellFounded_lt {α} {r : α → α → Prop} (h : WellFounded r) :
+    WellFounded (SomeLTNone.LT r) := by
   refine ⟨?_⟩
   intro x
   constructor
@@ -1893,5 +1893,10 @@ theorem SomeLtNone.wellFounded_lt {α} {r : α → α → Prop} (h : WellFounded
     match x'' with
     | none => contradiction
     | some x'' => exact ih x'' hlt'
+
+@[deprecated SomeLTNone.wellFounded_lt (since := "2026-12-10")]
+theorem SomeLtNone.wellFounded_lt {α} {r : α → α → Prop} (h : WellFounded r) :
+    WellFounded (SomeLTNone.LT r) :=
+  SomeLTNone.wellFounded_lt h
 
 end Option

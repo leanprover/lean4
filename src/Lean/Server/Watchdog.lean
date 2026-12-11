@@ -15,6 +15,8 @@ public import Lean.Server.Completion.CompletionUtils
 public import Init.Data.List.Sort
 public import Std.Sync.Channel
 public import Lean.Server.Logging
+import Lean.Elab.ErrorUtils
+import Init.Data.List.Impl
 
 public section
 
@@ -26,7 +28,7 @@ For general server architecture, see `README.md`. This module implements the wat
 Most LSP clients only send us file diffs, so to facilitate sending entire file contents to freshly
 restarted workers, the watchdog needs to maintain the current state of each file. It can also use
 this state to detect changes to the header and thus restart the corresponding worker, freeing its
-public imports.
+imports.
 
 TODO(WN):
 We may eventually want to keep track of approximately (since this isn't knowable exactly) where in
@@ -71,7 +73,7 @@ open IO
 
 namespace Lean.Server.Watchdog
 
-open Lean Lean.IO
+open Lean Lean.IO Internal.ErrorUtils
 open Lsp
 open JsonRpc
 open System.Uri
@@ -1600,6 +1602,7 @@ def mkLeanServerCapabilities : ServerCapabilities := {
     triggerCharacters? := some #[" "]
   }
   colorProvider? := some {}
+  documentFormattingProvider? := some {}
   experimental? := some {
     moduleHierarchyProvider? := some {}
     rpcProvider? := some {
@@ -1676,11 +1679,36 @@ In return, while the .ileans are being loaded, users will only get incomplete
 results in requests that need references.
 -/
 def startLoadingReferences (referenceData : Std.Mutex ReferenceData) : IO Unit := do
+  let checkForCompactedIlean := .some "true" == (←IO.getEnv "LEAN_EXPERIMENTAL_CHECK_FOR_MEMORY_BACKED_ILEANS")
   let task ← ServerTask.IO.asTask do
     let oleanSearchPath ← Lean.searchPathRef.get
+    let mut compactedIleanCount := 0
+    let mut compactedIleanErrors := 0
+    let mut visitedPaths : Std.HashSet System.FilePath := {}
     for path in ← oleanSearchPath.findAllWithExt "ilean" do
       try
-        let ilean ← Ilean.load path
+        -- Avoid loading an ilean twice
+        let realPath ← FS.realPath path
+        if visitedPaths.contains realPath then continue
+        visitedPaths := visitedPaths.insert realPath
+
+        let compactedIlean? : Option Ilean ← if checkForCompactedIlean then
+          try
+            let .some compactedIlean ← Ilean.loadCompacted? path | pure .none
+            compactedIleanCount := compactedIleanCount + 1
+            pure compactedIlean
+          catch _ =>
+            -- compacted ilean load errors should not be fatal, but we *should* log them
+            -- individually to help debug the global error message we give on error
+            compactedIleanErrors := compactedIleanErrors + 1
+            compactedIleanCount := compactedIleanCount + 1 -- errors mean there *was* a `.ilean.mmap` file, but something went wrong
+            pure .none
+        else
+          pure .none
+
+        let ilean ← match compactedIlean? with
+          | .none => Ilean.load path
+          | .some il => pure il
         referenceData.atomically do
           let rd ← get
           let rd ← rd.modifyReferencesM (·.addIlean path ilean)
@@ -1690,6 +1718,11 @@ def startLoadingReferences (referenceData : Std.Mutex ReferenceData) : IO Unit :
         -- ilean load errors should not be fatal, but we *should* log them
         -- when we add logging to the server
         pure ()
+
+    -- This warning message only makes sense if we're only building .ilean.mmap files for read-only toolchain and library files.
+    -- For other use cases, this will be too noisy.
+    if compactedIleanErrors > 0 then
+      (← getStderr).putStrLn s!"Attempted to load {compactedIleanCount} .{Ilean.compactedExt} {compactedIleanCount.plural "file"}, but failed to load {compactedIleanErrors} of them"
   referenceData.atomically <| modify fun rd =>
     { rd with loadingTask := task.mapCheap fun _ => () }
 

@@ -16,6 +16,7 @@ public import Lean.Meta.Tactic.Grind.MarkNestedSubsingletons
 public import Lean.Meta.Tactic.Grind.Inv
 public import Lean.Meta.Tactic.Grind.Proof
 public import Lean.Meta.Tactic.Grind.Propagate
+public import Lean.Meta.Tactic.Grind.PropagateChar
 public import Lean.Meta.Tactic.Grind.BitVec
 public import Lean.Meta.Tactic.Grind.PP
 public import Lean.Meta.Tactic.Grind.Simp
@@ -46,6 +47,7 @@ public import Lean.Meta.Tactic.Grind.Action
 public import Lean.Meta.Tactic.Grind.EMatchTheoremParam
 public import Lean.Meta.Tactic.Grind.EMatchAction
 public import Lean.Meta.Tactic.Grind.Filter
+public import Lean.Meta.Tactic.Grind.Relevance
 public import Lean.Meta.Tactic.Grind.CollectParams
 public import Lean.Meta.Tactic.Grind.Finish
 public import Lean.Meta.Tactic.Grind.RegisterCommand

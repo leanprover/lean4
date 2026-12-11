@@ -23,13 +23,25 @@ use `PUnit` in the desugaring of `do` notation, or in the pattern match compiler
 
 universe u v w
 
+/-- Marker for unused specialization arguments. -/
+unsafe axiom lcUnusedSpec : Type
+
+/-- Marker for `cases` in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCases : Type
+
+/-- Marker for a constructor alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCase : Type
+
+/-- Marker for a default alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCaseDefault : Type
+
 /-- Marker for information that has been erased by the code generator. -/
 unsafe axiom lcErased : Type
 
 /-- Marker for type dependency that has been erased by the code generator. -/
 unsafe axiom lcAny : Type
 
-/-- Internal representation of `Void` in the compiler. -/
+/-- Internal representation of `ST.Internal.Void` in the compiler. -/
 unsafe axiom lcVoid : Type
 
 set_option bootstrap.inductiveCheckResultingUniverse false in
@@ -87,7 +99,7 @@ type, and casting `a` across the equality yields `b`, and vice versa.
 You should avoid using this type if you can. Heterogeneous equality does not
 have all the same properties as `Eq`, because the assumption that the types of
 `a` and `b` are equal is often too weak to prove theorems of interest. One
-public important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
+important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
 and `f x` and `g y` are well typed it does not follow that `f x ≍ g y`.
 (This does follow if you have `f = g` instead.) However if `a` and `b` have
 the same type then `a = b` and `a ≍ b` are equivalent.
@@ -100,7 +112,7 @@ inductive HEq : {α : Sort u} → α → {β : Sort u} → β → Prop where
 The Boolean values, `true` and `false`.
 
 Logically speaking, this is equivalent to `Prop` (the type of propositions). The distinction is
-public important for programming: both propositions and their proofs are erased in the code generator,
+important for programming: both propositions and their proofs are erased in the code generator,
 while `Bool` corresponds to the Boolean type in most programming languages and carries precisely one
 bit of run-time information.
 -/
@@ -114,7 +126,7 @@ export Bool (false true)
 
 /-- Compute whether `x` is a tagged pointer or not. -/
 @[extern "lean_is_scalar"]
-unsafe axiom isScalarObj {α : Type u} (x : α) : Bool
+unsafe axiom isScalarObj {α : Type u} (x : @& α) : Bool
 
 /--
 The identity function. `id` takes an implicit argument `α : Sort u`
@@ -884,18 +896,12 @@ infer the proof of `Nonempty α`.
 noncomputable def Classical.ofNonempty {α : Sort u} [Nonempty α] : α :=
   Classical.choice inferInstance
 
-instance {α : Sort u} {β : Sort v} [Nonempty β] : Nonempty (α → β) :=
-  Nonempty.intro fun _ => Classical.ofNonempty
-
 instance Pi.instNonempty {α : Sort u} {β : α → Sort v} [(a : α) → Nonempty (β a)] :
     Nonempty ((a : α) → β a) :=
   Nonempty.intro fun _ => Classical.ofNonempty
 
 instance : Inhabited (Sort u) where
   default := PUnit
-
-instance (α : Sort u) {β : Sort v} [Inhabited β] : Inhabited (α → β) where
-  default := fun _ => default
 
 instance Pi.instInhabited {α : Sort u} {β : α → Sort v} [(a : α) → Inhabited (β a)] :
     Inhabited ((a : α) → β a) where
@@ -1077,6 +1083,14 @@ noncomputable def Bool.and (x y : Bool) : Bool :=
   | true  => y
 
 /--
+The dependent version of `a && b`.
+-/
+@[macro_inline, implicit_reducible] def Bool.dand (a : Bool) (b : Eq a true → Bool) : Bool :=
+  match a with
+  | false => false
+  | true => b rfl
+
+/--
 Boolean negation, also known as Boolean complement. `not x` can be written `!x`.
 
 This is a function that maps the value `true` to `false` and the value `false` to `true`. The
@@ -1236,8 +1250,7 @@ theorem of_decide_eq_self_eq_true [inst : DecidableEq α] (a : α) : Eq (decide 
   | isTrue  _  => rfl
   | isFalse h₁ => absurd rfl h₁
 
--- TODO: consider marking as `macro_inline` once the compiler supports it (#14859)
-@[inline] instance {p q} [dp : Decidable p] [dq : Decidable q] : Decidable (And p q) where
+@[macro_inline] instance {p q} [dp : Decidable p] [dq : Decidable q] : Decidable (And p q) where
   decide := and (decide p) (decide q)
   reflects_decide :=
     match dp, dq with
@@ -1245,8 +1258,7 @@ theorem of_decide_eq_self_eq_true [inst : DecidableEq α] (a : α) : Eq (decide 
     | isTrue   _, isFalse hq => fun h => hq h.2
     | isFalse hp, _          => fun h => hp (And.left h)
 
--- TODO: consider marking as `macro_inline` once the compiler supports it (#14859)
-@[inline] instance [dp : Decidable p] [dq : Decidable q] : Decidable (Or p q) where
+@[macro_inline] instance [dp : Decidable p] [dq : Decidable q] : Decidable (Or p q) where
   decide := or (decide p) (decide q)
   reflects_decide :=
     match dp, dq with
@@ -1263,6 +1275,12 @@ instance [dp : Decidable p] : Decidable (Not p) where
     match dp with
     | isTrue  hp => absurd hp
     | isFalse hp => hp
+
+theorem Bool.Reflects.of_imp {x : Bool} {p : Prop} (h₁ : Eq x true → p) (h₂ : p → Eq x true) :
+    x.Reflects p :=
+  match x with
+  | false => fun hp => Bool.noConfusion (h₂ hp)
+  | true => h₁ rfl
 
 /--
 Decides whether two Booleans are equal.
@@ -1352,8 +1370,8 @@ set_option genCtorIdx false in
 The natural numbers, starting at zero.
 
 This type is special-cased by both the kernel and the compiler, and overridden with an efficient
-implementation. Both use a fast arbitrary-precision arithmetic library (usually
-[GMP](https://gmplib.org/)); at runtime, `Nat` values that are sufficiently small are unboxed.
+implementation. Both use an arbitrary-precision arithmetic implementation written in Lean
+(`Init.Data.Nat.Big`); at runtime, `Nat` values that are sufficiently small are unboxed.
 -/
 @[suggest_for ℕ]
 inductive Nat where
@@ -1374,6 +1392,14 @@ inductive Nat where
 
 instance : Inhabited Nat where
   default := Nat.zero
+
+/--
+Load the object tag of `x` as a natural number.
+Note that if `α` is a trivial wrapper type `x` might at runtime not be of type `α` but instead be
+of a different type and that tag of that type will be loaded.
+-/
+@[extern "lean_obj_tag_nat", tagged_return]
+unsafe opaque getObjTagNat {α : Sort u} (x : @& α) : Nat
 
 /--
 The class `OfNat α n` powers the numeric literal parser. If you write
@@ -2967,18 +2993,20 @@ instance : Inhabited USize where
   default := USize.ofNatLT 0 USize.size_pos
 
 /--
-A `Nat` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for natural numbers that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
-abbrev Nat.isValidChar (n : Nat) : Prop :=
+abbrev Nat.IsValidChar (n : Nat) : Prop :=
   Or (LT.lt n 0xd800) (And (LT.lt 0xdfff n) (LT.lt n 0x110000))
 
 /--
-A `UInt32` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for `UInt32` values that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
-abbrev UInt32.isValidChar (n : UInt32) : Prop :=
-  n.toNat.isValidChar
+abbrev UInt32.IsValidChar (n : UInt32) : Prop :=
+  n.toNat.IsValidChar
 
 /--
 Characters are Unicode [scalar values](http://www.unicode.org/glossary/#unicode_scalar_value).
@@ -2987,11 +3015,11 @@ structure Char where
   /-- The underlying Unicode scalar value as a `UInt32`. -/
   val   : UInt32
   /-- The value must be a legal scalar value. -/
-  valid : val.isValidChar
+  isValidChar_val : val.IsValidChar
 
-grind_pattern Char.valid => self.val
+grind_pattern Char.isValidChar_val => self.val
 
-private theorem isValidChar_UInt32 {n : Nat} (h : n.isValidChar) : LT.lt n UInt32.size :=
+private theorem isValidChar_UInt32 {n : Nat} (h : n.IsValidChar) : LT.lt n UInt32.size :=
   match h with
   | Or.inl h      => Nat.lt_trans h (of_decide_eq_true rfl)
   | Or.inr ⟨_, h⟩ => Nat.lt_trans h (of_decide_eq_true rfl)
@@ -3001,12 +3029,12 @@ Pack a `Nat` encoding a valid codepoint into a `Char`.
 This function is overridden with a native implementation.
 -/
 @[extern "lean_uint32_of_nat", implicit_reducible]
-def Char.ofNatAux (n : @& Nat) (h : n.isValidChar) : Char where
+def Char.ofNatAux (n : @& Nat) (h : n.IsValidChar) : Char where
   val := ⟨BitVec.ofNatLT n
     -- We would conventionally use `by exact` here to enter a private context, but `exact` does not
     -- exist here yet.
     (private_decl% isValidChar_UInt32 h)⟩
-  valid := h
+  isValidChar_val := h
 
 /--
 Converts a `Nat` into a `Char`. If the `Nat` does not encode a valid Unicode scalar value, `'\0'` is
@@ -3014,9 +3042,9 @@ returned instead.
 -/
 @[noinline, match_pattern, implicit_reducible]
 def Char.ofNat (n : Nat) : Char :=
-  dite (n.isValidChar)
+  dite (n.IsValidChar)
     (fun h => Char.ofNatAux n h)
-    (fun _ => { val := ⟨BitVec.ofNatLT 0 (of_decide_eq_true rfl)⟩, valid := Or.inl (of_decide_eq_true rfl) })
+    (fun _ => { val := ⟨BitVec.ofNatLT 0 (of_decide_eq_true rfl)⟩, isValidChar_val := Or.inl (of_decide_eq_true rfl) })
 
 theorem Char.ext : ∀ {c d : Char}, Eq c.val d.val → Eq c d
   | ⟨_, _⟩, ⟨_, _⟩, rfl => rfl
@@ -3039,7 +3067,7 @@ instance : DecidableEq Char := fun c d => {
 }
 
 /-- Returns the number of bytes required to encode this `Char` in UTF-8. -/
-@[implicit_reducible]
+@[implicit_reducible, inline]
 def Char.utf8Size (c : Char) : Nat :=
   let v := c.val
   ite (LE.le v (UInt32.ofNatLT 0x7F (of_decide_eq_true rfl))) 1
@@ -3192,7 +3220,7 @@ Examples:
 -/
 /- One might expect/hope that this was `implicit_reducible` rather than `instance_reducible`.
 Currently, the test `tests/elab/implicit_reducible_list_length.lean` fails if we make this change. -/
-@[instance_reducible] def List.length : List α → Nat
+@[instance_reducible] noncomputable def List.length : List α → Nat
   | nil       => 0
   | cons _ as => HAdd.hAdd (length as) 1
 
@@ -3237,7 +3265,7 @@ Examples:
 * `["water", "coffee", "soda", "juice"].set 1 "tea" = ["water", "tea", "soda", "juice"]`
 * `["water", "coffee", "soda", "juice"].set 4 "tea" = ["water", "coffee", "soda", "juice"]`
 -/
-def List.set : (l : List α) → (n : Nat) → (a : α) → List α
+noncomputable def List.set : (l : List α) → (n : Nat) → (a : α) → List α
   | cons _ as, 0,          b => cons b as
   | cons a as, Nat.succ n, b => cons a (set as n b)
   | nil,       _,          _ => nil
@@ -3282,7 +3310,7 @@ Examples:
   * `[1, 2, 3] ++ [] = [1, 2, 3]`.
 -/
 @[implicit_reducible]
-protected def List.append : (xs ys : List α) → List α
+protected noncomputable def List.append : (xs ys : List α) → List α
   | nil,       bs => bs
   | cons a as, bs => cons a (List.append as bs)
 
@@ -3311,7 +3339,7 @@ Examples:
 * `["one", "two", "three"].map (·.length) = [3, 3, 5]`
 * `["one", "two", "three"].map (·.reverse) = ["eno", "owt", "eerht"]`
 -/
-@[specialize, implicit_reducible] def List.map (f : α → β) : (l : List α) → List β
+@[specialize, implicit_reducible] noncomputable def List.map (f : α → β) : (l : List α) → List β
   | nil       => nil
   | cons a as => cons (f a) (map f as)
 
@@ -3623,10 +3651,27 @@ def ByteArray.size : (@& ByteArray) → Nat
   | ⟨bs⟩ => bs.size
 
 /--
+Returns the byte at index `i` as a natural number, or `0` if `i` is out of bounds (panicking at
+runtime, like `ByteArray.get!`).
+
+The kernel evaluates this function natively on byte array literals, which is why it returns a `Nat`
+rather than a `UInt8`.
+-/
+@[extern "lean_byte_array_get_as_nat", tagged_return, implicit_reducible]
+def ByteArray.getAsNat! (a : @& ByteArray) (i : @& Nat) : Nat :=
+  go a.data.toList i
+where
+  /-- Implementation of `ByteArray.getAsNat!`, by structural recursion on the list of bytes. -/
+  @[implicit_reducible] go : List UInt8 → Nat → Nat
+  | List.nil,       _          => 0
+  | List.cons b _,  Nat.zero   => b.toBitVec.toNat
+  | List.cons _ bs, Nat.succ i => go bs i
+
+/--
 Returns the sequence of bytes in a character's UTF-8 encoding.
 -/
 @[implicit_reducible]
-def String.utf8EncodeChar (c : Char) : List UInt8 :=
+noncomputable def String.utf8EncodeChar (c : Char) : List UInt8 :=
   let v := c.val.toNat
   ite (LE.le v 0x7f)
     (List.cons (UInt8.ofNat v) List.nil)
@@ -3658,9 +3703,9 @@ def String.utf8EncodeChar (c : Char) : List UInt8 :=
 implementation. Use `List.asString` instead. -/
 @[implicit_reducible]
 noncomputable def List.utf8Encode (l : List Char) : ByteArray :=
-  l.flatMap String.utf8EncodeChar |>.toByteArray
+  ⟨⟨l.flatMap String.utf8EncodeChar⟩⟩
 
-/-- A byte array is valid UTF-8 if it is of the form `List.Internal.utf8Encode m` for some `m`.
+/-- A byte array is valid UTF-8 if it is of the form `List.utf8Encode m` for some `m`.
 
 Note that in order for this definition to be well-behaved it is necessary to know that this `m`
 is unique. To show this, one defines UTF-8 decoding and shows that encoding and decoding are
@@ -3727,7 +3772,7 @@ Character positions (counting the Unicode code points rather than bytes) are rep
 be translated internally to byte positions, which takes linear time.
 
 A byte position `p` is *valid* for a string `s` if `0 ≤ p ≤ s.rawEndPos` and `p` lies on a UTF-8
-character boundary, see `String.Pos.IsValid`.
+character boundary, see `String.Pos.Raw.IsValid`.
 
 There is another type, `String.Pos`, which bundles the validity predicate. Using `String.Pos`
 instead of `String.Pos.Raw` is recommended because it will lead to less error handling and fewer edge cases.
@@ -4038,9 +4083,6 @@ class Monad (m : Type u → Type v) : Type (max (u+1) v) extends Applicative m, 
   seq      f x := bind f fun y => Functor.map y (x ())
   seqLeft  x y := bind x fun a => bind (y ()) (fun _ => pure a)
   seqRight x y := bind x fun _ => y ()
-
-instance {α : Type u} {m : Type u → Type v} [Monad m] : Inhabited (α → m α) where
-  default := pure
 
 instance {α : Type u} {m : Type u → Type v} [Monad m] [Inhabited α] : Inhabited (m α) where
   default := pure default
@@ -4818,9 +4860,23 @@ class Hashable (α : Sort u) where
 
 export Hashable (hash)
 
-/-- An opaque hash mixing operation, used to implement hashing for products. -/
+/--
+An opaque hash mixing operation, used to implement hashing for products.
+
+It is the block step of `MurmurHash64A` from MurmurHash2 by Austin Appleby (public domain), except
+that the second `k *= m` is replaced with `k ^= m`.
+-/
 @[extern "lean_uint64_mix_hash"]
 opaque mixHash (u₁ u₂ : UInt64) : UInt64
+
+/--
+An opaque 32-bit hash mixing operation. With either argument fixed, it is a bijection in the other.
+
+It is the block step of `MurmurHash3_x86_32` from MurmurHash3 by Austin Appleby (public domain),
+except that `k = ROTL32(k, 15)` is replaced with `k ^= k >> 15`.
+-/
+@[extern "lean_uint32_mix_hash"]
+opaque mixHash32 (u₁ u₂ : UInt32) : UInt32
 
 instance [Hashable α] {p : α → Prop} : Hashable (Subtype p) where
   hash a := hash a.val
@@ -5065,6 +5121,14 @@ def getTailPos? (info : SourceInfo) (canonicalOnly := false) : Option String.Pos
   | synthetic (endPos := endPos) (canonical := true) .., _
   | synthetic (endPos := endPos) .., false => some endPos
   | _,                               _     => none
+
+/--
+Gets the substring representing the leading whitespace of a `SourceInfo`, if available.
+-/
+def getLeading? (info : SourceInfo) : Option Substring.Raw :=
+  match info with
+  | original (leading := leading) .. => some leading
+  | _                                => none
 
 /--
 Gets the substring representing the trailing whitespace of a `SourceInfo`, if available.
@@ -6044,9 +6108,10 @@ scope is fresh.
 /-- Run `x` with an incremented recursion depth counter. -/
 @[inline] def withIncRecDepth {α} (ref : Syntax) (x : MacroM α) : MacroM α :=
   bind read fun ctx =>
-  match beq ctx.currRecDepth ctx.maxRecDepth with
-  | true  => throw (Exception.error ref maxRecDepthErrorMessage)
-  | false => withReader (fun ctx => { ctx with currRecDepth := hAdd ctx.currRecDepth 1 }) x
+  -- `maxRecDepth = 0` means no limit
+  match beq ctx.maxRecDepth 0, beq ctx.currRecDepth ctx.maxRecDepth with
+  | false, true => throw (Exception.error ref maxRecDepthErrorMessage)
+  | _,     _    => withReader (fun ctx => { ctx with currRecDepth := hAdd ctx.currRecDepth 1 }) x
 
 instance : MonadQuotation MacroM where
   getCurrMacroScope ctx := pure ctx.currMacroScope

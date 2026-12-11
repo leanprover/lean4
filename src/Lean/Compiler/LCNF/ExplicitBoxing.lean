@@ -304,11 +304,11 @@ where
     | .uproj .. => return usize
     | .erased => return tagged
     | .lit (.nat n) =>
-      if n ≤ maxSmallNat then
-        return tagged
-      else
+      if Nat.isPossibleRef n then
         return currentType
-    | .lit (.str ..) =>
+      else
+        return tagged
+    | .lit (.str ..) | .lit (.byteArray ..) =>
       return object
     | .ctor i _ => return i.type
     | .fvar .. | .lit .. | .sproj .. | .oproj .. | .reset .. | .reuse .. =>

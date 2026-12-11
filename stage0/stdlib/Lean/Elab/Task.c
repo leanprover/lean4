@@ -433,7 +433,11 @@ v___x_99_ = lean_unsigned_to_nat(0u);
 v___x_100_ = lean_io_as_task(v___f_98_, v___x_99_);
 v_toCold_109_ = lean_ctor_get(v_a_85_, 0);
 v_cancelTk_x3f_110_ = lean_ctor_get(v_toCold_109_, 10);
-if (lean_obj_tag(v_cancelTk_x3f_110_) == 1)
+if (lean_obj_tag(v_cancelTk_x3f_110_) == 0)
+{
+goto v___jp_101_;
+}
+else
 {
 lean_object* v_val_111_; lean_object* v___x_112_; lean_object* v___x_113_; 
 v_val_111_ = lean_ctor_get(v_cancelTk_x3f_110_, 0);
@@ -441,10 +445,6 @@ lean_inc_ref(v___x_90_);
 v___x_112_ = lean_alloc_closure((void*)(l_IO_CancelToken_set___boxed), 2, 1);
 lean_closure_set(v___x_112_, 0, v___x_90_);
 v___x_113_ = l_IO_CancelToken_onSet(v_val_111_, v___x_112_);
-goto v___jp_101_;
-}
-else
-{
 goto v___jp_101_;
 }
 v___jp_101_:

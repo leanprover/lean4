@@ -561,12 +561,13 @@ def NormLevel.le (l₁ l₂ : NormLevel) : Bool :=
 
 end Canonical
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Return true if `u` and `v` denote the same level.
 Assumes that `u` and `v` don't contain meta-variables.
 -/
 @[export lean_level_is_equiv]
-def isEquiv (u v : Level) : Bool :=
+def isEquiv (u v : @& Level) : Bool :=
   -- the first two (redundant) cases are the most common
   -- only use the Canonical procedure if both others failed
   if u == v then

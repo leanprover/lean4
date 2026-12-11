@@ -446,8 +446,9 @@ set_option compiler.exportBorrowAnnotation true in
 @[export lean_delayed_mvar_assignment_fvars]
 def DelayedMetavarAssignment.fvarsExp (d : @& DelayedMetavarAssignment) : Array Expr := d.fvars
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_delayed_mvar_assignment_mvar_id_pending]
-def DelayedMetavarAssignment.mvarIdPendingExp (d : DelayedMetavarAssignment) : MVarId := d.mvarIdPending
+def DelayedMetavarAssignment.mvarIdPendingExp (d : @& DelayedMetavarAssignment) : MVarId := d.mvarIdPending
 
 def getDelayedMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : MVarId) : m (Option DelayedMetavarAssignment) :=
   return (← getMCtx).getDelayedMVarAssignmentCore? mvarId

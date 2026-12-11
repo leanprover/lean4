@@ -403,7 +403,8 @@ def mkRecursorValEx (name : Name) (levelParams : List Name) (type : Expr) (all :
   numMotives, numMinors, rules, k, isUnsafe
 }
 
-@[export lean_recursor_k] def RecursorVal.kEx (v : RecursorVal) : Bool := v.k
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_recursor_k] def RecursorVal.kEx (v : @& RecursorVal) : Bool := v.k
 @[export lean_recursor_is_unsafe] def RecursorVal.isUnsafeEx (v : RecursorVal) : Bool := v.isUnsafe
 
 def RecursorVal.getMajorIdx (v : RecursorVal) : Nat :=

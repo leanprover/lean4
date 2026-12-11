@@ -45,6 +45,20 @@ def nameToRaw : Name → String
   | .num .anonymous n => "«" ++ toString n ++ "»"
   | .num p n => nameToRaw p ++ "." ++ toString n
 
+/-- `«…»` cannot quote a name component containing `»`, and `⟧` would end the raw term. -/
+def isPrintableName (n : Name) : Bool :=
+  !n.anyS fun s => s.contains '⟧' || s.contains '»'
+
+def checkPrintableName (n : Name) : MetaM Unit := do
+  unless isPrintableName n do
+    throwError "raw delab: the name `{n}` contains `⟧` or `»`, which raw terms cannot express"
+
+partial def checkPrintableLevel : Level → MetaM Unit
+  | .param n => checkPrintableName n
+  | .succ l => checkPrintableLevel l
+  | .max a b | .imax a b => do checkPrintableLevel a; checkPrintableLevel b
+  | _ => return
+
 /-- A local name; keywords must be quoted since they are only recognized unquoted. -/
 def localToRaw (n : Name) : String :=
   match n with
@@ -598,15 +612,18 @@ partial def prCore (e : Expr) : PM Unit := do
       emit st.names[p]!
     else
       let some decl := (← getLCtx).find? fid | throwError "raw delab: unknown free variable"
+      checkPrintableName decl.userName
       emit (localToRaw decl.userName)
   | .mvar _ => prHole e
   | .sort l =>
     match l with
     | .zero => emit "Prop"
     | .succ .zero => emit "Type"
-    | .succ l => emit ("Type.{" ++ levelToRaw l ++ "}")
-    | l => emit ("Sort.{" ++ levelToRaw l ++ "}")
+    | .succ l => checkPrintableLevel l; emit ("Type.{" ++ levelToRaw l ++ "}")
+    | l => checkPrintableLevel l; emit ("Sort.{" ++ levelToRaw l ++ "}")
   | .const n ls =>
+    checkPrintableName n
+    for l in ls do checkPrintableLevel l
     emit ("@" ++ nameToRaw n)
     unless ls.isEmpty do
       emit (".{" ++ ", ".intercalate (ls.map levelToRaw) ++ "}")
@@ -615,6 +632,7 @@ partial def prCore (e : Expr) : PM Unit := do
   | .lit (.byteArrayVal bs) => emit bs.quote
   | .mdata _ e => pr e
   | .proj s i e =>
+    checkPrintableName s
     emit ("proj @" ++ nameToRaw s ++ " " ++ toString i ++ " ")
     pr e
   | .app .. =>
@@ -675,7 +693,8 @@ partial def prHole (e : Expr) : PM Unit := do
     ((st.counts, st.memo), { st with counts := {}, memo := {} })
   let ((), cs) := (countOcc ty false ctx).run { counts, memo := { memo with keep := memo.keep.push ty } }
   modify fun st => { st with counts := cs.counts, memo := cs.memo }
-  let nm := if userName.isAnonymous || userName.hasMacroScopes then "_" else localToRaw userName
+  let nm := if userName.isAnonymous || userName.hasMacroScopes || !isPrintableName userName then "_"
+    else localToRaw userName
   emit ("(?" ++ nm ++ " : ")
   pr ty
   emit ")"

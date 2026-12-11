@@ -160,3 +160,23 @@ error: raw delab: the term contains universe metavariables, which raw terms cann
 open Lean Meta Elab.RawTerm in
 #eval show MetaM Unit from do
   discard <| Delab.exprToRaw (mkConst ``id [← mkFreshLevelMVar])
+
+-- quoted local names, also for locals named like keywords, print and parse back
+example («foo bar» : Nat) : Nat := raw⟦ «foo bar» ⟧
+
+/-- info: Try this:
+  [apply] raw⟦ «foo bar» ⟧ -/
+#guard_msgs in
+example («foo bar» : Nat) : Nat := show_raw_term «foo bar»
+
+/-- info: Try this:
+  [apply] raw⟦ (@Nat.add «with» «with») ⟧ -/
+#guard_msgs in
+example («with» : Nat) : Nat := show_raw_term Nat.add «with» «with»
+
+-- names containing `⟧` or `»` cannot be printed: `⟧` would end the raw term
+def «foo⟧bar» : Nat := 1
+
+/-- error: raw delab: the name `«foo⟧bar»` contains `⟧` or `»`, which raw terms cannot express -/
+#guard_msgs in
+example : Nat := show_raw_term «foo⟧bar»

@@ -34,7 +34,8 @@ t ::= x                              local variable (raw binder, or local from t
     | @Foo.bar | @Foo.bar.{l, …}     constant, fully qualified, universe levels are mandatory
     | #3                             de Bruijn index (escape hatch)
     | 42 | "str" | b"bytes"          raw literals (`Expr.lit`; no `OfNat`), with the escapes of
-                                     Lean's string literals; `b"…"` is ASCII, `\xHH` any byte
+                                     Lean's string literals (no string gaps or surrogates);
+                                     `b"…"` is ASCII, `\xHH` any byte
     | (t t₁ … tₙ)                    application (n ≥ 0; `(t)` is just `t`)
     | (t t₁ … tₙ <| s s₁ … sₘ <| …)  `(t t₁ … tₙ (s s₁ … sₘ (…)))`: avoids closing parentheses
     | fun x : t => t                 also `λ`; binder groups `fun (x y : A) {z : B} [i : C] ⦃w : D⦄ => b`
@@ -789,7 +790,8 @@ def hexDigit? (b : UInt8) : Option Nat :=
 
 /-- Decode the escape sequence after the `\` at `i - 1` in a string or byte array literal, returning
 the character code and the position after the sequence. The escapes are those of Lean's string
-literals except for string gaps; `\uHHHH` only appears in string literals. -/
+literals, except that there are no string gaps and surrogates such as `\uD800` are rejected rather
+than read as `\0`; `\uHHHH` only appears in string literals. -/
 def decodeEscape (inp : ByteArray) (i : Nat) (allowU : Bool) : M (Nat × Nat) := do
   let c := byteAt inp i
   if c == 110 then return (10, i + 1) -- `n`
@@ -840,7 +842,7 @@ partial def parseTermCore : M Expr := do
     let (c, n) := decodeAt inp p
     if c == '∀' then advance n; parseForall
     else if c == 'λ' then advance n; parseFun
-    else if b != 0 && isIdFirst c then
+    else if b != 0 && (isIdFirst c || c == '«') then
       let e := scanName inp p
       match substr inp p e with
       | "fun" => advance 3; parseFun

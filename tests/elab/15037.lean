@@ -1,22 +1,45 @@
 /-!
-Regression test for #15037: a lambda's instance binder is used in a later binder type.
+Regression tests for #15037: instance binder names in pretty printed lambdas.
 -/
-
-universe u
 
 set_option linter.unusedVariables false
 
-class E (α : Type u) [BEq α] : Prop where
-  h : True
+class A where
+  val : Bool
 
-def g : {α : Type u} → [BEq α] → (x : E α → Nat) → Nat :=
-  fun {α} [BEq α] (x : E α → Nat) => 0
+class B [A] where
+  val : Bool
+
+/-! An unused instance binder prints without a name. -/
+def unused := fun [inst : A] => true
 
 /--
-info: def g.{u} : {α : Type u} → [inst : BEq.{u} α] → (x : @E.{u} α inst → Nat) → Nat :=
-fun {α : Type u} [inst : BEq.{u} α] (x : @E.{u} α inst → Nat) =>
-  @OfNat.ofNat.{0} Nat (nat_lit 0) (instOfNatNat (nat_lit 0))
+info: def unused : [inst : A] → Bool :=
+fun [A] => true
 -/
 #guard_msgs in
-set_option pp.all true in
-#print g
+set_option pp.explicit true in
+#print unused
+
+/-! An instance binder used only in a later binder's type prints with its name. -/
+def usedInBinder := fun [inst : A] (b : B) => true
+
+/--
+info: def usedInBinder : [inst : A] → @B inst → Bool :=
+fun [inst : A] (b : @B inst) => true
+-/
+#guard_msgs in
+set_option pp.explicit true in
+set_option pp.funBinderTypes true in
+#print usedInBinder
+
+/-! An instance binder used only in the body prints with its name. -/
+def usedInBody := fun [inst : A] => A.val
+
+/--
+info: def usedInBody : [inst : A] → Bool :=
+fun [inst : A] => @A.val inst
+-/
+#guard_msgs in
+set_option pp.explicit true in
+#print usedInBody

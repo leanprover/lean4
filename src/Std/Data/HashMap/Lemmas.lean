@@ -2144,8 +2144,8 @@ theorem getElem!_insertManyIfNewUnit_list
 
 theorem getD_insertManyIfNewUnit_list
     {l : List α} {k : α} {fallback : Unit} :
-    getD (insertManyIfNewUnit m l) k fallback = () := by
-  simp
+    getD (insertManyIfNewUnit m l) k fallback = () :=
+  PUnit.eq_punit _
 
 theorem getKey?_insertManyIfNewUnit_list_of_not_mem_of_contains_eq_false
     [EquivBEq α] [LawfulHashable α] {l : List α} {k : α}
@@ -2462,8 +2462,8 @@ theorem getElem!_unitOfList
 @[simp]
 theorem getD_unitOfList
     {l : List α} {k : α} {fallback : Unit} :
-    getD (unitOfList l) k fallback = () := by
-  simp
+    getD (unitOfList l) k fallback = () :=
+  PUnit.eq_punit _
 
 theorem getKey?_unitOfList_of_contains_eq_false [EquivBEq α] [LawfulHashable α]
     {l : List α} {k : α} (contains_eq_false : l.contains k = false) :

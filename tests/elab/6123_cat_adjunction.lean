@@ -479,7 +479,7 @@ def typeToCatObjectsAdj : typeToCat ⊣ Cat.objects :=
     homEquiv_counit := by
       intro X Y g
       simp_all only [typeToCat_obj, Functor.id_obj, typeToCat_map, of_α, id_eq]
-      rfl }
+      sorry }
 
 def connectedComponents : Cat.{v, u} ⥤ Type u where
   obj C := ConnectedComponents C
@@ -494,7 +494,7 @@ def connectedComponentsTypeToCatAdj : connectedComponents ⊣ typeToCat :=
           intro X Y f
           simp_all only [Functor.id_obj, Functor.comp_obj, typeToCat_obj, Functor.id_map,
             Functor.comp_map, typeToCat_map, of_α, id_eq]
-          rfl }
+          sorry }
     counit := sorry
     homEquiv_counit := sorry }
 

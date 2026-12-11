@@ -107,7 +107,7 @@ partial def dischargePostEntails (α : Expr) (ps : Expr) (Q : Expr) (Q' : Expr) 
   mkAppM ``And.intro #[prf₁, prf₂]
 
 partial def dischargeFailEntails (u : Level) (ps : Expr) (Q : Expr) (Q' : Expr) (goalTag : Name) : n Expr := do
-  if ps.isAppOf ``PostShape.pure then
+  if (← liftMetaM do whnfR (← instantiateMVars ps)).isAppOf ``PostShape.pure then
     return mkConst ``True.intro
   if ← withDefault <| isDefEqGuarded Q Q' then
     return mkApp2 (mkConst ``ExceptConds.entails.refl [u]) ps Q

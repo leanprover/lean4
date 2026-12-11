@@ -38,7 +38,7 @@ public def isSupportedMatch (declName : Name) : MetaM (Option MatchKind) := do
     -- Check that discriminator is `EnumInductive`
     let discr := xs[1]!
     let some discrTypeName := (← inferType discr).constName? | return none
-    if !(← isEnumType discrTypeName) then return none
+    if !(← isBVDecideEnumType discrTypeName) then return none
     let .inductInfo inductiveInfo ← getConstInfo discrTypeName | unreachable!
 
     -- Check that motive is `EnumInductive → Sort u`
@@ -161,7 +161,7 @@ public partial def typeAnalysisPass : Pass where
 where
   seedRestrictedTypes (types : Array Name) : PreProcessM Unit := do
     for type in types do
-      if ← isEnumType type then
+      if ← isBVDecideEnumType type then
         PreProcessM.markInterestingEnum type
       else if isStructure (← getEnv) type then
         PreProcessM.markInterestingStructure type
@@ -215,7 +215,7 @@ where
       else
         PreProcessM.markUninterestingConst n
         return false
-    else if ← isEnumType n then
+    else if ← isBVDecideEnumType n then
       PreProcessM.markInterestingEnum n
       return true
     else

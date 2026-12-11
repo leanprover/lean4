@@ -12,6 +12,7 @@ public import Std.Tactic.BVDecide.Syntax
 public import Lean.Meta.Sym.Simp.Theorems
 import Lean.Elab.ConfigEval
 import Lean.Meta.Sym.Simp.Attr
+import Lean.MonadEnv
 
 public section
 
@@ -44,9 +45,21 @@ register_builtin_option sat.solver : String := {
 declare_config_elab elabBVDecideConfig Lean.Elab.Tactic.BVDecide.BVDecideConfig
 declare_config_elab elabEprConfig Lean.Elab.Tactic.BVDecide.EprConfig
 
+/--
+Whether `bv_decide` treats `declName` as an enum inductive. Besides `isEnumType`, this accepts
+unit-like types such as `PUnit`, which lack large elimination but map to `BitVec 0` regardless.
+-/
+def isBVDecideEnumType (declName : Name) : CoreM Bool := do
+  if ← isEnumType declName then return true
+  let .inductInfo info ← getConstInfo declName | return false
+  if info.type.isProp || info.numIndices != 0 || info.numParams != 0 || info.isUnsafe then
+    return false
+  let [ctorName] := info.ctors | return false
+  return (← getConstInfoCtor ctorName).numFields == 0
+
 open Elab.Tactic.BVDecide in
 def isPotentialTypeAnalysisType (cfg : BVDecideConfig) (declName : Name) : CoreM Bool := do
-  if ← pure cfg.enums <&&> isEnumType declName then
+  if ← pure cfg.enums <&&> isBVDecideEnumType declName then
     return true
   let env ← getEnv
   if !cfg.structures || !isStructure env declName then

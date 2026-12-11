@@ -4,7 +4,7 @@ abbrev T.{u} : Unit := (fun (α : Sort u) => ()) PUnit.{u}
 
 set_option pp.universes true
 
-def unitUnique (x y : Unit) : x = y := by rfl
+def unitUnique (x y : Unit) : x = y := by cases x; cases y; rfl
 
 def testUnique.{u, v} : T.{u} = T.{v} := unitUnique _ _
 

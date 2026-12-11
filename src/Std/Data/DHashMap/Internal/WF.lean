@@ -256,8 +256,10 @@ theorem forM_eq_forM_toListModel {l: Raw α β} {m : Type w → Type w'} [Monad 
         simp only [AssocList.foldlM, AssocList.toList_cons, forM_cons]
         congr
         funext x
+        cases x
         rw [ih]
     · funext x
+      cases x
       simp [ih]
 
 theorem forIn_eq_forIn_toListModel {δ : Type w} {l : Raw α β} {m : Type w → Type w'} [Monad m] [LawfulMonad m]

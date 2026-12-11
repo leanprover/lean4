@@ -436,6 +436,7 @@ theorem throw_ExceptT [Monad m] [WPMonad m ps] :
 @[simp]
 theorem throw_Option :
     wp⟦MonadExceptOf.throw e : Option α⟧ Q = Q.2.1 e := by
+  cases e
   -- TODO: Because `OptionT Id` is not defeq to `Option` at implicit transparency,
   -- `inferInstanceAs` wraps the `WP.wp` field into an auxiliary lemma that isn't a simp lemma
   -- (for good reasons since its definitional lemma only holds up to default transparency).
@@ -444,6 +445,7 @@ theorem throw_Option :
 @[simp]
 theorem throw_OptionT [Monad m] [WPMonad m ps] :
     wp⟦MonadExceptOf.throw e : OptionT m α⟧ Q = Q.2.1 e := by
+  cases e
   simp [wp, MonadExceptOf.throw, OptionT.fail]
 
 @[simp]

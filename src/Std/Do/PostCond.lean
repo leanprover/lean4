@@ -238,7 +238,7 @@ theorem ExceptConds.and_elim_right {ps : PostShape} (x y : ExceptConds ps) :
 theorem ExceptConds.and_eq_left {ps : PostShape} {p q : ExceptConds ps} (h : p ⊢ₑ q) :
     p = (p ∧ₑ q) := by
   induction ps
-  case pure => trivial
+  case pure => cases p; rfl
   case arg ih => exact ih h
   case except ε ps ih =>
     simp_all only [and]
@@ -283,7 +283,7 @@ theorem ExceptConds.imp_elim {P Q R : ExceptConds ps} (h : P ⊢ₑ (Q →ₑ R)
 @[simp]
 theorem ExceptConds.true_imp {x : ExceptConds ps} : (ExceptConds.true →ₑ x) = x := by
   induction ps
-  case pure => trivial
+  case pure => cases x; rfl
   case arg ih => exact ih
   case except ε ps ih =>
     cases x

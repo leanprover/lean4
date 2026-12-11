@@ -924,7 +924,7 @@ theorem or_eq_orElse : or o o' = o.orElse (fun _ => o') := by
 
 /-- The `simp` normal form of `o.orElse f` is o.or (f ())`. -/
 @[simp, grind =] theorem orElse_eq_or {o : Option α} {f} : o.orElse f = o.or (f ()) := by
-  simp [or_eq_orElse]
+  cases o <;> rfl
 
 /-! ### beq -/
 

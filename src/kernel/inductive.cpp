@@ -507,6 +507,7 @@ public:
     /** \brief Throws an error if \c m_has_large_elim is set but the recursor can only map into Prop. A type can largely eliminate if it either never lives in \c Prop, or is not mutual, not impredicative and either:
         * Has no constructor (e.g. \c False)
         * Has eta (i.e. is a non-recursive structure, e.g. \c And , \c PSigma)
+        * Has one constructor with no fields (e.g. \c PUnit)
         * has rule K (i.e. has one constructor with no fields, e.g. \c Eq) */
     void check_large_elim() {
         if (!m_has_large_elim)
@@ -520,7 +521,8 @@ public:
         if (m_ind_types.size() > 1)
             /* Mutually recursive inductive predicates only eliminate into Prop. */
             throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: mutually recursive inductive predicates only eliminate to Prop");
-        size_t num_intros = length(m_ind_types[0].get_cnstrs());
+        inductive_type ind_type = m_ind_types[0];
+        size_t num_intros = length(ind_type.get_cnstrs());
         if (num_intros == 0)
             /* empty inductive predicate (e.g., `false`) can eliminate into any universe */
             return;
@@ -528,7 +530,7 @@ public:
             if (m_has_eta[0] || m_K_target)
                 return;
             else
-                throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop and has one constructor, but is neither a K-like type or eta-expandable");
+                throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop and has one constructor, but is neither a K-like type, eta-expandable");
         }
         throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop but has more than one constructor");
     }
@@ -597,6 +599,7 @@ public:
             if (ind_type.has_eta()) {
                 if (is_rec())
                     throw kernel_exception(m_env, sstream() << "recursive types cannot be eta-expandable");
+                // TODO reject types whose fields may be proofs when the structure itself isn't one.
                 m_has_eta.push_back(true);
             } else {
                 m_has_eta.push_back(false);

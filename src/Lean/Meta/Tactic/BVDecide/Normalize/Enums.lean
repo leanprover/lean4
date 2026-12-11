@@ -82,7 +82,7 @@ def getEnumToBitVecFor (declName : Name) : MetaM Name := do
   realizeConst declName enumToBitVecName do
     let env ← getEnv
     let .inductInfo inductiveInfo ← getConstInfo declName | throwError m!"{.ofConstName declName} is not an inductive."
-    if !(← isEnumType declName) then
+    if !(← isBVDecideEnumType declName) then
       throwError m!"{.ofConstName declName} is not an enum inductive."
     let domainSize := inductiveInfo.ctors.length
     let bvSize := getBitVecSize domainSize
@@ -91,6 +91,10 @@ def getEnumToBitVecFor (declName : Name) : MetaM Name := do
     let levelParams := inductiveInfo.levelParams.map mkLevelParam
     let declType := mkConst declName levelParams
     let translator ←
+      -- Unit-like types may lack large elimination, so avoid `recOn` for them.
+      if domainSize == 1 then
+        pure <| mkLambda `x .default declType (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 0) (mkNatLit 0))
+      else
       withLocalDeclD `x declType fun x => do
         let motive := mkLambda .anonymous .default declType bvType
         let recOn := mkApp2 (mkConst (mkRecOnName declName) (1 :: levelParams)) motive x
@@ -396,7 +400,7 @@ builtin_initialize
         return true
       else
         return false
-    else if ← isEnumType p then
+    else if ← isBVDecideEnumType p then
       if s == enumToBitVecSuffix then
         discard <| MetaM.run' (getEnumToBitVecFor p)
         return true
@@ -419,7 +423,7 @@ It will check if `x` is a constructor and if that is the case constant fold it t
 def enumToBitVecCtor : Sym.Simp.Simproc := fun e => do
   let .app (.const fn ..) (.const arg ..) := e | return .rfl
   let some p := enumToBitVecType? (← getEnv) fn | return .rfl
-  if !(← isEnumType p) then return .rfl
+  if !(← isBVDecideEnumType p) then return .rfl
   let .inductInfo inductiveInfo ← getConstInfo p | unreachable!
   let ctors := inductiveInfo.ctors
   let some ctorIdx := ctors.findIdx? (· == arg) | return .rfl

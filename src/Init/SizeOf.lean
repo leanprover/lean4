@@ -66,7 +66,11 @@ instance [SizeOf α] : SizeOf (Unit → α) where
 @[simp] theorem sizeOf_thunk [SizeOf α] (f : Unit → α) : sizeOf f = sizeOf (f ()) :=
   rfl
 
-deriving instance SizeOf for PUnit
+instance : SizeOf PUnit where
+  sizeOf _ := 1
+
+@[simp] theorem Unit.sizeOf (u : Unit) : sizeOf u = 1 := rfl
+
 deriving instance SizeOf for Prod
 deriving instance SizeOf for PProd
 deriving instance SizeOf for MProd
@@ -93,7 +97,6 @@ deriving instance SizeOf for Substring.Raw
 deriving instance SizeOf for Except
 deriving instance SizeOf for EStateM.Result
 
-@[simp] theorem Unit.sizeOf (u : Unit) : sizeOf u = 1 := (rfl)
 @[simp] theorem Bool.sizeOf_eq_one (b : Bool) : sizeOf b = 1 := by cases b <;> rfl
 
 namespace Lean

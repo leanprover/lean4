@@ -247,8 +247,8 @@ number of minor premises: 3 (positions 4–6)
 number of indices: 0
 major premise position: 7
 rules:
-  Nested.rec mk vnil vcons (Nested.mk xs)
-    ==> mk xs (Nested.rec_1 mk vnil vcons xs)
+  Nested.rec mk vnil (@vcons) (Nested.mk xs)
+    ==> mk xs (Nested.rec_1 mk vnil (@vcons) xs)
 -/
 #guard_msgs in #print Nested.rec
 /--
@@ -265,10 +265,10 @@ number of minor premises: 3 (positions 4–6)
 number of indices: 1 (position 7)
 major premise position: 8
 rules:
-  Nested.rec_1 mk vnil vcons MyVect.vnil
+  Nested.rec_1 mk vnil (@vcons) MyVect.vnil
     ==> vnil
-  Nested.rec_1 mk vnil vcons (MyVect.vcons x xs)
-    ==> vcons x xs (Nested.rec mk vnil vcons x) (Nested.rec_1 mk vnil vcons xs)
+  Nested.rec_1 mk vnil (@vcons) (MyVect.vcons x xs)
+    ==> vcons x xs (Nested.rec mk vnil (@vcons) x) (Nested.rec_1 mk vnil (@vcons) xs)
 -/
 #guard_msgs in #print Nested.rec_1
 

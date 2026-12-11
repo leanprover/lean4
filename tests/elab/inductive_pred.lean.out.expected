@@ -30,7 +30,7 @@
         indGroupInst := { toIndGroupInfo := { all := #[`Ex.Power2], numNested := 0 }, levels := [], params := #[] },
         indIdx := 0 }]
 [Elab.definition.structural] assignments of type formers of Ex.Power2 to functions: [[0]]
-[Elab.definition.structural] funTypes: [funType_1], motives: [fun {n} x =>
+[Elab.definition.structural] funTypes: [@funType_1], motives: [fun {n} x =>
        ∀ {m : Nat} (x_1 : Power2 m), @funType_1 n m x x_1]
 [Elab.definition.structural] FTypes: [∀ (a : Nat) (t : Power2 a),
        @below (fun {n} x => ∀ {m : Nat} (x_1 : Power2 m), @funType_1 n m x x_1) a t →
@@ -127,7 +127,7 @@
   [Meta.IndPredBelow.match] oldCount = 3; fvars = [h1, n✝, h2, h✝]
 [Elab.definition.structural] Trying argument set [3]
 [Elab.definition.structural] assignments of type formers of Ex.Power2 to functions: [[0]]
-[Elab.definition.structural] funTypes: [funType_1], motives: [fun {m} x => ∀ (x_1 : Power2 n), @funType_1 m x_1 x]
+[Elab.definition.structural] funTypes: [@funType_1], motives: [fun {m} x => ∀ (x_1 : Power2 n), @funType_1 m x_1 x]
 [Elab.definition.structural] FTypes: [∀ (a : Nat) (t : Power2 a),
        @below (fun {m} x => ∀ (x_1 : Power2 n), @funType_1 m x_1 x) a t → ∀ (x : Power2 n), @funType_1 a x t]
 [Elab.definition.structural] matcherApp before adding below transformation:
@@ -255,7 +255,7 @@
               n_1))
           (mul_left_comm (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) n n_1)
 [Elab.definition.structural] FArgs: [fun {m} x x_1 x_2 =>
-       @mul'.match_1_10 n funType_1
+       @mul'.match_1_10 n (@funType_1)
          (fun m x x_3 below => Power2 (@HMul.hMul Nat Nat Nat (@instHMul Nat instMulNat) n m)) m x_2 x x_1
          (fun h1 =>
            @of_eq_true
@@ -282,7 +282,7 @@
                (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) n_1))
            (mul_left_comm (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) n n_1)]
 [Elab.definition.structural] packedFArgs: [fun {m} x x_1 x_2 =>
-       @mul'.match_1_10 n funType_1
+       @mul'.match_1_10 n (@funType_1)
          (fun m x x_3 below => Power2 (@HMul.hMul Nat Nat Nat (@instHMul Nat instMulNat) n m)) m x_2 x x_1
          (fun h1 =>
            @of_eq_true

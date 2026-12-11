@@ -128,7 +128,7 @@ elab "mklevels" : command => buildLevels
 /--
 info: num parameters: 1, universe parameters: [u, v]
 inductive U : Type → Type
-  | U.mk : (p : Type) → L (@U.{v, u} p) → @U.{u, v} p
+  | U.mk : (p : Type) → L (U.{v, u} p) → U.{u, v} p
 ---
 error: (kernel) invalid occurrence of datatype 'U' being declared: it must be applied to the parameters and universe levels of the mutual declaration
 -/

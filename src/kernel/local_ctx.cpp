@@ -33,7 +33,7 @@ extern "C" object * lean_mk_empty_local_ctx(object*);
 extern "C" object * lean_local_ctx_num_indices(object*);
 extern "C" object * lean_local_ctx_mk_local_decl(object * lctx, object * name, object * user_name, object * expr, uint8 bi);
 extern "C" object * lean_local_ctx_mk_let_decl(object * lctx, object * name, object * user_name, object * type, object * value, uint8 non_dep);
-extern "C" object * lean_local_ctx_find(object * lctx, object * name);
+extern "C" object * lean_local_ctx_find(b_obj_arg lctx, b_obj_arg name);
 
 local_ctx::local_ctx():object_ref(lean_mk_empty_local_ctx(box(0))) {
 }
@@ -51,7 +51,7 @@ local_decl local_ctx::mk_local_decl(name const & n, name const & un, expr const 
 }
 
 optional<local_decl> local_ctx::find_local_decl(name const & n) const {
-    return to_optional<local_decl>(lean_local_ctx_find(to_obj_arg(), n.to_obj_arg()));
+    return to_optional<local_decl>(lean_local_ctx_find(raw(), n.raw()));
 }
 
 local_decl local_ctx::get_local_decl(name const & n) const {

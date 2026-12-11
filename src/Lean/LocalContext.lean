@@ -337,8 +337,9 @@ def addDecl (lctx : LocalContext) (newDecl : LocalDecl) : LocalContext :=
       decls        := decls.push newDecl
       auxDeclToFullName }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_ctx_find]
-def find? (lctx : LocalContext) (fvarId : FVarId) : Option LocalDecl :=
+def find? (lctx : @& LocalContext) (fvarId : @& FVarId) : Option LocalDecl :=
   lctx.fvarIdToDecl.find? fvarId
 
 def findFVar? (lctx : LocalContext) (e : Expr) : Option LocalDecl :=

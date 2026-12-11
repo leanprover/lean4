@@ -3,7 +3,9 @@ Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Julia M. Himmel
 -/
+import Std
 import Grove.Framework
+import GroveStdlib.Common.Section
 
 open Grove.Framework Widget
 
@@ -75,8 +77,21 @@ def allOperationsCovered : Assertion where
 end AssociativeContainers
 
 open AssociativeContainers in
-def associativeContainers : Node :=
-  .section "associative-containers" "Associative containers" #[
+def associativeContainers : Section where
+  id := "associative-containers"
+  title := "Associative containers"
+  types := #[
+    ``Std.DHashMap.Raw, ``Std.DHashMap.Raw.Equiv, ``Std.DHashMap.Raw.WF, ``Std.DHashMap,
+    ``Std.DHashMap.Equiv, ``Std.HashMap, ``Std.HashMap.Equiv, ``Std.HashSet, ``Std.HashSet.Equiv,
+    ``Std.ExtDHashMap, ``Std.ExtHashMap, ``Std.ExtHashSet, ``Std.DTreeMap, ``Std.DTreeMap.Equiv,
+    ``Std.TreeMap, ``Std.TreeMap.Equiv, ``Std.TreeSet, ``Std.TreeSet.Equiv, ``Std.DTreeMap.Raw,
+    ``Std.DTreeMap.Raw.WF, ``Std.DTreeMap.Raw.Equiv, ``Std.ExtDTreeMap, ``Std.ExtTreeMap,
+    ``Std.ExtTreeSet, ``Std.HashMap.Raw, ``Std.HashMap.Raw.Equiv, ``Std.HashMap.Raw.WF,
+    ``Std.TreeMap.Raw, ``Std.TreeMap.Raw.WF, ``Std.TreeMap.Raw.Equiv, ``Std.TreeSet.Raw,
+    ``Std.TreeSet.Raw.WF, ``Std.TreeSet.Raw.Equiv, ``Std.HashSet.Raw, ``Std.HashSet.Raw.Equiv,
+    ``Std.HashSet.Raw.WF
+  ]
+  content := #[
     .associationTable associativeQueryOperations,
     .associationTable associativeCreationOperations,
     .associationTable associativeModificationOperations,

@@ -5,6 +5,7 @@ Authors: Julia M. Himmel
 -/
 import Grove.Framework
 import GroveStdlib.Common.Order
+import GroveStdlib.Common.Section
 
 open Grove.Framework Widget
 open GroveStdlib.Common
@@ -30,8 +31,16 @@ end SequentialContainers
 
 open SequentialContainers
 
-def sequentialContainers : Node :=
-  .section "sequential-containers" "Sequential containers" #[
+def sequentialContainers : Section where
+  id := "sequential-containers"
+  title := "Sequential containers"
+  types := #[
+    ``List, ``Array, ``ByteArray, ``List.Lex, ``List.lt, ``List.le, ``List.Mem, ``List.Subset,
+    ``List.Sublist, ``List.IsPrefix, ``List.IsSuffix, ``List.IsInfix, ``List.Pairwise, ``List.Nodup,
+    ``List.Perm, ``Array.Mem, ``ByteArray.Iterator, ``Vector, ``Vector.Mem, ``Array.Perm,
+    ``FloatArray, ``Std.Queue, ``Vector.Perm
+  ]
+  content := #[
     .table orderInstances
   ]
 

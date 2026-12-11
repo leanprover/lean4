@@ -117,7 +117,7 @@ def litMarker : Expr := .const `_raw_lit []
 
 /-- Replace the natural number literals in `e` by `litMarker` (in a fixed traversal order),
 returning the skeleton, the literals and the number of non-literal nodes. Fails if `e` has more
-than `budget` nodes or no literals. -/
+than `budget` nodes, no literals, or already contains `litMarker`. -/
 def abstractLits (e : Expr) (budget := 200) : Option (Expr × Array Nat × Nat) :=
   match (go e).run (#[], budget) with
   | some (e', ls, n) => if ls.isEmpty then none else some (e', ls, budget - n - ls.size)
@@ -134,6 +134,8 @@ where
     | .forallE x t b bi => return .forallE x (← go t) (← go b) bi
     | .letE x t v b nd => return .letE x (← go t) (← go v) (← go b) nd
     | .proj s i e => return .proj s i (← go e)
+    -- a marker in the input would be taken for a literal by `fillLits`
+    | e@(.const ..) => if e == litMarker then failure else return e
     | e => return e
 
 /-- A literal position of a pattern: a constant literal or a parameter index. -/

@@ -191,3 +191,23 @@ error: raw delab: raw terms cannot express the name `7`: it contains `⟧` or `�
 open Lean Meta Elab.RawTerm in
 #eval show MetaM Unit from do
   discard <| Delab.exprToRaw (mkSort (.param (.num .anonymous 7)))
+
+-- a constant named like the printer's internal literal marker is printed as itself
+def _raw_lit : Nat := 9
+
+/--
+info: Try this:
+  [apply] raw⟦ raw_let $add := (@Nat.add @_raw_lit);
+  raw_let $ofNat := (@OfNat.ofNat.{0} @Nat);
+  raw_let $add_1 := fun (n : @Nat) => (@Nat.add ($ofNat n (@instOfNatNat n)) ($ofNat n (@instOfNatNat n)));
+  (@Nat.add ($add ($add_1 2)) ($add ($add_1 3))) ⟧
+-/
+#guard_msgs in
+example : Nat := show_raw_term Nat.add (Nat.add _raw_lit (Nat.add 2 2)) (Nat.add _raw_lit (Nat.add 3 3))
+
+open Lean Meta Elab.RawTerm in
+#eval show MetaM Unit from do
+  let e := mkApp2 (mkConst ``Nat.add)
+    (mkApp2 (mkConst ``Nat.add) (mkConst `_raw_lit) (mkApp2 (mkConst ``Nat.add) (mkRawNatLit 2) (mkRawNatLit 2)))
+    (mkApp2 (mkConst ``Nat.add) (mkConst `_raw_lit) (mkApp2 (mkConst ``Nat.add) (mkRawNatLit 3) (mkRawNatLit 3)))
+  if let some err ← roundtrip e then throwError err

@@ -1384,9 +1384,10 @@ LEAN_EXPORT lean_obj_res lean_byte_array_set_panic(lean_obj_arg a);
 #if defined(__GNUC__) || defined(__clang__)
 /* Unlike byte-wise or `memcpy` stores, stores through this type cannot alias an object header's
    `m_rc` under type-based alias analysis, which lets compilers hoist the exclusivity check of
-   `lean_byte_array_uset_uint{32,64}_le` out of loops. It must be the only type that `ByteArray`
-   contents are stored through: compilers may reorder overlapping stores through different types. */
-typedef struct __attribute__((packed)) { uint32_t m_val; } lean_unaligned_uint32;
+   `lean_byte_array_uset_uint64_le` out of loops, such as those of big number arithmetic. It must be
+   the only type that `ByteArray` contents are stored through: compilers may reorder overlapping
+   stores through different types. */
+typedef struct __attribute__((packed)) { uint64_t m_val; } lean_unaligned_uint64;
 #endif
 
 static inline uint32_t lean_byte_array_uget_uint32_le(b_lean_obj_arg a, size_t i) {
@@ -1412,7 +1413,7 @@ static inline lean_obj_res lean_byte_array_uset_uint32_le(lean_obj_arg a, size_t
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uset_uint32_le` assumes a little-endian platform
 #endif
-    ((lean_unaligned_uint32 *)p)->m_val = v;
+    __builtin_memcpy(p, &v, sizeof(v));
 #else
     p[0] = (uint8_t)v;
     p[1] = (uint8_t)(v >> 8);
@@ -1477,9 +1478,7 @@ static inline lean_obj_res lean_byte_array_uset_uint64_le(lean_obj_arg a, size_t
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uset_uint64_le` assumes a little-endian platform
 #endif
-    // one 8-byte store after optimization
-    ((lean_unaligned_uint32 *)p)->m_val = (uint32_t)v;
-    ((lean_unaligned_uint32 *)(p + 4))->m_val = (uint32_t)(v >> 32);
+    ((lean_unaligned_uint64 *)p)->m_val = v;
 #else
     p[0] = (uint8_t)v;
     p[1] = (uint8_t)(v >> 8);

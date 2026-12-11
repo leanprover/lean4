@@ -215,9 +215,9 @@ static name_hash_map<object *> * g_init_globals;
 
 // reuse the compiler's name mangling to compute native symbol names
 /* getSymbolStem (env : Environment) (fn : Name) :  String */
-extern "C" obj_res lean_get_symbol_stem(obj_arg env, obj_arg fn);
+extern "C" obj_res lean_get_symbol_stem(b_obj_arg env, b_obj_arg fn);
 string_ref get_symbol_stem(elab_environment const & env, name const & fn) {
-    return string_ref(lean_get_symbol_stem(env.to_obj_arg(), fn.to_obj_arg()));
+    return string_ref(lean_get_symbol_stem(env.raw(), fn.raw()));
 }
 
 extern "C" obj_res lean_mk_mangled_boxed_name(obj_arg str);

@@ -27,7 +27,7 @@ Every term is self-delimiting (application always needs parentheses, binders tak
 term as body), so the parser decides on the first character or keyword. Whitespace is
 insignificant; `-- …` and `/- … -/` are comments. The body of `raw⟦ … ⟧` ends at the first `⟧`,
 so it cannot occur anywhere inside, not even in comments; in string literals, write it as
-`\u{27e7}`.
+`\u27e7`.
 
 ```
 t ::= x                              local variable (raw binder, or local from the surrounding context)
@@ -789,7 +789,7 @@ def hexDigit? (b : UInt8) : Option Nat :=
 
 /-- Decode the escape sequence after the `\` at `i - 1` in a string or byte array literal, returning
 the character code and the position after the sequence. The escapes are those of Lean's string
-literals except for string gaps; `\u{…}` only appears in string literals. -/
+literals except for string gaps; `\uHHHH` only appears in string literals. -/
 def decodeEscape (inp : ByteArray) (i : Nat) (allowU : Bool) : M (Nat × Nat) := do
   let c := byteAt inp i
   if c == 110 then return (10, i + 1) -- `n`
@@ -800,22 +800,20 @@ def decodeEscape (inp : ByteArray) (i : Nat) (allowU : Bool) : M (Nat × Nat) :=
     if let (some h, some l) := (hexDigit? (byteAt inp (i+1)), hexDigit? (byteAt inp (i+2))) then
       return (h * 16 + l, i + 3)
     errAt (i - 1) "invalid escape sequence: `\\x` must be followed by two hexadecimal digits"
-  if c == 117 && allowU then -- `u{H…}`
-    if byteAt inp (i+1) == 123 then
-      let mut j := i + 2
-      let mut v := 0
-      repeat
-        let some d := hexDigit? (byteAt inp j) | break
-        v := v * 16 + d; j := j + 1
-      if j > i + 2 && byteAt inp j == 125 then
-        if v.IsValidChar then return (v, j + 1)
-        errAt (i - 1) m!"invalid escape sequence: `{substr inp (i - 1) (j + 1)}` is not a Unicode \
-          scalar value"
-    errAt (i - 1) "invalid escape sequence: expected `\\u{H…}` with hexadecimal digits H"
+  if c == 117 && allowU then -- `uHHHH`
+    let ds := [1, 2, 3, 4].filterMap fun k => hexDigit? (byteAt inp (i+k))
+    unless ds.length == 4 do
+      errAt (i - 1) "invalid escape sequence: `\\u` must be followed by four hexadecimal digits"
+    let v := ds.foldl (· * 16 + ·) 0
+    -- Lean's lexer silently turns surrogates into `\0`
+    unless v.IsValidChar do
+      errAt (i - 1) m!"invalid escape sequence: `{substr inp (i - 1) (i + 5)}` is not a Unicode \
+        scalar value"
+    return (v, i + 5)
   if c == 117 then
     errAt (i - 1) "invalid escape sequence: byte array literals have no `\\u` escapes, use `\\x`"
   errAt (i - 1) m!"invalid escape sequence, expected one of `\\n`, `\\t`, `\\r`, `\\\\`, `\\\"`, `\\'`, \
-    `\\xHH`{if allowU then ", `\\u{H…}`" else ""}"
+    `\\xHH`{if allowU then ", `\\uHHHH`" else ""}"
 
 mutual
 
@@ -1006,10 +1004,10 @@ partial def parseStrLit : M Expr := do
   let mut i := start + 1
   let mut s := ""
   repeat
-    let b := byteAt inp i
-    if b == 0 then
+    if i ≥ inp.size then
       errAt start "unterminated string literal\n\nHint: the raw term ends at the first `⟧`, also inside \
-        string literals; write `⟧` as `\\u{27e7}` there"
+        string literals; write `⟧` as `\\u27e7` there"
+    let b := byteAt inp i
     if b == 34 then break
     if b == 92 then
       let (c, j) ← decodeEscape inp (i+1) (allowU := true)
@@ -1028,8 +1026,8 @@ partial def parseByteArrayLit : M Expr := do
   let mut i := start + 2
   let mut bs := ByteArray.empty
   repeat
+    if i ≥ inp.size then errAt start "unterminated byte array literal"
     let b := byteAt inp i
-    if b == 0 then errAt start "unterminated byte array literal"
     if b == 34 then break
     if b == 92 then
       let (c, j) ← decodeEscape inp (i+1) (allowU := false)

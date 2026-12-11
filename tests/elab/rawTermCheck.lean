@@ -114,13 +114,13 @@ def badShared : Nat → Nat := raw⟦ fun x : @Nat =>
 /--
 error: unterminated string literal
 
-Hint: the raw term ends at the first `⟧`, also inside string literals; write `⟧` as `\u{27e7}` there
+Hint: the raw term ends at the first `⟧`, also inside string literals; write `⟧` as `\u27e7` there
 -/
 #guard_msgs in
 def badStr : String := raw⟦ "a⟧ -- b" ⟧
 
--- written as `\u{27e7}`, it is fine
-example : raw⟦ "a\u{27e7}b" ⟧ = "a⟧b" := rfl
+-- written as `\u27e7`, it is fine
+example : raw⟦ "a\u27e7b" ⟧ = "a⟧b" := rfl
 
 -- errors in substituted copies of meta-let values are reported at the use, naming the meta-let
 /--

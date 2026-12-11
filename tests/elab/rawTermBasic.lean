@@ -118,9 +118,9 @@ example : t19 3 = 6 := rfl
 def t20 : Nat := raw⟦ raw_let $inst := ?[] : (@Add.{0} @Nat); (@Add.add.{0} @Nat $inst 2 3) ⟧
 example : t20 = 5 := rfl
 
--- `⟧` in string literals is printed as `\u{27e7}`, so that it does not end the raw term
+-- `⟧` in string literals is printed as `\u27e7`, so that it does not end the raw term
 /-- info: Try this:
-  [apply] raw⟦ "a\u{27e7}b" ⟧ -/
+  [apply] raw⟦ "a\u27e7b" ⟧ -/
 #guard_msgs in
 example : String := show_raw_term "a⟧b"
 open Lean Meta in

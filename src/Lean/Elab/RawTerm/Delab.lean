@@ -74,7 +74,7 @@ def strLitToRaw (s : String) : String := Id.run do
     else if c == '\r' then r := r ++ "\\r"
     -- `⟧` would end the raw term
     else if c.toNat < 32 || c == '⟧' then
-      r := r ++ "\\u{" ++ String.ofList (Nat.toDigits 16 c.toNat) ++ "}"
+      r := r ++ "\\u" ++ String.ofList ((Nat.toDigits 16 (0x10000 + c.toNat)).drop 1)
     else r := r.push c
   return r ++ "\""
 

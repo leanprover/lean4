@@ -21,7 +21,7 @@ inductive Entry (α : Type) where
 structure State (σ : Type) where
   /--
   The state in effect. The imported state of a simple extension is computed on first access; see
-  `SimpleScopedEnvExtension.Descr.importGlobals`.
+  `SimpleScopedEnvExtension.Descr.importGlobals?`.
   -/
   state        : Thunk σ
   activeScopes : NameSet := {}
@@ -141,7 +141,7 @@ def addImportedFn (descr : Descr α β σ) (as : Array (Array (Entry α))) : Imp
   return { stateStack := [ { state := .pure s } ], scopedEntries := scopedEntries }
 
 /--
-Variant of `addImportedFn` for simple extensions without `SimpleScopedEnvExtension.Descr.importGlobals`
+Variant of `addImportedFn` for simple extensions without `SimpleScopedEnvExtension.Descr.importGlobals?`
 that adds the global entries only when the state is first accessed.
 -/
 private def addImportedFnLazy (initial : σ) (addImportedEntry : σ → α → σ) (finalizeImport : σ → σ)
@@ -404,7 +404,7 @@ structure SimpleScopedEnvExtension.Descr (α : Type) (σ : Type) where
   one by one to `initial` using `addImportedEntry`, and only when the state is first read or
   modified in the importing module.
   -/
-  importGlobals : Option (Array (Array (Entry α)) → ImportM σ) := none
+  importGlobals? : Option (Array (Array (Entry α)) → ImportM σ) := none
 
 def registerSimpleScopedEnvExtension (descr : SimpleScopedEnvExtension.Descr α σ) : IO (SimpleScopedEnvExtension α σ) := do
   let coreDescr : ScopedEnvExtension.Descr α α σ := {
@@ -420,7 +420,7 @@ def registerSimpleScopedEnvExtension (descr : SimpleScopedEnvExtension.Descr α 
     logWrites      := descr.logWrites
     entryDecl?     := descr.entryDecl?
   }
-  match descr.importGlobals with
+  match descr.importGlobals? with
   | some importGlobals => registerScopedEnvExtension { coreDescr with importGlobals }
   | none =>
     registerScopedEnvExtensionCore coreDescr
@@ -441,7 +441,7 @@ def registerSimpleScopedEnvExtensionWithSummaries {ι : Type}
     IO (SimpleScopedEnvExtension α σ) := do
   let summaryName := descr.name ++ `moduleSummary
   let ext ← registerSimpleScopedEnvExtension { descr with
-    importGlobals := some fun as => do
+    importGlobals? := some fun as => do
       -- Looked up by name, as referencing the summary extension from here would create a cycle
       -- through the export function below, which the compactor cannot save (e.g. in
       -- `--incr-header-save` snapshots).

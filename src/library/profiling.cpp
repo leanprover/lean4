@@ -9,9 +9,9 @@ Author: Gabriel Ebner
 
 namespace lean {
 
-extern "C" uint8_t lean_get_profiler(obj_arg opts);
+extern "C" uint8_t lean_get_profiler(b_obj_arg opts);
 bool get_profiler(options const & opts) {
-    return lean_get_profiler(opts.to_obj_arg());
+    return lean_get_profiler(opts.raw());
 }
 
 extern "C" double lean_get_profiler_threshold(obj_arg opts);

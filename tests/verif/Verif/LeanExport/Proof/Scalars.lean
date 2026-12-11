@@ -1453,7 +1453,7 @@ theorem decimalValue_digits {ds : List UInt8} (hne : ds ≠ []) (h : ∀ d ∈ d
     intro d hd
     have := isDigit_bounds (h d hd)
     apply Json.charOfNat_toNat
-    simp [Nat.isValidChar]; omega
+    simp [Nat.IsValidChar]; omega
   unfold decimalValue?
   have hall : (String.ofList (ds.map fun d => Char.ofNat d.toNat)).all Char.isDigit = true := by
     rw [String.all_bool_eq, String.toList_ofList, List.all_eq_true]

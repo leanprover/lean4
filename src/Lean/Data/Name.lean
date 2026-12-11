@@ -20,7 +20,8 @@ namespace Lean
 
 namespace Name
 -- Remark: we export the `Name.hash` to make sure it matches the hash implemented in C++
-@[export lean_name_hash_exported] def hashEx : Name → UInt64 :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_name_hash_exported] def hashEx : @& Name → UInt64 :=
   Name.hash
 
 def getPrefix : Name → Name

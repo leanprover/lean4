@@ -25,12 +25,14 @@ register_builtin_option profiler.threshold : Nat := {
   descr    := "threshold in milliseconds, profiling times under threshold will not be reported individually"
 }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_profiler]
-private def get_profiler (o : Options) : Bool :=
+private def get_profiler (o : @& Options) : Bool :=
   profiler.get o
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_profiler_threshold]
-def profiler.threshold.getSecs (o : Options) : Float :=
+def profiler.threshold.getSecs (o : @& Options) : Float :=
   (profiler.threshold.get o).toFloat / 1000
 
 /-- Print and accumulate run time of `act` when option `profiler` is set to `true`. -/

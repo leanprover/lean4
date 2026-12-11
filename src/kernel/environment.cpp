@@ -18,13 +18,13 @@ Author: Leonardo de Moura
 
 namespace lean {
 extern "C" object* lean_environment_add(object*, object*);
-extern "C" object* lean_environment_find(object*, object*);
+extern "C" object* lean_environment_find(b_obj_arg, b_obj_arg);
 extern "C" object* lean_environment_mark_quot_init(object*);
-extern "C" uint8 lean_environment_quot_init(object*);
+extern "C" uint8 lean_environment_quot_init(b_obj_arg);
 extern "C" object* lean_kernel_record_unfold (object*, object*);
-extern "C" object* lean_kernel_get_diag(object*);
+extern "C" object* lean_kernel_get_diag(b_obj_arg);
 extern "C" object* lean_kernel_set_diag(object*, object*);
-extern "C" uint8 lean_kernel_diag_is_enabled(object*);
+extern "C" uint8 lean_kernel_diag_is_enabled(b_obj_arg);
 
 void diagnostics::record_unfold(name const & decl_name) {
     m_obj = lean_kernel_record_unfold(m_obj, decl_name.to_obj_arg());
@@ -33,7 +33,7 @@ void diagnostics::record_unfold(name const & decl_name) {
 scoped_diagnostics::scoped_diagnostics(environment const & env, bool collect) {
     if (collect) {
         diagnostics d(env.get_diag());
-        if (lean_kernel_diag_is_enabled(d.to_obj_arg())) {
+        if (lean_kernel_diag_is_enabled(d.raw())) {
             m_diag = new diagnostics(d);
         } else
             m_diag = nullptr;
@@ -55,7 +55,7 @@ environment scoped_diagnostics::update(environment const & env) const {
 }
 
 diagnostics environment::get_diag() const {
-    return diagnostics(lean_kernel_get_diag(to_obj_arg()));
+    return diagnostics(lean_kernel_get_diag(raw()));
 }
 
 environment environment::set_diag(diagnostics const & diag) const {
@@ -63,7 +63,7 @@ environment environment::set_diag(diagnostics const & diag) const {
 }
 
 bool environment::is_quot_initialized() const {
-    return lean_environment_quot_init(to_obj_arg()) != 0;
+    return lean_environment_quot_init(raw()) != 0;
 }
 
 void environment::mark_quot_initialized() {
@@ -71,11 +71,11 @@ void environment::mark_quot_initialized() {
 }
 
 optional<constant_info> environment::find(name const & n) const {
-    return to_optional<constant_info>(lean_environment_find(to_obj_arg(), n.to_obj_arg()));
+    return to_optional<constant_info>(lean_environment_find(raw(), n.raw()));
 }
 
 constant_info environment::get(name const & n) const {
-    object * o = lean_environment_find(to_obj_arg(), n.to_obj_arg());
+    object * o = lean_environment_find(raw(), n.raw());
     if (is_scalar(o))
         throw unknown_constant_exception(*this, n);
     constant_info r(cnstr_get(o, 0), true);

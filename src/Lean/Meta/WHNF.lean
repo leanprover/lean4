@@ -1219,7 +1219,7 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
   else
     return true
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
 partial def whnfImp (e : Expr) : MetaM Expr :=
   withIncRecDepth <| whnfEasyCases e fun e => do

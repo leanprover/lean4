@@ -641,8 +641,9 @@ def Literal.type : Literal → Expr
   | .strVal _ => mkConst `String
   | .byteArrayVal _ => mkConst ``ByteArray
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_lit_type]
-def Literal.typeEx : Literal → Expr := Literal.type
+def Literal.typeEx : @& Literal → Expr := Literal.type
 
 /-- `.bvar idx` is now the preferred form. -/
 def mkBVar (idx : Nat) : Expr :=

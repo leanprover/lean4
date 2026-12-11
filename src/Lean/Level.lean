@@ -561,12 +561,13 @@ def NormLevel.le (l₁ l₂ : NormLevel) : Bool :=
 
 end Canonical
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Return true if `u` and `v` denote the same level.
 Assumes that `u` and `v` don't contain meta-variables.
 -/
 @[export lean_level_is_equiv]
-def isEquiv (u v : Level) : Bool :=
+def isEquiv (u v : @& Level) : Bool :=
   -- the first two (redundant) cases are the most common
   -- only use the Canonical procedure if both others failed
   if u == v then
@@ -790,12 +791,14 @@ def getParamSubst : List Name → List Level → Name → Option Level
 def instantiateParams (u : Level) (paramNames : List Name) (vs : List Level) : Level :=
   u.substParams (getParamSubst paramNames vs)
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_level_instantiate_params]
-private def instantiateParamsEx (u : Level) (paramNames : List Name) (vs : List Level) : Level :=
+private def instantiateParamsEx (u : Level) (paramNames : @& List Name) (vs : @& List Level) : Level :=
   u.instantiateParams paramNames vs
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_level_geq]
-def geq (u v : Level) : Bool :=
+def geq (u v : @& Level) : Bool :=
   u == v || go u.normalize v.normalize || (Canonical.normalize v).le (Canonical.normalize u)
 where
   go (u v : Level) : Bool :=

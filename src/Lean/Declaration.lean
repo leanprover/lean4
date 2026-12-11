@@ -49,8 +49,9 @@ inductive ReducibilityHints where
   | regular : UInt32 → ReducibilityHints
   deriving Inhabited, BEq
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_reducibility_hints_get_height]
-def ReducibilityHints.getHeightEx (h : ReducibilityHints) : UInt32 :=
+def ReducibilityHints.getHeightEx (h : @& ReducibilityHints) : UInt32 :=
   match h with
   | .regular h => h
   | _ => 0
@@ -103,7 +104,8 @@ def mkAxiomValEx (name : Name) (levelParams : List Name) (type : Expr) (isUnsafe
   name, levelParams, type, isUnsafe
 }
 
-@[export lean_axiom_val_is_unsafe] def AxiomVal.isUnsafeEx (v : AxiomVal) : Bool :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_axiom_val_is_unsafe] def AxiomVal.isUnsafeEx (v : @& AxiomVal) : Bool :=
   v.isUnsafe
 
 inductive DefinitionSafety where
@@ -129,7 +131,8 @@ def mkDefinitionValEx (name : Name) (levelParams : List Name) (type : Expr) (val
   name, levelParams, type, hints, safety, value, all
 }
 
-@[export lean_definition_val_get_safety] def DefinitionVal.getSafetyEx (v : DefinitionVal) : DefinitionSafety :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_definition_val_get_safety] def DefinitionVal.getSafetyEx (v : @& DefinitionVal) : DefinitionSafety :=
   v.safety
 
 structure TheoremVal extends ConstantVal where
@@ -150,7 +153,8 @@ structure OpaqueVal extends ConstantVal where
   all : List Name := [name]
   deriving Inhabited, BEq
 
-@[export lean_opaque_val_is_unsafe] def OpaqueVal.isUnsafeEx (v : OpaqueVal) : Bool :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_opaque_val_is_unsafe] def OpaqueVal.isUnsafeEx (v : @& OpaqueVal) : Bool :=
   v.isUnsafe
 
 structure Constructor where
@@ -174,11 +178,16 @@ def mkInductiveTypeEx (name : Name) (type : Expr) (ctors : List Constructor)
     (isImpredicative isK hasProjections hasEta hasLargeElim : Bool) : InductiveType :=
   { name, type, ctors, isImpredicative, isK, hasProjections, hasEta, hasLargeElim }
 
-@[export lean_inductive_type_is_impredicative] def InductiveType.isImpredicativeEx (v : InductiveType) : Bool := v.isImpredicative
-@[export lean_inductive_type_is_k] def InductiveType.isKEx (v : InductiveType) : Bool := v.isK
-@[export lean_inductive_type_has_projections] def InductiveType.hasProjectionsEx (v : InductiveType) : Bool := v.hasProjections
-@[export lean_inductive_type_has_eta] def InductiveType.hasEtaEx (v : InductiveType) : Bool := v.hasEta
-@[export lean_inductive_type_has_large_elim] def InductiveType.hasLargeElimEx (v : InductiveType) : Bool := v.hasLargeElim
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_type_is_impredicative] def InductiveType.isImpredicativeEx (v : @& InductiveType) : Bool := v.isImpredicative
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_type_is_k] def InductiveType.isKEx (v : @& InductiveType) : Bool := v.isK
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_type_has_projections] def InductiveType.hasProjectionsEx (v : @& InductiveType) : Bool := v.hasProjections
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_type_has_eta] def InductiveType.hasEtaEx (v : @& InductiveType) : Bool := v.hasEta
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_type_has_large_elim] def InductiveType.hasLargeElimEx (v : @& InductiveType) : Bool := v.hasLargeElim
 
 /-- Declaration object that can be sent to the kernel. -/
 inductive Declaration where
@@ -195,8 +204,9 @@ inductive Declaration where
 def mkInductiveDeclEs (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool) : Declaration :=
   Declaration.inductDecl lparams nparams types isUnsafe
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_is_unsafe_inductive_decl]
-def Declaration.isUnsafeInductiveDeclEx : Declaration → Bool
+def Declaration.isUnsafeInductiveDeclEx : @& Declaration → Bool
   | .inductDecl _ _ _ isUnsafe => isUnsafe
   | _ => false
 
@@ -311,13 +321,20 @@ def mkInductiveValEx (name : Name) (levelParams : List Name) (type : Expr) (numP
   hasLargeElim
 }
 
-@[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : InductiveVal) : Bool := v.isRec
-@[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : InductiveVal) : Bool := v.isUnsafe
-@[export lean_inductive_val_is_impredicative] def InductiveVal.isImpredicativeEx (v : InductiveVal) : Bool := v.isImpredicative
-@[export lean_inductive_val_is_k] def InductiveVal.isKEx (v : InductiveVal) : Bool := v.isK
-@[export lean_inductive_val_has_projections] def InductiveVal.hasProjectionsEx (v : InductiveVal) : Bool := v.hasProjections
-@[export lean_inductive_val_has_eta] def InductiveVal.hasEtaEx (v : InductiveVal) : Bool := v.hasEta
-@[export lean_inductive_val_has_large_elim] def InductiveVal.hasLargeElimEx (v : InductiveVal) : Bool := v.hasLargeElim
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_is_rec] def InductiveVal.isRecEx (v : @& InductiveVal) : Bool := v.isRec
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_is_unsafe] def InductiveVal.isUnsafeEx (v : @& InductiveVal) : Bool := v.isUnsafe
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_is_impredicative] def InductiveVal.isImpredicativeEx (v : @& InductiveVal) : Bool := v.isImpredicative
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_is_k] def InductiveVal.isKEx (v : @& InductiveVal) : Bool := v.isK
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_has_projections] def InductiveVal.hasProjectionsEx (v : @& InductiveVal) : Bool := v.hasProjections
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_has_eta] def InductiveVal.hasEtaEx (v : @& InductiveVal) : Bool := v.hasEta
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_has_large_elim] def InductiveVal.hasLargeElimEx (v : @& InductiveVal) : Bool := v.hasLargeElim
 
 def InductiveVal.numCtors (v : InductiveVal) : Nat := v.ctors.length
 def InductiveVal.isNested (v : InductiveVal) : Bool := v.numNested > 0
@@ -340,7 +357,8 @@ def mkConstructorValEx (name : Name) (levelParams : List Name) (type : Expr) (in
   name, levelParams, type, induct, cidx, numParams, numFields, isUnsafe
 }
 
-@[export lean_constructor_val_is_unsafe] def ConstructorVal.isUnsafeEx (v : ConstructorVal) : Bool := v.isUnsafe
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_constructor_val_is_unsafe] def ConstructorVal.isUnsafeEx (v : @& ConstructorVal) : Bool := v.isUnsafe
 
 /-- Information for reducing a recursor -/
 structure RecursorRule where
@@ -386,8 +404,10 @@ def mkRecursorValEx (name : Name) (levelParams : List Name) (type : Expr) (all :
   numMotives, numMinors, rules, k, isUnsafe
 }
 
-@[export lean_recursor_k] def RecursorVal.kEx (v : RecursorVal) : Bool := v.k
-@[export lean_recursor_is_unsafe] def RecursorVal.isUnsafeEx (v : RecursorVal) : Bool := v.isUnsafe
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_recursor_k] def RecursorVal.kEx (v : @& RecursorVal) : Bool := v.k
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_recursor_is_unsafe] def RecursorVal.isUnsafeEx (v : @& RecursorVal) : Bool := v.isUnsafe
 
 def RecursorVal.getMajorIdx (v : RecursorVal) : Nat :=
   v.numParams + v.numMotives + v.numMinors + v.numIndices

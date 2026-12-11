@@ -520,7 +520,7 @@ Creates conditional equations and splitter for the given match auxiliary declara
 
 See also `getEquationsFor`.
 -/
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_match_equations_for]
 def getEquationsForImpl (matchDeclName : Name) : MetaM MatchEqns := do
   /-
@@ -704,7 +704,7 @@ where go (thmName : Name) := withConfig (fun c => { c with etaStruct := .none })
           value       := thmVal
         }
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 Generates the congruence equation of the alternative `altIdx` of the given match auxiliary
 declaration, and returns its name. See `realizeMatchCongrEqn`.
@@ -716,7 +716,7 @@ def genMatchCongrEqnImpl (matchDeclName : Name) (altIdx : Nat) : MetaM Name := d
     throwError "`{matchDeclName}` does not have alternative {altIdx + 1}"
   realizeMatchCongrEqn matchDeclName altIdx
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 Generates the congruence equations of all alternatives of the given match auxiliary declaration,
 and returns their names. See `realizeMatchCongrEqn`.

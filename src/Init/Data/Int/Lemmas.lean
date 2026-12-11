@@ -115,7 +115,7 @@ theorem subNatNat_elim (m n : Nat) (motive : Nat → Nat → Int → Prop)
   unfold subNatNat
   match h : n - m with
   | 0 =>
-    have ⟨k, h⟩ := Nat.le.dest (Nat.le_of_sub_eq_zero h)
+    have ⟨k, h⟩ := Nat.LE.dest (Nat.le_of_sub_eq_zero h)
     rw [h.symm, Nat.add_sub_cancel_left]; apply hp
   | succ k =>
     rw [Nat.sub_eq_iff_eq_add (Nat.le_of_lt (Nat.lt_of_sub_eq_succ h))] at h

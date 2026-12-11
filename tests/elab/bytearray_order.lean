@@ -114,7 +114,7 @@ example : ((⟨#[1, 2]⟩ : ByteArray) == ⟨#[1, 2, 0]⟩) = false := by decide
 
 /-!
 Systematic comparison of the kernel and the runtime. The kernel cannot reduce `Array.lex`, so it
-decides `<` and `≤` via the underlying `List.lt` instead.
+decides `<` and `≤` via the underlying `List.LT` instead.
 -/
 
 def short : List ByteArray :=

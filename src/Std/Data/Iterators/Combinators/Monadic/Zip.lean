@@ -126,7 +126,7 @@ private def Zip.Rel₁ [Finite α₁ m] [Productive α₂ m] :
     IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → Prop :=
   InvImage (Prod.Lex
       IterM.TerminationMeasures.Finite.Rel
-      (Prod.Lex (Option.lt emptyRelation) IterM.TerminationMeasures.Productive.Rel))
+      (Prod.Lex (Option.LT emptyRelation) IterM.TerminationMeasures.Productive.Rel))
     (fun it => (it.internalState.left.finitelyManySteps, (it.internalState.memoizedLeft, it.internalState.right.finitelyManySkips)))
 
 private theorem Zip.rel₁_of_left [Finite α₁ m] [Productive α₂ m] {it' it : IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂)}
@@ -136,7 +136,7 @@ private theorem Zip.rel₁_of_left [Finite α₁ m] [Productive α₂ m] {it' it
 
 private theorem Zip.rel₁_of_memoizedLeft [Finite α₁ m] [Productive α₂ m]
     {left : IterM (α := α₁) m β₁} {b' b} {right' right : IterM (α := α₂) m β₂}
-    (h : Option.lt emptyRelation b' b) :
+    (h : Option.LT emptyRelation b' b) :
     Zip.Rel₁ m ⟨left, b', right'⟩ ⟨left, b, right⟩ :=
   Prod.Lex.right _ <| Prod.Lex.left _ _ h
 
@@ -175,7 +175,7 @@ private def Zip.instFinitenessRelation₁ [Monad m] [Finite α₁ m] [Productive
     case yieldRight out₁ hm it₂' out₂ hp =>
       cases h
       apply Zip.rel₁_of_memoizedLeft
-      simp [Option.lt, hm]
+      simp [Option.LT, hm]
     case skipRight out₁ hm it₂' hp =>
       cases h
       apply Zip.rel₁_of_right

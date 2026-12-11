@@ -2036,30 +2036,30 @@ attribute [gen_constructor_elims] Bool
 /--
 Non-strict, or weak, inequality of natural numbers, usually accessed via the `≤` operator.
 -/
-protected inductive Nat.le (n : Nat) : Nat → Prop
+protected inductive Nat.LE (n : Nat) : Nat → Prop
   /-- Non-strict inequality is reflexive: `n ≤ n` -/
-  | refl     : Nat.le n n
+  | refl     : Nat.LE n n
   /-- If `n ≤ m`, then `n ≤ m + 1`. -/
-  | step {m} : Nat.le n m → Nat.le n (succ m)
+  | step {m} : Nat.LE n m → Nat.LE n (succ m)
 
 instance instLENat : LE Nat where
-  le := Nat.le
+  le := Nat.LE
 
 /--
 Strict inequality of natural numbers, usually accessed via the `<` operator.
 
 It is defined as `n < m = n + 1 ≤ m`.
 -/
-@[implicit_reducible] protected def Nat.lt (n m : Nat) : Prop :=
-  Nat.le (succ n) m
+@[implicit_reducible] protected def Nat.LT (n m : Nat) : Prop :=
+  Nat.LE (succ n) m
 
 instance instLTNat : LT Nat where
-  lt := Nat.lt
+  lt := Nat.LT
 
 theorem Nat.not_succ_le_zero (n : Nat) : LE.le (succ n) 0 → False :=
   -- No injectivity tactic until `attribute [gen_constructor_elims] Nat`
   have : ∀ m, Eq m 0 → LE.le (succ n) m → False := fun _ hm hle =>
-    Nat.le.casesOn (motive := fun m _ => Eq m 0 → False) hle
+    Nat.LE.casesOn (motive := fun m _ => Eq m 0 → False) hle
       (fun h => Nat.noConfusion h)
       (fun _ h => Nat.noConfusion h)
       hm
@@ -2069,22 +2069,22 @@ theorem Nat.not_lt_zero (n : Nat) : Not (LT.lt n 0) :=
   not_succ_le_zero n
 
 theorem Nat.zero_le : (n : Nat) → LE.le 0 n
-  | zero   => Nat.le.refl
-  | succ n => Nat.le.step (zero_le n)
+  | zero   => Nat.LE.refl
+  | succ n => Nat.LE.step (zero_le n)
 
 theorem Nat.succ_le_succ : LE.le n m → LE.le (succ n) (succ m)
-  | Nat.le.refl   => Nat.le.refl
-  | Nat.le.step h => Nat.le.step (succ_le_succ h)
+  | Nat.LE.refl   => Nat.LE.refl
+  | Nat.LE.step h => Nat.LE.step (succ_le_succ h)
 
 theorem Nat.zero_lt_succ (n : Nat) : LT.lt 0 (succ n) :=
   succ_le_succ (zero_le n)
 
 theorem Nat.le_succ_of_le (h : LE.le n m) : LE.le n (succ m) :=
-  Nat.le.step h
+  Nat.LE.step h
 
 protected theorem Nat.le_trans {n m k : Nat} : LE.le n m → LE.le m k → LE.le n k
-  | h,  Nat.le.refl    => h
-  | h₁, Nat.le.step h₂ => Nat.le.step (Nat.le_trans h₁ h₂)
+  | h,  Nat.LE.refl    => h
+  | h₁, Nat.LE.step h₂ => Nat.LE.step (Nat.le_trans h₁ h₂)
 
 protected theorem Nat.lt_of_lt_of_le {n m k : Nat} : LT.lt n m → LE.le m k → LT.lt n k :=
   Nat.le_trans
@@ -2093,10 +2093,10 @@ protected theorem Nat.lt_trans {n m k : Nat} (h₁ : LT.lt n m) : LT.lt m k → 
   Nat.le_trans (le_succ_of_le h₁)
 
 theorem Nat.le_succ (n : Nat) : LE.le n (succ n) :=
-  Nat.le.step Nat.le.refl
+  Nat.LE.step Nat.LE.refl
 
 protected theorem Nat.le_refl (n : Nat) : LE.le n n :=
-  Nat.le.refl
+  Nat.LE.refl
 
 theorem Nat.succ_pos (n : Nat) : LT.lt 0 (succ n) :=
   zero_lt_succ n
@@ -2115,9 +2115,9 @@ def Nat.pred : (@& Nat) → Nat
   | succ a => a
 
 theorem Nat.pred_le_pred : {n m : Nat} → LE.le n m → LE.le (pred n) (pred m)
-  | _,           _, Nat.le.refl   => Nat.le.refl
-  | 0,      succ _, Nat.le.step h => h
-  | succ _, succ _, Nat.le.step h => Nat.le_trans (le_succ _) h
+  | _,           _, Nat.LE.refl   => Nat.LE.refl
+  | 0,      succ _, Nat.LE.step h => h
+  | succ _, succ _, Nat.LE.step h => Nat.le_trans (le_succ _) h
 
 theorem Nat.le_of_succ_le_succ {n m : Nat} : LE.le (succ n) (succ m) → LE.le n m :=
   pred_le_pred
@@ -2160,8 +2160,8 @@ protected theorem Nat.lt_of_le_of_lt {n m k : Nat} (h₁ : LE.le n m) (h₂ : LT
 
 protected theorem Nat.le_antisymm {n m : Nat} (h₁ : LE.le n m) (h₂ : LE.le m n) : Eq n m :=
   match h₁ with
-  | Nat.le.refl   => rfl
-  | Nat.le.step h => absurd (Nat.lt_of_le_of_lt h h₂) (Nat.lt_irrefl n)
+  | Nat.LE.refl   => rfl
+  | Nat.LE.step h => absurd (Nat.lt_of_le_of_lt h h₂) (Nat.lt_irrefl n)
 
 protected theorem Nat.lt_of_le_of_ne {n m : Nat} (h₁ : LE.le n m) (h₂ : Not (Eq n m)) : LT.lt n m :=
   match Nat.lt_or_ge n m with
@@ -2183,8 +2183,8 @@ theorem Nat.ble_succ_eq_true : {n m : Nat} → Eq (Nat.ble n m) true → Eq (Nat
 
 theorem Nat.ble_eq_true_of_le (h : LE.le n m) : Eq (Nat.ble n m) true :=
   match h with
-  | Nat.le.refl   => Nat.ble_self_eq_true n
-  | Nat.le.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
+  | Nat.LE.refl   => Nat.ble_self_eq_true n
+  | Nat.LE.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
 
 theorem Nat.not_le_of_not_ble_eq_true (h : Not (Eq (Nat.ble n m) true)) : Not (LE.le n m) :=
   fun h' => absurd (Nat.ble_eq_true_of_le h') h
@@ -2284,7 +2284,7 @@ theorem Nat.succ_sub_succ_eq_sub (n m : Nat) : Eq (HSub.hSub (succ n) (succ m)) 
   m.rec rfl (fun _ ih => congrArg pred ih)
 
 theorem Nat.pred_le : ∀ (n : Nat), LE.le (Nat.pred n) n
-  | zero   => Nat.le.refl
+  | zero   => Nat.LE.refl
   | succ _ => le_succ _
 
 theorem Nat.sub_le (n m : Nat) : LE.le (HSub.hSub n m) n :=
@@ -2648,14 +2648,14 @@ instance : Inhabited UInt8 where
 Strict inequality of 8-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-protected def UInt8.lt (a b : UInt8) : Prop := LT.lt a.toBitVec b.toBitVec
+protected def UInt8.LT (a b : UInt8) : Prop := LT.lt a.toBitVec b.toBitVec
 /--
 Non-strict inequality of 8-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt8.le (a b : UInt8) : Prop := LE.le a.toBitVec b.toBitVec
-instance : LT UInt8        := ⟨UInt8.lt⟩
-instance : LE UInt8        := ⟨UInt8.le⟩
+protected def UInt8.LE (a b : UInt8) : Prop := LE.le a.toBitVec b.toBitVec
+instance : LT UInt8        := ⟨UInt8.LT⟩
+instance : LE UInt8        := ⟨UInt8.LE⟩
 
 /--
 Decides whether one 8-bit unsigned integer is strictly less than another. Usually accessed via the

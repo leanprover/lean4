@@ -45,8 +45,8 @@ theorem forallRangeImplies (p:forallRange i n f = true) {j:Nat} (lb:i ≤ j) (ub
 
 theorem lt_or_eq_of_succ {i j:Nat} (lt : i < Nat.succ j) : i < j ∨ i = j :=
   match lt with
-  | Nat.le.step m => Or.inl m
-  | Nat.le.refl => Or.inr rfl
+  | Nat.LE.step m => Or.inl m
+  | Nat.LE.refl => Or.inr rfl
 
 -- Introduce strong induction principal for natural numbers.
 theorem strong_induction_on {p : Nat → Prop} (n:Nat)

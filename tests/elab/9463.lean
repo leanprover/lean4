@@ -135,7 +135,7 @@ structure Foo where
   h : n ≤ m
 
 instance : Inhabited Foo where
-  default := ⟨5, 5, Nat.le.refl⟩
+  default := ⟨5, 5, Nat.LE.refl⟩
 
 -- Was: "failed to generate Inhabited instance for Bar"
 structure Bar extends Foo where

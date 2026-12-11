@@ -139,7 +139,7 @@ private def Append.Rel [Monad m] [Iterator α₁ m β] [Iterator α₂ m β] [Fi
     IterM (α := Append α₁ α₂ m β) m β → IterM (α := Append α₁ α₂ m β) m β → Prop :=
   InvImage
     (Prod.Lex
-      (Option.lt (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps))
+      (Option.LT (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps))
       (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps))
     (fun it => match it.internalState with
       | .fst it₁ it₂ => (some it₁, it₂)
@@ -205,7 +205,7 @@ private def Append.ProductiveRel [Monad m] [Iterator α₁ m β] [Iterator α₂
     IterM (α := Append α₁ α₂ m β) m β → IterM (α := Append α₁ α₂ m β) m β → Prop :=
   InvImage
     (Prod.Lex
-      (Option.lt (InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips))
+      (Option.LT (InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips))
       (InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips))
     (fun it => match it.internalState with
       | .fst it₁ it₂ => (some it₁, it₂)

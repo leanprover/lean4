@@ -887,7 +887,7 @@ Auxiliary method for unfolding a class projection. Recall that class fields are 
 `[reducible]`, but we want to reduce them when the transparency setting is `.instances`.
 For example, given `a b : Nat`, the term `a ≤ b` is `LE.le Nat instLENat a b`.
 Unfolding the class field `LE.le` gives `instLENat.1 a b`. This method goes further and
-reduces the instance projection to return `Nat.le a b`.
+reduces the instance projection to return `Nat.LE a b`.
 -/
 partial def unfoldProjInst? (e : Expr) : MetaM (Option Expr) := do
   let f := e.getAppFn
@@ -898,7 +898,7 @@ partial def unfoldProjInst? (e : Expr) : MetaM (Option Expr) := do
   /-
   Continuing the example: after delta-beta reducing `LE.le`, we get `e'` which is
   `instLENat.1 a b`. We consider the unfolding successful if this instance projection
-  reduces to `Nat.le a b` using `.instances` reducibility.
+  reduces to `Nat.LE a b` using `.instances` reducibility.
   -/
   let some r ← withReducibleAndInstances <| reduceProj? e'.getAppFn | return none
   recordUnfold declName
@@ -957,7 +957,7 @@ the transparency mode is `.reducible`. For example, suppose `e` is `a ≤ b` whe
 and `LE.le` is marked as `[reducible]`. Simply unfolding `LE.le` would give `instLENat.1 a b`,
 which would be stuck because `instLENat` has transparency `[instance_reducible]`. To avoid this, when we unfold
 a `[reducible]` class field, we also unfold the associated projection `instLENat.1` using
-`withReducibleAndInstances` (i.e. `.instances` transparency), ultimately returning `Nat.le a b`.
+`withReducibleAndInstances` (i.e. `.instances` transparency), ultimately returning `Nat.LE a b`.
 -/
 private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : MetaM (Option Expr) := do
   if fInfo.hasValue then

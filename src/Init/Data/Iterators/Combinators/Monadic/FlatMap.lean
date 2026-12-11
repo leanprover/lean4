@@ -254,7 +254,7 @@ def Flatten.Rel [Monad m] [Iterator α m (IterM (α := α₂) m β)] [Iterator �
   InvImage
     (Prod.Lex
       (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)
-      (Option.lt (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)))
+      (Option.LT (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)))
     (fun it => (it.internalState.it₁, it.internalState.it₂))
 
 theorem Flatten.rel_of_left [Monad m] [Iterator α m (IterM (α := α₂) m β)] [Iterator α₂ m β]
@@ -318,7 +318,7 @@ def Flatten.ProductiveRel [Monad m] [Iterator α m (IterM (α := α₂) m β)] [
   InvImage
     (Prod.Lex
       (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)
-      (Option.lt (InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips)))
+      (Option.LT (InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips)))
     (fun it => (it.internalState.it₁, it.internalState.it₂))
 
 theorem Flatten.productiveRel_of_left [Monad m] [Iterator α m (IterM (α := α₂) m β)]

@@ -225,7 +225,7 @@ private def toOption : ForwardSliceSearcher s → Option (Nat × Nat)
   | .atEnd => none
 
 private instance : WellFoundedRelation (ForwardSliceSearcher s) where
-  rel := InvImage (Option.lt (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
+  rel := InvImage (Option.LT (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
   wf := by
     apply InvImage.wf
     apply Option.wellFounded_lt
@@ -245,17 +245,17 @@ private def finitenessRelation :
       simp only [Std.IterM.IsPlausibleStep, Std.Iterator.IsPlausibleStep, instIteratorIdSearchStep] -- TODO
       match it.internalState with
       | .emptyBefore pos =>
-        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def]
+        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.LT, Prod.lex_def]
       | .emptyAt pos h =>
         simp only [forall_exists_index, and_imp]
         intro x hx h
-        simpa [h, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def,
+        simpa [h, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_def,
           ← Pos.lt_iff_remainingBytes_lt]
       | .proper needle table ht stackPos needlePos hn =>
         rintro (⟨newStackPos, newNeedlePos, h₁, h₂, (h|⟨rfl, h⟩)⟩|h)
-        · simp [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def, h]
-        · simpa [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def, Pos.Raw.lt_iff]
-        · simp [h, ForwardSliceSearcher.toOption, Option.lt]
+        · simp [h₂, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_def, h]
+        · simpa [h₂, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_def, Pos.Raw.lt_iff]
+        · simp [h, ForwardSliceSearcher.toOption, Option.LT]
       | .atEnd .. => simp
     · cases h
 

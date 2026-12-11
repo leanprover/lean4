@@ -36,7 +36,7 @@ namespace List
 
 instance [LT α] [Std.Asymm (α := List α) (· < ·)] : LawfulOrderLT (List α) where
   lt_iff := by
-    simp only [LE.le, List.le, Classical.not_not, iff_and_self]
+    simp only [LE.le, List.LE, Classical.not_not, iff_and_self]
     apply Std.Asymm.asymm
 
 @[simp] theorem lex_lt [LT α] {l₁ l₂ : List α} : Lex (· < ·) l₁ l₂ ↔ l₁ < l₂ := Iff.rfl
@@ -102,7 +102,7 @@ theorem cons_lex_cons_iff : Lex r (a :: l₁) (b :: l₂) ↔ r a b ∨ a = b �
 
 theorem cons_lt_cons_iff [LT α] {a b} {l₁ l₂ : List α} :
     (a :: l₁) < (b :: l₂) ↔ a < b ∨ a = b ∧ l₁ < l₂ := by
-  simp only [LT.lt, List.lt]
+  simp only [LT.lt, List.LT]
   simp [cons_lex_cons_iff]
 
 theorem cons_lt_cons_of_lt [LT α] {a b : α} {l₁ l₂ : List α} (h : a < b) :
@@ -122,7 +122,7 @@ theorem cons_le_cons_iff [LT α]
     [i₂ : Std.Trichotomous (· < · : α → α → Prop)]
     {a b} {l₁ l₂ : List α} :
     (a :: l₁) ≤ (b :: l₂) ↔ a < b ∨ a = b ∧ l₁ ≤ l₂ := by
-  simp only [LE.le, LT.lt, List.le, List.lt]
+  simp only [LE.le, LT.lt, List.LE, List.LT]
   open Classical in
   simp only [not_cons_lex_cons_iff, ne_eq]
   constructor
@@ -197,7 +197,7 @@ theorem lex_trans {r : α → α → Prop}
 protected theorem lt_trans [LT α]
     [i₁ : Trans (· < · : α → α → Prop) (· < ·) (· < ·)]
     {l₁ l₂ l₃ : List α} (h₁ : l₁ < l₂) (h₂ : l₂ < l₃) : l₁ < l₃ := by
-  simp only [LT.lt, List.lt] at h₁ h₂ ⊢
+  simp only [LT.lt, List.LT] at h₁ h₂ ⊢
   exact lex_trans (fun h₁ h₂ => i₁.trans h₁ h₂) h₁ h₂
 
 instance [LT α] [Trans (· < · : α → α → Prop) (· < ·) (· < ·)] :

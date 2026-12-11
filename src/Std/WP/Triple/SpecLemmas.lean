@@ -2315,7 +2315,7 @@ theorem evalsBelow_ofMeasure_lex {α : Type} {Pred : Type} [CompleteLattice Pred
         (⌜(f a').1 = ma.1⌝ ⊓ (ofMeasure (Pred := Pred) fun a => (f a).2).EvalsBelow a' ma.2)) := by
   simp only [evalsBelow_ofMeasure]
   rw [CompleteLattice.ofProp_meet_ofProp, CompleteLattice.ofProp_join_ofProp]
-  exact congrArg _ (propext Prod.lex_def)
+  exact congrArg _ (propext Prod.lex_iff)
 
 /-- Pointwise characterization of `EvalsBelow` on a function lattice, for `ofMeasure`
 measures. -/

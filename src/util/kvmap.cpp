@@ -9,7 +9,7 @@ Author: Leonardo de Moura
 namespace lean {
 extern "C" object * lean_mk_bool_data_value(uint8 b);
 extern "C" uint8 lean_data_value_bool(object * v);
-extern "C" uint8 lean_data_value_beq(object * a, object * b);
+extern "C" uint8 lean_data_value_beq(b_obj_arg a, b_obj_arg b);
 
 data_value::data_value(bool v):
     object_ref(lean_mk_bool_data_value(v)) {
@@ -22,7 +22,7 @@ bool data_value::get_bool() const {
 
 bool operator==(data_value const & a, data_value const & b) {
     if (a.raw() == b.raw()) return true;
-    return lean_data_value_beq(a.to_obj_arg(), b.to_obj_arg());
+    return lean_data_value_beq(a.raw(), b.raw());
 }
 
 bool operator<(data_value const & a, data_value const & b) {

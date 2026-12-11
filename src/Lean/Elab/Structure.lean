@@ -865,6 +865,10 @@ private def StructParentView.mkToParentNames (parentView : StructParentView) (pa
     let toParentName := mkToParentName parentStructName
     (toParentName, toParentName)
 
+private def registerFailedToInferParent (parentName : Name) (parentType : Expr) (ref : Syntax) : TermElabM Unit := do
+  -- Only register universe level error info, not expr, since `parentType` can't itself be a metavariable.
+  Term.registerLevelMVarErrorExprInfo parentType ref m!"Failed to infer universe levels for parent `{.ofConstName parentName}`"
+
 private def withParents (view : StructView) (rs : Array ElabHeaderResult) (indFVar : Expr) (k : StructElabM α) : StructElabM α := do
   go 0
 where
@@ -888,6 +892,7 @@ where
             ++ .hint' "This error is possibly due to a change in the `structure` syntax. \
             Now the syntax is `structure S : Type extends P` rather than `structure S extends P : Type`.\n\n\
             The purpose of the change is to accommodate `structure S extends toP : P` syntax for naming parent projections."
+      registerFailedToInferParent parentStructName parentType parentView.ref
       let (rawToParentName, toParentName) := parentView.mkToParentNames parentStructName
       if (← get).parents.any (·.structName == parentStructName) then
         logWarning m!"Duplicate parent structure `{.ofConstName parentStructName}`; skipping"
@@ -1302,6 +1307,24 @@ private def registerStructure (structName : Name) (infos : Array StructFieldInfo
       return none
   modifyEnv fun env => Lean.registerStructure env { structName, fields }
 
+/--
+Check non-subobject parents for metavariables. Subobject parents are already checked since
+they are represented as constructor fields.
+-/
+private def checkOtherParents (parents : Array StructParentInfo) : TermElabM Unit := do
+  let mut mvars := {}
+  let mut lmvars := {}
+  for parent in parents do
+    unless parent.subobject do
+      let type ← instantiateMVars =<< inferType parent.fvar
+      mvars := Expr.collectMVars mvars type
+      lmvars := collectLevelMVars lmvars type
+  -- Log errors and ignore the failure; we later will skip registering the parent
+  if ← Term.logUnassignedUsingErrorInfos mvars.result then
+    return
+  else if ← Term.logUnassignedLevelMVarsUsingErrorInfos lmvars.result then
+    return
+
 private def checkDefaults (fieldInfos : Array StructFieldInfo) : TermElabM Unit := do
   let mut mvars := {}
   let mut lmvars := {}
@@ -1417,6 +1440,7 @@ private partial def mkCoercionToCopiedParent (levelParams : List Name) (params :
   declType := declType.inferImplicit params.size true
   let declVal ← instantiateMVars (← mkLambdaFVars params (← mkLambdaFVars #[source] parentVal))
   let declName := parent.declName
+  trace[Elab.structure] "parent projection `{declName}`: {declVal}"
   -- Logic from `mk_projections`: prop-valued projections are theorems (or at least opaque)
   let cval : ConstantVal := { name := declName, levelParams, type := declType }
   if isProp then
@@ -1479,7 +1503,11 @@ private def mkRemainingProjections (levelParams : List Name) (params : Array Exp
         let some info ← findParentFieldInfo? parent.structName | unreachable!
         parentInfos := parentInfos.push { structName := parent.structName, subobject := true, projFn := info.declName }
       else
-        let parent_type := (← instantiateMVars (← inferType parent.fvar)).replace (fvarToConst[·]?)
+        let parent_type ← instantiateMVars =<< inferType parent.fvar
+        if parent_type.hasMVar then
+          -- The error was already reported. Skip creating this projection.
+          continue
+        let parent_type := parent_type.replace (fvarToConst[·]?)
         let parent_type ← fieldNormalizeExpr parent_type (zetaDelta := false)
         let parent_value := fvarToConst[parent.fvar]!
         let parentInfo ← mkCoercionToCopiedParent levelParams params view source parent parent_type parent_value
@@ -1541,7 +1569,9 @@ def elabStructureCommand : InductiveElabDescr where
             collectUsedFVars := collectUsedFVars lctx localInsts fieldInfos
             collectExtraHeaderLMVars := withLCtx lctx localInsts do collectExtraHeaderLMVars fieldInfos
             checkUniverses := fun _ u => withLCtx lctx localInsts do checkResultingUniversesForFields fieldInfos u
-            finalizeTermElab := withLCtx lctx localInsts do checkDefaults fieldInfos
+            finalizeTermElab := withLCtx lctx localInsts do
+              checkOtherParents parents
+              checkDefaults fieldInfos
             prefinalize := fun levelParams params replaceIndFVars => do
               withLCtx lctx localInsts do
                 withOptions (warn.sorry.set · false) do

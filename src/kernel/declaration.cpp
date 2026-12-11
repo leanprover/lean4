@@ -94,7 +94,7 @@ extern "C" uint8 lean_inductive_val_is_impredicative(b_obj_arg v);
 extern "C" uint8 lean_inductive_val_is_k(b_obj_arg v);
 extern "C" uint8 lean_inductive_val_has_projections(b_obj_arg v);
 extern "C" uint8 lean_inductive_val_has_eta(b_obj_arg v);
-extern "C" uint8 lean_inductive_val_has_large_elim(object * v);
+extern "C" uint8 lean_inductive_val_has_large_elim(b_obj_arg v);
 
 bool inductive_val::is_rec() const { return lean_inductive_val_is_rec(raw()); }
 bool inductive_val::is_unsafe() const { return lean_inductive_val_is_unsafe(raw()); }
@@ -102,7 +102,7 @@ bool inductive_val::is_impredicative() const { return lean_inductive_val_is_impr
 bool inductive_val::is_k() const { return lean_inductive_val_is_k(raw()); }
 bool inductive_val::has_projections() const { return lean_inductive_val_has_projections(raw()); }
 bool inductive_val::has_eta() const { return lean_inductive_val_has_eta(raw()); }
-bool inductive_val::has_large_elim() const { return lean_inductive_val_has_large_elim(to_obj_arg()); }
+bool inductive_val::has_large_elim() const { return lean_inductive_val_has_large_elim(raw()); }
 
 extern "C" object * lean_mk_constructor_val(object * n, object * lparams, object * type, object * induct,
                                             object * cidx, object * nparams, object * nfields, uint8 unsafe);

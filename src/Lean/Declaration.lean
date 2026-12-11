@@ -332,7 +332,8 @@ set_option compiler.exportBorrowAnnotation true in
 @[export lean_inductive_val_has_projections] def InductiveVal.hasProjectionsEx (v : @& InductiveVal) : Bool := v.hasProjections
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_inductive_val_has_eta] def InductiveVal.hasEtaEx (v : @& InductiveVal) : Bool := v.hasEta
-@[export lean_inductive_val_has_large_elim] def InductiveVal.hasLargeElimEx (v : InductiveVal) : Bool := v.hasLargeElim
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_val_has_large_elim] def InductiveVal.hasLargeElimEx (v : @& InductiveVal) : Bool := v.hasLargeElim
 
 def InductiveVal.numCtors (v : InductiveVal) : Nat := v.ctors.length
 def InductiveVal.isNested (v : InductiveVal) : Bool := v.numNested > 0

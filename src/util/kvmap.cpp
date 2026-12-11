@@ -8,7 +8,7 @@ Author: Leonardo de Moura
 
 namespace lean {
 extern "C" object * lean_mk_bool_data_value(uint8 b);
-extern "C" uint8 lean_data_value_bool(object * v);
+extern "C" uint8 lean_data_value_bool(b_obj_arg v);
 extern "C" uint8 lean_data_value_beq(b_obj_arg a, b_obj_arg b);
 
 data_value::data_value(bool v):
@@ -17,7 +17,7 @@ data_value::data_value(bool v):
 
 bool data_value::get_bool() const {
     lean_assert(kind() == data_value_kind::Bool);
-    return lean_data_value_bool(to_obj_arg());
+    return lean_data_value_bool(raw());
 }
 
 bool operator==(data_value const & a, data_value const & b) {

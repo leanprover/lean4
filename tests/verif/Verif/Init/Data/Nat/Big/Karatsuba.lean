@@ -164,15 +164,30 @@ public theorem BigNat.val_of_shifted (a S : BigNat) (k : Nat) (hfit : (a.n + k) 
     Nat.mul_comm]
   rfl
 
-public theorem val_shiftDigits (a : BigNat) (k : USize) (h : (a.n + k.toNat) * 8 ≤ maxBytes) :
-    (shiftDigits a k).val = a.val * 2 ^ (64 * k.toNat) ∧ (shiftDigits a k).n ≤ a.n + k.toNat := by
+public theorem shiftDigits_ok (a : BigNat) (k : USize) (h : (a.n + k.toNat) * 8 ≤ maxBytes) :
+    (shiftDigits a k).ok := by
+  unfold shiftDigits
+  split
+  · trivial
+  · trivial
+
+public theorem val_shiftDigits (a : BigNat) (k : USize) (hok : (shiftDigits a k).ok) :
+    (shiftDigits a k).get.val = a.val * 2 ^ (64 * k.toNat) ∧
+      (shiftDigits a k).get.n ≤ a.n + k.toNat := by
+  revert hok
   unfold shiftDigits
   split
   · next h0 =>
+    intro _
+    simp only [Res.pure_get]
     have : a.n = 0 := by have := a.usize_toNat; simp at h0; rw [h0] at this; simpa using this.symm
     have hv : a.val = 0 := by rw [BigNat.val, this]; rfl
     exact ⟨by rw [hv, Nat.zero_mul], by omega⟩
-  · dsimp only
+  · split
+    case isFalse => exact False.elim
+    rename_i h
+    intro _
+    simp only [Res.pure_get]
     have := maxBytes_lt
     have hk : (a.usize + k).toNat = a.n + k.toNat := by
       rw [toNat_add_of_lt_size (by rw [a.usize_toNat]; omega), a.usize_toNat]
@@ -202,18 +217,17 @@ public theorem mul_lt_pow32 (x y m n : Nat) (hx : x < 2 ^ (64 * m)) (hy : y < 2 
 public theorem n_le_of_mul (P x y : BigNat) (hP : P.IsNorm) (hv : P.val = x.val * y.val) : P.n ≤ x.n + y.n :=
   P.n_le_of_val_lt hP _ (by rw [hv]; exact mul_lt_pow32 _ _ _ _ x.val_lt y.val_lt)
 
-/-- Karatsuba multiplication computes the product unless it exceeds `maxBytes`. -/
-public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n + b.n + 1) * 8 ≤ maxBytes) :
-    (mul a b).val = a.val * b.val ∧ (mul a b).IsNorm := by
+/-- Karatsuba multiplication computes the product unless it runs out of memory. -/
+public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hok : (mul a b).ok) :
+    (mul a b).get.val = a.val * b.val ∧ (mul a b).get.IsNorm := by
   fun_induction mul a b
   · rename_i a b _ ih
-    obtain ⟨h1, h2⟩ := ih hb ha (by omega)
+    obtain ⟨h1, h2⟩ := ih hb ha hok
     exact ⟨by rw [h1, Nat.mul_comm], h2⟩
-  · exact val_mulBasecase _ _ (by omega)
+  · exact val_mulBasecase _ _ hok
   · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm ih2 ih1
-    have e64 : (64 : USize).toNat = 64 := by
-      rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
-    rw [e64] at h2
+    simp only [Res.bind_ok, Res.bind_get] at hok ⊢
+    obtain ⟨ok1, okS, ok0, okR⟩ := hok
     have hbm' : b.n ≤ m.toNat := by have := USize.le_iff_toNat_le.mp hbm; omega
     obtain ⟨va0, na0⟩ : a0.val = a.valUpTo m.toNat ∧ a0.IsNorm := by
       have := val_slice a 0 m (by simp)
@@ -224,30 +238,18 @@ public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n 
       rwa [show min a.usize.toNat a.n = a.n by omega] at this
     have hsplit := a.val_eq_valUpTo_add_valFrom m.toNat (by omega)
     rw [← va0, ← va1] at hsplit
-    have sa0 : a0.n ≤ m.toNat := by have := ha0.1; simp at this; exact this
-    have sa1 : a1.n ≤ a.n - m.toNat := ha1.2
-    obtain ⟨vP1, nP1⟩ := ih2 na1 hb (by omega)
-    obtain ⟨vP0, nP0⟩ := ih1 na0 hb (by omega)
-    have sP1 := n_le_of_mul _ _ _ nP1 vP1
-    have sP0 := n_le_of_mul _ _ _ nP0 vP0
-    obtain ⟨vS, sS⟩ := val_shiftDigits (mul a1 b) m (by omega)
-    obtain ⟨vR, nR⟩ := val_add (shiftDigits (mul a1 b) m) (mul a0 b) (by omega)
+    obtain ⟨vP1, -⟩ := ih2 na1 hb ok1
+    obtain ⟨vP0, -⟩ := ih1 na0 hb ok0
+    obtain ⟨vS, -⟩ := val_shiftDigits _ m okS
+    obtain ⟨vR, nR⟩ := val_add _ _ okR
     refine ⟨?_, nR⟩
     rw [vR, vS, vP1, vP0, hsplit]
     generalize 2 ^ (64 * m.toNat) = X
     grind
-  · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm b0 b1 hb0 hb1 z0 z2 z1 ih3 ih2 ih1
-    have e64 : (64 : USize).toNat = 64 := by
-      rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
-    rw [e64] at h2
+  · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm b0 b1 hb0 hb1 ih3 ih2 ih1
+    simp only [Res.bind_ok, Res.bind_get, Res.attach_ok, Res.attach_get] at hok ⊢
+    obtain ⟨ok0, ok2, okA, okB, okM, okS2, okS1, okT, okR⟩ := hok
     have hbm' : m.toNat < b.n := by have := not_le_toNat hbm; omega
-    have hm2 : (m <<< 1).toNat = 2 * m.toNat := by
-      have h1' : (1 : USize).toNat % System.Platform.numBits = 1 := by
-        rcases System.Platform.numBits_eq with h | h <;> simp [h]
-      have := maxBytes_lt; have := a.n_le
-      rw [USize.toNat_shiftLeft, h1', Nat.shiftLeft_eq, ← USize.size_eq_two_pow,
-        Nat.mod_eq_of_lt (by omega)]
-      omega
     obtain ⟨va0, na0⟩ : a0.val = a.valUpTo m.toNat ∧ a0.IsNorm := by
       have := val_slice a 0 m (by simp)
       rwa [USize.toNat_zero, Nat.sub_zero, show min m.toNat a.n = m.toNat by omega,
@@ -266,34 +268,131 @@ public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n 
     have hsb := b.val_eq_valUpTo_add_valFrom m.toNat (by omega)
     rw [← va0, ← va1] at hsa
     rw [← vb0, ← vb1] at hsb
+    obtain ⟨vz0, nz0⟩ := ih3 na0 nb0 ok0
+    obtain ⟨vz2, nz2⟩ := ih2 na1 nb1 ok2
+    obtain ⟨vA, nA⟩ := val_add a0 a1 okA
+    obtain ⟨vB, nB⟩ := val_add b0 b1 okB
+    obtain ⟨vM, nM⟩ := ih1 _ rfl _ rfl nA nB okM
+    obtain ⟨vD, nD⟩ := val_sub _ _ nM nz0
+    obtain ⟨vz1, -⟩ := val_sub _ _ nD nz2
+    rw [vD] at vz1
+    -- the Karatsuba identity: the middle product is `a0 * b1 + a1 * b0`
+    have hz1 : (mul (add a0 a1).get (add b0 b1).get).get.val - (mul a0 b0).get.val -
+        (mul a1 b1).get.val = a0.val * b1.val + a1.val * b0.val := by
+      rw [vM, vA, vB, vz0, vz2]
+      have e : (a0.val + a1.val) * (b0.val + b1.val) =
+          a0.val * b0.val + a0.val * b1.val + a1.val * b0.val + a1.val * b1.val := by
+        rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
+      rw [e]; omega
+    have hm2 : (m <<< 1).toNat = 2 * m.toNat := by
+      have h1' : (1 : USize).toNat % System.Platform.numBits = 1 := by
+        rcases System.Platform.numBits_eq with h | h <;> simp [h]
+      have := maxBytes_lt; have := a.n_le
+      rw [USize.toNat_shiftLeft, h1', Nat.shiftLeft_eq, ← USize.size_eq_two_pow,
+        Nat.mod_eq_of_lt (by omega)]
+      omega
+    obtain ⟨vS2, -⟩ := val_shiftDigits _ _ okS2
+    obtain ⟨vS1, -⟩ := val_shiftDigits _ _ okS1
+    obtain ⟨vT, -⟩ := val_add _ _ okT
+    obtain ⟨vR, nR⟩ := val_add _ _ okR
+    refine ⟨?_, nR⟩
+    rw [vR, vT, vS2, vS1, vz1, hz1, vz0, vz2, hsa, hsb, hm2,
+      show 64 * (2 * m.toNat) = 64 * m.toNat + 64 * m.toNat by omega, Nat.pow_add]
+    generalize 2 ^ (64 * m.toNat) = X
+    grind
+
+/-- Karatsuba multiplication does not run out of memory if the product fits into `maxBytes`. -/
+public theorem mul_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (h : (a.n + b.n + 1) * 8 ≤ maxBytes) : (mul a b).ok := by
+  fun_induction mul a b
+  · rename_i a b _ ih
+    exact ih hb ha (by omega)
+  · exact mulBasecase_ok _ _ (by omega)
+  · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm ih2 ih1
+    simp only [Res.bind_ok]
+    have hbm' : b.n ≤ m.toNat := by have := USize.le_iff_toNat_le.mp hbm; omega
+    have na0 : a0.IsNorm := (val_slice a 0 m (by simp)).2
+    have na1 : a1.IsNorm := (val_slice a m a.usize (by omega)).2
+    have sa0 : a0.n ≤ m.toNat := by have := ha0.1; simp at this; exact this
+    have sa1 : a1.n ≤ a.n - m.toNat := ha1.2
+    have ok1 := ih2 na1 hb (by omega)
+    have ok0 := ih1 na0 hb (by omega)
+    obtain ⟨vP1, nP1⟩ := val_mul _ _ na1 hb ok1
+    obtain ⟨vP0, nP0⟩ := val_mul _ _ na0 hb ok0
+    have sP1 := n_le_of_mul _ _ _ nP1 vP1
+    have sP0 := n_le_of_mul _ _ _ nP0 vP0
+    have okS := shiftDigits_ok (mul a1 b).get m (by omega)
+    obtain ⟨-, sS⟩ := val_shiftDigits _ m okS
+    exact ⟨ok1, okS, ok0, add_ok _ _ (by omega)⟩
+  · rename_i a b _ _ hla hlb h1 h2 m hm a0 a1 ha0 ha1 hbm b0 b1 hb0 hb1 ih3 ih2 ih1
+    simp only [Res.bind_ok, Res.attach_ok, Res.attach_get]
+    have e64 : (64 : USize).toNat = 64 := by
+      rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
+    rw [e64] at h2
+    have hbm' : m.toNat < b.n := by have := not_le_toNat hbm; omega
+    have na0 : a0.IsNorm := (val_slice a 0 m (by simp)).2
+    have na1 : a1.IsNorm := (val_slice a m a.usize (by omega)).2
+    have nb0 : b0.IsNorm := (val_slice b 0 m (by simp)).2
+    have nb1 : b1.IsNorm := (val_slice b m b.usize (by omega)).2
     have sa0 : a0.n ≤ m.toNat := by have := ha0.1; simp at this; exact this
     have sa1 : a1.n ≤ a.n - m.toNat := ha1.2
     have sb0 : b0.n ≤ m.toNat := by have := hb0.1; simp at this; exact this
     have sb1 : b1.n ≤ b.n - m.toNat := hb1.2
-    obtain ⟨vz0, nz0⟩ : z0.val = a0.val * b0.val ∧ z0.IsNorm := ih3 na0 nb0 (by omega)
-    obtain ⟨vz2, nz2⟩ : z2.val = a1.val * b1.val ∧ z2.IsNorm := ih2 na1 nb1 (by omega)
+    have ok0 := ih3 na0 nb0 (by omega)
+    have ok2 := ih2 na1 nb1 (by omega)
+    have okA := add_ok a0 a1 (by omega)
+    have okB := add_ok b0 b1 (by omega)
+    obtain ⟨vz0, nz0⟩ := val_mul _ _ na0 nb0 ok0
+    obtain ⟨vz2, nz2⟩ := val_mul _ _ na1 nb1 ok2
     have sz0 := n_le_of_mul _ _ _ nz0 vz0
     have sz2 := n_le_of_mul _ _ _ nz2 vz2
-    obtain ⟨vA, nA⟩ := val_add a0 a1 (by omega)
-    obtain ⟨vB, nB⟩ := val_add b0 b1 (by omega)
+    obtain ⟨vA, nA⟩ := val_add a0 a1 okA
+    obtain ⟨vB, nB⟩ := val_add b0 b1 okB
     have sA := n_add_le a0 a1
     have sB := n_add_le b0 b1
-    obtain ⟨vM, nM⟩ := ih1 nA nB (by omega)
+    have okM := ih1 _ rfl _ rfl nA nB (by omega)
+    refine ⟨ok0, ok2, okA, okB, okM, ?_⟩
+    have hm2 : (m <<< 1).toNat = 2 * m.toNat := by
+      have h1' : (1 : USize).toNat % System.Platform.numBits = 1 := by
+        rcases System.Platform.numBits_eq with h | h <;> simp [h]
+      have := maxBytes_lt; have := a.n_le
+      rw [USize.toNat_shiftLeft, h1', Nat.shiftLeft_eq, ← USize.size_eq_two_pow,
+        Nat.mod_eq_of_lt (by omega)]
+      omega
+    obtain ⟨vM, nM⟩ := val_mul _ _ nA nB okM
     obtain ⟨vD, nD⟩ := val_sub _ _ nM nz0
-    obtain ⟨vz1, nz1⟩ : z1.val = (mul (add a0 a1) (add b0 b1)).val - z0.val - z2.val ∧ z1.IsNorm := by
-      have := val_sub _ z2 nD nz2
-      rw [vD] at this
-      exact this
-    -- the Karatsuba identity: the middle product is `a0 * b1 + a1 * b0`
-    have hz1 : z1.val = a0.val * b1.val + a1.val * b0.val := by
+    generalize hz1 : sub (sub (mul (add a0 a1).get (add b0 b1).get).get (mul a0 b0).get)
+      (mul a1 b1).get = z1
+    obtain ⟨vz1, nz1⟩ := val_sub _ _ nD nz2
+    rw [hz1, vD] at vz1
+    rw [hz1] at nz1
+    have hz1v : z1.val = a0.val * b1.val + a1.val * b0.val := by
       rw [vz1, vM, vA, vB, vz0, vz2]
       have e : (a0.val + a1.val) * (b0.val + b1.val) =
           a0.val * b0.val + a0.val * b1.val + a1.val * b0.val + a1.val * b1.val := by
         rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
       rw [e]; omega
-    have hab : a.val * b.val = z2.val * 2 ^ (64 * (2 * m.toNat)) + z1.val * 2 ^ (64 * m.toNat) +
-        z0.val := by
-      rw [hz1, vz0, vz2, hsa, hsb, show 64 * (2 * m.toNat) = 64 * m.toNat + 64 * m.toNat by omega,
+    have hsa := a.val_eq_valUpTo_add_valFrom m.toNat (by omega)
+    have hsb := b.val_eq_valUpTo_add_valFrom m.toNat (by omega)
+    have va0 : a0.val = a.valUpTo m.toNat := by
+      have := (val_slice a 0 m (by simp)).1
+      rwa [USize.toNat_zero, Nat.sub_zero, show min m.toNat a.n = m.toNat by omega,
+        BigNat.valFrom_zero] at this
+    have va1 : a1.val = a.valFrom m.toNat (a.n - m.toNat) := by
+      have := (val_slice a m a.usize (by omega)).1
+      rwa [show min a.usize.toNat a.n = a.n by omega] at this
+    have vb0 : b0.val = b.valUpTo m.toNat := by
+      have := (val_slice b 0 m (by simp)).1
+      rwa [USize.toNat_zero, Nat.sub_zero, show min m.toNat b.n = m.toNat by omega,
+        BigNat.valFrom_zero] at this
+    have vb1 : b1.val = b.valFrom m.toNat (b.n - m.toNat) := by
+      have := (val_slice b m b.usize (by omega)).1
+      rwa [show min b.usize.toNat b.n = b.n by omega] at this
+    rw [← va0, ← va1] at hsa
+    rw [← vb0, ← vb1] at hsb
+    have hab : a.val * b.val = (mul a1 b1).get.val * 2 ^ (64 * (2 * m.toNat)) +
+        z1.val * 2 ^ (64 * m.toNat) + (mul a0 b0).get.val := by
+      rw [hz1v, vz0, vz2, hsa, hsb, show 64 * (2 * m.toNat) = 64 * m.toNat + 64 * m.toNat by omega,
         Nat.pow_add]
       generalize 2 ^ (64 * m.toNat) = X
       grind
@@ -301,23 +400,27 @@ public theorem val_mul (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (h : (a.n 
     -- the shifted middle product fits below the full product
     have sz1 : z1.n + m.toNat ≤ a.n + b.n := by
       have : z1.val < 2 ^ (64 * (a.n + b.n - m.toNat)) := by
-        have h3 : z1.val * 2 ^ (64 * m.toNat) < 2 ^ (64 * (a.n + b.n - m.toNat)) * 2 ^ (64 * m.toNat) := by
-          rw [← Nat.pow_add, show 64 * (a.n + b.n - m.toNat) + 64 * m.toNat = 64 * (a.n + b.n) by omega]
+        have h3 : z1.val * 2 ^ (64 * m.toNat) <
+            2 ^ (64 * (a.n + b.n - m.toNat)) * 2 ^ (64 * m.toNat) := by
+          rw [← Nat.pow_add,
+            show 64 * (a.n + b.n - m.toNat) + 64 * m.toNat = 64 * (a.n + b.n) by omega]
           omega
         exact Nat.lt_of_mul_lt_mul_right h3
       have := z1.n_le_of_val_lt nz1 _ this
       omega
-    obtain ⟨vS2, sS2⟩ := val_shiftDigits z2 (m <<< 1) (by rw [hm2]; omega)
-    obtain ⟨vS1, sS1⟩ := val_shiftDigits z1 m (by omega)
+    have okS2 := shiftDigits_ok (mul a1 b1).get (m <<< 1) (by rw [hm2]; omega)
+    have okS1 := shiftDigits_ok z1 m (by omega)
+    obtain ⟨vS2, sS2⟩ := val_shiftDigits _ _ okS2
+    obtain ⟨vS1, sS1⟩ := val_shiftDigits _ _ okS1
     rw [hm2] at vS2 sS2
-    obtain ⟨vT, nT⟩ := val_add (shiftDigits z2 (m <<< 1)) (shiftDigits z1 m) (by omega)
-    have sT : (add (shiftDigits z2 (m <<< 1)) (shiftDigits z1 m)).n ≤ a.n + b.n := by
-      refine Nat.le_trans ((add (shiftDigits z2 (m <<< 1)) (shiftDigits z1 m)).n_le_of_val_lt nT _ ?_)
-        (Nat.le_refl _)
+    have okT := add_ok (shiftDigits (mul a1 b1).get (m <<< 1)).get (shiftDigits z1 m).get
+      (by omega)
+    obtain ⟨vT, nT⟩ := val_add _ _ okT
+    have sT : (add (shiftDigits (mul a1 b1).get (m <<< 1)).get (shiftDigits z1 m).get).get.n ≤
+        a.n + b.n := by
+      refine (BigNat.n_le_of_val_lt _ nT _ ?_)
       rw [vT, vS2, vS1]
       omega
-    obtain ⟨vR, nR⟩ := val_add (add (shiftDigits z2 (m <<< 1)) (shiftDigits z1 m)) z0 (by omega)
-    refine ⟨?_, nR⟩
-    rw [vR, vT, vS2, vS1, hab]
+    exact ⟨okS2, okS1, okT, add_ok _ _ (by omega)⟩
 
 end Nat.Big

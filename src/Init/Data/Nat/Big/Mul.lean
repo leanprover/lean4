@@ -71,11 +71,11 @@ public theorem BigNat.usize_add_toNat (a b : BigNat) (h : (a.n + b.n) * 8 ≤ ma
     (by rw [n_zeros, BigNat.usize_add_toNat a b h]; omega) (by simp)
 
 /-- Schoolbook multiplication; aborts if the result would exceed `maxBytes`. -/
-@[expose] public def mulBasecase (a b : BigNat) : BigNat :=
+@[expose] public def mulBasecase (a b : BigNat) : Res BigNat :=
   if h : (a.n + b.n) * 8 ≤ maxBytes then
     -- the longer operand goes into the inner loop
-    if b.n ≤ a.n then (mulCore a b h).normalize else (mulCore b a (by omega)).normalize
-  else outOfMemory ()
+    pure (if b.n ≤ a.n then (mulCore a b h).normalize else (mulCore b a (by omega)).normalize)
+  else Res.oom ()
 
 
 /-! ## Karatsuba multiplication -/
@@ -103,14 +103,16 @@ public theorem not_le_toNat {i n : USize} (h : ¬ i ≤ n) : n.toNat < i.toNat :
 public theorem n_addCore (a b hab h) : (addCore a b hab h).n = a.n + 1 := by
   simp only [addCore, n_addLoop, n_zeros, usize_succ_toNat]
 
-public theorem n_add_le (a b : BigNat) : (add a b).n ≤ max a.n b.n + 1 := by
+public theorem n_add_le (a b : BigNat) : (add a b).get.n ≤ max a.n b.n + 1 := by
   unfold add
   split
   · split
-    · have := n_normalize_le (addCore a b ‹_› ‹_›); rw [n_addCore] at this; omega
+    · have := n_normalize_le (addCore a b ‹_› ‹_›); rw [n_addCore] at this
+      simp only [Res.pure_get]; omega
     · simp [n_outOfMemory]
   · split
-    · have := n_normalize_le (addCore b a (by omega) ‹_›); rw [n_addCore] at this; omega
+    · have := n_normalize_le (addCore b a (by omega) ‹_›); rw [n_addCore] at this
+      simp only [Res.pure_get]; omega
     · simp [n_outOfMemory]
 
 /-- Digits `[lo, hi)` of `a` for `lo ≤ hi ≤ a.n`. -/
@@ -162,35 +164,36 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
     omega
 
 /-- `a * 2^(64 k)`; aborts if the result would exceed `maxBytes`. -/
-@[inline, expose] public def shiftDigits (a : BigNat) (k : USize) : BigNat :=
-  if a.usize == 0 then a else
+@[inline, expose] public def shiftDigits (a : BigNat) (k : USize) : Res BigNat :=
+  if a.usize == 0 then pure a else
   if h : (a.n + k.toNat) * 8 ≤ maxBytes then
     have hk : (a.usize + k).toNat = a.n + k.toNat := by
       rw [toNat_add_of_lt_size (by have := maxBytes_lt; rw [a.usize_toNat]; omega), a.usize_toNat]
     let c := zeros (a.usize + k) (by rw [hk]; exact h)
-    { bytes := a.bytes.copySlice 0 c.bytes (k <<< 3).toNat (a.usize <<< 3).toNat
-      size_mod := by
-        have := maxBytes_lt
-        rw [ByteArray.copySlice_eq_append]
-        simp only [ByteArray.size_append, ByteArray.size_extract, c, zeros, ByteArray.shrink,
-          size_replicate,
-          shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
-          a.usize_toNat, ByteArray.size_data]
-        have := a.n_mul_eight_le
-        omega
-      size_le := by
-        have := maxBytes_lt
-        rw [ByteArray.copySlice_eq_append]
-        simp only [ByteArray.size_append, ByteArray.size_extract, c, zeros, ByteArray.shrink,
-          size_replicate,
-          shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
-          a.usize_toNat, ByteArray.size_data]
-        have := a.n_mul_eight_le
-        omega }
-  else outOfMemory ()
+    pure
+      { bytes := a.bytes.copySlice 0 c.bytes (k <<< 3).toNat (a.usize <<< 3).toNat
+        size_mod := by
+          have := maxBytes_lt
+          rw [ByteArray.copySlice_eq_append]
+          simp only [ByteArray.size_append, ByteArray.size_extract, c, zeros, ByteArray.shrink,
+            size_replicate,
+            shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
+            a.usize_toNat, ByteArray.size_data]
+          have := a.n_mul_eight_le
+          omega
+        size_le := by
+          have := maxBytes_lt
+          rw [ByteArray.copySlice_eq_append]
+          simp only [ByteArray.size_append, ByteArray.size_extract, c, zeros, ByteArray.shrink,
+            size_replicate,
+            shiftLeft_toNat k (by omega), shiftLeft_toNat a.usize (by rw [a.usize_toNat]; omega), hk,
+            a.usize_toNat, ByteArray.size_data]
+          have := a.n_mul_eight_le
+          omega }
+  else Res.oom ()
 
 /-- Karatsuba multiplication, falling back to `mulBasecase` below 64 digits. -/
-@[expose] public def mul (a b : BigNat) : BigNat :=
+@[expose] public def mul (a b : BigNat) : Res BigNat :=
   if h : a.usize < b.usize then mul b a
   else if hb : b.usize < 64 then mulBasecase a b
   else
@@ -207,18 +210,20 @@ public theorem n_slice_le (a : BigNat) (lo hi : USize) :
     let a1 := slice a m a.usize
     have ha0 := n_slice_le a 0 m
     have ha1 := n_slice_le a m a.usize
-    if hbm : b.usize ≤ m then
+    if hbm : b.usize ≤ m then do
       -- `b` fits into the low half, so there is no product of high halves
-      add (shiftDigits (mul a1 b) m) (mul a0 b)
-    else
+      add (← shiftDigits (← mul a1 b) m) (← mul a0 b)
+    else do
       let b0 := slice b 0 m
       let b1 := slice b m b.usize
       have hb0 := n_slice_le b 0 m
       have hb1 := n_slice_le b m b.usize
-      let z0 := mul a0 b0
-      let z2 := mul a1 b1
-      let z1 := sub (sub (mul (add a0 a1) (add b0 b1)) z0) z2
-      add (add (shiftDigits z2 (m <<< 1)) (shiftDigits z1 m)) z0
+      let z0 ← mul a0 b0
+      let z2 ← mul a1 b1
+      let ⟨sa, hsa⟩ ← (add a0 a1).attach
+      let ⟨sb, hsb⟩ ← (add b0 b1).attach
+      let z1 := sub (sub (← mul sa sb) z0) z2
+      add (← add (← shiftDigits z2 (m <<< 1)) (← shiftDigits z1 m)) z0
 termination_by (a.n + b.n, if a.n < b.n then 1 else 0)
 decreasing_by
   all_goals try simp only [USize.toNat_zero, Nat.sub_zero] at *
@@ -228,6 +233,9 @@ decreasing_by
     · omega
     · simp only [this, ite_true]; split <;> omega
   all_goals
+    -- the operands of the middle product are bound by `attach`
+    subst_vars
+    try simp only [a0, a1, b0, b1, m]
     have hm' : (a.usize >>> 1).toNat = a.n / 2 := hm
     have e64 : (64 : USize).toNat = 64 := by
       rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
@@ -247,10 +255,11 @@ decreasing_by
 
 /-! ## Powers -/
 
-@[expose] public def powLoop (base : BigNat) (e : USize) (acc : BigNat) : BigNat :=
-  if _h : e = 0 then acc else
-    let acc := if e &&& 1 == 1 then mul acc base else acc
-    if e == 1 then acc else powLoop (mul base base) (e >>> 1) acc
+@[expose] public def powLoop (base : BigNat) (e : USize) (acc : BigNat) : Res BigNat :=
+  if _h : e = 0 then pure acc else do
+    -- parenthesized so that `do` does not move the continuation into the branches
+    let acc ← (if e &&& 1 == 1 then mul acc base else pure acc)
+    if e == 1 then return acc else powLoop (← mul base base) (e >>> 1) acc
 termination_by e.toNat
 decreasing_by
   have : e.toNat ≠ 0 := fun h' => _h (USize.toNat_inj.mp (by simpa using h'))
@@ -259,6 +268,6 @@ decreasing_by
   rw [USize.toNat_shiftRight, e1, Nat.shiftRight_eq_div_pow]
   omega
 
-@[expose] public def pow (a : BigNat) (e : USize) : BigNat := powLoop a e (ofUInt64 1)
+@[expose] public def pow (a : BigNat) (e : USize) : Res BigNat := powLoop a e (ofUInt64 1)
 
 end Nat.Big

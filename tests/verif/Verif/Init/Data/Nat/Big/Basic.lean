@@ -355,15 +355,25 @@ public theorem val_addCore (a b : BigNat) (hab h) : (addCore a b hab h).val = a.
   rw [h2, n_zeros, usize_succ_toNat]
   exact h1
 
-/-- `add` is correct unless the result exceeds `maxBytes`. -/
-public theorem val_add (a b : BigNat) (h : (max a.n b.n + 1) * 8 ≤ maxBytes) :
-    (add a b).val = a.val + b.val ∧ (add a b).IsNorm := by
+/-- `add` computes `a + b` unless it runs out of memory. -/
+public theorem val_add (a b : BigNat) (hok : (add a b).ok) :
+    (add a b).get.val = a.val + b.val ∧ (add a b).get.IsNorm := by
+  revert hok
+  unfold add
+  split <;> split <;> intro hok
+  · exact ⟨by rw [Res.pure_get, val_normalize, val_addCore], isNorm_normalize _⟩
+  · exact hok.elim
+  · exact ⟨by rw [Res.pure_get, val_normalize, val_addCore, Nat.add_comm], isNorm_normalize _⟩
+  · exact hok.elim
+
+/-- `add` does not run out of memory if the sum fits into `maxBytes`. -/
+public theorem add_ok (a b : BigNat) (h : (max a.n b.n + 1) * 8 ≤ maxBytes) : (add a b).ok := by
   unfold add
   split <;> split
-  · exact ⟨by rw [val_normalize, val_addCore], isNorm_normalize _⟩
-  · exfalso; omega
-  · exact ⟨by rw [val_normalize, val_addCore, Nat.add_comm], isNorm_normalize _⟩
-  · exfalso; omega
+  · trivial
+  · omega
+  · trivial
+  · omega
 
 
 /-! ## Comparison -/
@@ -696,14 +706,25 @@ public theorem val_mulCore (a b : BigNat) (h) : (mulCore a b h).val = a.val * b.
     (a.n + b.n) (by rw [BigNat.usize_toNat, BigNat.usize_toNat]) (fun p _ => BigNat.digit_zeros _ _ _)
     (by rw [BigNat.valUpTo_zeros]; simp [BigNat.valUpTo])
 
-/-- Schoolbook multiplication is correct unless the result exceeds `maxBytes`. -/
-public theorem val_mulBasecase (a b : BigNat) (h : (a.n + b.n) * 8 ≤ maxBytes) :
-    (mulBasecase a b).val = a.val * b.val ∧ (mulBasecase a b).IsNorm := by
+/-- Schoolbook multiplication is correct unless it runs out of memory. -/
+public theorem val_mulBasecase (a b : BigNat) (hok : (mulBasecase a b).ok) :
+    (mulBasecase a b).get.val = a.val * b.val ∧ (mulBasecase a b).get.IsNorm := by
+  revert hok
   unfold mulBasecase
-  rw [dite_eq_left h]
+  split
+  case isFalse => exact False.elim
+  intro _
+  rw [Res.pure_get]
   split
   · exact ⟨by rw [BigNat.val_normalize, val_mulCore], BigNat.isNorm_normalize _⟩
   · exact ⟨by rw [BigNat.val_normalize, val_mulCore, Nat.mul_comm], BigNat.isNorm_normalize _⟩
+
+/-- Schoolbook multiplication does not run out of memory if the product fits into `maxBytes`. -/
+public theorem mulBasecase_ok (a b : BigNat) (h : (a.n + b.n) * 8 ≤ maxBytes) :
+    (mulBasecase a b).ok := by
+  unfold mulBasecase
+  rw [dite_eq_left h]
+  trivial
 
 
 /-! ## Shifts -/
@@ -843,12 +864,26 @@ public theorem and31_toNat (sh : USize) : (sh &&& 63).toUInt64.toNat = sh.toNat 
       Nat.and_two_pow_sub_one_eq_mod]
   simp only [USize.toNat_toUInt64, h1]
 
-/-- `shiftLeft` multiplies by `2^sh` unless the result exceeds `maxBytes`. -/
-public theorem val_shiftLeft (a : BigNat) (sh : USize) (h : (a.n + sh.toNat / 64 + 1) * 8 ≤ maxBytes) :
-    (shiftLeft a sh).val = a.val * 2 ^ sh.toNat ∧ (shiftLeft a sh).IsNorm := by
+/-- `shiftLeft` does not run out of memory if the result fits into `maxBytes`. -/
+public theorem shiftLeft_ok (a : BigNat) (sh : USize)
+    (h : (a.n + sh.toNat / 64 + 1) * 8 ≤ maxBytes) : (shiftLeft a sh).ok := by
   unfold shiftLeft
   dsimp only
   rw [dite_eq_left (by rw [shiftRight5_toNat]; exact h)]
+  trivial
+
+/-- `shiftLeft` multiplies by `2^sh` unless it runs out of memory. -/
+public theorem val_shiftLeft (a : BigNat) (sh : USize) (hok : (shiftLeft a sh).ok) :
+    (shiftLeft a sh).get.val = a.val * 2 ^ sh.toNat ∧ (shiftLeft a sh).get.IsNorm := by
+  revert hok
+  unfold shiftLeft
+  dsimp only
+  split
+  case isFalse => exact False.elim
+  rename_i h
+  intro _
+  rw [shiftRight5_toNat] at h
+  rw [Res.pure_get]
   refine ⟨?_, BigNat.isNorm_normalize _⟩
   rw [BigNat.val_normalize]
   have hq := shiftRight5_toNat sh
@@ -1208,11 +1243,24 @@ public theorem mulAddSmallLoop_spec (a : BigNat) (la : USize) (hla) (m : UInt64)
     refine ⟨?_, by simp⟩
     rw [BigNat.valUpTo_set_succ, ← hil, hinv, hil, BigNat.valUpTo_of_n_le a la.toNat (by omega)]
 
-/-- `mulAddSmall` computes `a * m + k` unless the result exceeds `maxBytes`. -/
-public theorem val_mulAddSmall (a : BigNat) (m k : UInt64) (h : (a.n + 1) * 8 ≤ maxBytes) :
-    (mulAddSmall a m k).val = a.val * m.toNat + k.toNat ∧ (mulAddSmall a m k).IsNorm := by
+/-- `mulAddSmall` does not run out of memory if the result fits into `maxBytes`. -/
+public theorem mulAddSmall_ok (a : BigNat) (m k : UInt64) (h : (a.n + 1) * 8 ≤ maxBytes) :
+    (mulAddSmall a m k).ok := by
   unfold mulAddSmall
   rw [dite_eq_left h]
+  trivial
+
+/-- `mulAddSmall` computes `a * m + k` unless it runs out of memory. -/
+public theorem val_mulAddSmall (a : BigNat) (m k : UInt64) (hok : (mulAddSmall a m k).ok) :
+    (mulAddSmall a m k).get.val = a.val * m.toNat + k.toNat ∧
+      (mulAddSmall a m k).get.IsNorm := by
+  revert hok
+  unfold mulAddSmall
+  split
+  case isFalse => exact False.elim
+  rename_i h
+  intro _
+  rw [Res.pure_get]
   refine ⟨?_, BigNat.isNorm_normalize _⟩
   rw [BigNat.val_normalize]
   obtain ⟨h1, h2⟩ := mulAddSmallLoop_spec a a.usize a.usize_toNat m m.toNat_lt 0 k _ _ _ k.toNat_lt k.toNat

@@ -25,6 +25,7 @@ public import Init.Data.Nat.Lemmas
 public import Init.Data.Nat.Bitwise.Lemmas
 public import Init.Data.Array.Lemmas
 public import Init.Data.String.Length
+public import Init.While
 
 /-!
 # Big natural numbers: representation and basic operations
@@ -62,7 +63,7 @@ public theorem maxBytes_mod_eight : maxBytes % 8 = 0 := by
   rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
 
 /--
-A natural number as little-endian 32-bit digits in `bytes`. The bytes may end in one byte past the
+A natural number as little-endian 64-bit digits in `bytes`. The bytes may end in one byte past the
 last digit, which is not part of the number: the sign byte of a negative big `Int`.
 -/
 public structure BigNat where
@@ -226,6 +227,49 @@ end BigNat
 
 open BigNat
 
+/--
+A result together with whether it is valid; only `Res.oom` produces an invalid one. As `ok` is
+erased, `Res α` has the runtime representation of `α`.
+-/
+public structure Res (α : Type) where
+  get : α
+  ok : Prop
+
+@[inline, expose] public def Res.pure (a : α) : Res α := ⟨a, True⟩
+
+@[inline, expose] public def Res.bind (x : Res α) (f : α → Res β) : Res β :=
+  ⟨(f x.get).get, x.ok ∧ (f x.get).ok⟩
+
+@[inline, expose] public def Res.map (f : α → β) (x : Res α) : Res β := ⟨f x.get, x.ok⟩
+
+public instance : Monad Res where
+  pure := Res.pure
+  bind := Res.bind
+  map := Res.map
+
+/--
+The result of an operation that runs out of memory; aborts the process at runtime. The abort is a
+pure call that the compiler drops if its value is unused, so every part of an operation's result
+must depend on `(Res.oom ()).get` when the operation runs out of memory.
+-/
+@[inline, expose] public def Res.oom (_ : Unit) : Res BigNat := ⟨outOfMemory (), False⟩
+
+/-- `x` together with its equation, for termination proofs of recursive calls on its value. -/
+@[inline, expose] public def Res.attach (x : Res α) : Res {a // a = x.get} := ⟨⟨x.get, rfl⟩, x.ok⟩
+
+@[simp] public theorem Res.pure_get (a : α) : (Pure.pure a : Res α).get = a := rfl
+@[simp] public theorem Res.pure_ok (a : α) : (Pure.pure a : Res α).ok = True := rfl
+@[simp] public theorem Res.bind_get (x : Res α) (f : α → Res β) :
+    (x >>= f).get = (f x.get).get := rfl
+@[simp] public theorem Res.bind_ok (x : Res α) (f : α → Res β) :
+    (x >>= f).ok = (x.ok ∧ (f x.get).ok) := rfl
+@[simp] public theorem Res.map_get (f : α → β) (x : Res α) : (f <$> x).get = f x.get := rfl
+@[simp] public theorem Res.map_ok (f : α → β) (x : Res α) : (f <$> x).ok = x.ok := rfl
+@[simp] public theorem Res.oom_get (u : Unit) : (Res.oom u).get = outOfMemory () := rfl
+@[simp] public theorem Res.oom_ok (u : Unit) : (Res.oom u).ok = False := rfl
+@[simp] public theorem Res.attach_get (x : Res α) : x.attach.get = ⟨x.get, rfl⟩ := rfl
+@[simp] public theorem Res.attach_ok (x : Res α) : x.attach.ok = x.ok := rfl
+
 /-! ## Digit arithmetic
 
 The digit loops use only these operations, each of which returns a low and a high digit.
@@ -308,12 +352,12 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
     (by rw [n_zeros, usize_succ_toNat]; omega) (by simp)
 
 /-- `a + b`; aborts if the result would exceed `maxBytes`. -/
-@[expose] public def add (a b : BigNat) : BigNat :=
+@[expose] public def add (a b : BigNat) : Res BigNat :=
   if hab : b.n ≤ a.n then
-    if h : (a.n + 1) * 8 ≤ maxBytes then (addCore a b hab h).normalize else outOfMemory ()
+    if h : (a.n + 1) * 8 ≤ maxBytes then pure (addCore a b hab h).normalize else Res.oom ()
   else
-    if h : (b.n + 1) * 8 ≤ maxBytes then (addCore b a (by omega) h).normalize
-    else outOfMemory ()
+    if h : (b.n + 1) * 8 ≤ maxBytes then pure (addCore b a (by omega) h).normalize
+    else Res.oom ()
 
 /-! ## Subtraction -/
 
@@ -391,7 +435,7 @@ termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `a * 2^sh`; aborts if the result would exceed `maxBytes`. -/
-@[expose] public def shiftLeft (a : BigNat) (sh : USize) : BigNat :=
+@[expose] public def shiftLeft (a : BigNat) (sh : USize) : Res BigNat :=
   let q := sh >>> 6
   let s := (sh &&& 63).toUInt64
   if h : (a.n + q.toNat + 1) * 8 ≤ maxBytes then
@@ -402,9 +446,11 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
       rw [toNat_succ_of_lt_size (by rw [h1]; omega), h1]
     let c := zeros (a.usize + q + 1) (by rw [hq]; exact h)
     have hc : c.n = a.n + q.toNat + 1 := by simp only [c, n_zeros, hq]
-    (if s == 0 then copyLoop a a.usize q 0 (usize_toNat a) c (by rw [hc, usize_toNat]; omega) (by simp)
-     else shlLoop a a.usize q s 0 (usize_toNat a) 0 c (by rw [hc, usize_toNat]; omega) (by simp)).normalize
-  else outOfMemory ()
+    pure (if s == 0 then copyLoop a a.usize q 0 (usize_toNat a) c (by rw [hc, usize_toNat]; omega)
+        (by simp)
+      else shlLoop a a.usize q s 0 (usize_toNat a) 0 c (by rw [hc, usize_toNat]; omega)
+        (by simp)).normalize
+  else Res.oom ()
 
 
 /-- `c[i] := a[q + i]` for `i < n`. -/
@@ -502,12 +548,12 @@ termination_by la.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
 /-- `a * m + k`. -/
-@[expose] public def mulAddSmall (a : BigNat) (m k : UInt64) : BigNat :=
+@[expose] public def mulAddSmall (a : BigNat) (m k : UInt64) : Res BigNat :=
   if h : (a.n + 1) * 8 ≤ maxBytes then
-    (mulAddSmallLoop a a.usize a.usize_toNat m 0 k
+    pure (mulAddSmallLoop a a.usize a.usize_toNat m 0 k
       (zeros (a.usize + 1) (by rw [a.usize_succ_toNat]; exact h))
       (by rw [n_zeros, a.usize_succ_toNat, a.usize_toNat]; omega) (by simp)).normalize
-  else outOfMemory ()
+  else Res.oom ()
 
 @[expose] public def div1Loop (a : BigNat) (d : UInt64) (j : USize) (hj : j.toNat ≤ a.n) (r : UInt64) (q : BigNat)
     (hq : j.toNat ≤ q.n) : BigNat × UInt64 :=
@@ -605,16 +651,17 @@ public structure DecimalState where
   chunk : UInt32
   ndig : UInt32
 
-@[expose] public def ofDecimalStep (st : DecimalState) (c : UInt8) : DecimalState :=
+@[expose] public def ofDecimalStep (st : DecimalState) (c : UInt8) : Res DecimalState := do
   if '0'.toUInt8 ≤ c && c ≤ '9'.toUInt8 then
     let chunk := st.chunk * 10 + (c - '0'.toUInt8).toUInt32
-    if st.ndig + 1 == 9 then ⟨mulAddSmall st.acc 1000000000 chunk.toUInt64, 0, 0⟩
-    else ⟨st.acc, chunk, st.ndig + 1⟩
-  else st
+    if st.ndig + 1 == 9 then return ⟨← mulAddSmall st.acc 1000000000 chunk.toUInt64, 0, 0⟩
+    else return ⟨st.acc, chunk, st.ndig + 1⟩
+  else return st
 
 @[expose] public def ofDecimalLoop (b : ByteArray) (stop i : Nat) (st : DecimalState) :
-    DecimalState :=
-  if h : i < stop ∧ i < b.size then ofDecimalLoop b stop (i + 1) (ofDecimalStep st b[i]) else st
+    Res DecimalState :=
+  if h : i < stop ∧ i < b.size then do ofDecimalLoop b stop (i + 1) (← ofDecimalStep st b[i])
+  else pure st
 termination_by stop - i
 
 @[expose] public def pow10 (n acc : UInt32) : UInt32 := if h : n = 0 then acc else pow10 (n - 1) (acc * 10)
@@ -624,24 +671,23 @@ decreasing_by
   rw [UInt32.toNat_sub_of_le _ _ (UInt32.le_iff_toNat_le.mpr (by simp; omega))]; simp; omega
 
 /-- Parses the decimal digits among the bytes `b[lo, lo + len)`, ignoring all other bytes. -/
-@[expose] public def ofDigits (b : ByteArray) (lo len : Nat) : BigNat :=
-  let st := ofDecimalLoop b (lo + len) lo ⟨BigNat.empty, 0, 0⟩
+@[expose] public def ofDigits (b : ByteArray) (lo len : Nat) : Res BigNat := do
+  let st ← ofDecimalLoop b (lo + len) lo ⟨BigNat.empty, 0, 0⟩
   mulAddSmall st.acc (pow10 st.ndig 1).toUInt64 st.chunk.toUInt64
 
 /-! ## Printing -/
 
-/--
-The base-`10^9` digits of `a`, least significant first, split off two at a time. Each step removes at
-least 59 bits, so a budget of `2 * a.n` steps always suffices.
--/
-@[expose] public def chunksLoop : Nat → BigNat → Array UInt32 → Array UInt32
-  | 0, _, acc => acc
-  | fuel + 1, a, acc =>
-    if a.usize == 0 then acc else
-      let p := divModSmall a 1000000000000000000
-      let acc := acc.push (p.2 % 1000000000).toUInt32
-      if p.1.usize == 0 && p.2 < 1000000000 then acc
-      else chunksLoop fuel p.1 (acc.push (p.2 / 1000000000).toUInt32)
+/-- Pushes the base-`10^9` digits of `a` to `acc`, least significant first, two at a time. -/
+@[expose] public def chunksLoop (a : BigNat) (acc : Array UInt32) : Array UInt32 := Id.run do
+  let mut a := a
+  let mut acc := acc
+  while a.usize != 0 do
+    let p := divModSmall a 1000000000000000000
+    acc := acc.push (p.2 % 1000000000).toUInt32
+    if p.1.usize != 0 || p.2 ≥ 1000000000 then
+      acc := acc.push (p.2 / 1000000000).toUInt32
+    a := p.1
+  return acc
 
 /-- The decimal representation of the number with the base-`10^9` chunks `chunks`, lowest first. -/
 @[expose] public def renderDecimal (chunks : Array UInt32) : String :=

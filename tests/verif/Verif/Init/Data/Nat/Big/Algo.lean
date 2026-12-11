@@ -13,11 +13,6 @@ namespace Nat.Big
 /-! ## Powers -/
 
 
-public theorem shr1_toNat (e : USize) : (e >>> 1).toNat = e.toNat / 2 := by
-  have e1 : (1 : USize).toNat % System.Platform.numBits = 1 := by
-    rcases System.Platform.numBits_eq with h | h <;> simp [h]
-  rw [USize.toNat_shiftRight, e1, Nat.shiftRight_eq_div_pow]
-
 public theorem and1_iff (e : USize) : (e &&& 1 == 1) = true ↔ e.toNat % 2 = 1 := by
   have e1 : (1 : USize).toNat = 1 := by
     rcases System.Platform.numBits_eq with h | h <;> simp [USize.toNat_ofNat, h]
@@ -33,169 +28,138 @@ public theorem and1_iff (e : USize) : (e &&& 1 == 1) = true ↔ e.toNat % 2 = 1 
     rw [h2, e1, h]
 
 public theorem powAcc_spec (base acc : BigNat) (e : USize) (hb : base.IsNorm) (hacc : acc.IsNorm)
-    (_he0 : e.toNat ≠ 0) (hfit : (acc.n + base.n * e.toNat + 1) * 8 ≤ maxBytes) :
-    (if (e &&& 1 == 1) = true then mul acc base else acc).val = acc.val * base.val ^ (e.toNat % 2) ∧
-      (if (e &&& 1 == 1) = true then mul acc base else acc).IsNorm ∧
-      (if (e &&& 1 == 1) = true then mul acc base else acc).n ≤ acc.n + base.n * (e.toNat % 2) := by
+    (hok : (if (e &&& 1 == 1) = true then mul acc base else pure acc).ok) :
+    (if (e &&& 1 == 1) = true then mul acc base else pure acc).get.val =
+        acc.val * base.val ^ (e.toNat % 2) ∧
+      (if (e &&& 1 == 1) = true then mul acc base else pure acc).get.IsNorm := by
+  revert hok
   split
   · next ho =>
+    intro hok
     have ho' := (and1_iff e).mp ho
-    obtain ⟨v, nm⟩ := val_mul acc base hacc hb (by
-      have : base.n ≤ base.n * e.toNat := Nat.le_mul_of_pos_right _ (by omega)
-      omega)
-    refine ⟨by rw [v, ho', Nat.pow_one], nm, ?_⟩
-    rw [ho', Nat.mul_one]; exact n_le_of_mul _ _ _ nm v
+    obtain ⟨v, nm⟩ := val_mul acc base hacc hb hok
+    exact ⟨by rw [v, ho', Nat.pow_one], nm⟩
   · next ho =>
+    intro _
     have ho' : e.toNat % 2 = 0 := by
       have := mt (and1_iff e).mpr ho; omega
     rw [ho']; simp [hacc]
 
-public theorem powLoop_spec (base : BigNat) (e : USize) (acc : BigNat) (hb : base.IsNorm) (hacc : acc.IsNorm)
-    (hfit : (acc.n + base.n * e.toNat + 1) * 8 ≤ maxBytes) :
-    (powLoop base e acc).val = acc.val * base.val ^ e.toNat ∧ (powLoop base e acc).IsNorm := by
+public theorem powAcc_ok (base acc : BigNat) (e : USize) (hb : base.IsNorm) (hacc : acc.IsNorm)
+    (_he0 : e.toNat ≠ 0) (hfit : (acc.n + base.n * e.toNat + 1) * 8 ≤ maxBytes) :
+    (if (e &&& 1 == 1) = true then mul acc base else pure acc).ok ∧
+      (if (e &&& 1 == 1) = true then mul acc base else pure acc).get.n ≤
+        acc.n + base.n * (e.toNat % 2) := by
+  split
+  · next ho =>
+    have ho' := (and1_iff e).mp ho
+    have hok := mul_ok acc base hacc hb (by
+      have : base.n ≤ base.n * e.toNat := Nat.le_mul_of_pos_right _ (by omega)
+      omega)
+    obtain ⟨v, nm⟩ := val_mul acc base hacc hb hok
+    refine ⟨hok, ?_⟩
+    rw [ho', Nat.mul_one]; exact n_le_of_mul _ _ _ nm v
+  · exact ⟨trivial, by simp⟩
+
+public theorem powLoop_spec (base : BigNat) (e : USize) (acc : BigNat) (hb : base.IsNorm)
+    (hacc : acc.IsNorm) (hok : (powLoop base e acc).ok) :
+    (powLoop base e acc).get.val = acc.val * base.val ^ e.toNat ∧
+      (powLoop base e acc).get.IsNorm := by
   fun_induction powLoop base e acc with
   | case1 base acc => simp [hacc]
-  | case2 base e acc h acc' h1 =>
-    have he0 : e.toNat ≠ 0 := fun h' => h (USize.toNat_inj.mp (by simpa using h'))
-    have he1 : e.toNat = 1 := by simpa using congrArg USize.toNat (beq_iff_eq.mp h1)
-    obtain ⟨v, nm, -⟩ : acc'.val = acc.val * base.val ^ (e.toNat % 2) ∧ acc'.IsNorm ∧
-        acc'.n ≤ acc.n + base.n * (e.toNat % 2) := powAcc_spec base acc e hb hacc he0 hfit
-    rw [he1] at v
-    exact ⟨by rw [he1]; exact v, nm⟩
-  | case3 base e acc h acc' h1 ih =>
-    have he0 : e.toNat ≠ 0 := fun h' => h (USize.toNat_inj.mp (by simpa using h'))
-    have he1 : e.toNat ≠ 1 := fun h' => h1 (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
-    obtain ⟨v, nm, sa⟩ : acc'.val = acc.val * base.val ^ (e.toNat % 2) ∧ acc'.IsNorm ∧
-        acc'.n ≤ acc.n + base.n * (e.toNat % 2) := powAcc_spec base acc e hb hacc he0 hfit
-    have hsplit : base.n * e.toNat = base.n * (e.toNat % 2) + 2 * (base.n * (e.toNat / 2)) := by
-      conv => lhs; rw [← Nat.mod_add_div e.toNat 2]
-      rw [Nat.mul_add, Nat.mul_left_comm]
-    have hq : 1 ≤ e.toNat / 2 := by omega
-    have hbb : base.n * 2 ≤ base.n * e.toNat := Nat.mul_le_mul_left _ (by omega)
-    obtain ⟨vb, nb⟩ := val_mul base base hb hb (by omega)
-    have sb := n_le_of_mul _ _ _ nb vb
-    have hmono : (mul base base).n * (e.toNat / 2) ≤ 2 * (base.n * (e.toNat / 2)) := by
-      rw [← Nat.mul_assoc]; exact Nat.mul_le_mul_right _ (by omega)
-    obtain ⟨v', n'⟩ := ih nb nm (by rw [shr1_toNat]; omega)
-    refine ⟨?_, n'⟩
-    rw [v', v, vb, shr1_toNat, Nat.mul_assoc, ← Nat.pow_two, ← Nat.pow_mul, ← Nat.pow_add,
-      Nat.mod_add_div]
+  | case2 base e acc h ih =>
+    simp only [Res.bind_get, Res.bind_ok] at hok ⊢
+    obtain ⟨hok1, hok2⟩ := hok
+    obtain ⟨v, nm⟩ := powAcc_spec base acc e hb hacc hok1
+    generalize (if (e &&& 1 == 1) = true then mul acc base else pure acc).get = acc' at v nm hok2 ⊢
+    revert hok2
+    split
+    · next h1 =>
+      intro _
+      have he1 : e.toNat = 1 := by simpa using congrArg USize.toNat (beq_iff_eq.mp h1)
+      rw [he1] at v
+      exact ⟨by rw [he1]; exact v, nm⟩
+    · next h1 =>
+      simp only [Res.bind_get, Res.bind_ok]
+      intro ⟨hokb, hok3⟩
+      have he1 : e.toNat ≠ 1 :=
+        fun h' => h1 (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
+      obtain ⟨vb, nb⟩ := val_mul base base hb hb hokb
+      obtain ⟨v', n'⟩ := ih _ _ nb nm hok3
+      refine ⟨?_, n'⟩
+      rw [v', v, vb, shr1_toNat, Nat.mul_assoc, ← Nat.pow_two, ← Nat.pow_mul, ← Nat.pow_add,
+        Nat.mod_add_div]
 
-/-- `pow` computes `a ^ e` unless the result could exceed `maxBytes`. -/
-public theorem pow_spec (a : BigNat) (e : USize) (ha : a.IsNorm) (hfit : (a.n * e.toNat + 2) * 8 ≤ maxBytes) :
-    (pow a e).val = a.val ^ e.toNat ∧ (pow a e).IsNorm := by
+public theorem powLoop_ok (base : BigNat) (e : USize) (acc : BigNat) (hb : base.IsNorm)
+    (hacc : acc.IsNorm) (hfit : (acc.n + base.n * e.toNat + 1) * 8 ≤ maxBytes) :
+    (powLoop base e acc).ok := by
+  fun_induction powLoop base e acc with
+  | case1 base acc => trivial
+  | case2 base e acc h ih =>
+    have he0 : e.toNat ≠ 0 := fun h' => h (USize.toNat_inj.mp (by simpa using h'))
+    simp only [Res.bind_ok]
+    obtain ⟨hok1, sa⟩ := powAcc_ok base acc e hb hacc he0 hfit
+    obtain ⟨-, nm⟩ := powAcc_spec base acc e hb hacc hok1
+    refine ⟨hok1, ?_⟩
+    generalize (if (e &&& 1 == 1) = true then mul acc base else pure acc).get = acc' at sa nm ⊢
+    split
+    · trivial
+    · next h1 =>
+      simp only [Res.bind_ok]
+      have he1 : e.toNat ≠ 1 :=
+        fun h' => h1 (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
+      have hsplit : base.n * e.toNat = base.n * (e.toNat % 2) + 2 * (base.n * (e.toNat / 2)) := by
+        conv => lhs; rw [← Nat.mod_add_div e.toNat 2]
+        rw [Nat.mul_add, Nat.mul_left_comm]
+      have hq : 1 ≤ e.toNat / 2 := by omega
+      have hbb : base.n * 2 ≤ base.n * e.toNat := Nat.mul_le_mul_left _ (by omega)
+      have hokb := mul_ok base base hb hb (by omega)
+      obtain ⟨vb, nb⟩ := val_mul base base hb hb hokb
+      have sb := n_le_of_mul _ _ _ nb vb
+      have hmono : (mul base base).get.n * (e.toNat / 2) ≤ 2 * (base.n * (e.toNat / 2)) := by
+        rw [← Nat.mul_assoc]; exact Nat.mul_le_mul_right _ (by omega)
+      exact ⟨hokb, ih _ _ nb nm (by rw [shr1_toNat]; omega)⟩
+
+/-- `pow` computes `a ^ e` unless it runs out of memory. -/
+public theorem pow_spec (a : BigNat) (e : USize) (ha : a.IsNorm) (hok : (pow a e).ok) :
+    (pow a e).get.val = a.val ^ e.toNat ∧ (pow a e).get.IsNorm := by
   obtain ⟨v1, n1⟩ := val_one
-  have s1 : (ofUInt64 1).n ≤ 1 := (ofUInt64 1).n_le_of_val_lt n1 1 (by rw [v1]; decide)
-  obtain ⟨v, nm⟩ := powLoop_spec a e (ofUInt64 1) ha n1 (by omega)
+  obtain ⟨v, nm⟩ := powLoop_spec a e (ofUInt64 1) ha n1 hok
   exact ⟨by rw [pow, v, v1, Nat.one_mul], nm⟩
 
+/-- `pow` does not run out of memory if the bound on the size of `a ^ e` fits into `maxBytes`. -/
+public theorem pow_ok (a : BigNat) (e : USize) (ha : a.IsNorm)
+    (hfit : (a.n * e.toNat + 2) * 8 ≤ maxBytes) : (pow a e).ok := by
+  obtain ⟨v1, n1⟩ := val_one
+  have s1 : (ofUInt64 1).n ≤ 1 := (ofUInt64 1).n_le_of_val_lt n1 1 (by rw [v1]; decide)
+  exact powLoop_ok a e (ofUInt64 1) ha n1 (by omega)
 
 /-! ## Greatest common divisor -/
 
-/-- A remainder is less than half of the dividend. -/
-public theorem two_mul_mod_lt (x y : Nat) (hy : 0 < y) (hyx : y ≤ x) : 2 * (x % y) < x := by
-  have h1 := Nat.mod_lt x hy
-  rcases Nat.lt_or_ge x (2 * y) with h | h
-  · have : x % y = x - y := by
-      rw [Nat.mod_eq_sub_mod hyx, Nat.mod_eq_of_lt (by omega)]
-    omega
-  · omega
+set_option experimental.vcgen true
 
-public theorem gcdLoop_spec (k : Nat) : ∀ (fuel : Nat) (a b : BigNat), a.IsNorm → b.IsNorm →
-    (max a.n b.n + 3) * 8 ≤ maxBytes → b.val ≤ a.val → b.val < 2 ^ k → 2 * k + 1 ≤ fuel →
-    (gcdLoop fuel a b).val = Nat.gcd a.val b.val ∧ (gcdLoop fuel a b).IsNorm := by
-  induction k with
-  | zero =>
-    intro fuel a b ha hb hfit hle hlt hf
-    have hb0 : b.val = 0 := by simpa using hlt
-    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    have : b.usize = 0 := by
-      have := b.n_le_of_val_lt hb 0 (by rw [hb0]; decide)
-      exact USize.toNat_inj.mp (by rw [b.usize_toNat]; simp; omega)
-    simp only [gcdLoop, this, beq_self_eq_true, ite_true]
-    exact ⟨by rw [hb0, Nat.gcd_zero_right], ha⟩
-  | succ k ih =>
-    intro fuel a b ha hb hfit hle hlt hf
-    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    simp only [gcdLoop]
-    split
-    · next h =>
-      have : b.n = 0 := by
-        have := b.usize_toNat; rw [beq_iff_eq.mp h] at this; simpa using this.symm
-      have hv : b.val = 0 := by rw [BigNat.val, this]; rfl
-      exact ⟨by rw [hv, Nat.gcd_zero_right], ha⟩
-    · next h =>
-      have hbn : 0 < b.n := by
-        have : b.usize.toNat ≠ 0 :=
-          fun h' => h (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
-        rw [b.usize_toNat] at this; omega
-      have hbpos : 0 < b.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (b.pow_le_val hb hbn)
-      obtain ⟨-, vr, -, nr⟩ := divMod_spec a b ha hb (by omega)
-      have hrl : (divMod a b).2.val < b.val := by rw [vr]; exact Nat.mod_lt _ hbpos
-      have sr : (divMod a b).2.n ≤ b.n := (divMod a b).2.n_le_of_val_lt nr _
-        (Nat.lt_of_lt_of_le hrl (Nat.le_of_lt b.val_lt))
-      have hg : Nat.gcd a.val b.val = Nat.gcd b.val (divMod a b).2.val := by
-        rw [vr, Nat.gcd_comm b.val, ← Nat.gcd_rec, Nat.gcd_comm]
-      rw [hg]
-      -- one more step: the remainder after two steps is below half of `b`
-      obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-      simp only [gcdLoop]
-      split
-      · next h' =>
-        have : (divMod a b).2.n = 0 := by
-          have := (divMod a b).2.usize_toNat; rw [beq_iff_eq.mp h'] at this; simpa using this.symm
-        have hv : (divMod a b).2.val = 0 := by rw [BigNat.val, this]; rfl
-        exact ⟨by rw [hv, Nat.gcd_zero_right], hb⟩
-      · next h' =>
-        generalize (divMod a b).2 = r at *
-        have hrn : 0 < r.n := by
-          have : r.usize.toNat ≠ 0 :=
-            fun h'' => h' (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h'')))
-          rw [r.usize_toNat] at this; omega
-        have hrpos : 0 < r.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (r.pow_le_val nr hrn)
-        obtain ⟨-, vs, -, ns⟩ := divMod_spec b r hb nr (by omega)
-        have hsl : (divMod b r).2.val < r.val := by rw [vs]; exact Nat.mod_lt _ hrpos
-        have hhalf : 2 * (divMod b r).2.val < b.val := by
-          rw [vs]; exact two_mul_mod_lt _ _ hrpos (Nat.le_of_lt hrl)
-        have ss : (divMod b r).2.n ≤ r.n := (divMod b r).2.n_le_of_val_lt ns _
-          (Nat.lt_of_lt_of_le hsl (Nat.le_of_lt r.val_lt))
-        have hg' : Nat.gcd b.val r.val = Nat.gcd r.val (divMod b r).2.val := by
-          rw [vs, Nat.gcd_comm r.val, ← Nat.gcd_rec, Nat.gcd_comm]
-        rw [hg']
-        exact ih f' r (divMod b r).2 nr ns (by omega) (Nat.le_of_lt hsl)
-          (by rw [Nat.pow_succ] at hlt; omega) (by omega)
+open Std.WP in
+/-- `gcd` computes `Nat.gcd` unless it runs out of memory. -/
+public theorem gcd_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hok : (gcd a b).ok) :
+    (gcd a b).get.val = Nat.gcd a.val b.val ∧ (gcd a b).get.IsNorm := by
+  refine Res.of_triple (P := fun r => r.val = Nat.gcd a.val b.val ∧ r.IsNorm) ?_ hok
+  vcgen [gcd, divMod_triple] invariants
+  | inv1 => WhileInvariant.mk fun exit (s : BigNat × BigNat) =>
+      if exit then s.1.val = Nat.gcd a.val b.val ∧ s.1.IsNorm
+      else s.1.IsNorm ∧ s.2.IsNorm ∧ Nat.gcd s.1.val s.2.val = Nat.gcd a.val b.val
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
+  with finish [usize_bne_zero_iff, Nat.gcd_rec, Nat.gcd_comm, Nat.gcd_zero_right]
 
-/-- `gcd` computes `Nat.gcd`. -/
-public theorem gcd_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (hfit : (max a.n b.n + 3) * 8 ≤ maxBytes) :
-    (gcd a b).val = Nat.gcd a.val b.val ∧ (gcd a b).IsNorm := by
-  unfold gcd
-  rcases Nat.le_total b.val a.val with hle | hle
-  · exact gcdLoop_spec (64 * b.n) (128 * (a.n + b.n) + 2) a b ha hb hfit hle b.val_lt (by omega)
-  · -- the first step swaps the operands
-    simp only [gcdLoop]
-    split
-    · next h =>
-      have : b.n = 0 := by
-        have := b.usize_toNat; rw [beq_iff_eq.mp h] at this; simpa using this.symm
-      have hv : b.val = 0 := by rw [BigNat.val, this]; rfl
-      exact ⟨by rw [hv, Nat.gcd_zero_right], ha⟩
-    · next h =>
-      have hbn : 0 < b.n := by
-        have : b.usize.toNat ≠ 0 :=
-          fun h' => h (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
-        rw [b.usize_toNat] at this; omega
-      have hbpos : 0 < b.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (b.pow_le_val hb hbn)
-      obtain ⟨-, vr, -, nr⟩ := divMod_spec a b ha hb (by omega)
-      have hrl : (divMod a b).2.val < b.val := by rw [vr]; exact Nat.mod_lt _ hbpos
-      have hra : (divMod a b).2.val ≤ a.val := by rw [vr]; exact Nat.mod_le _ _
-      have sr : (divMod a b).2.n ≤ a.n := (divMod a b).2.n_le_of_val_lt nr _
-        (Nat.lt_of_le_of_lt hra a.val_lt)
-      have hg : Nat.gcd a.val b.val = Nat.gcd b.val (divMod a b).2.val := by
-        rw [vr, Nat.gcd_comm b.val, ← Nat.gcd_rec, Nat.gcd_comm]
-      rw [hg]
-      exact gcdLoop_spec (64 * a.n) (128 * (a.n + b.n) + 1) b _ hb nr (by omega) (Nat.le_of_lt hrl)
-        (Nat.lt_of_le_of_lt hra a.val_lt) (by omega)
+open Std.WP in
+/-- `gcd` does not run out of memory if twice the larger operand fits into `maxBytes`. -/
+public theorem gcd_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (hfit : (2 * max a.n b.n + 8) * 8 ≤ maxBytes) : (gcd a b).ok := by
+  apply Res.ok_of_triple
+  vcgen [gcd, divMod_triple] invariants
+  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
+      s.1.IsNorm ∧ s.2.IsNorm ∧ (2 * max s.1.n s.2.n + 8) * 8 ≤ maxBytes
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
+  with finish [divMod_ok]
 
 /-! ## Modular powers -/
 
@@ -217,28 +181,83 @@ public theorem bit_iff (e : BigNat) (i : USize) :
     rw [h1]; simpa using h
 
 
-public theorem mulMod_spec (x y m : BigNat) (hx : x.IsNorm) (hy : y.IsNorm) (hm : m.IsNorm)
-    (hxl : x.val < m.val) (hyl : y.val < m.val) (hfit : (2 * m.n + 3) * 8 ≤ maxBytes) :
-    (divMod (mul x y) m).2.val = x.val * y.val % m.val ∧ (divMod (mul x y) m).2.IsNorm ∧
-      (divMod (mul x y) m).2.val < m.val := by
+public theorem mulModIf_spec (c : Prop) [Decidable c] (x y m : BigNat) (hx : x.IsNorm)
+    (hy : y.IsNorm) (hm : m.IsNorm) (hxl : x.val < m.val)
+    (hok : (if c then (do return (← divMod (← mul x y) m).2) else pure x : Res BigNat).ok) :
+    (if c then (do return (← divMod (← mul x y) m).2) else pure x : Res BigNat).get.val =
+        (if c then x.val * y.val % m.val else x.val) ∧
+      (if c then (do return (← divMod (← mul x y) m).2) else pure x : Res BigNat).get.IsNorm ∧
+      (if c then (do return (← divMod (← mul x y) m).2) else pure x : Res BigNat).get.val <
+        m.val := by
   have hmpos : 0 < m.val := by omega
-  have sx := x.n_le_of_val_lt hx _ (Nat.lt_of_lt_of_le hxl (Nat.le_of_lt m.val_lt))
-  have sy := y.n_le_of_val_lt hy _ (Nat.lt_of_lt_of_le hyl (Nat.le_of_lt m.val_lt))
-  obtain ⟨vp, np⟩ := val_mul x y hx hy (by omega)
-  have sp := n_le_of_mul _ _ _ np vp
-  obtain ⟨-, vr, -, nr⟩ := divMod_spec (mul x y) m np hm (by omega)
-  exact ⟨by rw [vr, vp], nr, by rw [vr]; exact Nat.mod_lt _ hmpos⟩
+  revert hok
+  split
+  · simp only [Res.bind_get, Res.bind_ok, Res.pure_get]
+    intro ⟨hok1, hok2, _⟩
+    obtain ⟨vp, np⟩ := val_mul x y hx hy hok1
+    obtain ⟨-, vr, -, nr⟩ := divMod_spec (mul x y).get m np hm hok2
+    exact ⟨by rw [vr, vp], nr, by rw [vr]; exact Nat.mod_lt _ hmpos⟩
+  · intro _
+    exact ⟨rfl, hx, hxl⟩
+
+public theorem mulModIf_ok (c : Prop) [Decidable c] (x y m : BigNat) (hx : x.IsNorm)
+    (hy : y.IsNorm) (hm : m.IsNorm) (hxl : x.val < m.val) (hyl : y.val < m.val)
+    (hfit : (4 * m.n + 8) * 8 ≤ maxBytes) :
+    (if c then (do return (← divMod (← mul x y) m).2) else pure x : Res BigNat).ok := by
+  split
+  · simp only [Res.bind_ok, Res.pure_ok, and_true]
+    have sx := x.n_le_of_val_lt hx _ (Nat.lt_of_lt_of_le hxl (Nat.le_of_lt m.val_lt))
+    have sy := y.n_le_of_val_lt hy _ (Nat.lt_of_lt_of_le hyl (Nat.le_of_lt m.val_lt))
+    have hok1 := mul_ok x y hx hy (by omega)
+    obtain ⟨vp, np⟩ := val_mul x y hx hy hok1
+    have sp := n_le_of_mul _ _ _ np vp
+    exact ⟨hok1, divMod_ok _ m np hm (by omega)⟩
+  · trivial
+
+public theorem powModLoop_ok (e m : BigNat) (hm : m.IsNorm)
+    (hfit : (4 * m.n + 8) * 8 ≤ maxBytes) (nbits i : USize) (base acc : BigNat) (hb : base.IsNorm)
+    (hacc : acc.IsNorm) (hbl : base.val < m.val) (hal : acc.val < m.val) :
+    (powModLoop e m nbits i base acc).ok := by
+  fun_induction powModLoop e m nbits i base acc with
+  | case1 i base acc h bit ih =>
+    simp only [Res.bind_ok]
+    have hokA := mulModIf_ok ((bit == 1) = true) acc base m hacc hb hm hal hbl hfit
+    have hokB := mulModIf_ok (i + 1 < nbits) base base m hb hb hm hbl hbl hfit
+    obtain ⟨-, na', la'⟩ := mulModIf_spec _ acc base m hacc hb hm hal hokA
+    obtain ⟨-, nb', lb'⟩ := mulModIf_spec _ base base m hb hb hm hbl hokB
+    exact ⟨hokA, hokB, ih _ _ nb' na' lb' la'⟩
+  | case2 => trivial
+
+/--
+`powMod` does not run out of memory if twice `a` and four times `m` fit into `maxBytes`, for
+`m > 1`.
+-/
+public theorem powMod_ok (a e m : BigNat) (ha : a.IsNorm) (hm : m.IsNorm) (hm1 : 1 < m.val)
+    (hfit : (max (2 * a.n) (4 * m.n) + 8) * 8 ≤ maxBytes) : (powMod a e m).ok := by
+  obtain ⟨v1, n1⟩ := val_one
+  have hmpos : 0 < m.val := by omega
+  unfold powMod
+  split
+  · trivial
+  · simp only [Res.bind_ok]
+    have hok1 := divMod_ok a m ha hm (by omega)
+    obtain ⟨-, vr, -, nr⟩ := divMod_spec a m ha hm hok1
+    have hrl : (divMod a m).get.2.val < m.val := by rw [vr]; exact Nat.mod_lt _ hmpos
+    exact ⟨hok1, powModLoop_ok e m hm (by omega) _ _ _ _ nr n1 hrl (by rw [v1]; exact hm1)⟩
 
 public theorem powModLoop_spec (e m : BigNat) (hm : m.IsNorm) (hm1 : 1 < m.val) (A : Nat)
-    (hfit : (2 * m.n + 3) * 8 ≤ maxBytes) (nbits : USize) (hnb : e.val < 2 ^ nbits.toNat)
+    (nbits : USize) (hnb : e.val < 2 ^ nbits.toNat)
     (i : USize) (base acc : BigNat) (hb : base.IsNorm) (hacc : acc.IsNorm) (hi : i.toNat ≤ nbits.toNat)
     (hbase : i.toNat < nbits.toNat → base.val = A ^ (2 ^ i.toNat) % m.val)
-    (hbl : base.val < m.val) (hav : acc.val = A ^ (e.val % 2 ^ i.toNat) % m.val) :
-    (powModLoop e m nbits i base acc).val = A ^ e.val % m.val ∧
-      (powModLoop e m nbits i base acc).IsNorm := by
+    (hbl : base.val < m.val) (hav : acc.val = A ^ (e.val % 2 ^ i.toNat) % m.val)
+    (hok : (powModLoop e m nbits i base acc).ok) :
+    (powModLoop e m nbits i base acc).get.val = A ^ e.val % m.val ∧
+      (powModLoop e m nbits i base acc).get.IsNorm := by
   have hmpos : 0 < m.val := by omega
   fun_induction powModLoop e m nbits i base acc with
-  | case1 i base acc h bit acc' base' ih =>
+  | case1 i base acc h bit ih =>
+    simp only [Res.bind_get, Res.bind_ok] at hok ⊢
+    obtain ⟨hokA, hokB, hokL⟩ := hok
     have hlt := USize.lt_iff_toNat_lt.mp h
     have hsucc : (i + 1).toNat = i.toNat + 1 := toNat_succ_of_lt_size (by
       have := nbits.toNat_lt_size; omega)
@@ -247,57 +266,54 @@ public theorem powModLoop_spec (e m : BigNat) (hm : m.IsNorm) (hm1 : 1 < m.val) 
     have hsplit : e.val % 2 ^ (i.toNat + 1) =
         e.val % 2 ^ i.toNat + 2 ^ i.toNat * (e.val / 2 ^ i.toNat % 2) := by
       rw [Nat.pow_succ, Nat.mod_mul]
-    obtain ⟨va', na', la'⟩ : acc'.val = A ^ (e.val % 2 ^ (i.toNat + 1)) % m.val ∧ acc'.IsNorm ∧
-        acc'.val < m.val := by
-      simp only [acc']
+    obtain ⟨va', na', la'⟩ := mulModIf_spec _ acc base m hacc hb hm hal hokA
+    obtain ⟨vb', nb', lb'⟩ := mulModIf_spec _ base base m hb hb hm hbl hokB
+    refine ih _ _ nb' na' (by rw [hsucc]; omega) ?_ lb' ?_ hokL
+    · intro h'
+      rw [vb', hsucc]
+      rw [hsucc] at h'
+      rw [ite_eq_left (USize.lt_iff_toNat_lt.mpr (by rw [hsucc]; exact h')), hbv, ← Nat.mul_mod,
+        ← Nat.pow_add, Nat.pow_succ 2, Nat.mul_two]
+    · rw [va', hsucc]
       split
       · next hbit =>
         have ht := (bit_iff e i).mp hbit
         rw [Nat.testBit_eq_decide_div_mod_eq] at ht
         have ht' : e.val / 2 ^ i.toNat % 2 = 1 := by simpa using ht
-        obtain ⟨v, n, l⟩ := mulMod_spec acc base m hacc hb hm hal hbl hfit
-        refine ⟨?_, n, l⟩
-        rw [v, hav, hbv, ← Nat.mul_mod, ← Nat.pow_add, hsplit, ht', Nat.mul_one]
+        rw [hav, hbv, ← Nat.mul_mod, ← Nat.pow_add, hsplit, ht', Nat.mul_one]
       · next hbit =>
         have ht : e.val / 2 ^ i.toNat % 2 = 0 := by
           have h1 := mt (bit_iff e i).mpr hbit
           rw [Nat.testBit_eq_decide_div_mod_eq] at h1
           have : ¬ e.val / 2 ^ i.toNat % 2 = 1 := by simpa using h1
           omega
-        refine ⟨?_, hacc, hal⟩
         rw [hav, hsplit, ht, Nat.mul_zero, Nat.add_zero]
-    obtain ⟨vb', nb', lb'⟩ : (i.toNat + 1 < nbits.toNat → base'.val = A ^ (2 ^ (i.toNat + 1)) % m.val) ∧
-        base'.IsNorm ∧ base'.val < m.val := by
-      simp only [base']
-      split
-      · next hn =>
-        obtain ⟨v, n, l⟩ := mulMod_spec base base m hb hb hm hbl hbl hfit
-        refine ⟨fun _ => ?_, n, l⟩
-        rw [v, hbv, ← Nat.mul_mod, ← Nat.pow_add, Nat.pow_succ 2, Nat.mul_two]
-      · next hn =>
-        refine ⟨fun h' => absurd (USize.lt_iff_toNat_lt.mpr (by rw [hsucc]; exact h')) hn, hb, hbl⟩
-    exact ih nb' na' (by rw [hsucc]; omega) (by rw [hsucc]; exact vb') lb' (by rw [hsucc]; exact va')
   | case2 i base acc h =>
     have hge := not_lt_toNat h
-    rw [hav, show i.toNat = nbits.toNat by omega, Nat.mod_eq_of_lt hnb]
+    rw [Res.pure_get, hav, show i.toNat = nbits.toNat by omega, Nat.mod_eq_of_lt hnb]
     exact ⟨rfl, hacc⟩
 
-/-- `powMod` computes `a ^ e % m` for `m > 1`. -/
-public theorem powMod_spec (a e m : BigNat) (ha : a.IsNorm) (he : e.IsNorm) (hm : m.IsNorm) (hm1 : 1 < m.val)
-    (hfit : (max a.n (2 * m.n) + 3) * 8 ≤ maxBytes) :
-    (powMod a e m).val = a.val ^ e.val % m.val ∧ (powMod a e m).IsNorm := by
+/-- `powMod` computes `a ^ e % m` for `m > 1` unless it runs out of memory. -/
+public theorem powMod_spec (a e m : BigNat) (ha : a.IsNorm) (he : e.IsNorm) (hm : m.IsNorm)
+    (hm1 : 1 < m.val) (hok : (powMod a e m).ok) :
+    (powMod a e m).get.val = a.val ^ e.val % m.val ∧ (powMod a e m).get.IsNorm := by
   obtain ⟨v1, n1⟩ := val_one
   have hmpos : 0 < m.val := by omega
+  revert hok
   unfold powMod
   split
   · next h =>
+    intro _
     have : e.n = 0 := by
       have := e.usize_toNat; rw [beq_iff_eq.mp h] at this; simpa using this.symm
     have hv : e.val = 0 := by rw [BigNat.val, this]; rfl
-    exact ⟨by rw [v1, hv, Nat.pow_zero, Nat.mod_eq_of_lt hm1], n1⟩
+    exact ⟨by rw [Res.pure_get, v1, hv, Nat.pow_zero, Nat.mod_eq_of_lt hm1], n1⟩
   · next h =>
+    simp only [Res.bind_get, Res.bind_ok]
+    intro ⟨hok1, hok2⟩
     have hen : 0 < e.n := by
-      have : e.usize.toNat ≠ 0 := fun h' => h (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
+      have : e.usize.toNat ≠ 0 :=
+        fun h' => h (beq_iff_eq.mpr (USize.toNat_inj.mp (by simpa using h')))
       rw [e.usize_toNat] at this; omega
     have hev : e.val ≠ 0 := by
       have := e.pow_le_val he hen; have := Nat.two_pow_pos (64 * (e.n - 1)); omega
@@ -305,10 +321,10 @@ public theorem powMod_spec (a e m : BigNat) (ha : a.IsNorm) (he : e.IsNorm) (hm 
     have hlb : Nat.log2 e.val < 64 * e.n := (Nat.log2_lt hev).mpr e.val_lt
     have hnb : (log2 e + 1).toNat = Nat.log2 e.val + 1 := by
       rw [toNat_succ_of_lt_size (by have := e.n_mul_32_lt; omega), hl]
-    obtain ⟨-, vr, -, nr⟩ := divMod_spec a m ha hm (by omega)
-    have hrl : (divMod a m).2.val < m.val := by rw [vr]; exact Nat.mod_lt _ hmpos
-    refine powModLoop_spec e m hm hm1 a.val (by omega) _ (by rw [hnb]; exact Nat.lt_log2_self) 0 _ _
-      nr n1 (by simp) (fun _ => by rw [vr]; simp) hrl ?_
+    obtain ⟨-, vr, -, nr⟩ := divMod_spec a m ha hm hok1
+    have hrl : (divMod a m).get.2.val < m.val := by rw [vr]; exact Nat.mod_lt _ hmpos
+    refine powModLoop_spec e m hm hm1 a.val _ (by rw [hnb]; exact Nat.lt_log2_self) 0 _ _
+      nr n1 (by simp) (fun _ => by rw [vr]; simp) hrl ?_ hok2
     rw [v1, USize.toNat_zero, Nat.pow_zero, Nat.mod_one, Nat.pow_zero, Nat.mod_eq_of_lt hm1]
 
 end Nat.Big

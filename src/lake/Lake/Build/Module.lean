@@ -33,7 +33,7 @@ It is opt-in via `compiler.postponeCompile` and only meaningful under the module
 
 /--
 Whether elaborating a module with these options needs at most the `.ir.sig` of its plain imports
-rather than their full IR: it is a module system module that is not elaborated at the `.server` level
+rather than their full IR: it is a `module` that is not elaborated at the `.server` level
 (`Elab.inServer`), where every import's IR is loaded.
 
 Such an importer uses the `exportInfo` of a plain import if it postpones its own code generation, as

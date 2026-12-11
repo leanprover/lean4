@@ -106,14 +106,14 @@ bool inductive_val::has_large_elim() const { return lean_inductive_val_has_large
 
 extern "C" object * lean_mk_constructor_val(object * n, object * lparams, object * type, object * induct,
                                             object * cidx, object * nparams, object * nfields, uint8 unsafe);
-extern "C" uint8 lean_constructor_val_is_unsafe(object * v);
+extern "C" uint8 lean_constructor_val_is_unsafe(b_obj_arg v);
 
 constructor_val::constructor_val(name const & n, names const & lparams, expr const & type, name const & induct, size_t cidx, size_t nparams, size_t
                                  nfields, bool is_unsafe):
     object_ref(lean_mk_constructor_val(n.to_obj_arg(), lparams.to_obj_arg(), type.to_obj_arg(), induct.to_obj_arg(),
                                        nat(cidx).to_obj_arg(), nat(nparams).to_obj_arg(), nat(nfields).to_obj_arg(), is_unsafe)) {
 }
-bool constructor_val::is_unsafe() const { return lean_constructor_val_is_unsafe(to_obj_arg()); }
+bool constructor_val::is_unsafe() const { return lean_constructor_val_is_unsafe(raw()); }
 
 extern "C" object * lean_mk_recursor_val(object * n, object * lparams, object * type, object * all,
                                          object * nparams, object * nindices, object * nmotives, object * nminors,

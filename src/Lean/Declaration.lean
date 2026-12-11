@@ -356,7 +356,8 @@ def mkConstructorValEx (name : Name) (levelParams : List Name) (type : Expr) (in
   name, levelParams, type, induct, cidx, numParams, numFields, isUnsafe
 }
 
-@[export lean_constructor_val_is_unsafe] def ConstructorVal.isUnsafeEx (v : ConstructorVal) : Bool := v.isUnsafe
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_constructor_val_is_unsafe] def ConstructorVal.isUnsafeEx (v : @& ConstructorVal) : Bool := v.isUnsafe
 
 /-- Information for reducing a recursor -/
 structure RecursorRule where

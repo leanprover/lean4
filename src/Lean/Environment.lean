@@ -294,8 +294,9 @@ deriving Nonempty
 
 namespace Environment
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_environment_find]
-def find? (env : Environment) (n : Name) : Option ConstantInfo :=
+def find? (env : @& Environment) (n : @& Name) : Option ConstantInfo :=
   /- Check the (small) local map first: local lookups stay cheap and imported lookups only pay a
      single extra probe, while a local name missing in `map₁` would walk a trie path. -/
   env.constants.find? n

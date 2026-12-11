@@ -7,7 +7,10 @@ module
 
 prelude
 public import Init.Data.Order.Ord
-public import Init.Data.SInt.Lemmas
+public import Init.Data.Order.ClassesExtra
+public import Init.Data.SInt.Basic
+import Init.Data.SInt.Lemmas
+import Init.Data.Order.Lemmas
 
 public section
 

@@ -18,10 +18,9 @@ namespace Lean
 
 builtin_initialize builtinDeclRanges : IO.Ref (NameMap DeclarationRanges) ← IO.mkRef {}
 builtin_initialize declRangeExt : MapDeclarationExtension DeclarationRanges ←
-  mkMapDeclarationExtension (exportEntriesFn := fun _ s level =>
-    if level < .server then
-      #[]
-    else s.toArray)
+  mkMapDeclarationExtension (exportEntriesFn := fun _ s =>
+    let ents := s.toArray
+    { exported := #[], server := ents, «private» := ents })
 
 def addBuiltinDeclarationRanges (declName : Name) (declRanges : DeclarationRanges) : IO Unit :=
   builtinDeclRanges.modify (·.insert declName declRanges)
@@ -29,6 +28,12 @@ def addBuiltinDeclarationRanges (declName : Name) (declRanges : DeclarationRange
 def addDeclarationRanges [Monad m] [MonadEnv m] (declName : Name) (declRanges : DeclarationRanges) : m Unit := do
   if declName.isAnonymous then
     -- This can happen on elaboration of partial syntax and would panic in `modifyState` otherwise
+    return
+  -- A second write is ignored: `initialize` reports the ranges twice (early, then for the generated
+  -- `opaque`), and a failed declaration must not replace those of an existing one of the same name.
+  -- A failed declaration can still leave ranges behind for a name that does not exist.
+  -- only the state visible on this branch, as in `MapDeclarationExtension.insert`
+  if declRangeExt.contains (asyncMode := .local) (← getEnv) declName then
     return
   modifyEnv fun env => declRangeExt.insert env declName declRanges
 

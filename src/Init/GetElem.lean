@@ -7,6 +7,7 @@ module
 
 prelude
 public import Init.Util
+public import Init.Data.Option.Basic
 
 public section
 
@@ -170,13 +171,13 @@ instance (priority := low) [GetElem coll idx elem valid] [∀ xs i, Decidable (v
     (c : cont) (i : idx) (h : dom c i) : c[i]? = some (c[i]'h) := by
   have : Decidable (dom c i) := .isTrue h
   rw [getElem?_def]
-  exact dif_pos h
+  exact dite_eq_left h
 
 @[simp, grind =] theorem getElem?_neg [GetElem? cont idx elem dom] [LawfulGetElem cont idx elem dom]
     (c : cont) (i : idx) (h : ¬dom c i) : c[i]? = none := by
   have : Decidable (dom c i) := .isFalse h
   rw [getElem?_def]
-  exact dif_neg h
+  exact dite_eq_right h
 
 @[simp, grind =] theorem getElem!_pos [GetElem? cont idx elem dom] [LawfulGetElem cont idx elem dom]
     [Inhabited elem] (c : cont) (i : idx) (h : dom c i) :
@@ -318,6 +319,7 @@ theorem getElem_cons_drop_succ_eq_drop {as : List α} {i : Nat} (h : i < as.leng
 
 /-- Internal implementation of `as[i]?`. Do not use directly. -/
 -- We still keep it public for reduction purposes
+@[implicit_reducible]
 def get?Internal : (as : List α) → (i : Nat) → Option α
   | a::_,  0   => some a
   | _::as, n+1 => get?Internal as n
@@ -380,7 +382,7 @@ instance : LawfulGetElem (List α) Nat α fun as i => i < as.length where
     | cons a as ih =>
       cases i with
       | zero => rfl
-      | succ i => simpa using ih i
+      | succ i => simpa using! ih i
 
 end List
 
@@ -404,7 +406,7 @@ instance : LawfulGetElem (Array α) Nat α fun xs i => i < xs.size where
     split <;> rfl
 
 @[simp] theorem getInternal_eq_getElem (a : Array α) (i : Nat) (h) :
-    a.getInternal i h = a[i] := rfl
+    a.getInternal i h = a[i] := id rfl
 
 @[simp] theorem get!Internal_eq_getElem! [Inhabited α] (a : Array α) (i : Nat) :
     a.get!Internal i = a[i]! := by

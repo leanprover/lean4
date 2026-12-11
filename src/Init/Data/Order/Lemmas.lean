@@ -10,6 +10,7 @@ public import Init.Data.Order.Factories
 import all Init.Data.Order.Factories
 public import Init.Classical
 public import Init.Data.BEq
+import Init.Data.Bool
 
 namespace Std
 
@@ -90,8 +91,12 @@ end AxiomaticInstances
 
 section LE
 
+@[simp]
 public theorem le_refl {α : Type u} [LE α] [Refl (α := α) (· ≤ ·)] (a : α) : a ≤ a := by
   simp [Refl.refl]
+
+public theorem le_of_eq [LE α] [Refl (α := α) (· ≤ ·)] {a b : α} : a = b → a ≤ b :=
+  (· ▸ le_refl _)
 
 public theorem le_antisymm {α : Type u} [LE α] [Std.Antisymm (α := α) (· ≤ ·)] {a b : α}
     (hab : a ≤ b) (hba : b ≤ a) : a = b :=
@@ -142,6 +147,10 @@ public theorem not_gt_of_lt {α : Type u} [LT α] [i : Std.Asymm (α := α) (· 
     (h : a < b) : ¬ b < a :=
   i.asymm a b h
 
+public theorem lt_irrefl {α : Type u} [LT α] [i : Std.Irrefl (α := α) (· < ·)] {a : α} :
+    ¬ a < a :=
+  i.irrefl a
+
 public theorem le_of_lt {α : Type u} [LT α] [LE α] [LawfulOrderLT α] {a b : α} (h : a < b) :
     a ≤ b := (lt_iff_le_and_not_ge.1 h).1
 
@@ -156,7 +165,7 @@ public instance {α : Type u} [LT α] [LE α] [LawfulOrderLT α] :
     intro h h'
     exact h.2.elim h'.1
 
-@[deprecated instIrreflOfAsymm (since := "2025-10-24")]
+@[deprecated instIrreflOfAsymm +typeChanged (since := "2025-10-24")]
 public theorem instIrreflLtOfIsPreorderOfLawfulOrderLT {α : Type u} [LT α] [LE α]
     [LawfulOrderLT α] : Std.Irrefl (α := α) (· < ·) := inferInstance
 
@@ -192,7 +201,7 @@ public instance {α : Type u} {_ : LT α} [LE α] [LawfulOrderLT α]
     simp only [not_lt] at hab hbc ⊢
     exact le_trans hbc hab
 
-@[deprecated Asymm.total_not (since := "2025-10-24")]
+@[deprecated Asymm.total_not +typeChanged (since := "2025-10-24")]
 public theorem instTotalNotLtOfLawfulOrderLTOfLe {α : Type u} {_ : LT α} [LE α] [LawfulOrderLT α]
     : Total (α := α) (¬ · < ·) := Asymm.total_not
 
@@ -221,6 +230,26 @@ public theorem lt_of_le_of_ne {α : Type u} [LE α] [LT α]
   simp only [lt_iff_le_and_not_ge, hle, true_and, Classical.not_not, imp_false]
   intro hge
   exact hne.elim <| Std.Antisymm.antisymm a b hle hge
+
+public theorem ne_of_lt {α : Type u} [LT α] [Std.Irrefl (α := α) (· < ·)] {a b : α} : a < b → a ≠ b :=
+  fun h h' => absurd (h' ▸ h) (h' ▸ lt_irrefl)
+
+public theorem le_iff_lt_or_eq [LE α] [LT α] [LawfulOrderLT α] [IsPartialOrder α] {a b : α} :
+    a ≤ b ↔ a < b ∨ a = b := by
+  refine ⟨fun h => ?_, fun h => h.elim le_of_lt le_of_eq⟩
+  simp [Classical.or_iff_not_imp_left, Std.lt_iff_le_and_not_ge, h, ← Std.le_antisymm_iff]
+
+public theorem lt_iff_le_and_ne [LE α] [LT α] [LawfulOrderLT α] [IsPartialOrder α] {a b : α} :
+    a < b ↔ a ≤ b ∧ a ≠ b := by
+  simpa [le_iff_lt_or_eq, or_and_right] using Std.ne_of_lt
+
+public theorem lt_trichotomy [LT α] [Std.Trichotomous (α := α) (· < ·)] (a b : α) :
+    a < b ∨ a = b ∨ b < a :=
+  Trichotomous.rel_or_eq_or_rel_swap
+
+public theorem eq_of_not_lt_of_not_gt [LT α] [Std.Trichotomous (α := α) (· < ·)] {a b : α} :
+    ¬ a < b → ¬ b < a → a = b :=
+  Trichotomous.trichotomous a b
 
 end LT
 end Std
@@ -262,6 +291,10 @@ public instance {α : Type u} [BEq α] [LE α] [LawfulOrderBEq α] [IsPartialOrd
     simp only [beq_iff_le_and_ge, and_imp]
     apply le_antisymm
 
+public instance [LE α] [BEq α] [LawfulBEq α] [Refl (α := α) (· ≤ ·)]
+    [Antisymm (α := α) (· ≤ ·)] : LawfulOrderBEq α where
+  beq_iff_le_and_ge a b := by simp [le_antisymm_iff]
+
 end BEq
 end Std
 
@@ -289,6 +322,11 @@ public theorem le_min_iff {α : Type u} [Min α] [LE α]
     a ≤ min b c ↔ a ≤ b ∧ a ≤ c :=
   LawfulOrderInf.le_min_iff a b c
 
+public theorem min_lt_iff {α : Type u} [Min α] [LE α] [LT α] [Total (α := α) (· ≤ ·)]
+    [LawfulOrderInf α] [LawfulOrderLT α] {a b c : α} : min a b < c ↔ a < c ∨ b < c := by
+  classical
+  rw [← Decidable.not_iff_not, not_lt, not_or, le_min_iff, not_lt, not_lt]
+
 public theorem min_le_left {α : Type u} [Min α] [LE α] [Refl (α := α) (· ≤ ·)] [LawfulOrderInf α]
     {a b : α} : min a b ≤ a :=
   le_min_iff.mp (le_refl _) |>.1
@@ -302,6 +340,11 @@ public theorem min_le {α : Type u} [Min α] [LE α] [IsPreorder α] [LawfulOrde
   cases MinEqOr.min_eq_or a b <;> rename_i h
   · simpa [h] using le_trans (h ▸ min_le_right (a := a) (b := b))
   · simpa [h] using le_trans (h ▸ min_le_left (a := a) (b := b))
+
+public theorem lt_min_iff {α : Type u} [Min α] [LE α] [LT α] [IsLinearPreorder α] [LawfulOrderMin α]
+    [LawfulOrderLT α] {a b c : α} : a < min b c ↔ a < b ∧ a < c := by
+  classical
+  rw [← Decidable.not_iff_not, not_lt, Classical.not_and_iff_not_or_not, not_lt, not_lt, min_le]
 
 public theorem min_eq_or {α : Type u} [Min α] [MinEqOr α] {a b : α} :
     min a b = a ∨ min a b = b :=
@@ -354,19 +397,25 @@ public instance {α : Type u} [LE α] [Min α] [IsLinearOrder α] [LawfulOrderMi
     Std.Associative (min : α → α → α) where
   assoc a b c := by apply le_antisymm <;> simp [min_le, le_min_iff, le_refl]
 
-public theorem min_eq_if {α : Type u} [LE α] [DecidableLE α] {_ : Min α}
+public theorem min_eq_ite {α : Type u} [LE α] [DecidableLE α] {_ : Min α}
     [LawfulOrderLeftLeaningMin α] {a b : α} :
     min a b = if a ≤ b then a else b := by
   split <;> rename_i h
   · simp [LawfulOrderLeftLeaningMin.min_eq_left _ _ h]
   · simp [LawfulOrderLeftLeaningMin.min_eq_right _ _ h]
 
-public theorem max_eq_if {α : Type u} [LE α] [DecidableLE α] {_ : Max α}
+@[deprecated Std.min_eq_ite (since := "2026-07-21")]
+public theorem min_eq_if {α : Type u} [LE α] [DecidableLE α] {_ : Min α} [Std.LawfulOrderLeftLeaningMin α] {a : α} {b : α} : Min.min a b = if a ≤ b then a else b := Std.min_eq_ite
+
+public theorem max_eq_ite {α : Type u} [LE α] [DecidableLE α] {_ : Max α}
     [LawfulOrderLeftLeaningMax α] {a b : α} :
     max a b = if b ≤ a then a else b := by
   split <;> rename_i h
   · simp [LawfulOrderLeftLeaningMax.max_eq_left _ _ h]
   · simp [LawfulOrderLeftLeaningMax.max_eq_right _ _ h]
+
+@[deprecated Std.max_eq_ite (since := "2026-07-21")]
+public theorem max_eq_if {α : Type u} [LE α] [DecidableLE α] {_ : Max α} [Std.LawfulOrderLeftLeaningMax α] {a : α} {b : α} : Max.max a b = if b ≤ a then a else b := Std.max_eq_ite
 
 public instance {α : Type u} [LE α] [Min α] [IsLinearOrder α] [LawfulOrderInf α] :
     LawfulOrderLeftLeaningMin α where
@@ -411,6 +460,21 @@ public instance {α : Type u} [LE α] [Min α] [IsLinearPreorder α] [LawfulOrde
         exact fun hac => le_trans hac (by simpa [hbc] using Std.le_total (a := b) (b := c))
     split <;> simp [*, LawfulOrderLeftLeaningMin.min_eq_left, LawfulOrderLeftLeaningMin.min_eq_right]
 
+section minOfLe
+
+public theorem min_eq_of_minOfLe {α : Type u} [LE α] [DecidableLE α] {a b : α} :
+    letI : Min α := minOfLe
+    min a b = if a ≤ b then a else b :=
+  rfl
+
+public instance lawfulOrderLeftLeaningMin_minOfLe {α : Type u} [LE α] [DecidableLE α] :
+    letI : Min α := minOfLe
+    Std.LawfulOrderLeftLeaningMin α := by
+  let : Min α := minOfLe
+  exact ⟨fun _ _ h => by simp [h, min_eq_of_minOfLe], fun _ _ h => by simp [h, min_eq_of_minOfLe]⟩
+
+end minOfLe
+
 end Min
 end Std
 
@@ -433,6 +497,11 @@ public theorem max_le_iff {α : Type u} [Max α] [LE α] [LawfulOrderSup α] {a 
     max a b ≤ c ↔ a ≤ c ∧ b ≤ c :=
   LawfulOrderSup.max_le_iff a b c
 
+public theorem lt_max_iff {α : Type u} [Max α] [LE α] [LT α] [Total (α := α) (· ≤ ·)]
+    [LawfulOrderSup α] [LawfulOrderLT α] {a b c : α} : a < max b c ↔ a < b ∨ a < c := by
+  classical
+  rw [← Decidable.not_iff_not, not_lt, not_or, max_le_iff, not_lt, not_lt]
+
 public theorem left_le_max {α : Type u} [Max α] [LE α] [Refl (α := α) (· ≤ ·)] [LawfulOrderSup α]
     {a b : α} : a ≤ max a b :=
   max_le_iff.mp (le_refl _) |>.1
@@ -446,6 +515,11 @@ public theorem le_max {α : Type u} [Max α] [LE α] [IsPreorder α] [LawfulOrde
   cases MaxEqOr.max_eq_or b c <;> rename_i h
   · simpa [h] using (le_trans · (h ▸ right_le_max))
   · simpa [h] using (le_trans · (h ▸ left_le_max))
+
+public theorem max_lt_iff {α : Type u} [Max α] [LE α] [LT α] [IsLinearPreorder α] [LawfulOrderMax α]
+    [LawfulOrderLT α] {a b c : α} : max a b < c ↔ a < c ∧ b < c := by
+  classical
+  rw [← Decidable.not_iff_not, not_lt, Classical.not_and_iff_not_or_not, not_lt, not_lt, le_max]
 
 public theorem max_eq_or {α : Type u} [Max α] [MaxEqOr α] {a b : α} :
     max a b = a ∨ max a b = b :=
@@ -548,7 +622,28 @@ public instance {α : Type u} [LE α] [Max α] [IsLinearPreorder α] [LawfulOrde
         exact fun hbc => le_trans (by simpa [hba] using Std.le_total (a := b) (b := a)) hbc
     split <;> simp [*, LawfulOrderLeftLeaningMax.max_eq_left, LawfulOrderLeftLeaningMax.max_eq_right]
 
+section maxOfLe
+
+public theorem max_eq_of_maxOfLe {α : Type u} [LE α] [DecidableLE α] {a b : α} :
+    letI : Max α := maxOfLe
+    max a b = if a ≤ b then b else a :=
+  rfl
+
+public instance lawfulOrderSup_maxOfLe {α : Type u} [LE α] [DecidableLE α]
+    [Trans (α := α) (· ≤ ·) (· ≤ ·) (· ≤ ·)] [Std.Total (α := α) (· ≤ ·)] :
+    letI : Max α := maxOfLe
+    Std.LawfulOrderSup α := by
+  let : Max α := maxOfLe
+  refine ⟨fun a b c => ?_⟩
+  rw [max_eq_of_maxOfLe]
+  split <;> rename_i h
+  · exact ⟨fun h' => ⟨le_trans h h', h'⟩, (·.2)⟩
+  · exact ⟨fun h' => ⟨h', le_trans (le_of_not_ge h) h'⟩, (·.1)⟩
+
+end maxOfLe
+
 end Max
+
 end Std
 
 namespace Classical.Order

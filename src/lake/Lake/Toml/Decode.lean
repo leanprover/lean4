@@ -8,6 +8,7 @@ module
 prelude
 public import Init.System.FilePath
 public import Lake.Toml.Data
+import Init.Data.ToString.Macro
 
 open Lean
 
@@ -24,8 +25,10 @@ public structure Toml.DecodeError where
   ref : Syntax
   msg : String
 
+/-- Monad for decoders that do not abort. -/
 public abbrev Toml.DecodeM := EStateM Empty (Array DecodeError)
 
+/-- Monad for decoders that may abort. -/
 public abbrev Toml.EDecodeM := EStateM Unit (Array DecodeError)
 
 public class DecodeToml (α : Type) where
@@ -85,21 +88,27 @@ Otherwise, return the result in `some`.
 If either action errors, throw the concatenated errors.
 Otherwise, if no errors, combine the results with `f`.
 -/
-public def mergeErrors (x₁ : EDecodeM α) (x₂ : EDecodeM β) (f : α → β → γ) : EDecodeM γ := fun es =>
+@[inline] public def mergeErrors (x₁ : EDecodeM α) (x₂ : EDecodeM β) (f : α → β → γ) : EDecodeM γ := fun es =>
   match x₁ es with
   | .ok a es =>
     match x₂ es with
     | .ok b es => .ok (f a b) es
     | .error _ es => .error () es
-  | .error _ es => .error () es
+  | .error _ es =>
+    match x₂ es with
+    | .ok _ es => .error () es
+    | .error _ es => .error () es
+
+@[inline] public def logDecodeErrorAt (ref : Syntax) (msg : String) : DecodeM Unit :=
+  fun es => .ok () (es.push {ref, msg})
 
 @[inline] public def throwDecodeErrorAt (ref : Syntax) (msg : String) : EDecodeM α :=
   fun es => .error () (es.push {ref, msg})
 
 /-- Decode an array of TOML values, merging any errors from the elements into a single array. -/
 public def decodeArray [dec : DecodeToml α] (vs : Array Value) : EDecodeM (Array α) :=
-  vs.foldl (init := pure (.mkEmpty vs.size)) fun vs v =>
-    mergeErrors vs (dec.decode v) Array.push
+  ensureDecode <| vs.foldlM (init := (.mkEmpty vs.size)) fun vs v => tryDecodeD vs do
+    return vs.push (← dec.decode v)
 
 instance : DecodeToml Value := ⟨pure⟩
 
@@ -202,6 +211,10 @@ public def decodeValue (t : Table) (k : Name) (ref := Syntax.missing) : EDecodeM
 @[inline] public def decode?
   [dec : DecodeToml α] (t : Table) (k : Name)
 : EDecodeM (Option α) := t.find? k |>.mapM fun v => decodeKeyval (dec := dec) k v
+
+@[inline] public def decodeD
+  [dec : DecodeToml α] (t : Table) (k : Name) (default : α)
+: EDecodeM α := t.find? k |>.elim (pure default) (decodeKeyval (dec := dec) k)
 
 public def decodeNameMap [dec : DecodeToml α] (t : Toml.Table) : EDecodeM (NameMap α) := do
   t.items.foldl (init := pure {}) fun m (k,v) =>

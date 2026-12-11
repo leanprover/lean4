@@ -8,8 +8,16 @@ module
 prelude
 import all Init.Data.Array.Basic
 import all Init.Data.Array.OfFn
-public import Init.Data.Array.MapIdx
-public import Init.Data.Array.Zip
+public import Init.BinderPredicates
+public import Init.Data.Nat.Lemmas
+public import Init.Ext
+import Init.ByCases
+import Init.Data.Array.Count
+import Init.Data.Array.MapIdx
+import Init.Data.Array.Zip
+import Init.Data.List.Find
+import Init.Data.List.Nat.Range
+import Init.Data.List.Range
 
 public section
 
@@ -140,9 +148,10 @@ theorem count_range_1' {a s n} :
 
 /-! ### range -/
 
-@[grind _=_]
 theorem range_eq_range' {n : Nat} : range n = range' 0 n := by
   simp [range, range']
+
+grind_pattern range_eq_range' => range n, range' 0 n
 
 theorem range_succ_eq_map {n : Nat} : range (n + 1) = #[0] ++ map succ (range n) := by
   ext i h₁ h₂

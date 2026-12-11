@@ -8,8 +8,13 @@ module
 prelude
 import all Init.Data.Array.Basic
 import all Init.Data.Vector.Basic
-public import Init.Data.Vector.Zip
-public import Init.Data.Vector.MapIdx
+public import Init.BinderPredicates
+public import Init.Data.Vector.Basic
+import Init.ByCases
+import Init.Data.Array.Find
+import Init.Data.Array.Range
+import Init.Data.Vector.MapIdx
+import Init.Data.Vector.Zip
 
 public section
 
@@ -140,9 +145,10 @@ theorem count_range_1' {a s n} :
 @[simp, grind =] theorem getElem_range {i : Nat} (hi : i < n) : (Vector.range n)[i] = i := by
   simp [Vector.range]
 
-@[grind _=_]
 theorem range_eq_range' {n : Nat} : range n = range' 0 n := by
   simp [range, range', Array.range_eq_range']
+
+grind_pattern range_eq_range' => range n, range' 0 n
 
 theorem range_succ_eq_map {n : Nat} :
     range (n + 1) =

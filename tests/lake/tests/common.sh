@@ -31,17 +31,31 @@ fi
 
 if [ "$UNAME" = Darwin ] || [ "$UNAME" = FreeBSD ]; then
   sed_i() { sed -i '' "$@"; }
+  stat_ch() { stat -f %l -- "$1"; }
   TAIL=gtail
 else
   sed_i() { sed -i "$@"; }
+  stat_ch() { stat -c %h -- "$1"; }
   TAIL=tail
 fi
 
 if [ "$OS" = Windows_NT ]; then
-  norm_dirname() { cygpath -u "$(dirname -- "$1")";  }
+  norm_path() { cygpath -u "$1";  }
 else
-  norm_dirname() { dirname -- "$1"; }
+  norm_path() { echo "$1";  }
 fi
+norm_dirname() { norm_path "$(dirname -- "$1")";  }
+
+# Copy the given paths into the ignored `work/` directory and `cd` into it, so that tests
+# which mutate their inputs or initialize a Git repository leave the checked-in source tree
+# untouched. The copies are made writable because `cp` propagates the source mode and CI
+# runs the suite with tracked files read-only.
+copy_to_work() {
+  mkdir -p work
+  cp -r "$@" work/
+  chmod -R u+w work
+  cd work
+}
 
 init_git() {
   echo "# initialize test repository"
@@ -53,6 +67,24 @@ init_git() {
   git add --all
   git commit -m "initial commit"
   set +x
+}
+
+# Sets up the sandbox that `lake check` and `lake comparator` build in, or skips the test where
+# there is none to use.
+init_check_sandbox() {
+  if [ "$UNAME" = Linux ]; then
+    # User namespaces cannot be assumed available in CI containers; see `fake-bwrap.sh`.
+    export COMPARATOR_BWRAP="$PWD/../fake-bwrap.sh"
+  elif [ "$UNAME" = Darwin ]; then
+    # Seatbelt sandboxes do not nest, so none can be started if the tests run in one themselves.
+    if ! /usr/bin/sandbox-exec -p '(version 1) (allow default)' /usr/bin/true 2>/dev/null; then
+      echo "Skipping test: cannot start a Seatbelt sandbox"
+      exit 0
+    fi
+  else
+    echo "Skipping test: lake check and lake comparator have no sandbox on this platform"
+    exit 0
+  fi
 }
 
 # Test functions
@@ -113,6 +145,19 @@ test_status() {
   fi
 }
 
+test_status_out() {
+  expected_rc=$1; shift
+  expected=$1; shift
+  if lake_out "$@"; then rc=$?; else rc=$?; fi
+  match_text "$expected" produced.out
+  if [ $rc = $expected_rc ]; then
+    return 0
+  else
+    echo "FAILURE: Expected Lake to exit with code $expected_rc."
+    return 1
+  fi
+}
+
 program_out() {
   echo '$' "$@"
   if "$@" >produced.out 2>&1; then
@@ -136,6 +181,29 @@ lake_out() {
     cat produced.out
     echo "Lake exited with code $rc"
     return $rc
+  fi
+}
+
+# Runs Lake with standard out to `produced.json` and standard error to `produced.err`, and checks
+# its exit code. For commands with a `--json` report.
+test_status_json() {
+  expected_rc=$1; shift
+  echo '$' lake "$@"
+  if "$LAKE" "$@" >produced.json 2>produced.err; then rc=$?; else rc=$?; fi
+  cat produced.json produced.err
+  if [ $rc != $expected_rc ]; then
+    echo "FAILURE: Expected Lake to exit with code $expected_rc, got $rc."
+    return 1
+  fi
+}
+
+match_json() {
+  echo "? jq -e '$1'"
+  if jq -e -- "$1" produced.json >/dev/null; then
+    return 0
+  else
+    echo "No match found"
+    return 1
   fi
 }
 
@@ -219,7 +287,7 @@ test_err() {
   if match_text "$expected" produced.out; then
     if [ $rc == 0 ]; then
       echo "FAILURE: Lake unexpectedly succeeded"
-      return $rc
+      return 1
     fi
   else
     return 1
@@ -251,10 +319,11 @@ check_diff() {
 
 test_out_diff() {
   expected=$1; shift
-  cat "$expected" > produced.expected.out
+  # We avoid a `.expected.out` name here so `lint.py` does not pick up these orphaned files
+  cat "$expected" > produced.expected
   echo '$' lake "$@"
   if "$LAKE" "$@" >produced.out 2>&1; then rc=$?; else rc=$?; fi
-  if check_diff_core produced.expected.out produced.out; then
+  if check_diff_core produced.expected produced.out; then
     if [ $rc != 0 ]; then
       echo "FAILURE: Program exited with code $rc"
       return 1
@@ -269,10 +338,10 @@ test_out_diff() {
 
 test_err_diff() {
   expected=$1; shift
-  cat "$expected" > produced.expected.out
+  cat "$expected" > produced.expected
   echo '$' lake "$@"
   if "$LAKE" "$@" >produced.out 2>&1; then rc=$?; else rc=$?; fi
-  if check_diff_core produced.expected.out produced.out; then
+  if check_diff_core produced.expected produced.out; then
     if [ $rc == 0 ]; then
       echo "FAILURE: Lake unexpectedly succeeded"
       return 1
@@ -291,7 +360,7 @@ test_no_out() {
   return $rc
 }
 
-test_no_warn() {
+test_no_stderr() {
   echo '$' lake "$@"
   if "$LAKE" "$@" 2>produced.out; then
     diff produced.out /dev/null

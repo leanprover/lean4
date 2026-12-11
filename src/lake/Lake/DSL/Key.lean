@@ -6,7 +6,7 @@ Authors: Mac Malone
 module
 
 prelude
-import Lake.Build.Key
+import Lake.Build.Key  -- shake: keep (builtin macro output dependency)
 import Lake.DSL.Syntax
 import Lake.Util.Name
 
@@ -18,11 +18,11 @@ open Lean
 
 namespace Lake.DSL
 
-private def expandFacets (tgt : Term) (facets : Array Ident) : MacroM Term := do
+def expandFacets (tgt : Term) (facets : Array Ident) : MacroM Term := do
   let facetLits := facets.map fun facet => Name.quoteFrom facet facet.getId
   facetLits.foldlM (init := tgt) fun tgt lit => `(BuildKey.facet $tgt $lit)
 
-private def expandPackageTargetLit
+def expandPackageTargetLit
   (pkg : Term) (stx : TSyntax ``packageTargetLit)
 : MacroM Term := withRef stx do
   let `(packageTargetLit|$[+%$mod?]?$tgt) := stx
@@ -39,8 +39,7 @@ def expandModuleTargetKeyLit : Macro := fun stx => do
     | Macro.throwUnsupported
   withRef tk do
   let modLit := Name.quoteFrom mod mod.getId
-  let pkgLit := Name.quoteFrom tk Name.anonymous
-  let tgt ← `(BuildKey.packageModule $pkgLit $modLit)
+  let tgt ← `(BuildKey.module $modLit)
   let key ← expandFacets tgt facets
   `(PartialBuildKey.mk $key)
 

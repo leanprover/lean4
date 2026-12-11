@@ -13,480 +13,426 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-static lean_object* l_Lean_Compiler_getDeclNamesForCodeGen___closed__0;
-LEAN_EXPORT lean_object* l_Lean_Compiler_isEagerLambdaLiftingName___boxed(lean_object*);
-lean_object* lean_mk_empty_array_with_capacity(lean_object*);
-lean_object* lean_array_push(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0___boxed(lean_object*, lean_object*, lean_object*);
-static lean_object* l_Lean_Compiler_isEagerLambdaLiftingName___closed__0;
-static lean_object* l_Lean_Compiler_checkIsDefinition___closed__0;
-LEAN_EXPORT lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_getDeclNamesForCodeGen(lean_object*);
 uint8_t lean_string_dec_eq(lean_object*, lean_object*);
 lean_object* lean_string_utf8_byte_size(lean_object*);
-lean_object* l_Nat_reprFast(lean_object*);
-static lean_object* l_Lean_Compiler_isEagerLambdaLiftingName___closed__1;
-static lean_object* l_Lean_Compiler_mkUnsafeRecName___closed__0;
-lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
-lean_object* l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(lean_object*, uint8_t);
-static lean_object* l_Lean_Compiler_checkIsDefinition___closed__4;
-LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f(lean_object*);
-static lean_object* l_Lean_Compiler_checkIsDefinition___closed__1;
-static lean_object* l_Lean_Compiler_checkIsDefinition___closed__2;
-LEAN_EXPORT lean_object* l_Lean_Compiler_checkIsDefinition(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_mkUnsafeRecName(lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(size_t, size_t, lean_object*);
-uint8_t lean_string_memcmp(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* lean_array_mk(lean_object*);
-lean_object* l_Lean_Environment_findAsync_x3f(lean_object*, lean_object*, uint8_t);
-size_t lean_usize_add(size_t, size_t);
-static lean_object* l_Lean_Compiler_getDeclNamesForCodeGen___closed__1;
-lean_object* lean_array_uget(lean_object*, size_t);
-size_t lean_array_size(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f___boxed(lean_object*);
-lean_object* lean_string_append(lean_object*, lean_object*);
-static lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0;
 uint8_t lean_nat_dec_le(lean_object*, lean_object*);
+uint8_t lean_string_memcmp(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Nat_reprFast(lean_object*);
+lean_object* lean_string_append(lean_object*, lean_object*);
+lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
 uint8_t lean_usize_dec_lt(size_t, size_t);
-LEAN_EXPORT uint8_t l_Lean_Compiler_isEagerLambdaLiftingName(lean_object*);
-static lean_object* l_Lean_Compiler_checkIsDefinition___closed__3;
+lean_object* lean_array_uget_borrowed(lean_object*, size_t);
 lean_object* lean_array_uset(lean_object*, size_t, lean_object*);
-static lean_object* _init_l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0() {
+size_t lean_usize_add(size_t, size_t);
+lean_object* l_Lean_Environment_findAsync_x3f(lean_object*, lean_object*, uint8_t);
+lean_object* l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(lean_object*, uint8_t);
+lean_object* lean_mk_empty_array_with_capacity(lean_object*);
+lean_object* lean_array_push(lean_object*, lean_object*);
+lean_object* lean_array_mk(lean_object*);
+size_t lean_array_size(lean_object*);
+static const lean_string_object l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 10, .m_capacity = 10, .m_length = 9, .m_data = "_elambda_"};
+static const lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0 = (const lean_object*)&l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0_value;
+LEAN_EXPORT lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName___boxed(lean_object*, lean_object*);
+static const lean_string_object l_Lean_Compiler_isEagerLambdaLiftingName___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 9, .m_capacity = 9, .m_length = 8, .m_data = "_elambda"};
+static const lean_object* l_Lean_Compiler_isEagerLambdaLiftingName___closed__0 = (const lean_object*)&l_Lean_Compiler_isEagerLambdaLiftingName___closed__0_value;
+LEAN_EXPORT uint8_t l_Lean_Compiler_isEagerLambdaLiftingName(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Compiler_isEagerLambdaLiftingName___boxed(lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(size_t, size_t, lean_object*);
+LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0___boxed(lean_object*, lean_object*, lean_object*);
+static const lean_array_object l_Lean_Compiler_getDeclNamesForCodeGen___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
+static const lean_object* l_Lean_Compiler_getDeclNamesForCodeGen___closed__0 = (const lean_object*)&l_Lean_Compiler_getDeclNamesForCodeGen___closed__0_value;
+LEAN_EXPORT lean_object* l_Lean_Compiler_getDeclNamesForCodeGen(lean_object*);
+static const lean_ctor_object l_Lean_Compiler_checkIsDefinition___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1))}};
+static const lean_object* l_Lean_Compiler_checkIsDefinition___closed__0 = (const lean_object*)&l_Lean_Compiler_checkIsDefinition___closed__0_value;
+static const lean_string_object l_Lean_Compiler_checkIsDefinition___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 14, .m_capacity = 14, .m_length = 13, .m_data = "Declaration `"};
+static const lean_object* l_Lean_Compiler_checkIsDefinition___closed__1 = (const lean_object*)&l_Lean_Compiler_checkIsDefinition___closed__1_value;
+static const lean_string_object l_Lean_Compiler_checkIsDefinition___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 22, .m_capacity = 22, .m_length = 21, .m_data = "` is not a definition"};
+static const lean_object* l_Lean_Compiler_checkIsDefinition___closed__2 = (const lean_object*)&l_Lean_Compiler_checkIsDefinition___closed__2_value;
+static const lean_string_object l_Lean_Compiler_checkIsDefinition___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 22, .m_capacity = 22, .m_length = 21, .m_data = "Unknown declaration `"};
+static const lean_object* l_Lean_Compiler_checkIsDefinition___closed__3 = (const lean_object*)&l_Lean_Compiler_checkIsDefinition___closed__3_value;
+static const lean_string_object l_Lean_Compiler_checkIsDefinition___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = "`"};
+static const lean_object* l_Lean_Compiler_checkIsDefinition___closed__4 = (const lean_object*)&l_Lean_Compiler_checkIsDefinition___closed__4_value;
+LEAN_EXPORT lean_object* l_Lean_Compiler_checkIsDefinition(lean_object*, lean_object*);
+static const lean_string_object l_Lean_Compiler_mkUnsafeRecName___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 12, .m_capacity = 12, .m_length = 11, .m_data = "_unsafe_rec"};
+static const lean_object* l_Lean_Compiler_mkUnsafeRecName___closed__0 = (const lean_object*)&l_Lean_Compiler_mkUnsafeRecName___closed__0_value;
+LEAN_EXPORT lean_object* l_Lean_Compiler_mkUnsafeRecName(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f___boxed(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName(lean_object* v_n_2_, lean_object* v_idx_3_){
 _start:
 {
-lean_object* x_1; 
-x_1 = lean_mk_string_unchecked("_elambda_", 9, 9);
-return x_1;
+lean_object* v___x_4_; lean_object* v___x_5_; lean_object* v___x_6_; lean_object* v___x_7_; 
+v___x_4_ = ((lean_object*)(l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0));
+v___x_5_ = l_Nat_reprFast(v_idx_3_);
+v___x_6_ = lean_string_append(v___x_4_, v___x_5_);
+lean_dec_ref(v___x_5_);
+v___x_7_ = l_Lean_Name_str___override(v_n_2_, v___x_6_);
+return v___x_7_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName(lean_object* x_1, lean_object* x_2) {
+LEAN_EXPORT lean_object* l_Lean_Compiler_mkEagerLambdaLiftingName___boxed(lean_object* v_n_8_, lean_object* v_idx_9_){
 _start:
 {
-lean_object* x_3; lean_object* x_4; lean_object* x_5; lean_object* x_6; 
-x_3 = l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0;
-x_4 = l_Nat_reprFast(x_2);
-x_5 = lean_string_append(x_3, x_4);
-lean_dec_ref(x_4);
-x_6 = l_Lean_Name_str___override(x_1, x_5);
-return x_6;
+lean_object* v_res_10_; 
+v_res_10_ = l_Lean_Compiler_mkEagerLambdaLiftingName(v_n_8_, v_idx_9_);
+lean_dec(v_idx_9_);
+return v_res_10_;
 }
 }
-static lean_object* _init_l_Lean_Compiler_isEagerLambdaLiftingName___closed__0() {
+LEAN_EXPORT uint8_t l_Lean_Compiler_isEagerLambdaLiftingName(lean_object* v_x_12_){
 _start:
 {
-lean_object* x_1; 
-x_1 = lean_mk_string_unchecked("_elambda", 8, 8);
-return x_1;
-}
-}
-static lean_object* _init_l_Lean_Compiler_isEagerLambdaLiftingName___closed__1() {
-_start:
+switch(lean_obj_tag(v_x_12_))
 {
-lean_object* x_1; lean_object* x_2; 
-x_1 = l_Lean_Compiler_isEagerLambdaLiftingName___closed__0;
-x_2 = lean_string_utf8_byte_size(x_1);
-return x_2;
-}
-}
-LEAN_EXPORT uint8_t l_Lean_Compiler_isEagerLambdaLiftingName(lean_object* x_1) {
-_start:
-{
-switch (lean_obj_tag(x_1)) {
 case 1:
 {
-lean_object* x_2; lean_object* x_3; lean_object* x_4; lean_object* x_5; lean_object* x_6; uint8_t x_7; 
-x_2 = lean_ctor_get(x_1, 0);
-x_3 = lean_ctor_get(x_1, 1);
-x_4 = l_Lean_Compiler_isEagerLambdaLiftingName___closed__0;
-x_5 = lean_string_utf8_byte_size(x_3);
-x_6 = l_Lean_Compiler_isEagerLambdaLiftingName___closed__1;
-x_7 = lean_nat_dec_le(x_6, x_5);
-if (x_7 == 0)
+lean_object* v_pre_13_; lean_object* v_str_14_; lean_object* v___x_15_; lean_object* v___x_16_; uint8_t v___x_17_; 
+v_pre_13_ = lean_ctor_get(v_x_12_, 0);
+v_str_14_ = lean_ctor_get(v_x_12_, 1);
+v___x_15_ = lean_string_utf8_byte_size(v_str_14_);
+v___x_16_ = lean_unsigned_to_nat(8u);
+v___x_17_ = lean_nat_dec_le(v___x_16_, v___x_15_);
+if (v___x_17_ == 0)
 {
-x_1 = x_2;
+v_x_12_ = v_pre_13_;
 goto _start;
 }
 else
 {
-lean_object* x_9; uint8_t x_10; 
-x_9 = lean_unsigned_to_nat(0u);
-x_10 = lean_string_memcmp(x_3, x_4, x_9, x_9, x_6);
-if (x_10 == 0)
+lean_object* v___x_19_; lean_object* v___x_20_; uint8_t v___x_21_; 
+v___x_19_ = ((lean_object*)(l_Lean_Compiler_isEagerLambdaLiftingName___closed__0));
+v___x_20_ = lean_unsigned_to_nat(0u);
+v___x_21_ = lean_string_memcmp(v_str_14_, v___x_19_, v___x_20_, v___x_20_, v___x_16_);
+if (v___x_21_ == 0)
 {
-x_1 = x_2;
+v_x_12_ = v_pre_13_;
 goto _start;
 }
 else
 {
-return x_10;
+return v___x_21_;
 }
 }
 }
 case 2:
 {
-lean_object* x_12; 
-x_12 = lean_ctor_get(x_1, 0);
-x_1 = x_12;
+lean_object* v_pre_23_; 
+v_pre_23_ = lean_ctor_get(v_x_12_, 0);
+v_x_12_ = v_pre_23_;
 goto _start;
 }
 default: 
 {
-uint8_t x_14; 
-x_14 = 0;
-return x_14;
+uint8_t v___x_25_; 
+v___x_25_ = 0;
+return v___x_25_;
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_isEagerLambdaLiftingName___boxed(lean_object* x_1) {
+LEAN_EXPORT lean_object* l_Lean_Compiler_isEagerLambdaLiftingName___boxed(lean_object* v_x_26_){
 _start:
 {
-uint8_t x_2; lean_object* x_3; 
-x_2 = l_Lean_Compiler_isEagerLambdaLiftingName(x_1);
-lean_dec(x_1);
-x_3 = lean_box(x_2);
-return x_3;
+uint8_t v_res_27_; lean_object* v_r_28_; 
+v_res_27_ = l_Lean_Compiler_isEagerLambdaLiftingName(v_x_26_);
+lean_dec(v_x_26_);
+v_r_28_ = lean_box(v_res_27_);
+return v_r_28_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(size_t x_1, size_t x_2, lean_object* x_3) {
+LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(size_t v_sz_29_, size_t v_i_30_, lean_object* v_bs_31_){
 _start:
 {
-uint8_t x_4; 
-x_4 = lean_usize_dec_lt(x_2, x_1);
-if (x_4 == 0)
+uint8_t v___x_32_; 
+v___x_32_ = lean_usize_dec_lt(v_i_30_, v_sz_29_);
+if (v___x_32_ == 0)
 {
-return x_3;
+return v_bs_31_;
 }
 else
 {
-lean_object* x_5; lean_object* x_6; lean_object* x_7; lean_object* x_8; lean_object* x_9; size_t x_10; size_t x_11; lean_object* x_12; 
-x_5 = lean_array_uget(x_3, x_2);
-x_6 = lean_ctor_get(x_5, 0);
-lean_inc_ref(x_6);
-lean_dec(x_5);
-x_7 = lean_ctor_get(x_6, 0);
-lean_inc(x_7);
-lean_dec_ref(x_6);
-x_8 = lean_unsigned_to_nat(0u);
-x_9 = lean_array_uset(x_3, x_2, x_8);
-x_10 = 1;
-x_11 = lean_usize_add(x_2, x_10);
-x_12 = lean_array_uset(x_9, x_2, x_7);
-x_2 = x_11;
-x_3 = x_12;
+lean_object* v_v_33_; lean_object* v_toConstantVal_34_; lean_object* v_name_35_; lean_object* v___x_36_; lean_object* v_bs_x27_37_; size_t v___x_38_; size_t v___x_39_; lean_object* v___x_40_; 
+v_v_33_ = lean_array_uget_borrowed(v_bs_31_, v_i_30_);
+v_toConstantVal_34_ = lean_ctor_get(v_v_33_, 0);
+v_name_35_ = lean_ctor_get(v_toConstantVal_34_, 0);
+lean_inc(v_name_35_);
+v___x_36_ = lean_unsigned_to_nat(0u);
+v_bs_x27_37_ = lean_array_uset(v_bs_31_, v_i_30_, v___x_36_);
+v___x_38_ = ((size_t)1ULL);
+v___x_39_ = lean_usize_add(v_i_30_, v___x_38_);
+v___x_40_ = lean_array_uset(v_bs_x27_37_, v_i_30_, v_name_35_);
+v_i_30_ = v___x_39_;
+v_bs_31_ = v___x_40_;
 goto _start;
 }
 }
 }
-static lean_object* _init_l_Lean_Compiler_getDeclNamesForCodeGen___closed__0() {
+LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0___boxed(lean_object* v_sz_42_, lean_object* v_i_43_, lean_object* v_bs_44_){
 _start:
 {
-lean_object* x_1; lean_object* x_2; 
-x_1 = lean_unsigned_to_nat(1u);
-x_2 = lean_mk_empty_array_with_capacity(x_1);
-return x_2;
+size_t v_sz_boxed_45_; size_t v_i_boxed_46_; lean_object* v_res_47_; 
+v_sz_boxed_45_ = lean_unbox_usize(v_sz_42_);
+lean_dec(v_sz_42_);
+v_i_boxed_46_ = lean_unbox_usize(v_i_43_);
+lean_dec(v_i_43_);
+v_res_47_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(v_sz_boxed_45_, v_i_boxed_46_, v_bs_44_);
+return v_res_47_;
 }
 }
-static lean_object* _init_l_Lean_Compiler_getDeclNamesForCodeGen___closed__1() {
+LEAN_EXPORT lean_object* l_Lean_Compiler_getDeclNamesForCodeGen(lean_object* v_x_50_){
 _start:
 {
-lean_object* x_1; lean_object* x_2; 
-x_1 = lean_unsigned_to_nat(0u);
-x_2 = lean_mk_empty_array_with_capacity(x_1);
-return x_2;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_getDeclNamesForCodeGen(lean_object* x_1) {
-_start:
+switch(lean_obj_tag(v_x_50_))
 {
-switch (lean_obj_tag(x_1)) {
 case 1:
 {
-lean_object* x_2; lean_object* x_3; lean_object* x_4; lean_object* x_5; lean_object* x_6; 
-x_2 = lean_ctor_get(x_1, 0);
-lean_inc_ref(x_2);
-lean_dec_ref(x_1);
-x_3 = lean_ctor_get(x_2, 0);
-lean_inc_ref(x_3);
-lean_dec_ref(x_2);
-x_4 = lean_ctor_get(x_3, 0);
-lean_inc(x_4);
-lean_dec_ref(x_3);
-x_5 = l_Lean_Compiler_getDeclNamesForCodeGen___closed__0;
-x_6 = lean_array_push(x_5, x_4);
-return x_6;
+lean_object* v_val_51_; lean_object* v_toConstantVal_52_; lean_object* v_name_53_; lean_object* v___x_54_; lean_object* v___x_55_; lean_object* v___x_56_; 
+v_val_51_ = lean_ctor_get(v_x_50_, 0);
+lean_inc_ref(v_val_51_);
+lean_dec_ref_known(v_x_50_, 1);
+v_toConstantVal_52_ = lean_ctor_get(v_val_51_, 0);
+lean_inc_ref(v_toConstantVal_52_);
+lean_dec_ref(v_val_51_);
+v_name_53_ = lean_ctor_get(v_toConstantVal_52_, 0);
+lean_inc(v_name_53_);
+lean_dec_ref(v_toConstantVal_52_);
+v___x_54_ = lean_unsigned_to_nat(1u);
+v___x_55_ = lean_mk_empty_array_with_capacity(v___x_54_);
+v___x_56_ = lean_array_push(v___x_55_, v_name_53_);
+return v___x_56_;
 }
 case 3:
 {
-lean_object* x_7; lean_object* x_8; lean_object* x_9; lean_object* x_10; lean_object* x_11; 
-x_7 = lean_ctor_get(x_1, 0);
-lean_inc_ref(x_7);
-lean_dec_ref(x_1);
-x_8 = lean_ctor_get(x_7, 0);
-lean_inc_ref(x_8);
-lean_dec_ref(x_7);
-x_9 = lean_ctor_get(x_8, 0);
-lean_inc(x_9);
-lean_dec_ref(x_8);
-x_10 = l_Lean_Compiler_getDeclNamesForCodeGen___closed__0;
-x_11 = lean_array_push(x_10, x_9);
-return x_11;
+lean_object* v_val_57_; lean_object* v_toConstantVal_58_; lean_object* v_name_59_; lean_object* v___x_60_; lean_object* v___x_61_; lean_object* v___x_62_; 
+v_val_57_ = lean_ctor_get(v_x_50_, 0);
+lean_inc_ref(v_val_57_);
+lean_dec_ref_known(v_x_50_, 1);
+v_toConstantVal_58_ = lean_ctor_get(v_val_57_, 0);
+lean_inc_ref(v_toConstantVal_58_);
+lean_dec_ref(v_val_57_);
+v_name_59_ = lean_ctor_get(v_toConstantVal_58_, 0);
+lean_inc(v_name_59_);
+lean_dec_ref(v_toConstantVal_58_);
+v___x_60_ = lean_unsigned_to_nat(1u);
+v___x_61_ = lean_mk_empty_array_with_capacity(v___x_60_);
+v___x_62_ = lean_array_push(v___x_61_, v_name_59_);
+return v___x_62_;
 }
 case 0:
 {
-lean_object* x_12; lean_object* x_13; lean_object* x_14; lean_object* x_15; lean_object* x_16; 
-x_12 = lean_ctor_get(x_1, 0);
-lean_inc_ref(x_12);
-lean_dec_ref(x_1);
-x_13 = lean_ctor_get(x_12, 0);
-lean_inc_ref(x_13);
-lean_dec_ref(x_12);
-x_14 = lean_ctor_get(x_13, 0);
-lean_inc(x_14);
-lean_dec_ref(x_13);
-x_15 = l_Lean_Compiler_getDeclNamesForCodeGen___closed__0;
-x_16 = lean_array_push(x_15, x_14);
-return x_16;
+lean_object* v_val_63_; lean_object* v_toConstantVal_64_; lean_object* v_name_65_; lean_object* v___x_66_; lean_object* v___x_67_; lean_object* v___x_68_; 
+v_val_63_ = lean_ctor_get(v_x_50_, 0);
+lean_inc_ref(v_val_63_);
+lean_dec_ref_known(v_x_50_, 1);
+v_toConstantVal_64_ = lean_ctor_get(v_val_63_, 0);
+lean_inc_ref(v_toConstantVal_64_);
+lean_dec_ref(v_val_63_);
+v_name_65_ = lean_ctor_get(v_toConstantVal_64_, 0);
+lean_inc(v_name_65_);
+lean_dec_ref(v_toConstantVal_64_);
+v___x_66_ = lean_unsigned_to_nat(1u);
+v___x_67_ = lean_mk_empty_array_with_capacity(v___x_66_);
+v___x_68_ = lean_array_push(v___x_67_, v_name_65_);
+return v___x_68_;
 }
 case 5:
 {
-lean_object* x_17; lean_object* x_18; size_t x_19; size_t x_20; lean_object* x_21; 
-x_17 = lean_ctor_get(x_1, 0);
-lean_inc(x_17);
-lean_dec_ref(x_1);
-x_18 = lean_array_mk(x_17);
-x_19 = lean_array_size(x_18);
-x_20 = 0;
-x_21 = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(x_19, x_20, x_18);
-return x_21;
+lean_object* v_defns_69_; lean_object* v___x_70_; size_t v_sz_71_; size_t v___x_72_; lean_object* v___x_73_; 
+v_defns_69_ = lean_ctor_get(v_x_50_, 0);
+lean_inc(v_defns_69_);
+lean_dec_ref_known(v_x_50_, 1);
+v___x_70_ = lean_array_mk(v_defns_69_);
+v_sz_71_ = lean_array_size(v___x_70_);
+v___x_72_ = ((size_t)0ULL);
+v___x_73_ = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(v_sz_71_, v___x_72_, v___x_70_);
+return v___x_73_;
 }
 default: 
 {
-lean_object* x_22; 
-lean_dec(x_1);
-x_22 = l_Lean_Compiler_getDeclNamesForCodeGen___closed__1;
-return x_22;
+lean_object* v___x_74_; 
+lean_dec(v_x_50_);
+v___x_74_ = ((lean_object*)(l_Lean_Compiler_getDeclNamesForCodeGen___closed__0));
+return v___x_74_;
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0___boxed(lean_object* x_1, lean_object* x_2, lean_object* x_3) {
+LEAN_EXPORT lean_object* l_Lean_Compiler_checkIsDefinition(lean_object* v_env_81_, lean_object* v_n_82_){
 _start:
 {
-size_t x_4; size_t x_5; lean_object* x_6; 
-x_4 = lean_unbox_usize(x_1);
-lean_dec(x_1);
-x_5 = lean_unbox_usize(x_2);
-lean_dec(x_2);
-x_6 = l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Compiler_getDeclNamesForCodeGen_spec__0(x_4, x_5, x_3);
-return x_6;
-}
-}
-static lean_object* _init_l_Lean_Compiler_checkIsDefinition___closed__0() {
-_start:
+uint8_t v___x_85_; lean_object* v___x_86_; 
+v___x_85_ = 0;
+lean_inc(v_n_82_);
+v___x_86_ = l_Lean_Environment_findAsync_x3f(v_env_81_, v_n_82_, v___x_85_);
+if (lean_obj_tag(v___x_86_) == 1)
 {
-lean_object* x_1; lean_object* x_2; 
-x_1 = lean_box(0);
-x_2 = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(x_2, 0, x_1);
-return x_2;
-}
-}
-static lean_object* _init_l_Lean_Compiler_checkIsDefinition___closed__1() {
-_start:
+lean_object* v_val_87_; lean_object* v___x_89_; uint8_t v_isShared_90_; uint8_t v_isSharedCheck_101_; 
+v_val_87_ = lean_ctor_get(v___x_86_, 0);
+v_isSharedCheck_101_ = !lean_is_exclusive(v___x_86_);
+if (v_isSharedCheck_101_ == 0)
 {
-lean_object* x_1; 
-x_1 = lean_mk_string_unchecked("Declaration `", 13, 13);
-return x_1;
+v___x_89_ = v___x_86_;
+v_isShared_90_ = v_isSharedCheck_101_;
+goto v_resetjp_88_;
 }
-}
-static lean_object* _init_l_Lean_Compiler_checkIsDefinition___closed__2() {
-_start:
+else
 {
-lean_object* x_1; 
-x_1 = lean_mk_string_unchecked("` is not a definition", 21, 21);
-return x_1;
+lean_inc(v_val_87_);
+lean_dec(v___x_86_);
+v___x_89_ = lean_box(0);
+v_isShared_90_ = v_isSharedCheck_101_;
+goto v_resetjp_88_;
 }
-}
-static lean_object* _init_l_Lean_Compiler_checkIsDefinition___closed__3() {
-_start:
+v_resetjp_88_:
 {
-lean_object* x_1; 
-x_1 = lean_mk_string_unchecked("Unknown declaration `", 21, 21);
-return x_1;
-}
-}
-static lean_object* _init_l_Lean_Compiler_checkIsDefinition___closed__4() {
-_start:
+uint8_t v_kind_91_; 
+v_kind_91_ = lean_ctor_get_uint8(v_val_87_, sizeof(void*)*3);
+lean_dec(v_val_87_);
+switch(v_kind_91_)
 {
-lean_object* x_1; 
-x_1 = lean_mk_string_unchecked("`", 1, 1);
-return x_1;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_checkIsDefinition(lean_object* x_1, lean_object* x_2) {
-_start:
-{
-uint8_t x_5; lean_object* x_6; 
-x_5 = 0;
-lean_inc(x_2);
-x_6 = l_Lean_Environment_findAsync_x3f(x_1, x_2, x_5);
-if (lean_obj_tag(x_6) == 1)
-{
-uint8_t x_7; 
-x_7 = !lean_is_exclusive(x_6);
-if (x_7 == 0)
-{
-lean_object* x_8; uint8_t x_9; 
-x_8 = lean_ctor_get(x_6, 0);
-x_9 = lean_ctor_get_uint8(x_8, sizeof(void*)*3);
-lean_dec(x_8);
-switch (x_9) {
 case 0:
 {
-lean_free_object(x_6);
-lean_dec(x_2);
-goto block_4;
+lean_del_object(v___x_89_);
+lean_dec(v_n_82_);
+goto v___jp_83_;
 }
 case 3:
 {
-lean_free_object(x_6);
-lean_dec(x_2);
-goto block_4;
+lean_del_object(v___x_89_);
+lean_dec(v_n_82_);
+goto v___jp_83_;
 }
 default: 
 {
-lean_object* x_10; uint8_t x_11; lean_object* x_12; lean_object* x_13; lean_object* x_14; lean_object* x_15; 
-x_10 = l_Lean_Compiler_checkIsDefinition___closed__1;
-x_11 = 1;
-x_12 = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(x_2, x_11);
-x_13 = lean_string_append(x_10, x_12);
-lean_dec_ref(x_12);
-x_14 = l_Lean_Compiler_checkIsDefinition___closed__2;
-x_15 = lean_string_append(x_13, x_14);
-lean_ctor_set_tag(x_6, 0);
-lean_ctor_set(x_6, 0, x_15);
-return x_6;
-}
-}
+lean_object* v___x_92_; uint8_t v___x_93_; lean_object* v___x_94_; lean_object* v___x_95_; lean_object* v___x_96_; lean_object* v___x_97_; lean_object* v___x_99_; 
+v___x_92_ = ((lean_object*)(l_Lean_Compiler_checkIsDefinition___closed__1));
+v___x_93_ = 1;
+v___x_94_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_n_82_, v___x_93_);
+v___x_95_ = lean_string_append(v___x_92_, v___x_94_);
+lean_dec_ref(v___x_94_);
+v___x_96_ = ((lean_object*)(l_Lean_Compiler_checkIsDefinition___closed__2));
+v___x_97_ = lean_string_append(v___x_95_, v___x_96_);
+if (v_isShared_90_ == 0)
+{
+lean_ctor_set_tag(v___x_89_, 0);
+lean_ctor_set(v___x_89_, 0, v___x_97_);
+v___x_99_ = v___x_89_;
+goto v_reusejp_98_;
 }
 else
 {
-lean_object* x_16; uint8_t x_17; 
-x_16 = lean_ctor_get(x_6, 0);
-lean_inc(x_16);
-lean_dec(x_6);
-x_17 = lean_ctor_get_uint8(x_16, sizeof(void*)*3);
-lean_dec(x_16);
-switch (x_17) {
-case 0:
-{
-lean_dec(x_2);
-goto block_4;
+lean_object* v_reuseFailAlloc_100_; 
+v_reuseFailAlloc_100_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_100_, 0, v___x_97_);
+v___x_99_ = v_reuseFailAlloc_100_;
+goto v_reusejp_98_;
 }
-case 3:
+v_reusejp_98_:
 {
-lean_dec(x_2);
-goto block_4;
+return v___x_99_;
 }
-default: 
-{
-lean_object* x_18; uint8_t x_19; lean_object* x_20; lean_object* x_21; lean_object* x_22; lean_object* x_23; lean_object* x_24; 
-x_18 = l_Lean_Compiler_checkIsDefinition___closed__1;
-x_19 = 1;
-x_20 = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(x_2, x_19);
-x_21 = lean_string_append(x_18, x_20);
-lean_dec_ref(x_20);
-x_22 = l_Lean_Compiler_checkIsDefinition___closed__2;
-x_23 = lean_string_append(x_21, x_22);
-x_24 = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(x_24, 0, x_23);
-return x_24;
 }
 }
 }
 }
 else
 {
-lean_object* x_25; uint8_t x_26; lean_object* x_27; lean_object* x_28; lean_object* x_29; lean_object* x_30; lean_object* x_31; 
-lean_dec(x_6);
-x_25 = l_Lean_Compiler_checkIsDefinition___closed__3;
-x_26 = 1;
-x_27 = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(x_2, x_26);
-x_28 = lean_string_append(x_25, x_27);
-lean_dec_ref(x_27);
-x_29 = l_Lean_Compiler_checkIsDefinition___closed__4;
-x_30 = lean_string_append(x_28, x_29);
-x_31 = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(x_31, 0, x_30);
-return x_31;
+lean_object* v___x_102_; uint8_t v___x_103_; lean_object* v___x_104_; lean_object* v___x_105_; lean_object* v___x_106_; lean_object* v___x_107_; lean_object* v___x_108_; 
+lean_dec(v___x_86_);
+v___x_102_ = ((lean_object*)(l_Lean_Compiler_checkIsDefinition___closed__3));
+v___x_103_ = 1;
+v___x_104_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_n_82_, v___x_103_);
+v___x_105_ = lean_string_append(v___x_102_, v___x_104_);
+lean_dec_ref(v___x_104_);
+v___x_106_ = ((lean_object*)(l_Lean_Compiler_checkIsDefinition___closed__4));
+v___x_107_ = lean_string_append(v___x_105_, v___x_106_);
+v___x_108_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_108_, 0, v___x_107_);
+return v___x_108_;
 }
-block_4:
+v___jp_83_:
 {
-lean_object* x_3; 
-x_3 = l_Lean_Compiler_checkIsDefinition___closed__0;
-return x_3;
+lean_object* v___x_84_; 
+v___x_84_ = ((lean_object*)(l_Lean_Compiler_checkIsDefinition___closed__0));
+return v___x_84_;
 }
 }
 }
-static lean_object* _init_l_Lean_Compiler_mkUnsafeRecName___closed__0() {
+LEAN_EXPORT lean_object* l_Lean_Compiler_mkUnsafeRecName(lean_object* v_declName_110_){
 _start:
 {
-lean_object* x_1; 
-x_1 = lean_mk_string_unchecked("_unsafe_rec", 11, 11);
-return x_1;
+lean_object* v___x_111_; lean_object* v___x_112_; 
+v___x_111_ = ((lean_object*)(l_Lean_Compiler_mkUnsafeRecName___closed__0));
+v___x_112_ = l_Lean_Name_str___override(v_declName_110_, v___x_111_);
+return v___x_112_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_mkUnsafeRecName(lean_object* x_1) {
+LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f(lean_object* v_x_113_){
 _start:
 {
-lean_object* x_2; lean_object* x_3; 
-x_2 = l_Lean_Compiler_mkUnsafeRecName___closed__0;
-x_3 = l_Lean_Name_str___override(x_1, x_2);
-return x_3;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f(lean_object* x_1) {
-_start:
+if (lean_obj_tag(v_x_113_) == 1)
 {
-if (lean_obj_tag(x_1) == 1)
+lean_object* v_pre_114_; lean_object* v_str_115_; lean_object* v___x_116_; uint8_t v___x_117_; 
+v_pre_114_ = lean_ctor_get(v_x_113_, 0);
+v_str_115_ = lean_ctor_get(v_x_113_, 1);
+v___x_116_ = ((lean_object*)(l_Lean_Compiler_mkUnsafeRecName___closed__0));
+v___x_117_ = lean_string_dec_eq(v_str_115_, v___x_116_);
+if (v___x_117_ == 0)
 {
-lean_object* x_2; lean_object* x_3; lean_object* x_4; uint8_t x_5; 
-x_2 = lean_ctor_get(x_1, 0);
-x_3 = lean_ctor_get(x_1, 1);
-x_4 = l_Lean_Compiler_mkUnsafeRecName___closed__0;
-x_5 = lean_string_dec_eq(x_3, x_4);
-if (x_5 == 0)
-{
-lean_object* x_6; 
-x_6 = lean_box(0);
-return x_6;
+lean_object* v___x_118_; 
+v___x_118_ = lean_box(0);
+return v___x_118_;
 }
 else
 {
-lean_object* x_7; 
-lean_inc(x_2);
-x_7 = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(x_7, 0, x_2);
-return x_7;
+lean_object* v___x_119_; 
+lean_inc(v_pre_114_);
+v___x_119_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_119_, 0, v_pre_114_);
+return v___x_119_;
 }
 }
 else
 {
-lean_object* x_8; 
-x_8 = lean_box(0);
-return x_8;
+lean_object* v___x_120_; 
+v___x_120_ = lean_box(0);
+return v___x_120_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f___boxed(lean_object* x_1) {
+LEAN_EXPORT lean_object* l_Lean_Compiler_isUnsafeRecName_x3f___boxed(lean_object* v_x_121_){
 _start:
 {
-lean_object* x_2; 
-x_2 = l_Lean_Compiler_isUnsafeRecName_x3f(x_1);
-lean_dec(x_1);
-return x_2;
+lean_object* v_res_122_; 
+v_res_122_ = l_Lean_Compiler_isUnsafeRecName_x3f(v_x_121_);
+lean_dec(v_x_121_);
+return v_res_122_;
 }
+}
+lean_object* runtime_initialize_Lean_Environment(uint8_t builtin);
+lean_object* runtime_initialize_Init_Data_String_TakeDrop(uint8_t builtin);
+void lean_initialize_runtime_module();
+static bool _G_runtime_initialized = false;
+LEAN_EXPORT lean_object* runtime_initialize_Lean_Compiler_Old(uint8_t builtin) {
+lean_object * res;
+if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
+_G_runtime_initialized = true;
+lean_initialize_runtime_module();
+res = runtime_initialize_Lean_Environment(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Init_Data_String_TakeDrop(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+return lean_io_result_mk_ok(lean_box(0));
+}
+static bool _G_meta_initialized = false;
+LEAN_EXPORT lean_object* meta_initialize_Lean_Compiler_Old(uint8_t builtin) {
+lean_object * res;
+if (_G_meta_initialized) return lean_io_result_mk_ok(lean_box(0));
+_G_meta_initialized = true;
+return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Lean_Environment(uint8_t builtin);
 lean_object* initialize_Init_Data_String_TakeDrop(uint8_t builtin);
@@ -501,29 +447,13 @@ lean_dec_ref(res);
 res = initialize_Init_Data_String_TakeDrop(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0 = _init_l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0();
-lean_mark_persistent(l_Lean_Compiler_mkEagerLambdaLiftingName___closed__0);
-l_Lean_Compiler_isEagerLambdaLiftingName___closed__0 = _init_l_Lean_Compiler_isEagerLambdaLiftingName___closed__0();
-lean_mark_persistent(l_Lean_Compiler_isEagerLambdaLiftingName___closed__0);
-l_Lean_Compiler_isEagerLambdaLiftingName___closed__1 = _init_l_Lean_Compiler_isEagerLambdaLiftingName___closed__1();
-lean_mark_persistent(l_Lean_Compiler_isEagerLambdaLiftingName___closed__1);
-l_Lean_Compiler_getDeclNamesForCodeGen___closed__0 = _init_l_Lean_Compiler_getDeclNamesForCodeGen___closed__0();
-lean_mark_persistent(l_Lean_Compiler_getDeclNamesForCodeGen___closed__0);
-l_Lean_Compiler_getDeclNamesForCodeGen___closed__1 = _init_l_Lean_Compiler_getDeclNamesForCodeGen___closed__1();
-lean_mark_persistent(l_Lean_Compiler_getDeclNamesForCodeGen___closed__1);
-l_Lean_Compiler_checkIsDefinition___closed__0 = _init_l_Lean_Compiler_checkIsDefinition___closed__0();
-lean_mark_persistent(l_Lean_Compiler_checkIsDefinition___closed__0);
-l_Lean_Compiler_checkIsDefinition___closed__1 = _init_l_Lean_Compiler_checkIsDefinition___closed__1();
-lean_mark_persistent(l_Lean_Compiler_checkIsDefinition___closed__1);
-l_Lean_Compiler_checkIsDefinition___closed__2 = _init_l_Lean_Compiler_checkIsDefinition___closed__2();
-lean_mark_persistent(l_Lean_Compiler_checkIsDefinition___closed__2);
-l_Lean_Compiler_checkIsDefinition___closed__3 = _init_l_Lean_Compiler_checkIsDefinition___closed__3();
-lean_mark_persistent(l_Lean_Compiler_checkIsDefinition___closed__3);
-l_Lean_Compiler_checkIsDefinition___closed__4 = _init_l_Lean_Compiler_checkIsDefinition___closed__4();
-lean_mark_persistent(l_Lean_Compiler_checkIsDefinition___closed__4);
-l_Lean_Compiler_mkUnsafeRecName___closed__0 = _init_l_Lean_Compiler_mkUnsafeRecName___closed__0();
-lean_mark_persistent(l_Lean_Compiler_mkUnsafeRecName___closed__0);
-return lean_io_result_mk_ok(lean_box(0));
+res = runtime_initialize_Lean_Compiler_Old(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = meta_initialize_Lean_Compiler_Old(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+return initialize_Lean_Compiler_Old(builtin);
 }
 #ifdef __cplusplus
 }

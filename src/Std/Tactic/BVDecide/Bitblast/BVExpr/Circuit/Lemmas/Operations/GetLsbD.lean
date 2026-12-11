@@ -8,6 +8,8 @@ module
 prelude
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Lemmas.Basic
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.GetLsbD
+import Init.Data.BitVec.Bootstrap
+import Init.Omega
 
 @[expose] public section
 
@@ -17,8 +19,8 @@ This module contains the verification of the `BitVec.getLsb` bitblaster from `Im
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
-open Std.Sat.AIG
+open Std.Internal.Sat
+open Std.Internal.Sat.AIG
 
 namespace BVPred
 

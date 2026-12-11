@@ -5,7 +5,6 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
-public import Lean.Meta.Sym.SymM
 public import Lean.Meta.Sym.Pattern
 public section
 namespace Lean.Meta.Sym.Simp
@@ -101,8 +100,13 @@ invalidating the cache and causing O(2^n) behavior on conditional trees.
 /-- Configuration options for the structural simplifier. -/
 structure Config where
   /-- Maximum number of steps that can be performed by the simplifier. -/
-  maxSteps : Nat := 1000
-  -- **TODO**: many are still missing
+  maxSteps : Nat := 100_000
+  /--
+  Maximum depth of reentrant simplifier calls through dischargers.
+  Prevents infinite loops when conditional rewrite rules trigger recursive discharge attempts.
+  -/
+  maxDischargeDepth : Nat := 2
+  deriving Inhabited
 
 /--
 The result of simplifying an expression `e`.
@@ -141,15 +145,52 @@ The `done` flag affects:
 
 The flag is orthogonal to caching: both `.rfl` and `.step` results are cached
 regardless of the `done` flag, and cached results are always treated as final.
+
+## Context-dependent results
+
+The `contextDependent` flag tracks whether the result depends on the local context
+(e.g., hypotheses introduced when entering binders). Context-dependent results are
+stored in a transient cache that is cleared when entering binders, while
+context-independent results persist across binder entry and across `simp` invocations.
+
+**Propagation rule**: when combining sub-results (congruence, transitivity, etc.),
+`contextDependent` is the disjunction of all sub-results' flags. This includes
+`.rfl` results: if `simp` returned `.rfl (contextDependent := true)`, it means
+`simp` might produce a *different* result in another local context (e.g., a conditional
+rewrite could succeed), so all downstream results must be marked context-dependent.
 -/
 inductive Result where
   /-- No change. If `done = true`, skip remaining simplification steps for this term. -/
-  | rfl (done : Bool := false)
+  | rfl (done : Bool := false) (contextDependent : Bool := false)
   /--
   Simplified to `e'` with proof `proof : e = e'`.
   If `done = true`, skip recursive simplification of `e'`. -/
-  | step (e' : Expr) (proof : Expr) (done : Bool := false)
+  | step (e' : Expr) (proof : Expr) (done : Bool := false) (contextDependent : Bool := false)
   deriving Inhabited
+
+/--
+Pre-computed `.rfl` results to avoid dynamic memory allocation.
+Each combination of `done` and `contextDependent` maps to a compile-time constant.
+-/
+def mkRflResult (done : Bool := false) (contextDependent : Bool := false) : Result :=
+  match done, contextDependent with
+  | false, false => .rfl
+  | false, true  => .rfl false true
+  | true,  false => .rfl true
+  | true,  true  => .rfl true true
+
+/-- Like `mkRflResult` with `done := false`. -/
+def mkRflResultCD (contextDependent : Bool) : Result :=
+  if contextDependent then .rfl false true else .rfl
+
+/-- Returns `true` if this result depends on the local context (e.g., hypotheses). -/
+abbrev Result.isContextDependent : Result → Bool
+  | .rfl _ cd | .step _ _ _ cd => cd
+
+/-- Marks a result as context-dependent. -/
+def Result.withContextDependent : Result → Result
+  | .rfl done _ => .rfl done true
+  | .step e h done _ => .step e h done true
 
 private opaque MethodsRefPointed : NonemptyType.{0}
 def MethodsRef : Type := MethodsRefPointed.type
@@ -162,22 +203,25 @@ structure Context where
   /-- Size of the local context when simplification started.
   Used to determine which free variables were introduced during simplification. -/
   initialLCtxSize : Nat
+  dischargeDepth  : Nat := 0
 
 /-- Cache mapping expressions (by pointer equality) to their simplified results. -/
 abbrev Cache := PHashMap ExprPtr Result
 
 /-- Mutable state for the simplifier. -/
 structure State where
-  /--
-  Cache of previously simplified expressions to avoid redundant work.
-  **Note**: Consider moving to `SymM.State`
-  -/
-  cache : Cache := {}
-  /-- Stack of free variables available for reuse when re-entering binders.
-  Each entry is (type pointer, fvarId). -/
-  binderStack : List (ExprPtr × FVarId) := []
   /-- Number of steps performed so far. -/
   numSteps := 0
+  /--
+  Cache for context-independent results of terms without metavariables. Survives across binder
+  entry and across `simp` invocations within a `sym =>` block.
+  -/
+  persistentCache : Cache := {}
+  /--
+  Cache for context-dependent results and results of terms with metavariables. Cleared when
+  entering binders (where new hypotheses may change the result) and at each `simp` invocation.
+  -/
+  transientCache : Cache := {}
   /-- Cache for generated funext theorems -/
   funext : PHashMap ExprPtr Expr := {}
 
@@ -192,14 +236,6 @@ abbrev Simproc := Expr → SimpM Result
 structure Methods where
   pre        : Simproc  := fun _ => return .rfl
   post       : Simproc  := fun _ => return .rfl
-  discharge? : Expr → SimpM (Option Expr) := fun _ => return none
-  /--
-  `wellBehavedDischarge` must **not** be set to `true` IF `discharge?`
-  access local declarations with index >= `Context.lctxInitIndices` when
-  `contextual := false`.
-  Reason: it would prevent us from aggressively caching `simp` results.
-  -/
-  wellBehavedDischarge : Bool := true
   deriving Inhabited
 
 unsafe def Methods.toMethodsRefImpl (m : Methods) : MethodsRef :=
@@ -217,19 +253,25 @@ opaque MethodsRef.toMethods (m : MethodsRef) : Methods
 def getMethods : SimpM Methods :=
   return MethodsRef.toMethods (← read)
 
-/-- Runs a `SimpM` computation with the given theorems and configuration. -/
-def SimpM.run (x : SimpM α) (methods : Methods := {}) (config : Config := {}) : SymM α := do
+/-- Runs a `SimpM` computation with the given methods, configuration, and state.
+The `transientCache` is always reset (context-dependent results don't survive across
+invocations). The `persistentCache` and `funext` cache are preserved from `s`. -/
+def SimpM.run (x : SimpM α) (methods : Methods := {}) (config : Config := {})
+    (s : State := {}) : SymM (α × State) := do
+  let initialLCtxSize := (← getLCtx).decls.size
+  x methods.toMethodsRef { initialLCtxSize, config } |>.run { s with transientCache := {}, numSteps := 0 }
+
+/-- Runs a `SimpM` computation with the given methods and configuration. -/
+def SimpM.run' (x : SimpM α) (methods : Methods := {}) (config : Config := {}) : SymM α := do
   let initialLCtxSize := (← getLCtx).decls.size
   x methods.toMethodsRef { initialLCtxSize, config } |>.run' {}
 
+set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_sym_simp"] -- Forward declaration
 opaque simp : Simproc
 
 def getConfig : SimpM Config :=
   return (← readThe Context).config
-
-abbrev getCache : SimpM Cache :=
-  return (← get).cache
 
 abbrev pre : Simproc := fun e => do
   (← getMethods).pre e
@@ -237,9 +279,34 @@ abbrev pre : Simproc := fun e => do
 abbrev post : Simproc := fun e => do
   (← getMethods).post e
 
+/--
+Caches `r` as the final result for `e`, in the transient cache if it is context-dependent or `e`
+contains metavariables, which may be assigned before the next `simp` invocation.
+-/
+abbrev cacheResult (e : Expr) (r : Result) : SimpM Result := do
+  if r.isContextDependent || e.hasMVar then
+    modify fun s => { s with transientCache := s.transientCache.insert { expr := e } r }
+  else
+    modify fun s => { s with persistentCache := s.persistentCache.insert { expr := e } r }
+  return r
+
+/-- Saves and restores both caches and funext. Used by dischargers. -/
+abbrev withoutModifyingCache (k : SimpM α) : SimpM α := do
+  let persistentCache := (← get).persistentCache
+  let transientCache := (← get).transientCache
+  let funext := (← get).funext
+  try k finally modify fun s => { s with persistentCache, transientCache, funext }
+
+/-- Saves and restores the transient cache and funext, leaving
+the persistent cache untouched. Used when entering binders. -/
+abbrev withFreshTransientCache (k : SimpM α) : SimpM α := do
+  let transientCache := (← get).transientCache
+  let funext := (← get).funext
+  try k finally modify fun s => { s with transientCache, funext }
+
 end Simp
 
 abbrev simp (e : Expr) (methods :  Simp.Methods := {}) (config : Simp.Config := {}) : SymM Simp.Result := do
-  Simp.SimpM.run (Simp.simp e) methods config
+  Simp.SimpM.run' (Simp.simp e) methods config
 
 end Lean.Meta.Sym

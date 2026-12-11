@@ -8,8 +8,11 @@ module
 prelude
 public import Lean.Compiler.IR.Format
 public import Lean.Compiler.ExportAttr
-public import Lean.Compiler.LCNF.PhaseExt
+public import Lean.Compiler.LCNF.PublicDeclsExt
 import Lean.Compiler.InitAttr
+import all Lean.Compiler.ModPkgExt
+import Init.Data.Format.Macro
+import Lean.Compiler.LCNF.Basic
 
 public section
 
@@ -44,7 +47,7 @@ def log (entry : LogEntry) : CompilerM Unit :=
 def tracePrefixOptionName := `trace.compiler.ir
 
 private def isLogEnabledFor (opts : Options) (optName : Name) : Bool :=
-  match opts.find optName with
+  match opts.get? optName with
   | some (DataValue.ofBool v) => v
   | _     => opts.getBool tracePrefixOptionName
 
@@ -83,15 +86,20 @@ builtin_initialize declMapExt : SimplePersistentEnvExtension Decl DeclMap ←
     addEntryFn    := fun s d => s.insert d.name d
     -- Store `meta` closure only in `.olean`, turn all other decls into opaque externs.
     -- Leave storing the remainder for `meta import` and server `#eval` to `exportIREntries` below.
-    exportEntriesFnEx? := some fun env s entries _ =>
+    exportEntriesFnEx? := some fun env s entries =>
       let decls := entries.foldl (init := #[]) fun decls decl => decls.push decl
       let entries := sortDecls decls
       -- Do not save all IR even in .olean.private as it will be in .ir anyway
-      if env.header.isModule then
+      .uniform <| if env.header.isModule then
         entries.filterMap fun d => do
           if isDeclMeta env d.name then
             return d
           guard <| Compiler.LCNF.isDeclPublic env d.name
+          -- TODO: boxed `[extern]`s are created eagerly by lean but we need to see their IR in
+          -- leanir. It would be nicer to make them part of standard `compileDecls` so they can be
+          -- postponed like anyone else.
+          if Compiler.LCNF.isBoxedName d.name && isExtern env d.name.getPrefix then
+            return d
           -- Bodies of imported IR decls are not relevant for codegen, only interpretation
           match d with
           | .fdecl f xs ty b info =>
@@ -109,50 +117,80 @@ builtin_initialize declMapExt : SimplePersistentEnvExtension Decl DeclMap ←
     replay?       := some <| SimplePersistentEnvExtension.replayOfFilter (!·.contains ·.name) (fun s d => s.insert d.name d)
   }
 
+/--
+`DeclInfo.sorryDep?` of the public declarations of a module, whose IR is not exported with their
+body and info (see `declMapExt`). This lets importing modules propagate `sorry` dependencies of
+compiled code without loading the full IR.
+-/
+builtin_initialize sorryDepExt : SimplePersistentEnvExtension (Name × Name) (NameMap Name) ←
+  registerSimplePersistentEnvExtension {
+    addImportedFn := fun _ => {}
+    addEntryFn    := fun s (f, g) => s.insert f g
+    exportEntriesFnEx? := some fun env _ entries =>
+      -- Non-module files export the full IR.
+      .uniform <| if env.header.isModule then
+        entries.toArray.filter (Compiler.LCNF.isDeclPublic env ·.1)
+          |>.qsort (fun a b => Name.quickLt a.1 b.1)
+      else #[]
+    asyncMode     := .sync
+    replay?       := some <| SimplePersistentEnvExtension.replayOfFilter (!·.contains ·.1) (fun s (f, g) => s.insert f g)
+  }
+
+/-- Looks up the `sorryDep?` recorded for a declaration whose IR info may not be loaded. -/
+def findRecordedSorryDep? (env : Environment) (declName : Name) : Option Name :=
+  let findAtSorted? (entries : Array (Name × Name)) :=
+    entries.binSearch (declName, declName) (fun a b => Name.quickLt a.1 b.1) |>.map (·.2)
+  match env.getModuleIdxFor? declName with
+  | some modIdx =>
+    findAtSorted? (sorryDepExt.getModuleIREntries env modIdx) <|>
+    findAtSorted? (sorryDepExt.getModuleEntries env modIdx) <|>
+    -- Accessing the state blocks on all prior environment branches, so do so for imported
+    -- declarations only in `leanir`, where the current module has a module index.
+    if env.getModuleIdx? env.mainModule == some modIdx then
+      (sorryDepExt.getState env).find? declName
+    else none
+  | none => (sorryDepExt.getState env).find? declName
+
 @[export lean_ir_export_entries]
 private def exportIREntries (env : Environment) : Array (Name × Array EnvExtensionEntry) :=
   let irDecls := declMapExt.getEntries env |>.foldl (init := #[]) fun decls decl => decls.push decl
   -- safety: cast to erased type
   let irEntries : Array EnvExtensionEntry := unsafe unsafeCast <| sortDecls irDecls
 
-  -- see `regularInitAttr.filterExport`
-  let initDecls : Array (Name × Name) := regularInitAttr.ext.getState env
-      |>.2.foldl (fun a n p => a.push (n, p)) #[]
-      |>.qsort (fun a b => Name.quickLt a.1 b.1)
+  -- save all initializers independent of meta/private. Non-meta initializers will only be used when
+  -- .ir is actually loaded, and private ones iff visible.
+  let initDecls : Array (Name × Name) :=
+    (regularInitAttr.ext.exportEntriesFn env (regularInitAttr.ext.getState env)).private
   -- safety: cast to erased type
   let initDecls : Array EnvExtensionEntry := unsafe unsafeCast initDecls
 
-  #[(declMapExt.name, irEntries),
-    (Lean.regularInitAttr.ext.name, initDecls)]
+  -- needed during initialization via interpreter
+  let modPkg : Array (Option PkgId) := (modPkgExt.exportEntriesFn env (modPkgExt.getState env)).private
+  -- safety: cast to erased type
+  let modPkg : Array EnvExtensionEntry := unsafe unsafeCast modPkg
 
-def findEnvDecl (env : Environment) (declName : Name) (includeServer := false): Option Decl :=
+  #[(declMapExt.name, irEntries),
+    (Lean.regularInitAttr.ext.name, initDecls),
+    (modPkgExt.name, modPkg)]
+
+def findEnvDecl (env : Environment) (declName : Name) : Option Decl :=
+  Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.find?)
+
+@[export lean_ir_find_env_decl]
+private def findInterpDecl (env : Environment) (declName : Name) : Option Decl :=
+  -- This function is never used in `leanir`, so no need for `findExtEntry?`
   match env.getModuleIdxFor? declName with
   | some modIdx =>
-    -- `meta import/import all` and, optionally, additional server-mode IR
-    guard (includeServer || env.header.modules[modIdx]?.any (·.irPhases != .runtime)) *>
+    -- `meta import/import all` and additional server-mode IR
     findAtSorted? (declMapExt.getModuleIREntries env modIdx) declName <|>
     -- (closure of) `meta def`; will report `.extern`s for other `def`s so needs to come second
     findAtSorted? (declMapExt.getModuleEntries env modIdx) declName
   | none => declMapExt.getState env |>.find? declName
 
-@[export lean_ir_find_env_decl]
-private def findInterpDecl (env : Environment) (declName : Name) : Option Decl :=
-  findEnvDecl (includeServer := true) env declName
-
-namespace ExplicitBoxing
-
-def mkBoxedName (n : Name) : Name :=
-  Name.mkStr n "_boxed"
-
-def isBoxedName (name : Name) : Bool :=
-  name matches .str _ "_boxed"
-
-end ExplicitBoxing
-
 /-- Like ``findInterpDecl env (declName ++ `_boxed)`` but with optimized negative lookup. -/
 @[export lean_ir_find_env_decl_boxed]
 private def findInterpDeclBoxed (env : Environment) (declName : Name) : Option Decl :=
-  let boxed := ExplicitBoxing.mkBoxedName declName
+  let boxed := Compiler.LCNF.mkBoxedName declName
   -- Important: get module index of base name, not boxed version. Usually the interpreter never
   -- does negative lookups except in the case of `call_boxed` which must check whether a boxed
   -- version exists. If `declName` exists as an imported declaration but `declName'` doesn't, the
@@ -186,12 +224,14 @@ def getDecl (n : Name) : CompilerM Decl := do
 def findLocalDecl (n : Name) : CompilerM (Option Decl) :=
   return declMapExt.getState (← getEnv) |>.find? n
 
-/-- Returns the list of IR declarations in declaration order. -/
+/-- Returns the list of IR declarations in reverse declaration order. -/
 def getDecls (env : Environment) : List Decl :=
   declMapExt.getEntries env
 
 def addDecl (decl : Decl) : CompilerM Unit := do
   modifyEnv (declMapExt.addEntry · decl)
+  if let .fdecl (f := f) (info := { sorryDep? := some g, .. }) .. := decl then
+    modifyEnv (sorryDepExt.addEntry · (f, g))
 
 def addDecls (decls : Array Decl) : CompilerM Unit :=
   decls.forM addDecl
@@ -217,12 +257,13 @@ def getDecl' (n : Name) (decls : Array Decl) : CompilerM Decl := do
 @[export lean_decl_get_sorry_dep]
 def getSorryDep (env : Environment) (declName : Name) : Option Name :=
   match findEnvDecl env declName with
-  | some (.fdecl (info := { sorryDep? := dep?, .. }) ..) => dep?
-  | _ => none
+  | some (.fdecl (info := { sorryDep? := some dep, .. }) ..) => some dep
+  | _ => findRecordedSorryDep? env declName
 
 /-- Returns additional names that compiler env exts may want to call `getModuleIdxFor?` on. -/
 @[export lean_get_ir_extra_const_names]
 private def getIRExtraConstNames (env : Environment) (level : OLeanLevel) (includeDecls := false) : Array Name :=
+  let env := env.setExporting (level == .exported)
   declMapExt.getEntries env |>.toArray.map (·.name)
     |>.filter fun n => (includeDecls || !env.contains n) &&
       (level == .private || Compiler.LCNF.isDeclPublic env n || isDeclMeta env n)

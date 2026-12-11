@@ -12,6 +12,7 @@ public import Lake.Build.Facets
 public import Lake.Config.LeanConfig
 public import Lake.Config.Glob
 meta import all Lake.Config.Meta
+import Lake.Config.Meta
 
 namespace Lake
 open Lean System
@@ -72,9 +73,21 @@ public configuration LeanLibConfig (name : Name) extends LeanConfig where
   extraDepTargets : Array Name := #[]
 
   /--
+  Whether to compile the library into a native shared library that is loaded
+  whenever one of its modules is imported by a module outside the library.
+  This speeds up evaluation of metaprograms and enables the interpreter to run
+  functions marked `@[extern]`.
+
+  Defaults to `false`.
+  -/
+  precompileLibrary : Bool := false
+
+  /--
   Whether to compile each of the library's modules into a native shared library
   that is loaded whenever the module is imported. This speeds up evaluation of
   metaprograms and enables the interpreter to run functions marked `@[extern]`.
+
+  This implies `precompileImports` and `precompileLibrary`.
 
   Defaults to `false`.
   -/

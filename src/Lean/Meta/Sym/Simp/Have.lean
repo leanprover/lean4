@@ -5,9 +5,7 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
-public import Lean.Meta.Sym.Simp.SimpM
-import Lean.Meta.Sym.Simp.Lambda
-import Lean.Meta.Sym.AlphaShareBuilder
+public import Lean.Meta.Sym.Simp.Lambda
 import Lean.Meta.Sym.InstantiateS
 import Lean.Meta.Sym.ReplaceS
 import Lean.Meta.Sym.AbstractS
@@ -15,6 +13,8 @@ import Lean.Meta.Sym.InferType
 import Lean.Meta.AppBuilder
 import Lean.Meta.HaveTelescope
 import Lean.Util.CollectFVars
+import Init.Omega
+import Init.While
 namespace Lean.Meta.Sym.Simp
 
 /-!
@@ -84,7 +84,7 @@ We produce:
 
 where each `xᵢ'` has type `deps_type → Tᵢ` and `b'` contains applications `xᵢ' (deps)`.
 -/
-structure ToBetaAppResult where
+public structure ToBetaAppResult where
   /-- Type of the input `have`-expression. -/
   α : Expr
   /-- The universe level of `α`. -/
@@ -118,7 +118,7 @@ def collectFVarIdsAt (e : Expr) (fvarIdToPos : FVarIdMap Nat) : Array FVarId :=
     let pos₂ := fvarIdToPos.get! fvarId₂
     pos₁ < pos₂
 
-open Internal in
+open Lean.Meta.Sym.Internal in
 /--
 Build a chain of arrows `α₁ → α₂ → ... → αₙ → β` using the `mkForallS` wrapper
 (not `.forallE`) to preserve sharing.
@@ -127,9 +127,9 @@ def mkArrows (αs : Array Expr) (β : Expr) : SymM Expr := do
   go αs.size β (Nat.le_refl _)
 where
   go (i : Nat) (β : Expr) (h : i ≤ αs.size) : SymM Expr := do
-    match i with
-    | 0 => return β
-    | i+1 => go i (← mkForallS `a .default αs[i] β) (by omega)
+    match i, h with
+    | 0, _ => return β
+    | i+1, h => go i (← mkForallS `a .default αs[i] β) (by omega)
 
 /--
 Transform a `have`-telescope into a parallel beta-application.
@@ -147,7 +147,7 @@ For each `have xᵢ := vᵢ` where `vᵢ` depends on `xᵢ₁, ..., xᵢₖ` (ak
 
 The proof is `rfl` since the transformation is definitionally equal.
 -/
-def toBetaApp (haveExpr : Expr) : SymM ToBetaAppResult := do
+public def toBetaApp (haveExpr : Expr) : SymM ToBetaAppResult := do
   go haveExpr #[] #[] #[] #[] #[] #[] {}
 where
   /--
@@ -165,9 +165,9 @@ where
   go (e : Expr) (xs xs' args subst types : Array Expr) (varDeps : Array (Array Nat)) (fvarIdToPos : FVarIdMap Nat)
       : SymM ToBetaAppResult := do
     if let .letE n t v b (nondep := true) := e then
-      assert! !t.hasLooseBVars
-      withLocalDeclD n t fun x => do
+      let t := t.instantiateRev xs
       let v := v.instantiateRev xs
+      withLocalDeclD n t fun x => do
       let fvarIds := collectFVarIdsAt v fvarIdToPos
       let varPos := fvarIds.map (fvarIdToPos.getD · 0)
       let ys := fvarIds.map mkFVar
@@ -201,7 +201,7 @@ def consumeForallN (type : Expr) (n : Nat) : Expr :=
   | 0 => type
   | n+1 => consumeForallN type.bindingBody! n
 
-open Internal in
+open Lean.Meta.Sym.Internal in
 /--
 Eliminate auxiliary applications `xᵢ' sᵢ₁ ... sᵢₖ` in the body when converting back to `have` form.
 
@@ -255,7 +255,7 @@ def toHave (e : Expr) (varDeps : Array (Array Nat)) : SymM Expr :=
       let varPos := varDeps[i]
       let ys := varPos.map fun i => xs[i]!
       let type := consumeForallN t varPos.size
-      let val ← share <| args[i].betaRev ys
+      let val ← share <| args[i].beta ys
       withLetDecl (nondep := true) n type val fun x => do
       go b (xs.push (← share x)) (i+1)
     else
@@ -300,7 +300,7 @@ where
       fnUnivs := fnUnivs.reverse
       return { argUnivs, fnUnivs }
 
-open Internal in
+open Lean.Meta.Sym.Internal in
 /--
 Simplify a beta-application and generate a proof.
 
@@ -316,30 +316,33 @@ For each application `f a`:
 - If only `a` changed: use `congrArg : a = a' → f a = f a'`
 - If neither changed: return `.rfl`
 -/
-def simpBetaApp (e : Expr) (fType : Expr) (fnUnivs argUnivs : Array Level) : SimpM Result := do
-  return (← go e 0).1
+def simpBetaApp (e : Expr) (fType : Expr) (fnUnivs argUnivs : Array Level)
+    (simpBody : Simproc) : SimpM Result := do
+  let numArgs := argUnivs.size
+  return (← go e (numArgs - 1)).1
 where
   go (e : Expr) (i : Nat) : SimpM (Result × Expr) := do
     match e with
     | .app f a =>
-      let (rf, fType) ← go f (i+1)
+      let (rf, fType) ← go f (i-1)
+      -- Propagate `cd` from both function and argument sub-results.
       let r ← match rf, (← simp a) with
-        | .rfl _, .rfl _ =>
-          pure .rfl
-        | .step f' hf _, .rfl _ =>
+        | .rfl _ cd₁, .rfl _ cd₂ =>
+          pure (mkRflResultCD (cd₁ || cd₂))
+        | .step f' hf _ cd₁, .rfl _ cd₂ =>
           let e' ← mkAppS f' a
           let h := mkApp4 (← mkCongrPrefix ``congrFun' fType i) f f' hf a
-          pure <| .step e' h
-        | .rfl _, .step a' ha _ =>
+          pure <| .step e' h (contextDependent := cd₁ || cd₂)
+        | .rfl _ cd₁, .step a' ha _ cd₂ =>
           let e' ← mkAppS f a'
           let h := mkApp4 (← mkCongrPrefix ``congrArg fType i) a a' f ha
-          pure <| .step e' h
-        | .step f' hf _, .step a' ha _ =>
+          pure <| .step e' h (contextDependent := cd₁ || cd₂)
+        | .step f' hf _ cd₁, .step a' ha _ cd₂ =>
           let e' ← mkAppS f' a'
           let h := mkApp6 (← mkCongrPrefix ``congr fType i) f f' a a' hf ha
-          pure <| .step e' h
+          pure <| .step e' h (contextDependent := cd₁ || cd₂)
       return (r, fType.bindingBody!)
-    | .lam .. => return (← simpLambda e, fType)
+    | .lam .. => return (← simpBody e, fType)
     | _ => unreachable!
 
   mkCongrPrefix (declName : Name) (fType : Expr) (i : Nat) : SymM Expr := do
@@ -375,21 +378,21 @@ e₃ = e₄    (by rfl, definitional equality from toHave)
 e₁ = e₄    (by transitivity)
 ```
 -/
-def simpHaveCore (e : Expr) : SimpM SimpHaveResult := do
+def simpHaveCore (e : Expr) (simpBody : Simproc) : SimpM SimpHaveResult := do
   let e₁ := e
   let r ← toBetaApp e₁
   let e₂ := r.e
   let { fnUnivs, argUnivs } ← getUnivs r.fType
-  match (← simpBetaApp e₂ r.fType fnUnivs argUnivs) with
-  | .rfl _ => return { result := .rfl, α := r.α, u := r.u }
-  | .step e₃ h _ =>
+  match (← simpBetaApp e₂ r.fType fnUnivs argUnivs simpBody) with
+  | .rfl _ cd => return { result := mkRflResultCD cd, α := r.α, u := r.u }
+  | .step e₃ h _ cd =>
     let h₁ := mkApp6 (mkConst ``Eq.trans [r.u]) r.α e₁ e₂ e₃ r.h h
     let e₄ ← toHave e₃ r.varDeps
     let eq := mkApp3 (mkConst ``Eq [r.u]) r.α e₃ e₄
     let h₂ := mkApp2 (mkConst ``Eq.refl [r.u]) r.α e₃
     let h₂ := mkExpectedPropHint h₂ eq
     let h  := mkApp6 (mkConst ``Eq.trans [r.u]) r.α e₁ e₃ e₄ h₁ h₂
-    return { result := .step e₄ h, α := r.α, u := r.u }
+    return { result := .step e₄ h (contextDependent := cd), α := r.α, u := r.u }
 
 /--
 Simplify a `have`-telescope.
@@ -397,8 +400,8 @@ Simplify a `have`-telescope.
 This is the main entry point for `have`-telescope simplification in `Sym.simp`.
 See module documentation for the algorithm overview.
 -/
-public def simpHave (e : Expr) : SimpM Result := do
-  return (← simpHaveCore e).result
+public def simpHave (e : Expr) (simpBody : Simproc) : SimpM Result := do
+  return (← simpHaveCore e simpBody).result
 
 /--
 Simplify a `have`-telescope and eliminate unused bindings.
@@ -406,26 +409,26 @@ Simplify a `have`-telescope and eliminate unused bindings.
 This combines simplification with dead variable elimination in a single pass,
 avoiding quadratic behavior from multiple passes.
 -/
-public def simpHaveAndZetaUnused (e₁ : Expr) : SimpM Result := do
-  let r ← simpHaveCore e₁
+public def simpHaveAndZetaUnused (e₁ : Expr) (simpBody : Simproc) : SimpM Result := do
+  let r ← simpHaveCore e₁ simpBody
   match r.result with
-  | .rfl _ =>
+  | .rfl _ cd =>
     let e₂ ← zetaUnused e₁
     if isSameExpr e₁ e₂ then
-      return .rfl
+      return mkRflResultCD cd
     else
       let h := mkApp2 (mkConst ``Eq.refl [r.u]) r.α e₂
-      return .step e₂ h
-  | .step e₂ h _ =>
+      return .step e₂ h (contextDependent := cd)
+  | .step e₂ h _ cd =>
     let e₃ ← zetaUnused e₂
     if isSameExpr e₂ e₃ then
       return r.result
     else
       let h := mkApp6 (mkConst ``Eq.trans [r.u]) r.α e₁ e₂ e₃ h
         (mkApp2 (mkConst ``Eq.refl [r.u]) r.α e₃)
-      return .step e₃ h
+      return .step e₃ h (contextDependent := cd)
 
-public def simpLet (e : Expr) : SimpM Result := do
+public def simpLet' (simpBody : Simproc) (e : Expr) : SimpM Result := do
   if !e.letNondep! then
     /-
     **Note**: We don't do anything if it is a dependent `let`.
@@ -433,6 +436,9 @@ public def simpLet (e : Expr) : SimpM Result := do
     -/
     return .rfl
   else
-    simpHaveAndZetaUnused e
+    simpHaveAndZetaUnused e simpBody
+
+public def simpLet : Simproc :=
+  simpLet' simpLambda
 
 end Lean.Meta.Sym.Simp

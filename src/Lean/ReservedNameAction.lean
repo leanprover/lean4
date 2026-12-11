@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 
 prelude
+public import Init.Control.Do
 public import Lean.CoreM
 
 public section
@@ -36,7 +37,7 @@ Note that the handler can throw an exception.
 -/
 def executeReservedNameAction (name : Name) : CoreM Unit := do
   discard <|
-    withTraceNode `ReservedNameAction (pure m!"{exceptBoolEmoji ·} executeReservedNameAction for {name}") do
+    withTraceNode `ReservedNameAction (fun _ => pure m!"executeReservedNameAction for {name}") do
       (← reservedNameActionsRef.get).anyM (· name)
 
 /--
@@ -45,8 +46,12 @@ Similar to `resolveGlobalName`, but also executes reserved name actions.
 def realizeGlobalName (id : Name) : CoreM (List (Name × List String)) := do
   let cs ← resolveGlobalName id
   cs.filterM fun (c, _) => do
-    if (← getEnv).contains c then
+    let env ← getEnv
+    if env.contains c then
       return true
+    else if env.isExporting && (env.setExporting false).isImportedConst c then
+      -- Imported into the private scope only, so there is nothing to realize for the public scope.
+      return false
     else
       try
         executeReservedNameAction c

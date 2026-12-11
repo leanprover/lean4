@@ -16,6 +16,7 @@ public import Lean.Attributes
 public import Lean.Parser
 public import Lean.ReducibilityAttrs
 public import Lean.Elab
+public import Lean.Fmt
 public import Lean.Class
 public import Lean.LocalContext
 public import Lean.MetavarContext
@@ -37,6 +38,7 @@ public import Lean.Log
 public import Lean.Linter
 public import Lean.SubExpr
 public import Lean.LabelAttribute
+public import Lean.AutoDecl
 public import Lean.AddDecl
 public import Lean.Replay
 public import Lean.PrivateName
@@ -47,3 +49,6 @@ public import Lean.ErrorExplanation
 public import Lean.DefEqAttrib
 public import Lean.Shell
 public import Lean.ExtraModUses
+public import Lean.OriginalConstKind
+public import Lean.PostprocessTraces
+public import Lean.Cadical

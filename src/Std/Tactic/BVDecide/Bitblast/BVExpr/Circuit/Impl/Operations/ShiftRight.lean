@@ -7,7 +7,8 @@ module
 
 prelude
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Basic
-public import Std.Sat.AIG.If
+public import Std.Internal.Sat.AIG.If
+import Init.Omega
 
 @[expose] public section
 
@@ -20,7 +21,7 @@ It distinguishes two cases:
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
+open Std.Internal.Sat
 
 namespace BVExpr
 namespace bitblast
@@ -116,7 +117,7 @@ instance : AIG.LawfulVecOperator α AIG.ShiftTarget blastArithShiftRightConst wh
   decl_eq := by
     intros
     unfold blastArithShiftRightConst
-    simp
+    simp; rfl
 
 structure TwoPowShiftTarget (aig : AIG α) (w : Nat) where
   n : Nat

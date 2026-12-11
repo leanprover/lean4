@@ -8,15 +8,18 @@ module
 prelude
 public import Init.Data.Ord.Basic
 import Init.Omega
+import Init.ByCases
+import Init.Data.Array.Basic
+import Init.WFTactics
 
 public section
 
 namespace Array
 
-@[specialize]
+@[inline, expose]
 protected def compareLex {α} (cmp : α → α → Ordering) (a₁ a₂ : Array α) : Ordering :=
   go 0
-where go i :=
+where @[specialize, semireducible] go i :=
   if h₁ : a₁.size <= i then
     if a₂.size <= i then .eq else .lt
   else

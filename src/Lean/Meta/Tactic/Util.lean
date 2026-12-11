@@ -37,16 +37,19 @@ def mkFreshExprSyntheticOpaqueMVar (type : Expr) (tag : Name := Name.anonymous) 
   mkFreshExprMVar type MetavarKind.syntheticOpaque tag
 
 /--
-Produces an error message indicating that tactic `tacticName` has failed with the message `msg`,
-and displays the state of `mvarId` below the message.
+Produces an error message indicating that tactic `tacticName` has failed and,
+if they are provided, appends the message `msg` and displays the state of `mvarId` below the message.
 -/
-def mkTacticExMsg (tacticName : Name) (mvarId : MVarId) (msg : MessageData) : MessageData :=
-  m!"Tactic `{tacticName}` failed: {msg}\n\n{mvarId}"
+def mkTacticExMsg (tacticName : Name) (mvarId? : Option MVarId) (msg? : Option MessageData) : MessageData :=
+  m!"Tactic `{tacticName}` failed"
+    ++ (if let some msg := msg? then m!": {msg}" else "")
+    ++ (if let some mvarId := mvarId? then m!"\n\n{mvarId}" else m!"")
 
-def throwTacticEx (tacticName : Name) (mvarId : MVarId) (msg? : Option MessageData := none) : MetaM α :=
-  match msg? with
-  | none => throwError "Tactic `{tacticName}` failed\n\n{mvarId}"
-  | some msg => throwError (mkTacticExMsg tacticName mvarId msg)
+/--
+Throws an exception with the error message constructed by `mkTacticExMsg`.
+-/
+def throwTacticEx (tacticName : Name) (mvarId? : Option MVarId) (msg? : Option MessageData := none) : MetaM α :=
+  throwError mkTacticExMsg tacticName mvarId? msg?
 
 /--
 Rethrows the error as a nested error with the given tactic name prepended.
@@ -68,11 +71,11 @@ def _root_.Lean.MVarId.checkNotAssigned (mvarId : MVarId) (tacticName : Name) : 
       ++ .note "This likely indicates an internal error in this tactic or a prior one"
     throwTacticEx tacticName mvarId msg
 
-/-- Get the type the given metavariable. -/
+/-- Get the type of the given metavariable. -/
 def _root_.Lean.MVarId.getType (mvarId : MVarId) : MetaM Expr :=
   return (← mvarId.getDecl).type
 
-/-- Get the type the given metavariable after instantiating metavariables and reducing to
+/-- Get the type of the given metavariable after instantiating metavariables and reducing to
 weak head normal form. -/
 -- The `instantiateMVars` needs to be on the outside,
 -- since `whnf` can unfold local definitions which may introduce metavariables.

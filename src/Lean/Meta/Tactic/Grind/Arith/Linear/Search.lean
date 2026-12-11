@@ -6,7 +6,6 @@ Authors: Leonardo de Moura
 module
 prelude
 public import Lean.Meta.Tactic.Grind.Arith.Linear.SearchM
-import Lean.Meta.Tactic.Grind.Arith.Linear.DenoteExpr
 import Lean.Meta.Tactic.Grind.Arith.Linear.IneqCnstr
 import Lean.Meta.Tactic.Grind.Arith.Linear.Proof
 public section
@@ -187,7 +186,7 @@ def processVar (x : Var) : SearchM Unit := do
         if the order is partial.
         -- TODO: eliminate variables using equations eagerly like we do in the cutsat module.
         -/
-        if (← isLinearOrder) then
+        if (← isLinearOrder <&&> hasLawfulLT) then
           resolveLowerDiseqConflict c₁ d
         else
           -- TODO: if we have a partial order and `c₁.p == -c₂.p`,

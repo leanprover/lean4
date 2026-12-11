@@ -39,6 +39,8 @@ public import Lean.Elab.Extra
 public import Lean.Elab.GenInjective
 public import Lean.Elab.BuiltinTerm
 public import Lean.Elab.Arg
+public import Lean.Elab.DeprecatedArg
+public import Lean.Elab.DeprecatedSyntax
 public import Lean.Elab.PatternVar
 public import Lean.Elab.ElabRules
 public import Lean.Elab.Macro
@@ -60,8 +62,13 @@ public import Lean.Elab.MatchExpr
 public import Lean.Elab.Tactic.Doc
 public import Lean.Elab.Time
 public import Lean.Elab.RecommendedSpelling
+public import Lean.Elab.Recall
 public import Lean.Elab.InfoTrees
 public import Lean.Elab.ErrorExplanation
 public import Lean.Elab.DocString
 public import Lean.Elab.DocString.Builtin
 public import Lean.Elab.Parallel
+public import Lean.Elab.BuiltinDo
+public import Lean.Elab.ConfigEval
+public import Lean.Elab.ConfigEval.Builtins
+public import Lean.Elab.Tactic.Config

@@ -9,7 +9,9 @@ prelude
 public import Lean.Elab.Command
 public import Lean.Parser.Syntax
 public meta import Lean.Parser.Syntax
-import Lean.ExtraModUses
+import Lean.Elab.DeprecatedSyntax.Basic
+import Init.Data.String.Modify
+import Init.Omega
 
 public section
 
@@ -85,24 +87,29 @@ def checkLeftRec (stx : Syntax) : ToParserDescrM Bool := do
   markAsTrailingParser (prec?.getD 0)
   return true
 
-def elabParserName? (stx : Syntax.Ident) (checkMeta := true) : TermElabM (Option Parser.ParserResolution) := do
+def elabParserName? (stx : Syntax.Ident) : TermElabM (Option Parser.ParserResolution) := do
   match ← Parser.resolveParserName stx with
-  | [n@(.category cat)] =>
-    addCategoryInfo stx cat
+  | [n@(.category catId)] =>
+    if let some cat := Parser.getParserCategory? (← getEnv) catId then
+      if !(← hasConst cat.declName) && (← withoutExporting <| hasConst cat.declName) then
+        throwError "unknown category `{catId}`, must be imported publicly"
+      recordExtraModUseFromDecl (isMeta := true) cat.declName
+    addCategoryInfo stx catId
     return n
   | [n@(.parser parser _)] =>
-    if checkMeta && getIRPhases (← getEnv) parser == .runtime then
+    if getIRPhases (← getEnv) parser == .runtime then
       throwError m!"Declaration `{.ofConstName parser}` must be marked or imported as `meta` to be used as parser"
     recordExtraModUseFromDecl (isMeta := true) parser
     addTermInfo' stx (Lean.mkConst parser)
+    withRef stx <| checkDeprecatedCore parser
     return n
   | [n@(.alias _)] =>
     return n
   | _::_::_ => throwErrorAt stx "ambiguous parser {stx}"
   | [] => return none
 
-def elabParserName (stx : Syntax.Ident) (checkMeta := true) : TermElabM Parser.ParserResolution := do
-  match ← elabParserName? stx checkMeta with
+def elabParserName (stx : Syntax.Ident) : TermElabM Parser.ParserResolution := do
+  match ← elabParserName? stx with
   | some n => return n
   | none => throwErrorAt stx "unknown parser {stx}"
 
@@ -142,9 +149,8 @@ where
     else if kind == ``Lean.Parser.Syntax.unicodeAtom then
       processUnicode stx
     else
-      let stxNew? ← liftM (liftMacroM (expandMacro? stx) : TermElabM _)
-      match stxNew? with
-      | some stxNew => process stxNew
+      match (← liftM (Term.expandMacroReportingDeprecated? stx : TermElabM _)) with
+      | some (_, stxNew) => Term.withPushMacroExpansionStack stx stxNew <| process stxNew
       | none => throwErrorAt stx "unexpected syntax kind of category `syntax`: {kind}"
 
   /-- Sequence (aka NullNode) -/
@@ -290,7 +296,7 @@ private def declareSyntaxCatQuotParser (catName : Name) : CommandElabM Unit := d
     let quotSymbol := "`(" ++ suffix ++ "| "
     let name := catName ++ `quot
     let cmd ← `(
-      @[term_parser] meta def $(mkIdent name) : Lean.ParserDescr :=
+      @[term_parser] public meta def $(mkIdent name) : Lean.ParserDescr :=
         Lean.ParserDescr.node `Lean.Parser.Term.quot $(quote Lean.Parser.maxPrec)
           (Lean.ParserDescr.node $(quote name) $(quote Lean.Parser.maxPrec)
             (Lean.ParserDescr.binary `andthen (Lean.ParserDescr.symbol $(quote quotSymbol))
@@ -312,7 +318,7 @@ private def declareSyntaxCatQuotParser (catName : Name) : CommandElabM Unit := d
   let attrName := catName.appendAfter "_parser"
   let catDeclName := ``Lean.Parser.Category ++ catName
   setEnv (← Parser.registerParserCategory (← getEnv) attrName catName catBehavior catDeclName)
-  let cmd ← `($[$docString?]? meta def $(mkIdentFrom stx[2] (`_root_ ++ catDeclName) (canonical := true)) : Lean.Parser.Category := {})
+  let cmd ← `($[$docString?]? public meta def $(mkIdentFrom stx[2] (`_root_ ++ catDeclName) (canonical := true)) : Lean.Parser.Category := {})
   declareSyntaxCatQuotParser catName
   elabCommand cmd
 
@@ -375,6 +381,20 @@ def resolveSyntaxKind (k : Name) : CommandElabM Name := do
   <|>
   throwError "invalid syntax node kind `{k}`"
 
+/--
+Like `adaptExpander`, for commands that define rules for a syntax kind, such as `macro_rules`: `exp`
+also returns that kind, if known. If it is deprecated, the expansion does not report deprecated
+constants and syntax: as with the body of a deprecated declaration, the references go away along
+with the rules.
+-/
+def adaptRulesExpander (exp : Syntax → CommandElabM (Option SyntaxNodeKind × Syntax)) :
+    CommandElab := fun stx => do
+  let (k?, stx') ← exp stx
+  let elabExpansion := withMacroExpansion stx stx' <| elabCommand stx'
+  unless k?.any (isDeprecatedSyntax (← getEnv)) do
+    return ← elabExpansion
+  withoutCheckDeprecated elabExpansion
+
 def isLocalAttrKind (attrKind : Syntax) : Bool :=
   match attrKind with
   | `(Parser.Term.attrKind| local) => true
@@ -389,18 +409,36 @@ private def addMacroScopeIfLocal [MonadQuotation m] [Monad m] (name : Name) (att
   else
     return name
 
+/--
+Returns the deprecation message and `since` clause of the `@[deprecated]` attribute in `attrs`, if
+any, which deprecates the syntax declared with these attributes.
+-/
+private def getSyntaxDeprecation? (attrs : Array (TSyntax ``attrInstance)) :
+    CommandElabM (Option (Option String × Option String)) :=
+  attrs.findSomeM? fun attr => do
+    let `(attr| deprecated $[$id?]? $[$text?]? $[$_typeChanged?]? $[(since := $since?)]?) :=
+      attr.raw[1] | return none
+    if let some id := id? then
+      throwErrorAt id "`[deprecated]` on syntax cannot specify a replacement declaration; \
+        describe the replacement in the deprecation message instead"
+    return some (text?.map (·.getString), since?.map (·.getString))
+
 /-- Elaborates the given `syntax` command and returns the new node kind. -/
 def elabSyntax (stx : Syntax) : CommandElabM Name := do
   let `($[$doc?:docComment]? $[ @[ $attrInstances:attrInstance,* ] ]? $attrKind:attrKind
       syntax%$tk $[: $prec? ]? $[(name := $name?)]? $[(priority := $prio?)]? $[$ps:stx]* : $catStx) := stx
     | throwUnsupportedSyntax
-  let cat := catStx.getId.eraseMacroScopes
-  if let some cat := Parser.getParserCategory? (← getEnv) cat then
+  let deprecation? ← getSyntaxDeprecation? (attrInstances.map (·.getElems) |>.getD #[])
+  withExporting (isExporting := !isLocalAttrKind attrKind) do
+  let catId := catStx.getId.eraseMacroScopes
+  if let some cat := Parser.getParserCategory? (← getEnv) catId then
+    if !(← hasConst cat.declName) && (← withoutExporting <| hasConst cat.declName) then
+      throwErrorAt catStx "unknown category `{catId}`, must be imported publicly"
     -- The category must be imported but is not directly referenced afterwards.
     recordExtraModUseFromDecl (isMeta := true) cat.declName
   else
-    throwErrorAt catStx "unknown category `{cat}`"
-  liftTermElabM <| Term.addCategoryInfo catStx cat
+    throwErrorAt catStx "unknown category `{catId}`"
+  liftTermElabM <| Term.addCategoryInfo catStx catId
   let syntaxParser := mkNullNode ps
   -- If the user did not provide an explicit precedence, we assign `maxPrec` to atom-like syntax and `leadPrec` otherwise.
   let precDefault  := if isAtomLikeSyntax syntaxParser then Parser.maxPrec else Parser.leadPrec
@@ -410,11 +448,11 @@ def elabSyntax (stx : Syntax) : CommandElabM Name := do
   let name ← match name? with
     | some name => pure name.getId
     | none =>
-      let base ← liftMacroM <| mkNameFromParserSyntax cat syntaxParser
+      let base ← liftMacroM <| mkNameFromParserSyntax catId syntaxParser
       let mut name := base
       let mut i := 1
       -- Avoid name conflicts, for which we have to check both public and private name
-      while (←
+      while (← do
         let fullName := (← getCurrNamespace) ++ name
         hasConst fullName <||>
           (withoutExporting <| hasConst (mkPrivateName (← getEnv) fullName))) do
@@ -426,8 +464,8 @@ def elabSyntax (stx : Syntax) : CommandElabM Name := do
   let mut stxNodeKind := (← getCurrNamespace) ++ name
   if attrKind matches `(attrKind| local) then
     stxNodeKind := mkPrivateName (← getEnv) stxNodeKind
-  let catParserId := mkIdentFrom idRef (cat.appendAfter "_parser")
-  let (val, lhsPrec?) ← runTermElabM fun _ => Term.toParserDescr syntaxParser cat
+  let catParserId := mkIdentFrom idRef (catId.appendAfter "_parser")
+  let (val, lhsPrec?) ← runTermElabM fun _ => Term.toParserDescr syntaxParser catId
   let declName := name?.getD (mkIdentFrom idRef name (canonical := true))
   let attrInstance ← `(attrInstance| $attrKind:attrKind $catParserId:ident $(quote prio):num)
   let attrInstances := attrInstances.getD { elemsAndSeps := #[] }
@@ -441,6 +479,8 @@ def elabSyntax (stx : Syntax) : CommandElabM Name := do
         ParserDescr.node $(quote stxNodeKind) $(quote prec) $val)
   trace `Elab fun _ => d
   withMacroExpansion stx d <| elabCommand d
+  if let some (text?, since?) := deprecation? then
+    modifyEnv (deprecatedSyntaxExt.addEntry · { kind := stxNodeKind, text?, since? })
   return stxNodeKind
 
 @[builtin_command_elab «syntax»] private def elabSyntaxAux : CommandElab := fun stx =>
@@ -448,14 +488,18 @@ def elabSyntax (stx : Syntax) : CommandElabM Name := do
 
 @[builtin_command_elab «syntaxAbbrev»] def elabSyntaxAbbrev : CommandElab := fun stx => do
   let `($[$doc?:docComment]? $[$vis?:visibility]? syntax $declName:ident := $[$ps:stx]*) ← pure stx | throwUnsupportedSyntax
+  let sc ← getScope
+  withExporting (isExporting := match vis? with
+    | none => sc.isPublic
+    | some v => v matches `(Parser.Command.visibility| public)) do
   -- TODO: nonatomic names
   let (val, _) ← runTermElabM fun _ => Term.toParserDescr (mkNullNode ps) Name.anonymous
   let stxNodeKind := (← getCurrNamespace) ++ declName.getId
   let stx' ← `($[$doc?:docComment]? $[$vis?:visibility]? meta def $declName:ident : Lean.ParserDescr := ParserDescr.nodeWithAntiquot $(quote (toString declName.getId)) $(quote stxNodeKind) $val)
   withMacroExpansion stx stx' <| elabCommand stx'
 
-def checkRuleKind (given expected : SyntaxNodeKind) : Bool :=
-  given == expected || given == expected ++ `antiquot
+def checkRuleKind (actual expected : SyntaxNodeKind) : Bool :=
+  actual == expected || actual == expected ++ `antiquot
 
 def inferMacroRulesAltKind : TSyntax ``matchAlt → CommandElabM SyntaxNodeKind
   | `(matchAltExpr| | $pat:term => $_) => do
@@ -463,6 +507,32 @@ def inferMacroRulesAltKind : TSyntax ``matchAlt → CommandElabM SyntaxNodeKind
       throwUnsupportedSyntax
     let quoted := getQuotContent pat
     pure quoted.getKind
+  | _ => throwUnsupportedSyntax
+
+/--
+Checks that the quotation pattern of `alt` matches syntax of kind `k`, selecting the interpretation
+of kind `k` if the pattern is ambiguous. `cmdName` is used in error messages.
+-/
+def checkRuleAltKind (cmdName : String) (k : SyntaxNodeKind) (alt : TSyntax ``matchAlt) :
+    CommandElabM (TSyntax ``matchAlt) :=
+  match alt with
+  | `(matchAltExpr| | $pats,* => $rhs) => do
+    let pat := pats.elemsAndSeps[0]!
+    if !pat.isQuot then
+      throwUnsupportedSyntax
+    let quoted := getQuotContent pat
+    let k' := quoted.getKind
+    if checkRuleKind k' k then
+      pure alt
+    else if k' == choiceKind then
+       match quoted.getArgs.find? fun quotAlt => checkRuleKind quotAlt.getKind k with
+       | none        => throwErrorAt alt "invalid {cmdName} alternative, expected syntax node kind `{k}`"
+       | some quoted =>
+         let pat := pat.setArg 1 quoted
+         let pats := pats.elemsAndSeps.set! 0 pat
+         `(matchAltExpr| | $(⟨pats⟩),* => $rhs)
+    else
+      throwErrorAt alt "invalid {cmdName} alternative, unexpected syntax node kind `{k'}`"
   | _ => throwUnsupportedSyntax
 
 /--

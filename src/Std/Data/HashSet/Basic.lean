@@ -65,7 +65,7 @@ set so that it can hold the given number of elements without reallocating. It is
 use the empty collection notations `∅` and `{}` to create an empty hash set with the default
 capacity.
 -/
-@[inline] def emptyWithCapacity [BEq α] [Hashable α] (capacity := 8) : HashSet α :=
+@[cbv_opaque, inline] def emptyWithCapacity [BEq α] [Hashable α] (capacity := 8) : HashSet α :=
   ⟨HashMap.emptyWithCapacity capacity⟩
 
 instance [BEq α] [Hashable α] : EmptyCollection (HashSet α) where
@@ -73,6 +73,20 @@ instance [BEq α] [Hashable α] : EmptyCollection (HashSet α) where
 
 instance [BEq α] [Hashable α] : Inhabited (HashSet α) where
   default := ∅
+
+/--
+Marks a hash set as linear, which is a no-op logically.
+
+At runtime the bucket array backing the set is first made unique, copying it if the reference is not
+already unique, and then marked. If the environment variable `LEAN_ABORT_ON_NONLINEAR` is set,
+every non-linear use from that point on causes a panic instead of a silent copy.
+
+To debug where the non-linearity is coming from you can set a breakpoint on `lean_internal_panic`.
+-/
+@[never_extract, inline] def markLinear (m : HashSet α) : HashSet α :=
+  ⟨m.inner.markLinear⟩
+
+@[simp, grind =] theorem markLinear_eq {m : HashSet α} : m.markLinear = m := rfl
 
 /--
 Two hash sets are equivalent in the sense of `Equiv` iff all their values are equal.
@@ -91,7 +105,7 @@ Note: this non-replacement behavior is true for `HashSet` and `HashSet.Raw`.
 The `insert` function on `HashMap`, `DHashMap`, `HashMap.Raw` and `DHashMap.Raw` behaves
 differently: it will overwrite an existing mapping.
 -/
-@[inline] def insert (m : HashSet α) (a : α) : HashSet α :=
+@[cbv_opaque, inline] def insert (m : HashSet α) (a : α) : HashSet α :=
   ⟨m.inner.insertIfNew a ()⟩
 
 instance : Singleton α (HashSet α) := ⟨fun a => (∅ : HashSet α).insert a⟩
@@ -126,7 +140,7 @@ instance [BEq α] [Hashable α] {m : HashSet α} {a : α} : Decidable (a ∈ m) 
   inferInstanceAs (Decidable (a ∈ m.inner))
 
 /-- Removes the element if it exists. -/
-@[inline] def erase (m : HashSet α) (a : α) : HashSet α :=
+@[cbv_opaque, inline] def erase (m : HashSet α) (a : α) : HashSet α :=
   ⟨m.inner.erase a⟩
 
 /-- The number of elements present in the set -/
@@ -213,7 +227,7 @@ instance [BEq α] [Hashable α] {m : Type v → Type w} [Monad m] : ForIn m (Has
   forIn m init f := m.forIn f init
 
 /-- Removes all elements from the hash set for which the given function returns `false`. -/
-@[inline] def filter (f : α → Bool) (m : HashSet α) : HashSet α :=
+@[cbv_opaque, inline] def filter (f : α → Bool) (m : HashSet α) : HashSet α :=
   ⟨m.inner.filter fun a _ => f a⟩
 
 /--

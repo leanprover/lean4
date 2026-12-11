@@ -6,16 +6,13 @@ Authors: Mac Malone
 module
 
 prelude
-public import Lake.Util.Log
 public import Lake.Load.Config
-public import Lean.Environment
-import Lean.Compiler.IR
+import Lean.Compiler.IR.CompilerM
 import Lean.Elab.Frontend
 import Lake.DSL.Extensions
-import Lake.DSL.Attributes
-import Lake.Load.Config
-import Lake.Build.Trace
 import Lake.Util.JsonObject
+import Init.System.Platform
+import Lake.DSL.AttributesCore
 
 /-! # Lean Configuration Elaborator
 
@@ -28,7 +25,7 @@ open System Lean
 namespace Lake
 
 /- Cache for the imported header environment of Lake configuration files. -/
-private builtin_initialize importEnvCache :
+builtin_initialize importEnvCache :
   IO.Ref (Std.HashMap (Array Import) Environment) ← IO.mkRef {}
 
 /-- Like `importModules`, but fetch the resulting import state from the cache if possible. -/
@@ -37,13 +34,15 @@ public def importModulesUsingCache
 : IO Environment := do
   if let some env := (← importEnvCache.get)[imports]? then
     return env
+
+  unsafe enableInitializersExecution  -- needed for `loadExts`
   let env ← importModules (loadExts := true) imports opts trustLevel
   importEnvCache.modify (·.insert imports env)
   return env
 
 /-- Like `Lean.Elab.processHeader`, but using `importEnvCache`. -/
 -- TODO: Update to incorporate the module system
-private def processHeader
+def processHeader
   (header : TSyntax ``Parser.Module.header) (opts : Options)
   (inputCtx : Parser.InputContext) : StateT MessageLog IO Environment
 := do
@@ -68,7 +67,7 @@ def elabConfigFile
   let input ← IO.FS.readFile configFile
   let inputCtx := Parser.mkInputContext input configFile.toString
   let (header, parserState, messages) ← Parser.parseHeader inputCtx
-  let (env, messages) ← processHeader header leanOpts inputCtx messages
+  let (env, messages) ← StateT.run (processHeader header leanOpts inputCtx) messages
   let env := env.setMainModule configModuleName
 
   -- Configure extensions
@@ -89,12 +88,13 @@ def elabConfigFile
   else
     return s.commandState.env
 
+set_option compiler.ignoreBorrowAnnotation true in
 /--
 `Lean.Kernel.Environment.add` is now private, this is an exported helper wrapping it for
 `Lean.Environment`.
 -/
 @[extern "lake_environment_add"]
-private opaque addToEnv (env : Environment) (_ : ConstantInfo) : Environment
+opaque addToEnv (env : Environment) (_ : ConstantInfo) : Environment
 
 /--
 Import a configuration `.olean` (e.g., `lakefile.olean`).
@@ -146,6 +146,7 @@ where
     |>.insert ``packageAttr
     |>.insert ``packageDepAttr
     |>.insert ``postUpdateAttr
+    |>.insert ``cacheServiceAttr
     |>.insert ``scriptAttr
     |>.insert ``defaultScriptAttr
     |>.insert ``leanLibAttr
@@ -180,8 +181,7 @@ toolchain). Otherwise, elaborate the configuration and save it to the `.olean`.
 public def importConfigFile (cfg : LoadConfig) : LogIO Environment := do
   let some configName := FilePath.mk <$> cfg.configFile.fileName
     | error "invalid configuration file name"
-  let pkgName := cfg.pkgName.toString (escape := false)
-  let configDir := cfg.lakeDir / "config" / pkgName
+  let configDir := cfg.configDir
   IO.FS.createDirAll configDir
   let olean := configDir / configName.withExtension "olean"
   let traceFile := configDir / configName.withExtension "olean.trace"
@@ -247,6 +247,10 @@ public def importConfigFile (cfg : LoadConfig) : LogIO Environment := do
       h.putStrLn <| Json.pretty <| toJson
         {platform := System.Platform.target, leanHash := cfg.lakeEnv.leanGithash,
           configHash, idx := cfg.pkgIdx, name := cfg.pkgName, options := lakeOpts : ConfigTrace}
+      -- Flush before `truncate` (which sets the file size without flushing buffered
+      -- writes) and before the slow elaboration below, so a process killed
+      -- mid-elaboration leaves a valid trace rather than a NUL-byte size placeholder.
+      h.flush
       h.truncate
       let env ← elabConfigFile
         cfg.pkgIdx cfg.pkgName cfg.pkgDir lakeOpts cfg.leanOpts cfg.configFile
@@ -263,7 +267,6 @@ public def importConfigFile (cfg : LoadConfig) : LogIO Environment := do
     else
       h.lock (exclusive := false)
       let contents ← h.readToEnd
-      let errMsg := "compiled configuration is invalid; run with '-R' to reconfigure"
       match Json.parse contents with
       | .ok json =>
         match fromJson? json with
@@ -282,9 +285,9 @@ public def importConfigFile (cfg : LoadConfig) : LogIO Environment := do
           | .ok (opts : NameMap String) =>
             elabConfig (← acquireTrace h) opts
           | .error _ =>
-            error errMsg
+            elabConfig (← acquireTrace h) cfg.lakeOpts
       | .error _ =>
-        error errMsg
+        elabConfig (← acquireTrace h) cfg.lakeOpts
   if (← traceFile.pathExists) then
     validateTrace <| ← IO.FS.Handle.mk traceFile .read
   else

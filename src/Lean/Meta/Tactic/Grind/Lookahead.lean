@@ -6,10 +6,7 @@ Authors: Leonardo de Moura
 module
 prelude
 public import Lean.Meta.Tactic.Grind.Types
-import Lean.Meta.Tactic.Grind.Intro
-import Lean.Meta.Tactic.Grind.Action
 import Lean.Meta.Tactic.Grind.Split
-import Lean.Meta.Tactic.Grind.EMatch
 import Lean.Meta.Tactic.Grind.EMatchAction
 public section
 namespace Lean.Meta.Grind
@@ -43,7 +40,7 @@ private def tryLookahead (e : Expr) : GoalM Bool :=
     let tag ← goal.mvarId.getTag
     let target ← mkArrow (mkNot e) (← getFalseExpr)
     let mvar ← mkFreshExprSyntheticOpaqueMVar target tag
-    let goalAux := { goal with mvarId := mvar.mvarId!, newFacts := {} }
+    let goalAux := { goal with mvarId := mvar.mvarId!, toProcess := {} }
     let gen ← getGeneration e
     if (← solve goalAux gen).isNone then
       return some (← instantiateMVars mvar)
@@ -52,7 +49,7 @@ private def tryLookahead (e : Expr) : GoalM Bool :=
   if let some proof := proof? then
     trace[grind.lookahead.assert] "{e}"
     pushEqTrue e <| mkApp2 (mkConst ``Grind.of_lookahead) e proof
-    processNewFacts
+    processToDo
     return true
   else
     return false

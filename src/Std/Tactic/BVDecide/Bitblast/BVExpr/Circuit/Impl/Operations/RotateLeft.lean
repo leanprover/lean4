@@ -7,7 +7,8 @@ module
 
 prelude
 public import Std.Tactic.BVDecide.Bitblast.BVExpr.Basic
-public import Std.Sat.AIG.LawfulVecOperator
+public import Std.Internal.Sat.AIG.LawfulVecOperator
+import Init.Omega
 
 @[expose] public section
 
@@ -18,7 +19,7 @@ rotating with a known rotation distance is supported because `rotateLeft` takes 
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
+open Std.Internal.Sat
 
 namespace BVExpr
 namespace bitblast
@@ -56,7 +57,7 @@ instance : AIG.LawfulVecOperator α AIG.ShiftTarget blastRotateLeft where
   decl_eq := by
     intros
     unfold blastRotateLeft
-    dsimp only
+    dsimp only; rfl
 
 end bitblast
 end BVExpr

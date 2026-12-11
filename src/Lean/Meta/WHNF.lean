@@ -10,11 +10,12 @@ public import Lean.Structure
 public import Lean.Util.Recognizers
 public import Lean.Util.SafeExponentiation
 public import Lean.Meta.GetUnfoldableConst
-public import Lean.Meta.FunInfo
 public import Lean.Meta.CtorRecognizer
 public import Lean.Meta.Match.MatcherInfo
 public import Lean.Meta.Match.MatchPatternAttr
 public import Lean.Meta.Transform
+import Init.Data.String.Csimp
+import Init.Data.Range.Polymorphic.Iterators
 
 public section
 
@@ -24,7 +25,9 @@ def toCtorIfLit : Expr → MetaM Expr
   | .lit (.natVal v) =>
     if v == 0 then return mkConst ``Nat.zero
     else return mkApp (mkConst ``Nat.succ) (mkRawNatLit (v-1))
-  | .lit (.strVal v) =>
+  | .lit (.strVal v) => do
+    unless (← Lean.Meta.getConfig).stringLitToCtor do
+      throw <| .internal Lean.Meta.stringLitToCtorExceptionId
     Lean.Meta.whnf (mkApp (mkConst ``String.ofList) (toExpr v.toList))
   | e => return e
 
@@ -37,12 +40,18 @@ namespace Lean.Meta
 -- ===========================
 
 /--
-Forward declaration. It is defined in the module `src/Lean/Elab/PreDefinition/Structural/Eqns.lean`.
-It is possible to avoid this hack if we move `Structural.EqnInfo` and `Structural.eqnInfoExt`
-to this module.
+Position of the recursive argument of each definition compiled by structural recursion, as
+registered by `Lean.Elab.Structural.registerEqnsInfo`.
 -/
-@[extern "lean_get_structural_rec_arg_pos"]
-opaque getStructuralRecArgPos? (declName : Name) : CoreM (Option Nat)
+builtin_initialize structuralRecArgPosExt : MapDeclarationExtension Nat ←
+  mkMapDeclarationExtension (logWrites := true) (exportEntriesFn := fun env s =>
+    let all := s.toArray
+    -- Do not export for non-exposed defs at exported/server levels
+    let exported := s.filter (fun n _ => env.hasExposedBody n) |>.toArray
+    { exported, server := exported, «private» := all })
+
+def getStructuralRecArgPos? (declName : Name) : CoreM (Option Nat) :=
+  return structuralRecArgPosExt.find? (← getEnv) declName
 
 def smartUnfoldingSuffix := "_sunfold"
 
@@ -57,12 +66,26 @@ register_builtin_option smartUnfolding : Bool := {
   descr := "when computing weak head normal form, use auxiliary definition created for functions defined by structural recursion"
 }
 
-/-- Add auxiliary annotation to indicate the `match`-expression `e` must be reduced when performing smart unfolding. -/
-def markSmartUnfoldingMatch (e : Expr) : Expr :=
-  mkAnnotation `sunfoldMatch e
+/--
+Mark a matcher that smart unfolding must reduce. The `inputs` mask is an optimization.
+In principle, the reducer could visit every discriminant and extra argument before reducing the matcher.
+Bit `i` is set when argument `i` of the matcher application is a discriminant or extra argument
+containing a marked match, so the reducer can skip visiting the other inputs.
+-/
+def markSmartUnfoldingMatch (e : Expr) (inputs : Nat := 0) : Expr :=
+  if inputs == 0 then mkAnnotation `sunfoldMatch e
+  else mkMData (({} : MData).setNat `sunfoldMatchInputs inputs) e
 
-def smartUnfoldingMatch? (e : Expr) : Option Expr :=
-  annotation? `sunfoldMatch e
+private def smartUnfoldingMatchInputs? (d : MData) : Option Nat :=
+  match d.entries with
+  | [(`sunfoldMatch, .ofBool true)] => some 0
+  | [(`sunfoldMatchInputs, .ofNat inputs)] => some inputs
+  | _ => none
+
+def smartUnfoldingMatch? (e : Expr) : Option Expr := do
+  let .mdata d b := e | none
+  let _ ← smartUnfoldingMatchInputs? d
+  return b
 
 /-- Add auxiliary annotation to indicate expression `e` (a `match` alternative rhs) was successfully reduced by smart unfolding. -/
 def markSmartUnfoldingMatchAlt (e : Expr) : Expr :=
@@ -123,7 +146,7 @@ private def getFirstCtor (d : Name) : MetaM (Option Name) := do
     return none
   return some ctor
 
-private def mkNullaryCtor (type : Expr) (nparams : Nat) : MetaM (Option Expr) := do
+def mkNullaryCtor (type : Expr) (nparams : Nat) : MetaM (Option Expr) := do
   let .const d lvls := type.getAppFn
     | return none
   let (some ctor) ← getFirstCtor d | pure none
@@ -134,28 +157,28 @@ private def getRecRuleFor (recVal : RecursorVal) (major : Expr) : Option Recurso
   | .const fn _ => recVal.rules.find? fun r => r.ctor == fn
   | _           => none
 
-private def toCtorWhenK (recVal : RecursorVal) (major : Expr) : MetaM Expr := do
+@[inline]
+private def toCtorWhenK (indVal : InductiveVal) (numParams : Nat) (major : Expr) : MetaM Expr := do
   let majorType ← inferType major
   let majorType ← instantiateMVars (← whnf majorType)
   let majorTypeI := majorType.getAppFn
-  if !majorTypeI.isConstOf recVal.getMajorInduct then
+  unless majorTypeI.isConstOf indVal.name do
     return major
-  else if majorType.hasExprMVar && majorType.getAppArgs[recVal.numParams...*].any Expr.hasExprMVar then
+  if majorType.hasExprMVar && majorType.getAppArgs[numParams...*].any Expr.hasExprMVar then
     return major
-  else do
-    let (some newCtorApp) ← mkNullaryCtor majorType recVal.numParams | pure major
-    let newType ← inferType newCtorApp
-    /- TODO: check whether changing reducibility to default hurts performance here.
-       We do that to make sure auxiliary `Eq.rec` introduced by the `match`-compiler
-       are reduced even when `TransparencyMode.reducible` (like in `simp`).
+  let (some newCtorApp) ← mkNullaryCtor majorType numParams | pure major
+  let newType ← inferType newCtorApp
+  /- TODO: check whether changing reducibility to default hurts performance here.
+     We do that to make sure auxiliary `Eq.rec` introduced by the `match`-compiler
+     are reduced even when `TransparencyMode.reducible` (like in `simp`).
 
-       We use `withNewMCtxDepth` to make sure metavariables at `majorType` are not assigned.
-       For example, given `major : Eq ?x y`, we don't want to apply K by assigning `?x := y`.
-    -/
-    if (← withAtLeastTransparency TransparencyMode.default <| withNewMCtxDepth <| isDefEq majorType newType) then
-      return newCtorApp
-    else
-      return major
+     We use `withNewMCtxDepth` to make sure metavariables at `majorType` are not assigned.
+     For example, given `major : Eq ?x y`, we don't want to apply K by assigning `?x := y`.
+  -/
+  if (← withAtLeastTransparency TransparencyMode.default <| withNewMCtxDepth <| isDefEq majorType newType) then
+    return newCtorApp
+  else
+    return major
 
 /--
   Create the `i`th projection `major`. It tries to use the auto-generated projection functions if available. Otherwise falls back
@@ -169,43 +192,36 @@ def mkProjFn (ctorVal : ConstructorVal) (us : List Level) (params : Array Expr) 
     | some projFn => return mkApp (mkAppN (mkConst projFn us) params) major
 
 /--
-  If `major` is not a constructor application, and its type is a structure `C ...`, then return `C.mk major.1 ... major.n`
+  If `major` is not a constructor application, and its type is a non-recursive structure `C ...`, then return `C.mk major.1 ... major.n`
 
   \pre `inductName` is `C`.
 
   If `Meta.Config.etaStruct` is `false` or the condition above does not hold, this method just returns `major`. -/
-private def toCtorWhenStructure (inductName : Name) (major : Expr) : MetaM Expr := do
-  unless (← useEtaStruct inductName) do
+@[inline]
+private def toCtorWhenStructure (indVal : InductiveVal) (major : Expr) : MetaM Expr := do
+  if !indVal.hasEta then
     return major
-  let env ← getEnv
-  if !isStructureLike env inductName then
+  unless (← useEtaStruct indVal.name) do
     return major
-  else if let some _ ← isConstructorApp? major then
+  if let some _ ← isConstructorApp? major then
     return major
   else
     let majorType ← inferType major
     let majorType ← instantiateMVars (← whnf majorType)
     let majorTypeI := majorType.getAppFn
-    if !majorTypeI.isConstOf inductName then
+    if !majorTypeI.isConstOf indVal.name then
       return major
     match majorType.getAppFn with
     | Expr.const d us =>
-      if (← whnfD (← inferType majorType)) == mkSort levelZero then
-        return major -- We do not perform eta for propositions, see implementation in the kernel
-      else
-        let some ctorName ← getFirstCtor d | pure major
-        let ctorInfo ← getConstInfoCtor ctorName
-        let params := majorType.getAppArgs.shrink ctorInfo.numParams
-        let mut result := mkAppN (mkConst ctorName us) params
-        for i in *...ctorInfo.numFields do
-          result := mkApp result (← mkProjFn ctorInfo us params i major)
-        return result
+      let some ctorName ← getFirstCtor d | pure major
+      let ctorInfo ← getConstInfoCtor ctorName
+      let params := majorType.getAppArgs.shrink ctorInfo.numParams
+      let mut result := mkAppN (mkConst ctorName us) params
+      for i in *...ctorInfo.numFields do
+        result := mkApp result (← mkProjFn ctorInfo us params i major)
+      return result
     | _ => return major
 
-
--- Helper predicate that returns `true` for inductive predicates used to define functions by well-founded recursion.
-private def isWFRec (declName : Name) : Bool :=
-  declName == ``Acc.rec || declName == ``WellFounded.rec
 
 /--
 Helper method for `reduceRec`.
@@ -223,43 +239,56 @@ private def cleanupNatOffsetMajor (e : Expr) : MetaM Expr := do
   else
     return mkNatSucc (mkNatAdd e (toExpr (k - 1)))
 
+/-- Checks whether a recursor major is a proof. If `isProofQuick` fails, rather than run `isProp (← inferType major)`, we infer the sort of the major using the recursor's info. -/
+private def isMajorProof (recVal : RecursorVal) (indVal : InductiveVal) (recLvls : List Level) (major : Expr) : MetaM Bool := do
+  match ← isProofQuick major with
+    | .true => pure true
+    | .false => pure false
+    | .undef =>
+      if indVal.isImpredicative then return true
+      let nonNestedInduct ← getConstVal recVal.all.head!
+      if nonNestedInduct.levelParams.length = recLvls.length then
+        return true
+      let lvls := recLvls.tail!
+      isPropFormerType (← instantiateTypeLevelParams nonNestedInduct lvls)
+
 /-- Auxiliary function for reducing recursor applications. -/
-private def reduceRec (recVal : RecursorVal) (recLvls : List Level) (recArgs : Array Expr) (failK : Unit → MetaM α) (successK : Expr → MetaM α) : MetaM α :=
+def reduceRec (recVal : RecursorVal) (recLvls : List Level) (recArgs : Array Expr) (failK : Unit → MetaM α) (successK : Expr → MetaM α) : MetaM α := do
+  if recVal.rules.isEmpty then failK () else
+  let indVal ← getConstInfoInduct recVal.getMajorInduct
+  if !indVal.hasLargeElim then failK () else
   let majorIdx := recVal.getMajorIdx
   if h : majorIdx < recArgs.size then do
     let major := recArgs[majorIdx]
-    let mut major ← if isWFRec recVal.name && (← getTransparency) == .default then
-      -- If recursor is `Acc.rec` or `WellFounded.rec` and transparency is default,
-      -- then we bump transparency to .all to make sure we can unfold defs defined by WellFounded recursion.
-      -- We use this trick because we abstract nested proofs occurring in definitions.
-      -- Alternative design: do not abstract nested proofs used to justify well-founded recursion.
-      withTransparency .all <| whnf major
-    else
-      whnf major
+    let mut major ←
+      if !(← isMajorProof recVal indVal recLvls major) then
+        whnf major
+      else
+        pure major
     if recVal.k then
-      major ← toCtorWhenK recVal major
+      major ← toCtorWhenK indVal recVal.numParams major
     major ← major.toCtorIfLit
     major ← cleanupNatOffsetMajor major
-    major ← toCtorWhenStructure recVal.getMajorInduct major
+    major ← toCtorWhenStructure indVal major
     match getRecRuleFor recVal major with
     | some rule =>
       let majorArgs := major.getAppArgs
       if recLvls.length != recVal.levelParams.length then
         failK ()
       else
-        -- Apply parameters, motives and minor premises from recursor application.
-        let rhsArgs := recArgs.take (recVal.numParams+recVal.numMotives+recVal.numMinors)
+        -- Instantiate the rule's leading lambdas (parameters, motives, minor premises, fields)
+        -- directly instead of building and then beta-reducing an application.
+        let rhsArgs := recArgs.extract 0 (recVal.numParams+recVal.numMotives+recVal.numMinors)
         /- The number of parameters in the constructor is not necessarily
            equal to the number of parameters in the recursor when we have
            nested inductive types. -/
-        let rhsArgs := rhsArgs ++ majorArgs.drop (majorArgs.size - rule.nfields)
+        let rhsArgs := rhsArgs ++ majorArgs.extract (majorArgs.size - rule.nfields) majorArgs.size
         let mut rhs := rule.rhs
-        -- The RHS rule is always constructed with lambdas for these
-        for i in [:rhsArgs.size] do
+        for _ in [:rhsArgs.size] do
           rhs := rhs.bindingBody!
         rhs := rhs.instantiateLevelParams recVal.levelParams recLvls
         rhs := rhs.instantiateRev rhsArgs
-        -- Extra argument
+        -- Apply the remaining arguments after the major premise.
         rhs := mkAppRange rhs (majorIdx + 1) recArgs.size recArgs
         successK rhs
     | none => failK ()
@@ -346,27 +375,36 @@ mutual
         | some <| .quotInfo recVal => isQuotRecStuck? recVal e.getAppArgs
         | _  =>
           unless e.hasExprMVar do return none
-          -- Projection function support
-          let some projInfo ← getProjectionFnInfo? fName | return none
-          -- This branch is relevant if `e` is a type class projection that is stuck because the instance has not been synthesized yet.
-          unless projInfo.fromClass do return none
           let args := e.getAppArgs
-          -- First check whether `e`s instance is stuck.
-          if let some major := args[projInfo.numParams]? then
-            if let some mvarId ← getStuckMVar? major then
-              return mvarId
-          /-
-          Then, recurse on the explicit arguments
-          We want to detect the stuck instance in terms such as
-          `HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) n (OfNat.ofNat Nat 2 ?m)`
-          See issue https://github.com/leanprover/lean4/issues/1408 for an example where this is needed.
-          -/
-          let info ← getFunInfo f
-          for pinfo in info.paramInfo, arg in args do
-            if pinfo.isExplicit then
-              if let some mvarId ← getStuckMVar? arg then
-                return some mvarId
-          return none
+          -- Projection function support
+          if let some projInfo ← getProjectionFnInfo? fName then
+            -- This branch is relevant if `e` is a type class projection that is stuck because the instance has not been synthesized yet.
+            unless projInfo.fromClass do return none
+            -- First check whether `e`s instance is stuck.
+            if let some major := args[projInfo.numParams]? then
+              if let some mvarId ← getStuckMVar? (← whnf major) then
+                return mvarId
+            /-
+            Then, recurse on the explicit arguments
+            We want to detect the stuck instance in terms such as
+            `HAdd.hAdd Nat Nat Nat (instHAdd Nat instAddNat) n (OfNat.ofNat Nat 2 ?m)`
+            See issue https://github.com/leanprover/lean4/issues/1408 for an example where this is needed.
+            -/
+            let info ← getFunInfo f
+            for pinfo in info.paramInfo, arg in args do
+              if pinfo.isExplicit then
+                if let some mvarId ← getStuckMVar? arg then
+                  return some mvarId
+            return none
+          -- Auxiliary parent projections created for diamond inheritance (not registered as projections).
+          else if let some auxInfo ← getAuxParentProjectionInfo? fName then
+            unless auxInfo.fromClass do return none
+            if let some major := args[auxInfo.numParams]? then
+              if let some mvarId ← getStuckMVar? (← whnf major) then
+                return mvarId
+            return none
+          else
+            return none
       | .proj _ _ e => getStuckMVar? (← whnf e)
       | _ => return none
     | _ => return none
@@ -486,44 +524,15 @@ private def unfoldNestedDIte (e : Expr) : CoreM Expr := do
   else
     return e
 
-/--
-Auxiliary predicate for `whnfMatcher`.
-See comment above.
--/
-def canUnfoldAtMatcher (cfg : Config) (info : ConstantInfo) : CoreM Bool := do
-  match cfg.transparency with
-  | .all     => return true
-  | .default => return !(← isIrreducible info.name)
-  | _ =>
-    if (← isReducible info.name) || isGlobalInstance (← getEnv) info.name then
-      return true
-    else if hasMatchPatternAttribute (← getEnv) info.name then
-      return true
-    else
-      return info.name == ``decEq
-       || info.name == ``Nat.decEq
-       || info.name == ``Char.ofNat   || info.name == ``Char.ofNatAux
-       || info.name == ``String.decEq || info.name == ``List.hasDecEq
-       || info.name == ``Fin.ofNat
-       || info.name == ``Fin.ofNat -- It is used to define `BitVec` literals
-       || info.name == ``UInt8.ofNat  || info.name == ``UInt8.decEq
-       || info.name == ``UInt16.ofNat || info.name == ``UInt16.decEq
-       || info.name == ``UInt32.ofNat || info.name == ``UInt32.decEq
-       || info.name == ``UInt64.ofNat || info.name == ``UInt64.decEq
-       /- Remark: we need to unfold the following two definitions because they are used for `Fin`, and
-          lazy unfolding at `isDefEq` does not unfold projections.  -/
-       || info.name == ``HMod.hMod || info.name == ``Mod.mod
-
 private def whnfMatcher (e : Expr) : MetaM Expr := do
-  /- When reducing `match` expressions, if the reducibility setting is at `TransparencyMode.reducible`,
-     we increase it to `TransparencyMode.instances`. We use the `TransparencyMode.reducible` in many places (e.g., `simp`),
-     and this setting prevents us from reducing `match` expressions where the discriminants are terms such as `OfNat.ofNat α n inst`.
-     For example, `simp [Int.div]` will not unfold the application `Int.div 2 1` occurring in the target.
-
-     TODO: consider other solutions; investigate whether the solution above produces counterintuitive behavior.  -/
-  if (← getTransparency) matches .instances | .reducible then
+  /- When reducing `match` expressions at `.reducible`, `.instances` or `.implicit` transparency,
+     we use a custom `canUnfoldAtMatcher` predicate that additionally allows unfolding
+     class projections (e.g., `OfNat.ofNat`, `NatCast.natCast`) and a few other specific
+     definitions. This ensures match discriminants like `OfNat.ofNat α n inst` can be
+     reduced to expose constructors, without bumping the overall transparency level.  -/
+  if (← getTransparency) matches .reducible | .instances | .implicit then
     -- Also unfold some default-reducible constants; see `canUnfoldAtMatcher`
-    withTransparency .instances <| withCanUnfoldPred canUnfoldAtMatcher do
+    withCanUnfoldAtMatcherPred do
       whnf e
   else
     -- Do NOT use `canUnfoldAtMatcher` here as it does not affect all/default reducibility and inhibits caching (#2564).
@@ -531,6 +540,7 @@ private def whnfMatcher (e : Expr) : MetaM Expr := do
     whnf e
 
 def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
+  let e := e.consumeMData
   let .const declName declLevels := e.getAppFn
     | return .notMatcher
   let some info ← getMatcherInfo? declName
@@ -541,7 +551,7 @@ def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
     return ReduceMatcherResult.partialApp
   let constInfo ← getConstInfo declName
   let mut f ← instantiateValueLevelParams constInfo declLevels
-  if (← getTransparency) matches .instances | .reducible then
+  if (← getTransparency) matches .reducible | .instances | .implicit then
     f ← unfoldNestedDIte f
   let auxApp := mkAppN f args[*...prefixSz]
   let auxAppType ← inferType auxApp
@@ -552,8 +562,15 @@ def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
     for h in hs do
       if auxAppFn == h then
         let result := mkAppN args[i]! auxApp.getAppArgs
-        let result := mkAppN result args[(prefixSz + info.numAlts)...args.size]
-        return ReduceMatcherResult.reduced result.headBeta
+        if args.size == info.arity then return .reduced result.headBeta
+        let result := mkAppRange result info.arity args.size args
+        -- In `(fun x => ([sunfoldMatch] m)) a b`, substitute `a` for `x` and leave `b` applied to
+        -- the marked body. Passing both arguments to `beta` would erase the marker on `m`.
+        let f := result.getAppFn
+        let args := result.getAppArgs
+        let numConsumed := min f.getNumHeadLambdas args.size
+        let body := f.beta args[*...numConsumed]
+        return .reduced (mkAppRange body numConsumed args.size args)
       i := i + 1
     return ReduceMatcherResult.stuck auxApp
 
@@ -644,7 +661,7 @@ expand let-expressions, expand assigned meta-variables, unfold aux declarations.
 partial def whnfCore (e : Expr) : MetaM Expr :=
   go e
 where
-  go (e : Expr) : MetaM Expr :=
+  go (e : Expr) : MetaM Expr := do
     whnfEasyCases e fun e => do
       trace[Meta.whnf] e
       match e with
@@ -710,8 +727,38 @@ where
         | .yesWithDeltaI => k (← whnfAtMostI c)
       | _ => unreachable!
 
+private abbrev SmartUnfoldingM := StateRefT (ExprStructMap Expr) (OptionT MetaM)
+
 /--
-  Recall that `_sunfold` auxiliary definitions contains the markers: `markSmartUnfoldingMatch` (*) and `markSmartUnfoldingMatchAlt` (**).
+`ite`, `dite`, `cond`, `Bool.and`, and `Bool.or` are `match`-expressions in disguise. If `e` is an
+application of one of them and its condition reduces to `true` or `false`, return the selected
+argument. Otherwise, return `none`.
+-/
+private def reduceSmartUnfoldingCond? (e : Expr) : MetaM (Option Expr) := do
+  match_expr e with
+  | Bool.and x y => select x y (mkConst ``Bool.false)
+  | Bool.or x y => select x (mkConst ``Bool.true) y
+  | cond _ c x y => select c x y
+  | ite _ c h t e => select (mkDecide c h) t e
+  | dite _ c h t e =>
+    let d := mkDecide c h
+    let mkProof (declName : Name) (b : Expr) : Expr :=
+      mkApp3 (mkConst declName) c h (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) b)
+    select d (t.beta #[mkProof ``of_decide_eq_true (mkConst ``Bool.true)])
+      (e.beta #[mkProof ``of_decide_eq_false (mkConst ``Bool.false)])
+  | _ => return none
+where
+  mkDecide (c h : Expr) : Expr :=
+    mkApp2 (mkConst ``Decidable.decide) c h
+
+  select (c t e : Expr) : MetaM (Option Expr) := do
+    let c ← whnf c
+    if c.isConstOf ``Bool.true then return some t
+    else if c.isConstOf ``Bool.false then return some e
+    else return none
+
+/--
+  Recall that `_sunfold` auxiliary definitions contain the markers `markSmartUnfoldingMatch` (*) and `markSmartUnfoldingMatchAlt` (**).
   For example, consider the following definition
   ```
   def r (i j : Nat) : Nat :=
@@ -736,27 +783,61 @@ where
   ```
 
   `match` expressions marked with `markSmartUnfoldingMatch` (*) must be reduced, otherwise the resulting term is not definitionally
-   equal to the given expression. The recursion may be interrupted as soon as the annotation `markSmartUnfoldingAlt` (**) is reached.
+   equal to the given expression. The recursion may be interrupted as soon as the annotation `markSmartUnfoldingMatchAlt` (**) is reached.
 
-  For example, the term `r i j.succ.succ` reduces to the definitionally equal term `i + i * r i j`
+  For example, the term `r i j.succ.succ` reduces to the definitionally equal term `i + (i + r i j)`.
+
+  The cache initially maps each caller argument in `args` to itself, since the markers to reduce
+  come from the `_sunfold` body.
 -/
-partial def smartUnfoldingReduce? (e : Expr) : MetaM (Option Expr) :=
-  go e |>.run
+partial def smartUnfoldingReduce? (e : Expr) (args : Array Expr := #[]) : MetaM (Option Expr) :=
+  let cache := args.foldl (init := {}) fun cache arg => cache.insert ⟨arg⟩ arg
+  ((go e).run' cache).run
 where
-  go (e : Expr) : OptionT MetaM Expr := do
+  go (e : Expr) : SmartUnfoldingM Expr := do
+    if e.isAtomic then return e
+    if let some r := (← get).get? ⟨e⟩ then return r
+    let r ← visit e
+    modify fun cache => cache.insert ⟨e⟩ r
+    return r
+
+  visit (e : Expr) : SmartUnfoldingM Expr := do
     match e with
-    | .letE n t v b nondep => mapLetDecl n t (← go v) (nondep := nondep) fun x => go (b.instantiate1 x)
+    | .letE .. => goLet #[] e
     | .lam .. => lambdaTelescope e fun xs b => do mkLambdaFVars xs (← go b)
-    | .app f a .. => return mkApp (← go f) (← go a)
+    | .forallE .. => goForall #[] e
+    | .app f a =>
+      -- Do not visit the discarded argument: a marked `match` there may be stuck.
+      if let some e ← reduceSmartUnfoldingCond? e then go e
+      else return e.updateApp! (← go f) (← go a)
     | .proj _ _ s => return e.updateProj! (← go s)
-    | .mdata _ b  =>
-      if let some m := smartUnfoldingMatch? e then
-        goMatch m
-      else
+    | .mdata d b =>
+      let some inputs := smartUnfoldingMatchInputs? d |
         return e.updateMData! (← go b)
+      if inputs == 0 then return ← goMatch b
+      let args ← b.getAppArgs.mapIdxM fun i arg =>
+        if inputs.testBit i then go arg else pure arg
+      goMatch (mkAppN b.getAppFn args)
     | _ => return e
 
-  goMatch (e : Expr) : OptionT MetaM Expr := do
+  /-- Accumulate the binders so each domain and the final body are instantiated only once. -/
+  goForall (xs : Array Expr) (e : Expr) : SmartUnfoldingM Expr := do
+    match e with
+    | .forallE n d b bi =>
+      withLocalDecl n bi (← go (d.instantiateRev xs)) fun x =>
+        goForall (xs.push x) b
+    | _ => mkForallFVars xs (← go (e.instantiateRev xs))
+
+  /-- Visit consecutive `let` values in order and instantiate the body once for the whole block. -/
+  goLet (xs : Array Expr) (e : Expr) : SmartUnfoldingM Expr := do
+    match e with
+    | .letE n t v b nondep =>
+      let v ← go (v.instantiateRev xs)
+      withLetDecl n (t.instantiateRev xs) v (nondep := nondep) fun x =>
+        goLet (xs.push x) b
+    | _ => mkLetFVars xs (← go (e.instantiateRev xs)) (generalizeNondepLet := false)
+
+  goMatch (e : Expr) : SmartUnfoldingM Expr := do
     match (← reduceMatcher? e) with
     | ReduceMatcherResult.reduced e =>
       if let some alt := smartUnfoldingMatchAlt? e then
@@ -764,7 +845,7 @@ where
       else
         go e
     | ReduceMatcherResult.stuck e' =>
-      let mvarId ← getStuckMVar? e'
+      let some mvarId ← getStuckMVar? e' | failure
       /- Try to "unstuck" by resolving pending TC problems -/
       if (← Meta.synthPending mvarId) then
         goMatch e
@@ -772,36 +853,111 @@ where
         failure
     | _ => failure
 
-mutual
+/--
+Returns `true` if `declName` is the name of class field.
+-/
+private def isProjInst (declName : Name) : MetaM Bool := do
+  let some { fromClass := true, .. } ← getProjectionFnInfo? declName | return false
+  return true
 
-  /--
-    Auxiliary method for unfolding a class projection.
+/--
+Auxiliary method for unfolding a class projection. Recall that class fields are not marked with
+`[reducible]`, but we want to reduce them when the transparency setting is `.instances`.
+For example, given `a b : Nat`, the term `a ≤ b` is `LE.le Nat instLENat a b`.
+Unfolding the class field `LE.le` gives `instLENat.1 a b`. This method goes further and
+reduces the instance projection to return `Nat.le a b`.
+-/
+partial def unfoldProjInst? (e : Expr) : MetaM (Option Expr) := do
+  let f := e.getAppFn
+  let .const declName us := f | return none
+  unless (← isProjInst declName) do return none
+  let some fInfo ← withDefault <| getUnfoldableConst? declName | return none
+  deltaBetaDefinition fInfo us e.getAppRevArgs (fun _ => pure none) fun e' => do
+  /-
+  Continuing the example: after delta-beta reducing `LE.le`, we get `e'` which is
+  `instLENat.1 a b`. We consider the unfolding successful if this instance projection
+  reduces to `Nat.le a b` using `.instances` reducibility.
   -/
-  partial def unfoldProjInst? (e : Expr) : MetaM (Option Expr) := do
-    match e.getAppFn with
-    | .const declName .. =>
-      match (← getProjectionFnInfo? declName) with
-      | some { fromClass := true, .. } =>
-        match (← withDefault <| unfoldDefinition? e) with
-        | none   => return none
-        | some e =>
-          match (← withReducibleAndInstances <| reduceProj? e.getAppFn) with
-          | none   => return none
-          | some r => recordUnfold declName; return mkAppN r e.getAppArgs |>.headBeta
-      | _ => return none
-    | _ => return none
+  let some r ← withReducibleAndInstances <| reduceProj? e'.getAppFn | return none
+  recordUnfold declName
+  return some <| mkAppN r e'.getAppArgs |>.headBeta
 
-  /--
-    Auxiliary method for unfolding a class projection when transparency is set to `TransparencyMode.instances`.
-    Recall that class instance projections are not marked with `[reducible]` because we want them to be
-    in "reducible canonical form".
-  -/
-  partial def unfoldProjInstWhenInstances? (e : Expr) : MetaM (Option Expr) := do
-    if (← getTransparency) != TransparencyMode.instances then
+/--
+Auxiliary method for unfolding a class projection when transparency is set to `TransparencyMode.instances`.
+Recall that class instance projections are not marked with `[reducible]` because we want them to be
+in "reducible canonical form".
+See `unfoldProjInst?`
+-/
+partial def unfoldProjInstWhenInstances? (e : Expr) : MetaM (Option Expr) := do
+  if (← getTransparency) matches .instances | .implicit then
+    unfoldProjInst? e
+  else
+    return none
+
+/--
+When `true`, unfolding a `[reducible]` class field at `TransparencyMode.reducible` also unfolds
+the associated instance projection at `TransparencyMode.instances`.
+
+**Motivation:** Consider `a ≤ b` where `a b : Nat` and `LE.le` is `[reducible]`. Unfolding `LE.le`
+gives `instLENat.1 a b`, which is stuck because `instLENat` is `[instance_reducible]` (not
+`[reducible]`). Similarly, `stM m (ExceptT ε m) α` unfolds to an instance projection that is stuck
+at `.reducible`. Without this option, marking a class field as `[reducible]` is pointless when the
+instance providing it is only `[instance_reducible]`. This option makes the `[reducible]` annotation
+on class fields work as the user expects by temporarily bumping to `.instances` for the projection.
+
+See `unfoldDefault` for the implementation.
+-/
+register_builtin_option backward.whnf.reducibleClassField : Bool := {
+  defValue := true
+  descr    := "enables better support for unfolding type class fields marked as `[reducible]`"
+}
+
+/--
+`deltaBetaDefinition` for the application `e` of `fInfo` at universe levels `us`, cached in
+`Cache.unfold`: most applications get unfolded repeatedly, e.g. while `isDefEq` backtracks.
+-/
+private def deltaBetaCached (fInfo : ConstantInfo) (us : List Level) (e : Expr) : MetaM Expr := do
+  let key : ExprStructEq := e
+  let c := (← get).cache.unfold
+  if let some r := c.new.find? key then
+    return r
+  let r ← match c.old.find? key with
+    | some r => pure r
+    | none => pure <| (← instantiateValueLevelParams fInfo us).betaRev e.getAppRevArgs
+  modifyUnfoldCache (·.insert key r)
+  return r
+
+/--
+Default unfolding function. `e` is of the form `f.{us} a₁ ... aₙ`, and `fInfo` is the `ConstantInfo` for `f`.
+This function has special support for unfolding class fields.
+The support is particularly important when the user marks a class field as `[reducible]` and
+the transparency mode is `.reducible`. For example, suppose `e` is `a ≤ b` where `a b : Nat`,
+and `LE.le` is marked as `[reducible]`. Simply unfolding `LE.le` would give `instLENat.1 a b`,
+which would be stuck because `instLENat` has transparency `[instance_reducible]`. To avoid this, when we unfold
+a `[reducible]` class field, we also unfold the associated projection `instLENat.1` using
+`withReducibleAndInstances` (i.e. `.instances` transparency), ultimately returning `Nat.le a b`.
+-/
+private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : MetaM (Option Expr) := do
+  if fInfo.hasValue then
+    recordUnfold fInfo.name
+    if fInfo.levelParams.length != us.length then
       return none
+    let e ← deltaBetaCached fInfo us e
+    if !(← getOptionFlags).reducibleClassField then
+      return some e
+    else if !(← getTransparency) matches .reducible then
+      return some e
+    else if (← isProjInst fInfo.name) then
+      let some r ← withReducibleAndInstances <| reduceProj? e.getAppFn | return some e
+      return mkAppN r e.getAppArgs |>.headBeta
     else
-      unfoldProjInst? e
+      return some e
+  else
+    if fInfo.isAxiom then
+      recordUnfoldAxiom fInfo.name
+    return none
 
+mutual
   /--
   Unfold definition using "smart unfolding" if possible.
   If `ignoreTransparency = true`, then the definition is unfolded even if the transparency setting does not allow it.
@@ -813,20 +969,15 @@ mutual
         if fInfo.levelParams.length != fLvls.length then
           return none
         else
-          let unfoldDefault (_ : Unit) : MetaM (Option Expr) := do
-            if fInfo.hasValue then
-              recordUnfold fInfo.name
-              deltaBetaDefinition fInfo fLvls e.getAppRevArgs (fun _ => pure none) (fun e => pure (some e))
-            else
-              if fInfo.isAxiom then
-                recordUnfoldAxiom fInfo.name
-              return none
-          if smartUnfolding.get (← getOptions) then
+          let unfoldDefault (_ : Unit) : MetaM (Option Expr) :=
+            unfoldDefault fInfo fLvls e
+          if (← getOptionFlags).smartUnfolding then
             match ((← getEnv).find? (skipRealize := true) (mkSmartUnfoldingNameFor fInfo.name)) with
             | some fAuxInfo@(.defnInfo _) =>
-              -- We use `preserveMData := true` to make sure the smart unfolding annotation are not erased in an over-application.
-              deltaBetaDefinition fAuxInfo fLvls e.getAppRevArgs (preserveMData := true) (fun _ => pure none) fun e₁ => do
-                let some r ← smartUnfoldingReduce? e₁ | return none
+              let revArgs := e.getAppRevArgs
+              -- Preserve the smart unfolding annotations when the definition is overapplied.
+              deltaBetaDefinition fAuxInfo fLvls revArgs (preserveMData := true) (fun _ => pure none) fun e₁ => do
+                let some r ← smartUnfoldingReduce? e₁ revArgs | return none
                 /-
                   If `smartUnfoldingReduce?` succeeds, we should still check whether the argument the
                   structural recursion is recursing on reduces to a constructor.
@@ -886,7 +1037,7 @@ mutual
       let some cinfo ← getConstInfoNoEx? declName ignoreTransparency | pure none
       -- check smart unfolding only after `getUnfoldableConstNoEx?` because smart unfoldings have a
       -- significant chance of not existing and `Environment.contains` misses are more costly
-      if smartUnfolding.get (← getOptions) && (← getEnv).contains (mkSmartUnfoldingNameFor declName) then
+      if (← getOptionFlags).smartUnfolding && (← getEnv).contains (mkSmartUnfoldingNameFor declName) then
         return none
       else
         unless cinfo.hasValue do
@@ -926,6 +1077,7 @@ partial def whnfCoreUnfoldingAnnotations (e : Expr) : MetaM Expr :=
 
 /-- Try to reduce matcher/recursor/quot applications. We say they are all "morally" recursor applications. -/
 def reduceRecMatcher? (e : Expr) : MetaM (Option Expr) := do
+  let e := e.consumeMData
   if !e.isApp then
     return none
   else match (← reduceMatcher? e) with
@@ -942,23 +1094,6 @@ def reduceRecMatcher? (e : Expr) : MetaM (Option Expr) := do
         else
           return none
       | _ => return none
-
-unsafe def reduceBoolNativeUnsafe (constName : Name) : MetaM Bool := evalConstCheck Bool `Bool constName
-unsafe def reduceNatNativeUnsafe (constName : Name) : MetaM Nat := evalConstCheck Nat `Nat constName
-@[implemented_by reduceBoolNativeUnsafe] opaque reduceBoolNative (constName : Name) : MetaM Bool
-@[implemented_by reduceNatNativeUnsafe] opaque reduceNatNative (constName : Name) : MetaM Nat
-
-def reduceNative? (e : Expr) : MetaM (Option Expr) :=
-  match e with
-  | Expr.app (Expr.const fName _) (Expr.const argName _) =>
-    if fName == ``Lean.reduceBool then do
-      return toExpr (← reduceBoolNative argName)
-    else if fName == ``Lean.reduceNat then do
-      return toExpr (← reduceNatNative argName)
-    else
-      return none
-  | _ =>
-    return none
 
 @[inline] def withNatValue (a : Expr) (k : Nat → MetaM (Option α)) : MetaM (Option α) := do
   if !a.hasExprMVar && a.hasFVar then
@@ -989,6 +1124,13 @@ def reducePow (a b : Expr) : MetaM (Option Expr) :=
   trace[Meta.isDefEq.whnf.reduceBinOp] "{a} ^ {b}"
   return mkRawNatLit <| a ^ b
 
+def reduceShiftLeft (a b : Expr) : MetaM (Option Expr) :=
+  withNatValue a fun a =>
+  withNatValue b fun b => OptionT.run do
+  guard (← checkShiftLeft a b)
+  trace[Meta.isDefEq.whnf.reduceBinOp] "{a} <<< {b}"
+  return mkRawNatLit <| a <<< b
+
 def reduceBinNatPred (f : Nat → Nat → Bool) (a b : Expr) : MetaM (Option Expr) := do
   withNatValue a fun a =>
   withNatValue b fun b =>
@@ -1015,7 +1157,7 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     | ``Nat.land => reduceBinNatOp Nat.land a1 a2
     | ``Nat.lor  => reduceBinNatOp Nat.lor a1 a2
     | ``Nat.xor  => reduceBinNatOp Nat.xor a1 a2
-    | ``Nat.shiftLeft  => reduceBinNatOp Nat.shiftLeft a1 a2
+    | ``Nat.shiftLeft  => reduceShiftLeft a1 a2
     | ``Nat.shiftRight => reduceBinNatOp Nat.shiftRight a1 a2
     | _ => return none
   | _ =>
@@ -1025,42 +1167,37 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
 @[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
   -- We cache only closed terms without expr metavars.
   -- Potential refinement: cache if `e` is not stuck at a metavariable
-  if e.hasFVar || e.hasExprMVar || (← read).canUnfold?.isSome then
+  if e.hasFVar || e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
     return false
   else
     return true
 
-@[inline] private def cached? (useCache : Bool) (e : Expr) : MetaM (Option Expr) := do
-  if useCache then
-    return (← get).cache.whnf.find? (← mkExprConfigCacheKey e)
-  else
-    return none
-
-private def cache (useCache : Bool) (e r : Expr) : MetaM Expr := do
-  if useCache then
-    let key ← mkExprConfigCacheKey e
-    modify fun s => { s with cache.whnf := s.cache.whnf.insert key r }
-  return r
-
+set_option compiler.ignoreBorrowAnnotation true in
 @[export lean_whnf]
 partial def whnfImp (e : Expr) : MetaM Expr :=
   withIncRecDepth <| whnfEasyCases e fun e => do
-    let useCache ← useWHNFCache e
-    match (← cached? useCache e) with
-    | some e' => pure e'
-    | none    =>
-      withTraceNode `Meta.whnf (fun _ => return m!"Non-easy whnf: {e}") do
-        checkSystem "whnf"
-        let e' ← whnfCore e
-        match (← reduceNat? e') with
-        | some v => cache useCache e v
-        | none   =>
-          match (← reduceNative? e') with
-          | some v => cache useCache e v
-          | none   =>
-            match (← unfoldDefinition? e') with
-            | some e'' => cache useCache e (← whnfImp e'')
-            | none => cache useCache e e'
+    if (← useWHNFCache e) then
+      -- one key for the lookup and the insertion: the configuration does not change in between
+      let key ← mkExprConfigCacheKey e
+      match (← get).cache.whnf.find? key with
+      | some e' => pure e'
+      | none    =>
+        let r ← whnfUncached e
+        modify fun s => { s with cache.whnf := s.cache.whnf.insert key r }
+        return r
+    else
+      whnfUncached e
+where
+  whnfUncached (e : Expr) : MetaM Expr :=
+    withTraceNode `Meta.whnf (fun _ => return m!"Non-easy whnf: {e}") do
+      checkSystem "whnf"
+      let e' ← whnfCore e
+      match (← reduceNat? e') with
+      | some v => return v
+      | none   =>
+        match (← unfoldDefinition? e') with
+        | some e'' => whnfImp e''
+        | none => return e'
 
 /-- If `e` is a projection function that satisfies `p`, then reduce it -/
 def reduceProjOf? (e : Expr) (p : Name → Bool) : MetaM (Option Expr) := do

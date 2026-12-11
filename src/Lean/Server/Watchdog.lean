@@ -15,6 +15,8 @@ public import Lean.Server.Completion.CompletionUtils
 public import Init.Data.List.Sort
 public import Std.Sync.Channel
 public import Lean.Server.Logging
+import Lean.Elab.ErrorUtils
+import Init.Data.List.Impl
 
 public section
 
@@ -26,7 +28,7 @@ For general server architecture, see `README.md`. This module implements the wat
 Most LSP clients only send us file diffs, so to facilitate sending entire file contents to freshly
 restarted workers, the watchdog needs to maintain the current state of each file. It can also use
 this state to detect changes to the header and thus restart the corresponding worker, freeing its
-public imports.
+imports.
 
 TODO(WN):
 We may eventually want to keep track of approximately (since this isn't knowable exactly) where in
@@ -67,9 +69,11 @@ right to add non-standard extensions in case they're needed, for example to comm
 state.
 -/
 
+open IO
+
 namespace Lean.Server.Watchdog
 
-open IO
+open Lean Lean.IO Internal.ErrorUtils
 open Lsp
 open JsonRpc
 open System.Uri
@@ -265,31 +269,6 @@ section FileWorker
 end FileWorker
 
 section ServerM
-  structure FileWorkerMap where
-    fileWorkers : Std.TreeMap DocumentUri FileWorker := {}
-    uriByMod    : Std.TreeMap Name DocumentUri Name.quickCmp := {}
-
-  def FileWorkerMap.getUri? (m : FileWorkerMap) (id : FileIdent) : Option DocumentUri :=
-    match id with
-    | .uri uri => uri
-    | .mod mod => m.uriByMod.get? mod
-
-  def FileWorkerMap.insert (m : FileWorkerMap) (uri : DocumentUri) (fw : FileWorker) :
-      FileWorkerMap where
-    fileWorkers := m.fileWorkers.insert uri fw
-    uriByMod    := m.uriByMod.insert fw.doc.mod uri
-
-  def FileWorkerMap.erase (m : FileWorkerMap) (uri : DocumentUri) : FileWorkerMap := Id.run do
-    let some fw := m.fileWorkers.get? uri
-      | return m
-    return {
-      fileWorkers := m.fileWorkers.erase uri
-      uriByMod := m.uriByMod.erase fw.doc.mod
-    }
-
-  def FileWorkerMap.get? (m : FileWorkerMap) (uri : DocumentUri) : Option FileWorker := do
-    m.fileWorkers.get? uri
-
   abbrev ImportMap := Std.TreeMap DocumentUri (Std.TreeSet DocumentUri)
 
   /-- Global import data for all open files managed by this watchdog. -/
@@ -414,7 +393,7 @@ section ServerM
     logData           : LogData
     /-- Command line arguments. -/
     args              : List String
-    fileWorkersRef    : IO.Ref FileWorkerMap
+    fileWorkersRef    : IO.Ref (Std.TreeMap DocumentUri FileWorker)
     /-- We store these to pass them to workers. -/
     initParams        : InitializeParams
     workerPath        : System.FilePath
@@ -464,15 +443,10 @@ section ServerM
       let rd ← rd.modifyReferencesM (m := IO) f
       set rd
 
-  def getFileWorkerUri? (id : FileIdent) : ServerM (Option DocumentUri) :=
-    return (← (← read).fileWorkersRef.get).getUri? id
-
   def getFileWorker? (uri : DocumentUri) : ServerM (Option FileWorker) :=
     return (← (←read).fileWorkersRef.get).get? uri
 
-  def fileWorkerExists (id : FileIdent) : ServerM Bool := do
-    let some uri ← getFileWorkerUri? id
-      | return false
+  def fileWorkerExists (uri : DocumentUri) : ServerM Bool := do
     return (← getFileWorker? uri).isSome
 
   def eraseFileWorker (uri : DocumentUri) : ServerM Unit := do
@@ -528,15 +502,10 @@ section ServerM
     let r? ← eraseGetPendingRequest uri id
     return r?.isSome
 
-  def handleILeanHeaderInfo (fw : FileWorker) (params : LeanILeanHeaderInfoParams) : ServerM Unit := do
-    let module := fw.doc.mod
-    let uri := fw.doc.uri
-    modifyReferencesIO (·.updateWorkerImports module uri params.version params.directImports)
-
   def handleILeanHeaderSetupInfo (fw : FileWorker) (params : LeanILeanHeaderSetupInfoParams) : ServerM Unit := do
     let module := fw.doc.mod
     let uri := fw.doc.uri
-    modifyReferencesIO (·.updateWorkerSetupInfo module uri params.version params.isSetupFailure)
+    modifyReferencesIO (·.updateWorkerSetupInfo module uri params.version params.directImports params.isSetupFailure)
 
   def handleIleanInfoUpdate (fw : FileWorker) (params : LeanIleanInfoParams) : ServerM Unit := do
     let module := fw.doc.mod
@@ -854,9 +823,6 @@ section ServerM
               let globalID ← (← read).serverRequestData.modifyGet
                 (·.trackOutboundRequest fw.doc.uri id)
               writeMessage (Message.request globalID method params?)
-        | .notification "$/lean/ileanHeaderInfo" =>
-          if let .ok params := parseNotificationParams? LeanILeanHeaderInfoParams msg then
-            handleILeanHeaderInfo fw params
         | .notification "$/lean/ileanHeaderSetupInfo" =>
           if let .ok params := parseNotificationParams? LeanILeanHeaderSetupInfoParams msg then
             handleILeanHeaderSetupInfo fw params
@@ -949,11 +915,9 @@ section ServerM
       pure ()
 
   def tryWriteMessage
-      (id : FileIdent)
+      (uri : DocumentUri)
       (msg : JsonRpc.Message)
       : ServerM Unit := do
-    let some uri ← getFileWorkerUri? id
-      | return
     let some fw ← getFileWorker? uri
       | return
     if let some req := JsonRpc.Request.ofMessage? msg then
@@ -986,7 +950,7 @@ section ServerM
       staleDependency := staleDependency
       : LeanStaleDependencyParams
     }
-    tryWriteMessage (.uri uri) notification
+    tryWriteMessage uri notification
 end ServerM
 
 section RequestHandling
@@ -1294,7 +1258,7 @@ section NotificationHandling
     }
     updateFileWorkers { fw with doc := newDoc }
     let notification := Notification.mk "textDocument/didChange" p
-    tryWriteMessage (.uri doc.uri) notification
+    tryWriteMessage doc.uri notification
 
   /--
   When a file is saved, notifies all file workers for files that depend on this file that this
@@ -1307,7 +1271,7 @@ section NotificationHandling
     let importData  ← s.importData.get
     let dependents := importData.importedBy.getD p.textDocument.uri ∅
 
-    for ⟨uri, _⟩ in fws.fileWorkers do
+    for ⟨uri, _⟩ in fws do
       if ! dependents.contains uri then
         continue
       notifyAboutStaleDependency uri p.textDocument.uri
@@ -1349,7 +1313,7 @@ section NotificationHandling
     let ctx ← read
     let some uri ← ctx.requestData.getUri? p.id
       | return
-    tryWriteMessage (.uri uri) (Notification.mk "$/cancelRequest" p)
+    tryWriteMessage uri (Notification.mk "$/cancelRequest" p)
 
   def forwardNotification {α : Type} [ToJson α] [FileSource α] (method : String) (params : α)
       : ServerM Unit :=
@@ -1358,7 +1322,7 @@ end NotificationHandling
 
 section MessageHandling
   def forwardRequestToWorker (id : RequestID) (method : String) (params : Json) : ServerM Unit := do
-    let fileId : FileIdent ←
+    let fileId : DocumentUri ←
       if method == "$/lean/rpc/connect" then
         let ps ← parseParams Lsp.RpcConnectParams params
         pure <| fileSource ps
@@ -1387,7 +1351,7 @@ section MessageHandling
   def handleReferenceRequest α β [FromJson α] [ToJson β] (id : RequestID) (params : Json)
       (handler : α → ReaderT ReferenceRequestContext IO β) : ServerM Unit := do
     let ctx ← read
-    let fileWorkerMods := (← ctx.fileWorkersRef.get).fileWorkers.map fun _ fw => fw.doc.mod
+    let fileWorkerMods := (← ctx.fileWorkersRef.get).map fun _ fw => fw.doc.mod
     let references ← getReferences
     let _ ← ServerTask.IO.asTask <| ReaderT.run (ρ := ServerContext) (r := ctx) do
       try
@@ -1498,7 +1462,7 @@ section MessageHandling
   def handleResponse (id : RequestID) (result : Json) : ServerM Unit := do
     let some translation ← (← read).serverRequestData.modifyGet (·.translateInboundResponse id)
       | return
-    tryWriteMessage (.uri translation.sourceUri) (Response.mk translation.localID result)
+    tryWriteMessage translation.sourceUri (Response.mk translation.localID result)
 
   def handleResponseError
       (id      : RequestID)
@@ -1508,15 +1472,15 @@ section MessageHandling
       : ServerM Unit := do
     let some translation ← (← read).serverRequestData.modifyGet (·.translateInboundResponse id)
       | return
-    tryWriteMessage (.uri translation.sourceUri) (ResponseError.mk translation.localID code message data?)
+    tryWriteMessage translation.sourceUri (ResponseError.mk translation.localID code message data?)
 end MessageHandling
 
 section MainLoop
   def shutdown : ServerM Unit := do
     let fileWorkers ← (←read).fileWorkersRef.get
-    for ⟨uri, _⟩ in fileWorkers.fileWorkers do
+    for ⟨uri, _⟩ in fileWorkers do
       try terminateFileWorker uri catch _ => pure ()
-    for ⟨_, fw⟩ in fileWorkers.fileWorkers do
+    for ⟨_, fw⟩ in fileWorkers do
       -- TODO: Wait for process group to finish instead
       try let _ ← fw.killProcAndWait catch _ => pure ()
 
@@ -1540,7 +1504,7 @@ section MainLoop
     let st ← read
     let workers ← st.fileWorkersRef.get
     let mut workerTasks := #[]
-    for (_, fw) in workers.fileWorkers do
+    for (_, fw) in workers do
       let some commTask := fw.commTask?
         | continue
       if (← getWorkerState fw) matches WorkerState.crashed then
@@ -1638,10 +1602,12 @@ def mkLeanServerCapabilities : ServerCapabilities := {
     triggerCharacters? := some #[" "]
   }
   colorProvider? := some {}
+  documentFormattingProvider? := some {}
   experimental? := some {
     moduleHierarchyProvider? := some {}
     rpcProvider? := some {
       highlightMatchesProvider? := some {}
+      rpcWireFormat? := some .v1
     }
   }
 }
@@ -1713,11 +1679,36 @@ In return, while the .ileans are being loaded, users will only get incomplete
 results in requests that need references.
 -/
 def startLoadingReferences (referenceData : Std.Mutex ReferenceData) : IO Unit := do
+  let checkForCompactedIlean := .some "true" == (←IO.getEnv "LEAN_EXPERIMENTAL_CHECK_FOR_MEMORY_BACKED_ILEANS")
   let task ← ServerTask.IO.asTask do
     let oleanSearchPath ← Lean.searchPathRef.get
+    let mut compactedIleanCount := 0
+    let mut compactedIleanErrors := 0
+    let mut visitedPaths : Std.HashSet System.FilePath := {}
     for path in ← oleanSearchPath.findAllWithExt "ilean" do
       try
-        let ilean ← Ilean.load path
+        -- Avoid loading an ilean twice
+        let realPath ← FS.realPath path
+        if visitedPaths.contains realPath then continue
+        visitedPaths := visitedPaths.insert realPath
+
+        let compactedIlean? : Option Ilean ← if checkForCompactedIlean then
+          try
+            let .some compactedIlean ← Ilean.loadCompacted? path | pure .none
+            compactedIleanCount := compactedIleanCount + 1
+            pure compactedIlean
+          catch _ =>
+            -- compacted ilean load errors should not be fatal, but we *should* log them
+            -- individually to help debug the global error message we give on error
+            compactedIleanErrors := compactedIleanErrors + 1
+            compactedIleanCount := compactedIleanCount + 1 -- errors mean there *was* a `.ilean.mmap` file, but something went wrong
+            pure .none
+        else
+          pure .none
+
+        let ilean ← match compactedIlean? with
+          | .none => Ilean.load path
+          | .some il => pure il
         referenceData.atomically do
           let rd ← get
           let rd ← rd.modifyReferencesM (·.addIlean path ilean)
@@ -1727,6 +1718,11 @@ def startLoadingReferences (referenceData : Std.Mutex ReferenceData) : IO Unit :
         -- ilean load errors should not be fatal, but we *should* log them
         -- when we add logging to the server
         pure ()
+
+    -- This warning message only makes sense if we're only building .ilean.mmap files for read-only toolchain and library files.
+    -- For other use cases, this will be too noisy.
+    if compactedIleanErrors > 0 then
+      (← getStderr).putStrLn s!"Attempted to load {compactedIleanCount} .{Ilean.compactedExt} {compactedIleanCount.plural "file"}, but failed to load {compactedIleanErrors} of them"
   referenceData.atomically <| modify fun rd =>
     { rd with loadingTask := task.mapCheap fun _ => () }
 
@@ -1765,7 +1761,7 @@ def initAndRunWatchdog (args : List String) (i o : FS.Stream) : IO Unit := do
     pendingWaitForILeanRequests := #[]
   }
   startLoadingReferences referenceData
-  let fileWorkersRef ← IO.mkRef ({} : FileWorkerMap)
+  let fileWorkersRef ← IO.mkRef ({} : Std.TreeMap DocumentUri FileWorker)
   let serverRequestData ← IO.mkRef {
     pendingServerRequests := Std.TreeMap.empty
     freshServerRequestID  := 0

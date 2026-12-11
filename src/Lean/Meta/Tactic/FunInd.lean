@@ -15,11 +15,10 @@ import Lean.Meta.ArgsPacker
 import Lean.Elab.PreDefinition.WF.Eqns
 import Lean.Elab.PreDefinition.Structural.Eqns
 import Lean.Elab.PreDefinition.Structural.FindRecArg
-import Lean.Meta.Tactic.ElimInfo
 import Lean.Meta.Tactic.FunIndInfo
 import Lean.Data.Array
-import Lean.Meta.Tactic.Simp.Rewrite
 import Lean.Meta.Tactic.Replace
+import Init.Omega
 
 /-!
 This module contains code to derive, from the definition of a recursive function (structural or
@@ -213,7 +212,7 @@ def lambdaTelescope1 {n} [MonadControlT MetaM n] [MonadError n] [MonadNameGenera
     k xs[0]!.fvarId! body
 
 /-- There are multiple variants of this function around in the code base, maybe unify at some point. -/
-private def elimTypeAnnotations (type : Expr) : CoreM Expr := do
+def elimTypeAnnotations (type : Expr) : CoreM Expr := do
   Core.transform type fun e =>
     if e.isOptParam || e.isAutoParam then
       return .visit e.appFn!.appArg!
@@ -243,7 +242,7 @@ def tell (x : Expr) : M Unit := fun xs => pure ((), xs.push x)
 
 def localM (f : Array Expr → MetaM (Array Expr)) (act : M α) : M α := fun xs => do
   let n := xs.size
-  let (b, xs') ← act xs
+  let (b, xs') ← StateT.run act xs
   pure (b, xs'[*...n] ++ (← f xs'[n...*]))
 
 def localMapM (f : Expr → MetaM Expr) (act : M α) : M α :=
@@ -285,131 +284,168 @@ improve the errors, for example by passing down a flag whether we expect the sam
 occurrences of `newIH`), or whether we are in “supple mode”, and catch it earlier if the rewriting
 fails.
 -/
-partial def foldAndCollect (oldIH newIH : FVarId) (isRecCall : Expr → Option Expr) (e : Expr) : M Expr := withoutExporting do
+partial def foldAndCollect (oldIH newIH : FVarId) (isRecCall : Expr → Option Expr) (e : Expr) :
+    M Expr := withoutExporting do
   unless e.containsFVar oldIH do
     return e
-  withTraceNode `Meta.FunInd (pure m!"{exceptEmoji ·} foldAndCollect ({mkFVar oldIH} → {mkFVar newIH})::{indentExpr e}") do
+  withTraceNode `Meta.FunInd (fun _ => pure m!"foldAndCollect ({mkFVar oldIH} → {mkFVar newIH})::{indentExpr e}") do
 
-  let e' ← id do
-    if let some matcherApp ← matchMatcherApp? e (alsoCasesOn := true) then
-      if matcherApp.remaining.size == 1 && matcherApp.remaining[0]!.isFVarOf oldIH then
-        -- We do different things to the matcher when folding recursive calls and when
-        -- collecting inductive hypotheses. Therefore we do it separately,
-        -- dropping to `MetaM` in between, and using `M.eval`/`M.exec` as appropriate
-        -- We could try to do it in one pass by breaking up the `matcherApp.transform`
-        -- abstraction.
+  match e with
+  | .lam n t body bi =>
+    let t' ← foldAndCollect oldIH newIH isRecCall t
+    withLocalDecl n bi t' fun x => do
+      M.localMapM (mkLambdaFVars (usedOnly := true) #[x] ·) do
+        let body' ← foldAndCollect oldIH newIH isRecCall (body.instantiate1 x)
+        mkLambdaFVars #[x] body'
 
-        -- To collect the IHs, we collect them in each branch, and combine
-        -- them to a type-level match
-        let ihMatcherApp' ← liftM <| matcherApp.transform
-          (onParams := fun e => M.eval <| foldAndCollect oldIH newIH isRecCall e)
-          (onMotive := fun xs _body => do
-            -- Remove the old IH that was added in mkFix
-            let eType ← newIH.getType
-            let eTypeAbst ← matcherApp.discrs.size.foldRevM (init := eType) fun i _ eTypeAbst => do
-              let motiveArg := xs[i]!
-              let discr     := matcherApp.discrs[i]
-              let eTypeAbst ← kabstract eTypeAbst discr
-              return eTypeAbst.instantiate1 motiveArg
+  | .forallE n t body bi =>
+    let t' ← foldAndCollect oldIH newIH isRecCall t
+    withLocalDecl n bi t' fun x => do
+      M.localMapM (mkLambdaFVars (usedOnly := true) #[x] ·) do
+        let body' ← foldAndCollect oldIH newIH isRecCall (body.instantiate1 x)
+        mkForallFVars #[x] body'
 
-            -- Will later be overridden with a type that’s itself a match
-            -- statement and the inferred alt types
-            let dummyGoal := mkConst ``True []
-            mkArrow eTypeAbst dummyGoal)
-          (onAlt := fun _altIdx altType _altParams alt => do
-            lambdaTelescope1 alt fun oldIH' alt => do
-              forallBoundedTelescope altType (some 1) fun newIH' _goal' => do
-                let #[newIH'] := newIH' | unreachable!
-                let altIHs ← M.exec <| foldAndCollect oldIH' newIH'.fvarId! isRecCall alt
-                let altIH ← PProdN.mk 0 altIHs
-                mkLambdaFVars #[newIH'] altIH)
-          (onRemaining := fun _ => pure #[mkFVar newIH])
-        let ihMatcherApp'' ← ihMatcherApp'.inferMatchType
-        M.tell ihMatcherApp''.toExpr
+  | .letE n t v b nondep =>
+    let t' ← foldAndCollect oldIH newIH isRecCall t
+    let v' ← foldAndCollect oldIH newIH isRecCall v
+    withLetDecl n t' v' (nondep := nondep) fun x => do
+      M.localMapM (mkLetFVars (usedLetOnly := true) (generalizeNondepLet := false) #[x] ·) do
+        let b' ← foldAndCollect oldIH newIH isRecCall (b.instantiate1 x)
+        mkLetFVars (generalizeNondepLet := false) #[x] b'
 
-        -- When folding the calls we don't want to remove the extra arg to the matcher
-        -- that was introduced in the translation
-        let matcherApp' ← liftM <| matcherApp.transform
-          (onParams := fun e => M.eval <| foldAndCollect oldIH newIH isRecCall e)
-          (onMotive := fun _motiveArgs motiveBody => do
-            let some (_extra, body) := motiveBody.arrow? | throwError "motive not an arrow"
-            M.eval (foldAndCollect oldIH newIH isRecCall body))
-          (onAlt := fun _altIdx altType _altParams alt => do
-            lambdaTelescope1 alt fun oldIH' alt => do
-            -- We don't have suitable newIH around here, but we don't care since
-            -- we just want to fold calls. So lets create a fake one.
-            -- (We cannot use oldIH as that would run into the sanity checks that we could
-            -- replace all of them)
-            withLocalDeclD `fakeNewIH (← inferType (mkFVar oldIH')) fun fakeNewIH =>
-              M.eval (foldAndCollect oldIH' fakeNewIH.fvarId! isRecCall alt))
-          (onRemaining := fun _ => pure #[])
-        return matcherApp'.toExpr
+  | .mdata m b =>
+    return .mdata m (← foldAndCollect oldIH newIH isRecCall b)
 
+  | .sort .. | .lit .. | .const .. | .mvar .. | .bvar .. =>
+    unreachable! -- cannot contain free variables, so early exit above kicks in
 
-    if e.getAppArgs.any (·.isFVarOf oldIH) then
+  | .app .. | .proj .. | .fvar .. => foldApp e
+where
+  /-- Folds an application spine `f a₁ … aₙ` (possibly with `n = 0`). -/
+  foldApp (e : Expr) : M Expr := e.withApp fun f args => do
+    if let some (matcherApp', extraArgs) ← foldMatcher? e then
+      return ← finishApp matcherApp' extraArgs
+
+    if args.any (·.isFVarOf oldIH) then
       -- Sometimes Fix.lean abstracts over oldIH in a proof definition.
-      -- So beta-reduce that definition. We need to look through theorems here!
-      if let some e' ← withTransparency .all do unfoldDefinition? e then
-        return ← foldAndCollect oldIH newIH isRecCall e'
+      -- So delta-beta-reduce that definition. We need to look through theorems here!
+      if let .const declName lvls := f then
+        if let some cinfo := (← getEnv).find? declName then
+          if let some val := cinfo.value? (allowOpaque := true) then
+            let e' := (val.instantiateLevelParams cinfo.levelParams lvls).beta args
+            return ← foldAndCollect oldIH newIH isRecCall e'
+      throwError "Internal error in `foldAndCollect`: Cannot reduce application of `{f}` in:{indentExpr e}"
+
+    let f' ← if !f.containsFVar oldIH then pure f else match f with
+      | .fvar _ => pure (mkFVar newIH)
+      -- These projections can be type changing (to And), so re-infer their type arguments
+      | .proj ``PProd 0 s => mkPProdFstM (← foldAndCollect oldIH newIH isRecCall s)
+      | .proj ``PProd 1 s => mkPProdSndM (← foldAndCollect oldIH newIH isRecCall s)
+      | .proj t i s => pure (.proj t i (← foldAndCollect oldIH newIH isRecCall s))
+      | _ => foldAndCollect oldIH newIH isRecCall f
+    finishApp f' args
+
+  /--
+  Given the folded head `f'`, folds the arguments `args` and recognizes recursive calls: we follow
+  the type of `f'` along the arguments, and if it becomes a motive application, this prefix of the
+  application is a recursive call (the remaining arguments are applied to its result). If the type
+  is still a function type returning a motive application after all arguments, it is a partially
+  applied recursive call, e.g. `have g := f n; …` for a binary `f` defined by structural recursion.
+  Either way, we replace it with the corresponding function application, and remember the
+  original as an IH to be used in an inductive case.
+
+  We fold the arguments as we go, so that IHs are collected from left to right.
+  -/
+  finishApp (f' : Expr) (args : Array Expr) : M Expr := do
+    let foldArgs (args : Array Expr) := args.mapM (foldAndCollect oldIH newIH isRecCall)
+    unless f'.containsFVar newIH do
+      return mkAppN f' (← foldArgs args)
+    let mut r := f'
+    let mut type ← inferType f'
+    for i in *...(args.size + 1) do
+      let type' ← whnf type
+      if let some call := isRecCall type' then
+        M.tell (← mkExpectedTypeHint r type')
+        return mkAppN call (← foldArgs (args.extract i))
+      if h : i < args.size then
+        let a' ← foldAndCollect oldIH newIH isRecCall args[i]
+        r := mkApp r a'
+        let .forallE _ _ body _ := type' |
+          throwError "Internal error in `foldAndCollect`: {r} has type{indentExpr type'}\nwhich is not a function type"
+        type := body.instantiate1 a'
       else
-        throwError "Internal error in `foldAndCollect`: Cannot reduce application of `{e.getAppFn}` in:{indentExpr e}"
+        type := type'
 
-    match e with
-    | .app e1 e2 =>
-      pure <|.app (← foldAndCollect oldIH newIH isRecCall e1) (← foldAndCollect oldIH newIH isRecCall e2)
+    -- With well-founded recursion, an under-applied `newIH` still awaits the termination proof,
+    -- and is not a recursive call yet.
+    if type.isForall && !f'.isFVarOf newIH then
+      let call? ← forallTelescopeReducing type fun xs body => do
+        let some call := isRecCall (← whnf body) | return none
+        return some (← mkLambdaFVars xs call).eta
+      if let some call := call? then
+        M.tell (← mkExpectedTypeHint r type)
+        return call
+    return r
 
-    | .lam n t body bi =>
-      let t' ← foldAndCollect oldIH newIH isRecCall t
-      withLocalDecl n bi t' fun x => do
-        M.localMapM (mkLambdaFVars (usedOnly := true) #[x] ·) do
-          let body' ← foldAndCollect oldIH newIH isRecCall (body.instantiate1 x)
-          mkLambdaFVars #[x] body'
+  /--
+  A match that refines the IH, possibly applied to extra arguments. Returns the folded match
+  without the IH argument, and the extra arguments.
+  -/
+  foldMatcher? (e : Expr) : M (Option (Expr × Array Expr)) := do
+    let some matcherApp ← matchMatcherApp? e (alsoCasesOn := true) | return none
+    let some ih := matcherApp.remaining[0]? | return none
+    unless ih.isFVarOf oldIH do return none
+    let extraArgs := matcherApp.remaining.extract 1
+    let matcherApp := { matcherApp with remaining := #[ih] }
+    -- The type of `newIH`, refined by the match like `Fix.lean` refined the type of `oldIH`
+    let newIHTypeAbst (xs : Array Expr) : MetaM Expr := do
+      matcherApp.discrs.size.foldRevM (init := ← newIH.getType) fun i _ eTypeAbst => do
+        let eTypeAbst ← kabstract eTypeAbst matcherApp.discrs[i]
+        return eTypeAbst.instantiate1 xs[i]!
 
-    | .forallE n t body bi =>
-      let t' ← foldAndCollect oldIH newIH isRecCall t
-      withLocalDecl n bi t' fun x => do
-        M.localMapM (mkLambdaFVars (usedOnly := true) #[x] ·) do
-          let body' ← foldAndCollect oldIH newIH isRecCall (body.instantiate1 x)
-          mkForallFVars #[x] body'
+    -- We pass `newIH` through the match in place of `oldIH`, so that in each alternative the
+    -- recursive calls have a motive type and are recognized by `isRecCall`. We visit each
+    -- alternative once, folding its calls and collecting its IHs, which we keep (abstracted
+    -- over the alternative's parameters) to build the type-level match of IHs below.
+    let (matcherApp', altIHs) ← liftM <| StateT.run (s := (#[] : Array Expr)) <|
+      matcherApp.transform (n := StateT (Array Expr) MetaM)
+      (onParams := fun e => M.eval <| foldAndCollect oldIH newIH isRecCall e)
+      (onMotive := fun xs motiveBody => do
+        let some (_extra, body) := motiveBody.arrow? | throwError "motive not an arrow"
+        mkArrow (← newIHTypeAbst xs) (← M.eval (foldAndCollect oldIH newIH isRecCall body)))
+      (onAlt := fun _altIdx altType altFVars alt => do
+        lambdaTelescope1 alt fun oldIH' alt => do
+          forallBoundedTelescope altType (some 1) fun newIH' _goal' => do
+            let #[newIH'] := newIH' | unreachable!
+            let (alt', altIHs) ← M.run <| foldAndCollect oldIH' newIH'.fvarId! isRecCall alt
+            let altIH ← mkLambdaFVars (altFVars.all.push newIH') (← PProdN.mk 0 altIHs)
+            modify (·.push altIH)
+            mkLambdaFVars #[newIH'] alt')
+      (onRemaining := fun _ => pure #[mkFVar newIH])
 
-    | .letE n t v b nondep =>
-      let t' ← foldAndCollect oldIH newIH isRecCall t
-      let v' ← foldAndCollect oldIH newIH isRecCall v
-      withLetDecl n t' v' (nondep := nondep) fun x => do
-        M.localMapM (mkLetFVars (usedLetOnly := true) (generalizeNondepLet := false) #[x] ·) do
-          let b' ← foldAndCollect oldIH newIH isRecCall (b.instantiate1 x)
-          mkLetFVars (generalizeNondepLet := false) #[x] b'
+    let ihMatcherApp' ← liftM <| matcherApp'.transform (n := MetaM)
+      (onMotive := fun _motiveArgs motiveBody => do
+        let some (ihType, _body) := motiveBody.arrow? | throwError "motive not an arrow"
+        -- Will later be overridden with a type that’s itself a match
+        -- statement and the inferred alt types
+        mkArrow ihType (mkConst ``True []))
+      (onAlt := fun altIdx _altType altFVars _alt =>
+        instantiateLambda altIHs[altIdx]! altFVars.all)
+    let ihMatcherApp'' ← ihMatcherApp'.inferMatchType
+    M.tell ihMatcherApp''.toExpr
 
-    | .mdata m b =>
-      pure <| .mdata m (← foldAndCollect oldIH newIH isRecCall b)
-
-    -- These projections can be type changing (to And), so re-infer their type arguments
-    | .proj ``PProd 0 e => mkPProdFstM (← foldAndCollect oldIH newIH isRecCall e)
-    | .proj ``PProd 1 e => mkPProdSndM (← foldAndCollect oldIH newIH isRecCall e)
-
-    | .proj t i e =>
-      pure <| .proj t i (← foldAndCollect oldIH newIH isRecCall e)
-
-    | .sort .. | .lit .. | .const .. | .mvar .. | .bvar .. =>
-      unreachable! -- cannot contain free variables, so early exit above kicks in
-
-    | .fvar fvar =>
-      assert! fvar == oldIH
-      pure <| mkFVar newIH
-
-    -- Now see if the type of the expression we are building is a motive application.
-    -- If it is we want to replace it with the corresponding function application,
-    -- and remember the expression as a IH to be used in an inductive case.
-
-  if e'.containsFVar oldIH then
-    throwError "Failed to eliminate {mkFVar oldIH} from:{indentExpr e'}"
-
-  let eType ← whnf (← inferType e')
-  if let .some call := isRecCall eType then
-    M.tell (← mkExpectedTypeHint e' eType)
-    return call
-
-  return e'
+    -- Finally we drop the now unused `newIH` argument again.
+    let matcherApp'' ← liftM <| matcherApp'.transform (n := MetaM)
+      (onMotive := fun _motiveArgs motiveBody => do
+        let some (_ihType, body) := motiveBody.arrow? | throwError "motive not an arrow"
+        pure body)
+      (onAlt := fun _altIdx _altType _altFVars alt => do
+        lambdaTelescope1 alt fun newIH' alt => do
+          if alt.containsFVar newIH' then
+            throwError "Failed to eliminate {mkFVar newIH'} from:{indentExpr alt}"
+          pure alt)
+      (onRemaining := fun _ => pure #[])
+    return some (matcherApp''.toExpr, extraArgs)
 
 -- Because of term duplications we might encounter the same IH multiple times.
 -- We deduplicate them (by type, not proof term) here.
@@ -497,7 +533,7 @@ def M2.branch {α} (act : M2 α) : M2 α :=
 /-- Base case of `buildInductionBody`: Construct a case for the final induction hypothesis.  -/
 def buildInductionCase (oldIH newIH : FVarId) (isRecCall : Expr → Option Expr) (toErase toClear : Array FVarId)
     (goal : Expr)  (e : Expr) : M2 Expr := do
-  withTraceNode `Meta.FunInd (pure m!"{exceptEmoji ·} buildInductionCase:{indentExpr e}") do
+  withTraceNode `Meta.FunInd (fun _ => pure m!"buildInductionCase:{indentExpr e}") do
   let _e' ← foldAndCollect oldIH newIH isRecCall e
   let IHs : Array Expr ← M.ask
   let IHs ← deduplicateIHs IHs
@@ -516,31 +552,69 @@ def buildInductionCase (oldIH newIH : FVarId) (isRecCall : Expr → Option Expr)
 Like `mkLambdaFVars (usedOnly := true)`, but
 
  * silently skips expression in `xs` that are not `.isFVar`
- * also skips let-bound variables
+ * also skips let-bound variables, and the variables in `skip`
+ * with `checkTypeCorrect := true`, also skips variables whose abstraction yields a
+   type-incorrect term, e.g. `w` when `e` mentions a variable `x : Fin w`
  * returns a mask (same size as `xs`) indicating which variables have been abstracted
    (`true` means was abstracted).
 
 The result `r` can be applied with `r.beta (maskArray mask args)`.
-
-We use this when generating the functional induction principle to refine the goal through a `match`,
-here `xs` are the discriminants of the `match`.
-We do not expect non-trivial discriminants to appear in the goal (and if they do, the user will
-get a helpful equality into the context).
 -/
-def mkLambdaFVarsMasked (xs : Array Expr) (e : Expr) : MetaM (Array Bool × Expr) := do
+def mkLambdaFVarsMasked (xs : Array Expr) (e : Expr) (checkTypeCorrect := false)
+    (skip : FVarIdSet := {}) : MetaM (Array Bool × Expr) := do
   let mut e := e
   let mut xs := xs
   let mut mask := #[]
   while ! xs.isEmpty do
     let discr := xs.back!
     xs := xs.pop
-    if discr.isFVar && e.containsFVar discr.fvarId! then
+    if discr.isFVar && e.containsFVar discr.fvarId! && !skip.contains discr.fvarId! then
       unless (← discr.fvarId!.isLetVar) do
-        e ← mkLambdaFVars #[discr] e
-        mask := mask.push true
-        continue
+        let e' ← mkLambdaFVars #[discr] e
+        let ok ← if checkTypeCorrect then isTypeCorrect e' else pure true
+        if ok then
+          e := e'
+          mask := mask.push true
+          continue
     mask := mask.push false
   return (mask.reverse, e)
+
+/--
+Abstracts the discriminants `discrs` of a `match` in `goal`, to refine the goal through the
+`match`. We abstract as many discriminants as possible, but
+
+ * the result has to be type-correct, so we cannot abstract `w` if `goal` mentions `x : Fin w`, and
+ * a discriminant whose type depends on a discriminant that is not abstracted cannot be abstracted
+   either, else the result could not be applied to the motive arguments of the matcher, whose
+   types refer to each other.
+
+Returns a mask and the abstraction as `mkLambdaFVarsMasked` does.
+
+We do not expect non-trivial discriminants to appear in the goal (and if they do, the user will
+get a helpful equality into the context).
+-/
+def abstractDiscrs (discrs : Array Expr) (goal : Expr) : MetaM (Array Bool × Expr) := do
+  let r ← closed (checkTypeCorrect := false)
+  if ← isTypeCorrect r.2 then return r
+  closed (checkTypeCorrect := true)
+where
+  closed (checkTypeCorrect : Bool) : MetaM (Array Bool × Expr) := do
+    let mut skip : FVarIdSet := {}
+    repeat
+      let (mask, e) ← mkLambdaFVarsMasked discrs goal checkTypeCorrect skip
+      let bad ← dependingOnUnabstracted mask
+      if bad.isEmpty then return (mask, e)
+      skip := bad.foldl (·.insert ·) skip
+    unreachable!
+  /-- The abstracted discriminants whose type depends on a discriminant that is not abstracted. -/
+  dependingOnUnabstracted (mask : Array Bool) : MetaM (Array FVarId) := do
+    let unabstracted : FVarIdSet := (discrs.zip mask).foldl (init := {}) fun s (x, m) =>
+      if !m && x.isFVar then s.insert x.fvarId! else s
+    (discrs.zip mask).filterMapM fun (x, m) => do
+      if m then
+        if ← dependsOnPred (← x.fvarId!.getType) unabstracted.contains then
+          return some x.fvarId!
+      return none
 
 /--
 Applies `rw` to `goal`, passes the rewritten `goal'` to `k` (which should return an expression of
@@ -612,7 +686,7 @@ as `MVars` as it goes.
 partial def buildInductionBody (toErase toClear : Array FVarId) (goal : Expr)
     (oldIH newIH : FVarId) (isRecCall : Expr → Option Expr) (e : Expr) : M2 Expr := do
   withTraceNode `Meta.FunInd
-    (pure m!"{exceptEmoji ·} buildInductionBody: {oldIH.name} → {newIH.name}\ngoal: {goal}:{indentExpr e}") do
+    (fun _ => pure m!"buildInductionBody: {oldIH.name} → {newIH.name}\ngoal: {goal}:{indentExpr e}") do
 
   -- if-then-else cause case split:
   match_expr e with
@@ -658,7 +732,6 @@ partial def buildInductionBody (toErase toClear : Array FVarId) (goal : Expr)
     return mkApp4 (mkConst ``Bool.dcond [u]) goal c' t' f'
   | _ =>
 
-
   -- Check for unreachable cases. We look for the kind of expressions that `by contradiction`
   -- produces
   if e.isAppOf ``False.elim && 1 < e.getAppNumArgs then
@@ -670,8 +743,8 @@ partial def buildInductionBody (toErase toClear : Array FVarId) (goal : Expr)
   match_expr goal with
   | And goal₁ goal₂ => match_expr e with
     | PProd.mk _α _β e₁ e₂ =>
-      let e₁' ← buildInductionBody toErase toClear goal₁ oldIH newIH isRecCall e₁
-      let e₂' ← buildInductionBody toErase toClear goal₂ oldIH newIH isRecCall e₂
+      let e₁' ← M2.branch <| buildInductionBody toErase toClear goal₁ oldIH newIH isRecCall e₁
+      let e₂' ← M2.branch <| buildInductionBody toErase toClear goal₂ oldIH newIH isRecCall e₂
       return mkApp4 (.const ``And.intro []) goal₁ goal₂ e₁' e₂'
     | _ =>
       throwError "Goal is PProd, but expression is:{indentExpr e}"
@@ -684,16 +757,20 @@ partial def buildInductionBody (toErase toClear : Array FVarId) (goal : Expr)
     -- A match that refines the parameter has been modified by `Fix.lean` to refine the IH,
     -- so we need to replace that IH
     if matcherApp.remaining.size == 1 && matcherApp.remaining[0]!.isFVarOf oldIH then
-      -- Calculate motive
-      let eType ← newIH.getType
-      let motiveBody ← mkArrow eType goal
-      let (mask, absMotiveBody) ← mkLambdaFVarsMasked matcherApp.discrs motiveBody
+      -- Calculate motive. We refine the type of `newIH` like `Fix.lean` refined that of `oldIH`,
+      -- even if the goal cannot be refined (e.g. with `match (generalizing := false)`).
+      let (mask, absGoal) ← abstractDiscrs matcherApp.discrs goal
+      let newIHTypeAbst (xs : Array Expr) : MetaM Expr := do
+        matcherApp.discrs.size.foldRevM (init := ← newIH.getType) fun i _ eTypeAbst => do
+          let eTypeAbst ← kabstract eTypeAbst matcherApp.discrs[i]
+          return eTypeAbst.instantiate1 xs[i]!
 
       let matcherApp' ← matcherApp.transform (useSplitter := true)
         (addEqualities := true)
         (onParams := (foldAndCollect oldIH newIH isRecCall ·))
-        (onMotive := fun xs _body => pure (absMotiveBody.beta (Array.mask mask xs)))
-        (onAlt := fun altIdx expAltType _altParams alt => M2.branch do
+        (onMotive := fun xs _body => do
+          mkArrow (← newIHTypeAbst xs) (absGoal.beta (Array.mask mask xs)))
+        (onAlt := fun altIdx expAltType _altFVars alt => M2.branch do
           lambdaTelescope1 alt fun oldIH' alt => do
             forallBoundedTelescope expAltType (some 1) fun newIH' goal' => do
               let #[newIH'] := newIH' | unreachable!
@@ -710,13 +787,13 @@ partial def buildInductionBody (toErase toClear : Array FVarId) (goal : Expr)
     -- cases
     if matcherApp.remaining.isEmpty then
       -- Calculate motive
-      let (mask, absMotiveBody) ← mkLambdaFVarsMasked matcherApp.discrs goal
+      let (mask, absMotiveBody) ← abstractDiscrs matcherApp.discrs goal
 
       let matcherApp' ← matcherApp.transform (useSplitter := true)
         (addEqualities := true)
         (onParams := (foldAndCollect oldIH newIH isRecCall ·))
         (onMotive := fun xs _body => pure (absMotiveBody.beta (Array.mask mask xs)))
-        (onAlt := fun altIdx expAltType _altParams alt => M2.branch do
+        (onAlt := fun altIdx expAltType _altFVars alt => M2.branch do
           withRewrittenMotiveArg expAltType (rwMatcher altIdx) fun expAltType' =>
             buildInductionBody toErase toClear expAltType' oldIH newIH isRecCall alt)
       return matcherApp'.toExpr
@@ -743,6 +820,13 @@ partial def buildInductionBody (toErase toClear : Array FVarId) (goal : Expr)
         let goal' ← instantiateForall goal #[x]
         let b' ← buildInductionBody toErase toClear goal' oldIH newIH isRecCall (b.instantiate1 x)
         mkLambdaFVars #[x] b'
+
+  -- Unfold constant applications that take `oldIH` as an argument (e.g. `_f` auxiliary
+  -- definitions from structural recursion), so that we can see their body structure.
+  -- Similar to the case in `foldAndCollect`.
+  if e.getAppFn.isConst && e.getAppArgs.any (·.isFVarOf oldIH) then
+    if let some e' ← withTransparency .all (unfoldDefinition? e) then
+      return ← buildInductionBody toErase toClear goal oldIH newIH isRecCall e'
 
   liftM <| buildInductionCase oldIH newIH isRecCall toErase toClear goal e
 
@@ -836,17 +920,17 @@ where doRealize (inductName : Name) := do
 
       let e' ← match_expr funBody with
         | fix@WellFounded.fix α _motive rel wf _body _target =>
-          let e' := .const ``WellFounded.fix [fix.constLevels![0]!, levelZero]
+          let e' := .const ``WellFounded.fix [fix.constLevels![0]!, Level.zero]
           pure <| mkApp4 e' α motiveArg rel wf
         | fix@WellFounded.Nat.fix α _motive measure _body _target =>
-          let e' := .const `WellFounded.Nat.fix [fix.constLevels![0]!, levelZero]
+          let e' := .const `WellFounded.Nat.fix [fix.constLevels![0]!, Level.zero]
           pure <| mkApp3 e' α motiveArg measure
         | _ =>
           if funBody.isAppOf ``WellFounded.fix || funBody.isAppOf `WellFounded.Nat.Fix then
             throwError "Function {name} defined via WellFounded.fix with unexpected arity {funBody.getAppNumArgs}:{indentExpr funBody}"
           else
             throwError "Function {name} not defined via WellFounded.fix:{indentExpr funBody}"
-      check e'
+
       let (body', mvars) ← M2.run do
         forallTelescope (← inferType e').bindingDomain! fun xs goal => do
           if xs.size ≠ 2 then
@@ -875,10 +959,6 @@ where doRealize (inductName : Name) := do
       let (paramMask, e') ← mkLambdaFVarsMasked fixedParamPerms e'
       let e' ← instantiateMVars e'
       return (e', paramMask)
-
-  unless (← isTypeCorrect e') do
-    logError m!"failed to derive a type-correct induction principle:{indentExpr e'}"
-    check e'
 
   let eTyp ← inferType e'
   let eTyp ← elimTypeAnnotations eTyp
@@ -1066,13 +1146,9 @@ where doRealize inductName := do
         let value ← mkLambdaFVars alts value
         let value ← mkLambdaFVars motives value
         let value ← mkLambdaFVars params value
-        check value
         let value ← cleanPackedArgs eqnInfo value
         return value
 
-  unless ← isTypeCorrect value do
-    logError m!"final term is type incorrect:{indentExpr value}"
-    check value
   let type ← inferType value
   let type ← elimOptParam type
   let type ← letToHave type
@@ -1243,7 +1319,7 @@ where doRealize inductName := do
           let (minors', mvars) ← M2.run do
             let mut minors' := #[]
             for brecOnMinor in brecOnMinors, goal in minorTypes, numTargets in numTypeFormerTargetss do
-              let minor' ← forallTelescope goal fun xs goal => do
+              let minor' ← forallTelescope goal fun xs goal => M2.branch do
                 unless xs.size ≥ numTargets do
                   throwError ".brecOn argument has too few parameters, expected at least {numTargets}: {xs}"
                 let targets : Array Expr := xs[*...numTargets]
@@ -1301,10 +1377,6 @@ where doRealize inductName := do
           let e' ← instantiateMVars e'
           trace[Meta.FunInd] "complete body of mutual induction principle:{indentExpr e'}"
           pure (e', paramMask, motiveArities)
-
-  unless (← isTypeCorrect e') do
-    logError m!"constructed induction principle is not type correct:{indentExpr e'}"
-    check e'
 
   let eTyp ← inferType e'
   let eTyp ← elimTypeAnnotations eTyp
@@ -1444,9 +1516,6 @@ def deriveCases (unfolding : Bool) (name : Name) : MetaM Unit := do
             let e' ← mkLambdaFVars #[motive] e'
             mkLambdaFVarsMasked params e'
 
-    mapError (f := (m!"constructed functional cases principle is not type correct:{indentExpr e'}\n{indentD ·}")) do
-      check e'
-
     let eTyp ← inferType e'
     let eTyp ← elimTypeAnnotations eTyp
     let eTyp ← letToHave eTyp
@@ -1505,18 +1574,25 @@ def deriveInduction (unfolding : Bool) (name : Name) : MetaM Unit := do
     else
       throwError "constant `{name}` is not structurally or well-founded recursive"
 
+/--
+If `s` is the suffix of a functional induction principle name, returns whether it is the suffix of
+the mutual principle.
+-/
+def funInductSuffix? : String → Option Bool
+  | "induct" | "induct_unfolding" => some false
+  | "mutual_induct" | "mutual_induct_unfolding" => some true
+  | _ => none
+
 public def isFunInductName (env : Environment) (name : Name) : Bool := Id.run do
   let .str p s := name | return false
-  match s with
-  | "induct"
-  | "induct_unfolding" =>
+  match funInductSuffix? s with
+  | some false =>
     unless env.isSafeDefinition p do return false
     if let some eqnInfo := WF.eqnInfoExt.find? env p then
       return true
     if (Structural.eqnInfoExt.find? env p).isSome then return true
     return false
-  | "mutual_induct"
-  | "mutual_induct_unfolding" =>
+  | some true =>
     unless env.isSafeDefinition p do return false
     if let some eqnInfo := WF.eqnInfoExt.find? env p then
       if h : eqnInfo.declNames.size > 1 then
@@ -1525,21 +1601,19 @@ public def isFunInductName (env : Environment) (name : Name) : Bool := Id.run do
       if h : eqnInfo.declNames.size > 1 then
         return eqnInfo.declNames[0] = p
     return false
-  | _ => return false
+  | none => return false
 
+def isFunCasesSuffix (s : String) : Bool :=
+  s matches "fun_cases" | "fun_cases_unfolding"
 
-def isFunCasesName (env : Environment) (name : Name) : Bool := Id.run do
-  let .str p s := name | return false
-  match s with
-  | "fun_cases"
-  | "fun_cases_unfolding" =>
-    unless env.isSafeDefinition p do return false
-    return true
-  | _ => return false
+def isFunCasesName (env : Environment) (name : Name) : Bool :=
+  match name with
+  | .str p s => isFunCasesSuffix s && env.isSafeDefinition p
+  | _ => false
 
 builtin_initialize
-  registerReservedNamePredicate isFunInductName
-  registerReservedNamePredicate isFunCasesName
+  registerReservedNamePredicate (funInductSuffix? · |>.isSome) isFunInductName
+  registerReservedNamePredicate isFunCasesSuffix isFunCasesName
 
   registerReservedNameAction fun name => do
     if isFunInductName (← getEnv) name then

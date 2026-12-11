@@ -9,6 +9,7 @@ prelude
 import all Init.Data.List.Control
 import all Init.Data.Array.Basic
 public import Init.Data.Array.Attach
+import Init.Data.Bool
 
 public section
 
@@ -283,9 +284,9 @@ namespace List
   | cons x xs ih =>
     congr; funext b
     cases b
-    · simp only [Bool.false_eq_true, ↓reduceIte, pure_bind, cond_false]
+    · simp only [Bool.false_eq_true, ↓reduceIte, pure_bind]
       exact ih acc
-    · simp only [↓reduceIte, ← reverse_cons, pure_bind, cond_true]
+    · simp only [↓reduceIte, ← reverse_cons, pure_bind]
       exact ih (x :: acc)
 
 /-- Variant of `filterM_toArray` with a side condition for the stop position. -/

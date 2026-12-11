@@ -106,6 +106,11 @@ structure ToProcessElement where
 
 structure Context where
   zetaDelta : Bool
+  /--
+  `true` if the local context contains let-declarations that are not `nondep`.
+  When `false`, the `check` at `preprocess` cannot find any dependent let-declaration, and we skip it.
+  -/
+  hasLetDecls : Bool
 
 structure State where
   visitedLevel          : LevelMap Level := {}
@@ -170,7 +175,8 @@ def preprocess (e : Expr) : ClosureM Expr := do
   let ctx ← read
   -- If we are not zetaDelta-expanding let-decls, then we use `check` to find
   -- which let-decls are dependent. We say a let-decl is dependent if its lambda abstraction is type incorrect.
-  if !ctx.zetaDelta then
+  -- There is nothing to find when the local context has no let-decls.
+  if !ctx.zetaDelta && ctx.hasLetDecls then
     check e
   pure e
 
@@ -408,7 +414,8 @@ private partial def sortDecls (sortedDecls : Array LocalDecl) (sortedArgs : Arra
     return (newDecls, newArgs)
 
 def mkValueTypeClosure (type : Expr) (value : Expr) (zetaDelta : Bool) : MetaM MkValueTypeClosureResult := do
-  let ((type, value), s) ← ((mkValueTypeClosureAux type value).run { zetaDelta }).run {}
+  let hasLetDecls := (← getLCtx).any (·.isLet)
+  let ((type, value), s) ← ((mkValueTypeClosureAux type value).run { zetaDelta, hasLetDecls }).run {}
   let (newLocalDecls, newArgs) ← sortDecls s.newLocalDecls.reverse s.exprFVarArgs.reverse
                                            s.newLocalDeclsForMVars s.exprMVarArgs
   let newLetDecls   := s.newLetDecls.reverse
@@ -431,7 +438,8 @@ end Closure
   A "closure" is computed, and a term of the form `name.{u_1 ... u_n} t_1 ... t_m` is
   returned where `u_i`s are universe parameters and metavariables `type` and `value` depend on,
   and `t_j`s are free and meta variables `type` and `value` depend on. -/
-def mkAuxDefinition (name : Name) (type : Expr) (value : Expr) (zetaDelta : Bool := false) (compile : Bool := true) : MetaM Expr := do
+def mkAuxDefinition (name : Name) (type : Expr) (value : Expr) (zetaDelta : Bool := false)
+    (compile : Bool := true) (logCompileErrors : Bool := true) : MetaM Expr := do
   let result ← Closure.mkValueTypeClosure type value zetaDelta
   let env ← getEnv
   let hints := ReducibilityHints.regular (getMaxHeight env result.value + 1)
@@ -439,14 +447,16 @@ def mkAuxDefinition (name : Name) (type : Expr) (value : Expr) (zetaDelta : Bool
     result.type result.value  hints)
   addDecl decl
   if compile then
-    compileDecl decl
+    compileDecl decl (logErrors := logCompileErrors)
   return mkAppN (mkConst name result.levelArgs.toList) result.exprArgs
 
 /-- Similar to `mkAuxDefinition`, but infers the type of `value`. -/
-def mkAuxDefinitionFor (name : Name) (value : Expr) (zetaDelta : Bool := false) (compile := true) : MetaM Expr := do
+def mkAuxDefinitionFor (name : Name) (value : Expr) (zetaDelta : Bool := false)
+    (compile := true) (logCompileErrors : Bool := true) : MetaM Expr := do
   let type ← inferType value
   let type := type.headBeta
   mkAuxDefinition name type value (zetaDelta := zetaDelta) (compile := compile)
+    (logCompileErrors := logCompileErrors)
 
 /--
   Create an auxiliary theorem with the given name, type and value. It is similar to `mkAuxDefinition`.

@@ -5,8 +5,7 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
-public import Init.Grind.Interactive
-public import Init.Grind.Config
+public import Init.Tactics
 public section
 namespace Lean.Grind
 open Parser Tactic Grind
@@ -32,7 +31,7 @@ If the option `trace.grind.*` is enabled, additional details are printed.
 
 By default, `#grind_lint` uses the following `grind` configuration:
 ```
-  splits       := 0
+  branches     := 0
   lookahead    := false
   mbtc         := false
   ematch       := 20

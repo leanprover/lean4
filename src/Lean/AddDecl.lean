@@ -8,10 +8,22 @@ module
 prelude
 public import Lean.Meta.Sorry
 public import Lean.Util.CollectAxioms
+public import Lean.OriginalConstKind
+public import Lean.AutoDecl
+import Lean.Linter.Init
+import Lean.Compiler.MetaAttr
+import Lean.Util.RecDepth
+import Lean.Util.FoldConsts
+import all Lean.OriginalConstKind  -- for accessing `privateConstKindsExt`
 
 public section
 
 namespace Lean
+
+/-- Converts `maxRecDepth` for the kernel, mapping values that do not fit in `USize` to `0` (unlimited). -/
+private def kernelMaxRecDepth (opts : Options) : USize :=
+  let max := maxRecDepth.get opts
+  if max < USize.size then max.toUSize else 0
 
 /-- Adds given declaration to the environment, respecting `debug.skipKernelTC`. -/
 def Kernel.Environment.addDecl (env : Environment) (opts : Options) (decl : Declaration)
@@ -19,13 +31,26 @@ def Kernel.Environment.addDecl (env : Environment) (opts : Options) (decl : Decl
   if debug.skipKernelTC.get opts then
     addDeclWithoutChecking env decl
   else
-    addDeclCore env (Core.getMaxHeartbeats opts).toUSize decl cancelTk?
+    addDeclCore env (Core.getMaxHeartbeats opts).toUSize (kernelMaxRecDepth opts) decl cancelTk?
 
 private def Environment.addDeclAux (env : Environment) (opts : Options) (decl : Declaration)
     (cancelTk? : Option IO.CancelToken := none) : Except Kernel.Exception Environment :=
-  env.addDeclCore (Core.getMaxHeartbeats opts).toUSize decl cancelTk? (!debug.skipKernelTC.get opts)
+  env.addDeclCore (Core.getMaxHeartbeats opts).toUSize (kernelMaxRecDepth opts) decl cancelTk?
+    (!debug.skipKernelTC.get opts)
 
-
+open Linter in
+/--
+Saves the state of `Lean.Option`s associated with environment linters into `envLinterSnapshotExt`
+-/
+def snapshotEnvLinterOptions (declName : Name) : CoreM Unit := do
+  let envLinterOpts ← envLinterOptionsRef.get
+  unless envLinterOpts.isEmpty do
+    let linterOptions ← getLinterOptions
+    unless ← isAutoDeclOrPrivate_Internal declName do
+      let mut snapshot : NameMap Bool := {}
+      for opt in envLinterOpts do
+        snapshot := snapshot.insert opt.name (getLinterValue opt linterOptions)
+      modifyEnv (envLinterSnapshotExt.insert · declName snapshot)
 
 private def isNamespaceName : Name → Bool
   | .str .anonymous _ => true
@@ -33,6 +58,8 @@ private def isNamespaceName : Name → Bool
   | _                 => false
 
 private def registerNamePrefixes (env : Environment) (name : Name) : Environment :=
+  -- namespaces are based on the un-encoded name (`isNamespaceName` is false for any private name)
+  let name := privateToUserName name
   match name with
     | .str _ s =>
       if s.front == '_' then
@@ -44,28 +71,6 @@ private def registerNamePrefixes (env : Environment) (name : Name) : Environment
 where go env
   | .str p _ => if isNamespaceName p then go (env.registerNamespace p) p else env
   | _        => env
-
-private builtin_initialize privateConstKindsExt : MapDeclarationExtension ConstantKind ←
-  -- Use `sync` so we can add entries from anywhere without restrictions
-  mkMapDeclarationExtension (asyncMode := .sync)
-
-/--
-Returns the kind of the declaration as originally declared instead of as exported. This information
-is stored by `Lean.addDecl` and may be inaccurate if that function was circumvented. Returns `none`
-if the declaration was not found.
--/
-def getOriginalConstKind? (env : Environment) (declName : Name) : Option ConstantKind := do
-  -- Use `local` as for asynchronous decls from the current module, `findAsync?` below will yield
-  -- the same result but potentially earlier (after `addConstAsync` instead of `addDecl`)
-  privateConstKindsExt.find? (asyncMode := .local) env declName <|>
-    (env.setExporting false |>.findAsync? declName).map (·.kind)
-
-/--
-Checks whether the declaration was originally declared as a theorem; see also
-`Lean.getOriginalConstKind?`. Returns `false` if the declaration was not found.
--/
-def wasOriginallyTheorem (env : Environment) (declName : Name) : Bool :=
-  getOriginalConstKind? env declName |>.map (· matches .thm) |>.getD false
 
 /-- If `warn.sorry` is set to true, then, so long as the message log does not already have any errors,
 declarations with `sorryAx` generate the "declaration uses `sorry`" warning. -/
@@ -96,16 +101,112 @@ def warnIfUsesSorry (decl : Declaration) : CoreM Unit := do
         -- This case should not happen, but it ensures a warning will get logged no matter what.
         logWarning <| .tagged `hasSorry m!"declaration uses `sorry`"
 
+register_builtin_option trustEvalAsAxioms : Bool := {
+  defValue := false
+  descr    := "allow proofs (e.g. by `native_decide`) that evaluate code like `#eval` does, \
+    following `@[implemented_by]` and `@[extern]` implementations, and assert the result as a new \
+    axiom; this axiom shows up in `#print axioms`, and makes `lake comparator` and `lake check` fail"
+}
+
+/--
+If `n` is the name of an axiom added by `Lean.Meta.nativeEqTrue` to assert the result of a native
+computation, returns the `<prefix>` of its name `<prefix>._native.<tactic>.ax<suffix>`, which is the
+name of the declaration whose elaboration created it.
+-/
+def nativeComputationAxiomPrefix? (n : Name) : Option Name :=
+  match n.eraseMacroScopes with
+  | .str (.str (.str p "_native") _) s => if s.startsWith "ax" then some p else none
+  | _ => none
+
+/--
+Returns `true` if `n` is the name of an axiom added by `Lean.Meta.nativeEqTrue` to assert the result
+of a native computation.
+-/
+def isNativeComputationAxiomName (n : Name) : Bool :=
+  (nativeComputationAxiomPrefix? n).isSome
+
+/--
+Maps the native computation axioms that `checkTrustEvalAsAxioms` should reject to the syntax of the
+tactic invocation that created them. Not persisted: the declaration using such an axiom is added in
+the same elaboration as the axiom itself.
+-/
+builtin_initialize nativeComputationRefExt : EnvExtension (NameMap Syntax) ←
+  registerEnvExtension (pure {}) (asyncMode := .local) (logWrites := true)
+
+/-- Records `ref` as the tactic invocation that created the native computation axiom `axName`. -/
+def addNativeComputationRef (env : Environment) (axName : Name) (ref : Syntax) : Environment :=
+  nativeComputationRefExt.modifyState (log := .decl axName) env (·.insert axName ref)
+
+/-- Returns `true` if `e` uses an axiom asserting the result of a native computation. -/
+def Expr.hasNativeComputationAxiom (e : Expr) : Bool :=
+  e.find? (fun | .const n _ => isNativeComputationAxiomName n | _ => false) |>.isSome
+
+/-- Returns the native computation axioms (see `isNativeComputationAxiomName`) used in `d`. -/
+def Declaration.getNativeComputationAxioms (d : Declaration) : Array Name := Id.run do
+  -- fast path, as this runs on every declaration
+  unless Id.run (d.foldExprM (fun r e => r || e.hasNativeComputationAxiom) false) do
+    return #[]
+  d.foldExprM (a := (#[] : Array Name)) fun axs e =>
+    e.foldConsts axs fun c axs =>
+      if isNativeComputationAxiomName c && !axs.contains c then axs.push c else axs
+
+/--
+Unless the `trustEvalAsAxioms` option is set, logs an error for each native computation axiom
+recorded by `addNativeComputationRef` during the elaboration of the declaration and used by it
+directly, at the tactic invocation that created it.
+-/
+def checkTrustEvalAsAxioms (decl : Declaration) : CoreM Unit := do
+  if trustEvalAsAxioms.get (← getOptions) then
+    return
+  let axs := decl.getNativeComputationAxioms
+  if axs.isEmpty then
+    return
+  let refs := nativeComputationRefExt.getState (← getEnv)
+  -- An axiom's name is prefixed by the declaration whose elaboration created it. Axioms of other
+  -- declarations, referenced explicitly, are treated like references to these declarations.
+  let names := decl.getNames.map (privateToUserName ·.eraseMacroScopes)
+  let isLocal (ax : Name) : Bool := Id.run do
+    let some p := nativeComputationAxiomPrefix? ax | return false
+    return names.any (privateToUserName p).isPrefixOf
+  -- Combinators such as `<;>` run the same tactic invocation several times; report it once.
+  let mut byRef : Array (Syntax × Array Name) := #[]
+  for ax in axs do
+    let some ref := if isLocal ax then refs.find? ax else none | continue
+    let key := (ref.getPos?, ref.getTailPos?)
+    if let some i := byRef.findIdx? (fun (r, _) => key.1.isSome && (r.getPos?, r.getTailPos?) == key) then
+      byRef := byRef.modify i fun (r, axs) => (r, axs.push ax)
+    else
+      byRef := byRef.push (ref, #[ax])
+  for (ref, axs) in byRef do
+    let axsMsg := MessageData.joinSep (axs.toList.map (m!"`{.ofConstName ·}`")) ", "
+    let axsMsg := if axs.size == 1 then m!"the axiom {axsMsg}" else m!"the axioms {axsMsg}"
+    logErrorAt ref m!"`{ref}` uses native computation, which requires trusting the Lean \
+      compiler\n\n\
+      It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and \
+      `@[extern]` implementations, and asserting the result as a new axiom, instead of \
+      constructing a proof that the kernel can check. Relying on such a proof means trusting the \
+      Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, \
+      including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` \
+      lists {axsMsg} for this declaration and every declaration depending on it, and \
+      `lake comparator` and `lake check` fail on them.\n\n\
+      If this is acceptable, native computation can be allowed for a single declaration using \
+      `set_option trustEvalAsAxioms true in`, or for an entire project by setting \
+      `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration."
+
 builtin_initialize
   registerTraceClass `addDecl
 
 /--
-Adds the given declaration to the environment's private scope, deriving a suitable presentation in
-the public scope if under the module system and if the declaration is not private. If `forceExpose`
-is true, exposes the declaration body, i.e. preserves the full representation in the public scope,
-independently of `Environment.isExporting` and even for theorems.
+Records that `declName` is about to be added as a declaration of kind `kind` that is exported as a
+different kind; see `getOriginalConstKind?`. `addDecl` does this by itself, so this function is
+needed only where `addDecl` is run on a different environment branch, in order to make the
+information available on the current branch early.
 -/
-def addDecl (decl : Declaration) (forceExpose := false) : CoreM Unit :=
+def recordOriginalConstKind (env : Environment) (declName : Name) (kind : ConstantKind) :
+    Environment :=
+  privateConstKindsExt.insert env declName kind
+
+private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :=
   withTraceNode `addDecl (fun _ => return m!"adding declarations {decl.getNames}") do
   -- register namespaces for newly added constants; this used to be done by the kernel itself
   -- but that is incompatible with moving it to a separate task
@@ -125,7 +226,7 @@ def addDecl (decl : Declaration) (forceExpose := false) : CoreM Unit :=
     | .defnDecl defn | .mutualDefnDecl [defn] =>
       if !forceExpose && (← getEnv).header.isModule && !(← getEnv).isExporting then
         trace[addDecl] "exporting definition {defn.name} as axiom"
-        exportedInfo? := some <| .axiomInfo { defn with isUnsafe := defn.safety == .unsafe }
+        exportedInfo? := some <| .axiomInfo { defn with isUnsafe := defn.safety != .safe }
       pure (defn.name, .defnInfo defn, .defn)
     | .opaqueDecl op =>
       if !forceExpose && (← getEnv).header.isModule && !(← getEnv).isExporting then
@@ -152,7 +253,9 @@ def addDecl (decl : Declaration) (forceExpose := false) : CoreM Unit :=
   else
     -- preserve original constant kind in extension if different from exported one
     if exportedInfo?.isSome then
-      modifyEnv (privateConstKindsExt.insert · name kind)
+      -- may already have been done by `recordOriginalConstKind`
+      if (privateConstKindsExt.find? (asyncMode := .local) (← getEnv) name).isNone then
+        modifyEnv (privateConstKindsExt.insert · name kind)
     else
       trace[addDecl] "no matching exporting rules, exporting as is"
       exportedInfo? := some info
@@ -189,8 +292,9 @@ def addDecl (decl : Declaration) (forceExpose := false) : CoreM Unit :=
 where
   doAdd := do
     profileitM Exception "type checking" (← getOptions) do
-      withTraceNode `Kernel (return m!"{exceptEmoji ·} typechecking declarations {decl.getTopLevelNames}") do
+      withTraceNode `Kernel (fun _ => return m!"typechecking declarations {decl.getTopLevelNames}") do
         warnIfUsesSorry decl
+        checkTrustEvalAsAxioms decl
         try
           let env ← (← getEnv).addDeclAux (← getOptions) decl (← read).cancelTk?
             |> ofExceptKernelException
@@ -227,9 +331,22 @@ where
         return
       catch _ => pure ()
 
+/--
+Adds the given declaration to the environment's private scope, deriving a suitable presentation in
+the public scope if under the module system and if the declaration is not private. If `forceExpose`
+is true, exposes the declaration body, i.e. preserves the full representation in the public scope,
+independently of `Environment.isExporting` and even for theorems.
+-/
+def addDecl (decl : Declaration) (forceExpose := false) : CoreM Unit := do
+  addDeclCore decl forceExpose
+  discard <| decl.getTopLevelNames.mapM snapshotEnvLinterOptions
 
-def addAndCompile (decl : Declaration) (logCompileErrors : Bool := true) : CoreM Unit := do
+def addAndCompile (decl : Declaration) (logCompileErrors : Bool := true)
+    (markMeta : Bool := false) : CoreM Unit := do
   addDecl decl
+  if markMeta then
+    for n in decl.getNames do
+      modifyEnv (Lean.markMeta · n)
   compileDecl decl (logErrors := logCompileErrors)
 
 end Lean

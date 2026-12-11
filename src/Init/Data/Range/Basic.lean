@@ -6,7 +6,11 @@ Authors: Leonardo de Moura
 module
 
 prelude
-public import Init.Omega
+public import Init.Control.Basic
+public import Init.Grind.Tactics
+public meta import Init.Grind.Tactics
+import Init.Omega
+import Init.WFTactics
 
 public section
 
@@ -26,7 +30,7 @@ namespace Range
 universe u v
 
 /-- The number of elements in the range. -/
-@[simp, expose] def size (r : Range) : Nat := (r.stop - r.start + r.step - 1) / r.step
+@[simp, grind =, expose] def size (r : Range) : Nat := (r.stop - r.start + r.step - 1) / r.step
 
 @[inline] protected def forIn' [Monad m] (range : Range) (init : β)
     (f : (i : Nat) → i ∈ range → β → m (ForInStep β)) : m β :=

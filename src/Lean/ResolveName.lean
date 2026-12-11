@@ -31,26 +31,45 @@ def ensureReservedNameAvailable [Monad m] [MonadEnv m] [MonadError m] (declName 
   if (← getEnv).contains reservedName then
     throwReservedNameNotAvailable declName reservedName
 
+/--
+A reserved name predicate. A name `n` with last component `s` is reserved if `isCandidate s` and
+`isReserved env n` hold.
+
+`isCandidate` depends only on the last component. Thus, name resolution evaluates it once per
+identifier, and not once for each namespace in which the identifier may be declared.
+-/
+structure ReservedNamePredicate where
+  isCandidate : String → Bool
+  isReserved : Environment → Name → Bool
+
 /-- Global reference containing all reserved name predicates. -/
-builtin_initialize reservedNamePredicatesRef : IO.Ref (Array (Environment → Name → Bool)) ← IO.mkRef #[]
+private builtin_initialize reservedNamePredsRef : IO.Ref (Array ReservedNamePredicate) ← IO.mkRef #[]
 
 /--
-Registers a new reserved name predicate.
+Registers a new reserved name predicate. See `ReservedNamePredicate`.
 -/
-def registerReservedNamePredicate (p : Environment → Name → Bool) : IO Unit := do
+def registerReservedNamePredicate (isCandidate : String → Bool) (isReserved : Environment → Name → Bool) : IO Unit := do
   unless (← initializing) do
     throw (IO.userError "failed to register reserved name suffix predicate, this operation can only be performed during initialization")
-  reservedNamePredicatesRef.modify fun ps => ps.push p
+  reservedNamePredsRef.modify fun ps => ps.push { isCandidate, isReserved }
 
-builtin_initialize reservedNamePredicatesExt : EnvExtension (Array (Environment → Name → Bool)) ←
-  registerEnvExtension reservedNamePredicatesRef.get
+private builtin_initialize reservedNamePredsExt : EnvExtension (Array ReservedNamePredicate) ←
+  registerEnvExtension reservedNamePredsRef.get (logWrites := true)
+
+/--
+Returns `true` if a name with last component `s` may be a reserved name.
+-/
+def isReservedNameCandidate (env : Environment) (s : String) : Bool :=
+  reservedNamePredsExt.getState env |>.any (·.isCandidate s)
 
 /--
 Returns `true` if `name` is a reserved name.
 -/
 @[export lean_is_reserved_name]
 def isReservedName (env : Environment) (name : Name) : Bool :=
-  reservedNamePredicatesExt.getState env |>.any (· env name)
+  match name with
+  | .str _ s => reservedNamePredsExt.getState env |>.any fun p => p.isCandidate s && p.isReserved env name
+  | _ => false
 
 /-!
   We use aliases to implement the `export <id> (<id>+)` command.
@@ -72,7 +91,7 @@ builtin_initialize aliasExtension : SimplePersistentEnvExtension AliasEntry Alia
   }
 
 /-- Add alias `a` for `e` -/
-@[export lean_add_alias] def addAlias (env : Environment) (a : Name) (e : Name) : Environment :=
+def addAlias (env : Environment) (a : Name) (e : Name) : Environment :=
   aliasExtension.addEntry env (a, e)
 
 def getAliasState (env : Environment) : AliasState :=
@@ -98,9 +117,13 @@ def getRevAliases (env : Environment) (e : Name) : List Name :=
 /-! # Global name resolution -/
 namespace ResolveName
 
-private def containsDeclOrReserved (env : Environment) (declName : Name) : Bool :=
+/--
+Returns `true` if `declName` is a declaration or a reserved name.
+`mayBeReserved` must be `true` if the last component of `declName` satisfies `isReservedNameCandidate`.
+-/
+private def containsDeclOrReserved (env : Environment) (mayBeReserved : Bool) (declName : Name) : Bool :=
   -- avoid blocking from `Environment.contains` if possible
-  env.containsOnBranch declName || isReservedName env declName || env.contains declName
+  env.containsOnBranch declName || (mayBeReserved && isReservedName env declName) || env.contains declName
 
 register_builtin_option backward.privateInPublic : Bool := {
   defValue := false
@@ -115,61 +138,61 @@ register_builtin_option backward.privateInPublic.warn : Bool := {
     `backward.privateInPublic` being enabled."
 }
 
-private partial def resolvePrivateName (env : Environment) (opts : Options) (declName : Name) : Option Name := do
+private partial def resolvePrivateName (env : Environment) (opts : Options) (mayBeReserved : Bool) (declName : Name) : Option Name := do
   -- No point in checking private names when exporting. This is an optimization but also necessary
   -- for correct visibility checking while we still carry some private names (e.g. kernel-generated
   -- from `inductive`) in the public env.
   guard (!env.isExporting || backward.privateInPublic.get opts)
-  if containsDeclOrReserved env (mkPrivateName env declName) then
+  if containsDeclOrReserved env mayBeReserved (mkPrivateName env declName) then
     return mkPrivateName env declName
   -- Under the module system, we assume there are at most a few `import all`s and we can just test
   -- them one by one.
   guard <| env.header.isModule
   env.header.importAllModules.findSome? fun i => do
     let n := mkPrivateNameCore i.module declName
-    guard <| containsDeclOrReserved env n
+    guard <| containsDeclOrReserved env mayBeReserved n
     return n
 
 /-- Check whether `ns ++ id` is a valid namespace name and/or there are aliases names `ns ++ id`. -/
-private def resolveQualifiedName (env : Environment) (opts : Options) (ns : Name) (id : Name) : List Name := Id.run do
+private def resolveQualifiedName (env : Environment) (opts : Options) (mayBeReserved : Bool) (ns : Name) (id : Name) : List Name := Id.run do
   let resolvedId    := ns ++ id
   -- We ignore protected aliases if `id` is atomic.
   let resolvedIds   := getAliases env resolvedId (skipProtected := id.isAtomic)
   if !id.isAtomic || !isProtected env resolvedId then
-    if containsDeclOrReserved env resolvedId then
+    if containsDeclOrReserved env mayBeReserved resolvedId then
       return resolvedId :: resolvedIds
-    else if let some resolvedIdPrv := resolvePrivateName env opts resolvedId then
+    else if let some resolvedIdPrv := resolvePrivateName env opts mayBeReserved resolvedId then
       return resolvedIdPrv :: resolvedIds
   return resolvedIds
 
 /-- Check surrounding namespaces -/
-private def resolveUsingNamespace (env : Environment) (opts : Options) (id : Name) : Name → List Name
+private def resolveUsingNamespace (env : Environment) (opts : Options) (mayBeReserved : Bool) (id : Name) : Name → List Name
   | ns@(.str p _) =>
-    match resolveQualifiedName env opts ns id with
-    | []          => resolveUsingNamespace env opts id p
+    match resolveQualifiedName env opts mayBeReserved ns id with
+    | []          => resolveUsingNamespace env opts mayBeReserved id p
     | resolvedIds => resolvedIds
   | _ => []
 
 /-- Check exact name -/
-private def resolveExact (env : Environment) (opts : Options) (id : Name) : Option Name :=
+private def resolveExact (env : Environment) (opts : Options) (mayBeReserved : Bool) (id : Name) : Option Name :=
   if id.isAtomic then none
   else
     let resolvedId := id.replacePrefix rootNamespace Name.anonymous
-    if containsDeclOrReserved env resolvedId then some resolvedId
+    if containsDeclOrReserved env mayBeReserved resolvedId then some resolvedId
     else
       -- We also allow `_root_` when accessing private declarations.
       -- If we change our minds, we should just replace `resolvedId` with `id`
-      resolvePrivateName env opts resolvedId
+      resolvePrivateName env opts mayBeReserved resolvedId
 
 /-- Check `OpenDecl`s -/
-private def resolveOpenDecls (env : Environment) (opts : Options) (id : Name) : List OpenDecl → List Name → List Name
+private def resolveOpenDecls (env : Environment) (opts : Options) (mayBeReserved : Bool) (id : Name) : List OpenDecl → List Name → List Name
   | [], resolvedIds => resolvedIds
   | OpenDecl.simple ns exs :: openDecls, resolvedIds =>
     if exs.contains id then
-      resolveOpenDecls env opts id openDecls resolvedIds
+      resolveOpenDecls env opts mayBeReserved id openDecls resolvedIds
     else
-      let newResolvedIds := resolveQualifiedName env opts ns id
-      resolveOpenDecls env opts id openDecls (newResolvedIds ++ resolvedIds)
+      let newResolvedIds := resolveQualifiedName env opts mayBeReserved ns id
+      resolveOpenDecls env opts mayBeReserved id openDecls (newResolvedIds ++ resolvedIds)
   | OpenDecl.explicit openedId resolvedId :: openDecls, resolvedIds =>
     let resolvedIds :=
       if openedId == id then
@@ -182,7 +205,7 @@ private def resolveOpenDecls (env : Environment) (opts : Options) (id : Name) : 
           resolvedIds
       else
         resolvedIds
-    resolveOpenDecls env opts id openDecls resolvedIds
+    resolveOpenDecls env opts mayBeReserved id openDecls resolvedIds
 
 /--
 Primitive global name resolution procedure. It does not trigger actions associated with reserved names.
@@ -199,15 +222,19 @@ def resolveGlobalName (env : Environment) (opts : Options) (ns : Name) (openDecl
     | .str p s =>
       -- NOTE: we assume that macro scopes always belong to the projected constant, not the projections
       let id := { extractionResult with name := id }.review
-      match resolveUsingNamespace env opts id ns with
+      -- Every candidate for `id` has the same last component as `id`, or ends with macro scopes.
+      let mayBeReserved := match id with
+        | .str _ s => isReservedNameCandidate env s
+        | _ => false
+      match resolveUsingNamespace env opts mayBeReserved id ns with
       | resolvedIds@(_ :: _) => resolvedIds.eraseDups.map fun id => (id, projs)
       | [] =>
-        match resolveExact env opts id with
+        match resolveExact env opts mayBeReserved id with
         | some newId => [(newId, projs)]
         | none =>
-          let resolvedIds := if containsDeclOrReserved env id then [id] else []
-          let resolvedIds := if let some idPrv := resolvePrivateName env opts id then [idPrv] ++ resolvedIds else resolvedIds
-          let resolvedIds := resolveOpenDecls env opts id openDecls resolvedIds
+          let resolvedIds := if containsDeclOrReserved env mayBeReserved id then [id] else []
+          let resolvedIds := if let some idPrv := resolvePrivateName env opts mayBeReserved id then [idPrv] ++ resolvedIds else resolvedIds
+          let resolvedIds := resolveOpenDecls env opts mayBeReserved id openDecls resolvedIds
           let resolvedIds := getAliases env id (skipProtected := id.isAtomic) ++ resolvedIds
           match resolvedIds with
           | _ :: _ => resolvedIds.eraseDups.map fun id => (id, projs)
@@ -548,21 +575,19 @@ def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String))
         | .str pre .. => go pre
         | _ => failure
       return (← go currNamespace)
-  /- Traverse the local context backwards looking for match `givenNameView`.
-     If `skipAuxDecl` we ignore `auxDecl` local declarations. -/
-  let findLocalDecl? (givenNameView : MacroScopesView) (skipAuxDecl : Bool) : Option LocalDecl :=
+  /- Traverse the local context backwards looking for match `givenNameView`. -/
+  let findLocalDecl? (givenNameView : MacroScopesView) : Option LocalDecl :=
     let givenName := givenNameView.review
     let localDecl? := lctx.decls.findSomeRev? fun localDecl? => do
       let localDecl ← localDecl?
       if localDecl.isAuxDecl then
-        guard (!skipAuxDecl)
         if let some fullDeclName := auxDeclToFullName.get? localDecl.fvarId then
           matchAuxRecDecl? localDecl fullDeclName givenNameView
         else
           matchLocalDecl? localDecl givenName
       else
         matchLocalDecl? localDecl givenName
-    if localDecl?.isSome || skipAuxDecl then
+    if localDecl?.isSome then
       localDecl?
     else
       -- Search auxDecls again trying an exact match of the given name
@@ -571,18 +596,17 @@ def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String))
         guard localDecl.isAuxDecl
         matchLocalDecl? localDecl givenName
   /-
-  We use the parameter `globalDeclFound` to decide whether we should skip auxiliary declarations or not.
-  We set it to true if we found a global declaration `n` as we iterate over the `loop`.
-  Without this workaround, we would not be able to elaborate an example such as
+  We visit the prefixes of `n` from longest to shortest, collecting the removed components as
+  projections. At each prefix, the most recent matching local declaration wins, so `let rec` and
+  `where` declarations shadow earlier locals of the same name (#3079). An ordinary local wins
+  outright. Auxiliary declarations stand for global declarations still being defined, so they
+  instead compete with globals by longest prefix and win ties: in
   ```
   def foo.aux := 1
   def foo : Nat → Nat
     | n => foo.aux -- should not be interpreted as `(foo).aux`
   ```
-  See test `aStructPerfIssue.lean` for another example.
-  We skip auxiliary declarations when `projs` is not empty and `globalDeclFound` is true.
-  Remark: we did not use to have the `globalDeclFound` parameter. Without this extra check we failed
-  to elaborate
+  the global `foo.aux` wins over a projection through the auxiliary declaration `foo`, while in
   ```
   example : Nat :=
     let n := 0
@@ -590,39 +614,28 @@ def resolveLocalName [MonadLCtx m] (n : Name) : m (Option (Expr × List String))
   where
     m := 1
   ```
-  See issue #1850.
+  `m.succ` projects through `m` because there is no global `m.succ` (#1850). See also test
+  `aStructPerfIssue.lean`.
   -/
-  let rec loop (n : Name) (projs : List String) (globalDeclFound : Bool) := do
-    let givenNameView := { view with name := n }
-    /-
-    Note that we use `globalDeclFound` instead of `globalDeclFoundNext` in the following test.
-    Reason: a local should shadow a global with the same name.
-    Consider the following example. See issue #3079
-    ```
-    def foo : Nat := 1
-
-    def bar : Nat :=
-      foo.add 1 -- should be 11
-    where
-      foo := 10
-    ```
-    -/
-    match findLocalDecl? givenNameView (skipAuxDecl := globalDeclFound && !projs.isEmpty) with
-    | some decl => return some (decl.toExpr, projs)
-    | none => match n with
-      | .str pre s =>
-        let mut globalDeclFoundNext := globalDeclFound
-        unless globalDeclFound do
-          let r ← resolveGlobalName (enableLog := false) givenNameView.review
-          let r := r.filter fun (_, fieldList) => fieldList.isEmpty
-          unless r.isEmpty do
-            globalDeclFoundNext := true
-        loop pre (s::projs) globalDeclFoundNext
-      | _ => return none
-  loop view.name [] (globalDeclFound := false)
+  let rec loop (n : Name) (projs : List String) (auxDecl? : Option (LocalDecl × List String)) := do
+    let mut auxDecl? := auxDecl?
+    if let some decl := findLocalDecl? { view with name := n } then
+      if !decl.isAuxDecl then
+        return some (decl.toExpr, projs)
+      auxDecl? := auxDecl? <|> some (decl, projs)
+    if let .str pre s := n then
+      return ← loop pre (s::projs) auxDecl?
+    let some (decl, projs) := auxDecl? | return none
+    if !projs.isEmpty then
+      -- a global prefix is longer than the auxiliary declaration's iff it leaves fewer projections
+      let r ← resolveGlobalName (enableLog := false) view.review
+      if r.any (·.2.length < projs.length) then
+        return none
+    return some (decl.toExpr, projs)
+  loop view.name [] none
 
 /--
-Finds a name that unambiguously resolves to the given name `n₀`.
+Finds an efficient name that unambiguously resolves to the given name `n₀`, if possible.
 Considers suffixes of `n₀` and suffixes of aliases of `n₀` when "unresolving".
 Aliases are considered first.
 
@@ -639,61 +652,62 @@ If `n₀` is an accessible name, then the result will be an accessible name.
 
 The name `n₀` may be private.
 -/
+def unresolveNameGlobal? (n₀ : Name)
+    (fullNames := false) (allowHorizAliases := false)
+    (filter : Name → m Bool := fun _ => pure true) :
+    m (Option Name) := OptionT.run do
+  let view := extractMacroScopes n₀
+  -- `n₁` is the name without any private prefix or macro scopes
+  let n₁ := privateToUserName view.name
+  if fullNames then
+    -- Prefer `n₀` without `_root_`, but add it if necessary.
+    -- (Note: `ResolveName.resolveExact` allows `_root_` for private names accessible to the current module.)
+    return ← tryResolve view n₁ <|> tryResolve view (rootNamespace ++ n₁)
+  -- Now we consider aliases and the (potential) fully qualified name.
+  -- If horizontal aliases are not allowed, then any aliases that aren't from a parent namespace of `n₁` are skipped.
+  -- We try all suffixes for each option, taking the first that resolves to `n₀`, if any.
+  let mut aliases := (getRevAliases (← getEnv) n₀).toArray
+  unless allowHorizAliases do
+    aliases := aliases.filter fun n => n.getPrefix.isPrefixOf n₁.getPrefix
+  aliases.firstM (unresolveNameCore none) -- do not apply macro scopes on `n₀` to aliases
+    <|> unresolveNameCore view (rootNamespace ++ n₁)
+where
+  /-- Adds any macro scopes to `n`, then returns it if it resolves to `n₀` and isn't filtered out. -/
+  tryResolve (view? : Option MacroScopesView) (n : Name) : OptionT m Name := do
+    let n' := if let some view := view? then { view with name := n }.review else n
+    let [(potentialMatch, _)] ← resolveGlobalName (enableLog := false) n' | failure
+    guard <| potentialMatch == n₀
+    guard <| ← filter n'
+    return n'
+  unresolveNameCore (view? : Option MacroScopesView) (n : Name) : OptionT m Name := do
+    guard <| !n.hasMacroScopes
+    let n := privateToUserName n
+    let mut candidate := Name.anonymous
+    for cmpt in n.revIter do
+      candidate := Name.appendCore cmpt candidate
+      try
+        return ← tryResolve view? candidate
+      catch _ : Unit => pure ()
+    failure
+
+/--
+Finds an efficient name that unambiguously resolves to the given name `n₀`, if possible.
+If not, it returns `n₀`. (See `unresolveNameGlobal?`, which returns `none` instead.)
+-/
 def unresolveNameGlobal (n₀ : Name) (fullNames := false) (allowHorizAliases := false)
     (filter : Name → m Bool := fun _ => pure true) : m Name := do
-  if n₀.hasMacroScopes then return n₀
-  -- `n₁` is the name without any private prefix, and `qn₁?` is a valid fully-qualified name.
-  let (n₁, qn₁?) := if let some n := privateToUserName? n₀ then
-    if n₀ == mkPrivateName (← getEnv) n then
-      -- The private name is for the current module. `ResolveName.resolveExact` allows `_root_` for such names.
-      (n, some (rootNamespace ++ n))
-    else
-      (n, none)
-  else
-    (n₀, some (rootNamespace ++ n₀))
-  if fullNames then
-    if let [(potentialMatch, _)] ← resolveGlobalName n₁ (enableLog := false) then
-      if (← pure (potentialMatch == n₀) <&&> filter n₁) then
-        return n₁
-    if let some qn₁ := qn₁? then
-      -- We assume that the fully-qualified name resolves.
-      return qn₁
-    else
-      -- This is the imported private name case. Return the original private name.
-      return n₀
-  -- `initialNames` is an array of names to try taking suffixes of.
-  -- First are all the names that have `n₀` as an alias.
-  -- If horizontal aliases are not allowed, then any aliases that aren't from a parent namespace are filtered out.
-  let mut initialNames := (getRevAliases (← getEnv) n₀).toArray
-  unless allowHorizAliases do
-    initialNames := initialNames.filter fun n => n.getPrefix.isPrefixOf n₁.getPrefix
-  -- After aliases is the fully-qualified name.
-  if let some qn₁ := qn₁? then
-    initialNames := initialNames.push qn₁
-  for initialName in initialNames do
-    if let some n ← unresolveNameCore initialName then
-      return n
-  -- Both non-private names and current-module private names should be handled already,
-  -- but as a backup we return the original name.
-  -- Imported private names will often get to this point.
-  return n₀
-where
-  unresolveNameCore (n : Name) : m (Option Name) := do
-    if n.hasMacroScopes then return none
-    let n := privateToUserName n
-    let mut revComponents := n.componentsRev
-    let mut candidate := Name.anonymous
-    for cmpt in revComponents do
-      candidate := Name.appendCore cmpt candidate
-      if let [(potentialMatch, _)] ← resolveGlobalName (enableLog := false) candidate then
-        if potentialMatch == n₀ then
-          if (← filter candidate) then
-            return some candidate
-    return none
+  let n? ← unresolveNameGlobal? n₀ (fullNames := fullNames) (allowHorizAliases := allowHorizAliases) (filter := filter)
+  return n?.getD n₀
 
-/-- Like `Lean.unresolveNameGlobal`, but also ensures that the unresolved name does not conflict
-with the names of any local declarations. -/
-def unresolveNameGlobalAvoidingLocals [MonadLCtx m] (n₀ : Name) (fullNames := false) : m Name :=
-  unresolveNameGlobal n₀ (fullNames := fullNames) (filter := fun n => Option.isNone <$> resolveLocalName n)
+/-- Like `Lean.unresolveNameGlobal?`, but also ensures that the unresolved name does not conflict
+with the names of any local declarations. Returns `none` if the name cannot be referred to.
+For example, the name may be private and not accessible to the current module, or it may have macro scopes.-/
+def unresolveNameGlobalAvoidingLocals? [MonadLCtx m] (n₀ : Name) (fullNames := false) : m (Option Name) :=
+  unresolveNameGlobal? n₀ (fullNames := fullNames) (filter := fun n => Option.isNone <$> resolveLocalName n)
+
+/-- Like `Lean.unresolveNameGlobalAvoidingLocals?`, but returns `n₀` unchanged if the name cannot be referred to. -/
+def unresolveNameGlobalAvoidingLocals [MonadLCtx m] (n₀ : Name) (fullNames := false) : m Name := do
+  let n? ← unresolveNameGlobalAvoidingLocals? n₀ (fullNames := fullNames)
+  return n?.getD n₀
 
 end Lean

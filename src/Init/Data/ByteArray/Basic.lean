@@ -6,9 +6,12 @@ Author: Leonardo de Moura
 module
 
 prelude
-public import Init.Data.UInt.Basic
 import all Init.Data.UInt.BasicAux
-public import Init.Data.Array.Extract
+public import Init.Data.Array.DecidableEq
+public import Init.Data.List.Attach
+import Init.Data.Array.Bootstrap
+import Init.Data.Array.Lemmas
+import Init.Omega
 
 set_option doc.verso true
 
@@ -17,12 +20,20 @@ universe u
 
 namespace ByteArray
 
-deriving instance BEq for ByteArray
+@[extern "lean_sarray_dec_eq"]
+def beq (lhs rhs : @& ByteArray) : Bool :=
+  lhs.data == rhs.data
+
+instance : BEq ByteArray where
+  beq := beq
 
 attribute [ext] ByteArray
 
-instance : DecidableEq ByteArray :=
-  fun _ _ => decidable_of_decidable_of_iff ByteArray.ext_iff.symm
+@[extern "lean_sarray_dec_eq"]
+def decEq (lhs rhs : @& ByteArray) : Decidable (lhs = rhs) :=
+  decidable_of_decidable_of_iff ByteArray.ext_iff.symm
+
+instance : DecidableEq ByteArray := decEq
 
 instance : Inhabited ByteArray where
   default := empty
@@ -64,7 +75,7 @@ Retrieves the byte at the indicated index. Callers must prove that the index is 
 Use {name}`uget` for a more efficient alternative or {name}`get!` for a variant that panics if the
 index is out of bounds.
 -/
-@[extern "lean_byte_array_fget"]
+@[extern "lean_byte_array_fget", implicit_reducible]
 def get : (a : @& ByteArray) → (i : @& Nat) → (h : i < a.size := by get_elem_tactic) → UInt8
   | ⟨bs⟩, i, _ => bs[i]
 
@@ -79,7 +90,7 @@ Replaces the byte at the given index.
 
 The array is modified in-place if there are no other references to it.
 
-If the index is out of bounds, the array is returned unmodified.
+If the index is out of bounds, function panics.
 -/
 @[extern "lean_byte_array_set"]
 def set! : ByteArray → (@& Nat) → UInt8 → ByteArray
@@ -102,6 +113,30 @@ def uset : (a : ByteArray) → (i : USize) → UInt8 → (h : i.toNat < a.size :
   | ⟨bs⟩, i, v, h => ⟨bs.uset i v h⟩
 
 /--
+Marks a byte array as linear, which is a no-op logically.
+
+At runtime the array is first made unique, copying it if the reference is not already unique, and
+then marked. If the environment variable {lit}`LEAN_ABORT_ON_NONLINEAR` is set, every non-linear use
+from that point on causes a panic instead of a silent copy.
+
+To debug where the non-linearity is coming from you can set a breakpoint on {lit}`lean_internal_panic`.
+-/
+@[never_extract, extern "lean_sarray_mark_linear"]
+def markLinear (a : ByteArray) : ByteArray := a
+
+@[simp, grind =] theorem markLinear_eq {a : ByteArray} : a.markLinear = a := rfl
+
+/--
+Returns {name}`b`, propagating the linearity marker of {name}`a` onto it. This is a no-op logically.
+
+See also {name}`ByteArray.markLinear`.
+-/
+@[never_extract, extern "lean_sarray_propagate_mark"]
+def propagateMark (a : @& ByteArray) (b : ByteArray) : ByteArray := b
+
+@[simp, grind =] theorem propagateMark_eq {a b : ByteArray} : a.propagateMark b = b := rfl
+
+/--
 Computes a hash for a {name}`ByteArray`.
 -/
 @[extern "lean_byte_array_hash"]
@@ -122,7 +157,7 @@ Copies the slice at `[srcOff, srcOff + len)` in {name}`src` to `[destOff, destOf
 will be doubled when grown.
 -/
 @[extern "lean_byte_array_copy_slice"]
-def copySlice (src : @& ByteArray) (srcOff : Nat) (dest : ByteArray) (destOff len : Nat) (exact : Bool := true) : ByteArray :=
+def copySlice (src : @& ByteArray) (srcOff : @& Nat) (dest : ByteArray) (destOff len : @& Nat) (exact : Bool := true) : ByteArray :=
   ⟨dest.data.extract 0 destOff ++ src.data.extract srcOff (srcOff + len) ++ dest.data.extract (destOff + min len (src.data.size - srcOff)) dest.data.size⟩
 
 /--
@@ -466,5 +501,3 @@ def prevn : Iterator → Nat → Iterator
 
 end Iterator
 end ByteArray
-
-instance : ToString ByteArray := ⟨fun bs => bs.toList.toString⟩

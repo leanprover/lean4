@@ -15,7 +15,7 @@ namespace Lean.Compiler.LCNF
 namespace Simp
 
 inductive CtorInfo where
-  | ctor (val : ConstructorVal) (args : Array Arg)
+  | ctor (val : ConstructorVal) (args : Array (Arg .pure))
   | /-- Natural numbers are morally constructor applications -/
     natVal (n : Nat)
 
@@ -55,13 +55,15 @@ Remark: we use the map `discrCtorMap`.
 Remark: We use this method when simplifying projections and cases-constructor.
 -/
 def findCtor? (fvarId : FVarId) : DiscrM (Option CtorInfo) := do
+  if let some ctorInfo := (← read).discrCtorMap.get? fvarId then
+    return ctorInfo
   match (← findLetDecl? fvarId) with
   | some { value := .lit (.nat n), .. } =>
     return some <| .natVal n
   | some { value := .const declName _ args, .. } =>
     let some (.ctorInfo val) := (← getEnv).find? declName | return none
     return some <| .ctor val args
-  | _ => return (← read).discrCtorMap.get? fvarId
+  | _ => return none
 
 def findCtorName? (fvarId : FVarId) : DiscrM (Option Name) := do
   let some ctorInfo ← findCtor? fvarId | return none
@@ -70,7 +72,7 @@ def findCtorName? (fvarId : FVarId) : DiscrM (Option Name) := do
 /--
 If `type` is an application of the inductive type `ind`, return its universe levels and parameters.
 -/
-def getIndInfo? (type : Expr) (ind : Name) : CoreM (Option (List Level × Array Arg)) := do
+def getIndInfo? (type : Expr) (ind : Name) : CoreM (Option (List Level × Array (Arg .pure))) := do
   let type := type.headBeta
   let .const declName us := type.getAppFn | return none
   unless declName == ind do return none
@@ -85,7 +87,8 @@ def getIndInfo? (type : Expr) (ind : Name) : CoreM (Option (List Level × Array 
 Execute `x` with the information that `discr = ctorName ctorFields`.
 We use this information to simplify nested cases on the same discriminant.
 -/
-@[inline] def withDiscrCtorImp (discr : FVarId) (ctorName : Name) (ctorFields : Array Param) (x : DiscrM α) : DiscrM α := do
+@[inline] def withDiscrCtorImp (discr : FVarId) (ctorName : Name)
+    (ctorFields : Array (Param .pure)) (x : DiscrM α) : DiscrM α := do
   let ctx ← updateCtx
   withReader (fun _ => ctx) x
 where
@@ -103,7 +106,9 @@ where
       let ctorInfo := .ctor ctorVal (.replicate ctorVal.numParams Arg.erased ++ fieldArgs)
       return { ctx with discrCtorMap := ctx.discrCtorMap.insert discr ctorInfo }
 
-@[inline, inherit_doc withDiscrCtorImp] def withDiscrCtor [MonadFunctorT DiscrM m] (discr : FVarId) (ctorName : Name) (ctorFields : Array Param) : m α → m α :=
+@[inline, inherit_doc withDiscrCtorImp]
+def withDiscrCtor [MonadFunctorT DiscrM m] (discr : FVarId) (ctorName : Name)
+    (ctorFields : Array (Param .pure)) : m α → m α :=
   monadMap (m := DiscrM) <| withDiscrCtorImp discr ctorName ctorFields
 
 def simpCtorDiscrCore? (e : Expr) : DiscrM (Option FVarId) := do

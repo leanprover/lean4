@@ -6,11 +6,10 @@ Authors: Leonardo de Moura
 module
 prelude
 public import Lean.Meta.Tactic.Grind.Extension
-import Init.Grind.Util
-import Lean.Util.ForEachExpr
 import Lean.Meta.Tactic.Grind.Util
-import Lean.Meta.Match.Basic
 import Lean.Meta.Tactic.TryThis
+import Lean.Meta.Sym.Util
+import Lean.Meta.Sym.Eta
 public section
 namespace Lean.Meta.Grind
 /-!
@@ -281,8 +280,11 @@ private theorem normConfig_zetaDelta : normConfig.zetaDelta = true := rfl
 
 def preprocessPattern (pat : Expr) (normalizePattern := true) : MetaM Expr := do
   let pat ← instantiateMVars pat
-  let pat ← unfoldReducible pat
-  let pat ← if normalizePattern then normalize pat normConfig else pure pat
+  let pat ← Sym.unfoldReducible pat
+  let pat ← if normalizePattern then
+    Sym.etaReduceAll (← normalize pat normConfig)
+  else
+    pure pat
   let pat ← detectOffsets pat
   let pat ← foldProjs pat
   return pat
@@ -427,6 +429,17 @@ where
     else
       .paren (ppPattern arg)
 
+/--
+Returns `true` if `grind` internalizes applications of `declName` in a special way, without
+internalizing (all) their arguments. Symbols occurring in such applications are not used for
+indexing E-matching theorems (see `saveSymbolsAt`), and consequently the internalizer does not
+mark them as found either (see `activateTheoremsForConstsIn`).
+-/
+def isOpaqueForIndexing (declName : Name) : Bool :=
+  declName == ``OfNat.ofNat || declName == ``Grind.nestedProof
+    || declName == ``Grind.eqBwdPattern
+    || declName == ``Grind.nestedDecidable || declName == ``ite
+
 namespace NormalizePattern
 
 structure State where
@@ -463,11 +476,8 @@ private def saveSymbol (h : HeadIndex) : M Unit := do
 private def saveSymbolsAt (e : Expr) : M Unit := do
   e.forEach' fun e => do
     if e.isApp || e.isConst then
-      /- **Note**: We ignore function symbols that have special handling in the internalizer. -/
       if let .const declName _ := e.getAppFn then
-        if declName == ``OfNat.ofNat || declName == ``Grind.nestedProof
-           || declName == ``Grind.eqBwdPattern
-           || declName == ``Grind.nestedDecidable || declName == ``ite then
+        if isOpaqueForIndexing declName then
           return false
     match e with
     | .const .. =>
@@ -502,6 +512,30 @@ inductive PatternArgKind where
     even if it does not even mention lists.
     -/
     typeFormer
+  | /--
+    `outParam` arguments are uniquely determined by type class resolution and should not
+    be part of the e-matching pattern. Including them is redundant (the instance, which is
+    already wildcarded, determines the `outParam` value) and harmful when the normalizer
+    changes their syntactic form.
+
+    **Example.** Consider
+    ```
+    class LeftIdentity (op : α → β → β) (o : outParam α) : Prop
+    @[grind =] theorem left_id (op : α → β → β) (o : α) [LeftIdentity op o] (b : β) :
+        op o b = b
+    ```
+    The value of `o` is uniquely determined by `op` via instance resolution. Including it
+    as a relevant pattern position is redundant, and fixes one syntactic spelling of the
+    identity element in the pattern: when the normalizer rewrites that spelling in goal
+    terms, the pattern silently stops matching. See issue #12245 for a concrete instance
+    of this failure; the regression test is `tests/lean/run/grind_fin_bug.lean`.
+
+    Since `outParam` arguments are determined by type class resolution (just like instance
+    arguments, which are already wildcarded), they can be safely ignored in patterns. This is
+    justified by the same reasoning: after e-matching finds candidate substitutions, the
+    instantiation step checks all arguments via `isDefEq`, preserving soundness.
+    -/
+    outParam
     deriving Repr
 
 def PatternArgKind.isSupport : PatternArgKind → Bool
@@ -545,6 +579,7 @@ def getPatternArgKinds (f : Expr) (numArgs : Nat) : MetaM (Array PatternArgKind)
         let xDecl ← x.fvarId!.getDecl
         if xDecl.binderInfo matches .instImplicit then
           return .instImplicit
+        let type := xDecl.type
         /-
         **Note**: Even if the binder is not marked as instance implicit, we may still
         synthesize it using type class resolution. The motivation is declarations such as
@@ -554,8 +589,10 @@ def getPatternArgKinds (f : Expr) (numArgs : Nat) : MetaM (Array PatternArgKind)
         ```
         Recall that a similar approach is used in `simp`.
         -/
-        else if (← isClass? xDecl.type).isSome then
+        if (← isClass? type).isSome then
           return .instImplicit
+        else if type.isOutParam then
+          return .outParam
         else
           return .relevant
 
@@ -653,6 +690,7 @@ where
           ```
           -/
           saveSymbolsAt arg
+        -- Ground patterns are canonicalized at internalization time (see `internalizePattern`).
         return mkGroundPattern arg
     else match arg with
       | .bvar idx =>
@@ -1170,7 +1208,10 @@ private partial def collectGroundPattern? (proof : Expr) (xs : Array Expr) (sear
   let go? : CollectorM (Option Expr) := do
     for place in searchPlaces do
       let place ← preprocessPattern place
-      if let some r ← visit? place then
+      -- `xs` may occur in `place` inside proofs (e.g., a hint `h _ _ ⋯` whose hole is a proof
+      -- parameter). They must be abstracted like in `collectPatterns?`, otherwise the
+      -- normalizer wraps terms containing these free variables as ground patterns.
+      if let some r ← visit? (place.abstract xs) then
         return r
     return none
   let (some p, s) ← go? { proof, xs } |>.run' {} { symPrios, minPrio } |>.run {}
@@ -1407,8 +1448,8 @@ def Extension.addEMatchAttr (ext : Extension) (declName : Name) (attrKind : Attr
     ext.addGrindEqAttr declName attrKind thmKind (useLhs := true) (showInfo := showInfo)
     ext.addGrindEqAttr declName attrKind thmKind (useLhs := false) (showInfo := showInfo)
   | _ =>
-    let info ← getConstInfo declName
-    if !wasOriginallyTheorem (← getEnv) declName && !info.isCtor && !info.isAxiom then
+    let info ← getAsyncConstInfo declName
+    if !(info.kind matches .thm | .ctor | .axiom) then
       ensureNoMinIndexable minIndexable
       ext.addGrindEqAttr declName attrKind thmKind (showInfo := showInfo)
     else
@@ -1538,7 +1579,7 @@ def mkEMatchTheoremAndSuggest (ref : Syntax) (declName : Name) (prios : SymbolPr
         Tactic.TryThis.addSuggestions ref s.suggestions
     return s.thms[0]
   else
-    throwError "invalid `grind` theorem, failed to find an usable pattern using different modifiers"
+    throwError "invalid `grind` theorem, failed to find a usable pattern using different modifiers"
 
 /--
 Tries different modifiers, logs info messages with modifiers that worked, but stores just the first one that worked.

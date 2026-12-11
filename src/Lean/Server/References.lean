@@ -18,7 +18,7 @@ public section
 set_option linter.missingDocs true
 
 namespace Lean.Server
-open Lsp Lean.Elab Std
+open Lsp Lean.Elab
 
 /-- Converts an `Import` to its LSP-internal representation. -/
 def ImportInfo.ofImport (i : Import) : ImportInfo where
@@ -117,8 +117,9 @@ namespace ModuleRefs
 
 /-- Adds `ref` to the `RefInfo` corresponding to `ref.ident` in `self`. See `RefInfo.addRef`. -/
 def addRef (self : ModuleRefs) (ref : Reference) : ModuleRefs :=
-  let refInfo := self.getD ref.ident RefInfo.empty
-  self.insert ref.ident (refInfo.addRef ref)
+  self.alter ref.ident fun
+    | some refInfo => some <| refInfo.addRef ref
+    | none => some <| RefInfo.empty.addRef ref
 
 /-- Converts `refs` to a JSON-serializable `Lsp.ModuleRefs` and collects all decls. -/
 def toLspModuleRefs (refs : ModuleRefs) : BaseIO (Lsp.ModuleRefs × Decls) := StateT.run (s := ∅) do
@@ -197,14 +198,14 @@ def findRange? (self : ModuleRefs) (pos : Lsp.Position) (includeStop := false) :
 end Lean.Lsp.ModuleRefs
 
 namespace Lean.Server
-open IO
+open _root_.IO
 open Lsp
 open Elab
 
 /-- Content of individual `.ilean` files -/
 structure Ilean where
   /-- Version number of the ilean format. -/
-  version       : Nat := 5
+  version       : Nat := 6
   /-- Name of the module that this ilean data has been collected for. -/
   module        : Name
   /-- Direct imports of the module. -/
@@ -216,6 +217,35 @@ structure Ilean where
   deriving FromJson, ToJson
 
 namespace Ilean
+
+/--
+The extension for a memory-mappable ilean file
+-/
+def compactedExt := "ilean.mmap"
+
+/--
+Given a path `<path>.ilean`, attempt to read `<path>.ilean.mmap` as a `CompactedRegion` file that contains an `Ilean`.
+
+Returns `.none` if `<path>.ilean.mmap` does not exist or is strictly older than the `<path>.ilean`.
+Returns `.some ilean` if `<path>.ilean.mmap` exists, has a timestamp >= `<path>.ilean`, and can be loaded as a `CompactedRegion` containing an `Ilean`.
+Raises an `IO.Error` if the `.ilean.mmap` cannot be loaded.
+-/
+def loadCompacted? (ileanPath : System.FilePath) : IO (Option Ilean) := do
+  if ileanPath.extension ≠ .some "ilean" then throw (.userError s!"Ilean.loadCompacted?: '{ileanPath}' not an .ilean")
+
+  let compactedIleanPath := ileanPath.withExtension Ilean.compactedExt
+  let .ok compactedModified := (← compactedIleanPath.metadata.toBaseIO) |>.map FS.Metadata.modified
+    | return .none -- assume file does not exist
+
+  -- The strict inequality is important on systems like Nix that reset all timestamps to the epoch: we don't want that to prevent loading the compacted version
+  if compactedModified < (← ileanPath.metadata).modified then
+    return .none
+
+  -- nb: ignoring the region means we can't unmap this ilean later
+  let (compactedIlean, _region) ← unsafe CompactedRegion.read (α := Ilean) compactedIleanPath #[]
+  return .some compactedIlean
+
+open Lean.IO
 
 /-- Reads and parses the .ilean file at `path`. -/
 def load (path : System.FilePath) : IO Ilean := do
@@ -374,9 +404,9 @@ def dedupReferences (refs : Array Reference) (allowSimultaneousBinderUse := fals
   for ref in refs do
     let isBinder := if allowSimultaneousBinderUse then some ref.isBinder else none
     let key := (ref.ident, isBinder, ref.range)
-    refsByIdAndRange := match refsByIdAndRange[key]? with
-      | some ref' => refsByIdAndRange.insert key { ref' with aliases := ref'.aliases ++ ref.aliases }
-      | none => refsByIdAndRange.insert key ref
+    refsByIdAndRange := refsByIdAndRange.alter key fun
+      | some ref' => some { ref' with aliases := ref'.aliases ++ ref.aliases }
+      | none => some ref
 
   let dedupedRefs := refsByIdAndRange.fold (init := #[]) fun refs _ ref => refs.push ref
   return dedupedRefs.qsort (·.range < ·.range)
@@ -574,42 +604,18 @@ def removeIlean (self : References) (path : System.FilePath) : References :=
 Replaces the direct imports of a worker for the module `name` in `self` with
 a new set of direct imports.
 -/
-def updateWorkerImports
-    (self          : References)
-    (name          : Name)
-    (moduleUri     : DocumentUri)
-    (version       : Nat)
-    (directImports : Array ImportInfo)
-    : IO References := do
-  let directImports ← DirectImports.convertImportInfos directImports
-  let some workerRefs := self.workers[name]?
-    | return { self with workers := self.workers.insert name { moduleUri, version, directImports, isSetupFailure? := none, refs := ∅, decls := ∅} }
-  match compare version workerRefs.version with
-  | .lt => return self
-  | .gt => return { self with workers := self.workers.insert name { moduleUri, version, directImports, isSetupFailure? := none, refs := ∅, decls := ∅} }
-  | .eq =>
-    let isSetupFailure? := workerRefs.isSetupFailure?
-    let refs := workerRefs.refs
-    let decls := workerRefs.decls
-    return { self with
-      workers := self.workers.insert name { moduleUri, version, directImports, isSetupFailure?, refs, decls }
-    }
-
-/--
-Replaces the direct imports of a worker for the module `name` in `self` with
-a new set of direct imports.
--/
 def updateWorkerSetupInfo
     (self           : References)
     (name           : Name)
     (moduleUri      : DocumentUri)
     (version        : Nat)
+    (directImports  : Array ImportInfo)
     (isSetupFailure : Bool)
     : IO References := do
+  let directImports ← DirectImports.convertImportInfos directImports
   let isSetupFailure? := some isSetupFailure
   let some workerRefs := self.workers[name]?
-    | return { self with workers := self.workers.insert name { moduleUri, version, directImports := ∅, isSetupFailure?, refs := ∅, decls := ∅} }
-  let directImports := workerRefs.directImports
+    | return { self with workers := self.workers.insert name { moduleUri, version, directImports, isSetupFailure?, refs := ∅, decls := ∅} }
   match compare version workerRefs.version with
   | .lt => return self
   | .gt => return { self with workers := self.workers.insert name { moduleUri, version, directImports, isSetupFailure?, refs := ∅, decls := ∅} }
@@ -701,7 +707,8 @@ def allDirectImports (self : References) : AllDirectImportsMap := Id.run do
   for (name, ilean) in self.ileans do
     allDirectImports := allDirectImports.insert name (ilean.moduleUri, ilean.directImports)
   for (name, worker) in self.workers do
-    allDirectImports := allDirectImports.insert name (worker.moduleUri, worker.directImports)
+    if worker.hasRefs then
+      allDirectImports := allDirectImports.insert name (worker.moduleUri, worker.directImports)
   return allDirectImports
 
 /--
@@ -722,7 +729,8 @@ The current imports in a file worker take precedence over those in .ilean files.
 -/
 def getDirectImports? (self : References) (mod : Name) : Option DirectImports := do
   if let some worker := self.workers[mod]? then
-    return worker.directImports
+    if worker.hasRefs then
+      return worker.directImports
   if let some ilean := self.ileans[mod]? then
     return ilean.directImports
   none

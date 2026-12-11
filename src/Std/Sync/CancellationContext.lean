@@ -6,12 +6,8 @@ Authors: Sofia Rodrigues
 module
 
 prelude
-public import Std.Data
-public import Init.System.Promise
-public import Init.Data.Queue
-public import Std.Sync.Mutex
 public import Std.Sync.CancellationToken
-public import Std.Internal.Async.Select
+public import Init.Data.Ord.UInt
 
 public section
 
@@ -21,13 +17,15 @@ automatically cancels all child contexts.
 -/
 
 namespace Std
-open Std.Internal.IO.Async
+open Std.Async
 
-structure CancellationContext.State where
+private structure CancellationContext.State where
   /--
-  Map of token IDs to optional tokens and their children.
+  Map of token IDs to optional tokens and their children. The children are a set, since the state
+  is shared and so updated by copying: an array of a server context's children would be copied
+  whole for every connection that starts or ends.
   -/
-  tokens : TreeMap UInt64 (CancellationToken × Array UInt64) := .empty
+  tokens : TreeMap UInt64 (CancellationToken × TreeSet UInt64) := .empty
 
   /--
   Next available ID
@@ -39,9 +37,11 @@ A cancellation context that allows multiple consumers to wait until cancellation
 a tree structure where cancelling a parent cancels all children.
 -/
 structure CancellationContext where
-  state : Std.Mutex CancellationContext.State
+  private state : Std.Mutex CancellationContext.State
   token : CancellationToken
   id : UInt64
+  /-- The ID of the context this one was forked from. -/
+  private parent? : Option UInt64 := none
 
 namespace CancellationContext
 
@@ -51,7 +51,7 @@ Creates a new root cancellation context.
 def new : BaseIO CancellationContext := do
   let token ← Std.CancellationToken.new
   return {
-    state := ← Std.Mutex.new { tokens := .empty |>.insert 0 (token, #[]) },
+    state := ← Std.Mutex.new { tokens := .empty |>.insert 0 (token, ∅) },
     token,
     id := 0
   }
@@ -72,11 +72,11 @@ def fork (root : CancellationContext) : BaseIO CancellationContext := do
 
     set { st with
       id := newId + 1,
-      tokens := st.tokens.insert newId (token, #[])
-        |>.modify root.id (.map (·) (.push · newId))
+      tokens := st.tokens.insert newId (token, ∅)
+        |>.modify root.id (.map (·) (·.insert newId))
     }
 
-    return { state := root.state, token, id := newId }
+    return { state := root.state, token, id := newId, parent? := some root.id }
 
 /--
 Recursively cancels a context and all its children with the given reason.
@@ -102,8 +102,11 @@ def cancel (x : CancellationContext) (reason : CancellationReason) : BaseIO Unit
     return
 
   x.state.atomically do
-    let st ← get
-    let st ← cancelChildren st x.id reason
+    let st ← cancelChildren (← get) x.id reason
+    -- A cancelled context no longer counts as its parent's child.
+    let st := match x.parent? with
+      | some parent => { st with tokens := st.tokens.modify parent (.map (·) (·.erase x.id)) }
+      | none => st
     set st
 
 /--

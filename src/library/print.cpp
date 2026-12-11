@@ -11,7 +11,6 @@ Author: Leonardo de Moura
 #include "kernel/find_fn.h"
 #include "kernel/instantiate.h"
 #include "library/formatter.h"
-#include "library/annotation.h"
 #include "library/util.h"
 #include "library/print.h"
 
@@ -226,6 +225,7 @@ struct print_expr_fn {
                 case data_value_kind::Name: out() << v.get_name(); break;
                 case data_value_kind::Nat: out() << v.get_nat(); break;
                 case data_value_kind::String: out() << escaped(v.get_string().data()); break;
+                case data_value_kind::Int: case data_value_kind::Syntax: break;
             }
             out() << " ";
             k = tail(k);
@@ -247,7 +247,7 @@ struct print_expr_fn {
             break;
         case expr_kind::Proj:
             print_child(proj_expr(a));
-            out() << "." << proj_idx(a).to_mpz() + 1;
+            out() << "." << proj_idx(a) + nat(1u);
             break;
         case expr_kind::BVar:
             out() << "#" << bvar_idx(a);
@@ -278,7 +278,7 @@ struct print_expr_fn {
             break;
         case expr_kind::Lit:
             switch (lit_value(a).kind()) {
-            case literal_kind::Nat: out() << lit_value(a).get_nat().to_mpz(); break;
+            case literal_kind::Nat: out() << lit_value(a).get_nat(); break;
             case literal_kind::String: {
                 std::string val(lit_value(a).get_string().to_std_string());
                 out() << "\"" << escaped(val.c_str()) << "\""; break; // HACK Lean string as C string

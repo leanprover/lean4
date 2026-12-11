@@ -264,11 +264,11 @@ public instance [Monad n] [MonadLiftT m n] : MonadLog (MonadLogT m n) where
   ReaderT.adapt f self
 
 @[inline] public def ignoreLog [Pure m] (self : MonadLogT m n α) : n α :=
-  self MonadLog.nop
+  self.run MonadLog.nop
 
 end MonadLogT
 
-/- A Lake log. An `Array` of log entries. -/
+/-- A Lake log. An `Array` of log entries. -/
 public structure Log where
   entries : Array LogEntry
   deriving Inhabited
@@ -486,7 +486,7 @@ public instance [Monad m] : MonadLog (LogT m) := .ofMonadState
 
 namespace LogT
 
-public abbrev run [Functor m] (self : LogT m α) (log : Log := {})  : m (α × Log) :=
+public abbrev run (self : LogT m α) (log : Log := {})  : m (α × Log) :=
   StateT.run self log
 
 public abbrev run' [Functor m] (self : LogT m α) (log : Log := {}) :  m α :=
@@ -502,7 +502,7 @@ Thus, this is best used when the lift cannot fail.
   [Monad n] [MonadStateOf Log n] [MonadLiftT m n] [MonadFinally n]
   (self : LogT m α)
 : n α := do
-  let (a, log) ← self (← takeLog)
+  let (a, log) ← self.run (← takeLog)
   set log
   return a
 
@@ -513,7 +513,7 @@ using the new monad's `logger`.
 @[inline] public def replayLog
   [Monad n] [logger : MonadLog n] [MonadLiftT m n] (self : LogT m α)
 : n α := do
-  let (a, log) ← self {}
+  let (a, log) ← self.run {}
   log.replay (logger := logger)
   return a
 
@@ -678,5 +678,17 @@ public def captureLog (self : LoggerIO α) : BaseIO (Option α × Log) := do
   (self : LoggerIO α) (logger : LogEntry → BaseIO PUnit := fun _ => pure ())
 : BaseIO (Option α) := do
   (·.toOption) <$> (self.run ⟨logger⟩).toBaseIO
+
+/-- Runs a `LoggerIO` action in `LogIO`, appending entries to its log. -/
+@[inline] public def toLogIO
+  (self : LoggerIO α)
+: LogIO α := fun log => do
+  let startPos := log.endPos
+  let ref ← IO.mkRef log
+  let e ← self.run ⟨fun e => ref.modify (·.push e)⟩ |>.toBaseIO
+  let log ← ref.get
+  match e with
+  | .ok a => return .ok a log
+  | .error .. => return .error startPos log
 
 end LoggerIO

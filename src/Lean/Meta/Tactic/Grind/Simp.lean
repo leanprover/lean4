@@ -11,11 +11,65 @@ public import Lean.Meta.Tactic.Grind.Types
 import Lean.Meta.Tactic.Grind.Util
 import Lean.Meta.Tactic.Grind.MatchDiscrOnly
 import Lean.Meta.Tactic.Grind.MarkNestedSubsingletons
+import Lean.Meta.Sym.Util
+import Lean.Meta.Sym.Simp.Main
+import Lean.Meta.Sym.DSimp.Main
 public section
 namespace Lean.Meta.Grind
 
-/-- Simplifies the given expression using the `grind` simprocs and normalization theorems. -/
-def simpCore (e : Expr) : GrindM Simp.Result := do profileitM Exception "grind simp" (← getOptions) do
+/-- Returns `true` if the legacy `simp`-based normalizer is selected (`backward.grind.normalizer`). -/
+def isLegacyNormalizer : CoreM Bool :=
+  return backward.grind.normalizer.get (← getOptions)
+
+/--
+The `Sym.simp`-based normalization step: `Sym.simp` with `methods`, then `Sym.dsimp` of the result
+with `dmethods`. The two passes are independent, and their states are threaded through.
+
+`Sym.simp` does not visit the fixed arguments of an application, e.g. the implicit objects of a
+morphism composition, while the legacy normalizer `dsimp`s them (`Simp.Config.dsimp`). A beta-redex
+or a projection of a structure instance left in such an argument makes the term miss the E-matching
+patterns of its theorems, so the `dsimp` pass reduces them. Its result is definitionally equal to
+the `simp` result, so the proof is the one of the `simp` pass.
+
+`Sym` requires kernel projections to be folded into projection applications. The legacy normalizer
+accepts them, so `preprocessImpl` folds them only afterwards; they are folded here first.
+-/
+def symNorm (e : Expr) (methods : Sym.Simp.Methods) (dmethods : Sym.DSimp.Methods)
+    (s : Sym.Simp.State) (ds : Sym.DSimp.State) : Sym.SymM (Simp.Result × Sym.Simp.State × Sym.DSimp.State) := do
+  let e ← Sym.preprocessExpr (← foldProjs e)
+  let (r, s) ← Sym.Simp.SimpM.run (Sym.Simp.simp e) methods (s := s)
+  let (e, proof?) := match r with
+    | .rfl .. => (e, none)
+    | .step e h .. => (e, some h)
+  let (r, ds) ← Sym.DSimp.DSimpM.run (Sym.DSimp.dsimp e) dmethods (s := ds)
+  let e := match r with
+    | .rfl .. => e
+    | .step e .. => e
+  return ({ expr := e, proof? }, s, ds)
+
+/--
+Simplifies `e` with the `Sym.simp`-based normalizer: `Sym.simp` followed by `Sym.dsimp` (see
+`symNorm`), with the methods of `Context` and the states of `State`.
+-/
+private def symSimpCore (e : Expr) : GrindM Simp.Result := do profileitM Exception "grind simp" (← getOptions) do
+  let ctx ← readThe Context
+  let (s, ds) ← modifyGet fun s => ((s.symSimp, s.symDSimp), { s with symSimp := {}, symDSimp := {} })
+  let (r, s, ds) ← symNorm e ctx.symSimpMethods ctx.symDSimpMethods s ds
+  modify fun s' => { s' with symSimp := s, symDSimp := ds }
+  return r
+
+/-- Simplifies `e` with the `Sym.dsimp`-based normalizer, see `Context.symDSimpMethods`. -/
+private def symDSimpCore (e : Expr) : GrindM Expr := do profileitM Exception "grind dsimp" (← getOptions) do
+  let e ← Sym.preprocessExpr (← foldProjs e)
+  let s ← modifyGet fun s => (s.symDSimp, { s with symDSimp := {} })
+  let (r, s) ← Sym.DSimp.DSimpM.run (Sym.DSimp.dsimp e) (← readThe Context).symDSimpMethods (s := s)
+  modify fun s' => { s' with symDSimp := s }
+  match r with
+  | .rfl .. => return e
+  | .step e' .. => return e'
+
+/-- Simplifies the given expression using the legacy `simp`-based normalizer. -/
+private def legacySimpCore (e : Expr) : GrindM Simp.Result := do profileitM Exception "grind simp" (← getOptions) do
   let simp ← modifyGet fun s => (s.simp, { s with simp := {} })
   let ctx := (← readThe Context).simp
   /-
@@ -33,14 +87,23 @@ def simpCore (e : Expr) : GrindM Simp.Result := do profileitM Exception "grind s
   modify fun s => { s with simp }
   return r
 
-/-- Similar to `simpCore`, but uses `dsimp`. -/
-def dsimpCore (e : Expr) : GrindM Expr := do profileitM Exception "grind dsimp" (← getOptions) do
+/-- Similar to `legacySimpCore`, but uses `dsimp`. -/
+private def legacyDSimpCore (e : Expr) : GrindM Expr := do profileitM Exception "grind dsimp" (← getOptions) do
   let simp ← modifyGet fun s => (s.simp, { s with simp := {} })
   let ctx := (← readThe Context).simp
   let (r, simp) ← Simp.dsimpMainCore e ctx simp (methods := (← readThe Context).simpMethods)
   modify fun s => { s with simp }
   return r
 
+/-- Simplifies the given expression using the `grind` simprocs and normalization theorems. -/
+def simpCore (e : Expr) : GrindM Simp.Result := do
+  if (← isLegacyNormalizer) then legacySimpCore e else symSimpCore e
+
+/-- Similar to `simpCore`, but uses `dsimp`. -/
+def dsimpCore (e : Expr) : GrindM Expr := do
+  if (← isLegacyNormalizer) then legacyDSimpCore e else symDSimpCore e
+
+set_option compiler.ignoreBorrowAnnotation true in
 /--
 Preprocesses `e` using `grind` normalization theorems and simprocs,
 and then applies several other preprocessing steps.
@@ -57,12 +120,12 @@ def preprocessImpl (e : Expr) : GoalM Simp.Result := do
   let e' ← instantiateMVars r.expr
   -- Remark: `simpCore` unfolds reducible constants, but it does not consistently visit all possible subterms.
   -- So, we must use the following `unfoldReducible` step. It is non-op in most cases
-  let e' ← unfoldReducible e'
+  let e' ← Sym.unfoldReducible e'
   let e' ← abstractNestedProofs e'
   let e' ← markNestedSubsingletons e'
   let e' ← eraseIrrelevantMData e'
   let e' ← foldProjs e'
-  let e' ← normalizeLevels e'
+  let e' ← Sym.normalizeLevels e'
   let r' ← eraseSimpMatchDiscrsOnly e'
   let r ← r.mkEqTrans r'
   let e' := r'.expr
@@ -78,11 +141,11 @@ def pushNewFact' (prop : Expr) (proof : Expr) (generation : Nat := 0) : GoalM Un
   let r ← preprocess prop
   let prop' := r.expr
   let proof := if let some h := r.proof? then
-    mkApp4 (mkConst ``Eq.mp [levelZero]) prop prop' h proof
+    mkApp4 (mkConst ``Eq.mp [Level.zero]) prop prop' h proof
   else
     proof
   trace[grind.debug.pushNewFact] "{prop} ==> {prop'}"
-  modify fun s => { s with newFacts := s.newFacts.push <| .fact prop' proof generation }
+  pushNewFactCore prop' proof generation
 
 
 /-- Infers the type of the proof, preprocess it, and adds it to todo list. -/
@@ -97,6 +160,6 @@ but ensures assumptions made by `grind` are satisfied.
 -/
 def preprocessLight (e : Expr) : GoalM Expr := do
   let e ← instantiateMVars e
-  shareCommon (← canon (← normalizeLevels (← foldProjs (← eraseIrrelevantMData (← markNestedSubsingletons (← unfoldReducible e))))))
+  shareCommon (← canon (← Sym.normalizeLevels (← foldProjs (← eraseIrrelevantMData (← markNestedSubsingletons (← Sym.unfoldReducible e))))))
 
 end Lean.Meta.Grind

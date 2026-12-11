@@ -8,6 +8,9 @@ module
 prelude
 public import Std.Data.Iterators.Producers.Repeat
 public import Init.Data.Iterators.Lemmas.Combinators.Take
+import Init.Data.Iterators.Lemmas.Consumers.Access
+import Init.Data.Iterators.Lemmas.Consumers.Collect
+import Init.Data.Option.Lemmas
 
 @[expose] public section
 
@@ -22,15 +25,15 @@ theorem Iter.step_repeat :
 
 theorem Iter.atIdxSlow?_zero_repeat :
     (Iter.repeat f init).atIdxSlow? 0 = some init := by
-  rw [atIdxSlow?, step_repeat]
+  rw [atIdxSlow?_eq_match, step_repeat]
 
 theorem Iter.atIdxSlow?_succ_repeat {k : Nat} :
     (Iter.repeat f init).atIdxSlow? (k + 1) = (Iter.repeat f (f init)).atIdxSlow? k := by
-  rw [atIdxSlow?, step_repeat]
+  rw [atIdxSlow?_eq_match, step_repeat]
 
 theorem Iter.atIdxSlow?_succ_repeat_eq_map {k : Nat} :
     (Iter.repeat f init).atIdxSlow? (k + 1) = f <$> ((Iter.repeat f init).atIdxSlow? k) := by
-  rw [atIdxSlow?, step_repeat]
+  rw [atIdxSlow?_eq_match, step_repeat]
   simp only
   induction k generalizing init
   · simp [atIdxSlow?_zero_repeat, Functor.map]
@@ -38,11 +41,11 @@ theorem Iter.atIdxSlow?_succ_repeat_eq_map {k : Nat} :
 
 @[simp]
 theorem Iter.atIdxSlow?_repeat {n : Nat} :
-    (Iter.repeat f init).atIdxSlow? n = some (Nat.repeat f n init) := by
+    (Iter.repeat f init).atIdxSlow? n = some (Nat.iterate f n init) := by
   induction n generalizing init
   · apply atIdxSlow?_zero_repeat
   · rename_i _ ih
-    simp [atIdxSlow?_succ_repeat_eq_map, ih, Nat.repeat]
+    simp [atIdxSlow?_succ_repeat_eq_map, ih, Nat.iterate]
 
 theorem Iter.isSome_atIdxSlow?_repeat {k : Nat} :
     ((Iter.repeat f init).atIdxSlow? k).isSome := by

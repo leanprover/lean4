@@ -6,9 +6,9 @@ Author: Leonardo de Moura, Mario Carneiro
 module
 
 prelude
-public import Init.Data.ByteArray.Basic
 public import Init.Data.String.PosRaw
 import Init.Data.ByteArray.Lemmas
+import Init.Omega
 
 /-!
 # Preliminary developments for strings
@@ -23,15 +23,15 @@ Note that this file, despite being called `Defs`, contains quite a few lemmas.
 public section
 
 @[simp]
-theorem List.utf8Encode_nil : List.utf8Encode [] = ByteArray.empty := by simp [utf8Encode]
+theorem List.utf8Encode_nil : List.utf8Encode [] = ByteArray.empty := by simp [utf8Encode_eq_toByteArray]
 
 theorem List.utf8Encode_singleton {c : Char} : [c].utf8Encode = (String.utf8EncodeChar c).toByteArray := by
-  simp [utf8Encode]
+  simp [utf8Encode_eq_toByteArray]
 
 @[simp]
 theorem List.utf8Encode_append {l l' : List Char} :
     (l ++ l').utf8Encode = l.utf8Encode ++ l'.utf8Encode := by
-  simp [utf8Encode]
+  simp [utf8Encode_eq_toByteArray]
 
 theorem List.utf8Encode_cons {c : Char} {l : List Char} : (c :: l).utf8Encode = [c].utf8Encode ++ l.utf8Encode := by
   rw [← singleton_append, List.utf8Encode_append]
@@ -42,7 +42,7 @@ theorem String.utf8EncodeChar_ne_nil {c : Char} : String.utf8EncodeChar c ≠ []
 
 @[simp]
 theorem List.utf8Encode_eq_empty {l : List Char} : l.utf8Encode = ByteArray.empty ↔ l = [] := by
-  simp [utf8Encode, ← List.eq_nil_iff_forall_not_mem]
+  simp [utf8Encode_eq_toByteArray, ← List.eq_nil_iff_forall_not_mem]
 
 theorem ByteArray.isValidUTF8_utf8Encode {l : List Char} : IsValidUTF8 l.utf8Encode :=
   .intro l rfl
@@ -66,14 +66,17 @@ Decodes an array of bytes that encode a string as [UTF-8](https://en.wikipedia.o
 the corresponding string.
 -/
 @[inline, expose]
-def String.fromUTF8 (a : @& ByteArray) (h : a.IsValidUTF8) : String :=
+def String.fromUTF8 (a : ByteArray) (h : a.IsValidUTF8) : String :=
   .ofByteArray a h
+
+@[simp] theorem String.fromUTF8_eq_ofByteArray {a : ByteArray} {h : a.IsValidUTF8} :
+    String.fromUTF8 a h = String.ofByteArray a h := rfl
 
 /--
 Encodes a string in UTF-8 as an array of bytes.
 -/
-@[extern "lean_string_to_utf8"]
-def String.toUTF8 (a : @& String) : ByteArray :=
+@[inline, expose]
+def String.toUTF8 (a : String) : ByteArray :=
   a.toByteArray
 
 @[simp] theorem String.toUTF8_eq_toByteArray {s : String} : s.toUTF8 = s.toByteArray := (rfl)
@@ -90,7 +93,7 @@ Examples:
  * `"abc" ++ "def" = "abcdef"`
  * `"" ++ "" = ""`
 -/
-@[extern "lean_string_append", expose]
+@[extern "lean_string_append", expose, implicit_reducible]
 def String.append (s : String) (t : @& String) : String where
   toByteArray := s.toByteArray ++ t.toByteArray
   isValidUTF8 := s.isValidUTF8.append t.isValidUTF8
@@ -107,6 +110,30 @@ theorem String.toByteArray_inj {s t : String} : s.toByteArray = t.toByteArray �
   rcases t with ⟨t⟩
   subst h
   rfl
+
+/--
+Marks a string as linear, which is a no-op logically.
+
+At runtime the string is first made unique, copying it if the reference is not already unique, and
+then marked. If the environment variable `LEAN_ABORT_ON_NONLINEAR` is set, every non-linear use
+from that point on causes a panic instead of a silent copy.
+
+To debug where the non-linearity is coming from you can set a breakpoint on `lean_internal_panic`.
+-/
+@[never_extract, extern "lean_string_mark_linear", expose]
+def String.markLinear (s : String) : String := s
+
+@[simp, grind =] theorem String.markLinear_eq {s : String} : s.markLinear = s := rfl
+
+/--
+Returns `t`, propagating the linearity marker of `s` onto it. This is a no-op logically.
+
+See also `String.markLinear`.
+-/
+@[never_extract, extern "lean_string_propagate_mark", expose]
+def String.propagateMark (s : @& String) (t : String) : String := t
+
+@[simp, grind =] theorem String.propagateMark_eq {s t : String} : s.propagateMark t = t := rfl
 
 @[simp] theorem String.toByteArray_ofList {l : List Char} : (String.ofList l).toByteArray = l.utf8Encode := by
   simp [String.ofList]
@@ -142,7 +169,7 @@ theorem String.toByteArray_push {s : String} {c : Char} : (s.push c).toByteArray
 
 namespace String
 
-/-- The start position of the string, as a `String.Pos.Raw.` -/
+/-- The start position of the string, as a `String.Pos.Raw`. -/
 def rawStartPos (_s : String) : String.Pos.Raw :=
   0
 
@@ -179,8 +206,16 @@ theorem append_left_inj {s₁ s₂ : String} (t : String) :
     s₁ ++ t = s₂ ++ t ↔ s₁ = s₂ := by
   simp [← toByteArray_inj]
 
+@[simp]
+theorem append_right_inj (s : String) {t₁ t₂ : String} :
+    s ++ t₁ = s ++ t₂ ↔ t₁ = t₂ := by
+  simp [← toByteArray_inj]
+
 theorem append_assoc {s₁ s₂ s₃ : String} : s₁ ++ s₂ ++ s₃ = s₁ ++ (s₂ ++ s₃) := by
   simp [← toByteArray_inj, ByteArray.append_assoc]
+
+instance : Std.Associative (α := String) (· ++ ·) where
+  assoc _ _ _ := append_assoc
 
 @[simp]
 theorem utf8ByteSize_eq_zero_iff {s : String} : s.utf8ByteSize = 0 ↔ s = "" := by
@@ -206,8 +241,12 @@ Examples:
  * `"".pushn ' ' 4 = "    "`
 -/
 @[inline] def pushn (s : String) (c : Char) (n : Nat) : String :=
-  n.repeat (fun s => s.push c) s
+  n.iterate (fun s => s.push c) s
 
+theorem pushn_eq_iterate_push {s : String} {c : Char} {n : Nat} :
+    s.pushn c n = n.iterate (fun s => s.push c) s := (rfl)
+
+@[deprecated pushn_eq_iterate_push (since := "2026-11-23")]
 theorem pushn_eq_repeat_push {s : String} {c : Char} {n : Nat} :
     s.pushn c n = n.repeat (fun s => s.push c) s := (rfl)
 
@@ -225,7 +264,7 @@ Examples:
  * `"empty".isEmpty = false`
  * `" ".isEmpty = false`
 -/
-@[inline] def isEmpty (s : String) : Bool :=
+@[inline, expose] def isEmpty (s : String) : Bool :=
   s.utf8ByteSize == 0
 
 @[export lean_string_isempty]
@@ -270,29 +309,29 @@ Predicate for validity of positions inside a `String`.
 There are multiple equivalent definitions for validity.
 
 We say that a position is valid if the string obtained by taking all of the bytes up to, but
-excluding, the given position, is valid UTF-8; see `Pos.isValid_iff_isValidUTF8_extract_zero`.
+excluding, the given position, is valid UTF-8; see `Pos.Raw.isValid_iff_isValidUTF8_extract_zero`.
 
 Similarly, a position is valid if the string obtained by taking all of the bytes starting at the
-given position is valid UTF-8; see `Pos.isValid_iff_isValidUTF8_extract_utf8ByteSize`.
+given position is valid UTF-8; see `Pos.Raw.isValid_iff_isValidUTF8_extract_utf8ByteSize`.
 
 An equivalent condition is that the position is the length of the UTF-8 encoding of
-some prefix of the characters of the string; see `Pos.isValid_iff_exists_append` and
-`Pos.isValid_iff_exists_take_data`.
+some prefix of the characters of the string; see `Pos.Raw.isValid_iff_exists_append` and
+`Pos.Raw.isValid_iff_exists_take_toList`.
 
 Another equivalent condition that can be checked efficiently is that the position is either the
 end position or strictly smaller than the end position and the byte at the position satisfies
-`UInt8.IsUTF8FirstByte`; see `Pos.isValid_iff_isUTF8FirstByte`.
+`UInt8.IsUTF8FirstByte`; see `Pos.Raw.isValid_iff_isUTF8FirstByte`.
 
 Examples:
- * `String.Pos.IsValid "abc" ⟨0⟩`
- * `String.Pos.IsValid "abc" ⟨1⟩`
- * `String.Pos.IsValid "abc" ⟨3⟩`
- * `¬ String.Pos.IsValid "abc" ⟨4⟩`
- * `String.Pos.IsValid "𝒫(A)" ⟨0⟩`
- * `¬ String.Pos.IsValid "𝒫(A)" ⟨1⟩`
- * `¬ String.Pos.IsValid "𝒫(A)" ⟨2⟩`
- * `¬ String.Pos.IsValid "𝒫(A)" ⟨3⟩`
- * `String.Pos.IsValid "𝒫(A)" ⟨4⟩`
+ * `String.Pos.Raw.IsValid "abc" ⟨0⟩`
+ * `String.Pos.Raw.IsValid "abc" ⟨1⟩`
+ * `String.Pos.Raw.IsValid "abc" ⟨3⟩`
+ * `¬ String.Pos.Raw.IsValid "abc" ⟨4⟩`
+ * `String.Pos.Raw.IsValid "𝒫(A)" ⟨0⟩`
+ * `¬ String.Pos.Raw.IsValid "𝒫(A)" ⟨1⟩`
+ * `¬ String.Pos.Raw.IsValid "𝒫(A)" ⟨2⟩`
+ * `¬ String.Pos.Raw.IsValid "𝒫(A)" ⟨3⟩`
+ * `String.Pos.Raw.IsValid "𝒫(A)" ⟨4⟩`
 -/
 structure Pos.Raw.IsValid (s : String) (off : String.Pos.Raw) : Prop where private mk ::
   le_rawEndPos : off ≤ s.rawEndPos
@@ -399,7 +438,7 @@ achieved by tracking the bounds by hand, the slice API is much more convenient.
 string. For this reason, it should be preferred over `Substring.Raw`.
 -/
 structure Slice where
-  /-- The underlying strings. -/
+  /-- The underlying string. -/
   str : String
   /-- The byte position of the start of the string slice. -/
   startInclusive : str.Pos
@@ -414,7 +453,7 @@ instance : Inhabited Slice where
 /--
 Returns a slice that contains the entire string.
 -/
-@[inline, expose] -- expose for the defeq `s.toSlice.str = s`.
+@[inline, expose, implicit_reducible] -- expose for the defeq `s.toSlice.str = s`.
 def toSlice (s : String) : Slice where
   str := s
   startInclusive := s.startPos
@@ -463,7 +502,7 @@ theorem Pos.Raw.byteIdx_sub_slice {p : Pos.Raw} {s : Slice} :
     (p - s).byteIdx = p.byteIdx - s.utf8ByteSize := rfl
 
 /-- The end position of a slice, as a `Pos.Raw`. -/
-@[expose, inline]
+@[expose, inline, implicit_reducible]
 def Slice.rawEndPos (s : Slice) : Pos.Raw where
   byteIdx := s.utf8ByteSize
 
@@ -630,6 +669,32 @@ def Slice.Pos.byte {s : Slice} (pos : s.Pos) (h : pos ≠ s.endPos) : UInt8 :=
 theorem push_eq_append (c : Char) : String.push s c = s ++ singleton c := by
   simp
 
+/--
+Checks whether a slice is empty.
+
+Empty slices have {name}`utf8ByteSize` {lean}`0`.
+
+Examples:
+ * {lean}`"".toSlice.isEmpty = true`
+ * {lean}`" ".toSlice.isEmpty = false`
+-/
+@[inline]
+def Slice.isEmpty (s : Slice) : Bool := s.utf8ByteSize == 0
+
+@[simp]
+theorem Slice.Pos.le_refl {s : Slice} (p : s.Pos) : p ≤ p := by
+  simp [le_iff]
+
+theorem Slice.Pos.lt_trans {s : Slice} {p q r : s.Pos} : p < q → q < r → p < r := by
+  simpa [Pos.lt_iff, Pos.Raw.lt_iff] using Nat.lt_trans
+
+@[simp]
+theorem Pos.le_refl {s : String} (p : s.Pos) : p ≤ p := by
+  simp [Pos.le_iff]
+
+theorem Pos.lt_trans {s : String} {p q r : s.Pos} : p < q → q < r → p < r := by
+  simpa [Pos.lt_iff, Pos.Raw.lt_iff] using Nat.lt_trans
+
 @[deprecated String.toRawSubstring (since := "2025-11-18")]
 def toSubstring (s : String) : Substring.Raw :=
   s.toRawSubstring
@@ -651,7 +716,20 @@ abbrev endValidPos (s : String) : s.Pos :=
   s.endPos
 
 @[deprecated String.toByteArray (since := "2025-11-24")]
-abbrev String.bytes (s : String) : ByteArray :=
+abbrev bytes (s : String) : ByteArray :=
   s.toByteArray
+
+/--
+Returns the length of the string `s`, assuming the string is comprised only of ASCII characters.
+
+This is implemented as a synonym for `s.utf8ByteSize`, which takes constant time.
+-/
+@[inline]
+def lengthAssumingAscii (s : String) : Nat :=
+  s.utf8ByteSize
+
+@[simp]
+theorem lengthAssumingAscii_eq {s : String} : s.lengthAssumingAscii = s.utf8ByteSize :=
+  (rfl)
 
 end String

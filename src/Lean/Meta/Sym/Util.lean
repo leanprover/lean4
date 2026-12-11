@@ -6,12 +6,34 @@ Authors: Leonardo de Moura
 module
 prelude
 public import Lean.Meta.Sym.SymM
+public import Lean.Meta.Transform
+import Lean.Util.ForEachExpr
+public import Lean.Meta.Sym.AlphaShareBuilder
 namespace Lean.Meta.Sym
-open Grind
+open Lean.Meta.Sym.Internal
+
 /--
-Instantiates metavariables, unfold reducible, and applies `shareCommon`.
+Similar to `withLocalDecl`, but the free variable passed to `k` is registered in the
+`SymM` share set. Use it when the free variable is substituted into maximally shared
+terms, e.g. via `instantiateRevS`.
 -/
-def preprocessExpr (e : Expr) : SymM Expr := do
+public def withLocalDeclS [Monad n] [MonadControlT MetaM n] [MonadLiftT SymM n]
+    (name : Name) (bi : BinderInfo) (type : Expr) (k : Expr → n α) : n α :=
+  withLocalDecl name bi type fun x => do k (← (mkFVarS x.fvarId! : SymM Expr))
+
+/-- `withLetDecl` variant that registers the free variable in the share set. See `withLocalDeclS`. -/
+public def withLetDeclS [Monad n] [MonadControlT MetaM n] [MonadLiftT SymM n]
+    (name : Name) (type val : Expr) (k : Expr → n α) (nondep := false) : n α :=
+  withLetDecl name type val (nondep := nondep) fun x => do k (← (mkFVarS x.fvarId! : SymM Expr))
+
+/--
+Instantiates metavariables and applies `shareCommon`, which maintains the `SymM`
+invariants enabled in the current configuration (see `Sym.Config`).
+-/
+public def preprocessExpr (e : Expr) : SymM Expr := do
+  -- This function relies on `shareCommon` to unfold reducible constants, so the
+  -- corresponding check must not have been disabled (e.g., via `withoutShareCommonChecks`).
+  assert! (← getConfig).enforceUnfoldReducible
   shareCommon (← instantiateMVars e)
 
 /--
@@ -32,6 +54,7 @@ def preprocessLCtx (lctx : LocalContext) : SymM LocalContext := do
         let type ← preprocessExpr type
         let value ← preprocessExpr value
         pure <| LocalDecl.ldecl index fvarId userName type value nondep kind
+    index := index + 1
     decls := decls.push (some decl)
     fvarIdToDecl := fvarIdToDecl.insert decl.fvarId decl
   return { fvarIdToDecl, decls, auxDeclToFullName }
@@ -47,5 +70,53 @@ public def preprocessMVar (mvarId : MVarId) : SymM MVarId := do
   let mvarNew ← mkFreshExprMVarAt lctx mvarDecl.localInstances type .syntheticOpaque mvarDecl.userName
   mvarId.assign mvarNew
   return mvarNew.mvarId!
+
+/-- Debug helper: throws if any subexpression of `e` is not in the table of maximally shared terms. -/
+public def _root_.Lean.Expr.checkMaxShared (e : Expr) (msg := "") : SymM Unit := do
+  e.forEach fun e => do
+    if let some prev := (← get).share.set.find? { expr := e } then
+      unless isSameExpr prev.expr e do
+        throwNotMaxShared e
+    else
+      throwNotMaxShared e
+where
+  throwNotMaxShared (e : Expr) : SymM Unit := do
+    let msg := if msg == "" then msg else s!"[{msg}] "
+    throwError "{msg}term is not in the maximally shared table{indentExpr e}"
+
+/-- Debug helper: throws if any subexpression of the goal's target type is not in the table of maximally shared. -/
+public def _root_.Lean.MVarId.checkMaxShared (mvarId : MVarId) (msg := "") : SymM Unit := do
+  (← mvarId.getDecl).type.checkMaxShared msg
+
+/-- Quick filter for checking whether we can skip `normalizeLevels`. -/
+def levelsAlreadyNormalized (e : Expr) : Bool :=
+  Option.isNone <| e.find? fun
+    | .const _ us => us.any (! ·.isAlreadyNormalizedCheap)
+    | .sort u => !u.isAlreadyNormalizedCheap
+    | _ => false
+
+/--
+Normalizes universe levels in constants and sorts.
+-/
+public def normalizeLevels (e : Expr) : CoreM Expr := do
+  if levelsAlreadyNormalized e then return e
+  let pre (e : Expr) := do
+    match e with
+    | .sort u => return .done <| e.updateSort! u.normalize
+    | .const _ us => return .done <| e.updateConst! (us.map Level.normalize)
+    | _ => return .continue
+  Core.transform e (pre := pre)
+
+public def mkNotS (p : Expr) : SymM Expr := do
+  mkAppS (← mkConstS ``Not) p
+
+public def mkAndS (p q : Expr) : SymM Expr := do
+  mkAppS₂ (← mkConstS ``And) p q
+
+public def mkOrS (p q : Expr) : SymM Expr := do
+  mkAppS₂ (← mkConstS ``Or) p q
+
+public def mkExistsS (u : Level) (α p : Expr) : SymM Expr := do
+  mkAppS₂ (← mkConstS ``Exists [u]) α p
 
 end Lean.Meta.Sym

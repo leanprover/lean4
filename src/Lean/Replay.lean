@@ -6,12 +6,12 @@ Authors: Kim Morrison
 module
 
 prelude
+import Lean.CoreM
 public import Lean.AddDecl
-
-public section
+import Lean.Util.FoldConsts
 
 /-!
-# `Lean.Environment.replay`
+# `Lean.Kernel.Environment.replay`
 
 `replay env constantMap` will "replay" all the constants in `constantMap : HashMap Name ConstantInfo` into `env`,
 sending each declaration to the kernel for checking.
@@ -21,12 +21,12 @@ but rather checks that they are identical to constructors or recursors generated
 after replaying any inductive definitions occurring in `constantMap`.
 
 `replay` can be used either as:
-* a verifier for an `Environment`, by sending everything to the kernel, or
-* a mechanism to safely transfer constants from one `Environment` to another.
+* a verifier for a `Kernel.Environment`, by sending everything to the kernel, or
+* a mechanism to safely transfer constants from one `Kernel.Environment` to another.
 
 -/
 
-namespace Lean.Environment
+namespace Lean.Kernel.Environment
 
 namespace Replay
 
@@ -34,7 +34,7 @@ structure Context where
   newConstants : Std.HashMap Name ConstantInfo
 
 structure State where
-  env : Environment
+  env : Kernel.Environment
   remaining : NameSet := {}
   pending : NameSet := {}
   postponedConstructors : NameSet := {}
@@ -57,7 +57,7 @@ def throwKernelException (ex : Kernel.Exception) : M Unit := do
 
 /-- Add a declaration, possibly throwing a `Kernel.Exception`. -/
 def addDecl (d : Declaration) : M Unit := do
-  match (← get).env.addDeclCore 0 d (cancelTk? := none) with
+  match (← get).env.addDeclCore 0 0 d (cancelTk? := none) with
   | .ok env => modify fun s => { s with env := env }
   | .error ex => throwKernelException ex
 
@@ -77,45 +77,82 @@ partial def replayConstant (name : Name) : M Unit := do
     replayConstants ci.getUsedConstantsAsSet
     -- Check that this name is still pending: a mutual block may have taken care of it.
     if (← get).pending.contains name then
-      match ci with
-      | .defnInfo   info =>
-        addDecl (Declaration.defnDecl   info)
-      | .thmInfo    info =>
-        addDecl (Declaration.thmDecl    info)
-      | .axiomInfo  info =>
-        addDecl (Declaration.axiomDecl  info)
-      | .opaqueInfo info =>
-        addDecl (Declaration.opaqueDecl info)
-      | .inductInfo info =>
-        let lparams := info.levelParams
-        let nparams := info.numParams
-        let all ← info.all.mapM fun n => do pure <| ((← read).newConstants[n]!)
-        for o in all do
-          modify fun s =>
-            { s with remaining := s.remaining.erase o.name, pending := s.pending.erase o.name }
-        let ctorInfo ← all.mapM fun ci => do
-          pure (ci, ← ci.inductiveVal!.ctors.mapM fun n => do
-            pure ((← read).newConstants[n]!))
-        -- Make sure we are really finished with the constructors.
-        for (_, ctors) in ctorInfo do
-          for ctor in ctors do
-            replayConstants ctor.getUsedConstantsAsSet
-        let types : List InductiveType := ctorInfo.map fun ⟨ci, ctors⟩ =>
-          { name := ci.name
-            type := ci.type
-            ctors := ctors.map fun ci => { name := ci.name, type := ci.type } }
-        addDecl (Declaration.inductDecl lparams nparams types false)
-      -- We postpone checking constructors,
-      -- and at the end make sure they are identical
-      -- to the constructors generated when we replay the inductives.
-      | .ctorInfo info =>
-        modify fun s => { s with postponedConstructors := s.postponedConstructors.insert info.name }
-      -- Similarly we postpone checking recursors.
-      | .recInfo info =>
-        modify fun s => { s with postponedRecursors := s.postponedRecursors.insert info.name }
-      | .quotInfo _ =>
-        addDecl (Declaration.quotDecl)
-      modify fun s => { s with pending := s.pending.erase name }
+      try
+        match ci with
+        | .defnInfo   info =>
+          addDecl (Declaration.defnDecl   info)
+        | .thmInfo    info =>
+          -- Ignore duplicate theorems. This code is identical to that in `finalizeImport` before it
+          -- added extended duplicates support for the module system, which is not relevant for us
+          -- here as we always load all .olean information. We need this case *because* of the module
+          -- system -- as we have more data loaded than it, we might encounter duplicate private
+          -- theorems where elaboration under the module system would have only one of them in scope.
+          if let some (.thmInfo info') := (← get).env.find? ci.name then
+            if info.name == info'.name &&
+              info.type == info'.type &&
+              info.levelParams == info'.levelParams &&
+              info.all == info'.all
+            then
+              return
+          addDecl (Declaration.thmDecl    info)
+        | .axiomInfo  info =>
+          addDecl (Declaration.axiomDecl  info)
+        | .opaqueInfo info =>
+          addDecl (Declaration.opaqueDecl info)
+        | .inductInfo info =>
+          let lparams := info.levelParams
+          let nparams := info.numParams
+          -- Only the members of `info.all` are sent to the kernel, so `name` must be among them.
+          unless info.all.contains name do
+            throw <| .userError s!"inductive type '{name}' is not listed in its own `all` field"
+          let all ← info.all.mapM fun n => do
+            let some (ConstantInfo.inductInfo val) := (← read).newConstants[n]?
+              | throw <| .userError s!"'{n}', listed in the `all` field of '{name}', is not a stored inductive type"
+            pure val
+          for o in all do
+            modify fun s =>
+              { s with remaining := s.remaining.erase o.name, pending := s.pending.erase o.name }
+          let ctorInfo ← all.mapM fun val => do
+            pure (val, ← val.ctors.mapM fun n => do
+              let some ci@(ConstantInfo.ctorInfo _) := (← read).newConstants[n]?
+                | throw <| .userError s!"'{n}', listed as a constructor of '{val.name}', is not a stored constructor"
+              pure ci)
+          -- Make sure we are really finished with the other types and the constructors.
+          for (val, ctors) in ctorInfo do
+            replayConstants (ConstantInfo.inductInfo val).getUsedConstantsAsSet
+            for ctor in ctors do
+              replayConstants ctor.getUsedConstantsAsSet
+          let types : List InductiveType := ctorInfo.map fun ⟨val, ctors⟩ =>
+            { name := val.name
+              type := val.type
+              ctors := ctors.map fun ci => { name := ci.name, type := ci.type }
+              isImpredicative := val.isImpredicative
+              isK := val.isK
+              hasProjections := val.hasProjections
+              hasEta := val.hasEta
+              hasLargeElim := val.hasLargeElim }
+          addDecl (Declaration.inductDecl lparams nparams types false)
+          -- The kernel computes the remaining fields (`numIndices`, `isRec`, ...) itself;
+          -- the stored values must agree with them.
+          for val in all do
+            unless (← get).env.find? val.name == some (.inductInfo val) do
+              throw <| .userError s!"Invalid inductive type {val.name}"
+        -- We postpone checking constructors,
+        -- and at the end make sure they are identical
+        -- to the constructors generated when we replay the inductives.
+        | .ctorInfo info =>
+          modify fun s => { s with postponedConstructors := s.postponedConstructors.insert info.name }
+        -- Similarly we postpone checking recursors.
+        | .recInfo info =>
+          modify fun s => { s with postponedRecursors := s.postponedRecursors.insert info.name }
+        | .quotInfo _ =>
+          -- `Quot.lift` and `Quot.ind` have types that reference `Eq`,
+          -- so we need to ensure `Eq` is replayed before adding the quotient declaration.
+          replayConstant `Eq
+          addDecl (Declaration.quotDecl)
+        modify fun s => { s with pending := s.pending.erase name }
+      catch ex =>
+        throw <| .userError s!"while replaying declaration '{name}':\n{ex}"
 
 /-- Replay a set of constants one at a time. -/
 partial def replayConstants (names : NameSet) : M Unit := do
@@ -150,22 +187,42 @@ end Replay
 open Replay
 
 /--
-"Replay" some constants into an `Environment`, sending them to the kernel for checking.
+"Replay" some constants into a `Kernel.Environment`, sending them to the kernel for checking.
 
 Throws a `IO.userError` if the kernel rejects a constant,
-or if there are malformed recursors or constructors for inductive types.
+or if there are malformed inductive types, recursors or constructors,
+or if a key of `newConstants` differs from the name of the constant stored under it.
 -/
-def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Environment) : IO Environment := do
-  let mut remaining : NameSet := ∅
+public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment) :
+    IO Kernel.Environment := do
   for (n, ci) in newConstants.toList do
-    -- We skip unsafe constants, and also partial constants.
-    -- Later we may want to handle partial constants.
-    if !ci.isUnsafe && !ci.isPartial then
-      remaining := remaining.insert n
+    -- Constructors and recursors are checked by their own name after replay, so an entry
+    -- under a different key would otherwise never be checked.
+    unless n == ci.name do
+      throw <| .userError s!"declaration '{ci.name}' is stored under the name '{n}'"
+  -- We skip unsafe constants, and also partial constants.
+  -- Dropping them from the map, not just from `remaining`, makes an `unsafe` constructor or
+  -- recursor of a safe inductive type count as missing, rather than escape comparison with the
+  -- one the kernel generates.
+  let newConstants := newConstants.filter fun _ ci => !ci.isUnsafe && !ci.isPartial
+  let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
     ReaderT.run (r := { newConstants }) do
+      -- The kernel unfolds string literals to `String.ofList [Char.ofNat n, ...]`
+      -- (see `string_lit_to_constructor`), so these constants are needed to check any declaration
+      -- that reduces a string literal, but `getUsedConstants` does not report them.
+      -- Replay them (if present) before anything else.
+      replayConstant ``String.ofList
+      replayConstant ``Char.ofNat
       for n in remaining do
         replayConstant n
       checkPostponedConstructors
       checkPostponedRecursors
   return s.env
+
+end Kernel.Environment
+
+@[deprecated Kernel.Environment.replay +typeChanged (since := "2026-07-14")]
+public def Environment.replay (newConstants : Std.HashMap Name ConstantInfo) (env : Environment) :
+    IO Environment := do
+  return .ofKernelEnv (← env.toKernelEnv.replay newConstants)

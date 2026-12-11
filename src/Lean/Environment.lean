@@ -375,8 +375,9 @@ def Diagnostics.recordUnfold (d : Diagnostics) (declName : Name) : Diagnostics :
   else
     d
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_kernel_get_diag]
-def getDiagnostics (env : Environment) : Diagnostics :=
+def getDiagnostics (env : @& Environment) : Diagnostics :=
   env.diagnostics
 
 @[export lean_kernel_set_diag]

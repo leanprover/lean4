@@ -22,7 +22,7 @@ extern "C" object* lean_environment_find(b_obj_arg, b_obj_arg);
 extern "C" object* lean_environment_mark_quot_init(object*);
 extern "C" uint8 lean_environment_quot_init(b_obj_arg);
 extern "C" object* lean_kernel_record_unfold (object*, object*);
-extern "C" object* lean_kernel_get_diag(object*);
+extern "C" object* lean_kernel_get_diag(b_obj_arg);
 extern "C" object* lean_kernel_set_diag(object*, object*);
 extern "C" uint8 lean_kernel_diag_is_enabled(object*);
 
@@ -55,7 +55,7 @@ environment scoped_diagnostics::update(environment const & env) const {
 }
 
 diagnostics environment::get_diag() const {
-    return diagnostics(lean_kernel_get_diag(to_obj_arg()));
+    return diagnostics(lean_kernel_get_diag(raw()));
 }
 
 environment environment::set_diag(diagnostics const & diag) const {

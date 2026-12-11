@@ -2986,7 +2986,7 @@ def displayStats (env : Environment) : IO Unit := do
 private unsafe opaque evalConstCore (α) (env : @& Environment) (opts : @& Options) (constName : @& Name) : Except String α
 
 @[extern "lean_eval_check_meta"]
-private opaque evalCheckMeta (env : Environment) (constName : Name) : Except String Unit
+private opaque evalCheckMeta (env : @& Environment) (constName : @& Name) : Except String Unit
 
 /--
 Evaluates the given declaration under the given environment to a value of the given type.

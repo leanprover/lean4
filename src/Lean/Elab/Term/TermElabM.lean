@@ -236,8 +236,10 @@ structure SavedState where
 
 /-- Snapshot after finishing execution of a tactic. -/
 structure TacticFinishedSnapshot extends Language.Snapshot where
-  /-- State saved for reuse, if no fatal exception occurred. -/
+  /-- State saved for reuse, unless the tactic was interrupted. -/
   state? : Option SavedState
+  /-- Exception thrown by the tactic, if any. Reuse restores `state?` and rethrows it. -/
+  exception? : Option Exception := none
   /-- Untyped snapshots from `logSnapshotTask`, saved at this level for cancellation. -/
   moreSnaps : Array (SnapshotTask SnapshotTree)
 

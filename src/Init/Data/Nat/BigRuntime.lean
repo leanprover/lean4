@@ -38,7 +38,7 @@ decimal literals, which are declared `@[extern]` where they are defined.
 set_option compiler.extract_closed false
 
 namespace Lean.Runtime
-open Nat.Big
+open Lean.Runtime.Big
 
 /-! ## Representation -/
 

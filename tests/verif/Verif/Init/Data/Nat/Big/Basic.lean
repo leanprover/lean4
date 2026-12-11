@@ -54,7 +54,7 @@ public theorem readU64_usetUInt64LE_of_disjoint (a : ByteArray) (i : USize) (v :
 
 end ByteArray
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 /-! ## Digit arithmetic -/
 
@@ -1329,4 +1329,4 @@ public theorem val_divModSmall (a : BigNat) (d : UInt64) (hd : 0 < d.toNat) :
       Nat.add_mul_mod_self_right,
       Nat.mod_eq_of_lt h2]
 
-end Nat.Big
+end Lean.Runtime.Big

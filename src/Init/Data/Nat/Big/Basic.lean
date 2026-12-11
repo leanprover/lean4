@@ -37,7 +37,7 @@ representation and the constraints on these definitions.
 
 set_option compiler.extract_closed false
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 
 /--
@@ -697,4 +697,4 @@ decreasing_by
       let d := toString c
       s ++ "".pushn '0' (9 - d.length) ++ d
 
-end Nat.Big
+end Lean.Runtime.Big

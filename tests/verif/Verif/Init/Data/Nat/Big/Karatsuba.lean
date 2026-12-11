@@ -51,7 +51,7 @@ public theorem getElem!_copySlice (src : ByteArray) (so : Nat) (dst : ByteArray)
 
 end ByteArray
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 public theorem BigNat.digit_extractDigits (a : BigNat) (lo hi h1 h2) (p : Nat) :
     (extractDigits a lo hi h1 h2).digit p =
@@ -423,4 +423,4 @@ public theorem mul_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
       omega
     exact ⟨okS2, okS1, okT, add_ok _ _ (by omega)⟩
 
-end Nat.Big
+end Lean.Runtime.Big

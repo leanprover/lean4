@@ -17,7 +17,7 @@ Long division (Knuth's algorithm D), Newton division, `divMod`, `gcd` and modula
 
 set_option compiler.extract_closed false
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 open BigNat
 
@@ -424,4 +424,4 @@ The value of the decimal digits `b[lo, lo + len)`. At level `i + 1`, splits off 
     let pows ← parsePows len 64 #[ofUInt64 1000000000]
     ofDigitsRec pows b pows.size lo len
 
-end Nat.Big
+end Lean.Runtime.Big

@@ -16,7 +16,7 @@ Arithmetic on integers in sign-magnitude representation, on top of `BigNat`.
 
 set_option compiler.extract_closed false
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 /-- An integer as a sign and a magnitude. Zero may have either sign. -/
 public structure BigInt where
@@ -77,4 +77,4 @@ namespace BigInt
 
 end BigInt
 
-end Nat.Big
+end Lean.Runtime.Big

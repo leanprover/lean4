@@ -10,7 +10,7 @@ public import Std.WP
 
 /-! Correctness of Newton division and `divMod`. -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 /--
 The flat order on `Res β` with an invalid bottom element, under which `>>=` is monotone in the
@@ -286,4 +286,4 @@ public theorem divMod_triple (x y : BigNat) (E : Unit → Prop) :
       E ⦄ :=
   ⟨fun ⟨hx, hy, hE⟩ => (Res.wp_apply_eq ..).mpr ⟨divMod_spec x y hx hy, hE⟩⟩
 
-end Nat.Big
+end Lean.Runtime.Big

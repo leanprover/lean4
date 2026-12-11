@@ -8,7 +8,7 @@ public import Verif.Init.Data.Nat.Big.Algo
 
 /-! Correctness of decimal conversion. -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 
 /-! ## Correctness of parsing -/
@@ -898,4 +898,4 @@ public theorem ofDigitsDC_ok (b : ByteArray) (lo len : Nat) (hlen : lo + len ≤
     have hp := parsePows_spec len 64 _ (by simp) parsePows_init hok1
     exact ⟨hok1, ofDigitsRec_ok _ hp b _ lo len hlen hd hfit⟩
 
-end Nat.Big
+end Lean.Runtime.Big

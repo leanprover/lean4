@@ -9,7 +9,7 @@ public import Verif.Init.Data.Nat.Big.Basic
 
 /-! Arithmetic facts behind Knuth's algorithm D, ported from the `mpn_model` proof. -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 public abbrev base : Nat := 18446744073709551616
 public theorem base_eq : base = 18446744073709551616 := rfl
@@ -225,4 +225,4 @@ public theorem recheck_spec (dn1 dn2 nu : UInt64) (k vrest ulow u2 V U : Nat)
       omega
     exact ⟨hle, KnuthD.le_succ_div_of_not_test hV hVpos hU hinv hvrest hvtop1 hf1 hf2⟩
 
-end Nat.Big
+end Lean.Runtime.Big

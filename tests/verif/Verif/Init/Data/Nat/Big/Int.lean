@@ -4,7 +4,7 @@ public import Verif.Init.Data.Nat.Big.Bits
 
 /-! Correctness of the sign-magnitude integer operations of `Init.Data.Nat.Big.Int`. -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 /-- The integer that a `BigInt` represents. -/
 @[expose] public def BigInt.val (a : BigInt) : Int :=
@@ -35,8 +35,8 @@ public theorem val_add (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm) (h
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
   simp only at ha hb
-  have hs1 := Nat.Big.val_sub ma mb ha hb
-  have hs2 := Nat.Big.val_sub mb ma hb ha
+  have hs1 := Lean.Runtime.Big.val_sub ma mb ha hb
+  have hs2 := Lean.Runtime.Big.val_sub mb ma hb ha
   have hc := cmp_spec ma mb ha hb
   revert hok
   simp only [add]
@@ -44,7 +44,7 @@ public theorem val_add (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm) (h
   · next heq =>
     simp only [Res.bind_get, Res.bind_ok, Res.pure_get]
     intro ⟨hok, _⟩
-    have hadd := Nat.Big.val_add ma mb hok
+    have hadd := Lean.Runtime.Big.val_add ma mb hok
     have : na = nb := by simpa using heq
     subst this
     cases na <;> simp [val, hadd] <;> omega
@@ -72,7 +72,7 @@ public theorem add_ok (a b : BigInt) (h : (max a.mag.n b.mag.n + 1) * 8 ≤ maxB
   simp only [add]
   split
   · simp only [Res.bind_ok, Res.pure_ok, and_true]
-    exact Nat.Big.add_ok ma mb h
+    exact Lean.Runtime.Big.add_ok ma mb h
   · split <;> trivial
 
 /-- `sub` computes the difference unless it runs out of memory. -/
@@ -94,7 +94,7 @@ public theorem val_mul (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm) (h
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
   simp only [mul, Res.bind_get, Res.bind_ok, Res.pure_get] at hok ⊢
-  have hm := Nat.Big.val_mul ma mb ha hb hok.1
+  have hm := Lean.Runtime.Big.val_mul ma mb ha hb hok.1
   refine ⟨?_, hm.2⟩
   cases na <;> cases nb <;> simp [val, hm.1, Int.natCast_mul, Int.neg_mul, Int.mul_neg]
 
@@ -104,7 +104,7 @@ public theorem mul_ok (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
   obtain ⟨na, ma⟩ := a
   obtain ⟨nb, mb⟩ := b
   simp only [mul, Res.bind_ok, Res.pure_ok, and_true]
-  exact Nat.Big.mul_ok ma mb ha hb h
+  exact Lean.Runtime.Big.mul_ok ma mb ha hb h
 
 /-- `tdiv` computes `Int.tdiv` unless it runs out of memory. -/
 public theorem val_tdiv (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
@@ -179,7 +179,7 @@ public theorem val_ediv (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
       simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at hc
       have hr0 : ma.val % mb.val ≠ 0 := fun h => hc.2 (by simpa using hr.mpr h)
       have hone := val_one
-      have hadd := Nat.Big.val_add (divMod ma mb).get.1 (ofUInt64 1) hok2
+      have hadd := Lean.Runtime.Big.val_add (divMod ma mb).get.1 (ofUInt64 1) hok2
       refine ⟨?_, hadd.2⟩
       rw [hc.1]
       cases nb <;> simp [val, hadd.1, hone.1, hd.1, hneg.1, hr0] <;> omega
@@ -225,7 +225,7 @@ public theorem val_emod (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
       simp only [Res.pure_get]
       simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at hc
       have hr0 : ma.val % mb.val ≠ 0 := fun h => hc.2 (by simpa using hr.mpr h)
-      have hsub := Nat.Big.val_sub mb (divMod ma mb).get.2 hb hd.2.2.2
+      have hsub := Lean.Runtime.Big.val_sub mb (divMod ma mb).get.2 hb hd.2.2.2
       refine ⟨?_, hsub.2⟩
       rw [hc.1]
       cases nb <;> simp [val, hsub.1, hd.2.1, hneg.2, hr0] <;> omega
@@ -274,7 +274,7 @@ public theorem ediv_ok (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm)
       have sq : (divMod ma mb).get.1.n ≤ ma.n :=
         BigNat.n_le_of_val_le ma _ nq (by rw [hq]; exact Nat.div_le_self _ _)
       have h1 : (ofUInt64 1).n ≤ 1 := BigNat.n_le_of_val_lt _ hone.2 1 (by rw [hone.1]; decide)
-      exact Nat.Big.add_ok _ _ (by omega)
+      exact Lean.Runtime.Big.add_ok _ _ (by omega)
     · trivial
 
 /-- `emod` does not run out of memory if twice the dividend fits into `maxBytes`. -/
@@ -297,13 +297,13 @@ public theorem cmp_spec (a b : BigInt) (ha : a.mag.IsNorm) (hb : b.mag.IsNorm) :
   have hza := usize_beq_zero_iff ma ha
   have hzb := usize_beq_zero_iff mb hb
   cases na <;> cases nb <;>
-    simp [cmp, Nat.Big.cmp_spec ma mb ha hb, Nat.Big.cmp_spec mb ma hb ha, val, hza, hzb,
+    simp [cmp, Lean.Runtime.Big.cmp_spec ma mb ha hb, Lean.Runtime.Big.cmp_spec mb ma hb ha, val, hza, hzb,
       Int.compare_eq_ite_lt, Nat.compare_eq_ite_lt] <;>
     (repeat' split) <;> first | rfl | omega
 
 public theorem low64_spec (a : BigInt) : ((low64 a).toNat : Int) = a.val % 2 ^ 64 := by
   obtain ⟨n, m⟩ := a
-  have hl := Nat.Big.low64_spec m
+  have hl := Lean.Runtime.Big.low64_spec m
   have h64 : (2 : Int) ^ 64 = 18446744073709551616 := by decide
   have h64' : (2 : Nat) ^ 64 = 18446744073709551616 := by decide
   rw [h64'] at hl
@@ -314,4 +314,4 @@ public theorem low64_spec (a : BigInt) : ((low64 a).toNat : Int) = a.val % 2 ^ 6
 
 end BigInt
 
-end Nat.Big
+end Lean.Runtime.Big

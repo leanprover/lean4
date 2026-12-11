@@ -11,7 +11,7 @@ Correctness of the bit queries `log2`, `trailingZeros` and `low64`, and the memo
 `divMod`, which depends on the bit length.
 -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 public theorem BigNat.n_mul_32_lt (a : BigNat) : a.n * 64 < USize.size := by
   have := maxBytes_lt; have := a.n_le; omega
@@ -512,4 +512,4 @@ public theorem divMod_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     exact divModNewton_ok a b ha hb hbpos (by omega) hfit
   · exact divModBasecase_ok a b (by omega)
 
-end Nat.Big
+end Lean.Runtime.Big

@@ -29,12 +29,12 @@ assume the conditions under which they do not. The theorems about parsing string
 that the digits fit into a `BigNat`, which implies `ok`.
 -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
-end Nat.Big
+end Lean.Runtime.Big
 
 namespace Lean.Runtime
-open Nat.Big
+open Lean.Runtime.Big
 
 /-! ## Platform constants -/
 
@@ -128,7 +128,7 @@ public structure NumRepr.Lawful (R : NumRepr) : Prop where
 
 end Lean.Runtime
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 /-! ## Byte-level facts about `BigNat` -/
 
@@ -181,10 +181,10 @@ public theorem size_set (a : BigNat) (i : USize) (h) (v : UInt64) :
 
 end BigNat
 
-end Nat.Big
+end Lean.Runtime.Big
 
 namespace Lean.Runtime
-open Nat.Big
+open Lean.Runtime.Big
 
 /-! ## The model
 
@@ -755,7 +755,7 @@ public theorem natXor_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b
   obtain ⟨va, -, -⟩ := toBigNat_spec hR a ha
   obtain ⟨vb, -, -⟩ := toBigNat_spec hR b hb
   obtain ⟨v, n⟩ := val_xor (R.toBigNat a) (R.toBigNat b)
-  rw [natXor, ofBigNat_spec hR _ n (by unfold Nat.Big.xor; exact BigNat.size_normalize _), v, va, vb]
+  rw [natXor, ofBigNat_spec hR _ n (by unfold Lean.Runtime.Big.xor; exact BigNat.size_normalize _), v, va, vb]
 
 /--
 `natShiftLeft` computes `a <<< b` unless it aborts, which it does exactly if `a ≠ 0` and `b` exceeds
@@ -2405,6 +2405,6 @@ end NumRepr
 
 end Lean.Runtime
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
-end Nat.Big
+end Lean.Runtime.Big

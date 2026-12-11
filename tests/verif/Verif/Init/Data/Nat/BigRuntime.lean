@@ -405,45 +405,37 @@ public theorem size_divModBasecase (a b : BigNat) (ha : a.bytes.size % 8 = 0) :
         · exact ⟨size_outOfMemory, BigNat.size_empty⟩
       · exact ⟨BigNat.size_empty, ha⟩
 
+set_option experimental.vcgen true
+
+open Std.WP in
 public theorem size_newtonDown (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hbpos : 0 < b.val)
     (q qb : BigNat) (hqb : qb.IsNorm) (hq : q.bytes.size % 8 = 0) :
     (newtonDown a b q qb).1.bytes.size % 8 = 0 ∧ (newtonDown a b q qb).2.bytes.size % 8 = 0 := by
   unfold newtonDown
-  simp only [Id.run_bind, Id.run_pure]
-  apply Loop.forIn_id_induct (Q := fun s : BigNat × BigNat =>
-      s.1.bytes.size % 8 = 0 ∧ (sub a s.2).bytes.size % 8 = 0)
-    (fun s => s.2.val) (fun s => s.2.IsNorm ∧ s.1.bytes.size % 8 = 0) _ (q, qb) ⟨hqb, hq⟩
-  rintro ⟨q, qb⟩ ⟨hqb, hq⟩
-  dsimp only at hq hqb ⊢
-  by_cases hc : (cmp qb a == .gt) = true
-  · simp only [hc, ↓reduceIte, Id.run_pure]
-    have hgt : a.val < qb.val := (cmp_gt_iff _ _ hqb ha).mp hc
-    obtain ⟨vqb', nqb'⟩ := val_sub qb b hqb hb
-    exact ⟨⟨nqb', size_sub _ _⟩, by omega⟩
-  · simp only [hc, Bool.false_eq_true, ↓reduceIte, Id.run_pure]
-    exact ⟨hq, size_sub _ _⟩
+  apply Id.of_triple (P := fun s : BigNat × BigNat =>
+    s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0)
+  vcgen invariants
+  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) => s.2.IsNorm ∧ s.1.bytes.size % 8 = 0
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
+  with finish [cmp_gt_iff, val_sub, size_sub]
 
+open Std.WP in
+theorem add_one_size_triple (x : BigNat) (E : Unit → Prop) :
+    ⦃ ¬(add x (ofUInt64 1)).ok → E () ⦄ add x (ofUInt64 1) ⦃ fun r => r.bytes.size % 8 = 0; E ⦄ :=
+  ⟨fun hE => (Res.wp_apply_eq ..).mpr ⟨fun _ => size_add _ _, hE⟩⟩
+
+open Std.WP in
 public theorem size_newtonUp (b : BigNat) (hb : b.IsNorm) (hbpos : 0 < b.val) (q r : BigNat)
     (hr : r.IsNorm) (hq : q.bytes.size % 8 = 0) (hr' : r.bytes.size % 8 = 0)
     (hok : (newtonUp b q r).ok) :
     (newtonUp b q r).get.1.bytes.size % 8 = 0 ∧ (newtonUp b q r).get.2.bytes.size % 8 = 0 := by
-  unfold newtonUp at *
-  simp only [Res.bind_get, Res.bind_ok, Res.pure_get, Res.pure_ok, and_true] at *
-  revert hok
-  apply Loop.forIn_res_induct (Q := fun s : BigNat × BigNat =>
-      s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0) (fun s => s.2.val)
-    (fun s => s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0) _ (q, r) ⟨hr, hq, hr'⟩
-  rintro ⟨q, r⟩ ⟨hr, hq, hr'⟩
-  dsimp only at hq hr hr' ⊢
-  by_cases hc : (cmp r b != .lt) = true
-  · simp only [hc, ↓reduceIte, Res.bind_get, Res.bind_ok, Res.pure_get, Res.pure_ok, and_true]
-    intro _
-    have hge : b.val ≤ r.val := (cmp_ne_lt_iff _ _ hr hb).mp hc
-    obtain ⟨vr', nr'⟩ := val_sub r b hr hb
-    exact ⟨⟨nr', size_add _ _, size_sub _ _⟩, by rw [vr']; omega⟩
-  · simp only [hc, Bool.false_eq_true, ↓reduceIte, Res.pure_get]
-    intro _
-    exact ⟨hq, hr'⟩
+  refine Res.of_triple (P := fun s : BigNat × BigNat =>
+    s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0) ?_ hok
+  vcgen [newtonUp, add_one_size_triple] invariants
+  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
+      s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
+  with finish [cmp_ne_lt_iff, val_sub, size_sub]
 
 public theorem size_newtonFinish (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hq : q.IsNorm)
     (hbpos : 0 < b.val) (has : a.bytes.size % 8 = 0) (hqs : q.bytes.size % 8 = 0)
@@ -481,32 +473,24 @@ public theorem size_divMod (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
   · intro _
     exact size_divModBasecase a b has
 
+open Std.WP in
+theorem divMod_size_triple (x y : BigNat) (E : Unit → Prop) :
+    ⦃ x.IsNorm ∧ y.IsNorm ∧ x.bytes.size % 8 = 0 ∧ (¬(divMod x y).ok → E ()) ⦄ divMod x y
+    ⦃ fun r => r.2.val = x.val % y.val ∧ r.2.IsNorm ∧ r.2.bytes.size % 8 = 0; E ⦄ :=
+  ⟨fun ⟨hx, hy, hxs, hE⟩ => (Res.wp_apply_eq ..).mpr ⟨fun hok =>
+    ⟨(divMod_spec x y hx hy hok).2.1, (divMod_spec x y hx hy hok).2.2.2,
+      (size_divMod x y hx hy hxs hok).2⟩, hE⟩⟩
+
+open Std.WP in
 public theorem size_gcd (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcd a b).ok) :
     (gcd a b).get.bytes.size % 8 = 0 := by
-  unfold gcd at *
-  simp only [Res.bind_get, Res.bind_ok, Res.pure_get, Res.pure_ok, and_true] at *
-  revert hok
-  refine Loop.forIn_res_induct
-    (Q := fun s : BigNat × BigNat => s.1.bytes.size % 8 = 0) (fun s => s.2.val)
-    (fun s => s.1.IsNorm ∧ s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0) ?_ (a, b)
-    ⟨ha, hb, has, hbs⟩
-  rintro ⟨x, y⟩ ⟨hx, hy, hxs, hys⟩
-  dsimp only at hx hy hxs hys ⊢
-  by_cases hc : (y.usize != 0) = true
-  · simp only [hc, ↓reduceIte, Res.bind_get, Res.bind_ok, Res.pure_get, Res.pure_ok, and_true]
-    intro hok
-    have hyn : 0 < y.n := by
-      have : y.usize.toNat ≠ 0 :=
-        fun h' => by simp at hc; exact hc (USize.toNat_inj.mp (by simpa using h'))
-      rw [y.usize_toNat] at this; omega
-    have hypos : 0 < y.val := Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (y.pow_le_val hy hyn)
-    obtain ⟨-, vr, -, nr⟩ := divMod_spec x y hx hy hok
-    have hrl : (divMod x y).get.2.val < y.val := by rw [vr]; exact Nat.mod_lt _ hypos
-    exact ⟨⟨hy, nr, hys, (size_divMod x y hx hy hxs hok).2⟩, hrl⟩
-  · simp only [hc, Bool.false_eq_true, ↓reduceIte, Res.pure_get]
-    intro _
-    exact hxs
+  refine Res.of_triple (P := fun r : BigNat => r.bytes.size % 8 = 0) ?_ hok
+  vcgen [gcd, divMod_size_triple] invariants
+  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
+      s.1.IsNorm ∧ s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
+  with finish
 
 public theorem size_powLoop (base : BigNat) (e : USize) (acc : BigNat)
     (hacc : acc.bytes.size % 8 = 0) : (powLoop base e acc).get.bytes.size % 8 = 0 := by

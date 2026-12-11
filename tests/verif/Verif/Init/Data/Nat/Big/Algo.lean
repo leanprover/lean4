@@ -5,7 +5,6 @@ import all Init.Data.ByteArray.Extra
 import all Init.Data.UInt.Log2
 import all Init.Data.Fin.Log2
 public import Verif.Init.Data.Nat.Big.Bits
-import Std.WP
 
 /-! Correctness of `pow`, `gcd` and `powMod`. -/
 
@@ -137,87 +136,30 @@ public theorem pow_ok (a : BigNat) (e : USize) (ha : a.IsNorm)
 
 /-! ## Greatest common divisor -/
 
-section Gcd
-
-open Std.WP Lean.Order
-
 set_option experimental.vcgen true
 
-/--
-Interprets `Res` for `vcgen`: a valid result satisfies the normal postcondition, and an invalid one
-(out of memory) the exception postcondition. The exception postcondition `True` gives partial
-correctness, and `False` additionally requires that the program stays valid.
--/
-instance Res.wpInst {α : Type} : WP (Res α) α Prop (Unit → Prop) where
-  trans x := PredTrans.mk (fun post eposts => (x.ok → post x.get) ∧ (¬x.ok → eposts ()))
-    fun hpost heposts h => ⟨fun hok => hpost _ (h.1 hok), fun hok => heposts () (h.2 hok)⟩
-
-instance : MonadicWP Res Prop (Unit → Prop) := ⟨fun _ => Res.wpInst⟩
-
-theorem Res.wp_apply_eq {α : Type} (x : Res α) (post : α → Prop) (eposts : Unit → Prop) :
-    wp x post eposts = ((x.ok → post x.get) ∧ (¬x.ok → eposts ())) := by
-  simp only [WP.wp, WP.trans, PredTrans.apply_mk]
-
-instance : MonadicWP.IsLaxDistrib Res where
-  pure_le _ _ _ h := by
-    rw [PredTrans.apply_Pure_pure] at h
-    rw [WP.trans_apply_eq, Res.wp_apply_eq]
-    exact ⟨fun _ => h, fun h' => absurd trivial h'⟩
-  bind_le x _ _ _ h := by
-    simp only [PredTrans.apply_Bind_bind, WP.trans_apply_eq, Res.wp_apply_eq] at h ⊢
-    exact ⟨fun hok => (h.1 hok.1).1 hok.2, fun hok => Classical.byCases (p := x.ok)
-      (fun h1 => (h.1 h1).2 fun h2 => hok ⟨h1, h2⟩) h.2⟩
-
-@[spec] theorem divMod_triple (x y : BigNat) (E : Unit → Prop) :
-    ⦃ x.IsNorm ∧ y.IsNorm ∧ (¬(divMod x y).ok → E ()) ⦄ divMod x y
-    ⦃ fun r => r.1.val = x.val / y.val ∧ r.2.val = x.val % y.val ∧ r.1.IsNorm ∧ r.2.IsNorm;
-      E ⦄ :=
-  ⟨fun ⟨hx, hy, hE⟩ => (Res.wp_apply_eq ..).mpr ⟨divMod_spec x y hx hy, hE⟩⟩
-
-theorem usize_bne_zero_iff (m : BigNat) (h : m.IsNorm) : (m.usize != 0) = true ↔ 0 < m.val := by
-  have hn : (m.usize != 0) = true ↔ 0 < m.n := by
-    rw [bne_iff_ne, ne_eq, ← USize.toNat_inj, m.usize_toNat]; simp; omega
-  rw [hn]
-  refine ⟨fun h0 => Nat.lt_of_lt_of_le (Nat.two_pow_pos _) (m.pow_le_val h h0), fun hv => ?_⟩
-  refine Nat.pos_of_ne_zero fun h0 => ?_
-  rw [BigNat.val, h0] at hv
-  simp [BigNat.valUpTo] at hv
-
-theorem val_mod_lt (x y : BigNat) (hy : y.IsNorm) (hc : (y.usize != 0) = true) :
-    x.val % y.val < y.val :=
-  Nat.mod_lt _ ((usize_bne_zero_iff y hy).mp hc)
-
-grind_pattern val_mod_lt => x.val % y.val, y.usize
-
-theorem n_le_of_val_lt' (x y : BigNat) (hx : x.IsNorm) (h : x.val < y.val) : x.n ≤ y.n :=
-  x.n_le_of_val_lt hx _ (Nat.lt_of_lt_of_le h (Nat.le_of_lt y.val_lt))
-
-grind_pattern n_le_of_val_lt' => x.n, y.n
-
+open Std.WP in
 /-- `gcd` computes `Nat.gcd` unless it runs out of memory. -/
 public theorem gcd_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hok : (gcd a b).ok) :
     (gcd a b).get.val = Nat.gcd a.val b.val ∧ (gcd a b).get.IsNorm := by
-  have h : ⦃ True ⦄ gcd a b ⦃ fun r => r.val = Nat.gcd a.val b.val ∧ r.IsNorm; fun _ => True ⦄ := by
-    vcgen [gcd] invariants
-    | inv1 => WhileInvariant.mk fun exit (s : BigNat × BigNat) =>
-        if exit then s.1.val = Nat.gcd a.val b.val ∧ s.1.IsNorm
-        else s.1.IsNorm ∧ s.2.IsNorm ∧ Nat.gcd s.1.val s.2.val = Nat.gcd a.val b.val
-    | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-    with finish [usize_bne_zero_iff, Nat.gcd_rec, Nat.gcd_comm, Nat.gcd_zero_right]
-  exact ((Res.wp_apply_eq ..).mp (h.le_wp trivial)).1 hok
+  refine Res.of_triple (P := fun r => r.val = Nat.gcd a.val b.val ∧ r.IsNorm) ?_ hok
+  vcgen [gcd, divMod_triple] invariants
+  | inv1 => WhileInvariant.mk fun exit (s : BigNat × BigNat) =>
+      if exit then s.1.val = Nat.gcd a.val b.val ∧ s.1.IsNorm
+      else s.1.IsNorm ∧ s.2.IsNorm ∧ Nat.gcd s.1.val s.2.val = Nat.gcd a.val b.val
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
+  with finish [usize_bne_zero_iff, Nat.gcd_rec, Nat.gcd_comm, Nat.gcd_zero_right]
 
+open Std.WP in
 /-- `gcd` does not run out of memory if twice the larger operand fits into `maxBytes`. -/
 public theorem gcd_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     (hfit : (2 * max a.n b.n + 8) * 8 ≤ maxBytes) : (gcd a b).ok := by
-  have h : ⦃ True ⦄ gcd a b ⦃ fun _ => True; fun _ => False ⦄ := by
-    vcgen [gcd] invariants
-    | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
-        s.1.IsNorm ∧ s.2.IsNorm ∧ (2 * max s.1.n s.2.n + 8) * 8 ≤ maxBytes
-    | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-    with finish [divMod_ok]
-  exact Classical.byContradiction ((Res.wp_apply_eq ..).mp (h.le_wp trivial)).2
-
-end Gcd
+  apply Res.ok_of_triple
+  vcgen [gcd, divMod_triple] invariants
+  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
+      s.1.IsNorm ∧ s.2.IsNorm ∧ (2 * max s.1.n s.2.n + 8) * 8 ≤ maxBytes
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
+  with finish [divMod_ok]
 
 /-! ## Modular powers -/
 

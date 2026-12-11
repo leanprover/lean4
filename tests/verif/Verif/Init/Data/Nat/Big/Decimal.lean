@@ -252,78 +252,65 @@ public theorem chunkList_two (n : Nat) (hn : n ≠ 0) :
       show n / 1000000000 % 1000000000 = n % 1000000000000000000 / 1000000000 by omega,
       show n / 1000000000 / 1000000000 = n / 1000000000000000000 by omega]
 
+/--
+One step of `chunksLoop`: the chunks of `x` are the ones it pushes, then those of the quotient.
+-/
+theorem chunkList_step (x : BigNat) (hx : x.IsNorm) (h : (x.usize != 0) = true) :
+    chunkList x.val = ((divModSmall x 1000000000000000000).2 % 1000000000).toUInt32 ::
+      ((if ((divModSmall x 1000000000000000000).1.usize != 0 ||
+          (divModSmall x 1000000000000000000).2 ≥ 1000000000) = true then
+        [((divModSmall x 1000000000000000000).2 / 1000000000).toUInt32] else []) ++
+        chunkList (divModSmall x 1000000000000000000).1.val) ∧
+      (divModSmall x 1000000000000000000).1.IsNorm ∧
+      (divModSmall x 1000000000000000000).1.val < x.val := by
+  have hpos : x.val ≠ 0 := Nat.pos_iff_ne_zero.mp ((usize_bne_zero_iff x hx).mp h)
+  obtain ⟨hq, hr, hqn⟩ := val_divModSmall x 1000000000000000000 (by decide)
+  simp only [show (1000000000000000000 : UInt64).toNat = 1000000000000000000 from rfl] at hq hr
+  have hqlt : (divModSmall x 1000000000000000000).1.val < x.val := by
+    rw [hq]; exact Nat.div_lt_self (by omega) (by decide)
+  rw [chunkList_two _ hpos, ← hq, ← hr]
+  generalize divModSmall x 1000000000000000000 = p at hq hr hqn hqlt ⊢
+  obtain ⟨q, r⟩ := p
+  dsimp only at hq hr hqn hqlt ⊢
+  have hrl : r.toNat < 1000000000000000000 := by rw [hr]; omega
+  have hlo : (r % 1000000000).toUInt32 = (r.toNat % 1000000000).toUInt32 := by
+    apply UInt32.toNat_inj.mp
+    have hm : r.toNat % 1000000000 < 2 ^ 32 := by omega
+    rw [UInt64.toNat_toUInt32, UInt64.toNat_mod,
+      show (1000000000 : UInt64).toNat = 1000000000 from rfl, Nat.mod_eq_of_lt hm,
+      toNat_natToUInt32 _ hm]
+  have hhi : (r / 1000000000).toUInt32 = (r.toNat / 1000000000).toUInt32 := by
+    apply UInt32.toNat_inj.mp
+    have hm : r.toNat / 1000000000 < 2 ^ 32 := by omega
+    rw [UInt64.toNat_toUInt32, UInt64.toNat_div,
+      show (1000000000 : UInt64).toNat = 1000000000 from rfl, Nat.mod_eq_of_lt hm,
+      toNat_natToUInt32 _ hm]
+  have hc : ((q.usize != 0 || decide (r ≥ 1000000000)) = true) ↔
+      ¬(q.val = 0 ∧ r.toNat < 1000000000) := by
+    simp only [Bool.or_eq_true, usize_bne_zero_iff q hqn, decide_eq_true_eq, ge_iff_le,
+      UInt64.le_iff_toNat_le, show (1000000000 : UInt64).toNat = 1000000000 from rfl]
+    omega
+  refine ⟨?_, hqn, hqlt⟩
+  rw [hlo]
+  by_cases hb : q.val = 0 ∧ r.toNat < 1000000000
+  · rw [ite_eq_left hb, ite_eq_right (fun h' => hc.mp h' hb), hb.1]
+    simp [chunkList]
+  · rw [ite_eq_right hb, ite_eq_left (hc.mpr hb), hhi]
+    simp
+
+set_option experimental.vcgen true
+
+open Std.WP in
 public theorem chunksLoop_spec (a : BigNat) (acc : Array UInt32) (ha : a.IsNorm) :
     (chunksLoop a acc).toList = acc.toList ++ chunkList a.val := by
   unfold chunksLoop
-  simp only [Id.run_bind, Id.run_pure]
-  refine Loop.forIn_id_induct (Q := fun s : BigNat × Array UInt32 =>
-      s.2.toList = acc.toList ++ chunkList a.val) (fun s => s.1.val)
-    (fun s => s.1.IsNorm ∧ s.2.toList ++ chunkList s.1.val = acc.toList ++ chunkList a.val)
-    ?_ (a, acc) ?_
-  rotate_left
-  · exact ⟨ha, rfl⟩
-  rintro ⟨x, xs⟩ ⟨hx, hinv⟩
-  dsimp only at hx hinv ⊢
-  by_cases h : (x.usize != 0) = true
-  · simp only [h, ↓reduceIte]
-    have hn : 0 < x.n := by
-      have : x.usize.toNat ≠ 0 :=
-        fun h' => by simp at h; exact h (USize.toNat_inj.mp (by simpa using h'))
-      rw [x.usize_toNat] at this; omega
-    have hpos : x.val ≠ 0 := by
-      have := x.pow_le_val hx hn; have := Nat.two_pow_pos (64 * (x.n - 1)); omega
-    obtain ⟨hq, hr, hqn⟩ := val_divModSmall x 1000000000000000000 (by decide)
-    simp only [show (1000000000000000000 : UInt64).toNat = 1000000000000000000 from rfl] at hq hr
-    rw [chunkList_two _ hpos, ← hq, ← hr] at hinv
-    have hqlt : (divModSmall x 1000000000000000000).1.val < x.val := by
-      rw [hq]; exact Nat.div_lt_self (by omega) (by decide)
-    generalize divModSmall x 1000000000000000000 = p at hq hr hqn hinv hqlt ⊢
-    obtain ⟨q, r⟩ := p
-    dsimp only at hq hr hqn hinv hqlt ⊢
-    have hrl : r.toNat < 1000000000000000000 := by rw [hr]; omega
-    have hlo : (r % 1000000000).toUInt32 = (r.toNat % 1000000000).toUInt32 := by
-      apply UInt32.toNat_inj.mp
-      have hm : r.toNat % 1000000000 < 2 ^ 32 := by omega
-      rw [UInt64.toNat_toUInt32, UInt64.toNat_mod,
-        show (1000000000 : UInt64).toNat = 1000000000 from rfl, Nat.mod_eq_of_lt hm,
-        toNat_natToUInt32 _ hm]
-    have hhi : (r / 1000000000).toUInt32 = (r.toNat / 1000000000).toUInt32 := by
-      apply UInt32.toNat_inj.mp
-      have hm : r.toNat / 1000000000 < 2 ^ 32 := by omega
-      rw [UInt64.toNat_toUInt32, UInt64.toNat_div,
-        show (1000000000 : UInt64).toNat = 1000000000 from rfl, Nat.mod_eq_of_lt hm,
-        toNat_natToUInt32 _ hm]
-    have hz : q.usize = 0 ↔ q.val = 0 := by
-      constructor
-      · intro h0
-        have : q.n = 0 := by have := q.usize_toNat; rw [h0] at this; simpa using this.symm
-        rw [BigNat.val, this]; rfl
-      · intro hv
-        have := q.n_le_of_val_lt hqn 0 (by rw [hv]; decide)
-        exact USize.toNat_inj.mp (by rw [q.usize_toNat]; simp; omega)
-    have hc : ((q.usize != 0 || decide (r ≥ 1000000000)) = true) ↔
-        ¬(q.val = 0 ∧ r.toNat < 1000000000) := by
-      simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, hz, decide_eq_true_eq, ge_iff_le,
-        UInt64.le_iff_toNat_le, show (1000000000 : UInt64).toNat = 1000000000 from rfl]
-      omega
-    by_cases hb : q.val = 0 ∧ r.toNat < 1000000000
-    · rw [ite_eq_right (fun h' => hc.mp h' hb)]
-      rw [ite_eq_left hb] at hinv
-      refine ⟨⟨hqn, ?_⟩, hqlt⟩
-      rw [← hinv, Array.toList_push, hlo, hb.1]
-      simp [chunkList]
-    · rw [ite_eq_left (hc.mpr hb)]
-      rw [ite_eq_right hb] at hinv
-      refine ⟨⟨hqn, ?_⟩, hqlt⟩
-      rw [← hinv, Array.toList_push, Array.toList_push, hlo, hhi]
-      simp
-  · simp only [h, Bool.false_eq_true, ↓reduceIte]
-    have : x.n = 0 := by
-      have := x.usize_toNat; rw [show x.usize = 0 by simpa using h] at this
-      simpa using this.symm
-    have hv : x.val = 0 := by rw [BigNat.val, this]; rfl
-    rw [← hinv, hv]
-    simp [chunkList]
+  apply Id.of_triple (P := fun s : Array UInt32 => s.toList = acc.toList ++ chunkList a.val)
+  vcgen invariants
+  | inv1 => WhileInvariant.mk fun exit (s : BigNat × Array UInt32) =>
+      s.1.IsNorm ∧ s.2.toList ++ chunkList s.1.val = acc.toList ++ chunkList a.val ∧
+        (exit = true → s.1.val = 0)
+  | inv2 => .ofMeasure fun (s : BigNat × Array UInt32) => s.1.val
+  with finish [chunkList_step, usize_bne_zero_iff, chunkList]
 
 /-- The last `k` decimal digits of `r`, zero-padded. -/
 @[expose] public def padDigits : Nat → Nat → List Char

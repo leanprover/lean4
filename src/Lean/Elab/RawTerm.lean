@@ -115,6 +115,7 @@ where
     | .mvar m => s!"metavariable {m.name}"
     | .lit (.natVal v) => s!"literal {v}"
     | .lit (.strVal v) => s!"literal {repr (v.take 50).toString}"
+    | .lit (.byteArrayVal v) => s!"byte array literal of size {v.size}"
     | .sort l => s!"sort {l}"
     | .proj s i _ => s!"projection {s}.{i}"
     | .mdata .. => "metadata"

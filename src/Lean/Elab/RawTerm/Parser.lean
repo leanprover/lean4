@@ -33,7 +33,8 @@ so it cannot occur anywhere inside, not even in comments; in string literals, wr
 t ::= x                              local variable (raw binder, or local from the surrounding context)
     | @Foo.bar | @Foo.bar.{l, …}     constant, fully qualified, universe levels are mandatory
     | #3                             de Bruijn index (escape hatch)
-    | 42 | "str"                     raw literals (`Expr.lit`; no `OfNat`)
+    | 42 | "str" | b"bytes"          raw literals (`Expr.lit`; no `OfNat`), with the escapes of
+                                     Lean's string literals; `b"…"` is ASCII, `\xHH` any byte
     | (t t₁ … tₙ)                    application (n ≥ 0; `(t)` is just `t`)
     | (t t₁ … tₙ <| s s₁ … sₘ <| …)  `(t t₁ … tₙ (s s₁ … sₘ (…)))`: avoids closing parentheses
     | fun x : t => t                 also `λ`; binder groups `fun (x y : A) {z : B} [i : C] ⦃w : D⦄ => b`
@@ -780,6 +781,42 @@ def recordMetaUse (e : Expr) (n : Name) (defPos : Nat) : M Unit := do
   if (← read).record then
     modify fun s => { s with metaUses := s.metaUses.insert (exprPtr e) (n, defPos) }
 
+def hexDigit? (b : UInt8) : Option Nat :=
+  if 48 ≤ b && b ≤ 57 then some (b - 48).toNat
+  else if 97 ≤ b && b ≤ 102 then some (b - 87).toNat
+  else if 65 ≤ b && b ≤ 70 then some (b - 55).toNat
+  else none
+
+/-- Decode the escape sequence after the `\` at `i - 1` in a string or byte array literal, returning
+the character code and the position after the sequence. The escapes are those of Lean's string
+literals except for string gaps; `\u{…}` only appears in string literals. -/
+def decodeEscape (inp : ByteArray) (i : Nat) (allowU : Bool) : M (Nat × Nat) := do
+  let c := byteAt inp i
+  if c == 110 then return (10, i + 1) -- `n`
+  if c == 116 then return (9, i + 1) -- `t`
+  if c == 114 then return (13, i + 1) -- `r`
+  if c == 92 || c == 34 || c == 39 then return (c.toNat, i + 1) -- `\\`, `"`, `'`
+  if c == 120 then -- `xHH`
+    if let (some h, some l) := (hexDigit? (byteAt inp (i+1)), hexDigit? (byteAt inp (i+2))) then
+      return (h * 16 + l, i + 3)
+    errAt (i - 1) "invalid escape sequence: `\\x` must be followed by two hexadecimal digits"
+  if c == 117 && allowU then -- `u{H…}`
+    if byteAt inp (i+1) == 123 then
+      let mut j := i + 2
+      let mut v := 0
+      repeat
+        let some d := hexDigit? (byteAt inp j) | break
+        v := v * 16 + d; j := j + 1
+      if j > i + 2 && byteAt inp j == 125 then
+        if v.IsValidChar then return (v, j + 1)
+        errAt (i - 1) m!"invalid escape sequence: `{substr inp (i - 1) (j + 1)}` is not a Unicode \
+          scalar value"
+    errAt (i - 1) "invalid escape sequence: expected `\\u{H…}` with hexadecimal digits H"
+  if c == 117 then
+    errAt (i - 1) "invalid escape sequence: byte array literals have no `\\u` escapes, use `\\x`"
+  errAt (i - 1) m!"invalid escape sequence, expected one of `\\n`, `\\t`, `\\r`, `\\\\`, `\\\"`, `\\'`, \
+    `\\xHH`{if allowU then ", `\\u{H…}`" else ""}"
+
 mutual
 
 partial def parseTerm : M Expr := do
@@ -800,6 +837,7 @@ partial def parseTermCore : M Expr := do
   else if b == 35 then advance 1; return mkBVar (← readNat)
   else if isDigitB b then return mkRawNatLit (← readNat)
   else if b == 34 then parseStrLit
+  else if b == 98 && byteAt inp (p+1) == 34 then parseByteArrayLit -- `b"`
   else
     let (c, n) := decodeAt inp p
     if c == '∀' then advance n; parseForall
@@ -974,25 +1012,34 @@ partial def parseStrLit : M Expr := do
         string literals; write `⟧` as `\\u{27e7}` there"
     if b == 34 then break
     if b == 92 then
-      let c := byteAt inp (i+1)
-      if c == 110 then s := s.push '\n'; i := i + 2
-      else if c == 116 then s := s.push '\t'; i := i + 2
-      else if c == 120 then -- \xHH
-        let h := substr inp (i+2) (i+4)
-        s := s.push (Char.ofNat (hexVal h)); i := i + 4
-      else if c == 117 then -- \u{…}
-        let mut j := i + 3
-        while byteAt inp j != 125 && byteAt inp j != 0 do j := j + 1
-        s := s.push (Char.ofNat (hexVal (substr inp (i+3) j))); i := j + 1
-      else s := s.push (Char.ofNat c.toNat); i := i + 2
+      let (c, j) ← decodeEscape inp (i+1) (allowU := true)
+      s := s.push (Char.ofNat c); i := j
     else
       let (c, n) := decodeAt inp i
       s := s.push c; i := i + n
   setPos (skipWs inp (i+1))
   return mkStrLit s
-where
-  hexVal (s : String) : Nat := s.foldl (fun n c =>
-    n * 16 + (if c.isDigit then c.toNat - 48 else if c ≥ 'a' then c.toNat - 87 else c.toNat - 55)) 0
+
+/-- Parse a byte array literal `b"…"`: ASCII characters and the escapes of string literals, with
+`\xHH` for an arbitrary byte. -/
+partial def parseByteArrayLit : M Expr := do
+  let inp := (← read).input
+  let start ← getPos
+  let mut i := start + 2
+  let mut bs := ByteArray.empty
+  repeat
+    let b := byteAt inp i
+    if b == 0 then errAt start "unterminated byte array literal"
+    if b == 34 then break
+    if b == 92 then
+      let (c, j) ← decodeEscape inp (i+1) (allowU := false)
+      bs := bs.push c.toUInt8; i := j
+    else if b < 128 then
+      bs := bs.push b; i := i + 1
+    else
+      errAt i "non-ASCII character in byte array literal, use `\\x` escapes"
+  setPos (skipWs inp (i+1))
+  return .lit (.byteArrayVal bs)
 
 /-- Parse binder groups up to (and including) the token `term`, pushing them on the stack. -/
 partial def parseBinders (term : String) : M Nat := do

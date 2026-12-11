@@ -10,6 +10,7 @@ prelude
 public import Lean.Elab.RawTerm.Parser
 import Init.While
 import Init.Data.String.Csimp
+import Init.Data.ToString.Extra
 import Lean.Meta.Transform
 
 /-!
@@ -70,6 +71,7 @@ def strLitToRaw (s : String) : String := Id.run do
     else if c == '\\' then r := r ++ "\\\\"
     else if c == '\n' then r := r ++ "\\n"
     else if c == '\t' then r := r ++ "\\t"
+    else if c == '\r' then r := r ++ "\\r"
     -- `⟧` would end the raw term
     else if c.toNat < 32 || c == '⟧' then
       r := r ++ "\\u{" ++ String.ofList (Nat.toDigits 16 c.toNat) ++ "}"
@@ -610,6 +612,7 @@ partial def prCore (e : Expr) : PM Unit := do
       emit (".{" ++ ", ".intercalate (ls.map levelToRaw) ++ "}")
   | .lit (.natVal n) => emit (toString n)
   | .lit (.strVal s) => emit (strLitToRaw s)
+  | .lit (.byteArrayVal bs) => emit bs.quote
   | .mdata _ e => pr e
   | .proj s i e =>
     emit ("proj @" ++ nameToRaw s ++ " " ++ toString i ++ " ")

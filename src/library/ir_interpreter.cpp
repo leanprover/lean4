@@ -202,7 +202,7 @@ option_ref<decl> find_ir_decl_boxed(elab_environment const & env, name const & n
     return option_ref<decl>(lean_ir_find_env_decl_boxed(env.to_obj_arg(), n.to_obj_arg()));
 }
 
-extern "C" double lean_float_of_nat(lean_obj_arg a);
+extern "C" double lean_float_of_nat(b_lean_obj_arg a);
 extern "C" float lean_float32_of_nat(lean_obj_arg a);
 
 static name * g_interpreter_prefer_native = nullptr;
@@ -688,7 +688,6 @@ private:
                         nat const & n = lit_val_num(expr_lit_val(e));
                         switch (t) {
                             case type::Float:
-                                lean_inc(n.raw());
                                 return value::from_float(lean_float_of_nat(n.raw()));
                             case type::Float32:
                                 lean_inc(n.raw());

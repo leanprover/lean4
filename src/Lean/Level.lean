@@ -794,8 +794,9 @@ def instantiateParams (u : Level) (paramNames : List Name) (vs : List Level) : L
 private def instantiateParamsEx (u : Level) (paramNames : List Name) (vs : List Level) : Level :=
   u.instantiateParams paramNames vs
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_level_geq]
-def geq (u v : Level) : Bool :=
+def geq (u v : @& Level) : Bool :=
   u == v || go u.normalize v.normalize || (Canonical.normalize v).le (Canonical.normalize u)
 where
   go (u v : Level) : Bool :=

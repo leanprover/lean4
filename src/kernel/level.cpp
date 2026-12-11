@@ -23,7 +23,7 @@ extern "C" unsigned lean_level_depth(obj_arg l);
 extern "C" uint8 lean_level_has_mvar(obj_arg l);
 extern "C" uint8 lean_level_has_param(obj_arg l);
 extern "C" uint8 lean_level_is_equiv(obj_arg l1, obj_arg l2);
-extern "C" uint8 lean_level_geq(obj_arg l1, obj_arg l2);
+extern "C" uint8 lean_level_geq(b_obj_arg l1, b_obj_arg l2);
 
 extern "C" object * lean_level_mk_zero(object*);
 extern "C" object * lean_level_mk_succ(obj_arg);
@@ -390,7 +390,7 @@ bool is_equivalent(level const & lhs, level const & rhs) {
 }
 
 bool is_geq(level const & l1, level const & l2) {
-    return lean_level_geq(l1.to_obj_arg(), l2.to_obj_arg());
+    return lean_level_geq(l1.raw(), l2.raw());
 }
 levels lparams_to_levels(names const & ps) {
     buffer<level> ls;

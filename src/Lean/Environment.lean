@@ -922,7 +922,7 @@ private def lakeAdd (env : Environment) (cinfo : ConstantInfo) : Environment :=
 
 -- forward reference due to too many cyclic dependencies
 @[extern "lean_is_reserved_name"]
-private opaque isReservedName (env : Environment) (name : Name) : Bool
+private opaque isReservedName (env : @& Environment) (name : @& Name) : Bool
 
 @[inline] private def findAsyncConst? (env : Environment) (n : Name) (skipRealize := false) :
     Option AsyncConst := do

@@ -312,6 +312,10 @@ Only available in `sym =>` mode.
 When used with `repeat`, the backward rule is cached for efficiency. -/
 syntax (name := symApply) "apply " term : grind
 
+/-- `refine e` refines the main goal with the term `e`, like the tactic `refine`: the holes `?x` and
+`?_` in `e` become new goals. Only available in `sym =>` mode. -/
+syntax (name := symRefine) "refine " term : grind
+
 /-- `internalize` internalizes hypotheses into the grind E-graph.
 Only available in `sym =>` mode.
 - `internalize` internalizes the next hypothesis.

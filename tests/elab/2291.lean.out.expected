@@ -87,7 +87,7 @@
     def _private.elab.«2291».0._eval : Lean.MessageData :=
       let _x.1 := "Nat";
       let _x.2 := Lean.Name.mkStr1 _x.1;
-      let _x.3 := [] ◾;
+      let _x.3 := List.nil ◾;
       let type := Lean.Expr.const._override _x.2 _x.3;
       let _x.4 := "List";
       let _x.5 := "nil";
@@ -101,7 +101,7 @@
       let _x.12 := Lean.Expr.const._override _x.11 _x.8;
       let cons := Lean.Expr.app._override _x.12 type;
       let _x.13 := 0;
-      let _x.14 := [] ◾;
+      let _x.14 := List.nil ◾;
       let _x.15 := List.cons ◾ _x.13 _x.14;
       let _x.16 := _private.Lean.ToExpr.0.Lean.List.toExprAux._at_._private.elab.«2291».0._eval.spec_0 nil cons _x.15;
       let _x.17 := Lean.MessageData.ofExpr _x.16;
@@ -120,7 +120,7 @@
     def _private.elab.«2291».0._eval : Lean.MessageData :=
       let _x.1 := "Nat";
       let _x.2 := Lean.Name.mkStr1 _x.1;
-      let _x.3 := [] ◾;
+      let _x.3 := List.nil ◾;
       let type := Lean.Expr.const._override _x.2 _x.3;
       let _x.4 := "List";
       let _x.5 := "nil";
@@ -134,7 +134,7 @@
       let _x.12 := Lean.Expr.const._override _x.11 _x.8;
       let cons := Lean.Expr.app._override _x.12 type;
       let _x.13 := 0;
-      let _x.14 := [] ◾;
+      let _x.14 := List.nil ◾;
       let _x.15 := List.cons ◾ _x.13 _x.14;
       let _x.16 := _private.Lean.ToExpr.0.Lean.List.toExprAux._at_._private.elab.«2291».0._eval.spec_0 nil cons _x.15;
       let _x.17 := Lean.MessageData.ofExpr _x.16;
@@ -163,7 +163,7 @@
     def _private.elab.«2291».0._eval : Lean.MessageData :=
       let _x.1 := "Nat";
       let _x.2 := Lean.Name.mkStr1 _x.1;
-      let _x.3 := [] ◾;
+      let _x.3 := List.nil ◾;
       let type := Lean.Expr.const._override _x.2 _x.3;
       let _x.4 := "List";
       let _x.5 := "nil";
@@ -177,7 +177,7 @@
       let _x.12 := Lean.Expr.const._override _x.11 _x.8;
       let cons := Lean.Expr.app._override _x.12 type;
       let _x.13 := 0;
-      let _x.14 := [] ◾;
+      let _x.14 := List.nil ◾;
       let _x.15 := List.cons ◾ _x.13 _x.14;
       let _x.16 := _private.Lean.ToExpr.0.Lean.List.toExprAux._at_._private.elab.«2291».0._eval.spec_0 nil cons _x.15;
       let _x.17 := Lean.MessageData.ofExpr _x.16;

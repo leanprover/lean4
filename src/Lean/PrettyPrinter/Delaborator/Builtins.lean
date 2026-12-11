@@ -184,7 +184,7 @@ def ParamKind.isRegularExplicit (param : ParamKind) : Bool :=
 When finding parameter kinds for parameters after the supplied arguments, the maximum number
 of delta reductions to try before giving up.
 -/
-private def getParamKinds.MAX_EXTRA_REDUCTIONS := 8
+private def getParamKinds.MAX_EXTRA_REDUCTIONS := 50
 
 /--
 Given a function `f` supplied with arguments `args`, returns an array whose n-th element
@@ -204,32 +204,31 @@ For example, while `id` takes one explicit argument, it can take more than one e
 argument when its arguments are specialized to function types, like in `id id 2`.
 -/
 partial def getParamKinds (f : Expr) (args : Array Expr) : MetaM (Bool × Array ParamKind) := do
+  if f.hasLooseBVars then
+    return (false, #[])
+  let mut result : Array ParamKind := Array.mkEmpty args.size
+  let mut fnType ← try inferType f catch _ => return (false, #[])
+  let mut j := 0
+  for i in *...args.size do
+    unless fnType.isForall do
+      fnType := fnType.instantiateRevRange j i args
+      if fnType.hasLooseBVars then
+        return (false, result)
+      fnType ← try withTransparency .all <| whnf fnType catch _ => return (false, result)
+      j := i
+    let .forallE n t b bi := fnType | return (false, result)
+    let defVal := t.getOptParamDefault? |>.map (·.instantiateRevRange j i args)
+    result := result.push { name := n, bInfo := bi, defVal, isAutoParam := t.isAutoParam }
+    fnType := b
+  fnType := fnType.instantiateRevRange j args.size args
+  if fnType.hasLooseBVars then
+    return (false, result)
+  -- We still want to consider parameters past the ones for the supplied arguments for analysis
+  -- of trailing implicits and of optParam/autoParam
   try
-    if f.hasLooseBVars then
-      return (false, #[])
-    let mut result : Array ParamKind := Array.mkEmpty args.size
-    let mut fnType ← inferType f
-    let mut j := 0
-    for i in *...args.size do
-      unless fnType.isForall do
-        fnType := fnType.instantiateRevRange j i args
-        if fnType.hasLooseBVars then
-          return (false, #[])
-        fnType ← withTransparency .all <| whnf fnType
-        j := i
-      let .forallE n t b bi := fnType | failure
-      let defVal := t.getOptParamDefault? |>.map (·.instantiateRevRange j i args)
-      result := result.push { name := n, bInfo := bi, defVal, isAutoParam := t.isAutoParam }
-      fnType := b
-    fnType := fnType.instantiateRevRange j args.size args
-    if fnType.hasLooseBVars then
-      return (false, result)
-    -- We still want to consider parameters past the ones for the supplied arguments for analysis
-    -- of trailing implicits and of optParam/autoParam
     collectExtraParams result 0 fnType
   catch _ =>
-    -- recall that expr may be nonsensical
-    return (false, #[])
+    return (false, result)
 where
   collectExtraParams (result : Array ParamKind) (n : Nat) (fnType : Expr) :
       MetaM (Bool × Array ParamKind) := do
@@ -311,15 +310,16 @@ private partial def stripParentProjections (s : Term) : DelabM Term :=
 In explicit mode, decides whether or not the applied function needs `@`,
 where `numArgs` is the number of arguments actually supplied to `f`.
 -/
-def needsExplicit (f : Expr) (numArgs : Nat) (paramKinds : Array ParamKind) : Bool :=
-  if paramKinds.size == 0 && 0 < numArgs && f matches .const _ [] then
-    -- Error calculating ParamKinds,
-    -- but we presume that the universe list has been intentionally erased, for example by LCNF.
-    -- The arguments in this case are *only* the explicit arguments, so we don't want to prefix with `@`.
+def needsExplicit (f : Expr) (numArgs : Nat) (paramKindsComplete : Bool) (paramKinds : Array ParamKind) : Bool :=
+  if f.isConst && !paramKindsComplete && paramKinds.size == 0 then
+    -- Some of Lean's messages include non-existent constants.
+    -- To keep the output from being unnecessarily noisy, we presume all the parameters are explicit
+    -- and skip prefixing with `@`.
     false
   else
     -- Error calculating ParamKinds, so return `true` to be safe
     paramKinds.size < numArgs
+    || !paramKindsComplete
     -- One of the supplied parameters isn't explicit
     || paramKinds[*...numArgs].any (fun param => !param.bInfo.isExplicit)
     -- The next parameter is implicit or inst implicit
@@ -337,7 +337,7 @@ def delabAppExplicitCore (fieldNotation : Bool) (numArgs : Nat)
     (delabHead : (insertExplicit : Bool) → Delab)
     (paramKindsComplete : Bool)
     (paramKinds : Array ParamKind) : Delab := do
-  let insertExplicit := !paramKindsComplete || needsExplicit ((← getExpr).getBoundedAppFn numArgs) numArgs paramKinds
+  let insertExplicit := needsExplicit ((← getExpr).getBoundedAppFn numArgs) numArgs paramKindsComplete paramKinds
   let fieldNotation ← pure (fieldNotation && !insertExplicit) <&&> getPPOption getPPFieldNotation
     <&&> not <$> getPPOption getPPAnalysisNoDot
     <&&> withBoundedAppFn numArgs do
@@ -577,7 +577,7 @@ def delabApp : Delab := do
       if ← pure e.consumeMData.isConst <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
         withMDatasOptions delabConst
       else if ← pure e.consumeMData.isFVar <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
-        -- Delaborate without inserting `@`
+        -- Delaborate without inserting any `@`, since it might not be appropriate
         withMDatasOptions delabFVarCore
       else
         delab
@@ -589,10 +589,17 @@ Delaborator for unapplied fvars. Inserts `@` as necessary.
 -/
 @[builtin_delab fvar]
 def delabFVar : Delab := do
-  let (paramKindsComplete, paramKinds) ← getParamKinds (← getExpr) #[]
-  let insertExplicit := !paramKindsComplete || needsExplicit (← getExpr) 0 paramKinds
-  let stx ← delabFVarCore
-  if insertExplicit then addBlockImplicit stx else pure stx
+  let e ← getExpr
+  if (← e.fvarId!.findDecl?).isNone then
+    -- Nonexistent fvars only should appear due to metaprogramming errors, or in debug output
+    -- (like with `_tc.nnn` variables in typeclass instance synthesis).
+    -- Skip adding `@` in these cases to keep the output less noisy.
+    delabFVarCore
+  else
+    let (paramKindsComplete, paramKinds) ← getParamKinds (← getExpr) #[]
+    let insertExplicit := needsExplicit (← getExpr) 0 paramKindsComplete paramKinds
+    let stx ← delabFVarCore
+    if insertExplicit then addBlockImplicit stx else pure stx
 
 /--
 The `withOverApp` combinator allows delaborators to handle "over-application" by using the core

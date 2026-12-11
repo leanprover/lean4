@@ -79,7 +79,7 @@ extern "C" object * lean_get_lmvar_assignment(b_obj_arg mctx, b_obj_arg mid);
 extern "C" object * lean_assign_lmvar(obj_arg mctx, obj_arg mid, obj_arg val);
 extern "C" object * lean_get_mvar_assignment(b_obj_arg mctx, b_obj_arg mid);
 extern "C" object * lean_get_delayed_mvar_assignment(b_obj_arg mctx, b_obj_arg mid);
-extern "C" object * lean_delayed_mvar_assignment_fvars(obj_arg d);
+extern "C" object * lean_delayed_mvar_assignment_fvars(b_obj_arg d);
 extern "C" object * lean_delayed_mvar_assignment_mvar_id_pending(obj_arg d);
 extern "C" object * lean_assign_mvar(obj_arg mctx, obj_arg mid, obj_arg val);
 typedef object_ref metavar_ctx;
@@ -108,7 +108,7 @@ static option_ref<delayed_assignment> get_delayed_mvar_assignment(metavar_ctx & 
 }
 
 static array_ref<expr> delayed_assignment_fvars(delayed_assignment const & d) {
-    return array_ref<expr>(lean_delayed_mvar_assignment_fvars(d.to_obj_arg()));
+    return array_ref<expr>(lean_delayed_mvar_assignment_fvars(d.raw()));
 }
 
 static name delayed_assignment_mvar_id_pending(delayed_assignment const & d) {

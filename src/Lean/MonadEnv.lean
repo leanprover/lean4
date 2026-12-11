@@ -175,7 +175,7 @@ See also `Lean.matchConstStructure` for a less restrictive version.
       | _ => failK ()
 
 @[extern "lean_has_compile_error"]
-opaque hasCompileError (env : Environment) (constName : Name) : Bool
+opaque hasCompileError (env : @& Environment) (constName : @& Name) : Bool
 
 private def throwCompileError [Monad m] [MonadError m] [MonadOptions m] (constName : Name) : m α := do
   if meta.restrict.get (← getOptions) then

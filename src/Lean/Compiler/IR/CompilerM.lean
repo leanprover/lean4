@@ -205,8 +205,9 @@ private def findInterpDeclBoxed (env : @& Environment) (declName : @& Name) : Op
     findAtSorted? (declMapExt.getModuleEntries env modIdx) boxed
   | none => declMapExt.getState env |>.find? boxed
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_has_compile_error]
-private def hasCompileError (env : Environment) (constName : Name) : Bool :=
+private def hasCompileError (env : @& Environment) (constName : @& Name) : Bool :=
   match env.getModuleIdxFor? constName with
   | some _ => false  -- Compile errors in imports would have stopped the build before this point
   -- TODO: do we need to store failures as a separate state? Not if we make sure to only ever

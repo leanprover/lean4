@@ -183,7 +183,8 @@ set_option compiler.exportBorrowAnnotation true in
 @[export lean_inductive_type_is_k] def InductiveType.isKEx (v : @& InductiveType) : Bool := v.isK
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_inductive_type_has_projections] def InductiveType.hasProjectionsEx (v : @& InductiveType) : Bool := v.hasProjections
-@[export lean_inductive_type_has_eta] def InductiveType.hasEtaEx (v : InductiveType) : Bool := v.hasEta
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_inductive_type_has_eta] def InductiveType.hasEtaEx (v : @& InductiveType) : Bool := v.hasEta
 @[export lean_inductive_type_has_large_elim] def InductiveType.hasLargeElimEx (v : InductiveType) : Bool := v.hasLargeElim
 
 /-- Declaration object that can be sent to the kernel. -/

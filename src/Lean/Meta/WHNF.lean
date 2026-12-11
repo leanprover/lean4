@@ -273,7 +273,7 @@ def reduceRec (recVal : RecursorVal) (recLvls : List Level) (recArgs : Array Exp
     match getRecRuleFor recVal major with
     | some rule =>
       let majorArgs := major.getAppArgs
-      if recLvls.length != recVal.levelParams.length then
+      if recLvls.length != recVal.levelParams.length || rule.nfields > majorArgs.size then
         failK ()
       else
         -- Instantiate the rule's leading lambdas (parameters, motives, minor premises, fields)

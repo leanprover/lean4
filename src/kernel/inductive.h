@@ -98,8 +98,8 @@ inline optional<expr> inductive_reduce_rec(environment const & env, expr const &
     get_app_args(major, major_args);
     if (rule->get_nfields() > major_args.size()) return none_expr();
     if (length(const_levels(rec_fn)) != length(rec_info->get_lparams())) return none_expr();
-    /* Instantiate the rule's leading lambdas (parameters, motives, minor premises, fields) directly
-       instead of building and then beta-reducing an application. */
+    /* The kernel constructs the rule with leading lambdas for parameters, motives, minor premises and fields,
+       so instantiate them directly instead of building and then beta-reducing an application. */
     buffer<expr> rhs_args;
     rhs_args.append(rec_val.get_nparams() + rec_val.get_nmotives() + rec_val.get_nminors(), rec_args.data());
     /* The number of parameters in the constructor is not necessarily
@@ -109,7 +109,7 @@ inline optional<expr> inductive_reduce_rec(environment const & env, expr const &
     rhs_args.append(rule->get_nfields(), major_args.data() + nparams);
     expr rhs = rule->get_rhs();
     for (size_t i = 0; i < rhs_args.size(); i++) {
-        if (!is_lambda(rhs)) return none_expr();
+        lean_assert(is_lambda(rhs));
         rhs = binding_body(rhs);
     }
     rhs = instantiate_lparams(rhs, rec_info->get_lparams(), const_levels(rec_fn));

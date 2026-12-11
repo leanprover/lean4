@@ -63,7 +63,7 @@ public theorem maxBytes_mod_eight : maxBytes % 8 = 0 := by
   rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, h]
 
 /--
-A natural number as little-endian 32-bit digits in `bytes`. The bytes may end in one byte past the
+A natural number as little-endian 64-bit digits in `bytes`. The bytes may end in one byte past the
 last digit, which is not part of the number: the sign byte of a negative big `Int`.
 -/
 public structure BigNat where
@@ -247,7 +247,11 @@ public instance : Monad Res where
   bind := Res.bind
   map := Res.map
 
-/-- The result of an operation that runs out of memory; aborts the process at runtime. -/
+/--
+The result of an operation that runs out of memory; aborts the process at runtime. The abort is a
+pure call that the compiler drops if its value is unused, so every part of an operation's result
+must depend on `(Res.oom ()).get` when the operation runs out of memory.
+-/
 @[inline, expose] public def Res.oom (_ : Unit) : Res BigNat := ⟨outOfMemory (), False⟩
 
 /-- `x` together with its equation, for termination proofs of recursive calls on its value. -/

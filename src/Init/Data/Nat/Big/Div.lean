@@ -208,7 +208,7 @@ decreasing_by all_goals (rw [toNat_pred hj1]; omega)
     pure (p.1, ofUInt64 p.2)
   else if h : 2 ≤ b.n ∧ b.n ≤ a.n then
     if h' : (a.n + 1) * 8 ≤ maxBytes then pure (knuth a b ⟨h.1, h.2, h'⟩)
-    else (·, empty) <$> Res.oom ()
+    else (fun o => (o, o)) <$> Res.oom ()
   else pure (empty, a)
 
 

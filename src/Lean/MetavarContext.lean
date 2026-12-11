@@ -437,8 +437,9 @@ def getExprMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : MVarId) : m (Option
 def MetavarContext.getDelayedMVarAssignmentCore? (mctx : MetavarContext) (mvarId : MVarId) : Option DelayedMetavarAssignment :=
   mctx.dAssignment.find? mvarId
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_delayed_mvar_assignment]
-def MetavarContext.getDelayedMVarAssignmentExp (mctx : MetavarContext) (mvarId : MVarId) : Option DelayedMetavarAssignment :=
+def MetavarContext.getDelayedMVarAssignmentExp (mctx : @& MetavarContext) (mvarId : @& MVarId) : Option DelayedMetavarAssignment :=
   mctx.dAssignment.find? mvarId
 
 @[export lean_delayed_mvar_assignment_fvars]

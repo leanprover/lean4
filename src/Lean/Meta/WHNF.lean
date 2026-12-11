@@ -290,18 +290,23 @@ def reduceRec (recVal : RecursorVal) (recLvls : List Level) (recArgs : Array Exp
     match getRecRuleFor recVal major with
     | some rule =>
       let majorArgs := major.getAppArgs
-      if recLvls.length != recVal.levelParams.length then
+      if recLvls.length != recVal.levelParams.length || rule.nfields > majorArgs.size then
         failK ()
       else
-        let rhs := rule.rhs.instantiateLevelParams recVal.levelParams recLvls
-        -- Apply parameters, motives and minor premises from recursor application.
-        let rhs := mkAppRange rhs 0 (recVal.numParams+recVal.numMotives+recVal.numMinors) recArgs
+        -- Instantiate the rule's leading lambdas (parameters, motives, minor premises, fields)
+        -- directly instead of building and then beta-reducing an application.
+        let rhsArgs := recArgs.extract 0 (recVal.numParams+recVal.numMotives+recVal.numMinors)
         /- The number of parameters in the constructor is not necessarily
            equal to the number of parameters in the recursor when we have
            nested inductive types. -/
-        let nparams := majorArgs.size - rule.nfields
-        let rhs := mkAppRange rhs nparams majorArgs.size majorArgs
-        let rhs := mkAppRange rhs (majorIdx + 1) recArgs.size recArgs
+        let rhsArgs := rhsArgs ++ majorArgs.extract (majorArgs.size - rule.nfields) majorArgs.size
+        let mut rhs := rule.rhs
+        for _ in [:rhsArgs.size] do
+          rhs := rhs.bindingBody!
+        rhs := rhs.instantiateLevelParams recVal.levelParams recLvls
+        rhs := rhs.instantiateRev rhsArgs
+        -- Apply the remaining arguments after the major premise.
+        rhs := mkAppRange rhs (majorIdx + 1) recArgs.size recArgs
         successK rhs
     | none => failK ()
   else

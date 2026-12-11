@@ -54,15 +54,6 @@ register_builtin_option inductive.autoPromoteIndices : Bool := {
   descr    := "Promote indices to parameters in inductive types whenever possible."
 }
 
-register_builtin_option bootstrap.inductiveCheckResultingUniverse : Bool := {
-  defValue := true,
-  descr    := "by default the `inductive`/`structure` commands report an error if the resulting universe is not zero, \
-    but may be zero for some universe parameters. Reason: unless this type is a subsingleton, \
-    it is hardly what the user wants since it can only eliminate into `Prop`. \
-    In the `Init` package, we define subsingletons, and we use this option to disable the check. \
-    This option may be deleted in the future after we improve the validator"
-}
-
 /-- View of a constructor. Only `ref`, `modifiers`, `declName`, and `declId` are required by the mutual inductive elaborator itself. -/
 structure CtorView where
   /-- Syntax for the whole constructor. -/

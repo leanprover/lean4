@@ -1,6 +1,6 @@
 #include "util/options.h"
 
-// [ ] Check box to force CI to test stage 2 and run update-stage0 on PR merge
+// [X] Check box to force CI to test stage 2 and run update-stage0 on PR merge
 // (any other change to this file will do the same; ALL changes should be made to the stage0/ copy)
 
 namespace lean {
@@ -9,7 +9,7 @@ options get_option_overrides() {
     // see https://github.com/leanprover/lean4/blob/master/doc/dev/bootstrap.md#further-bootstrapping-complications
 #if LEAN_IS_STAGE0 == 1
     // uncomment to generally avoid bootstrapping issues limited to proofs
-    //opts = opts.update({"debug", "proofAsSorry"}, true);
+    opts = opts.update({"debug", "proofAsSorry"}, true);
 
     // uncomment to generally avoid bootstrapping issues in `omega` and `grind`
     //opts = opts.update({"debug", "terminalTacticsAsSorry"}, true);

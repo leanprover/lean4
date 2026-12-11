@@ -119,7 +119,7 @@ extern "C" object * lean_mk_recursor_val(object * n, object * lparams, object * 
                                          object * nparams, object * nindices, object * nmotives, object * nminors,
                                          object * rules, uint8 k, uint8 unsafe);
 extern "C" uint8 lean_recursor_k(b_obj_arg v);
-extern "C" uint8 lean_recursor_is_unsafe(object * v);
+extern "C" uint8 lean_recursor_is_unsafe(b_obj_arg v);
 
 recursor_val::recursor_val(name const & n, names const & lparams, expr const & type,
                            names const & all, size_t nparams, size_t nindices, size_t nmotives,
@@ -142,7 +142,7 @@ name const & recursor_val::get_major_induct() const {
 
 
 bool recursor_val::is_k() const { return lean_recursor_k(raw()); }
-bool recursor_val::is_unsafe() const { return lean_recursor_is_unsafe(to_obj_arg()); }
+bool recursor_val::is_unsafe() const { return lean_recursor_is_unsafe(raw()); }
 
 bool declaration::is_unsafe() const {
     switch (kind()) {

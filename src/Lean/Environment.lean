@@ -2824,19 +2824,24 @@ def finalizeImport (s : ImportState) (imports : Array Import) (opts : Options) (
   -- Modules without constants, such as those loaded only for their IR, make no difference.
   let exported := modules.mapIdx fun modIdx mod =>
     mod.isExported || privTrees[modIdx]?.all fun (_, t) => t.children.isEmpty && t.val?.isNone
-  let keep := (exported.getD · false)
-  let privImported ← withCache <|
-    ImportedConsts.mergeModuleTreesLazy privTrees resolve (if shareViews then some keep else none)
+  let (privImported, sharedPublic?) :=
+    if shareViews then
+      let (t, r) := ImportedConsts.mergeModuleTreesLazyAndRestrict privTrees resolve
+        (exported.getD · false)
+      (t, some r)
+    else
+      (ImportedConsts.mergeModuleTreesLazy privTrees resolve, none)
+  let privImported ← withCache privImported
   let importedExtraConsts ← withCache <|
     ImportedConsts.mergeModuleTreesLazy <|
       irData.mapIdx fun modIdx data => (modIdx, data.extraConstTrie?.get!)
   let publicImported ←
     if !isModule then
       withCache .empty
-    else if shareViews then
+    else if let some t := sharedPublic? then
       -- Resolving against the private view is fine: head lookups only decide between declarations
       -- that are equal apart from their module.
-      withCache <| privImported.restrictLazy keep resolve
+      withCache t
     else
       let mut publicTrees := #[]
       for h : modIdx in *...modules.size do

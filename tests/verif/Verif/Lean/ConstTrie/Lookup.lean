@@ -12,8 +12,8 @@ tries, and that `ConstTrie.ofArrays` builds a well-formed trie whose `find?` and
 its input. Furthermore, looking up a name in the lazily merged `ImportedConsts` of several module
 tries (`ImportedConsts.mergeModuleTreesLazy`) via `ImportedConsts.findEntry?` agrees with the
 lookups in the individual tries; with the default `resolve`, it agrees with `ConstTrie.findFirst?`.
-Restricting it to a subset of the modules (`ImportedConsts.restrictLazy`) agrees with merging only
-their tries.
+Restricting it to a subset of the modules (`ImportedConsts.mergeModuleTreesLazyAndRestrict`) agrees
+with merging only their tries.
 -/
 
 namespace ConstTrieSpec
@@ -2162,13 +2162,14 @@ theorem fe_restrictTree {resolve : Array (α × Nat) → Option (α × Nat)} (ke
       simp [es, res_empty]
 
 /--
-Looking up `n` in the restriction of a lazily merged `ImportedConsts` to the modules satisfying
+Looking up `n` in the restriction of a tree built by `mergeLazy` for `keep` to the modules satisfying
 `keep` agrees with looking it up in the merge of the trees of these modules.
 -/
 theorem findEntry?_restrictLazy (trees : Array (Nat × ConstTrie α))
     (resolve : Array (α × Nat) → Option (α × Nat)) (keep : Nat → Bool) (depth : Nat)
     (hwf : ∀ p ∈ trees, WF p.2 ∧ p.2.key = .anonymous) (hs : StrictIdx trees) (n : Name) :
-    findEntry? ((mergeModuleTreesLazy trees resolve (some keep)).restrictLazy keep resolve depth) n =
+    findEntry? (({ tree := mergeLazy (some keep) resolve .anonymous trees } : ImportedConsts α).restrictLazy
+      keep resolve depth) n =
       findEntry? (mergeModuleTreesLazy (trees.filter (keep ·.1)) resolve) n := by
   obtain ⟨hsz, -⟩ := prefixesOf_spec n (.mkEmpty 8)
   simp only [size_mkEmpty8, Nat.zero_add] at hsz
@@ -2185,5 +2186,30 @@ theorem findEntry?_restrictLazy (trees : Array (Nat × ConstTrie α))
   cases restrictTree keep resolve depth (mergeLazy (some keep) resolve .anonymous trees) with
   | none => exact findEntryAux_empty _ _
   | some t => rfl
+
+/--
+The first result of `mergeModuleTreesLazyAndRestrict` agrees with `mergeModuleTreesLazy` on all
+lookups, and the second one with the merge of the trees of the modules satisfying `keep`.
+-/
+theorem findEntry?_mergeModuleTreesLazyAndRestrict (trees : Array (Nat × ConstTrie α))
+    (resolve : Array (α × Nat) → Option (α × Nat)) (keep : Nat → Bool)
+    (hwf : ∀ p ∈ trees, WF p.2 ∧ p.2.key = .anonymous) (hs : StrictIdx trees) (n : Name) :
+    findEntry? (mergeModuleTreesLazyAndRestrict trees resolve keep).1 n =
+        findEntry? (mergeModuleTreesLazy trees resolve) n ∧
+      findEntry? (mergeModuleTreesLazyAndRestrict trees resolve keep).2 n =
+        findEntry? (mergeModuleTreesLazy (trees.filter (keep ·.1)) resolve) n := by
+  refine ⟨?_, findEntry?_restrictLazy trees resolve keep 32 hwf hs n⟩
+  obtain ⟨hsz, -⟩ := prefixesOf_spec n (.mkEmpty 8)
+  simp only [size_mkEmpty8, Nat.zero_add] at hsz
+  have hroot : pre n n.getNumParts = .anonymous :=
+    eq_anonymous_of_depth (by rw [depth_pre]; omega)
+  have hwf' : ∀ p ∈ trees, WF p.2 ∧ p.2.key = pre n n.getNumParts := by rw [hroot]; exact hwf
+  have h1 := findEntryAux_mergeLazy (resolve := resolve) n _ (some keep) trees hwf' hs
+    (Nat.le_refl _)
+  have h2 := findEntryAux_mergeLazy (resolve := resolve) n _ none trees hwf' hs (Nat.le_refl _)
+  rw [hroot] at h1 h2
+  unfold findEntry? mergeModuleTreesLazyAndRestrict mergeModuleTreesLazy
+  simp only [hsz]
+  rw [h1, h2]
 
 end ConstTrieSpec.Merge

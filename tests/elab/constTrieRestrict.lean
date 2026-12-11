@@ -1,9 +1,11 @@
-import Lean.ConstTrie
+module
+
+import all Lean.ConstTrie
 
 /-!
-`ImportedConsts.restrictLazy` restricts lazily merged constant prefix trees to a subset of the
-modules: lookups and iteration agree with merging only the trees of these modules, also when the
-depth limit for sharing nodes is hit.
+`ImportedConsts.mergeModuleTreesLazyAndRestrict` also restricts lazily merged constant prefix trees
+to a subset of the modules: lookups and iteration agree with merging only the trees of these modules,
+also when the depth limit for sharing nodes is hit.
 -/
 
 open Lean
@@ -24,7 +26,7 @@ def resolve (es : Array (Nat × Nat)) : Option (Nat × Nat) := es.back?
 
 def check (keep : Nat → Bool) (depth : Nat) : Bool :=
   -- the tree to restrict has to be built for the same `keep`
-  let full := ImportedConsts.mergeModuleTreesLazy trees resolve (some keep)
+  let full : ImportedConsts Nat := { tree := ImportedConsts.mergeLazy (some keep) resolve .anonymous trees }
   let restricted := full.restrictLazy keep resolve depth
   let expected := ImportedConsts.mergeModuleTreesLazy (trees.filter (keep ·.1)) resolve
   allNames.all (fun n => restricted.findEntry? n == expected.findEntry? n) &&
@@ -42,9 +44,15 @@ def full := ImportedConsts.mergeModuleTreesLazy trees resolve
 
 #guard allNames.all fun n => (full.findEntry? n).isSome == (trees.any (·.2.find? n |>.isSome))
 
-/-- The restriction of a tree built for `keep`. -/
+/-- The restriction to the modules satisfying `keep`. -/
 def restricted (keep : Nat → Bool) :=
-  (ImportedConsts.mergeModuleTreesLazy trees resolve (some keep)).restrictLazy keep resolve
+  (ImportedConsts.mergeModuleTreesLazyAndRestrict trees resolve keep).2
+
+#guard subsets.all fun keep =>
+  let (full', restricted') := ImportedConsts.mergeModuleTreesLazyAndRestrict trees resolve keep
+  let expected := ImportedConsts.mergeModuleTreesLazy (trees.filter (keep ·.1)) resolve
+  allNames.all (fun n => restricted'.findEntry? n == expected.findEntry? n &&
+    full'.findEntry? n == full.findEntry? n)
 
 -- a name of a dropped module is not found
 #guard ((restricted (· != 0)).find? `p).isNone

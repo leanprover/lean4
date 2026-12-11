@@ -578,13 +578,11 @@ Merges per-module trees, given in module order, into a single tree, merging each
 children on first access. Only name prefixes occurring in more than one module get fresh nodes;
 single-module subtrees are shared with the given trees. `resolve` picks the entry stored for a name
 declared by several modules from the candidate entries, given in module order. Conflicting
-declarations must have been ruled out beforehand, e.g. using `collectDuplicates`. `keep?` gives the
-modules that a later `restrictLazy` of the result keeps, if any.
+declarations must have been ruled out beforehand, e.g. using `collectDuplicates`.
 -/
 public def mergeModuleTreesLazy (trees : Array (Nat × ConstTrie α))
-    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?))
-    (keep? : Option (Nat → Bool) := none) : ImportedConsts α :=
-  { tree := mergeLazy keep? resolve .anonymous trees }
+    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) : ImportedConsts α :=
+  { tree := mergeLazy none resolve .anonymous trees }
 
 /--
 Restricts `t`, a node built by `mergeLazy` for the same `keep` and `resolve`, to the modules
@@ -615,17 +613,25 @@ def restrictTree (keep : Nat → Bool) (resolve : Array (α × Nat) → Option (
               (Thunk.mk fun _ => children.get.filterMap (restrictTree keep resolve depth))
 
 /--
-Restricts `t`, a result of `mergeModuleTreesLazy` for the same `resolve` and `keep`, to the modules
-satisfying `keep`. Lookups agree with `mergeModuleTreesLazy` applied to the trees of these modules,
-but the result shares every node of `t` that contains no other module, so that forcing such a node
-in one of them forces it in the other. Nodes more than `depth` levels below the root are not shared.
+Restricts `t`, built by `mergeLazy` for `keep` and `resolve` at the root, to the modules satisfying
+`keep`. Nodes more than `depth` levels below the root are not shared.
 -/
-public def restrictLazy (t : ImportedConsts α) (keep : Nat → Bool)
-    (resolve : Array (α × Nat) → Option (α × Nat) := (·[0]?)) (depth : Nat := 32) :
-    ImportedConsts α :=
+def restrictLazy (t : ImportedConsts α) (keep : Nat → Bool)
+    (resolve : Array (α × Nat) → Option (α × Nat)) (depth : Nat := 32) : ImportedConsts α :=
   match restrictTree keep resolve depth t.tree with
   | some tree => { tree }
   | none => .empty
+
+/--
+Merges per-module trees like `mergeModuleTreesLazy`, and also returns the merge of only the trees of
+the modules satisfying `keep`, which shares every merged node that contains no other module, so that
+forcing such a node in one of the results forces it in the other.
+-/
+public def mergeModuleTreesLazyAndRestrict (trees : Array (Nat × ConstTrie α))
+    (resolve : Array (α × Nat) → Option (α × Nat)) (keep : Nat → Bool) :
+    ImportedConsts α × ImportedConsts α :=
+  let t : ImportedConsts α := { tree := mergeLazy (some keep) resolve .anonymous trees }
+  (t, t.restrictLazy keep resolve)
 
 end ImportedConsts
 

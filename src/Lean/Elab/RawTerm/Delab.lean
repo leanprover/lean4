@@ -780,6 +780,9 @@ def exprToRaw (e : Expr) (share := true) (maxBytes := 0) (litPatterns := true) :
     if vs.size ≥ 2 then patterns := patterns.insert sk (mkLitPattern vs.toArray)
   let mut used : Std.HashSet String := {}
   for decl in (← getLCtx) do
+    if (markerLevel? decl.toExpr).isSome then
+      throwError "raw delab: the local `{decl.userName}` has the free variable id \
+        `{decl.fvarId.name}`, which the raw term printer reserves for its own use"
     used := used.insert (localToRaw decl.userName)
   let ((), st) ← (pr e).run { counts := cs.counts, memo := cs.memo, used, maxBytes, patterns }
   return st.frames[0]!.text.render

@@ -211,3 +211,14 @@ open Lean Meta Elab.RawTerm in
     (mkApp2 (mkConst ``Nat.add) (mkConst `_raw_lit) (mkApp2 (mkConst ``Nat.add) (mkRawNatLit 2) (mkRawNatLit 2)))
     (mkApp2 (mkConst ``Nat.add) (mkConst `_raw_lit) (mkApp2 (mkConst ``Nat.add) (mkRawNatLit 3) (mkRawNatLit 3)))
   if let some err ← roundtrip e then throwError err
+
+-- the printer reserves the free variable ids `_raw_lvl.k` for itself
+/--
+error: raw delab: the local `x` has the free variable id `_raw_lvl.0`, which the raw term printer reserves for its own use
+-/
+#guard_msgs in
+open Lean Meta Elab.RawTerm in
+#eval show MetaM Unit from do
+  let fid : FVarId := ⟨.num `_raw_lvl 0⟩
+  withLCtx ((← getLCtx).mkLocalDecl fid `x (mkConst ``Nat)) (← getLocalInstances) do
+    discard <| Delab.exprToRaw (.lam `y (mkConst ``Nat) (mkFVar fid) .default)

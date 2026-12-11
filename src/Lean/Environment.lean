@@ -329,8 +329,9 @@ def getModuleIdxFor? (env : Environment) (declName : Name) : Option ModuleIdx :=
 private def markQuotInit (env : Environment) : Environment :=
   { env with quotInit := true }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_environment_quot_init]
-private def isQuotInit (env : Environment) : Bool :=
+private def isQuotInit (env : @& Environment) : Bool :=
   env.quotInit
 
 /-- Type check given declaration and add it to the environment -/

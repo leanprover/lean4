@@ -196,13 +196,13 @@ inductive_type::inductive_type(name const & id, expr const & type, constructors 
                                       is_impredicative, is_k, has_projections, has_eta, has_large_elim)) {
 }
 
-extern "C" uint8 lean_inductive_type_is_impredicative(object * v);
+extern "C" uint8 lean_inductive_type_is_impredicative(b_obj_arg v);
 extern "C" uint8 lean_inductive_type_is_k(object * v);
 extern "C" uint8 lean_inductive_type_has_projections(object * v);
 extern "C" uint8 lean_inductive_type_has_eta(object * v);
 extern "C" uint8 lean_inductive_type_has_large_elim(object * v);
 
-bool inductive_type::is_impredicative() const { return lean_inductive_type_is_impredicative(to_obj_arg()); }
+bool inductive_type::is_impredicative() const { return lean_inductive_type_is_impredicative(raw()); }
 bool inductive_type::is_k() const { return lean_inductive_type_is_k(to_obj_arg()); }
 bool inductive_type::has_projections() const { return lean_inductive_type_has_projections(to_obj_arg()); }
 bool inductive_type::has_eta() const { return lean_inductive_type_has_eta(to_obj_arg()); }

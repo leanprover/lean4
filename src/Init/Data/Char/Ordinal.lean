@@ -90,7 +90,7 @@ def succ? (c : Char) : Option Char :=
   else if h₂ : c.val < 0x10ffff then
     some ⟨c.val + 1, by
       simp only [UInt32.lt_iff_toNat_lt, UInt32.reduceToNat, Nat.not_lt, ← UInt32.toNat_inj,
-        UInt32.isValidChar, Nat.isValidChar, UInt32.toNat_add, Nat.reducePow] at *
+        UInt32.IsValidChar, Nat.IsValidChar, UInt32.toNat_add, Nat.reducePow] at *
       grind⟩
   else none
 

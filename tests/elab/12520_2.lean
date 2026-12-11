@@ -33,7 +33,7 @@ but is expected to have type
     (g :
       {α : Sort u_1} →
         {a : α} → {motive : (a_1 : α) → a = a_1 → Sort u_2} → motive a ⋯ → {a_1 : α} → (t : a = a_1) → motive a_1 t),
-    @Eq.rec = g
+    @Eq.rec = @g
 -/
 #guard_msgs in
 example : ∀ g, @Eq.rec = g := rfl
@@ -44,13 +44,13 @@ error: (kernel) declaration type mismatch, '_example' has type
     {g :
       {α : Sort u_1} →
         {a : α} → {motive : (a_1 : α) → a = a_1 → Sort u_2} → motive a ⋯ → {a_1 : α} → (t : a = a_1) → motive a_1 t},
-    g = g
+    @g = @g
 but it is expected to have type
   ∀
     {g :
       {α : Sort u_1} →
         {a : α} → {motive : (a_1 : α) → a = a_1 → Sort u_2} → motive a ⋯ → {a_1 : α} → (t : a = a_1) → motive a_1 t},
-    @Eq.rec = g
+    @Eq.rec = @g
 -/
 #guard_msgs in
 example {g}: @Eq.rec = g := by unchecked_rfl
@@ -61,7 +61,7 @@ error: Type mismatch
 has type
   ?m.5 = ?m.5
 but is expected to have type
-  @And.rec = g
+  @And.rec = @g
 -/
 #guard_msgs in
 example {g}: @And.rec = g := rfl
@@ -69,10 +69,10 @@ example {g}: @And.rec = g := rfl
 /--
 error: (kernel) declaration type mismatch, '_example' has type
   ∀ {g : {a b : Prop} → {motive : a ∧ b → Sort u_1} → ((left : a) → (right : b) → motive ⋯) → (t : a ∧ b) → motive t},
-    g = g
+    @g = @g
 but it is expected to have type
   ∀ {g : {a b : Prop} → {motive : a ∧ b → Sort u_1} → ((left : a) → (right : b) → motive ⋯) → (t : a ∧ b) → motive t},
-    @And.rec = g
+    @And.rec = @g
 -/
 #guard_msgs in
 example {g}: @And.rec = g := by unchecked_rfl

@@ -6531,14 +6531,16 @@ theorem clz_def (x : BitVec w) :
   rw [toNat_clz, toNat_ofNat]
   split <;> rw [Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (by omega) Nat.lt_two_pow_self)]
 
+namespace Bitblast
+
 theorem clzAuxRec_zero (x : BitVec w) :
-    x.clzAuxRec 0 = if x.getLsbD 0 then BitVec.ofNat w (w - 1) else BitVec.ofNat w w := by rfl
+    clzAuxRec x 0 = if x.getLsbD 0 then BitVec.ofNat w (w - 1) else BitVec.ofNat w w := by rfl
 
 theorem clzAuxRec_succ (x : BitVec w) :
-    x.clzAuxRec (n + 1) = if x.getLsbD (n + 1) then BitVec.ofNat w (w - 1 - (n + 1)) else BitVec.clzAuxRec x n := by rfl
+    clzAuxRec x (n + 1) = if x.getLsbD (n + 1) then BitVec.ofNat w (w - 1 - (n + 1)) else clzAuxRec x n := by rfl
 
 private theorem clzAuxRec_eq_log2 {x : BitVec w} (hn : x.toNat < 2 ^ (n + 1)) :
-    x.clzAuxRec n = BitVec.ofNat w (if x.toNat = 0 then w else w - (x.toNat.log2 + 1)) := by
+    clzAuxRec x n = BitVec.ofNat w (if x.toNat = 0 then w else w - (x.toNat.log2 + 1)) := by
   induction n with
   | zero =>
     have hlt : x.toNat < 2 := by simpa using hn
@@ -6559,13 +6561,13 @@ private theorem clzAuxRec_eq_log2 {x : BitVec w} (hn : x.toNat < 2 ^ (n + 1)) :
       · omega
 
 /-- The bit-by-bit characterization of `clz` used by the bitblaster. -/
-theorem clz_eq_clzAuxRec (x : BitVec w) : x.clz = x.clzAuxRec (w - 1) := by
+theorem clz_eq_clzAuxRec (x : BitVec w) : x.clz = clzAuxRec x (w - 1) := by
   rw [clzAuxRec_eq_log2 (Nat.lt_of_lt_of_le x.isLt
     (Nat.pow_le_pow_of_le (by decide) (by omega))), clz_def]
   simp [toNat_eq]
 
 theorem clzAuxRec_eq_clzAuxRec_of_le {x : BitVec w} (h : w - 1 ≤ n) :
-    x.clzAuxRec n = x.clzAuxRec (w - 1) := by
+    clzAuxRec x n = clzAuxRec x (w - 1) := by
   let k := n - (w - 1)
   rw [show n = (w - 1) + k by omega]
   induction k
@@ -6575,7 +6577,7 @@ theorem clzAuxRec_eq_clzAuxRec_of_le {x : BitVec w} (h : w - 1 ≤ n) :
       show x.getLsbD (w - 1 + k + 1) = false by simp only [show w ≤ w - 1 + k + 1 by omega, getLsbD_of_ge]]
 
 theorem clzAuxRec_eq_clzAuxRec_of_getLsbD_false {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) :
-    x.clzAuxRec n = x.clzAuxRec (n + k) := by
+    clzAuxRec x n = clzAuxRec x (n + k) := by
   induction k
   · case zero => simp
   · case succ k ihk =>
@@ -6611,7 +6613,7 @@ theorem clzAuxRec_le {x : BitVec w} (n : Nat) :
         exact ihn
 
 theorem clzAuxRec_eq_iff_of_getLsbD_false {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) :
-    x.clzAuxRec n = BitVec.ofNat w w ↔ ∀ j, j ≤ n → x.getLsbD j = false := by
+    clzAuxRec x n = BitVec.ofNat w w ↔ ∀ j, j ≤ n → x.getLsbD j = false := by
   rcases w with _|w
   · simp [of_length_zero]
   · have := Nat.lt_pow_self (a := 2) (n := w + 1)
@@ -6643,6 +6645,9 @@ theorem clzAuxRec_eq_iff_of_getLsbD_false {x : BitVec w} (h : ∀ i, n < i → x
         <;> intro h' j hj
         <;> (by_cases hj' : j = n + 1; simp [hj', hxn]; (apply h'; omega))
 
+end Bitblast
+
+open Bitblast in
 theorem clz_le {x : BitVec w} :
     clz x ≤ w := by
   rw [clz_eq_clzAuxRec]
@@ -6650,6 +6655,7 @@ theorem clz_le {x : BitVec w} :
   · simp [of_length_zero]
   · exact clzAuxRec_le (n := w)
 
+open Bitblast in
 @[simp]
 theorem clz_eq_iff_eq_zero {x : BitVec w} :
     clz x = w ↔ x = 0#w := by
@@ -6665,8 +6671,10 @@ theorem clz_eq_iff_eq_zero {x : BitVec w} :
     · intro h j hj
       apply h
 
+namespace Bitblast
+
 theorem clzAuxRec_eq_zero_iff {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) (hw : 0 < w) :
-    (x.clzAuxRec n).toNat = 0 ↔ x[w - 1] = true := by
+    (clzAuxRec x n).toNat = 0 ↔ x[w - 1] = true := by
   have := Nat.lt_pow_self (a := 2) (n := w)
   induction n
   · case zero =>
@@ -6702,6 +6710,9 @@ theorem clzAuxRec_eq_zero_iff {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i =
       · simp [hi, hxn]
       · apply h; omega
 
+end Bitblast
+
+open Bitblast in
 theorem clz_eq_zero_iff {x : BitVec w} (hw : 0 < w) :
     (clz x).toNat = 0 ↔ 2 ^ (w - 1) ≤ x.toNat := by
   simp only [clz_eq_clzAuxRec, clzAuxRec_eq_zero_iff (x := x) (n := w - 1) (by intro i hi; simp [show w ≤ i by omega]) hw]
@@ -6725,8 +6736,10 @@ theorem clz_lt_iff_ne_zero {x : BitVec w} :
     simp only [natCast_eq_ofNat, h, iff_false] at heq
     apply BitVec.lt_of_le_ne (x := x.clz) (y := BitVec.ofNat w w) hle heq
 
+namespace Bitblast
+
 theorem getLsbD_false_of_clzAuxRec {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) :
-    ∀ j, x.getLsbD (w - (x.clzAuxRec n).toNat + j) = false := by
+    ∀ j, x.getLsbD (w - (clzAuxRec x n).toNat + j) = false := by
   rcases w with _|w
   · simp
   · have := Nat.lt_pow_self (a := 2) (n := w + 1)
@@ -6759,7 +6772,7 @@ theorem getLsbD_false_of_clzAuxRec {x : BitVec w} (h : ∀ i, n < i → x.getLsb
           exact h
 
 theorem getLsbD_true_of_eq_clzAuxRec_of_ne_zero {x : BitVec w} (hx : ¬ x = 0#w) (hn : ∀ i, n < i → x.getLsbD i = false) :
-    x.getLsbD (w - 1 - (x.clzAuxRec n).toNat) = true := by
+    x.getLsbD (w - 1 - (clzAuxRec x n).toNat) = true := by
   rcases w with _|w
   · simp [of_length_zero] at hx
   · have := Nat.lt_pow_self (a := 2) (n := w + 1)
@@ -6788,6 +6801,9 @@ theorem getLsbD_true_of_eq_clzAuxRec_of_ne_zero {x : BitVec w} (hx : ¬ x = 0#w)
         · specialize hn j (by omega)
           exact hn
 
+end Bitblast
+
+open Bitblast in
 theorem getLsbD_true_clz_of_ne_zero {x : BitVec w} (hw : 0 < w) (hx : x ≠ 0#w) :
     x.getLsbD (w - 1 - (clz x).toNat) = true := by
   rw [clz_eq_clzAuxRec]
@@ -6806,6 +6822,7 @@ theorem two_pow_sub_clz_le_toNat_of_ne_zero {x : BitVec w} (hw : 0 < w) (hx : x 
     push_cast at hge
     exact hge
 
+open Bitblast in
 /-- A bitvector is upper bounded by the number of leading zeroes. -/
 theorem toNat_lt_two_pow_sub_clz {x : BitVec w} :
     x.toNat < 2 ^ (w - (clz x).toNat) := by
@@ -6888,6 +6905,7 @@ theorem ctz_lt_iff_ne_zero {x : BitVec w} :
   rw [show BitVec.ofNat w w = w by simp, ← reverse_eq_zero_iff (x := x)]
   apply clz_lt_iff_ne_zero (x := x.reverse)
 
+open Bitblast in
 /-- If a bitvec is different than zero the bits at indexes lower than `ctz x` are false. -/
 theorem getLsbD_false_of_lt_ctz {x : BitVec w} (hi : i < x.ctz.toNat) :
     x.getLsbD i = false := by
@@ -6900,14 +6918,14 @@ theorem getLsbD_false_of_lt_ctz {x : BitVec w} (hi : i < x.ctz.toNat) :
     simp only [ctz_eq_reverse_clz, clz_eq_clzAuxRec] at hi
     have hi' : i < w := by simp [BitVec.lt_def, clz_eq_clzAuxRec] at hiff; omega
     simp only [hi', decide_true, Bool.true_and]
-    have : (x.reverse.clzAuxRec (w - 1)).toNat ≤ w := by
-      rw [show ((x.reverse.clzAuxRec (w - 1)).toNat ≤ w) =
-            ((x.reverse.clzAuxRec (w - 1)).toNat ≤ (BitVec.ofNat w w).toNat) by simp, ← le_def]
+    have : (clzAuxRec x.reverse (w - 1)).toNat ≤ w := by
+      rw [show ((clzAuxRec x.reverse (w - 1)).toNat ≤ w) =
+            ((clzAuxRec x.reverse (w - 1)).toNat ≤ (BitVec.ofNat w w).toNat) by simp, ← le_def]
       apply clzAuxRec_le (x := x.reverse) (n := w - 1)
-    let j := (x.reverse.clzAuxRec (w - 1)).toNat - 1 - i
-    rw [show w - 1 - i = w - (x.reverse.clzAuxRec (w - 1)).toNat + j by
+    let j := (clzAuxRec x.reverse (w - 1)).toNat - 1 - i
+    rw [show w - 1 - i = w - (clzAuxRec x.reverse (w - 1)).toNat + j by
       subst j
-      rw [Nat.sub_sub (n := (x.reverse.clzAuxRec (w - 1)).toNat),
+      rw [Nat.sub_sub (n := (clzAuxRec x.reverse (w - 1)).toNat),
         ← Nat.add_sub_assoc (by exact Nat.one_add_le_iff.mpr hi)]
       omega]
     have hfalse : ∀ (i : Nat), w - 1 < i → x.reverse.getLsbD i = false := by
@@ -6915,6 +6933,7 @@ theorem getLsbD_false_of_lt_ctz {x : BitVec w} (hi : i < x.ctz.toNat) :
       simp [show w ≤ i by omega]
     exact getLsbD_false_of_clzAuxRec (x := x.reverse) (n := w - 1) hfalse (j := j)
 
+open Bitblast in
 /-- If a bitvec is different than zero, the bit at index `ctz x`, i.e., the first bit after the
   trailing zeros, is true. -/
 theorem getLsbD_true_ctz_of_ne_zero {x : BitVec w} (hx : x ≠ 0#w) :
@@ -7215,5 +7234,45 @@ protected theorem min_def {x y : BitVec w} : min x y = if x ≤ y then x else y 
 
 protected theorem max_def {x y : BitVec w} : max x y = if x ≤ y then y else x := by
   rfl
+
+section Deprecated
+
+set_option linter.defProp false
+set_option linter.missingDocs false
+
+@[deprecated Bitblast.clzAuxRec (since := "2026-12-08")]
+abbrev clzAuxRec := @Bitblast.clzAuxRec
+
+@[deprecated Bitblast.clzAuxRec_zero (since := "2026-12-08")]
+def clzAuxRec_zero := @Bitblast.clzAuxRec_zero
+
+@[deprecated Bitblast.clzAuxRec_succ (since := "2026-12-08")]
+def clzAuxRec_succ := @Bitblast.clzAuxRec_succ
+
+@[deprecated Bitblast.clz_eq_clzAuxRec (since := "2026-12-08")]
+def clz_eq_clzAuxRec := @Bitblast.clz_eq_clzAuxRec
+
+@[deprecated Bitblast.clzAuxRec_eq_clzAuxRec_of_le (since := "2026-12-08")]
+def clzAuxRec_eq_clzAuxRec_of_le := @Bitblast.clzAuxRec_eq_clzAuxRec_of_le
+
+@[deprecated Bitblast.clzAuxRec_eq_clzAuxRec_of_getLsbD_false (since := "2026-12-08")]
+def clzAuxRec_eq_clzAuxRec_of_getLsbD_false := @Bitblast.clzAuxRec_eq_clzAuxRec_of_getLsbD_false
+
+@[deprecated Bitblast.clzAuxRec_le (since := "2026-12-08")]
+def clzAuxRec_le := @Bitblast.clzAuxRec_le
+
+@[deprecated Bitblast.clzAuxRec_eq_iff_of_getLsbD_false (since := "2026-12-08")]
+def clzAuxRec_eq_iff_of_getLsbD_false := @Bitblast.clzAuxRec_eq_iff_of_getLsbD_false
+
+@[deprecated Bitblast.clzAuxRec_eq_zero_iff (since := "2026-12-08")]
+def clzAuxRec_eq_zero_iff := @Bitblast.clzAuxRec_eq_zero_iff
+
+@[deprecated Bitblast.getLsbD_false_of_clzAuxRec (since := "2026-12-08")]
+def getLsbD_false_of_clzAuxRec := @Bitblast.getLsbD_false_of_clzAuxRec
+
+@[deprecated Bitblast.getLsbD_true_of_eq_clzAuxRec_of_ne_zero (since := "2026-12-08")]
+def getLsbD_true_of_eq_clzAuxRec_of_ne_zero := @Bitblast.getLsbD_true_of_eq_clzAuxRec_of_ne_zero
+
+end Deprecated
 
 end BitVec

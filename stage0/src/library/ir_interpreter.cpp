@@ -73,10 +73,11 @@ type cnstr_get_type(object_ref const & o, unsigned i) { return to_type(cnstr_get
 bool arg_is_irrelevant(arg const & a) { return is_scalar(a.raw()); }
 var_id const & arg_var_id(arg const & a) { lean_assert(!arg_is_irrelevant(a)); return cnstr_get_ref_t<var_id>(a, 0); }
 
-enum class lit_val_kind { Num, Str };
+enum class lit_val_kind { Num, Str, ByteArray };
 lit_val_kind lit_val_tag(lit_val const & l) { return static_cast<lit_val_kind>(cnstr_tag(l.raw())); }
 nat const & lit_val_num(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Num); return cnstr_get_ref_t<nat>(l, 0); }
 string_ref const & lit_val_str(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Str); return cnstr_get_ref_t<string_ref>(l, 0); }
+byte_array_ref const & lit_val_byte_array(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::ByteArray); return cnstr_get_ref_t<byte_array_ref>(l, 0); }
 
 nat const & ctor_info_tag(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 1); }
 nat const & ctor_info_size(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 2); }
@@ -192,6 +193,9 @@ extern "C" object * lean_ir_find_env_decl(object * env, object * n);
 option_ref<decl> find_ir_decl(elab_environment const & env, name const & n) {
     return option_ref<decl>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
 }
+
+/* isMetaRestricted : BaseIO Bool */
+extern "C" uint8 lean_is_meta_restricted();
 
 extern "C" object * lean_ir_find_env_decl_boxed(object * env, object * n);
 option_ref<decl> find_ir_decl_boxed(elab_environment const & env, name const & n) {
@@ -712,6 +716,8 @@ private:
                     }
                     case lit_val_kind::Str:
                         return lit_val_str(expr_lit_val(e)).to_obj_arg();
+                    case lit_val_kind::ByteArray:
+                        return lit_val_byte_array(expr_lit_val(e)).to_obj_arg();
                 }
                 break;
             case expr_kind::IsShared:
@@ -998,6 +1004,8 @@ private:
     decl get_decl(name const & fn) {
         option_ref<decl> d = find_ir_decl(m_env, fn);
         if (!d) {
+            if (lean_is_meta_restricted())
+                throw exception(sstream() << "(interpreter) unknown declaration '" << fn << "'; note that code generation is disabled by `meta.restrict`");
             throw exception(sstream() << "(interpreter) unknown declaration '" << fn << "'");
         }
         return d.get().value();

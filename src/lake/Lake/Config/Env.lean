@@ -40,6 +40,13 @@ public structure Env where
   Can be overridden on a per-command basis with`--try-cache`.
   -/
   noCache : Bool
+  /-- Whether commands run the code of packages in a sandbox. Set via `LAKE_SANDBOX`. -/
+  sandbox : Bool := false
+  /--
+  Whether the sandbox is turned off, which wins over `sandbox`. Set via
+  `LAKE_INADVISABLY_NO_SANDBOX`.
+  -/
+  noSandbox : Bool := false
   /-- Whether the Lake artifact cache should be enabled by default (i.e., `LAKE_ARTIFACT_CACHE`). -/
   enableArtifactCache? : Option Bool
   /-- Whether to restore all artifacts from the Lake cache by default (i.e., `LAKE_RESTORE_ARTIFACTS`). -/
@@ -64,6 +71,11 @@ public structure Env where
   lakeConfig? : Option FilePath
   /-- The authentication key for cache uploads (i.e., `LAKE_CACHE_KEY`). -/
   cacheKey? : Option String
+  /--
+  The session token for cache uploads with temporary credentials
+  (i.e., `LAKE_CACHE_SESSION_TOKEN`). An empty or blank value gives `none`.
+  -/
+  cacheSessionToken? : Option String
   /-- The base URL for artifact uploads and downloads from the cache (i.e., `LAKE_CACHE_ARTIFACT_ENDPOINT`). -/
   cacheArtifactEndpoint? : Option String
   /-- The base URL for revision uploads and downloads from the cache (i.e., `LAKE_CACHE_REVISION_ENDPOINT`). -/
@@ -174,10 +186,15 @@ public def compute
     pkgUrlMap := ← computePkgUrlMap
     reservoirApiUrl := ← getUrlD "RESERVOIR_API_URL" s!"{reservoirBaseUrl}/v1"
     noCache := (noCache <|> (← IO.getEnv "LAKE_NO_CACHE").bind envToBool?).getD false
+    sandbox := (← IO.getEnv "LAKE_SANDBOX") == some "1"
+    noSandbox := (← IO.getEnv "LAKE_INADVISABLY_NO_SANDBOX") == some "1"
     enableArtifactCache? := (← IO.getEnv "LAKE_ARTIFACT_CACHE").bind envToBool?
     restoreAllArtifacts? := (← IO.getEnv "LAKE_RESTORE_ARTIFACTS").bind envToBool?
     lakeConfig? := (← IO.getEnv "LAKE_CONFIG") <|> userHome?.map (· / ".lake" / "config.toml" |>.toString)
     cacheKey? := (← IO.getEnv "LAKE_CACHE_KEY").map (·.trimAscii.copy)
+    cacheSessionToken? := (← IO.getEnv "LAKE_CACHE_SESSION_TOKEN").bind fun token =>
+      let token := token.trimAscii.copy
+      if token.isEmpty then none else some token
     cacheArtifactEndpoint? := (← IO.getEnv "LAKE_CACHE_ARTIFACT_ENDPOINT").map normalizeUrl
     cacheRevisionEndpoint? := (← IO.getEnv "LAKE_CACHE_REVISION_ENDPOINT").map normalizeUrl
     cacheService? := (← IO.getEnv "LAKE_CACHE_SERVICE").map (.ofString ·.trimAscii.copy)
@@ -294,7 +311,10 @@ public def baseVars (env : Env) : Array (String × Option String)  :=
     ("LAKE_CONFIG", if let some path := env.lakeConfig? then path.toString else ""),
     ("LAKE_PKG_URL_MAP", toJson env.pkgUrlMap |>.compress),
     ("LAKE_NO_CACHE", toString env.noCache),
+    ("LAKE_SANDBOX", if env.sandbox then some "1" else none),
+    ("LAKE_INADVISABLY_NO_SANDBOX", if env.noSandbox then some "1" else none),
     ("LAKE_CACHE_KEY", env.cacheKey?),
+    ("LAKE_CACHE_SESSION_TOKEN", env.cacheSessionToken?),
     ("LAKE_CACHE_ARTIFACT_ENDPOINT", env.cacheArtifactEndpoint?),
     ("LAKE_CACHE_REVISION_ENDPOINT", env.cacheRevisionEndpoint?),
     ("LAKE_CACHE_SERVICE", env.cacheService?.map (·.toString)),

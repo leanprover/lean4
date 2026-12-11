@@ -153,6 +153,20 @@ def checkRelevantHypsUsed (fvar : FVarId) : DiagnosisM Unit := do
     if hyp.type.containsFVar fvar then
       addUnusedRelevantHypothesis hyp
 
+partial def isEprElement? (e : Expr) : Option (Expr × Expr) :=
+  e.withApp fun fn args => do
+    let .const fn _ := fn | none
+    if fn == ``Std.Tactic.BVDecide.EPR.BitVec.toBvAux then
+      guard <| args.size == 4
+      return (args[0]!, args[3]!)
+    else
+      let arity ← EPR.BitVec.toBvFunArity[fn]?
+      guard <| args.size == 5 * arity + 4
+      let elems ← args[(4 * arity + 4)...*].toArray.mapM fun arg => do
+        let (_, elem) ← isEprElement? arg
+        return elem
+      return (args[4 * arity]!, mkAppN args[4 * arity + 3]! elems)
+
 /--
 Diagnose spurious counter examples, currently this checks:
 - Whether uninterpreted symbols were used
@@ -160,7 +174,7 @@ Diagnose spurious counter examples, currently this checks:
 -/
 def diagnose : DiagnosisM Unit := do
   for funAtom in (← read).functionAtoms do
-    if (isEprPredApp? funAtom).isSome then continue
+    if (isEprPredApp? funAtom).isSome || (isEprElement? funAtom).isSome then continue
     addFunctionSymbol funAtom
 
   for (var, value) in ← equations do
@@ -277,10 +291,6 @@ where
       let some sortFVarId := sort.fvarId? | throwError m!"EPR sort is not an FVarId"
       let sortName ← sortFVarId.getUserName
       return some (elem, mkConst (sortName.appendAfter value.bv.toNat.toSubscriptString))
-
-  isEprElement? (e : Expr) : Option (Expr × Expr) := do
-    let_expr Std.Tactic.BVDecide.EPR.BitVec.toBvAux α  _ _ _ elem := e | none
-    return (α, elem)
 
   isEprPredApp? (e : Expr) : Option (Expr × EPR.PredEncoding) :=
     e.withApp fun fn args => do

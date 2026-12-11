@@ -2398,9 +2398,9 @@ goto v___jp_648_;
 v___jp_664_:
 {
 lean_object* v___x_671_; 
-v___x_671_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Parser_Error_toString_spec__1___redArg(v___y_667_, v___y_668_, v___y_669_, v___y_670_);
+v___x_671_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Parser_Error_toString_spec__1___redArg(v___y_669_, v___y_667_, v___y_668_, v___y_670_);
 lean_dec(v___y_670_);
-lean_dec(v___y_667_);
+lean_dec(v___y_669_);
 v___y_655_ = v___y_665_;
 v___y_656_ = v___y_666_;
 v___y_657_ = v___x_671_;
@@ -2409,16 +2409,16 @@ goto v___jp_654_;
 v___jp_672_:
 {
 uint8_t v___x_679_; 
-v___x_679_ = lean_nat_dec_le(v___y_678_, v___y_674_);
+v___x_679_ = lean_nat_dec_le(v___y_678_, v___y_676_);
 if (v___x_679_ == 0)
 {
-lean_dec(v___y_674_);
+lean_dec(v___y_676_);
 lean_inc(v___y_678_);
 v___y_665_ = v___y_673_;
 v___y_666_ = v___y_675_;
-v___y_667_ = v___y_676_;
-v___y_668_ = v___y_677_;
-v___y_669_ = v___y_678_;
+v___y_667_ = v___y_674_;
+v___y_668_ = v___y_678_;
+v___y_669_ = v___y_677_;
 v___y_670_ = v___y_678_;
 goto v___jp_664_;
 }
@@ -2426,10 +2426,10 @@ else
 {
 v___y_665_ = v___y_673_;
 v___y_666_ = v___y_675_;
-v___y_667_ = v___y_676_;
-v___y_668_ = v___y_677_;
-v___y_669_ = v___y_678_;
-v___y_670_ = v___y_674_;
+v___y_667_ = v___y_674_;
+v___y_668_ = v___y_678_;
+v___y_669_ = v___y_677_;
+v___y_670_ = v___y_676_;
 goto v___jp_664_;
 }
 }
@@ -2455,20 +2455,20 @@ if (v___x_692_ == 0)
 {
 lean_inc(v___x_691_);
 v___y_673_ = v___y_683_;
-v___y_674_ = v___x_691_;
+v___y_674_ = v___x_686_;
 v___y_675_ = v___x_684_;
-v___y_676_ = v___x_687_;
-v___y_677_ = v___x_686_;
+v___y_676_ = v___x_691_;
+v___y_677_ = v___x_687_;
 v___y_678_ = v___x_691_;
 goto v___jp_672_;
 }
 else
 {
 v___y_673_ = v___y_683_;
-v___y_674_ = v___x_691_;
+v___y_674_ = v___x_686_;
 v___y_675_ = v___x_684_;
-v___y_676_ = v___x_687_;
-v___y_677_ = v___x_686_;
+v___y_676_ = v___x_691_;
+v___y_677_ = v___x_687_;
 v___y_678_ = v___x_688_;
 goto v___jp_672_;
 }
@@ -4839,6 +4839,7 @@ v___x_1483_ = lean_box(0);
 lean_inc_ref(v_fileName_1479_);
 v___x_1484_ = l_Lean_mkErrorStringWithPos(v_fileName_1479_, v___x_1481_, v___x_1482_, v___x_1483_, v___x_1483_, v___x_1483_);
 lean_dec_ref(v___x_1482_);
+lean_dec_ref(v___x_1481_);
 v___x_1485_ = lean_string_append(v_errStr_1478_, v___x_1484_);
 lean_dec_ref(v___x_1484_);
 v___x_1486_ = ((size_t)1ULL);

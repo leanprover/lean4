@@ -60,6 +60,7 @@ def lowerLitValue (v : LCNF.LitValue) : LitVal × IRType :=
     let type := if n < UInt32.size then .tagged else .tobject
     ⟨.num n, type⟩
   | .str s => ⟨.str s, .object⟩
+  | .byteArray v => ⟨.byteArray v, .object⟩
   | .uint8 v => ⟨.num (UInt8.toNat v), .uint8⟩
   | .uint16 v => ⟨.num (UInt16.toNat v), .uint16⟩
   | .uint32 v => ⟨.num (UInt32.toNat v), .uint32⟩

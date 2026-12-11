@@ -418,6 +418,10 @@ def shouldOmitProof (e : Expr) : DelabM Bool := do
   if (← getPPOption getPPProofs) then
     return false
 
+  if e.hasLooseBVars then
+    -- Malformed expression
+    return false
+
   unless (← try Meta.isProof e catch _ => pure false) do
     return false
 
@@ -518,7 +522,9 @@ def delabCore (e : Expr) (optionsPerPos : OptionsPerPos := {}) (delab : DelabM �
   -- default `pp.proofs` to `true` if `e` is a proof
   if pp.proofs.get? opts == none &&
       -- necessary for `delabConstWithSignature`, and harmless otherwise
-      !e.isConst then
+      !e.isConst &&
+      -- expression may be malformed
+      !e.hasLooseBVars then
     try if ← Meta.isProof e then opts := pp.proofs.set opts true
     catch _ => pure ()
   withOptions (fun _ => opts) do

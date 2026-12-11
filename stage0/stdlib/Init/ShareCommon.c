@@ -25,18 +25,18 @@ uint8_t lean_sharecommon_eq(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_eq___boxed(lean_object*, lean_object*);
 uint64_t lean_sharecommon_hash(lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_hash___boxed(lean_object*);
-LEAN_EXPORT uint64_t l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__0(lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__0___boxed(lean_object*);
-static const lean_closure_object l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_ptrEq___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
-static const lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__0 = (const lean_object*)&l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__0_value;
-static const lean_closure_object l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_eq___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
-static const lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__1 = (const lean_object*)&l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__1_value;
-static const lean_closure_object l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_hash___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
-static const lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__2 = (const lean_object*)&l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__2_value;
-LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2(lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_closure_object l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__0___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
-static const lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___closed__0 = (const lean_object*)&l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl(lean_object*);
+LEAN_EXPORT uint64_t l_ShareCommon_StateFactory_mk___lam__0(lean_object*);
+LEAN_EXPORT lean_object* l_ShareCommon_StateFactory_mk___lam__0___boxed(lean_object*);
+static const lean_closure_object l_ShareCommon_StateFactory_mk___lam__2___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_ptrEq___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
+static const lean_object* l_ShareCommon_StateFactory_mk___lam__2___closed__0 = (const lean_object*)&l_ShareCommon_StateFactory_mk___lam__2___closed__0_value;
+static const lean_closure_object l_ShareCommon_StateFactory_mk___lam__2___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_eq___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
+static const lean_object* l_ShareCommon_StateFactory_mk___lam__2___closed__1 = (const lean_object*)&l_ShareCommon_StateFactory_mk___lam__2___closed__1_value;
+static const lean_closure_object l_ShareCommon_StateFactory_mk___lam__2___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l___private_Init_ShareCommon_0__ShareCommon_Internal_Object_hash___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_object* l_ShareCommon_StateFactory_mk___lam__2___closed__2 = (const lean_object*)&l_ShareCommon_StateFactory_mk___lam__2___closed__2_value;
+LEAN_EXPORT lean_object* l_ShareCommon_StateFactory_mk___lam__2(lean_object*, lean_object*, lean_object*, lean_object*);
+static const lean_closure_object l_ShareCommon_StateFactory_mk___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_ShareCommon_StateFactory_mk___lam__0___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_object* l_ShareCommon_StateFactory_mk___closed__0 = (const lean_object*)&l_ShareCommon_StateFactory_mk___closed__0_value;
+LEAN_EXPORT lean_object* l_ShareCommon_StateFactory_mk(lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_StateFactory_Internal_get(lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_StateFactory_Internal_get___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_ShareCommon_Internal_StatePointed___redArg();
@@ -142,7 +142,7 @@ v_r_26_ = lean_box_uint64(v_res_25_);
 return v_r_26_;
 }
 }
-LEAN_EXPORT uint64_t l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__0(lean_object* v___y_27_){
+LEAN_EXPORT uint64_t l_ShareCommon_StateFactory_mk___lam__0(lean_object* v___y_27_){
 _start:
 {
 size_t v___x_28_; uint64_t v___x_29_; 
@@ -151,25 +151,25 @@ v___x_29_ = lean_usize_to_uint64(v___x_28_);
 return v___x_29_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__0___boxed(lean_object* v___y_30_){
+LEAN_EXPORT lean_object* l_ShareCommon_StateFactory_mk___lam__0___boxed(lean_object* v___y_30_){
 _start:
 {
 uint64_t v_res_31_; lean_object* v_r_32_; 
-v_res_31_ = l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__0(v___y_30_);
+v_res_31_ = l_ShareCommon_StateFactory_mk___lam__0(v___y_30_);
 lean_dec(v___y_30_);
 v_r_32_ = lean_box_uint64(v_res_31_);
 return v_r_32_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2(lean_object* v_mkMap_36_, lean_object* v___f_37_, lean_object* v_mkSet_38_, lean_object* v_x_39_){
+LEAN_EXPORT lean_object* l_ShareCommon_StateFactory_mk___lam__2(lean_object* v_mkMap_36_, lean_object* v___f_37_, lean_object* v_mkSet_38_, lean_object* v_x_39_){
 _start:
 {
 lean_object* v___x_40_; lean_object* v___x_41_; lean_object* v___x_42_; lean_object* v___x_43_; lean_object* v___x_44_; lean_object* v___x_45_; lean_object* v___x_46_; 
-v___x_40_ = ((lean_object*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__0));
+v___x_40_ = ((lean_object*)(l_ShareCommon_StateFactory_mk___lam__2___closed__0));
 v___x_41_ = lean_unsigned_to_nat(1024u);
 v___x_42_ = lean_apply_5(v_mkMap_36_, lean_box(0), lean_box(0), v___x_40_, v___f_37_, v___x_41_);
-v___x_43_ = ((lean_object*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__1));
-v___x_44_ = ((lean_object*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__2));
+v___x_43_ = ((lean_object*)(l_ShareCommon_StateFactory_mk___lam__2___closed__1));
+v___x_44_ = ((lean_object*)(l_ShareCommon_StateFactory_mk___lam__2___closed__2));
 v___x_45_ = lean_apply_4(v_mkSet_38_, lean_box(0), v___x_43_, v___x_44_, v___x_41_);
 v___x_46_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_46_, 0, v___x_42_);
@@ -177,7 +177,7 @@ lean_ctor_set(v___x_46_, 1, v___x_45_);
 return v___x_46_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl(lean_object* v_x_48_){
+LEAN_EXPORT lean_object* l_ShareCommon_StateFactory_mk(lean_object* v_x_48_){
 _start:
 {
 lean_object* v_mkMap_49_; lean_object* v_mapFind_x3f_50_; lean_object* v_mapInsert_51_; lean_object* v_mkSet_52_; lean_object* v_setFind_x3f_53_; lean_object* v_setInsert_54_; lean_object* v___f_55_; lean_object* v___f_56_; lean_object* v___x_57_; lean_object* v___x_58_; lean_object* v___x_59_; lean_object* v___x_60_; lean_object* v___x_61_; lean_object* v___x_62_; lean_object* v___x_63_; lean_object* v___x_64_; 
@@ -194,16 +194,16 @@ lean_inc_ref(v_setFind_x3f_53_);
 v_setInsert_54_ = lean_ctor_get(v_x_48_, 5);
 lean_inc(v_setInsert_54_);
 lean_dec_ref(v_x_48_);
-v___f_55_ = ((lean_object*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___closed__0));
-v___f_56_ = lean_alloc_closure((void*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2), 4, 3);
+v___f_55_ = ((lean_object*)(l_ShareCommon_StateFactory_mk___closed__0));
+v___f_56_ = lean_alloc_closure((void*)(l_ShareCommon_StateFactory_mk___lam__2), 4, 3);
 lean_closure_set(v___f_56_, 0, v_mkMap_49_);
 lean_closure_set(v___f_56_, 1, v___f_55_);
 lean_closure_set(v___f_56_, 2, v_mkSet_52_);
-v___x_57_ = ((lean_object*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__0));
+v___x_57_ = ((lean_object*)(l_ShareCommon_StateFactory_mk___lam__2___closed__0));
 v___x_58_ = lean_apply_4(v_mapFind_x3f_50_, lean_box(0), lean_box(0), v___x_57_, v___f_55_);
 v___x_59_ = lean_apply_4(v_mapInsert_51_, lean_box(0), lean_box(0), v___x_57_, v___f_55_);
-v___x_60_ = ((lean_object*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__1));
-v___x_61_ = ((lean_object*)(l___private_Init_ShareCommon_0__ShareCommon_Internal_StateFactory_mkImpl___lam__2___closed__2));
+v___x_60_ = ((lean_object*)(l_ShareCommon_StateFactory_mk___lam__2___closed__1));
+v___x_61_ = ((lean_object*)(l_ShareCommon_StateFactory_mk___lam__2___closed__2));
 v___x_62_ = lean_apply_3(v_setFind_x3f_53_, lean_box(0), v___x_60_, v___x_61_);
 v___x_63_ = lean_apply_3(v_setInsert_54_, lean_box(0), v___x_60_, v___x_61_);
 v___x_64_ = lean_alloc_ctor(0, 5, 0);

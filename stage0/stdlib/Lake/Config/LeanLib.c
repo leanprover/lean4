@@ -504,6 +504,7 @@ lean_inc_ref(v_pkg_138_);
 v___x_149_ = l_Lake_Package_id_x3f(v_pkg_138_);
 v___x_150_ = l_Lean_mkModuleInitializationStem(v_name_139_, v___x_149_);
 lean_dec(v___x_149_);
+lean_dec(v_name_139_);
 v___y_143_ = v___x_150_;
 goto v___jp_142_;
 }
@@ -675,6 +676,7 @@ lean_dec_ref(v_roots_207_);
 v___x_214_ = l_Lake_Package_id_x3f(v_pkg_206_);
 v___x_215_ = l_Lean_mkModuleInitializationStem(v___x_213_, v___x_214_);
 lean_dec(v___x_214_);
+lean_dec(v___x_213_);
 v___x_216_ = lean_string_dec_eq(v___x_211_, v___x_215_);
 lean_dec_ref(v___x_215_);
 lean_dec_ref(v___x_211_);

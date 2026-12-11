@@ -39,7 +39,7 @@ def finishSurrogatePair (low : UInt16) : Parser Char := do
   let val := (u2 <<< 8) ||| (u3 <<< 4) ||| u4
   if val < 0xC00 then fail "" -- low or not a surrogate
   let charVal := (((low.toUInt32 &&& 0x3FF) <<< 10) ||| (val.toUInt32 &&& 0x3FF)) + 0x10000
-  if h : charVal.isValidChar then
+  if h : charVal.IsValidChar then
     return ⟨charVal, h⟩
   else
     fail "" -- should be unreachable

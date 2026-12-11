@@ -189,8 +189,8 @@ where
         k a' b'
 
   go ctorVal us := do
-    if !isNonRecStructure (← getEnv) ctorVal.induct then
-      trace[Meta.isDefEq.eta.struct] "failed, type is not a structure{indentExpr b}"
+    if !hasEta (← getEnv) ctorVal.induct then
+      trace[Meta.isDefEq.eta.struct] "failed, type is not a structure with eta{indentExpr b}"
       return false
     if !(← isDefEq (← inferType a) (← inferType b)) then
       return false
@@ -221,7 +221,7 @@ private def etaReduceRecursor? (a : Expr) : MetaM (Option Expr) := do
   let afn := a.getAppFn
   let some a_name := afn.constName? | return none
   let .recInfo recVal ← getConstInfo a_name | return none
-  unless recVal.k || isNonRecStructure (← getEnv) recVal.getMajorInduct do
+  unless recVal.k || hasEta (← getEnv) recVal.getMajorInduct do
     return none
   let args := a.getAppArgs
   if args.size > recVal.getMajorIdx then
@@ -298,16 +298,6 @@ def isDefEqFloatLit (s t : Expr) : MetaM LBool := do
   if !eq then return .false
   if (← getTransparency) matches .default | .all then return .true
   return .undef
-
-/-- Support for constraints of the form `("..." =?= String.ofList cs)` -/
-def isDefEqStringLit (s t : Expr) : MetaM LBool := do
-  let isDefEq (s t) : MetaM LBool := toLBoolM <| Meta.isExprDefEqAux s t
-  if s.isStringLit && t.isAppOf ``String.ofList then
-    isDefEq (← s.toCtorIfLit) t
-  else if s.isAppOf ``String.ofList && t.isStringLit then
-    isDefEq s (← t.toCtorIfLit)
-  else
-    pure LBool.undef
 
 /--
   Return `true` if `e` is of the form `fun (x_1 ... x_n) => ?m x_1 ... x_n)`, and `?m` is unassigned.
@@ -1405,7 +1395,7 @@ def checkAssignment (mvarId : MVarId) (fvars : Array Expr) (v : Expr) : MetaM (O
       return none
     return some v
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 -- Implementation for `_root_.Lean.MVarId.checkedAssign`
 @[export lean_checked_assign]
 def checkedAssignImpl (mvarId : MVarId) (val : Expr) : MetaM Bool := do
@@ -2443,9 +2433,7 @@ is a decline (the rule does not apply), not a negative verdict, hence `.undef`.
 private def isDefEqLateSpecialCases (t s : Expr) : MetaM LBool := do
   match (← isDefEqProjInst t s) with
   | .undef =>
-    match (← isDefEqStringLit t s) with
-    | .undef => return if (← isDefEqUnitLike t s) then .true else .undef
-    | r      => return r
+    return if (← isDefEqUnitLike t s) then .true else .undef
   | r => return r
 
 /--

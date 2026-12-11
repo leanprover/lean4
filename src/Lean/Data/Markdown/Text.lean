@@ -61,7 +61,7 @@ public def characterReference? {s : String.Slice} (body : s.Subslice) : Option S
     let isHex := (text.drop 1).front? matches some 'x' | some 'X'
     guard (str.length - (if isHex then 2 else 1) ≤ (if isHex then 6 else 7))
     let n ← Html.numericCharacterReference? str
-    return String.singleton (Char.ofNat (if n != 0 && n.isValidChar then n else 0xFFFD))
+    return String.singleton (Char.ofNat (if n != 0 && n.IsValidChar then n else 0xFFFD))
   else
     Html.namedCharacterReference? str
 

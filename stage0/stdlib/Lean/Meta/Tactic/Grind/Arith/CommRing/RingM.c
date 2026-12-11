@@ -851,6 +851,7 @@ lean_object* v___x_128_; lean_object* v___x_129_; lean_object* v___x_130_; lean_
 lean_dec_ref_known(v___x_127_, 1);
 v___x_128_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__1, &l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__1_once, _init_l_Lean_Meta_Grind_Arith_CommRing_checkMaxDegree___redArg___closed__1);
 v___x_129_ = l_Nat_reprFast(v___x_112_);
+lean_dec(v___x_112_);
 v___x_130_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_130_, 0, v___x_129_);
 v___x_131_ = l_Lean_MessageData_ofFormat(v___x_130_);
@@ -5215,9 +5216,9 @@ goto v___jp_1746_;
 v___jp_1735_:
 {
 lean_object* v___x_1739_; lean_object* v___x_1741_; 
-v___x_1739_ = lean_nat_add(v___y_1736_, v___y_1738_);
+v___x_1739_ = lean_nat_add(v___y_1737_, v___y_1738_);
 lean_dec(v___y_1738_);
-lean_dec(v___y_1736_);
+lean_dec(v___y_1737_);
 if (v_isShared_1732_ == 0)
 {
 lean_ctor_set(v___x_1731_, 4, v_r_1699_);
@@ -5246,7 +5247,7 @@ lean_object* v___x_1743_;
 if (v_isShared_1720_ == 0)
 {
 lean_ctor_set(v___x_1719_, 4, v___x_1741_);
-lean_ctor_set(v___x_1719_, 3, v___y_1737_);
+lean_ctor_set(v___x_1719_, 3, v___y_1736_);
 lean_ctor_set(v___x_1719_, 2, v_v_1723_);
 lean_ctor_set(v___x_1719_, 1, v_k_1722_);
 lean_ctor_set(v___x_1719_, 0, v___x_1734_);
@@ -5260,7 +5261,7 @@ v_reuseFailAlloc_1744_ = lean_alloc_ctor(0, 5, 0);
 lean_ctor_set(v_reuseFailAlloc_1744_, 0, v___x_1734_);
 lean_ctor_set(v_reuseFailAlloc_1744_, 1, v_k_1722_);
 lean_ctor_set(v_reuseFailAlloc_1744_, 2, v_v_1723_);
-lean_ctor_set(v_reuseFailAlloc_1744_, 3, v___y_1737_);
+lean_ctor_set(v_reuseFailAlloc_1744_, 3, v___y_1736_);
 lean_ctor_set(v_reuseFailAlloc_1744_, 4, v___x_1741_);
 v___x_1743_ = v_reuseFailAlloc_1744_;
 goto v_reusejp_1742_;
@@ -5308,8 +5309,8 @@ if (lean_obj_tag(v_r_1725_) == 0)
 lean_object* v_size_1752_; 
 v_size_1752_ = lean_ctor_get(v_r_1725_, 0);
 lean_inc(v_size_1752_);
-v___y_1736_ = v___x_1751_;
-v___y_1737_ = v___x_1750_;
+v___y_1736_ = v___x_1750_;
+v___y_1737_ = v___x_1751_;
 v___y_1738_ = v_size_1752_;
 goto v___jp_1735_;
 }
@@ -5317,8 +5318,8 @@ else
 {
 lean_object* v___x_1753_; 
 v___x_1753_ = lean_unsigned_to_nat(0u);
-v___y_1736_ = v___x_1751_;
-v___y_1737_ = v___x_1750_;
+v___y_1736_ = v___x_1750_;
+v___y_1737_ = v___x_1751_;
 v___y_1738_ = v___x_1753_;
 goto v___jp_1735_;
 }
@@ -6644,9 +6645,9 @@ goto v___jp_2046_;
 v___jp_2034_:
 {
 lean_object* v___x_2038_; lean_object* v___x_2040_; 
-v___x_2038_ = lean_nat_add(v___y_2036_, v___y_2037_);
+v___x_2038_ = lean_nat_add(v___y_2035_, v___y_2037_);
 lean_dec(v___y_2037_);
-lean_dec(v___y_2036_);
+lean_dec(v___y_2035_);
 if (v_isShared_2031_ == 0)
 {
 lean_ctor_set(v___x_2030_, 4, v_impl_2001_);
@@ -6675,7 +6676,7 @@ lean_object* v___x_2042_;
 if (v_isShared_2019_ == 0)
 {
 lean_ctor_set(v___x_2018_, 4, v___x_2040_);
-lean_ctor_set(v___x_2018_, 3, v___y_2035_);
+lean_ctor_set(v___x_2018_, 3, v___y_2036_);
 lean_ctor_set(v___x_2018_, 2, v_v_2023_);
 lean_ctor_set(v___x_2018_, 1, v_k_2022_);
 lean_ctor_set(v___x_2018_, 0, v___x_2033_);
@@ -6689,7 +6690,7 @@ v_reuseFailAlloc_2043_ = lean_alloc_ctor(0, 5, 0);
 lean_ctor_set(v_reuseFailAlloc_2043_, 0, v___x_2033_);
 lean_ctor_set(v_reuseFailAlloc_2043_, 1, v_k_2022_);
 lean_ctor_set(v_reuseFailAlloc_2043_, 2, v_v_2023_);
-lean_ctor_set(v_reuseFailAlloc_2043_, 3, v___y_2035_);
+lean_ctor_set(v_reuseFailAlloc_2043_, 3, v___y_2036_);
 lean_ctor_set(v_reuseFailAlloc_2043_, 4, v___x_2040_);
 v___x_2042_ = v_reuseFailAlloc_2043_;
 goto v_reusejp_2041_;
@@ -6737,8 +6738,8 @@ if (lean_obj_tag(v_r_2025_) == 0)
 lean_object* v_size_2052_; 
 v_size_2052_ = lean_ctor_get(v_r_2025_, 0);
 lean_inc(v_size_2052_);
-v___y_2035_ = v___x_2050_;
-v___y_2036_ = v___x_2051_;
+v___y_2035_ = v___x_2051_;
+v___y_2036_ = v___x_2050_;
 v___y_2037_ = v_size_2052_;
 goto v___jp_2034_;
 }
@@ -6746,8 +6747,8 @@ else
 {
 lean_object* v___x_2053_; 
 v___x_2053_ = lean_unsigned_to_nat(0u);
-v___y_2035_ = v___x_2050_;
-v___y_2036_ = v___x_2051_;
+v___y_2035_ = v___x_2051_;
+v___y_2036_ = v___x_2050_;
 v___y_2037_ = v___x_2053_;
 goto v___jp_2034_;
 }

@@ -5549,8 +5549,8 @@ return v___x_1806_;
 else
 {
 lean_object* v___x_1807_; 
-lean_dec_ref_known(v_e_1763_, 2);
 lean_dec(v_n_1802_);
+lean_dec_ref_known(v_e_1763_, 2);
 v___x_1807_ = lean_box(1);
 return v___x_1807_;
 }

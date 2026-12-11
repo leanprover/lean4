@@ -871,7 +871,7 @@ v___x_289_ = lean_unsigned_to_nat(100000u);
 v___x_290_ = 0;
 v___x_291_ = lean_unsigned_to_nat(1000u);
 v___x_292_ = 1;
-v___x_293_ = lean_alloc_ctor(0, 3, 15);
+v___x_293_ = lean_alloc_ctor(0, 3, 16);
 lean_ctor_set(v___x_293_, 0, v___x_287_);
 lean_ctor_set(v___x_293_, 1, v___x_289_);
 lean_ctor_set(v___x_293_, 2, v___x_291_);
@@ -890,6 +890,7 @@ lean_ctor_set_uint8(v___x_293_, sizeof(void*)*3 + 11, v___x_284_);
 lean_ctor_set_uint8(v___x_293_, sizeof(void*)*3 + 12, v___x_284_);
 lean_ctor_set_uint8(v___x_293_, sizeof(void*)*3 + 13, v___x_292_);
 lean_ctor_set_uint8(v___x_293_, sizeof(void*)*3 + 14, v___x_284_);
+lean_ctor_set_uint8(v___x_293_, sizeof(void*)*3 + 15, v___x_284_);
 v___x_294_ = l_Lean_Meta_Tactic_BVDecide_elabEprConfig___redArg(v___x_282_, v___x_293_, v___x_284_, v_a_269_, v_a_275_, v_a_276_);
 if (lean_obj_tag(v___x_294_) == 0)
 {

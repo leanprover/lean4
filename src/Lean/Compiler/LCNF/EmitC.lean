@@ -231,6 +231,17 @@ def quoteString (s : String) : String :=
     q;
   q ++ "\""
 
+/-- Quotes arbitrary bytes as a C string literal, escaping everything but alphanumerics. -/
+def quoteBytes (b : ByteArray) : String :=
+  let q := b.foldl (init := "\"") fun q c =>
+    let n := c.toNat
+    if ('0'.toNat ≤ n && n ≤ '9'.toNat) || ('a'.toNat ≤ n && n ≤ 'z'.toNat) ||
+        ('A'.toNat ≤ n && n ≤ 'Z'.toNat) || n == ' '.toNat then
+      q.push (Char.ofNat n)
+    else
+      q ++ "\\" ++ toDigit (n / 64) ++ toDigit ((n / 8) % 8) ++ toDigit (n % 8)
+  q ++ "\""
+
 def throwInvalidExportName (n : Name) : EmitM α :=
   throwError s!"invalid export name '{n}'"
 
@@ -709,6 +720,8 @@ where
           emit "lean_cstr_to_nat(\""; emit v; emit "\")"
       | .str v =>
         emitCApp3 "lean_mk_string_unchecked" (quoteString v) v.utf8ByteSize v.length
+      | .byteArray v =>
+        emitCApp2 "lean_mk_byte_array_unchecked" (quoteBytes v) v.size
 
   emitErased : EmitM Unit := do
     withEmitAssignment do

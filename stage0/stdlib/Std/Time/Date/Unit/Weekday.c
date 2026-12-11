@@ -2481,9 +2481,9 @@ return v___x_719_;
 LEAN_EXPORT lean_object* l_Std_Time_Weekday_isWeekend___boxed(lean_object* v_x_720_){
 _start:
 {
-uint8_t v_x_22__boxed_721_; uint8_t v_res_722_; lean_object* v_r_723_; 
-v_x_22__boxed_721_ = lean_unbox(v_x_720_);
-v_res_722_ = l_Std_Time_Weekday_isWeekend(v_x_22__boxed_721_);
+uint8_t v_x_35__boxed_721_; uint8_t v_res_722_; lean_object* v_r_723_; 
+v_x_35__boxed_721_ = lean_unbox(v_x_720_);
+v_res_722_ = l_Std_Time_Weekday_isWeekend(v_x_35__boxed_721_);
 v_r_723_ = lean_box(v_res_722_);
 return v_r_723_;
 }

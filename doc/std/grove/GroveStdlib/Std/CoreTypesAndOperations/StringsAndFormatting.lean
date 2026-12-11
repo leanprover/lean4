@@ -5,6 +5,7 @@ Authors: Markus Himmel
 -/
 import Grove.Framework
 import GroveStdlib.Common.Order
+import GroveStdlib.Common.Section
 
 open Grove.Framework Widget
 open GroveStdlib.Common
@@ -96,12 +97,53 @@ end StringsAndFormatting
 
 open StringsAndFormatting
 
-def stringsAndFormatting : Node :=
-  .section "strings-and-formatting" "Strings and formatting"
-    #[.text introduction,
-      .text creatingStringsAndSlices,
-      .associationTable sliceProducing,
-      .assertion sliceProducingComplete,
-      .table orderInstances]
+def stringsAndFormatting : Section where
+  id := "strings-and-formatting"
+  title := "Strings and formatting"
+  types := #[
+    ``Nat.isValidChar, ``UInt32.isValidChar, ``Char, ``ByteArray.IsValidUTF8, ``String,
+    ``String.Pos.Raw, ``Substring.Raw, ``isValidChar, ``Char.lt, ``Char.le, ``Char.isValidCharNat,
+    ``Std.Format.FlattenBehavior, ``Std.Format, ``Std.Format.FlattenAllowability,
+    ``Std.Format.MonadPrettyFormat, ``Std.ToFormat, ``Repr, ``ReprAtom, ``ReprTuple, ``ToString,
+    ``String.Pos.Raw.IsValid, ``String.Pos, ``String.Slice, ``String.Pos.Raw.IsValidForSlice,
+    ``String.Slice.Pos, ``String.Pos.IsAtEnd, ``String.Slice.Pos.IsAtEnd, ``UInt8.IsUTF8FirstByte,
+    ``String.le, ``String.Pos.Splits, ``String.Slice.Pos.Splits, ``String.Slice.Pos.Down,
+    ``String.Pos.Down, ``String.Slice.Pattern.SearchStep, ``String.Slice.Pattern.ForwardPattern,
+    ``String.Slice.Pattern.LawfulForwardPattern, ``String.Slice.Pattern.StrictForwardPattern,
+    ``String.Slice.Pattern.ToForwardSearcher,
+    ``String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher,
+    ``String.Slice.Pattern.BackwardPattern, ``String.Slice.Pattern.LawfulBackwardPattern,
+    ``String.Slice.Pattern.StrictBackwardPattern, ``String.Slice.Pattern.ToBackwardSearcher,
+    ``String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher,
+    ``String.Slice.Pattern.ForwardSliceSearcher, ``String.ToSlice, ``String.Slice.Subslice,
+    ``String.Slice.SplitIterator, ``String.Slice.SplitIterator.PlausibleStep,
+    ``String.Slice.SplitInclusiveIterator, ``String.Slice.RevSplitIterator,
+    ``String.Slice.PosIterator, ``String.Slice.RevPosIterator, ``String.Slice.ByteIterator,
+    ``String.Slice.RevByteIterator,
+    ``String.Slice.Pattern.Model.PatternModel, ``String.Slice.Pattern.Model.PatternModel.Matches,
+    ``String.Slice.Pattern.Model.StrictPatternModel, ``String.Slice.Pattern.Model.IsMatch,
+    ``String.Slice.Pattern.Model.IsRevMatch, ``String.Slice.Pattern.Model.IsLongestMatch,
+    ``String.Slice.Pattern.Model.IsLongestRevMatch,
+    ``String.Slice.Pattern.Model.NoPrefixPatternModel,
+    ``String.Slice.Pattern.Model.NoSuffixPatternModel,
+    ``String.Slice.Pattern.Model.IsLongestMatchAt,
+    ``String.Slice.Pattern.Model.IsLongestMatchAtChain,
+    ``String.Slice.Pattern.Model.IsLongestRevMatchAt,
+    ``String.Slice.Pattern.Model.IsLongestRevMatchAtChain, ``String.Slice.Pattern.Model.MatchesAt,
+    ``String.Slice.Pattern.Model.RevMatchesAt,
+    ``String.Slice.Pattern.Model.LawfulForwardPatternModel,
+    ``String.Slice.Pattern.Model.LawfulBackwardPatternModel,
+    ``String.Slice.Pattern.Model.IsValidSearchFrom,
+    ``String.Slice.Pattern.Model.LawfulToForwardSearcherModel,
+    ``String.Slice.Pattern.Model.IsValidRevSearchFrom,
+    ``String.Slice.Pattern.Model.LawfulToBackwardSearcherModel
+  ]
+  content := #[
+    .text introduction,
+    .text creatingStringsAndSlices,
+    .associationTable sliceProducing,
+    .assertion sliceProducingComplete,
+    .table orderInstances
+  ]
 
 end GroveStdlib.Std.CoreTypesAndOperations

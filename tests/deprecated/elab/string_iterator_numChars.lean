@@ -4,6 +4,8 @@ inferred and discharged by `decreasing_tactic` using the hypothesis of an `if h 
 `match h : ...`. The `String.Pos` version is `elab/numChars.lean`.
 -/
 
+set_option trustEvalAsAxioms true
+
 def numChars (s : String) : Nat :=
   go s.iter
 where

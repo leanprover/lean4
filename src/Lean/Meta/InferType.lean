@@ -103,7 +103,7 @@ namespace Meta
 def throwFunctionExpected {α} (f : Expr) : MetaM α :=
   throwError "function expected{indentExpr f}"
 
-private def inferAppType (f : Expr) (args : Array Expr) : MetaM Expr := do
+def inferAppType (f : Expr) (args : Array Expr) : MetaM Expr := do
   let mut fType ← inferType f
   let mut j := 0
   for i in *...args.size do
@@ -150,7 +150,7 @@ private def inferConstTypeLazy (c : Name) (us : List Level) : MetaM (Expr × Lev
   else
     throwIncorrectNumberOfLevels c us
 
-private def inferProjType (structName : Name) (idx : Nat) (e : Expr) : MetaM Expr := do
+def inferProjType (structName : Name) (idx : Nat) (e : Expr): MetaM Expr := do
   let structType ← inferType e
   let structType ← whnf structType
   let failed {α} : Unit → MetaM α := fun _ => do
@@ -158,24 +158,23 @@ private def inferProjType (structName : Name) (idx : Nat) (e : Expr) : MetaM Exp
   matchConstStructure structType.getAppFn failed fun structVal structLvls ctorVal => do
     unless structVal.name == structName do
       failed ()
-    let structTypeArgs := structType.getAppArgs
-    if structVal.numParams + structVal.numIndices != structTypeArgs.size then
+    unless structVal.hasProjections do
       failed ()
-    else do
-      let mut ctorType ← inferAppType (mkConst ctorVal.name structLvls) structTypeArgs[*...<structVal.numParams]
-      for i in *...idx do
-        ctorType ← whnf ctorType
-        match ctorType with
-        | .forallE _ _ body _ =>
-          if body.hasLooseBVars then
-            ctorType := body.instantiate1 <| mkProj structName i e
-          else
-            ctorType := body
-        | _ => failed ()
+    let structTypeArgs := structType.getAppArgs
+    let mut ctorType ← inferAppType (mkConst ctorVal.name structLvls) structTypeArgs[*...<structVal.numParams]
+    for i in *...idx do
       ctorType ← whnf ctorType
       match ctorType with
-      | .forallE _ d _ _ => return d.consumeTypeAnnotations
-      | _                => failed ()
+      | .forallE _ _ body _ =>
+        if body.hasLooseBVars then
+          ctorType := body.instantiate1 <| mkProj structName i e
+        else
+          ctorType := body
+      | _ => failed ()
+    ctorType ← whnf ctorType
+    match ctorType with
+    | .forallE _ d _ _ => return d.consumeTypeAnnotations
+    | _                => failed ()
 
 def throwTypeExpected {α} (type : Expr) : MetaM α :=
   throwError "type expected{indentExpr type}"
@@ -258,7 +257,7 @@ because it overrides unrelated configurations.
     else
       withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta, etaStruct := .all }) x
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_infer_type]
 def inferTypeImp (e : Expr) : MetaM Expr :=
   let rec infer (e : Expr) :  MetaM Expr := do

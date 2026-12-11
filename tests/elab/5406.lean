@@ -23,28 +23,28 @@ example (m : Methods) : Methods := { m with x := 1 }
 Tests of explicit mode, with and without arguments.
 -/
 
-/-- info: fun m => @Methods.b m : Methods → Nat → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m : Methods → Nat → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @m.b
 
-/-- info: fun m => @Methods.b m : Methods → Nat → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m : Methods → Nat → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @(m).b
 
-/-- info: fun m => @Methods.b m : Methods → Nat → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m : Methods → Nat → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @m.1
 
-/-- info: fun m => @Methods.b m : Methods → Nat → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m : Methods → Nat → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @(m).1
 
-/-- info: fun m => @Methods.b m 1 : Methods → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m 1 : Methods → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @m.b 1
 
-/-- info: fun m => @Methods.b m 1 : Methods → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m 1 : Methods → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @(m).b 1
 
-/-- info: fun m => @Methods.b m 1 : Methods → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m 1 : Methods → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @m.1 1
 
-/-- info: fun m => @Methods.b m 1 : Methods → optParam Nat 42 → Nat -/
+/-- info: fun m => @Methods.b m 1 : Methods → (opt : Nat := 42) → Nat -/
 #guard_msgs in #check fun (m : Methods) => @(m).1 1
 
 
@@ -60,10 +60,10 @@ class C (α : Type) [Inhabited α] where
 /-- info: fun inst => C.f : C Nat → Nat -/
 #guard_msgs in #check fun (inst : C Nat) => inst.f
 
-/-- info: fun inst => @C.f Nat instInhabitedNat inst : C Nat → optParam Nat default → Nat -/
+/-- info: fun inst => @C.f Nat instInhabitedNat inst : C Nat → (x : Nat := default) → Nat -/
 #guard_msgs in #check fun (inst : C Nat) => @inst.f
 
-/-- info: fun inst => @C.f Nat instInhabitedNat inst : C Nat → optParam Nat default → Nat -/
+/-- info: fun inst => @C.f Nat instInhabitedNat inst : C Nat → (x : Nat := default) → Nat -/
 #guard_msgs in #check fun (inst : C Nat) => @C.f _ _ inst
 
 /-- info: fun inst => { f := @C.f Nat instInhabitedNat inst, x := 1 } : C Nat → C Nat -/

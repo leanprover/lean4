@@ -465,6 +465,14 @@ This function does not reduce in the kernel. It is implemented in compiled code 
 -/
 @[extern "log10f"] opaque Float32.log10 : Float32 → Float32
 /--
+Computes `ln (1 + x)`, the natural logarithm of one plus a floating-point number. This is more
+accurate than `(1 + x).log` when `x` is close to zero.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`log1pf`.
+-/
+@[extern "log1pf"] opaque Float32.log1p : Float32 → Float32
+/--
 Raises one floating-point number to the power of another. Typically used via the `^` operator.
 
 This function does not reduce in the kernel. It is implemented in compiled code by the C function

@@ -95,7 +95,7 @@ private def isMVarWithGreaterDepth (v : Level) (mvarId : LMVarId) : MetaM Bool :
   | Level.mvar mvarId' => return (← mvarId'.getLevel) > (← mvarId.getLevel)
   | _ => return false
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 mutual
 
   private partial def solve (u v : Level) : MetaM LBool := do
@@ -151,8 +151,10 @@ mutual
         return lhs.getOffset == rhs.getOffset
       else
         let lhs' ← instantiateLevelMVars lhs
-        let lhs' := lhs'.normalize
         let rhs' ← instantiateLevelMVars rhs
+        unless lhs'.hasMVar || rhs'.hasMVar do
+          return lhs'.isEquiv rhs'
+        let lhs' := lhs'.normalize
         let rhs' := rhs'.normalize
         if lhs != lhs' || rhs != rhs' then
           isLevelDefEqAux lhs' rhs'

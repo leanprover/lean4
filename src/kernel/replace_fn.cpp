@@ -85,7 +85,7 @@ extern "C" LEAN_EXPORT obj_res lean_replace_expr(b_obj_arg f, b_obj_arg e) {
     return r.steal();
 }
 
-extern "C" object * lean_level_instantiate_params(obj_arg u, obj_arg ps, obj_arg us);
+extern "C" object * lean_level_instantiate_params(obj_arg u, b_obj_arg ps, b_obj_arg us);
 
 /* `Expr.instantiateLevelParams`: `replace_fn` with `Expr.instantiateLevelParamsCore.replaceFn`
    inlined, so that the traversal and the result are the same as with `Expr.replace`. Levels are
@@ -117,8 +117,6 @@ class instantiate_level_params_fn {
             }
             return l;
         }
-        lean_inc(m_ps);
-        lean_inc(m_us);
         return level(lean_level_instantiate_params(l.to_obj_arg(), m_ps, m_us));
     }
 

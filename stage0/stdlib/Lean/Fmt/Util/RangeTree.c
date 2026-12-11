@@ -2056,10 +2056,10 @@ return v_fst_646_;
 v___jp_650_:
 {
 lean_object* v___x_656_; 
-v___x_656_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___f_649_, v___y_653_, v___y_654_, v___y_652_, v___y_655_, lean_box(0), lean_box(0), lean_box(0));
+v___x_656_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort(lean_box(0), v___f_649_, v___y_651_, v___y_654_, v___y_652_, v___y_655_, lean_box(0), lean_box(0), lean_box(0));
 lean_dec(v___y_655_);
-lean_dec(v___y_653_);
-v___y_640_ = v___y_651_;
+lean_dec(v___y_651_);
+v___y_640_ = v___y_653_;
 v___y_641_ = v___x_656_;
 goto v___jp_639_;
 }
@@ -2071,18 +2071,18 @@ if (v___x_663_ == 0)
 {
 lean_dec(v___y_660_);
 lean_inc(v___y_662_);
-v___y_651_ = v___y_659_;
+v___y_651_ = v___y_658_;
 v___y_652_ = v___y_662_;
-v___y_653_ = v___y_658_;
+v___y_653_ = v___y_659_;
 v___y_654_ = v___y_661_;
 v___y_655_ = v___y_662_;
 goto v___jp_650_;
 }
 else
 {
-v___y_651_ = v___y_659_;
+v___y_651_ = v___y_658_;
 v___y_652_ = v___y_662_;
-v___y_653_ = v___y_658_;
+v___y_653_ = v___y_659_;
 v___y_654_ = v___y_661_;
 v___y_655_ = v___y_660_;
 goto v___jp_650_;

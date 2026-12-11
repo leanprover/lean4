@@ -6689,21 +6689,21 @@ lean_object* v___x_2730_; lean_object* v___x_2731_; lean_object* v___x_2732_; le
 lean_inc_n(v___x_2661_, 15);
 v___x_2730_ = l_Lean_Syntax_node1(v___x_2661_, v___x_2681_, v___y_2729_);
 v___x_2731_ = l_Lean_Syntax_node2(v___x_2661_, v___x_2662_, v___x_2723_, v___x_2730_);
-lean_inc(v___y_2728_);
+lean_inc(v___y_2727_);
 lean_inc(v___x_2704_);
-v___x_2732_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2693_, v___x_2704_, v___x_2731_, v___y_2728_);
-lean_inc_n(v___y_2725_, 2);
-v___x_2733_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2718_, v___y_2727_, v___y_2725_, v___x_2732_);
+v___x_2732_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2693_, v___x_2704_, v___x_2731_, v___y_2727_);
+lean_inc_n(v___y_2728_, 2);
+v___x_2733_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2718_, v___y_2725_, v___y_2728_, v___x_2732_);
 v___x_2734_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Elab_Deriving_FromToJson_mkFromJsonBodyForStruct_spec__0___redArg___closed__32));
 v___x_2735_ = lean_alloc_ctor(2, 2, 0);
 lean_ctor_set(v___x_2735_, 0, v___x_2661_);
 lean_ctor_set(v___x_2735_, 1, v___x_2734_);
 v___x_2736_ = l_Lean_Syntax_node1(v___x_2661_, v___y_2726_, v___x_2735_);
-v___x_2737_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2718_, v___x_2733_, v___y_2725_, v___x_2736_);
-v___x_2738_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2718_, v___x_2737_, v___y_2725_, v___x_2712_);
+v___x_2737_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2718_, v___x_2733_, v___y_2728_, v___x_2736_);
+v___x_2738_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2718_, v___x_2737_, v___y_2728_, v___x_2712_);
 v___x_2739_ = l_Lean_Syntax_node4(v___x_2661_, v___x_2708_, v___x_2713_, v___x_2715_, v___x_2717_, v___x_2738_);
 v___x_2740_ = l_Lean_Syntax_node2(v___x_2661_, v___x_2706_, v___x_2707_, v___x_2739_);
-v___x_2741_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2693_, v___x_2704_, v___x_2740_, v___y_2728_);
+v___x_2741_ = l_Lean_Syntax_node3(v___x_2661_, v___x_2693_, v___x_2704_, v___x_2740_, v___y_2727_);
 v___x_2742_ = l_Lean_Syntax_node1(v___x_2661_, v___x_2681_, v___x_2741_);
 v___x_2743_ = l_Lean_Syntax_node2(v___x_2661_, v___x_2662_, v___x_2692_, v___x_2742_);
 v___x_2744_ = ((lean_object*)(l_Lean_Elab_Deriving_FromToJson_mkToJsonBodyForStruct___closed__8));
@@ -6751,10 +6751,10 @@ if (lean_obj_tag(v___x_2766_) == 0)
 {
 lean_object* v___x_2767_; 
 v___x_2767_ = l_Lean_quoteNameMk(v_v_2651_);
-v___y_2725_ = v___x_2760_;
+v___y_2725_ = v___x_2765_;
 v___y_2726_ = v___x_2761_;
-v___y_2727_ = v___x_2765_;
-v___y_2728_ = v___x_2757_;
+v___y_2727_ = v___x_2757_;
+v___y_2728_ = v___x_2760_;
 v___y_2729_ = v___x_2767_;
 goto v___jp_2724_;
 }
@@ -6780,10 +6780,10 @@ v___x_2779_ = lean_alloc_ctor(1, 3, 0);
 lean_ctor_set(v___x_2779_, 0, v___x_2774_);
 lean_ctor_set(v___x_2779_, 1, v___x_2769_);
 lean_ctor_set(v___x_2779_, 2, v___x_2778_);
-v___y_2725_ = v___x_2760_;
+v___y_2725_ = v___x_2765_;
 v___y_2726_ = v___x_2761_;
-v___y_2727_ = v___x_2765_;
-v___y_2728_ = v___x_2757_;
+v___y_2727_ = v___x_2757_;
+v___y_2728_ = v___x_2760_;
 v___y_2729_ = v___x_2779_;
 goto v___jp_2724_;
 }
@@ -7954,6 +7954,7 @@ v_reusejp_3349_:
 {
 lean_object* v___x_3351_; lean_object* v___x_3352_; lean_object* v___x_3353_; lean_object* v___x_3354_; lean_object* v___x_3355_; lean_object* v___x_3356_; lean_object* v___x_3357_; lean_object* v___x_3358_; lean_object* v___x_3359_; lean_object* v___x_3360_; lean_object* v___x_3361_; 
 v___x_3351_ = l_Nat_reprFast(v___x_3323_);
+lean_dec(v___x_3323_);
 v___x_3352_ = lean_box(2);
 v___x_3353_ = l_Lean_Syntax_mkNumLit(v___x_3351_, v___x_3352_);
 v___x_3354_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Elab_Deriving_FromToJson_mkToJsonBodyForStruct_spec__0___redArg___closed__43));
@@ -8047,6 +8048,7 @@ v_reusejp_3384_:
 {
 lean_object* v___x_3386_; lean_object* v___x_3387_; lean_object* v___x_3388_; lean_object* v___x_3389_; lean_object* v___x_3390_; lean_object* v___x_3391_; lean_object* v___x_3392_; lean_object* v___x_3393_; lean_object* v___x_3394_; lean_object* v___x_3395_; lean_object* v___x_3396_; 
 v___x_3386_ = l_Nat_reprFast(v___x_3323_);
+lean_dec(v___x_3323_);
 v___x_3387_ = lean_box(2);
 v___x_3388_ = l_Lean_Syntax_mkNumLit(v___x_3386_, v___x_3387_);
 v___x_3389_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Lean_Elab_Deriving_FromToJson_mkToJsonBodyForStruct_spec__0___redArg___closed__43));
@@ -8339,7 +8341,6 @@ lean_ctor_set(v___x_3557_, 3, v___x_3556_);
 v___x_3558_ = lean_box(2);
 lean_inc_ref(v___x_3485_);
 v___x_3559_ = l_Lean_Syntax_mkStrLit(v___x_3485_, v___x_3558_);
-lean_inc(v_numFields_3486_);
 v___x_3560_ = l_Nat_reprFast(v_numFields_3486_);
 v___x_3561_ = l_Lean_Syntax_mkNumLit(v___x_3560_, v___x_3558_);
 v___x_3562_ = l_Lean_Syntax_node4(v___x_3530_, v___x_3552_, v___x_3557_, v___x_3559_, v___x_3561_, v_userNamesOpt_3523_);

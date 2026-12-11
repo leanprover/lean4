@@ -418,15 +418,17 @@ abbrev setMCtx [MonadMCtx m] (mctx : MetavarContext) : m Unit :=
 abbrev getLevelMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : LMVarId) : m (Option Level) :=
   return (← getMCtx).lAssignment.find? mvarId
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_lmvar_assignment]
-def getLevelMVarAssignmentExp (m : MetavarContext) (mvarId : LMVarId) : Option Level :=
+def getLevelMVarAssignmentExp (m : @& MetavarContext) (mvarId : @& LMVarId) : Option Level :=
   m.lAssignment.find? mvarId
 
 def MetavarContext.getExprAssignmentCore? (m : MetavarContext) (mvarId : MVarId) : Option Expr :=
   m.eAssignment.find? mvarId
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_mvar_assignment]
-def MetavarContext.getExprAssignmentExp (m : MetavarContext) (mvarId : MVarId) : Option Expr :=
+def MetavarContext.getExprAssignmentExp (m : @& MetavarContext) (mvarId : @& MVarId) : Option Expr :=
   m.eAssignment.find? mvarId
 
 def getExprMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : MVarId) : m (Option Expr) :=
@@ -435,15 +437,18 @@ def getExprMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : MVarId) : m (Option
 def MetavarContext.getDelayedMVarAssignmentCore? (mctx : MetavarContext) (mvarId : MVarId) : Option DelayedMetavarAssignment :=
   mctx.dAssignment.find? mvarId
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_delayed_mvar_assignment]
-def MetavarContext.getDelayedMVarAssignmentExp (mctx : MetavarContext) (mvarId : MVarId) : Option DelayedMetavarAssignment :=
+def MetavarContext.getDelayedMVarAssignmentExp (mctx : @& MetavarContext) (mvarId : @& MVarId) : Option DelayedMetavarAssignment :=
   mctx.dAssignment.find? mvarId
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_delayed_mvar_assignment_fvars]
-def DelayedMetavarAssignment.fvarsExp (d : DelayedMetavarAssignment) : Array Expr := d.fvars
+def DelayedMetavarAssignment.fvarsExp (d : @& DelayedMetavarAssignment) : Array Expr := d.fvars
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_delayed_mvar_assignment_mvar_id_pending]
-def DelayedMetavarAssignment.mvarIdPendingExp (d : DelayedMetavarAssignment) : MVarId := d.mvarIdPending
+def DelayedMetavarAssignment.mvarIdPendingExp (d : @& DelayedMetavarAssignment) : MVarId := d.mvarIdPending
 
 def getDelayedMVarAssignment? [Monad m] [MonadMCtx m] (mvarId : MVarId) : m (Option DelayedMetavarAssignment) :=
   return (← getMCtx).getDelayedMVarAssignmentCore? mvarId

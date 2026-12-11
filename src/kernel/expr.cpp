@@ -30,11 +30,16 @@ literal::literal(nat const & v):
     object_ref(mk_cnstr(static_cast<unsigned>(literal_kind::Nat), v)) {
 }
 
+literal::literal(byte_array_ref const & v):
+    object_ref(mk_cnstr(static_cast<unsigned>(literal_kind::ByteArray), v)) {
+}
+
 bool operator==(literal const & a, literal const & b) {
     if (a.kind() != b.kind()) return false;
     switch (a.kind()) {
     case literal_kind::String: return a.get_string() == b.get_string();
     case literal_kind::Nat:    return a.get_nat() == b.get_nat();
+    case literal_kind::ByteArray: return a.get_byte_array() == b.get_byte_array();
     }
     lean_unreachable();
 }
@@ -44,6 +49,7 @@ bool operator<(literal const & a, literal const & b) {
     switch (a.kind()) {
     case literal_kind::String: return a.get_string() < b.get_string();
     case literal_kind::Nat:    return a.get_nat() < b.get_nat();
+    case literal_kind::ByteArray: return a.get_byte_array() < b.get_byte_array();
     }
     lean_unreachable();
 }
@@ -64,10 +70,10 @@ bool is_atomic(expr const & e) {
 }
 
 extern "C" uint8 lean_expr_binder_info(object * e);
-binder_info binding_info(expr const & e) { return static_cast<binder_info>(lean_expr_binder_info(e.to_obj_arg())); }
+binder_info binding_info_core(expr const & e) { return static_cast<binder_info>(lean_expr_binder_info(e.to_obj_arg())); }
 
-extern "C" object * lean_lit_type(obj_arg e);
-expr lit_type(literal const & lit) { return expr(lean_lit_type(lit.to_obj_arg())); }
+extern "C" object * lean_lit_type(b_obj_arg e);
+expr lit_type(literal const & lit) { return expr(lean_lit_type(lit.raw())); }
 
 extern "C" uint64_t lean_expr_hash(obj_arg e);
 unsigned hash_core(expr const & e) {

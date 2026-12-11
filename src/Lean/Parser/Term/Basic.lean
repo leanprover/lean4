@@ -109,7 +109,7 @@ This is often known as *unification*.
 
 Normally, all holes must be solved for. However, there are a few contexts where this is not necessary:
 * In `match` patterns, holes are catch-all patterns.
-* In some tactics, such as `refine'` and `apply`, unsolved-for placeholders become new goals.
+* In some tactics, such as `apply`, unsolved-for placeholders become new goals.
 
 Related concept: implicit parameters are automatically filled in with holes during the elaboration process.
 

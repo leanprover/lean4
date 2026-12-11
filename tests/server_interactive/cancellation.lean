@@ -195,3 +195,32 @@ wait_for_cancel_once_command 1
                            --^ change: "1" "2"
                            --^ collectDiagnostics
                            -- (should print "cancelled!" exactly once)
+
+-- RESET
+import Lean.Server.Test.Cancel
+open Lean.Server.Test.Cancel
+
+/-!
+Changes that leave the body unchanged should cancel work done after the body such as kernel checking
+as the new version redoes it (#17116). Tests the async theorem path.
+-/
+
+@[wait_for_cancel_once]
+theorem t : True := trivial
+                         --^ waitFor: blocked
+                         --^ insert: " "
+                         --^ collectDiagnostics
+                         -- (should print "cancelled!" exactly once)
+
+-- RESET
+import Lean.Server.Test.Cancel
+open Lean.Server.Test.Cancel
+
+/-! As above but for the synchronous path. -/
+
+@[wait_for_cancel_once]
+def d : Nat := 0
+              --^ waitFor: blocked
+              --^ insert: " "
+              --^ collectDiagnostics
+              -- (should print "cancelled!" exactly once)

@@ -998,7 +998,7 @@ return v___x_325_;
 else
 {
 lean_object* v_head_326_; uint8_t v___x_327_; lean_object* v___x_328_; lean_object* v___x_329_; lean_object* v___x_330_; 
-lean_inc(v_tail_321_);
+lean_inc_ref(v_tail_321_);
 v_head_326_ = lean_ctor_get(v_x_318_, 0);
 lean_inc(v_head_326_);
 lean_dec_ref_known(v_x_318_, 2);

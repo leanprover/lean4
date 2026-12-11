@@ -62,8 +62,9 @@ builtin_initialize exportAttr : ParametricAttribute Name ←
       return exportName
   }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_export_name_for]
-def getExportNameFor? (env : Environment) (n : Name) : Option Name :=
+def getExportNameFor? (env : @& Environment) (n : @& Name) : Option Name :=
   exportAttr.getParam? env n
 
 def isExport (env : Environment) (n : Name) : Bool :=

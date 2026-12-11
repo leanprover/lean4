@@ -46,6 +46,12 @@ builtin_dsimproc [simp, seval] reduceToList (String.toList _) := fun e => do
   return .done <| toExpr s.toList
 
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
+builtin_dsimproc [simp, seval] reduceLength (String.length _) := fun e => do
+  unless e.isAppOfArity ``String.length 1 do return .continue
+  let some s ← fromExpr? e.appArg! | return .continue
+  return .done <| toExpr s.length
+
+set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
 builtin_dsimproc [simp, seval] reducePush (String.push _ _) := fun e => do
   unless e.isAppOfArity ``String.push 2 do return .continue
   let some n ← fromExpr? e.appFn!.appArg! | return .continue

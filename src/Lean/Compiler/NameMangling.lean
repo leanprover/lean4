@@ -18,7 +18,7 @@ def digitChar (n : UInt32) (h : n < 16) : Char :=
   if h' : n < 10 then ⟨n + 48, ?_⟩
   else ⟨n + 87, ?_⟩
 where finally all_goals
-  simp_all [UInt32.lt_iff_toNat_lt, UInt32.isValidChar, Nat.isValidChar]; omega
+  simp_all [UInt32.lt_iff_toNat_lt, UInt32.IsValidChar, Nat.IsValidChar]; omega
 
 def pushHex (n : Nat) (val : UInt32) (s : String) : String :=
   match n with
@@ -242,7 +242,5 @@ Returns the demangled version of `s`, if it's the result of `Name.mangle _ ""`. 
 public def Name.demangle? (s : String) : Option Name :=
   let n := demangle s
   if mangleAux n = s then some n else none
-
--- For correctness of mangle/demangle, see https://gist.github.com/Rob23oba/5ddef42a1743858e9334461ca57c4be8
 
 end Lean

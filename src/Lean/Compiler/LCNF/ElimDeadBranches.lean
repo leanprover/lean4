@@ -215,7 +215,7 @@ def ofLCNFLit : LCNF.LitValue → Value
 -- TODO: Make this work for other numeric literal types.
 | .uint8 _ | .uint16 _ | .uint32 _ | .uint64 _ | .usize _ => .top
 -- TODO: We could make this much more precise but the payoff is questionable
-| .str .. => .top
+| .str .. | .byteArray .. => .top
 
 partial def proj (env : Environment) : Value → Nat → Value
 | .ctor _ vs , i => vs.getD i bot
@@ -650,7 +650,7 @@ def Decl.elimDeadBranches (decls : Array (Decl .pure)) : CompilerM (Array (Decl 
   We sort declarations by size here to ensure that when we restart in inferStep it will mostly be
   small declarations that get re-analyzed.
   -/
-  let decls := decls.qsort (fun l r => (l.size, l.name.toString).lexLt (r.size, r.name.toString))
+  let decls := decls.qsort (fun l r => Prod.Lex (· < ·) (· < ·) (l.size, l.name.toString) (r.size, r.name.toString))
   let mut assignments := decls.map fun _ => {}
   let initialVal i :=
     /-

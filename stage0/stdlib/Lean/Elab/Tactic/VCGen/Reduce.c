@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 lean_object* lean_whnf(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Meta_projectCore_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Meta_projectCore_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 size_t lean_ptr_addr(lean_object*);
 uint8_t lean_usize_dec_eq(size_t, size_t);
 lean_object* l_Lean_Meta_Sym_unfoldReducible(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -88,7 +88,7 @@ lean_object* v_a_10_; lean_object* v___x_11_;
 v_a_10_ = lean_ctor_get(v___x_9_, 0);
 lean_inc_n(v_a_10_, 2);
 lean_dec_ref_known(v___x_9_, 1);
-v___x_11_ = l_Lean_Meta_projectCore_x3f(v_a_10_, v_idx_7_, v_a_2_, v_a_3_, v_a_4_, v_a_5_);
+v___x_11_ = l_Lean_Meta_projectCore_x3f___redArg(v_a_10_, v_idx_7_, v_a_2_, v_a_5_);
 lean_dec(v_idx_7_);
 if (lean_obj_tag(v___x_11_) == 0)
 {

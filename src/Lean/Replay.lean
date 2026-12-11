@@ -125,7 +125,12 @@ partial def replayConstant (name : Name) : M Unit := do
           let types : List InductiveType := ctorInfo.map fun ⟨val, ctors⟩ =>
             { name := val.name
               type := val.type
-              ctors := ctors.map fun ci => { name := ci.name, type := ci.type } }
+              ctors := ctors.map fun ci => { name := ci.name, type := ci.type }
+              isImpredicative := val.isImpredicative
+              isK := val.isK
+              hasProjections := val.hasProjections
+              hasEta := val.hasEta
+              hasLargeElim := val.hasLargeElim }
           addDecl (Declaration.inductDecl lparams nparams types false)
           -- The kernel computes the remaining fields (`numIndices`, `isRec`, ...) itself;
           -- the stored values must agree with them.
@@ -203,12 +208,14 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
   let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
     ReaderT.run (r := { newConstants }) do
-      -- The kernel unfolds string literals to `String.ofList [Char.ofNat n, ...]`
-      -- (see `string_lit_to_constructor`), so these constants are needed to check any declaration
-      -- that reduces a string literal, but `getUsedConstants` does not report them.
-      -- Replay them (if present) before anything else.
-      replayConstant ``String.ofList
-      replayConstant ``Char.ofNat
+      -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of a
+      -- byte array literal to `Array.mk [UInt8.ofNat n, ...]`, so these constants are needed to
+      -- check any declaration that reduces a string or byte array literal, but `getUsedConstants`
+      -- does not report them (`leanexport` exports them for the same reason). Replay them (if
+      -- present) before anything else.
+      replayConstant ``String
+      replayConstant ``ByteArray
+      replayConstant ``UInt8.ofNat
       for n in remaining do
         replayConstant n
       checkPostponedConstructors

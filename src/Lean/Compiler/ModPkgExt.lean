@@ -52,6 +52,7 @@ public def Environment.getModulePackageByIdx? (env : Environment) (idx : ModuleI
 @[inline] public def Environment.setModulePackage (pkg? : Option PkgId) (env : Environment) : Environment :=
   modPkgExt.setState env pkg?
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Returns the standard base of the native symbol for the compiled constant {lean}`declName`.
 
@@ -61,7 +62,7 @@ For many constants, this is the full symbol. However, initializers have an addit
 (e.g., {lit}`main` and definitions with {lit}`@[export]`).
 -/
 @[export lean_get_symbol_stem]
-public def getSymbolStem (env : Environment) (declName : Name) : String :=
+public def getSymbolStem (env : @& Environment) (declName : @& Name) : String :=
   let pkg? :=
     match env.getModuleIdxFor? declName with
     | some idx => env.getModulePackageByIdx? idx

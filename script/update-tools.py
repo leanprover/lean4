@@ -136,10 +136,10 @@ TOOLS: dict[str, Tool] = {
     "lean4lean": branch_tool("lean4lean", "nomeata/lean4lean", "no-large-elim"),
     "nanoda": branch_tool("nanoda", "nomeata/nanoda_lib", "no-large-elim"),
     "leantar": Tool(
-        "nomeata/leangz",
+        "Kha/leangz",
         Pin("CMakeLists.txt", r"^\s*set\(LEANTAR_VERSION\s+(\S+)\)\s*$"),
-        lambda: latest_release("nomeata/leangz"),
-        "latest `nomeata/leangz` release",
+        lambda: latest_release("Kha/leangz"),
+        "latest `Kha/leangz` release",
     ),
 }
 

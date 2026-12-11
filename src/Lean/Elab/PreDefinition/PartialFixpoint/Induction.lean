@@ -21,17 +21,23 @@ open Lean.Order
 def mkAdmAnd (α instα adm₁ adm₂ : Expr) : MetaM Expr :=
   mkAppOptM ``admissible_and #[α, instα, none, none, adm₁, adm₂]
 
-partial def mkAdmProj (packedInst : Expr) (i : Nat) (e : Expr) : MetaM Expr := do
-  if let some inst ← whnfUntil packedInst ``instCCPOPProd then
-    let_expr instCCPOPProd α β instα instβ := inst | throwError "mkAdmProj: unexpected instance {inst}"
-    if i == 0 then
-      mkAppOptM ``admissible_pprod_fst #[α, β, instα, instβ, none, e]
-    else
-      let e ← mkAdmProj instβ (i - 1) e
-      mkAppOptM ``admissible_pprod_snd #[α, β, instα, instβ, none, e]
-  else
+/--
+Given an admissibility proof `e` for the `i`-th of `n` components of a tuple ordered by
+`packedInst`, lifts it to an admissibility proof for the whole tuple.
+The last component may itself be a `PProd`, so we peel exactly `n - 1` layers.
+-/
+partial def mkAdmProj (packedInst : Expr) (n i : Nat) (e : Expr) : MetaM Expr := do
+  if n ≤ 1 then
     assert! i == 0
     return e
+  let some inst ← whnfUntil packedInst ``instCCPOPProd
+    | throwError "mkAdmProj: unexpected instance {packedInst}"
+  let_expr instCCPOPProd α β instα instβ := inst | throwError "mkAdmProj: unexpected instance {inst}"
+  if i == 0 then
+    mkAppOptM ``admissible_pprod_fst #[α, β, instα, instβ, none, e]
+  else
+    let e ← mkAdmProj instβ (n - 1) (i - 1) e
+    mkAppOptM ``admissible_pprod_snd #[α, β, instα, instβ, none, e]
 
 def CCPOProdProjs (n : Nat) (inst : Expr) : Array Expr := Id.run do
   let mut insts := #[inst]
@@ -328,7 +334,7 @@ def deriveInduction (name : Name) (isMutual : Bool) (strong : Bool := false) : M
             mkAppOptM ``admissible #[types[i]!, instCCPOs[i]!, some motive]
           let admNames := numberNames admTypes.size "adm"
           withLocalDeclsDND (admNames.zip admTypes) fun adms => do
-            let adms' ← adms.mapIdxM fun i adm => mkAdmProj instCCPOα i adm
+            let adms' ← adms.mapIdxM fun i adm => mkAdmProj instCCPOα infos.size i adm
             let packedAdm ← PProdN.genMk (mkAdmAnd α instCCPOα) adms'
             let hNames := numberNames infos.size "h"
             let hTypes_hmask : Array (Expr × Array Bool) ← infos.mapIdxM fun i _info => do

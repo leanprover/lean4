@@ -567,7 +567,6 @@ if (v___x_59_ == 0)
 lean_object* v___x_60_; lean_object* v___x_61_; 
 v___x_60_ = lean_nat_mul(v_p_56_, v___x_58_);
 v___x_61_ = lean_nat_add(v___x_60_, v_c_57_);
-lean_dec(v_c_57_);
 lean_dec(v___x_60_);
 return v___x_61_;
 }
@@ -594,6 +593,7 @@ _start:
 {
 lean_object* v_res_73_; 
 v_res_73_ = l_Lean_SubExpr_Pos_push(v_p_71_, v_c_72_);
+lean_dec(v_c_72_);
 lean_dec(v_p_71_);
 return v_res_73_;
 }
@@ -974,7 +974,6 @@ if (v___x_237_ == 0)
 {
 lean_object* v___x_238_; lean_object* v___x_239_; size_t v___x_240_; size_t v___x_241_; 
 v___x_238_ = lean_array_uget_borrowed(v_as_233_, v_i_234_);
-lean_inc(v___x_238_);
 v___x_239_ = l_Lean_SubExpr_Pos_push(v_b_236_, v___x_238_);
 lean_dec(v_b_236_);
 v___x_240_ = ((size_t)1ULL);
@@ -1349,6 +1348,7 @@ v_resetjp_357_:
 {
 lean_object* v___x_360_; lean_object* v___x_362_; 
 v___x_360_ = l_Nat_reprFast(v_head_355_);
+lean_dec(v_head_355_);
 if (v_isShared_359_ == 0)
 {
 lean_ctor_set(v___x_358_, 1, v_a_353_);

@@ -65,8 +65,8 @@ public theorem Char.utf8Size_eq (c : Char) : c.utf8Size = 1 ∨ c.utf8Size = 2 �
   | 1, _, _ | 2, _, _ | 3, _, _ | 4, _, _ => simp
 
 theorem Char.toNat_le {c : Char} : c.toNat ≤ 0x10ffff := by
-  have := c.valid
-  simp [UInt32.isValidChar, Nat.isValidChar] at this
+  have := c.isValidChar_val
+  simp [UInt32.IsValidChar, Nat.IsValidChar] at this
   omega
 
 theorem Char.toBitVec_val_of_utf8Size_eq_one {c : Char} (hc : c.utf8Size = 1) :
@@ -302,7 +302,7 @@ theorem String.map_toBitVec_utf8EncodeChar_of_utf8Size_eq_four {c : Char} (h : c
     String.toBitVec_getElem_utf8EncodeChar_two_of_utf8Size_eq_four h,
     String.toBitVec_getElem_utf8EncodeChar_three_of_utf8Size_eq_four h]
 
-namespace ByteArray.utf8DecodeChar?
+namespace ByteArray.Internal
 
 /-! # `parseFirstByte` -/
 
@@ -834,9 +834,9 @@ theorem assemble₃_eq_some_of_toBitVec {w x y : UInt8} (hx : x.isUTF8Continuati
     suffices 0x800 ≤ (assemble₃Unchecked w x y).toNat ∧ (assemble₃Unchecked w x y).toNat < 0x800 by omega
     simp_all [← toBitVec_assemble₃Unchecked, r, UInt32.le_iff_toBitVec_le, UInt32.lt_iff_toBitVec_lt, BitVec.le_def, BitVec.lt_def]
   | case3 hx r hr hr' =>
-    have hcv := c.valid
+    have hcv := c.isValidChar_val
     suffices ((55296 ≤ r.toNat ∧ r.toNat ≤ 57343) ∧ (r.toNat < 55296 ∨ (57343 < r.toNat ∧ r.toNat < 1114112))) by omega
-    simp_all [UInt32.isValidChar, Nat.isValidChar, ← toBitVec_assemble₃Unchecked, r, UInt32.le_iff_toBitVec_le, UInt32.lt_iff_toBitVec_lt,
+    simp_all [UInt32.IsValidChar, Nat.IsValidChar, ← toBitVec_assemble₃Unchecked, r, UInt32.le_iff_toBitVec_le, UInt32.lt_iff_toBitVec_lt,
       BitVec.le_def, BitVec.lt_def, ← BitVec.toNat_inj]
   | case4 => simp
 
@@ -982,9 +982,9 @@ theorem assemble₄_eq_some_of_toBitVec {w x y z : UInt8} (hx : x.isUTF8Continua
     suffices 0x10000 ≤ (assemble₄Unchecked w x y z).toNat ∧ (assemble₄Unchecked w x y z).toNat < 0x10000 by omega
     simp_all [← toBitVec_assemble₄Unchecked, r, UInt32.le_iff_toBitVec_le, UInt32.lt_iff_toBitVec_lt, BitVec.le_def, BitVec.lt_def]
   | case3 hx r hr hr' =>
-    have hcv := c.valid
+    have hcv := c.isValidChar_val
     suffices (1114111 < r.toNat ∧ (r.toNat < 55296 ∨ (57343 < r.toNat ∧ r.toNat < 1114112))) by omega
-    simp_all [UInt32.isValidChar, Nat.isValidChar, ← toBitVec_assemble₄Unchecked, r, UInt32.le_iff_toBitVec_le, UInt32.lt_iff_toBitVec_lt,
+    simp_all [UInt32.IsValidChar, Nat.IsValidChar, ← toBitVec_assemble₄Unchecked, r, UInt32.le_iff_toBitVec_le, UInt32.lt_iff_toBitVec_lt,
       BitVec.le_def, BitVec.lt_def, ← BitVec.toNat_inj]
   | case4 => simp
 
@@ -1061,9 +1061,9 @@ theorem verify₄_eq_isSome_assemble₄ {w x y z : UInt8} :
       · simp_all
       · simp_all [← UInt32.not_lt]
 
-end ByteArray.utf8DecodeChar?
+end ByteArray.Internal
 
-open ByteArray.utf8DecodeChar?
+open ByteArray.Internal
 
 /- # `utf8DecodeChar?` and `validateUTF8At` -/
 
@@ -1599,7 +1599,7 @@ public def utf8ByteSize (c : UInt8) (_h : c.IsUTF8FirstByte) : Nat :=
 public theorem utf8ByteSize_pos (c : UInt8) (h : c.IsUTF8FirstByte) : 0 < c.utf8ByteSize h := by
   fun_cases utf8ByteSize <;> simp
 
-def _root_.ByteArray.utf8DecodeChar?.FirstByte.utf8ByteSize : FirstByte → Nat
+def _root_.ByteArray.Internal.FirstByte.utf8ByteSize : FirstByte → Nat
   | .invalid => 0
   | .done => 1
   | .oneMore => 2

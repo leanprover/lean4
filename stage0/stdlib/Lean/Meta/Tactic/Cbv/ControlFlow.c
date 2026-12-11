@@ -15328,8 +15328,8 @@ return v___y_4526_;
 v___jp_4529_:
 {
 lean_object* v___x_4533_; lean_object* v___x_4534_; 
-lean_dec_ref(v___y_4530_);
-v___x_4533_ = l_Lean_Meta_Sym_Simp_Result_withContextDependent(v___y_4531_);
+lean_dec_ref(v___y_4531_);
+v___x_4533_ = l_Lean_Meta_Sym_Simp_Result_withContextDependent(v___y_4530_);
 lean_inc_ref(v___x_4533_);
 v___x_4534_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_4534_, 0, v___x_4533_);
@@ -15368,8 +15368,8 @@ lean_object* v_a_4542_; uint8_t v___x_4543_;
 v_a_4542_ = lean_ctor_get(v___x_4540_, 0);
 lean_inc(v_a_4542_);
 v___x_4543_ = 0;
-v___y_4530_ = v___x_4540_;
-v___y_4531_ = v_a_4542_;
+v___y_4530_ = v_a_4542_;
+v___y_4531_ = v___x_4540_;
 v___y_4532_ = v___x_4543_;
 goto v___jp_4529_;
 }

@@ -8423,7 +8423,6 @@ v___x_3436_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_3436_, 0, v___x_3434_);
 lean_ctor_set(v___x_3436_, 1, v___x_3435_);
 lean_inc(v_bv_3431_);
-lean_inc(v_w_3430_);
 v___x_3437_ = l_BitVec_repr(v_w_3430_, v_bv_3431_);
 v___x_3438_ = l_Std_Format_defWidth;
 v___x_3439_ = lean_unsigned_to_nat(0u);

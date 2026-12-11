@@ -279,7 +279,7 @@ private def propagateNonlinearPow (x : Var) : GoalM Bool := do
   c'.assert
   return true
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_cutsat_propagate_nonlinear]
 def propagateNonlinearTermImpl (y : Var) (x : Var) : GoalM Bool := do
   unless (← isVarEqConst? y).isSome do return false
@@ -401,7 +401,7 @@ private def EqCnstr.elimNonUnit (c : EqCnstr) (k : Int) (x : Var) : GoalM Unit :
   if (← inconsistent) then return ()
   c.assert
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_grind_cutsat_assert_eq]
 def EqCnstr.assertImpl (c : EqCnstr) : GoalM Unit := withIncRecDepth do
   if (← inconsistent) then return ()
@@ -766,7 +766,7 @@ private def internalizeNatTerm (e type : Expr) (parent? : Option Expr) (k : Supp
   modify' fun s => { s with natDef := s.natDef.insert { expr := e } x }
   assertNatDefn e'h.2 e'' x
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 Reactivates the inactive variable `x` (see `State.active`).
 

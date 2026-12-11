@@ -212,10 +212,10 @@ v_intZero_2_ = lean_nat_to_int(v_natZero_1_);
 return v_intZero_2_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash(lean_object* v_x_3_){
+LEAN_EXPORT uint64_t l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash(lean_object* v_t_3_){
 _start:
 {
-if (lean_obj_tag(v_x_3_) == 0)
+if (lean_obj_tag(v_t_3_) == 0)
 {
 uint64_t v___x_4_; 
 v___x_4_ = 0ULL;
@@ -224,9 +224,9 @@ return v___x_4_;
 else
 {
 lean_object* v_k_5_; lean_object* v_v_6_; lean_object* v_p_7_; uint64_t v___x_8_; uint64_t v___y_10_; lean_object* v_intZero_16_; uint8_t v_isNeg_17_; 
-v_k_5_ = lean_ctor_get(v_x_3_, 0);
-v_v_6_ = lean_ctor_get(v_x_3_, 1);
-v_p_7_ = lean_ctor_get(v_x_3_, 2);
+v_k_5_ = lean_ctor_get(v_t_3_, 0);
+v_v_6_ = lean_ctor_get(v_t_3_, 1);
+v_p_7_ = lean_ctor_get(v_t_3_, 2);
 v___x_8_ = 1ULL;
 v_intZero_16_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___closed__0, &l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___closed__0_once, _init_l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___closed__0);
 v_isNeg_17_ = lean_int_dec_lt(v_k_5_, v_intZero_16_);
@@ -272,20 +272,20 @@ return v___x_15_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___boxed(lean_object* v_x_29_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___boxed(lean_object* v_t_29_){
 _start:
 {
 uint64_t v_res_30_; lean_object* v_r_31_; 
-v_res_30_ = l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash(v_x_29_);
-lean_dec(v_x_29_);
+v_res_30_ = l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash(v_t_29_);
+lean_dec(v_t_29_);
 v_r_31_ = lean_box_uint64(v_res_30_);
 return v_r_31_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(lean_object* v_x_34_){
+LEAN_EXPORT uint64_t l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(lean_object* v_t_34_){
 _start:
 {
-switch(lean_obj_tag(v_x_34_))
+switch(lean_obj_tag(v_t_34_))
 {
 case 0:
 {
@@ -296,7 +296,7 @@ return v___x_35_;
 case 1:
 {
 lean_object* v_i_36_; uint64_t v___x_37_; uint64_t v___x_38_; uint64_t v___x_39_; 
-v_i_36_ = lean_ctor_get(v_x_34_, 0);
+v_i_36_ = lean_ctor_get(v_t_34_, 0);
 v___x_37_ = 1ULL;
 v___x_38_ = lean_uint64_of_nat(v_i_36_);
 v___x_39_ = lean_uint64_mix_hash(v___x_37_, v___x_38_);
@@ -305,8 +305,8 @@ return v___x_39_;
 case 2:
 {
 lean_object* v_a_40_; lean_object* v_b_41_; uint64_t v___x_42_; uint64_t v___x_43_; uint64_t v___x_44_; uint64_t v___x_45_; uint64_t v___x_46_; 
-v_a_40_ = lean_ctor_get(v_x_34_, 0);
-v_b_41_ = lean_ctor_get(v_x_34_, 1);
+v_a_40_ = lean_ctor_get(v_t_34_, 0);
+v_b_41_ = lean_ctor_get(v_t_34_, 1);
 v___x_42_ = 2ULL;
 v___x_43_ = l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(v_a_40_);
 v___x_44_ = lean_uint64_mix_hash(v___x_42_, v___x_43_);
@@ -317,8 +317,8 @@ return v___x_46_;
 case 3:
 {
 lean_object* v_a_47_; lean_object* v_b_48_; uint64_t v___x_49_; uint64_t v___x_50_; uint64_t v___x_51_; uint64_t v___x_52_; uint64_t v___x_53_; 
-v_a_47_ = lean_ctor_get(v_x_34_, 0);
-v_b_48_ = lean_ctor_get(v_x_34_, 1);
+v_a_47_ = lean_ctor_get(v_t_34_, 0);
+v_b_48_ = lean_ctor_get(v_t_34_, 1);
 v___x_49_ = 3ULL;
 v___x_50_ = l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(v_a_47_);
 v___x_51_ = lean_uint64_mix_hash(v___x_49_, v___x_50_);
@@ -329,7 +329,7 @@ return v___x_53_;
 case 4:
 {
 lean_object* v_a_54_; uint64_t v___x_55_; uint64_t v___x_56_; uint64_t v___x_57_; 
-v_a_54_ = lean_ctor_get(v_x_34_, 0);
+v_a_54_ = lean_ctor_get(v_t_34_, 0);
 v___x_55_ = 4ULL;
 v___x_56_ = l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(v_a_54_);
 v___x_57_ = lean_uint64_mix_hash(v___x_55_, v___x_56_);
@@ -338,8 +338,8 @@ return v___x_57_;
 case 5:
 {
 lean_object* v_k_58_; lean_object* v_a_59_; uint64_t v___x_60_; uint64_t v___x_61_; uint64_t v___x_62_; uint64_t v___x_63_; uint64_t v___x_64_; 
-v_k_58_ = lean_ctor_get(v_x_34_, 0);
-v_a_59_ = lean_ctor_get(v_x_34_, 1);
+v_k_58_ = lean_ctor_get(v_t_34_, 0);
+v_a_59_ = lean_ctor_get(v_t_34_, 1);
 v___x_60_ = 5ULL;
 v___x_61_ = lean_uint64_of_nat(v_k_58_);
 v___x_62_ = lean_uint64_mix_hash(v___x_60_, v___x_61_);
@@ -350,8 +350,8 @@ return v___x_64_;
 default: 
 {
 lean_object* v_k_65_; lean_object* v_a_66_; uint64_t v___x_67_; uint64_t v___y_69_; lean_object* v_intZero_73_; uint8_t v_isNeg_74_; 
-v_k_65_ = lean_ctor_get(v_x_34_, 0);
-v_a_66_ = lean_ctor_get(v_x_34_, 1);
+v_k_65_ = lean_ctor_get(v_t_34_, 0);
+v_a_66_ = lean_ctor_get(v_t_34_, 1);
 v___x_67_ = 6ULL;
 v_intZero_73_ = lean_obj_once(&l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___closed__0, &l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___closed__0_once, _init_l_Lean_Meta_Grind_Arith_Linear_instHashablePoly__lean_hash___closed__0);
 v_isNeg_74_ = lean_int_dec_lt(v_k_65_, v_intZero_73_);
@@ -396,12 +396,12 @@ return v___x_72_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash___boxed(lean_object* v_x_86_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash___boxed(lean_object* v_t_86_){
 _start:
 {
 uint64_t v_res_87_; lean_object* v_r_88_; 
-v_res_87_ = l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(v_x_86_);
-lean_dec(v_x_86_);
+v_res_87_ = l_Lean_Meta_Grind_Arith_Linear_instHashableExpr__lean_hash(v_t_86_);
+lean_dec(v_t_86_);
 v_r_88_ = lean_box_uint64(v_res_87_);
 return v_r_88_;
 }

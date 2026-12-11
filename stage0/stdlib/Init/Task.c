@@ -103,7 +103,7 @@ return v___x_33_;
 else
 {
 lean_object* v_head_34_; lean_object* v___x_35_; lean_object* v___f_36_; lean_object* v___x_37_; 
-lean_inc(v_tail_30_);
+lean_inc_ref(v_tail_30_);
 v_head_34_ = lean_ctor_get(v_x_23_, 0);
 lean_inc(v_head_34_);
 lean_dec_ref_known(v_x_23_, 2);

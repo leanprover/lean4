@@ -6180,8 +6180,8 @@ else
 lean_object* v___x_1935_; lean_object* v___x_1936_; 
 lean_dec_ref(v_body_1880_);
 lean_dec_ref(v_binderType_1879_);
-lean_dec(v_binderName_1878_);
 lean_dec_ref_known(v_a_1877_, 3);
+lean_dec(v_binderName_1878_);
 lean_del_object(v___x_1863_);
 lean_dec(v_snd_1861_);
 lean_del_object(v___x_1858_);

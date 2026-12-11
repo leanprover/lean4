@@ -11,6 +11,7 @@ import Lean.Meta.Tactic.BVDecide.Prover.Cegar.Function
 import Std.Tactic.BVDecide.EPR.BitVec
 import Std.Tactic.BVDecide.Bitblast.Substitute
 import Lean.Meta.Tactic.BVDecide.EPR.InstSets
+import Lean.Util.ForEachExprWhere
 
 /-!
 This module contains the implementation of EPR handling via MBQI.
@@ -23,12 +24,13 @@ open Std.Tactic.BVDecide
 namespace Cegar
 
 /--
-A Z3 style projection of a predicate argument onto the values of its instantiation set. Values in
-`values` are mapped to themselves, all other values are mapped to `elseValue`, which is in `values`.
+A Z3 style projection of an argument of a predicate or function onto the values of its instantiation
+set. Values in `values` are mapped to themselves, all other values are mapped to `elseValue`, which is
+in `values`.
 -/
 structure Projection where
   /--
-  All values of the inst set for the predicate application position this projection applies to.
+  All values of the inst set for the argument position this projection applies to.
   -/
   values : Array BVExpr.PackedBitVec
   /--
@@ -39,10 +41,42 @@ structure Projection where
 def mkEqConst (atom : (w : Nat) × BVExpr w) (val : BVExpr.PackedBitVec) : BVLogicalExpr :=
   if h : val.w = atom.1 then .literal (.eq atom.2 (.const (h ▸ val.bv))) else unreachable!
 
+/--
+Produce a reified expression equivalent to `proj arg = input`.
+-/
+def mkInputCheck (proj? : Option Projection) (arg : (w : Nat) × BVExpr w)
+    (input : BVExpr.PackedBitVec) : BVLogicalExpr :=
+  match proj? with
+  | none => mkEqConst arg input
+  | some proj =>
+    if h : proj.elseValue.w = input.w then
+      let memInstSet := .not <| proj.values.foldl (init := .const true) fun acc normalVal =>
+        .and acc (.not <| mkEqConst arg normalVal)
+      let defaultCheck := mkEqConst arg input
+      let projectedCheck := .const <| (proj.elseValue.bv.cast h) == input.bv
+      -- if arg ∈ instSet then arg == input else elseValue == input
+      .ite memInstSet defaultCheck projectedCheck
+    else
+      unreachable!
+
+/--
+Produce a reified expression equivalent to `∀ i, input[i] = proj arg[i]`
+-/
+def mkInputsCheck (proj : Array (Option Projection)) (args : Array ((w : Nat) × BVExpr w))
+    (inputs : Array BVExpr.PackedBitVec) : BVLogicalExpr := Id.run do
+  let mut check := .const true
+  for h : idx in 0...args.size do
+    check := .and check (mkInputCheck proj[idx]! args[idx] inputs[idx]!)
+  return check
+
 namespace FunModel
 
--- TODO: potentially constant fold in here
-def completion (model : FunModel) (pred : EprTemplate.PredAtom) (proj : Nat → Option Projection) :
+/--
+Given a `model` and a `pred`icate application, as well as potential `proj`ections on the
+`pred`'s arguments, we compute a total predicate consistent with the current model, applied to these
+the arguments of `pred`, using projections on arguments as available.
+-/
+def predCompletion (model : FunModel) (pred : EprTemplate.PredAtom) (proj : Array (Option Projection)) :
     BVLogicalExpr := Id.run do
   -- Predicates that only occur below quantifiers have no entry yet.
   let entry := model.model[(⟨pred.pattern⟩ : Sym.ExprPtr)]?.getD {}
@@ -54,49 +88,47 @@ def completion (model : FunModel) (pred : EprTemplate.PredAtom) (proj : Nat → 
     else if output.bv.toNat == 1 then
       oneCount := oneCount + 1
 
-  let mut projs := #[]
-  for projIdx in 0...pred.args.size do
-    match proj projIdx with
-    | none => projs := projs.push mkEqConst
-    | some projDescr =>
-      projs := projs.push fun arg input =>
-        if h1 : projDescr.elseValue.w = input.w then
-          let memInstSet := .not <| projDescr.values.foldl (init := .const true) fun acc normalVal =>
-            .and acc (.not <| mkEqConst arg normalVal)
-          let defaultCheck := mkEqConst arg input
-          let projectedCheck := .const <| (projDescr.elseValue.bv.cast h1) == input.bv
-          -- if arg ∈ instSet then arg == input else elseValue == input
-          .ite memInstSet defaultCheck projectedCheck
-        else
-          unreachable!
-
   let defaultValue := if zeroCount ≤ oneCount then true else false
   let mut completedPred := .const false
   for ⟨input, ⟨output, _⟩⟩ in entry.map do
     if (output.bv.toNat == 1) == defaultValue then continue
-    let mut isInput : BVLogicalExpr := .const true
-    for h : argIdx in 0...pred.args.size do
-      let arg := pred.args[argIdx]
-      let inputVal := input[argIdx]!
-      let projFn := projs[argIdx]!
-      let guard := projFn arg inputVal
-      isInput := .and isInput guard
-    completedPred := .or completedPred isInput
+    completedPred := .or completedPred (mkInputsCheck proj pred.args input)
   completedPred := if defaultValue == true then .not completedPred else completedPred
   return completedPred
+
+/--
+Given a `model` and a `func`tion application, as well as potential `proj`ections on the
+`func`'s arguments, we compute a predicate that specifies the application to be equal to a total
+function consistent with the current model.
+-/
+def funCompletion (model : FunModel) (func : EprTemplate.FunApp) (proj : Array (Option Projection))
+    (default : BVExpr.PackedBitVec) : BVLogicalExpr := Id.run do
+  -- Functions that only occur below quantifiers have no entry yet.
+  let entry := model.model[(⟨func.pattern⟩ : Sym.ExprPtr)]?.getD {}
+  let mut counts : Std.HashMap BVExpr.PackedBitVec Nat := {}
+  for (_, (output, _)) in entry.map do
+    counts := counts.alter output (some <| ·.getD 0 + 1)
+  let (elseValue, _) := counts.fold (init := (default, 0)) fun (best, bestCount) value count =>
+    if count > bestCount then (value, count) else (best, bestCount)
+  let mut completion := mkEqConst func.atom elseValue
+  for (inputs, (output, _)) in entry.map do
+    if output == elseValue then continue
+    completion := .ite (mkInputsCheck proj func.args inputs) (mkEqConst func.atom output) completion
+  return completion
 
 end FunModel
 
 /--
-The model dependent information about the terms of a sort that occur in the problem.
+The model dependent information about the elements of a sort that have been introduced into the
+problem.
 -/
 structure RoundSortInfo where
   /--
-  The values of the terms, without duplicates.
+  The values of the elements, without duplicates.
   -/
   values : Array BVExpr.PackedBitVec
   /--
-  For each value the first term that has it.
+  For each value the `BitVec` encoding of the first element that has it.
   -/
   inv : Std.HashMap BVExpr.PackedBitVec Expr
   deriving Inhabited
@@ -125,7 +157,7 @@ structure RoundInstSetInfo where
   -/
   values : Array BVExpr.PackedBitVec
   /--
-  For each value the first term in the instantiation set that has it.
+  For each value the `BitVec` encoding of the first term in the instantiation set that has it.
   -/
   inv : Std.HashMap BVExpr.PackedBitVec Expr
   /--
@@ -134,12 +166,12 @@ structure RoundInstSetInfo where
   else? : Option BVExpr.PackedBitVec := none
 
 /--
-The projection of argument `idx` of the EPR predicate `pred` in the round described by `round`, if
-any.
+The projection of argument `idx` of the EPR predicate or function `f` in the round described by
+`round`, if any.
 -/
 def Projection.of? (instSets : EPR.InstSets) (round : Std.HashMap Nat RoundInstSetInfo)
-    (pred : Expr) (idx : Nat) : Option Projection := do
-  let root ← instSets.posRoot[(pred, idx)]?
+    (f : Expr) (idx : Nat) : Option Projection := do
+  let root ← instSets.posRoot[(f, idx)]?
   let cls ← round[root]?
   return { values := cls.values, elseValue := ← cls.else? }
 
@@ -149,47 +181,45 @@ structure EprCtx where
   -/
   cex : CegarM.CounterExample
   /--
-  The instantiation set analysis.
-  -/
-  instSets : EPR.InstSets
-  /--
-  The model dependent information about the classes of `instSets`.
+  The model dependent information about the classes of the instantiation sets.
   -/
   round : Std.HashMap Nat RoundInstSetInfo
   /--
-  The model dependent information about the terms of each sort.
+  The model dependent information about the introduced elements of each sort.
   -/
   sorts : Std.HashMap EPR.SortId RoundSortInfo
   /--
-  For each instantiation constant the restriction of its value to the values of the terms of its
-  sort, shared between all quantifiers that use the constant.
+  For each instantiation constant the restriction of its value to the values of the introduced
+  elements of its sort, shared between all quantifiers that use the constant.
   -/
   instConstRestrictions : Std.HashMap Expr BVLogicalExpr
 
 structure EprState where
   /--
-  Here we record quantifiers and arguments we want to instantiate them with.
+  Here we record quantifiers and the `BitVec` encodings of the introduced elements we want to
+  instantiate them with.
   -/
-  instances : Array (EPR.QuantifiedFact × Array Expr) := #[]
+  instances : Array (EPR.BvQuantifiedFact × Array Expr) := #[]
 
 abbrev EprM := SubsolverT <| ReaderT EprCtx StateRefT EprState CegarM
 
-def mkInstConsts (hyp : EPR.QuantifiedFact) : CegarM (Array Expr) := do
+def mkInstConsts (hyp : EPR.BvQuantifiedFact) : CegarM (Array Expr) := do
   let mut consts := Array.emptyWithCapacity hyp.boundSorts.size
   let eprProblem := (← getThe BVDecide.State).theoryState.eprState.problem
-  for h : quantIdx in 0...hyp.boundSorts.size do
-    let sort := hyp.boundSorts[quantIdx]
+  for h : varIdx in 0...hyp.boundSorts.size do
+    let sort := hyp.boundSorts[varIdx]
     let sortInfo := eprProblem.sortInfo[sort]!
     /-
     This construction means we share instConsts across multiple quantifiers, e.g. in
     ```
-    h1 : ∀ (x y : α), guard x y → body x y
-    h2 : ∀ (x : α), guard x → body x
+    h1 : ∀ (x y : BitVec w), InImage x → InImage y → body x y
+    h2 : ∀ (x : BitVec w), InImage x → body x
     ```
     Both `x` will be represented by the same `instConst`. This allows us to share at least the sort
-    membership guard condition on `x` and potentially parts of the body, should they overlap.
+    domain restriction on `x` and potentially parts of the body, should they overlap.
     -/
-    let const ← Sym.share <| mkApp3 (mkConst ``EPR.BitVec.instConst [sortInfo.level]) sortInfo.type (toExpr quantIdx) sortInfo.default
+    let const ← Sym.share <|
+      mkApp3 (mkConst ``EPR.BitVec.instConst) (toExpr sortInfo.width) (toExpr sort.idx) (toExpr varIdx)
     consts := consts.push const
   return consts
 
@@ -203,6 +233,15 @@ def mkAssumption (type : Expr) : Sym.SymM Normalize.Hyp := do
   }
 
 namespace EprTemplate
+
+def reifyArgs (args : Array Expr) (mask : Array Bool) :
+    LemmaM (Option (Array ((w : Nat) × BVExpr w))) := do
+  let mut reified := #[]
+  for arg in args, m in mask do
+    unless m do continue
+    let some arg ← ReifiedBVExpr.of arg | return none
+    reified := reified.push ⟨arg.width, arg.bvExpr⟩
+  return some reified
 
 /--
 Collect the `Bool` UF atoms registered while reifying the template. Their patterns are the keys of
@@ -218,19 +257,36 @@ def collectPredAtoms : ReifyM (Std.HashMap Nat EprTemplate.PredAtom) := do
     unless lemmas.isEmpty do continue
     predAtoms := predAtoms.insert atomNumber { pred? := (EPR.toBvPredApp? funAtom.funExpr).map (·.1), pattern, args }
   return predAtoms
-where
-  reifyArgs (args : Array Expr) (mask : Array Bool) :
-      LemmaM (Option (Array ((w : Nat) × BVExpr w))) := do
-    let mut reified := #[]
-    for arg in args, m in mask do
-      unless m do continue
-      let some arg ← ReifiedBVExpr.of arg | return none
-      reified := reified.push ⟨arg.width, arg.bvExpr⟩
-    return some reified
 
 /--
-Instantiate each quantified fact with `instConsts` and reify its guards together with its negated
-body.
+Collect the applications of EPR functions in the reified `body`. Their patterns are the keys of the
+same functions in the `FunModel` of the main problem.
+-/
+def collectFunApps (funInfo : Std.HashMap Expr EPR.FunInfo) (body : Expr) :
+    ReifyM (Array EprTemplate.FunApp) := do
+  let visit : StateRefT (Std.HashSet Expr) ReifyM Unit :=
+    body.forEachWhere (EPR.toBvFunApp? · |>.isSome) fun e => modify (·.insert e)
+  let (_, occurring) ← visit.run {}
+  if occurring.isEmpty then return #[]
+  let funState := (← get).theoryState.funState
+  let mut funApps := #[]
+  for funAtom in funState.atoms, mask in funState.masks, pattern in funState.patterns do
+    let expr := funAtom.funExpr
+    unless occurring.contains expr do continue
+    let some (f, _) := EPR.toBvFunApp? expr | continue
+    let some info := funInfo[f]? | throwError m!"Unknown EPR function {f}, this is a bug."
+    -- Lemmas should've already been collected in the reified body
+    let (reified?, _) ← LemmaM.run do
+      let some atom ← ReifiedBVExpr.of expr | return none
+      let some args ← reifyArgs expr.getAppArgs mask | return none
+      return some ((⟨atom.width, atom.bvExpr⟩ : (w : Nat) × BVExpr w), args)
+    let some (atom, args) := reified? | throwError m!"Failed to reify EPR function application {expr}"
+    funApps := funApps.push { expr, fn := f, atom, pattern, args, sort := info.resultSort }
+  return funApps
+
+/--
+Instantiate each quantified fact with `instConsts` and reify the bounds of the `instConsts` together
+with its negated body.
 -/
 def build : CegarM EprTemplate :=
   withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"Reifying quantified facts") do
@@ -241,19 +297,21 @@ def build : CegarM EprTemplate :=
     let mut quants := Array.emptyWithCapacity eprProblem.quantifiedFacts.size
     for fact in eprProblem.quantifiedFacts do
       let instConsts ← mkInstConsts fact
-      let (guards, body) := fact.instantiateParts instConsts
+      let body := fact.instantiateBody instConsts
+      let guards := fact.boundSorts.zipWith (bs := instConsts) fun sort instConst =>
+        eprProblem.sortInfo[sort]!.mkGuard instConst
       let negatedBody := negate body
       let hyps ← (guards.push negatedBody).mapM (mkAssumption ·)
       let exprs ← SubsolverT.reifyNormalized hyps
       let instConstAtoms ← SubsolverT.liftReifyM do
         let (atoms, _) ← LemmaM.run do
-          fact.boundSorts.zip instConsts |>.mapM fun (sort, instConst) => do
-            let atom ← Sym.share <| eprProblem.sortInfo[sort]!.appToBv instConst
-            let some reified ← ReifiedBVExpr.of atom
-              | throwError m!"Failed to reify MBQI constant {atom}"
+          instConsts.mapM fun instConst => do
+            let some reified ← ReifiedBVExpr.of instConst
+              | throwError m!"Failed to reify MBQI constant {instConst}"
             return (⟨reified.width, reified.bvExpr⟩ : (w : Nat) × BVExpr w)
         return atoms
-      quants := quants.push { fact, instConsts, instConstAtoms, exprs }
+      let funApps ← SubsolverT.liftReifyM <| collectFunApps eprProblem.funInfo negatedBody
+      quants := quants.push { fact, instConsts, instConstAtoms, exprs, funApps }
     let predAtoms ← SubsolverT.liftReifyM collectPredAtoms
     return { reifyState := ← SubsolverT.getReifyState, quants, predAtoms }
 where
@@ -279,7 +337,7 @@ structure Substitution where
   -/
   funModel : FunModel
   /--
-  The projection of argument `idx` of the EPR predicate `pred` as `proj pred idx`.
+  The projection of argument `idx` of the EPR predicate or function `f` as `proj f idx`.
   -/
   proj : Expr → Nat → Option Projection
 
@@ -300,7 +358,8 @@ instance : AtomSubstitution Substitution where
     for this predicate application already.
     -/
     guard <| !s.cex.exprCex.contains expr
-    return s.funModel.completion atom fun idx => atom.pred?.bind (s.proj · idx)
+    let projs := atom.args.mapIdx fun idx _ => atom.pred?.bind (s.proj · idx)
+    return s.funModel.predCompletion atom projs
 
 end EprTemplate
 
@@ -315,6 +374,39 @@ def getEprTemplate : CegarM EprTemplate := do
   CegarM.modifyTheoryState fun s => { s with eprState.template := some template }
   return template
 
+def getIntroduced : CegarM (Std.HashMap EPR.SortId EPR.IntroducedElements) :=
+  return (← CegarM.getTheoryState).eprState.introduced
+
+def getInstSets : CegarM EPR.InstSets := do
+  unless (← CegarM.getTacticContext).config.eprProjections do return {}
+  if let some instSets := (← CegarM.getTheoryState).eprState.instSets then
+    return instSets
+  initializeInstSets
+where
+  initializeInstSets : CegarM EPR.InstSets := do
+    let problem := (← getThe BVDecide.State).theoryState.eprState.problem
+    let introduced ← getIntroduced
+    let mut instSets ← EPR.InstSets.build problem introduced
+    for hyp in (← readThe BVDecide.Context).hypotheses do
+      instSets ← instSets.addGround introduced hyp.type
+    instSets.traceAnalysis (EPR.displayIntroduced introduced)
+    CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
+    return instSets
+
+def takeInstSets : CegarM EPR.InstSets := do
+  let sets ← getInstSets
+  CegarM.modifyTheoryState fun s => { s with eprState.instSets := none }
+  return sets
+
+def setInstSets (instSets : EPR.InstSets) : CegarM Unit := do
+  CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
+
+def addGroundToInstSets (e : Expr) : CegarM Unit := do
+  unless (← CegarM.getTacticContext).config.eprProjections do return
+  let instSets ← takeInstSets
+  let instSets ← instSets.addGround (← getIntroduced) e
+  setInstSets instSets
+
 namespace EprM
 
 def run (template : EprTemplate) (ctx : EprCtx) (x : EprM α) : CegarM (α × EprState) := do
@@ -323,30 +415,31 @@ def run (template : EprTemplate) (ctx : EprCtx) (x : EprM α) : CegarM (α × Ep
   let x := SubsolverT.run tacticCtx goal x (reifyState := template.reifyState)
   StateRefT'.run (ReaderT.run x ctx) {}
 
-def recordInstance (hyp : EPR.QuantifiedFact) (args : Array Expr) : EprM Unit := do
+def recordInstance (hyp : EPR.BvQuantifiedFact) (args : Array Expr) : EprM Unit := do
   modifyThe EprState fun s => { s with instances := s.instances.push (hyp, args) }
 
 /--
 Record an instance of `hyp` with the values that `quantCex` assigns to `instConsts`. Whenever the
 value is in `invs` for a variable we use the associated term of the instantiation set, otherwise the
-first term of the sort that has the value.
+first introduced element of the sort that has the value.
 -/
-def recordCounterInst (hyp : EPR.QuantifiedFact) (quantCex : CegarM.CounterExample)
+def recordCounterInst (hyp : EPR.BvQuantifiedFact) (quantCex : CegarM.CounterExample)
     (instConsts : Array Expr) (invs : Array (Option (Std.HashMap BVExpr.PackedBitVec Expr))) :
     EprM Unit := do
-  let eprProblem := (← getThe BVDecide.State).theoryState.eprState.problem
   let sorts := (← read).sorts
+  let introduced ← getIntroduced
   let mut assignment := #[]
   for instConst in instConsts, sort in hyp.boundSorts, inv? in invs do
-    let atom := eprProblem.sortInfo[sort]!.appToBv instConst
-    let instConstVal := quantCex.exprCex[atom]!
+    let instConstVal := quantCex.exprCex[instConst]!
     if let some term := inv?.bind (·[instConstVal]?) then
       assignment := assignment.push term
     else if let some term := sorts[sort]!.inv[instConstVal]? then
       assignment := assignment.push term
     else
       throwError m!"Failed to recover sort value for {instConstVal.bv}, this is a bug."
-  withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"New instance with: {assignment}") do
+  let display := assignment.zipWith (bs := hyp.boundSorts) fun term sort =>
+    EPR.displayIntroduced introduced sort term
+  withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"New instance with: {display}") do
     recordInstance hyp assignment
 
 /--
@@ -366,7 +459,8 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
   let hyp := quant.fact
   let instConsts := quant.instConsts
   withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"MBQI check for {hyp.hyp.type}") do
-  let { instSets, round, instConstRestrictions, .. } ← read
+  let { round, instConstRestrictions, .. } ← read
+  let instSets ← getInstSets
   -- If a round configuration does not contain an entry we assume the variable to be unrestricted
   -- Without `eprProjections` there are no classes.
   let classes := match instSets.varRoots[quantIdx]? with
@@ -375,9 +469,9 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
   withTraceNode `Meta.Tactic.bv.epr (fun _ => return m!"Running consistency check") do
     -- Restricting the inst consts to values that the sort has in this round
     SubsolverT.pushReified <| instConsts.map (instConstRestrictions[·]!)
-    -- The quantifier itself. Note that we push the sort domain restriction from the encoded
-    -- quantifier as we measured they slightly improve performance when being present in addition to
-    -- the instConstRestrictions.
+    -- The quantifier itself. Note that we push the bounds of the inst consts by the size of their
+    -- sort as we measured they slightly improve performance when being present in addition to the
+    -- instConstRestrictions.
     SubsolverT.pushReified exprs
     let res ← SubsolverT.check
     match res with
@@ -391,7 +485,7 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
       -/
       let invs := classes.map (·.map (·.inv))
       -- No need to perform a restricted check if the violation happens to be in the inst sets.
-      if ← inInstSets hyp instConsts classes quantCex then
+      if inInstSets instConsts classes quantCex then
         recordCounterInst hyp quantCex instConsts invs
       else
         let mut instSetRestrictions := #[]
@@ -412,28 +506,39 @@ def checkQuant (quantIdx : Nat) (quant : EprTemplate.Quant) (exprs : Array BVLog
           recordCounterInst hyp restrictedCex instConsts invs
     SubsolverT.pop
 where
-  inInstSets (hyp : EPR.QuantifiedFact) (instConsts : Array Expr)
-      (classes : Array (Option RoundInstSetInfo)) (quantCex : CegarM.CounterExample) :
-      EprM Bool := do
-    let eprProblem := (← getThe BVDecide.State).theoryState.eprState.problem
-    for instConst in instConsts, cls? in classes, sort in hyp.boundSorts do
+  inInstSets (instConsts : Array Expr) (classes : Array (Option RoundInstSetInfo))
+      (quantCex : CegarM.CounterExample) : Bool := Id.run do
+    for instConst in instConsts, cls? in classes do
       let some cls := cls? | continue
-      let value := quantCex.exprCex[eprProblem.sortInfo[sort]!.appToBv instConst]!
-      if !cls.inv.contains value then return false
+      if !cls.inv.contains quantCex.exprCex[instConst]! then return false
     return true
 
 end EprM
 
 def checkModel (template : EprTemplate) : EprM Unit := do
   let funModel := (← getThe CegarM.State).theoryState.funState.currentModel
-  let { instSets, round, cex, .. } ← read
+  let { round, cex, sorts, .. } ← read
   let subst : EprTemplate.Substitution :=
-    { template, cex, funModel, proj := Projection.of? instSets round }
-  let exprs := BVLogicalExpr.substituteAll subst (template.quants.flatMap (·.exprs))
+    { template, cex, funModel, proj := Projection.of? (← getInstSets) round }
+  let quantExprs := template.quants.map fun quant => Id.run do
+    let mut exprs := quant.exprs
+    for app in quant.funApps do
+      -- Applications that have a concrete value in this particular model are substituted directly.
+      if cex.exprCex.contains app.expr then continue
+      /-
+      Unlike predicates we do not substitute in the completed functions directly. This is necessary
+      as the reified BitVec language does not support mutual recursion between the Bool and BitVec
+      fragment of the language. Thus, we instead push a constraint that fully specifies each
+      application.
+      -/
+      let projs := app.args.mapIdx fun idx _ => subst.proj app.fn idx
+      exprs := exprs.push <| funModel.funCompletion app projs sorts[app.sort]!.values[0]!
+    return exprs
+  let exprs := BVLogicalExpr.substituteAll subst quantExprs.flatten
   let mut offset := 0
   for h : idx in 0...template.quants.size do
     let quant := template.quants[idx]
-    let next := offset + quant.exprs.size
+    let next := offset + quantExprs[idx]!.size
     EprM.checkQuant idx quant exprs[offset...next].toArray
     offset := next
 
@@ -441,15 +546,15 @@ def checkModel (template : EprTemplate) : EprM Unit := do
 Compute the model dependent information about the instantiation sets. Like Z3 an empty
 instantiation set is treated as if it contained the default element of its sort.
 -/
-def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample) (problem : EPR.EprBvProblem)
+def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample)
+    (introduced : Std.HashMap EPR.SortId EPR.IntroducedElements)
     (sorts : Std.HashMap EPR.SortId RoundSortInfo) : Std.HashMap Nat RoundInstSetInfo := Id.run do
-  let eval (sort : EPR.SortId) (e : Expr) : BVExpr.PackedBitVec :=
-    cex.exprCex[problem.sortInfo[sort]!.appToBv e]!
+  let eval (e : Expr) : BVExpr.PackedBitVec := cex.exprCex[e]!
   let mut round := {}
   for (root, cls) in instSets.classes do
     if cls.full then continue
-    let terms := if cls.terms.isEmpty then #[problem.sortInfo[cls.sort]!.default] else cls.terms
-    let (values, inv) := invertTerms terms (eval cls.sort)
+    let terms := if cls.terms.isEmpty then #[introduced[cls.sort]!.elems[0]!.bv] else cls.terms
+    let (values, inv) := invertTerms terms eval
     -- If the instantiation set covers the whole sort, projections and restrictions are the identity.
     let covers := sorts[cls.sort]!.values.all inv.contains
     if covers then continue
@@ -473,7 +578,7 @@ def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample) (pro
     let cls := instSets.classes[root]!
     let mut avoid : Std.HashSet BVExpr.PackedBitVec := {}
     for exception in cls.exceptions do
-      let value := eval cls.sort exception
+      let value := eval exception
       avoid := avoid.insert value
     for other in cls.avoid do
       if let some otherRoundCls := round[other]? then
@@ -484,30 +589,18 @@ def mkRoundInstSets (instSets : EPR.InstSets) (cex : CegarM.CounterExample) (pro
   return round
 
 /--
-Get the instantiation sets, running the analysis if this is the first MBQI round.
+Compute the model dependent information about the introduced elements of each sort.
 -/
-def getInstSets : CegarM EPR.InstSets := do
-  if let some instSets := (← CegarM.getTheoryState).eprState.instSets then
-    return instSets
-  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
-  let mut instSets ← EPR.InstSets.build problem
-  for hyp in (← readThe BVDecide.Context).hypotheses do
-    instSets ← instSets.addGround hyp.type
-  instSets.traceAnalysis
-  CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
-  return instSets
-
-/--
-Compute the model dependent information about the elements of each sort.
--/
-def mkRoundSorts (cex : CegarM.CounterExample) (problem : EPR.EprBvProblem) :
+def mkRoundSorts (cex : CegarM.CounterExample)
+    (introduced : Std.HashMap EPR.SortId EPR.IntroducedElements) :
     Std.HashMap EPR.SortId RoundSortInfo :=
-  problem.sortInfo.map fun _ info =>
-    let (values, inv) := invertTerms info.elements (cex.exprCex[info.appToBv ·]!)
+  introduced.map fun _ elems =>
+    let (values, inv) := invertTerms (elems.elems.map (·.bv)) (cex.exprCex[·]!)
     { values, inv }
 
 /--
-Restrict every instantiation constant of `template` to the values of the terms of its sort.
+Restrict every instantiation constant of `template` to the values of the introduced elements of its
+sort.
 -/
 def mkInstConstRestrictions (template : EprTemplate) (sorts : Std.HashMap EPR.SortId RoundSortInfo) :
     Std.HashMap Expr BVLogicalExpr := Id.run do
@@ -520,56 +613,75 @@ def mkInstConstRestrictions (template : EprTemplate) (sorts : Std.HashMap EPR.So
   return restrictions
 
 /--
-Instantiate `hyp` with elements of the sorts, proving the guards from the membership of the
-elements.
+Instantiate `hyp` with the introduced elements `args` of the sorts.
 -/
-def instantiate (hyp : EPR.QuantifiedFact) (args : Array Expr) : CegarM Normalize.Hyp := do
-  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
-  let mut proofs := Array.emptyWithCapacity args.size
-  for arg in args, sort in hyp.boundSorts do
-    let some memProof := problem.sortInfo[sort]!.elemListMemProofs[arg]?
-      | throwError m!"Failed to find a membership proof for {arg}, this is a bug."
-    proofs := proofs.push <| problem.sortInfo[sort]!.mkGuardProof arg memProof
-  let (_guards, body) := hyp.instantiateParts args
+def instantiate (hyp : EPR.BvQuantifiedFact) (args : Array EPR.IntroducedElement) :
+    CegarM Normalize.Hyp := do
+  let bvs := args.map (·.bv)
+  let proofs := args.map (·.imageProof)
   return {
     name := hyp.hyp.name ++ `inst
-    type := ← Sym.shareCommon body
-    value := mkAppN hyp.hyp.value (args ++ proofs)
+    type := ← Sym.shareCommon <| hyp.instantiateBody bvs
+    value := mkAppN hyp.hyp.value (bvs ++ proofs)
     source := hyp.hyp.source
   }
+
+/--
+Introduce the elements that the instance of `hyp` with `args` introduces into the problem, unless
+they have been introduced before. Returns the bounds of the new elements by the size of their sort.
+-/
+def introduceElements (hyp : EPR.BvQuantifiedFact) (args : Array EPR.IntroducedElement) :
+    CegarM (Array Normalize.Hyp) := do
+  if hyp.introductionTemplates.isEmpty then return #[]
+  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
+  let mut bounds := #[]
+  for template in hyp.introductionTemplates do
+    let elem ← template.instantiate args
+    if EPR.isIntroduced (← getIntroduced) template.sort elem.bv then continue
+    trace[Meta.Tactic.bv.epr] m!"New element: {elem.display}"
+    CegarM.modifyTheoryState fun s =>
+      { s with eprState.introduced := s.eprState.introduced.modify template.sort (·.insert elem) }
+    let sortInfo := problem.sortInfo[template.sort]!
+    bounds := bounds.push {
+      name := .anonymous
+      type := ← Sym.shareCommon <| sortInfo.mkGuard elem.bv
+      value := sortInfo.mkGuardProof elem.bv elem.imageProof
+      source := .epr
+    }
+  return bounds
 
 public def checkEpr (cex : CegarM.CounterExample) : CegarM Bool :=
   withTraceNode `Meta.Tactic.bv (fun _ => return m!"EPR MBQI") do
   let config := (← CegarM.getTacticContext).config
   unless config.epr do return false
-  let instSets ← do
-    if config.eprProjections then
-      let sets ← getInstSets
-      sets.traceSets
-      pure sets
-    else
-      pure {}
-  let problem := (← getThe BVDecide.State).theoryState.eprState.problem
-  let sorts := mkRoundSorts cex problem
-  let round := mkRoundInstSets instSets cex problem sorts
+  if !config.uf then throwError m!"bv_decide's EPR support also requires enabling its UF support."
+  let introduced ← getIntroduced
+  let instSets ← getInstSets
+  if config.eprProjections then
+    instSets.traceSets (EPR.displayIntroduced introduced)
+  let sorts := mkRoundSorts cex introduced
+  let round := mkRoundInstSets instSets cex introduced sorts
   let template ← getEprTemplate
   let instConstRestrictions := mkInstConstRestrictions template sorts
-  let (_, s) ← EprM.run template { cex, instSets, round, sorts, instConstRestrictions } do
+  let (_, s) ← EprM.run template { cex, round, sorts, instConstRestrictions } do
     checkModel template
-  let mut instSets := instSets
-  for (hyp, args) in s.instances do
-    let inst ← instantiate hyp args
-    trace[Meta.Tactic.bv.epr] m!"Instance: {inst}"
-    if config.eprProjections then
-      instSets ← instSets.addGround inst.type
+  let pushHyp (hyp : Normalize.Hyp) : CegarM Unit :=
     CegarM.pushNewHyp {
-      hyp := inst
+      hyp
       tacticProof := throwError m!"Squeezing EPR proofs has not been implemented yet."
       grindProof := throwError m!"Squeezing EPR proofs has not been implemented yet."
       isNormalized := true
     }
-  if config.eprProjections then
-    CegarM.modifyTheoryState fun s => { s with eprState.instSets := some instSets }
+  for (hyp, args) in s.instances do
+    let args ← args.zipWithM (bs := hyp.boundSorts) fun arg sort => do
+      let some elem := (← getIntroduced)[sort]!.get? arg
+        | throwError m!"Failed to find the introduced element {arg}, this is a bug."
+      return elem
+    (← introduceElements hyp args).forM pushHyp
+    let inst ← instantiate hyp args
+    trace[Meta.Tactic.bv.epr] m!"Instance: {inst}"
+    addGroundToInstSets inst.type
+    pushHyp inst
   return !s.instances.isEmpty
 
 end Cegar

@@ -35,12 +35,12 @@ info: equations:
 theorem Extension.recOn'.eq_1.{v} : ∀ {motive : (Γ Δ : Con) → Extension Γ Δ → Sort v}
   (zero : {Γ : Con} → motive Γ Γ Extension.zero)
   (succ : {Γ Δ : Con} → (xt : Extension Γ Δ) → (A : Nat) → motive Γ Δ xt → motive Γ (Δ.ext A) (xt.succ A)) (x : Con),
-  Extension.recOn' zero succ Extension.zero = zero
+  Extension.recOn' (@zero) (@succ) Extension.zero = zero
 @[backward_defeq] theorem Extension.recOn'.eq_2.{v} : ∀ {motive : (Γ Δ : Con) → Extension Γ Δ → Sort v}
   (zero : {Γ : Con} → motive Γ Γ Extension.zero)
   (succ : {Γ Δ : Con} → (xt : Extension Γ Δ) → (A : Nat) → motive Γ Δ xt → motive Γ (Δ.ext A) (xt.succ A)) (x Δ : Con)
   (A : Nat) (xt : Extension x Δ),
-  Extension.recOn' zero succ (xt.succ A) = succ xt A (Extension.recOn' (fun {Γ} => zero) (fun {Γ Δ} => succ) xt)
+  Extension.recOn' (@zero) (@succ) (xt.succ A) = succ xt A (Extension.recOn' (fun {Γ} => zero) (fun {Γ Δ} => succ) xt)
 -/
 #guard_msgs in
 #print equations Extension.recOn'

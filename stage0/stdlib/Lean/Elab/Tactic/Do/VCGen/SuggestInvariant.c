@@ -3200,8 +3200,8 @@ v___x_849_ = lean_nat_dec_lt(v___x_828_, v___x_848_);
 if (v___x_849_ == 0)
 {
 lean_dec_ref(v_fvarIds_847_);
-lean_dec(v___y_843_);
-v___y_830_ = v___y_844_;
+lean_dec(v___y_844_);
+v___y_830_ = v___y_843_;
 v___y_831_ = v___y_845_;
 v___y_832_ = v___x_841_;
 goto v___jp_829_;
@@ -3211,10 +3211,10 @@ else
 size_t v___x_850_; lean_object* v___x_851_; 
 v___x_850_ = lean_usize_of_nat(v___x_848_);
 lean_inc_ref(v_dontRevert_821_);
-v___x_851_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Elab_Tactic_Do_VCGen_SuggestInvariant_0__Lean_Elab_Tactic_Do_collectFVarsToRevert_spec__3(v___y_843_, v_dontRevert_821_, v_fvarIds_847_, v___y_845_, v___x_850_, v___x_841_);
+v___x_851_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Elab_Tactic_Do_VCGen_SuggestInvariant_0__Lean_Elab_Tactic_Do_collectFVarsToRevert_spec__3(v___y_844_, v_dontRevert_821_, v_fvarIds_847_, v___y_845_, v___x_850_, v___x_841_);
 lean_dec_ref(v_fvarIds_847_);
-lean_dec(v___y_843_);
-v___y_830_ = v___y_844_;
+lean_dec(v___y_844_);
+v___y_830_ = v___y_843_;
 v___y_831_ = v___y_845_;
 v___y_832_ = v___x_851_;
 goto v___jp_829_;
@@ -3228,8 +3228,8 @@ v___x_859_ = lean_nat_dec_lt(v___x_828_, v___x_858_);
 if (v___x_859_ == 0)
 {
 lean_dec_ref(v___y_854_);
-v___y_843_ = v___y_857_;
-v___y_844_ = v___y_855_;
+v___y_843_ = v___y_855_;
+v___y_844_ = v___y_857_;
 v___y_845_ = v___y_856_;
 v___y_846_ = v___x_852_;
 goto v___jp_842_;
@@ -3240,8 +3240,8 @@ size_t v___x_860_; lean_object* v___x_861_;
 v___x_860_ = lean_usize_of_nat(v___x_858_);
 v___x_861_ = l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00__private_Lean_Elab_Tactic_Do_VCGen_SuggestInvariant_0__Lean_Elab_Tactic_Do_collectFVarsToRevert_spec__4(v___y_854_, v___y_856_, v___x_860_, v___x_852_);
 lean_dec_ref(v___y_854_);
-v___y_843_ = v___y_857_;
-v___y_844_ = v___y_855_;
+v___y_843_ = v___y_855_;
+v___y_844_ = v___y_857_;
 v___y_845_ = v___y_856_;
 v___y_846_ = v___x_861_;
 goto v___jp_842_;

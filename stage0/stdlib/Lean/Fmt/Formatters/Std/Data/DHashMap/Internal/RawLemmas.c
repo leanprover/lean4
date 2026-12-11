@@ -115,7 +115,7 @@ goto v___jp_56_;
 v___jp_23_:
 {
 lean_object* v___x_29_; 
-v___x_29_ = l_Lean_Fmt_fmt_x3f(v___y_28_, v_a_14_, v___y_26_);
+v___x_29_ = l_Lean_Fmt_fmt_x3f(v___y_28_, v_a_14_, v___y_24_);
 if (lean_obj_tag(v___x_29_) == 0)
 {
 lean_object* v_a_30_; lean_object* v_a_31_; lean_object* v___x_33_; uint8_t v_isShared_34_; uint8_t v_isSharedCheck_55_; 
@@ -148,7 +148,7 @@ v___x_38_ = ((lean_object*)(l_Lean_Fmt_fmtSimpToModelLike___closed__2));
 v___x_39_ = lean_box(0);
 v___x_40_ = l_Lean_Fmt_TaggedDoc_propagateStickyness(v___x_37_, v___x_38_, v___x_39_);
 v___x_41_ = 0;
-v___x_42_ = l_Lean_Fmt_Layouts_keywordPrefixedTerm(v___y_24_, v_a_30_, v___x_41_);
+v___x_42_ = l_Lean_Fmt_Layouts_keywordPrefixedTerm(v___y_26_, v_a_30_, v___x_41_);
 v___x_43_ = lean_alloc_ctor(0, 1, 1);
 lean_ctor_set(v___x_43_, 0, v_a_17_);
 lean_ctor_set_uint8(v___x_43_, sizeof(void*)*1, v___x_35_);
@@ -189,8 +189,8 @@ return v___x_53_;
 else
 {
 lean_dec_ref(v___y_27_);
+lean_dec_ref(v___y_26_);
 lean_dec_ref(v___y_25_);
-lean_dec_ref(v___y_24_);
 lean_dec(v_a_20_);
 lean_dec(v_a_17_);
 return v___x_29_;
@@ -229,9 +229,9 @@ v_a_66_ = lean_ctor_get(v___x_64_, 1);
 lean_inc(v_a_66_);
 lean_dec_ref_known(v___x_64_, 2);
 v___x_67_ = lean_box(0);
-v___y_24_ = v_a_65_;
+v___y_24_ = v_a_66_;
 v___y_25_ = v_a_62_;
-v___y_26_ = v_a_66_;
+v___y_26_ = v_a_65_;
 v___y_27_ = v_a_59_;
 v___y_28_ = v___x_67_;
 goto v___jp_23_;
@@ -278,9 +278,9 @@ goto v_reusejp_74_;
 }
 v_reusejp_74_:
 {
-v___y_24_ = v_a_68_;
+v___y_24_ = v_a_69_;
 v___y_25_ = v_a_62_;
-v___y_26_ = v_a_69_;
+v___y_26_ = v_a_68_;
 v___y_27_ = v_a_59_;
 v___y_28_ = v___x_75_;
 goto v___jp_23_;

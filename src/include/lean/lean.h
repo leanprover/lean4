@@ -85,6 +85,15 @@ extern "C" {
 #define LEAN_ALWAYS_INLINE
 #endif
 
+/* Tells the optimizer that `x` holds; `x` must not contain function calls. */
+#if defined(__clang__)
+#define LEAN_ASSUME(x) __builtin_assume(x)
+#elif defined(__GNUC__)
+#define LEAN_ASSUME(x) do { if (!(x)) __builtin_unreachable(); } while (0)
+#else
+#define LEAN_ASSUME(x) ((void)0)
+#endif
+
 #ifndef assert
 #ifdef NDEBUG
 #define assert(expr)
@@ -122,7 +131,7 @@ void lean_notify_assert(const char * fileName, int line, const char * condition)
 #define LeanStructArray 247
 #define LeanScalarArray 248
 #define LeanString      249
-#define LeanMPZ         250
+/* 250 is unused, formerly `LeanMPZ`. */
 #define LeanThunk       251
 #define LeanTask        252
 #define LeanRef         253
@@ -446,6 +455,11 @@ LEAN_EXPORT LEAN_NORETURN void lean_internal_panic_out_of_memory(void);
 LEAN_EXPORT LEAN_NORETURN void lean_internal_panic_unreachable(void);
 LEAN_EXPORT LEAN_NORETURN void lean_internal_panic_rc_overflow(void);
 LEAN_EXPORT LEAN_NORETURN void lean_internal_panic_overflow(void);
+/* Aborts of `Init.Data.Nat.Big` and `Init.Data.Nat.BigRuntime`, which take no strings because these modules
+   do not extract closed terms. */
+LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_out_of_memory(lean_object * unit);
+LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_exponent_too_big(uint8_t op);
+LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_invalid_numeral(lean_object * unit);
 
 static inline bool lean_usize_mul_would_overflow(size_t a, size_t b) {
 #if defined(__GNUC__) || defined(__clang__)
@@ -608,12 +622,6 @@ LEAN_EXPORT lean_object * lean_alloc_object(size_t sz);
 LEAN_EXPORT void lean_free_object(lean_object * o);
 
 
-static inline void lean_del_object(lean_object * o) {
-    if (!lean_is_scalar(o)) {
-        lean_free_object(o);
-    }
-}
-
 static inline uint8_t lean_ptr_tag(lean_object * o) {
     return o->m_tag;
 }
@@ -754,7 +762,6 @@ static inline bool lean_is_closure(lean_object * o) { return lean_ptr_tag(o) == 
 static inline bool lean_is_array(lean_object * o) { return lean_ptr_tag(o) == LeanArray; }
 static inline bool lean_is_sarray(lean_object * o) { return lean_ptr_tag(o) == LeanScalarArray; }
 static inline bool lean_is_string(lean_object * o) { return lean_ptr_tag(o) == LeanString; }
-static inline bool lean_is_mpz(lean_object * o) { return lean_ptr_tag(o) == LeanMPZ; }
 static inline bool lean_is_thunk(lean_object * o) { return lean_ptr_tag(o) == LeanThunk; }
 static inline bool lean_is_task(lean_object * o) { return lean_ptr_tag(o) == LeanTask; }
 static inline bool lean_is_promise(lean_object * o) { return lean_ptr_tag(o) == LeanPromise; }
@@ -793,6 +800,13 @@ static inline uint8_t lean_is_exclusive_obj(lean_object * o) {
         return 1;
     } else {
         return lean_is_exclusive(o);
+    }
+}
+
+static inline void lean_del_object(lean_object * o) {
+    if (!lean_is_scalar(o)) {
+        assert(lean_is_ctor(o));
+        lean_free_small_object(o);
     }
 }
 
@@ -879,7 +893,7 @@ static inline void lean_dec_ref_known(lean_object * o, unsigned objs) {
         for(unsigned i = 0; i < objs; i++) {
             lean_dec(lean_ctor_get(o, i));
         }
-        lean_free_object(o);
+        lean_free_small_object(o);
     } else {
         lean_dec_ref(o);
     }
@@ -1282,7 +1296,10 @@ LEAN_EXPORT lean_obj_res lean_copy_sarray_nonlinear(lean_obj_arg a, size_t cap);
 
 static inline lean_obj_res lean_sarray_ensure_exclusive(lean_obj_arg a) {
     if (lean_is_exclusive(a)) return a;
-    return lean_copy_sarray_nonlinear(a, lean_sarray_capacity(a));
+    lean_object * r = lean_copy_sarray_nonlinear(a, lean_sarray_capacity(a));
+    /* Lets compilers hoist the exclusivity check of a loop's updates out of the loop. */
+    LEAN_ASSUME(r->m_rc == 1);
+    return r;
 }
 
 static inline lean_obj_res lean_sarray_mark_linear(lean_obj_arg a) {
@@ -1336,11 +1353,24 @@ static inline uint8_t lean_byte_array_get(b_lean_obj_arg a, b_lean_obj_arg i) {
     /* See lean_array_get */
     return lean_byte_array_get_panic();
 }
+/* Byte array with the first `sz` bytes of `s`; used for byte array literals. */
+LEAN_EXPORT lean_obj_res lean_mk_byte_array_unchecked(char const * s, size_t sz);
+static inline lean_obj_res lean_byte_array_get_as_nat(b_lean_obj_arg a, b_lean_obj_arg i) {
+    return lean_box(lean_byte_array_get(a, i));
+}
 static inline uint8_t lean_byte_array_fget(b_lean_obj_arg a, b_lean_obj_arg i) {
     return lean_byte_array_uget(a, lean_unbox(i));
 }
 
 LEAN_EXPORT lean_obj_res lean_byte_array_push(lean_obj_arg a, uint8_t b);
+LEAN_EXPORT lean_obj_res lean_byte_array_replicate(b_lean_obj_arg n, uint8_t v);
+
+static inline lean_obj_res lean_byte_array_shrink(lean_obj_arg a, b_lean_obj_arg n) {
+    if (!lean_is_scalar(n) || lean_unbox(n) >= lean_sarray_size(a)) return a;
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    lean_sarray_set_size(r, lean_unbox(n));
+    return r;
+}
 
 static inline lean_object * lean_byte_array_uset(lean_obj_arg a, size_t i, uint8_t v) {
     lean_obj_res r = lean_sarray_ensure_exclusive(a);
@@ -1350,6 +1380,117 @@ static inline lean_object * lean_byte_array_uset(lean_obj_arg a, size_t i, uint8
 }
 
 LEAN_EXPORT lean_obj_res lean_byte_array_set_panic(lean_obj_arg a);
+
+#if defined(__GNUC__) || defined(__clang__)
+/* Unlike byte-wise or `memcpy` stores, stores through this type cannot alias an object header's
+   `m_rc` under type-based alias analysis, which lets compilers hoist the exclusivity check of
+   `lean_byte_array_uset_uint64_le` out of loops, such as those of big number arithmetic. It must be
+   the only type that `ByteArray` contents are stored through: compilers may reorder overlapping
+   stores through different types. */
+typedef struct __attribute__((packed)) { uint64_t m_val; } lean_unaligned_uint64;
+#endif
+
+static inline uint32_t lean_byte_array_uget_uint32_le(b_lean_obj_arg a, size_t i) {
+    assert(i + 4 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uget_uint32_le` assumes a little-endian platform
+#endif
+    uint32_t v;
+    __builtin_memcpy(&v, p, sizeof(v));
+    return v;
+#else
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint32_le(lean_obj_arg a, size_t i, uint32_t v) {
+    assert(i + 4 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uset_uint32_le` assumes a little-endian platform
+#endif
+    __builtin_memcpy(p, &v, sizeof(v));
+#else
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+#endif
+    return r;
+}
+
+static inline uint16_t lean_byte_array_uget_uint16_le(b_lean_obj_arg a, size_t i) {
+    assert(i + 2 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uget_uint16_le` assumes a little-endian platform
+#endif
+    uint16_t v;
+    __builtin_memcpy(&v, p, sizeof(v));
+    return v;
+#else
+    return (uint16_t)(p[0] | (p[1] << 8));
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint16_le(lean_obj_arg a, size_t i, uint16_t v) {
+    assert(i + 2 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uset_uint16_le` assumes a little-endian platform
+#endif
+    __builtin_memcpy(p, &v, sizeof(v));
+#else
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+#endif
+    return r;
+}
+
+static inline uint64_t lean_byte_array_uget_uint64_le(b_lean_obj_arg a, size_t i) {
+    assert(i + 8 <= lean_sarray_size(a));
+    uint8_t const * p = lean_sarray_cptr(a) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uget_uint64_le` assumes a little-endian platform
+#endif
+    uint64_t v;
+    __builtin_memcpy(&v, p, sizeof(v));
+    return v;
+#else
+    return (uint64_t)p[0] | ((uint64_t)p[1] << 8) | ((uint64_t)p[2] << 16) | ((uint64_t)p[3] << 24) |
+        ((uint64_t)p[4] << 32) | ((uint64_t)p[5] << 40) | ((uint64_t)p[6] << 48) | ((uint64_t)p[7] << 56);
+#endif
+}
+
+static inline lean_obj_res lean_byte_array_uset_uint64_le(lean_obj_arg a, size_t i, uint64_t v) {
+    assert(i + 8 <= lean_sarray_size(a));
+    lean_obj_res r = lean_sarray_ensure_exclusive(a);
+    uint8_t * p = lean_sarray_cptr(r) + i;
+#if defined(__GNUC__) || defined(__clang__)
+#if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+#error `lean_byte_array_uset_uint64_le` assumes a little-endian platform
+#endif
+    ((lean_unaligned_uint64 *)p)->m_val = v;
+#else
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+    p[4] = (uint8_t)(v >> 32);
+    p[5] = (uint8_t)(v >> 40);
+    p[6] = (uint8_t)(v >> 48);
+    p[7] = (uint8_t)(v >> 56);
+#endif
+    return r;
+}
 
 static inline lean_obj_res lean_byte_array_set(lean_obj_arg a, b_lean_obj_arg i, uint8_t b) {
     if (lean_is_scalar(i)) {
@@ -1701,14 +1842,16 @@ LEAN_EXPORT lean_object * lean_nat_overflow_mul(size_t a1, size_t a2);
 LEAN_EXPORT lean_object * lean_nat_big_div(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_object * lean_nat_big_div_exact(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_object * lean_nat_big_mod(lean_object * a1, lean_object * a2);
-LEAN_EXPORT bool lean_nat_big_eq(lean_object * a1, lean_object * a2);
-LEAN_EXPORT bool lean_nat_big_le(lean_object * a1, lean_object * a2);
-LEAN_EXPORT bool lean_nat_big_lt(lean_object * a1, lean_object * a2);
+LEAN_EXPORT uint8_t lean_nat_big_eq(lean_object * a1, lean_object * a2);
+LEAN_EXPORT uint8_t lean_nat_big_le(lean_object * a1, lean_object * a2);
+LEAN_EXPORT uint8_t lean_nat_big_lt(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_object * lean_nat_big_land(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_object * lean_nat_big_lor(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_object * lean_nat_big_xor(lean_object * a1, lean_object * a2);
 
 LEAN_EXPORT lean_obj_res lean_cstr_to_nat(char const * n);
+/* The decimal representation of a big `Nat`. */
+LEAN_EXPORT lean_obj_res lean_nat_big_to_decimal(b_lean_obj_arg a);
 LEAN_EXPORT lean_obj_res lean_big_usize_to_nat(size_t n);
 LEAN_EXPORT lean_obj_res lean_big_uint64_to_nat(uint64_t n);
 static inline lean_obj_res lean_usize_to_nat(size_t n) {
@@ -1885,7 +2028,6 @@ LEAN_EXPORT lean_obj_res lean_nat_big_shiftr(b_lean_obj_arg a1, b_lean_obj_arg a
 LEAN_EXPORT lean_obj_res lean_nat_pow(b_lean_obj_arg a1, b_lean_obj_arg a2);
 LEAN_EXPORT lean_obj_res lean_nat_powmod(b_lean_obj_arg b, b_lean_obj_arg e, b_lean_obj_arg m);
 LEAN_EXPORT lean_obj_res lean_nat_gcd(b_lean_obj_arg a1, b_lean_obj_arg a2);
-LEAN_EXPORT lean_obj_res lean_nat_extended_gcd(b_lean_obj_arg a1, b_lean_obj_arg a2);
 LEAN_EXPORT lean_obj_res lean_nat_log2(b_lean_obj_arg a);
 LEAN_EXPORT lean_obj_res lean_nat_trailing_zeros(b_lean_obj_arg a);
 /* Upper bound on the size in bytes of the representation of `a` (one word for scalars). Returns a raw `size_t`, not a boxed `Nat`. */
@@ -1938,10 +2080,10 @@ LEAN_EXPORT lean_object * lean_int_big_mod(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_object * lean_int_big_ediv(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_object * lean_int_big_emod(lean_object * a1, lean_object * a2);
 LEAN_EXPORT lean_obj_res lean_int_trailing_zeros(b_lean_obj_arg a);
-LEAN_EXPORT bool lean_int_big_eq(lean_object * a1, lean_object * a2);
-LEAN_EXPORT bool lean_int_big_le(lean_object * a1, lean_object * a2);
-LEAN_EXPORT bool lean_int_big_lt(lean_object * a1, lean_object * a2);
-LEAN_EXPORT bool lean_int_big_nonneg(lean_object * a);
+LEAN_EXPORT uint8_t lean_int_big_eq(lean_object * a1, lean_object * a2);
+LEAN_EXPORT uint8_t lean_int_big_le(lean_object * a1, lean_object * a2);
+LEAN_EXPORT uint8_t lean_int_big_lt(lean_object * a1, lean_object * a2);
+LEAN_EXPORT uint8_t lean_int_big_nonneg(lean_object * a);
 
 LEAN_EXPORT lean_object * lean_cstr_to_int(char const * n);
 LEAN_EXPORT lean_object * lean_big_int_to_int(int n);
@@ -2396,6 +2538,35 @@ static inline uint64_t lean_uint64_mul_mod(uint64_t a, uint64_t b, uint64_t modu
         if (b != 0) a = lean_uint64_add_mod(a, a, modulus);
     }
     return result;
+#endif
+}
+static inline uint64_t lean_uint64_mul_hi(uint64_t a, uint64_t b) {
+#if defined(__SIZEOF_INT128__)
+    return (uint64_t)(((__uint128_t)a * (__uint128_t)b) >> 64);
+#else
+    /* Modelled and proved correct in `tests/verif/Verif/runtime/Wide.lean`. */
+    uint64_t a0 = (uint32_t)a, a1 = a >> 32, b0 = (uint32_t)b, b1 = b >> 32;
+    uint64_t p01 = a0 * b1, p10 = a1 * b0;
+    uint64_t mid = ((a0 * b0) >> 32) + (uint32_t)p01 + (uint32_t)p10;
+    return a1 * b1 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
+#endif
+}
+/* The quotient of `hi * 2^64 + lo` by `d`, wrapped to 64 bits, or `0` if `d = 0`. */
+static inline uint64_t lean_uint64_div_wide(uint64_t hi, uint64_t lo, uint64_t d) {
+    if (d == 0) return 0;
+#if defined(__SIZEOF_INT128__)
+    return (uint64_t)((((__uint128_t)hi << 64) | lo) / d);
+#else
+    /* Modelled and proved correct in `tests/verif/Verif/runtime/Wide.lean`. */
+    /* Dropping multiples of `d * 2^64` changes only the quotient's high word. */
+    hi %= d;
+    for (int i = 0; i < 64; i++) {
+        uint64_t top = hi >> 63;
+        hi = (hi << 1) | (lo >> 63);
+        lo <<= 1;
+        if (top || hi >= d) { hi -= d; lo |= 1; }
+    }
+    return lo;
 #endif
 }
 static inline uint64_t lean_uint64_div(uint64_t a1, uint64_t a2) { return a2 == 0 ? 0  : a1/a2; }

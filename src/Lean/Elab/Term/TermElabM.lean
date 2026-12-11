@@ -236,8 +236,10 @@ structure SavedState where
 
 /-- Snapshot after finishing execution of a tactic. -/
 structure TacticFinishedSnapshot extends Language.Snapshot where
-  /-- State saved for reuse, if no fatal exception occurred. -/
+  /-- State saved for reuse, unless the tactic was interrupted. -/
   state? : Option SavedState
+  /-- Exception thrown by the tactic, if any. Reuse restores `state?` and rethrows it. -/
+  exception? : Option Exception := none
   /-- Untyped snapshots from `logSnapshotTask`, saved at this level for cancellation. -/
   moreSnaps : Array (SnapshotTask SnapshotTree)
 
@@ -1107,7 +1109,8 @@ private def applyAttributesCore
   if declName == .anonymous then
     return
   -- Like the declaration's body, its attributes may refer to deprecated constants if it is deprecated
-  let isDeprecated := Linter.isDeprecated (← getEnv) declName || attrs.any (·.name == `deprecated)
+  let isDeprecated := Linter.isDeprecated (← getEnv) declName ||
+    attrs.any (·.anySelfOrForwarded (·.name == `deprecated))
   (if isDeprecated then withoutCheckDeprecated else id) <| withDeclName declName do
     for attr in attrs do
       -- Use same visibility as for other signature elements, independent of call site

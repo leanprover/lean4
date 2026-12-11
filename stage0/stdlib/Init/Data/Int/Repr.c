@@ -52,6 +52,7 @@ if (v_isNeg_6_ == 0)
 lean_object* v_a_7_; lean_object* v___x_8_; 
 v_a_7_ = lean_nat_abs(v_x_4_);
 v___x_8_ = l_Nat_reprFast(v_a_7_);
+lean_dec(v_a_7_);
 return v___x_8_;
 }
 else
@@ -65,6 +66,7 @@ v___x_12_ = ((lean_object*)(l_Int_repr___closed__1));
 v___x_13_ = lean_nat_add(v_a_11_, v_one_10_);
 lean_dec(v_a_11_);
 v___x_14_ = l_Nat_reprFast(v___x_13_);
+lean_dec(v___x_13_);
 v___x_15_ = lean_string_append(v___x_12_, v___x_14_);
 lean_dec_ref(v___x_14_);
 return v___x_15_;

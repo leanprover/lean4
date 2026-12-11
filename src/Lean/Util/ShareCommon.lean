@@ -16,13 +16,15 @@ open ShareCommon
 namespace Lean.ShareCommon
 
 def objectFactory :=
-  StateFactory.mk {
+  -- Safety: `Std.HashMap`/`Std.HashSet` are lawful maps/sets.
+  unsafe StateFactory.mk {
     Map := Std.HashMap, mkMap := (Std.HashMap.emptyWithCapacity ·), mapFind? := (·.get?), mapInsert := (·.insert)
     Set := Std.HashSet, mkSet := (Std.HashSet.emptyWithCapacity ·), setFind? := (·.get?), setInsert := (·.insert)
   }
 
 def persistentObjectFactory :=
-  StateFactory.mk {
+  -- Safety: `PersistentHashMap`/`PersistentHashSet` are lawful maps/sets.
+  unsafe StateFactory.mk {
     Map := PersistentHashMap, mkMap := fun _ => .empty, mapFind? := (·.find?), mapInsert := (·.insert)
     Set := PersistentHashSet, mkSet := fun _ => .empty, setFind? := (·.find?), setInsert := (·.insert)
   }

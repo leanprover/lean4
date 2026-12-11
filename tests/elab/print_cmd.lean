@@ -99,9 +99,7 @@ number of motives: 1 (position 3)
 number of minor premises: 1 (position 4)
 number of indices: 1 (position 5)
 major premise position: 6
-rules:
-  Acc.rec intro (Acc.intro x h)
-    ==> intro x h fun y a => Acc.rec intro (h y a)
+rules: (none)
 -/
 #guard_msgs in #print Acc.rec
 
@@ -249,8 +247,8 @@ number of minor premises: 3 (positions 4–6)
 number of indices: 0
 major premise position: 7
 rules:
-  Nested.rec mk vnil vcons (Nested.mk xs)
-    ==> mk xs (Nested.rec_1 mk vnil vcons xs)
+  Nested.rec mk vnil (@vcons) (Nested.mk xs)
+    ==> mk xs (Nested.rec_1 mk vnil (@vcons) xs)
 -/
 #guard_msgs in #print Nested.rec
 /--
@@ -267,10 +265,10 @@ number of minor premises: 3 (positions 4–6)
 number of indices: 1 (position 7)
 major premise position: 8
 rules:
-  Nested.rec_1 mk vnil vcons MyVect.vnil
+  Nested.rec_1 mk vnil (@vcons) MyVect.vnil
     ==> vnil
-  Nested.rec_1 mk vnil vcons (MyVect.vcons x xs)
-    ==> vcons x xs (Nested.rec mk vnil vcons x) (Nested.rec_1 mk vnil vcons xs)
+  Nested.rec_1 mk vnil (@vcons) (MyVect.vcons x xs)
+    ==> vcons x xs (Nested.rec mk vnil (@vcons) x) (Nested.rec_1 mk vnil (@vcons) xs)
 -/
 #guard_msgs in #print Nested.rec_1
 

@@ -3110,7 +3110,7 @@ lean_ctor_set(v___x_769_, 1, v___x_768_);
 v___x_770_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_770_, 0, v___x_769_);
 lean_ctor_set(v___x_770_, 1, v___y_766_);
-v___x_771_ = l_Lean_throwError___at___00Lean_Elab_ConfigEval_evalExprWithElab___at___00__private_Lean_Elab_Tactic_Do_VCGen_Basic_0__Lean_Elab_Tactic_Do_elabConfig_evalConfigItem_spec__2_spec__5___redArg(v___x_770_, v___y_765_, v___y_764_, v___y_760_, v___y_761_, v___y_763_, v___y_762_);
+v___x_771_ = l_Lean_throwError___at___00Lean_Elab_ConfigEval_evalExprWithElab___at___00__private_Lean_Elab_Tactic_Do_VCGen_Basic_0__Lean_Elab_Tactic_Do_elabConfig_evalConfigItem_spec__2_spec__5___redArg(v___x_770_, v___y_761_, v___y_765_, v___y_762_, v___y_764_, v___y_763_, v___y_760_);
 lean_dec_ref(v___y_763_);
 return v___x_771_;
 }
@@ -3219,12 +3219,12 @@ v___x_794_ = lean_obj_once(&l_Lean_Elab_ConfigEval_evalExprWithElab___at___00Lea
 v___x_795_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_795_, 0, v___x_793_);
 lean_ctor_set(v___x_795_, 1, v___x_794_);
-v___y_760_ = v___y_775_;
-v___y_761_ = v___y_776_;
-v___y_762_ = v___y_778_;
+v___y_760_ = v___y_778_;
+v___y_761_ = v___y_773_;
+v___y_762_ = v___y_775_;
 v___y_763_ = v___y_777_;
-v___y_764_ = v___y_774_;
-v___y_765_ = v___y_773_;
+v___y_764_ = v___y_776_;
+v___y_765_ = v___y_774_;
 v___y_766_ = v___x_795_;
 goto v___jp_759_;
 }
@@ -3234,12 +3234,12 @@ else
 lean_object* v___x_797_; 
 lean_del_object(v___x_786_);
 v___x_797_ = lean_obj_once(&l_Lean_Elab_ConfigEval_evalExprWithElab___at___00Lean_Elab_ConfigEval_evalTermOrExprWithElab___at___00__private_Lean_Elab_Tactic_Do_VCGen_Basic_0__Lean_Elab_Tactic_Do_elabConfig_evalConfigItem_spec__0_spec__0___closed__7, &l_Lean_Elab_ConfigEval_evalExprWithElab___at___00Lean_Elab_ConfigEval_evalTermOrExprWithElab___at___00__private_Lean_Elab_Tactic_Do_VCGen_Basic_0__Lean_Elab_Tactic_Do_elabConfig_evalConfigItem_spec__0_spec__0___closed__7_once, _init_l_Lean_Elab_ConfigEval_evalExprWithElab___at___00Lean_Elab_ConfigEval_evalTermOrExprWithElab___at___00__private_Lean_Elab_Tactic_Do_VCGen_Basic_0__Lean_Elab_Tactic_Do_elabConfig_evalConfigItem_spec__0_spec__0___closed__7);
-v___y_760_ = v___y_775_;
-v___y_761_ = v___y_776_;
-v___y_762_ = v___y_778_;
+v___y_760_ = v___y_778_;
+v___y_761_ = v___y_773_;
+v___y_762_ = v___y_775_;
 v___y_763_ = v___y_777_;
-v___y_764_ = v___y_774_;
-v___y_765_ = v___y_773_;
+v___y_764_ = v___y_776_;
+v___y_765_ = v___y_774_;
 v___y_766_ = v___x_797_;
 goto v___jp_759_;
 }

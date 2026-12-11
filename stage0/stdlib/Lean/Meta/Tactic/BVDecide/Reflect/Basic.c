@@ -4238,32 +4238,32 @@ return v___x_1522_;
 v___jp_1523_:
 {
 lean_object* v___x_1528_; 
-v___x_1528_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Meta_Tactic_BVDecide_ReifyM_atoms_spec__1___redArg(v___y_1524_, v___y_1526_, v___y_1525_, v___y_1527_);
+v___x_1528_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Meta_Tactic_BVDecide_ReifyM_atoms_spec__1___redArg(v___y_1526_, v___y_1525_, v___y_1524_, v___y_1527_);
 lean_dec(v___y_1527_);
-lean_dec(v___y_1524_);
+lean_dec(v___y_1526_);
 v___y_1518_ = v___x_1528_;
 goto v___jp_1517_;
 }
 v___jp_1529_:
 {
 uint8_t v___x_1534_; 
-v___x_1534_ = lean_nat_dec_le(v___y_1533_, v___y_1531_);
+v___x_1534_ = lean_nat_dec_le(v___y_1533_, v___y_1530_);
 if (v___x_1534_ == 0)
 {
-lean_dec(v___y_1531_);
+lean_dec(v___y_1530_);
 lean_inc(v___y_1533_);
-v___y_1524_ = v___y_1530_;
-v___y_1525_ = v___y_1533_;
+v___y_1524_ = v___y_1533_;
+v___y_1525_ = v___y_1531_;
 v___y_1526_ = v___y_1532_;
 v___y_1527_ = v___y_1533_;
 goto v___jp_1523_;
 }
 else
 {
-v___y_1524_ = v___y_1530_;
-v___y_1525_ = v___y_1533_;
+v___y_1524_ = v___y_1533_;
+v___y_1525_ = v___y_1531_;
 v___y_1526_ = v___y_1532_;
-v___y_1527_ = v___y_1531_;
+v___y_1527_ = v___y_1530_;
 goto v___jp_1523_;
 }
 }
@@ -4282,17 +4282,17 @@ v___x_1542_ = lean_nat_dec_le(v___x_1538_, v___x_1541_);
 if (v___x_1542_ == 0)
 {
 lean_inc(v___x_1541_);
-v___y_1530_ = v___x_1537_;
-v___y_1531_ = v___x_1541_;
-v___y_1532_ = v___y_1536_;
+v___y_1530_ = v___x_1541_;
+v___y_1531_ = v___y_1536_;
+v___y_1532_ = v___x_1537_;
 v___y_1533_ = v___x_1541_;
 goto v___jp_1529_;
 }
 else
 {
-v___y_1530_ = v___x_1537_;
-v___y_1531_ = v___x_1541_;
-v___y_1532_ = v___y_1536_;
+v___y_1530_ = v___x_1541_;
+v___y_1531_ = v___y_1536_;
+v___y_1532_ = v___x_1537_;
 v___y_1533_ = v___x_1538_;
 goto v___jp_1529_;
 }
@@ -6572,7 +6572,6 @@ else
 {
 lean_object* v___x_2565_; lean_object* v___x_2566_; lean_object* v___x_2567_; lean_object* v___x_2568_; lean_object* v___x_2569_; lean_object* v___x_2570_; lean_object* v___x_2571_; lean_object* v___y_2573_; 
 v___x_2565_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_ReifyM_lookup___closed__7, &l_Lean_Meta_Tactic_BVDecide_ReifyM_lookup___closed__7_once, _init_l_Lean_Meta_Tactic_BVDecide_ReifyM_lookup___closed__7);
-lean_inc(v_width_2519_);
 v___x_2566_ = l_Nat_reprFast(v_width_2519_);
 v___x_2567_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2567_, 0, v___x_2566_);

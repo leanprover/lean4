@@ -7,4 +7,5 @@ module
 
 prelude
 public import Init.Data.Nat.Bitwise.Basic
+public import Init.Data.Nat.Bitwise.HasNotBit
 public import Init.Data.Nat.Bitwise.Lemmas

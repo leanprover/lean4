@@ -114,7 +114,6 @@ def DSimpM.run (x : DSimpM α) (methods : Methods := {}) (config : Config := {})
 def DSimpM.run' (x : DSimpM α) (methods : Methods := {}) (config : Config := {}) : SymM α := do
   x methods.toMethodsRef { config } |>.run' {}
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_sym_dsimp"] -- Forward declaration
 opaque dsimp : DSimproc
 

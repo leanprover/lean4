@@ -200,8 +200,9 @@ protected def get? [KVMap.Value α] (opts : Options) (opt : Lean.Option α) : Op
 protected def get [KVMap.Value α] (opts : Options) (opt : Lean.Option α) : α :=
   opts.get opt.name opt.defValue
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_options_get_bool]
-private def getBool (opts : Options) (name : Name) (defValue : Bool) : Bool :=
+private def getBool (opts : @& Options) (name : @& Name) (defValue : Bool) : Bool :=
   opts.get name defValue
 
 protected def getM [Monad m] [MonadOptions m] [KVMap.Value α] (opt : Lean.Option α) : m α :=

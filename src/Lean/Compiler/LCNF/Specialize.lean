@@ -17,29 +17,18 @@ import Init.Omega
 namespace Lean.Compiler.LCNF
 namespace Specialize
 
-public abbrev Cache := SMap Expr Name
-
-public structure CacheEntry where
-  key : Expr
-  declName : Name
-  deriving Inhabited
-
-public def addEntry (cache : Cache) (e : CacheEntry) : Cache :=
-  cache.insert e.key e.declName
-
-builtin_initialize specCacheExt : SimplePersistentEnvExtension CacheEntry Cache ←
-  registerSimplePersistentEnvExtension {
-    addEntryFn    := addEntry
-    addImportedFn := fun es => (mkStateFromImportedEntries addEntry {} es).switch
-    exportEntriesFnEx? := some fun _ _ entries =>
-      { exported := #[], server := #[], «private» := entries.toArray }
-    asyncMode     := .sync
-    replay?       := some <| SimplePersistentEnvExtension.replayOfFilter
-      (!·.contains ·.key) addEntry
-  }
+/--
+Specialization cache of the current module. It is not exported: specializations are private to the
+module that creates them, and rebuilding a cache from all imported modules does not scale.
+-/
+builtin_initialize specCacheExt : EnvExtension (PHashMap Expr Name) ←
+  registerEnvExtension (mkInitial := pure {}) (asyncMode := .sync)
+    (replay? := some fun oldState newState _ otherState =>
+      PersistentHashMap.foldlNewEntries (fun s k v => if s.contains k then s else s.insert k v)
+        newState oldState otherState)
 
 public def cacheSpec (key : Expr) (declName : Name) : CoreM Unit :=
-  modifyEnv fun env => specCacheExt.addEntry env { key, declName }
+  modifyEnv fun env => specCacheExt.modifyState env (·.insert key declName)
 
 public def findSpecCache? (key : Expr) : CoreM (Option Name) :=
   return specCacheExt.getState (← getEnv) |>.find? key

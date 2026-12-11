@@ -344,6 +344,7 @@ def buildBwrapArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
     "--setenv", "HOME", "/tmp/home",
     "--unshare-all",
     "--die-with-parent",
+    "--cap-drop ALL",
     "--new-session"
   ]
   let args := if spawnArgs.network then args ++ #["--share-net"] else args
@@ -531,6 +532,7 @@ executable. The invocation is only good for the duration of `k`.
 public def withSandboxInvocation [Monad m] [MonadLiftT IO m] [MonadFinally m]
     (sandbox : SandboxLocation) (envBin : String) (projectDir : System.FilePath)
     (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs → m α) : m α := do
+  checkRoot
   match sandbox with
   | .noSandbox =>
     k {
@@ -582,6 +584,11 @@ public def withSandboxInvocation [Monad m] [MonadLiftT IO m] [MonadFinally m]
         readablePaths := #[], writablePaths := #[], tmpfsPaths := #[]
       }
       discard <| show IO _ from (IO.Process.output remove).toBaseIO
+where
+  checkRoot : IO Unit := do
+    let info ← Std.Internal.UV.System.osGetPasswd
+    if info.uid matches some 0 then
+      throw <| .userError "Comparator does not support running as root."
 
 /-- Runs `k` on the invocation that puts `spawnArgs` under the sandbox of this run. -/
 def withSandboxSpawnArgs (spawnArgs : SandboxArgs) (k : IO.Process.SpawnArgs → M α) : M α := do

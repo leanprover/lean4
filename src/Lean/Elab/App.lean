@@ -1217,6 +1217,12 @@ def mkMotive (discrs : Array Expr) (expectedType : Expr) : MetaM Expr := do
   discrs.foldrM (init := expectedType) fun discr motive => do
     let discr ← instantiateMVars discr
     let motiveBody ← kabstract motive discr
+    -- Give an reduced motive if possible. In addition to producing a simpler term, it has the
+    -- benefit that the type of this discriminant isn't unnecessarily further abstracted by earlier
+    -- discriminants.
+    if let .app motive (.bvar 0) := motiveBody then
+      unless motive.hasLooseBVars do
+        return motive
     /- We use `transform (usedLetOnly := true)` to eliminate unnecessary let-expressions. -/
     let discrType ← transform (usedLetOnly := true) (← instantiateMVars (← inferType discr))
     return Lean.mkLambda (← mkFreshBinderName) BinderInfo.default discrType motiveBody

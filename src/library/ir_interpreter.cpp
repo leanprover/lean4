@@ -189,9 +189,9 @@ object_ref const & decl_info(decl const & b) { lean_assert(decl_tag(b) == decl_k
 nat const & decl_max_jp(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 1); }
 nat const & decl_max_var(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 2); }
 
-extern "C" object * lean_ir_find_env_decl(object * env, object * n);
+extern "C" object * lean_ir_find_env_decl(b_obj_arg env, b_obj_arg n);
 option_ref<decl> find_ir_decl(elab_environment const & env, name const & n) {
-    return option_ref<decl>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
+    return option_ref<decl>(lean_ir_find_env_decl(env.raw(), n.raw()));
 }
 
 /* isMetaRestricted : BaseIO Bool */

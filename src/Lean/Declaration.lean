@@ -103,7 +103,8 @@ def mkAxiomValEx (name : Name) (levelParams : List Name) (type : Expr) (isUnsafe
   name, levelParams, type, isUnsafe
 }
 
-@[export lean_axiom_val_is_unsafe] def AxiomVal.isUnsafeEx (v : AxiomVal) : Bool :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_axiom_val_is_unsafe] def AxiomVal.isUnsafeEx (v : @& AxiomVal) : Bool :=
   v.isUnsafe
 
 inductive DefinitionSafety where

@@ -49,9 +49,9 @@ axiom_val::axiom_val(name const & n, names const & lparams, expr const & type, b
     object_ref(lean_mk_axiom_val(n.to_obj_arg(), lparams.to_obj_arg(), type.to_obj_arg(), is_unsafe)) {
 }
 
-extern "C" uint8 lean_axiom_val_is_unsafe(object * v);
+extern "C" uint8 lean_axiom_val_is_unsafe(b_obj_arg v);
 
-bool axiom_val::is_unsafe() const { return lean_axiom_val_is_unsafe(to_obj_arg()); }
+bool axiom_val::is_unsafe() const { return lean_axiom_val_is_unsafe(raw()); }
 
 extern "C" object * lean_mk_definition_val(object * n, object * lparams, object * type, object * value, object * hints, uint8 safety, object * all);
 extern "C" uint8 lean_definition_val_get_safety(object * v);

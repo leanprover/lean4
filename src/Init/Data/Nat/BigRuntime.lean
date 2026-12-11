@@ -28,10 +28,10 @@ applies the glue to `rt`. The glue is inlined into the exported functions, and `
 is specialized to `rt`, so that no `NumRepr` exists at runtime.
 
 The exported functions implement the primitives declared in `lean.h`. Most are exported under the
-primitive's name, with `compiler.exportBorrowAnnotation` making their `@&` parameters borrowed as
-`lean.h` declares. The others are exported as `lean_bignum_*` and wrapped in `object.cpp`, which
-converts their arguments or results, or decides some comparisons in C. As they are called while
-`Init.Prelude` is being initialized, they must not refer to any module-level constants. The module
+primitive's name and borrow their `@&` parameters as `lean.h` declares. The others are exported as
+`lean_bignum_*` and wrapped in `object.cpp`, which converts their arguments or results, or decides
+some comparisons in C. As they are called while `Init.Prelude` is being initialized, they must not
+refer to any module-level constants. The module
 also implements `String.Slice.toNat?` and the decoding of decimal literals, which are declared
 `@[extern]` where they are defined.
 -/

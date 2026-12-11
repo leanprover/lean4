@@ -103,8 +103,9 @@ def mkLocalDeclEx (index : Nat) (fvarId : FVarId) (userName : Name) (type : Expr
 @[export lean_mk_let_decl]
 def mkLetDeclEx (index : Nat) (fvarId : FVarId) (userName : Name) (type : Expr) (val : Expr) : LocalDecl :=
   .ldecl index fvarId userName type val false .default
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_decl_binder_info]
-def LocalDecl.binderInfoEx : LocalDecl → BinderInfo
+def LocalDecl.binderInfoEx : @& LocalDecl → BinderInfo
   | .cdecl _ _ _ _ bi _ => bi
   | _                   => BinderInfo.default
 namespace LocalDecl

@@ -11,7 +11,7 @@ Author: Leonardo de Moura
 namespace lean {
 extern "C" object * lean_mk_local_decl(object * index, object * fvarid, object * user_name, object * type, uint8 bi);
 extern "C" object * lean_mk_let_decl(object * index, object * fvarid, object * user_name, object * type, object * val);
-extern "C" uint8 lean_local_decl_binder_info(object * d);
+extern "C" uint8 lean_local_decl_binder_info(b_obj_arg d);
 
 local_decl::local_decl(size_t idx, name const & n, name const & un, expr const & t, expr const & v):
     object_ref(lean_mk_let_decl(nat(idx).to_obj_arg(), n.to_obj_arg(), un.to_obj_arg(), t.to_obj_arg(), v.to_obj_arg())) {
@@ -22,7 +22,7 @@ local_decl::local_decl(size_t idx, name const & n, name const & un, expr const &
 }
 
 binder_info local_decl::get_info() const {
-    return static_cast<binder_info>(lean_local_decl_binder_info(to_obj_arg()));
+    return static_cast<binder_info>(lean_local_decl_binder_info(raw()));
 }
 
 expr local_decl::mk_ref() const {

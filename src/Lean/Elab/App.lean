@@ -1217,7 +1217,7 @@ def mkMotive (discrs : Array Expr) (expectedType : Expr) : MetaM Expr := do
   discrs.foldrM (init := expectedType) fun discr motive => do
     let discr ← instantiateMVars discr
     let motiveBody ← kabstract motive discr
-    -- Give a reduced motive if possible. In addition to producing a simpler term, it has the
+    -- Give an eta reduced motive if possible. In addition to producing a simpler term, it has the
     -- benefit that the type of this discriminant isn't unnecessarily further abstracted by earlier
     -- discriminants.
     if let .app motive (.bvar 0) := motiveBody then

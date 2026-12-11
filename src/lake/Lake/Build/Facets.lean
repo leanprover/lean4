@@ -91,9 +91,9 @@ builtin_facet importInfo : Module => ModuleImportInfo
 
 /--
 **For internal use only.**
-The part of `importInfo` needed to elaborate the module outside the language server. If the module
-postpones its code generation, this does not wait on the IR of its plain imports and only
-`directArts`, `trace`, and `transTrace` are valid.
+The part of `importInfo` needed to elaborate the module outside the language server. For a
+`module`, plain imports contribute at most their `.ir.sig` (and nothing of their IR if the module
+postpones its code generation), and only `directArts`, `trace`, and `transTrace` are valid.
 -/
 builtin_facet elabImportInfo : Module => ModuleImportInfo
 
@@ -137,6 +137,12 @@ public structure ModuleMetaExportInfo extends ModuleExportInfo where
 against it: its `.olean` but no IR, so it does not wait on the module's `irArts`.
 -/
 builtin_facet exportInfo : Module => ModuleExportInfo
+
+/--
+**For internal use only.** Like `exportInfo`, but with the module's `.ir.sig` if it postpones its code
+generation, for importers that generate code during their own elaboration.
+-/
+builtin_facet irSigExportInfo : Module => ModuleExportInfo
 
 /--
 **For internal use only.** Information useful to importers of this module, including its IR.

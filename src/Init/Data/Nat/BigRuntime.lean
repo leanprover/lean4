@@ -27,12 +27,13 @@ correct for every lawful `NumRepr`. The only unsafe code is the primitives thems
 applies the glue to `rt`. The glue is inlined into the exported functions, and `NumRepr.ofIntMag`
 is specialized to `rt`, so that no `NumRepr` exists at runtime.
 
-The exported functions implement the primitives declared in `lean.h`. Those without object
-arguments to borrow are exported under the primitive's name; the others are exported as
-`lean_bignum_*` and wrapped in `object.cpp`, which borrows their arguments where these functions
-take ownership. As they are called while `Init.Prelude` is being initialized, they must not refer
-to any module-level constants. The module also implements `String.Slice.toNat?` and the decoding of
-decimal literals, which are declared `@[extern]` where they are defined.
+The exported functions implement the primitives declared in `lean.h`. Most are exported under the
+primitive's name and borrow their `@&` parameters as `lean.h` declares. The others are exported as
+`lean_bignum_*` and wrapped in `object.cpp`, which converts their arguments or results, or decides
+some comparisons in C. As they are called while `Init.Prelude` is being initialized, they must not
+refer to any module-level constants. The module
+also implements `String.Slice.toNat?` and the decoding of decimal literals, which are declared
+`@[extern]` where they are defined.
 -/
 
 set_option compiler.extract_closed false
@@ -431,6 +432,8 @@ exports refer to no module-level constant, which they must not since big numbers
   exponentTooBig := exponentTooBig
   invalidNumeral := invalidNumeral
 
+set_option compiler.exportBorrowAnnotation true
+
 /-! ## Construction -/
 
 @[export lean_big_usize_to_nat]
@@ -447,8 +450,8 @@ public unsafe def natOfDecimal (s : String) : Nat := rt.natOfDecimal s
 @[export lean_bignum_int_of_decimal]
 public unsafe def intOfDecimal (s : String) : Int := rt.intOfDecimal s
 
-@[export lean_bignum_nat_big_to_decimal]
-public unsafe def natToDecimal (n : Nat) : String := rt.natToDecimal n
+@[export lean_nat_big_to_decimal]
+public unsafe def natToDecimal (n : @& Nat) : String := rt.natToDecimal n
 
 @[export lean_big_size_t_to_int]
 public unsafe def bigSizeTToInt (n : USize) : Int := rt.usizeToInt n
@@ -474,152 +477,152 @@ public unsafe def decodeDecimalLit (s : String) : Option Nat := rt.decodeDecimal
 
 /-! ## `Nat` arithmetic -/
 
-@[export lean_bignum_nat_big_succ]
-public unsafe def natSucc (a : Nat) : Nat := rt.natSucc a
+@[export lean_nat_big_succ]
+public unsafe def natSucc (a : @& Nat) : Nat := rt.natSucc a
 
-@[export lean_bignum_nat_big_add]
-public unsafe def natAdd (a b : Nat) : Nat := rt.natAdd a b
+@[export lean_nat_big_add]
+public unsafe def natAdd (a b : @& Nat) : Nat := rt.natAdd a b
 
-@[export lean_bignum_nat_big_sub]
-public unsafe def natSub (a b : Nat) : Nat := rt.natSub a b
+@[export lean_nat_big_sub]
+public unsafe def natSub (a b : @& Nat) : Nat := rt.natSub a b
 
-@[export lean_bignum_nat_big_mul]
-public unsafe def natMul (a b : Nat) : Nat := rt.natMul a b
+@[export lean_nat_big_mul]
+public unsafe def natMul (a b : @& Nat) : Nat := rt.natMul a b
 
 @[export lean_nat_overflow_mul]
 public unsafe def natOverflowMul (a b : USize) : Nat := rt.natOverflowMul a b
 
-@[export lean_bignum_nat_big_div]
-public unsafe def natDiv (a b : Nat) : Nat := rt.natDiv a b
+@[export lean_nat_big_div]
+public unsafe def natDiv (a b : @& Nat) : Nat := rt.natDiv a b
 
-@[export lean_bignum_nat_big_div_exact]
-public unsafe def natDivExact (a b : Nat) : Nat := natDiv a b
+@[export lean_nat_big_div_exact]
+public unsafe def natDivExact (a b : @& Nat) : Nat := natDiv a b
 
-@[export lean_bignum_nat_big_mod]
-public unsafe def natMod (a b : Nat) : Nat := rt.natMod a b
+@[export lean_nat_big_mod]
+public unsafe def natMod (a b : @& Nat) : Nat := rt.natMod a b
 
 @[export lean_bignum_nat_big_eq]
-public unsafe def natEq (a b : Nat) : Bool := rt.natEq a b
+public unsafe def natEq (a b : @& Nat) : Bool := rt.natEq a b
 
 @[export lean_bignum_nat_big_le]
-public unsafe def natLe (a b : Nat) : Bool := rt.natLe a b
+public unsafe def natLe (a b : @& Nat) : Bool := rt.natLe a b
 
 @[export lean_bignum_nat_big_lt]
-public unsafe def natLt (a b : Nat) : Bool := rt.natLt a b
+public unsafe def natLt (a b : @& Nat) : Bool := rt.natLt a b
 
-@[export lean_bignum_nat_big_land]
-public unsafe def natLand (a b : Nat) : Nat := rt.natLand a b
+@[export lean_nat_big_land]
+public unsafe def natLand (a b : @& Nat) : Nat := rt.natLand a b
 
-@[export lean_bignum_nat_big_lor]
-public unsafe def natLor (a b : Nat) : Nat := rt.natLor a b
+@[export lean_nat_big_lor]
+public unsafe def natLor (a b : @& Nat) : Nat := rt.natLor a b
 
-@[export lean_bignum_nat_big_xor]
-public unsafe def natXor (a b : Nat) : Nat := rt.natXor a b
+@[export lean_nat_big_xor]
+public unsafe def natXor (a b : @& Nat) : Nat := rt.natXor a b
 
-@[export lean_bignum_nat_big_shiftl]
-public unsafe def natShiftLeft (a b : Nat) : Nat := rt.natShiftLeft a b
+@[export lean_nat_big_shiftl]
+public unsafe def natShiftLeft (a b : @& Nat) : Nat := rt.natShiftLeft a b
 
-@[export lean_bignum_nat_big_shiftr]
-public unsafe def natShiftRight (a b : Nat) : Nat := rt.natShiftRight a b
+@[export lean_nat_big_shiftr]
+public unsafe def natShiftRight (a b : @& Nat) : Nat := rt.natShiftRight a b
 
-@[export lean_bignum_nat_pow]
-public unsafe def natPow (a b : Nat) : Nat := rt.natPow a b
+@[export lean_nat_pow]
+public unsafe def natPow (a b : @& Nat) : Nat := rt.natPow a b
 
-@[export lean_bignum_nat_powmod]
-public unsafe def natPowMod (b e m : Nat) : Nat := rt.natPowMod natPow b e m
+@[export lean_nat_powmod]
+public unsafe def natPowMod (b e m : @& Nat) : Nat := rt.natPowMod natPow b e m
 
-@[export lean_bignum_nat_gcd]
-public unsafe def natGcd (a b : Nat) : Nat := rt.natGcd a b
+@[export lean_nat_gcd]
+public unsafe def natGcd (a b : @& Nat) : Nat := rt.natGcd a b
 
-@[export lean_bignum_nat_log2]
-public unsafe def natLog2 (a : Nat) : Nat := rt.natLog2 a
+@[export lean_nat_log2]
+public unsafe def natLog2 (a : @& Nat) : Nat := rt.natLog2 a
 
-@[export lean_bignum_nat_size_in_bytes]
-public unsafe def natSizeInBytes (a : Nat) : USize := rt.natSizeInBytes a
+@[export lean_nat_size_in_bytes]
+public unsafe def natSizeInBytes (a : @& Nat) : USize := rt.natSizeInBytes a
 
-@[export lean_bignum_nat_trailing_zeros]
-public unsafe def natTrailingZeros (a : Nat) : Nat := rt.natTrailingZeros a
+@[export lean_nat_trailing_zeros]
+public unsafe def natTrailingZeros (a : @& Nat) : Nat := rt.natTrailingZeros a
 
-@[export lean_bignum_int_trailing_zeros]
-public unsafe def intTrailingZeros (a : Int) : Nat := rt.intTrailingZeros a
+@[export lean_int_trailing_zeros]
+public unsafe def intTrailingZeros (a : @& Int) : Nat := rt.intTrailingZeros a
 
 /-! ## `Int` arithmetic -/
 
 @[export lean_big_int_to_nat]
 public unsafe def bigIntToNat (a : Int) : Nat := rt.intToNat a
 
-@[export lean_bignum_int_big_neg]
-public unsafe def intNeg (a : Int) : Int := rt.intNeg a
+@[export lean_int_big_neg]
+public unsafe def intNeg (a : @& Int) : Int := rt.intNeg a
 
-@[export lean_bignum_int_big_add]
-public unsafe def intAdd (a b : Int) : Int := rt.intBinop BigInt.add a b
+@[export lean_int_big_add]
+public unsafe def intAdd (a b : @& Int) : Int := rt.intBinop BigInt.add a b
 
-@[export lean_bignum_int_big_sub]
-public unsafe def intSub (a b : Int) : Int := rt.intBinop BigInt.sub a b
+@[export lean_int_big_sub]
+public unsafe def intSub (a b : @& Int) : Int := rt.intBinop BigInt.sub a b
 
-@[export lean_bignum_int_big_mul]
-public unsafe def intMul (a b : Int) : Int := rt.intBinop BigInt.mul a b
+@[export lean_int_big_mul]
+public unsafe def intMul (a b : @& Int) : Int := rt.intBinop BigInt.mul a b
 
 /-- Division rounding toward zero. -/
-@[export lean_bignum_int_big_div]
-public unsafe def intDiv (a b : Int) : Int := rt.intBinop BigInt.tdiv a b
+@[export lean_int_big_div]
+public unsafe def intDiv (a b : @& Int) : Int := rt.intBinop BigInt.tdiv a b
 
-@[export lean_bignum_int_big_div_exact]
-public unsafe def intDivExact (a b : Int) : Int := intDiv a b
+@[export lean_int_big_div_exact]
+public unsafe def intDivExact (a b : @& Int) : Int := intDiv a b
 
 /-- The remainder of `intDiv`, which has the sign of `a`. -/
-@[export lean_bignum_int_big_mod]
-public unsafe def intMod (a b : Int) : Int := rt.intBinop BigInt.tmod a b
+@[export lean_int_big_mod]
+public unsafe def intMod (a b : @& Int) : Int := rt.intBinop BigInt.tmod a b
 
 /-- Euclidean division: the remainder is non-negative. -/
-@[export lean_bignum_int_big_ediv]
-public unsafe def intEDiv (a b : Int) : Int := rt.intBinop BigInt.ediv a b
+@[export lean_int_big_ediv]
+public unsafe def intEDiv (a b : @& Int) : Int := rt.intBinop BigInt.ediv a b
 
-@[export lean_bignum_int_big_emod]
-public unsafe def intEMod (a b : Int) : Int := rt.intBinop BigInt.emod a b
+@[export lean_int_big_emod]
+public unsafe def intEMod (a b : @& Int) : Int := rt.intBinop BigInt.emod a b
 
-@[export lean_bignum_int_big_eq]
-public unsafe def intEq (a b : Int) : Bool := rt.intEq a b
+@[export lean_int_big_eq]
+public unsafe def intEq (a b : @& Int) : Bool := rt.intEq a b
 
-@[export lean_bignum_int_big_le]
-public unsafe def intLe (a b : Int) : Bool := rt.intLe a b
+@[export lean_int_big_le]
+public unsafe def intLe (a b : @& Int) : Bool := rt.intLe a b
 
-@[export lean_bignum_int_big_lt]
-public unsafe def intLt (a b : Int) : Bool := rt.intLt a b
+@[export lean_int_big_lt]
+public unsafe def intLt (a b : @& Int) : Bool := rt.intLt a b
 
-@[export lean_bignum_int_big_nonneg]
-public unsafe def intNonneg (a : Int) : Bool := rt.intNonneg a
+@[export lean_int_big_nonneg]
+public unsafe def intNonneg (a : @& Int) : Bool := rt.intNonneg a
 
 /-! ## Conversions to fixed-width integers (modulo the width) -/
 
-@[export lean_bignum_uint8_of_big_nat]
-public unsafe def uint8OfBigNat (a : Nat) : UInt8 := rt.uint8OfNat a
+@[export lean_uint8_of_big_nat]
+public unsafe def uint8OfBigNat (a : @& Nat) : UInt8 := rt.uint8OfNat a
 
-@[export lean_bignum_uint16_of_big_nat]
-public unsafe def uint16OfBigNat (a : Nat) : UInt16 := rt.uint16OfNat a
+@[export lean_uint16_of_big_nat]
+public unsafe def uint16OfBigNat (a : @& Nat) : UInt16 := rt.uint16OfNat a
 
-@[export lean_bignum_uint32_of_big_nat]
-public unsafe def uint32OfBigNat (a : Nat) : UInt32 := rt.uint32OfNat a
+@[export lean_uint32_of_big_nat]
+public unsafe def uint32OfBigNat (a : @& Nat) : UInt32 := rt.uint32OfNat a
 
-@[export lean_bignum_uint64_of_big_nat]
-public unsafe def uint64OfBigNat (a : Nat) : UInt64 := rt.uint64OfNat a
+@[export lean_uint64_of_big_nat]
+public unsafe def uint64OfBigNat (a : @& Nat) : UInt64 := rt.uint64OfNat a
 
-@[export lean_bignum_usize_of_big_nat]
-public unsafe def usizeOfBigNat (a : Nat) : USize := rt.usizeOfNat a
+@[export lean_usize_of_big_nat]
+public unsafe def usizeOfBigNat (a : @& Nat) : USize := rt.usizeOfNat a
 
 @[export lean_bignum_int8_of_big_int]
-public unsafe def int8OfBigInt (a : Int) : Int8 := rt.int8OfInt a
+public unsafe def int8OfBigInt (a : @& Int) : Int8 := rt.int8OfInt a
 
 @[export lean_bignum_int16_of_big_int]
-public unsafe def int16OfBigInt (a : Int) : Int16 := rt.int16OfInt a
+public unsafe def int16OfBigInt (a : @& Int) : Int16 := rt.int16OfInt a
 
 @[export lean_bignum_int32_of_big_int]
-public unsafe def int32OfBigInt (a : Int) : Int32 := rt.int32OfInt a
+public unsafe def int32OfBigInt (a : @& Int) : Int32 := rt.int32OfInt a
 
 @[export lean_bignum_int64_of_big_int]
-public unsafe def int64OfBigInt (a : Int) : Int64 := rt.int64OfInt a
+public unsafe def int64OfBigInt (a : @& Int) : Int64 := rt.int64OfInt a
 
 @[export lean_bignum_isize_of_big_int]
-public unsafe def isizeOfBigInt (a : Int) : ISize := rt.isizeOfInt a
+public unsafe def isizeOfBigInt (a : @& Int) : ISize := rt.isizeOfInt a
 
 end Lean.Runtime

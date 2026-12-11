@@ -355,10 +355,6 @@ static const lean_closure_object l_Lean_Meta_Grind_Action_mbtc___closed__0_value
 static const lean_object* l_Lean_Meta_Grind_Action_mbtc___closed__0 = (const lean_object*)&l_Lean_Meta_Grind_Action_mbtc___closed__0_value;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_mbtc(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Action_mbtc___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_List_mapTR_loop___at___00Lean_Meta_Grind_ActionResult_toMessageData_spec__1(lean_object* v_a_1_, lean_object* v_a_2_){
 _start:
 {
@@ -7696,74 +7692,6 @@ lean_dec(v_a_2863_);
 lean_dec_ref(v_a_2862_);
 lean_dec(v_a_2861_);
 return v_res_2871_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter___redArg(lean_object* v_n_2872_, lean_object* v_h__1_2873_, lean_object* v_h__2_2874_){
-_start:
-{
-lean_object* v_zero_2875_; uint8_t v_isZero_2876_; 
-v_zero_2875_ = lean_unsigned_to_nat(0u);
-v_isZero_2876_ = lean_nat_dec_eq(v_n_2872_, v_zero_2875_);
-if (v_isZero_2876_ == 1)
-{
-lean_object* v___x_2877_; lean_object* v___x_2878_; 
-lean_dec(v_h__2_2874_);
-v___x_2877_ = lean_box(0);
-v___x_2878_ = lean_apply_1(v_h__1_2873_, v___x_2877_);
-return v___x_2878_;
-}
-else
-{
-lean_object* v_one_2879_; lean_object* v_n_2880_; lean_object* v___x_2881_; 
-lean_dec(v_h__1_2873_);
-v_one_2879_ = lean_unsigned_to_nat(1u);
-v_n_2880_ = lean_nat_sub(v_n_2872_, v_one_2879_);
-v___x_2881_ = lean_apply_1(v_h__2_2874_, v_n_2880_);
-return v___x_2881_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter___redArg___boxed(lean_object* v_n_2882_, lean_object* v_h__1_2883_, lean_object* v_h__2_2884_){
-_start:
-{
-lean_object* v_res_2885_; 
-v_res_2885_ = l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter___redArg(v_n_2882_, v_h__1_2883_, v_h__2_2884_);
-lean_dec(v_n_2882_);
-return v_res_2885_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter(lean_object* v_motive_2886_, lean_object* v_n_2887_, lean_object* v_h__1_2888_, lean_object* v_h__2_2889_){
-_start:
-{
-lean_object* v_zero_2890_; uint8_t v_isZero_2891_; 
-v_zero_2890_ = lean_unsigned_to_nat(0u);
-v_isZero_2891_ = lean_nat_dec_eq(v_n_2887_, v_zero_2890_);
-if (v_isZero_2891_ == 1)
-{
-lean_object* v___x_2892_; lean_object* v___x_2893_; 
-lean_dec(v_h__2_2889_);
-v___x_2892_ = lean_box(0);
-v___x_2893_ = lean_apply_1(v_h__1_2888_, v___x_2892_);
-return v___x_2893_;
-}
-else
-{
-lean_object* v_one_2894_; lean_object* v_n_2895_; lean_object* v___x_2896_; 
-lean_dec(v_h__1_2888_);
-v_one_2894_ = lean_unsigned_to_nat(1u);
-v_n_2895_ = lean_nat_sub(v_n_2887_, v_one_2894_);
-v___x_2896_ = lean_apply_1(v_h__2_2889_, v_n_2895_);
-return v___x_2896_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter___boxed(lean_object* v_motive_2897_, lean_object* v_n_2898_, lean_object* v_h__1_2899_, lean_object* v_h__2_2900_){
-_start:
-{
-lean_object* v_res_2901_; 
-v_res_2901_ = l___private_Lean_Meta_Tactic_Grind_Action_0__Lean_Meta_Grind_Action_loop_match__1_splitter(v_motive_2897_, v_n_2898_, v_h__1_2899_, v_h__2_2900_);
-lean_dec(v_n_2898_);
-return v_res_2901_;
 }
 }
 lean_object* runtime_initialize_Lean_Meta_Tactic_Grind_Types(uint8_t builtin);

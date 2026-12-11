@@ -800,6 +800,10 @@ Acquires an exclusive or shared lock on the handle. Blocks to wait for the lock 
 
 Acquiring an exclusive lock while already possessing a shared lock will **not** reliably succeed: it
 works on Unix-like systems but not on Windows.
+
+The lock is released when the handle is closed. Compiled code may release the handle after its last
+use, so the lock can be released before the end of the enclosing scope. To keep the handle alive
+while the lock is needed, call `Handle.unlock` in a later `finally` block.
 -/
 @[extern "lean_io_prim_handle_lock"] opaque lock (h : @& Handle) (exclusive := true) : IO Unit
 /--
@@ -808,6 +812,10 @@ not block if the lock cannot be acquired, but instead returns `false`.
 
 Acquiring an exclusive lock while already possessing a shared lock will **not** reliably succeed: it
 works on Unix-like systems but not on Windows.
+
+The lock is released when the handle is closed. Compiled code may release the handle after its last
+use, so the lock can be released before the end of the enclosing scope. To keep the handle alive
+while the lock is needed, call `Handle.unlock` in a later `finally` block.
 -/
 @[extern "lean_io_prim_handle_try_lock"] opaque tryLock (h : @& Handle) (exclusive := true) : IO Bool
 /--

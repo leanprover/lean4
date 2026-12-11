@@ -937,6 +937,7 @@ v___jp_160_:
 lean_object* v___x_162_; lean_object* v___x_163_; lean_object* v___x_165_; 
 v___x_162_ = ((lean_object*)(l_Lean_Meta_Simp_Arith_Nat_instReprExpr__lean_repr___closed__2));
 v___x_163_ = l_Nat_reprFast(v_v_156_);
+lean_dec(v_v_156_);
 if (v_isShared_159_ == 0)
 {
 lean_ctor_set_tag(v___x_158_, 3);
@@ -1015,6 +1016,7 @@ v___jp_181_:
 lean_object* v___x_183_; lean_object* v___x_184_; lean_object* v___x_186_; 
 v___x_183_ = ((lean_object*)(l_Lean_Meta_Simp_Arith_Nat_instReprExpr__lean_repr___closed__7));
 v___x_184_ = l_Nat_reprFast(v_i_177_);
+lean_dec(v_i_177_);
 if (v_isShared_180_ == 0)
 {
 lean_ctor_set_tag(v___x_179_, 3);
@@ -1183,6 +1185,7 @@ lean_object* v___x_231_; lean_object* v___x_232_; lean_object* v___x_233_; lean_
 v___x_231_ = lean_box(1);
 v___x_232_ = ((lean_object*)(l_Lean_Meta_Simp_Arith_Nat_instReprExpr__lean_repr___closed__13));
 v___x_233_ = l_Nat_reprFast(v_k_223_);
+lean_dec(v_k_223_);
 v___x_234_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_234_, 0, v___x_233_);
 if (v_isShared_227_ == 0)
@@ -1296,6 +1299,7 @@ v___x_262_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_262_, 0, v___x_261_);
 lean_ctor_set(v___x_262_, 1, v___x_257_);
 v___x_263_ = l_Nat_reprFast(v_k_250_);
+lean_dec(v_k_250_);
 v___x_264_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_264_, 0, v___x_263_);
 v___x_265_ = lean_alloc_ctor(5, 2, 0);
@@ -1624,6 +1628,7 @@ v_resetjp_403_:
 {
 lean_object* v___x_406_; lean_object* v___x_407_; lean_object* v___x_408_; lean_object* v___x_410_; 
 v___x_406_ = l_Nat_reprFast(v_fst_401_);
+lean_dec(v_fst_401_);
 v___x_407_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_407_, 0, v___x_406_);
 v___x_408_ = lean_box(0);
@@ -1648,6 +1653,7 @@ v_reusejp_409_:
 {
 lean_object* v___x_411_; lean_object* v___x_412_; lean_object* v___x_413_; lean_object* v___x_414_; lean_object* v___x_415_; lean_object* v___x_416_; lean_object* v___x_417_; lean_object* v___x_418_; lean_object* v___x_419_; lean_object* v___x_420_; lean_object* v___x_421_; lean_object* v___x_422_; uint8_t v___x_423_; lean_object* v___x_424_; 
 v___x_411_ = l_Nat_reprFast(v_snd_402_);
+lean_dec(v_snd_402_);
 v___x_412_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_412_, 0, v___x_411_);
 v___x_413_ = lean_alloc_ctor(1, 2, 0);

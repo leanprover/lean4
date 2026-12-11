@@ -111,6 +111,7 @@ def inferLitValueType (value : LitValue) : Expr :=
   match value with
   | .nat .. => mkConst ``Nat
   | .str .. => mkConst ``String
+  | .byteArray .. => mkConst ``ByteArray
   | .uint8 .. => mkConst ``UInt8
   | .uint16 .. => mkConst ``UInt16
   | .uint32 .. => mkConst ``UInt32

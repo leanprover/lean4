@@ -2284,6 +2284,7 @@ v___x_830_ = lean_alloc_ctor(2, 2, 0);
 lean_ctor_set(v___x_830_, 0, v___x_818_);
 lean_ctor_set(v___x_830_, 1, v___x_829_);
 v___x_831_ = l_Nat_reprFast(v_n_817_);
+lean_dec(v_n_817_);
 v___x_832_ = lean_box(2);
 v___x_833_ = l_Lean_Syntax_mkNumLit(v___x_831_, v___x_832_);
 v___x_834_ = l_Lean_Syntax_node1(v___x_818_, v___x_820_, v___x_833_);

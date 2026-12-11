@@ -73,36 +73,32 @@ def getOrCreateBackwardRule (declName : Name) : GrindTacticM Sym.BackwardRule :=
   modify fun s => { s with cache.backwardRuleName := s.cache.backwardRuleName.insert declName rule }
   return rule
 
-/-- Get or create a `BackwardRule` for a term, using the syntax position cache. -/
-def getOrCreateBackwardRuleFromTerm (term : Syntax) : GrindTacticM Sym.BackwardRule := do
-  let startPos := term.getPos?.map (·.byteIdx) |>.getD 0
-  let endPos := term.getTailPos?.map (·.byteIdx) |>.getD 0
-  let pos := (startPos, endPos)
-  if let some rule := (← get).cache.backwardRuleSyntax.find? pos then
-    return rule
-  let e ← withMainContext do
+/-- Elaborate a term and build its backward rule in the current goal's context. -/
+def mkBackwardRuleFromTerm (term : Syntax) : GrindTacticM Sym.BackwardRule := withMainContext do
+  -- As in ordinary `apply`, leave implicit arguments for the backward rule.
+  let e? ← if term.isIdent then Term.resolveId? term (withInfo := true) else pure none
+  let e ← if let some e := e? then pure e else do
     let e ← Term.elabTerm term none
     Term.synthesizeSyntheticMVars (postpone := .no)
     instantiateMVars e
-  let rule ← Sym.mkBackwardRuleFromExpr e
-  modify fun s => { s with cache.backwardRuleSyntax := s.cache.backwardRuleSyntax.insert pos rule }
-  return rule
+  Sym.mkBackwardRuleFromExpr e
 
 @[builtin_grind_tactic Parser.Tactic.Grind.symApply] def evalSymApply : GrindTactic := fun stx => do
   ensureSym
   let `(grind| apply $term:term) := stx | throwUnsupportedSyntax
   let goal ← getMainGoal
   goal.withContext do
-  -- Try to interpret as a declaration name for efficient caching
+  -- The declaration-name cache must respect local shadowing.
   let rule ← match term with
   | `($id:ident) =>
     try
-      let declName ← realizeGlobalConstNoOverload id
+      let some (.const declName _) ← Term.resolveId? id (withInfo := true)
+        | failure
       getOrCreateBackwardRule declName
     catch _ =>
-      getOrCreateBackwardRuleFromTerm term
+      mkBackwardRuleFromTerm term
   | _ =>
-    getOrCreateBackwardRuleFromTerm term
+    mkBackwardRuleFromTerm term
   match (← liftSymM <| Grind.Goal.apply goal rule) with
   | .goals subgoals => replaceMainGoal subgoals
   | .failed => throwError "`apply` failed, rule is not applicable"
@@ -162,6 +158,9 @@ def resolveExtraTheorems (ids? :  Option (Array (TSyntax `ident))) : GrindTactic
       thms := thms.push (← mkTheoremFromExpr decl.toExpr)
     else
       let declName ← realizeGlobalConstNoOverload id
+      -- Definitions are unfolded, acting on occurrences that are already in the goal.
+      unless (← isDefn? declName).isSome do
+        Linter.checkDeprecatedAt id declName
       extras := extras.push <| .const declName
       thms := thms ++ (← mkTheoremsFromDecl declName)
   return (extras, thms)

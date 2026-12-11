@@ -1939,11 +1939,11 @@ if (v___x_573_ == 0)
 lean_dec(v___x_570_);
 lean_del_object(v___x_556_);
 lean_dec(v_a_542_);
-v___y_510_ = v___y_563_;
+v___y_510_ = v___x_565_;
 v___y_511_ = v_text_562_;
-v___y_512_ = v___x_565_;
+v___y_512_ = v___x_571_;
 v___y_513_ = v___y_564_;
-v___y_514_ = v___x_571_;
+v___y_514_ = v___y_563_;
 goto v___jp_509_;
 }
 else
@@ -1955,11 +1955,11 @@ if (v___x_574_ == 0)
 {
 lean_dec(v___x_570_);
 lean_del_object(v___x_556_);
-v___y_510_ = v___y_563_;
+v___y_510_ = v___x_565_;
 v___y_511_ = v_text_562_;
-v___y_512_ = v___x_565_;
+v___y_512_ = v___x_571_;
 v___y_513_ = v___y_564_;
-v___y_514_ = v___x_571_;
+v___y_514_ = v___y_563_;
 goto v___jp_509_;
 }
 else
@@ -1973,11 +1973,11 @@ if (v___x_577_ == 0)
 {
 lean_dec(v___x_570_);
 lean_del_object(v___x_556_);
-v___y_510_ = v___y_563_;
+v___y_510_ = v___x_565_;
 v___y_511_ = v_text_562_;
-v___y_512_ = v___x_565_;
+v___y_512_ = v___x_571_;
 v___y_513_ = v___y_564_;
-v___y_514_ = v___x_571_;
+v___y_514_ = v___y_563_;
 goto v___jp_509_;
 }
 else
@@ -1989,11 +1989,11 @@ lean_dec(v___x_570_);
 if (v___x_579_ == 0)
 {
 lean_del_object(v___x_556_);
-v___y_510_ = v___y_563_;
+v___y_510_ = v___x_565_;
 v___y_511_ = v_text_562_;
-v___y_512_ = v___x_565_;
+v___y_512_ = v___x_571_;
 v___y_513_ = v___y_564_;
-v___y_514_ = v___x_571_;
+v___y_514_ = v___y_563_;
 goto v___jp_509_;
 }
 else
@@ -2113,10 +2113,10 @@ v___x_515_ = lean_string_utf8_byte_size(v___y_511_);
 lean_inc_ref(v___y_511_);
 v___x_516_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_516_, 0, v___y_511_);
-lean_ctor_set(v___x_516_, 1, v___y_512_);
+lean_ctor_set(v___x_516_, 1, v___y_510_);
 lean_ctor_set(v___x_516_, 2, v___x_515_);
-v___x_517_ = l___private_Lean_Elab_DeprecatedSyntax_FormatReplacement_0__Lean_Elab_DeprecatedSyntax_needsSpaceBetween(v___x_516_, v___y_514_, v___y_510_, v___y_513_);
-lean_dec_ref(v___y_514_);
+v___x_517_ = l___private_Lean_Elab_DeprecatedSyntax_FormatReplacement_0__Lean_Elab_DeprecatedSyntax_needsSpaceBetween(v___x_516_, v___y_512_, v___y_514_, v___y_513_);
+lean_dec_ref(v___y_512_);
 lean_dec_ref_known(v___x_516_, 3);
 if (lean_obj_tag(v___x_517_) == 0)
 {

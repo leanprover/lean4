@@ -73,10 +73,11 @@ type cnstr_get_type(object_ref const & o, unsigned i) { return to_type(cnstr_get
 bool arg_is_irrelevant(arg const & a) { return is_scalar(a.raw()); }
 var_id const & arg_var_id(arg const & a) { lean_assert(!arg_is_irrelevant(a)); return cnstr_get_ref_t<var_id>(a, 0); }
 
-enum class lit_val_kind { Num, Str };
+enum class lit_val_kind { Num, Str, ByteArray };
 lit_val_kind lit_val_tag(lit_val const & l) { return static_cast<lit_val_kind>(cnstr_tag(l.raw())); }
 nat const & lit_val_num(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Num); return cnstr_get_ref_t<nat>(l, 0); }
 string_ref const & lit_val_str(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Str); return cnstr_get_ref_t<string_ref>(l, 0); }
+byte_array_ref const & lit_val_byte_array(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::ByteArray); return cnstr_get_ref_t<byte_array_ref>(l, 0); }
 
 nat const & ctor_info_tag(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 1); }
 nat const & ctor_info_size(ctor_info const & c) { return cnstr_get_ref_t<nat>(c, 2); }
@@ -192,6 +193,9 @@ extern "C" object * lean_ir_find_env_decl(object * env, object * n);
 option_ref<decl> find_ir_decl(elab_environment const & env, name const & n) {
     return option_ref<decl>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
 }
+
+/* isMetaRestricted : BaseIO Bool */
+extern "C" uint8 lean_is_meta_restricted();
 
 extern "C" object * lean_ir_find_env_decl_boxed(object * env, object * n);
 option_ref<decl> find_ir_decl_boxed(elab_environment const & env, name const & n) {
@@ -439,7 +443,25 @@ struct native_symbol_cache_entry {
 // Caches native symbol lookup successes _and_ failures; we assume no native code is loaded or
 // unloaded after the interpreter is first invoked, so this can be a global cache.
 name_hash_map<native_symbol_cache_entry> * g_native_symbol_cache;
+// Imported modules without native code, recorded by `runInitAttrs` and reset when a dynamic library
+// is loaded; guarded by the same mutex.
+name_hash_map<bool> * g_non_native_modules;
 std::shared_mutex * g_native_symbol_cache_mutex;
+
+/* getImportedDeclModule (env : Environment) (declName : Name) : Name */
+extern "C" obj_res lean_get_imported_decl_module(obj_arg env, obj_arg fn);
+
+/* markNonNativeModule (mod : @& Name) : BaseIO Unit */
+extern "C" LEAN_EXPORT obj_res lean_mark_non_native_module(b_obj_arg mod) {
+    std::unique_lock<std::shared_mutex> lock(*g_native_symbol_cache_mutex);
+    g_non_native_modules->insert({TO_REF(name, mod), true});
+    return box(0);
+}
+
+void reset_non_native_modules() {
+    std::unique_lock<std::shared_mutex> lock(*g_native_symbol_cache_mutex);
+    g_non_native_modules->clear();
+}
 
 class interpreter {
     // stack of IR variable slots
@@ -694,6 +716,8 @@ private:
                     }
                     case lit_val_kind::Str:
                         return lit_val_str(expr_lit_val(e)).to_obj_arg();
+                    case lit_val_kind::ByteArray:
+                        return lit_val_byte_array(expr_lit_val(e)).to_obj_arg();
                 }
                 break;
             case expr_kind::IsShared:
@@ -944,7 +968,9 @@ private:
         symbol_cache_entry e_new { get_decl(fn), {nullptr, false} };
         if (decl_tag(e_new.m_decl) == decl_kind::Extern)
             e_new.m_native.m_prim = find_prim(fn);
-        if (m_prefer_native || decl_tag(e_new.m_decl) == decl_kind::Extern || has_init_attribute(m_env, fn)) {
+        bool is_extern = decl_tag(e_new.m_decl) == decl_kind::Extern;
+        if ((m_prefer_native || is_extern || has_init_attribute(m_env, fn)) &&
+            (is_extern || !is_from_non_native_module(fn))) {
             string_ref mangled = get_symbol_stem(m_env, fn);
             string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
             // check for boxed version first
@@ -966,10 +992,20 @@ private:
         return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
     }
 
+    /** \brief Whether `fn` was imported from a module without native code. Requires `g_native_symbol_cache_mutex`. */
+    bool is_from_non_native_module(name const & fn) {
+        if (g_non_native_modules->empty())
+            return false;
+        name mod(lean_get_imported_decl_module(m_env.to_obj_arg(), fn.to_obj_arg()));
+        return !mod.is_anonymous() && g_non_native_modules->find(mod) != g_non_native_modules->end();
+    }
+
     /** \brief Retrieve Lean declaration from elab_environment. */
     decl get_decl(name const & fn) {
         option_ref<decl> d = find_ir_decl(m_env, fn);
         if (!d) {
+            if (lean_is_meta_restricted())
+                throw exception(sstream() << "(interpreter) unknown declaration '" << fn << "'; note that code generation is disabled by `meta.restrict`");
             throw exception(sstream() << "(interpreter) unknown declaration '" << fn << "'");
         }
         return d.get().value();
@@ -1368,12 +1404,14 @@ void initialize_ir_interpreter() {
         register_trace_class(*ir::g_interpreter_step);
     });
     ir::g_native_symbol_cache = new name_hash_map<ir::native_symbol_cache_entry>();
+    ir::g_non_native_modules = new name_hash_map<bool>();
     ir::g_native_symbol_cache_mutex = new std::shared_mutex();
 }
 
 void finalize_ir_interpreter() {
     delete ir::g_native_symbol_cache_mutex;
     delete ir::g_native_symbol_cache;
+    delete ir::g_non_native_modules;
     DEBUG_CODE({
         delete ir::g_interpreter_call;
         delete ir::g_interpreter_step;

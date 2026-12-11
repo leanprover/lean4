@@ -3506,6 +3506,7 @@ v___x_1244_ = lean_alloc_ctor(2, 2, 0);
 lean_ctor_set(v___x_1244_, 0, v___x_1237_);
 lean_ctor_set(v___x_1244_, 1, v___x_1243_);
 v___x_1245_ = l_Nat_reprFast(v_maxRounds_1197_);
+lean_dec(v_maxRounds_1197_);
 v___x_1246_ = lean_box(2);
 v___x_1247_ = l_Lean_Syntax_mkNumLit(v___x_1245_, v___x_1246_);
 v___x_1248_ = ((lean_object*)(l_Lean_Meta_Grind_mkGrindOnlyTactics___closed__9));

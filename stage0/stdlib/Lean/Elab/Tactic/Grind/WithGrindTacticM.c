@@ -33,7 +33,7 @@ LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0(
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1(lean_object*, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_ctor_object l_Lean_Elab_Command_withGrindTacticM___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*18 + 40, .m_other = 18, .m_tag = 0}, .m_objs = {((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)(((size_t)(9) << 1) | 1)),((lean_object*)(((size_t)(5) << 1) | 1)),((lean_object*)(((size_t)(8) << 1) | 1)),((lean_object*)(((size_t)(8) << 1) | 1)),((lean_object*)(((size_t)(1000) << 1) | 1)),((lean_object*)(((size_t)(1000) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(100000) << 1) | 1)),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)(((size_t)(10000) << 1) | 1)),((lean_object*)(((size_t)(8) << 1) | 1)),((lean_object*)(((size_t)(16) << 1) | 1)),((lean_object*)(((size_t)(1000) << 1) | 1)),((lean_object*)(((size_t)(1048576) << 1) | 1)),((lean_object*)(((size_t)(10) << 1) | 1)),((lean_object*)(((size_t)(50) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),LEAN_SCALAR_PTR_LITERAL(0, 0, 0, 0, 0, 1, 1, 1),LEAN_SCALAR_PTR_LITERAL(0, 0, 1, 0, 1, 1, 1, 0),LEAN_SCALAR_PTR_LITERAL(1, 0, 1, 1, 1, 0, 1, 1),LEAN_SCALAR_PTR_LITERAL(1, 1, 1, 1, 1, 1, 1, 0),LEAN_SCALAR_PTR_LITERAL(1, 1, 0, 0, 0, 0, 0, 0)}};
+static const lean_ctor_object l_Lean_Elab_Command_withGrindTacticM___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*18 + 40, .m_other = 18, .m_tag = 0}, .m_objs = {((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)(((size_t)(9) << 1) | 1)),((lean_object*)(((size_t)(5) << 1) | 1)),((lean_object*)(((size_t)(8) << 1) | 1)),((lean_object*)(((size_t)(8) << 1) | 1)),((lean_object*)(((size_t)(1000) << 1) | 1)),((lean_object*)(((size_t)(1000) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(100000) << 1) | 1)),((lean_object*)(((size_t)(1024) << 1) | 1)),((lean_object*)(((size_t)(10000) << 1) | 1)),((lean_object*)(((size_t)(8) << 1) | 1)),((lean_object*)(((size_t)(16) << 1) | 1)),((lean_object*)(((size_t)(1000) << 1) | 1)),((lean_object*)(((size_t)(1048576) << 1) | 1)),((lean_object*)(((size_t)(10) << 1) | 1)),((lean_object*)(((size_t)(50) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),LEAN_SCALAR_PTR_LITERAL(0, 0, 0, 0, 0, 1, 1, 1),LEAN_SCALAR_PTR_LITERAL(0, 0, 0, 1, 0, 1, 1, 1),LEAN_SCALAR_PTR_LITERAL(0, 1, 0, 1, 1, 1, 0, 1),LEAN_SCALAR_PTR_LITERAL(1, 1, 1, 1, 1, 1, 1, 1),LEAN_SCALAR_PTR_LITERAL(0, 1, 1, 0, 0, 0, 0, 0)}};
 static const lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___closed__0 = (const lean_object*)&l_Lean_Elab_Command_withGrindTacticM___redArg___closed__0_value;
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
@@ -85,11 +85,10 @@ v___x_31_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_31_, 0, v___x_11_);
 lean_ctor_set(v___x_31_, 1, v___x_30_);
 lean_inc_ref(v___x_31_);
-v___x_32_ = lean_alloc_ctor(0, 4, 0);
+v___x_32_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_32_, 0, v___x_28_);
-lean_ctor_set(v___x_32_, 1, v___x_28_);
+lean_ctor_set(v___x_32_, 1, v___x_31_);
 lean_ctor_set(v___x_32_, 2, v___x_31_);
-lean_ctor_set(v___x_32_, 3, v___x_31_);
 v___x_33_ = lean_alloc_ctor(0, 4, 0);
 lean_ctor_set(v___x_33_, 0, v___x_23_);
 lean_ctor_set(v___x_33_, 1, v___x_22_);
@@ -106,10 +105,10 @@ return v___x_35_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0___boxed(lean_object* v___x_36_, lean_object* v_a_37_, lean_object* v___x_38_, lean_object* v___x_39_, lean_object* v___x_40_, lean_object* v___y_41_, lean_object* v___y_42_, lean_object* v___y_43_, lean_object* v___y_44_, lean_object* v___y_45_, lean_object* v___y_46_, lean_object* v___y_47_, lean_object* v___y_48_, lean_object* v___y_49_, lean_object* v___y_50_){
 _start:
 {
-uint8_t v___x_8492__boxed_51_; uint8_t v___x_8494__boxed_52_; lean_object* v_res_53_; 
-v___x_8492__boxed_51_ = lean_unbox(v___x_36_);
-v___x_8494__boxed_52_ = lean_unbox(v___x_38_);
-v_res_53_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0(v___x_8492__boxed_51_, v_a_37_, v___x_8494__boxed_52_, v___x_39_, v___x_40_, v___y_41_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, v___y_46_, v___y_47_, v___y_48_, v___y_49_);
+uint8_t v___x_7985__boxed_51_; uint8_t v___x_7987__boxed_52_; lean_object* v_res_53_; 
+v___x_7985__boxed_51_ = lean_unbox(v___x_36_);
+v___x_7987__boxed_52_ = lean_unbox(v___x_38_);
+v_res_53_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__0(v___x_7985__boxed_51_, v_a_37_, v___x_7987__boxed_52_, v___x_39_, v___x_40_, v___y_41_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, v___y_46_, v___y_47_, v___y_48_, v___y_49_);
 lean_dec(v___y_49_);
 lean_dec_ref(v___y_48_);
 lean_dec(v___y_47_);
@@ -334,10 +333,10 @@ return v___x_108_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1___boxed(lean_object* v___x_111_, lean_object* v___x_112_, lean_object* v___x_113_, lean_object* v___x_114_, lean_object* v___x_115_, lean_object* v_k_116_, lean_object* v___y_117_, lean_object* v___y_118_, lean_object* v___y_119_, lean_object* v___y_120_, lean_object* v___y_121_, lean_object* v___y_122_, lean_object* v___y_123_){
 _start:
 {
-uint8_t v___x_8572__boxed_124_; uint8_t v___x_8573__boxed_125_; lean_object* v_res_126_; 
-v___x_8572__boxed_124_ = lean_unbox(v___x_112_);
-v___x_8573__boxed_125_ = lean_unbox(v___x_113_);
-v_res_126_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1(v___x_111_, v___x_8572__boxed_124_, v___x_8573__boxed_125_, v___x_114_, v___x_115_, v_k_116_, v___y_117_, v___y_118_, v___y_119_, v___y_120_, v___y_121_, v___y_122_);
+uint8_t v___x_8065__boxed_124_; uint8_t v___x_8066__boxed_125_; lean_object* v_res_126_; 
+v___x_8065__boxed_124_ = lean_unbox(v___x_112_);
+v___x_8066__boxed_125_ = lean_unbox(v___x_113_);
+v_res_126_ = l_Lean_Elab_Command_withGrindTacticM___redArg___lam__1(v___x_111_, v___x_8065__boxed_124_, v___x_8066__boxed_125_, v___x_114_, v___x_115_, v_k_116_, v___y_117_, v___y_118_, v___y_119_, v___y_120_, v___y_121_, v___y_122_);
 lean_dec(v___y_122_);
 lean_dec_ref(v___y_121_);
 lean_dec(v___y_120_);

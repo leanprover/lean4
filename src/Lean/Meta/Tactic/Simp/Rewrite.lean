@@ -12,6 +12,7 @@ public import Lean.Meta.Tactic.Simp.Arith
 public import Lean.Meta.Tactic.Simp.Attr
 public import Lean.Meta.BinderNameHint
 import Lean.Meta.WHNF
+import Lean.Meta.Match.Value
 public import Lean.Meta.HasAssignableMVar
 public section
 namespace Lean.Meta.Simp
@@ -202,6 +203,35 @@ def tryTheorem? (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
         return none
 
 /--
+Like `tryTheorem?`, but for an equation theorem `thm` of the matcher described by `info`, rewriting
+the matcher application `e`.
+
+The parameters, motive and alternatives of the theorem's left-hand side are instantiated with
+those of `e` instead of being unified with them; only the discriminants are unified with the
+theorem's patterns. Unifying the alternatives type-checks them again, which is unnecessary and
+fails when an alternative has its expected type only after unfolding a definition that the type
+check does not unfold, e.g. `id : Nat → Nat` in a `match` of type `Formula := Nat → Nat` (#17091).
+-/
+def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
+  let eNumArgs := e.getAppNumArgs
+  if eNumArgs < info.arity then
+    return none
+  withNewMCtxDepth do
+    let val  ← thm.getValue
+    let type ← inferType val
+    let (xs, bis, type) ← forallMetaTelescopeReducing type
+    let some (_, lhs, _) := type.eq? | return none
+    let lhsArgs := lhs.getAppArgs
+    unless lhsArgs.size == info.arity do
+      return none
+    let eArgs := e.getAppArgs
+    for i in (0...info.getFirstDiscrPos).toArray ++ info.getAltRange.toArray do
+      if let .mvar mvarId := lhsArgs[i]! then
+        unless (← mvarId.isAssigned) do
+          mvarId.assign eArgs[i]!
+    tryTheoremCore lhs xs bis val type e thm (eNumArgs - info.arity)
+
+/--
 Remark: the parameter tag is used for creating trace messages. It is irrelevant otherwise.
 -/
 def rewrite? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String) (rflOnly : Bool) : SimpM (Option Result) := do
@@ -365,10 +395,58 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
     r ← mkCongrFun r arg
   return some r
 
+/--
+Returns a normal form of `e` if it is a `match` value (e.g., a `String` or `Nat` literal).
+Two `match` values of the same type are different iff their normal forms are structurally different.
+-/
+private def matchValueKey? (e : Expr) : MetaM (Option Expr) := do
+  if (← isMatchValue e) then
+    return some (← normMatchValue (← normLitValue e))
+  else
+    return none
+
+/--
+Returns `true` if the match equation `matchEq` cannot rewrite a matcher application whose
+discriminants are described by `discrValues`: one of the discriminants is a value, and the
+corresponding pattern of `matchEq` is a different value.
+`discrValues[j]` is `some v` if the `j`-th discriminant is a value, where `v` is its normal form
+(see `matchValueKey?`), and `none` otherwise.
+
+Example: given `match "b" with | "a" => 1 | "b" => 2 | _ => 3`, the equation for the alternative
+`"a"` is skipped. The equation for `_` is not, because its pattern is a variable.
+-/
+private def skipMatchEqn (info : MatcherInfo) (discrValues : Array (Option Expr)) (matchEq : Name) : MetaM Bool := do
+  let some (_, lhs, _) := (← getConstVal matchEq).type.getForallBody.eq? | return false
+  let args := lhs.getAppArgs
+  for i in info.getDiscrRange, discrValue? in discrValues do
+    let some discrValue := discrValue? | continue
+    let some pat := args[i]? | continue
+    -- A pattern with loose bound variables is not a value.
+    if pat.hasLooseBVars then continue
+    let some patValue ← matchValueKey? pat | continue
+    if patValue != discrValue then return true
+  return false
+
+/--
+Rewrites the matcher application `e` using the first match equation of `matcherName` that applies.
+
+A `match` with many value alternatives has one equation per alternative, and each failed attempt
+instantiates the telescope of an equation, whose size is proportional to the number of
+alternatives. So, equations whose patterns are values different from the discriminants of `e`
+are skipped without trying them (see `skipMatchEqn`).
+-/
 def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
+  let some info ← getMatcherInfo? matcherName | return .continue
+  let args := e.getAppArgs
+  let discrValues ← info.getDiscrRange.toArray.mapM fun i => do
+    let some discr := args[i]? | return none
+    matchValueKey? discr
+  let hasValue := discrValues.any (·.isSome)
   for matchEq in (← Match.getEquationsFor matcherName).eqnNames do
+    if hasValue then
+      if (← skipMatchEqn info discrValues matchEq) then continue
     -- Try lemma
-    match (← withReducible <| Simp.tryTheorem? e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
+    match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()
     | some r => return .visit r
   return .continue

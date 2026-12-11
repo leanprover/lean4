@@ -215,7 +215,7 @@ def ofLCNFLit : LCNF.LitValue → Value
 -- TODO: Make this work for other numeric literal types.
 | .uint8 _ | .uint16 _ | .uint32 _ | .uint64 _ | .usize _ => .top
 -- TODO: We could make this much more precise but the payoff is questionable
-| .str .. => .top
+| .str .. | .byteArray .. => .top
 
 partial def proj (env : Environment) : Value → Nat → Value
 | .ctor _ vs , i => vs.getD i bot

@@ -28,6 +28,8 @@ static name * g_kernel_fresh = nullptr;
 static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
+static name * g_string       = nullptr;
+static name * g_byte_array   = nullptr;
 /* Upper bound (in bytes) on the numerals the kernel computes while reducing `Nat`
    literals (see `reduce_nat`). Protects the kernel from spending unbounded memory
    and time evaluating giant numerals. Configurable via the `LEAN_NAT_MAX_SIZE`
@@ -50,6 +52,8 @@ static expr * g_nat_lor      = nullptr;
 static expr * g_nat_xor      = nullptr;
 static expr * g_nat_shiftLeft  = nullptr;
 static expr * g_nat_shiftRight = nullptr;
+static expr * g_byte_array_size = nullptr;
+static expr * g_byte_array_get_as_nat = nullptr;
 
 type_checker::state::state(environment const & env):
     m_env(env), m_ngen(*g_kernel_fresh) {}
@@ -253,8 +257,11 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     if (!I_info.is_inductive())
         throw invalid_proj_exception(env(), m_lctx, e);
     inductive_val I_val = I_info.to_inductive_val();
-    if (length(I_val.get_cnstrs()) != 1 || args.size() != I_val.get_nparams() + I_val.get_nindices())
+    if (!I_val.has_projections())
         throw invalid_proj_exception(env(), m_lctx, e);
+    if (args.size() != I_val.get_nparams())
+        throw invalid_proj_exception(env(), m_lctx, e);
+    lean_assert(length(I_val.get_cnstrs()) == 1 && I_val.get_nindices() == 0);
 
     constant_info c_info = env().get(head(I_val.get_cnstrs()));
     expr r = instantiate_type_lparams(c_info, const_levels(I));
@@ -264,13 +271,10 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
         if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
         r = instantiate(binding_body(r), args[i]);
     }
-    bool is_prop_type = is_prop(type);
     for (size_t i = 0; i < idx; i++) {
         r = whnf(r);
         if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
         if (has_loose_bvars(binding_body(r))) {
-            if (is_prop_type && !is_prop(binding_domain(r)))
-                throw invalid_proj_exception(env(), m_lctx, e);
             r = instantiate(binding_body(r), mk_proj(I_name, i, proj_expr(e)));
         } else {
             r = binding_body(r);
@@ -279,8 +283,6 @@ expr type_checker::infer_proj(expr const & e, bool infer_only) {
     r = whnf(r);
     if (!is_pi(r)) throw invalid_proj_exception(env(), m_lctx, e);
     r = binding_domain(r);
-    if (is_prop_type && !is_prop(r))
-        throw invalid_proj_exception(env(), m_lctx, e);
     return r;
 }
 
@@ -316,8 +318,7 @@ expr type_checker::infer_lit(expr const & e) {
 /** \brief Return type of expression \c e, if \c infer_only is false, then it also check whether \c e is type correct or not.
     \pre closed(e) */
 expr type_checker::infer_type_core(expr const & e, bool infer_only) {
-    if (has_loose_bvars(e))
-        throw kernel_exception(env(), "type checker does not support loose bound variables, replace them with free variables before invoking it");
+    check_no_loose_bvars(env(),e);
 
     scope_rec_depth guard;
     check_system("type checker", /* do_check_interrupted */ true);
@@ -377,6 +378,14 @@ bool type_checker::is_prop(expr const & e) {
     return normalizes_to_zero(sort_level(s));
 }
 
+optional<expr> type_checker::inductive_reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj) {
+    return inductive_reduce_rec(env(), e,
+                                [&](expr const & e) { return cheap_rec ? whnf_core(e, cheap_rec, cheap_proj) : whnf(e); },
+                                [&](expr const & e) { return infer(e); },
+                                [&](expr const & e1, expr const & e2) { return is_def_eq(e1, e2); },
+                                [&](expr const & e) { return is_prop(e); });
+}
+
 /** \brief Apply normalizer extensions to \c e.
     If `cheap == true`, then we don't perform delta-reduction when reducing major premise. */
 optional<expr> type_checker::reduce_recursor(expr const & e, bool cheap_rec, bool cheap_proj) {
@@ -385,11 +394,7 @@ optional<expr> type_checker::reduce_recursor(expr const & e, bool cheap_rec, boo
             return r;
         }
     }
-    if (optional<expr> r = inductive_reduce_rec(env(), e,
-                                                [&](expr const & e) { return cheap_rec ? whnf_core(e, cheap_rec, cheap_proj) : whnf(e); },
-                                                [&](expr const & e) { return infer(e); },
-                                                [&](expr const & e1, expr const & e2) { return is_def_eq(e1, e2); },
-                                                [&](expr const & e) { return is_prop(e); })) {
+    if (optional<expr> r = inductive_reduce_recursor(e, cheap_rec, cheap_proj)) {
         return r;
     }
     return none_expr();
@@ -407,8 +412,16 @@ expr type_checker::whnf_fvar(expr const & e, bool cheap_rec, bool cheap_proj) {
 
 /* Auxiliary method for `reduce_proj` */
 optional<expr> type_checker::reduce_proj_core(expr c, name const & sname, size_t idx) {
-    if (is_string_lit(c))
-        c = whnf(string_lit_to_constructor(c));
+    /* `String` and `ByteArray` have eta, so recursors on their literals only need these projections.
+       The second field of a string, a proof, does not reduce. */
+    if (is_string_lit(c)) {
+        if (sname == *g_string && idx == 0) return some_expr(string_lit_bytes(c));
+        return none_expr();
+    }
+    if (is_byte_array_lit(c)) {
+        if (sname == *g_byte_array && idx == 0) return some_expr(byte_array_lit_data(c));
+        return none_expr();
+    }
     buffer<expr> args;
     expr const & mk = get_app_args(c, args);
     if (!is_constant(mk))
@@ -455,6 +468,18 @@ static bool is_let_fvar(local_ctx const & lctx, expr const & e) {
     If `cheap == true`, then we don't perform delta-reduction when reducing major premise of recursors and projections.
     We also do not cache results. */
 expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
+    return whnf_core_cached(e, cheap_rec, cheap_proj, true);
+}
+
+/* Each reduction step below ends in a tail call whose result is also the result of `e`. Every term
+   is looked up, but the term after a β, ι or `let` step gets no cache entry
+   (`update_cache = false`): it is fresh and large, and an entry would retain it until the end of
+   the declaration. The lookup is still needed. Such a term can be the first term of another chain,
+   for example a projection `s.i` that `cheap_proj` leaves stuck, and without the hit a failing
+   `s.i =?= t.i` is exponential in the depth of `s`. The term after a projection step is a field of
+   a constructor application, so it is shared with other terms and is reached again. It gets a
+   cache entry like the first term of a chain. */
+expr type_checker::whnf_core_cached(expr const & e, bool cheap_rec, bool cheap_proj, bool update_cache) {
     scope_rec_depth guard;
     check_system("type checker: whnf", /* do_check_interrupted */ true);
 
@@ -465,7 +490,7 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
     case expr_kind::Lit:
         return e;
     case expr_kind::MData:
-        return whnf_core(mdata_expr(e), cheap_rec, cheap_proj);
+        return whnf_core_cached(mdata_expr(e), cheap_rec, cheap_proj, update_cache);
     case expr_kind::FVar:
         if (is_let_fvar(m_lctx, e))
             break;
@@ -476,7 +501,6 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
         break;
     }
 
-    // check cache
     auto it = m_st->m_whnf_core.find(e);
     if (it != m_st->m_whnf_core.end())
         return it->second;
@@ -492,7 +516,7 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
         return whnf_fvar(e, cheap_rec, cheap_proj);
     case expr_kind::Proj: {
         if (auto m = reduce_proj(e, cheap_rec, cheap_proj))
-            r = whnf_core(*m, cheap_rec, cheap_proj);
+            r = whnf_core_cached(*m, cheap_rec, cheap_proj, true);
         else
             r = e;
         break;
@@ -509,8 +533,8 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
                 m++;
             }
             lean_assert(m <= num_args);
-            r = whnf_core(mk_rev_app(instantiate(binding_body(f), m, args.data() + (num_args - m)), num_args - m, args.data()),
-                          cheap_rec, cheap_proj);
+            r = whnf_core_cached(mk_rev_app(instantiate(binding_body(f), m, args.data() + (num_args - m)), num_args - m, args.data()),
+                                 cheap_rec, cheap_proj, false);
         } else if (f == f0) {
             if (auto r = reduce_recursor(e, cheap_rec, cheap_proj)) {
                 if (m_diag) {
@@ -519,21 +543,21 @@ expr type_checker::whnf_core(expr const & e, bool cheap_rec, bool cheap_proj) {
                         m_diag->record_unfold(const_name(f));
                 }
                 /* iota-reduction and quotient reduction rules */
-                return whnf_core(*r, cheap_rec, cheap_proj);
+                return whnf_core_cached(*r, cheap_rec, cheap_proj, false);
             } else {
                 return e;
             }
         } else {
-            r = whnf_core(mk_rev_app(f, args.size(), args.data()), cheap_rec, cheap_proj);
+            r = whnf_core_cached(mk_rev_app(f, args.size(), args.data()), cheap_rec, cheap_proj, false);
         }
         break;
     }
     case expr_kind::Let:
-        r = whnf_core(instantiate(let_body(e), let_value(e)), cheap_rec, cheap_proj);
+        r = whnf_core_cached(instantiate(let_body(e), let_value(e)), cheap_rec, cheap_proj, false);
         break;
     }
 
-    if (!cheap_rec && !cheap_proj) {
+    if (update_cache && !cheap_rec && !cheap_proj) {
         m_st->m_whnf_core.insert(mk_pair(e, r));
     }
     return r;
@@ -658,10 +682,29 @@ template<typename F> optional<expr> type_checker::reduce_bin_nat_pred(F const & 
     return f(v1.raw(), v2.raw()) ? some_expr(mk_bool_true()) : some_expr(mk_bool_false());
 }
 
+optional<expr> type_checker::reduce_byte_array_size(expr const & e) {
+    expr arg = whnf(app_arg(e));
+    if (!is_byte_array_lit(arg)) return none_expr();
+    return some_expr(mk_lit(literal(nat(lit_value(arg).get_byte_array().size()))));
+}
+
+optional<expr> type_checker::reduce_byte_array_get_as_nat(expr const & e) {
+    expr arg1 = whnf(app_arg(app_fn(e)));
+    if (!is_byte_array_lit(arg1)) return none_expr();
+    expr arg2 = whnf(app_arg(e));
+    if (!is_nat_lit_ext(arg2)) return none_expr();
+    byte_array_ref const & ba = lit_value(arg1).get_byte_array();
+    nat i = get_nat_val(arg2);
+    if (i.is_small() && i.get_small_value() < ba.size())
+        return some_expr(mk_lit(literal(ba.data()[i.get_small_value()])));
+    return some_expr(mk_lit(literal(0u)));
+}
+
 optional<expr> type_checker::reduce_nat(expr const & e) {
     size_t nargs = get_app_num_args(e);
     if (nargs == 1) {
         expr const & f = app_fn(e);
+        if (f == *g_byte_array_size) return reduce_byte_array_size(e);
         if (f == *g_nat_succ) {
             expr arg = whnf(app_arg(e));
             if (!is_nat_lit_ext(arg)) return none_expr();
@@ -687,6 +730,7 @@ optional<expr> type_checker::reduce_nat(expr const & e) {
         if (f == *g_nat_xor)  return reduce_bin_nat_op(nat_lxor, e);
         if (f == *g_nat_shiftLeft) return reduce_shiftLeft(e);
         if (f == *g_nat_shiftRight) return reduce_bin_nat_op(lean_nat_shiftr, e);
+        if (f == *g_byte_array_get_as_nat) return reduce_byte_array_get_as_nat(e);
     }
     return none_expr();
 }
@@ -826,6 +870,37 @@ bool type_checker::is_def_eq_args(expr t, expr s) {
     return !is_app(t) && !is_app(s);
 }
 
+/** \brief Partial applications of recursors of k-like and structure types may progress
+    from getting eta-expanded. See https://github.com/leanprover/lean4/issues/12520.
+    If \c s is a partial recursor call who can reduce on a neutral major, returns the eta-expanded, iota-reduced form of \c s */
+optional<expr> type_checker::eta_expand_iota_reduce_recursor(expr const & s) {
+    buffer<expr> s_args;
+    expr const & s_fn = get_app_args(s, s_args);
+    if (!is_constant(s_fn)) return none_expr();
+    name s_fn_name = const_name(s_fn);
+    constant_info s_info = env().get(s_fn_name);
+    if (!s_info.is_recursor()) return none_expr();
+    recursor_val rec_val = s_info.to_recursor_val();
+    if (s_args.size() > rec_val.get_major_idx()) return none_expr();
+    if (!rec_val.is_k() && !has_eta(env(), rec_val.get_major_induct()))
+        return none_expr();
+    size_t n_exps = rec_val.get_major_idx() + 1 - s_args.size();
+    expr s_type = whnf(infer_type(s));
+    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    buffer<expr> fvars;
+    for(size_t i = 0; i < n_exps; i++) {
+        if (!is_pi(s_type))
+            return none_expr();
+        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, binding_name(s_type), binding_domain(s_type), binding_info(s_type));
+        fvars.push_back(fvar);
+        s_type = whnf(instantiate(binding_body(s_type), fvar));
+    };
+    if (optional<expr> r = inductive_reduce_recursor(mk_app(s, fvars), false, false)) {
+        return some_expr(m_lctx.mk_lambda(fvars, *r));
+    }
+    return none_expr();
+}
+
 /** \brief Try to solve (fun (x : A), B) =?= s by trying eta-expansion on s */
 bool type_checker::try_eta_expansion_core(expr const & t, expr const & s) {
     if (is_lambda(t) && !is_lambda(s)) {
@@ -833,12 +908,10 @@ bool type_checker::try_eta_expansion_core(expr const & t, expr const & s) {
         if (!is_pi(s_type))
             return false;
         expr new_s  = mk_lambda(binding_name(s_type), binding_domain(s_type), mk_app(s, mk_bvar(0)), binding_info(s_type));
-        if (!is_def_eq(t, new_s))
-            return false;
-        return true;
-    } else {
-        return false;
-    }
+        return is_def_eq(t, new_s);
+    } else if (auto new_s = eta_expand_iota_reduce_recursor(s) ) {
+        return is_def_eq(t, *new_s);
+    } else return false;
 }
 
 /** \brief check whether \c s is of the form <tt>mk t.1 ... t.n</tt> */
@@ -850,7 +923,7 @@ bool type_checker::try_eta_struct_core(expr const & t_, expr const & s_) {
     constant_info sf_info = env().get(const_name(sf));
     if (!sf_info.is_constructor()) return false;
     constructor_val sf_val = sf_info.to_constructor_val();
-    if (!is_non_rec_structure(env(), sf_val.get_induct())) return false;
+    if (!has_eta(env(), sf_val.get_induct())) return false;
     expr t_type = infer_type(t);
     expr s_type = infer_type(s);
     if (!is_def_eq(t_type,s_type)) return false;
@@ -1109,21 +1182,6 @@ bool type_checker::lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const 
 }
 
 
-static expr * g_string_mk = nullptr;
-
-lbool type_checker::try_string_lit_expansion_core(expr const & t, expr const & s) {
-    if (is_string_lit(t) && is_app(s) && app_fn(s) == *g_string_mk) {
-        return to_lbool(is_def_eq_core(whnf(string_lit_to_constructor(t)), s));
-    }
-    return l_undef;
-}
-
-lbool type_checker::try_string_lit_expansion(expr const & t, expr const & s) {
-    lbool r = try_string_lit_expansion_core(t, s);
-    if (r != l_undef) return r;
-    return try_string_lit_expansion_core(s, t);
-}
-
 /** Takes a type of the form `A1 -> ... -> An-> I As`, checks that `I` is a (non-recursive) structure, and that each (instantiated) fields is itself either a proposition or a unit-like type*/
 bool type_checker::is_unit_like(expr const & t) {
     buffer<expr> args;
@@ -1143,14 +1201,14 @@ bool type_checker::is_unit_like(expr const & t) {
         return false;
     name I_name = const_name(I);
     // same check as in try_eta_struct_core
-    if (!is_non_rec_structure(env(), I_name))
+    if (!has_eta(env(), I_name))
         return false;
     name ctor_name = head(env().get(I_name).to_inductive_val().get_cnstrs());
     constant_val ctor_val = env().get(ctor_name).to_constructor_val().to_constant_val();
     expr ctor_ty = ctor_val.get_type();
     ctor_ty = instantiate_lparams(ctor_ty, ctor_val.get_lparams(), const_levels(I));
     // `I` is a structure, and in particular has no indices. Furthermore, it is a type, so `args.size() = I_val.nparams()`
-    for (size_t i = 0; i < args.size(); i++)
+    for (unsigned i = 0; i < args.size(); i++)
         ctor_ty = binding_body(ctor_ty);
     ctor_ty = instantiate_rev(ctor_ty, args.size(), args.data());
     // Check that every field (read, every domain) of the constructor are themselves unit-like
@@ -1244,9 +1302,6 @@ bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
     if (try_eta_struct(t_n, s_n))
         return true;
 
-    r = try_string_lit_expansion(t_n, s_n);
-    if (r != l_undef) return r == l_true;
-
     if (is_def_eq_unit_like(t_n, s_n))
         return true;
 
@@ -1296,6 +1351,10 @@ void initialize_type_checker() {
     g_bool_true    = new name{"Bool", "true"};
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
+    g_string       = new name{"String"};
+    mark_persistent(g_string->raw());
+    g_byte_array   = new name{"ByteArray"};
+    mark_persistent(g_byte_array->raw());
     g_dont_care    = new_persistent_expr_const("dontcare");
     g_nat_zero     = new_persistent_expr_const({"Nat", "zero"});
     g_nat_succ     = new_persistent_expr_const({"Nat", "succ"});
@@ -1313,7 +1372,8 @@ void initialize_type_checker() {
     g_nat_xor      = new_persistent_expr_const({"Nat", "xor"});
     g_nat_shiftLeft  = new_persistent_expr_const({"Nat", "shiftLeft"});
     g_nat_shiftRight = new_persistent_expr_const({"Nat", "shiftRight"});
-    g_string_mk    = new_persistent_expr_const({"String", "ofList"});
+    g_byte_array_size = new_persistent_expr_const({"ByteArray", "size"});
+    g_byte_array_get_as_nat = new_persistent_expr_const({"ByteArray", "getAsNat!"});
     register_name_generator_prefix(*g_kernel_fresh);
 }
 
@@ -1321,6 +1381,8 @@ void finalize_type_checker() {
     delete g_kernel_fresh;
     delete g_bool_true;
     delete g_eager_reduce;
+    delete g_string;
+    delete g_byte_array;
     delete g_dont_care;
     delete g_nat_succ;
     delete g_nat_zero;
@@ -1338,6 +1400,7 @@ void finalize_type_checker() {
     delete g_nat_xor;
     delete g_nat_shiftLeft;
     delete g_nat_shiftRight;
-    delete g_string_mk;
+    delete g_byte_array_size;
+    delete g_byte_array_get_as_nat;
 }
 }

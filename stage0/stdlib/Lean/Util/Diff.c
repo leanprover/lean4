@@ -533,10 +533,10 @@ v_r_127_ = lean_box(v_res_126_);
 return v_r_127_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Diff_instHashableAction_hash(uint8_t v_x_130_){
+LEAN_EXPORT uint64_t l_Lean_Diff_instHashableAction_hash(uint8_t v_t_130_){
 _start:
 {
-switch(v_x_130_)
+switch(v_t_130_)
 {
 case 0:
 {
@@ -559,12 +559,12 @@ return v___x_133_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Diff_instHashableAction_hash___boxed(lean_object* v_x_134_){
+LEAN_EXPORT lean_object* l_Lean_Diff_instHashableAction_hash___boxed(lean_object* v_t_134_){
 _start:
 {
-uint8_t v_x_40__boxed_135_; uint64_t v_res_136_; lean_object* v_r_137_; 
-v_x_40__boxed_135_ = lean_unbox(v_x_134_);
-v_res_136_ = l_Lean_Diff_instHashableAction_hash(v_x_40__boxed_135_);
+uint8_t v_t_boxed_135_; uint64_t v_res_136_; lean_object* v_r_137_; 
+v_t_boxed_135_ = lean_unbox(v_t_134_);
+v_res_136_ = l_Lean_Diff_instHashableAction_hash(v_t_boxed_135_);
 v_r_137_ = lean_box_uint64(v_res_136_);
 return v_r_137_;
 }

@@ -8,7 +8,6 @@ module
 prelude
 public import Lean.Data.Json
 import Init.Data.Nat.Fold
-meta import Init.Data.Nat.Fold
 public import Lake.Util.String
 public import Init.Data.String.Search
 public import Init.Data.String.Extra
@@ -131,10 +130,6 @@ public def ofHex (s : String) : Hash :=
     if c ≤ 57 then n*16 + (c - 48).toUInt64
     else if 97 ≤ c then n*16 + (c - 87).toUInt64 -- c - 'a' + 10 = (c - 87)
     else n*16 + (c - 55).toUInt64 -- c - 'A' + 10 = (c - 55)
-
--- sanity check
-example : ofHex "0123456789" = ⟨0x0123456789⟩ ∧
-  ofHex "abcdeF" = ⟨0xabcdef⟩ ∧ ofHex "ABCDEF" = ⟨0xABCDEF⟩ := by native_decide
 
 /-- Parse a hash from a 16-digit string of hexadecimal digits. -/
 public def ofHex? (s : String) : Option Hash :=
@@ -317,7 +312,8 @@ That is, check if the info is newer than `self`.
 /-- Trace used for common Lake targets. Combines `Hash` and `MTime`. -/
 public structure BuildTrace where
   caption : String := ""
-  inputs : Array BuildTrace := #[]
+  /-- Stored in reverse order so that `mix` is O(1), then reversed on serialization. -/
+  inputs : List BuildTrace := []
   hash : Hash
   mtime : MTime
   deriving Repr
@@ -333,7 +329,7 @@ Clear the inputs of the build trace.
 This is used to remove unnecessary repetition of trace trees across multiple trace files.
 -/
 @[inline] public def withoutInputs (self : BuildTrace) : BuildTrace :=
-  {self with inputs := #[]}
+  {self with inputs := []}
 
 @[inline] public def ofHash (hash : Hash) (caption := "<hash>") : BuildTrace :=
   {caption, hash, mtime := 0}
@@ -365,7 +361,7 @@ public instance
 
 public def mix (t1 t2 : BuildTrace) : BuildTrace where
   caption := t1.caption
-  inputs := t1.inputs.push t2
+  inputs := t2 :: t1.inputs
   hash := Hash.mix t1.hash t2.hash
   mtime := max t1.mtime t2.mtime
 

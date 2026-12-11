@@ -1,12 +1,12 @@
 /-!
-Boundary cases of the runtime's arbitrary-precision `Nat` and `Int` primitives. They target code
-paths of the built-in bignum implementation (`src/runtime/mpz.cpp`) that Lean uses when built with
-`-DUSE_GMP=OFF`; GMP builds run the same checks through the GMP-backed implementation.
+Boundary cases of the runtime's arbitrary-precision `Nat` and `Int` primitives
+(`Init.Data.Nat.BigRuntime`).
 
 The wrappers are `@[noinline]` so that each primitive is applied to runtime values.
 -/
 
 @[noinline] def natPow (b e : Nat) : Nat := b ^ e
+@[noinline] def natShiftRight (a s : Nat) : Nat := a >>> s
 @[noinline] def intNeg (a : Int) : Int := -a
 @[noinline] def intAdd (a b : Int) : Int := a + b
 @[noinline] def intSub (a b : Int) : Int := a - b
@@ -24,12 +24,26 @@ for exponents that do not fit in 31 bits. -/
 #guard natPow 0 (2 ^ 31) = 0
 #guard natPow 0 (2 ^ 32 - 1) = 0
 
+/-! For larger exponents, including ones that are not scalars, only bases `0` and `1` are accepted. -/
+#guard natPow 1 (2 ^ 32) = 1
+#guard natPow 0 (2 ^ 32) = 0
+#guard natPow 1 (2 ^ 64) = 1
+#guard natPow 0 (2 ^ 64 + 1) = 0
+
+/-! `Nat.shiftRight` by amounts around and above `2 ^ 32`, including ones that are not scalars. -/
+#guard natShiftRight (2 ^ 100 + 2 ^ 99) 99 = 3
+#guard natShiftRight (2 ^ 100) (2 ^ 32 - 1) = 0
+#guard natShiftRight (2 ^ 100) (2 ^ 32) = 0
+#guard natShiftRight (2 ^ 100) (2 ^ 32 + 1) = 0
+#guard natShiftRight (2 ^ 100) (2 ^ 64) = 0
+#guard natShiftRight 5 (2 ^ 64) = 0
+
 /-! `Nat.pow` agrees with repeated multiplication, for exponents around powers of two and for
 bases spanning one or more 32-bit digits. -/
 #guard Id.run do
   let bases := [0, 1, 2, 3, 10, 2 ^ 31, 2 ^ 32 - 1, 2 ^ 32, 2 ^ 32 + 1, 2 ^ 64 - 1, 2 ^ 64 + 1, 3 ^ 50]
   let exps := List.range 70 ++ (List.range 12).flatMap fun k => [2 ^ (k + 1) - 1, 2 ^ (k + 1), 2 ^ (k + 1) + 1]
-  bases.all fun b => exps.all fun e => natPow b e == Nat.repeat (· * b) e 1
+  bases.all fun b => exps.all fun e => natPow b e == Nat.iterate (· * b) e 1
 
 /-! Operations on big `Int`s whose result is `-2 ^ 31`, the smallest unboxed `Int` on 64-bit
 platforms, and neighbouring results. -/

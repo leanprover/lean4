@@ -34,6 +34,41 @@ private def ok200Head : String :=
       assertContains getResp "hello" *>
       assertAbsent headResp "hello")
 
+-- RFC 9110 §9.3.2: the error response to a HEAD request whose request line fails to parse has no
+-- content, since the client reads it as a response to HEAD.
+
+/-- What the machine writes for `raw`, sent alone and followed by EOF. -/
+private def machineOutput (raw : String) : String :=
+  let m : Protocol.H1.Machine .receiving := { config := {} }
+  let (m, r1) := (m.feed raw.toUTF8).noMoreInput.step
+  let (_, r2) := m.step
+  String.fromUTF8! (r1.output.toByteArray ++ r2.output.toByteArray)
+
+#eval runGroup "RFC 9110 §9.3.2: errors for malformed HEAD request lines" do
+  let headLines := [
+    ("bad version token", "HEAD / HTTp/1.1\x0d\nHost: x\x0d\n\x0d\n", "400 Bad Request"),
+    ("unsupported version", "HEAD / HTTP/2.0\x0d\nHost: x\x0d\n\x0d\n", "505 HTTP Version Not Supported"),
+    ("space in target", "HEAD /a b HTTP/1.1\x0d\nHost: x\x0d\n\x0d\n", "400 Bad Request"),
+    ("two spaces after method", "HEAD  / HTTP/1.1\x0d\nHost: x\x0d\n\x0d\n", "400 Bad Request"),
+    ("space after version", "HEAD / HTTP/1.1 \x0d\nHost: x\x0d\n\x0d\n", "400 Bad Request"),
+    ("after leading empty lines", "\x0d\n\x0d\nHEAD / HTTp/1.1\x0d\nHost: x\x0d\n\x0d\n", "400 Bad Request"),
+    ("start line too long",
+      s!"HEAD /{String.ofList (List.replicate 70000 'a')} HTTP/1.1\x0d\nHost: x\x0d\n\x0d\n", "414 URI Too Long")]
+  for (name, raw, status) in headLines do
+    let out := machineOutput raw
+    unless out.startsWith s!"HTTP/1.1 {status}\x0d\n" && out.endsWith "\x0d\n\x0d\n" &&
+        (out.splitOn "Content-Length: ").length == 2 do
+      throw <| IO.userError s!"{name}: expected {status} without content, got {out.quote}"
+  -- Only the method `HEAD` omits the content.
+  let others := [
+    ("GET", "GET / HTTp/1.1\x0d\nHost: x\x0d\n\x0d\n"),
+    ("method starting with HEAD", "HEADX / HTTp/1.1\x0d\nHost: x\x0d\n\x0d\n"),
+    ("lowercase head", "head / HTTp/1.1\x0d\nHost: x\x0d\n\x0d\n")]
+  for (name, raw) in others do
+    let out := machineOutput raw
+    unless out.endsWith "Bad Request\n" do
+      throw <| IO.userError s!"{name}: expected the error content, got {out.quote}"
+
 -- RFC 9110 §15.4: 304 and 204 response framing
 
 #eval runGroup "RFC 9110 §15.4: 304 Not Modified strips framing headers" do
@@ -77,9 +112,9 @@ private def ok200Head : String :=
     throw <| IO.userError s!"unexpected failure parsing 200 response: {repr stepA.events}"
   unless stepA.events.any (fun | .endHeaders _ => true | _ => false) do
     throw <| IO.userError s!"missing endHeaders event: {repr stepA.events}"
-  unless machineA'.reader.messageHead.status == .ok do
-    throw <| IO.userError s!"unexpected status: {repr machineA'.reader.messageHead.status}"
-  unless machineA'.reader.messageHead.headers.hasEntry Header.Name.contentLength (Header.Value.ofString! "0") do
+  unless machineA'.response.status == .ok do
+    throw <| IO.userError s!"unexpected status: {repr machineA'.response.status}"
+  unless machineA'.response.headers.hasEntry Header.Name.contentLength (Header.Value.ofString! "0") do
     throw <| IO.userError "missing Content-Length header in parsed response"
 
   -- Parse headerless 204
@@ -153,7 +188,11 @@ private def ok200Head : String :=
   let request10 := "GET / HTTP/1.0\x0d\nHost: example.com\x0d\n\x0d\n".toUTF8
   let machine0 : Protocol.H1.Machine .receiving := { config := {} }
   let (machine1, _) := (machine0.feed request10).step
-  let (_, stepA) := (machine1.send ({ status := .ok, headers := .empty } : Response.Head)).step
+  -- The head waits for the body to start, so a body that fails first can still get a 500.
+  let (machine2, stepHeld) := (machine1.send ({ status := .ok, headers := .empty } : Response.Head)).step
+  unless stepHeld.output.size == 0 do
+    throw <| IO.userError s!"head must wait for the body:\n{(String.fromUTF8! stepHeld.output.toByteArray).quote}"
+  let (_, stepA) := (machine2.sendData #[{ data := "hi".toUTF8, extensions := #[] }]).step
   let textA := String.fromUTF8! stepA.output.toByteArray
   unless textA.contains "200 OK" do
     throw <| IO.userError s!"expected 200 status line:\n{textA.quote}"
@@ -195,3 +234,59 @@ private def ok200Head : String :=
   let (_, step3) := machine4.step
   unless step3.events.any (fun | .close => true | _ => false) do
     throw <| IO.userError s!"expected .close event for empty HTTP/1.0 body:\n{repr step3.events}"
+
+-- Handler failures reported to `onFailure`
+
+private structure Counting where
+  failures : IO.Ref Nat
+  seen : IO.Ref (Array String)
+  respond : TestHandler
+
+private instance : Server.Handler Counting where
+  onRequest self req := do
+    self.seen.modify (·.push (toString req.line.uri))
+    self.respond req
+  onFailure self _ := self.failures.modify (· + 1)
+
+/-- Serves `raw`, then EOF; returns the bytes written, the targets served and the `onFailure` count. -/
+private def serveCounting (raw : String) (respond : TestHandler) : IO (String × Array String × Nat) := do
+  let failures ← IO.mkRef 0
+  let seen ← IO.mkRef #[]
+  let (client, server) ← Mock.new
+  let response ← Async.block do
+    client.send raw.toUTF8
+    client.getSendChan.close
+    Std.Http.Server.serveConnection server ({ failures, seen, respond } : Counting) defaultConfig |>.run
+    let res ← client.recv?
+    pure (res.getD .empty)
+  return (String.fromUTF8! response, ← seen.get, ← failures.get)
+
+-- RFC 9110 §15.2: a 1xx is interim, so a handler cannot end the exchange with one.
+#eval runGroup "A 1xx as the handler's final response" do
+  for (status, raw) in [
+      (Status.«continue», "GET / HTTP/1.1\x0d\nHost: a\x0d\n\x0d\n"),
+      (.processing, "GET / HTTP/1.1\x0d\nHost: a\x0d\n\x0d\n"),
+      (.earlyHints, "GET / HTTP/1.1\x0d\nHost: a\x0d\n\x0d\n"),
+      (.switchingProtocols, "GET / HTTP/1.1\x0d\nHost: a\x0d\n\x0d\n"),
+      (.earlyHints, "GET / HTTP/1.0\x0d\n\x0d\n")] do
+    let (text, _, failures) ← serveCounting raw fun _ => Response.withStatus status |>.text ""
+    unless text.startsWith "HTTP/1.1 500" do
+      throw <| IO.userError s!"{status.toCode}: expected a 500 first:\n{text.quote}"
+    unless failures > 0 do
+      throw <| IO.userError s!"{status.toCode}: onFailure was not called"
+
+-- RFC 9112 §6.3: a response whose body does not match its Content-Length is cut short, so the
+-- connection ends and the handler hears of it.
+#eval runGroup "A streamed body that does not match its Content-Length" do
+  let (text, seen, failures) ← serveCounting
+    "GET /a HTTP/1.1\x0d\nHost: a\x0d\n\x0d\nGET /b HTTP/1.1\x0d\nHost: a\x0d\n\x0d\n"
+    fun _ => Response.ok |>.header! "Content-Length" "500"
+      |>.stream fun s => s.send (Chunk.ofByteArray "123456789".toUTF8)
+  unless seen == #["/a"] do throw <| IO.userError s!"short body: served {seen}"
+  unless (text.splitOn "HTTP/1.1 ").length == 2 && text.endsWith "123456789" do
+    throw <| IO.userError s!"short body: expected one short response:\n{text.quote}"
+  unless failures > 0 do throw <| IO.userError "short body: onFailure was not called"
+  let (_, _, failures) ← serveCounting "GET / HTTP/1.1\x0d\nHost: a\x0d\n\x0d\n"
+    fun _ => Response.ok |>.header! "Content-Length" "3"
+      |>.stream fun s => s.send (Chunk.ofByteArray "abcd".toUTF8)
+  unless failures > 0 do throw <| IO.userError "long body: onFailure was not called"

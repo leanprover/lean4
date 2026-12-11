@@ -8,6 +8,7 @@ prelude
 public import Lean.Meta.Tactic.BVDecide.Prover.Basic
 public import Lean.Meta.Tactic.BVDecide.TacticContext
 public import Lean.Cadical.Basic
+public import Lean.Meta.Tactic.BVDecide.EPR.InstSets
 
 /-!
 This module provides the basic infrastructure for the CEGAR (Counter Example Guided Abstraction Refinement)
@@ -65,6 +66,92 @@ public structure FunModel where
   model : Std.HashMap Sym.ExprPtr FunModel.Entry := {}
   deriving Inhabited
 
+/--
+An application of an EPR function encoding in an `EprTemplate`.
+-/
+public structure EprTemplate.FunApp where
+  /--
+  The application itself.
+  -/
+  expr : Expr
+  /--
+  The original, unencoded function.
+  -/
+  fn : Expr
+  /--
+  The reified application.
+  -/
+  atom : (w : Nat) × BVExpr w
+  /--
+  The function abstracted over its arguments, the key of the function in a `FunModel`.
+  -/
+  pattern : Expr
+  /--
+  The congruence-relevant arguments that the function is applied to.
+  -/
+  args : Array ((w : Nat) × BVExpr w)
+  /--
+  The sort of the application.
+  -/
+  sort : EPR.SortId
+
+/--
+A quantified EPR fact prepared for MBQI.
+-/
+public structure EprTemplate.Quant where
+  fact : EPR.BvQuantifiedFact
+  /--
+  The instantiation constants used to build the "skolem instance" of `fact`.
+  -/
+  instConsts : Array Expr
+  /--
+  The reified `instConsts`.
+  -/
+  instConstAtoms : Array ((w : Nat) × BVExpr w)
+  /--
+  The bounds of `instConsts` by the size of their sort and the negated body of `fact` instantiated
+  with `instConsts`, as well as the lemmas generated while reifying them.
+  -/
+  exprs : Array BVLogicalExpr
+  /--
+  The applications of EPR function encodings in the body of `fact` instantiated with `instConsts`.
+  -/
+  funApps : Array EprTemplate.FunApp
+
+/--
+A `Bool` predicate UF atom of an `EprTemplate`.
+-/
+public structure EprTemplate.PredAtom where
+  /--
+  The original, unencoded predicate if this is an application of an EPR predicate encoding.
+  -/
+  pred? : Option Expr
+  /--
+  The predicate abstracted over its arguments, the key of the predicate in a `FunModel`.
+  -/
+  pattern : Expr
+  /--
+  The congruence-relevant arguments that the predicate is applied to.
+  -/
+  args : Array ((w : Nat) × BVExpr w)
+
+/--
+The quantified facts of an EPR problem.
+-/
+public structure EprTemplate where
+  /--
+  The reification state that the expressions of the template live in.
+  -/
+  reifyState : BVDecide.State
+  /--
+  The quantifiers themselves.
+  -/
+  quants : Array EprTemplate.Quant
+  /--
+  The atoms of `reifyState` that are `Bool` UF atoms, by atom number.
+  -/
+  predAtoms : Std.HashMap Nat EprTemplate.PredAtom
+
 end Cegar
 
 namespace CegarM
@@ -103,7 +190,7 @@ public structure BitVecState where
   /--
   The AIG built so far, incrementally extended every CEGAR step.
   -/
-  aig : Std.Sat.AIG BVBit := .empty
+  aig : Std.Internal.Sat.AIG BVBit := .empty
   /--
   The bitblasting cached used so far, incrementally extended every CEGAR step.
   -/
@@ -111,7 +198,28 @@ public structure BitVecState where
   /--
   Both the CNF cache and CNF formula built up so far, incrementally extended every CEGAR step.
   -/
-  cnfCache : Std.Sat.AIG.toCNF.State aig := .empty aig
+  cnfCache : Std.Internal.Sat.AIG.toCNF.State aig := .empty aig
+
+/--
+State of the EPR theory solver.
+-/
+public structure EprState where
+  /--
+  The instantiation set analysis, computed at the first MBQI round and updated continously
+  throughout the search. Before querying it needs to have been fed every ground term currently in
+  the problem.
+  -/
+  instSets : Option EPR.InstSets := none
+  /--
+  The reified quantifiers for MBQI, built at the first MBQI round.
+  -/
+  template : Option Cegar.EprTemplate := none
+  /--
+  The elements of each sort that have been introduced into the problem so far.
+  It starts out as the elements that the translation of the problem introduces. We may update it as
+  new instances of quantifiers are added.
+  -/
+  introduced : Std.HashMap EPR.SortId EPR.IntroducedElements := {}
 
 /--
 State carried around by our theory solvers.
@@ -126,6 +234,10 @@ public structure TheoryState where
   -/
   bitvecState : BitVecState := {}
   /--
+  EPR theory state.
+  -/
+  eprState : EprState := {}
+  /--
   Caches for the hypothesis preprocessor.
   -/
   preprocessCaches : Grind.BVDecide.Caches := {}
@@ -134,8 +246,8 @@ public structure TheoryState where
   -/
   satSolver : Cadical.Solver
 
-def TheoryState.new : BaseIO TheoryState := do
-  return { satSolver := ← Cadical.Solver.new }
+def TheoryState.new (problem : EPR.EprBvProblem) : BaseIO TheoryState := do
+  return { satSolver := ← Cadical.Solver.new, eprState := { introduced := problem.introduced } }
 
 public structure State where
   /--
@@ -219,7 +331,7 @@ public def getTacticContext : CegarM TacticContext := return (← read).tacticCo
 @[inline]
 public def hasRefinementProcedures : CegarM Bool := do
   let cfg := (← getTacticContext).config
-  return cfg.uf
+  return cfg.uf || cfg.epr
 
 @[inline]
 public def consumeSolverTime (ms : Nat) : CegarM Unit := do
@@ -250,7 +362,7 @@ public def run (ctx : TacticContext) (x : CegarM (Except CounterExample α)) : U
   fun goal reflectionResult => do
     let state := {
       satExpr := reflectionResult.satExpr
-      theoryState := ← TheoryState.new
+      theoryState := ← TheoryState.new (← getThe BVDecide.State).theoryState.eprState.problem
       solverTimeBudgetMs := ctx.config.timeout * 1000
       roundBudget := ctx.config.cegarRounds
     }
@@ -262,6 +374,29 @@ public def run (ctx : TacticContext) (x : CegarM (Except CounterExample α)) : U
     StateRefT'.run' (ReaderT.run x ctx) state
 
 public def getSatSolver : CegarM Cadical.Solver := return (← get).theoryState.satSolver
+
+@[inline]
+public def liftPreProcessM (x : Normalize.PreProcessM α) : CegarM α := do
+  let target := .mvarIdTarget (← read).goal
+  let ctx := (← CegarM.getTacticContext).preProcessContext
+  let ctx :=
+    .new
+      ctx.mode
+      { ctx.config with
+          enums := false,
+          structures := false,
+          fixedInt := false,
+          shortCircuit := false
+          epr := false
+      }
+      true
+  let caches ← CegarM.takePreProcessCaches
+  let (val, state) ←
+    Normalize.PreProcessM.run ctx target do
+      Normalize.PreProcessM.setCaches caches
+      x
+  CegarM.setPreProcessCaches state.caches
+  return val
 
 public structure CounterExample where
   exprCex : Std.HashMap Expr BVExpr.PackedBitVec

@@ -24,7 +24,7 @@ import Init.Omega
 
 This file contains the low-level proof that UTF-8 decoding and encoding are inverses.
 An important corollary is that attempting to decode a byte array that is valid UTF-8 will
-succeed, which is required for the definition of `String.toList`.
+succeed.
 -/
 
 /-! # `Char.utf8Size` -/
@@ -302,7 +302,7 @@ theorem String.map_toBitVec_utf8EncodeChar_of_utf8Size_eq_four {c : Char} (h : c
     String.toBitVec_getElem_utf8EncodeChar_two_of_utf8Size_eq_four h,
     String.toBitVec_getElem_utf8EncodeChar_three_of_utf8Size_eq_four h]
 
-namespace ByteArray.utf8DecodeChar?
+namespace ByteArray.Internal
 
 /-! # `parseFirstByte` -/
 
@@ -1061,9 +1061,9 @@ theorem verify₄_eq_isSome_assemble₄ {w x y z : UInt8} :
       · simp_all
       · simp_all [← UInt32.not_lt]
 
-end ByteArray.utf8DecodeChar?
+end ByteArray.Internal
 
-open ByteArray.utf8DecodeChar?
+open ByteArray.Internal
 
 /- # `utf8DecodeChar?` and `validateUTF8At` -/
 
@@ -1287,7 +1287,7 @@ theorem utf8DecodeChar?_append_eq_assemble₄ {l : List UInt8} {b : ByteArray} (
 /-!
 # Main theorems
 
-`utf8DecodeChar?_utf8EncodeChar_append` and `toByteArray_of_utf8DecodeChar?_eq_some` are the two main results that together
+`utf8DecodeChar?_utf8EncodeChar_append` and `toByteArray_utf8EncodeChar_of_utf8DecodeChar?_eq_some` are the two main results that together
 imply that UTF-8 encoding and decoding are inverse.
 -/
 
@@ -1541,8 +1541,10 @@ public theorem List.utf8DecodeChar_utf8Encode_cons {l : List Char} {c : Char} {h
 namespace UInt8
 
 /--
-Predicate for whether a byte can appear as the first byte of the UTF-8 encoding of a Unicode
-scalar value.
+Predicate for whether a byte has the bit pattern of a UTF-8 leading byte, that is, one of the forms
+`0b0xxxxxxx`, `0b110xxxxx`, `0b1110xxxx` or `0b11110xxx`. Every first byte of the UTF-8 encoding of a
+Unicode scalar value satisfies this, but so do some bytes that never occur in valid UTF-8 (`0xC0`,
+`0xC1` and `0xF5` to `0xF7`).
 -/
 @[expose]
 public def IsUTF8FirstByte (c : UInt8) : Prop :=
@@ -1597,7 +1599,7 @@ public def utf8ByteSize (c : UInt8) (_h : c.IsUTF8FirstByte) : Nat :=
 public theorem utf8ByteSize_pos (c : UInt8) (h : c.IsUTF8FirstByte) : 0 < c.utf8ByteSize h := by
   fun_cases utf8ByteSize <;> simp
 
-def _root_.ByteArray.utf8DecodeChar?.FirstByte.utf8ByteSize : FirstByte → Nat
+def _root_.ByteArray.Internal.FirstByte.utf8ByteSize : FirstByte → Nat
   | .invalid => 0
   | .done => 1
   | .oneMore => 2

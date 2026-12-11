@@ -273,6 +273,7 @@ lean_ctor_set(v___x_69_, 0, v___x_68_);
 lean_ctor_set(v___x_69_, 1, v___x_54_);
 v___x_70_ = lean_obj_once(&l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__12, &l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__12_once, _init_l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__12);
 v___x_71_ = l_Nat_reprFast(v_numParams_51_);
+lean_dec(v_numParams_51_);
 v___x_72_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_72_, 0, v___x_71_);
 v___x_73_ = lean_alloc_ctor(4, 2, 0);
@@ -299,6 +300,7 @@ lean_ctor_set(v___x_80_, 0, v___x_79_);
 lean_ctor_set(v___x_80_, 1, v___x_54_);
 v___x_81_ = lean_obj_once(&l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__15, &l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__15_once, _init_l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__15);
 v___x_82_ = l_Nat_reprFast(v_i_52_);
+lean_dec(v_i_52_);
 v___x_83_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_83_, 0, v___x_82_);
 v___x_84_ = lean_alloc_ctor(4, 2, 0);
@@ -382,7 +384,7 @@ v___x_124_ = 1;
 lean_inc_ref(v_env_111_);
 v___x_125_ = l_Lean_Environment_setExporting(v_env_111_, v___x_124_);
 lean_inc(v_fst_123_);
-v___x_126_ = l_Lean_Environment_contains(v___x_125_, v_fst_123_, v___x_121_);
+v___x_126_ = l_Lean_Environment_contains(v___x_125_, v_fst_123_, v___x_124_);
 if (v___x_126_ == 0)
 {
 v___y_117_ = v_b_115_;
@@ -879,6 +881,7 @@ v___x_333_ = ((lean_object*)(l_Lean_instReprProjectionFunctionInfo_repr___redArg
 v___x_334_ = ((lean_object*)(l_Lean_instReprAuxParentProjectionInfo_repr___redArg___closed__1));
 v___x_335_ = lean_obj_once(&l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__12, &l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__12_once, _init_l_Lean_instReprProjectionFunctionInfo_repr___redArg___closed__12);
 v___x_336_ = l_Nat_reprFast(v_numParams_328_);
+lean_dec(v_numParams_328_);
 v___x_337_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_337_, 0, v___x_336_);
 v___x_338_ = lean_alloc_ctor(4, 2, 0);
@@ -1039,7 +1042,7 @@ v___x_407_ = 1;
 lean_inc_ref(v_env_394_);
 v___x_408_ = l_Lean_Environment_setExporting(v_env_394_, v___x_407_);
 lean_inc(v_fst_406_);
-v___x_409_ = l_Lean_Environment_contains(v___x_408_, v_fst_406_, v___x_404_);
+v___x_409_ = l_Lean_Environment_contains(v___x_408_, v_fst_406_, v___x_407_);
 if (v___x_409_ == 0)
 {
 v___y_400_ = v_b_398_;

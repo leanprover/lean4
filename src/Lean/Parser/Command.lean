@@ -395,6 +395,10 @@ namespace InternalSyntax
   scoped syntax (name := end_local_scope) "end_local_scope" num : command
 
   def endLocalScopeSyntax (depth : Nat) : Command := Unhygienic.run `(end_local_scope $(Syntax.mkNumLit (toString depth)))
+
+  /-- Elaborates the command without reporting deprecated constants and syntax. This command is for
+  internal use only. `expandInCmd` uses it for the commands in front of a deprecated declaration. -/
+  scoped syntax (name := without_check_deprecated) "without_check_deprecated " command : command
 end InternalSyntax
 
 /-- Declares one or more typed variables, or modifies whether already-declared variables are
@@ -622,6 +626,8 @@ Importing the `Lean.Elab.Command` module provides full capabilities.
 Due to unsoundness, `#eval` refuses to evaluate expressions that depend on `sorry`, even indirectly,
 since the presence of `sorry` can lead to runtime instability and crashes.
 This check can be overridden with the `#eval! e` command.
+The check covers the declarations of the current module and the compiled code of imported
+declarations, but not the proofs of imported declarations.
 
 Options:
 * If `eval.pp` is true (default: true) then tries to use `ToExpr` instances to make use of the

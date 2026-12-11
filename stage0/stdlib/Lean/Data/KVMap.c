@@ -914,6 +914,7 @@ v___jp_219_:
 lean_object* v___x_221_; lean_object* v___x_222_; lean_object* v___x_224_; 
 v___x_221_ = ((lean_object*)(l_Lean_instReprDataValue_repr___closed__13));
 v___x_222_ = l_Nat_reprFast(v_v_215_);
+lean_dec(v_v_215_);
 if (v_isShared_218_ == 0)
 {
 lean_ctor_set(v___x_217_, 0, v___x_222_);
@@ -1349,6 +1350,7 @@ v_v_326_ = lean_ctor_get(v_x_318_, 0);
 lean_inc(v_v_326_);
 lean_dec_ref_known(v_x_318_, 1);
 v___x_327_ = l_Nat_reprFast(v_v_326_);
+lean_dec(v_v_326_);
 return v___x_327_;
 }
 case 4:

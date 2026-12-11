@@ -169,6 +169,16 @@ You can use `TSyntax.getChar` to decode the string from the resulting syntax obj
 @[run_builtin_parser_attribute_hooks, builtin_doc] def charLit : Parser :=
   withAntiquot (mkAntiquot "char" charLitKind) charLitNoAntiquot
 
+/-- The parser `byteStr` parses a byte string literal, such as `b"foo"` or `b"\x00\xff"`. Byte
+strings may only contain ASCII characters, and support the escapes `\\`, `\"`, `\'`, `\n`, `\t`,
+`\r` and `\xHH`, where the latter denotes an arbitrary byte, as well as string gaps.
+
+This parser has arity 1: it produces a `byteStrLitKind` node containing an atom with the raw
+literal. You can use `TSyntax.getByteArray` to decode the byte array from the resulting syntax
+object. -/
+@[run_builtin_parser_attribute_hooks, builtin_doc] def byteStrLit : Parser :=
+  withAntiquot (mkAntiquot "byteStr" byteStrLitKind) byteStrLitNoAntiquot
+
 /-- The parser `name` parses a name literal like `` `foo``. The syntax is the same as for identifiers
 (see `ident`) but with a leading backquote.
 

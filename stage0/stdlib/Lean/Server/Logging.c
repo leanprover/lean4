@@ -2351,7 +2351,7 @@ return v_res_615_;
 LEAN_EXPORT lean_object* l_Lean_Json_getObjValAs_x3f___at___00__private_Lean_Server_Logging_0__Lean_Server_Logging_instFromJsonLogEntry_fromJson_spec__3(lean_object* v_j_629_, lean_object* v_k_630_){
 _start:
 {
-lean_object* v___y_634_; uint8_t v___y_635_; lean_object* v___y_636_; lean_object* v___y_637_; lean_object* v___y_641_; lean_object* v___y_642_; lean_object* v___x_645_; lean_object* v___x_646_; lean_object* v___x_647_; 
+lean_object* v___y_634_; lean_object* v___y_635_; uint8_t v___y_636_; lean_object* v___y_637_; lean_object* v___y_641_; lean_object* v___y_642_; lean_object* v___x_645_; lean_object* v___x_646_; lean_object* v___x_647_; 
 v___x_645_ = l_Lean_Json_getObjValD(v_j_629_, v_k_630_);
 v___x_646_ = ((lean_object*)(l_Lean_Json_getObjValAs_x3f___at___00__private_Lean_Server_Logging_0__Lean_Server_Logging_instFromJsonLogEntry_fromJson_spec__3___closed__2));
 lean_inc(v___x_645_);
@@ -2758,9 +2758,9 @@ lean_dec_ref_known(v___x_706_, 1);
 v___x_707_ = lean_box(0);
 v___x_708_ = lean_unbox(v_a_693_);
 lean_dec(v_a_693_);
-v___y_634_ = v_a_704_;
-v___y_635_ = v___x_708_;
-v___y_636_ = v_a_671_;
+v___y_634_ = v_a_671_;
+v___y_635_ = v_a_704_;
+v___y_636_ = v___x_708_;
 v___y_637_ = v___x_707_;
 goto v___jp_633_;
 }
@@ -2804,9 +2804,9 @@ v_reusejp_713_:
 uint8_t v___x_715_; 
 v___x_715_ = lean_unbox(v_a_693_);
 lean_dec(v_a_693_);
-v___y_634_ = v_a_704_;
-v___y_635_ = v___x_715_;
-v___y_636_ = v_a_671_;
+v___y_634_ = v_a_671_;
+v___y_635_ = v_a_704_;
+v___y_636_ = v___x_715_;
 v___y_637_ = v___x_714_;
 goto v___jp_633_;
 }
@@ -2974,10 +2974,10 @@ v___jp_633_:
 {
 lean_object* v___x_638_; lean_object* v___x_639_; 
 v___x_638_ = lean_alloc_ctor(3, 3, 1);
-lean_ctor_set(v___x_638_, 0, v___y_636_);
-lean_ctor_set(v___x_638_, 1, v___y_634_);
+lean_ctor_set(v___x_638_, 0, v___y_634_);
+lean_ctor_set(v___x_638_, 1, v___y_635_);
 lean_ctor_set(v___x_638_, 2, v___y_637_);
-lean_ctor_set_uint8(v___x_638_, sizeof(void*)*3, v___y_635_);
+lean_ctor_set_uint8(v___x_638_, sizeof(void*)*3, v___y_636_);
 v___x_639_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_639_, 0, v___x_638_);
 return v___x_639_;

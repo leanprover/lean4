@@ -23,6 +23,9 @@ use `PUnit` in the desugaring of `do` notation, or in the pattern match compiler
 
 universe u v w
 
+/-- Marker for unused specialization arguments. -/
+unsafe axiom lcUnusedSpec : Type
+
 /-- Marker for information that has been erased by the code generator. -/
 unsafe axiom lcErased : Type
 
@@ -87,7 +90,7 @@ type, and casting `a` across the equality yields `b`, and vice versa.
 You should avoid using this type if you can. Heterogeneous equality does not
 have all the same properties as `Eq`, because the assumption that the types of
 `a` and `b` are equal is often too weak to prove theorems of interest. One
-public important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
+important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
 and `f x` and `g y` are well typed it does not follow that `f x ≍ g y`.
 (This does follow if you have `f = g` instead.) However if `a` and `b` have
 the same type then `a = b` and `a ≍ b` are equivalent.
@@ -100,7 +103,7 @@ inductive HEq : {α : Sort u} → α → {β : Sort u} → β → Prop where
 The Boolean values, `true` and `false`.
 
 Logically speaking, this is equivalent to `Prop` (the type of propositions). The distinction is
-public important for programming: both propositions and their proofs are erased in the code generator,
+important for programming: both propositions and their proofs are erased in the code generator,
 while `Bool` corresponds to the Boolean type in most programming languages and carries precisely one
 bit of run-time information.
 -/
@@ -114,7 +117,7 @@ export Bool (false true)
 
 /-- Compute whether `x` is a tagged pointer or not. -/
 @[extern "lean_is_scalar"]
-unsafe axiom isScalarObj {α : Type u} (x : α) : Bool
+unsafe axiom isScalarObj {α : Type u} (x : @& α) : Bool
 
 /--
 The identity function. `id` takes an implicit argument `α : Sort u`
@@ -1358,8 +1361,8 @@ set_option genCtorIdx false in
 The natural numbers, starting at zero.
 
 This type is special-cased by both the kernel and the compiler, and overridden with an efficient
-implementation. Both use a fast arbitrary-precision arithmetic library (usually
-[GMP](https://gmplib.org/)); at runtime, `Nat` values that are sufficiently small are unboxed.
+implementation. Both use an arbitrary-precision arithmetic implementation written in Lean
+(`Init.Data.Nat.Big`); at runtime, `Nat` values that are sufficiently small are unboxed.
 -/
 @[suggest_for ℕ]
 inductive Nat where
@@ -3206,7 +3209,7 @@ Examples:
 -/
 /- One might expect/hope that this was `implicit_reducible` rather than `instance_reducible`.
 Currently, the test `tests/elab/implicit_reducible_list_length.lean` fails if we make this change. -/
-@[instance_reducible] def List.length : List α → Nat
+@[instance_reducible] noncomputable def List.length : List α → Nat
   | nil       => 0
   | cons _ as => HAdd.hAdd (length as) 1
 
@@ -3251,7 +3254,7 @@ Examples:
 * `["water", "coffee", "soda", "juice"].set 1 "tea" = ["water", "tea", "soda", "juice"]`
 * `["water", "coffee", "soda", "juice"].set 4 "tea" = ["water", "coffee", "soda", "juice"]`
 -/
-def List.set : (l : List α) → (n : Nat) → (a : α) → List α
+noncomputable def List.set : (l : List α) → (n : Nat) → (a : α) → List α
   | cons _ as, 0,          b => cons b as
   | cons a as, Nat.succ n, b => cons a (set as n b)
   | nil,       _,          _ => nil
@@ -3296,7 +3299,7 @@ Examples:
   * `[1, 2, 3] ++ [] = [1, 2, 3]`.
 -/
 @[implicit_reducible]
-protected def List.append : (xs ys : List α) → List α
+protected noncomputable def List.append : (xs ys : List α) → List α
   | nil,       bs => bs
   | cons a as, bs => cons a (List.append as bs)
 
@@ -3325,7 +3328,7 @@ Examples:
 * `["one", "two", "three"].map (·.length) = [3, 3, 5]`
 * `["one", "two", "three"].map (·.reverse) = ["eno", "owt", "eerht"]`
 -/
-@[specialize, implicit_reducible] def List.map (f : α → β) : (l : List α) → List β
+@[specialize, implicit_reducible] noncomputable def List.map (f : α → β) : (l : List α) → List β
   | nil       => nil
   | cons a as => cons (f a) (map f as)
 
@@ -3637,10 +3640,27 @@ def ByteArray.size : (@& ByteArray) → Nat
   | ⟨bs⟩ => bs.size
 
 /--
+Returns the byte at index `i` as a natural number, or `0` if `i` is out of bounds (panicking at
+runtime, like `ByteArray.get!`).
+
+The kernel evaluates this function natively on byte array literals, which is why it returns a `Nat`
+rather than a `UInt8`.
+-/
+@[extern "lean_byte_array_get_as_nat", tagged_return, implicit_reducible]
+def ByteArray.getAsNat! (a : @& ByteArray) (i : @& Nat) : Nat :=
+  go a.data.toList i
+where
+  /-- Implementation of `ByteArray.getAsNat!`, by structural recursion on the list of bytes. -/
+  @[implicit_reducible] go : List UInt8 → Nat → Nat
+  | List.nil,       _          => 0
+  | List.cons b _,  Nat.zero   => b.toBitVec.toNat
+  | List.cons _ bs, Nat.succ i => go bs i
+
+/--
 Returns the sequence of bytes in a character's UTF-8 encoding.
 -/
 @[implicit_reducible]
-def String.utf8EncodeChar (c : Char) : List UInt8 :=
+noncomputable def String.utf8EncodeChar (c : Char) : List UInt8 :=
   let v := c.val.toNat
   ite (LE.le v 0x7f)
     (List.cons (UInt8.ofNat v) List.nil)
@@ -5090,6 +5110,14 @@ def getTailPos? (info : SourceInfo) (canonicalOnly := false) : Option String.Pos
   | synthetic (endPos := endPos) (canonical := true) .., _
   | synthetic (endPos := endPos) .., false => some endPos
   | _,                               _     => none
+
+/--
+Gets the substring representing the leading whitespace of a `SourceInfo`, if available.
+-/
+def getLeading? (info : SourceInfo) : Option Substring.Raw :=
+  match info with
+  | original (leading := leading) .. => some leading
+  | _                                => none
 
 /--
 Gets the substring representing the trailing whitespace of a `SourceInfo`, if available.

@@ -16,7 +16,7 @@ extern "C" {
 uint8_t l_Lean_Expr_isErased(lean_object*);
 lean_object* l_Lean_Expr_headBeta(lean_object*);
 uint8_t lean_expr_eqv(lean_object*, lean_object*);
-uint8_t l_Lean_Level_isEquiv(lean_object*, lean_object*);
+uint8_t lean_level_is_equiv(lean_object*, lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_Name_num___override(lean_object*, lean_object*);
@@ -63,6 +63,7 @@ return v___x_3_;
 else
 {
 uint8_t v___x_4_; 
+lean_dec_ref_known(v_x_2_, 2);
 v___x_4_ = 0;
 return v___x_4_;
 }
@@ -72,6 +73,7 @@ else
 if (lean_obj_tag(v_x_2_) == 0)
 {
 uint8_t v___x_5_; 
+lean_dec_ref_known(v_x_1_, 2);
 v___x_5_ = 0;
 return v___x_5_;
 }
@@ -79,12 +81,20 @@ else
 {
 lean_object* v_head_6_; lean_object* v_tail_7_; lean_object* v_head_8_; lean_object* v_tail_9_; uint8_t v___x_10_; 
 v_head_6_ = lean_ctor_get(v_x_1_, 0);
+lean_inc(v_head_6_);
 v_tail_7_ = lean_ctor_get(v_x_1_, 1);
+lean_inc(v_tail_7_);
+lean_dec_ref_known(v_x_1_, 2);
 v_head_8_ = lean_ctor_get(v_x_2_, 0);
+lean_inc(v_head_8_);
 v_tail_9_ = lean_ctor_get(v_x_2_, 1);
-v___x_10_ = l_Lean_Level_isEquiv(v_head_6_, v_head_8_);
+lean_inc(v_tail_9_);
+lean_dec_ref_known(v_x_2_, 2);
+v___x_10_ = lean_level_is_equiv(v_head_6_, v_head_8_);
 if (v___x_10_ == 0)
 {
+lean_dec(v_tail_9_);
+lean_dec(v_tail_7_);
 return v___x_10_;
 }
 else
@@ -102,8 +112,6 @@ _start:
 {
 uint8_t v_res_14_; lean_object* v_r_15_; 
 v_res_14_ = l_List_isEqv___at___00Lean_Compiler_LCNF_compatibleTypesQuick_spec__0(v_x_12_, v_x_13_);
-lean_dec(v_x_13_);
-lean_dec(v_x_12_);
 v_r_15_ = lean_box(v_res_14_);
 return v_r_15_;
 }
@@ -258,9 +266,7 @@ lean_dec_ref_known(v_a_16_, 1);
 v_u_49_ = lean_ctor_get(v_b_17_, 0);
 lean_inc(v_u_49_);
 lean_dec_ref_known(v_b_17_, 1);
-v___x_50_ = l_Lean_Level_isEquiv(v_u_48_, v_u_49_);
-lean_dec(v_u_49_);
-lean_dec(v_u_48_);
+v___x_50_ = lean_level_is_equiv(v_u_48_, v_u_49_);
 return v___x_50_;
 }
 else
@@ -298,8 +304,6 @@ else
 {
 uint8_t v___x_56_; 
 v___x_56_ = l_List_isEqv___at___00Lean_Compiler_LCNF_compatibleTypesQuick_spec__0(v_us_52_, v_us_54_);
-lean_dec(v_us_54_);
-lean_dec(v_us_52_);
 return v___x_56_;
 }
 }
@@ -951,9 +955,7 @@ lean_dec_ref_known(v_a_168_, 1);
 v_u_297_ = lean_ctor_get(v_b_169_, 0);
 lean_inc(v_u_297_);
 lean_dec_ref_known(v_b_169_, 1);
-v___x_298_ = l_Lean_Level_isEquiv(v_u_296_, v_u_297_);
-lean_dec(v_u_297_);
-lean_dec(v_u_296_);
+v___x_298_ = lean_level_is_equiv(v_u_296_, v_u_297_);
 v___x_299_ = lean_box(v___x_298_);
 v___x_300_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_300_, 0, v___x_299_);
@@ -1014,8 +1016,6 @@ else
 {
 uint8_t v___x_310_; lean_object* v___x_311_; lean_object* v___x_312_; 
 v___x_310_ = l_List_isEqv___at___00Lean_Compiler_LCNF_compatibleTypesQuick_spec__0(v_us_304_, v_us_306_);
-lean_dec(v_us_306_);
-lean_dec(v_us_304_);
 v___x_311_ = lean_box(v___x_310_);
 v___x_312_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_312_, 0, v___x_311_);

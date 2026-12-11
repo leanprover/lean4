@@ -643,6 +643,7 @@ _start:
 lean_object* v_res_18_; 
 v_res_18_ = l___private_Std_Time_Notation_0__Std_Time_syntaxNat(v_n_15_, v_a_16_, v_a_17_);
 lean_dec_ref(v_a_16_);
+lean_dec(v_n_15_);
 return v_res_18_;
 }
 }
@@ -730,6 +731,7 @@ lean_ctor_set(v___x_102_, 2, v___x_100_);
 lean_ctor_set(v___x_102_, 3, v___x_101_);
 v___x_103_ = ((lean_object*)(l___private_Std_Time_Notation_0__Std_Time_syntaxInt___closed__16));
 v___x_104_ = l_Nat_reprFast(v_a_95_);
+lean_dec(v_a_95_);
 v___x_105_ = lean_box(2);
 v___x_106_ = l_Lean_Syntax_mkNumLit(v___x_104_, v___x_105_);
 v___x_107_ = l_Lean_Syntax_node1(v___x_96_, v___x_103_, v___x_106_);
@@ -766,6 +768,7 @@ lean_ctor_set(v___x_123_, 2, v___x_121_);
 lean_ctor_set(v___x_123_, 3, v___x_122_);
 v___x_124_ = ((lean_object*)(l___private_Std_Time_Notation_0__Std_Time_syntaxInt___closed__16));
 v___x_125_ = l_Nat_reprFast(v_a_115_);
+lean_dec(v_a_115_);
 v___x_126_ = lean_box(2);
 v___x_127_ = l_Lean_Syntax_mkNumLit(v___x_125_, v___x_126_);
 v___x_128_ = l_Lean_Syntax_node1(v___x_117_, v___x_124_, v___x_127_);

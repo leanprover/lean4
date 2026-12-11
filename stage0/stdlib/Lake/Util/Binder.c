@@ -2170,20 +2170,21 @@ lean_ctor_set(v___x_728_, 0, v___x_721_);
 lean_ctor_set(v___x_728_, 1, v___x_727_);
 v___x_729_ = l_Lean_Syntax_node2(v___x_721_, v___x_725_, v___x_728_, v_type_718_);
 v___x_730_ = lean_obj_once(&l_Lake_BinderSyntaxView_mkBinder___closed__4, &l_Lake_BinderSyntaxView_mkBinder___closed__4_once, _init_l_Lake_BinderSyntaxView_mkBinder___closed__4);
-if (lean_obj_tag(v_modifier_x3f_719_) == 0)
+if (lean_obj_tag(v_modifier_x3f_719_) == 1)
 {
-lean_object* v___x_738_; 
-v___x_738_ = ((lean_object*)(l_Lake_BinderSyntaxView_mkBinder___closed__6));
-v___y_732_ = v___x_738_;
+lean_object* v_val_738_; lean_object* v___x_739_; 
+v_val_738_ = lean_ctor_get(v_modifier_x3f_719_, 0);
+lean_inc(v_val_738_);
+lean_dec_ref_known(v_modifier_x3f_719_, 1);
+v___x_739_ = l_Array_mkArray1___redArg(v_val_738_);
+v___y_732_ = v___x_739_;
 goto v___jp_731_;
 }
 else
 {
-lean_object* v_val_739_; lean_object* v___x_740_; 
-v_val_739_ = lean_ctor_get(v_modifier_x3f_719_, 0);
-lean_inc(v_val_739_);
-lean_dec_ref_known(v_modifier_x3f_719_, 1);
-v___x_740_ = l_Array_mkArray1___redArg(v_val_739_);
+lean_object* v___x_740_; 
+lean_dec(v_modifier_x3f_719_);
+v___x_740_ = ((lean_object*)(l_Lake_BinderSyntaxView_mkBinder___closed__6));
 v___y_732_ = v___x_740_;
 goto v___jp_731_;
 }

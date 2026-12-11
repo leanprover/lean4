@@ -6487,9 +6487,9 @@ return v___x_2440_;
 LEAN_EXPORT lean_object* l_Lean_Elab_Tactic_Do_ProofMode_MGoal_pureTrivial___lam__0___boxed(lean_object* v___x_2442_, lean_object* v_x_2443_){
 _start:
 {
-uint8_t v___x_9552__boxed_2444_; uint8_t v_res_2445_; lean_object* v_r_2446_; 
-v___x_9552__boxed_2444_ = lean_unbox(v___x_2442_);
-v_res_2445_ = l_Lean_Elab_Tactic_Do_ProofMode_MGoal_pureTrivial___lam__0(v___x_9552__boxed_2444_, v_x_2443_);
+uint8_t v___x_9485__boxed_2444_; uint8_t v_res_2445_; lean_object* v_r_2446_; 
+v___x_9485__boxed_2444_ = lean_unbox(v___x_2442_);
+v_res_2445_ = l_Lean_Elab_Tactic_Do_ProofMode_MGoal_pureTrivial___lam__0(v___x_9485__boxed_2444_, v_x_2443_);
 lean_dec(v_x_2443_);
 v_r_2446_ = lean_box(v_res_2445_);
 return v_r_2446_;
@@ -6639,7 +6639,7 @@ goto v___jp_2473_;
 else
 {
 lean_object* v___x_2510_; 
-lean_dec_ref_known(v_fst_2508_, 2);
+lean_dec(v_fst_2508_);
 lean_del_object(v___x_2471_);
 lean_dec(v_a_2469_);
 if (v_isShared_2507_ == 0)

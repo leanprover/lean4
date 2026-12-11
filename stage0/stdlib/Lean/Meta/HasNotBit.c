@@ -19,17 +19,17 @@ lean_object* lean_nat_shiftl(lean_object*, lean_object*);
 lean_object* lean_nat_lor(lean_object*, lean_object*);
 size_t lean_usize_add(size_t, size_t);
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
-size_t lean_array_size(lean_object*);
+lean_object* l_Lean_Level_ofNat(lean_object*);
 lean_object* l_Lean_mkConst(lean_object*, lean_object*);
+size_t lean_array_size(lean_object*);
 lean_object* l_Lean_mkRawNatLit(lean_object*);
 lean_object* l_Lean_mkAppB(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_matchNe_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Name_mkStr1(lean_object*);
+lean_object* l_Lean_mkApp3(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_instInhabitedMetaM___redArg___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
-lean_object* l_Lean_Name_mkStr1(lean_object*);
-lean_object* l_Lean_Level_ofNat(lean_object*);
-lean_object* l_Lean_mkApp3(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_instantiateMVarsIfMVarApp___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_Expr_cleanupAnnotations(lean_object*);
 uint8_t l_Lean_Expr_isApp(lean_object*);
@@ -56,49 +56,49 @@ static const lean_closure_object l_panic___at___00Lean_mkHasNotBitProof_spec__0_
 static const lean_object* l_panic___at___00Lean_mkHasNotBitProof_spec__0___closed__0 = (const lean_object*)&l_panic___at___00Lean_mkHasNotBitProof_spec__0___closed__0_value;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_mkHasNotBitProof_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_panic___at___00Lean_mkHasNotBitProof_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 20, .m_capacity = 20, .m_length = 19, .m_data = "Lean.Meta.HasNotBit"};
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "Nat"};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__0 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__0_value;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 22, .m_capacity = 22, .m_length = 21, .m_data = "Lean.mkHasNotBitProof"};
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 19, .m_capacity = 19, .m_length = 18, .m_data = "ne_of_beq_eq_false"};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__1 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__1_value;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 34, .m_capacity = 34, .m_length = 33, .m_data = "unreachable code has been reached"};
+static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__2_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__0_value),LEAN_SCALAR_PTR_LITERAL(155, 221, 223, 104, 58, 13, 204, 158)}};
+static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_mkHasNotBitProof___closed__2_value_aux_0),((lean_object*)&l_Lean_mkHasNotBitProof___closed__1_value),LEAN_SCALAR_PTR_LITERAL(152, 213, 144, 137, 140, 238, 73, 24)}};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__2 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__2_value;
 static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_mkHasNotBitProof___closed__3;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "Nat"};
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "Eq"};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__4 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__4_value;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 19, .m_capacity = 19, .m_length = 18, .m_data = "ne_of_beq_eq_false"};
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "refl"};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__5 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__5_value;
-static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__6_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__4_value),LEAN_SCALAR_PTR_LITERAL(155, 221, 223, 104, 58, 13, 204, 158)}};
-static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__6_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_mkHasNotBitProof___closed__6_value_aux_0),((lean_object*)&l_Lean_mkHasNotBitProof___closed__5_value),LEAN_SCALAR_PTR_LITERAL(152, 213, 144, 137, 140, 238, 73, 24)}};
+static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__6_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__4_value),LEAN_SCALAR_PTR_LITERAL(143, 37, 101, 248, 9, 246, 191, 223)}};
+static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__6_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_mkHasNotBitProof___closed__6_value_aux_0),((lean_object*)&l_Lean_mkHasNotBitProof___closed__5_value),LEAN_SCALAR_PTR_LITERAL(72, 6, 107, 181, 0, 125, 21, 187)}};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__6 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__6_value;
 static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__7_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_mkHasNotBitProof___closed__7;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__8_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3, .m_capacity = 3, .m_length = 2, .m_data = "Eq"};
-static const lean_object* l_Lean_mkHasNotBitProof___closed__8 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__8_value;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__9_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "refl"};
-static const lean_object* l_Lean_mkHasNotBitProof___closed__9 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__9_value;
-static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__10_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__8_value),LEAN_SCALAR_PTR_LITERAL(143, 37, 101, 248, 9, 246, 191, 223)}};
-static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__10_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_mkHasNotBitProof___closed__10_value_aux_0),((lean_object*)&l_Lean_mkHasNotBitProof___closed__9_value),LEAN_SCALAR_PTR_LITERAL(72, 6, 107, 181, 0, 125, 21, 187)}};
+static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__8_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lean_mkHasNotBitProof___closed__8;
+static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__9_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lean_mkHasNotBitProof___closed__9;
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__10_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Bool"};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__10 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__10_value;
-static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__11_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_mkHasNotBitProof___closed__11;
+static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__11_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__10_value),LEAN_SCALAR_PTR_LITERAL(250, 44, 198, 216, 184, 195, 199, 178)}};
+static const lean_object* l_Lean_mkHasNotBitProof___closed__11 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__11_value;
 static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__12_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_mkHasNotBitProof___closed__12;
-static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__13_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_mkHasNotBitProof___closed__13;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__14_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Bool"};
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__13_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 6, .m_capacity = 6, .m_length = 5, .m_data = "false"};
+static const lean_object* l_Lean_mkHasNotBitProof___closed__13 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__13_value;
+static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__14_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__10_value),LEAN_SCALAR_PTR_LITERAL(250, 44, 198, 216, 184, 195, 199, 178)}};
+static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__14_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_mkHasNotBitProof___closed__14_value_aux_0),((lean_object*)&l_Lean_mkHasNotBitProof___closed__13_value),LEAN_SCALAR_PTR_LITERAL(117, 151, 161, 190, 111, 237, 188, 218)}};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__14 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__14_value;
-static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__15_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__14_value),LEAN_SCALAR_PTR_LITERAL(250, 44, 198, 216, 184, 195, 199, 178)}};
-static const lean_object* l_Lean_mkHasNotBitProof___closed__15 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__15_value;
+static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__15_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lean_mkHasNotBitProof___closed__15;
 static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__16_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_mkHasNotBitProof___closed__16;
-static const lean_string_object l_Lean_mkHasNotBitProof___closed__17_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 6, .m_capacity = 6, .m_length = 5, .m_data = "false"};
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__17_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 20, .m_capacity = 20, .m_length = 19, .m_data = "Lean.Meta.HasNotBit"};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__17 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__17_value;
-static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__18_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__14_value),LEAN_SCALAR_PTR_LITERAL(250, 44, 198, 216, 184, 195, 199, 178)}};
-static const lean_ctor_object l_Lean_mkHasNotBitProof___closed__18_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_mkHasNotBitProof___closed__18_value_aux_0),((lean_object*)&l_Lean_mkHasNotBitProof___closed__17_value),LEAN_SCALAR_PTR_LITERAL(117, 151, 161, 190, 111, 237, 188, 218)}};
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__18_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 22, .m_capacity = 22, .m_length = 21, .m_data = "Lean.mkHasNotBitProof"};
 static const lean_object* l_Lean_mkHasNotBitProof___closed__18 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__18_value;
-static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__19_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_mkHasNotBitProof___closed__19;
+static const lean_string_object l_Lean_mkHasNotBitProof___closed__19_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 34, .m_capacity = 34, .m_length = 33, .m_data = "unreachable code has been reached"};
+static const lean_object* l_Lean_mkHasNotBitProof___closed__19 = (const lean_object*)&l_Lean_mkHasNotBitProof___closed__19_value;
 static lean_once_cell_t l_Lean_mkHasNotBitProof___closed__20_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_mkHasNotBitProof___closed__20;
 LEAN_EXPORT lean_object* l_Lean_mkHasNotBitProof(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -107,14 +107,14 @@ LEAN_EXPORT lean_object* l_Lean_isHasNotBit_x3f(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_isHasNotBit_x3f___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_panic___at___00Lean_refutableHasNotBit_x3f_spec__0(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_panic___at___00Lean_refutableHasNotBit_x3f_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_string_object l_Lean_refutableHasNotBit_x3f___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 25, .m_capacity = 25, .m_length = 24, .m_data = "Lean.refutableHasNotBit\?"};
+static const lean_string_object l_Lean_refutableHasNotBit_x3f___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 18, .m_capacity = 18, .m_length = 17, .m_data = "eq_of_beq_eq_true"};
 static const lean_object* l_Lean_refutableHasNotBit_x3f___closed__0 = (const lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__0_value;
-static lean_once_cell_t l_Lean_refutableHasNotBit_x3f___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_refutableHasNotBit_x3f___closed__1;
-static const lean_string_object l_Lean_refutableHasNotBit_x3f___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 18, .m_capacity = 18, .m_length = 17, .m_data = "eq_of_beq_eq_true"};
-static const lean_object* l_Lean_refutableHasNotBit_x3f___closed__2 = (const lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__2_value;
-static const lean_ctor_object l_Lean_refutableHasNotBit_x3f___closed__3_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__4_value),LEAN_SCALAR_PTR_LITERAL(155, 221, 223, 104, 58, 13, 204, 158)}};
-static const lean_ctor_object l_Lean_refutableHasNotBit_x3f___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__3_value_aux_0),((lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__2_value),LEAN_SCALAR_PTR_LITERAL(167, 61, 33, 216, 114, 139, 90, 184)}};
+static const lean_ctor_object l_Lean_refutableHasNotBit_x3f___closed__1_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_mkHasNotBitProof___closed__0_value),LEAN_SCALAR_PTR_LITERAL(155, 221, 223, 104, 58, 13, 204, 158)}};
+static const lean_ctor_object l_Lean_refutableHasNotBit_x3f___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__1_value_aux_0),((lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__0_value),LEAN_SCALAR_PTR_LITERAL(167, 61, 33, 216, 114, 139, 90, 184)}};
+static const lean_object* l_Lean_refutableHasNotBit_x3f___closed__1 = (const lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__1_value;
+static lean_once_cell_t l_Lean_refutableHasNotBit_x3f___closed__2_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lean_refutableHasNotBit_x3f___closed__2;
+static const lean_string_object l_Lean_refutableHasNotBit_x3f___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 25, .m_capacity = 25, .m_length = 24, .m_data = "Lean.refutableHasNotBit\?"};
 static const lean_object* l_Lean_refutableHasNotBit_x3f___closed__3 = (const lean_object*)&l_Lean_refutableHasNotBit_x3f___closed__3_value;
 static lean_once_cell_t l_Lean_refutableHasNotBit_x3f___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Lean_refutableHasNotBit_x3f___closed__4;
@@ -195,14 +195,14 @@ return v_res_39_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_mkHasNotBitProof_spec__0(lean_object* v_msg_41_, lean_object* v___y_42_, lean_object* v___y_43_, lean_object* v___y_44_, lean_object* v___y_45_){
 _start:
 {
-lean_object* v___f_47_; lean_object* v___x_341__overap_48_; lean_object* v___x_49_; 
+lean_object* v___f_47_; lean_object* v___x_340__overap_48_; lean_object* v___x_49_; 
 v___f_47_ = ((lean_object*)(l_panic___at___00Lean_mkHasNotBitProof_spec__0___closed__0));
-v___x_341__overap_48_ = lean_panic_fn_borrowed(v___f_47_, v_msg_41_);
+v___x_340__overap_48_ = lean_panic_fn_borrowed(v___f_47_, v_msg_41_);
 lean_inc(v___y_45_);
 lean_inc_ref(v___y_44_);
 lean_inc(v___y_43_);
 lean_inc_ref(v___y_42_);
-v___x_49_ = lean_apply_5(v___x_341__overap_48_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, lean_box(0));
+v___x_49_ = lean_apply_5(v___x_340__overap_48_, v___y_42_, v___y_43_, v___y_44_, v___y_45_, lean_box(0));
 return v___x_49_;
 }
 }
@@ -221,33 +221,42 @@ return v_res_56_;
 static lean_object* _init_l_Lean_mkHasNotBitProof___closed__3(void){
 _start:
 {
-lean_object* v___x_60_; lean_object* v___x_61_; lean_object* v___x_62_; lean_object* v___x_63_; lean_object* v___x_64_; lean_object* v___x_65_; 
-v___x_60_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__2));
-v___x_61_ = lean_unsigned_to_nat(57u);
-v___x_62_ = lean_unsigned_to_nat(35u);
-v___x_63_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__1));
-v___x_64_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__0));
-v___x_65_ = l_mkPanicMessageWithDecl(v___x_64_, v___x_63_, v___x_62_, v___x_61_, v___x_60_);
-return v___x_65_;
+lean_object* v___x_62_; lean_object* v___x_63_; lean_object* v___x_64_; 
+v___x_62_ = lean_box(0);
+v___x_63_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__2));
+v___x_64_ = l_Lean_mkConst(v___x_63_, v___x_62_);
+return v___x_64_;
 }
 }
 static lean_object* _init_l_Lean_mkHasNotBitProof___closed__7(void){
 _start:
 {
-lean_object* v___x_71_; lean_object* v___x_72_; lean_object* v___x_73_; 
-v___x_71_ = lean_box(0);
-v___x_72_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__6));
-v___x_73_ = l_Lean_mkConst(v___x_72_, v___x_71_);
-return v___x_73_;
+lean_object* v___x_70_; lean_object* v___x_71_; 
+v___x_70_ = lean_unsigned_to_nat(1u);
+v___x_71_ = l_Lean_Level_ofNat(v___x_70_);
+return v___x_71_;
 }
 }
-static lean_object* _init_l_Lean_mkHasNotBitProof___closed__11(void){
+static lean_object* _init_l_Lean_mkHasNotBitProof___closed__8(void){
 _start:
 {
-lean_object* v___x_79_; lean_object* v___x_80_; 
-v___x_79_ = lean_unsigned_to_nat(1u);
-v___x_80_ = l_Lean_Level_ofNat(v___x_79_);
-return v___x_80_;
+lean_object* v___x_72_; lean_object* v___x_73_; lean_object* v___x_74_; 
+v___x_72_ = lean_box(0);
+v___x_73_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__7, &l_Lean_mkHasNotBitProof___closed__7_once, _init_l_Lean_mkHasNotBitProof___closed__7);
+v___x_74_ = lean_alloc_ctor(1, 2, 0);
+lean_ctor_set(v___x_74_, 0, v___x_73_);
+lean_ctor_set(v___x_74_, 1, v___x_72_);
+return v___x_74_;
+}
+}
+static lean_object* _init_l_Lean_mkHasNotBitProof___closed__9(void){
+_start:
+{
+lean_object* v___x_75_; lean_object* v___x_76_; lean_object* v___x_77_; 
+v___x_75_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__8, &l_Lean_mkHasNotBitProof___closed__8_once, _init_l_Lean_mkHasNotBitProof___closed__8);
+v___x_76_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__6));
+v___x_77_ = l_Lean_mkConst(v___x_76_, v___x_75_);
+return v___x_77_;
 }
 }
 static lean_object* _init_l_Lean_mkHasNotBitProof___closed__12(void){
@@ -255,51 +264,42 @@ _start:
 {
 lean_object* v___x_81_; lean_object* v___x_82_; lean_object* v___x_83_; 
 v___x_81_ = lean_box(0);
-v___x_82_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__11, &l_Lean_mkHasNotBitProof___closed__11_once, _init_l_Lean_mkHasNotBitProof___closed__11);
-v___x_83_ = lean_alloc_ctor(1, 2, 0);
-lean_ctor_set(v___x_83_, 0, v___x_82_);
-lean_ctor_set(v___x_83_, 1, v___x_81_);
+v___x_82_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__11));
+v___x_83_ = l_Lean_mkConst(v___x_82_, v___x_81_);
 return v___x_83_;
 }
 }
-static lean_object* _init_l_Lean_mkHasNotBitProof___closed__13(void){
+static lean_object* _init_l_Lean_mkHasNotBitProof___closed__15(void){
 _start:
 {
-lean_object* v___x_84_; lean_object* v___x_85_; lean_object* v___x_86_; 
-v___x_84_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__12, &l_Lean_mkHasNotBitProof___closed__12_once, _init_l_Lean_mkHasNotBitProof___closed__12);
-v___x_85_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__10));
-v___x_86_ = l_Lean_mkConst(v___x_85_, v___x_84_);
-return v___x_86_;
+lean_object* v___x_88_; lean_object* v___x_89_; lean_object* v___x_90_; 
+v___x_88_ = lean_box(0);
+v___x_89_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__14));
+v___x_90_ = l_Lean_mkConst(v___x_89_, v___x_88_);
+return v___x_90_;
 }
 }
 static lean_object* _init_l_Lean_mkHasNotBitProof___closed__16(void){
 _start:
 {
-lean_object* v___x_90_; lean_object* v___x_91_; lean_object* v___x_92_; 
-v___x_90_ = lean_box(0);
-v___x_91_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__15));
-v___x_92_ = l_Lean_mkConst(v___x_91_, v___x_90_);
-return v___x_92_;
-}
-}
-static lean_object* _init_l_Lean_mkHasNotBitProof___closed__19(void){
-_start:
-{
-lean_object* v___x_97_; lean_object* v___x_98_; lean_object* v___x_99_; 
-v___x_97_ = lean_box(0);
-v___x_98_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__18));
-v___x_99_ = l_Lean_mkConst(v___x_98_, v___x_97_);
-return v___x_99_;
+lean_object* v___x_91_; lean_object* v___x_92_; lean_object* v___x_93_; lean_object* v___x_94_; 
+v___x_91_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__15, &l_Lean_mkHasNotBitProof___closed__15_once, _init_l_Lean_mkHasNotBitProof___closed__15);
+v___x_92_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__12, &l_Lean_mkHasNotBitProof___closed__12_once, _init_l_Lean_mkHasNotBitProof___closed__12);
+v___x_93_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__9, &l_Lean_mkHasNotBitProof___closed__9_once, _init_l_Lean_mkHasNotBitProof___closed__9);
+v___x_94_ = l_Lean_mkAppB(v___x_93_, v___x_92_, v___x_91_);
+return v___x_94_;
 }
 }
 static lean_object* _init_l_Lean_mkHasNotBitProof___closed__20(void){
 _start:
 {
-lean_object* v___x_100_; lean_object* v___x_101_; lean_object* v___x_102_; lean_object* v___x_103_; 
-v___x_100_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__19, &l_Lean_mkHasNotBitProof___closed__19_once, _init_l_Lean_mkHasNotBitProof___closed__19);
-v___x_101_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__16, &l_Lean_mkHasNotBitProof___closed__16_once, _init_l_Lean_mkHasNotBitProof___closed__16);
-v___x_102_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__13, &l_Lean_mkHasNotBitProof___closed__13_once, _init_l_Lean_mkHasNotBitProof___closed__13);
-v___x_103_ = l_Lean_mkAppB(v___x_102_, v___x_101_, v___x_100_);
+lean_object* v___x_98_; lean_object* v___x_99_; lean_object* v___x_100_; lean_object* v___x_101_; lean_object* v___x_102_; lean_object* v___x_103_; 
+v___x_98_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__19));
+v___x_99_ = lean_unsigned_to_nat(57u);
+v___x_100_ = lean_unsigned_to_nat(35u);
+v___x_101_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__18));
+v___x_102_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__17));
+v___x_103_ = l_mkPanicMessageWithDecl(v___x_102_, v___x_101_, v___x_100_, v___x_99_, v___x_98_);
 return v___x_103_;
 }
 }
@@ -330,49 +330,50 @@ goto v_resetjp_114_;
 }
 v_resetjp_114_:
 {
-if (lean_obj_tag(v_a_113_) == 0)
+if (lean_obj_tag(v_a_113_) == 1)
 {
-lean_object* v___x_117_; lean_object* v___x_118_; 
-lean_del_object(v___x_115_);
-v___x_117_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__3, &l_Lean_mkHasNotBitProof___closed__3_once, _init_l_Lean_mkHasNotBitProof___closed__3);
-v___x_118_ = l_panic___at___00Lean_mkHasNotBitProof_spec__0(v___x_117_, v_a_106_, v_a_107_, v_a_108_, v_a_109_);
-return v___x_118_;
-}
-else
-{
-lean_object* v_val_119_; lean_object* v_snd_120_; lean_object* v_fst_121_; lean_object* v_snd_122_; lean_object* v___x_123_; lean_object* v___x_124_; lean_object* v___x_125_; lean_object* v___x_127_; 
-v_val_119_ = lean_ctor_get(v_a_113_, 0);
-lean_inc(v_val_119_);
+lean_object* v_val_117_; lean_object* v_snd_118_; lean_object* v_fst_119_; lean_object* v_snd_120_; lean_object* v___x_121_; lean_object* v___x_122_; lean_object* v___x_123_; lean_object* v___x_125_; 
+v_val_117_ = lean_ctor_get(v_a_113_, 0);
+lean_inc(v_val_117_);
 lean_dec_ref_known(v_a_113_, 1);
-v_snd_120_ = lean_ctor_get(v_val_119_, 1);
+v_snd_118_ = lean_ctor_get(v_val_117_, 1);
+lean_inc(v_snd_118_);
+lean_dec(v_val_117_);
+v_fst_119_ = lean_ctor_get(v_snd_118_, 0);
+lean_inc(v_fst_119_);
+v_snd_120_ = lean_ctor_get(v_snd_118_, 1);
 lean_inc(v_snd_120_);
-lean_dec(v_val_119_);
-v_fst_121_ = lean_ctor_get(v_snd_120_, 0);
-lean_inc(v_fst_121_);
-v_snd_122_ = lean_ctor_get(v_snd_120_, 1);
-lean_inc(v_snd_122_);
-lean_dec(v_snd_120_);
-v___x_123_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__7, &l_Lean_mkHasNotBitProof___closed__7_once, _init_l_Lean_mkHasNotBitProof___closed__7);
-v___x_124_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__20, &l_Lean_mkHasNotBitProof___closed__20_once, _init_l_Lean_mkHasNotBitProof___closed__20);
-v___x_125_ = l_Lean_mkApp3(v___x_123_, v_fst_121_, v_snd_122_, v___x_124_);
+lean_dec(v_snd_118_);
+v___x_121_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__3, &l_Lean_mkHasNotBitProof___closed__3_once, _init_l_Lean_mkHasNotBitProof___closed__3);
+v___x_122_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__16, &l_Lean_mkHasNotBitProof___closed__16_once, _init_l_Lean_mkHasNotBitProof___closed__16);
+v___x_123_ = l_Lean_mkApp3(v___x_121_, v_fst_119_, v_snd_120_, v___x_122_);
 if (v_isShared_116_ == 0)
 {
-lean_ctor_set(v___x_115_, 0, v___x_125_);
-v___x_127_ = v___x_115_;
-goto v_reusejp_126_;
+lean_ctor_set(v___x_115_, 0, v___x_123_);
+v___x_125_ = v___x_115_;
+goto v_reusejp_124_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_128_; 
-v_reuseFailAlloc_128_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_128_, 0, v___x_125_);
-v___x_127_ = v_reuseFailAlloc_128_;
-goto v_reusejp_126_;
+lean_object* v_reuseFailAlloc_126_; 
+v_reuseFailAlloc_126_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_126_, 0, v___x_123_);
+v___x_125_ = v_reuseFailAlloc_126_;
+goto v_reusejp_124_;
 }
-v_reusejp_126_:
+v_reusejp_124_:
 {
-return v___x_127_;
+return v___x_125_;
 }
+}
+else
+{
+lean_object* v___x_127_; lean_object* v___x_128_; 
+lean_del_object(v___x_115_);
+lean_dec(v_a_113_);
+v___x_127_ = lean_obj_once(&l_Lean_mkHasNotBitProof___closed__20, &l_Lean_mkHasNotBitProof___closed__20_once, _init_l_Lean_mkHasNotBitProof___closed__20);
+v___x_128_ = l_panic___at___00Lean_mkHasNotBitProof_spec__0(v___x_127_, v_a_106_, v_a_107_, v_a_108_, v_a_109_);
+return v___x_128_;
 }
 }
 }
@@ -499,14 +500,14 @@ return v_res_160_;
 LEAN_EXPORT lean_object* l_panic___at___00Lean_refutableHasNotBit_x3f_spec__0(lean_object* v_msg_161_, lean_object* v___y_162_, lean_object* v___y_163_, lean_object* v___y_164_, lean_object* v___y_165_){
 _start:
 {
-lean_object* v___f_167_; lean_object* v___x_1147__overap_168_; lean_object* v___x_169_; 
+lean_object* v___f_167_; lean_object* v___x_1146__overap_168_; lean_object* v___x_169_; 
 v___f_167_ = ((lean_object*)(l_panic___at___00Lean_mkHasNotBitProof_spec__0___closed__0));
-v___x_1147__overap_168_ = lean_panic_fn_borrowed(v___f_167_, v_msg_161_);
+v___x_1146__overap_168_ = lean_panic_fn_borrowed(v___f_167_, v_msg_161_);
 lean_inc(v___y_165_);
 lean_inc_ref(v___y_164_);
 lean_inc(v___y_163_);
 lean_inc_ref(v___y_162_);
-v___x_169_ = lean_apply_5(v___x_1147__overap_168_, v___y_162_, v___y_163_, v___y_164_, v___y_165_, lean_box(0));
+v___x_169_ = lean_apply_5(v___x_1146__overap_168_, v___y_162_, v___y_163_, v___y_164_, v___y_165_, lean_box(0));
 return v___x_169_;
 }
 }
@@ -522,26 +523,26 @@ lean_dec_ref(v___y_171_);
 return v_res_176_;
 }
 }
-static lean_object* _init_l_Lean_refutableHasNotBit_x3f___closed__1(void){
+static lean_object* _init_l_Lean_refutableHasNotBit_x3f___closed__2(void){
 _start:
 {
-lean_object* v___x_178_; lean_object* v___x_179_; lean_object* v___x_180_; lean_object* v___x_181_; lean_object* v___x_182_; lean_object* v___x_183_; 
-v___x_178_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__2));
-v___x_179_ = lean_unsigned_to_nat(86u);
-v___x_180_ = lean_unsigned_to_nat(55u);
-v___x_181_ = ((lean_object*)(l_Lean_refutableHasNotBit_x3f___closed__0));
-v___x_182_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__0));
-v___x_183_ = l_mkPanicMessageWithDecl(v___x_182_, v___x_181_, v___x_180_, v___x_179_, v___x_178_);
+lean_object* v___x_181_; lean_object* v___x_182_; lean_object* v___x_183_; 
+v___x_181_ = lean_box(0);
+v___x_182_ = ((lean_object*)(l_Lean_refutableHasNotBit_x3f___closed__1));
+v___x_183_ = l_Lean_mkConst(v___x_182_, v___x_181_);
 return v___x_183_;
 }
 }
 static lean_object* _init_l_Lean_refutableHasNotBit_x3f___closed__4(void){
 _start:
 {
-lean_object* v___x_188_; lean_object* v___x_189_; lean_object* v___x_190_; 
-v___x_188_ = lean_box(0);
-v___x_189_ = ((lean_object*)(l_Lean_refutableHasNotBit_x3f___closed__3));
-v___x_190_ = l_Lean_mkConst(v___x_189_, v___x_188_);
+lean_object* v___x_185_; lean_object* v___x_186_; lean_object* v___x_187_; lean_object* v___x_188_; lean_object* v___x_189_; lean_object* v___x_190_; 
+v___x_185_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__19));
+v___x_186_ = lean_unsigned_to_nat(86u);
+v___x_187_ = lean_unsigned_to_nat(55u);
+v___x_188_ = ((lean_object*)(l_Lean_refutableHasNotBit_x3f___closed__3));
+v___x_189_ = ((lean_object*)(l_Lean_mkHasNotBitProof___closed__17));
+v___x_190_ = l_mkPanicMessageWithDecl(v___x_189_, v___x_188_, v___x_187_, v___x_186_, v___x_185_);
 return v___x_190_;
 }
 }
@@ -638,134 +639,127 @@ lean_object* v_a_220_;
 v_a_220_ = lean_ctor_get(v___x_219_, 0);
 lean_inc(v_a_220_);
 lean_dec_ref_known(v___x_219_, 1);
-if (lean_obj_tag(v_a_220_) == 0)
+if (lean_obj_tag(v_a_220_) == 1)
 {
-lean_object* v___x_221_; lean_object* v___x_222_; 
-v___x_221_ = lean_obj_once(&l_Lean_refutableHasNotBit_x3f___closed__1, &l_Lean_refutableHasNotBit_x3f___closed__1_once, _init_l_Lean_refutableHasNotBit_x3f___closed__1);
-v___x_222_ = l_panic___at___00Lean_refutableHasNotBit_x3f_spec__0(v___x_221_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
-return v___x_222_;
+lean_object* v_val_221_; lean_object* v___x_223_; uint8_t v_isShared_224_; uint8_t v_isSharedCheck_256_; 
+v_val_221_ = lean_ctor_get(v_a_220_, 0);
+v_isSharedCheck_256_ = !lean_is_exclusive(v_a_220_);
+if (v_isSharedCheck_256_ == 0)
+{
+v___x_223_ = v_a_220_;
+v_isShared_224_ = v_isSharedCheck_256_;
+goto v_resetjp_222_;
 }
 else
 {
-lean_object* v_val_223_; lean_object* v___x_225_; uint8_t v_isShared_226_; uint8_t v_isSharedCheck_258_; 
-v_val_223_ = lean_ctor_get(v_a_220_, 0);
-v_isSharedCheck_258_ = !lean_is_exclusive(v_a_220_);
-if (v_isSharedCheck_258_ == 0)
-{
-v___x_225_ = v_a_220_;
-v_isShared_226_ = v_isSharedCheck_258_;
-goto v_resetjp_224_;
-}
-else
-{
-lean_inc(v_val_223_);
+lean_inc(v_val_221_);
 lean_dec(v_a_220_);
-v___x_225_ = lean_box(0);
-v_isShared_226_ = v_isSharedCheck_258_;
-goto v_resetjp_224_;
+v___x_223_ = lean_box(0);
+v_isShared_224_ = v_isSharedCheck_256_;
+goto v_resetjp_222_;
 }
-v_resetjp_224_:
+v_resetjp_222_:
 {
-lean_object* v_snd_227_; lean_object* v_fst_228_; lean_object* v_snd_229_; lean_object* v___x_230_; 
-v_snd_227_ = lean_ctor_get(v_val_223_, 1);
-lean_inc(v_snd_227_);
-lean_dec(v_val_223_);
-v_fst_228_ = lean_ctor_get(v_snd_227_, 0);
-lean_inc_n(v_fst_228_, 2);
-v_snd_229_ = lean_ctor_get(v_snd_227_, 1);
-lean_inc_n(v_snd_229_, 2);
+lean_object* v_snd_225_; lean_object* v_fst_226_; lean_object* v_snd_227_; lean_object* v___x_228_; 
+v_snd_225_ = lean_ctor_get(v_val_221_, 1);
+lean_inc(v_snd_225_);
+lean_dec(v_val_221_);
+v_fst_226_ = lean_ctor_get(v_snd_225_, 0);
+lean_inc_n(v_fst_226_, 2);
+v_snd_227_ = lean_ctor_get(v_snd_225_, 1);
+lean_inc_n(v_snd_227_, 2);
+lean_dec(v_snd_225_);
+v___x_228_ = l_Lean_Meta_isExprDefEq(v_fst_226_, v_snd_227_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
+if (lean_obj_tag(v___x_228_) == 0)
+{
+lean_object* v_a_229_; lean_object* v___x_231_; uint8_t v_isShared_232_; uint8_t v_isSharedCheck_247_; 
+v_a_229_ = lean_ctor_get(v___x_228_, 0);
+v_isSharedCheck_247_ = !lean_is_exclusive(v___x_228_);
+if (v_isSharedCheck_247_ == 0)
+{
+v___x_231_ = v___x_228_;
+v_isShared_232_ = v_isSharedCheck_247_;
+goto v_resetjp_230_;
+}
+else
+{
+lean_inc(v_a_229_);
+lean_dec(v___x_228_);
+v___x_231_ = lean_box(0);
+v_isShared_232_ = v_isSharedCheck_247_;
+goto v_resetjp_230_;
+}
+v_resetjp_230_:
+{
+uint8_t v___x_233_; 
+v___x_233_ = lean_unbox(v_a_229_);
+lean_dec(v_a_229_);
+if (v___x_233_ == 0)
+{
+lean_object* v___x_234_; lean_object* v___x_236_; 
 lean_dec(v_snd_227_);
-v___x_230_ = l_Lean_Meta_isExprDefEq(v_fst_228_, v_snd_229_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
-if (lean_obj_tag(v___x_230_) == 0)
+lean_dec(v_fst_226_);
+lean_del_object(v___x_223_);
+v___x_234_ = lean_box(0);
+if (v_isShared_232_ == 0)
 {
-lean_object* v_a_231_; lean_object* v___x_233_; uint8_t v_isShared_234_; uint8_t v_isSharedCheck_249_; 
-v_a_231_ = lean_ctor_get(v___x_230_, 0);
-v_isSharedCheck_249_ = !lean_is_exclusive(v___x_230_);
-if (v_isSharedCheck_249_ == 0)
-{
-v___x_233_ = v___x_230_;
-v_isShared_234_ = v_isSharedCheck_249_;
-goto v_resetjp_232_;
+lean_ctor_set(v___x_231_, 0, v___x_234_);
+v___x_236_ = v___x_231_;
+goto v_reusejp_235_;
 }
 else
 {
-lean_inc(v_a_231_);
-lean_dec(v___x_230_);
-v___x_233_ = lean_box(0);
-v_isShared_234_ = v_isSharedCheck_249_;
-goto v_resetjp_232_;
+lean_object* v_reuseFailAlloc_237_; 
+v_reuseFailAlloc_237_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_237_, 0, v___x_234_);
+v___x_236_ = v_reuseFailAlloc_237_;
+goto v_reusejp_235_;
 }
-v_resetjp_232_:
+v_reusejp_235_:
 {
-uint8_t v___x_235_; 
-v___x_235_ = lean_unbox(v_a_231_);
-lean_dec(v_a_231_);
-if (v___x_235_ == 0)
-{
-lean_object* v___x_236_; lean_object* v___x_238_; 
-lean_dec(v_snd_229_);
-lean_dec(v_fst_228_);
-lean_del_object(v___x_225_);
-v___x_236_ = lean_box(0);
-if (v_isShared_234_ == 0)
-{
-lean_ctor_set(v___x_233_, 0, v___x_236_);
-v___x_238_ = v___x_233_;
-goto v_reusejp_237_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_239_; 
-v_reuseFailAlloc_239_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_239_, 0, v___x_236_);
-v___x_238_ = v_reuseFailAlloc_239_;
-goto v_reusejp_237_;
-}
-v_reusejp_237_:
-{
-return v___x_238_;
+return v___x_236_;
 }
 }
 else
 {
-lean_object* v___x_240_; lean_object* v___x_241_; lean_object* v___x_242_; lean_object* v___x_244_; 
-v___x_240_ = lean_obj_once(&l_Lean_refutableHasNotBit_x3f___closed__4, &l_Lean_refutableHasNotBit_x3f___closed__4_once, _init_l_Lean_refutableHasNotBit_x3f___closed__4);
-v___x_241_ = l_Lean_reflBoolTrue;
-v___x_242_ = l_Lean_mkApp3(v___x_240_, v_fst_228_, v_snd_229_, v___x_241_);
-if (v_isShared_226_ == 0)
+lean_object* v___x_238_; lean_object* v___x_239_; lean_object* v___x_240_; lean_object* v___x_242_; 
+v___x_238_ = lean_obj_once(&l_Lean_refutableHasNotBit_x3f___closed__2, &l_Lean_refutableHasNotBit_x3f___closed__2_once, _init_l_Lean_refutableHasNotBit_x3f___closed__2);
+v___x_239_ = l_Lean_reflBoolTrue;
+v___x_240_ = l_Lean_mkApp3(v___x_238_, v_fst_226_, v_snd_227_, v___x_239_);
+if (v_isShared_224_ == 0)
 {
-lean_ctor_set(v___x_225_, 0, v___x_242_);
-v___x_244_ = v___x_225_;
+lean_ctor_set(v___x_223_, 0, v___x_240_);
+v___x_242_ = v___x_223_;
+goto v_reusejp_241_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_246_; 
+v_reuseFailAlloc_246_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_246_, 0, v___x_240_);
+v___x_242_ = v_reuseFailAlloc_246_;
+goto v_reusejp_241_;
+}
+v_reusejp_241_:
+{
+lean_object* v___x_244_; 
+if (v_isShared_232_ == 0)
+{
+lean_ctor_set(v___x_231_, 0, v___x_242_);
+v___x_244_ = v___x_231_;
 goto v_reusejp_243_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_248_; 
-v_reuseFailAlloc_248_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_248_, 0, v___x_242_);
-v___x_244_ = v_reuseFailAlloc_248_;
+lean_object* v_reuseFailAlloc_245_; 
+v_reuseFailAlloc_245_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_245_, 0, v___x_242_);
+v___x_244_ = v_reuseFailAlloc_245_;
 goto v_reusejp_243_;
 }
 v_reusejp_243_:
 {
-lean_object* v___x_246_; 
-if (v_isShared_234_ == 0)
-{
-lean_ctor_set(v___x_233_, 0, v___x_244_);
-v___x_246_ = v___x_233_;
-goto v_reusejp_245_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_247_; 
-v_reuseFailAlloc_247_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_247_, 0, v___x_244_);
-v___x_246_ = v_reuseFailAlloc_247_;
-goto v_reusejp_245_;
-}
-v_reusejp_245_:
-{
-return v___x_246_;
+return v___x_244_;
 }
 }
 }
@@ -773,49 +767,57 @@ return v___x_246_;
 }
 else
 {
-lean_object* v_a_250_; lean_object* v___x_252_; uint8_t v_isShared_253_; uint8_t v_isSharedCheck_257_; 
-lean_dec(v_snd_229_);
-lean_dec(v_fst_228_);
-lean_del_object(v___x_225_);
-v_a_250_ = lean_ctor_get(v___x_230_, 0);
-v_isSharedCheck_257_ = !lean_is_exclusive(v___x_230_);
-if (v_isSharedCheck_257_ == 0)
+lean_object* v_a_248_; lean_object* v___x_250_; uint8_t v_isShared_251_; uint8_t v_isSharedCheck_255_; 
+lean_dec(v_snd_227_);
+lean_dec(v_fst_226_);
+lean_del_object(v___x_223_);
+v_a_248_ = lean_ctor_get(v___x_228_, 0);
+v_isSharedCheck_255_ = !lean_is_exclusive(v___x_228_);
+if (v_isSharedCheck_255_ == 0)
 {
-v___x_252_ = v___x_230_;
-v_isShared_253_ = v_isSharedCheck_257_;
-goto v_resetjp_251_;
+v___x_250_ = v___x_228_;
+v_isShared_251_ = v_isSharedCheck_255_;
+goto v_resetjp_249_;
 }
 else
 {
-lean_inc(v_a_250_);
-lean_dec(v___x_230_);
-v___x_252_ = lean_box(0);
-v_isShared_253_ = v_isSharedCheck_257_;
-goto v_resetjp_251_;
+lean_inc(v_a_248_);
+lean_dec(v___x_228_);
+v___x_250_ = lean_box(0);
+v_isShared_251_ = v_isSharedCheck_255_;
+goto v_resetjp_249_;
 }
-v_resetjp_251_:
+v_resetjp_249_:
 {
-lean_object* v___x_255_; 
-if (v_isShared_253_ == 0)
+lean_object* v___x_253_; 
+if (v_isShared_251_ == 0)
 {
-v___x_255_ = v___x_252_;
-goto v_reusejp_254_;
+v___x_253_ = v___x_250_;
+goto v_reusejp_252_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_256_; 
-v_reuseFailAlloc_256_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_256_, 0, v_a_250_);
-v___x_255_ = v_reuseFailAlloc_256_;
-goto v_reusejp_254_;
+lean_object* v_reuseFailAlloc_254_; 
+v_reuseFailAlloc_254_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_254_, 0, v_a_248_);
+v___x_253_ = v_reuseFailAlloc_254_;
+goto v_reusejp_252_;
 }
-v_reusejp_254_:
+v_reusejp_252_:
 {
-return v___x_255_;
+return v___x_253_;
 }
 }
 }
 }
+}
+else
+{
+lean_object* v___x_257_; lean_object* v___x_258_; 
+lean_dec(v_a_220_);
+v___x_257_ = lean_obj_once(&l_Lean_refutableHasNotBit_x3f___closed__4, &l_Lean_refutableHasNotBit_x3f___closed__4_once, _init_l_Lean_refutableHasNotBit_x3f___closed__4);
+v___x_258_ = l_panic___at___00Lean_refutableHasNotBit_x3f_spec__0(v___x_257_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
+return v___x_258_;
 }
 }
 else

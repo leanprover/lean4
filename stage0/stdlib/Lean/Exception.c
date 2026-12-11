@@ -567,7 +567,7 @@ return v___x_51_;
 else
 {
 uint8_t v___x_52_; 
-lean_dec_ref_known(v_x_49_, 2);
+lean_dec_ref(v_x_49_);
 v___x_52_ = 0;
 return v___x_52_;
 }
@@ -1640,18 +1640,18 @@ return v_res_518_;
 LEAN_EXPORT uint8_t l_Lean_Exception_isInterrupt(lean_object* v_x_519_){
 _start:
 {
-if (lean_obj_tag(v_x_519_) == 0)
+if (lean_obj_tag(v_x_519_) == 1)
 {
-uint8_t v___x_520_; 
-v___x_520_ = 0;
-return v___x_520_;
+lean_object* v_id_520_; lean_object* v___x_521_; uint8_t v___x_522_; 
+v_id_520_ = lean_ctor_get(v_x_519_, 0);
+v___x_521_ = l_Lean_interruptExceptionId;
+v___x_522_ = l_Lean_instBEqInternalExceptionId_beq(v_id_520_, v___x_521_);
+return v___x_522_;
 }
 else
 {
-lean_object* v_id_521_; lean_object* v___x_522_; uint8_t v___x_523_; 
-v_id_521_ = lean_ctor_get(v_x_519_, 0);
-v___x_522_ = l_Lean_interruptExceptionId;
-v___x_523_ = l_Lean_instBEqInternalExceptionId_beq(v_id_521_, v___x_522_);
+uint8_t v___x_523_; 
+v___x_523_ = 0;
 return v___x_523_;
 }
 }
@@ -2409,7 +2409,7 @@ return v___x_872_;
 else
 {
 uint8_t v___x_873_; 
-lean_dec_ref_known(v_ex_867_, 2);
+lean_dec_ref(v_ex_867_);
 v___x_873_ = 0;
 return v___x_873_;
 }

@@ -1320,10 +1320,10 @@ return v_x_174_;
 LEAN_EXPORT lean_object* l_Lake_Backend_orPreferLeft___boxed(lean_object* v_x_176_, lean_object* v_x_177_){
 _start:
 {
-uint8_t v_x_15__boxed_178_; uint8_t v_x_16__boxed_179_; uint8_t v_res_180_; lean_object* v_r_181_; 
-v_x_15__boxed_178_ = lean_unbox(v_x_176_);
-v_x_16__boxed_179_ = lean_unbox(v_x_177_);
-v_res_180_ = l_Lake_Backend_orPreferLeft(v_x_15__boxed_178_, v_x_16__boxed_179_);
+uint8_t v_x_12__boxed_178_; uint8_t v_x_13__boxed_179_; uint8_t v_res_180_; lean_object* v_r_181_; 
+v_x_12__boxed_178_ = lean_unbox(v_x_176_);
+v_x_13__boxed_179_ = lean_unbox(v_x_177_);
+v_res_180_ = l_Lake_Backend_orPreferLeft(v_x_12__boxed_178_, v_x_13__boxed_179_);
 v_r_181_ = lean_box(v_res_180_);
 return v_r_181_;
 }
@@ -2092,9 +2092,9 @@ return v___x_494_;
 LEAN_EXPORT lean_object* l_Lake_BuildType_leanOptions___boxed(lean_object* v_x_495_){
 _start:
 {
-uint8_t v_x_70__boxed_496_; lean_object* v_res_497_; 
-v_x_70__boxed_496_ = lean_unbox(v_x_495_);
-v_res_497_ = l_Lake_BuildType_leanOptions(v_x_70__boxed_496_);
+uint8_t v_x_66__boxed_496_; lean_object* v_res_497_; 
+v_x_66__boxed_496_ = lean_unbox(v_x_495_);
+v_res_497_ = l_Lake_BuildType_leanOptions(v_x_66__boxed_496_);
 return v_res_497_;
 }
 }

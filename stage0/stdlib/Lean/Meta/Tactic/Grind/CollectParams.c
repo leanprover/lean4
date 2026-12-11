@@ -2362,39 +2362,40 @@ goto v_resetjp_622_;
 }
 v_resetjp_622_:
 {
-if (lean_obj_tag(v_params_x3f_617_) == 0)
+if (lean_obj_tag(v_params_x3f_617_) == 1)
 {
-lean_object* v___x_625_; lean_object* v___x_627_; 
-v___x_625_ = lean_box(0);
+lean_object* v_val_625_; lean_object* v___x_626_; 
+lean_del_object(v___x_623_);
+v_val_625_ = lean_ctor_get(v_params_x3f_617_, 0);
+lean_inc(v_val_625_);
+lean_dec_ref_known(v_params_x3f_617_, 1);
+v___x_626_ = l___private_Lean_Meta_Tactic_Grind_CollectParams_0__Lean_Meta_Grind_Collector_collectInstantiateParams(v_val_625_, v___y_618_, v___y_619_, v___y_620_);
+lean_dec(v_val_625_);
+return v___x_626_;
+}
+else
+{
+lean_object* v___x_627_; lean_object* v___x_629_; 
+lean_dec(v_params_x3f_617_);
+v___x_627_ = lean_box(0);
 if (v_isShared_624_ == 0)
 {
-lean_ctor_set(v___x_623_, 0, v___x_625_);
-v___x_627_ = v___x_623_;
-goto v_reusejp_626_;
+lean_ctor_set(v___x_623_, 0, v___x_627_);
+v___x_629_ = v___x_623_;
+goto v_reusejp_628_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_628_; 
-v_reuseFailAlloc_628_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_628_, 0, v___x_625_);
-v___x_627_ = v_reuseFailAlloc_628_;
-goto v_reusejp_626_;
+lean_object* v_reuseFailAlloc_630_; 
+v_reuseFailAlloc_630_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_630_, 0, v___x_627_);
+v___x_629_ = v_reuseFailAlloc_630_;
+goto v_reusejp_628_;
 }
-v_reusejp_626_:
+v_reusejp_628_:
 {
-return v___x_627_;
+return v___x_629_;
 }
-}
-else
-{
-lean_object* v_val_629_; lean_object* v___x_630_; 
-lean_del_object(v___x_623_);
-v_val_629_ = lean_ctor_get(v_params_x3f_617_, 0);
-lean_inc(v_val_629_);
-lean_dec_ref_known(v_params_x3f_617_, 1);
-v___x_630_ = l___private_Lean_Meta_Tactic_Grind_CollectParams_0__Lean_Meta_Grind_Collector_collectInstantiateParams(v_val_629_, v___y_618_, v___y_619_, v___y_620_);
-lean_dec(v_val_629_);
-return v___x_630_;
 }
 }
 }

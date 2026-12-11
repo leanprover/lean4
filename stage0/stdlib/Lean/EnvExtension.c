@@ -422,11 +422,11 @@ static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg__
 static const lean_object* l_Lean_MapDeclarationExtension_insert___redArg___closed__1 = (const lean_object*)&l_Lean_MapDeclarationExtension_insert___redArg___closed__1_value;
 static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 9, .m_capacity = 9, .m_length = 8, .m_data = "` into `"};
 static const lean_object* l_Lean_MapDeclarationExtension_insert___redArg___closed__2 = (const lean_object*)&l_Lean_MapDeclarationExtension_insert___redArg___closed__2_value;
-static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 136, .m_capacity = 136, .m_length = 135, .m_data = "`, it is already present; declaration-keyed extension entries are write-once (pass `allowOverwrite := true` if this update is intended)"};
+static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 52, .m_capacity = 52, .m_length = 51, .m_data = "`, it is not defined in the current module but in `"};
 static const lean_object* l_Lean_MapDeclarationExtension_insert___redArg___closed__3 = (const lean_object*)&l_Lean_MapDeclarationExtension_insert___redArg___closed__3_value;
-static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 52, .m_capacity = 52, .m_length = 51, .m_data = "`, it is not defined in the current module but in `"};
+static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = "`"};
 static const lean_object* l_Lean_MapDeclarationExtension_insert___redArg___closed__4 = (const lean_object*)&l_Lean_MapDeclarationExtension_insert___redArg___closed__4_value;
-static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2, .m_capacity = 2, .m_length = 1, .m_data = "`"};
+static const lean_string_object l_Lean_MapDeclarationExtension_insert___redArg___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 136, .m_capacity = 136, .m_length = 135, .m_data = "`, it is already present; declaration-keyed extension entries are write-once (pass `allowOverwrite := true` if this update is intended)"};
 static const lean_object* l_Lean_MapDeclarationExtension_insert___redArg___closed__5 = (const lean_object*)&l_Lean_MapDeclarationExtension_insert___redArg___closed__5_value;
 LEAN_EXPORT lean_object* l_Lean_MapDeclarationExtension_insert___redArg(lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 LEAN_EXPORT lean_object* l_Lean_MapDeclarationExtension_insert___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -3284,20 +3284,21 @@ v_tail_1164_ = lean_ctor_get(v_x_1162_, 1);
 lean_inc(v_tail_1164_);
 lean_dec_ref_known(v_x_1162_, 2);
 v___x_1165_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_newState_1160_, v_head_1163_);
-if (lean_obj_tag(v___x_1165_) == 0)
+if (lean_obj_tag(v___x_1165_) == 1)
 {
-lean_dec(v_head_1163_);
+lean_object* v_val_1166_; lean_object* v___x_1167_; 
+v_val_1166_ = lean_ctor_get(v___x_1165_, 0);
+lean_inc(v_val_1166_);
+lean_dec_ref_known(v___x_1165_, 1);
+v___x_1167_ = l_Std_DTreeMap_Internal_Impl_insert___at___00Lean_NameMap_insert_spec__0___redArg(v_head_1163_, v_val_1166_, v_x_1161_);
+v_x_1161_ = v___x_1167_;
 v_x_1162_ = v_tail_1164_;
 goto _start;
 }
 else
 {
-lean_object* v_val_1167_; lean_object* v___x_1168_; 
-v_val_1167_ = lean_ctor_get(v___x_1165_, 0);
-lean_inc(v_val_1167_);
-lean_dec_ref_known(v___x_1165_, 1);
-v___x_1168_ = l_Std_DTreeMap_Internal_Impl_insert___at___00Lean_NameMap_insert_spec__0___redArg(v_head_1163_, v_val_1167_, v_x_1161_);
-v_x_1161_ = v___x_1168_;
+lean_dec(v___x_1165_);
+lean_dec(v_head_1163_);
 v_x_1162_ = v_tail_1164_;
 goto _start;
 }
@@ -3592,97 +3593,98 @@ _start:
 {
 lean_object* v___x_1312_; 
 v___x_1312_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_1297_, v_declName_1298_);
-if (lean_obj_tag(v___x_1312_) == 0)
+if (lean_obj_tag(v___x_1312_) == 1)
 {
+lean_object* v_val_1313_; lean_object* v_name_1314_; lean_object* v___x_1315_; lean_object* v___x_1316_; lean_object* v___x_1317_; lean_object* v___x_1318_; lean_object* v___x_1319_; lean_object* v___x_1320_; uint8_t v___x_1321_; lean_object* v___x_1322_; lean_object* v___x_1323_; lean_object* v___x_1324_; lean_object* v___x_1325_; lean_object* v___x_1326_; lean_object* v___x_1327_; lean_object* v___x_1328_; lean_object* v___x_1329_; lean_object* v___x_1330_; lean_object* v___x_1331_; lean_object* v___x_1332_; lean_object* v___x_1333_; lean_object* v___x_1334_; lean_object* v___x_1335_; lean_object* v___x_1336_; lean_object* v___x_1337_; 
+lean_dec(v_val_1299_);
+v_val_1313_ = lean_ctor_get(v___x_1312_, 0);
+lean_inc(v_val_1313_);
+lean_dec_ref_known(v___x_1312_, 1);
+v_name_1314_ = lean_ctor_get(v_ext_1296_, 1);
+lean_inc(v_name_1314_);
+lean_dec_ref(v_ext_1296_);
+v___x_1315_ = lean_box(0);
+v___x_1316_ = ((lean_object*)(l_Lean_TagDeclarationExtension_tag___closed__0));
+v___x_1317_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__0));
+v___x_1318_ = lean_unsigned_to_nat(292u);
+v___x_1319_ = lean_unsigned_to_nat(4u);
+v___x_1320_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__1));
+v___x_1321_ = 1;
+v___x_1322_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_declName_1298_, v___x_1321_);
+v___x_1323_ = lean_string_append(v___x_1320_, v___x_1322_);
+lean_dec_ref(v___x_1322_);
+v___x_1324_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__2));
+v___x_1325_ = lean_string_append(v___x_1323_, v___x_1324_);
+v___x_1326_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_name_1314_, v___x_1321_);
+v___x_1327_ = lean_string_append(v___x_1325_, v___x_1326_);
+lean_dec_ref(v___x_1326_);
+v___x_1328_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__3));
+v___x_1329_ = lean_string_append(v___x_1327_, v___x_1328_);
+v___x_1330_ = l_Lean_Environment_allImportedModuleNames(v_env_1297_);
+v___x_1331_ = lean_array_get(v___x_1315_, v___x_1330_, v_val_1313_);
+lean_dec(v_val_1313_);
+lean_dec_ref(v___x_1330_);
+v___x_1332_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v___x_1331_, v___x_1321_);
+v___x_1333_ = lean_string_append(v___x_1329_, v___x_1332_);
+lean_dec_ref(v___x_1332_);
+v___x_1334_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__4));
+v___x_1335_ = lean_string_append(v___x_1333_, v___x_1334_);
+v___x_1336_ = l_mkPanicMessageWithDecl(v___x_1316_, v___x_1317_, v___x_1318_, v___x_1319_, v___x_1335_);
+lean_dec_ref(v___x_1335_);
+v___x_1337_ = lean_panic_fn_borrowed(v_env_1297_, v___x_1336_);
+lean_dec_ref(v_env_1297_);
+return v___x_1337_;
+}
+else
+{
+lean_dec(v___x_1312_);
 if (v_allowOverwrite_1300_ == 0)
 {
-lean_object* v___x_1313_; lean_object* v___x_1314_; lean_object* v___x_1315_; lean_object* v___x_1316_; uint8_t v___x_1317_; 
-v___x_1313_ = lean_box(1);
-v___x_1314_ = lean_box(1);
-v___x_1315_ = lean_box(0);
+lean_object* v___x_1338_; lean_object* v___x_1339_; lean_object* v___x_1340_; lean_object* v___x_1341_; uint8_t v___x_1342_; 
+v___x_1338_ = lean_box(1);
+v___x_1339_ = lean_box(1);
+v___x_1340_ = lean_box(0);
 lean_inc_ref(v_env_1297_);
-v___x_1316_ = l_Lean_PersistentEnvExtension_getState___redArg(v___x_1313_, v_ext_1296_, v_env_1297_, v___x_1314_, v___x_1315_, v_allowOverwrite_1300_);
-v___x_1317_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_NameMap_contains_spec__0___redArg(v_declName_1298_, v___x_1316_);
-lean_dec(v___x_1316_);
-if (v___x_1317_ == 0)
+v___x_1341_ = l_Lean_PersistentEnvExtension_getState___redArg(v___x_1338_, v_ext_1296_, v_env_1297_, v___x_1339_, v___x_1340_, v_allowOverwrite_1300_);
+v___x_1342_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_NameMap_contains_spec__0___redArg(v_declName_1298_, v___x_1341_);
+lean_dec(v___x_1341_);
+if (v___x_1342_ == 0)
 {
 goto v___jp_1301_;
 }
 else
 {
-lean_object* v_name_1318_; lean_object* v___x_1319_; lean_object* v___x_1320_; lean_object* v___x_1321_; lean_object* v___x_1322_; lean_object* v___x_1323_; lean_object* v___x_1324_; lean_object* v___x_1325_; lean_object* v___x_1326_; lean_object* v___x_1327_; lean_object* v___x_1328_; lean_object* v___x_1329_; lean_object* v___x_1330_; lean_object* v___x_1331_; lean_object* v___x_1332_; lean_object* v___x_1333_; 
+lean_object* v_name_1343_; lean_object* v___x_1344_; lean_object* v___x_1345_; lean_object* v___x_1346_; lean_object* v___x_1347_; lean_object* v___x_1348_; lean_object* v___x_1349_; lean_object* v___x_1350_; lean_object* v___x_1351_; lean_object* v___x_1352_; lean_object* v___x_1353_; lean_object* v___x_1354_; lean_object* v___x_1355_; lean_object* v___x_1356_; lean_object* v___x_1357_; lean_object* v___x_1358_; 
 lean_dec(v_val_1299_);
-v_name_1318_ = lean_ctor_get(v_ext_1296_, 1);
-lean_inc(v_name_1318_);
+v_name_1343_ = lean_ctor_get(v_ext_1296_, 1);
+lean_inc(v_name_1343_);
 lean_dec_ref(v_ext_1296_);
-v___x_1319_ = ((lean_object*)(l_Lean_TagDeclarationExtension_tag___closed__0));
-v___x_1320_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__0));
-v___x_1321_ = lean_unsigned_to_nat(299u);
-v___x_1322_ = lean_unsigned_to_nat(4u);
-v___x_1323_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__1));
-v___x_1324_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_declName_1298_, v___x_1317_);
-v___x_1325_ = lean_string_append(v___x_1323_, v___x_1324_);
-lean_dec_ref(v___x_1324_);
-v___x_1326_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__2));
-v___x_1327_ = lean_string_append(v___x_1325_, v___x_1326_);
-v___x_1328_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_name_1318_, v___x_1317_);
-v___x_1329_ = lean_string_append(v___x_1327_, v___x_1328_);
-lean_dec_ref(v___x_1328_);
-v___x_1330_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__3));
-v___x_1331_ = lean_string_append(v___x_1329_, v___x_1330_);
-v___x_1332_ = l_mkPanicMessageWithDecl(v___x_1319_, v___x_1320_, v___x_1321_, v___x_1322_, v___x_1331_);
-lean_dec_ref(v___x_1331_);
-v___x_1333_ = lean_panic_fn_borrowed(v_env_1297_, v___x_1332_);
-lean_dec_ref(v_env_1297_);
-return v___x_1333_;
-}
-}
-else
-{
-goto v___jp_1301_;
-}
-}
-else
-{
-lean_object* v_val_1334_; lean_object* v_name_1335_; lean_object* v___x_1336_; lean_object* v___x_1337_; lean_object* v___x_1338_; lean_object* v___x_1339_; lean_object* v___x_1340_; lean_object* v___x_1341_; uint8_t v___x_1342_; lean_object* v___x_1343_; lean_object* v___x_1344_; lean_object* v___x_1345_; lean_object* v___x_1346_; lean_object* v___x_1347_; lean_object* v___x_1348_; lean_object* v___x_1349_; lean_object* v___x_1350_; lean_object* v___x_1351_; lean_object* v___x_1352_; lean_object* v___x_1353_; lean_object* v___x_1354_; lean_object* v___x_1355_; lean_object* v___x_1356_; lean_object* v___x_1357_; lean_object* v___x_1358_; 
-lean_dec(v_val_1299_);
-v_val_1334_ = lean_ctor_get(v___x_1312_, 0);
-lean_inc(v_val_1334_);
-lean_dec_ref_known(v___x_1312_, 1);
-v_name_1335_ = lean_ctor_get(v_ext_1296_, 1);
-lean_inc(v_name_1335_);
-lean_dec_ref(v_ext_1296_);
-v___x_1336_ = lean_box(0);
-v___x_1337_ = ((lean_object*)(l_Lean_TagDeclarationExtension_tag___closed__0));
-v___x_1338_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__0));
-v___x_1339_ = lean_unsigned_to_nat(292u);
-v___x_1340_ = lean_unsigned_to_nat(4u);
-v___x_1341_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__1));
-v___x_1342_ = 1;
-v___x_1343_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_declName_1298_, v___x_1342_);
-v___x_1344_ = lean_string_append(v___x_1341_, v___x_1343_);
-lean_dec_ref(v___x_1343_);
-v___x_1345_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__2));
-v___x_1346_ = lean_string_append(v___x_1344_, v___x_1345_);
-v___x_1347_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_name_1335_, v___x_1342_);
-v___x_1348_ = lean_string_append(v___x_1346_, v___x_1347_);
-lean_dec_ref(v___x_1347_);
-v___x_1349_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__4));
+v___x_1344_ = ((lean_object*)(l_Lean_TagDeclarationExtension_tag___closed__0));
+v___x_1345_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__0));
+v___x_1346_ = lean_unsigned_to_nat(299u);
+v___x_1347_ = lean_unsigned_to_nat(4u);
+v___x_1348_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__1));
+v___x_1349_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_declName_1298_, v___x_1342_);
 v___x_1350_ = lean_string_append(v___x_1348_, v___x_1349_);
-v___x_1351_ = l_Lean_Environment_allImportedModuleNames(v_env_1297_);
-v___x_1352_ = lean_array_get(v___x_1336_, v___x_1351_, v_val_1334_);
-lean_dec(v_val_1334_);
-lean_dec_ref(v___x_1351_);
-v___x_1353_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v___x_1352_, v___x_1342_);
-v___x_1354_ = lean_string_append(v___x_1350_, v___x_1353_);
+lean_dec_ref(v___x_1349_);
+v___x_1351_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__2));
+v___x_1352_ = lean_string_append(v___x_1350_, v___x_1351_);
+v___x_1353_ = l_Lean_Name_toStringWithToken___at___00Lean_Name_toString_spec__0(v_name_1343_, v___x_1342_);
+v___x_1354_ = lean_string_append(v___x_1352_, v___x_1353_);
 lean_dec_ref(v___x_1353_);
 v___x_1355_ = ((lean_object*)(l_Lean_MapDeclarationExtension_insert___redArg___closed__5));
 v___x_1356_ = lean_string_append(v___x_1354_, v___x_1355_);
-v___x_1357_ = l_mkPanicMessageWithDecl(v___x_1337_, v___x_1338_, v___x_1339_, v___x_1340_, v___x_1356_);
+v___x_1357_ = l_mkPanicMessageWithDecl(v___x_1344_, v___x_1345_, v___x_1346_, v___x_1347_, v___x_1356_);
 lean_dec_ref(v___x_1356_);
 v___x_1358_ = lean_panic_fn_borrowed(v_env_1297_, v___x_1357_);
 lean_dec_ref(v_env_1297_);
 return v___x_1358_;
+}
+}
+else
+{
+goto v___jp_1301_;
+}
 }
 v___jp_1301_:
 {

@@ -13,8 +13,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* l_Lean_stringToMessageData(lean_object*);
+lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Expr_isConstOf(lean_object*, lean_object*);
 lean_object* l_Lean_mkConst(lean_object*, lean_object*);
@@ -178,20 +178,20 @@ LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldrMUnsafe
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldrMUnsafe_fold___at___00Lean_ParserCompiler_compileParserExpr_spec__0___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_ParserCompiler_compileParserExpr___redArg___lam__3(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_ParserCompiler_compileParserExpr___redArg___lam__3___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+static lean_once_cell_t l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0;
+static lean_once_cell_t l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__1;
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg();
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0(lean_object*, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2(lean_object*, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-static lean_once_cell_t l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0;
-static lean_once_cell_t l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__1;
-LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg();
-LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_throwErrorAt___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4_spec__9_spec__11___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_throwErrorAt___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4_spec__9_spec__11___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static lean_once_cell_t l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mkUnknownIdentifierMessage___at___00Lean_throwUnknownIdentifierAt___at___00Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4_spec__9_spec__10_spec__11___redArg___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -343,12 +343,12 @@ LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldrMUnsafe
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldrMUnsafe_fold___at___00Lean_ParserCompiler_compileParserExpr_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_WellFounded_opaqueFix_u2083___at___00Lean_ParserCompiler_compileParserExpr_spec__1(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_WellFounded_opaqueFix_u2083___at___00Lean_ParserCompiler_compileParserExpr_spec__1___boxed(lean_object**);
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg();
-LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg();
+LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg___boxed(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4(lean_object*);
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -1681,110 +1681,110 @@ lean_dec_ref(v_params_510_);
 return v_res_517_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0(lean_object* v_k_518_, uint8_t v_usedLetOnly_519_, lean_object* v_xs_520_, lean_object* v_b_521_, lean_object* v___y_522_, lean_object* v___y_523_, lean_object* v___y_524_, lean_object* v___y_525_){
+static lean_object* _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0(void){
 _start:
 {
-lean_object* v___x_527_; 
-lean_inc(v___y_525_);
-lean_inc_ref(v___y_524_);
-lean_inc(v___y_523_);
-lean_inc_ref(v___y_522_);
-lean_inc_ref(v_xs_520_);
-v___x_527_ = lean_apply_7(v_k_518_, v_xs_520_, v_b_521_, v___y_522_, v___y_523_, v___y_524_, v___y_525_, lean_box(0));
-if (lean_obj_tag(v___x_527_) == 0)
+lean_object* v___x_518_; 
+v___x_518_ = l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
+return v___x_518_;
+}
+}
+static lean_object* _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__1(void){
+_start:
 {
-lean_object* v_a_528_; uint8_t v___x_529_; uint8_t v___x_530_; lean_object* v___x_531_; 
-v_a_528_ = lean_ctor_get(v___x_527_, 0);
-lean_inc(v_a_528_);
-lean_dec_ref_known(v___x_527_, 1);
-v___x_529_ = 0;
-v___x_530_ = 1;
-v___x_531_ = l_Lean_Meta_mkLambdaFVars(v_xs_520_, v_a_528_, v___x_529_, v_usedLetOnly_519_, v___x_529_, v___x_529_, v___x_530_, v___y_522_, v___y_523_, v___y_524_, v___y_525_);
-lean_dec_ref(v_xs_520_);
-return v___x_531_;
+lean_object* v___x_519_; lean_object* v___x_520_; 
+v___x_519_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0);
+v___x_520_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_520_, 0, v___x_519_);
+return v___x_520_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg(){
+_start:
+{
+lean_object* v___x_522_; 
+v___x_522_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__1, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__1_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__1);
+return v___x_522_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___boxed(lean_object* v___dummy_523_){
+_start:
+{
+lean_object* v_res_524_; 
+v_res_524_ = l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg();
+return v_res_524_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0(lean_object* v_k_525_, uint8_t v_usedLetOnly_526_, lean_object* v_xs_527_, lean_object* v_b_528_, lean_object* v___y_529_, lean_object* v___y_530_, lean_object* v___y_531_, lean_object* v___y_532_){
+_start:
+{
+lean_object* v___x_534_; 
+lean_inc(v___y_532_);
+lean_inc_ref(v___y_531_);
+lean_inc(v___y_530_);
+lean_inc_ref(v___y_529_);
+lean_inc_ref(v_xs_527_);
+v___x_534_ = lean_apply_7(v_k_525_, v_xs_527_, v_b_528_, v___y_529_, v___y_530_, v___y_531_, v___y_532_, lean_box(0));
+if (lean_obj_tag(v___x_534_) == 0)
+{
+lean_object* v_a_535_; uint8_t v___x_536_; uint8_t v___x_537_; lean_object* v___x_538_; 
+v_a_535_ = lean_ctor_get(v___x_534_, 0);
+lean_inc(v_a_535_);
+lean_dec_ref_known(v___x_534_, 1);
+v___x_536_ = 0;
+v___x_537_ = 1;
+v___x_538_ = l_Lean_Meta_mkLambdaFVars(v_xs_527_, v_a_535_, v___x_536_, v_usedLetOnly_526_, v___x_536_, v___x_536_, v___x_537_, v___y_529_, v___y_530_, v___y_531_, v___y_532_);
+lean_dec_ref(v_xs_527_);
+return v___x_538_;
 }
 else
 {
-lean_dec_ref(v_xs_520_);
-return v___x_527_;
+lean_dec_ref(v_xs_527_);
+return v___x_534_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0___boxed(lean_object* v_k_532_, lean_object* v_usedLetOnly_533_, lean_object* v_xs_534_, lean_object* v_b_535_, lean_object* v___y_536_, lean_object* v___y_537_, lean_object* v___y_538_, lean_object* v___y_539_, lean_object* v___y_540_){
+LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0___boxed(lean_object* v_k_539_, lean_object* v_usedLetOnly_540_, lean_object* v_xs_541_, lean_object* v_b_542_, lean_object* v___y_543_, lean_object* v___y_544_, lean_object* v___y_545_, lean_object* v___y_546_, lean_object* v___y_547_){
 _start:
 {
-uint8_t v_usedLetOnly_boxed_541_; lean_object* v_res_542_; 
-v_usedLetOnly_boxed_541_ = lean_unbox(v_usedLetOnly_533_);
-v_res_542_ = l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0(v_k_532_, v_usedLetOnly_boxed_541_, v_xs_534_, v_b_535_, v___y_536_, v___y_537_, v___y_538_, v___y_539_);
-lean_dec(v___y_539_);
-lean_dec_ref(v___y_538_);
-lean_dec(v___y_537_);
-lean_dec_ref(v___y_536_);
-return v_res_542_;
+uint8_t v_usedLetOnly_boxed_548_; lean_object* v_res_549_; 
+v_usedLetOnly_boxed_548_ = lean_unbox(v_usedLetOnly_540_);
+v_res_549_ = l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0(v_k_539_, v_usedLetOnly_boxed_548_, v_xs_541_, v_b_542_, v___y_543_, v___y_544_, v___y_545_, v___y_546_);
+lean_dec(v___y_546_);
+lean_dec_ref(v___y_545_);
+lean_dec(v___y_544_);
+lean_dec_ref(v___y_543_);
+return v_res_549_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2(lean_object* v_e_543_, lean_object* v_k_544_, uint8_t v_cleanupAnnotations_545_, uint8_t v_preserveNondepLet_546_, uint8_t v_usedLetOnly_547_, lean_object* v___y_548_, lean_object* v___y_549_, lean_object* v___y_550_, lean_object* v___y_551_){
+LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2(lean_object* v_e_550_, lean_object* v_k_551_, uint8_t v_cleanupAnnotations_552_, uint8_t v_preserveNondepLet_553_, uint8_t v_usedLetOnly_554_, lean_object* v___y_555_, lean_object* v___y_556_, lean_object* v___y_557_, lean_object* v___y_558_){
 _start:
 {
-lean_object* v___x_553_; lean_object* v___f_554_; lean_object* v___x_555_; 
-v___x_553_ = lean_box(v_usedLetOnly_547_);
-v___f_554_ = lean_alloc_closure((void*)(l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0___boxed), 9, 2);
-lean_closure_set(v___f_554_, 0, v_k_544_);
-lean_closure_set(v___f_554_, 1, v___x_553_);
-v___x_555_ = l_Lean_Meta_lambdaLetTelescope___at___00Lean_ParserCompiler_parserNodeKind_x3f_spec__0___redArg(v_e_543_, v___f_554_, v_cleanupAnnotations_545_, v_preserveNondepLet_546_, v___y_548_, v___y_549_, v___y_550_, v___y_551_);
-return v___x_555_;
+lean_object* v___x_560_; lean_object* v___f_561_; lean_object* v___x_562_; 
+v___x_560_ = lean_box(v_usedLetOnly_554_);
+v___f_561_ = lean_alloc_closure((void*)(l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___lam__0___boxed), 9, 2);
+lean_closure_set(v___f_561_, 0, v_k_551_);
+lean_closure_set(v___f_561_, 1, v___x_560_);
+v___x_562_ = l_Lean_Meta_lambdaLetTelescope___at___00Lean_ParserCompiler_parserNodeKind_x3f_spec__0___redArg(v_e_550_, v___f_561_, v_cleanupAnnotations_552_, v_preserveNondepLet_553_, v___y_555_, v___y_556_, v___y_557_, v___y_558_);
+return v___x_562_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___boxed(lean_object* v_e_556_, lean_object* v_k_557_, lean_object* v_cleanupAnnotations_558_, lean_object* v_preserveNondepLet_559_, lean_object* v_usedLetOnly_560_, lean_object* v___y_561_, lean_object* v___y_562_, lean_object* v___y_563_, lean_object* v___y_564_, lean_object* v___y_565_){
+LEAN_EXPORT lean_object* l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2___boxed(lean_object* v_e_563_, lean_object* v_k_564_, lean_object* v_cleanupAnnotations_565_, lean_object* v_preserveNondepLet_566_, lean_object* v_usedLetOnly_567_, lean_object* v___y_568_, lean_object* v___y_569_, lean_object* v___y_570_, lean_object* v___y_571_, lean_object* v___y_572_){
 _start:
 {
-uint8_t v_cleanupAnnotations_boxed_566_; uint8_t v_preserveNondepLet_boxed_567_; uint8_t v_usedLetOnly_boxed_568_; lean_object* v_res_569_; 
-v_cleanupAnnotations_boxed_566_ = lean_unbox(v_cleanupAnnotations_558_);
-v_preserveNondepLet_boxed_567_ = lean_unbox(v_preserveNondepLet_559_);
-v_usedLetOnly_boxed_568_ = lean_unbox(v_usedLetOnly_560_);
-v_res_569_ = l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2(v_e_556_, v_k_557_, v_cleanupAnnotations_boxed_566_, v_preserveNondepLet_boxed_567_, v_usedLetOnly_boxed_568_, v___y_561_, v___y_562_, v___y_563_, v___y_564_);
-lean_dec(v___y_564_);
-lean_dec_ref(v___y_563_);
-lean_dec(v___y_562_);
-lean_dec_ref(v___y_561_);
-return v_res_569_;
-}
-}
-static lean_object* _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0(void){
-_start:
-{
-lean_object* v___x_570_; 
-v___x_570_ = l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
-return v___x_570_;
-}
-}
-static lean_object* _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__1(void){
-_start:
-{
-lean_object* v___x_571_; lean_object* v___x_572_; 
-v___x_571_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0);
-v___x_572_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_572_, 0, v___x_571_);
-return v___x_572_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg(){
-_start:
-{
-lean_object* v___x_574_; 
-v___x_574_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__1, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__1_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__1);
-return v___x_574_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___boxed(lean_object* v___dummy_575_){
-_start:
-{
-lean_object* v_res_576_; 
-v_res_576_ = l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg();
+uint8_t v_cleanupAnnotations_boxed_573_; uint8_t v_preserveNondepLet_boxed_574_; uint8_t v_usedLetOnly_boxed_575_; lean_object* v_res_576_; 
+v_cleanupAnnotations_boxed_573_ = lean_unbox(v_cleanupAnnotations_565_);
+v_preserveNondepLet_boxed_574_ = lean_unbox(v_preserveNondepLet_566_);
+v_usedLetOnly_boxed_575_ = lean_unbox(v_usedLetOnly_567_);
+v_res_576_ = l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2(v_e_563_, v_k_564_, v_cleanupAnnotations_boxed_573_, v_preserveNondepLet_boxed_574_, v_usedLetOnly_boxed_575_, v___y_568_, v___y_569_, v___y_570_, v___y_571_);
+lean_dec(v___y_571_);
+lean_dec_ref(v___y_570_);
+lean_dec(v___y_569_);
+lean_dec_ref(v___y_568_);
 return v_res_576_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5(lean_object* v_msgData_577_, lean_object* v___y_578_, lean_object* v___y_579_, lean_object* v___y_580_, lean_object* v___y_581_){
+LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7(lean_object* v_msgData_577_, lean_object* v___y_578_, lean_object* v___y_579_, lean_object* v___y_580_, lean_object* v___y_581_){
 _start:
 {
 lean_object* v___x_583_; lean_object* v_env_584_; uint8_t v___x_585_; lean_object* v_env_586_; lean_object* v___x_587_; lean_object* v_toCold_588_; lean_object* v_mctx_589_; lean_object* v_lctx_590_; lean_object* v_options_591_; lean_object* v___x_592_; lean_object* v___x_593_; lean_object* v___x_594_; 
@@ -1816,11 +1816,11 @@ lean_ctor_set(v___x_594_, 0, v___x_593_);
 return v___x_594_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___boxed(lean_object* v_msgData_595_, lean_object* v___y_596_, lean_object* v___y_597_, lean_object* v___y_598_, lean_object* v___y_599_, lean_object* v___y_600_){
+LEAN_EXPORT lean_object* l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___boxed(lean_object* v_msgData_595_, lean_object* v___y_596_, lean_object* v___y_597_, lean_object* v___y_598_, lean_object* v___y_599_, lean_object* v___y_600_){
 _start:
 {
 lean_object* v_res_601_; 
-v_res_601_ = l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5(v_msgData_595_, v___y_596_, v___y_597_, v___y_598_, v___y_599_);
+v_res_601_ = l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7(v_msgData_595_, v___y_596_, v___y_597_, v___y_598_, v___y_599_);
 lean_dec(v___y_599_);
 lean_dec_ref(v___y_598_);
 lean_dec(v___y_597_);
@@ -1828,12 +1828,12 @@ lean_dec_ref(v___y_596_);
 return v_res_601_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(lean_object* v_msg_602_, lean_object* v___y_603_, lean_object* v___y_604_, lean_object* v___y_605_, lean_object* v___y_606_){
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(lean_object* v_msg_602_, lean_object* v___y_603_, lean_object* v___y_604_, lean_object* v___y_605_, lean_object* v___y_606_){
 _start:
 {
 lean_object* v_ref_608_; lean_object* v___x_609_; lean_object* v_a_610_; lean_object* v___x_612_; uint8_t v_isShared_613_; uint8_t v_isSharedCheck_618_; 
 v_ref_608_ = lean_ctor_get(v___y_605_, 2);
-v___x_609_ = l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5(v_msg_602_, v___y_603_, v___y_604_, v___y_605_, v___y_606_);
+v___x_609_ = l_Lean_addMessageContextFull___at___00Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7(v_msg_602_, v___y_603_, v___y_604_, v___y_605_, v___y_606_);
 v_a_610_ = lean_ctor_get(v___x_609_, 0);
 v_isSharedCheck_618_ = !lean_is_exclusive(v___x_609_);
 if (v_isSharedCheck_618_ == 0)
@@ -1879,11 +1879,11 @@ return v___x_616_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg___boxed(lean_object* v_msg_619_, lean_object* v___y_620_, lean_object* v___y_621_, lean_object* v___y_622_, lean_object* v___y_623_, lean_object* v___y_624_){
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg___boxed(lean_object* v_msg_619_, lean_object* v___y_620_, lean_object* v___y_621_, lean_object* v___y_622_, lean_object* v___y_623_, lean_object* v___y_624_){
 _start:
 {
 lean_object* v_res_625_; 
-v_res_625_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(v_msg_619_, v___y_620_, v___y_621_, v___y_622_, v___y_623_);
+v_res_625_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(v_msg_619_, v___y_620_, v___y_621_, v___y_622_, v___y_623_);
 lean_dec(v___y_623_);
 lean_dec_ref(v___y_622_);
 lean_dec(v___y_621_);
@@ -1913,7 +1913,7 @@ lean_ctor_set_uint16(v___x_641_, sizeof(void*)*3, v_optionFlags_636_);
 lean_ctor_set_uint8(v___x_641_, sizeof(void*)*3 + 2, v_suppressElabErrors_637_);
 lean_ctor_set_uint8(v___x_641_, sizeof(void*)*3 + 3, v_checkDeprecated_638_);
 lean_ctor_set_uint8(v___x_641_, sizeof(void*)*3 + 4, v_isRecordingDeps_639_);
-v___x_642_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(v_msg_627_, v___y_628_, v___y_629_, v___x_641_, v___y_631_);
+v___x_642_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(v_msg_627_, v___y_628_, v___y_629_, v___x_641_, v___y_631_);
 lean_dec_ref_known(v___x_641_, 3);
 return v___x_642_;
 }
@@ -1935,7 +1935,7 @@ static lean_object* _init_l_Lean_mkUnknownIdentifierMessageCore___at___00Lean_mk
 _start:
 {
 lean_object* v___x_651_; lean_object* v___x_652_; 
-v___x_651_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0);
+v___x_651_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0);
 v___x_652_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_652_, 0, v___x_651_);
 return v___x_652_;
@@ -2921,7 +2921,7 @@ static lean_object* _init_l_Lean_ParserCompiler_compileParserExpr___redArg___clo
 _start:
 {
 lean_object* v___x_1041_; lean_object* v___x_1042_; 
-v___x_1041_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0);
+v___x_1041_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0);
 v___x_1042_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_1042_, 0, v___x_1041_);
 return v___x_1042_;
@@ -2966,7 +2966,7 @@ static lean_object* _init_l_Lean_ParserCompiler_compileParserExpr___redArg___clo
 _start:
 {
 lean_object* v___x_1050_; 
-v___x_1050_ = l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg();
+v___x_1050_ = l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg();
 return v___x_1050_;
 }
 }
@@ -3064,13 +3064,6 @@ lean_object* v_a_1094_; lean_object* v_p_1096_; lean_object* v___y_1097_; lean_o
 v_a_1094_ = lean_ctor_get(v___x_1093_, 0);
 switch(lean_obj_tag(v_a_1094_))
 {
-case 1:
-{
-lean_dec_ref(v___f_1092_);
-lean_dec_ref(v___f_1091_);
-lean_dec_ref(v_ctx_1079_);
-return v___x_1093_;
-}
 case 6:
 {
 uint8_t v___x_1110_; uint8_t v___x_1111_; lean_object* v___x_1112_; 
@@ -3094,6 +3087,13 @@ v___x_1113_ = 0;
 v___x_1114_ = 1;
 v___x_1115_ = l_Lean_Meta_mapLambdaLetTelescope___at___00Lean_ParserCompiler_compileParserExpr_spec__2(v_a_1094_, v___f_1091_, v___x_1113_, v___x_1113_, v___x_1114_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
 return v___x_1115_;
+}
+case 1:
+{
+lean_dec_ref(v___f_1092_);
+lean_dec_ref(v___f_1091_);
+lean_dec_ref(v_ctx_1079_);
+return v___x_1093_;
 }
 default: 
 {
@@ -3135,7 +3135,7 @@ lean_inc_ref(v___x_1127_);
 v___x_1129_ = l_Lean_Meta_forallTelescope___at___00Lean_ParserCompiler_parserNodeKind_x3f_spec__3___redArg(v___x_1127_, v___f_1088_, v___x_1128_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
 if (lean_obj_tag(v___x_1129_) == 0)
 {
-lean_object* v_a_1130_; lean_object* v___y_1132_; lean_object* v___y_1133_; lean_object* v___y_1134_; lean_object* v___y_1135_; lean_object* v___y_1136_; lean_object* v___y_1137_; uint8_t v___y_1163_; lean_object* v___y_1164_; lean_object* v___y_1165_; lean_object* v___y_1166_; lean_object* v___y_1167_; lean_object* v___y_1168_; uint8_t v___y_1254_; lean_object* v___y_1255_; uint8_t v___y_1271_; lean_object* v___x_1286_; uint8_t v___x_1287_; 
+lean_object* v_a_1130_; lean_object* v___y_1132_; lean_object* v___y_1133_; lean_object* v___y_1134_; lean_object* v___y_1135_; lean_object* v___y_1136_; lean_object* v___y_1137_; lean_object* v___y_1163_; uint8_t v___y_1164_; lean_object* v___y_1165_; lean_object* v___y_1166_; lean_object* v___y_1167_; lean_object* v___y_1168_; lean_object* v___y_1254_; uint8_t v___y_1255_; uint8_t v___y_1271_; lean_object* v___x_1286_; uint8_t v___x_1287_; 
 v_a_1130_ = lean_ctor_get(v___x_1129_, 0);
 lean_inc(v_a_1130_);
 lean_dec_ref_known(v___x_1129_, 1);
@@ -3164,40 +3164,41 @@ lean_object* v_a_1291_;
 v_a_1291_ = lean_ctor_get(v___x_1290_, 0);
 lean_inc(v_a_1291_);
 lean_dec_ref_known(v___x_1290_, 1);
-if (lean_obj_tag(v_a_1291_) == 0)
+if (lean_obj_tag(v_a_1291_) == 1)
 {
-lean_object* v___x_1292_; lean_object* v___x_1293_; lean_object* v___x_1294_; lean_object* v___x_1295_; lean_object* v___x_1296_; lean_object* v___x_1297_; lean_object* v___x_1298_; lean_object* v___x_1299_; lean_object* v___x_1300_; lean_object* v___x_1301_; 
-lean_inc(v_varName_1120_);
-lean_dec_ref(v_ctx_1079_);
-v___x_1292_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16);
-v___x_1293_ = l_Lean_MessageData_ofName(v_varName_1120_);
-v___x_1294_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1294_, 0, v___x_1292_);
-lean_ctor_set(v___x_1294_, 1, v___x_1293_);
-v___x_1295_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__22, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__22_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__22);
-v___x_1296_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1296_, 0, v___x_1294_);
-lean_ctor_set(v___x_1296_, 1, v___x_1295_);
-v___x_1297_ = l_Lean_MessageData_ofExpr(v_a_1094_);
-v___x_1298_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1298_, 0, v___x_1296_);
-lean_ctor_set(v___x_1298_, 1, v___x_1297_);
-v___x_1299_ = lean_obj_once(&l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3, &l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3_once, _init_l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3);
-v___x_1300_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1300_, 0, v___x_1298_);
-lean_ctor_set(v___x_1300_, 1, v___x_1299_);
-v___x_1301_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(v___x_1300_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
-return v___x_1301_;
+lean_object* v_val_1292_; 
+lean_dec(v_a_1094_);
+v_val_1292_ = lean_ctor_get(v_a_1291_, 0);
+lean_inc(v_val_1292_);
+lean_dec_ref_known(v_a_1291_, 1);
+v_e_1082_ = v_val_1292_;
+goto _start;
 }
 else
 {
-lean_object* v_val_1302_; 
-lean_dec(v_a_1094_);
-v_val_1302_ = lean_ctor_get(v_a_1291_, 0);
-lean_inc(v_val_1302_);
-lean_dec_ref_known(v_a_1291_, 1);
-v_e_1082_ = v_val_1302_;
-goto _start;
+lean_object* v___x_1294_; lean_object* v___x_1295_; lean_object* v___x_1296_; lean_object* v___x_1297_; lean_object* v___x_1298_; lean_object* v___x_1299_; lean_object* v___x_1300_; lean_object* v___x_1301_; lean_object* v___x_1302_; lean_object* v___x_1303_; 
+lean_inc(v_varName_1120_);
+lean_dec(v_a_1291_);
+lean_dec_ref(v_ctx_1079_);
+v___x_1294_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16);
+v___x_1295_ = l_Lean_MessageData_ofName(v_varName_1120_);
+v___x_1296_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1296_, 0, v___x_1294_);
+lean_ctor_set(v___x_1296_, 1, v___x_1295_);
+v___x_1297_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__22, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__22_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__22);
+v___x_1298_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1298_, 0, v___x_1296_);
+lean_ctor_set(v___x_1298_, 1, v___x_1297_);
+v___x_1299_ = l_Lean_MessageData_ofExpr(v_a_1094_);
+v___x_1300_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1300_, 0, v___x_1298_);
+lean_ctor_set(v___x_1300_, 1, v___x_1299_);
+v___x_1301_ = lean_obj_once(&l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3, &l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3_once, _init_l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3);
+v___x_1302_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1302_, 0, v___x_1300_);
+lean_ctor_set(v___x_1302_, 1, v___x_1301_);
+v___x_1303_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(v___x_1302_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
+return v___x_1303_;
 }
 }
 else
@@ -3287,8 +3288,8 @@ if (lean_obj_tag(v___x_1153_) == 0)
 {
 lean_dec_ref_known(v___x_1153_, 1);
 v_p_1096_ = v___x_1124_;
-v___y_1097_ = v___y_1136_;
-v___y_1098_ = v___y_1134_;
+v___y_1097_ = v___y_1134_;
+v___y_1098_ = v___y_1136_;
 v___y_1099_ = v___y_1135_;
 v___y_1100_ = v___y_1132_;
 goto v___jp_1095_;
@@ -3342,8 +3343,8 @@ v___jp_1162_:
 {
 lean_object* v___x_1169_; lean_object* v___x_1170_; 
 lean_inc_ref_n(v_ctx_1079_, 2);
-v___x_1169_ = l_Lean_ParserCompiler_replaceParserTy___redArg(v_ctx_1079_, v___y_1164_);
-lean_dec_ref(v___y_1164_);
+v___x_1169_ = l_Lean_ParserCompiler_replaceParserTy___redArg(v_ctx_1079_, v___y_1163_);
+lean_dec_ref(v___y_1163_);
 v___x_1170_ = l_Lean_ParserCompiler_compileParserExpr___redArg(v_ctx_1079_, v_builtin_1080_, v_force_1081_, v___x_1169_, v___y_1165_, v___y_1166_, v___y_1167_, v___y_1168_);
 if (lean_obj_tag(v___x_1170_) == 0)
 {
@@ -3416,7 +3417,7 @@ lean_inc_ref(v_env_1186_);
 lean_dec(v___x_1185_);
 lean_inc(v_declName_1117_);
 v___x_1187_ = l_Lean_isMarkedMeta(v_env_1186_, v_declName_1117_);
-v___x_1188_ = l_Lean_addAndCompile(v___x_1184_, v___y_1163_, v___x_1187_, v___y_1167_, v___y_1168_);
+v___x_1188_ = l_Lean_addAndCompile(v___x_1184_, v___y_1164_, v___x_1187_, v___y_1167_, v___y_1168_);
 if (lean_obj_tag(v___x_1188_) == 0)
 {
 lean_object* v___x_1189_; lean_object* v_env_1190_; lean_object* v_nextMacroScope_1191_; lean_object* v_ngen_1192_; lean_object* v_auxDeclNGen_1193_; lean_object* v_traceState_1194_; lean_object* v_recordedDeps_1195_; lean_object* v_messages_1196_; lean_object* v_infoState_1197_; lean_object* v_snapshotTasks_1198_; lean_object* v___x_1200_; uint8_t v_isShared_1201_; uint8_t v_isSharedCheck_1241_; 
@@ -3568,16 +3569,7 @@ lean_object* v_a_1222_;
 v_a_1222_ = lean_ctor_get(v___x_1221_, 0);
 lean_inc(v_a_1222_);
 lean_dec_ref_known(v___x_1221_, 1);
-if (lean_obj_tag(v_a_1222_) == 0)
-{
-v_p_1096_ = v___x_1124_;
-v___y_1097_ = v___y_1165_;
-v___y_1098_ = v___y_1166_;
-v___y_1099_ = v___y_1167_;
-v___y_1100_ = v___y_1168_;
-goto v___jp_1095_;
-}
-else
+if (lean_obj_tag(v_a_1222_) == 1)
 {
 if (v_builtin_1080_ == 0)
 {
@@ -3590,9 +3582,9 @@ v_name_1225_ = lean_ctor_get(v_defn_1223_, 1);
 lean_inc(v_name_1225_);
 v___y_1132_ = v___y_1168_;
 v___y_1133_ = v_val_1224_;
-v___y_1134_ = v___y_1166_;
+v___y_1134_ = v___y_1165_;
 v___y_1135_ = v___y_1167_;
-v___y_1136_ = v___y_1165_;
+v___y_1136_ = v___y_1166_;
 v___y_1137_ = v_name_1225_;
 goto v___jp_1131_;
 }
@@ -3607,12 +3599,22 @@ v_builtinName_1228_ = lean_ctor_get(v_defn_1226_, 0);
 lean_inc(v_builtinName_1228_);
 v___y_1132_ = v___y_1168_;
 v___y_1133_ = v_val_1227_;
-v___y_1134_ = v___y_1166_;
+v___y_1134_ = v___y_1165_;
 v___y_1135_ = v___y_1167_;
-v___y_1136_ = v___y_1165_;
+v___y_1136_ = v___y_1166_;
 v___y_1137_ = v_builtinName_1228_;
 goto v___jp_1131_;
 }
+}
+else
+{
+lean_dec(v_a_1222_);
+v_p_1096_ = v___x_1124_;
+v___y_1097_ = v___y_1165_;
+v___y_1098_ = v___y_1166_;
+v___y_1099_ = v___y_1167_;
+v___y_1100_ = v___y_1168_;
+goto v___jp_1095_;
 }
 }
 else
@@ -3754,7 +3756,7 @@ v___x_1259_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___
 v___x_1260_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1260_, 0, v___x_1258_);
 lean_ctor_set(v___x_1260_, 1, v___x_1259_);
-v___x_1261_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(v___x_1260_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
+v___x_1261_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(v___x_1260_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
 if (lean_obj_tag(v___x_1261_) == 0)
 {
 lean_dec_ref_known(v___x_1261_, 1);
@@ -3769,7 +3771,7 @@ goto v___jp_1162_;
 else
 {
 lean_object* v_a_1262_; lean_object* v___x_1264_; uint8_t v_isShared_1265_; uint8_t v_isSharedCheck_1269_; 
-lean_dec_ref(v___y_1255_);
+lean_dec_ref(v___y_1254_);
 lean_dec_ref(v___x_1127_);
 lean_dec(v_a_1126_);
 lean_dec(v___x_1124_);
@@ -3832,58 +3834,27 @@ v___jp_1270_:
 lean_object* v___x_1272_; 
 lean_inc(v_a_1126_);
 v___x_1272_ = l_Lean_ConstantInfo_value_x3f(v_a_1126_, v___x_1128_);
-if (lean_obj_tag(v___x_1272_) == 0)
+if (lean_obj_tag(v___x_1272_) == 1)
 {
-lean_object* v___x_1273_; lean_object* v___x_1274_; lean_object* v___x_1275_; lean_object* v___x_1276_; lean_object* v___x_1277_; lean_object* v___x_1278_; lean_object* v___x_1279_; lean_object* v___x_1280_; lean_object* v___x_1281_; lean_object* v___x_1282_; 
-lean_inc(v_varName_1120_);
-lean_dec_ref(v___x_1127_);
-lean_dec(v_a_1126_);
-lean_dec(v___x_1124_);
-lean_dec_ref(v_env_1119_);
-lean_dec(v_declName_1117_);
-lean_dec_ref(v___f_1092_);
-lean_dec_ref(v_ctx_1079_);
-v___x_1273_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16);
-v___x_1274_ = l_Lean_MessageData_ofName(v_varName_1120_);
-v___x_1275_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1275_, 0, v___x_1273_);
-lean_ctor_set(v___x_1275_, 1, v___x_1274_);
-v___x_1276_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__18, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__18_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__18);
-v___x_1277_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1277_, 0, v___x_1275_);
-lean_ctor_set(v___x_1277_, 1, v___x_1276_);
-v___x_1278_ = l_Lean_MessageData_ofExpr(v_a_1094_);
-v___x_1279_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1279_, 0, v___x_1277_);
-lean_ctor_set(v___x_1279_, 1, v___x_1278_);
-v___x_1280_ = lean_obj_once(&l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3, &l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3_once, _init_l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3);
-v___x_1281_ = lean_alloc_ctor(7, 2, 0);
-lean_ctor_set(v___x_1281_, 0, v___x_1279_);
-lean_ctor_set(v___x_1281_, 1, v___x_1280_);
-v___x_1282_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(v___x_1281_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
-return v___x_1282_;
-}
-else
-{
-lean_object* v_val_1283_; uint8_t v___x_1284_; lean_object* v___x_1285_; 
-v_val_1283_ = lean_ctor_get(v___x_1272_, 0);
-lean_inc(v_val_1283_);
+lean_object* v_val_1273_; uint8_t v___x_1274_; lean_object* v___x_1275_; 
+v_val_1273_ = lean_ctor_get(v___x_1272_, 0);
+lean_inc(v_val_1273_);
 lean_dec_ref_known(v___x_1272_, 1);
-v___x_1284_ = 1;
-v___x_1285_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_1119_, v_declName_1117_);
+v___x_1274_ = 1;
+v___x_1275_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_1119_, v_declName_1117_);
 lean_dec_ref(v_env_1119_);
-if (lean_obj_tag(v___x_1285_) == 0)
+if (lean_obj_tag(v___x_1275_) == 0)
 {
 if (v___y_1271_ == 0)
 {
-v___y_1254_ = v___x_1284_;
-v___y_1255_ = v_val_1283_;
+v___y_1254_ = v_val_1273_;
+v___y_1255_ = v___x_1274_;
 goto v___jp_1253_;
 }
 else
 {
-v___y_1163_ = v___x_1284_;
-v___y_1164_ = v_val_1283_;
+v___y_1163_ = v_val_1273_;
+v___y_1164_ = v___x_1274_;
 v___y_1165_ = v_a_1083_;
 v___y_1166_ = v_a_1084_;
 v___y_1167_ = v_a_1085_;
@@ -3893,11 +3864,43 @@ goto v___jp_1162_;
 }
 else
 {
-lean_dec_ref_known(v___x_1285_, 1);
-v___y_1254_ = v___x_1284_;
-v___y_1255_ = v_val_1283_;
+lean_dec_ref_known(v___x_1275_, 1);
+v___y_1254_ = v_val_1273_;
+v___y_1255_ = v___x_1274_;
 goto v___jp_1253_;
 }
+}
+else
+{
+lean_object* v___x_1276_; lean_object* v___x_1277_; lean_object* v___x_1278_; lean_object* v___x_1279_; lean_object* v___x_1280_; lean_object* v___x_1281_; lean_object* v___x_1282_; lean_object* v___x_1283_; lean_object* v___x_1284_; lean_object* v___x_1285_; 
+lean_inc(v_varName_1120_);
+lean_dec(v___x_1272_);
+lean_dec_ref(v___x_1127_);
+lean_dec(v_a_1126_);
+lean_dec(v___x_1124_);
+lean_dec_ref(v_env_1119_);
+lean_dec(v_declName_1117_);
+lean_dec_ref(v___f_1092_);
+lean_dec_ref(v_ctx_1079_);
+v___x_1276_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__16);
+v___x_1277_ = l_Lean_MessageData_ofName(v_varName_1120_);
+v___x_1278_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1278_, 0, v___x_1276_);
+lean_ctor_set(v___x_1278_, 1, v___x_1277_);
+v___x_1279_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__18, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__18_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__18);
+v___x_1280_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1280_, 0, v___x_1278_);
+lean_ctor_set(v___x_1280_, 1, v___x_1279_);
+v___x_1281_ = l_Lean_MessageData_ofExpr(v_a_1094_);
+v___x_1282_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1282_, 0, v___x_1280_);
+lean_ctor_set(v___x_1282_, 1, v___x_1281_);
+v___x_1283_ = lean_obj_once(&l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3, &l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3_once, _init_l_Lean_throwUnknownConstantAt___at___00Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3_spec__4___redArg___closed__3);
+v___x_1284_ = lean_alloc_ctor(7, 2, 0);
+lean_ctor_set(v___x_1284_, 0, v___x_1282_);
+lean_ctor_set(v___x_1284_, 1, v___x_1283_);
+v___x_1285_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(v___x_1284_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
+return v___x_1285_;
 }
 }
 }
@@ -3994,7 +3997,7 @@ v___x_1324_ = lean_obj_once(&l_Lean_throwUnknownConstantAt___at___00Lean_throwUn
 v___x_1325_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_1325_, 0, v___x_1323_);
 lean_ctor_set(v___x_1325_, 1, v___x_1324_);
-v___x_1326_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(v___x_1325_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
+v___x_1326_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(v___x_1325_, v_a_1083_, v_a_1084_, v_a_1085_, v_a_1086_);
 return v___x_1326_;
 }
 }
@@ -4172,56 +4175,56 @@ lean_dec(v_upperBound_1434_);
 return v_res_1453_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4(lean_object* v_00_u03b1_1454_, lean_object* v_msg_1455_, lean_object* v___y_1456_, lean_object* v___y_1457_, lean_object* v___y_1458_, lean_object* v___y_1459_){
+LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5(lean_object* v_00_u03b2_1454_){
+_start:
+{
+lean_object* v___x_1455_; 
+v___x_1455_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7);
+return v___x_1455_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(){
+_start:
+{
+lean_object* v___x_1457_; 
+v___x_1457_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7);
+return v___x_1457_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg___boxed(lean_object* v___dummy_1458_){
+_start:
+{
+lean_object* v_res_1459_; 
+v_res_1459_ = l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg();
+return v_res_1459_;
+}
+}
+LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4(lean_object* v_00_u03b2_1460_){
 _start:
 {
 lean_object* v___x_1461_; 
-v___x_1461_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___redArg(v_msg_1455_, v___y_1456_, v___y_1457_, v___y_1458_, v___y_1459_);
+v___x_1461_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7);
 return v___x_1461_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4___boxed(lean_object* v_00_u03b1_1462_, lean_object* v_msg_1463_, lean_object* v___y_1464_, lean_object* v___y_1465_, lean_object* v___y_1466_, lean_object* v___y_1467_, lean_object* v___y_1468_){
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5(lean_object* v_00_u03b1_1462_, lean_object* v_msg_1463_, lean_object* v___y_1464_, lean_object* v___y_1465_, lean_object* v___y_1466_, lean_object* v___y_1467_){
 _start:
 {
-lean_object* v_res_1469_; 
-v_res_1469_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__4(v_00_u03b1_1462_, v_msg_1463_, v___y_1464_, v___y_1465_, v___y_1466_, v___y_1467_);
-lean_dec(v___y_1467_);
-lean_dec_ref(v___y_1466_);
-lean_dec(v___y_1465_);
-lean_dec_ref(v___y_1464_);
-return v_res_1469_;
+lean_object* v___x_1469_; 
+v___x_1469_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(v_msg_1463_, v___y_1464_, v___y_1465_, v___y_1466_, v___y_1467_);
+return v___x_1469_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7(lean_object* v_00_u03b2_1470_){
+LEAN_EXPORT lean_object* l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5___boxed(lean_object* v_00_u03b1_1470_, lean_object* v_msg_1471_, lean_object* v___y_1472_, lean_object* v___y_1473_, lean_object* v___y_1474_, lean_object* v___y_1475_, lean_object* v___y_1476_){
 _start:
 {
-lean_object* v___x_1471_; 
-v___x_1471_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7);
-return v___x_1471_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg(){
-_start:
-{
-lean_object* v___x_1473_; 
-v___x_1473_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7);
-return v___x_1473_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg___boxed(lean_object* v___dummy_1474_){
-_start:
-{
-lean_object* v_res_1475_; 
-v_res_1475_ = l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5___redArg();
-return v_res_1475_;
-}
-}
-LEAN_EXPORT lean_object* l_Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5(lean_object* v_00_u03b2_1476_){
-_start:
-{
-lean_object* v___x_1477_; 
-v___x_1477_ = lean_obj_once(&l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7, &l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7_once, _init_l_Lean_ParserCompiler_compileParserExpr___redArg___closed__7);
-return v___x_1477_;
+lean_object* v_res_1477_; 
+v_res_1477_ = l_Lean_throwError___at___00Lean_ParserCompiler_compileParserExpr_spec__5(v_00_u03b1_1470_, v_msg_1471_, v___y_1472_, v___y_1473_, v___y_1474_, v___y_1475_);
+lean_dec(v___y_1475_);
+lean_dec_ref(v___y_1474_);
+lean_dec(v___y_1473_);
+lean_dec_ref(v___y_1472_);
+return v_res_1477_;
 }
 }
 LEAN_EXPORT lean_object* l_Lean_throwUnknownConstant___at___00Lean_getConstInfo___at___00Lean_ParserCompiler_compileParserExpr_spec__3_spec__3(lean_object* v_00_u03b1_1478_, lean_object* v_constName_1479_, lean_object* v___y_1480_, lean_object* v___y_1481_, lean_object* v___y_1482_, lean_object* v___y_1483_){
@@ -5555,7 +5558,7 @@ static lean_object* _init_l_Lean_ParserCompiler_registerParserCompiler___redArg_
 _start:
 {
 lean_object* v___x_2004_; lean_object* v___x_2005_; 
-v___x_2004_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__5_spec__7___redArg___closed__0);
+v___x_2004_ = lean_obj_once(&l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0, &l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0_once, _init_l_Lean_PersistentHashMap_empty___at___00Lean_instInhabitedBudgetedCache_default___at___00Lean_ParserCompiler_compileParserExpr_spec__4_spec__5___redArg___closed__0);
 v___x_2005_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_2005_, 0, v___x_2004_);
 return v___x_2005_;

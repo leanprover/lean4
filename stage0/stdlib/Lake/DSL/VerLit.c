@@ -2058,21 +2058,22 @@ v___x_720_ = l_Lean_Elab_Term_tryPostponeIfNoneOrMVar(v_expectedType_x3f_706_, v
 if (lean_obj_tag(v___x_720_) == 0)
 {
 lean_dec_ref_known(v___x_720_, 1);
-if (lean_obj_tag(v_expectedType_x3f_706_) == 0)
+if (lean_obj_tag(v_expectedType_x3f_706_) == 1)
 {
-lean_object* v___x_721_; lean_object* v___x_722_; 
-lean_dec(v_v_719_);
-v___x_721_ = lean_obj_once(&l___private_Lake_DSL_VerLit_0__Lake_DSL_elabEvalVersion___closed__5, &l___private_Lake_DSL_VerLit_0__Lake_DSL_elabEvalVersion___closed__5_once, _init_l___private_Lake_DSL_VerLit_0__Lake_DSL_elabEvalVersion___closed__5);
-v___x_722_ = l_Lean_throwError___at___00__private_Lake_DSL_VerLit_0__Lake_DSL_evalDecodeVersion_spec__0___redArg(v___x_721_, v_a_707_, v_a_708_, v_a_709_, v_a_710_, v_a_711_, v_a_712_);
+lean_object* v_val_721_; lean_object* v___x_722_; 
+v_val_721_ = lean_ctor_get(v_expectedType_x3f_706_, 0);
+lean_inc(v_val_721_);
+lean_dec_ref_known(v_expectedType_x3f_706_, 1);
+v___x_722_ = l___private_Lake_DSL_VerLit_0__Lake_DSL_evalDecodeVersion(v_v_719_, v_val_721_, v_a_707_, v_a_708_, v_a_709_, v_a_710_, v_a_711_, v_a_712_);
 return v___x_722_;
 }
 else
 {
-lean_object* v_val_723_; lean_object* v___x_724_; 
-v_val_723_ = lean_ctor_get(v_expectedType_x3f_706_, 0);
-lean_inc(v_val_723_);
-lean_dec_ref_known(v_expectedType_x3f_706_, 1);
-v___x_724_ = l___private_Lake_DSL_VerLit_0__Lake_DSL_evalDecodeVersion(v_v_719_, v_val_723_, v_a_707_, v_a_708_, v_a_709_, v_a_710_, v_a_711_, v_a_712_);
+lean_object* v___x_723_; lean_object* v___x_724_; 
+lean_dec(v_v_719_);
+lean_dec(v_expectedType_x3f_706_);
+v___x_723_ = lean_obj_once(&l___private_Lake_DSL_VerLit_0__Lake_DSL_elabEvalVersion___closed__5, &l___private_Lake_DSL_VerLit_0__Lake_DSL_elabEvalVersion___closed__5_once, _init_l___private_Lake_DSL_VerLit_0__Lake_DSL_elabEvalVersion___closed__5);
+v___x_724_ = l_Lean_throwError___at___00__private_Lake_DSL_VerLit_0__Lake_DSL_evalDecodeVersion_spec__0___redArg(v___x_723_, v_a_707_, v_a_708_, v_a_709_, v_a_710_, v_a_711_, v_a_712_);
 return v___x_724_;
 }
 }

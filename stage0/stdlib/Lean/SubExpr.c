@@ -1841,12 +1841,7 @@ v___x_539_ = ((lean_object*)(l_Lean_SubExpr_Pos_fromString_x3f___closed__1));
 v___x_540_ = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00Lean_SubExpr_Pos_fromString_x3f_spec__2___redArg(v_x_526_, v___x_537_, v___x_536_, v___x_538_, v___x_539_);
 lean_dec_ref_known(v___x_537_, 3);
 v___x_541_ = lean_array_to_list(v___x_540_);
-if (lean_obj_tag(v___x_541_) == 0)
-{
-v_ss_528_ = v___x_541_;
-goto v___jp_527_;
-}
-else
+if (lean_obj_tag(v___x_541_) == 1)
 {
 lean_object* v_head_542_; lean_object* v_tail_543_; lean_object* v___x_544_; uint8_t v___x_545_; 
 v_head_542_ = lean_ctor_get(v___x_541_, 0);
@@ -1953,6 +1948,11 @@ return v___x_564_;
 }
 }
 }
+}
+else
+{
+v_ss_528_ = v___x_541_;
+goto v___jp_527_;
 }
 }
 else
@@ -2258,7 +2258,7 @@ v_resetjp_677_:
 lean_object* v_b_681_; 
 switch(lean_obj_tag(v_expr_675_))
 {
-case 6:
+case 7:
 {
 lean_object* v_body_686_; 
 v_body_686_ = lean_ctor_get(v_expr_675_, 2);
@@ -2267,7 +2267,7 @@ lean_dec_ref_known(v_expr_675_, 3);
 v_b_681_ = v_body_686_;
 goto v___jp_680_;
 }
-case 7:
+case 6:
 {
 lean_object* v_body_687_; 
 v_body_687_ = lean_ctor_get(v_expr_675_, 2);
@@ -2356,7 +2356,7 @@ v_resetjp_701_:
 lean_object* v_t_705_; 
 switch(lean_obj_tag(v_expr_699_))
 {
-case 6:
+case 7:
 {
 lean_object* v_binderType_710_; 
 v_binderType_710_ = lean_ctor_get(v_expr_699_, 1);
@@ -2365,7 +2365,7 @@ lean_dec_ref_known(v_expr_699_, 3);
 v_t_705_ = v_binderType_710_;
 goto v___jp_704_;
 }
-case 7:
+case 6:
 {
 lean_object* v_binderType_711_; 
 v_binderType_711_ = lean_ctor_get(v_expr_699_, 1);

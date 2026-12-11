@@ -490,11 +490,7 @@ lean_dec(v___x_162_);
 v___x_164_ = 0;
 lean_inc(v_constName_148_);
 v___x_165_ = l_Lean_Environment_findAsync_x3f(v_env_163_, v_constName_148_, v___x_164_);
-if (lean_obj_tag(v___x_165_) == 0)
-{
-goto v___jp_154_;
-}
-else
+if (lean_obj_tag(v___x_165_) == 1)
 {
 lean_object* v_val_166_; uint8_t v_kind_167_; 
 v_val_166_ = lean_ctor_get(v___x_165_, 0);
@@ -657,6 +653,11 @@ else
 lean_dec(v_val_166_);
 goto v___jp_154_;
 }
+}
+else
+{
+lean_dec(v___x_165_);
+goto v___jp_154_;
 }
 v___jp_154_:
 {

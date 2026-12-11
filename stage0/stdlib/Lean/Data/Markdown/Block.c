@@ -1571,30 +1571,30 @@ return v___x_465_;
 }
 else
 {
-if (lean_obj_tag(v_x_461_) == 0)
+if (lean_obj_tag(v_x_461_) == 1)
 {
-uint8_t v___x_466_; 
-v___x_466_ = 0;
-return v___x_466_;
+lean_object* v_start_466_; uint8_t v_delim_467_; lean_object* v_start_468_; uint8_t v_delim_469_; uint8_t v___x_470_; 
+v_start_466_ = lean_ctor_get(v_x_460_, 0);
+v_delim_467_ = lean_ctor_get_uint8(v_x_460_, sizeof(void*)*1);
+v_start_468_ = lean_ctor_get(v_x_461_, 0);
+v_delim_469_ = lean_ctor_get_uint8(v_x_461_, sizeof(void*)*1);
+v___x_470_ = lean_nat_dec_eq(v_start_466_, v_start_468_);
+if (v___x_470_ == 0)
+{
+return v___x_470_;
 }
 else
 {
-lean_object* v_start_467_; uint8_t v_delim_468_; lean_object* v_start_469_; uint8_t v_delim_470_; uint8_t v___x_471_; 
-v_start_467_ = lean_ctor_get(v_x_460_, 0);
-v_delim_468_ = lean_ctor_get_uint8(v_x_460_, sizeof(void*)*1);
-v_start_469_ = lean_ctor_get(v_x_461_, 0);
-v_delim_470_ = lean_ctor_get_uint8(v_x_461_, sizeof(void*)*1);
-v___x_471_ = lean_nat_dec_eq(v_start_467_, v_start_469_);
-if (v___x_471_ == 0)
-{
+uint8_t v___x_471_; 
+v___x_471_ = l_Lean_Markdown_instBEqOrderedDelim_beq(v_delim_467_, v_delim_469_);
 return v___x_471_;
+}
 }
 else
 {
 uint8_t v___x_472_; 
-v___x_472_ = l_Lean_Markdown_instBEqOrderedDelim_beq(v_delim_468_, v_delim_470_);
+v___x_472_ = 0;
 return v___x_472_;
-}
 }
 }
 }
@@ -2659,18 +2659,18 @@ return v___x_927_;
 }
 else
 {
-if (lean_obj_tag(v_x_923_) == 0)
+if (lean_obj_tag(v_x_923_) == 1)
 {
-uint8_t v___x_928_; 
-v___x_928_ = 0;
-return v___x_928_;
+uint8_t v_delim_928_; uint8_t v_delim_929_; uint8_t v___x_930_; 
+v_delim_928_ = lean_ctor_get_uint8(v_x_922_, sizeof(void*)*1);
+v_delim_929_ = lean_ctor_get_uint8(v_x_923_, sizeof(void*)*1);
+v___x_930_ = l_Lean_Markdown_instBEqOrderedDelim_beq(v_delim_928_, v_delim_929_);
+return v___x_930_;
 }
 else
 {
-uint8_t v_delim_929_; uint8_t v_delim_930_; uint8_t v___x_931_; 
-v_delim_929_ = lean_ctor_get_uint8(v_x_922_, sizeof(void*)*1);
-v_delim_930_ = lean_ctor_get_uint8(v_x_923_, sizeof(void*)*1);
-v___x_931_ = l_Lean_Markdown_instBEqOrderedDelim_beq(v_delim_929_, v_delim_930_);
+uint8_t v___x_931_; 
+v___x_931_ = 0;
 return v___x_931_;
 }
 }

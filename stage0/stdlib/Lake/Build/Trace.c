@@ -210,15 +210,15 @@ LEAN_EXPORT lean_object* l_Lake_Hash_toJson___boxed(lean_object*);
 static const lean_closure_object l_Lake_Hash_instToJson___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lake_Hash_toJson___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lake_Hash_instToJson___closed__0 = (const lean_object*)&l_Lake_Hash_instToJson___closed__0_value;
 LEAN_EXPORT const lean_object* l_Lake_Hash_instToJson = (const lean_object*)&l_Lake_Hash_instToJson___closed__0_value;
-static const lean_string_object l_Lake_Hash_fromJson_x3f___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 15, .m_capacity = 15, .m_length = 14, .m_data = "invalid hash: "};
+static const lean_string_object l_Lake_Hash_fromJson_x3f___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 42, .m_capacity = 42, .m_length = 41, .m_data = "invalid hash: expected hexadecimal string"};
 static const lean_object* l_Lake_Hash_fromJson_x3f___closed__0 = (const lean_object*)&l_Lake_Hash_fromJson_x3f___closed__0_value;
-static const lean_string_object l_Lake_Hash_fromJson_x3f___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 42, .m_capacity = 42, .m_length = 41, .m_data = "invalid hash: expected hexadecimal string"};
+static const lean_ctor_object l_Lake_Hash_fromJson_x3f___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lake_Hash_fromJson_x3f___closed__0_value)}};
 static const lean_object* l_Lake_Hash_fromJson_x3f___closed__1 = (const lean_object*)&l_Lake_Hash_fromJson_x3f___closed__1_value;
-static const lean_ctor_object l_Lake_Hash_fromJson_x3f___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lake_Hash_fromJson_x3f___closed__1_value)}};
+static const lean_string_object l_Lake_Hash_fromJson_x3f___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 55, .m_capacity = 55, .m_length = 54, .m_data = "invalid hash: expected hexadecimal string of length 16"};
 static const lean_object* l_Lake_Hash_fromJson_x3f___closed__2 = (const lean_object*)&l_Lake_Hash_fromJson_x3f___closed__2_value;
-static const lean_string_object l_Lake_Hash_fromJson_x3f___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 55, .m_capacity = 55, .m_length = 54, .m_data = "invalid hash: expected hexadecimal string of length 16"};
+static const lean_ctor_object l_Lake_Hash_fromJson_x3f___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lake_Hash_fromJson_x3f___closed__2_value)}};
 static const lean_object* l_Lake_Hash_fromJson_x3f___closed__3 = (const lean_object*)&l_Lake_Hash_fromJson_x3f___closed__3_value;
-static const lean_ctor_object l_Lake_Hash_fromJson_x3f___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lake_Hash_fromJson_x3f___closed__3_value)}};
+static const lean_string_object l_Lake_Hash_fromJson_x3f___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 15, .m_capacity = 15, .m_length = 14, .m_data = "invalid hash: "};
 static const lean_object* l_Lake_Hash_fromJson_x3f___closed__4 = (const lean_object*)&l_Lake_Hash_fromJson_x3f___closed__4_value;
 static const lean_string_object l_Lake_Hash_fromJson_x3f___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 40, .m_capacity = 40, .m_length = 39, .m_data = "invalid hash: expected string or number"};
 static const lean_object* l_Lake_Hash_fromJson_x3f___closed__5 = (const lean_object*)&l_Lake_Hash_fromJson_x3f___closed__5_value;
@@ -1495,126 +1495,123 @@ _start:
 {
 switch(lean_obj_tag(v_json_493_))
 {
-case 2:
-{
-lean_object* v_n_494_; lean_object* v___x_495_; 
-v_n_494_ = lean_ctor_get(v_json_493_, 0);
-lean_inc_ref(v_n_494_);
-lean_dec_ref_known(v_json_493_, 1);
-v___x_495_ = l_Lake_Hash_ofJsonNumber_x3f(v_n_494_);
-lean_dec_ref(v_n_494_);
-if (lean_obj_tag(v___x_495_) == 0)
-{
-lean_object* v_a_496_; lean_object* v___x_498_; uint8_t v_isShared_499_; uint8_t v_isSharedCheck_505_; 
-v_a_496_ = lean_ctor_get(v___x_495_, 0);
-v_isSharedCheck_505_ = !lean_is_exclusive(v___x_495_);
-if (v_isSharedCheck_505_ == 0)
-{
-v___x_498_ = v___x_495_;
-v_isShared_499_ = v_isSharedCheck_505_;
-goto v_resetjp_497_;
-}
-else
-{
-lean_inc(v_a_496_);
-lean_dec(v___x_495_);
-v___x_498_ = lean_box(0);
-v_isShared_499_ = v_isSharedCheck_505_;
-goto v_resetjp_497_;
-}
-v_resetjp_497_:
-{
-lean_object* v___x_500_; lean_object* v___x_501_; lean_object* v___x_503_; 
-v___x_500_ = ((lean_object*)(l_Lake_Hash_fromJson_x3f___closed__0));
-v___x_501_ = lean_string_append(v___x_500_, v_a_496_);
-lean_dec(v_a_496_);
-if (v_isShared_499_ == 0)
-{
-lean_ctor_set(v___x_498_, 0, v___x_501_);
-v___x_503_ = v___x_498_;
-goto v_reusejp_502_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_504_; 
-v_reuseFailAlloc_504_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_504_, 0, v___x_501_);
-v___x_503_ = v_reuseFailAlloc_504_;
-goto v_reusejp_502_;
-}
-v_reusejp_502_:
-{
-return v___x_503_;
-}
-}
-}
-else
-{
-return v___x_495_;
-}
-}
 case 3:
 {
-lean_object* v_s_506_; lean_object* v___x_508_; uint8_t v_isShared_509_; uint8_t v_isSharedCheck_521_; 
-v_s_506_ = lean_ctor_get(v_json_493_, 0);
-v_isSharedCheck_521_ = !lean_is_exclusive(v_json_493_);
+lean_object* v_s_494_; lean_object* v___x_496_; uint8_t v_isShared_497_; uint8_t v_isSharedCheck_509_; 
+v_s_494_ = lean_ctor_get(v_json_493_, 0);
+v_isSharedCheck_509_ = !lean_is_exclusive(v_json_493_);
+if (v_isSharedCheck_509_ == 0)
+{
+v___x_496_ = v_json_493_;
+v_isShared_497_ = v_isSharedCheck_509_;
+goto v_resetjp_495_;
+}
+else
+{
+lean_inc(v_s_494_);
+lean_dec(v_json_493_);
+v___x_496_ = lean_box(0);
+v_isShared_497_ = v_isSharedCheck_509_;
+goto v_resetjp_495_;
+}
+v_resetjp_495_:
+{
+uint8_t v___x_498_; 
+v___x_498_ = l_Lake_isHex(v_s_494_);
+if (v___x_498_ == 0)
+{
+lean_object* v___x_499_; 
+lean_del_object(v___x_496_);
+lean_dec_ref(v_s_494_);
+v___x_499_ = ((lean_object*)(l_Lake_Hash_fromJson_x3f___closed__1));
+return v___x_499_;
+}
+else
+{
+lean_object* v___x_500_; lean_object* v___x_501_; uint8_t v___x_502_; 
+v___x_500_ = lean_string_utf8_byte_size(v_s_494_);
+v___x_501_ = lean_unsigned_to_nat(16u);
+v___x_502_ = lean_nat_dec_eq(v___x_500_, v___x_501_);
+if (v___x_502_ == 0)
+{
+lean_object* v___x_503_; 
+lean_del_object(v___x_496_);
+lean_dec_ref(v_s_494_);
+v___x_503_ = ((lean_object*)(l_Lake_Hash_fromJson_x3f___closed__3));
+return v___x_503_;
+}
+else
+{
+uint64_t v___x_504_; lean_object* v___x_505_; lean_object* v___x_507_; 
+v___x_504_ = l_Lake_Hash_ofHex(v_s_494_);
+lean_dec_ref(v_s_494_);
+v___x_505_ = lean_box_uint64(v___x_504_);
+if (v_isShared_497_ == 0)
+{
+lean_ctor_set_tag(v___x_496_, 1);
+lean_ctor_set(v___x_496_, 0, v___x_505_);
+v___x_507_ = v___x_496_;
+goto v_reusejp_506_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_508_; 
+v_reuseFailAlloc_508_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_508_, 0, v___x_505_);
+v___x_507_ = v_reuseFailAlloc_508_;
+goto v_reusejp_506_;
+}
+v_reusejp_506_:
+{
+return v___x_507_;
+}
+}
+}
+}
+}
+case 2:
+{
+lean_object* v_n_510_; lean_object* v___x_511_; 
+v_n_510_ = lean_ctor_get(v_json_493_, 0);
+lean_inc_ref(v_n_510_);
+lean_dec_ref_known(v_json_493_, 1);
+v___x_511_ = l_Lake_Hash_ofJsonNumber_x3f(v_n_510_);
+lean_dec_ref(v_n_510_);
+if (lean_obj_tag(v___x_511_) == 0)
+{
+lean_object* v_a_512_; lean_object* v___x_514_; uint8_t v_isShared_515_; uint8_t v_isSharedCheck_521_; 
+v_a_512_ = lean_ctor_get(v___x_511_, 0);
+v_isSharedCheck_521_ = !lean_is_exclusive(v___x_511_);
 if (v_isSharedCheck_521_ == 0)
 {
-v___x_508_ = v_json_493_;
-v_isShared_509_ = v_isSharedCheck_521_;
-goto v_resetjp_507_;
+v___x_514_ = v___x_511_;
+v_isShared_515_ = v_isSharedCheck_521_;
+goto v_resetjp_513_;
 }
 else
 {
-lean_inc(v_s_506_);
-lean_dec(v_json_493_);
-v___x_508_ = lean_box(0);
-v_isShared_509_ = v_isSharedCheck_521_;
-goto v_resetjp_507_;
+lean_inc(v_a_512_);
+lean_dec(v___x_511_);
+v___x_514_ = lean_box(0);
+v_isShared_515_ = v_isSharedCheck_521_;
+goto v_resetjp_513_;
 }
-v_resetjp_507_:
+v_resetjp_513_:
 {
-uint8_t v___x_510_; 
-v___x_510_ = l_Lake_isHex(v_s_506_);
-if (v___x_510_ == 0)
+lean_object* v___x_516_; lean_object* v___x_517_; lean_object* v___x_519_; 
+v___x_516_ = ((lean_object*)(l_Lake_Hash_fromJson_x3f___closed__4));
+v___x_517_ = lean_string_append(v___x_516_, v_a_512_);
+lean_dec(v_a_512_);
+if (v_isShared_515_ == 0)
 {
-lean_object* v___x_511_; 
-lean_del_object(v___x_508_);
-lean_dec_ref(v_s_506_);
-v___x_511_ = ((lean_object*)(l_Lake_Hash_fromJson_x3f___closed__2));
-return v___x_511_;
-}
-else
-{
-lean_object* v___x_512_; lean_object* v___x_513_; uint8_t v___x_514_; 
-v___x_512_ = lean_string_utf8_byte_size(v_s_506_);
-v___x_513_ = lean_unsigned_to_nat(16u);
-v___x_514_ = lean_nat_dec_eq(v___x_512_, v___x_513_);
-if (v___x_514_ == 0)
-{
-lean_object* v___x_515_; 
-lean_del_object(v___x_508_);
-lean_dec_ref(v_s_506_);
-v___x_515_ = ((lean_object*)(l_Lake_Hash_fromJson_x3f___closed__4));
-return v___x_515_;
-}
-else
-{
-uint64_t v___x_516_; lean_object* v___x_517_; lean_object* v___x_519_; 
-v___x_516_ = l_Lake_Hash_ofHex(v_s_506_);
-lean_dec_ref(v_s_506_);
-v___x_517_ = lean_box_uint64(v___x_516_);
-if (v_isShared_509_ == 0)
-{
-lean_ctor_set_tag(v___x_508_, 1);
-lean_ctor_set(v___x_508_, 0, v___x_517_);
-v___x_519_ = v___x_508_;
+lean_ctor_set(v___x_514_, 0, v___x_517_);
+v___x_519_ = v___x_514_;
 goto v_reusejp_518_;
 }
 else
 {
 lean_object* v_reuseFailAlloc_520_; 
-v_reuseFailAlloc_520_ = lean_alloc_ctor(1, 1, 0);
+v_reuseFailAlloc_520_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v_reuseFailAlloc_520_, 0, v___x_517_);
 v___x_519_ = v_reuseFailAlloc_520_;
 goto v_reusejp_518_;
@@ -1625,6 +1622,9 @@ return v___x_519_;
 }
 }
 }
+else
+{
+return v___x_511_;
 }
 }
 default: 

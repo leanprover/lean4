@@ -590,12 +590,7 @@ lean_object* v_a_194_;
 v_a_194_ = lean_ctor_get(v___x_193_, 0);
 lean_inc(v_a_194_);
 lean_dec_ref_known(v___x_193_, 1);
-if (lean_obj_tag(v_a_194_) == 0)
-{
-v_a_186_ = v_b_179_;
-goto v___jp_185_;
-}
-else
+if (lean_obj_tag(v_a_194_) == 1)
 {
 lean_object* v_val_195_; lean_object* v___x_196_; 
 v_val_195_ = lean_ctor_get(v_a_194_, 0);
@@ -603,6 +598,12 @@ lean_inc(v_val_195_);
 lean_dec_ref_known(v_a_194_, 1);
 v___x_196_ = lean_array_push(v_b_179_, v_val_195_);
 v_a_186_ = v___x_196_;
+goto v___jp_185_;
+}
+else
+{
+lean_dec(v_a_194_);
+v_a_186_ = v_b_179_;
 goto v___jp_185_;
 }
 }

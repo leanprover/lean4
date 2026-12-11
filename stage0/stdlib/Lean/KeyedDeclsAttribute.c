@@ -7881,7 +7881,7 @@ return v___x_2628_;
 else
 {
 lean_object* v___x_2631_; lean_object* v___x_2633_; 
-lean_dec_ref_known(v___x_2615_, 1);
+lean_dec(v___x_2615_);
 lean_dec(v_a_2609_);
 lean_dec(v_declName_2600_);
 lean_dec_ref(v_onAdded_2599_);
@@ -7970,11 +7970,11 @@ return v___x_2606_;
 LEAN_EXPORT lean_object* l_Lean_KeyedDeclsAttribute_init___redArg___lam__5___boxed(lean_object* v_attrDeclName_2644_, lean_object* v_evalKey_2645_, lean_object* v___x_2646_, lean_object* v_valueTypeName_2647_, lean_object* v___x_2648_, lean_object* v_a_2649_, lean_object* v_onAdded_2650_, lean_object* v_declName_2651_, lean_object* v_stx_2652_, lean_object* v_attrKind_2653_, lean_object* v___y_2654_, lean_object* v___y_2655_, lean_object* v___y_2656_){
 _start:
 {
-uint8_t v___x_4549__boxed_2657_; uint8_t v___x_4550__boxed_2658_; uint8_t v_attrKind_boxed_2659_; lean_object* v_res_2660_; 
-v___x_4549__boxed_2657_ = lean_unbox(v___x_2646_);
-v___x_4550__boxed_2658_ = lean_unbox(v___x_2648_);
+uint8_t v___x_4422__boxed_2657_; uint8_t v___x_4423__boxed_2658_; uint8_t v_attrKind_boxed_2659_; lean_object* v_res_2660_; 
+v___x_4422__boxed_2657_ = lean_unbox(v___x_2646_);
+v___x_4423__boxed_2658_ = lean_unbox(v___x_2648_);
 v_attrKind_boxed_2659_ = lean_unbox(v_attrKind_2653_);
-v_res_2660_ = l_Lean_KeyedDeclsAttribute_init___redArg___lam__5(v_attrDeclName_2644_, v_evalKey_2645_, v___x_4549__boxed_2657_, v_valueTypeName_2647_, v___x_4550__boxed_2658_, v_a_2649_, v_onAdded_2650_, v_declName_2651_, v_stx_2652_, v_attrKind_boxed_2659_, v___y_2654_, v___y_2655_);
+v_res_2660_ = l_Lean_KeyedDeclsAttribute_init___redArg___lam__5(v_attrDeclName_2644_, v_evalKey_2645_, v___x_4422__boxed_2657_, v_valueTypeName_2647_, v___x_4423__boxed_2658_, v_a_2649_, v_onAdded_2650_, v_declName_2651_, v_stx_2652_, v_attrKind_boxed_2659_, v___y_2654_, v___y_2655_);
 lean_dec(v___y_2655_);
 lean_dec_ref(v___y_2654_);
 return v_res_2660_;
@@ -8173,9 +8173,9 @@ return v___x_2717_;
 LEAN_EXPORT lean_object* l_Lean_KeyedDeclsAttribute_init___redArg___lam__7___boxed(lean_object* v_a_2720_, lean_object* v___x_2721_, lean_object* v___x_2722_, lean_object* v_name_2723_, lean_object* v_declName_2724_, lean_object* v___y_2725_, lean_object* v___y_2726_, lean_object* v___y_2727_){
 _start:
 {
-uint8_t v___x_4660__boxed_2728_; lean_object* v_res_2729_; 
-v___x_4660__boxed_2728_ = lean_unbox(v___x_2722_);
-v_res_2729_ = l_Lean_KeyedDeclsAttribute_init___redArg___lam__7(v_a_2720_, v___x_2721_, v___x_4660__boxed_2728_, v_name_2723_, v_declName_2724_, v___y_2725_, v___y_2726_);
+uint8_t v___x_4532__boxed_2728_; lean_object* v_res_2729_; 
+v___x_4532__boxed_2728_ = lean_unbox(v___x_2722_);
+v_res_2729_ = l_Lean_KeyedDeclsAttribute_init___redArg___lam__7(v_a_2720_, v___x_2721_, v___x_4532__boxed_2728_, v_name_2723_, v_declName_2724_, v___y_2725_, v___y_2726_);
 lean_dec(v___y_2726_);
 lean_dec_ref(v___y_2725_);
 lean_dec_ref(v___x_2721_);
@@ -8675,10 +8675,10 @@ return v___x_2902_;
 LEAN_EXPORT lean_object* l_Lean_KeyedDeclsAttribute_init___redArg___lam__8___boxed(lean_object* v_evalKey_2908_, lean_object* v___x_2909_, lean_object* v_valueTypeName_2910_, lean_object* v_builtinName_2911_, lean_object* v_attrDeclName_2912_, lean_object* v_onAdded_2913_, lean_object* v_declName_2914_, lean_object* v_stx_2915_, lean_object* v_kind_2916_, lean_object* v___y_2917_, lean_object* v___y_2918_, lean_object* v___y_2919_){
 _start:
 {
-uint8_t v___x_4961__boxed_2920_; uint8_t v_kind_boxed_2921_; lean_object* v_res_2922_; 
-v___x_4961__boxed_2920_ = lean_unbox(v___x_2909_);
+uint8_t v___x_4833__boxed_2920_; uint8_t v_kind_boxed_2921_; lean_object* v_res_2922_; 
+v___x_4833__boxed_2920_ = lean_unbox(v___x_2909_);
 v_kind_boxed_2921_ = lean_unbox(v_kind_2916_);
-v_res_2922_ = l_Lean_KeyedDeclsAttribute_init___redArg___lam__8(v_evalKey_2908_, v___x_4961__boxed_2920_, v_valueTypeName_2910_, v_builtinName_2911_, v_attrDeclName_2912_, v_onAdded_2913_, v_declName_2914_, v_stx_2915_, v_kind_boxed_2921_, v___y_2917_, v___y_2918_);
+v_res_2922_ = l_Lean_KeyedDeclsAttribute_init___redArg___lam__8(v_evalKey_2908_, v___x_4833__boxed_2920_, v_valueTypeName_2910_, v_builtinName_2911_, v_attrDeclName_2912_, v_onAdded_2913_, v_declName_2914_, v_stx_2915_, v_kind_boxed_2921_, v___y_2917_, v___y_2918_);
 lean_dec(v___y_2918_);
 lean_dec_ref(v___y_2917_);
 return v_res_2922_;

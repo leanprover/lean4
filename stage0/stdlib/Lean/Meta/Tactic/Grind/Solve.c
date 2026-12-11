@@ -101,56 +101,57 @@ goto v_resetjp_26_;
 }
 v_resetjp_26_:
 {
-if (lean_obj_tag(v_gs_25_) == 0)
+if (lean_obj_tag(v_gs_25_) == 1)
 {
-lean_object* v___x_30_; 
+lean_object* v_head_29_; lean_object* v___x_31_; 
+lean_dec_ref(v_goal_1_);
+v_head_29_ = lean_ctor_get(v_gs_25_, 0);
+lean_inc(v_head_29_);
+lean_dec_ref_known(v_gs_25_, 2);
 if (v_isShared_28_ == 0)
 {
-lean_ctor_set(v___x_27_, 0, v_goal_1_);
-v___x_30_ = v___x_27_;
-goto v_reusejp_29_;
+lean_ctor_set(v___x_27_, 0, v_head_29_);
+v___x_31_ = v___x_27_;
+goto v_reusejp_30_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_35_; 
+v_reuseFailAlloc_35_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_35_, 0, v_head_29_);
+v___x_31_ = v_reuseFailAlloc_35_;
+goto v_reusejp_30_;
+}
+v_reusejp_30_:
+{
+lean_object* v___x_33_; 
+if (v_isShared_20_ == 0)
+{
+lean_ctor_set(v___x_19_, 0, v___x_31_);
+v___x_33_ = v___x_19_;
+goto v_reusejp_32_;
 }
 else
 {
 lean_object* v_reuseFailAlloc_34_; 
-v_reuseFailAlloc_34_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_34_, 0, v_goal_1_);
-v___x_30_ = v_reuseFailAlloc_34_;
-goto v_reusejp_29_;
+v_reuseFailAlloc_34_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_34_, 0, v___x_31_);
+v___x_33_ = v_reuseFailAlloc_34_;
+goto v_reusejp_32_;
 }
-v_reusejp_29_:
+v_reusejp_32_:
 {
-lean_object* v___x_32_; 
-if (v_isShared_20_ == 0)
-{
-lean_ctor_set(v___x_19_, 0, v___x_30_);
-v___x_32_ = v___x_19_;
-goto v_reusejp_31_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_33_; 
-v_reuseFailAlloc_33_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_33_, 0, v___x_30_);
-v___x_32_ = v_reuseFailAlloc_33_;
-goto v_reusejp_31_;
-}
-v_reusejp_31_:
-{
-return v___x_32_;
+return v___x_33_;
 }
 }
 }
 else
 {
-lean_object* v_head_35_; lean_object* v___x_37_; 
-lean_dec_ref(v_goal_1_);
-v_head_35_ = lean_ctor_get(v_gs_25_, 0);
-lean_inc(v_head_35_);
-lean_dec_ref_known(v_gs_25_, 2);
+lean_object* v___x_37_; 
+lean_dec(v_gs_25_);
 if (v_isShared_28_ == 0)
 {
-lean_ctor_set(v___x_27_, 0, v_head_35_);
+lean_ctor_set(v___x_27_, 0, v_goal_1_);
 v___x_37_ = v___x_27_;
 goto v_reusejp_36_;
 }
@@ -158,7 +159,7 @@ else
 {
 lean_object* v_reuseFailAlloc_41_; 
 v_reuseFailAlloc_41_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_41_, 0, v_head_35_);
+lean_ctor_set(v_reuseFailAlloc_41_, 0, v_goal_1_);
 v___x_37_ = v_reuseFailAlloc_41_;
 goto v_reusejp_36_;
 }

@@ -2837,7 +2837,14 @@ if (lean_obj_tag(v___x_1032_) == 0)
 {
 lean_object* v_a_1033_; 
 v_a_1033_ = lean_ctor_get(v___x_1032_, 0);
-if (lean_obj_tag(v_a_1033_) == 0)
+if (lean_obj_tag(v_a_1033_) == 1)
+{
+lean_dec_ref(v_type_1029_);
+lean_dec_ref(v___x_1009_);
+lean_dec_ref(v___x_1008_);
+return v___x_1032_;
+}
+else
 {
 lean_object* v___x_1034_; lean_object* v___x_1035_; lean_object* v___x_1036_; lean_object* v___x_3557__overap_1037_; lean_object* v___x_1038_; 
 lean_dec_ref_known(v___x_1032_, 1);
@@ -2861,13 +2868,6 @@ lean_inc_ref(v___y_1012_);
 lean_inc(v___y_1011_);
 v___x_1038_ = lean_apply_13(v___x_3557__overap_1037_, v___y_1011_, v___y_1012_, v___y_1013_, v___y_1014_, v___y_1015_, v___y_1016_, v___y_1017_, v___y_1018_, v___y_1019_, v___y_1020_, v___y_1021_, v___y_1022_, lean_box(0));
 return v___x_1038_;
-}
-else
-{
-lean_dec_ref(v_type_1029_);
-lean_dec_ref(v___x_1009_);
-lean_dec_ref(v___x_1008_);
-return v___x_1032_;
 }
 }
 else

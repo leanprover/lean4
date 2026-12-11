@@ -2094,18 +2094,18 @@ v___f_888_ = ((lean_object*)(l_Lean_DeclKeyedMap_isEmpty___redArg___closed__0));
 v___x_889_ = ((lean_object*)(l_Lean_DeclKeyedMap_isEmpty___redArg___closed__10));
 v___x_890_ = lean_box(0);
 v___x_891_ = l_Lean_DeclKeyedMap_foldM___redArg(v_inst_884_, v_inst_885_, v_inst_886_, v___x_889_, v___f_888_, v___x_890_, v_d_887_);
-if (lean_obj_tag(v___x_891_) == 0)
+if (lean_obj_tag(v___x_891_) == 1)
 {
 uint8_t v___x_892_; 
 lean_dec_ref_known(v___x_891_, 1);
-v___x_892_ = 0;
+v___x_892_ = 1;
 return v___x_892_;
 }
 else
 {
 uint8_t v___x_893_; 
-lean_dec_ref_known(v___x_891_, 1);
-v___x_893_ = 1;
+lean_dec(v___x_891_);
+v___x_893_ = 0;
 return v___x_893_;
 }
 }

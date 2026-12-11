@@ -17,9 +17,9 @@ lean_object* l_Lean_Json_getObjValD(lean_object*, lean_object*);
 lean_object* l_Lean_Json_getStr_x3f(lean_object*);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_panic_fn_borrowed(lean_object*, lean_object*);
-lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* l_Lean_Json_getArrVal_x3f(lean_object*, lean_object*);
 lean_object* l_Lean_Json_pretty(lean_object*, lean_object*);
+lean_object* lean_string_append(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Lsp_instFileSourceLocation___lam__0(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Lsp_instFileSourceLocation___lam__0___boxed(lean_object*);
 static const lean_closure_object l_Lean_Lsp_instFileSourceLocation___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Lsp_instFileSourceLocation___lam__0___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
@@ -146,11 +146,11 @@ static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___cl
 static const lean_object* l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__0 = (const lean_object*)&l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__0_value;
 static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 39, .m_capacity = 39, .m_length = 38, .m_data = "Lean.Lsp.CompletionItem.getFileSource!"};
 static const lean_object* l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__1 = (const lean_object*)&l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__1_value;
-static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 34, .m_capacity = 34, .m_length = 33, .m_data = "no data param on completion item "};
+static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "uri"};
 static const lean_object* l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__2 = (const lean_object*)&l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__2_value;
-static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 4, .m_capacity = 4, .m_length = 3, .m_data = "uri"};
+static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 34, .m_capacity = 34, .m_length = 33, .m_data = "unexpected completion item data: "};
 static const lean_object* l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__3 = (const lean_object*)&l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__3_value;
-static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 34, .m_capacity = 34, .m_length = 33, .m_data = "unexpected completion item data: "};
+static const lean_string_object l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 34, .m_capacity = 34, .m_length = 33, .m_data = "no data param on completion item "};
 static const lean_object* l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__4 = (const lean_object*)&l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__4_value;
 LEAN_EXPORT lean_object* l_Lean_Lsp_CompletionItem_getFileSource_x21(lean_object*);
 static const lean_closure_object l_Lean_Lsp_instFileSourceCompletionItem___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Lsp_CompletionItem_getFileSource_x21, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
@@ -567,73 +567,73 @@ _start:
 {
 lean_object* v_a_160_; lean_object* v___y_168_; lean_object* v_data_x3f_171_; 
 v_data_x3f_171_ = lean_ctor_get(v_item_158_, 6);
-if (lean_obj_tag(v_data_x3f_171_) == 0)
+if (lean_obj_tag(v_data_x3f_171_) == 1)
 {
-lean_object* v_label_172_; lean_object* v___x_173_; lean_object* v___x_174_; 
-v_label_172_ = lean_ctor_get(v_item_158_, 0);
-lean_inc_ref(v_label_172_);
-lean_dec_ref(v_item_158_);
-v___x_173_ = ((lean_object*)(l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__2));
-v___x_174_ = lean_string_append(v___x_173_, v_label_172_);
-lean_dec_ref(v_label_172_);
-v_a_160_ = v___x_174_;
-goto v___jp_159_;
-}
-else
-{
-lean_object* v_val_175_; 
+lean_object* v_val_172_; 
 lean_inc_ref(v_data_x3f_171_);
 lean_dec_ref(v_item_158_);
-v_val_175_ = lean_ctor_get(v_data_x3f_171_, 0);
-lean_inc(v_val_175_);
+v_val_172_ = lean_ctor_get(v_data_x3f_171_, 0);
+lean_inc(v_val_172_);
 lean_dec_ref_known(v_data_x3f_171_, 1);
-switch(lean_obj_tag(v_val_175_))
+switch(lean_obj_tag(v_val_172_))
 {
+case 5:
+{
+lean_object* v___x_173_; lean_object* v___x_174_; 
+v___x_173_ = ((lean_object*)(l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__2));
+v___x_174_ = l_Lean_Json_getObjValAs_x3f___at___00Lean_Lsp_CompletionItem_getFileSource_x21_spec__1(v_val_172_, v___x_173_);
+v___y_168_ = v___x_174_;
+goto v___jp_167_;
+}
 case 4:
 {
-lean_object* v___x_176_; lean_object* v___x_177_; 
-v___x_176_ = lean_unsigned_to_nat(0u);
-v___x_177_ = l_Lean_Json_getArrVal_x3f(v_val_175_, v___x_176_);
-if (lean_obj_tag(v___x_177_) == 0)
+lean_object* v___x_175_; lean_object* v___x_176_; 
+v___x_175_ = lean_unsigned_to_nat(0u);
+v___x_176_ = l_Lean_Json_getArrVal_x3f(v_val_172_, v___x_175_);
+if (lean_obj_tag(v___x_176_) == 0)
 {
-lean_object* v_a_178_; 
-v_a_178_ = lean_ctor_get(v___x_177_, 0);
-lean_inc(v_a_178_);
-lean_dec_ref_known(v___x_177_, 1);
-v_a_160_ = v_a_178_;
+lean_object* v_a_177_; 
+v_a_177_ = lean_ctor_get(v___x_176_, 0);
+lean_inc(v_a_177_);
+lean_dec_ref_known(v___x_176_, 1);
+v_a_160_ = v_a_177_;
 goto v___jp_159_;
 }
 else
 {
-lean_object* v_a_179_; lean_object* v___x_180_; 
-v_a_179_ = lean_ctor_get(v___x_177_, 0);
-lean_inc(v_a_179_);
-lean_dec_ref_known(v___x_177_, 1);
-v___x_180_ = l_Lean_Json_getStr_x3f(v_a_179_);
-v___y_168_ = v___x_180_;
+lean_object* v_a_178_; lean_object* v___x_179_; 
+v_a_178_ = lean_ctor_get(v___x_176_, 0);
+lean_inc(v_a_178_);
+lean_dec_ref_known(v___x_176_, 1);
+v___x_179_ = l_Lean_Json_getStr_x3f(v_a_178_);
+v___y_168_ = v___x_179_;
 goto v___jp_167_;
 }
-}
-case 5:
-{
-lean_object* v___x_181_; lean_object* v___x_182_; 
-v___x_181_ = ((lean_object*)(l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__3));
-v___x_182_ = l_Lean_Json_getObjValAs_x3f___at___00Lean_Lsp_CompletionItem_getFileSource_x21_spec__1(v_val_175_, v___x_181_);
-v___y_168_ = v___x_182_;
-goto v___jp_167_;
 }
 default: 
 {
-lean_object* v___x_183_; lean_object* v___x_184_; lean_object* v___x_185_; lean_object* v___x_186_; 
-v___x_183_ = ((lean_object*)(l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__4));
-v___x_184_ = lean_unsigned_to_nat(80u);
-v___x_185_ = l_Lean_Json_pretty(v_val_175_, v___x_184_);
-v___x_186_ = lean_string_append(v___x_183_, v___x_185_);
-lean_dec_ref(v___x_185_);
-v_a_160_ = v___x_186_;
+lean_object* v___x_180_; lean_object* v___x_181_; lean_object* v___x_182_; lean_object* v___x_183_; 
+v___x_180_ = ((lean_object*)(l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__3));
+v___x_181_ = lean_unsigned_to_nat(80u);
+v___x_182_ = l_Lean_Json_pretty(v_val_172_, v___x_181_);
+v___x_183_ = lean_string_append(v___x_180_, v___x_182_);
+lean_dec_ref(v___x_182_);
+v_a_160_ = v___x_183_;
 goto v___jp_159_;
 }
 }
+}
+else
+{
+lean_object* v_label_184_; lean_object* v___x_185_; lean_object* v___x_186_; 
+v_label_184_ = lean_ctor_get(v_item_158_, 0);
+lean_inc_ref(v_label_184_);
+lean_dec_ref(v_item_158_);
+v___x_185_ = ((lean_object*)(l_Lean_Lsp_CompletionItem_getFileSource_x21___closed__4));
+v___x_186_ = lean_string_append(v___x_185_, v_label_184_);
+lean_dec_ref(v_label_184_);
+v_a_160_ = v___x_186_;
+goto v___jp_159_;
 }
 v___jp_159_:
 {

@@ -759,12 +759,7 @@ if (lean_obj_tag(v___x_262_) == 0)
 lean_object* v___x_263_; 
 lean_inc(v_name_243_);
 v___x_263_ = lean_get_init_fn_name_for(v_env_246_, v_name_243_);
-if (lean_obj_tag(v___x_263_) == 0)
-{
-v___y_222_ = v_a_215_;
-goto v___jp_221_;
-}
-else
+if (lean_obj_tag(v___x_263_) == 1)
 {
 lean_object* v_val_264_; 
 v_val_264_ = lean_ctor_get(v___x_263_, 0);
@@ -772,6 +767,12 @@ lean_inc(v_val_264_);
 lean_dec_ref_known(v___x_263_, 1);
 v_val_260_ = v_val_264_;
 goto v___jp_259_;
+}
+else
+{
+lean_dec(v___x_263_);
+v___y_222_ = v_a_215_;
+goto v___jp_221_;
 }
 }
 else
@@ -880,21 +881,22 @@ _start:
 {
 lean_object* v___x_279_; 
 v___x_279_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00__private_Lean_Compiler_LCNF_Toposort_0__Lean_Compiler_LCNF_toposort_visitConst_spec__5___redArg(v_a_272_, v_declName_271_);
-if (lean_obj_tag(v___x_279_) == 0)
+if (lean_obj_tag(v___x_279_) == 1)
 {
-lean_object* v___x_280_; lean_object* v___x_281_; 
-v___x_280_ = lean_box(0);
-v___x_281_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_281_, 0, v___x_280_);
+lean_object* v_val_280_; lean_object* v___x_281_; 
+v_val_280_ = lean_ctor_get(v___x_279_, 0);
+lean_inc(v_val_280_);
+lean_dec_ref_known(v___x_279_, 1);
+v___x_281_ = l___private_Lean_Compiler_LCNF_Toposort_0__Lean_Compiler_LCNF_toposort_process(v_pu_270_, v_val_280_, v_a_272_, v_a_273_, v_a_274_, v_a_275_, v_a_276_, v_a_277_);
 return v___x_281_;
 }
 else
 {
-lean_object* v_val_282_; lean_object* v___x_283_; 
-v_val_282_ = lean_ctor_get(v___x_279_, 0);
-lean_inc(v_val_282_);
-lean_dec_ref_known(v___x_279_, 1);
-v___x_283_ = l___private_Lean_Compiler_LCNF_Toposort_0__Lean_Compiler_LCNF_toposort_process(v_pu_270_, v_val_282_, v_a_272_, v_a_273_, v_a_274_, v_a_275_, v_a_276_, v_a_277_);
+lean_object* v___x_282_; lean_object* v___x_283_; 
+lean_dec(v___x_279_);
+v___x_282_ = lean_box(0);
+v___x_283_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_283_, 0, v___x_282_);
 return v___x_283_;
 }
 }

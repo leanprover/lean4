@@ -3699,12 +3699,7 @@ lean_inc_ref(v_expr_1215_);
 v_proof_x3f_1216_ = lean_ctor_get(v_a_1214_, 1);
 lean_inc(v_proof_x3f_1216_);
 lean_dec(v_a_1214_);
-if (lean_obj_tag(v_proof_x3f_1216_) == 0)
-{
-v___y_1218_ = v_proof_1200_;
-goto v___jp_1217_;
-}
-else
+if (lean_obj_tag(v_proof_x3f_1216_) == 1)
 {
 lean_object* v_val_1235_; lean_object* v___x_1236_; lean_object* v___x_1237_; 
 v_val_1235_ = lean_ctor_get(v_proof_x3f_1216_, 0);
@@ -3715,6 +3710,12 @@ lean_inc_ref(v_expr_1215_);
 lean_inc_ref(v_prop_1199_);
 v___x_1237_ = l_Lean_mkApp4(v___x_1236_, v_prop_1199_, v_expr_1215_, v_val_1235_, v_proof_1200_);
 v___y_1218_ = v___x_1237_;
+goto v___jp_1217_;
+}
+else
+{
+lean_dec(v_proof_x3f_1216_);
+v___y_1218_ = v_proof_1200_;
 goto v___jp_1217_;
 }
 v___jp_1217_:

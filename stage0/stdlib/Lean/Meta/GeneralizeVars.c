@@ -419,16 +419,7 @@ v___x_132_ = l_Lean_collectFVars(v___x_131_, v_a_130_);
 v___x_133_ = 0;
 v___x_134_ = l_Lean_LocalDecl_value_x3f(v_a_127_, v___x_133_);
 lean_dec(v_a_127_);
-if (lean_obj_tag(v___x_134_) == 0)
-{
-v_s_x27_116_ = v___x_132_;
-v___y_117_ = v_a_98_;
-v___y_118_ = v_a_99_;
-v___y_119_ = v_a_100_;
-v___y_120_ = v_a_101_;
-goto v___jp_115_;
-}
-else
+if (lean_obj_tag(v___x_134_) == 1)
 {
 lean_object* v_val_135_; lean_object* v___x_136_; lean_object* v_a_137_; lean_object* v___x_138_; 
 v_val_135_ = lean_ctor_get(v___x_134_, 0);
@@ -440,6 +431,16 @@ lean_inc(v_a_137_);
 lean_dec_ref(v___x_136_);
 v___x_138_ = l_Lean_collectFVars(v___x_132_, v_a_137_);
 v_s_x27_116_ = v___x_138_;
+v___y_117_ = v_a_98_;
+v___y_118_ = v_a_99_;
+v___y_119_ = v_a_100_;
+v___y_120_ = v_a_101_;
+goto v___jp_115_;
+}
+else
+{
+lean_dec(v___x_134_);
+v_s_x27_116_ = v___x_132_;
 v___y_117_ = v_a_98_;
 v___y_118_ = v_a_99_;
 v___y_119_ = v_a_100_;
@@ -1196,11 +1197,11 @@ goto v___jp_365_;
 v___jp_450_:
 {
 uint8_t v___x_454_; 
-v___x_454_ = l_Lean_Expr_hasFVar(v___y_451_);
+v___x_454_ = l_Lean_Expr_hasFVar(v___y_452_);
 if (v___x_454_ == 0)
 {
 uint8_t v___x_455_; 
-v___x_455_ = l_Lean_Expr_hasMVar(v___y_451_);
+v___x_455_ = l_Lean_Expr_hasMVar(v___y_452_);
 if (v___x_455_ == 0)
 {
 lean_dec_ref(v___y_452_);
@@ -1213,7 +1214,7 @@ goto v___jp_399_;
 else
 {
 lean_object* v___x_456_; 
-v___x_456_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_449_, v___y_452_, v___y_451_, v_snd_453_);
+v___x_456_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_449_, v___y_451_, v___y_452_, v_snd_453_);
 v___y_418_ = v___x_456_;
 goto v___jp_417_;
 }
@@ -1221,7 +1222,7 @@ goto v___jp_417_;
 else
 {
 lean_object* v___x_457_; 
-v___x_457_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_449_, v___y_452_, v___y_451_, v_snd_453_);
+v___x_457_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_449_, v___y_451_, v___y_452_, v_snd_453_);
 v___y_418_ = v___x_457_;
 goto v___jp_417_;
 }
@@ -1336,8 +1337,8 @@ v___x_488_ = l_Lean_Expr_hasMVar(v_type_481_);
 if (v___x_488_ == 0)
 {
 lean_inc_ref(v_value_482_);
-v___y_451_ = v_value_482_;
-v___y_452_ = v___f_470_;
+v___y_451_ = v___f_470_;
+v___y_452_ = v_value_482_;
 v_snd_453_ = v___x_486_;
 goto v___jp_450_;
 }
@@ -1349,8 +1350,8 @@ lean_inc_ref(v___f_470_);
 lean_inc_ref(v___f_449_);
 v___x_489_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_449_, v___f_470_, v_type_481_, v___x_486_);
 lean_inc_ref(v_value_482_);
-v___y_459_ = v_value_482_;
-v___y_460_ = v___f_470_;
+v___y_459_ = v___f_470_;
+v___y_460_ = v_value_482_;
 v___y_461_ = v___x_489_;
 goto v___jp_458_;
 }
@@ -1363,8 +1364,8 @@ lean_inc_ref(v___f_470_);
 lean_inc_ref(v___f_449_);
 v___x_490_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_449_, v___f_470_, v_type_481_, v___x_486_);
 lean_inc_ref(v_value_482_);
-v___y_459_ = v_value_482_;
-v___y_460_ = v___f_470_;
+v___y_459_ = v___f_470_;
+v___y_460_ = v_value_482_;
 v___y_461_ = v___x_490_;
 goto v___jp_458_;
 }
@@ -1921,8 +1922,8 @@ lean_object* v_snd_649_;
 v_snd_649_ = lean_ctor_get(v___y_646_, 1);
 lean_inc(v_snd_649_);
 lean_dec_ref(v___y_646_);
-v___y_636_ = v___y_644_;
-v___y_637_ = v___y_645_;
+v___y_636_ = v___y_645_;
+v___y_637_ = v___y_644_;
 v_snd_638_ = v_snd_649_;
 goto v___jp_635_;
 }
@@ -2033,8 +2034,8 @@ lean_inc_ref(v___f_655_);
 lean_inc_ref(v___f_634_);
 v___x_674_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_634_, v___f_655_, v_type_666_, v___x_671_);
 lean_inc_ref(v_value_667_);
-v___y_644_ = v___f_655_;
-v___y_645_ = v_value_667_;
+v___y_644_ = v_value_667_;
+v___y_645_ = v___f_655_;
 v___y_646_ = v___x_674_;
 goto v___jp_643_;
 }
@@ -2047,8 +2048,8 @@ lean_inc_ref(v___f_655_);
 lean_inc_ref(v___f_634_);
 v___x_675_ = l___private_Lean_MetavarContext_0__Lean_DependsOn_dep_visit(v___f_634_, v___f_655_, v_type_666_, v___x_671_);
 lean_inc_ref(v_value_667_);
-v___y_644_ = v___f_655_;
-v___y_645_ = v_value_667_;
+v___y_644_ = v_value_667_;
+v___y_645_ = v___f_655_;
 v___y_646_ = v___x_675_;
 goto v___jp_643_;
 }

@@ -4313,11 +4313,7 @@ v_resetjp_1324_:
 lean_object* v___x_1327_; 
 v___x_1327_ = lean_st_ref_get(v___x_1321_);
 lean_dec(v___x_1321_);
-if (lean_obj_tag(v_a_1323_) == 0)
-{
-goto v___jp_1328_;
-}
-else
+if (lean_obj_tag(v_a_1323_) == 1)
 {
 lean_object* v_config_1336_; uint8_t v_failIfUnchanged_1337_; 
 v_config_1336_ = lean_ctor_get(v_ctx_1314_, 0);
@@ -4382,6 +4378,10 @@ return v___x_1347_;
 }
 }
 }
+}
+else
+{
+goto v___jp_1328_;
 }
 v___jp_1328_:
 {

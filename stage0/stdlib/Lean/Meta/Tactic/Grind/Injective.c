@@ -539,24 +539,18 @@ v___x_160_ = lean_array_fget_borrowed(v_a_138_, v_a_139_);
 v___x_161_ = lean_unbox(v___x_160_);
 switch(v___x_161_)
 {
-case 1:
+case 0:
 {
-v_a_148_ = v___x_154_;
-goto v___jp_147_;
+goto v___jp_156_;
 }
-case 2:
+case 3:
 {
-v_a_148_ = v___x_154_;
-goto v___jp_147_;
-}
-case 4:
-{
-v_a_148_ = v___x_154_;
-goto v___jp_147_;
+goto v___jp_156_;
 }
 default: 
 {
-goto v___jp_156_;
+v_a_148_ = v___x_154_;
+goto v___jp_147_;
 }
 }
 }

@@ -471,118 +471,118 @@ v_reusejp_157_:
 {
 switch(lean_obj_tag(v_e_138_))
 {
-case 4:
+case 7:
 {
-lean_object* v_declName_159_; lean_object* v___x_160_; 
-v_declName_159_ = lean_ctor_get(v_e_138_, 0);
-lean_inc(v_declName_159_);
-lean_dec_ref_known(v_e_138_, 2);
-v___x_160_ = lean_apply_3(v_visitConst_137_, v_declName_159_, v_acc_139_, v___x_158_);
-return v___x_160_;
-}
-case 5:
-{
-lean_object* v_fn_161_; lean_object* v_arg_162_; lean_object* v___x_163_; lean_object* v_fst_164_; lean_object* v_snd_165_; 
-v_fn_161_ = lean_ctor_get(v_e_138_, 0);
-lean_inc_ref(v_fn_161_);
-v_arg_162_ = lean_ctor_get(v_e_138_, 1);
-lean_inc_ref(v_arg_162_);
-lean_dec_ref_known(v_e_138_, 2);
-lean_inc_ref(v_visitConst_137_);
-v___x_163_ = l___private_Lean_Util_FoldConsts_0__Lean_Expr_FoldConstsImpl_fold_visit___redArg(v_visitConst_137_, v_fn_161_, v_acc_139_, v___x_158_);
-v_fst_164_ = lean_ctor_get(v___x_163_, 0);
-lean_inc(v_fst_164_);
-v_snd_165_ = lean_ctor_get(v___x_163_, 1);
-lean_inc(v_snd_165_);
-lean_dec_ref(v___x_163_);
-v_e_138_ = v_arg_162_;
-v_acc_139_ = v_fst_164_;
-v_a_140_ = v_snd_165_;
-goto _start;
+lean_object* v_binderType_159_; lean_object* v_body_160_; 
+v_binderType_159_ = lean_ctor_get(v_e_138_, 1);
+lean_inc_ref(v_binderType_159_);
+v_body_160_ = lean_ctor_get(v_e_138_, 2);
+lean_inc_ref(v_body_160_);
+lean_dec_ref_known(v_e_138_, 3);
+v_d_142_ = v_binderType_159_;
+v_b_143_ = v_body_160_;
+v___y_144_ = v___x_158_;
+goto v___jp_141_;
 }
 case 6:
 {
-lean_object* v_binderType_167_; lean_object* v_body_168_; 
-v_binderType_167_ = lean_ctor_get(v_e_138_, 1);
-lean_inc_ref(v_binderType_167_);
-v_body_168_ = lean_ctor_get(v_e_138_, 2);
-lean_inc_ref(v_body_168_);
+lean_object* v_binderType_161_; lean_object* v_body_162_; 
+v_binderType_161_ = lean_ctor_get(v_e_138_, 1);
+lean_inc_ref(v_binderType_161_);
+v_body_162_ = lean_ctor_get(v_e_138_, 2);
+lean_inc_ref(v_body_162_);
 lean_dec_ref_known(v_e_138_, 3);
-v_d_142_ = v_binderType_167_;
-v_b_143_ = v_body_168_;
+v_d_142_ = v_binderType_161_;
+v_b_143_ = v_body_162_;
 v___y_144_ = v___x_158_;
 goto v___jp_141_;
 }
-case 7:
+case 10:
 {
-lean_object* v_binderType_169_; lean_object* v_body_170_; 
-v_binderType_169_ = lean_ctor_get(v_e_138_, 1);
-lean_inc_ref(v_binderType_169_);
-v_body_170_ = lean_ctor_get(v_e_138_, 2);
-lean_inc_ref(v_body_170_);
-lean_dec_ref_known(v_e_138_, 3);
-v_d_142_ = v_binderType_169_;
-v_b_143_ = v_body_170_;
-v___y_144_ = v___x_158_;
-goto v___jp_141_;
+lean_object* v_expr_163_; 
+v_expr_163_ = lean_ctor_get(v_e_138_, 1);
+lean_inc_ref(v_expr_163_);
+lean_dec_ref_known(v_e_138_, 2);
+v_e_138_ = v_expr_163_;
+v_a_140_ = v___x_158_;
+goto _start;
 }
 case 8:
 {
-lean_object* v_type_171_; lean_object* v_value_172_; lean_object* v_body_173_; lean_object* v___x_174_; lean_object* v_fst_175_; lean_object* v_snd_176_; lean_object* v___x_177_; lean_object* v_fst_178_; lean_object* v_snd_179_; 
-v_type_171_ = lean_ctor_get(v_e_138_, 1);
-lean_inc_ref(v_type_171_);
-v_value_172_ = lean_ctor_get(v_e_138_, 2);
-lean_inc_ref(v_value_172_);
-v_body_173_ = lean_ctor_get(v_e_138_, 3);
-lean_inc_ref(v_body_173_);
+lean_object* v_type_165_; lean_object* v_value_166_; lean_object* v_body_167_; lean_object* v___x_168_; lean_object* v_fst_169_; lean_object* v_snd_170_; lean_object* v___x_171_; lean_object* v_fst_172_; lean_object* v_snd_173_; 
+v_type_165_ = lean_ctor_get(v_e_138_, 1);
+lean_inc_ref(v_type_165_);
+v_value_166_ = lean_ctor_get(v_e_138_, 2);
+lean_inc_ref(v_value_166_);
+v_body_167_ = lean_ctor_get(v_e_138_, 3);
+lean_inc_ref(v_body_167_);
 lean_dec_ref_known(v_e_138_, 4);
 lean_inc_ref_n(v_visitConst_137_, 2);
-v___x_174_ = l___private_Lean_Util_FoldConsts_0__Lean_Expr_FoldConstsImpl_fold_visit___redArg(v_visitConst_137_, v_type_171_, v_acc_139_, v___x_158_);
-v_fst_175_ = lean_ctor_get(v___x_174_, 0);
-lean_inc(v_fst_175_);
-v_snd_176_ = lean_ctor_get(v___x_174_, 1);
-lean_inc(v_snd_176_);
-lean_dec_ref(v___x_174_);
-v___x_177_ = l___private_Lean_Util_FoldConsts_0__Lean_Expr_FoldConstsImpl_fold_visit___redArg(v_visitConst_137_, v_value_172_, v_fst_175_, v_snd_176_);
+v___x_168_ = l___private_Lean_Util_FoldConsts_0__Lean_Expr_FoldConstsImpl_fold_visit___redArg(v_visitConst_137_, v_type_165_, v_acc_139_, v___x_158_);
+v_fst_169_ = lean_ctor_get(v___x_168_, 0);
+lean_inc(v_fst_169_);
+v_snd_170_ = lean_ctor_get(v___x_168_, 1);
+lean_inc(v_snd_170_);
+lean_dec_ref(v___x_168_);
+v___x_171_ = l___private_Lean_Util_FoldConsts_0__Lean_Expr_FoldConstsImpl_fold_visit___redArg(v_visitConst_137_, v_value_166_, v_fst_169_, v_snd_170_);
+v_fst_172_ = lean_ctor_get(v___x_171_, 0);
+lean_inc(v_fst_172_);
+v_snd_173_ = lean_ctor_get(v___x_171_, 1);
+lean_inc(v_snd_173_);
+lean_dec_ref(v___x_171_);
+v_e_138_ = v_body_167_;
+v_acc_139_ = v_fst_172_;
+v_a_140_ = v_snd_173_;
+goto _start;
+}
+case 5:
+{
+lean_object* v_fn_175_; lean_object* v_arg_176_; lean_object* v___x_177_; lean_object* v_fst_178_; lean_object* v_snd_179_; 
+v_fn_175_ = lean_ctor_get(v_e_138_, 0);
+lean_inc_ref(v_fn_175_);
+v_arg_176_ = lean_ctor_get(v_e_138_, 1);
+lean_inc_ref(v_arg_176_);
+lean_dec_ref_known(v_e_138_, 2);
+lean_inc_ref(v_visitConst_137_);
+v___x_177_ = l___private_Lean_Util_FoldConsts_0__Lean_Expr_FoldConstsImpl_fold_visit___redArg(v_visitConst_137_, v_fn_175_, v_acc_139_, v___x_158_);
 v_fst_178_ = lean_ctor_get(v___x_177_, 0);
 lean_inc(v_fst_178_);
 v_snd_179_ = lean_ctor_get(v___x_177_, 1);
 lean_inc(v_snd_179_);
 lean_dec_ref(v___x_177_);
-v_e_138_ = v_body_173_;
+v_e_138_ = v_arg_176_;
 v_acc_139_ = v_fst_178_;
 v_a_140_ = v_snd_179_;
 goto _start;
 }
-case 10:
-{
-lean_object* v_expr_181_; 
-v_expr_181_ = lean_ctor_get(v_e_138_, 1);
-lean_inc_ref(v_expr_181_);
-lean_dec_ref_known(v_e_138_, 2);
-v_e_138_ = v_expr_181_;
-v_a_140_ = v___x_158_;
-goto _start;
-}
 case 11:
 {
-lean_object* v_typeName_183_; lean_object* v_struct_184_; lean_object* v___x_185_; lean_object* v_fst_186_; lean_object* v_snd_187_; 
-v_typeName_183_ = lean_ctor_get(v_e_138_, 0);
-lean_inc(v_typeName_183_);
-v_struct_184_ = lean_ctor_get(v_e_138_, 2);
-lean_inc_ref(v_struct_184_);
+lean_object* v_typeName_181_; lean_object* v_struct_182_; lean_object* v___x_183_; lean_object* v_fst_184_; lean_object* v_snd_185_; 
+v_typeName_181_ = lean_ctor_get(v_e_138_, 0);
+lean_inc(v_typeName_181_);
+v_struct_182_ = lean_ctor_get(v_e_138_, 2);
+lean_inc_ref(v_struct_182_);
 lean_dec_ref_known(v_e_138_, 3);
 lean_inc_ref(v_visitConst_137_);
-v___x_185_ = lean_apply_3(v_visitConst_137_, v_typeName_183_, v_acc_139_, v___x_158_);
-v_fst_186_ = lean_ctor_get(v___x_185_, 0);
-lean_inc(v_fst_186_);
-v_snd_187_ = lean_ctor_get(v___x_185_, 1);
-lean_inc(v_snd_187_);
-lean_dec_ref(v___x_185_);
-v_e_138_ = v_struct_184_;
-v_acc_139_ = v_fst_186_;
-v_a_140_ = v_snd_187_;
+v___x_183_ = lean_apply_3(v_visitConst_137_, v_typeName_181_, v_acc_139_, v___x_158_);
+v_fst_184_ = lean_ctor_get(v___x_183_, 0);
+lean_inc(v_fst_184_);
+v_snd_185_ = lean_ctor_get(v___x_183_, 1);
+lean_inc(v_snd_185_);
+lean_dec_ref(v___x_183_);
+v_e_138_ = v_struct_182_;
+v_acc_139_ = v_fst_184_;
+v_a_140_ = v_snd_185_;
 goto _start;
+}
+case 4:
+{
+lean_object* v_declName_187_; lean_object* v___x_188_; 
+v_declName_187_ = lean_ctor_get(v_e_138_, 0);
+lean_inc(v_declName_187_);
+lean_dec_ref_known(v_e_138_, 2);
+v___x_188_ = lean_apply_3(v_visitConst_137_, v_declName_187_, v_acc_139_, v___x_158_);
+return v___x_188_;
 }
 default: 
 {

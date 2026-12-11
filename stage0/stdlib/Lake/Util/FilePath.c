@@ -152,11 +152,7 @@ _start:
 lean_object* v___x_27_; 
 lean_inc_ref(v_path_26_);
 v___x_27_ = l_String_dropPrefix_x3f___at___00Lake_relPathFrom_spec__0___redArg(v_root_25_, v_path_26_);
-if (lean_obj_tag(v___x_27_) == 0)
-{
-return v_path_26_;
-}
-else
+if (lean_obj_tag(v___x_27_) == 1)
 {
 lean_object* v_val_28_; lean_object* v_str_29_; lean_object* v_startInclusive_30_; lean_object* v_endExclusive_31_; lean_object* v___x_32_; lean_object* v___x_33_; lean_object* v___x_34_; lean_object* v___x_36_; uint8_t v_isShared_37_; uint8_t v_isSharedCheck_43_; 
 lean_dec_ref(v_path_26_);
@@ -223,6 +219,11 @@ lean_dec_ref(v___x_40_);
 return v___x_41_;
 }
 }
+}
+else
+{
+lean_dec(v___x_27_);
+return v_path_26_;
 }
 }
 }

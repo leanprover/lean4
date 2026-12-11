@@ -229,9 +229,9 @@ return v___x_70_;
 LEAN_EXPORT lean_object* l_panic___at___00__private_Lean_Meta_Sym_DSimp_App_0__Lean_Meta_Sym_DSimp_dsimpAppArgs_go_spec__1(lean_object* v_msg_71_, lean_object* v___y_72_, lean_object* v___y_73_, lean_object* v___y_74_, lean_object* v___y_75_, lean_object* v___y_76_, lean_object* v___y_77_, lean_object* v___y_78_, lean_object* v___y_79_, lean_object* v___y_80_){
 _start:
 {
-lean_object* v___x_82_; lean_object* v___x_15154__overap_83_; lean_object* v___x_84_; 
+lean_object* v___x_82_; lean_object* v___x_15042__overap_83_; lean_object* v___x_84_; 
 v___x_82_ = lean_obj_once(&l_panic___at___00__private_Lean_Meta_Sym_DSimp_App_0__Lean_Meta_Sym_DSimp_dsimpAppArgs_go_spec__1___closed__0, &l_panic___at___00__private_Lean_Meta_Sym_DSimp_App_0__Lean_Meta_Sym_DSimp_dsimpAppArgs_go_spec__1___closed__0_once, _init_l_panic___at___00__private_Lean_Meta_Sym_DSimp_App_0__Lean_Meta_Sym_DSimp_dsimpAppArgs_go_spec__1___closed__0);
-v___x_15154__overap_83_ = lean_panic_fn_borrowed(v___x_82_, v_msg_71_);
+v___x_15042__overap_83_ = lean_panic_fn_borrowed(v___x_82_, v_msg_71_);
 lean_inc(v___y_80_);
 lean_inc_ref(v___y_79_);
 lean_inc(v___y_78_);
@@ -241,7 +241,7 @@ lean_inc_ref(v___y_75_);
 lean_inc(v___y_74_);
 lean_inc_ref(v___y_73_);
 lean_inc(v___y_72_);
-v___x_84_ = lean_apply_10(v___x_15154__overap_83_, v___y_72_, v___y_73_, v___y_74_, v___y_75_, v___y_76_, v___y_77_, v___y_78_, v___y_79_, v___y_80_, lean_box(0));
+v___x_84_ = lean_apply_10(v___x_15042__overap_83_, v___y_72_, v___y_73_, v___y_74_, v___y_75_, v___y_76_, v___y_77_, v___y_78_, v___y_79_, v___y_80_, lean_box(0));
 return v___x_84_;
 }
 }
@@ -905,21 +905,7 @@ goto v_resetjp_306_;
 }
 v_resetjp_306_:
 {
-if (lean_obj_tag(v_a_305_) == 0)
-{
-lean_del_object(v___x_307_);
-v___y_273_ = v_a_258_;
-v___y_274_ = v_a_259_;
-v___y_275_ = v_a_260_;
-v___y_276_ = v_a_261_;
-v___y_277_ = v_a_262_;
-v___y_278_ = v_a_263_;
-v___y_279_ = v_a_264_;
-v___y_280_ = v_a_265_;
-v___y_281_ = v_a_266_;
-goto v___jp_272_;
-}
-else
+if (lean_obj_tag(v_a_305_) == 1)
 {
 lean_object* v_val_309_; lean_object* v___x_310_; lean_object* v___x_312_; 
 lean_dec_ref(v_f_271_);
@@ -949,6 +935,21 @@ v_reusejp_311_:
 {
 return v___x_312_;
 }
+}
+else
+{
+lean_del_object(v___x_307_);
+lean_dec(v_a_305_);
+v___y_273_ = v_a_258_;
+v___y_274_ = v_a_259_;
+v___y_275_ = v_a_260_;
+v___y_276_ = v_a_261_;
+v___y_277_ = v_a_262_;
+v___y_278_ = v_a_263_;
+v___y_279_ = v_a_264_;
+v___y_280_ = v_a_265_;
+v___y_281_ = v_a_266_;
+goto v___jp_272_;
 }
 }
 }

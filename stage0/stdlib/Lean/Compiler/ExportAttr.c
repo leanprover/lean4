@@ -488,30 +488,29 @@ _start:
 {
 if (lean_obj_tag(v_x_97_) == 1)
 {
-lean_object* v_pre_98_; lean_object* v_str_99_; 
+lean_object* v_pre_98_; 
 v_pre_98_ = lean_ctor_get(v_x_97_, 0);
-lean_inc(v_pre_98_);
+if (lean_obj_tag(v_pre_98_) == 0)
+{
+lean_object* v_str_99_; uint8_t v___x_100_; 
 v_str_99_ = lean_ctor_get(v_x_97_, 1);
 lean_inc_ref(v_str_99_);
 lean_dec_ref_known(v_x_97_, 2);
-if (lean_obj_tag(v_pre_98_) == 0)
-{
-uint8_t v___x_103_; 
-v___x_103_ = l___private_Lean_Compiler_ExportAttr_0__Lean_isValidCppId(v_str_99_);
-return v___x_103_;
+v___x_100_ = l___private_Lean_Compiler_ExportAttr_0__Lean_isValidCppId(v_str_99_);
+return v___x_100_;
 }
 else
 {
-goto v___jp_100_;
-}
-v___jp_100_:
-{
-uint8_t v___x_101_; 
-v___x_101_ = l___private_Lean_Compiler_ExportAttr_0__Lean_isValidCppId(v_str_99_);
-if (v___x_101_ == 0)
+lean_object* v_str_101_; uint8_t v___x_102_; 
+lean_inc(v_pre_98_);
+v_str_101_ = lean_ctor_get(v_x_97_, 1);
+lean_inc_ref(v_str_101_);
+lean_dec_ref_known(v_x_97_, 2);
+v___x_102_ = l___private_Lean_Compiler_ExportAttr_0__Lean_isValidCppId(v_str_101_);
+if (v___x_102_ == 0)
 {
 lean_dec(v_pre_98_);
-return v___x_101_;
+return v___x_102_;
 }
 else
 {

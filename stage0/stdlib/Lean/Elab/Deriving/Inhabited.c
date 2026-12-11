@@ -3788,65 +3788,65 @@ v___jp_976_:
 {
 switch(lean_obj_tag(v_e_965_))
 {
-case 5:
+case 7:
 {
-lean_object* v_fn_979_; lean_object* v_arg_980_; lean_object* v___x_981_; 
-v_fn_979_ = lean_ctor_get(v_e_965_, 0);
-lean_inc_ref(v_fn_979_);
-v_arg_980_ = lean_ctor_get(v_e_965_, 1);
-lean_inc_ref(v_arg_980_);
-lean_dec_ref_known(v_e_965_, 2);
-lean_inc_ref(v_f_963_);
-lean_inc_ref(v_p_962_);
-v___x_981_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_collectUsedLocalsInsts_spec__3_spec__3___redArg(v_p_962_, v_f_963_, v_stopWhenVisited_964_, v_fn_979_, v___y_977_, v___y_978_);
-v_e_965_ = v_arg_980_;
-v_a_966_ = v___y_977_;
-v___y_967_ = v___y_978_;
-goto _start;
-}
-case 6:
-{
-lean_object* v_binderType_983_; lean_object* v_body_984_; 
-v_binderType_983_ = lean_ctor_get(v_e_965_, 1);
-lean_inc_ref(v_binderType_983_);
-v_body_984_ = lean_ctor_get(v_e_965_, 2);
-lean_inc_ref(v_body_984_);
+lean_object* v_binderType_979_; lean_object* v_body_980_; 
+v_binderType_979_ = lean_ctor_get(v_e_965_, 1);
+lean_inc_ref(v_binderType_979_);
+v_body_980_ = lean_ctor_get(v_e_965_, 2);
+lean_inc_ref(v_body_980_);
 lean_dec_ref_known(v_e_965_, 3);
 v___y_970_ = v___y_978_;
-v_d_971_ = v_binderType_983_;
-v_b_972_ = v_body_984_;
+v_d_971_ = v_binderType_979_;
+v_b_972_ = v_body_980_;
 v___y_973_ = v___y_977_;
 goto v___jp_969_;
 }
-case 7:
+case 6:
 {
-lean_object* v_binderType_985_; lean_object* v_body_986_; 
-v_binderType_985_ = lean_ctor_get(v_e_965_, 1);
-lean_inc_ref(v_binderType_985_);
-v_body_986_ = lean_ctor_get(v_e_965_, 2);
-lean_inc_ref(v_body_986_);
+lean_object* v_binderType_981_; lean_object* v_body_982_; 
+v_binderType_981_ = lean_ctor_get(v_e_965_, 1);
+lean_inc_ref(v_binderType_981_);
+v_body_982_ = lean_ctor_get(v_e_965_, 2);
+lean_inc_ref(v_body_982_);
 lean_dec_ref_known(v_e_965_, 3);
 v___y_970_ = v___y_978_;
-v_d_971_ = v_binderType_985_;
-v_b_972_ = v_body_986_;
+v_d_971_ = v_binderType_981_;
+v_b_972_ = v_body_982_;
 v___y_973_ = v___y_977_;
 goto v___jp_969_;
 }
 case 8:
 {
-lean_object* v_type_987_; lean_object* v_value_988_; lean_object* v_body_989_; lean_object* v___x_990_; lean_object* v___x_991_; 
-v_type_987_ = lean_ctor_get(v_e_965_, 1);
-lean_inc_ref(v_type_987_);
-v_value_988_ = lean_ctor_get(v_e_965_, 2);
-lean_inc_ref(v_value_988_);
-v_body_989_ = lean_ctor_get(v_e_965_, 3);
-lean_inc_ref(v_body_989_);
+lean_object* v_type_983_; lean_object* v_value_984_; lean_object* v_body_985_; lean_object* v___x_986_; lean_object* v___x_987_; 
+v_type_983_ = lean_ctor_get(v_e_965_, 1);
+lean_inc_ref(v_type_983_);
+v_value_984_ = lean_ctor_get(v_e_965_, 2);
+lean_inc_ref(v_value_984_);
+v_body_985_ = lean_ctor_get(v_e_965_, 3);
+lean_inc_ref(v_body_985_);
 lean_dec_ref_known(v_e_965_, 4);
 lean_inc_ref_n(v_f_963_, 2);
 lean_inc_ref_n(v_p_962_, 2);
-v___x_990_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_collectUsedLocalsInsts_spec__3_spec__3___redArg(v_p_962_, v_f_963_, v_stopWhenVisited_964_, v_type_987_, v___y_977_, v___y_978_);
-v___x_991_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_collectUsedLocalsInsts_spec__3_spec__3___redArg(v_p_962_, v_f_963_, v_stopWhenVisited_964_, v_value_988_, v___y_977_, v___y_978_);
-v_e_965_ = v_body_989_;
+v___x_986_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_collectUsedLocalsInsts_spec__3_spec__3___redArg(v_p_962_, v_f_963_, v_stopWhenVisited_964_, v_type_983_, v___y_977_, v___y_978_);
+v___x_987_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_collectUsedLocalsInsts_spec__3_spec__3___redArg(v_p_962_, v_f_963_, v_stopWhenVisited_964_, v_value_984_, v___y_977_, v___y_978_);
+v_e_965_ = v_body_985_;
+v_a_966_ = v___y_977_;
+v___y_967_ = v___y_978_;
+goto _start;
+}
+case 5:
+{
+lean_object* v_fn_989_; lean_object* v_arg_990_; lean_object* v___x_991_; 
+v_fn_989_ = lean_ctor_get(v_e_965_, 0);
+lean_inc_ref(v_fn_989_);
+v_arg_990_ = lean_ctor_get(v_e_965_, 1);
+lean_inc_ref(v_arg_990_);
+lean_dec_ref_known(v_e_965_, 2);
+lean_inc_ref(v_f_963_);
+lean_inc_ref(v_p_962_);
+v___x_991_ = l___private_Lean_Util_ForEachExprWhere_0__Lean_ForEachExprWhere_visit_go___at___00Lean_ForEachExprWhere_visit___at___00__private_Lean_Elab_Deriving_Inhabited_0__Lean_Elab_Deriving_mkInhabitedInstanceUsing_collectUsedLocalsInsts_spec__3_spec__3___redArg(v_p_962_, v_f_963_, v_stopWhenVisited_964_, v_fn_989_, v___y_977_, v___y_978_);
+v_e_965_ = v_arg_990_;
 v_a_966_ = v___y_977_;
 v___y_967_ = v___y_978_;
 goto _start;

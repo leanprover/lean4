@@ -89,7 +89,7 @@ inductive_val::inductive_val(name const & n, names const & lparams, expr const &
 }
 
 extern "C" uint8 lean_inductive_val_is_rec(b_obj_arg v);
-extern "C" uint8 lean_inductive_val_is_unsafe(object * v);
+extern "C" uint8 lean_inductive_val_is_unsafe(b_obj_arg v);
 extern "C" uint8 lean_inductive_val_is_impredicative(object * v);
 extern "C" uint8 lean_inductive_val_is_k(object * v);
 extern "C" uint8 lean_inductive_val_has_projections(object * v);
@@ -97,7 +97,7 @@ extern "C" uint8 lean_inductive_val_has_eta(object * v);
 extern "C" uint8 lean_inductive_val_has_large_elim(object * v);
 
 bool inductive_val::is_rec() const { return lean_inductive_val_is_rec(raw()); }
-bool inductive_val::is_unsafe() const { return lean_inductive_val_is_unsafe(to_obj_arg()); }
+bool inductive_val::is_unsafe() const { return lean_inductive_val_is_unsafe(raw()); }
 bool inductive_val::is_impredicative() const { return lean_inductive_val_is_impredicative(to_obj_arg()); }
 bool inductive_val::is_k() const { return lean_inductive_val_is_k(to_obj_arg()); }
 bool inductive_val::has_projections() const { return lean_inductive_val_has_projections(to_obj_arg()); }

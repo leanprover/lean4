@@ -54,14 +54,14 @@ extern "C" uint8 lean_axiom_val_is_unsafe(b_obj_arg v);
 bool axiom_val::is_unsafe() const { return lean_axiom_val_is_unsafe(raw()); }
 
 extern "C" object * lean_mk_definition_val(object * n, object * lparams, object * type, object * value, object * hints, uint8 safety, object * all);
-extern "C" uint8 lean_definition_val_get_safety(object * v);
+extern "C" uint8 lean_definition_val_get_safety(b_obj_arg v);
 
 definition_val::definition_val(name const & n, names const & lparams, expr const & type, expr const & val, reducibility_hints const & hints, definition_safety safety, names const & all):
     object_ref(lean_mk_definition_val(n.to_obj_arg(), lparams.to_obj_arg(), type.to_obj_arg(), val.to_obj_arg(),
                                       hints.to_obj_arg(), static_cast<uint8>(safety), all.to_obj_arg())) {
 }
 
-definition_safety definition_val::get_safety() const { return static_cast<definition_safety>(lean_definition_val_get_safety(to_obj_arg())); }
+definition_safety definition_val::get_safety() const { return static_cast<definition_safety>(lean_definition_val_get_safety(raw())); }
 
 extern "C" uint8 lean_opaque_val_is_unsafe(object * v);
 

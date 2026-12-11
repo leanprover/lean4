@@ -130,7 +130,8 @@ def mkDefinitionValEx (name : Name) (levelParams : List Name) (type : Expr) (val
   name, levelParams, type, hints, safety, value, all
 }
 
-@[export lean_definition_val_get_safety] def DefinitionVal.getSafetyEx (v : DefinitionVal) : DefinitionSafety :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_definition_val_get_safety] def DefinitionVal.getSafetyEx (v : @& DefinitionVal) : DefinitionSafety :=
   v.safety
 
 structure TheoremVal extends ConstantVal where

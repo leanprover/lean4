@@ -449,7 +449,7 @@ name_hash_map<bool> * g_non_native_modules;
 std::shared_mutex * g_native_symbol_cache_mutex;
 
 /* getImportedDeclModule (env : Environment) (declName : Name) : Name */
-extern "C" obj_res lean_get_imported_decl_module(obj_arg env, obj_arg fn);
+extern "C" obj_res lean_get_imported_decl_module(b_obj_arg env, b_obj_arg fn);
 
 /* markNonNativeModule (mod : @& Name) : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_mark_non_native_module(b_obj_arg mod) {
@@ -994,7 +994,7 @@ private:
     bool is_from_non_native_module(name const & fn) {
         if (g_non_native_modules->empty())
             return false;
-        name mod(lean_get_imported_decl_module(m_env.to_obj_arg(), fn.to_obj_arg()));
+        name mod(lean_get_imported_decl_module(m_env.raw(), fn.raw()));
         return !mod.is_anonymous() && g_non_native_modules->find(mod) != g_non_native_modules->end();
     }
 

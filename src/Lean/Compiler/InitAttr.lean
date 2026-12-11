@@ -54,9 +54,10 @@ for its declarations until the next dynamic library is loaded.
 @[extern "lean_mark_non_native_module"]
 private opaque markNonNativeModule (mod : @& Name) : BaseIO Unit
 
+set_option compiler.exportBorrowAnnotation true in
 /-- Returns the module defining the imported declaration, or the anonymous name. -/
 @[export lean_get_imported_decl_module]
-private def getImportedDeclModule (env : Environment) (declName : Name) : Name :=
+private def getImportedDeclModule (env : @& Environment) (declName : @& Name) : Name :=
   match env.getModuleIdxFor? declName with
   | some idx => env.header.moduleNames[idx]?.getD .anonymous
   | none => .anonymous

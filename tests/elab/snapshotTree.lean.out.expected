@@ -63,10 +63,11 @@
             [Elab.snapshotTree] ✅️ <no range> 
               [Elab.snapshotTree] ✅️ <range inherited> 
       [Elab.snapshotTree] ✅️ _private.Lean.Elab.MutualDef.0.Lean.Elab.Term.elabFunValues⟨14, 0⟩-⟨14, 0⟩ 
+    [Elab.snapshotTree] ✅️ _private.Lean.Elab.MutualDef.0.Lean.Elab.Term.elabMutualDef.go⟨14, 0⟩-⟨14, 0⟩ 
+      [Elab.snapshotTree] ✅️ <no range> 
+      [Elab.snapshotTree] ✅️ <no range> 
   [Elab.snapshotTree] ✅️ _private.Lean.Language.Lean.0.Lean.Language.Lean.process.parseCmd⟨14, 0⟩-⟨24, 13⟩ 
   [Elab.snapshotTree] ✅️ _private.Lean.Language.Lean.0.Lean.Language.Lean.process.parseCmd⟨14, 0⟩-⟨24, 13⟩ 
-  [Elab.snapshotTree] ✅️ <no range> 
-  [Elab.snapshotTree] ✅️ <no range> 
   [Elab.snapshotTree] ✅️ _private.Lean.Elab.MutualDef.0.Lean.Elab.Term.logGoalsAccomplishedSnapshotTask<no range> 
       • Goals accomplished!
       

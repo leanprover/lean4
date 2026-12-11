@@ -236,8 +236,8 @@ private def elabHeaders (views : Array DefView) (expandedDeclIds : Array ExpandD
           -- no syntax guard to store, we already did the necessary checks
           oldBodySnap? := guard reuseBody *> pure ⟨.missing, old.bodySnap⟩
           if oldBodySnap?.isNone then
-            -- NOTE: this will eagerly cancel async tasks not associated with an inner snapshot, most
-            -- importantly kernel checking and compilation of the top-level declaration
+            -- NOTE: this will eagerly cancel async tasks spawned during body elaboration; tasks such
+            -- as kernel checking of the top-level declaration are in `DefsParsedSnapshot.postBodySnap`
             old.bodySnap.cancelRec
           oldTacSnap? := do
               guard reuseTac
@@ -523,7 +523,8 @@ private def elabFunValues (headers : Array DefViewElabHeader) (vars : Array Expr
           snap.new.resolve <| some old
           reusableResult? := some (old.value, old.state)
         else
-          -- make sure to cancel any async tasks that may still be running (e.g. kernel and codegen)
+          -- make sure to cancel any async tasks spawned during body elaboration that may still be
+          -- running
           old.val.cancelRec
 
     let (val, state) ← withRestoreOrSaveFull reusableResult? header.tacSnap? do
@@ -1198,7 +1199,12 @@ register_builtin_option warn.redundantExpose : Bool := {
   descr    := "warn about redundant `@[expose]`/`@[no_expose]` attributes"
 }
 
-def elabMutualDef (vars : Array Expr) (sc : Command.Scope) (views : Array DefView) : TermElabM Unit :=
+/--
+Elaborates a mutual block of definitions. If `postBodySnap?` is given, it is resolved with the
+snapshot tasks logged after body elaboration; see `DefsParsedSnapshot.postBodySnap`.
+-/
+def elabMutualDef (vars : Array Expr) (sc : Command.Scope) (views : Array DefView)
+    (postBodySnap? : Option (IO.Promise Language.SnapshotTree) := none) : TermElabM Unit :=
   if isExample views then
     withoutModifyingEnv do
       -- save correct environment in info tree
@@ -1242,12 +1248,13 @@ where
           if !(← isProp header.type) then
             setReducibilityStatus header.declName .instanceReducible
 
+    let mut numPreBodyTasks := 0
     if let (#[view], #[declId]) := (views, expandedDeclIds) then
       if Elab.async.get (← getOptions) && view.kind.isTheorem &&
           !deprecated.oldSectionVars.get (← getOptions) &&
           -- holes in theorem types is not a fatal error, but it does make parallelism impossible
           !headers[0]!.type.hasMVar then
-        elabAsync headers[0]! view declId
+        numPreBodyTasks ← elabAsync headers[0]! view declId
       else elabSync headers
     else elabSync headers
 
@@ -1269,6 +1276,10 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
       -- NOTE: this should be the full `ref`, and thus needs to be done after any snapshotting
       -- that depends only on a part of the ref
       addDeclarationRangesForBuiltin declId.declName view.modifiers.stx view.ref
+    if let some postBodySnap := postBodySnap? then
+      let tasks ← Core.getAndEmptySnapshotTasks
+      modifyThe Core.State ({ · with snapshotTasks := tasks.extract 0 numPreBodyTasks })
+      postBodySnap.resolve <| .mk { diagnostics := .empty } (tasks.extract numPreBodyTasks)
   elabSync headers := do
     finishElab headers
     processDeriving headers
@@ -1325,6 +1336,7 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
 
     -- now start new thread for body elaboration, then nested thread for kernel checking
     let cancelTk ← IO.CancelToken.new
+    let asyncPostBodyPromise ← IO.Promise.new
     let act ←
       -- NOTE: We must set the decl name before going async to ensure that the `auxDeclNGen` is
       -- forked correctly.
@@ -1344,7 +1356,18 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
       async.commitConst (← getEnv)
       processDeriving #[header]
       async.commitCheckEnv (← getEnv)
+      if postBodySnap?.isSome then
+        -- move tasks logged after the body such as kernel checking into `postBodySnap`
+        asyncPostBodyPromise.resolve <|
+          .mk { diagnostics := .empty } (← Core.getAndEmptySnapshotTasks)
     Core.logSnapshotTask { stx? := none, task := (← BaseIO.asTask (act ())), cancelTk? := cancelTk }
+    -- excluded from `postBodySnap` as it also elaborates the body, which a new version may reuse
+    let numPreBodyTasks := (← getThe Core.State).snapshotTasks.size
+    if postBodySnap?.isSome then
+      Core.logSnapshotTask {
+        stx? := none, reportingRange := .skip, task := asyncPostBodyPromise.resultD default
+        cancelTk? := none
+      }
     -- Also add explicit snapshot task for showing progress of kernel checking; `addDecl` does not
     -- do this by default
     Core.logSnapshotTask { stx? := none, cancelTk? := none, task := (← getEnv).checked.map fun _ =>
@@ -1353,6 +1376,7 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
     withDeprecationContextFromAttrs view.modifiers.attrs do
       applyAttributesAt declId.declName view.modifiers.attrs .afterTypeChecking
       applyAttributesAt declId.declName view.modifiers.attrs .afterCompilation
+    return numPreBodyTasks
   finishElab headers := withFunLocalDecls headers fun funFVars => do
     let env ← getEnv
     let inExposeSection := sc.attrs.any (· matches `(attrInstance| expose))
@@ -1572,7 +1596,23 @@ def elabMutualDef (ds : Array Syntax) : CommandElabM Unit := do
       }
       reusedAllHeaders := reusedAllHeaders && view.headerSnap?.any (·.old?.isSome)
     views := views.push view
-  let defsParsedSnap := { defs, diagnostics := .empty : DefsParsedSnapshot }
+  let mut postBodyPromise? := none
+  let mut postBodySnap := .finished none default
+  if let some snap := snap? then
+    -- the new version redoes all work after the body even if it reuses the body itself
+    if let some old := snap.old? then
+      if let some old := old.val.get.toTyped? DefsParsedSnapshot then
+        old.postBodySnap.cancelRec
+    let postBodyPromise ← IO.Promise.new
+    postBodyPromise? := some postBodyPromise
+    postBodySnap := {
+      stx? := none
+      -- report on the first line of the declaration like command-level tasks
+      reportingRange := .ofOptionInheriting <| ds[0]?.bind (·[1].getPos?) |>.map fun pos => ⟨pos, pos⟩
+      task := postBodyPromise.resultD default
+      cancelTk? := none
+    }
+  let defsParsedSnap := { defs, postBodySnap, diagnostics := .empty : DefsParsedSnapshot }
   if let some snap := snap? then
     -- no non-fatal diagnostics at this point
     snap.new.resolve <| .ofTyped defsParsedSnap
@@ -1580,7 +1620,7 @@ def elabMutualDef (ds : Array Syntax) : CommandElabM Unit := do
   -- use hash of all names as stable quot context
   withInitQuotContext (some (hash (views.map (·.declId[0].getId)))) do
   runTermElabM fun vars => do
-    Term.elabMutualDef vars sc views
+    Term.elabMutualDef vars sc views postBodyPromise?
     Term.logGoalsAccomplishedSnapshotTask views defsParsedSnap
 
 builtin_initialize

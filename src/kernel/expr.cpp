@@ -72,8 +72,8 @@ bool is_atomic(expr const & e) {
 extern "C" uint8 lean_expr_binder_info(object * e);
 binder_info binding_info_core(expr const & e) { return static_cast<binder_info>(lean_expr_binder_info(e.to_obj_arg())); }
 
-extern "C" object * lean_lit_type(obj_arg e);
-expr lit_type(literal const & lit) { return expr(lean_lit_type(lit.to_obj_arg())); }
+extern "C" object * lean_lit_type(b_obj_arg e);
+expr lit_type(literal const & lit) { return expr(lean_lit_type(lit.raw())); }
 
 extern "C" uint64_t lean_expr_hash(obj_arg e);
 unsigned hash_core(expr const & e) {

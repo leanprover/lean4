@@ -209,13 +209,13 @@ bool inductive_type::has_eta() const { return lean_inductive_type_has_eta(raw())
 bool inductive_type::has_large_elim() const { return lean_inductive_type_has_large_elim(raw()); }
 
 extern "C" object * lean_mk_inductive_decl(object * lparams, object * nparams, object * types, uint8 unsafe);
-extern "C" uint8 lean_is_unsafe_inductive_decl(object * d);
+extern "C" uint8 lean_is_unsafe_inductive_decl(b_obj_arg d);
 
 declaration mk_inductive_decl(names const & lparams, nat const & nparams, inductive_types const & types, bool is_unsafe) {
     return declaration(lean_mk_inductive_decl(lparams.to_obj_arg(), nparams.to_obj_arg(), types.to_obj_arg(), is_unsafe));
 }
 
-bool inductive_decl::is_unsafe() const { return lean_is_unsafe_inductive_decl(to_obj_arg()); }
+bool inductive_decl::is_unsafe() const { return lean_is_unsafe_inductive_decl(raw()); }
 
 // =======================================
 // Constant info

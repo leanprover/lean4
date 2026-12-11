@@ -203,8 +203,9 @@ inductive Declaration where
 def mkInductiveDeclEs (lparams : List Name) (nparams : Nat) (types : List InductiveType) (isUnsafe : Bool) : Declaration :=
   Declaration.inductDecl lparams nparams types isUnsafe
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_is_unsafe_inductive_decl]
-def Declaration.isUnsafeInductiveDeclEx : Declaration → Bool
+def Declaration.isUnsafeInductiveDeclEx : @& Declaration → Bool
   | .inductDecl _ _ _ isUnsafe => isUnsafe
   | _ => false
 

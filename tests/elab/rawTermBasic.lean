@@ -177,6 +177,17 @@ example («with» : Nat) : Nat := show_raw_term Nat.add «with» «with»
 -- names containing `⟧` or `»` cannot be printed: `⟧` would end the raw term
 def «foo⟧bar» : Nat := 1
 
-/-- error: raw delab: the name `«foo⟧bar»` contains `⟧` or `»`, which raw terms cannot express -/
+/--
+error: raw delab: raw terms cannot express the name `«foo⟧bar»`: it contains `⟧` or `»`, starts with a number or is anonymous
+-/
 #guard_msgs in
 example : Nat := show_raw_term «foo⟧bar»
+
+-- nor names starting with a number, which would be read back as a string component
+/--
+error: raw delab: raw terms cannot express the name `7`: it contains `⟧` or `»`, starts with a number or is anonymous
+-/
+#guard_msgs in
+open Lean Meta Elab.RawTerm in
+#eval show MetaM Unit from do
+  discard <| Delab.exprToRaw (mkSort (.param (.num .anonymous 7)))

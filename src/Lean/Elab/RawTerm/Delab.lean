@@ -45,13 +45,15 @@ def nameToRaw : Name → String
   | .num .anonymous n => "«" ++ toString n ++ "»"
   | .num p n => nameToRaw p ++ "." ++ toString n
 
-/-- `«…»` cannot quote a name component containing `»`, and `⟧` would end the raw term. -/
+/-- Whether raw terms can express `n`: `«…»` cannot quote a name component containing `»`, `⟧`
+would end the raw term, and a numeric first component would be read as a string (`«7»`). -/
 def isPrintableName (n : Name) : Bool :=
-  !n.anyS fun s => s.contains '⟧' || s.contains '»'
+  !n.isAnonymous && !n.getRoot.isNum && !n.anyS fun s => s.contains '⟧' || s.contains '»'
 
 def checkPrintableName (n : Name) : MetaM Unit := do
   unless isPrintableName n do
-    throwError "raw delab: the name `{n}` contains `⟧` or `»`, which raw terms cannot express"
+    throwError "raw delab: raw terms cannot express the name `{n}`: it contains `⟧` or `»`, starts \
+      with a number or is anonymous"
 
 partial def checkPrintableLevel : Level → MetaM Unit
   | .param n => checkPrintableName n

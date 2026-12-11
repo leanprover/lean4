@@ -26,6 +26,15 @@ universe u v w
 /-- Marker for unused specialization arguments. -/
 unsafe axiom lcUnusedSpec : Type
 
+/-- Marker for `cases` in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCases : Type
+
+/-- Marker for a constructor alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCase : Type
+
+/-- Marker for a default alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCaseDefault : Type
+
 /-- Marker for information that has been erased by the code generator. -/
 unsafe axiom lcErased : Type
 

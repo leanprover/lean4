@@ -827,7 +827,7 @@ v___x_271_ = lean_obj_once(&l_Lean_Meta_forallTelescopeCompatibleAux___redArg___
 v___x_272_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_272_, 0, v___x_270_);
 lean_ctor_set(v___x_272_, 1, v___x_271_);
-v___x_273_ = l_Lean_throwError___at___00Lean_Meta_forallTelescopeCompatibleAux_spec__0___redArg(v___x_272_, v___y_260_, v___y_261_, v___y_258_, v___y_259_);
+v___x_273_ = l_Lean_throwError___at___00Lean_Meta_forallTelescopeCompatibleAux_spec__0___redArg(v___x_272_, v___y_260_, v___y_261_, v___y_259_, v___y_258_);
 v_a_274_ = lean_ctor_get(v___x_273_, 0);
 v_isSharedCheck_281_ = !lean_is_exclusive(v___x_273_);
 if (v_isSharedCheck_281_ == 0)
@@ -879,8 +879,8 @@ if (v___x_288_ == 0)
 lean_dec_ref(v___f_205_);
 lean_dec_ref(v_binderType_202_);
 lean_dec_ref(v_binderType_198_);
-v___y_258_ = v___y_285_;
-v___y_259_ = v___y_286_;
+v___y_258_ = v___y_286_;
+v___y_259_ = v___y_285_;
 v___y_260_ = v___y_283_;
 v___y_261_ = v___y_284_;
 goto v___jp_257_;
@@ -894,8 +894,8 @@ if (v___x_289_ == 0)
 lean_dec_ref(v___f_205_);
 lean_dec_ref(v_binderType_202_);
 lean_dec_ref(v_binderType_198_);
-v___y_258_ = v___y_285_;
-v___y_259_ = v___y_286_;
+v___y_258_ = v___y_286_;
+v___y_259_ = v___y_285_;
 v___y_260_ = v___y_283_;
 v___y_261_ = v___y_284_;
 goto v___jp_257_;
@@ -909,8 +909,8 @@ if (v___x_290_ == 0)
 lean_dec_ref(v___f_205_);
 lean_dec_ref(v_binderType_202_);
 lean_dec_ref(v_binderType_198_);
-v___y_258_ = v___y_285_;
-v___y_259_ = v___y_286_;
+v___y_258_ = v___y_286_;
+v___y_259_ = v___y_285_;
 v___y_260_ = v___y_283_;
 v___y_261_ = v___y_284_;
 goto v___jp_257_;

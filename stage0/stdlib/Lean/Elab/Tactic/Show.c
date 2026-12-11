@@ -1052,21 +1052,20 @@ lean_object* v_a_375_;
 v_a_375_ = lean_ctor_get(v___x_374_, 0);
 lean_inc(v_a_375_);
 lean_dec_ref_known(v___x_374_, 1);
-if (lean_obj_tag(v_a_375_) == 1)
+if (lean_obj_tag(v_a_375_) == 0)
 {
-lean_object* v_head_376_; lean_object* v___x_377_; lean_object* v___x_378_; 
-v_head_376_ = lean_ctor_get(v_a_375_, 0);
-lean_inc(v_head_376_);
-v___x_377_ = lean_box(0);
-v___x_378_ = l___private_Lean_Elab_Tactic_Show_0__Lean_Elab_Tactic_elabShow_go(v_newType_364_, v_head_376_, v_a_375_, v___x_377_, v_a_365_, v_a_366_, v_a_367_, v_a_368_, v_a_369_, v_a_370_, v_a_371_, v_a_372_);
-return v___x_378_;
+lean_object* v___x_376_; 
+lean_dec(v_newType_364_);
+v___x_376_ = l_Lean_Elab_Tactic_throwNoGoalsToBeSolved___redArg(v_a_369_, v_a_370_, v_a_371_, v_a_372_);
+return v___x_376_;
 }
 else
 {
-lean_object* v___x_379_; 
-lean_dec(v_a_375_);
-lean_dec(v_newType_364_);
-v___x_379_ = l_Lean_Elab_Tactic_throwNoGoalsToBeSolved___redArg(v_a_369_, v_a_370_, v_a_371_, v_a_372_);
+lean_object* v_head_377_; lean_object* v___x_378_; lean_object* v___x_379_; 
+v_head_377_ = lean_ctor_get(v_a_375_, 0);
+lean_inc(v_head_377_);
+v___x_378_ = lean_box(0);
+v___x_379_ = l___private_Lean_Elab_Tactic_Show_0__Lean_Elab_Tactic_elabShow_go(v_newType_364_, v_head_377_, v_a_375_, v___x_378_, v_a_365_, v_a_366_, v_a_367_, v_a_368_, v_a_369_, v_a_370_, v_a_371_, v_a_372_);
 return v___x_379_;
 }
 }

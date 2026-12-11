@@ -1764,7 +1764,7 @@ return v___x_671_;
 else
 {
 lean_object* v_head_672_; lean_object* v___x_673_; lean_object* v___x_674_; 
-lean_inc(v_tail_669_);
+lean_inc_ref(v_tail_669_);
 v_head_672_ = lean_ctor_get(v_x_666_, 0);
 lean_inc(v_head_672_);
 lean_dec_ref_known(v_x_666_, 2);

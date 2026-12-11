@@ -121,8 +121,8 @@ LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sa
 LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte___redArg___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__4_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__4_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__3_splitter___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__3_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_x27_go___redArg(lean_object*, lean_object*, lean_object*);
@@ -1878,7 +1878,7 @@ lean_dec_ref(v_inst_861_);
 return v_res_866_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__4_splitter___redArg(lean_object* v_x_867_, lean_object* v_h__1_868_, lean_object* v_h__2_869_){
+LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__3_splitter___redArg(lean_object* v_x_867_, lean_object* v_h__1_868_, lean_object* v_h__2_869_){
 _start:
 {
 if (lean_obj_tag(v_x_867_) == 2)
@@ -1902,7 +1902,7 @@ return v___x_873_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__4_splitter(lean_object* v_00_u03b1_874_, lean_object* v_motive_875_, lean_object* v_x_876_, lean_object* v_h__1_877_, lean_object* v_h__2_878_){
+LEAN_EXPORT lean_object* l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_detectIte_match__3_splitter(lean_object* v_00_u03b1_874_, lean_object* v_motive_875_, lean_object* v_x_876_, lean_object* v_h__1_877_, lean_object* v_h__2_878_){
 _start:
 {
 if (lean_obj_tag(v_x_876_) == 2)
@@ -2773,7 +2773,7 @@ v___jp_1310_:
 {
 lean_object* v_val_1314_; lean_object* v_newCnf_1315_; lean_object* v___x_1316_; lean_object* v___x_1318_; 
 v_val_1314_ = l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_Cache_addIte___at___00__private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_State_addIte___at___00__private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_toCNF_x27_go___at___00Std_Internal_Sat_AIG_toCNF_x27_spec__0_spec__4_spec__8___redArg(v_cache_1302_, v_cond_1297_, v_ifTrue_1298_, v_ifFalse_1299_, v_idx_1300_);
-v_newCnf_1315_ = l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_Decl_iteToCNF___redArg(v_idx_1300_, v___x_1307_, v___x_1308_, v___x_1309_, v___y_1311_, v___y_1312_, v___y_1313_);
+v_newCnf_1315_ = l___private_Std_Internal_Sat_AIG_CNF_0__Std_Internal_Sat_AIG_Decl_iteToCNF___redArg(v_idx_1300_, v___x_1307_, v___x_1308_, v___x_1309_, v___y_1312_, v___y_1311_, v___y_1313_);
 v___x_1316_ = l_Array_append___redArg(v_cnf_1301_, v_newCnf_1315_);
 lean_dec_ref(v_newCnf_1315_);
 if (v_isShared_1305_ == 0)
@@ -2808,8 +2808,8 @@ if (v___x_1325_ == 0)
 {
 uint8_t v___x_1326_; 
 v___x_1326_ = 1;
-v___y_1311_ = v___y_1321_;
-v___y_1312_ = v___y_1322_;
+v___y_1311_ = v___y_1322_;
+v___y_1312_ = v___y_1321_;
 v___y_1313_ = v___x_1326_;
 goto v___jp_1310_;
 }
@@ -2817,8 +2817,8 @@ else
 {
 uint8_t v___x_1327_; 
 v___x_1327_ = 0;
-v___y_1311_ = v___y_1321_;
-v___y_1312_ = v___y_1322_;
+v___y_1311_ = v___y_1322_;
+v___y_1312_ = v___y_1321_;
 v___y_1313_ = v___x_1327_;
 goto v___jp_1310_;
 }

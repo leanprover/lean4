@@ -2157,10 +2157,10 @@ return v_b_281_;
 LEAN_EXPORT lean_object* l_WellFounded_opaqueFix_u2083___at___00String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0_spec__0___redArg___boxed(lean_object* v_s_295_, lean_object* v___x_296_, lean_object* v_a_297_, lean_object* v_b_298_){
 _start:
 {
-uint8_t v___x_968__boxed_299_; uint8_t v_b_boxed_300_; uint8_t v_res_301_; lean_object* v_r_302_; 
-v___x_968__boxed_299_ = lean_unbox(v___x_296_);
+uint8_t v___x_984__boxed_299_; uint8_t v_b_boxed_300_; uint8_t v_res_301_; lean_object* v_r_302_; 
+v___x_984__boxed_299_ = lean_unbox(v___x_296_);
 v_b_boxed_300_ = lean_unbox(v_b_298_);
-v_res_301_ = l_WellFounded_opaqueFix_u2083___at___00String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0_spec__0___redArg(v_s_295_, v___x_968__boxed_299_, v_a_297_, v_b_boxed_300_);
+v_res_301_ = l_WellFounded_opaqueFix_u2083___at___00String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0_spec__0___redArg(v_s_295_, v___x_984__boxed_299_, v_a_297_, v_b_boxed_300_);
 lean_dec_ref(v_s_295_);
 v_r_302_ = lean_box(v_res_301_);
 return v_r_302_;
@@ -2179,9 +2179,9 @@ return v___x_307_;
 LEAN_EXPORT lean_object* l_String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0___boxed(lean_object* v___x_308_, lean_object* v_s_309_){
 _start:
 {
-uint8_t v___x_991__boxed_310_; uint8_t v_res_311_; lean_object* v_r_312_; 
-v___x_991__boxed_310_ = lean_unbox(v___x_308_);
-v_res_311_ = l_String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0(v___x_991__boxed_310_, v_s_309_);
+uint8_t v___x_1007__boxed_310_; uint8_t v_res_311_; lean_object* v_r_312_; 
+v___x_1007__boxed_310_ = lean_unbox(v___x_308_);
+v_res_311_ = l_String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0(v___x_1007__boxed_310_, v_s_309_);
 lean_dec_ref(v_s_309_);
 v_r_312_ = lean_box(v_res_311_);
 return v_r_312_;
@@ -2256,10 +2256,10 @@ return v___x_335_;
 LEAN_EXPORT lean_object* l_WellFounded_opaqueFix_u2083___at___00String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0_spec__0___boxed(lean_object* v_s_336_, lean_object* v___x_337_, lean_object* v_inst_338_, lean_object* v_R_339_, lean_object* v_a_340_, lean_object* v_b_341_, lean_object* v_c_342_){
 _start:
 {
-uint8_t v___x_1021__boxed_343_; uint8_t v_b_boxed_344_; uint8_t v_res_345_; lean_object* v_r_346_; 
-v___x_1021__boxed_343_ = lean_unbox(v___x_337_);
+uint8_t v___x_1037__boxed_343_; uint8_t v_b_boxed_344_; uint8_t v_res_345_; lean_object* v_r_346_; 
+v___x_1037__boxed_343_ = lean_unbox(v___x_337_);
 v_b_boxed_344_ = lean_unbox(v_b_341_);
-v_res_345_ = l_WellFounded_opaqueFix_u2083___at___00String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0_spec__0(v_s_336_, v___x_1021__boxed_343_, v_inst_338_, v_R_339_, v_a_340_, v_b_boxed_344_, v_c_342_);
+v_res_345_ = l_WellFounded_opaqueFix_u2083___at___00String_Slice_contains___at___00Lean_Doc_versoCodeBoundarySpaces_spec__0_spec__0(v_s_336_, v___x_1037__boxed_343_, v_inst_338_, v_R_339_, v_a_340_, v_b_boxed_344_, v_c_342_);
 lean_dec_ref(v_s_336_);
 v_r_346_ = lean_box(v_res_345_);
 return v_r_346_;
@@ -5190,7 +5190,13 @@ v_opener_1729_ = l_Lean_Parser_SyntaxStack_back(v_stxStack_1716_);
 lean_dec_ref(v_stxStack_1716_);
 v___x_1730_ = l___private_Lean_DocString_Syntax_0__Lean_Doc_Parser_runLength(v_opener_1729_);
 lean_dec(v_opener_1729_);
-if (lean_obj_tag(v___x_1730_) == 1)
+if (lean_obj_tag(v___x_1730_) == 0)
+{
+lean_dec_ref(v_stxStack_1726_);
+lean_dec(v_pos_1722_);
+return v_s_1725_;
+}
+else
 {
 lean_object* v_val_1731_; lean_object* v___x_1732_; lean_object* v___x_1733_; 
 v_val_1731_ = lean_ctor_get(v___x_1730_, 0);
@@ -5200,7 +5206,13 @@ v___x_1732_ = l_Lean_Parser_SyntaxStack_back(v_stxStack_1726_);
 lean_dec_ref(v_stxStack_1726_);
 v___x_1733_ = l___private_Lean_DocString_Syntax_0__Lean_Doc_Parser_runLength(v___x_1732_);
 lean_dec(v___x_1732_);
-if (lean_obj_tag(v___x_1733_) == 1)
+if (lean_obj_tag(v___x_1733_) == 0)
+{
+lean_dec(v_val_1731_);
+lean_dec(v_pos_1722_);
+return v_s_1725_;
+}
+else
 {
 lean_object* v_val_1734_; uint8_t v___x_1735_; 
 v_val_1734_ = lean_ctor_get(v___x_1733_, 0);
@@ -5231,20 +5243,6 @@ lean_dec(v_pos_1722_);
 return v_s_1725_;
 }
 }
-else
-{
-lean_dec(v___x_1733_);
-lean_dec(v_val_1731_);
-lean_dec(v_pos_1722_);
-return v_s_1725_;
-}
-}
-else
-{
-lean_dec(v___x_1730_);
-lean_dec_ref(v_stxStack_1726_);
-lean_dec(v_pos_1722_);
-return v_s_1725_;
 }
 }
 }

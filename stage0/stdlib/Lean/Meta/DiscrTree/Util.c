@@ -2020,9 +2020,9 @@ return v___x_474_;
 LEAN_EXPORT lean_object* l_Lean_Meta_DiscrTree_Trie_getMatchLoop___redArg___lam__0___boxed(lean_object* v_toPure_475_, lean_object* v_result_476_, lean_object* v_v_477_, lean_object* v_____do__lift_478_){
 _start:
 {
-uint8_t v_____do__lift_1142__boxed_479_; lean_object* v_res_480_; 
-v_____do__lift_1142__boxed_479_ = lean_unbox(v_____do__lift_478_);
-v_res_480_ = l_Lean_Meta_DiscrTree_Trie_getMatchLoop___redArg___lam__0(v_toPure_475_, v_result_476_, v_v_477_, v_____do__lift_1142__boxed_479_);
+uint8_t v_____do__lift_1152__boxed_479_; lean_object* v_res_480_; 
+v_____do__lift_1152__boxed_479_ = lean_unbox(v_____do__lift_478_);
+v_res_480_ = l_Lean_Meta_DiscrTree_Trie_getMatchLoop___redArg___lam__0(v_toPure_475_, v_result_476_, v_v_477_, v_____do__lift_1152__boxed_479_);
 return v_res_480_;
 }
 }

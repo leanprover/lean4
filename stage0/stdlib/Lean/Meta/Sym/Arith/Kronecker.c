@@ -633,123 +633,123 @@ _start:
 lean_object* v_a_150_; lean_object* v_b_151_; 
 switch(lean_obj_tag(v_x_148_))
 {
+case 4:
+{
+lean_object* v_a_154_; 
+v_a_154_ = lean_ctor_get(v_x_148_, 0);
+v_x_148_ = v_a_154_;
+goto _start;
+}
+case 5:
+{
+lean_object* v_a_156_; lean_object* v_b_157_; 
+v_a_156_ = lean_ctor_get(v_x_148_, 0);
+v_b_157_ = lean_ctor_get(v_x_148_, 1);
+v_a_150_ = v_a_156_;
+v_b_151_ = v_b_157_;
+goto v___jp_149_;
+}
+case 6:
+{
+lean_object* v_a_158_; lean_object* v_b_159_; 
+v_a_158_ = lean_ctor_get(v_x_148_, 0);
+v_b_159_ = lean_ctor_get(v_x_148_, 1);
+v_a_150_ = v_a_158_;
+v_b_151_ = v_b_159_;
+goto v___jp_149_;
+}
 case 7:
 {
-lean_object* v_a_154_; lean_object* v_b_155_; uint8_t v___x_164_; 
-v_a_154_ = lean_ctor_get(v_x_148_, 0);
-v_b_155_ = lean_ctor_get(v_x_148_, 1);
-v___x_164_ = l___private_Lean_Meta_Sym_Arith_Kronecker_0__Lean_Meta_Sym_Arith_exprExpandsSum_isSum(v_a_154_);
-if (v___x_164_ == 0)
+lean_object* v_a_160_; lean_object* v_b_161_; uint8_t v___x_170_; 
+v_a_160_ = lean_ctor_get(v_x_148_, 0);
+v_b_161_ = lean_ctor_get(v_x_148_, 1);
+v___x_170_ = l___private_Lean_Meta_Sym_Arith_Kronecker_0__Lean_Meta_Sym_Arith_exprExpandsSum_isSum(v_a_160_);
+if (v___x_170_ == 0)
 {
-goto v___jp_159_;
+goto v___jp_165_;
 }
 else
 {
-lean_object* v___x_165_; lean_object* v___x_166_; uint8_t v___x_167_; 
-v___x_165_ = lean_unsigned_to_nat(1u);
-v___x_166_ = l_Lean_Meta_Sym_Arith_exprDegB(v_b_155_);
-v___x_167_ = lean_nat_dec_le(v___x_165_, v___x_166_);
-lean_dec(v___x_166_);
-if (v___x_167_ == 0)
-{
-goto v___jp_159_;
-}
-else
-{
-return v___x_167_;
-}
-}
-v___jp_156_:
-{
-uint8_t v___x_157_; 
-v___x_157_ = l_Lean_Meta_Sym_Arith_exprExpandsSum(v_a_154_);
-if (v___x_157_ == 0)
-{
-v_x_148_ = v_b_155_;
-goto _start;
-}
-else
-{
-return v___x_157_;
-}
-}
-v___jp_159_:
-{
-uint8_t v___x_160_; 
-v___x_160_ = l___private_Lean_Meta_Sym_Arith_Kronecker_0__Lean_Meta_Sym_Arith_exprExpandsSum_isSum(v_b_155_);
-if (v___x_160_ == 0)
-{
-goto v___jp_156_;
-}
-else
-{
-lean_object* v___x_161_; lean_object* v___x_162_; uint8_t v___x_163_; 
-v___x_161_ = lean_unsigned_to_nat(1u);
-v___x_162_ = l_Lean_Meta_Sym_Arith_exprDegB(v_a_154_);
-v___x_163_ = lean_nat_dec_le(v___x_161_, v___x_162_);
-lean_dec(v___x_162_);
-if (v___x_163_ == 0)
-{
-goto v___jp_156_;
-}
-else
-{
-return v___x_163_;
-}
-}
-}
-}
-case 8:
-{
-lean_object* v_a_168_; lean_object* v_k_169_; lean_object* v___x_170_; uint8_t v___x_171_; 
-v_a_168_ = lean_ctor_get(v_x_148_, 0);
-v_k_169_ = lean_ctor_get(v_x_148_, 1);
-v___x_170_ = lean_unsigned_to_nat(2u);
-v___x_171_ = lean_nat_dec_le(v___x_170_, v_k_169_);
-if (v___x_171_ == 0)
-{
-v_x_148_ = v_a_168_;
-goto _start;
-}
-else
-{
-uint8_t v___x_173_; 
-v___x_173_ = l___private_Lean_Meta_Sym_Arith_Kronecker_0__Lean_Meta_Sym_Arith_exprExpandsSum_isSum(v_a_168_);
+lean_object* v___x_171_; lean_object* v___x_172_; uint8_t v___x_173_; 
+v___x_171_ = lean_unsigned_to_nat(1u);
+v___x_172_ = l_Lean_Meta_Sym_Arith_exprDegB(v_b_161_);
+v___x_173_ = lean_nat_dec_le(v___x_171_, v___x_172_);
+lean_dec(v___x_172_);
 if (v___x_173_ == 0)
 {
-v_x_148_ = v_a_168_;
-goto _start;
+goto v___jp_165_;
 }
 else
 {
 return v___x_173_;
 }
 }
-}
-case 5:
+v___jp_162_:
 {
-lean_object* v_a_175_; lean_object* v_b_176_; 
-v_a_175_ = lean_ctor_get(v_x_148_, 0);
-v_b_176_ = lean_ctor_get(v_x_148_, 1);
-v_a_150_ = v_a_175_;
-v_b_151_ = v_b_176_;
-goto v___jp_149_;
-}
-case 6:
+uint8_t v___x_163_; 
+v___x_163_ = l_Lean_Meta_Sym_Arith_exprExpandsSum(v_a_160_);
+if (v___x_163_ == 0)
 {
-lean_object* v_a_177_; lean_object* v_b_178_; 
-v_a_177_ = lean_ctor_get(v_x_148_, 0);
-v_b_178_ = lean_ctor_get(v_x_148_, 1);
-v_a_150_ = v_a_177_;
-v_b_151_ = v_b_178_;
-goto v___jp_149_;
-}
-case 4:
-{
-lean_object* v_a_179_; 
-v_a_179_ = lean_ctor_get(v_x_148_, 0);
-v_x_148_ = v_a_179_;
+v_x_148_ = v_b_161_;
 goto _start;
+}
+else
+{
+return v___x_163_;
+}
+}
+v___jp_165_:
+{
+uint8_t v___x_166_; 
+v___x_166_ = l___private_Lean_Meta_Sym_Arith_Kronecker_0__Lean_Meta_Sym_Arith_exprExpandsSum_isSum(v_b_161_);
+if (v___x_166_ == 0)
+{
+goto v___jp_162_;
+}
+else
+{
+lean_object* v___x_167_; lean_object* v___x_168_; uint8_t v___x_169_; 
+v___x_167_ = lean_unsigned_to_nat(1u);
+v___x_168_ = l_Lean_Meta_Sym_Arith_exprDegB(v_a_160_);
+v___x_169_ = lean_nat_dec_le(v___x_167_, v___x_168_);
+lean_dec(v___x_168_);
+if (v___x_169_ == 0)
+{
+goto v___jp_162_;
+}
+else
+{
+return v___x_169_;
+}
+}
+}
+}
+case 8:
+{
+lean_object* v_a_174_; lean_object* v_k_175_; lean_object* v___x_176_; uint8_t v___x_177_; 
+v_a_174_ = lean_ctor_get(v_x_148_, 0);
+v_k_175_ = lean_ctor_get(v_x_148_, 1);
+v___x_176_ = lean_unsigned_to_nat(2u);
+v___x_177_ = lean_nat_dec_le(v___x_176_, v_k_175_);
+if (v___x_177_ == 0)
+{
+v_x_148_ = v_a_174_;
+goto _start;
+}
+else
+{
+uint8_t v___x_179_; 
+v___x_179_ = l___private_Lean_Meta_Sym_Arith_Kronecker_0__Lean_Meta_Sym_Arith_exprExpandsSum_isSum(v_a_174_);
+if (v___x_179_ == 0)
+{
+v_x_148_ = v_a_174_;
+goto _start;
+}
+else
+{
+return v___x_179_;
+}
+}
 }
 default: 
 {

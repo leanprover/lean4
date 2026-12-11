@@ -997,7 +997,11 @@ _start:
 lean_object* v___x_290_; 
 lean_inc_ref(v_a_288_);
 v___x_290_ = l_Std_Queue_dequeue_x3f___redArg(v_a_288_);
-if (lean_obj_tag(v___x_290_) == 1)
+if (lean_obj_tag(v___x_290_) == 0)
+{
+return v_a_288_;
+}
+else
 {
 lean_object* v_val_291_; lean_object* v_fst_292_; lean_object* v_snd_293_; uint8_t v___x_294_; 
 lean_dec_ref(v_a_288_);
@@ -1013,11 +1017,6 @@ v___x_294_ = l___private_Std_Sync_CancellationToken_0__Std_CancellationToken_Con
 lean_dec(v_fst_292_);
 v_a_288_ = v_snd_293_;
 goto _start;
-}
-else
-{
-lean_dec(v___x_290_);
-return v_a_288_;
 }
 }
 }

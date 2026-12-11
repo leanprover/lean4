@@ -358,18 +358,18 @@ return v___x_105_;
 }
 else
 {
-if (lean_obj_tag(v_x_101_) == 1)
+if (lean_obj_tag(v_x_101_) == 0)
 {
-lean_object* v_n_106_; lean_object* v_n_107_; uint8_t v___x_108_; 
-v_n_106_ = lean_ctor_get(v_x_100_, 0);
-v_n_107_ = lean_ctor_get(v_x_101_, 0);
-v___x_108_ = lean_nat_dec_eq(v_n_106_, v_n_107_);
-return v___x_108_;
+uint8_t v___x_106_; 
+v___x_106_ = 0;
+return v___x_106_;
 }
 else
 {
-uint8_t v___x_109_; 
-v___x_109_ = 0;
+lean_object* v_n_107_; lean_object* v_n_108_; uint8_t v___x_109_; 
+v_n_107_ = lean_ctor_get(v_x_100_, 0);
+v_n_108_ = lean_ctor_get(v_x_101_, 0);
+v___x_109_ = lean_nat_dec_eq(v_n_107_, v_n_108_);
 return v___x_109_;
 }
 }

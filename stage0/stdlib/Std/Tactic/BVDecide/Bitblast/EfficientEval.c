@@ -987,27 +987,26 @@ lean_ctor_set(v_key_274_, 1, v_expr_270_);
 v___x_275_ = lean_st_ref_get(v_a_272_);
 v___x_276_ = l_Std_DHashMap_Internal_Raw_u2080_get_x3f___at___00__private_Std_Tactic_BVDecide_Bitblast_EfficientEval_0__Std_Tactic_BVDecide_EfficientEval_BVExpr_evalEfficientM_spec__1___redArg(v___x_275_, v_key_274_);
 lean_dec(v___x_275_);
-if (lean_obj_tag(v___x_276_) == 1)
+if (lean_obj_tag(v___x_276_) == 0)
 {
-lean_object* v_val_277_; 
-lean_dec_ref_known(v_key_274_, 2);
-lean_dec_ref(v_expr_270_);
-lean_dec(v_w_269_);
-v_val_277_ = lean_ctor_get(v___x_276_, 0);
-lean_inc(v_val_277_);
-lean_dec_ref_known(v___x_276_, 1);
-return v_val_277_;
+lean_object* v___x_277_; lean_object* v___x_278_; lean_object* v___x_279_; lean_object* v___x_280_; 
+v___x_277_ = l___private_Std_Tactic_BVDecide_Bitblast_EfficientEval_0__Std_Tactic_BVDecide_EfficientEval_BVExpr_evalEfficientM_go___redArg(v_w_269_, v_expr_270_, v_a_271_, v_a_272_);
+v___x_278_ = lean_st_ref_take(v_a_272_);
+lean_inc(v___x_277_);
+v___x_279_ = l_Std_DHashMap_Internal_Raw_u2080_insert___at___00__private_Std_Tactic_BVDecide_Bitblast_EfficientEval_0__Std_Tactic_BVDecide_EfficientEval_BVExpr_evalEfficientM_spec__2___redArg(v___x_278_, v_key_274_, v___x_277_);
+v___x_280_ = lean_st_ref_put(v_a_272_, v___x_279_);
+return v___x_277_;
 }
 else
 {
-lean_object* v___x_278_; lean_object* v___x_279_; lean_object* v___x_280_; lean_object* v___x_281_; 
-lean_dec(v___x_276_);
-v___x_278_ = l___private_Std_Tactic_BVDecide_Bitblast_EfficientEval_0__Std_Tactic_BVDecide_EfficientEval_BVExpr_evalEfficientM_go___redArg(v_w_269_, v_expr_270_, v_a_271_, v_a_272_);
-v___x_279_ = lean_st_ref_take(v_a_272_);
-lean_inc(v___x_278_);
-v___x_280_ = l_Std_DHashMap_Internal_Raw_u2080_insert___at___00__private_Std_Tactic_BVDecide_Bitblast_EfficientEval_0__Std_Tactic_BVDecide_EfficientEval_BVExpr_evalEfficientM_spec__2___redArg(v___x_279_, v_key_274_, v___x_278_);
-v___x_281_ = lean_st_ref_put(v_a_272_, v___x_280_);
-return v___x_278_;
+lean_object* v_val_281_; 
+lean_dec_ref_known(v_key_274_, 2);
+lean_dec_ref(v_expr_270_);
+lean_dec(v_w_269_);
+v_val_281_ = lean_ctor_get(v___x_276_, 0);
+lean_inc(v_val_281_);
+lean_dec_ref_known(v___x_276_, 1);
+return v_val_281_;
 }
 }
 }

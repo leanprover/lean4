@@ -304,10 +304,10 @@ return v_x_85_;
 LEAN_EXPORT lean_object* l_Lean_LBool_and___boxed(lean_object* v_x_87_, lean_object* v_x_88_){
 _start:
 {
-uint8_t v_x_12__boxed_89_; uint8_t v_x_13__boxed_90_; uint8_t v_res_91_; lean_object* v_r_92_; 
-v_x_12__boxed_89_ = lean_unbox(v_x_87_);
-v_x_13__boxed_90_ = lean_unbox(v_x_88_);
-v_res_91_ = l_Lean_LBool_and(v_x_12__boxed_89_, v_x_13__boxed_90_);
+uint8_t v_x_15__boxed_89_; uint8_t v_x_16__boxed_90_; uint8_t v_res_91_; lean_object* v_r_92_; 
+v_x_15__boxed_89_ = lean_unbox(v_x_87_);
+v_x_16__boxed_90_ = lean_unbox(v_x_88_);
+v_res_91_ = l_Lean_LBool_and(v_x_15__boxed_89_, v_x_16__boxed_90_);
 v_r_92_ = lean_box(v_res_91_);
 return v_r_92_;
 }

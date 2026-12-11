@@ -1270,7 +1270,12 @@ lean_ctor_set(v___x_453_, 0, v_declName_434_);
 lean_ctor_set(v___x_453_, 1, v_spellings_452_);
 v___x_454_ = l_Array_binSearchAux___at___00Lean_Parser_Term_Doc_getRecommendedSpellingsForName_spec__0___redArg(v_a_446_, v___x_453_, v___x_445_, v___x_450_);
 lean_dec_ref_known(v___x_453_, 2);
-if (lean_obj_tag(v___x_454_) == 1)
+if (lean_obj_tag(v___x_454_) == 0)
+{
+v_a_440_ = v_b_438_;
+goto v___jp_439_;
+}
+else
 {
 lean_object* v_val_455_; lean_object* v_snd_456_; lean_object* v___x_457_; 
 v_val_455_ = lean_ctor_get(v___x_454_, 0);
@@ -1282,12 +1287,6 @@ lean_dec(v_val_455_);
 v___x_457_ = l_Array_append___redArg(v_b_438_, v_snd_456_);
 lean_dec(v_snd_456_);
 v_a_440_ = v___x_457_;
-goto v___jp_439_;
-}
-else
-{
-lean_dec(v___x_454_);
-v_a_440_ = v_b_438_;
 goto v___jp_439_;
 }
 }
@@ -1352,7 +1351,11 @@ v___x_483_ = l_Lean_PersistentEnvExtension_getState___redArg(v___x_473_, v___x_4
 v___x_484_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v___x_483_, v_declName_469_);
 lean_dec(v_declName_469_);
 lean_dec(v___x_483_);
-if (lean_obj_tag(v___x_484_) == 1)
+if (lean_obj_tag(v___x_484_) == 0)
+{
+return v___x_482_;
+}
+else
 {
 lean_object* v_val_485_; lean_object* v___x_486_; 
 v_val_485_ = lean_ctor_get(v___x_484_, 0);
@@ -1361,11 +1364,6 @@ lean_dec_ref_known(v___x_484_, 1);
 v___x_486_ = l_Array_append___redArg(v___x_482_, v_val_485_);
 lean_dec(v_val_485_);
 return v___x_486_;
-}
-else
-{
-lean_dec(v___x_484_);
-return v___x_482_;
 }
 }
 }

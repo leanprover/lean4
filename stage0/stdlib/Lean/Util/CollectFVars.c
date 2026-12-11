@@ -571,96 +571,96 @@ _start:
 lean_object* v_d_185_; lean_object* v_b_186_; lean_object* v___y_187_; 
 switch(lean_obj_tag(v_x_182_))
 {
-case 11:
+case 1:
 {
-lean_object* v_struct_190_; lean_object* v___x_191_; 
-v_struct_190_ = lean_ctor_get(v_x_182_, 2);
-lean_inc_ref(v_struct_190_);
-lean_dec_ref_known(v_x_182_, 3);
-v___x_191_ = l_Lean_CollectFVars_visit(v_struct_190_, v_a_183_);
-return v___x_191_;
+lean_object* v_fvarId_190_; lean_object* v_fvarSet_191_; uint8_t v___x_192_; 
+v_fvarId_190_ = lean_ctor_get(v_x_182_, 0);
+lean_inc(v_fvarId_190_);
+lean_dec_ref_known(v_x_182_, 1);
+v_fvarSet_191_ = lean_ctor_get(v_a_183_, 1);
+v___x_192_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_CollectFVars_main_spec__3___redArg(v_fvarId_190_, v_fvarSet_191_);
+if (v___x_192_ == 0)
+{
+lean_object* v___x_193_; 
+v___x_193_ = l_Lean_CollectFVars_State_add(v_a_183_, v_fvarId_190_);
+return v___x_193_;
 }
-case 7:
+else
 {
-lean_object* v_binderType_192_; lean_object* v_body_193_; 
-v_binderType_192_ = lean_ctor_get(v_x_182_, 1);
-lean_inc_ref(v_binderType_192_);
-v_body_193_ = lean_ctor_get(v_x_182_, 2);
-lean_inc_ref(v_body_193_);
-lean_dec_ref_known(v_x_182_, 3);
-v_d_185_ = v_binderType_192_;
-v_b_186_ = v_body_193_;
-v___y_187_ = v_a_183_;
-goto v___jp_184_;
+lean_dec(v_fvarId_190_);
+return v_a_183_;
+}
+}
+case 5:
+{
+lean_object* v_fn_194_; lean_object* v_arg_195_; lean_object* v___x_196_; lean_object* v___x_197_; 
+v_fn_194_ = lean_ctor_get(v_x_182_, 0);
+lean_inc_ref(v_fn_194_);
+v_arg_195_ = lean_ctor_get(v_x_182_, 1);
+lean_inc_ref(v_arg_195_);
+lean_dec_ref_known(v_x_182_, 2);
+v___x_196_ = l_Lean_CollectFVars_visit(v_fn_194_, v_a_183_);
+v___x_197_ = l_Lean_CollectFVars_visit(v_arg_195_, v___x_196_);
+return v___x_197_;
 }
 case 6:
 {
-lean_object* v_binderType_194_; lean_object* v_body_195_; 
-v_binderType_194_ = lean_ctor_get(v_x_182_, 1);
-lean_inc_ref(v_binderType_194_);
-v_body_195_ = lean_ctor_get(v_x_182_, 2);
-lean_inc_ref(v_body_195_);
+lean_object* v_binderType_198_; lean_object* v_body_199_; 
+v_binderType_198_ = lean_ctor_get(v_x_182_, 1);
+lean_inc_ref(v_binderType_198_);
+v_body_199_ = lean_ctor_get(v_x_182_, 2);
+lean_inc_ref(v_body_199_);
 lean_dec_ref_known(v_x_182_, 3);
-v_d_185_ = v_binderType_194_;
-v_b_186_ = v_body_195_;
+v_d_185_ = v_binderType_198_;
+v_b_186_ = v_body_199_;
+v___y_187_ = v_a_183_;
+goto v___jp_184_;
+}
+case 7:
+{
+lean_object* v_binderType_200_; lean_object* v_body_201_; 
+v_binderType_200_ = lean_ctor_get(v_x_182_, 1);
+lean_inc_ref(v_binderType_200_);
+v_body_201_ = lean_ctor_get(v_x_182_, 2);
+lean_inc_ref(v_body_201_);
+lean_dec_ref_known(v_x_182_, 3);
+v_d_185_ = v_binderType_200_;
+v_b_186_ = v_body_201_;
 v___y_187_ = v_a_183_;
 goto v___jp_184_;
 }
 case 8:
 {
-lean_object* v_type_196_; lean_object* v_value_197_; lean_object* v_body_198_; lean_object* v___x_199_; lean_object* v___x_200_; lean_object* v___x_201_; 
-v_type_196_ = lean_ctor_get(v_x_182_, 1);
-lean_inc_ref(v_type_196_);
-v_value_197_ = lean_ctor_get(v_x_182_, 2);
-lean_inc_ref(v_value_197_);
-v_body_198_ = lean_ctor_get(v_x_182_, 3);
-lean_inc_ref(v_body_198_);
+lean_object* v_type_202_; lean_object* v_value_203_; lean_object* v_body_204_; lean_object* v___x_205_; lean_object* v___x_206_; lean_object* v___x_207_; 
+v_type_202_ = lean_ctor_get(v_x_182_, 1);
+lean_inc_ref(v_type_202_);
+v_value_203_ = lean_ctor_get(v_x_182_, 2);
+lean_inc_ref(v_value_203_);
+v_body_204_ = lean_ctor_get(v_x_182_, 3);
+lean_inc_ref(v_body_204_);
 lean_dec_ref_known(v_x_182_, 4);
-v___x_199_ = l_Lean_CollectFVars_visit(v_type_196_, v_a_183_);
-v___x_200_ = l_Lean_CollectFVars_visit(v_value_197_, v___x_199_);
-v___x_201_ = l_Lean_CollectFVars_visit(v_body_198_, v___x_200_);
-return v___x_201_;
-}
-case 5:
-{
-lean_object* v_fn_202_; lean_object* v_arg_203_; lean_object* v___x_204_; lean_object* v___x_205_; 
-v_fn_202_ = lean_ctor_get(v_x_182_, 0);
-lean_inc_ref(v_fn_202_);
-v_arg_203_ = lean_ctor_get(v_x_182_, 1);
-lean_inc_ref(v_arg_203_);
-lean_dec_ref_known(v_x_182_, 2);
-v___x_204_ = l_Lean_CollectFVars_visit(v_fn_202_, v_a_183_);
-v___x_205_ = l_Lean_CollectFVars_visit(v_arg_203_, v___x_204_);
-return v___x_205_;
+v___x_205_ = l_Lean_CollectFVars_visit(v_type_202_, v_a_183_);
+v___x_206_ = l_Lean_CollectFVars_visit(v_value_203_, v___x_205_);
+v___x_207_ = l_Lean_CollectFVars_visit(v_body_204_, v___x_206_);
+return v___x_207_;
 }
 case 10:
 {
-lean_object* v_expr_206_; lean_object* v___x_207_; 
-v_expr_206_ = lean_ctor_get(v_x_182_, 1);
-lean_inc_ref(v_expr_206_);
+lean_object* v_expr_208_; lean_object* v___x_209_; 
+v_expr_208_ = lean_ctor_get(v_x_182_, 1);
+lean_inc_ref(v_expr_208_);
 lean_dec_ref_known(v_x_182_, 2);
-v___x_207_ = l_Lean_CollectFVars_visit(v_expr_206_, v_a_183_);
-return v___x_207_;
+v___x_209_ = l_Lean_CollectFVars_visit(v_expr_208_, v_a_183_);
+return v___x_209_;
 }
-case 1:
+case 11:
 {
-lean_object* v_fvarId_208_; lean_object* v_fvarSet_209_; uint8_t v___x_210_; 
-v_fvarId_208_ = lean_ctor_get(v_x_182_, 0);
-lean_inc(v_fvarId_208_);
-lean_dec_ref_known(v_x_182_, 1);
-v_fvarSet_209_ = lean_ctor_get(v_a_183_, 1);
-v___x_210_ = l_Std_DTreeMap_Internal_Impl_contains___at___00Lean_CollectFVars_main_spec__3___redArg(v_fvarId_208_, v_fvarSet_209_);
-if (v___x_210_ == 0)
-{
-lean_object* v___x_211_; 
-v___x_211_ = l_Lean_CollectFVars_State_add(v_a_183_, v_fvarId_208_);
+lean_object* v_struct_210_; lean_object* v___x_211_; 
+v_struct_210_ = lean_ctor_get(v_x_182_, 2);
+lean_inc_ref(v_struct_210_);
+lean_dec_ref_known(v_x_182_, 3);
+v___x_211_ = l_Lean_CollectFVars_visit(v_struct_210_, v_a_183_);
 return v___x_211_;
-}
-else
-{
-lean_dec(v_fvarId_208_);
-return v_a_183_;
-}
 }
 default: 
 {

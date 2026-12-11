@@ -977,12 +977,12 @@ return v___x_345_;
 LEAN_EXPORT lean_object* l_Std_IO_Process_instOrdPId_ord___boxed(lean_object* v_x_346_, lean_object* v_x_347_){
 _start:
 {
-uint64_t v_x_70__boxed_348_; uint64_t v_x_71__boxed_349_; uint8_t v_res_350_; lean_object* v_r_351_; 
-v_x_70__boxed_348_ = lean_unbox_uint64(v_x_346_);
+uint64_t v_x_73__boxed_348_; uint64_t v_x_74__boxed_349_; uint8_t v_res_350_; lean_object* v_r_351_; 
+v_x_73__boxed_348_ = lean_unbox_uint64(v_x_346_);
 lean_dec_ref(v_x_346_);
-v_x_71__boxed_349_ = lean_unbox_uint64(v_x_347_);
+v_x_74__boxed_349_ = lean_unbox_uint64(v_x_347_);
 lean_dec_ref(v_x_347_);
-v_res_350_ = l_Std_IO_Process_instOrdPId_ord(v_x_70__boxed_348_, v_x_71__boxed_349_);
+v_res_350_ = l_Std_IO_Process_instOrdPId_ord(v_x_73__boxed_348_, v_x_74__boxed_349_);
 v_r_351_ = lean_box(v_res_350_);
 return v_r_351_;
 }

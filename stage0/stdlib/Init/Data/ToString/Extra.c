@@ -142,7 +142,7 @@ return v___x_21_;
 else
 {
 lean_object* v_head_22_; lean_object* v___f_23_; lean_object* v___x_24_; lean_object* v___x_25_; lean_object* v___x_26_; lean_object* v___x_27_; uint32_t v___x_28_; lean_object* v___x_29_; 
-lean_inc(v_tail_15_);
+lean_inc_ref(v_tail_15_);
 v_head_22_ = lean_ctor_get(v_x_13_, 0);
 lean_inc(v_head_22_);
 lean_dec_ref_known(v_x_13_, 2);

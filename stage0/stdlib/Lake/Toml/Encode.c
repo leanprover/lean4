@@ -624,7 +624,12 @@ _start:
 {
 lean_object* v___x_186_; 
 v___x_186_ = lean_apply_1(v_inst_182_, v_v_184_);
-if (lean_obj_tag(v___x_186_) == 1)
+if (lean_obj_tag(v___x_186_) == 0)
+{
+lean_dec(v_k_183_);
+return v_t_185_;
+}
+else
 {
 lean_object* v_val_187_; lean_object* v___x_188_; lean_object* v___x_189_; 
 v_val_187_ = lean_ctor_get(v___x_186_, 0);
@@ -633,12 +638,6 @@ lean_dec_ref_known(v___x_186_, 1);
 v___x_188_ = ((lean_object*)(l_Lake_Toml_instSmartInsertOfToToml_x3f___redArg___lam__0___closed__0));
 v___x_189_ = l_Lake_Toml_RBDict_insert___redArg(v___x_188_, v_k_183_, v_val_187_, v_t_185_);
 return v___x_189_;
-}
-else
-{
-lean_dec(v___x_186_);
-lean_dec(v_k_183_);
-return v_t_185_;
 }
 }
 }

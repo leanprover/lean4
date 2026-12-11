@@ -80,22 +80,21 @@ _start:
 {
 lean_object* v___x_3_; 
 v___x_3_ = l_System_FilePath_parent(v_path_1_);
-if (lean_obj_tag(v___x_3_) == 1)
+if (lean_obj_tag(v___x_3_) == 0)
 {
-lean_object* v_val_4_; lean_object* v___x_5_; 
-v_val_4_ = lean_ctor_get(v___x_3_, 0);
-lean_inc(v_val_4_);
-lean_dec_ref_known(v___x_3_, 1);
-v___x_5_ = l_IO_FS_createDirAll(v_val_4_);
+lean_object* v___x_4_; lean_object* v___x_5_; 
+v___x_4_ = lean_box(0);
+v___x_5_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_5_, 0, v___x_4_);
 return v___x_5_;
 }
 else
 {
-lean_object* v___x_6_; lean_object* v___x_7_; 
-lean_dec(v___x_3_);
-v___x_6_ = lean_box(0);
-v___x_7_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_7_, 0, v___x_6_);
+lean_object* v_val_6_; lean_object* v___x_7_; 
+v_val_6_ = lean_ctor_get(v___x_3_, 0);
+lean_inc(v_val_6_);
+lean_dec_ref_known(v___x_3_, 1);
+v___x_7_ = l_IO_FS_createDirAll(v_val_6_);
 return v___x_7_;
 }
 }

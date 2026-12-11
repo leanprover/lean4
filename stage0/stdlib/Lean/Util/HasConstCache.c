@@ -751,7 +751,11 @@ else
 {
 lean_object* v___x_340_; 
 v___x_340_ = l_Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Lean_HasConstCache_containsUnsafe_spec__1___redArg(v_a_259_, v_e_258_);
-if (lean_obj_tag(v___x_340_) == 1)
+if (lean_obj_tag(v___x_340_) == 0)
+{
+goto v___jp_276_;
+}
+else
 {
 lean_object* v_val_341_; lean_object* v___x_342_; 
 lean_dec_ref(v_e_258_);
@@ -762,11 +766,6 @@ v___x_342_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_342_, 0, v_val_341_);
 lean_ctor_set(v___x_342_, 1, v_a_259_);
 return v___x_342_;
-}
-else
-{
-lean_dec(v___x_340_);
-goto v___jp_276_;
 }
 }
 v___jp_260_:

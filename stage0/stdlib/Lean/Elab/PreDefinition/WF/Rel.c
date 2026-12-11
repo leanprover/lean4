@@ -461,66 +461,22 @@ else
 {
 switch(lean_obj_tag(v_e_143_))
 {
-case 7:
+case 1:
 {
-lean_object* v_binderType_150_; lean_object* v_body_151_; 
-v_binderType_150_ = lean_ctor_get(v_e_143_, 1);
-v_body_151_ = lean_ctor_get(v_e_143_, 2);
-v_d_146_ = v_binderType_150_;
-v_b_147_ = v_body_151_;
-goto v___jp_145_;
-}
-case 6:
-{
-lean_object* v_binderType_152_; lean_object* v_body_153_; 
-v_binderType_152_ = lean_ctor_get(v_e_143_, 1);
-v_body_153_ = lean_ctor_get(v_e_143_, 2);
-v_d_146_ = v_binderType_152_;
-v_b_147_ = v_body_153_;
-goto v___jp_145_;
-}
-case 10:
-{
-lean_object* v_expr_154_; 
-v_expr_154_ = lean_ctor_get(v_e_143_, 1);
-v_e_143_ = v_expr_154_;
-goto _start;
-}
-case 8:
-{
-lean_object* v_type_156_; lean_object* v_value_157_; lean_object* v_body_158_; uint8_t v___x_159_; 
-v_type_156_ = lean_ctor_get(v_e_143_, 1);
-v_value_157_ = lean_ctor_get(v_e_143_, 2);
-v_body_158_ = lean_ctor_get(v_e_143_, 3);
-v___x_159_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00Lean_Elab_WF_checkCodomains_spec__3(v___x_142_, v_type_156_);
-if (v___x_159_ == 0)
-{
-uint8_t v___x_160_; 
-v___x_160_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00Lean_Elab_WF_checkCodomains_spec__3(v___x_142_, v_value_157_);
-if (v___x_160_ == 0)
-{
-v_e_143_ = v_body_158_;
-goto _start;
-}
-else
-{
-return v___x_144_;
-}
-}
-else
-{
-return v___x_144_;
-}
+lean_object* v_fvarId_150_; uint8_t v___x_151_; 
+v_fvarId_150_ = lean_ctor_get(v_e_143_, 0);
+v___x_151_ = l_Array_contains___at___00Lean_Elab_WF_checkCodomains_spec__2(v___x_142_, v_fvarId_150_);
+return v___x_151_;
 }
 case 5:
 {
-lean_object* v_fn_162_; lean_object* v_arg_163_; uint8_t v___x_164_; 
-v_fn_162_ = lean_ctor_get(v_e_143_, 0);
-v_arg_163_ = lean_ctor_get(v_e_143_, 1);
-v___x_164_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00Lean_Elab_WF_checkCodomains_spec__3(v___x_142_, v_fn_162_);
-if (v___x_164_ == 0)
+lean_object* v_fn_152_; lean_object* v_arg_153_; uint8_t v___x_154_; 
+v_fn_152_ = lean_ctor_get(v_e_143_, 0);
+v_arg_153_ = lean_ctor_get(v_e_143_, 1);
+v___x_154_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00Lean_Elab_WF_checkCodomains_spec__3(v___x_142_, v_fn_152_);
+if (v___x_154_ == 0)
 {
-v_e_143_ = v_arg_163_;
+v_e_143_ = v_arg_153_;
 goto _start;
 }
 else
@@ -528,19 +484,63 @@ else
 return v___x_144_;
 }
 }
-case 11:
+case 6:
 {
-lean_object* v_struct_166_; 
-v_struct_166_ = lean_ctor_get(v_e_143_, 2);
-v_e_143_ = v_struct_166_;
+lean_object* v_binderType_156_; lean_object* v_body_157_; 
+v_binderType_156_ = lean_ctor_get(v_e_143_, 1);
+v_body_157_ = lean_ctor_get(v_e_143_, 2);
+v_d_146_ = v_binderType_156_;
+v_b_147_ = v_body_157_;
+goto v___jp_145_;
+}
+case 7:
+{
+lean_object* v_binderType_158_; lean_object* v_body_159_; 
+v_binderType_158_ = lean_ctor_get(v_e_143_, 1);
+v_body_159_ = lean_ctor_get(v_e_143_, 2);
+v_d_146_ = v_binderType_158_;
+v_b_147_ = v_body_159_;
+goto v___jp_145_;
+}
+case 8:
+{
+lean_object* v_type_160_; lean_object* v_value_161_; lean_object* v_body_162_; uint8_t v___x_163_; 
+v_type_160_ = lean_ctor_get(v_e_143_, 1);
+v_value_161_ = lean_ctor_get(v_e_143_, 2);
+v_body_162_ = lean_ctor_get(v_e_143_, 3);
+v___x_163_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00Lean_Elab_WF_checkCodomains_spec__3(v___x_142_, v_type_160_);
+if (v___x_163_ == 0)
+{
+uint8_t v___x_164_; 
+v___x_164_ = l___private_Lean_Expr_0__Lean_Expr_hasAnyFVar_visit___at___00Lean_Elab_WF_checkCodomains_spec__3(v___x_142_, v_value_161_);
+if (v___x_164_ == 0)
+{
+v_e_143_ = v_body_162_;
 goto _start;
 }
-case 1:
+else
 {
-lean_object* v_fvarId_168_; uint8_t v___x_169_; 
-v_fvarId_168_ = lean_ctor_get(v_e_143_, 0);
-v___x_169_ = l_Array_contains___at___00Lean_Elab_WF_checkCodomains_spec__2(v___x_142_, v_fvarId_168_);
-return v___x_169_;
+return v___x_144_;
+}
+}
+else
+{
+return v___x_144_;
+}
+}
+case 10:
+{
+lean_object* v_expr_166_; 
+v_expr_166_ = lean_ctor_get(v_e_143_, 1);
+v_e_143_ = v_expr_166_;
+goto _start;
+}
+case 11:
+{
+lean_object* v_struct_168_; 
+v_struct_168_ = lean_ctor_get(v_e_143_, 2);
+v_e_143_ = v_struct_168_;
+goto _start;
 }
 default: 
 {

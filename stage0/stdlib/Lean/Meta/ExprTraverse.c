@@ -148,9 +148,9 @@ return v___x_40_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_ExprTraverse_0__Lean_Meta_traverseLambdaWithPos_visit___redArg___lam__1___boxed(lean_object* v_inst_41_, lean_object* v_inst_42_, lean_object* v_binderName_43_, lean_object* v_binderInfo_44_, lean_object* v___f_45_, lean_object* v_d_46_){
 _start:
 {
-uint8_t v_binderInfo_117__boxed_47_; lean_object* v_res_48_; 
-v_binderInfo_117__boxed_47_ = lean_unbox(v_binderInfo_44_);
-v_res_48_ = l___private_Lean_Meta_ExprTraverse_0__Lean_Meta_traverseLambdaWithPos_visit___redArg___lam__1(v_inst_41_, v_inst_42_, v_binderName_43_, v_binderInfo_117__boxed_47_, v___f_45_, v_d_46_);
+uint8_t v_binderInfo_161__boxed_47_; lean_object* v_res_48_; 
+v_binderInfo_161__boxed_47_ = lean_unbox(v_binderInfo_44_);
+v_res_48_ = l___private_Lean_Meta_ExprTraverse_0__Lean_Meta_traverseLambdaWithPos_visit___redArg___lam__1(v_inst_41_, v_inst_42_, v_binderName_43_, v_binderInfo_161__boxed_47_, v___f_45_, v_d_46_);
 return v_res_48_;
 }
 }
@@ -599,10 +599,12 @@ _start:
 {
 switch(lean_obj_tag(v_e_341_))
 {
-case 7:
+case 5:
 {
 lean_object* v___x_342_; 
-v___x_342_ = l_Lean_Meta_traverseForallWithPos___redArg(v_inst_336_, v_inst_337_, v_inst_338_, v_visit_339_, v_p_340_, v_e_341_);
+lean_dec_ref(v_inst_338_);
+lean_dec(v_inst_337_);
+v___x_342_ = l_Lean_Expr_traverseAppWithPos___redArg(v_inst_336_, v_visit_339_, v_p_340_, v_e_341_);
 return v___x_342_;
 }
 case 6:
@@ -611,18 +613,16 @@ lean_object* v___x_343_;
 v___x_343_ = l_Lean_Meta_traverseLambdaWithPos___redArg(v_inst_336_, v_inst_337_, v_inst_338_, v_visit_339_, v_p_340_, v_e_341_);
 return v___x_343_;
 }
-case 8:
+case 7:
 {
 lean_object* v___x_344_; 
-v___x_344_ = l_Lean_Meta_traverseLetWithPos___redArg(v_inst_336_, v_inst_337_, v_inst_338_, v_visit_339_, v_p_340_, v_e_341_);
+v___x_344_ = l_Lean_Meta_traverseForallWithPos___redArg(v_inst_336_, v_inst_337_, v_inst_338_, v_visit_339_, v_p_340_, v_e_341_);
 return v___x_344_;
 }
-case 5:
+case 8:
 {
 lean_object* v___x_345_; 
-lean_dec_ref(v_inst_338_);
-lean_dec(v_inst_337_);
-v___x_345_ = l_Lean_Expr_traverseAppWithPos___redArg(v_inst_336_, v_visit_339_, v_p_340_, v_e_341_);
+v___x_345_ = l_Lean_Meta_traverseLetWithPos___redArg(v_inst_336_, v_inst_337_, v_inst_338_, v_visit_339_, v_p_340_, v_e_341_);
 return v___x_345_;
 }
 case 10:

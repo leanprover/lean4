@@ -665,7 +665,7 @@ v_value_222_ = lean_ctor_get(v_decl_220_, 3);
 v___x_223_ = 1;
 switch(lean_obj_tag(v_value_222_))
 {
-case 7:
+case 6:
 {
 lean_inc(v_fvarId_221_);
 v_fvar_225_ = v_fvarId_221_;
@@ -675,7 +675,7 @@ v___y_228_ = v_a_203_;
 v___y_229_ = v_a_204_;
 goto v___jp_224_;
 }
-case 6:
+case 7:
 {
 lean_inc(v_fvarId_221_);
 v_fvar_225_ = v_fvarId_221_;

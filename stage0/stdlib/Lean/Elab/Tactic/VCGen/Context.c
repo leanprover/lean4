@@ -1324,7 +1324,12 @@ lean_object* v_a_401_;
 v_a_401_ = lean_ctor_get(v___x_400_, 0);
 lean_inc(v_a_401_);
 lean_dec_ref_known(v___x_400_, 1);
-if (lean_obj_tag(v_a_401_) == 1)
+if (lean_obj_tag(v_a_401_) == 0)
+{
+v_a_390_ = v_b_383_;
+goto v___jp_389_;
+}
+else
 {
 lean_object* v_val_402_; lean_object* v___x_403_; 
 v_val_402_ = lean_ctor_get(v_a_401_, 0);
@@ -1332,12 +1337,6 @@ lean_inc(v_val_402_);
 lean_dec_ref_known(v_a_401_, 1);
 v___x_403_ = l_Lean_Elab_Tactic_VCGen_Scope_insertSpec(v_b_383_, v_val_402_);
 v_a_390_ = v___x_403_;
-goto v___jp_389_;
-}
-else
-{
-lean_dec(v_a_401_);
-v_a_390_ = v_b_383_;
 goto v___jp_389_;
 }
 }
@@ -1804,12 +1803,12 @@ return v___x_579_;
 LEAN_EXPORT lean_object* l___private_Lean_Data_PersistentArray_0__Lean_PersistentArray_foldlFromMAux___at___00Lean_PersistentArray_foldlM___at___00Lean_LocalContext_foldlM___at___00Lean_Elab_Tactic_VCGen_Scope_collectLocalSpecs_spec__0_spec__0_spec__2___boxed(lean_object* v_x_581_, lean_object* v_x_582_, lean_object* v_x_583_, lean_object* v_x_584_, lean_object* v___y_585_, lean_object* v___y_586_, lean_object* v___y_587_, lean_object* v___y_588_, lean_object* v___y_589_, lean_object* v___y_590_, lean_object* v___y_591_, lean_object* v___y_592_, lean_object* v___y_593_, lean_object* v___y_594_, lean_object* v___y_595_, lean_object* v___y_596_){
 _start:
 {
-size_t v_x_19104__boxed_597_; size_t v_x_19105__boxed_598_; lean_object* v_res_599_; 
-v_x_19104__boxed_597_ = lean_unbox_usize(v_x_582_);
+size_t v_x_19105__boxed_597_; size_t v_x_19106__boxed_598_; lean_object* v_res_599_; 
+v_x_19105__boxed_597_ = lean_unbox_usize(v_x_582_);
 lean_dec(v_x_582_);
-v_x_19105__boxed_598_ = lean_unbox_usize(v_x_583_);
+v_x_19106__boxed_598_ = lean_unbox_usize(v_x_583_);
 lean_dec(v_x_583_);
-v_res_599_ = l___private_Lean_Data_PersistentArray_0__Lean_PersistentArray_foldlFromMAux___at___00Lean_PersistentArray_foldlM___at___00Lean_LocalContext_foldlM___at___00Lean_Elab_Tactic_VCGen_Scope_collectLocalSpecs_spec__0_spec__0_spec__2(v_x_581_, v_x_19104__boxed_597_, v_x_19105__boxed_598_, v_x_584_, v___y_585_, v___y_586_, v___y_587_, v___y_588_, v___y_589_, v___y_590_, v___y_591_, v___y_592_, v___y_593_, v___y_594_, v___y_595_);
+v_res_599_ = l___private_Lean_Data_PersistentArray_0__Lean_PersistentArray_foldlFromMAux___at___00Lean_PersistentArray_foldlM___at___00Lean_LocalContext_foldlM___at___00Lean_Elab_Tactic_VCGen_Scope_collectLocalSpecs_spec__0_spec__0_spec__2(v_x_581_, v_x_19105__boxed_597_, v_x_19106__boxed_598_, v_x_584_, v___y_585_, v___y_586_, v___y_587_, v___y_588_, v___y_589_, v___y_590_, v___y_591_, v___y_592_, v___y_593_, v___y_594_, v___y_595_);
 lean_dec(v___y_595_);
 lean_dec_ref(v___y_594_);
 lean_dec(v___y_593_);
@@ -2266,7 +2265,6 @@ return v___x_832_;
 }
 else
 {
-lean_dec(v_fuel_823_);
 goto v___jp_819_;
 }
 v___jp_819_:
@@ -2369,7 +2367,12 @@ lean_object* v_n_890_; lean_object* v_zero_891_; uint8_t v_isZero_892_;
 v_n_890_ = lean_ctor_get(v_fuel_877_, 0);
 v_zero_891_ = lean_unsigned_to_nat(0u);
 v_isZero_892_ = lean_nat_dec_eq(v_n_890_, v_zero_891_);
-if (v_isZero_892_ == 0)
+if (v_isZero_892_ == 1)
+{
+v___y_884_ = v_fuel_877_;
+goto v___jp_883_;
+}
+else
 {
 lean_object* v___x_894_; uint8_t v_isShared_895_; uint8_t v_isSharedCheck_901_; 
 lean_inc(v_n_890_);
@@ -2416,11 +2419,6 @@ v___y_884_ = v___x_899_;
 goto v___jp_883_;
 }
 }
-}
-else
-{
-v___y_884_ = v_fuel_877_;
-goto v___jp_883_;
 }
 }
 else

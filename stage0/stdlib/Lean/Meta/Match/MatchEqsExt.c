@@ -454,7 +454,7 @@ return v___x_51_;
 else
 {
 lean_object* v_head_52_; lean_object* v___x_53_; lean_object* v___x_54_; 
-lean_inc(v_tail_49_);
+lean_inc_ref(v_tail_49_);
 v_head_52_ = lean_ctor_get(v_x_46_, 0);
 lean_inc(v_head_52_);
 lean_dec_ref_known(v_x_46_, 2);
@@ -2162,10 +2162,10 @@ return v___x_747_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_containsAux___at___00Lean_PersistentHashMap_contains___at___00Lean_Meta_Match_isMatchEqnTheorem_spec__0_spec__0___redArg___boxed(lean_object* v_x_748_, lean_object* v_x_749_, lean_object* v_x_750_){
 _start:
 {
-size_t v_x_299__boxed_751_; uint8_t v_res_752_; lean_object* v_r_753_; 
-v_x_299__boxed_751_ = lean_unbox_usize(v_x_749_);
+size_t v_x_305__boxed_751_; uint8_t v_res_752_; lean_object* v_r_753_; 
+v_x_305__boxed_751_ = lean_unbox_usize(v_x_749_);
 lean_dec(v_x_749_);
-v_res_752_ = l_Lean_PersistentHashMap_containsAux___at___00Lean_PersistentHashMap_contains___at___00Lean_Meta_Match_isMatchEqnTheorem_spec__0_spec__0___redArg(v_x_748_, v_x_299__boxed_751_, v_x_750_);
+v_res_752_ = l_Lean_PersistentHashMap_containsAux___at___00Lean_PersistentHashMap_contains___at___00Lean_Meta_Match_isMatchEqnTheorem_spec__0_spec__0___redArg(v_x_748_, v_x_305__boxed_751_, v_x_750_);
 lean_dec(v_x_750_);
 lean_dec_ref(v_x_748_);
 v_r_753_ = lean_box(v_res_752_);
@@ -2296,10 +2296,10 @@ return v___x_798_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_containsAux___at___00Lean_PersistentHashMap_contains___at___00Lean_Meta_Match_isMatchEqnTheorem_spec__0_spec__0___boxed(lean_object* v_00_u03b2_799_, lean_object* v_x_800_, lean_object* v_x_801_, lean_object* v_x_802_){
 _start:
 {
-size_t v_x_391__boxed_803_; uint8_t v_res_804_; lean_object* v_r_805_; 
-v_x_391__boxed_803_ = lean_unbox_usize(v_x_801_);
+size_t v_x_397__boxed_803_; uint8_t v_res_804_; lean_object* v_r_805_; 
+v_x_397__boxed_803_ = lean_unbox_usize(v_x_801_);
 lean_dec(v_x_801_);
-v_res_804_ = l_Lean_PersistentHashMap_containsAux___at___00Lean_PersistentHashMap_contains___at___00Lean_Meta_Match_isMatchEqnTheorem_spec__0_spec__0(v_00_u03b2_799_, v_x_800_, v_x_391__boxed_803_, v_x_802_);
+v_res_804_ = l_Lean_PersistentHashMap_containsAux___at___00Lean_PersistentHashMap_contains___at___00Lean_Meta_Match_isMatchEqnTheorem_spec__0_spec__0(v_00_u03b2_799_, v_x_800_, v_x_397__boxed_803_, v_x_802_);
 lean_dec(v_x_802_);
 lean_dec_ref(v_x_800_);
 v_r_805_ = lean_box(v_res_804_);

@@ -1021,21 +1021,21 @@ return v___x_398_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_FilterMap_0__Std_IterM_foldM__filterMapWithPostcondition_match__1_splitter___redArg(lean_object* v_____x_399_, lean_object* v_h__1_400_, lean_object* v_h__2_401_){
 _start:
 {
-if (lean_obj_tag(v_____x_399_) == 1)
+if (lean_obj_tag(v_____x_399_) == 0)
 {
-lean_object* v_val_402_; lean_object* v___x_403_; 
-lean_dec(v_h__2_401_);
-v_val_402_ = lean_ctor_get(v_____x_399_, 0);
-lean_inc(v_val_402_);
-lean_dec_ref_known(v_____x_399_, 1);
-v___x_403_ = lean_apply_1(v_h__1_400_, v_val_402_);
-return v___x_403_;
+lean_object* v___x_402_; 
+lean_dec(v_h__1_400_);
+v___x_402_ = lean_apply_2(v_h__2_401_, v_____x_399_, lean_box(0));
+return v___x_402_;
 }
 else
 {
-lean_object* v___x_404_; 
-lean_dec(v_h__1_400_);
-v___x_404_ = lean_apply_2(v_h__2_401_, v_____x_399_, lean_box(0));
+lean_object* v_val_403_; lean_object* v___x_404_; 
+lean_dec(v_h__2_401_);
+v_val_403_ = lean_ctor_get(v_____x_399_, 0);
+lean_inc(v_val_403_);
+lean_dec_ref_known(v_____x_399_, 1);
+v___x_404_ = lean_apply_1(v_h__1_400_, v_val_403_);
 return v___x_404_;
 }
 }
@@ -1043,21 +1043,21 @@ return v___x_404_;
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_FilterMap_0__Std_IterM_foldM__filterMapWithPostcondition_match__1_splitter(lean_object* v_00_u03b3_405_, lean_object* v_motive_406_, lean_object* v_____x_407_, lean_object* v_h__1_408_, lean_object* v_h__2_409_){
 _start:
 {
-if (lean_obj_tag(v_____x_407_) == 1)
+if (lean_obj_tag(v_____x_407_) == 0)
 {
-lean_object* v_val_410_; lean_object* v___x_411_; 
-lean_dec(v_h__2_409_);
-v_val_410_ = lean_ctor_get(v_____x_407_, 0);
-lean_inc(v_val_410_);
-lean_dec_ref_known(v_____x_407_, 1);
-v___x_411_ = lean_apply_1(v_h__1_408_, v_val_410_);
-return v___x_411_;
+lean_object* v___x_410_; 
+lean_dec(v_h__1_408_);
+v___x_410_ = lean_apply_2(v_h__2_409_, v_____x_407_, lean_box(0));
+return v___x_410_;
 }
 else
 {
-lean_object* v___x_412_; 
-lean_dec(v_h__1_408_);
-v___x_412_ = lean_apply_2(v_h__2_409_, v_____x_407_, lean_box(0));
+lean_object* v_val_411_; lean_object* v___x_412_; 
+lean_dec(v_h__2_409_);
+v_val_411_ = lean_ctor_get(v_____x_407_, 0);
+lean_inc(v_val_411_);
+lean_dec_ref_known(v_____x_407_, 1);
+v___x_412_ = lean_apply_1(v_h__1_408_, v_val_411_);
 return v___x_412_;
 }
 }

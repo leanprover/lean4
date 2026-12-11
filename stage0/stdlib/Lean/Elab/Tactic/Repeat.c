@@ -2464,39 +2464,39 @@ v_resetjp_926_:
 lean_object* v_fst_929_; uint8_t v___x_930_; 
 v_fst_929_ = lean_ctor_get(v_a_925_, 0);
 v___x_930_ = lean_unbox(v_fst_929_);
-if (v___x_930_ == 1)
+if (v___x_930_ == 0)
 {
-lean_object* v_snd_931_; lean_object* v___x_933_; 
-v_snd_931_ = lean_ctor_get(v_a_925_, 1);
-lean_inc(v_snd_931_);
+lean_object* v___x_931_; lean_object* v___x_932_; 
+lean_del_object(v___x_927_);
+lean_dec(v_a_925_);
+v___x_931_ = lean_obj_once(&l_Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0___closed__1, &l_Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0___closed__1_once, _init_l_Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0___closed__1);
+v___x_932_ = l_Lean_throwError___at___00Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0_spec__0___redArg(v___x_931_, v___y_919_, v___y_920_, v___y_921_, v___y_922_);
+return v___x_932_;
+}
+else
+{
+lean_object* v_snd_933_; lean_object* v___x_935_; 
+v_snd_933_ = lean_ctor_get(v_a_925_, 1);
+lean_inc(v_snd_933_);
 lean_dec(v_a_925_);
 if (v_isShared_928_ == 0)
 {
-lean_ctor_set(v___x_927_, 0, v_snd_931_);
-v___x_933_ = v___x_927_;
-goto v_reusejp_932_;
+lean_ctor_set(v___x_927_, 0, v_snd_933_);
+v___x_935_ = v___x_927_;
+goto v_reusejp_934_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_934_; 
-v_reuseFailAlloc_934_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_934_, 0, v_snd_931_);
-v___x_933_ = v_reuseFailAlloc_934_;
-goto v_reusejp_932_;
+lean_object* v_reuseFailAlloc_936_; 
+v_reuseFailAlloc_936_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_936_, 0, v_snd_933_);
+v___x_935_ = v_reuseFailAlloc_936_;
+goto v_reusejp_934_;
 }
-v_reusejp_932_:
+v_reusejp_934_:
 {
-return v___x_933_;
+return v___x_935_;
 }
-}
-else
-{
-lean_object* v___x_935_; lean_object* v___x_936_; 
-lean_del_object(v___x_927_);
-lean_dec(v_a_925_);
-v___x_935_ = lean_obj_once(&l_Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0___closed__1, &l_Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0___closed__1_once, _init_l_Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0___closed__1);
-v___x_936_ = l_Lean_throwError___at___00Lean_Meta_repeat1_x27___at___00Lean_Elab_Tactic_evalRepeat1_x27_spec__0_spec__0___redArg(v___x_935_, v___y_919_, v___y_920_, v___y_921_, v___y_922_);
-return v___x_936_;
 }
 }
 }

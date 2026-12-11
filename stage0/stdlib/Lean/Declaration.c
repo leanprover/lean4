@@ -812,52 +812,52 @@ _start:
 {
 switch(lean_obj_tag(v_x_97_))
 {
-case 1:
-{
-if (lean_obj_tag(v_x_98_) == 1)
+case 0:
 {
 uint8_t v___x_99_; 
 v___x_99_ = 0;
 return v___x_99_;
 }
-else
+case 1:
+{
+if (lean_obj_tag(v_x_98_) == 1)
 {
 uint8_t v___x_100_; 
-v___x_100_ = 1;
+v___x_100_ = 0;
 return v___x_100_;
 }
+else
+{
+uint8_t v___x_101_; 
+v___x_101_ = 1;
+return v___x_101_;
 }
-case 2:
+}
+default: 
 {
 switch(lean_obj_tag(v_x_98_))
 {
-case 2:
-{
-uint32_t v_a_101_; uint32_t v_a_102_; uint8_t v___x_103_; 
-v_a_101_ = lean_ctor_get_uint32(v_x_97_, 0);
-v_a_102_ = lean_ctor_get_uint32(v_x_98_, 0);
-v___x_103_ = lean_uint32_dec_lt(v_a_102_, v_a_101_);
-return v___x_103_;
-}
 case 0:
 {
-uint8_t v___x_104_; 
-v___x_104_ = 1;
-return v___x_104_;
+uint8_t v___x_102_; 
+v___x_102_ = 1;
+return v___x_102_;
+}
+case 1:
+{
+uint8_t v___x_103_; 
+v___x_103_ = 0;
+return v___x_103_;
 }
 default: 
 {
-uint8_t v___x_105_; 
-v___x_105_ = 0;
-return v___x_105_;
-}
-}
-}
-default: 
-{
-uint8_t v___x_106_; 
-v___x_106_ = 0;
+uint32_t v_a_104_; uint32_t v_a_105_; uint8_t v___x_106_; 
+v_a_104_ = lean_ctor_get_uint32(v_x_97_, 0);
+v_a_105_ = lean_ctor_get_uint32(v_x_98_, 0);
+v___x_106_ = lean_uint32_dec_lt(v_a_105_, v_a_104_);
 return v___x_106_;
+}
+}
 }
 }
 }
@@ -6222,7 +6222,7 @@ _start:
 {
 switch(lean_obj_tag(v_x_1823_))
 {
-case 5:
+case 1:
 {
 lean_object* v_val_1824_; lean_object* v_all_1825_; 
 v_val_1824_ = lean_ctor_get(v_x_1823_, 0);
@@ -6230,15 +6230,15 @@ v_all_1825_ = lean_ctor_get(v_val_1824_, 3);
 lean_inc(v_all_1825_);
 return v_all_1825_;
 }
-case 1:
+case 2:
 {
 lean_object* v_val_1826_; lean_object* v_all_1827_; 
 v_val_1826_ = lean_ctor_get(v_x_1823_, 0);
-v_all_1827_ = lean_ctor_get(v_val_1826_, 3);
+v_all_1827_ = lean_ctor_get(v_val_1826_, 2);
 lean_inc(v_all_1827_);
 return v_all_1827_;
 }
-case 2:
+case 3:
 {
 lean_object* v_val_1828_; lean_object* v_all_1829_; 
 v_val_1828_ = lean_ctor_get(v_x_1823_, 0);
@@ -6246,11 +6246,11 @@ v_all_1829_ = lean_ctor_get(v_val_1828_, 2);
 lean_inc(v_all_1829_);
 return v_all_1829_;
 }
-case 3:
+case 5:
 {
 lean_object* v_val_1830_; lean_object* v_all_1831_; 
 v_val_1830_ = lean_ctor_get(v_x_1823_, 0);
-v_all_1831_ = lean_ctor_get(v_val_1830_, 2);
+v_all_1831_ = lean_ctor_get(v_val_1830_, 3);
 lean_inc(v_all_1831_);
 return v_all_1831_;
 }

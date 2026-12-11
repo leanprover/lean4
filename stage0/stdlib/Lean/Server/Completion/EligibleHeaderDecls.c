@@ -3368,7 +3368,19 @@ lean_inc(v_entry_x3f_1132_);
 v_children_1133_ = lean_ctor_get(v_t_1119_, 2);
 lean_inc_ref(v_children_1133_);
 lean_dec_ref_known(v_t_1119_, 3);
-if (lean_obj_tag(v_entry_x3f_1132_) == 1)
+if (lean_obj_tag(v_entry_x3f_1132_) == 0)
+{
+lean_dec(v_key_1131_);
+v_s_1135_ = v_init_1121_;
+v___y_1136_ = v___y_1122_;
+v___y_1137_ = v___y_1123_;
+v___y_1138_ = v___y_1124_;
+v___y_1139_ = v___y_1125_;
+v___y_1140_ = v___y_1126_;
+v___y_1141_ = v___y_1127_;
+goto v___jp_1134_;
+}
+else
 {
 lean_object* v_val_1151_; lean_object* v_fst_1152_; lean_object* v___x_1153_; 
 v_val_1151_ = lean_ctor_get(v_entry_x3f_1132_, 0);
@@ -3425,19 +3437,6 @@ lean_dec_ref(v_f_1120_);
 return v___x_1153_;
 }
 }
-else
-{
-lean_dec(v_entry_x3f_1132_);
-lean_dec(v_key_1131_);
-v_s_1135_ = v_init_1121_;
-v___y_1136_ = v___y_1122_;
-v___y_1137_ = v___y_1123_;
-v___y_1138_ = v___y_1124_;
-v___y_1139_ = v___y_1125_;
-v___y_1140_ = v___y_1126_;
-v___y_1141_ = v___y_1127_;
-goto v___jp_1134_;
-}
 v___jp_1134_:
 {
 lean_object* v___x_1142_; lean_object* v___x_1143_; uint8_t v___x_1144_; 
@@ -3479,7 +3478,19 @@ lean_inc(v_entry_x3f_1159_);
 v_children_1160_ = lean_ctor_get(v_t_1119_, 2);
 lean_inc_ref(v_children_1160_);
 lean_dec_ref_known(v_t_1119_, 3);
-if (lean_obj_tag(v_entry_x3f_1159_) == 1)
+if (lean_obj_tag(v_entry_x3f_1159_) == 0)
+{
+lean_dec(v_key_1158_);
+v_s_1162_ = v_init_1121_;
+v___y_1163_ = v___y_1122_;
+v___y_1164_ = v___y_1123_;
+v___y_1165_ = v___y_1124_;
+v___y_1166_ = v___y_1125_;
+v___y_1167_ = v___y_1126_;
+v___y_1168_ = v___y_1127_;
+goto v___jp_1161_;
+}
+else
 {
 lean_object* v_val_1179_; lean_object* v_fst_1180_; lean_object* v___x_1181_; 
 v_val_1179_ = lean_ctor_get(v_entry_x3f_1159_, 0);
@@ -3535,19 +3546,6 @@ lean_dec_ref(v_children_1160_);
 lean_dec_ref(v_f_1120_);
 return v___x_1181_;
 }
-}
-else
-{
-lean_dec(v_entry_x3f_1159_);
-lean_dec(v_key_1158_);
-v_s_1162_ = v_init_1121_;
-v___y_1163_ = v___y_1122_;
-v___y_1164_ = v___y_1123_;
-v___y_1165_ = v___y_1124_;
-v___y_1166_ = v___y_1125_;
-v___y_1167_ = v___y_1126_;
-v___y_1168_ = v___y_1127_;
-goto v___jp_1161_;
 }
 v___jp_1161_:
 {

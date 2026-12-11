@@ -1145,64 +1145,63 @@ _start:
 {
 uint32_t v_closerChar_278_; lean_object* v___x_289_; 
 v___x_289_ = l_Lean_Markdown_InlineCursor_front_x3f(v_s_275_, v_cur_276_);
-if (lean_obj_tag(v___x_289_) == 1)
+if (lean_obj_tag(v___x_289_) == 0)
 {
-lean_object* v_val_290_; uint32_t v___x_291_; uint32_t v___x_292_; uint8_t v___x_293_; 
-v_val_290_ = lean_ctor_get(v___x_289_, 0);
-lean_inc(v_val_290_);
+lean_object* v___x_290_; 
+lean_dec_ref(v_cur_276_);
+v___x_290_ = lean_box(0);
+return v___x_290_;
+}
+else
+{
+lean_object* v_val_291_; uint32_t v___x_292_; uint32_t v___x_293_; uint8_t v___x_294_; 
+v_val_291_ = lean_ctor_get(v___x_289_, 0);
+lean_inc(v_val_291_);
 lean_dec_ref_known(v___x_289_, 1);
-v___x_291_ = 34;
-v___x_292_ = lean_unbox_uint32(v_val_290_);
-v___x_293_ = lean_uint32_dec_eq(v___x_292_, v___x_291_);
-if (v___x_293_ == 0)
+v___x_292_ = 34;
+v___x_293_ = lean_unbox_uint32(v_val_291_);
+v___x_294_ = lean_uint32_dec_eq(v___x_293_, v___x_292_);
+if (v___x_294_ == 0)
 {
-uint32_t v___x_294_; uint32_t v___x_295_; uint8_t v___x_296_; 
-v___x_294_ = 39;
-v___x_295_ = lean_unbox_uint32(v_val_290_);
-v___x_296_ = lean_uint32_dec_eq(v___x_295_, v___x_294_);
-if (v___x_296_ == 0)
+uint32_t v___x_295_; uint32_t v___x_296_; uint8_t v___x_297_; 
+v___x_295_ = 39;
+v___x_296_ = lean_unbox_uint32(v_val_291_);
+v___x_297_ = lean_uint32_dec_eq(v___x_296_, v___x_295_);
+if (v___x_297_ == 0)
 {
-uint32_t v___x_297_; uint32_t v___x_298_; uint8_t v___x_299_; 
-v___x_297_ = 40;
-v___x_298_ = lean_unbox_uint32(v_val_290_);
-lean_dec(v_val_290_);
-v___x_299_ = lean_uint32_dec_eq(v___x_298_, v___x_297_);
-if (v___x_299_ == 0)
+uint32_t v___x_298_; uint32_t v___x_299_; uint8_t v___x_300_; 
+v___x_298_ = 40;
+v___x_299_ = lean_unbox_uint32(v_val_291_);
+lean_dec(v_val_291_);
+v___x_300_ = lean_uint32_dec_eq(v___x_299_, v___x_298_);
+if (v___x_300_ == 0)
 {
-lean_object* v___x_300_; 
+lean_object* v___x_301_; 
 lean_dec_ref(v_cur_276_);
-v___x_300_ = lean_box(0);
-return v___x_300_;
+v___x_301_ = lean_box(0);
+return v___x_301_;
 }
 else
 {
-uint32_t v___x_301_; 
-v___x_301_ = 41;
-v_closerChar_278_ = v___x_301_;
+uint32_t v___x_302_; 
+v___x_302_ = 41;
+v_closerChar_278_ = v___x_302_;
 goto v___jp_277_;
 }
 }
 else
 {
-lean_dec(v_val_290_);
-v_closerChar_278_ = v___x_294_;
+lean_dec(v_val_291_);
+v_closerChar_278_ = v___x_295_;
 goto v___jp_277_;
 }
 }
 else
 {
-lean_dec(v_val_290_);
-v_closerChar_278_ = v___x_291_;
+lean_dec(v_val_291_);
+v_closerChar_278_ = v___x_292_;
 goto v___jp_277_;
 }
-}
-else
-{
-lean_object* v___x_302_; 
-lean_dec(v___x_289_);
-lean_dec_ref(v_cur_276_);
-v___x_302_ = lean_box(0);
-return v___x_302_;
 }
 v___jp_277_:
 {

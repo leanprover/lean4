@@ -2832,22 +2832,21 @@ v___x_990_ = 0;
 v___x_991_ = l_Lean_Compiler_inlineAttrs;
 v___x_992_ = lean_box(v___x_990_);
 v___x_993_ = l_Lean_EnumAttributes_getValue___redArg(v___x_992_, v___x_991_, v_env_987_, v_declName_989_);
-if (lean_obj_tag(v___x_993_) == 1)
+if (lean_obj_tag(v___x_993_) == 0)
 {
-lean_object* v_val_994_; uint8_t v___x_995_; uint8_t v___x_996_; 
-v_val_994_ = lean_ctor_get(v___x_993_, 0);
-lean_inc(v_val_994_);
-lean_dec_ref_known(v___x_993_, 1);
-v___x_995_ = lean_unbox(v_val_994_);
-lean_dec(v_val_994_);
-v___x_996_ = l_Lean_Compiler_instBEqInlineAttributeKind_beq(v_kind_988_, v___x_995_);
-return v___x_996_;
+uint8_t v___x_994_; 
+v___x_994_ = 0;
+return v___x_994_;
 }
 else
 {
-uint8_t v___x_997_; 
-lean_dec(v___x_993_);
-v___x_997_ = 0;
+lean_object* v_val_995_; uint8_t v___x_996_; uint8_t v___x_997_; 
+v_val_995_ = lean_ctor_get(v___x_993_, 0);
+lean_inc(v_val_995_);
+lean_dec_ref_known(v___x_993_, 1);
+v___x_996_ = lean_unbox(v_val_995_);
+lean_dec(v_val_995_);
+v___x_997_ = l_Lean_Compiler_instBEqInlineAttributeKind_beq(v_kind_988_, v___x_996_);
 return v___x_997_;
 }
 }

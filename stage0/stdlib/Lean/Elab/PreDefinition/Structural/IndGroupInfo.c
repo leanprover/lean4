@@ -592,7 +592,7 @@ return v___x_96_;
 else
 {
 lean_object* v_head_97_; lean_object* v___x_98_; lean_object* v___x_99_; 
-lean_inc(v_tail_94_);
+lean_inc_ref(v_tail_94_);
 v_head_97_ = lean_ctor_get(v_x_91_, 0);
 lean_inc(v_head_97_);
 lean_dec_ref_known(v_x_91_, 2);
@@ -1058,7 +1058,7 @@ return v___x_284_;
 else
 {
 lean_object* v_head_285_; lean_object* v___x_286_; lean_object* v___x_287_; 
-lean_inc(v_tail_282_);
+lean_inc_ref(v_tail_282_);
 v_head_285_ = lean_ctor_get(v_x_279_, 0);
 lean_inc(v_head_285_);
 lean_dec_ref_known(v_x_279_, 2);
@@ -1273,7 +1273,7 @@ return v___x_343_;
 else
 {
 lean_object* v_head_344_; lean_object* v___x_345_; lean_object* v___x_346_; 
-lean_inc(v_tail_341_);
+lean_inc_ref(v_tail_341_);
 v_head_344_ = lean_ctor_get(v_x_338_, 0);
 lean_inc(v_head_344_);
 lean_dec_ref_known(v_x_338_, 2);
@@ -2751,7 +2751,11 @@ lean_dec(v___x_983_);
 v___x_985_ = 0;
 lean_inc(v_constName_969_);
 v___x_986_ = l_Lean_Environment_findAsync_x3f(v_env_984_, v_constName_969_, v___x_985_);
-if (lean_obj_tag(v___x_986_) == 1)
+if (lean_obj_tag(v___x_986_) == 0)
+{
+goto v___jp_975_;
+}
+else
 {
 lean_object* v_val_987_; uint8_t v_kind_988_; 
 v_val_987_ = lean_ctor_get(v___x_986_, 0);
@@ -2914,11 +2918,6 @@ else
 lean_dec(v_val_987_);
 goto v___jp_975_;
 }
-}
-else
-{
-lean_dec(v___x_986_);
-goto v___jp_975_;
 }
 v___jp_975_:
 {

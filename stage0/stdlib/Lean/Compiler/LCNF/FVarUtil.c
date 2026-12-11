@@ -6662,10 +6662,10 @@ return v___x_3105_;
 LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_allFVarM___redArg___lam__0(lean_object* v_toPure_3106_, lean_object* v_____do__lift_3107_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_3107_) == 1)
+if (lean_obj_tag(v_____do__lift_3107_) == 0)
 {
 uint8_t v___x_3108_; lean_object* v___x_3109_; lean_object* v___x_3110_; 
-v___x_3108_ = 1;
+v___x_3108_ = 0;
 v___x_3109_ = lean_box(v___x_3108_);
 v___x_3110_ = lean_apply_2(v_toPure_3106_, lean_box(0), v___x_3109_);
 return v___x_3110_;
@@ -6673,7 +6673,7 @@ return v___x_3110_;
 else
 {
 uint8_t v___x_3111_; lean_object* v___x_3112_; lean_object* v___x_3113_; 
-v___x_3111_ = 0;
+v___x_3111_ = 1;
 v___x_3112_ = lean_box(v___x_3111_);
 v___x_3113_ = lean_apply_2(v_toPure_3106_, lean_box(0), v___x_3112_);
 return v___x_3113_;

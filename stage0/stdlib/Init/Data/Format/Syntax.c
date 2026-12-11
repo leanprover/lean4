@@ -126,7 +126,11 @@ LEAN_EXPORT lean_object* l_Lean_Syntax_instToStringTSyntax___boxed(lean_object*)
 LEAN_EXPORT lean_object* l___private_Init_Data_Format_Syntax_0__Lean_Syntax_formatInfo(uint8_t v_showInfo_7_, lean_object* v_info_8_, lean_object* v_f_9_){
 _start:
 {
-if (v_showInfo_7_ == 1)
+if (v_showInfo_7_ == 0)
+{
+return v_f_9_;
+}
+else
 {
 switch(lean_obj_tag(v_info_8_))
 {
@@ -248,10 +252,6 @@ return v_f_9_;
 }
 }
 }
-else
-{
-return v_f_9_;
-}
 }
 }
 LEAN_EXPORT lean_object* l___private_Init_Data_Format_Syntax_0__Lean_Syntax_formatInfo___boxed(lean_object* v_showInfo_63_, lean_object* v_info_64_, lean_object* v_f_65_){
@@ -362,7 +362,7 @@ return v_head_88_;
 else
 {
 lean_object* v_head_89_; lean_object* v___x_90_; 
-lean_inc(v_tail_87_);
+lean_inc_ref(v_tail_87_);
 v_head_89_ = lean_ctor_get(v_x_84_, 0);
 lean_inc(v_head_89_);
 lean_dec_ref_known(v_x_84_, 2);

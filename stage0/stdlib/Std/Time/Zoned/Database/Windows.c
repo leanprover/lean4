@@ -18,8 +18,8 @@ lean_object* lean_array_push(lean_object*, lean_object*);
 uint8_t lean_int64_dec_le(uint64_t, uint64_t);
 uint64_t lean_int64_of_nat(lean_object*);
 uint64_t lean_int64_neg(uint64_t);
-lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_mk_io_user_error(lean_object*);
+lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* lean_nat_to_int(lean_object*);
 lean_object* l_Rat_ofInt(lean_object*);
 lean_object* lean_windows_get_next_transition(lean_object*, uint64_t, uint8_t);
@@ -38,11 +38,11 @@ static lean_once_cell_t l_Std_Time_Database_Windows_getZoneRules___closed__1_onc
 static uint64_t l_Std_Time_Database_Windows_getZoneRules___closed__1;
 static const lean_array_object l_Std_Time_Database_Windows_getZoneRules___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
 static const lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__2 = (const lean_object*)&l_Std_Time_Database_Windows_getZoneRules___closed__2_value;
-LEAN_EXPORT lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__3___boxed__const__1;
-static lean_once_cell_t l_Std_Time_Database_Windows_getZoneRules___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
-static lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__3;
-static const lean_string_object l_Std_Time_Database_Windows_getZoneRules___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 43, .m_capacity = 43, .m_length = 42, .m_data = "cannot find first transition in zone rules"};
-static const lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__4 = (const lean_object*)&l_Std_Time_Database_Windows_getZoneRules___closed__4_value;
+static const lean_string_object l_Std_Time_Database_Windows_getZoneRules___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 43, .m_capacity = 43, .m_length = 42, .m_data = "cannot find first transition in zone rules"};
+static const lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__3 = (const lean_object*)&l_Std_Time_Database_Windows_getZoneRules___closed__3_value;
+static lean_once_cell_t l_Std_Time_Database_Windows_getZoneRules___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__4;
+LEAN_EXPORT lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__5___boxed__const__1;
 static lean_once_cell_t l_Std_Time_Database_Windows_getZoneRules___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Std_Time_Database_Windows_getZoneRules___closed__5;
 LEAN_EXPORT lean_object* l_Std_Time_Database_Windows_getZoneRules(lean_object*);
@@ -176,173 +176,172 @@ goto v_resetjp_42_;
 }
 v_resetjp_42_:
 {
-if (lean_obj_tag(v_a_41_) == 1)
+if (lean_obj_tag(v_a_41_) == 0)
 {
-lean_object* v_val_45_; lean_object* v_fst_46_; lean_object* v_snd_47_; lean_object* v___x_49_; uint8_t v_isShared_50_; uint8_t v_isSharedCheck_73_; 
-v_val_45_ = lean_ctor_get(v_a_41_, 0);
-lean_inc(v_val_45_);
-lean_dec_ref_known(v_a_41_, 1);
-v_fst_46_ = lean_ctor_get(v_val_45_, 0);
-v_snd_47_ = lean_ctor_get(v_val_45_, 1);
-v_isSharedCheck_73_ = !lean_is_exclusive(v_val_45_);
-if (v_isSharedCheck_73_ == 0)
+lean_object* v___x_46_; 
+if (v_isShared_37_ == 0)
 {
-v___x_49_ = v_val_45_;
-v_isShared_50_ = v_isSharedCheck_73_;
-goto v_resetjp_48_;
+v___x_46_ = v___x_36_;
+goto v_reusejp_45_;
 }
 else
 {
-lean_inc(v_snd_47_);
-lean_inc(v_fst_46_);
-lean_dec(v_val_45_);
-v___x_49_ = lean_box(0);
-v_isShared_50_ = v_isSharedCheck_73_;
-goto v_resetjp_48_;
+lean_object* v_reuseFailAlloc_50_; 
+v_reuseFailAlloc_50_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_50_, 0, v_fst_33_);
+lean_ctor_set(v_reuseFailAlloc_50_, 1, v_snd_34_);
+v___x_46_ = v_reuseFailAlloc_50_;
+goto v_reusejp_45_;
 }
-v_resetjp_48_:
+v_reusejp_45_:
 {
-uint64_t v___x_51_; lean_object* v___x_52_; lean_object* v___x_53_; lean_object* v___x_54_; lean_object* v___x_55_; uint64_t v___x_63_; uint64_t v___x_64_; uint8_t v___x_65_; 
-v___x_51_ = lean_unbox_uint64(v_fst_33_);
-v___x_52_ = lean_int64_to_int_sint(v___x_51_);
-v___x_53_ = l___private_Std_Time_Zoned_Database_Windows_0__Std_Time_Database_Windows_getZoneRules_toLocalTime(v_snd_47_);
-lean_dec(v_snd_47_);
-v___x_54_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_54_, 0, v___x_52_);
-lean_ctor_set(v___x_54_, 1, v___x_53_);
-v___x_55_ = lean_array_push(v_snd_34_, v___x_54_);
-v___x_63_ = lean_unbox_uint64(v_fst_46_);
-v___x_64_ = lean_unbox_uint64(v_fst_33_);
-v___x_65_ = lean_int64_dec_le(v___x_63_, v___x_64_);
-if (v___x_65_ == 0)
+lean_object* v___x_48_; 
+if (v_isShared_44_ == 0)
 {
-uint64_t v___x_66_; uint64_t v___x_67_; uint8_t v___x_68_; 
-v___x_66_ = lean_uint64_once(&l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg___closed__0, &l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg___closed__0_once, _init_l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg___closed__0);
-v___x_67_ = lean_unbox_uint64(v_fst_46_);
-v___x_68_ = lean_int64_dec_le(v___x_66_, v___x_67_);
-if (v___x_68_ == 0)
+lean_ctor_set(v___x_43_, 0, v___x_46_);
+v___x_48_ = v___x_43_;
+goto v_reusejp_47_;
+}
+else
 {
-lean_object* v___x_70_; 
-lean_del_object(v___x_49_);
+lean_object* v_reuseFailAlloc_49_; 
+v_reuseFailAlloc_49_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_49_, 0, v___x_46_);
+v___x_48_ = v_reuseFailAlloc_49_;
+goto v_reusejp_47_;
+}
+v_reusejp_47_:
+{
+return v___x_48_;
+}
+}
+}
+else
+{
+lean_object* v_val_51_; lean_object* v_fst_52_; lean_object* v_snd_53_; lean_object* v___x_55_; uint8_t v_isShared_56_; uint8_t v_isSharedCheck_79_; 
+v_val_51_ = lean_ctor_get(v_a_41_, 0);
+lean_inc(v_val_51_);
+lean_dec_ref_known(v_a_41_, 1);
+v_fst_52_ = lean_ctor_get(v_val_51_, 0);
+v_snd_53_ = lean_ctor_get(v_val_51_, 1);
+v_isSharedCheck_79_ = !lean_is_exclusive(v_val_51_);
+if (v_isSharedCheck_79_ == 0)
+{
+v___x_55_ = v_val_51_;
+v_isShared_56_ = v_isSharedCheck_79_;
+goto v_resetjp_54_;
+}
+else
+{
+lean_inc(v_snd_53_);
+lean_inc(v_fst_52_);
+lean_dec(v_val_51_);
+v___x_55_ = lean_box(0);
+v_isShared_56_ = v_isSharedCheck_79_;
+goto v_resetjp_54_;
+}
+v_resetjp_54_:
+{
+uint64_t v___x_57_; lean_object* v___x_58_; lean_object* v___x_59_; lean_object* v___x_60_; lean_object* v___x_61_; uint64_t v___x_69_; uint64_t v___x_70_; uint8_t v___x_71_; 
+v___x_57_ = lean_unbox_uint64(v_fst_33_);
+v___x_58_ = lean_int64_to_int_sint(v___x_57_);
+v___x_59_ = l___private_Std_Time_Zoned_Database_Windows_0__Std_Time_Database_Windows_getZoneRules_toLocalTime(v_snd_53_);
+lean_dec(v_snd_53_);
+v___x_60_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_60_, 0, v___x_58_);
+lean_ctor_set(v___x_60_, 1, v___x_59_);
+v___x_61_ = lean_array_push(v_snd_34_, v___x_60_);
+v___x_69_ = lean_unbox_uint64(v_fst_52_);
+v___x_70_ = lean_unbox_uint64(v_fst_33_);
+v___x_71_ = lean_int64_dec_le(v___x_69_, v___x_70_);
+if (v___x_71_ == 0)
+{
+uint64_t v___x_72_; uint64_t v___x_73_; uint8_t v___x_74_; 
+v___x_72_ = lean_uint64_once(&l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg___closed__0, &l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg___closed__0_once, _init_l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg___closed__0);
+v___x_73_ = lean_unbox_uint64(v_fst_52_);
+v___x_74_ = lean_int64_dec_le(v___x_72_, v___x_73_);
+if (v___x_74_ == 0)
+{
+lean_object* v___x_76_; 
+lean_del_object(v___x_55_);
 lean_del_object(v___x_43_);
 lean_dec(v_fst_33_);
 if (v_isShared_37_ == 0)
 {
-lean_ctor_set(v___x_36_, 1, v___x_55_);
-lean_ctor_set(v___x_36_, 0, v_fst_46_);
-v___x_70_ = v___x_36_;
-goto v_reusejp_69_;
+lean_ctor_set(v___x_36_, 1, v___x_61_);
+lean_ctor_set(v___x_36_, 0, v_fst_52_);
+v___x_76_ = v___x_36_;
+goto v_reusejp_75_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_72_; 
-v_reuseFailAlloc_72_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_72_, 0, v_fst_46_);
-lean_ctor_set(v_reuseFailAlloc_72_, 1, v___x_55_);
-v___x_70_ = v_reuseFailAlloc_72_;
-goto v_reusejp_69_;
+lean_object* v_reuseFailAlloc_78_; 
+v_reuseFailAlloc_78_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_78_, 0, v_fst_52_);
+lean_ctor_set(v_reuseFailAlloc_78_, 1, v___x_61_);
+v___x_76_ = v_reuseFailAlloc_78_;
+goto v_reusejp_75_;
 }
-v_reusejp_69_:
+v_reusejp_75_:
 {
-v_a_31_ = v___x_70_;
+v_a_31_ = v___x_76_;
 goto _start;
 }
 }
 else
 {
-lean_dec(v_fst_46_);
+lean_dec(v_fst_52_);
 lean_del_object(v___x_36_);
-goto v___jp_56_;
+goto v___jp_62_;
 }
 }
 else
 {
-lean_dec(v_fst_46_);
+lean_dec(v_fst_52_);
 lean_del_object(v___x_36_);
-goto v___jp_56_;
+goto v___jp_62_;
 }
-v___jp_56_:
+v___jp_62_:
 {
-lean_object* v___x_58_; 
-if (v_isShared_50_ == 0)
+lean_object* v___x_64_; 
+if (v_isShared_56_ == 0)
 {
-lean_ctor_set(v___x_49_, 1, v___x_55_);
-lean_ctor_set(v___x_49_, 0, v_fst_33_);
-v___x_58_ = v___x_49_;
-goto v_reusejp_57_;
+lean_ctor_set(v___x_55_, 1, v___x_61_);
+lean_ctor_set(v___x_55_, 0, v_fst_33_);
+v___x_64_ = v___x_55_;
+goto v_reusejp_63_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_62_; 
-v_reuseFailAlloc_62_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_62_, 0, v_fst_33_);
-lean_ctor_set(v_reuseFailAlloc_62_, 1, v___x_55_);
-v___x_58_ = v_reuseFailAlloc_62_;
-goto v_reusejp_57_;
+lean_object* v_reuseFailAlloc_68_; 
+v_reuseFailAlloc_68_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_68_, 0, v_fst_33_);
+lean_ctor_set(v_reuseFailAlloc_68_, 1, v___x_61_);
+v___x_64_ = v_reuseFailAlloc_68_;
+goto v_reusejp_63_;
 }
-v_reusejp_57_:
+v_reusejp_63_:
 {
-lean_object* v___x_60_; 
+lean_object* v___x_66_; 
 if (v_isShared_44_ == 0)
 {
-lean_ctor_set(v___x_43_, 0, v___x_58_);
-v___x_60_ = v___x_43_;
-goto v_reusejp_59_;
+lean_ctor_set(v___x_43_, 0, v___x_64_);
+v___x_66_ = v___x_43_;
+goto v_reusejp_65_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_61_; 
-v_reuseFailAlloc_61_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_61_, 0, v___x_58_);
-v___x_60_ = v_reuseFailAlloc_61_;
-goto v_reusejp_59_;
+lean_object* v_reuseFailAlloc_67_; 
+v_reuseFailAlloc_67_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_67_, 0, v___x_64_);
+v___x_66_ = v_reuseFailAlloc_67_;
+goto v_reusejp_65_;
 }
-v_reusejp_59_:
+v_reusejp_65_:
 {
-return v___x_60_;
+return v___x_66_;
 }
 }
-}
-}
-}
-else
-{
-lean_object* v___x_75_; 
-lean_dec(v_a_41_);
-if (v_isShared_37_ == 0)
-{
-v___x_75_ = v___x_36_;
-goto v_reusejp_74_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_79_; 
-v_reuseFailAlloc_79_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_79_, 0, v_fst_33_);
-lean_ctor_set(v_reuseFailAlloc_79_, 1, v_snd_34_);
-v___x_75_ = v_reuseFailAlloc_79_;
-goto v_reusejp_74_;
-}
-v_reusejp_74_:
-{
-lean_object* v___x_77_; 
-if (v_isShared_44_ == 0)
-{
-lean_ctor_set(v___x_43_, 0, v___x_75_);
-v___x_77_ = v___x_43_;
-goto v_reusejp_76_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_78_; 
-v_reuseFailAlloc_78_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_78_, 0, v___x_75_);
-v___x_77_ = v_reuseFailAlloc_78_;
-goto v_reusejp_76_;
-}
-v_reusejp_76_:
-{
-return v___x_77_;
 }
 }
 }
@@ -423,33 +422,33 @@ v_start_97_ = lean_int64_neg(v___x_96_);
 return v_start_97_;
 }
 }
-static lean_object* _init_l_Std_Time_Database_Windows_getZoneRules___closed__3___boxed__const__1(void){
+static lean_object* _init_l_Std_Time_Database_Windows_getZoneRules___closed__4(void){
 _start:
 {
-uint64_t v___x_100_; lean_object* v___x_101_; 
-v___x_100_ = lean_uint64_once(&l_Std_Time_Database_Windows_getZoneRules___closed__1, &l_Std_Time_Database_Windows_getZoneRules___closed__1_once, _init_l_Std_Time_Database_Windows_getZoneRules___closed__1);
-v___x_101_ = lean_box_uint64(v___x_100_);
-return v___x_101_;
+lean_object* v___x_101_; lean_object* v___x_102_; 
+v___x_101_ = ((lean_object*)(l_Std_Time_Database_Windows_getZoneRules___closed__3));
+v___x_102_ = lean_mk_io_user_error(v___x_101_);
+return v___x_102_;
 }
 }
-static lean_object* _init_l_Std_Time_Database_Windows_getZoneRules___closed__3(void){
+static lean_object* _init_l_Std_Time_Database_Windows_getZoneRules___closed__5___boxed__const__1(void){
 _start:
 {
-lean_object* v_transitions_102_; lean_object* v___x_103_; lean_object* v___x_104_; 
-v_transitions_102_ = ((lean_object*)(l_Std_Time_Database_Windows_getZoneRules___closed__2));
-v___x_103_ = l_Std_Time_Database_Windows_getZoneRules___closed__3___boxed__const__1;
-v___x_104_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_104_, 0, v___x_103_);
-lean_ctor_set(v___x_104_, 1, v_transitions_102_);
+uint64_t v___x_103_; lean_object* v___x_104_; 
+v___x_103_ = lean_uint64_once(&l_Std_Time_Database_Windows_getZoneRules___closed__1, &l_Std_Time_Database_Windows_getZoneRules___closed__1_once, _init_l_Std_Time_Database_Windows_getZoneRules___closed__1);
+v___x_104_ = lean_box_uint64(v___x_103_);
 return v___x_104_;
 }
 }
 static lean_object* _init_l_Std_Time_Database_Windows_getZoneRules___closed__5(void){
 _start:
 {
-lean_object* v___x_106_; lean_object* v___x_107_; 
-v___x_106_ = ((lean_object*)(l_Std_Time_Database_Windows_getZoneRules___closed__4));
-v___x_107_ = lean_mk_io_user_error(v___x_106_);
+lean_object* v_transitions_105_; lean_object* v___x_106_; lean_object* v___x_107_; 
+v_transitions_105_ = ((lean_object*)(l_Std_Time_Database_Windows_getZoneRules___closed__2));
+v___x_106_ = l_Std_Time_Database_Windows_getZoneRules___closed__5___boxed__const__1;
+v___x_107_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_107_, 0, v___x_106_);
+lean_ctor_set(v___x_107_, 1, v_transitions_105_);
 return v___x_107_;
 }
 }
@@ -481,136 +480,135 @@ goto v_resetjp_114_;
 }
 v_resetjp_114_:
 {
-if (lean_obj_tag(v_a_113_) == 1)
+if (lean_obj_tag(v_a_113_) == 0)
 {
-lean_object* v_val_117_; lean_object* v_snd_118_; lean_object* v___x_119_; lean_object* v___x_120_; lean_object* v___x_121_; 
-lean_del_object(v___x_115_);
-v_val_117_ = lean_ctor_get(v_a_113_, 0);
-lean_inc(v_val_117_);
-lean_dec_ref_known(v_a_113_, 1);
-v_snd_118_ = lean_ctor_get(v_val_117_, 1);
-lean_inc(v_snd_118_);
-lean_dec(v_val_117_);
-v___x_119_ = l___private_Std_Time_Zoned_Database_Windows_0__Std_Time_Database_Windows_getZoneRules_toLocalTime(v_snd_118_);
-lean_dec(v_snd_118_);
-v___x_120_ = lean_obj_once(&l_Std_Time_Database_Windows_getZoneRules___closed__3, &l_Std_Time_Database_Windows_getZoneRules___closed__3_once, _init_l_Std_Time_Database_Windows_getZoneRules___closed__3);
-v___x_121_ = l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg(v_id_108_, v___x_120_);
-if (lean_obj_tag(v___x_121_) == 0)
-{
-lean_object* v_a_122_; lean_object* v___x_124_; uint8_t v_isShared_125_; uint8_t v_isSharedCheck_132_; 
-v_a_122_ = lean_ctor_get(v___x_121_, 0);
-v_isSharedCheck_132_ = !lean_is_exclusive(v___x_121_);
-if (v_isSharedCheck_132_ == 0)
-{
-v___x_124_ = v___x_121_;
-v_isShared_125_ = v_isSharedCheck_132_;
-goto v_resetjp_123_;
-}
-else
-{
-lean_inc(v_a_122_);
-lean_dec(v___x_121_);
-v___x_124_ = lean_box(0);
-v_isShared_125_ = v_isSharedCheck_132_;
-goto v_resetjp_123_;
-}
-v_resetjp_123_:
-{
-lean_object* v_snd_126_; lean_object* v___x_127_; lean_object* v___x_128_; lean_object* v___x_130_; 
-v_snd_126_ = lean_ctor_get(v_a_122_, 1);
-lean_inc(v_snd_126_);
-lean_dec(v_a_122_);
-v___x_127_ = lean_box(0);
-v___x_128_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_128_, 0, v___x_119_);
-lean_ctor_set(v___x_128_, 1, v_snd_126_);
-lean_ctor_set(v___x_128_, 2, v___x_127_);
-if (v_isShared_125_ == 0)
-{
-lean_ctor_set(v___x_124_, 0, v___x_128_);
-v___x_130_ = v___x_124_;
-goto v_reusejp_129_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_131_; 
-v_reuseFailAlloc_131_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_131_, 0, v___x_128_);
-v___x_130_ = v_reuseFailAlloc_131_;
-goto v_reusejp_129_;
-}
-v_reusejp_129_:
-{
-return v___x_130_;
-}
-}
-}
-else
-{
-lean_object* v_a_133_; lean_object* v___x_135_; uint8_t v_isShared_136_; uint8_t v_isSharedCheck_140_; 
-lean_dec_ref(v___x_119_);
-v_a_133_ = lean_ctor_get(v___x_121_, 0);
-v_isSharedCheck_140_ = !lean_is_exclusive(v___x_121_);
-if (v_isSharedCheck_140_ == 0)
-{
-v___x_135_ = v___x_121_;
-v_isShared_136_ = v_isSharedCheck_140_;
-goto v_resetjp_134_;
-}
-else
-{
-lean_inc(v_a_133_);
-lean_dec(v___x_121_);
-v___x_135_ = lean_box(0);
-v_isShared_136_ = v_isSharedCheck_140_;
-goto v_resetjp_134_;
-}
-v_resetjp_134_:
-{
-lean_object* v___x_138_; 
-if (v_isShared_136_ == 0)
-{
-v___x_138_ = v___x_135_;
-goto v_reusejp_137_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_139_; 
-v_reuseFailAlloc_139_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_139_, 0, v_a_133_);
-v___x_138_ = v_reuseFailAlloc_139_;
-goto v_reusejp_137_;
-}
-v_reusejp_137_:
-{
-return v___x_138_;
-}
-}
-}
-}
-else
-{
-lean_object* v___x_141_; lean_object* v___x_143_; 
-lean_dec(v_a_113_);
-v___x_141_ = lean_obj_once(&l_Std_Time_Database_Windows_getZoneRules___closed__5, &l_Std_Time_Database_Windows_getZoneRules___closed__5_once, _init_l_Std_Time_Database_Windows_getZoneRules___closed__5);
+lean_object* v___x_117_; lean_object* v___x_119_; 
+v___x_117_ = lean_obj_once(&l_Std_Time_Database_Windows_getZoneRules___closed__4, &l_Std_Time_Database_Windows_getZoneRules___closed__4_once, _init_l_Std_Time_Database_Windows_getZoneRules___closed__4);
 if (v_isShared_116_ == 0)
 {
 lean_ctor_set_tag(v___x_115_, 1);
-lean_ctor_set(v___x_115_, 0, v___x_141_);
-v___x_143_ = v___x_115_;
-goto v_reusejp_142_;
+lean_ctor_set(v___x_115_, 0, v___x_117_);
+v___x_119_ = v___x_115_;
+goto v_reusejp_118_;
 }
 else
 {
-lean_object* v_reuseFailAlloc_144_; 
-v_reuseFailAlloc_144_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_144_, 0, v___x_141_);
-v___x_143_ = v_reuseFailAlloc_144_;
-goto v_reusejp_142_;
+lean_object* v_reuseFailAlloc_120_; 
+v_reuseFailAlloc_120_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_120_, 0, v___x_117_);
+v___x_119_ = v_reuseFailAlloc_120_;
+goto v_reusejp_118_;
 }
-v_reusejp_142_:
+v_reusejp_118_:
 {
-return v___x_143_;
+return v___x_119_;
+}
+}
+else
+{
+lean_object* v_val_121_; lean_object* v_snd_122_; lean_object* v___x_123_; lean_object* v___x_124_; lean_object* v___x_125_; 
+lean_del_object(v___x_115_);
+v_val_121_ = lean_ctor_get(v_a_113_, 0);
+lean_inc(v_val_121_);
+lean_dec_ref_known(v_a_113_, 1);
+v_snd_122_ = lean_ctor_get(v_val_121_, 1);
+lean_inc(v_snd_122_);
+lean_dec(v_val_121_);
+v___x_123_ = l___private_Std_Time_Zoned_Database_Windows_0__Std_Time_Database_Windows_getZoneRules_toLocalTime(v_snd_122_);
+lean_dec(v_snd_122_);
+v___x_124_ = lean_obj_once(&l_Std_Time_Database_Windows_getZoneRules___closed__5, &l_Std_Time_Database_Windows_getZoneRules___closed__5_once, _init_l_Std_Time_Database_Windows_getZoneRules___closed__5);
+v___x_125_ = l___private_Init_While_0__repeatM_erased___at___00Std_Time_Database_Windows_getZoneRules_spec__1___redArg(v_id_108_, v___x_124_);
+if (lean_obj_tag(v___x_125_) == 0)
+{
+lean_object* v_a_126_; lean_object* v___x_128_; uint8_t v_isShared_129_; uint8_t v_isSharedCheck_136_; 
+v_a_126_ = lean_ctor_get(v___x_125_, 0);
+v_isSharedCheck_136_ = !lean_is_exclusive(v___x_125_);
+if (v_isSharedCheck_136_ == 0)
+{
+v___x_128_ = v___x_125_;
+v_isShared_129_ = v_isSharedCheck_136_;
+goto v_resetjp_127_;
+}
+else
+{
+lean_inc(v_a_126_);
+lean_dec(v___x_125_);
+v___x_128_ = lean_box(0);
+v_isShared_129_ = v_isSharedCheck_136_;
+goto v_resetjp_127_;
+}
+v_resetjp_127_:
+{
+lean_object* v_snd_130_; lean_object* v___x_131_; lean_object* v___x_132_; lean_object* v___x_134_; 
+v_snd_130_ = lean_ctor_get(v_a_126_, 1);
+lean_inc(v_snd_130_);
+lean_dec(v_a_126_);
+v___x_131_ = lean_box(0);
+v___x_132_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_132_, 0, v___x_123_);
+lean_ctor_set(v___x_132_, 1, v_snd_130_);
+lean_ctor_set(v___x_132_, 2, v___x_131_);
+if (v_isShared_129_ == 0)
+{
+lean_ctor_set(v___x_128_, 0, v___x_132_);
+v___x_134_ = v___x_128_;
+goto v_reusejp_133_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_135_; 
+v_reuseFailAlloc_135_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_135_, 0, v___x_132_);
+v___x_134_ = v_reuseFailAlloc_135_;
+goto v_reusejp_133_;
+}
+v_reusejp_133_:
+{
+return v___x_134_;
+}
+}
+}
+else
+{
+lean_object* v_a_137_; lean_object* v___x_139_; uint8_t v_isShared_140_; uint8_t v_isSharedCheck_144_; 
+lean_dec_ref(v___x_123_);
+v_a_137_ = lean_ctor_get(v___x_125_, 0);
+v_isSharedCheck_144_ = !lean_is_exclusive(v___x_125_);
+if (v_isSharedCheck_144_ == 0)
+{
+v___x_139_ = v___x_125_;
+v_isShared_140_ = v_isSharedCheck_144_;
+goto v_resetjp_138_;
+}
+else
+{
+lean_inc(v_a_137_);
+lean_dec(v___x_125_);
+v___x_139_ = lean_box(0);
+v_isShared_140_ = v_isSharedCheck_144_;
+goto v_resetjp_138_;
+}
+v_resetjp_138_:
+{
+lean_object* v___x_142_; 
+if (v_isShared_140_ == 0)
+{
+v___x_142_ = v___x_139_;
+goto v_reusejp_141_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_143_; 
+v_reuseFailAlloc_143_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_143_, 0, v_a_137_);
+v___x_142_ = v_reuseFailAlloc_143_;
+goto v_reusejp_141_;
+}
+v_reusejp_141_:
+{
+return v___x_142_;
+}
+}
 }
 }
 }
@@ -812,8 +810,8 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_While(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-l_Std_Time_Database_Windows_getZoneRules___closed__3___boxed__const__1 = _init_l_Std_Time_Database_Windows_getZoneRules___closed__3___boxed__const__1();
-lean_mark_persistent(l_Std_Time_Database_Windows_getZoneRules___closed__3___boxed__const__1);
+l_Std_Time_Database_Windows_getZoneRules___closed__5___boxed__const__1 = _init_l_Std_Time_Database_Windows_getZoneRules___closed__5___boxed__const__1();
+lean_mark_persistent(l_Std_Time_Database_Windows_getZoneRules___closed__5___boxed__const__1);
 l_Std_Time_Database_WindowsDb_default = _init_l_Std_Time_Database_WindowsDb_default();
 lean_mark_persistent(l_Std_Time_Database_WindowsDb_default);
 return lean_io_result_mk_ok(lean_box(0));

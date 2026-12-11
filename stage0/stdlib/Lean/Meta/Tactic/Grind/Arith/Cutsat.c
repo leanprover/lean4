@@ -1336,23 +1336,22 @@ _start:
 {
 lean_object* v___x_642_; 
 v___x_642_ = l_Lean_Meta_Grind_getRelationType_x3f(v_e_630_);
-if (lean_obj_tag(v___x_642_) == 1)
+if (lean_obj_tag(v___x_642_) == 0)
 {
-lean_object* v_val_643_; lean_object* v___x_644_; 
-v_val_643_ = lean_ctor_get(v___x_642_, 0);
-lean_inc(v_val_643_);
-lean_dec_ref_known(v___x_642_, 1);
-v___x_644_ = l_Lean_Meta_Grind_Arith_Cutsat_isSupportedType___redArg(v_val_643_, v___y_638_);
-return v___x_644_;
+uint8_t v___x_643_; lean_object* v___x_644_; lean_object* v___x_645_; 
+v___x_643_ = 0;
+v___x_644_ = lean_box(v___x_643_);
+v___x_645_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_645_, 0, v___x_644_);
+return v___x_645_;
 }
 else
 {
-uint8_t v___x_645_; lean_object* v___x_646_; lean_object* v___x_647_; 
-lean_dec(v___x_642_);
-v___x_645_ = 0;
-v___x_646_ = lean_box(v___x_645_);
-v___x_647_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_647_, 0, v___x_646_);
+lean_object* v_val_646_; lean_object* v___x_647_; 
+v_val_646_ = lean_ctor_get(v___x_642_, 0);
+lean_inc(v_val_646_);
+lean_dec_ref_known(v___x_642_, 1);
+v___x_647_ = l_Lean_Meta_Grind_Arith_Cutsat_isSupportedType___redArg(v_val_646_, v___y_638_);
 return v___x_647_;
 }
 }

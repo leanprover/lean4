@@ -38,8 +38,8 @@ size_t lean_usize_add(size_t, size_t);
 lean_object* lean_array_fget_borrowed(lean_object*, lean_object*);
 lean_object* l_Lake_joinRelative(lean_object*, lean_object*);
 lean_object* l_Lake_Manifest_load_x3f(lean_object*);
-lean_object* l_Lake_Workspace_materializeDeps(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
 extern lean_object* l_Lean_NameSet_empty;
+lean_object* l_Lake_Workspace_materializeDeps(lean_object*, lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lake_loadWorkspaceRoot_spec__1(lean_object*, size_t, size_t, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold___at___00Lake_loadWorkspaceRoot_spec__1___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
@@ -2080,23 +2080,22 @@ lean_object* v_a_459_;
 v_a_459_ = lean_ctor_get(v___x_458_, 0);
 lean_inc(v_a_459_);
 lean_dec_ref_known(v___x_458_, 1);
-if (lean_obj_tag(v_a_459_) == 1)
+if (lean_obj_tag(v_a_459_) == 0)
 {
-lean_object* v_val_460_; lean_object* v___x_461_; 
-v_val_460_ = lean_ctor_get(v_a_459_, 0);
-lean_inc(v_val_460_);
-lean_dec_ref_known(v_a_459_, 1);
-v___x_461_ = l_Lake_Workspace_materializeDeps(v_a_451_, v_val_460_, v_leanOpts_446_, v_reconfigure_447_, v_packageOverrides_445_, v_a_443_);
+lean_object* v___x_460_; lean_object* v___x_461_; 
 lean_dec_ref(v_packageOverrides_445_);
+v___x_460_ = l_Lean_NameSet_empty;
+v___x_461_ = l_Lake_Workspace_updateAndMaterialize(v_a_451_, v___x_460_, v_leanOpts_446_, v_updateToolchain_449_, v_a_443_);
 return v___x_461_;
 }
 else
 {
-lean_object* v___x_462_; lean_object* v___x_463_; 
-lean_dec(v_a_459_);
+lean_object* v_val_462_; lean_object* v___x_463_; 
+v_val_462_ = lean_ctor_get(v_a_459_, 0);
+lean_inc(v_val_462_);
+lean_dec_ref_known(v_a_459_, 1);
+v___x_463_ = l_Lake_Workspace_materializeDeps(v_a_451_, v_val_462_, v_leanOpts_446_, v_reconfigure_447_, v_packageOverrides_445_, v_a_443_);
 lean_dec_ref(v_packageOverrides_445_);
-v___x_462_ = l_Lean_NameSet_empty;
-v___x_463_ = l_Lake_Workspace_updateAndMaterialize(v_a_451_, v___x_462_, v_leanOpts_446_, v_updateToolchain_449_, v_a_443_);
 return v___x_463_;
 }
 }

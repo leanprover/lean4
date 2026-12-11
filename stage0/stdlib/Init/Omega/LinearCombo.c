@@ -791,7 +791,7 @@ return v___x_202_;
 else
 {
 lean_object* v_head_203_; lean_object* v___x_204_; lean_object* v___x_205_; 
-lean_inc(v_tail_200_);
+lean_inc_ref(v_tail_200_);
 v_head_203_ = lean_ctor_get(v_x_197_, 0);
 lean_inc(v_head_203_);
 lean_dec_ref_known(v_x_197_, 2);

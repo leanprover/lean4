@@ -2645,9 +2645,9 @@ goto _start;
 default: 
 {
 lean_object* v___x_811_; lean_object* v___x_812_; 
+lean_dec_ref_known(v_n_792_, 2);
 lean_dec_ref(v_args_794_);
 lean_dec(v_sz_793_);
-lean_dec(v_n_792_);
 v___x_811_ = lean_obj_once(&l___private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr___closed__7, &l___private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr___closed__7_once, _init_l___private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr___closed__7);
 v___x_812_ = l_panic___at___00__private_Lean_ToExpr_0__Lean_Name_toExprAux_mkStr_spec__0(v___x_811_);
 return v___x_812_;

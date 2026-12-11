@@ -13,10 +13,10 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-lean_object* l_Lean_Meta_Sym_Simp_simpLambda_x27___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_Meta_Sym_Simp_simpLet_x27(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Sym_Simp_simpArrowTelescope___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Meta_Sym_Simp_simpLambda_x27___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Meta_Sym_Simp_simpForall_x27(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Meta_Sym_Simp_simpLet_x27(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l_Lean_Meta_Sym_Simp_simpTelescope___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*0 + 8, .m_other = 0, .m_tag = 0}, .m_objs = {LEAN_SCALAR_PTR_LITERAL(0, 0, 0, 0, 0, 0, 0, 0)}};
 static const lean_object* l_Lean_Meta_Sym_Simp_simpTelescope___closed__0 = (const lean_object*)&l_Lean_Meta_Sym_Simp_simpTelescope___closed__0_value;
 LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Simp_simpTelescope___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -43,25 +43,25 @@ _start:
 {
 switch(lean_obj_tag(v_e_15_))
 {
-case 8:
-{
-lean_object* v___x_26_; lean_object* v___x_27_; lean_object* v___x_28_; 
-v___x_26_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpTelescope___boxed), 11, 0);
-v___x_27_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpLambda_x27___boxed), 12, 1);
-lean_closure_set(v___x_27_, 0, v___x_26_);
-v___x_28_ = l_Lean_Meta_Sym_Simp_simpLet_x27(v___x_27_, v_e_15_, v_a_16_, v_a_17_, v_a_18_, v_a_19_, v_a_20_, v_a_21_, v_a_22_, v_a_23_, v_a_24_);
-return v___x_28_;
-}
 case 7:
 {
-lean_object* v___x_29_; lean_object* v___x_30_; lean_object* v___x_31_; lean_object* v___x_32_; 
-v___x_29_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpTelescope___boxed), 11, 0);
-lean_inc_ref(v___x_29_);
-v___x_30_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpArrowTelescope___boxed), 12, 1);
-lean_closure_set(v___x_30_, 0, v___x_29_);
+lean_object* v___x_26_; lean_object* v___x_27_; lean_object* v___x_28_; lean_object* v___x_29_; 
+v___x_26_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpTelescope___boxed), 11, 0);
+lean_inc_ref(v___x_26_);
+v___x_27_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpArrowTelescope___boxed), 12, 1);
+lean_closure_set(v___x_27_, 0, v___x_26_);
+v___x_28_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpLambda_x27___boxed), 12, 1);
+lean_closure_set(v___x_28_, 0, v___x_26_);
+v___x_29_ = l_Lean_Meta_Sym_Simp_simpForall_x27(v___x_27_, v___x_28_, v_e_15_, v_a_16_, v_a_17_, v_a_18_, v_a_19_, v_a_20_, v_a_21_, v_a_22_, v_a_23_, v_a_24_);
+return v___x_29_;
+}
+case 8:
+{
+lean_object* v___x_30_; lean_object* v___x_31_; lean_object* v___x_32_; 
+v___x_30_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpTelescope___boxed), 11, 0);
 v___x_31_ = lean_alloc_closure((void*)(l_Lean_Meta_Sym_Simp_simpLambda_x27___boxed), 12, 1);
-lean_closure_set(v___x_31_, 0, v___x_29_);
-v___x_32_ = l_Lean_Meta_Sym_Simp_simpForall_x27(v___x_30_, v___x_31_, v_e_15_, v_a_16_, v_a_17_, v_a_18_, v_a_19_, v_a_20_, v_a_21_, v_a_22_, v_a_23_, v_a_24_);
+lean_closure_set(v___x_31_, 0, v___x_30_);
+v___x_32_ = l_Lean_Meta_Sym_Simp_simpLet_x27(v___x_31_, v_e_15_, v_a_16_, v_a_17_, v_a_18_, v_a_19_, v_a_20_, v_a_21_, v_a_22_, v_a_23_, v_a_24_);
 return v___x_32_;
 }
 default: 

@@ -800,9 +800,9 @@ return v___x_437_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__8___boxed(lean_object* v_inst_438_, lean_object* v_inst_439_, lean_object* v_inst_440_, lean_object* v_arg_441_, lean_object* v___x_442_, lean_object* v_f_443_, lean_object* v_a_444_, lean_object* v_toBind_445_, lean_object* v___f_446_, lean_object* v_a_447_){
 _start:
 {
-uint8_t v___x_3610__boxed_448_; lean_object* v_res_449_; 
-v___x_3610__boxed_448_ = lean_unbox(v___x_442_);
-v_res_449_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__8(v_inst_438_, v_inst_439_, v_inst_440_, v_arg_441_, v___x_3610__boxed_448_, v_f_443_, v_a_444_, v_toBind_445_, v___f_446_, v_a_447_);
+uint8_t v___x_3664__boxed_448_; lean_object* v_res_449_; 
+v___x_3664__boxed_448_ = lean_unbox(v___x_442_);
+v_res_449_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__8(v_inst_438_, v_inst_439_, v_inst_440_, v_arg_441_, v___x_3664__boxed_448_, v_f_443_, v_a_444_, v_toBind_445_, v___f_446_, v_a_447_);
 lean_dec(v_a_444_);
 return v_res_449_;
 }
@@ -818,9 +818,9 @@ return v___x_463_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__0___boxed(lean_object* v_inst_464_, lean_object* v_inst_465_, lean_object* v_inst_466_, lean_object* v_q_467_, lean_object* v___x_468_, lean_object* v_f_469_, lean_object* v_a_470_, lean_object* v_a_471_){
 _start:
 {
-uint8_t v___x_3569__boxed_472_; lean_object* v_res_473_; 
-v___x_3569__boxed_472_ = lean_unbox(v___x_468_);
-v_res_473_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__0(v_inst_464_, v_inst_465_, v_inst_466_, v_q_467_, v___x_3569__boxed_472_, v_f_469_, v_a_470_, v_a_471_);
+uint8_t v___x_3623__boxed_472_; lean_object* v_res_473_; 
+v___x_3623__boxed_472_ = lean_unbox(v___x_468_);
+v_res_473_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__0(v_inst_464_, v_inst_465_, v_inst_466_, v_q_467_, v___x_3623__boxed_472_, v_f_469_, v_a_470_, v_a_471_);
 lean_dec(v_a_470_);
 return v_res_473_;
 }
@@ -837,9 +837,9 @@ return v___x_485_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__1___boxed(lean_object* v_inst_486_, lean_object* v_inst_487_, lean_object* v_inst_488_, lean_object* v_q_489_, lean_object* v___x_490_, lean_object* v_f_491_, lean_object* v_a_492_, lean_object* v_toBind_493_, lean_object* v___f_494_, lean_object* v_a_495_){
 _start:
 {
-uint8_t v___x_3617__boxed_496_; lean_object* v_res_497_; 
-v___x_3617__boxed_496_ = lean_unbox(v___x_490_);
-v_res_497_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__1(v_inst_486_, v_inst_487_, v_inst_488_, v_q_489_, v___x_3617__boxed_496_, v_f_491_, v_a_492_, v_toBind_493_, v___f_494_, v_a_495_);
+uint8_t v___x_3671__boxed_496_; lean_object* v_res_497_; 
+v___x_3671__boxed_496_ = lean_unbox(v___x_490_);
+v_res_497_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__1(v_inst_486_, v_inst_487_, v_inst_488_, v_q_489_, v___x_3671__boxed_496_, v_f_491_, v_a_492_, v_toBind_493_, v___f_494_, v_a_495_);
 lean_dec(v_a_492_);
 return v_res_497_;
 }
@@ -856,9 +856,9 @@ return v___x_509_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__2___boxed(lean_object* v_inst_510_, lean_object* v_inst_511_, lean_object* v_inst_512_, lean_object* v_p_513_, lean_object* v___x_514_, lean_object* v_f_515_, lean_object* v_a_516_, lean_object* v_toBind_517_, lean_object* v___f_518_, lean_object* v_a_519_){
 _start:
 {
-uint8_t v___x_3624__boxed_520_; lean_object* v_res_521_; 
-v___x_3624__boxed_520_ = lean_unbox(v___x_514_);
-v_res_521_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__2(v_inst_510_, v_inst_511_, v_inst_512_, v_p_513_, v___x_3624__boxed_520_, v_f_515_, v_a_516_, v_toBind_517_, v___f_518_, v_a_519_);
+uint8_t v___x_3678__boxed_520_; lean_object* v_res_521_; 
+v___x_3678__boxed_520_ = lean_unbox(v___x_514_);
+v_res_521_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27_visitBoth___redArg___lam__2(v_inst_510_, v_inst_511_, v_inst_512_, v_p_513_, v___x_3678__boxed_520_, v_f_515_, v_a_516_, v_toBind_517_, v___f_518_, v_a_519_);
 lean_dec(v_a_516_);
 return v_res_521_;
 }
@@ -1118,9 +1118,9 @@ return v___x_585_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__0___boxed(lean_object* v_inst_586_, lean_object* v_inst_587_, lean_object* v_inst_588_, lean_object* v_q_589_, lean_object* v___x_590_, lean_object* v_f_591_, lean_object* v_a_592_, lean_object* v_a_593_){
 _start:
 {
-uint8_t v___x_3589__boxed_594_; lean_object* v_res_595_; 
-v___x_3589__boxed_594_ = lean_unbox(v___x_590_);
-v_res_595_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__0(v_inst_586_, v_inst_587_, v_inst_588_, v_q_589_, v___x_3589__boxed_594_, v_f_591_, v_a_592_, v_a_593_);
+uint8_t v___x_3643__boxed_594_; lean_object* v_res_595_; 
+v___x_3643__boxed_594_ = lean_unbox(v___x_590_);
+v_res_595_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__0(v_inst_586_, v_inst_587_, v_inst_588_, v_q_589_, v___x_3643__boxed_594_, v_f_591_, v_a_592_, v_a_593_);
 lean_dec(v_a_592_);
 return v_res_595_;
 }
@@ -1137,9 +1137,9 @@ return v___x_607_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__1___boxed(lean_object* v_inst_608_, lean_object* v_inst_609_, lean_object* v_inst_610_, lean_object* v_q_611_, lean_object* v___x_612_, lean_object* v_f_613_, lean_object* v_a_614_, lean_object* v_toBind_615_, lean_object* v___f_616_, lean_object* v_a_617_){
 _start:
 {
-uint8_t v___x_3638__boxed_618_; lean_object* v_res_619_; 
-v___x_3638__boxed_618_ = lean_unbox(v___x_612_);
-v_res_619_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__1(v_inst_608_, v_inst_609_, v_inst_610_, v_q_611_, v___x_3638__boxed_618_, v_f_613_, v_a_614_, v_toBind_615_, v___f_616_, v_a_617_);
+uint8_t v___x_3692__boxed_618_; lean_object* v_res_619_; 
+v___x_3692__boxed_618_ = lean_unbox(v___x_612_);
+v_res_619_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__1(v_inst_608_, v_inst_609_, v_inst_610_, v_q_611_, v___x_3692__boxed_618_, v_f_613_, v_a_614_, v_toBind_615_, v___f_616_, v_a_617_);
 lean_dec(v_a_614_);
 return v_res_619_;
 }
@@ -1156,9 +1156,9 @@ return v___x_631_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__2___boxed(lean_object* v_inst_632_, lean_object* v_inst_633_, lean_object* v_inst_634_, lean_object* v_p_635_, lean_object* v___x_636_, lean_object* v_f_637_, lean_object* v_a_638_, lean_object* v_toBind_639_, lean_object* v___f_640_, lean_object* v_a_641_){
 _start:
 {
-uint8_t v___x_3645__boxed_642_; lean_object* v_res_643_; 
-v___x_3645__boxed_642_ = lean_unbox(v___x_636_);
-v_res_643_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__2(v_inst_632_, v_inst_633_, v_inst_634_, v_p_635_, v___x_3645__boxed_642_, v_f_637_, v_a_638_, v_toBind_639_, v___f_640_, v_a_641_);
+uint8_t v___x_3699__boxed_642_; lean_object* v_res_643_; 
+v___x_3699__boxed_642_ = lean_unbox(v___x_636_);
+v_res_643_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27_visitBoth___redArg___lam__2(v_inst_632_, v_inst_633_, v_inst_634_, v_p_635_, v___x_3699__boxed_642_, v_f_637_, v_a_638_, v_toBind_639_, v___f_640_, v_a_641_);
 lean_dec(v_a_638_);
 return v_res_643_;
 }
@@ -1459,7 +1459,7 @@ return v___x_720_;
 }
 else
 {
-lean_object* v___x_722_; lean_object* v___x_3297__overap_723_; lean_object* v___x_724_; 
+lean_object* v___x_722_; lean_object* v___x_3351__overap_723_; lean_object* v___x_724_; 
 lean_dec_ref(v_body_712_);
 lean_dec_ref(v_binderType_711_);
 lean_dec(v_toBind_700_);
@@ -1467,9 +1467,9 @@ lean_dec(v_f_698_);
 lean_dec(v_inst_696_);
 lean_dec_ref(v_inst_694_);
 v___x_722_ = lean_obj_once(&l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27___redArg___lam__8___closed__3, &l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27___redArg___lam__8___closed__3_once, _init_l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitProp_x27___redArg___lam__8___closed__3);
-v___x_3297__overap_723_ = l_panic___redArg(v___x_701_, v___x_722_);
+v___x_3351__overap_723_ = l_panic___redArg(v___x_701_, v___x_722_);
 lean_inc(v_a_699_);
-v___x_724_ = lean_apply_1(v___x_3297__overap_723_, v_a_699_);
+v___x_724_ = lean_apply_1(v___x_3351__overap_723_, v_a_699_);
 return v___x_724_;
 }
 }
@@ -1908,9 +1908,9 @@ return v___x_837_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__5___boxed(lean_object* v_inst_838_, lean_object* v_inst_839_, lean_object* v_inst_840_, lean_object* v_arg_841_, lean_object* v___x_842_, lean_object* v_f_843_, lean_object* v_a_844_, lean_object* v_toBind_845_, lean_object* v___f_846_, lean_object* v_a_847_){
 _start:
 {
-uint8_t v___x_3602__boxed_848_; lean_object* v_res_849_; 
-v___x_3602__boxed_848_ = lean_unbox(v___x_842_);
-v_res_849_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__5(v_inst_838_, v_inst_839_, v_inst_840_, v_arg_841_, v___x_3602__boxed_848_, v_f_843_, v_a_844_, v_toBind_845_, v___f_846_, v_a_847_);
+uint8_t v___x_3656__boxed_848_; lean_object* v_res_849_; 
+v___x_3656__boxed_848_ = lean_unbox(v___x_842_);
+v_res_849_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__5(v_inst_838_, v_inst_839_, v_inst_840_, v_arg_841_, v___x_3656__boxed_848_, v_f_843_, v_a_844_, v_toBind_845_, v___f_846_, v_a_847_);
 lean_dec(v_a_844_);
 return v_res_849_;
 }
@@ -2346,10 +2346,10 @@ return v___x_943_;
 LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__6___boxed(lean_object* v___x_944_, lean_object* v___x_945_, lean_object* v___x_946_, lean_object* v_f_947_, lean_object* v_e_948_, lean_object* v_polarity_949_, lean_object* v_inst_950_, lean_object* v_inst_951_, lean_object* v_inst_952_, lean_object* v_a_953_, lean_object* v_toBind_954_, lean_object* v___f_955_, lean_object* v___f_956_, lean_object* v_a_957_){
 _start:
 {
-uint8_t v___x_3800__boxed_958_; uint8_t v_polarity_boxed_959_; lean_object* v_res_960_; 
-v___x_3800__boxed_958_ = lean_unbox(v___x_944_);
+uint8_t v___x_3854__boxed_958_; uint8_t v_polarity_boxed_959_; lean_object* v_res_960_; 
+v___x_3854__boxed_958_ = lean_unbox(v___x_944_);
 v_polarity_boxed_959_ = lean_unbox(v_polarity_949_);
-v_res_960_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__6(v___x_3800__boxed_958_, v___x_945_, v___x_946_, v_f_947_, v_e_948_, v_polarity_boxed_959_, v_inst_950_, v_inst_951_, v_inst_952_, v_a_953_, v_toBind_954_, v___f_955_, v___f_956_, v_a_957_);
+v_res_960_ = l___private_Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_0__Lean_Meta_Tactic_BVDecide_EPR_PolarityVisitor_visitBool_x27___redArg___lam__6(v___x_3854__boxed_958_, v___x_945_, v___x_946_, v_f_947_, v_e_948_, v_polarity_boxed_959_, v_inst_950_, v_inst_951_, v_inst_952_, v_a_953_, v_toBind_954_, v___f_955_, v___f_956_, v_a_957_);
 lean_dec(v_a_953_);
 return v_res_960_;
 }

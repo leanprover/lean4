@@ -1320,10 +1320,10 @@ return v_x_174_;
 LEAN_EXPORT lean_object* l_Lake_Backend_orPreferLeft___boxed(lean_object* v_x_176_, lean_object* v_x_177_){
 _start:
 {
-uint8_t v_x_12__boxed_178_; uint8_t v_x_13__boxed_179_; uint8_t v_res_180_; lean_object* v_r_181_; 
-v_x_12__boxed_178_ = lean_unbox(v_x_176_);
-v_x_13__boxed_179_ = lean_unbox(v_x_177_);
-v_res_180_ = l_Lake_Backend_orPreferLeft(v_x_12__boxed_178_, v_x_13__boxed_179_);
+uint8_t v_x_15__boxed_178_; uint8_t v_x_16__boxed_179_; uint8_t v_res_180_; lean_object* v_r_181_; 
+v_x_15__boxed_178_ = lean_unbox(v_x_176_);
+v_x_16__boxed_179_ = lean_unbox(v_x_177_);
+v_res_180_ = l_Lake_Backend_orPreferLeft(v_x_15__boxed_178_, v_x_16__boxed_179_);
 v_r_181_ = lean_box(v_res_180_);
 return v_r_181_;
 }
@@ -2092,9 +2092,9 @@ return v___x_494_;
 LEAN_EXPORT lean_object* l_Lake_BuildType_leanOptions___boxed(lean_object* v_x_495_){
 _start:
 {
-uint8_t v_x_66__boxed_496_; lean_object* v_res_497_; 
-v_x_66__boxed_496_ = lean_unbox(v_x_495_);
-v_res_497_ = l_Lake_BuildType_leanOptions(v_x_66__boxed_496_);
+uint8_t v_x_70__boxed_496_; lean_object* v_res_497_; 
+v_x_70__boxed_496_ = lean_unbox(v_x_495_);
+v_res_497_ = l_Lake_BuildType_leanOptions(v_x_70__boxed_496_);
 return v_res_497_;
 }
 }
@@ -2351,7 +2351,7 @@ return v___x_580_;
 else
 {
 lean_object* v_head_581_; lean_object* v___x_582_; lean_object* v___x_583_; 
-lean_inc(v_tail_578_);
+lean_inc_ref(v_tail_578_);
 v_head_581_ = lean_ctor_get(v_x_575_, 0);
 lean_inc(v_head_581_);
 lean_dec_ref_known(v_x_575_, 2);
@@ -2584,7 +2584,7 @@ return v___x_658_;
 else
 {
 lean_object* v_head_659_; lean_object* v___x_660_; lean_object* v___x_661_; 
-lean_inc(v_tail_656_);
+lean_inc_ref(v_tail_656_);
 v_head_659_ = lean_ctor_get(v_x_653_, 0);
 lean_inc(v_head_659_);
 lean_dec_ref_known(v_x_653_, 2);
@@ -2788,7 +2788,7 @@ return v___x_712_;
 else
 {
 lean_object* v_head_713_; lean_object* v___x_714_; lean_object* v___x_715_; 
-lean_inc(v_tail_710_);
+lean_inc_ref(v_tail_710_);
 v_head_713_ = lean_ctor_get(v_x_707_, 0);
 lean_inc(v_head_713_);
 lean_dec_ref_known(v_x_707_, 2);
@@ -2994,7 +2994,7 @@ return v___x_768_;
 else
 {
 lean_object* v_head_769_; lean_object* v___x_770_; lean_object* v___x_771_; 
-lean_inc(v_tail_766_);
+lean_inc_ref(v_tail_766_);
 v_head_769_ = lean_ctor_get(v_x_763_, 0);
 lean_inc(v_head_769_);
 lean_dec_ref_known(v_x_763_, 2);

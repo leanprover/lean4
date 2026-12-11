@@ -86,7 +86,7 @@ def checkShiftLeft (a n : Nat) (warning := true) : CoreM Bool := do
 Returns `true` if bit-vectors of width `w` are safe to evaluate.
 
 Most bit-vector operations compute `2^w`. The bound `2^32` comes from the runtime, not the kernel:
-`Nat.pow` (`Nat.Big.Runtime.natPow`) aborts the process when the base is greater than `1` and the
+`Nat.pow` (`Lean.Runtime.natPow`) aborts the process when the base is greater than `1` and the
 exponent is greater than `2^32 - 1`. Thus, procedures that evaluate bit-vector operations on
 literals must not build a `BitVec w` value unless this function returns `true`.
 -/

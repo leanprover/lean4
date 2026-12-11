@@ -9,7 +9,7 @@ public import Verif.Init.Data.Nat.Big.Knuth
 
 /-! Correctness of long division (Knuth's algorithm D). -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 /-! ## Digit loops -/
 
@@ -825,4 +825,4 @@ public theorem divModBasecase_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm
         have hbv : b.val = 0 := by rw [BigNat.val, hb0]; rfl
         exact ⟨by rw [hbv, BigNat.val_empty, Nat.div_zero], by rw [hbv, Nat.mod_zero], BigNat.isNorm_empty, ha⟩
 
-end Nat.Big
+end Lean.Runtime.Big

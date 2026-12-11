@@ -8,7 +8,7 @@ public import Verif.Init.Data.Nat.Big.Bits
 
 /-! Correctness of `pow`, `gcd` and `powMod`. -/
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 /-! ## Powers -/
 
@@ -327,4 +327,4 @@ public theorem powMod_spec (a e m : BigNat) (ha : a.IsNorm) (he : e.IsNorm) (hm 
       nr n1 (by simp) (fun _ => by rw [vr]; simp) hrl ?_ hok2
     rw [v1, USize.toNat_zero, Nat.pow_zero, Nat.mod_one, Nat.pow_zero, Nat.mod_eq_of_lt hm1]
 
-end Nat.Big
+end Lean.Runtime.Big

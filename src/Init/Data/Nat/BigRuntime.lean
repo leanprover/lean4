@@ -37,8 +37,8 @@ decimal literals, which are declared `@[extern]` where they are defined.
 
 set_option compiler.extract_closed false
 
-namespace Nat.Big.Runtime
-open Nat.Big
+namespace Lean.Runtime
+open Lean.Runtime.Big
 
 /-! ## Representation -/
 
@@ -622,4 +622,4 @@ public unsafe def int64OfBigInt (a : Int) : Int64 := rt.int64OfInt a
 @[export lean_bignum_isize_of_big_int]
 public unsafe def isizeOfBigInt (a : Int) : ISize := rt.isizeOfInt a
 
-end Nat.Big.Runtime
+end Lean.Runtime

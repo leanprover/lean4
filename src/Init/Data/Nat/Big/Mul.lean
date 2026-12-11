@@ -17,7 +17,7 @@ Schoolbook and Karatsuba multiplication of `BigNat`s, and powers.
 
 set_option compiler.extract_closed false
 
-namespace Nat.Big
+namespace Lean.Runtime.Big
 
 open BigNat
 
@@ -270,4 +270,4 @@ decreasing_by
 
 @[expose] public def pow (a : BigNat) (e : USize) : Res BigNat := powLoop a e (ofUInt64 1)
 
-end Nat.Big
+end Lean.Runtime.Big

@@ -34,6 +34,35 @@ protected def Bijection.mkApp (b : Bijection) (e : Expr) : CoreM Expr :=
   else
     mkProjFn b.ctorVal b.us b.params 0 e
 
+/--
+Given a bijection `b` and an expression `e`, return `x` if `e` syntactically matches `b x`.
+Returns none if the bijection's parameters don't match syntactically.
+
+If `e` is a `.proj` expression, we WHNF its inferred type, to expose the structure's parameters,
+and only then do we compare them syntactically.
+We might want to make the check less syntactical in the future, but this seems
+fine for now. A definitional equality check might be too lenient, so that
+`Bijection.mkAppAndSimplify` would cancel too much, and it is more expensive.
+-/
+private def Bijection.unapply? (b : Bijection) (e : Expr) : MetaM (Option Expr) := do
+  let e := e.consumeMData
+  if e.isApp then
+    let x := e.appArg!
+    return if (← b.mkApp x) == e then some x else none
+  else if let .proj structName 0 x := e then
+    if !b.isCtor && structName == b.ctorVal.induct then
+      let xType ← whnfD (← inferType x)
+      if xType == mkAppN (mkConst b.ctorVal.induct b.us) b.params then
+        return some x
+    return none
+  else
+    return none
+
+/-- Apply `b` to `e`, and if the result is `b (b⁻¹ x)`, simplify it to `x`. -/
+protected def Bijection.mkAppAndSimplify (b : Bijection) (e : Expr) : MetaM Expr := do
+  if let some x ← b.inv.unapply? e then return x
+  b.mkApp e
+
 /-- The constructor of `structName` if it is a non-recursive one-field structure but not a class. -/
 private def oneFieldCtor? (structName : Name) : CoreM (Option ConstructorVal) := do
   let env ← getEnv

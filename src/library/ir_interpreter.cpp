@@ -1332,10 +1332,10 @@ public:
     }
 };
 
-extern "C" object * lean_decl_get_sorry_dep(object * env, object * n);
+extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 
 optional<name> get_sorry_dep(elab_environment const & env, name const & n) {
-    return option_ref<name>(lean_decl_get_sorry_dep(env.to_obj_arg(), n.to_obj_arg())).get();
+    return option_ref<name>(lean_decl_get_sorry_dep(env.raw(), n.raw())).get();
 }
 
 object * run_boxed(elab_environment const & env, options const & opts, name const & fn, unsigned n, object **args) {

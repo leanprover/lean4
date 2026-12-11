@@ -256,8 +256,9 @@ def getDecl' (n : Name) (decls : Array Decl) : CompilerM Decl := do
   let (some decl) ← findDecl' n decls | throwError s!"unknown declaration `{n}`"
   return decl
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_decl_get_sorry_dep]
-def getSorryDep (env : Environment) (declName : Name) : Option Name :=
+def getSorryDep (env : @& Environment) (declName : @& Name) : Option Name :=
   match findEnvDecl env declName with
   | some (.fdecl (info := { sorryDep? := some dep, .. }) ..) => some dep
   | _ => findRecordedSorryDep? env declName

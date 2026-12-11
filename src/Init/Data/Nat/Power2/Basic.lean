@@ -44,17 +44,20 @@ where
 /--
 A natural number `n` is a power of two if there exists some `k : Nat` such that `n = 2 ^ k`.
 -/
-def isPowerOfTwo (n : Nat) := ∃ k, n = 2 ^ k
+def IsPowerOfTwo (n : Nat) := ∃ k, n = 2 ^ k
+
+@[deprecated IsPowerOfTwo (since := "2026-12-11")]
+abbrev isPowerOfTwo := IsPowerOfTwo
 
 @[simp]
-theorem isPowerOfTwo_one : isPowerOfTwo 1 :=
+theorem isPowerOfTwo_one : IsPowerOfTwo 1 :=
   ⟨0, by decide⟩
 
-theorem isPowerOfTwo_mul_two_of_isPowerOfTwo (h : isPowerOfTwo n) : isPowerOfTwo (n * 2) :=
+theorem isPowerOfTwo_mul_two_of_isPowerOfTwo (h : IsPowerOfTwo n) : IsPowerOfTwo (n * 2) :=
   have ⟨k, h⟩ := h
   ⟨k+1, by simp [h, Nat.pow_succ]⟩
 
-theorem pos_of_isPowerOfTwo (h : isPowerOfTwo n) : n > 0 := by
+theorem pos_of_isPowerOfTwo (h : IsPowerOfTwo n) : n > 0 := by
   have ⟨k, h⟩ := h
   rw [h]
   apply Nat.pow_pos

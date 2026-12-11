@@ -520,7 +520,7 @@ where
       let mut relevantIndex : Std.HashSet Name := {}
       for enum in analysis.interestingEnums do
         let domainSize := (← getConstInfoInduct enum).ctors.length
-        if domainSize.isPowerOfTwo then continue
+        if domainSize.IsPowerOfTwo then continue
         relevantIndex := relevantIndex.insert enum
 
       let processor e := do

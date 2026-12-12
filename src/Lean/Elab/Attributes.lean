@@ -28,6 +28,13 @@ structure Attribute where
 partial def Attribute.anySelfOrForwarded (attr : Attribute) (p : Attribute → Bool) : Bool :=
   p attr || attr.forwarded.any (·.anySelfOrForwarded p)
 
+/--
+Returns `true` if `attr` marks the declaration as deprecated, either by being `@[deprecated]` or by
+forwarding it. Comparing `name` with `deprecated` instead would miss forwarded attributes.
+-/
+def Attribute.marksDeprecated (attr : Attribute) : Bool :=
+  attr.anySelfOrForwarded (·.name == `deprecated)
+
 instance : ToFormat Attribute where
   format attr :=
    let kindStr := match attr.kind with

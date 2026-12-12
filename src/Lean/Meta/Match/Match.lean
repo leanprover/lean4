@@ -1416,7 +1416,7 @@ def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) : 
       then mkLevelParam matcherConst.levelParams.toArray[idx]!
       else Level.zero
     forallBoundedTelescope matcherType (some matcherInfo.numDiscrs) fun discrs _ => do
-    mkForallFVars discrs (mkConst ``PUnit [u])
+    mkForallFVars discrs (← mkSUnit u)
 
   let matcherType ← instantiateForall matcherType matcherApp.discrs
   let lhss ← forallBoundedTelescope matcherType (some matcherApp.alts.size) fun alts _ =>

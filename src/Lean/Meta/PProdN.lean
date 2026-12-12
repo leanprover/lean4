@@ -94,7 +94,7 @@ def genMk {α : Type _} [Inhabited α] (mk : α → α → MetaM α) (xs : Array
 def pack (lvl : Level) (xs : Array Expr) : MetaM Expr := do
   if xs.size = 0 then
     if lvl.isAlwaysZero then return .const ``True []
-                        else return .const ``PUnit [lvl]
+                        else return (← mkSUnit lvl)
   genMk mkPProd xs
 
 /--
@@ -105,6 +105,7 @@ def unpack (e : Expr) (n : Nat) : MetaM (Array Expr) := do
   match e with
   | .const ``True _ => return #[]
   | .const ``PUnit _ => return #[]
+  | .const `SUnit _ => return #[]
   | _ => go e n #[]
 where
   go (e : Expr) (remaining : Nat) (acc : Array Expr) : MetaM (Array Expr) := do
@@ -116,7 +117,7 @@ where
 def mk (lvl : Level) (xs : Array Expr) : MetaM Expr := do
   if xs.size = 0 then
     if lvl.isAlwaysZero then return .const ``True.intro []
-                        else return .const ``PUnit.unit [lvl]
+                        else return (← mkSUnitUnit lvl)
   genMk mkPProdMk xs
 
 /-- Given a value `e` of type `t = t₁ ×' … ×' tᵢ ×' … ×' tₙ`, return a value of type `tᵢ` -/

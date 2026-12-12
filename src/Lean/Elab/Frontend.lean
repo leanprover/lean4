@@ -147,6 +147,19 @@ private partial def collectCommandLints (t : Language.SnapshotTree) (cmdStx? : O
   t.children.foldl (init := acc) fun acc child =>
     collectCommandLints child.get (child.stx? <|> cmdStx?) acc
 
+/-- Collects the `.ilean` references and declarations of the header and all commands of `snap`. -/
+private def collectIleanRefs (text : FileMap) (snap : Language.Lean.InitialSnapshot) :
+    Lsp.ModuleRefs × Lsp.Decls :=
+  let headerTree? := snap.result?.bind (·.processedSnap.get.metaSnap.get.infoTree?)
+  let headerRefs := Server.findDetachedRefs text headerTree?.toArray
+  let refs := Language.Lean.foldCmdSnaps? snap headerRefs fun refs cmd =>
+    let s := cmd.elabSnap.infoTreeSnap.get
+    match s.ileanRefs?, s.infoTree? with
+    | some cmdRefs, _ => refs ++ cmdRefs
+    | none, some t => refs ++ Server.findDetachedRefs text #[t]
+    | none, none => refs
+  Server.DetachedRef.toModuleRefs (refs.getD headerRefs)
+
 /--
 On-disk wrapper for `--incr-(header-)save`: bundles the snapshot with the indices
 `runInitAttrsForModules` walks on load so we skip page-faulting dep-region `Name`s for modules
@@ -291,6 +304,7 @@ def runFrontend
   -- default `cmdlineSnapshots` to true (not done as default value for API back-compat reasons)
   -- except when full-snapshotting so that enough information for resumption is available
   let opts := Lean.internal.cmdlineSnapshots.setIfNotSet opts incrSaveFileName?.isNone
+  let opts := Lean.internal.cmdlineIleanRefs.set opts ileanFileName?.isSome
   -- default to async elaboration; see also `Elab.async` docs
   let opts := Elab.async.setIfNotSet opts true
   let ctx := { inputCtx with }
@@ -395,9 +409,7 @@ def runFrontend
       writeModule (writeIR := !Compiler.compiler.postponeCompile.get finalOpts) env oleanFileName
 
   if let some ileanFileName := ileanFileName? then
-    let trees := snaps.getAll.flatMap (match ·.infoTree? with | some t => #[t] | _ => #[])
-    let references := Lean.Server.findModuleRefs inputCtx.fileMap trees (localVars := false)
-    let (moduleRefs, decls) ← references.toLspModuleRefs
+    let (moduleRefs, decls) := collectIleanRefs inputCtx.fileMap snap
     let ilean := {
       module        := mainModuleName
       directImports := Server.collectImports ⟨snap.stx⟩

@@ -59,6 +59,13 @@ register_builtin_option internal.cmdlineSnapshots : Bool := {
     for the cmdline driver: diagnostics per command and final full snapshot"
 }
 
+/-- Performance option used by cmdline driver. -/
+register_builtin_option internal.cmdlineIleanRefs : Bool := {
+  defValue := false
+  descr    := "with `internal.cmdlineSnapshots`, store each command's `.ilean` references in its \
+    snapshot instead of its info tree"
+}
+
 /--
 If the `diagnostics` option is not already set, gives a message explaining this option.
 Begins with a `\n\n`, so an error message can look like `m!"some error occurred{useDiagnosticMsg}"`.

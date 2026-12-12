@@ -88,6 +88,10 @@ partial def visit (e : Expr) : M Expr := do
         lctx := lctx.modifyLocalDecl xFVarId fun _ => localDecl
       withLCtx lctx localInstances k
     checkCache { val := e : ExprStructEq } fun _ => do
+      -- `PSigma.mk`/`PProd.mk` can build proofs (e.g. packed proof arguments of well-founded
+      -- recursion). Keep the constructor manifest so that `casesOn` on it still reduces.
+      if e.isAppOfArity ``PSigma.mk 4 || e.isAppOfArity ``PProd.mk 4 then
+        return mkAppN e.getAppFn (← e.getAppArgs.mapM visit)
       if (← isNonTrivialProof e) && !e.hasSorry then
         /- Ensure proofs nested in type are also abstracted.
            We skip abstraction for proofs containing `sorry` to avoid generating extra

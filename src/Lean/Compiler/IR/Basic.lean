@@ -190,10 +190,10 @@ inductive Expr where
   | uproj (i : Nat) (x : VarId)
   /-- Extract the scalar value at Position `sizeof(void*)*n + offset` from `x`. -/
   | sproj (n : Nat) (offset : Nat) (x : VarId)
-  /-- Full application. -/
-  | fap (c : FunId) (ys : Array Arg)
+  /-- Full application. `mod` is the module that declares `c`. -/
+  | fap (c : FunId) (ys : Array Arg) (mod : Name)
   /-- Partial application that creates a `pap` value (aka closure in our nonstandard terminology). -/
-  | pap (c : FunId) (ys : Array Arg)
+  | pap (c : FunId) (ys : Array Arg) (mod : Name)
   /-- Application. `x` must be a `pap` value. -/
   | ap  (x : VarId) (ys : Array Arg)
   /-- Given `x : ty` where `ty` is a scalar type, this operation returns a value of Type `tobject`.
@@ -482,8 +482,8 @@ def Expr.alphaEqv (ρ : IndexRenaming) : Expr → Expr → Bool
   | Expr.proj i₁ x₁,         Expr.proj i₂ x₂         => i₁ == i₂ && aeqv ρ x₁ x₂
   | Expr.uproj i₁ x₁,        Expr.uproj i₂ x₂        => i₁ == i₂ && aeqv ρ x₁ x₂
   | Expr.sproj n₁ o₁ x₁,     Expr.sproj n₂ o₂ x₂     => n₁ == n₂ && o₁ == o₂ && aeqv ρ x₁ x₂
-  | Expr.fap c₁ ys₁,         Expr.fap c₂ ys₂         => c₁ == c₂ && aeqv ρ ys₁ ys₂
-  | Expr.pap c₁ ys₁,         Expr.pap c₂ ys₂         => c₁ == c₂ && aeqv ρ ys₁ ys₂
+  | Expr.fap c₁ ys₁ _,       Expr.fap c₂ ys₂ _       => c₁ == c₂ && aeqv ρ ys₁ ys₂
+  | Expr.pap c₁ ys₁ _,       Expr.pap c₂ ys₂ _       => c₁ == c₂ && aeqv ρ ys₁ ys₂
   | Expr.ap x₁ ys₁,          Expr.ap x₂ ys₂          => aeqv ρ x₁ x₂ && aeqv ρ ys₁ ys₂
   | Expr.box ty₁ x₁,         Expr.box ty₂ x₂         => ty₁ == ty₂ && aeqv ρ x₁ x₂
   | Expr.unbox x₁,           Expr.unbox x₂           => aeqv ρ x₁ x₂

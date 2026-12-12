@@ -20,8 +20,8 @@ structure State where
 abbrev M := StateT State CompilerM
 
 def visitExpr : Expr → ExceptT Name M Unit
-  | Expr.fap f _  => getSorryDepFor? f
-  | Expr.pap f _  => getSorryDepFor? f
+  | Expr.fap f .. => getSorryDepFor? f
+  | Expr.pap f .. => getSorryDepFor? f
   | _             => return ()
 where
   getSorryDepFor? (f : Name) : ExceptT Name M Unit := do

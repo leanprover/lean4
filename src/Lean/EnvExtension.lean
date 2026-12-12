@@ -244,6 +244,11 @@ def isTagged (ext : TagDeclarationExtension) (env : Environment) (declName : Nam
   | some modIdx => containsSortedName (ext.getModuleEntries env modIdx) declName
   | none        => (ext.getState (asyncMode := asyncMode) (asyncDecl := declName) env).contains declName
 
+/-- Like `isTagged` for a declaration of the given imported module. -/
+def isTaggedAt (ext : TagDeclarationExtension) (env : Environment) (modIdx : ModuleIdx)
+    (declName : Name) : Bool :=
+  containsSortedName (ext.getModuleEntries env modIdx) declName
+
 end TagDeclarationExtension
 
 /-- Environment extension for mapping declarations to values.

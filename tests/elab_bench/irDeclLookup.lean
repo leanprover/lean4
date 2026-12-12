@@ -17,7 +17,7 @@ private def closedInitializers (n : Nat) : Array Decl := Id.run do
   let mut decls := #[Decl.fdecl (.num `closed 0) #[] .object .unreachable
     { maxJp := 0, maxVar := 0 }]
   for i in [1:n] do
-    let body := FnBody.vdecl ⟨0⟩ .object (.fap (.num `closed (i - 1)) #[]) (.ret (.var ⟨0⟩))
+    let body := FnBody.vdecl ⟨0⟩ .object (.fap (.num `closed (i - 1)) #[] .anonymous) (.ret (.var ⟨0⟩))
     decls := decls.push (.fdecl (.num `closed i) #[] .object body { maxJp := 0, maxVar := 1 })
   return decls
 

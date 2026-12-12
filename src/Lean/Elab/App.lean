@@ -424,8 +424,8 @@ private def synthesizePendingAndNormalizeFunType : M Unit := do
   synthesizeSyntheticMVars
   unless ← fTypeIsForall do
     let s ← get
-    if let some f ← coerceToFunction? s.f then
-      let fType ← inferType f
+    if let some (fType, f) ← coerceToFunction? s.f then
+      trace[Elab.app] "Coerced{indentExpr s.f}\nto function{indentD m!"{f} : {fType}"}"
       modify fun s => { s with f, fType }
     else
       for namedArg in s.namedArgs do
@@ -1836,8 +1836,8 @@ where
     if allowNamed || argIdx ≤ args.size then
       if let fType'@(.forallE ..) ← whnf fType' then
         return ← go fPreCoercion? (mkAppN f xs) fType' argIdx remainingNamedArgs unusableNamedArgs allowNamed
-      if let some f' ← coerceToFunction? (mkAppN f xs) then
-        return ← go (fPreCoercion?.getD f) f' (← inferType f') argIdx remainingNamedArgs unusableNamedArgs false
+      if let some (fType', f') ← coerceToFunction? (mkAppN f xs) then
+        return ← go (fPreCoercion?.getD f) f' fType' argIdx remainingNamedArgs unusableNamedArgs false
     let tyCtorMsg := MessageData.ofLazyM do
       let some decl := (← getEnv).find? baseName | return .ofConstName baseName
       if decl.type.isForall then

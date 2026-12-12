@@ -28,8 +28,8 @@ open Meta
 
 @[builtin_term_elab coeFunNotation] def elabCoeFunNotation : TermElab := fun stx _ => do
   let x ← elabTerm stx[1] none
-  if let some ty ← coerceToFunction? x then
-    return ty
+  if let some (_, f) ← coerceToFunction? x then
+    return f
   else
     throwError "cannot coerce to function{indentExpr x}"
 

@@ -23,6 +23,7 @@ Author: Leonardo de Moura
 #include "runtime/object_ref.h"
 #include "runtime/option_ref.h"
 #include "runtime/utf8.h"
+#include "runtime/uv/event_loop.h"
 #include "util/macros.h"
 #include "util/io.h"
 #include "util/options.h"
@@ -358,5 +359,8 @@ extern "C" LEAN_EXPORT int lean_main(int argc, char ** argv) {
             std::cerr << "out of memory" << std::endl;
         }
     });
+    // A blocked continuation kept the event loop thread, so tasks still use what returning would
+    // finalize: the process ends without unwinding, as with `IO.Process.exit`.
+    if (!lean_uv_stop()) lean_finalize_for_exit_with_code(shell_rc);
     return shell_rc;
 }

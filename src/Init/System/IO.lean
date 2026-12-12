@@ -1567,6 +1567,10 @@ event loop, for example by a timer or a socket.
 
 On POSIX platforms, if other code in the same process reaps the child, for example a C library
 calling `waitpid(-1, …)`, this function never returns.
+
+Once `main` has returned and its wait for pending writes has ended, this function and `tryWait`
+still report a child that has exited, but throw an error for which `IO.Error.isCanceled` holds
+instead of waiting for one that has not. Once the program is finishing, spawning a child throws it.
 -/
 @[extern "lean_io_process_child_wait"] opaque Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32
 
@@ -1732,8 +1736,17 @@ def run (args : SpawnArgs) (input? : Option String := none) : IO String := do
 /--
 Terminates the current process with the provided exit code. `0` indicates success, all other values
 indicate failure.
+
+Pending socket writes and shutdowns get up to `gracePeriodMs` milliseconds to complete, or longer if
+`main` returning or an earlier call gave them more. Meanwhile event-loop I/O started afterwards fails
+with an error for which `IO.Error.isCanceled` holds. A call from a `(sync := true)` continuation run
+by the event loop ends the process at once.
+
+If a blocked `(sync := true)` continuation keeps the event loop busy for one second past that time,
+the process ends as with `IO.Process.forceExit` instead, after flushing standard output and standard
+error. On POSIX platforms, a DNS lookup in progress delays the end of the process until it completes.
 -/
-@[extern "lean_io_exit"] opaque exit : UInt8 → IO α
+@[extern "lean_io_exit"] opaque exit (code : UInt8) (gracePeriodMs : UInt32 := 2000) : IO α
 
 /--
 Terminates the current process with the provided exit code. `0` indicates success, all other values

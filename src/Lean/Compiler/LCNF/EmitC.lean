@@ -1164,10 +1164,12 @@ where
       "  if (lean_io_result_is_ok(res)) {",
       "    int ret = " ++ if hasExitCode then "lean_unbox_uint32(lean_io_result_get_value(res));" else "0;",
       "    lean_dec_ref(res);",
+      "    lean_finalize_for_exit_with_code(ret);",
       "    return ret;",
       "  } else {",
       "    lean_io_result_show_error(res);",
       "    lean_dec_ref(res);",
+      "    lean_finalize_for_exit_with_code(1);",
       "    return 1;",
       "  }"]
     emitLn "}"

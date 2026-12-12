@@ -23,6 +23,7 @@ Author: Leonardo de Moura
 #include "runtime/interrupt.h"
 #include "runtime/buffer.h"
 #include "runtime/io.h"
+#include "runtime/uv/event_loop.h"
 #include "runtime/hash.h"
 
 #if defined(__GLIBC__) || defined(__APPLE__)
@@ -94,7 +95,7 @@ FILE * g_saved_stderr = stderr;
 extern "C" LEAN_EXPORT void lean_internal_panic(char const * msg) {
     fprintf(g_saved_stderr, "INTERNAL PANIC: %s\n", msg);
     abort_on_panic();
-    std::exit(1);
+    exit_without_finalization(1);
 }
 
 extern "C" LEAN_EXPORT void lean_internal_panic_out_of_memory() {
@@ -193,7 +194,7 @@ static void lean_panic_impl(char const * msg, size_t size, bool force_stderr = f
 
     abort_on_panic();
     if (g_exit_on_panic) {
-        std::exit(1);
+        lean_io_exit(1, g_exit_grace_period_ms);
     }
 }
 
@@ -779,6 +780,8 @@ class task_manager {
     mutex                                         m_mutex;
     std::vector<std::unique_ptr<lthread>>         m_std_workers;
     unsigned                                      m_idle_std_workers{0};
+    // Workers that left their loop during shutdown; they stay in `m_std_workers` until joined.
+    unsigned                                      m_exited_std_workers{0};
     unsigned                                      m_max_std_workers{0};
     unsigned                                      m_num_dedicated_workers{0};
     std::deque<lean_task_object *>                m_queues[LEAN_MAX_PRIO+1];
@@ -822,7 +825,7 @@ class task_manager {
             m_max_prio = prio;
         m_queues[prio].push_back(t);
         m_queues_size++;
-        if (!m_idle_std_workers && m_std_workers.size() < m_max_std_workers)
+        if (!m_idle_std_workers && m_std_workers.size() - m_exited_std_workers < m_max_std_workers)
             spawn_worker();
         else
             m_queue_cv.notify_one();
@@ -848,10 +851,9 @@ class task_manager {
         lock.lock();
     }
 
+    // During shutdown too: a task that finishes then (a dedicated one, or one waiting for another) may
+    // enqueue a task after every worker has exited. The destructor joins workers added meanwhile.
     void spawn_worker() {
-        if (m_shutting_down)
-            return;
-
         m_std_workers.emplace_back(new lthread([this]() {
             save_stack_info(false);
             unique_lock<mutex> lock(m_mutex);
@@ -887,6 +889,7 @@ class task_manager {
                 reset_heartbeat();
             }
             m_idle_std_workers--;
+            m_exited_std_workers++;
         }));
     }
 
@@ -995,19 +998,25 @@ public:
     }
 
     ~task_manager() {
-        {
-            unique_lock<mutex> lock(m_mutex);
-            m_shutting_down = true;
-            // we can assume that `m_std_workers` will not be changed after this line
-        }
+        unique_lock<mutex> lock(m_mutex);
+        m_shutting_down = true;
         m_queue_cv.notify_all();
 #ifndef LEAN_EMSCRIPTEN
-        // wait for all workers to finish
-        for (auto & t : m_std_workers)
-            t->join();
-
-        unique_lock<mutex> lock(m_mutex);
-        m_dedicated_finished_cv.wait(lock, [&]() { return m_num_dedicated_workers == 0; });
+        // Joins every worker, including those that running tasks spawn meanwhile; indices stay valid
+        // as `m_std_workers` grows.
+        size_t joined = 0;
+        while (true) {
+            if (joined < m_std_workers.size()) {
+                lthread * t = m_std_workers[joined++].get();
+                lock.unlock();
+                t->join();
+                lock.lock();
+            } else if (m_num_dedicated_workers > 0) {
+                m_dedicated_finished_cv.wait(lock);
+            } else {
+                break;
+            }
+        }
         // never seems to terminate under Emscripten
 #endif
     }
@@ -1015,6 +1024,13 @@ public:
     void enqueue(lean_task_object * t) {
         unique_lock<mutex> lock(m_mutex);
         enqueue_core(lock, t);
+    }
+
+    // A `(sync := true)` continuation counts only if the thread that runs it inline is a task's.
+    bool has_work() {
+        unique_lock<mutex> lock(m_mutex);
+        return m_queues_size > 0 || m_std_workers.size() - m_exited_std_workers > m_idle_std_workers
+            || m_num_dedicated_workers > 0;
     }
 
     void resolve(lean_task_object * t, object * v) {
@@ -1134,12 +1150,14 @@ public:
 static task_manager * g_task_manager = nullptr;
 
 extern "C" LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers) {
-    lean_assert(g_task_manager == nullptr);
 #if defined(LEAN_MULTI_THREAD)
-    if (num_workers > 0) {
+    // A finalization that could not stop the loop thread kept the task manager.
+    if (num_workers > 0 && g_task_manager == nullptr) {
         g_task_manager = new task_manager(num_workers);
     }
 #endif
+    // Last, since the restarted loop runs callbacks, which resolve promises through the task manager.
+    lean_uv_restart();
 }
 
 static unsigned get_lean_num_threads() {
@@ -1156,31 +1174,31 @@ extern "C" LEAN_EXPORT uint32 lean_internal_get_hardware_concurrency(obj_arg) {
     return hardware_concurrency();
 }
 
+bool task_manager_has_work() {
+    return g_task_manager != nullptr && g_task_manager->has_work();
+}
+
 extern "C" LEAN_EXPORT void lean_init_task_manager() {
     lean_init_task_manager_using(get_lean_num_threads());
 }
 
 extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
+    // First, since libuv callbacks resolve promises through the task manager, which a loop thread that
+    // could not be stopped still needs.
+    if (!lean_uv_stop()) return;
     if (g_task_manager) {
         delete g_task_manager;
         g_task_manager = nullptr;
     }
+    lean_uv_free_closed();
 }
 
 scoped_task_manager::scoped_task_manager(unsigned num_workers) {
-    lean_assert(g_task_manager == nullptr);
-#if defined(LEAN_MULTI_THREAD)
-    if (num_workers > 0) {
-        g_task_manager = new task_manager(num_workers);
-    }
-#endif
+    lean_init_task_manager_using(num_workers);
 }
 
 scoped_task_manager::~scoped_task_manager() {
-    if (g_task_manager) {
-        delete g_task_manager;
-        g_task_manager = nullptr;
-    }
+    lean_finalize_task_manager();
 }
 
 void deactivate_task(lean_task_object * t) {

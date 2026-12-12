@@ -51,6 +51,7 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #include "runtime/thread.h"
 #include "runtime/allocprof.h"
 #include "runtime/option_ref.h"
+#include "runtime/uv/event_loop.h"
 
 #ifdef _MSC_VER
 #define S_ISDIR(mode) ((mode & _S_IFDIR) != 0)
@@ -380,6 +381,9 @@ extern "C" LEAN_EXPORT obj_res lean_decode_io_error(int errnum, b_lean_obj_arg f
 }
 
 extern "C" LEAN_EXPORT obj_res lean_decode_uv_error(int errnum, b_lean_obj_arg fname) {
+    if (errnum == LEAN_UV_ESTOPPED) {
+        return lean_mk_io_error_other_error(-errnum, mk_string("operation canceled, the program is finishing"));
+    }
     /* On Unix libuv error codes are negated `errno` values, so this approximately reconstructs
        the value C library calls would report. */
     return decode_uv_error_impl(errnum, -errnum, fname);
@@ -1671,7 +1675,14 @@ extern "C" LEAN_EXPORT obj_res lean_io_wait_any(b_obj_arg task_list) {
     return v;
 }
 
-extern "C" LEAN_EXPORT obj_res lean_io_exit(uint8_t code) {
+void exit_without_finalization(int code) {
+    fflush(stdout);
+    fflush(stderr);
+    std::_Exit(code);
+}
+
+extern "C" LEAN_EXPORT obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms) {
+    if (!lean_uv_stop_for_exit(grace_period_ms)) exit_without_finalization(code);
     exit(code);
 }
 

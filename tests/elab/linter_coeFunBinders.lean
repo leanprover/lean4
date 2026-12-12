@@ -2,6 +2,7 @@
 # Tests of `linter.coeFunBinders`
 -/
 
+set_option linter.coeFunBinders true
 
 namespace Test6124
 /-!

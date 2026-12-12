@@ -18,3 +18,11 @@ needs = ["test/a:exe"]
 [[lean_lib]]
 name = "NeedsModule"
 needs = ["+Lib:c.o.noexport"]
+
+[[lean_lib]]
+name = "NeedsDup"
+needs = ["a:exe", "a:exe"]
+
+[[lean_lib]]
+name = "Plugged"
+plugins = ["Lib:shared"]

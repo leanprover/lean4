@@ -1,0 +1,36 @@
+def t1 : Nat :=
+Nat.add 1 2
+def t2 : Nat → Nat :=
+fun x => x.add x
+t3 (α : Type) (xs : List α) : Nat
+def t4 : Nat :=
+2 + (2 + 2)
+def t5 : Nat × String :=
+have x := 3;
+have y := "a\"b\n";
+(x, y)
+t7.{u} (α : Sort u) (a : α) : α
+t8.{u, v} : Type (max (u + 1) (v + 1))
+def t9 : Option Nat → Nat :=
+fun o => Option.casesOn (motive := fun x => o.ctorIdx = x.ctorIdx → Nat) o (fun h => 0) (fun x h => x) ⋯
+def t10 : Option Nat → Nat :=
+fun o =>
+  Option.casesOn (motive := fun x => (x.ctorIdx ≠ 1 → Nat) → Nat) o (fun k => k getD._proof_1) (fun x k✝ => x) fun h =>
+    42
+Try this:
+  [apply] raw⟦ raw_let $hAdd := (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat));
+  fun (x : @Nat) (y : @Nat) => raw_let $hMul := (@HMul.hMul.{0, 0, 0} @Nat @Nat @Nat (@instHMul.{0} @Nat @instMulNat) y (@OfNat.ofNat.{0} @Nat 2 (@instOfNatNat 2)));
+  ($hAdd ($hAdd x $hMul) $hMul) ⟧
+type:
+raw_let $hAdd := (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat));
+∀ (n : @Nat) (m : @Nat), (@Eq.{1} @Nat ($hAdd n m) ($hAdd m n))
+value:
+raw_let $hAdd := (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat));
+fun (x : @Nat) (x_1 : @Nat) => (@Nat.brecOn.{0} (fun (x_2 : @Nat) => ∀ (x_3 : @Nat), (@Eq.{1} @Nat ($hAdd x_3 x_2) ($hAdd x_2 x_3))) x_1 @Nat.add_comm._f x)
+def t14 : {α : Type} → [Inhabited α] → α :=
+fun {α} [Inhabited α] => default
+Try this:
+  [apply] raw⟦ raw_let $cons := (@List.cons.{0} @Nat);
+  raw_let $ofNat_1 := (@OfNat.ofNat.{0} @Nat);
+  raw_let $ofNat := fun (n : @Nat) => ($ofNat_1 n (@instOfNatNat n));
+  ($cons ($ofNat 1) <| $cons ($ofNat 2) <| $cons ($ofNat 3) <| $cons ($ofNat 4) <| $cons ($ofNat 5) <| $cons ($ofNat 6) <| @List.nil.{0} @Nat) ⟧

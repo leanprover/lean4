@@ -1169,6 +1169,35 @@ Implementation of the `show_term` term elaborator.
 @[builtin_term_parser] def showTermElabImpl :=
   leading_parser:leadPrec "show_term_elab " >> termParser
 
+/-- The body of `raw⟦ … ⟧`: everything up to the next `⟧`, as a single atom. -/
+def rawTermBody : Parser where
+  fn := rawFn (takeUntilFn (· == '⟧')) (trailingWs := false)
+
+@[combinator_parenthesizer rawTermBody]
+def rawTermBody.parenthesizer := PrettyPrinter.Parenthesizer.visitToken
+
+@[combinator_formatter rawTermBody]
+def rawTermBody.formatter := PrettyPrinter.Formatter.visitAtom .anonymous
+
+/--
+`raw⟦ t ⟧` is the term `t` written in the raw term format: fully explicit, with no elaboration.
+Constants are written `@Name.{levels}`, applications are always parenthesized, and repeated
+subterms can be bound by meta-lets `raw_let $x := v; b`, which are substituted while parsing. There
+is no implicit argument insertion, unification, typeclass resolution or numeral elaboration; type
+correctness is left to the kernel (or checked right away with `set_option raw.check true`).
+See `Lean.Elab.RawTerm.Parser` for the grammar, and `show_raw_term` to obtain raw terms.
+-/
+@[builtin_term_parser] def rawTerm := leading_parser
+  "raw⟦" >> rawTermBody >> "⟧"
+
+/--
+`show_raw_term e` elaborates `e` and suggests replacing it by the result as a raw term
+`raw⟦ … ⟧`. Auxiliary declarations created while elaborating `e` (matchers, abstracted proofs)
+are inlined.
+-/
+@[builtin_term_parser] def showRawTerm :=
+  leading_parser:leadPrec "show_raw_term " >> termParser
+
 /-!
 `match_expr` support.
 -/

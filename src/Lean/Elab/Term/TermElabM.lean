@@ -1826,6 +1826,11 @@ private def isNoImplicitLambda (stx : Syntax) : Bool :=
 private def isTypeAscription (stx : Syntax) : Bool :=
   stx.isOfKind ``Parser.Term.typeAscription
 
+/-- Raw terms are fully explicit. `show_raw_term e` adds implicit lambdas when elaborating `e`,
+so that they show up in the suggested raw term. -/
+private def isRawTerm (stx : Syntax) : Bool :=
+  stx.isOfKind ``Parser.Term.rawTerm || stx.isOfKind ``Parser.Term.showRawTerm
+
 def hasNoImplicitLambdaAnnotation (type : Expr) : Bool :=
   annotation? `noImplicitLambda type |>.isSome
 
@@ -1840,7 +1845,7 @@ def blockImplicitLambda (stx : Syntax) : Bool :=
   let stx := Parser.Term.dropParens stx
   -- TODO: make it extensible
   isExplicit stx || isExplicitApp stx || isLambdaWithImplicit stx || isHole stx || isTacticBlock stx ||
-  isNoImplicitLambda stx || isTypeAscription stx
+  isNoImplicitLambda stx || isTypeAscription stx || isRawTerm stx
 
 /-- Return true iff `stx` is a `Syntax.ident`, and it is a local variable. -/
 def isLocalIdent? (stx : Syntax) : TermElabM (Option Expr) :=

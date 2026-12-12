@@ -4678,16 +4678,6 @@ v_a_1619_ = lean_ctor_get(v___x_1618_, 0);
 lean_inc_n(v_a_1619_, 2);
 lean_dec_ref_known(v___x_1618_, 1);
 v___x_1620_ = lean_obj_once(&l_Int_Internal_Linear_Poly_normCommRing_x3f___closed__0, &l_Int_Internal_Linear_Poly_normCommRing_x3f___closed__0_once, _init_l_Int_Internal_Linear_Poly_normCommRing_x3f___closed__0);
-lean_inc(v_a_1571_);
-lean_inc_ref(v_a_1570_);
-lean_inc(v_a_1569_);
-lean_inc_ref(v_a_1568_);
-lean_inc(v_a_1567_);
-lean_inc_ref(v_a_1566_);
-lean_inc(v_a_1565_);
-lean_inc_ref(v_a_1564_);
-lean_inc(v_a_1563_);
-lean_inc(v_a_1562_);
 v___x_1621_ = lean_grind_internalize(v_a_1619_, v_a_1599_, v___x_1620_, v_a_1562_, v_a_1563_, v_a_1564_, v_a_1565_, v_a_1566_, v_a_1567_, v_a_1568_, v_a_1569_, v_a_1570_, v_a_1571_);
 if (lean_obj_tag(v___x_1621_) == 0)
 {

@@ -4588,10 +4588,6 @@ v___x_1721_ = lean_array_fget_borrowed(v_fvars_1690_, v_v_1702_);
 lean_inc_n(v___x_1721_, 2);
 v___x_1722_ = lean_alloc_ctor(1, 1, 0);
 lean_ctor_set(v___x_1722_, 0, v___x_1721_);
-lean_inc(v___y_1697_);
-lean_inc_ref(v___y_1696_);
-lean_inc(v___y_1695_);
-lean_inc_ref(v___y_1694_);
 v___x_1723_ = lean_infer_type(v___x_1721_, v___y_1694_, v___y_1695_, v___y_1696_, v___y_1697_);
 if (lean_obj_tag(v___x_1723_) == 0)
 {

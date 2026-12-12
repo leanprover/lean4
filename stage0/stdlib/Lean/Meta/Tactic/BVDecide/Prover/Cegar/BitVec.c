@@ -2739,6 +2739,7 @@ lean_object* v___x_1033_; lean_object* v___x_1034_; double v___x_1035_; double v
 v___x_1033_ = l_Lean_trace_profiler_threshold;
 v___x_1034_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_943_, v___x_1033_);
 v___x_1035_ = lean_float_of_nat(v___x_1034_);
+lean_dec(v___x_1034_);
 v___x_1036_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3);
 v___x_1037_ = lean_float_div(v___x_1035_, v___x_1036_);
 v___y_1026_ = v___x_1037_;
@@ -2750,6 +2751,7 @@ lean_object* v___x_1038_; lean_object* v___x_1039_; double v___x_1040_;
 v___x_1038_ = l_Lean_trace_profiler_threshold;
 v___x_1039_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_943_, v___x_1038_);
 v___x_1040_ = lean_float_of_nat(v___x_1039_);
+lean_dec(v___x_1039_);
 v___y_1026_ = v___x_1040_;
 goto v___jp_1025_;
 }
@@ -4052,6 +4054,7 @@ lean_object* v___x_1547_; lean_object* v___x_1548_; double v___x_1549_; double v
 v___x_1547_ = l_Lean_trace_profiler_threshold;
 v___x_1548_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_1457_, v___x_1547_);
 v___x_1549_ = lean_float_of_nat(v___x_1548_);
+lean_dec(v___x_1548_);
 v___x_1550_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3);
 v___x_1551_ = lean_float_div(v___x_1549_, v___x_1550_);
 v___y_1540_ = v___x_1551_;
@@ -4063,6 +4066,7 @@ lean_object* v___x_1552_; lean_object* v___x_1553_; double v___x_1554_;
 v___x_1552_ = l_Lean_trace_profiler_threshold;
 v___x_1553_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_1457_, v___x_1552_);
 v___x_1554_ = lean_float_of_nat(v___x_1553_);
+lean_dec(v___x_1553_);
 v___y_1540_ = v___x_1554_;
 goto v___jp_1539_;
 }
@@ -4715,9 +4719,11 @@ v___jp_2056_:
 lean_object* v___x_2060_; double v___x_2061_; double v___x_2062_; double v___x_2063_; double v___x_2064_; double v___x_2065_; lean_object* v___x_2066_; lean_object* v___x_2067_; lean_object* v___x_2068_; lean_object* v___x_2069_; lean_object* v___x_2070_; 
 v___x_2060_ = lean_io_mono_nanos_now();
 v___x_2061_ = lean_float_of_nat(v___y_2058_);
+lean_dec(v___y_2058_);
 v___x_2062_ = lean_float_once(&l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15, &l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15_once, _init_l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15);
 v___x_2063_ = lean_float_div(v___x_2061_, v___x_2062_);
 v___x_2064_ = lean_float_of_nat(v___x_2060_);
+lean_dec(v___x_2060_);
 v___x_2065_ = lean_float_div(v___x_2064_, v___x_2062_);
 v___x_2066_ = lean_box_float(v___x_2063_);
 v___x_2067_ = lean_box_float(v___x_2065_);
@@ -4736,7 +4742,9 @@ v___jp_2071_:
 lean_object* v___x_2075_; double v___x_2076_; double v___x_2077_; lean_object* v___x_2078_; lean_object* v___x_2079_; lean_object* v___x_2080_; lean_object* v___x_2081_; lean_object* v___x_2082_; 
 v___x_2075_ = lean_io_get_num_heartbeats();
 v___x_2076_ = lean_float_of_nat(v___y_2073_);
+lean_dec(v___y_2073_);
 v___x_2077_ = lean_float_of_nat(v___x_2075_);
+lean_dec(v___x_2075_);
 v___x_2078_ = lean_box_float(v___x_2076_);
 v___x_2079_ = lean_box_float(v___x_2077_);
 v___x_2080_ = lean_alloc_ctor(0, 2, 0);
@@ -5386,7 +5394,9 @@ v___jp_1777_:
 lean_object* v___x_1796_; double v___x_1797_; double v___x_1798_; lean_object* v___x_1799_; lean_object* v___x_1800_; lean_object* v___x_1801_; lean_object* v___x_1802_; lean_object* v___x_1803_; 
 v___x_1796_ = lean_io_get_num_heartbeats();
 v___x_1797_ = lean_float_of_nat(v___y_1780_);
+lean_dec(v___y_1780_);
 v___x_1798_ = lean_float_of_nat(v___x_1796_);
+lean_dec(v___x_1796_);
 v___x_1799_ = lean_box_float(v___x_1797_);
 v___x_1800_ = lean_box_float(v___x_1798_);
 v___x_1801_ = lean_alloc_ctor(0, 2, 0);
@@ -5417,9 +5427,11 @@ v___jp_1804_:
 lean_object* v___x_1823_; double v___x_1824_; double v___x_1825_; double v___x_1826_; double v___x_1827_; double v___x_1828_; lean_object* v___x_1829_; lean_object* v___x_1830_; lean_object* v___x_1831_; lean_object* v___x_1832_; lean_object* v___x_1833_; 
 v___x_1823_ = lean_io_mono_nanos_now();
 v___x_1824_ = lean_float_of_nat(v___y_1809_);
+lean_dec(v___y_1809_);
 v___x_1825_ = lean_float_once(&l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15, &l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15_once, _init_l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15);
 v___x_1826_ = lean_float_div(v___x_1824_, v___x_1825_);
 v___x_1827_ = lean_float_of_nat(v___x_1823_);
+lean_dec(v___x_1823_);
 v___x_1828_ = lean_float_div(v___x_1827_, v___x_1825_);
 v___x_1829_ = lean_box_float(v___x_1826_);
 v___x_1830_ = lean_box_float(v___x_1828_);
@@ -6973,6 +6985,7 @@ lean_object* v___x_2586_; lean_object* v___x_2587_; double v___x_2588_; double v
 v___x_2586_ = l_Lean_trace_profiler_threshold;
 v___x_2587_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_2496_, v___x_2586_);
 v___x_2588_ = lean_float_of_nat(v___x_2587_);
+lean_dec(v___x_2587_);
 v___x_2589_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3);
 v___x_2590_ = lean_float_div(v___x_2588_, v___x_2589_);
 v___y_2579_ = v___x_2590_;
@@ -6984,6 +6997,7 @@ lean_object* v___x_2591_; lean_object* v___x_2592_; double v___x_2593_;
 v___x_2591_ = l_Lean_trace_profiler_threshold;
 v___x_2592_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_2496_, v___x_2591_);
 v___x_2593_ = lean_float_of_nat(v___x_2592_);
+lean_dec(v___x_2592_);
 v___y_2579_ = v___x_2593_;
 goto v___jp_2578_;
 }
@@ -7810,7 +7824,9 @@ v___jp_2760_:
 lean_object* v___x_2769_; double v___x_2770_; double v___x_2771_; lean_object* v___x_2772_; lean_object* v___x_2773_; lean_object* v___x_2774_; lean_object* v___x_2775_; lean_object* v___x_2776_; 
 v___x_2769_ = lean_io_get_num_heartbeats();
 v___x_2770_ = lean_float_of_nat(v___y_2762_);
+lean_dec(v___y_2762_);
 v___x_2771_ = lean_float_of_nat(v___x_2769_);
+lean_dec(v___x_2769_);
 v___x_2772_ = lean_box_float(v___x_2770_);
 v___x_2773_ = lean_box_float(v___x_2771_);
 v___x_2774_ = lean_alloc_ctor(0, 2, 0);
@@ -7830,9 +7846,11 @@ v___jp_2777_:
 lean_object* v___x_2786_; double v___x_2787_; double v___x_2788_; double v___x_2789_; double v___x_2790_; double v___x_2791_; lean_object* v___x_2792_; lean_object* v___x_2793_; lean_object* v___x_2794_; lean_object* v___x_2795_; lean_object* v___x_2796_; 
 v___x_2786_ = lean_io_mono_nanos_now();
 v___x_2787_ = lean_float_of_nat(v___y_2780_);
+lean_dec(v___y_2780_);
 v___x_2788_ = lean_float_once(&l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15, &l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15_once, _init_l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15);
 v___x_2789_ = lean_float_div(v___x_2787_, v___x_2788_);
 v___x_2790_ = lean_float_of_nat(v___x_2786_);
+lean_dec(v___x_2786_);
 v___x_2791_ = lean_float_div(v___x_2790_, v___x_2788_);
 v___x_2792_ = lean_box_float(v___x_2789_);
 v___x_2793_ = lean_box_float(v___x_2791_);
@@ -9266,6 +9284,7 @@ lean_object* v___x_3424_; lean_object* v___x_3425_; double v___x_3426_; double v
 v___x_3424_ = l_Lean_trace_profiler_threshold;
 v___x_3425_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_3328_, v___x_3424_);
 v___x_3426_ = lean_float_of_nat(v___x_3425_);
+lean_dec(v___x_3425_);
 v___x_3427_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__7___closed__3);
 v___x_3428_ = lean_float_div(v___x_3426_, v___x_3427_);
 v___y_3417_ = v___x_3428_;
@@ -9277,6 +9296,7 @@ lean_object* v___x_3429_; lean_object* v___x_3430_; double v___x_3431_;
 v___x_3429_ = l_Lean_trace_profiler_threshold;
 v___x_3430_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr_spec__5_spec__10(v_opts_3328_, v___x_3429_);
 v___x_3431_ = lean_float_of_nat(v___x_3430_);
+lean_dec(v___x_3430_);
 v___y_3417_ = v___x_3431_;
 goto v___jp_3416_;
 }
@@ -9796,7 +9816,9 @@ v___jp_3638_:
 lean_object* v___x_3642_; double v___x_3643_; double v___x_3644_; lean_object* v___x_3645_; lean_object* v___x_3646_; lean_object* v___x_3647_; lean_object* v___x_3648_; lean_object* v___x_3649_; 
 v___x_3642_ = lean_io_get_num_heartbeats();
 v___x_3643_ = lean_float_of_nat(v___y_3640_);
+lean_dec(v___y_3640_);
 v___x_3644_ = lean_float_of_nat(v___x_3642_);
+lean_dec(v___x_3642_);
 v___x_3645_ = lean_box_float(v___x_3643_);
 v___x_3646_ = lean_box_float(v___x_3644_);
 v___x_3647_ = lean_alloc_ctor(0, 2, 0);
@@ -9833,9 +9855,11 @@ v___jp_3660_:
 lean_object* v___x_3664_; double v___x_3665_; double v___x_3666_; double v___x_3667_; double v___x_3668_; double v___x_3669_; lean_object* v___x_3670_; lean_object* v___x_3671_; lean_object* v___x_3672_; lean_object* v___x_3673_; lean_object* v___x_3674_; 
 v___x_3664_ = lean_io_mono_nanos_now();
 v___x_3665_ = lean_float_of_nat(v___y_3662_);
+lean_dec(v___y_3662_);
 v___x_3666_ = lean_float_once(&l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15, &l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15_once, _init_l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_BitVec_0__Lean_Meta_Tactic_BVDecide_BvSolverM_push_addExpr___closed__15);
 v___x_3667_ = lean_float_div(v___x_3665_, v___x_3666_);
 v___x_3668_ = lean_float_of_nat(v___x_3664_);
+lean_dec(v___x_3664_);
 v___x_3669_ = lean_float_div(v___x_3668_, v___x_3666_);
 v___x_3670_ = lean_box_float(v___x_3667_);
 v___x_3671_ = lean_box_float(v___x_3669_);

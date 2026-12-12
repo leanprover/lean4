@@ -6104,15 +6104,6 @@ v_v_1545_ = lean_array_uget(v_bs_1532_, v_i_1531_);
 v_type_1546_ = lean_ctor_get(v_v_1545_, 1);
 v___x_1547_ = lean_unsigned_to_nat(0u);
 v_bs_x27_1548_ = lean_array_uset(v_bs_1532_, v_i_1531_, v___x_1547_);
-lean_inc(v___y_1541_);
-lean_inc_ref(v___y_1540_);
-lean_inc(v___y_1539_);
-lean_inc_ref(v___y_1538_);
-lean_inc(v___y_1537_);
-lean_inc_ref(v___y_1536_);
-lean_inc(v___y_1535_);
-lean_inc_ref(v___y_1534_);
-lean_inc(v___y_1533_);
 lean_inc_ref(v_type_1546_);
 v___x_1549_ = lean_sym_simp(v_type_1546_, v___y_1533_, v___y_1534_, v___y_1535_, v___y_1536_, v___y_1537_, v___y_1538_, v___y_1539_, v___y_1540_, v___y_1541_);
 if (lean_obj_tag(v___x_1549_) == 0)

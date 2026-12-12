@@ -3599,10 +3599,6 @@ else
 {
 lean_object* v___x_911_; 
 lean_dec_ref_known(v___x_905_, 1);
-lean_inc(v_a_883_);
-lean_inc_ref(v_a_882_);
-lean_inc(v_a_881_);
-lean_inc_ref(v_a_880_);
 lean_inc_ref(v_e_878_);
 v___x_911_ = lean_whnf(v_e_878_, v_a_880_, v_a_881_, v_a_882_, v_a_883_);
 if (lean_obj_tag(v___x_911_) == 0)

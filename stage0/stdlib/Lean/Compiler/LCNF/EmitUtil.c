@@ -477,6 +477,8 @@ if (lean_obj_tag(v___x_148_) == 0)
 {
 lean_object* v___x_149_; 
 v___x_149_ = lean_get_init_fn_name_for(v_env_146_, v_name_147_);
+lean_dec(v_name_147_);
+lean_dec_ref(v_env_146_);
 if (lean_obj_tag(v___x_149_) == 1)
 {
 lean_object* v_val_150_; 

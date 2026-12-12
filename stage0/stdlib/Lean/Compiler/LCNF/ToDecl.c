@@ -1670,8 +1670,8 @@ goto v___jp_618_;
 v___jp_508_:
 {
 uint8_t v___x_518_; 
-lean_inc(v_name_512_);
 v___x_518_ = l_Lean_isExport(v___y_509_, v_name_512_);
+lean_dec_ref(v___y_509_);
 if (v___x_518_ == 0)
 {
 lean_object* v___x_519_; 
@@ -2271,8 +2271,6 @@ else
 {
 uint8_t v___x_674_; uint8_t v___x_675_; 
 lean_dec(v___x_628_);
-lean_inc(v___y_619_);
-lean_inc_ref(v_env_626_);
 v___x_674_ = l_Lean_hasInitAttr(v_env_626_, v___y_619_);
 v___x_675_ = 1;
 if (v___x_674_ == 0)

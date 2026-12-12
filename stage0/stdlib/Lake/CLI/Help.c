@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Lake.CLI.Help
-// Imports: public import Init.Data.ToString import Lake.Version
+// Imports: public import Init.Data.ToString import Lake.Version import Lake.Config.Defaults
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -13,9 +13,12 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+extern lean_object* l_Lake_defaultMaxRevs;
+lean_object* l_Nat_reprFast(lean_object*);
+lean_object* lean_string_append(lean_object*, lean_object*);
+extern lean_object* l_Lake_defaultMaxTransfers;
 uint8_t lean_string_dec_eq(lean_object*, lean_object*);
 extern lean_object* l_Lake_uiVersionString;
-lean_object* lean_string_append(lean_object*, lean_object*);
 static const lean_string_object l_Lake_usage___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 6772, .m_capacity = 6772, .m_length = 6771, .m_data = "\n\nUSAGE:\n  lake [OPTIONS] <COMMAND>\n\nCOMMANDS:\n  new <name> <temp>     create a Lean package in a new directory\n  init <name> <temp>    create a Lean package in the current directory\n  build <targets>...    build targets\n  query <targets>...    build targets and output results\n  exe <exe> <args>...   build an exe and run it in Lake's environment\n  samply <exe>          profile an exe with samply and demangle Lean names\n  check-build           check if any default build targets are configured\n  test                  test the package using the configured test driver\n  check-test            check if there is a properly configured test driver\n  lint                  lint the package\n  check-lint            check if there is a properly configured lint driver\n  clean                 remove build outputs\n  shake                 minimize imports in source files\n  comparator            judge a solution against a challenge\n  check                 check this project against external checker(s)\n  env <cmd> <args>...   execute a command in Lake's environment\n  lean <file>           elaborate a Lean file in Lake's context\n  update                update dependencies and save them to the manifest\n  pack                  pack build artifacts into an archive for distribution\n  unpack                unpack build artifacts from an distributed archive\n  upload <tag>          upload build artifacts to a GitHub release\n  cache                 manage the Lake cache\n  script                manage and run workspace scripts\n  scripts               shorthand for `lake script list`\n  run <script>          shorthand for `lake script run`\n  translate-config      change language of the package configuration\n  serve                 start the Lean language server\n\nBASIC OPTIONS:\n  --version             print version and exit\n  --help, -h            print help of the program or a command and exit\n  --dir, -d=file        use the package configuration in a specific directory\n  --file, -f=file       use a specific file for the package configuration\n  -K key[=value]        set the configuration file option named key\n  --old                 only rebuild modified modules (ignore transitive deps)\n  --rehash, -H          hash all files for traces (do not trust `.hash` files)\n  --update              update dependencies on load (e.g., before a build)\n  --packages=file       JSON file of package entries that override the manifest\n  --reconfigure, -R     elaborate configuration files instead of using OLeans\n  --keep-toolchain      do not update toolchain on workspace update\n  --allow-empty         accept bare builds with no default targets configured\n  --no-build            exit immediately if a build target is not up-to-date\n  --fail-fast           stop scheduling new build jobs after the first required failure\n  --no-cache            build packages locally; do not download build caches\n  --try-cache           attempt to download build caches for supported packages\n  --json, -J            output JSON-formatted results (in `lake query`,\n                        `lake check` and `lake comparator`)\n  --text                output results as plain text (in `lake query`)\n  --sandbox             run the code of the package and its dependencies\n                        in a sandbox (see SANDBOX)\n  --inadvisably-no-sandbox\n                        run that code without a sandbox even where one was\n                        asked for\n\nOUTPUT OPTIONS:\n  --quiet, -q           hide informational logs and the progress indicator\n  --verbose, -v         show trace logs (command invocations) and built targets\n  --ansi, --no-ansi     toggle the use of ANSI escape codes to prettify output\n  --log-level=lv        minimum log level to output on success\n                        (levels: trace, info, warning, error)\n  --fail-level=lv       minimum log level to fail a build (default: error)\n  --iofail              fail build if any I/O or other info is logged\n                        (same as --fail-level=info)\n  --wfail               fail build if warnings are logged\n                        (same as --fail-level=warning)\n\nSANDBOX:\n  The built-in Lake sandbox can be enabled by either passing `--sandbox`\n  or by setting the environment variable `LAKE_SANDBOX=1`. When enabled the\n  sandbox will isolate Lake commands from most of the system and use a separate\n  local cache if one is configured. Crucially, two Lake commands running in the\n  sandbox in different projects may still influence each other if a local Lake\n  cache is being used. The Lake cache used by the sandbox is however isolated\n  from the one used by the non-sandboxed commands. Furthermore, executing an\n  unsandboxed Lake command in a package that previously executed a sandboxed\n  one is not secure. Using the sandbox requires having `bwrap` (bubblewrap)\n  installed on Linux and nothing additional on MacOS. The is sandbox\n  not supported on Windows.\n\n  The precise guarantees of the sandbox depend on the commands being run\n  as some commands require more access to the system to be sensible.\n\n  The commands for building a package (`lake build`), executing its binaries\n  (`lake exe`), running its tests (`lake test`), running the linter\n  (`lake lint`) running a command in its lake environment (`lake env`),\n  and running its scripts (`lake script`, `lake run`):\n  - generally have read-only access to the entire file system\n  - do not see the home directories, `/run`, `/var`, and `/tmp`\n  - may write to `.lake` and the cache of the sandbox if configured\n  - may run a dependency resolution step that is additionally able to edit\n    `lean-toolchain`, `lake-manifest.json` and has network access. Note that\n    this step can evaluate arbitrary code inside of `lakefile.lean` and\n    potential dependencies with network access. The remaining part of the\n    command does not have network access.\n  Additionally, only Lean's, Lake's and a few common environment variables are\n  kept.\n\n  Updating dependencies (`lake update`) or running `lake build --update` has the\n  same access as the dependency resolution step in a sandboxed build.\n\n  Commands that are expected to interact with the package source, such as\n  `lake lint --record-exceptions`, `lake shake --fix`, and\n  `lake translate-config` additionally get write access to the entire package\n  directory except `.git`.\n\n  `lake new`, `lake init`, `lake cache`, `lake upload` and `lake samply` are\n  not sandboxed. `lake check` and `lake comparator` have a sandbox of their\n  own, which the environment cannot turn off.\n\n  `--inadvisably-no-sandbox` and `LAKE_INADVISABLY_NO_SANDBOX=1` disable the\n  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`.\n\nSee `lake help <command>` for more information on a specific command."};
 static const lean_object* l_Lake_usage___closed__0 = (const lean_object*)&l_Lake_usage___closed__0_value;
 static lean_once_cell_t l_Lake_usage___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -78,12 +81,34 @@ LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCheck = (co
 static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 704, .m_capacity = 704, .m_length = 703, .m_data = "Manage the Lake cache\n\nUSAGE:\n  lake cache <COMMAND>\n\nCOMMANDS:\n  get [<mappings>]      download build outputs into the local Lake cache\n  put <mappings>        upload build outputs to a remote cache\n  add <mappings>        add input-to-output mappings to the Lake cache\n  clean                 removes ALL from the local Lake cache\n  services              print configured remote cache services\n\nSTAGING COMMANDS:\n  stage <map> <dir>     copy build outputs from the cache to a directory\n  unstage <dir>         cache build outputs from a staging directory\n  put-staged <dir>      upload build outputs from a staging directory\n\nSee `lake cache help <command>` for more information on a specific command."};
 static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0_value;
 LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheCli = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0_value;
-static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 3225, .m_capacity = 3225, .m_length = 3224, .m_data = "Download build outputs from a remote service into the Lake cache\n\nUSAGE:\n  lake cache get [<mappings>]\n\nOPTIONS:\n  --max-revs=<n>                  backtrack up to n revisions (default: 100)\n  --rev=<commit-hash>             lookup artifacts only for set revision\n  --package=<name>                fetch outputs for set package\n  --service=<name>                fetch outputs from set cache service\n  --scope=<remote-scope>          verbatim scope for a custom endpoint\n  --repo=<github-repo>            GitHub repository of the package or its fork\n  --platform=<target-triple>      without --scope, set the platform\n  --toolchain=<name>              without --scope, set the toolchain\n  --mappings-only                 only download mappings, delay artifacts\n  --force-download                redownload existing files\n\nDownloads build outputs for packages in the workspace from a remote cache\nservice. The cache service used can be specified via the `--service` option.\nOtherwise, Lake will use the configured default or, if none, Reservoir. See\n`lake cache services` for more information on how to configure services.\n\nIf an input-to-outputs mappings file, `--scope`, `--repo`, or `--package`\nis provided, Lake will download outputs for a single package (by default,\nwithout `--package`, the workspace root). Otherwise (e.g., on a bare\n`lake cache get`), Lake will download outputs for each package in the\nworkspace (in order). For a multi-package `get`, if a package has configured\na `downloadCacheService`, that service will be used. Otherwise, by default,\nLake uses Reservoir. Packages without a `downloadCacheService` that are not\nReservoir dependencies will be skipped.\n\nTo determine what to download, Lake searches for input-to-output mappings for\na given build of a package via the cache service. This mapping is identified\nby a Git revision and prefixed with a scope derived from the package's name,\nGitHub repository, Lean toolchain, and current platform. The specifics can be\ncustomized using options.\n\nFor Reservoir, setting `--repo` will cause Lake to lookup outputs for the\npackage by a repository name, rather than the package's. This can be used to\ndownload outputs for a fork of the Reservoir package (if such artifacts are\navailable). The `--platform` and `--toolchain` options can be used to download\nartifacts for a different platform/toolchain configuration than Lake detects.\nFor a custom endpoint, the full prefix Lake uses can be set via `--scope`.\n\nIf `--rev` is not set, Lake uses the package's current revision to lookup\nartifacts. If no mappings are found, Lake will backtrack the Git history up to\n`--max-revs`, looking for a revision with mappings. If `--max-revs` is 0, Lake\nwill search the repository's entire history (or as far as Git will allow).\n\nBy default, Lake will download both the input-to-output mappings and the\noutput artifacts for a package. By using `--mappings-only`, Lake will only\ndownload the mappings and delay downloading artifacts until they are needed.\n\nIf a download for an artifact fails or the download process for a whole\npackage fails, Lake will report this and continue on to the next. Once done,\nif any download failed, Lake will exit with a nonzero status code."};
+static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 186, .m_capacity = 186, .m_length = 185, .m_data = "Download build outputs from a remote service into the Lake cache\n\nUSAGE:\n  lake cache get [<mappings>]\n\nOPTIONS:\n  --max-revs=<n>                  backtrack up to n revisions (default: "};
 static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__0 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__0_value;
-LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__0_value;
-static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2300, .m_capacity = 2300, .m_length = 2299, .m_data = "Upload build outputs from the Lake cache to a remote service\n\nUSAGE:\n  lake cache put <mappings>\n\nOPTIONS:\n  --package=<name>                upload for set package\n  --service=<name>                upload to set cache service\n  --scope=<remote-scope>          upload under set scope verbatim\n  --repo=<github-repo>            scope w/ repository + toolchain & platform\n  --toolchain=<name>              without --scope, sets the toolchain\n  --platform=<target-triple>      without --scope, sets the platform\n  --force-overwrite               overwrite artifacts already in the bucket\n\nUploads the input-to-output mappings contained in the specified file along\nwith the corresponding output artifacts to a remote cache. The cache service\nused can be specified via the `--service` option. If not specified, Lake will\nuse the system default, or error if none is configured. See the help page of\n`lake cache services` for more information on how to configure services.\n\nFiles are uploaded using the AWS Signature Version 4 authentication protocol\nvia `curl`. Thus, the service should generally be an S3-compatible bucket.\nThe authentication key is set via the `LAKE_CACHE_KEY` environment variable.\nWith temporary credentials, `LAKE_CACHE_KEY` holds the temporary key, and\nthe `LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.\n\nSince Lake does not currently use cryptographically secure hashes for\nartifacts and outputs, uploads to a multi-package cache are prefixed with a\nscope to avoid clashes. This is controlled by `--scope` or `--repo`.\nWith `--repo`, Lake will produce a scope by augmenting the repository with\ntoolchain and platform information as it deems necessary. With `--scope`,\nLake will use the specified scope verbatim.\n\nArtifacts are uploaded to the artifact endpoint with a file name derived\nfrom their Lake content hash and, in a multi-package cache, prefixed by\nthe repository or scope. Unless `--force-overwrite` is specified, Lake does\nnot overwrite any artifact that already exists in the bucket.\nThe mappings file is uploaded to the revision endpoint with a file name derived\nfrom the package's current Git revision (and prefixed by the full scope), and\noverwrites any existing file. As such, the command will warn if the work tree\ncurrently has changes."};
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__1;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__2_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__2;
+static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 706, .m_capacity = 706, .m_length = 705, .m_data = ")\n  --rev=<commit-hash>             lookup artifacts only for set revision\n  --package=<name>                fetch outputs for set package\n  --service=<name>                fetch outputs from set cache service\n  --scope=<remote-scope>          verbatim scope for a custom endpoint\n  --repo=<github-repo>            GitHub repository of the package or its fork\n  --platform=<target-triple>      without --scope, set the platform\n  --toolchain=<name>              without --scope, set the toolchain\n  --mappings-only                 only download mappings, delay artifacts\n  --force-download                redownload existing files\n  --max-transfers=<n>             parallelize up to n artifacts (default: "};
+static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__3 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__3_value;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__4_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__4;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__6_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__6;
+static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 2408, .m_capacity = 2408, .m_length = 2407, .m_data = ")\n\nDownloads build outputs for packages in the workspace from a remote cache\nservice. The cache service used can be specified via the `--service` option.\nOtherwise, Lake will use the configured default or, if none, Reservoir. See\n`lake cache services` for more information on how to configure services.\n\nIf an input-to-outputs mappings file, `--scope`, `--repo`, or `--package`\nis provided, Lake will download outputs for a single package (by default,\nwithout `--package`, the workspace root). Otherwise (e.g., on a bare\n`lake cache get`), Lake will download outputs for each package in the\nworkspace (in order). For a multi-package `get`, if a package has configured\na `downloadCacheService`, that service will be used. Otherwise, by default,\nLake uses Reservoir. Packages without a `downloadCacheService` that are not\nReservoir dependencies will be skipped.\n\nTo determine what to download, Lake searches for input-to-output mappings for\na given build of a package via the cache service. This mapping is identified\nby a Git revision and prefixed with a scope derived from the package's name,\nGitHub repository, Lean toolchain, and current platform. The specifics can be\ncustomized using options.\n\nFor Reservoir, setting `--repo` will cause Lake to lookup outputs for the\npackage by a repository name, rather than the package's. This can be used to\ndownload outputs for a fork of the Reservoir package (if such artifacts are\navailable). The `--platform` and `--toolchain` options can be used to download\nartifacts for a different platform/toolchain configuration than Lake detects.\nFor a custom endpoint, the full prefix Lake uses can be set via `--scope`.\n\nIf `--rev` is not set, Lake uses the package's current revision to lookup\nartifacts. If no mappings are found, Lake will backtrack the Git history up to\n`--max-revs`, looking for a revision with mappings. If `--max-revs` is 0, Lake\nwill search the repository's entire history (or as far as Git will allow).\n\nBy default, Lake will download both the input-to-output mappings and the\noutput artifacts for a package. By using `--mappings-only`, Lake will only\ndownload the mappings and delay downloading artifacts until they are needed.\n\nIf a download for an artifact fails or the download process for a whole\npackage fails, Lake will report this and continue on to the next. Once done,\nif any download failed, Lake will exit with a nonzero status code."};
+static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__7 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__7_value;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__8_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__8;
+LEAN_EXPORT lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheGet;
+static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 659, .m_capacity = 659, .m_length = 658, .m_data = "Upload build outputs from the Lake cache to a remote service\n\nUSAGE:\n  lake cache put <mappings>\n\nOPTIONS:\n  --package=<name>                upload for set package\n  --service=<name>                upload to set cache service\n  --scope=<remote-scope>          upload under set scope verbatim\n  --repo=<github-repo>            scope w/ repository + toolchain & platform\n  --toolchain=<name>              without --scope, sets the toolchain\n  --platform=<target-triple>      without --scope, sets the platform\n  --force-overwrite               overwrite artifacts already in the bucket\n  --max-transfers=<n>             parallelize up to n artifacts (default: "};
 static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__0 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__0_value;
-LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePut = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__0_value;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__1;
+static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 1718, .m_capacity = 1718, .m_length = 1717, .m_data = ")\n\nUploads the input-to-output mappings contained in the specified file along\nwith the corresponding output artifacts to a remote cache. The cache service\nused can be specified via the `--service` option. If not specified, Lake will\nuse the system default, or error if none is configured. See the help page of\n`lake cache services` for more information on how to configure services.\n\nFiles are uploaded using the AWS Signature Version 4 authentication protocol\nvia `curl`. Thus, the service should generally be an S3-compatible bucket.\nThe authentication key is set via the `LAKE_CACHE_KEY` environment variable.\nWith temporary credentials, `LAKE_CACHE_KEY` holds the temporary key, and\nthe `LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.\n\nSince Lake does not currently use cryptographically secure hashes for\nartifacts and outputs, uploads to a multi-package cache are prefixed with a\nscope to avoid clashes. This is controlled by `--scope` or `--repo`.\nWith `--repo`, Lake will produce a scope by augmenting the repository with\ntoolchain and platform information as it deems necessary. With `--scope`,\nLake will use the specified scope verbatim.\n\nArtifacts are uploaded to the artifact endpoint with a file name derived\nfrom their Lake content hash and, in a multi-package cache, prefixed by\nthe repository or scope. Unless `--force-overwrite` is specified, Lake does\nnot overwrite any artifact that already exists in the bucket.\nThe mappings file is uploaded to the revision endpoint with a file name derived\nfrom the package's current Git revision (and prefixed by the full scope), and\noverwrites any existing file. As such, the command will warn if the work tree\ncurrently has changes."};
+static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__2 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__2_value;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__3;
+LEAN_EXPORT lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePut;
 static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheAdd___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 1310, .m_capacity = 1310, .m_length = 1309, .m_data = "Add input-to-output mappings to the Lake cache\n\nUSAGE:\n  lake cache add <mappings>\n\nOPTIONS:\n  --package=<name>                add mappings to set package\n  --service=<name>                cache service to fetch from on demand\n  --scope=<remote-scope>          the prefix of artifacts within the service\n  --repo=<github-repo>            for Reservoir, a GitHub repository scope\n  --no-overwrite                  do not overwrite existing mappings\n\nReads a list of input-to-output mappings from the provided file and adds\nthem to the local Lake cache. Mappings already in the cache are overwritten\nunless `--no-overwrite` is specified. Mappings are added for the root package\nunless `--package` is specified.\n\nIf `--service` is provided, the output artifacts can then be fetched lazily\nfrom that service during a Lake build. The service must either be `reservoir`\nor be configured through the Lake system configuration (see the help page of\n`lake cache services` for details).\n\nSince Lake does not currently use cryptographically secure hashes for\nartifacts and outputs, artifacts in a multi-package cache service are prefixed\nwith a scope to avoid clashes. For Reservoir, this scope can either be a\npackage (set via `--scope`) or a repository (set via `--repo`). For S3\nservices, both options are synonymous."};
 static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheAdd___closed__0 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheAdd___closed__0_value;
 LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheAdd = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheAdd___closed__0_value;
@@ -93,9 +118,15 @@ LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheStage 
 static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheUnstage___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 541, .m_capacity = 541, .m_length = 540, .m_data = "Cache build outputs from a staging directory\n\nUSAGE:\n  lake cache unstage <staging-directory> [--force-overwrite]\n\nCopies the mappings and artifacts stored in staging directory (e.g., via\n`lake cache stage`) back into the cache.\n\nReads the mappings file located at `outputs.jsonl` within the staging\ndirectory and writes the mappings to the Lake cache. Then, it copies the\ndescribed artifacts from the staging directory into the cache. Mappings and\nartifacts already in the cache are not overwritten unless `--force-overwrite`\nis specified."};
 static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheUnstage___closed__0 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheUnstage___closed__0_value;
 LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheUnstage = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheUnstage___closed__0_value;
-static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 1084, .m_capacity = 1084, .m_length = 1083, .m_data = "Upload build outputs from a staging directory to a remote service\n\nUSAGE:\n  lake cache put-staged <staging-directory>\n\nOPTIONS:\n  --rev=<commit-hash>             upload for set revision\n  --service=<name>                upload to set cache service\n  --scope=<remote-scope>          upload under set scope verbatim\n  --repo=<github-repo>            scope w/ repository + toolchain & platform\n  --toolchain=<name>              without --scope, set the toolchain\n  --platform=<target-triple>      without --scope, set the platform\n  --force-overwrite               overwrite artifacts already in the bucket\n\nWorks like `lake cache put` but uploads outputs from the staging directory\ninstead of the Lake cache.\n\nDoes not configure the workspace and thus does not execute arbitrary user\ncode. However, because of this, the package's platform and toolchain settings\nwill not be automatically detected for `--repo` and must be specified manually\nvia `--platform` and `--toolchain` (if needed). Similarly, the source revision\nthe outputs correspond to must be manually specified via `--rev`."};
+static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 679, .m_capacity = 679, .m_length = 678, .m_data = "Upload build outputs from a staging directory to a remote service\n\nUSAGE:\n  lake cache put-staged <staging-directory>\n\nOPTIONS:\n  --rev=<commit-hash>             upload for set revision\n  --service=<name>                upload to set cache service\n  --scope=<remote-scope>          upload under set scope verbatim\n  --repo=<github-repo>            scope w/ repository + toolchain & platform\n  --toolchain=<name>              without --scope, set the toolchain\n  --platform=<target-triple>      without --scope, set the platform\n  --force-overwrite               overwrite artifacts already in the bucket\n  --max-transfers=<n>             parallelize up to n artifacts (default: "};
 static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__0 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__0_value;
-LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__0_value;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__1;
+static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 482, .m_capacity = 482, .m_length = 481, .m_data = ")\n\nWorks like `lake cache put` but uploads outputs from the staging directory\ninstead of the Lake cache.\n\nDoes not configure the workspace and thus does not execute arbitrary user\ncode. However, because of this, the package's platform and toolchain settings\nwill not be automatically detected for `--repo` and must be specified manually\nvia `--platform` and `--toolchain` (if needed). Similarly, the source revision\nthe outputs correspond to must be manually specified via `--rev`."};
+static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__2 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__2_value;
+static lean_once_cell_t l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__3;
+LEAN_EXPORT lean_object* l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged;
 static const lean_string_object l___private_Lake_CLI_Help_0__Lake_helpCacheClean___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 275, .m_capacity = 275, .m_length = 274, .m_data = "Removes ALL files from the local Lake cache\n\nUSAGE:\n  lake cache clean\n\nDeletes the configured Lake cache directory. If a workspace configuration\nexists, this will delete the cache directory it uses. Otherwise, it will\ndelete the default Lake cache directory for the system."};
 static const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheClean___closed__0 = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheClean___closed__0_value;
 LEAN_EXPORT const lean_object* l___private_Lake_CLI_Help_0__Lake_helpCacheClean = (const lean_object*)&l___private_Lake_CLI_Help_0__Lake_helpCacheClean___closed__0_value;
@@ -232,539 +263,662 @@ v___x_5_ = lean_obj_once(&l_Lake_usage___closed__1, &l_Lake_usage___closed__1_on
 return v___x_5_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_helpScript(lean_object* v_x_83_){
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__1(void){
 _start:
 {
-lean_object* v___x_84_; uint8_t v___x_85_; 
-v___x_84_ = ((lean_object*)(l_Lake_helpScript___closed__0));
-v___x_85_ = lean_string_dec_eq(v_x_83_, v___x_84_);
-if (v___x_85_ == 0)
-{
-lean_object* v___x_86_; uint8_t v___x_87_; 
-v___x_86_ = ((lean_object*)(l_Lake_helpScript___closed__1));
-v___x_87_ = lean_string_dec_eq(v_x_83_, v___x_86_);
-if (v___x_87_ == 0)
-{
-lean_object* v___x_88_; uint8_t v___x_89_; 
-v___x_88_ = ((lean_object*)(l_Lake_helpScript___closed__2));
-v___x_89_ = lean_string_dec_eq(v_x_83_, v___x_88_);
-if (v___x_89_ == 0)
-{
-lean_object* v___x_90_; 
-v___x_90_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptCli___closed__0));
-return v___x_90_;
-}
-else
-{
-lean_object* v___x_91_; 
-v___x_91_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptDoc___closed__0));
-return v___x_91_;
+lean_object* v___x_45_; lean_object* v___x_46_; 
+v___x_45_ = l_Lake_defaultMaxRevs;
+v___x_46_ = l_Nat_reprFast(v___x_45_);
+return v___x_46_;
 }
 }
-else
-{
-lean_object* v___x_92_; 
-v___x_92_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptRun___closed__0));
-return v___x_92_;
-}
-}
-else
-{
-lean_object* v___x_93_; 
-v___x_93_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptList___closed__0));
-return v___x_93_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lake_helpScript___boxed(lean_object* v_x_94_){
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__2(void){
 _start:
 {
-lean_object* v_res_95_; 
-v_res_95_ = l_Lake_helpScript(v_x_94_);
-lean_dec_ref(v_x_94_);
-return v_res_95_;
+lean_object* v___x_47_; lean_object* v___x_48_; lean_object* v___x_49_; 
+v___x_47_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__1, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__1_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__1);
+v___x_48_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__0));
+v___x_49_ = lean_string_append(v___x_48_, v___x_47_);
+return v___x_49_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_helpCache(lean_object* v_x_104_){
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__4(void){
 _start:
 {
-lean_object* v___x_105_; uint8_t v___x_106_; 
-v___x_105_ = ((lean_object*)(l_Lake_helpCache___closed__0));
-v___x_106_ = lean_string_dec_eq(v_x_104_, v___x_105_);
-if (v___x_106_ == 0)
-{
-lean_object* v___x_107_; uint8_t v___x_108_; 
-v___x_107_ = ((lean_object*)(l_Lake_helpCache___closed__1));
-v___x_108_ = lean_string_dec_eq(v_x_104_, v___x_107_);
-if (v___x_108_ == 0)
-{
-lean_object* v___x_109_; uint8_t v___x_110_; 
-v___x_109_ = ((lean_object*)(l_Lake_helpCache___closed__2));
-v___x_110_ = lean_string_dec_eq(v_x_104_, v___x_109_);
-if (v___x_110_ == 0)
-{
-lean_object* v___x_111_; uint8_t v___x_112_; 
-v___x_111_ = ((lean_object*)(l_Lake_helpCache___closed__3));
-v___x_112_ = lean_string_dec_eq(v_x_104_, v___x_111_);
-if (v___x_112_ == 0)
-{
-lean_object* v___x_113_; uint8_t v___x_114_; 
-v___x_113_ = ((lean_object*)(l_Lake_helpCache___closed__4));
-v___x_114_ = lean_string_dec_eq(v_x_104_, v___x_113_);
-if (v___x_114_ == 0)
-{
-lean_object* v___x_115_; uint8_t v___x_116_; 
-v___x_115_ = ((lean_object*)(l_Lake_helpCache___closed__5));
-v___x_116_ = lean_string_dec_eq(v_x_104_, v___x_115_);
-if (v___x_116_ == 0)
-{
-lean_object* v___x_117_; uint8_t v___x_118_; 
-v___x_117_ = ((lean_object*)(l_Lake_helpCache___closed__6));
-v___x_118_ = lean_string_dec_eq(v_x_104_, v___x_117_);
-if (v___x_118_ == 0)
-{
-lean_object* v___x_119_; uint8_t v___x_120_; 
-v___x_119_ = ((lean_object*)(l_Lake_helpCache___closed__7));
-v___x_120_ = lean_string_dec_eq(v_x_104_, v___x_119_);
-if (v___x_120_ == 0)
-{
-lean_object* v___x_121_; 
-v___x_121_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0));
-return v___x_121_;
+lean_object* v___x_51_; lean_object* v___x_52_; lean_object* v___x_53_; 
+v___x_51_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__3));
+v___x_52_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__2, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__2_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__2);
+v___x_53_ = lean_string_append(v___x_52_, v___x_51_);
+return v___x_53_;
 }
-else
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5(void){
+_start:
+{
+lean_object* v___x_54_; lean_object* v___x_55_; 
+v___x_54_ = l_Lake_defaultMaxTransfers;
+v___x_55_ = l_Nat_reprFast(v___x_54_);
+return v___x_55_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__6(void){
+_start:
+{
+lean_object* v___x_56_; lean_object* v___x_57_; lean_object* v___x_58_; 
+v___x_56_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5);
+v___x_57_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__4, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__4_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__4);
+v___x_58_ = lean_string_append(v___x_57_, v___x_56_);
+return v___x_58_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__8(void){
+_start:
+{
+lean_object* v___x_60_; lean_object* v___x_61_; lean_object* v___x_62_; 
+v___x_60_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__7));
+v___x_61_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__6, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__6_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__6);
+v___x_62_ = lean_string_append(v___x_61_, v___x_60_);
+return v___x_62_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet(void){
+_start:
+{
+lean_object* v___x_63_; 
+v___x_63_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__8, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__8_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__8);
+return v___x_63_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__1(void){
+_start:
+{
+lean_object* v___x_65_; lean_object* v___x_66_; lean_object* v___x_67_; 
+v___x_65_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5);
+v___x_66_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__0));
+v___x_67_ = lean_string_append(v___x_66_, v___x_65_);
+return v___x_67_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__3(void){
+_start:
+{
+lean_object* v___x_69_; lean_object* v___x_70_; lean_object* v___x_71_; 
+v___x_69_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__2));
+v___x_70_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__1, &l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__1_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__1);
+v___x_71_ = lean_string_append(v___x_70_, v___x_69_);
+return v___x_71_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCachePut(void){
+_start:
+{
+lean_object* v___x_72_; 
+v___x_72_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__3, &l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__3_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__3);
+return v___x_72_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__1(void){
+_start:
+{
+lean_object* v___x_80_; lean_object* v___x_81_; lean_object* v___x_82_; 
+v___x_80_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5, &l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__5);
+v___x_81_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__0));
+v___x_82_ = lean_string_append(v___x_81_, v___x_80_);
+return v___x_82_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__3(void){
+_start:
+{
+lean_object* v___x_84_; lean_object* v___x_85_; lean_object* v___x_86_; 
+v___x_84_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__2));
+v___x_85_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__1, &l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__1_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__1);
+v___x_86_ = lean_string_append(v___x_85_, v___x_84_);
+return v___x_86_;
+}
+}
+static lean_object* _init_l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged(void){
+_start:
+{
+lean_object* v___x_87_; 
+v___x_87_ = lean_obj_once(&l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__3, &l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__3_once, _init_l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__3);
+return v___x_87_;
+}
+}
+LEAN_EXPORT lean_object* l_Lake_helpScript(lean_object* v_x_115_){
+_start:
+{
+lean_object* v___x_116_; uint8_t v___x_117_; 
+v___x_116_ = ((lean_object*)(l_Lake_helpScript___closed__0));
+v___x_117_ = lean_string_dec_eq(v_x_115_, v___x_116_);
+if (v___x_117_ == 0)
+{
+lean_object* v___x_118_; uint8_t v___x_119_; 
+v___x_118_ = ((lean_object*)(l_Lake_helpScript___closed__1));
+v___x_119_ = lean_string_dec_eq(v_x_115_, v___x_118_);
+if (v___x_119_ == 0)
+{
+lean_object* v___x_120_; uint8_t v___x_121_; 
+v___x_120_ = ((lean_object*)(l_Lake_helpScript___closed__2));
+v___x_121_ = lean_string_dec_eq(v_x_115_, v___x_120_);
+if (v___x_121_ == 0)
 {
 lean_object* v___x_122_; 
-v___x_122_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheServices___closed__0));
+v___x_122_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptCli___closed__0));
 return v___x_122_;
-}
 }
 else
 {
 lean_object* v___x_123_; 
-v___x_123_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheClean___closed__0));
+v___x_123_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptDoc___closed__0));
 return v___x_123_;
 }
 }
 else
 {
 lean_object* v___x_124_; 
-v___x_124_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged___closed__0));
+v___x_124_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptRun___closed__0));
 return v___x_124_;
 }
 }
 else
 {
 lean_object* v___x_125_; 
-v___x_125_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheUnstage___closed__0));
+v___x_125_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptList___closed__0));
 return v___x_125_;
 }
 }
-else
-{
-lean_object* v___x_126_; 
-v___x_126_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheStage___closed__0));
-return v___x_126_;
 }
-}
-else
-{
-lean_object* v___x_127_; 
-v___x_127_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheAdd___closed__0));
-return v___x_127_;
-}
-}
-else
-{
-lean_object* v___x_128_; 
-v___x_128_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCachePut___closed__0));
-return v___x_128_;
-}
-}
-else
-{
-lean_object* v___x_129_; 
-v___x_129_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheGet___closed__0));
-return v___x_129_;
-}
-}
-}
-LEAN_EXPORT lean_object* l_Lake_helpCache___boxed(lean_object* v_x_130_){
+LEAN_EXPORT lean_object* l_Lake_helpScript___boxed(lean_object* v_x_126_){
 _start:
 {
-lean_object* v_res_131_; 
-v_res_131_ = l_Lake_helpCache(v_x_130_);
-lean_dec_ref(v_x_130_);
-return v_res_131_;
+lean_object* v_res_127_; 
+v_res_127_ = l_Lake_helpScript(v_x_126_);
+lean_dec_ref(v_x_126_);
+return v_res_127_;
 }
 }
-LEAN_EXPORT lean_object* l_Lake_help(lean_object* v_x_159_){
+LEAN_EXPORT lean_object* l_Lake_helpCache(lean_object* v_x_136_){
 _start:
 {
-lean_object* v___x_160_; uint8_t v___x_161_; 
-v___x_160_ = ((lean_object*)(l_Lake_help___closed__0));
-v___x_161_ = lean_string_dec_eq(v_x_159_, v___x_160_);
-if (v___x_161_ == 0)
+lean_object* v___x_137_; uint8_t v___x_138_; 
+v___x_137_ = ((lean_object*)(l_Lake_helpCache___closed__0));
+v___x_138_ = lean_string_dec_eq(v_x_136_, v___x_137_);
+if (v___x_138_ == 0)
 {
-lean_object* v___x_162_; uint8_t v___x_163_; 
-v___x_162_ = ((lean_object*)(l_Lake_help___closed__1));
-v___x_163_ = lean_string_dec_eq(v_x_159_, v___x_162_);
-if (v___x_163_ == 0)
+lean_object* v___x_139_; uint8_t v___x_140_; 
+v___x_139_ = ((lean_object*)(l_Lake_helpCache___closed__1));
+v___x_140_ = lean_string_dec_eq(v_x_136_, v___x_139_);
+if (v___x_140_ == 0)
 {
-lean_object* v___x_164_; uint8_t v___x_165_; 
-v___x_164_ = ((lean_object*)(l_Lake_help___closed__2));
-v___x_165_ = lean_string_dec_eq(v_x_159_, v___x_164_);
-if (v___x_165_ == 0)
+lean_object* v___x_141_; uint8_t v___x_142_; 
+v___x_141_ = ((lean_object*)(l_Lake_helpCache___closed__2));
+v___x_142_ = lean_string_dec_eq(v_x_136_, v___x_141_);
+if (v___x_142_ == 0)
 {
-lean_object* v___x_166_; uint8_t v___x_167_; 
-v___x_166_ = ((lean_object*)(l_Lake_help___closed__3));
-v___x_167_ = lean_string_dec_eq(v_x_159_, v___x_166_);
-if (v___x_167_ == 0)
+lean_object* v___x_143_; uint8_t v___x_144_; 
+v___x_143_ = ((lean_object*)(l_Lake_helpCache___closed__3));
+v___x_144_ = lean_string_dec_eq(v_x_136_, v___x_143_);
+if (v___x_144_ == 0)
 {
-lean_object* v___x_168_; uint8_t v___x_169_; 
-v___x_168_ = ((lean_object*)(l_Lake_help___closed__4));
-v___x_169_ = lean_string_dec_eq(v_x_159_, v___x_168_);
-if (v___x_169_ == 0)
+lean_object* v___x_145_; uint8_t v___x_146_; 
+v___x_145_ = ((lean_object*)(l_Lake_helpCache___closed__4));
+v___x_146_ = lean_string_dec_eq(v_x_136_, v___x_145_);
+if (v___x_146_ == 0)
 {
-lean_object* v___x_170_; uint8_t v___x_171_; 
-v___x_170_ = ((lean_object*)(l_Lake_help___closed__5));
-v___x_171_ = lean_string_dec_eq(v_x_159_, v___x_170_);
-if (v___x_171_ == 0)
+lean_object* v___x_147_; uint8_t v___x_148_; 
+v___x_147_ = ((lean_object*)(l_Lake_helpCache___closed__5));
+v___x_148_ = lean_string_dec_eq(v_x_136_, v___x_147_);
+if (v___x_148_ == 0)
 {
-lean_object* v___x_172_; uint8_t v___x_173_; 
-v___x_172_ = ((lean_object*)(l_Lake_help___closed__6));
-v___x_173_ = lean_string_dec_eq(v_x_159_, v___x_172_);
-if (v___x_173_ == 0)
+lean_object* v___x_149_; uint8_t v___x_150_; 
+v___x_149_ = ((lean_object*)(l_Lake_helpCache___closed__6));
+v___x_150_ = lean_string_dec_eq(v_x_136_, v___x_149_);
+if (v___x_150_ == 0)
 {
-lean_object* v___x_174_; uint8_t v___x_175_; 
-v___x_174_ = ((lean_object*)(l_Lake_help___closed__7));
-v___x_175_ = lean_string_dec_eq(v_x_159_, v___x_174_);
-if (v___x_175_ == 0)
+lean_object* v___x_151_; uint8_t v___x_152_; 
+v___x_151_ = ((lean_object*)(l_Lake_helpCache___closed__7));
+v___x_152_ = lean_string_dec_eq(v_x_136_, v___x_151_);
+if (v___x_152_ == 0)
 {
-lean_object* v___x_176_; uint8_t v___x_177_; 
-v___x_176_ = ((lean_object*)(l_Lake_help___closed__8));
-v___x_177_ = lean_string_dec_eq(v_x_159_, v___x_176_);
-if (v___x_177_ == 0)
+lean_object* v___x_153_; 
+v___x_153_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0));
+return v___x_153_;
+}
+else
 {
-lean_object* v___x_178_; uint8_t v___x_179_; 
-v___x_178_ = ((lean_object*)(l_Lake_help___closed__9));
-v___x_179_ = lean_string_dec_eq(v_x_159_, v___x_178_);
-if (v___x_179_ == 0)
+lean_object* v___x_154_; 
+v___x_154_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheServices___closed__0));
+return v___x_154_;
+}
+}
+else
 {
-lean_object* v___x_180_; uint8_t v___x_181_; 
-v___x_180_ = ((lean_object*)(l_Lake_help___closed__10));
-v___x_181_ = lean_string_dec_eq(v_x_159_, v___x_180_);
-if (v___x_181_ == 0)
+lean_object* v___x_155_; 
+v___x_155_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheClean___closed__0));
+return v___x_155_;
+}
+}
+else
 {
-lean_object* v___x_182_; uint8_t v___x_183_; 
-v___x_182_ = ((lean_object*)(l_Lake_help___closed__11));
-v___x_183_ = lean_string_dec_eq(v_x_159_, v___x_182_);
-if (v___x_183_ == 0)
+lean_object* v___x_156_; 
+v___x_156_ = l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged;
+return v___x_156_;
+}
+}
+else
 {
-lean_object* v___x_184_; uint8_t v___x_185_; 
-v___x_184_ = ((lean_object*)(l_Lake_help___closed__12));
-v___x_185_ = lean_string_dec_eq(v_x_159_, v___x_184_);
-if (v___x_185_ == 0)
+lean_object* v___x_157_; 
+v___x_157_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheUnstage___closed__0));
+return v___x_157_;
+}
+}
+else
 {
-lean_object* v___x_186_; uint8_t v___x_187_; 
-v___x_186_ = ((lean_object*)(l_Lake_help___closed__13));
-v___x_187_ = lean_string_dec_eq(v_x_159_, v___x_186_);
-if (v___x_187_ == 0)
+lean_object* v___x_158_; 
+v___x_158_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheStage___closed__0));
+return v___x_158_;
+}
+}
+else
 {
-lean_object* v___x_188_; uint8_t v___x_189_; 
-v___x_188_ = ((lean_object*)(l_Lake_help___closed__14));
-v___x_189_ = lean_string_dec_eq(v_x_159_, v___x_188_);
-if (v___x_189_ == 0)
+lean_object* v___x_159_; 
+v___x_159_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheAdd___closed__0));
+return v___x_159_;
+}
+}
+else
 {
-lean_object* v___x_190_; uint8_t v___x_191_; 
-v___x_190_ = ((lean_object*)(l_Lake_helpCache___closed__6));
-v___x_191_ = lean_string_dec_eq(v_x_159_, v___x_190_);
-if (v___x_191_ == 0)
+lean_object* v___x_160_; 
+v___x_160_ = l___private_Lake_CLI_Help_0__Lake_helpCachePut;
+return v___x_160_;
+}
+}
+else
+{
+lean_object* v___x_161_; 
+v___x_161_ = l___private_Lake_CLI_Help_0__Lake_helpCacheGet;
+return v___x_161_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_Lake_helpCache___boxed(lean_object* v_x_162_){
+_start:
+{
+lean_object* v_res_163_; 
+v_res_163_ = l_Lake_helpCache(v_x_162_);
+lean_dec_ref(v_x_162_);
+return v_res_163_;
+}
+}
+LEAN_EXPORT lean_object* l_Lake_help(lean_object* v_x_191_){
+_start:
 {
 lean_object* v___x_192_; uint8_t v___x_193_; 
-v___x_192_ = ((lean_object*)(l_Lake_help___closed__15));
-v___x_193_ = lean_string_dec_eq(v_x_159_, v___x_192_);
+v___x_192_ = ((lean_object*)(l_Lake_help___closed__0));
+v___x_193_ = lean_string_dec_eq(v_x_191_, v___x_192_);
 if (v___x_193_ == 0)
 {
 lean_object* v___x_194_; uint8_t v___x_195_; 
-v___x_194_ = ((lean_object*)(l_Lake_help___closed__16));
-v___x_195_ = lean_string_dec_eq(v_x_159_, v___x_194_);
+v___x_194_ = ((lean_object*)(l_Lake_help___closed__1));
+v___x_195_ = lean_string_dec_eq(v_x_191_, v___x_194_);
 if (v___x_195_ == 0)
 {
 lean_object* v___x_196_; uint8_t v___x_197_; 
-v___x_196_ = ((lean_object*)(l_Lake_help___closed__17));
-v___x_197_ = lean_string_dec_eq(v_x_159_, v___x_196_);
+v___x_196_ = ((lean_object*)(l_Lake_help___closed__2));
+v___x_197_ = lean_string_dec_eq(v_x_191_, v___x_196_);
 if (v___x_197_ == 0)
 {
 lean_object* v___x_198_; uint8_t v___x_199_; 
-v___x_198_ = ((lean_object*)(l_Lake_help___closed__18));
-v___x_199_ = lean_string_dec_eq(v_x_159_, v___x_198_);
+v___x_198_ = ((lean_object*)(l_Lake_help___closed__3));
+v___x_199_ = lean_string_dec_eq(v_x_191_, v___x_198_);
 if (v___x_199_ == 0)
 {
 lean_object* v___x_200_; uint8_t v___x_201_; 
-v___x_200_ = ((lean_object*)(l_Lake_help___closed__19));
-v___x_201_ = lean_string_dec_eq(v_x_159_, v___x_200_);
+v___x_200_ = ((lean_object*)(l_Lake_help___closed__4));
+v___x_201_ = lean_string_dec_eq(v_x_191_, v___x_200_);
 if (v___x_201_ == 0)
 {
 lean_object* v___x_202_; uint8_t v___x_203_; 
-v___x_202_ = ((lean_object*)(l_Lake_helpScript___closed__1));
-v___x_203_ = lean_string_dec_eq(v_x_159_, v___x_202_);
+v___x_202_ = ((lean_object*)(l_Lake_help___closed__5));
+v___x_203_ = lean_string_dec_eq(v_x_191_, v___x_202_);
 if (v___x_203_ == 0)
 {
 lean_object* v___x_204_; uint8_t v___x_205_; 
-v___x_204_ = ((lean_object*)(l_Lake_help___closed__20));
-v___x_205_ = lean_string_dec_eq(v_x_159_, v___x_204_);
+v___x_204_ = ((lean_object*)(l_Lake_help___closed__6));
+v___x_205_ = lean_string_dec_eq(v_x_191_, v___x_204_);
 if (v___x_205_ == 0)
 {
 lean_object* v___x_206_; uint8_t v___x_207_; 
-v___x_206_ = ((lean_object*)(l_Lake_help___closed__21));
-v___x_207_ = lean_string_dec_eq(v_x_159_, v___x_206_);
+v___x_206_ = ((lean_object*)(l_Lake_help___closed__7));
+v___x_207_ = lean_string_dec_eq(v_x_191_, v___x_206_);
 if (v___x_207_ == 0)
 {
 lean_object* v___x_208_; uint8_t v___x_209_; 
-v___x_208_ = ((lean_object*)(l_Lake_help___closed__22));
-v___x_209_ = lean_string_dec_eq(v_x_159_, v___x_208_);
+v___x_208_ = ((lean_object*)(l_Lake_help___closed__8));
+v___x_209_ = lean_string_dec_eq(v_x_191_, v___x_208_);
 if (v___x_209_ == 0)
 {
 lean_object* v___x_210_; uint8_t v___x_211_; 
-v___x_210_ = ((lean_object*)(l_Lake_help___closed__23));
-v___x_211_ = lean_string_dec_eq(v_x_159_, v___x_210_);
+v___x_210_ = ((lean_object*)(l_Lake_help___closed__9));
+v___x_211_ = lean_string_dec_eq(v_x_191_, v___x_210_);
 if (v___x_211_ == 0)
 {
 lean_object* v___x_212_; uint8_t v___x_213_; 
-v___x_212_ = ((lean_object*)(l_Lake_help___closed__24));
-v___x_213_ = lean_string_dec_eq(v_x_159_, v___x_212_);
+v___x_212_ = ((lean_object*)(l_Lake_help___closed__10));
+v___x_213_ = lean_string_dec_eq(v_x_191_, v___x_212_);
 if (v___x_213_ == 0)
 {
 lean_object* v___x_214_; uint8_t v___x_215_; 
-v___x_214_ = ((lean_object*)(l_Lake_help___closed__25));
-v___x_215_ = lean_string_dec_eq(v_x_159_, v___x_214_);
+v___x_214_ = ((lean_object*)(l_Lake_help___closed__11));
+v___x_215_ = lean_string_dec_eq(v_x_191_, v___x_214_);
 if (v___x_215_ == 0)
 {
 lean_object* v___x_216_; uint8_t v___x_217_; 
-v___x_216_ = ((lean_object*)(l_Lake_help___closed__26));
-v___x_217_ = lean_string_dec_eq(v_x_159_, v___x_216_);
+v___x_216_ = ((lean_object*)(l_Lake_help___closed__12));
+v___x_217_ = lean_string_dec_eq(v_x_191_, v___x_216_);
 if (v___x_217_ == 0)
 {
-lean_object* v___x_218_; 
-v___x_218_ = l_Lake_usage;
-return v___x_218_;
+lean_object* v___x_218_; uint8_t v___x_219_; 
+v___x_218_ = ((lean_object*)(l_Lake_help___closed__13));
+v___x_219_ = lean_string_dec_eq(v_x_191_, v___x_218_);
+if (v___x_219_ == 0)
+{
+lean_object* v___x_220_; uint8_t v___x_221_; 
+v___x_220_ = ((lean_object*)(l_Lake_help___closed__14));
+v___x_221_ = lean_string_dec_eq(v_x_191_, v___x_220_);
+if (v___x_221_ == 0)
+{
+lean_object* v___x_222_; uint8_t v___x_223_; 
+v___x_222_ = ((lean_object*)(l_Lake_helpCache___closed__6));
+v___x_223_ = lean_string_dec_eq(v_x_191_, v___x_222_);
+if (v___x_223_ == 0)
+{
+lean_object* v___x_224_; uint8_t v___x_225_; 
+v___x_224_ = ((lean_object*)(l_Lake_help___closed__15));
+v___x_225_ = lean_string_dec_eq(v_x_191_, v___x_224_);
+if (v___x_225_ == 0)
+{
+lean_object* v___x_226_; uint8_t v___x_227_; 
+v___x_226_ = ((lean_object*)(l_Lake_help___closed__16));
+v___x_227_ = lean_string_dec_eq(v_x_191_, v___x_226_);
+if (v___x_227_ == 0)
+{
+lean_object* v___x_228_; uint8_t v___x_229_; 
+v___x_228_ = ((lean_object*)(l_Lake_help___closed__17));
+v___x_229_ = lean_string_dec_eq(v_x_191_, v___x_228_);
+if (v___x_229_ == 0)
+{
+lean_object* v___x_230_; uint8_t v___x_231_; 
+v___x_230_ = ((lean_object*)(l_Lake_help___closed__18));
+v___x_231_ = lean_string_dec_eq(v_x_191_, v___x_230_);
+if (v___x_231_ == 0)
+{
+lean_object* v___x_232_; uint8_t v___x_233_; 
+v___x_232_ = ((lean_object*)(l_Lake_help___closed__19));
+v___x_233_ = lean_string_dec_eq(v_x_191_, v___x_232_);
+if (v___x_233_ == 0)
+{
+lean_object* v___x_234_; uint8_t v___x_235_; 
+v___x_234_ = ((lean_object*)(l_Lake_helpScript___closed__1));
+v___x_235_ = lean_string_dec_eq(v_x_191_, v___x_234_);
+if (v___x_235_ == 0)
+{
+lean_object* v___x_236_; uint8_t v___x_237_; 
+v___x_236_ = ((lean_object*)(l_Lake_help___closed__20));
+v___x_237_ = lean_string_dec_eq(v_x_191_, v___x_236_);
+if (v___x_237_ == 0)
+{
+lean_object* v___x_238_; uint8_t v___x_239_; 
+v___x_238_ = ((lean_object*)(l_Lake_help___closed__21));
+v___x_239_ = lean_string_dec_eq(v_x_191_, v___x_238_);
+if (v___x_239_ == 0)
+{
+lean_object* v___x_240_; uint8_t v___x_241_; 
+v___x_240_ = ((lean_object*)(l_Lake_help___closed__22));
+v___x_241_ = lean_string_dec_eq(v_x_191_, v___x_240_);
+if (v___x_241_ == 0)
+{
+lean_object* v___x_242_; uint8_t v___x_243_; 
+v___x_242_ = ((lean_object*)(l_Lake_help___closed__23));
+v___x_243_ = lean_string_dec_eq(v_x_191_, v___x_242_);
+if (v___x_243_ == 0)
+{
+lean_object* v___x_244_; uint8_t v___x_245_; 
+v___x_244_ = ((lean_object*)(l_Lake_help___closed__24));
+v___x_245_ = lean_string_dec_eq(v_x_191_, v___x_244_);
+if (v___x_245_ == 0)
+{
+lean_object* v___x_246_; uint8_t v___x_247_; 
+v___x_246_ = ((lean_object*)(l_Lake_help___closed__25));
+v___x_247_ = lean_string_dec_eq(v_x_191_, v___x_246_);
+if (v___x_247_ == 0)
+{
+lean_object* v___x_248_; uint8_t v___x_249_; 
+v___x_248_ = ((lean_object*)(l_Lake_help___closed__26));
+v___x_249_ = lean_string_dec_eq(v_x_191_, v___x_248_);
+if (v___x_249_ == 0)
+{
+lean_object* v___x_250_; 
+v___x_250_ = l_Lake_usage;
+return v___x_250_;
 }
 else
 {
-lean_object* v___x_219_; 
-v___x_219_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpTranslateConfig___closed__0));
-return v___x_219_;
-}
-}
-else
-{
-lean_object* v___x_220_; 
-v___x_220_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpLean___closed__0));
-return v___x_220_;
-}
-}
-else
-{
-lean_object* v___x_221_; 
-v___x_221_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpSamply___closed__0));
-return v___x_221_;
-}
-}
-else
-{
-lean_object* v___x_222_; 
-v___x_222_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpExe___closed__0));
-return v___x_222_;
-}
-}
-else
-{
-lean_object* v___x_223_; 
-v___x_223_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpExe___closed__0));
-return v___x_223_;
-}
-}
-else
-{
-lean_object* v___x_224_; 
-v___x_224_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpEnv___closed__0));
-return v___x_224_;
-}
-}
-else
-{
-lean_object* v___x_225_; 
-v___x_225_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpServe___closed__0));
-return v___x_225_;
-}
-}
-else
-{
-lean_object* v___x_226_; 
-v___x_226_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptRun___closed__0));
-return v___x_226_;
-}
-}
-else
-{
-lean_object* v___x_227_; 
-v___x_227_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptList___closed__0));
-return v___x_227_;
-}
-}
-else
-{
-lean_object* v___x_228_; 
-v___x_228_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptCli___closed__0));
-return v___x_228_;
-}
-}
-else
-{
-lean_object* v___x_229_; 
-v___x_229_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheck___closed__0));
-return v___x_229_;
-}
-}
-else
-{
-lean_object* v___x_230_; 
-v___x_230_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpComparator___closed__0));
-return v___x_230_;
-}
-}
-else
-{
-lean_object* v___x_231_; 
-v___x_231_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpShake___closed__0));
-return v___x_231_;
+lean_object* v___x_251_; 
+v___x_251_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpTranslateConfig___closed__0));
+return v___x_251_;
 }
 }
 else
 {
-lean_object* v___x_232_; 
-v___x_232_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpClean___closed__0));
-return v___x_232_;
+lean_object* v___x_252_; 
+v___x_252_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpLean___closed__0));
+return v___x_252_;
 }
 }
 else
 {
-lean_object* v___x_233_; 
-v___x_233_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheckLint___closed__0));
-return v___x_233_;
+lean_object* v___x_253_; 
+v___x_253_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpSamply___closed__0));
+return v___x_253_;
 }
 }
 else
 {
-lean_object* v___x_234_; 
-v___x_234_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpLint___closed__0));
-return v___x_234_;
+lean_object* v___x_254_; 
+v___x_254_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpExe___closed__0));
+return v___x_254_;
 }
 }
 else
 {
-lean_object* v___x_235_; 
-v___x_235_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheckTest___closed__0));
-return v___x_235_;
+lean_object* v___x_255_; 
+v___x_255_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpExe___closed__0));
+return v___x_255_;
 }
 }
 else
 {
-lean_object* v___x_236_; 
-v___x_236_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpTest___closed__0));
-return v___x_236_;
+lean_object* v___x_256_; 
+v___x_256_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpEnv___closed__0));
+return v___x_256_;
 }
 }
 else
 {
-lean_object* v___x_237_; 
-v___x_237_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0));
-return v___x_237_;
+lean_object* v___x_257_; 
+v___x_257_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpServe___closed__0));
+return v___x_257_;
 }
 }
 else
 {
-lean_object* v___x_238_; 
-v___x_238_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUpload___closed__0));
-return v___x_238_;
+lean_object* v___x_258_; 
+v___x_258_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptRun___closed__0));
+return v___x_258_;
 }
 }
 else
 {
-lean_object* v___x_239_; 
-v___x_239_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUnpack___closed__0));
-return v___x_239_;
+lean_object* v___x_259_; 
+v___x_259_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptList___closed__0));
+return v___x_259_;
 }
 }
 else
 {
-lean_object* v___x_240_; 
-v___x_240_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpPack___closed__0));
-return v___x_240_;
+lean_object* v___x_260_; 
+v___x_260_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpScriptCli___closed__0));
+return v___x_260_;
 }
 }
 else
 {
-lean_object* v___x_241_; 
-v___x_241_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUpdate___closed__0));
-return v___x_241_;
+lean_object* v___x_261_; 
+v___x_261_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheck___closed__0));
+return v___x_261_;
 }
 }
 else
 {
-lean_object* v___x_242_; 
-v___x_242_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUpdate___closed__0));
-return v___x_242_;
+lean_object* v___x_262_; 
+v___x_262_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpComparator___closed__0));
+return v___x_262_;
 }
 }
 else
 {
-lean_object* v___x_243_; 
-v___x_243_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpQuery___closed__0));
-return v___x_243_;
+lean_object* v___x_263_; 
+v___x_263_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpShake___closed__0));
+return v___x_263_;
 }
 }
 else
 {
-lean_object* v___x_244_; 
-v___x_244_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheckBuild___closed__0));
-return v___x_244_;
+lean_object* v___x_264_; 
+v___x_264_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpClean___closed__0));
+return v___x_264_;
 }
 }
 else
 {
-lean_object* v___x_245_; 
-v___x_245_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpBuild___closed__0));
-return v___x_245_;
+lean_object* v___x_265_; 
+v___x_265_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheckLint___closed__0));
+return v___x_265_;
 }
 }
 else
 {
-lean_object* v___x_246_; 
-v___x_246_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpInit___closed__0));
-return v___x_246_;
+lean_object* v___x_266_; 
+v___x_266_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpLint___closed__0));
+return v___x_266_;
 }
 }
 else
 {
-lean_object* v___x_247_; 
-v___x_247_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpNew___closed__0));
-return v___x_247_;
+lean_object* v___x_267_; 
+v___x_267_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheckTest___closed__0));
+return v___x_267_;
+}
+}
+else
+{
+lean_object* v___x_268_; 
+v___x_268_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpTest___closed__0));
+return v___x_268_;
+}
+}
+else
+{
+lean_object* v___x_269_; 
+v___x_269_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCacheCli___closed__0));
+return v___x_269_;
+}
+}
+else
+{
+lean_object* v___x_270_; 
+v___x_270_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUpload___closed__0));
+return v___x_270_;
+}
+}
+else
+{
+lean_object* v___x_271_; 
+v___x_271_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUnpack___closed__0));
+return v___x_271_;
+}
+}
+else
+{
+lean_object* v___x_272_; 
+v___x_272_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpPack___closed__0));
+return v___x_272_;
+}
+}
+else
+{
+lean_object* v___x_273_; 
+v___x_273_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUpdate___closed__0));
+return v___x_273_;
+}
+}
+else
+{
+lean_object* v___x_274_; 
+v___x_274_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpUpdate___closed__0));
+return v___x_274_;
+}
+}
+else
+{
+lean_object* v___x_275_; 
+v___x_275_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpQuery___closed__0));
+return v___x_275_;
+}
+}
+else
+{
+lean_object* v___x_276_; 
+v___x_276_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpCheckBuild___closed__0));
+return v___x_276_;
+}
+}
+else
+{
+lean_object* v___x_277_; 
+v___x_277_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpBuild___closed__0));
+return v___x_277_;
+}
+}
+else
+{
+lean_object* v___x_278_; 
+v___x_278_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpInit___closed__0));
+return v___x_278_;
+}
+}
+else
+{
+lean_object* v___x_279_; 
+v___x_279_ = ((lean_object*)(l___private_Lake_CLI_Help_0__Lake_helpNew___closed__0));
+return v___x_279_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_help___boxed(lean_object* v_x_248_){
+LEAN_EXPORT lean_object* l_Lake_help___boxed(lean_object* v_x_280_){
 _start:
 {
-lean_object* v_res_249_; 
-v_res_249_ = l_Lake_help(v_x_248_);
-lean_dec_ref(v_x_248_);
-return v_res_249_;
+lean_object* v_res_281_; 
+v_res_281_ = l_Lake_help(v_x_280_);
+lean_dec_ref(v_x_280_);
+return v_res_281_;
 }
 }
 lean_object* runtime_initialize_Init_Data_ToString(uint8_t builtin);
 lean_object* runtime_initialize_Lake_Version(uint8_t builtin);
+lean_object* runtime_initialize_Lake_Config_Defaults(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Lake_CLI_Help(uint8_t builtin) {
@@ -778,8 +932,17 @@ lean_dec_ref(res);
 res = runtime_initialize_Lake_Version(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
+res = runtime_initialize_Lake_Config_Defaults(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
 l_Lake_usage = _init_l_Lake_usage();
 lean_mark_persistent(l_Lake_usage);
+l___private_Lake_CLI_Help_0__Lake_helpCacheGet = _init_l___private_Lake_CLI_Help_0__Lake_helpCacheGet();
+lean_mark_persistent(l___private_Lake_CLI_Help_0__Lake_helpCacheGet);
+l___private_Lake_CLI_Help_0__Lake_helpCachePut = _init_l___private_Lake_CLI_Help_0__Lake_helpCachePut();
+lean_mark_persistent(l___private_Lake_CLI_Help_0__Lake_helpCachePut);
+l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged = _init_l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged();
+lean_mark_persistent(l___private_Lake_CLI_Help_0__Lake_helpCachePutStaged);
 return lean_io_result_mk_ok(lean_box(0));
 }
 static bool _G_meta_initialized = false;
@@ -791,6 +954,7 @@ return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Init_Data_ToString(uint8_t builtin);
 lean_object* initialize_Lake_Version(uint8_t builtin);
+lean_object* initialize_Lake_Config_Defaults(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Lake_CLI_Help(uint8_t builtin) {
 lean_object * res;
@@ -800,6 +964,9 @@ res = initialize_Init_Data_ToString(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Lake_Version(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Lake_Config_Defaults(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Lake_CLI_Help(builtin);

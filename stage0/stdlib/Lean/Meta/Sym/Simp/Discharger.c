@@ -468,16 +468,9 @@ v___x_155_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_155_, 0, v_config_143_);
 lean_ctor_set(v___x_155_, 1, v_initialLCtxSize_144_);
 lean_ctor_set(v___x_155_, 2, v___x_154_);
-lean_inc(v_a_135_);
-lean_inc_ref(v_a_134_);
-lean_inc(v_a_133_);
-lean_inc_ref(v_a_132_);
-lean_inc(v_a_131_);
-lean_inc_ref(v_a_130_);
-lean_inc(v_a_129_);
-lean_inc(v_a_127_);
 lean_inc_ref(v_e_126_);
 v___x_156_ = lean_sym_simp(v_e_126_, v_a_127_, v___x_155_, v_a_129_, v_a_130_, v_a_131_, v_a_132_, v_a_133_, v_a_134_, v_a_135_);
+lean_dec_ref_known(v___x_155_, 3);
 if (lean_obj_tag(v___x_156_) == 0)
 {
 lean_object* v_a_157_; lean_object* v___x_159_; uint8_t v_isShared_160_; uint8_t v_isSharedCheck_174_; 

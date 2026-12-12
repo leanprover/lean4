@@ -382,15 +382,6 @@ lean_object* v_a_223_; lean_object* v___x_224_;
 v_a_223_ = lean_ctor_get(v___x_222_, 0);
 lean_inc(v_a_223_);
 lean_dec_ref_known(v___x_222_, 1);
-lean_inc(v_a_210_);
-lean_inc_ref(v_a_209_);
-lean_inc(v_a_208_);
-lean_inc_ref(v_a_207_);
-lean_inc(v_a_206_);
-lean_inc_ref(v_a_205_);
-lean_inc(v_a_204_);
-lean_inc_ref(v_a_203_);
-lean_inc(v_a_202_);
 lean_inc(v_a_221_);
 v___x_224_ = lean_sym_dsimp(v_a_221_, v_a_202_, v_a_203_, v_a_204_, v_a_205_, v_a_206_, v_a_207_, v_a_208_, v_a_209_, v_a_210_);
 if (lean_obj_tag(v___x_224_) == 0)
@@ -399,15 +390,6 @@ lean_object* v_a_225_; lean_object* v___x_226_;
 v_a_225_ = lean_ctor_get(v___x_224_, 0);
 lean_inc(v_a_225_);
 lean_dec_ref_known(v___x_224_, 1);
-lean_inc(v_a_210_);
-lean_inc_ref(v_a_209_);
-lean_inc(v_a_208_);
-lean_inc_ref(v_a_207_);
-lean_inc(v_a_206_);
-lean_inc_ref(v_a_205_);
-lean_inc(v_a_204_);
-lean_inc_ref(v_a_203_);
-lean_inc(v_a_202_);
 lean_inc(v_a_223_);
 v___x_226_ = lean_sym_dsimp(v_a_223_, v_a_202_, v_a_203_, v_a_204_, v_a_205_, v_a_206_, v_a_207_, v_a_208_, v_a_209_, v_a_210_);
 if (lean_obj_tag(v___x_226_) == 0)
@@ -598,15 +580,6 @@ lean_object* v_a_254_; lean_object* v___x_255_;
 v_a_254_ = lean_ctor_get(v___x_253_, 0);
 lean_inc(v_a_254_);
 lean_dec_ref_known(v___x_253_, 1);
-lean_inc(v_a_210_);
-lean_inc_ref(v_a_209_);
-lean_inc(v_a_208_);
-lean_inc_ref(v_a_207_);
-lean_inc(v_a_206_);
-lean_inc_ref(v_a_205_);
-lean_inc(v_a_204_);
-lean_inc_ref(v_a_203_);
-lean_inc(v_a_202_);
 v___x_255_ = lean_sym_dsimp(v_a_254_, v_a_202_, v_a_203_, v_a_204_, v_a_205_, v_a_206_, v_a_207_, v_a_208_, v_a_209_, v_a_210_);
 if (lean_obj_tag(v___x_255_) == 0)
 {

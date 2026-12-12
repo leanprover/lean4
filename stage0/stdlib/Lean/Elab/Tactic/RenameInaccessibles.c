@@ -2461,7 +2461,6 @@ lean_object* v___x_843_; lean_object* v___x_844_; lean_object* v___x_845_; lean_
 v___x_843_ = l_Lean_TSyntax_getId(v___x_838_);
 v___x_844_ = l_Lean_LocalDecl_fvarId(v_val_824_);
 lean_dec(v_val_824_);
-lean_inc(v___x_844_);
 v___x_845_ = l_Lean_LocalContext_setUserName(v_fst_798_, v___x_844_, v___x_843_);
 if (v_isShared_810_ == 0)
 {
@@ -4165,7 +4164,7 @@ lean_dec_ref_known(v_val_1398_, 1);
 v_userName_1400_ = lean_ctor_get(v_a_1382_, 0);
 lean_inc(v_userName_1400_);
 v_lctx_1401_ = lean_ctor_get(v_a_1382_, 1);
-lean_inc_ref_n(v_lctx_1401_, 2);
+lean_inc_ref(v_lctx_1401_);
 v_type_1402_ = lean_ctor_get(v_a_1382_, 2);
 lean_inc_ref(v_type_1402_);
 v_localInstances_1403_ = lean_ctor_get(v_a_1382_, 4);

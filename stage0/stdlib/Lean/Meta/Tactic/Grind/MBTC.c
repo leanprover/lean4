@@ -6482,16 +6482,6 @@ v___jp_1933_:
 {
 lean_object* v___x_1945_; lean_object* v___x_1946_; 
 v___x_1945_ = lean_box(0);
-lean_inc(v___y_1934_);
-lean_inc_ref(v___y_1936_);
-lean_inc(v___y_1937_);
-lean_inc_ref(v___y_1938_);
-lean_inc(v___y_1939_);
-lean_inc_ref(v___y_1940_);
-lean_inc(v___y_1943_);
-lean_inc_ref(v___y_1941_);
-lean_inc(v___y_1935_);
-lean_inc(v___y_1942_);
 lean_inc_ref(v_eq_1932_);
 v___x_1946_ = lean_grind_internalize(v_eq_1932_, v___y_1944_, v___x_1945_, v___y_1942_, v___y_1935_, v___y_1941_, v___y_1943_, v___y_1940_, v___y_1939_, v___y_1938_, v___y_1937_, v___y_1936_, v___y_1934_);
 if (lean_obj_tag(v___x_1946_) == 0)

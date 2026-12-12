@@ -1134,10 +1134,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Meta_DiscrTree_Main_0__Lean_Meta_Discr
 _start:
 {
 lean_object* v___x_225_; 
-lean_inc(v_a_223_);
-lean_inc_ref(v_a_222_);
-lean_inc(v_a_221_);
-lean_inc_ref(v_a_220_);
 v___x_225_ = lean_whnf(v_e_219_, v_a_220_, v_a_221_, v_a_222_, v_a_223_);
 if (lean_obj_tag(v___x_225_) == 0)
 {

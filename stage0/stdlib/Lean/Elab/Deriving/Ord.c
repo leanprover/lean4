@@ -5078,10 +5078,6 @@ lean_inc(v___x_1755_);
 v___x_1761_ = lean_array_push(v_fst_1735_, v___x_1755_);
 lean_inc(v___x_1760_);
 v___x_1762_ = lean_array_push(v_fst_1739_, v___x_1760_);
-lean_inc(v___y_1725_);
-lean_inc_ref(v___y_1724_);
-lean_inc(v___y_1723_);
-lean_inc_ref(v___y_1722_);
 lean_inc(v___x_1748_);
 v___x_1763_ = lean_infer_type(v___x_1748_, v___y_1722_, v___y_1723_, v___y_1724_, v___y_1725_);
 if (lean_obj_tag(v___x_1763_) == 0)

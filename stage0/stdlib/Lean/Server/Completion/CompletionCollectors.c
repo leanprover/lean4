@@ -9505,6 +9505,7 @@ lean_object* v___x_3200_; lean_object* v_map_u2082_3201_; lean_object* v___x_320
 lean_dec_ref(v_buckets_3196_);
 lean_dec_ref(v_f_3181_);
 v___x_3200_ = l_Lean_Environment_constants(v_env_3192_);
+lean_dec_ref(v_env_3192_);
 v_map_u2082_3201_ = lean_ctor_get(v___x_3200_, 1);
 lean_inc_ref(v_map_u2082_3201_);
 lean_dec_ref(v___x_3200_);
@@ -9541,6 +9542,7 @@ v_snd_3209_ = lean_ctor_get(v_a_3208_, 1);
 lean_inc(v_snd_3209_);
 lean_dec(v_a_3208_);
 v___x_3210_ = l_Lean_Environment_constants(v_env_3192_);
+lean_dec_ref(v_env_3192_);
 v_map_u2082_3211_ = lean_ctor_get(v___x_3210_, 1);
 lean_inc_ref(v_map_u2082_3211_);
 lean_dec_ref(v___x_3210_);
@@ -14134,10 +14136,6 @@ LEAN_EXPORT lean_object* l_Lean_Server_Completion_dotCompletion___lam__1(lean_ob
 _start:
 {
 lean_object* v_a_5077_; lean_object* v___y_5081_; lean_object* v___y_5091_; lean_object* v_a_5092_; lean_object* v___x_5095_; 
-lean_inc(v___y_5071_);
-lean_inc_ref(v___y_5070_);
-lean_inc(v___y_5069_);
-lean_inc_ref(v___y_5068_);
 v___x_5095_ = lean_infer_type(v_expr_5064_, v___y_5068_, v___y_5069_, v___y_5070_, v___y_5071_);
 if (lean_obj_tag(v___x_5095_) == 0)
 {

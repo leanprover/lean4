@@ -754,10 +754,6 @@ v___x_237_ = l_Lean_Expr_isFVar(v_a_236_);
 if (v___x_237_ == 0)
 {
 lean_object* v___x_238_; 
-lean_inc(v___y_222_);
-lean_inc_ref(v___y_221_);
-lean_inc(v___y_220_);
-lean_inc_ref(v___y_219_);
 lean_inc(v_a_236_);
 v___x_238_ = lean_infer_type(v_a_236_, v___y_219_, v___y_220_, v___y_221_, v___y_222_);
 if (lean_obj_tag(v___x_238_) == 0)

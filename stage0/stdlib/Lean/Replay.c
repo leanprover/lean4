@@ -4794,8 +4794,8 @@ v_env_1155_ = lean_ctor_get(v___x_1153_, 0);
 lean_inc_ref(v_env_1155_);
 lean_dec(v___x_1153_);
 v_name_1156_ = lean_ctor_get(v_toConstantVal_1154_, 0);
-lean_inc(v_name_1156_);
 v___x_1157_ = lean_environment_find(v_env_1155_, v_name_1156_);
+lean_dec_ref(v_env_1155_);
 lean_inc(v_head_1150_);
 v___x_1158_ = lean_alloc_ctor(5, 1, 0);
 lean_ctor_set(v___x_1158_, 0, v_head_1150_);
@@ -5222,6 +5222,8 @@ lean_dec(v___x_1303_);
 v___x_1308_ = l_Lean_ConstantInfo_name(v_val_1234_);
 lean_dec_ref_known(v_val_1234_, 1);
 v___x_1309_ = lean_environment_find(v_env_1307_, v___x_1308_);
+lean_dec(v___x_1308_);
+lean_dec_ref(v_env_1307_);
 if (lean_obj_tag(v___x_1309_) == 1)
 {
 lean_object* v_val_1310_; 
@@ -6424,8 +6426,8 @@ v___x_1655_ = lean_st_ref_get(v___y_1638_);
 v_env_1656_ = lean_ctor_get(v___x_1655_, 0);
 lean_inc_ref(v_env_1656_);
 lean_dec(v___x_1655_);
-lean_inc(v_k_1640_);
 v___x_1657_ = lean_environment_find(v_env_1656_, v_k_1640_);
+lean_dec_ref(v_env_1656_);
 if (lean_obj_tag(v___x_1657_) == 1)
 {
 lean_object* v_val_1658_; 
@@ -6717,8 +6719,8 @@ v___x_1732_ = lean_st_ref_get(v___y_1715_);
 v_env_1733_ = lean_ctor_get(v___x_1732_, 0);
 lean_inc_ref(v_env_1733_);
 lean_dec(v___x_1732_);
-lean_inc(v_k_1717_);
 v___x_1734_ = lean_environment_find(v_env_1733_, v_k_1717_);
+lean_dec_ref(v_env_1733_);
 if (lean_obj_tag(v___x_1734_) == 1)
 {
 lean_object* v_val_1735_; 
@@ -7992,6 +7994,7 @@ _start:
 {
 lean_object* v_res_2101_; 
 v_res_2101_ = l_Lean_Environment_replay(v_newConstants_2098_, v_env_2099_);
+lean_dec_ref(v_env_2099_);
 return v_res_2101_;
 }
 }

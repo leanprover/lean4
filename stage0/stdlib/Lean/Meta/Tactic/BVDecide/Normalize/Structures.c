@@ -1071,10 +1071,6 @@ lean_object* v_a_263_; lean_object* v___x_264_;
 v_a_263_ = lean_ctor_get(v___x_262_, 0);
 lean_inc_n(v_a_263_, 2);
 lean_dec_ref_known(v___x_262_, 1);
-lean_inc(v_a_260_);
-lean_inc_ref(v_a_259_);
-lean_inc(v_a_258_);
-lean_inc_ref(v_a_257_);
 v___x_264_ = lean_infer_type(v_a_263_, v_a_257_, v_a_258_, v_a_259_, v_a_260_);
 if (lean_obj_tag(v___x_264_) == 0)
 {

@@ -5070,10 +5070,6 @@ return v___x_1614_;
 else
 {
 lean_object* v___x_1615_; 
-lean_inc(v___y_1611_);
-lean_inc_ref(v___y_1610_);
-lean_inc(v___y_1609_);
-lean_inc_ref(v___y_1608_);
 lean_inc_ref(v_e_1566_);
 v___x_1615_ = lean_infer_type(v_e_1566_, v___y_1608_, v___y_1609_, v___y_1610_, v___y_1611_);
 if (lean_obj_tag(v___x_1615_) == 0)
@@ -11200,10 +11196,6 @@ return v___x_3533_;
 else
 {
 lean_object* v___x_3534_; 
-lean_inc(v_a_3528_);
-lean_inc_ref(v_a_3527_);
-lean_inc(v_a_3526_);
-lean_inc_ref(v_a_3525_);
 lean_inc_ref(v_major_3522_);
 v___x_3534_ = lean_infer_type(v_major_3522_, v_a_3525_, v_a_3526_, v_a_3527_, v_a_3528_);
 if (lean_obj_tag(v___x_3534_) == 0)

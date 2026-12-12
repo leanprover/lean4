@@ -684,10 +684,6 @@ v___jp_231_:
 lean_object* v___x_237_; lean_object* v___x_238_; 
 lean_inc_ref(v_a_200_);
 v___x_237_ = l_Lean_mkApp8(v___x_230_, v_type_219_, v___y_232_, v___y_234_, v___y_233_, v_val_226_, v___y_235_, v___y_236_, v_a_200_);
-lean_inc(v_a_211_);
-lean_inc_ref(v_a_210_);
-lean_inc(v_a_209_);
-lean_inc_ref(v_a_208_);
 lean_inc_ref(v___x_237_);
 v___x_238_ = lean_infer_type(v___x_237_, v_a_208_, v_a_209_, v_a_210_, v_a_211_);
 if (lean_obj_tag(v___x_238_) == 0)

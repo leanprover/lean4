@@ -2908,6 +2908,7 @@ lean_closure_set(v___f_900_, 0, v_name_889_);
 lean_closure_set(v___f_900_, 1, v_env_899_);
 v___x_901_ = ((lean_object*)(l___private_Lean_Elab_PatternVar_0__Lean_Elab_Term_CollectPatternVars_throwCtorExpected___redArg___closed__9));
 v___x_902_ = l_Lean_Environment_constants(v_env_899_);
+lean_dec_ref(v_env_899_);
 v___x_903_ = l_Lean_ConstMap_forM___at___00__private_Lean_Elab_PatternVar_0__Lean_Elab_Term_CollectPatternVars_throwCtorExpected_spec__3(v___x_902_, v___f_900_, v___x_901_, v___y_891_, v___y_892_, v___y_893_, v___y_894_, v___y_895_, v___y_896_, v___y_897_);
 if (lean_obj_tag(v___x_903_) == 0)
 {

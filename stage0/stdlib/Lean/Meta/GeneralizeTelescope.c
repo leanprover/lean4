@@ -1295,10 +1295,6 @@ lean_object* v_v_495_; lean_object* v___x_496_; lean_object* v_bs_x27_497_; lean
 v_v_495_ = lean_array_uget(v_bs_487_, v_i_486_);
 v___x_496_ = lean_unsigned_to_nat(0u);
 v_bs_x27_497_ = lean_array_uset(v_bs_487_, v_i_486_, v___x_496_);
-lean_inc(v___y_491_);
-lean_inc_ref(v___y_490_);
-lean_inc(v___y_489_);
-lean_inc_ref(v___y_488_);
 lean_inc(v_v_495_);
 v___x_498_ = lean_infer_type(v_v_495_, v___y_488_, v___y_489_, v___y_490_, v___y_491_);
 if (lean_obj_tag(v___x_498_) == 0)

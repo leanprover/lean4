@@ -520,10 +520,6 @@ lean_object* v___x_102_; lean_object* v___x_103_;
 v___x_102_ = lean_array_fget(v_array_90_, v_start_91_);
 lean_dec(v_start_91_);
 lean_dec_ref(v_array_90_);
-lean_inc(v___y_88_);
-lean_inc_ref(v___y_87_);
-lean_inc(v___y_86_);
-lean_inc_ref(v___y_85_);
 v___x_103_ = lean_infer_type(v___x_102_, v___y_85_, v___y_86_, v___y_87_, v___y_88_);
 if (lean_obj_tag(v___x_103_) == 0)
 {

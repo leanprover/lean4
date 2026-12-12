@@ -1133,8 +1133,6 @@ _start:
 {
 uint8_t v___x_282_; 
 v___x_282_ = l_Lean_instBEqDataValue_beq(v_a_280_, v_b_281_);
-lean_dec_ref(v_b_281_);
-lean_dec_ref(v_a_280_);
 return v___x_282_;
 }
 }
@@ -1143,6 +1141,8 @@ _start:
 {
 uint8_t v_res_285_; lean_object* v_r_286_; 
 v_res_285_ = lean_data_value_beq(v_a_283_, v_b_284_);
+lean_dec_ref(v_b_284_);
+lean_dec_ref(v_a_283_);
 v_r_286_ = lean_box(v_res_285_);
 return v_r_286_;
 }
@@ -1172,13 +1172,11 @@ if (lean_obj_tag(v_x_292_) == 1)
 {
 uint8_t v_v_293_; 
 v_v_293_ = lean_ctor_get_uint8(v_x_292_, 0);
-lean_dec_ref_known(v_x_292_, 0);
 return v_v_293_;
 }
 else
 {
 uint8_t v___x_294_; 
-lean_dec_ref(v_x_292_);
 v___x_294_ = 0;
 return v___x_294_;
 }
@@ -1189,6 +1187,7 @@ _start:
 {
 uint8_t v_res_296_; lean_object* v_r_297_; 
 v_res_296_ = lean_data_value_bool(v_x_295_);
+lean_dec_ref(v_x_295_);
 v_r_297_ = lean_box(v_res_296_);
 return v_r_297_;
 }

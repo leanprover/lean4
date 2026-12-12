@@ -7512,6 +7512,7 @@ lean_dec(v___y_3467_);
 lean_dec_ref(v___y_3466_);
 lean_dec(v___y_3465_);
 lean_dec_ref(v___y_3464_);
+lean_dec(v_fvarId_3463_);
 lean_dec(v___x_3461_);
 return v_res_3471_;
 }
@@ -10374,7 +10375,6 @@ _start:
 {
 lean_object* v_lctx_4592_; lean_object* v___x_4593_; lean_object* v___x_4594_; lean_object* v___x_4595_; lean_object* v___f_4596_; uint8_t v___x_4597_; 
 v_lctx_4592_ = lean_ctor_get(v_a_4587_, 2);
-lean_inc_ref(v_lctx_4592_);
 v___x_4593_ = lean_local_ctx_num_indices(v_lctx_4592_);
 v___x_4594_ = lean_box(v_zetaHave_4585_);
 v___x_4595_ = lean_box(v_zetaDelta_4584_);

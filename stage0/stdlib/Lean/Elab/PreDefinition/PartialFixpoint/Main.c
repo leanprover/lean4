@@ -4231,10 +4231,6 @@ else
 {
 lean_object* v___f_1358_; lean_object* v___x_1359_; 
 v___f_1358_ = ((lean_object*)(l___private_Lean_Elab_PreDefinition_PartialFixpoint_Main_0__Lean_Elab_replaceRecApps___closed__4));
-lean_inc(v_a_1350_);
-lean_inc_ref(v_a_1349_);
-lean_inc(v_a_1348_);
-lean_inc_ref(v_a_1347_);
 lean_inc_ref(v_f_1345_);
 v___x_1359_ = lean_infer_type(v_f_1345_, v_a_1347_, v_a_1348_, v_a_1349_, v_a_1350_);
 if (lean_obj_tag(v___x_1359_) == 0)
@@ -6607,10 +6603,6 @@ lean_object* v_a_2420_; lean_object* v___x_2421_;
 v_a_2420_ = lean_ctor_get(v___x_2419_, 0);
 lean_inc_n(v_a_2420_, 2);
 lean_dec_ref_known(v___x_2419_, 1);
-lean_inc(v_a_2344_);
-lean_inc_ref(v_a_2343_);
-lean_inc(v_a_2342_);
-lean_inc_ref(v_a_2341_);
 v___x_2421_ = lean_infer_type(v_a_2420_, v_a_2341_, v_a_2342_, v_a_2343_, v_a_2344_);
 if (lean_obj_tag(v___x_2421_) == 0)
 {

@@ -2570,16 +2570,8 @@ v___x_773_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_773_, 0, v_p_748_);
 lean_ctor_set(v___x_773_, 1, v___x_772_);
 lean_ctor_set(v___x_773_, 2, v___x_693_);
-lean_inc(v___y_742_);
-lean_inc(v___y_740_);
-lean_inc_ref(v___y_739_);
-lean_inc(v___y_738_);
-lean_inc_ref(v___y_737_);
-lean_inc(v___y_736_);
-lean_inc_ref(v___y_735_);
-lean_inc(v___y_734_);
-lean_inc(v___y_733_);
 v___x_774_ = lean_grind_cutsat_assert_eq(v___x_773_, v___y_733_, v___y_734_, v___y_735_, v___y_736_, v___y_737_, v___y_738_, v___y_739_, v___y_740_, v___y_741_, v___y_742_);
+lean_dec_ref(v___y_741_);
 if (lean_obj_tag(v___x_774_) == 0)
 {
 lean_object* v___x_776_; uint8_t v_isShared_777_; uint8_t v_isSharedCheck_782_; 

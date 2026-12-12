@@ -737,7 +737,7 @@ _start:
 lean_object* v___x_178_; lean_object* v___x_179_; lean_object* v___x_180_; lean_object* v___x_181_; lean_object* v___x_182_; lean_object* v___x_183_; 
 v___x_178_ = ((lean_object*)(l_Lean_Meta_Grind_getEqcLambdas___closed__3));
 v___x_179_ = lean_unsigned_to_nat(2u);
-v___x_180_ = lean_unsigned_to_nat(2213u);
+v___x_180_ = lean_unsigned_to_nat(2208u);
 v___x_181_ = ((lean_object*)(l_Lean_Meta_Grind_getEqcLambdas___closed__2));
 v___x_182_ = ((lean_object*)(l_Lean_Meta_Grind_getEqcLambdas___closed__1));
 v___x_183_ = l_mkPanicMessageWithDecl(v___x_182_, v___x_181_, v___x_180_, v___x_179_, v___x_178_);
@@ -2369,16 +2369,6 @@ goto v___jp_687_;
 else
 {
 lean_object* v___x_732_; 
-lean_inc(v___y_685_);
-lean_inc_ref(v___y_684_);
-lean_inc(v___y_683_);
-lean_inc_ref(v___y_682_);
-lean_inc(v___y_681_);
-lean_inc_ref(v___y_680_);
-lean_inc(v___y_679_);
-lean_inc_ref(v___y_678_);
-lean_inc(v___y_677_);
-lean_inc(v___y_676_);
 lean_inc(v_a_695_);
 lean_inc_ref(v_f_671_);
 v___x_732_ = lean_grind_mk_eq_proof(v_f_671_, v_a_695_, v___y_676_, v___y_677_, v___y_678_, v___y_679_, v___y_680_, v___y_681_, v___y_682_, v___y_683_, v___y_684_, v___y_685_);

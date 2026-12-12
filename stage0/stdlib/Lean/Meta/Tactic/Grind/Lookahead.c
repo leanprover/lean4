@@ -2120,16 +2120,8 @@ if (lean_obj_tag(v___x_710_) == 0)
 {
 lean_object* v___x_711_; 
 lean_dec_ref_known(v___x_710_, 1);
-lean_inc(v___y_707_);
-lean_inc_ref(v___y_706_);
-lean_inc(v___y_705_);
-lean_inc_ref(v___y_704_);
-lean_inc(v___y_703_);
-lean_inc_ref(v___y_702_);
-lean_inc(v___y_701_);
-lean_inc(v___y_699_);
-lean_inc(v___y_698_);
 v___x_711_ = lean_grind_process_to_do(v___y_698_, v___y_699_, v___y_700_, v___y_701_, v___y_702_, v___y_703_, v___y_704_, v___y_705_, v___y_706_, v___y_707_);
+lean_dec_ref(v___y_700_);
 if (lean_obj_tag(v___x_711_) == 0)
 {
 lean_object* v___x_713_; uint8_t v_isShared_714_; uint8_t v_isSharedCheck_720_; 

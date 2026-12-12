@@ -4191,7 +4191,6 @@ if (v_hasTrace_1272_ == 0)
 {
 lean_dec(v___x_1271_);
 lean_dec_ref(v_opts_1268_);
-lean_dec(v___x_1250_);
 v___y_1258_ = v___y_1265_;
 v_msgLog_1259_ = v___x_1269_;
 goto v___jp_1257_;
@@ -4207,7 +4206,6 @@ lean_dec_ref(v_opts_1268_);
 lean_dec(v___x_1271_);
 if (v___x_1276_ == 0)
 {
-lean_dec(v___x_1250_);
 v___y_1258_ = v___y_1265_;
 v_msgLog_1259_ = v___x_1269_;
 goto v___jp_1257_;
@@ -4269,7 +4267,6 @@ goto v___jp_1257_;
 else
 {
 lean_dec_ref_known(v___x_1278_, 1);
-lean_dec(v___x_1250_);
 v___y_1258_ = v___y_1265_;
 v_msgLog_1259_ = v___x_1269_;
 goto v___jp_1257_;
@@ -4290,6 +4287,7 @@ lean_dec_ref(v_infoSt_1313_);
 lean_dec_ref(v___x_1312_);
 lean_dec(v_pos_1311_);
 lean_dec_ref(v_a_1310_);
+lean_dec(v___x_1308_);
 lean_dec_ref(v___x_1307_);
 lean_dec_ref(v_val_1306_);
 lean_dec(v_val_1305_);
@@ -8238,6 +8236,7 @@ v_plugins_2843_ = lean_ctor_get(v_a_2831_, 5);
 lean_inc_ref(v_plugins_2843_);
 lean_dec(v_a_2831_);
 v___x_2844_ = lean_float_of_nat(v___x_2835_);
+lean_dec(v___x_2835_);
 v___x_2845_ = lean_float_once(&l___private_Lean_Language_Lean_0__Lean_Language_Lean_process_processHeader___lam__1___closed__0, &l___private_Lean_Language_Lean_0__Lean_Language_Lean_process_processHeader___lam__1___closed__0_once, _init_l___private_Lean_Language_Lean_0__Lean_Language_Lean_process_processHeader___lam__1___closed__0);
 v___x_2846_ = lean_float_div(v___x_2844_, v___x_2845_);
 v___x_2847_ = l_Lean_Elab_HeaderSyntax_startPos(v_stx_2809_);
@@ -8311,6 +8310,7 @@ v_resetjp_2860_:
 lean_object* v___x_2863_; double v___x_2864_; double v___x_2865_; lean_object* v___x_2866_; uint8_t v___x_2867_; lean_object* v___y_2869_; lean_object* v___y_2870_; lean_object* v___y_2871_; lean_object* v___y_2872_; lean_object* v___y_2873_; lean_object* v___y_2874_; lean_object* v_traceState_2883_; 
 v___x_2863_ = lean_io_mono_nanos_now();
 v___x_2864_ = lean_float_of_nat(v___x_2863_);
+lean_dec(v___x_2863_);
 v___x_2865_ = lean_float_div(v___x_2864_, v___x_2845_);
 lean_inc(v_snd_2859_);
 v___x_2866_ = l_Lean_Language_Snapshot_Diagnostics_ofMessageLog(v_snd_2859_);

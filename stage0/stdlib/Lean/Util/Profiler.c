@@ -16803,6 +16803,7 @@ v_buckets_5245_ = lean_ctor_get(v_tids_5242_, 1);
 lean_inc_ref(v_buckets_5245_);
 lean_dec_ref(v_tids_5242_);
 v___x_5246_ = lean_float_of_nat(v___x_5243_);
+lean_dec(v___x_5243_);
 v___x_5247_ = lean_float_once(&l_Lean_Firefox_Profile_export___closed__1, &l_Lean_Firefox_Profile_export___closed__1_once, _init_l_Lean_Firefox_Profile_export___closed__1);
 v___x_5248_ = lean_float_div(v___x_5246_, v___x_5247_);
 v___x_5309_ = lean_mk_empty_array_with_capacity(v_size_5244_);

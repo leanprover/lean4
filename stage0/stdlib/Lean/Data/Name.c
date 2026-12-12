@@ -204,7 +204,6 @@ else
 {
 uint64_t v_hash_3_; 
 v_hash_3_ = lean_ctor_get_uint64(v_a_1_, sizeof(void*)*2);
-lean_dec(v_a_1_);
 return v_hash_3_;
 }
 }
@@ -214,6 +213,7 @@ _start:
 {
 uint64_t v_res_5_; lean_object* v_r_6_; 
 v_res_5_ = lean_name_hash_exported(v_a_4_);
+lean_dec(v_a_4_);
 v_r_6_ = lean_box_uint64(v_res_5_);
 return v_r_6_;
 }
@@ -258,7 +258,7 @@ _start:
 lean_object* v___x_18_; lean_object* v___x_19_; lean_object* v___x_20_; lean_object* v___x_21_; lean_object* v___x_22_; lean_object* v___x_23_; 
 v___x_18_ = ((lean_object*)(l_Lean_Name_getString_x21___closed__2));
 v___x_19_ = lean_unsigned_to_nat(15u);
-v___x_20_ = lean_unsigned_to_nat(33u);
+v___x_20_ = lean_unsigned_to_nat(34u);
 v___x_21_ = ((lean_object*)(l_Lean_Name_getString_x21___closed__1));
 v___x_22_ = ((lean_object*)(l_Lean_Name_getString_x21___closed__0));
 v___x_23_ = l_mkPanicMessageWithDecl(v___x_22_, v___x_21_, v___x_20_, v___x_19_, v___x_18_);

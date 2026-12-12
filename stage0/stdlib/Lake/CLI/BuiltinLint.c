@@ -8238,6 +8238,7 @@ v_reusejp_2726_:
 {
 double v___x_2728_; lean_object* v___x_2729_; lean_object* v___x_2730_; lean_object* v___x_2731_; 
 v___x_2728_ = lean_float_of_nat(v_v_2715_);
+lean_dec(v_v_2715_);
 v___x_2729_ = lean_alloc_ctor(0, 0, 8);
 lean_ctor_set_float(v___x_2729_, 0, v___x_2728_);
 v___x_2730_ = lean_alloc_ctor(0, 3, 0);
@@ -13053,6 +13054,7 @@ v_reusejp_4186_:
 {
 double v___x_4188_; lean_object* v___x_4189_; lean_object* v___x_4190_; lean_object* v___x_4191_; 
 v___x_4188_ = lean_float_of_nat(v_v_4172_);
+lean_dec(v_v_4172_);
 v___x_4189_ = lean_alloc_ctor(0, 0, 8);
 lean_ctor_set_float(v___x_4189_, 0, v___x_4188_);
 v___x_4190_ = lean_alloc_ctor(0, 3, 0);

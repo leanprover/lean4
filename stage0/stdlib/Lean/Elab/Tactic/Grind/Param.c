@@ -9760,10 +9760,6 @@ lean_closure_set(v___f_2782_, 2, v_fst_2777_);
 lean_closure_set(v___f_2782_, 3, v_fst_2778_);
 lean_closure_set(v___f_2782_, 4, v___x_2780_);
 lean_closure_set(v___f_2782_, 5, v___x_2781_);
-lean_inc(v___y_2765_);
-lean_inc_ref(v___y_2764_);
-lean_inc(v___y_2763_);
-lean_inc_ref(v___y_2762_);
 v___x_2783_ = lean_infer_type(v_fst_2778_, v___y_2762_, v___y_2763_, v___y_2764_, v___y_2765_);
 if (lean_obj_tag(v___x_2783_) == 0)
 {

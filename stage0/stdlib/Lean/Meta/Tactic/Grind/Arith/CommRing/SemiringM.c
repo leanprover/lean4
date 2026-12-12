@@ -7237,16 +7237,6 @@ v_a_2561_ = lean_ctor_get(v___x_2560_, 0);
 lean_inc_n(v_a_2561_, 2);
 lean_dec_ref_known(v___x_2560_, 1);
 v___x_2562_ = lean_box(0);
-lean_inc(v_a_2544_);
-lean_inc_ref(v_a_2543_);
-lean_inc(v_a_2542_);
-lean_inc_ref(v_a_2541_);
-lean_inc(v_a_2540_);
-lean_inc_ref(v_a_2539_);
-lean_inc(v_a_2538_);
-lean_inc_ref(v_a_2537_);
-lean_inc(v_a_2536_);
-lean_inc(v_a_2535_);
 v___x_2563_ = lean_grind_internalize(v_a_2561_, v_gen_2532_, v___x_2562_, v_a_2535_, v_a_2536_, v_a_2537_, v_a_2538_, v_a_2539_, v_a_2540_, v_a_2541_, v_a_2542_, v_a_2543_, v_a_2544_);
 if (lean_obj_tag(v___x_2563_) == 0)
 {

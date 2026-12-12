@@ -1575,10 +1575,6 @@ else
 {
 lean_object* v___x_440_; 
 lean_dec_ref_known(v___x_438_, 1);
-lean_inc(v___y_437_);
-lean_inc_ref(v___y_436_);
-lean_inc(v___y_435_);
-lean_inc_ref(v___y_434_);
 v___x_440_ = lean_whnf(v_e_419_, v___y_434_, v___y_435_, v___y_436_, v___y_437_);
 if (lean_obj_tag(v___x_440_) == 0)
 {
@@ -1902,10 +1898,6 @@ if (v___x_645_ == 0)
 {
 lean_object* v___x_646_; 
 lean_dec_ref_known(v___x_643_, 1);
-lean_inc(v_a_641_);
-lean_inc_ref(v_a_640_);
-lean_inc(v_a_639_);
-lean_inc_ref(v_a_638_);
 v___x_646_ = lean_whnf(v_e_637_, v_a_638_, v_a_639_, v_a_640_, v_a_641_);
 if (lean_obj_tag(v___x_646_) == 0)
 {
@@ -2663,10 +2655,6 @@ else
 {
 lean_object* v___x_753_; 
 lean_dec_ref_known(v___x_751_, 1);
-lean_inc(v___y_750_);
-lean_inc_ref(v___y_749_);
-lean_inc(v___y_748_);
-lean_inc_ref(v___y_747_);
 v___x_753_ = lean_whnf(v_e_732_, v___y_747_, v___y_748_, v___y_749_, v___y_750_);
 if (lean_obj_tag(v___x_753_) == 0)
 {

@@ -11730,6 +11730,7 @@ lean_object* v___x_4029_; lean_object* v___x_4030_; double v___x_4031_; double v
 v___x_4029_ = l_Lean_trace_profiler_threshold;
 v___x_4030_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Tactic_Grind_evalGrindTactic_spec__4_spec__12(v_opts_3947_, v___x_4029_);
 v___x_4031_ = lean_float_of_nat(v___x_4030_);
+lean_dec(v___x_4030_);
 v___x_4032_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Tactic_Grind_evalGrindTactic_spec__4___closed__2, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Tactic_Grind_evalGrindTactic_spec__4___closed__2_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Tactic_Grind_evalGrindTactic_spec__4___closed__2);
 v___x_4033_ = lean_float_div(v___x_4031_, v___x_4032_);
 v___y_4022_ = v___x_4033_;
@@ -11741,6 +11742,7 @@ lean_object* v___x_4034_; lean_object* v___x_4035_; double v___x_4036_;
 v___x_4034_ = l_Lean_trace_profiler_threshold;
 v___x_4035_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Tactic_Grind_evalGrindTactic_spec__4_spec__12(v_opts_3947_, v___x_4034_);
 v___x_4036_ = lean_float_of_nat(v___x_4035_);
+lean_dec(v___x_4035_);
 v___y_4022_ = v___x_4036_;
 goto v___jp_4021_;
 }
@@ -13209,7 +13211,9 @@ v___jp_4369_:
 lean_object* v___x_4373_; double v___x_4374_; double v___x_4375_; lean_object* v___x_4376_; lean_object* v___x_4377_; lean_object* v___x_4378_; lean_object* v___x_4379_; lean_object* v___x_4380_; 
 v___x_4373_ = lean_io_get_num_heartbeats();
 v___x_4374_ = lean_float_of_nat(v___y_4370_);
+lean_dec(v___y_4370_);
 v___x_4375_ = lean_float_of_nat(v___x_4373_);
+lean_dec(v___x_4373_);
 v___x_4376_ = lean_box_float(v___x_4374_);
 v___x_4377_ = lean_box_float(v___x_4375_);
 v___x_4378_ = lean_alloc_ctor(0, 2, 0);
@@ -13322,9 +13326,11 @@ v___jp_4405_:
 lean_object* v___x_4409_; double v___x_4410_; double v___x_4411_; double v___x_4412_; double v___x_4413_; double v___x_4414_; lean_object* v___x_4415_; lean_object* v___x_4416_; lean_object* v___x_4417_; lean_object* v___x_4418_; lean_object* v___x_4419_; 
 v___x_4409_ = lean_io_mono_nanos_now();
 v___x_4410_ = lean_float_of_nat(v___y_4407_);
+lean_dec(v___y_4407_);
 v___x_4411_ = lean_float_once(&l_Lean_Elab_Tactic_Grind_evalGrindTactic___lam__2___closed__9, &l_Lean_Elab_Tactic_Grind_evalGrindTactic___lam__2___closed__9_once, _init_l_Lean_Elab_Tactic_Grind_evalGrindTactic___lam__2___closed__9);
 v___x_4412_ = lean_float_div(v___x_4410_, v___x_4411_);
 v___x_4413_ = lean_float_of_nat(v___x_4409_);
+lean_dec(v___x_4409_);
 v___x_4414_ = lean_float_div(v___x_4413_, v___x_4411_);
 v___x_4415_ = lean_box_float(v___x_4412_);
 v___x_4416_ = lean_box_float(v___x_4414_);

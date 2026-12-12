@@ -1201,16 +1201,6 @@ v___x_392_ = lean_usize_dec_eq(v___x_390_, v___x_391_);
 if (v___x_392_ == 0)
 {
 lean_object* v___x_393_; 
-lean_inc(v___y_389_);
-lean_inc_ref(v___y_388_);
-lean_inc(v___y_387_);
-lean_inc_ref(v___y_386_);
-lean_inc(v___y_385_);
-lean_inc_ref(v___y_384_);
-lean_inc(v___y_383_);
-lean_inc_ref(v___y_382_);
-lean_inc(v___y_381_);
-lean_inc(v___y_380_);
 lean_inc_ref(v___y_378_);
 lean_inc_ref(v_b_338_);
 v___x_393_ = lean_grind_mk_eq_proof(v_b_338_, v___y_378_, v___y_380_, v___y_381_, v___y_382_, v___y_383_, v___y_384_, v___y_385_, v___y_386_, v___y_387_, v___y_388_, v___y_389_);
@@ -1292,16 +1282,6 @@ v___x_422_ = lean_usize_dec_eq(v___x_420_, v___x_421_);
 if (v___x_422_ == 0)
 {
 lean_object* v___x_423_; 
-lean_inc(v___y_419_);
-lean_inc_ref(v___y_418_);
-lean_inc(v___y_417_);
-lean_inc_ref(v___y_416_);
-lean_inc(v___y_415_);
-lean_inc_ref(v___y_414_);
-lean_inc(v___y_413_);
-lean_inc_ref(v___y_412_);
-lean_inc(v___y_411_);
-lean_inc(v___y_410_);
 lean_inc_ref(v_fst_407_);
 lean_inc_ref(v_a_337_);
 v___x_423_ = lean_grind_mk_eq_proof(v_a_337_, v_fst_407_, v___y_410_, v___y_411_, v___y_412_, v___y_413_, v___y_414_, v___y_415_, v___y_416_, v___y_417_, v___y_418_, v___y_419_);

@@ -366,10 +366,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Elab_Deriving_Meta_ToExpr_0__Lean_Meta
 _start:
 {
 lean_object* v___x_127_; 
-lean_inc(v_a_125_);
-lean_inc_ref(v_a_124_);
-lean_inc(v_a_123_);
-lean_inc_ref(v_a_122_);
 lean_inc_ref(v_param_117_);
 v___x_127_ = lean_infer_type(v_param_117_, v_a_122_, v_a_123_, v_a_124_, v_a_125_);
 if (lean_obj_tag(v___x_127_) == 0)

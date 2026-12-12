@@ -2023,16 +2023,6 @@ lean_inc_ref(v_binderType_426_);
 v___x_471_ = l_Lean_Meta_mkOfEqTrueCore(v_binderType_426_, v_a_470_);
 v___x_472_ = lean_expr_instantiate1(v_body_427_, v___x_471_);
 lean_dec_ref(v___x_471_);
-lean_inc(v___y_468_);
-lean_inc_ref(v___y_467_);
-lean_inc(v___y_466_);
-lean_inc_ref(v___y_465_);
-lean_inc(v___y_464_);
-lean_inc_ref(v___y_463_);
-lean_inc(v___y_462_);
-lean_inc_ref(v___y_461_);
-lean_inc(v___y_460_);
-lean_inc(v___y_459_);
 v___x_473_ = lean_grind_preprocess(v___x_472_, v___y_459_, v___y_460_, v___y_461_, v___y_462_, v___y_463_, v___y_464_, v___y_465_, v___y_466_, v___y_467_, v___y_468_);
 if (lean_obj_tag(v___x_473_) == 0)
 {
@@ -2054,16 +2044,6 @@ v_a_478_ = lean_ctor_get(v___x_477_, 0);
 lean_inc(v_a_478_);
 lean_dec_ref_known(v___x_477_, 1);
 v___x_479_ = lean_box(0);
-lean_inc(v___y_468_);
-lean_inc_ref(v___y_467_);
-lean_inc(v___y_466_);
-lean_inc_ref(v___y_465_);
-lean_inc(v___y_464_);
-lean_inc_ref(v___y_463_);
-lean_inc(v___y_462_);
-lean_inc_ref(v___y_461_);
-lean_inc(v___y_460_);
-lean_inc(v___y_459_);
 lean_inc_ref(v_expr_475_);
 v___x_480_ = lean_grind_internalize(v_expr_475_, v_a_478_, v___x_479_, v___y_459_, v___y_460_, v___y_461_, v___y_462_, v___y_463_, v___y_464_, v___y_465_, v___y_466_, v___y_467_, v___y_468_);
 if (lean_obj_tag(v___x_480_) == 0)
@@ -3309,10 +3289,6 @@ lean_del_object(v___x_876_);
 v_val_878_ = lean_ctor_get(v_a_874_, 0);
 lean_inc(v_val_878_);
 lean_dec_ref_known(v_a_874_, 1);
-lean_inc(v_a_871_);
-lean_inc_ref(v_a_870_);
-lean_inc(v_a_869_);
-lean_inc_ref(v_a_868_);
 v___x_879_ = lean_infer_type(v_proof_862_, v_a_868_, v_a_869_, v_a_870_, v_a_871_);
 if (lean_obj_tag(v___x_879_) == 0)
 {
@@ -7869,10 +7845,6 @@ lean_inc_ref(v_body_1972_);
 lean_inc_ref(v_binderType_1971_);
 lean_inc(v_binderName_1970_);
 v___x_2334_ = l_Lean_mkLambda(v_binderName_1970_, v_binderInfo_1973_, v_binderType_1971_, v_body_1972_);
-lean_inc(v_a_1926_);
-lean_inc_ref(v_a_1925_);
-lean_inc(v_a_1924_);
-lean_inc_ref(v_a_1923_);
 lean_inc_ref(v___x_2334_);
 v___x_2335_ = lean_infer_type(v___x_2334_, v_a_1923_, v_a_1924_, v_a_1925_, v_a_1926_);
 if (lean_obj_tag(v___x_2335_) == 0)

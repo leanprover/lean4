@@ -136,7 +136,6 @@ _start:
 if (lean_obj_tag(v_as_x27_16_) == 0)
 {
 lean_object* v___x_19_; 
-lean_dec_ref(v_a_15_);
 v___x_19_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_19_, 0, v_b_17_);
 return v___x_19_;
@@ -170,8 +169,6 @@ goto v_resetjp_25_;
 v_resetjp_25_:
 {
 lean_object* v___x_28_; 
-lean_inc(v_head_20_);
-lean_inc_ref(v_a_15_);
 v___x_28_ = lean_environment_find(v_a_15_, v_head_20_);
 if (lean_obj_tag(v___x_28_) == 1)
 {
@@ -201,7 +198,6 @@ lean_dec(v_val_24_);
 if (v___x_33_ == 0)
 {
 uint8_t v___x_34_; lean_object* v___x_35_; lean_object* v___x_36_; lean_object* v___x_37_; lean_object* v___x_39_; 
-lean_dec_ref(v_a_15_);
 v___x_34_ = 1;
 v___x_35_ = ((lean_object*)(l_List_forIn_x27_loop___at___00checkExport_spec__1___redArg___closed__0));
 lean_inc(v_head_20_);
@@ -261,7 +257,6 @@ else
 lean_object* v___x_46_; uint8_t v___x_47_; lean_object* v___x_48_; lean_object* v___x_49_; lean_object* v___x_51_; 
 lean_dec(v___x_28_);
 lean_dec(v_val_24_);
-lean_dec_ref(v_a_15_);
 v___x_46_ = ((lean_object*)(l_List_forIn_x27_loop___at___00checkExport_spec__1___redArg___closed__1));
 v___x_47_ = 1;
 lean_inc(v_head_20_);
@@ -309,6 +304,7 @@ _start:
 lean_object* v_res_61_; 
 v_res_61_ = l_List_forIn_x27_loop___at___00checkExport_spec__1___redArg(v___x_56_, v_a_57_, v_as_x27_58_, v_b_59_);
 lean_dec(v_as_x27_58_);
+lean_dec_ref(v_a_57_);
 lean_dec_ref(v___x_56_);
 return v_res_61_;
 }
@@ -399,6 +395,7 @@ v_constMap_149_ = lean_ctor_get(v_a_145_, 0);
 lean_inc_ref_n(v_constMap_149_, 2);
 lean_dec(v_a_145_);
 v___x_150_ = lean_elab_environment_to_kernel_env(v_a_148_);
+lean_dec(v_a_148_);
 v___x_151_ = ((lean_object*)(l_checkExport___closed__11));
 v___x_152_ = l_List_foldl___at___00checkExport_spec__0(v_constMap_149_, v___x_151_);
 v___x_153_ = l_Lean_Kernel_Environment_replay(v___x_152_, v___x_150_);
@@ -417,6 +414,7 @@ lean_dec_ref_known(v___x_156_, 1);
 v___x_157_ = ((lean_object*)(l_checkExport___closed__14));
 v___x_158_ = lean_box(0);
 v___x_159_ = l_List_forIn_x27_loop___at___00checkExport_spec__1___redArg(v_constMap_149_, v_a_154_, v___x_157_, v___x_158_);
+lean_dec(v_a_154_);
 lean_dec_ref(v_constMap_149_);
 if (lean_obj_tag(v___x_159_) == 0)
 {
@@ -853,6 +851,7 @@ lean_object* v_res_237_;
 v_res_237_ = l_List_forIn_x27_loop___at___00checkExport_spec__1(v___x_230_, v_a_231_, v_as_232_, v_as_x27_233_, v_b_234_, v_a_235_);
 lean_dec(v_as_x27_233_);
 lean_dec(v_as_232_);
+lean_dec_ref(v_a_231_);
 lean_dec_ref(v___x_230_);
 return v_res_237_;
 }

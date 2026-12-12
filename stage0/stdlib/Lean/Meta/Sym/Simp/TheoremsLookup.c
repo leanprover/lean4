@@ -2501,10 +2501,6 @@ else
 {
 lean_object* v___x_765_; 
 lean_dec(v___x_756_);
-lean_inc(v_a_744_);
-lean_inc_ref(v_a_743_);
-lean_inc(v_a_742_);
-lean_inc_ref(v_a_741_);
 lean_inc(v_matcherName_740_);
 v___x_765_ = lean_get_match_equations_for(v_matcherName_740_, v_a_741_, v_a_742_, v_a_743_, v_a_744_);
 if (lean_obj_tag(v___x_765_) == 0)

@@ -6647,10 +6647,6 @@ lean_object* v_a_1985_; lean_object* v___x_1986_;
 v_a_1985_ = lean_ctor_get(v___x_1984_, 0);
 lean_inc(v_a_1985_);
 lean_dec_ref_known(v___x_1984_, 1);
-lean_inc(v___y_1958_);
-lean_inc_ref(v___y_1957_);
-lean_inc(v___y_1956_);
-lean_inc_ref(v___y_1955_);
 lean_inc(v_a_1944_);
 v___x_1986_ = lean_infer_type(v_a_1944_, v___y_1955_, v___y_1956_, v___y_1957_, v___y_1958_);
 if (lean_obj_tag(v___x_1986_) == 0)
@@ -20437,16 +20433,6 @@ v___x_6693_ = lean_usize_dec_eq(v___x_6691_, v___x_6692_);
 if (v___x_6693_ == 0)
 {
 lean_object* v___x_6694_; 
-lean_inc(v_a_6689_);
-lean_inc_ref(v_a_6688_);
-lean_inc(v_a_6687_);
-lean_inc_ref(v_a_6686_);
-lean_inc(v_a_6685_);
-lean_inc_ref(v_a_6684_);
-lean_inc(v_a_6683_);
-lean_inc_ref(v_a_6682_);
-lean_inc(v_a_6681_);
-lean_inc(v_a_6680_);
 lean_inc_ref(v_b_6679_);
 lean_inc_ref(v_a_6678_);
 v___x_6694_ = lean_grind_mk_eq_proof(v_a_6678_, v_b_6679_, v_a_6680_, v_a_6681_, v_a_6682_, v_a_6683_, v_a_6684_, v_a_6685_, v_a_6686_, v_a_6687_, v_a_6688_, v_a_6689_);

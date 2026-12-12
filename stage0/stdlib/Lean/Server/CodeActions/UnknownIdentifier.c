@@ -5094,10 +5094,6 @@ LEAN_EXPORT lean_object* l_Lean_Server_FileWorker_computeDotQuery_x3f___lam__0(l
 _start:
 {
 lean_object* v_a_1510_; lean_object* v___x_1517_; 
-lean_inc(v___y_1507_);
-lean_inc_ref(v___y_1506_);
-lean_inc(v___y_1505_);
-lean_inc_ref(v___y_1504_);
 v___x_1517_ = lean_infer_type(v_expr_1503_, v___y_1504_, v___y_1505_, v___y_1506_, v___y_1507_);
 if (lean_obj_tag(v___x_1517_) == 0)
 {
@@ -5126,10 +5122,6 @@ v_resetjp_1521_:
 {
 lean_object* v___x_1524_; 
 v___x_1524_ = l_Lean_Server_Completion_getDotCompletionTypeNames(v_a_1520_, v___y_1504_, v___y_1505_, v___y_1506_, v___y_1507_);
-lean_dec(v___y_1507_);
-lean_dec_ref(v___y_1506_);
-lean_dec(v___y_1505_);
-lean_dec_ref(v___y_1504_);
 if (lean_obj_tag(v___x_1524_) == 0)
 {
 lean_object* v_a_1525_; lean_object* v___x_1527_; uint8_t v_isShared_1528_; uint8_t v_isSharedCheck_1535_; 
@@ -5206,10 +5198,6 @@ goto v___jp_1509_;
 else
 {
 lean_object* v_a_1538_; 
-lean_dec(v___y_1507_);
-lean_dec_ref(v___y_1506_);
-lean_dec(v___y_1505_);
-lean_dec_ref(v___y_1504_);
 v_a_1538_ = lean_ctor_get(v___x_1517_, 0);
 lean_inc(v_a_1538_);
 lean_dec_ref_known(v___x_1517_, 1);
@@ -5257,6 +5245,10 @@ _start:
 {
 lean_object* v_res_1545_; 
 v_res_1545_ = l_Lean_Server_FileWorker_computeDotQuery_x3f___lam__0(v_expr_1539_, v___y_1540_, v___y_1541_, v___y_1542_, v___y_1543_);
+lean_dec(v___y_1543_);
+lean_dec_ref(v___y_1542_);
+lean_dec(v___y_1541_);
+lean_dec_ref(v___y_1540_);
 return v_res_1545_;
 }
 }

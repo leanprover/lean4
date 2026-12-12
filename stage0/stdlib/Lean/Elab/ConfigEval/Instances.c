@@ -10537,10 +10537,6 @@ if (v_didWHNF_3292_ == 0)
 {
 uint8_t v___x_3303_; lean_object* v___x_3304_; 
 v___x_3303_ = 1;
-lean_inc(v___y_3302_);
-lean_inc_ref(v___y_3301_);
-lean_inc(v___y_3300_);
-lean_inc_ref(v___y_3299_);
 v___x_3304_ = lean_whnf(v_e_3291_, v___y_3299_, v___y_3300_, v___y_3301_, v___y_3302_);
 if (lean_obj_tag(v___x_3304_) == 0)
 {

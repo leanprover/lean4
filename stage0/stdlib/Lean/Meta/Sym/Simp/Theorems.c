@@ -4588,10 +4588,6 @@ lean_inc_ref(v___y_1281_);
 v___f_1282_ = lean_alloc_closure((void*)(l___private_Lean_Meta_Sym_Simp_Theorems_0__Lean_Meta_Sym_Simp_wrapProof_wrapInner___lam__0___boxed), 9, 2);
 lean_closure_set(v___f_1282_, 0, v___y_1281_);
 lean_closure_set(v___f_1282_, 1, v_wrap_1274_);
-lean_inc(v_a_1278_);
-lean_inc_ref(v_a_1277_);
-lean_inc(v_a_1276_);
-lean_inc_ref(v_a_1275_);
 v___x_1283_ = lean_infer_type(v___y_1281_, v_a_1275_, v_a_1276_, v_a_1277_, v_a_1278_);
 if (lean_obj_tag(v___x_1283_) == 0)
 {
@@ -6286,10 +6282,6 @@ LEAN_EXPORT lean_object* l_Lean_Meta_Sym_Simp_mkTheoremFromExpr(lean_object* v_e
 _start:
 {
 lean_object* v___x_1995_; 
-lean_inc(v_a_1993_);
-lean_inc_ref(v_a_1992_);
-lean_inc(v_a_1991_);
-lean_inc_ref(v_a_1990_);
 lean_inc_ref(v_e_1989_);
 v___x_1995_ = lean_infer_type(v_e_1989_, v_a_1990_, v_a_1991_, v_a_1992_, v_a_1993_);
 if (lean_obj_tag(v___x_1995_) == 0)

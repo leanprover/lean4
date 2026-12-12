@@ -5024,7 +5024,6 @@ LEAN_EXPORT lean_object* l___private_Lake_CLI_Shake_0__Lake_Shake_initStateFromE
 _start:
 {
 lean_object* v_a_1542_; uint8_t v___x_1546_; 
-lean_inc(v_n_1538_);
 v___x_1546_ = lean_is_reserved_name(v_env_1537_, v_n_1538_);
 if (v___x_1546_ == 0)
 {
@@ -5059,6 +5058,7 @@ _start:
 lean_object* v_res_1553_; 
 v_res_1553_ = l___private_Lake_CLI_Shake_0__Lake_Shake_initStateFromEnv___lam__0(v_env_1549_, v_n_1550_, v_v_1551_, v___y_1552_);
 lean_dec_ref(v_v_1551_);
+lean_dec_ref(v_env_1549_);
 return v_res_1553_;
 }
 }
@@ -6158,7 +6158,7 @@ LEAN_EXPORT lean_object* l___private_Lake_CLI_Shake_0__Lake_Shake_initStateFromE
 _start:
 {
 lean_object* v___f_1938_; lean_object* v___x_1939_; lean_object* v___x_1940_; lean_object* v___x_1941_; lean_object* v___x_1942_; lean_object* v___x_1943_; lean_object* v___y_1945_; lean_object* v___x_1972_; lean_object* v___x_1973_; 
-lean_inc_ref_n(v_env_1937_, 2);
+lean_inc_ref(v_env_1937_);
 v___f_1938_ = lean_alloc_closure((void*)(l___private_Lake_CLI_Shake_0__Lake_Shake_initStateFromEnv___lam__0___boxed), 4, 1);
 lean_closure_set(v___f_1938_, 0, v_env_1937_);
 v___x_1939_ = lean_obj_once(&l___private_Lake_CLI_Shake_0__Lake_Shake_initStateFromEnv___closed__0, &l___private_Lake_CLI_Shake_0__Lake_Shake_initStateFromEnv___closed__0_once, _init_l___private_Lake_CLI_Shake_0__Lake_Shake_initStateFromEnv___closed__0);

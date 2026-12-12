@@ -1202,10 +1202,6 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_isPropFormer(lean_object* v_e_286_
 _start:
 {
 lean_object* v___x_292_; 
-lean_inc(v_a_290_);
-lean_inc_ref(v_a_289_);
-lean_inc(v_a_288_);
-lean_inc_ref(v_a_287_);
 v___x_292_ = lean_infer_type(v_e_286_, v_a_287_, v_a_288_, v_a_289_, v_a_290_);
 if (lean_obj_tag(v___x_292_) == 0)
 {
@@ -1314,20 +1310,14 @@ lean_ctor_set_uint8(v___x_353_, sizeof(void*)*7, v_trackZetaDelta_342_);
 lean_ctor_set_uint8(v___x_353_, sizeof(void*)*7 + 1, v_univApprox_349_);
 lean_ctor_set_uint8(v___x_353_, sizeof(void*)*7 + 2, v_inTypeClassResolution_350_);
 lean_ctor_set_uint8(v___x_353_, sizeof(void*)*7 + 3, v_cacheInferType_351_);
-lean_inc(v_a_314_);
-lean_inc_ref(v_a_313_);
-lean_inc(v_a_312_);
 v___x_354_ = lean_whnf(v_type_310_, v___x_353_, v_a_312_, v_a_313_, v_a_314_);
+lean_dec_ref_known(v___x_353_, 7);
 v___y_317_ = v___x_354_;
 goto v___jp_316_;
 }
 else
 {
 lean_object* v___x_355_; 
-lean_inc(v_a_314_);
-lean_inc_ref(v_a_313_);
-lean_inc(v_a_312_);
-lean_inc_ref(v_a_311_);
 v___x_355_ = lean_whnf(v_type_310_, v_a_311_, v_a_312_, v_a_313_, v_a_314_);
 v___y_317_ = v___x_355_;
 goto v___jp_316_;

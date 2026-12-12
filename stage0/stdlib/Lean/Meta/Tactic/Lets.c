@@ -6523,10 +6523,6 @@ lean_object* v_a_2349_; lean_object* v___x_2350_;
 v_a_2349_ = lean_ctor_get(v___x_2347_, 0);
 lean_inc(v_a_2349_);
 lean_dec_ref_known(v___x_2347_, 1);
-lean_inc(v_a_2344_);
-lean_inc_ref(v_a_2343_);
-lean_inc(v_a_2342_);
-lean_inc_ref(v_a_2341_);
 v___x_2350_ = lean_infer_type(v_f_2336_, v_a_2341_, v_a_2342_, v_a_2343_, v_a_2344_);
 if (lean_obj_tag(v___x_2350_) == 0)
 {
@@ -7127,7 +7123,7 @@ _start:
 lean_object* v___x_2551_; lean_object* v___x_2552_; lean_object* v___x_2553_; lean_object* v___x_2554_; lean_object* v___x_2555_; lean_object* v___x_2556_; 
 v___x_2551_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Lets_0__Lean_Meta_ExtractLets_extractCore_extractLetLike___lam__0___closed__2));
 v___x_2552_ = lean_unsigned_to_nat(27u);
-v___x_2553_ = lean_unsigned_to_nat(2054u);
+v___x_2553_ = lean_unsigned_to_nat(2055u);
 v___x_2554_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Lets_0__Lean_Meta_ExtractLets_extractCore_extractLetLike___lam__0___closed__1));
 v___x_2555_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Lets_0__Lean_Meta_ExtractLets_extractCore_extractLetLike___lam__0___closed__0));
 v___x_2556_ = l_mkPanicMessageWithDecl(v___x_2555_, v___x_2554_, v___x_2553_, v___x_2552_, v___x_2551_);

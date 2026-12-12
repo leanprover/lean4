@@ -1649,10 +1649,6 @@ lean_dec_ref(v_b_461_);
 v___x_469_ = lean_box(0);
 v___x_470_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Tactic_VCGen_SpecAttr_isConjunctiveInPosts_spec__1___closed__0));
 v_a_471_ = lean_array_uget_borrowed(v_as_458_, v_i_460_);
-lean_inc(v___y_465_);
-lean_inc_ref(v___y_464_);
-lean_inc(v___y_463_);
-lean_inc_ref(v___y_462_);
 lean_inc(v_a_471_);
 v___x_472_ = lean_infer_type(v_a_471_, v___y_462_, v___y_463_, v___y_464_, v___y_465_);
 if (lean_obj_tag(v___x_472_) == 0)

@@ -689,8 +689,6 @@ else
 lean_object* v_id_454_; lean_object* v_lctx_455_; lean_object* v___x_456_; 
 v_id_454_ = lean_ctor_get(v_id_261_, 0);
 v_lctx_455_ = lean_ctor_get(v_a_262_, 2);
-lean_inc(v_id_454_);
-lean_inc_ref(v_lctx_455_);
 v___x_456_ = lean_local_ctx_find(v_lctx_455_, v_id_454_);
 if (lean_obj_tag(v___x_456_) == 0)
 {

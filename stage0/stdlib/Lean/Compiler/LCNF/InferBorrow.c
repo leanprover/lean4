@@ -2856,8 +2856,8 @@ lean_inc_ref(v_env_789_);
 lean_dec(v___x_788_);
 v_name_790_ = lean_ctor_get(v_toSignature_783_, 0);
 v_params_791_ = lean_ctor_get(v_toSignature_783_, 3);
-lean_inc(v_name_790_);
 v___x_792_ = l_Lean_isExport(v_env_789_, v_name_790_);
+lean_dec_ref(v_env_789_);
 v___x_793_ = lean_st_ref_take(v___y_769_);
 v_map_799_ = lean_ctor_get(v___x_793_, 0);
 v_annotatedBorrows_800_ = lean_ctor_get(v___x_793_, 1);
@@ -15426,8 +15426,8 @@ lean_inc_ref(v_env_4895_);
 lean_dec(v___x_4893_);
 v_name_4896_ = lean_ctor_get(v_toSignature_4894_, 0);
 v_params_4897_ = lean_ctor_get(v_toSignature_4894_, 3);
-lean_inc(v_name_4896_);
 v___x_4898_ = l_Lean_isExport(v_env_4895_, v_name_4896_);
+lean_dec_ref(v_env_4895_);
 if (v___x_4898_ == 0)
 {
 v_a_4885_ = v___x_4891_;

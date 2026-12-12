@@ -1615,10 +1615,6 @@ lean_object* v___x_577_; lean_object* v___f_578_; lean_object* v___x_579_;
 v___x_577_ = lean_box(v_hasUniverses_571_);
 v___f_578_ = lean_alloc_closure((void*)(l___private_Lean_Meta_Tactic_Grind_Injective_0__Lean_Meta_Grind_getSymbols___lam__0___boxed), 8, 1);
 lean_closure_set(v___f_578_, 0, v___x_577_);
-lean_inc(v_a_575_);
-lean_inc_ref(v_a_574_);
-lean_inc(v_a_573_);
-lean_inc_ref(v_a_572_);
 v___x_579_ = lean_infer_type(v_proof_570_, v_a_572_, v_a_573_, v_a_574_, v_a_575_);
 if (lean_obj_tag(v___x_579_) == 0)
 {

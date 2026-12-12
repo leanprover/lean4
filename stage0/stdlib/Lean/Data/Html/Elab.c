@@ -5951,10 +5951,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Data_Html_Elab_0__Lean_Elab_Html_elabH
 _start:
 {
 lean_object* v___x_2013_; 
-lean_inc(v_a_2011_);
-lean_inc_ref(v_a_2010_);
-lean_inc(v_a_2009_);
-lean_inc_ref(v_a_2008_);
 lean_inc_ref(v_h_2007_);
 v___x_2013_ = lean_infer_type(v_h_2007_, v_a_2008_, v_a_2009_, v_a_2010_, v_a_2011_);
 if (lean_obj_tag(v___x_2013_) == 0)

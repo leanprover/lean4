@@ -9034,6 +9034,10 @@ uint8_t v_anonymous_boxed_2828_; uint8_t v_isPseudoKind_boxed_2829_; lean_object
 v_anonymous_boxed_2828_ = lean_unbox(v_anonymous_2821_);
 v_isPseudoKind_boxed_2829_ = lean_unbox(v_isPseudoKind_2822_);
 v_res_2830_ = lean_mk_antiquot_parenthesizer(v_name_2819_, v_kind_2820_, v_anonymous_boxed_2828_, v_isPseudoKind_boxed_2829_, v_a_2823_, v_a_2824_, v_a_2825_, v_a_2826_);
+lean_dec(v_a_2826_);
+lean_dec_ref(v_a_2825_);
+lean_dec(v_a_2824_);
+lean_dec_ref(v_a_2823_);
 return v_res_2830_;
 }
 }
@@ -9084,6 +9088,8 @@ _start:
 {
 lean_object* v_res_2865_; 
 v_res_2865_ = lean_pretty_printer_parenthesizer_interpret_parser_descr(v_a_00___x40___internal___hyg_2861_, v_a_2862_, v_a_2863_);
+lean_dec(v_a_2863_);
+lean_dec_ref(v_a_2862_);
 return v_res_2865_;
 }
 }

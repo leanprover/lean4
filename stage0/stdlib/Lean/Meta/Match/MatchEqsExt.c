@@ -2046,6 +2046,10 @@ _start:
 {
 lean_object* v_res_685_; 
 v_res_685_ = lean_get_match_equations_for(v_matchDeclName_679_, v_a_680_, v_a_681_, v_a_682_, v_a_683_);
+lean_dec(v_a_683_);
+lean_dec_ref(v_a_682_);
+lean_dec(v_a_681_);
+lean_dec_ref(v_a_680_);
 return v_res_685_;
 }
 }
@@ -2054,6 +2058,10 @@ _start:
 {
 lean_object* v_res_700_; 
 v_res_700_ = lean_get_congr_match_equation_for(v_matchDeclName_693_, v_altIdx_694_, v_a_695_, v_a_696_, v_a_697_, v_a_698_);
+lean_dec(v_a_698_);
+lean_dec_ref(v_a_697_);
+lean_dec(v_a_696_);
+lean_dec_ref(v_a_695_);
 return v_res_700_;
 }
 }
@@ -2062,6 +2070,10 @@ _start:
 {
 lean_object* v_res_713_; 
 v_res_713_ = lean_get_congr_match_equations_for(v_matchDeclName_707_, v_a_708_, v_a_709_, v_a_710_, v_a_711_);
+lean_dec(v_a_711_);
+lean_dec_ref(v_a_710_);
+lean_dec(v_a_709_);
+lean_dec_ref(v_a_708_);
 return v_res_713_;
 }
 }

@@ -1931,10 +1931,6 @@ lean_object* v___x_577_; lean_object* v___x_578_; lean_object* v___x_579_;
 v___x_577_ = lean_st_ref_put(v___y_489_, v___x_576_);
 lean_inc(v_head_495_);
 v___x_578_ = l_Lean_mkFVar(v_head_495_);
-lean_inc(v___y_493_);
-lean_inc_ref(v___y_492_);
-lean_inc(v___y_491_);
-lean_inc_ref(v___y_490_);
 lean_inc_ref(v___x_578_);
 v___x_579_ = lean_infer_type(v___x_578_, v___y_490_, v___y_491_, v___y_492_, v___y_493_);
 if (lean_obj_tag(v___x_579_) == 0)

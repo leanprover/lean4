@@ -1599,10 +1599,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Meta_Sym_Simp_Lambda_0__Lean_Meta_Sym_
 _start:
 {
 lean_object* v___x_681_; 
-lean_inc(v_a_679_);
-lean_inc_ref(v_a_678_);
-lean_inc(v_a_677_);
-lean_inc_ref(v_a_676_);
 v___x_681_ = lean_infer_type(v_e_672_, v_a_676_, v_a_677_, v_a_678_, v_a_679_);
 if (lean_obj_tag(v___x_681_) == 0)
 {
@@ -1665,10 +1661,6 @@ else
 lean_object* v___x_693_; 
 lean_dec(v___x_688_);
 lean_del_object(v___x_684_);
-lean_inc(v_a_679_);
-lean_inc_ref(v_a_678_);
-lean_inc(v_a_677_);
-lean_inc_ref(v_a_676_);
 v___x_693_ = lean_infer_type(v_b_674_, v_a_676_, v_a_677_, v_a_678_, v_a_679_);
 if (lean_obj_tag(v___x_693_) == 0)
 {

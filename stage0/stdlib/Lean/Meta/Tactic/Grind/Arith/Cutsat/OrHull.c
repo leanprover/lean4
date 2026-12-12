@@ -15843,16 +15843,6 @@ goto v_reusejp_4327_;
 v_reusejp_4327_:
 {
 lean_object* v___x_4329_; 
-lean_inc(v___y_4305_);
-lean_inc_ref(v___y_4304_);
-lean_inc(v___y_4303_);
-lean_inc_ref(v___y_4302_);
-lean_inc(v___y_4301_);
-lean_inc_ref(v___y_4300_);
-lean_inc(v___y_4299_);
-lean_inc_ref(v___y_4298_);
-lean_inc(v___y_4297_);
-lean_inc(v___y_4296_);
 v___x_4329_ = lean_grind_cutsat_assert_le(v___x_4328_, v___y_4296_, v___y_4297_, v___y_4298_, v___y_4299_, v___y_4300_, v___y_4301_, v___y_4302_, v___y_4303_, v___y_4304_, v___y_4305_);
 if (lean_obj_tag(v___x_4329_) == 0)
 {

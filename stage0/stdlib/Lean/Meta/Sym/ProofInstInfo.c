@@ -1301,10 +1301,6 @@ v_resetjp_445_:
 {
 uint8_t v___y_449_; uint8_t v___y_450_; uint8_t v_found_451_; lean_object* v_a_461_; lean_object* v___x_462_; 
 v_a_461_ = lean_array_uget_borrowed(v_as_432_, v_i_434_);
-lean_inc(v___y_439_);
-lean_inc_ref(v___y_438_);
-lean_inc(v___y_437_);
-lean_inc_ref(v___y_436_);
 lean_inc(v_a_461_);
 v___x_462_ = lean_infer_type(v_a_461_, v___y_436_, v___y_437_, v___y_438_, v___y_439_);
 if (lean_obj_tag(v___x_462_) == 0)

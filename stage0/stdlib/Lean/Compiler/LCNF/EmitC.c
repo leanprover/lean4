@@ -10186,9 +10186,8 @@ _start:
 lean_object* v___x_2924_; lean_object* v_env_2925_; lean_object* v___x_2926_; 
 v___x_2924_ = lean_st_ref_get(v_a_2922_);
 v_env_2925_ = lean_ctor_get(v___x_2924_, 0);
-lean_inc_ref_n(v_env_2925_, 2);
+lean_inc_ref(v_env_2925_);
 lean_dec(v___x_2924_);
-lean_inc(v_n_2916_);
 v___x_2926_ = lean_get_export_name_for(v_env_2925_, v_n_2916_);
 if (lean_obj_tag(v___x_2926_) == 0)
 {
@@ -10199,6 +10198,8 @@ if (v___x_2928_ == 0)
 {
 lean_object* v___x_2929_; lean_object* v___x_2930_; 
 v___x_2929_ = lean_get_symbol_stem(v_env_2925_, v_n_2916_);
+lean_dec(v_n_2916_);
+lean_dec_ref(v_env_2925_);
 v___x_2930_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_2930_, 0, v___x_2929_);
 return v___x_2930_;
@@ -10637,15 +10638,16 @@ _start:
 lean_object* v___x_3063_; lean_object* v_env_3064_; lean_object* v___x_3065_; 
 v___x_3063_ = lean_st_ref_get(v_a_3061_);
 v_env_3064_ = lean_ctor_get(v___x_3063_, 0);
-lean_inc_ref_n(v_env_3064_, 2);
+lean_inc_ref(v_env_3064_);
 lean_dec(v___x_3063_);
-lean_inc(v_n_3055_);
 v___x_3065_ = lean_get_export_name_for(v_env_3064_, v_n_3055_);
 if (lean_obj_tag(v___x_3065_) == 0)
 {
 lean_object* v___x_3066_; lean_object* v___x_3067_; lean_object* v___x_3068_; lean_object* v___x_3069_; 
 v___x_3066_ = ((lean_object*)(l___private_Lean_Compiler_LCNF_EmitC_0__Lean_Compiler_LCNF_toCInitName_go___closed__0));
 v___x_3067_ = lean_get_symbol_stem(v_env_3064_, v_n_3055_);
+lean_dec(v_n_3055_);
+lean_dec_ref(v_env_3064_);
 v___x_3068_ = lean_string_append(v___x_3066_, v___x_3067_);
 lean_dec_ref(v___x_3067_);
 v___x_3069_ = lean_alloc_ctor(0, 1, 0);
@@ -48891,13 +48893,13 @@ v___x_15946_ = lean_st_ref_get(v_a_15903_);
 v_toSignature_15950_ = lean_ctor_get(v_decl_15897_, 0);
 lean_inc_ref(v_toSignature_15950_);
 v_env_15951_ = lean_ctor_get(v___x_15946_, 0);
-lean_inc_ref_n(v_env_15951_, 2);
+lean_inc_ref(v_env_15951_);
 lean_dec(v___x_15946_);
 v_value_15952_ = lean_ctor_get(v_decl_15897_, 1);
 lean_inc_ref(v_value_15952_);
 lean_dec_ref(v_decl_15897_);
 v_name_15953_ = lean_ctor_get(v_toSignature_15950_, 0);
-lean_inc_n(v_name_15953_, 2);
+lean_inc(v_name_15953_);
 v_type_15954_ = lean_ctor_get(v_toSignature_15950_, 2);
 lean_inc_ref(v_type_15954_);
 v_params_15955_ = lean_ctor_get(v_toSignature_15950_, 3);
@@ -51884,8 +51886,6 @@ return v___x_16799_;
 v___jp_16868_:
 {
 lean_object* v___x_16871_; 
-lean_inc(v___y_16869_);
-lean_inc_ref(v_env_16867_);
 v___x_16871_ = lean_get_init_fn_name_for(v_env_16867_, v___y_16869_);
 if (lean_obj_tag(v___x_16871_) == 1)
 {

@@ -2384,16 +2384,6 @@ else
 {
 lean_object* v___x_525_; 
 lean_dec(v___x_493_);
-lean_inc(v_a_488_);
-lean_inc_ref(v_a_487_);
-lean_inc(v_a_486_);
-lean_inc_ref(v_a_485_);
-lean_inc(v_a_484_);
-lean_inc_ref(v_a_483_);
-lean_inc(v_a_482_);
-lean_inc_ref(v_a_481_);
-lean_inc(v_a_480_);
-lean_inc(v_a_479_);
 v___x_525_ = lean_grind_preprocess(v_e_478_, v_a_479_, v_a_480_, v_a_481_, v_a_482_, v_a_483_, v_a_484_, v_a_485_, v_a_486_, v_a_487_, v_a_488_);
 return v___x_525_;
 }
@@ -2402,16 +2392,6 @@ else
 {
 lean_object* v___x_526_; lean_object* v___x_527_; 
 v___x_526_ = l_Lean_Meta_Grind_markAsPreMatchCond(v_e_478_);
-lean_inc(v_a_488_);
-lean_inc_ref(v_a_487_);
-lean_inc(v_a_486_);
-lean_inc_ref(v_a_485_);
-lean_inc(v_a_484_);
-lean_inc_ref(v_a_483_);
-lean_inc(v_a_482_);
-lean_inc_ref(v_a_481_);
-lean_inc(v_a_480_);
-lean_inc(v_a_479_);
 v___x_527_ = lean_grind_preprocess(v___x_526_, v_a_479_, v_a_480_, v_a_481_, v_a_482_, v_a_483_, v_a_484_, v_a_485_, v_a_486_, v_a_487_, v_a_488_);
 return v___x_527_;
 }
@@ -12881,10 +12861,6 @@ lean_object* v_a_4122_; lean_object* v___x_4123_;
 v_a_4122_ = lean_ctor_get(v___x_4121_, 0);
 lean_inc(v_a_4122_);
 lean_dec_ref_known(v___x_4121_, 1);
-lean_inc(v___y_4031_);
-lean_inc_ref(v___y_4030_);
-lean_inc(v___y_4029_);
-lean_inc_ref(v___y_4028_);
 v___x_4123_ = lean_whnf(v_a_4122_, v___y_4028_, v___y_4029_, v___y_4030_, v___y_4031_);
 if (lean_obj_tag(v___x_4123_) == 0)
 {
@@ -15434,16 +15410,6 @@ if (lean_obj_tag(v___x_4766_) == 0)
 {
 lean_object* v___x_4767_; 
 lean_dec_ref_known(v___x_4766_, 1);
-lean_inc(v___y_4763_);
-lean_inc_ref(v___y_4762_);
-lean_inc(v___y_4761_);
-lean_inc_ref(v___y_4760_);
-lean_inc(v___y_4759_);
-lean_inc_ref(v___y_4758_);
-lean_inc(v___y_4757_);
-lean_inc_ref(v___y_4756_);
-lean_inc(v___y_4755_);
-lean_inc(v___x_4765_);
 lean_inc_ref(v_prop_4752_);
 v___x_4767_ = lean_grind_preprocess(v_prop_4752_, v___x_4765_, v___y_4755_, v___y_4756_, v___y_4757_, v___y_4758_, v___y_4759_, v___y_4760_, v___y_4761_, v___y_4762_, v___y_4763_);
 if (lean_obj_tag(v___x_4767_) == 0)

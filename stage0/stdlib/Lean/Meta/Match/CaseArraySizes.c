@@ -313,10 +313,6 @@ LEAN_EXPORT lean_object* l_Lean_Meta_getArrayArgType(lean_object* v_a_64_, lean_
 _start:
 {
 lean_object* v___x_70_; 
-lean_inc(v_a_68_);
-lean_inc_ref(v_a_67_);
-lean_inc(v_a_66_);
-lean_inc_ref(v_a_65_);
 lean_inc_ref(v_a_64_);
 v___x_70_ = lean_infer_type(v_a_64_, v_a_65_, v_a_66_, v_a_67_, v_a_68_);
 if (lean_obj_tag(v___x_70_) == 0)

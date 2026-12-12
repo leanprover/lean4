@@ -3708,7 +3708,7 @@ _start:
 lean_object* v___x_1129_; lean_object* v_env_1130_; lean_object* v___x_1131_; lean_object* v_map_u2081_1132_; lean_object* v___x_1133_; lean_object* v___y_1135_; lean_object* v___y_1136_; lean_object* v___y_1137_; lean_object* v___y_1138_; lean_object* v___y_1139_; lean_object* v___y_1140_; lean_object* v___y_1158_; lean_object* v___y_1159_; lean_object* v___y_1160_; lean_object* v___y_1161_; lean_object* v___y_1168_; lean_object* v___x_1174_; lean_object* v___x_1175_; lean_object* v___x_1176_; uint8_t v___x_1177_; 
 v___x_1129_ = lean_st_ref_get(v___y_1127_);
 v_env_1130_ = lean_ctor_get(v___x_1129_, 0);
-lean_inc_ref_n(v_env_1130_, 2);
+lean_inc_ref(v_env_1130_);
 lean_dec(v___x_1129_);
 v___x_1131_ = l_Lean_Environment_constants(v_env_1130_);
 v_map_u2081_1132_ = lean_ctor_get(v___x_1131_, 0);

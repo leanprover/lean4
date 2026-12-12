@@ -6225,11 +6225,7 @@ _start:
 {
 lean_object* v_map_1536_; lean_object* v___x_1537_; 
 v_map_1536_ = lean_ctor_get(v_opts_1533_, 0);
-lean_inc(v_map_1536_);
-lean_dec_ref(v_opts_1533_);
 v___x_1537_ = l_Std_DTreeMap_Internal_Impl_Const_get_x3f___at___00Lean_NameMap_find_x3f_spec__0___redArg(v_map_1536_, v_name_1534_);
-lean_dec(v_name_1534_);
-lean_dec(v_map_1536_);
 if (lean_obj_tag(v___x_1537_) == 0)
 {
 return v_defValue_1535_;
@@ -6261,6 +6257,8 @@ _start:
 uint8_t v_defValue_boxed_1543_; uint8_t v_res_1544_; lean_object* v_r_1545_; 
 v_defValue_boxed_1543_ = lean_unbox(v_defValue_1542_);
 v_res_1544_ = lean_options_get_bool(v_opts_1540_, v_name_1541_, v_defValue_boxed_1543_);
+lean_dec(v_name_1541_);
+lean_dec_ref(v_opts_1540_);
 v_r_1545_ = lean_box(v_res_1544_);
 return v_r_1545_;
 }

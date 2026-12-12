@@ -8712,6 +8712,7 @@ lean_object* v___x_2463_; lean_object* v___x_2464_; double v___x_2465_; double v
 v___x_2463_ = l_Lean_trace_profiler_threshold;
 v___x_2464_ = l_Lean_Option_get___at___00Lean_Elab_Command_mkState_spec__0(v_opts_2383_, v___x_2463_);
 v___x_2465_ = lean_float_of_nat(v___x_2464_);
+lean_dec(v___x_2464_);
 v___x_2466_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3);
 v___x_2467_ = lean_float_div(v___x_2465_, v___x_2466_);
 v___y_2456_ = v___x_2467_;
@@ -8723,6 +8724,7 @@ lean_object* v___x_2468_; lean_object* v___x_2469_; double v___x_2470_;
 v___x_2468_ = l_Lean_trace_profiler_threshold;
 v___x_2469_ = l_Lean_Option_get___at___00Lean_Elab_Command_mkState_spec__0(v_opts_2383_, v___x_2468_);
 v___x_2470_ = lean_float_of_nat(v___x_2469_);
+lean_dec(v___x_2469_);
 v___y_2456_ = v___x_2470_;
 goto v___jp_2455_;
 }
@@ -9961,7 +9963,9 @@ v___jp_2798_:
 lean_object* v___x_2803_; double v___x_2804_; double v___x_2805_; lean_object* v___x_2806_; lean_object* v___x_2807_; lean_object* v___x_2809_; 
 v___x_2803_ = lean_io_get_num_heartbeats();
 v___x_2804_ = lean_float_of_nat(v___y_2800_);
+lean_dec(v___y_2800_);
 v___x_2805_ = lean_float_of_nat(v___x_2803_);
+lean_dec(v___x_2803_);
 v___x_2806_ = lean_box_float(v___x_2804_);
 v___x_2807_ = lean_box_float(v___x_2805_);
 if (v_isShared_2774_ == 0)
@@ -10132,9 +10136,11 @@ v___jp_2853_:
 lean_object* v___x_2858_; double v___x_2859_; double v___x_2860_; double v___x_2861_; double v___x_2862_; double v___x_2863_; lean_object* v___x_2864_; lean_object* v___x_2865_; lean_object* v___x_2866_; lean_object* v___x_2867_; lean_object* v___x_2868_; 
 v___x_2858_ = lean_io_mono_nanos_now();
 v___x_2859_ = lean_float_of_nat(v___y_2855_);
+lean_dec(v___y_2855_);
 v___x_2860_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_2861_ = lean_float_div(v___x_2859_, v___x_2860_);
 v___x_2862_ = lean_float_of_nat(v___x_2858_);
+lean_dec(v___x_2858_);
 v___x_2863_ = lean_float_div(v___x_2862_, v___x_2860_);
 v___x_2864_ = lean_box_float(v___x_2861_);
 v___x_2865_ = lean_box_float(v___x_2863_);
@@ -11356,7 +11362,9 @@ v___jp_3186_:
 lean_object* v___x_3191_; double v___x_3192_; double v___x_3193_; lean_object* v___x_3194_; lean_object* v___x_3195_; lean_object* v___x_3197_; 
 v___x_3191_ = lean_io_get_num_heartbeats();
 v___x_3192_ = lean_float_of_nat(v___y_3189_);
+lean_dec(v___y_3189_);
 v___x_3193_ = lean_float_of_nat(v___x_3191_);
+lean_dec(v___x_3191_);
 v___x_3194_ = lean_box_float(v___x_3192_);
 v___x_3195_ = lean_box_float(v___x_3193_);
 if (v_isShared_3162_ == 0)
@@ -11527,9 +11535,11 @@ v___jp_3241_:
 lean_object* v___x_3246_; double v___x_3247_; double v___x_3248_; double v___x_3249_; double v___x_3250_; double v___x_3251_; lean_object* v___x_3252_; lean_object* v___x_3253_; lean_object* v___x_3254_; lean_object* v___x_3255_; lean_object* v___x_3256_; 
 v___x_3246_ = lean_io_mono_nanos_now();
 v___x_3247_ = lean_float_of_nat(v___y_3244_);
+lean_dec(v___y_3244_);
 v___x_3248_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_3249_ = lean_float_div(v___x_3247_, v___x_3248_);
 v___x_3250_ = lean_float_of_nat(v___x_3246_);
+lean_dec(v___x_3246_);
 v___x_3251_ = lean_float_div(v___x_3250_, v___x_3248_);
 v___x_3252_ = lean_box_float(v___x_3249_);
 v___x_3253_ = lean_box_float(v___x_3251_);
@@ -12640,7 +12650,9 @@ v___jp_3552_:
 lean_object* v___x_3557_; double v___x_3558_; double v___x_3559_; lean_object* v___x_3560_; lean_object* v___x_3561_; lean_object* v___x_3562_; lean_object* v___x_3563_; lean_object* v___x_3564_; 
 v___x_3557_ = lean_io_get_num_heartbeats();
 v___x_3558_ = lean_float_of_nat(v___y_3554_);
+lean_dec(v___y_3554_);
 v___x_3559_ = lean_float_of_nat(v___x_3557_);
+lean_dec(v___x_3557_);
 v___x_3560_ = lean_box_float(v___x_3558_);
 v___x_3561_ = lean_box_float(v___x_3559_);
 v___x_3562_ = lean_alloc_ctor(0, 2, 0);
@@ -12715,9 +12727,11 @@ v___jp_3584_:
 lean_object* v___x_3589_; double v___x_3590_; double v___x_3591_; double v___x_3592_; double v___x_3593_; double v___x_3594_; lean_object* v___x_3595_; lean_object* v___x_3596_; lean_object* v___x_3597_; lean_object* v___x_3598_; lean_object* v___x_3599_; 
 v___x_3589_ = lean_io_mono_nanos_now();
 v___x_3590_ = lean_float_of_nat(v___y_3586_);
+lean_dec(v___y_3586_);
 v___x_3591_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_3592_ = lean_float_div(v___x_3590_, v___x_3591_);
 v___x_3593_ = lean_float_of_nat(v___x_3589_);
+lean_dec(v___x_3589_);
 v___x_3594_ = lean_float_div(v___x_3593_, v___x_3591_);
 v___x_3595_ = lean_box_float(v___x_3592_);
 v___x_3596_ = lean_box_float(v___x_3594_);
@@ -13761,7 +13775,9 @@ v___jp_3975_:
 lean_object* v___x_3980_; double v___x_3981_; double v___x_3982_; lean_object* v___x_3983_; lean_object* v___x_3984_; lean_object* v___x_3986_; 
 v___x_3980_ = lean_io_get_num_heartbeats();
 v___x_3981_ = lean_float_of_nat(v___y_3976_);
+lean_dec(v___y_3976_);
 v___x_3982_ = lean_float_of_nat(v___x_3980_);
+lean_dec(v___x_3980_);
 v___x_3983_ = lean_box_float(v___x_3981_);
 v___x_3984_ = lean_box_float(v___x_3982_);
 if (v_isShared_3949_ == 0)
@@ -13932,9 +13948,11 @@ v___jp_4030_:
 lean_object* v___x_4035_; double v___x_4036_; double v___x_4037_; double v___x_4038_; double v___x_4039_; double v___x_4040_; lean_object* v___x_4041_; lean_object* v___x_4042_; lean_object* v___x_4043_; lean_object* v___x_4044_; lean_object* v___x_4045_; 
 v___x_4035_ = lean_io_mono_nanos_now();
 v___x_4036_ = lean_float_of_nat(v___y_4032_);
+lean_dec(v___y_4032_);
 v___x_4037_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_4038_ = lean_float_div(v___x_4036_, v___x_4037_);
 v___x_4039_ = lean_float_of_nat(v___x_4035_);
+lean_dec(v___x_4035_);
 v___x_4040_ = lean_float_div(v___x_4039_, v___x_4037_);
 v___x_4041_ = lean_box_float(v___x_4038_);
 v___x_4042_ = lean_box_float(v___x_4040_);
@@ -14997,7 +15015,9 @@ v___jp_4307_:
 lean_object* v___x_4312_; double v___x_4313_; double v___x_4314_; lean_object* v___x_4315_; lean_object* v___x_4316_; lean_object* v___x_4318_; 
 v___x_4312_ = lean_io_get_num_heartbeats();
 v___x_4313_ = lean_float_of_nat(v___y_4309_);
+lean_dec(v___y_4309_);
 v___x_4314_ = lean_float_of_nat(v___x_4312_);
+lean_dec(v___x_4312_);
 v___x_4315_ = lean_box_float(v___x_4313_);
 v___x_4316_ = lean_box_float(v___x_4314_);
 if (v_isShared_4281_ == 0)
@@ -15168,9 +15188,11 @@ v___jp_4362_:
 lean_object* v___x_4367_; double v___x_4368_; double v___x_4369_; double v___x_4370_; double v___x_4371_; double v___x_4372_; lean_object* v___x_4373_; lean_object* v___x_4374_; lean_object* v___x_4375_; lean_object* v___x_4376_; lean_object* v___x_4377_; 
 v___x_4367_ = lean_io_mono_nanos_now();
 v___x_4368_ = lean_float_of_nat(v___y_4363_);
+lean_dec(v___y_4363_);
 v___x_4369_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_4370_ = lean_float_div(v___x_4368_, v___x_4369_);
 v___x_4371_ = lean_float_of_nat(v___x_4367_);
+lean_dec(v___x_4367_);
 v___x_4372_ = lean_float_div(v___x_4371_, v___x_4369_);
 v___x_4373_ = lean_box_float(v___x_4370_);
 v___x_4374_ = lean_box_float(v___x_4372_);
@@ -16083,9 +16105,11 @@ v___jp_4605_:
 lean_object* v___x_4610_; double v___x_4611_; double v___x_4612_; double v___x_4613_; double v___x_4614_; double v___x_4615_; lean_object* v___x_4616_; lean_object* v___x_4617_; lean_object* v___x_4618_; lean_object* v___x_4619_; lean_object* v___x_4620_; 
 v___x_4610_ = lean_io_mono_nanos_now();
 v___x_4611_ = lean_float_of_nat(v___y_4607_);
+lean_dec(v___y_4607_);
 v___x_4612_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_4613_ = lean_float_div(v___x_4611_, v___x_4612_);
 v___x_4614_ = lean_float_of_nat(v___x_4610_);
+lean_dec(v___x_4610_);
 v___x_4615_ = lean_float_div(v___x_4614_, v___x_4612_);
 v___x_4616_ = lean_box_float(v___x_4613_);
 v___x_4617_ = lean_box_float(v___x_4615_);
@@ -16161,7 +16185,9 @@ v___jp_4640_:
 lean_object* v___x_4645_; double v___x_4646_; double v___x_4647_; lean_object* v___x_4648_; lean_object* v___x_4649_; lean_object* v___x_4650_; lean_object* v___x_4651_; lean_object* v___x_4652_; 
 v___x_4645_ = lean_io_get_num_heartbeats();
 v___x_4646_ = lean_float_of_nat(v___y_4643_);
+lean_dec(v___y_4643_);
 v___x_4647_ = lean_float_of_nat(v___x_4645_);
+lean_dec(v___x_4645_);
 v___x_4648_ = lean_box_float(v___x_4646_);
 v___x_4649_ = lean_box_float(v___x_4647_);
 v___x_4650_ = lean_alloc_ctor(0, 2, 0);
@@ -16637,6 +16663,7 @@ lean_object* v___x_4934_; lean_object* v___x_4935_; double v___x_4936_; double v
 v___x_4934_ = l_Lean_trace_profiler_threshold;
 v___x_4935_ = l_Lean_Option_get___at___00Lean_Elab_Command_mkState_spec__0(v_opts_4846_, v___x_4934_);
 v___x_4936_ = lean_float_of_nat(v___x_4935_);
+lean_dec(v___x_4935_);
 v___x_4937_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3);
 v___x_4938_ = lean_float_div(v___x_4936_, v___x_4937_);
 v___y_4927_ = v___x_4938_;
@@ -16648,6 +16675,7 @@ lean_object* v___x_4939_; lean_object* v___x_4940_; double v___x_4941_;
 v___x_4939_ = l_Lean_trace_profiler_threshold;
 v___x_4940_ = l_Lean_Option_get___at___00Lean_Elab_Command_mkState_spec__0(v_opts_4846_, v___x_4939_);
 v___x_4941_ = lean_float_of_nat(v___x_4940_);
+lean_dec(v___x_4940_);
 v___y_4927_ = v___x_4941_;
 goto v___jp_4926_;
 }
@@ -17015,6 +17043,7 @@ lean_object* v___x_5053_; lean_object* v___x_5054_; double v___x_5055_; double v
 v___x_5053_ = l_Lean_trace_profiler_threshold;
 v___x_5054_ = l_Lean_Option_get___at___00Lean_Elab_Command_mkState_spec__0(v_opts_4965_, v___x_5053_);
 v___x_5055_ = lean_float_of_nat(v___x_5054_);
+lean_dec(v___x_5054_);
 v___x_5056_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Elab_Command_runLinters_spec__2___closed__3);
 v___x_5057_ = lean_float_div(v___x_5055_, v___x_5056_);
 v___y_5046_ = v___x_5057_;
@@ -17026,6 +17055,7 @@ lean_object* v___x_5058_; lean_object* v___x_5059_; double v___x_5060_;
 v___x_5058_ = l_Lean_trace_profiler_threshold;
 v___x_5059_ = l_Lean_Option_get___at___00Lean_Elab_Command_mkState_spec__0(v_opts_4965_, v___x_5058_);
 v___x_5060_ = lean_float_of_nat(v___x_5059_);
+lean_dec(v___x_5059_);
 v___y_5046_ = v___x_5060_;
 goto v___jp_5045_;
 }
@@ -18619,9 +18649,11 @@ v___jp_5472_:
 lean_object* v___x_5477_; double v___x_5478_; double v___x_5479_; double v___x_5480_; double v___x_5481_; double v___x_5482_; lean_object* v___x_5483_; lean_object* v___x_5484_; lean_object* v___x_5485_; lean_object* v___x_5486_; lean_object* v___x_5487_; 
 v___x_5477_ = lean_io_mono_nanos_now();
 v___x_5478_ = lean_float_of_nat(v___y_5475_);
+lean_dec(v___y_5475_);
 v___x_5479_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_5480_ = lean_float_div(v___x_5478_, v___x_5479_);
 v___x_5481_ = lean_float_of_nat(v___x_5477_);
+lean_dec(v___x_5477_);
 v___x_5482_ = lean_float_div(v___x_5481_, v___x_5479_);
 v___x_5483_ = lean_box_float(v___x_5480_);
 v___x_5484_ = lean_box_float(v___x_5482_);
@@ -18748,7 +18780,9 @@ v___jp_5519_:
 lean_object* v___x_5524_; double v___x_5525_; double v___x_5526_; lean_object* v___x_5527_; lean_object* v___x_5528_; lean_object* v___x_5529_; lean_object* v___x_5530_; lean_object* v___x_5531_; 
 v___x_5524_ = lean_io_get_num_heartbeats();
 v___x_5525_ = lean_float_of_nat(v___y_5520_);
+lean_dec(v___y_5520_);
 v___x_5526_ = lean_float_of_nat(v___x_5524_);
+lean_dec(v___x_5524_);
 v___x_5527_ = lean_box_float(v___x_5525_);
 v___x_5528_ = lean_box_float(v___x_5526_);
 v___x_5529_ = lean_alloc_ctor(0, 2, 0);
@@ -20455,9 +20489,11 @@ v___jp_5929_:
 lean_object* v___x_5934_; double v___x_5935_; double v___x_5936_; double v___x_5937_; double v___x_5938_; double v___x_5939_; lean_object* v___x_5940_; lean_object* v___x_5941_; lean_object* v___x_5942_; lean_object* v___x_5943_; lean_object* v___x_5944_; 
 v___x_5934_ = lean_io_mono_nanos_now();
 v___x_5935_ = lean_float_of_nat(v___y_5931_);
+lean_dec(v___y_5931_);
 v___x_5936_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_5937_ = lean_float_div(v___x_5935_, v___x_5936_);
 v___x_5938_ = lean_float_of_nat(v___x_5934_);
+lean_dec(v___x_5934_);
 v___x_5939_ = lean_float_div(v___x_5938_, v___x_5936_);
 v___x_5940_ = lean_box_float(v___x_5937_);
 v___x_5941_ = lean_box_float(v___x_5939_);
@@ -20584,7 +20620,9 @@ v___jp_5976_:
 lean_object* v___x_5981_; double v___x_5982_; double v___x_5983_; lean_object* v___x_5984_; lean_object* v___x_5985_; lean_object* v___x_5986_; lean_object* v___x_5987_; lean_object* v___x_5988_; 
 v___x_5981_ = lean_io_get_num_heartbeats();
 v___x_5982_ = lean_float_of_nat(v___y_5979_);
+lean_dec(v___y_5979_);
 v___x_5983_ = lean_float_of_nat(v___x_5981_);
+lean_dec(v___x_5981_);
 v___x_5984_ = lean_box_float(v___x_5982_);
 v___x_5985_ = lean_box_float(v___x_5983_);
 v___x_5986_ = lean_alloc_ctor(0, 2, 0);
@@ -22715,9 +22753,11 @@ v___jp_6593_:
 lean_object* v___x_6598_; double v___x_6599_; double v___x_6600_; double v___x_6601_; double v___x_6602_; double v___x_6603_; lean_object* v___x_6604_; lean_object* v___x_6605_; lean_object* v___x_6606_; lean_object* v___x_6607_; lean_object* v___x_6608_; 
 v___x_6598_ = lean_io_mono_nanos_now();
 v___x_6599_ = lean_float_of_nat(v___y_6595_);
+lean_dec(v___y_6595_);
 v___x_6600_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_6601_ = lean_float_div(v___x_6599_, v___x_6600_);
 v___x_6602_ = lean_float_of_nat(v___x_6598_);
+lean_dec(v___x_6598_);
 v___x_6603_ = lean_float_div(v___x_6602_, v___x_6600_);
 v___x_6604_ = lean_box_float(v___x_6601_);
 v___x_6605_ = lean_box_float(v___x_6603_);
@@ -22845,7 +22885,9 @@ v___jp_6641_:
 lean_object* v___x_6646_; double v___x_6647_; double v___x_6648_; lean_object* v___x_6649_; lean_object* v___x_6650_; lean_object* v___x_6651_; lean_object* v___x_6652_; lean_object* v___x_6653_; 
 v___x_6646_ = lean_io_get_num_heartbeats();
 v___x_6647_ = lean_float_of_nat(v___y_6642_);
+lean_dec(v___y_6642_);
 v___x_6648_ = lean_float_of_nat(v___x_6646_);
+lean_dec(v___x_6646_);
 v___x_6649_ = lean_box_float(v___x_6647_);
 v___x_6650_ = lean_box_float(v___x_6648_);
 v___x_6651_ = lean_alloc_ctor(0, 2, 0);
@@ -24581,9 +24623,11 @@ v___jp_7060_:
 lean_object* v___x_7065_; double v___x_7066_; double v___x_7067_; double v___x_7068_; double v___x_7069_; double v___x_7070_; lean_object* v___x_7071_; lean_object* v___x_7072_; lean_object* v___x_7073_; lean_object* v___x_7074_; lean_object* v___x_7075_; 
 v___x_7065_ = lean_io_mono_nanos_now();
 v___x_7066_ = lean_float_of_nat(v___y_7063_);
+lean_dec(v___y_7063_);
 v___x_7067_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_7068_ = lean_float_div(v___x_7066_, v___x_7067_);
 v___x_7069_ = lean_float_of_nat(v___x_7065_);
+lean_dec(v___x_7065_);
 v___x_7070_ = lean_float_div(v___x_7069_, v___x_7067_);
 v___x_7071_ = lean_box_float(v___x_7068_);
 v___x_7072_ = lean_box_float(v___x_7070_);
@@ -24711,7 +24755,9 @@ v___jp_7108_:
 lean_object* v___x_7113_; double v___x_7114_; double v___x_7115_; lean_object* v___x_7116_; lean_object* v___x_7117_; lean_object* v___x_7118_; lean_object* v___x_7119_; lean_object* v___x_7120_; 
 v___x_7113_ = lean_io_get_num_heartbeats();
 v___x_7114_ = lean_float_of_nat(v___y_7109_);
+lean_dec(v___y_7109_);
 v___x_7115_ = lean_float_of_nat(v___x_7113_);
+lean_dec(v___x_7113_);
 v___x_7116_ = lean_box_float(v___x_7114_);
 v___x_7117_ = lean_box_float(v___x_7115_);
 v___x_7118_ = lean_alloc_ctor(0, 2, 0);
@@ -26629,9 +26675,11 @@ v___jp_7613_:
 lean_object* v___x_7618_; double v___x_7619_; double v___x_7620_; double v___x_7621_; double v___x_7622_; double v___x_7623_; lean_object* v___x_7624_; lean_object* v___x_7625_; lean_object* v___x_7626_; lean_object* v___x_7627_; lean_object* v___x_7628_; 
 v___x_7618_ = lean_io_mono_nanos_now();
 v___x_7619_ = lean_float_of_nat(v___y_7616_);
+lean_dec(v___y_7616_);
 v___x_7620_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_7621_ = lean_float_div(v___x_7619_, v___x_7620_);
 v___x_7622_ = lean_float_of_nat(v___x_7618_);
+lean_dec(v___x_7618_);
 v___x_7623_ = lean_float_div(v___x_7622_, v___x_7620_);
 v___x_7624_ = lean_box_float(v___x_7621_);
 v___x_7625_ = lean_box_float(v___x_7623_);
@@ -26759,7 +26807,9 @@ v___jp_7661_:
 lean_object* v___x_7666_; double v___x_7667_; double v___x_7668_; lean_object* v___x_7669_; lean_object* v___x_7670_; lean_object* v___x_7671_; lean_object* v___x_7672_; lean_object* v___x_7673_; 
 v___x_7666_ = lean_io_get_num_heartbeats();
 v___x_7667_ = lean_float_of_nat(v___y_7662_);
+lean_dec(v___y_7662_);
 v___x_7668_ = lean_float_of_nat(v___x_7666_);
+lean_dec(v___x_7666_);
 v___x_7669_ = lean_box_float(v___x_7667_);
 v___x_7670_ = lean_box_float(v___x_7668_);
 v___x_7671_ = lean_alloc_ctor(0, 2, 0);
@@ -28492,9 +28542,11 @@ v___jp_8076_:
 lean_object* v___x_8081_; double v___x_8082_; double v___x_8083_; double v___x_8084_; double v___x_8085_; double v___x_8086_; lean_object* v___x_8087_; lean_object* v___x_8088_; lean_object* v___x_8089_; lean_object* v___x_8090_; lean_object* v___x_8091_; 
 v___x_8081_ = lean_io_mono_nanos_now();
 v___x_8082_ = lean_float_of_nat(v___y_8079_);
+lean_dec(v___y_8079_);
 v___x_8083_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_8084_ = lean_float_div(v___x_8082_, v___x_8083_);
 v___x_8085_ = lean_float_of_nat(v___x_8081_);
+lean_dec(v___x_8081_);
 v___x_8086_ = lean_float_div(v___x_8085_, v___x_8083_);
 v___x_8087_ = lean_box_float(v___x_8084_);
 v___x_8088_ = lean_box_float(v___x_8086_);
@@ -28622,7 +28674,9 @@ v___jp_8124_:
 lean_object* v___x_8129_; double v___x_8130_; double v___x_8131_; lean_object* v___x_8132_; lean_object* v___x_8133_; lean_object* v___x_8134_; lean_object* v___x_8135_; lean_object* v___x_8136_; 
 v___x_8129_ = lean_io_get_num_heartbeats();
 v___x_8130_ = lean_float_of_nat(v___y_8125_);
+lean_dec(v___y_8125_);
 v___x_8131_ = lean_float_of_nat(v___x_8129_);
+lean_dec(v___x_8129_);
 v___x_8132_ = lean_box_float(v___x_8130_);
 v___x_8133_ = lean_box_float(v___x_8131_);
 v___x_8134_ = lean_alloc_ctor(0, 2, 0);
@@ -30344,9 +30398,11 @@ v___jp_8538_:
 lean_object* v___x_8543_; double v___x_8544_; double v___x_8545_; double v___x_8546_; double v___x_8547_; double v___x_8548_; lean_object* v___x_8549_; lean_object* v___x_8550_; lean_object* v___x_8551_; lean_object* v___x_8552_; lean_object* v___x_8553_; 
 v___x_8543_ = lean_io_mono_nanos_now();
 v___x_8544_ = lean_float_of_nat(v___y_8541_);
+lean_dec(v___y_8541_);
 v___x_8545_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_8546_ = lean_float_div(v___x_8544_, v___x_8545_);
 v___x_8547_ = lean_float_of_nat(v___x_8543_);
+lean_dec(v___x_8543_);
 v___x_8548_ = lean_float_div(v___x_8547_, v___x_8545_);
 v___x_8549_ = lean_box_float(v___x_8546_);
 v___x_8550_ = lean_box_float(v___x_8548_);
@@ -30473,7 +30529,9 @@ v___jp_8585_:
 lean_object* v___x_8590_; double v___x_8591_; double v___x_8592_; lean_object* v___x_8593_; lean_object* v___x_8594_; lean_object* v___x_8595_; lean_object* v___x_8596_; lean_object* v___x_8597_; 
 v___x_8590_ = lean_io_get_num_heartbeats();
 v___x_8591_ = lean_float_of_nat(v___y_8588_);
+lean_dec(v___y_8588_);
 v___x_8592_ = lean_float_of_nat(v___x_8590_);
+lean_dec(v___x_8590_);
 v___x_8593_ = lean_box_float(v___x_8591_);
 v___x_8594_ = lean_box_float(v___x_8592_);
 v___x_8595_ = lean_alloc_ctor(0, 2, 0);
@@ -32183,9 +32241,11 @@ v___jp_8999_:
 lean_object* v___x_9004_; double v___x_9005_; double v___x_9006_; double v___x_9007_; double v___x_9008_; double v___x_9009_; lean_object* v___x_9010_; lean_object* v___x_9011_; lean_object* v___x_9012_; lean_object* v___x_9013_; lean_object* v___x_9014_; 
 v___x_9004_ = lean_io_mono_nanos_now();
 v___x_9005_ = lean_float_of_nat(v___y_9000_);
+lean_dec(v___y_9000_);
 v___x_9006_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_9007_ = lean_float_div(v___x_9005_, v___x_9006_);
 v___x_9008_ = lean_float_of_nat(v___x_9004_);
+lean_dec(v___x_9004_);
 v___x_9009_ = lean_float_div(v___x_9008_, v___x_9006_);
 v___x_9010_ = lean_box_float(v___x_9007_);
 v___x_9011_ = lean_box_float(v___x_9009_);
@@ -32312,7 +32372,9 @@ v___jp_9046_:
 lean_object* v___x_9051_; double v___x_9052_; double v___x_9053_; lean_object* v___x_9054_; lean_object* v___x_9055_; lean_object* v___x_9056_; lean_object* v___x_9057_; lean_object* v___x_9058_; 
 v___x_9051_ = lean_io_get_num_heartbeats();
 v___x_9052_ = lean_float_of_nat(v___y_9047_);
+lean_dec(v___y_9047_);
 v___x_9053_ = lean_float_of_nat(v___x_9051_);
+lean_dec(v___x_9051_);
 v___x_9054_ = lean_box_float(v___x_9052_);
 v___x_9055_ = lean_box_float(v___x_9053_);
 v___x_9056_ = lean_alloc_ctor(0, 2, 0);
@@ -34035,9 +34097,11 @@ v___jp_9461_:
 lean_object* v___x_9466_; double v___x_9467_; double v___x_9468_; double v___x_9469_; double v___x_9470_; double v___x_9471_; lean_object* v___x_9472_; lean_object* v___x_9473_; lean_object* v___x_9474_; lean_object* v___x_9475_; lean_object* v___x_9476_; 
 v___x_9466_ = lean_io_mono_nanos_now();
 v___x_9467_ = lean_float_of_nat(v___y_9462_);
+lean_dec(v___y_9462_);
 v___x_9468_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_9469_ = lean_float_div(v___x_9467_, v___x_9468_);
 v___x_9470_ = lean_float_of_nat(v___x_9466_);
+lean_dec(v___x_9466_);
 v___x_9471_ = lean_float_div(v___x_9470_, v___x_9468_);
 v___x_9472_ = lean_box_float(v___x_9469_);
 v___x_9473_ = lean_box_float(v___x_9471_);
@@ -34165,7 +34229,9 @@ v___jp_9509_:
 lean_object* v___x_9514_; double v___x_9515_; double v___x_9516_; lean_object* v___x_9517_; lean_object* v___x_9518_; lean_object* v___x_9519_; lean_object* v___x_9520_; lean_object* v___x_9521_; 
 v___x_9514_ = lean_io_get_num_heartbeats();
 v___x_9515_ = lean_float_of_nat(v___y_9511_);
+lean_dec(v___y_9511_);
 v___x_9516_ = lean_float_of_nat(v___x_9514_);
+lean_dec(v___x_9514_);
 v___x_9517_ = lean_box_float(v___x_9515_);
 v___x_9518_ = lean_box_float(v___x_9516_);
 v___x_9519_ = lean_alloc_ctor(0, 2, 0);
@@ -35900,9 +35966,11 @@ v___jp_9925_:
 lean_object* v___x_9930_; double v___x_9931_; double v___x_9932_; double v___x_9933_; double v___x_9934_; double v___x_9935_; lean_object* v___x_9936_; lean_object* v___x_9937_; lean_object* v___x_9938_; lean_object* v___x_9939_; lean_object* v___x_9940_; 
 v___x_9930_ = lean_io_mono_nanos_now();
 v___x_9931_ = lean_float_of_nat(v___y_9928_);
+lean_dec(v___y_9928_);
 v___x_9932_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_9933_ = lean_float_div(v___x_9931_, v___x_9932_);
 v___x_9934_ = lean_float_of_nat(v___x_9930_);
+lean_dec(v___x_9930_);
 v___x_9935_ = lean_float_div(v___x_9934_, v___x_9932_);
 v___x_9936_ = lean_box_float(v___x_9933_);
 v___x_9937_ = lean_box_float(v___x_9935_);
@@ -36030,7 +36098,9 @@ v___jp_9973_:
 lean_object* v___x_9978_; double v___x_9979_; double v___x_9980_; lean_object* v___x_9981_; lean_object* v___x_9982_; lean_object* v___x_9983_; lean_object* v___x_9984_; lean_object* v___x_9985_; 
 v___x_9978_ = lean_io_get_num_heartbeats();
 v___x_9979_ = lean_float_of_nat(v___y_9976_);
+lean_dec(v___y_9976_);
 v___x_9980_ = lean_float_of_nat(v___x_9978_);
+lean_dec(v___x_9978_);
 v___x_9981_ = lean_box_float(v___x_9979_);
 v___x_9982_ = lean_box_float(v___x_9980_);
 v___x_9983_ = lean_alloc_ctor(0, 2, 0);
@@ -37754,9 +37824,11 @@ v___jp_10387_:
 lean_object* v___x_10392_; double v___x_10393_; double v___x_10394_; double v___x_10395_; double v___x_10396_; double v___x_10397_; lean_object* v___x_10398_; lean_object* v___x_10399_; lean_object* v___x_10400_; lean_object* v___x_10401_; lean_object* v___x_10402_; 
 v___x_10392_ = lean_io_mono_nanos_now();
 v___x_10393_ = lean_float_of_nat(v___y_10389_);
+lean_dec(v___y_10389_);
 v___x_10394_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_10395_ = lean_float_div(v___x_10393_, v___x_10394_);
 v___x_10396_ = lean_float_of_nat(v___x_10392_);
+lean_dec(v___x_10392_);
 v___x_10397_ = lean_float_div(v___x_10396_, v___x_10394_);
 v___x_10398_ = lean_box_float(v___x_10395_);
 v___x_10399_ = lean_box_float(v___x_10397_);
@@ -37883,7 +37955,9 @@ v___jp_10434_:
 lean_object* v___x_10439_; double v___x_10440_; double v___x_10441_; lean_object* v___x_10442_; lean_object* v___x_10443_; lean_object* v___x_10444_; lean_object* v___x_10445_; lean_object* v___x_10446_; 
 v___x_10439_ = lean_io_get_num_heartbeats();
 v___x_10440_ = lean_float_of_nat(v___y_10437_);
+lean_dec(v___y_10437_);
 v___x_10441_ = lean_float_of_nat(v___x_10439_);
+lean_dec(v___x_10439_);
 v___x_10442_ = lean_box_float(v___x_10440_);
 v___x_10443_ = lean_box_float(v___x_10441_);
 v___x_10444_ = lean_alloc_ctor(0, 2, 0);
@@ -39592,9 +39666,11 @@ v___jp_10845_:
 lean_object* v___x_10850_; double v___x_10851_; double v___x_10852_; double v___x_10853_; double v___x_10854_; double v___x_10855_; lean_object* v___x_10856_; lean_object* v___x_10857_; lean_object* v___x_10858_; lean_object* v___x_10859_; lean_object* v___x_10860_; 
 v___x_10850_ = lean_io_mono_nanos_now();
 v___x_10851_ = lean_float_of_nat(v___y_10848_);
+lean_dec(v___y_10848_);
 v___x_10852_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_10853_ = lean_float_div(v___x_10851_, v___x_10852_);
 v___x_10854_ = lean_float_of_nat(v___x_10850_);
+lean_dec(v___x_10850_);
 v___x_10855_ = lean_float_div(v___x_10854_, v___x_10852_);
 v___x_10856_ = lean_box_float(v___x_10853_);
 v___x_10857_ = lean_box_float(v___x_10855_);
@@ -39721,7 +39797,9 @@ v___jp_10892_:
 lean_object* v___x_10897_; double v___x_10898_; double v___x_10899_; lean_object* v___x_10900_; lean_object* v___x_10901_; lean_object* v___x_10902_; lean_object* v___x_10903_; lean_object* v___x_10904_; 
 v___x_10897_ = lean_io_get_num_heartbeats();
 v___x_10898_ = lean_float_of_nat(v___y_10895_);
+lean_dec(v___y_10895_);
 v___x_10899_ = lean_float_of_nat(v___x_10897_);
+lean_dec(v___x_10897_);
 v___x_10900_ = lean_box_float(v___x_10898_);
 v___x_10901_ = lean_box_float(v___x_10899_);
 v___x_10902_ = lean_alloc_ctor(0, 2, 0);
@@ -41194,9 +41272,11 @@ v___jp_11243_:
 lean_object* v___x_11248_; double v___x_11249_; double v___x_11250_; double v___x_11251_; double v___x_11252_; double v___x_11253_; lean_object* v___x_11254_; lean_object* v___x_11255_; lean_object* v___x_11256_; lean_object* v___x_11257_; lean_object* v___x_11258_; 
 v___x_11248_ = lean_io_mono_nanos_now();
 v___x_11249_ = lean_float_of_nat(v___y_11245_);
+lean_dec(v___y_11245_);
 v___x_11250_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_11251_ = lean_float_div(v___x_11249_, v___x_11250_);
 v___x_11252_ = lean_float_of_nat(v___x_11248_);
+lean_dec(v___x_11248_);
 v___x_11253_ = lean_float_div(v___x_11252_, v___x_11250_);
 v___x_11254_ = lean_box_float(v___x_11251_);
 v___x_11255_ = lean_box_float(v___x_11253_);
@@ -41272,7 +41352,9 @@ v___jp_11278_:
 lean_object* v___x_11283_; double v___x_11284_; double v___x_11285_; lean_object* v___x_11286_; lean_object* v___x_11287_; lean_object* v___x_11288_; lean_object* v___x_11289_; lean_object* v___x_11290_; 
 v___x_11283_ = lean_io_get_num_heartbeats();
 v___x_11284_ = lean_float_of_nat(v___y_11281_);
+lean_dec(v___y_11281_);
 v___x_11285_ = lean_float_of_nat(v___x_11283_);
+lean_dec(v___x_11283_);
 v___x_11286_ = lean_box_float(v___x_11284_);
 v___x_11287_ = lean_box_float(v___x_11285_);
 v___x_11288_ = lean_alloc_ctor(0, 2, 0);
@@ -46588,9 +46670,11 @@ v___jp_13032_:
 lean_object* v___x_13037_; double v___x_13038_; double v___x_13039_; double v___x_13040_; double v___x_13041_; double v___x_13042_; lean_object* v___x_13043_; lean_object* v___x_13044_; lean_object* v___x_13045_; lean_object* v___x_13046_; lean_object* v___x_13047_; 
 v___x_13037_ = lean_io_mono_nanos_now();
 v___x_13038_ = lean_float_of_nat(v___y_13033_);
+lean_dec(v___y_13033_);
 v___x_13039_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_13040_ = lean_float_div(v___x_13038_, v___x_13039_);
 v___x_13041_ = lean_float_of_nat(v___x_13037_);
+lean_dec(v___x_13037_);
 v___x_13042_ = lean_float_div(v___x_13041_, v___x_13039_);
 v___x_13043_ = lean_box_float(v___x_13040_);
 v___x_13044_ = lean_box_float(v___x_13042_);
@@ -46610,7 +46694,9 @@ v___jp_13048_:
 lean_object* v___x_13053_; double v___x_13054_; double v___x_13055_; lean_object* v___x_13056_; lean_object* v___x_13057_; lean_object* v___x_13058_; lean_object* v___x_13059_; lean_object* v___x_13060_; 
 v___x_13053_ = lean_io_get_num_heartbeats();
 v___x_13054_ = lean_float_of_nat(v___y_13051_);
+lean_dec(v___y_13051_);
 v___x_13055_ = lean_float_of_nat(v___x_13053_);
+lean_dec(v___x_13053_);
 v___x_13056_ = lean_box_float(v___x_13054_);
 v___x_13057_ = lean_box_float(v___x_13055_);
 v___x_13058_ = lean_alloc_ctor(0, 2, 0);
@@ -62243,9 +62329,11 @@ v___jp_18721_:
 lean_object* v___x_18728_; double v___x_18729_; double v___x_18730_; double v___x_18731_; double v___x_18732_; double v___x_18733_; lean_object* v___x_18734_; lean_object* v___x_18735_; lean_object* v___x_18736_; lean_object* v___x_18737_; lean_object* v___x_18738_; 
 v___x_18728_ = lean_io_mono_nanos_now();
 v___x_18729_ = lean_float_of_nat(v___y_18722_);
+lean_dec(v___y_18722_);
 v___x_18730_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Command_runLinters_spec__6___closed__1);
 v___x_18731_ = lean_float_div(v___x_18729_, v___x_18730_);
 v___x_18732_ = lean_float_of_nat(v___x_18728_);
+lean_dec(v___x_18728_);
 v___x_18733_ = lean_float_div(v___x_18732_, v___x_18730_);
 v___x_18734_ = lean_box_float(v___x_18731_);
 v___x_18735_ = lean_box_float(v___x_18733_);
@@ -62342,7 +62430,9 @@ v___jp_18763_:
 lean_object* v___x_18770_; double v___x_18771_; double v___x_18772_; lean_object* v___x_18773_; lean_object* v___x_18774_; lean_object* v___x_18775_; lean_object* v___x_18776_; lean_object* v___x_18777_; 
 v___x_18770_ = lean_io_get_num_heartbeats();
 v___x_18771_ = lean_float_of_nat(v___y_18767_);
+lean_dec(v___y_18767_);
 v___x_18772_ = lean_float_of_nat(v___x_18770_);
+lean_dec(v___x_18770_);
 v___x_18773_ = lean_box_float(v___x_18771_);
 v___x_18774_ = lean_box_float(v___x_18772_);
 v___x_18775_ = lean_alloc_ctor(0, 2, 0);

@@ -9180,6 +9180,7 @@ v_fst_1965_ = lean_ctor_get(v_val_1961_, 0);
 lean_inc(v_fst_1965_);
 lean_dec(v_val_1961_);
 v___x_1966_ = lean_float_of_nat(v_fst_1965_);
+lean_dec(v_fst_1965_);
 v___x_1967_ = lean_box_float(v___x_1966_);
 if (v_isShared_1964_ == 0)
 {
@@ -10189,6 +10190,7 @@ v_fst_2185_ = lean_ctor_get(v_val_2181_, 0);
 lean_inc(v_fst_2185_);
 lean_dec(v_val_2181_);
 v___x_2186_ = lean_float32_of_nat(v_fst_2185_);
+lean_dec(v_fst_2185_);
 v___x_2187_ = lean_box_float32(v___x_2186_);
 if (v_isShared_2184_ == 0)
 {

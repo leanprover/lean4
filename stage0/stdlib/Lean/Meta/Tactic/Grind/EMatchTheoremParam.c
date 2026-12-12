@@ -961,10 +961,6 @@ lean_object* v___x_181_; lean_object* v_found_182_; lean_object* v___x_183_;
 v___x_181_ = lean_box(0);
 lean_inc_ref(v_origin_167_);
 v_found_182_ = l_Std_DHashMap_Internal_Raw_u2080_insertIfNew___at___00__private_Lean_Meta_Tactic_Grind_EMatchTheoremParam_0__Lean_Meta_Grind_getLocalTheoremAnchors_go_spec__1___redArg(v_fst_160_, v_origin_167_, v___x_181_);
-lean_inc(v___y_152_);
-lean_inc_ref(v___y_151_);
-lean_inc(v___y_150_);
-lean_inc_ref(v___y_149_);
 lean_inc_ref(v_proof_166_);
 v___x_183_ = lean_infer_type(v_proof_166_, v___y_149_, v___y_150_, v___y_151_, v___y_152_);
 if (lean_obj_tag(v___x_183_) == 0)
@@ -1280,10 +1276,6 @@ lean_object* v___x_273_; lean_object* v_found_274_; lean_object* v___x_275_;
 v___x_273_ = lean_box(0);
 lean_inc_ref(v_origin_259_);
 v_found_274_ = l_Std_DHashMap_Internal_Raw_u2080_insertIfNew___at___00__private_Lean_Meta_Tactic_Grind_EMatchTheoremParam_0__Lean_Meta_Grind_getLocalTheoremAnchors_go_spec__1___redArg(v_fst_252_, v_origin_259_, v___x_273_);
-lean_inc(v___y_244_);
-lean_inc_ref(v___y_243_);
-lean_inc(v___y_242_);
-lean_inc_ref(v___y_241_);
 lean_inc_ref(v_proof_258_);
 v___x_275_ = lean_infer_type(v_proof_258_, v___y_241_, v___y_242_, v___y_243_, v___y_244_);
 if (lean_obj_tag(v___x_275_) == 0)
@@ -2097,10 +2089,6 @@ lean_object* v___x_521_; lean_object* v_found_522_; lean_object* v___x_523_;
 v___x_521_ = lean_box(0);
 lean_inc_ref(v_origin_507_);
 v_found_522_ = l_Std_DHashMap_Internal_Raw_u2080_insertIfNew___at___00__private_Lean_Meta_Tactic_Grind_EMatchTheoremParam_0__Lean_Meta_Grind_getLocalTheoremAnchors_go_spec__1___redArg(v_fst_500_, v_origin_507_, v___x_521_);
-lean_inc(v___y_492_);
-lean_inc_ref(v___y_491_);
-lean_inc(v___y_490_);
-lean_inc_ref(v___y_489_);
 lean_inc_ref(v_proof_506_);
 v___x_523_ = lean_infer_type(v_proof_506_, v___y_489_, v___y_490_, v___y_491_, v___y_492_);
 if (lean_obj_tag(v___x_523_) == 0)
@@ -2416,10 +2404,6 @@ lean_object* v___x_613_; lean_object* v_found_614_; lean_object* v___x_615_;
 v___x_613_ = lean_box(0);
 lean_inc_ref(v_origin_599_);
 v_found_614_ = l_Std_DHashMap_Internal_Raw_u2080_insertIfNew___at___00__private_Lean_Meta_Tactic_Grind_EMatchTheoremParam_0__Lean_Meta_Grind_getLocalTheoremAnchors_go_spec__1___redArg(v_fst_592_, v_origin_599_, v___x_613_);
-lean_inc(v___y_584_);
-lean_inc_ref(v___y_583_);
-lean_inc(v___y_582_);
-lean_inc_ref(v___y_581_);
 lean_inc_ref(v_proof_598_);
 v___x_615_ = lean_infer_type(v_proof_598_, v___y_581_, v___y_582_, v___y_583_, v___y_584_);
 if (lean_obj_tag(v___x_615_) == 0)

@@ -3572,10 +3572,6 @@ lean_object* v___x_1146_; lean_object* v___x_1147_; lean_object* v___x_1148_;
 v___x_1146_ = lean_box(0);
 lean_inc_ref(v_origin_1084_);
 v___x_1147_ = l_Std_DHashMap_Internal_Raw_u2080_insertIfNew___at___00__private_Lean_Meta_Tactic_Grind_EMatchAction_0__Lean_Meta_Grind_Action_mkInstantiateTactic_spec__2___redArg(v_snd_1078_, v_origin_1084_, v___x_1146_);
-lean_inc(v___y_1063_);
-lean_inc_ref(v___y_1062_);
-lean_inc(v___y_1061_);
-lean_inc_ref(v___y_1060_);
 lean_inc_ref(v_proof_1083_);
 v___x_1148_ = lean_infer_type(v_proof_1083_, v___y_1060_, v___y_1061_, v___y_1062_, v___y_1063_);
 if (lean_obj_tag(v___x_1148_) == 0)

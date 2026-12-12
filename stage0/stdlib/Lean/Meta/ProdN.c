@@ -601,10 +601,6 @@ v___x_184_ = lean_unsigned_to_nat(1u);
 v___x_185_ = lean_nat_sub(v___x_183_, v___x_184_);
 v___x_186_ = lean_array_get_borrowed(v___x_182_, v_snd_178_, v___x_185_);
 lean_dec(v___x_185_);
-lean_inc(v___y_163_);
-lean_inc_ref(v___y_162_);
-lean_inc(v___y_161_);
-lean_inc_ref(v___y_160_);
 lean_inc(v___x_186_);
 v___x_187_ = lean_infer_type(v___x_186_, v___y_160_, v___y_161_, v___y_162_, v___y_163_);
 if (lean_obj_tag(v___x_187_) == 0)
@@ -863,10 +859,6 @@ v___x_267_ = lean_unsigned_to_nat(1u);
 v___x_268_ = lean_nat_sub(v___x_256_, v___x_267_);
 v_tuple_269_ = lean_array_fget(v_es_248_, v___x_268_);
 lean_dec(v___x_268_);
-lean_inc(v_a_253_);
-lean_inc_ref(v_a_252_);
-lean_inc(v_a_251_);
-lean_inc_ref(v_a_250_);
 lean_inc(v_tuple_269_);
 v___x_270_ = lean_infer_type(v_tuple_269_, v_a_250_, v_a_251_, v_a_252_, v_a_253_);
 if (lean_obj_tag(v___x_270_) == 0)

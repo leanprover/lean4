@@ -18464,8 +18464,8 @@ return v___x_5447_;
 else
 {
 lean_object* v___x_5448_; 
-lean_dec(v_pre_5420_);
 lean_dec_ref_known(v_pre_5419_, 2);
+lean_dec(v_pre_5420_);
 lean_dec_ref_known(v_pre_5418_, 2);
 lean_dec_ref_known(v_kind_5417_, 2);
 lean_dec_ref_known(v___x_5416_, 3);
@@ -18476,8 +18476,8 @@ return v___x_5448_;
 else
 {
 lean_object* v___x_5449_; 
-lean_dec_ref_known(v_pre_5418_, 2);
 lean_dec(v_pre_5419_);
+lean_dec_ref_known(v_pre_5418_, 2);
 lean_dec_ref_known(v_kind_5417_, 2);
 lean_dec_ref_known(v___x_5416_, 3);
 v___x_5449_ = ((lean_object*)(l_Lean_versionString___closed__0));

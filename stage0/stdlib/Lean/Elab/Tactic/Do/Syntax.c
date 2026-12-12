@@ -2370,10 +2370,6 @@ lean_object* v_a_1035_; lean_object* v___x_1036_;
 v_a_1035_ = lean_ctor_get(v___x_1034_, 0);
 lean_inc_n(v_a_1035_, 2);
 lean_dec_ref_known(v___x_1034_, 1);
-lean_inc(v_a_955_);
-lean_inc_ref(v___x_1033_);
-lean_inc(v_a_953_);
-lean_inc_ref(v_a_952_);
 v___x_1036_ = lean_infer_type(v_a_1035_, v_a_952_, v_a_953_, v___x_1033_, v_a_955_);
 if (lean_obj_tag(v___x_1036_) == 0)
 {

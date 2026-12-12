@@ -506,10 +506,6 @@ else
 lean_object* v_one_191_; lean_object* v_n_192_; lean_object* v___x_193_; 
 v_one_191_ = lean_unsigned_to_nat(1u);
 v_n_192_ = lean_nat_sub(v_x_172_, v_one_191_);
-lean_inc(v_a_179_);
-lean_inc_ref(v_a_178_);
-lean_inc(v_a_177_);
-lean_inc_ref(v_a_176_);
 v___x_193_ = lean_whnf(v_x_173_, v_a_176_, v_a_177_, v_a_178_, v_a_179_);
 if (lean_obj_tag(v___x_193_) == 0)
 {
@@ -517,10 +513,6 @@ lean_object* v_a_194_; lean_object* v___x_195_;
 v_a_194_ = lean_ctor_get(v___x_193_, 0);
 lean_inc(v_a_194_);
 lean_dec_ref_known(v___x_193_, 1);
-lean_inc(v_a_179_);
-lean_inc_ref(v_a_178_);
-lean_inc(v_a_177_);
-lean_inc_ref(v_a_176_);
 v___x_195_ = lean_whnf(v_x_174_, v_a_176_, v_a_177_, v_a_178_, v_a_179_);
 if (lean_obj_tag(v___x_195_) == 0)
 {

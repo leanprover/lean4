@@ -712,8 +712,8 @@ v___x_195_ = lean_st_ref_get(v___y_193_);
 v_env_196_ = lean_ctor_get(v___x_195_, 0);
 lean_inc_ref(v_env_196_);
 lean_dec(v___x_195_);
-lean_inc(v_constName_188_);
 v___x_197_ = lean_has_compile_error(v_env_196_, v_constName_188_);
+lean_dec_ref(v_env_196_);
 if (v___x_197_ == 0)
 {
 lean_object* v___x_198_; lean_object* v_env_199_; lean_object* v___x_200_; lean_object* v___x_201_; lean_object* v___x_202_; 
@@ -2325,10 +2325,6 @@ goto v___jp_660_;
 v___jp_693_:
 {
 lean_object* v___x_703_; 
-lean_inc(v___y_702_);
-lean_inc_ref(v___y_701_);
-lean_inc(v___y_700_);
-lean_inc_ref(v___y_699_);
 lean_inc_ref(v___y_698_);
 v___x_703_ = lean_infer_type(v___y_698_, v___y_699_, v___y_700_, v___y_701_, v___y_702_);
 if (lean_obj_tag(v___x_703_) == 0)

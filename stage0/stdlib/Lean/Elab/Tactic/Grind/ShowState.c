@@ -3962,7 +3962,6 @@ if (v___x_1513_ == 0)
 lean_object* v___x_1514_; lean_object* v___x_1515_; double v___x_1516_; lean_object* v___x_1517_; lean_object* v___x_1518_; lean_object* v___x_1519_; lean_object* v___x_1520_; lean_object* v___x_1521_; 
 v___x_1514_ = ((lean_object*)(l___private_Lean_Elab_Tactic_Grind_ShowState_0__Lean_Elab_Tactic_Grind_ppEqcs_x3f___redArg___lam__0___closed__1));
 v___x_1515_ = lean_box(0);
-lean_inc(v___x_1474_);
 v___x_1516_ = lean_float_of_nat(v___x_1474_);
 v___x_1517_ = ((lean_object*)(l_Lean_logAt___at___00Lean_log___at___00Lean_logInfo___at___00__private_Lean_Elab_Tactic_Grind_ShowState_0__Lean_Elab_Tactic_Grind_evalShowAsserted_spec__0_spec__0_spec__2___redArg___closed__0));
 v___x_1518_ = lean_alloc_ctor(0, 3, 17);
@@ -3991,7 +3990,6 @@ goto v___jp_1489_;
 else
 {
 lean_object* v_a_1522_; lean_object* v___x_1524_; uint8_t v_isShared_1525_; uint8_t v_isSharedCheck_1529_; 
-lean_dec(v___x_1474_);
 v_a_1522_ = lean_ctor_get(v___x_1508_, 0);
 v_isSharedCheck_1529_ = !lean_is_exclusive(v___x_1508_);
 if (v_isSharedCheck_1529_ == 0)
@@ -4064,7 +4062,6 @@ else
 {
 lean_object* v___x_1502_; lean_object* v___x_1503_; 
 lean_dec_ref(v_regularEqcs_1490_);
-lean_dec(v___x_1474_);
 v___x_1502_ = lean_box(0);
 v___x_1503_ = lean_alloc_ctor(0, 1, 0);
 lean_ctor_set(v___x_1503_, 0, v___x_1502_);
@@ -4089,6 +4086,7 @@ lean_dec(v___y_1537_);
 lean_dec_ref(v___y_1536_);
 lean_dec(v___y_1535_);
 lean_dec(v___y_1534_);
+lean_dec(v___x_1530_);
 return v_res_1546_;
 }
 }

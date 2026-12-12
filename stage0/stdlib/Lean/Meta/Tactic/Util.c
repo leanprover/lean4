@@ -2070,10 +2070,6 @@ lean_object* v_a_650_; lean_object* v___x_651_;
 v_a_650_ = lean_ctor_get(v___x_649_, 0);
 lean_inc(v_a_650_);
 lean_dec_ref_known(v___x_649_, 1);
-lean_inc(v_a_647_);
-lean_inc_ref(v_a_646_);
-lean_inc(v_a_645_);
-lean_inc_ref(v_a_644_);
 v___x_651_ = lean_whnf(v_a_650_, v_a_644_, v_a_645_, v_a_646_, v_a_647_);
 if (lean_obj_tag(v___x_651_) == 0)
 {

@@ -6907,6 +6907,10 @@ uint8_t v_anonymous_boxed_2180_; uint8_t v_isPseudoKind_boxed_2181_; lean_object
 v_anonymous_boxed_2180_ = lean_unbox(v_anonymous_2173_);
 v_isPseudoKind_boxed_2181_ = lean_unbox(v_isPseudoKind_2174_);
 v_res_2182_ = lean_mk_antiquot_formatter(v_name_2171_, v_kind_2172_, v_anonymous_boxed_2180_, v_isPseudoKind_boxed_2181_, v_a_2175_, v_a_2176_, v_a_2177_, v_a_2178_);
+lean_dec(v_a_2178_);
+lean_dec_ref(v_a_2177_);
+lean_dec(v_a_2176_);
+lean_dec_ref(v_a_2175_);
 return v_res_2182_;
 }
 }
@@ -6915,6 +6919,8 @@ _start:
 {
 lean_object* v_res_2191_; 
 v_res_2191_ = lean_pretty_printer_formatter_interpret_parser_descr(v_a_00___x40___internal___hyg_2187_, v_a_2188_, v_a_2189_);
+lean_dec(v_a_2189_);
+lean_dec_ref(v_a_2188_);
 return v_res_2191_;
 }
 }
@@ -10970,7 +10976,7 @@ _start:
 lean_object* v___x_3734_; lean_object* v___x_3735_; lean_object* v___x_3736_; lean_object* v___x_3737_; lean_object* v___x_3738_; lean_object* v___x_3739_; 
 v___x_3734_ = ((lean_object*)(l_Lean_PrettyPrinter_Formatter_symbolNoAntiquot_formatter___closed__6));
 v___x_3735_ = lean_unsigned_to_nat(38u);
-v___x_3736_ = lean_unsigned_to_nat(449u);
+v___x_3736_ = lean_unsigned_to_nat(447u);
 v___x_3737_ = ((lean_object*)(l_Lean_PrettyPrinter_Formatter_symbolNoAntiquot_formatter___closed__5));
 v___x_3738_ = ((lean_object*)(l_Lean_PrettyPrinter_Formatter_symbolNoAntiquot_formatter___closed__4));
 v___x_3739_ = l_mkPanicMessageWithDecl(v___x_3738_, v___x_3737_, v___x_3736_, v___x_3735_, v___x_3734_);
@@ -11180,7 +11186,7 @@ _start:
 lean_object* v___x_3828_; lean_object* v___x_3829_; lean_object* v___x_3830_; lean_object* v___x_3831_; lean_object* v___x_3832_; lean_object* v___x_3833_; 
 v___x_3828_ = ((lean_object*)(l_Lean_PrettyPrinter_Formatter_symbolNoAntiquot_formatter___closed__6));
 v___x_3829_ = lean_unsigned_to_nat(38u);
-v___x_3830_ = lean_unsigned_to_nat(469u);
+v___x_3830_ = lean_unsigned_to_nat(467u);
 v___x_3831_ = ((lean_object*)(l_Lean_PrettyPrinter_Formatter_unicodeSymbolNoAntiquot_formatter___closed__0));
 v___x_3832_ = ((lean_object*)(l_Lean_PrettyPrinter_Formatter_symbolNoAntiquot_formatter___closed__4));
 v___x_3833_ = l_mkPanicMessageWithDecl(v___x_3832_, v___x_3831_, v___x_3830_, v___x_3829_, v___x_3828_);

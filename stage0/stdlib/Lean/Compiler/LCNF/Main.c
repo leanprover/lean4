@@ -2195,7 +2195,6 @@ v___x_579_ = l_Lean_isExtern(v_env_578_, v_declName_561_);
 if (v___x_579_ == 0)
 {
 lean_object* v___x_580_; lean_object* v___x_581_; 
-lean_inc_ref(v_env_578_);
 v___x_580_ = l_Lean_Environment_constants(v_env_578_);
 v___x_581_ = l_Lean_ConstMap_find_x3f(v___x_580_, v_declName_561_);
 lean_dec_ref(v___x_580_);
@@ -9960,6 +9959,7 @@ lean_object* v___x_2880_; lean_object* v___x_2881_; double v___x_2882_; double v
 v___x_2880_ = l_Lean_trace_profiler_threshold;
 v___x_2881_ = l_Lean_Option_get___at___00Lean_Compiler_LCNF_checkpoint_spec__2(v_opts_2794_, v___x_2880_);
 v___x_2882_ = lean_float_of_nat(v___x_2881_);
+lean_dec(v___x_2881_);
 v___x_2883_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2);
 v___x_2884_ = lean_float_div(v___x_2882_, v___x_2883_);
 v___y_2873_ = v___x_2884_;
@@ -9971,6 +9971,7 @@ lean_object* v___x_2885_; lean_object* v___x_2886_; double v___x_2887_;
 v___x_2885_ = l_Lean_trace_profiler_threshold;
 v___x_2886_ = l_Lean_Option_get___at___00Lean_Compiler_LCNF_checkpoint_spec__2(v_opts_2794_, v___x_2885_);
 v___x_2887_ = lean_float_of_nat(v___x_2886_);
+lean_dec(v___x_2886_);
 v___y_2873_ = v___x_2887_;
 goto v___jp_2872_;
 }
@@ -10526,9 +10527,11 @@ v___jp_3035_:
 lean_object* v___x_3039_; double v___x_3040_; double v___x_3041_; double v___x_3042_; double v___x_3043_; double v___x_3044_; lean_object* v___x_3045_; lean_object* v___x_3046_; lean_object* v___x_3047_; lean_object* v___x_3048_; lean_object* v___x_3049_; 
 v___x_3039_ = lean_io_mono_nanos_now();
 v___x_3040_ = lean_float_of_nat(v___y_3037_);
+lean_dec(v___y_3037_);
 v___x_3041_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8);
 v___x_3042_ = lean_float_div(v___x_3040_, v___x_3041_);
 v___x_3043_ = lean_float_of_nat(v___x_3039_);
+lean_dec(v___x_3039_);
 v___x_3044_ = lean_float_div(v___x_3043_, v___x_3041_);
 v___x_3045_ = lean_box_float(v___x_3042_);
 v___x_3046_ = lean_box_float(v___x_3044_);
@@ -10701,7 +10704,9 @@ v___jp_3104_:
 lean_object* v___x_3108_; double v___x_3109_; double v___x_3110_; lean_object* v___x_3111_; lean_object* v___x_3112_; lean_object* v___x_3113_; lean_object* v___x_3114_; lean_object* v___x_3115_; 
 v___x_3108_ = lean_io_get_num_heartbeats();
 v___x_3109_ = lean_float_of_nat(v___y_3106_);
+lean_dec(v___y_3106_);
 v___x_3110_ = lean_float_of_nat(v___x_3108_);
+lean_dec(v___x_3108_);
 v___x_3111_ = lean_box_float(v___x_3109_);
 v___x_3112_ = lean_box_float(v___x_3110_);
 v___x_3113_ = lean_alloc_ctor(0, 2, 0);
@@ -12312,6 +12317,7 @@ lean_object* v___x_3747_; lean_object* v___x_3748_; double v___x_3749_; double v
 v___x_3747_ = l_Lean_trace_profiler_threshold;
 v___x_3748_ = l_Lean_Option_get___at___00Lean_Compiler_LCNF_checkpoint_spec__2(v_opts_3661_, v___x_3747_);
 v___x_3749_ = lean_float_of_nat(v___x_3748_);
+lean_dec(v___x_3748_);
 v___x_3750_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2);
 v___x_3751_ = lean_float_div(v___x_3749_, v___x_3750_);
 v___y_3740_ = v___x_3751_;
@@ -12323,6 +12329,7 @@ lean_object* v___x_3752_; lean_object* v___x_3753_; double v___x_3754_;
 v___x_3752_ = l_Lean_trace_profiler_threshold;
 v___x_3753_ = l_Lean_Option_get___at___00Lean_Compiler_LCNF_checkpoint_spec__2(v_opts_3661_, v___x_3752_);
 v___x_3754_ = lean_float_of_nat(v___x_3753_);
+lean_dec(v___x_3753_);
 v___y_3740_ = v___x_3754_;
 goto v___jp_3739_;
 }
@@ -15236,7 +15243,9 @@ v___jp_4655_:
 lean_object* v___x_4672_; double v___x_4673_; double v___x_4674_; lean_object* v___x_4675_; lean_object* v___x_4676_; lean_object* v___x_4677_; lean_object* v___x_4678_; lean_object* v___x_4679_; 
 v___x_4672_ = lean_io_get_num_heartbeats();
 v___x_4673_ = lean_float_of_nat(v___y_4664_);
+lean_dec(v___y_4664_);
 v___x_4674_ = lean_float_of_nat(v___x_4672_);
+lean_dec(v___x_4672_);
 v___x_4675_ = lean_box_float(v___x_4673_);
 v___x_4676_ = lean_box_float(v___x_4674_);
 v___x_4677_ = lean_alloc_ctor(0, 2, 0);
@@ -15265,9 +15274,11 @@ v___jp_4680_:
 lean_object* v___x_4697_; double v___x_4698_; double v___x_4699_; double v___x_4700_; double v___x_4701_; double v___x_4702_; lean_object* v___x_4703_; lean_object* v___x_4704_; lean_object* v___x_4705_; lean_object* v___x_4706_; lean_object* v___x_4707_; 
 v___x_4697_ = lean_io_mono_nanos_now();
 v___x_4698_ = lean_float_of_nat(v___y_4693_);
+lean_dec(v___y_4693_);
 v___x_4699_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8);
 v___x_4700_ = lean_float_div(v___x_4698_, v___x_4699_);
 v___x_4701_ = lean_float_of_nat(v___x_4697_);
+lean_dec(v___x_4697_);
 v___x_4702_ = lean_float_div(v___x_4701_, v___x_4699_);
 v___x_4703_ = lean_box_float(v___x_4700_);
 v___x_4704_ = lean_box_float(v___x_4702_);
@@ -17109,6 +17120,7 @@ lean_object* v___x_5306_; lean_object* v___x_5307_; double v___x_5308_; double v
 v___x_5306_ = l_Lean_trace_profiler_threshold;
 v___x_5307_ = l_Lean_Option_get___at___00Lean_Compiler_LCNF_checkpoint_spec__2(v_opts_5230_, v___x_5306_);
 v___x_5308_ = lean_float_of_nat(v___x_5307_);
+lean_dec(v___x_5307_);
 v___x_5309_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__2___closed__2);
 v___x_5310_ = lean_float_div(v___x_5308_, v___x_5309_);
 v___y_5299_ = v___x_5310_;
@@ -17120,6 +17132,7 @@ lean_object* v___x_5311_; lean_object* v___x_5312_; double v___x_5313_;
 v___x_5311_ = l_Lean_trace_profiler_threshold;
 v___x_5312_ = l_Lean_Option_get___at___00Lean_Compiler_LCNF_checkpoint_spec__2(v_opts_5230_, v___x_5311_);
 v___x_5313_ = lean_float_of_nat(v___x_5312_);
+lean_dec(v___x_5312_);
 v___y_5299_ = v___x_5313_;
 goto v___jp_5298_;
 }
@@ -17489,9 +17502,11 @@ v___jp_5358_:
 lean_object* v___x_5362_; double v___x_5363_; double v___x_5364_; double v___x_5365_; double v___x_5366_; double v___x_5367_; lean_object* v___x_5368_; lean_object* v___x_5369_; lean_object* v___x_5370_; lean_object* v___x_5371_; lean_object* v___x_5372_; 
 v___x_5362_ = lean_io_mono_nanos_now();
 v___x_5363_ = lean_float_of_nat(v___y_5360_);
+lean_dec(v___y_5360_);
 v___x_5364_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Compiler_LCNF_Main_0__Lean_Compiler_LCNF_PassManager_run_runPassManagerPart_spec__3___closed__8);
 v___x_5365_ = lean_float_div(v___x_5363_, v___x_5364_);
 v___x_5366_ = lean_float_of_nat(v___x_5362_);
+lean_dec(v___x_5362_);
 v___x_5367_ = lean_float_div(v___x_5366_, v___x_5364_);
 v___x_5368_ = lean_box_float(v___x_5365_);
 v___x_5369_ = lean_box_float(v___x_5367_);
@@ -17509,7 +17524,9 @@ v___jp_5373_:
 lean_object* v___x_5377_; double v___x_5378_; double v___x_5379_; lean_object* v___x_5380_; lean_object* v___x_5381_; lean_object* v___x_5382_; lean_object* v___x_5383_; lean_object* v___x_5384_; 
 v___x_5377_ = lean_io_get_num_heartbeats();
 v___x_5378_ = lean_float_of_nat(v___y_5375_);
+lean_dec(v___y_5375_);
 v___x_5379_ = lean_float_of_nat(v___x_5377_);
+lean_dec(v___x_5377_);
 v___x_5380_ = lean_box_float(v___x_5378_);
 v___x_5381_ = lean_box_float(v___x_5379_);
 v___x_5382_ = lean_alloc_ctor(0, 2, 0);

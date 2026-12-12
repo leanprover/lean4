@@ -6713,10 +6713,6 @@ goto v_resetjp_2061_;
 v_resetjp_2061_:
 {
 lean_object* v___x_2064_; 
-lean_inc(v___y_2055_);
-lean_inc_ref(v___y_2054_);
-lean_inc(v___y_2053_);
-lean_inc_ref(v___y_2052_);
 v___x_2064_ = lean_infer_type(v_head_2059_, v___y_2052_, v___y_2053_, v___y_2054_, v___y_2055_);
 if (lean_obj_tag(v___x_2064_) == 0)
 {

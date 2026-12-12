@@ -986,6 +986,7 @@ if (v___x_412_ == 0)
 {
 double v___x_413_; lean_object* v___x_414_; lean_object* v___x_415_; lean_object* v___x_416_; 
 v___x_413_ = lean_float_of_nat(v_f_410_);
+lean_dec(v_f_410_);
 v___x_414_ = lean_box_float(v___x_413_);
 lean_inc(v___x_408_);
 v___x_415_ = lean_alloc_ctor(0, 2, 0);
@@ -2977,6 +2978,7 @@ v___x_1169_ = lean_float_once(&l___private_Lean_LibrarySuggestions_SineQuaNon_0_
 v___x_1170_ = lean_nat_add(v_a_1164_, v___x_1168_);
 lean_dec(v_a_1164_);
 v___x_1171_ = lean_float_of_nat(v___x_1170_);
+lean_dec(v___x_1170_);
 v___x_1172_ = log2(v___x_1171_);
 v___x_1173_ = lean_float_mul(v_frequencyWeight_1159_, v___x_1172_);
 v___x_1174_ = lean_float_add(v___x_1169_, v___x_1173_);

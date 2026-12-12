@@ -546,10 +546,6 @@ lean_dec_ref_known(v_x_32_, 2);
 if (lean_obj_tag(v_head_40_) == 0)
 {
 lean_object* v___x_46_; 
-lean_inc(v_a_37_);
-lean_inc_ref(v_a_36_);
-lean_inc(v_a_35_);
-lean_inc_ref(v_a_34_);
 lean_inc_ref(v_x_33_);
 v___x_46_ = lean_infer_type(v_x_33_, v_a_34_, v_a_35_, v_a_36_, v_a_37_);
 if (lean_obj_tag(v___x_46_) == 0)
@@ -4024,10 +4020,6 @@ v_a_1124_ = lean_ctor_get(v___x_1123_, 0);
 lean_inc(v_a_1124_);
 lean_dec_ref_known(v___x_1123_, 1);
 v___x_1125_ = l___private_Lean_Meta_Tactic_Induction_0__Lean_Meta_getTargetArity(v_a_1124_);
-lean_inc(v_a_1121_);
-lean_inc_ref(v_a_1120_);
-lean_inc(v_a_1119_);
-lean_inc_ref(v_a_1118_);
 lean_inc_ref(v_recursor_1117_);
 v___x_1126_ = lean_infer_type(v_recursor_1117_, v_a_1118_, v_a_1119_, v_a_1120_, v_a_1121_);
 if (lean_obj_tag(v___x_1126_) == 0)
@@ -6327,10 +6319,6 @@ lean_object* v_a_1938_; lean_object* v___x_1939_;
 v_a_1938_ = lean_ctor_get(v___x_1936_, 0);
 lean_inc(v_a_1938_);
 lean_dec_ref_known(v___x_1936_, 1);
-lean_inc(v___y_1933_);
-lean_inc_ref(v___y_1932_);
-lean_inc(v___y_1931_);
-lean_inc_ref(v___y_1930_);
 lean_inc_ref(v_major_1880_);
 v___x_1939_ = lean_infer_type(v_major_1880_, v___y_1930_, v___y_1931_, v___y_1932_, v___y_1933_);
 if (lean_obj_tag(v___x_1939_) == 0)
@@ -6730,10 +6718,6 @@ lean_object* v_a_2063_; lean_object* v___x_2064_;
 v_a_2063_ = lean_ctor_get(v___x_2061_, 0);
 lean_inc(v_a_2063_);
 lean_dec_ref_known(v___x_2061_, 1);
-lean_inc(v___y_2058_);
-lean_inc_ref(v___y_2057_);
-lean_inc(v___y_2056_);
-lean_inc_ref(v___y_2055_);
 lean_inc_ref(v_major_2005_);
 v___x_2064_ = lean_infer_type(v_major_2005_, v___y_2055_, v___y_2056_, v___y_2057_, v___y_2058_);
 if (lean_obj_tag(v___x_2064_) == 0)

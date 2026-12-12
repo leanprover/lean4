@@ -1113,16 +1113,6 @@ v_a_291_ = lean_ctor_get(v___x_290_, 0);
 lean_inc(v_a_291_);
 lean_dec_ref_known(v___x_290_, 1);
 v___x_292_ = lean_box(0);
-lean_inc(v___y_289_);
-lean_inc_ref(v___y_288_);
-lean_inc(v___y_287_);
-lean_inc_ref(v___y_286_);
-lean_inc(v___y_285_);
-lean_inc_ref(v___y_284_);
-lean_inc(v___y_283_);
-lean_inc_ref(v___y_282_);
-lean_inc(v___y_281_);
-lean_inc(v___y_280_);
 lean_inc_ref(v_parentNew_279_);
 v___x_293_ = lean_grind_internalize(v_parentNew_279_, v_a_291_, v___x_292_, v___y_280_, v___y_281_, v___y_282_, v___y_283_, v___y_284_, v___y_285_, v___y_286_, v___y_287_, v___y_288_, v___y_289_);
 if (lean_obj_tag(v___x_293_) == 0)

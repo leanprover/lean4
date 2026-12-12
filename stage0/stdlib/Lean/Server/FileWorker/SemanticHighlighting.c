@@ -16996,6 +16996,8 @@ v_fvarId_5212_ = lean_ctor_get(v_expr_5197_, 0);
 lean_inc(v_fvarId_5212_);
 lean_dec_ref_known(v_expr_5197_, 1);
 v___x_5213_ = lean_local_ctx_find(v_lctx_5196_, v_fvarId_5212_);
+lean_dec(v_fvarId_5212_);
+lean_dec_ref(v_lctx_5196_);
 if (lean_obj_tag(v___x_5213_) == 1)
 {
 lean_object* v_val_5214_; uint8_t v___x_5215_; 

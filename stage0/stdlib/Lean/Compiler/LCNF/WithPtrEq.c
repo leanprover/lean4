@@ -2092,10 +2092,6 @@ if (v___x_753_ == 0)
 uint8_t v___x_754_; lean_object* v___x_755_; 
 lean_del_object(v___x_751_);
 v___x_754_ = 1;
-lean_inc(v_a_732_);
-lean_inc_ref(v___x_747_);
-lean_inc(v_a_730_);
-lean_inc_ref(v_a_729_);
 lean_inc_ref(v_type_726_);
 v___x_755_ = lean_whnf(v_type_726_, v_a_729_, v_a_730_, v___x_747_, v_a_732_);
 if (lean_obj_tag(v___x_755_) == 0)
@@ -2609,10 +2605,6 @@ lean_inc_ref(v_rootType_871_);
 v___x_874_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_874_, 0, v_rootType_871_);
 lean_ctor_set(v___x_874_, 1, v___x_873_);
-lean_inc(v___y_850_);
-lean_inc_ref(v___y_849_);
-lean_inc(v___y_848_);
-lean_inc_ref(v___y_847_);
 lean_inc(v_a_862_);
 v___x_875_ = lean_infer_type(v_a_862_, v___y_847_, v___y_848_, v___y_849_, v___y_850_);
 if (lean_obj_tag(v___x_875_) == 0)

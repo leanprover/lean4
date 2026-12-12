@@ -598,10 +598,6 @@ lean_dec_ref(v___x_202_);
 v_arg_210_ = lean_ctor_get(v___x_204_, 1);
 lean_inc_ref(v_arg_210_);
 lean_dec_ref(v___x_204_);
-lean_inc(v_a_195_);
-lean_inc_ref(v_a_194_);
-lean_inc(v_a_193_);
-lean_inc_ref(v_a_192_);
 v___x_211_ = lean_whnf(v_arg_209_, v_a_192_, v_a_193_, v_a_194_, v_a_195_);
 if (lean_obj_tag(v___x_211_) == 0)
 {

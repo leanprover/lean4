@@ -563,15 +563,6 @@ goto v___jp_123_;
 v___jp_226_:
 {
 lean_object* v___x_227_; 
-lean_inc(v_a_119_);
-lean_inc_ref(v_a_118_);
-lean_inc(v_a_117_);
-lean_inc_ref(v_a_116_);
-lean_inc(v_a_115_);
-lean_inc_ref(v_a_114_);
-lean_inc(v_a_113_);
-lean_inc_ref(v_a_112_);
-lean_inc(v_a_111_);
 lean_inc_ref(v_arg_169_);
 v___x_227_ = lean_sym_dsimp(v_arg_169_, v_a_111_, v_a_112_, v_a_113_, v_a_114_, v_a_115_, v_a_116_, v_a_117_, v_a_118_, v_a_119_);
 if (lean_obj_tag(v___x_227_) == 0)

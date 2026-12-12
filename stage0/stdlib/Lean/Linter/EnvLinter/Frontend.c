@@ -8260,6 +8260,7 @@ v_env_2827_ = lean_ctor_get(v___x_2826_, 0);
 lean_inc_ref(v_env_2827_);
 lean_dec(v___x_2826_);
 v___x_2828_ = l_Lean_Environment_constants(v_env_2827_);
+lean_dec_ref(v_env_2827_);
 v_map_u2082_2829_ = lean_ctor_get(v___x_2828_, 1);
 lean_inc_ref(v_map_u2082_2829_);
 lean_dec_ref(v___x_2828_);
@@ -8435,6 +8436,7 @@ v_resetjp_2937_:
 {
 lean_object* v___x_2940_; lean_object* v_map_u2081_2941_; lean_object* v___x_2942_; lean_object* v___x_2944_; 
 v___x_2940_ = l_Lean_Environment_constants(v_env_2934_);
+lean_dec_ref(v_env_2934_);
 v_map_u2081_2941_ = lean_ctor_get(v___x_2940_, 0);
 lean_inc_ref(v_map_u2081_2941_);
 lean_dec_ref(v___x_2940_);
@@ -8894,6 +8896,7 @@ v_moduleNames_3115_ = lean_ctor_get(v___x_3114_, 4);
 lean_inc_ref(v_moduleNames_3115_);
 lean_dec_ref(v___x_3114_);
 v___x_3116_ = l_Lean_Environment_constants(v_env_3108_);
+lean_dec_ref(v_env_3108_);
 v_map_u2081_3117_ = lean_ctor_get(v___x_3116_, 0);
 lean_inc_ref(v_map_u2081_3117_);
 lean_dec_ref(v___x_3116_);

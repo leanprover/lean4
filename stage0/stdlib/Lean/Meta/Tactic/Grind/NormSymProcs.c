@@ -12458,10 +12458,6 @@ lean_inc_ref(v_body_3535_);
 lean_inc_ref(v_binderType_3534_);
 lean_inc(v_binderName_3533_);
 v___x_3772_ = l_Lean_mkLambda(v_binderName_3533_, v_binderInfo_3536_, v_binderType_3534_, v_body_3535_);
-lean_inc(v_a_3437_);
-lean_inc_ref(v_a_3436_);
-lean_inc(v_a_3435_);
-lean_inc_ref(v_a_3434_);
 lean_inc_ref(v___x_3772_);
 v___x_3773_ = lean_infer_type(v___x_3772_, v_a_3434_, v_a_3435_, v_a_3436_, v_a_3437_);
 if (lean_obj_tag(v___x_3773_) == 0)

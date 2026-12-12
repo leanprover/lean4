@@ -1039,32 +1039,12 @@ if (v___x_392_ == 0)
 {
 lean_object* v___x_393_; lean_object* v___x_394_; 
 v___x_393_ = lean_box(0);
-lean_inc(v___y_387_);
-lean_inc_ref(v___y_386_);
-lean_inc(v___y_385_);
-lean_inc_ref(v___y_384_);
-lean_inc(v___y_383_);
-lean_inc_ref(v___y_382_);
-lean_inc(v___y_381_);
-lean_inc_ref(v___y_380_);
-lean_inc(v___y_379_);
-lean_inc(v___y_378_);
 lean_inc(v_a_389_);
 v___x_394_ = lean_grind_internalize(v_a_389_, v_gen_377_, v___x_393_, v___y_378_, v___y_379_, v___y_380_, v___y_381_, v___y_382_, v___y_383_, v___y_384_, v___y_385_, v___y_386_, v___y_387_);
 if (lean_obj_tag(v___x_394_) == 0)
 {
 lean_object* v___x_395_; 
 lean_dec_ref_known(v___x_394_, 1);
-lean_inc(v___y_387_);
-lean_inc_ref(v___y_386_);
-lean_inc(v___y_385_);
-lean_inc_ref(v___y_384_);
-lean_inc(v___y_383_);
-lean_inc_ref(v___y_382_);
-lean_inc(v___y_381_);
-lean_inc_ref(v___y_380_);
-lean_inc(v___y_379_);
-lean_inc(v___y_378_);
 v___x_395_ = lean_grind_cutsat_mk_var(v_a_389_, v___y_378_, v___y_379_, v___y_380_, v___y_381_, v___y_382_, v___y_383_, v___y_384_, v___y_385_, v___y_386_, v___y_387_);
 if (lean_obj_tag(v___x_395_) == 0)
 {
@@ -1199,16 +1179,6 @@ else
 {
 lean_object* v___x_421_; 
 lean_dec(v_gen_377_);
-lean_inc(v___y_387_);
-lean_inc_ref(v___y_386_);
-lean_inc(v___y_385_);
-lean_inc_ref(v___y_384_);
-lean_inc(v___y_383_);
-lean_inc_ref(v___y_382_);
-lean_inc(v___y_381_);
-lean_inc_ref(v___y_380_);
-lean_inc(v___y_379_);
-lean_inc(v___y_378_);
 v___x_421_ = lean_grind_cutsat_mk_var(v_a_389_, v___y_378_, v___y_379_, v___y_380_, v___y_381_, v___y_382_, v___y_383_, v___y_384_, v___y_385_, v___y_386_, v___y_387_);
 if (lean_obj_tag(v___x_421_) == 0)
 {

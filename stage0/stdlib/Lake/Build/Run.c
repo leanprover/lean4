@@ -100,6 +100,7 @@ lean_object* l_Lake_Job_toOpaque___redArg(lean_object*);
 lean_object* lean_string_utf8_byte_size(lean_object*);
 lean_object* lean_io_wait(lean_object*);
 lean_object* l_IO_CancelToken_new();
+extern lean_object* l_Lake_defaultMaxRevs;
 lean_object* l___private_Init_Data_Array_Basic_0__Array_foldlMUnsafe_fold(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, size_t, size_t, lean_object*);
 uint8_t l_instBEqOption_beq___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Lake_Build_Run_0__Lake_Monitor_spinnerFrames___closed__0___boxed__const__1;
@@ -443,8 +444,8 @@ LEAN_EXPORT lean_object* l___private_Lake_Build_Run_0__Lake_monitorBuild(lean_ob
 LEAN_EXPORT lean_object* l___private_Lake_Build_Run_0__Lake_monitorBuild___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_ctor_object l_Lake_Workspace_checkNoBuild___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 8, .m_other = 1, .m_tag = 0}, .m_objs = {((lean_object*)(((size_t)(1) << 1) | 1)),LEAN_SCALAR_PTR_LITERAL(3, 1, 0, 0, 0, 0, 0, 0)}};
 static const lean_object* l_Lake_Workspace_checkNoBuild___redArg___closed__0 = (const lean_object*)&l_Lake_Workspace_checkNoBuild___redArg___closed__0_value;
-static const lean_ctor_object l_Lake_Workspace_checkNoBuild___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*6 + 8, .m_other = 6, .m_tag = 0}, .m_objs = {((lean_object*)&l_Lake_Workspace_checkNoBuild___redArg___closed__0_value),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(1) << 1) | 1)),((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)(((size_t)(100) << 1) | 1)),LEAN_SCALAR_PTR_LITERAL(0, 1, 1, 0, 1, 0, 0, 0)}};
-static const lean_object* l_Lake_Workspace_checkNoBuild___redArg___closed__1 = (const lean_object*)&l_Lake_Workspace_checkNoBuild___redArg___closed__1_value;
+static lean_once_cell_t l_Lake_Workspace_checkNoBuild___redArg___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_Lake_Workspace_checkNoBuild___redArg___closed__1;
 static const lean_string_object l_Lake_Workspace_checkNoBuild___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 16, .m_capacity = 16, .m_length = 15, .m_data = "job computation"};
 static const lean_object* l_Lake_Workspace_checkNoBuild___redArg___closed__2 = (const lean_object*)&l_Lake_Workspace_checkNoBuild___redArg___closed__2_value;
 LEAN_EXPORT uint8_t l_Lake_Workspace_checkNoBuild___redArg(lean_object*, lean_object*);
@@ -7323,6 +7324,34 @@ lean_dec_ref(v_mctx_2574_);
 return v_res_2577_;
 }
 }
+static lean_object* _init_l_Lake_Workspace_checkNoBuild___redArg___closed__1(void){
+_start:
+{
+lean_object* v___x_2583_; lean_object* v___x_2584_; lean_object* v___x_2585_; lean_object* v___x_2586_; uint8_t v___x_2587_; uint8_t v___x_2588_; uint8_t v___x_2589_; lean_object* v___x_2590_; lean_object* v___x_2591_; 
+v___x_2583_ = l_Lake_defaultMaxRevs;
+v___x_2584_ = lean_box(1);
+v___x_2585_ = lean_unsigned_to_nat(0u);
+v___x_2586_ = lean_box(0);
+v___x_2587_ = 1;
+v___x_2588_ = 1;
+v___x_2589_ = 0;
+v___x_2590_ = ((lean_object*)(l_Lake_Workspace_checkNoBuild___redArg___closed__0));
+v___x_2591_ = lean_alloc_ctor(0, 6, 6);
+lean_ctor_set(v___x_2591_, 0, v___x_2590_);
+lean_ctor_set(v___x_2591_, 1, v___x_2586_);
+lean_ctor_set(v___x_2591_, 2, v___x_2585_);
+lean_ctor_set(v___x_2591_, 3, v___x_2584_);
+lean_ctor_set(v___x_2591_, 4, v___x_2586_);
+lean_ctor_set(v___x_2591_, 5, v___x_2583_);
+lean_ctor_set_uint8(v___x_2591_, sizeof(void*)*6, v___x_2589_);
+lean_ctor_set_uint8(v___x_2591_, sizeof(void*)*6 + 1, v___x_2588_);
+lean_ctor_set_uint8(v___x_2591_, sizeof(void*)*6 + 2, v___x_2588_);
+lean_ctor_set_uint8(v___x_2591_, sizeof(void*)*6 + 3, v___x_2589_);
+lean_ctor_set_uint8(v___x_2591_, sizeof(void*)*6 + 4, v___x_2587_);
+lean_ctor_set_uint8(v___x_2591_, sizeof(void*)*6 + 5, v___x_2589_);
+return v___x_2591_;
+}
+}
 LEAN_EXPORT uint8_t l_Lake_Workspace_checkNoBuild___redArg(lean_object* v_ws_2593_, lean_object* v_build_2594_){
 _start:
 {
@@ -7332,7 +7361,7 @@ v___x_2597_ = lean_st_mk_ref(v___x_2596_);
 v___x_2598_ = 0;
 v___x_2599_ = 1;
 v___x_2600_ = lean_box(0);
-v___x_2601_ = ((lean_object*)(l_Lake_Workspace_checkNoBuild___redArg___closed__1));
+v___x_2601_ = lean_obj_once(&l_Lake_Workspace_checkNoBuild___redArg___closed__1, &l_Lake_Workspace_checkNoBuild___redArg___closed__1_once, _init_l_Lake_Workspace_checkNoBuild___redArg___closed__1);
 lean_inc(v___x_2597_);
 v___x_2602_ = l___private_Lake_Build_Run_0__Lake_mkMonitorContext(v___x_2601_, v___x_2597_, v___x_2600_);
 v___x_2603_ = l___private_Lake_Build_Run_0__Lake_mkBuildContext(v_ws_2593_, v___x_2601_, v___x_2597_, v___x_2600_);

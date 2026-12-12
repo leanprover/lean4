@@ -867,10 +867,6 @@ v___x_211_ = lean_unsigned_to_nat(1u);
 v___x_212_ = lean_nat_sub(v___x_210_, v___x_211_);
 v_discr_213_ = lean_array_get_borrowed(v___x_202_, v_args_203_, v___x_212_);
 lean_dec(v___x_212_);
-lean_inc(v___y_208_);
-lean_inc_ref(v___y_207_);
-lean_inc(v___y_206_);
-lean_inc_ref(v___y_205_);
 lean_inc(v_discr_213_);
 v___x_214_ = lean_infer_type(v_discr_213_, v___y_205_, v___y_206_, v___y_207_, v___y_208_);
 if (lean_obj_tag(v___x_214_) == 0)
@@ -7169,10 +7165,6 @@ LEAN_EXPORT lean_object* l_Lean_Meta_mkCtorIdxApp(lean_object* v_e_2507_, lean_o
 _start:
 {
 lean_object* v___x_2513_; 
-lean_inc(v_a_2511_);
-lean_inc_ref(v_a_2510_);
-lean_inc(v_a_2509_);
-lean_inc_ref(v_a_2508_);
 lean_inc_ref(v_e_2507_);
 v___x_2513_ = lean_infer_type(v_e_2507_, v_a_2508_, v_a_2509_, v_a_2510_, v_a_2511_);
 if (lean_obj_tag(v___x_2513_) == 0)

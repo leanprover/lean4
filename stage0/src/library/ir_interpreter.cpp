@@ -189,21 +189,21 @@ object_ref const & decl_info(decl const & b) { lean_assert(decl_tag(b) == decl_k
 nat const & decl_max_jp(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 1); }
 nat const & decl_max_var(decl const & b) { return cnstr_get_ref_t<nat>(decl_info(b), 2); }
 
-extern "C" object * lean_ir_find_env_decl(object * env, object * n);
+extern "C" object * lean_ir_find_env_decl(b_obj_arg env, b_obj_arg n);
 option_ref<decl> find_ir_decl(elab_environment const & env, name const & n) {
-    return option_ref<decl>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
+    return option_ref<decl>(lean_ir_find_env_decl(env.raw(), n.raw()));
 }
 
 /* isMetaRestricted : BaseIO Bool */
 extern "C" uint8 lean_is_meta_restricted();
 
-extern "C" object * lean_ir_find_env_decl_boxed(object * env, object * n);
+extern "C" object * lean_ir_find_env_decl_boxed(b_obj_arg env, b_obj_arg n);
 option_ref<decl> find_ir_decl_boxed(elab_environment const & env, name const & n) {
-    return option_ref<decl>(lean_ir_find_env_decl_boxed(env.to_obj_arg(), n.to_obj_arg()));
+    return option_ref<decl>(lean_ir_find_env_decl_boxed(env.raw(), n.raw()));
 }
 
-extern "C" double lean_float_of_nat(lean_obj_arg a);
-extern "C" float lean_float32_of_nat(lean_obj_arg a);
+extern "C" double lean_float_of_nat(b_lean_obj_arg a);
+extern "C" float lean_float32_of_nat(b_lean_obj_arg a);
 
 static name * g_interpreter_prefer_native = nullptr;
 DEBUG_CODE(static name * g_interpreter_step = nullptr;)
@@ -215,9 +215,9 @@ static name_hash_map<object *> * g_init_globals;
 
 // reuse the compiler's name mangling to compute native symbol names
 /* getSymbolStem (env : Environment) (fn : Name) :  String */
-extern "C" obj_res lean_get_symbol_stem(obj_arg env, obj_arg fn);
+extern "C" obj_res lean_get_symbol_stem(b_obj_arg env, b_obj_arg fn);
 string_ref get_symbol_stem(elab_environment const & env, name const & fn) {
-    return string_ref(lean_get_symbol_stem(env.to_obj_arg(), fn.to_obj_arg()));
+    return string_ref(lean_get_symbol_stem(env.raw(), fn.raw()));
 }
 
 extern "C" obj_res lean_mk_mangled_boxed_name(obj_arg str);
@@ -237,14 +237,14 @@ static bool type_is_scalar(type t) {
             && t != type::Void;
 }
 
-extern "C" object* lean_get_regular_init_fn_name_for(object* env, object* fn);
+extern "C" object* lean_get_regular_init_fn_name_for(b_obj_arg env, b_obj_arg fn);
 optional<name> get_regular_init_fn_name_for(elab_environment const & env, name const & n) {
-    return to_optional<name>(lean_get_regular_init_fn_name_for(env.to_obj_arg(), n.to_obj_arg()));
+    return to_optional<name>(lean_get_regular_init_fn_name_for(env.raw(), n.raw()));
 }
 
-extern "C" object* lean_get_export_name_for(object* env, object* fn);
+extern "C" object* lean_get_export_name_for(b_obj_arg env, b_obj_arg fn);
 optional<name> get_export_name_for(elab_environment const & env, name const & n) {
-    return to_optional<name>(lean_get_export_name_for(env.to_obj_arg(), n.to_obj_arg()));
+    return to_optional<name>(lean_get_export_name_for(env.raw(), n.raw()));
 }
 
 /** \brief Value stored in an interpreter variable slot */
@@ -449,7 +449,7 @@ name_hash_map<bool> * g_non_native_modules;
 std::shared_mutex * g_native_symbol_cache_mutex;
 
 /* getImportedDeclModule (env : Environment) (declName : Name) : Name */
-extern "C" obj_res lean_get_imported_decl_module(obj_arg env, obj_arg fn);
+extern "C" obj_res lean_get_imported_decl_module(b_obj_arg env, b_obj_arg fn);
 
 /* markNonNativeModule (mod : @& Name) : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_mark_non_native_module(b_obj_arg mod) {
@@ -688,10 +688,8 @@ private:
                         nat const & n = lit_val_num(expr_lit_val(e));
                         switch (t) {
                             case type::Float:
-                                lean_inc(n.raw());
                                 return value::from_float(lean_float_of_nat(n.raw()));
                             case type::Float32:
-                                lean_inc(n.raw());
                                 return value::from_float32(lean_float32_of_nat(n.raw()));
                             case type::UInt8:
                             case type::UInt16:
@@ -996,7 +994,7 @@ private:
     bool is_from_non_native_module(name const & fn) {
         if (g_non_native_modules->empty())
             return false;
-        name mod(lean_get_imported_decl_module(m_env.to_obj_arg(), fn.to_obj_arg()));
+        name mod(lean_get_imported_decl_module(m_env.raw(), fn.raw()));
         return !mod.is_anonymous() && g_non_native_modules->find(mod) != g_non_native_modules->end();
     }
 
@@ -1334,10 +1332,10 @@ public:
     }
 };
 
-extern "C" object * lean_decl_get_sorry_dep(object * env, object * n);
+extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 
 optional<name> get_sorry_dep(elab_environment const & env, name const & n) {
-    return option_ref<name>(lean_decl_get_sorry_dep(env.to_obj_arg(), n.to_obj_arg())).get();
+    return option_ref<name>(lean_decl_get_sorry_dep(env.raw(), n.raw())).get();
 }
 
 object * run_boxed(elab_environment const & env, options const & opts, name const & fn, unsigned n, object **args) {

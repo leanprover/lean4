@@ -1902,10 +1902,6 @@ _start:
 lean_object* v___f_513_; lean_object* v___x_514_; 
 v___f_513_ = lean_alloc_closure((void*)(l___private_Lean_Meta_Tactic_Grind_EqResolution_0__Lean_Meta_Grind_topsortMVars_x3f_visitTypeOf___lam__0___boxed), 8, 1);
 lean_closure_set(v___f_513_, 0, v_ms_505_);
-lean_inc(v_a_511_);
-lean_inc_ref(v_a_510_);
-lean_inc(v_a_509_);
-lean_inc_ref(v_a_508_);
 v___x_514_ = lean_infer_type(v_m_506_, v_a_508_, v_a_509_, v_a_510_, v_a_511_);
 if (lean_obj_tag(v___x_514_) == 0)
 {
@@ -3864,10 +3860,6 @@ v_resetjp_1179_:
 lean_object* v___x_1182_; lean_object* v_a_1187_; lean_object* v___x_1188_; 
 v___x_1182_ = lean_box(0);
 v_a_1187_ = lean_array_uget_borrowed(v_as_1162_, v_i_1164_);
-lean_inc(v___y_1169_);
-lean_inc_ref(v___y_1168_);
-lean_inc(v___y_1167_);
-lean_inc_ref(v___y_1166_);
 lean_inc(v_a_1187_);
 v___x_1188_ = lean_infer_type(v_a_1187_, v___y_1166_, v___y_1167_, v___y_1168_, v___y_1169_);
 if (lean_obj_tag(v___x_1188_) == 0)
@@ -3968,10 +3960,6 @@ v_a_1208_ = lean_ctor_get(v___x_1207_, 0);
 lean_inc(v_a_1208_);
 lean_dec_ref_known(v___x_1207_, 1);
 v___x_1209_ = l_Lean_Expr_mvarId_x21(v_a_1187_);
-lean_inc(v___y_1169_);
-lean_inc_ref(v___y_1168_);
-lean_inc(v___y_1167_);
-lean_inc_ref(v___y_1166_);
 v___x_1210_ = lean_checked_assign(v___x_1209_, v_a_1208_, v___y_1166_, v___y_1167_, v___y_1168_, v___y_1169_);
 if (lean_obj_tag(v___x_1210_) == 0)
 {

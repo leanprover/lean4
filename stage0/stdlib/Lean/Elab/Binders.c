@@ -6732,10 +6732,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Elab_Binders_0__Lean_Elab_Term_checkLo
 _start:
 {
 lean_object* v___x_1978_; 
-lean_inc(v_a_1976_);
-lean_inc_ref(v_a_1975_);
-lean_inc(v_a_1974_);
-lean_inc_ref(v_a_1973_);
 v___x_1978_ = lean_whnf(v_type_1970_, v_a_1973_, v_a_1974_, v_a_1975_, v_a_1976_);
 if (lean_obj_tag(v___x_1978_) == 0)
 {
@@ -22123,8 +22119,8 @@ v_decls_8553_ = lean_ctor_get(v_b_8545_, 1);
 v_auxDeclToFullName_8554_ = lean_ctor_get(v_b_8545_, 2);
 v___x_8555_ = lean_array_uget_borrowed(v_as_8542_, v_i_8543_);
 v___x_8556_ = l_Lean_Expr_fvarId_x21(v___x_8555_);
-lean_inc_ref(v_b_8545_);
 v___x_8557_ = lean_local_ctx_find(v_b_8545_, v___x_8556_);
+lean_dec(v___x_8556_);
 if (lean_obj_tag(v___x_8557_) == 0)
 {
 v___y_8547_ = v_b_8545_;

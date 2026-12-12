@@ -6148,16 +6148,6 @@ goto v_resetjp_1905_;
 v_resetjp_1905_:
 {
 lean_object* v___x_1908_; 
-lean_inc(v_a_1874_);
-lean_inc_ref(v_a_1873_);
-lean_inc(v_a_1872_);
-lean_inc_ref(v_a_1871_);
-lean_inc(v_a_1870_);
-lean_inc_ref(v_a_1869_);
-lean_inc(v_a_1868_);
-lean_inc_ref(v_a_1867_);
-lean_inc(v_a_1866_);
-lean_inc(v_a_1865_);
 v___x_1908_ = lean_grind_preprocess(v_fst_1903_, v_a_1865_, v_a_1866_, v_a_1867_, v_a_1868_, v_a_1869_, v_a_1870_, v_a_1871_, v_a_1872_, v_a_1873_, v_a_1874_);
 if (lean_obj_tag(v___x_1908_) == 0)
 {
@@ -6183,16 +6173,6 @@ v_expr_1914_ = lean_ctor_get(v_a_1909_, 0);
 lean_inc_ref_n(v_expr_1914_, 2);
 lean_dec(v_a_1909_);
 v___x_1934_ = lean_box(0);
-lean_inc(v_a_1874_);
-lean_inc_ref(v_a_1873_);
-lean_inc(v_a_1872_);
-lean_inc_ref(v_a_1871_);
-lean_inc(v_a_1870_);
-lean_inc_ref(v_a_1869_);
-lean_inc(v_a_1868_);
-lean_inc_ref(v_a_1867_);
-lean_inc(v_a_1866_);
-lean_inc(v_a_1865_);
 v___x_1935_ = lean_grind_internalize(v_expr_1914_, v_a_1899_, v___x_1934_, v_a_1865_, v_a_1866_, v_a_1867_, v_a_1868_, v_a_1869_, v_a_1870_, v_a_1871_, v_a_1872_, v_a_1873_, v_a_1874_);
 if (lean_obj_tag(v___x_1935_) == 0)
 {
@@ -6992,16 +6972,6 @@ goto v_resetjp_2145_;
 v_resetjp_2145_:
 {
 lean_object* v___x_2148_; 
-lean_inc(v_a_2121_);
-lean_inc_ref(v_a_2120_);
-lean_inc(v_a_2119_);
-lean_inc_ref(v_a_2118_);
-lean_inc(v_a_2117_);
-lean_inc_ref(v_a_2116_);
-lean_inc(v_a_2115_);
-lean_inc_ref(v_a_2114_);
-lean_inc(v_a_2113_);
-lean_inc(v_a_2112_);
 lean_inc_ref(v_b_2111_);
 lean_inc_ref(v_a_2110_);
 v___x_2148_ = lean_grind_mk_eq_proof(v_a_2110_, v_b_2111_, v_a_2112_, v_a_2113_, v_a_2114_, v_a_2115_, v_a_2116_, v_a_2117_, v_a_2118_, v_a_2119_, v_a_2120_, v_a_2121_);

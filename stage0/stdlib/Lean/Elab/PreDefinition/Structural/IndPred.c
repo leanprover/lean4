@@ -6081,10 +6081,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Elab_PreDefinition_Structural_IndPred_
 _start:
 {
 lean_object* v___x_2334_; 
-lean_inc(v___y_2332_);
-lean_inc_ref(v___y_2331_);
-lean_inc(v___y_2330_);
-lean_inc_ref(v___y_2329_);
 v___x_2334_ = lean_infer_type(v_value_2328_, v___y_2329_, v___y_2330_, v___y_2331_, v___y_2332_);
 if (lean_obj_tag(v___x_2334_) == 0)
 {
@@ -6102,10 +6098,6 @@ lean_object* v_a_2340_; lean_object* v___x_2341_;
 v_a_2340_ = lean_ctor_get(v___x_2339_, 0);
 lean_inc_n(v_a_2340_, 2);
 lean_dec_ref_known(v___x_2339_, 1);
-lean_inc(v___y_2332_);
-lean_inc_ref(v___y_2331_);
-lean_inc(v___y_2330_);
-lean_inc_ref(v___y_2329_);
 v___x_2341_ = lean_infer_type(v_a_2340_, v___y_2329_, v___y_2330_, v___y_2331_, v___y_2332_);
 if (lean_obj_tag(v___x_2341_) == 0)
 {
@@ -6968,10 +6960,6 @@ _start:
 lean_object* v___x_2741_; lean_object* v___x_2742_; lean_object* v___x_2743_; 
 v___x_2741_ = lean_unsigned_to_nat(0u);
 v___x_2742_ = lean_array_get_borrowed(v___x_2726_, v_below_2734_, v___x_2741_);
-lean_inc(v___y_2739_);
-lean_inc_ref(v___y_2738_);
-lean_inc(v___y_2737_);
-lean_inc_ref(v___y_2736_);
 lean_inc(v___x_2742_);
 v___x_2743_ = lean_infer_type(v___x_2742_, v___y_2736_, v___y_2737_, v___y_2738_, v___y_2739_);
 if (lean_obj_tag(v___x_2743_) == 0)

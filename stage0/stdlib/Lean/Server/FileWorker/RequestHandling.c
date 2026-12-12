@@ -8091,7 +8091,6 @@ LEAN_EXPORT lean_object* l_Lean_Server_FileWorker_getInteractiveTermGoal___lam__
 _start:
 {
 lean_object* v___x_2068_; 
-lean_inc(v___y_2064_);
 v___x_2068_ = lean_infer_type(v_expr_2061_, v___y_2063_, v___y_2064_, v___y_2065_, v___y_2066_);
 if (lean_obj_tag(v___x_2068_) == 0)
 {
@@ -8102,7 +8101,6 @@ v_a_2069_ = lean_ctor_get(v___x_2068_, 0);
 lean_inc(v_a_2069_);
 lean_dec_ref_known(v___x_2068_, 1);
 v___x_2070_ = l_Lean_instantiateMVars___at___00Lean_Server_FileWorker_getInteractiveTermGoal_spec__0___redArg(v_a_2069_, v___y_2064_);
-lean_dec(v___y_2064_);
 return v___x_2070_;
 }
 else
@@ -8113,13 +8111,11 @@ v_val_2071_ = lean_ctor_get(v_expectedType_x3f_2062_, 0);
 lean_inc(v_val_2071_);
 lean_dec_ref_known(v_expectedType_x3f_2062_, 1);
 v___x_2072_ = l_Lean_instantiateMVars___at___00Lean_Server_FileWorker_getInteractiveTermGoal_spec__0___redArg(v_val_2071_, v___y_2064_);
-lean_dec(v___y_2064_);
 return v___x_2072_;
 }
 }
 else
 {
-lean_dec(v___y_2064_);
 lean_dec(v_expectedType_x3f_2062_);
 return v___x_2068_;
 }
@@ -8130,6 +8126,10 @@ _start:
 {
 lean_object* v_res_2080_; 
 v_res_2080_ = l_Lean_Server_FileWorker_getInteractiveTermGoal___lam__0(v_expr_2073_, v_expectedType_x3f_2074_, v___y_2075_, v___y_2076_, v___y_2077_, v___y_2078_);
+lean_dec(v___y_2078_);
+lean_dec_ref(v___y_2077_);
+lean_dec(v___y_2076_);
+lean_dec_ref(v___y_2075_);
 return v_res_2080_;
 }
 }

@@ -1296,10 +1296,6 @@ if (lean_obj_tag(v___x_304_) == 0)
 {
 lean_object* v___x_305_; 
 lean_dec_ref_known(v___x_304_, 1);
-lean_inc(v___y_281_);
-lean_inc_ref(v___y_280_);
-lean_inc(v___y_279_);
-lean_inc_ref(v___y_278_);
 lean_inc(v_a_300_);
 v___x_305_ = lean_infer_type(v_a_300_, v___y_278_, v___y_279_, v___y_280_, v___y_281_);
 if (lean_obj_tag(v___x_305_) == 0)

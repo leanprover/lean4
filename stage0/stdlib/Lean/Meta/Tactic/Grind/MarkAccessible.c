@@ -927,6 +927,7 @@ v___x_279_ = l_Lean_Meta_Grind_markGrindName(v___x_277_);
 v___x_280_ = l_Lean_LocalDecl_fvarId(v_val_275_);
 lean_dec(v_val_275_);
 v___x_281_ = l_Lean_LocalContext_setUserName(v_b_262_, v___x_280_, v___x_279_);
+lean_dec(v___x_280_);
 v_a_265_ = v___x_281_;
 goto v___jp_264_;
 }
@@ -983,7 +984,7 @@ lean_dec_ref_known(v___x_294_, 1);
 v_userName_296_ = lean_ctor_get(v_a_295_, 0);
 lean_inc(v_userName_296_);
 v_lctx_297_ = lean_ctor_get(v_a_295_, 1);
-lean_inc_ref_n(v_lctx_297_, 2);
+lean_inc_ref(v_lctx_297_);
 v_type_298_ = lean_ctor_get(v_a_295_, 2);
 lean_inc_ref(v_type_298_);
 v_localInstances_299_ = lean_ctor_get(v_a_295_, 4);

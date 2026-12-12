@@ -414,7 +414,6 @@ _start:
 lean_object* v___x_121_; uint8_t v___x_122_; 
 v___x_121_ = l_Lean_profiler;
 v___x_122_ = l_Lean_Option_get___at___00__private_Lean_Util_Profile_0__Lean_get__profiler_spec__0(v_o_120_, v___x_121_);
-lean_dec_ref(v_o_120_);
 return v___x_122_;
 }
 }
@@ -423,6 +422,7 @@ _start:
 {
 uint8_t v_res_124_; lean_object* v_r_125_; 
 v_res_124_ = lean_get_profiler(v_o_123_);
+lean_dec_ref(v_o_123_);
 v_r_125_ = lean_box(v_res_124_);
 return v_r_125_;
 }
@@ -488,8 +488,8 @@ _start:
 lean_object* v___x_140_; lean_object* v___x_141_; double v___x_142_; double v___x_143_; double v___x_144_; 
 v___x_140_ = l_Lean_profiler_threshold;
 v___x_141_ = l_Lean_Option_get___at___00Lean_profiler_threshold_getSecs_spec__0(v_o_139_, v___x_140_);
-lean_dec_ref(v_o_139_);
 v___x_142_ = lean_float_of_nat(v___x_141_);
+lean_dec(v___x_141_);
 v___x_143_ = lean_float_once(&l_Lean_profiler_threshold_getSecs___closed__0, &l_Lean_profiler_threshold_getSecs___closed__0_once, _init_l_Lean_profiler_threshold_getSecs___closed__0);
 v___x_144_ = lean_float_div(v___x_142_, v___x_143_);
 return v___x_144_;
@@ -500,6 +500,7 @@ _start:
 {
 double v_res_146_; lean_object* v_r_147_; 
 v_res_146_ = lean_get_profiler_threshold(v_o_145_);
+lean_dec_ref(v_o_145_);
 v_r_147_ = lean_box_float(v_res_146_);
 return v_r_147_;
 }

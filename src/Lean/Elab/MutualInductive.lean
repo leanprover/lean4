@@ -1506,7 +1506,7 @@ where
         if fieldTy.hasAnyFVar (indFVars.contains <| .fvar ·) then
           -- recursive types don't have eta
           return false
-        let fieldLevel := (← whnfD (← inferType fieldTy)) |>.sortLevel!
+        let fieldLevel ← getLevel fieldTy
         let some constraints := fieldLevel.zeroConstraints | univConstraints? := none
         if let some univConstraints := univConstraints? then
           univConstraints? := some (univConstraints ∪ constraints)

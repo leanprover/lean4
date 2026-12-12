@@ -278,7 +278,17 @@ structure LocalContext where
   fvarIdToDecl      : PersistentHashMap FVarId LocalDecl := {}
   decls             : PersistentArray (Option LocalDecl) := {}
   auxDeclToFullName : FVarIdMap Name                     := {}
+  /--
+  The let-variables whose `value?` contains an expression metavariable. `whnf` may zeta-delta
+  expand such a variable, so its result can depend on metavariable assignments even when the input
+  has none. Every function that adds, removes or modifies a declaration must keep this exact.
+  -/
+  mvarLetFVarIds    : FVarIdSet                          := {}
   deriving Inhabited
+
+/-- Adds or removes `decl.fvarId` from `s` according to whether `decl.value?` has expression metavariables. -/
+@[inline] def LocalContext.updateMVarLetFVarIds (s : FVarIdSet) (decl : LocalDecl) : FVarIdSet :=
+  if decl.value?.any (·.hasExprMVar) then s.insert decl.fvarId else Std.TreeSet.erase s decl.fvarId
 
 namespace LocalContext
 
@@ -290,16 +300,20 @@ def empty : LocalContext := {}
 def isEmpty (lctx : LocalContext) : Bool :=
   lctx.fvarIdToDecl.isEmpty
 
+/-- Returns `true` if some let-variable value in `lctx` has an expression metavariable. -/
+@[inline] def hasMVarLetValue (lctx : LocalContext) : Bool :=
+  !Std.TreeSet.isEmpty lctx.mvarLetFVarIds
+
 /-- Low level API for creating local declarations (`LocalDecl.cdecl`).
 It is used to implement actions in the monads `Elab` and `Tactic`.
 It should not be used directly since the argument `(fvarId : FVarId)` is
 assumed to be unique. You can create a unique fvarId with `mkFreshFVarId`. -/
 def mkLocalDecl (lctx : LocalContext) (fvarId : FVarId) (userName : Name) (type : Expr) (bi : BinderInfo := BinderInfo.default) (kind : LocalDeclKind := .default) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     let idx  := decls.size
     let decl := LocalDecl.cdecl idx fvarId userName type bi kind
-    { fvarIdToDecl := map.insert fvarId decl, decls := decls.push decl, auxDeclToFullName }
+    { fvarIdToDecl := map.insert fvarId decl, decls := decls.push decl, auxDeclToFullName, mvarLetFVarIds }
 
 -- `mkLocalDecl` without `kind`
 @[export lean_local_ctx_mk_local_decl]
@@ -309,10 +323,11 @@ private def mkLocalDeclExported (lctx : LocalContext) (fvarId : FVarId) (userNam
 /-- Low level API for let declarations. Do not use directly.-/
 def mkLetDecl (lctx : LocalContext) (fvarId : FVarId) (userName : Name) (type : Expr) (value : Expr) (nondep := false) (kind : LocalDeclKind := default) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     let idx  := decls.size
     let decl := LocalDecl.ldecl idx fvarId userName type value nondep kind
-    { fvarIdToDecl := map.insert fvarId decl, decls := decls.push decl, auxDeclToFullName }
+    let mvarLetFVarIds := if !nondep && value.hasExprMVar then mvarLetFVarIds.insert fvarId else mvarLetFVarIds
+    { fvarIdToDecl := map.insert fvarId decl, decls := decls.push decl, auxDeclToFullName, mvarLetFVarIds }
 
 @[export lean_local_ctx_mk_let_decl]
 private def mkLetDeclExported (lctx : LocalContext) (fvarId : FVarId) (userName : Name) (type : Expr) (value : Expr) (nondep : Bool) : LocalContext :=
@@ -321,22 +336,23 @@ private def mkLetDeclExported (lctx : LocalContext) (fvarId : FVarId) (userName 
 /-- Low level API for auxiliary declarations. Do not use directly. -/
 def mkAuxDecl (lctx : LocalContext) (fvarId : FVarId) (userName : Name) (type : Expr) (fullName : Name) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     let idx  := decls.size
     let decl := LocalDecl.cdecl idx fvarId userName type .default .auxDecl
     let auxDeclToFullName := auxDeclToFullName.insert fvarId fullName
-    { fvarIdToDecl := map.insert fvarId decl, decls := decls.push decl, auxDeclToFullName }
+    { fvarIdToDecl := map.insert fvarId decl, decls := decls.push decl, auxDeclToFullName, mvarLetFVarIds }
 
 /-- Low level API for adding a local declaration.
 Do not use directly. -/
 def addDecl (lctx : LocalContext) (newDecl : LocalDecl) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     let idx     := decls.size
     let newDecl := newDecl.setIndex idx
-    { fvarIdToDecl := map.insert newDecl.fvarId newDecl
-      decls        := decls.push newDecl
-      auxDeclToFullName }
+    { fvarIdToDecl   := map.insert newDecl.fvarId newDecl
+      decls          := decls.push newDecl
+      auxDeclToFullName
+      mvarLetFVarIds := updateMVarLetFVarIds mvarLetFVarIds newDecl }
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_ctx_find]
@@ -381,18 +397,19 @@ private partial def popTailNoneAux (a : PArray (Option LocalDecl)) : PArray (Opt
 
 def erase (lctx : LocalContext) (fvarId : FVarId) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     match map.find? fvarId with
     | none      => lctx
     | some decl =>
       { fvarIdToDecl      := map.erase fvarId
         decls             := popTailNoneAux (decls.set decl.index none)
         auxDeclToFullName :=
-          if decl.isAuxDecl then auxDeclToFullName.erase fvarId else auxDeclToFullName }
+          if decl.isAuxDecl then auxDeclToFullName.erase fvarId else auxDeclToFullName
+        mvarLetFVarIds    := Std.TreeSet.erase mvarLetFVarIds fvarId }
 
 def pop (lctx : LocalContext) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     if _ : decls.size = 0 then lctx
     else match decls[decls.size - 1] with
       | none      => lctx -- unreachable
@@ -400,7 +417,8 @@ def pop (lctx : LocalContext) : LocalContext :=
         { fvarIdToDecl      := map.erase decl.fvarId
           decls             := popTailNoneAux decls.pop
           auxDeclToFullName :=
-            if decl.isAuxDecl then auxDeclToFullName.erase decl.fvarId else auxDeclToFullName }
+            if decl.isAuxDecl then auxDeclToFullName.erase decl.fvarId else auxDeclToFullName
+          mvarLetFVarIds    := Std.TreeSet.erase mvarLetFVarIds decl.fvarId }
 
 def findFromUserName? (lctx : LocalContext) (userName : Name) : Option LocalDecl :=
   lctx.decls.findSomeRev? fun decl =>
@@ -434,18 +452,19 @@ def setUserName (lctx : LocalContext) (fvarId : FVarId) (userName : Name) : Loca
   let decl := decl.setUserName userName
   { fvarIdToDecl      := lctx.fvarIdToDecl.insert decl.fvarId decl,
     decls             := lctx.decls.set decl.index decl,
-    auxDeclToFullName := lctx.auxDeclToFullName }
+    auxDeclToFullName := lctx.auxDeclToFullName,
+    mvarLetFVarIds    := lctx.mvarLetFVarIds }
 
 def renameUserName (lctx : LocalContext) (fromName : Name) (toName : Name) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     match lctx.findFromUserName? fromName with
     | none      => lctx
     | some decl =>
       let decl := decl.setUserName toName;
       { fvarIdToDecl := map.insert decl.fvarId decl,
         decls        := decls.set decl.index decl,
-        auxDeclToFullName }
+        auxDeclToFullName, mvarLetFVarIds }
 
 /--
 Low-level function for updating the local context.
@@ -454,14 +473,15 @@ and neither the `index` nor `fvarId` are modified.
 -/
 @[inline] def modifyLocalDecl (lctx : LocalContext) (fvarId : FVarId) (f : LocalDecl → LocalDecl) : LocalContext :=
   match lctx with
-  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName } =>
+  | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds } =>
     match lctx.find? fvarId with
     | none      => lctx
     | some decl =>
       let decl := f decl
-      { fvarIdToDecl := map.insert decl.fvarId decl
-        decls        := decls.set decl.index decl
-        auxDeclToFullName }
+      { fvarIdToDecl   := map.insert decl.fvarId decl
+        decls          := decls.set decl.index decl
+        auxDeclToFullName
+        mvarLetFVarIds := updateMVarLetFVarIds mvarLetFVarIds decl }
 
 /--
 Low-level function for updating every declaration in the local context.
@@ -471,11 +491,12 @@ and neither the `index` nor `fvarId` are modified.
 def modifyLocalDecls (lctx : LocalContext) (f : LocalDecl → LocalDecl) : LocalContext :=
   lctx.decls.foldl (init := lctx) fun
     | lctx, none => lctx
-    | { fvarIdToDecl := map, decls := decls, auxDeclToFullName }, some decl =>
+    | { fvarIdToDecl := map, decls := decls, auxDeclToFullName, mvarLetFVarIds }, some decl =>
       let decl := f decl
-      { fvarIdToDecl := map.insert decl.fvarId decl
-        decls        := decls.set decl.index decl
-        auxDeclToFullName }
+      { fvarIdToDecl   := map.insert decl.fvarId decl
+        decls          := decls.set decl.index decl
+        auxDeclToFullName
+        mvarLetFVarIds := updateMVarLetFVarIds mvarLetFVarIds decl }
 
 /--
 Set the kind of the given fvar.
@@ -695,8 +716,11 @@ def LocalDecl.replaceFVarId (fvarId : FVarId) (e : Expr) (d : LocalDecl) : Local
 
 def LocalContext.replaceFVarId (fvarId : FVarId) (e : Expr) (lctx : LocalContext) : LocalContext :=
   let lctx := lctx.erase fvarId
+  let decls := lctx.decls.map fun localDecl? => localDecl?.map (·.replaceFVarId fvarId e)
+  -- `e` may bring metavariables into the values that mention `fvarId`.
+  let mvarLetFVarIds := if !e.hasExprMVar then lctx.mvarLetFVarIds else
+    decls.foldl (init := lctx.mvarLetFVarIds) fun s decl? => decl?.elim s (updateMVarLetFVarIds s)
   { fvarIdToDecl := lctx.fvarIdToDecl.map (·.replaceFVarId fvarId e)
-    decls := lctx.decls.map fun localDecl? => localDecl?.map (·.replaceFVarId fvarId e),
-    auxDeclToFullName := lctx.auxDeclToFullName }
+    decls, auxDeclToFullName := lctx.auxDeclToFullName, mvarLetFVarIds }
 
 end Lean

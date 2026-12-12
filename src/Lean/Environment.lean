@@ -3201,9 +3201,13 @@ private structure RealizeConstResult where
   dyn : Dynamic
 deriving Nonempty, TypeName
 
-/-- Plumbing function for `Lean.Meta.realizeConst`; see documentation there. -/
+/--
+Plumbing function for `Lean.Meta.realizeConst`; see documentation there. If `skipKernelTC` is true,
+the realized constants are added to this branch's kernel environment without type checking, as for
+`debug.skipKernelTC`.
+-/
 def realizeConst (env : Environment) (forConst : Name) (constName : Name)
-    (realize : Environment → Options → BaseIO (Environment × Dynamic)) :
+    (realize : Environment → Options → BaseIO (Environment × Dynamic)) (skipKernelTC := false) :
     IO (Environment × Task (Option Kernel.Exception) × Dynamic) := do
   -- `realizeValue` checks this as well but can only name the key type in its error message
   unless env.areRealizationsEnabledForConst forConst do
@@ -3283,7 +3287,7 @@ def realizeConst (env : Environment) (forConst : Name) (constName : Name)
     `env` is the environment that requested the realization. There are two cases.
 
     1. `env.isRealizing` is `false`: the request did not come from inside another realization.
-       The kernel type checks the constants here.
+       The kernel type checks the constants here, unless `skipKernelTC` is true.
 
     2. `env.isRealizing` is `true`: the request came from inside another realization `R`, and `env`
        is the environment `R` is running in. The constants are added to `kenv` without type
@@ -3293,7 +3297,7 @@ def realizeConst (env : Environment) (forConst : Name) (constName : Name)
        and this code runs again for the environment that requested `R`.
     -/
     checked := (← BaseIO.bindTask (t := env.checked) (sync := true) fun kenv =>
-      BaseIO.mapTask (t := res.replayKernel (doCheck := !env.isRealizing) kenv) fun
+      BaseIO.mapTask (t := res.replayKernel (doCheck := !env.isRealizing && !skipKernelTC) kenv) fun
         | .ok kenv' => return kenv'
         | .error e => do
           exPromise.resolve e

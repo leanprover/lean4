@@ -884,7 +884,7 @@ where
         try
           getStructureName parentType
         catch ex =>
-          -- Check for `structure S extends ..., S : P` and suggest `structure S : P extends ...`
+          -- Check for `structure S extends ..., S : P` where `P` is a type universe
           let mkHint : StructElabM MessageData := do
             let `(Parser.Command.structParent| $_:ident :%$tk $p) := parentView.ref | return .nil
             let .original .. := tk.getHeadInfo | return .nil

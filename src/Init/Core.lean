@@ -296,7 +296,7 @@ first component is not typically useful due to proof irrelevance: there's no poi
 specific proof because all proofs are equal anyway.
 -/
 @[pp_using_anonymous_constructor]
-structure PSigma {α : Sort u} (β : α → Sort v) where
+structure PSigma {α : Sort u} (β : α → Sort v) : Sort (max u v) where
   /-- Constructs a fully universe-polymorphic dependent pair. -/
   mk ::
   /--

@@ -227,7 +227,7 @@ theorem take_subset_take_left (l : List α) {i j : Nat} (h : i ≤ j) : take i l
 /-! ### drop -/
 
 theorem lt_length_drop {xs : List α} {i j : Nat} (h : i + j < xs.length) : j < (xs.drop i).length := by
-  have A : i < xs.length := Nat.lt_of_le_of_lt (Nat.LE.intro rfl) h
+  have A : i < xs.length := Nat.lt_of_le_of_lt (Nat.le_of_add_eq rfl) h
   rw [(take_append_drop i xs).symm] at h
   simpa only [Nat.le_of_lt A, Nat.min_eq_left, Nat.add_lt_add_iff_left, length_take,
     length_append] using h

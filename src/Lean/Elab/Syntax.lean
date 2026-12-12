@@ -25,17 +25,33 @@ def expandOptPrecedence (stx : Syntax) : MacroM (Option Nat) :=
   else
     return some (← evalPrec stx[0][1])
 
-private def mkParserSeq (ds : Array (Term × Nat)) : TermElabM (Term × Nat) := do
+/-- A `ParserDescr` generated from `syntax` syntax. -/
+structure ToParserDescrResult where
+  /-- Term of type `ParserDescr`. -/
+  stx : Term
+  /--
+  The value of `stx`, unless it refers to a `ParserDescr` declaration whose value is not recorded in
+  `Parser.parserDescrExt`.
+  -/
+  val? : Option ParserDescr
+  /-- Number of syntax nodes the parser produces. -/
+  stackSz : Nat
+  deriving Inhabited
+
+private def mkParserSeq (ds : Array ToParserDescrResult) : TermElabM ToParserDescrResult := do
   if h₀ : ds.size = 0 then
     throwUnsupportedSyntax
   else if h₁ : ds.size = 1 then
     pure ds[0]
   else
-    let mut (r, stackSum) := ds[0]
-    for (d, stackSz) in ds[1...ds.size] do
-      r ← `(ParserDescr.binary `andthen $r $d)
-      stackSum := stackSum + stackSz
-    return (r, stackSum)
+    let mut r := ds[0]
+    for d in ds[1...ds.size] do
+      r := {
+        stx := ← `(ParserDescr.binary `andthen $(r.stx) $(d.stx))
+        val? := return .binary `andthen (← r.val?) (← d.val?)
+        stackSz := r.stackSz + d.stackSz
+      }
+    return r
 
 structure ToParserDescrContext where
   catName  : Name
@@ -45,18 +61,19 @@ structure ToParserDescrContext where
   behavior : Parser.LeadingIdentBehavior
 
 abbrev ToParserDescrM := ReaderT ToParserDescrContext (StateRefT (Option Nat) TermElabM)
-abbrev ToParserDescr := ToParserDescrM (Term × Nat)
+abbrev ToParserDescr := ToParserDescrM ToParserDescrResult
 private def markAsTrailingParser (lhsPrec : Nat) : ToParserDescrM Unit := set (some lhsPrec)
 
 @[inline] private def withNotFirst {α} (x : ToParserDescrM α) : ToParserDescrM α :=
   withReader (fun ctx => { ctx with first := false }) x
 
-def ensureUnaryOutput (x : Term × Nat) : Term :=
-  let (stx, stackSz) := x
-  if stackSz != 1 then
-    Unhygienic.run ``(ParserDescr.unary $(quote `group) $stx)
+def ensureUnaryOutput (x : ToParserDescrResult) : ToParserDescrResult :=
+  if x.stackSz != 1 then
+    { stx := Unhygienic.run ``(ParserDescr.unary $(quote `group) $(x.stx))
+      val? := x.val?.map (.unary `group)
+      stackSz := 1 }
   else
-    stx
+    x
 
 @[inline] private def withNestedParser (x : ToParserDescr) : ToParserDescr := do
   withReader (fun ctx => { ctx with leftRec := false, first := false }) x
@@ -118,11 +135,11 @@ open TSyntax.Compat in
   Given a `stx` of category `syntax`, return a `(newStx, lhsPrec?)`,
   where `newStx` is of category `term`. After elaboration, `newStx` should have type
   `TrailingParserDescr` if `lhsPrec?.isSome`, and `ParserDescr` otherwise. -/
-partial def toParserDescr (stx : Syntax) (catName : Name) : TermElabM (Term × Option Nat) := do
+partial def toParserDescr (stx : Syntax) (catName : Name) :
+    TermElabM (ToParserDescrResult × Option Nat) := do
   let env ← getEnv
   let behavior := Parser.leadingIdentBehavior env catName
-  let ((newStx, _), lhsPrec?) ← (process stx { catName := catName, first := true, leftRec := true, behavior := behavior }).run none
-  return (newStx, lhsPrec?)
+  (process stx { catName := catName, first := true, leftRec := true, behavior := behavior }).run none
 where
   process (stx : Syntax) : ToParserDescr := withRef stx do
     let kind := stx.getKind
@@ -175,7 +192,7 @@ where
       throwErrorAt stx "invalid atomic left recursive syntax"
     let prec? ← liftMacroM <| expandOptPrecedence stx[1]
     let prec := prec?.getD 0
-    return (← `(ParserDescr.cat $(quote catName) $(quote prec)), 1)
+    return { stx := ← `(ParserDescr.cat $(quote catName) $(quote prec)), val? := some (.cat catName prec), stackSz := 1 }
 
   processAlias (id : Syntax) (args : Array Syntax) := do
     let aliasName := id.getId.eraseMacroScopes
@@ -191,23 +208,40 @@ where
           | `(stx| $sym:str) => pure sym
           | _ => return arg'
         let sym := sym.getString
-        return (← `(ParserDescr.nodeWithAntiquot $(quote sym) $(quote (Name.str `token sym)) $(arg'.1)), 1)
+        let kind := Name.str `token sym
+        return {
+          stx := ← `(ParserDescr.nodeWithAntiquot $(quote sym) $(quote kind) $(arg'.stx))
+          val? := arg'.val?.map (.nodeWithAntiquot sym kind)
+          stackSz := 1
+        }
     else
       pure args'
     let (args', stackSz) := if let some stackSz := info.stackSz? then
       if !info.autoGroupArgs then
-        (args'.map (·.1), stackSz)
+        (args', stackSz)
       else
         (args'.map ensureUnaryOutput, stackSz)
     else
-      let (args', stackSzs) := args'.unzip
-      (args', stackSzs.foldl (· + ·) 0)
-    let stx ← match args' with
-      | #[]       => Parser.ensureConstantParserAlias aliasName; ``(ParserDescr.const $(quote aliasName))
-      | #[p1]     => Parser.ensureUnaryParserAlias aliasName; ``(ParserDescr.unary $(quote aliasName) $p1)
-      | #[p1, p2] => Parser.ensureBinaryParserAlias aliasName; ``(ParserDescr.binary $(quote aliasName) $p1 $p2)
+      (args', args'.foldl (fun n (arg : ToParserDescrResult) => n + arg.stackSz) 0)
+    match args' with
+      | #[]       =>
+        Parser.ensureConstantParserAlias aliasName
+        return { stx := ← ``(ParserDescr.const $(quote aliasName)), val? := some (.const aliasName), stackSz }
+      | #[p1]     =>
+        Parser.ensureUnaryParserAlias aliasName
+        return {
+          stx := ← ``(ParserDescr.unary $(quote aliasName) $(p1.stx))
+          val? := p1.val?.map (.unary aliasName)
+          stackSz
+        }
+      | #[p1, p2] =>
+        Parser.ensureBinaryParserAlias aliasName
+        return {
+          stx := ← ``(ParserDescr.binary $(quote aliasName) $(p1.stx) $(p2.stx))
+          val? := return .binary aliasName (← p1.val?) (← p2.val?)
+          stackSz
+        }
       | _         => unreachable!
-    return (stx, stackSz)
 
   processNullaryOrCat (stx : Syntax) := do
     let ident := stx[0]
@@ -216,8 +250,7 @@ where
     | some (.parser c (isDescr := true)) =>
       ensureNoPrec stx
       -- `syntax _ :=` at least enforces this
-      let stackSz := 1
-      return (mkIdentFrom stx c, stackSz)
+      return { stx := mkIdentFrom stx c, val? := Parser.parserDescrExt.find? (← getEnv) c, stackSz := 1 }
     | some (.parser c (isDescr := false)) =>
       if (← Parser.getParserAliasInfo id).declName == c then
         -- prefer parser alias over base declaration because it has more metadata, #2249
@@ -225,8 +258,7 @@ where
         return (← processAlias ident #[])
       ensureNoPrec stx
       -- as usual, we assume that people using `Parser` know what they are doing
-      let stackSz := 1
-      return (← `(ParserDescr.parser $(quote c)), stackSz)
+      return { stx := ← `(ParserDescr.parser $(quote c)), val? := some (.parser c), stackSz := 1 }
     | some (.category _) =>
       processParserCategory stx
     | some (.alias _) =>
@@ -237,16 +269,32 @@ where
   processSepBy (stx : Syntax) := do
     let p ← ensureUnaryOutput <$> withNestedParser do process stx[1]
     let sep := stx[3]
-    let psep ← if stx[4].isNone then `(ParserDescr.symbol $sep) else ensureUnaryOutput <$> withNestedParser do process stx[4][1]
+    let sepVal? := sep.isStrLit?
+    let psep ← if stx[4].isNone then
+      pure { stx := ← `(ParserDescr.symbol $sep), val? := sepVal?.map .symbol, stackSz := 1 }
+    else
+      ensureUnaryOutput <$> withNestedParser do process stx[4][1]
     let allowTrailingSep := !stx[5].isNone
-    return (← `((with_annotate_term $(stx[0]) @ParserDescr.sepBy) $p $sep $psep $(quote allowTrailingSep)), 1)
+    return {
+      stx := ← `((with_annotate_term $(stx[0]) @ParserDescr.sepBy) $(p.stx) $sep $(psep.stx) $(quote allowTrailingSep))
+      val? := return .sepBy (← p.val?) (← sepVal?) (← psep.val?) allowTrailingSep
+      stackSz := 1
+    }
 
   processSepBy1 (stx : Syntax) := do
     let p ← ensureUnaryOutput <$> withNestedParser do process stx[1]
     let sep := stx[3]
-    let psep ← if stx[4].isNone then `(ParserDescr.symbol $sep) else ensureUnaryOutput <$> withNestedParser do process stx[4][1]
+    let sepVal? := sep.isStrLit?
+    let psep ← if stx[4].isNone then
+      pure { stx := ← `(ParserDescr.symbol $sep), val? := sepVal?.map .symbol, stackSz := 1 }
+    else
+      ensureUnaryOutput <$> withNestedParser do process stx[4][1]
     let allowTrailingSep := !stx[5].isNone
-    return (← `((with_annotate_term $(stx[0]) @ParserDescr.sepBy1) $p $sep $psep $(quote allowTrailingSep)), 1)
+    return {
+      stx := ← `((with_annotate_term $(stx[0]) @ParserDescr.sepBy1) $(p.stx) $sep $(psep.stx) $(quote allowTrailingSep))
+      val? := return .sepBy1 (← p.val?) (← sepVal?) (← psep.val?) allowTrailingSep
+      stackSz := 1
+    }
 
   isValidAtom (s : String) : Bool :=
     -- Pretty-printing instructions shouldn't affect validity
@@ -270,19 +318,27 @@ where
     /- For syntax categories where initialized with `LeadingIdentBehavior` different from default (e.g., `tactic`), we automatically mark
        the first symbol as nonReserved. -/
     if (← read).behavior != Parser.LeadingIdentBehavior.default && (← read).first then
-      return (← `(ParserDescr.nonReservedSymbol $(quote atom) false), 1)
+      return { stx := ← `(ParserDescr.nonReservedSymbol $(quote atom) false), val? := some (.nonReservedSymbol atom false), stackSz := 1 }
     else
-      return (← `(ParserDescr.symbol $(quote atom)), 1)
+      return { stx := ← `(ParserDescr.symbol $(quote atom)), val? := some (.symbol atom), stackSz := 1 }
 
   processNonReserved (stx : Syntax) := do
     let atom ← validAtom stx[1]
-    return (← `((with_annotate_term $(stx[0]) @ParserDescr.nonReservedSymbol) $(quote atom) false), 1)
+    return {
+      stx := ← `((with_annotate_term $(stx[0]) @ParserDescr.nonReservedSymbol) $(quote atom) false)
+      val? := some (.nonReservedSymbol atom false)
+      stackSz := 1
+    }
 
   processUnicode (stx : Syntax) := do
     let atom ← validAtom stx[1]
     let asciiAtom ← validAtom stx[3]
     let preserveForPP := !stx[4].isNone
-    return (← `((with_annotate_term $(stx[0]) @ParserDescr.unicodeSymbol) $(quote atom) $(quote asciiAtom) $(quote preserveForPP)), 1)
+    return {
+      stx := ← `((with_annotate_term $(stx[0]) @ParserDescr.unicodeSymbol) $(quote atom) $(quote asciiAtom) $(quote preserveForPP))
+      val? := some (.unicodeSymbol atom asciiAtom preserveForPP)
+      stackSz := 1
+    }
 
 end Term
 
@@ -295,6 +351,9 @@ private def declareSyntaxCatQuotParser (catName : Name) : CommandElabM Unit := d
   if let .str _ suffix := catName then
     let quotSymbol := "`(" ++ suffix ++ "| "
     let name := catName ++ `quot
+    modifyEnv (Parser.parserDescrExt.insert · ((← getCurrNamespace) ++ name) <|
+      .node `Lean.Parser.Term.quot Parser.maxPrec <| .node name Parser.maxPrec <|
+        .binary `andthen (.symbol quotSymbol) <| .binary `andthen (.cat catName 0) (.symbol ")"))
     let cmd ← `(
       @[term_parser] public meta def $(mkIdent name) : Lean.ParserDescr :=
         Lean.ParserDescr.node `Lean.Parser.Term.quot $(quote Lean.Parser.maxPrec)
@@ -473,10 +532,16 @@ def elabSyntax (stx : Syntax) : CommandElabM Name := do
   let vis := Parser.Command.visibility.ofAttrKind attrKind
   let d ← if let some lhsPrec := lhsPrec? then
     `($[$doc?:docComment]? @[$attrInstances,*] $vis:visibility meta def $declName:ident : Lean.TrailingParserDescr :=
-        ParserDescr.trailingNode $(quote stxNodeKind) $(quote prec) $(quote lhsPrec) $val)
+        ParserDescr.trailingNode $(quote stxNodeKind) $(quote prec) $(quote lhsPrec) $(val.stx))
   else
     `($[$doc?:docComment]? @[$attrInstances,*] $vis:visibility meta def $declName:ident : Lean.ParserDescr :=
-        ParserDescr.node $(quote stxNodeKind) $(quote prec) $val)
+        ParserDescr.node $(quote stxNodeKind) $(quote prec) $(val.stx))
+  -- Record the value before the parser attribute is applied so that it does not evaluate the
+  -- declaration
+  if let some val := val.val? then
+    modifyEnv (Parser.parserDescrExt.insert · stxNodeKind <| match lhsPrec? with
+      | some lhsPrec => .trailingNode stxNodeKind prec lhsPrec val
+      | none         => .node stxNodeKind prec val)
   trace `Elab fun _ => d
   withMacroExpansion stx d <| elabCommand d
   if let some (text?, since?) := deprecation? then
@@ -495,8 +560,15 @@ def elabSyntax (stx : Syntax) : CommandElabM Name := do
   -- TODO: nonatomic names
   let (val, _) ← runTermElabM fun _ => Term.toParserDescr (mkNullNode ps) Name.anonymous
   let stxNodeKind := (← getCurrNamespace) ++ declName.getId
-  let stx' ← `($[$doc?:docComment]? $[$vis?:visibility]? meta def $declName:ident : Lean.ParserDescr := ParserDescr.nodeWithAntiquot $(quote (toString declName.getId)) $(quote stxNodeKind) $val)
+  let stx' ← `($[$doc?:docComment]? $[$vis?:visibility]? meta def $declName:ident : Lean.ParserDescr := ParserDescr.nodeWithAntiquot $(quote (toString declName.getId)) $(quote stxNodeKind) $(val.stx))
   withMacroExpansion stx stx' <| elabCommand stx'
+  if let some val := val.val? then
+    -- The declaration is private unless the command is public
+    let env := (← getEnv).setExporting false
+    let fullName? := #[stxNodeKind, mkPrivateName env stxNodeKind].find? env.contains
+    if let some fullName := fullName? then
+      modifyEnv (Parser.parserDescrExt.insert · fullName <|
+        .nodeWithAntiquot (toString declName.getId) stxNodeKind val)
 
 def checkRuleKind (actual expected : SyntaxNodeKind) : Bool :=
   actual == expected || actual == expected ++ `antiquot

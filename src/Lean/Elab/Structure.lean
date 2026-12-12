@@ -427,20 +427,19 @@ def structureSyntaxToView (modifiers : Modifiers) (stx : Syntax) : TermElabM Str
     addDeclarationRangesForBuiltin declName modifiers.stx stx
     let (binders, type?) := expandOptDeclSig stx[2]
     let exts := stx[3]
-    let type? ←
-      -- Compatibility mode for `structure S extends P : Type` syntax
-      if type?.isNone && !exts.isNone && !exts[0][2].isNone then
-        logWarningAt exts[0][2][0] <| "\
-          The syntax is now `structure S : Type extends P` rather than `structure S extends P : Type`"
-          ++ .note "The purpose of this change is to accommodate `structure S extends toP : P` syntax for naming parent projections."
-        pure (some exts[0][2][0][1])
-      else
-        if !exts.isNone && !exts[0][2].isNone then
-          logErrorAt exts[0][2][0] <| "\
-              Unexpected additional resulting type. \
-              The syntax is now `structure S : Type extends P` rather than `structure S extends P : Type`."
-              ++ .note "The purpose of this change is to accommodate `structure S extends toP : P` syntax for naming parent projections."
-        pure type?
+    -- Check for `structure S extends P x y z : Type` mistake
+    if !exts[0][2].isNone then
+      let ty := exts[0][2]
+      let mkHint : TermElabM MessageData := do
+        let .original .. := ty.getHeadInfo | return .nil
+        MessageData.hint (ref? := ty)
+          m!"Perhaps it is meant to be the resulting type. \
+            Either move the ascription before `extends` or \
+            try deleting it:"
+          #[{ suggestion := "", span? := ty,
+              toCodeActionTitle? := some fun _ => "Delete type ascription"
+              previewSpan? := exts }]
+      throwErrorAt ty m!"Unexpected type ascription after `extends` clause." ++ (← mkHint)
     let parents ← expandParents exts
     let derivingClasses ← getOptDerivingClasses stx[5]
     let fields ← expandFields stx modifiers declName
@@ -881,13 +880,29 @@ where
         return ← go (i + 1)
       if rs.any (fun r => r.indFVar == parentType.getAppFn) then
         throwError "Structure cannot extend types defined in the same mutual block"
-      let parentStructName ← try
+      let parentStructName ← withRef parentView.type do
+        try
           getStructureName parentType
         catch ex =>
-          throwErrorAt parentView.type ex.toMessageData
-            ++ .hint' "This error is possibly due to a change in the `structure` syntax. \
-            Now the syntax is `structure S : Type extends P` rather than `structure S extends P : Type`.\n\n\
-            The purpose of the change is to accommodate `structure S extends toP : P` syntax for naming parent projections."
+          -- Check for `structure S extends ..., S : P` where `P` is a type universe
+          let mkHint : StructElabM MessageData := do
+            let `(Parser.Command.structParent| $_:ident :%$tk $p) := parentView.ref | return .nil
+            let .original .. := tk.getHeadInfo | return .nil
+            unless i + 1 == view.parents.size do return .nil
+            unless view.type?.isNone do return .nil
+            unless parentView.name?.isSome do return .nil
+            unless ← Meta.isType parentType do return .nil
+            let span := mkNullNode #[tk, p]
+            MessageData.hint (ref? := parentView.ref)
+              m!"The expression{inlineExpr parentType}is a type universe and \
+              appears at the end of the `extends` clause. Perhaps it is meant to be \
+              the resulting type.\n\n\
+              Either move the ascription before `extends` or \
+              try deleting it:"
+              #[{ suggestion := "", span? := span,
+                  toCodeActionTitle? := some fun _ => "Delete type ascription"
+                  previewSpan? := parentView.ref }]
+          throwError ex.toMessageData ++ (← mkHint)
       let (rawToParentName, toParentName) := parentView.mkToParentNames parentStructName
       if (← get).parents.any (·.structName == parentStructName) then
         logWarning m!"Duplicate parent structure `{.ofConstName parentStructName}`; skipping"

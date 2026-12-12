@@ -153,8 +153,7 @@ unsafe def registerParserCompiler {α} (ctx : Context α) : IO Unit := do
     postAdd := fun catName constName builtin => withoutExporting do  -- needs to look through defs
       let info ← getConstInfo constName
       if info.type.isConstOf ``Lean.ParserDescr || info.type.isConstOf ``Lean.TrailingParserDescr then
-        let d ← evalConstCheck ParserDescr `Lean.ParserDescr constName <|>
-          evalConstCheck TrailingParserDescr `Lean.TrailingParserDescr constName
+        let d ← ofExcept <| Parser.evalParserDescr (← getEnv) (← getOptions) constName
         compileEmbeddedParsers ctx d (builtin := builtin) |>.run'
       else
         -- `[run_builtin_parser_attribute_hooks]` => force compilation even if imported, do not apply `ctx.categoryAttr`.

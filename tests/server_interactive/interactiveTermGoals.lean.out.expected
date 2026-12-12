@@ -176,7 +176,7 @@
   [{"subexprPos": "/", "info": {"__rpcref": "1"}},
    {"append":
     [{"text": "∀ ("},
-     {"tag": [{"subexprPos": "/", "info": {"__rpcref": "2"}}, {"text": "n"}]},
+     {"tag": [{"info": {"__rpcref": "2"}}, {"text": "n"}]},
      {"text": " : "},
      {"tag":
       [{"subexprPos": "/0", "info": {"__rpcref": "3"}}, {"text": "Nat"}]},
@@ -218,8 +218,8 @@
   [{"subexprPos": "/", "info": {"__rpcref": "2"}},
    {"append":
     [{"text": "∀ ("},
-     {"tag": [{"subexprPos": "/", "info": {"__rpcref": "3"}}, {"text": "n "}]},
-     {"tag": [{"subexprPos": "/", "info": {"__rpcref": "4"}}, {"text": "m"}]},
+     {"tag": [{"info": {"__rpcref": "3"}}, {"text": "n "}]},
+     {"tag": [{"info": {"__rpcref": "4"}}, {"text": "m"}]},
      {"text": " : "},
      {"tag":
       [{"subexprPos": "/1/0", "info": {"__rpcref": "5"}}, {"text": "Nat"}]},

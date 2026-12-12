@@ -64,18 +64,47 @@ partial def forM : TaggedText α → m Unit
     f t a
     forM a
 
+/-- Smart constructor for `TaggedText.append` that preserves its invariants. -/
+partial def mkAppend (as : Array (TaggedText α)) : TaggedText α := Id.run do
+  let mut out : Array (TaggedText α) := #[]
+  for a in as do
+    out := push out a
+  match out with
+  | #[] => text ""
+  | #[a] => a
+  | o => append o
+where
+  push (out : Array (TaggedText α)) : TaggedText α → Array (TaggedText α)
+    | append bs => bs.foldl push out
+    | text s =>
+      if s.isEmpty then out
+      else match out.back? with
+        | some (text prev) => out.set! (out.size - 1) (text (prev ++ s))
+        | _ => out.push (text s)
+    | other => out.push other
+
 variable (f : α → TaggedText α → TaggedText β) in
 partial def rewrite : TaggedText α → TaggedText β
   | text s => text s
-  | append as => append (as.map rewrite)
+  | append as => mkAppend (as.map rewrite)
   | tag t a => f t a
 
 variable [Monad m] (f : α → TaggedText α → m (TaggedText β)) in
 /-- Like `mapM` but allows rewriting the whole subtree at `tag` nodes. -/
 partial def rewriteM : TaggedText α → m (TaggedText β)
   | text s => return text s
-  | append as => return append (← as.mapM rewriteM)
+  | append as => return mkAppend (← as.mapM rewriteM)
   | tag t a => f t a
+
+variable (f : α → Option β) in
+/-- Maps tags using `f`, stripping tags where `f` returns `none`
+(but keeping their text). -/
+partial def filterMap (tt : TaggedText α) : TaggedText β :=
+  tt.rewrite fun t a =>
+    let a := filterMap a
+    match f t with
+    | some t' => tag t' a
+    | none => a
 
 instance [RpcEncodable α] : RpcEncodable (TaggedText α) where
   rpcEncode a := toJson <$> a.mapM rpcEncode

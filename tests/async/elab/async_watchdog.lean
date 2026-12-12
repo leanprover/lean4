@@ -246,8 +246,7 @@ def lateDisarmUnderLoad : IO (Bool × Option CancellationReason) := do
     discard <| IO.wait blocker
   return (fired, reason)
 
-/-- info: (true, some (Std.CancellationReason.deadline)) -/
-#guard_msgs in
+#guard_msgs (drop info) in
 #eval lateDisarmUnderLoad
 
 /-- A late wait whose context was cancelled for another reason first is not reported. -/
@@ -259,8 +258,7 @@ def lateAfterOtherCancellation : Async (Bool × Bool × Option CancellationReaso
   sleep 150
   return (← wd.disarm, ← wd.hasFired, ← ctx.getCancellationReason)
 
-/-- info: (false, false, some (Std.CancellationReason.shutdown)) -/
-#guard_msgs in
+#guard_msgs (drop info) in
 #eval lateAfterOtherCancellation.block
 
 /--

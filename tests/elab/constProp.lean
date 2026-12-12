@@ -134,10 +134,10 @@ info: Stmt.seq
   (Stmt.assign "x" (Expr.val (Val.int 8)))
   (Stmt.seq
     (Stmt.ite
-      (Expr.bin (Expr.var "x") (BinOp.lt) (Expr.var "y"))
-      (Stmt.assign "x" (Expr.bin (Expr.var "x") (BinOp.add) (Expr.val (Val.int 1))))
+      (Expr.bin (Expr.var "x") BinOp.lt (Expr.var "y"))
+      (Stmt.assign "x" (Expr.bin (Expr.var "x") BinOp.add (Expr.val (Val.int 1))))
       (Stmt.seq
-        (Stmt.assign "y" (Expr.bin (Expr.var "y") (BinOp.add) (Expr.val (Val.int 3))))
+        (Stmt.assign "y" (Expr.bin (Expr.var "y") BinOp.add (Expr.val (Val.int 3))))
         (Stmt.assign "x" (Expr.val (Val.int 9)))))
     (Stmt.assign "y" (Expr.var "x")))
 -/
@@ -372,7 +372,7 @@ def example3 := `[Stmt|
 ]
 
 /--
-info: Stmt.seq (Stmt.assign "x" (Expr.val (Val.int 4))) (Stmt.assign "y" (Expr.bin (Expr.var "y") (BinOp.add) (Expr.var "x")))
+info: Stmt.seq (Stmt.assign "x" (Expr.val (Val.int 4))) (Stmt.assign "y" (Expr.bin (Expr.var "y") BinOp.add (Expr.var "x")))
 -/
 #guard_msgs in
 #eval example3.simplify
@@ -651,7 +651,7 @@ info: Stmt.seq
   (Stmt.assign "x" (Expr.val (Val.int 2)))
   (Stmt.seq
     (Stmt.assign "x" (Expr.val (Val.int 3)))
-    (Stmt.assign "y" (Expr.bin (Expr.var "y") (BinOp.add) (Expr.val (Val.int 3)))))
+    (Stmt.assign "y" (Expr.bin (Expr.var "y") BinOp.add (Expr.val (Val.int 3)))))
 -/
 #guard_msgs in
 #eval example4.constPropagation.simplify

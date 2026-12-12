@@ -215,78 +215,98 @@ builtin_initialize registerBuiltinAttribute {
 ### Implementation of `ext` tactic
 -/
 
+def checkExtApplicability (lem : ExtTheorem) (tgt : Expr) : MetaM Bool := do
+  -- Note: We have to do this extra check to ensure that we don't apply e.g.
+  -- funext to a goal `(?a₁ : ?b) = ?a₂` to produce `(?a₁ x : ?b') = ?a₂ x`,
+  -- since this will loop.
+  -- We require that the type of the equality is not changed by the `goal.apply c` line
+  -- TODO: add flag to apply tactic to toggle unification vs. matching
+  withNewMCtxDepth do
+    let c ← mkConstWithFreshMVarLevels lem.declName
+    let (_, _, declTy) ← withDefault <| forallMetaTelescopeReducing (← inferType c)
+    isDefEq tgt declTy
+
 /-- Apply a single extensionality theorem to `goal`. -/
--- Tis is public for now as it is used internally in `aesop`.
+-- This is public for now as it is used internally in `aesop`.
 public def applyExtTheoremAt (goal : MVarId) : MetaM (List MVarId) := goal.withContext do
   let tgt ← goal.getType'
   unless tgt.isAppOfArity ``Eq 3 do
     throwError "This extensionality tactic only applies to equalities, not{indentExpr tgt}"
   let ty := tgt.getArg! 0
   let s ← saveState
+  let mut error? := none
   for lem in ← getExtTheorems ty do
+    unless ← checkExtApplicability lem tgt do
+      -- Don't record error since the lemma isn't actually applicable
+      continue
     try
-      -- Note: We have to do this extra check to ensure that we don't apply e.g.
-      -- funext to a goal `(?a₁ : ?b) = ?a₂` to produce `(?a₁ x : ?b') = ?a₂ x`,
-      -- since this will loop.
-      -- We require that the type of the equality is not changed by the `goal.apply c` line
-      -- TODO: add flag to apply tactic to toggle unification vs. matching
-      withNewMCtxDepth do
-        let c ← mkConstWithFreshMVarLevels lem.declName
-        let (_, _, declTy) ← withDefault <| forallMetaTelescopeReducing (← inferType c)
-        guard (← isDefEq tgt declTy)
       -- We use `newGoals := .all` as this is
       -- more useful in practice with dependently typed arguments of `@[ext]` theorems.
       return ← goal.apply (cfg := { newGoals := .all }) (← mkConstWithFreshMVarLevels lem.declName)
-    catch _ => s.restore
+    catch ex =>
+      if error?.isNone then
+        error? := some m!"Cannot apply `{.ofConstName lem.declName}`. Error: {ex.toMessageData}"
+      s.restore
   throwError m!"No applicable extensionality theorem found for type{indentExpr ty}"
+    ++ (if let some error := error? then m!"\n\n{error}" else m!"")
     ++ .note m!"Extensionality theorems can be registered by marking them with the `[ext]` attribute"
 
 /-- Apply a single extensionality theorem to the current goal. -/
 @[builtin_tactic applyExtTheorem] def evalApplyExtTheorem : Tactic := fun _ => do
   liftMetaTactic applyExtTheoremAt
 
+abbrev ExtM.State := Array (MVarId × List (TSyntax `rcasesPat))
+
+abbrev ExtM := StateRefT ExtM.State TermElabM
+
+def ExtM.pushGoal (g : MVarId) (pats : List (TSyntax `rcasesPat)) : ExtM Unit :=
+  modify fun s => s.push (g, pats)
+
 /--
 Postprocessor for `withExt` which runs `rintro` with the given patterns when the target is a
 pi type.
 -/
-def tryIntros [Monad m] [MonadLiftT TermElabM m] (g : MVarId) (pats : List (TSyntax `rcasesPat))
-    (k : MVarId → List (TSyntax `rcasesPat) → m Nat) : m Nat := do
+def tryIntros (g : MVarId) (pats : List (TSyntax `rcasesPat))
+    (k : MVarId → List (TSyntax `rcasesPat) → ExtM Nat) : ExtM Nat := do
   match pats with
-  | [] => k (← (g.intros : TermElabM _)).2 []
+  | [] => k (← g.intros).2 []
   | p::ps =>
-    if (← (g.withContext g.getType' : TermElabM _)).isForall then
+    if (← (g.withContext g.getType')).isForall then
       let mut n := 0
       for g in ← RCases.rintro #[p] none g do
         n := n.max (← tryIntros g ps k)
-      pure (n + 1)
+      return n + 1
     else k g pats
 
 /--
 Applies a single extensionality theorem, using `pats` to introduce variables in the result.
 Runs continuation `k` on each subgoal.
 -/
-def withExt1 [Monad m] [MonadLiftT TermElabM m] (g : MVarId) (pats : List (TSyntax `rcasesPat))
-    (k : MVarId → List (TSyntax `rcasesPat) → m Nat) : m Nat := do
+def withExt1 (g : MVarId) (pats : List (TSyntax `rcasesPat)) (failIfUnchanged : Bool)
+    (k : MVarId → List (TSyntax `rcasesPat) → ExtM Nat) : ExtM Nat := do
+  let gs ← try
+    applyExtTheoremAt g
+  catch ex =>
+    if failIfUnchanged then
+      throw ex
+    else
+      return ← k g pats
   let mut n := 0
-  for g in ← (applyExtTheoremAt g : TermElabM _) do
+  for g in gs do
     n := n.max (← tryIntros g pats k)
-  pure n
+  return n
 
 /--
 Applies extensionality theorems recursively, using `pats` to introduce variables in the result.
 Runs continuation `k` on each subgoal.
 -/
-def withExtN [Monad m] [MonadLiftT TermElabM m] [MonadExcept Exception m]
-    (g : MVarId) (pats : List (TSyntax `rcasesPat)) (k : MVarId → List (TSyntax `rcasesPat) → m Nat)
-    (depth := 100) (failIfUnchanged := true) : m Nat :=
+def withExtN (g : MVarId) (pats : List (TSyntax `rcasesPat))
+  (depth : Nat) (failIfUnchanged : Bool)
+  (k : MVarId → List (TSyntax `rcasesPat) → ExtM Nat) : ExtM Nat :=
   match depth with
   | 0 => k g pats
   | depth+1 => do
-    if failIfUnchanged then
-      withExt1 g pats fun g pats => withExtN g pats k depth (failIfUnchanged := false)
-    else try
-      withExt1 g pats fun g pats => withExtN g pats k depth (failIfUnchanged := false)
-    catch _ => k g pats
+    withExt1 g pats failIfUnchanged fun g pats' => withExtN g pats' depth (failIfUnchanged := false) k
 
 /--
 Apply extensionality theorems as much as possible, using `pats` to introduce the variables
@@ -299,8 +319,10 @@ This is built on top of `withExtN`, running in `TermElabM` to build the list of 
 public def extCore (g : MVarId) (pats : List (TSyntax `rcasesPat))
     (depth := 100) (failIfUnchanged := true) :
     TermElabM (Nat × Array (MVarId × List (TSyntax `rcasesPat))) := do
-  StateT.run (m := TermElabM) (s := #[])
-    (withExtN g pats (fun g qs => modify (·.push (g, qs)) *> pure 0) depth failIfUnchanged)
+  StateRefT'.run (s := {}) do
+    withExtN g pats depth failIfUnchanged fun g pats' => do
+      ExtM.pushGoal g pats'
+      return 0
 
 @[builtin_tactic ext] def evalExt : Tactic := fun stx => do
   match stx with

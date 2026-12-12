@@ -96,8 +96,10 @@ def coerceSimple? (expr expectedType : Expr) : MetaM (LOption Expr) := do
   | .none => return .none
   | .undef => return .undef
 
-/-- Coerces `expr` to a function type. -/
-def coerceToFunction? (expr : Expr) : MetaM (Option Expr) := do
+/--
+Coerces `expr` to a function type. Returns `(t, f)` where `f : t` is the coerced function
+and `t` is a pi type in weak head normal form. -/
+def coerceToFunction? (expr : Expr) : MetaM (Option (Expr × Expr)) := do
   -- constructing expression manually because mkAppM wouldn't assign universe mvars
   let α ← inferType expr
   let u ← getLevel α
@@ -105,10 +107,11 @@ def coerceToFunction? (expr : Expr) : MetaM (Option Expr) := do
   let γ ← mkFreshExprMVar (← mkArrow α (mkSort v))
   let .some inst ← trySynthInstance (mkApp2 (.const ``CoeFun [u,v]) α γ) | return none
   let (expanded, _) ← expandCoe (mkApp4 (.const ``CoeFun.coe [u,v]) α γ inst expr)
-  unless (← whnf (← inferType expanded)).isForall do
+  let fnType ← whnf (γ.beta #[expanded])
+  unless fnType.isForall do
     throwError m!"Failed to coerce{indentExpr expr}\nto a function: After applying `CoeFun.coe`, result is still not a function{indentExpr expanded}"
       ++ .hint' m!"This is often due to incorrect `CoeFun` instances; the synthesized instance was{indentExpr inst}"
-  return expanded
+  return (fnType, expanded)
 
 /-- Coerces `expr` to a type. -/
 def coerceToSort? (expr : Expr) : MetaM (Option Expr) := do
@@ -260,8 +263,8 @@ def coerceCollectingNames? (expr expectedType : Expr) : MetaM (LOption (Expr × 
   if let some lifted ← coerceMonadLift? expr expectedType then
     return .some (lifted, [])
   if (← whnfR expectedType).isForall then
-    if let some fn ← coerceToFunction? expr then
-      if ← isDefEq (← inferType fn) expectedType then
+    if let some (fnTy, fn) ← coerceToFunction? expr then
+      if ← isDefEq fnTy expectedType then
         return .some (fn, [])
   coerceSimpleRecordingNames? expr expectedType
 

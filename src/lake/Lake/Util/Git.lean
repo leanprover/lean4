@@ -202,6 +202,11 @@ public def getRemoteUrl?
   (remote := Git.defaultRemote) (repo : GitRepo)
 : BaseIO (Option String) := repo.captureGit? #["remote", "get-url", remote]
 
+/-- Returns the URL configured for {lean}`remote`, without applying Git's {lit}`insteadOf` rewrites. -/
+public def getConfiguredRemoteUrl?
+  (remote := Git.defaultRemote) (repo : GitRepo)
+: BaseIO (Option String) := repo.captureGit? #["config", "--get", s!"remote.{remote}.url"]
+
 public def addRemote (remote : String) (url : String) (repo : GitRepo) : LogIO Unit :=
   repo.execGit #["remote", "add", remote, url]
 

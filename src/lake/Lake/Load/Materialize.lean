@@ -44,7 +44,7 @@ def materializeGitRepo
   if (← repo.gitExists) then
     -- The URL may be updated even without a `lake update`.
     -- This ensures a package's `remoteUrl?` reflects Git's by default.
-    if let some oldUrl ← repo.getRemoteUrl? remote then
+    if let some oldUrl ← repo.getConfiguredRemoteUrl? remote then
       unless oldUrl = url do
         logInfo s!"{name}: remote URL changed\
           \n  old: {oldUrl}\

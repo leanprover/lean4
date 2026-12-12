@@ -84,7 +84,8 @@ public structure LakeOptions where
   platform? : Option CachePlatform := none
   toolchain? : Option CacheToolchain := none
   rev? : Option GitRev := none
-  maxRevs : Nat := 100
+  maxRevs : Nat := defaultMaxRevs
+  maxTransfers : Nat := defaultMaxTransfers
   shake : Shake.Args := {}
   comparatorConfig? : Option FilePath := none
   /-- File received via `lake check --from-export` -/
@@ -385,6 +386,10 @@ def lakeLongOption : (opt : String) → CliM PUnit
   let some n ← (·.toNat?) <$> takeOptArg "--max-revs" "number of revisions"
     | error "argument to `--max-revs` should be a natural number"
   modifyThe LakeOptions ({· with maxRevs := n})
+| "--max-transfers" => do
+  let some n ← (·.toNat?) <$> takeOptArg "--max-transfers" "number of transfers"
+    | error "argument to `--max-transfers` should be a natural number"
+  modifyThe LakeOptions ({· with maxTransfers := n})
 | "--log-level"   => do
   let outLv ← takeOptArg' "--log-level" "log level" LogLevel.ofString?
   modifyThe LakeOptions ({· with outLv? := outLv})
@@ -674,7 +679,7 @@ protected def get : CliM PUnit := do
     let localScope := pkg?.elim ws.root.cacheScope (·.cacheScope)
     cache.writeMap localScope map service.name? (some remoteScope) overwrite
     let descrs ← map.collectOutputDescrs
-    service.downloadArtifacts descrs cache remoteScope opts.forceDownload
+    service.downloadArtifacts descrs cache remoteScope opts.forceDownload opts.maxTransfers
   else
     let platform := opts.platform?.getD .system
     let toolchain := opts.toolchain?.getD ws.cacheToolchain
@@ -799,7 +804,7 @@ where
     cache.writeMap pkg.cacheScope map service.name? (some remoteScope) overwrite
     unless opts.mappingsOnly do
       let descrs ← map.collectOutputDescrs
-      service.downloadArtifacts descrs cache remoteScope opts.forceDownload
+      service.downloadArtifacts descrs cache remoteScope opts.forceDownload opts.maxTransfers
 
 def computeUploadService
   (service? : Option String) (lakeEnv : Env) (lakeCfg : LoadedLakeConfig)
@@ -854,11 +859,12 @@ def putCore
   (rev : GitRev)  (outputs : FilePath) (artDir : FilePath)
   (service : CacheService) (scope : CacheServiceScope)
   (platform := CachePlatform.none) (toolchain := CacheToolchain.none) (overwrite := false)
+  (maxTransfers := defaultMaxTransfers)
 : LoggerIO Unit := do
   let map ← CacheMap.load outputs
   let descrs ← map.collectOutputDescrs
   let paths ← computeArtifactPaths descrs
-  service.uploadArtifacts ⟨descrs, rfl⟩ paths scope overwrite
+  service.uploadArtifacts ⟨descrs, rfl⟩ paths scope overwrite maxTransfers
   -- Mappings are uploaded after artifacts to allow downloads to assume that
   -- if the mappings exist, the artifacts should also exist
   service.uploadRevisionOutputs rev outputs scope platform toolchain
@@ -890,7 +896,7 @@ protected def put : CliM PUnit := do
   let scope ← validateScope service opts.scope?
   let rev ← computePackageRev pkg.dir
   putCore rev file ws.lakeCache.artifactDir service scope platform toolchain
-    (overwrite := opts.overwrite?.getD false)
+    (overwrite := opts.overwrite?.getD false) (maxTransfers := opts.maxTransfers)
 
 protected def add : CliM PUnit := do
   processOptions lakeOption
@@ -1019,7 +1025,7 @@ protected def putStaged : CliM PUnit := do
   let scope ← validateScope service opts.scope?
   let outputsFile := stagingDir / stagingOutputsFile
   putCore rev outputsFile stagingDir service scope platform toolchain
-    (overwrite := opts.overwrite?.getD false)
+    (overwrite := opts.overwrite?.getD false) (maxTransfers := opts.maxTransfers)
 
 protected def services : CliM PUnit := do
   processOptions lakeOption

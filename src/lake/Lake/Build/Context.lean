@@ -69,7 +69,7 @@ public structure BuildConfig extends LogConfig where
   the package's head revision and then walks backwards through its Git history up to `maxRevs`,
   trying to fetch mappings.
   -/
-  maxRevs : Nat := 100
+  maxRevs : Nat := defaultMaxRevs
 
 /--
 Whether the build should show progress information.

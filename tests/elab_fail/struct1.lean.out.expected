@@ -2,10 +2,6 @@ struct1.lean:9:14-9:17: error: Invalid resulting type: Expected a sort
 
 Hint: Examples of valid sorts include `Type _`, `Sort _`, and `Prop`
 struct1.lean:12:20-12:29: error: expected structure
-
-Hint: This error is possibly due to a change in the `structure` syntax. Now the syntax is `structure S : Type extends P` rather than `structure S extends P : Type`.
-
-The purpose of the change is to accommodate `structure S extends toP : P` syntax for naming parent projections.
 struct1.lean:15:28-15:33: warning: Field `x` from `B` has already been declared
 struct1.lean:16:1-16:2: error: Field `x` has already been declared in a parent structure
 struct1.lean:17:30-17:35: warning: Duplicate parent structure `A`; skipping
@@ -41,3 +37,13 @@ struct1.lean:48:0-48:15: error: Constructor cannot be `protected` because this s
 struct1.lean:51:0-51:19: error: Field cannot be marked `protected` because this structure is `private`
 Spriv : Type
 struct1.lean:57:7-57:12: error(lean.unknownIdentifier): Unknown constant `S.mk2`
+struct1.lean:60:47-60:51: error: expected structure
+
+Hint: The expression `Type` is a type universe and appears at the end of the `extends` clause. Perhaps it is meant to be the resulting type.
+
+Either move the ascription before `extends` or try deleting it:
+  Base :̵ ̵T̵y̵p̵e̵
+struct1.lean:62:46-62:52: error: Unexpected type ascription after `extends` clause.
+
+Hint: Perhaps it is meant to be the resulting type. Either move the ascription before `extends` or try deleting it:
+  extends A Nat :̵ ̵T̵y̵p̵e̵

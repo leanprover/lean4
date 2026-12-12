@@ -55,3 +55,8 @@ mk2 :: (x : Nat)
 
 #check Spriv
 #check S.mk2
+
+structure Base
+structure SMisplacedAscription1 extends Base : Type -- error/hint while elaborating parent type
+
+structure SMisplacedAscription2 extends A Nat : Type -- error/hint while creating view

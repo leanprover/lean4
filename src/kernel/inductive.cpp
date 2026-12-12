@@ -530,7 +530,7 @@ public:
             if (m_has_eta[0] || m_K_target)
                 return;
             else
-                throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop and has one constructor, but is neither a K-like type, eta-expandable");
+                throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop and has one constructor, but is neither a K-like type nor eta-expandable");
         }
         throw kernel_exception(m_env, sstream() << "type is incorrectly marked as having large elimination: It can live in Prop but has more than one constructor");
     }

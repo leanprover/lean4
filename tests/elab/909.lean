@@ -2,7 +2,7 @@ structure Date where
   val : Nat
 deriving Repr
 
-instance : LE Date := ⟨InvImage (Nat.le) Date.val⟩
+instance : LE Date := ⟨InvImage (Nat.LE) Date.val⟩
 
 instance bad (a b : Date) : Decidable (a <= b) :=
   if h0 : (a.val <= b.val) then isTrue h0 else isFalse (fun hf => False.elim (h0 hf))

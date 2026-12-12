@@ -28,8 +28,8 @@ termination_by structural n
 
 /--
 error: cannot use specified measure for structural recursion:
-  its type Nat.le is an inductive family and indices are not variables
-    n.succ.le 100
+  its type Nat.LE is an inductive family and indices are not variables
+    n.succ.LE 100
 -/
 #guard_msgs in
 def foo2 (n : Nat) (h : n < 100) : Nat := match n with

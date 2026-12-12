@@ -62,7 +62,7 @@ private theorem hIterateFrom_elim {P : Nat → Sort _}(Q : ∀(i : Nat), P i →
     (init : Q i s)
     (step : ∀(k : Fin n) (s : P k.val), Q k.val s → Q (k.val+1) (f k s)) :
     Q n (hIterateFrom P f i ubnd s) := by
-  let ⟨j, p⟩ := Nat.le.dest ubnd
+  let ⟨j, p⟩ := Nat.exists_add_eq_of_le ubnd
   induction j generalizing i ubnd init with
   | zero =>
     unfold hIterateFrom
@@ -73,7 +73,7 @@ private theorem hIterateFrom_elim {P : Nat → Sort _}(Q : ∀(i : Nat), P i →
   | succ j inv =>
     unfold hIterateFrom
     have d : Nat.succ i + j = n := by simp [Nat.succ_add]; exact p
-    have g : i < n := Nat.le.intro d
+    have g : i < n := Nat.le_of_add_eq d
     simp only [g]
     exact inv _ _ (step ⟨i,g⟩ s init) d
 

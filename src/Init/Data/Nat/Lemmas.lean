@@ -1795,7 +1795,7 @@ noncomputable instance decidableBallLT :
   match decidableBallLT n (P · <| lt_succ_of_lt ·) with
   | isFalse h => isFalse (h fun _ _ => · _ _)
   | isTrue h =>
-    match H n Nat.le.refl with
+    match H n Nat.LE.refl with
     | isFalse p => isFalse (p <| · _ _)
     | isTrue p => isTrue fun _ h' => (Nat.lt_succ_iff_lt_or_eq.1 h').elim (h _) fun hn => hn ▸ p
 

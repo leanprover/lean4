@@ -152,13 +152,13 @@ theorem shiftLeft_shiftRight_cancel (a : Int) (b : Nat) : a <<< b >>> b = a := b
 
 theorem shiftLeft_shiftRight_eq_shiftLeft_of_le {b c : Nat} (h : c ≤ b) (a : Int) :
     a <<< b >>> c = a <<< (b - c) := by
-  obtain ⟨b, rfl⟩ := h.dest
+  obtain ⟨b, rfl⟩ := Nat.exists_add_eq_of_le h
   simp [shiftLeft_eq, Int.pow_add, shiftRight_eq_div_pow, Int.mul_left_comm a,
     Int.mul_ediv_cancel_left _ (NeZero.ne _)]
 
 theorem shiftLeft_shiftRight_eq_shiftRight_of_le {b c : Nat} (h : b ≤ c) (a : Int) :
     a <<< b >>> c = a >>> (c - b) := by
-  obtain ⟨c, rfl⟩ := h.dest
+  obtain ⟨c, rfl⟩ := Nat.exists_add_eq_of_le h
   simp [shiftRight_add]
 
 theorem shiftLeft_shiftRight_eq (a : Int) (b c : Nat) :

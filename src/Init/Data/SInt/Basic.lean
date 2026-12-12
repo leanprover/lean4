@@ -371,12 +371,12 @@ def Int8.decEq (a b : Int8) : Decidable (a = b) :=
 Strict inequality of 8-bit signed integers, defined as inequality of the corresponding integers.
 Usually accessed via the `<` operator.
 -/
-protected def Int8.lt (a b : Int8) : Prop := a.toBitVec.slt b.toBitVec
+protected def Int8.LT (a b : Int8) : Prop := a.toBitVec.slt b.toBitVec
 /--
 Non-strict inequality of 8-bit signed integers, defined as inequality of the corresponding integers.
 Usually accessed via the `≤` operator.
 -/
-protected def Int8.le (a b : Int8) : Prop := a.toBitVec.sle b.toBitVec
+protected def Int8.LE (a b : Int8) : Prop := a.toBitVec.sle b.toBitVec
 
 instance : Inhabited Int8 where
   default := 0
@@ -387,8 +387,14 @@ instance : Mul Int8         := ⟨Int8.mul⟩
 instance : Pow Int8 Nat     := ⟨Int8.pow⟩
 instance : Mod Int8         := ⟨Int8.mod⟩
 instance : Div Int8         := ⟨Int8.div⟩
-instance : LT Int8          := ⟨Int8.lt⟩
-instance : LE Int8          := ⟨Int8.le⟩
+instance : LT Int8          := ⟨Int8.LT⟩
+instance : LE Int8          := ⟨Int8.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated Int8.LT (since := "2026-12-11")] protected abbrev Int8.lt := @Int8.LT
+
+set_option linter.missingDocs false in
+@[deprecated Int8.LE (since := "2026-12-11")] protected abbrev Int8.le := @Int8.LE
 instance : Complement Int8  := ⟨Int8.complement⟩
 instance : AndOp Int8       := ⟨Int8.land⟩
 instance : OrOp Int8        := ⟨Int8.lor⟩
@@ -744,12 +750,12 @@ def Int16.decEq (a b : Int16) : Decidable (a = b) :=
 Strict inequality of 16-bit signed integers, defined as inequality of the corresponding integers.
 Usually accessed via the `<` operator.
 -/
-protected def Int16.lt (a b : Int16) : Prop := a.toBitVec.slt b.toBitVec
+protected def Int16.LT (a b : Int16) : Prop := a.toBitVec.slt b.toBitVec
 /--
 Non-strict inequality of 16-bit signed integers, defined as inequality of the corresponding
 integers. Usually accessed via the `≤` operator.
 -/
-protected def Int16.le (a b : Int16) : Prop := a.toBitVec.sle b.toBitVec
+protected def Int16.LE (a b : Int16) : Prop := a.toBitVec.sle b.toBitVec
 
 instance : Inhabited Int16 where
   default := 0
@@ -760,8 +766,14 @@ instance : Mul Int16         := ⟨Int16.mul⟩
 instance : Pow Int16 Nat     := ⟨Int16.pow⟩
 instance : Mod Int16         := ⟨Int16.mod⟩
 instance : Div Int16         := ⟨Int16.div⟩
-instance : LT Int16          := ⟨Int16.lt⟩
-instance : LE Int16          := ⟨Int16.le⟩
+instance : LT Int16          := ⟨Int16.LT⟩
+instance : LE Int16          := ⟨Int16.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated Int16.LT (since := "2026-12-11")] protected abbrev Int16.lt := @Int16.LT
+
+set_option linter.missingDocs false in
+@[deprecated Int16.LE (since := "2026-12-11")] protected abbrev Int16.le := @Int16.LE
 instance : Complement Int16  := ⟨Int16.complement⟩
 instance : AndOp Int16       := ⟨Int16.land⟩
 instance : OrOp Int16        := ⟨Int16.lor⟩
@@ -1133,12 +1145,12 @@ def Int32.decEq (a b : Int32) : Decidable (a = b) :=
 Strict inequality of 32-bit signed integers, defined as inequality of the corresponding integers.
 Usually accessed via the `<` operator.
 -/
-protected def Int32.lt (a b : Int32) : Prop := a.toBitVec.slt b.toBitVec
+protected def Int32.LT (a b : Int32) : Prop := a.toBitVec.slt b.toBitVec
 /--
 Non-strict inequality of 32-bit signed integers, defined as inequality of the corresponding integers.
 Usually accessed via the `≤` operator.
 -/
-protected def Int32.le (a b : Int32) : Prop := a.toBitVec.sle b.toBitVec
+protected def Int32.LE (a b : Int32) : Prop := a.toBitVec.sle b.toBitVec
 
 instance : Inhabited Int32 where
   default := 0
@@ -1149,8 +1161,14 @@ instance : Mul Int32         := ⟨Int32.mul⟩
 instance : Pow Int32 Nat     := ⟨Int32.pow⟩
 instance : Mod Int32         := ⟨Int32.mod⟩
 instance : Div Int32         := ⟨Int32.div⟩
-instance : LT Int32          := ⟨Int32.lt⟩
-instance : LE Int32          := ⟨Int32.le⟩
+instance : LT Int32          := ⟨Int32.LT⟩
+instance : LE Int32          := ⟨Int32.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated Int32.LT (since := "2026-12-11")] protected abbrev Int32.lt := @Int32.LT
+
+set_option linter.missingDocs false in
+@[deprecated Int32.LE (since := "2026-12-11")] protected abbrev Int32.le := @Int32.LE
 instance : Complement Int32  := ⟨Int32.complement⟩
 instance : AndOp Int32       := ⟨Int32.land⟩
 instance : OrOp Int32        := ⟨Int32.lor⟩
@@ -1542,12 +1560,12 @@ def Int64.decEq (a b : Int64) : Decidable (a = b) :=
 Strict inequality of 64-bit signed integers, defined as inequality of the corresponding integers.
 Usually accessed via the `<` operator.
 -/
-protected def Int64.lt (a b : Int64) : Prop := a.toBitVec.slt b.toBitVec
+protected def Int64.LT (a b : Int64) : Prop := a.toBitVec.slt b.toBitVec
 /--
 Non-strict inequality of 64-bit signed integers, defined as inequality of the corresponding integers.
 Usually accessed via the `≤` operator.
 -/
-protected def Int64.le (a b : Int64) : Prop := a.toBitVec.sle b.toBitVec
+protected def Int64.LE (a b : Int64) : Prop := a.toBitVec.sle b.toBitVec
 
 instance : Inhabited Int64 where
   default := 0
@@ -1558,8 +1576,14 @@ instance : Mul Int64         := ⟨Int64.mul⟩
 instance : Pow Int64 Nat     := ⟨Int64.pow⟩
 instance : Mod Int64         := ⟨Int64.mod⟩
 instance : Div Int64         := ⟨Int64.div⟩
-instance : LT Int64          := ⟨Int64.lt⟩
-instance : LE Int64          := ⟨Int64.le⟩
+instance : LT Int64          := ⟨Int64.LT⟩
+instance : LE Int64          := ⟨Int64.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated Int64.LT (since := "2026-12-11")] protected abbrev Int64.lt := @Int64.LT
+
+set_option linter.missingDocs false in
+@[deprecated Int64.LE (since := "2026-12-11")] protected abbrev Int64.le := @Int64.LE
 instance : Complement Int64  := ⟨Int64.complement⟩
 instance : AndOp Int64       := ⟨Int64.land⟩
 instance : OrOp Int64        := ⟨Int64.lor⟩
@@ -1952,12 +1976,12 @@ def ISize.decEq (a b : ISize) : Decidable (a = b) :=
 Strict inequality of word-sized signed integers, defined as inequality of the corresponding
 integers. Usually accessed via the `<` operator.
 -/
-protected def ISize.lt (a b : ISize) : Prop := a.toBitVec.slt b.toBitVec
+protected def ISize.LT (a b : ISize) : Prop := a.toBitVec.slt b.toBitVec
 /--
 Non-strict inequality of word-sized signed integers, defined as inequality of the corresponding
 integers. Usually accessed via the `≤` operator.
 -/
-protected def ISize.le (a b : ISize) : Prop := a.toBitVec.sle b.toBitVec
+protected def ISize.LE (a b : ISize) : Prop := a.toBitVec.sle b.toBitVec
 
 instance : Inhabited ISize where
   default := 0
@@ -1968,8 +1992,14 @@ instance : Mul ISize         := ⟨ISize.mul⟩
 instance : Pow ISize Nat     := ⟨ISize.pow⟩
 instance : Mod ISize         := ⟨ISize.mod⟩
 instance : Div ISize         := ⟨ISize.div⟩
-instance : LT ISize          := ⟨ISize.lt⟩
-instance : LE ISize          := ⟨ISize.le⟩
+instance : LT ISize          := ⟨ISize.LT⟩
+instance : LE ISize          := ⟨ISize.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated ISize.LT (since := "2026-12-11")] protected abbrev ISize.lt := @ISize.LT
+
+set_option linter.missingDocs false in
+@[deprecated ISize.LE (since := "2026-12-11")] protected abbrev ISize.le := @ISize.LE
 instance : Complement ISize  := ⟨ISize.complement⟩
 instance : AndOp ISize       := ⟨ISize.land⟩
 instance : OrOp ISize        := ⟨ISize.lor⟩

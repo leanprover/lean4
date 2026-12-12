@@ -33,8 +33,8 @@ def getRelationType? (e : Expr) : Option Expr :=
     | GE.ge α _ _ _ => some α
     | GT.gt α _ _ _ => some α
     | Dvd.dvd α _ _ _ => some α
-    | Nat.le _ _ => some (mkConst ``Nat)
-    | Nat.lt _ _ => some (mkConst ``Nat)
+    | Nat.LE _ _ => some (mkConst ``Nat)
+    | Nat.LT _ _ => some (mkConst ``Nat)
     | _ => none
   α?.filter (!·.hasLooseBVars)
 

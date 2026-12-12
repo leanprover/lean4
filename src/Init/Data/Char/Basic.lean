@@ -23,16 +23,20 @@ namespace Char
 /--
 One character is less than another if its code point is strictly less than the other's.
 -/
-protected def lt (a b : Char) : Prop := a.val < b.val
+protected def LT (a b : Char) : Prop := a.val < b.val
 
 /--
 One character is less than or equal to another if its code point is less than or equal to the
 other's.
 -/
-protected def le (a b : Char) : Prop := a.val ≤ b.val
+protected def LE (a b : Char) : Prop := a.val ≤ b.val
 
-instance : LT Char := ⟨Char.lt⟩
-instance : LE Char := ⟨Char.le⟩
+instance : LT Char := ⟨Char.LT⟩
+instance : LE Char := ⟨Char.LE⟩
+
+@[deprecated Char.LT (since := "2026-12-11")] protected abbrev lt := @Char.LT
+
+@[deprecated Char.LE (since := "2026-12-11")] protected abbrev le := @Char.LE
 
 instance (a b : Char) :  Decidable (a < b) :=
   UInt32.decLt _ _

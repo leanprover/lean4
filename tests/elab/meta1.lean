@@ -38,12 +38,12 @@ mkForall `x BinderInfo.default prop prop
 
 def t3 : Expr :=
 let nat   := mkConst `Nat [];
-let natLe := mkConst `Nat.le [];
+let natLe := mkConst `Nat.LE [];
 let zero  := mkLit (Literal.natVal 0);
 let p     := mkAppN natLe #[mkBVar 0, zero];
 mkForall `x BinderInfo.default nat p
 
-/-- info: forall (x : Nat), Nat.le x 0 : Prop -/
+/-- info: forall (x : Nat), Nat.LE x 0 : Prop -/
 #guard_msgs in
 #eval tstInferType t3
 

@@ -884,7 +884,10 @@ proofs. Such a type has eta (see `inferHasEta`), and therefore large elimination
 -/
 private def isSortPolyCandidate (numParams : Nat) (indTypes : List InductiveType) (indFVars : Array Expr)
     (u : Level) : MetaM Bool := do
-  let [{ ctors := [ctor], .. }] := indTypes | return false
+  let [{ ctors := [ctor], type, .. }] := indTypes | return false
+  let hasIndices ← forallTelescopeReducing type fun xs _ => return xs.size != numParams
+  if hasIndices then
+    return false
   if u.isAlwaysZero then
     return false
   forallTelescopeReducing ctor.type fun xs _ => do

@@ -30,3 +30,9 @@ def h (x : Nat) : Nat := g x
 #guard_msgs in
 @[wrap_attrs (attr := deprecated f (since := "2026-01-01"), nonexistent)]
 def k (x : Nat) : Nat := g x
+
+-- The missing docs linter skips declarations deprecated via `wrap_attrs`
+set_option linter.missingDocs true in
+#guard_msgs in
+@[wrap_attrs (attr := deprecated f (since := "2026-01-01"))]
+def undocumented (x : Nat) : Nat := x

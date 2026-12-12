@@ -883,8 +883,6 @@ Returns `true` if the equation `t = s` is inconsistent. There are three cases:
   they are the same constructor and the equation between some pair of fields is inconsistent;
 - `Nat` values (`natValue?`): the values differ;
 - a `Nat` value `n` and an offset `x + k` (`isOffset?`): `n < k`.
-
-`t` and `s` may contain loose bound variables, as the indices of a constructor's result type do.
 -/
 private partial def isInconsistentEq (t s : Expr) : MetaM Bool := do
   if let some n ← natValue? t then
@@ -927,22 +925,23 @@ private def isRefutingType (type : Expr) : MetaM Bool := do
     return (← isInconsistentEq lhs rhs)
   if let some (α, lhs, β, rhs) := type.heq? then
     return α == β && (← isInconsistentEq lhs rhs)
-  let .const declName _ := type.getAppFn | return false
+  let .const declName us := type.getAppFn | return false
   let some (.inductInfo val) := (← getEnv).find? declName | return false
   if val.numCtors == 0 then return true
   if val.numIndices == 0 then return false
   -- An inductive family `I ps is`. No constructor can build a value of this type if, for every
   -- constructor, the equation between some index of its result type and the corresponding index
   -- in `is` is inconsistent. Then splitting the variable leaves no subproblem.
+  let params := type.getAppArgs.extract 0 val.numParams
   let indices := type.getAppArgs.extract val.numParams type.getAppNumArgs
   val.ctors.allM fun ctorName => do
     let some (.ctorInfo ctorVal) := (← getEnv).find? ctorName | return false
-    -- The indices of the constructor's result type. They are read without instantiating the
-    -- constructor's type, so they contain loose bound variables for its parameters and fields;
-    -- `isInconsistentEq` never decides on a bound variable.
-    let ctorIndices := ctorVal.type.getForallBody.getAppArgs.extract val.numParams
-      (val.numParams + val.numIndices)
-    (indices.zip ctorIndices).anyM fun (i, j) => isInconsistentEq i j
+    let ctorType ← instantiateForall (← instantiateTypeLevelParams ctorVal.toConstantVal us) params
+    -- The constructor's fields become local variables, on which `isInconsistentEq` never decides.
+    forallTelescope ctorType fun _ ctorResultType => do
+      let ctorIndices := ctorResultType.getAppArgs.extract val.numParams
+        (val.numParams + val.numIndices)
+      (indices.zip ctorIndices).anyM fun (i, j) => isInconsistentEq i j
 
 /--
 Returns the index of a variable of a problem without alternatives that refutes the problem when

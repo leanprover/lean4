@@ -103,7 +103,7 @@ public def main (args : List String) : IO UInt32 := do
 
   let initExt {α β σ} [Inhabited σ] (ext : PersistentEnvExtension α β σ) (env : Environment) : IO Environment := do
     let s := ext.toEnvExtension.getState env
-    let newState ← ext.addImportedFn s.importedEntries { env := env, opts := {} }
+    let newState ← ext.addImportedLazyFn s.lazyImportedEntries { env := env, opts := {} }
     -- unlogged: nothing has been recorded against this environment yet
     return ext.toEnvExtension.setState (asyncMode := .sync) (log := .unlogged) env { s with state := newState }
 

@@ -17,6 +17,7 @@ def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
     throw <| IO.userError s!"Exactly one export file expected but got: {args}"
   IO.FS.withFile exportFile .read fun handle => do
     let exportEnv ← LeanExport.parseStream (.ofHandle handle)
+    let exportEnv ← unsafe Runtime.markPersistent exportEnv
     let env ← Lean.mkEmptyEnvironment
     try
       discard <| env.toKernelEnv.replay exportEnv.constMap

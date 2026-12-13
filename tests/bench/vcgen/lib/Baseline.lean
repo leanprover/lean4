@@ -61,7 +61,9 @@ open Lean Meta Elab
 open Sym
 
 theorem unit_map : (fun _ : Unit => PUnit.unit) <$> (k : StateM Nat Unit) = k := by
- simp
+ funext x
+ simp only [Functor.map, StateT.map, bind_pure_comp]
+ congr; cases (k x).fst; rfl
 
 def mkSimpMethods (declNames : Array Name) : MetaM Sym.Simp.Methods := do
   let rewrite ← Sym.mkSimprocFor declNames Sym.Simp.dischargeSimpSelf

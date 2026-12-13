@@ -85,7 +85,8 @@ private structure StructureState where
   map : PersistentHashMap Name StructureInfo := {}
   deriving Inhabited
 
-private builtin_initialize structureExt : PersistentEnvExtension StructureInfo StructureInfo (Unit × StructureState) ← registerPersistentEnvExtension {
+private builtin_initialize structureExt : PersistentEnvExtension StructureInfo StructureInfo (Unit × StructureState) ←
+    registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => pure ((), {})) {
   logWrites       := true
   mkInitial       := pure ((), {})
   addImportedFn   := fun _ => pure ((), {})

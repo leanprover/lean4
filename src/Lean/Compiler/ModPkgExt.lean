@@ -19,7 +19,7 @@ namespace Lean
 public def registerModuleEnvExtension
   [Inhabited σ] (mkInitial : IO σ) (name : Name := by exact decl_name%)
 : IO (ModuleEnvExtension σ) :=
-  registerPersistentEnvExtension {
+  registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => mkInitial) {
     name            := name
     mkInitial       := mkInitial
     addImportedFn   := fun _ _ => mkInitial

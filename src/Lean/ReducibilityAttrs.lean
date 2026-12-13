@@ -49,7 +49,7 @@ def ReducibilityStatus.toAttrString : ReducibilityStatus → String
   | .instanceReducible => "[instance_reducible]"
 
 builtin_initialize reducibilityCoreExt : PersistentEnvExtension (Name × ReducibilityStatus) (Name × ReducibilityStatus) (NameMap ReducibilityStatus) ←
-  registerPersistentEnvExtension {
+  registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => pure {}) {
     name            := `reducibilityCore
     logWrites       := true
     mkInitial       := pure {}

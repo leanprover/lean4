@@ -220,7 +220,8 @@ def registerTagAttribute (name : Name) (descr : String)
     (applicationTime := AttributeApplicationTime.afterTypeChecking)
     (asyncMode : EnvExtension.AsyncMode := .mainOnly)
     (logWrites : Bool := false) : IO TagAttribute := do
-  let ext : PersistentEnvExtension Name Name NameSet ← registerPersistentEnvExtension {
+  let ext : PersistentEnvExtension Name Name NameSet ←
+      registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => pure {}) {
     name            := ref
     logWrites       := logWrites
     mkInitial       := pure {}
@@ -305,7 +306,7 @@ def registerParametricAttributeExt (ref : Name) (preserveOrder : Bool := false)
       env.contains n)
     (logWrites : Bool := false) :
     IO (PersistentEnvExtension (Name × α) (Name × α) (List Name × NameMap α)) :=
-  registerPersistentEnvExtension {
+  registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => pure ([], {})) {
     name            := ref
     logWrites       := logWrites
     mkInitial       := pure ([], {})
@@ -396,7 +397,8 @@ def registerEnumAttributes (attrDescrs : List (Name × String × α))
     (validate : Name → α → AttrM Unit := fun _ _ => pure ())
     (applicationTime := AttributeApplicationTime.afterTypeChecking)
     (ref : Name := by exact decl_name%) : IO (EnumAttributes α) := do
-  let ext : PersistentEnvExtension (Name × α) (Name × α) (NameMap α) ← registerPersistentEnvExtension {
+  let ext : PersistentEnvExtension (Name × α) (Name × α) (NameMap α) ←
+      registerPersistentEnvExtensionWithLazyImport (addImportedFn := fun _ => pure {}) {
     name            := ref
     mkInitial       := pure {}
     addImportedFn   := fun _ _ => pure {}

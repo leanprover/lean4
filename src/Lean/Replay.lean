@@ -60,18 +60,18 @@ def isTodo (name : Name) : M Bool := do
   else
     return false
 
+def kernelExceptionToString (ex : Kernel.Exception) : IO String :=
+  ex.toMessageData {} |>.toString
+
 /-- Use the current `Environment` to throw a `Kernel.Exception`. -/
 def throwKernelException (ex : Kernel.Exception) : M Unit := do
-  throw <| .userError <| (← ex.toMessageData {} |>.toString)
+  throw <| .userError (← kernelExceptionToString ex)
 
 /-- Waits for all pending kernel checks, throwing the first failure in replay order. -/
 def waitChecks : M Unit := do
   for (name, check) in (← get).checks do
     if let .error ex := check.get then
-      try
-        throwKernelException ex
-      catch ex =>
-        throw <| .userError s!"while replaying declaration '{name}':\n{ex}"
+      throw <| .userError s!"while replaying declaration '{name}':\n{← kernelExceptionToString ex}"
 
 /-- Blocks while `jobs` kernel checks are running. -/
 def waitForJob (jobs : Nat) : M Unit := do

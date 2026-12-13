@@ -39,6 +39,14 @@ capture_only "$TMP_DIR/Lit.jobs0" lake env leanchecker --jobs=0 --from-export "$
 check_exit_is_fail
 check_out_contains 'takes a worker count of at least 1'
 
+# Unknown options are rejected, including `--jobs` without a count.
+capture_only "$TMP_DIR/Lit.unknown" lake env leanchecker --job=2 --from-export "$lit_export"
+check_exit_is_fail
+check_out_contains "unknown option '--job=2'"
+capture_only "$TMP_DIR/Lit.barejobs" lake env leanchecker --jobs 2 --from-export "$lit_export"
+check_exit_is_fail
+check_out_contains "unknown option '--jobs'"
+
 function check_rejected {
   local name="$1" msg="$2"; shift 2
   LC_ALL=C sed "$@" "$lit_export" > "$TMP_DIR/Lit.$name.jsonl"

@@ -7,11 +7,12 @@ Author: Leonardo de Moura
 #pragma once
 #include <string>
 #include "kernel/expr.h"
+#include "kernel/environment.h"
 
 namespace lean {
-/** \brief `SUnit.{l}`, a unit type in `Sort l`. */
-expr mk_unit(level const & l);
-expr mk_unit_mk(level const & l);
+/** \brief A unit type in `Sort l`. */
+expr mk_unit(environment const & env, level const & l);
+expr mk_unit_mk(environment const & env, level const & l);
 
 expr mk_bool_true();
 expr mk_bool_false();

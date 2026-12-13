@@ -32,7 +32,7 @@ def mkProdN (ts : Array Expr) (u : Level /- used as `Type u` -/) : MetaM Expr :=
       ts := ts.pop
     return tupleTy
   else
-    return mkConst ``PUnit [mkLevelSucc u]
+    mkPUnitInType u
 
 /--
 Given expressions `eᵢ`, return the tuple `(e₁, e₂, …, eₙ)` and its type `t₁ × t₂ × … × tₙ`.
@@ -54,7 +54,7 @@ def mkProdMkN (es : Array Expr) (u : Level /- used as `Type u` -/) : MetaM (Expr
       es := es.pop
     return (tuple, tupleTy)
   else
-    return (mkConst ``PUnit.unit [mkLevelSucc u], mkConst ``PUnit [mkLevelSucc u])
+    return (← mkPUnitUnitInType u, ← mkPUnitInType u)
 
 /-- Given a product `(e₁, e₂)` of type `t₁ × t₂`, return `(e₁, t₁, e₂, t₂)`. -/
 def getProdFields (tuple tupleTy : Expr) : MetaM (Expr × Expr × Expr × Expr) := do

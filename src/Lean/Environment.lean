@@ -2378,8 +2378,8 @@ def mkExtNameMap (startingAt : Nat) : IO (Std.HashMap Name Nat) := do
 
 /--
 The extension entries of all imported modules, grouped by the hash of the extension name. Built once
-per import, it lets `setImportedEntries` defer gathering each extension's entries until they are
-first needed, and comparing extension names except by hash until then.
+per import so that each extension's entries are gathered, and extension names compared, only when
+first needed.
 -/
 private structure ImportedEntriesIndex where
   numMods   : Nat

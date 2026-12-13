@@ -9,11 +9,11 @@ order even when a later declaration fails immediately.
 
 open Lean
 
-def replayConsts (cs : List ConstantInfo) : MetaM Unit := do
+def replayConsts (cs : List ConstantInfo) (jobs? : Option Nat := none) : MetaM Unit := do
   let some importEnv := (← getEnv).importEnv?
     | unreachable!
   let consts : Std.HashMap Name ConstantInfo := cs.foldl (init := ∅) fun m ci => m.insert ci.name ci
-  discard <| importEnv.toKernelEnv.replay consts
+  discard <| importEnv.toKernelEnv.replay consts jobs?
 
 def thm (name : Name) (type value : Expr) : ConstantInfo :=
   .thmInfo { name, levelParams := [], type, value }
@@ -55,3 +55,28 @@ but it is expected to have type
 -/
 #guard_msgs in
 run_meta do replayConsts (manyGood ++ [bad, usesBad, ← brokenInd])
+
+/-! The same holds with a limit on the number of parallel checks, and when checking sequentially. -/
+
+run_meta replayConsts manyGood (jobs? := some 2)
+run_meta replayConsts manyGood (jobs? := some 1)
+
+/--
+error: while replaying declaration 'bad':
+(kernel) declaration type mismatch, 'bad' has type
+  True
+but it is expected to have type
+  False
+-/
+#guard_msgs in
+run_meta do replayConsts (manyGood ++ [bad, usesBad, ← brokenInd]) (jobs? := some 2)
+
+/--
+error: while replaying declaration 'bad':
+(kernel) declaration type mismatch, 'bad' has type
+  True
+but it is expected to have type
+  False
+-/
+#guard_msgs in
+run_meta do replayConsts (manyGood ++ [bad, usesBad, ← brokenInd]) (jobs? := some 1)

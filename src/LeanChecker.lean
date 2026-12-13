@@ -12,15 +12,16 @@ def println (msg : String) (silent : Bool) : IO Unit :=
   unless silent do
     IO.println msg
 
-def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
+def checkExport (args : List String) (silent : Bool) (jobs? : Option Nat) : IO UInt32 := do
   let [exportFile] := args |
     throw <| IO.userError s!"Exactly one export file expected but got: {args}"
   IO.FS.withFile exportFile .read fun handle => do
     let exportEnv ← LeanExport.parseStream (.ofHandle handle)
-    let exportEnv ← unsafe Runtime.markPersistent exportEnv
+    -- Keeps the checking threads from contending on the reference counts of the declarations.
+    let exportEnv ← if jobs? == some 1 then pure exportEnv else unsafe Runtime.markPersistent exportEnv
     let env ← Lean.mkEmptyEnvironment
     try
-      discard <| env.toKernelEnv.replay exportEnv.constMap
+      discard <| env.toKernelEnv.replay exportEnv.constMap jobs?
       println "Lean default kernel accepts the solution" silent
       return 0
     catch e =>
@@ -30,10 +31,18 @@ def checkExport (args : List String) (silent : Bool) : IO UInt32 := do
 /--
 Run as `leanchecker --from-export FILE` to replay all declarations of the given `leanexport` output
 into a fresh environment, using the kernel to check them. `--silent` suppresses all output but the
-exit code.
+exit code. `--jobs=N` limits the number of declarations checked in parallel; the default is one per
+hardware thread.
 -/
 def main (args : List String) : IO UInt32 := do
   let (flags, args) := args.partition fun s => s.startsWith "-"
+  let usage := "usage: leanchecker [--silent] [--jobs=N] --from-export FILE"
+  let mut jobs? := none
+  for flag in flags do
+    if flag == "--jobs" || flag.startsWith "--jobs=" then
+      match (flag.drop "--jobs=".length).toNat? with
+      | some (n + 1) => jobs? := some (n + 1)
+      | _ => throw <| IO.userError s!"--jobs takes a worker count of at least 1: --jobs=N\n{usage}"
   unless "--from-export" ∈ flags do
-    throw <| IO.userError "usage: leanchecker [--silent] --from-export FILE"
-  checkExport args ("--silent" ∈ flags)
+    throw <| IO.userError usage
+  checkExport args ("--silent" ∈ flags) jobs?

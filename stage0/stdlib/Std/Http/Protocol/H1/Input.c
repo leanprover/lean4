@@ -805,12 +805,12 @@ return v___x_103_;
 v___jp_106_:
 {
 lean_object* v___x_110_; lean_object* v___x_111_; 
-v___x_110_ = lean_nat_add(v___y_108_, v___y_109_);
-v___x_111_ = l_ByteArray_extract(v___y_107_, v___y_108_, v___x_110_);
+v___x_110_ = lean_nat_add(v___y_109_, v___y_108_);
+v___x_111_ = l_ByteArray_extract(v___y_107_, v___y_109_, v___x_110_);
 lean_dec(v___x_110_);
-lean_dec(v___y_108_);
+lean_dec(v___y_109_);
 lean_dec_ref(v___y_107_);
-v___y_92_ = v___y_109_;
+v___y_92_ = v___y_108_;
 v___y_93_ = v___x_111_;
 goto v___jp_91_;
 }
@@ -826,8 +826,8 @@ if (v___x_117_ == 0)
 lean_inc(v_idx_115_);
 lean_inc_ref(v_array_114_);
 v___y_107_ = v_array_114_;
-v___y_108_ = v_idx_115_;
-v___y_109_ = v___y_113_;
+v___y_108_ = v___y_113_;
+v___y_109_ = v_idx_115_;
 goto v___jp_106_;
 }
 else
@@ -840,8 +840,8 @@ if (v___x_119_ == 0)
 lean_inc(v_idx_115_);
 lean_inc_ref(v_array_114_);
 v___y_107_ = v_array_114_;
-v___y_108_ = v_idx_115_;
-v___y_109_ = v___y_113_;
+v___y_108_ = v___y_113_;
+v___y_109_ = v_idx_115_;
 goto v___jp_106_;
 }
 else

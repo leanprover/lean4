@@ -855,13 +855,13 @@ goto v___jp_174_;
 v___jp_165_:
 {
 uint8_t v___x_170_; 
-v___x_170_ = lean_nat_dec_le(v___y_169_, v___y_167_);
+v___x_170_ = lean_nat_dec_le(v___y_169_, v___y_168_);
 if (v___x_170_ == 0)
 {
 lean_object* v___x_171_; 
-lean_dec(v___y_167_);
+lean_dec(v___y_168_);
 lean_inc(v___y_169_);
-v___x_171_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_166_, v___y_168_, v___y_169_, v___y_169_);
+v___x_171_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_166_, v___y_167_, v___y_169_, v___y_169_);
 lean_dec(v___y_169_);
 lean_dec(v___y_166_);
 return v___x_171_;
@@ -869,8 +869,8 @@ return v___x_171_;
 else
 {
 lean_object* v___x_172_; 
-v___x_172_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_166_, v___y_168_, v___y_169_, v___y_167_);
-lean_dec(v___y_167_);
+v___x_172_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00__private_Lean_Meta_Sym_Simp_Have_0__Lean_Meta_Sym_Simp_collectFVarIdsAt_spec__2___redArg(v_fvarIdToPos_164_, v___y_166_, v___y_167_, v___y_169_, v___y_168_);
+lean_dec(v___y_168_);
 lean_dec(v___y_166_);
 return v___x_172_;
 }
@@ -890,16 +890,16 @@ if (v___x_180_ == 0)
 {
 lean_inc(v___x_179_);
 v___y_166_ = v___x_176_;
-v___y_167_ = v___x_179_;
-v___y_168_ = v___y_175_;
+v___y_167_ = v___y_175_;
+v___y_168_ = v___x_179_;
 v___y_169_ = v___x_179_;
 goto v___jp_165_;
 }
 else
 {
 v___y_166_ = v___x_176_;
-v___y_167_ = v___x_179_;
-v___y_168_ = v___y_175_;
+v___y_167_ = v___y_175_;
+v___y_168_ = v___x_179_;
 v___y_169_ = v___x_173_;
 goto v___jp_165_;
 }
@@ -7393,15 +7393,6 @@ goto v_resetjp_2581_;
 v_resetjp_2581_:
 {
 lean_object* v_r_2585_; lean_object* v___x_2593_; 
-lean_inc(v_a_2568_);
-lean_inc_ref(v_a_2567_);
-lean_inc(v_a_2566_);
-lean_inc_ref(v_a_2565_);
-lean_inc(v_a_2564_);
-lean_inc_ref(v_a_2563_);
-lean_inc(v_a_2562_);
-lean_inc_ref(v_a_2561_);
-lean_inc(v_a_2560_);
 lean_inc_ref(v_arg_2571_);
 v___x_2593_ = lean_sym_simp(v_arg_2571_, v_a_2560_, v_a_2561_, v_a_2562_, v_a_2563_, v_a_2564_, v_a_2565_, v_a_2566_, v_a_2567_, v_a_2568_);
 if (lean_obj_tag(v___x_2593_) == 0)

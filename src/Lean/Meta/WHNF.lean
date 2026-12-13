@@ -21,15 +21,32 @@ public section
 
 namespace Lean.Expr
 
+/--
+Expands a literal to a constructor application. String and byte array literals are expanded by
+structure eta, to `String.ofByteArray s.1 s.2` and `ByteArray.mk b.1`.
+-/
 def toCtorIfLit : Expr → MetaM Expr
   | .lit (.natVal v) =>
     if v == 0 then return mkConst ``Nat.zero
     else return mkApp (mkConst ``Nat.succ) (mkRawNatLit (v-1))
-  | .lit (.strVal v) => do
+  | e@(.lit (.strVal _)) => do
     unless (← Lean.Meta.getConfig).stringLitToCtor do
       throw <| .internal Lean.Meta.stringLitToCtorExceptionId
-    Lean.Meta.whnf (mkApp (mkConst ``String.ofList) (toExpr v.toList))
+    return mkApp2 (mkConst ``String.ofByteArray) (.proj ``String 0 e) (.proj ``String 1 e)
+  | e@(.lit (.byteArrayVal _)) => do
+    unless (← Lean.Meta.getConfig).stringLitToCtor do
+      throw <| .internal Lean.Meta.stringLitToCtorExceptionId
+    return mkApp (mkConst ``ByteArray.mk) (.proj ``ByteArray 0 e)
   | e => return e
+
+/--
+`Array.mk [UInt8.ofNat b₁, …]`: the field of the byte array literal of `v`, as in the kernel.
+-/
+def byteArrayLitData (v : ByteArray) : Expr :=
+  let u8 := mkConst ``UInt8
+  let l := v.toList.foldr (init := mkApp (mkConst ``List.nil [0]) u8) fun b l =>
+    mkApp3 (mkConst ``List.cons [0]) u8 (mkApp (mkConst ``UInt8.ofNat) (mkRawNatLit b.toNat)) l
+  mkApp2 (mkConst ``Array.mk [0]) u8 l
 
 end Lean.Expr
 
@@ -273,18 +290,23 @@ def reduceRec (recVal : RecursorVal) (recLvls : List Level) (recArgs : Array Exp
     match getRecRuleFor recVal major with
     | some rule =>
       let majorArgs := major.getAppArgs
-      if recLvls.length != recVal.levelParams.length then
+      if recLvls.length != recVal.levelParams.length || rule.nfields > majorArgs.size then
         failK ()
       else
-        let rhs := rule.rhs.instantiateLevelParams recVal.levelParams recLvls
-        -- Apply parameters, motives and minor premises from recursor application.
-        let rhs := mkAppRange rhs 0 (recVal.numParams+recVal.numMotives+recVal.numMinors) recArgs
+        -- Instantiate the rule's leading lambdas (parameters, motives, minor premises, fields)
+        -- directly instead of building and then beta-reducing an application.
+        let rhsArgs := recArgs.extract 0 (recVal.numParams+recVal.numMotives+recVal.numMinors)
         /- The number of parameters in the constructor is not necessarily
            equal to the number of parameters in the recursor when we have
            nested inductive types. -/
-        let nparams := majorArgs.size - rule.nfields
-        let rhs := mkAppRange rhs nparams majorArgs.size majorArgs
-        let rhs := mkAppRange rhs (majorIdx + 1) recArgs.size recArgs
+        let rhsArgs := rhsArgs ++ majorArgs.extract (majorArgs.size - rule.nfields) majorArgs.size
+        let mut rhs := rule.rhs
+        for _ in [:rhsArgs.size] do
+          rhs := rhs.bindingBody!
+        rhs := rhs.instantiateLevelParams recVal.levelParams recLvls
+        rhs := rhs.instantiateRev rhsArgs
+        -- Apply the remaining arguments after the major premise.
+        rhs := mkAppRange rhs (majorIdx + 1) recArgs.size recArgs
         successK rhs
     | none => failK ()
   else
@@ -570,7 +592,17 @@ def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
     return ReduceMatcherResult.stuck auxApp
 
 def projectCore? (e : Expr) (i : Nat) : MetaM (Option Expr) := do
-  let e ← e.toCtorIfLit
+  -- As in the kernel, only the first field of a string or byte array literal reduces.
+  match e with
+  | .lit (.strVal s) =>
+    unless (← getConfig).stringLitToCtor do
+      throw <| .internal stringLitToCtorExceptionId
+    return if i == 0 then some (.lit (.byteArrayVal s.toUTF8)) else none
+  | .lit (.byteArrayVal b) =>
+    unless (← getConfig).stringLitToCtor do
+      throw <| .internal stringLitToCtorExceptionId
+    return if i == 0 then some (Expr.byteArrayLitData b) else none
+  | _ =>
   matchConstCtor e.getAppFn (fun _ => pure none) fun ctorVal _ =>
     let numArgs := e.getAppNumArgs
     let idx := ctorVal.numParams + i
@@ -1131,11 +1163,27 @@ def reduceBinNatPred (f : Nat → Nat → Bool) (a b : Expr) : MetaM (Option Exp
   withNatValue b fun b =>
   return toExpr <| f a b
 
+@[inline] def withByteArrayValue (a : Expr) (k : ByteArray → MetaM (Option α)) : MetaM (Option α) := do
+  if !a.hasExprMVar && a.hasFVar then
+    return none
+  let a ← instantiateMVars a
+  if a.hasExprMVar || a.hasFVar then
+    return none
+  match (← whnf a) with
+  | .lit (.byteArrayVal v) => k v
+  | _                      => return none
+
+/--
+Reduces `Nat` operations, as well as `ByteArray.size` and `ByteArray.getAsNat!` on byte array
+literals, mirroring the kernel.
+-/
 def reduceNat? (e : Expr) : MetaM (Option Expr) :=
   match e with
   | .app (.const fn _) a =>
     if fn == ``Nat.succ then
       reduceUnaryNatOp Nat.succ a
+    else if fn == ``ByteArray.size then
+      withByteArrayValue a fun a => return mkRawNatLit a.size
     else
       return none
   | .app (.app (.const fn _) a1) a2 =>
@@ -1154,6 +1202,10 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     | ``Nat.xor  => reduceBinNatOp Nat.xor a1 a2
     | ``Nat.shiftLeft  => reduceShiftLeft a1 a2
     | ``Nat.shiftRight => reduceBinNatOp Nat.shiftRight a1 a2
+    | ``ByteArray.getAsNat! =>
+      withByteArrayValue a1 fun a =>
+      withNatValue a2 fun i =>
+      return mkRawNatLit (if h : i < a.size then a[i].toNat else 0)
     | _ => return none
   | _ =>
     return none
@@ -1167,7 +1219,7 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
   else
     return true
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
 partial def whnfImp (e : Expr) : MetaM Expr :=
   withIncRecDepth <| whnfEasyCases e fun e => do

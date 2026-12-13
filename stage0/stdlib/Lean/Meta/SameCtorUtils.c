@@ -180,7 +180,6 @@ if (lean_obj_tag(v_s_3_) == 1)
 {
 lean_object* v_fvarId_4_; lean_object* v___x_5_; 
 v_fvarId_4_ = lean_ctor_get(v_s_3_, 0);
-lean_inc(v_fvarId_4_);
 v___x_5_ = lean_local_ctx_find(v_lctx_1_, v_fvarId_4_);
 if (lean_obj_tag(v___x_5_) == 1)
 {
@@ -189,7 +188,6 @@ v_val_6_ = lean_ctor_get(v___x_5_, 0);
 lean_inc(v_val_6_);
 lean_dec_ref_known(v___x_5_, 1);
 v___x_7_ = lean_expr_eqv(v_s_3_, v_e_2_);
-lean_dec_ref_known(v_s_3_, 1);
 if (v___x_7_ == 0)
 {
 lean_object* v___x_8_; uint8_t v___x_9_; 
@@ -212,17 +210,14 @@ uint8_t v___x_10_;
 lean_dec(v___x_5_);
 v___x_10_ = lean_expr_eqv(v_s_3_, v_e_2_);
 lean_dec_ref(v_e_2_);
-lean_dec_ref_known(v_s_3_, 1);
 return v___x_10_;
 }
 }
 else
 {
 uint8_t v___x_11_; 
-lean_dec_ref(v_lctx_1_);
 v___x_11_ = lean_expr_eqv(v_s_3_, v_e_2_);
 lean_dec_ref(v_e_2_);
-lean_dec_ref(v_s_3_);
 return v___x_11_;
 }
 }
@@ -232,6 +227,8 @@ _start:
 {
 uint8_t v_res_15_; lean_object* v_r_16_; 
 v_res_15_ = l___private_Lean_Meta_SameCtorUtils_0__Lean_Meta_occursOrInType_go(v_lctx_12_, v_e_13_, v_s_14_);
+lean_dec_ref(v_s_14_);
+lean_dec_ref(v_lctx_12_);
 v_r_16_ = lean_box(v_res_15_);
 return v_r_16_;
 }
@@ -466,10 +463,6 @@ LEAN_EXPORT lean_object* l_Lean_Meta_occursInCtorTypeMask___lam__0(lean_object* 
 _start:
 {
 lean_object* v___x_144_; 
-lean_inc(v___y_142_);
-lean_inc_ref(v___y_141_);
-lean_inc(v___y_140_);
-lean_inc_ref(v___y_139_);
 v___x_144_ = lean_whnf(v_ctorRet_138_, v___y_139_, v___y_140_, v___y_141_, v___y_142_);
 if (lean_obj_tag(v___x_144_) == 0)
 {
@@ -1624,10 +1617,6 @@ lean_closure_set(v___f_608_, 6, v_tail_606_);
 lean_closure_set(v___f_608_, 7, v_tail_607_);
 v___x_609_ = l_Lean_mkAppN(v_ctor_591_, v_zs2_595_);
 lean_dec_ref(v_zs2_595_);
-lean_inc(v_a_602_);
-lean_inc_ref(v_a_601_);
-lean_inc(v_a_600_);
-lean_inc_ref(v_a_599_);
 v___x_610_ = lean_infer_type(v___x_609_, v_a_599_, v_a_600_, v_a_601_, v_a_602_);
 if (lean_obj_tag(v___x_610_) == 0)
 {
@@ -2130,10 +2119,6 @@ LEAN_EXPORT lean_object* l_Lean_Meta_withSharedCtorIndices___redArg___lam__0(lea
 _start:
 {
 lean_object* v___x_863_; 
-lean_inc(v___y_861_);
-lean_inc_ref(v___y_860_);
-lean_inc(v___y_859_);
-lean_inc_ref(v___y_858_);
 v___x_863_ = lean_whnf(v_ctorRet_857_, v___y_858_, v___y_859_, v___y_860_, v___y_861_);
 if (lean_obj_tag(v___x_863_) == 0)
 {
@@ -2384,10 +2369,6 @@ lean_inc_ref(v_ctor_925_);
 v___f_932_ = lean_alloc_closure((void*)(l_Lean_Meta_withSharedCtorIndices___redArg___lam__0___boxed), 9, 2);
 lean_closure_set(v___f_932_, 0, v_ctor_925_);
 lean_closure_set(v___f_932_, 1, v_k_926_);
-lean_inc(v_a_930_);
-lean_inc_ref(v_a_929_);
-lean_inc(v_a_928_);
-lean_inc_ref(v_a_927_);
 v___x_933_ = lean_infer_type(v_ctor_925_, v_a_927_, v_a_928_, v_a_929_, v_a_930_);
 if (lean_obj_tag(v___x_933_) == 0)
 {

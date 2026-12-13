@@ -1796,10 +1796,6 @@ v_expr_464_ = lean_ctor_get(v_ti_458_, 3);
 lean_inc_ref(v_expr_464_);
 lean_dec_ref(v_ti_458_);
 v___f_465_ = ((lean_object*)(l_Lean_Server_GoToKind_determineTargetExprs___closed__0));
-lean_inc(v_a_462_);
-lean_inc_ref(v_a_461_);
-lean_inc(v_a_460_);
-lean_inc_ref(v_a_459_);
 v___x_466_ = lean_infer_type(v_expr_464_, v_a_459_, v_a_460_, v_a_461_, v_a_462_);
 if (lean_obj_tag(v___x_466_) == 0)
 {
@@ -5582,12 +5578,12 @@ goto v_resetjp_1808_;
 v___jp_1795_:
 {
 lean_object* v___x_1799_; lean_object* v___x_1800_; uint8_t v___x_1801_; lean_object* v___x_1802_; lean_object* v___x_1803_; lean_object* v___x_1804_; lean_object* v___x_1805_; lean_object* v___x_1806_; 
-lean_inc_ref_n(v___y_1797_, 2);
+lean_inc_ref_n(v___y_1796_, 2);
 v___x_1799_ = lean_alloc_ctor(0, 4, 0);
 lean_ctor_set(v___x_1799_, 0, v___y_1798_);
-lean_ctor_set(v___x_1799_, 1, v___y_1796_);
-lean_ctor_set(v___x_1799_, 2, v___y_1797_);
-lean_ctor_set(v___x_1799_, 3, v___y_1797_);
+lean_ctor_set(v___x_1799_, 1, v___y_1797_);
+lean_ctor_set(v___x_1799_, 2, v___y_1796_);
+lean_ctor_set(v___x_1799_, 3, v___y_1796_);
 v___x_1800_ = lean_box(0);
 v___x_1801_ = 0;
 v___x_1802_ = lean_alloc_ctor(0, 2, 1);
@@ -5731,8 +5727,8 @@ if (lean_obj_tag(v___x_1834_) == 0)
 {
 lean_object* v___x_1835_; 
 v___x_1835_ = lean_box(0);
-v___y_1796_ = v_val_1832_;
-v___y_1797_ = v___x_1833_;
+v___y_1796_ = v___x_1833_;
+v___y_1797_ = v_val_1832_;
 v___y_1798_ = v___x_1835_;
 goto v___jp_1795_;
 }
@@ -5778,8 +5774,8 @@ goto v_reusejp_1843_;
 }
 v_reusejp_1843_:
 {
-v___y_1796_ = v_val_1832_;
-v___y_1797_ = v___x_1833_;
+v___y_1796_ = v___x_1833_;
+v___y_1797_ = v_val_1832_;
 v___y_1798_ = v___x_1844_;
 goto v___jp_1795_;
 }
@@ -8120,10 +8116,6 @@ lean_object* v_val_2583_; lean_object* v___x_2584_;
 v_val_2583_ = lean_ctor_get(v_fi_2571_, 3);
 lean_inc_ref(v_val_2583_);
 lean_dec_ref(v_fi_2571_);
-lean_inc(v_a_2576_);
-lean_inc_ref(v_a_2575_);
-lean_inc(v_a_2574_);
-lean_inc_ref(v_a_2573_);
 v___x_2584_ = lean_infer_type(v_val_2583_, v_a_2573_, v_a_2574_, v_a_2575_, v_a_2576_);
 if (lean_obj_tag(v___x_2584_) == 0)
 {

@@ -294,9 +294,25 @@ v_toBind_100_ = lean_ctor_get(v_inst_95_, 1);
 lean_inc(v_toBind_100_);
 v_toPure_101_ = lean_ctor_get(v_toApplicative_99_, 1);
 lean_inc(v_toPure_101_);
-if (lean_obj_tag(v_x_97_) == 1)
+if (lean_obj_tag(v_x_97_) == 0)
 {
-if (lean_obj_tag(v_x_98_) == 1)
+lean_dec(v_toBind_100_);
+lean_dec(v_x_98_);
+lean_dec(v_f_96_);
+lean_dec_ref(v_inst_95_);
+goto v___jp_102_;
+}
+else
+{
+if (lean_obj_tag(v_x_98_) == 0)
+{
+lean_dec_ref_known(v_x_97_, 2);
+lean_dec(v_toBind_100_);
+lean_dec(v_f_96_);
+lean_dec_ref(v_inst_95_);
+goto v___jp_102_;
+}
+else
 {
 lean_object* v_head_105_; lean_object* v_tail_106_; lean_object* v_head_107_; lean_object* v_tail_108_; lean_object* v___f_109_; lean_object* v___x_110_; lean_object* v___x_111_; 
 v_head_105_ = lean_ctor_get(v_x_97_, 0);
@@ -322,24 +338,6 @@ v___x_110_ = lean_apply_2(v_f_96_, v_head_105_, v_head_107_);
 v___x_111_ = lean_apply_4(v_toBind_100_, lean_box(0), lean_box(0), v___x_110_, v___f_109_);
 return v___x_111_;
 }
-else
-{
-lean_dec_ref_known(v_x_97_, 2);
-lean_dec(v_toBind_100_);
-lean_dec(v_x_98_);
-lean_dec(v_f_96_);
-lean_dec_ref(v_inst_95_);
-goto v___jp_102_;
-}
-}
-else
-{
-lean_dec(v_toBind_100_);
-lean_dec(v_x_98_);
-lean_dec(v_x_97_);
-lean_dec(v_f_96_);
-lean_dec_ref(v_inst_95_);
-goto v___jp_102_;
 }
 v___jp_102_:
 {
@@ -373,234 +371,234 @@ return v___x_130_;
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Monadic_0__List_zipWithM_x27_match__1_splitter___redArg(lean_object* v_x_131_, lean_object* v_x_132_, lean_object* v_h__1_133_, lean_object* v_h__2_134_){
 _start:
 {
-if (lean_obj_tag(v_x_131_) == 1)
+if (lean_obj_tag(v_x_131_) == 0)
 {
-if (lean_obj_tag(v_x_132_) == 1)
+lean_object* v___x_135_; 
+lean_dec(v_h__1_133_);
+v___x_135_ = lean_apply_3(v_h__2_134_, v_x_131_, v_x_132_, lean_box(0));
+return v___x_135_;
+}
+else
 {
-lean_object* v_head_135_; lean_object* v_tail_136_; lean_object* v_head_137_; lean_object* v_tail_138_; lean_object* v___x_139_; 
+if (lean_obj_tag(v_x_132_) == 0)
+{
+lean_object* v___x_136_; 
+lean_dec(v_h__1_133_);
+v___x_136_ = lean_apply_3(v_h__2_134_, v_x_131_, v_x_132_, lean_box(0));
+return v___x_136_;
+}
+else
+{
+lean_object* v_head_137_; lean_object* v_tail_138_; lean_object* v_head_139_; lean_object* v_tail_140_; lean_object* v___x_141_; 
 lean_dec(v_h__2_134_);
-v_head_135_ = lean_ctor_get(v_x_131_, 0);
-lean_inc(v_head_135_);
-v_tail_136_ = lean_ctor_get(v_x_131_, 1);
-lean_inc(v_tail_136_);
-lean_dec_ref_known(v_x_131_, 2);
-v_head_137_ = lean_ctor_get(v_x_132_, 0);
+v_head_137_ = lean_ctor_get(v_x_131_, 0);
 lean_inc(v_head_137_);
-v_tail_138_ = lean_ctor_get(v_x_132_, 1);
+v_tail_138_ = lean_ctor_get(v_x_131_, 1);
 lean_inc(v_tail_138_);
+lean_dec_ref_known(v_x_131_, 2);
+v_head_139_ = lean_ctor_get(v_x_132_, 0);
+lean_inc(v_head_139_);
+v_tail_140_ = lean_ctor_get(v_x_132_, 1);
+lean_inc(v_tail_140_);
 lean_dec_ref_known(v_x_132_, 2);
-v___x_139_ = lean_apply_4(v_h__1_133_, v_head_135_, v_tail_136_, v_head_137_, v_tail_138_);
-return v___x_139_;
-}
-else
-{
-lean_object* v___x_140_; 
-lean_dec(v_h__1_133_);
-v___x_140_ = lean_apply_3(v_h__2_134_, v_x_131_, v_x_132_, lean_box(0));
-return v___x_140_;
-}
-}
-else
-{
-lean_object* v___x_141_; 
-lean_dec(v_h__1_133_);
-v___x_141_ = lean_apply_3(v_h__2_134_, v_x_131_, v_x_132_, lean_box(0));
+v___x_141_ = lean_apply_4(v_h__1_133_, v_head_137_, v_tail_138_, v_head_139_, v_tail_140_);
 return v___x_141_;
+}
 }
 }
 }
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Monadic_0__List_zipWithM_x27_match__1_splitter(lean_object* v_00_u03b1_142_, lean_object* v_00_u03b2_143_, lean_object* v_motive_144_, lean_object* v_x_145_, lean_object* v_x_146_, lean_object* v_h__1_147_, lean_object* v_h__2_148_){
 _start:
 {
-if (lean_obj_tag(v_x_145_) == 1)
+if (lean_obj_tag(v_x_145_) == 0)
 {
-if (lean_obj_tag(v_x_146_) == 1)
+lean_object* v___x_149_; 
+lean_dec(v_h__1_147_);
+v___x_149_ = lean_apply_3(v_h__2_148_, v_x_145_, v_x_146_, lean_box(0));
+return v___x_149_;
+}
+else
 {
-lean_object* v_head_149_; lean_object* v_tail_150_; lean_object* v_head_151_; lean_object* v_tail_152_; lean_object* v___x_153_; 
+if (lean_obj_tag(v_x_146_) == 0)
+{
+lean_object* v___x_150_; 
+lean_dec(v_h__1_147_);
+v___x_150_ = lean_apply_3(v_h__2_148_, v_x_145_, v_x_146_, lean_box(0));
+return v___x_150_;
+}
+else
+{
+lean_object* v_head_151_; lean_object* v_tail_152_; lean_object* v_head_153_; lean_object* v_tail_154_; lean_object* v___x_155_; 
 lean_dec(v_h__2_148_);
-v_head_149_ = lean_ctor_get(v_x_145_, 0);
-lean_inc(v_head_149_);
-v_tail_150_ = lean_ctor_get(v_x_145_, 1);
-lean_inc(v_tail_150_);
-lean_dec_ref_known(v_x_145_, 2);
-v_head_151_ = lean_ctor_get(v_x_146_, 0);
+v_head_151_ = lean_ctor_get(v_x_145_, 0);
 lean_inc(v_head_151_);
-v_tail_152_ = lean_ctor_get(v_x_146_, 1);
+v_tail_152_ = lean_ctor_get(v_x_145_, 1);
 lean_inc(v_tail_152_);
+lean_dec_ref_known(v_x_145_, 2);
+v_head_153_ = lean_ctor_get(v_x_146_, 0);
+lean_inc(v_head_153_);
+v_tail_154_ = lean_ctor_get(v_x_146_, 1);
+lean_inc(v_tail_154_);
 lean_dec_ref_known(v_x_146_, 2);
-v___x_153_ = lean_apply_4(v_h__1_147_, v_head_149_, v_tail_150_, v_head_151_, v_tail_152_);
-return v___x_153_;
-}
-else
-{
-lean_object* v___x_154_; 
-lean_dec(v_h__1_147_);
-v___x_154_ = lean_apply_3(v_h__2_148_, v_x_145_, v_x_146_, lean_box(0));
-return v___x_154_;
-}
-}
-else
-{
-lean_object* v___x_155_; 
-lean_dec(v_h__1_147_);
-v___x_155_ = lean_apply_3(v_h__2_148_, v_x_145_, v_x_146_, lean_box(0));
+v___x_155_ = lean_apply_4(v_h__1_147_, v_head_151_, v_tail_152_, v_head_153_, v_tail_154_);
 return v___x_155_;
+}
 }
 }
 }
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Monadic_0__List_zipWithM_match__1_splitter___redArg(lean_object* v_x_156_, lean_object* v_x_157_, lean_object* v_x_158_, lean_object* v_h__1_159_, lean_object* v_h__2_160_){
 _start:
 {
-if (lean_obj_tag(v_x_156_) == 1)
+if (lean_obj_tag(v_x_156_) == 0)
 {
-if (lean_obj_tag(v_x_157_) == 1)
+lean_object* v___x_161_; 
+lean_dec(v_h__1_159_);
+v___x_161_ = lean_apply_4(v_h__2_160_, v_x_156_, v_x_157_, v_x_158_, lean_box(0));
+return v___x_161_;
+}
+else
 {
-lean_object* v_head_161_; lean_object* v_tail_162_; lean_object* v_head_163_; lean_object* v_tail_164_; lean_object* v___x_165_; 
+if (lean_obj_tag(v_x_157_) == 0)
+{
+lean_object* v___x_162_; 
+lean_dec(v_h__1_159_);
+v___x_162_ = lean_apply_4(v_h__2_160_, v_x_156_, v_x_157_, v_x_158_, lean_box(0));
+return v___x_162_;
+}
+else
+{
+lean_object* v_head_163_; lean_object* v_tail_164_; lean_object* v_head_165_; lean_object* v_tail_166_; lean_object* v___x_167_; 
 lean_dec(v_h__2_160_);
-v_head_161_ = lean_ctor_get(v_x_156_, 0);
-lean_inc(v_head_161_);
-v_tail_162_ = lean_ctor_get(v_x_156_, 1);
-lean_inc(v_tail_162_);
-lean_dec_ref_known(v_x_156_, 2);
-v_head_163_ = lean_ctor_get(v_x_157_, 0);
+v_head_163_ = lean_ctor_get(v_x_156_, 0);
 lean_inc(v_head_163_);
-v_tail_164_ = lean_ctor_get(v_x_157_, 1);
+v_tail_164_ = lean_ctor_get(v_x_156_, 1);
 lean_inc(v_tail_164_);
+lean_dec_ref_known(v_x_156_, 2);
+v_head_165_ = lean_ctor_get(v_x_157_, 0);
+lean_inc(v_head_165_);
+v_tail_166_ = lean_ctor_get(v_x_157_, 1);
+lean_inc(v_tail_166_);
 lean_dec_ref_known(v_x_157_, 2);
-v___x_165_ = lean_apply_5(v_h__1_159_, v_head_161_, v_tail_162_, v_head_163_, v_tail_164_, v_x_158_);
-return v___x_165_;
-}
-else
-{
-lean_object* v___x_166_; 
-lean_dec(v_h__1_159_);
-v___x_166_ = lean_apply_4(v_h__2_160_, v_x_156_, v_x_157_, v_x_158_, lean_box(0));
-return v___x_166_;
-}
-}
-else
-{
-lean_object* v___x_167_; 
-lean_dec(v_h__1_159_);
-v___x_167_ = lean_apply_4(v_h__2_160_, v_x_156_, v_x_157_, v_x_158_, lean_box(0));
+v___x_167_ = lean_apply_5(v_h__1_159_, v_head_163_, v_tail_164_, v_head_165_, v_tail_166_, v_x_158_);
 return v___x_167_;
+}
 }
 }
 }
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Monadic_0__List_zipWithM_match__1_splitter(lean_object* v_00_u03b1_168_, lean_object* v_00_u03b2_169_, lean_object* v_00_u03b3_170_, lean_object* v_motive_171_, lean_object* v_x_172_, lean_object* v_x_173_, lean_object* v_x_174_, lean_object* v_h__1_175_, lean_object* v_h__2_176_){
 _start:
 {
-if (lean_obj_tag(v_x_172_) == 1)
+if (lean_obj_tag(v_x_172_) == 0)
 {
-if (lean_obj_tag(v_x_173_) == 1)
+lean_object* v___x_177_; 
+lean_dec(v_h__1_175_);
+v___x_177_ = lean_apply_4(v_h__2_176_, v_x_172_, v_x_173_, v_x_174_, lean_box(0));
+return v___x_177_;
+}
+else
 {
-lean_object* v_head_177_; lean_object* v_tail_178_; lean_object* v_head_179_; lean_object* v_tail_180_; lean_object* v___x_181_; 
+if (lean_obj_tag(v_x_173_) == 0)
+{
+lean_object* v___x_178_; 
+lean_dec(v_h__1_175_);
+v___x_178_ = lean_apply_4(v_h__2_176_, v_x_172_, v_x_173_, v_x_174_, lean_box(0));
+return v___x_178_;
+}
+else
+{
+lean_object* v_head_179_; lean_object* v_tail_180_; lean_object* v_head_181_; lean_object* v_tail_182_; lean_object* v___x_183_; 
 lean_dec(v_h__2_176_);
-v_head_177_ = lean_ctor_get(v_x_172_, 0);
-lean_inc(v_head_177_);
-v_tail_178_ = lean_ctor_get(v_x_172_, 1);
-lean_inc(v_tail_178_);
-lean_dec_ref_known(v_x_172_, 2);
-v_head_179_ = lean_ctor_get(v_x_173_, 0);
+v_head_179_ = lean_ctor_get(v_x_172_, 0);
 lean_inc(v_head_179_);
-v_tail_180_ = lean_ctor_get(v_x_173_, 1);
+v_tail_180_ = lean_ctor_get(v_x_172_, 1);
 lean_inc(v_tail_180_);
+lean_dec_ref_known(v_x_172_, 2);
+v_head_181_ = lean_ctor_get(v_x_173_, 0);
+lean_inc(v_head_181_);
+v_tail_182_ = lean_ctor_get(v_x_173_, 1);
+lean_inc(v_tail_182_);
 lean_dec_ref_known(v_x_173_, 2);
-v___x_181_ = lean_apply_5(v_h__1_175_, v_head_177_, v_tail_178_, v_head_179_, v_tail_180_, v_x_174_);
-return v___x_181_;
-}
-else
-{
-lean_object* v___x_182_; 
-lean_dec(v_h__1_175_);
-v___x_182_ = lean_apply_4(v_h__2_176_, v_x_172_, v_x_173_, v_x_174_, lean_box(0));
-return v___x_182_;
-}
-}
-else
-{
-lean_object* v___x_183_; 
-lean_dec(v_h__1_175_);
-v___x_183_ = lean_apply_4(v_h__2_176_, v_x_172_, v_x_173_, v_x_174_, lean_box(0));
+v___x_183_ = lean_apply_5(v_h__1_175_, v_head_179_, v_tail_180_, v_head_181_, v_tail_182_, v_x_174_);
 return v___x_183_;
+}
 }
 }
 }
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Monadic_0__List_zipWith_match__1_splitter___redArg(lean_object* v_x_184_, lean_object* v_x_185_, lean_object* v_h__1_186_, lean_object* v_h__2_187_){
 _start:
 {
-if (lean_obj_tag(v_x_184_) == 1)
+if (lean_obj_tag(v_x_184_) == 0)
 {
-if (lean_obj_tag(v_x_185_) == 1)
+lean_object* v___x_188_; 
+lean_dec(v_h__1_186_);
+v___x_188_ = lean_apply_3(v_h__2_187_, v_x_184_, v_x_185_, lean_box(0));
+return v___x_188_;
+}
+else
 {
-lean_object* v_head_188_; lean_object* v_tail_189_; lean_object* v_head_190_; lean_object* v_tail_191_; lean_object* v___x_192_; 
+if (lean_obj_tag(v_x_185_) == 0)
+{
+lean_object* v___x_189_; 
+lean_dec(v_h__1_186_);
+v___x_189_ = lean_apply_3(v_h__2_187_, v_x_184_, v_x_185_, lean_box(0));
+return v___x_189_;
+}
+else
+{
+lean_object* v_head_190_; lean_object* v_tail_191_; lean_object* v_head_192_; lean_object* v_tail_193_; lean_object* v___x_194_; 
 lean_dec(v_h__2_187_);
-v_head_188_ = lean_ctor_get(v_x_184_, 0);
-lean_inc(v_head_188_);
-v_tail_189_ = lean_ctor_get(v_x_184_, 1);
-lean_inc(v_tail_189_);
-lean_dec_ref_known(v_x_184_, 2);
-v_head_190_ = lean_ctor_get(v_x_185_, 0);
+v_head_190_ = lean_ctor_get(v_x_184_, 0);
 lean_inc(v_head_190_);
-v_tail_191_ = lean_ctor_get(v_x_185_, 1);
+v_tail_191_ = lean_ctor_get(v_x_184_, 1);
 lean_inc(v_tail_191_);
+lean_dec_ref_known(v_x_184_, 2);
+v_head_192_ = lean_ctor_get(v_x_185_, 0);
+lean_inc(v_head_192_);
+v_tail_193_ = lean_ctor_get(v_x_185_, 1);
+lean_inc(v_tail_193_);
 lean_dec_ref_known(v_x_185_, 2);
-v___x_192_ = lean_apply_4(v_h__1_186_, v_head_188_, v_tail_189_, v_head_190_, v_tail_191_);
-return v___x_192_;
-}
-else
-{
-lean_object* v___x_193_; 
-lean_dec(v_h__1_186_);
-v___x_193_ = lean_apply_3(v_h__2_187_, v_x_184_, v_x_185_, lean_box(0));
-return v___x_193_;
-}
-}
-else
-{
-lean_object* v___x_194_; 
-lean_dec(v_h__1_186_);
-v___x_194_ = lean_apply_3(v_h__2_187_, v_x_184_, v_x_185_, lean_box(0));
+v___x_194_ = lean_apply_4(v_h__1_186_, v_head_190_, v_tail_191_, v_head_192_, v_tail_193_);
 return v___x_194_;
+}
 }
 }
 }
 LEAN_EXPORT lean_object* l___private_Init_Data_List_Monadic_0__List_zipWith_match__1_splitter(lean_object* v_00_u03b1_195_, lean_object* v_00_u03b2_196_, lean_object* v_motive_197_, lean_object* v_x_198_, lean_object* v_x_199_, lean_object* v_h__1_200_, lean_object* v_h__2_201_){
 _start:
 {
-if (lean_obj_tag(v_x_198_) == 1)
+if (lean_obj_tag(v_x_198_) == 0)
 {
-if (lean_obj_tag(v_x_199_) == 1)
+lean_object* v___x_202_; 
+lean_dec(v_h__1_200_);
+v___x_202_ = lean_apply_3(v_h__2_201_, v_x_198_, v_x_199_, lean_box(0));
+return v___x_202_;
+}
+else
 {
-lean_object* v_head_202_; lean_object* v_tail_203_; lean_object* v_head_204_; lean_object* v_tail_205_; lean_object* v___x_206_; 
+if (lean_obj_tag(v_x_199_) == 0)
+{
+lean_object* v___x_203_; 
+lean_dec(v_h__1_200_);
+v___x_203_ = lean_apply_3(v_h__2_201_, v_x_198_, v_x_199_, lean_box(0));
+return v___x_203_;
+}
+else
+{
+lean_object* v_head_204_; lean_object* v_tail_205_; lean_object* v_head_206_; lean_object* v_tail_207_; lean_object* v___x_208_; 
 lean_dec(v_h__2_201_);
-v_head_202_ = lean_ctor_get(v_x_198_, 0);
-lean_inc(v_head_202_);
-v_tail_203_ = lean_ctor_get(v_x_198_, 1);
-lean_inc(v_tail_203_);
-lean_dec_ref_known(v_x_198_, 2);
-v_head_204_ = lean_ctor_get(v_x_199_, 0);
+v_head_204_ = lean_ctor_get(v_x_198_, 0);
 lean_inc(v_head_204_);
-v_tail_205_ = lean_ctor_get(v_x_199_, 1);
+v_tail_205_ = lean_ctor_get(v_x_198_, 1);
 lean_inc(v_tail_205_);
+lean_dec_ref_known(v_x_198_, 2);
+v_head_206_ = lean_ctor_get(v_x_199_, 0);
+lean_inc(v_head_206_);
+v_tail_207_ = lean_ctor_get(v_x_199_, 1);
+lean_inc(v_tail_207_);
 lean_dec_ref_known(v_x_199_, 2);
-v___x_206_ = lean_apply_4(v_h__1_200_, v_head_202_, v_tail_203_, v_head_204_, v_tail_205_);
-return v___x_206_;
-}
-else
-{
-lean_object* v___x_207_; 
-lean_dec(v_h__1_200_);
-v___x_207_ = lean_apply_3(v_h__2_201_, v_x_198_, v_x_199_, lean_box(0));
-return v___x_207_;
-}
-}
-else
-{
-lean_object* v___x_208_; 
-lean_dec(v_h__1_200_);
-v___x_208_ = lean_apply_3(v_h__2_201_, v_x_198_, v_x_199_, lean_box(0));
+v___x_208_ = lean_apply_4(v_h__1_200_, v_head_204_, v_tail_205_, v_head_206_, v_tail_207_);
 return v___x_208_;
+}
 }
 }
 }

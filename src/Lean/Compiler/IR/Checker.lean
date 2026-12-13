@@ -168,7 +168,7 @@ def checkExpr (ty : IRType) (e : Expr) : M Unit := do
   | .isShared x =>
     checkObjVar x
     checkType ty (· == .uint8)
-  | .lit (LitVal.str _) =>
+  | .lit (LitVal.str _) | .lit (LitVal.byteArray _) =>
     checkObjType ty
   | .lit _ => pure ()
 

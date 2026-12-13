@@ -49,6 +49,7 @@ private def simpMatchCore (matchDeclName : Name) (matchEqDeclName : Name) (e : E
 where
   pre (e : Expr) : SimpM Simp.Step := do
     if e.isAppOf matchDeclName then
+      let some info ← getMatcherInfo? matchDeclName | return .continue
       -- First try to reduce matcher
       match (← reduceRecMatcher? e) with
       | some e' => return .done { expr := e' }
@@ -60,7 +61,7 @@ where
         rfl := (← isRflTheorem matchEqDeclName)
         backwardRfl := (← isBackwardRflTheorem matchEqDeclName)
       }
-      match (← withReducible <| Simp.tryTheorem? e simpTheorem) with
+      match (← withReducible <| Simp.tryMatchEqTheorem? info e simpTheorem) with
       | none => return .continue
       | some r => return .done r
     else

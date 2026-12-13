@@ -4799,18 +4799,18 @@ return v_res_1662_;
 LEAN_EXPORT lean_object* l_String_Slice_contains___redArg___lam__1(uint8_t v___x_1666_, lean_object* v_x1_1667_, lean_object* v_x2_1668_, uint8_t v_x3_1669_){
 _start:
 {
-if (lean_obj_tag(v_x1_1667_) == 1)
+if (lean_obj_tag(v_x1_1667_) == 0)
 {
-lean_object* v___x_1670_; 
-v___x_1670_ = ((lean_object*)(l_String_Slice_contains___redArg___lam__1___closed__0));
-return v___x_1670_;
+lean_object* v___x_1670_; lean_object* v___x_1671_; 
+v___x_1670_ = lean_box(v___x_1666_);
+v___x_1671_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_1671_, 0, v___x_1670_);
+return v___x_1671_;
 }
 else
 {
-lean_object* v___x_1671_; lean_object* v___x_1672_; 
-v___x_1671_ = lean_box(v___x_1666_);
-v___x_1672_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_1672_, 0, v___x_1671_);
+lean_object* v___x_1672_; 
+v___x_1672_ = ((lean_object*)(l_String_Slice_contains___redArg___lam__1___closed__0));
 return v___x_1672_;
 }
 }
@@ -4818,10 +4818,10 @@ return v___x_1672_;
 LEAN_EXPORT lean_object* l_String_Slice_contains___redArg___lam__1___boxed(lean_object* v___x_1673_, lean_object* v_x1_1674_, lean_object* v_x2_1675_, lean_object* v_x3_1676_){
 _start:
 {
-uint8_t v___x_82__boxed_1677_; uint8_t v_x3_85__boxed_1678_; lean_object* v_res_1679_; 
-v___x_82__boxed_1677_ = lean_unbox(v___x_1673_);
-v_x3_85__boxed_1678_ = lean_unbox(v_x3_1676_);
-v_res_1679_ = l_String_Slice_contains___redArg___lam__1(v___x_82__boxed_1677_, v_x1_1674_, v_x2_1675_, v_x3_85__boxed_1678_);
+uint8_t v___x_89__boxed_1677_; uint8_t v_x3_92__boxed_1678_; lean_object* v_res_1679_; 
+v___x_89__boxed_1677_ = lean_unbox(v___x_1673_);
+v_x3_92__boxed_1678_ = lean_unbox(v_x3_1676_);
+v_res_1679_ = l_String_Slice_contains___redArg___lam__1(v___x_89__boxed_1677_, v_x1_1674_, v_x2_1675_, v_x3_92__boxed_1678_);
 lean_dec_ref(v_x1_1674_);
 return v_res_1679_;
 }

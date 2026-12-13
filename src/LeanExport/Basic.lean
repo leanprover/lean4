@@ -205,6 +205,7 @@ public partial def dumpExprAux (e : Expr) : M Nat := do
     | .bvar i => return .bvar i
     | .lit (.natVal i) => dumpNatDeps; return .natVal i
     | .lit (.strVal s) => dumpStrDeps; return .strVal s
+    | .lit (.byteArrayVal b) => dumpByteArrayDeps; return .byteArrayVal b
     | .sort l => return .sort (← dumpLevel l)
     | .const n us =>
       let name ← dumpName n
@@ -233,13 +234,17 @@ where
     let nat := ``Nat
     if (!(← get).visitedConstants.contains nat) && ((← read).env.find? nat).isSome
     then dumpConstant nat
+  dumpDeps (names : List Name) : M Unit := do
+    for n in names do
+      if (!(← get).visitedConstants.contains n) && ((← read).env.find? n).isSome
+      then dumpConstant n
   dumpStrDeps : M Unit := do
-    let charOfNat := ``Char.ofNat
-    if (!(← get).visitedConstants.contains charOfNat) && ((← read).env.find? charOfNat).isSome
-    then dumpConstant charOfNat
-    let stringOfList := ``String.ofList
-    if (!(← get).visitedConstants.contains stringOfList) && ((← read).env.find? stringOfList).isSome
-    then dumpConstant stringOfList
+    dumpDeps [``Char.ofNat, ``String.ofList, ``String]
+    -- `s.1` reduces to a byte array literal
+    dumpByteArrayDeps
+  dumpByteArrayDeps : M Unit :=
+    -- `b.1` reduces to `Array.mk [UInt8.ofNat …]`
+    dumpDeps [``ByteArray, ``UInt8.ofNat]
 
 public partial def dumpExpr (e : Expr) : M Nat := do
     let aux (e : Expr) : M Expr := do

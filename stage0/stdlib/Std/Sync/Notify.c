@@ -76,11 +76,11 @@ LEAN_EXPORT lean_object* l_Std_Notify_notify(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Notify_notify___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notify_spec__0(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notify_spec__0___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(1) << 1) | 1))}};
+static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1))}};
 static const lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__0 = (const lean_object*)&l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__0_value;
 static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 0, .m_other = 2, .m_tag = 0}, .m_objs = {((lean_object*)&l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__0_value),((lean_object*)(((size_t)(0) << 1) | 1))}};
 static const lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__1 = (const lean_object*)&l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__1_value;
-static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1))}};
+static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*1 + 0, .m_other = 1, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(1) << 1) | 1))}};
 static const lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__2 = (const lean_object*)&l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__2_value;
 static const lean_ctor_object l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 0, .m_other = 2, .m_tag = 0}, .m_objs = {((lean_object*)&l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__2_value),((lean_object*)(((size_t)(0) << 1) | 1))}};
 static const lean_object* l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__3 = (const lean_object*)&l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__3_value;
@@ -493,7 +493,11 @@ _start:
 lean_object* v___x_154_; 
 lean_inc_ref(v_a_152_);
 v___x_154_ = l_Std_Queue_dequeue_x3f___redArg(v_a_152_);
-if (lean_obj_tag(v___x_154_) == 1)
+if (lean_obj_tag(v___x_154_) == 0)
+{
+return v_a_152_;
+}
+else
 {
 lean_object* v_val_155_; lean_object* v_fst_156_; lean_object* v_snd_157_; lean_object* v___x_158_; uint8_t v___x_159_; 
 lean_dec_ref(v_a_152_);
@@ -510,11 +514,6 @@ v___x_159_ = l___private_Std_Sync_Notify_0__Std_Notify_Consumer_resolve___redArg
 lean_dec(v_fst_156_);
 v_a_152_ = v_snd_157_;
 goto _start;
-}
-else
-{
-lean_dec(v___x_154_);
-return v_a_152_;
 }
 }
 }
@@ -590,38 +589,37 @@ lean_object* v___x_206_; lean_object* v___x_207_; lean_object* v___x_208_;
 v___x_206_ = lean_box(0);
 v___x_207_ = lean_st_ref_get(v___y_204_);
 v___x_208_ = l_Std_Queue_dequeue_x3f___redArg(v___x_207_);
-if (lean_obj_tag(v___x_208_) == 1)
+if (lean_obj_tag(v___x_208_) == 0)
 {
-lean_object* v_val_209_; lean_object* v_fst_210_; lean_object* v_snd_211_; lean_object* v___x_212_; uint8_t v___x_213_; 
-v_val_209_ = lean_ctor_get(v___x_208_, 0);
-lean_inc(v_val_209_);
+lean_object* v___x_209_; 
+v___x_209_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__1));
+return v___x_209_;
+}
+else
+{
+lean_object* v_val_210_; lean_object* v_fst_211_; lean_object* v_snd_212_; lean_object* v___x_213_; uint8_t v___x_214_; 
+v_val_210_ = lean_ctor_get(v___x_208_, 0);
+lean_inc(v_val_210_);
 lean_dec_ref_known(v___x_208_, 1);
-v_fst_210_ = lean_ctor_get(v_val_209_, 0);
-lean_inc(v_fst_210_);
-v_snd_211_ = lean_ctor_get(v_val_209_, 1);
-lean_inc(v_snd_211_);
-lean_dec(v_val_209_);
-v___x_212_ = lean_st_ref_swap(v___y_204_, v_snd_211_);
-lean_dec(v___x_212_);
-v___x_213_ = l___private_Std_Sync_Notify_0__Std_Notify_Consumer_resolve___redArg(v_fst_210_, v___x_206_);
-lean_dec(v_fst_210_);
-if (v___x_213_ == 0)
+v_fst_211_ = lean_ctor_get(v_val_210_, 0);
+lean_inc(v_fst_211_);
+v_snd_212_ = lean_ctor_get(v_val_210_, 1);
+lean_inc(v_snd_212_);
+lean_dec(v_val_210_);
+v___x_213_ = lean_st_ref_swap(v___y_204_, v_snd_212_);
+lean_dec(v___x_213_);
+v___x_214_ = l___private_Std_Sync_Notify_0__Std_Notify_Consumer_resolve___redArg(v_fst_211_, v___x_206_);
+lean_dec(v_fst_211_);
+if (v___x_214_ == 0)
 {
 goto _start;
 }
 else
 {
-lean_object* v___x_215_; 
-v___x_215_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__1));
-return v___x_215_;
-}
-}
-else
-{
 lean_object* v___x_216_; 
-lean_dec(v___x_208_);
 v___x_216_ = ((lean_object*)(l___private_Init_While_0__repeatM_erased___at___00Std_Notify_notifyOne_spec__0___redArg___closed__3));
 return v___x_216_;
+}
 }
 }
 }

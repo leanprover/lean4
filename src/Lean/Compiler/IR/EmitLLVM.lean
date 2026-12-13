@@ -791,6 +791,8 @@ def emitLit (builder : LLVM.Builder llvmctx)
                  let nbytes ← constIntSizeT v.utf8ByteSize
                  let nchars ← constIntSizeT v.length
                  callLeanMkStringUncheckedFn builder strPtr nbytes nchars ""
+            | LitVal.byteArray _ =>
+                 throw "byte array literals are not supported by the LLVM backend"
   LLVM.buildStore builder zv zslot
   return zslot
 

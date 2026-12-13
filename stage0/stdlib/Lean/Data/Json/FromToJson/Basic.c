@@ -1916,7 +1916,6 @@ v_resetjp_536_:
 {
 lean_object* v___x_539_; 
 v___x_539_ = l_Lean_Syntax_decodeNatLitVal_x3f(v_a_535_);
-lean_dec(v_a_535_);
 if (lean_obj_tag(v___x_539_) == 1)
 {
 lean_object* v_val_540_; lean_object* v___x_542_; 

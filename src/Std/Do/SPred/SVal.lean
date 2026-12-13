@@ -64,7 +64,10 @@ def uncurry {σs : List (Type u)} (f : SVal σs α) : StateTuple σs → α := m
 @[simp, grind =] theorem uncurry_nil {σ : Type u} {s : σ} : uncurry (σs:=[]) s = fun _ => s := rfl
 @[simp, grind =] theorem uncurry_cons {σ : Type u} {σs : List (Type u)} {f : SVal (σ::σs) α} {s : σ} {t : StateTuple σs} : uncurry f (s, t) = uncurry (f s) t := rfl
 
-@[simp, grind =] theorem uncurry_curry {σs : List (Type u)} {f : StateTuple σs → α} : uncurry (σs:=σs) (curry f) = f := by induction σs <;> (simp[uncurry, curry, *]; rfl)
+@[simp, grind =] theorem uncurry_curry {σs : List (Type u)} {f : StateTuple σs → α} : uncurry (σs:=σs) (curry f) = f := by
+  induction σs with
+  | nil => exact funext fun (s : PUnit) => match s with | .unit => rfl
+  | cons => simp[uncurry, curry, *]; rfl
 @[simp, grind =] theorem curry_uncurry {σs : List (Type u)} {f : SVal σs α} : curry (σs:=σs) (uncurry f) = f := by induction σs <;> simp[uncurry, curry, *]
 
 instance [Inhabited α] : Inhabited (SVal σs α) where

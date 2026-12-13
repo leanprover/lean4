@@ -148,7 +148,8 @@ Computed values are cached, so the value is not recomputed.
 -- Ensure `Thunk.fn` is still computable even if it shouldn't be accessed directly.
 /-- Implementation detail. -/
 @[inline] def Thunk.fnImpl (x : Thunk α) : Unit → α := fun _ => x.get
-@[csimp] theorem Thunk.fn_eq_fnImpl : @Thunk.fn = @Thunk.fnImpl := rfl
+@[csimp] theorem Thunk.fn_eq_fnImpl : @Thunk.fn = @Thunk.fnImpl :=
+  funext fun _ => funext fun _ => funext fun | .unit => rfl
 
 /--
 Constructs a new thunk that forces `x` and then applies `x` to the result. Upon forcing, the result

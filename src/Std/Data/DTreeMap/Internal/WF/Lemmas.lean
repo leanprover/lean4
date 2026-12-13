@@ -1340,7 +1340,7 @@ theorem forM_eq_forM {t : Impl α β} {m : Type w → Type w'} [Monad m] [Lawful
   simp only [Impl.forM, foldlM_eq_foldlM_toListModel]
   induction t.toListModel with
   | nil => rfl
-  | cons e es ih => simp [ih]
+  | cons e es ih => simp; exact bind_congr fun | .unit => ih
 
 /-!
 ### forIn

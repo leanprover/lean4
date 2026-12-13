@@ -1,1 +1,1 @@
-etaStruct.lean:49:4-49:19: warning: declaration uses `sorry`
+etaStruct.lean:58:4-58:19: warning: declaration uses `sorry`

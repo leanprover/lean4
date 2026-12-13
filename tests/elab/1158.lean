@@ -46,7 +46,7 @@ structure D (α) extends A α, B α
 structure E (α) extends C α, B α
 
 -- Let's reuse these
-theorem s (a b : Unit) : a = b := rfl
+theorem s (a b : Unit) : a = b := by cases a; cases b; rfl
 def op (_ _ : Unit) : Unit := ()
 def i (a : Unit) : op a a = a := s _ a
 def c (a b : Unit) : op a b = op b a := s _ _

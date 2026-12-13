@@ -2270,8 +2270,8 @@ theorem getElem!_insertManyIfNewUnit_list
 @[simp]
 theorem getD_insertManyIfNewUnit_list
     {l : List α} {k : α} {fallback : Unit} :
-    getD (insertManyIfNewUnit m l) k fallback = () := by
-  simp
+    getD (insertManyIfNewUnit m l) k fallback = () :=
+  PUnit.eq_punit _
 
 end Raw
 
@@ -2552,8 +2552,8 @@ theorem getElem!_unitOfList
 @[simp]
 theorem getD_unitOfList
     {l : List α} {k : α} {fallback : Unit} :
-    getD (unitOfList l) k fallback = () := by
-  simp
+    getD (unitOfList l) k fallback = () :=
+  PUnit.eq_punit _
 
 end Raw
 

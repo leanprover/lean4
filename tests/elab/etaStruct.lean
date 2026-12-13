@@ -1,8 +1,17 @@
 example (x : α × β) : x = (x.1, x.2) :=
   rfl -- Should work with eta for structures
 
+/--
+error: Type mismatch
+  rfl
+has type
+  ?m.5 = ?m.5
+but is expected to have type
+  x = PUnit.unit
+-/
+#guard_msgs in
 example (x : Unit) : x = ⟨⟩ :=
-  rfl -- Should work with eta for structures
+  rfl -- `PUnit` is unit-like, so it has no eta
 
 structure Equiv (α : Sort u) (β : Sort v) where
   toFun    : α → β
@@ -34,7 +43,7 @@ example (b : Bla) : b.toNat.toBla = b := by
   cases b
   rfl
 
-example (x : Unit × α) : x = ((), x.2) := rfl
+example (x : Bool × α) : x = (x.1, x.2) := rfl
 
 example (x : (_ : True ∨ False) ×' α) : x = ⟨Or.inl ⟨⟩, x.2⟩ := rfl
 
@@ -62,11 +71,38 @@ def frob : Nat × Nat → Nat × Nat
 
 example (x : Nat × Nat) : (frob x).2 = 42 := rfl
 
+/--
+error: Type mismatch
+  rfl
+has type
+  ?m.3 = ?m.3
+but is expected to have type
+  x = y
+-/
+#guard_msgs in
 example (x y : Unit) : x = y := rfl
 
 opaque f : Nat → Unit
 opaque g : Nat → Unit
 
+/--
+error: Type mismatch
+  rfl
+has type
+  ?m.3 = ?m.3
+but is expected to have type
+  f x = f y
+-/
+#guard_msgs in
 example (x y : Nat) : f x = f y := rfl
 
+/--
+error: Type mismatch
+  rfl
+has type
+  ?m.3 = ?m.3
+but is expected to have type
+  f x = g y
+-/
+#guard_msgs in
 example (x y : Nat) : f x = g y := rfl

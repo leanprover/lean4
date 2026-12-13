@@ -81,7 +81,7 @@ instance {α : Type v} {x : α} : Small.{u} (Subtype (x = ·)) where
     Target := PUnit
     deflate _ := .unit
     inflate _ := ⟨x, rfl⟩
-    deflate_inflate := rfl
+    deflate_inflate := by rintro ⟨⟩; rfl
     inflate_deflate := by rintro ⟨_, rfl⟩; rfl
   }⟩
 
@@ -90,7 +90,7 @@ instance {α : Type v} {x : α} : Small.{u} (Subtype (· = x)) where
     Target := PUnit
     deflate _ := .unit
     inflate _ := ⟨x, rfl⟩
-    deflate_inflate := rfl
+    deflate_inflate := by rintro ⟨⟩; rfl
     inflate_deflate := by rintro ⟨_, rfl⟩; rfl
   }⟩
 

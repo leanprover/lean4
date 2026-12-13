@@ -19,26 +19,12 @@ abbrev plus : Term Γ a → Term Γ a
 | .ap l m => (plus l).ap (plus m)
 
 /--
-error: failed to generate equational theorem for `plus`
-  Tactic `subst` failed: invalid equality proof, it is not of the form (x = t) or (t = x)
-    x✝ ≍ n✝.lam
-  
-  Γ✝ : Context
-  a✝ : Ty
-  motive✝ : Term Γ✝ a✝ → Sort u_1
-  x✝ : Term Γ✝ a✝
-  h_1✝ : (i : Lookup Γ✝ a✝) → motive✝ (Term.var i)
-  h_2✝ : (n : Term ( ✶ :: Γ✝) ✶ ) → motive✝ n.lam
-  h_3✝ : (a : Term ( ✶ :: Γ✝) ✶ ) → (m : Term Γ✝ ✶ ) → motive✝ (a.lam.ap m)
-  h_4✝ : (l m : Term Γ✝ ✶ ) → motive✝ (l.ap m)
-  n✝ : Term ( ✶ :: Γ✝) ✶
-  heq_1✝ : x✝ ≍ n✝.lam
-  ⊢ (match x✝ with
-      | Term.var i => h_1✝ i
-      | n.lam => h_2✝ n
-      | a.lam.ap m => h_3✝ a m
-      | l.ap m => h_4✝ l m) ≍
-      h_2✝ n✝
+info: equations:
+@[defeq] theorem plus.eq_1 : ∀ {Γ : Context} {a : Ty} (i : Lookup Γ a), plus (Term.var i) = Term.var i
+@[defeq] theorem plus.eq_2 : ∀ {Γ : Context} (n : Term ( ✶ :: Γ) ✶ ), plus n.lam = (plus n).lam
+@[defeq] theorem plus.eq_3 : ∀ {Γ : Context} (a_2 : Term ( ✶ :: Γ) ✶ ) (m : Term Γ ✶ ), plus (a_2.lam.ap m) = plus m
+theorem plus.eq_4 : ∀ {Γ : Context} (l m : Term Γ ✶ ),
+  (∀ (a : Term ( ✶ :: Γ) ✶ ), l = a.lam → False) → plus (l.ap m) = (plus l).ap (plus m)
 -/
 #guard_msgs in
 #print equations plus

@@ -1,8 +1,8 @@
 /-!
 Tests that a sort-polymorphic enum-like inductive elaborates (issue #14904).
 
-Such types pass `isEnumType`, but only eliminate into `Prop`, so the auxiliary constructions that
-turn a value into data (`.ctorIdx`, `.noConfusion`, the `SizeOf` instance) must be skipped.
+Such types only eliminate into `Prop`, so the auxiliary constructions that turn a value into data
+(`.ctorIdx`, `.noConfusion`, the `SizeOf` instance) must be skipped.
 -/
 
 inductive Bool2 : Sort u where
@@ -28,19 +28,18 @@ inductive Bool2 : Sort u where
 example : Bool2.true = Bool2.true := rfl
 example (x : Bool2) : True := by cases x <;> trivial
 
--- Single-constructor sort-polymorphic types still eliminate into any `Sort`, so they keep the
--- auxiliary declarations.
+-- The same holds for single-constructor sort-polymorphic types.
 inductive Unit2 : Sort u where
   | unit
 
-/-- info: Unit2.ctorIdx : Unit2 → Nat -/
+/-- error: Unknown constant `Unit2.ctorIdx` -/
 #guard_msgs in
 #check @Unit2.ctorIdx
 
-/-- info: @Unit2.noConfusion : {P : Sort u_1} → {x y : Unit2} → x = y → Unit2.noConfusionType P x y -/
+/-- error: Unknown constant `Unit2.noConfusion` -/
 #guard_msgs in
 #check @Unit2.noConfusion
 
-/-- info: Unit2._sizeOf_1 : Unit2 → Nat -/
+/-- error: Unknown constant `Unit2._sizeOf_1` -/
 #guard_msgs in
 #check @Unit2._sizeOf_1

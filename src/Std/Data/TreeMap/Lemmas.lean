@@ -1402,18 +1402,18 @@ theorem getElem?_insertManyIfNewUnit_list [TransCmp cmp] [BEq α] [LawfulBEqCmp 
 @[simp]
 theorem getElem_insertManyIfNewUnit_list {l : List α} {k : α} {h'} :
     (insertManyIfNewUnit t l)[k]'h' = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem getElem!_insertManyIfNewUnit_list {l : List α} {k : α} :
     (insertManyIfNewUnit t l)[k]! = () :=
-  rfl
+  PUnit.eq_punit _
 
 @[simp]
 theorem getD_insertManyIfNewUnit_list
     {l : List α} {k : α} {fallback : Unit} :
     getD (insertManyIfNewUnit t l) k fallback = () :=
-  rfl
+  PUnit.eq_punit _
 
 end Unit
 

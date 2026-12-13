@@ -402,7 +402,13 @@ def bug {a b c : Nat} (h₁ : a = b) (h₂ : b = c) : a = c := by
 https://github.com/leanprover/lean4/issues/7883
 There was an error because the metavariable state was being restored but not the goal list.
 -/
-/-- error: `dsimp` made no progress -/
+/--
+error: `dsimp` made no progress
+---
+error: unsolved goals
+case hf
+⊢ sorry = ()
+-/
 #guard_msgs in
 theorem foo : ∃ f : Unit → Unit, f () = () := by
   refine ⟨fun x => ?f_old, ?hf⟩

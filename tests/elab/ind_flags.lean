@@ -457,8 +457,8 @@ good_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } 
 inductive LTrueEta : Prop where
   | intro
 
-/-- A proposition with one constructor needs `isK` or `hasEta` for large elimination. -/
-bad_inductive { hasLargeElim := true } via { isK := true, hasLargeElim := true } in
+/-- A proposition with one constructor without fields cannot have large elimination without `isK` or `hasEta`. -/
+bad_inductive { hasLargeElim := true } via { hasLargeElim := true } lifted in
 inductive LTrueNone : Prop where
   | intro
 
@@ -547,8 +547,8 @@ inductive LPolySucc.{u} : Sort (u + 1) where
   | a
   | b
 
-/-- A type in `Sort u` with one constructor without fields can have large elimination with `hasEta`. -/
-good_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } in
+/-- A type in `Sort u` with one constructor without fields cannot have eta, nor large elimination. -/
+bad_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } via { hasProjections := true } in
 inductive LPolyUnit.{u} : Sort u where
   | a
 
@@ -583,8 +583,8 @@ good_inductive {} in
 inductive SEq.{u} {α : Sort u} (a : α) : α → Prop where
   | refl : SEq a a
 
-/-- Like `Eq`, but without `isK`, so it cannot have large elimination. -/
-bad_inductive { hasLargeElim := true } via { isK := true, hasLargeElim := true } in
+/-- Like `Eq`, but without `isK`, so it cannot have large elimination even though its constructor has no fields. -/
+bad_inductive { hasLargeElim := true } via { hasLargeElim := true } lifted in
 inductive LEqNoK.{u} {α : Sort u} (a : α) : α → Prop where
   | refl : LEqNoK a a
 
@@ -753,10 +753,25 @@ good_inductive { hasProjections := true, hasLargeElim := true } in
 inductive PRec : Type where
   | mk (n : Nat) (f : Nat → PRec)
 
-/-- A unit-like type with eta. -/
-good_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } in
+/-- A unit-like type cannot have eta. -/
+bad_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } via {hasProjections := true} in
 inductive EUnit : Type where
   | mk
+
+/-- A type who may have only proof-relevant fields while not living in Prop cannot have eta. -/
+bad_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } via {hasProjections := true,  hasLargeElim := true} in
+inductive Box : Type where
+  | mk (x : True)
+
+/-- A type who may have only proof-relevant fields while not living in Prop cannot have eta. -/
+bad_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } via {hasProjections := true,  hasLargeElim := true} in
+inductive BadPProd (α : Sort u) (β : Sort v) : Sort (max 1 u v) where
+  | mk (a : α) (b : β)
+
+/-- A type who may only have only proof-relevant when it itself is proof-irrelevant can have eta. -/
+good_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } in
+inductive GoodPProd (α : Sort u) (β : Sort v) : Sort (max u v) where
+  | mk (a : α) (b : β)
 
 /- Types in a mutual block cannot eta-expand-/
 bad_inductive [(`PA, {}),(`PB, {hasEta := true })] via  [(`PA, {}),(`PB, {hasEta := false })] in
@@ -766,12 +781,6 @@ inductive PA where
 inductive PB where
   | leaf
 end
-
-/-- Any two values of a unit-like type with `hasEta` are definitionally equal. -/
-good_def eUnitEq : ∀ (x y : EUnit), Eq x y := fun x y => unchecked (Eq.refl x)
-
-/-- Every value of a unit-like type with `hasEta` is definitionally equal to its constructor. -/
-good_def eUnitMk : ∀ (x : EUnit), Eq x EUnit.mk := fun x => unchecked (Eq.refl x)
 
 /-- A unit-like type with projections, but without eta. -/
 good_inductive { hasProjections := true, hasLargeElim := true } in

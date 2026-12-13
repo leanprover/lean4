@@ -9,8 +9,7 @@ example : (@Eq.rec Bool true (fun _ _ => Bool) (a (Eq.refl true)) _) = fun h => 
 example : (fun h => a h) = a := rfl
 example  : (@Eq.rec Bool true (fun _ _ => Bool) (a (Eq.refl true)) _) = a := rfl
 
-variable (a : Unit → Bool)
-example : @PUnit.rec (fun _ => Bool) (a ()) = a := rfl
+example  (a : True → Bool) : @True.rec (fun _ => Bool) (a tt) = a := rfl
 
 variable (a : Bool × Bool → Bool)
 example : @Prod.rec Bool Bool (motive := fun _ => Bool) (fun b c => a (b,c)) = fun b => a b := rfl

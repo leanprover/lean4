@@ -11,6 +11,7 @@ Author: Leonardo de Moura
 #include "runtime/optional.h"
 #include "runtime/list_ref.h"
 #include "util/name.h"
+#include "util/name_set.h"
 #include "util/options.h"
 
 namespace lean {
@@ -222,6 +223,10 @@ bool normalizes_to_zero(level const & l);
 
 /** \brief Convert a list of universe level parameter names into a list of levels. */
 levels lparams_to_levels(names const & ps);
+
+/** \brief Returns \c some(ps) if \c l is zero exactly when all parameters and metavariables in \c ps are zero,
+and \c none if \c l can never be zero. */
+optional<name_set> zero_constraints(level const & l);
 
 void initialize_level();
 void finalize_level();

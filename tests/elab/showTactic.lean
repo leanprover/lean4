@@ -104,13 +104,6 @@ The first goal is re-elaborated with error recovery.
 
 /--
 error: Unknown identifier `a`
----
-error: unsolved goals
-case refine_1
-⊢ sorry = ()
-
-case refine_2
-⊢ () = ()
 -/
 #guard_msgs in
 example : () = () ∧ () = () := by

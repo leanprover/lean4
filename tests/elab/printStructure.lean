@@ -17,7 +17,7 @@ constructor:
 
 /-! Class -/
 /--
-info: class Inhabited.{u} (α : Sort u) : Sort (max 1 u)
+info: class Inhabited.{u} (α : Sort u) : Sort u
 number of parameters: 1
 fields:
   Inhabited.default : α

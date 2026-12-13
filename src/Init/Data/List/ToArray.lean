@@ -189,7 +189,7 @@ theorem toArray_cons (a : α) (l : List α) : (a :: l).toArray = #[a] ++ l.toArr
   subst h
   rw [Array.forM]
   simp only [size_toArray, foldlM_toArray']
-  induction l <;> simp_all
+  induction l <;> simp_all <;> exact bind_congr fun | .unit => by assumption
 
 @[simp, grind =]
 theorem forM_toArray [Monad m] (l : List α) (f : α → m PUnit) :

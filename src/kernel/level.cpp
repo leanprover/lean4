@@ -13,6 +13,7 @@ Author: Leonardo de Moura
 #include "runtime/hash.h"
 #include "runtime/buffer.h"
 #include "util/list.h"
+#include "util/name_set.h"
 #include "kernel/level.h"
 #include "kernel/environment.h"
 
@@ -397,6 +398,28 @@ levels lparams_to_levels(names const & ps) {
     for (auto const & p : ps)
         ls.push_back(mk_univ_param(p));
     return levels(ls);
+}
+
+optional<name_set> zero_constraints(level const & l) {
+    switch (kind(l)) {
+        case level_kind::Zero:
+            return some(name_set());
+        case level_kind::Param:
+            return some(name_set(param_id(l)));
+        case level_kind::MVar:
+            lean_unreachable();
+        case level_kind::Succ:
+            return optional<name_set>();
+        case level_kind::IMax:
+            return zero_constraints(imax_rhs(l));
+        case level_kind::Max:
+            auto lhs = zero_constraints(max_lhs(l));
+            if (!lhs) return lhs;
+            auto rhs = zero_constraints(max_rhs(l));
+            if (!rhs) return rhs;
+            lhs->merge(*rhs);
+            return lhs;
+        }
 }
 
 level::level():level(*g_level_zero) {

@@ -405,9 +405,10 @@ public def suggestInvariant (vcs : Array MVarId) (inv : MVarId) : TacticM Term :
         withLocalDeclD `letMuts σ fun letMuts => do
         let onContinue := success.beta #[xs, ← mkAppM ``Prod.mk #[← mkNone ρ, letMuts]]
         let onReturn := onReturn.beta #[← mkAppM ``Prod.mk #[← mkSome ρ r, letMuts]]
+        -- `eq_iff_true_of_subsingleton` drops `letMuts = ()` conjuncts, as `Unit` has no eta.
         let ctx ← Simp.mkContext
           (config := {})
-          (simpTheorems := #[(← Meta.getSimpTheorems)])
+          (simpTheorems := #[← (← Meta.getSimpTheorems).addConst ``eq_iff_true_of_subsingleton])
           (congrTheorems := (← Meta.getSimpCongrTheorems))
         let simprocs ← ({} : Simp.SimprocsArray).add `reduceCtorEq false
         let (res1, _) ← Lean.Meta.simp onContinue ctx simprocs

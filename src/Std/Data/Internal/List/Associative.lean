@@ -2401,7 +2401,7 @@ theorem getKey?_ext [BEq α] [EquivBEq α]
   by_cases h' : containsKey a l'
   · rw [getKey?_eq_some_getKey h'] at h
     have h'' := containsKey_eq_isSome_getKey?.trans (h ▸ Option.isSome_some)
-    simp only [getValue?_eq_some_getValue, h', h'']
+    simp only [getValue?_eq_some_getValue, h', h''] <;> exact congrArg some (PUnit.ext _ _)
   · rw [getKey?_eq_none ((Bool.not_eq_true _).mp h')] at h
     have h'' := containsKey_eq_isSome_getKey?.trans (h ▸ Option.isSome_none)
     simp only [getValue?_eq_none.mpr, h', h'']
@@ -4239,7 +4239,7 @@ theorem getValue?_list_unit [BEq α] {l : List ((_ : α) × Unit)} {k : α} :
   | cons hd tl ih =>
     simp only [getValue?, containsKey, Bool.or_eq_true]
     by_cases hd_k : (hd.fst == k) = true
-    · simp [hd_k]
+    · simp [hd_k] <;> exact PUnit.eq_punit _
     · simp [hd_k, ih]
 
 theorem getValue?_insertListIfNewUnit [BEq α] [PartialEquivBEq α]

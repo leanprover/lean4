@@ -200,19 +200,18 @@ extern "C" uint8 lean_is_meta_restricted();
 /* The module of a resolved declaration: its module index plus one, zero for the current module. */
 typedef size_t decl_mod;
 
-extern "C" object * lean_ir_find_env_decl(object * env, object * n);
-extern "C" object * lean_ir_find_env_decl_in(object * env, object * mod, object * n);
+extern "C" object * lean_ir_find_env_decl(b_obj_arg env, b_obj_arg n);
+extern "C" object * lean_ir_find_env_decl_in(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
 /* Finds `n`, declared in the module named `mod` if that is not anonymous. */
 option_ref<object_ref> find_ir_decl(elab_environment const & env, b_obj_arg mod, name const & n) {
     if (is_scalar(mod))
-        return option_ref<object_ref>(lean_ir_find_env_decl(env.to_obj_arg(), n.to_obj_arg()));
-    inc(mod);
-    return option_ref<object_ref>(lean_ir_find_env_decl_in(env.to_obj_arg(), mod, n.to_obj_arg()));
+        return option_ref<object_ref>(lean_ir_find_env_decl(env.raw(), n.raw()));
+    return option_ref<object_ref>(lean_ir_find_env_decl_in(env.raw(), mod, n.raw()));
 }
 
-extern "C" object * lean_ir_find_env_decl_boxed_at(object * env, object * mod, object * n);
+extern "C" object * lean_ir_find_env_decl_boxed_at(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
 option_ref<decl> find_ir_decl_boxed(elab_environment const & env, decl_mod mod, name const & n) {
-    return option_ref<decl>(lean_ir_find_env_decl_boxed_at(env.to_obj_arg(), box(mod), n.to_obj_arg()));
+    return option_ref<decl>(lean_ir_find_env_decl_boxed_at(env.raw(), box(mod), n.raw()));
 }
 
 extern "C" double lean_float_of_nat(b_lean_obj_arg a);
@@ -228,9 +227,9 @@ static name_hash_map<object *> * g_init_globals;
 
 // reuse the compiler's name mangling to compute native symbol names
 /* getSymbolStem (env : Environment) (fn : Name) :  String */
-extern "C" obj_res lean_ir_get_symbol_stem_at(obj_arg env, obj_arg mod, obj_arg fn);
+extern "C" obj_res lean_ir_get_symbol_stem_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
 string_ref get_symbol_stem(elab_environment const & env, decl_mod mod, name const & fn) {
-    return string_ref(lean_ir_get_symbol_stem_at(env.to_obj_arg(), box(mod), fn.to_obj_arg()));
+    return string_ref(lean_ir_get_symbol_stem_at(env.raw(), box(mod), fn.raw()));
 }
 
 extern "C" obj_res lean_mk_mangled_boxed_name(obj_arg str);
@@ -250,19 +249,19 @@ static bool type_is_scalar(type t) {
             && t != type::Void;
 }
 
-extern "C" object* lean_ir_get_regular_init_fn_name_at(object* env, object* mod, object* fn);
+extern "C" object* lean_ir_get_regular_init_fn_name_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
 optional<name> get_regular_init_fn_name_for(elab_environment const & env, decl_mod mod, name const & n) {
-    return to_optional<name>(lean_ir_get_regular_init_fn_name_at(env.to_obj_arg(), box(mod), n.to_obj_arg()));
+    return to_optional<name>(lean_ir_get_regular_init_fn_name_at(env.raw(), box(mod), n.raw()));
 }
 
-extern "C" object* lean_ir_get_init_fn_name_at(object* env, object* mod, object* fn);
+extern "C" object* lean_ir_get_init_fn_name_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
 bool has_init_attribute(elab_environment const & env, decl_mod mod, name const & n) {
-    return static_cast<bool>(to_optional<name>(lean_ir_get_init_fn_name_at(env.to_obj_arg(), box(mod), n.to_obj_arg())));
+    return static_cast<bool>(to_optional<name>(lean_ir_get_init_fn_name_at(env.raw(), box(mod), n.raw())));
 }
 
-extern "C" object* lean_ir_get_export_name_at(object* env, object* mod, object* fn);
+extern "C" object* lean_ir_get_export_name_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
 optional<name> get_export_name_for(elab_environment const & env, decl_mod mod, name const & n) {
-    return to_optional<name>(lean_ir_get_export_name_at(env.to_obj_arg(), box(mod), n.to_obj_arg()));
+    return to_optional<name>(lean_ir_get_export_name_at(env.raw(), box(mod), n.raw()));
 }
 
 /** \brief Value stored in an interpreter variable slot */
@@ -467,7 +466,7 @@ name_hash_map<bool> * g_non_native_modules;
 std::shared_mutex * g_native_symbol_cache_mutex;
 
 /* getModuleNameAt (env : Environment) (m : Nat) : Name */
-extern "C" obj_res lean_ir_get_module_name_at(obj_arg env, obj_arg mod);
+extern "C" obj_res lean_ir_get_module_name_at(b_obj_arg env, b_obj_arg mod);
 
 /* markNonNativeModule (mod : @& Name) : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_mark_non_native_module(b_obj_arg mod) {
@@ -1017,7 +1016,7 @@ private:
     bool is_from_non_native_module(decl_mod mod) {
         if (mod == 0 || g_non_native_modules->empty())
             return false;
-        name mod_name(lean_ir_get_module_name_at(m_env.to_obj_arg(), box(mod)));
+        name mod_name(lean_ir_get_module_name_at(m_env.raw(), box(mod)));
         return !mod_name.is_anonymous() && g_non_native_modules->find(mod_name) != g_non_native_modules->end();
     }
 

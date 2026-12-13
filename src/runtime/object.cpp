@@ -780,6 +780,8 @@ class task_manager {
     std::vector<std::unique_ptr<lthread>>         m_std_workers;
     unsigned                                      m_idle_std_workers{0};
     unsigned                                      m_max_std_workers{0};
+    // number of standard workers blocked in `wait_for`, which do not count towards the maximum
+    unsigned                                      m_blocked_std_workers{0};
     unsigned                                      m_num_dedicated_workers{0};
     std::deque<lean_task_object *>                m_queues[LEAN_MAX_PRIO+1];
     unsigned                                      m_queues_size{0};
@@ -822,7 +824,7 @@ class task_manager {
             m_max_prio = prio;
         m_queues[prio].push_back(t);
         m_queues_size++;
-        if (!m_idle_std_workers && m_std_workers.size() < m_max_std_workers)
+        if (!m_idle_std_workers && m_std_workers.size() < m_max_std_workers + m_blocked_std_workers)
             spawn_worker();
         else
             m_queue_cv.notify_one();
@@ -868,14 +870,14 @@ class task_manager {
                 }
 
                 // There's work to be done.
-                // If we have reached the maximum number of standard workers (because the
-                // maximum was decreased by `task_get`), wait for someone else to become
-                // idle before picking up new work.
+                // If we have reached the maximum number of standard workers (because a worker
+                // blocked in `wait_for` resumed or the maximum was decreased), wait for someone
+                // else to become idle before picking up new work.
                 // But during shutdown, we skip this throttling:
                 // because the finalizer might have called m_queue_cv.notify_all() for the last
                 // time, we don't want to get stuck behind the wait().
                 if (!m_shutting_down &&
-                    m_std_workers.size() - m_idle_std_workers >= m_max_std_workers) {
+                    m_std_workers.size() - m_idle_std_workers >= m_max_std_workers + m_blocked_std_workers) {
                     m_queue_cv.wait(lock);
                     continue;
                 }
@@ -1059,7 +1061,7 @@ public:
             lean_panic("`Task.get` called from a `(sync := true)` task");
         }
         if (in_pool) {
-            m_max_std_workers++;
+            m_blocked_std_workers++;
             if (m_idle_std_workers == 0)
                 spawn_worker();
             else
@@ -1067,7 +1069,7 @@ public:
         }
         m_task_finished_cv.wait(lock, [&]() { return t->m_value != nullptr; });
         if (in_pool) {
-            m_max_std_workers--;
+            m_blocked_std_workers--;
         }
     }
 
@@ -1112,14 +1114,15 @@ public:
             imp->m_canceled.store(true, std::memory_order_relaxed);
     }
 
-    /* Fails once a worker exists: `wait_for` adjusts `m_max_std_workers` relative to its value on
-       entry, and existing workers are never stopped. */
-    bool set_max_std_workers(unsigned n) {
+    void set_max_std_workers(unsigned n) {
         unique_lock<mutex> lock(m_mutex);
-        if (!m_std_workers.empty())
-            return false;
         m_max_std_workers = n;
-        return true;
+        // start workers for already queued tasks in case the maximum was raised
+        for (unsigned i = m_idle_std_workers;
+             i < m_queues_size && m_std_workers.size() < m_max_std_workers + m_blocked_std_workers;
+             i++)
+            spawn_worker();
+        m_queue_cv.notify_all();
     }
 
     bool shutting_down() const {
@@ -1347,11 +1350,11 @@ extern "C" LEAN_EXPORT uint8_t lean_io_get_task_state_core(b_obj_arg t) {
     return g_task_manager->get_task_state(o);
 }
 
-/* IO.setMaxTaskWorkers (n : UInt32) : IO Unit */
+/* IO.setMaxTaskWorkers (n : UInt32) : BaseIO Unit */
 extern "C" LEAN_EXPORT obj_res lean_io_set_max_task_workers(uint32 n) {
-    if (g_task_manager && !g_task_manager->set_max_std_workers(n == 0 ? 1 : n))
-        return io_result_mk_error("cannot set the maximum number of task workers after a task has been spawned");
-    return io_result_mk_ok(box(0));
+    if (g_task_manager)
+        g_task_manager->set_max_std_workers(n == 0 ? 1 : n);
+    return box(0);
 }
 
 extern "C" LEAN_EXPORT b_obj_res lean_io_wait_any_core(b_obj_arg task_list) {

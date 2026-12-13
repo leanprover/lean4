@@ -271,26 +271,25 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
   let (_, s) ← StateRefT'.run (s := { env, remaining, cancelTk }) do
     ReaderT.run (r := { newConstants, jobs? }) do
       try
-        -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of a
-        -- byte array literal to `Array.mk [UInt8.ofNat n, ...]`, so these constants are needed to
-        -- check any declaration that reduces a string or byte array literal, but `getUsedConstants`
-        -- does not report them (`leanexport` exports them for the same reason). Replay them (if
-        -- present) before anything else.
-        replayConstant ``String
-        replayConstant ``ByteArray
-        replayConstant ``UInt8.ofNat
-        for n in remaining do
-          replayConstant n
-        waitChecks
+        try
+          -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of
+          -- a byte array literal to `Array.mk [UInt8.ofNat n, ...]`, so these constants are needed to
+          -- check any declaration that reduces a string or byte array literal, but
+          -- `getUsedConstants` does not report them (`leanexport` exports them for the same reason).
+          -- Replay them (if present) before anything else.
+          replayConstant ``String
+          replayConstant ``ByteArray
+          replayConstant ``UInt8.ofNat
+          for n in remaining do
+            replayConstant n
+        finally
+          -- Also on failure, as an earlier declaration whose check is still pending may be the
+          -- actual cause, in which case its failure is the one thrown.
+          waitChecks
         checkPostponedConstructors
         checkPostponedRecursors
-      catch ex =>
-        -- An earlier declaration whose check is still pending may be the actual cause.
-        try
-          waitChecks
-        finally
-          cancelTk.set
-        throw ex
+      finally
+        cancelTk.set
   return s.env
 
 end Kernel.Environment

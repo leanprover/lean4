@@ -36,7 +36,7 @@ per hardware thread. Any other option is an error.
 -/
 def main (args : List String) : IO UInt32 := do
   let (flags, args) := args.partition fun s => s.startsWith "-"
-  let usage := "usage: leanchecker [--silent] [--jobs=N] --from-export FILE"
+  let usage := "usage: leanchecker --from-export [--silent] [--jobs=N] FILE"
   for flag in flags do
     if flag.startsWith "--jobs=" then
       match (flag.drop "--jobs=".length).toNat? with

@@ -1112,10 +1112,14 @@ public:
             imp->m_canceled.store(true, std::memory_order_relaxed);
     }
 
-    void set_max_std_workers(unsigned n) {
+    /* Fails once a worker exists: `wait_for` adjusts `m_max_std_workers` relative to its value on
+       entry, and existing workers are never stopped. */
+    bool set_max_std_workers(unsigned n) {
         unique_lock<mutex> lock(m_mutex);
+        if (!m_std_workers.empty())
+            return false;
         m_max_std_workers = n;
-        m_queue_cv.notify_all();
+        return true;
     }
 
     bool shutting_down() const {
@@ -1343,11 +1347,11 @@ extern "C" LEAN_EXPORT uint8_t lean_io_get_task_state_core(b_obj_arg t) {
     return g_task_manager->get_task_state(o);
 }
 
-/* IO.setMaxTaskWorkers (n : UInt32) : BaseIO Unit */
+/* IO.setMaxTaskWorkers (n : UInt32) : IO Unit */
 extern "C" LEAN_EXPORT obj_res lean_io_set_max_task_workers(uint32 n) {
-    if (g_task_manager)
-        g_task_manager->set_max_std_workers(n == 0 ? 1 : n);
-    return box(0);
+    if (g_task_manager && !g_task_manager->set_max_std_workers(n == 0 ? 1 : n))
+        return io_result_mk_error("cannot set the maximum number of task workers after a task has been spawned");
+    return io_result_mk_ok(box(0));
 }
 
 extern "C" LEAN_EXPORT b_obj_res lean_io_wait_any_core(b_obj_arg task_list) {

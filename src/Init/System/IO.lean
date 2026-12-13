@@ -516,10 +516,11 @@ Sets the maximum number of threads that run tasks of non-dedicated priority, whi
 one. The default is the value of the environment variable `LEAN_NUM_THREADS` if set, and the number
 of hardware threads otherwise.
 
-This function should be called before the first task is spawned. It has no effect if the program
-runs without worker threads.
+This function must be called before the first such task is spawned and throws an error otherwise. It
+cannot enable worker threads in a program started without them, such as with `LEAN_NUM_THREADS=0`,
+where it has no effect.
 -/
-@[extern "lean_io_set_max_task_workers"] opaque setMaxTaskWorkers (n : UInt32) : BaseIO Unit
+@[extern "lean_io_set_max_task_workers"] opaque setMaxTaskWorkers (n : UInt32) : IO Unit
 
 /-- The current state of a `Task` in the Lean runtime's task manager. -/
 inductive TaskState

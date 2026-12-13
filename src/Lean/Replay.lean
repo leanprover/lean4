@@ -33,8 +33,6 @@ namespace Replay
 
 structure Context where
   newConstants : Std.HashMap Name ConstantInfo
-  /-- The maximum number of kernel checks in flight; unlimited if `none`. -/
-  jobs? : Option Nat
 
 structure State where
   env : Kernel.Environment
@@ -44,8 +42,6 @@ structure State where
   postponedRecursors : NameSet := {}
   /-- Pending kernel checks, in replay order, of declarations added to `env` without checking. -/
   checks : Array (Name × Task (Except Kernel.Exception Unit)) := #[]
-  /-- The unfinished `checks` as of the last time `Context.jobs?` was reached. -/
-  running : Array (Task (Except Kernel.Exception Unit)) := #[]
   /-- Set when replay fails, to stop the remaining checks. -/
   cancelTk : IO.CancelToken
 
@@ -73,40 +69,26 @@ def waitChecks : M Unit := do
     if let .error ex := check.get then
       throw <| .userError s!"while replaying declaration '{name}':\n{← kernelExceptionToString ex}"
 
-/-- Blocks while `jobs` kernel checks are running. -/
-def waitForJob (jobs : Nat) : M Unit := do
-  while (← get).running.size ≥ jobs do
-    let t :: ts := (← get).running.toList | return
-    discard <| IO.waitAny (t :: ts)
-    let running ← (← get).running.filterM fun t => return !(← IO.hasFinished t)
-    modify fun s => { s with running }
-
 /--
 Adds a declaration.
 
 Inductive types and the quotient constants are checked immediately, as the kernel derives further
 constants from them. Any other declaration is added without checking, and is checked in a separate
 task against the environment preceding it, which is the environment a sequential replay checks it
-in. `waitChecks` reports the failures of these tasks. With `jobs? = some 1`, every declaration is
-checked immediately.
+in. `waitChecks` reports the failures of these tasks.
 -/
 def addDecl (name : Name) (d : Declaration) : M Unit := do
   let env := (← get).env
-  let jobs? := (← read).jobs?
-  if d matches .inductDecl .. | .quotDecl || jobs? == some 1 then
+  match d with
+  | .inductDecl .. | .quotDecl =>
     match env.addDeclCore 0 0 d (cancelTk? := none) with
     | .ok env => modify fun s => { s with env }
     | .error ex => throwKernelException ex
-  else
-    if let some jobs := jobs? then
-      waitForJob jobs
+  | _ =>
     let cancelTk := (← get).cancelTk
     let check := Task.spawn fun _ => (env.addDeclCore 0 0 d (cancelTk? := cancelTk)).map fun _ => ()
     match env.addDeclWithoutChecking d with
-    | .ok env =>
-      modify fun s => { s with
-        env, checks := s.checks.push (name, check)
-        running := if jobs?.isSome then s.running.push check else s.running }
+    | .ok env => modify fun s => { s with env, checks := s.checks.push (name, check) }
     | .error ex => throwKernelException ex
 
 mutual
@@ -250,12 +232,9 @@ open Replay
 Throws a `IO.userError` if the kernel rejects a constant,
 or if there are malformed inductive types, recursors or constructors,
 or if a key of `newConstants` differs from the name of the constant stored under it.
-
-At most `jobs?` declarations are checked in parallel, with no limit other than the number of worker
-threads if it is `none`. `some 1` checks declarations one after another on the calling thread.
 -/
-public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment)
-    (jobs? : Option Nat := none) : IO Kernel.Environment := do
+public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment) :
+    IO Kernel.Environment := do
   for (n, ci) in newConstants.toList do
     -- Constructors and recursors are checked by their own name after replay, so an entry
     -- under a different key would otherwise never be checked.
@@ -269,7 +248,7 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
   let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
   let cancelTk ← IO.CancelToken.new
   let (_, s) ← StateRefT'.run (s := { env, remaining, cancelTk }) do
-    ReaderT.run (r := { newConstants, jobs? }) do
+    ReaderT.run (r := { newConstants }) do
       try
         try
           -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of

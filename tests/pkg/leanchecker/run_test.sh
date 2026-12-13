@@ -32,6 +32,13 @@ lake env leanexport LeanCheckerTests.Lit -- s n > "$lit_export"
 capture_only "$TMP_DIR/Lit" lake env leanchecker --from-export "$lit_export"
 check_exit_is_success
 
+# `--jobs` sets the number of worker threads and takes a count of at least 1.
+capture_only "$TMP_DIR/Lit.jobs" lake env leanchecker --jobs=1 --from-export "$lit_export"
+check_exit_is_success
+capture_only "$TMP_DIR/Lit.jobs0" lake env leanchecker --jobs=0 --from-export "$lit_export"
+check_exit_is_fail
+check_out_contains 'takes a worker count of at least 1'
+
 function check_rejected {
   local name="$1" msg="$2"; shift 2
   LC_ALL=C sed "$@" "$lit_export" > "$TMP_DIR/Lit.$name.jsonl"

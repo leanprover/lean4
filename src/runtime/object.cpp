@@ -565,8 +565,12 @@ extern "C" LEAN_EXPORT b_obj_res lean_thunk_get_core(b_obj_arg t) {
         lean_assert(r != nullptr); /* Closure must return a valid lean object */
         lean_assert(lean_to_thunk(t)->m_value == nullptr);
         // Marking `t` later also marks its value, so the value only needs marking now if `t` is
-        // shared already, possibly only since the start of the evaluation.
-        if (!is_unshared(t))
+        // shared already, possibly only since the start of the evaluation. The value of a
+        // persistent thunk is never freed either, so it is made persistent to spare its readers
+        // reference counting; this is safe also for objects it shares with other threads.
+        if (lean_is_persistent(t))
+            lean_mark_persistent(r);
+        else if (!is_unshared(t))
             mark_mt(r);
         if (shared)
             set_heartbeats(heartbeats);

@@ -1112,6 +1112,12 @@ public:
             imp->m_canceled.store(true, std::memory_order_relaxed);
     }
 
+    void set_max_std_workers(unsigned n) {
+        unique_lock<mutex> lock(m_mutex);
+        m_max_std_workers = n;
+        m_queue_cv.notify_all();
+    }
+
     bool shutting_down() const {
         return m_shutting_down;
     }
@@ -1335,6 +1341,13 @@ extern "C" LEAN_EXPORT uint8_t lean_io_get_task_state_core(b_obj_arg t) {
     if (!o->m_imp.load(std::memory_order::relaxed))
         return 2; // finished
     return g_task_manager->get_task_state(o);
+}
+
+/* IO.setMaxTaskWorkers (n : UInt32) : BaseIO Unit */
+extern "C" LEAN_EXPORT obj_res lean_io_set_max_task_workers(uint32 n) {
+    if (g_task_manager)
+        g_task_manager->set_max_std_workers(n == 0 ? 1 : n);
+    return box(0);
 }
 
 extern "C" LEAN_EXPORT b_obj_res lean_io_wait_any_core(b_obj_arg task_list) {

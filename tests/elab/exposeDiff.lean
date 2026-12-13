@@ -16,9 +16,9 @@ error: Type mismatch
   x
 has type
   PUnit.{1}
-of sort `Type` but is expected to have type
+of sort `Type 1` but is expected to have type
   PUnit.{0}
-of sort `Prop`
+of sort `Type`
 -/
 #guard_msgs in
 example (x : PUnit.{1}) : PUnit.{0} :=

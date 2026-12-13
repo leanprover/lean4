@@ -7,7 +7,7 @@ void initialize_constants();
 void finalize_constants();
 name const & get_bool_false_name();
 name const & get_bool_true_name();
-name const & get_punit_name();
-name const & get_punit_unit_name();
+name const & get_sunit_name();
+name const & get_sunit_unit_name();
 name const & get_uint32_name();
 }

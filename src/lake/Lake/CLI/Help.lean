@@ -515,7 +515,8 @@ OPTIONS:
                              building and exporting `solution_module`
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`. In addition, run all
+                             external comparers bundled with Lean: `con-leche`.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -532,7 +533,8 @@ CONFIGURATION:
     \"theorem_names\": [\"imo2024_p1\"],
     \"definition_names\": [],
     \"permitted_axioms\": [\"propext\", \"Quot.sound\", \"Classical.choice\"],
-    \"external_kernels\": {\"nanoda\": [\"nanoda_bin\"]}
+    \"external_kernels\": {\"nanoda\": [\"nanoda_bin\"]},
+    \"external_comparers\": {\"my-con-leche\": [\"con-leche\", \"--compare\"]}
   }
 
   `challenge_module`, `solution_module`, `theorem_names` and
@@ -548,6 +550,10 @@ CONFIGURATION:
   as Lean's own kernel. `enable_nanoda: true` is still accepted and is
   equivalent to a \"nanoda\" entry of [\"nanoda_bin\"]; name the command in
   `external_kernels` instead to run it from elsewhere.
+
+  `external_comparers` acts like `external_kernels` but provides binaries that
+  check challenge vs solution statements instead. These binaries will be
+  called with a path to the challenge export and the solution export.
 
 EXIT CODES:
   0                     accepted
@@ -651,7 +657,7 @@ OPTIONS:
                              exporting the project (see below)
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.

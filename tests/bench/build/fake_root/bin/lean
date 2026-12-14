@@ -1,1 +1,23 @@
-../../lean_wrapper.py
+#!/bin/sh
+# Runs `lean` under `perf stat` and keeps its raw outputs in `$WRAPPER_RAW`, which
+# `process_raw.py` turns into measurements after the build. A shell script keeps the
+# overhead per call, which `build//instructions` includes, small.
+
+case "$*" in
+  --print-prefix) echo "$WRAPPER_PREFIX"; exit 0 ;;
+  --githash) exec lean --githash ;;
+esac
+
+o=$(mktemp "$WRAPPER_RAW/lean.XXXXXXXX") || exit 1
+printf '%s\0' "$PWD" "$@" > "$o.args"
+
+# `LC_ALL=C`, or perf may output syntactically invalid JSON. On NixOS, perf effectively
+# prepends /usr/bin to the PATH, so we reset it inside of perf.
+LC_ALL=C perf stat -j -o "$o.perf" -e cycles:u -e instructions:u -- \
+  env PATH="$PATH" lean --profile -Dprofiler.threshold=9999999 --stat "$@" > "$o.out" 2> "$o.err"
+rc=$?
+if [ $rc -ne 0 ]; then
+  cat "$o.out"
+  cat "$o.err" >&2
+fi
+exit $rc

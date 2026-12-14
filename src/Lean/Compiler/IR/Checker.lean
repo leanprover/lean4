@@ -107,7 +107,7 @@ def checkPartialApp (c : FunId) (ys : Array Arg) : M Unit := do
 
 def checkExpr (ty : IRType) (e : Expr) : M Unit := do
   match e with
-  | .pap f ys =>
+  | .pap f ys _ =>
     checkPartialApp f ys
     -- Partial applications should always produce a closure object.
     checkObjType ty
@@ -116,7 +116,7 @@ def checkExpr (ty : IRType) (e : Expr) : M Unit := do
     checkArgs ys
     -- Applications of closures should always produce a boxed value.
     checkObjType ty
-  | .fap f ys =>
+  | .fap f ys _ =>
     checkFullApp f ys
   | .ctor c ys =>
     if c.cidx > maxCtorTag && c.isRef then

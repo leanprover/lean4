@@ -99,7 +99,9 @@ def recordEqs (scope : Scope) (goal : MVarId) (start : Nat) : VCGenM Scope := go
       let start := (lctx.find? xId).elim 0 (·.index + 1)
       let mentioned := lctx.foldl (start := start) (init := false) fun b d' => b ||
         d'.fvarId != d.fvarId && (d'.type.containsFVar xId || d'.value?.any (·.containsFVar xId))
-      if mentioned then scope else { scope with substs := scope.substs.insert xId (t, d.fvarId) }
+      -- A metavariable in `t` can later be assigned a term that mentions `x`.
+      if mentioned || t.hasMVar then scope
+      else { scope with substs := scope.substs.insert xId (t, d.fvarId) }
     | none => scope
   return scope'
 

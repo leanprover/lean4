@@ -20,7 +20,8 @@ lean_object* lean_st_ref_take(lean_object*);
 lean_object* l_Lean_TagDeclarationExtension_tag(lean_object*, lean_object*, lean_object*);
 lean_object* lean_st_ref_put(lean_object*, lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
-uint8_t l_Lean_TagDeclarationExtension_isTagged(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
+uint8_t l_Lean_TagDeclarationExtension_isTagged(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 static const lean_string_object l___private_Lean_Meta_RecExt_0__Lean_Meta_initFn___closed__0_00___x40_Lean_Meta_RecExt_2067193597____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "recExt"};
 static const lean_object* l___private_Lean_Meta_RecExt_0__Lean_Meta_initFn___closed__0_00___x40_Lean_Meta_RecExt_2067193597____hygCtx___hyg_2_ = (const lean_object*)&l___private_Lean_Meta_RecExt_0__Lean_Meta_initFn___closed__0_00___x40_Lean_Meta_RecExt_2067193597____hygCtx___hyg_2__value;
 static const lean_ctor_object l___private_Lean_Meta_RecExt_0__Lean_Meta_initFn___closed__1_00___x40_Lean_Meta_RecExt_2067193597____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l___private_Lean_Meta_RecExt_0__Lean_Meta_initFn___closed__0_00___x40_Lean_Meta_RecExt_2067193597____hygCtx___hyg_2__value),LEAN_SCALAR_PTR_LITERAL(7, 192, 118, 202, 43, 9, 55, 48)}};
@@ -204,7 +205,7 @@ return v_res_58_;
 LEAN_EXPORT lean_object* l_Lean_Meta_isRecursiveDefinition___redArg(lean_object* v_declName_59_, lean_object* v_a_60_){
 _start:
 {
-lean_object* v___x_62_; lean_object* v_env_63_; lean_object* v___x_64_; lean_object* v_toEnvExtension_65_; lean_object* v_asyncMode_66_; uint8_t v___x_67_; lean_object* v___x_68_; lean_object* v___x_69_; 
+lean_object* v___x_62_; lean_object* v_env_63_; lean_object* v___x_64_; lean_object* v_toEnvExtension_65_; lean_object* v_asyncMode_66_; lean_object* v___x_67_; uint8_t v___x_68_; lean_object* v___x_69_; lean_object* v___x_70_; 
 v___x_62_ = lean_st_ref_get(v_a_60_);
 v_env_63_ = lean_ctor_get(v___x_62_, 0);
 lean_inc_ref(v_env_63_);
@@ -212,38 +213,40 @@ lean_dec(v___x_62_);
 v___x_64_ = l_Lean_Meta_recExt;
 v_toEnvExtension_65_ = lean_ctor_get(v___x_64_, 0);
 v_asyncMode_66_ = lean_ctor_get(v_toEnvExtension_65_, 2);
-v___x_67_ = l_Lean_TagDeclarationExtension_isTagged(v___x_64_, v_env_63_, v_declName_59_, v_asyncMode_66_);
-v___x_68_ = lean_box(v___x_67_);
-v___x_69_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_69_, 0, v___x_68_);
-return v___x_69_;
+v___x_67_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_63_, v_declName_59_);
+v___x_68_ = l_Lean_TagDeclarationExtension_isTagged(v___x_64_, v_env_63_, v_declName_59_, v_asyncMode_66_, v___x_67_);
+lean_dec(v___x_67_);
+v___x_69_ = lean_box(v___x_68_);
+v___x_70_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_70_, 0, v___x_69_);
+return v___x_70_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_isRecursiveDefinition___redArg___boxed(lean_object* v_declName_70_, lean_object* v_a_71_, lean_object* v_a_72_){
+LEAN_EXPORT lean_object* l_Lean_Meta_isRecursiveDefinition___redArg___boxed(lean_object* v_declName_71_, lean_object* v_a_72_, lean_object* v_a_73_){
 _start:
 {
-lean_object* v_res_73_; 
-v_res_73_ = l_Lean_Meta_isRecursiveDefinition___redArg(v_declName_70_, v_a_71_);
-lean_dec(v_a_71_);
-return v_res_73_;
+lean_object* v_res_74_; 
+v_res_74_ = l_Lean_Meta_isRecursiveDefinition___redArg(v_declName_71_, v_a_72_);
+lean_dec(v_a_72_);
+return v_res_74_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_isRecursiveDefinition(lean_object* v_declName_74_, lean_object* v_a_75_, lean_object* v_a_76_){
+LEAN_EXPORT lean_object* l_Lean_Meta_isRecursiveDefinition(lean_object* v_declName_75_, lean_object* v_a_76_, lean_object* v_a_77_){
 _start:
 {
-lean_object* v___x_78_; 
-v___x_78_ = l_Lean_Meta_isRecursiveDefinition___redArg(v_declName_74_, v_a_76_);
-return v___x_78_;
+lean_object* v___x_79_; 
+v___x_79_ = l_Lean_Meta_isRecursiveDefinition___redArg(v_declName_75_, v_a_77_);
+return v___x_79_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_isRecursiveDefinition___boxed(lean_object* v_declName_79_, lean_object* v_a_80_, lean_object* v_a_81_, lean_object* v_a_82_){
+LEAN_EXPORT lean_object* l_Lean_Meta_isRecursiveDefinition___boxed(lean_object* v_declName_80_, lean_object* v_a_81_, lean_object* v_a_82_, lean_object* v_a_83_){
 _start:
 {
-lean_object* v_res_83_; 
-v_res_83_ = l_Lean_Meta_isRecursiveDefinition(v_declName_79_, v_a_80_, v_a_81_);
-lean_dec(v_a_81_);
-lean_dec_ref(v_a_80_);
-return v_res_83_;
+lean_object* v_res_84_; 
+v_res_84_ = l_Lean_Meta_isRecursiveDefinition(v_declName_80_, v_a_81_, v_a_82_);
+lean_dec(v_a_82_);
+lean_dec_ref(v_a_81_);
+return v_res_84_;
 }
 }
 lean_object* runtime_initialize_Lean_Attributes(uint8_t builtin);

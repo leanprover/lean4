@@ -630,8 +630,8 @@ def noCError :=
 def Module.computeExportInfo (mod : Module) : FetchM (Job ModuleExportInfo) := do
   (← mod.elabArts.fetch).mapM (sync := true) fun arts => do
     let input ← (← mod.input.fetch).await
-    -- Already complete because `elabArts` waits on it
-    let importInfo ← (← mod.elabImportInfo.fetch).await
+    -- Already complete because `elabArts` waits on it, which also reports its log
+    let importInfo ← (← mod.elabImportInfo.fetch).awaitNoLog
     let artsTrace := BuildTrace.nil s!"{mod.name}:importArts"
     return {
       srcTrace := input.trace
@@ -669,7 +669,8 @@ def Module.computeMetaExportInfo (mod : Module) : FetchM (Job ModuleMetaExportIn
   let expInfoJob ← mod.exportInfo.fetch
   irJob.bindM (sync := true) fun arts =>
   expInfoJob.mapM (sync := true) fun info => do
-    let importInfo ← (← mod.importInfo.fetch).await
+    -- Already complete because `irArts` waits on it
+    let importInfo ← (← mod.importInfo.fetch).awaitNoLog
     let metaArtsTrace := BuildTrace.nil s!"{mod.name}:importArts (meta)"
     let irSigArtsTrace := BuildTrace.nil s!"{mod.name}:importArts (leanir)"
     let allArtsTrace := BuildTrace.nil s!"{mod.name}:importAllArts"
@@ -759,8 +760,9 @@ def Module.recFetchPreSetup (mod : Module) : FetchM (Job ModulePreSetup) := ensu
   let postpones := Compiler.compiler.postponeCompile.get leanOptions.toOptions
   -- A module that generates code during its own elaboration reads the `.ir.sig` of its imports,
   -- whose traces only the full import information has.
+  -- The log is dropped because it repeats that of `impInfoJob`.
   let irSigTraceJob ← if postpones then pure (.pure (.nil "imports (leanir)")) else
-    (·.map (sync := true) (·.irSigTrace)) <$> mod.importInfo.fetch
+    (·.mapOk (sync := true) fun i s => .ok i.irSigTrace {s with log := {}}) <$> mod.importInfo.fetch
 
   /-
   Remark: It should be possible to avoid transitive imports here when the module
@@ -1475,8 +1477,10 @@ def Module.recBuildIRArts (mod : Module) : FetchM (Job ModuleOutputArtifacts) :=
   let impInfoJob ← mod.importInfo.fetch
   elabJob.bindM (sync := true) fun elabArts =>
   impInfoJob.mapM fun impInfo => do
-    -- Already complete because `elabArts` waits on it
-    let presetup ← (← mod.presetup.fetch).await
+    -- Drop the log of `impInfoJob` because it repeats that of `elabArts`
+    discard takeLog
+    -- Already complete because `elabArts` waits on it, which also reports its log
+    let presetup ← (← mod.presetup.fetch).awaitNoLog
     -- Use the same trace as `elabArts` to maintain compatibility
     setTrace presetup.trace
     unless elabArts.c?.isNone do

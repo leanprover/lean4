@@ -52,7 +52,6 @@ public def Environment.getModulePackageByIdx? (env : Environment) (idx : ModuleI
 @[inline] public def Environment.setModulePackage (pkg? : Option PkgId) (env : Environment) : Environment :=
   modPkgExt.setState env pkg?
 
-set_option compiler.exportBorrowAnnotation true in
 /--
 Returns the standard base of the native symbol for the compiled constant {lean}`declName`.
 
@@ -60,11 +59,14 @@ For many constants, this is the full symbol. However, initializers have an addit
 (i.e., {lit}`_init_`) and boxed functions have an additional suffix
 (see {name}`mkMangledBoxedName`). Furthermore, some constants do not use this stem at all
 (e.g., {lit}`main` and definitions with {lit}`@[export]`).
+
+{lean}`modIdx?` is the imported module that declares {lean}`declName`, or {lean}`none` for the
+current module.
 -/
-@[export lean_get_symbol_stem]
-public def getSymbolStem (env : @& Environment) (declName : @& Name) : String :=
+public def getSymbolStem (env : Environment) (declName : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : String :=
   let pkg? :=
-    match env.getModuleIdxFor? declName with
+    match modIdx? with
     | some idx => env.getModulePackageByIdx? idx
     | none => env.getModulePackage?
   declName.mangle (mkPackageSymbolPrefix pkg?)

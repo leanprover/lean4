@@ -32,7 +32,6 @@ lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_PersistentEnvExtension_getState___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_mkPackageSymbolPrefix(lean_object*);
 lean_object* l_Lean_Name_mangle(lean_object*, lean_object*);
-lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
 static const lean_string_object l_Lean_registerModuleEnvExtension___auto__1___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l_Lean_registerModuleEnvExtension___auto__1___closed__0 = (const lean_object*)&l_Lean_registerModuleEnvExtension___auto__1___closed__0_value;
 static const lean_string_object l_Lean_registerModuleEnvExtension___auto__1___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "Parser"};
@@ -192,8 +191,8 @@ LEAN_EXPORT lean_object* l_Lean_Environment_getModulePackageByIdx_x3f___boxed(le
 LEAN_EXPORT lean_object* l_Lean_Environment_getModulePackage_x3f(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Environment_setModulePackage___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Environment_setModulePackage(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* lean_get_symbol_stem(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_getSymbolStem___boxed(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_getSymbolStem(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_getSymbolStem___boxed(lean_object*, lean_object*, lean_object*);
 static lean_object* _init_l_Lean_registerModuleEnvExtension___auto__1___closed__12(void){
 _start:
 {
@@ -839,12 +838,11 @@ return v___x_300_;
 }
 }
 }
-LEAN_EXPORT lean_object* lean_get_symbol_stem(lean_object* v_env_301_, lean_object* v_declName_302_){
+LEAN_EXPORT lean_object* l_Lean_getSymbolStem(lean_object* v_env_301_, lean_object* v_declName_302_, lean_object* v_modIdx_x3f_303_){
 _start:
 {
-lean_object* v___y_304_; lean_object* v___x_307_; 
-v___x_307_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_301_, v_declName_302_);
-if (lean_obj_tag(v___x_307_) == 0)
+lean_object* v___y_305_; 
+if (lean_obj_tag(v_modIdx_x3f_303_) == 0)
 {
 lean_object* v___x_308_; lean_object* v_toEnvExtension_309_; lean_object* v_asyncMode_310_; lean_object* v___x_311_; lean_object* v___x_312_; uint8_t v___x_313_; lean_object* v___x_314_; 
 v___x_308_ = l___private_Lean_Compiler_ModPkgExt_0__Lean_modPkgExt;
@@ -853,40 +851,37 @@ v_asyncMode_310_ = lean_ctor_get(v_toEnvExtension_309_, 2);
 v___x_311_ = lean_box(0);
 v___x_312_ = lean_box(0);
 v___x_313_ = 0;
-lean_inc_ref(v_env_301_);
 v___x_314_ = l_Lean_PersistentEnvExtension_getState___redArg(v___x_311_, v___x_308_, v_env_301_, v_asyncMode_310_, v___x_312_, v___x_313_);
-v___y_304_ = v___x_314_;
-goto v___jp_303_;
+v___y_305_ = v___x_314_;
+goto v___jp_304_;
 }
 else
 {
 lean_object* v_val_315_; lean_object* v___x_316_; 
-v_val_315_ = lean_ctor_get(v___x_307_, 0);
-lean_inc(v_val_315_);
-lean_dec_ref_known(v___x_307_, 1);
+v_val_315_ = lean_ctor_get(v_modIdx_x3f_303_, 0);
 v___x_316_ = l_Lean_Environment_getModulePackageByIdx_x3f(v_env_301_, v_val_315_);
-lean_dec(v_val_315_);
-v___y_304_ = v___x_316_;
-goto v___jp_303_;
+lean_dec_ref(v_env_301_);
+v___y_305_ = v___x_316_;
+goto v___jp_304_;
 }
-v___jp_303_:
+v___jp_304_:
 {
-lean_object* v___x_305_; lean_object* v___x_306_; 
-v___x_305_ = l_Lean_mkPackageSymbolPrefix(v___y_304_);
-lean_dec(v___y_304_);
-v___x_306_ = l_Lean_Name_mangle(v_declName_302_, v___x_305_);
-return v___x_306_;
+lean_object* v___x_306_; lean_object* v___x_307_; 
+v___x_306_ = l_Lean_mkPackageSymbolPrefix(v___y_305_);
+lean_dec(v___y_305_);
+v___x_307_ = l_Lean_Name_mangle(v_declName_302_, v___x_306_);
+return v___x_307_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_getSymbolStem___boxed(lean_object* v_env_317_, lean_object* v_declName_318_){
+LEAN_EXPORT lean_object* l_Lean_getSymbolStem___boxed(lean_object* v_env_317_, lean_object* v_declName_318_, lean_object* v_modIdx_x3f_319_){
 _start:
 {
-lean_object* v_res_319_; 
-v_res_319_ = lean_get_symbol_stem(v_env_317_, v_declName_318_);
+lean_object* v_res_320_; 
+v_res_320_ = l_Lean_getSymbolStem(v_env_317_, v_declName_318_, v_modIdx_x3f_319_);
+lean_dec(v_modIdx_x3f_319_);
 lean_dec(v_declName_318_);
-lean_dec_ref(v_env_317_);
-return v_res_319_;
+return v_res_320_;
 }
 }
 lean_object* runtime_initialize_Lean_Environment(uint8_t builtin);

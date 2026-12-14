@@ -58,7 +58,7 @@ lean_object* l_Lean_Name_mkStr1(lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_registerParametricAttribute___redArg(lean_object*);
 lean_object* l_Lean_ParametricAttribute_setParam___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_ParametricAttribute_getParam_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_ParametricAttribute_getParam_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_throwError___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_setEnv___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_addBuiltinDeclarationRanges(lean_object*, lean_object*);
@@ -2598,110 +2598,112 @@ return v_res_860_;
 LEAN_EXPORT lean_object* l_Lean_Compiler_getImplementedBy_x3f(lean_object* v_env_861_, lean_object* v_declName_862_){
 _start:
 {
-lean_object* v___x_863_; lean_object* v___x_864_; lean_object* v___x_865_; 
+lean_object* v___x_863_; lean_object* v___x_864_; lean_object* v___x_865_; lean_object* v___x_866_; 
 v___x_863_ = lean_box(0);
 v___x_864_ = l_Lean_Compiler_implementedByAttr;
-v___x_865_ = l_Lean_ParametricAttribute_getParam_x3f___redArg(v___x_863_, v___x_864_, v_env_861_, v_declName_862_);
-return v___x_865_;
+v___x_865_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_861_, v_declName_862_);
+v___x_866_ = l_Lean_ParametricAttribute_getParam_x3f___redArg(v___x_863_, v___x_864_, v_env_861_, v_declName_862_, v___x_865_);
+lean_dec(v___x_865_);
+return v___x_866_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_setImplementedBy(lean_object* v_env_866_, lean_object* v_declName_867_, lean_object* v_impName_868_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_setImplementedBy(lean_object* v_env_867_, lean_object* v_declName_868_, lean_object* v_impName_869_){
 _start:
 {
-lean_object* v___x_869_; lean_object* v___x_870_; 
-v___x_869_ = l_Lean_Compiler_implementedByAttr;
-v___x_870_ = l_Lean_ParametricAttribute_setParam___redArg(v___x_869_, v_env_866_, v_declName_867_, v_impName_868_);
-return v___x_870_;
+lean_object* v___x_870_; lean_object* v___x_871_; 
+v___x_870_ = l_Lean_Compiler_implementedByAttr;
+v___x_871_ = l_Lean_ParametricAttribute_setParam___redArg(v___x_870_, v_env_867_, v_declName_868_, v_impName_869_);
+return v___x_871_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_setImplementedBy___redArg___lam__0(lean_object* v_declName_871_, lean_object* v_impName_872_, lean_object* v_inst_873_, lean_object* v_inst_874_, lean_object* v_inst_875_, lean_object* v_env_876_){
+LEAN_EXPORT lean_object* l_Lean_setImplementedBy___redArg___lam__0(lean_object* v_declName_872_, lean_object* v_impName_873_, lean_object* v_inst_874_, lean_object* v_inst_875_, lean_object* v_inst_876_, lean_object* v_env_877_){
 _start:
 {
-lean_object* v___x_877_; 
-v___x_877_ = l_Lean_Compiler_setImplementedBy(v_env_876_, v_declName_871_, v_impName_872_);
-if (lean_obj_tag(v___x_877_) == 0)
+lean_object* v___x_878_; 
+v___x_878_ = l_Lean_Compiler_setImplementedBy(v_env_877_, v_declName_872_, v_impName_873_);
+if (lean_obj_tag(v___x_878_) == 0)
 {
-lean_object* v_a_878_; lean_object* v___x_880_; uint8_t v_isShared_881_; uint8_t v_isSharedCheck_887_; 
+lean_object* v_a_879_; lean_object* v___x_881_; uint8_t v_isShared_882_; uint8_t v_isSharedCheck_888_; 
+lean_dec_ref(v_inst_876_);
+v_a_879_ = lean_ctor_get(v___x_878_, 0);
+v_isSharedCheck_888_ = !lean_is_exclusive(v___x_878_);
+if (v_isSharedCheck_888_ == 0)
+{
+v___x_881_ = v___x_878_;
+v_isShared_882_ = v_isSharedCheck_888_;
+goto v_resetjp_880_;
+}
+else
+{
+lean_inc(v_a_879_);
+lean_dec(v___x_878_);
+v___x_881_ = lean_box(0);
+v_isShared_882_ = v_isSharedCheck_888_;
+goto v_resetjp_880_;
+}
+v_resetjp_880_:
+{
+lean_object* v___x_884_; 
+if (v_isShared_882_ == 0)
+{
+lean_ctor_set_tag(v___x_881_, 3);
+v___x_884_ = v___x_881_;
+goto v_reusejp_883_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_887_; 
+v_reuseFailAlloc_887_ = lean_alloc_ctor(3, 1, 0);
+lean_ctor_set(v_reuseFailAlloc_887_, 0, v_a_879_);
+v___x_884_ = v_reuseFailAlloc_887_;
+goto v_reusejp_883_;
+}
+v_reusejp_883_:
+{
+lean_object* v___x_885_; lean_object* v___x_886_; 
+v___x_885_ = l_Lean_MessageData_ofFormat(v___x_884_);
+v___x_886_ = l_Lean_throwError___redArg(v_inst_874_, v_inst_875_, v___x_885_);
+return v___x_886_;
+}
+}
+}
+else
+{
+lean_object* v_a_889_; lean_object* v___x_890_; 
 lean_dec_ref(v_inst_875_);
-v_a_878_ = lean_ctor_get(v___x_877_, 0);
-v_isSharedCheck_887_ = !lean_is_exclusive(v___x_877_);
-if (v_isSharedCheck_887_ == 0)
-{
-v___x_880_ = v___x_877_;
-v_isShared_881_ = v_isSharedCheck_887_;
-goto v_resetjp_879_;
-}
-else
-{
-lean_inc(v_a_878_);
-lean_dec(v___x_877_);
-v___x_880_ = lean_box(0);
-v_isShared_881_ = v_isSharedCheck_887_;
-goto v_resetjp_879_;
-}
-v_resetjp_879_:
-{
-lean_object* v___x_883_; 
-if (v_isShared_881_ == 0)
-{
-lean_ctor_set_tag(v___x_880_, 3);
-v___x_883_ = v___x_880_;
-goto v_reusejp_882_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_886_; 
-v_reuseFailAlloc_886_ = lean_alloc_ctor(3, 1, 0);
-lean_ctor_set(v_reuseFailAlloc_886_, 0, v_a_878_);
-v___x_883_ = v_reuseFailAlloc_886_;
-goto v_reusejp_882_;
-}
-v_reusejp_882_:
-{
-lean_object* v___x_884_; lean_object* v___x_885_; 
-v___x_884_ = l_Lean_MessageData_ofFormat(v___x_883_);
-v___x_885_ = l_Lean_throwError___redArg(v_inst_873_, v_inst_874_, v___x_884_);
-return v___x_885_;
-}
-}
-}
-else
-{
-lean_object* v_a_888_; lean_object* v___x_889_; 
 lean_dec_ref(v_inst_874_);
-lean_dec_ref(v_inst_873_);
-v_a_888_ = lean_ctor_get(v___x_877_, 0);
-lean_inc(v_a_888_);
-lean_dec_ref_known(v___x_877_, 1);
-v___x_889_ = l_Lean_setEnv___redArg(v_inst_875_, v_a_888_);
-return v___x_889_;
+v_a_889_ = lean_ctor_get(v___x_878_, 0);
+lean_inc(v_a_889_);
+lean_dec_ref_known(v___x_878_, 1);
+v___x_890_ = l_Lean_setEnv___redArg(v_inst_876_, v_a_889_);
+return v___x_890_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_setImplementedBy___redArg(lean_object* v_inst_890_, lean_object* v_inst_891_, lean_object* v_inst_892_, lean_object* v_declName_893_, lean_object* v_impName_894_){
+LEAN_EXPORT lean_object* l_Lean_setImplementedBy___redArg(lean_object* v_inst_891_, lean_object* v_inst_892_, lean_object* v_inst_893_, lean_object* v_declName_894_, lean_object* v_impName_895_){
 _start:
 {
-lean_object* v_toBind_895_; lean_object* v_getEnv_896_; lean_object* v___f_897_; lean_object* v___x_898_; 
-v_toBind_895_ = lean_ctor_get(v_inst_890_, 1);
-lean_inc(v_toBind_895_);
-v_getEnv_896_ = lean_ctor_get(v_inst_891_, 0);
-lean_inc(v_getEnv_896_);
-v___f_897_ = lean_alloc_closure((void*)(l_Lean_setImplementedBy___redArg___lam__0), 6, 5);
-lean_closure_set(v___f_897_, 0, v_declName_893_);
-lean_closure_set(v___f_897_, 1, v_impName_894_);
-lean_closure_set(v___f_897_, 2, v_inst_890_);
-lean_closure_set(v___f_897_, 3, v_inst_892_);
-lean_closure_set(v___f_897_, 4, v_inst_891_);
-v___x_898_ = lean_apply_4(v_toBind_895_, lean_box(0), lean_box(0), v_getEnv_896_, v___f_897_);
-return v___x_898_;
+lean_object* v_toBind_896_; lean_object* v_getEnv_897_; lean_object* v___f_898_; lean_object* v___x_899_; 
+v_toBind_896_ = lean_ctor_get(v_inst_891_, 1);
+lean_inc(v_toBind_896_);
+v_getEnv_897_ = lean_ctor_get(v_inst_892_, 0);
+lean_inc(v_getEnv_897_);
+v___f_898_ = lean_alloc_closure((void*)(l_Lean_setImplementedBy___redArg___lam__0), 6, 5);
+lean_closure_set(v___f_898_, 0, v_declName_894_);
+lean_closure_set(v___f_898_, 1, v_impName_895_);
+lean_closure_set(v___f_898_, 2, v_inst_891_);
+lean_closure_set(v___f_898_, 3, v_inst_893_);
+lean_closure_set(v___f_898_, 4, v_inst_892_);
+v___x_899_ = lean_apply_4(v_toBind_896_, lean_box(0), lean_box(0), v_getEnv_897_, v___f_898_);
+return v___x_899_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_setImplementedBy(lean_object* v_m_899_, lean_object* v_inst_900_, lean_object* v_inst_901_, lean_object* v_inst_902_, lean_object* v_declName_903_, lean_object* v_impName_904_){
+LEAN_EXPORT lean_object* l_Lean_setImplementedBy(lean_object* v_m_900_, lean_object* v_inst_901_, lean_object* v_inst_902_, lean_object* v_inst_903_, lean_object* v_declName_904_, lean_object* v_impName_905_){
 _start:
 {
-lean_object* v___x_905_; 
-v___x_905_ = l_Lean_setImplementedBy___redArg(v_inst_900_, v_inst_901_, v_inst_902_, v_declName_903_, v_impName_904_);
-return v___x_905_;
+lean_object* v___x_906_; 
+v___x_906_ = l_Lean_setImplementedBy___redArg(v_inst_901_, v_inst_902_, v_inst_903_, v_declName_904_, v_impName_905_);
+return v___x_906_;
 }
 }
 lean_object* runtime_initialize_Lean_Elab_InfoTree(uint8_t builtin);

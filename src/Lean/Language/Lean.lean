@@ -303,27 +303,10 @@ structure SetupImportsResult where
   /-- Lean plugins to load as part of the environment setup. -/
   plugins : Array Plugin := #[]
 
-/--
-Parses an option value from a string and inserts it into `opts`.
-The type of the option is determined from `decl`.
--/
-def setOption (opts : Options) (decl : OptionDecl) (name : Name) (val : String)  : IO Options := do
-  match decl.defValue with
-  | .ofBool _ =>
-    match val with
-    | "true"  => return opts.set name true
-    | "false" => return opts.set name false
-    | _ =>
-      throw <| .userError s!"invalid -D parameter, invalid configuration option '{val}' value, \
-        it must be true/false"
-  | .ofNat _ =>
-    let some val := val.toNat?
-      | throw <| .userError s!"invalid -D parameter, invalid configuration option '{val}' value, \
-          it must be a natural number"
-    return opts.set name val
-  | .ofString _ => return opts.set name val
-  | _ => throw <| .userError s!"invalid -D parameter, configuration option '{name}' \
-            cannot be set in the command line, use set_option command"
+/-- Parses an option value from a string and inserts it into `opts`. -/
+@[deprecated Lean.Options.setFromString (since := "2026-12-14")]
+def setOption (opts : Options) (decl : OptionDecl) (name : Name) (val : String) : IO Options :=
+  opts.setFromString decl name val
 
 /--
 Parses values of options registered during import and left by the C++ frontend as strings.
@@ -347,7 +330,7 @@ If the option is defined in a library, use '-D{`weak ++ name}' to set it conditi
     let .ofString val := val
       | opts' := opts'.set name val  -- Already parsed
 
-    opts' ← setOption opts' decl name val
+    opts' ← opts'.setFromString decl name val
 
   return opts'
 

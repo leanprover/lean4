@@ -15,7 +15,6 @@ import Lean.Compiler.ModPkgExt
 
 import all Lean.Compiler.CSimpAttr
 import Lean.Compiler.LCNF.EmitC
-import Lean.Language.Lean
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.Main
 -- `leanir` uses `lean_initialize_minimal`, which leaves initializing the `Lean`
@@ -66,7 +65,7 @@ def setConfigOption (opts : Options) (arg : String) : IO Options := do
     let name := arg.sliceTo pos |>.toName
     let val := arg.sliceFrom (pos.next h) |>.copy
     if let some decl := (← getOptionDecls).find? name then
-      Language.Lean.setOption opts decl name val
+      opts.setFromString decl name val
     else
       throw <| .userError s!"unknown option '{name}'"
 

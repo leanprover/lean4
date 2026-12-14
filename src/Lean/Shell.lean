@@ -269,7 +269,7 @@ def setConfigOption (opts : Options) (arg : String) : IO Options := do
     let name := arg.sliceTo pos |>.toName
     let val := arg.sliceFrom (pos.next h) |>.copy
     if let some decl := (← getOptionDecls).find? name then
-      Language.Lean.setOption opts decl name val
+      opts.setFromString decl name val
     else
       -- More options may be registered by imports, so we leave validating them to the elaborator.
       -- This (minor) duplication may be resolved later.

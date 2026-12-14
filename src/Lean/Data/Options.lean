@@ -10,6 +10,7 @@ public import Lean.ImportingFlag
 public import Lean.Data.KVMap
 public import Lean.Data.NameMap.Basic
 import Init.Data.ToString.Macro
+import Init.Data.String.Search
 
 public section
 
@@ -137,6 +138,29 @@ def getOptionDefaultValue (name : Name) : IO DataValue := do
 def getOptionDescr (name : Name) : IO String := do
   let decl ← getOptionDecl name
   pure decl.descr
+
+/--
+Parses an option value from a string and inserts it into `opts`.
+The type of the option is determined from `decl`.
+-/
+def Options.setFromString (opts : Options) (decl : OptionDecl) (name : Name) (val : String) :
+    IO Options := do
+  match decl.defValue with
+  | .ofBool _ =>
+    match val with
+    | "true"  => return opts.set name true
+    | "false" => return opts.set name false
+    | _ =>
+      throw <| .userError s!"invalid -D parameter, invalid configuration option '{val}' value, \
+        it must be true/false"
+  | .ofNat _ =>
+    let some val := val.toNat?
+      | throw <| .userError s!"invalid -D parameter, invalid configuration option '{val}' value, \
+          it must be a natural number"
+    return opts.set name val
+  | .ofString _ => return opts.set name val
+  | _ => throw <| .userError s!"invalid -D parameter, configuration option '{name}' \
+            cannot be set in the command line, use set_option command"
 
 class MonadOptions (m : Type → Type) where
   getOptions : m Options

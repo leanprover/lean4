@@ -511,6 +511,18 @@ react to the cancellation.
 -/
 @[extern "lean_io_cancel"] opaque cancel : @& Task α → BaseIO Unit
 
+/--
+Sets the maximum number of threads that run tasks of non-dedicated priority, which must be at least
+one. The default is the value of the environment variable `LEAN_NUM_THREADS` if set, and the number
+of hardware threads otherwise.
+
+If the maximum is lowered below the number of tasks currently running, they run to completion, and
+no further task is started until fewer tasks than the maximum are running. The function cannot
+enable worker threads in a program started without them, such as with `LEAN_NUM_THREADS=0`, where
+it has no effect.
+-/
+@[extern "lean_io_set_max_task_workers"] opaque setMaxTaskWorkers (n : UInt32) : BaseIO Unit
+
 /-- The current state of a `Task` in the Lean runtime's task manager. -/
 inductive TaskState
   /--

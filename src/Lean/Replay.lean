@@ -15,6 +15,7 @@ import Lean.Util.FoldConsts
 
 `replay env constantMap` will "replay" all the constants in `constantMap : HashMap Name ConstantInfo` into `env`,
 sending each declaration to the kernel for checking.
+Declarations other than inductive types and the quotient constants are checked in parallel.
 
 `replay` does not send constructors or recursors in `constantMap` to the kernel,
 but rather checks that they are identical to constructors or recursors generated in the environment
@@ -39,6 +40,10 @@ structure State where
   pending : NameSet := {}
   postponedConstructors : NameSet := {}
   postponedRecursors : NameSet := {}
+  /-- Pending kernel checks, in replay order, of declarations added to `env` without checking. -/
+  checks : Array (Name × Task (Except Kernel.Exception Unit)) := #[]
+  /-- Set when replay fails, to stop the remaining checks. -/
+  cancelTk : IO.CancelToken
 
 abbrev M := ReaderT Context <| StateRefT State IO
 
@@ -51,15 +56,40 @@ def isTodo (name : Name) : M Bool := do
   else
     return false
 
+def kernelExceptionToString (ex : Kernel.Exception) : IO String :=
+  ex.toMessageData {} |>.toString
+
 /-- Use the current `Environment` to throw a `Kernel.Exception`. -/
 def throwKernelException (ex : Kernel.Exception) : M Unit := do
-  throw <| .userError <| (← ex.toMessageData {} |>.toString)
+  throw <| .userError (← kernelExceptionToString ex)
 
-/-- Add a declaration, possibly throwing a `Kernel.Exception`. -/
-def addDecl (d : Declaration) : M Unit := do
-  match (← get).env.addDeclCore 0 0 d (cancelTk? := none) with
-  | .ok env => modify fun s => { s with env := env }
-  | .error ex => throwKernelException ex
+/-- Waits for all pending kernel checks, throwing the first failure in replay order. -/
+def waitChecks : M Unit := do
+  for (name, check) in (← get).checks do
+    if let .error ex := check.get then
+      throw <| .userError s!"while replaying declaration '{name}':\n{← kernelExceptionToString ex}"
+
+/--
+Adds a declaration.
+
+Inductive types and the quotient constants are checked immediately, as the kernel derives further
+constants from them. Any other declaration is added without checking, and is checked in a separate
+task against the environment preceding it, which is the environment a sequential replay checks it
+in. `waitChecks` reports the failures of these tasks.
+-/
+def addDecl (name : Name) (d : Declaration) : M Unit := do
+  let env := (← get).env
+  match d with
+  | .inductDecl .. | .quotDecl =>
+    match env.addDeclCore 0 0 d (cancelTk? := none) with
+    | .ok env => modify fun s => { s with env }
+    | .error ex => throwKernelException ex
+  | _ =>
+    let cancelTk := (← get).cancelTk
+    let check := Task.spawn fun _ => (env.addDeclCore 0 0 d (cancelTk? := cancelTk)).map fun _ => ()
+    match env.addDeclWithoutChecking d with
+    | .ok env => modify fun s => { s with env, checks := s.checks.push (name, check) }
+    | .error ex => throwKernelException ex
 
 mutual
 /--
@@ -80,7 +110,7 @@ partial def replayConstant (name : Name) : M Unit := do
       try
         match ci with
         | .defnInfo   info =>
-          addDecl (Declaration.defnDecl   info)
+          addDecl name (Declaration.defnDecl   info)
         | .thmInfo    info =>
           -- Ignore duplicate theorems. This code is identical to that in `finalizeImport` before it
           -- added extended duplicates support for the module system, which is not relevant for us
@@ -94,11 +124,11 @@ partial def replayConstant (name : Name) : M Unit := do
               info.all == info'.all
             then
               return
-          addDecl (Declaration.thmDecl    info)
+          addDecl name (Declaration.thmDecl    info)
         | .axiomInfo  info =>
-          addDecl (Declaration.axiomDecl  info)
+          addDecl name (Declaration.axiomDecl  info)
         | .opaqueInfo info =>
-          addDecl (Declaration.opaqueDecl info)
+          addDecl name (Declaration.opaqueDecl info)
         | .inductInfo info =>
           let lparams := info.levelParams
           let nparams := info.numParams
@@ -131,7 +161,7 @@ partial def replayConstant (name : Name) : M Unit := do
               hasProjections := val.hasProjections
               hasEta := val.hasEta
               hasLargeElim := val.hasLargeElim }
-          addDecl (Declaration.inductDecl lparams nparams types false)
+          addDecl name (Declaration.inductDecl lparams nparams types false)
           -- The kernel computes the remaining fields (`numIndices`, `isRec`, ...) itself;
           -- the stored values must agree with them.
           for val in all do
@@ -155,7 +185,7 @@ partial def replayConstant (name : Name) : M Unit := do
           -- `Quot.lift` and `Quot.ind` have types that reference `Eq`,
           -- so we need to ensure `Eq` is replayed before adding the quotient declaration.
           replayConstant `Eq
-          addDecl (Declaration.quotDecl)
+          addDecl name (Declaration.quotDecl)
           for n in quotNames do
             if let some ci := (← read).newConstants[n]? then
               unless (← get).env.find? n == some ci do
@@ -216,20 +246,29 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
   -- one the kernel generates.
   let newConstants := newConstants.filter fun _ ci => !ci.isUnsafe && !ci.isPartial
   let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
-  let (_, s) ← StateRefT'.run (s := { env, remaining }) do
+  let cancelTk ← IO.CancelToken.new
+  let (_, s) ← StateRefT'.run (s := { env, remaining, cancelTk }) do
     ReaderT.run (r := { newConstants }) do
-      -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of a
-      -- byte array literal to `Array.mk [UInt8.ofNat n, ...]`, so these constants are needed to
-      -- check any declaration that reduces a string or byte array literal, but `getUsedConstants`
-      -- does not report them (`leanexport` exports them for the same reason). Replay them (if
-      -- present) before anything else.
-      replayConstant ``String
-      replayConstant ``ByteArray
-      replayConstant ``UInt8.ofNat
-      for n in remaining do
-        replayConstant n
-      checkPostponedConstructors
-      checkPostponedRecursors
+      try
+        try
+          -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of
+          -- a byte array literal to `Array.mk [UInt8.ofNat n, ...]`, so these constants are needed to
+          -- check any declaration that reduces a string or byte array literal, but
+          -- `getUsedConstants` does not report them (`leanexport` exports them for the same reason).
+          -- Replay them (if present) before anything else.
+          replayConstant ``String
+          replayConstant ``ByteArray
+          replayConstant ``UInt8.ofNat
+          for n in remaining do
+            replayConstant n
+        finally
+          -- Also on failure, as an earlier declaration whose check is still pending may be the
+          -- actual cause, in which case its failure is the one thrown.
+          waitChecks
+        checkPostponedConstructors
+        checkPostponedRecursors
+      finally
+        cancelTk.set
   return s.env
 
 end Kernel.Environment

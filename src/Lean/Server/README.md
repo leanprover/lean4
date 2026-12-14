@@ -28,10 +28,11 @@ Set `$extension.trace.server` to `verbose` as described in the [Language Server 
 
 The server consists of a single *watchdog* process coordinating per-file *worker* processes.
 
-The watchdog's only purpose is to:
+The watchdog's purpose is to:
 - manage a worker process for each open file;
 - keep track of minimal persistent state;
-- coalesce and coordinate the workers' communication with the LSP client.
+- coalesce and coordinate the workers' communication with the LSP client;
+- answer the requests that need data from many modules, such as "find references", from the reference index, which it also keeps up to date (see `ReferenceIndex/Architecture.html`).
 
 Almost all of the actual computation (elaboration, `#eval`uation, autocompletion, ..) happens in the workers.
 

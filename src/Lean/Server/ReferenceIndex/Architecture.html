@@ -1,0 +1,1211 @@
+<!doctype html>
+<!--
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Marc Huisinga
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reference Index Architecture</title>
+<style>
+/* Layout: one reading column of 46rem inside a 64rem page; figures and tables use the full width
+   and scroll sideways on their own on narrow screens. Each layer kind keeps one hue everywhere. */
+:root {
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --fg: #17202a;
+  --muted: #5b6672;
+  --line: #d3d9e0;
+  --code: #e8ecf0;
+  --live: #a8560b;
+  --live-soft: #fbe8d4;
+  --delta: #0c716a;
+  --delta-soft: #d5eeeb;
+  --base: #4251a3;
+  --base-soft: #e0e4f6;
+  --drop: #ad3127;
+  --drop-soft: #f7ddd9;
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151a;
+    --surface: #181d24;
+    --fg: #dee4eb;
+    --muted: #99a4b1;
+    --line: #2d3540;
+    --code: #1e242c;
+    --live: #f0a35d;
+    --live-soft: #3a2715;
+    --delta: #4fc6bb;
+    --delta-soft: #11302d;
+    --base: #9ba8f2;
+    --base-soft: #202644;
+    --drop: #f27e73;
+    --drop-soft: #3c1c1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151a;
+  --surface: #181d24;
+  --fg: #dee4eb;
+  --muted: #99a4b1;
+  --line: #2d3540;
+  --code: #1e242c;
+  --live: #f0a35d;
+  --live-soft: #3a2715;
+  --delta: #4fc6bb;
+  --delta-soft: #11302d;
+  --base: #9ba8f2;
+  --base-soft: #202644;
+  --drop: #f27e73;
+  --drop-soft: #3c1c1a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 var(--font-body);
+  padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page { max-width: 64rem; margin: 0 auto; display: grid; gap: 1rem; }
+.page > * { min-width: 0; }
+.prose { max-width: 46rem; }
+
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.25rem; font-weight: 750; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 650; }
+p { margin: 0; }
+p + p { margin-top: 0.75rem; }
+a { color: var(--base); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--base); outline-offset: 2px; border-radius: 2px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--code); padding: 0.08em 0.32em; border-radius: 4px; overflow-wrap: anywhere; }
+ul, ol { margin: 0; padding-left: 1.3rem; }
+li + li { margin-top: 0.35rem; }
+strong { font-weight: 650; }
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+header.top { display: grid; gap: 0.9rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+.lede { font-size: 1.12rem; max-width: 46rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.9rem; color: var(--muted); }
+.facts b { color: var(--fg); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+nav.toc { display: grid; gap: 0.4rem; }
+nav.toc ol {
+  columns: 2 15rem;
+  column-gap: 2rem;
+  padding-left: 1.5rem;
+  font-size: 0.95rem;
+}
+nav.toc li { break-inside: avoid; margin: 0 0 0.25rem; }
+
+section { display: grid; gap: 1rem; padding-top: 2.25rem; }
+section > * { min-width: 0; }
+.sec-head { display: grid; gap: 0.3rem; }
+
+.chip {
+  display: inline-block;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.chip.live { color: var(--live); background: var(--live-soft); }
+.chip.delta { color: var(--delta); background: var(--delta-soft); }
+.chip.base { color: var(--base); background: var(--base-soft); }
+
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+.kind {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+.kind h3 { display: flex; align-items: center; gap: 0.5rem; }
+.swatch { width: 0.8rem; height: 0.8rem; border-radius: 3px; border: 2px solid currentColor; flex: none; }
+.kind.live h3 { color: var(--live); }
+.kind.delta h3 { color: var(--delta); }
+.kind.base h3 { color: var(--base); }
+.kind.live .swatch { background: var(--live-soft); }
+.kind.delta .swatch { background: var(--delta-soft); }
+.kind.base .swatch { background: var(--base-soft); }
+.kind dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.8rem; font-size: 0.92rem; }
+.kind dt { color: var(--muted); }
+.kind dd { margin: 0; min-width: 0; }
+
+figure.fig { margin: 0.5rem 0; display: grid; gap: 0.6rem; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll:focus-visible { outline: 2px solid var(--base); outline-offset: 2px; }
+figcaption { font-size: 0.92rem; color: var(--muted); max-width: 46rem; }
+figcaption b { color: var(--fg); font-weight: 650; }
+
+.dg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--fg); }
+.dg text { font-family: var(--font-body); font-size: 12px; fill: currentColor; }
+.dg .t { font-size: 13px; font-weight: 650; }
+.dg .s { font-size: 10.5px; fill: var(--muted); }
+.dg .m { font-family: var(--font-mono); font-size: 11px; }
+.dg .ms { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.dg .mid { text-anchor: middle; }
+.dg .end { text-anchor: end; }
+.dg .c-live { fill: var(--live); }
+.dg .c-delta { fill: var(--delta); }
+.dg .c-base { fill: var(--base); }
+.dg .c-drop { fill: var(--drop); }
+.dg .proc { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+.dg .group { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.dg .shadow { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.dg .neutral { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.dg .l-live { fill: var(--live-soft); stroke: var(--live); stroke-width: 1.3; }
+.dg .l-delta { fill: var(--delta-soft); stroke: var(--delta); stroke-width: 1.3; }
+.dg .l-base { fill: var(--base-soft); stroke: var(--base); stroke-width: 1.3; }
+.dg .owner { stroke-width: 2.6; }
+.dg .faded { opacity: 0.42; }
+.dg .empty { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.dg .lane-live { fill: var(--live-soft); opacity: 0.6; }
+.dg .lane-delta { fill: var(--delta-soft); opacity: 0.6; }
+.dg .lane-base { fill: var(--base-soft); opacity: 0.6; }
+.dg .edge { fill: none; stroke: var(--fg); stroke-width: 1.3; }
+.dg .dash { stroke-dasharray: 5 4; }
+.dg .guide { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.dg .ah { fill: var(--fg); }
+.dg .bar-users { fill: var(--muted); opacity: 0.45; }
+.dg .bar-idx { fill: var(--delta); }
+.dg .bar-wait { fill: none; stroke: var(--delta); stroke-width: 1.3; stroke-dasharray: 4 3; }
+.dg .ok { fill: var(--live); stroke: var(--surface); stroke-width: 1.5; }
+.dg .x { fill: none; stroke: var(--drop); stroke-width: 2.4; stroke-linecap: round; }
+.dg .seg { fill: var(--live-soft); stroke: var(--live); stroke-width: 1.2; }
+.dg .seg-final { fill: var(--live-soft); stroke: var(--live); stroke-width: 2.6; }
+.dg .chipbox { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.dg .hit { fill: var(--surface); stroke: var(--fg); stroke-width: 2.2; }
+.dg .bit-sign { fill: var(--code); stroke: var(--muted); stroke-width: 1; }
+.dg .bit-len { fill: var(--base-soft); stroke: var(--base); stroke-width: 1.2; }
+.dg .bit-cnt { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; }
+.dg .diamond { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+
+.tree {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  min-width: 46rem;
+}
+.tree .row { display: grid; grid-template-columns: 26rem 1fr; gap: 1rem; align-items: baseline; }
+.tree .path { white-space: pre; }
+.tree .note { font-family: var(--font-body); font-size: 0.86rem; color: var(--muted); }
+.tree .gap { height: 0.7rem; }
+.tree .p-live { color: var(--live); font-weight: 650; }
+.tree .p-delta { color: var(--delta); font-weight: 650; }
+.tree .p-base { color: var(--base); font-weight: 650; }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; background: var(--surface); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.table-wrap table { min-width: 40rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line); }
+th { font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+td code { white-space: nowrap; }
+
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0.75rem 1.5rem; }
+.rule { display: grid; gap: 0.25rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.rule h3 { font-size: 0.98rem; }
+.rule p { font-size: 0.93rem; }
+
+footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 30rem) {
+  h1 { font-size: 1.8rem; }
+  .lede { font-size: 1.02rem; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="top">
+  <div class="eyebrow">Lean.Server.ReferenceIndex · Lean.Server.Storage</div>
+  <h1>Reference index architecture</h1>
+  <p class="lede">The reference index answers the requests of the language server that need data from many modules: find references, rename, call hierarchy, workspace symbols, the module hierarchy, go to definition and auto-import. It keeps the data of the <code>.ilean</code> files in SQLite files, and the server reads these files on demand. No server process loads all <code>.ilean</code> files into memory.</p>
+  <div class="facts" aria-label="Size of the core base file">
+    <span>Core library base file, December 2026, rounded:</span>
+    <span><b>2,900</b> modules</span>
+    <span><b>1 million</b> references</span>
+    <span><b>100,000</b> symbols</span>
+    <span><b>80 MB</b></span>
+  </div>
+  <nav class="toc" aria-label="Contents">
+    <div class="eyebrow">Contents</div>
+    <ol>
+      <li><a href="#layers">Layers and ownership</a></li>
+      <li><a href="#processes">Processes and data flow</a></li>
+      <li><a href="#disk">Files on disk</a></li>
+      <li><a href="#locks">Locks and crashes</a></li>
+      <li><a href="#maintainer">The maintainer of the delta</a></li>
+      <li><a href="#live">The live layer and its fence</a></li>
+      <li><a href="#reading">Sessions and queries</a></li>
+      <li><a href="#symbols">Symbol search</a></li>
+      <li><a href="#base">Base files</a></li>
+      <li><a href="#failures">Failure handling</a></li>
+      <li><a href="#invariants">Invariants</a></li>
+      <li><a href="#modules">Module map</a></li>
+    </ol>
+  </nav>
+</header>
+
+<!-- ======================================================================================== -->
+<section id="layers">
+  <div class="sec-head">
+    <div class="eyebrow">Schema.lean · Reader.lean · Storage/LayeredStore.lean</div>
+    <h2>Layers and ownership</h2>
+  </div>
+  <div class="prose">
+    <p>The index consists of layers. Each layer is one SQLite file with the schema of <code>Schema.lean</code>. <a href="Schema.md"><code>Schema.md</code></a> describes each table, column and index. There are three kinds of layer:</p>
+  </div>
+
+  <div class="kinds">
+    <article class="kind base">
+      <h3><span class="swatch" aria-hidden="true"></span>Base files</h3>
+      <dl>
+        <dt>Writer</dt><dd><code>lean --ilean-index</code>, once. The server only reads them.</dd>
+        <dt>Path</dt><dd><code>&lt;libdir&gt;/lean-index/core.db</code></dd>
+        <dt>Count</dt><dd>One for each library directory that has one. The install of a toolchain writes the base file of the core library. A development build of Lean has one only after a run of its test suite. Without it, the delta holds the core modules.</dd>
+        <dt>Access</dt><dd>Read-only and immutable. A producer replaces the file with a rename.</dd>
+      </dl>
+    </article>
+    <article class="kind delta">
+      <h3><span class="swatch" aria-hidden="true"></span>Delta</h3>
+      <dl>
+        <dt>Writer</dt><dd>The one watchdog of a workspace and toolchain that holds the indexer lock.</dd>
+        <dt>Path</dt><dd><code>.lake/lean-index/core-&lt;key&gt;.db</code></dd>
+        <dt>Count</dt><dd>One for each workspace and toolchain.</dd>
+        <dt>Content</dt><dd>The modules whose artifacts differ from the base file of their directory, or whose directory has no base file.</dd>
+        <dt>Access</dt><dd>WAL mode, <code>synchronous = NORMAL</code>. A connection waits up to 10 seconds for a lock. The <code>-wal</code> and <code>-shm</code> files stay when the last connection closes, with a WAL of at most 4 MB. The indexer runs <code>VACUUM</code> when more than half of the pages are free.</dd>
+      </dl>
+    </article>
+    <article class="kind live">
+      <h3><span class="swatch" aria-hidden="true"></span>Live layer</h3>
+      <dl>
+        <dt>Writer</dt><dd>The file workers of one server, for their open files.</dd>
+        <dt>Path</dt><dd><code>.lake/lean-index/private-&lt;id&gt;/core.db</code></dd>
+        <dt>Count</dt><dd>One for each running server.</dd>
+        <dt>Access</dt><dd>WAL mode, <code>synchronous = OFF</code>. After a crash, a later server deletes the file.</dd>
+      </dl>
+    </article>
+  </div>
+
+  <div class="prose">
+    <p>A layer <strong>holds</strong> a module if its <code>module</code> table has a row for the module. The layers come in order of precedence: the live layer, the delta, and then the base files in search-path order. The first layer that holds a module <strong>owns</strong> it. Queries keep the rows of a module only from its owner. This rule is the <strong>row filter</strong>.</p>
+    <p>Ids are local to one layer. Queries join the layers by the text of module names and declaration names, not by ids.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: ownership of modules across layers">
+    <svg class="dg" viewBox="0 0 885 300" role="img" aria-label="Five modules across three layers. For each module, the first layer that holds it owns it, and the rows of later layers stay hidden. A module without an artifact comes from its base file.">
+      <defs>
+        <marker id="f1-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <text x="0" y="30" class="t">Precedence</text>
+      <text x="0" y="47" class="s">The first layer that holds</text>
+      <text x="0" y="60" class="s">a module owns it.</text>
+      <line x1="196" y1="74" x2="196" y2="280" class="edge" marker-end="url(#f1-ah)"/>
+
+      <text x="276" y="32" class="m mid">Main</text>
+      <text x="276" y="50" class="s mid">open and edited</text>
+      <text x="410" y="32" class="m mid">Util</text>
+      <text x="410" y="50" class="s mid">rebuilt by lake build</text>
+      <text x="544" y="32" class="m mid">Pkg.List</text>
+      <text x="544" y="50" class="s mid">artifact equals base</text>
+      <text x="678" y="32" class="m mid">Pkg.Old</text>
+      <text x="678" y="50" class="s mid">artifact removed</text>
+      <text x="812" y="32" class="m mid">Init.Prelude</text>
+      <text x="812" y="50" class="s mid">core library</text>
+
+      <text x="0" y="96" class="t c-live">Live layer</text>
+      <text x="0" y="113" class="s">file workers write</text>
+      <text x="0" y="127" class="s">one for each server</text>
+      <text x="0" y="172" class="t c-delta">Delta</text>
+      <text x="0" y="189" class="s">the indexer watchdog writes</text>
+      <text x="0" y="203" class="s">one for each workspace</text>
+      <text x="0" y="248" class="t c-base">Base files</text>
+      <text x="0" y="265" class="s">lean --ilean-index writes</text>
+      <text x="0" y="279" class="s">one for each library directory</text>
+
+      <!-- live row -->
+      <rect x="215" y="70" width="122" height="62" rx="6" class="l-live owner"/>
+      <text x="276" y="96" class="t mid c-live">owner</text>
+      <text x="276" y="114" class="s mid">rows of version 7</text>
+      <rect x="349" y="70" width="122" height="62" rx="6" class="empty"/>
+      <text x="410" y="105" class="s mid">no row</text>
+      <rect x="483" y="70" width="122" height="62" rx="6" class="empty"/>
+      <text x="544" y="105" class="s mid">no row</text>
+      <rect x="617" y="70" width="122" height="62" rx="6" class="empty"/>
+      <text x="678" y="105" class="s mid">no row</text>
+      <rect x="751" y="70" width="122" height="62" rx="6" class="empty"/>
+      <text x="812" y="105" class="s mid">no row</text>
+
+      <!-- delta row -->
+      <g class="faded">
+        <rect x="215" y="146" width="122" height="62" rx="6" class="l-delta"/>
+        <text x="276" y="172" class="t mid">hidden</text>
+        <text x="276" y="190" class="s mid">rows of the last build</text>
+      </g>
+      <rect x="349" y="146" width="122" height="62" rx="6" class="l-delta owner"/>
+      <text x="410" y="172" class="t mid c-delta">owner</text>
+      <text x="410" y="190" class="s mid">rows of the new build</text>
+      <rect x="483" y="146" width="122" height="62" rx="6" class="empty"/>
+      <text x="544" y="181" class="s mid">no row</text>
+      <rect x="617" y="146" width="122" height="62" rx="6" class="empty"/>
+      <text x="678" y="181" class="s mid">no row</text>
+      <rect x="751" y="146" width="122" height="62" rx="6" class="empty"/>
+      <text x="812" y="181" class="s mid">no row</text>
+
+      <!-- base row -->
+      <rect x="215" y="222" width="122" height="62" rx="6" class="empty"/>
+      <text x="276" y="257" class="s mid">no base file</text>
+      <rect x="349" y="222" width="122" height="62" rx="6" class="empty"/>
+      <text x="410" y="257" class="s mid">no base file</text>
+      <rect x="483" y="222" width="122" height="62" rx="6" class="l-base owner"/>
+      <text x="544" y="248" class="t mid c-base">owner</text>
+      <text x="544" y="266" class="s mid">Pkg base file rows</text>
+      <rect x="617" y="222" width="122" height="62" rx="6" class="l-base owner"/>
+      <text x="678" y="248" class="t mid c-base">owner</text>
+      <text x="678" y="266" class="s mid">Pkg base file rows</text>
+      <rect x="751" y="222" width="122" height="62" rx="6" class="l-base owner"/>
+      <text x="812" y="248" class="t mid c-base">owner</text>
+      <text x="812" y="266" class="s mid">core base file rows</text>
+    </svg>
+    </div>
+    <figcaption><b>Each column is a module, each row a kind of layer.</b> A query uses the rows of a module only from its owner. The delta holds <code>Pkg.List</code> only while its artifact differs from the base file. The delta holds no module without an artifact, so <code>Pkg.Old</code>, whose artifact is gone, comes from the base file, as the modules of a toolchain that ships no artifacts.</figcaption>
+  </figure>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="processes">
+  <div class="sec-head">
+    <div class="eyebrow">Watchdog.lean · FileWorker.lean · ReferenceIndex/WorkerIndex.lean</div>
+    <h2>Processes and data flow</h2>
+  </div>
+  <div class="prose">
+    <p>The watchdog owns the index session of a server. It runs the maintainer, which keeps the delta current, and it answers the requests that search all modules. Each file worker writes the data of its open file into the live layer. It also reads the index for definitions and auto-import.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: processes, files and data flow">
+    <svg class="dg" viewBox="0 0 940 410" role="img" aria-label="The editor sends requests and file events to the watchdog. The maintainer in the watchdog reads artifacts and writes the delta. File workers write the live layer. Lake writes artifacts and lean --ilean-index writes base files.">
+      <defs>
+        <marker id="f2-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- editor -->
+      <rect x="10" y="58" width="110" height="176" rx="8" class="proc"/>
+      <text x="65" y="138" class="t mid">Editor</text>
+      <text x="65" y="156" class="s mid">LSP client and</text>
+      <text x="65" y="170" class="s mid">file watcher</text>
+
+      <!-- watchdog -->
+      <rect x="170" y="20" width="300" height="236" rx="10" class="group"/>
+      <text x="186" y="42" class="t">Watchdog</text>
+      <text x="456" y="42" class="s end">one for each editor session</text>
+      <rect x="190" y="56" width="260" height="48" rx="6" class="proc"/>
+      <text x="320" y="76" class="mid">Request handlers</text>
+      <text x="320" y="93" class="s mid">references, rename, calls, symbols</text>
+      <rect x="190" y="120" width="260" height="48" rx="6" class="proc"/>
+      <text x="320" y="140" class="mid">Reader</text>
+      <text x="320" y="157" class="s mid">sessions over all layers</text>
+      <rect x="190" y="184" width="260" height="48" rx="6" class="proc"/>
+      <text x="320" y="204" class="mid">Maintainer</text>
+      <text x="320" y="221" class="s mid">work loop that writes the delta</text>
+
+      <!-- file workers -->
+      <rect x="176" y="306" width="300" height="92" rx="10" class="shadow"/>
+      <rect x="170" y="300" width="300" height="92" rx="10" class="shadow"/>
+      <text x="186" y="321" class="t">File workers</text>
+      <text x="456" y="321" class="s end">one for each open file</text>
+      <rect x="190" y="332" width="140" height="48" rx="6" class="proc"/>
+      <text x="260" y="352" class="mid">Reader</text>
+      <text x="260" y="368" class="s mid">definitions, auto-import</text>
+      <rect x="340" y="332" width="110" height="48" rx="6" class="proc"/>
+      <text x="395" y="352" class="mid">LiveWriter</text>
+      <text x="395" y="368" class="s mid">task with a queue</text>
+
+      <!-- layers and artifacts -->
+      <rect x="560" y="30" width="200" height="56" rx="6" class="l-base"/>
+      <text x="660" y="53" class="t mid c-base">Base files</text>
+      <text x="660" y="71" class="ms mid">&lt;libdir&gt;/lean-index/core.db</text>
+      <rect x="560" y="104" width="200" height="56" rx="6" class="neutral"/>
+      <text x="660" y="127" class="t mid">.ilean artifacts</text>
+      <text x="660" y="145" class="ms mid">&lt;libdir&gt;/**/*.ilean</text>
+      <rect x="560" y="186" width="200" height="56" rx="6" class="l-delta"/>
+      <text x="660" y="209" class="t mid c-delta">Delta</text>
+      <text x="660" y="227" class="ms mid">.lake/lean-index/core-&lt;key&gt;.db</text>
+      <rect x="560" y="320" width="200" height="56" rx="6" class="l-live"/>
+      <text x="660" y="343" class="t mid c-live">Live layer</text>
+      <text x="660" y="361" class="ms mid">private-&lt;id&gt;/core.db</text>
+
+      <!-- producers -->
+      <rect x="800" y="30" width="130" height="56" rx="6" class="proc"/>
+      <text x="865" y="53" class="m mid">lean --ilean-index</text>
+      <text x="865" y="71" class="s mid">release, package CI</text>
+      <rect x="800" y="104" width="130" height="56" rx="6" class="proc"/>
+      <text x="865" y="127" class="mid">lake build</text>
+      <text x="865" y="145" class="s mid">lean -i per module</text>
+
+      <!-- edges -->
+      <line x1="122" y1="80" x2="188" y2="80" class="edge" marker-start="url(#f2-ah)" marker-end="url(#f2-ah)"/>
+      <text x="155" y="73" class="s mid">LSP</text>
+      <line x1="120" y1="208" x2="188" y2="208" class="edge" marker-end="url(#f2-ah)"/>
+      <text x="154" y="201" class="s mid">file events</text>
+      <line x1="320" y1="256" x2="320" y2="298" class="edge" marker-end="url(#f2-ah)"/>
+      <text x="328" y="282" class="s">initialize: layer paths, worker id</text>
+      <polyline points="560,132 510,132 510,198 452,198" class="edge" marker-end="url(#f2-ah)"/>
+      <text x="516" y="166" class="s">reads</text>
+      <line x1="450" y1="222" x2="558" y2="222" class="edge" marker-end="url(#f2-ah)"/>
+      <text x="504" y="215" class="s mid">writes</text>
+      <line x1="450" y1="356" x2="558" y2="356" class="edge" marker-end="url(#f2-ah)"/>
+      <text x="504" y="349" class="s mid">writes</text>
+      <line x1="800" y1="58" x2="762" y2="58" class="edge" marker-end="url(#f2-ah)"/>
+      <text x="781" y="51" class="s mid">writes</text>
+      <line x1="800" y1="132" x2="762" y2="132" class="edge" marker-end="url(#f2-ah)"/>
+      <text x="781" y="125" class="s mid">writes</text>
+    </svg>
+    </div>
+    <figcaption><b>Who writes which file.</b> The maintainer is the only writer of the delta, and each file worker writes only the rows of its own module in the live layer. Both readers read all three kinds of layer. The watchdog also deletes the live rows of a file worker after the worker stops (<a href="#locks">Locks and crashes</a>).</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Request</th><th>Process</th><th>Request session functions</th></tr></thead>
+      <tbody>
+        <tr><td><code>textDocument/references</code>, <code>textDocument/rename</code></td><td>watchdog</td><td><code>findAt</code>, <code>findReferences</code></td></tr>
+        <tr><td><code>textDocument/prepareCallHierarchy</code>, <code>callHierarchy/incomingCalls</code></td><td>watchdog</td><td><code>findAt</code>, <code>findReferences</code>, declaration ranges from <code>decl</code></td></tr>
+        <tr><td><code>callHierarchy/outgoingCalls</code></td><td>watchdog</td><td><code>findOutgoing</code></td></tr>
+        <tr><td><code>workspace/symbol</code></td><td>watchdog</td><td><code>findSymbols</code>, with the result limit of <code>handleWorkspaceSymbol</code></td></tr>
+        <tr><td><code>$/lean/moduleHierarchy/imports</code>, <code>…/importedBy</code></td><td>watchdog</td><td><code>findImports</code>, <code>findImporters</code></td></tr>
+        <tr><td><code>textDocument/definition</code></td><td>file worker</td><td><code>findDefinition?</code> moves the targets of the info trees to current positions. <code>findAt</code> covers positions without a precise target.</td></tr>
+        <tr><td>Auto-import code action</td><td>file worker</td><td><code>findDefinitionsNamed</code> for exact names, <code>findSymbols</code> for a few names that contain the words of the identifier (<code>queryModule</code>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="disk">
+  <div class="sec-head">
+    <div class="eyebrow">Layout.lean · Storage/WorkspaceState.lean</div>
+    <h2>Files on disk</h2>
+  </div>
+  <div class="prose">
+    <p>The index directory is shared state of a workspace (<code>WorkspaceSession</code>). A server uses <code>.lake/lean-index/</code> if the workspace has a <code>lakefile.lean</code> or <code>lakefile.toml</code>, the server can write the directory, and the directory is not on a network file system. SQLite needs shared memory and reliable locks for a delta, which a network file system does not give.</p>
+    <p>A Lake workspace that cannot hold its index directory gets one with the same content in a local root: <code>workspace-&lt;hash&gt;/</code>, named by a hash of the real path of the workspace. This index stays from one server to the next, so a workspace on a network file system does not build its delta again at each start. It belongs to one machine. Each start removes the directories in which no server started for 30 days. The age is the only rule: the directory of a workspace whose path does not exist stays for that time too, because the file system of the workspace can be one that is not mounted. The local root is <code>lean/lean-index/</code> below the first of these directories that is not on a network file system: the value of <code>LEAN_SERVER_CACHE_DIR</code>, the cache directory of the user, and a directory in <code>/var/tmp</code> that only this user can use, or <code>%LOCALAPPDATA%</code> on Windows. An administrator of machines with home directories on a network file system can set <code>LEAN_SERVER_CACHE_DIR</code> to a directory on a local disk.</p>
+    <p>Outside a Lake workspace, each server uses a new session directory in the local root, with its own delta, and deletes it at exit. Without a local root, this directory is in the temporary directory of the system.</p>
+    <p>The key of a delta is <code>v&lt;format version&gt;-&lt;hash of the toolchain path&gt;</code>. A development build keeps its key across rebuilds, and two installed toolchains have different keys.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Directory tree of the index files">
+    <div class="tree">
+      <div class="row"><span class="path">&lt;toolchain&gt;/lib/lean/</span><span class="note">library directory of the core library</span></div>
+      <div class="row"><span class="path">├── Init/Prelude.olean …</span><span class="note">no <code>.ilean</code> files: the base file holds their data</span></div>
+      <div class="row"><span class="path">└── lean-index/<span class="p-base">core.db</span></span><span class="note">base file, written by the install of the toolchain</span></div>
+      <div class="gap"></div>
+      <div class="row"><span class="path">&lt;workspace&gt;/.lake/</span><span class="note"></span></div>
+      <div class="row"><span class="path">├── build/lib/lean/**/*.ilean</span><span class="note">artifacts of the workspace, written by <code>lake build</code></span></div>
+      <div class="row"><span class="path">├── packages/&lt;pkg&gt;/.lake/build/lib/lean/</span><span class="note">library directory of a dependency</span></div>
+      <div class="row"><span class="path">│   ├── **/*.ilean</span><span class="note">its artifacts</span></div>
+      <div class="row"><span class="path">│   └── lean-index/<span class="p-base">core.db</span></span><span class="note">its base file, if the package has one</span></div>
+      <div class="row"><span class="path">└── lean-index/</span><span class="note">index directory of the workspace</span></div>
+      <div class="row"><span class="path">    ├── state.lock</span><span class="note">held while a server creates or deletes shared files</span></div>
+      <div class="row"><span class="path">    ├── <span class="p-delta">core-&lt;key&gt;.db</span>  (-wal, -shm)</span><span class="note">delta of one toolchain</span></div>
+      <div class="row"><span class="path">    ├── users-&lt;key&gt;.lock</span><span class="note">shared lock of each server of that toolchain</span></div>
+      <div class="row"><span class="path">    ├── indexer-&lt;key&gt;.lock</span><span class="note">exclusive lock of the server that writes the delta</span></div>
+      <div class="row"><span class="path">    ├── private-&lt;id&gt;.lock</span><span class="note">owner lock, held while the server runs</span></div>
+      <div class="row"><span class="path">    └── private-&lt;id&gt;/</span><span class="note">private directory of one running server</span></div>
+      <div class="row"><span class="path">        └── <span class="p-live">core.db</span></span><span class="note">live layer of the server</span></div>
+      <div class="gap"></div>
+      <div class="row"><span class="path">~/.cache/lean/lean-index/</span><span class="note">local root</span></div>
+      <div class="row"><span class="path">├── workspace-&lt;hash&gt;/</span><span class="note">index directory of a workspace that cannot hold it, with the same content and a file <code>workspace</code> with its path</span></div>
+      <div class="row"><span class="path">├── session-&lt;id&gt;.lock</span><span class="note">owner lock of the session</span></div>
+      <div class="row"><span class="path">└── session-&lt;id&gt;/</span><span class="note">temporary session, outside a Lake workspace</span></div>
+      <div class="row"><span class="path">    ├── <span class="p-delta">core-&lt;key&gt;.db</span></span><span class="note">delta that only this server uses</span></div>
+      <div class="row"><span class="path">    └── private/<span class="p-live">core.db</span></span><span class="note">live layer</span></div>
+    </div>
+    </div>
+    <figcaption><b>Where each layer lives.</b> Base files sit next to the artifacts that they index. The delta and the live layers live in the index directory of the workspace. <code>$XDG_CACHE_HOME</code> replaces <code>~/.cache</code> where it is set.</figcaption>
+  </figure>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="locks">
+  <div class="sec-head">
+    <div class="eyebrow">Storage/WorkspaceState.lean · Maintainer.lean</div>
+    <h2>Locks and crashes</h2>
+  </div>
+  <div class="prose">
+    <p>All locks are <code>flock</code> locks on open file handles. The kernel releases them when a process exits or crashes, so no lock outlives its process. A server takes its owner lock and <code>users-&lt;key&gt;.lock</code> only while it holds <code>state.lock</code>, and the cleanups run under <code>state.lock</code> too. Thus a lock that a cleanup finds free cannot be taken before the delete. The owner lock lies beside the directory that it guards, so that a server can delete its directory at exit while the lock is open, also on Windows. There, the lock file stays until a later cleanup.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: locks of two watchdogs over time">
+    <svg class="dg" viewBox="0 0 880 236" role="img" aria-label="Watchdog A starts and takes the users lock and the indexer lock. Watchdog B starts later, takes the users lock and polls the indexer lock. When A exits or crashes, the kernel releases its locks, and B becomes the indexer.">
+      <line x1="170" y1="34" x2="170" y2="196" class="guide"/>
+      <line x1="330" y1="34" x2="330" y2="196" class="guide"/>
+      <line x1="560" y1="34" x2="560" y2="196" class="guide"/>
+      <text x="170" y="26" class="s mid">A starts</text>
+      <text x="330" y="26" class="s mid">B starts</text>
+      <text x="560" y="26" class="s mid">A exits or crashes</text>
+
+      <text x="0" y="72" class="t">Watchdog A</text>
+      <rect x="170" y="58" width="390" height="12" rx="2" class="bar-users"/>
+      <rect x="170" y="76" width="390" height="12" rx="2" class="bar-idx"/>
+      <text x="178" y="106" class="s">first build, then events</text>
+      <text x="568" y="106" class="s">the kernel releases the locks of A</text>
+
+      <text x="0" y="152" class="t">Watchdog B</text>
+      <rect x="330" y="138" width="530" height="12" rx="2" class="bar-users"/>
+      <rect x="330" y="156" width="230" height="12" rx="2" class="bar-wait"/>
+      <rect x="560" y="156" width="300" height="12" rx="2" class="bar-idx"/>
+      <text x="338" y="186" class="s">polls the lock, reads the delta</text>
+      <text x="568" y="186" class="s">full scan, then the open files first</text>
+
+      <rect x="0" y="213" width="22" height="10" rx="2" class="bar-users"/>
+      <text x="30" y="222" class="s">users-&lt;key&gt;.lock (shared): this server uses the delta</text>
+      <rect x="440" y="213" width="22" height="10" rx="2" class="bar-idx"/>
+      <text x="470" y="222" class="s">indexer-&lt;key&gt;.lock (exclusive): this server writes the delta</text>
+    </svg>
+    </div>
+    <figcaption><b>Two servers on one workspace.</b> Only the holder of the indexer lock writes the delta. The other server reads the same delta. A dedicated thread polls the indexer lock with <code>tryLock</code> until it gets the lock or the server stops. A new indexer starts with a full scan, because the queue and the events of the old indexer are gone.</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Lock</th><th>Kind</th><th>Holder</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>state.lock</code></td><td>exclusive, short</td><td>a server that creates its private directory or deletes shared files</td><td>Lean cannot create and lock a file in one step. Without this lock, a cleanup can delete the directory of a server that starts at the same moment.</td></tr>
+        <tr><td><code>private-&lt;id&gt;.lock</code></td><td>exclusive</td><td>each server, while it runs</td><td>A free lock marks the private directory of a server that is gone. The next server deletes it, with its live layer and its lock file.</td></tr>
+        <tr><td><code>users-&lt;key&gt;.lock</code></td><td>shared</td><td>each server of the toolchain <code>&lt;key&gt;</code></td><td>A reference count that survives crashes. A server deletes the delta of another key only if it can lock this file exclusively.</td></tr>
+        <tr><td><code>indexer-&lt;key&gt;.lock</code></td><td>exclusive</td><td>the one server that writes the delta</td><td>Other servers only read the delta.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="prose">
+    <h3>What a crash leaves</h3>
+    <ul>
+      <li><strong>Watchdog crash:</strong> its locks go free. The next server deletes its private directory. A waiting server becomes the indexer.</li>
+      <li><strong>Crash in a batch of the maintainer:</strong> SQLite rolls back the transaction. The data of a module and its artifact record change in the same transaction, so the next full scan finds the artifact again. After a change of a base file, the delta names no base state until the maintainer got to all modules, so the next maintainer checks all modules again.</li>
+      <li><strong>File worker crash or restart:</strong> the worker keeps its rows and its records in <code>worker_final</code> while its file stays open, also for a restart after a change of the imports. Requests in the file and <code>$/lean/waitForILeans</code> still use them, until the first batch of the next worker replaces the rows.</li>
+      <li><strong>File worker stop:</strong> after each exit of a worker, the watchdog deletes the rows and final records of all stopped workers (<code>deleteRowsOfStoppedWorkers</code>). It keeps those of running workers and of workers whose file stays open. Thus the next exit repairs a delete that failed.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="maintainer">
+  <div class="sec-head">
+    <div class="eyebrow">Maintainer.lean · Artifacts.lean · Storage/WorkLoop.lean</div>
+    <h2>The maintainer of the delta</h2>
+  </div>
+  <div class="prose">
+    <p>The maintainer is a work loop (<code>Storage.WorkLoop</code>): one dedicated task that owns all its state. Other threads send it messages through one channel, so the order of the messages decides what each message sees. The queue holds at most one item for each module, and a newer item replaces an older one.</p>
+    <p>The work has two parts. Scans and events only decide which modules go into the queue. One function, <code>Maintainer.reconcile</code>, then brings the index up to date with a module of the queue. What the delta holds for a module depends only on the files that exist, not on the order of the events.</p>
+    <p>Until the watchdog holds the indexer lock, the loop drops commands, because the full scan at the start covers their file events. The maintainer remembers a <code>checkDelta</code> command and runs the check when its loop starts. When the watchdog becomes the indexer, it sends one <code>prioritize</code> command for the import closures of its open files.</p>
+    <p>The maintainer runs a full scan at these times:</p>
+    <ul>
+      <li>At the start of the loop, when the watchdog becomes the indexer.</li>
+      <li>Once the client confirms the registration of its file watchers. The first scan can come before the client watches files.</li>
+      <li>Again and again if the client cannot watch files or refuses the registration (<code>scanPeriodically</code>). After each scan, the maintainer waits a multiple of the time that the scan and its indexing took, at least <code>minScanPeriodMs</code> and at most <code>maxScanPeriodMs</code>.</li>
+    </ul>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: the work loop of the maintainer">
+    <svg class="dg" viewBox="0 0 900 280" role="img" aria-label="Messages arrive in order through a channel. The task waits for start, runs a full scan, and then loops: pending commands, a batch of items, retries, and an idle point.">
+      <defs>
+        <marker id="f5-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <text x="85" y="30" class="t mid">Channel</text>
+      <rect x="10" y="40" width="150" height="210" rx="8" class="group"/>
+      <rect x="22" y="54" width="126" height="24" rx="12" class="chipbox"/><text x="85" y="70" class="m mid">start</text>
+      <rect x="22" y="86" width="126" height="24" rx="12" class="chipbox"/><text x="85" y="102" class="m mid">artifactsChanged</text>
+      <rect x="22" y="118" width="126" height="24" rx="12" class="chipbox"/><text x="85" y="134" class="m mid">baseFilesChanged</text>
+      <rect x="22" y="150" width="126" height="24" rx="12" class="chipbox"/><text x="85" y="166" class="m mid">prioritize</text>
+      <rect x="22" y="182" width="126" height="24" rx="12" class="chipbox"/><text x="85" y="198" class="m mid">fullScan</text>
+      <rect x="22" y="214" width="126" height="24" rx="12" class="chipbox"/><text x="85" y="230" class="m mid">whenIdle</text>
+      <line x1="160" y1="145" x2="198" y2="145" class="edge" marker-end="url(#f5-ah)"/>
+
+      <rect x="200" y="20" width="690" height="250" rx="10" class="group"/>
+      <text x="216" y="42" class="t">Maintainer task</text>
+
+      <rect x="220" y="60" width="130" height="56" rx="6" class="proc"/>
+      <text x="285" y="83" class="mid">wait for start</text>
+      <text x="285" y="100" class="s mid">drops commands</text>
+      <rect x="220" y="150" width="130" height="56" rx="6" class="proc"/>
+      <text x="285" y="173" class="mid">atStart</text>
+      <text x="285" y="190" class="s mid">full stat scan</text>
+      <line x1="285" y1="116" x2="285" y2="148" class="edge" marker-end="url(#f5-ah)"/>
+
+      <rect x="390" y="60" width="145" height="60" rx="6" class="proc"/>
+      <text x="462" y="84" class="mid">pending commands</text>
+      <text x="462" y="101" class="s mid">events, prioritize</text>
+      <rect x="565" y="60" width="145" height="60" rx="6" class="l-delta"/>
+      <text x="637" y="84" class="mid">batch of items</text>
+      <text x="637" y="101" class="s mid">priority first</text>
+      <rect x="740" y="60" width="135" height="60" rx="6" class="proc"/>
+      <text x="807" y="84" class="mid">retries</text>
+      <text x="807" y="101" class="s mid">after a delay</text>
+      <rect x="565" y="175" width="145" height="70" rx="6" class="proc"/>
+      <text x="637" y="198" class="mid">idle point</text>
+      <text x="637" y="215" class="s mid">end the first build,</text>
+      <text x="637" y="229" class="s mid">sweep, resolve whenIdle</text>
+
+      <polyline points="350,178 370,178 370,90 388,90" class="edge" marker-end="url(#f5-ah)"/>
+      <line x1="535" y1="90" x2="563" y2="90" class="edge" marker-end="url(#f5-ah)"/>
+      <line x1="710" y1="90" x2="738" y2="90" class="edge" marker-end="url(#f5-ah)"/>
+      <polyline points="807,120 807,210 712,210" class="edge" marker-end="url(#f5-ah)"/>
+      <text x="815" y="165" class="s">nothing left</text>
+      <polyline points="565,210 462,210 462,122" class="edge" marker-end="url(#f5-ah)"/>
+      <text x="470" y="203" class="s">next message</text>
+      <polyline points="637,60 637,48 475,48 475,58" class="edge dash" marker-end="url(#f5-ah)"/>
+      <text x="556" y="40" class="s mid">commands go first after each batch</text>
+    </svg>
+    </div>
+    <figcaption><b>The loop of the maintainer.</b> A batch of items is one write transaction of the delta, with at most <code>batchSize</code> items. An item that is not ready comes back after <code>retryDelayMs</code>, for up to <code>maxAttempts</code> attempts (<code>Maintainer.setup</code>). The handlers run in <code>WorkLoop.M</code>, which holds the queue and the state of the maintainer as values, so no other thread touches them.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3>Finding changed artifacts</h3>
+    <p>The delta records each artifact with its stat: file id, modification time and size. <code>lean -i</code> writes an <code>.ilean</code> file to a temporary file and renames it into place. A new version can have the file id of the old one: Lake deletes the old artifact first, and the file system can give its id to the new file. So a new version shows in its modification time or its size. Lake restores only missing files. Thus a changed stat finds every new version, with one exception: on a file system with time stamps of one second, the maintainer misses a version that has the size of the last one and comes in the same second.</p>
+    <p>The full stat scan compares all artifacts with their records and puts each module that differs into the queue: a new or changed artifact, a record without an artifact, and a module of the delta without a record. Thus it also finds the changes from the time when no server ran. The scan reads the records of a library directory in pages and compares each record with its artifact. It then reads the directory and asks the delta for each artifact whether it has a record. So the memory of the scan does not grow with the number of modules. File-watcher events name single artifacts between scans. The maintainer puts their modules into the queue without a look at the artifacts, so an event cannot fail. An event can name an artifact through a link that the search path does not have, for example if the user opened the workspace through a link, because Lake names the real path of the workspace. So for an event path that is in no library directory by its text, the maintainer resolves the links in the directory of the path and in the library directories, and compares again (<code>LibraryDirs.findModulesOfArtifacts</code>).</p>
+    <p>What the delta must hold for a module also depends on the search path and on the base files. The delta stores the state that its records are up to date with: the library directories of the search path in order, each with the stat of its base file (<code>delta_state.base_state</code>). When the current state differs, at the start or after an event for a base file, the maintainer clears the stored state and puts all modules into the queue. It stores the new state once the queue is empty.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: decision for a module of the queue">
+    <svg class="dg" viewBox="0 0 900 290" role="img" aria-label="For a module of the queue, the maintainer looks for its artifact on the search path. Without an artifact, the module leaves the delta. Otherwise the maintainer gets the content hash from the record or from the header. An incomplete header goes back to the queue. If the base file has the same hash, the module leaves the delta. If the delta has the same hash, only the stat is recorded. Otherwise the maintainer reads the file and writes the module.">
+      <defs>
+        <marker id="f6-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect x="10" y="110" width="130" height="60" rx="6" class="proc"/>
+      <text x="75" y="133" class="mid">module of the queue</text>
+      <text x="75" y="150" class="s mid">scan, event, base change</text>
+      <line x1="140" y1="140" x2="158" y2="140" class="edge" marker-end="url(#f6-ah)"/>
+
+      <polygon points="215,100 270,140 215,180 160,140" class="diamond"/>
+      <text x="215" y="137" class="mid">artifact</text>
+      <text x="215" y="151" class="mid">exists?</text>
+      <line x1="215" y1="180" x2="215" y2="228" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="222" y="207" class="s">no</text>
+      <rect x="150" y="230" width="130" height="50" rx="6" class="l-base"/>
+      <text x="215" y="252" class="mid">drop from delta</text>
+      <text x="215" y="269" class="s mid">a base file can hold it</text>
+
+      <line x1="270" y1="140" x2="288" y2="140" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="279" y="133" class="s mid">yes</text>
+      <rect x="290" y="110" width="130" height="60" rx="6" class="proc"/>
+      <text x="355" y="133" class="mid">get the hash</text>
+      <text x="355" y="150" class="s mid">from record or header</text>
+      <line x1="420" y1="140" x2="438" y2="140" class="edge" marker-end="url(#f6-ah)"/>
+
+      <polygon points="495,100 550,140 495,180 440,140" class="diamond"/>
+      <text x="495" y="137" class="mid">header</text>
+      <text x="495" y="151" class="mid">complete?</text>
+      <line x1="495" y1="180" x2="495" y2="228" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="502" y="207" class="s">no</text>
+      <rect x="435" y="230" width="120" height="50" rx="6" class="proc"/>
+      <text x="495" y="252" class="mid">try again later</text>
+      <text x="495" y="269" class="s mid">writer not done</text>
+
+      <line x1="550" y1="140" x2="578" y2="140" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="564" y="133" class="s mid">yes</text>
+      <polygon points="635,100 690,140 635,180 580,140" class="diamond"/>
+      <text x="635" y="137" class="mid">base file</text>
+      <text x="635" y="151" class="mid">same hash?</text>
+      <line x1="635" y1="100" x2="635" y2="64" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="642" y="86" class="s">yes</text>
+      <rect x="570" y="12" width="130" height="50" rx="6" class="l-base"/>
+      <text x="635" y="34" class="mid">drop from delta</text>
+      <text x="635" y="51" class="s mid">record the stat</text>
+
+      <line x1="690" y1="140" x2="718" y2="140" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="704" y="133" class="s mid">no</text>
+      <polygon points="775,100 830,140 775,180 720,140" class="diamond"/>
+      <text x="775" y="137" class="mid">delta has</text>
+      <text x="775" y="151" class="mid">same hash?</text>
+      <line x1="775" y1="100" x2="775" y2="64" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="782" y="86" class="s">yes</text>
+      <rect x="715" y="12" width="120" height="50" rx="6" class="proc"/>
+      <text x="775" y="34" class="mid">record the stat</text>
+      <text x="775" y="51" class="s mid">delta is current</text>
+
+      <line x1="775" y1="180" x2="775" y2="228" class="edge" marker-end="url(#f6-ah)"/>
+      <text x="782" y="207" class="s">no</text>
+      <rect x="690" y="230" width="170" height="50" rx="6" class="l-delta"/>
+      <text x="775" y="252" class="mid">write the module</text>
+      <text x="775" y="269" class="s mid">read the file, record the stat</text>
+    </svg>
+    </div>
+    <figcaption><b>One module of the queue.</b> All changes of the delta come from this function (<code>Maintainer.reconcile</code>). Only the last step reads the whole file. For an artifact with the stat of its record, the record gives the hash. An artifact that equals the base file of its directory does not enter the delta. The exception is a module that the base file of an earlier directory also holds, because readers find that copy first.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3>Other rules of the maintainer</h3>
+    <ul>
+      <li><strong>Removed artifacts.</strong> The delta holds no module without an artifact. Readers get such a module from a base file that holds it (figure 1). Lake deletes each artifact before it builds its module again. So after a file-watcher event for a missing artifact, the maintainer waits until no artifact event came for <code>removalDelayMs</code>, and only then removes the data. During a build, the old rows stay until the new artifact replaces them. A full scan after the start waits in the same way: the scan after the registration of the file watchers, and the periodic scans for a client without file watchers. Only the full scan at the start of a maintainer removes the data at once.</li>
+      <li><strong>Base file events.</strong> A new, replaced or removed base file puts all modules into the queue. The delta then drops the modules that equal the base file, and takes the modules that the base file no longer gives.</li>
+      <li><strong>Other search paths.</strong> A library directory with records that is not on the search path keeps its records and the data of its modules while its artifacts exist: the search path of another server of the workspace can have it.</li>
+      <li><strong>First build.</strong> The first build of a delta writes all rows without the lookup indexes and creates them at its end (<code>finishFirstBuild</code>). Until then, readers treat the delta as empty, and the editor shows the progress "Indexing references".</li>
+      <li><strong>Sweeps.</strong> Rewrites leave entries in <code>name</code> and <code>ident</code> that no row uses. The delta and the live layer sweep them when their rewrites since the last sweep reach their number of modules. The delta sweeps only after its first build, because the sweep needs the lookup indexes.</li>
+      <li><strong>Errors.</strong> A failed batch rolls back. The maintainer then gives each of its items a transaction of its own, so one module that fails does not block the others. The work loop tries the items that failed again for up to <code>maxAttempts</code> attempts, as it does for artifacts that a writer has not finished. The log shows the error of a batch once. A failed scan or cleanup is logged, and the maintainer goes on. After a corruption error, the maintainer runs <code>PRAGMA quick_check</code> on the delta. If the check finds damage, the maintainer stops and deletes the delta (<code>logAndStopIfDeltaDamaged</code>). The next start of a server builds it again. The maintainer leaves an artifact that it cannot index alone until its stat changes. At the next idle point, it logs one line for each reason (<code>writeSkipLog</code>). If the task stops, it ends the progress in the editor.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="live">
+  <div class="sec-head">
+    <div class="eyebrow">LiveLayer.lean · Fence.lean · FileWorker.lean</div>
+    <h2>The live layer and its fence</h2>
+  </div>
+  <div class="prose">
+    <p>Each file worker has one <code>LiveWriter</code> for its module. The writer queues its writes for a task that owns the connection. The reporting tasks of an old and a new document version can thus write at the same time, and they never wait for the writer. A new write removes the waiting writes that it makes useless: for example, a final write removes the waiting batches of its version, whose rows it replaces.</p>
+    <ul>
+      <li><code>startVersion</code> records the version and changes no rows. The writer then drops the writes of older versions (<code>isOutdated</code>). The rows of the version before, or of an older worker, stay until the first batch or the final write replaces them, and a module without a row gets none until then. Thus requests in the file still get results after an edit and during the header setup.</li>
+      <li><code>appendBatch</code> adds the rows of the info trees that the worker reports. If another writer owns the module and the fence allows it, the batch first deletes its rows and takes the module. The reporting task sends the first batch when it first waits for a snapshot, with the info trees of all finished snapshots. Then it sends one batch for each finished snapshot (<code>writeNewInfoTrees</code>). Thus the references of an edited file stay available while a slow command runs.</li>
+      <li><code>writeFinal</code> replaces all rows and records the version in <code>worker_final</code>. For a header that does not parse, <code>writeFinalWithoutRows</code> deletes the rows of the worker and records the version. Readers then use the data of the last build.</li>
+      <li><code>failSetup</code> marks a failed header setup and deletes the rows of the worker. Later final writes then record only the version.</li>
+    </ul>
+    <p>Each write carries its writer: a worker id and a document version. Worker ids grow, so a newer worker has a larger id. The fence compares the writer with the owner of the module:</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: writes to the live layer over time">
+    <svg class="dg" viewBox="0 0 900 272" role="img" aria-label="Writes of three writers for one module over time. A start changes no rows. A late batch of an old version and a late final write of an older worker are dropped. The owner of the module changes from worker 3 version 5 to version 6 with the first batch of version 6, and then to worker 4 with its first batch. Only the final write of worker 4 records its version in worker_final.">
+      <text x="0" y="64" class="m">worker 3, v5</text>
+      <text x="0" y="114" class="m">worker 3, v6</text>
+      <text x="0" y="164" class="m">worker 4, v1</text>
+      <text x="0" y="217" class="t">owner of Main</text>
+      <line x1="170" y1="60" x2="890" y2="60" class="guide"/>
+      <line x1="170" y1="110" x2="890" y2="110" class="guide"/>
+      <line x1="170" y1="160" x2="890" y2="160" class="guide"/>
+
+      <circle cx="200" cy="60" r="6" class="ok"/><text x="200" y="48" class="ms mid">start</text>
+      <circle cx="260" cy="60" r="6" class="ok"/><text x="260" y="48" class="ms mid">batch</text>
+      <circle cx="330" cy="110" r="6" class="ok"/><text x="330" y="98" class="ms mid">start</text>
+      <text x="330" y="130" class="s mid">v5 rows stay</text>
+      <path d="M395,55 L405,65 M405,55 L395,65" class="x"/><text x="400" y="48" class="ms mid">batch</text>
+      <text x="400" y="80" class="s mid c-drop">dropped: older version</text>
+      <circle cx="460" cy="110" r="6" class="ok"/><text x="460" y="98" class="ms mid">batch</text>
+      <text x="460" y="130" class="s mid">replaces v5 rows</text>
+      <circle cx="565" cy="160" r="6" class="ok"/><text x="565" y="148" class="ms mid">start</text>
+      <text x="565" y="180" class="s mid">rows of worker 3 stay</text>
+      <circle cx="690" cy="160" r="6" class="ok"/><text x="690" y="148" class="ms mid">batch</text>
+      <text x="690" y="180" class="s mid">newer worker replaces</text>
+      <path d="M740,105 L750,115 M750,105 L740,115" class="x"/><text x="745" y="98" class="ms mid">final</text>
+      <text x="745" y="130" class="s mid c-drop">dropped: older worker</text>
+      <circle cx="795" cy="160" r="6" class="ok"/><text x="795" y="148" class="ms mid">final</text>
+      <text x="795" y="180" class="s mid">worker_final</text>
+
+      <rect x="260" y="202" width="200" height="24" class="seg"/><text x="360" y="218" class="m mid">3 · v5</text>
+      <rect x="460" y="202" width="230" height="24" class="seg"/><text x="575" y="218" class="m mid">3 · v6</text>
+      <rect x="690" y="202" width="105" height="24" class="seg"/><text x="742" y="218" class="m mid">4 · v1</text>
+      <rect x="795" y="202" width="95" height="24" class="seg-final"/><text x="842" y="218" class="m mid">4 · v1 final</text>
+
+      <circle cx="6" cy="258" r="6" class="ok"/><text x="18" y="262" class="s">write applied</text>
+      <path d="M125,253 L135,263 M135,253 L125,263" class="x"/><text x="142" y="262" class="s">write dropped</text>
+      <text x="330" y="262" class="s">owner = worker · document version</text>
+    </svg>
+    </div>
+    <figcaption><b>Three writers, one module.</b> A write replaces the rows only if the owner is not newer, by worker and then by version. A batch extends the rows of its own writer, or else replaces them as a write does. A start changes no rows, so the rows of version 5 stay until the first batch of version 6, and those of worker 3 until the first batch of worker 4. The final write of worker 3, which comes later, writes no rows and records no version in <code>worker_final</code>.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>Local variables get numbers in the order in which the worker first reports them in a version, so all batches of the version use the same <code>ident</code> rows. The watchdog reads <code>worker_final</code> to answer <code>$/lean/waitForILeans</code>, which tests use to wait for the final rows of a version. While such a request waits, the watchdog reads the row again at a short interval (<code>handleWaitForILeans</code>).</p>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="reading">
+  <div class="sec-head">
+    <div class="eyebrow">Storage/LayeredStore.lean · Storage/Pool.lean · Reader.lean</div>
+    <h2>Sessions and queries</h2>
+  </div>
+  <div class="prose">
+    <p>Each request runs in a request session (<code>withRequestSession</code>). The request session takes one connection for each layer from a pool, or opens one. It reads each mutable layer in one read transaction, so a query sees one state of the delta and the live layer.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: life of a session">
+    <svg class="dg" viewBox="0 0 900 205" role="img" aria-label="A session takes connections from the pool, starts each layer, runs its queries, and gives the connections back or closes them.">
+      <defs>
+        <marker id="f9-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect x="300" y="10" width="300" height="50" rx="8" class="proc"/>
+      <text x="450" y="31" class="mid">Pool of idle connections</text>
+      <text x="450" y="48" class="s mid">a few for each file, closed when idle</text>
+
+      <rect x="10" y="100" width="150" height="56" rx="6" class="proc"/>
+      <text x="85" y="123" class="mid">request starts</text>
+      <text x="85" y="140" class="ms mid">withRequestSession</text>
+      <rect x="190" y="100" width="160" height="56" rx="6" class="proc"/>
+      <text x="270" y="123" class="mid">take connections</text>
+      <text x="270" y="140" class="s mid">one for each layer</text>
+      <rect x="380" y="100" width="170" height="56" rx="6" class="proc"/>
+      <text x="465" y="123" class="mid">start each layer</text>
+      <text x="465" y="140" class="s mid">read transaction</text>
+      <rect x="580" y="100" width="140" height="56" rx="6" class="proc"/>
+      <text x="650" y="123" class="mid">queries</text>
+      <text x="650" y="140" class="s mid">owners cached</text>
+      <rect x="750" y="100" width="140" height="56" rx="6" class="proc"/>
+      <text x="820" y="123" class="mid">end session</text>
+      <text x="820" y="140" class="s mid">give back or close</text>
+
+      <line x1="160" y1="128" x2="188" y2="128" class="edge" marker-end="url(#f9-ah)"/>
+      <line x1="350" y1="128" x2="378" y2="128" class="edge" marker-end="url(#f9-ah)"/>
+      <line x1="550" y1="128" x2="578" y2="128" class="edge" marker-end="url(#f9-ah)"/>
+      <line x1="720" y1="128" x2="748" y2="128" class="edge" marker-end="url(#f9-ah)"/>
+      <polyline points="300,35 270,35 270,98" class="edge" marker-end="url(#f9-ah)"/>
+      <text x="276" y="80" class="s">reuse</text>
+      <polyline points="820,100 820,35 602,35" class="edge" marker-end="url(#f9-ah)"/>
+      <text x="826" y="80" class="s">give back</text>
+
+      <text x="270" y="178" class="s mid">new stat: opens the new file</text>
+      <text x="270" y="194" class="s mid">unusable base file: skipped</text>
+      <text x="465" y="178" class="s mid">delta in first build: empty</text>
+      <text x="465" y="194" class="s mid">live: reads its module list</text>
+      <text x="820" y="178" class="s mid">damage error: closes</text>
+      <text x="820" y="194" class="s mid">all its connections</text>
+    </svg>
+    </div>
+    <figcaption><b>The life of a session.</b> A base file that cannot be used stays skipped until its stat changes, and its error is logged once. After damage in a query, the store skips the base file whose connection reports the damage, also when a nested statement finds it. After a damage error, the session closes all its connections, because their statements can still run. A pooled connection to a mutable layer is reused only while its file keeps its file id, because a writer can delete the file and create it again. <code>LayeredStore.new</code> and <code>LayeredStore.startIdleTimer</code> set the size of the pool and the idle time.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3>Find references</h3>
+    <p>A request for the references at a position first finds the identifiers there, in the layer that owns the module of the document. It reads only the references that start on the line of the position: the indexer drops references that span several lines, because such a reference is the syntax of a term around an identifier with its own reference, such as <code>do c</code>, or of a generated constant. Then it searches each layer for the references of each identifier.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: find references across the layers">
+    <svg class="dg" viewBox="0 0 900 350" role="img" aria-label="The identifier at the cursor is found in the owner layer of the module. Then each layer finds the ident id by text, reads the references of the ident, applies the row filter and the keep filter. All lanes feed one sorted result.">
+      <defs>
+        <marker id="f8-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect x="10" y="20" width="160" height="56" rx="6" class="proc"/>
+      <text x="90" y="43" class="mid">cursor in Main</text>
+      <text x="90" y="60" class="s mid">line 12</text>
+      <rect x="200" y="20" width="230" height="56" rx="6" class="proc"/>
+      <text x="315" y="43" class="mid">findAt in the owner of Main</text>
+      <text x="315" y="60" class="s mid">refs that start on line 12</text>
+      <rect x="460" y="20" width="200" height="56" rx="6" class="proc"/>
+      <text x="560" y="43" class="mid">ident</text>
+      <text x="560" y="60" class="ms mid">const (module, name)</text>
+      <line x1="170" y1="48" x2="198" y2="48" class="edge" marker-end="url(#f8-ah)"/>
+      <line x1="430" y1="48" x2="458" y2="48" class="edge" marker-end="url(#f8-ah)"/>
+
+      <rect x="0" y="112" width="880" height="48" rx="6" class="lane-live"/>
+      <rect x="0" y="172" width="880" height="48" rx="6" class="lane-delta"/>
+      <rect x="0" y="232" width="880" height="48" rx="6" class="lane-base"/>
+      <text x="10" y="141" class="t c-live">Live layer</text>
+      <text x="10" y="201" class="t c-delta">Delta</text>
+      <text x="10" y="261" class="t c-base">Base files</text>
+      <polyline points="560,76 560,96 275,96 275,116" class="edge" marker-end="url(#f8-ah)"/>
+      <text x="568" y="92" class="s">each layer in order, until the limit</text>
+
+      <!-- live lane -->
+      <rect x="200" y="118" width="150" height="36" rx="5" class="proc"/>
+      <text x="275" y="133" class="mid">ident id</text><text x="275" y="147" class="s mid">by text in this layer</text>
+      <rect x="380" y="118" width="160" height="36" rx="5" class="proc"/>
+      <text x="460" y="133" class="mid">refs of the ident</text><text x="460" y="147" class="s mid">index ref_by_ident</text>
+      <rect x="570" y="118" width="170" height="36" rx="5" class="proc"/>
+      <text x="655" y="133" class="mid">row filter</text><text x="655" y="147" class="s mid">keeps rows of Main</text>
+      <rect x="770" y="118" width="100" height="36" rx="5" class="proc"/>
+      <text x="820" y="133" class="mid">keep?</text><text x="820" y="147" class="s mid">has a source</text>
+      <line x1="350" y1="136" x2="378" y2="136" class="edge" marker-end="url(#f8-ah)"/>
+      <line x1="540" y1="136" x2="568" y2="136" class="edge" marker-end="url(#f8-ah)"/>
+      <line x1="740" y1="136" x2="768" y2="136" class="edge" marker-end="url(#f8-ah)"/>
+
+      <!-- delta lane -->
+      <rect x="200" y="178" width="150" height="36" rx="5" class="proc"/>
+      <text x="275" y="193" class="mid">ident id</text><text x="275" y="207" class="s mid">by text in this layer</text>
+      <rect x="380" y="178" width="160" height="36" rx="5" class="proc"/>
+      <text x="460" y="193" class="mid">refs of the ident</text><text x="460" y="207" class="s mid">index ref_by_ident</text>
+      <rect x="570" y="178" width="170" height="36" rx="5" class="proc"/>
+      <text x="655" y="193" class="mid">row filter</text><text x="655" y="207" class="s mid c-drop">drops rows of Main</text>
+      <rect x="770" y="178" width="100" height="36" rx="5" class="proc"/>
+      <text x="820" y="193" class="mid">keep?</text><text x="820" y="207" class="s mid">has a source</text>
+      <line x1="350" y1="196" x2="378" y2="196" class="edge" marker-end="url(#f8-ah)"/>
+      <line x1="540" y1="196" x2="568" y2="196" class="edge" marker-end="url(#f8-ah)"/>
+      <line x1="740" y1="196" x2="768" y2="196" class="edge" marker-end="url(#f8-ah)"/>
+
+      <!-- base lane -->
+      <rect x="200" y="238" width="150" height="36" rx="5" class="proc"/>
+      <text x="275" y="253" class="mid">ident id</text><text x="275" y="267" class="s mid">by text in this layer</text>
+      <rect x="380" y="238" width="160" height="36" rx="5" class="proc"/>
+      <text x="460" y="253" class="mid">refs of the ident</text><text x="460" y="267" class="s mid">index ref_by_ident</text>
+      <rect x="570" y="238" width="170" height="36" rx="5" class="proc"/>
+      <text x="655" y="253" class="mid">row filter</text><text x="655" y="267" class="s mid">keeps rows of Pkg.Old</text>
+      <rect x="770" y="238" width="100" height="36" rx="5" class="proc"/>
+      <text x="820" y="253" class="mid">keep?</text><text x="820" y="267" class="s mid">has a source</text>
+      <line x1="350" y1="256" x2="378" y2="256" class="edge" marker-end="url(#f8-ah)"/>
+      <line x1="540" y1="256" x2="568" y2="256" class="edge" marker-end="url(#f8-ah)"/>
+      <line x1="740" y1="256" x2="768" y2="256" class="edge" marker-end="url(#f8-ah)"/>
+
+      <!-- collector -->
+      <line x1="870" y1="136" x2="888" y2="136" class="edge"/>
+      <line x1="870" y1="196" x2="888" y2="196" class="edge"/>
+      <line x1="870" y1="256" x2="888" y2="256" class="edge"/>
+      <polyline points="888,136 888,318 712,318" class="edge" marker-end="url(#f8-ah)"/>
+      <rect x="330" y="294" width="380" height="48" rx="6" class="proc"/>
+      <text x="520" y="314" class="mid">result</text>
+      <text x="520" y="331" class="s mid">sorted by layer, module and position</text>
+    </svg>
+    </div>
+    <figcaption><b>One identifier, all layers.</b> Constants match across layers by the text of their module and name. A local variable has references only in the layer that owns its module. The search stops at the limit and then marks the result as truncated. The watchdog keeps only results in modules with a source file.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p><strong>Rename.</strong> A rename builds its edits from the same search. It first waits until the maintainer of the delta is idle, so that the edits agree with the last build. It fails if the search reaches the limit of 100,000 locations (<code>referenceLimit</code>), or if the search left out a layer that can hold references, for example during a first build: edits for a part of the uses would break the code.</p>
+    <p><strong>Cancellation.</strong> A cancel request stops a query between layers, and SQLite's interrupt stops the statement that runs at that moment. The session then ends with <code>RequestCancellation</code>, and the server answers the request as cancelled, not as an internal error.</p>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="symbols">
+  <div class="sec-head">
+    <div class="eyebrow">Symbols.lean · Indexer.lean</div>
+    <h2>Symbol search</h2>
+  </div>
+  <div class="prose">
+    <p>A query is split into words at separators and at segment heads. A name matches if each word is a substring of its user-facing name, in the order of the query. ASCII letters match without regard to case. The candidates come from <code>symbol_trigram</code>, an FTS5 table with the trigram tokenizer, which uses only words with 3 or more characters. If no word is that long, the whole query must be a substring of the name. A query with fewer than 3 characters finds only the definitions whose full name equals it, without regard to the case of ASCII letters. So it finds no private definition.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: row ids and candidates of the symbol search">
+    <svg class="dg" viewBox="0 0 900 328" role="img" aria-label="The row id of a symbol puts the name length in the high bits, so each layer returns its shortest names first. In this example with k equal to 4, the delta stops after its 4th match and the base file after its own 4th match, at a shorter name length. The 4 shortest matches of all layers are among these matches.">
+      <text x="0" y="22" class="t">Row id in symbol_trigram</text>
+      <rect x="60" y="34" width="12" height="30" class="bit-sign"/>
+      <rect x="72" y="34" width="280" height="30" class="bit-len"/>
+      <rect x="352" y="34" width="488" height="30" class="bit-cnt"/>
+      <text x="66" y="54" class="s mid">0</text>
+      <text x="212" y="54" class="mid c-base">name length</text>
+      <text x="596" y="54" class="mid">counter</text>
+      <text x="74" y="78" class="ms">high bits</text>
+      <text x="838" y="78" class="ms end">low bits</text>
+      <text x="450" y="100" class="mid"><tspan class="m">symbolRowId</tspan>: the order of row ids is the order of name length</text>
+
+      <text x="0" y="134" class="t">Example: candidates in row id order, query "map", k = 4</text>
+      <rect x="0" y="150" width="900" height="36" rx="6" class="lane-delta"/>
+      <rect x="0" y="196" width="900" height="36" rx="6" class="lane-base"/>
+      <rect x="0" y="258" width="900" height="36" rx="6" class="lane-live"/>
+      <text x="10" y="173" class="t c-delta">Delta</text>
+      <text x="10" y="219" class="t c-base">Base files</text>
+      <text x="10" y="281" class="t c-live">Live layer</text>
+
+      <!-- delta lane: 4 matches, then it stops -->
+      <rect x="120" y="157" width="72" height="22" rx="11" class="hit"/><text x="156" y="172" class="m mid">Util.map</text>
+      <rect x="228" y="157" width="79" height="22" rx="11" class="hit"/><text x="267" y="172" class="m mid">Util.mapM</text>
+      <rect x="444" y="157" width="93" height="22" rx="11" class="chipbox"/><text x="490" y="172" class="m mid">Util.mapAll</text>
+      <rect x="660" y="157" width="105" height="22" rx="11" class="chipbox"/><text x="712" y="172" class="m mid">Util.mapAccum</text>
+      <line x1="772" y1="140" x2="772" y2="190" class="edge dash"/>
+      <text x="778" y="146" class="s">4th match: stop</text>
+
+      <!-- base lane: 4 matches at shorter lengths, then it stops -->
+      <rect x="120" y="203" width="72" height="22" rx="11" class="hit"/><text x="156" y="218" class="m mid">List.map</text>
+      <rect x="228" y="203" width="79" height="22" rx="11" class="hit"/><text x="267" y="218" class="m mid">Array.map</text>
+      <rect x="336" y="203" width="86" height="22" rx="11" class="chipbox"/><text x="379" y="218" class="m mid">Option.map</text>
+      <rect x="444" y="203" width="93" height="22" rx="11" class="chipbox"/><text x="490" y="218" class="m mid">List.mapIdx</text>
+      <g class="faded">
+        <rect x="552" y="203" width="100" height="22" rx="11" class="chipbox"/><text x="602" y="218" class="m mid">Array.mapIdx</text>
+      </g>
+      <line x1="544" y1="192" x2="544" y2="252" class="edge dash"/>
+      <text x="550" y="250" class="s">4th match: stop</text>
+
+      <text x="120" y="281" class="s">no symbol index: tests all definitions in ref, without a stop</text>
+
+      <text x="120" y="320" class="s">shorter names first →</text>
+      <rect x="420" y="309" width="22" height="14" rx="7" class="hit"/>
+      <text x="448" y="320" class="s">one of the 4 results</text>
+      <rect x="575" y="309" width="22" height="14" rx="7" class="chipbox"/>
+      <text x="603" y="320" class="s">other match</text>
+      <g class="faded"><rect x="685" y="309" width="22" height="14" rx="7" class="chipbox"/></g>
+      <text x="713" y="320" class="s">not tested</text>
+    </svg>
+    </div>
+    <figcaption><b>Best rank first, then the shortest names.</b> Each layer returns its candidates in row id order, which is the order of name length. The search orders the matches by rank (<code>matchRank</code>) and then by name length, and keeps the first k. The best rank is for names that the query starts, also at the start of a component, as <code>map</code> in <code>List.map</code>. The next rank is the same without regard to the case of letters, and the last rank has all other matches. In the figure, all matches have the best rank, so each layer stops after its own k matches, at its own name length. After k matches of lower ranks, a layer tests up to <code>rankWindow</code> more candidates to find matches of a better rank. Candidates that the row filter drops do not count. Each layer tests only a limited number of candidates (<code>cap</code> of <code>findSymbols</code>), so that a rare query stays fast.</figcaption>
+  </figure>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="base">
+  <div class="sec-head">
+    <div class="eyebrow">BaseFile.lean · cmake/CoreReferenceIndex.cmake · Schema.lean</div>
+    <h2>Base files</h2>
+  </div>
+  <div class="prose">
+    <p><code>lean --ilean-index &lt;out&gt; &lt;list file&gt;</code> writes a base file from the artifacts in the list file. The indexer and the schema belong to the toolchain, so callers do not need SQLite. The install of a toolchain writes the base file of the core library from the <code>.ilean</code> files of core, and then removes these files from the installed toolchain. The test suite of Lean writes the same base file into a development build and keeps the <code>.ilean</code> files, so that the servers of its tests do not index core in each new workspace. Without this base file, the language server of a development build indexes the <code>.ilean</code> files of core into the delta. With it, the delta holds only the core modules whose <code>.ilean</code> file differs from the base file. The CI of a package or the admin of a cloud setup can write base files for other library directories in the same way.</p>
+  </div>
+
+  <figure class="fig">
+    <div class="scroll" tabindex="0" role="region" aria-label="Diagram: build of the core base file">
+    <svg class="dg" viewBox="0 0 900 100" role="img" aria-label="The install step lists the artifacts that have a source file, runs lean --ilean-index, builds the rows and then the lookup indexes, and renames the file into place.">
+      <defs>
+        <marker id="f11-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <rect x="0" y="10" width="158" height="80" rx="6" class="proc"/>
+      <text x="79" y="36" class="mid">install step</text>
+      <text x="79" y="54" class="ms mid">make install</text>
+      <text x="79" y="70" class="s mid">in the installed toolchain</text>
+      <rect x="185" y="10" width="158" height="80" rx="6" class="proc"/>
+      <text x="264" y="36" class="mid">list artifacts</text>
+      <text x="264" y="54" class="ms mid">lib/lean/**/*.ilean</text>
+      <text x="264" y="70" class="s mid">only with a source file</text>
+      <rect x="370" y="10" width="158" height="80" rx="6" class="proc"/>
+      <text x="449" y="36" class="mid">run the indexer</text>
+      <text x="449" y="54" class="ms mid">lean --ilean-index</text>
+      <text x="449" y="70" class="s mid">to a temporary file</text>
+      <rect x="555" y="10" width="158" height="80" rx="6" class="l-base"/>
+      <text x="634" y="36" class="mid">first build</text>
+      <text x="634" y="54" class="s mid">all rows first, then</text>
+      <text x="634" y="70" class="s mid">the lookup indexes</text>
+      <rect x="740" y="10" width="158" height="80" rx="6" class="proc"/>
+      <text x="819" y="36" class="mid">rename into place</text>
+      <text x="819" y="54" class="ms mid">lean-index/core.db</text>
+      <text x="819" y="70" class="s mid">readers see old or new</text>
+      <line x1="158" y1="50" x2="183" y2="50" class="edge" marker-end="url(#f11-ah)"/>
+      <line x1="343" y1="50" x2="368" y2="50" class="edge" marker-end="url(#f11-ah)"/>
+      <line x1="528" y1="50" x2="553" y2="50" class="edge" marker-end="url(#f11-ah)"/>
+      <line x1="713" y1="50" x2="738" y2="50" class="edge" marker-end="url(#f11-ah)"/>
+    </svg>
+    </div>
+    <figcaption><b>The core base file of an installed toolchain.</b> The list keeps only artifacts whose source file exists, because a build directory keeps the artifacts of deleted modules. If an artifact has another format, <code>lean --ilean-index</code> writes nothing and exits with code 2. The install then warns and ships the <code>.ilean</code> files of core without a base file. A cross build cannot run its own <code>lean</code>, so its install ships the <code>.ilean</code> files too.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>Base files can come from outside the workspace, so the reader does not trust them. It opens each base file read-only and immutable, with <code>query_only</code>, <code>cell_size_check</code> and a lower length limit for values. It rejects a file of another format version, and a file whose size does not match its page count. A request string longer than <code>maxQueryLength</code>, a name or a symbol query, finds nothing. Thus only a damaged file can give a value above the limit.</p>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="failures">
+  <div class="sec-head">
+    <div class="eyebrow">What happens when</div>
+    <h2>Failure handling</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Event</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>A base file cannot be opened for a reason outside the file, for example a lack of file handles</td><td>The maintainer tries again up to 5 times, 200 milliseconds apart. Then it logs the error and treats the base file as missing until its stat changes, so the modules of the base file go into the delta.</td></tr>
+        <tr><td>A base file is damaged or has another format</td><td>Readers skip it until its stat changes and log its error once. The maintainer treats it as missing until its stat changes, also when a later read finds the damage (<code>readFirstBaseFileContaining?</code>). Its modules then go into the delta.</td></tr>
+        <tr><td>The delta is damaged or has another format</td><td>At open, the maintainer deletes it and builds it again at once. For other errors at open, for example a lack of file handles, it keeps the file, logs the error and stops. A later corruption error in a batch or a scan runs <code>PRAGMA quick_check</code>. If the check finds damage, the maintainer logs it, stops and deletes the delta. The next start of a server builds it again. If the check itself fails with another error, for example an I/O error, the maintainer logs this error once and keeps the delta, because such an error can pass. It then does not check the delta again until the next start of a server.</td></tr>
+        <tr><td>On Windows, a server creates the delta again while one of its connections holds the deleted delta</td><td>SQLite finds the shared memory of a database by its path on Windows, so the old and the new connections share one shared memory, which then describes the new delta. A statement on a connection to the deleted delta fails with an I/O error or reads wrong rows. The new delta stays intact. A reader checks the file id of the delta before each session and then closes its old connection, so only a session that runs at that moment can be wrong. This case needs a damaged delta first, and a reader of the same server that still holds it.</td></tr>
+        <tr><td>A batch of the maintainer fails</td><td>The transaction rolls back, and each item gets a transaction of its own. The work loop tries the items that fail again, for up to <code>maxAttempts</code> attempts, and then the maintainer logs and drops them.</td></tr>
+        <tr><td>A scan or a cleanup fails</td><td>The maintainer logs the error and goes on, unless the delta is damaged. The next event or full scan repairs the state.</td></tr>
+        <tr><td>A directory disappears during a scan</td><td>Its artifacts count as missing. A build or <code>lake clean</code> can remove it between two system calls.</td></tr>
+        <tr><td>An artifact is only partly written or cannot be read</td><td>Its header is truncated, its hash does not match, or its read fails, for example for a lack of access rights. The item comes back after <code>retryDelayMs</code>. After its last attempt, the maintainer leaves the artifact alone until its stat changes. The delta keeps the rows of the last complete version of the module meanwhile.</td></tr>
+        <tr><td>A read of a base file fails with an I/O error</td><td>The request, or the attempt of the maintainer for its module, fails. The next one tries the base file again, because such an error can pass, for example on a network file system.</td></tr>
+        <tr><td>The workspace is open through a link, and a whole directory of artifacts is deleted</td><td>The events for these artifacts are lost: the maintainer cannot resolve the links of a directory that is gone. The rows of the modules stay until the next full scan.</td></tr>
+        <tr><td>The header of an open file does not parse, or its imports fail</td><td>The index keeps the rows of the last build of the file. Their positions are those of the built text, not of the open text.</td></tr>
+        <tr><td>Two open documents have the same module name, for example files at the same module path in two source roots</td><td>The live layer has the rows of the newer file worker only. The document of this worker gets its results with its own URI. The other document gets no results from the index until the newer one is closed.</td></tr>
+        <tr><td>Two servers use one workspace</td><td>Only the server with the indexer lock updates the delta. The other server drops its file events and does not wait for the delta before a rename. So if the client of the indexer has no file watchers, the delta is as old as the last periodic scan, which is 30 seconds to 10 minutes, also for the other server.</td></tr>
+        <tr><td>A process is stopped inside a request, for example by a debugger</td><td>It holds its snapshot of the delta and of the live layer. SQLite cannot start a WAL file again from its beginning under a snapshot, so both WAL files grow with each write until the process goes on or ends.</td></tr>
+        <tr><td>The workspace is on a network file system, or the server cannot write it</td><td>The index directory of the workspace is in the local root, where it stays from one server to the next.</td></tr>
+        <tr><td>The index cannot start, also not in the local root</td><td>The watchdog uses a temporary index in a new directory, which only this server uses. It deletes the directory at exit.</td></tr>
+        <tr><td>The live layer is deleted while the server runs, for example with the <code>.lake</code> directory</td><td>The watchdog logs one message that asks for a restart of the server. Until the restart, the index lacks the data of the workspace.</td></tr>
+        <tr><td>The index fails in go to definition or auto-import</td><td>The file worker answers from the info trees, or without index results.</td></tr>
+        <tr><td>A file worker or a server crashes</td><td>See <a href="#locks">Locks and crashes</a>.</td></tr>
+        <tr><td>A request is cancelled</td><td>The session stops and ends with <code>RequestCancellation</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="invariants">
+  <div class="sec-head">
+    <div class="eyebrow">Rules that the code relies on</div>
+    <h2>Invariants</h2>
+  </div>
+  <div class="rules">
+    <div class="rule"><h3>Ownership and row filter</h3><p>The first layer in the order live, delta, base files that holds a module owns all its rows. Queries keep the rows of a module only from its owner.</p></div>
+    <div class="rule"><h3>Content of the delta</h3><p>For each module, the delta holds the content of the artifact in the first library directory of the search path that has one, unless readers get the same content from the base file of this directory. It holds no module without an artifact. One function decides this for all scans and events (<code>Maintainer.reconcile</code>).</p></div>
+    <div class="rule"><h3>Writer contract of artifacts</h3><p><code>lean -i</code> renames each new artifact into place, so a reader never sees a part of an artifact. A new version has another modification time or size, but not always another file id. Lake restores only missing files. A changed stat thus finds every new version, apart from one with the same size in the same time stamp.</p></div>
+    <div class="rule"><h3>Fence of the live layer</h3><p>A newer worker, or a newer version of the same worker, replaces rows. A batch only extends the rows of its own writer. A worker deletes its own rows and those of an older worker.</p></div>
+    <div class="rule"><h3>First build</h3><p>A first build has no lookup indexes. Readers treat the layer as empty until <code>finishFirstBuild</code> creates them.</p></div>
+    <div class="rule"><h3>Lock order</h3><p>A server takes its owner lock and <code>users-&lt;key&gt;.lock</code> only under <code>state.lock</code>, and the cleanups run under it too.</p></div>
+    <div class="rule"><h3>Symbol counter</h3><p>The delta stores the counter of <code>symbol_trigram</code> row ids in <code>delta_state</code> after each batch. A base file is built from an empty file in one run.</p></div>
+    <div class="rule"><h3>Format version</h3><p>A schema change needs a new <code>formatVersion</code>. The version is part of the delta key, so a new toolchain format never opens an old delta.</p></div>
+  </div>
+</section>
+
+<!-- ======================================================================================== -->
+<section id="modules">
+  <div class="sec-head">
+    <div class="eyebrow">Where to read</div>
+    <h2>Module map</h2>
+  </div>
+  <div class="prose">
+    <p>The generic layers in <code>Lean.Server.Storage</code> know nothing about references, and each has its own test with toy data. The modules in <code>Lean.Server.ReferenceIndex</code> build the index on top of them.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Module</th><th>Role</th><th>Main API</th></tr></thead>
+      <tbody>
+        <tr><td><code>Storage/Basic</code></td><td>File stats, damage codes, deletion of a database with its side files, row loops</td><td><code>FileStat</code>, <code>isDamageCode</code>, <code>forInRows</code></td></tr>
+        <tr><td><code>Storage/Pool</code></td><td>Idle resources by key, closed after a time</td><td><code>take?</code>, <code>give</code>, <code>closeIdle</code></td></tr>
+        <tr><td><code>Storage/InternTable</code></td><td>Strings stored once with integer ids, with a mark-and-sweep cleanup</td><td><code>intern</code>, <code>findId?</code>, <code>sweep</code></td></tr>
+        <tr><td><code>Storage/LayeredStore</code></td><td>SQLite files in order of precedence, request sessions, ownership, skipped layers</td><td><code>withRequestSession</code>, <code>findOwner?</code>, <code>owns</code></td></tr>
+        <tr><td><code>Storage/WorkLoop</code></td><td>One dedicated task with commands and a keyed queue of items</td><td><code>send</code>, <code>start</code>, <code>whenIdle</code>, <code>Handlers.processBatch</code></td></tr>
+        <tr><td><code>Storage/WorkspaceState</code></td><td>Shared and private directories of the servers of a workspace, with their locks</td><td><code>WorkspaceSession.start</code>, <code>withStateLock?</code></td></tr>
+        <tr><td><code>LookupCache</code></td><td>Results of an expensive lookup that callers can clear, safe against a clear during a lookup. The watchdog keeps the URIs of modules in it.</td><td><code>find</code>, <code>clear</code></td></tr>
+        <tr><td><code>Schema</code></td><td>Tables, file header, connection settings</td><td><code>createSchema</code>, <code>openBase</code>, <code>openMutable</code></td></tr>
+        <tr><td><code>Statements</code></td><td>All SQL for the data tables and for the records of the maintainer, as typed rows</td><td><code>WriteStatements</code>, <code>ReadStatements</code>, <code>LiveStatements</code>, <code>HashStatements</code>, <code>RecordStatements</code></td></tr>
+        <tr><td><code>Indexer</code></td><td>Copies module data into a layer, in batches</td><td><code>withBatch</code>, <code>writeModule</code>, <code>finishFirstBuild</code></td></tr>
+        <tr><td><code>Reader</code></td><td>Queries over all layers</td><td><code>Reader.new</code>, <code>withRequestSession</code>, <code>findAt</code>, <code>findReferences</code>, <code>findDefinition?</code></td></tr>
+        <tr><td><code>Symbols</code></td><td>Workspace symbols and auto-import candidates</td><td><code>findSymbols</code>, <code>findDefinitionsNamed</code></td></tr>
+        <tr><td><code>Layout</code></td><td>Paths and keys on disk</td><td><code>baseFileOf</code>, <code>deltaKey</code>, <code>keyOfDeltaFile?</code></td></tr>
+        <tr><td><code>Artifacts</code></td><td>The library directories of the delta and their artifacts, with all rules that depend on the search path: the artifact that counts for a module, the records of a module against the files, and the scan of a library directory</td><td><code>LibraryDirs.findArtifact?</code>, <code>LibraryDirs.resolve</code>, <code>LibraryDirs.scanSearchPathDir</code></td></tr>
+        <tr><td><code>Maintainer</code></td><td>The index files of a watchdog and the work loop of the delta</td><td><code>IndexFiles.start</code>, <code>Maintainer.start</code>, <code>layers</code></td></tr>
+        <tr><td><code>Fence</code></td><td>The rules for which live writes can replace, extend or delete rows</td><td><code>mayReplace</code>, <code>mayExtend</code>, <code>mayDelete</code></td></tr>
+        <tr><td><code>LiveLayer</code></td><td>The writer of one file worker, and the cleanup of the rows of a worker</td><td><code>LiveWriter.open</code>, <code>writeFinal</code>, <code>deleteRowsOfStoppedWorkers</code>, <code>readFinalizedVersion?</code></td></tr>
+        <tr><td><code>WorkerIndex</code></td><td>The index in file workers</td><td><code>initWorkerIndex</code>, <code>queryModule</code></td></tr>
+        <tr><td><code>BaseFile</code></td><td><code>lean --ilean-index</code></td><td><code>writeBaseFileFromList</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  This page describes the code in <code>src/Lean/Server/ReferenceIndex/</code> and <code>src/Lean/Server/Storage/</code>. The module docs of these files are the reference, and <a href="Schema.md"><code>Schema.md</code></a> describes the tables. Keep this page current when the architecture changes.
+</footer>
+
+</main>
+</body>
+</html>

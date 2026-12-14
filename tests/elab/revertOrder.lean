@@ -71,6 +71,27 @@ example (n : Nat) (_k : n ≤ n) (h : n = 0) : n + 0 = 0 := by
   intro n k h
   simp [h]
 
+/-! An unlisted dependency is placed consistently even when the suggested order differs from context order. -/
+
+/--
+warning: `revert` cannot revert these variables in the requested order, because some of them depend on variables listed after them
+
+Hint: Reorder the variables to match the order used:
+  [apply] revert c x y _h
+-/
+#guard_msgs in
+example (x : Nat) (k : x = x) (y : Nat) (_h : k = k ∧ y = y) (c : Nat) : c = c := by
+  revert c _h y x
+  guard_target =ₛ ∀ (c x y : Nat) (k : x = x), k = k ∧ y = y → c = c
+  intros
+  rfl
+
+example (x : Nat) (k : x = x) (y : Nat) (_h : k = k ∧ y = y) (c : Nat) : c = c := by
+  revert c x y _h
+  guard_target =ₛ ∀ (c x y : Nat) (k : x = x), k = k ∧ y = y → c = c
+  intros
+  rfl
+
 /-! The requested order is kept for the variables that allow it. -/
 
 /--

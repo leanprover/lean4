@@ -444,11 +444,13 @@ private partial def orderForRevert (fvarIds : Array FVarId) : MetaM (Array FVarI
       replaceMainGoal [mvarId]
       return
     let order ← orderForRevert requested
+    let ordered := order.filter requested.contains
     -- Reapplying the suggestion should produce the same telescope.
     let (reverted, mvarId) ←
-      if order.filter requested.contains == contextOrder then
+      if ordered == contextOrder then
         mvarId.revert contextOrder
       else
+        let order ← if ordered == requested then pure order else orderForRevert ordered
         mvarId.revert order (preserveOrder := true)
     let achieved := reverted.filter requested.contains
     unless achieved == requested do

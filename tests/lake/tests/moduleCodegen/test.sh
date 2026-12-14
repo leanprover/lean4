@@ -78,8 +78,10 @@ no_match_text 'A.ir"' .lake/build/ir/Plain/PlainImport.setup.json
 test_run build Plain
 match_text 'P.olean"' .lake/build/ir/Plain.setup.json
 no_match_text 'P.ir' .lake/build/ir/Plain.setup.json
-test_run build Plain.UsesTest
-test_exp -f .lake/build/ir/Plain/UsesTest.c
+# Under `import all`, it is given the full `.ir` instead
+test_run build Plain.ImportAll
+match_text 'A.ir"' .lake/build/ir/Plain/ImportAll.setup.json
+test_exp -f .lake/build/ir/Plain/ImportAll.c
 
 # The language server imports at the `.server` level, where every import's IR is loaded
 echo "# TEST: mixed postponement in server mode"

@@ -76,7 +76,7 @@ static void cancel_queued_work(std::vector<owned_ref> & keep) {
 struct uv_settle_state {
     std::vector<uv_finalize_batch> m_batches;
     std::atomic<bool> m_done{false};
-    std::unique_ptr<lthread> m_thread;
+    std::unique_ptr<lthread> m_thread{};
     ~uv_settle_state() { if (m_thread) m_thread->join(); }
 };
 

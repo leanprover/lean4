@@ -63,6 +63,11 @@ jobs:
           # `:` means do not prefix with msystem
           pacboy: "make: python: cmake clang ccache gmp libuv openssl: git: zip: unzip: diffutils: binutils: tree: zstd tar:"
         if: runner.os == 'Windows'
+      - name: Pin MSYS2 GMP
+        # the `gmp.h` of 6.3.0-3 declares the GMP API `dllimport` unless `GMP_STATICLIB` is defined,
+        # which breaks linking the static `libgmp.a` into the stage1 shared libraries
+        run: pacman -U --noconfirm https://mirror.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gmp-6.3.0-2-any.pkg.tar.zst
+        if: runner.os == 'Windows'
       - name: Install Brew Packages
         # without the update, the runner image's possibly outdated formula data considers its
         # preinstalled versions up to date; skip it on Intel, where Homebrew no longer builds

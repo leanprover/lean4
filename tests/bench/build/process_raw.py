@@ -2,7 +2,7 @@
 
 # Derives the per-module `build/module/*` measurements and the summed `build/profile/*` and
 # `build/stat/*` measurements from the raw outputs that the wrappers in `fake_root/bin` leave in a
-# directory. The results are appended onto the measurements file.
+# directory per call. The results are appended onto the measurements file.
 
 import argparse
 import json
@@ -42,13 +42,9 @@ def save_bytes(out: Measurements, topic: str, path: Path, suffix: str) -> None:
     out.save(f"{topic}//bytes {suffix}", size, "B")
 
 
-def sibling(raw: Path, ext: str) -> Path:
-    return raw.parent / (raw.name + ext)
-
-
 def save_perf(out: Measurements, topic: str, raw: Path) -> None:
     perf: dict[str, float] = {}
-    with open(sibling(raw, ".perf")) as f:
+    with open(raw / "perf") as f:
         for line in f:
             data = json.loads(line)
             if "event" in data and "counter-value" in data:
@@ -110,10 +106,10 @@ def parse_lean_args(args: list[str]) -> dict[str, str]:
 
 
 def process(out: Measurements, raw: Path) -> None:
-    cwd, *args = sibling(raw, ".args").read_text().split("\0")[:-1]
+    cwd, *args = (raw / "args").read_text().split("\0")[:-1]
     path = lambda p: Path(cwd) / p
-    stdout = sibling(raw, ".out").read_text(errors="replace")
-    stderr = sibling(raw, ".err").read_text(errors="replace")
+    stdout = (raw / "out").read_text(errors="replace")
+    stderr = (raw / "err").read_text(errors="replace")
 
     if raw.name.startswith("leanir."):
         setup, ir, c = (path(p) for p in args[:3])
@@ -148,8 +144,8 @@ def main() -> None:
     args = parser.parse_args()
 
     out = Measurements(args.out)
-    for raw in sorted(args.raw.glob("*.args")):
-        process(out, raw.parent / raw.stem)
+    for raw in sorted(args.raw.iterdir()):
+        process(out, raw)
     out.flush()
 
 

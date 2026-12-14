@@ -1,14 +1,14 @@
 #!/bin/sh
 # Runs `leanir` like `lean` in this directory; see there.
 
-o=$(mktemp "$WRAPPER_RAW/leanir.XXXXXXXX") || exit 1
-printf '%s\0' "$PWD" "$@" > "$o.args"
+d=$(mktemp -d "$WRAPPER_RAW/leanir.XXXXXXXX") || exit 1
+printf '%s\0' "$PWD" "$@" > "$d/args"
 
-LC_ALL=C perf stat -j -o "$o.perf" -e cycles:u -e instructions:u -- \
-  env PATH="$PATH" leanir "$@" --stat -Dprofiler=true -Dprofiler.threshold=9999999 > "$o.out" 2> "$o.err"
+LC_ALL=C perf stat -j -o "$d/perf" -e cycles:u -e instructions:u -- \
+  env PATH="$PATH" leanir "$@" --stat -Dprofiler=true -Dprofiler.threshold=9999999 > "$d/out" 2> "$d/err"
 rc=$?
 if [ $rc -ne 0 ]; then
-  cat "$o.out"
-  cat "$o.err" >&2
+  cat "$d/out"
+  cat "$d/err" >&2
 fi
 exit $rc

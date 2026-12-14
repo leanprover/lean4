@@ -8,16 +8,16 @@ case "$*" in
   --githash) exec lean --githash ;;
 esac
 
-o=$(mktemp "$WRAPPER_RAW/lean.XXXXXXXX") || exit 1
-printf '%s\0' "$PWD" "$@" > "$o.args"
+d=$(mktemp -d "$WRAPPER_RAW/lean.XXXXXXXX") || exit 1
+printf '%s\0' "$PWD" "$@" > "$d/args"
 
 # `LC_ALL=C`, or perf may output syntactically invalid JSON. On NixOS, perf effectively
 # prepends /usr/bin to the PATH, so we reset it inside of perf.
-LC_ALL=C perf stat -j -o "$o.perf" -e cycles:u -e instructions:u -- \
-  env PATH="$PATH" lean --profile -Dprofiler.threshold=9999999 --stat "$@" > "$o.out" 2> "$o.err"
+LC_ALL=C perf stat -j -o "$d/perf" -e cycles:u -e instructions:u -- \
+  env PATH="$PATH" lean --profile -Dprofiler.threshold=9999999 --stat "$@" > "$d/out" 2> "$d/err"
 rc=$?
 if [ $rc -ne 0 ]; then
-  cat "$o.out"
-  cat "$o.err" >&2
+  cat "$d/out"
+  cat "$d/err" >&2
 fi
 exit $rc

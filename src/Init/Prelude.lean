@@ -1485,7 +1485,9 @@ The `calc` tactic uses this so that when it sees a chain with `a ≤ b` and `b <
 it knows that this should be a proof of `a < c` because there is an instance
 `Trans (·≤·) (·<·) (·<·)`.
 -/
-class Trans (r : α → β → Sort u) (s : β → γ → Sort v) (t : outParam (α → γ → Sort w)) where
+class Trans {α : Sort a} {β : Sort b} {γ : Sort c}
+    (r : α → β → Sort u) (s : β → γ → Sort v) (t : outParam (α → γ → Sort w))
+    : Sort (imax a b c u v w) where
   /-- Compose two proofs by transitivity, generalized over the relations involved. -/
   trans : r a b → s b c → t a c
 

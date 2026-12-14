@@ -1,7 +1,7 @@
 {
     "challenge_module": "Challenge",
-    "solution_module": "Solution",
+    "solution_module": "Wrong",
     "theorem_names": ["comm"],
     "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-    "external_comparers": {"stub": []}
+    "external_kernels": {"stub": {"command": ["true"], "comparer": true}}
 }

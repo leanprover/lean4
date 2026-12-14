@@ -717,11 +717,23 @@ def applySpecs (scope : Scope) (goal : MVarId) (info : WPApp) :
       return res
     trace[Elab.Tactic.Do.vcgen] "Failed to apply spec {thm.proof} for {info.prog}"
   if info.prog.hasAnyFVar scope.substs.contains then
-    match ← scope.simpGoal Sym.Simp.simp goal with
-    | .closed => return .goals scope []
-    | .goal g => return .goals scope [g]
-    | .noProgress => pure ()
+    if let .goal g ← scope.simpGoal simpProg goal then
+      burnOne
+      return .goals scope [g]
   stopOrErrorOnMissingSpec info.prog info.M candidates
+where
+  /-- Simplify the program of the `wp` application on the right-hand side of `target`. -/
+  simpProg (target : Expr) : Sym.Simp.SimpM Sym.Simp.Result := do
+    let_expr c@PartialOrder.rel α inst pre rhs := target | return .rfl
+    let some info := isWPApp? rhs | return .rfl
+    let .step prog' h _ cd ← Sym.Simp.simp info.prog | return .rfl
+    let rhs' ← mkAppNS (← mkAppNS info.head (info.args.set! 7 prog')) info.excessArgs
+    let target' ← mkAppNS c #[α, inst, pre, rhs']
+    let rhsC := mkAppN (mkAppN info.head (info.args.set! 7 (.bvar 0))) info.excessArgs
+    let C := mkLambda `p .default info.Prog (mkApp4 c α inst pre rhsC)
+    let prf := mkApp6 (mkConst ``congrArg [← Sym.getLevel info.Prog, Level.one])
+      info.Prog (mkSort 0) info.prog prog' C h
+    return .step target' prf (contextDependent := cd)
 
 /--
 The main VC generation step. Operates on a plain `MVarId` with no knowledge of grind.

@@ -820,8 +820,6 @@ else()
   set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:kernel>)
   add_subdirectory(library)
   set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:library>)
-  add_subdirectory(library/constructions)
-  set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:constructions>)
 
   # leancpp without `initialize` (see `leaninitialize` above)
   add_library(leancpp_1 STATIC ${LEAN_OBJS})
@@ -1220,7 +1218,7 @@ add_custom_target(
 set(LEAN_HEADER_CONSUMERS initialize leanshell make_stdlib)
 if(NOT STAGE GREATER 1)
   # Later stages reuse the previous stage's C++ artifacts instead of compiling them
-  list(APPEND LEAN_HEADER_CONSUMERS leanrt leanrt_initial-exec util kernel library constructions)
+  list(APPEND LEAN_HEADER_CONSUMERS leanrt leanrt_initial-exec util kernel library)
 endif()
 foreach(T ${LEAN_HEADER_CONSUMERS})
   add_dependencies(${T} lean-headers)

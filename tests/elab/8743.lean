@@ -174,14 +174,14 @@ structure S1 (α : Type u) where
 structure S2.{v,u} (α : Type u) (β : Type v) extends S1 α
 
 variable (s : S2.{5,6} PUnit PUnit)
-/-- info: S1.x.{6} (S2.toS1.{5, 6} s) : PUnit.{6} -/
+/-- info: S1.x.{6} (S2.toS1.{5, 6} s) : PUnit.{7} -/
 #guard_msgs in #check s.x
 -- Surprisingly, even though it's `S2.{5,6}`, `s.x.{5}` doesn't work ...
 /--
 error: Application type mismatch: The argument
   S2.toS1.{5, 6} s
 has type
-  S1.{6} PUnit.{6}
+  S1.{6} PUnit.{7}
 of sort `Type 6` but is expected to have type
   S1.{5} ?_
 of sort `Type 5` in the application
@@ -189,7 +189,7 @@ of sort `Type 5` in the application
 -/
 #guard_msgs in #check s.x.{5}
 -- ... but `s.x.{6}` does
-/-- info: S1.x.{6} (S2.toS1.{5, 6} s) : PUnit.{6} -/
+/-- info: S1.x.{6} (S2.toS1.{5, 6} s) : PUnit.{7} -/
 #guard_msgs in #check s.x.{6}
 
 end

@@ -100,7 +100,7 @@ protected def Decidable.repr : Decidable p → Nat → Format
 instance : Repr (Decidable p) where
   reprPrec := Decidable.repr
 
-instance : Repr PUnit.{u} where
+instance : Repr PUnit.{u+1} where
   reprPrec _ _ := "PUnit.unit"
 
 instance [Repr α] : Repr (ULift.{v} α) where

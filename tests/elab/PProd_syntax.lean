@@ -10,7 +10,7 @@
 #guard_msgs in
 #check PProd (PProd Bool Nat) (List Unit)
 
-/-- info: PUnit.{u} : Type u -/
+/-- info: PUnit.{u} : Sort u -/
 #guard_msgs in
 #check PUnit
 

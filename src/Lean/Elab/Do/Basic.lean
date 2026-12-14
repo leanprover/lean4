@@ -56,12 +56,7 @@ structure MonadInfo where
   u : Level
   /-- The `v` in `m : Type u → Type v`. -/
   v : Level
-  /-- The cached `PUnit` expression. -/
-  cachedPUnit : Expr :=
-    if u matches .zero then mkConst ``Unit else mkConst ``PUnit [u]
-  /-- The cached `PUnit.unit` expression. -/
-  cachedPUnitUnit : Expr :=
-    if u matches .zero then mkConst ``Unit.unit else mkConst ``PUnit.unit [u]
+
 -- Same pattern as for `Methods`/`MethodsRef` in `SimpM`.
 private opaque ContInfoRefPointed : NonemptyType.{0}
 
@@ -285,13 +280,15 @@ opaque ContInfoRef.toContInfo (m : ContInfoRef) : ContInfo
 def mkMonadApp (resultType : Expr) : DoElabM Expr := do
   (← read).ops.toDoOps.mkMonadApp resultType
 
-/-- The cached `PUnit` expression. -/
+/-- `PUnit` in the universe of the monad's result type. -/
 def mkPUnit : DoElabM Expr := do
-  return (← read).monadInfo.cachedPUnit
+  let u := (← read).monadInfo.u
+  if u matches .zero then return mkConst ``Unit else mkPUnitInType u
 
-/-- The cached ``PUnit.unit`` expression. -/
+/-- `PUnit.unit` in the universe of the monad's result type. -/
 def mkPUnitUnit : DoElabM Expr := do
-  return (← read).monadInfo.cachedPUnitUnit
+  let u := (← read).monadInfo.u
+  if u matches .zero then return mkConst ``Unit.unit else mkPUnitUnitInType u
 
 /-- The expression ``pure (α:=α) e``. -/
 def mkPureApp (α e : Expr) : DoElabM Expr := do

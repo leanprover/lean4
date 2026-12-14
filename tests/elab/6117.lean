@@ -1,6 +1,6 @@
 import Lean
 
-abbrev T.{u} : Unit := (fun (α : Sort u) => ()) SUnit.{u}
+abbrev T.{u} : Unit := (fun (α : Sort u) => ()) PUnit.{u}
 
 set_option pp.universes true
 

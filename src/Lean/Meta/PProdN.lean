@@ -24,7 +24,7 @@ The nesting is `t₁ ×' (t₂ ×' t₃)`, not `t₁ ×' (t₂ ×' (t₃ ×' PUn
 slightly shorter, and means that the packing is the identity if `n=1`, which we rely on in some
 places. It comes at the expense that hat projection needs to know `n`.
 
-Packing an empty list uses `True` or `SUnit` depending on the given `lvl`.
+Packing an empty list uses `True` or `PUnit` depending on the given `lvl`.
 
 Also see `Lean.Meta.ArgsPacker` for a similar module for `PSigma` and `PSum`, used by well-founded recursion.
 -/
@@ -94,17 +94,18 @@ def genMk {α : Type _} [Inhabited α] (mk : α → α → MetaM α) (xs : Array
 def pack (lvl : Level) (xs : Array Expr) : MetaM Expr := do
   if xs.size = 0 then
     if lvl.isAlwaysZero then return .const ``True []
-                        else return .const ``SUnit [lvl]
+                        else return (← mkSUnit lvl)
   genMk mkPProd xs
 
 /--
 Unpacks up to `n` elements from `PProd` tuple `e`.  Returns fewer if `e` has < `n` elements or
-isn't a `PProd`. Returns `#[]` for `True`/`SUnit` or when `n = 0`.
+isn't a `PProd`. Returns `#[]` for `True`/`PUnit` or when `n = 0`.
 -/
 def unpack (e : Expr) (n : Nat) : MetaM (Array Expr) := do
   match e with
   | .const ``True _ => return #[]
-  | .const ``SUnit _ => return #[]
+  | .const ``PUnit _ => return #[]
+  | .const `SUnit _ => return #[]
   | _ => go e n #[]
 where
   go (e : Expr) (remaining : Nat) (acc : Array Expr) : MetaM (Array Expr) := do
@@ -116,7 +117,7 @@ where
 def mk (lvl : Level) (xs : Array Expr) : MetaM Expr := do
   if xs.size = 0 then
     if lvl.isAlwaysZero then return .const ``True.intro []
-                        else return .const ``SUnit.unit [lvl]
+                        else return (← mkSUnitUnit lvl)
   genMk mkPProdMk xs
 
 /-- Given a value `e` of type `t = t₁ ×' … ×' tᵢ ×' … ×' tₙ`, return a value of type `tᵢ` -/

@@ -40,7 +40,7 @@ example : True := by
 
 /-! `?a =?= ?b` and then `?a =?= 1` must solve `?b := 1` instead of overwriting `?a := ?b`. -/
 
-def K.{a, b, c} : Type := (fun (_ : Sort a) (_ : Sort b) (_ : Sort c) => Unit) SUnit SUnit SUnit
+def K.{a, b, c} : Type := (fun (_ : Sort a) (_ : Sort b) (_ : Sort c) => Unit) PUnit PUnit PUnit
 
 theorem step3 {A : Sort c} (_ : ∀ x : K.{a, b, c}, @id K.{a, b, c} x = x) (h : Q A) : Q A := h
 

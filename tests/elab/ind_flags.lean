@@ -808,10 +808,10 @@ fields all live in `Sort u`; so it may have projections, and with eta, large eli
 -/
 good_inductive { hasProjections := true, hasEta := true, hasLargeElim := true } in
 inductive MaybeProp.{u} : Sort u where
-  | mk (field : SUnit.{u}) (proof : field = field) (tail : True)
+  | mk (field : PUnit.{u}) (proof : field = field) (tail : True)
 
 /-- Projecting out the first field of a structure that may be a proposition. -/
-good_def projMaybeProp.{u} : MaybeProp.{u} → SUnit.{u} := fun x => unchecked (proj% MaybeProp 0 x)
+good_def projMaybeProp.{u} : MaybeProp.{u} → PUnit.{u} := fun x => unchecked (proj% MaybeProp 0 x)
 
 /--
 Projecting out the third field of a structure that may be a proposition, past a field that may be

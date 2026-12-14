@@ -102,6 +102,8 @@ private structure State where
   subst : Std.HashMap Key Expr := {}
   /-- Results of `visit` for closed terms. -/
   visitedClosed : Std.HashMap ExprStructEq Expr := {}
+  /-- Types of closed terms. -/
+  typesClosed : Std.HashMap ExprStructEq Expr := {}
   /-- Results of `hasDepLetM`. -/
   hasDepLetCache : Std.HashMap Sym.ExprPtr Bool := {}
   /-- Results of `looseBVars`. -/
@@ -406,7 +408,11 @@ private partial def checkFun (e : Expr) (expected : Expr) : M Unit := do
 /-- The type of `e`, which is in bound-variable form. The type is in free-variable form. -/
 private partial def inferTypeO (e : Expr) : M Expr := do
   if !e.hasLooseBVars then
-    inferType e
+    if let some type := (← get).typesClosed[(e : ExprStructEq)]? then
+      return type
+    let type ← inferType e
+    modify fun s => { s with typesClosed := s.typesClosed.insert e type }
+    return type
   else
     let k ← key e
     if let some type := (← get).types[k]? then

@@ -1568,9 +1568,9 @@ event loop, for example by a timer or a socket.
 On POSIX platforms, if other code in the same process reaps the child, for example a C library
 calling `waitpid(-1, …)`, this function never returns.
 
-Once `main` has returned and its wait for pending writes has ended, this function and `tryWait`
-still report a child that has exited, but throw an error for which `IO.Error.isCanceled` holds
-instead of waiting for one that has not. Once the program is finishing, spawning a child throws it.
+Once `main` has returned and its wait for pending writes has ended, this function still reports a
+child that has exited, but throws an error for which `IO.Error.isCanceled` holds instead of waiting
+for one that has not. Once the program is finishing, spawning a child throws it.
 -/
 @[extern "lean_io_process_child_wait"] opaque Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32
 
@@ -1580,6 +1580,10 @@ if it has.
 
 The exit of a child process is detected on the thread of the event loop, so `tryWait` keeps
 returning `none` for as long as its caller occupies that thread; see `IO.Process.Child.wait`.
+
+Once `main` has returned and its wait for pending writes has ended, this function still reports a
+child that has exited, but throws an error for which `IO.Error.isCanceled` holds instead of
+returning `none` for one that has not. Once the program is finishing, spawning a child throws it.
 -/
 @[extern "lean_io_process_child_try_wait"] opaque Child.tryWait {cfg : @& StdioConfig} : @& Child cfg →
     IO (Option UInt32)

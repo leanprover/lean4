@@ -82,7 +82,7 @@ Tries to accept an incoming connection.
 @[inline]
 def tryAccept (s : Server) : IO (Option Client) := do
   let res ← s.native.tryAccept
-  let socket ← IO.ofExcept res
+  let socket ← MonadExcept.ofExcept res
   return Client.ofNative <$> socket
 
 /--

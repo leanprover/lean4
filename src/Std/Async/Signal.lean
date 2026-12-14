@@ -221,7 +221,8 @@ If:
   `AsyncTask` that fails.
 
 The resolved `AsyncTask` contains the number that `Signal` assigns to the received signal, which is
-the same on every platform (the x86 Linux numbering).
+the same on every platform (the x86 Linux numbering). Once the program is finishing, this throws
+instead an error for which `IO.Error.isCanceled` holds, also for an `s` that has received its signal.
 -/
 @[inline]
 def wait (s : Signal.Waiter) : IO (AsyncTask Int) := do

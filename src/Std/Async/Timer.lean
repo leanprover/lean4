@@ -50,6 +50,9 @@ If:
   `Async` computation as the last call to `wait`. A select that checks `s` before it completes
   restarts it, and the computations from earlier calls then fail.
 - `s` was stopped with `stop` before completing, return an `Async` computation that fails.
+
+Once the program is finishing, this fails instead with an error for which `IO.Error.isCanceled`
+holds, also for an `s` that has completed.
 -/
 @[inline]
 def wait (s : Sleep) : Async Unit :=

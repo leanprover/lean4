@@ -501,7 +501,7 @@ def chainTask (t : Task α) (f : α → IO Unit) (prio := Task.Priority.default)
 
 /--
 Checks whether the current task's cancellation flag has been set by calling `IO.cancel` or by
-dropping the last reference to the task.
+dropping the last reference to the task. It also holds in every task once `main` returns.
 -/
 @[extern "lean_io_check_canceled"] opaque checkCanceled : BaseIO Bool
 
@@ -1744,7 +1744,8 @@ by the event loop ends the process at once.
 
 If a blocked `(sync := true)` continuation keeps the event loop busy for one second past that time,
 the process ends as with `IO.Process.forceExit` instead, after flushing standard output and standard
-error. On POSIX platforms, a DNS lookup in progress delays the end of the process until it completes.
+error. A DNS lookup or random-byte request that a thread already runs delays the end of the process
+until it completes.
 -/
 @[extern "lean_io_exit"] opaque exit (code : UInt8) (gracePeriodMs : UInt32 := 2000) : IO α
 

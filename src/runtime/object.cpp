@@ -1151,7 +1151,7 @@ static task_manager * g_task_manager = nullptr;
 
 extern "C" LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers) {
 #if defined(LEAN_MULTI_THREAD)
-    // A finalization that could not stop the loop thread kept the task manager.
+    // A finalization that gave up on a continuation kept the task manager.
     if (num_workers > 0 && g_task_manager == nullptr) {
         g_task_manager = new task_manager(num_workers);
     }
@@ -1178,13 +1178,16 @@ bool task_manager_has_work() {
     return g_task_manager != nullptr && g_task_manager->has_work();
 }
 
+static std::atomic<bool> g_finishing{false};
+void task_manager_set_finishing(bool finishing) { g_finishing.store(finishing, std::memory_order_relaxed); }
+
 extern "C" LEAN_EXPORT void lean_init_task_manager() {
     lean_init_task_manager_using(get_lean_num_threads());
 }
 
 extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
-    // First, since libuv callbacks resolve promises through the task manager, which a loop thread that
-    // could not be stopped still needs.
+    // First, since libuv callbacks resolve promises through the task manager, which a continuation
+    // that the stop gave up on still needs.
     if (!lean_uv_stop()) return;
     if (g_task_manager) {
         delete g_task_manager;
@@ -1337,7 +1340,7 @@ extern "C" LEAN_EXPORT bool lean_io_check_canceled_core() {
     if (lean_task_object * t = g_current_task_object) {
         lean_task_imp* imp = t->m_imp.load(std::memory_order_relaxed);
         lean_assert(imp); // task is being executed
-        return imp->m_canceled.load(std::memory_order_relaxed) || g_task_manager->shutting_down();
+        return imp->m_canceled.load(std::memory_order_relaxed) || g_finishing.load(std::memory_order_relaxed);
     }
     return false;
 }

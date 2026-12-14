@@ -140,7 +140,8 @@ extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive();
 // Returns false if `exit()` must not run: a thread kept libuv busy past the deadline, another thread
 // is ending the process already, or this thread stopped libuv for good.
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);
-// Returns false if a blocked continuation kept the loop thread, which then still runs callbacks.
+// Returns false if it gave up on a continuation that did not return, on the loop thread or on the
+// thread that settles what the stop cancelled, which then still runs it.
 // Never returns if an `IO.Process.exit` started first: that call ends the process.
 extern "C" LEAN_EXPORT bool lean_uv_stop();
 // After the task manager is finalized: frees the handles that finalizers closed after the stop, and

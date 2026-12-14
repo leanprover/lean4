@@ -1754,14 +1754,17 @@ LEAN_EXPORT void lean_init_task_manager(void);
 LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers);
 /* First settles pending libuv operations: writes and shutdowns get up to 2 seconds, then every other
    operation fails with the error `IO.Error.isCanceled` matches, as does every new one until the next
-   `lean_init_task_manager`. If a blocked `(sync := true)` continuation keeps the event loop thread,
-   gives up on it once no task is queued or running and returns without finalizing the task manager,
-   which that thread still needs and the next `lean_init_task_manager` reuses. Never returns once an
+   `lean_init_task_manager`, and `IO.checkCanceled` holds in every task. If a blocked
+   `(sync := true)` continuation keeps the event loop thread, or a continuation of a failed operation
+   does not return, gives up on it once no task is queued or running and returns without finalizing
+   the task manager, which that continuation still needs and the next `lean_init_task_manager` reuses
+   once the loop thread is free and what the finalization took is settled. The next
+   `lean_finalize_task_manager` also waits for such a continuation. Never returns once an
    `IO.Process.exit` has started. */
 LEAN_EXPORT void lean_finalize_task_manager(void);
 /* Call last before the process exits with `code`, after `lean_finalize_task_manager`: makes libuv safe
    for `exit()` by taking the event loop lock for good, so that every later libuv call blocks. If
-   `lean_finalize_task_manager` gave up on the event loop thread, or the lock is not free within a
+   `lean_finalize_task_manager` gave up on a continuation, or the lock is not free within a
    second, ends the process with `code` instead as `IO.Process.forceExit` does, after flushing standard
    output and standard error. Never returns while an `IO.Process.exit` is ending the process. */
 LEAN_EXPORT void lean_finalize_for_exit_with_code(int code);

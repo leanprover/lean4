@@ -264,6 +264,8 @@ public:
 
 // Whether the task manager has a task queued or running.
 LEAN_EXPORT bool task_manager_has_work();
+// While set, `IO.checkCanceled` holds in every task.
+LEAN_EXPORT void task_manager_set_finishing(bool finishing);
 
 inline obj_res task_spawn(obj_arg c, unsigned prio = 0, bool keep_alive = false) { return lean_task_spawn_core(c, prio, keep_alive); }
 inline obj_res task_pure(obj_arg a) { return lean_task_pure(a); }

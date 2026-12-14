@@ -7,11 +7,13 @@ Author: Markus Himmel, Sofia Rodrigues
 #include "runtime/libuv.h"
 #include <algorithm>
 #include <chrono>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
 #include <vector>
+#include "runtime/exception.h"
 #include "runtime/object.h"
 
 #ifndef LEAN_EMSCRIPTEN
@@ -70,6 +72,14 @@ static void cancel_queued_work(std::vector<owned_ref> & keep) {
     }
 }
 
+// A thread that fails the promises a finalization took.
+struct uv_settle_state {
+    std::vector<uv_finalize_batch> m_batches;
+    std::atomic<bool> m_done{false};
+    std::unique_ptr<lthread> m_thread;
+    ~uv_settle_state() { if (m_thread) m_thread->join(); }
+};
+
 // Shared by `main` returning and every `IO.Process.exit`, so that none cuts short another's grace period.
 struct uv_stop_state {
     std::mutex m_mutex;
@@ -80,9 +90,11 @@ struct uv_stop_state {
     // Promises that `IO.Process.exit` or a finalization that gave up left pending: dropping one would
     // run its `(sync := true)` continuations inline. Kept reachable for leak checkers.
     std::vector<uv_finalize_batch> m_kept;
-    // The last `lean_uv_stop` gave up on the loop thread, which may still run callbacks and the tasks
+    // The last `lean_uv_stop` gave up on a thread that may still run continuations and the tasks
     // they resolve, so `exit()` must not run. Not guarded by `m_mutex`.
-    std::atomic<bool> m_loop_thread_kept{false};
+    std::atomic<bool> m_gave_up{false};
+    // The threads settling what finalizations cancelled, also those that one gave up on.
+    std::vector<std::unique_ptr<uv_settle_state>> m_settling;
 
     // Called with `m_mutex` held.
     void extend_flush(uint32_t grace_period_ms) {
@@ -106,18 +118,72 @@ static void keep_until_exit(uv_finalize_batch & batch) {
     g_uv_stop.m_kept.push_back(std::move(batch));
 }
 
-// Settles what a finalization that gave up took, unless an `IO.Process.exit` is ending the process.
-static void settle_kept() {
-    std::vector<uv_finalize_batch> kept;
-    {
-        std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-        if (!g_uv_stop.m_exit_started) kept.swap(g_uv_stop.m_kept);
+// Whether no task has been queued or running for 100 ms, when called repeatedly: a continuation that
+// waits for a task returns shortly after the task ends.
+struct tasks_idle {
+    std::optional<event_loop::deadline> m_since;
+    bool operator()() {
+        auto now = std::chrono::steady_clock::now();
+        if (task_manager_has_work()) {
+            m_since.reset();
+            return false;
+        }
+        if (!m_since) m_since = now;
+        return now - *m_since >= std::chrono::milliseconds(100);
     }
-    for (uv_finalize_batch & batch : kept) {
-        for (owned_ref & promise : batch.m_promises) {
-            lean_promise_resolve(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr)), promise.get());
+};
+
+// Starts failing the promises that a finalization took. Their `(sync := true)` continuations run
+// inline, so this runs on a thread with the stack of every thread that runs Lean code, which the
+// thread that finalizes, often the initial one, may not have. Dropping the result joins that thread.
+static std::unique_ptr<uv_settle_state> settle_cancelled(std::vector<uv_finalize_batch> && batches) {
+    std::unique_ptr<uv_settle_state> state(new uv_settle_state{std::move(batches)});
+    auto settle = [s = state.get()] {
+        for (uv_finalize_batch & batch : s->m_batches) {
+            for (owned_ref & promise : batch.m_promises) {
+                lean_promise_resolve(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr)), promise.get());
+            }
+        }
+        s->m_done.store(true, std::memory_order_release);
+    };
+    bool pending = std::any_of(state->m_batches.begin(), state->m_batches.end(),
+                               [](uv_finalize_batch & batch) { return !batch.m_promises.empty(); });
+    try {
+        if (pending) state->m_thread = std::make_unique<lthread>(settle);
+    } catch (exception &) {}  // No thread could be created.
+    if (!state->m_thread) settle();
+    return state;
+}
+
+// Waits for every settling thread. Gives up as `finalize_pass` does: returns false one second past the
+// flush deadline, once tasks are idle, and never returns once an `IO.Process.exit` has started.
+static bool wait_settled() {
+    auto & settling = g_uv_stop.m_settling;
+    auto until = std::max(flush_until(), std::chrono::steady_clock::now()) + std::chrono::seconds(1);
+    poll_backoff backoff;
+    tasks_idle idle;
+    while (!std::all_of(settling.begin(), settling.end(),
+                        [](auto & state) { return state->m_done.load(std::memory_order_acquire); })) {
+        if (std::chrono::steady_clock::now() < until) {
+            backoff.wait(until);
+        } else if (idle()) {
+            // Leaves the end of the process to that `IO.Process.exit`.
+            while (exit_started()) std::this_thread::sleep_for(std::chrono::hours(1));
+            return false;
+        } else {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
+    settling.clear();
+    return true;
+}
+
+// What a finalization that gave up took, unless an `IO.Process.exit` is ending the process.
+static std::vector<uv_finalize_batch> take_kept() {
+    std::vector<uv_finalize_batch> kept;
+    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
+    if (!g_uv_stop.m_exit_started) kept.swap(g_uv_stop.m_kept);
+    return kept;
 }
 
 // Whether a write, UDP send or TCP shutdown is still pending. A request without its promise was
@@ -157,7 +223,8 @@ static void wait_for_writes() {
 static bool finalize_pass(uv_finalize_batch & batch) {
     {
         std::optional<event_loop_guard> guard(std::in_place, flush_until() + std::chrono::seconds(1));
-        while (!guard->locked() && !exit_started() && task_manager_has_work()) {
+        tasks_idle idle;
+        while (!guard->locked() && !exit_started() && !idle()) {
             guard.emplace(std::chrono::steady_clock::now() + std::chrono::milliseconds(100));
         }
         if (guard->locked() && !exit_started()) {
@@ -179,17 +246,27 @@ static bool finalize_pass(uv_finalize_batch & batch) {
                 }
                 if (req->promise.get() != nullptr) batch.m_promises.push_back(std::move(req->promise));
             }
+            // A write queued behind a connect closed above fails with it. A second loop, since such a
+            // write may come before its connect in the list.
+            for (uv_tracked_req * req = g_uv_requests; batch.m_keep_flushable && req != nullptr; req = req->m_next) {
+                if (req->m_uv->type == UV_WRITE && req->promise.get() != nullptr
+                    && lean_to_uv_tcp_socket((lean_object*)((uv_write_t*)req->m_uv)->handle->data)->m_cancelled) {
+                    batch.m_promises.push_back(std::move(req->promise));
+                }
+            }
             return true;
         }
     }
     keep_until_exit(batch);
-    g_uv_stop.m_loop_thread_kept = true;
+    g_uv_stop.m_gave_up = true;
     // Leaves the end of the process to the `IO.Process.exit` of another thread.
     while (exit_started()) std::this_thread::sleep_for(std::chrono::hours(1));
     return false;
 }
 
 extern "C" LEAN_EXPORT bool lean_uv_stop() {
+    // Before the waits below, which give up only once tasks are idle: `IO.checkCanceled` stops them.
+    task_manager_set_finishing(true);
     if (global_ev.m_loop == nullptr) return true;
     {
         // Under the lock that an `IO.Process.exit` sets its flag with, so that a later exit keeps this
@@ -215,11 +292,13 @@ extern "C" LEAN_EXPORT bool lean_uv_stop() {
     if (!finalize_pass(batch)) return false;
 
     global_ev.stop();
-    g_uv_stop.m_loop_thread_kept = false;
-    for (owned_ref & promise : batch.m_promises) {
-        lean_promise_resolve(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr)), promise.get());
-    }
-    return true;
+    // Also what a finalization that gave up took, if no restart settled it since.
+    std::vector<uv_finalize_batch> batches = take_kept();
+    batches.push_back(std::move(batch));
+    g_uv_stop.m_settling.push_back(settle_cancelled(std::move(batches)));
+    bool settled = wait_settled();
+    g_uv_stop.m_gave_up = !settled;
+    return settled;
 }
 
 // Settles nothing: the loop thread keeps running callbacks while this thread waits for pending writes.
@@ -258,9 +337,9 @@ extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms) {
 
 extern "C" LEAN_EXPORT void lean_finalize_for_exit_with_code(int code) {
     if (global_ev.m_loop == nullptr) return;
-    // Unless `lean_finalize_task_manager` gave up on the loop thread, it joined it, so the lock is free
+    // Unless `lean_finalize_task_manager` gave up, it joined the loop thread, so the lock is free
     // unless a thread outside the task manager is inside libuv.
-    if (!g_uv_stop.m_loop_thread_kept
+    if (!g_uv_stop.m_gave_up
         && global_ev.stop_for_exit(std::chrono::steady_clock::now() + std::chrono::seconds(1))) {
         return;
     }
@@ -282,7 +361,8 @@ extern "C" LEAN_EXPORT void lean_uv_free_closed() {
 }
 
 extern "C" LEAN_EXPORT void lean_uv_restart() {
-    settle_kept();
+    task_manager_set_finishing(false);
+    settle_cancelled(take_kept());
     if (global_ev.m_loop != nullptr) {
         event_loop_guard guard;
         // Children that the last finalization cancelled can be waited for again.
@@ -316,11 +396,11 @@ extern "C" LEAN_EXPORT char ** lean_setup_args(int argc, char ** argv) {
     return argv;
 }
 
-extern "C" LEAN_EXPORT bool lean_uv_stop() { return true; }
+extern "C" LEAN_EXPORT bool lean_uv_stop() { task_manager_set_finishing(true); return true; }
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t) { return true; }
 extern "C" LEAN_EXPORT void lean_uv_free_closed() {}
 extern "C" LEAN_EXPORT void lean_finalize_for_exit_with_code(int) {}
-extern "C" LEAN_EXPORT void lean_uv_restart() {}
+extern "C" LEAN_EXPORT void lean_uv_restart() { task_manager_set_finishing(false); }
 
 #endif
 }

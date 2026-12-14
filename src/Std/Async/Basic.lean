@@ -74,9 +74,9 @@ functions add such continuations themselves, for example `await`, `IO.Promise.re
 
 Such a continuation may start and close operations, resolve promises, spawn tasks and call
 `IO.Process.exit`, which then ends the process at once. It must not block: `Task.get` and `IO.wait`
-panic there, `IO.Process.Child.wait` throws, and waiting for a lock that another thread holds while
-it starts an operation deadlocks. A continuation that blocks stops all I/O of the program, and delays
-its end as described below.
+report a panic there and then wait, `IO.Process.Child.wait` throws, and waiting for a lock that
+another thread holds while it starts an operation deadlocks. A continuation that blocks stops all
+I/O of the program, and delays its end as described below.
 
 ## Exit
 
@@ -85,20 +85,23 @@ event-loop operation pending then or started afterwards fails with an error for 
 `IO.Error.isCanceled` holds; a loop that retries failed operations should stop on it, or the program
 cannot exit. A UDP send still queued after that time fails the same way, but its datagram may still
 be sent. The promises of `Timer.next` and `Signal.next` resolve as well, as if the timer had fired or
-signal 0 had arrived.
+signal 0 had arrived. `IO.checkCanceled` holds in every task from the moment `main` returns. A DNS
+lookup or random-byte request that a thread already runs delays the end of the program until it
+completes.
 
 Continuations of writes that complete meanwhile run on the event loop's thread. Continuations of the
-operations that fail run afterwards on the thread that returned from `main`, one after the other, so
+operations that fail run afterwards on one thread, one after the other, so
 one that waits for what a later one provides never returns. Operations they start fail the same way,
 tasks they spawn complete before the program ends, and an `IO.Process.exit` they call sets the exit
 code.
 
 A `(sync := true)` continuation that keeps the event loop busy for one second past the 2 seconds
 holds all of this up, and the program waits for its tasks instead: a task that waits for an
-event-loop operation then keeps it from ending, since that operation stays pending. Once no task is
+event-loop operation then keeps it from ending, since that operation stays pending. The program does
+the same when a continuation of an operation that fails has not returned by then. Once no task is
 queued or running, the program ends as with `IO.Process.forceExit`, after flushing standard output
-and standard error: the continuation does not finish, its operations are left pending, and output
-buffered in other file handles is lost.
+and standard error: the continuation does not finish, the operations of a blocked event loop are
+left pending, and output buffered in other file handles is lost.
 
 `IO.Process.exit` gives pending writes and shutdowns up to its `gracePeriodMs` instead, and never
 less than `main` returning or an earlier call gave them. Operations started afterwards fail the

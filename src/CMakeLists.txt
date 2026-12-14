@@ -478,8 +478,16 @@ if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
 endif()
 
 if(CADICAL_LIB)
-  string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
-  string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical")
+  if(CMAKE_SYSTEM_NAME MATCHES "Linux")
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical -Wl,--exclude-libs,libcadical.a")
+  elseif(CMAKE_SYSTEM_NAME MATCHES "Darwin")
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -Wl,-hidden-lcadical")
+  else()
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical")
+  endif()
 endif()
 
 string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " ${LEAN_CXX_STDLIB}")
@@ -1041,7 +1049,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG e93680820f518c341ef632aa456bd66fe421c8fc
+    GIT_TAG dae5c6174d398fb0ddb71f50ac37e29fd60ccbe8
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON
@@ -1079,7 +1087,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG a2c1972733ddc4cd44365a83c7c2b2995e9c4a69
+    GIT_TAG f1fc233df3ac73d3204c68b12c818e93a73f3af6
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked

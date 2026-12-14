@@ -4,21 +4,24 @@ public import Verif.LeanExport.Spec.Line
 public import Verif.LeanExport.Spec.JsonText
 public import Verif.LeanExport.Spec.Schema
 public import LeanExport.Scan.Scanner
+public import LeanExport.Scan.Writer
 import Verif.LeanExport.Proof.Line
 import Verif.LeanExport.Proof.JsonParseCorrect
+import Verif.LeanExport.Proof.Writer
 
 /-!
-# The export line scanner is correct
+# The export line scanner and writer are correct
 
-The main theorems about `LeanExport.Scan.scanLineFwd`, the scanner behind `LeanExport.parseStream`.
-Their statements use only the specification in `Verif/LeanExport/Spec/`:
+The main theorems about `LeanExport.Scan.scanLineFwd`, the scanner behind `LeanExport.parseStream`,
+and `LeanExport.Scan.writeLine`, the writer behind the exporter. Their statements use only the
+specification in `Verif/LeanExport/Spec/`:
 
 * `Spec/Json.lean`: JSON values, with objects as lists of members;
 * `Spec/JsonText.lean`: `JsonText`, the RFC 8259 grammar as a relation between bytes and values;
 * `Spec/Schema.lean`: `decodeLine`, the export format's schema from a JSON value to a line record;
 * `Spec/Line.lean`: `lineAt` and `nextLine`, how an export is cut into lines.
 
-They also mention the scanner itself and its result types (`LineRec` and the records it contains,
+They also mention the scanner, the writer, and their records (`LineRec` and the records it contains,
 in `src/LeanExport/Scan/Records.lean`).
 
 This file and `Spec/` are the specification; changes to them need review. The proofs in
@@ -43,6 +46,11 @@ theorem scanLineFwd_ok_iff (b : ByteArray) (i : USize) (r : LineRec) (j : USize)
 theorem scanLineFwd_err_iff (b : ByteArray) (i : USize) :
     (∃ e, scanLineFwd b i = .err e) ↔ ¬ ∃ v r, JsonText (lineAt b i) v ∧ decodeLine v = some r :=
   Proof.scanLineFwd_err_iff b i
+
+/-- The scanner reads back every line the writer writes, and continues after its newline. -/
+theorem scanLineFwd_writeLine (r : LineRec) (b : ByteArray) (h : (writeLine r b).size < USize.size) :
+    scanLineFwd (writeLine r b) b.usize = .ok r (writeLine r b).usize :=
+  Proof.scanLineFwd_writeLine r b h
 
 end LeanExport.Scan
 

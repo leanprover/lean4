@@ -11,6 +11,7 @@ public import Lake.Util.Git
 public import Lake.Util.Log
 public import Lake.Util.Version
 public import Lake.Config.Artifact
+public import Lake.Config.Defaults
 import Lake.Config.InstallPath
 import Lake.Build.Actions
 import Lake.Util.Url
@@ -56,22 +57,25 @@ def checkSchemaVersion (inputName : String) (line : String) : LogIO Unit := do
   | .error e =>
     logWarning s!"{inputName}: invalid header on line 1: {e}"
 
-def parseCacheEntry [Monad m] [MonadLog m]
+@[inline] def parseCacheEntry [Monad m] [MonadLog m]
   (inputName : String) (lineNo : Nat) (cache : CacheMap) (line : String)
   (platformIndependent : Bool)
 : m CacheMap := do
-  match go with
-  | .ok cache =>
+  match go.run.run cache with
+  | (.ok _, cache) =>
     return cache
-  | .error e =>
+  | (.error e, cache) =>
     logWarning s!"{inputName}: invalid JSON on line {lineNo}: {e}"
     return cache
-where go : Except String CacheMap := do
+where go : ExceptT String (StateM CacheMap) Unit := do
   let json ← Json.parse line
   let a : Array Json ← fromJson? json
-  let inputHash ← a[0]?.elim (throw "expected array of size > 0") (fromJson? ·)
-  let out ← a[1]?.elim (throw "expected array of size > 1") (fromJson? ·)
-  return cache.insert inputHash {out, platformIndependent}
+  if h : 1 < a.size then
+    let inputHash ← fromJson? a[0]
+    let out ← fromJson? a[1]
+    modify (·.insert inputHash {out, platformIndependent})
+  else
+    throw "expected array of size > 1"
 
 /--
 Parse a `Cache` from a JSON Lines string.
@@ -934,6 +938,8 @@ structure TransferConfig where
   /-- Whether an upload overwrites an artifact that already exists in the bucket. -/
   overwrite : Bool := true
   sessionToken? : Option String := none
+  /-- The maximum number of simultaneous transfers, or `0` to let `curl` choose. -/
+  maxTransfers : Nat := defaultMaxTransfers
   /-- Whether this is the batch's last attempt, after which failures are not retried. -/
   finalAttempt : Bool := true
 
@@ -965,8 +971,12 @@ def retryableStatus : Except String Nat → Bool
   | .ok _ => false
   | .error _ => true
 
+/-- The file to which `curl` writes the response body of the batch's `i`-th upload. -/
+@[inline] def uploadRespPath (respDir : FilePath) (i : Nat) : FilePath :=
+  respDir / toString i
+
 partial def monitorTransfer
-  (cfg : TransferConfig) (h hOut : IO.FS.Handle) (s : TransferState)
+  (cfg : TransferConfig) (h : IO.FS.Handle) (respDir : FilePath) (s : TransferState)
 : LoggerIO TransferState := do
   let line ← h.getLine
   if line.trimAscii.isEmpty then
@@ -1003,7 +1013,7 @@ partial def monitorTransfer
           handleFailure i info true (out.get "http_code") out line
       | .error e =>
         logStray s!"curl produced invalid JSON: {e}; received: {line.trimAscii}"
-    monitorTransfer cfg h hOut s
+    monitorTransfer cfg h respDir s
 where
   getInfo? out :=
     match out.getAs Nat "urlnum" with
@@ -1098,9 +1108,9 @@ where
                 if let .ok resp ← IO.FS.readFile tmpPath |>.toBaseIO then
                   msg := s!"{msg}\nunexpected response:\n{resp}"
     | .put =>
-      if let .ok size := out.getAs Nat "size_download" then
-        if size > 0 then
-          if let some resp := String.fromUTF8? (← hOut.read size.toUSize) then
+      if let .ok resp ← IO.FS.readBinFile (uploadRespPath respDir i) |>.toBaseIO then
+        if let some resp := String.fromUTF8? resp then
+          unless resp.isEmpty do
             msg := s!"{msg}\nunexpected response:\n{resp}"
     recordFailure i retryable msg
     logVerbose s!"curl JSON: {line.trimAsciiEnd}"
@@ -1108,7 +1118,9 @@ where
 /-- Performs one attempt of a batch transfer: spawns `curl` and monitors its transfers. -/
 def runTransferAttempt
   (cfg : TransferConfig)
-: LoggerIO TransferState := IO.FS.withTempFile fun h path => do
+: LoggerIO TransferState := IO.FS.withTempDir fun dir => do
+  let cfgPath := dir / "curl.cfg"
+  let h ← IO.FS.Handle.mk cfgPath .write
   let args ← id do
     match cfg.kind with
     | .get =>
@@ -1120,25 +1132,29 @@ def runTransferAttempt
       h.flush
       return #[
         "-Z", "-X", "GET", "-L",
-        "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
+        "--parallel-max", toString cfg.maxTransfers,
+        "-s", "-w", "%{stderr}%{json}\n", "--config", cfgPath.toString
       ]
     | .put =>
-      cfg.infos.forM fun info => do
+      for hi : i in 0...<cfg.infos.size do
+        let info := cfg.infos[i]
         h.putStrLn s!"-T {info.path.toString.quote}"
         h.putStrLn s!"url = {info.url.quote}"
+        h.putStrLn s!"-o {(uploadRespPath dir i).toString.quote}"
       h.flush
       return #[
         "-Z", "-X", "PUT", "-L",
+        "--parallel-max", toString cfg.maxTransfers,
         "-H", s!"Content-Type: {artifactContentType}"
       ] ++ (if cfg.overwrite then #[] else noOverwriteArgs)
         ++ sigV4Args cfg.key cfg.sessionToken? ++ #[
-        "-s", "-w", "%{stderr}%{json}\n", "--config", path.toString
+        "-s", "-w", "%{stderr}%{json}\n", "--config", cfgPath.toString
       ]
   let child ← IO.Process.spawn {
     cmd := ← Internal.getCurl, args
     stdout := .piped, stderr := .piped
   }
-  let s ← monitorTransfer cfg child.stderr child.stdout {}
+  let s ← monitorTransfer cfg child.stderr dir {}
   let rc ← child.wait
   let stdout ← child.stdout.readToEnd
   unless stdout.isEmpty do
@@ -1188,9 +1204,16 @@ def reservoirArtifactsUrl (service : CacheService) (scope : CacheServiceScope) :
     | .str scope => appendScope s!"{endpoint}/packages" scope
   s!"{endpoint}/artifacts"
 
+/--
+Downloads artifacts from the cache service in one batch.
+
+At most `maxTransfers` artifacts are downloaded simultaneously. This is the value of `curl`'s
+`--parallel-max` option, so with `0`, `curl` uses its own default.
+-/
 public def downloadArtifacts
    (descrs : Array ArtifactDescr) (cache : Cache)
    (service : CacheService) (scope : CacheServiceScope) (force := false)
+   (maxTransfers := defaultMaxTransfers)
 : LoggerIO Unit := do
   if descrs.isEmpty then
     logWarning "no artifacts to download"
@@ -1224,7 +1247,7 @@ public def downloadArtifacts
     else return infos
   IO.FS.createDirAll cache.artifactDir
   let remoteCaption := Internal.remoteCaption service scope
-  transferArtifacts {remoteCaption, infos, kind := .get}
+  transferArtifacts {remoteCaption, infos, kind := .get, maxTransfers}
 where
   createExtraPaths path extraPaths := do
     -- Note: No intra-cache hard links (breaks permissions/pruning), so we copy
@@ -1298,11 +1321,13 @@ public def downloadOutputArtifacts
 Uploads artifacts to the cache service in one batch.
 
 With `overwrite := false`, the function does not overwrite any artifact that already exists in the
-bucket.
+bucket. At most `maxTransfers` artifacts are uploaded simultaneously. This is the value of `curl`'s
+`--parallel-max` option, so with `0`, `curl` uses its own default.
 -/
 public def uploadArtifacts
   (descrs : Vector ArtifactDescr n) (paths : Vector FilePath n)
   (service : CacheService) (scope : CacheServiceScope) (overwrite := false)
+  (maxTransfers := defaultMaxTransfers)
 : LoggerIO Unit := do
   if n = 0 then
     logWarning "no artifacts to upload"
@@ -1313,7 +1338,7 @@ public def uploadArtifacts
     return s.addIfNew url hash paths[i]
   let remoteCaption := Internal.remoteCaption service scope
   transferArtifacts {
-    remoteCaption, infos, kind := .put, overwrite
+    remoteCaption, infos, kind := .put, overwrite, maxTransfers
     key := service.impl.key, sessionToken? := service.impl.sessionToken?
   }
 

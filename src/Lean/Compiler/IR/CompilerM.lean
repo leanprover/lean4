@@ -176,8 +176,9 @@ private def exportIREntries (env : Environment) : Array (Name × Array EnvExtens
 def findEnvDecl (env : Environment) (declName : Name) : Option Decl :=
   Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.find?)
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_ir_find_env_decl]
-private def findInterpDecl (env : Environment) (declName : Name) : Option Decl :=
+private def findInterpDecl (env : @& Environment) (declName : @& Name) : Option Decl :=
   -- This function is never used in `leanir`, so no need for `findExtEntry?`
   match env.getModuleIdxFor? declName with
   | some modIdx =>
@@ -187,9 +188,10 @@ private def findInterpDecl (env : Environment) (declName : Name) : Option Decl :
     findAtSorted? (declMapExt.getModuleEntries env modIdx) declName
   | none => declMapExt.getState env |>.find? declName
 
+set_option compiler.exportBorrowAnnotation true in
 /-- Like ``findInterpDecl env (declName ++ `_boxed)`` but with optimized negative lookup. -/
 @[export lean_ir_find_env_decl_boxed]
-private def findInterpDeclBoxed (env : Environment) (declName : Name) : Option Decl :=
+private def findInterpDeclBoxed (env : @& Environment) (declName : @& Name) : Option Decl :=
   let boxed := Compiler.LCNF.mkBoxedName declName
   -- Important: get module index of base name, not boxed version. Usually the interpreter never
   -- does negative lookups except in the case of `call_boxed` which must check whether a boxed
@@ -203,8 +205,9 @@ private def findInterpDeclBoxed (env : Environment) (declName : Name) : Option D
     findAtSorted? (declMapExt.getModuleEntries env modIdx) boxed
   | none => declMapExt.getState env |>.find? boxed
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_has_compile_error]
-private def hasCompileError (env : Environment) (constName : Name) : Bool :=
+private def hasCompileError (env : @& Environment) (constName : @& Name) : Bool :=
   match env.getModuleIdxFor? constName with
   | some _ => false  -- Compile errors in imports would have stopped the build before this point
   -- TODO: do we need to store failures as a separate state? Not if we make sure to only ever
@@ -254,8 +257,9 @@ def getDecl' (n : Name) (decls : Array Decl) : CompilerM Decl := do
   let (some decl) ← findDecl' n decls | throwError s!"unknown declaration `{n}`"
   return decl
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_decl_get_sorry_dep]
-def getSorryDep (env : Environment) (declName : Name) : Option Name :=
+def getSorryDep (env : @& Environment) (declName : @& Name) : Option Name :=
   match findEnvDecl env declName with
   | some (.fdecl (info := { sorryDep? := some dep, .. }) ..) => some dep
   | _ => findRecordedSorryDep? env declName

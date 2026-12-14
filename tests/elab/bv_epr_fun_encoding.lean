@@ -32,8 +32,8 @@ h :
             (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [b] b)))) =
     true
 a✝⁵ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [a] a == 0#1) = true
-a✝⁴ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux ([c].append (List.map f [b])) c).ult 2#2 = true
-a✝³ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [b] b == 0#1) = true
+a✝⁴ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux [b] b == 0#1) = true
+a✝³ : (Std.Tactic.BVDecide.EPR.BitVec.toBvAux ([c].append (List.map f [b])) c).ult 2#2 = true
 a✝² :
   (!Std.Tactic.BVDecide.EPR.BitVec.toBvAux
           ([d].append (List.flatMap (fun x => List.map (g x) ([c].append (List.map f [b]))) [a])) d ==

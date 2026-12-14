@@ -222,11 +222,11 @@ second task will only be cancelled after redoing the synchronous work up to the 
 tactic. However, as tactics such as `bv_decide` that do significant kernel work do so synchronously
 at the moment in order to post-process any failures and as the most significant async work, that of
 checking/compiling/linting/... the top-level definition, is interrupted immediately when the mutual
-def elaborator notices that the body syntax has changed, this should not be a significant issue in
-practice. If we do want to optimize this, instead of cancelling subtrees of the snapshot tree, we
-would likely have to store an asynchronously resolved list of cancellation tokens associated with
-the tactic snapshot at hand *and all further snapshots* so that we can cancel them eagerly instead
-of waiting for elaboration to visit those later snapshots.
+def elaborator starts elaborating a new version of the definition, this should not be a significant
+issue in practice. If we do want to optimize this, instead of cancelling subtrees of the snapshot
+tree, we would likely have to store an asynchronously resolved list of cancellation tokens
+associated with the tactic snapshot at hand *and all further snapshots* so that we can cancel them
+eagerly instead of waiting for elaboration to visit those later snapshots.
 -/
 
 open Lean

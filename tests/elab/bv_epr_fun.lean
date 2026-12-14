@@ -11,13 +11,13 @@ set_option trace.Meta.Tactic.bv.epr true
 -- problem as no fact mentions it.
 /--
 trace: [Meta.Tactic.bv.epr] ✅️ Detected EPR problem
-  [Meta.Tactic.bv.epr] sort 0 : β with elements [b]
-  [Meta.Tactic.bv.epr] sort 1 : α with elements [a]
-  [Meta.Tactic.bv.epr] predicate P over [(0, β)]
-  [Meta.Tactic.bv.epr] function f over [(1, α)] to (0, β)
-  [Meta.Tactic.bv.epr] function g over [(0, β)] to (1, α)
+  [Meta.Tactic.bv.epr] sort 0 : α with elements [a]
+  [Meta.Tactic.bv.epr] sort 1 : β with elements [b]
+  [Meta.Tactic.bv.epr] predicate P over [(1, β)]
+  [Meta.Tactic.bv.epr] function f over [(0, α)] to (1, β)
+  [Meta.Tactic.bv.epr] function g over [(1, β)] to (0, α)
   [Meta.Tactic.bv.epr] ground fact: ¬P (f (g b))
-  [Meta.Tactic.bv.epr] quantified fact [1] : ∀ (x : α), P (f x)
+  [Meta.Tactic.bv.epr] quantified fact [0] : ∀ (x : α), P (f x)
 [Meta.Tactic.bv.epr] Cutting functions [g] to stratify the problem
 [Meta.Tactic.bv.epr] Discarding fact to stratify the problem: ¬P (f (g b))
 -/

@@ -1442,10 +1442,6 @@ lean_inc_ref(v_hyps_538_);
 v_target_539_ = lean_ctor_get(v_goal_521_, 3);
 lean_inc_ref(v_target_539_);
 lean_dec_ref(v_goal_521_);
-lean_inc(v___y_534_);
-lean_inc_ref(v___y_533_);
-lean_inc(v___y_532_);
-lean_inc_ref(v___y_531_);
 v___x_540_ = lean_whnf(v_00_u03c3s_537_, v___y_531_, v___y_532_, v___y_533_, v___y_534_);
 if (lean_obj_tag(v___x_540_) == 0)
 {
@@ -3726,10 +3722,6 @@ lean_inc_ref(v_hyps_1519_);
 v_target_1520_ = lean_ctor_get(v_goal_1495_, 3);
 lean_inc_ref(v_target_1520_);
 lean_dec_ref(v_goal_1495_);
-lean_inc(v___y_1505_);
-lean_inc_ref(v___y_1504_);
-lean_inc(v___y_1503_);
-lean_inc_ref(v___y_1502_);
 v___x_1521_ = lean_whnf(v_00_u03c3s_1518_, v___y_1502_, v___y_1503_, v___y_1504_, v___y_1505_);
 if (lean_obj_tag(v___x_1521_) == 0)
 {

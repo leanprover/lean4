@@ -184,7 +184,7 @@ def slowHyp (_ : SlowProp 10000) : Nat :=
   | 1 => 10
   | _ => 20
 
-/-- info: slowHyp.eq_1: ∀ (x : SlowProp 10000), slowHyp x = 10 -/
+/-- info: slowHyp.eq_1: ∀ (x : SlowProp 10000), slowHyp @x = 10 -/
 #guard_msgs in
 run_meta do
   for n in (← getEqnsFor? ``slowHyp).get! do

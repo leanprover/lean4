@@ -25,6 +25,7 @@ a test picks one by pointing an endpoint at it (e.g. `.../corrupt/a0`):
   apierror  Reservoir requests return an API error object
   token     reject (as `deny`) an upload without the session token `mock-token`
             in a signed `x-amz-security-token` header
+  verbose   as `ok`, but answer each `PUT` with a body larger than a pipe buffer
 
 A fault that does not apply to a request kind (e.g. `badcount` on a `GET`)
 behaves as `ok`. As in S3, a `PUT` with `If-None-Match: *` of an object that is
@@ -49,6 +50,14 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 ARTIFACT_TYPE = "application/vnd.reservoir.artifact"
 MAP_TYPE = "application/vnd.reservoir.outputs+json-lines"
+
+# An S3-style XML body that exceeds the pipe buffer of common platforms (64 KiB)
+VERBOSE_BODY = (
+    b'<?xml version="1.0" encoding="UTF-8"?>\n'
+    b"<Error><Code>Verbose</Code><Message>"
+    + b"x" * (128 * 1024)
+    + b"</Message></Error>\n"
+)
 
 DENY_BODY = (
     b'<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -80,6 +89,7 @@ class Mode(StrEnum):
     BAD_COUNT = "badcount"
     API_ERROR = "apierror"
     TOKEN = "token"
+    VERBOSE = "verbose"
 
 
 def content_type(path):
@@ -274,14 +284,15 @@ class Handler(BaseHTTPRequestHandler):
         elif mode == Mode.DENY or (mode == Mode.TOKEN and not self.has_signed_token()):
             self.deny()
         else:
+            resp = VERBOSE_BODY if mode == Mode.VERBOSE else b""
             path = os.path.join(STORE, *parts)
             if self.headers.get("If-None-Match") == "*" and os.path.exists(path):
-                self.respond(412, b"", "application/xml")
+                self.respond(412, resp, "application/xml")
                 return
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "wb") as f:
                 f.write(body)
-            self.respond(200, b"", "application/xml")
+            self.respond(200, resp, "application/xml")
 
 
 class Server(ThreadingHTTPServer):

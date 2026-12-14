@@ -120,6 +120,9 @@ test_err 'invalid characters in repository name' cache get --repo='!/invalid'
 test_err '`--mappings-only` is not supported' cache get --mappings-only bogus.jsonl
 with_endpoints test_err '`--mappings-only` requires services' cache get --mappings-only
 
+# Verify `--max-transfers` validation
+test_err '`--max-transfers` should be a natural number' cache get --max-transfers=bogus
+
 # Verify `--service` validation
 test_err 'service not found `bogus`' \
   cache get --service='bogus'
@@ -242,8 +245,17 @@ test_cmd_eq 1 grep -c "^PUT /ok/r0/test/$REV.jsonl -> 200$" "$SERVER_LOG"
 test_not_out 'already exists' cache put outputs.jsonl --scope=test --force-overwrite
 test_cmd_eq "$NUM_ARTS" grep -c "^PUT /ok/a0/test/.* -> 200$" "$SERVER_LOG"
 
-# Verify a rejected artifact upload is reported
+# Verify large upload response bodies do not stall the upload,
+# both when it stores the artifacts and when they already exist
+: > "$SERVER_LOG"
+test_out 'uploaded artifact' cache put outputs.jsonl --scope=verbose --service=verbose
+test_artifacts "$NUM_ARTS" "$STORE_DIR/a0/verbose"
+test_out 'already exists' cache put outputs.jsonl --scope=verbose --service=verbose
+test_cmd_eq "$NUM_ARTS" grep -c "^PUT /verbose/a0/verbose/.* -> 412$" "$SERVER_LOG"
+
+# Verify a rejected artifact upload is reported with the bucket's response
 test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --service=deny
+match_text 'AccessDenied' produced.out
 # Verify a rejected outputs upload is reported
 test_err 'failed to upload artifact' cache put outputs.jsonl --scope=test --service=denyRevisions
 
@@ -416,6 +428,24 @@ test_cmd rm -rf "$CACHE_DIR"
 CURL="$CURL_MOCK" BAD_CURL=nofile REAL_CURL="$CURL_REAL" BAD_CURL_DIR="$CACHE_DIR/artifacts" \
   test_err 'failed to download some artifacts' cache get outputs.jsonl --scope=test --service=ok
 test_artifacts 0
+
+# Verify `curl` is limited to the default number of simultaneous transfers
+# and that `--max-transfers` overrides that limit
+CURL_ARGS="$WORK_DIR/curl-args.txt"
+test_cmd rm -rf "$CACHE_DIR"
+CURL="$CURL_MOCK" BAD_CURL=args REAL_CURL="$CURL_REAL" BAD_CURL_ARGS="$CURL_ARGS" \
+  test_run cache get outputs.jsonl --scope=test --service=ok
+test_artifacts "$NUM_ARTS"
+match_text '--parallel-max 100 ' "$CURL_ARGS"
+test_cmd rm -rf "$CACHE_DIR" "$CURL_ARGS"
+CURL="$CURL_MOCK" BAD_CURL=args REAL_CURL="$CURL_REAL" BAD_CURL_ARGS="$CURL_ARGS" \
+  test_run cache get outputs.jsonl --scope=test --service=ok --max-transfers=7
+test_artifacts "$NUM_ARTS"
+match_text '--parallel-max 7 ' "$CURL_ARGS"
+test_cmd rm -f "$CURL_ARGS"
+CURL="$CURL_MOCK" BAD_CURL=args REAL_CURL="$CURL_REAL" BAD_CURL_ARGS="$CURL_ARGS" \
+  test_run cache put outputs.jsonl --scope=test --max-transfers=0
+match_text '--parallel-max 0 ' "$CURL_ARGS"
 
 # Verify an error response is reported along with its body
 test_cmd rm -rf .lake/build "$CACHE_DIR"

@@ -18430,7 +18430,7 @@ goto v___jp_5768_;
 }
 case 1:
 {
-lean_object* v_uri_5786_; lean_object* v_scheme_5787_; lean_object* v_authority_5788_; lean_object* v_path_5789_; lean_object* v_query_5790_; lean_object* v___y_5792_; uint8_t v___y_5793_; lean_object* v___y_5803_; lean_object* v___y_5806_; lean_object* v___y_5807_; lean_object* v___y_5808_; lean_object* v___y_5809_; lean_object* v___y_5810_; lean_object* v___y_5816_; lean_object* v_port_5817_; lean_object* v___y_5818_; lean_object* v___y_5819_; lean_object* v___y_5820_; 
+lean_object* v_uri_5786_; lean_object* v_scheme_5787_; lean_object* v_authority_5788_; lean_object* v_path_5789_; lean_object* v_query_5790_; lean_object* v___y_5792_; uint8_t v___y_5793_; lean_object* v___y_5803_; lean_object* v___y_5806_; lean_object* v___y_5807_; lean_object* v___y_5808_; lean_object* v___y_5809_; lean_object* v___y_5810_; lean_object* v___y_5816_; lean_object* v___y_5817_; lean_object* v___y_5818_; lean_object* v_port_5819_; lean_object* v___y_5820_; 
 v_uri_5786_ = lean_ctor_get(v_uri_5765_, 0);
 lean_inc_ref(v_uri_5786_);
 lean_dec_ref_known(v_uri_5765_, 1);
@@ -18546,9 +18546,9 @@ v_name_5845_ = lean_ctor_get(v_host_5833_, 0);
 lean_inc_ref(v_name_5845_);
 lean_dec_ref_known(v_host_5833_, 1);
 v___y_5816_ = v___x_5844_;
-v_port_5817_ = v_port_5834_;
+v___y_5817_ = v___x_5842_;
 v___y_5818_ = v___x_5843_;
-v___y_5819_ = v___x_5842_;
+v_port_5819_ = v_port_5834_;
 v___y_5820_ = v_name_5845_;
 goto v___jp_5815_;
 }
@@ -18561,9 +18561,9 @@ lean_dec_ref_known(v_host_5833_, 1);
 v___x_5847_ = lean_uv_ntop_v4(v_ipv4_5846_);
 lean_dec_ref(v_ipv4_5846_);
 v___y_5816_ = v___x_5844_;
-v_port_5817_ = v_port_5834_;
+v___y_5817_ = v___x_5842_;
 v___y_5818_ = v___x_5843_;
-v___y_5819_ = v___x_5842_;
+v_port_5819_ = v_port_5834_;
 v___y_5820_ = v___x_5847_;
 goto v___jp_5815_;
 }
@@ -18581,18 +18581,18 @@ lean_dec_ref(v___x_5850_);
 v___x_5852_ = ((lean_object*)(l_Std_Http_Internal_Test_uriHandler___redArg___closed__3));
 v___x_5853_ = lean_string_append(v___x_5851_, v___x_5852_);
 v___y_5816_ = v___x_5844_;
-v_port_5817_ = v_port_5834_;
+v___y_5817_ = v___x_5842_;
 v___y_5818_ = v___x_5843_;
-v___y_5819_ = v___x_5842_;
+v_port_5819_ = v_port_5834_;
 v___y_5820_ = v___x_5853_;
 goto v___jp_5815_;
 }
 default: 
 {
 v___y_5816_ = v___x_5844_;
-v_port_5817_ = v_port_5834_;
+v___y_5817_ = v___x_5842_;
 v___y_5818_ = v___x_5843_;
-v___y_5819_ = v___x_5842_;
+v_port_5819_ = v_port_5834_;
 v___y_5820_ = v___x_5844_;
 goto v___jp_5815_;
 }
@@ -18631,13 +18631,13 @@ goto v___jp_5791_;
 v___jp_5805_:
 {
 lean_object* v___x_5811_; lean_object* v___x_5812_; lean_object* v___x_5813_; uint8_t v___x_5814_; 
-lean_dec(v___y_5809_);
-v___x_5811_ = lean_string_append(v___y_5806_, v___y_5807_);
-lean_dec_ref(v___y_5807_);
+lean_dec(v___y_5808_);
+v___x_5811_ = lean_string_append(v___y_5807_, v___y_5806_);
+lean_dec_ref(v___y_5806_);
 v___x_5812_ = lean_string_append(v___x_5811_, v___y_5810_);
 lean_dec_ref(v___y_5810_);
-lean_inc_ref(v___y_5808_);
-v___x_5813_ = lean_string_append(v___y_5808_, v___x_5812_);
+lean_inc_ref(v___y_5809_);
+v___x_5813_ = lean_string_append(v___y_5809_, v___x_5812_);
 lean_dec_ref(v___x_5812_);
 v___x_5814_ = 1;
 v___y_5792_ = v___x_5813_;
@@ -18646,16 +18646,16 @@ goto v___jp_5791_;
 }
 v___jp_5815_:
 {
-switch(lean_obj_tag(v_port_5817_))
+switch(lean_obj_tag(v_port_5819_))
 {
 case 0:
 {
 lean_object* v___x_5821_; 
 v___x_5821_ = ((lean_object*)(l_panic___at___00Std_Http_Internal_Test_assertStatus_spec__0___closed__0));
-v___y_5806_ = v___y_5816_;
-v___y_5807_ = v___y_5820_;
-v___y_5808_ = v___y_5818_;
-v___y_5809_ = v___y_5819_;
+v___y_5806_ = v___y_5820_;
+v___y_5807_ = v___y_5816_;
+v___y_5808_ = v___y_5817_;
+v___y_5809_ = v___y_5818_;
 v___y_5810_ = v___x_5821_;
 goto v___jp_5805_;
 }
@@ -18663,27 +18663,27 @@ case 1:
 {
 lean_object* v___x_5822_; 
 v___x_5822_ = ((lean_object*)(l_Std_Http_Internal_Test_uriHandler___redArg___closed__1));
-v___y_5806_ = v___y_5816_;
-v___y_5807_ = v___y_5820_;
-v___y_5808_ = v___y_5818_;
-v___y_5809_ = v___y_5819_;
+v___y_5806_ = v___y_5820_;
+v___y_5807_ = v___y_5816_;
+v___y_5808_ = v___y_5817_;
+v___y_5809_ = v___y_5818_;
 v___y_5810_ = v___x_5822_;
 goto v___jp_5805_;
 }
 default: 
 {
 uint16_t v_port_5823_; lean_object* v___x_5824_; lean_object* v___x_5825_; lean_object* v___x_5826_; lean_object* v___x_5827_; 
-v_port_5823_ = lean_ctor_get_uint16(v_port_5817_, 0);
-lean_dec_ref_known(v_port_5817_, 0);
+v_port_5823_ = lean_ctor_get_uint16(v_port_5819_, 0);
+lean_dec_ref_known(v_port_5819_, 0);
 v___x_5824_ = ((lean_object*)(l_Std_Http_Internal_Test_uriHandler___redArg___closed__1));
 v___x_5825_ = lean_uint16_to_nat(v_port_5823_);
 v___x_5826_ = l_Nat_reprFast(v___x_5825_);
 v___x_5827_ = lean_string_append(v___x_5824_, v___x_5826_);
 lean_dec_ref(v___x_5826_);
-v___y_5806_ = v___y_5816_;
-v___y_5807_ = v___y_5820_;
-v___y_5808_ = v___y_5818_;
-v___y_5809_ = v___y_5819_;
+v___y_5806_ = v___y_5820_;
+v___y_5807_ = v___y_5816_;
+v___y_5808_ = v___y_5817_;
+v___y_5809_ = v___y_5818_;
 v___y_5810_ = v___x_5827_;
 goto v___jp_5805_;
 }

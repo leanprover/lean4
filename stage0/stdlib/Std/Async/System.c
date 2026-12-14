@@ -1541,7 +1541,7 @@ return v___x_379_;
 else
 {
 lean_object* v_head_380_; lean_object* v___x_381_; lean_object* v___x_382_; 
-lean_inc(v_tail_377_);
+lean_inc_ref(v_tail_377_);
 v_head_380_ = lean_ctor_get(v_x_374_, 0);
 lean_inc(v_head_380_);
 lean_dec_ref_known(v_x_374_, 2);
@@ -2599,7 +2599,7 @@ return v_head_852_;
 else
 {
 lean_object* v_head_853_; lean_object* v___x_854_; 
-lean_inc(v_tail_851_);
+lean_inc_ref(v_tail_851_);
 v_head_853_ = lean_ctor_get(v_x_848_, 0);
 lean_inc(v_head_853_);
 lean_dec_ref_known(v_x_848_, 2);
@@ -2862,7 +2862,7 @@ return v___x_927_;
 else
 {
 lean_object* v_head_928_; lean_object* v___x_929_; lean_object* v___x_930_; 
-lean_inc(v_tail_925_);
+lean_inc_ref(v_tail_925_);
 v_head_928_ = lean_ctor_get(v_x_922_, 0);
 lean_inc(v_head_928_);
 lean_dec_ref_known(v_x_922_, 2);
@@ -4190,8 +4190,8 @@ lean_object* v___x_1350_;
 if (v_isShared_1344_ == 0)
 {
 lean_ctor_set(v___x_1343_, 4, v___y_1348_);
-lean_ctor_set(v___x_1343_, 2, v___y_1346_);
-lean_ctor_set(v___x_1343_, 1, v___y_1347_);
+lean_ctor_set(v___x_1343_, 2, v___y_1347_);
+lean_ctor_set(v___x_1343_, 1, v___y_1346_);
 v___x_1350_ = v___x_1343_;
 goto v_reusejp_1349_;
 }
@@ -4200,8 +4200,8 @@ else
 lean_object* v_reuseFailAlloc_1354_; 
 v_reuseFailAlloc_1354_ = lean_alloc_ctor(0, 5, 0);
 lean_ctor_set(v_reuseFailAlloc_1354_, 0, v_username_1337_);
-lean_ctor_set(v_reuseFailAlloc_1354_, 1, v___y_1347_);
-lean_ctor_set(v_reuseFailAlloc_1354_, 2, v___y_1346_);
+lean_ctor_set(v_reuseFailAlloc_1354_, 1, v___y_1346_);
+lean_ctor_set(v_reuseFailAlloc_1354_, 2, v___y_1347_);
 lean_ctor_set(v_reuseFailAlloc_1354_, 3, v_shell_1340_);
 lean_ctor_set(v_reuseFailAlloc_1354_, 4, v___y_1348_);
 v___x_1350_ = v_reuseFailAlloc_1354_;
@@ -4236,8 +4236,8 @@ if (lean_obj_tag(v_homedir_1341_) == 0)
 {
 lean_object* v___x_1358_; 
 v___x_1358_ = lean_box(0);
-v___y_1346_ = v___y_1357_;
-v___y_1347_ = v___y_1356_;
+v___y_1346_ = v___y_1356_;
+v___y_1347_ = v___y_1357_;
 v___y_1348_ = v___x_1358_;
 goto v___jp_1345_;
 }
@@ -4278,8 +4278,8 @@ goto v_reusejp_1363_;
 }
 v_reusejp_1363_:
 {
-v___y_1346_ = v___y_1357_;
-v___y_1347_ = v___y_1356_;
+v___y_1346_ = v___y_1356_;
+v___y_1347_ = v___y_1357_;
 v___y_1348_ = v___x_1364_;
 goto v___jp_1345_;
 }

@@ -11,11 +11,14 @@ import Init.Data.Nat.Div.Basic
 
 @[expose] public section
 
-/-- Determines if the given integer is a valid [Unicode scalar value](https://www.unicode.org/glossary/#unicode_scalar_value).
+@[deprecated Nat.IsValidChar (since := "2026-12-10")]
+abbrev Nat.isValidChar (n : Nat) : Prop := n.IsValidChar
 
-Note that values in `[0xd800, 0xdfff]` are reserved for [UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
--/
-@[inline, reducible] def isValidChar (n : UInt32) : Prop :=
+@[deprecated UInt32.IsValidChar (since := "2026-12-10")]
+abbrev UInt32.isValidChar (n : UInt32) : Prop := n.IsValidChar
+
+@[deprecated UInt32.IsValidChar (since := "2026-12-10")]
+abbrev isValidChar (n : UInt32) : Prop :=
   n < 0xd800 ∨ (0xdfff < n ∧ n < 0x110000)
 
 namespace Char
@@ -40,13 +43,13 @@ instance (a b : Char) :  Decidable (a < b) :=
 instance (a b : Char) : Decidable (a ≤ b) :=
   UInt32.decLe _ _
 
-/--
-True for natural numbers that are valid [Unicode scalar
-values](https://www.unicode.org/glossary/#unicode_scalar_value).
--/
-abbrev isValidCharNat (n : Nat) : Prop :=
-  n < 0xd800 ∨ (0xdfff < n ∧ n < 0x110000)
+@[deprecated isValidChar_val (since := "2026-12-10")]
+theorem valid (c : Char) : c.val.IsValidChar := c.isValidChar_val
 
+@[deprecated Nat.IsValidChar (since := "2026-12-10")]
+abbrev isValidCharNat (n : Nat) : Prop := n.IsValidChar
+
+@[deprecated "use `Nat.IsValidChar` directly" (since := "2026-12-10")]
 theorem isValidUInt32 (n : Nat) (h : isValidCharNat n) : n < UInt32.size := by
   match h with
   | Or.inl h        =>
@@ -56,6 +59,7 @@ theorem isValidUInt32 (n : Nat) (h : isValidCharNat n) : n < UInt32.size := by
     apply Nat.lt_trans h₂
     decide
 
+@[deprecated "use `Char.ofNatAux` with `Nat.IsValidChar`" (since := "2026-12-10")]
 theorem isValidChar_of_isValidCharNat (n : Nat) (h : isValidCharNat n) : isValidChar (UInt32.ofNatLT n (isValidUInt32 n h)) :=
   match h with
   | Or.inl h =>
@@ -63,6 +67,7 @@ theorem isValidChar_of_isValidCharNat (n : Nat) (h : isValidCharNat n) : isValid
   | Or.inr ⟨h₁, h₂⟩ =>
     Or.inr ⟨UInt32.lt_ofNatLT_of_lt _ (by decide) h₁, UInt32.ofNatLT_lt_of_lt _ (by decide) h₂⟩
 
+@[deprecated "use `Char.isValidChar_val`" (since := "2026-12-10")]
 theorem isValidChar_zero : isValidChar 0 :=
   Or.inl (by decide)
 

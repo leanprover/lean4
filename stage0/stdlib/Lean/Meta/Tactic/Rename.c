@@ -1043,7 +1043,6 @@ else
 lean_object* v_a_299_; lean_object* v___x_301_; uint8_t v_isShared_302_; uint8_t v_isSharedCheck_306_; 
 lean_dec_ref(v___y_248_);
 lean_dec(v_userNameNew_247_);
-lean_dec(v_fvarId_246_);
 lean_dec(v_mvarId_244_);
 v_a_299_ = lean_ctor_get(v___x_253_, 0);
 v_isSharedCheck_306_ = !lean_is_exclusive(v___x_253_);
@@ -1093,6 +1092,7 @@ v_res_316_ = l_Lean_MVarId_rename___lam__0(v_mvarId_307_, v___x_308_, v_fvarId_3
 lean_dec(v___y_314_);
 lean_dec_ref(v___y_313_);
 lean_dec(v___y_312_);
+lean_dec(v_fvarId_309_);
 return v_res_316_;
 }
 }

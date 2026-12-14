@@ -54,9 +54,10 @@ for its declarations until the next dynamic library is loaded.
 @[extern "lean_mark_non_native_module"]
 private opaque markNonNativeModule (mod : @& Name) : BaseIO Unit
 
+set_option compiler.exportBorrowAnnotation true in
 /-- Returns the module defining the imported declaration, or the anonymous name. -/
 @[export lean_get_imported_decl_module]
-private def getImportedDeclModule (env : Environment) (declName : Name) : Name :=
+private def getImportedDeclModule (env : @& Environment) (declName : @& Name) : Name :=
   match env.getModuleIdxFor? declName with
   | some idx => env.header.moduleNames[idx]?.getD .anonymous
   | none => .anonymous
@@ -135,12 +136,14 @@ def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) 
 def getBuiltinInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env builtinInitAttr fn
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_regular_init_fn_name_for]
-def getRegularInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
+def getRegularInitFnNameFor? (env : @& Environment) (fn : @& Name) : Option Name :=
   getInitFnNameForCore? env regularInitAttr fn
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_init_fn_name_for]
-def getInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
+def getInitFnNameFor? (env : @& Environment) (fn : @& Name) : Option Name :=
   getBuiltinInitFnNameFor? env fn <|> getRegularInitFnNameFor? env fn
 
 def isIOUnitInitFnCore (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Bool :=

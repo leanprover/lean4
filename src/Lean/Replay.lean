@@ -146,10 +146,20 @@ partial def replayConstant (name : Name) : M Unit := do
         | .recInfo info =>
           modify fun s => { s with postponedRecursors := s.postponedRecursors.insert info.name }
         | .quotInfo _ =>
+          -- The kernel adds all four quotient constants at once, so none of them may be added again.
+          let quotNames := Declaration.quotDecl.getNames
+          unless quotNames.contains name do
+            throw <| .userError s!"'{name}' is not a quotient constant"
+          for n in quotNames do
+            modify fun s => { s with remaining := s.remaining.erase n, pending := s.pending.erase n }
           -- `Quot.lift` and `Quot.ind` have types that reference `Eq`,
           -- so we need to ensure `Eq` is replayed before adding the quotient declaration.
           replayConstant `Eq
           addDecl (Declaration.quotDecl)
+          for n in quotNames do
+            if let some ci := (← read).newConstants[n]? then
+              unless (← get).env.find? n == some ci do
+                throw <| .userError s!"Invalid quotient constant {n}"
         modify fun s => { s with pending := s.pending.erase name }
       catch ex =>
         throw <| .userError s!"while replaying declaration '{name}':\n{ex}"
@@ -208,12 +218,14 @@ public def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.E
   let remaining : NameSet := newConstants.fold (init := ∅) fun s n _ => s.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
     ReaderT.run (r := { newConstants }) do
-      -- The kernel unfolds string literals to `String.ofList [Char.ofNat n, ...]`
-      -- (see `string_lit_to_constructor`), so these constants are needed to check any declaration
-      -- that reduces a string literal, but `getUsedConstants` does not report them.
-      -- Replay them (if present) before anything else.
-      replayConstant ``String.ofList
-      replayConstant ``Char.ofNat
+      -- The kernel reduces the bytes of a string literal to a byte array literal, and the data of a
+      -- byte array literal to `Array.mk [UInt8.ofNat n, ...]`, so these constants are needed to
+      -- check any declaration that reduces a string or byte array literal, but `getUsedConstants`
+      -- does not report them (`leanexport` exports them for the same reason). Replay them (if
+      -- present) before anything else.
+      replayConstant ``String
+      replayConstant ``ByteArray
+      replayConstant ``UInt8.ofNat
       for n in remaining do
         replayConstant n
       checkPostponedConstructors

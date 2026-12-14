@@ -8134,8 +8134,8 @@ v___x_2659_ = lean_st_ref_get(v___y_2657_);
 v_env_2660_ = lean_ctor_get(v___x_2659_, 0);
 lean_inc_ref(v_env_2660_);
 lean_dec(v___x_2659_);
-lean_inc(v_constName_2654_);
 v___x_2661_ = lean_has_compile_error(v_env_2660_, v_constName_2654_);
+lean_dec_ref(v_env_2660_);
 if (v___x_2661_ == 0)
 {
 lean_object* v___x_2662_; lean_object* v_env_2663_; lean_object* v___x_2664_; lean_object* v___x_2665_; lean_object* v___x_2666_; 

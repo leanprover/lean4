@@ -41,7 +41,8 @@ def mkFunextFor (xs : Array Expr) (β : Expr) : MetaM Expr := do
   let quotSound := mkApp5 (mkConst ``Quot.sound [w]) type eqv f g h
   let Quot_mk_f := mkApp3 (mkConst ``Quot.mk [w]) type eqv f
   let Quot_mk_g := mkApp3 (mkConst ``Quot.mk [w]) type eqv g
-  let result := mkApp6 (mkConst ``congrArg [w, w]) quotEqv type Quot_mk_f Quot_mk_g extfunApp quotSound
+  let result := mkApp6 (mkConst ``congrArg [mkLevelMax' 1 w, w]) quotEqv type Quot_mk_f Quot_mk_g
+    extfunApp quotSound
   let result ← mkLambdaFVars #[f, g, h] result
   return result
 

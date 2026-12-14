@@ -18,18 +18,18 @@ public section
 namespace Nat
 
 @[simp]
-theorem not_isPowerOfTwo_zero : ¬isPowerOfTwo 0 := by
-  rw [isPowerOfTwo, not_exists]
+theorem not_isPowerOfTwo_zero : ¬IsPowerOfTwo 0 := by
+  rw [IsPowerOfTwo, not_exists]
   intro x
   have := one_le_pow x 2 (by decide)
   omega
 
-private theorem ne_zero_of_isPowerOfTwo {n : Nat} (h : n.isPowerOfTwo) : n ≠ 0 := by
+private theorem ne_zero_of_isPowerOfTwo {n : Nat} (h : n.IsPowerOfTwo) : n ≠ 0 := by
   rintro rfl
   simp at h
 
-private theorem le_of_isPowerOfTwo_of_lt_two_mul {k n m : Nat} (hn : n.isPowerOfTwo)
-    (hm : m.isPowerOfTwo) (hn₂ : n < 2 * k) (hm₁ : k ≤ m) : n ≤ m := by
+private theorem le_of_isPowerOfTwo_of_lt_two_mul {k n m : Nat} (hn : n.IsPowerOfTwo)
+    (hm : m.IsPowerOfTwo) (hn₂ : n < 2 * k) (hm₁ : k ≤ m) : n ≤ m := by
   obtain ⟨n, rfl⟩ := hn
   obtain ⟨m, rfl⟩ := hm
   rw [Nat.pow_le_pow_iff_right (by omega), Nat.le_iff_lt_add_one,
@@ -37,11 +37,11 @@ private theorem le_of_isPowerOfTwo_of_lt_two_mul {k n m : Nat} (hn : n.isPowerOf
   exact Nat.lt_of_lt_of_le hn₂ (Nat.mul_le_mul_left _ hm₁)
 
 theorem nextPowerOfTwo_eq_iff {n m : Nat} :
-    n.nextPowerOfTwo = m ↔ n ≤ m ∧ m.isPowerOfTwo ∧ ∀ k, n ≤ k → k.isPowerOfTwo → m ≤ k := by
+    n.nextPowerOfTwo = m ↔ n ≤ m ∧ m.IsPowerOfTwo ∧ ∀ k, n ≤ k → k.IsPowerOfTwo → m ≤ k := by
   rw [nextPowerOfTwo]
-  suffices ∀ l h, l.isPowerOfTwo → l < 2 * n →
+  suffices ∀ l h, l.IsPowerOfTwo → l < 2 * n →
       (nextPowerOfTwo.go n l h = m ↔
-        n ≤ m ∧ m.isPowerOfTwo ∧ ∀ k, n ≤ k → k.isPowerOfTwo → m ≤ k) by
+        n ≤ m ∧ m.IsPowerOfTwo ∧ ∀ k, n ≤ k → k.IsPowerOfTwo → m ≤ k) by
     obtain (rfl|hn) := Nat.eq_zero_or_pos n
     · simp only [nextPowerOfTwo.go, not_lt_zero, ↓reduceIte, zero_le, forall_const, true_and]
       refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => ?_⟩
@@ -65,14 +65,14 @@ theorem nextPowerOfTwo_eq_iff {n m : Nat} :
 theorem le_nextPowerOfTwo (n : Nat) : n ≤ n.nextPowerOfTwo :=
   (nextPowerOfTwo_eq_iff.1 rfl).1
 
-theorem nextPowerOfTwo_le {n m : Nat} (hn : n ≤ m) (hm : m.isPowerOfTwo) : n.nextPowerOfTwo ≤ m :=
+theorem nextPowerOfTwo_le {n m : Nat} (hn : n ≤ m) (hm : m.IsPowerOfTwo) : n.nextPowerOfTwo ≤ m :=
   (nextPowerOfTwo_eq_iff.1 rfl).2.2 _ hn hm
 
-theorem nextPowerOfTwo_eq_self {n : Nat} (h : n.isPowerOfTwo) : n.nextPowerOfTwo = n :=
+theorem nextPowerOfTwo_eq_self {n : Nat} (h : n.IsPowerOfTwo) : n.nextPowerOfTwo = n :=
  nextPowerOfTwo_eq_iff.2 (by simp +contextual [h])
 
 @[simp]
-theorem isPowerOfTwo_nextPowerOfTwo (n : Nat) : n.nextPowerOfTwo.isPowerOfTwo :=
+theorem isPowerOfTwo_nextPowerOfTwo (n : Nat) : n.nextPowerOfTwo.IsPowerOfTwo :=
   (nextPowerOfTwo_eq_iff.1 rfl).2.1
 
 end Nat

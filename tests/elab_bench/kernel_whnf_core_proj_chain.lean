@@ -6,11 +6,46 @@ public meta import Lean
 Benchmark kernel `whnf_core` on chains of projection steps (regression from #16790), for growing
 `n`. The kernel time must grow linearly in `n`.
 
-`step e := ⟨e.1, e.1 :: e.2⟩` with `Expr.proj` fields, as compiled structural recursion and
-unfolded projection functions give the kernel. `run n e0` is `step (step (... e0))`. The `k`-th
-element of the memory is `(step^k e0).1`, whose `whnf_core` chain walks the `k` structures below
-it. The elements cost O(n) in total if each intermediate `(step^j e0).1` is cached, and O(n²) if
-only the first term of a chain is.
+`step e := ⟨e.1, e.1 :: e.2⟩`, where `e.1` and `e.2` are `Expr.proj` terms, as compiled structural
+recursion and unfolded projection functions give the kernel. `run n e` applies `step` to `e`
+`n` times. Below, `e0` is `⟨7, []⟩` and `s k` is `e0` with `step` applied `k` times.
+
+The kernel evaluates `(run n e0).memory.sum`. The weak head normal form of the list is one cons
+cell whose head and tail are not reduced. `List.sum` reduces the head of the cell, and then its
+tail, which gives the next cell:
+
+  (run n e0).memory  ⟶  (s (n-1)).1 :: (s (n-1)).2
+        (s (n-1)).2  ⟶  (s (n-2)).1 :: (s (n-2)).2
+        (s (n-2)).2  ⟶  (s (n-3)).1 :: (s (n-3)).2
+                     ...
+            (s 1).2  ⟶  (s 0).1 :: (s 0).2
+            (s 0).2  ⟶  []
+
+The heads of these cells are the terms `whnf_core` is called on, in this order:
+
+  (s (n-1)).1,  (s (n-2)).1,  (s (n-3)).1,  ...,  (s 0).1
+
+The first call, on `(s (n-1)).1`, takes `n` projection steps:
+
+  (s (n-1)).1  ⟶  (s (n-2)).1  ⟶  ...  ⟶  (s 0).1  ⟶  7
+
+In each step the `Proj` case of `type_checker::whnf_core_cached` is at a term `e = (s (k+1)).1`.
+It reduces `s (k+1)` to the constructor application `⟨(s k).1, (s k).1 :: (s k).2⟩`, takes the
+first field `m = (s k).1`, and calls itself on `m`:
+
+  r = whnf_core_cached(*m, cheap_rec, cheap_proj, true);
+
+The last argument says whether this call looks `m` up in the `whnf_core` cache, and stores
+`m ↦ 7` in it when it returns.
+
+#16790 passed `false` at this call. Then the `n` steps of the first call store one entry,
+`(s (n-1)).1 ↦ 7`, for the term the first call started from. The terms `m` of the steps,
+`(s (n-2)).1, ..., (s 0).1`, get no entry. They are the terms of the later calls. So the later
+call on `(s k).1` finds no entry and takes `k + 1` projection steps, and all calls together take
+O(n²) steps.
+
+#17036 passes `true`. Then each `m` gets an entry, each later call is a cache hit, and all calls
+together take O(n) steps.
 -/
 
 open Lean Meta

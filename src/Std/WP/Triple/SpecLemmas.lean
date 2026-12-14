@@ -592,7 +592,7 @@ theorem Spec.throw_ExceptT_lift [MonadExceptOf ε m]
     Triple (MonadExceptOf.throw (ε:=ε) err : ExceptT ε' m α)
       (wp (MonadExceptOf.throw (ε:=ε) err : m (@Except.{u, u} ε' α))
         (fun r => match r with | .ok a => post a | .error e => eposts.fst e) eposts.snd) post eposts :=
-  Triple.intro (by rw [MonadicWP.wp_throw_lift_ExceptT_apply_eq]; apply WP.wp_monotone_post; intro r; cases r <;> rfl)
+  Triple.intro (by rw [MonadicWP.wp_throw_lift_ExceptT_apply_eq]; apply WP.wp_mono_post; intro r; cases r <;> rfl)
 
 
 @[spec]
@@ -629,7 +629,7 @@ theorem Spec.tryCatch_ExceptT_lift
     Triple (MonadExceptOf.tryCatch (ε:=ε) x h : ExceptT ε' m α)
       (wp (MonadExceptOf.tryCatch (ε:=ε) x h : m (@Except.{u, u} ε' α))
         (fun | .ok a => post a | .error e => eposts.fst e) eposts.snd) post eposts :=
-  Triple.intro (by rw [MonadicWP.wp_tryCatch_lift_ExceptT_apply_eq]; apply WP.wp_monotone_post; intro r; cases r <;> rfl)
+  Triple.intro (by rw [MonadicWP.wp_tryCatch_lift_ExceptT_apply_eq]; apply WP.wp_mono_post; intro r; cases r <;> rfl)
 
 
 @[spec]
@@ -2315,7 +2315,7 @@ theorem evalsBelow_ofMeasure_lex {α : Type} {Pred : Type} [CompleteLattice Pred
         (⌜(f a').1 = ma.1⌝ ⊓ (ofMeasure (Pred := Pred) fun a => (f a).2).EvalsBelow a' ma.2)) := by
   simp only [evalsBelow_ofMeasure]
   rw [CompleteLattice.ofProp_meet_ofProp, CompleteLattice.ofProp_join_ofProp]
-  exact congrArg _ (propext Prod.lex_def)
+  exact congrArg _ (propext Prod.lex_iff)
 
 /-- Pointwise characterization of `EvalsBelow` on a function lattice, for `ofMeasure`
 measures. -/

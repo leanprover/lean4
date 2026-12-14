@@ -768,10 +768,10 @@ v___jp_273_:
 {
 if (v_modified_272_ == 0)
 {
-lean_inc_ref(v_expr_270_);
 lean_inc_ref(v_type_271_);
-v___y_259_ = v_type_271_;
-v___y_260_ = v_expr_270_;
+lean_inc_ref(v_expr_270_);
+v___y_259_ = v_expr_270_;
+v___y_260_ = v_type_271_;
 v___y_261_ = v___y_274_;
 v___y_262_ = v___y_275_;
 v___y_263_ = v___y_276_;
@@ -810,10 +810,10 @@ v___x_290_ = l_Lean_throwError___at___00Lean_Meta_GeneralizeTelescope_generalize
 if (lean_obj_tag(v___x_290_) == 0)
 {
 lean_dec_ref_known(v___x_290_, 1);
-lean_inc_ref(v_expr_270_);
 lean_inc_ref(v_type_271_);
-v___y_259_ = v_type_271_;
-v___y_260_ = v_expr_270_;
+lean_inc_ref(v_expr_270_);
+v___y_259_ = v_expr_270_;
+v___y_260_ = v_type_271_;
 v___y_261_ = v___y_274_;
 v___y_262_ = v___y_275_;
 v___y_263_ = v___y_276_;
@@ -868,10 +868,10 @@ return v___x_296_;
 }
 else
 {
-lean_inc_ref(v_expr_270_);
 lean_inc_ref(v_type_271_);
-v___y_259_ = v_type_271_;
-v___y_260_ = v_expr_270_;
+lean_inc_ref(v_expr_270_);
+v___y_259_ = v_expr_270_;
+v___y_260_ = v_type_271_;
 v___y_261_ = v___y_274_;
 v___y_262_ = v___y_275_;
 v___y_263_ = v___y_276_;
@@ -995,8 +995,8 @@ v___jp_258_:
 lean_object* v___x_265_; 
 v___x_265_ = ((lean_object*)(l_Lean_Meta_GeneralizeTelescope_generalizeTelescopeAux___redArg___closed__1));
 v_baseUserName_239_ = v___x_265_;
-v_e_240_ = v___y_260_;
-v_type_241_ = v___y_259_;
+v_e_240_ = v___y_259_;
+v_type_241_ = v___y_260_;
 v___y_242_ = v___y_261_;
 v___y_243_ = v___y_262_;
 v___y_244_ = v___y_263_;
@@ -1295,10 +1295,6 @@ lean_object* v_v_495_; lean_object* v___x_496_; lean_object* v_bs_x27_497_; lean
 v_v_495_ = lean_array_uget(v_bs_487_, v_i_486_);
 v___x_496_ = lean_unsigned_to_nat(0u);
 v_bs_x27_497_ = lean_array_uset(v_bs_487_, v_i_486_, v___x_496_);
-lean_inc(v___y_491_);
-lean_inc_ref(v___y_490_);
-lean_inc(v___y_489_);
-lean_inc_ref(v___y_488_);
 lean_inc(v_v_495_);
 v___x_498_ = lean_infer_type(v_v_495_, v___y_488_, v___y_489_, v___y_490_, v___y_491_);
 if (lean_obj_tag(v___x_498_) == 0)

@@ -61,6 +61,12 @@ structure AttributeImpl extends AttributeImplCore where
   -/
   add (decl : Name) (stx : Syntax) (kind : AttributeKind) : AttrM Unit
   erase (decl : Name) : AttrM Unit := throwError "Attribute `[{name}]` cannot be erased"
+  /--
+  The `attrInstance`s that `add` applies to the declaration in addition to this attribute, given the
+  same `stx` as `add`. Checks such as the suppression of deprecation warnings in declarations marked
+  `@[deprecated]` also look at these attributes.
+  -/
+  forwardedAttrs (stx : Syntax) : Array Syntax := #[]
   deriving Inhabited
 
 builtin_initialize attributeMapRef : IO.Ref (Std.HashMap Name AttributeImpl) ← IO.mkRef {}

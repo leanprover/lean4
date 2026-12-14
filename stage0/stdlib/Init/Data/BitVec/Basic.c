@@ -431,8 +431,8 @@ LEAN_EXPORT uint8_t l_BitVec_umulOverflow(lean_object*, lean_object*, lean_objec
 LEAN_EXPORT lean_object* l_BitVec_umulOverflow___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_BitVec_smulOverflow(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_BitVec_smulOverflow___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_BitVec_clzAuxRec(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_BitVec_clzAuxRec___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_BitVec_Bitblast_clzAuxRec(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_BitVec_Bitblast_clzAuxRec___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_BitVec_clz_log2Aux(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_BitVec_clz_log2Aux___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_BitVec_Basic_0__BitVec_clz_log2Aux_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -3767,7 +3767,7 @@ v_r_1337_ = lean_box(v_res_1336_);
 return v_r_1337_;
 }
 }
-LEAN_EXPORT lean_object* l_BitVec_clzAuxRec(lean_object* v_w_1338_, lean_object* v_x_1339_, lean_object* v_n_1340_){
+LEAN_EXPORT lean_object* l_BitVec_Bitblast_clzAuxRec(lean_object* v_w_1338_, lean_object* v_x_1339_, lean_object* v_n_1340_){
 _start:
 {
 lean_object* v_zero_1341_; uint8_t v_isZero_1342_; 
@@ -3822,11 +3822,11 @@ return v___x_1355_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_BitVec_clzAuxRec___boxed(lean_object* v_w_1356_, lean_object* v_x_1357_, lean_object* v_n_1358_){
+LEAN_EXPORT lean_object* l_BitVec_Bitblast_clzAuxRec___boxed(lean_object* v_w_1356_, lean_object* v_x_1357_, lean_object* v_n_1358_){
 _start:
 {
 lean_object* v_res_1359_; 
-v_res_1359_ = l_BitVec_clzAuxRec(v_w_1356_, v_x_1357_, v_n_1358_);
+v_res_1359_ = l_BitVec_Bitblast_clzAuxRec(v_w_1356_, v_x_1357_, v_n_1358_);
 lean_dec(v_x_1357_);
 lean_dec(v_w_1356_);
 return v_res_1359_;

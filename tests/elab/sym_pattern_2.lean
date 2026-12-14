@@ -48,7 +48,7 @@ def test₂ : SymM Unit := do
   logInfo (← Sym.inferType r₁.args[4]!)
 
 /--
-info: ∀ (x : #4), @#3 x ∧ @#2 x
+info: ∀ (x : #4), @#3 @x ∧ @#2 @x
 ---
 info: ∀ (x : Nat), q x 0 ∧ q (f (f x)) (f x + f (f 1))
 ---

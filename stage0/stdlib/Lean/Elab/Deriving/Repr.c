@@ -3694,10 +3694,6 @@ else
 {
 lean_object* v___x_1394_; 
 lean_del_object(v___x_1385_);
-lean_inc(v___y_1342_);
-lean_inc_ref(v___y_1341_);
-lean_inc(v___y_1340_);
-lean_inc_ref(v___y_1339_);
 lean_inc_ref(v___x_1331_);
 v___x_1394_ = lean_infer_type(v___x_1331_, v___y_1339_, v___y_1340_, v___y_1341_, v___y_1342_);
 if (lean_obj_tag(v___x_1394_) == 0)

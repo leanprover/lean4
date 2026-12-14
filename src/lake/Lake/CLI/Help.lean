@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Data.ToString
 import Lake.Version
+import Lake.Config.Defaults
 
 namespace Lake
 
@@ -66,6 +67,11 @@ BASIC OPTIONS:
   --json, -J            output JSON-formatted results (in `lake query`,
                         `lake check` and `lake comparator`)
   --text                output results as plain text (in `lake query`)
+  --sandbox             run the code of the package and its dependencies
+                        in a sandbox (see SANDBOX)
+  --inadvisably-no-sandbox
+                        run that code without a sandbox even where one was
+                        asked for
 
 OUTPUT OPTIONS:
   --quiet, -q           hide informational logs and the progress indicator
@@ -79,6 +85,51 @@ OUTPUT OPTIONS:
   --wfail               fail build if warnings are logged
                         (same as --fail-level=warning)
 
+SANDBOX:
+  The built-in Lake sandbox can be enabled by either passing `--sandbox`
+  or by setting the environment variable `LAKE_SANDBOX=1`. When enabled the
+  sandbox will isolate Lake commands from most of the system and use a separate
+  local cache if one is configured. Crucially, two Lake commands running in the
+  sandbox in different projects may still influence each other if a local Lake
+  cache is being used. The Lake cache used by the sandbox is however isolated
+  from the one used by the non-sandboxed commands. Furthermore, executing an
+  unsandboxed Lake command in a package that previously executed a sandboxed
+  one is not secure. Using the sandbox requires having `bwrap` (bubblewrap)
+  installed on Linux and nothing additional on MacOS. The is sandbox
+  not supported on Windows.
+
+  The precise guarantees of the sandbox depend on the commands being run
+  as some commands require more access to the system to be sensible.
+
+  The commands for building a package (`lake build`), executing its binaries
+  (`lake exe`), running its tests (`lake test`), running the linter
+  (`lake lint`) running a command in its lake environment (`lake env`),
+  and running its scripts (`lake script`, `lake run`):
+  - generally have read-only access to the entire file system
+  - do not see the home directories, `/run`, `/var`, and `/tmp`
+  - may write to `.lake` and the cache of the sandbox if configured
+  - may run a dependency resolution step that is additionally able to edit
+    `lean-toolchain`, `lake-manifest.json` and has network access. Note that
+    this step can evaluate arbitrary code inside of `lakefile.lean` and
+    potential dependencies with network access. The remaining part of the
+    command does not have network access.
+  Additionally, only Lean's, Lake's and a few common environment variables are
+  kept.
+
+  Updating dependencies (`lake update`) or running `lake build --update` has the
+  same access as the dependency resolution step in a sandboxed build.
+
+  Commands that are expected to interact with the package source, such as
+  `lake lint --record-exceptions`, `lake shake --fix`, and
+  `lake translate-config` additionally get write access to the entire package
+  directory except `.git`.
+
+  `lake new`, `lake init`, `lake cache`, `lake upload` and `lake samply` are
+  not sandboxed. `lake check` and `lake comparator` have a sandbox of their
+  own, which the environment cannot turn off.
+
+  `--inadvisably-no-sandbox` and `LAKE_INADVISABLY_NO_SANDBOX=1` disable the
+  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`.
 
 See `lake help <command>` for more information on a specific command."
 
@@ -464,7 +515,8 @@ OPTIONS:
                              building and exporting `solution_module`
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`. `con-leche` also
+                             compares the statements.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -481,7 +533,10 @@ CONFIGURATION:
     \"theorem_names\": [\"imo2024_p1\"],
     \"definition_names\": [],
     \"permitted_axioms\": [\"propext\", \"Quot.sound\", \"Classical.choice\"],
-    \"external_kernels\": {\"nanoda\": [\"nanoda_bin\"]}
+    \"external_kernels\": {
+      \"nanoda\": [\"nanoda_bin\"],
+      \"my-con-leche\": {\"command\": [\"con-leche\", \"--compare\"], \"comparer\": true}
+    }
   }
 
   `challenge_module`, `solution_module`, `theorem_names` and
@@ -498,6 +553,10 @@ CONFIGURATION:
   equivalent to a \"nanoda\" entry of [\"nanoda_bin\"]; name the command in
   `external_kernels` instead to run it from elsewhere.
 
+  A kernel capable of comparing the statement can be marked as such and gets
+  be handed both the challenge and the solution export as parameters. The
+  kernel is expected to both check and compare the statements in one go.
+
 EXIT CODES:
   0                     accepted
   1                     rejected: statement mismatch, forbidden axiom, kernel
@@ -510,7 +569,7 @@ JSON REPORT:
   With `--json` comparator only prints one final JSON report to stdout
   instead of continous progress. An example output looks as follows:
 
-  {\"version\": \"0.1.0\",
+  {\"version\": \"0.2.0\",
    \"sandboxed\": true,
    \"report\":
    {\"resolve_dependencies\":
@@ -529,7 +588,8 @@ JSON REPORT:
      \"definition_names\": null,
      \"challenge_module\": \"Challenge\"},
     \"compare_statements\":
-    {\"output\": {\"str\": {\"string\": \"\"}}, \"judgement\": \"success\"},
+    {\"comparator\":
+     {\"output\": {\"str\": {\"string\": \"\"}}, \"judgement\": \"success\"}},
     \"check_axioms\": {\"output\": {\"str\": {\"string\": \"\"}}, \"judgement\": \"success\"},
     \"build_solution\":
     {\"output\":
@@ -600,7 +660,7 @@ OPTIONS:
                              exporting the project (see below)
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -633,7 +693,7 @@ JSON REPORT:
   instead of continous progress. An example output looks as follows:
 
 
-  {\"version\": \"0.1.0\",
+  {\"version\": \"0.2.0\",
    \"sandboxed\": true,
    \"report\":
    {\"resolve_dependencies\":
@@ -684,13 +744,13 @@ STAGING COMMANDS:
 See `lake cache help <command>` for more information on a specific command."
 
 def helpCacheGet :=
-"Download build outputs from a remote service into the Lake cache
+s!"Download build outputs from a remote service into the Lake cache
 
 USAGE:
   lake cache get [<mappings>]
 
 OPTIONS:
-  --max-revs=<n>                  backtrack up to n revisions (default: 100)
+  --max-revs=<n>                  backtrack up to n revisions (default: {defaultMaxRevs})
   --rev=<commit-hash>             lookup artifacts only for set revision
   --package=<name>                fetch outputs for set package
   --service=<name>                fetch outputs from set cache service
@@ -700,6 +760,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, set the toolchain
   --mappings-only                 only download mappings, delay artifacts
   --force-download                redownload existing files
+  --max-transfers=<n>             parallelize up to n artifacts (default: {defaultMaxTransfers})
 
 Downloads build outputs for packages in the workspace from a remote cache
 service. The cache service used can be specified via the `--service` option.
@@ -742,7 +803,7 @@ package fails, Lake will report this and continue on to the next. Once done,
 if any download failed, Lake will exit with a nonzero status code."
 
 def helpCachePut :=
-"Upload build outputs from the Lake cache to a remote service
+s!"Upload build outputs from the Lake cache to a remote service
 
 USAGE:
   lake cache put <mappings>
@@ -755,6 +816,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, sets the toolchain
   --platform=<target-triple>      without --scope, sets the platform
   --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: {defaultMaxTransfers})
 
 Uploads the input-to-output mappings contained in the specified file along
 with the corresponding output artifacts to a remote cache. The cache service
@@ -841,7 +903,7 @@ artifacts already in the cache are not overwritten unless `--force-overwrite`
 is specified."
 
 def helpCachePutStaged :=
-"Upload build outputs from a staging directory to a remote service
+s!"Upload build outputs from a staging directory to a remote service
 
 USAGE:
   lake cache put-staged <staging-directory>
@@ -854,6 +916,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, set the toolchain
   --platform=<target-triple>      without --scope, set the platform
   --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: {defaultMaxTransfers})
 
 Works like `lake cache put` but uploads outputs from the staging directory
 instead of the Lake cache.

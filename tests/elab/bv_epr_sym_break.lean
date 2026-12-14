@@ -14,11 +14,11 @@ trace: α : Type
 a b c : α
 h1✝ : ¬a = c
 h2✝ : ¬b = c
-h1 : (!toBvAux [a, b, c] ⋯ a == toBvAux [a, b, c] ⋯ c) = true
-h2 : (!toBvAux [a, b, c] ⋯ b == toBvAux [a, b, c] ⋯ c) = true
-a✝² : (!toBvAux [a, b, c] ⋯ a == 3#2) = true
-a✝¹ : (!toBvAux [a, b, c] ⋯ b == 3#2) = true
-a✝ : (!toBvAux [a, b, c] ⋯ c == 3#2) = true
+h1 : (!toBvAux [a, b, c] a == toBvAux [a, b, c] c) = true
+h2 : (!toBvAux [a, b, c] b == toBvAux [a, b, c] c) = true
+a✝² : (!toBvAux [a, b, c] a == 3#2) = true
+a✝¹ : (!toBvAux [a, b, c] b == 3#2) = true
+a✝ : (!toBvAux [a, b, c] c == 3#2) = true
 ⊢ False
 -/
 #guard_msgs (trace, drop warning) in
@@ -32,11 +32,11 @@ trace: α : Type
 a b c : α
 h1✝ : ¬a = c
 h2✝ : ¬b = c
-h1 : (!toBvAux [a, b, c] ⋯ a == toBvAux [a, b, c] ⋯ c) = true
-h2 : (!toBvAux [a, b, c] ⋯ b == toBvAux [a, b, c] ⋯ c) = true
-a✝² : (toBvAux [a, b, c] ⋯ a == 0#2) = true
-a✝¹ : (!(1#2).ult (toBvAux [a, b, c] ⋯ b)) = true
-a✝ : (!(2#2).ult (toBvAux [a, b, c] ⋯ c)) = true
+h1 : (!toBvAux [a, b, c] a == toBvAux [a, b, c] c) = true
+h2 : (!toBvAux [a, b, c] b == toBvAux [a, b, c] c) = true
+a✝² : (toBvAux [a, b, c] a == 0#2) = true
+a✝¹ : (!(1#2).ult (toBvAux [a, b, c] b)) = true
+a✝ : (!(2#2).ult (toBvAux [a, b, c] c)) = true
 ⊢ False
 -/
 #guard_msgs (trace, drop warning) in
@@ -50,12 +50,12 @@ trace: α : Type
 a b c : α
 h1✝ : ¬a = c
 h2✝ : ¬b = c
-h1 : (!toBvAux [a, b, c] ⋯ a == toBvAux [a, b, c] ⋯ c) = true
-h2 : (!toBvAux [a, b, c] ⋯ b == toBvAux [a, b, c] ⋯ c) = true
-a✝³ : (toBvAux [a, b, c] ⋯ a == 0#2) = true
-a✝² : (!(1#2).ult (toBvAux [a, b, c] ⋯ b)) = true
-a✝¹ : (!(toBvAux [a, b, c] ⋯ b == 0#2 && toBvAux [a, b, c] ⋯ c == 1#2)) = true
-a✝ : (!(2#2).ult (toBvAux [a, b, c] ⋯ c)) = true
+h1 : (!toBvAux [a, b, c] a == toBvAux [a, b, c] c) = true
+h2 : (!toBvAux [a, b, c] b == toBvAux [a, b, c] c) = true
+a✝³ : (toBvAux [a, b, c] a == 0#2) = true
+a✝² : (!(1#2).ult (toBvAux [a, b, c] b)) = true
+a✝¹ : (!(toBvAux [a, b, c] b == 0#2 && toBvAux [a, b, c] c == 1#2)) = true
+a✝ : (!(2#2).ult (toBvAux [a, b, c] c)) = true
 ⊢ False
 -/
 #guard_msgs (trace, drop warning) in

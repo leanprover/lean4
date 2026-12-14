@@ -22,6 +22,9 @@ inductive Literal where
   | natVal (val : Nat)
   /-- String literal -/
   | strVal (val : String)
+  /-- Byte array literal. The kernel evaluates `ByteArray.size` and `ByteArray.getAsNat!` on these
+  natively. -/
+  | byteArrayVal (val : ByteArray)
   deriving Inhabited, BEq, Repr
 
 /--
@@ -34,17 +37,22 @@ opaque Literal.natHash (n : @& Nat) : UInt64
 protected def Literal.hash : Literal → UInt64
   | .natVal v => Literal.natHash v
   | .strVal v => hash v
+  | .byteArrayVal v => hash v
 
 instance : Hashable Literal := ⟨Literal.hash⟩
 
 /--
 Total order on `Expr` literal values.
-Natural number values are smaller than string literal values.
+Natural number values are smaller than string literal values, which are smaller than byte array
+literal values.
 -/
 def Literal.lt : Literal → Literal → Bool
   | .natVal _,  .strVal _  => true
+  | .natVal _,  .byteArrayVal _ => true
+  | .strVal _,  .byteArrayVal _ => true
   | .natVal v₁, .natVal v₂ => v₁ < v₂
   | .strVal v₁, .strVal v₂ => v₁ < v₂
+  | .byteArrayVal v₁, .byteArrayVal v₂ => v₁ < v₂
   | _,                 _   => false
 
 instance : LT Literal := ⟨fun a b => a.lt b⟩
@@ -631,9 +639,11 @@ def mkConst (declName : Name) (us : List Level := []) : Expr :=
 def Literal.type : Literal → Expr
   | .natVal _ => mkConst `Nat
   | .strVal _ => mkConst `String
+  | .byteArrayVal _ => mkConst ``ByteArray
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_lit_type]
-def Literal.typeEx : Literal → Expr := Literal.type
+def Literal.typeEx : @& Literal → Expr := Literal.type
 
 /-- `.bvar idx` is now the preferred form. -/
 def mkBVar (idx : Nat) : Expr :=
@@ -1014,6 +1024,10 @@ def rawNatLit? : Expr → Option Nat
 def isStringLit : Expr → Bool
   | lit (Literal.strVal _) => true
   | _                      => false
+
+def isByteArrayLit : Expr → Bool
+  | lit (Literal.byteArrayVal _) => true
+  | _                            => false
 
 def isCharLit : Expr → Bool
   | app (const c _) a => c == ``Char.ofNat && a.isRawNatLit
@@ -1418,6 +1432,17 @@ def inferImplicit (e : Expr) (numParams : Nat) (considerRange : Bool) : Expr :=
     let newInfo := if bi.isExplicit && hasLooseBVarInExplicitDomain b 0 considerRange then BinderInfo.implicit else bi
     mkForall n newInfo d b
   | e, _ => e
+
+/--
+Given an `n`-ary lambda or forall expression, replaces explicit binder infos in any of the `n`
+binders with implicit binder infos.
+-/
+def explicitToImplicit : Expr → Expr
+  | .forallE nm t b bi =>
+    .forallE nm t b.explicitToImplicit (if bi.isExplicit then .implicit else bi)
+  | .lam nm t b bi =>
+    .lam nm t b.explicitToImplicit (if bi.isExplicit then .implicit else bi)
+  | e => e
 
 /--
 Uses `binderInfos?` to update the binder infos of the corresponding forall expressions.

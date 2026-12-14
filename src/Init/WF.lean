@@ -8,6 +8,7 @@ module
 prelude
 public import Init.BinderNameHint
 public import Init.Grind.Tactics
+public import Init.Data.Prod.Lex
 import Init.Data.Nat.Basic
 
 public section
@@ -30,12 +31,14 @@ inductive Acc {α : Sort u} (r : α → α → Prop) : α → Prop where
   -/
   | intro (x : α) (h : (y : α) → r y x → Acc r y) : Acc r x
 
-noncomputable abbrev Acc.ndrec.{u1, u2} {α : Sort u2} {r : α → α → Prop} {C : α → Sort u1}
+/-- Non-dependent `Acc.rec`. For motives that are not propositions, use `Acc.ndrec'`. -/
+theorem Acc.ndrec {α : Sort u} {r : α → α → Prop} {C : α → Prop}
     (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → (a : r y x) → C y) → C x)
     {a : α} (n : Acc r a) : C a :=
   n.rec m
 
-noncomputable abbrev Acc.ndrecOn.{u1, u2} {α : Sort u2} {r : α → α → Prop} {C : α → Sort u1}
+/-- Non-dependent `Acc.recOn`. For motives that are not propositions, use `Acc.ndrecOn'`. -/
+theorem Acc.ndrecOn {α : Sort u} {r : α → α → Prop} {C : α → Prop}
     {a : α} (n : Acc r a)
     (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → (a : r y x) → C y) → C x)
     : C a :=
@@ -193,14 +196,11 @@ variable {α : Sort u} {r : α → α → Prop}
 /--
 A replacement for `Acc.rec` at motives that are not propositions.
 
-`Acc.rec'` has the same signature as `Acc.rec` — any motive in `Sort v`, including one that
-mentions the accessibility proof — but obtains its result from `Classical.choice` rather than by
-recursion, and is `@[irreducible]`. Compiled code is unaffected: the `@[csimp]` lemma
-`Acc.rec'_eq_recC` rewrites it to a directly recursive implementation.
-
-It is intended for use ahead of a planned change that restricts `Acc.rec` to `Prop` motives, so
-that the kernel never has to reduce a proof. Code that eliminates an accessibility proof into data
-can move to `Acc.rec'` today and keep working across that change.
+`Acc.rec` only eliminates into `Prop`, so that the kernel never has to reduce a proof.
+`Acc.rec'` has the signature `Acc.rec` would have with large elimination — any motive in
+`Sort v`, including one that mentions the accessibility proof — but obtains its result from
+`Classical.choice` rather than by recursion, and is `@[irreducible]`. Compiled code is unaffected:
+the `@[csimp]` lemma `Acc.rec'_eq_recC` rewrites it to a directly recursive implementation.
 
 What such a move costs is the iota rule: `Acc.rec' intro (Acc.intro x h)` is only propositionally
 equal to `intro x h …`, via `Acc.rec'_intro`. To port code that uses `Acc.rec` at a non-`Prop`
@@ -417,54 +417,6 @@ variable {α : Type u} {β : Type v}
 variable  (ra  : α → α → Prop)
 variable  (rb  : β → β → Prop)
 
-/--
-A lexicographical order based on the orders `ra` and `rb` for the elements of pairs.
--/
-protected inductive Lex : α × β → α × β → Prop where
-  /--
-  If the first projections of two pairs are ordered, then they are lexicographically ordered.
-  -/
-  | left  {a₁} (b₁) {a₂} (b₂) (h : ra a₁ a₂) : Prod.Lex (a₁, b₁) (a₂, b₂)
-  /--
-  If the first projections of two pairs are equal, then they are lexicographically ordered if the
-  second projections are ordered.
-  -/
-  | right (a) {b₁ b₂} (h : rb b₁ b₂)         : Prod.Lex (a, b₁)  (a, b₂)
-
-@[grind =]
-theorem lex_def {r : α → α → Prop} {s : β → β → Prop} {p q : α × β} :
-    Prod.Lex r s p q ↔ r p.1 q.1 ∨ p.1 = q.1 ∧ s p.2 q.2 :=
-  ⟨fun h => by cases h <;> simp [*], fun h =>
-    match p, q, h with
-    | _, _, Or.inl h => Lex.left _ _ h
-    | (_, _), (_, _), Or.inr ⟨e, h⟩ => by subst e; exact Lex.right _ h⟩
-
-namespace Lex
-
-instance [αeqDec : DecidableEq α] {r : α → α → Prop} [rDec : DecidableRel r]
-    {s : β → β → Prop} [sDec : DecidableRel s] : DecidableRel (Prod.Lex r s)
-  | (a, b), (a', b') =>
-    match rDec a a' with
-    | isTrue raa' => isTrue $ left b b' raa'
-    | isFalse nraa' =>
-      match αeqDec a a' with
-      | isTrue eq => by
-        subst eq
-        cases sDec b b' with
-        | isTrue sbb' => exact isTrue $ right a sbb'
-        | isFalse nsbb' =>
-          apply isFalse; intro contra; cases contra <;> contradiction
-      | isFalse neqaa' => by
-        apply isFalse; intro contra; cases contra <;> contradiction
-
--- TODO: generalize
-theorem right' {a₁ : Nat} {b₁ : β} (h₁ : a₁ ≤ a₂) (h₂ : rb b₁ b₂) : Prod.Lex Nat.lt rb (a₁, b₁) (a₂, b₂) :=
-  match Nat.eq_or_lt_of_le h₁ with
-  | Or.inl h => h ▸ Prod.Lex.right a₁ h₂
-  | Or.inr h => Prod.Lex.left b₁ _ h
-
-end Lex
-
 -- relational product based on ra and rb
 inductive RProd : α × β → α × β → Prop where
   | intro {a₁ b₁ a₂ b₂} (h₁ : ra a₁ a₂) (h₂ : rb b₁ b₂) : RProd (a₁, b₁) (a₂, b₂)
@@ -481,10 +433,10 @@ theorem lexAccessible {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b
     induction (acb b) with
     | intro xb _ ihb =>
       apply Acc.intro (xa, xb)
-      intro p lt
+      intro ⟨_, _⟩ lt
       cases lt with
-      | left  _ _ h => apply iha _ h
-      | right _ h   => apply ihb _ h
+      | inl h => exact iha _ h _
+      | inr h => cases h with | intro e h => subst e; exact ihb _ h
 
 -- The lexicographical order of well founded relations is well-founded
 @[reducible] def lex (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where

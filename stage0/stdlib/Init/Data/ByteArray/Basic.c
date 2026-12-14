@@ -618,6 +618,9 @@ _start:
 uint8_t v_exact_boxed_194_; lean_object* v_res_195_; 
 v_exact_boxed_194_ = lean_unbox(v_exact_193_);
 v_res_195_ = lean_byte_array_copy_slice(v_src_188_, v_srcOff_189_, v_dest_190_, v_destOff_191_, v_len_192_, v_exact_boxed_194_);
+lean_dec(v_len_192_);
+lean_dec(v_destOff_191_);
+lean_dec(v_srcOff_189_);
 lean_dec_ref(v_src_188_);
 return v_res_195_;
 }
@@ -631,6 +634,7 @@ v___x_200_ = lean_unsigned_to_nat(0u);
 v___x_201_ = lean_nat_sub(v_e_198_, v_b_197_);
 v___x_202_ = 1;
 v___x_203_ = lean_byte_array_copy_slice(v_a_196_, v_b_197_, v___x_199_, v___x_200_, v___x_201_, v___x_202_);
+lean_dec(v___x_201_);
 return v___x_203_;
 }
 }
@@ -640,6 +644,7 @@ _start:
 lean_object* v_res_207_; 
 v_res_207_ = l_ByteArray_extract(v_a_204_, v_b_205_, v_e_206_);
 lean_dec(v_e_206_);
+lean_dec(v_b_205_);
 lean_dec_ref(v_a_204_);
 return v_res_207_;
 }

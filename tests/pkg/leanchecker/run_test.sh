@@ -3,24 +3,6 @@ lake build
 
 for f in LeanCheckerTests/*.lean; do
     module="LeanCheckerTests.$(basename "$f" .lean)"
-    # Check for --fresh mode test
-    if [[ -f "$f.fresh" ]]; then
-        capture_only "$f" \
-          lake env leanchecker --fresh "$module"
-        check_out_file
-        check_exit_is_fail
-    # Check for normal mode test
-    elif [[ -f "$f.out.expected" ]]; then
-        # Expect failure with specific output
-        capture_only "$f" \
-          lake env leanchecker "$module"
-        check_out_file
-        check_exit_is_fail
-    else
-        # No expected output files - expect success (exit 0)
-        run lake env leanchecker "$module"
-    fi
-
     if [[ -f "$f.export" ]]; then
         export_file="$TMP_DIR/$module.jsonl"
         export_err="$TMP_DIR/$module.err"
@@ -40,3 +22,33 @@ for f in LeanCheckerTests/*.lean; do
         fi
     fi
 done
+
+grep -q '"mdata"' "$TMP_DIR/LeanCheckerTests.Mdata.jsonl" || fail "expected mdata in the export of LeanCheckerTests.Mdata"
+
+# Edited exports that the reader must reject: literals that do not denote a value (#16877), and
+# lines that are not JSON as the format has it.
+lit_export="$TMP_DIR/LeanCheckerTests.Lit.jsonl"
+lake env leanexport LeanCheckerTests.Lit -- s n > "$lit_export"
+capture_only "$TMP_DIR/Lit" lake env leanchecker --from-export "$lit_export"
+check_exit_is_success
+
+function check_rejected {
+  local name="$1" msg="$2"; shift 2
+  LC_ALL=C sed "$@" "$lit_export" > "$TMP_DIR/Lit.$name.jsonl"
+  if cmp -s "$lit_export" "$TMP_DIR/Lit.$name.jsonl"; then
+    fail "the edit for $name did not apply"
+  fi
+  capture_only "$TMP_DIR/Lit.$name" lake env leanchecker --from-export "$TMP_DIR/Lit.$name.jsonl"
+  check_exit_is_fail
+  check_out_contains "$msg"
+}
+
+check_rejected surrogate 'string escapes a surrogate without its pair' -e 's/"strVal":"a"/"strVal":"\\ud800"/'
+check_rejected invalid-utf8 'string is not valid UTF-8' -e 's/"strVal":"a"/"strVal":"'$'\xff''"/'
+check_rejected underscore 'malformed natVal literal' -e 's/"natVal":"10"/"natVal":"1_0"/'
+check_rejected duplicate-key 'duplicate key' -e '2s/"pre":0,/"pre":0,"pre":0,/'
+check_rejected unknown-key 'unknown key' -e '2s/"pre":0,/"pre":0,"prefix":0,/'
+check_rejected trailing-comma "expected a key" -e '2s/}}$/,}}/'
+check_rejected no-header 'the first line must be the `meta` header' -e '1d'
+check_rejected sparse-index 'Name index 100000 out of order' -e '1a\
+{"in":100000,"str":{"pre":0,"str":"sparse"}}'

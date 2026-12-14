@@ -3119,6 +3119,7 @@ lean_dec_ref_known(v_e_912_, 1);
 lean_dec_ref(v_subst_913_);
 v___x_922_ = lean_obj_once(&l_Lean_Elab_Tactic_Do_countUses___closed__1, &l_Lean_Elab_Tactic_Do_countUses___closed__1_once, _init_l_Lean_Elab_Tactic_Do_countUses___closed__1);
 v___x_923_ = l_Nat_reprFast(v_deBruijnIndex_919_);
+lean_dec(v_deBruijnIndex_919_);
 v___x_924_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_924_, 0, v___x_923_);
 v___x_925_ = l_Lean_MessageData_ofFormat(v___x_924_);

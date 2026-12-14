@@ -931,6 +931,7 @@ v___x_224_ = ((lean_object*)(l_Lean_registerSimplePersistentEnvExtension___redAr
 v___x_225_ = l_List_lengthTR___redArg(v_fst_220_);
 lean_dec(v_fst_220_);
 v___x_226_ = l_Nat_reprFast(v___x_225_);
+lean_dec(v___x_225_);
 v___x_227_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_227_, 0, v___x_226_);
 if (v_isShared_223_ == 0)

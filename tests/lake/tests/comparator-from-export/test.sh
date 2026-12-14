@@ -3,12 +3,7 @@ source ../common.sh
 
 ./clean.sh
 
-if [ "`uname`" != Linux ]; then
-  echo "Skipping test: lake comparator needs Linux namespaces"
-  exit 0
-fi
-
-export COMPARATOR_BWRAP="$PWD/../fake-bwrap.sh"
+init_check_sandbox
 
 test_status_out 2 "'no-such.export' does not exist" \
   comparator --config config.json --challenge-from-export no-such.export
@@ -21,6 +16,7 @@ TARGETS=(
   Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight
   String.ofList Char.ofNat List eagerReduce Nat String String.mk Char
   optParam autoParam semiOutParam outParam
+  ByteArray ByteArray.size ByteArray.getAsNat! UInt8 UInt8.ofNat Array Array.mk
 )
 mkdir -p work
 "$LAKE" build Challenge Solution Wrong

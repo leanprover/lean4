@@ -1412,9 +1412,9 @@ return v___x_487_;
 LEAN_EXPORT lean_object* l_Array_qsortOrd___redArg___lam__0___boxed(lean_object* v_ord_493_, lean_object* v___x_494_, lean_object* v_x_495_, lean_object* v_y_496_){
 _start:
 {
-uint8_t v___x_66__boxed_497_; uint8_t v_res_498_; lean_object* v_r_499_; 
-v___x_66__boxed_497_ = lean_unbox(v___x_494_);
-v_res_498_ = l_Array_qsortOrd___redArg___lam__0(v_ord_493_, v___x_66__boxed_497_, v_x_495_, v_y_496_);
+uint8_t v___x_67__boxed_497_; uint8_t v_res_498_; lean_object* v_r_499_; 
+v___x_67__boxed_497_ = lean_unbox(v___x_494_);
+v_res_498_ = l_Array_qsortOrd___redArg___lam__0(v_ord_493_, v___x_67__boxed_497_, v_x_495_, v_y_496_);
 v_r_499_ = lean_box(v_res_498_);
 return v_r_499_;
 }

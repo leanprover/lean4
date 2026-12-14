@@ -8569,7 +8569,6 @@ v_resetjp_2598_:
 {
 uint8_t v_warnExponents_2601_; lean_object* v___x_2602_; 
 v_warnExponents_2601_ = lean_ctor_get_uint8(v_config_2596_, sizeof(void*)*3 + 25);
-lean_inc(v_val_2597_);
 v___x_2602_ = l_Lean_checkExponent(v_val_2597_, v_warnExponents_2601_, v_a_2560_, v_a_2561_);
 if (lean_obj_tag(v___x_2602_) == 0)
 {

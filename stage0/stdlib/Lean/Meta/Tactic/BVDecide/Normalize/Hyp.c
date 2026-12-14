@@ -312,15 +312,15 @@ v___x_82_ = l_Lean_Meta_Tactic_BVDecide_Normalize_HypSource_ctorElim___redArg(v_
 return v___x_82_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Meta_Tactic_BVDecide_Normalize_instHashableHypSource_hash(lean_object* v_x_87_){
+LEAN_EXPORT uint64_t l_Lean_Meta_Tactic_BVDecide_Normalize_instHashableHypSource_hash(lean_object* v_t_87_){
 _start:
 {
-switch(lean_obj_tag(v_x_87_))
+switch(lean_obj_tag(v_t_87_))
 {
 case 0:
 {
 lean_object* v_fvar_88_; uint64_t v___x_89_; uint64_t v___x_90_; uint64_t v___x_91_; 
-v_fvar_88_ = lean_ctor_get(v_x_87_, 0);
+v_fvar_88_ = lean_ctor_get(v_t_87_, 0);
 v___x_89_ = 0ULL;
 v___x_90_ = l_Lean_instHashableFVarId_hash(v_fvar_88_);
 v___x_91_ = lean_uint64_mix_hash(v___x_89_, v___x_90_);
@@ -329,7 +329,7 @@ return v___x_91_;
 case 1:
 {
 lean_object* v_n_92_; uint64_t v___x_93_; 
-v_n_92_ = lean_ctor_get(v_x_87_, 0);
+v_n_92_ = lean_ctor_get(v_t_87_, 0);
 v___x_93_ = 1ULL;
 if (lean_obj_tag(v_n_92_) == 0)
 {
@@ -348,7 +348,7 @@ return v___x_96_;
 case 2:
 {
 lean_object* v_e_97_; uint64_t v___x_98_; uint64_t v___x_99_; uint64_t v___x_100_; 
-v_e_97_ = lean_ctor_get(v_x_87_, 0);
+v_e_97_ = lean_ctor_get(v_t_87_, 0);
 v___x_98_ = 2ULL;
 v___x_99_ = l_Lean_Expr_hash(v_e_97_);
 v___x_100_ = lean_uint64_mix_hash(v___x_98_, v___x_99_);
@@ -357,7 +357,7 @@ return v___x_100_;
 case 3:
 {
 lean_object* v_s_101_; uint64_t v___x_102_; uint64_t v___x_103_; uint64_t v___x_104_; 
-v_s_101_ = lean_ctor_get(v_x_87_, 0);
+v_s_101_ = lean_ctor_get(v_t_87_, 0);
 v___x_102_ = 3ULL;
 v___x_103_ = l_Lean_Meta_Tactic_BVDecide_Normalize_instHashableHypSource_hash(v_s_101_);
 v___x_104_ = lean_uint64_mix_hash(v___x_102_, v___x_103_);
@@ -384,12 +384,12 @@ return v___x_107_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_BVDecide_Normalize_instHashableHypSource_hash___boxed(lean_object* v_x_108_){
+LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_BVDecide_Normalize_instHashableHypSource_hash___boxed(lean_object* v_t_108_){
 _start:
 {
 uint64_t v_res_109_; lean_object* v_r_110_; 
-v_res_109_ = l_Lean_Meta_Tactic_BVDecide_Normalize_instHashableHypSource_hash(v_x_108_);
-lean_dec(v_x_108_);
+v_res_109_ = l_Lean_Meta_Tactic_BVDecide_Normalize_instHashableHypSource_hash(v_t_108_);
+lean_dec(v_t_108_);
 v_r_110_ = lean_box_uint64(v_res_109_);
 return v_r_110_;
 }

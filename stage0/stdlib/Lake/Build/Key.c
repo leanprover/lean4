@@ -938,15 +938,15 @@ v_r_263_ = lean_box(v_res_262_);
 return v_r_263_;
 }
 }
-LEAN_EXPORT uint64_t l_Lake_instHashableBuildKey_hash(lean_object* v_x_264_){
+LEAN_EXPORT uint64_t l_Lake_instHashableBuildKey_hash(lean_object* v_t_264_){
 _start:
 {
-switch(lean_obj_tag(v_x_264_))
+switch(lean_obj_tag(v_t_264_))
 {
 case 0:
 {
 lean_object* v_module_265_; uint64_t v___x_266_; 
-v_module_265_ = lean_ctor_get(v_x_264_, 0);
+v_module_265_ = lean_ctor_get(v_t_264_, 0);
 v___x_266_ = 0ULL;
 if (lean_obj_tag(v_module_265_) == 0)
 {
@@ -965,7 +965,7 @@ return v___x_269_;
 case 1:
 {
 lean_object* v_package_270_; uint64_t v___x_271_; 
-v_package_270_ = lean_ctor_get(v_x_264_, 0);
+v_package_270_ = lean_ctor_get(v_t_264_, 0);
 v___x_271_ = 1ULL;
 if (lean_obj_tag(v_package_270_) == 0)
 {
@@ -984,8 +984,8 @@ return v___x_274_;
 case 2:
 {
 lean_object* v_package_275_; lean_object* v_module_276_; uint64_t v___x_277_; uint64_t v___y_279_; 
-v_package_275_ = lean_ctor_get(v_x_264_, 0);
-v_module_276_ = lean_ctor_get(v_x_264_, 1);
+v_package_275_ = lean_ctor_get(v_t_264_, 0);
+v_module_276_ = lean_ctor_get(v_t_264_, 1);
 v___x_277_ = 2ULL;
 if (lean_obj_tag(v_package_275_) == 0)
 {
@@ -1024,8 +1024,8 @@ return v___x_284_;
 case 3:
 {
 lean_object* v_package_287_; lean_object* v_target_288_; uint64_t v___x_289_; uint64_t v___y_291_; 
-v_package_287_ = lean_ctor_get(v_x_264_, 0);
-v_target_288_ = lean_ctor_get(v_x_264_, 1);
+v_package_287_ = lean_ctor_get(v_t_264_, 0);
+v_target_288_ = lean_ctor_get(v_t_264_, 1);
 v___x_289_ = 3ULL;
 if (lean_obj_tag(v_package_287_) == 0)
 {
@@ -1064,8 +1064,8 @@ return v___x_296_;
 default: 
 {
 lean_object* v_target_299_; lean_object* v_facet_300_; uint64_t v___x_301_; uint64_t v___x_302_; uint64_t v___x_303_; 
-v_target_299_ = lean_ctor_get(v_x_264_, 0);
-v_facet_300_ = lean_ctor_get(v_x_264_, 1);
+v_target_299_ = lean_ctor_get(v_t_264_, 0);
+v_facet_300_ = lean_ctor_get(v_t_264_, 1);
 v___x_301_ = 4ULL;
 v___x_302_ = l_Lake_instHashableBuildKey_hash(v_target_299_);
 v___x_303_ = lean_uint64_mix_hash(v___x_301_, v___x_302_);
@@ -1087,12 +1087,12 @@ return v___x_307_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lake_instHashableBuildKey_hash___boxed(lean_object* v_x_308_){
+LEAN_EXPORT lean_object* l_Lake_instHashableBuildKey_hash___boxed(lean_object* v_t_308_){
 _start:
 {
 uint64_t v_res_309_; lean_object* v_r_310_; 
-v_res_309_ = l_Lake_instHashableBuildKey_hash(v_x_308_);
-lean_dec_ref(v_x_308_);
+v_res_309_ = l_Lake_instHashableBuildKey_hash(v_t_308_);
+lean_dec_ref(v_t_308_);
 v_r_310_ = lean_box_uint64(v_res_309_);
 return v_r_310_;
 }

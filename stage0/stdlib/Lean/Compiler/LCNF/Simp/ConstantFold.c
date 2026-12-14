@@ -211,7 +211,7 @@ lean_object* l_UInt64_add___boxed(lean_object*, lean_object*);
 lean_object* l_UInt16_add___boxed(lean_object*, lean_object*);
 lean_object* l_UInt8_add___boxed(lean_object*, lean_object*);
 lean_object* l_Nat_add___boxed(lean_object*, lean_object*);
-lean_object* l_Nat_reprFast(lean_object*);
+lean_object* l_Nat_reprFast___boxed(lean_object*);
 lean_object* l_List_appendTR___redArg(lean_object*, lean_object*);
 lean_object* l_Lean_PersistentHashMap_mkEmptyEntriesArray___redArg();
 lean_object* l_Lean_SMap_instInhabited___redArg();
@@ -2357,7 +2357,7 @@ static const lean_object* l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolde
 static const lean_ctor_object l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__581_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__26_value),LEAN_SCALAR_PTR_LITERAL(155, 221, 223, 104, 58, 13, 204, 158)}};
 static const lean_ctor_object l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__581_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__581_value_aux_0),((lean_object*)&l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__580_value),LEAN_SCALAR_PTR_LITERAL(123, 111, 233, 16, 73, 105, 194, 74)}};
 static const lean_object* l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__581 = (const lean_object*)&l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__581_value;
-static const lean_closure_object l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__582_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Nat_reprFast, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
+static const lean_closure_object l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__582_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Nat_reprFast___boxed, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__582 = (const lean_object*)&l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__582_value;
 static const lean_closure_object l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__583_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*1, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___lam__75___boxed, .m_arity = 8, .m_num_fixed = 1, .m_objs = {((lean_object*)&l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__582_value)} };
 static const lean_object* l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__583 = (const lean_object*)&l_Lean_Compiler_LCNF_Simp_ConstantFold_arithmeticFolders___closed__583_value;
@@ -5443,8 +5443,8 @@ goto v___jp_388_;
 }
 else
 {
-lean_dec_ref_known(v_val_402_, 3);
 lean_dec(v_declName_428_);
+lean_dec_ref_known(v_val_402_, 3);
 goto v___jp_388_;
 }
 }
@@ -17958,19 +17958,19 @@ return v___x_4213_;
 }
 else
 {
-lean_object* v___x_4214_; lean_object* v___x_4215_; lean_object* v___x_1880__overap_4216_; lean_object* v___x_4217_; 
+lean_object* v___x_4214_; lean_object* v___x_4215_; lean_object* v___x_1879__overap_4216_; lean_object* v___x_4217_; 
 lean_dec_ref(v_b_4205_);
 v___x_4214_ = lean_box(0);
 v___x_4215_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Compiler_LCNF_Simp_ConstantFold_Folder_first_spec__0___closed__0));
-v___x_1880__overap_4216_ = lean_array_uget_borrowed(v_as_4202_, v_i_4204_);
-lean_inc(v___x_1880__overap_4216_);
+v___x_1879__overap_4216_ = lean_array_uget_borrowed(v_as_4202_, v_i_4204_);
+lean_inc(v___x_1879__overap_4216_);
 lean_inc(v___y_4210_);
 lean_inc_ref(v___y_4209_);
 lean_inc(v___y_4208_);
 lean_inc_ref(v___y_4207_);
 lean_inc(v___y_4206_);
 lean_inc_ref(v_exprs_4200_);
-v___x_4217_ = lean_apply_7(v___x_1880__overap_4216_, v_exprs_4200_, v___y_4206_, v___y_4207_, v___y_4208_, v___y_4209_, v___y_4210_, lean_box(0));
+v___x_4217_ = lean_apply_7(v___x_1879__overap_4216_, v_exprs_4200_, v___y_4206_, v___y_4207_, v___y_4208_, v___y_4209_, v___y_4210_, lean_box(0));
 if (lean_obj_tag(v___x_4217_) == 0)
 {
 lean_object* v_a_4218_; lean_object* v___x_4220_; uint8_t v_isShared_4221_; uint8_t v_isSharedCheck_4231_; 
@@ -64346,8 +64346,8 @@ goto v___jp_21712_;
 }
 else
 {
-lean_dec(v_pre_21732_);
 lean_dec_ref_known(v_declName_21731_, 2);
+lean_dec(v_pre_21732_);
 lean_dec_ref_known(v_val_21727_, 3);
 lean_del_object(v___x_21729_);
 lean_del_object(v___x_21725_);
@@ -64356,8 +64356,8 @@ goto v___jp_21712_;
 }
 else
 {
-lean_dec(v_declName_21731_);
 lean_dec_ref_known(v_val_21727_, 3);
+lean_dec(v_declName_21731_);
 lean_del_object(v___x_21729_);
 lean_del_object(v___x_21725_);
 goto v___jp_21712_;

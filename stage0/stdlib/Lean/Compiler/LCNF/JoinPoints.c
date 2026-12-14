@@ -13000,8 +13000,8 @@ else
 {
 lean_object* v_a_4295_; lean_object* v___x_4297_; uint8_t v_isShared_4298_; uint8_t v_isSharedCheck_4302_; 
 lean_dec_ref(v_k_4284_);
-lean_dec_ref(v_decl_4283_);
 lean_dec_ref_known(v_code_4274_, 2);
+lean_dec_ref(v_decl_4283_);
 v_a_4295_ = lean_ctor_get(v___x_4290_, 0);
 v_isSharedCheck_4302_ = !lean_is_exclusive(v___x_4290_);
 if (v_isSharedCheck_4302_ == 0)
@@ -13045,8 +13045,8 @@ else
 {
 lean_object* v_a_4303_; lean_object* v___x_4305_; uint8_t v_isShared_4306_; uint8_t v_isSharedCheck_4310_; 
 lean_dec_ref(v_k_4284_);
-lean_dec_ref(v_decl_4283_);
 lean_dec_ref_known(v_code_4274_, 2);
+lean_dec_ref(v_decl_4283_);
 v_a_4303_ = lean_ctor_get(v___x_4288_, 0);
 v_isSharedCheck_4310_ = !lean_is_exclusive(v___x_4288_);
 if (v_isSharedCheck_4310_ == 0)
@@ -20323,7 +20323,6 @@ v_toSignature_6612_ = lean_ctor_get(v_decl_6564_, 0);
 v_size_6613_ = lean_ctor_get(v_a_6571_, 0);
 v_name_6614_ = lean_ctor_get(v_toSignature_6612_, 0);
 v___x_6615_ = lean_obj_once(&l_Lean_Compiler_LCNF_Decl_findJoinPoints_x3f___closed__7, &l_Lean_Compiler_LCNF_Decl_findJoinPoints_x3f___closed__7_once, _init_l_Lean_Compiler_LCNF_Decl_findJoinPoints_x3f___closed__7);
-lean_inc(v_size_6613_);
 v___x_6616_ = l_Nat_reprFast(v_size_6613_);
 v___x_6617_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_6617_, 0, v___x_6616_);

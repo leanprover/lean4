@@ -216,9 +216,8 @@ if (v___x_93_ == 0)
 lean_object* v___x_94_; lean_object* v_env_95_; uint8_t v___x_96_; 
 v___x_94_ = lean_st_ref_get(v_a_89_);
 v_env_95_ = lean_ctor_get(v___x_94_, 0);
-lean_inc_ref_n(v_env_95_, 2);
+lean_inc_ref(v_env_95_);
 lean_dec(v___x_94_);
-lean_inc(v_decl_88_);
 v___x_96_ = lean_is_reserved_name(v_env_95_, v_decl_88_);
 if (v___x_96_ == 0)
 {

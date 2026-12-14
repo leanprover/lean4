@@ -989,6 +989,7 @@ v___x_293_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_293_, 0, v___x_291_);
 lean_ctor_set(v___x_293_, 1, v___x_292_);
 v___x_294_ = l_Nat_reprFast(v_max_285_);
+lean_dec(v_max_285_);
 v___x_295_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_295_, 0, v___x_294_);
 v___x_296_ = l_Lean_MessageData_ofFormat(v___x_295_);
@@ -1012,7 +1013,6 @@ lean_object* v___x_303_; lean_object* v___x_304_;
 lean_dec(v_max_285_);
 lean_dec_ref(v_inst_281_);
 lean_dec_ref(v_inst_280_);
-lean_dec(v_n_279_);
 v___x_303_ = lean_box(0);
 v___x_304_ = lean_apply_2(v_toPure_282_, lean_box(0), v___x_303_);
 return v___x_304_;
@@ -1025,6 +1025,7 @@ _start:
 lean_object* v_res_311_; 
 v_res_311_ = l___private_Lean_Elab_Level_0__Lean_Elab_Level_checkUniverseOffset___redArg___lam__0(v___x_305_, v_n_306_, v_inst_307_, v_inst_308_, v_toPure_309_, v_____do__lift_310_);
 lean_dec_ref(v_____do__lift_310_);
+lean_dec(v_n_306_);
 return v_res_311_;
 }
 }
@@ -1283,6 +1284,7 @@ v___x_408_ = lean_alloc_ctor(7, 2, 0);
 lean_ctor_set(v___x_408_, 0, v___x_406_);
 lean_ctor_set(v___x_408_, 1, v___x_407_);
 v___x_409_ = l_Nat_reprFast(v_max_400_);
+lean_dec(v_max_400_);
 v___x_410_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_410_, 0, v___x_409_);
 v___x_411_ = l_Lean_MessageData_ofFormat(v___x_410_);
@@ -1304,7 +1306,6 @@ else
 {
 lean_object* v___x_418_; lean_object* v___x_419_; 
 lean_dec(v_max_400_);
-lean_dec(v_n_395_);
 v___x_418_ = lean_box(0);
 v___x_419_ = lean_alloc_ctor(0, 2, 0);
 lean_ctor_set(v___x_419_, 0, v___x_418_);
@@ -1319,6 +1320,7 @@ _start:
 lean_object* v_res_423_; 
 v_res_423_ = l___private_Lean_Elab_Level_0__Lean_Elab_Level_checkUniverseOffset___at___00Lean_Elab_Level_elabLevel_spec__2(v_n_420_, v___y_421_, v___y_422_);
 lean_dec_ref(v___y_421_);
+lean_dec(v_n_420_);
 return v_res_423_;
 }
 }
@@ -1478,7 +1480,7 @@ else
 {
 lean_object* v_val_518_; lean_object* v___x_519_; 
 v_val_518_ = lean_ctor_get(v___x_516_, 0);
-lean_inc_n(v_val_518_, 2);
+lean_inc(v_val_518_);
 lean_dec_ref_known(v___x_516_, 1);
 v___x_519_ = l___private_Lean_Elab_Level_0__Lean_Elab_Level_checkUniverseOffset___at___00Lean_Elab_Level_elabLevel_spec__2(v_val_518_, v___x_493_, v_a_513_);
 lean_dec_ref_known(v___x_493_, 2);
@@ -1781,7 +1783,7 @@ else
 {
 lean_object* v_val_582_; lean_object* v___x_583_; 
 v_val_582_ = lean_ctor_get(v___x_580_, 0);
-lean_inc_n(v_val_582_, 2);
+lean_inc(v_val_582_);
 lean_dec_ref_known(v___x_580_, 1);
 v___x_583_ = l___private_Lean_Elab_Level_0__Lean_Elab_Level_checkUniverseOffset___at___00Lean_Elab_Level_elabLevel_spec__2(v_val_582_, v___x_493_, v_a_485_);
 lean_dec_ref_known(v___x_493_, 2);

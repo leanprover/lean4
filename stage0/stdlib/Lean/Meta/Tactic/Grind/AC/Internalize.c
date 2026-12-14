@@ -1887,7 +1887,7 @@ goto v_resetjp_612_;
 v_resetjp_612_:
 {
 uint8_t v_ac_620_; 
-v_ac_620_ = lean_ctor_get_uint8(v_a_611_, sizeof(void*)*18 + 26);
+v_ac_620_ = lean_ctor_get_uint8(v_a_611_, sizeof(void*)*18 + 27);
 lean_dec(v_a_611_);
 if (v_ac_620_ == 0)
 {
@@ -2111,7 +2111,6 @@ v_a_662_ = lean_ctor_get(v___x_661_, 0);
 lean_inc(v_a_662_);
 lean_dec_ref_known(v___x_661_, 1);
 v___x_663_ = lean_obj_once(&l_Lean_Meta_Grind_AC_internalize___closed__8, &l_Lean_Meta_Grind_AC_internalize___closed__8_once, _init_l_Lean_Meta_Grind_AC_internalize___closed__8);
-lean_inc(v_val_632_);
 v___x_664_ = l_Nat_reprFast(v_val_632_);
 if (v_isShared_653_ == 0)
 {

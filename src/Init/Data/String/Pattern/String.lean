@@ -245,16 +245,16 @@ private def finitenessRelation :
       simp only [Std.IterM.IsPlausibleStep, Std.Iterator.IsPlausibleStep, instIteratorIdSearchStep] -- TODO
       match it.internalState with
       | .emptyBefore pos =>
-        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def]
+        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff]
       | .emptyAt pos h =>
         simp only [forall_exists_index, and_imp]
         intro x hx h
-        simpa [h, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def,
+        simpa [h, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff,
           ← Pos.lt_iff_remainingBytes_lt]
       | .proper needle table ht stackPos needlePos hn =>
         rintro (⟨newStackPos, newNeedlePos, h₁, h₂, (h|⟨rfl, h⟩)⟩|h)
-        · simp [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def, h]
-        · simpa [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def, Pos.Raw.lt_iff]
+        · simp [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff, h]
+        · simpa [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff, Pos.Raw.lt_iff]
         · simp [h, ForwardSliceSearcher.toOption, Option.lt]
       | .atEnd .. => simp
     · cases h

@@ -11,11 +11,9 @@ import Lean.Meta.IntInstTesters
 public section
 namespace Lean.Meta.Grind.Arith.Cutsat
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_cutsat_propagate_nonlinear"]
 opaque propagateNonlinearTerm (y : Var) (x : Var) : GoalM Bool
 
-set_option compiler.ignoreBorrowAnnotation true in
 /-- Reactivates the inactive variable `x` (see `State.active`). -/
 @[extern "lean_grind_cutsat_reactivate_var"] -- forward definition
 opaque reactivateVar (x : Var) : GoalM Unit
@@ -75,7 +73,7 @@ def assertVarFacts (e : Expr) (x : Var) : GoalM Unit := do
   if (← isNonlinearTerm e) then
     registerNonlinearOccsAt e x
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_grind_cutsat_mk_var]
 def mkVarImpl (expr : Expr) : GoalM Var := do
   if let some var := (← get').varMap.find? { expr } then

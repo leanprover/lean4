@@ -19,7 +19,7 @@ open Lean
 
   -- Build a minimal constant map with just Quot.sound, Eq, and their direct requirements
   let mut constants : Std.HashMap Name ConstantInfo := {}
-  for name in [`Quot.sound, `Eq, `Eq.refl, `Quot] do
+  for name in [`Quot.sound, `Eq, `Eq.refl, `Eq.rec, `Quot] do
     if let some ci := env.find? name then
       constants := constants.insert name ci
 

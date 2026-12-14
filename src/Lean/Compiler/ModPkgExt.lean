@@ -53,22 +53,20 @@ public def Environment.getModulePackageByIdx? (env : Environment) (idx : ModuleI
   modPkgExt.setState env pkg?
 
 /--
-Like {lit}`getSymbolStem` for a constant of the given imported module, or of the current one.
--/
-public def getSymbolStemAt (env : Environment) (modIdx? : Option ModuleIdx) (declName : Name) : String :=
-  let pkg? :=
-    match modIdx? with
-    | some idx => env.getModulePackageByIdx? idx
-    | none => env.getModulePackage?
-  declName.mangle (mkPackageSymbolPrefix pkg?)
-
-/--
 Returns the standard base of the native symbol for the compiled constant {lean}`declName`.
 
 For many constants, this is the full symbol. However, initializers have an additional prefix
 (i.e., {lit}`_init_`) and boxed functions have an additional suffix
 (see {name}`mkMangledBoxedName`). Furthermore, some constants do not use this stem at all
 (e.g., {lit}`main` and definitions with {lit}`@[export]`).
+
+{lean}`modIdx?` is the imported module that declares {lean}`declName`, or {lean}`none` for the
+current module.
 -/
-public def getSymbolStem (env : Environment) (declName : Name) : String :=
-  getSymbolStemAt env (env.getModuleIdxFor? declName) declName
+public def getSymbolStem (env : Environment) (declName : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : String :=
+  let pkg? :=
+    match modIdx? with
+    | some idx => env.getModulePackageByIdx? idx
+    | none => env.getModulePackage?
+  declName.mangle (mkPackageSymbolPrefix pkg?)

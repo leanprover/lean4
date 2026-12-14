@@ -119,26 +119,22 @@ should not be used otherwise.
 @[builtin_doc]
 builtin_initialize builtinInitAttr : ParametricAttribute Name ← registerInitAttr `builtin_init false
 
-/-- Like `getInitFnNameForCore?` for a declaration of the given imported module, or of the current one. -/
-def getInitFnNameAtCore? (env : Environment) (attr : ParametricAttribute Name)
-    (modIdx? : Option ModuleIdx) (fn : Name) : Option Name :=
-  match attr.getParamAt? env modIdx? fn with
+/--
+Returns the init function of `fn`, if any. `modIdx?` is the imported module that declares `fn`, or
+`none` for the current module.
+-/
+def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? fn) : Option Name :=
+  match attr.getParam? env fn modIdx? with
   | some Name.anonymous => none
   | some n              => some n
   | _                   => none
-
-def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Option Name :=
-  getInitFnNameAtCore? env attr (env.getModuleIdxFor? fn) fn
 
 def getBuiltinInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env builtinInitAttr fn
 
 def getRegularInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env regularInitAttr fn
-
-/-- Like `getInitFnNameFor?` for a declaration of the given imported module, or of the current one. -/
-def getInitFnNameAt? (env : Environment) (modIdx? : Option ModuleIdx) (fn : Name) : Option Name :=
-  getInitFnNameAtCore? env builtinInitAttr modIdx? fn <|> getInitFnNameAtCore? env regularInitAttr modIdx? fn
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_init_fn_name_for]
@@ -229,7 +225,7 @@ private unsafe def runInitAttrForMod
   -- non-`meta` initialize should not have interdependencies.
   let modEntries := modEntries ++ (regularInitAttr.ext.getModuleIREntries env modIdx).filter (!modEntries.contains ·)
   for (decl, initDecl) in modEntries do
-    if !initRuntime && getIRPhasesAt env modIdx decl == .runtime then
+    if !initRuntime && getIRPhases env decl (some modIdx) == .runtime then
       continue
     if initDecl.isAnonymous then
         -- Don't check `meta` again as it would not respect `Elab.inServer`

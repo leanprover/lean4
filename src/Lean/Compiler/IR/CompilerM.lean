@@ -223,7 +223,7 @@ private def findInterpDeclBoxedAt (env : @& Environment) (m : @& Nat) (declName 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_ir_get_symbol_stem_at]
 private def getInterpSymbolStemAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : String :=
-  getSymbolStemAt env (decodeModIdx m) declName
+  getSymbolStem env declName (decodeModIdx m)
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_ir_get_module_name_at]
@@ -233,17 +233,19 @@ private def getModuleNameAt (env : @& Environment) (m : @& Nat) : Name :=
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_ir_get_regular_init_fn_name_at]
 private def getInterpRegularInitFnNameAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
-  getInitFnNameAtCore? env regularInitAttr (decodeModIdx m) declName
+  getInitFnNameForCore? env regularInitAttr declName (decodeModIdx m)
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_ir_get_init_fn_name_at]
 private def getInterpInitFnNameAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
-  getInitFnNameAt? env (decodeModIdx m) declName
+  let modIdx? := decodeModIdx m
+  getInitFnNameForCore? env builtinInitAttr declName modIdx? <|>
+    getInitFnNameForCore? env regularInitAttr declName modIdx?
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_ir_get_export_name_at]
 private def getInterpExportNameAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
-  exportAttr.getParamAt? env (decodeModIdx m) declName
+  exportAttr.getParam? env declName (decodeModIdx m)
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_has_compile_error]

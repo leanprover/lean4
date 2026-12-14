@@ -345,10 +345,14 @@ def registerParametricAttribute (impl : ParametricAttributeImpl α) : IO (Parame
 
 namespace ParametricAttribute
 
-/-- Like `getParamFromExt?` for a declaration of the given imported module, or of the current one. -/
-def getParamFromExtAt? [Inhabited α]
+/--
+Returns the parameter of `decl`. `modIdx?` is the imported module that declares `decl`, or `none`
+for the current module.
+-/
+def getParamFromExt? [Inhabited α]
     (ext : PersistentEnvExtension (Name × α) (Name × α) (List Name × NameMap α))
-    (preserveOrder : Bool) (env : Environment) (modIdx? : Option ModuleIdx) (decl : Name) : Option α :=
+    (preserveOrder : Bool) (env : Environment) (decl : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? decl) : Option α :=
   match modIdx? with
   | some modIdx =>
     let entry? := if preserveOrder then
@@ -360,18 +364,10 @@ def getParamFromExtAt? [Inhabited α]
     | none          => none
   | none        => (ext.getState env).2.find? decl
 
-def getParamFromExt? [Inhabited α]
-    (ext : PersistentEnvExtension (Name × α) (Name × α) (List Name × NameMap α))
-    (preserveOrder : Bool) (env : Environment) (decl : Name) : Option α :=
-  getParamFromExtAt? ext preserveOrder env (env.getModuleIdxFor? decl) decl
-
-def getParam? [Inhabited α] (attr : ParametricAttribute α) (env : Environment) (decl : Name) : Option α :=
-  getParamFromExt? attr.ext attr.preserveOrder env decl
-
-@[inherit_doc getParamFromExtAt?]
-def getParamAt? [Inhabited α] (attr : ParametricAttribute α) (env : Environment)
-    (modIdx? : Option ModuleIdx) (decl : Name) : Option α :=
-  getParamFromExtAt? attr.ext attr.preserveOrder env modIdx? decl
+@[inherit_doc getParamFromExt?]
+def getParam? [Inhabited α] (attr : ParametricAttribute α) (env : Environment) (decl : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? decl) : Option α :=
+  getParamFromExt? attr.ext attr.preserveOrder env decl modIdx?
 
 def setParamFromExt
   (ext : PersistentEnvExtension (Name × α) (Name × α) (List Name × NameMap α)) (attr : AttributeImpl) (env : Environment) (decl : Name) (param : α) : Except String Environment :=

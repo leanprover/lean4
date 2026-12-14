@@ -567,7 +567,7 @@ JSON REPORT:
   With `--json` comparator only prints one final JSON report to stdout
   instead of continous progress. An example output looks as follows:
 
-  {\"version\": \"0.1.0\",
+  {\"version\": \"0.2.0\",
    \"sandboxed\": true,
    \"report\":
    {\"resolve_dependencies\":
@@ -586,7 +586,8 @@ JSON REPORT:
      \"definition_names\": null,
      \"challenge_module\": \"Challenge\"},
     \"compare_statements\":
-    {\"output\": {\"str\": {\"string\": \"\"}}, \"judgement\": \"success\"},
+    {\"comparator\":
+     {\"output\": {\"str\": {\"string\": \"\"}}, \"judgement\": \"success\"}},
     \"check_axioms\": {\"output\": {\"str\": {\"string\": \"\"}}, \"judgement\": \"success\"},
     \"build_solution\":
     {\"output\":
@@ -690,7 +691,7 @@ JSON REPORT:
   instead of continous progress. An example output looks as follows:
 
 
-  {\"version\": \"0.1.0\",
+  {\"version\": \"0.2.0\",
    \"sandboxed\": true,
    \"report\":
    {\"resolve_dependencies\":

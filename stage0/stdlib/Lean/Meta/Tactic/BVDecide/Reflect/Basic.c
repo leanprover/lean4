@@ -6572,7 +6572,6 @@ else
 {
 lean_object* v___x_2565_; lean_object* v___x_2566_; lean_object* v___x_2567_; lean_object* v___x_2568_; lean_object* v___x_2569_; lean_object* v___x_2570_; lean_object* v___x_2571_; lean_object* v___y_2573_; 
 v___x_2565_ = lean_obj_once(&l_Lean_Meta_Tactic_BVDecide_ReifyM_lookup___closed__7, &l_Lean_Meta_Tactic_BVDecide_ReifyM_lookup___closed__7_once, _init_l_Lean_Meta_Tactic_BVDecide_ReifyM_lookup___closed__7);
-lean_inc(v_width_2519_);
 v___x_2566_ = l_Nat_reprFast(v_width_2519_);
 v___x_2567_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_2567_, 0, v___x_2566_);

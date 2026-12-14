@@ -125,6 +125,11 @@ public def find? (t : ConstTrie α) (n : Name) : Option α :=
   let path := prefixesOf n
   t.findAux path path.size
 
+/-- The value of `n` in the first of the given trees that contains it. -/
+public def findFirst? (trees : Array (Nat × ConstTrie α)) (n : Name) : Option α :=
+  let path := prefixesOf n
+  trees.findSome? fun (_, t) => t.findAux path path.size
+
 public def foldlM [Monad m] (t : ConstTrie α) (f : σ → Name → α → m σ) (init : σ) :
     m σ := do
   match t with
@@ -399,6 +404,12 @@ theorem GroupsOk.push {cands : Array (Nat × ConstTrie α)}
       Nat.lt_add_one, List.mem_toArray, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq, hx, and_self]
 
+/-- A child of one of `cands` with its key hash and module index, stored flat for sorting. -/
+structure SortElem (cands : Array (Nat × ConstTrie α)) where
+  hash : UInt64
+  idx : Nat
+  c : {c // IsCandChild cands c}
+
 /--
 Folds over the children of `cands`, the nodes of several modules for one name prefix, grouped by
 key in key hash order. `single` receives a child whose key occurs in only one of the modules,
@@ -413,20 +424,20 @@ key in key hash order. `single` receives a child whose key occurs in only one of
   let mut total := 0
   for (_, t) in cands do
     total := total + t.children.size
-  let mut all : Array (UInt64 × Nat × {c // IsCandChild cands c}) := .mkEmpty total
+  let mut all : Array (SortElem cands) := .mkEmpty total
   for h : p in cands do
     for h' : c in p.2.children do
-      all := all.push (c.key.hash, p.1, ⟨c, p, h, h'⟩)
-  let sorted := all.qsort fun (h₁, i₁, _) (h₂, i₂, _) => h₁ < h₂ || (h₁ == h₂ && i₁ < i₂)
+      all := all.push ⟨c.key.hash, p.1, ⟨c, p, h, h'⟩⟩
+  let sorted := all.qsort fun a b => a.hash < b.hash || (a.hash == b.hash && a.idx < b.idx)
   return go sorted 0 init
 where
-  @[specialize] go (sorted : Array (UInt64 × Nat × {c // IsCandChild cands c})) (idx : Nat)
+  @[specialize] go (sorted : Array (SortElem cands)) (idx : Nat)
       (s : σ) : σ :=
     if h : idx < sorted.size then
-      let (hash₀, i, c) := sorted[idx]
+      let ⟨hash₀, i, c⟩ := sorted[idx]
       let idx := idx + 1
       if h' : idx < sorted.size then
-        if sorted[idx].1 == hash₀ then
+        if sorted[idx].hash == hash₀ then
           let ⟨(groups, idx'), hgroups, _⟩ := gather sorted hash₀ idx #[#[(i, c.1)]]
             (GroupsOk.push (groups := #[]) (by simp [GroupsOk]) (i, c.1) c.2)
           go sorted idx' (flush groups hgroups 0 s)
@@ -441,12 +452,12 @@ where
   Gathers the run of children with key hash `hash₀` from `idx` on into `groups`, partitioned by
   actual key in case of hash collisions.
   -/
-  gather (sorted : Array (UInt64 × Nat × {c // IsCandChild cands c})) (hash₀ : UInt64) (idx : Nat)
+  gather (sorted : Array (SortElem cands)) (hash₀ : UInt64) (idx : Nat)
       (groups : Array (Array (Nat × ConstTrie α))) (hgroups : GroupsOk cands groups) :
       {r : Array (Array (Nat × ConstTrie α)) × Nat // GroupsOk cands r.1 ∧ idx ≤ r.2} :=
     if h : idx < sorted.size then
-      if sorted[idx].1 == hash₀ then
-        let (_, i, c) := sorted[idx]
+      if sorted[idx].hash == hash₀ then
+        let ⟨_, i, c⟩ := sorted[idx]
         let ⟨groups, hgroups⟩ : {gs // GroupsOk cands gs} :=
           match groups.findIdx? fun g => lastPartEq g[0]!.2.key c.1.key with
           | some gi => ⟨groups.modify gi (·.push (i, c.1)), hgroups.modify gi (i, c.1) c.2⟩

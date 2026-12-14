@@ -396,7 +396,7 @@ private def propagateEtaStruct (a : Expr) (generation : Nat) : GoalM Unit := do
   unless (← getConfig).etaStruct do return ()
   let aType ← whnf (← inferType a)
   matchConstNonRecStructure aType.getAppFn (fun _ => return ()) fun inductVal us ctorVal => do
-    unless a.isAppOf ctorVal.name do
+    unless inductVal.hasEta && a.isAppOf ctorVal.name do
       -- TODO: remove ctorVal.numFields after update stage0
       if (← isExtTheorem inductVal.name) || ctorVal.numFields == 0 then
         let params := aType.getAppArgs[*...inductVal.numParams]
@@ -610,7 +610,7 @@ applications, and the `alreadyInternalized` branch throws an internal error if i
 them.
 -/
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_grind_internalize]
 private partial def internalizeImpl (e : Expr) (generation : Nat) (parent? : Option Expr := none) : GoalM Unit := withIncRecDepth do
   if (← alreadyInternalized e) then

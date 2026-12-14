@@ -1586,25 +1586,24 @@ goto v___jp_437_;
 }
 v___jp_437_:
 {
-if (lean_obj_tag(v___y_438_) == 1)
+if (lean_obj_tag(v___y_438_) == 0)
 {
-lean_object* v___x_439_; lean_object* v___x_440_; 
-v___x_439_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_439_, 0, v___y_438_);
-v___x_440_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_440_, 0, v___x_439_);
-lean_ctor_set(v___x_440_, 1, v___x_435_);
-return v___x_440_;
+size_t v___x_439_; size_t v___x_440_; 
+v___x_439_ = ((size_t)1ULL);
+v___x_440_ = lean_usize_add(v_i_432_, v___x_439_);
+v_i_432_ = v___x_440_;
+v_b_433_ = v___x_436_;
+goto _start;
 }
 else
 {
-size_t v___x_441_; size_t v___x_442_; 
-lean_dec(v___y_438_);
-v___x_441_ = ((size_t)1ULL);
-v___x_442_ = lean_usize_add(v_i_432_, v___x_441_);
-v_i_432_ = v___x_442_;
-v_b_433_ = v___x_436_;
-goto _start;
+lean_object* v___x_442_; lean_object* v___x_443_; 
+v___x_442_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_442_, 0, v___y_438_);
+v___x_443_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_443_, 0, v___x_442_);
+lean_ctor_set(v___x_443_, 1, v___x_435_);
+return v___x_443_;
 }
 }
 }

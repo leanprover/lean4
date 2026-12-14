@@ -1717,6 +1717,7 @@ v___x_545_ = lean_unsigned_to_nat(4u);
 v___x_546_ = lean_nat_add(v___x_544_, v___x_545_);
 lean_dec(v___x_544_);
 v___x_547_ = l_Nat_reprFast(v___x_546_);
+lean_dec(v___x_546_);
 v___x_548_ = l_Lean_Syntax_mkNumLit(v___x_547_, v___x_492_);
 lean_inc(v___y_502_);
 lean_inc_ref(v___y_501_);
@@ -3693,10 +3694,6 @@ else
 {
 lean_object* v___x_1394_; 
 lean_del_object(v___x_1385_);
-lean_inc(v___y_1342_);
-lean_inc_ref(v___y_1341_);
-lean_inc(v___y_1340_);
-lean_inc_ref(v___y_1339_);
 lean_inc_ref(v___x_1331_);
 v___x_1394_ = lean_infer_type(v___x_1331_, v___y_1339_, v___y_1340_, v___y_1341_, v___y_1342_);
 if (lean_obj_tag(v___x_1394_) == 0)

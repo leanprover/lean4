@@ -13,6 +13,7 @@ public import Lean.Meta.Tactic.Simp.Attr
 public import Lean.Meta.BinderNameHint
 import Lean.Meta.WHNF
 import Lean.Meta.Match.Value
+import Lean.Meta.Tactic.Cleanup
 public import Lean.Meta.HasAssignableMVar
 public section
 namespace Lean.Meta.Simp
@@ -201,6 +202,35 @@ def tryTheorem? (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
         tryTheoremCore lhs xs bis val type e thm (eNumArgs - lhsNumArgs)
       else
         return none
+
+/--
+Like `tryTheorem?`, but for an equation theorem `thm` of the matcher described by `info`, rewriting
+the matcher application `e`.
+
+The parameters, motive and alternatives of the theorem's left-hand side are instantiated with
+those of `e` instead of being unified with them; only the discriminants are unified with the
+theorem's patterns. Unifying the alternatives type-checks them again, which is unnecessary and
+fails when an alternative has its expected type only after unfolding a definition that the type
+check does not unfold, e.g. `id : Nat → Nat` in a `match` of type `Formula := Nat → Nat` (#17091).
+-/
+def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
+  let eNumArgs := e.getAppNumArgs
+  if eNumArgs < info.arity then
+    return none
+  withNewMCtxDepth do
+    let val  ← thm.getValue
+    let type ← inferType val
+    let (xs, bis, type) ← forallMetaTelescopeReducing type
+    let some (_, lhs, _) := type.eq? | return none
+    let lhsArgs := lhs.getAppArgs
+    unless lhsArgs.size == info.arity do
+      return none
+    let eArgs := e.getAppArgs
+    for i in (0...info.getFirstDiscrPos).toArray ++ info.getAltRange.toArray do
+      if let .mvar mvarId := lhsArgs[i]! then
+        unless (← mvarId.isAssigned) do
+          mvarId.assign eArgs[i]!
+    tryTheoremCore lhs xs bis val type e thm (eNumArgs - info.arity)
 
 /--
 Remark: the parameter tag is used for creating trace messages. It is irrelevant otherwise.
@@ -417,7 +447,7 @@ def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
     if hasValue then
       if (← skipMatchEqn info discrValues matchEq) then continue
     -- Try lemma
-    match (← withReducible <| Simp.tryTheorem? e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
+    match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()
     | some r => return .visit r
   return .continue
@@ -644,8 +674,12 @@ private def dischargeUsingAssumption? (e : Expr) : SimpM (Option Expr) := do
 partial def dischargeEqnThmHypothesis? (e : Expr) : MetaM (Option Expr) := do
   assert! isEqnThmHypothesis e
   let mvar ← mkFreshExprSyntheticOpaqueMVar e
+  -- Keep only the locals `e` depends on. `subst` reverts every local that depends on the
+  -- substituted variable, so the proof would mention them. That is slow, and breaks the `simp`
+  -- cache if `simp` introduced the local itself (see `Methods.wellBehavedDischarge`).
+  let mvarId ← mvar.mvarId!.cleanup (indirectProps := false)
   withCanUnfoldAtMatcherPred do
-    if let .none ← go? mvar.mvarId! then
+    if let .none ← go? mvarId then
       instantiateMVars mvar
     else
       return none

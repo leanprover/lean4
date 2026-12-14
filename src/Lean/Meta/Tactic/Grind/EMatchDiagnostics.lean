@@ -53,7 +53,7 @@ def mkBranchingMessages (cost : Std.HashMap EMatchDiagNode Float) : GraphM (Opti
   let limit := grind.ematch.diagnostics.branchThreshold.get (← getOptions)
   let nodes := (← read).info.toList
     |>.filter (·.2.children.size ≥ limit)
-    |>.mergeSort fun lhs rhs => Prod.lexLt (rhs.2.children.size, cost[rhs.1]!) (lhs.2.children.size, cost[lhs.1]!)
+    |>.mergeSort fun lhs rhs => Prod.Lex (· < ·) (· < ·) (rhs.2.children.size, cost[rhs.1]!) (lhs.2.children.size, cost[lhs.1]!)
   if nodes.isEmpty then return none
 
   let mut msgs := #[]

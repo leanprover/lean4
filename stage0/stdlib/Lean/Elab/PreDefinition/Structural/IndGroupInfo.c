@@ -26,7 +26,7 @@ uint8_t lean_name_eq(lean_object*, lean_object*);
 lean_object* l_List_lengthTR___redArg(lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
 lean_object* l___private_Init_Data_List_Impl_0__List_zipWithTR_go(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-uint8_t l_Lean_Level_isEquiv(lean_object*, lean_object*);
+uint8_t lean_level_is_equiv(lean_object*, lean_object*);
 lean_object* l_Array_zip___redArg(lean_object*, lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 size_t lean_usize_of_nat(lean_object*);
@@ -592,7 +592,7 @@ return v___x_96_;
 else
 {
 lean_object* v_head_97_; lean_object* v___x_98_; lean_object* v___x_99_; 
-lean_inc(v_tail_94_);
+lean_inc_ref(v_tail_94_);
 v_head_97_ = lean_ctor_get(v_x_91_, 0);
 lean_inc(v_head_97_);
 lean_dec_ref_known(v_x_91_, 2);
@@ -767,6 +767,7 @@ lean_ctor_set(v___x_184_, 0, v___x_183_);
 lean_ctor_set(v___x_184_, 1, v___x_169_);
 v___x_185_ = lean_obj_once(&l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10, &l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10_once, _init_l_Lean_Elab_Structural_instReprIndGroupInfo_repr___redArg___closed__10);
 v___x_186_ = l_Nat_reprFast(v_numNested_165_);
+lean_dec(v_numNested_165_);
 v___x_187_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_187_, 0, v___x_186_);
 v___x_188_ = lean_alloc_ctor(4, 2, 0);
@@ -1057,7 +1058,7 @@ return v___x_284_;
 else
 {
 lean_object* v_head_285_; lean_object* v___x_286_; lean_object* v___x_287_; 
-lean_inc(v_tail_282_);
+lean_inc_ref(v_tail_282_);
 v_head_285_ = lean_ctor_get(v_x_279_, 0);
 lean_inc(v_head_285_);
 lean_dec_ref_known(v_x_279_, 2);
@@ -1272,7 +1273,7 @@ return v___x_343_;
 else
 {
 lean_object* v_head_344_; lean_object* v___x_345_; lean_object* v___x_346_; 
-lean_inc(v_tail_341_);
+lean_inc_ref(v_tail_341_);
 v_head_344_ = lean_ctor_get(v_x_338_, 0);
 lean_inc(v_head_344_);
 lean_dec_ref_known(v_x_338_, 2);
@@ -1566,7 +1567,7 @@ v_head_482_ = lean_ctor_get(v_x_480_, 0);
 v_tail_483_ = lean_ctor_get(v_x_480_, 1);
 v_fst_484_ = lean_ctor_get(v_head_482_, 0);
 v_snd_485_ = lean_ctor_get(v_head_482_, 1);
-v___x_486_ = l_Lean_Level_isEquiv(v_fst_484_, v_snd_485_);
+v___x_486_ = lean_level_is_equiv(v_fst_484_, v_snd_485_);
 if (v___x_486_ == 0)
 {
 return v___x_486_;
@@ -2186,10 +2187,6 @@ v___x_758_ = lean_unsigned_to_nat(1u);
 v___x_759_ = lean_nat_sub(v___x_754_, v___x_758_);
 v___x_760_ = lean_array_get_borrowed(v___x_745_, v_xs_747_, v___x_759_);
 lean_dec(v___x_759_);
-lean_inc(v___y_752_);
-lean_inc_ref(v___y_751_);
-lean_inc(v___y_750_);
-lean_inc_ref(v___y_749_);
 lean_inc(v___x_760_);
 v___x_761_ = lean_infer_type(v___x_760_, v___y_749_, v___y_750_, v___y_751_, v___y_752_);
 if (lean_obj_tag(v___x_761_) == 0)

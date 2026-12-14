@@ -20,12 +20,12 @@ is only correct if pointer equality implies equality for values of the type of `
 The compiler erases proofs as well as values whose type is a sort or a type former. Erasing proofs
 is harmless because of proof irrelevance, but two values that differ only in an erased type may be
 represented by the same object at runtime. `checkWithPtrEqType` therefore checks conservatively that
-values of the given type cannot contain types or type formers:
+values of the given type cannot contain types, type formers or functions:
 
 * proofs are accepted;
 * sorts and type formers are rejected;
-* a function type is accepted if its codomain is accepted: then a closure determines the result
-  for each argument, and hence the function by function extensionality;
+* all other function types are rejected as well: a closure can capture erased values, so two
+  different functions may be represented by the same closure;
 * an inductive type is accepted if the types of all constructor fields are accepted, where
   occurrences of an inductive type that is already being checked are accepted (this is sound by
   induction on values);
@@ -41,8 +41,8 @@ namespace WithPtrEq
 structure Context where
   /-- The type at which `withPtrEq` is used. -/
   rootType : Expr
-  /-- The constructor and the name of the field whose type is currently being checked. -/
-  field? : Option (Name × Name) := none
+  /-- The constructor and the description of the field whose type is currently being checked. -/
+  field? : Option (Name × MessageData) := none
 
 /--
 The state contains the inductive types, applied to their parameters, that are currently being
@@ -57,17 +57,18 @@ def throwUnsupported (type : Expr) (reason : MessageData) : M α := do
     else
       m!"it contains values of type{indentExpr type}\nwhich"
   let loc := match ctx.field? with
-    | some (ctorName, fieldName) =>
-      m!" (in field `{fieldName}` of constructor `{.ofConstName ctorName}`)"
+    | some (ctorName, field) =>
+      m!" (in {field} of constructor `{.ofConstName ctorName}`)"
     | none => m!""
   let withPtrEq := MessageData.ofConstName ``withPtrEq
   throwError (m!"failed to compile definition, `{withPtrEq}` cannot be used at type\
     {indentExpr ctx.rootType}\nbecause {subject} {reason}{loc}." ++
     .note m!"`{withPtrEq}` is implemented by a pointer equality check, which is only correct if \
       pointer-equal values are equal. This is not the case for values that contain types or type \
-      formers, since these are erased at runtime. Therefore, `{withPtrEq}` can only be used at \
-      types for which the compiler can check that their values do not contain types or type \
-      formers; in particular, it cannot be used polymorphically." ++
+      formers, since these are erased at runtime, or functions, since closures can capture erased \
+      values. Therefore, `{withPtrEq}` can only be used at types for which the compiler can check \
+      that their values do not contain types, type formers or functions; in particular, it cannot \
+      be used polymorphically." ++
     .hint' m!"In `unsafe` code, `{.ofConstName ``withPtrEqUnsafe}` can be used instead.")
 
 partial def check (type : Expr) : M Unit := withIncRecDepth do
@@ -79,10 +80,9 @@ partial def check (type : Expr) : M Unit := withIncRecDepth do
   match typeWhnf with
   | .sort .. => throwUnsupported type m!"are erased at runtime"
   | .forallE .. =>
-    Meta.forallTelescopeReducing typeWhnf (whnfType := true) fun _ codomain => do
-      if codomain.isSort then
-        throwUnsupported type m!"are erased at runtime"
-      check codomain
+    let isTypeFormer ← Meta.forallTelescopeReducing typeWhnf (whnfType := true) fun _ codomain =>
+      pure codomain.isSort
+    throwUnsupported type <| if isTypeFormer then m!"are erased at runtime" else m!"are functions"
   | _ =>
     let fn := typeWhnf.getAppFn
     let args := typeWhnf.getAppArgs
@@ -102,7 +102,7 @@ partial def check (type : Expr) : M Unit := withIncRecDepth do
 where
   throwStuck (type : Expr) : M Unit :=
     throwUnsupported type m!"cannot be checked since the type does not reduce to an inductive \
-      type, a function type or a quotient"
+      type or a quotient"
 
   checkInductive (type : Expr) (val : InductiveVal) (us : List Level) (args : Array Expr) :
       M Unit := do
@@ -120,9 +120,11 @@ where
       let ctorType ← Meta.instantiateForall
         (ctorVal.type.instantiateLevelParams ctorVal.levelParams us) params
       Meta.forallBoundedTelescope ctorType ctorVal.numFields fun fields _ => do
-        for field in fields do
+        for field in fields, i in [1:fields.size + 1] do
           let fieldName ← field.fvarId!.getUserName
-          withReader ({ · with field? := some (ctorName, fieldName) }) do
+          -- Unnamed constructor arguments get hygienic names, which are not useful to print.
+          let desc := if fieldName.hasMacroScopes then m!"field #{i}" else m!"field `{fieldName}`"
+          withReader ({ · with field? := some (ctorName, desc) }) do
             check (← Meta.inferType field)
 
 end WithPtrEq

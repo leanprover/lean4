@@ -135,9 +135,9 @@ verification conditions for the generalization.
 
 ### General idea
 
-Consider the spec theorem `WPMonad.bind_le_wp_bind`:
+Consider the spec theorem `MonadicWP.wp_wp_le_wp_bind`:
 ```
-WPMonad.bind_le_wp_bind :
+MonadicWP.wp_wp_le_wp_bind :
   wp x (fun a => wp (f a) post eposts) eposts ⊑ wp (x >>= f) post eposts
 ```
 This theorem is already in WP-form, so `post` and `eposts` are schematic. However, its precondition
@@ -147,7 +147,7 @@ prf : ∀ {α β} (x : m α) (f : α → m β) (post : β → Pred) (eposts : EP
   (pre : Pred) (hpre : pre ⊑ wp x (fun a => wp (f a) post eposts) eposts),
   pre ⊑ wp (x >>= f) post eposts
 ```
-The proof term is constructed with `PartialOrder.rel_trans hpre WPMonad.bind_le_wp_bind`.
+The proof term is constructed with `PartialOrder.rel_trans hpre MonadicWP.wp_wp_le_wp_bind`.
 
 #### Postcondition VCs
 
@@ -163,7 +163,7 @@ prf : ∀ (n : Nat) (pre : Prop) (hpre : pre ⊑ True)
   pre ⊑ wp (myPure n) post eposts
 ```
 The postcondition VC is pointwise over the return value and over any excess state arguments. The
-proof is generalized with `WP.wp_monotone_post_le`.
+proof is generalized with `WP.wp_mono_post_le`.
 
 #### Exception postcondition VCs
 
@@ -175,8 +175,8 @@ value, the relation `epostsSpec ⊑ eposts` is decomposed component by component
 and recursively for the tail. `decomposeProdRel` assembles these component VCs using
 `Prod.mk_le` and `Unit.unit_le`. A bare function value such as the one of `Except ε` yields the
 same pointwise VC. A value of a type with a `ToEStack` instance is first converted to a stack.
-The proof is then generalized with `WP.wp_monotone_epost_le`. When the spec exception
-postcondition is `⊥`, no VC is needed and `WP.wp_monotone_bot_le` is used instead.
+The proof is then generalized with `WP.wp_mono_epost_le`. When the spec exception
+postcondition is `⊥`, no VC is needed and `WP.wp_mono_bot_le` is used instead.
 
 #### Excess state arguments
 
@@ -194,7 +194,7 @@ arguments.
 
 It turns out we can cache backward rules for the cache key
 `(specThm.proof.key, instWP, excessArgs.size)`. This is important for performance and helps avoid
-rebuilding the same rule for every goal that uses the same spec theorem, `WPMonad` instance and
+rebuilding the same rule for every goal that uses the same spec theorem, `MonadicWP` instance and
 number of excess state arguments. We do that in the `VCGenM` wrapper
 `mkBackwardRuleFromSpecCached`.
 
@@ -205,11 +205,12 @@ context, such as generic monad or WP instance parameters.
 ### Specialization
 
 It is unnecessary to use the `bind` rule in full generality. It is much more efficient to specialize
-it for the particular predicate type, exception postcondition type and `WPMonad` instance.
+it for the particular predicate type, exception postcondition type and `MonadicWP` instance.
 `tryMkBackwardRuleFromSpec` does that by instantiating the spec theorem and checking that its
-`Pred` and `WPMonad` arguments match the ones from the use site.
+`Pred` and `MonadicWP` arguments match the ones from the use site.
 
-For `StateM Nat` and one excess state arg `s`, the type produced for `WPMonad.bind_le_wp_bind` becomes
+For `StateM Nat` and one excess state arg `s`, the type produced for
+`MonadicWP.wp_wp_le_wp_bind` becomes
 ```
 prf : ∀ (pre : Prop) (α : Type) (x : StateT Nat Id α) (β : Type)
   (f : α → StateT Nat Id β) (post : β → Nat → Prop) (eposts : Unit) (s : Nat),
@@ -242,7 +243,7 @@ def mkSpecBackwardProof (info : WPApp)
     let hpostTy ← mkPostPointwisePremise postSpec postAbstract postTy ssTypes stateArgNames
     /- mvar `?postImpl` for the proof of the premise -/
     let hpost ← mkFreshExprMVar (userName := `postImpl) hpostTy
-    /- `wp_monotone_post_le` expects its premise at the *function-lattice* order `postSpec ⊑ postAbstract`,
+    /- `wp_mono_post_le` expects its premise at the *function-lattice* order `postSpec ⊑ postAbstract`,
        whereas `hpost` is stated pointwise (`∀ a s…, postSpec a s… ⊑ postAbstract a s…`). The two are
        defeq, but unfolding the function-lattice `⊑` instance is blocked when the post's domain is a
        metavariable (e.g. the accumulator `β` of a `forIn` loop spec). Cast `hpost` to the function
@@ -250,8 +251,8 @@ def mkSpecBackwardProof (info : WPApp)
     let relTy ← mkAppM ``PartialOrder.rel #[postSpec, postAbstract]
     let hpostRel ← mkExpectedTypeHint hpost relTy
     /- get the proof of `pre ⊑ wp prog postAbstract epostsSpec`, where `post` is abstracted.
-       Uses wp_monotone_post_le: post ⊑ post' → pre ⊑ wp x post eposts → pre ⊑ wp x post' eposts -/
-    specApplied := mkAppN (wpLemma ``WP.wp_monotone_post_le)
+       Uses wp_mono_post_le: post ⊑ post' → pre ⊑ wp x post eposts → pre ⊑ wp x post' eposts -/
+    specApplied := mkAppN (wpLemma ``WP.wp_mono_post_le)
       #[prog, postSpec, postAbstract, epostsSpec, hpostRel, pre, specApplied]
 
   /- abstract concrete `eposts` if it is not already abstract -/
@@ -261,7 +262,7 @@ def mkSpecBackwardProof (info : WPApp)
     /- mvar `epostsAbstract` for new abstract `eposts` -/
     epostsAbstract ← mkFreshExprMVar (userName := `EPosts) epostsTy
     /- if `eposts` is `⊥`, then `eposts ⊑ epostsAbstract` holds trivially and
-      abstracting `eposts` can be simply done by `WP.wp_monotone_bot_le` without
+      abstracting `eposts` can be simply done by `WP.wp_mono_bot_le` without
       introducing a new premise. This case is quite common, that's why we handle
       it specially.
       The test runs at a fresh metavariable depth, where a schematic component of
@@ -275,13 +276,18 @@ def mkSpecBackwardProof (info : WPApp)
     if isBot then
       /- get the proof of `pre ⊑ wp prog postAbstract epostsAbstract`, where `eposts (= ⊥)` is abstracted.
         This proof DOES NOT have a `?epostsImpl` premise -/
-      specApplied := mkAppN (wpLemma ``WP.wp_monotone_bot_le)
+      /- `wp_mono_bot_le` takes a lattice of `EPosts` in place of its order. -/
+      let latticeEPosts ← synthInstance
+        (mkApp (mkConst ``CompleteLattice [← getLevel info.EPosts]) info.EPosts)
+      let botLemma := mkAppN (mkConst ``WP.wp_mono_bot_le info.head.constLevels!)
+        (info.args.take 5 ++ #[latticeEPosts, info.instWP])
+      specApplied := mkAppN botLemma
         #[prog, postAbstract, epostsAbstract, pre, specApplied]
     else
       /- Decompose `epostsSpec ⊑ epostsAbstract` into per-component proofs
         using `Prod.mk_le` and `Unit.unit_le` -/
       let heposts ← decomposeProdRel info.EPosts epostsSpec epostsAbstract stateArgNames
-      specApplied := mkAppN (wpLemma ``WP.wp_monotone_epost_le)
+      specApplied := mkAppN (wpLemma ``WP.wp_mono_epost_le)
         #[prog, postAbstract, epostsSpec, epostsAbstract, heposts, pre, specApplied]
 
   /- By default we always abstract `pre`, since in most of the specifications
@@ -317,8 +323,8 @@ The schematic `Q`/`E` make the postcondition and exception-postcondition VCs col
 `mkSpecBackwardProof`, so the resulting rule rewrites a `wp lhs` goal to a `wp rhs` premise, matching
 the equational behaviour of a simp spec. Only the monad, the value type and the `WP` instance are
 pinned from the goal, mirroring how `tryMkBackwardRuleFromSpec` treats `⊑ wp` specs; the equation's
-remaining variables, including instance binders, stay schematic and become rule parameters that
-applying the rule binds against the concrete goal program. Dictionary projections this substitution
+remaining variables stay schematic and become rule parameters that applying the rule binds against
+the concrete goal program. Dictionary projections this substitution
 exposes in the premise program (e.g. for class projection unfold equations like
 `MonadState.modifyGet.eq_1`) are reduced by `wpHeadReduce?` before the next spec lookup.
 -/
@@ -335,7 +341,7 @@ def eqSpecToWp? (info : WPApp) (eqPrf eqType : Expr) :
   -- `post`/`eposts` are schematic metavariables (their VCs collapse downstream).
   let post ← mkFreshExprMVar (userName := `Q) (← mkArrow info.Value info.Pred)
   let eposts ← mkFreshExprMVar (userName := `E) info.EPosts
-  -- The goal's leading `wp` arguments `#[Prog, Value, Pred, EPosts, instAL, instEAL, instWP]` are
+  -- The goal's leading `wp` arguments `#[Prog, Value, Pred, EPosts, instPO, instEPO, instWP]` are
   -- exactly the leading arguments of `wp_le_wp_of_eq`.
   let specProof ← mkAppOptM ``Std.WP.wp_le_wp_of_eq <|
     (info.args.take 7).map some ++ #[none, none, some eqPrf, some post, some eposts]
@@ -366,11 +372,15 @@ public def tryMkBackwardRuleFromSpec (specThm : SpecTheorem) (info : WPApp)
   let_expr PartialOrder.rel Pred' _cl' pre rhs := specType
     | throwError "target not a partial order ⊑ application {specType}"
   guard <| ← isDefEqGuarded info.Pred Pred'
-  let_expr Std.WP.wp _Prog' _Value' _Pred' _EPred' _instAL' _instEAL' instWP' prog postSpec epostsSpec := rhs
+  let_expr Std.WP.wp _Prog' _Value' _Pred' _EPred' _instPO' _instEPO' instWP' prog postSpec epostsSpec := rhs
     | throwError "target not a wp application {rhs}"
   -- `withDefault`: the goal can carry a registered `WP` instance (e.g. `Id.wpInst`) while the
-  -- spec spells `WPMonad.toWP ?inst`; default transparency unfolds both after `?inst` synthesis.
+  -- spec spells it as the interpretation of a `MonadicWP` binder at the result type.
   guard <| ← withDefault <| isDefEqGuarded info.instWP instWP'
+  -- Synthesize the spec's remaining instance arguments, its orders and laws, once for the rule;
+  -- left open, `BackwardRule.apply` synthesizes them at every application.
+  let specGoal := (← mkFreshExprMVar specType).mvarId!
+  synthAppInstances `vcgen specGoal _xs _bs (synthAssignedInstances := false) (allowSynthFailures := true)
   -- Use local excess-state binders so explicit post premises can be re-lifted to `⊑`.
   -- Name them positionally from `stateArgNames` (else `s`) so the rule's binders carry good names.
   let mut ss := #[]
@@ -528,8 +538,12 @@ positions of the schematic slots.
 public def mkFrameBackwardRule (fp : FrameProc) (info : WPApp) :
     MetaM FrameBackwardRule := do
   let op ← fp.mkOpAppM info
+  -- The frame rule takes lattices of assertions in place of their orders.
+  let lattice (α : Expr) : MetaM Expr := do
+    synthInstance (mkApp (mkConst ``CompleteLattice [← getLevel α]) α)
   let thm ← mkAppOptM ``Std.WP.meet_op_wp_upperAdjoint_le_wp
-    ((info.args.take 7).map some ++ #[none, some op, none, none])
+    ((info.args.take 4).map some ++ #[some (← lattice info.Pred), some (← lattice info.EPosts),
+      some info.instWP, none, some op, none, none])
   let (xs, _, concl) ← forallMetaTelescope (← instantiateMVars (← Meta.inferType thm))
   let_expr PartialOrder.rel _ _ lhs wp := concl
     | throwError "frame: unexpected frame rule conclusion{indentExpr concl}"

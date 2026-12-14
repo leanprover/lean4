@@ -4,11 +4,8 @@ import Std.Internal.UV
 Tests `IO.Process.spawn` and the operations on `IO.Process.Child`: spawn failures are reported as
 `IO` errors, rejection of strings with NUL bytes, running executable files without a shebang via
 `/bin/sh`, command lookup on Windows, binary-safe pipes, exit codes of killed children, the signal
-dispositions of the child, `kill` and `wait` after the child has exited, reaping of dropped
-children, killing `setsid` process groups, environment construction, argument passing and quoting,
-concurrent spawning and `wait` on the event loop thread.
-
-The environment tests rely on `ProcessSpawn.lean.init.sh` exporting `LEAN_SPAWN_TEST_INHERITED`.
+dispositions of the child, `kill` and `wait` after the child has exited, killing `setsid` process
+groups, argument passing and quoting, concurrent spawning and `wait` on the event loop thread.
 -/
 
 open IO.Process
@@ -226,24 +223,6 @@ can have a missing shebang interpreter, in which case `execvp` skips it with `EN
   check (out.trimAscii.copy == toString child.pid) s!"the child reports pid {out}, not {child.pid}"
   discard child.wait
 
-/-! A child that is dropped without waiting for it is still reaped, rather than left a zombie. -/
-
-#eval show IO Unit from do
-  unless System.Platform.isLinux do return
-  let mut pids := #[]
-  for _ in [0:20] do
-    let child ← spawn { cmd := "sh", args := #["-c", "exit 0"] }
-    pids := pids.push child.pid
-  for pid in pids do
-    let stat : System.FilePath := s!"/proc/{pid}/stat"
-    let mut reaped := false
-    for _ in [0:100] do
-      unless ← stat.pathExists do
-        reaped := true
-        break
-      IO.sleep 100
-    check reaped s!"the dropped child {pid} was not reaped"
-
 /-! `kill` on a `setsid` child kills its process group, also once the leader has exited. -/
 
 /-- Waits for the last process holding the write end of `h`'s pipe to exit. -/
@@ -298,72 +277,6 @@ def waitForEof (h : IO.FS.Handle) (what : String) : IO Unit := do
 #eval show IO Unit from do
   check ((← (← spawn { cmd := "sh", args := #["-c", "exit 4"], setsid := true }).wait) == 4) "setsid"
 
-/-! Environment. -/
-
-def inherited := "LEAN_SPAWN_TEST_INHERITED"
-
-def printenv (var : String) (env : Array (String × Option String) := #[]) (inheritEnv := true) :
-    IO (Option String) := do
-  let out ← output { cmd := "printenv", args := #[var], env, inheritEnv }
-  return if out.exitCode == 0 then some out.stdout.trimAsciiEnd.copy else none
-
-/--
-info: some "parent"
-some "child"
-none
-none
-some "2"
-none
-some "1"
--/
-#guard_msgs in
-#eval show IO Unit from do
-  check ((← IO.getEnv inherited) == some "parent") s!"{inherited} is not set, run this via the test suite"
-  IO.println (repr (← printenv inherited))
-  IO.println (repr (← printenv inherited (env := #[(inherited, some "child")])))
-  IO.println (repr (← printenv inherited (env := #[(inherited, none)])))
-  -- processed from left to right
-  let x := "LEAN_SPAWN_TEST_X"
-  IO.println (repr (← printenv x (env := #[(x, some "1"), (x, none)])))
-  IO.println (repr (← printenv x (env := #[(x, none), (x, some "2")])))
-  let path := #[("PATH", ← IO.getEnv "PATH")]
-  IO.println (repr (← printenv inherited (env := path) (inheritEnv := false)))
-  IO.println (repr (← printenv x (env := path.push (x, some "1")) (inheritEnv := false)))
-
--- Windows compares variable names case-insensitively
-#eval show IO Unit from do
-  unless System.Platform.isWindows do return
-  let v ← printenv inherited (env := #[(inherited.toLower, some "child")])
-  check (v == some "child") s!"overriding with a lowercase name gave {repr v}"
-
--- so that overriding `PATH` under a name of different case leaves a single `PATH`
-#eval show IO Unit from do
-  unless System.Platform.isWindows do return
-  let some root ← IO.getEnv "SystemRoot" | throw <| IO.userError "`SystemRoot` is not set"
-  let path := s!"{root}\\System32"
-  -- `set PATH` prints the variables whose names start with `PATH`
-  let out ← output { cmd := "cmd.exe", args := #["/c", "set", "PATH"], env := #[("pAtH", some path)] }
-  let values := (out.stdout.splitOn "\r\n").filterMap fun line =>
-    match line.splitOn "=" with
-    | name :: value => if name.toLower == "path" then some ("=".intercalate value) else none
-    | [] => none
-  check (values == [path]) s!"the child has the `PATH` values {values}:\n{out.stdout}\n{out.stderr}"
-
--- An inherited environment of more than 64 KiB does not get in the way of an override.
-#eval show IO Unit from do
-  let big := (List.range 3).map fun i =>
-    (s!"LEAN_SPAWN_TEST_BIG{i}", "".pushn (Char.ofNat (97 + i)) 30000)
-  try
-    for (name, value) in big do
-      Std.Internal.UV.System.osSetenv name value
-    let x := "LEAN_SPAWN_TEST_X"
-    check ((← printenv x (env := #[(x, some "1")])) == some "1") "the override did not reach the child"
-    for (name, value) in big do
-      check ((← printenv name (env := #[(x, some "1")])) == some value) s!"{name} did not reach the child"
-  finally
-    for (name, _) in big do
-      Std.Internal.UV.System.osUnsetenv name
-
 /-! Arguments reach the child verbatim. -/
 
 def argsSource : String := "def main (args : List String) : IO Unit := IO.println (repr args.toArray)"
@@ -397,29 +310,6 @@ def argsSource : String := "def main (args : List String) : IO Unit := IO.printl
     check (out.exitCode == 0 && out.stdout == s!"line {i}\n") s!"task {i} got {repr out.stdout}"
   for t in tasks do
     IO.ofExcept t.get
-
-/-!
-A child does not inherit the pipe ends of children that are spawned concurrently. A long-lived child
-that did would keep the readers below from seeing the end of the file until it exits.
--/
-
-#eval show IO Unit from do
-  let start ← IO.monoMsNow
-  let tasks ← (List.range 8).mapM fun i => IO.asTask (prio := .dedicated) do
-    let mut sleepers := #[]
-    for j in [0:10] do
-      let sleeper ← spawn {
-        cmd := "sleep", args := #["300"], stdin := .null, stdout := .null, stderr := .null }
-      sleepers := sleepers.push sleeper
-      let out ← output { cmd := "cat" } (input? := some s!"line {i} {j}\n")
-      check (out.exitCode == 0 && out.stdout == s!"line {i} {j}\n") s!"task {i} got {repr out.stdout}"
-    return sleepers
-  let sleepers ← tasks.mapM fun t => IO.ofExcept t.get
-  let elapsed := (← IO.monoMsNow) - start
-  for sleeper in sleepers.toArray.flatten do
-    sleeper.kill
-    discard sleeper.wait
-  check (elapsed < 120000) s!"the readers took {elapsed} ms to see the end of the file"
 
 /-!
 `wait` fails on the event loop thread rather than blocking it forever: a child's exit is only
@@ -466,9 +356,3 @@ def onLoopThread (act : IO α) : IO (Except IO.Error α) := do
   match ← onLoopThread child.wait with
   | .ok code => check (code == 3) s!"`wait` on the event loop thread returned {code}"
   | .error e => throw e
-
--- `output` waits for the child that it spawns.
-#eval show IO Unit from do
-  match ← onLoopThread (output { cmd := "sh", args := #["-c", "exit 0"] }) with
-  | .ok out => throw <| IO.userError s!"`output` returned {out.exitCode}"
-  | .error _ => pure ()

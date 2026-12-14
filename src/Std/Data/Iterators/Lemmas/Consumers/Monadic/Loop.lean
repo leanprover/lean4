@@ -24,7 +24,7 @@ theorem IterM.Equiv.forIn_eq {α₁ α₂ β γ : Type w} {m : Type w → Type w
     [MonadLiftT m n] [LawfulMonadLiftT m n] {init : γ} {f : β → γ → n (ForInStep γ)}
     {ita : IterM (α := α₁) m β} {itb : IterM (α := α₂) m β} (h : IterM.Equiv ita itb) :
     ForIn.forIn (m := n) ita init f = ForIn.forIn (m := n) itb init f := by
-  revert h itb init
+  revert init itb h
   apply ita.inductSteps
   intro ita ihy ihs init itb h
   rw [IterM.forIn_eq_match_step, IterM.forIn_eq_match_step]

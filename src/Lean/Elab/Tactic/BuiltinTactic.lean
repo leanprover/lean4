@@ -415,11 +415,50 @@ where
         Term.addLocalVarInfo stx (mkFVar fvar)
   | _ => throwUnsupportedSyntax
 
+/--
+Orders `fvarIds` as requested, except that each variable is moved after the variables it depends on,
+directly or through other variables that `revert` will also revert.
+-/
+private partial def orderForRevert (fvarIds : Array FVarId) : MetaM (Array FVarId) := do
+  let toRevert := (← collectForwardDeps (fvarIds.map mkFVar) (preserveOrder := false)).map (·.fvarId!)
+  let rec visit (fvarId : FVarId) (acc : Array FVarId) : MetaM (Array FVarId) := do
+    if acc.contains fvarId then
+      return acc
+    let decl ← fvarId.getDecl
+    let mut acc := acc
+    for y in toRevert do
+      if y != fvarId && (← localDeclDependsOn decl y) then
+        acc ← visit y acc
+    return acc.push fvarId
+  fvarIds.foldlM (init := #[]) fun acc fvarId => visit fvarId acc
+
 @[builtin_tactic Lean.Parser.Tactic.revert] def evalRevert : Tactic := fun stx =>
   match stx with
-  | `(tactic| revert $hs*) => do
-     let (_, mvarId) ← (← getMainGoal).revert (← getFVarIds hs)
-     replaceMainGoal [mvarId]
+  | `(tactic| revert $hs*) => withMainContext do
+    let mvarId ← getMainGoal
+    let fvarIds ← getFVarIds hs
+    let requested := fvarIds.foldl (init := #[]) fun acc x => if acc.contains x then acc else acc.push x
+    let contextOrder ← sortFVarIds requested
+    if requested == contextOrder then
+      let (_, mvarId) ← mvarId.revert requested
+      replaceMainGoal [mvarId]
+      return
+    let order ← orderForRevert requested
+    -- Reapplying the suggestion should produce the same telescope.
+    let (reverted, mvarId) ←
+      if order.filter requested.contains == contextOrder then
+        mvarId.revert contextOrder
+      else
+        mvarId.revert order (preserveOrder := true)
+    let achieved := reverted.filter requested.contains
+    unless achieved == requested do
+      let terms := achieved.filterMap fun x => (fvarIds.zip hs).find? (·.1 == x) |>.map (·.2)
+      let suggestion ← `(tactic| revert $terms*)
+      logWarning <| m!"`revert` cannot revert these variables in the requested order, \
+        because some of them depend on variables listed after them" ++
+        (← MessageData.hint "Reorder the variables to match the order used:"
+          #[{ suggestion := .tsyntax suggestion, diffGranularity := .none }] stx)
+    replaceMainGoal [mvarId]
   | _                     => throwUnsupportedSyntax
 
 @[builtin_tactic Lean.Parser.Tactic.clear] def evalClear : Tactic := fun stx =>

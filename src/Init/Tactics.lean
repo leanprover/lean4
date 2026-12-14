@@ -139,7 +139,9 @@ syntax (name := rename) "rename " term " => " ident : tactic
 
 /--
 `revert x...` is the inverse of `intro x...`: it moves the given hypotheses
-into the main goal's target type.
+into the main goal's target type, along with hypotheses that depend on them.
+The given hypotheses are reverted in the requested order when dependencies allow it.
+If dependencies require a different order, `revert` warns and suggests a valid order.
 -/
 syntax (name := revert) "revert" (ppSpace colGt term:max)+ : tactic
 

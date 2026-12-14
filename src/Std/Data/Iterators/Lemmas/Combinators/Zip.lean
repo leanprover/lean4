@@ -113,7 +113,7 @@ theorem Iter.toList_intermediateZip_of_finite [Iterator α₁ Id β₁] [Iterato
     [Finite α₁ Id] [Finite α₂ Id] :
     (Intermediate.zip it₁ memo it₂).toList = ((memo.map Subtype.val).toList ++ it₁.toList).zip it₂.toList := by
   generalize h : Intermediate.zip it₁ memo it₂ = it
-  revert h it₁ memo it₂
+  revert it₁ memo it₂ h
   induction it using Iter.inductSteps with | step _ ihy ihs
   rintro it₁ memo it₂ rfl
   rw [Iter.toList_eq_match_step]
@@ -188,7 +188,7 @@ theorem Iter.atIdxSlow?_intermediateZip [Iterator α₁ Id β₁] [Iterator α�
         | 0 => do return (memo.val, ← it₂.atIdxSlow? n)
         | n' + 1 => do return (← it₁.atIdxSlow? n', ← it₂.atIdxSlow? (n' + 1))) := by
   generalize h : Intermediate.zip it₁ memo it₂ = it
-  revert h it₁ memo it₂
+  revert it₁ memo it₂ h
   induction n, it using atIdxSlow?.induct_unfolding
   rintro it₁ memo it₂ rfl
   case yield_zero it it' out h h' =>

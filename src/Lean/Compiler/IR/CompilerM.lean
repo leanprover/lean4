@@ -136,9 +136,12 @@ builtin_initialize sorryDepExt : SimplePersistentEnvExtension (Name × Name) (Na
     replay?       := some <| SimplePersistentEnvExtension.replayOfFilter (!·.contains ·.1) (fun s (f, g) => s.insert f g)
   }
 
-/-- Like `findRecordedSorryDep?` for a declaration of the given imported module, or of the current one. -/
-def findRecordedSorryDepAt? (env : Environment) (modIdx? : Option ModuleIdx) (declName : Name) :
-    Option Name :=
+/--
+Looks up the `sorryDep?` recorded for a declaration whose IR info may not be loaded. `modIdx?` is the
+imported module that declares `declName`, or `none` for the current module.
+-/
+def findRecordedSorryDep? (env : Environment) (declName : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : Option Name :=
   let findAtSorted? (entries : Array (Name × Name)) :=
     entries.binSearch (declName, declName) (fun a b => Name.quickLt a.1 b.1) |>.map (·.2)
   match modIdx? with
@@ -151,10 +154,6 @@ def findRecordedSorryDepAt? (env : Environment) (modIdx? : Option ModuleIdx) (de
       (sorryDepExt.getState env).find? declName
     else none
   | none => (sorryDepExt.getState env).find? declName
-
-/-- Looks up the `sorryDep?` recorded for a declaration whose IR info may not be loaded. -/
-def findRecordedSorryDep? (env : Environment) (declName : Name) : Option Name :=
-  findRecordedSorryDepAt? env (env.getModuleIdxFor? declName) declName
 
 @[export lean_ir_export_entries]
 private def exportIREntries (env : Environment) : Array (Name × Array EnvExtensionEntry) :=
@@ -258,7 +257,7 @@ set_option compiler.exportBorrowAnnotation true in
 private def getInterpSorryDepAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
   match findInterpDeclAt env (decodeModIdx m) declName with
   | some (.fdecl (info := { sorryDep? := some dep, .. }) ..) => some dep
-  | _ => findRecordedSorryDepAt? env (decodeModIdx m) declName
+  | _ => findRecordedSorryDep? env declName (decodeModIdx m)
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_has_compile_error]

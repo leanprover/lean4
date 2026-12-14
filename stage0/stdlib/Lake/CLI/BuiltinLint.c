@@ -140,7 +140,7 @@ lean_object* lean_enable_initializer_execution();
 lean_object* l_Lean_findOLean(lean_object*);
 lean_object* l_Lean_readModuleData(lean_object*);
 lean_object* lean_compacted_region_free(lean_object*);
-lean_object* l_Lean_importModules(lean_object*, lean_object*, uint32_t, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*);
+lean_object* l_Lean_importModules(lean_object*, lean_object*, uint32_t, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*, uint8_t);
 lean_object* l_Lean_Name_append(lean_object*, lean_object*);
 lean_object* l_Lean_LeanOptions_ofArray(lean_object*);
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
@@ -15528,7 +15528,7 @@ v___x_5281_ = l_Lean_Options_empty;
 v___x_5282_ = 1024;
 v___x_5283_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lake_BuiltinLint_run_spec__3___closed__4));
 v___x_5284_ = lean_box(1);
-v___x_5285_ = l_Lean_importModules(v___x_5280_, v___x_5281_, v___x_5282_, v___x_5283_, v_anyFailed_5015_, v_anyUnlocated_5016_, v___y_5273_, v___x_5284_);
+v___x_5285_ = l_Lean_importModules(v___x_5280_, v___x_5281_, v___x_5282_, v___x_5283_, v_anyFailed_5015_, v_anyUnlocated_5016_, v___y_5273_, v___x_5284_, v_anyFailed_5015_);
 if (lean_obj_tag(v___x_5285_) == 0)
 {
 lean_object* v_a_5286_; lean_object* v_linterOverrides_5287_; lean_object* v___x_5288_; uint8_t v___x_5289_; 

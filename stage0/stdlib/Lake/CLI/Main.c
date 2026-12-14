@@ -199,7 +199,7 @@ lean_object* l_Lake_Check_runCheck(lean_object*, uint8_t, uint8_t, uint8_t, lean
 extern lean_object* l_Lake_Package_defaultModulesFacet;
 extern lean_object* l_Lake_Package_keyword;
 lean_object* l_Lean_initSearchPath(lean_object*, lean_object*);
-lean_object* l_Lean_importModules(lean_object*, lean_object*, uint32_t, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*);
+lean_object* l_Lean_importModules(lean_object*, lean_object*, uint32_t, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*, uint8_t);
 lean_object* l_LeanExport_dumpEnv(lean_object*, lean_object*, lean_object*);
 lean_object* l_Lake_Check_runComparator(lean_object*, lean_object*, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lake_Shake_run(lean_object*, lean_object*);
@@ -64209,7 +64209,7 @@ v___x_18450_ = 0;
 v___x_18451_ = ((lean_object*)(l___private_Lake_CLI_Main_0__Lake_lake_checkExport___closed__0));
 v___x_18452_ = 2;
 v___x_18453_ = lean_box(1);
-v___x_18454_ = l_Lean_importModules(v___x_18448_, v___x_18449_, v___x_18450_, v___x_18451_, v___x_18422_, v___x_18422_, v___x_18452_, v___x_18453_);
+v___x_18454_ = l_Lean_importModules(v___x_18448_, v___x_18449_, v___x_18450_, v___x_18451_, v___x_18422_, v___x_18422_, v___x_18452_, v___x_18453_, v___x_18422_);
 if (lean_obj_tag(v___x_18454_) == 0)
 {
 lean_object* v_a_18455_; lean_object* v___x_18456_; 

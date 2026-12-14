@@ -164,14 +164,14 @@ lean_object* l_Nat_xor___boxed(lean_object*, lean_object*);
 lean_object* l_Lean_Name_getRoot(lean_object*);
 extern lean_object* l_Lean_instInhabitedImportState_default;
 lean_object* lean_st_mk_ref(lean_object*);
-lean_object* l_Lean_importModulesCore(lean_object*, uint8_t, lean_object*, uint8_t, uint8_t, lean_object*);
+lean_object* l_Lean_importModulesCore(lean_object*, uint8_t, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*);
 lean_object* lean_st_ref_get(lean_object*);
 lean_object* l_Lean_ImportState_markAllExported(lean_object*);
 uint8_t lean_is_reserved_name(lean_object*, lean_object*);
 extern lean_object* l_Lean_indirectModUseExt;
 lean_object* l_Lean_SimplePersistentEnvExtension_getState___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Environment_constants(lean_object*);
-lean_object* l_Lean_finalizeImport(lean_object*, lean_object*, lean_object*, uint32_t, uint8_t, uint8_t, uint8_t, uint8_t, uint8_t);
+lean_object* l_Lean_finalizeImport(lean_object*, lean_object*, lean_object*, uint32_t, uint8_t, uint8_t, uint8_t, uint8_t, uint8_t, uint8_t);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_getStateUnsafe___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_modifyStateCore(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l___private_Lean_Environment_0__Lean_EnvExtension_panicUnloggedWrite(lean_object*, lean_object*, lean_object*);
@@ -24200,7 +24200,7 @@ v___x_7969_ = 1;
 v___x_7970_ = 0;
 v___x_7971_ = l_Lean_instInhabitedImportState_default;
 v___x_7972_ = lean_st_mk_ref(v___x_7971_);
-v___x_7973_ = l_Lean_importModulesCore(v_imps_7966_, v___x_7967_, v___x_7968_, v___x_7969_, v___x_7970_, v___x_7972_);
+v___x_7973_ = l_Lean_importModulesCore(v_imps_7966_, v___x_7967_, v___x_7968_, v___x_7969_, v___x_7970_, v___x_7970_, v___x_7972_);
 if (lean_obj_tag(v___x_7973_) == 0)
 {
 lean_object* v___x_7975_; uint8_t v_isShared_7976_; uint8_t v_isSharedCheck_8096_; 
@@ -24230,7 +24230,7 @@ v___x_7978_ = l_Lean_ImportState_markAllExported(v___x_7977_);
 v___x_7979_ = l_Lean_Options_empty;
 v___x_7980_ = lean_unsigned_to_nat(0u);
 v___x_7981_ = 0;
-v___x_8017_ = l_Lean_finalizeImport(v___x_7978_, v_imps_7966_, v___x_7979_, v___x_7981_, v___x_7969_, v___x_7970_, v___x_7967_, v___x_7969_, v___x_7970_);
+v___x_8017_ = l_Lean_finalizeImport(v___x_7978_, v_imps_7966_, v___x_7979_, v___x_7981_, v___x_7969_, v___x_7970_, v___x_7967_, v___x_7969_, v___x_7970_, v___x_7970_);
 if (lean_obj_tag(v___x_8017_) == 0)
 {
 lean_object* v_a_8018_; lean_object* v___x_8020_; uint8_t v_isShared_8021_; uint8_t v_isSharedCheck_8087_; 

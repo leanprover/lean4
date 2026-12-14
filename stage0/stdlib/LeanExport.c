@@ -33,7 +33,7 @@ lean_object* lean_array_uset(lean_object*, size_t, lean_object*);
 size_t lean_usize_add(size_t, size_t);
 extern lean_object* l_Lean_Options_empty;
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
-lean_object* l_Lean_importModules(lean_object*, lean_object*, uint32_t, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*);
+lean_object* l_Lean_importModules(lean_object*, lean_object*, uint32_t, lean_object*, uint8_t, uint8_t, uint8_t, lean_object*, uint8_t);
 lean_object* l_List_tail_x3f___redArg(lean_object*);
 lean_object* l_LeanExport_dumpEnv(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_panic___at___00main_spec__0(lean_object*);
@@ -546,7 +546,7 @@ v___x_153_ = ((lean_object*)(l_main___closed__2));
 v___x_154_ = 0;
 v___x_155_ = 2;
 v___x_156_ = lean_box(1);
-v___x_157_ = l_Lean_importModules(v___x_150_, v___x_151_, v___x_152_, v___x_153_, v___x_154_, v___x_154_, v___x_155_, v___x_156_);
+v___x_157_ = l_Lean_importModules(v___x_150_, v___x_151_, v___x_152_, v___x_153_, v___x_154_, v___x_154_, v___x_155_, v___x_156_, v___x_154_);
 if (lean_obj_tag(v___x_157_) == 0)
 {
 lean_object* v_a_158_; lean_object* v___x_159_; 

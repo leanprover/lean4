@@ -127,9 +127,9 @@ inductive Step where
   /-- `lean4export` on the challenge/solution or the module that we check. -/
   | exportModule (kind : ModuleKind)
   /--
-  Comparing statements in comparator.
+  Comparing statements in comparator or an external comparer named `name`.
   -/
-  | compareStatements
+  | compareStatements (name : String)
   /--
   Checking absence of illegal axioms in comparator.
   -/
@@ -177,9 +177,11 @@ structure Context where
   whichLean4Export : System.FilePath
   whichLeanChecker : System.FilePath
   whichEnvBin : System.FilePath
-  externalKernels : (Std.TreeMap String (Array String))
+  externalKernels : Std.TreeMap String (Array String)
+  externalComparers : Std.TreeMap String (Array String)
   /-- The checkers `--paranoid` adds, each as a name and a command as for `externalKernels`. -/
   bundledKernels : Array (String × Array String)
+  bundledComparers : Array (String × Array String)
   moduleStore : Std.HashMap ModuleKind System.FilePath
   /--
   Whether the run prints a JSON report instead of its progress.
@@ -212,6 +214,9 @@ public structure SandboxArgs where
 
 @[inline]
 def getExternalKernels : M (Std.TreeMap String (Array String)) := do return (← read).externalKernels
+
+@[inline]
+def getExternalComparers : M (Std.TreeMap String (Array String)) := do return (← read).externalComparers
 
 @[inline]
 def getTheoremNames : M (Array Lean.Name) := do return (← read).theoremNames
@@ -864,12 +869,6 @@ def runBuiltinKernel (solutionPath : System.FilePath) : M (Option String) := do
 
 /-- Runs every checker the context names over the export, Lean's own kernel last. -/
 def runKernels (exportPath : System.FilePath) : M Unit := do
-  /-
-  The allocator may still be holding on to the pages from the comparison procedure that just
-  happened. As we are about to wait for a bunch of external processes for a while we encourage it to
-  return those pages to the OS.
-  -/
-  Runtime.releaseFreeMemory
   let mut result := none
   for (kernelName, kernelCommand) in ← getExternalKernels do
     result := result <|> (← runExternalKernel kernelName kernelCommand exportPath)
@@ -928,22 +927,91 @@ def builtinTargets : M (Array Lean.Name) := do
     additional := additional ++ #[``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind]
   return additional
 
-def verifyMatch (challengeExportPath : System.FilePath) (solutionExportPath : System.FilePath) :
+def builtinComparerName : String := "comparator"
+
+def runComparers (challengeExportPath : System.FilePath) (solutionExportPath : System.FilePath) :
     M Unit := do
-  verifyCompare
-  runKernels solutionExportPath
+  let mut result := none
+  for (comparerName, comparerCommand) in ← getExternalComparers do
+    result := result <|> (← runExternalComparer comparerName comparerCommand)
+  for (comparerName, comparerCommand) in (← read).bundledComparers do
+    result := result <|> (← runExternalComparer comparerName comparerCommand)
+  result := result <|> (← runBuiltinCompare)
+  if let some error := result then
+    throw <| IO.userError error
 where
-  verifyCompare : M Unit := do
+  runBuiltinCompare : M (Option String) := do
+    progress "Comparing challenge and solution statements."
     let theoremNames ← getTheoremNames
     let definitionNames ← getDefinitionNames
-    let solution ← step .compareStatements do
+    try
       let challenge ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk challengeExportPath .read)
       let solution ← LeanExport.parseStream <| .ofHandle (← IO.FS.Handle.mk solutionExportPath .read)
       let targets := (← getTheoremNames) ++ (← getLegalAxioms)
       IO.ofExcept <| compareAt challenge solution targets definitionNames (← primitiveTargets)
-      return solution
-    step .checkAxioms do
+      progress "The statements match"
+      record (.compareStatements builtinComparerName) .success
+      runBuiltinAxiomCheck solution theoremNames definitionNames
+    catch e =>
+      progress s!"{builtinComparerName} comparer thinks the statements do not match"
+      record (.compareStatements builtinComparerName) .failure e.toString
+      return some e.toString
+    finally
+      /-
+      The allocator may still be holding on to the pages from the comparison procedure that just
+      happened. As we are about to wait for a bunch of external processes for a while we encourage it to
+      return those pages to the OS.
+      -/
+      Runtime.releaseFreeMemory
+
+  runBuiltinAxiomCheck (solution : LeanExport.ExportedEnv)
+      (theoremNames definitionNames : Array Lean.Name) : M (Option String) := do
+    try
+      progress s!"Checking whether only legal axioms are used"
       IO.ofExcept <| checkAxioms solution theoremNames definitionNames (← getLegalAxioms)
+      progress s!"Only legal axioms are used"
+      record .checkAxioms .success
+      return none
+    catch e =>
+      progress s!"Some illegal axioms were used"
+      record .checkAxioms .failure e.toString
+      return some e.toString
+
+  runExternalComparer (name : String) (command : Array String) : M (Option String) := do
+    progress s!"Comparing challenge and solution statements using {name}"
+    let comparerArgs := command[1...*].toArray ++ #[challengeExportPath.toString, solutionExportPath.toString]
+    let comparerExe := (← whichExe command[0]!).getD command[0]!
+    let spawnArgs := {
+      cmd := comparerExe.toString,
+      args := comparerArgs,
+      envPass := #["LEAN_ABORT_ON_PANIC", "LEAN_NUM_THREADS"],
+      envOverride := #[("LEAN_ABORT_ON_PANIC", some "1")]
+      readablePaths := #[challengeExportPath.toString, solutionExportPath.toString, comparerExe, ← getLeanPrefix]
+      writablePaths := #[]
+      tmpfsPaths := ← forbiddenPaths
+      cwd := some (← Std.Internal.UV.System.osTmpdir)
+    }
+    try
+      let ret ← runSandBoxedExitCode spawnArgs
+      if ret != 0 then
+        progress s!"{name} comparer thinks the statements do not match"
+        let msg := s!"{name} exited with {ret}"
+        record (.compareStatements name) .failure msg
+        return some msg
+      else
+        progress s!"{name} comparer thinks the statements match"
+        record (.compareStatements name) .success
+        return none
+    catch e => do
+      progress s!"Error while interacting with {name} comparer"
+      let msg := s!"Error while interacting with {name} comparer: {e.toString}"
+      record (.compareStatements name) .failure msg
+      return some msg
+
+def verifyMatch (challengeExportPath : System.FilePath) (solutionExportPath : System.FilePath) :
+    M Unit := do
+  runComparers challengeExportPath solutionExportPath
+  runKernels solutionExportPath
 
 def compareIt : M Unit := do
   let exportTargets := (← builtinTargets) ++ (← getTheoremNames) ++ (← getLegalAxioms)
@@ -964,6 +1032,7 @@ public structure Config where
   permitted_axioms : Array String
   enable_nanoda? : Option Bool
   external_kernels? : Option (Std.TreeMap String (Array String))
+  external_comparers? : Option (Std.TreeMap String (Array String))
   deriving Lean.FromJson, Lean.ToJson, Repr
 
 /--
@@ -991,9 +1060,9 @@ public structure CompareReport where
   -/
   export_solution : StepReport
   /--
-  Check that the statements from Challenge match the ones in Solution.
+  For each configured comparer its judgement.
   -/
-  compare_statements : StepReport
+  compare_statements : Std.TreeMap String StepReport
   /--
   Check that the statements from solution do not use illegal axioms.
   -/
@@ -1031,7 +1100,7 @@ public structure CheckReport where
   deriving Lean.FromJson, Lean.ToJson
 
 /-- The version of the layout of `Report`. -/
-public def Report.currentVersion : StdVer := { major := 0, minor := 1, patch := 0 }
+public def Report.currentVersion : StdVer := { major := 0, minor := 2, patch := 0 }
 
 /-- What `lake comparator --json` and `lake check --json` print. -/
 public structure Report (α : Type) where
@@ -1062,13 +1131,18 @@ def State.kernelReports (s : State) (ctx : Context) : Std.TreeMap String StepRep
     |>.push builtinKernelName
   names.foldl (init := {}) fun reports name => reports.insert name (s.get (.kernel name))
 
+def State.comparerReports (s : State) (ctx : Context) : Std.TreeMap String StepReport :=
+  let names := ctx.externalComparers.keys.toArray ++ ctx.bundledComparers.map (·.1)
+    |>.push builtinComparerName
+  names.foldl (init := {}) fun reports name => reports.insert name (s.get (.compareStatements name))
+
 def State.toCompareReport (s : State) (ctx : Context) (config : Config) : CompareReport where
   resolve_dependencies := s.get .resolveDependencies
   build_challenge := s.get <| .buildModule .challenge
   export_challenge := s.get <| .exportModule .challenge
   build_solution := s.get <| .buildModule .solution
   export_solution := s.get <| .exportModule .solution
-  compare_statements := s.get .compareStatements
+  compare_statements := s.comparerReports ctx
   check_axioms := s.get .checkAxioms
   kernel_reports := s.kernelReports ctx
   config
@@ -1136,6 +1210,13 @@ def bundledKernels (lean : LeanInstall) : Array (String × Array String) :=
     ("con-ron", #[(exe "con-ron").toString])
   ]
 
+def bundledComparers (lean : LeanInstall) : Array (String × Array String) :=
+  let exe (name : String) := lean.binDir / name |>.addExtension System.FilePath.exeExtension
+  #[
+    ("con-leche", #[(exe "con-leche").toString, "--compare"]),
+  ]
+
+
 def resolveModuleStore (cmd : String)
     (entries : Array (String × ModuleKind × Option System.FilePath)) :
     IO (Except ExitCode (Std.HashMap ModuleKind System.FilePath)) := do
@@ -1185,6 +1266,7 @@ def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (js
   let some envBinPath ← whichExe "env"
     | return .error (← cannotRun s!"`lake {cmd}` needs `env` on PATH to build inside the sandbox")
   let bundledKernels := if paranoid then Check.bundledKernels lean else #[]
+  let bundledComparers := if paranoid then Check.bundledComparers lean else #[]
 
   return .ok {
     projectDir := ← IO.FS.realPath projectDir
@@ -1203,7 +1285,9 @@ def mkContext (cmd : String) (paranoid : Bool) (inadvisablyNoSandbox : Bool) (js
     whichLeanChecker
     whichEnvBin := envBinPath
     externalKernels := {}
+    externalComparers := {}
     bundledKernels
+    bundledComparers
     moduleStore
     json
   }
@@ -1223,6 +1307,15 @@ def resolveExternalKernels (cfg : Config) : IO (Except ExitCode (Std.TreeMap Str
     if (← whichExe kernelCommand[0]!).isNone then
       return .error (← cannotRun s!"`{kernelName}` kernel `{kernelCommand[0]!}` was not found")
   return .ok externalKernels
+
+def resolveExternalComparers (cfg : Config) : IO (Except ExitCode (Std.TreeMap String (Array String))) := do
+  let externalComparers := cfg.external_comparers?.getD {}
+  for (comparerName, comparerCommand) in externalComparers do
+    if comparerCommand.isEmpty then
+      return .error (← cannotRun s!"`{comparerName}` has an empty command")
+    if (← whichExe comparerCommand[0]!).isNone then
+      return .error (← cannotRun s!"`{comparerName}` compare binary `{comparerCommand[0]!}` was not found")
+  return .ok externalComparers
 
 def standardAxioms : Array Lean.Name :=
   #[``propext, ``Classical.choice, ``Quot.sound]
@@ -1292,6 +1385,13 @@ public def runComparator (configFile? : Option System.FilePath)
   let ownKernels := base.bundledKernels.map (·.1) |>.push builtinKernelName
   if let some name := ownKernels.find? externalKernels.contains then
     return ← cannotRun s!"the external kernel `{name}` has the name of a kernel Lake runs itself"
+  let externalComparers ←
+    match ← resolveExternalComparers cfg with
+    | .error rc => return rc
+    | .ok ks => pure ks
+  let ownComparers := base.bundledComparers.map (·.1) |>.push builtinComparerName
+  if let some name := ownComparers.find? externalComparers.contains then
+    return ← cannotRun s!"the external comparer `{name}` has the name of a comparer Lake runs itself"
 
   let needsProject := !(moduleStore.contains .challenge && moduleStore.contains .solution)
   if needsProject then
@@ -1305,6 +1405,7 @@ public def runComparator (configFile? : Option System.FilePath)
     definitionNames,
     legalAxioms := cfg.permitted_axioms.map String.toName,
     externalKernels
+    externalComparers
   }
   runReporting ctx (·.toCompareReport ctx cfg) do
     if needsProject then

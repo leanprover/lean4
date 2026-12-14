@@ -85,8 +85,8 @@ declaration mk_cases_on(environment const & env, name const & n) {
     bool elim_to_prop = rec_info.get_num_lparams() == ind_info.get_num_lparams();
     level elim_lvl    = elim_to_prop ? mk_level_zero() : head(lvls);
     /* We need `unit` when `num_motives` > 0 */
-    expr unit         = mk_unit(env, elim_lvl);
-    expr star         = mk_unit_mk(env, elim_lvl);
+    expr unit         = mk_unit(elim_lvl);
+    expr star         = mk_unit_mk(elim_lvl);
 
     buffer<expr> cases_on_params;
     expr rec_cnst = mk_constant(rec_name, lvls);

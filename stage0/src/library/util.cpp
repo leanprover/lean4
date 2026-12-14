@@ -10,15 +10,12 @@ Author: Leonardo de Moura
 #include "library/constants.h"
 
 namespace lean {
-// TODO: drop the `PUnit` fallback after the stage0 update that adds `SUnit`.
-expr mk_unit(environment const & env, level const & l) {
-    name n("SUnit");
-    return mk_constant(env.find(n) ? n : get_punit_name(), {l});
+expr mk_unit(level const & l) {
+    return mk_constant(get_punit_name(), {l});
 }
 
-expr mk_unit_mk(environment const & env, level const & l) {
-    name n("SUnit");
-    return mk_constant(env.find(n) ? name(n, "unit") : get_punit_unit_name(), {l});
+expr mk_unit_mk(level const & l) {
+    return mk_constant(get_punit_unit_name(), {l});
 }
 
 static expr * g_bool_true = nullptr;

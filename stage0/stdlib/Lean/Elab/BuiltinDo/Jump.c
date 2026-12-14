@@ -17,7 +17,7 @@ lean_object* l_Lean_Elab_Do_DoElemCont_elabAsSyntacticallyDeadCode(lean_object*,
 lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t l_Lean_Syntax_isOfKind(lean_object*, lean_object*);
 lean_object* l_Lean_Elab_Do_getReturnCont___redArg(lean_object*);
-lean_object* l_Lean_Elab_Do_mkPUnitUnit(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Elab_Do_mkPUnitUnit___redArg(lean_object*);
 lean_object* l_Lean_Elab_Term_ensureHasType(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Elab_Term_elabTermEnsuringType(lean_object*, lean_object*, uint8_t, uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 extern lean_object* l_Lean_Elab_unsupportedSyntaxExceptionId;
@@ -319,7 +319,7 @@ lean_object* v_a_81_; lean_object* v___x_82_;
 v_a_81_ = lean_ctor_get(v___x_80_, 0);
 lean_inc(v_a_81_);
 lean_dec_ref_known(v___x_80_, 1);
-v___x_82_ = l_Lean_Elab_Do_mkPUnitUnit(v___y_73_, v___y_74_, v___y_75_, v___y_76_, v___y_77_, v___y_78_, v___y_79_);
+v___x_82_ = l_Lean_Elab_Do_mkPUnitUnit___redArg(v___y_73_);
 if (lean_obj_tag(v___x_82_) == 0)
 {
 lean_object* v_a_83_; lean_object* v___x_85_; uint8_t v_isShared_86_; uint8_t v_isSharedCheck_94_; 

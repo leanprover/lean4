@@ -31,7 +31,6 @@ partial def searchPProd (e : Expr) (F : Expr) (k : Expr → Expr → MetaM α) :
         (do searchPProd d1 (.proj `And 0 F) k)
     <|> (do searchPProd d2 (.proj `And 1 F) k)
   | .const `PUnit _
-  | .const `SUnit _
   | .const `True _ => throwToBelowFailed
   | _ => k e F
 

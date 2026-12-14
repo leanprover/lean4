@@ -54,14 +54,14 @@ instance : FromJson RpcRef where
   fromJson? j := return ⟨← j.getObjValAs? USize "__rpcref"⟩
 
 structure SubexprInfo where
-  info : RpcRef
-  subexprPos : String
+  info? : Option RpcRef
+  subexprPos? : Option String
   diffStatus? : Option String
   deriving FromJson, ToJson
 
 def SubexprInfo.normalize (i : SubexprInfo) : NormalizeM SubexprInfo := do
   return { i with
-    info := ← normalizedRef i.info
+    info? := ← i.info?.mapM normalizedRef
   }
 
 structure Hyp where
@@ -579,8 +579,9 @@ def processGoals : RunnerM Unit := do
     for (termName, interactiveTerm) in interactiveTerms do
       IO.eprintln s!"Popups for type of {termName}:"
       interactiveTerm.forM fun i subtree => do
+        let some info := i.info? | return
         IO.eprintln s!"Popup for {subtree.stripTags}:"
-        logRpcResponse `Lean.Widget.InteractiveDiagnostics.infoToInteractive i.info (β := Client.InfoPopup)
+        logRpcResponse `Lean.Widget.InteractiveDiagnostics.infoToInteractive info (β := Client.InfoPopup)
           (normalize := fun p => pure p.normalize)
   if withGoToLoc then
     let interactiveTerms := r.goals.flatMap fun goal =>
@@ -588,10 +589,11 @@ def processGoals : RunnerM Unit := do
     for (termName, interactiveTerm) in interactiveTerms do
       IO.eprintln s!"GoToLoc responses for type of {termName}:"
       interactiveTerm.forM fun i subtree => do
+        let some info := i.info? | return
         IO.eprintln s!"GoToLoc response for {subtree.stripTags}:"
         let params : Client.GetGoToLocationParams := {
           kind := .definition
-          info := i.info
+          info
         }
         logRpcResponse `Lean.Widget.getGoToLocation params
 
@@ -761,6 +763,7 @@ partial def main (args : List String) : IO Unit := do
         incrementalDiagnosticSupport? := some true
         silentDiagnosticSupport? := some true
         rpcWireFormat? := some .v1
+        subexprInfoVersion? := some .v1
       }
     }
     Ipc.writeRequest ⟨0, "initialize", { initializationOptions?, capabilities : InitializeParams }⟩

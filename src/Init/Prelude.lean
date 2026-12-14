@@ -50,19 +50,9 @@ The canonical universe-polymorphic type with just one element.
 It should be used in contexts that require a type to be universe polymorphic, thus disallowing
 `Unit`.
 -/
-inductive PUnit : Type u where
+inductive PUnit : Sort u where
   /-- The only element of the universe-polymorphic unit type. -/
   | unit : PUnit
-
-/--
-A type with just one element in an arbitrary `Sort u`, including `Prop`.
-
-Auxiliary constructions such as `casesOn` and `below` use it where they need an inhabited type in a
-universe that may be `Prop`. Unlike `PUnit`, it does not eliminate into arbitrary universes.
--/
-inductive SUnit : Sort u where
-  /-- The only element of `SUnit`. -/
-  | unit : SUnit
 
 /--
 The equality relation. It has one introduction rule, `Eq.refl`.
@@ -909,7 +899,7 @@ instance Pi.instNonempty {α : Sort u} {β : α → Sort v} [(a : α) → Nonemp
   Nonempty.intro fun _ => Classical.ofNonempty
 
 instance : Inhabited (Sort u) where
-  default := SUnit
+  default := PUnit
 
 instance Pi.instInhabited {α : Sort u} {β : α → Sort v} [(a : α) → Inhabited (β a)] :
     Inhabited ((a : α) → β a) where

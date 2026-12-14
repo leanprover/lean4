@@ -151,7 +151,7 @@ inductive ExParamUni3 {α : Type _} where
 info: inductive ExParamUni3.{u_1} : {α : Type u_1} → Type u_1
 number of parameters: 1
 constructors:
-ExParamUni3.mk : {α : Type u_1} → α → PUnit.{u_1} → ExParamUni3.{u_1}
+ExParamUni3.mk : {α : Type u_1} → α → PUnit.{u_1 + 1} → ExParamUni3.{u_1}
 -/
 #guard_msgs in #print ExParamUni3
 
@@ -159,16 +159,16 @@ ExParamUni3.mk : {α : Type u_1} → α → PUnit.{u_1} → ExParamUni3.{u_1}
 Given the resultant type, infer that the `x` parameter is `Type`.
 -/
 inductive T0 : Type where
-  | mk (x : PUnit.{_})
-/-- info: T0.mk (x : PUnit.{0}) : T0 -/
+  | mk (x : PUnit.{_+1})
+/-- info: T0.mk (x : PUnit.{1}) : T0 -/
 #guard_msgs in #check T0.mk
 
 /-!
 Given the resultant type, infer that the `x` parameter is `Type` as well.
 -/
 inductive T1 : Type where
-  | mk (x : PUnit.{_} × PUnit.{_})
-/-- info: T1.mk (x : Prod.{0, 0} PUnit.{0} PUnit.{0}) : T1 -/
+  | mk (x : PUnit.{_+1} × PUnit.{_+1})
+/-- info: T1.mk (x : Prod.{0, 0} PUnit.{1} PUnit.{1}) : T1 -/
 #guard_msgs in #check T1.mk
 
 /-!
@@ -176,11 +176,11 @@ Given the resultant type is `Prop`, do not do this inference.
 -/
 /--
 error: Failed to infer universe levels in type of binder `x`
-  Prod.{_, _} PUnit.{_} PUnit.{_}
+  Prod.{_, _} PUnit.{_ + 1} PUnit.{_ + 1}
 -/
 #guard_msgs in
 inductive T3 : Prop where
-  | mk (x : PUnit.{_} × PUnit.{_})
+  | mk (x : PUnit.{_+1} × PUnit.{_+1})
 
 /-!
 Given the resultant type, fail to infer a level for `PUnit` if there's not a unique solution.
@@ -204,7 +204,7 @@ Given the resultant type, fail to infer a level for `PUnit` if there's not a uni
 -/
 /--
 error: Failed to infer universe levels in type of binder `x`
-  Prod.{_, _} PUnit.{_} PUnit.{_}
+  Prod.{_, _} PUnit.{_ + 1} PUnit.{_ + 1}
 -/
 #guard_msgs in
 inductive E1 : Type 1 where

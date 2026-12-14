@@ -12,7 +12,7 @@ inductive Tree where | node  : List Tree → Tree
 info: @[reducible] protected def Ex1.Tree.below.{u} : {motive_1 : Tree → Sort u} →
   {motive_2 : List.{0} Tree → Sort u} → Tree → Sort (max 1 u) :=
 fun {motive_1} {motive_2} t =>
-  Tree.rec.{(max 1 u) + 1} (fun a a_ih => PProd.{u, max 1 u} (motive_2 a) a_ih) SUnit.{max 1 u}
+  Tree.rec.{(max 1 u) + 1} (fun a a_ih => PProd.{u, max 1 u} (motive_2 a) a_ih) PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_1 head) head_ih)
         (PProd.{u, max 1 u} (motive_2 tail) tail_ih))
@@ -25,7 +25,7 @@ fun {motive_1} {motive_2} t =>
 info: @[reducible] protected def Ex1.Tree.below_1.{u} : {motive_1 : Tree → Sort u} →
   {motive_2 : List.{0} Tree → Sort u} → List.{0} Tree → Sort (max 1 u) :=
 fun {motive_1} {motive_2} t =>
-  Tree.rec_1.{(max 1 u) + 1} (fun a a_ih => PProd.{u, max 1 u} (motive_2 a) a_ih) SUnit.{max 1 u}
+  Tree.rec_1.{(max 1 u) + 1} (fun a a_ih => PProd.{u, max 1 u} (motive_2 a) a_ih) PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_1 head) head_ih)
         (PProd.{u, max 1 u} (motive_2 tail) tail_ih))
@@ -63,11 +63,11 @@ fun {motive_1} {motive_2} {motive_3} t =>
   Tree.rec.{(max 1 u) + 1}
     (fun a a_1 a_ih a_ih_1 =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_2 a) a_ih) (PProd.{u, max 1 u} (motive_3 a_1) a_ih_1))
-    SUnit.{max 1 u}
+    PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_3 head) head_ih)
         (PProd.{u, max 1 u} (motive_2 tail) tail_ih))
-    SUnit.{max 1 u}
+    PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_1 head) head_ih)
         (PProd.{u, max 1 u} (motive_3 tail) tail_ih))
@@ -84,11 +84,11 @@ fun {motive_1} {motive_2} {motive_3} t =>
   Tree.rec_1.{(max 1 u) + 1}
     (fun a a_1 a_ih a_ih_1 =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_2 a) a_ih) (PProd.{u, max 1 u} (motive_3 a_1) a_ih_1))
-    SUnit.{max 1 u}
+    PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_3 head) head_ih)
         (PProd.{u, max 1 u} (motive_2 tail) tail_ih))
-    SUnit.{max 1 u}
+    PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_1 head) head_ih)
         (PProd.{u, max 1 u} (motive_3 tail) tail_ih))
@@ -105,11 +105,11 @@ fun {motive_1} {motive_2} {motive_3} t =>
   Tree.rec_2.{(max 1 u) + 1}
     (fun a a_1 a_ih a_ih_1 =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_2 a) a_ih) (PProd.{u, max 1 u} (motive_3 a_1) a_ih_1))
-    SUnit.{max 1 u}
+    PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_3 head) head_ih)
         (PProd.{u, max 1 u} (motive_2 tail) tail_ih))
-    SUnit.{max 1 u}
+    PUnit.{max 1 u}
     (fun head tail head_ih tail_ih =>
       PProd.{max 1 u, max 1 u} (PProd.{u, max 1 u} (motive_1 head) head_ih)
         (PProd.{u, max 1 u} (motive_3 tail) tail_ih))
@@ -138,7 +138,7 @@ info: @[reducible] protected def Ex3.Tree.below.{u_1, u} : {motive_1 : Tree.{u} 
   {motive_2 : List.{u} Tree.{u} → Sort u_1} → Tree.{u} → Sort (max (u + 1) u_1) :=
 fun {motive_1} {motive_2} t =>
   Tree.rec.{(max (u + 1) u_1) + 1, u} (fun a a_ih => PProd.{u_1, max (u + 1) u_1} (motive_2 a) a_ih)
-    SUnit.{max (u + 1) u_1}
+    PUnit.{max (u + 1) u_1}
     (fun head tail head_ih tail_ih =>
       PProd.{max (u + 1) u_1, max (u + 1) u_1} (PProd.{u_1, max (u + 1) u_1} (motive_1 head) head_ih)
         (PProd.{u_1, max (u + 1) u_1} (motive_2 tail) tail_ih))
@@ -152,7 +152,7 @@ info: @[reducible] protected def Ex3.Tree.below_1.{u_1, u} : {motive_1 : Tree.{u
   {motive_2 : List.{u} Tree.{u} → Sort u_1} → List.{u} Tree.{u} → Sort (max (u + 1) u_1) :=
 fun {motive_1} {motive_2} t =>
   Tree.rec_1.{(max (u + 1) u_1) + 1, u} (fun a a_ih => PProd.{u_1, max (u + 1) u_1} (motive_2 a) a_ih)
-    SUnit.{max (u + 1) u_1}
+    PUnit.{max (u + 1) u_1}
     (fun head tail head_ih tail_ih =>
       PProd.{max (u + 1) u_1, max (u + 1) u_1} (PProd.{u_1, max (u + 1) u_1} (motive_1 head) head_ih)
         (PProd.{u_1, max (u + 1) u_1} (motive_2 tail) tail_ih))

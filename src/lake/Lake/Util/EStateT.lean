@@ -193,7 +193,7 @@ public instance [Monad m] : Monad (EStateT ε σ m) where
 
 /-- The `set` operation of the `EStateT` monad. -/
 @[always_inline, inline]
-public protected def set [Pure m] (s : σ) : EStateT ε σ m PUnit.{w} := fun _ =>
+public protected def set [Pure m] (s : σ) : EStateT ε σ m PUnit.{w+1} := fun _ =>
   pure <| .ok ⟨⟩ s
 
 /-- The `get` operation of the `EStateT` monad. -/

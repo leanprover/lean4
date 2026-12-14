@@ -62,6 +62,6 @@ of sort `Type 1` but is expected to have type
 of sort `Type (u + 1)`
 -/
 #guard_msgs in
-def test8119.{u, v} {m : Type u → Type v} [Monad m] : m PUnit.{u} := do
+def test8119.{u, v} {m : Type u → Type v} [Monad m] : m PUnit.{u + 1} := do
   let mut i : Nat := 0
   while true do i := i + 1

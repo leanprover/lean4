@@ -11,7 +11,7 @@ def foo (n : Nat) : Nat :=
 set_option pp.mvars.anonymous false in
 /--
 error: Invalid dotted identifier notation: Not supported on type universe
-  Type _
+  Sort _
 -/
 #guard_msgs in
 def foo2 (n : Nat) : Nat :=

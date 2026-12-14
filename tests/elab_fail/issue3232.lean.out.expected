@@ -12,8 +12,8 @@ with the goal
 
 ⊢ 1 = 1
 issue3232.lean:11:2-11:25: error: Tactic `apply` failed: could not unify the type of `Eq.refl PUnit`
-  Eq.{3} PUnit PUnit
-with the goal
   Eq.{2} PUnit PUnit
+with the goal
+  Eq.{1} PUnit PUnit
 
 ⊢ PUnit = PUnit

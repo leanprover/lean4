@@ -51,7 +51,7 @@ instance {p : Prop} : ToString (Decidable p) := ⟨fun h =>
   | Decidable.isTrue _  => "true"
   | Decidable.isFalse _ => "false"⟩
 
-instance : ToString PUnit.{u} :=
+instance : ToString PUnit.{u+1} :=
   ⟨fun _ => "()"⟩
 
 instance {α : Type u} [ToString α] : ToString (ULift.{v} α) :=

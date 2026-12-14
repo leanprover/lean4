@@ -222,4 +222,27 @@ def isEnumType  [Monad m] [MonadEnv m] [MonadError m] (declName : Name) : m Bool
   else
     return false
 
+-- TODO: bootstrapping shims, simplify after the stage0 update that makes `PUnit : Type u`.
+private def punitIsType (env : Environment) : Bool :=
+  if let some info := env.find? ``PUnit then
+    info.type matches .sort (.succ _)
+  else
+    false
+
+/-- `PUnit` as a type in `Type u`. -/
+def mkPUnitInType [Monad m] [MonadEnv m] (u : Level) : m Expr := do
+  return mkConst ``PUnit [if punitIsType (← getEnv) then u else mkLevelSucc u]
+
+/-- `PUnit.unit` as an element of a type in `Type u`. -/
+def mkPUnitUnitInType [Monad m] [MonadEnv m] (u : Level) : m Expr := do
+  return mkConst ``PUnit.unit [if punitIsType (← getEnv) then u else mkLevelSucc u]
+
+/-- A unit type in `Sort u`. -/
+def mkSUnit [Monad m] [MonadEnv m] (u : Level) : m Expr := do
+  return if (← getEnv).contains `SUnit then mkConst `SUnit [u] else mkConst ``PUnit [u]
+
+/-- The element of `mkSUnit u`. -/
+def mkSUnitUnit [Monad m] [MonadEnv m] (u : Level) : m Expr := do
+  return if (← getEnv).contains `SUnit then mkConst `SUnit.unit [u] else mkConst ``PUnit.unit [u]
+
 end Lean

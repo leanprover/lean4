@@ -796,10 +796,29 @@ void tcp_close_cancelled(lean_object * socket, uv_finalize_batch & batch) {
     lean_dec(lean_uv_tcp_close(socket));
 }
 
+// Discards what a socket reads while finalization flushes its writes.
+static void drain_alloc(uv_handle_t *, size_t, uv_buf_t * buf) {
+    // Only callbacks use it, which run under the loop lock.
+    static char scratch[64 * 1024];
+    *buf = uv_buf_init(scratch, sizeof(scratch));
+}
+
+static void drain_read(uv_stream_t * stream, ssize_t nread, uv_buf_t const *) {
+    if (nread < 0) uv_read_stop(stream);
+}
+
 void tcp_take_pending(lean_object * obj, uv_finalize_batch & batch) {
     lean_uv_tcp_socket_object * tcp_socket = lean_to_uv_tcp_socket(obj);
-    if (tcp_socket->m_read.pending()) {
-        uv_read_stop((uv_stream_t*)&tcp_socket->m_uv_tcp);
+    uv_stream_t * stream = (uv_stream_t*)&tcp_socket->m_uv_tcp;
+    if (tcp_socket->m_read.pending() || tcp_socket->m_draining) {
+        uv_read_stop(stream);
+        tcp_socket->m_draining = false;
+    }
+    // A peer that answers what it reads stops reading once its answers fill the receive buffer, which
+    // would stall the flush.
+    if (batch.m_keep_flushable && !tcp_socket->m_listening
+        && (uv_stream_get_write_queue_size(stream) > 0 || tcp_socket->m_promise_shutdown.get() != nullptr)) {
+        tcp_socket->m_draining = uv_read_start(stream, drain_alloc, drain_read) == 0;
     }
     // An accept's payload is a socket whose finalizer closes a handle, so it must outlive the walk.
     batch.take(tcp_socket->m_read, obj);

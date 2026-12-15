@@ -1770,9 +1770,10 @@ LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers);
 LEAN_EXPORT void lean_finalize_task_manager(void);
 /* Call last before the process exits with `code`, after `lean_finalize_task_manager`: makes libuv safe
    for `exit()` by taking the event loop lock for good, so that every later libuv call blocks. If
-   `lean_finalize_task_manager` gave up on a continuation, or the lock is not free within a
-   second, ends the process with `code` instead as `IO.Process.forceExit` does, after flushing standard
-   output and standard error. Never returns while an `IO.Process.exit` is ending the process. */
+   `lean_finalize_task_manager` gave up on a continuation, or the lock is not free or a running DNS
+   lookup or random-byte request has not completed within a second, ends the process with `code`
+   instead as `IO.Process.forceExit` does, after flushing standard output and standard error. Never
+   returns while an `IO.Process.exit` is ending the process. */
 LEAN_EXPORT void lean_finalize_for_exit_with_code(int code);
 
 /* All priorities above `Task.Priority.max` mean the same; `UINT_MAX` is reserved for synchronous tasks. */

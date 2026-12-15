@@ -1746,10 +1746,9 @@ Pending socket writes and shutdowns get up to `gracePeriodMs` milliseconds to co
 with an error for which `IO.Error.isCanceled` holds. A call from a `(sync := true)` continuation run
 by the event loop ends the process at once.
 
-If a blocked `(sync := true)` continuation keeps the event loop busy for one second past that time,
-the process ends as with `IO.Process.forceExit` instead, after flushing standard output and standard
-error. A DNS lookup or random-byte request that a thread already runs delays the end of the process
-until it completes.
+If a blocked `(sync := true)` continuation keeps the event loop busy, or a DNS lookup or random-byte
+request that a thread already runs has not completed, one second past that time, the process ends as
+with `IO.Process.forceExit` instead, after flushing standard output and standard error.
 -/
 @[extern "lean_io_exit"] opaque exit (code : UInt8) (gracePeriodMs : UInt32 := 2000) : IO α
 

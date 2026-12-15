@@ -86,11 +86,13 @@ event-loop operation pending then or started afterwards fails with an error for 
 cannot exit. A UDP send still queued after that time fails the same way, but its datagram may still
 be sent. The promises of `Timer.next` and `Signal.next` resolve as well, as if the timer had fired or
 signal 0 had arrived. `IO.checkCanceled` holds in every task from the moment `main` returns. A DNS
-lookup or random-byte request that a thread already runs delays the end of the program until it
-completes.
+lookup or random-byte request that a thread already runs delays the end of the program by at most one
+second, after which it ends as with `IO.Process.forceExit`.
 
 Continuations of writes that complete meanwhile run on the event loop's thread. Continuations of the
-operations that fail run afterwards on one thread, one after the other, so
+operations that fail run afterwards, once no task is running other than tasks that wait for another
+task, or when the 2 seconds end: a task still computing may win a race against such an operation,
+for example a timeout. They run on one thread, one after the other, so
 one that waits for what a later one provides never returns. Operations they start fail the same way,
 tasks they spawn complete before the program ends, and an `IO.Process.exit` they call sets the exit
 code.

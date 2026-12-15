@@ -414,4 +414,8 @@ if(LEAN_BOLT)
     COMMENT "Record the BOLT profile"
     VERBATIM
   )
+  # Benchmark the optimized library that is shipped
+  add_dependencies(bench-part1 bolt)
+  add_dependencies(bench-part2 bolt)
+  add_dependencies(bench bolt)
 endif()

@@ -191,9 +191,10 @@ def mkLitPattern (vs : Array (Array Nat)) : LitPattern := Id.run do
       | none => pos := pos.push (.param np); np := np + 1
   return { pos, nparams := np }
 
-/-! ## Locally nameless traversal
+/-! ## Canonical locally named traversal
 
-Both the counting and the printing pass instantiate binder bodies with *height markers*: free
+Under binders, both passes work on a canonical locally named representation, so that equal terms
+stay equal `Expr`s wherever they occur. Binder bodies are instantiated with *height markers*, free
 variables `_raw_hgt.k` standing for a binder. A binder's height is one more than the highest height
 mentioned by the binder term (or `0` if it mentions none), so it does not depend on where the
 term occurs, in the spirit of the canonical names of Sato and Pollack ("External and internal

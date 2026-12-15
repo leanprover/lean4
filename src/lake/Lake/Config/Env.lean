@@ -186,8 +186,8 @@ public def compute
     pkgUrlMap := ← computePkgUrlMap
     reservoirApiUrl := ← getUrlD "RESERVOIR_API_URL" s!"{reservoirBaseUrl}/v1"
     noCache := (noCache <|> (← IO.getEnv "LAKE_NO_CACHE").bind envToBool?).getD false
-    sandbox := (← IO.getEnv "LAKE_SANDBOX") == some "1"
-    noSandbox := (← IO.getEnv "LAKE_INADVISABLY_NO_SANDBOX") == some "1"
+    sandbox := ((← IO.getEnv "LAKE_SANDBOX").bind envToBool?).getD false
+    noSandbox := ((← IO.getEnv "LAKE_INADVISABLY_NO_SANDBOX").bind envToBool?).getD false
     enableArtifactCache? := (← IO.getEnv "LAKE_ARTIFACT_CACHE").bind envToBool?
     restoreAllArtifacts? := (← IO.getEnv "LAKE_RESTORE_ARTIFACTS").bind envToBool?
     lakeConfig? := (← IO.getEnv "LAKE_CONFIG") <|> userHome?.map (· / ".lake" / "config.toml" |>.toString)

@@ -1179,13 +1179,14 @@ def rawTermBody.parenthesizer := PrettyPrinter.Parenthesizer.visitToken
 @[combinator_formatter rawTermBody]
 def rawTermBody.formatter := PrettyPrinter.Formatter.visitAtom .anonymous
 
+-- TODO: document the raw term syntax in the reference manual, and refer to it here.
 /--
 `raw⟦ t ⟧` is the term `t` written in the raw term format: fully explicit, with no elaboration.
 Constants are written `@Name.{levels}`, applications are always parenthesized, and repeated
 subterms can be bound by meta-lets `raw_let $x := v; b`, which are substituted while parsing. There
 is no implicit argument insertion, unification, typeclass resolution or numeral elaboration; type
 correctness is left to the kernel (or checked right away with `set_option raw.check true`).
-See `Lean.Elab.RawTerm.Parser` for the grammar, and `show_raw_term` to obtain raw terms.
+Use `show_raw_term` to explore the syntax.
 -/
 @[builtin_term_parser] def rawTerm := leading_parser
   "raw⟦" >> rawTermBody >> "⟧"

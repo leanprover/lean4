@@ -268,6 +268,8 @@ def main():
     h.append('enum jit_hole { ' + ', '.join(f'JIT_HOLE_{x}' for x in HOLES) + ' };')
     h.append('enum jit_op { ' + ', '.join(f'JIT_OP_{n}' for n, _, _, _ in stencils) + ', JIT_OP_COUNT };')
     h.append('static const uint32_t jit_op_masks[] = {' + ', '.join(f'{m:#x}' for _, _, _, m in stencils) + '};')
+    cont = 1 << HOLES.index('CONTINUE')
+    h.extend(f'#define JIT_MASK_{n} {m & ~cont:#x}u' for n, _, _, m in stencils)
     h.append('#define JIT_OPS(X) ' + ' '.join(f'X({n})' for n, _, _, _ in stencils))
     open(os.path.join(HERE, 'stencil_ops.h'), 'w').write('\n'.join(h) + '\n')
     print(f'{len(stencils)} stencils, {sum(len(c) for _, c, _, _ in stencils)} bytes, {len(externs)} externs, {len(blobs)} blobs')

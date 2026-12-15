@@ -75,6 +75,14 @@ static u64 * jit_stack() {
         throw exception("JIT: cannot allocate value stack");
     u64 * s = reinterpret_cast<u64 *>(base);
     s[0] = reinterpret_cast<u64>(s + 8);
+    s[2] = 0;
+    pthread_attr_t attr;
+    if (pthread_getattr_np(pthread_self(), &attr) == 0) {
+        void * lo; size_t size;
+        if (pthread_attr_getstack(&attr, &lo, &size) == 0)
+            s[2] = reinterpret_cast<u64>(lo) + LEAN_STACK_BUFFER_SPACE;
+        pthread_attr_destroy(&attr);
+    }
     g_jit_stack = s;
     return s;
 }
@@ -120,6 +128,7 @@ struct jit_helpers {
     static u64 load(u64 site, u64 * fp);
     static u64 pap(u64 site, u64 * fp);
     static uint64 epoch(interpreter & i) { return i.m_jit_epoch; }
+    [[noreturn]] static void stack_overflow() { throw stack_space_exception("interpreter"); }
 };
 
 /* Entry into JIT code from C++. The value stack header holds the first free slot (word 0) and the
@@ -886,6 +895,7 @@ private:
                 (void)param_type(ps[i]);
             }
             m_num_vars = decl_max_var(d).get_small_value();
+            emit("enter", {}).m_f = reinterpret_cast<void *>(&jit_helpers::stack_overflow);
             m_entry_label = new_label();
             place(m_entry_label);
             lower_body(decl_fun_body(d));

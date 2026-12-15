@@ -124,6 +124,18 @@ OP(ldconst) {
     NEXT();
 }
 
+/* function prologue: checks both stacks, `F` throws */
+OP(enter) {
+    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
+    uintptr_t sp;
+    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
+    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
+        SYNC();
+        ((void (*)(void))_JIT_F)();
+    }
+    NEXT();
+}
+
 OP(helper) {
     SYNC();
     SLOT(A) = ((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);

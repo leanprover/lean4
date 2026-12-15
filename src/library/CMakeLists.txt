@@ -20,4 +20,4 @@ add_library(
   instantiate_mvars.cpp
 )
 
-set_source_files_properties(jit/stencils.c PROPERTIES COMPILE_DEFINITIONS JIT_INTERP)
+set_source_files_properties(jit/stencils.c PROPERTIES COMPILE_DEFINITIONS JIT_INTERP COMPILE_OPTIONS "-O2;-fomit-frame-pointer")

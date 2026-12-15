@@ -31,19 +31,19 @@ Cached version of spec rule construction.
 Both `Triple`/`⊑ wp` and equality entries go through `tryMkBackwardRuleFromSpec`, which normalizes
 an equality spec to `⊑ wp` form using the supplied `wp` metadata before building the rule.
 
-Cache key: `(proof key, instWP, excessArgs.size)`, and the program for a rule specific to it.
+Cache key: `(proof key, instWP, excessArgs.size)`. A rule specific to the program stays out of the
+cache.
 -/
 public def mkBackwardRuleFromSpecCached (specThm : SpecTheorem) (info : WPApp) :
     OptionT VCGenM BackwardRule := do
   let key := (specThm.proof.key, ExprPtr.mk info.instWP, info.excessArgs.size)
   let s := (← get).specBackwardRuleCache
-  if let some rule := s[(key, (none : Option ExprPtr))]? then return rule
-  if let some rule := s[(key, some (ExprPtr.mk info.prog))]? then return rule
+  if let some rule := s[key]? then return rule
   let some (rule, progSpecific) ← withNewMCtxDepth <| tryMkBackwardRuleFromSpec specThm info |>.run
     | failure
   let rule ← rule.shareCommon
-  let key := if progSpecific then (key, some (ExprPtr.mk info.prog)) else (key, none)
-  modify fun st => { st with specBackwardRuleCache := st.specBackwardRuleCache.insert key rule }
+  unless progSpecific do
+    modify fun st => { st with specBackwardRuleCache := st.specBackwardRuleCache.insert key rule }
   return rule
 
 open Lean.Elab.Tactic.Do in

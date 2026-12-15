@@ -6,17 +6,17 @@ open Lean Meta Elab
 
 /-! ## Parsing -/
 
--- a motive that is not a `fun` or a meta-let is the return type of a non-dependent motive
-def pred : Nat → Nat := raw⟦ fun n : @Nat => case.{1} n : @Nat motive @Nat { zero => 0 | succ m => m } ⟧
+-- `returns R`: a non-dependent motive with return type `R`
+def pred : Nat → Nat := raw⟦ fun n : @Nat => case.{1} n : @Nat returns @Nat { zero => 0 | succ m => m } ⟧
 example : pred 5 = 4 := rfl
 
--- names followed by `=>` bind the indices and the major premise
+-- a dependent motive: a `fun` over the indices and the major premise
 theorem symm' (a b : Nat) (h : a = b) : b = a := raw⟦
-  case.{0} h : (@Eq.{1} @Nat a b) motive c _ => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
+  case.{0} h : (@Eq.{1} @Nat a b) motive fun (c : @Nat) (x : (@Eq.{1} @Nat a c)) => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
 
--- a return type that is a local: a name not followed by `=>`
+-- a return type that is a local
 def const (α : Type) (x : α) (n : Nat) : α := raw⟦
-  case.{1} n : @Nat motive α { zero => x | succ m => x } ⟧
+  case.{1} n : @Nat returns α { zero => x | succ m => x } ⟧
 
 -- `fun` always takes typed binders
 /-- error: expected `:` -/
@@ -25,10 +25,10 @@ def untypedFun (n : Nat) : Nat := raw⟦ case.{1} n : @Nat motive fun k => @Nat 
 
 -- a dependent motive on `Nat`
 def toFin (n : Nat) : Fin (n + 1) := raw⟦
-  case.{1} n : @Nat motive k => (@Fin (@Nat.succ k))
+  case.{1} n : @Nat motive fun k : @Nat => (@Fin (@Nat.succ k))
   { zero => (@Fin.mk 1 0 (@Nat.zero_lt_one)) | succ m => (@Fin.last (@Nat.succ m)) } ⟧
 
--- a `fun` with typed binders, or a meta-let, is the motive itself
+-- any other term after `motive` is the motive as written
 def pred₂ : Nat → Nat := raw⟦ fun n : @Nat =>
   case.{1} n : @Nat motive fun (k : @Nat) => @Nat { zero => 0 | succ m => m } ⟧
 def pred₃ : Nat → Nat := raw⟦ raw_let $M := fun k : @Nat => @Nat; fun n : @Nat =>
@@ -50,21 +50,15 @@ fun (n : @Nat) => case.{1} n : @Nat motive fun (k : (@id.{2} Type @Nat)) => @Nat
 example : pred = pred₃ := rfl
 
 def getD (o : Option Nat) : Nat := raw⟦
-  case.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ => 42 } ⟧
+  case.{1} o : (@Option.{0} @Nat) returns @Nat { some x => x | _ => 42 } ⟧
 example : getD none = 42 := rfl
 
-/--
-error: the motive of a `case` on `Eq` needs 2 binders, one for each index and one for the major premise, got 1
--/
+/-- error: expected `returns R` or `motive …` -/
 #guard_msgs in
-theorem badCount (a b : Nat) (h : a = b) : b = a := raw⟦
-  case.{0} h : (@Eq.{1} @Nat a b) motive c => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
+def noMotive (n : Nat) : Nat := raw⟦ case.{1} n : @Nat { zero => 0 | succ m => m } ⟧
 
-/--
-error: a motive that is not a `fun` or a meta-let is the (non-dependent) return type; write the motive as `motive x… => …`, or as a `fun` without parentheses
--/
-#guard_msgs in
-def badParen : Nat → Nat := raw⟦ fun n : @Nat =>
+-- also in parentheses
+def parenMotive : Nat → Nat := raw⟦ fun n : @Nat =>
   case.{1} n : @Nat motive (fun k : @Nat => @Nat) { zero => 0 | succ m => m } ⟧
 
 /-! ## Catch-all alternatives: sparse `casesOn` -/
@@ -74,17 +68,17 @@ inductive Color where
   | rgb (r g b : Nat)
 
 def isWarm (c : Color) : Bool := raw⟦
-  case.{1} c : @Color motive @Bool { red => @Bool.true | rgb r g b => (@Nat.blt g r) | _ => @Bool.false } ⟧
+  case.{1} c : @Color returns @Bool { red => @Bool.true | rgb r g b => (@Nat.blt g r) | _ => @Bool.false } ⟧
 example : isWarm .red = true := rfl
 example : isWarm .blue = false := rfl
 example : isWarm (.rgb 3 2 1) = true := rfl
 
 -- `_ h` binds that the constructor is none of the listed ones
-def notRed (c : Color) : Bool := raw⟦ case.{1} c : @Color motive @Bool
+def notRed (c : Color) : Bool := raw⟦ case.{1} c : @Color returns @Bool
   { red => @Bool.false | _ h => ((fun _ : (@Lean.HasNotBit 1 (@Color.ctorIdx c)) => @Bool.true) h) } ⟧
 
 def getD' (o : Option Nat) : Nat := raw⟦
-  case.{1} o : (@Option.{0} @Nat) motive @Nat
+  case.{1} o : (@Option.{0} @Nat) returns @Nat
   { some x => x | _ h => ((fun _ : (@Lean.HasNotBit 2 (@Option.ctorIdx.{0} @Nat o)) => 42) h) } ⟧
 example : getD' none = 42 := rfl
 
@@ -93,14 +87,14 @@ error: all constructors of `Option` have an alternative, so there is no catch-al
 -/
 #guard_msgs in
 def allCovered (o : Option Nat) : Nat := raw⟦
-  case.{1} o : (@Option.{0} @Nat) motive @Nat { none => 0 | some x => x | _ => 1 } ⟧
+  case.{1} o : (@Option.{0} @Nat) returns @Nat { none => 0 | some x => x | _ => 1 } ⟧
 
 /--
 error: a catch-all needs `Or` to eliminate into any universe
 -/
 #guard_msgs in
 theorem propOnly (a b : Prop) (h : a ∨ b) : True := raw⟦
-  case h : (@Or a b) motive @True { inl x => @True.intro | _ => @True.intro } ⟧
+  case h : (@Or a b) returns @True { inl x => @True.intro | _ => @True.intro } ⟧
 
 /-! ## Printing -/
 
@@ -108,7 +102,7 @@ theorem propOnly (a b : Prop) (h : a ∨ b) : True := raw⟦
 info: type:
 ∀ (a : @Nat), @Nat
 value:
-fun (n : @Nat) => case.{1} n : @Nat motive @Nat { zero => 0 | succ m => m }
+fun (n : @Nat) => case.{1} n : @Nat returns @Nat { zero => 0 | succ m => m }
 -/
 #guard_msgs in
 #print raw pred
@@ -117,7 +111,7 @@ fun (n : @Nat) => case.{1} n : @Nat motive @Nat { zero => 0 | succ m => m }
 info: type:
 ∀ (c : @Color), @Bool
 value:
-fun (c : @Color) => case.{1} c : @Color motive @Bool { red => @Bool.true | rgb r g b => (@Nat.blt g r) | _ => @Bool.false }
+fun (c : @Color) => case.{1} c : @Color returns @Bool { red => @Bool.true | rgb r g b => (@Nat.blt g r) | _ => @Bool.false }
 -/
 #guard_msgs in
 #print raw isWarm
@@ -127,7 +121,7 @@ info: type:
 ∀ (c : @Color), @Bool
 value:
 fun (c : @Color) => raw_let $HasNotBit := (@Lean.HasNotBit 1 (@Color.ctorIdx c));
-case.{1} c : @Color motive @Bool { red => @Bool.false | _ h => ((fun (x : $HasNotBit) => @Bool.true) h) }
+case.{1} c : @Color returns @Bool { red => @Bool.false | _ h => ((fun (x : $HasNotBit) => @Bool.true) h) }
 -/
 #guard_msgs in
 #print raw notRed
@@ -137,7 +131,7 @@ info: type:
 ∀ (o : (@Option.{0} @Nat)), @Nat
 value:
 raw_let $Option := (@Option.{0} @Nat);
-fun (o : $Option) => case.{1} o : $Option motive @Nat { some x => x | _ => 42 }
+fun (o : $Option) => case.{1} o : $Option returns @Nat { some x => x | _ => 42 }
 -/
 #guard_msgs in
 #print raw getD
@@ -148,7 +142,7 @@ info: type:
 value:
 raw_let $Option := (@Option.{0} @Nat);
 fun (o : $Option) => raw_let $HasNotBit := (@Lean.HasNotBit 2 (@Option.ctorIdx.{0} @Nat o));
-case.{1} o : $Option motive @Nat { some x => x | _ h => ((fun (x : $HasNotBit) => 42) h) }
+case.{1} o : $Option returns @Nat { some x => x | _ h => ((fun (x : $HasNotBit) => 42) h) }
 -/
 #guard_msgs in
 #print raw getD'
@@ -157,7 +151,7 @@ case.{1} o : $Option motive @Nat { some x => x | _ h => ((fun (x : $HasNotBit) =
 /--
 info: Try this:
   [apply] raw⟦ raw_let $Option := (@Option.{0} @Nat);
-  fun (o : $Option) => case.{1} o : $Option motive @Nat { some val => val | _ => (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0)) } ⟧
+  fun (o : $Option) => case.{1} o : $Option returns @Nat { some val => val | _ => (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0)) } ⟧
 -/
 #guard_msgs in
 example : Option Nat → Nat := show_raw_term fun o => if let some x := o then x else 0
@@ -169,7 +163,7 @@ raw_let $Eq := (@Eq.{1} @Nat);
 value:
 raw_let $Eq_1 := (@Eq.{1} @Nat);
 fun (a : @Nat) => raw_let $Eq := ($Eq_1 a);
-fun (b : @Nat) (h : ($Eq b)) => case.{0} h : ($Eq b) motive c x => ($Eq_1 c a) { refl => (@Eq.refl.{1} @Nat a) }
+fun (b : @Nat) (h : ($Eq b)) => case.{0} h : ($Eq b) motive fun (c : @Nat) (x : ($Eq c)) => ($Eq_1 c a) { refl => (@Eq.refl.{1} @Nat a) }
 -/
 #guard_msgs in
 #print raw symm'
@@ -178,21 +172,21 @@ fun (b : @Nat) (h : ($Eq b)) => case.{0} h : ($Eq b) motive c x => ($Eq_1 c a) {
 info: type:
 ∀ (n : @Nat), (@Fin (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) n (@OfNat.ofNat.{0} @Nat 1 (@instOfNatNat 1))))
 value:
-fun (n : @Nat) => case.{1} n : @Nat motive k => (@Fin (@Nat.succ k)) { zero => (@Fin.mk 1 0 @Nat.zero_lt_one) | succ m => (@Fin.last (@Nat.succ m)) }
+fun (n : @Nat) => case.{1} n : @Nat motive fun (k : @Nat) => (@Fin (@Nat.succ k)) { zero => (@Fin.mk 1 0 @Nat.zero_lt_one) | succ m => (@Fin.last (@Nat.succ m)) }
 -/
 #guard_msgs in
 #print raw toFin
 
 -- arguments after the alternatives (the motive returns a function type)
 def addTo (n : Nat) : Nat := raw⟦
-  (case.{1} n : @Nat motive ∀ (k : @Nat), @Nat { zero => fun k : @Nat => k | succ m => fun k : @Nat => m } 5) ⟧
+  (case.{1} n : @Nat returns ∀ (k : @Nat), @Nat { zero => fun k : @Nat => k | succ m => fun k : @Nat => m } 5) ⟧
 example : addTo 0 = 5 := rfl
 
 /--
 info: type:
 ∀ (n : @Nat), @Nat
 value:
-fun (n : @Nat) => (case.{1} n : @Nat motive ∀ (k : @Nat), @Nat { zero => fun (k : @Nat) => k | succ m => fun (k : @Nat) => m } 5)
+fun (n : @Nat) => (case.{1} n : @Nat returns ∀ (k : @Nat), @Nat { zero => fun (k : @Nat) => k | succ m => fun (k : @Nat) => m } 5)
 -/
 #guard_msgs in
 #print raw addTo
@@ -210,6 +204,6 @@ info: (@Nat.casesOn.{1} (fun (x : @Nat) => @Nat) @Nat.zero (@OfNat.ofNat.{0} @Na
 
 -- all of the above print as terms that parse back to themselves
 #eval show MetaM Unit from do
-  for n in [``pred, ``symm', ``const, ``toFin, ``pred₂, ``pred₃, ``pred₄, ``getD, ``addTo, ``isWarm, ``notRed, ``getD'] do
+  for n in [``pred, ``symm', ``const, ``parenMotive, ``toFin, ``pred₂, ``pred₃, ``pred₄, ``getD, ``addTo, ``isWarm, ``notRed, ``getD'] do
     let some v := (← getConstInfo n).value? (allowOpaque := true) | throwError "no value: {n}"
     if let some err ← RawTerm.roundtrip v then throwError "{n}: {err}"

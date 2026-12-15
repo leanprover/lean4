@@ -533,11 +533,8 @@ structure CaseView where
   majorTy : Expr
   major : Expr
   motiveFn : Expr
-  /-- whether the motive binds the indices and the major premise with the types that the parser
-  computes, so that it is printed in a short form; otherwise it is a `fun`, printed as is -/
-  short : Bool
-  /-- whether the motive (in short form) does not depend on its binders, and is printed as its
-  body -/
+  /-- whether the motive is printed as `returns R`: it binds the indices and the major premise with
+  the types that the parser computes, and its body `R` does not depend on them -/
   nondep : Bool
   /-- the constructors of the alternatives, in order -/
   ctors : Array Name
@@ -583,13 +580,11 @@ def caseView? (e : Expr) : MetaM (Option CaseView) := do
   let sparseTy? ← ctors?.mapM fun _ => do
     let ci ← getConstInfo c
     pure (ci.type.instantiateLevelParams ci.levelParams lvls)
-  let some (short, minorTys, hTy?) := Id.run <|
+  let some (computedTys, minorTys, hTy?) := Id.run <|
       (go ind us params headArgs casesInfo lvls motive sparseTy? ctors.size).run' {}
     | return none
-  -- any other motive is printed as written, which needs it to start with `fun`
-  unless short || motive.isLambda do return none
   let mut body := motive
-  if short then for _ in [0:ni + 1] do body := body.bindingBody!
+  if computedTys then for _ in [0:ni + 1] do body := body.bindingBody!
   for minor in minors, ctor in ctors do
     let ctorVal ← getConstInfoCtor ctor
     unless ← fieldsMatch minor minorTys[ctorVal.cidx]! ctorVal.numFields do return none
@@ -597,7 +592,7 @@ def caseView? (e : Expr) : MetaM (Option CaseView) := do
     let .lam _ dom _ _ := el | return none
     unless dom == hTy do return none
   return some (CaseView.mk ind motiveLvl? (mkAppN (.const indName us) (params ++ idxs)) major
-    motive short (short && !body.hasLooseBVars) ctors minors else? (args.extract (np + ni + 2 + nalts)))
+    motive (computedTys && !body.hasLooseBVars) ctors minors else? (args.extract (np + ni + 2 + nalts)))
 where
   -- whether the motive binds the parser's binder types; the parser's minor premise types (of
   -- `casesOn`) and, for a sparse `casesOn` of type `sparseTy?` with `k` alternatives, the type of
@@ -605,15 +600,15 @@ where
   go (ind : InductiveVal) (us : List Level) (params headArgs : Array Expr) (casesInfo : ConstantInfo)
       (lvls : List Level) (motive : Expr) (sparseTy? : Option Expr) (k : Nat) :
       StateM LiftCache (Option (Bool × Array Expr × Option Expr)) := do
-    let short ← motiveIsShort ind us params motive
+    let computedTys ← bindsComputedTypes ind us params motive
     let some doms ← domains (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls)
       headArgs ind.ctors.length | return none
-    let some sparseTy := sparseTy? | return some (short, doms, none)
+    let some sparseTy := sparseTy? | return some (computedTys, doms, none)
     let some sdoms ← domains sparseTy headArgs (k + 1) | return none
     let .forallE _ hTy _ _ := sdoms.back! | return none
-    return some (short, doms, some hTy)
+    return some (computedTys, doms, some hTy)
   -- whether `motive` binds the indices and the major premise with the parser's types for them
-  motiveIsShort (ind : InductiveVal) (us : List Level) (params : Array Expr) (motive : Expr) :
+  bindsComputedTypes (ind : InductiveVal) (us : List Level) (params : Array Expr) (motive : Expr) :
       StateM LiftCache Bool := do
     let ni := ind.numIndices
     let mut t := ind.type.instantiateLevelParams ind.levelParams us
@@ -821,21 +816,15 @@ partial def prCase (v : CaseView) : PM Unit := do
   pr v.major
   emit " : "
   pr v.majorTy
-  emit " motive"
   let nb := v.ind.numIndices + 1
   if v.nondep then
     let mut body := v.motiveFn
     for _ in [0:nb] do body := body.bindingBody!
-    emit " "
-    -- `$m` would be read as the motive itself
-    if (← isShared body) then emit "("; pr body; emit ")" else pr body
-  else if v.short then
-    prBinderNames v.motiveFn nb
+    emit " returns "
+    pr body
   else
-    emit " "
-    -- a `fun` with typed binders or a meta-let, used as written; not a literal pattern use
-    -- `($f …)`, which would be read as a return type
-    if (← isShared v.motiveFn) then pr v.motiveFn else prCore v.motiveFn
+    emit " motive "
+    pr v.motiveFn
   emit " {"
   for minor in v.minors, ctor in v.ctors, i in [0:v.minors.size] do
     emit (if i == 0 then " " else " | ")

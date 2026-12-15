@@ -181,7 +181,7 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
   let k := 1000
   let mut t := "n"
   for _ in [0:k] do
-    t := s!"case.\{1} {t} : @Nat motive @Nat \{ zero => n | succ m => m }"
+    t := s!"case.\{1} {t} : @Nat returns @Nat \{ zero => n | succ m => m }"
   let r ← parse s!"fun n : @Nat => {t}" (allowHoles := false)
   check "nested case" r.expr (20 * k)
 
@@ -194,7 +194,7 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
     s := s ++ s!"raw_let $a{i} := (@Nat.add $a{i-1} $a{i-1});\n"
   s := s ++ s!"raw_let $P := (@Prod.\{0, 0} $a{k} @Nat);\n"
   for _ in [0:n] do
-    s := s ++ "(@Nat.add (case.{1} p : (@Prod.{0, 0} @Nat @Nat) motive @Nat { mk a b => a }) <| "
+    s := s ++ "(@Nat.add (case.{1} p : (@Prod.{0, 0} @Nat @Nat) returns @Nat { mk a b => a }) <| "
   s := s ++ "0" ++ String.ofList (List.replicate n ')')
   let s' := s.replace "case.{1} p : (@Prod.{0, 0} @Nat @Nat)"
     "case.{1} (@Prod.mk.{0, 0} $a0 @Nat x 0) : $P"

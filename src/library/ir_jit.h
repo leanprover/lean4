@@ -26,9 +26,15 @@ This file is part of `ir_interpreter.cpp`.
 #endif
 
 extern "C" { void __udivti3(); void __umodti3(); }
+extern "C" {
+typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *, const uint32_t *, uint32_t, const uint64_t *);
+__attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint32_t mask, const uint64_t * kp);
+extern const uint32_t * const * jit_interp_code;
+extern const uint64_t * const * jit_interp_consts;
+}
 
 struct jit_reloc { uint32_t m_offset; uint8_t m_type; uint8_t m_kind; uint16_t m_index; int64_t m_addend; };
-struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_size; jit_reloc const * m_relocs; uint32_t m_num_relocs; };
+struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_size; jit_reloc const * m_relocs; uint32_t m_num_relocs; uint32_t m_holes; };
 struct jit_blob { uint8_t const * m_data; uint32_t m_size; uint32_t m_align; };
 #include "library/jit/stencils.inc"
 
@@ -80,8 +86,10 @@ struct jit_fn {
     bool     m_supported = true;
     unsigned m_num_params = 0;
     uint32_t m_frame_bytes = 0;
-    std::vector<jit_instr> m_code;
+    std::vector<jit_instr> m_code;    // lowered instructions, before encoding
     std::vector<int32_t> m_label_pos; // instruction index of each label
+    std::vector<uint32_t> m_bc;       // bytecode
+    std::vector<u64> m_consts;        // constant pool of the bytecode (`K`, `F`)
     // the context of the interpreter that compiled this function, for closures entered without one
     elab_environment m_env;
     options m_opts;
@@ -93,6 +101,15 @@ struct jit_fn {
 static constexpr size_t JIT_MAX_FNS = 1u << 22;
 static jit_fn ** g_jit_fn_table = nullptr;
 static size_t g_jit_num_fns = 0;
+static const uint32_t ** g_jit_interp_code = nullptr;
+static const u64 ** g_jit_interp_consts = nullptr;
+static bool g_jit_interp_mode = false; // `LEAN_JIT=interp`: run bytecode instead of machine code
+
+static inline u64 jit_run(jit_fn * f, u64 * fp) {
+    if (g_jit_interp_mode)
+        return jit_interp_enter(fp, g_jit_interp_code[f->m_index], 0, g_jit_interp_consts[f->m_index]);
+    return reinterpret_cast<jit_entry>(f->m_entry)(fp);
+}
 
 static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n);
 struct jit_helpers {
@@ -114,7 +131,7 @@ static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t 
     u64 saved = s[0];
     u64 * fp = reinterpret_cast<u64 *>(saved);
     for (size_t i = 0; i < n; i++) fp[i] = reinterpret_cast<u64>(args[i]);
-    u64 r = reinterpret_cast<jit_entry>(f->m_entry)(fp);
+    u64 r = jit_run(f, fp);
     s[0] = saved;
     return reinterpret_cast<object *>(r);
 }
@@ -163,7 +180,7 @@ struct jit_unsupported {
 };
 
 struct jit_stats {
-    size_t m_fns = 0, m_unsupported = 0, m_instrs = 0, m_code_bytes = 0;
+    size_t m_fns = 0, m_unsupported = 0, m_instrs = 0, m_code_bytes = 0, m_bc_bytes = 0;
     double m_lower_secs = 0, m_emit_secs = 0;
 };
 
@@ -233,7 +250,7 @@ value jit_invoke(jit_fn * f, value const * args, size_t n) {
     u64 saved = s[0];
     u64 * fp = reinterpret_cast<u64 *>(saved);
     for (size_t i = 0; i < n; i++) fp[i] = args[i].m_num;
-    u64 r = reinterpret_cast<jit_entry>(f->m_entry)(fp);
+    u64 r = jit_run(f, fp);
     s[0] = saved;
     return value(r);
 }
@@ -253,6 +270,11 @@ struct jit_state {
     jit_state() {
         for (unsigned i = 0; i < JIT_OP_COUNT; i++) m_ops[jit_stencils[i].m_name] = i;
         g_jit_fn_table = new jit_fn *[JIT_MAX_FNS];
+        g_jit_interp_code = new const uint32_t *[JIT_MAX_FNS];
+        g_jit_interp_consts = new const u64 *[JIT_MAX_FNS];
+        jit_interp_code = g_jit_interp_code;
+        jit_interp_consts = g_jit_interp_consts;
+        g_jit_interp_mode = strcmp(getenv("LEAN_JIT"), "interp") == 0;
         m_mem.init();
         m_dump = getenv("LEAN_JIT_DUMP") != nullptr;
         m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
@@ -267,8 +289,8 @@ struct jit_state {
         }
     }
     void print_stats() {
-            fprintf(stderr, "[jit] %zu functions (%zu left to the interpreter), %zu instructions, %zu code bytes, lower %.3f ms, emit %.3f ms\n",
-                    m_stats.m_fns, m_stats.m_unsupported, m_stats.m_instrs, m_stats.m_code_bytes,
+            fprintf(stderr, "[jit] %zu functions (%zu left to the interpreter), %zu instructions, %zu bytecode bytes, %zu code bytes, lower %.3f ms, emit %.3f ms\n",
+                    m_stats.m_fns, m_stats.m_unsupported, m_stats.m_instrs, m_stats.m_bc_bytes, m_stats.m_code_bytes,
                     m_stats.m_lower_secs * 1e3, m_stats.m_emit_secs * 1e3);
     }
     int op(std::string const & n) {
@@ -930,34 +952,78 @@ private:
         return to > i;
     }
 
+    static uint32_t operand_mask(uint16_t op) { return jit_stencils[op].m_holes & ~(1u << JIT_HOLE_CONTINUE); }
+
+    /* the bytecode of `f`: per instruction the op, then one word per hole of the op */
+    void encode(jit_fn * f) {
+        std::vector<int32_t> word_of(f->m_code.size() + 1, -1);
+        size_t w = 0;
+        for (size_t i = 0; i < f->m_code.size(); i++) {
+            word_of[i] = w;
+            if (!is_fallthrough(f, i)) w += 1 + __builtin_popcount(operand_mask(f->m_code[i].m_op));
+        }
+        word_of[f->m_code.size()] = w;
+        f->m_bc.reserve(w);
+        for (size_t i = 0; i < f->m_code.size(); i++) {
+            if (is_fallthrough(f, i)) continue;
+            jit_instr & in = f->m_code[i];
+            in.m_ops[JIT_HOLE_E] = f->m_frame_bytes;
+            uint32_t mask = operand_mask(in.m_op);
+            f->m_bc.push_back(in.m_op);
+            for (unsigned h = 0; h < 32; h++) {
+                if (!(mask & (1u << h))) continue;
+                uint32_t v;
+                if (h < JIT_NUM_OPERANDS) v = resolve(f, in.m_ops[h]);
+                else if (h == JIT_HOLE_K) { v = f->m_consts.size(); f->m_consts.push_back(in.m_k); }
+                else if (h == JIT_HOLE_F) { v = f->m_consts.size(); f->m_consts.push_back(reinterpret_cast<u64>(in.m_f)); }
+                else if (h == JIT_HOLE_FN) v = in.m_callee->m_index;
+                else if (h == JIT_HOLE_TARGET) v = static_cast<uint32_t>(word_of[f->m_label_pos[in.m_label]] - word_of[i]);
+                else throw exception("JIT: unknown hole");
+                f->m_bc.push_back(v);
+            }
+        }
+        f->m_code.clear(); f->m_code.shrink_to_fit();
+        f->m_label_pos.clear(); f->m_label_pos.shrink_to_fit();
+        g_jit_interp_code[f->m_index] = f->m_bc.data();
+        g_jit_interp_consts[f->m_index] = f->m_consts.data();
+        m_st.m_stats.m_bc_bytes += f->m_bc.size() * 4 + f->m_consts.size() * 8;
+    }
+
+    /* copy and patch the bytecode of every function of the batch */
     void emit_all() {
-        // layout
+        // layout: the machine address of each bytecode word that starts an instruction
         std::vector<std::vector<uint8_t *>> addrs(m_batch.size());
         for (size_t j = 0; j < m_batch.size(); j++) {
             jit_fn * f = m_batch[j];
             size_t total = 0;
-            std::vector<size_t> offs;
-            for (size_t i = 0; i < f->m_code.size(); i++) {
-                offs.push_back(total);
-                if (!is_fallthrough(f, i)) total += jit_stencils[f->m_code[i].m_op].m_size;
+            std::vector<size_t> offs(f->m_bc.size() + 1, 0);
+            for (size_t w = 0; w < f->m_bc.size(); w += 1 + __builtin_popcount(operand_mask(f->m_bc[w]))) {
+                offs[w] = total;
+                total += jit_stencils[f->m_bc[w]].m_size;
+                m_st.m_stats.m_instrs++;
             }
+            offs[f->m_bc.size()] = total;
             uint8_t * base = m_st.m_mem.code_alloc(total);
             f->m_entry = base;
-            for (size_t o : offs) addrs[j].push_back(base + o);
-            addrs[j].push_back(base + total);
+            addrs[j].resize(f->m_bc.size() + 1);
+            for (size_t w = 0; w <= f->m_bc.size(); w++) addrs[j][w] = base + offs[w];
             m_st.m_stats.m_code_bytes += total;
-            m_st.m_stats.m_instrs += f->m_code.size();
         }
-        // copy and patch
         for (size_t j = 0; j < m_batch.size(); j++) {
             jit_fn * f = m_batch[j];
-            for (size_t i = 0; i < f->m_code.size(); i++) {
-                if (is_fallthrough(f, i)) continue;
-                jit_instr & in = f->m_code[i];
-                jit_stencil const & st = jit_stencils[in.m_op];
-                uint8_t * at = addrs[j][i];
+            uint32_t const * bc = f->m_bc.data();
+            size_t n = f->m_bc.size();
+            for (size_t w = 0; w < n; ) {
+                uint16_t op = bc[w];
+                uint32_t mask = operand_mask(op);
+                // operand words by hole
+                uint32_t vals[32];
+                size_t k = w + 1;
+                for (unsigned h = 0; h < 32; h++)
+                    if (mask & (1u << h)) vals[h] = bc[k++];
+                jit_stencil const & st = jit_stencils[op];
+                uint8_t * at = addrs[j][w];
                 memcpy(at, st.m_code, st.m_size);
-                in.m_ops[JIT_HOLE_E] = f->m_frame_bytes;
                 uint8_t * kslot = nullptr;
                 for (uint32_t r = 0; r < st.m_num_relocs; r++) {
                     jit_reloc const & rl = st.m_relocs[r];
@@ -967,18 +1033,18 @@ private:
                     if (rl.m_kind == 0) {
                         unsigned h = rl.m_index;
                         if (h < JIT_NUM_OPERANDS) {
-                            s = resolve(f, in.m_ops[h]);
+                            s = vals[h];
                         } else if (h == JIT_HOLE_K) {
-                            if (!kslot) { kslot = m_st.m_mem.data_alloc(8); memcpy(kslot, &in.m_k, 8); }
+                            if (!kslot) { kslot = m_st.m_mem.data_alloc(8); memcpy(kslot, &f->m_consts[vals[h]], 8); }
                             s = reinterpret_cast<u64>(kslot);
                         } else if (h == JIT_HOLE_F) {
-                            s = reinterpret_cast<u64>(in.m_f); code_target = true;
+                            s = f->m_consts[vals[h]]; code_target = true;
                         } else if (h == JIT_HOLE_FN) {
-                            s = reinterpret_cast<u64>(in.m_callee->m_entry); code_target = true;
+                            s = reinterpret_cast<u64>(g_jit_fn_table[vals[h]]->m_entry); code_target = true;
                         } else if (h == JIT_HOLE_CONTINUE) {
                             s = reinterpret_cast<u64>(at + st.m_size); code_target = true;
                         } else if (h == JIT_HOLE_TARGET) {
-                            s = reinterpret_cast<u64>(addrs[j][f->m_label_pos[in.m_label]]); code_target = true;
+                            s = reinterpret_cast<u64>(addrs[j][w + static_cast<int32_t>(vals[h])]); code_target = true;
                         }
                     } else if (rl.m_kind == 1) {
                         s = reinterpret_cast<u64>(g_jit_extern_addrs[rl.m_index]); code_target = true;
@@ -987,6 +1053,13 @@ private:
                     }
                     patch(p, rl.m_type, s, rl.m_addend, code_target);
                 }
+                if (m_st.m_dump && getenv("LEAN_JIT_DUMP")[0] == '2') {
+                    fprintf(stderr, "  %4zu %-24s", w, st.m_name);
+                    for (unsigned h = 0; h < 32; h++)
+                        if ((mask & (1u << h)) && h != JIT_HOLE_E) fprintf(stderr, " %u:%d", h, static_cast<int>(vals[h]));
+                    fprintf(stderr, "\n");
+                }
+                w = k;
             }
             if (m_st.m_perf_map) {
                 fprintf(m_st.m_perf_map, "%lx %lx jit:%s\n", reinterpret_cast<unsigned long>(addrs[j][0]),
@@ -994,22 +1067,8 @@ private:
                 fflush(m_st.m_perf_map);
             }
             if (m_st.m_dump)
-                fprintf(stderr, "[jit] %s: %zu instructions, %zu bytes, frame %u bytes at %p\n", jit_name_str(f->m_name).c_str(),
-                        f->m_code.size(), static_cast<size_t>(addrs[j].back() - addrs[j][0]), f->m_frame_bytes, f->m_entry);
-            if (m_st.m_dump && getenv("LEAN_JIT_DUMP")[0] == '2') {
-                for (size_t i = 0; i < f->m_code.size(); i++) {
-                    jit_instr const & in = f->m_code[i];
-                    fprintf(stderr, "  %3zu %-24s", i, jit_stencils[in.m_op].m_name);
-                    for (unsigned h = 0; h < JIT_NUM_OPERANDS; h++)
-                        if (in.m_ops[h] && h != JIT_HOLE_E) fprintf(stderr, " %s=%d", h < 5 ? std::string(1, 'A' + h).c_str() : ("X" + std::to_string(h - 5)).c_str(), static_cast<int>(resolve(f, in.m_ops[h])));
-                    if (in.m_label >= 0) fprintf(stderr, " -> %d", f->m_label_pos[in.m_label]);
-                    if (in.m_callee) fprintf(stderr, " fn=%s", jit_name_str(in.m_callee->m_name).c_str());
-                    if (in.m_k) fprintf(stderr, " k=%llx", static_cast<unsigned long long>(in.m_k));
-                    fprintf(stderr, "\n");
-                }
-            }
-            f->m_code.clear();
-            f->m_code.shrink_to_fit();
+                fprintf(stderr, "[jit] %s: %zu bytecode words, %zu bytes, frame %u bytes at %p\n", jit_name_str(f->m_name).c_str(),
+                        n, static_cast<size_t>(addrs[j].back() - addrs[j][0]), f->m_frame_bytes, f->m_entry);
         }
     }
 
@@ -1018,9 +1077,9 @@ public:
 
     void run() {
         auto t0 = std::chrono::steady_clock::now();
-        for (size_t j = 0; j < m_batch.size(); j++) lower_fn(m_batch[j]);
+        for (size_t j = 0; j < m_batch.size(); j++) { lower_fn(m_batch[j]); encode(m_batch[j]); }
         auto t1 = std::chrono::steady_clock::now();
-        emit_all();
+        if (!g_jit_interp_mode) emit_all();
         auto t2 = std::chrono::steady_clock::now();
         m_st.m_stats.m_fns += m_batch.size();
         m_st.m_stats.m_lower_secs += std::chrono::duration<double>(t1 - t0).count();

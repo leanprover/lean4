@@ -29,10 +29,12 @@ public def refineRawTerm (e : Syntax) : GrindTacticM Unit := do
   let parse ← rawStxParser e
   let transparency ← getTransparency
   -- parse within `SymM`, so that `prep` updates its state; but with the transparency of term
-  -- elaboration rather than `grind`'s, as for `raw⟦ … ⟧` as a term (e.g. for `?(tac)`)
+  -- elaboration rather than `grind`'s, as for `raw⟦ … ⟧` as a term (e.g. for `?[]`)
   let r ← liftSymM <| controlAt MetaM fun runInBase =>
     withTransparency transparency <| goal.mvarId.withContext <|
       parse fun e => runInBase (Sym.preprocessExpr e)
+  -- before the type check, which may need what they solve (e.g. an instance)
+  runTacHoles r.tacHoles
   unless ← isDefEq (← inferType r.expr) (← goal.mvarId.getType) do
     throwError "type mismatch: the raw term has type{indentExpr (← inferType r.expr)}\n\
       but the goal is{indentExpr (← goal.mvarId.getType)}"

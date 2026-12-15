@@ -130,10 +130,16 @@ structure Ctx where
   preprocessing. Since binders are materialized once per depth, holes under the same binders
   share the preprocessed local context. -/
   prep : Expr → MetaM Expr := pure
-  /-- Runs the tactic given as source text (and its byte offset) on a goal, for `?(tac)`. -/
-  runTac? : Option (MVarId → String → Nat → MetaM Unit) := none
-  /-- Record the source position of every parsed subterm (to locate type errors, see `parse`). -/
+    /-- Record the source position of every parsed subterm (to locate type errors, see `parse`). -/
   record : Bool := false
+
+/-- A hole `?(tac) : T`, to be solved by running `tac` after parsing. -/
+public structure TacHole where
+  mvarId : MVarId
+  /-- the tactic's source text -/
+  tac : String
+  /-- the byte offset of the tactic in the source file -/
+  pos : Nat
 
 /-- A meta-let in scope. -/
 structure MetaLet where
@@ -167,6 +173,8 @@ structure State where
   lctxs : Array LocalContext
   linsts : Array LocalInstances
   holes : Array MVarId := #[]
+  /-- the `?(tac)` holes -/
+  tacHoles : Array TacHole := #[]
   /-- the locals of the surrounding local context by name (the innermost one for each name),
   built on first use -/
   outerLocals : Option (Std.HashMap Name Expr) := none
@@ -372,13 +380,16 @@ holes at that depth). In the term we put `?n x₁ … xₙ` (as bound variables)
 lives in the outer context and is delayed-assigned to `?m`. This is what `elimMVarDeps` would
 produce for a synthetic opaque `?m`, but we build `?n`'s type directly from the binder stack in
 O(depth), without `collectForwardDeps` and `abstract`. -/
-def mkHole (name : Name) (ty : Expr) : M Expr := do
+def mkHole (name : Name) (ty : Expr) (tac? : Option (String × Nat) := none) : M Expr := do
   unless (← read).allowHoles do err "holes are not allowed here"
   let d ← depth
   let prep := (← read).prep
   let mvar ← withAt d fun xs => do
     mkFreshExprMVar (← prep (ty.instantiateRev xs)) .syntheticOpaque name
-  modify fun s => { s with holes := s.holes.push mvar.mvarId! }
+  match tac? with
+  | some (tac, pos) =>
+    modify fun s => { s with tacHoles := s.tacHoles.push { mvarId := mvar.mvarId!, tac, pos } }
+  | none => modify fun s => { s with holes := s.holes.push mvar.mvarId! }
   if d == 0 then
     modify fun s => { s with holeMVars := s.holeMVars.push mvar }
     return mvar
@@ -698,16 +709,7 @@ partial def parseTacHole (p : Nat) : M Expr := do
     if (← nextIsTok ":") && !(← nextIsTok ":=") then
       advance 1; parseTerm
     else errAt p "missing type annotation for this hole, use `?(tac) : T`"
-  let some runTac := (← read).runTac? | errAt p "`?(tac)` is not supported here"
-  let off := (← read).srcOffset + start
-  let d ← depth
-  let v ← withAt d fun xs => do
-    let mvar ← mkFreshExprMVar (ty.instantiateRev xs)
-    runTac mvar.mvarId! tac off
-    let v ← instantiateMVars mvar
-    if v.hasExprMVar then throwError "`?({tac})` did not close the goal{indentExpr v}"
-    return v.abstract xs
-  return v
+  mkHole .anonymous ty (tac? := some (tac, (← read).srcOffset + start))
 
 /-- `?[] : T`: an instance, found by typeclass resolution right away. -/
 partial def parseInstHole (p : Nat) : M Expr := do
@@ -894,7 +896,10 @@ end
 
 public structure Result where
   expr : Expr
+  /-- the goals of the holes `?h : T` -/
   holes : Array MVarId
+  /-- the holes `?(tac) : T`, whose tactics the caller runs -/
+  tacHoles : Array TacHole
 
 /-- Parse `input` into an `Expr` (no type inference).
 
@@ -902,14 +907,13 @@ With `check := true`, the result is checked with the kernel. If that fails, the 
 again, recording source positions, and checked once more bottom-up (`locateError`), so that the
 error is reported at the innermost ill-typed subterm. -/
 public def parse (input : String) (srcOffset : Nat := 0)
-    (allowHoles := true) (prep : Expr → MetaM Expr := pure)
-    (runTac? : Option (MVarId → String → Nat → MetaM Unit) := none) (check := false) :
+    (allowHoles := true) (prep : Expr → MetaM Expr := pure) (check := false) :
     MetaM Result := do
   let inp := input.toUTF8
   let run (record : Bool) : MetaM (Expr × State) := do
     let posRef ← IO.mkRef (skipWs inp 0)
     let ctx : Ctx :=
-      { input := inp, posRef, srcOffset, allowHoles, prep, runTac?, record }
+      { input := inp, posRef, srcOffset, allowHoles, prep, record }
     let st : State := { lctxs := #[← getLCtx], linsts := #[← getLocalInstances] }
     let go : M Expr := do
       let e ← parseTerm
@@ -924,6 +928,6 @@ public def parse (input : String) (srcOffset : Nat := 0)
       let (e', s') ← run true
       locateError srcOffset s'.positions s'.metaUses e' (skipWs inp 0)
       throwError "raw: the term is not type correct:{indentD ex.toMessageData}"
-  return { expr := e, holes := s.holes }
+  return { expr := e, holes := s.holes, tacHoles := s.tacHoles }
 
 end Lean.Elab.RawTerm

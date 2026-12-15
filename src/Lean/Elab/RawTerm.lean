@@ -54,35 +54,30 @@ def parseTacticAt (src : String) (off : Nat) : CoreM Syntax := do
     throwErrorAt (Syntax.ofRange ⟨pos, pos⟩) m!"cannot parse tactic: {toString e}"
   return s.stxStack.back
 
-/-- The tactic runner for `?(tac)` holes: parses the tactic text and runs it in the current
-term elaboration context. -/
-def mkRunTac : TermElabM (MVarId → String → Nat → MetaM Unit) := do
-  let ctx ← read
-  let st ← get
-  return fun mvarId src off => do
-    let stx ← parseTacticAt src off
-    -- report errors at the `?(…)` in the source
-    let ref := Syntax.ofRange ⟨⟨off⟩, ⟨off + src.utf8ByteSize⟩⟩
-    let (gs, _) ← withRef ref <| (Term.withoutErrToSorry <|
-      Tactic.run mvarId (Tactic.evalTactic stx)).run ctx st
-    unless gs.isEmpty do throwErrorAt ref "`?({src})` left goals open"
+/-- Solve the `?(tac)` holes of a raw term by running their tactics, as for `by tac`. -/
+public def runTacHoles (holes : Array TacHole) : TermElabM Unit := do
+  for h in holes do
+    let tac : TSyntax `tactic := ⟨← parseTacticAt h.tac h.pos⟩
+    -- `runTactic` takes a `by` block; positioned at the tactic, like its errors
+    let byTac ← withRef tac `(by $tac:tactic)
+    Term.runTactic h.mvarId byTac .term
 
 /-- The parser for the body of the raw term `stx` (a `Parser.Term.rawTerm`), as a `MetaM` function
-of `prep` (see `parse`), which runs `?(tac)` holes in the current term elaboration context. -/
+of `prep` (see `parse`). The caller runs the `?(tac)` holes (`runTacHoles`). -/
 public def rawStxParser (stx : Syntax) : TermElabM ((Expr → MetaM Expr) → MetaM Result) := do
   let body := stx[1]
   let some pos := body.getPos? | throwError "raw term without position"
-  let runTac ← mkRunTac
   let check := raw.check.get (← getOptions)
-  return fun prep =>
-    parse body.getAtomVal pos.byteIdx (prep := prep) (runTac? := some runTac) (check := check)
+  return fun prep => parse body.getAtomVal pos.byteIdx (prep := prep) (check := check)
 
 /-- Parse the body of the raw term `stx` (a `Parser.Term.rawTerm`). -/
 public def parseRawStx (stx : Syntax) : TermElabM Result := do
   (← rawStxParser stx) pure
 
 @[builtin_term_elab Parser.Term.rawTerm] def elabRawTerm : TermElab := fun stx _ => do
-  return (← parseRawStx stx).expr
+  let r ← parseRawStx stx
+  runTacHoles r.tacHoles
+  return r.expr
 
 /-- Print `e` as a raw term. Constants created since `oldEnv` (matchers, abstracted proofs, …)
 are inlined, since the raw term replaces the code that created them. -/

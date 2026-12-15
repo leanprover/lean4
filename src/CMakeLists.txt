@@ -465,6 +465,7 @@ if(LEAN_BOLT)
     find_program(${tool_var} ${tool} HINTS "${CXX_COMPILER_DIR}" REQUIRED)
   endforeach()
   message(STATUS "BOLT tools: ${LLVM_BOLT} ${PERF2BOLT} ${MERGE_FDATA} ${PERF}")
+  set(BOLT_PROFILE_DIR "${CMAKE_BINARY_DIR}/bolt")
 endif()
 
 # libleancpp/Lean as well as libleanrt/Init are cyclically dependent. This works by default on macOS, which also doesn't like
@@ -1184,7 +1185,6 @@ add_custom_target(
 add_custom_target(clean-olean DEPENDS clean-stdlib)
 
 if(LEAN_BOLT)
-  set(BOLT_PROFILE_DIR "${CMAKE_BINARY_DIR}/bolt")
   set(
     BOLT_LEANSHARED
     ${CMAKE_COMMAND} -E env LLVM_BOLT=${LLVM_BOLT} PERF2BOLT=${PERF2BOLT} MERGE_FDATA=${MERGE_FDATA} PERF=${PERF}
@@ -1202,6 +1202,8 @@ if(LEAN_BOLT)
     COMMAND ${BOLT_LEANSHARED} optimize "${LEANSHARED_SO}" "${BOLT_PROFILE_DIR}"
     VERBATIM
   )
+  add_dependencies(bolt-profile bolt-restore)
+  add_dependencies(bolt bolt-profile)
 endif()
 
 if(USE_LAKE_CACHE)

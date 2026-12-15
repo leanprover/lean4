@@ -13,6 +13,7 @@ public import Lean.Elab.RawTerm.Subst
 import Init.While
 import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.SparseCasesOn
+import Lean.Elab.RawTerm.Case
 
 /-!
 # Raw terms
@@ -678,25 +679,9 @@ def withLiftCache (act : StateM LiftCache α) : M α := do
 /-- `e.liftLooseBVars s d`, memoized in the parse's `LiftCache`. -/
 def liftM (e : Expr) (d : Nat) (s := 0) : M Expr := withLiftCache (liftMemo e d s)
 
-/-- Instantiate the leading `∀`s of `e` with `args` (no whnf), lifting each argument at most
-once per binder offset. -/
-def instForallM (e : Expr) (args : Array Expr) : M Expr := do
-  let mut b := e
-  for _ in args do b := b.bindingBody!
-  withLiftCache (instantiateRevMemo b args)
-
-/-- The domains of the `n` `∀`s that follow the leading `args.size` ones of `e`, instantiated
-with `args` (e.g. the minor premises of `casesOn`). They are instantiated one by one, so that
-nothing is substituted into the rest of the type. -/
+/-- `minorDomains`, in `M`. -/
 def forallDomainsM (e : Expr) (args : Array Expr) (n : Nat) : M (Array Expr) := do
-  let mut b := e
-  for _ in args do b := b.bindingBody!
-  let mut doms := #[]
-  for j in [0:n] do
-    let .forallE _ dom body _ := b | err "unexpected type of `casesOn`"
-    -- `dom` is under the `j` previous binders, which it does not mention
-    doms := doms.push (← withLiftCache (instantiateRevMemo (dom.lowerLooseBVars j j) args))
-    b := body
+  let some doms ← withLiftCache (minorDomains e args n) | err "unexpected type of `casesOn`"
   return doms
 
 /-- `e.headBeta`, with `betaMemo`. -/
@@ -728,17 +713,8 @@ def majorInfo (ty : Expr) : M MajorInfo := do
       got {args.size} arguments"
   let params := args.extract 0 ind.numParams
   let idxs := args.extract ind.numParams args.size
-  let mut t ← instForallM (ind.type.instantiateLevelParams ind.levelParams us) params
-  let ni := ind.numIndices
-  let mut bs := #[]
-  for _ in [0:ni] do
-    let .forallE n dom body _ := t | err "case: unexpected inductive type"
-    bs := bs.push { name := n, type := dom }
-    t := body
-  let majorTy := mkAppN (.const indName us)
-    ((← params.mapM (liftM · ni)) ++ (Array.range ni).reverse.map mkBVar)
-  bs := bs.push { name := `x, type := majorTy }
-  return { ind, us, params, idxs, motiveBinders := bs }
+  let some bs ← withLiftCache (motiveBinders ind us params) | err "case: unexpected inductive type"
+  return { ind, us, params, idxs, motiveBinders := bs.map fun (name, type) => { name, type } }
 
 /-- The universe levels for `T.casesOn`: the motive's universe (given explicitly as `case.{u}`,
 needed iff `T` has large elimination) followed by `T`'s levels. -/
@@ -763,8 +739,8 @@ def sparseCasesOnHead (mi : MajorInfo) (lvls : List Level) (headArgs : Array Exp
     errAt p m!"a catch-all needs `{mkCtorIdxName mi.ind.name}`, which does not exist"
   let n ← mkSparseCasesOn mi.ind.name (ctors.map (·.name))
   let ty := (← getConstInfo n).type.instantiateLevelParams (← getConstInfo n).levelParams lvls
-  let doms ← forallDomainsM ty headArgs (ctors.size + 1)
-  let .forallE _ hTy _ _ := doms.back! | errAt p m!"unexpected type of `{n}`"
+  let some hTy ← withLiftCache (catchAllHypType ty headArgs ctors.size)
+    | errAt p m!"unexpected type of `{n}`"
   return (mkAppN (.const n lvls) headArgs, hTy)
 
 /-- With `record`, note that `e` starts at `p`. The innermost (first recorded) position wins. -/

@@ -8,11 +8,11 @@ module
 
 prelude
 public import Lean.Elab.RawTerm.Parser
+public import Lean.Elab.RawTerm.Case
 import Init.While
 import Init.Data.String.Csimp
 import Init.Data.ToString.Extra
 import Lean.Meta.Transform
-import Lean.Meta.Constructions.SparseCasesOn
 
 /-!
 Raw Lean delaborator: prints an `Expr` in the raw format.
@@ -533,130 +533,6 @@ where
         | some v => if v != ls[i]! then return none
         | none => args := args.set! p (some ls[i]!)
     return args.mapM id
-
-/-- A `casesOn` or sparse `casesOn` application that is printed as `case`. -/
-structure CaseView where
-  ind : InductiveVal
-  /-- the motive's universe, if the inductive has large elimination -/
-  motiveLvl? : Option Level
-  /-- the type of the major premise -/
-  majorTy : Expr
-  major : Expr
-  motiveFn : Expr
-  /-- whether the motive is printed as `returns R`: it binds the indices and the major premise with
-  the types that the parser computes, and its body `R` does not depend on them -/
-  nondep : Bool
-  /-- the constructors of the alternatives, in order -/
-  ctors : Array Name
-  minors : Array Expr
-  /-- the catch-all of a sparse `casesOn` -/
-  else? : Option Expr
-  extra : Array Expr
-
-/-- `e` as a `case`, if parsing that gives `e` back: the motive and the alternatives must bind
-the indices, the major premise and the fields with exactly the types the parser computes for
-them (see `Parser.majorInfo`, `Parser.buildCases` and `Parser.sparseCasesOnHead`), and a sparse
-`casesOn` must be the one that `mkSparseCasesOn` returns for its constructors. -/
-def caseView? (e : Expr) : MetaM (Option CaseView) := do
-  let .const c lvls := e.getAppFn | return none
-  let env ← getEnv
-  let (indName, ctors?) ← if isCasesOnRecursor env c then
-      let .str indName _ := c | return none
-      pure (indName, none)
-    else if isSparseCasesOn env c then
-      let some info := getSparseCasesOnInfoCore env c | return none
-      unless (← findSparseCasesOn? info.indName info.insterestingCtors) == some c do return none
-      pure (info.indName, some info.insterestingCtors)
-    else return none
-  let some (.inductInfo ind) := env.find? indName | return none
-  let np := ind.numParams
-  let ni := ind.numIndices
-  let ctors := ctors?.getD ind.ctors.toArray
-  let nalts := ctors.size + (if ctors?.isSome then 1 else 0)
-  let args := e.getAppArgs
-  if args.size < np + ni + 2 + nalts || e.hasLooseBVars then return none
-  let casesInfo ← getConstInfo (mkCasesOnName indName)
-  let (motiveLvl?, us) := if casesInfo.levelParams.length == ind.levelParams.length + 1 then
-      (lvls.head?, lvls.tail) else (none, lvls)
-  unless us.length == ind.levelParams.length && casesInfo.levelParams.length == lvls.length do
-    return none
-  let params := args.extract 0 np
-  let motive := args[np]!
-  let idxs := args.extract (np + 1) (np + 1 + ni)
-  let major := args[np + 1 + ni]!
-  let headArgs := args.extract 0 (np + ni + 2)
-  let minors := args.extract (np + ni + 2) (np + ni + 2 + ctors.size)
-  let else? := if ctors?.isSome then some args[np + ni + 2 + ctors.size]! else none
-  let sparseTy? ← ctors?.mapM fun _ => do
-    let ci ← getConstInfo c
-    pure (ci.type.instantiateLevelParams ci.levelParams lvls)
-  let some (computedTys, minorTys, hTy?) := Id.run <|
-      (go ind us params headArgs casesInfo lvls motive sparseTy? ctors.size).run' {}
-    | return none
-  let mut body := motive
-  if computedTys then for _ in [0:ni + 1] do body := body.bindingBody!
-  for minor in minors, ctor in ctors do
-    let ctorVal ← getConstInfoCtor ctor
-    unless ← fieldsMatch minor minorTys[ctorVal.cidx]! ctorVal.numFields do return none
-  if let (some el, some hTy) := (else?, hTy?) then
-    let .lam _ dom _ _ := el | return none
-    unless dom == hTy do return none
-  return some (CaseView.mk ind motiveLvl? (mkAppN (.const indName us) (params ++ idxs)) major
-    motive (computedTys && !body.hasLooseBVars) ctors minors else? (args.extract (np + ni + 2 + nalts)))
-where
-  -- whether the motive binds the parser's binder types; the parser's minor premise types (of
-  -- `casesOn`) and, for a sparse `casesOn` of type `sparseTy?` with `k` alternatives, the type of
-  -- its catch-all's hypothesis
-  go (ind : InductiveVal) (us : List Level) (params headArgs : Array Expr) (casesInfo : ConstantInfo)
-      (lvls : List Level) (motive : Expr) (sparseTy? : Option Expr) (k : Nat) :
-      StateM LiftCache (Option (Bool × Array Expr × Option Expr)) := do
-    let computedTys ← bindsComputedTypes ind us params motive
-    let some doms ← domains (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls)
-      headArgs ind.ctors.length | return none
-    let some sparseTy := sparseTy? | return some (computedTys, doms, none)
-    let some sdoms ← domains sparseTy headArgs (k + 1) | return none
-    let .forallE _ hTy _ _ := sdoms.back! | return none
-    return some (computedTys, doms, some hTy)
-  -- whether `motive` binds the indices and the major premise with the parser's types for them
-  bindsComputedTypes (ind : InductiveVal) (us : List Level) (params : Array Expr) (motive : Expr) :
-      StateM LiftCache Bool := do
-    let ni := ind.numIndices
-    let mut t := ind.type.instantiateLevelParams ind.levelParams us
-    for _ in params do t := t.bindingBody!
-    t ← instantiateRevMemo t params
-    let mut m := motive
-    for _ in [0:ni] do
-      let .forallE _ dom body _ := t | return false
-      let .lam _ mdom mbody _ := m | return false
-      unless mdom == dom do return false
-      t := body; m := mbody
-    let majorTy := mkAppN (.const ind.name us)
-      ((← params.mapM (liftMemo · ni)) ++ (Array.range ni).reverse.map mkBVar)
-    let .lam _ mdom _ _ := m | return false
-    return mdom == majorTy
-  -- as `Parser.forallDomainsM`
-  domains (ty : Expr) (headArgs : Array Expr) (n : Nat) :
-      StateM LiftCache (Option (Array Expr)) := do
-    let mut b := ty
-    for _ in headArgs do
-      let .forallE _ _ body _ := b | return none
-      b := body
-    let mut doms := #[]
-    for j in [0:n] do
-      let .forallE _ dom body _ := b | return none
-      doms := doms.push (← instantiateRevMemo (dom.lowerLooseBVars j j) headArgs)
-      b := body
-    return some doms
-  -- whether `minor` binds `n` fields with the domains of `ty`
-  fieldsMatch (minor ty : Expr) (n : Nat) : MetaM Bool := do
-    let mut m := minor
-    let mut t := ty
-    for _ in [0:n] do
-      let .lam _ mdom mbody _ := m | return false
-      let .forallE _ dom body _ := t | return false
-      unless mdom == dom do return false
-      m := mbody; t := body
-    return true
 
 /-- Is `e` printed as an application `(f a₁ … aₙ)` by `prCore`? -/
 def isPlainApp (e : Expr) : PM Bool := do

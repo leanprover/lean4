@@ -8,13 +8,14 @@ module
 
 prelude
 public import Lean.Meta.Basic
-import Lean.Meta.Check
 import Lean.Meta.SynthInstance
 import Lean.Elab.RawTerm.Subst
 import Init.While
 import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.SparseCasesOn
 import Lean.Elab.RawTerm.Case
+import Lean.Elab.RawTerm.Lexer
+import Lean.Elab.RawTerm.Check
 import Lean.ReservedNameAction
 
 /-!
@@ -200,156 +201,51 @@ def errAt (p : Nat) (msg : MessageData) : M α := do
 
 def err (msg : MessageData) : M α := do errAt (← getPos) msg
 
-/-! ## Lexing -/
+/-! ## Tokens (see `Lean.Elab.RawTerm.Lexer`) -/
 
-@[inline] def byteAt (inp : ByteArray) (i : Nat) : UInt8 :=
-  if h : i < inp.size then inp[i] else 0
-
-/-- Decode the UTF-8 character at `i`, returning it and its byte length. -/
-def decodeAt (inp : ByteArray) (i : Nat) : Char × Nat :=
-  let b0 := byteAt inp i
-  if b0 < 0x80 then (Char.ofNat b0.toNat, 1)
-  else if b0 < 0xE0 then
-    let c := ((b0.toNat &&& 0x1F) <<< 6) ||| (byteAt inp (i+1)).toNat &&& 0x3F
-    (Char.ofNat c, 2)
-  else if b0 < 0xF0 then
-    let c := ((b0.toNat &&& 0x0F) <<< 12) ||| (((byteAt inp (i+1)).toNat &&& 0x3F) <<< 6) |||
-      ((byteAt inp (i+2)).toNat &&& 0x3F)
-    (Char.ofNat c, 3)
-  else
-    let c := ((b0.toNat &&& 0x07) <<< 18) ||| (((byteAt inp (i+1)).toNat &&& 0x3F) <<< 12) |||
-      (((byteAt inp (i+2)).toNat &&& 0x3F) <<< 6) ||| ((byteAt inp (i+3)).toNat &&& 0x3F)
-    (Char.ofNat c, 4)
-
-@[inline] def isDigitB (b : UInt8) : Bool := b ≥ 48 && b ≤ 57
-
-public def isIdFirst (c : Char) : Bool := c.isAlpha || c == '_' || isLetterLike c
-public def isIdRest (c : Char) : Bool :=
-  c.isAlphanum || c == '_' || c == '\'' || c == '!' || c == '?' || isLetterLike c || isSubScriptAlnum c
-
-/-- Skip whitespace and comments (`-- …` and non-nesting `/- … -/`). -/
-partial def skipWs (inp : ByteArray) (i : Nat) : Nat :=
-  let b := byteAt inp i
-  if b == 32 || b == 10 || b == 9 || b == 13 then skipWs inp (i+1)
-  else if b == 45 && byteAt inp (i+1) == 45 then -- `--`
-    skipWs inp (toEol (i+2))
-  else if b == 47 && byteAt inp (i+1) == 45 then -- `/-`
-    skipWs inp (toEnd (i+2))
-  else i
-where
-  toEol (i : Nat) : Nat :=
-    if i ≥ inp.size then i else if byteAt inp i == 10 then i+1 else toEol (i+1)
-  toEnd (i : Nat) : Nat :=
-    if i ≥ inp.size then i
-    else if byteAt inp i == 45 && byteAt inp (i+1) == 47 then i+2 else toEnd (i+1)
+/-- The result of a lexer function, or its error at its position. -/
+def liftLex (r : Except LexError α) : M α :=
+  match r with
+  | .ok a => pure a
+  | .error e => errAt e.pos e.msg
 
 /-- Advance by `n` bytes, then skip whitespace. -/
 @[inline] def advance (n : Nat) : M Unit := do
   let inp := (← read).input
   setPos (skipWs inp ((← getPos) + n))
 
+/-- Continue after a lexed value, skipping whitespace. -/
+@[inline] def finishLexed (l : Lexed α) : M α := do
+  setPos (skipWs (← read).input l.stop)
+  return l.val
+
 @[inline] def peek : M UInt8 := do return byteAt (← read).input (← getPos)
 
 /-- Is the next token exactly the ASCII token `tok`? -/
-def nextIsTok (tok : String) : M Bool := do
-  let inp := (← read).input
-  let p ← getPos
-  let mut i := 0
-  for b in tok.toUTF8 do
-    if byteAt inp (p+i) != b then return false
-    i := i + 1
-  return true
+def nextIsTok (tok : String) : M Bool := do return isTokAt (← read).input (← getPos) tok
 
 def expectTok (tok : String) : M Unit := do
   if ← nextIsTok tok then advance tok.utf8ByteSize
   else err m!"expected `{tok}`"
 
-/-- Scan one name component starting at `i`; returns its end, or `i` if there is none. -/
-partial def scanComponent (inp : ByteArray) (i : Nat) (allowNum : Bool) : Nat :=
-  let b := byteAt inp i
-  if b == 0xC2 && byteAt inp (i+1) == 0xAB then -- `«`
-    let rec go (j : Nat) : Nat :=
-      if j ≥ inp.size then j
-      else if byteAt inp j == 0xC2 && byteAt inp (j+1) == 0xBB then j+2 else go (j+1)
-    go (i+2)
-  else if isDigitB b then
-    if allowNum then
-      let rec digits (j : Nat) : Nat := if isDigitB (byteAt inp j) then digits (j+1) else j
-      digits i
-    else i
-  else
-    let (c, n) := decodeAt inp i
-    if b == 0 || !isIdFirst c then i
-    else
-      let rec rest (j : Nat) : Nat :=
-        let b := byteAt inp j
-        if b < 0x80 then
-          -- ASCII fast path: [A-Za-z0-9_'!?]
-          if (b ≥ 97 && b ≤ 122) || (b ≥ 65 && b ≤ 90) || isDigitB b || b == 95 || b == 39 ||
-              b == 33 || b == 63 then rest (j+1) else j
-        else
-          let (c, n) := decodeAt inp j
-          if isIdRest c then rest (j+n) else j
-      rest (i+n)
-
-/-- Scan a (possibly dotted) name starting at `i`; returns its end (`i` if there is none). -/
-partial def scanName (inp : ByteArray) (i : Nat) : Nat :=
-  let e := scanComponent inp i false
-  if e == i then i else loop e
-where
-  loop (e : Nat) : Nat :=
-    if byteAt inp e == 46 then -- `.`
-      let e' := scanComponent inp (e+1) true
-      if e' == e+1 then e else loop e'
-    else e
-
-def substr (inp : ByteArray) (s e : Nat) : String :=
-  String.fromUTF8! (inp.extract s e)
-
-/-- Build the `Name` for the (already scanned) range `[s, e)`. -/
-partial def mkNameOf (inp : ByteArray) (s e : Nat) : Name :=
-  go .anonymous s
-where
-  go (acc : Name) (i : Nat) : Name :=
-    let ce := scanComponent inp i true
-    let acc :=
-      if byteAt inp i == 0xC2 then .str acc (substr inp (i+2) (ce-2))
-      else if isDigitB (byteAt inp i) then .num acc (substr inp i ce).toNat!
-      else .str acc (substr inp i ce)
-    if ce < e then go acc (ce+1) else acc
-
 /-- Is the next token the keyword `kw` (and not a longer identifier)? -/
-def nextIsKw (kw : String) : M Bool := do
-  if !(← nextIsTok kw) then return false
-  let inp := (← read).input
-  let p := (← getPos) + kw.utf8ByteSize
-  let b := byteAt inp p
-  if b == 46 then return false
-  let (c, _) := decodeAt inp p
-  return b == 0 || !isIdRest c
+def nextIsKw (kw : String) : M Bool := do return isKwAt (← read).input (← getPos) kw
 
 /-- Read a binder name: an identifier or `_` (anonymous). -/
 def readBinderName : M Name := do
   let inp := (← read).input
-  let p ← getPos
-  if byteAt inp p == 95 && !(isIdRest (decodeAt inp (p+1)).1) then
-    advance 1; return .anonymous
-  let e := scanName inp p
-  if e == p then err "expected identifier"
-  setPos (skipWs inp e)
-  return mkNameOf inp p e
+  if isUnderscoreAt inp (← getPos) then advance 1; return .anonymous
+  let some n := scanNameAt? inp (← getPos) | err "expected identifier"
+  finishLexed n
+
+/-- Read a (dotted) name, or fail with `msg`. -/
+def readName (msg : MessageData) : M Name := do
+  let some n := scanNameAt? (← read).input (← getPos) | err msg
+  finishLexed n
 
 def readNat : M Nat := do
-  let inp := (← read).input
-  let p ← getPos
-  let mut e := p
-  let mut n := 0
-  while isDigitB (byteAt inp e) do
-    n := n * 10 + (byteAt inp e - 48).toNat
-    e := e + 1
-  if e == p then err "expected numeral"
-  setPos (skipWs inp e)
-  return n
+  let some n := scanNat (← read).input (← getPos) | err "expected numeral"
+  finishLexed n
 
 /-! ## Binder stack and materialization -/
 
@@ -453,21 +349,20 @@ binders' parts are shifted once (and cached for as long as they are on the stack
 costs O(depth) plus the size of `ty`. -/
 def holeType (ty : Expr) : M Expr := do
   let d ← depth
-  -- extend the caches to the current stack
-  let s ← get
-  let mut depLets := s.depLets
+  let stack := (← get).stack
+  -- extend the caches to the current stack, taking them out of the state to extend them in place
+  let mut depLets ← modifyGet fun s => (s.depLets, { s with depLets := #[] })
   for k in [depLets.size - 1:d] do
-    let b := s.stack[k]!
+    let b := stack[k]!
     depLets := depLets.push (depLets[k]! + if b.value?.isSome && !b.nondep then 1 else 0)
   modify fun s => { s with depLets }
-  let s ← get
   if depLets[d]! == 0 then
     -- no dependent `let`s: nothing to shift
-    return s.stack.foldr (init := ty) fun b e =>
+    return stack.foldr (init := ty) fun b e =>
       .forallE b.name b.type e (if b.value?.isSome then .default else b.bi)
-  let mut tele := s.holeTele
+  let mut tele ← modifyGet fun s => (s.holeTele, { s with holeTele := #[] })
   for k in [tele.size:d] do
-    let b := s.stack[k]!
+    let b := stack[k]!
     let inner := match b.value?, b.nondep with
       | some v, false => some (shiftForLets depLets k 1 b.type, shiftForLets depLets k 1 v)
       | _, _ => none
@@ -475,7 +370,7 @@ def holeType (ty : Expr) : M Expr := do
   modify fun s => { s with holeTele := tele }
   let mut e := shiftForLets depLets d 0 ty
   for k in (List.range d).reverse do
-    let b := s.stack[k]!
+    let b := stack[k]!
     let { type := t, letTypeValue? } := tele[k]!
     e := match letTypeValue? with
       | some (t', v') => .forallE b.name t (.letE b.name t' v' e false) .default
@@ -507,119 +402,6 @@ def mkHole (name : Name) (ty : Expr) : M Expr := do
   modify fun s => { s with holeMVars := s.holeMVars.push aux }
   return mkAppN aux ((Array.range d).reverse.map mkBVar)
 
-/-! ## Checking -/
-
-/-- Type check `e` with the kernel, in the current local context. The kernel does not support
-metavariables, so the hole metavariables `holeMVars` are replaced by free variables of the same
-type. -/
-def kernelCheck (e : Expr) (holeMVars : Array Expr) : MetaM Unit := do
-  let e ← instantiateMVars e
-  let mut lctx ← getLCtx
-  let mut subst : Std.HashMap MVarId Expr := {}
-  for m in holeMVars do
-    let fid ← mkFreshFVarId
-    let decl ← m.mvarId!.getDecl
-    lctx := lctx.mkLocalDecl fid decl.userName (← instantiateMVars decl.type)
-    subst := subst.insert m.mvarId! (.fvar fid)
-  let e := if subst.isEmpty then e else e.replace fun
-    | .mvar m => subst[m]?
-    | _ => none
-  if e.hasMVar then
-    -- e.g. universe metavariables of the surrounding elaboration problem
-    withLCtx' lctx (Meta.check e)
-    return
-  match Kernel.check (← getEnv) lctx e with
-  | .ok _ => return
-  | .error ex => throwError (ex.toMessageData (← getOptions))
-
-
-/-- Locate a type error: check `e` (as built by the parser, with source positions of its
-subterms in `positions`) bottom-up, like `Meta.check`, in a single pass. Binder bodies are
-instantiated with free variables as we go (`e₁` is `e` with its loose bound variables
-instantiated). Each distinct subterm `e₁` is checked once, also when it occurs many times (e.g.
-through a meta-let), and all `inferType` calls share Meta's cache. As in the kernel, instantiating
-binder bodies costs time proportional to the term size times the binder depth. Throws an error at
-the position of the innermost ill-typed subterm. -/
-partial def locateError (srcOffset : Nat) (positions : Std.HashMap USize Nat)
-    (metaUses : Std.HashMap USize (Name × Nat)) (e : Expr) (dflt : Nat) : MetaM Unit :=
-  withTransparency .all <|
-  withOptions (·.setBool `smartUnfolding false) do
-  let seen ← IO.mkRef ({} : Std.HashSet USize)
-  -- the instantiated subterms are kept alive, so that their addresses in `seen` stay unique
-  let keep ← IO.mkRef (#[] : Array Expr)
-  go seen keep none e e dflt
-where
-  /-- `via`: the meta-let whose substituted value the failing subterm is part of. -/
-  fail (via : Option (Name × Nat)) (p : Nat) (msg : MessageData) : MetaM Unit := do
-    let note ← match via with
-      | none => pure MessageData.nil
-      | some (n, defPos) =>
-        let pos := (← getFileMap).toPosition ⟨srcOffset + defPos⟩
-        pure m!"\n\nThis term comes from the meta-let `${n}` defined at line {pos.line}, \
-          column {pos.column}."
-    throwErrorAt (Syntax.ofRange ⟨⟨srcOffset + p⟩, ⟨srcOffset + p + 1⟩⟩)
-      m!"raw: this term is not type correct:{indentD msg}{note}"
-  isTypeAt (via : Option (Name × Nat)) (p : Nat) (t : Expr) : MetaM Unit := do
-    let s ← whnf (← inferType t)
-    unless s.isSort do fail via p m!"type expected, got{indentExpr t}\nof type{indentExpr s}"
-  /-- A hint for a raw literal `a` where a term of type `ty` is expected. -/
-  litHint (a ty : Expr) : MessageData :=
-    match a with
-    | .lit (.natVal n) =>
-      if ty.isConstOf ``Nat then .nil else
-      m!"\n\nHint: `{n}` is a raw `Nat` literal (`Expr.lit`), not a numeral of type{indentExpr ty}\n\
-        Numerals are written `(@OfNat.ofNat.\{u} T {n} inst)`, typically through a meta-let such as \
-        `raw_let $n := fun (k : @Nat) => (@OfNat.ofNat.\{u} T k (?[] : (@OfNat.\{u} T k)));`"
-    | _ => .nil
-  go (seen : IO.Ref (Std.HashSet USize)) (keep : IO.Ref (Array Expr)) (via : Option (Name × Nat))
-      (e e₁ : Expr) (p : Nat) : MetaM Unit := do
-    -- subterms without a recorded position are reported at, and inherit `via` from, their parent
-    let (p, via) := match positions[exprPtr e]? with
-      | some q => (q, metaUses[exprPtr e]?)
-      | none => (p, via)
-    if (← seen.get).contains (exprPtr e₁) then return
-    seen.modify (·.insert (exprPtr e₁))
-    keep.modify (·.push e₁)
-    let go := go seen keep via
-    match e, e₁ with
-    | .app .., .app .. =>
-      -- the whole spine at once, carrying the function's type along the arguments
-      let f₁ := e₁.getAppFn
-      let args := e.getAppArgs
-      let args₁ := e₁.getAppArgs
-      go e.getAppFn f₁ p
-      for i in [0:args.size] do go args[i]! args₁[i]! p
-      let mut fty ← inferType f₁
-      for i in [0:args₁.size] do
-        unless fty.isForall do fty ← whnf fty
-        let .forallE _ dom body _ := fty
-          | fail via p m!"function expected{indentExpr (mkAppN f₁ (args₁.extract 0 i))}\n\
-              of type{indentExpr fty}"
-        let a₁ := args₁[i]!
-        let aty ← inferType a₁
-        unless ← isDefEq dom aty do
-          fail via p m!"application type mismatch{indentExpr (mkAppN f₁ (args₁.extract 0 (i + 1)))}\n\
-            argument{indentExpr a₁}\nhas type{indentExpr aty}\n\
-            but is expected to have type{indentExpr dom}{litHint a₁ dom}"
-        fty := body.instantiate1 a₁
-    | .lam n t b bi, .lam _ t₁ b₁ _ | .forallE n t b bi, .forallE _ t₁ b₁ _ =>
-      go t t₁ p
-      isTypeAt via p t₁
-      withLocalDecl n bi t₁ fun x => go b (b₁.instantiate1 x) p
-    | .letE n t v b nd, .letE _ t₁ v₁ b₁ _ =>
-      go t t₁ p; go v v₁ p
-      isTypeAt via p t₁
-      let vty ← inferType v₁
-      unless ← isDefEq t₁ vty do
-        fail via p m!"let value{indentExpr v₁}\nhas type{indentExpr vty}\n\
-          but is expected to have type{indentExpr t₁}{litHint v₁ t₁}"
-      withLetDecl n t₁ v₁ (nondep := nd) fun x => go b (b₁.instantiate1 x) p
-    | .proj _ _ s, .proj _ _ s₁ =>
-      go s s₁ p
-      try discard <| inferType e₁ catch ex => fail via p ex.toMessageData
-    | .mdata _ b, .mdata _ b₁ => go b b₁ p
-    | _, _ => try discard <| inferType e₁ catch ex => fail via p ex.toMessageData
-
 /-! ## Levels -/
 
 partial def parseLevel : M Level := do
@@ -635,13 +417,7 @@ partial def parseLevel : M Level := do
         else err "expected `max`, `imax` or `succ`"
       expectTok ")"
       pure l
-    else
-      let inp := (← read).input
-      let p ← getPos
-      let e := scanName inp p
-      if e == p then err "expected universe level"
-      setPos (skipWs inp e)
-      pure (mkLevelParam (mkNameOf inp p e))
+    else pure (mkLevelParam (← readName "expected universe level"))
   let mut l := l
   while (← peek) == 43 do -- `+`
     advance 1
@@ -652,7 +428,7 @@ partial def parseLevel : M Level := do
 /-- After a name, parse an optional `.{l, …}` universe list. -/
 def parseLevelsOpt (afterName : Nat) : M (List Level) := do
   let inp := (← read).input
-  if byteAt inp afterName == 46 && byteAt inp (afterName+1) == 123 then
+  if isTokAt inp afterName ".{" then
     setPos (skipWs inp (afterName+2))
     let mut ls := #[]
     if (← peek) != 125 then
@@ -774,41 +550,6 @@ def recordMetaUse (e : Expr) (n : Name) (defPos : Nat) : M Unit := do
   if (← read).record then
     modify fun s => { s with metaUses := s.metaUses.insert (exprPtr e) (n, defPos) }
 
-def hexDigit? (b : UInt8) : Option Nat :=
-  if 48 ≤ b && b ≤ 57 then some (b - 48).toNat
-  else if 97 ≤ b && b ≤ 102 then some (b - 87).toNat
-  else if 65 ≤ b && b ≤ 70 then some (b - 55).toNat
-  else none
-
-/-- Decode the escape sequence after the `\` at `i - 1` in a string or byte array literal, returning
-the character code and the position after the sequence. The escapes are those of Lean's string
-literals, except that there are no string gaps and surrogates such as `\uD800` are rejected rather
-than read as `\0`; `\uHHHH` only appears in string literals. -/
-def decodeEscape (inp : ByteArray) (i : Nat) (allowU : Bool) : M (Nat × Nat) := do
-  let c := byteAt inp i
-  if c == 110 then return (10, i + 1) -- `n`
-  if c == 116 then return (9, i + 1) -- `t`
-  if c == 114 then return (13, i + 1) -- `r`
-  if c == 92 || c == 34 || c == 39 then return (c.toNat, i + 1) -- `\\`, `"`, `'`
-  if c == 120 then -- `xHH`
-    if let (some h, some l) := (hexDigit? (byteAt inp (i+1)), hexDigit? (byteAt inp (i+2))) then
-      return (h * 16 + l, i + 3)
-    errAt (i - 1) "invalid escape sequence: `\\x` must be followed by two hexadecimal digits"
-  if c == 117 && allowU then -- `uHHHH`
-    let ds := [1, 2, 3, 4].filterMap fun k => hexDigit? (byteAt inp (i+k))
-    unless ds.length == 4 do
-      errAt (i - 1) "invalid escape sequence: `\\u` must be followed by four hexadecimal digits"
-    let v := ds.foldl (· * 16 + ·) 0
-    -- Lean's lexer silently turns surrogates into `\0`
-    unless v.IsValidChar do
-      errAt (i - 1) m!"invalid escape sequence: `{substr inp (i - 1) (i + 5)}` is not a Unicode \
-        scalar value"
-    return (v, i + 5)
-  if c == 117 then
-    errAt (i - 1) "invalid escape sequence: byte array literals have no `\\u` escapes, use `\\x`"
-  errAt (i - 1) m!"invalid escape sequence, expected one of `\\n`, `\\t`, `\\r`, `\\\\`, `\\\"`, `\\'`, \
-    `\\xHH`{if allowU then ", `\\uHHHH`" else ""}"
-
 /-- The clauses `t : T returns R` / `t : T motive M` of a `case`. -/
 structure Clauses where
   major : Expr
@@ -842,7 +583,7 @@ partial def parseTermCore : M Expr := do
   else if b == 35 then advance 1; return mkBVar (← readNat)
   else if isDigitB b then return mkRawNatLit (← readNat)
   else if b == 34 then parseStrLit
-  else if b == 98 && byteAt inp (p+1) == 34 then parseByteArrayLit -- `b"`
+  else if isTokAt inp p "b\"" then parseByteArrayLit
   else
     let (c, n) := decodeAt inp p
     if c == '∀' then advance n; parseForall
@@ -901,11 +642,10 @@ partial def parseApp : M Expr := do
 where
   /-- Arguments, up to `)` or `<|`. -/
   parseArgs : M (Array Expr) := do
-    let inp := (← read).input
     let mut args := #[]
     while (← peek) != 41 do
       if (← peek) == 0 then err "expected `)`"
-      if (← peek) == 60 && byteAt inp ((← getPos) + 1) == 124 then break -- `<|`
+      if ← nextIsTok "<|" then break
       args := args.push (← parseTerm)
     return args
   /-- `(f args)` for the segment starting at `pos`; meta-lets whose value is a `fun` are
@@ -915,18 +655,16 @@ where
     unless byteAt inp pos == 36 && f.isLambda do return mkAppN f args
     let r ← withLiftCache (betaMemo f args)
     if (← read).record then
-      let n := mkNameOf inp (pos + 1) (scanName inp (pos + 1))
-      if let some m := (← get).metas[n]? then
-        unless args.any (exprPtr · == exprPtr r) do recordMetaUse r n m.defPos
+      if let some n := metaNameAt? inp pos then
+        if let some m := (← get).metas[n]? then
+          unless args.any (exprPtr · == exprPtr r) do recordMetaUse r n m.defPos
     return r
 
 partial def parseConst : M Expr := do
-  let inp := (← read).input
   let p := (← getPos) + 1
-  let e := scanName inp p
-  if e == p then err "expected constant name after `@`"
-  let n := mkNameOf inp p e
-  let ls ← parseLevelsOpt e
+  let some { val := n, stop } := scanNameAt? (← read).input p
+    | errAt p "expected constant name after `@`"
+  let ls ← parseLevelsOpt stop
   -- reserved names such as equation lemmas are created on first use
   if !(← getEnv).contains n && isReservedName (← getEnv) n then
     executeReservedNameAction n
@@ -936,12 +674,9 @@ partial def parseConst : M Expr := do
   return .const n ls
 
 partial def parseMeta : M Expr := do
-  let inp := (← read).input
   let p := (← getPos) + 1
-  let e := scanName inp p
-  if e == p then err "expected name after `$`"
-  let n := mkNameOf inp p e
-  setPos (skipWs inp e)
+  let some l := scanNameAt? (← read).input p | errAt p "expected name after `$`"
+  let n ← finishLexed l
   if let some m := (← get).metas[n]? then
     let d ← depth
     if !m.value.hasLooseBVars || d == m.depth then return m.value
@@ -967,18 +702,9 @@ partial def parseHole : M Expr := do
 /-- `?(tac) : T`: a hole that is solved right away by running the tactic `tac`. The tactic
 text extends to the matching `)` (parentheses in strings or comments are not special). -/
 partial def parseTacHole (p : Nat) : M Expr := do
-  let inp := (← read).input
   let start := (← getPos) + 1
-  let mut i := start
-  let mut lvl := 1
-  while lvl > 0 do
-    let b := byteAt inp i
-    if b == 0 then errAt p "unterminated `?(…)`"
-    if b == 40 then lvl := lvl + 1
-    if b == 41 then lvl := lvl - 1
-    i := i + 1
-  let tac := substr inp start (i - 1)
-  setPos (skipWs inp i)
+  let .ok l := scanParenText (← read).input (← getPos) | errAt p "unterminated `?(…)`"
+  let tac ← finishLexed l
   let ty ←
     if (← nextIsTok ":") && !(← nextIsTok ":=") then
       advance 1; parseTerm
@@ -1008,70 +734,29 @@ partial def parseInstHole (p : Nat) : M Expr := do
     return (← instantiateMVars inst).abstract xs
 
 partial def parseStrLit : M Expr := do
-  let inp := (← read).input
-  let start ← getPos
-  let mut i := start + 1
-  let mut s := ""
-  repeat
-    if i ≥ inp.size then
-      errAt start "unterminated string literal\n\nHint: the raw term ends at the first `⟧`, also inside \
-        string literals; write `⟧` as `\\u27e7` there"
-    let b := byteAt inp i
-    if b == 34 then break
-    if b == 92 then
-      let (c, j) ← decodeEscape inp (i+1) (allowU := true)
-      s := s.push (Char.ofNat c); i := j
-    else
-      let (c, n) := decodeAt inp i
-      s := s.push c; i := i + n
-  setPos (skipWs inp (i+1))
-  return mkStrLit s
+  return mkStrLit (← finishLexed (← liftLex (scanStrLit (← read).input (← getPos))))
 
-/-- Parse a byte array literal `b"…"`: ASCII characters and the escapes of string literals, with
-`\xHH` for an arbitrary byte. -/
 partial def parseByteArrayLit : M Expr := do
-  let inp := (← read).input
-  let start ← getPos
-  let mut i := start + 2
-  let mut bs := ByteArray.empty
-  repeat
-    if i ≥ inp.size then errAt start "unterminated byte array literal"
-    let b := byteAt inp i
-    if b == 34 then break
-    if b == 92 then
-      let (c, j) ← decodeEscape inp (i+1) (allowU := false)
-      bs := bs.push c.toUInt8; i := j
-    else if b < 128 then
-      bs := bs.push b; i := i + 1
-    else
-      errAt i "non-ASCII character in byte array literal, use `\\x` escapes"
-  setPos (skipWs inp (i+1))
-  return .lit (.byteArrayVal bs)
+  return .lit (.byteArrayVal (← finishLexed (← liftLex (scanByteArrayLit (← read).input (← getPos)))))
 
 /-- Parse binder groups up to (and including) the token `term`, pushing them on the stack. -/
 partial def parseBinders (term : String) : M Nat := do
   let mut n := 0
   repeat
     if (← nextIsTok term) then advance term.utf8ByteSize; break
-    let inp := (← read).input
-    let p ← getPos
-    let b := byteAt inp p
-    let (c, cl) := decodeAt inp p
-    let (bi, close) ←
-      if b == 40 then pure (BinderInfo.default, ")")
-      else if b == 123 then pure (BinderInfo.implicit, "}")
-      else if b == 91 then pure (BinderInfo.instImplicit, "]")
-      else if c == '⦃' then pure (BinderInfo.strictImplicit, "⦄")
-      else
-        -- single binder `x : T`
+    let some br := binderBracketAt? (← read).input (← getPos)
+      | -- single binder `x : T`
         let name ← readBinderName
         expectTok ":"
         let ty ← parseTerm
         pushBinder { name, type := ty }
         n := n + 1
         continue
-    if n > 0 && close == "" then err "unreachable"
-    advance (if b == 40 || b == 123 || b == 91 then 1 else cl)
+    let bi := match br with
+      | .paren => BinderInfo.default | .brace => .implicit | .bracket => .instImplicit
+      | .strict => .strictImplicit
+    let (opening, close) := br.tokens
+    advance opening.utf8ByteSize
     let mut names := #[]
     while !(← nextIsTok ":") do names := names.push (← readBinderName)
     if names.isEmpty then err "expected binder name"
@@ -1095,13 +780,10 @@ partial def parseForall : M Expr := do
 
 /-- `raw_let $m := v; body` (after `raw_let`) -/
 partial def parseMetaLet : M Expr := do
-  let inp := (← read).input
   unless (← peek) == 36 do err "expected `$` and the name of the meta-let"
   let p := (← getPos) + 1
-  let e := scanName inp p
-  if e == p then err "expected name after `$`"
-  let n := mkNameOf inp p e
-  setPos (skipWs inp e)
+  let some l := scanNameAt? (← read).input p | errAt p "expected name after `$`"
+  let n ← finishLexed l
   expectTok ":="
   let v ← parseTerm
   expectTok ";"
@@ -1131,11 +813,9 @@ partial def parseLet (nondep : Bool) : M Expr := do
 
 partial def parseProj : M Expr := do
   unless (← peek) == 64 do err "expected `@StructName`"
-  let inp := (← read).input
   let p := (← getPos) + 1
-  let e := scanName inp p
-  let n := mkNameOf inp p e
-  setPos (skipWs inp e)
+  let some l := scanNameAt? (← read).input p | errAt p "expected structure name after `@`"
+  let n ← finishLexed l
   let i ← readNat
   let t ← parseTerm
   return .proj n i t
@@ -1181,7 +861,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
   repeat
     if (← peek) == 125 then advance 1; break
     let p ← getPos
-    let wildcard := (← peek) == 95 && !isIdRest (decodeAt (← read).input (p + 1)).1
+    let wildcard := isUnderscoreAt (← read).input p
     if wildcard then
       -- the catch-all `_ [h] => b`, which makes this a sparse `casesOn`
       advance 1

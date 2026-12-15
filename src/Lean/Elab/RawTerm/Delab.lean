@@ -8,7 +8,8 @@ module
 
 prelude
 public import Lean.Meta.Basic
-import Lean.Elab.RawTerm.Parser
+import Lean.Elab.RawTerm.Lexer
+import Lean.Elab.RawTerm.Subst
 import Lean.Elab.RawTerm.Case
 import Init.While
 import Init.Data.String.Csimp

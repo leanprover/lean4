@@ -225,16 +225,16 @@ private def toOption : ForwardSliceSearcher s → Option (Nat × Nat)
   | .atEnd => none
 
 private instance : WellFoundedRelation (ForwardSliceSearcher s) where
-  rel := InvImage (Option.LT (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
-  wf := by
-    apply InvImage.wf
+  Rel := InvImage (Option.LT (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
+  wellFounded := by
+    apply WellFounded.invImage
     apply Option.wellFounded_lt
-    apply (Prod.lex _ _).wf
+    exact Prod.wellFounded_lex Nat.wellFoundedRelation.wellFounded Nat.wellFoundedRelation.wellFounded
 
 private def finitenessRelation :
     Std.Iterators.FinitenessRelation (ForwardSliceSearcher s) Id where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h

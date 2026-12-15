@@ -12,7 +12,7 @@ def Tree.isLeaf (t : Tree α) := t.cs.isEmpty
 trace: α : Type
 n : Nat
 cs : List (Tree α)
-x✝ : (y : (_ : Nat) ×' Tree α) → WellFoundedRelation.rel y ⟨n.succ, { cs := cs }⟩ → Tree α
+x✝ : (y : (_ : Nat) ×' Tree α) → WellFoundedRelation.Rel y ⟨n.succ, { cs := cs }⟩ → Tree α
 ⊢ Prod.Lex (fun a₁ a₂ => a₁ < a₂) (fun a₁ a₂ => sizeOf a₁ < sizeOf a₂)
     (n, { cs := List.map (fun x => x✝ ⟨n + 1, x.val⟩ ⋯) cs.attach }) (n.succ, { cs := cs })
 -/

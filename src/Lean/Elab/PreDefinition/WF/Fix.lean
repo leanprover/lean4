@@ -296,9 +296,9 @@ def solveDecreasingGoals (funNames : Array Name) (argsPacker : ArgsPacker) (decr
 
 def isNatLtWF (wfRel : Expr) : MetaM (Option Expr) := do
   match_expr wfRel with
-  | invImage _ β f wfRelβ =>
+  | WellFoundedRelation.invImage _ β f wfRelβ =>
     unless (← isDefEq β (mkConst ``Nat)) do return none
-    unless (← isDefEq wfRelβ (mkConst ``Nat.lt_wfRel)) do return none
+    unless (← isDefEq wfRelβ (mkConst ``Nat.wellFoundedRelation)) do return none
     return f
   | _ => return none
 
@@ -316,7 +316,7 @@ def mkFix (preDef : PreDefinition) (prefixArgs : Array Expr) (argsPacker : ArgsP
     if let some measure ← isNatLtWF wfRel then
       return (mkApp3 (mkConst `WellFounded.Nat.fix [u, v]) α motive measure, varName)
     else
-      let rel := mkApp2 (mkConst ``WellFoundedRelation.rel [u]) α wfRel
+      let rel := mkApp2 (mkConst ``WellFoundedRelation.Rel [u]) α wfRel
       let wf  := mkProj ``WellFoundedRelation 1 wfRel
       let wf ← mkAppM `Lean.opaqueId #[wf]
       return (mkApp4 (mkConst ``WellFounded.fix [u, v]) α motive rel wf, varName)

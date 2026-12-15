@@ -81,7 +81,7 @@ public theorem extrinsicFix_invImage {α' : Sort _} [∀ a, Nonempty (C a)] (R :
   have h' := h
   rcases h with ⟨h⟩
   specialize h (f a)
-  have : Acc (InvImage R f) a := InvImage.accessible _ h
+  have : Acc (InvImage R f) a := Acc.invImage _ h
   clear h
   induction this
   rename_i ih
@@ -89,7 +89,7 @@ public theorem extrinsicFix_invImage {α' : Sort _} [∀ a, Nonempty (C a)] (R :
   · congr; ext a x
     rw [ih _ x]
   · assumption
-  · exact InvImage.wf _ ‹_›
+  · exact WellFounded.invImage _ ‹_›
 
 /--
 A fixpoint combinator that allows for deferred proofs of termination.
@@ -282,13 +282,13 @@ public theorem partialExtrinsicFix_eq_apply_of_acc [∀ a, Nonempty (C a)] {R : 
   · simp +zetaDelta
   · constructor
     intro x
-    refine InvImage.accessible _ ?_
+    refine Acc.invImage _ ?_
     cases x.2 <;> rename_i hx
     · rwa [hx]
     · exact h.inv_of_transGen hx
   · constructor
     intro x
-    refine InvImage.accessible _ ?_
+    refine Acc.invImage _ ?_
     cases x.2 <;> rename_i hx
     · rwa [hx]
     · exact h.inv_of_transGen hx
@@ -372,7 +372,7 @@ public theorem partialExtrinsicFix₂_eq_partialExtrinsicFix [∀ a b, Nonempty 
   rw [this]
   constructor
   intro x
-  apply InvImage.accessible
+  apply Acc.invImage
   cases x.2 <;> rename_i heq
   · rwa [heq]
   · exact h.inv_of_transGen heq
@@ -465,7 +465,7 @@ public theorem partialExtrinsicFix₃_eq_partialExtrinsicFix [∀ a b c, Nonempt
   rw [this]
   constructor
   intro x
-  apply InvImage.accessible
+  apply Acc.invImage
   cases x.2 <;> rename_i heq
   · rwa [heq]
   · exact h.inv_of_transGen heq

@@ -130,10 +130,10 @@ private def Take.Rel (m : Type w → Type w') [Monad m] [Iterator α m β] [Prod
     IterM (α := Take α m) m β → IterM (α := Take α m) m β → Prop :=
   open scoped Classical in
   if _ : Finite α m then
-    InvImage (Prod.Lex Nat.lt_wfRel.rel IterM.TerminationMeasures.Finite.Rel)
+    InvImage (Prod.Lex Nat.wellFoundedRelation.Rel IterM.TerminationMeasures.Finite.Rel)
       (fun it => (it.internalState.countdown, it.internalState.inner.finitelyManySteps))
   else
-    InvImage (Prod.Lex Nat.lt_wfRel.rel IterM.TerminationMeasures.Productive.Rel)
+    InvImage (Prod.Lex Nat.wellFoundedRelation.Rel IterM.TerminationMeasures.Productive.Rel)
       (fun it => (it.internalState.countdown, it.internalState.inner.finitelyManySkips))
 
 private theorem Take.rel_of_countdown [Monad m] [Iterator α m β] [Productive α m]
@@ -165,14 +165,14 @@ private def Take.instFinitenessRelation [Monad m] [Iterator α m β]
     [Productive α m] :
     FinitenessRelation (Take α m) m where
   Rel := Take.Rel m
-  wf := by
+  wellFounded := by
     rw [Rel]
     split
     all_goals
-      apply InvImage.wf
-      refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-      · exact WellFoundedRelation.wf
-      · exact WellFoundedRelation.wf
+      apply WellFounded.invImage
+      apply Prod.wellFounded_lex
+      · exact WellFoundedRelation.wellFounded
+      · exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'

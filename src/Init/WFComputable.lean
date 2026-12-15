@@ -23,7 +23,7 @@ Without this, the following code would fail to compile, as `WellFounded.fix` is 
 
 ```
 def log2p1 : Nat → Nat :=
-  WellFounded.fix Nat.lt_wfRel.2 fun n IH =>
+  WellFounded.fix Nat.wellFoundedRelation.wellFounded fun n IH =>
     let m := n / 2
     if h : m < n then
       IH m h + 1
@@ -34,9 +34,12 @@ def log2p1 : Nat → Nat :=
 
 namespace Acc
 
-public instance wfRel {r : α → α → Prop} : WellFoundedRelation { val // Acc r val } where
-  rel := InvImage r (·.1)
-  wf  := ⟨fun ac => InvImage.accessible _ ac.2⟩
+public instance wellFoundedRelation {r : α → α → Prop} : WellFoundedRelation { val // Acc r val } where
+  Rel := InvImage r (·.1)
+  wellFounded := ⟨fun ac => Acc.invImage _ ac.2⟩
+
+@[deprecated wellFoundedRelation (since := "2026-12-15")]
+public abbrev wfRel := @wellFoundedRelation
 
 -- `@[csimp]` demands that both sides of a replacement theorem have identical universe parameter
 -- lists, so the implementations below list the motive's universe first, as `Acc.rec'` does.

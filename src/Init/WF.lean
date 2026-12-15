@@ -75,9 +75,18 @@ well-founded relations on the recursive function's parameters.
 -/
 class WellFoundedRelation (α : Sort u) where
   /-- A well-founded relation on `α`. -/
-  rel : α → α → Prop
-  /-- A proof that `rel` is, in fact, well-founded. -/
-  wf  : WellFounded rel
+  Rel : α → α → Prop
+  /-- A proof that `Rel` is, in fact, well-founded. -/
+  wellFounded : WellFounded Rel
+
+attribute [deprecated_arg rel Rel (since := "2026-12-15")] WellFoundedRelation.mk
+attribute [deprecated_arg wf wellFounded (since := "2026-12-15")] WellFoundedRelation.mk
+
+@[deprecated WellFoundedRelation.Rel (since := "2026-12-15")]
+abbrev WellFoundedRelation.rel := @WellFoundedRelation.Rel
+
+@[deprecated WellFoundedRelation.wellFounded (since := "2026-12-15")]
+abbrev WellFoundedRelation.wf := @WellFoundedRelation.wellFounded
 
 namespace WellFounded
 
@@ -272,13 +281,11 @@ theorem rec'_eq {motive : (a : α) → Acc r a → Sort v}
 
 end Acc
 
-open WellFounded
-
--- Empty relation is well-founded
+/-- The empty relation makes every element accessible. -/
 @[instance_reducible]
-def emptyWf {α : Sort u} : WellFoundedRelation α where
-  rel := emptyRelation
-  wf  := by
+def WellFoundedRelation.empty {α : Sort u} : WellFoundedRelation α where
+  Rel := emptyRelation
+  wellFounded := by
     apply WellFounded.intro
     intro a
     apply Acc.intro a
@@ -286,40 +293,42 @@ def emptyWf {α : Sort u} : WellFoundedRelation α where
     cases h
 
 -- Subrelation of a well-founded relation is well-founded
-namespace Subrelation
+section
 variable {α : Sort u} {r q : α → α → Prop}
 
-theorem accessible {a : α} (h₁ : Subrelation q r) (ac : Acc r a) : Acc q a := by
+theorem Acc.subrelation {a : α} (h₁ : Subrelation q r) (ac : Acc r a) : Acc q a := by
   induction ac with
   | intro x _ ih =>
     apply Acc.intro
     intro y h
     exact ih y (h₁ h)
 
-theorem wf (h₁ : Subrelation q r) (h₂ : WellFounded r) : WellFounded q :=
-  ⟨fun a => accessible @h₁ (apply h₂ a)⟩
-end Subrelation
+theorem WellFounded.subrelation (h₁ : Subrelation q r) (h₂ : WellFounded r) : WellFounded q :=
+  ⟨fun a => (h₂.apply a).subrelation @h₁⟩
+
+end
 
 -- The inverse image of a well-founded relation is well-founded
-namespace InvImage
+section
 variable {α : Sort u} {β : Sort v} {r : β → β → Prop}
 
-theorem accAux (f : α → β) {b : β} (ac : Acc r b) : (x : α) → f x = b → Acc (InvImage r f) x :=
+private theorem InvImage.accAux (f : α → β) {b : β} (ac : Acc r b) : (x : α) → f x = b → Acc (InvImage r f) x :=
   Acc.recOn ac fun _ _ ih => fun _ e => Acc.intro _ (fun y lt => ih (f y) (e ▸ lt) y rfl)
 
-theorem accessible {a : α} (f : α → β) (ac : Acc r (f a)) : Acc (InvImage r f) a :=
-  accAux f ac a rfl
+theorem Acc.invImage {a : α} (f : α → β) (ac : Acc r (f a)) : Acc (InvImage r f) a :=
+  InvImage.accAux f ac a rfl
 
-theorem wf (f : α → β) (h : WellFounded r) : WellFounded (InvImage r f) :=
-  ⟨fun a => accessible f (apply h (f a))⟩
-end InvImage
+theorem WellFounded.invImage (f : α → β) (h : WellFounded r) : WellFounded (InvImage r f) :=
+  ⟨fun a => (h.apply (f a)).invImage f⟩
+
+end
 
 /--
 The inverse image of a well-founded relation is well-founded.
 -/
-@[reducible] def invImage (f : α → β) (h : WellFoundedRelation β) : WellFoundedRelation α where
-  rel := InvImage h.rel f
-  wf  := InvImage.wf f h.wf
+@[reducible] def WellFoundedRelation.invImage (f : α → β) (h : WellFoundedRelation β) : WellFoundedRelation α where
+  Rel := InvImage h.Rel f
+  wellFounded := h.wellFounded.invImage f
 
 -- The transitive closure of a well-founded relation is well-founded
 open Relation
@@ -335,7 +344,7 @@ theorem Acc.transGen (h : Acc r a) : Acc (TransGen r) a := by
       exact (H _ hzx).inv hyz
 
 theorem acc_transGen_iff : Acc (TransGen r) a ↔ Acc r a :=
-  ⟨Subrelation.accessible TransGen.single, Acc.transGen⟩
+  ⟨Acc.subrelation TransGen.single, Acc.transGen⟩
 
 /--
 If `Acc r x` holds and `y` is transitively related to `x`, then `Acc r y` holds, too.
@@ -348,11 +357,11 @@ theorem WellFounded.transGen (h : WellFounded r) : WellFounded (TransGen r) :=
 
 namespace Nat
 
--- less-than is well-founded
+/-- The well-founded strict order on natural numbers. -/
 @[instance_reducible]
-def lt_wfRel : WellFoundedRelation Nat where
-  rel := (· < ·)
-  wf  := by
+def wellFoundedRelation : WellFoundedRelation Nat where
+  Rel := (· < ·)
+  wellFounded := by
     apply WellFounded.intro
     intro n
     induction n with
@@ -378,7 +387,7 @@ should be demonstrated for the given number.
     {motive : Nat → Sort u}
     (n : Nat)
     (ind : ∀ n, (∀ m, m < n → motive m) → motive n) : motive n :=
-  Nat.lt_wfRel.wf.fix ind n
+  Nat.wellFoundedRelation.wellFounded.fix ind n
 
 /--
 Case analysis based on strong induction for the natural numbers.
@@ -395,25 +404,33 @@ Case analysis based on strong induction for the natural numbers.
 
 end Nat
 
-abbrev measure {α : Sort u} (f : α → Nat) : WellFoundedRelation α :=
-  invImage f Nat.lt_wfRel
+/-- Compare values by their natural number measures. -/
+abbrev WellFoundedRelation.measure {α : Sort u} (f : α → Nat) : WellFoundedRelation α :=
+  WellFoundedRelation.invImage f Nat.wellFoundedRelation
 
-abbrev sizeOfWFRel {α : Sort u} [SizeOf α] : WellFoundedRelation α :=
-  measure sizeOf
+/-- The default well-founded relation compares structural sizes. -/
+abbrev WellFoundedRelation.sizeOf {α : Sort u} [SizeOf α] : WellFoundedRelation α :=
+  WellFoundedRelation.measure SizeOf.sizeOf
 
-attribute [instance low] sizeOfWFRel
+attribute [instance low] WellFoundedRelation.sizeOf
 
 namespace Prod
-open WellFounded
 
 section
 variable {α : Type u} {β : Type v}
-variable  (ra  : α → α → Prop)
-variable  (rb  : β → β → Prop)
+variable (ra  : α → α → Prop)
+variable (rb  : β → β → Prop)
 
--- relational product based on ra and rb
-inductive RProd : α × β → α × β → Prop where
-  | intro {a₁ b₁ a₂ b₂} (h₁ : ra a₁ a₂) (h₂ : rb b₁ b₂) : RProd (a₁, b₁) (a₂, b₂)
+/-- Two pairs are related when both corresponding components are related. -/
+inductive Rel : α × β → α × β → Prop where
+  | intro {a₁ b₁ a₂ b₂} (h₁ : ra a₁ a₂) (h₂ : rb b₁ b₂) : Rel (a₁, b₁) (a₂, b₂)
+
+theorem Rel.left {ra rb} {p₁ p₂ : α × β} : Rel ra rb p₁ p₂ → ra p₁.1 p₂.1
+  | ⟨h, _⟩ => h
+
+theorem Rel.right {ra rb} {p₁ p₂ : α × β} : Rel ra rb p₁ p₂ → rb p₁.2 p₂.2
+  | ⟨_, h⟩ => h
+
 end
 
 section
@@ -421,7 +438,8 @@ section
 variable {α : Type u} {β : Type v}
 variable {ra  : α → α → Prop} {rb  : β → β → Prop}
 
-theorem lexAccessible {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b : β) : Acc (Prod.Lex ra rb) (a, b) := by
+theorem acc_lex {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b : β) :
+    Acc (Prod.Lex ra rb) (a, b) := by
   induction aca generalizing b with
   | intro xa _ iha =>
     induction (acb b) with
@@ -432,27 +450,45 @@ theorem lexAccessible {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b
       | inl h => exact iha _ h _
       | inr h => cases h with | intro e h => subst e; exact ihb _ h
 
--- The lexicographical order of well founded relations is well-founded
-@[reducible] def lex (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where
-  rel := Prod.Lex ha.rel hb.rel
-  wf  := ⟨fun (a, b) => lexAccessible (WellFounded.apply ha.wf a) (WellFounded.apply hb.wf) b⟩
+theorem wellFounded_lex (ha : WellFounded ra) (hb : WellFounded rb) :
+    WellFounded (Prod.Lex ra rb) :=
+  ⟨fun (a, b) => acc_lex (ha.apply a) hb.apply b⟩
+
+@[reducible] def _root_.WellFoundedRelation.prodLex
+    (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where
+  Rel := Prod.Lex ha.Rel hb.Rel
+  wellFounded := wellFounded_lex ha.wellFounded hb.wellFounded
 
 instance [ha : WellFoundedRelation α] [hb : WellFoundedRelation β] : WellFoundedRelation (α × β) :=
-  lex ha hb
+  ha.prodLex hb
 
--- relational product is a Subrelation of the Lex
-theorem RProdSubLex (a : α × β) (b : α × β) (h : RProd ra rb a b) : Prod.Lex ra rb a b := by
+theorem lex_of_rel (a b : α × β) (h : Rel ra rb a b) : Prod.Lex ra rb a b := by
   cases h with
-  | intro h₁ h₂ => exact Prod.Lex.left _ _ h₁
+  | intro h₁ _ => exact Prod.Lex.left _ _ h₁
 
--- The relational product of well founded relations is well-founded
+theorem wellFounded_rel_of_left (ha : WellFounded ra) : WellFounded (Rel ra rb) :=
+  WellFounded.subrelation Rel.left (ha.invImage Prod.fst)
+
+theorem wellFounded_rel_of_right (hb : WellFounded rb) : WellFounded (Rel ra rb) :=
+  WellFounded.subrelation Rel.right (hb.invImage Prod.snd)
+
+/-- The relational product is well-founded if its first component is. -/
 @[instance_reducible]
-def rprod (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where
-  rel := RProd ha.rel hb.rel
-  wf  := by
-    apply Subrelation.wf (r := Prod.Lex ha.rel hb.rel) (h₂ := (lex ha hb).wf)
-    intro a b h
-    exact RProdSubLex a b h
+def _root_.WellFoundedRelation.prodRelLeft (ha : WellFoundedRelation α) (rb : β → β → Prop) :
+    WellFoundedRelation (α × β) where
+  Rel := Rel ha.Rel rb
+  wellFounded := wellFounded_rel_of_left ha.wellFounded
+
+/-- The relational product is well-founded if its second component is. -/
+@[instance_reducible]
+def _root_.WellFoundedRelation.prodRelRight (ra : α → α → Prop) (hb : WellFoundedRelation β) :
+    WellFoundedRelation (α × β) where
+  Rel := Rel ra hb.Rel
+  wellFounded := wellFounded_rel_of_right hb.wellFounded
+
+@[deprecated "Use `ha.prodRelLeft hb.Rel` or `hb.prodRelRight ha.Rel`." (since := "2026-12-15")]
+abbrev rprod (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) :=
+  ha.prodRelLeft hb.Rel
 
 end
 
@@ -468,13 +504,14 @@ variable  (s  : ∀ a, β a → β a → Prop)
 inductive Lex : PSigma β → PSigma β → Prop where
   | left  : ∀ {a₁ : α} (b₁ : β a₁) {a₂ : α} (b₂ : β a₂), r a₁ a₂ → Lex ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
   | right : ∀ (a : α)  {b₁ b₂ : β a}, s a b₁ b₂ → Lex ⟨a, b₁⟩ ⟨a, b₂⟩
+
 end
 
 section
 variable {α : Sort u} {β : α → Sort v}
 variable {r  : α → α → Prop} {s : ∀ (a : α), β a → β a → Prop}
 
-theorem lexAccessible {a} (aca : Acc r a) (acb : (a : α) → WellFounded (s a)) (b : β a) : Acc (Lex r s) ⟨a, b⟩ := by
+theorem acc_lex {a} (aca : Acc r a) (acb : (a : α) → WellFounded (s a)) (b : β a) : Acc (Lex r s) ⟨a, b⟩ := by
   induction aca with
   | intro xa _ iha =>
     induction (WellFounded.apply (acb xa) b) with
@@ -485,24 +522,31 @@ theorem lexAccessible {a} (aca : Acc r a) (acb : (a : α) → WellFounded (s a))
       | left  => apply iha; assumption
       | right => apply ihb; assumption
 
--- The lexicographical order of well founded relations is well-founded
-@[reducible] def lex (ha : WellFoundedRelation α) (hb : (a : α) → WellFoundedRelation (β a)) : WellFoundedRelation (PSigma β) where
-  rel := Lex ha.rel (fun a => hb a |>.rel)
-  wf  := WellFounded.intro fun ⟨a, b⟩ => lexAccessible (WellFounded.apply ha.wf a) (fun a => hb a |>.wf) b
+theorem wellFounded_lex (ha : WellFounded r) (hb : ∀ a, WellFounded (s a)) :
+    WellFounded (Lex r s) :=
+  ⟨fun ⟨a, b⟩ => acc_lex (ha.apply a) hb b⟩
 
-instance [ha : WellFoundedRelation α] [hb : (a : α) → WellFoundedRelation (β a)] : WellFoundedRelation (PSigma β) :=
-  lex ha hb
+@[reducible] def _root_.WellFoundedRelation.pSigmaLex (ha : WellFoundedRelation α)
+    (hb : ∀ a, WellFoundedRelation (β a)) : WellFoundedRelation (PSigma β) where
+  Rel := Lex ha.Rel (fun a => (hb a).Rel)
+  wellFounded := wellFounded_lex ha.wellFounded (fun a => (hb a).wellFounded)
+
+instance [ha : WellFoundedRelation α] [hb : ∀ a, WellFoundedRelation (β a)] :
+    WellFoundedRelation (PSigma β) :=
+  ha.pSigmaLex hb
 
 end
 
 section
 variable {α : Sort u} {β : Sort v}
 
-def lexNdep (r : α → α → Prop) (s : β → β → Prop) :=
+def LexNDep (r : α → α → Prop) (s : β → β → Prop) :=
   Lex r (fun _ => s)
 
-theorem lexNdepWf {r  : α → α → Prop} {s : β → β → Prop} (ha : WellFounded r) (hb : WellFounded s) : WellFounded (lexNdep r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => lexAccessible (WellFounded.apply ha a) (fun _ => hb) b
+theorem wellFounded_lexNDep {r : α → α → Prop} {s : β → β → Prop}
+    (ha : WellFounded r) (hb : WellFounded s) : WellFounded (LexNDep r s) :=
+  wellFounded_lex ha (fun _ => hb)
+
 end
 
 section
@@ -512,14 +556,15 @@ variable {α : Sort u} {β : Sort v}
 inductive RevLex (r  : α → α → Prop) (s  : β → β → Prop) : @PSigma α (fun _ => β) → @PSigma α (fun _ => β) → Prop where
   | left  : {a₁ a₂ : α} → (b : β) → r a₁ a₂ → RevLex r s ⟨a₁, b⟩ ⟨a₂, b⟩
   | right : (a₁ : α) → {b₁ : β} → (a₂ : α) → {b₂ : β} → s b₁ b₂ → RevLex r s ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
+
 end
 
 section
-open WellFounded
 variable {α : Sort u} {β : Sort v}
 variable {r  : α → α → Prop} {s : β → β → Prop}
 
-theorem revLexAccessible {b} (acb : Acc s b) (aca : (a : α) → Acc r a): (a : α) → Acc (RevLex r s) ⟨a, b⟩ := by
+theorem acc_revLex {b} (acb : Acc s b) (aca : (a : α) → Acc r a) :
+    (a : α) → Acc (RevLex r s) ⟨a, b⟩ := by
   induction acb with
   | intro xb _ ihb =>
     intro a
@@ -531,24 +576,101 @@ theorem revLexAccessible {b} (acb : Acc s b) (aca : (a : α) → Acc r a): (a : 
       | left  => apply iha; assumption
       | right => apply ihb; assumption
 
-theorem revLex (ha : WellFounded r) (hb : WellFounded s) : WellFounded (RevLex r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => revLexAccessible (apply hb b) (WellFounded.apply ha) a
+theorem wellFounded_revLex (ha : WellFounded r) (hb : WellFounded s) : WellFounded (RevLex r s) :=
+  ⟨fun ⟨a, b⟩ => acc_revLex (hb.apply b) ha.apply a⟩
+
+@[reducible] def _root_.WellFoundedRelation.pSigmaRevLex
+    (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) :
+    WellFoundedRelation (PSigma fun _ : α => β) where
+  Rel := RevLex ha.Rel hb.Rel
+  wellFounded := wellFounded_revLex ha.wellFounded hb.wellFounded
+
 end
 
 section
+
 def SkipLeft (α : Type u) {β : Type v} (s : β → β → Prop) : @PSigma α (fun _ => β) → @PSigma α (fun _ => β) → Prop :=
   RevLex emptyRelation s
 
 @[instance_reducible]
-def skipLeft (α : Type u) {β : Type v} (hb : WellFoundedRelation β) : WellFoundedRelation (PSigma fun _ : α => β) where
-  rel := SkipLeft α hb.rel
-  wf  := revLex emptyWf.wf hb.wf
+def _root_.WellFoundedRelation.pSigmaSkipLeft (α : Type u) {β : Type v} (hb : WellFoundedRelation β) :
+    WellFoundedRelation (PSigma fun _ : α => β) where
+  Rel := SkipLeft α hb.Rel
+  wellFounded := wellFounded_revLex WellFoundedRelation.empty.wellFounded hb.wellFounded
 
-theorem mkSkipLeft {α : Type u} {β : Type v} {b₁ b₂ : β} {s : β → β → Prop} (a₁ a₂ : α) (h : s b₁ b₂) : SkipLeft α s ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ :=
+theorem SkipLeft.intro {α : Type u} {β : Type v} {b₁ b₂ : β} {s : β → β → Prop}
+    (a₁ a₂ : α) (h : s b₁ b₂) : SkipLeft α s ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ :=
   RevLex.right _ _ h
+
 end
 
 end PSigma
+
+@[deprecated WellFoundedRelation.empty (since := "2026-12-15")]
+abbrev emptyWf := @WellFoundedRelation.empty
+
+@[deprecated Acc.subrelation (since := "2026-12-15")]
+abbrev Subrelation.accessible := @Acc.subrelation
+
+@[deprecated WellFounded.subrelation (since := "2026-12-15")]
+abbrev Subrelation.wf := @WellFounded.subrelation
+
+@[deprecated Acc.invImage (since := "2026-12-15")]
+abbrev InvImage.accessible := @Acc.invImage
+
+@[deprecated WellFounded.invImage (since := "2026-12-15")]
+abbrev InvImage.wf := @WellFounded.invImage
+
+@[deprecated WellFoundedRelation.invImage (since := "2026-12-15")]
+abbrev invImage := @WellFoundedRelation.invImage
+
+@[deprecated Nat.wellFoundedRelation (since := "2026-12-15")]
+abbrev Nat.lt_wfRel := @Nat.wellFoundedRelation
+
+@[deprecated WellFoundedRelation.measure (since := "2026-12-15")]
+abbrev measure := @WellFoundedRelation.measure
+
+@[deprecated WellFoundedRelation.sizeOf (since := "2026-12-15")]
+abbrev sizeOfWFRel := @WellFoundedRelation.sizeOf
+
+@[deprecated Prod.Rel (since := "2026-12-15")]
+abbrev Prod.RProd := @Prod.Rel
+
+@[deprecated Prod.Rel.intro (since := "2026-12-15")]
+abbrev Prod.RProd.intro := @Prod.Rel.intro
+
+@[deprecated Prod.acc_lex (since := "2026-12-15")]
+abbrev Prod.lexAccessible := @Prod.acc_lex
+
+@[deprecated WellFoundedRelation.prodLex (since := "2026-12-15")]
+abbrev Prod.lex := @WellFoundedRelation.prodLex
+
+@[deprecated Prod.lex_of_rel (since := "2026-12-15")]
+abbrev Prod.RProdSubLex := @Prod.lex_of_rel
+
+@[deprecated PSigma.acc_lex (since := "2026-12-15")]
+abbrev PSigma.lexAccessible := @PSigma.acc_lex
+
+@[deprecated WellFoundedRelation.pSigmaLex (since := "2026-12-15")]
+abbrev PSigma.lex := @WellFoundedRelation.pSigmaLex
+
+@[deprecated PSigma.LexNDep (since := "2026-12-15")]
+abbrev PSigma.lexNdep := @PSigma.LexNDep
+
+@[deprecated PSigma.wellFounded_lexNDep (since := "2026-12-15")]
+abbrev PSigma.lexNdepWf := @PSigma.wellFounded_lexNDep
+
+@[deprecated PSigma.acc_revLex (since := "2026-12-15")]
+abbrev PSigma.revLexAccessible := @PSigma.acc_revLex
+
+@[deprecated PSigma.wellFounded_revLex (since := "2026-12-15")]
+abbrev PSigma.revLex := @PSigma.wellFounded_revLex
+
+@[deprecated WellFoundedRelation.pSigmaSkipLeft (since := "2026-12-15")]
+abbrev PSigma.skipLeft := @WellFoundedRelation.pSigmaSkipLeft
+
+@[deprecated PSigma.SkipLeft.intro (since := "2026-12-15")]
+abbrev PSigma.mkSkipLeft := @PSigma.SkipLeft.intro
 
 namespace WellFounded
 

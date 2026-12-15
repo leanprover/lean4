@@ -81,11 +81,12 @@ l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
   `_ h => t` binds the hypothesis `h : HasNotBit mask (I.ctorIdx x)` that `x` is none of them.
 * **No type inference.** The parser does no type inference, unification or normalization.
   Everything it needs is written explicitly: the types of holes and `let`s, the type of a `case`
-  scrutinee, motives and universe levels. Type correctness is left to the kernel. Since terms are
+  scrutinee, motives and universe levels. Type correctness is left to the kernel (when the
+  declaration is added). Since terms are
   self-delimiting, a typed hole as an argument reads `(f (?h : T) x)`.
-* `set_option raw.check true` kernel-checks each raw term right away. If that fails, the term is
-  parsed again recording source positions and checked bottom-up in a single pass (Meta-level,
-  shared `inferType` cache, all transparency), and the error is reported at the innermost
+* `set_option raw.check true` type checks each raw term right away (`Meta.check`, all
+  transparency). If that fails, the term is parsed again recording source positions and checked
+  bottom-up in a single pass (shared `inferType` cache), and the error is reported at the innermost
   ill-typed subterm. An error in a meta-let value is reported in its definition, unless the value
   was copied at a use (lifted under further binders, or a beta-reduced `($f …)`): then it is
   reported at the use, with a note naming the meta-let.
@@ -199,9 +200,6 @@ structure State where
   /-- for `stack[i]`, its types (and value), as they occur in the type of a hole's auxiliary
   metavariable (see `mkHole`) -/
   holeTele : Array HoleTeleEntry := #[]
-  /-- the metavariables that occur in the term for the holes (`?m` itself at depth 0, otherwise
-  the delayed-assigned `?n` of `?n x₁ … xₙ`), for kernel checking -/
-  holeMVars : Array Expr := #[]
   /-- with `record`: source position of parsed subterms, by pointer (`keep` keeps them alive) -/
   positions : Std.HashMap USize Nat := {}
   keep : Array Expr := #[]
@@ -426,15 +424,12 @@ def mkHole (name : Name) (ty : Expr) (tac? : Option Syntax := none) : M Expr := 
   match tac? with
   | some tac => modify fun s => { s with tacHoles := s.tacHoles.push { mvarId := mvar.mvarId!, tac } }
   | none => modify fun s => { s with holes := s.holes.push mvar.mvarId! }
-  if d == 0 then
-    modify fun s => { s with holeMVars := s.holeMVars.push mvar }
-    return mvar
+  if d == 0 then return mvar
   let auxType ← holeType ty
   let s ← get
   let aux ← mkFreshExprMVarAt s.lctxs[0]! s.linsts[0]! auxType .syntheticOpaque
     (numScopeArgs := d)
   assignDelayedMVar aux.mvarId! (s.fvars.extract 0 d) mvar.mvarId!
-  modify fun s => { s with holeMVars := s.holeMVars.push aux }
   return mkAppN aux ((Array.range d).reverse.map mkBVar)
 
 /-! ## Levels -/
@@ -960,7 +955,7 @@ public structure Result where
 
 /-- Parse `input` into an `Expr` (no type inference).
 
-With `check := true`, the result is checked with the kernel. If that fails, the input is parsed
+With `check := true`, the result is type checked (`checkTerm`). If that fails, the input is parsed
 again, recording source positions, and checked once more bottom-up (`locateError`), so that the
 error is reported at the innermost ill-typed subterm. -/
 public def parse (input : String) (srcOffset : Nat := 0)
@@ -979,7 +974,7 @@ public def parse (input : String) (srcOffset : Nat := 0)
     (go.run ctx).run st
   let (e, s) ← run false
   if check then
-    try kernelCheck e s.holeMVars
+    try checkTerm e
     catch ex =>
       -- parse again, recording source positions, and locate the error
       let (e', s') ← run true

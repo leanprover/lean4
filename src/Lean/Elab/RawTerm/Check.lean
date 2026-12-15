@@ -12,7 +12,7 @@ import Lean.Meta.Check
 import Lean.Elab.RawTerm.Subst
 
 /-!
-Type checking raw terms for `set_option raw.check true` (see `Lean.Elab.RawTerm.parse`): a kernel
+Type checking raw terms for `set_option raw.check true` (see `Lean.Elab.RawTerm.parse`): a type
 check, and if that fails, locating the innermost ill-typed subterm, using the source positions the
 parser recorded.
 -/
@@ -20,41 +20,23 @@ parser recorded.
 namespace Lean.Elab.RawTerm
 open Meta
 
-/-- Type check `e` with the kernel, in the current local context. The kernel does not support
-metavariables, so the hole metavariables `holeMVars` are replaced by free variables of the same
-type. -/
-public def kernelCheck (e : Expr) (holeMVars : Array Expr) : MetaM Unit := do
-  let e ← instantiateMVars e
-  let mut lctx ← getLCtx
-  let mut subst : Std.HashMap MVarId Expr := {}
-  for m in holeMVars do
-    let fid ← mkFreshFVarId
-    let decl ← m.mvarId!.getDecl
-    lctx := lctx.mkLocalDecl fid decl.userName (← instantiateMVars decl.type)
-    subst := subst.insert m.mvarId! (.fvar fid)
-  let e := if subst.isEmpty then e else e.replace fun
-    | .mvar m => subst[m]?
-    | _ => none
-  if e.hasMVar then
-    -- e.g. universe metavariables of the surrounding elaboration problem
-    withLCtx' lctx (Meta.check e)
-    return
-  match Kernel.check (← getEnv) lctx e with
-  | .ok _ => return
-  | .error ex => throwError (ex.toMessageData (← getOptions))
+/-- Type checking raw terms unfolds all definitions, without smart unfolding. -/
+def withCheckSettings (x : MetaM α) : MetaM α :=
+  withTransparency .all <| withOptions (·.setBool `smartUnfolding false) x
 
+/-- Type check `e` in the current local context. -/
+public def checkTerm (e : Expr) : MetaM Unit :=
+  withCheckSettings <| Meta.check e
 
 /-- Locate a type error: check `e` (as built by the parser, with source positions of its
 subterms in `positions`) bottom-up, like `Meta.check`, in a single pass. Binder bodies are
 instantiated with free variables as we go (`e₁` is `e` with its loose bound variables
 instantiated). Each distinct subterm `e₁` is checked once, also when it occurs many times (e.g.
-through a meta-let), and all `inferType` calls share Meta's cache. As in the kernel, instantiating
-binder bodies costs time proportional to the term size times the binder depth. Throws an error at
+through a meta-let), and all `inferType` calls share Meta's cache. Instantiating binder bodies costs time proportional to the term size times the binder depth. Throws an error at
 the position of the innermost ill-typed subterm. -/
 public partial def locateError (srcOffset : Nat) (positions : Std.HashMap USize Nat)
     (metaUses : Std.HashMap USize (Name × Nat)) (e : Expr) (dflt : Nat) : MetaM Unit :=
-  withTransparency .all <|
-  withOptions (·.setBool `smartUnfolding false) do
+  withCheckSettings do
   let seen ← IO.mkRef ({} : Std.HashSet USize)
   -- the instantiated subterms are kept alive, so that their addresses in `seen` stay unique
   let keep ← IO.mkRef (#[] : Array Expr)

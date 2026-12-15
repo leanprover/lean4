@@ -26,7 +26,7 @@ open Meta Term
 
 register_builtin_option raw.check : Bool := {
   defValue := false
-  descr := "kernel-check each raw term right away (on failure, locate the ill-typed subterm)"
+  descr := "type check each raw term right away, reporting type errors at the ill-typed subterm"
 }
 
 /-- Solve the `?(tac)` holes of a raw term by running their tactics, as for `by tac`. -/

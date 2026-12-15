@@ -543,6 +543,13 @@ def parseTemplateLangSpec (spec : String) : Except CliError (InitTemplate × Con
   | [tmp] => return (← parseTemplateSpec tmp, default)
   | _ => return default
 
+def checkSandboxCompatibleOpts : CliM Unit := do
+  let opts ← getThe LakeOptions
+  -- The sandbox runs `lake` in the working directory, which it hides unless it is the package's.
+  if opts.rootDir != "." || opts.configFile != defaultConfigFile then
+    error "sandboxing cannot be combined with `-d`/`--dir` or `-f`/`--file` yet; \
+      run Lake from the package directory instead"
+
 /--
 The request to run this command in the sandbox, or `none` if the command is to run in this process:
 the sandbox was not asked for or is turned off, the command already is inside, or there is no
@@ -555,10 +562,7 @@ def sandboxRequest? (policy : Sandbox.Policy := {}) : CliM (Option Sandbox.Reque
     return none
   unless (← configFileExists cfg.configFile) do
     return none
-  -- The sandbox runs `lake` in the working directory, which it hides unless it is the package's.
-  if opts.rootDir != "." || opts.configFile != defaultConfigFile then
-    error "`--sandbox` cannot be combined with `-d`/`--dir` or `-f`/`--file` yet; \
-      run Lake from the package directory instead"
+  checkSandboxCompatibleOpts
   return some {
     args := opts.args.toArray
     loadArgs := opts.loadArgs
@@ -1420,6 +1424,8 @@ protected def shake : CliM PUnit := do
 protected def comparator : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  unless opts.inadvisablyNoSandbox do
+    checkSandboxCompatibleOpts
   noArgsRem do
   let (leanInstall, lakeInstall) ← opts.getInstall
   -- The workspace is deliberately not loaded here: evaluating the project's configuration is code
@@ -1451,6 +1457,8 @@ protected def checkExport : CliM PUnit := do
 protected def check : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  unless opts.inadvisablyNoSandbox do
+    checkSandboxCompatibleOpts
   if (← IO.getEnv "LAKE_CHECK_EXPORT").isSome then
     lake.checkExport
   else

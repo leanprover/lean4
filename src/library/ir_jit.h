@@ -25,7 +25,7 @@ This file is part of `ir_interpreter.cpp`.
 #error "the copy-and-patch JIT supports x86-64 Linux with clang only"
 #endif
 
-extern "C" { void __udivti3(); void __umodti3(); }
+extern "C" { void __udivti3(); void __umodti3(); void __register_frame(void *); }
 extern "C" {
 typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *, const uint32_t *, uint32_t, const uint64_t *);
 __attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint32_t mask, const uint64_t * kp);
@@ -34,7 +34,8 @@ extern const uint64_t * const * jit_interp_consts;
 }
 
 struct jit_reloc { uint32_t m_offset; uint8_t m_type; uint8_t m_kind; uint16_t m_index; int64_t m_addend; };
-struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_size; jit_reloc const * m_relocs; uint32_t m_num_relocs; uint32_t m_holes; };
+struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_size; jit_reloc const * m_relocs; uint32_t m_num_relocs; uint32_t m_holes;
+                     uint8_t const * m_cfi; uint32_t m_cfi_len; uint32_t m_cfi_advance; };
 struct jit_blob { uint8_t const * m_data; uint32_t m_size; uint32_t m_align; };
 #include "library/jit/stencils.inc"
 
@@ -989,6 +990,66 @@ private:
         m_st.m_stats.m_bc_bytes += f->m_bc.size() * 4 + f->m_consts.size() * 8;
     }
 
+    /* Unwind info. At every stencil boundary the stack is as at function entry, so the CFI program of a
+       function is the concatenation of the programs of its stencils, each preceded by an advance to the
+       stencil and by a reset of the CFA and of the registers stencils save. */
+    static void cfi_advance(std::vector<uint8_t> & p, size_t d) {
+        if (d == 0) return;
+        if (d < 64) { p.push_back(0x40 | d); return; }
+        if (d < 256) { p.push_back(0x02); p.push_back(d); return; }
+        if (d < 65536) { p.push_back(0x03); p.push_back(d & 0xff); p.push_back(d >> 8); return; }
+        p.push_back(0x04); for (int i = 0; i < 4; i++) p.push_back((d >> (8 * i)) & 0xff);
+    }
+    static void put32(std::vector<uint8_t> & b, size_t at, uint32_t v) { memcpy(b.data() + at, &v, 4); }
+
+    /* `.eh_frame` contents for the batch: one CIE, one FDE per function, a zero terminator */
+    void register_unwind_info(std::vector<std::vector<uint8_t *>> const & addrs) {
+        std::vector<uint8_t> eh(jit_cie, jit_cie + sizeof(jit_cie));
+        std::vector<size_t> pc_fields;
+        for (size_t j = 0; j < m_batch.size(); j++) {
+            jit_fn * f = m_batch[j];
+            std::vector<uint8_t> prog;
+            size_t cur = 0;
+            bool dirty = false;
+            uint8_t * base = addrs[j][0];
+            for (size_t w = 0; w < f->m_bc.size(); w += 1 + __builtin_popcount(operand_mask(f->m_bc[w]))) {
+                jit_stencil const & st = jit_stencils[f->m_bc[w]];
+                size_t at = addrs[j][w] - base;
+                if (dirty) {
+                    cfi_advance(prog, at - cur); cur = at;
+                    prog.push_back(0x0c); prog.push_back(7); prog.push_back(8); // def_cfa rsp+8
+                    for (uint8_t r : jit_cfi_saved_regs) prog.push_back(0xc0 | r); // restore
+                    dirty = false;
+                }
+                if (st.m_cfi_len == 0) continue;
+                cfi_advance(prog, at - cur);
+                prog.insert(prog.end(), st.m_cfi, st.m_cfi + st.m_cfi_len);
+                cur = at + st.m_cfi_advance;
+                dirty = true;
+            }
+            size_t fde = eh.size();
+            size_t len = 4 + 4 + 4 + 1 + prog.size();
+            size_t padded = (len + 4 + 7) / 8 * 8 - 4;
+            eh.resize(fde + 4 + padded, 0); // DW_CFA_nop padding
+            put32(eh, fde, padded);
+            put32(eh, fde + 4, fde + 4);    // offset back to the CIE at 0
+            pc_fields.push_back(fde + 8);
+            put32(eh, fde + 12, addrs[j].back() - base);
+            eh[fde + 16] = 0;               // augmentation data length
+            memcpy(eh.data() + fde + 17, prog.data(), prog.size());
+        }
+        eh.resize(eh.size() + 4, 0);
+        uint8_t * mem = m_st.m_mem.data_alloc(eh.size());
+        memcpy(mem, eh.data(), eh.size());
+        for (size_t j = 0; j < m_batch.size(); j++) {
+            int64_t d = addrs[j][0] - (mem + pc_fields[j]);
+            if (d != static_cast<int32_t>(d)) throw exception("JIT: unwind info out of range");
+            int32_t d32 = d;
+            memcpy(mem + pc_fields[j], &d32, 4);
+        }
+        __register_frame(mem);
+    }
+
     /* copy and patch the bytecode of every function of the batch */
     void emit_all() {
         // layout: the machine address of each bytecode word that starts an instruction
@@ -1070,6 +1131,7 @@ private:
                 fprintf(stderr, "[jit] %s: %zu bytecode words, %zu bytes, frame %u bytes at %p\n", jit_name_str(f->m_name).c_str(),
                         n, static_cast<size_t>(addrs[j].back() - addrs[j][0]), f->m_frame_bytes, f->m_entry);
         }
+        register_unwind_info(addrs);
     }
 
 public:

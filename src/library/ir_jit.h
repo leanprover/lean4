@@ -95,10 +95,18 @@ static jit_fn ** g_jit_fn_table = nullptr;
 static size_t g_jit_num_fns = 0;
 
 static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n);
+struct jit_helpers {
+    static bool same_context(interpreter & i, jit_fn * f);
+    static u64 call(u64 site, u64 * fp);
+    static u64 interp(u64 site, u64 * fp);
+    static u64 load(u64 site, u64 * fp);
+    static u64 pap(u64 site, u64 * fp);
+};
 static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n);
 static object * jit_call_closure(object * info, object * const * args, size_t n) {
     jit_fn * f = g_jit_fn_table[lean_unbox(info)];
-    if (!g_interpreter) return jit_call_closure_ctx(f, args, n);
+    interpreter * cur = g_interpreter;
+    if (!cur || !jit_helpers::same_context(*cur, f)) return jit_call_closure_ctx(f, args, n);
     return jit_call_closure_core(f, args, n);
 }
 static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n) {
@@ -286,12 +294,6 @@ static bool type_is_int_class(type t) {
 
 /* ---------------------------------------------------------------------------------------------
    Helpers called from JIT code */
-struct jit_helpers {
-    static u64 call(u64 site, u64 * fp);
-    static u64 interp(u64 site, u64 * fp);
-    static u64 load(u64 site, u64 * fp);
-    static u64 pap(u64 site, u64 * fp);
-};
 
 /* ---------------------------------------------------------------------------------------------
    Lowering of IR to bytecode */
@@ -1087,4 +1089,8 @@ static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n
     return interpreter::with_interpreter<object *>(f->m_env, f->m_opts, f->m_name, [&](interpreter &) {
         return jit_call_closure_core(f, args, n);
     });
+}
+
+bool jit_helpers::same_context(interpreter & i, jit_fn * f) {
+    return is_eqp(i.m_env, f->m_env) && is_eqp(i.m_opts, f->m_opts);
 }

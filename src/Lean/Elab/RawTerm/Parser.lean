@@ -50,7 +50,7 @@ t ::= x                              local variable (raw binder, or local from t
     | ?h : t | ?_ : t                named hole of type `t`
     | ?(tac) : t                     hole of type `t`, solved right away by the tactic `tac`
     | ?[] : t                        instance of type `t`, found by typeclass resolution right away
-    | match[.{l}] t : T motive m { c₁ x… => t | c₂ y… => t … [| _ [h] => t] }
+    | case[.{l}] t : T motive m { c₁ x… => t | c₂ y… => t … [| _ [h] => t] }
 
 m ::= i… x => t                      dependent motive; the binders take no types
     | fun (i : t)… (x : t) => t | $m the motive as written
@@ -63,23 +63,23 @@ l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
   namespace-resolved. Name components can be quoted as `«…»`; numeric components are allowed.
 * Meta-lets express sharing: a closed `$m` becomes one shared `Expr` pointer; an open one is
   lifted at most once per binder depth.
-* `match` compiles to `I.casesOn`, and everything it needs is explicit:
+* `case` compiles to `I.casesOn`, and everything it needs is explicit:
   * The type of the major premise, `T = (@I.{us} params… indices…)`, is given. The inductive, its
     universe levels, parameters and indices are read off its application spine.
   * The motive is given, in one of three forms: names followed by `=>` bind the indices and the
     major premise, as in `motive i… x => R`, with the types of the indices of `T` and of `T`; a
     `fun` or a meta-let `$M` is the motive as written; anything else is the return type `R` of a
     non-dependent motive, as in `motive @Nat`.
-  * The motive's universe `l` is given as `match.{l}`; omit it if `I` only eliminates into `Prop`.
+  * The motive's universe `l` is given as `case.{l}`; omit it if `I` only eliminates into `Prop`.
 
   Alternatives may come in any order; constructor names may be short (`succ`) or qualified
   (`@Nat.succ`).
 
-  A last alternative `_ => t` makes the `match` a sparse `casesOn` (`mkSparseCasesOn`) with
+  A last alternative `_ => t` makes the `case` a sparse `casesOn` (`mkSparseCasesOn`) with
   alternatives for the listed constructors, in the order written, and `t` for all others.
   `_ h => t` binds the hypothesis `h : HasNotBit mask (I.ctorIdx x)` that `x` is none of them.
 * **No type inference.** The parser does no type inference, unification or normalization.
-  Everything it needs is written explicitly: the types of holes and `let`s, the type of a `match`
+  Everything it needs is written explicitly: the types of holes and `let`s, the type of a `case`
   scrutinee, motives and universe levels. Type correctness is left to the kernel. Since terms are
   self-delimiting, a typed hole as an argument reads `(f (?h : T) x)`.
 * `set_option raw.check true` kernel-checks each raw term right away. If that fails, the term is
@@ -101,7 +101,7 @@ variables for the binder stack are only created on demand ("materialized"), when
 created in the right local context.
 
 The parser does no type inference, unification or normalization: everything it needs is written
-explicitly (types of holes and `let`s, the type of a `match` scrutinee, motives, universe levels).
+explicitly (types of holes and `let`s, the type of a `case` scrutinee, motives, universe levels).
 Type correctness is left to the kernel, or checked right away with `check := true` (see `parse`).
 -/
 
@@ -318,7 +318,7 @@ def nextIsKw (kw : String) : M Bool := do
 
 /-- Names that start a term rather than being a local. -/
 def termKeywords : List String :=
-  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "match"]
+  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "case"]
 
 /-- Read a binder name: an identifier or `_` (anonymous). -/
 def readBinderName : M Name := do
@@ -714,7 +714,7 @@ def headBetaM (e : Expr) : M Expr := do
   let f := e.getAppFn
   if f.isLambda then withLiftCache (betaMemo f e.getAppArgs) else return e
 
-/-- Information about the major premise of a `match`. -/
+/-- Information about the major premise of a `case`. -/
 structure MajorInfo where
   ind : InductiveVal
   us : List Level
@@ -728,13 +728,13 @@ type `ty` of the major premise. This is purely syntactic: `ty` must be an applic
 inductive type constant. -/
 def majorInfo (ty : Expr) : M MajorInfo := do
   let .const indName us := ty.getAppFn
-    | err m!"match: the type of the major premise must be an inductive type applied to its \
+    | err m!"case: the type of the major premise must be an inductive type applied to its \
         parameters and indices, got{indentExpr ty}"
   let some (.inductInfo ind) := (← getEnv).find? indName
-    | err m!"match: `{indName}` is not an inductive type"
+    | err m!"case: `{indName}` is not an inductive type"
   let args := ty.getAppArgs
   unless args.size == ind.numParams + ind.numIndices do
-    err m!"match: `{indName}` expects {ind.numParams} parameters and {ind.numIndices} indices, \
+    err m!"case: `{indName}` expects {ind.numParams} parameters and {ind.numIndices} indices, \
       got {args.size} arguments"
   let params := args.extract 0 ind.numParams
   let idxs := args.extract ind.numParams args.size
@@ -742,7 +742,7 @@ def majorInfo (ty : Expr) : M MajorInfo := do
   let ni := ind.numIndices
   let mut bs := #[]
   for _ in [0:ni] do
-    let .forallE n dom body _ := t | err "match: unexpected inductive type"
+    let .forallE n dom body _ := t | err "case: unexpected inductive type"
     bs := bs.push { name := n, type := dom }
     t := body
   let majorTy := mkAppN (.const indName us)
@@ -750,11 +750,11 @@ def majorInfo (ty : Expr) : M MajorInfo := do
   bs := bs.push { name := `x, type := majorTy }
   return { ind, us, params, idxs, motiveBinders := bs }
 
-/-- The universe levels for `T.casesOn`: the motive's universe (given explicitly as `match.{u}`,
+/-- The universe levels for `T.casesOn`: the motive's universe (given explicitly as `case.{u}`,
 needed iff `T` has large elimination) followed by `T`'s levels. -/
 def casesOnLevels (mi : MajorInfo) (casesInfo : ConstantInfo) (ls : List Level) : M (List Level) := do
   if casesInfo.levelParams.length == mi.us.length + 1 then
-    let [u] := ls | err m!"`{casesInfo.name}` needs the motive's universe: `match.\{u}`"
+    let [u] := ls | err m!"`{casesInfo.name}` needs the motive's universe: `case.\{u}`"
     return u :: mi.us
   else
     unless ls.isEmpty do err m!"`{mi.ind.name}` only eliminates into `Prop`, omit the universe"
@@ -766,7 +766,7 @@ def sparseCasesOnHead (mi : MajorInfo) (lvls : List Level) (headArgs : Array Exp
     (ctors : Array ConstructorVal) (p : Nat) : M (Expr × Expr) := do
   if ctors.size == mi.ind.ctors.length then
     errAt p m!"all constructors of `{mi.ind.name}` have an alternative, so there is no catch-all; \
-      use `match` without `_`"
+      use `case` without `_`"
   unless lvls.length == mi.us.length + 1 do
     errAt p m!"a catch-all needs `{mi.ind.name}` to eliminate into any universe"
   unless (← getEnv).contains (mkCtorIdxName mi.ind.name) do
@@ -862,7 +862,7 @@ partial def parseTermCore : M Expr := do
       | "Prop" => advance 4; return mkSort .zero
       | "Sort" => let ls ← parseLevelsOpt e; return mkSort (ls.headD .zero)
       | "Type" => let ls ← parseLevelsOpt e; return mkSort (mkLevelSucc (ls.headD .zero))
-      | "match" => let ls ← parseLevelsOpt e; parseMatch ls
+      | "case" => let ls ← parseLevelsOpt e; parseCase ls
       | _ =>
         let n := mkNameOf inp p e
         setPos (skipWs inp e)
@@ -1156,7 +1156,7 @@ partial def motiveBinders? : M (Option (Array Name)) := do
     names := names.push (← readBinderName)
   return none
 
-/-- Parse `t : T motive M` of `match`: the major premise, its type's info and the motive. The
+/-- Parse `t : T motive M` of `case`: the major premise, its type's info and the motive. The
 motive's form is decided syntactically: `i… x => R` binds the indices and the major premise (with
 the types of the indices of `T` and `T` itself); a `fun` or a meta-let `$M` is the motive as
 written; anything else is a type `R`, the non-dependent motive. -/
@@ -1170,7 +1170,7 @@ partial def parseClauses : M (Expr × MajorInfo × Expr) := do
   let nb := mi.motiveBinders.size
   let motive ← if let some n ← motiveBinders? then
       unless n.size == nb do
-        err m!"the motive of a `match` on `{mi.ind.name}` needs {nb} binders, one for each index \
+        err m!"the motive of a `case` on `{mi.ind.name}` needs {nb} binders, one for each index \
           and one for the major premise, got {n.size}"
       for nm in n, b in mi.motiveBinders do pushBinder { b with name := nm }
       let body ← parseTerm
@@ -1187,7 +1187,7 @@ partial def parseClauses : M (Expr × MajorInfo × Expr) := do
       pure (mkLambdas (← popBinders nb) (← liftM r nb))
   return (major, mi, motive)
 
-partial def parseMatch (ls : List Level) : M Expr := do
+partial def parseCase (ls : List Level) : M Expr := do
   let (major, mi, motive) ← parseClauses
   buildCases major mi motive ls
 
@@ -1229,7 +1229,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
       errAt p m!"constructor `{ctor.name}` has {ctor.numFields} fields, got {fieldNames.size} names"
     let mut t := minorTys[ctor.cidx]!
     for fn in fieldNames do
-      let .forallE _ dom body _ := t | errAt p "match: unexpected minor premise type"
+      let .forallE _ dom body _ := t | errAt p "case: unexpected minor premise type"
       pushBinder { name := fn, type := dom }
       t := body
     let body ← parseTerm
@@ -1240,7 +1240,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
   let mut ms := #[]
   for j in [0:nc] do
     let some (_, m) := alts.find? (·.1.cidx == j)
-      | err m!"match: missing alternative for `{mi.ind.ctors[j]!}`; add it, or a catch-all `_`"
+      | err m!"case: missing alternative for `{mi.ind.ctors[j]!}`; add it, or a catch-all `_`"
     ms := ms.push m
   return mkAppN head ms
 

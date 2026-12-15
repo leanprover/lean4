@@ -28,7 +28,7 @@ open Lean Meta
 namespace Lean.Elab.RawTerm.Delab
 
 def keywords : Std.HashSet String := Std.HashSet.ofList
-  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "match",
+  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "case",
    "as", "with", "return", "then", "else", "_"]
 
 def isIdent (s : String) : Bool :=
@@ -524,8 +524,8 @@ where
         | none => args := args.set! p (some ls[i]!)
     return args.mapM id
 
-/-- A `casesOn` or sparse `casesOn` application that is printed as `match`. -/
-structure MatchView where
+/-- A `casesOn` or sparse `casesOn` application that is printed as `case`. -/
+structure CaseView where
   ind : InductiveVal
   /-- the motive's universe, if the inductive has large elimination -/
   motiveLvl? : Option Level
@@ -546,11 +546,11 @@ structure MatchView where
   else? : Option Expr
   extra : Array Expr
 
-/-- `e` as a `match`, if parsing that gives `e` back: the motive and the alternatives must bind
+/-- `e` as a `case`, if parsing that gives `e` back: the motive and the alternatives must bind
 the indices, the major premise and the fields with exactly the types the parser computes for
 them (see `Parser.majorInfo`, `Parser.buildCases` and `Parser.sparseCasesOnHead`), and a sparse
 `casesOn` must be the one that `mkSparseCasesOn` returns for its constructors. -/
-def matchView? (e : Expr) : MetaM (Option MatchView) := do
+def caseView? (e : Expr) : MetaM (Option CaseView) := do
   let .const c lvls := e.getAppFn | return none
   let env ← getEnv
   let (indName, ctors?) ← if isCasesOnRecursor env c then
@@ -596,7 +596,7 @@ def matchView? (e : Expr) : MetaM (Option MatchView) := do
   if let (some el, some hTy) := (else?, hTy?) then
     let .lam _ dom _ _ := el | return none
     unless dom == hTy do return none
-  return some (MatchView.mk ind motiveLvl? (mkAppN (.const indName us) (params ++ idxs)) major
+  return some (CaseView.mk ind motiveLvl? (mkAppN (.const indName us) (params ++ idxs)) major
     motive short (short && !body.hasLooseBVars) ctors minors else? (args.extract (np + ni + 2 + nalts)))
 where
   -- whether the motive binds the parser's binder types; the parser's minor premise types (of
@@ -656,7 +656,7 @@ where
 /-- Is `e` printed as an application `(f a₁ … aₙ)` by `prCore`? -/
 def isPlainApp (e : Expr) : PM Bool := do
   return e.isApp && !e.getAppFn.isMVar && !(← isShared e) && (← patternUse? e).isNone &&
-    (← matchView? e).isNone
+    (← caseView? e).isNone
 
 /-- Is `e` the start of a chain of at least `n` applications, each in the last argument of the
 previous one? -/
@@ -772,7 +772,7 @@ partial def prCore (e : Expr) : PM Unit := do
     pr e
   | .app .. =>
     if e.getAppFn.isMVar then return ← prHole e
-    if let some v ← matchView? e then return ← prMatch v
+    if let some v ← caseView? e then return ← prCase v
     emit "("
     -- A long chain of applications in the last argument is printed as
     -- `(f a <| g b <| h c <| …)` rather than `(f a (g b (h c …)))`.
@@ -811,9 +811,9 @@ partial def prCore (e : Expr) : PM Unit := do
     let f ← popBinder lvl
     emitDoc f.text
 
-partial def prMatch (v : MatchView) : PM Unit := do
+partial def prCase (v : CaseView) : PM Unit := do
   unless v.extra.isEmpty do emit "("
-  emit "match"
+  emit "case"
   if let some l := v.motiveLvl? then
     checkPrintableLevel l
     emit (".{" ++ levelToRaw l ++ "}")
@@ -915,7 +915,7 @@ term only mentions constants that exist independently of that elaboration. Appli
 such constants are beta-reduced. Each shared subterm is visited once. -/
 partial def inlineNewConsts (oldEnv : Environment) (e : Expr) : CoreM Expr := do
   let env ← getEnv
-  -- sparse `casesOn` are kept: they print as `match`, which creates them again
+  -- sparse `casesOn` are kept: they print as `case`, which creates them again
   let isNew (n : Name) := !oldEnv.contains n && env.contains n && !isSparseCasesOn env n
   -- `values`: the value of each new constant (with universe levels) before and after
   -- inlining, `liftCache`: see `instantiateRevMemo`; `visited`: results by input pointer (inputs

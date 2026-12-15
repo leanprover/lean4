@@ -23,15 +23,15 @@ def poly3 : Rat → Rat := raw⟦
 
 example : poly3 = fun x => 3 * x + 42 := rfl
 
--- 4. Pattern matching: `match`, with all constructors or some and a catch-all `_`.
-def pred' : Nat → Nat := raw⟦ fun n : @Nat => match.{1} n : @Nat motive @Nat { zero => 0 | succ m => m } ⟧
+-- 4. Case analysis: `case`, with all constructors or some and a catch-all `_`.
+def pred' : Nat → Nat := raw⟦ fun n : @Nat => case.{1} n : @Nat motive @Nat { zero => 0 | succ m => m } ⟧
 
 def headOr (d : Nat) : List Nat → Nat := raw⟦ fun l : (@List.{0} @Nat) =>
-  match.{1} l : (@List.{0} @Nat) motive @Nat { cons x _ => x | _ => d } ⟧
+  case.{1} l : (@List.{0} @Nat) motive @Nat { cons x _ => x | _ => d } ⟧
 
 -- `_ h` binds that the scrutinee is built by none of the other constructors
 def headOr' (d : Nat) : List Nat → Nat := raw⟦ fun l : (@List.{0} @Nat) =>
-  match.{1} l : (@List.{0} @Nat) motive @Nat { cons x _ => x | _ h => d } ⟧
+  case.{1} l : (@List.{0} @Nat) motive @Nat { cons x _ => x | _ h => d } ⟧
 
 -- 5. Holes solved by a tactic right away: `?(tac)`.
 theorem t : ∀ n : Nat, n + 0 = n := raw⟦ fun n : @Nat => (?(simp) : (@Eq.{1} @Nat (@Nat.add n 0) n)) ⟧

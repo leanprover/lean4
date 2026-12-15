@@ -176,16 +176,16 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
   let s ← Delab.exprToRaw e
   unless s.utf8ByteSize ≤ 400 * k do throwError "shared body: output of {s.utf8ByteSize} bytes"
 
--- `match` in major position of `match`: no copies per alternative
+-- `case` in major position of `case`: no copies per alternative
 #eval show MetaM Unit from do
   let k := 1000
   let mut t := "n"
   for _ in [0:k] do
-    t := s!"match.\{1} {t} : @Nat motive @Nat \{ zero => n | succ m => m }"
+    t := s!"case.\{1} {t} : @Nat motive @Nat \{ zero => n | succ m => m }"
   let r ← parse s!"fun n : @Nat => {t}" (allowHoles := false)
-  check "nested match" r.expr (20 * k)
+  check "nested case" r.expr (20 * k)
 
--- Many `match`es on a type with a large open parameter: the parameter is not copied per `match`.
+-- Many `case`s on a type with a large open parameter: the parameter is not copied per `case`.
 #eval show MetaM Unit from do
   let k := 1000
   let n := 1000
@@ -194,9 +194,9 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
     s := s ++ s!"raw_let $a{i} := (@Nat.add $a{i-1} $a{i-1});\n"
   s := s ++ s!"raw_let $P := (@Prod.\{0, 0} $a{k} @Nat);\n"
   for _ in [0:n] do
-    s := s ++ "(@Nat.add (match.{1} p : (@Prod.{0, 0} @Nat @Nat) motive @Nat { mk a b => a }) <| "
+    s := s ++ "(@Nat.add (case.{1} p : (@Prod.{0, 0} @Nat @Nat) motive @Nat { mk a b => a }) <| "
   s := s ++ "0" ++ String.ofList (List.replicate n ')')
-  let s' := s.replace "match.{1} p : (@Prod.{0, 0} @Nat @Nat)"
-    "match.{1} (@Prod.mk.{0, 0} $a0 @Nat x 0) : $P"
+  let s' := s.replace "case.{1} p : (@Prod.{0, 0} @Nat @Nat)"
+    "case.{1} (@Prod.mk.{0, 0} $a0 @Nat x 0) : $P"
   let r ← parse s' (allowHoles := false)
-  check "match with a large parameter" r.expr (30 * (k + n))
+  check "case with a large parameter" r.expr (30 * (k + n))

@@ -1,6 +1,6 @@
 import Lean
 
-/-! Basic tests of raw terms `raw⟦ … ⟧`: binders, meta-lets, constants and universe levels, literals, `match` (also with a catch-all), holes, and `#print raw`. -/
+/-! Basic tests of raw terms `raw⟦ … ⟧`: binders, meta-lets, constants and universe levels, literals, `case` (also with a catch-all), holes, and `#print raw`. -/
 
 def t1 : Nat := raw⟦ (@Nat.add 1 2) ⟧
 #print t1
@@ -31,23 +31,23 @@ def t7.{u} := raw⟦ fun (α : Sort.{u}) (a : α) => a ⟧
 def t8.{u,v} := raw⟦ ∀ (α : Type.{u}) (β : Type.{v}), Sort.{(max u v)+1} ⟧
 #check t8
 
--- match
-def pred : Nat → Nat := raw⟦ fun n : @Nat => match.{1} n : @Nat motive @Nat { zero => 0 | succ m => m } ⟧
+-- case
+def pred : Nat → Nat := raw⟦ fun n : @Nat => case.{1} n : @Nat motive @Nat { zero => 0 | succ m => m } ⟧
 example : pred 5 = 4 := rfl
-def isSome' : Option Nat → Bool := raw⟦ fun o : (@Option.{0} @Nat) => match.{1} o : (@Option.{0} @Nat) motive @Bool { none => @Bool.false | some x => @Bool.true } ⟧
+def isSome' : Option Nat → Bool := raw⟦ fun o : (@Option.{0} @Nat) => case.{1} o : (@Option.{0} @Nat) motive @Bool { none => @Bool.false | some x => @Bool.true } ⟧
 example : isSome' (some 3) = true := rfl
 
 -- catch-all
-def getD (o : Option Nat) : Nat := raw⟦ match.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ => 42 } ⟧
+def getD (o : Option Nat) : Nat := raw⟦ case.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ => 42 } ⟧
 example : getD (some 3) = 3 := rfl
 example : getD none = 42 := rfl
 
-def t10 (o : Option Nat) : Nat := raw⟦ match.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ h => 42 } ⟧
+def t10 (o : Option Nat) : Nat := raw⟦ case.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ h => 42 } ⟧
 #print t10
 
 -- dependent motive
 def t11 (n : Nat) : Fin (n+1) := raw⟦
-  match.{1} n : @Nat motive k => (@Fin (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) k 1))
+  case.{1} n : @Nat motive k => (@Fin (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) k 1))
   { zero => (@Fin.mk 1 0 (@Nat.zero_lt_one))
   | succ m => (@Fin.last (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) m 1)) } ⟧
 

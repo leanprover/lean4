@@ -28,7 +28,7 @@ open Lean Meta
 namespace Lean.Elab.RawTerm.Delab
 
 def keywords : Std.HashSet String := Std.HashSet.ofList
-  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "match", "if",
+  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "match",
    "as", "with", "return", "then", "else", "_"]
 
 def isIdent (s : String) : Bool :=
@@ -524,7 +524,7 @@ where
         | none => args := args.set! p (some ls[i]!)
     return args.mapM id
 
-/-- A `casesOn` or sparse `casesOn` application that is printed as `match` (or `if let`). -/
+/-- A `casesOn` or sparse `casesOn` application that is printed as `match`. -/
 structure MatchView where
   ind : InductiveVal
   /-- the motive's universe, if the inductive has large elimination -/
@@ -803,50 +803,34 @@ partial def prCore (e : Expr) : PM Unit := do
 
 partial def prMatch (v : MatchView) : PM Unit := do
   unless v.extra.isEmpty do emit "("
-  let lvl := match v.motiveLvl? with | some l => ".{" ++ levelToRaw l ++ "}" | none => ""
-  if let some l := v.motiveLvl? then checkPrintableLevel l
-  let clauses : PM Unit := do
-    pr v.major
-    emit " : "
-    pr v.majorTy
-    emit " motive "
-    let nb := v.ind.numIndices + 1
-    if v.nondep then
-      let mut body := v.motiveFn
-      for _ in [0:nb] do body := body.bindingBody!
-      -- `$m` would be read as the motive itself
-      if (← isShared body) then emit "("; pr body; emit ")" else pr body
-    else
-      emit "fun"
-      prBinderNames v.motiveFn nb
-  match v.else?, v.ctors with
-  | some el, #[ctor] =>
-    -- `if let c x… := t … then a else b`: the fields come first but only scope over `a`
-    let head ← capture clauses
-    let (fields, thenDoc) ← binderScope v.minors[0]! (← getConstInfoCtor ctor).numFields
-    let (h?, elseDoc) ← if el.bindingBody!.hasLooseBVars then
-        let (hs, d) ← binderScope el 1
-        pure (hs[0]?, d)
-      else pure (none, ← capture (pr el.bindingBody!))
-    emit ("if let" ++ lvl ++ " " ++ ctorToRaw v.ind.name ctor)
-    for f in fields do emit (" " ++ f)
-    emit " := "; emitDoc head
-    if let some h := h? then emit (" with " ++ h)
-    emit " then "; emitDoc thenDoc
-    emit " else "; emitDoc elseDoc
-  | _, _ =>
-    emit ("match" ++ lvl ++ " ")
-    clauses
-    emit " {"
-    for minor in v.minors, ctor in v.ctors, i in [0:v.minors.size] do
-      emit (if i == 0 then " " else " | ")
-      emit (ctorToRaw v.ind.name ctor)
-      prBinderNames minor (← getConstInfoCtor ctor).numFields
-    if let some el := v.else? then
-      emit " | _"
-      if el.bindingBody!.hasLooseBVars then prBinderNames el 1
-      else emit " => "; pr el.bindingBody!
-    emit " }"
+  emit "match"
+  if let some l := v.motiveLvl? then
+    checkPrintableLevel l
+    emit (".{" ++ levelToRaw l ++ "}")
+  emit " "
+  pr v.major
+  emit " : "
+  pr v.majorTy
+  emit " motive "
+  let nb := v.ind.numIndices + 1
+  if v.nondep then
+    let mut body := v.motiveFn
+    for _ in [0:nb] do body := body.bindingBody!
+    -- `$m` would be read as the motive itself
+    if (← isShared body) then emit "("; pr body; emit ")" else pr body
+  else
+    emit "fun"
+    prBinderNames v.motiveFn nb
+  emit " {"
+  for minor in v.minors, ctor in v.ctors, i in [0:v.minors.size] do
+    emit (if i == 0 then " " else " | ")
+    emit (ctorToRaw v.ind.name ctor)
+    prBinderNames minor (← getConstInfoCtor ctor).numFields
+  if let some el := v.else? then
+    emit " | _"
+    if el.bindingBody!.hasLooseBVars then prBinderNames el 1
+    else emit " => "; pr el.bindingBody!
+  emit " }"
   unless v.extra.isEmpty do
     for a in v.extra do emit " "; prArg a
     emit ")"
@@ -856,10 +840,10 @@ where
     | .str .anonymous s => if isIdent s && !keywords.contains s then s else "@" ++ nameToRaw c
     | _ => "@" ++ nameToRaw c
 
-/-- Bring the `n` leading `fun`s of `e` into scope and print the body: returns the binders' names
-and the text of their scope, in which the meta-lets placed at these binders come first. -/
-partial def binderScope (e : Expr) (n : Nat) : PM (Array String × Doc) := do
-  if n == 0 then return (#[], ← capture (pr e))
+/-- Print ` x₁ … xₙ => body` for the `n` leading `fun`s of `e`, which take no types. Meta-lets
+placed at these binders come after the `=>`. -/
+partial def prBinderNames (e : Expr) (n : Nat) : PM Unit := do
+  if n == 0 then emit " => "; return ← pr e
   let mut cur := e
   let mut names := #[]
   let mut lvls := #[]
@@ -873,17 +857,13 @@ partial def binderScope (e : Expr) (n : Nat) : PM (Array String × Doc) := do
     lvls := lvls.push lvl
     cur := body
   pr cur
-  -- the text of each binder's scope goes into the enclosing one
+  -- the text of each binder's scope goes into the enclosing scope; the outermost one after the
+  -- names, so that no meta-let comes before the `=>`
   let mut text := Doc.empty
   for lvl in lvls.reverse, i in [0:n] do
     let f ← popBinder lvl
     text := f.text
     if i + 1 < n then emitDoc text
-  return (names, text)
-
-/-- Print ` x₁ … xₙ => body` for the `n` leading `fun`s of `e`, which take no types. -/
-partial def prBinderNames (e : Expr) (n : Nat) : PM Unit := do
-  let (names, text) ← binderScope e n
   for nm in names do emit (" " ++ nm)
   emit " => "
   emitDoc text

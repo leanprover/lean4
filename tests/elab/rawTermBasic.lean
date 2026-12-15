@@ -1,6 +1,6 @@
 import Lean
 
-/-! Basic tests of raw terms `raw⟦ … ⟧`: binders, meta-lets, constants and universe levels, literals, `match`/`if let`, holes, and `#print raw`. -/
+/-! Basic tests of raw terms `raw⟦ … ⟧`: binders, meta-lets, constants and universe levels, literals, `match` (also with a catch-all), holes, and `#print raw`. -/
 
 def t1 : Nat := raw⟦ (@Nat.add 1 2) ⟧
 #print t1
@@ -42,12 +42,12 @@ def t9 : (o : Option Nat) → Nat := raw⟦ fun o : (@Option.{0} @Nat) =>
   match.{1} o : (@Option.{0} @Nat) motive @Nat with h { none => 0 | some x => x } ⟧
 #print t9
 
--- if let
-def getD (o : Option Nat) : Nat := raw⟦ if let.{1} some x := o : (@Option.{0} @Nat) motive @Nat then x else 42 ⟧
+-- catch-all
+def getD (o : Option Nat) : Nat := raw⟦ match.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ => 42 } ⟧
 example : getD (some 3) = 3 := rfl
 example : getD none = 42 := rfl
 
-def t10 (o : Option Nat) : Nat := raw⟦ if let.{1} some x := o : (@Option.{0} @Nat) motive @Nat with h then x else 42 ⟧
+def t10 (o : Option Nat) : Nat := raw⟦ match.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ h => 42 } ⟧
 #print t10
 
 -- dependent motive

@@ -51,7 +51,6 @@ t ::= x                              local variable (raw binder, or local from t
     | ?(tac) : t                     hole of type `t`, solved right away by the tactic `tac`
     | ?[] : t                        instance of type `t`, found by typeclass resolution right away
     | match[.{l}] t : T motive m [with h] { c₁ x… => t | c₂ y… => t … [| _ [h] => t] }
-    | if let[.{l}] c x… := t : T motive m [with h] then t else t
 
 m ::= fun i… x => t                  dependent motive; the binders take no types
     | fun (i : t)… (x : t) => t | $m the motive itself
@@ -81,8 +80,6 @@ l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
   A last alternative `_ => t` makes the `match` a sparse `casesOn` (`mkSparseCasesOn`) with
   alternatives for the listed constructors, in the order written, and `t` for all others.
   `_ h => t` binds the hypothesis `h : HasNotBit mask (I.ctorIdx x)` that `x` is none of them.
-* `if let c x… := t : T motive m [with h] then a else b` is the `match` with the alternatives
-  `c x… => a` and `_ h => b`.
 * **No type inference.** The parser does no type inference, unification or normalization.
   Everything it needs is written explicitly: the types of holes and `let`s, the type of a `match`
   scrutinee, motives and universe levels. Type correctness is left to the kernel. Since terms are
@@ -715,7 +712,7 @@ def headBetaM (e : Expr) : M Expr := do
   let f := e.getAppFn
   if f.isLambda then withLiftCache (betaMemo f e.getAppArgs) else return e
 
-/-- Information about the major premise of a `match`/`if let`. -/
+/-- Information about the major premise of a `match`. -/
 structure MajorInfo where
   ind : InductiveVal
   us : List Level
@@ -880,13 +877,6 @@ partial def parseTermCore : M Expr := do
       | "Sort" => let ls ← parseLevelsOpt e; return mkSort (ls.headD .zero)
       | "Type" => let ls ← parseLevelsOpt e; return mkSort (mkLevelSucc (ls.headD .zero))
       | "match" => let ls ← parseLevelsOpt e; parseMatch ls
-      | "if" =>
-        setPos (skipWs inp e)
-        let p' ← getPos
-        let e' := scanName inp p'
-        unless substr inp p' e' == "let" do err "expected `let` after `if`"
-        let ls ← parseLevelsOpt e'
-        parseIfLet ls
       | _ =>
         let n := mkNameOf inp p e
         setPos (skipWs inp e)
@@ -1186,7 +1176,7 @@ partial def untypedFun? : M (Option (Array Name)) := do
     names := names.push n
   return none
 
-/-- Parse `t : T motive M [with h]` of `match`/`if let`: the major premise, its type, the motive
+/-- Parse `t : T motive M [with h]` of `match`: the major premise, its type, the motive
 and the optional hypothesis name. Returns the major premise, its info, the name and the motive
 applied to the motive binders (relative to the current depth plus the motive binders).
 
@@ -1303,41 +1293,6 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (h? : Option Name) (T : E
   match h? with
   | none => return e
   | some _ => return mkApp e (mkApp2 (.const ``Eq.refl [1]) natTy lhs)
-
-/-- `if let c x… := t : T motive M [with h] then a else b`: the sparse `casesOn` for `c`, the
-`match` with alternatives `c x… => a` and `_ h => b`. -/
-partial def parseIfLet (ls : List Level) : M Expr := do
-  let p ← getPos
-  let ctorName ← if (← peek) == 64 then advance 1; readBinderName else readBinderName
-  let mut fieldNames := #[]
-  while !(← nextIsTok ":=") do fieldNames := fieldNames.push (← readBinderName)
-  advance 2
-  let (major, mi, h?, T) ← parseClauses
-  let ctor ← resolveCtor mi.ind ctorName
-  unless fieldNames.size == ctor.numFields do
-    errAt p m!"constructor `{ctor.name}` has {ctor.numFields} fields, got {fieldNames.size} names"
-  let nb := mi.motiveBinders.size
-  for b in mi.motiveBinders do pushBinder b
-  let motive := mkLambdas (← popBinders nb) T
-  let casesInfo ← getConstInfo (mkCasesOnName mi.ind.name)
-  let lvls ← casesOnLevels mi casesInfo ls
-  let headArgs := mi.params ++ #[motive] ++ mi.idxs ++ #[major]
-  let minorTys ← forallDomainsM
-    (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls) headArgs mi.ind.ctors.length
-  let (head, hTy) ← sparseCasesOnHead mi lvls headArgs #[ctor] p
-  expectTok "then"
-  let mut t := minorTys[ctor.cidx]!
-  for fn in fieldNames do
-    let .forallE _ dom body _ := t | err "if let: unexpected minor premise type"
-    pushBinder { name := fn, type := dom }
-    t := body
-  let a ← parseTerm
-  let thenAlt := mkLambdas (← popBinders fieldNames.size) a
-  expectTok "else"
-  pushBinder { name := h?.getD .anonymous, type := hTy }
-  let b ← parseTerm
-  let elseAlt := mkLambdas (← popBinders 1) b
-  return mkApp2 head thenAlt elseAlt
 
 end
 

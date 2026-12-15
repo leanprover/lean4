@@ -1,6 +1,6 @@
 import Lean
-/-! Tests `match` and `if let` in raw terms: the forms of the motive, and printing `casesOn`
-applications as `match` so that they parse back to the same term. -/
+/-! Tests `match` in raw terms: the forms of the motive, catch-all alternatives, and printing
+`casesOn` and sparse `casesOn` applications as `match` so that they parse back to the same term. -/
 
 open Lean Meta Elab
 
@@ -28,7 +28,7 @@ example : pred = pred₂ := rfl
 example : pred = pred₃ := rfl
 
 def getD (o : Option Nat) : Nat := raw⟦
-  if let.{1} some x := o : (@Option.{0} @Nat) motive @Nat then x else 42 ⟧
+  match.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ => 42 } ⟧
 example : getD none = 42 := rfl
 
 /--
@@ -62,8 +62,8 @@ def notRed (c : Color) : Bool := raw⟦ match.{1} c : @Color motive @Bool
   { red => @Bool.false | _ h => ((fun _ : (@Lean.HasNotBit 1 (@Color.ctorIdx c)) => @Bool.true) h) } ⟧
 
 def getD' (o : Option Nat) : Nat := raw⟦
-  if let.{1} some x := o : (@Option.{0} @Nat) motive @Nat with h
-  then x else ((fun _ : (@Lean.HasNotBit 2 (@Option.ctorIdx.{0} @Nat o)) => 42) h) ⟧
+  match.{1} o : (@Option.{0} @Nat) motive @Nat
+  { some x => x | _ h => ((fun _ : (@Lean.HasNotBit 2 (@Option.ctorIdx.{0} @Nat o)) => 42) h) } ⟧
 example : getD' none = 42 := rfl
 
 /--
@@ -112,7 +112,7 @@ info: type:
 ∀ (c : @Color), @Bool
 value:
 fun (c : @Color) => raw_let $HasNotBit := (@Lean.HasNotBit 1 (@Color.ctorIdx c));
-if let.{1} red := c : @Color motive @Bool with h then @Bool.false else ((fun (x : $HasNotBit) => @Bool.true) h)
+match.{1} c : @Color motive @Bool { red => @Bool.false | _ h => ((fun (x : $HasNotBit) => @Bool.true) h) }
 -/
 #guard_msgs in
 #print raw notRed
@@ -122,7 +122,7 @@ info: type:
 ∀ (o : (@Option.{0} @Nat)), @Nat
 value:
 raw_let $Option := (@Option.{0} @Nat);
-fun (o : $Option) => if let.{1} some x := o : $Option motive @Nat then x else 42
+fun (o : $Option) => match.{1} o : $Option motive @Nat { some x => x | _ => 42 }
 -/
 #guard_msgs in
 #print raw getD
@@ -133,16 +133,16 @@ info: type:
 value:
 raw_let $Option := (@Option.{0} @Nat);
 fun (o : $Option) => raw_let $HasNotBit := (@Lean.HasNotBit 2 (@Option.ctorIdx.{0} @Nat o));
-if let.{1} some x := o : $Option motive @Nat with h then x else ((fun (x : $HasNotBit) => 42) h)
+match.{1} o : $Option motive @Nat { some x => x | _ h => ((fun (x : $HasNotBit) => 42) h) }
 -/
 #guard_msgs in
 #print raw getD'
 
--- Lean's own `if let` compiles to a sparse `casesOn` too
+-- Lean's own `if let` compiles to a sparse `casesOn` too, printed as a `match` with a catch-all
 /--
 info: Try this:
   [apply] raw⟦ raw_let $Option := (@Option.{0} @Nat);
-  fun (o : $Option) => if let.{1} some val := o : $Option motive @Nat then val else (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0)) ⟧
+  fun (o : $Option) => match.{1} o : $Option motive @Nat { some val => val | _ => (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0)) } ⟧
 -/
 #guard_msgs in
 example : Option Nat → Nat := show_raw_term fun o => if let some x := o then x else 0

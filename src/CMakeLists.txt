@@ -1185,6 +1185,27 @@ add_custom_target(
 
 add_custom_target(clean-olean DEPENDS clean-stdlib)
 
+if(LEAN_BOLT)
+  set(BOLT_PROFILE_DIR "${CMAKE_BINARY_DIR}/bolt")
+  set(
+    BOLT_LEANSHARED
+    ${CMAKE_COMMAND} -E env LLVM_BOLT=${LLVM_BOLT} PERF2BOLT=${PERF2BOLT} MERGE_FDATA=${MERGE_FDATA} PERF=${PERF}
+    bash "${LEAN_SOURCE_DIR}/../script/bolt-leanshared.sh"
+  )
+  set(LEANSHARED_SO "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared${CMAKE_SHARED_LIBRARY_SUFFIX}")
+  add_custom_target(
+    bolt-restore
+    DEPENDS leanshared
+    COMMAND ${BOLT_LEANSHARED} restore "${LEANSHARED_SO}" "${BOLT_PROFILE_DIR}"
+    VERBATIM
+  )
+  add_custom_target(
+    bolt
+    COMMAND ${BOLT_LEANSHARED} optimize "${LEANSHARED_SO}" "${BOLT_PROFILE_DIR}"
+    VERBATIM
+  )
+endif()
+
 if(USE_LAKE_CACHE)
   add_custom_target(
     cache-get

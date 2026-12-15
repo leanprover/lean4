@@ -7,9 +7,10 @@ Authors: Joachim Breitner
 module
 
 prelude
-public import Lean.Meta.Check
-public import Lean.Meta.SynthInstance
-public import Lean.Elab.RawTerm.Subst
+public import Lean.Meta.Basic
+import Lean.Meta.Check
+import Lean.Meta.SynthInstance
+import Lean.Elab.RawTerm.Subst
 import Init.While
 import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.SparseCasesOn
@@ -100,8 +101,6 @@ The parser does no type inference, unification or normalization: everything it n
 explicitly (types of holes and `let`s, the type of a `case` scrutinee, motives, universe levels).
 Type correctness is left to the kernel, or checked right away with `check := true` (see `parse`).
 -/
-
-public section
 
 open Lean Meta
 
@@ -207,8 +206,8 @@ def decodeAt (inp : ByteArray) (i : Nat) : Char × Nat :=
 
 @[inline] def isDigitB (b : UInt8) : Bool := b ≥ 48 && b ≤ 57
 
-def isIdFirst (c : Char) : Bool := c.isAlpha || c == '_' || isLetterLike c
-def isIdRest (c : Char) : Bool :=
+public def isIdFirst (c : Char) : Bool := c.isAlpha || c == '_' || isLetterLike c
+public def isIdRest (c : Char) : Bool :=
   c.isAlphanum || c == '_' || c == '\'' || c == '!' || c == '?' || isLetterLike c || isSubScriptAlnum c
 
 /-- Skip whitespace and comments (`-- …` and non-nesting `/- … -/`). -/
@@ -1190,7 +1189,7 @@ end
 
 /-! ## Entry point -/
 
-structure Result where
+public structure Result where
   expr : Expr
   holes : Array MVarId
 
@@ -1199,7 +1198,7 @@ structure Result where
 With `check := true`, the result is checked with the kernel. If that fails, the input is parsed
 again, recording source positions, and checked once more bottom-up (`locateError`), so that the
 error is reported at the innermost ill-typed subterm. -/
-def parse (input : String) (srcOffset : Nat := 0)
+public def parse (input : String) (srcOffset : Nat := 0)
     (allowHoles := true) (prep : Expr → MetaM Expr := pure)
     (runTac? : Option (MVarId → String → Nat → MetaM Unit) := none) (check := false) :
     MetaM Result := do

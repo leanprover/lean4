@@ -8,7 +8,7 @@ module
 
 prelude
 public import Lean.Elab.Tactic.Grind.Basic
-public import Lean.Elab.RawTerm
+import Lean.Elab.RawTerm
 import Lean.Meta.Sym.Util
 
 /-!
@@ -18,13 +18,12 @@ each binder once when it creates the local context for the holes below it, so al
 same binders share the preprocessed local context.
 -/
 
-public section
 
 namespace Lean.Elab.Tactic.Grind
 open Meta RawTerm
 
 /-- `refine raw⟦ … ⟧` in `sym =>` mode, for `e` of kind `Parser.Term.rawTerm`. -/
-def refineRawTerm (e : Syntax) : GrindTacticM Unit := do
+public def refineRawTerm (e : Syntax) : GrindTacticM Unit := do
   let goal ← getMainGoal
   -- The goal's local context already satisfies the `SymM` invariants.
   let (symCtx, st0) ← liftSymM do return (← read, ← get)

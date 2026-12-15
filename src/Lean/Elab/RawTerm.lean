@@ -8,10 +8,12 @@ module
 
 prelude
 public import Lean.Elab.RawTerm.Parser
-public import Lean.Elab.RawTerm.Delab
-public import Lean.Elab.Tactic.Basic
-public import Lean.Elab.Command
-public import Lean.Parser.Tactic
+public import Lean.Elab.Term.TermElabM
+import Lean.Elab.RawTerm.Subst
+import Lean.Elab.RawTerm.Delab
+import Lean.Elab.Tactic.Basic
+import Lean.Elab.Command
+import Lean.Parser.Tactic
 import Lean.Elab.SyntheticMVars
 import Lean.Meta.Tactic.TryThis
 
@@ -19,7 +21,6 @@ import Lean.Meta.Tactic.TryThis
 Elaborators for raw terms: `raw⟦ … ⟧`, `show_raw_term` (term and tactic) and `#print raw`. The format and its parser are described in `Lean.Elab.RawTerm.Parser`.
 -/
 
-public section
 
 namespace Lean.Elab.RawTerm
 open Meta Term
@@ -46,7 +47,7 @@ def mkRunTac : TermElabM (MVarId → String → Nat → MetaM Unit) := do
     unless gs.isEmpty do throwErrorAt ref "`?({src})` left goals open"
 
 /-- Parse the body of the raw term `stx` (a `Parser.Term.rawTerm`). -/
-def parseRawStx (stx : Syntax) (prep : Expr → MetaM Expr := pure) : TermElabM Result := do
+public def parseRawStx (stx : Syntax) (prep : Expr → MetaM Expr := pure) : TermElabM Result := do
   let body := stx[1]
   let some pos := body.getPos? | throwError "raw term without position"
   parse body.getAtomVal pos.byteIdx (prep := prep) (runTac? := some (← mkRunTac))
@@ -101,7 +102,7 @@ partial def findDiff (a b : Expr) : Option (Expr × Expr) :=
   sub.orElse fun _ => some (a, b)
 
 /-- A description of the top of `e`, without expanding its (possibly shared) subterms. -/
-private def describeNode : Expr → String
+def describeNode : Expr → String
   | .lam n _ _ bi => s!"lam {n} {repr bi}"
   | .forallE n _ _ bi => s!"forall {n} {repr bi}"
   | .letE n _ _ _ nd => s!"let {n} nondep={nd}"
@@ -126,7 +127,7 @@ where
 
 /-- Print `e` as a raw term, parse it again and compare (modulo `mdata`). Returns a description
 of the problem, if any. -/
-def roundtrip (e : Expr) (maxBytes := 0) : MetaM (Option String) := do
+public def roundtrip (e : Expr) (maxBytes := 0) : MetaM (Option String) := do
   let s ← try Delab.exprToRaw e (maxBytes := maxBytes)
     catch ex => return some s!"delab: {← ex.toMessageData.toString}"
   let r ← try parse s (allowHoles := false)

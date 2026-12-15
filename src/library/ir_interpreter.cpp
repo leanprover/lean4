@@ -1193,14 +1193,8 @@ private:
                 r = o;
             }
         } else {
-            if (decl_tag(e.m_decl) == decl_kind::Extern) {
-                string_ref mangled = get_symbol_stem(m_env, e.m_mod, fn);
-                string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
-                throw exception(sstream() << "Could not find native implementation of external declaration '" << fn
-                                          << "' (symbols '" << boxed_mangled.data() << "' or '" << mangled.data() << "').\n"
-                                          << "For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` "
-                                          << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
-            }
+            if (decl_tag(e.m_decl) == decl_kind::Extern)
+                throw_missing_extern(fn, e.m_mod);
             // evaluate args in old stack frame
             for (const auto & arg : args) {
                 m_arg_stack.push_back(eval_arg(arg));
@@ -1210,6 +1204,15 @@ private:
         }
         pop_frame(r, t);
         return r;
+    }
+
+    [[noreturn]] void throw_missing_extern(name const & fn, decl_mod mod) {
+        string_ref mangled = get_symbol_stem(m_env, mod, fn);
+        string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
+        throw exception(sstream() << "Could not find native implementation of external declaration '" << fn
+                                  << "' (symbols '" << boxed_mangled.data() << "' or '" << mangled.data() << "').\n"
+                                  << "For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` "
+                                  << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
     }
 
     /* `call` with evaluated arguments */
@@ -1238,7 +1241,7 @@ private:
             }
         } else {
             if (decl_tag(e.m_decl) == decl_kind::Extern)
-                throw exception(sstream() << "Could not find native implementation of external declaration '" << fn << "'");
+                throw_missing_extern(fn, e.m_mod);
             for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
             push_frame(e.m_decl, old_size);
             r = eval_decl_body(e.m_decl);

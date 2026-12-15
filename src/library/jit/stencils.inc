@@ -1347,674 +1347,1345 @@ static const uint8_t jit_code_ext_lean_manual_get_root[] = {80,191,0,0,0,0,232,0
 static const jit_reloc jit_relocs_ext_lean_manual_get_root[] = {{2, 10, 2, 0, 45}, {7, 4, 1, 87, -4}, {15, 11, 0, 0, 0}};
 static const uint8_t jit_code_ext_lean_runtime_hold[] = {73,199,132,36,0,0,0,0,1,0,0,0};
 static const jit_reloc jit_relocs_ext_lean_runtime_hold[] = {{4, 11, 0, 0, 0}};
+static const uint8_t jit_cfi_mov[] = {0};
+static const uint8_t jit_cfi_movi[] = {0};
+static const uint8_t jit_cfi_movk[] = {0};
+static const uint8_t jit_cfi_ldabs64[] = {0};
+static const uint8_t jit_cfi_ldabs32[] = {0};
+static const uint8_t jit_cfi_ldabs16[] = {0};
+static const uint8_t jit_cfi_ldabs8[] = {0};
+static const uint8_t jit_cfi_load64[] = {0};
+static const uint8_t jit_cfi_load32[] = {0};
+static const uint8_t jit_cfi_load16[] = {0};
+static const uint8_t jit_cfi_load8[] = {0};
+static const uint8_t jit_cfi_store64[] = {0};
+static const uint8_t jit_cfi_store32[] = {0};
+static const uint8_t jit_cfi_store16[] = {0};
+static const uint8_t jit_cfi_store8[] = {0};
+static const uint8_t jit_cfi_proj_inc[] = {0};
+static const uint8_t jit_cfi_alloc_ctor[] = {65,14,16,2,115,14,8,69,14,16};
+static const uint8_t jit_cfi_set_tag[] = {0};
+static const uint8_t jit_cfi_reset[] = {65,14,16,114,14,8,69,14,16};
+static const uint8_t jit_cfi_inc[] = {0};
+static const uint8_t jit_cfi_inc_n[] = {115,14,16,80,14,8};
+static const uint8_t jit_cfi_inc_ref[] = {0};
+static const uint8_t jit_cfi_inc_ref_n[] = {105,14,16,80,14,8};
+static const uint8_t jit_cfi_dec[] = {107,14,16,73,14,8};
+static const uint8_t jit_cfi_dec_ref[] = {97,14,16,73,14,8};
+static const uint8_t jit_cfi_del[] = {83,14,16,73,14,8};
+static const uint8_t jit_cfi_is_shared[] = {0};
+static const uint8_t jit_cfi_is_tagged_ptr[] = {0};
+static const uint8_t jit_cfi_box[] = {0};
+static const uint8_t jit_cfi_unbox[] = {0};
+static const uint8_t jit_cfi_jmp[] = {0};
+static const uint8_t jit_cfi_br_eq[] = {0};
+static const uint8_t jit_cfi_br_ne[] = {0};
+static const uint8_t jit_cfi_br_tag_eq[] = {0};
+static const uint8_t jit_cfi_br_tag_ne[] = {0};
+static const uint8_t jit_cfi_br_scalar[] = {0};
+static const uint8_t jit_cfi_ret[] = {0};
+static const uint8_t jit_cfi_reti[] = {0};
+static const uint8_t jit_cfi_unreachable[] = {65,14,16};
+static const uint8_t jit_cfi_call[] = {65,14,16,134,2,94,14,8};
+static const uint8_t jit_cfi_tailcall[] = {0};
+static const uint8_t jit_cfi_apply_n[] = {65,14,16,124,14,8};
+static const uint8_t jit_cfi_apply_1[] = {65,14,16,117,14,8};
+static const uint8_t jit_cfi_apply_2[] = {65,14,16,125,14,8};
+static const uint8_t jit_cfi_apply_3[] = {65,14,16,2,69,14,8};
+static const uint8_t jit_cfi_apply_4[] = {65,14,16,2,77,14,8};
+static const uint8_t jit_cfi_alloc_closure[] = {65,14,16,2,68,14,8};
+static const uint8_t jit_cfi_helper[] = {65,14,16,111,14,8};
+static const uint8_t jit_cfi_box_float[] = {65,14,16,121,14,8};
+static const uint8_t jit_cfi_unbox_float[] = {0};
+static const uint8_t jit_cfi_box_float32[] = {65,14,16,115,14,8};
+static const uint8_t jit_cfi_unbox_float32[] = {0};
+static const uint8_t jit_cfi_ncall0_u64[] = {65,14,16,101,14,8};
+static const uint8_t jit_cfi_ncall0_u32[] = {65,14,16,103,14,8};
+static const uint8_t jit_cfi_ncall0_u16[] = {65,14,16,104,14,8};
+static const uint8_t jit_cfi_ncall0_u8[] = {65,14,16,104,14,8};
+static const uint8_t jit_cfi_ncall1_u64[] = {65,14,16,109,14,8};
+static const uint8_t jit_cfi_ncall1_u32[] = {65,14,16,111,14,8};
+static const uint8_t jit_cfi_ncall1_u16[] = {65,14,16,112,14,8};
+static const uint8_t jit_cfi_ncall1_u8[] = {65,14,16,112,14,8};
+static const uint8_t jit_cfi_ncall2_u64[] = {65,14,16,117,14,8};
+static const uint8_t jit_cfi_ncall2_u32[] = {65,14,16,119,14,8};
+static const uint8_t jit_cfi_ncall2_u16[] = {65,14,16,120,14,8};
+static const uint8_t jit_cfi_ncall2_u8[] = {65,14,16,120,14,8};
+static const uint8_t jit_cfi_ncall3_u64[] = {65,14,16,125,14,8};
+static const uint8_t jit_cfi_ncall3_u32[] = {65,14,16,127,14,8};
+static const uint8_t jit_cfi_ncall3_u16[] = {65,14,16,2,64,14,8};
+static const uint8_t jit_cfi_ncall3_u8[] = {65,14,16,2,64,14,8};
+static const uint8_t jit_cfi_ncall4_u64[] = {65,14,16,2,69,14,8};
+static const uint8_t jit_cfi_ncall4_u32[] = {65,14,16,2,71,14,8};
+static const uint8_t jit_cfi_ncall4_u16[] = {65,14,16,2,72,14,8};
+static const uint8_t jit_cfi_ncall4_u8[] = {65,14,16,2,72,14,8};
+static const uint8_t jit_cfi_ncall5_u64[] = {65,14,16,2,77,14,8};
+static const uint8_t jit_cfi_ncall5_u32[] = {65,14,16,2,79,14,8};
+static const uint8_t jit_cfi_ncall5_u16[] = {65,14,16,2,80,14,8};
+static const uint8_t jit_cfi_ncall5_u8[] = {65,14,16,2,80,14,8};
+static const uint8_t jit_cfi_ncall6_u64[] = {65,14,16,2,85,14,8};
+static const uint8_t jit_cfi_ncall6_u32[] = {65,14,16,2,87,14,8};
+static const uint8_t jit_cfi_ncall6_u16[] = {65,14,16,2,88,14,8};
+static const uint8_t jit_cfi_ncall6_u8[] = {65,14,16,2,88,14,8};
+static const uint8_t jit_cfi_ncall7_u64[] = {65,14,16,2,97,14,8};
+static const uint8_t jit_cfi_ncall7_u32[] = {65,14,16,2,99,14,8};
+static const uint8_t jit_cfi_ncall7_u16[] = {65,14,16,2,100,14,8};
+static const uint8_t jit_cfi_ncall7_u8[] = {65,14,16,2,100,14,8};
+static const uint8_t jit_cfi_ncall8_u64[] = {65,14,16,2,79,14,24,72,14,32,73,14,16,73,14,8};
+static const uint8_t jit_cfi_ncall8_u32[] = {65,14,16,2,79,14,24,72,14,32,73,14,16,75,14,8};
+static const uint8_t jit_cfi_ncall8_u16[] = {65,14,16,2,79,14,24,72,14,32,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall8_u8[] = {65,14,16,2,79,14,24,72,14,32,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall9_u64[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,73,14,16,73,14,8};
+static const uint8_t jit_cfi_ncall9_u32[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,73,14,16,75,14,8};
+static const uint8_t jit_cfi_ncall9_u16[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall9_u8[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall10_u64[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,73,14,16,73,14,8};
+static const uint8_t jit_cfi_ncall10_u32[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,73,14,16,75,14,8};
+static const uint8_t jit_cfi_ncall10_u16[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall10_u8[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall11_u64[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,73,14,8};
+static const uint8_t jit_cfi_ncall11_u32[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,75,14,8};
+static const uint8_t jit_cfi_ncall11_u16[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall11_u8[] = {65,14,16,2,75,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall12_u64[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,73,14,8};
+static const uint8_t jit_cfi_ncall12_u32[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,75,14,8};
+static const uint8_t jit_cfi_ncall12_u16[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ncall12_u8[] = {65,14,16,2,79,14,24,72,14,32,72,14,40,72,14,48,72,14,56,72,14,64,73,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_is_scalar[] = {0};
+static const uint8_t jit_cfi_ext_lean_box[] = {0};
+static const uint8_t jit_cfi_ext_lean_unbox[] = {0};
+static const uint8_t jit_cfi_ext_lean_internal_get_rc[] = {0};
+static const uint8_t jit_cfi_ext_lean_internal_set_rc[] = {0};
+static const uint8_t jit_cfi_ext_lean_internal_add_rc[] = {0};
+static const uint8_t jit_cfi_ext_lean_internal_sub_rc[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_mul_checked[] = {96,14,16};
+static const uint8_t jit_cfi_ext_lean_usize_add_checked[] = {96,14,16};
+static const uint8_t jit_cfi_ext_lean_align[] = {0};
+static const uint8_t jit_cfi_ext_lean_get_slot_idx[] = {0};
+static const uint8_t jit_cfi_ext_lean_alloc_small_object[] = {65,14,16,113,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_alloc_ctor_memory[] = {65,14,16,2,70,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_small_object_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_free_small_object[] = {65,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_ptr_tag[] = {0};
+static const uint8_t jit_cfi_ext_lean_ptr_other[] = {0};
+static const uint8_t jit_cfi_ext_lean_inc_ref_n[] = {105,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_inc_ref[] = {0};
+static const uint8_t jit_cfi_ext_lean_dec_ref[] = {97,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_inc[] = {0};
+static const uint8_t jit_cfi_ext_lean_inc_n[] = {115,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_dec[] = {107,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_obj_tag[] = {0};
+static const uint8_t jit_cfi_ext_lean_obj_tag_nat[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_ctor[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_closure[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_array[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_sarray[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_string[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_thunk[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_task[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_promise[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_ref[] = {0};
+static const uint8_t jit_cfi_ext_lean_to_external[] = {0};
+static const uint8_t jit_cfi_ext_lean_is_exclusive_obj[] = {0};
+static const uint8_t jit_cfi_ext_lean_del_object[] = {83,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_mark_linear_core[] = {0};
+static const uint8_t jit_cfi_ext_lean_set_st_header[] = {0};
+static const uint8_t jit_cfi_ext_lean_set_non_heap_header[] = {0};
+static const uint8_t jit_cfi_ext_lean_set_non_heap_header_for_big[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_num_objs[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_obj_cptr[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_scalar_cptr[] = {0};
+static const uint8_t jit_cfi_ext_lean_alloc_ctor[] = {65,14,16,134,2,2,124,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_ctor_get[] = {0};
+static const uint8_t jit_cfi_ext_lean_dec_ref_known[] = {65,14,16,2,102,14,8,69,14,16,70,14,8,69,14,16,74,14,8};
+static const uint8_t jit_cfi_ext_lean_ctor_set[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_tag[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_release[] = {65,14,16,112,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_ctor_get_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_get_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_get_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_get_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_get_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_get_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_get_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_ctor_set_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_closure_fun[] = {0};
+static const uint8_t jit_cfi_ext_lean_closure_arity[] = {0};
+static const uint8_t jit_cfi_ext_lean_closure_num_fixed[] = {0};
+static const uint8_t jit_cfi_ext_lean_closure_arg_cptr[] = {0};
+static const uint8_t jit_cfi_ext_lean_alloc_closure[] = {65,14,16,2,99,14,8};
+static const uint8_t jit_cfi_ext_lean_closure_get[] = {0};
+static const uint8_t jit_cfi_ext_lean_closure_set[] = {0};
+static const uint8_t jit_cfi_ext_lean_closure_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_closure_data_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_alloc_array[] = {65,14,16,2,73,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_array_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_capacity[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_data_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_cptr[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_set_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_get_core[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_set_core[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_mark_linear_core[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_sz[] = {119,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_array_get_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_mk_empty_array[] = {65,14,16,102,14,8};
+static const uint8_t jit_cfi_ext_lean_mk_empty_array_with_capacity[] = {65,14,16,2,77,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_array_uget[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_uget_borrowed[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_fget[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_fget_borrowed[] = {0};
+static const uint8_t jit_cfi_ext_lean_array_get[] = {2,86,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_array_get_borrowed[] = {120,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_ensure_exclusive_array[] = {78,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_array_mark_linear[] = {65,14,16,100,14,8};
+static const uint8_t jit_cfi_ext_lean_array_propagate_mark[] = {87,14,16,87,14,8};
+static const uint8_t jit_cfi_ext_lean_array_uset[] = {65,14,16,2,75,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_array_fset[] = {65,14,16,2,78,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_array_set[] = {65,14,16,2,105,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_array_pop[] = {65,14,16,2,71,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_array_uswap[] = {65,14,16,2,68,14,8};
+static const uint8_t jit_cfi_ext_lean_array_fswap[] = {65,14,16,2,76,14,8};
+static const uint8_t jit_cfi_ext_lean_array_swap[] = {2,64,14,16,103,14,8};
+static const uint8_t jit_cfi_ext_lean_alloc_sarray[] = {65,14,16,2,97,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_sarray_elem_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_capacity[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_data_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_set_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_cptr[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_mark_linear_core[] = {0};
+static const uint8_t jit_cfi_ext_lean_sarray_ensure_exclusive[] = {78,14,16,80,14,8};
+static const uint8_t jit_cfi_ext_lean_sarray_mark_linear[] = {65,14,16,102,14,8};
+static const uint8_t jit_cfi_ext_lean_sarray_propagate_mark[] = {87,14,16,89,14,8};
+static const uint8_t jit_cfi_ext_lean_sarray_dec_eq[] = {101,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_mk_empty_byte_array[] = {65,14,16,122,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_byte_array_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_byte_array_uget[] = {0};
+static const uint8_t jit_cfi_ext_lean_byte_array_get[] = {101,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_get_as_nat[] = {101,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_fget[] = {0};
+static const uint8_t jit_cfi_ext_lean_byte_array_shrink[] = {95,14,16,89,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_uset[] = {65,14,16,119,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_uget_uint32_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_byte_array_uset_uint32_le[] = {65,14,16,119,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_uget_uint16_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_byte_array_uset_uint16_le[] = {65,14,16,120,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_uget_uint64_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_byte_array_uset_uint64_le[] = {65,14,16,119,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_set[] = {65,14,16,2,80,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_fset[] = {65,14,16,122,14,8};
+static const uint8_t jit_cfi_ext_lean_byte_array_dec_lt[] = {65,14,16,97,14,8};
+static const uint8_t jit_cfi_ext_lean_mk_empty_float_array[] = {65,14,16,2,77,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_float_array_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_array_cptr[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_array_uget[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_array_fget[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_array_get[] = {115,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_float_array_uset[] = {65,14,16,2,68,14,8};
+static const uint8_t jit_cfi_ext_lean_float_array_fset[] = {65,14,16,2,72,14,8};
+static const uint8_t jit_cfi_ext_lean_float_array_set[] = {65,14,16,2,92,14,8};
+static const uint8_t jit_cfi_ext_lean_alloc_string[] = {65,14,16,2,71,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_string_capacity[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_char_default_value[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_cstr[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_len[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_data_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_mark_linear_core[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_ensure_exclusive[] = {78,14,16,80,14,8};
+static const uint8_t jit_cfi_ext_lean_string_mark_linear[] = {65,14,16,102,14,8};
+static const uint8_t jit_cfi_ext_lean_string_propagate_mark[] = {87,14,16,89,14,8};
+static const uint8_t jit_cfi_ext_lean_string_push[] = {3,5,1,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_string_length[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_utf8_get_fast[] = {93,14,16,83,14,8};
+static const uint8_t jit_cfi_ext_lean_string_get_byte_fast[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_uget_byte_fast[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_utf8_next_fast[] = {117,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_string_utf8_at_end[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_utf8_byte_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_string_dec_eq[] = {101,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_string_dec_lt[] = {65,14,16,97,14,8};
+static const uint8_t jit_cfi_ext_lean_mk_thunk[] = {65,14,16,2,72,14,8};
+static const uint8_t jit_cfi_ext_lean_thunk_pure[] = {65,14,16,2,72,14,8};
+static const uint8_t jit_cfi_ext_lean_thunk_get[] = {118,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_thunk_get_own[] = {65,14,16,2,74,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_task_prio_of_nat[] = {2,104,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_task_spawn[] = {65,14,16,2,79,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_task_bind[] = {65,14,16,2,105,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_task_map[] = {65,14,16,2,105,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_task_get_own[] = {65,14,16,2,78,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_alloc_external[] = {65,14,16,119,14,8};
+static const uint8_t jit_cfi_ext_lean_get_external_class[] = {0};
+static const uint8_t jit_cfi_ext_lean_get_external_data[] = {0};
+static const uint8_t jit_cfi_ext_lean_set_external_data[] = {65,14,16,2,84,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_usize_to_nat[] = {99,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_unsigned_to_nat[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_to_nat[] = {99,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_succ[] = {65,14,16,103,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_nat_add[] = {89,14,16,96,14,8,73,14,16};
+static const uint8_t jit_cfi_ext_lean_nat_sub[] = {2,85,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_mul[] = {87,14,16,122,14,8,73,14,16};
+static const uint8_t jit_cfi_ext_lean_nat_div[] = {2,117,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_div_exact[] = {2,117,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_mod[] = {2,99,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_dec_eq[] = {121,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_dec_le[] = {121,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_dec_lt[] = {121,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_land[] = {118,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_lor[] = {118,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_lxor[] = {121,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_hash[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_shiftl[] = {2,98,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_shiftr[] = {2,84,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_int_to_int[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_to_int[] = {104,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_scalar_to_int64[] = {0};
+static const uint8_t jit_cfi_ext_lean_scalar_to_int[] = {0};
+static const uint8_t jit_cfi_ext_lean_nat_to_int[] = {92,14,16,79,14,8};
+static const uint8_t jit_cfi_ext_lean_int_neg[] = {65,14,16,113,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_int_neg_succ_of_nat[] = {65,14,16,2,97,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_int_add[] = {94,14,16,110,14,8,73,14,16};
+static const uint8_t jit_cfi_ext_lean_int_sub[] = {94,14,16,110,14,8,73,14,16};
+static const uint8_t jit_cfi_ext_lean_int_mul[] = {94,14,16,111,14,8,73,14,16};
+static const uint8_t jit_cfi_ext_lean_int_div[] = {92,14,16,2,87,14,8,69,14,16,85,14,8,68,14,16};
+static const uint8_t jit_cfi_ext_lean_int_div_exact[] = {92,14,16,2,87,14,8,69,14,16,85,14,8,68,14,16};
+static const uint8_t jit_cfi_ext_lean_int_mod[] = {2,103,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int_ediv[] = {92,14,16,2,105,14,8,73,14,16};
+static const uint8_t jit_cfi_ext_lean_int_emod[] = {92,14,16,2,96,14,8,73,14,16};
+static const uint8_t jit_cfi_ext_lean_int_to_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_nat_abs[] = {65,14,16,127,14,8,69,14,16};
+static const uint8_t jit_cfi_ext_lean_int_dec_eq[] = {111,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_int_dec_le[] = {2,67,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_int_dec_lt[] = {2,67,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_int_dec_nonneg[] = {103,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_bool_to_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_int8[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_int16[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_int32[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_int64[] = {0};
+static const uint8_t jit_cfi_ext_lean_bool_to_isize[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_uint8_of_nat_mk[] = {78,14,16,87,14,8,86,14,16,84,14,8};
+static const uint8_t jit_cfi_ext_lean_uint8_to_nat[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_log2[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_to_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_to_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_to_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_to_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_uint16_of_nat_mk[] = {78,14,16,87,14,8,86,14,16,84,14,8};
+static const uint8_t jit_cfi_ext_lean_uint16_to_nat[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_log2[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_to_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_to_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_to_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_to_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_uint32_of_nat_mk[] = {78,14,16,87,14,8,86,14,16,84,14,8};
+static const uint8_t jit_cfi_ext_lean_uint32_to_nat[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_log2[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_to_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_to_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_to_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_to_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_uint64_of_nat_mk[] = {78,14,16,87,14,8,93,14,16};
+static const uint8_t jit_cfi_ext_lean_uint64_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_mul_mod[] = {2,106,14,16,84,14,8};
+static const uint8_t jit_cfi_ext_lean_uint64_mul_hi[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_div_wide[] = {78,14,16,91,14,8};
+static const uint8_t jit_cfi_ext_lean_uint64_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_log2[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_mix_hash[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_mix_hash[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_to_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_to_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_to_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_to_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_usize_of_nat_mk[] = {78,14,16,87,14,8,93,14,16};
+static const uint8_t jit_cfi_ext_lean_usize_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_log2[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_to_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_to_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_to_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_to_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_of_int[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int8_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int8_to_int[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_abs[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_to_int16[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_to_int32[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_to_int64[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_to_isize[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_of_int[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int16_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int16_to_int[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_abs[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_to_int8[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_to_int32[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_to_int64[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_to_isize[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_of_int[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int32_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int32_to_int[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_abs[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_to_int8[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_to_int16[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_to_int64[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_to_isize[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_of_int[] = {79,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_int64_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_int64_to_int_sint[] = {104,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_int64_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_abs[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_to_int8[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_to_int16[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_to_int32[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_to_isize[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_of_int[] = {79,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_isize_of_nat[] = {77,14,16,76,14,8};
+static const uint8_t jit_cfi_ext_lean_isize_to_int[] = {104,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_isize_neg[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_mod[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_land[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_lor[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_xor[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_shift_right[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_shift_left[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_complement[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_abs[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_dec_eq[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_dec_lt[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_dec_le[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_to_int8[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_to_int16[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_to_int32[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_to_int64[] = {0};
+static const uint8_t jit_cfi_ext_lean_box_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_unbox_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_box_uint64[] = {65,14,16,108,14,8};
+static const uint8_t jit_cfi_ext_lean_unbox_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_box_usize[] = {65,14,16,108,14,8};
+static const uint8_t jit_cfi_ext_lean_unbox_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_box_float[] = {65,14,16,121,14,8};
+static const uint8_t jit_cfi_ext_lean_unbox_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_box_float32[] = {65,14,16,115,14,8};
+static const uint8_t jit_cfi_ext_lean_unbox_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_io_mk_world[] = {0};
+static const uint8_t jit_cfi_ext_lean_void_mk[] = {111,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_io_result_get_value[] = {0};
+static const uint8_t jit_cfi_ext_lean_io_result_get_error[] = {0};
+static const uint8_t jit_cfi_ext_lean_io_result_take_value[] = {2,97,14,16,73,14,8};
+static const uint8_t jit_cfi_ext_lean_io_result_mk_ok[] = {65,14,16,2,66,14,8};
+static const uint8_t jit_cfi_ext_lean_io_result_mk_error[] = {65,14,16,2,66,14,8};
+static const uint8_t jit_cfi_ext_lean_ptr_addr[] = {0};
+static const uint8_t jit_cfi_ext_lean_name_hash_ptr[] = {0};
+static const uint8_t jit_cfi_ext_lean_name_hash[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_to_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_to_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_to_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_to_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_to_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_to_int8[] = {65,14,16,2,87,14,8};
+static const uint8_t jit_cfi_ext_lean_float_to_int16[] = {65,14,16,2,87,14,8};
+static const uint8_t jit_cfi_ext_lean_float_to_int32[] = {65,14,16,2,84,14,8};
+static const uint8_t jit_cfi_ext_lean_float_to_int64[] = {65,14,16,2,88,14,8};
+static const uint8_t jit_cfi_ext_lean_float_to_isize[] = {65,14,16,2,88,14,8};
+static const uint8_t jit_cfi_ext_lean_float_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_negate[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_beq[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_decLe[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_decLt[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_minimum[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_minimum_number[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_maximum[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_maximum_number[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_to_uint8[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_to_uint16[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_to_uint32[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_to_uint64[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_to_usize[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_to_int8[] = {65,14,16,2,87,14,8};
+static const uint8_t jit_cfi_ext_lean_float32_to_int16[] = {65,14,16,2,87,14,8};
+static const uint8_t jit_cfi_ext_lean_float32_to_int32[] = {65,14,16,2,92,14,8};
+static const uint8_t jit_cfi_ext_lean_float32_to_int64[] = {65,14,16,2,88,14,8};
+static const uint8_t jit_cfi_ext_lean_float32_to_isize[] = {65,14,16,2,88,14,8};
+static const uint8_t jit_cfi_ext_lean_float32_add[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_sub[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_mul[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_div[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_negate[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_beq[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_decLe[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_decLt[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint8_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint16_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint32_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_uint64_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_usize_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_int8_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_int16_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_int32_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_int64_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_isize_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_float_to_float32[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_to_float[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_minimum[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_minimum_number[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_maximum[] = {0};
+static const uint8_t jit_cfi_ext_lean_float32_maximum_number[] = {0};
+static const uint8_t jit_cfi_ext_lean_hashmap_mk_idx[] = {0};
+static const uint8_t jit_cfi_ext_lean_hashset_mk_idx[] = {0};
+static const uint8_t jit_cfi_ext_lean_expr_data[] = {0};
+static const uint8_t jit_cfi_ext_lean_get_max_ctor_num_objs[] = {0};
+static const uint8_t jit_cfi_ext_lean_get_max_ctor_scalars_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_get_usize_size[] = {0};
+static const uint8_t jit_cfi_ext_lean_get_max_ctor_tag[] = {0};
+static const uint8_t jit_cfi_ext_lean_strict_or[] = {0};
+static const uint8_t jit_cfi_ext_lean_strict_and[] = {0};
+static const uint8_t jit_cfi_ext_lean_version_get_major[] = {0};
+static const uint8_t jit_cfi_ext_lean_version_get_minor[] = {0};
+static const uint8_t jit_cfi_ext_lean_version_get_patch[] = {0};
+static const uint8_t jit_cfi_ext_lean_version_get_is_release[] = {0};
+static const uint8_t jit_cfi_ext_lean_version_get_special_desc[] = {65,14,16,83,14,8};
+static const uint8_t jit_cfi_ext_lean_system_platform_target[] = {65,14,16,83,14,8};
+static const uint8_t jit_cfi_ext_lean_internal_is_stage0[] = {0};
+static const uint8_t jit_cfi_ext_lean_nat_pred[] = {105,14,16,78,14,8};
+static const uint8_t jit_cfi_ext_lean_manual_get_root[] = {65,14,16,83,14,8};
+static const uint8_t jit_cfi_ext_lean_runtime_hold[] = {0};
+static const uint8_t jit_cie[] = {20,0,0,0,0,0,0,0,1,122,82,0,1,120,16,1,27,12,7,8,144,1,0,0};
+static const uint8_t jit_cfi_saved_regs[] = {6};
 static const jit_stencil jit_stencils[] = {
-  {"mov", jit_code_mov, 16, jit_relocs_mov, 2, 0x3},
-  {"movi", jit_code_movi, 15, jit_relocs_movi, 2, 0x3},
-  {"movk", jit_code_movk, 15, jit_relocs_movk, 2, 0x200001},
-  {"ldabs64", jit_code_ldabs64, 18, jit_relocs_ldabs64, 2, 0x200001},
-  {"ldabs32", jit_code_ldabs32, 17, jit_relocs_ldabs32, 2, 0x200001},
-  {"ldabs16", jit_code_ldabs16, 18, jit_relocs_ldabs16, 2, 0x200001},
-  {"ldabs8", jit_code_ldabs8, 18, jit_relocs_ldabs8, 2, 0x200001},
-  {"load64", jit_code_load64, 27, jit_relocs_load64, 3, 0x7},
-  {"load32", jit_code_load32, 26, jit_relocs_load32, 3, 0x7},
-  {"load16", jit_code_load16, 27, jit_relocs_load16, 3, 0x7},
-  {"load8", jit_code_load8, 27, jit_relocs_load8, 3, 0x7},
-  {"store64", jit_code_store64, 27, jit_relocs_store64, 3, 0x7},
-  {"store32", jit_code_store32, 26, jit_relocs_store32, 3, 0x7},
-  {"store16", jit_code_store16, 28, jit_relocs_store16, 3, 0x7},
-  {"store8", jit_code_store8, 27, jit_relocs_store8, 3, 0x7},
-  {"proj_inc", jit_code_proj_inc, 65, jit_relocs_proj_inc, 5, 0x1000007},
-  {"alloc_ctor", jit_code_alloc_ctor, 156, jit_relocs_alloc_ctor, 10, 0x100000f},
-  {"set_tag", jit_code_set_tag, 16, jit_relocs_set_tag, 2, 0x3},
-  {"reset", jit_code_reset, 134, jit_relocs_reset, 6, 0x1000007},
-  {"inc", jit_code_inc, 46, jit_relocs_inc, 4, 0x1000001},
-  {"inc_n", jit_code_inc_n, 91, jit_relocs_inc_n, 10, 0x1000003},
-  {"inc_ref", jit_code_inc_ref, 38, jit_relocs_inc_ref, 3, 0x1000001},
-  {"inc_ref_n", jit_code_inc_ref_n, 81, jit_relocs_inc_ref_n, 9, 0x1000003},
-  {"dec", jit_code_dec, 52, jit_relocs_dec, 5, 0x1000001},
-  {"dec_ref", jit_code_dec_ref, 42, jit_relocs_dec_ref, 4, 0x1000001},
-  {"del", jit_code_del, 28, jit_relocs_del, 3, 0x1000001},
-  {"is_shared", jit_code_is_shared, 24, jit_relocs_is_shared, 2, 0x3},
-  {"is_tagged_ptr", jit_code_is_tagged_ptr, 21, jit_relocs_is_tagged_ptr, 2, 0x3},
-  {"box", jit_code_box, 24, jit_relocs_box, 2, 0x3},
-  {"unbox", jit_code_unbox, 19, jit_relocs_unbox, 2, 0x3},
-  {"jmp", jit_code_jmp, 5, jit_relocs_jmp, 1, 0x2000000},
-  {"br_eq", jit_code_br_eq, 26, jit_relocs_br_eq, 4, 0x3000003},
-  {"br_ne", jit_code_br_ne, 26, jit_relocs_br_ne, 4, 0x3000003},
-  {"br_tag_eq", jit_code_br_tag_eq, 39, jit_relocs_br_tag_eq, 4, 0x3000003},
-  {"br_tag_ne", jit_code_br_tag_ne, 39, jit_relocs_br_tag_ne, 4, 0x3000003},
-  {"br_scalar", jit_code_br_scalar, 20, jit_relocs_br_scalar, 3, 0x3000001},
-  {"ret", jit_code_ret, 9, jit_relocs_ret, 1, 0x1},
-  {"reti", jit_code_reti, 8, jit_relocs_reti, 1, 0x1},
-  {"unreachable", jit_code_unreachable, 6, jit_relocs_unreachable, 1, 0x0},
-  {"call", jit_code_call, 31, jit_relocs_call, 3, 0x800003},
-  {"tailcall", jit_code_tailcall, 5, jit_relocs_tailcall, 1, 0x800000},
-  {"apply_n", jit_code_apply_n, 61, jit_relocs_apply_n, 6, 0x1f},
-  {"apply_1", jit_code_apply_1, 54, jit_relocs_apply_1, 5, 0x33},
-  {"apply_2", jit_code_apply_2, 62, jit_relocs_apply_2, 6, 0x73},
-  {"apply_3", jit_code_apply_3, 70, jit_relocs_apply_3, 7, 0xf3},
-  {"apply_4", jit_code_apply_4, 78, jit_relocs_apply_4, 8, 0x1f3},
-  {"alloc_closure", jit_code_alloc_closure, 69, jit_relocs_alloc_closure, 5, 0x200007},
-  {"helper", jit_code_helper, 48, jit_relocs_helper, 4, 0x600011},
-  {"box_float", jit_code_box_float, 58, jit_relocs_box_float, 3, 0x3},
-  {"unbox_float", jit_code_unbox_float, 20, jit_relocs_unbox_float, 2, 0x3},
-  {"box_float32", jit_code_box_float32, 52, jit_relocs_box_float32, 3, 0x3},
-  {"unbox_float32", jit_code_unbox_float32, 19, jit_relocs_unbox_float32, 2, 0x3},
-  {"ncall0_u64", jit_code_ncall0_u64, 38, jit_relocs_ncall0_u64, 3, 0x400011},
-  {"ncall0_u32", jit_code_ncall0_u32, 40, jit_relocs_ncall0_u32, 3, 0x400011},
-  {"ncall0_u16", jit_code_ncall0_u16, 41, jit_relocs_ncall0_u16, 3, 0x400011},
-  {"ncall0_u8", jit_code_ncall0_u8, 41, jit_relocs_ncall0_u8, 3, 0x400011},
-  {"ncall1_u64", jit_code_ncall1_u64, 46, jit_relocs_ncall1_u64, 4, 0x400031},
-  {"ncall1_u32", jit_code_ncall1_u32, 48, jit_relocs_ncall1_u32, 4, 0x400031},
-  {"ncall1_u16", jit_code_ncall1_u16, 49, jit_relocs_ncall1_u16, 4, 0x400031},
-  {"ncall1_u8", jit_code_ncall1_u8, 49, jit_relocs_ncall1_u8, 4, 0x400031},
-  {"ncall2_u64", jit_code_ncall2_u64, 54, jit_relocs_ncall2_u64, 5, 0x400071},
-  {"ncall2_u32", jit_code_ncall2_u32, 56, jit_relocs_ncall2_u32, 5, 0x400071},
-  {"ncall2_u16", jit_code_ncall2_u16, 57, jit_relocs_ncall2_u16, 5, 0x400071},
-  {"ncall2_u8", jit_code_ncall2_u8, 57, jit_relocs_ncall2_u8, 5, 0x400071},
-  {"ncall3_u64", jit_code_ncall3_u64, 62, jit_relocs_ncall3_u64, 6, 0x4000f1},
-  {"ncall3_u32", jit_code_ncall3_u32, 64, jit_relocs_ncall3_u32, 6, 0x4000f1},
-  {"ncall3_u16", jit_code_ncall3_u16, 65, jit_relocs_ncall3_u16, 6, 0x4000f1},
-  {"ncall3_u8", jit_code_ncall3_u8, 65, jit_relocs_ncall3_u8, 6, 0x4000f1},
-  {"ncall4_u64", jit_code_ncall4_u64, 70, jit_relocs_ncall4_u64, 7, 0x4001f1},
-  {"ncall4_u32", jit_code_ncall4_u32, 72, jit_relocs_ncall4_u32, 7, 0x4001f1},
-  {"ncall4_u16", jit_code_ncall4_u16, 73, jit_relocs_ncall4_u16, 7, 0x4001f1},
-  {"ncall4_u8", jit_code_ncall4_u8, 73, jit_relocs_ncall4_u8, 7, 0x4001f1},
-  {"ncall5_u64", jit_code_ncall5_u64, 78, jit_relocs_ncall5_u64, 8, 0x4003f1},
-  {"ncall5_u32", jit_code_ncall5_u32, 80, jit_relocs_ncall5_u32, 8, 0x4003f1},
-  {"ncall5_u16", jit_code_ncall5_u16, 81, jit_relocs_ncall5_u16, 8, 0x4003f1},
-  {"ncall5_u8", jit_code_ncall5_u8, 81, jit_relocs_ncall5_u8, 8, 0x4003f1},
-  {"ncall6_u64", jit_code_ncall6_u64, 86, jit_relocs_ncall6_u64, 9, 0x4007f1},
-  {"ncall6_u32", jit_code_ncall6_u32, 88, jit_relocs_ncall6_u32, 9, 0x4007f1},
-  {"ncall6_u16", jit_code_ncall6_u16, 89, jit_relocs_ncall6_u16, 9, 0x4007f1},
-  {"ncall6_u8", jit_code_ncall6_u8, 89, jit_relocs_ncall6_u8, 9, 0x4007f1},
-  {"ncall7_u64", jit_code_ncall7_u64, 98, jit_relocs_ncall7_u64, 10, 0x400ff1},
-  {"ncall7_u32", jit_code_ncall7_u32, 100, jit_relocs_ncall7_u32, 10, 0x400ff1},
-  {"ncall7_u16", jit_code_ncall7_u16, 101, jit_relocs_ncall7_u16, 10, 0x400ff1},
-  {"ncall7_u8", jit_code_ncall7_u8, 101, jit_relocs_ncall7_u8, 10, 0x400ff1},
-  {"ncall8_u64", jit_code_ncall8_u64, 106, jit_relocs_ncall8_u64, 11, 0x401ff1},
-  {"ncall8_u32", jit_code_ncall8_u32, 108, jit_relocs_ncall8_u32, 11, 0x401ff1},
-  {"ncall8_u16", jit_code_ncall8_u16, 109, jit_relocs_ncall8_u16, 11, 0x401ff1},
-  {"ncall8_u8", jit_code_ncall8_u8, 109, jit_relocs_ncall8_u8, 11, 0x401ff1},
-  {"ncall9_u64", jit_code_ncall9_u64, 118, jit_relocs_ncall9_u64, 12, 0x403ff1},
-  {"ncall9_u32", jit_code_ncall9_u32, 120, jit_relocs_ncall9_u32, 12, 0x403ff1},
-  {"ncall9_u16", jit_code_ncall9_u16, 121, jit_relocs_ncall9_u16, 12, 0x403ff1},
-  {"ncall9_u8", jit_code_ncall9_u8, 121, jit_relocs_ncall9_u8, 12, 0x403ff1},
-  {"ncall10_u64", jit_code_ncall10_u64, 122, jit_relocs_ncall10_u64, 13, 0x407ff1},
-  {"ncall10_u32", jit_code_ncall10_u32, 124, jit_relocs_ncall10_u32, 13, 0x407ff1},
-  {"ncall10_u16", jit_code_ncall10_u16, 125, jit_relocs_ncall10_u16, 13, 0x407ff1},
-  {"ncall10_u8", jit_code_ncall10_u8, 125, jit_relocs_ncall10_u8, 13, 0x407ff1},
-  {"ncall11_u64", jit_code_ncall11_u64, 134, jit_relocs_ncall11_u64, 14, 0x40fff1},
-  {"ncall11_u32", jit_code_ncall11_u32, 136, jit_relocs_ncall11_u32, 14, 0x40fff1},
-  {"ncall11_u16", jit_code_ncall11_u16, 137, jit_relocs_ncall11_u16, 14, 0x40fff1},
-  {"ncall11_u8", jit_code_ncall11_u8, 137, jit_relocs_ncall11_u8, 14, 0x40fff1},
-  {"ncall12_u64", jit_code_ncall12_u64, 138, jit_relocs_ncall12_u64, 15, 0x41fff1},
-  {"ncall12_u32", jit_code_ncall12_u32, 140, jit_relocs_ncall12_u32, 15, 0x41fff1},
-  {"ncall12_u16", jit_code_ncall12_u16, 141, jit_relocs_ncall12_u16, 15, 0x41fff1},
-  {"ncall12_u8", jit_code_ncall12_u8, 141, jit_relocs_ncall12_u8, 15, 0x41fff1},
-  {"ext_lean_is_scalar", jit_code_ext_lean_is_scalar, 19, jit_relocs_ext_lean_is_scalar, 2, 0x21},
-  {"ext_lean_box", jit_code_ext_lean_box, 24, jit_relocs_ext_lean_box, 2, 0x21},
-  {"ext_lean_unbox", jit_code_ext_lean_unbox, 19, jit_relocs_ext_lean_unbox, 2, 0x21},
-  {"ext_lean_internal_get_rc", jit_code_ext_lean_internal_get_rc, 18, jit_relocs_ext_lean_internal_get_rc, 2, 0x21},
-  {"ext_lean_internal_set_rc", jit_code_ext_lean_internal_set_rc, 18, jit_relocs_ext_lean_internal_set_rc, 2, 0x60},
-  {"ext_lean_internal_add_rc", jit_code_ext_lean_internal_add_rc, 18, jit_relocs_ext_lean_internal_add_rc, 2, 0x60},
-  {"ext_lean_internal_sub_rc", jit_code_ext_lean_internal_sub_rc, 18, jit_relocs_ext_lean_internal_sub_rc, 2, 0x60},
-  {"ext_lean_usize_mul_checked", jit_code_ext_lean_usize_mul_checked, 37, jit_relocs_ext_lean_usize_mul_checked, 5, 0x1000061},
-  {"ext_lean_usize_add_checked", jit_code_ext_lean_usize_add_checked, 37, jit_relocs_ext_lean_usize_add_checked, 5, 0x1000061},
-  {"ext_lean_align", jit_code_ext_lean_align, 65, jit_relocs_ext_lean_align, 3, 0x61},
-  {"ext_lean_get_slot_idx", jit_code_ext_lean_get_slot_idx, 21, jit_relocs_ext_lean_get_slot_idx, 2, 0x21},
-  {"ext_lean_alloc_small_object", jit_code_ext_lean_alloc_small_object, 95, jit_relocs_ext_lean_alloc_small_object, 7, 0x1000021},
-  {"ext_lean_alloc_ctor_memory", jit_code_ext_lean_alloc_ctor_memory, 119, jit_relocs_ext_lean_alloc_ctor_memory, 7, 0x1000021},
-  {"ext_lean_small_object_size", jit_code_ext_lean_small_object_size, 20, jit_relocs_ext_lean_small_object_size, 2, 0x21},
-  {"ext_lean_free_small_object", jit_code_ext_lean_free_small_object, 15, jit_relocs_ext_lean_free_small_object, 2, 0x20},
-  {"ext_lean_ptr_tag", jit_code_ext_lean_ptr_tag, 20, jit_relocs_ext_lean_ptr_tag, 2, 0x21},
-  {"ext_lean_ptr_other", jit_code_ext_lean_ptr_other, 20, jit_relocs_ext_lean_ptr_other, 2, 0x21},
-  {"ext_lean_inc_ref_n", jit_code_ext_lean_inc_ref_n, 69, jit_relocs_ext_lean_inc_ref_n, 6, 0x1000060},
-  {"ext_lean_inc_ref", jit_code_ext_lean_inc_ref, 38, jit_relocs_ext_lean_inc_ref, 3, 0x1000020},
-  {"ext_lean_dec_ref", jit_code_ext_lean_dec_ref, 42, jit_relocs_ext_lean_dec_ref, 4, 0x1000020},
-  {"ext_lean_inc", jit_code_ext_lean_inc, 46, jit_relocs_ext_lean_inc, 4, 0x1000020},
-  {"ext_lean_inc_n", jit_code_ext_lean_inc_n, 79, jit_relocs_ext_lean_inc_n, 7, 0x1000060},
-  {"ext_lean_dec", jit_code_ext_lean_dec, 52, jit_relocs_ext_lean_dec, 5, 0x1000020},
-  {"ext_lean_obj_tag", jit_code_ext_lean_obj_tag, 31, jit_relocs_ext_lean_obj_tag, 2, 0x21},
-  {"ext_lean_obj_tag_nat", jit_code_ext_lean_obj_tag_nat, 39, jit_relocs_ext_lean_obj_tag_nat, 2, 0x21},
-  {"ext_lean_to_ctor", jit_code_ext_lean_to_ctor, 16, jit_relocs_ext_lean_to_ctor, 2, 0x21},
-  {"ext_lean_to_closure", jit_code_ext_lean_to_closure, 39, jit_relocs_ext_lean_to_closure, 3, 0x31},
-  {"ext_lean_to_array", jit_code_ext_lean_to_array, 16, jit_relocs_ext_lean_to_array, 2, 0x21},
-  {"ext_lean_to_sarray", jit_code_ext_lean_to_sarray, 16, jit_relocs_ext_lean_to_sarray, 2, 0x21},
-  {"ext_lean_to_string", jit_code_ext_lean_to_string, 16, jit_relocs_ext_lean_to_string, 2, 0x21},
-  {"ext_lean_to_thunk", jit_code_ext_lean_to_thunk, 39, jit_relocs_ext_lean_to_thunk, 3, 0x31},
-  {"ext_lean_to_task", jit_code_ext_lean_to_task, 39, jit_relocs_ext_lean_to_task, 3, 0x31},
-  {"ext_lean_to_promise", jit_code_ext_lean_to_promise, 16, jit_relocs_ext_lean_to_promise, 2, 0x21},
-  {"ext_lean_to_ref", jit_code_ext_lean_to_ref, 16, jit_relocs_ext_lean_to_ref, 2, 0x21},
-  {"ext_lean_to_external", jit_code_ext_lean_to_external, 16, jit_relocs_ext_lean_to_external, 2, 0x21},
-  {"ext_lean_is_exclusive_obj", jit_code_ext_lean_is_exclusive_obj, 34, jit_relocs_ext_lean_is_exclusive_obj, 2, 0x21},
-  {"ext_lean_del_object", jit_code_ext_lean_del_object, 28, jit_relocs_ext_lean_del_object, 3, 0x1000020},
-  {"ext_lean_mark_linear_core", jit_code_ext_lean_mark_linear_core, 15, jit_relocs_ext_lean_mark_linear_core, 1, 0x20},
-  {"ext_lean_set_st_header", jit_code_ext_lean_set_st_header, 50, jit_relocs_ext_lean_set_st_header, 3, 0xe0},
-  {"ext_lean_set_non_heap_header", jit_code_ext_lean_set_non_heap_header, 56, jit_relocs_ext_lean_set_non_heap_header, 4, 0x1e0},
-  {"ext_lean_set_non_heap_header_for_big", jit_code_ext_lean_set_non_heap_header_for_big, 46, jit_relocs_ext_lean_set_non_heap_header_for_big, 3, 0xe0},
-  {"ext_lean_ctor_num_objs", jit_code_ext_lean_ctor_num_objs, 20, jit_relocs_ext_lean_ctor_num_objs, 2, 0x21},
-  {"ext_lean_ctor_obj_cptr", jit_code_ext_lean_ctor_obj_cptr, 20, jit_relocs_ext_lean_ctor_obj_cptr, 2, 0x21},
-  {"ext_lean_ctor_scalar_cptr", jit_code_ext_lean_ctor_scalar_cptr, 28, jit_relocs_ext_lean_ctor_scalar_cptr, 2, 0x21},
-  {"ext_lean_alloc_ctor", jit_code_ext_lean_alloc_ctor, 165, jit_relocs_ext_lean_alloc_ctor, 9, 0x10000e1},
-  {"ext_lean_ctor_get", jit_code_ext_lean_ctor_get, 29, jit_relocs_ext_lean_ctor_get, 3, 0x61},
-  {"ext_lean_dec_ref_known", jit_code_ext_lean_dec_ref_known, 129, jit_relocs_ext_lean_dec_ref_known, 7, 0x1000060},
-  {"ext_lean_ctor_set", jit_code_ext_lean_ctor_set, 29, jit_relocs_ext_lean_ctor_set, 3, 0xe0},
-  {"ext_lean_ctor_set_tag", jit_code_ext_lean_ctor_set_tag, 20, jit_relocs_ext_lean_ctor_set_tag, 2, 0x60},
-  {"ext_lean_ctor_release", jit_code_ext_lean_ctor_release, 65, jit_relocs_ext_lean_ctor_release, 4, 0x1000060},
-  {"ext_lean_ctor_get_usize", jit_code_ext_lean_ctor_get_usize, 29, jit_relocs_ext_lean_ctor_get_usize, 3, 0x61},
-  {"ext_lean_ctor_get_uint8", jit_code_ext_lean_ctor_get_uint8, 29, jit_relocs_ext_lean_ctor_get_uint8, 3, 0x61},
-  {"ext_lean_ctor_get_uint16", jit_code_ext_lean_ctor_get_uint16, 29, jit_relocs_ext_lean_ctor_get_uint16, 3, 0x61},
-  {"ext_lean_ctor_get_uint32", jit_code_ext_lean_ctor_get_uint32, 28, jit_relocs_ext_lean_ctor_get_uint32, 3, 0x61},
-  {"ext_lean_ctor_get_uint64", jit_code_ext_lean_ctor_get_uint64, 29, jit_relocs_ext_lean_ctor_get_uint64, 3, 0x61},
-  {"ext_lean_ctor_get_float", jit_code_ext_lean_ctor_get_float, 29, jit_relocs_ext_lean_ctor_get_float, 3, 0x61},
-  {"ext_lean_ctor_get_float32", jit_code_ext_lean_ctor_get_float32, 28, jit_relocs_ext_lean_ctor_get_float32, 3, 0x61},
-  {"ext_lean_ctor_set_usize", jit_code_ext_lean_ctor_set_usize, 29, jit_relocs_ext_lean_ctor_set_usize, 3, 0xe0},
-  {"ext_lean_ctor_set_uint8", jit_code_ext_lean_ctor_set_uint8, 29, jit_relocs_ext_lean_ctor_set_uint8, 3, 0xe0},
-  {"ext_lean_ctor_set_uint16", jit_code_ext_lean_ctor_set_uint16, 30, jit_relocs_ext_lean_ctor_set_uint16, 3, 0xe0},
-  {"ext_lean_ctor_set_uint32", jit_code_ext_lean_ctor_set_uint32, 28, jit_relocs_ext_lean_ctor_set_uint32, 3, 0xe0},
-  {"ext_lean_ctor_set_uint64", jit_code_ext_lean_ctor_set_uint64, 29, jit_relocs_ext_lean_ctor_set_uint64, 3, 0xe0},
-  {"ext_lean_ctor_set_float", jit_code_ext_lean_ctor_set_float, 32, jit_relocs_ext_lean_ctor_set_float, 3, 0xe0},
-  {"ext_lean_ctor_set_float32", jit_code_ext_lean_ctor_set_float32, 28, jit_relocs_ext_lean_ctor_set_float32, 3, 0xe0},
-  {"ext_lean_closure_fun", jit_code_ext_lean_closure_fun, 43, jit_relocs_ext_lean_closure_fun, 3, 0x31},
-  {"ext_lean_closure_arity", jit_code_ext_lean_closure_arity, 43, jit_relocs_ext_lean_closure_arity, 3, 0x31},
-  {"ext_lean_closure_num_fixed", jit_code_ext_lean_closure_num_fixed, 43, jit_relocs_ext_lean_closure_num_fixed, 3, 0x31},
-  {"ext_lean_closure_arg_cptr", jit_code_ext_lean_closure_arg_cptr, 43, jit_relocs_ext_lean_closure_arg_cptr, 3, 0x31},
-  {"ext_lean_alloc_closure", jit_code_ext_lean_alloc_closure, 100, jit_relocs_ext_lean_alloc_closure, 6, 0xf1},
-  {"ext_lean_closure_get", jit_code_ext_lean_closure_get, 52, jit_relocs_ext_lean_closure_get, 4, 0x71},
-  {"ext_lean_closure_set", jit_code_ext_lean_closure_set, 52, jit_relocs_ext_lean_closure_set, 4, 0xf0},
-  {"ext_lean_closure_byte_size", jit_code_ext_lean_closure_byte_size, 51, jit_relocs_ext_lean_closure_byte_size, 3, 0x31},
-  {"ext_lean_closure_data_byte_size", jit_code_ext_lean_closure_data_byte_size, 51, jit_relocs_ext_lean_closure_data_byte_size, 3, 0x31},
-  {"ext_lean_alloc_array", jit_code_ext_lean_alloc_array, 84, jit_relocs_ext_lean_alloc_array, 6, 0x1000061},
-  {"ext_lean_array_size", jit_code_ext_lean_array_size, 20, jit_relocs_ext_lean_array_size, 2, 0x21},
-  {"ext_lean_array_capacity", jit_code_ext_lean_array_capacity, 20, jit_relocs_ext_lean_array_capacity, 2, 0x21},
-  {"ext_lean_array_byte_size", jit_code_ext_lean_array_byte_size, 28, jit_relocs_ext_lean_array_byte_size, 2, 0x21},
-  {"ext_lean_array_data_byte_size", jit_code_ext_lean_array_data_byte_size, 28, jit_relocs_ext_lean_array_data_byte_size, 2, 0x21},
-  {"ext_lean_array_cptr", jit_code_ext_lean_array_cptr, 20, jit_relocs_ext_lean_array_cptr, 2, 0x21},
-  {"ext_lean_array_set_size", jit_code_ext_lean_array_set_size, 20, jit_relocs_ext_lean_array_set_size, 2, 0x60},
-  {"ext_lean_array_get_core", jit_code_ext_lean_array_get_core, 29, jit_relocs_ext_lean_array_get_core, 3, 0x61},
-  {"ext_lean_array_set_core", jit_code_ext_lean_array_set_core, 29, jit_relocs_ext_lean_array_set_core, 3, 0xe0},
-  {"ext_lean_array_mark_linear_core", jit_code_ext_lean_array_mark_linear_core, 15, jit_relocs_ext_lean_array_mark_linear_core, 1, 0x20},
-  {"ext_lean_array_sz", jit_code_ext_lean_array_sz, 66, jit_relocs_ext_lean_array_sz, 4, 0x1000021},
-  {"ext_lean_array_get_size", jit_code_ext_lean_array_get_size, 28, jit_relocs_ext_lean_array_get_size, 2, 0x21},
-  {"ext_lean_mk_empty_array", jit_code_ext_lean_mk_empty_array, 39, jit_relocs_ext_lean_mk_empty_array, 2, 0x1},
-  {"ext_lean_mk_empty_array_with_capacity", jit_code_ext_lean_mk_empty_array_with_capacity, 93, jit_relocs_ext_lean_mk_empty_array_with_capacity, 6, 0x1000021},
-  {"ext_lean_array_uget", jit_code_ext_lean_array_uget, 67, jit_relocs_ext_lean_array_uget, 5, 0x1000061},
-  {"ext_lean_array_uget_borrowed", jit_code_ext_lean_array_uget_borrowed, 29, jit_relocs_ext_lean_array_uget_borrowed, 3, 0x61},
-  {"ext_lean_array_fget", jit_code_ext_lean_array_fget, 71, jit_relocs_ext_lean_array_fget, 5, 0x1000061},
-  {"ext_lean_array_fget_borrowed", jit_code_ext_lean_array_fget_borrowed, 33, jit_relocs_ext_lean_array_fget_borrowed, 3, 0x61},
-  {"ext_lean_array_get", jit_code_ext_lean_array_get, 139, jit_relocs_ext_lean_array_get, 9, 0x10000e1},
-  {"ext_lean_array_get_borrowed", jit_code_ext_lean_array_get_borrowed, 73, jit_relocs_ext_lean_array_get_borrowed, 7, 0x10000e1},
-  {"ext_lean_ensure_exclusive_array", jit_code_ext_lean_ensure_exclusive_array, 36, jit_relocs_ext_lean_ensure_exclusive_array, 3, 0x21},
-  {"ext_lean_array_mark_linear", jit_code_ext_lean_array_mark_linear, 37, jit_relocs_ext_lean_array_mark_linear, 3, 0x21},
-  {"ext_lean_array_propagate_mark", jit_code_ext_lean_array_propagate_mark, 54, jit_relocs_ext_lean_array_propagate_mark, 4, 0x61},
-  {"ext_lean_array_uset", jit_code_ext_lean_array_uset, 98, jit_relocs_ext_lean_array_uset, 7, 0x10000e1},
-  {"ext_lean_array_fset", jit_code_ext_lean_array_fset, 101, jit_relocs_ext_lean_array_fset, 7, 0x10000e1},
-  {"ext_lean_array_set", jit_code_ext_lean_array_set, 139, jit_relocs_ext_lean_array_set, 8, 0x10000e1},
-  {"ext_lean_array_pop", jit_code_ext_lean_array_pop, 94, jit_relocs_ext_lean_array_pop, 5, 0x1000021},
-  {"ext_lean_array_uswap", jit_code_ext_lean_array_uswap, 69, jit_relocs_ext_lean_array_uswap, 5, 0xe1},
-  {"ext_lean_array_fswap", jit_code_ext_lean_array_fswap, 77, jit_relocs_ext_lean_array_fswap, 5, 0xe1},
-  {"ext_lean_array_swap", jit_code_ext_lean_array_swap, 111, jit_relocs_ext_lean_array_swap, 5, 0xe1},
-  {"ext_lean_alloc_sarray", jit_code_ext_lean_alloc_sarray, 118, jit_relocs_ext_lean_alloc_sarray, 9, 0x10000e1},
-  {"ext_lean_sarray_elem_size", jit_code_ext_lean_sarray_elem_size, 23, jit_relocs_ext_lean_sarray_elem_size, 2, 0x21},
-  {"ext_lean_sarray_capacity", jit_code_ext_lean_sarray_capacity, 20, jit_relocs_ext_lean_sarray_capacity, 2, 0x21},
-  {"ext_lean_sarray_byte_size", jit_code_ext_lean_sarray_byte_size, 32, jit_relocs_ext_lean_sarray_byte_size, 2, 0x21},
-  {"ext_lean_sarray_size", jit_code_ext_lean_sarray_size, 20, jit_relocs_ext_lean_sarray_size, 2, 0x21},
-  {"ext_lean_sarray_data_byte_size", jit_code_ext_lean_sarray_data_byte_size, 32, jit_relocs_ext_lean_sarray_data_byte_size, 2, 0x21},
-  {"ext_lean_sarray_set_size", jit_code_ext_lean_sarray_set_size, 20, jit_relocs_ext_lean_sarray_set_size, 2, 0x60},
-  {"ext_lean_sarray_cptr", jit_code_ext_lean_sarray_cptr, 20, jit_relocs_ext_lean_sarray_cptr, 2, 0x21},
-  {"ext_lean_sarray_mark_linear_core", jit_code_ext_lean_sarray_mark_linear_core, 15, jit_relocs_ext_lean_sarray_mark_linear_core, 1, 0x20},
-  {"ext_lean_sarray_ensure_exclusive", jit_code_ext_lean_sarray_ensure_exclusive, 38, jit_relocs_ext_lean_sarray_ensure_exclusive, 3, 0x21},
-  {"ext_lean_sarray_mark_linear", jit_code_ext_lean_sarray_mark_linear, 39, jit_relocs_ext_lean_sarray_mark_linear, 3, 0x21},
-  {"ext_lean_sarray_propagate_mark", jit_code_ext_lean_sarray_propagate_mark, 56, jit_relocs_ext_lean_sarray_propagate_mark, 4, 0x61},
-  {"ext_lean_sarray_dec_eq", jit_code_ext_lean_sarray_dec_eq, 72, jit_relocs_ext_lean_sarray_dec_eq, 6, 0x1000061},
-  {"ext_lean_mk_empty_byte_array", jit_code_ext_lean_mk_empty_byte_array, 69, jit_relocs_ext_lean_mk_empty_byte_array, 5, 0x1000021},
-  {"ext_lean_byte_array_size", jit_code_ext_lean_byte_array_size, 28, jit_relocs_ext_lean_byte_array_size, 2, 0x21},
-  {"ext_lean_byte_array_uget", jit_code_ext_lean_byte_array_uget, 29, jit_relocs_ext_lean_byte_array_uget, 3, 0x61},
-  {"ext_lean_byte_array_get", jit_code_ext_lean_byte_array_get, 57, jit_relocs_ext_lean_byte_array_get, 4, 0x61},
-  {"ext_lean_byte_array_get_as_nat", jit_code_ext_lean_byte_array_get_as_nat, 65, jit_relocs_ext_lean_byte_array_get_as_nat, 4, 0x61},
-  {"ext_lean_byte_array_fget", jit_code_ext_lean_byte_array_fget, 32, jit_relocs_ext_lean_byte_array_fget, 3, 0x61},
-  {"ext_lean_byte_array_shrink", jit_code_ext_lean_byte_array_shrink, 64, jit_relocs_ext_lean_byte_array_shrink, 4, 0x61},
-  {"ext_lean_byte_array_uset", jit_code_ext_lean_byte_array_uset, 56, jit_relocs_ext_lean_byte_array_uset, 5, 0xe1},
-  {"ext_lean_byte_array_uget_uint32_le", jit_code_ext_lean_byte_array_uget_uint32_le, 28, jit_relocs_ext_lean_byte_array_uget_uint32_le, 3, 0x61},
-  {"ext_lean_byte_array_uset_uint32_le", jit_code_ext_lean_byte_array_uset_uint32_le, 56, jit_relocs_ext_lean_byte_array_uset_uint32_le, 5, 0xe1},
-  {"ext_lean_byte_array_uget_uint16_le", jit_code_ext_lean_byte_array_uget_uint16_le, 29, jit_relocs_ext_lean_byte_array_uget_uint16_le, 3, 0x61},
-  {"ext_lean_byte_array_uset_uint16_le", jit_code_ext_lean_byte_array_uset_uint16_le, 57, jit_relocs_ext_lean_byte_array_uset_uint16_le, 5, 0xe1},
-  {"ext_lean_byte_array_uget_uint64_le", jit_code_ext_lean_byte_array_uget_uint64_le, 29, jit_relocs_ext_lean_byte_array_uget_uint64_le, 3, 0x61},
-  {"ext_lean_byte_array_uset_uint64_le", jit_code_ext_lean_byte_array_uset_uint64_le, 56, jit_relocs_ext_lean_byte_array_uset_uint64_le, 5, 0xe1},
-  {"ext_lean_byte_array_set", jit_code_ext_lean_byte_array_set, 81, jit_relocs_ext_lean_byte_array_set, 6, 0xe1},
-  {"ext_lean_byte_array_fset", jit_code_ext_lean_byte_array_fset, 59, jit_relocs_ext_lean_byte_array_fset, 5, 0xe1},
-  {"ext_lean_byte_array_dec_lt", jit_code_ext_lean_byte_array_dec_lt, 34, jit_relocs_ext_lean_byte_array_dec_lt, 4, 0x61},
-  {"ext_lean_mk_empty_float_array", jit_code_ext_lean_mk_empty_float_array, 93, jit_relocs_ext_lean_mk_empty_float_array, 6, 0x1000021},
-  {"ext_lean_float_array_size", jit_code_ext_lean_float_array_size, 28, jit_relocs_ext_lean_float_array_size, 2, 0x21},
-  {"ext_lean_float_array_cptr", jit_code_ext_lean_float_array_cptr, 20, jit_relocs_ext_lean_float_array_cptr, 2, 0x21},
-  {"ext_lean_float_array_uget", jit_code_ext_lean_float_array_uget, 29, jit_relocs_ext_lean_float_array_uget, 3, 0x61},
-  {"ext_lean_float_array_fget", jit_code_ext_lean_float_array_fget, 33, jit_relocs_ext_lean_float_array_fget, 3, 0x61},
-  {"ext_lean_float_array_get", jit_code_ext_lean_float_array_get, 70, jit_relocs_ext_lean_float_array_get, 6, 0x1000061},
-  {"ext_lean_float_array_uset", jit_code_ext_lean_float_array_uset, 69, jit_relocs_ext_lean_float_array_uset, 5, 0xe1},
-  {"ext_lean_float_array_fset", jit_code_ext_lean_float_array_fset, 73, jit_relocs_ext_lean_float_array_fset, 5, 0xe1},
-  {"ext_lean_float_array_set", jit_code_ext_lean_float_array_set, 93, jit_relocs_ext_lean_float_array_set, 6, 0xe1},
-  {"ext_lean_alloc_string", jit_code_ext_lean_alloc_string, 82, jit_relocs_ext_lean_alloc_string, 7, 0x10000e1},
-  {"ext_lean_string_capacity", jit_code_ext_lean_string_capacity, 20, jit_relocs_ext_lean_string_capacity, 2, 0x21},
-  {"ext_lean_string_byte_size", jit_code_ext_lean_string_byte_size, 24, jit_relocs_ext_lean_string_byte_size, 2, 0x21},
-  {"ext_lean_char_default_value", jit_code_ext_lean_char_default_value, 12, jit_relocs_ext_lean_char_default_value, 1, 0x1},
-  {"ext_lean_string_cstr", jit_code_ext_lean_string_cstr, 20, jit_relocs_ext_lean_string_cstr, 2, 0x21},
-  {"ext_lean_string_size", jit_code_ext_lean_string_size, 20, jit_relocs_ext_lean_string_size, 2, 0x21},
-  {"ext_lean_string_len", jit_code_ext_lean_string_len, 20, jit_relocs_ext_lean_string_len, 2, 0x21},
-  {"ext_lean_string_data_byte_size", jit_code_ext_lean_string_data_byte_size, 24, jit_relocs_ext_lean_string_data_byte_size, 2, 0x21},
-  {"ext_lean_string_mark_linear_core", jit_code_ext_lean_string_mark_linear_core, 15, jit_relocs_ext_lean_string_mark_linear_core, 1, 0x20},
-  {"ext_lean_string_ensure_exclusive", jit_code_ext_lean_string_ensure_exclusive, 38, jit_relocs_ext_lean_string_ensure_exclusive, 3, 0x21},
-  {"ext_lean_string_mark_linear", jit_code_ext_lean_string_mark_linear, 39, jit_relocs_ext_lean_string_mark_linear, 3, 0x21},
-  {"ext_lean_string_propagate_mark", jit_code_ext_lean_string_propagate_mark, 56, jit_relocs_ext_lean_string_propagate_mark, 4, 0x61},
-  {"ext_lean_string_push", jit_code_ext_lean_string_push, 281, jit_relocs_ext_lean_string_push, 8, 0x1000061},
-  {"ext_lean_string_length", jit_code_ext_lean_string_length, 28, jit_relocs_ext_lean_string_length, 2, 0x21},
-  {"ext_lean_string_utf8_get_fast", jit_code_ext_lean_string_utf8_get_fast, 58, jit_relocs_ext_lean_string_utf8_get_fast, 4, 0x61},
-  {"ext_lean_string_get_byte_fast", jit_code_ext_lean_string_get_byte_fast, 32, jit_relocs_ext_lean_string_get_byte_fast, 3, 0x61},
-  {"ext_lean_string_uget_byte_fast", jit_code_ext_lean_string_uget_byte_fast, 29, jit_relocs_ext_lean_string_uget_byte_fast, 3, 0x61},
-  {"ext_lean_string_utf8_next_fast", jit_code_ext_lean_string_utf8_next_fast, 73, jit_relocs_ext_lean_string_utf8_next_fast, 6, 0x1000061},
-  {"ext_lean_string_utf8_at_end", jit_code_ext_lean_string_utf8_at_end, 51, jit_relocs_ext_lean_string_utf8_at_end, 3, 0x61},
-  {"ext_lean_string_utf8_byte_size", jit_code_ext_lean_string_utf8_byte_size, 28, jit_relocs_ext_lean_string_utf8_byte_size, 2, 0x21},
-  {"ext_lean_string_dec_eq", jit_code_ext_lean_string_dec_eq, 72, jit_relocs_ext_lean_string_dec_eq, 6, 0x1000061},
-  {"ext_lean_string_dec_lt", jit_code_ext_lean_string_dec_lt, 34, jit_relocs_ext_lean_string_dec_lt, 4, 0x61},
-  {"ext_lean_mk_thunk", jit_code_ext_lean_mk_thunk, 73, jit_relocs_ext_lean_mk_thunk, 4, 0x31},
-  {"ext_lean_thunk_pure", jit_code_ext_lean_thunk_pure, 73, jit_relocs_ext_lean_thunk_pure, 4, 0x31},
-  {"ext_lean_thunk_get", jit_code_ext_lean_thunk_get, 71, jit_relocs_ext_lean_thunk_get, 6, 0x1000031},
-  {"ext_lean_thunk_get_own", jit_code_ext_lean_thunk_get_own, 93, jit_relocs_ext_lean_thunk_get_own, 5, 0x1000031},
-  {"ext_lean_task_prio_of_nat", jit_code_ext_lean_task_prio_of_nat, 121, jit_relocs_ext_lean_task_prio_of_nat, 8, 0x1000031},
-  {"ext_lean_task_spawn", jit_code_ext_lean_task_spawn, 123, jit_relocs_ext_lean_task_spawn, 7, 0x1000071},
-  {"ext_lean_task_bind", jit_code_ext_lean_task_bind, 155, jit_relocs_ext_lean_task_bind, 9, 0x10001f1},
-  {"ext_lean_task_map", jit_code_ext_lean_task_map, 155, jit_relocs_ext_lean_task_map, 9, 0x10001f1},
-  {"ext_lean_task_get_own", jit_code_ext_lean_task_get_own, 117, jit_relocs_ext_lean_task_get_own, 6, 0x1000031},
-  {"ext_lean_alloc_external", jit_code_ext_lean_alloc_external, 56, jit_relocs_ext_lean_alloc_external, 4, 0x61},
-  {"ext_lean_get_external_class", jit_code_ext_lean_get_external_class, 20, jit_relocs_ext_lean_get_external_class, 2, 0x21},
-  {"ext_lean_get_external_data", jit_code_ext_lean_get_external_data, 20, jit_relocs_ext_lean_get_external_data, 2, 0x21},
-  {"ext_lean_set_external_data", jit_code_ext_lean_set_external_data, 107, jit_relocs_ext_lean_set_external_data, 6, 0x1000061},
-  {"ext_lean_usize_to_nat", jit_code_ext_lean_usize_to_nat, 52, jit_relocs_ext_lean_usize_to_nat, 5, 0x1000021},
-  {"ext_lean_unsigned_to_nat", jit_code_ext_lean_unsigned_to_nat, 26, jit_relocs_ext_lean_unsigned_to_nat, 2, 0x21},
-  {"ext_lean_uint64_to_nat", jit_code_ext_lean_uint64_to_nat, 52, jit_relocs_ext_lean_uint64_to_nat, 5, 0x1000021},
-  {"ext_lean_nat_succ", jit_code_ext_lean_nat_succ, 69, jit_relocs_ext_lean_nat_succ, 5, 0x1000021},
-  {"ext_lean_nat_add", jit_code_ext_lean_nat_add, 83, jit_relocs_ext_lean_nat_add, 6, 0x1000061},
-  {"ext_lean_nat_sub", jit_code_ext_lean_nat_sub, 102, jit_relocs_ext_lean_nat_sub, 8, 0x1000061},
-  {"ext_lean_nat_mul", jit_code_ext_lean_nat_mul, 100, jit_relocs_ext_lean_nat_mul, 6, 0x1000061},
-  {"ext_lean_nat_div", jit_code_ext_lean_nat_div, 137, jit_relocs_ext_lean_nat_div, 8, 0x1000061},
-  {"ext_lean_nat_div_exact", jit_code_ext_lean_nat_div_exact, 137, jit_relocs_ext_lean_nat_div_exact, 8, 0x1000061},
-  {"ext_lean_nat_mod", jit_code_ext_lean_nat_mod, 119, jit_relocs_ext_lean_nat_mod, 6, 0x1000061},
-  {"ext_lean_nat_dec_eq", jit_code_ext_lean_nat_dec_eq, 73, jit_relocs_ext_lean_nat_dec_eq, 5, 0x1000061},
-  {"ext_lean_nat_dec_le", jit_code_ext_lean_nat_dec_le, 73, jit_relocs_ext_lean_nat_dec_le, 5, 0x1000061},
-  {"ext_lean_nat_dec_lt", jit_code_ext_lean_nat_dec_lt, 73, jit_relocs_ext_lean_nat_dec_lt, 5, 0x1000061},
-  {"ext_lean_nat_land", jit_code_ext_lean_nat_land, 74, jit_relocs_ext_lean_nat_land, 6, 0x1000061},
-  {"ext_lean_nat_lor", jit_code_ext_lean_nat_lor, 74, jit_relocs_ext_lean_nat_lor, 6, 0x1000061},
-  {"ext_lean_nat_lxor", jit_code_ext_lean_nat_lxor, 77, jit_relocs_ext_lean_nat_lxor, 6, 0x1000061},
-  {"ext_lean_nat_hash", jit_code_ext_lean_nat_hash, 49, jit_relocs_ext_lean_nat_hash, 5, 0x1000021},
-  {"ext_lean_nat_shiftl", jit_code_ext_lean_nat_shiftl, 118, jit_relocs_ext_lean_nat_shiftl, 6, 0x1000061},
-  {"ext_lean_nat_shiftr", jit_code_ext_lean_nat_shiftr, 101, jit_relocs_ext_lean_nat_shiftr, 6, 0x1000061},
-  {"ext_lean_int_to_int", jit_code_ext_lean_int_to_int, 26, jit_relocs_ext_lean_int_to_int, 2, 0x21},
-  {"ext_lean_int64_to_int", jit_code_ext_lean_int64_to_int, 57, jit_relocs_ext_lean_int64_to_int, 5, 0x1000021},
-  {"ext_lean_scalar_to_int64", jit_code_ext_lean_scalar_to_int64, 21, jit_relocs_ext_lean_scalar_to_int64, 2, 0x21},
-  {"ext_lean_scalar_to_int", jit_code_ext_lean_scalar_to_int, 21, jit_relocs_ext_lean_scalar_to_int, 2, 0x21},
-  {"ext_lean_nat_to_int", jit_code_ext_lean_nat_to_int, 51, jit_relocs_ext_lean_nat_to_int, 3, 0x21},
-  {"ext_lean_int_neg", jit_code_ext_lean_int_neg, 69, jit_relocs_ext_lean_int_neg, 5, 0x1000021},
-  {"ext_lean_int_neg_succ_of_nat", jit_code_ext_lean_int_neg_succ_of_nat, 221, jit_relocs_ext_lean_int_neg_succ_of_nat, 10, 0x1000021},
-  {"ext_lean_int_add", jit_code_ext_lean_int_add, 99, jit_relocs_ext_lean_int_add, 6, 0x1000061},
-  {"ext_lean_int_sub", jit_code_ext_lean_int_sub, 99, jit_relocs_ext_lean_int_sub, 6, 0x1000061},
-  {"ext_lean_int_mul", jit_code_ext_lean_int_mul, 100, jit_relocs_ext_lean_int_mul, 6, 0x1000061},
-  {"ext_lean_int_div", jit_code_ext_lean_int_div, 155, jit_relocs_ext_lean_int_div, 6, 0x1000061},
-  {"ext_lean_int_div_exact", jit_code_ext_lean_int_div_exact, 155, jit_relocs_ext_lean_int_div_exact, 6, 0x1000061},
-  {"ext_lean_int_mod", jit_code_ext_lean_int_mod, 123, jit_relocs_ext_lean_int_mod, 6, 0x1000061},
-  {"ext_lean_int_ediv", jit_code_ext_lean_int_ediv, 162, jit_relocs_ext_lean_int_ediv, 6, 0x1000061},
-  {"ext_lean_int_emod", jit_code_ext_lean_int_emod, 150, jit_relocs_ext_lean_int_emod, 6, 0x1000061},
-  {"ext_lean_int_to_nat", jit_code_ext_lean_int_to_nat, 33, jit_relocs_ext_lean_int_to_nat, 3, 0x21},
-  {"ext_lean_nat_abs", jit_code_ext_lean_nat_abs, 134, jit_relocs_ext_lean_nat_abs, 7, 0x1000021},
-  {"ext_lean_int_dec_eq", jit_code_ext_lean_int_dec_eq, 63, jit_relocs_ext_lean_int_dec_eq, 5, 0x1000061},
-  {"ext_lean_int_dec_le", jit_code_ext_lean_int_dec_le, 83, jit_relocs_ext_lean_int_dec_le, 5, 0x1000061},
-  {"ext_lean_int_dec_lt", jit_code_ext_lean_int_dec_lt, 83, jit_relocs_ext_lean_int_dec_lt, 5, 0x1000061},
-  {"ext_lean_int_dec_nonneg", jit_code_ext_lean_int_dec_nonneg, 50, jit_relocs_ext_lean_int_dec_nonneg, 4, 0x1000021},
-  {"ext_lean_bool_to_uint8", jit_code_ext_lean_bool_to_uint8, 17, jit_relocs_ext_lean_bool_to_uint8, 2, 0x21},
-  {"ext_lean_bool_to_uint16", jit_code_ext_lean_bool_to_uint16, 17, jit_relocs_ext_lean_bool_to_uint16, 2, 0x21},
-  {"ext_lean_bool_to_uint32", jit_code_ext_lean_bool_to_uint32, 17, jit_relocs_ext_lean_bool_to_uint32, 2, 0x21},
-  {"ext_lean_bool_to_uint64", jit_code_ext_lean_bool_to_uint64, 17, jit_relocs_ext_lean_bool_to_uint64, 2, 0x21},
-  {"ext_lean_bool_to_usize", jit_code_ext_lean_bool_to_usize, 17, jit_relocs_ext_lean_bool_to_usize, 2, 0x21},
-  {"ext_lean_bool_to_int8", jit_code_ext_lean_bool_to_int8, 17, jit_relocs_ext_lean_bool_to_int8, 2, 0x21},
-  {"ext_lean_bool_to_int16", jit_code_ext_lean_bool_to_int16, 17, jit_relocs_ext_lean_bool_to_int16, 2, 0x21},
-  {"ext_lean_bool_to_int32", jit_code_ext_lean_bool_to_int32, 17, jit_relocs_ext_lean_bool_to_int32, 2, 0x21},
-  {"ext_lean_bool_to_int64", jit_code_ext_lean_bool_to_int64, 17, jit_relocs_ext_lean_bool_to_int64, 2, 0x21},
-  {"ext_lean_bool_to_isize", jit_code_ext_lean_bool_to_isize, 17, jit_relocs_ext_lean_bool_to_isize, 2, 0x21},
-  {"ext_lean_uint8_of_nat", jit_code_ext_lean_uint8_of_nat, 40, jit_relocs_ext_lean_uint8_of_nat, 3, 0x21},
-  {"ext_lean_uint8_of_nat_mk", jit_code_ext_lean_uint8_of_nat_mk, 81, jit_relocs_ext_lean_uint8_of_nat_mk, 5, 0x1000021},
-  {"ext_lean_uint8_to_nat", jit_code_ext_lean_uint8_to_nat, 27, jit_relocs_ext_lean_uint8_to_nat, 2, 0x21},
-  {"ext_lean_uint8_add", jit_code_ext_lean_uint8_add, 27, jit_relocs_ext_lean_uint8_add, 3, 0x61},
-  {"ext_lean_uint8_sub", jit_code_ext_lean_uint8_sub, 27, jit_relocs_ext_lean_uint8_sub, 3, 0x61},
-  {"ext_lean_uint8_mul", jit_code_ext_lean_uint8_mul, 28, jit_relocs_ext_lean_uint8_mul, 3, 0x61},
-  {"ext_lean_uint8_div", jit_code_ext_lean_uint8_div, 50, jit_relocs_ext_lean_uint8_div, 5, 0x1000061},
-  {"ext_lean_uint8_mod", jit_code_ext_lean_uint8_mod, 41, jit_relocs_ext_lean_uint8_mod, 3, 0x61},
-  {"ext_lean_uint8_land", jit_code_ext_lean_uint8_land, 28, jit_relocs_ext_lean_uint8_land, 3, 0x61},
-  {"ext_lean_uint8_lor", jit_code_ext_lean_uint8_lor, 28, jit_relocs_ext_lean_uint8_lor, 3, 0x61},
-  {"ext_lean_uint8_xor", jit_code_ext_lean_uint8_xor, 28, jit_relocs_ext_lean_uint8_xor, 3, 0x61},
-  {"ext_lean_uint8_shift_left", jit_code_ext_lean_uint8_shift_left, 34, jit_relocs_ext_lean_uint8_shift_left, 3, 0x61},
-  {"ext_lean_uint8_shift_right", jit_code_ext_lean_uint8_shift_right, 34, jit_relocs_ext_lean_uint8_shift_right, 3, 0x61},
-  {"ext_lean_uint8_complement", jit_code_ext_lean_uint8_complement, 22, jit_relocs_ext_lean_uint8_complement, 2, 0x21},
-  {"ext_lean_uint8_neg", jit_code_ext_lean_uint8_neg, 21, jit_relocs_ext_lean_uint8_neg, 2, 0x21},
-  {"ext_lean_uint8_log2", jit_code_ext_lean_uint8_log2, 52, jit_relocs_ext_lean_uint8_log2, 2, 0x21},
-  {"ext_lean_uint8_dec_eq", jit_code_ext_lean_uint8_dec_eq, 30, jit_relocs_ext_lean_uint8_dec_eq, 3, 0x61},
-  {"ext_lean_uint8_dec_lt", jit_code_ext_lean_uint8_dec_lt, 30, jit_relocs_ext_lean_uint8_dec_lt, 3, 0x61},
-  {"ext_lean_uint8_dec_le", jit_code_ext_lean_uint8_dec_le, 30, jit_relocs_ext_lean_uint8_dec_le, 3, 0x61},
-  {"ext_lean_uint8_to_uint16", jit_code_ext_lean_uint8_to_uint16, 17, jit_relocs_ext_lean_uint8_to_uint16, 2, 0x21},
-  {"ext_lean_uint8_to_uint32", jit_code_ext_lean_uint8_to_uint32, 17, jit_relocs_ext_lean_uint8_to_uint32, 2, 0x21},
-  {"ext_lean_uint8_to_uint64", jit_code_ext_lean_uint8_to_uint64, 17, jit_relocs_ext_lean_uint8_to_uint64, 2, 0x21},
-  {"ext_lean_uint8_to_usize", jit_code_ext_lean_uint8_to_usize, 17, jit_relocs_ext_lean_uint8_to_usize, 2, 0x21},
-  {"ext_lean_uint16_of_nat", jit_code_ext_lean_uint16_of_nat, 40, jit_relocs_ext_lean_uint16_of_nat, 3, 0x21},
-  {"ext_lean_uint16_of_nat_mk", jit_code_ext_lean_uint16_of_nat_mk, 81, jit_relocs_ext_lean_uint16_of_nat_mk, 5, 0x1000021},
-  {"ext_lean_uint16_to_nat", jit_code_ext_lean_uint16_to_nat, 27, jit_relocs_ext_lean_uint16_to_nat, 2, 0x21},
-  {"ext_lean_uint16_add", jit_code_ext_lean_uint16_add, 27, jit_relocs_ext_lean_uint16_add, 3, 0x61},
-  {"ext_lean_uint16_sub", jit_code_ext_lean_uint16_sub, 27, jit_relocs_ext_lean_uint16_sub, 3, 0x61},
-  {"ext_lean_uint16_mul", jit_code_ext_lean_uint16_mul, 28, jit_relocs_ext_lean_uint16_mul, 3, 0x61},
-  {"ext_lean_uint16_div", jit_code_ext_lean_uint16_div, 54, jit_relocs_ext_lean_uint16_div, 5, 0x1000061},
-  {"ext_lean_uint16_mod", jit_code_ext_lean_uint16_mod, 41, jit_relocs_ext_lean_uint16_mod, 3, 0x61},
-  {"ext_lean_uint16_land", jit_code_ext_lean_uint16_land, 28, jit_relocs_ext_lean_uint16_land, 3, 0x61},
-  {"ext_lean_uint16_lor", jit_code_ext_lean_uint16_lor, 28, jit_relocs_ext_lean_uint16_lor, 3, 0x61},
-  {"ext_lean_uint16_xor", jit_code_ext_lean_uint16_xor, 28, jit_relocs_ext_lean_uint16_xor, 3, 0x61},
-  {"ext_lean_uint16_shift_left", jit_code_ext_lean_uint16_shift_left, 33, jit_relocs_ext_lean_uint16_shift_left, 3, 0x61},
-  {"ext_lean_uint16_shift_right", jit_code_ext_lean_uint16_shift_right, 31, jit_relocs_ext_lean_uint16_shift_right, 3, 0x61},
-  {"ext_lean_uint16_complement", jit_code_ext_lean_uint16_complement, 22, jit_relocs_ext_lean_uint16_complement, 2, 0x21},
-  {"ext_lean_uint16_neg", jit_code_ext_lean_uint16_neg, 21, jit_relocs_ext_lean_uint16_neg, 2, 0x21},
-  {"ext_lean_uint16_log2", jit_code_ext_lean_uint16_log2, 56, jit_relocs_ext_lean_uint16_log2, 2, 0x21},
-  {"ext_lean_uint16_dec_eq", jit_code_ext_lean_uint16_dec_eq, 31, jit_relocs_ext_lean_uint16_dec_eq, 3, 0x61},
-  {"ext_lean_uint16_dec_lt", jit_code_ext_lean_uint16_dec_lt, 31, jit_relocs_ext_lean_uint16_dec_lt, 3, 0x61},
-  {"ext_lean_uint16_dec_le", jit_code_ext_lean_uint16_dec_le, 31, jit_relocs_ext_lean_uint16_dec_le, 3, 0x61},
-  {"ext_lean_uint16_to_uint8", jit_code_ext_lean_uint16_to_uint8, 17, jit_relocs_ext_lean_uint16_to_uint8, 2, 0x21},
-  {"ext_lean_uint16_to_uint32", jit_code_ext_lean_uint16_to_uint32, 17, jit_relocs_ext_lean_uint16_to_uint32, 2, 0x21},
-  {"ext_lean_uint16_to_uint64", jit_code_ext_lean_uint16_to_uint64, 17, jit_relocs_ext_lean_uint16_to_uint64, 2, 0x21},
-  {"ext_lean_uint16_to_usize", jit_code_ext_lean_uint16_to_usize, 17, jit_relocs_ext_lean_uint16_to_usize, 2, 0x21},
-  {"ext_lean_uint32_of_nat", jit_code_ext_lean_uint32_of_nat, 40, jit_relocs_ext_lean_uint32_of_nat, 3, 0x21},
-  {"ext_lean_uint32_of_nat_mk", jit_code_ext_lean_uint32_of_nat_mk, 81, jit_relocs_ext_lean_uint32_of_nat_mk, 5, 0x1000021},
-  {"ext_lean_uint32_to_nat", jit_code_ext_lean_uint32_to_nat, 26, jit_relocs_ext_lean_uint32_to_nat, 2, 0x21},
-  {"ext_lean_uint32_add", jit_code_ext_lean_uint32_add, 24, jit_relocs_ext_lean_uint32_add, 3, 0x61},
-  {"ext_lean_uint32_sub", jit_code_ext_lean_uint32_sub, 24, jit_relocs_ext_lean_uint32_sub, 3, 0x61},
-  {"ext_lean_uint32_mul", jit_code_ext_lean_uint32_mul, 25, jit_relocs_ext_lean_uint32_mul, 3, 0x61},
-  {"ext_lean_uint32_div", jit_code_ext_lean_uint32_div, 47, jit_relocs_ext_lean_uint32_div, 5, 0x1000061},
-  {"ext_lean_uint32_mod", jit_code_ext_lean_uint32_mod, 36, jit_relocs_ext_lean_uint32_mod, 3, 0x61},
-  {"ext_lean_uint32_land", jit_code_ext_lean_uint32_land, 24, jit_relocs_ext_lean_uint32_land, 3, 0x61},
-  {"ext_lean_uint32_lor", jit_code_ext_lean_uint32_lor, 24, jit_relocs_ext_lean_uint32_lor, 3, 0x61},
-  {"ext_lean_uint32_xor", jit_code_ext_lean_uint32_xor, 24, jit_relocs_ext_lean_uint32_xor, 3, 0x61},
-  {"ext_lean_uint32_shift_left", jit_code_ext_lean_uint32_shift_left, 27, jit_relocs_ext_lean_uint32_shift_left, 3, 0x61},
-  {"ext_lean_uint32_shift_right", jit_code_ext_lean_uint32_shift_right, 27, jit_relocs_ext_lean_uint32_shift_right, 3, 0x61},
-  {"ext_lean_uint32_complement", jit_code_ext_lean_uint32_complement, 18, jit_relocs_ext_lean_uint32_complement, 2, 0x21},
-  {"ext_lean_uint32_neg", jit_code_ext_lean_uint32_neg, 18, jit_relocs_ext_lean_uint32_neg, 2, 0x21},
-  {"ext_lean_uint32_log2", jit_code_ext_lean_uint32_log2, 52, jit_relocs_ext_lean_uint32_log2, 2, 0x21},
-  {"ext_lean_uint32_dec_eq", jit_code_ext_lean_uint32_dec_eq, 29, jit_relocs_ext_lean_uint32_dec_eq, 3, 0x61},
-  {"ext_lean_uint32_dec_lt", jit_code_ext_lean_uint32_dec_lt, 29, jit_relocs_ext_lean_uint32_dec_lt, 3, 0x61},
-  {"ext_lean_uint32_dec_le", jit_code_ext_lean_uint32_dec_le, 29, jit_relocs_ext_lean_uint32_dec_le, 3, 0x61},
-  {"ext_lean_uint32_to_uint8", jit_code_ext_lean_uint32_to_uint8, 17, jit_relocs_ext_lean_uint32_to_uint8, 2, 0x21},
-  {"ext_lean_uint32_to_uint16", jit_code_ext_lean_uint32_to_uint16, 17, jit_relocs_ext_lean_uint32_to_uint16, 2, 0x21},
-  {"ext_lean_uint32_to_uint64", jit_code_ext_lean_uint32_to_uint64, 16, jit_relocs_ext_lean_uint32_to_uint64, 2, 0x21},
-  {"ext_lean_uint32_to_usize", jit_code_ext_lean_uint32_to_usize, 16, jit_relocs_ext_lean_uint32_to_usize, 2, 0x21},
-  {"ext_lean_uint64_of_nat", jit_code_ext_lean_uint64_of_nat, 49, jit_relocs_ext_lean_uint64_of_nat, 5, 0x1000021},
-  {"ext_lean_uint64_of_nat_mk", jit_code_ext_lean_uint64_of_nat_mk, 86, jit_relocs_ext_lean_uint64_of_nat_mk, 7, 0x1000021},
-  {"ext_lean_uint64_add", jit_code_ext_lean_uint64_add, 24, jit_relocs_ext_lean_uint64_add, 3, 0x61},
-  {"ext_lean_uint64_sub", jit_code_ext_lean_uint64_sub, 24, jit_relocs_ext_lean_uint64_sub, 3, 0x61},
-  {"ext_lean_uint64_mul", jit_code_ext_lean_uint64_mul, 25, jit_relocs_ext_lean_uint64_mul, 3, 0x61},
-  {"ext_lean_uint64_mul_mod", jit_code_ext_lean_uint64_mul_mod, 153, jit_relocs_ext_lean_uint64_mul_mod, 13, 0x10000e1},
-  {"ext_lean_uint64_mul_hi", jit_code_ext_lean_uint64_mul_hi, 24, jit_relocs_ext_lean_uint64_mul_hi, 3, 0x61},
-  {"ext_lean_uint64_div_wide", jit_code_ext_lean_uint64_div_wide, 64, jit_relocs_ext_lean_uint64_div_wide, 7, 0x10000e1},
-  {"ext_lean_uint64_div", jit_code_ext_lean_uint64_div, 78, jit_relocs_ext_lean_uint64_div, 7, 0x1000061},
-  {"ext_lean_uint64_mod", jit_code_ext_lean_uint64_mod, 68, jit_relocs_ext_lean_uint64_mod, 5, 0x1000061},
-  {"ext_lean_uint64_land", jit_code_ext_lean_uint64_land, 24, jit_relocs_ext_lean_uint64_land, 3, 0x61},
-  {"ext_lean_uint64_lor", jit_code_ext_lean_uint64_lor, 24, jit_relocs_ext_lean_uint64_lor, 3, 0x61},
-  {"ext_lean_uint64_xor", jit_code_ext_lean_uint64_xor, 24, jit_relocs_ext_lean_uint64_xor, 3, 0x61},
-  {"ext_lean_uint64_shift_left", jit_code_ext_lean_uint64_shift_left, 28, jit_relocs_ext_lean_uint64_shift_left, 3, 0x61},
-  {"ext_lean_uint64_shift_right", jit_code_ext_lean_uint64_shift_right, 28, jit_relocs_ext_lean_uint64_shift_right, 3, 0x61},
-  {"ext_lean_uint64_complement", jit_code_ext_lean_uint64_complement, 19, jit_relocs_ext_lean_uint64_complement, 2, 0x21},
-  {"ext_lean_uint64_neg", jit_code_ext_lean_uint64_neg, 18, jit_relocs_ext_lean_uint64_neg, 2, 0x21},
-  {"ext_lean_uint64_log2", jit_code_ext_lean_uint64_log2, 55, jit_relocs_ext_lean_uint64_log2, 2, 0x21},
-  {"ext_lean_uint64_dec_eq", jit_code_ext_lean_uint64_dec_eq, 29, jit_relocs_ext_lean_uint64_dec_eq, 3, 0x61},
-  {"ext_lean_uint64_dec_lt", jit_code_ext_lean_uint64_dec_lt, 29, jit_relocs_ext_lean_uint64_dec_lt, 3, 0x61},
-  {"ext_lean_uint64_dec_le", jit_code_ext_lean_uint64_dec_le, 29, jit_relocs_ext_lean_uint64_dec_le, 3, 0x61},
-  {"ext_lean_uint64_mix_hash", jit_code_ext_lean_uint64_mix_hash, 55, jit_relocs_ext_lean_uint64_mix_hash, 3, 0x61},
-  {"ext_lean_uint32_mix_hash", jit_code_ext_lean_uint32_mix_hash, 52, jit_relocs_ext_lean_uint32_mix_hash, 3, 0x61},
-  {"ext_lean_uint64_to_uint8", jit_code_ext_lean_uint64_to_uint8, 17, jit_relocs_ext_lean_uint64_to_uint8, 2, 0x21},
-  {"ext_lean_uint64_to_uint16", jit_code_ext_lean_uint64_to_uint16, 17, jit_relocs_ext_lean_uint64_to_uint16, 2, 0x21},
-  {"ext_lean_uint64_to_uint32", jit_code_ext_lean_uint64_to_uint32, 16, jit_relocs_ext_lean_uint64_to_uint32, 2, 0x21},
-  {"ext_lean_uint64_to_usize", jit_code_ext_lean_uint64_to_usize, 16, jit_relocs_ext_lean_uint64_to_usize, 2, 0x21},
-  {"ext_lean_usize_of_nat", jit_code_ext_lean_usize_of_nat, 49, jit_relocs_ext_lean_usize_of_nat, 5, 0x1000021},
-  {"ext_lean_usize_of_nat_mk", jit_code_ext_lean_usize_of_nat_mk, 86, jit_relocs_ext_lean_usize_of_nat_mk, 7, 0x1000021},
-  {"ext_lean_usize_add", jit_code_ext_lean_usize_add, 24, jit_relocs_ext_lean_usize_add, 3, 0x61},
-  {"ext_lean_usize_sub", jit_code_ext_lean_usize_sub, 24, jit_relocs_ext_lean_usize_sub, 3, 0x61},
-  {"ext_lean_usize_mul", jit_code_ext_lean_usize_mul, 25, jit_relocs_ext_lean_usize_mul, 3, 0x61},
-  {"ext_lean_usize_div", jit_code_ext_lean_usize_div, 78, jit_relocs_ext_lean_usize_div, 7, 0x1000061},
-  {"ext_lean_usize_mod", jit_code_ext_lean_usize_mod, 68, jit_relocs_ext_lean_usize_mod, 5, 0x1000061},
-  {"ext_lean_usize_land", jit_code_ext_lean_usize_land, 24, jit_relocs_ext_lean_usize_land, 3, 0x61},
-  {"ext_lean_usize_lor", jit_code_ext_lean_usize_lor, 24, jit_relocs_ext_lean_usize_lor, 3, 0x61},
-  {"ext_lean_usize_xor", jit_code_ext_lean_usize_xor, 24, jit_relocs_ext_lean_usize_xor, 3, 0x61},
-  {"ext_lean_usize_shift_left", jit_code_ext_lean_usize_shift_left, 28, jit_relocs_ext_lean_usize_shift_left, 3, 0x61},
-  {"ext_lean_usize_shift_right", jit_code_ext_lean_usize_shift_right, 28, jit_relocs_ext_lean_usize_shift_right, 3, 0x61},
-  {"ext_lean_usize_complement", jit_code_ext_lean_usize_complement, 19, jit_relocs_ext_lean_usize_complement, 2, 0x21},
-  {"ext_lean_usize_neg", jit_code_ext_lean_usize_neg, 18, jit_relocs_ext_lean_usize_neg, 2, 0x21},
-  {"ext_lean_usize_log2", jit_code_ext_lean_usize_log2, 55, jit_relocs_ext_lean_usize_log2, 2, 0x21},
-  {"ext_lean_usize_dec_eq", jit_code_ext_lean_usize_dec_eq, 29, jit_relocs_ext_lean_usize_dec_eq, 3, 0x61},
-  {"ext_lean_usize_dec_lt", jit_code_ext_lean_usize_dec_lt, 29, jit_relocs_ext_lean_usize_dec_lt, 3, 0x61},
-  {"ext_lean_usize_dec_le", jit_code_ext_lean_usize_dec_le, 29, jit_relocs_ext_lean_usize_dec_le, 3, 0x61},
-  {"ext_lean_usize_to_uint8", jit_code_ext_lean_usize_to_uint8, 17, jit_relocs_ext_lean_usize_to_uint8, 2, 0x21},
-  {"ext_lean_usize_to_uint16", jit_code_ext_lean_usize_to_uint16, 17, jit_relocs_ext_lean_usize_to_uint16, 2, 0x21},
-  {"ext_lean_usize_to_uint32", jit_code_ext_lean_usize_to_uint32, 16, jit_relocs_ext_lean_usize_to_uint32, 2, 0x21},
-  {"ext_lean_usize_to_uint64", jit_code_ext_lean_usize_to_uint64, 16, jit_relocs_ext_lean_usize_to_uint64, 2, 0x21},
-  {"ext_lean_int8_of_int", jit_code_ext_lean_int8_of_int, 40, jit_relocs_ext_lean_int8_of_int, 3, 0x21},
-  {"ext_lean_int8_of_nat", jit_code_ext_lean_int8_of_nat, 40, jit_relocs_ext_lean_int8_of_nat, 3, 0x21},
-  {"ext_lean_int8_to_int", jit_code_ext_lean_int8_to_int, 27, jit_relocs_ext_lean_int8_to_int, 2, 0x21},
-  {"ext_lean_int8_neg", jit_code_ext_lean_int8_neg, 21, jit_relocs_ext_lean_int8_neg, 2, 0x21},
-  {"ext_lean_int8_add", jit_code_ext_lean_int8_add, 27, jit_relocs_ext_lean_int8_add, 3, 0x61},
-  {"ext_lean_int8_sub", jit_code_ext_lean_int8_sub, 27, jit_relocs_ext_lean_int8_sub, 3, 0x61},
-  {"ext_lean_int8_mul", jit_code_ext_lean_int8_mul, 28, jit_relocs_ext_lean_int8_mul, 3, 0x61},
-  {"ext_lean_int8_div", jit_code_ext_lean_int8_div, 56, jit_relocs_ext_lean_int8_div, 5, 0x1000061},
-  {"ext_lean_int8_mod", jit_code_ext_lean_int8_mod, 47, jit_relocs_ext_lean_int8_mod, 3, 0x61},
-  {"ext_lean_int8_land", jit_code_ext_lean_int8_land, 28, jit_relocs_ext_lean_int8_land, 3, 0x61},
-  {"ext_lean_int8_lor", jit_code_ext_lean_int8_lor, 28, jit_relocs_ext_lean_int8_lor, 3, 0x61},
-  {"ext_lean_int8_xor", jit_code_ext_lean_int8_xor, 28, jit_relocs_ext_lean_int8_xor, 3, 0x61},
-  {"ext_lean_int8_shift_right", jit_code_ext_lean_int8_shift_right, 34, jit_relocs_ext_lean_int8_shift_right, 3, 0x61},
-  {"ext_lean_int8_shift_left", jit_code_ext_lean_int8_shift_left, 34, jit_relocs_ext_lean_int8_shift_left, 3, 0x61},
-  {"ext_lean_int8_complement", jit_code_ext_lean_int8_complement, 22, jit_relocs_ext_lean_int8_complement, 2, 0x21},
-  {"ext_lean_int8_abs", jit_code_ext_lean_int8_abs, 29, jit_relocs_ext_lean_int8_abs, 2, 0x21},
-  {"ext_lean_int8_dec_eq", jit_code_ext_lean_int8_dec_eq, 30, jit_relocs_ext_lean_int8_dec_eq, 3, 0x61},
-  {"ext_lean_int8_dec_lt", jit_code_ext_lean_int8_dec_lt, 30, jit_relocs_ext_lean_int8_dec_lt, 3, 0x61},
-  {"ext_lean_int8_dec_le", jit_code_ext_lean_int8_dec_le, 30, jit_relocs_ext_lean_int8_dec_le, 3, 0x61},
-  {"ext_lean_int8_to_int16", jit_code_ext_lean_int8_to_int16, 20, jit_relocs_ext_lean_int8_to_int16, 2, 0x21},
-  {"ext_lean_int8_to_int32", jit_code_ext_lean_int8_to_int32, 19, jit_relocs_ext_lean_int8_to_int32, 2, 0x21},
-  {"ext_lean_int8_to_int64", jit_code_ext_lean_int8_to_int64, 17, jit_relocs_ext_lean_int8_to_int64, 2, 0x21},
-  {"ext_lean_int8_to_isize", jit_code_ext_lean_int8_to_isize, 17, jit_relocs_ext_lean_int8_to_isize, 2, 0x21},
-  {"ext_lean_int16_of_int", jit_code_ext_lean_int16_of_int, 40, jit_relocs_ext_lean_int16_of_int, 3, 0x21},
-  {"ext_lean_int16_of_nat", jit_code_ext_lean_int16_of_nat, 40, jit_relocs_ext_lean_int16_of_nat, 3, 0x21},
-  {"ext_lean_int16_to_int", jit_code_ext_lean_int16_to_int, 27, jit_relocs_ext_lean_int16_to_int, 2, 0x21},
-  {"ext_lean_int16_neg", jit_code_ext_lean_int16_neg, 21, jit_relocs_ext_lean_int16_neg, 2, 0x21},
-  {"ext_lean_int16_add", jit_code_ext_lean_int16_add, 27, jit_relocs_ext_lean_int16_add, 3, 0x61},
-  {"ext_lean_int16_sub", jit_code_ext_lean_int16_sub, 27, jit_relocs_ext_lean_int16_sub, 3, 0x61},
-  {"ext_lean_int16_mul", jit_code_ext_lean_int16_mul, 28, jit_relocs_ext_lean_int16_mul, 3, 0x61},
-  {"ext_lean_int16_div", jit_code_ext_lean_int16_div, 55, jit_relocs_ext_lean_int16_div, 5, 0x1000061},
-  {"ext_lean_int16_mod", jit_code_ext_lean_int16_mod, 43, jit_relocs_ext_lean_int16_mod, 3, 0x61},
-  {"ext_lean_int16_land", jit_code_ext_lean_int16_land, 28, jit_relocs_ext_lean_int16_land, 3, 0x61},
-  {"ext_lean_int16_lor", jit_code_ext_lean_int16_lor, 28, jit_relocs_ext_lean_int16_lor, 3, 0x61},
-  {"ext_lean_int16_xor", jit_code_ext_lean_int16_xor, 28, jit_relocs_ext_lean_int16_xor, 3, 0x61},
-  {"ext_lean_int16_shift_right", jit_code_ext_lean_int16_shift_right, 34, jit_relocs_ext_lean_int16_shift_right, 3, 0x61},
-  {"ext_lean_int16_shift_left", jit_code_ext_lean_int16_shift_left, 33, jit_relocs_ext_lean_int16_shift_left, 3, 0x61},
-  {"ext_lean_int16_complement", jit_code_ext_lean_int16_complement, 22, jit_relocs_ext_lean_int16_complement, 2, 0x21},
-  {"ext_lean_int16_abs", jit_code_ext_lean_int16_abs, 29, jit_relocs_ext_lean_int16_abs, 2, 0x21},
-  {"ext_lean_int16_dec_eq", jit_code_ext_lean_int16_dec_eq, 31, jit_relocs_ext_lean_int16_dec_eq, 3, 0x61},
-  {"ext_lean_int16_dec_lt", jit_code_ext_lean_int16_dec_lt, 31, jit_relocs_ext_lean_int16_dec_lt, 3, 0x61},
-  {"ext_lean_int16_dec_le", jit_code_ext_lean_int16_dec_le, 31, jit_relocs_ext_lean_int16_dec_le, 3, 0x61},
-  {"ext_lean_int16_to_int8", jit_code_ext_lean_int16_to_int8, 17, jit_relocs_ext_lean_int16_to_int8, 2, 0x21},
-  {"ext_lean_int16_to_int32", jit_code_ext_lean_int16_to_int32, 19, jit_relocs_ext_lean_int16_to_int32, 2, 0x21},
-  {"ext_lean_int16_to_int64", jit_code_ext_lean_int16_to_int64, 17, jit_relocs_ext_lean_int16_to_int64, 2, 0x21},
-  {"ext_lean_int16_to_isize", jit_code_ext_lean_int16_to_isize, 17, jit_relocs_ext_lean_int16_to_isize, 2, 0x21},
-  {"ext_lean_int32_of_int", jit_code_ext_lean_int32_of_int, 40, jit_relocs_ext_lean_int32_of_int, 3, 0x21},
-  {"ext_lean_int32_of_nat", jit_code_ext_lean_int32_of_nat, 40, jit_relocs_ext_lean_int32_of_nat, 3, 0x21},
-  {"ext_lean_int32_to_int", jit_code_ext_lean_int32_to_int, 26, jit_relocs_ext_lean_int32_to_int, 2, 0x21},
-  {"ext_lean_int32_neg", jit_code_ext_lean_int32_neg, 18, jit_relocs_ext_lean_int32_neg, 2, 0x21},
-  {"ext_lean_int32_add", jit_code_ext_lean_int32_add, 24, jit_relocs_ext_lean_int32_add, 3, 0x61},
-  {"ext_lean_int32_sub", jit_code_ext_lean_int32_sub, 24, jit_relocs_ext_lean_int32_sub, 3, 0x61},
-  {"ext_lean_int32_mul", jit_code_ext_lean_int32_mul, 25, jit_relocs_ext_lean_int32_mul, 3, 0x61},
-  {"ext_lean_int32_div", jit_code_ext_lean_int32_div, 72, jit_relocs_ext_lean_int32_div, 5, 0x1000061},
-  {"ext_lean_int32_mod", jit_code_ext_lean_int32_mod, 62, jit_relocs_ext_lean_int32_mod, 3, 0x61},
-  {"ext_lean_int32_land", jit_code_ext_lean_int32_land, 24, jit_relocs_ext_lean_int32_land, 3, 0x61},
-  {"ext_lean_int32_lor", jit_code_ext_lean_int32_lor, 24, jit_relocs_ext_lean_int32_lor, 3, 0x61},
-  {"ext_lean_int32_xor", jit_code_ext_lean_int32_xor, 24, jit_relocs_ext_lean_int32_xor, 3, 0x61},
-  {"ext_lean_int32_shift_right", jit_code_ext_lean_int32_shift_right, 27, jit_relocs_ext_lean_int32_shift_right, 3, 0x61},
-  {"ext_lean_int32_shift_left", jit_code_ext_lean_int32_shift_left, 27, jit_relocs_ext_lean_int32_shift_left, 3, 0x61},
-  {"ext_lean_int32_complement", jit_code_ext_lean_int32_complement, 18, jit_relocs_ext_lean_int32_complement, 2, 0x21},
-  {"ext_lean_int32_abs", jit_code_ext_lean_int32_abs, 23, jit_relocs_ext_lean_int32_abs, 2, 0x21},
-  {"ext_lean_int32_dec_eq", jit_code_ext_lean_int32_dec_eq, 29, jit_relocs_ext_lean_int32_dec_eq, 3, 0x61},
-  {"ext_lean_int32_dec_lt", jit_code_ext_lean_int32_dec_lt, 29, jit_relocs_ext_lean_int32_dec_lt, 3, 0x61},
-  {"ext_lean_int32_dec_le", jit_code_ext_lean_int32_dec_le, 29, jit_relocs_ext_lean_int32_dec_le, 3, 0x61},
-  {"ext_lean_int32_to_int8", jit_code_ext_lean_int32_to_int8, 17, jit_relocs_ext_lean_int32_to_int8, 2, 0x21},
-  {"ext_lean_int32_to_int16", jit_code_ext_lean_int32_to_int16, 17, jit_relocs_ext_lean_int32_to_int16, 2, 0x21},
-  {"ext_lean_int32_to_int64", jit_code_ext_lean_int32_to_int64, 16, jit_relocs_ext_lean_int32_to_int64, 2, 0x21},
-  {"ext_lean_int32_to_isize", jit_code_ext_lean_int32_to_isize, 16, jit_relocs_ext_lean_int32_to_isize, 2, 0x21},
-  {"ext_lean_int64_of_int", jit_code_ext_lean_int64_of_int, 51, jit_relocs_ext_lean_int64_of_int, 5, 0x1000021},
-  {"ext_lean_int64_of_nat", jit_code_ext_lean_int64_of_nat, 49, jit_relocs_ext_lean_int64_of_nat, 5, 0x1000021},
-  {"ext_lean_int64_to_int_sint", jit_code_ext_lean_int64_to_int_sint, 57, jit_relocs_ext_lean_int64_to_int_sint, 5, 0x1000021},
-  {"ext_lean_int64_neg", jit_code_ext_lean_int64_neg, 18, jit_relocs_ext_lean_int64_neg, 2, 0x21},
-  {"ext_lean_int64_add", jit_code_ext_lean_int64_add, 24, jit_relocs_ext_lean_int64_add, 3, 0x61},
-  {"ext_lean_int64_sub", jit_code_ext_lean_int64_sub, 24, jit_relocs_ext_lean_int64_sub, 3, 0x61},
-  {"ext_lean_int64_mul", jit_code_ext_lean_int64_mul, 25, jit_relocs_ext_lean_int64_mul, 3, 0x61},
-  {"ext_lean_int64_div", jit_code_ext_lean_int64_div, 110, jit_relocs_ext_lean_int64_div, 7, 0x1000061},
-  {"ext_lean_int64_mod", jit_code_ext_lean_int64_mod, 107, jit_relocs_ext_lean_int64_mod, 7, 0x1000061},
-  {"ext_lean_int64_land", jit_code_ext_lean_int64_land, 24, jit_relocs_ext_lean_int64_land, 3, 0x61},
-  {"ext_lean_int64_lor", jit_code_ext_lean_int64_lor, 24, jit_relocs_ext_lean_int64_lor, 3, 0x61},
-  {"ext_lean_int64_xor", jit_code_ext_lean_int64_xor, 24, jit_relocs_ext_lean_int64_xor, 3, 0x61},
-  {"ext_lean_int64_shift_right", jit_code_ext_lean_int64_shift_right, 28, jit_relocs_ext_lean_int64_shift_right, 3, 0x61},
-  {"ext_lean_int64_shift_left", jit_code_ext_lean_int64_shift_left, 28, jit_relocs_ext_lean_int64_shift_left, 3, 0x61},
-  {"ext_lean_int64_complement", jit_code_ext_lean_int64_complement, 19, jit_relocs_ext_lean_int64_complement, 2, 0x21},
-  {"ext_lean_int64_abs", jit_code_ext_lean_int64_abs, 26, jit_relocs_ext_lean_int64_abs, 2, 0x21},
-  {"ext_lean_int64_dec_eq", jit_code_ext_lean_int64_dec_eq, 29, jit_relocs_ext_lean_int64_dec_eq, 3, 0x61},
-  {"ext_lean_int64_dec_lt", jit_code_ext_lean_int64_dec_lt, 29, jit_relocs_ext_lean_int64_dec_lt, 3, 0x61},
-  {"ext_lean_int64_dec_le", jit_code_ext_lean_int64_dec_le, 29, jit_relocs_ext_lean_int64_dec_le, 3, 0x61},
-  {"ext_lean_int64_to_int8", jit_code_ext_lean_int64_to_int8, 17, jit_relocs_ext_lean_int64_to_int8, 2, 0x21},
-  {"ext_lean_int64_to_int16", jit_code_ext_lean_int64_to_int16, 17, jit_relocs_ext_lean_int64_to_int16, 2, 0x21},
-  {"ext_lean_int64_to_int32", jit_code_ext_lean_int64_to_int32, 16, jit_relocs_ext_lean_int64_to_int32, 2, 0x21},
-  {"ext_lean_int64_to_isize", jit_code_ext_lean_int64_to_isize, 16, jit_relocs_ext_lean_int64_to_isize, 2, 0x21},
-  {"ext_lean_isize_of_int", jit_code_ext_lean_isize_of_int, 51, jit_relocs_ext_lean_isize_of_int, 5, 0x1000021},
-  {"ext_lean_isize_of_nat", jit_code_ext_lean_isize_of_nat, 49, jit_relocs_ext_lean_isize_of_nat, 5, 0x1000021},
-  {"ext_lean_isize_to_int", jit_code_ext_lean_isize_to_int, 57, jit_relocs_ext_lean_isize_to_int, 5, 0x1000021},
-  {"ext_lean_isize_neg", jit_code_ext_lean_isize_neg, 18, jit_relocs_ext_lean_isize_neg, 2, 0x21},
-  {"ext_lean_isize_add", jit_code_ext_lean_isize_add, 24, jit_relocs_ext_lean_isize_add, 3, 0x61},
-  {"ext_lean_isize_sub", jit_code_ext_lean_isize_sub, 24, jit_relocs_ext_lean_isize_sub, 3, 0x61},
-  {"ext_lean_isize_mul", jit_code_ext_lean_isize_mul, 25, jit_relocs_ext_lean_isize_mul, 3, 0x61},
-  {"ext_lean_isize_div", jit_code_ext_lean_isize_div, 110, jit_relocs_ext_lean_isize_div, 7, 0x1000061},
-  {"ext_lean_isize_mod", jit_code_ext_lean_isize_mod, 107, jit_relocs_ext_lean_isize_mod, 7, 0x1000061},
-  {"ext_lean_isize_land", jit_code_ext_lean_isize_land, 24, jit_relocs_ext_lean_isize_land, 3, 0x61},
-  {"ext_lean_isize_lor", jit_code_ext_lean_isize_lor, 24, jit_relocs_ext_lean_isize_lor, 3, 0x61},
-  {"ext_lean_isize_xor", jit_code_ext_lean_isize_xor, 24, jit_relocs_ext_lean_isize_xor, 3, 0x61},
-  {"ext_lean_isize_shift_right", jit_code_ext_lean_isize_shift_right, 28, jit_relocs_ext_lean_isize_shift_right, 3, 0x61},
-  {"ext_lean_isize_shift_left", jit_code_ext_lean_isize_shift_left, 28, jit_relocs_ext_lean_isize_shift_left, 3, 0x61},
-  {"ext_lean_isize_complement", jit_code_ext_lean_isize_complement, 19, jit_relocs_ext_lean_isize_complement, 2, 0x21},
-  {"ext_lean_isize_abs", jit_code_ext_lean_isize_abs, 26, jit_relocs_ext_lean_isize_abs, 2, 0x21},
-  {"ext_lean_isize_dec_eq", jit_code_ext_lean_isize_dec_eq, 29, jit_relocs_ext_lean_isize_dec_eq, 3, 0x61},
-  {"ext_lean_isize_dec_lt", jit_code_ext_lean_isize_dec_lt, 29, jit_relocs_ext_lean_isize_dec_lt, 3, 0x61},
-  {"ext_lean_isize_dec_le", jit_code_ext_lean_isize_dec_le, 29, jit_relocs_ext_lean_isize_dec_le, 3, 0x61},
-  {"ext_lean_isize_to_int8", jit_code_ext_lean_isize_to_int8, 17, jit_relocs_ext_lean_isize_to_int8, 2, 0x21},
-  {"ext_lean_isize_to_int16", jit_code_ext_lean_isize_to_int16, 17, jit_relocs_ext_lean_isize_to_int16, 2, 0x21},
-  {"ext_lean_isize_to_int32", jit_code_ext_lean_isize_to_int32, 16, jit_relocs_ext_lean_isize_to_int32, 2, 0x21},
-  {"ext_lean_isize_to_int64", jit_code_ext_lean_isize_to_int64, 16, jit_relocs_ext_lean_isize_to_int64, 2, 0x21},
-  {"ext_lean_box_uint32", jit_code_ext_lean_box_uint32, 26, jit_relocs_ext_lean_box_uint32, 2, 0x21},
-  {"ext_lean_unbox_uint32", jit_code_ext_lean_unbox_uint32, 21, jit_relocs_ext_lean_unbox_uint32, 2, 0x21},
-  {"ext_lean_box_uint64", jit_code_ext_lean_box_uint64, 45, jit_relocs_ext_lean_box_uint64, 3, 0x21},
-  {"ext_lean_unbox_uint64", jit_code_ext_lean_unbox_uint64, 20, jit_relocs_ext_lean_unbox_uint64, 2, 0x21},
-  {"ext_lean_box_usize", jit_code_ext_lean_box_usize, 45, jit_relocs_ext_lean_box_usize, 3, 0x21},
-  {"ext_lean_unbox_usize", jit_code_ext_lean_unbox_usize, 20, jit_relocs_ext_lean_unbox_usize, 2, 0x21},
-  {"ext_lean_box_float", jit_code_ext_lean_box_float, 58, jit_relocs_ext_lean_box_float, 3, 0x21},
-  {"ext_lean_unbox_float", jit_code_ext_lean_unbox_float, 20, jit_relocs_ext_lean_unbox_float, 2, 0x21},
-  {"ext_lean_box_float32", jit_code_ext_lean_box_float32, 52, jit_relocs_ext_lean_box_float32, 3, 0x21},
-  {"ext_lean_unbox_float32", jit_code_ext_lean_unbox_float32, 19, jit_relocs_ext_lean_unbox_float32, 2, 0x21},
-  {"ext_lean_io_mk_world", jit_code_ext_lean_io_mk_world, 35, jit_relocs_ext_lean_io_mk_world, 2, 0x11},
-  {"ext_lean_void_mk", jit_code_ext_lean_void_mk, 68, jit_relocs_ext_lean_void_mk, 5, 0x1000021},
-  {"ext_lean_io_result_get_value", jit_code_ext_lean_io_result_get_value, 43, jit_relocs_ext_lean_io_result_get_value, 3, 0x31},
-  {"ext_lean_io_result_get_error", jit_code_ext_lean_io_result_get_error, 43, jit_relocs_ext_lean_io_result_get_error, 3, 0x31},
-  {"ext_lean_io_result_take_value", jit_code_ext_lean_io_result_take_value, 114, jit_relocs_ext_lean_io_result_take_value, 6, 0x1000031},
-  {"ext_lean_io_result_mk_ok", jit_code_ext_lean_io_result_mk_ok, 67, jit_relocs_ext_lean_io_result_mk_ok, 4, 0x31},
-  {"ext_lean_io_result_mk_error", jit_code_ext_lean_io_result_mk_error, 67, jit_relocs_ext_lean_io_result_mk_error, 4, 0x31},
-  {"ext_lean_ptr_addr", jit_code_ext_lean_ptr_addr, 16, jit_relocs_ext_lean_ptr_addr, 2, 0x21},
-  {"ext_lean_name_hash_ptr", jit_code_ext_lean_name_hash_ptr, 20, jit_relocs_ext_lean_name_hash_ptr, 2, 0x21},
-  {"ext_lean_name_hash", jit_code_ext_lean_name_hash, 30, jit_relocs_ext_lean_name_hash, 2, 0x21},
-  {"ext_lean_float_to_uint8", jit_code_ext_lean_float_to_uint8, 60, jit_relocs_ext_lean_float_to_uint8, 3, 0x21},
-  {"ext_lean_float_to_uint16", jit_code_ext_lean_float_to_uint16, 60, jit_relocs_ext_lean_float_to_uint16, 3, 0x21},
-  {"ext_lean_float_to_uint32", jit_code_ext_lean_float_to_uint32, 60, jit_relocs_ext_lean_float_to_uint32, 3, 0x21},
-  {"ext_lean_float_to_uint64", jit_code_ext_lean_float_to_uint64, 90, jit_relocs_ext_lean_float_to_uint64, 4, 0x21},
-  {"ext_lean_float_to_usize", jit_code_ext_lean_float_to_usize, 90, jit_relocs_ext_lean_float_to_usize, 4, 0x21},
-  {"ext_lean_float_to_int8", jit_code_ext_lean_float_to_int8, 88, jit_relocs_ext_lean_float_to_int8, 5, 0x21},
-  {"ext_lean_float_to_int16", jit_code_ext_lean_float_to_int16, 88, jit_relocs_ext_lean_float_to_int16, 5, 0x21},
-  {"ext_lean_float_to_int32", jit_code_ext_lean_float_to_int32, 85, jit_relocs_ext_lean_float_to_int32, 5, 0x21},
-  {"ext_lean_float_to_int64", jit_code_ext_lean_float_to_int64, 89, jit_relocs_ext_lean_float_to_int64, 5, 0x21},
-  {"ext_lean_float_to_isize", jit_code_ext_lean_float_to_isize, 89, jit_relocs_ext_lean_float_to_isize, 5, 0x21},
-  {"ext_lean_float_add", jit_code_ext_lean_float_add, 30, jit_relocs_ext_lean_float_add, 3, 0x61},
-  {"ext_lean_float_sub", jit_code_ext_lean_float_sub, 30, jit_relocs_ext_lean_float_sub, 3, 0x61},
-  {"ext_lean_float_mul", jit_code_ext_lean_float_mul, 30, jit_relocs_ext_lean_float_mul, 3, 0x61},
-  {"ext_lean_float_div", jit_code_ext_lean_float_div, 30, jit_relocs_ext_lean_float_div, 3, 0x61},
-  {"ext_lean_float_negate", jit_code_ext_lean_float_negate, 26, jit_relocs_ext_lean_float_negate, 2, 0x21},
-  {"ext_lean_float_beq", jit_code_ext_lean_float_beq, 37, jit_relocs_ext_lean_float_beq, 3, 0x61},
-  {"ext_lean_float_decLe", jit_code_ext_lean_float_decLe, 33, jit_relocs_ext_lean_float_decLe, 3, 0x61},
-  {"ext_lean_float_decLt", jit_code_ext_lean_float_decLt, 33, jit_relocs_ext_lean_float_decLt, 3, 0x61},
-  {"ext_lean_uint8_to_float", jit_code_ext_lean_uint8_to_float, 23, jit_relocs_ext_lean_uint8_to_float, 2, 0x21},
-  {"ext_lean_uint16_to_float", jit_code_ext_lean_uint16_to_float, 23, jit_relocs_ext_lean_uint16_to_float, 2, 0x21},
-  {"ext_lean_uint32_to_float", jit_code_ext_lean_uint32_to_float, 23, jit_relocs_ext_lean_uint32_to_float, 2, 0x21},
-  {"ext_lean_uint64_to_float", jit_code_ext_lean_uint64_to_float, 47, jit_relocs_ext_lean_uint64_to_float, 4, 0x21},
-  {"ext_lean_usize_to_float", jit_code_ext_lean_usize_to_float, 47, jit_relocs_ext_lean_usize_to_float, 4, 0x21},
-  {"ext_lean_int8_to_float", jit_code_ext_lean_int8_to_float, 23, jit_relocs_ext_lean_int8_to_float, 2, 0x21},
-  {"ext_lean_int16_to_float", jit_code_ext_lean_int16_to_float, 23, jit_relocs_ext_lean_int16_to_float, 2, 0x21},
-  {"ext_lean_int32_to_float", jit_code_ext_lean_int32_to_float, 20, jit_relocs_ext_lean_int32_to_float, 2, 0x21},
-  {"ext_lean_int64_to_float", jit_code_ext_lean_int64_to_float, 20, jit_relocs_ext_lean_int64_to_float, 2, 0x21},
-  {"ext_lean_isize_to_float", jit_code_ext_lean_isize_to_float, 20, jit_relocs_ext_lean_isize_to_float, 2, 0x21},
-  {"ext_lean_float_minimum", jit_code_ext_lean_float_minimum, 71, jit_relocs_ext_lean_float_minimum, 4, 0x61},
-  {"ext_lean_float_minimum_number", jit_code_ext_lean_float_minimum_number, 100, jit_relocs_ext_lean_float_minimum_number, 4, 0x61},
-  {"ext_lean_float_maximum", jit_code_ext_lean_float_maximum, 71, jit_relocs_ext_lean_float_maximum, 4, 0x61},
-  {"ext_lean_float_maximum_number", jit_code_ext_lean_float_maximum_number, 100, jit_relocs_ext_lean_float_maximum_number, 4, 0x61},
-  {"ext_lean_float32_to_uint8", jit_code_ext_lean_float32_to_uint8, 57, jit_relocs_ext_lean_float32_to_uint8, 3, 0x21},
-  {"ext_lean_float32_to_uint16", jit_code_ext_lean_float32_to_uint16, 57, jit_relocs_ext_lean_float32_to_uint16, 3, 0x21},
-  {"ext_lean_float32_to_uint32", jit_code_ext_lean_float32_to_uint32, 57, jit_relocs_ext_lean_float32_to_uint32, 3, 0x21},
-  {"ext_lean_float32_to_uint64", jit_code_ext_lean_float32_to_uint64, 86, jit_relocs_ext_lean_float32_to_uint64, 4, 0x21},
-  {"ext_lean_float32_to_usize", jit_code_ext_lean_float32_to_usize, 86, jit_relocs_ext_lean_float32_to_usize, 4, 0x21},
-  {"ext_lean_float32_to_int8", jit_code_ext_lean_float32_to_int8, 88, jit_relocs_ext_lean_float32_to_int8, 5, 0x21},
-  {"ext_lean_float32_to_int16", jit_code_ext_lean_float32_to_int16, 88, jit_relocs_ext_lean_float32_to_int16, 5, 0x21},
-  {"ext_lean_float32_to_int32", jit_code_ext_lean_float32_to_int32, 93, jit_relocs_ext_lean_float32_to_int32, 5, 0x21},
-  {"ext_lean_float32_to_int64", jit_code_ext_lean_float32_to_int64, 89, jit_relocs_ext_lean_float32_to_int64, 5, 0x21},
-  {"ext_lean_float32_to_isize", jit_code_ext_lean_float32_to_isize, 89, jit_relocs_ext_lean_float32_to_isize, 5, 0x21},
-  {"ext_lean_float32_add", jit_code_ext_lean_float32_add, 32, jit_relocs_ext_lean_float32_add, 3, 0x61},
-  {"ext_lean_float32_sub", jit_code_ext_lean_float32_sub, 32, jit_relocs_ext_lean_float32_sub, 3, 0x61},
-  {"ext_lean_float32_mul", jit_code_ext_lean_float32_mul, 32, jit_relocs_ext_lean_float32_mul, 3, 0x61},
-  {"ext_lean_float32_div", jit_code_ext_lean_float32_div, 32, jit_relocs_ext_lean_float32_div, 3, 0x61},
-  {"ext_lean_float32_negate", jit_code_ext_lean_float32_negate, 21, jit_relocs_ext_lean_float32_negate, 2, 0x21},
-  {"ext_lean_float32_beq", jit_code_ext_lean_float32_beq, 36, jit_relocs_ext_lean_float32_beq, 3, 0x61},
-  {"ext_lean_float32_decLe", jit_code_ext_lean_float32_decLe, 32, jit_relocs_ext_lean_float32_decLe, 3, 0x61},
-  {"ext_lean_float32_decLt", jit_code_ext_lean_float32_decLt, 32, jit_relocs_ext_lean_float32_decLt, 3, 0x61},
-  {"ext_lean_uint8_to_float32", jit_code_ext_lean_uint8_to_float32, 25, jit_relocs_ext_lean_uint8_to_float32, 2, 0x21},
-  {"ext_lean_uint16_to_float32", jit_code_ext_lean_uint16_to_float32, 25, jit_relocs_ext_lean_uint16_to_float32, 2, 0x21},
-  {"ext_lean_uint32_to_float32", jit_code_ext_lean_uint32_to_float32, 25, jit_relocs_ext_lean_uint32_to_float32, 2, 0x21},
-  {"ext_lean_uint64_to_float32", jit_code_ext_lean_uint64_to_float32, 53, jit_relocs_ext_lean_uint64_to_float32, 2, 0x21},
-  {"ext_lean_usize_to_float32", jit_code_ext_lean_usize_to_float32, 53, jit_relocs_ext_lean_usize_to_float32, 2, 0x21},
-  {"ext_lean_int8_to_float32", jit_code_ext_lean_int8_to_float32, 25, jit_relocs_ext_lean_int8_to_float32, 2, 0x21},
-  {"ext_lean_int16_to_float32", jit_code_ext_lean_int16_to_float32, 25, jit_relocs_ext_lean_int16_to_float32, 2, 0x21},
-  {"ext_lean_int32_to_float32", jit_code_ext_lean_int32_to_float32, 22, jit_relocs_ext_lean_int32_to_float32, 2, 0x21},
-  {"ext_lean_int64_to_float32", jit_code_ext_lean_int64_to_float32, 22, jit_relocs_ext_lean_int64_to_float32, 2, 0x21},
-  {"ext_lean_isize_to_float32", jit_code_ext_lean_isize_to_float32, 22, jit_relocs_ext_lean_isize_to_float32, 2, 0x21},
-  {"ext_lean_float_to_float32", jit_code_ext_lean_float_to_float32, 26, jit_relocs_ext_lean_float_to_float32, 2, 0x21},
-  {"ext_lean_float32_to_float", jit_code_ext_lean_float32_to_float, 24, jit_relocs_ext_lean_float32_to_float, 2, 0x21},
-  {"ext_lean_float32_minimum", jit_code_ext_lean_float32_minimum, 65, jit_relocs_ext_lean_float32_minimum, 4, 0x61},
-  {"ext_lean_float32_minimum_number", jit_code_ext_lean_float32_minimum_number, 89, jit_relocs_ext_lean_float32_minimum_number, 4, 0x61},
-  {"ext_lean_float32_maximum", jit_code_ext_lean_float32_maximum, 65, jit_relocs_ext_lean_float32_maximum, 4, 0x61},
-  {"ext_lean_float32_maximum_number", jit_code_ext_lean_float32_maximum_number, 89, jit_relocs_ext_lean_float32_maximum_number, 4, 0x61},
-  {"ext_lean_hashmap_mk_idx", jit_code_ext_lean_hashmap_mk_idx, 30, jit_relocs_ext_lean_hashmap_mk_idx, 3, 0x61},
-  {"ext_lean_hashset_mk_idx", jit_code_ext_lean_hashset_mk_idx, 30, jit_relocs_ext_lean_hashset_mk_idx, 3, 0x61},
-  {"ext_lean_expr_data", jit_code_ext_lean_expr_data, 25, jit_relocs_ext_lean_expr_data, 2, 0x21},
-  {"ext_lean_get_max_ctor_num_objs", jit_code_ext_lean_get_max_ctor_num_objs, 12, jit_relocs_ext_lean_get_max_ctor_num_objs, 1, 0x1},
-  {"ext_lean_get_max_ctor_scalars_size", jit_code_ext_lean_get_max_ctor_scalars_size, 12, jit_relocs_ext_lean_get_max_ctor_scalars_size, 1, 0x1},
-  {"ext_lean_get_usize_size", jit_code_ext_lean_get_usize_size, 12, jit_relocs_ext_lean_get_usize_size, 1, 0x1},
-  {"ext_lean_get_max_ctor_tag", jit_code_ext_lean_get_max_ctor_tag, 12, jit_relocs_ext_lean_get_max_ctor_tag, 1, 0x1},
-  {"ext_lean_strict_or", jit_code_ext_lean_strict_or, 30, jit_relocs_ext_lean_strict_or, 3, 0x61},
-  {"ext_lean_strict_and", jit_code_ext_lean_strict_and, 37, jit_relocs_ext_lean_strict_and, 3, 0x61},
-  {"ext_lean_version_get_major", jit_code_ext_lean_version_get_major, 12, jit_relocs_ext_lean_version_get_major, 1, 0x1},
-  {"ext_lean_version_get_minor", jit_code_ext_lean_version_get_minor, 12, jit_relocs_ext_lean_version_get_minor, 1, 0x1},
-  {"ext_lean_version_get_patch", jit_code_ext_lean_version_get_patch, 12, jit_relocs_ext_lean_version_get_patch, 1, 0x1},
-  {"ext_lean_version_get_is_release", jit_code_ext_lean_version_get_is_release, 12, jit_relocs_ext_lean_version_get_is_release, 1, 0x1},
-  {"ext_lean_version_get_special_desc", jit_code_ext_lean_version_get_special_desc, 20, jit_relocs_ext_lean_version_get_special_desc, 3, 0x1},
-  {"ext_lean_system_platform_target", jit_code_ext_lean_system_platform_target, 20, jit_relocs_ext_lean_system_platform_target, 3, 0x1},
-  {"ext_lean_internal_is_stage0", jit_code_ext_lean_internal_is_stage0, 12, jit_relocs_ext_lean_internal_is_stage0, 1, 0x1},
-  {"ext_lean_nat_pred", jit_code_ext_lean_nat_pred, 63, jit_relocs_ext_lean_nat_pred, 5, 0x1000021},
-  {"ext_lean_manual_get_root", jit_code_ext_lean_manual_get_root, 20, jit_relocs_ext_lean_manual_get_root, 3, 0x1},
-  {"ext_lean_runtime_hold", jit_code_ext_lean_runtime_hold, 12, jit_relocs_ext_lean_runtime_hold, 1, 0x1},
+  {"mov", jit_code_mov, 16, jit_relocs_mov, 2, 0x3, jit_cfi_mov, 0, 0},
+  {"movi", jit_code_movi, 15, jit_relocs_movi, 2, 0x3, jit_cfi_movi, 0, 0},
+  {"movk", jit_code_movk, 15, jit_relocs_movk, 2, 0x200001, jit_cfi_movk, 0, 0},
+  {"ldabs64", jit_code_ldabs64, 18, jit_relocs_ldabs64, 2, 0x200001, jit_cfi_ldabs64, 0, 0},
+  {"ldabs32", jit_code_ldabs32, 17, jit_relocs_ldabs32, 2, 0x200001, jit_cfi_ldabs32, 0, 0},
+  {"ldabs16", jit_code_ldabs16, 18, jit_relocs_ldabs16, 2, 0x200001, jit_cfi_ldabs16, 0, 0},
+  {"ldabs8", jit_code_ldabs8, 18, jit_relocs_ldabs8, 2, 0x200001, jit_cfi_ldabs8, 0, 0},
+  {"load64", jit_code_load64, 27, jit_relocs_load64, 3, 0x7, jit_cfi_load64, 0, 0},
+  {"load32", jit_code_load32, 26, jit_relocs_load32, 3, 0x7, jit_cfi_load32, 0, 0},
+  {"load16", jit_code_load16, 27, jit_relocs_load16, 3, 0x7, jit_cfi_load16, 0, 0},
+  {"load8", jit_code_load8, 27, jit_relocs_load8, 3, 0x7, jit_cfi_load8, 0, 0},
+  {"store64", jit_code_store64, 27, jit_relocs_store64, 3, 0x7, jit_cfi_store64, 0, 0},
+  {"store32", jit_code_store32, 26, jit_relocs_store32, 3, 0x7, jit_cfi_store32, 0, 0},
+  {"store16", jit_code_store16, 28, jit_relocs_store16, 3, 0x7, jit_cfi_store16, 0, 0},
+  {"store8", jit_code_store8, 27, jit_relocs_store8, 3, 0x7, jit_cfi_store8, 0, 0},
+  {"proj_inc", jit_code_proj_inc, 65, jit_relocs_proj_inc, 5, 0x1000007, jit_cfi_proj_inc, 0, 0},
+  {"alloc_ctor", jit_code_alloc_ctor, 156, jit_relocs_alloc_ctor, 10, 0x100000f, jit_cfi_alloc_ctor, 10, 121},
+  {"set_tag", jit_code_set_tag, 16, jit_relocs_set_tag, 2, 0x3, jit_cfi_set_tag, 0, 0},
+  {"reset", jit_code_reset, 134, jit_relocs_reset, 6, 0x1000007, jit_cfi_reset, 9, 56},
+  {"inc", jit_code_inc, 46, jit_relocs_inc, 4, 0x1000001, jit_cfi_inc, 0, 0},
+  {"inc_n", jit_code_inc_n, 91, jit_relocs_inc_n, 10, 0x1000003, jit_cfi_inc_n, 6, 67},
+  {"inc_ref", jit_code_inc_ref, 38, jit_relocs_inc_ref, 3, 0x1000001, jit_cfi_inc_ref, 0, 0},
+  {"inc_ref_n", jit_code_inc_ref_n, 81, jit_relocs_inc_ref_n, 9, 0x1000003, jit_cfi_inc_ref_n, 6, 57},
+  {"dec", jit_code_dec, 52, jit_relocs_dec, 5, 0x1000001, jit_cfi_dec, 6, 52},
+  {"dec_ref", jit_code_dec_ref, 42, jit_relocs_dec_ref, 4, 0x1000001, jit_cfi_dec_ref, 6, 42},
+  {"del", jit_code_del, 28, jit_relocs_del, 3, 0x1000001, jit_cfi_del, 6, 28},
+  {"is_shared", jit_code_is_shared, 24, jit_relocs_is_shared, 2, 0x3, jit_cfi_is_shared, 0, 0},
+  {"is_tagged_ptr", jit_code_is_tagged_ptr, 21, jit_relocs_is_tagged_ptr, 2, 0x3, jit_cfi_is_tagged_ptr, 0, 0},
+  {"box", jit_code_box, 24, jit_relocs_box, 2, 0x3, jit_cfi_box, 0, 0},
+  {"unbox", jit_code_unbox, 19, jit_relocs_unbox, 2, 0x3, jit_cfi_unbox, 0, 0},
+  {"jmp", jit_code_jmp, 5, jit_relocs_jmp, 1, 0x2000000, jit_cfi_jmp, 0, 0},
+  {"br_eq", jit_code_br_eq, 26, jit_relocs_br_eq, 4, 0x3000003, jit_cfi_br_eq, 0, 0},
+  {"br_ne", jit_code_br_ne, 26, jit_relocs_br_ne, 4, 0x3000003, jit_cfi_br_ne, 0, 0},
+  {"br_tag_eq", jit_code_br_tag_eq, 39, jit_relocs_br_tag_eq, 4, 0x3000003, jit_cfi_br_tag_eq, 0, 0},
+  {"br_tag_ne", jit_code_br_tag_ne, 39, jit_relocs_br_tag_ne, 4, 0x3000003, jit_cfi_br_tag_ne, 0, 0},
+  {"br_scalar", jit_code_br_scalar, 20, jit_relocs_br_scalar, 3, 0x3000001, jit_cfi_br_scalar, 0, 0},
+  {"ret", jit_code_ret, 9, jit_relocs_ret, 1, 0x1, jit_cfi_ret, 0, 0},
+  {"reti", jit_code_reti, 8, jit_relocs_reti, 1, 0x1, jit_cfi_reti, 0, 0},
+  {"unreachable", jit_code_unreachable, 6, jit_relocs_unreachable, 1, 0x0, jit_cfi_unreachable, 3, 1},
+  {"call", jit_code_call, 31, jit_relocs_call, 3, 0x800003, jit_cfi_call, 8, 31},
+  {"tailcall", jit_code_tailcall, 5, jit_relocs_tailcall, 1, 0x800000, jit_cfi_tailcall, 0, 0},
+  {"apply_n", jit_code_apply_n, 61, jit_relocs_apply_n, 6, 0x1f, jit_cfi_apply_n, 6, 61},
+  {"apply_1", jit_code_apply_1, 54, jit_relocs_apply_1, 5, 0x33, jit_cfi_apply_1, 6, 54},
+  {"apply_2", jit_code_apply_2, 62, jit_relocs_apply_2, 6, 0x73, jit_cfi_apply_2, 6, 62},
+  {"apply_3", jit_code_apply_3, 70, jit_relocs_apply_3, 7, 0xf3, jit_cfi_apply_3, 7, 70},
+  {"apply_4", jit_code_apply_4, 78, jit_relocs_apply_4, 8, 0x1f3, jit_cfi_apply_4, 7, 78},
+  {"alloc_closure", jit_code_alloc_closure, 69, jit_relocs_alloc_closure, 5, 0x200007, jit_cfi_alloc_closure, 7, 69},
+  {"helper", jit_code_helper, 48, jit_relocs_helper, 4, 0x600011, jit_cfi_helper, 6, 48},
+  {"box_float", jit_code_box_float, 58, jit_relocs_box_float, 3, 0x3, jit_cfi_box_float, 6, 58},
+  {"unbox_float", jit_code_unbox_float, 20, jit_relocs_unbox_float, 2, 0x3, jit_cfi_unbox_float, 0, 0},
+  {"box_float32", jit_code_box_float32, 52, jit_relocs_box_float32, 3, 0x3, jit_cfi_box_float32, 6, 52},
+  {"unbox_float32", jit_code_unbox_float32, 19, jit_relocs_unbox_float32, 2, 0x3, jit_cfi_unbox_float32, 0, 0},
+  {"ncall0_u64", jit_code_ncall0_u64, 38, jit_relocs_ncall0_u64, 3, 0x400011, jit_cfi_ncall0_u64, 6, 38},
+  {"ncall0_u32", jit_code_ncall0_u32, 40, jit_relocs_ncall0_u32, 3, 0x400011, jit_cfi_ncall0_u32, 6, 40},
+  {"ncall0_u16", jit_code_ncall0_u16, 41, jit_relocs_ncall0_u16, 3, 0x400011, jit_cfi_ncall0_u16, 6, 41},
+  {"ncall0_u8", jit_code_ncall0_u8, 41, jit_relocs_ncall0_u8, 3, 0x400011, jit_cfi_ncall0_u8, 6, 41},
+  {"ncall1_u64", jit_code_ncall1_u64, 46, jit_relocs_ncall1_u64, 4, 0x400031, jit_cfi_ncall1_u64, 6, 46},
+  {"ncall1_u32", jit_code_ncall1_u32, 48, jit_relocs_ncall1_u32, 4, 0x400031, jit_cfi_ncall1_u32, 6, 48},
+  {"ncall1_u16", jit_code_ncall1_u16, 49, jit_relocs_ncall1_u16, 4, 0x400031, jit_cfi_ncall1_u16, 6, 49},
+  {"ncall1_u8", jit_code_ncall1_u8, 49, jit_relocs_ncall1_u8, 4, 0x400031, jit_cfi_ncall1_u8, 6, 49},
+  {"ncall2_u64", jit_code_ncall2_u64, 54, jit_relocs_ncall2_u64, 5, 0x400071, jit_cfi_ncall2_u64, 6, 54},
+  {"ncall2_u32", jit_code_ncall2_u32, 56, jit_relocs_ncall2_u32, 5, 0x400071, jit_cfi_ncall2_u32, 6, 56},
+  {"ncall2_u16", jit_code_ncall2_u16, 57, jit_relocs_ncall2_u16, 5, 0x400071, jit_cfi_ncall2_u16, 6, 57},
+  {"ncall2_u8", jit_code_ncall2_u8, 57, jit_relocs_ncall2_u8, 5, 0x400071, jit_cfi_ncall2_u8, 6, 57},
+  {"ncall3_u64", jit_code_ncall3_u64, 62, jit_relocs_ncall3_u64, 6, 0x4000f1, jit_cfi_ncall3_u64, 6, 62},
+  {"ncall3_u32", jit_code_ncall3_u32, 64, jit_relocs_ncall3_u32, 6, 0x4000f1, jit_cfi_ncall3_u32, 6, 64},
+  {"ncall3_u16", jit_code_ncall3_u16, 65, jit_relocs_ncall3_u16, 6, 0x4000f1, jit_cfi_ncall3_u16, 7, 65},
+  {"ncall3_u8", jit_code_ncall3_u8, 65, jit_relocs_ncall3_u8, 6, 0x4000f1, jit_cfi_ncall3_u8, 7, 65},
+  {"ncall4_u64", jit_code_ncall4_u64, 70, jit_relocs_ncall4_u64, 7, 0x4001f1, jit_cfi_ncall4_u64, 7, 70},
+  {"ncall4_u32", jit_code_ncall4_u32, 72, jit_relocs_ncall4_u32, 7, 0x4001f1, jit_cfi_ncall4_u32, 7, 72},
+  {"ncall4_u16", jit_code_ncall4_u16, 73, jit_relocs_ncall4_u16, 7, 0x4001f1, jit_cfi_ncall4_u16, 7, 73},
+  {"ncall4_u8", jit_code_ncall4_u8, 73, jit_relocs_ncall4_u8, 7, 0x4001f1, jit_cfi_ncall4_u8, 7, 73},
+  {"ncall5_u64", jit_code_ncall5_u64, 78, jit_relocs_ncall5_u64, 8, 0x4003f1, jit_cfi_ncall5_u64, 7, 78},
+  {"ncall5_u32", jit_code_ncall5_u32, 80, jit_relocs_ncall5_u32, 8, 0x4003f1, jit_cfi_ncall5_u32, 7, 80},
+  {"ncall5_u16", jit_code_ncall5_u16, 81, jit_relocs_ncall5_u16, 8, 0x4003f1, jit_cfi_ncall5_u16, 7, 81},
+  {"ncall5_u8", jit_code_ncall5_u8, 81, jit_relocs_ncall5_u8, 8, 0x4003f1, jit_cfi_ncall5_u8, 7, 81},
+  {"ncall6_u64", jit_code_ncall6_u64, 86, jit_relocs_ncall6_u64, 9, 0x4007f1, jit_cfi_ncall6_u64, 7, 86},
+  {"ncall6_u32", jit_code_ncall6_u32, 88, jit_relocs_ncall6_u32, 9, 0x4007f1, jit_cfi_ncall6_u32, 7, 88},
+  {"ncall6_u16", jit_code_ncall6_u16, 89, jit_relocs_ncall6_u16, 9, 0x4007f1, jit_cfi_ncall6_u16, 7, 89},
+  {"ncall6_u8", jit_code_ncall6_u8, 89, jit_relocs_ncall6_u8, 9, 0x4007f1, jit_cfi_ncall6_u8, 7, 89},
+  {"ncall7_u64", jit_code_ncall7_u64, 98, jit_relocs_ncall7_u64, 10, 0x400ff1, jit_cfi_ncall7_u64, 7, 98},
+  {"ncall7_u32", jit_code_ncall7_u32, 100, jit_relocs_ncall7_u32, 10, 0x400ff1, jit_cfi_ncall7_u32, 7, 100},
+  {"ncall7_u16", jit_code_ncall7_u16, 101, jit_relocs_ncall7_u16, 10, 0x400ff1, jit_cfi_ncall7_u16, 7, 101},
+  {"ncall7_u8", jit_code_ncall7_u8, 101, jit_relocs_ncall7_u8, 10, 0x400ff1, jit_cfi_ncall7_u8, 7, 101},
+  {"ncall8_u64", jit_code_ncall8_u64, 106, jit_relocs_ncall8_u64, 11, 0x401ff1, jit_cfi_ncall8_u64, 16, 106},
+  {"ncall8_u32", jit_code_ncall8_u32, 108, jit_relocs_ncall8_u32, 11, 0x401ff1, jit_cfi_ncall8_u32, 16, 108},
+  {"ncall8_u16", jit_code_ncall8_u16, 109, jit_relocs_ncall8_u16, 11, 0x401ff1, jit_cfi_ncall8_u16, 16, 109},
+  {"ncall8_u8", jit_code_ncall8_u8, 109, jit_relocs_ncall8_u8, 11, 0x401ff1, jit_cfi_ncall8_u8, 16, 109},
+  {"ncall9_u64", jit_code_ncall9_u64, 118, jit_relocs_ncall9_u64, 12, 0x403ff1, jit_cfi_ncall9_u64, 22, 118},
+  {"ncall9_u32", jit_code_ncall9_u32, 120, jit_relocs_ncall9_u32, 12, 0x403ff1, jit_cfi_ncall9_u32, 22, 120},
+  {"ncall9_u16", jit_code_ncall9_u16, 121, jit_relocs_ncall9_u16, 12, 0x403ff1, jit_cfi_ncall9_u16, 22, 121},
+  {"ncall9_u8", jit_code_ncall9_u8, 121, jit_relocs_ncall9_u8, 12, 0x403ff1, jit_cfi_ncall9_u8, 22, 121},
+  {"ncall10_u64", jit_code_ncall10_u64, 122, jit_relocs_ncall10_u64, 13, 0x407ff1, jit_cfi_ncall10_u64, 22, 122},
+  {"ncall10_u32", jit_code_ncall10_u32, 124, jit_relocs_ncall10_u32, 13, 0x407ff1, jit_cfi_ncall10_u32, 22, 124},
+  {"ncall10_u16", jit_code_ncall10_u16, 125, jit_relocs_ncall10_u16, 13, 0x407ff1, jit_cfi_ncall10_u16, 22, 125},
+  {"ncall10_u8", jit_code_ncall10_u8, 125, jit_relocs_ncall10_u8, 13, 0x407ff1, jit_cfi_ncall10_u8, 22, 125},
+  {"ncall11_u64", jit_code_ncall11_u64, 134, jit_relocs_ncall11_u64, 14, 0x40fff1, jit_cfi_ncall11_u64, 28, 134},
+  {"ncall11_u32", jit_code_ncall11_u32, 136, jit_relocs_ncall11_u32, 14, 0x40fff1, jit_cfi_ncall11_u32, 28, 136},
+  {"ncall11_u16", jit_code_ncall11_u16, 137, jit_relocs_ncall11_u16, 14, 0x40fff1, jit_cfi_ncall11_u16, 28, 137},
+  {"ncall11_u8", jit_code_ncall11_u8, 137, jit_relocs_ncall11_u8, 14, 0x40fff1, jit_cfi_ncall11_u8, 28, 137},
+  {"ncall12_u64", jit_code_ncall12_u64, 138, jit_relocs_ncall12_u64, 15, 0x41fff1, jit_cfi_ncall12_u64, 28, 138},
+  {"ncall12_u32", jit_code_ncall12_u32, 140, jit_relocs_ncall12_u32, 15, 0x41fff1, jit_cfi_ncall12_u32, 28, 140},
+  {"ncall12_u16", jit_code_ncall12_u16, 141, jit_relocs_ncall12_u16, 15, 0x41fff1, jit_cfi_ncall12_u16, 28, 141},
+  {"ncall12_u8", jit_code_ncall12_u8, 141, jit_relocs_ncall12_u8, 15, 0x41fff1, jit_cfi_ncall12_u8, 28, 141},
+  {"ext_lean_is_scalar", jit_code_ext_lean_is_scalar, 19, jit_relocs_ext_lean_is_scalar, 2, 0x21, jit_cfi_ext_lean_is_scalar, 0, 0},
+  {"ext_lean_box", jit_code_ext_lean_box, 24, jit_relocs_ext_lean_box, 2, 0x21, jit_cfi_ext_lean_box, 0, 0},
+  {"ext_lean_unbox", jit_code_ext_lean_unbox, 19, jit_relocs_ext_lean_unbox, 2, 0x21, jit_cfi_ext_lean_unbox, 0, 0},
+  {"ext_lean_internal_get_rc", jit_code_ext_lean_internal_get_rc, 18, jit_relocs_ext_lean_internal_get_rc, 2, 0x21, jit_cfi_ext_lean_internal_get_rc, 0, 0},
+  {"ext_lean_internal_set_rc", jit_code_ext_lean_internal_set_rc, 18, jit_relocs_ext_lean_internal_set_rc, 2, 0x60, jit_cfi_ext_lean_internal_set_rc, 0, 0},
+  {"ext_lean_internal_add_rc", jit_code_ext_lean_internal_add_rc, 18, jit_relocs_ext_lean_internal_add_rc, 2, 0x60, jit_cfi_ext_lean_internal_add_rc, 0, 0},
+  {"ext_lean_internal_sub_rc", jit_code_ext_lean_internal_sub_rc, 18, jit_relocs_ext_lean_internal_sub_rc, 2, 0x60, jit_cfi_ext_lean_internal_sub_rc, 0, 0},
+  {"ext_lean_usize_mul_checked", jit_code_ext_lean_usize_mul_checked, 37, jit_relocs_ext_lean_usize_mul_checked, 5, 0x1000061, jit_cfi_ext_lean_usize_mul_checked, 3, 32},
+  {"ext_lean_usize_add_checked", jit_code_ext_lean_usize_add_checked, 37, jit_relocs_ext_lean_usize_add_checked, 5, 0x1000061, jit_cfi_ext_lean_usize_add_checked, 3, 32},
+  {"ext_lean_align", jit_code_ext_lean_align, 65, jit_relocs_ext_lean_align, 3, 0x61, jit_cfi_ext_lean_align, 0, 0},
+  {"ext_lean_get_slot_idx", jit_code_ext_lean_get_slot_idx, 21, jit_relocs_ext_lean_get_slot_idx, 2, 0x21, jit_cfi_ext_lean_get_slot_idx, 0, 0},
+  {"ext_lean_alloc_small_object", jit_code_ext_lean_alloc_small_object, 95, jit_relocs_ext_lean_alloc_small_object, 7, 0x1000021, jit_cfi_ext_lean_alloc_small_object, 9, 55},
+  {"ext_lean_alloc_ctor_memory", jit_code_ext_lean_alloc_ctor_memory, 119, jit_relocs_ext_lean_alloc_ctor_memory, 7, 0x1000021, jit_cfi_ext_lean_alloc_ctor_memory, 10, 76},
+  {"ext_lean_small_object_size", jit_code_ext_lean_small_object_size, 20, jit_relocs_ext_lean_small_object_size, 2, 0x21, jit_cfi_ext_lean_small_object_size, 0, 0},
+  {"ext_lean_free_small_object", jit_code_ext_lean_free_small_object, 15, jit_relocs_ext_lean_free_small_object, 2, 0x20, jit_cfi_ext_lean_free_small_object, 6, 15},
+  {"ext_lean_ptr_tag", jit_code_ext_lean_ptr_tag, 20, jit_relocs_ext_lean_ptr_tag, 2, 0x21, jit_cfi_ext_lean_ptr_tag, 0, 0},
+  {"ext_lean_ptr_other", jit_code_ext_lean_ptr_other, 20, jit_relocs_ext_lean_ptr_other, 2, 0x21, jit_cfi_ext_lean_ptr_other, 0, 0},
+  {"ext_lean_inc_ref_n", jit_code_ext_lean_inc_ref_n, 69, jit_relocs_ext_lean_inc_ref_n, 6, 0x1000060, jit_cfi_ext_lean_inc_ref_n, 6, 50},
+  {"ext_lean_inc_ref", jit_code_ext_lean_inc_ref, 38, jit_relocs_ext_lean_inc_ref, 3, 0x1000020, jit_cfi_ext_lean_inc_ref, 0, 0},
+  {"ext_lean_dec_ref", jit_code_ext_lean_dec_ref, 42, jit_relocs_ext_lean_dec_ref, 4, 0x1000020, jit_cfi_ext_lean_dec_ref, 6, 42},
+  {"ext_lean_inc", jit_code_ext_lean_inc, 46, jit_relocs_ext_lean_inc, 4, 0x1000020, jit_cfi_ext_lean_inc, 0, 0},
+  {"ext_lean_inc_n", jit_code_ext_lean_inc_n, 79, jit_relocs_ext_lean_inc_n, 7, 0x1000060, jit_cfi_ext_lean_inc_n, 6, 60},
+  {"ext_lean_dec", jit_code_ext_lean_dec, 52, jit_relocs_ext_lean_dec, 5, 0x1000020, jit_cfi_ext_lean_dec, 6, 52},
+  {"ext_lean_obj_tag", jit_code_ext_lean_obj_tag, 31, jit_relocs_ext_lean_obj_tag, 2, 0x21, jit_cfi_ext_lean_obj_tag, 0, 0},
+  {"ext_lean_obj_tag_nat", jit_code_ext_lean_obj_tag_nat, 39, jit_relocs_ext_lean_obj_tag_nat, 2, 0x21, jit_cfi_ext_lean_obj_tag_nat, 0, 0},
+  {"ext_lean_to_ctor", jit_code_ext_lean_to_ctor, 16, jit_relocs_ext_lean_to_ctor, 2, 0x21, jit_cfi_ext_lean_to_ctor, 0, 0},
+  {"ext_lean_to_closure", jit_code_ext_lean_to_closure, 39, jit_relocs_ext_lean_to_closure, 3, 0x31, jit_cfi_ext_lean_to_closure, 0, 0},
+  {"ext_lean_to_array", jit_code_ext_lean_to_array, 16, jit_relocs_ext_lean_to_array, 2, 0x21, jit_cfi_ext_lean_to_array, 0, 0},
+  {"ext_lean_to_sarray", jit_code_ext_lean_to_sarray, 16, jit_relocs_ext_lean_to_sarray, 2, 0x21, jit_cfi_ext_lean_to_sarray, 0, 0},
+  {"ext_lean_to_string", jit_code_ext_lean_to_string, 16, jit_relocs_ext_lean_to_string, 2, 0x21, jit_cfi_ext_lean_to_string, 0, 0},
+  {"ext_lean_to_thunk", jit_code_ext_lean_to_thunk, 39, jit_relocs_ext_lean_to_thunk, 3, 0x31, jit_cfi_ext_lean_to_thunk, 0, 0},
+  {"ext_lean_to_task", jit_code_ext_lean_to_task, 39, jit_relocs_ext_lean_to_task, 3, 0x31, jit_cfi_ext_lean_to_task, 0, 0},
+  {"ext_lean_to_promise", jit_code_ext_lean_to_promise, 16, jit_relocs_ext_lean_to_promise, 2, 0x21, jit_cfi_ext_lean_to_promise, 0, 0},
+  {"ext_lean_to_ref", jit_code_ext_lean_to_ref, 16, jit_relocs_ext_lean_to_ref, 2, 0x21, jit_cfi_ext_lean_to_ref, 0, 0},
+  {"ext_lean_to_external", jit_code_ext_lean_to_external, 16, jit_relocs_ext_lean_to_external, 2, 0x21, jit_cfi_ext_lean_to_external, 0, 0},
+  {"ext_lean_is_exclusive_obj", jit_code_ext_lean_is_exclusive_obj, 34, jit_relocs_ext_lean_is_exclusive_obj, 2, 0x21, jit_cfi_ext_lean_is_exclusive_obj, 0, 0},
+  {"ext_lean_del_object", jit_code_ext_lean_del_object, 28, jit_relocs_ext_lean_del_object, 3, 0x1000020, jit_cfi_ext_lean_del_object, 6, 28},
+  {"ext_lean_mark_linear_core", jit_code_ext_lean_mark_linear_core, 15, jit_relocs_ext_lean_mark_linear_core, 1, 0x20, jit_cfi_ext_lean_mark_linear_core, 0, 0},
+  {"ext_lean_set_st_header", jit_code_ext_lean_set_st_header, 50, jit_relocs_ext_lean_set_st_header, 3, 0xe0, jit_cfi_ext_lean_set_st_header, 0, 0},
+  {"ext_lean_set_non_heap_header", jit_code_ext_lean_set_non_heap_header, 56, jit_relocs_ext_lean_set_non_heap_header, 4, 0x1e0, jit_cfi_ext_lean_set_non_heap_header, 0, 0},
+  {"ext_lean_set_non_heap_header_for_big", jit_code_ext_lean_set_non_heap_header_for_big, 46, jit_relocs_ext_lean_set_non_heap_header_for_big, 3, 0xe0, jit_cfi_ext_lean_set_non_heap_header_for_big, 0, 0},
+  {"ext_lean_ctor_num_objs", jit_code_ext_lean_ctor_num_objs, 20, jit_relocs_ext_lean_ctor_num_objs, 2, 0x21, jit_cfi_ext_lean_ctor_num_objs, 0, 0},
+  {"ext_lean_ctor_obj_cptr", jit_code_ext_lean_ctor_obj_cptr, 20, jit_relocs_ext_lean_ctor_obj_cptr, 2, 0x21, jit_cfi_ext_lean_ctor_obj_cptr, 0, 0},
+  {"ext_lean_ctor_scalar_cptr", jit_code_ext_lean_ctor_scalar_cptr, 28, jit_relocs_ext_lean_ctor_scalar_cptr, 2, 0x21, jit_cfi_ext_lean_ctor_scalar_cptr, 0, 0},
+  {"ext_lean_alloc_ctor", jit_code_ext_lean_alloc_ctor, 165, jit_relocs_ext_lean_alloc_ctor, 9, 0x10000e1, jit_cfi_ext_lean_alloc_ctor, 12, 130},
+  {"ext_lean_ctor_get", jit_code_ext_lean_ctor_get, 29, jit_relocs_ext_lean_ctor_get, 3, 0x61, jit_cfi_ext_lean_ctor_get, 0, 0},
+  {"ext_lean_dec_ref_known", jit_code_ext_lean_dec_ref_known, 129, jit_relocs_ext_lean_dec_ref_known, 7, 0x1000060, jit_cfi_ext_lean_dec_ref_known, 19, 129},
+  {"ext_lean_ctor_set", jit_code_ext_lean_ctor_set, 29, jit_relocs_ext_lean_ctor_set, 3, 0xe0, jit_cfi_ext_lean_ctor_set, 0, 0},
+  {"ext_lean_ctor_set_tag", jit_code_ext_lean_ctor_set_tag, 20, jit_relocs_ext_lean_ctor_set_tag, 2, 0x60, jit_cfi_ext_lean_ctor_set_tag, 0, 0},
+  {"ext_lean_ctor_release", jit_code_ext_lean_ctor_release, 65, jit_relocs_ext_lean_ctor_release, 4, 0x1000060, jit_cfi_ext_lean_ctor_release, 9, 54},
+  {"ext_lean_ctor_get_usize", jit_code_ext_lean_ctor_get_usize, 29, jit_relocs_ext_lean_ctor_get_usize, 3, 0x61, jit_cfi_ext_lean_ctor_get_usize, 0, 0},
+  {"ext_lean_ctor_get_uint8", jit_code_ext_lean_ctor_get_uint8, 29, jit_relocs_ext_lean_ctor_get_uint8, 3, 0x61, jit_cfi_ext_lean_ctor_get_uint8, 0, 0},
+  {"ext_lean_ctor_get_uint16", jit_code_ext_lean_ctor_get_uint16, 29, jit_relocs_ext_lean_ctor_get_uint16, 3, 0x61, jit_cfi_ext_lean_ctor_get_uint16, 0, 0},
+  {"ext_lean_ctor_get_uint32", jit_code_ext_lean_ctor_get_uint32, 28, jit_relocs_ext_lean_ctor_get_uint32, 3, 0x61, jit_cfi_ext_lean_ctor_get_uint32, 0, 0},
+  {"ext_lean_ctor_get_uint64", jit_code_ext_lean_ctor_get_uint64, 29, jit_relocs_ext_lean_ctor_get_uint64, 3, 0x61, jit_cfi_ext_lean_ctor_get_uint64, 0, 0},
+  {"ext_lean_ctor_get_float", jit_code_ext_lean_ctor_get_float, 29, jit_relocs_ext_lean_ctor_get_float, 3, 0x61, jit_cfi_ext_lean_ctor_get_float, 0, 0},
+  {"ext_lean_ctor_get_float32", jit_code_ext_lean_ctor_get_float32, 28, jit_relocs_ext_lean_ctor_get_float32, 3, 0x61, jit_cfi_ext_lean_ctor_get_float32, 0, 0},
+  {"ext_lean_ctor_set_usize", jit_code_ext_lean_ctor_set_usize, 29, jit_relocs_ext_lean_ctor_set_usize, 3, 0xe0, jit_cfi_ext_lean_ctor_set_usize, 0, 0},
+  {"ext_lean_ctor_set_uint8", jit_code_ext_lean_ctor_set_uint8, 29, jit_relocs_ext_lean_ctor_set_uint8, 3, 0xe0, jit_cfi_ext_lean_ctor_set_uint8, 0, 0},
+  {"ext_lean_ctor_set_uint16", jit_code_ext_lean_ctor_set_uint16, 30, jit_relocs_ext_lean_ctor_set_uint16, 3, 0xe0, jit_cfi_ext_lean_ctor_set_uint16, 0, 0},
+  {"ext_lean_ctor_set_uint32", jit_code_ext_lean_ctor_set_uint32, 28, jit_relocs_ext_lean_ctor_set_uint32, 3, 0xe0, jit_cfi_ext_lean_ctor_set_uint32, 0, 0},
+  {"ext_lean_ctor_set_uint64", jit_code_ext_lean_ctor_set_uint64, 29, jit_relocs_ext_lean_ctor_set_uint64, 3, 0xe0, jit_cfi_ext_lean_ctor_set_uint64, 0, 0},
+  {"ext_lean_ctor_set_float", jit_code_ext_lean_ctor_set_float, 32, jit_relocs_ext_lean_ctor_set_float, 3, 0xe0, jit_cfi_ext_lean_ctor_set_float, 0, 0},
+  {"ext_lean_ctor_set_float32", jit_code_ext_lean_ctor_set_float32, 28, jit_relocs_ext_lean_ctor_set_float32, 3, 0xe0, jit_cfi_ext_lean_ctor_set_float32, 0, 0},
+  {"ext_lean_closure_fun", jit_code_ext_lean_closure_fun, 43, jit_relocs_ext_lean_closure_fun, 3, 0x31, jit_cfi_ext_lean_closure_fun, 0, 0},
+  {"ext_lean_closure_arity", jit_code_ext_lean_closure_arity, 43, jit_relocs_ext_lean_closure_arity, 3, 0x31, jit_cfi_ext_lean_closure_arity, 0, 0},
+  {"ext_lean_closure_num_fixed", jit_code_ext_lean_closure_num_fixed, 43, jit_relocs_ext_lean_closure_num_fixed, 3, 0x31, jit_cfi_ext_lean_closure_num_fixed, 0, 0},
+  {"ext_lean_closure_arg_cptr", jit_code_ext_lean_closure_arg_cptr, 43, jit_relocs_ext_lean_closure_arg_cptr, 3, 0x31, jit_cfi_ext_lean_closure_arg_cptr, 0, 0},
+  {"ext_lean_alloc_closure", jit_code_ext_lean_alloc_closure, 100, jit_relocs_ext_lean_alloc_closure, 6, 0xf1, jit_cfi_ext_lean_alloc_closure, 7, 100},
+  {"ext_lean_closure_get", jit_code_ext_lean_closure_get, 52, jit_relocs_ext_lean_closure_get, 4, 0x71, jit_cfi_ext_lean_closure_get, 0, 0},
+  {"ext_lean_closure_set", jit_code_ext_lean_closure_set, 52, jit_relocs_ext_lean_closure_set, 4, 0xf0, jit_cfi_ext_lean_closure_set, 0, 0},
+  {"ext_lean_closure_byte_size", jit_code_ext_lean_closure_byte_size, 51, jit_relocs_ext_lean_closure_byte_size, 3, 0x31, jit_cfi_ext_lean_closure_byte_size, 0, 0},
+  {"ext_lean_closure_data_byte_size", jit_code_ext_lean_closure_data_byte_size, 51, jit_relocs_ext_lean_closure_data_byte_size, 3, 0x31, jit_cfi_ext_lean_closure_data_byte_size, 0, 0},
+  {"ext_lean_alloc_array", jit_code_ext_lean_alloc_array, 84, jit_relocs_ext_lean_alloc_array, 6, 0x1000061, jit_cfi_ext_lean_alloc_array, 10, 79},
+  {"ext_lean_array_size", jit_code_ext_lean_array_size, 20, jit_relocs_ext_lean_array_size, 2, 0x21, jit_cfi_ext_lean_array_size, 0, 0},
+  {"ext_lean_array_capacity", jit_code_ext_lean_array_capacity, 20, jit_relocs_ext_lean_array_capacity, 2, 0x21, jit_cfi_ext_lean_array_capacity, 0, 0},
+  {"ext_lean_array_byte_size", jit_code_ext_lean_array_byte_size, 28, jit_relocs_ext_lean_array_byte_size, 2, 0x21, jit_cfi_ext_lean_array_byte_size, 0, 0},
+  {"ext_lean_array_data_byte_size", jit_code_ext_lean_array_data_byte_size, 28, jit_relocs_ext_lean_array_data_byte_size, 2, 0x21, jit_cfi_ext_lean_array_data_byte_size, 0, 0},
+  {"ext_lean_array_cptr", jit_code_ext_lean_array_cptr, 20, jit_relocs_ext_lean_array_cptr, 2, 0x21, jit_cfi_ext_lean_array_cptr, 0, 0},
+  {"ext_lean_array_set_size", jit_code_ext_lean_array_set_size, 20, jit_relocs_ext_lean_array_set_size, 2, 0x60, jit_cfi_ext_lean_array_set_size, 0, 0},
+  {"ext_lean_array_get_core", jit_code_ext_lean_array_get_core, 29, jit_relocs_ext_lean_array_get_core, 3, 0x61, jit_cfi_ext_lean_array_get_core, 0, 0},
+  {"ext_lean_array_set_core", jit_code_ext_lean_array_set_core, 29, jit_relocs_ext_lean_array_set_core, 3, 0xe0, jit_cfi_ext_lean_array_set_core, 0, 0},
+  {"ext_lean_array_mark_linear_core", jit_code_ext_lean_array_mark_linear_core, 15, jit_relocs_ext_lean_array_mark_linear_core, 1, 0x20, jit_cfi_ext_lean_array_mark_linear_core, 0, 0},
+  {"ext_lean_array_sz", jit_code_ext_lean_array_sz, 66, jit_relocs_ext_lean_array_sz, 4, 0x1000021, jit_cfi_ext_lean_array_sz, 6, 64},
+  {"ext_lean_array_get_size", jit_code_ext_lean_array_get_size, 28, jit_relocs_ext_lean_array_get_size, 2, 0x21, jit_cfi_ext_lean_array_get_size, 0, 0},
+  {"ext_lean_mk_empty_array", jit_code_ext_lean_mk_empty_array, 39, jit_relocs_ext_lean_mk_empty_array, 2, 0x1, jit_cfi_ext_lean_mk_empty_array, 6, 39},
+  {"ext_lean_mk_empty_array_with_capacity", jit_code_ext_lean_mk_empty_array_with_capacity, 93, jit_relocs_ext_lean_mk_empty_array_with_capacity, 6, 0x1000021, jit_cfi_ext_lean_mk_empty_array_with_capacity, 10, 83},
+  {"ext_lean_array_uget", jit_code_ext_lean_array_uget, 67, jit_relocs_ext_lean_array_uget, 5, 0x1000061, jit_cfi_ext_lean_array_uget, 0, 0},
+  {"ext_lean_array_uget_borrowed", jit_code_ext_lean_array_uget_borrowed, 29, jit_relocs_ext_lean_array_uget_borrowed, 3, 0x61, jit_cfi_ext_lean_array_uget_borrowed, 0, 0},
+  {"ext_lean_array_fget", jit_code_ext_lean_array_fget, 71, jit_relocs_ext_lean_array_fget, 5, 0x1000061, jit_cfi_ext_lean_array_fget, 0, 0},
+  {"ext_lean_array_fget_borrowed", jit_code_ext_lean_array_fget_borrowed, 33, jit_relocs_ext_lean_array_fget_borrowed, 3, 0x61, jit_cfi_ext_lean_array_fget_borrowed, 0, 0},
+  {"ext_lean_array_get", jit_code_ext_lean_array_get, 139, jit_relocs_ext_lean_array_get, 9, 0x10000e1, jit_cfi_ext_lean_array_get, 7, 95},
+  {"ext_lean_array_get_borrowed", jit_code_ext_lean_array_get_borrowed, 73, jit_relocs_ext_lean_array_get_borrowed, 7, 0x10000e1, jit_cfi_ext_lean_array_get_borrowed, 6, 65},
+  {"ext_lean_ensure_exclusive_array", jit_code_ext_lean_ensure_exclusive_array, 36, jit_relocs_ext_lean_ensure_exclusive_array, 3, 0x21, jit_cfi_ext_lean_ensure_exclusive_array, 6, 28},
+  {"ext_lean_array_mark_linear", jit_code_ext_lean_array_mark_linear, 37, jit_relocs_ext_lean_array_mark_linear, 3, 0x21, jit_cfi_ext_lean_array_mark_linear, 6, 37},
+  {"ext_lean_array_propagate_mark", jit_code_ext_lean_array_propagate_mark, 54, jit_relocs_ext_lean_array_propagate_mark, 4, 0x61, jit_cfi_ext_lean_array_propagate_mark, 6, 46},
+  {"ext_lean_array_uset", jit_code_ext_lean_array_uset, 98, jit_relocs_ext_lean_array_uset, 7, 0x10000e1, jit_cfi_ext_lean_array_uset, 10, 81},
+  {"ext_lean_array_fset", jit_code_ext_lean_array_fset, 101, jit_relocs_ext_lean_array_fset, 7, 0x10000e1, jit_cfi_ext_lean_array_fset, 10, 84},
+  {"ext_lean_array_set", jit_code_ext_lean_array_set, 139, jit_relocs_ext_lean_array_set, 8, 0x10000e1, jit_cfi_ext_lean_array_set, 10, 111},
+  {"ext_lean_array_pop", jit_code_ext_lean_array_pop, 94, jit_relocs_ext_lean_array_pop, 5, 0x1000021, jit_cfi_ext_lean_array_pop, 10, 77},
+  {"ext_lean_array_uswap", jit_code_ext_lean_array_uswap, 69, jit_relocs_ext_lean_array_uswap, 5, 0xe1, jit_cfi_ext_lean_array_uswap, 7, 69},
+  {"ext_lean_array_fswap", jit_code_ext_lean_array_fswap, 77, jit_relocs_ext_lean_array_fswap, 5, 0xe1, jit_cfi_ext_lean_array_fswap, 7, 77},
+  {"ext_lean_array_swap", jit_code_ext_lean_array_swap, 111, jit_relocs_ext_lean_array_swap, 5, 0xe1, jit_cfi_ext_lean_array_swap, 7, 103},
+  {"ext_lean_alloc_sarray", jit_code_ext_lean_alloc_sarray, 118, jit_relocs_ext_lean_alloc_sarray, 9, 0x10000e1, jit_cfi_ext_lean_alloc_sarray, 10, 103},
+  {"ext_lean_sarray_elem_size", jit_code_ext_lean_sarray_elem_size, 23, jit_relocs_ext_lean_sarray_elem_size, 2, 0x21, jit_cfi_ext_lean_sarray_elem_size, 0, 0},
+  {"ext_lean_sarray_capacity", jit_code_ext_lean_sarray_capacity, 20, jit_relocs_ext_lean_sarray_capacity, 2, 0x21, jit_cfi_ext_lean_sarray_capacity, 0, 0},
+  {"ext_lean_sarray_byte_size", jit_code_ext_lean_sarray_byte_size, 32, jit_relocs_ext_lean_sarray_byte_size, 2, 0x21, jit_cfi_ext_lean_sarray_byte_size, 0, 0},
+  {"ext_lean_sarray_size", jit_code_ext_lean_sarray_size, 20, jit_relocs_ext_lean_sarray_size, 2, 0x21, jit_cfi_ext_lean_sarray_size, 0, 0},
+  {"ext_lean_sarray_data_byte_size", jit_code_ext_lean_sarray_data_byte_size, 32, jit_relocs_ext_lean_sarray_data_byte_size, 2, 0x21, jit_cfi_ext_lean_sarray_data_byte_size, 0, 0},
+  {"ext_lean_sarray_set_size", jit_code_ext_lean_sarray_set_size, 20, jit_relocs_ext_lean_sarray_set_size, 2, 0x60, jit_cfi_ext_lean_sarray_set_size, 0, 0},
+  {"ext_lean_sarray_cptr", jit_code_ext_lean_sarray_cptr, 20, jit_relocs_ext_lean_sarray_cptr, 2, 0x21, jit_cfi_ext_lean_sarray_cptr, 0, 0},
+  {"ext_lean_sarray_mark_linear_core", jit_code_ext_lean_sarray_mark_linear_core, 15, jit_relocs_ext_lean_sarray_mark_linear_core, 1, 0x20, jit_cfi_ext_lean_sarray_mark_linear_core, 0, 0},
+  {"ext_lean_sarray_ensure_exclusive", jit_code_ext_lean_sarray_ensure_exclusive, 38, jit_relocs_ext_lean_sarray_ensure_exclusive, 3, 0x21, jit_cfi_ext_lean_sarray_ensure_exclusive, 6, 30},
+  {"ext_lean_sarray_mark_linear", jit_code_ext_lean_sarray_mark_linear, 39, jit_relocs_ext_lean_sarray_mark_linear, 3, 0x21, jit_cfi_ext_lean_sarray_mark_linear, 6, 39},
+  {"ext_lean_sarray_propagate_mark", jit_code_ext_lean_sarray_propagate_mark, 56, jit_relocs_ext_lean_sarray_propagate_mark, 4, 0x61, jit_cfi_ext_lean_sarray_propagate_mark, 6, 48},
+  {"ext_lean_sarray_dec_eq", jit_code_ext_lean_sarray_dec_eq, 72, jit_relocs_ext_lean_sarray_dec_eq, 6, 0x1000061, jit_cfi_ext_lean_sarray_dec_eq, 6, 49},
+  {"ext_lean_mk_empty_byte_array", jit_code_ext_lean_mk_empty_byte_array, 69, jit_relocs_ext_lean_mk_empty_byte_array, 5, 0x1000021, jit_cfi_ext_lean_mk_empty_byte_array, 9, 64},
+  {"ext_lean_byte_array_size", jit_code_ext_lean_byte_array_size, 28, jit_relocs_ext_lean_byte_array_size, 2, 0x21, jit_cfi_ext_lean_byte_array_size, 0, 0},
+  {"ext_lean_byte_array_uget", jit_code_ext_lean_byte_array_uget, 29, jit_relocs_ext_lean_byte_array_uget, 3, 0x61, jit_cfi_ext_lean_byte_array_uget, 0, 0},
+  {"ext_lean_byte_array_get", jit_code_ext_lean_byte_array_get, 57, jit_relocs_ext_lean_byte_array_get, 4, 0x61, jit_cfi_ext_lean_byte_array_get, 6, 46},
+  {"ext_lean_byte_array_get_as_nat", jit_code_ext_lean_byte_array_get_as_nat, 65, jit_relocs_ext_lean_byte_array_get_as_nat, 4, 0x61, jit_cfi_ext_lean_byte_array_get_as_nat, 6, 46},
+  {"ext_lean_byte_array_fget", jit_code_ext_lean_byte_array_fget, 32, jit_relocs_ext_lean_byte_array_fget, 3, 0x61, jit_cfi_ext_lean_byte_array_fget, 0, 0},
+  {"ext_lean_byte_array_shrink", jit_code_ext_lean_byte_array_shrink, 64, jit_relocs_ext_lean_byte_array_shrink, 4, 0x61, jit_cfi_ext_lean_byte_array_shrink, 6, 56},
+  {"ext_lean_byte_array_uset", jit_code_ext_lean_byte_array_uset, 56, jit_relocs_ext_lean_byte_array_uset, 5, 0xe1, jit_cfi_ext_lean_byte_array_uset, 6, 56},
+  {"ext_lean_byte_array_uget_uint32_le", jit_code_ext_lean_byte_array_uget_uint32_le, 28, jit_relocs_ext_lean_byte_array_uget_uint32_le, 3, 0x61, jit_cfi_ext_lean_byte_array_uget_uint32_le, 0, 0},
+  {"ext_lean_byte_array_uset_uint32_le", jit_code_ext_lean_byte_array_uset_uint32_le, 56, jit_relocs_ext_lean_byte_array_uset_uint32_le, 5, 0xe1, jit_cfi_ext_lean_byte_array_uset_uint32_le, 6, 56},
+  {"ext_lean_byte_array_uget_uint16_le", jit_code_ext_lean_byte_array_uget_uint16_le, 29, jit_relocs_ext_lean_byte_array_uget_uint16_le, 3, 0x61, jit_cfi_ext_lean_byte_array_uget_uint16_le, 0, 0},
+  {"ext_lean_byte_array_uset_uint16_le", jit_code_ext_lean_byte_array_uset_uint16_le, 57, jit_relocs_ext_lean_byte_array_uset_uint16_le, 5, 0xe1, jit_cfi_ext_lean_byte_array_uset_uint16_le, 6, 57},
+  {"ext_lean_byte_array_uget_uint64_le", jit_code_ext_lean_byte_array_uget_uint64_le, 29, jit_relocs_ext_lean_byte_array_uget_uint64_le, 3, 0x61, jit_cfi_ext_lean_byte_array_uget_uint64_le, 0, 0},
+  {"ext_lean_byte_array_uset_uint64_le", jit_code_ext_lean_byte_array_uset_uint64_le, 56, jit_relocs_ext_lean_byte_array_uset_uint64_le, 5, 0xe1, jit_cfi_ext_lean_byte_array_uset_uint64_le, 6, 56},
+  {"ext_lean_byte_array_set", jit_code_ext_lean_byte_array_set, 81, jit_relocs_ext_lean_byte_array_set, 6, 0xe1, jit_cfi_ext_lean_byte_array_set, 7, 81},
+  {"ext_lean_byte_array_fset", jit_code_ext_lean_byte_array_fset, 59, jit_relocs_ext_lean_byte_array_fset, 5, 0xe1, jit_cfi_ext_lean_byte_array_fset, 6, 59},
+  {"ext_lean_byte_array_dec_lt", jit_code_ext_lean_byte_array_dec_lt, 34, jit_relocs_ext_lean_byte_array_dec_lt, 4, 0x61, jit_cfi_ext_lean_byte_array_dec_lt, 6, 34},
+  {"ext_lean_mk_empty_float_array", jit_code_ext_lean_mk_empty_float_array, 93, jit_relocs_ext_lean_mk_empty_float_array, 6, 0x1000021, jit_cfi_ext_lean_mk_empty_float_array, 10, 83},
+  {"ext_lean_float_array_size", jit_code_ext_lean_float_array_size, 28, jit_relocs_ext_lean_float_array_size, 2, 0x21, jit_cfi_ext_lean_float_array_size, 0, 0},
+  {"ext_lean_float_array_cptr", jit_code_ext_lean_float_array_cptr, 20, jit_relocs_ext_lean_float_array_cptr, 2, 0x21, jit_cfi_ext_lean_float_array_cptr, 0, 0},
+  {"ext_lean_float_array_uget", jit_code_ext_lean_float_array_uget, 29, jit_relocs_ext_lean_float_array_uget, 3, 0x61, jit_cfi_ext_lean_float_array_uget, 0, 0},
+  {"ext_lean_float_array_fget", jit_code_ext_lean_float_array_fget, 33, jit_relocs_ext_lean_float_array_fget, 3, 0x61, jit_cfi_ext_lean_float_array_fget, 0, 0},
+  {"ext_lean_float_array_get", jit_code_ext_lean_float_array_get, 70, jit_relocs_ext_lean_float_array_get, 6, 0x1000061, jit_cfi_ext_lean_float_array_get, 6, 60},
+  {"ext_lean_float_array_uset", jit_code_ext_lean_float_array_uset, 69, jit_relocs_ext_lean_float_array_uset, 5, 0xe1, jit_cfi_ext_lean_float_array_uset, 7, 69},
+  {"ext_lean_float_array_fset", jit_code_ext_lean_float_array_fset, 73, jit_relocs_ext_lean_float_array_fset, 5, 0xe1, jit_cfi_ext_lean_float_array_fset, 7, 73},
+  {"ext_lean_float_array_set", jit_code_ext_lean_float_array_set, 93, jit_relocs_ext_lean_float_array_set, 6, 0xe1, jit_cfi_ext_lean_float_array_set, 7, 93},
+  {"ext_lean_alloc_string", jit_code_ext_lean_alloc_string, 82, jit_relocs_ext_lean_alloc_string, 7, 0x10000e1, jit_cfi_ext_lean_alloc_string, 10, 77},
+  {"ext_lean_string_capacity", jit_code_ext_lean_string_capacity, 20, jit_relocs_ext_lean_string_capacity, 2, 0x21, jit_cfi_ext_lean_string_capacity, 0, 0},
+  {"ext_lean_string_byte_size", jit_code_ext_lean_string_byte_size, 24, jit_relocs_ext_lean_string_byte_size, 2, 0x21, jit_cfi_ext_lean_string_byte_size, 0, 0},
+  {"ext_lean_char_default_value", jit_code_ext_lean_char_default_value, 12, jit_relocs_ext_lean_char_default_value, 1, 0x1, jit_cfi_ext_lean_char_default_value, 0, 0},
+  {"ext_lean_string_cstr", jit_code_ext_lean_string_cstr, 20, jit_relocs_ext_lean_string_cstr, 2, 0x21, jit_cfi_ext_lean_string_cstr, 0, 0},
+  {"ext_lean_string_size", jit_code_ext_lean_string_size, 20, jit_relocs_ext_lean_string_size, 2, 0x21, jit_cfi_ext_lean_string_size, 0, 0},
+  {"ext_lean_string_len", jit_code_ext_lean_string_len, 20, jit_relocs_ext_lean_string_len, 2, 0x21, jit_cfi_ext_lean_string_len, 0, 0},
+  {"ext_lean_string_data_byte_size", jit_code_ext_lean_string_data_byte_size, 24, jit_relocs_ext_lean_string_data_byte_size, 2, 0x21, jit_cfi_ext_lean_string_data_byte_size, 0, 0},
+  {"ext_lean_string_mark_linear_core", jit_code_ext_lean_string_mark_linear_core, 15, jit_relocs_ext_lean_string_mark_linear_core, 1, 0x20, jit_cfi_ext_lean_string_mark_linear_core, 0, 0},
+  {"ext_lean_string_ensure_exclusive", jit_code_ext_lean_string_ensure_exclusive, 38, jit_relocs_ext_lean_string_ensure_exclusive, 3, 0x21, jit_cfi_ext_lean_string_ensure_exclusive, 6, 30},
+  {"ext_lean_string_mark_linear", jit_code_ext_lean_string_mark_linear, 39, jit_relocs_ext_lean_string_mark_linear, 3, 0x21, jit_cfi_ext_lean_string_mark_linear, 6, 39},
+  {"ext_lean_string_propagate_mark", jit_code_ext_lean_string_propagate_mark, 56, jit_relocs_ext_lean_string_propagate_mark, 4, 0x61, jit_cfi_ext_lean_string_propagate_mark, 6, 48},
+  {"ext_lean_string_push", jit_code_ext_lean_string_push, 281, jit_relocs_ext_lean_string_push, 8, 0x1000061, jit_cfi_ext_lean_string_push, 8, 273},
+  {"ext_lean_string_length", jit_code_ext_lean_string_length, 28, jit_relocs_ext_lean_string_length, 2, 0x21, jit_cfi_ext_lean_string_length, 0, 0},
+  {"ext_lean_string_utf8_get_fast", jit_code_ext_lean_string_utf8_get_fast, 58, jit_relocs_ext_lean_string_utf8_get_fast, 4, 0x61, jit_cfi_ext_lean_string_utf8_get_fast, 6, 48},
+  {"ext_lean_string_get_byte_fast", jit_code_ext_lean_string_get_byte_fast, 32, jit_relocs_ext_lean_string_get_byte_fast, 3, 0x61, jit_cfi_ext_lean_string_get_byte_fast, 0, 0},
+  {"ext_lean_string_uget_byte_fast", jit_code_ext_lean_string_uget_byte_fast, 29, jit_relocs_ext_lean_string_uget_byte_fast, 3, 0x61, jit_cfi_ext_lean_string_uget_byte_fast, 0, 0},
+  {"ext_lean_string_utf8_next_fast", jit_code_ext_lean_string_utf8_next_fast, 73, jit_relocs_ext_lean_string_utf8_next_fast, 6, 0x1000061, jit_cfi_ext_lean_string_utf8_next_fast, 6, 65},
+  {"ext_lean_string_utf8_at_end", jit_code_ext_lean_string_utf8_at_end, 51, jit_relocs_ext_lean_string_utf8_at_end, 3, 0x61, jit_cfi_ext_lean_string_utf8_at_end, 0, 0},
+  {"ext_lean_string_utf8_byte_size", jit_code_ext_lean_string_utf8_byte_size, 28, jit_relocs_ext_lean_string_utf8_byte_size, 2, 0x21, jit_cfi_ext_lean_string_utf8_byte_size, 0, 0},
+  {"ext_lean_string_dec_eq", jit_code_ext_lean_string_dec_eq, 72, jit_relocs_ext_lean_string_dec_eq, 6, 0x1000061, jit_cfi_ext_lean_string_dec_eq, 6, 49},
+  {"ext_lean_string_dec_lt", jit_code_ext_lean_string_dec_lt, 34, jit_relocs_ext_lean_string_dec_lt, 4, 0x61, jit_cfi_ext_lean_string_dec_lt, 6, 34},
+  {"ext_lean_mk_thunk", jit_code_ext_lean_mk_thunk, 73, jit_relocs_ext_lean_mk_thunk, 4, 0x31, jit_cfi_ext_lean_mk_thunk, 7, 73},
+  {"ext_lean_thunk_pure", jit_code_ext_lean_thunk_pure, 73, jit_relocs_ext_lean_thunk_pure, 4, 0x31, jit_cfi_ext_lean_thunk_pure, 7, 73},
+  {"ext_lean_thunk_get", jit_code_ext_lean_thunk_get, 71, jit_relocs_ext_lean_thunk_get, 6, 0x1000031, jit_cfi_ext_lean_thunk_get, 6, 63},
+  {"ext_lean_thunk_get_own", jit_code_ext_lean_thunk_get_own, 93, jit_relocs_ext_lean_thunk_get_own, 5, 0x1000031, jit_cfi_ext_lean_thunk_get_own, 10, 80},
+  {"ext_lean_task_prio_of_nat", jit_code_ext_lean_task_prio_of_nat, 121, jit_relocs_ext_lean_task_prio_of_nat, 8, 0x1000031, jit_cfi_ext_lean_task_prio_of_nat, 7, 113},
+  {"ext_lean_task_spawn", jit_code_ext_lean_task_spawn, 123, jit_relocs_ext_lean_task_spawn, 7, 0x1000071, jit_cfi_ext_lean_task_spawn, 10, 85},
+  {"ext_lean_task_bind", jit_code_ext_lean_task_bind, 155, jit_relocs_ext_lean_task_bind, 9, 0x10001f1, jit_cfi_ext_lean_task_bind, 10, 111},
+  {"ext_lean_task_map", jit_code_ext_lean_task_map, 155, jit_relocs_ext_lean_task_map, 9, 0x10001f1, jit_cfi_ext_lean_task_map, 10, 111},
+  {"ext_lean_task_get_own", jit_code_ext_lean_task_get_own, 117, jit_relocs_ext_lean_task_get_own, 6, 0x1000031, jit_cfi_ext_lean_task_get_own, 10, 84},
+  {"ext_lean_alloc_external", jit_code_ext_lean_alloc_external, 56, jit_relocs_ext_lean_alloc_external, 4, 0x61, jit_cfi_ext_lean_alloc_external, 6, 56},
+  {"ext_lean_get_external_class", jit_code_ext_lean_get_external_class, 20, jit_relocs_ext_lean_get_external_class, 2, 0x21, jit_cfi_ext_lean_get_external_class, 0, 0},
+  {"ext_lean_get_external_data", jit_code_ext_lean_get_external_data, 20, jit_relocs_ext_lean_get_external_data, 2, 0x21, jit_cfi_ext_lean_get_external_data, 0, 0},
+  {"ext_lean_set_external_data", jit_code_ext_lean_set_external_data, 107, jit_relocs_ext_lean_set_external_data, 6, 0x1000061, jit_cfi_ext_lean_set_external_data, 10, 90},
+  {"ext_lean_usize_to_nat", jit_code_ext_lean_usize_to_nat, 52, jit_relocs_ext_lean_usize_to_nat, 5, 0x1000021, jit_cfi_ext_lean_usize_to_nat, 6, 44},
+  {"ext_lean_unsigned_to_nat", jit_code_ext_lean_unsigned_to_nat, 26, jit_relocs_ext_lean_unsigned_to_nat, 2, 0x21, jit_cfi_ext_lean_unsigned_to_nat, 0, 0},
+  {"ext_lean_uint64_to_nat", jit_code_ext_lean_uint64_to_nat, 52, jit_relocs_ext_lean_uint64_to_nat, 5, 0x1000021, jit_cfi_ext_lean_uint64_to_nat, 6, 44},
+  {"ext_lean_nat_succ", jit_code_ext_lean_nat_succ, 69, jit_relocs_ext_lean_nat_succ, 5, 0x1000021, jit_cfi_ext_lean_nat_succ, 9, 45},
+  {"ext_lean_nat_add", jit_code_ext_lean_nat_add, 83, jit_relocs_ext_lean_nat_add, 6, 0x1000061, jit_cfi_ext_lean_nat_add, 9, 66},
+  {"ext_lean_nat_sub", jit_code_ext_lean_nat_sub, 102, jit_relocs_ext_lean_nat_sub, 8, 0x1000061, jit_cfi_ext_lean_nat_sub, 7, 94},
+  {"ext_lean_nat_mul", jit_code_ext_lean_nat_mul, 100, jit_relocs_ext_lean_nat_mul, 6, 0x1000061, jit_cfi_ext_lean_nat_mul, 9, 90},
+  {"ext_lean_nat_div", jit_code_ext_lean_nat_div, 137, jit_relocs_ext_lean_nat_div, 8, 0x1000061, jit_cfi_ext_lean_nat_div, 7, 129},
+  {"ext_lean_nat_div_exact", jit_code_ext_lean_nat_div_exact, 137, jit_relocs_ext_lean_nat_div_exact, 8, 0x1000061, jit_cfi_ext_lean_nat_div_exact, 7, 129},
+  {"ext_lean_nat_mod", jit_code_ext_lean_nat_mod, 119, jit_relocs_ext_lean_nat_mod, 6, 0x1000061, jit_cfi_ext_lean_nat_mod, 7, 111},
+  {"ext_lean_nat_dec_eq", jit_code_ext_lean_nat_dec_eq, 73, jit_relocs_ext_lean_nat_dec_eq, 5, 0x1000061, jit_cfi_ext_lean_nat_dec_eq, 6, 71},
+  {"ext_lean_nat_dec_le", jit_code_ext_lean_nat_dec_le, 73, jit_relocs_ext_lean_nat_dec_le, 5, 0x1000061, jit_cfi_ext_lean_nat_dec_le, 6, 71},
+  {"ext_lean_nat_dec_lt", jit_code_ext_lean_nat_dec_lt, 73, jit_relocs_ext_lean_nat_dec_lt, 5, 0x1000061, jit_cfi_ext_lean_nat_dec_lt, 6, 71},
+  {"ext_lean_nat_land", jit_code_ext_lean_nat_land, 74, jit_relocs_ext_lean_nat_land, 6, 0x1000061, jit_cfi_ext_lean_nat_land, 6, 66},
+  {"ext_lean_nat_lor", jit_code_ext_lean_nat_lor, 74, jit_relocs_ext_lean_nat_lor, 6, 0x1000061, jit_cfi_ext_lean_nat_lor, 6, 66},
+  {"ext_lean_nat_lxor", jit_code_ext_lean_nat_lxor, 77, jit_relocs_ext_lean_nat_lxor, 6, 0x1000061, jit_cfi_ext_lean_nat_lxor, 6, 69},
+  {"ext_lean_nat_hash", jit_code_ext_lean_nat_hash, 49, jit_relocs_ext_lean_nat_hash, 5, 0x1000021, jit_cfi_ext_lean_nat_hash, 6, 25},
+  {"ext_lean_nat_shiftl", jit_code_ext_lean_nat_shiftl, 118, jit_relocs_ext_lean_nat_shiftl, 6, 0x1000061, jit_cfi_ext_lean_nat_shiftl, 7, 110},
+  {"ext_lean_nat_shiftr", jit_code_ext_lean_nat_shiftr, 101, jit_relocs_ext_lean_nat_shiftr, 6, 0x1000061, jit_cfi_ext_lean_nat_shiftr, 7, 93},
+  {"ext_lean_int_to_int", jit_code_ext_lean_int_to_int, 26, jit_relocs_ext_lean_int_to_int, 2, 0x21, jit_cfi_ext_lean_int_to_int, 0, 0},
+  {"ext_lean_int64_to_int", jit_code_ext_lean_int64_to_int, 57, jit_relocs_ext_lean_int64_to_int, 5, 0x1000021, jit_cfi_ext_lean_int64_to_int, 6, 49},
+  {"ext_lean_scalar_to_int64", jit_code_ext_lean_scalar_to_int64, 21, jit_relocs_ext_lean_scalar_to_int64, 2, 0x21, jit_cfi_ext_lean_scalar_to_int64, 0, 0},
+  {"ext_lean_scalar_to_int", jit_code_ext_lean_scalar_to_int, 21, jit_relocs_ext_lean_scalar_to_int, 2, 0x21, jit_cfi_ext_lean_scalar_to_int, 0, 0},
+  {"ext_lean_nat_to_int", jit_code_ext_lean_nat_to_int, 51, jit_relocs_ext_lean_nat_to_int, 3, 0x21, jit_cfi_ext_lean_nat_to_int, 6, 43},
+  {"ext_lean_int_neg", jit_code_ext_lean_int_neg, 69, jit_relocs_ext_lean_int_neg, 5, 0x1000021, jit_cfi_ext_lean_int_neg, 9, 55},
+  {"ext_lean_int_neg_succ_of_nat", jit_code_ext_lean_int_neg_succ_of_nat, 221, jit_relocs_ext_lean_int_neg_succ_of_nat, 10, 0x1000021, jit_cfi_ext_lean_int_neg_succ_of_nat, 10, 103},
+  {"ext_lean_int_add", jit_code_ext_lean_int_add, 99, jit_relocs_ext_lean_int_add, 6, 0x1000061, jit_cfi_ext_lean_int_add, 9, 85},
+  {"ext_lean_int_sub", jit_code_ext_lean_int_sub, 99, jit_relocs_ext_lean_int_sub, 6, 0x1000061, jit_cfi_ext_lean_int_sub, 9, 85},
+  {"ext_lean_int_mul", jit_code_ext_lean_int_mul, 100, jit_relocs_ext_lean_int_mul, 6, 0x1000061, jit_cfi_ext_lean_int_mul, 9, 86},
+  {"ext_lean_int_div", jit_code_ext_lean_int_div, 155, jit_relocs_ext_lean_int_div, 6, 0x1000061, jit_cfi_ext_lean_int_div, 16, 145},
+  {"ext_lean_int_div_exact", jit_code_ext_lean_int_div_exact, 155, jit_relocs_ext_lean_int_div_exact, 6, 0x1000061, jit_cfi_ext_lean_int_div_exact, 16, 145},
+  {"ext_lean_int_mod", jit_code_ext_lean_int_mod, 123, jit_relocs_ext_lean_int_mod, 6, 0x1000061, jit_cfi_ext_lean_int_mod, 7, 115},
+  {"ext_lean_int_ediv", jit_code_ext_lean_int_ediv, 162, jit_relocs_ext_lean_int_ediv, 6, 0x1000061, jit_cfi_ext_lean_int_ediv, 10, 142},
+  {"ext_lean_int_emod", jit_code_ext_lean_int_emod, 150, jit_relocs_ext_lean_int_emod, 6, 0x1000061, jit_cfi_ext_lean_int_emod, 10, 133},
+  {"ext_lean_int_to_nat", jit_code_ext_lean_int_to_nat, 33, jit_relocs_ext_lean_int_to_nat, 3, 0x21, jit_cfi_ext_lean_int_to_nat, 6, 25},
+  {"ext_lean_nat_abs", jit_code_ext_lean_nat_abs, 134, jit_relocs_ext_lean_nat_abs, 7, 0x1000021, jit_cfi_ext_lean_nat_abs, 9, 69},
+  {"ext_lean_int_dec_eq", jit_code_ext_lean_int_dec_eq, 63, jit_relocs_ext_lean_int_dec_eq, 5, 0x1000061, jit_cfi_ext_lean_int_dec_eq, 6, 61},
+  {"ext_lean_int_dec_le", jit_code_ext_lean_int_dec_le, 83, jit_relocs_ext_lean_int_dec_le, 5, 0x1000061, jit_cfi_ext_lean_int_dec_le, 7, 81},
+  {"ext_lean_int_dec_lt", jit_code_ext_lean_int_dec_lt, 83, jit_relocs_ext_lean_int_dec_lt, 5, 0x1000061, jit_cfi_ext_lean_int_dec_lt, 7, 81},
+  {"ext_lean_int_dec_nonneg", jit_code_ext_lean_int_dec_nonneg, 50, jit_relocs_ext_lean_int_dec_nonneg, 4, 0x1000021, jit_cfi_ext_lean_int_dec_nonneg, 6, 48},
+  {"ext_lean_bool_to_uint8", jit_code_ext_lean_bool_to_uint8, 17, jit_relocs_ext_lean_bool_to_uint8, 2, 0x21, jit_cfi_ext_lean_bool_to_uint8, 0, 0},
+  {"ext_lean_bool_to_uint16", jit_code_ext_lean_bool_to_uint16, 17, jit_relocs_ext_lean_bool_to_uint16, 2, 0x21, jit_cfi_ext_lean_bool_to_uint16, 0, 0},
+  {"ext_lean_bool_to_uint32", jit_code_ext_lean_bool_to_uint32, 17, jit_relocs_ext_lean_bool_to_uint32, 2, 0x21, jit_cfi_ext_lean_bool_to_uint32, 0, 0},
+  {"ext_lean_bool_to_uint64", jit_code_ext_lean_bool_to_uint64, 17, jit_relocs_ext_lean_bool_to_uint64, 2, 0x21, jit_cfi_ext_lean_bool_to_uint64, 0, 0},
+  {"ext_lean_bool_to_usize", jit_code_ext_lean_bool_to_usize, 17, jit_relocs_ext_lean_bool_to_usize, 2, 0x21, jit_cfi_ext_lean_bool_to_usize, 0, 0},
+  {"ext_lean_bool_to_int8", jit_code_ext_lean_bool_to_int8, 17, jit_relocs_ext_lean_bool_to_int8, 2, 0x21, jit_cfi_ext_lean_bool_to_int8, 0, 0},
+  {"ext_lean_bool_to_int16", jit_code_ext_lean_bool_to_int16, 17, jit_relocs_ext_lean_bool_to_int16, 2, 0x21, jit_cfi_ext_lean_bool_to_int16, 0, 0},
+  {"ext_lean_bool_to_int32", jit_code_ext_lean_bool_to_int32, 17, jit_relocs_ext_lean_bool_to_int32, 2, 0x21, jit_cfi_ext_lean_bool_to_int32, 0, 0},
+  {"ext_lean_bool_to_int64", jit_code_ext_lean_bool_to_int64, 17, jit_relocs_ext_lean_bool_to_int64, 2, 0x21, jit_cfi_ext_lean_bool_to_int64, 0, 0},
+  {"ext_lean_bool_to_isize", jit_code_ext_lean_bool_to_isize, 17, jit_relocs_ext_lean_bool_to_isize, 2, 0x21, jit_cfi_ext_lean_bool_to_isize, 0, 0},
+  {"ext_lean_uint8_of_nat", jit_code_ext_lean_uint8_of_nat, 40, jit_relocs_ext_lean_uint8_of_nat, 3, 0x21, jit_cfi_ext_lean_uint8_of_nat, 6, 25},
+  {"ext_lean_uint8_of_nat_mk", jit_code_ext_lean_uint8_of_nat_mk, 81, jit_relocs_ext_lean_uint8_of_nat_mk, 5, 0x1000021, jit_cfi_ext_lean_uint8_of_nat_mk, 12, 79},
+  {"ext_lean_uint8_to_nat", jit_code_ext_lean_uint8_to_nat, 27, jit_relocs_ext_lean_uint8_to_nat, 2, 0x21, jit_cfi_ext_lean_uint8_to_nat, 0, 0},
+  {"ext_lean_uint8_add", jit_code_ext_lean_uint8_add, 27, jit_relocs_ext_lean_uint8_add, 3, 0x61, jit_cfi_ext_lean_uint8_add, 0, 0},
+  {"ext_lean_uint8_sub", jit_code_ext_lean_uint8_sub, 27, jit_relocs_ext_lean_uint8_sub, 3, 0x61, jit_cfi_ext_lean_uint8_sub, 0, 0},
+  {"ext_lean_uint8_mul", jit_code_ext_lean_uint8_mul, 28, jit_relocs_ext_lean_uint8_mul, 3, 0x61, jit_cfi_ext_lean_uint8_mul, 0, 0},
+  {"ext_lean_uint8_div", jit_code_ext_lean_uint8_div, 50, jit_relocs_ext_lean_uint8_div, 5, 0x1000061, jit_cfi_ext_lean_uint8_div, 0, 0},
+  {"ext_lean_uint8_mod", jit_code_ext_lean_uint8_mod, 41, jit_relocs_ext_lean_uint8_mod, 3, 0x61, jit_cfi_ext_lean_uint8_mod, 0, 0},
+  {"ext_lean_uint8_land", jit_code_ext_lean_uint8_land, 28, jit_relocs_ext_lean_uint8_land, 3, 0x61, jit_cfi_ext_lean_uint8_land, 0, 0},
+  {"ext_lean_uint8_lor", jit_code_ext_lean_uint8_lor, 28, jit_relocs_ext_lean_uint8_lor, 3, 0x61, jit_cfi_ext_lean_uint8_lor, 0, 0},
+  {"ext_lean_uint8_xor", jit_code_ext_lean_uint8_xor, 28, jit_relocs_ext_lean_uint8_xor, 3, 0x61, jit_cfi_ext_lean_uint8_xor, 0, 0},
+  {"ext_lean_uint8_shift_left", jit_code_ext_lean_uint8_shift_left, 34, jit_relocs_ext_lean_uint8_shift_left, 3, 0x61, jit_cfi_ext_lean_uint8_shift_left, 0, 0},
+  {"ext_lean_uint8_shift_right", jit_code_ext_lean_uint8_shift_right, 34, jit_relocs_ext_lean_uint8_shift_right, 3, 0x61, jit_cfi_ext_lean_uint8_shift_right, 0, 0},
+  {"ext_lean_uint8_complement", jit_code_ext_lean_uint8_complement, 22, jit_relocs_ext_lean_uint8_complement, 2, 0x21, jit_cfi_ext_lean_uint8_complement, 0, 0},
+  {"ext_lean_uint8_neg", jit_code_ext_lean_uint8_neg, 21, jit_relocs_ext_lean_uint8_neg, 2, 0x21, jit_cfi_ext_lean_uint8_neg, 0, 0},
+  {"ext_lean_uint8_log2", jit_code_ext_lean_uint8_log2, 52, jit_relocs_ext_lean_uint8_log2, 2, 0x21, jit_cfi_ext_lean_uint8_log2, 0, 0},
+  {"ext_lean_uint8_dec_eq", jit_code_ext_lean_uint8_dec_eq, 30, jit_relocs_ext_lean_uint8_dec_eq, 3, 0x61, jit_cfi_ext_lean_uint8_dec_eq, 0, 0},
+  {"ext_lean_uint8_dec_lt", jit_code_ext_lean_uint8_dec_lt, 30, jit_relocs_ext_lean_uint8_dec_lt, 3, 0x61, jit_cfi_ext_lean_uint8_dec_lt, 0, 0},
+  {"ext_lean_uint8_dec_le", jit_code_ext_lean_uint8_dec_le, 30, jit_relocs_ext_lean_uint8_dec_le, 3, 0x61, jit_cfi_ext_lean_uint8_dec_le, 0, 0},
+  {"ext_lean_uint8_to_uint16", jit_code_ext_lean_uint8_to_uint16, 17, jit_relocs_ext_lean_uint8_to_uint16, 2, 0x21, jit_cfi_ext_lean_uint8_to_uint16, 0, 0},
+  {"ext_lean_uint8_to_uint32", jit_code_ext_lean_uint8_to_uint32, 17, jit_relocs_ext_lean_uint8_to_uint32, 2, 0x21, jit_cfi_ext_lean_uint8_to_uint32, 0, 0},
+  {"ext_lean_uint8_to_uint64", jit_code_ext_lean_uint8_to_uint64, 17, jit_relocs_ext_lean_uint8_to_uint64, 2, 0x21, jit_cfi_ext_lean_uint8_to_uint64, 0, 0},
+  {"ext_lean_uint8_to_usize", jit_code_ext_lean_uint8_to_usize, 17, jit_relocs_ext_lean_uint8_to_usize, 2, 0x21, jit_cfi_ext_lean_uint8_to_usize, 0, 0},
+  {"ext_lean_uint16_of_nat", jit_code_ext_lean_uint16_of_nat, 40, jit_relocs_ext_lean_uint16_of_nat, 3, 0x21, jit_cfi_ext_lean_uint16_of_nat, 6, 25},
+  {"ext_lean_uint16_of_nat_mk", jit_code_ext_lean_uint16_of_nat_mk, 81, jit_relocs_ext_lean_uint16_of_nat_mk, 5, 0x1000021, jit_cfi_ext_lean_uint16_of_nat_mk, 12, 79},
+  {"ext_lean_uint16_to_nat", jit_code_ext_lean_uint16_to_nat, 27, jit_relocs_ext_lean_uint16_to_nat, 2, 0x21, jit_cfi_ext_lean_uint16_to_nat, 0, 0},
+  {"ext_lean_uint16_add", jit_code_ext_lean_uint16_add, 27, jit_relocs_ext_lean_uint16_add, 3, 0x61, jit_cfi_ext_lean_uint16_add, 0, 0},
+  {"ext_lean_uint16_sub", jit_code_ext_lean_uint16_sub, 27, jit_relocs_ext_lean_uint16_sub, 3, 0x61, jit_cfi_ext_lean_uint16_sub, 0, 0},
+  {"ext_lean_uint16_mul", jit_code_ext_lean_uint16_mul, 28, jit_relocs_ext_lean_uint16_mul, 3, 0x61, jit_cfi_ext_lean_uint16_mul, 0, 0},
+  {"ext_lean_uint16_div", jit_code_ext_lean_uint16_div, 54, jit_relocs_ext_lean_uint16_div, 5, 0x1000061, jit_cfi_ext_lean_uint16_div, 0, 0},
+  {"ext_lean_uint16_mod", jit_code_ext_lean_uint16_mod, 41, jit_relocs_ext_lean_uint16_mod, 3, 0x61, jit_cfi_ext_lean_uint16_mod, 0, 0},
+  {"ext_lean_uint16_land", jit_code_ext_lean_uint16_land, 28, jit_relocs_ext_lean_uint16_land, 3, 0x61, jit_cfi_ext_lean_uint16_land, 0, 0},
+  {"ext_lean_uint16_lor", jit_code_ext_lean_uint16_lor, 28, jit_relocs_ext_lean_uint16_lor, 3, 0x61, jit_cfi_ext_lean_uint16_lor, 0, 0},
+  {"ext_lean_uint16_xor", jit_code_ext_lean_uint16_xor, 28, jit_relocs_ext_lean_uint16_xor, 3, 0x61, jit_cfi_ext_lean_uint16_xor, 0, 0},
+  {"ext_lean_uint16_shift_left", jit_code_ext_lean_uint16_shift_left, 33, jit_relocs_ext_lean_uint16_shift_left, 3, 0x61, jit_cfi_ext_lean_uint16_shift_left, 0, 0},
+  {"ext_lean_uint16_shift_right", jit_code_ext_lean_uint16_shift_right, 31, jit_relocs_ext_lean_uint16_shift_right, 3, 0x61, jit_cfi_ext_lean_uint16_shift_right, 0, 0},
+  {"ext_lean_uint16_complement", jit_code_ext_lean_uint16_complement, 22, jit_relocs_ext_lean_uint16_complement, 2, 0x21, jit_cfi_ext_lean_uint16_complement, 0, 0},
+  {"ext_lean_uint16_neg", jit_code_ext_lean_uint16_neg, 21, jit_relocs_ext_lean_uint16_neg, 2, 0x21, jit_cfi_ext_lean_uint16_neg, 0, 0},
+  {"ext_lean_uint16_log2", jit_code_ext_lean_uint16_log2, 56, jit_relocs_ext_lean_uint16_log2, 2, 0x21, jit_cfi_ext_lean_uint16_log2, 0, 0},
+  {"ext_lean_uint16_dec_eq", jit_code_ext_lean_uint16_dec_eq, 31, jit_relocs_ext_lean_uint16_dec_eq, 3, 0x61, jit_cfi_ext_lean_uint16_dec_eq, 0, 0},
+  {"ext_lean_uint16_dec_lt", jit_code_ext_lean_uint16_dec_lt, 31, jit_relocs_ext_lean_uint16_dec_lt, 3, 0x61, jit_cfi_ext_lean_uint16_dec_lt, 0, 0},
+  {"ext_lean_uint16_dec_le", jit_code_ext_lean_uint16_dec_le, 31, jit_relocs_ext_lean_uint16_dec_le, 3, 0x61, jit_cfi_ext_lean_uint16_dec_le, 0, 0},
+  {"ext_lean_uint16_to_uint8", jit_code_ext_lean_uint16_to_uint8, 17, jit_relocs_ext_lean_uint16_to_uint8, 2, 0x21, jit_cfi_ext_lean_uint16_to_uint8, 0, 0},
+  {"ext_lean_uint16_to_uint32", jit_code_ext_lean_uint16_to_uint32, 17, jit_relocs_ext_lean_uint16_to_uint32, 2, 0x21, jit_cfi_ext_lean_uint16_to_uint32, 0, 0},
+  {"ext_lean_uint16_to_uint64", jit_code_ext_lean_uint16_to_uint64, 17, jit_relocs_ext_lean_uint16_to_uint64, 2, 0x21, jit_cfi_ext_lean_uint16_to_uint64, 0, 0},
+  {"ext_lean_uint16_to_usize", jit_code_ext_lean_uint16_to_usize, 17, jit_relocs_ext_lean_uint16_to_usize, 2, 0x21, jit_cfi_ext_lean_uint16_to_usize, 0, 0},
+  {"ext_lean_uint32_of_nat", jit_code_ext_lean_uint32_of_nat, 40, jit_relocs_ext_lean_uint32_of_nat, 3, 0x21, jit_cfi_ext_lean_uint32_of_nat, 6, 25},
+  {"ext_lean_uint32_of_nat_mk", jit_code_ext_lean_uint32_of_nat_mk, 81, jit_relocs_ext_lean_uint32_of_nat_mk, 5, 0x1000021, jit_cfi_ext_lean_uint32_of_nat_mk, 12, 79},
+  {"ext_lean_uint32_to_nat", jit_code_ext_lean_uint32_to_nat, 26, jit_relocs_ext_lean_uint32_to_nat, 2, 0x21, jit_cfi_ext_lean_uint32_to_nat, 0, 0},
+  {"ext_lean_uint32_add", jit_code_ext_lean_uint32_add, 24, jit_relocs_ext_lean_uint32_add, 3, 0x61, jit_cfi_ext_lean_uint32_add, 0, 0},
+  {"ext_lean_uint32_sub", jit_code_ext_lean_uint32_sub, 24, jit_relocs_ext_lean_uint32_sub, 3, 0x61, jit_cfi_ext_lean_uint32_sub, 0, 0},
+  {"ext_lean_uint32_mul", jit_code_ext_lean_uint32_mul, 25, jit_relocs_ext_lean_uint32_mul, 3, 0x61, jit_cfi_ext_lean_uint32_mul, 0, 0},
+  {"ext_lean_uint32_div", jit_code_ext_lean_uint32_div, 47, jit_relocs_ext_lean_uint32_div, 5, 0x1000061, jit_cfi_ext_lean_uint32_div, 0, 0},
+  {"ext_lean_uint32_mod", jit_code_ext_lean_uint32_mod, 36, jit_relocs_ext_lean_uint32_mod, 3, 0x61, jit_cfi_ext_lean_uint32_mod, 0, 0},
+  {"ext_lean_uint32_land", jit_code_ext_lean_uint32_land, 24, jit_relocs_ext_lean_uint32_land, 3, 0x61, jit_cfi_ext_lean_uint32_land, 0, 0},
+  {"ext_lean_uint32_lor", jit_code_ext_lean_uint32_lor, 24, jit_relocs_ext_lean_uint32_lor, 3, 0x61, jit_cfi_ext_lean_uint32_lor, 0, 0},
+  {"ext_lean_uint32_xor", jit_code_ext_lean_uint32_xor, 24, jit_relocs_ext_lean_uint32_xor, 3, 0x61, jit_cfi_ext_lean_uint32_xor, 0, 0},
+  {"ext_lean_uint32_shift_left", jit_code_ext_lean_uint32_shift_left, 27, jit_relocs_ext_lean_uint32_shift_left, 3, 0x61, jit_cfi_ext_lean_uint32_shift_left, 0, 0},
+  {"ext_lean_uint32_shift_right", jit_code_ext_lean_uint32_shift_right, 27, jit_relocs_ext_lean_uint32_shift_right, 3, 0x61, jit_cfi_ext_lean_uint32_shift_right, 0, 0},
+  {"ext_lean_uint32_complement", jit_code_ext_lean_uint32_complement, 18, jit_relocs_ext_lean_uint32_complement, 2, 0x21, jit_cfi_ext_lean_uint32_complement, 0, 0},
+  {"ext_lean_uint32_neg", jit_code_ext_lean_uint32_neg, 18, jit_relocs_ext_lean_uint32_neg, 2, 0x21, jit_cfi_ext_lean_uint32_neg, 0, 0},
+  {"ext_lean_uint32_log2", jit_code_ext_lean_uint32_log2, 52, jit_relocs_ext_lean_uint32_log2, 2, 0x21, jit_cfi_ext_lean_uint32_log2, 0, 0},
+  {"ext_lean_uint32_dec_eq", jit_code_ext_lean_uint32_dec_eq, 29, jit_relocs_ext_lean_uint32_dec_eq, 3, 0x61, jit_cfi_ext_lean_uint32_dec_eq, 0, 0},
+  {"ext_lean_uint32_dec_lt", jit_code_ext_lean_uint32_dec_lt, 29, jit_relocs_ext_lean_uint32_dec_lt, 3, 0x61, jit_cfi_ext_lean_uint32_dec_lt, 0, 0},
+  {"ext_lean_uint32_dec_le", jit_code_ext_lean_uint32_dec_le, 29, jit_relocs_ext_lean_uint32_dec_le, 3, 0x61, jit_cfi_ext_lean_uint32_dec_le, 0, 0},
+  {"ext_lean_uint32_to_uint8", jit_code_ext_lean_uint32_to_uint8, 17, jit_relocs_ext_lean_uint32_to_uint8, 2, 0x21, jit_cfi_ext_lean_uint32_to_uint8, 0, 0},
+  {"ext_lean_uint32_to_uint16", jit_code_ext_lean_uint32_to_uint16, 17, jit_relocs_ext_lean_uint32_to_uint16, 2, 0x21, jit_cfi_ext_lean_uint32_to_uint16, 0, 0},
+  {"ext_lean_uint32_to_uint64", jit_code_ext_lean_uint32_to_uint64, 16, jit_relocs_ext_lean_uint32_to_uint64, 2, 0x21, jit_cfi_ext_lean_uint32_to_uint64, 0, 0},
+  {"ext_lean_uint32_to_usize", jit_code_ext_lean_uint32_to_usize, 16, jit_relocs_ext_lean_uint32_to_usize, 2, 0x21, jit_cfi_ext_lean_uint32_to_usize, 0, 0},
+  {"ext_lean_uint64_of_nat", jit_code_ext_lean_uint64_of_nat, 49, jit_relocs_ext_lean_uint64_of_nat, 5, 0x1000021, jit_cfi_ext_lean_uint64_of_nat, 6, 25},
+  {"ext_lean_uint64_of_nat_mk", jit_code_ext_lean_uint64_of_nat_mk, 86, jit_relocs_ext_lean_uint64_of_nat_mk, 7, 0x1000021, jit_cfi_ext_lean_uint64_of_nat_mk, 9, 66},
+  {"ext_lean_uint64_add", jit_code_ext_lean_uint64_add, 24, jit_relocs_ext_lean_uint64_add, 3, 0x61, jit_cfi_ext_lean_uint64_add, 0, 0},
+  {"ext_lean_uint64_sub", jit_code_ext_lean_uint64_sub, 24, jit_relocs_ext_lean_uint64_sub, 3, 0x61, jit_cfi_ext_lean_uint64_sub, 0, 0},
+  {"ext_lean_uint64_mul", jit_code_ext_lean_uint64_mul, 25, jit_relocs_ext_lean_uint64_mul, 3, 0x61, jit_cfi_ext_lean_uint64_mul, 0, 0},
+  {"ext_lean_uint64_mul_mod", jit_code_ext_lean_uint64_mul_mod, 153, jit_relocs_ext_lean_uint64_mul_mod, 13, 0x10000e1, jit_cfi_ext_lean_uint64_mul_mod, 7, 126},
+  {"ext_lean_uint64_mul_hi", jit_code_ext_lean_uint64_mul_hi, 24, jit_relocs_ext_lean_uint64_mul_hi, 3, 0x61, jit_cfi_ext_lean_uint64_mul_hi, 0, 0},
+  {"ext_lean_uint64_div_wide", jit_code_ext_lean_uint64_div_wide, 64, jit_relocs_ext_lean_uint64_div_wide, 7, 0x10000e1, jit_cfi_ext_lean_uint64_div_wide, 6, 41},
+  {"ext_lean_uint64_div", jit_code_ext_lean_uint64_div, 78, jit_relocs_ext_lean_uint64_div, 7, 0x1000061, jit_cfi_ext_lean_uint64_div, 0, 0},
+  {"ext_lean_uint64_mod", jit_code_ext_lean_uint64_mod, 68, jit_relocs_ext_lean_uint64_mod, 5, 0x1000061, jit_cfi_ext_lean_uint64_mod, 0, 0},
+  {"ext_lean_uint64_land", jit_code_ext_lean_uint64_land, 24, jit_relocs_ext_lean_uint64_land, 3, 0x61, jit_cfi_ext_lean_uint64_land, 0, 0},
+  {"ext_lean_uint64_lor", jit_code_ext_lean_uint64_lor, 24, jit_relocs_ext_lean_uint64_lor, 3, 0x61, jit_cfi_ext_lean_uint64_lor, 0, 0},
+  {"ext_lean_uint64_xor", jit_code_ext_lean_uint64_xor, 24, jit_relocs_ext_lean_uint64_xor, 3, 0x61, jit_cfi_ext_lean_uint64_xor, 0, 0},
+  {"ext_lean_uint64_shift_left", jit_code_ext_lean_uint64_shift_left, 28, jit_relocs_ext_lean_uint64_shift_left, 3, 0x61, jit_cfi_ext_lean_uint64_shift_left, 0, 0},
+  {"ext_lean_uint64_shift_right", jit_code_ext_lean_uint64_shift_right, 28, jit_relocs_ext_lean_uint64_shift_right, 3, 0x61, jit_cfi_ext_lean_uint64_shift_right, 0, 0},
+  {"ext_lean_uint64_complement", jit_code_ext_lean_uint64_complement, 19, jit_relocs_ext_lean_uint64_complement, 2, 0x21, jit_cfi_ext_lean_uint64_complement, 0, 0},
+  {"ext_lean_uint64_neg", jit_code_ext_lean_uint64_neg, 18, jit_relocs_ext_lean_uint64_neg, 2, 0x21, jit_cfi_ext_lean_uint64_neg, 0, 0},
+  {"ext_lean_uint64_log2", jit_code_ext_lean_uint64_log2, 55, jit_relocs_ext_lean_uint64_log2, 2, 0x21, jit_cfi_ext_lean_uint64_log2, 0, 0},
+  {"ext_lean_uint64_dec_eq", jit_code_ext_lean_uint64_dec_eq, 29, jit_relocs_ext_lean_uint64_dec_eq, 3, 0x61, jit_cfi_ext_lean_uint64_dec_eq, 0, 0},
+  {"ext_lean_uint64_dec_lt", jit_code_ext_lean_uint64_dec_lt, 29, jit_relocs_ext_lean_uint64_dec_lt, 3, 0x61, jit_cfi_ext_lean_uint64_dec_lt, 0, 0},
+  {"ext_lean_uint64_dec_le", jit_code_ext_lean_uint64_dec_le, 29, jit_relocs_ext_lean_uint64_dec_le, 3, 0x61, jit_cfi_ext_lean_uint64_dec_le, 0, 0},
+  {"ext_lean_uint64_mix_hash", jit_code_ext_lean_uint64_mix_hash, 55, jit_relocs_ext_lean_uint64_mix_hash, 3, 0x61, jit_cfi_ext_lean_uint64_mix_hash, 0, 0},
+  {"ext_lean_uint32_mix_hash", jit_code_ext_lean_uint32_mix_hash, 52, jit_relocs_ext_lean_uint32_mix_hash, 3, 0x61, jit_cfi_ext_lean_uint32_mix_hash, 0, 0},
+  {"ext_lean_uint64_to_uint8", jit_code_ext_lean_uint64_to_uint8, 17, jit_relocs_ext_lean_uint64_to_uint8, 2, 0x21, jit_cfi_ext_lean_uint64_to_uint8, 0, 0},
+  {"ext_lean_uint64_to_uint16", jit_code_ext_lean_uint64_to_uint16, 17, jit_relocs_ext_lean_uint64_to_uint16, 2, 0x21, jit_cfi_ext_lean_uint64_to_uint16, 0, 0},
+  {"ext_lean_uint64_to_uint32", jit_code_ext_lean_uint64_to_uint32, 16, jit_relocs_ext_lean_uint64_to_uint32, 2, 0x21, jit_cfi_ext_lean_uint64_to_uint32, 0, 0},
+  {"ext_lean_uint64_to_usize", jit_code_ext_lean_uint64_to_usize, 16, jit_relocs_ext_lean_uint64_to_usize, 2, 0x21, jit_cfi_ext_lean_uint64_to_usize, 0, 0},
+  {"ext_lean_usize_of_nat", jit_code_ext_lean_usize_of_nat, 49, jit_relocs_ext_lean_usize_of_nat, 5, 0x1000021, jit_cfi_ext_lean_usize_of_nat, 6, 25},
+  {"ext_lean_usize_of_nat_mk", jit_code_ext_lean_usize_of_nat_mk, 86, jit_relocs_ext_lean_usize_of_nat_mk, 7, 0x1000021, jit_cfi_ext_lean_usize_of_nat_mk, 9, 66},
+  {"ext_lean_usize_add", jit_code_ext_lean_usize_add, 24, jit_relocs_ext_lean_usize_add, 3, 0x61, jit_cfi_ext_lean_usize_add, 0, 0},
+  {"ext_lean_usize_sub", jit_code_ext_lean_usize_sub, 24, jit_relocs_ext_lean_usize_sub, 3, 0x61, jit_cfi_ext_lean_usize_sub, 0, 0},
+  {"ext_lean_usize_mul", jit_code_ext_lean_usize_mul, 25, jit_relocs_ext_lean_usize_mul, 3, 0x61, jit_cfi_ext_lean_usize_mul, 0, 0},
+  {"ext_lean_usize_div", jit_code_ext_lean_usize_div, 78, jit_relocs_ext_lean_usize_div, 7, 0x1000061, jit_cfi_ext_lean_usize_div, 0, 0},
+  {"ext_lean_usize_mod", jit_code_ext_lean_usize_mod, 68, jit_relocs_ext_lean_usize_mod, 5, 0x1000061, jit_cfi_ext_lean_usize_mod, 0, 0},
+  {"ext_lean_usize_land", jit_code_ext_lean_usize_land, 24, jit_relocs_ext_lean_usize_land, 3, 0x61, jit_cfi_ext_lean_usize_land, 0, 0},
+  {"ext_lean_usize_lor", jit_code_ext_lean_usize_lor, 24, jit_relocs_ext_lean_usize_lor, 3, 0x61, jit_cfi_ext_lean_usize_lor, 0, 0},
+  {"ext_lean_usize_xor", jit_code_ext_lean_usize_xor, 24, jit_relocs_ext_lean_usize_xor, 3, 0x61, jit_cfi_ext_lean_usize_xor, 0, 0},
+  {"ext_lean_usize_shift_left", jit_code_ext_lean_usize_shift_left, 28, jit_relocs_ext_lean_usize_shift_left, 3, 0x61, jit_cfi_ext_lean_usize_shift_left, 0, 0},
+  {"ext_lean_usize_shift_right", jit_code_ext_lean_usize_shift_right, 28, jit_relocs_ext_lean_usize_shift_right, 3, 0x61, jit_cfi_ext_lean_usize_shift_right, 0, 0},
+  {"ext_lean_usize_complement", jit_code_ext_lean_usize_complement, 19, jit_relocs_ext_lean_usize_complement, 2, 0x21, jit_cfi_ext_lean_usize_complement, 0, 0},
+  {"ext_lean_usize_neg", jit_code_ext_lean_usize_neg, 18, jit_relocs_ext_lean_usize_neg, 2, 0x21, jit_cfi_ext_lean_usize_neg, 0, 0},
+  {"ext_lean_usize_log2", jit_code_ext_lean_usize_log2, 55, jit_relocs_ext_lean_usize_log2, 2, 0x21, jit_cfi_ext_lean_usize_log2, 0, 0},
+  {"ext_lean_usize_dec_eq", jit_code_ext_lean_usize_dec_eq, 29, jit_relocs_ext_lean_usize_dec_eq, 3, 0x61, jit_cfi_ext_lean_usize_dec_eq, 0, 0},
+  {"ext_lean_usize_dec_lt", jit_code_ext_lean_usize_dec_lt, 29, jit_relocs_ext_lean_usize_dec_lt, 3, 0x61, jit_cfi_ext_lean_usize_dec_lt, 0, 0},
+  {"ext_lean_usize_dec_le", jit_code_ext_lean_usize_dec_le, 29, jit_relocs_ext_lean_usize_dec_le, 3, 0x61, jit_cfi_ext_lean_usize_dec_le, 0, 0},
+  {"ext_lean_usize_to_uint8", jit_code_ext_lean_usize_to_uint8, 17, jit_relocs_ext_lean_usize_to_uint8, 2, 0x21, jit_cfi_ext_lean_usize_to_uint8, 0, 0},
+  {"ext_lean_usize_to_uint16", jit_code_ext_lean_usize_to_uint16, 17, jit_relocs_ext_lean_usize_to_uint16, 2, 0x21, jit_cfi_ext_lean_usize_to_uint16, 0, 0},
+  {"ext_lean_usize_to_uint32", jit_code_ext_lean_usize_to_uint32, 16, jit_relocs_ext_lean_usize_to_uint32, 2, 0x21, jit_cfi_ext_lean_usize_to_uint32, 0, 0},
+  {"ext_lean_usize_to_uint64", jit_code_ext_lean_usize_to_uint64, 16, jit_relocs_ext_lean_usize_to_uint64, 2, 0x21, jit_cfi_ext_lean_usize_to_uint64, 0, 0},
+  {"ext_lean_int8_of_int", jit_code_ext_lean_int8_of_int, 40, jit_relocs_ext_lean_int8_of_int, 3, 0x21, jit_cfi_ext_lean_int8_of_int, 6, 25},
+  {"ext_lean_int8_of_nat", jit_code_ext_lean_int8_of_nat, 40, jit_relocs_ext_lean_int8_of_nat, 3, 0x21, jit_cfi_ext_lean_int8_of_nat, 6, 25},
+  {"ext_lean_int8_to_int", jit_code_ext_lean_int8_to_int, 27, jit_relocs_ext_lean_int8_to_int, 2, 0x21, jit_cfi_ext_lean_int8_to_int, 0, 0},
+  {"ext_lean_int8_neg", jit_code_ext_lean_int8_neg, 21, jit_relocs_ext_lean_int8_neg, 2, 0x21, jit_cfi_ext_lean_int8_neg, 0, 0},
+  {"ext_lean_int8_add", jit_code_ext_lean_int8_add, 27, jit_relocs_ext_lean_int8_add, 3, 0x61, jit_cfi_ext_lean_int8_add, 0, 0},
+  {"ext_lean_int8_sub", jit_code_ext_lean_int8_sub, 27, jit_relocs_ext_lean_int8_sub, 3, 0x61, jit_cfi_ext_lean_int8_sub, 0, 0},
+  {"ext_lean_int8_mul", jit_code_ext_lean_int8_mul, 28, jit_relocs_ext_lean_int8_mul, 3, 0x61, jit_cfi_ext_lean_int8_mul, 0, 0},
+  {"ext_lean_int8_div", jit_code_ext_lean_int8_div, 56, jit_relocs_ext_lean_int8_div, 5, 0x1000061, jit_cfi_ext_lean_int8_div, 0, 0},
+  {"ext_lean_int8_mod", jit_code_ext_lean_int8_mod, 47, jit_relocs_ext_lean_int8_mod, 3, 0x61, jit_cfi_ext_lean_int8_mod, 0, 0},
+  {"ext_lean_int8_land", jit_code_ext_lean_int8_land, 28, jit_relocs_ext_lean_int8_land, 3, 0x61, jit_cfi_ext_lean_int8_land, 0, 0},
+  {"ext_lean_int8_lor", jit_code_ext_lean_int8_lor, 28, jit_relocs_ext_lean_int8_lor, 3, 0x61, jit_cfi_ext_lean_int8_lor, 0, 0},
+  {"ext_lean_int8_xor", jit_code_ext_lean_int8_xor, 28, jit_relocs_ext_lean_int8_xor, 3, 0x61, jit_cfi_ext_lean_int8_xor, 0, 0},
+  {"ext_lean_int8_shift_right", jit_code_ext_lean_int8_shift_right, 34, jit_relocs_ext_lean_int8_shift_right, 3, 0x61, jit_cfi_ext_lean_int8_shift_right, 0, 0},
+  {"ext_lean_int8_shift_left", jit_code_ext_lean_int8_shift_left, 34, jit_relocs_ext_lean_int8_shift_left, 3, 0x61, jit_cfi_ext_lean_int8_shift_left, 0, 0},
+  {"ext_lean_int8_complement", jit_code_ext_lean_int8_complement, 22, jit_relocs_ext_lean_int8_complement, 2, 0x21, jit_cfi_ext_lean_int8_complement, 0, 0},
+  {"ext_lean_int8_abs", jit_code_ext_lean_int8_abs, 29, jit_relocs_ext_lean_int8_abs, 2, 0x21, jit_cfi_ext_lean_int8_abs, 0, 0},
+  {"ext_lean_int8_dec_eq", jit_code_ext_lean_int8_dec_eq, 30, jit_relocs_ext_lean_int8_dec_eq, 3, 0x61, jit_cfi_ext_lean_int8_dec_eq, 0, 0},
+  {"ext_lean_int8_dec_lt", jit_code_ext_lean_int8_dec_lt, 30, jit_relocs_ext_lean_int8_dec_lt, 3, 0x61, jit_cfi_ext_lean_int8_dec_lt, 0, 0},
+  {"ext_lean_int8_dec_le", jit_code_ext_lean_int8_dec_le, 30, jit_relocs_ext_lean_int8_dec_le, 3, 0x61, jit_cfi_ext_lean_int8_dec_le, 0, 0},
+  {"ext_lean_int8_to_int16", jit_code_ext_lean_int8_to_int16, 20, jit_relocs_ext_lean_int8_to_int16, 2, 0x21, jit_cfi_ext_lean_int8_to_int16, 0, 0},
+  {"ext_lean_int8_to_int32", jit_code_ext_lean_int8_to_int32, 19, jit_relocs_ext_lean_int8_to_int32, 2, 0x21, jit_cfi_ext_lean_int8_to_int32, 0, 0},
+  {"ext_lean_int8_to_int64", jit_code_ext_lean_int8_to_int64, 17, jit_relocs_ext_lean_int8_to_int64, 2, 0x21, jit_cfi_ext_lean_int8_to_int64, 0, 0},
+  {"ext_lean_int8_to_isize", jit_code_ext_lean_int8_to_isize, 17, jit_relocs_ext_lean_int8_to_isize, 2, 0x21, jit_cfi_ext_lean_int8_to_isize, 0, 0},
+  {"ext_lean_int16_of_int", jit_code_ext_lean_int16_of_int, 40, jit_relocs_ext_lean_int16_of_int, 3, 0x21, jit_cfi_ext_lean_int16_of_int, 6, 25},
+  {"ext_lean_int16_of_nat", jit_code_ext_lean_int16_of_nat, 40, jit_relocs_ext_lean_int16_of_nat, 3, 0x21, jit_cfi_ext_lean_int16_of_nat, 6, 25},
+  {"ext_lean_int16_to_int", jit_code_ext_lean_int16_to_int, 27, jit_relocs_ext_lean_int16_to_int, 2, 0x21, jit_cfi_ext_lean_int16_to_int, 0, 0},
+  {"ext_lean_int16_neg", jit_code_ext_lean_int16_neg, 21, jit_relocs_ext_lean_int16_neg, 2, 0x21, jit_cfi_ext_lean_int16_neg, 0, 0},
+  {"ext_lean_int16_add", jit_code_ext_lean_int16_add, 27, jit_relocs_ext_lean_int16_add, 3, 0x61, jit_cfi_ext_lean_int16_add, 0, 0},
+  {"ext_lean_int16_sub", jit_code_ext_lean_int16_sub, 27, jit_relocs_ext_lean_int16_sub, 3, 0x61, jit_cfi_ext_lean_int16_sub, 0, 0},
+  {"ext_lean_int16_mul", jit_code_ext_lean_int16_mul, 28, jit_relocs_ext_lean_int16_mul, 3, 0x61, jit_cfi_ext_lean_int16_mul, 0, 0},
+  {"ext_lean_int16_div", jit_code_ext_lean_int16_div, 55, jit_relocs_ext_lean_int16_div, 5, 0x1000061, jit_cfi_ext_lean_int16_div, 0, 0},
+  {"ext_lean_int16_mod", jit_code_ext_lean_int16_mod, 43, jit_relocs_ext_lean_int16_mod, 3, 0x61, jit_cfi_ext_lean_int16_mod, 0, 0},
+  {"ext_lean_int16_land", jit_code_ext_lean_int16_land, 28, jit_relocs_ext_lean_int16_land, 3, 0x61, jit_cfi_ext_lean_int16_land, 0, 0},
+  {"ext_lean_int16_lor", jit_code_ext_lean_int16_lor, 28, jit_relocs_ext_lean_int16_lor, 3, 0x61, jit_cfi_ext_lean_int16_lor, 0, 0},
+  {"ext_lean_int16_xor", jit_code_ext_lean_int16_xor, 28, jit_relocs_ext_lean_int16_xor, 3, 0x61, jit_cfi_ext_lean_int16_xor, 0, 0},
+  {"ext_lean_int16_shift_right", jit_code_ext_lean_int16_shift_right, 34, jit_relocs_ext_lean_int16_shift_right, 3, 0x61, jit_cfi_ext_lean_int16_shift_right, 0, 0},
+  {"ext_lean_int16_shift_left", jit_code_ext_lean_int16_shift_left, 33, jit_relocs_ext_lean_int16_shift_left, 3, 0x61, jit_cfi_ext_lean_int16_shift_left, 0, 0},
+  {"ext_lean_int16_complement", jit_code_ext_lean_int16_complement, 22, jit_relocs_ext_lean_int16_complement, 2, 0x21, jit_cfi_ext_lean_int16_complement, 0, 0},
+  {"ext_lean_int16_abs", jit_code_ext_lean_int16_abs, 29, jit_relocs_ext_lean_int16_abs, 2, 0x21, jit_cfi_ext_lean_int16_abs, 0, 0},
+  {"ext_lean_int16_dec_eq", jit_code_ext_lean_int16_dec_eq, 31, jit_relocs_ext_lean_int16_dec_eq, 3, 0x61, jit_cfi_ext_lean_int16_dec_eq, 0, 0},
+  {"ext_lean_int16_dec_lt", jit_code_ext_lean_int16_dec_lt, 31, jit_relocs_ext_lean_int16_dec_lt, 3, 0x61, jit_cfi_ext_lean_int16_dec_lt, 0, 0},
+  {"ext_lean_int16_dec_le", jit_code_ext_lean_int16_dec_le, 31, jit_relocs_ext_lean_int16_dec_le, 3, 0x61, jit_cfi_ext_lean_int16_dec_le, 0, 0},
+  {"ext_lean_int16_to_int8", jit_code_ext_lean_int16_to_int8, 17, jit_relocs_ext_lean_int16_to_int8, 2, 0x21, jit_cfi_ext_lean_int16_to_int8, 0, 0},
+  {"ext_lean_int16_to_int32", jit_code_ext_lean_int16_to_int32, 19, jit_relocs_ext_lean_int16_to_int32, 2, 0x21, jit_cfi_ext_lean_int16_to_int32, 0, 0},
+  {"ext_lean_int16_to_int64", jit_code_ext_lean_int16_to_int64, 17, jit_relocs_ext_lean_int16_to_int64, 2, 0x21, jit_cfi_ext_lean_int16_to_int64, 0, 0},
+  {"ext_lean_int16_to_isize", jit_code_ext_lean_int16_to_isize, 17, jit_relocs_ext_lean_int16_to_isize, 2, 0x21, jit_cfi_ext_lean_int16_to_isize, 0, 0},
+  {"ext_lean_int32_of_int", jit_code_ext_lean_int32_of_int, 40, jit_relocs_ext_lean_int32_of_int, 3, 0x21, jit_cfi_ext_lean_int32_of_int, 6, 25},
+  {"ext_lean_int32_of_nat", jit_code_ext_lean_int32_of_nat, 40, jit_relocs_ext_lean_int32_of_nat, 3, 0x21, jit_cfi_ext_lean_int32_of_nat, 6, 25},
+  {"ext_lean_int32_to_int", jit_code_ext_lean_int32_to_int, 26, jit_relocs_ext_lean_int32_to_int, 2, 0x21, jit_cfi_ext_lean_int32_to_int, 0, 0},
+  {"ext_lean_int32_neg", jit_code_ext_lean_int32_neg, 18, jit_relocs_ext_lean_int32_neg, 2, 0x21, jit_cfi_ext_lean_int32_neg, 0, 0},
+  {"ext_lean_int32_add", jit_code_ext_lean_int32_add, 24, jit_relocs_ext_lean_int32_add, 3, 0x61, jit_cfi_ext_lean_int32_add, 0, 0},
+  {"ext_lean_int32_sub", jit_code_ext_lean_int32_sub, 24, jit_relocs_ext_lean_int32_sub, 3, 0x61, jit_cfi_ext_lean_int32_sub, 0, 0},
+  {"ext_lean_int32_mul", jit_code_ext_lean_int32_mul, 25, jit_relocs_ext_lean_int32_mul, 3, 0x61, jit_cfi_ext_lean_int32_mul, 0, 0},
+  {"ext_lean_int32_div", jit_code_ext_lean_int32_div, 72, jit_relocs_ext_lean_int32_div, 5, 0x1000061, jit_cfi_ext_lean_int32_div, 0, 0},
+  {"ext_lean_int32_mod", jit_code_ext_lean_int32_mod, 62, jit_relocs_ext_lean_int32_mod, 3, 0x61, jit_cfi_ext_lean_int32_mod, 0, 0},
+  {"ext_lean_int32_land", jit_code_ext_lean_int32_land, 24, jit_relocs_ext_lean_int32_land, 3, 0x61, jit_cfi_ext_lean_int32_land, 0, 0},
+  {"ext_lean_int32_lor", jit_code_ext_lean_int32_lor, 24, jit_relocs_ext_lean_int32_lor, 3, 0x61, jit_cfi_ext_lean_int32_lor, 0, 0},
+  {"ext_lean_int32_xor", jit_code_ext_lean_int32_xor, 24, jit_relocs_ext_lean_int32_xor, 3, 0x61, jit_cfi_ext_lean_int32_xor, 0, 0},
+  {"ext_lean_int32_shift_right", jit_code_ext_lean_int32_shift_right, 27, jit_relocs_ext_lean_int32_shift_right, 3, 0x61, jit_cfi_ext_lean_int32_shift_right, 0, 0},
+  {"ext_lean_int32_shift_left", jit_code_ext_lean_int32_shift_left, 27, jit_relocs_ext_lean_int32_shift_left, 3, 0x61, jit_cfi_ext_lean_int32_shift_left, 0, 0},
+  {"ext_lean_int32_complement", jit_code_ext_lean_int32_complement, 18, jit_relocs_ext_lean_int32_complement, 2, 0x21, jit_cfi_ext_lean_int32_complement, 0, 0},
+  {"ext_lean_int32_abs", jit_code_ext_lean_int32_abs, 23, jit_relocs_ext_lean_int32_abs, 2, 0x21, jit_cfi_ext_lean_int32_abs, 0, 0},
+  {"ext_lean_int32_dec_eq", jit_code_ext_lean_int32_dec_eq, 29, jit_relocs_ext_lean_int32_dec_eq, 3, 0x61, jit_cfi_ext_lean_int32_dec_eq, 0, 0},
+  {"ext_lean_int32_dec_lt", jit_code_ext_lean_int32_dec_lt, 29, jit_relocs_ext_lean_int32_dec_lt, 3, 0x61, jit_cfi_ext_lean_int32_dec_lt, 0, 0},
+  {"ext_lean_int32_dec_le", jit_code_ext_lean_int32_dec_le, 29, jit_relocs_ext_lean_int32_dec_le, 3, 0x61, jit_cfi_ext_lean_int32_dec_le, 0, 0},
+  {"ext_lean_int32_to_int8", jit_code_ext_lean_int32_to_int8, 17, jit_relocs_ext_lean_int32_to_int8, 2, 0x21, jit_cfi_ext_lean_int32_to_int8, 0, 0},
+  {"ext_lean_int32_to_int16", jit_code_ext_lean_int32_to_int16, 17, jit_relocs_ext_lean_int32_to_int16, 2, 0x21, jit_cfi_ext_lean_int32_to_int16, 0, 0},
+  {"ext_lean_int32_to_int64", jit_code_ext_lean_int32_to_int64, 16, jit_relocs_ext_lean_int32_to_int64, 2, 0x21, jit_cfi_ext_lean_int32_to_int64, 0, 0},
+  {"ext_lean_int32_to_isize", jit_code_ext_lean_int32_to_isize, 16, jit_relocs_ext_lean_int32_to_isize, 2, 0x21, jit_cfi_ext_lean_int32_to_isize, 0, 0},
+  {"ext_lean_int64_of_int", jit_code_ext_lean_int64_of_int, 51, jit_relocs_ext_lean_int64_of_int, 5, 0x1000021, jit_cfi_ext_lean_int64_of_int, 6, 24},
+  {"ext_lean_int64_of_nat", jit_code_ext_lean_int64_of_nat, 49, jit_relocs_ext_lean_int64_of_nat, 5, 0x1000021, jit_cfi_ext_lean_int64_of_nat, 6, 25},
+  {"ext_lean_int64_to_int_sint", jit_code_ext_lean_int64_to_int_sint, 57, jit_relocs_ext_lean_int64_to_int_sint, 5, 0x1000021, jit_cfi_ext_lean_int64_to_int_sint, 6, 49},
+  {"ext_lean_int64_neg", jit_code_ext_lean_int64_neg, 18, jit_relocs_ext_lean_int64_neg, 2, 0x21, jit_cfi_ext_lean_int64_neg, 0, 0},
+  {"ext_lean_int64_add", jit_code_ext_lean_int64_add, 24, jit_relocs_ext_lean_int64_add, 3, 0x61, jit_cfi_ext_lean_int64_add, 0, 0},
+  {"ext_lean_int64_sub", jit_code_ext_lean_int64_sub, 24, jit_relocs_ext_lean_int64_sub, 3, 0x61, jit_cfi_ext_lean_int64_sub, 0, 0},
+  {"ext_lean_int64_mul", jit_code_ext_lean_int64_mul, 25, jit_relocs_ext_lean_int64_mul, 3, 0x61, jit_cfi_ext_lean_int64_mul, 0, 0},
+  {"ext_lean_int64_div", jit_code_ext_lean_int64_div, 110, jit_relocs_ext_lean_int64_div, 7, 0x1000061, jit_cfi_ext_lean_int64_div, 0, 0},
+  {"ext_lean_int64_mod", jit_code_ext_lean_int64_mod, 107, jit_relocs_ext_lean_int64_mod, 7, 0x1000061, jit_cfi_ext_lean_int64_mod, 0, 0},
+  {"ext_lean_int64_land", jit_code_ext_lean_int64_land, 24, jit_relocs_ext_lean_int64_land, 3, 0x61, jit_cfi_ext_lean_int64_land, 0, 0},
+  {"ext_lean_int64_lor", jit_code_ext_lean_int64_lor, 24, jit_relocs_ext_lean_int64_lor, 3, 0x61, jit_cfi_ext_lean_int64_lor, 0, 0},
+  {"ext_lean_int64_xor", jit_code_ext_lean_int64_xor, 24, jit_relocs_ext_lean_int64_xor, 3, 0x61, jit_cfi_ext_lean_int64_xor, 0, 0},
+  {"ext_lean_int64_shift_right", jit_code_ext_lean_int64_shift_right, 28, jit_relocs_ext_lean_int64_shift_right, 3, 0x61, jit_cfi_ext_lean_int64_shift_right, 0, 0},
+  {"ext_lean_int64_shift_left", jit_code_ext_lean_int64_shift_left, 28, jit_relocs_ext_lean_int64_shift_left, 3, 0x61, jit_cfi_ext_lean_int64_shift_left, 0, 0},
+  {"ext_lean_int64_complement", jit_code_ext_lean_int64_complement, 19, jit_relocs_ext_lean_int64_complement, 2, 0x21, jit_cfi_ext_lean_int64_complement, 0, 0},
+  {"ext_lean_int64_abs", jit_code_ext_lean_int64_abs, 26, jit_relocs_ext_lean_int64_abs, 2, 0x21, jit_cfi_ext_lean_int64_abs, 0, 0},
+  {"ext_lean_int64_dec_eq", jit_code_ext_lean_int64_dec_eq, 29, jit_relocs_ext_lean_int64_dec_eq, 3, 0x61, jit_cfi_ext_lean_int64_dec_eq, 0, 0},
+  {"ext_lean_int64_dec_lt", jit_code_ext_lean_int64_dec_lt, 29, jit_relocs_ext_lean_int64_dec_lt, 3, 0x61, jit_cfi_ext_lean_int64_dec_lt, 0, 0},
+  {"ext_lean_int64_dec_le", jit_code_ext_lean_int64_dec_le, 29, jit_relocs_ext_lean_int64_dec_le, 3, 0x61, jit_cfi_ext_lean_int64_dec_le, 0, 0},
+  {"ext_lean_int64_to_int8", jit_code_ext_lean_int64_to_int8, 17, jit_relocs_ext_lean_int64_to_int8, 2, 0x21, jit_cfi_ext_lean_int64_to_int8, 0, 0},
+  {"ext_lean_int64_to_int16", jit_code_ext_lean_int64_to_int16, 17, jit_relocs_ext_lean_int64_to_int16, 2, 0x21, jit_cfi_ext_lean_int64_to_int16, 0, 0},
+  {"ext_lean_int64_to_int32", jit_code_ext_lean_int64_to_int32, 16, jit_relocs_ext_lean_int64_to_int32, 2, 0x21, jit_cfi_ext_lean_int64_to_int32, 0, 0},
+  {"ext_lean_int64_to_isize", jit_code_ext_lean_int64_to_isize, 16, jit_relocs_ext_lean_int64_to_isize, 2, 0x21, jit_cfi_ext_lean_int64_to_isize, 0, 0},
+  {"ext_lean_isize_of_int", jit_code_ext_lean_isize_of_int, 51, jit_relocs_ext_lean_isize_of_int, 5, 0x1000021, jit_cfi_ext_lean_isize_of_int, 6, 24},
+  {"ext_lean_isize_of_nat", jit_code_ext_lean_isize_of_nat, 49, jit_relocs_ext_lean_isize_of_nat, 5, 0x1000021, jit_cfi_ext_lean_isize_of_nat, 6, 25},
+  {"ext_lean_isize_to_int", jit_code_ext_lean_isize_to_int, 57, jit_relocs_ext_lean_isize_to_int, 5, 0x1000021, jit_cfi_ext_lean_isize_to_int, 6, 49},
+  {"ext_lean_isize_neg", jit_code_ext_lean_isize_neg, 18, jit_relocs_ext_lean_isize_neg, 2, 0x21, jit_cfi_ext_lean_isize_neg, 0, 0},
+  {"ext_lean_isize_add", jit_code_ext_lean_isize_add, 24, jit_relocs_ext_lean_isize_add, 3, 0x61, jit_cfi_ext_lean_isize_add, 0, 0},
+  {"ext_lean_isize_sub", jit_code_ext_lean_isize_sub, 24, jit_relocs_ext_lean_isize_sub, 3, 0x61, jit_cfi_ext_lean_isize_sub, 0, 0},
+  {"ext_lean_isize_mul", jit_code_ext_lean_isize_mul, 25, jit_relocs_ext_lean_isize_mul, 3, 0x61, jit_cfi_ext_lean_isize_mul, 0, 0},
+  {"ext_lean_isize_div", jit_code_ext_lean_isize_div, 110, jit_relocs_ext_lean_isize_div, 7, 0x1000061, jit_cfi_ext_lean_isize_div, 0, 0},
+  {"ext_lean_isize_mod", jit_code_ext_lean_isize_mod, 107, jit_relocs_ext_lean_isize_mod, 7, 0x1000061, jit_cfi_ext_lean_isize_mod, 0, 0},
+  {"ext_lean_isize_land", jit_code_ext_lean_isize_land, 24, jit_relocs_ext_lean_isize_land, 3, 0x61, jit_cfi_ext_lean_isize_land, 0, 0},
+  {"ext_lean_isize_lor", jit_code_ext_lean_isize_lor, 24, jit_relocs_ext_lean_isize_lor, 3, 0x61, jit_cfi_ext_lean_isize_lor, 0, 0},
+  {"ext_lean_isize_xor", jit_code_ext_lean_isize_xor, 24, jit_relocs_ext_lean_isize_xor, 3, 0x61, jit_cfi_ext_lean_isize_xor, 0, 0},
+  {"ext_lean_isize_shift_right", jit_code_ext_lean_isize_shift_right, 28, jit_relocs_ext_lean_isize_shift_right, 3, 0x61, jit_cfi_ext_lean_isize_shift_right, 0, 0},
+  {"ext_lean_isize_shift_left", jit_code_ext_lean_isize_shift_left, 28, jit_relocs_ext_lean_isize_shift_left, 3, 0x61, jit_cfi_ext_lean_isize_shift_left, 0, 0},
+  {"ext_lean_isize_complement", jit_code_ext_lean_isize_complement, 19, jit_relocs_ext_lean_isize_complement, 2, 0x21, jit_cfi_ext_lean_isize_complement, 0, 0},
+  {"ext_lean_isize_abs", jit_code_ext_lean_isize_abs, 26, jit_relocs_ext_lean_isize_abs, 2, 0x21, jit_cfi_ext_lean_isize_abs, 0, 0},
+  {"ext_lean_isize_dec_eq", jit_code_ext_lean_isize_dec_eq, 29, jit_relocs_ext_lean_isize_dec_eq, 3, 0x61, jit_cfi_ext_lean_isize_dec_eq, 0, 0},
+  {"ext_lean_isize_dec_lt", jit_code_ext_lean_isize_dec_lt, 29, jit_relocs_ext_lean_isize_dec_lt, 3, 0x61, jit_cfi_ext_lean_isize_dec_lt, 0, 0},
+  {"ext_lean_isize_dec_le", jit_code_ext_lean_isize_dec_le, 29, jit_relocs_ext_lean_isize_dec_le, 3, 0x61, jit_cfi_ext_lean_isize_dec_le, 0, 0},
+  {"ext_lean_isize_to_int8", jit_code_ext_lean_isize_to_int8, 17, jit_relocs_ext_lean_isize_to_int8, 2, 0x21, jit_cfi_ext_lean_isize_to_int8, 0, 0},
+  {"ext_lean_isize_to_int16", jit_code_ext_lean_isize_to_int16, 17, jit_relocs_ext_lean_isize_to_int16, 2, 0x21, jit_cfi_ext_lean_isize_to_int16, 0, 0},
+  {"ext_lean_isize_to_int32", jit_code_ext_lean_isize_to_int32, 16, jit_relocs_ext_lean_isize_to_int32, 2, 0x21, jit_cfi_ext_lean_isize_to_int32, 0, 0},
+  {"ext_lean_isize_to_int64", jit_code_ext_lean_isize_to_int64, 16, jit_relocs_ext_lean_isize_to_int64, 2, 0x21, jit_cfi_ext_lean_isize_to_int64, 0, 0},
+  {"ext_lean_box_uint32", jit_code_ext_lean_box_uint32, 26, jit_relocs_ext_lean_box_uint32, 2, 0x21, jit_cfi_ext_lean_box_uint32, 0, 0},
+  {"ext_lean_unbox_uint32", jit_code_ext_lean_unbox_uint32, 21, jit_relocs_ext_lean_unbox_uint32, 2, 0x21, jit_cfi_ext_lean_unbox_uint32, 0, 0},
+  {"ext_lean_box_uint64", jit_code_ext_lean_box_uint64, 45, jit_relocs_ext_lean_box_uint64, 3, 0x21, jit_cfi_ext_lean_box_uint64, 6, 45},
+  {"ext_lean_unbox_uint64", jit_code_ext_lean_unbox_uint64, 20, jit_relocs_ext_lean_unbox_uint64, 2, 0x21, jit_cfi_ext_lean_unbox_uint64, 0, 0},
+  {"ext_lean_box_usize", jit_code_ext_lean_box_usize, 45, jit_relocs_ext_lean_box_usize, 3, 0x21, jit_cfi_ext_lean_box_usize, 6, 45},
+  {"ext_lean_unbox_usize", jit_code_ext_lean_unbox_usize, 20, jit_relocs_ext_lean_unbox_usize, 2, 0x21, jit_cfi_ext_lean_unbox_usize, 0, 0},
+  {"ext_lean_box_float", jit_code_ext_lean_box_float, 58, jit_relocs_ext_lean_box_float, 3, 0x21, jit_cfi_ext_lean_box_float, 6, 58},
+  {"ext_lean_unbox_float", jit_code_ext_lean_unbox_float, 20, jit_relocs_ext_lean_unbox_float, 2, 0x21, jit_cfi_ext_lean_unbox_float, 0, 0},
+  {"ext_lean_box_float32", jit_code_ext_lean_box_float32, 52, jit_relocs_ext_lean_box_float32, 3, 0x21, jit_cfi_ext_lean_box_float32, 6, 52},
+  {"ext_lean_unbox_float32", jit_code_ext_lean_unbox_float32, 19, jit_relocs_ext_lean_unbox_float32, 2, 0x21, jit_cfi_ext_lean_unbox_float32, 0, 0},
+  {"ext_lean_io_mk_world", jit_code_ext_lean_io_mk_world, 35, jit_relocs_ext_lean_io_mk_world, 2, 0x11, jit_cfi_ext_lean_io_mk_world, 0, 0},
+  {"ext_lean_void_mk", jit_code_ext_lean_void_mk, 68, jit_relocs_ext_lean_void_mk, 5, 0x1000021, jit_cfi_ext_lean_void_mk, 6, 56},
+  {"ext_lean_io_result_get_value", jit_code_ext_lean_io_result_get_value, 43, jit_relocs_ext_lean_io_result_get_value, 3, 0x31, jit_cfi_ext_lean_io_result_get_value, 0, 0},
+  {"ext_lean_io_result_get_error", jit_code_ext_lean_io_result_get_error, 43, jit_relocs_ext_lean_io_result_get_error, 3, 0x31, jit_cfi_ext_lean_io_result_get_error, 0, 0},
+  {"ext_lean_io_result_take_value", jit_code_ext_lean_io_result_take_value, 114, jit_relocs_ext_lean_io_result_take_value, 6, 0x1000031, jit_cfi_ext_lean_io_result_take_value, 7, 106},
+  {"ext_lean_io_result_mk_ok", jit_code_ext_lean_io_result_mk_ok, 67, jit_relocs_ext_lean_io_result_mk_ok, 4, 0x31, jit_cfi_ext_lean_io_result_mk_ok, 7, 67},
+  {"ext_lean_io_result_mk_error", jit_code_ext_lean_io_result_mk_error, 67, jit_relocs_ext_lean_io_result_mk_error, 4, 0x31, jit_cfi_ext_lean_io_result_mk_error, 7, 67},
+  {"ext_lean_ptr_addr", jit_code_ext_lean_ptr_addr, 16, jit_relocs_ext_lean_ptr_addr, 2, 0x21, jit_cfi_ext_lean_ptr_addr, 0, 0},
+  {"ext_lean_name_hash_ptr", jit_code_ext_lean_name_hash_ptr, 20, jit_relocs_ext_lean_name_hash_ptr, 2, 0x21, jit_cfi_ext_lean_name_hash_ptr, 0, 0},
+  {"ext_lean_name_hash", jit_code_ext_lean_name_hash, 30, jit_relocs_ext_lean_name_hash, 2, 0x21, jit_cfi_ext_lean_name_hash, 0, 0},
+  {"ext_lean_float_to_uint8", jit_code_ext_lean_float_to_uint8, 60, jit_relocs_ext_lean_float_to_uint8, 3, 0x21, jit_cfi_ext_lean_float_to_uint8, 0, 0},
+  {"ext_lean_float_to_uint16", jit_code_ext_lean_float_to_uint16, 60, jit_relocs_ext_lean_float_to_uint16, 3, 0x21, jit_cfi_ext_lean_float_to_uint16, 0, 0},
+  {"ext_lean_float_to_uint32", jit_code_ext_lean_float_to_uint32, 60, jit_relocs_ext_lean_float_to_uint32, 3, 0x21, jit_cfi_ext_lean_float_to_uint32, 0, 0},
+  {"ext_lean_float_to_uint64", jit_code_ext_lean_float_to_uint64, 90, jit_relocs_ext_lean_float_to_uint64, 4, 0x21, jit_cfi_ext_lean_float_to_uint64, 0, 0},
+  {"ext_lean_float_to_usize", jit_code_ext_lean_float_to_usize, 90, jit_relocs_ext_lean_float_to_usize, 4, 0x21, jit_cfi_ext_lean_float_to_usize, 0, 0},
+  {"ext_lean_float_to_int8", jit_code_ext_lean_float_to_int8, 88, jit_relocs_ext_lean_float_to_int8, 5, 0x21, jit_cfi_ext_lean_float_to_int8, 7, 88},
+  {"ext_lean_float_to_int16", jit_code_ext_lean_float_to_int16, 88, jit_relocs_ext_lean_float_to_int16, 5, 0x21, jit_cfi_ext_lean_float_to_int16, 7, 88},
+  {"ext_lean_float_to_int32", jit_code_ext_lean_float_to_int32, 85, jit_relocs_ext_lean_float_to_int32, 5, 0x21, jit_cfi_ext_lean_float_to_int32, 7, 85},
+  {"ext_lean_float_to_int64", jit_code_ext_lean_float_to_int64, 89, jit_relocs_ext_lean_float_to_int64, 5, 0x21, jit_cfi_ext_lean_float_to_int64, 7, 89},
+  {"ext_lean_float_to_isize", jit_code_ext_lean_float_to_isize, 89, jit_relocs_ext_lean_float_to_isize, 5, 0x21, jit_cfi_ext_lean_float_to_isize, 7, 89},
+  {"ext_lean_float_add", jit_code_ext_lean_float_add, 30, jit_relocs_ext_lean_float_add, 3, 0x61, jit_cfi_ext_lean_float_add, 0, 0},
+  {"ext_lean_float_sub", jit_code_ext_lean_float_sub, 30, jit_relocs_ext_lean_float_sub, 3, 0x61, jit_cfi_ext_lean_float_sub, 0, 0},
+  {"ext_lean_float_mul", jit_code_ext_lean_float_mul, 30, jit_relocs_ext_lean_float_mul, 3, 0x61, jit_cfi_ext_lean_float_mul, 0, 0},
+  {"ext_lean_float_div", jit_code_ext_lean_float_div, 30, jit_relocs_ext_lean_float_div, 3, 0x61, jit_cfi_ext_lean_float_div, 0, 0},
+  {"ext_lean_float_negate", jit_code_ext_lean_float_negate, 26, jit_relocs_ext_lean_float_negate, 2, 0x21, jit_cfi_ext_lean_float_negate, 0, 0},
+  {"ext_lean_float_beq", jit_code_ext_lean_float_beq, 37, jit_relocs_ext_lean_float_beq, 3, 0x61, jit_cfi_ext_lean_float_beq, 0, 0},
+  {"ext_lean_float_decLe", jit_code_ext_lean_float_decLe, 33, jit_relocs_ext_lean_float_decLe, 3, 0x61, jit_cfi_ext_lean_float_decLe, 0, 0},
+  {"ext_lean_float_decLt", jit_code_ext_lean_float_decLt, 33, jit_relocs_ext_lean_float_decLt, 3, 0x61, jit_cfi_ext_lean_float_decLt, 0, 0},
+  {"ext_lean_uint8_to_float", jit_code_ext_lean_uint8_to_float, 23, jit_relocs_ext_lean_uint8_to_float, 2, 0x21, jit_cfi_ext_lean_uint8_to_float, 0, 0},
+  {"ext_lean_uint16_to_float", jit_code_ext_lean_uint16_to_float, 23, jit_relocs_ext_lean_uint16_to_float, 2, 0x21, jit_cfi_ext_lean_uint16_to_float, 0, 0},
+  {"ext_lean_uint32_to_float", jit_code_ext_lean_uint32_to_float, 23, jit_relocs_ext_lean_uint32_to_float, 2, 0x21, jit_cfi_ext_lean_uint32_to_float, 0, 0},
+  {"ext_lean_uint64_to_float", jit_code_ext_lean_uint64_to_float, 47, jit_relocs_ext_lean_uint64_to_float, 4, 0x21, jit_cfi_ext_lean_uint64_to_float, 0, 0},
+  {"ext_lean_usize_to_float", jit_code_ext_lean_usize_to_float, 47, jit_relocs_ext_lean_usize_to_float, 4, 0x21, jit_cfi_ext_lean_usize_to_float, 0, 0},
+  {"ext_lean_int8_to_float", jit_code_ext_lean_int8_to_float, 23, jit_relocs_ext_lean_int8_to_float, 2, 0x21, jit_cfi_ext_lean_int8_to_float, 0, 0},
+  {"ext_lean_int16_to_float", jit_code_ext_lean_int16_to_float, 23, jit_relocs_ext_lean_int16_to_float, 2, 0x21, jit_cfi_ext_lean_int16_to_float, 0, 0},
+  {"ext_lean_int32_to_float", jit_code_ext_lean_int32_to_float, 20, jit_relocs_ext_lean_int32_to_float, 2, 0x21, jit_cfi_ext_lean_int32_to_float, 0, 0},
+  {"ext_lean_int64_to_float", jit_code_ext_lean_int64_to_float, 20, jit_relocs_ext_lean_int64_to_float, 2, 0x21, jit_cfi_ext_lean_int64_to_float, 0, 0},
+  {"ext_lean_isize_to_float", jit_code_ext_lean_isize_to_float, 20, jit_relocs_ext_lean_isize_to_float, 2, 0x21, jit_cfi_ext_lean_isize_to_float, 0, 0},
+  {"ext_lean_float_minimum", jit_code_ext_lean_float_minimum, 71, jit_relocs_ext_lean_float_minimum, 4, 0x61, jit_cfi_ext_lean_float_minimum, 0, 0},
+  {"ext_lean_float_minimum_number", jit_code_ext_lean_float_minimum_number, 100, jit_relocs_ext_lean_float_minimum_number, 4, 0x61, jit_cfi_ext_lean_float_minimum_number, 0, 0},
+  {"ext_lean_float_maximum", jit_code_ext_lean_float_maximum, 71, jit_relocs_ext_lean_float_maximum, 4, 0x61, jit_cfi_ext_lean_float_maximum, 0, 0},
+  {"ext_lean_float_maximum_number", jit_code_ext_lean_float_maximum_number, 100, jit_relocs_ext_lean_float_maximum_number, 4, 0x61, jit_cfi_ext_lean_float_maximum_number, 0, 0},
+  {"ext_lean_float32_to_uint8", jit_code_ext_lean_float32_to_uint8, 57, jit_relocs_ext_lean_float32_to_uint8, 3, 0x21, jit_cfi_ext_lean_float32_to_uint8, 0, 0},
+  {"ext_lean_float32_to_uint16", jit_code_ext_lean_float32_to_uint16, 57, jit_relocs_ext_lean_float32_to_uint16, 3, 0x21, jit_cfi_ext_lean_float32_to_uint16, 0, 0},
+  {"ext_lean_float32_to_uint32", jit_code_ext_lean_float32_to_uint32, 57, jit_relocs_ext_lean_float32_to_uint32, 3, 0x21, jit_cfi_ext_lean_float32_to_uint32, 0, 0},
+  {"ext_lean_float32_to_uint64", jit_code_ext_lean_float32_to_uint64, 86, jit_relocs_ext_lean_float32_to_uint64, 4, 0x21, jit_cfi_ext_lean_float32_to_uint64, 0, 0},
+  {"ext_lean_float32_to_usize", jit_code_ext_lean_float32_to_usize, 86, jit_relocs_ext_lean_float32_to_usize, 4, 0x21, jit_cfi_ext_lean_float32_to_usize, 0, 0},
+  {"ext_lean_float32_to_int8", jit_code_ext_lean_float32_to_int8, 88, jit_relocs_ext_lean_float32_to_int8, 5, 0x21, jit_cfi_ext_lean_float32_to_int8, 7, 88},
+  {"ext_lean_float32_to_int16", jit_code_ext_lean_float32_to_int16, 88, jit_relocs_ext_lean_float32_to_int16, 5, 0x21, jit_cfi_ext_lean_float32_to_int16, 7, 88},
+  {"ext_lean_float32_to_int32", jit_code_ext_lean_float32_to_int32, 93, jit_relocs_ext_lean_float32_to_int32, 5, 0x21, jit_cfi_ext_lean_float32_to_int32, 7, 93},
+  {"ext_lean_float32_to_int64", jit_code_ext_lean_float32_to_int64, 89, jit_relocs_ext_lean_float32_to_int64, 5, 0x21, jit_cfi_ext_lean_float32_to_int64, 7, 89},
+  {"ext_lean_float32_to_isize", jit_code_ext_lean_float32_to_isize, 89, jit_relocs_ext_lean_float32_to_isize, 5, 0x21, jit_cfi_ext_lean_float32_to_isize, 7, 89},
+  {"ext_lean_float32_add", jit_code_ext_lean_float32_add, 32, jit_relocs_ext_lean_float32_add, 3, 0x61, jit_cfi_ext_lean_float32_add, 0, 0},
+  {"ext_lean_float32_sub", jit_code_ext_lean_float32_sub, 32, jit_relocs_ext_lean_float32_sub, 3, 0x61, jit_cfi_ext_lean_float32_sub, 0, 0},
+  {"ext_lean_float32_mul", jit_code_ext_lean_float32_mul, 32, jit_relocs_ext_lean_float32_mul, 3, 0x61, jit_cfi_ext_lean_float32_mul, 0, 0},
+  {"ext_lean_float32_div", jit_code_ext_lean_float32_div, 32, jit_relocs_ext_lean_float32_div, 3, 0x61, jit_cfi_ext_lean_float32_div, 0, 0},
+  {"ext_lean_float32_negate", jit_code_ext_lean_float32_negate, 21, jit_relocs_ext_lean_float32_negate, 2, 0x21, jit_cfi_ext_lean_float32_negate, 0, 0},
+  {"ext_lean_float32_beq", jit_code_ext_lean_float32_beq, 36, jit_relocs_ext_lean_float32_beq, 3, 0x61, jit_cfi_ext_lean_float32_beq, 0, 0},
+  {"ext_lean_float32_decLe", jit_code_ext_lean_float32_decLe, 32, jit_relocs_ext_lean_float32_decLe, 3, 0x61, jit_cfi_ext_lean_float32_decLe, 0, 0},
+  {"ext_lean_float32_decLt", jit_code_ext_lean_float32_decLt, 32, jit_relocs_ext_lean_float32_decLt, 3, 0x61, jit_cfi_ext_lean_float32_decLt, 0, 0},
+  {"ext_lean_uint8_to_float32", jit_code_ext_lean_uint8_to_float32, 25, jit_relocs_ext_lean_uint8_to_float32, 2, 0x21, jit_cfi_ext_lean_uint8_to_float32, 0, 0},
+  {"ext_lean_uint16_to_float32", jit_code_ext_lean_uint16_to_float32, 25, jit_relocs_ext_lean_uint16_to_float32, 2, 0x21, jit_cfi_ext_lean_uint16_to_float32, 0, 0},
+  {"ext_lean_uint32_to_float32", jit_code_ext_lean_uint32_to_float32, 25, jit_relocs_ext_lean_uint32_to_float32, 2, 0x21, jit_cfi_ext_lean_uint32_to_float32, 0, 0},
+  {"ext_lean_uint64_to_float32", jit_code_ext_lean_uint64_to_float32, 53, jit_relocs_ext_lean_uint64_to_float32, 2, 0x21, jit_cfi_ext_lean_uint64_to_float32, 0, 0},
+  {"ext_lean_usize_to_float32", jit_code_ext_lean_usize_to_float32, 53, jit_relocs_ext_lean_usize_to_float32, 2, 0x21, jit_cfi_ext_lean_usize_to_float32, 0, 0},
+  {"ext_lean_int8_to_float32", jit_code_ext_lean_int8_to_float32, 25, jit_relocs_ext_lean_int8_to_float32, 2, 0x21, jit_cfi_ext_lean_int8_to_float32, 0, 0},
+  {"ext_lean_int16_to_float32", jit_code_ext_lean_int16_to_float32, 25, jit_relocs_ext_lean_int16_to_float32, 2, 0x21, jit_cfi_ext_lean_int16_to_float32, 0, 0},
+  {"ext_lean_int32_to_float32", jit_code_ext_lean_int32_to_float32, 22, jit_relocs_ext_lean_int32_to_float32, 2, 0x21, jit_cfi_ext_lean_int32_to_float32, 0, 0},
+  {"ext_lean_int64_to_float32", jit_code_ext_lean_int64_to_float32, 22, jit_relocs_ext_lean_int64_to_float32, 2, 0x21, jit_cfi_ext_lean_int64_to_float32, 0, 0},
+  {"ext_lean_isize_to_float32", jit_code_ext_lean_isize_to_float32, 22, jit_relocs_ext_lean_isize_to_float32, 2, 0x21, jit_cfi_ext_lean_isize_to_float32, 0, 0},
+  {"ext_lean_float_to_float32", jit_code_ext_lean_float_to_float32, 26, jit_relocs_ext_lean_float_to_float32, 2, 0x21, jit_cfi_ext_lean_float_to_float32, 0, 0},
+  {"ext_lean_float32_to_float", jit_code_ext_lean_float32_to_float, 24, jit_relocs_ext_lean_float32_to_float, 2, 0x21, jit_cfi_ext_lean_float32_to_float, 0, 0},
+  {"ext_lean_float32_minimum", jit_code_ext_lean_float32_minimum, 65, jit_relocs_ext_lean_float32_minimum, 4, 0x61, jit_cfi_ext_lean_float32_minimum, 0, 0},
+  {"ext_lean_float32_minimum_number", jit_code_ext_lean_float32_minimum_number, 89, jit_relocs_ext_lean_float32_minimum_number, 4, 0x61, jit_cfi_ext_lean_float32_minimum_number, 0, 0},
+  {"ext_lean_float32_maximum", jit_code_ext_lean_float32_maximum, 65, jit_relocs_ext_lean_float32_maximum, 4, 0x61, jit_cfi_ext_lean_float32_maximum, 0, 0},
+  {"ext_lean_float32_maximum_number", jit_code_ext_lean_float32_maximum_number, 89, jit_relocs_ext_lean_float32_maximum_number, 4, 0x61, jit_cfi_ext_lean_float32_maximum_number, 0, 0},
+  {"ext_lean_hashmap_mk_idx", jit_code_ext_lean_hashmap_mk_idx, 30, jit_relocs_ext_lean_hashmap_mk_idx, 3, 0x61, jit_cfi_ext_lean_hashmap_mk_idx, 0, 0},
+  {"ext_lean_hashset_mk_idx", jit_code_ext_lean_hashset_mk_idx, 30, jit_relocs_ext_lean_hashset_mk_idx, 3, 0x61, jit_cfi_ext_lean_hashset_mk_idx, 0, 0},
+  {"ext_lean_expr_data", jit_code_ext_lean_expr_data, 25, jit_relocs_ext_lean_expr_data, 2, 0x21, jit_cfi_ext_lean_expr_data, 0, 0},
+  {"ext_lean_get_max_ctor_num_objs", jit_code_ext_lean_get_max_ctor_num_objs, 12, jit_relocs_ext_lean_get_max_ctor_num_objs, 1, 0x1, jit_cfi_ext_lean_get_max_ctor_num_objs, 0, 0},
+  {"ext_lean_get_max_ctor_scalars_size", jit_code_ext_lean_get_max_ctor_scalars_size, 12, jit_relocs_ext_lean_get_max_ctor_scalars_size, 1, 0x1, jit_cfi_ext_lean_get_max_ctor_scalars_size, 0, 0},
+  {"ext_lean_get_usize_size", jit_code_ext_lean_get_usize_size, 12, jit_relocs_ext_lean_get_usize_size, 1, 0x1, jit_cfi_ext_lean_get_usize_size, 0, 0},
+  {"ext_lean_get_max_ctor_tag", jit_code_ext_lean_get_max_ctor_tag, 12, jit_relocs_ext_lean_get_max_ctor_tag, 1, 0x1, jit_cfi_ext_lean_get_max_ctor_tag, 0, 0},
+  {"ext_lean_strict_or", jit_code_ext_lean_strict_or, 30, jit_relocs_ext_lean_strict_or, 3, 0x61, jit_cfi_ext_lean_strict_or, 0, 0},
+  {"ext_lean_strict_and", jit_code_ext_lean_strict_and, 37, jit_relocs_ext_lean_strict_and, 3, 0x61, jit_cfi_ext_lean_strict_and, 0, 0},
+  {"ext_lean_version_get_major", jit_code_ext_lean_version_get_major, 12, jit_relocs_ext_lean_version_get_major, 1, 0x1, jit_cfi_ext_lean_version_get_major, 0, 0},
+  {"ext_lean_version_get_minor", jit_code_ext_lean_version_get_minor, 12, jit_relocs_ext_lean_version_get_minor, 1, 0x1, jit_cfi_ext_lean_version_get_minor, 0, 0},
+  {"ext_lean_version_get_patch", jit_code_ext_lean_version_get_patch, 12, jit_relocs_ext_lean_version_get_patch, 1, 0x1, jit_cfi_ext_lean_version_get_patch, 0, 0},
+  {"ext_lean_version_get_is_release", jit_code_ext_lean_version_get_is_release, 12, jit_relocs_ext_lean_version_get_is_release, 1, 0x1, jit_cfi_ext_lean_version_get_is_release, 0, 0},
+  {"ext_lean_version_get_special_desc", jit_code_ext_lean_version_get_special_desc, 20, jit_relocs_ext_lean_version_get_special_desc, 3, 0x1, jit_cfi_ext_lean_version_get_special_desc, 6, 20},
+  {"ext_lean_system_platform_target", jit_code_ext_lean_system_platform_target, 20, jit_relocs_ext_lean_system_platform_target, 3, 0x1, jit_cfi_ext_lean_system_platform_target, 6, 20},
+  {"ext_lean_internal_is_stage0", jit_code_ext_lean_internal_is_stage0, 12, jit_relocs_ext_lean_internal_is_stage0, 1, 0x1, jit_cfi_ext_lean_internal_is_stage0, 0, 0},
+  {"ext_lean_nat_pred", jit_code_ext_lean_nat_pred, 63, jit_relocs_ext_lean_nat_pred, 5, 0x1000021, jit_cfi_ext_lean_nat_pred, 6, 55},
+  {"ext_lean_manual_get_root", jit_code_ext_lean_manual_get_root, 20, jit_relocs_ext_lean_manual_get_root, 3, 0x1, jit_cfi_ext_lean_manual_get_root, 6, 20},
+  {"ext_lean_runtime_hold", jit_code_ext_lean_runtime_hold, 12, jit_relocs_ext_lean_runtime_hold, 1, 0x1, jit_cfi_ext_lean_runtime_hold, 0, 0},
 };

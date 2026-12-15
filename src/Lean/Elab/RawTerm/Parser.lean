@@ -207,7 +207,7 @@ def err (msg : MessageData) : M α := do errAt (← getPos) msg
 def liftLex (r : Except LexError α) : M α :=
   match r with
   | .ok a => pure a
-  | .error e => errAt e.pos e.msg
+  | .error e => errAt e.pos (m!"{e.msg}" ++ (e.hint?.map (.hint' m!"{·}")).getD .nil)
 
 /-- Advance by `n` bytes, then skip whitespace. -/
 @[inline] def advance (n : Nat) : M Unit := do
@@ -322,26 +322,10 @@ def outerLocal? (n : Name) : M (Option Expr) := do
 auxiliary metavariable, where each dependent `let` binder takes two binders (`∀ x, let x := v`):
 a reference to `stack[j]` skips the extra binders of the dependent `let`s in `stack[j+1:k]`, and
 `extra` more (for terms inside the `∀` of a dependent `let`). -/
-partial def shiftForLets (depLets : Array Nat) (k extra : Nat) (e : Expr) : Expr :=
-  (go e 0).run' {}
-where
-  go (e : Expr) (off : Nat) : StateM (Std.HashMap (USize × Nat) Expr) Expr := do
-    if e.looseBVarRange ≤ off then return e
-    let key := (exprPtr e, off)
-    if let some r := (← get)[key]? then return r
-    let r ← match e with
-      | .bvar i =>
-        let j := k - 1 - (i - off)
-        pure (mkBVar (i + extra + depLets[k]! - depLets[j + 1]!))
-      | .app f a => do pure (e.updateApp! (← go f off) (← go a off))
-      | .lam _ t b _ => do pure (e.updateLambdaE! (← go t off) (← go b (off + 1)))
-      | .forallE _ t b _ => do pure (e.updateForallE! (← go t off) (← go b (off + 1)))
-      | .letE _ t v b _ => do pure (e.updateLetE! (← go t off) (← go v off) (← go b (off + 1)))
-      | .mdata _ b => do pure (e.updateMData! (← go b off))
-      | .proj _ _ b => do pure (e.updateProj! (← go b off))
-      | _ => pure e
-    modify (·.insert key r)
-    return r
+def shiftForLets (depLets : Array Nat) (k extra : Nat) (e : Expr) : Expr :=
+  -- `bvar i` refers to `stack[k - 1 - i]`; `instantiate` lifts the substituted ones under binders
+  e.instantiate (Array.ofFn (n := e.looseBVarRange) fun i =>
+    mkBVar (i + extra + depLets[k]! - depLets[k - i]!))
 
 /-- The type `∀ xs, ty` of a hole's auxiliary metavariable, for `ty` at the current depth, with
 `let` binders as `∀ x, let x := v; …` (see "Gruesome details" in `Lean.MetavarContext`). The

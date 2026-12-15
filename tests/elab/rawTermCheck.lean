@@ -134,7 +134,7 @@ error: raw: this term is not type correct:
   but is expected to have type
     Nat
 
-This term comes from the meta-let `$f` defined at line 141, column 10.
+Note: This term comes from the meta-let `$f` defined at line 141, column 10.
 -/
 #guard_msgs in
 def badBeta : Nat → Nat := raw⟦ fun x : @Nat =>
@@ -152,7 +152,7 @@ error: raw: this term is not type correct:
   but is expected to have type
     Nat
 
-This term comes from the meta-let `$m` defined at line 159, column 10.
+Note: This term comes from the meta-let `$m` defined at line 159, column 10.
 -/
 #guard_msgs in
 def badLifted : Nat → Nat → Nat := raw⟦ fun x : @Nat =>

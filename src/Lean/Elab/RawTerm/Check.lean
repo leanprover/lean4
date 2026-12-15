@@ -66,7 +66,7 @@ where
       | none => pure MessageData.nil
       | some (n, defPos) =>
         let pos := (← getFileMap).toPosition ⟨srcOffset + defPos⟩
-        pure m!"\n\nThis term comes from the meta-let `${n}` defined at line {pos.line}, \
+        pure <| .note m!"This term comes from the meta-let `${n}` defined at line {pos.line}, \
           column {pos.column}."
     throwErrorAt (Syntax.ofRange ⟨⟨srcOffset + p⟩, ⟨srcOffset + p + 1⟩⟩)
       m!"raw: this term is not type correct:{indentD msg}{note}"
@@ -78,7 +78,7 @@ where
     match a with
     | .lit (.natVal n) =>
       if ty.isConstOf ``Nat then .nil else
-      m!"\n\nHint: `{n}` is a raw `Nat` literal (`Expr.lit`), not a numeral of type\
+      .hint' m!"`{n}` is a raw `Nat` literal (`Expr.lit`), not a numeral of type\
         {indentExpr ty}\nNumerals are written `(@OfNat.ofNat.\{u} T {n} inst)`, typically \
         through a meta-let such as \
         `raw_let $n := fun (k : @Nat) => (@OfNat.ofNat.\{u} T k (?[] : (@OfNat.\{u} T k)));`"

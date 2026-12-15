@@ -31,6 +31,7 @@ namespace Lean.Elab.RawTerm
 structure LexError where
   pos : Nat
   msg : String
+  hint? : Option String := none
 
 /-- A lexed value and the position after it. -/
 structure Lexed (α : Type) where
@@ -253,8 +254,9 @@ def scanStrLit (inp : ByteArray) (start : Nat) : Except LexError (Lexed String) 
   let mut s := ""
   repeat
     if i ≥ inp.size then
-      throw { pos := start, msg := "unterminated string literal\n\nHint: the raw term ends at the \
-        first `⟧`, also inside string literals; write `⟧` as `\\u27e7` there" }
+      throw { pos := start, msg := "unterminated string literal",
+              hint? := some "the raw term ends at the first `⟧`, also inside string literals; \
+                write `⟧` as `\\u27e7` there" }
     let b := byteAt inp i
     if b == 34 then break
     if b == 92 then

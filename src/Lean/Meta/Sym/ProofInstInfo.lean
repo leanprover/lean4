@@ -12,6 +12,10 @@ import Lean.Meta.Sym.Eta
 import Lean.Meta.LetToHave
 namespace Lean.Meta.Sym
 
+/-- `e` contains a dependent `let`. -/
+def hasDepLet (e : Expr) : Bool :=
+  Option.isSome <| e.find? fun | .letE (nondep := false) .. => true | _ => false
+
 /--
 Zeta-reduces `type`, except for the `have`s and nondependent `let`s in the domains of its first
 `num?` binders (all if `none`), which become `have`s. A backward rule turns these domains into new
@@ -26,7 +30,9 @@ where
       match type with
       | .forallE n d b bi =>
         let d ← letToHave (d.instantiateRev subst)
-        let d ← zetaReduce d (zetaDelta := zetaDelta) (zetaHave := false)
+        -- Without `zetaDelta`, `d` has a `let` to reduce after `letToHave` only if it has a dependent `let`.
+        let d ← if zetaDelta || hasDepLet d then zetaReduce d (zetaDelta := zetaDelta) (zetaHave := false)
+          else pure d
         return ← withLocalDecl n bi d fun x => go b (num?.map (· - 1)) (subst.push x) (xs.push x)
       | .letE _ _ v b _ => return ← go b num? (subst.push (v.instantiateRev subst)) xs
       | _ => pure ()

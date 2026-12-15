@@ -140,6 +140,9 @@ public def registerJoinPoint (scope : Scope) (goal : MVarId) (jp : FVarId) (val 
   let numParams ← Lean.Elab.Tactic.Do.getNumJoinParams jpTy info.Prog
   let lctx ← getLCtx
   let localInsts ← getLocalInstances
+  -- Caches the `maxFVar` of each subterm of `val`, so that `abstractFVarsRange` skips the nested
+  -- join points of `val`.
+  discard <| getMaxFVar? val
   let some (hyp, top, specTy, rhsTy) ← forallBoundedTelescope jpTy numParams fun xs _ => do
       forallBoundedTelescope info.Pred info.excessArgs.size fun ss B => do
     let xs ← xs.mapM (share ·)

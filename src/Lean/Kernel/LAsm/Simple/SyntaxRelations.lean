@@ -12,11 +12,11 @@ inductive Body.Forall₂ (RL : ∀ ts, L₁ ts → L₂ ts → Prop) (RF : ∀ a
   | call {l_d : List type} {t' : type} {f₁ : F₁ l_d t'} {f₂ : F₂ l_d t'} {x : vars var l_d}
       {k₁ : var t' → Body var L₁ F₁ t} {k₂ : var t' → Body var L₂ F₂ t} :
       RF l_d t' f₁ f₂ → (∀ r, Forall₂ RL RF (k₁ r) (k₂ r)) → Forall₂ RL RF (.call f₁ x k₁) (.call f₂ x k₂)
-  | letin {t' : type} {l : List type} {args : vars var l} {op : Op l t'}
-      {k₁ : var t' → Body var L₁ F₁ t} {k₂ : var t' → Body var L₂ F₂ t} :
+  | letin {t' : List type} {l : List type} {args : vars var l} {op : Op l t'}
+      {k₁ : vars var t' → Body var L₁ F₁ t} {k₂ : vars var t' → Body var L₂ F₂ t} :
       (∀ r, Forall₂ RL RF (k₁ r) (k₂ r)) → Forall₂ RL RF (.letin l args op k₁) (.letin l args op k₂)
-  | ifnz {c : var .word} {a₁ b₁ : Body var L₁ F₁ t} {a₂ b₂ : Body var L₂ F₂ t} :
-      Forall₂ RL RF a₁ a₂ → Forall₂ RL RF b₁ b₂ → Forall₂ RL RF (.ifnz c a₁ b₁) (.ifnz c a₂ b₂)
+  | ite {c : var .bool} {a₁ b₁ : Body var L₁ F₁ t} {a₂ b₂ : Body var L₂ F₂ t} :
+      Forall₂ RL RF a₁ a₂ → Forall₂ RL RF b₁ b₂ → Forall₂ RL RF (.ite c a₁ b₁) (.ite c a₂ b₂)
   | goto {ts : List type} {arg : vars var ts} {l₁ : L₁ ts} {l₂ : L₂ ts} :
       RL ts l₁ l₂ → Forall₂ RL RF (.goto arg l₁) (.goto arg l₂)
   | loop {t_c t_b : List type} {init : vars var t_c}
@@ -38,8 +38,8 @@ inductive Fns.Forall₂ (RF : ∀ as t, F₁ as t → F₂ as t → Prop) :
 
 inductive Module.Forall₂ (RF : ∀ as t, F₁ as t → F₂ as t → Prop) {sig : List FnTy} :
     Module var L₁ F₁ sig → Module var L₂ F₂ sig → Prop
-  | letconst {t' : type} {argts : List type} {args : vars var argts} {op : Op argts t'}
-      {k₁ : var t' → Module var L₁ F₁ sig} {k₂ : var t' → Module var L₂ F₂ sig} :
+  | letconst {t' : List type} {argts : List type} {args : vars var argts} {op : Op argts t'}
+      {k₁ : vars var t' → Module var L₁ F₁ sig} {k₂ : vars var t' → Module var L₂ F₂ sig} :
       (∀ r, Forall₂ RF (k₁ r) (k₂ r)) →
       Forall₂ RF (.letconst argts args op k₁) (.letconst argts args op k₂)
   | letfn {t_r : type} {argts : List type}

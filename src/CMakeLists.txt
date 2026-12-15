@@ -1087,7 +1087,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG f1fc233df3ac73d3204c68b12c818e93a73f3af6
+    GIT_TAG ec96f76147f6ccb970aabe276bffc73bcae136a6
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked

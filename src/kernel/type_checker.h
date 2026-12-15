@@ -90,6 +90,8 @@ private:
     optional<expr> unfold_definition_core(expr const & e);
 
     bool is_def_eq_binding(expr t, expr s);
+    bool is_def_eq_let(expr const & t, expr const & s);
+    lbool lazy_zeta(expr const & t, expr const & s);
     bool is_def_eq(level const & l1, level const & l2);
     bool is_def_eq(levels const & ls1, levels const & ls2);
     lbool quick_is_def_eq(expr const & t, expr const & s);

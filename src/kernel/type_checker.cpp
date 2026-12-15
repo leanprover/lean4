@@ -811,6 +811,40 @@ bool type_checker::is_def_eq_binding(expr t, expr s) {
                      instantiate_rev(s, subst.size(), subst.data()));
 }
 
+/* `let x : T := v; b =?= let x : T' := v'; b'` by `T =?= T'`, `v =?= v'` and `b =?= b'` with a
+   local `x := v`. Since `v` and `v'` are definitionally equal, `x := v` gives `b'` the same value. */
+bool type_checker::is_def_eq_let(expr const & t, expr const & s) {
+    if (!is_def_eq(let_type(t), let_type(s)) || !is_def_eq(let_value(t), let_value(s)))
+        return false;
+    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    expr x = m_lctx.mk_local_decl(m_st->m_ngen, let_name(t), let_type(t), let_value(t));
+    return is_def_eq(instantiate(let_body(t), x), instantiate(let_body(s), x));
+}
+
+/* Zeta-reduces one `let` on each side at a time, and compares two `let`s by `is_def_eq_let`
+   first. On `let f := v; g (f a) (f b) =?= let f := v'; g (f a) (f b)`, it compares `v` with `v'`
+   once. Returns `l_undef` if neither side is a `let` after head beta reduction. */
+lbool type_checker::lazy_zeta(expr const & t, expr const & s) {
+    auto beta = [](expr const & e) {
+        if (!is_app(e) || !is_lambda(get_app_fn(e)))
+            return e;
+        buffer<expr> args;
+        expr const & f = get_app_rev_args(e, args);
+        return apply_beta(f, args.size(), args.data());
+    };
+    expr t1 = beta(t);
+    expr s1 = beta(s);
+    bool t_let = is_let(t1);
+    bool s_let = is_let(s1);
+    if (!t_let && !s_let)
+        return l_undef;
+    if (t_let && s_let && is_def_eq_let(t1, s1))
+        return l_true;
+    expr t2 = t_let ? instantiate(let_body(t1), let_value(t1)) : t1;
+    expr s2 = s_let ? instantiate(let_body(s1), let_value(s1)) : s1;
+    return to_lbool(is_def_eq_core(t2, s2));
+}
+
 bool type_checker::is_def_eq(level const & l1, level const & l2) {
     if (is_equivalent(l1, l2)) {
         return true;
@@ -1260,6 +1294,9 @@ bool type_checker::is_def_eq_core(expr const & t, expr const & s) {
     }
 
     r = is_def_eq_proof_irrel(t, s);
+    if (r != l_undef) return r == l_true;
+
+    r = lazy_zeta(t, s);
     if (r != l_undef) return r == l_true;
 
     /*

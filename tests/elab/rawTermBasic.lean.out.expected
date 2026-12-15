@@ -11,8 +11,6 @@ have y := "a\"b\n";
 (x, y)
 t7.{u} (α : Sort u) (a : α) : α
 t8.{u, v} : Type (max (u + 1) (v + 1))
-def t9 : Option Nat → Nat :=
-fun o => Option.casesOn (motive := fun x => o.ctorIdx = x.ctorIdx → Nat) o (fun h => 0) (fun x h => x) ⋯
 def t10 : Option Nat → Nat :=
 fun o => getD._sparseCasesOn_1 o (fun x => x) fun h => 42
 Try this:

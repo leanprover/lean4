@@ -29,7 +29,7 @@ def pred' : Nat → Nat := raw⟦ fun n : @Nat => match.{1} n : @Nat motive @Nat
 def headOr (d : Nat) : List Nat → Nat := raw⟦ fun l : (@List.{0} @Nat) =>
   match.{1} l : (@List.{0} @Nat) motive @Nat { cons x _ => x | _ => d } ⟧
 
--- `with h` binds the constructor index of the scrutinee
+-- `_ h` binds that the scrutinee is built by none of the other constructors
 def headOr' (d : Nat) : List Nat → Nat := raw⟦ fun l : (@List.{0} @Nat) =>
   match.{1} l : (@List.{0} @Nat) motive @Nat { cons x _ => x | _ h => d } ⟧
 

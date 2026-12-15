@@ -25,6 +25,19 @@ def pred₂ : Nat → Nat := raw⟦ fun n : @Nat =>
 def pred₃ : Nat → Nat := raw⟦ raw_let $M := fun k : @Nat => @Nat; fun n : @Nat =>
   match.{1} n : @Nat motive $M { zero => 0 | succ m => m } ⟧
 example : pred = pred₂ := rfl
+
+-- a typed `fun` is used as written, also with binder types other than the computed ones
+def pred₄ : Nat → Nat := raw⟦ fun n : @Nat =>
+  match.{1} n : @Nat motive fun (k : (@id.{2} Type @Nat)) => @Nat { zero => 0 | succ m => m } ⟧
+
+/--
+info: type:
+∀ (a : @Nat), @Nat
+value:
+fun (n : @Nat) => match.{1} n : @Nat motive fun (k : (@id.{2} Type @Nat)) => @Nat { zero => 0 | succ m => m }
+-/
+#guard_msgs in
+#print raw pred₄
 example : pred = pred₃ := rfl
 
 def getD (o : Option Nat) : Nat := raw⟦
@@ -72,13 +85,6 @@ error: all constructors of `Option` have an alternative, so there is no catch-al
 #guard_msgs in
 def allCovered (o : Option Nat) : Nat := raw⟦
   match.{1} o : (@Option.{0} @Nat) motive @Nat { none => 0 | some x => x | _ => 1 } ⟧
-
-/--
-error: `with h` cannot be combined with a catch-all `_`; name its hypothesis as `_ h => …`
--/
-#guard_msgs in
-def withAndCatchAll (o : Option Nat) : Nat := raw⟦
-  match.{1} o : (@Option.{0} @Nat) motive @Nat with h { none => 0 | _ => 1 } ⟧
 
 /--
 error: a catch-all needs `Or` to eliminate into any universe
@@ -154,7 +160,7 @@ raw_let $Eq := (@Eq.{1} @Nat);
 value:
 raw_let $Eq_1 := (@Eq.{1} @Nat);
 fun (a : @Nat) => raw_let $Eq := ($Eq_1 a);
-fun (b : @Nat) (h : ($Eq b)) => match.{0} h : ($Eq b) motive fun a_1 x => ($Eq_1 a_1 a) { refl => (@Eq.refl.{1} @Nat a) }
+fun (b : @Nat) (h : ($Eq b)) => match.{0} h : ($Eq b) motive fun c x => ($Eq_1 c a) { refl => (@Eq.refl.{1} @Nat a) }
 -/
 #guard_msgs in
 #print raw symm'
@@ -163,7 +169,7 @@ fun (b : @Nat) (h : ($Eq b)) => match.{0} h : ($Eq b) motive fun a_1 x => ($Eq_1
 info: type:
 ∀ (n : @Nat), (@Fin (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) n (@OfNat.ofNat.{0} @Nat 1 (@instOfNatNat 1))))
 value:
-fun (n : @Nat) => match.{1} n : @Nat motive fun x => (@Fin (@Nat.succ x)) { zero => (@Fin.mk 1 0 @Nat.zero_lt_one) | succ m => (@Fin.last (@Nat.succ m)) }
+fun (n : @Nat) => match.{1} n : @Nat motive fun k => (@Fin (@Nat.succ k)) { zero => (@Fin.mk 1 0 @Nat.zero_lt_one) | succ m => (@Fin.last (@Nat.succ m)) }
 -/
 #guard_msgs in
 #print raw toFin
@@ -195,6 +201,6 @@ info: (@Nat.casesOn.{1} (fun (x : @Nat) => @Nat) @Nat.zero (@OfNat.ofNat.{0} @Na
 
 -- all of the above print as terms that parse back to themselves
 #eval show MetaM Unit from do
-  for n in [``pred, ``symm', ``toFin, ``pred₂, ``pred₃, ``getD, ``addTo, ``isWarm, ``notRed, ``getD'] do
+  for n in [``pred, ``symm', ``toFin, ``pred₂, ``pred₃, ``pred₄, ``getD, ``addTo, ``isWarm, ``notRed, ``getD'] do
     let some v := (← getConstInfo n).value? (allowOpaque := true) | throwError "no value: {n}"
     if let some err ← RawTerm.roundtrip v then throwError "{n}: {err}"

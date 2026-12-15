@@ -176,17 +176,14 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
   let s ← Delab.exprToRaw e
   unless s.utf8ByteSize ≤ 400 * k do throwError "shared body: output of {s.utf8ByteSize} bytes"
 
--- `match` in major position of `match`, with and without the `ctorIdx` hypothesis: no copies per
--- alternative. (With `with h`, the major premise needs one lifted copy per binder depth it is
--- used at, so the size is quadratic in the nesting depth.)
+-- `match` in major position of `match`: no copies per alternative
 #eval show MetaM Unit from do
-  for (withH, k, bound) in [(false, 1000, 20 * 1000), (true, 30, 40 * 30 * 30)] do
-    let h := if withH then " with h" else ""
-    let mut t := "n"
-    for _ in [0:k] do
-      t := s!"match.\{1} {t} : @Nat motive @Nat{h} \{ zero => n | succ m => m }"
-    let r ← parse s!"fun n : @Nat => {t}" (allowHoles := false)
-    check s!"nested match (with h: {withH})" r.expr bound
+  let k := 1000
+  let mut t := "n"
+  for _ in [0:k] do
+    t := s!"match.\{1} {t} : @Nat motive @Nat \{ zero => n | succ m => m }"
+  let r ← parse s!"fun n : @Nat => {t}" (allowHoles := false)
+  check "nested match" r.expr (20 * k)
 
 -- Many `match`es on a type with a large open parameter: the parameter is not copied per `match`.
 #eval show MetaM Unit from do

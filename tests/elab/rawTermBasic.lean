@@ -37,11 +37,6 @@ example : pred 5 = 4 := rfl
 def isSome' : Option Nat → Bool := raw⟦ fun o : (@Option.{0} @Nat) => match.{1} o : (@Option.{0} @Nat) motive @Bool { none => @Bool.false | some x => @Bool.true } ⟧
 example : isSome' (some 3) = true := rfl
 
--- match with ctorIdx hypothesis
-def t9 : (o : Option Nat) → Nat := raw⟦ fun o : (@Option.{0} @Nat) =>
-  match.{1} o : (@Option.{0} @Nat) motive @Nat with h { none => 0 | some x => x } ⟧
-#print t9
-
 -- catch-all
 def getD (o : Option Nat) : Nat := raw⟦ match.{1} o : (@Option.{0} @Nat) motive @Nat { some x => x | _ => 42 } ⟧
 example : getD (some 3) = 3 := rfl
@@ -71,7 +66,7 @@ example : Nat → Nat → Nat := show_raw_term fun x y => x + y * 2 + y * 2
 #print raw Nat.add_comm
 open Lean Meta in
 #eval show MetaM Unit from do
-  for n in [``Nat.add_comm, ``List.map, ``List.foldl, ``Nat.rec, ``t9, ``t10, ``t11] do
+  for n in [``Nat.add_comm, ``List.map, ``List.foldl, ``Nat.rec, ``t10, ``t11] do
     let ci ← getConstInfo n
     for e in [some ci.type, ci.value? (allowOpaque := true)].filterMap id do
       if let some err ← Elab.RawTerm.roundtrip e then throwError "{n}: {err}"

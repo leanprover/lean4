@@ -533,7 +533,11 @@ structure MatchView where
   majorTy : Expr
   major : Expr
   motiveFn : Expr
-  /-- whether the motive does not depend on its binders, and is printed as its body -/
+  /-- whether the motive binds the indices and the major premise with the types that the parser
+  computes, so that it is printed in a short form; otherwise it is a `fun`, printed as is -/
+  short : Bool
+  /-- whether the motive (in short form) does not depend on its binders, and is printed as its
+  body -/
   nondep : Bool
   /-- the constructors of the alternatives, in order -/
   ctors : Array Name
@@ -579,11 +583,13 @@ def matchView? (e : Expr) : MetaM (Option MatchView) := do
   let sparseTy? ← ctors?.mapM fun _ => do
     let ci ← getConstInfo c
     pure (ci.type.instantiateLevelParams ci.levelParams lvls)
-  let some (minorTys, hTy?) := Id.run <|
+  let some (short, minorTys, hTy?) := Id.run <|
       (go ind us params headArgs casesInfo lvls motive sparseTy? ctors.size).run' {}
     | return none
+  -- any other motive is printed as written, which needs it to start with `fun`
+  unless short || motive.isLambda do return none
   let mut body := motive
-  for _ in [0:ni + 1] do body := body.bindingBody!
+  if short then for _ in [0:ni + 1] do body := body.bindingBody!
   for minor in minors, ctor in ctors do
     let ctorVal ← getConstInfoCtor ctor
     unless ← fieldsMatch minor minorTys[ctorVal.cidx]! ctorVal.numFields do return none
@@ -591,34 +597,38 @@ def matchView? (e : Expr) : MetaM (Option MatchView) := do
     let .lam _ dom _ _ := el | return none
     unless dom == hTy do return none
   return some (MatchView.mk ind motiveLvl? (mkAppN (.const indName us) (params ++ idxs)) major
-    motive (!body.hasLooseBVars) ctors minors else? (args.extract (np + ni + 2 + nalts)))
+    motive short (short && !body.hasLooseBVars) ctors minors else? (args.extract (np + ni + 2 + nalts)))
 where
   -- whether the motive binds the parser's binder types; the parser's minor premise types (of
   -- `casesOn`) and, for a sparse `casesOn` of type `sparseTy?` with `k` alternatives, the type of
   -- its catch-all's hypothesis
   go (ind : InductiveVal) (us : List Level) (params headArgs : Array Expr) (casesInfo : ConstantInfo)
       (lvls : List Level) (motive : Expr) (sparseTy? : Option Expr) (k : Nat) :
-      StateM LiftCache (Option (Array Expr × Option Expr)) := do
+      StateM LiftCache (Option (Bool × Array Expr × Option Expr)) := do
+    let short ← motiveIsShort ind us params motive
+    let some doms ← domains (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls)
+      headArgs ind.ctors.length | return none
+    let some sparseTy := sparseTy? | return some (short, doms, none)
+    let some sdoms ← domains sparseTy headArgs (k + 1) | return none
+    let .forallE _ hTy _ _ := sdoms.back! | return none
+    return some (short, doms, some hTy)
+  -- whether `motive` binds the indices and the major premise with the parser's types for them
+  motiveIsShort (ind : InductiveVal) (us : List Level) (params : Array Expr) (motive : Expr) :
+      StateM LiftCache Bool := do
     let ni := ind.numIndices
     let mut t := ind.type.instantiateLevelParams ind.levelParams us
     for _ in params do t := t.bindingBody!
     t ← instantiateRevMemo t params
     let mut m := motive
     for _ in [0:ni] do
-      let .forallE _ dom body _ := t | return none
-      let .lam _ mdom mbody _ := m | return none
-      unless mdom == dom do return none
+      let .forallE _ dom body _ := t | return false
+      let .lam _ mdom mbody _ := m | return false
+      unless mdom == dom do return false
       t := body; m := mbody
     let majorTy := mkAppN (.const ind.name us)
       ((← params.mapM (liftMemo · ni)) ++ (Array.range ni).reverse.map mkBVar)
-    let .lam _ mdom _ _ := m | return none
-    unless mdom == majorTy do return none
-    let some doms ← domains (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls)
-      headArgs ind.ctors.length | return none
-    let some sparseTy := sparseTy? | return some (doms, none)
-    let some sdoms ← domains sparseTy headArgs (k + 1) | return none
-    let .forallE _ hTy _ _ := sdoms.back! | return none
-    return some (doms, some hTy)
+    let .lam _ mdom _ _ := m | return false
+    return mdom == majorTy
   -- as `Parser.forallDomainsM`
   domains (ty : Expr) (headArgs : Array Expr) (n : Nat) :
       StateM LiftCache (Option (Array Expr)) := do
@@ -818,9 +828,13 @@ partial def prMatch (v : MatchView) : PM Unit := do
     for _ in [0:nb] do body := body.bindingBody!
     -- `$m` would be read as the motive itself
     if (← isShared body) then emit "("; pr body; emit ")" else pr body
-  else
+  else if v.short then
     emit "fun"
     prBinderNames v.motiveFn nb
+  else
+    -- a `fun` with typed binders or a meta-let, used as written; not a literal pattern use
+    -- `($f …)`, which would be read as a return type
+    if (← isShared v.motiveFn) then pr v.motiveFn else prCore v.motiveFn
   emit " {"
   for minor in v.minors, ctor in v.ctors, i in [0:v.minors.size] do
     emit (if i == 0 then " " else " | ")

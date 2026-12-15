@@ -22,13 +22,13 @@ theorem s2 : ∀ a b : Nat, a + b = b + a ∧ a * 1 = a := by
     finish
     finish
 
--- holes inside `match` alternatives, with the `ctorIdx` hypothesis in scope
+-- holes inside `match` alternatives
 theorem s3 : ∀ n : Nat, n = 0 ∨ 0 < n := by
   sym =>
     refine raw⟦
       raw_let $z := (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0));
       raw_let $M := fun k : @Nat => (@Or (@Eq.{1} @Nat k $z) (@LT.lt.{0} @Nat @instLTNat $z k));
-      fun n : @Nat => match.{0} n : @Nat motive $M with h
+      fun n : @Nat => match.{0} n : @Nat motive $M
         { zero => (?zero : ($M @Nat.zero)) | succ m => (?succ : ($M (@Nat.succ m))) } ⟧
     · apply Or.inl
       finish

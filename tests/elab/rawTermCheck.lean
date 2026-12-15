@@ -173,3 +173,34 @@ error: raw: this term is not type correct:
 -/
 #guard_msgs in
 def badPipe : Nat := raw⟦ (@Nat.add 1 <| @Nat.add 2 <| @Nat.succ @Bool.true) ⟧
+
+-- holes solved while parsing report their failures at the hole: `?[]` at the `?`, `?(tac)` at
+-- the tactic (also when it does not parse)
+/--
+@ +2:54...55
+error: failed to synthesize
+  HAdd Nat Bool Nat
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs (positions := true) in
+def badInst : Nat := raw⟦
+  raw_let $add := (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (?[] : (@HAdd.{0,0,0} @Nat @Bool @Nat)));
+  ($add 1 2) ⟧
+
+/--
+@ +2:5...11
+error: Tactic `decide` proved that the proposition
+  1 = 2
+is false
+-/
+#guard_msgs (positions := true) in
+theorem badTac : 1 = 2 := raw⟦
+  (?(decide) : (@Eq.{1} @Nat 1 2)) ⟧
+
+/--
+@ +1:40...40
+error: cannot parse tactic: unknown tactic
+-/
+#guard_msgs (positions := true) in
+theorem badTacSyntax : True := raw⟦ (?(nonsense ]) : @True) ⟧

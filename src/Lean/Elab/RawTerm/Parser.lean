@@ -192,9 +192,13 @@ abbrev M := ReaderT Ctx (StateRefT State MetaM)
 
 /-! ## Errors -/
 
-def errAt (p : Nat) (msg : MessageData) : M α := do
+/-- Syntax for the source position of input position `p`, for error messages. -/
+def refAt (p : Nat) : M Syntax := do
   let off := (← read).srcOffset
-  throwErrorAt (Syntax.ofRange ⟨⟨off + p⟩, ⟨off + p + 1⟩⟩) msg
+  return Syntax.ofRange ⟨⟨off + p⟩, ⟨off + p + 1⟩⟩
+
+def errAt (p : Nat) (msg : MessageData) : M α := do
+  throwErrorAt (← refAt p) msg
 
 @[inline] def getPos : M Nat := do (← read).posRef.get
 @[inline] def setPos (p : Nat) : M Unit := do (← read).posRef.set p
@@ -714,7 +718,8 @@ partial def parseInstHole (p : Nat) : M Expr := do
       advance 1; parseTerm
     else errAt p "missing type annotation for this instance, use `?[] : T`"
   let d ← depth
-  withAt d fun xs => do
+  -- report a failure at the hole
+  withRef (← refAt p) <| withAt d fun xs => do
     let inst ← synthInstance (ty.instantiateRev xs)
     return (← instantiateMVars inst).abstract xs
 

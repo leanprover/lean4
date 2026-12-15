@@ -30,16 +30,37 @@ register_builtin_option raw.check : Bool := {
   descr := "kernel-check each raw term right away (on failure, locate the ill-typed subterm)"
 }
 
+open Parser in
+/-- Parse the tactic `src`, which starts at byte `off` of the current file, with the positions it
+has in the file, so that errors of the tactic are reported there. -/
+def parseTacticAt (src : String) (off : Nat) : CoreM Syntax := do
+  let fileMap ← getFileMap
+  let input := fileMap.source
+  let stop : String.Pos.Raw := ⟨off + src.utf8ByteSize⟩
+  -- otherwise (e.g. a raw term that is not from the current file), parse `src` on its own
+  unless String.Pos.Raw.extract input ⟨off⟩ stop == src do
+    match runParserCategory (← getEnv) `tactic src with
+    | .ok stx => return stx
+    | .error e => throwError "cannot parse tactic `{src}`: {e}"
+  let fileName ← getFileName
+  let some ictx := (if h : stop ≤ input.rawEndPos then
+      some { inputString := input, fileName, fileMap, endPos := stop, endPos_valid := h : InputContext }
+    else none) | throwError "invalid position of `{src}`"
+  let env ← getEnv
+  let s := (andthenFn whitespace (categoryParserFnImpl `tactic)).run ictx
+    { env, options := ← getOptions } (getTokenTable env) { mkParserState input with pos := ⟨off⟩ }
+  let s := if s.allErrors.isEmpty && s.pos != stop then s.mkError "end of input" else s
+  if let some (pos, _, e) := s.allErrors[0]? then
+    throwErrorAt (Syntax.ofRange ⟨pos, pos⟩) m!"cannot parse tactic: {toString e}"
+  return s.stxStack.back
+
 /-- The tactic runner for `?(tac)` holes: parses the tactic text and runs it in the current
 term elaboration context. -/
 def mkRunTac : TermElabM (MVarId → String → Nat → MetaM Unit) := do
   let ctx ← read
   let st ← get
   return fun mvarId src off => do
-    let env ← getEnv
-    let stx ← match Parser.runParserCategory env `tactic src with
-      | .ok stx => pure stx
-      | .error e => throwError "cannot parse tactic `{src}`: {e}"
+    let stx ← parseTacticAt src off
     -- report errors at the `?(…)` in the source
     let ref := Syntax.ofRange ⟨⟨off⟩, ⟨off + src.utf8ByteSize⟩⟩
     let (gs, _) ← withRef ref <| (Term.withoutErrToSorry <|

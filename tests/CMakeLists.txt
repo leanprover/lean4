@@ -140,6 +140,20 @@ function(add_combined_measurements OUTPUT)
   )
 endfunction()
 
+# Benchmarks marked with a `<file>.bolt` file in a pile or a `bolt` file in a test directory are run
+# by the `bolt-profile` target to collect the profile for `LEAN_BOLT` builds.
+function(add_bolt_profile_run DIR MEASUREMENTS_FILE)
+  list(TRANSFORM ARGN PREPEND "'")
+  list(TRANSFORM ARGN APPEND "'")
+  list(JOIN ARGN " " ARGS)
+  # The measurements of a profiled run would otherwise count as up to date for the bench targets
+  set_property(
+    GLOBAL
+    APPEND
+    PROPERTY BOLT_PROFILE_RUNS "(cd '${DIR}' && bash '${WITH_BENCH_ENV}' ${ARGS})\nrm -f '${MEASUREMENTS_FILE}'"
+  )
+endfunction()
+
 # A test pile is a directory containing many test files, each of which
 # represents a separate test (or benchmark). The directory may also contain
 # additional files or subdirectories required by the individual test files.
@@ -201,6 +215,10 @@ function(add_test_pile DIR GLOB)
         COMMAND bash "${WITH_BENCH_ENV}" "${RUN_BENCH}" "${FILE_IN_DIR}"
       )
     endif()
+
+    if(RUN_BENCH_EXISTS AND EXISTS "${FILE}.bolt")
+      add_bolt_profile_run("${DIR}" "${FILE}.measurements.jsonl" "${RUN_BENCH}" "${FILE_IN_DIR}")
+    endif()
   endforeach()
 
   # Combine measurements
@@ -245,6 +263,9 @@ function(add_test_dir DIR)
       # On Windows, we can't call the file directly, hence we always use bash.
       COMMAND bash "${WITH_BENCH_ENV}" "${RUN_BENCH}"
     )
+    if(EXISTS "${DIR}/bolt")
+      add_bolt_profile_run("${DIR}" "${MEASUREMENTS_FILE}" "${RUN_BENCH}")
+    endif()
   endif()
 endfunction()
 
@@ -376,3 +397,21 @@ add_combined_measurements("${BENCH_MEASUREMENTS}" "${BENCH_MEASUREMENTS_PART1}" 
 add_custom_target(bench-part1 DEPENDS lean "${BENCH_MEASUREMENTS_PART1}" COMMENT "Run benchmarks (part 1)")
 add_custom_target(bench-part2 DEPENDS lean "${BENCH_MEASUREMENTS_PART2}" COMMENT "Run benchmarks (part 2)")
 add_custom_target(bench DEPENDS lean "${BENCH_MEASUREMENTS}" COMMENT "Run all benchmarks")
+
+if(LEAN_BOLT)
+  get_property(BOLT_PROFILE_RUNS GLOBAL PROPERTY BOLT_PROFILE_RUNS)
+  if(NOT BOLT_PROFILE_RUNS)
+    message(FATAL_ERROR "LEAN_BOLT is set but no benchmark is marked with a `.bolt` file")
+  endif()
+  list(JOIN BOLT_PROFILE_RUNS "\n" BOLT_PROFILE_RUNS)
+  set(BOLT_PROFILE_DRIVER "${CMAKE_CURRENT_BINARY_DIR}/bolt_profile.sh")
+  file(WRITE "${BOLT_PROFILE_DRIVER}" "set -e\n${BOLT_PROFILE_RUNS}\n")
+  # A single recording, as `perf2bolt` spends most of its time loading `libleanshared` per profile
+  add_custom_target(
+    bolt-profile
+    DEPENDS lean
+    COMMAND "${PERF}" record -q -e cycles:u -j any,u -c 100003 -o "${BOLT_PROFILE_DIR}/bench.perf.data" -- bash "${BOLT_PROFILE_DRIVER}"
+    COMMENT "Record the BOLT profile"
+    VERBATIM
+  )
+endif()

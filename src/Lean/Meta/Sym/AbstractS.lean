@@ -7,6 +7,7 @@ module
 prelude
 public import Lean.Meta.Sym.SymM
 import Lean.Meta.Sym.ReplaceS
+import Lean.Meta.Sym.MaxFVar
 import Init.Omega
 namespace Lean.Meta.Sym
 open Lean.Meta.Sym.Internal
@@ -58,8 +59,8 @@ Assumptions:
 
 - If `xs[start...*]` is not empty, then the minimal variable is `xs[start]`.
 
-- Subterms whose `maxFVar` is below `minFVarId` are skipped entirely. This function does not assume
-the `maxFVar` cache contains information for every subterm in `e`.
+- Subterms whose `maxFVar` is below `minFVarId` are skipped entirely. The `maxFVar` cache gets an
+entry for each subterm of `e`, so a subterm without `xs[start...*]` costs one lookup in later calls.
 -/
 public def abstractFVarsRange (e : Expr) (start : Nat) (xs : Array Expr) : SymM Expr := do
   if !e.hasFVar then return e
@@ -73,6 +74,7 @@ public def abstractFVarsRange (e : Expr) (start : Nat) (xs : Array Expr) : SymM 
         else
           none
       go 0 (xs.size - 1) (by omega)
+    discard <| getMaxFVar? e
     liftBuilderM <| abstractFVarsCore e (← getLCtx) (← get).maxFVar xs[start].fvarId! toDeBruijn?
   else
     return e
@@ -99,6 +101,7 @@ public def abstractFVarsPrefix (e : Expr) (n : Nat) (xs : Array Expr) : SymM Exp
         else
           none
       go 0 (n - 1) (by omega)
+    discard <| getMaxFVar? e
     liftBuilderM <| abstractFVarsCore e (← getLCtx) (← get).maxFVar xs[0].fvarId! toDeBruijn?
   else
     return e

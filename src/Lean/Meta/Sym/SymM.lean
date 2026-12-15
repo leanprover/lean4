@@ -257,14 +257,7 @@ This is meant as a preprocessing step. It does **not** guarantee maximally share
 -/
 def unfoldReducible (e : Expr) : MetaM Expr := do
   if !(← isUnfoldReducibleTarget e) then return e
-  -- `Core.transform` visits binder bodies with loose bound variables. Smart unfolding reduces a
-  -- `match` on closed arguments only, so an application with loose bound variables of a
-  -- definition with smart unfolding stays folded.
-  Core.transform e (pre := fun e => do
-    if e.hasLooseBVars then
-      let .const declName _ := e.getAppFn | return .continue
-      if (← getEnv).contains (mkSmartUnfoldingNameFor declName) then return .continue
-    unfoldReducibleStep e)
+  Meta.transform e (pre := unfoldReducibleStep)
 
 /--
 Converts nested `Expr.proj`s into projection applications if possible.

@@ -13,6 +13,7 @@ import Init.While
 import Init.Data.String.Csimp
 import Init.Data.ToString.Extra
 import Lean.Meta.Transform
+import Lean.Meta.InferType
 
 /-!
 Raw Lean delaborator: prints an `Expr` in the raw format.
@@ -793,68 +794,23 @@ matchers and abstracted proofs created while elaborating a term) by their values
 term only mentions constants that exist independently of that elaboration, or that the parser
 creates again (sparse `casesOn`, reserved names such as equation lemmas). Applications of
 such constants are beta-reduced. Each shared subterm is visited once. -/
-partial def inlineNewConsts (oldEnv : Environment) (e : Expr) : CoreM Expr := do
+def inlineNewConsts (oldEnv : Environment) (e : Expr) : CoreM Expr := do
   let env ← getEnv
   -- sparse `casesOn` and reserved names (such as equation lemmas) are kept: the parser creates
   -- them again
   let isNew (n : Name) := !oldEnv.contains n && env.contains n && !isSparseCasesOn env n &&
     !isReservedName env n
-  -- `values`: the value of each new constant (with universe levels) before and after
-  -- inlining, `liftCache`: see `instantiateRevMemo`; `visited`: results by input pointer (inputs
-  -- are subterms of `e` or of the values in `values`, which are kept alive for this reason)
-  let (r, _) ← (go isNew e).run ({}, {}, {})
-  return r
-where
-  go (isNew : Name → Bool) (e : Expr) :
-      StateT (Std.HashMap Expr (Expr × Expr) × LiftCache × Std.HashMap USize Expr) CoreM Expr := do
-    if let some r := (← get).2.2[exprPtr e]? then return r
-    let r ← match e with
-      | .app f a => do
-        if let .const n ls := e.getAppFn then
-          if isNew n then
-            let v ← value isNew n ls
-            let args ← e.getAppArgs.mapM (go isNew)
-            let (body, k) := stripLams v args.size
-            let r ← withLift (instantiateRevMemo body (args.extract 0 k) (betaHead := true))
-            pure (mkAppN r (args.extract k args.size))
-          else pure (e.updateApp! (← go isNew f) (← go isNew a))
-        else pure (e.updateApp! (← go isNew f) (← go isNew a))
-      | .const n ls => if isNew n then value isNew n ls else pure e
-      | .lam _ t b _ => do pure (e.updateLambdaE! (← go isNew t) (← go isNew b))
-      | .forallE _ t b _ => do pure (e.updateForallE! (← go isNew t) (← go isNew b))
-      | .letE _ t v b _ => do pure (e.updateLetE! (← go isNew t) (← go isNew v) (← go isNew b))
-      | .mdata _ b => do pure (e.updateMData! (← go isNew b))
-      | .proj _ _ b => do pure (e.updateProj! (← go isNew b))
-      | _ => pure e
-    modify fun (vs, lc, m) => (vs, lc, m.insert (exprPtr e) r)
-    return r
-  /-- The inlined value of the new constant `n` at levels `ls`. -/
-  value (isNew : Name → Bool) (n : Name) (ls : List Level) :
-      StateT (Std.HashMap Expr (Expr × Expr) × LiftCache × Std.HashMap USize Expr) CoreM Expr := do
-    let c := mkConst n ls
-    if let some (_, v) := (← get).1[c]? then return v
-    let ci ← getConstInfo n
-    let some v := ci.value? (allowOpaque := true)
-      | throwError "raw delab: cannot inline auxiliary declaration `{n}`"
-    let v₀ := v.instantiateLevelParams ci.levelParams ls
-    let v ← go isNew v₀
-    modify fun (vs, lc, m) => (vs.insert c (v₀, v), lc, m)
-    return v
-  /-- The body of `v` below its leading `fun`s, at most `n` of them, and their number. -/
-  stripLams (v : Expr) (n : Nat) : Expr × Nat := Id.run do
-    let mut b := v
-    let mut k := 0
-    while k < n do
-      let .lam _ _ b' _ := b | break
-      b := b'
-      k := k + 1
-    return (b, k)
-  withLift {α} (act : StateM LiftCache α) :
-      StateT (Std.HashMap Expr (Expr × Expr) × LiftCache × Std.HashMap USize Expr) CoreM α := do
-    let lc ← modifyGet fun (vs, lc, m) => (lc, (vs, {}, m))
-    let (r, lc) := act.run lc
-    modify fun (vs, _, m) => (vs, lc, m)
-    return r
+  Core.transform e fun e => do
+    let .const n ls := e.getAppFn | return .continue
+    unless isNew n do return .continue
+    let v ← instantiateValueLevelParams (← getConstInfo n) ls (allowOpaque := true)
+    let args := e.getAppArgs
+    let k := min v.getNumHeadLambdas args.size
+    let mut body := v
+    for _ in [0:k] do body := body.bindingBody!
+    -- unlike `Meta.deltaExpand`, also beta-reduce where an argument (e.g. a matcher's motive or
+    -- alternative) becomes the head of an application
+    return .visit (mkAppN (body.instantiateBetaRevRange 0 k args) (args.extract k args.size))
 
 /-- Print `e` in raw syntax. With `share := true`, repeated subterms become meta-lets, placed
 after the innermost binder they mention. -/

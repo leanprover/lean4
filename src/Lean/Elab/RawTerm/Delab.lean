@@ -790,12 +790,15 @@ end
 
 /-- Replace the constants that are in the current environment but not in `oldEnv` (e.g.
 matchers and abstracted proofs created while elaborating a term) by their values, so that the
-term only mentions constants that exist independently of that elaboration. Applications of
+term only mentions constants that exist independently of that elaboration, or that the parser
+creates again (sparse `casesOn`, reserved names such as equation lemmas). Applications of
 such constants are beta-reduced. Each shared subterm is visited once. -/
 partial def inlineNewConsts (oldEnv : Environment) (e : Expr) : CoreM Expr := do
   let env ← getEnv
-  -- sparse `casesOn` are kept: they print as `case`, which creates them again
-  let isNew (n : Name) := !oldEnv.contains n && env.contains n && !isSparseCasesOn env n
+  -- sparse `casesOn` and reserved names (such as equation lemmas) are kept: the parser creates
+  -- them again
+  let isNew (n : Name) := !oldEnv.contains n && env.contains n && !isSparseCasesOn env n &&
+    !isReservedName env n
   -- `values`: the value of each new constant (with universe levels) before and after
   -- inlining, `liftCache`: see `instantiateRevMemo`; `visited`: results by input pointer (inputs
   -- are subterms of `e` or of the values in `values`, which are kept alive for this reason)

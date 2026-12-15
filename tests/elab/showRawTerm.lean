@@ -71,3 +71,22 @@ example (p : Prop) (hp : p) : p ∧ p := by
   refine raw⟦ raw_let $s := (?a : p);
     (@And.intro p p $s $s) ⟧
   exact hp
+
+-- reserved names such as equation lemmas are created on first use, also when parsing
+def sq (n : Nat) : Nat := n * n
+example : ∀ n, sq n = n * n := raw⟦ @sq.eq_1 ⟧
+
+-- and they are not inlined when elaborating the term creates them
+def sq₂ (n : Nat) : Nat := n * n
+
+/--
+info: Try this:
+  [apply] raw⟦ raw_let $Eq_1 := (@Eq.{1} @Nat);
+  raw_let $sq₂ := (@sq₂ n);
+  raw_let $hMul := (@HMul.hMul.{0, 0, 0} @Nat @Nat @Nat (@instHMul.{0} @Nat @instMulNat) n n);
+  raw_let $Eq := ($Eq_1 $sq₂ $hMul);
+  raw_let $Eq_2 := ($Eq_1 $hMul $hMul);
+  (@Eq.mpr.{0} $Eq $Eq_2 (@id.{0} (@Eq.{1} Prop $Eq $Eq_2) (@congrArg.{1, 1} @Nat Prop $sq₂ $hMul (fun (_a : @Nat) => ($Eq_1 _a $hMul)) (@sq₂.eq_1 n))) (@Eq.refl.{1} @Nat $hMul)) ⟧
+-/
+#guard_msgs in
+example (n : Nat) : sq₂ n = n * n := show_raw_term by rw [sq₂]

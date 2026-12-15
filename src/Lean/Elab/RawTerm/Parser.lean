@@ -14,6 +14,7 @@ import Init.While
 import Lean.Meta.Constructions.CtorIdx
 import Lean.Meta.Constructions.SparseCasesOn
 import Lean.Elab.RawTerm.Case
+import Lean.ReservedNameAction
 
 /-!
 # Raw terms
@@ -896,6 +897,9 @@ partial def parseConst : M Expr := do
   if e == p then err "expected constant name after `@`"
   let n := mkNameOf inp p e
   let ls ← parseLevelsOpt e
+  -- reserved names such as equation lemmas are created on first use
+  if !(← getEnv).contains n && isReservedName (← getEnv) n then
+    executeReservedNameAction n
   let some ci := (← getEnv).find? n | errAt p m!"unknown constant `{n}`"
   unless ci.levelParams.length == ls.length do
     errAt p m!"constant `{n}` expects {ci.levelParams.length} universe levels, got {ls.length}"

@@ -140,6 +140,10 @@ public def registerJoinPoint (scope : Scope) (goal : MVarId) (jp : FVarId) (val 
   let numParams ← Lean.Elab.Tactic.Do.getNumJoinParams jpTy info.Prog
   let lctx ← getLCtx
   let localInsts ← getLocalInstances
+  -- `mkForallFVarsS` below abstracts `xs` over `betaS val xs`. The abstraction skips a subterm
+  -- without `xs` only if the `maxFVar` cache has an entry for it. `val` contains the values of all
+  -- join points that follow `jp`, and each of them is abstracted again when it is registered.
+  discard <| getMaxFVar? val
   let some (hyp, top, specTy, rhsTy) ← forallBoundedTelescope jpTy numParams fun xs _ => do
       forallBoundedTelescope info.Pred info.excessArgs.size fun ss B => do
     let xs ← xs.mapM (share ·)

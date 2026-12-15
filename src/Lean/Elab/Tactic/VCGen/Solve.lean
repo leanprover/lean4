@@ -413,6 +413,24 @@ def replaceProgDefEq (goal : MVarId) (info : WPApp) (prog : Expr) :
   let wp ← mkAppNS info.head <| info.args.set! 7 prog
   replaceRhsDefEq goal (← mkAppNS wp info.excessArgs)
 
+/-- Give the `wp` application in `goal` the type of its program. For the program `readReg R.a` of
+type `M (T R.a)` that a bind uses at `Nat`, the goal
+`wp (Prog := M Nat) (Value := Nat) (instWP := inst Nat) (readReg R.a) post eposts` becomes
+`wp (Prog := M (T R.a)) (Value := T R.a) (instWP := inst (T R.a)) (readReg R.a) post eposts`, the
+form of a spec about `readReg r : M (T r)`. Applies when `Prog` is `m Value` and the `WP` instance
+takes `Value` last. `applySpecs` retypes when no candidate spec applies. -/
+def wpRetype? (goal : MVarId) (info : WPApp) : VCGenM (Option MVarId) := do
+  let progTy ← shareCommon (← Sym.unfoldReducible (← Sym.inferType info.prog))
+  if progTy == info.Prog then return none
+  let .app m value := progTy | return none
+  let .app m₀ value₀ := info.Prog | return none
+  let .app inst value₁ := info.instWP | return none
+  unless m == m₀ && value₀ == info.Value && value₁ == info.Value do return none
+  trace[Elab.Tactic.Do.vcgen] "retype: {info.Value} to {value}"
+  let args := info.args |>.set! 0 progTy |>.set! 1 value |>.set! 6 (← mkAppS inst value)
+  let wp ← mkAppNS info.head args
+  return some (← replaceRhsDefEq goal (← mkAppNS wp info.excessArgs))
+
 /-- Put `let name : type := val; body` in front of the entailment in `goal`'s target, where `body` is
 the new right-hand side of the entailment, and introduce it as a local definition. -/
 def introLet (goal : MVarId) (name : Name) (type val body : Expr) (nondep : Bool) :
@@ -719,6 +737,9 @@ def applySpecs (scope : Scope) (goal : MVarId) (info : WPApp) :
     if let some res ← applySpec scope goal info thm fp providedFrame? then
       return res
     trace[Elab.Tactic.Do.vcgen] "Failed to apply spec {thm.proof} for {info.prog}"
+  unless candidates.isEmpty do
+    if let some g ← wpRetype? goal info then
+      return .goals scope [g]
   if info.prog.hasAnyFVar scope.substs.contains then
     -- The program is the argument at index 7 of the `wp` application.
     let r ← goal.withContext do

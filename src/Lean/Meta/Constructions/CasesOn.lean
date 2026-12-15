@@ -9,7 +9,6 @@ prelude
 public import Lean.AddDecl
 public import Lean.Meta.Basic
 public import Lean.Meta.InferType
-import Init.Data.Range.Polymorphic.Iterators
 
 public section
 
@@ -17,42 +16,27 @@ namespace Lean
 
 open Meta
 
-/-- Turns `∀ xs, B` into `∀ xs, unit`. -/
-private def mkPiUnit (t unit : Expr) : Expr :=
-  match t with
-  | .forallE n d b _ => .forallE n d (mkPiUnit b unit) .default
-  | _ => unit
-
-/-- Turns `∀ xs, B` into `fun xs => unit`. -/
-private def mkFunUnit (t unit : Expr) : Expr :=
-  match t with
-  | .forallE n d b _ => .lam n d (mkFunUnit b unit) .default
-  | _ => unit
-
 /--
-Given the fields `ys` of a minor premise of a recursor, calls `k zs nonRec`, where `zs` is `ys` with
-each induction hypothesis for a motive other than `mainMotive` replaced by a fresh variable of type
-`∀ xs, unit`, and `nonRec` are the fields that are not induction hypotheses.
+Calls `k zs nonRec` on the fields `ys` of a minor premise, where `zs` is `ys` with each induction
+hypothesis for a motive other than `motive` replaced by a variable of type `∀ xs, unit`, and
+`nonRec` are the fields that are not induction hypotheses.
 -/
-private partial def withCasesOnMinorFields (motives : Array Expr) (mainMotive unit : Expr)
-    (ys : Array Expr) (k : Array Expr → Array Expr → MetaM α) : MetaM α :=
-  go 0 #[] #[]
+private def withCasesOnMinorFields (motives : Array Expr) (motive unit : Expr)
+    (k : Array Expr → Array Expr → MetaM α) (ys : List Expr) : MetaM α :=
+  go #[] #[] ys
 where
-  go (i : Nat) (zs nonRec : Array Expr) : MetaM α := do
-    if h : i < ys.size then
-      let y := ys[i]
-      let yDecl ← y.fvarId!.getDecl
-      let head := yDecl.type.getForallBody.getAppFn
-      if motives.contains head then
-        if head == mainMotive then
-          go (i + 1) (zs.push y) nonRec
-        else
-          withLocalDecl yDecl.userName yDecl.binderInfo (mkPiUnit yDecl.type unit) fun z =>
-            go (i + 1) (zs.push z) nonRec
-      else
-        go (i + 1) (zs.push y) (nonRec.push y)
+  go (zs nonRec : Array Expr) : List Expr → MetaM α
+  | [] => k zs nonRec
+  | y :: ys => do
+    let decl ← y.fvarId!.getDecl
+    let head ← forallTelescope decl.type fun _ b => pure b.getAppFn
+    if !motives.contains head then
+      go (zs.push y) (nonRec.push y) ys
+    else if head == motive then
+      go (zs.push y) nonRec ys
     else
-      k zs nonRec
+      let type ← forallTelescope decl.type fun xs _ => mkForallFVars xs unit
+      withLocalDecl decl.userName decl.binderInfo type fun z => go (zs.push z) nonRec ys
 
 /--
 Builds `I.casesOn` for `declName` from its recursor `I.rec`.
@@ -73,48 +57,38 @@ For example, for `List` this is
 ```
 -/
 def mkCasesOnFromRec (declName : Name) : MetaM DefinitionVal := do
-  let .inductInfo indVal ← getConstInfo declName
-    | throwError "error in `casesOn` generation, `{declName}` is not an inductive datatype"
   let recInfo ← getConstInfoRec (mkRecName declName)
-  let lvls := recInfo.levelParams.map mkLevelParam
-  let elimLvl :=
-    if recInfo.levelParams.length == indVal.levelParams.length then .zero else lvls.head!
-  let unit := mkConst ``PUnit [elimLvl]
-  let star := mkConst ``PUnit.unit [elimLvl]
-  let some mainIdx := recInfo.all.findIdx? (· == declName)
-    | throwError "error in `casesOn` generation, `{declName}` not found in `{recInfo.name}`"
-  -- The minor premises of `I.rec` are grouped by the types in `all`, followed by those for the
-  -- auxiliary types of a nested inductive
-  let mut mainMinorsStart := 0
-  for j in recInfo.all.take mainIdx do
-    mainMinorsStart := mainMinorsStart + (← getConstInfoInduct j).numCtors
   forallTelescope recInfo.type fun xs body => do
     let numParamsMotives := recInfo.numParams + recInfo.numMotives
     let params := xs[*...recInfo.numParams]
     let motives := xs[recInfo.numParams...numParamsMotives].toArray
     let minors := xs[numParamsMotives...(numParamsMotives + recInfo.numMinors)].toArray
     let indicesMajor := xs[(numParamsMotives + recInfo.numMinors)...*]
-    let mainMotive := motives[mainIdx]!
-    let motiveArgs ← motives.mapIdxM fun j motive => do
-      if j == mainIdx then return motive else return mkFunUnit (← motive.fvarId!.getType) unit
-    let mainMinors := minors[mainMinorsStart...(mainMinorsStart + indVal.numCtors)].toArray
-    let casesOnMinorDecls ← mainMinors.mapM fun minor => do
+    -- `I.rec` returns `motive indices major` for the motive of `I`
+    let motive := body.getAppFn
+    let lvl ← forallTelescope (← inferType motive) fun _ s => pure s.sortLevel!
+    let unit := mkConst ``PUnit [lvl]
+    let star := mkConst ``PUnit.unit [lvl]
+    let motiveArgs ← motives.mapM fun m => do
+      if m == motive then return m
+      forallTelescope (← inferType m) fun ys _ => mkLambdaFVars ys unit
+    let mainMinors ← minors.filterM fun minor => do
+      forallTelescope (← inferType minor) fun _ b => pure (b.getAppFn == motive)
+    let altDecls ← mainMinors.mapM fun minor => do
       let decl ← minor.fvarId!.getDecl
       let type ← forallTelescope decl.type fun ys b =>
-        withCasesOnMinorFields motives mainMotive unit ys fun _ nonRec => mkForallFVars nonRec b
+        withCasesOnMinorFields motives motive unit (ys := ys.toList) fun _ nonRec =>
+          mkForallFVars nonRec b
       return (decl.userName, decl.binderInfo, fun _ => pure type)
-    withLocalDecls casesOnMinorDecls fun casesOnMinors => do
-      let mut recMinorArgs := #[]
-      for h : i in *...minors.size do
-        let casesOnMinor? :=
-          if mainMinorsStart ≤ i then casesOnMinors[i - mainMinorsStart]? else none
-        let arg ← forallTelescope (← minors[i].fvarId!.getType) fun ys _ =>
-          withCasesOnMinorFields motives mainMotive unit ys fun zs nonRec =>
-            mkLambdaFVars zs (casesOnMinor?.elim star (mkAppN · nonRec))
-        recMinorArgs := recMinorArgs.push arg
-      let casesOnParams := params ++ #[mainMotive] ++ indicesMajor ++ casesOnMinors
-      let value := mkAppN (mkConst recInfo.name lvls)
+    withLocalDecls altDecls fun alts => do
+      let recMinorArgs ← minors.mapM fun minor => do
+        let alt? := (mainMinors.zip alts).find? (·.1 == minor) |>.map (·.2)
+        forallTelescope (← inferType minor) fun ys _ =>
+          withCasesOnMinorFields motives motive unit (ys := ys.toList) fun zs nonRec =>
+            mkLambdaFVars zs (alt?.elim star (mkAppN · nonRec))
+      let value := mkAppN (mkConst recInfo.name (recInfo.levelParams.map mkLevelParam))
         (params ++ motiveArgs ++ recMinorArgs ++ indicesMajor)
+      let casesOnParams := params ++ #[motive] ++ indicesMajor ++ alts
       let type ← mkForallFVars casesOnParams body
       let value ← mkLambdaFVars casesOnParams value
       mkDefinitionValInferringUnsafe (mkCasesOnName declName) recInfo.levelParams type value .abbrev

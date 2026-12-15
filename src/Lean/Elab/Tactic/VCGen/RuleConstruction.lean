@@ -361,7 +361,7 @@ same way.
   `info.Pred = σ1 → ... → σn → Prop`
 -/
 public def tryMkBackwardRuleFromSpec (specThm : SpecTheorem) (info : WPApp)
-    (stateArgNames : Array Name := #[]) : OptionT MetaM BackwardRule := do
+    (stateArgNames : Array Name := #[]) : OptionT MetaM (BackwardRule × Bool) := do
   -- Instantiate the spec theorem, creating metavars for all universally quantified params
   let (_xs, _bs, specProof, specType) ← specThm.instantiate
   -- Equality specs (the simp side of `@[spec]`) are normalized to `⊑ wp` form, then handled like
@@ -376,7 +376,17 @@ public def tryMkBackwardRuleFromSpec (specThm : SpecTheorem) (info : WPApp)
     | throwError "target not a wp application {rhs}"
   -- `withDefault`: the goal can carry a registered `WP` instance (e.g. `Id.wpInst`) while the
   -- spec spells it as the interpretation of a `MonadicWP` binder at the result type.
-  guard <| ← withDefault <| isDefEqGuarded info.instWP instWP'
+  -- A spec program can fix the value type, as `readReg r : M (T r)` for a type family `T` does.
+  -- At the goal program `readReg R.a`, the goal's instance
+  -- `EStateM.wpInst Unit St (T.match_1 … R.a …)` reduces to `EStateM.wpInst Unit St Nat`. It
+  -- unifies with `EStateM.wpInst Unit St (T ?r)` once the program unification assigns `?r := R.a`.
+  -- The resulting rule is specific to the program.
+  let progSpecific ← do
+    if ← withDefault <| isDefEqGuarded info.instWP instWP' then pure false
+    else
+      guard <| ← isDefEqGuarded info.prog prog
+      guard <| ← withDefault <| isDefEqGuarded info.instWP instWP'
+      pure true
   -- Synthesize the spec's remaining instance arguments, its orders and laws, once for the rule;
   -- left open, `BackwardRule.apply` synthesizes them at every application.
   let specGoal := (← mkFreshExprMVar specType).mvarId!
@@ -390,7 +400,7 @@ public def tryMkBackwardRuleFromSpec (specThm : SpecTheorem) (info : WPApp)
     ssTypes := ssTypes.push ty
     ss := ss.push <| ← mkFreshExprMVar (userName := stateArgNames[i]?.getD `s) ty
   let res ← mkSpecBackwardProof info pre prog postSpec epostsSpec specProof ss ssTypes stateArgNames
-  mkBackwardRuleFromExpr res.expr res.paramNames.toList
+  return (← mkBackwardRuleFromExpr res.expr res.paramNames.toList, progSpecific)
 
 /-! ## Split rules -/
 

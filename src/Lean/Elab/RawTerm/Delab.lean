@@ -68,18 +68,25 @@ def localToRaw (n : Name) : String :=
   | .str .anonymous s => if keywords.contains s then "«" ++ s ++ "»" else componentToRaw s
   | _ => nameToRaw n
 
-partial def levelToRaw (l : Level) : String :=
+/-- Append `l` in raw syntax to `acc`, which is extended in place. -/
+partial def appendLevel (acc : String) (l : Level) : String :=
   match l.toNat with
-  | some n => toString n
+  | some n => acc ++ toString n
   | none =>
     let k := l.getOffset
-    let base := match l.getLevelOffset with
-      | .param n => nameToRaw n
-      | .max a b => "(max " ++ levelToRaw a ++ " " ++ levelToRaw b ++ ")"
-      | .imax a b => "(imax " ++ levelToRaw a ++ " " ++ levelToRaw b ++ ")"
-      | .mvar _ => "?u"
-      | _ => "0"
-    if k == 0 then base else base ++ "+" ++ toString k
+    let acc := match l.getLevelOffset with
+      | .param n => acc ++ nameToRaw n
+      | .max a b => appendLevel (appendLevel (acc ++ "(max ") a ++ " ") b ++ ")"
+      | .imax a b => appendLevel (appendLevel (acc ++ "(imax ") a ++ " ") b ++ ")"
+      | .mvar _ => acc ++ "?u"
+      | _ => acc ++ "0"
+    if k == 0 then acc else acc ++ "+" ++ toString k
+
+/-- Append the universe levels `.{l₁, …, lₙ}` to `acc`. -/
+def appendLevels (acc : String) (ls : List Level) : String :=
+  let acc := ls.foldl (init := (acc ++ ".{", true)) (fun (acc, first) l =>
+    (appendLevel (if first then acc else acc ++ ", ") l, false)) |>.1
+  acc ++ "}"
 
 def strLitToRaw (s : String) : String := Id.run do
   let mut r := "\""
@@ -749,14 +756,14 @@ partial def prCore (e : Expr) : PM Unit := do
     match l with
     | .zero => emit "Prop"
     | .succ .zero => emit "Type"
-    | .succ l => checkPrintableLevel l; emit ("Type.{" ++ levelToRaw l ++ "}")
-    | l => checkPrintableLevel l; emit ("Sort.{" ++ levelToRaw l ++ "}")
+    | .succ l => checkPrintableLevel l; emit (appendLevels "Type" [l])
+    | l => checkPrintableLevel l; emit (appendLevels "Sort" [l])
   | .const n ls =>
     checkPrintableName n
     for l in ls do checkPrintableLevel l
     emit ("@" ++ nameToRaw n)
     unless ls.isEmpty do
-      emit (".{" ++ ", ".intercalate (ls.map levelToRaw) ++ "}")
+      emit (appendLevels "" ls)
   | .lit (.natVal n) => emit (toString n)
   | .lit (.strVal s) => emit (strLitToRaw s)
   | .lit (.byteArrayVal bs) => emit bs.quote
@@ -811,7 +818,7 @@ partial def prCase (v : CaseView) : PM Unit := do
   emit "case"
   if let some l := v.motiveLvl? then
     checkPrintableLevel l
-    emit (".{" ++ levelToRaw l ++ "}")
+    emit (appendLevels "" [l])
   emit " "
   pr v.major
   emit " : "

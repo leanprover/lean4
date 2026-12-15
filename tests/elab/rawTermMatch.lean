@@ -45,6 +45,48 @@ error: a motive that is not a `fun` or a meta-let is the (non-dependent) return 
 def badParen : Nat → Nat := raw⟦ fun n : @Nat =>
   match.{1} n : @Nat motive (fun k : @Nat => @Nat) { zero => 0 | succ m => m } ⟧
 
+/-! ## Catch-all alternatives: sparse `casesOn` -/
+
+inductive Color where
+  | red | green | blue
+  | rgb (r g b : Nat)
+
+def isWarm (c : Color) : Bool := raw⟦
+  match.{1} c : @Color motive @Bool { red => @Bool.true | rgb r g b => (@Nat.blt g r) | _ => @Bool.false } ⟧
+example : isWarm .red = true := rfl
+example : isWarm .blue = false := rfl
+example : isWarm (.rgb 3 2 1) = true := rfl
+
+-- `_ h` binds that the constructor is none of the listed ones
+def notRed (c : Color) : Bool := raw⟦ match.{1} c : @Color motive @Bool
+  { red => @Bool.false | _ h => ((fun _ : (@Lean.HasNotBit 1 (@Color.ctorIdx c)) => @Bool.true) h) } ⟧
+
+def getD' (o : Option Nat) : Nat := raw⟦
+  if let.{1} some x := o : (@Option.{0} @Nat) motive @Nat with h
+  then x else ((fun _ : (@Lean.HasNotBit 2 (@Option.ctorIdx.{0} @Nat o)) => 42) h) ⟧
+example : getD' none = 42 := rfl
+
+/--
+error: all constructors of `Option` have an alternative, so there is no catch-all; use `match` without `_`
+-/
+#guard_msgs in
+def allCovered (o : Option Nat) : Nat := raw⟦
+  match.{1} o : (@Option.{0} @Nat) motive @Nat { none => 0 | some x => x | _ => 1 } ⟧
+
+/--
+error: `with h` cannot be combined with a catch-all `_`; name its hypothesis as `_ h => …`
+-/
+#guard_msgs in
+def withAndCatchAll (o : Option Nat) : Nat := raw⟦
+  match.{1} o : (@Option.{0} @Nat) motive @Nat with h { none => 0 | _ => 1 } ⟧
+
+/--
+error: a catch-all needs `Or` to eliminate into any universe
+-/
+#guard_msgs in
+theorem propOnly (a b : Prop) (h : a ∨ b) : True := raw⟦
+  match h : (@Or a b) motive @True { inl x => @True.intro | _ => @True.intro } ⟧
+
 /-! ## Printing -/
 
 /--
@@ -55,6 +97,55 @@ fun (n : @Nat) => match.{1} n : @Nat motive @Nat { zero => 0 | succ m => m }
 -/
 #guard_msgs in
 #print raw pred
+
+/--
+info: type:
+∀ (c : @Color), @Bool
+value:
+fun (c : @Color) => match.{1} c : @Color motive @Bool { red => @Bool.true | rgb r g b => (@Nat.blt g r) | _ => @Bool.false }
+-/
+#guard_msgs in
+#print raw isWarm
+
+/--
+info: type:
+∀ (c : @Color), @Bool
+value:
+fun (c : @Color) => raw_let $HasNotBit := (@Lean.HasNotBit 1 (@Color.ctorIdx c));
+if let.{1} red := c : @Color motive @Bool with h then @Bool.false else ((fun (x : $HasNotBit) => @Bool.true) h)
+-/
+#guard_msgs in
+#print raw notRed
+
+/--
+info: type:
+∀ (o : (@Option.{0} @Nat)), @Nat
+value:
+raw_let $Option := (@Option.{0} @Nat);
+fun (o : $Option) => if let.{1} some x := o : $Option motive @Nat then x else 42
+-/
+#guard_msgs in
+#print raw getD
+
+/--
+info: type:
+∀ (o : (@Option.{0} @Nat)), @Nat
+value:
+raw_let $Option := (@Option.{0} @Nat);
+fun (o : $Option) => raw_let $HasNotBit := (@Lean.HasNotBit 2 (@Option.ctorIdx.{0} @Nat o));
+if let.{1} some x := o : $Option motive @Nat with h then x else ((fun (x : $HasNotBit) => 42) h)
+-/
+#guard_msgs in
+#print raw getD'
+
+-- Lean's own `if let` compiles to a sparse `casesOn` too
+/--
+info: Try this:
+  [apply] raw⟦ raw_let $Option := (@Option.{0} @Nat);
+  fun (o : $Option) => if let.{1} some val := o : $Option motive @Nat then val else (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0)) ⟧
+-/
+#guard_msgs in
+example : Option Nat → Nat := show_raw_term fun o => if let some x := o then x else 0
 
 /--
 info: type:
@@ -104,6 +195,6 @@ info: (@Nat.casesOn.{1} (fun (x : @Nat) => @Nat) @Nat.zero (@OfNat.ofNat.{0} @Na
 
 -- all of the above print as terms that parse back to themselves
 #eval show MetaM Unit from do
-  for n in [``pred, ``symm', ``toFin, ``pred₂, ``pred₃, ``getD, ``addTo] do
+  for n in [``pred, ``symm', ``toFin, ``pred₂, ``pred₃, ``getD, ``addTo, ``isWarm, ``notRed, ``getD'] do
     let some v := (← getConstInfo n).value? (allowOpaque := true) | throwError "no value: {n}"
     if let some err ← RawTerm.roundtrip v then throwError "{n}: {err}"

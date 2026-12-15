@@ -12,6 +12,7 @@ public import Lean.Meta.SynthInstance
 public import Lean.Elab.RawTerm.Subst
 import Init.While
 import Lean.Meta.Constructions.CtorIdx
+import Lean.Meta.Constructions.SparseCasesOn
 
 /-!
 # Raw terms
@@ -49,7 +50,7 @@ t ::= x                              local variable (raw binder, or local from t
     | ?h : t | ?_ : t                named hole of type `t`
     | ?(tac) : t                     hole of type `t`, solved right away by the tactic `tac`
     | ?[] : t                        instance of type `t`, found by typeclass resolution right away
-    | match[.{l}] t : T motive m [with h] { c₁ x… => t | c₂ y… => t … }
+    | match[.{l}] t : T motive m [with h] { c₁ x… => t | c₂ y… => t … [| _ [h] => t] }
     | if let[.{l}] c x… := t : T motive m [with h] then t else t
 
 m ::= fun i… x => t                  dependent motive; the binders take no types
@@ -76,9 +77,12 @@ l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
   Alternatives may come in any order; constructor names may be short (`succ`) or qualified
   (`@Nat.succ`). `with h` binds `h : I.ctorIdx x = k` in the alternative for the `k`-th
   constructor.
-* `if let` compiles to a single `I.casesOn` where all other constructors share one else branch
-  (continuation-passing style, the else branch occurs once). It takes the same explicit type,
-  motive and universe as `match`. `with h` binds `h : I.ctorIdx x ≠ k` in the else branch.
+
+  A last alternative `_ => t` makes the `match` a sparse `casesOn` (`mkSparseCasesOn`) with
+  alternatives for the listed constructors, in the order written, and `t` for all others.
+  `_ h => t` binds the hypothesis `h : HasNotBit mask (I.ctorIdx x)` that `x` is none of them.
+* `if let c x… := t : T motive m [with h] then a else b` is the `match` with the alternatives
+  `c x… => a` and `_ h => b`.
 * **No type inference.** The parser does no type inference, unification or normalization.
   Everything it needs is written explicitly: the types of holes and `let`s, the type of a `match`
   scrutinee, motives and universe levels. Type correctness is left to the kernel. Since terms are
@@ -773,6 +777,23 @@ def ctorIdxApp (mi : MajorInfo) (params idxs : Array Expr) (major : Expr) : M Ex
 
 def natTy : Expr := .const ``Nat []
 
+/-- The sparse `casesOn` of `mi`'s inductive for the constructors `ctors` (see `mkSparseCasesOn`),
+applied to `headArgs`, and the type of the catch-all's `HasNotBit` hypothesis. -/
+def sparseCasesOnHead (mi : MajorInfo) (lvls : List Level) (headArgs : Array Expr)
+    (ctors : Array ConstructorVal) (p : Nat) : M (Expr × Expr) := do
+  if ctors.size == mi.ind.ctors.length then
+    errAt p m!"all constructors of `{mi.ind.name}` have an alternative, so there is no catch-all; \
+      use `match` without `_`"
+  unless lvls.length == mi.us.length + 1 do
+    errAt p m!"a catch-all needs `{mi.ind.name}` to eliminate into any universe"
+  unless (← getEnv).contains (mkCtorIdxName mi.ind.name) do
+    errAt p m!"a catch-all needs `{mkCtorIdxName mi.ind.name}`, which does not exist"
+  let n ← mkSparseCasesOn mi.ind.name (ctors.map (·.name))
+  let ty := (← getConstInfo n).type.instantiateLevelParams (← getConstInfo n).levelParams lvls
+  let doms ← forallDomainsM ty headArgs (ctors.size + 1)
+  let .forallE _ hTy _ _ := doms.back! | errAt p m!"unexpected type of `{n}`"
+  return (mkAppN (.const n lvls) headArgs, hTy)
+
 /-- With `record`, note that `e` starts at `p`. The innermost (first recorded) position wins. -/
 def recordPos (e : Expr) (p : Nat) : M Unit := do
   if (← read).record then
@@ -1230,13 +1251,27 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (h? : Option Name) (T : E
   let nc := mi.ind.ctors.length
   let minorTys ← forallDomainsM
     (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls) headArgs nc
-  -- alternatives
+  -- alternatives, in the written order
   expectTok "{"
-  let mut minors : Array (Option Expr) := Array.replicate nc none
+  let mut alts : Array (ConstructorVal × Expr) := #[]
   if (← peek) == 124 then advance 1
   repeat
     if (← peek) == 125 then advance 1; break
     let p ← getPos
+    let wildcard := (← peek) == 95 && !isIdRest (decodeAt (← read).input (p + 1)).1
+    if wildcard then
+      -- the catch-all `_ [h] => b`, which makes this a sparse `casesOn`
+      advance 1
+      if h?.isSome then
+        errAt p "`with h` cannot be combined with a catch-all `_`; name its hypothesis as `_ h => …`"
+      let h ← if (← nextIsTok "=>") then pure Name.anonymous else readBinderName
+      expectTok "=>"
+      let (sparseHead, hTy) ← sparseCasesOnHead mi lvls headArgs (alts.map (·.1)) p
+      pushBinder { name := h, type := hTy }
+      let body ← parseTerm
+      let elseAlt := mkLambdas (← popBinders 1) body
+      expectTok "}"
+      return mkAppN sparseHead (alts.map (·.2) |>.push elseAlt)
     let ctorName ← if (← peek) == 64 then advance 1; readBinderName else readBinderName
     let ctor ← resolveCtor mi.ind ctorName
     let mut fieldNames := #[]
@@ -1256,82 +1291,53 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (h? : Option Name) (T : E
       nh := 1
     let body ← parseTerm
     let alt := mkLambdas (← popBinders (fieldNames.size + nh)) body
-    if minors[ctor.cidx]!.isSome then errAt p m!"duplicate alternative for `{ctor.name}`"
-    minors := minors.set! ctor.cidx (some alt)
+    if alts.any (·.1.cidx == ctor.cidx) then errAt p m!"duplicate alternative for `{ctor.name}`"
+    alts := alts.push (ctor, alt)
     if (← peek) == 124 then advance 1
   let mut ms := #[]
   for j in [0:nc] do
-    let some m := minors[j]! | err m!"match: missing alternative for `{mi.ind.ctors[j]!}`"
+    let some (_, m) := alts.find? (·.1.cidx == j)
+      | err m!"match: missing alternative for `{mi.ind.ctors[j]!}`; add it, or a catch-all `_`"
     ms := ms.push m
   let e := mkAppN head ms
   match h? with
   | none => return e
   | some _ => return mkApp e (mkApp2 (.const ``Eq.refl [1]) natTy lhs)
 
+/-- `if let c x… := t : T motive M [with h] then a else b`: the sparse `casesOn` for `c`, the
+`match` with alternatives `c x… => a` and `_ h => b`. -/
 partial def parseIfLet (ls : List Level) : M Expr := do
+  let p ← getPos
   let ctorName ← if (← peek) == 64 then advance 1; readBinderName else readBinderName
   let mut fieldNames := #[]
   while !(← nextIsTok ":=") do fieldNames := fieldNames.push (← readBinderName)
   advance 2
   let (major, mi, h?, T) ← parseClauses
-  let h := h?.getD .anonymous
   let ctor ← resolveCtor mi.ind ctorName
   unless fieldNames.size == ctor.numFields do
-    err m!"constructor `{ctor.name}` has {ctor.numFields} fields, got {fieldNames.size} names"
+    errAt p m!"constructor `{ctor.name}` has {ctor.numFields} fields, got {fieldNames.size} names"
   let nb := mi.motiveBinders.size
-  let ni := nb - 1
   for b in mi.motiveBinders do pushBinder b
-  let k := ctor.cidx
-  -- motive' is ys => ((ctorIdx y ≠ k → T) → T)
-  let ci ← ctorIdxApp mi (← mi.params.mapM (liftM · nb))
-    ((Array.range ni).reverse.map (mkBVar ∘ (· + 1))) (mkBVar 0)
-  let ne := mkApp3 (.const ``Ne [1]) natTy ci (mkNatLit k)
-  let T₁ ← liftM T 1
-  let kTy := Expr.forallE `h ne T₁ .default
-  let motiveBody := Expr.forallE `k kTy T₁ .default
-  let motive := mkLambdas (← popBinders nb) motiveBody
-  let casesOnName := mkCasesOnName mi.ind.name
-  let casesInfo ← getConstInfo casesOnName
+  let motive := mkLambdas (← popBinders nb) T
+  let casesInfo ← getConstInfo (mkCasesOnName mi.ind.name)
   let lvls ← casesOnLevels mi casesInfo ls
   let headArgs := mi.params ++ #[motive] ++ mi.idxs ++ #[major]
-  let head := mkAppN (.const casesOnName lvls) headArgs
-  let nc := mi.ind.ctors.length
   let minorTys ← forallDomainsM
-    (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls) headArgs nc
-  -- then-branch
+    (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls) headArgs mi.ind.ctors.length
+  let (head, hTy) ← sparseCasesOnHead mi lvls headArgs #[ctor] p
   expectTok "then"
-  let mut t := minorTys[k]!
+  let mut t := minorTys[ctor.cidx]!
   for fn in fieldNames do
     let .forallE _ dom body _ := t | err "if let: unexpected minor premise type"
     pushBinder { name := fn, type := dom }
     t := body
-  let .forallE _ kDom _ _ ← headBetaM t | err "if let: unexpected minor premise type"
-  pushBinder { name := (Name.mkSimple "k✝"), type := kDom }
   let a ← parseTerm
-  let thenAlt := mkLambdas (← popBinders (fieldNames.size + 1)) a
-  -- else-branch
+  let thenAlt := mkLambdas (← popBinders fieldNames.size) a
   expectTok "else"
-  let lhs ← ctorIdxApp mi mi.params mi.idxs major
-  let hTy := mkApp3 (.const ``Ne [1]) natTy lhs (mkNatLit k)
-  pushBinder { name := h, type := hTy }
+  pushBinder { name := h?.getD .anonymous, type := hTy }
   let b ← parseTerm
-  let elseFn := mkLambdas (← popBinders 1) b
-  -- other alternatives: fun fields kont => kont (proof that j ≠ k)
-  let mut ms := #[]
-  for j in [0:nc] do
-    if j == k then ms := ms.push thenAlt; continue
-    let mut mt := minorTys[j]!
-    let mut bs := #[]
-    for _ in [0:(← getConstInfoCtor mi.ind.ctors[j]!).numFields] do
-      let .forallE n dom body bi := mt | err "if let: unexpected minor premise type"
-      bs := bs.push { name := n, type := dom, bi : Binder }
-      mt := body
-    let .forallE n kDom _ _ ← headBetaM mt | err "if let: unexpected minor premise type"
-    bs := bs.push { name := n, type := kDom }
-    let proof := mkApp3 (.const ``Nat.ne_of_beq_eq_false []) (mkRawNatLit j) (mkRawNatLit k)
-      (mkApp2 (.const ``Eq.refl [1]) (.const ``Bool []) (.const ``Bool.false []))
-    ms := ms.push (mkLambdas bs (mkApp (mkBVar 0) proof))
-  return mkApp (mkAppN head ms) elseFn
+  let elseAlt := mkLambdas (← popBinders 1) b
+  return mkApp2 head thenAlt elseAlt
 
 end
 

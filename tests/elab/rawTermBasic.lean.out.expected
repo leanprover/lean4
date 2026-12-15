@@ -14,9 +14,7 @@ t8.{u, v} : Type (max (u + 1) (v + 1))
 def t9 : Option Nat → Nat :=
 fun o => Option.casesOn (motive := fun x => o.ctorIdx = x.ctorIdx → Nat) o (fun h => 0) (fun x h => x) ⋯
 def t10 : Option Nat → Nat :=
-fun o =>
-  Option.casesOn (motive := fun x => (x.ctorIdx ≠ 1 → Nat) → Nat) o (fun k => k getD._proof_1) (fun x k✝ => x) fun h =>
-    42
+fun o => getD._sparseCasesOn_1 o (fun x => x) fun h => 42
 Try this:
   [apply] raw⟦ raw_let $hAdd := (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat));
   fun (x : @Nat) (y : @Nat) => raw_let $hMul := (@HMul.hMul.{0, 0, 0} @Nat @Nat @Nat (@instHMul.{0} @Nat @instMulNat) y (@OfNat.ofNat.{0} @Nat 2 (@instOfNatNat 2)));

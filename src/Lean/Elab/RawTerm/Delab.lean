@@ -618,6 +618,30 @@ partial def prBinder (e : Expr) (isLam : Bool) (n : Name) (t b : Expr) (bi : Bin
     emit (if isLam then " => " else ", ")
     emitDoc f.text
 
+/-- Print the application `e` as `(f a₁ … aₙ)`. A long chain of applications in the last argument
+is printed as `(f a <| g b <| h c <| …)` rather than `(f a (g b (h c …)))`. -/
+partial def prApp (e : Expr) : PM Unit := do
+  emit "("
+  let mut e := e
+  let mut chain := false
+  repeat
+    let (f, args) ← splitApp e
+    -- a shared `fun` in head position would be beta-reduced by the parser
+    if f.isLambda then emit "("; prCore f; emit ")" else pr f
+    for a in args.pop do
+      emit " "
+      prArg a
+    let last := args.back!
+    if ← (if chain then isPlainApp last else isAppChain last 4) then
+      emit " <| "
+      chain := true
+      e := last
+    else
+      emit " "
+      prArg last
+      break
+  emit ")"
+
 partial def prCore (e : Expr) : PM Unit := do
   match e with
   | .bvar i => emit ("#" ++ toString i)
@@ -654,28 +678,7 @@ partial def prCore (e : Expr) : PM Unit := do
   | .app .. =>
     if e.getAppFn.isMVar then return ← prHole e
     if let some v ← caseView? e then return ← prCase v
-    emit "("
-    -- A long chain of applications in the last argument is printed as
-    -- `(f a <| g b <| h c <| …)` rather than `(f a (g b (h c …)))`.
-    let mut e := e
-    let mut chain := false
-    repeat
-      let (f, args) ← splitApp e
-      -- a shared `fun` in head position would be beta-reduced by the parser
-      if f.isLambda then emit "("; prCore f; emit ")" else pr f
-      for a in args.pop do
-        emit " "
-        prArg a
-      let last := args.back!
-      if ← (if chain then isPlainApp last else isAppChain last 4) then
-        emit " <| "
-        chain := true
-        e := last
-      else
-        emit " "
-        prArg last
-        break
-    emit ")"
+    prApp e
   | .lam n t b bi => prBinder e true n t b bi
   | .forallE n t b bi => prBinder e false n t b bi
   | .letE n t v b nondep =>

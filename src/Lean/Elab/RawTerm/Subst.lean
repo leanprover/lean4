@@ -28,9 +28,17 @@ private unsafe def exprPtrImpl (e : Expr) : USize := ptrAddrUnsafe e
 /-- The address of `e`, as a key for memoization by pointer. -/
 @[implemented_by exprPtrImpl] opaque exprPtr (e : Expr) : USize
 
-/-- Memoized results of `liftMemo`, keyed by the input pointer, cutoff and amount. -/
+/-- A call of `liftMemo`. -/
+structure LiftKey where
+  /-- the input, by pointer -/
+  ptr : USize
+  cutoff : Nat
+  amount : Nat
+  deriving BEq, Hashable
+
+/-- Memoized results of `liftMemo`. -/
 structure LiftCache where
-  map : Std.HashMap (USize × Nat × Nat) Expr := {}
+  map : Std.HashMap LiftKey Expr := {}
   /-- the inputs of the entries in `map`, so that their addresses are not reused -/
   keep : Array Expr := #[]
 
@@ -40,7 +48,7 @@ partial def liftMemo (e : Expr) (d : Nat) (s : Nat := 0) : StateM LiftCache Expr
 where
   go (e : Expr) (s : Nat) : StateM LiftCache Expr := do
     if e.looseBVarRange ≤ s then return e
-    let key := (exprPtr e, s, d)
+    let key : LiftKey := { ptr := exprPtr e, cutoff := s, amount := d }
     if let some r := (← get).map[key]? then return r
     let r ← match e with
       | .bvar i => pure (mkBVar (i + d))

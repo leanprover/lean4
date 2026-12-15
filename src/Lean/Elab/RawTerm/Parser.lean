@@ -119,6 +119,8 @@ structure Binder where
 
 structure Ctx where
   input : ByteArray
+  /-- The current byte position. It changes on almost every byte read, and keeping it in a reference
+  rather than in `State` makes parsing a list of literals about 10% faster. -/
   posRef : IO.Ref Nat
   /-- Byte offset of the input in the source file, for error positions. -/
   srcOffset : Nat
@@ -132,12 +134,27 @@ structure Ctx where
   /-- Record the source position of every parsed subterm (to locate type errors, see `parse`). -/
   record : Bool := false
 
+/-- A meta-let in scope. -/
+structure MetaLet where
+  value : Expr
+  /-- the stack depth `value` is relative to -/
+  depth : Nat
+  /-- unique id of the definition, for `State.metaCopies` -/
+  id : Nat
+  /-- position of the definition, for error messages -/
+  defPos : Nat
+
+/-- An entry of `State.holeTele`: a binder's type, and for a dependent `let` its type and value
+inside the `∀`. -/
+structure HoleTeleEntry where
+  type : Expr
+  letTypeValue? : Option (Expr × Expr)
+  deriving Inhabited
+
 structure State where
   stack : Array Binder := #[]
   names : Std.HashMap Name Nat := {}
-  /-- meta-let name ↦ value, the stack depth it is relative to, its id, and the position of its
-  definition -/
-  metas : Std.HashMap Name (Expr × Nat × Nat × Nat) := {}
+  metas : Std.HashMap Name MetaLet := {}
   /-- unique ids for meta-let definitions -/
   nextMetaId : Nat := 0
   /-- lifted copies of open meta-let values: (meta id, depth) ↦ value, so that all uses of a
@@ -154,9 +171,9 @@ structure State where
   outerLocals : Option (Std.HashMap Name Expr) := none
   /-- for `stack[0:k]`, `depLets[k]` is the number of dependent `let` binders among them -/
   depLets : Array Nat := #[0]
-  /-- for `stack[i]`, its type, and for a dependent `let` its type and value inside the `∀`,
-  as they occur in the type of a hole's auxiliary metavariable (see `mkHole`) -/
-  holeTele : Array (Expr × Option (Expr × Expr)) := #[]
+  /-- for `stack[i]`, its types (and value), as they occur in the type of a hole's auxiliary
+  metavariable (see `mkHole`) -/
+  holeTele : Array HoleTeleEntry := #[]
   /-- the metavariables that occur in the term for the holes (`?m` itself at depth 0, otherwise
   the delayed-assigned `?n` of `?n x₁ … xₙ`), for kernel checking -/
   holeMVars : Array Expr := #[]
@@ -454,14 +471,15 @@ def holeType (ty : Expr) : M Expr := do
     let inner := match b.value?, b.nondep with
       | some v, false => some (shiftForLets depLets k 1 b.type, shiftForLets depLets k 1 v)
       | _, _ => none
-    tele := tele.push (shiftForLets depLets k 0 b.type, inner)
+    tele := tele.push { type := shiftForLets depLets k 0 b.type, letTypeValue? := inner }
   modify fun s => { s with holeTele := tele }
   let mut e := shiftForLets depLets d 0 ty
   for k in (List.range d).reverse do
     let b := s.stack[k]!
-    e := match tele[k]! with
-      | (t, some (t', v')) => .forallE b.name t (.letE b.name t' v' e false) .default
-      | (t, none) => .forallE b.name t e (if b.value?.isSome then .default else b.bi)
+    let { type := t, letTypeValue? } := tele[k]!
+    e := match letTypeValue? with
+      | some (t', v') => .forallE b.name t (.letE b.name t' v' e false) .default
+      | none => .forallE b.name t e (if b.value?.isSome then .default else b.bi)
   return e
 
 /-- Make a hole `?name : ty` (relative to the current stack).
@@ -791,6 +809,19 @@ def decodeEscape (inp : ByteArray) (i : Nat) (allowU : Bool) : M (Nat × Nat) :=
   errAt (i - 1) m!"invalid escape sequence, expected one of `\\n`, `\\t`, `\\r`, `\\\\`, `\\\"`, `\\'`, \
     `\\xHH`{if allowU then ", `\\uHHHH`" else ""}"
 
+/-- The clauses `t : T returns R` / `t : T motive M` of a `case`. -/
+structure Clauses where
+  major : Expr
+  info : MajorInfo
+  motive : Expr
+
+/-- A segment `f a₁ … aₙ` of an application `(f a₁ … aₙ <| …)`, starting at `pos`. -/
+structure AppSeg where
+  pos : Nat
+  fn : Expr
+  args : Array Expr
+  deriving Inhabited
+
 mutual
 
 partial def parseTerm : M Expr := do
@@ -851,21 +882,21 @@ partial def parseApp : M Expr := do
     advance 1
     return ← mkAppSeg segPos f args
   -- `<|`: collect the further segments
-  let mut segs : Array (Nat × Expr × Array Expr) := #[(segPos, f, args)]
+  let mut segs : Array AppSeg := #[{ pos := segPos, fn := f, args }]
   repeat
     advance 2
     let segPos ← getPos
     let f ← parseTerm
     let args ← parseArgs
-    segs := segs.push (segPos, f, args)
+    segs := segs.push { pos := segPos, fn := f, args }
     if (← peek) == 41 then break
   advance 1
-  let (pos, g, gArgs) := segs.back!
-  let mut r ← mkAppSeg pos g gArgs
-  recordPos r pos
-  for (pos, g, gArgs) in segs.pop.reverse do
-    r ← mkAppSeg pos g (gArgs.push r)
-    recordPos r pos
+  let last := segs.back!
+  let mut r ← mkAppSeg last.pos last.fn last.args
+  recordPos r last.pos
+  for seg in segs.pop.reverse do
+    r ← mkAppSeg seg.pos seg.fn (seg.args.push r)
+    recordPos r seg.pos
   return r
 where
   /-- Arguments, up to `)` or `<|`. -/
@@ -885,8 +916,8 @@ where
     let r ← withLiftCache (betaMemo f args)
     if (← read).record then
       let n := mkNameOf inp (pos + 1) (scanName inp (pos + 1))
-      if let some (_, _, _, defPos) := (← get).metas[n]? then
-        unless args.any (exprPtr · == exprPtr r) do recordMetaUse r n defPos
+      if let some m := (← get).metas[n]? then
+        unless args.any (exprPtr · == exprPtr r) do recordMetaUse r n m.defPos
     return r
 
 partial def parseConst : M Expr := do
@@ -911,13 +942,13 @@ partial def parseMeta : M Expr := do
   if e == p then err "expected name after `$`"
   let n := mkNameOf inp p e
   setPos (skipWs inp e)
-  if let some (v, dv, id, defPos) := (← get).metas[n]? then
+  if let some m := (← get).metas[n]? then
     let d ← depth
-    if !v.hasLooseBVars || d == dv then return v
-    if let some c := (← get).metaCopies[(id, d)]? then return c
-    let c ← withLiftCache (liftMemo v (d - dv))
-    modify fun s => { s with metaCopies := s.metaCopies.insert (id, d) c }
-    recordMetaUse c n defPos
+    if !m.value.hasLooseBVars || d == m.depth then return m.value
+    if let some c := (← get).metaCopies[(m.id, d)]? then return c
+    let c ← withLiftCache (liftMemo m.value (d - m.depth))
+    modify fun s => { s with metaCopies := s.metaCopies.insert (m.id, d) c }
+    recordMetaUse c n m.defPos
     return c
   errAt p m!"unknown meta-let `${n}`"
 
@@ -1077,7 +1108,8 @@ partial def parseMetaLet : M Expr := do
   let d ← depth
   let old := (← get).metas[n]?
   modify fun s =>
-    { s with metas := s.metas.insert n (v, d, s.nextMetaId, p - 1), nextMetaId := s.nextMetaId + 1 }
+    { s with metas := s.metas.insert n { value := v, depth := d, id := s.nextMetaId, defPos := p - 1 },
+             nextMetaId := s.nextMetaId + 1 }
   let body ← parseTerm
   modify fun s => { s with metas := match old with
     | some o => s.metas.insert n o
@@ -1111,7 +1143,7 @@ partial def parseProj : M Expr := do
 /-- Parse `t : T returns R` or `t : T motive M` of `case`: the major premise, its type's info and
 the motive. `returns R` is the non-dependent motive with return type `R`, binding the indices and
 the major premise with the types of the indices of `T` and `T` itself. -/
-partial def parseClauses : M (Expr × MajorInfo × Expr) := do
+partial def parseClauses : M Clauses := do
   let major ← parseTerm
   expectTok ":"
   let ty ← parseTerm
@@ -1126,10 +1158,10 @@ partial def parseClauses : M (Expr × MajorInfo × Expr) := do
       advance 6
       parseTerm
     else err "expected `returns R` or `motive …`"
-  return (major, mi, motive)
+  return { major, info := mi, motive }
 
 partial def parseCase (ls : List Level) : M Expr := do
-  let (major, mi, motive) ← parseClauses
+  let { major, info := mi, motive } ← parseClauses
   buildCases major mi motive ls
 
 partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : List Level) :

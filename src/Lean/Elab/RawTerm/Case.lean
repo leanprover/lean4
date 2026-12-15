@@ -69,6 +69,15 @@ def catchAllHypType (ty : Expr) (headArgs : Array Expr) (k : Nat) :
   let .forallE _ hTy _ _ := doms.back! | return none
   return some hTy
 
+/-- The types that the parser gives to the parts of a `casesOn` application. -/
+structure CaseTypes where
+  /-- whether the motive binds the indices and the major premise with the types of `motiveBinders` -/
+  motiveHasComputedTypes : Bool
+  /-- the types of all of `casesOn`'s alternatives (`minorDomains`) -/
+  minorTys : Array Expr
+  /-- for a sparse `casesOn`, the type of its catch-all's hypothesis (`catchAllHypType`) -/
+  catchAllHypTy? : Option Expr := none
+
 /-- A `casesOn` or sparse `casesOn` application that is printed as `case`. -/
 structure CaseView where
   ind : InductiveVal
@@ -125,38 +134,44 @@ def caseView? (e : Expr) : MetaM (Option CaseView) := do
   let sparseTy? ← ctors?.mapM fun _ => do
     let ci ← getConstInfo c
     pure (ci.type.instantiateLevelParams ci.levelParams lvls)
-  let some (computedTys, minorTys, hTy?) := Id.run <|
+  let some tys := Id.run <|
       (go ind us params headArgs casesInfo lvls motive sparseTy? ctors.size).run' {}
     | return none
   let mut body := motive
-  if computedTys then for _ in [0:ni + 1] do body := body.bindingBody!
+  if tys.motiveHasComputedTypes then for _ in [0:ni + 1] do body := body.bindingBody!
   for minor in minors, ctor in ctors do
     let ctorVal ← getConstInfoCtor ctor
-    unless ← fieldsMatch minor minorTys[ctorVal.cidx]! ctorVal.numFields do return none
-  if let (some el, some hTy) := (else?, hTy?) then
+    unless ← fieldsMatch minor tys.minorTys[ctorVal.cidx]! ctorVal.numFields do return none
+  if let (some el, some hTy) := (else?, tys.catchAllHypTy?) then
     let .lam _ dom _ _ := el | return none
     unless dom == hTy do return none
-  return some (CaseView.mk ind motiveLvl? (mkAppN (.const indName us) (params ++ idxs)) major
-    motive (computedTys && !body.hasLooseBVars) ctors minors else? (args.extract (np + ni + 2 + nalts)))
+  return some {
+    ind, major, ctors, minors, else?
+    motiveLvl? := motiveLvl?
+    majorTy := mkAppN (.const indName us) (params ++ idxs)
+    motiveFn := motive
+    nondep := tys.motiveHasComputedTypes && !body.hasLooseBVars
+    extra := args.extract (np + ni + 2 + nalts) }
 where
   -- whether the motive binds the parser's binder types; the parser's minor premise types (of
   -- `casesOn`) and, for a sparse `casesOn` of type `sparseTy?` with `k` alternatives, the type of
   -- its catch-all's hypothesis
   go (ind : InductiveVal) (us : List Level) (params headArgs : Array Expr) (casesInfo : ConstantInfo)
       (lvls : List Level) (motive : Expr) (sparseTy? : Option Expr) (k : Nat) :
-      StateM LiftCache (Option (Bool × Array Expr × Option Expr)) := do
+      StateM LiftCache (Option CaseTypes) := do
     let some bs ← motiveBinders ind us params | return none
     let mut m := motive
-    let mut computedTys := true
+    let mut motiveHasComputedTypes := true
     for (_, ty) in bs do
-      let .lam _ mdom mbody _ := m | computedTys := false; break
-      unless mdom == ty do computedTys := false; break
+      let .lam _ mdom mbody _ := m | motiveHasComputedTypes := false; break
+      unless mdom == ty do motiveHasComputedTypes := false; break
       m := mbody
-    let some doms ← minorDomains (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls)
-      headArgs ind.ctors.length | return none
-    let some sparseTy := sparseTy? | return some (computedTys, doms, none)
+    let some minorTys ← minorDomains
+      (casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls) headArgs ind.ctors.length
+      | return none
+    let some sparseTy := sparseTy? | return some { motiveHasComputedTypes, minorTys }
     let some hTy ← catchAllHypType sparseTy headArgs k | return none
-    return some (computedTys, doms, some hTy)
+    return some { motiveHasComputedTypes, minorTys, catchAllHypTy? := some hTy }
   -- whether `minor` binds `n` fields with the domains of `ty`
   fieldsMatch (minor ty : Expr) (n : Nat) : MetaM Bool := do
     let mut m := minor

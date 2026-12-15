@@ -123,12 +123,20 @@ positions that are equal in all uses share a parameter; positions that are const
 
 def litMarker : Expr := .const `_raw_lit []
 
-/-- Replace the natural number literals in `e` by `litMarker` (in a fixed traversal order),
-returning the skeleton, the literals and the number of non-literal nodes. Fails if `e` has more
-than `budget` nodes, no literals, or already contains `litMarker`. -/
-def abstractLits (e : Expr) (budget := 200) : Option (Expr × Array Nat × Nat) :=
+/-- A term with its natural number literals replaced by `litMarker`. -/
+structure LitSkeleton where
+  skeleton : Expr
+  /-- the literals, in traversal order -/
+  lits : Array Nat
+  /-- the number of nodes that are not literals -/
+  nodes : Nat
+
+/-- Replace the natural number literals in `e` by `litMarker` (in a fixed traversal order). Fails
+if `e` has more than `budget` nodes, no literals, or already contains `litMarker`. -/
+def abstractLits (e : Expr) (budget := 200) : Option LitSkeleton :=
   match (go e).run (#[], budget) with
-  | some (e', ls, n) => if ls.isEmpty then none else some (e', ls, budget - n - ls.size)
+  | some (e', ls, n) =>
+    if ls.isEmpty then none else some { skeleton := e', lits := ls, nodes := budget - n - ls.size }
   | none => none
 where
   go (e : Expr) : StateT (Array Nat × Nat) Option Expr := do
@@ -285,7 +293,7 @@ partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Na
   -- only for terms that mention no binder: open ones differ per binder height, so they would
   -- rarely be reused, and their bodies could not use other patterns
   if litPatterns && home.isNone then
-    if let some (sk, ls, nodes) := abstractLits e then
+    if let some { skeleton := sk, lits := ls, nodes } := abstractLits e then
       if nodes ≥ 4 then
         modify fun s => { s with skeletons := s.skeletons.alter sk fun
           | some vs => some (vs.insert ls)
@@ -344,6 +352,16 @@ structure Frame where
 def Frame.text (f : Frame) : Doc :=
   f.defOut ++ (match f.leadKw with | some kw => .str kw | none => .empty) ++ f.out
 
+/-- The numeric suffix of a binder name `base_idx`. -/
+structure NameSuffix where
+  base : String
+  idx : Nat
+
+/-- The printed name of a binder, and its suffix if it has one. -/
+structure BinderName where
+  name : String
+  suffix? : Option NameSuffix := none
+
 structure PState where
   /-- `frames[0]` is the top level, `frames[p+1]` the body of the binder at position `p` -/
   frames : Array Frame := #[{}]
@@ -359,7 +377,7 @@ structure PState where
   nameNext : Std.HashMap String Nat := {}
   nameFree : Std.HashMap String (List Nat) := {}
   /-- by position: the base name and suffix of the binder's name, if it has one -/
-  nameSuffix : Array (Option (String × Nat)) := #[]
+  nameSuffix : Array (Option NameSuffix) := #[]
   counts : Std.HashMap OccKey Nat := {}
   defNames : Std.HashSet String := {}
   defNext : Std.HashMap String Nat := {}
@@ -424,12 +442,12 @@ def baseName (n : Name) : String :=
   | .str _ s => if isIdent s && !keywords.contains s then s else "x"
   | _ => "x"
 
-/-- A name for a binder with base name `n` that is not in scope, with its base and suffix.
-Suffixes of names that left scope are reused, most recent first. -/
-def freshName (n : Name) : PM (String × Option (String × Nat)) := do
+/-- A name for a binder with base name `n` that is not in scope. Suffixes of names that left scope
+are reused, most recent first. -/
+def freshName (n : Name) : PM BinderName := do
   let base := baseName n
   let used := (← get).used
-  if !used.contains base then return (base, none)
+  if !used.contains base then return { name := base }
   let mut free := (← get).nameFree.getD base []
   let mut i := 0
   repeat
@@ -443,17 +461,17 @@ def freshName (n : Name) : PM (String × Option (String × Nat)) := do
       modify fun st => { st with nameNext := st.nameNext.insert base (i + 1) }
       break
   modify fun st => { st with nameFree := st.nameFree.insert base free }
-  return (base ++ "_" ++ toString i, some (base, i))
+  return { name := base ++ "_" ++ toString i, suffix? := some { base, idx := i } }
 
 /-- Enter the binder named `nm` with height `hgt`: its name comes into scope, and a frame for its
 body is pushed. -/
-def pushBinder (nm : String × Option (String × Nat)) (hgt : Nat) (binder : Expr) : PM Unit :=
+def pushBinder (nm : BinderName) (hgt : Nat) (binder : Expr) : PM Unit :=
   modify fun st => { st with
     heightPos := st.heightPos.alter hgt fun ps => some (st.names.size :: ps.getD [])
     binders := st.binders.push (exprPtr binder)
-    names := st.names.push nm.1
-    nameSuffix := st.nameSuffix.push nm.2
-    used := st.used.insert nm.1
+    names := st.names.push nm.name
+    nameSuffix := st.nameSuffix.push nm.suffix?
+    used := st.used.insert nm.name
     frames := st.frames.push {} }
 
 /-- Leave the binder with height `hgt`, returning the frame of its body. -/
@@ -465,7 +483,7 @@ def popBinder (hgt : Nat) : PM Frame := do
       used := st.used.erase st.names.back!
       names := st.names.pop
       nameFree := match st.nameSuffix.back! with
-        | some (base, i) => st.nameFree.alter base fun is => some (i :: is.getD [])
+        | some { base, idx } => st.nameFree.alter base fun is => some (idx :: is.getD [])
         | none => st.nameFree
       nameSuffix := st.nameSuffix.pop
       binders := st.binders.pop
@@ -516,7 +534,7 @@ def homeFrame (e : Expr) : PM Nat := do
 arguments. -/
 def patternUse? (e : Expr) : PM (Option (Expr × Array Nat)) := do
   if (← get).patterns.isEmpty || isAtomic e || e.hasLooseBVars then return none
-  let some (sk, ls, _) := abstractLits e | return none
+  let some { skeleton := sk, lits := ls, .. } := abstractLits e | return none
   let some pat := (← get).patterns[sk]? | return none
   let some args := patArgs pat ls | return none
   let fn := (List.range pat.nparams).foldr (init := fillLits sk pat.pos pat.nparams)
@@ -603,7 +621,7 @@ partial def prBinder (e : Expr) (isLam : Bool) (n : Name) (t b : Expr) (bi : Bin
   -- the type is printed before the binder's name comes into scope
   let ty ← capture (pr t)
   let nm ← freshName n
-  emit (nm.1 ++ " : "); emitDoc ty; emit c
+  emit (nm.name ++ " : "); emitDoc ty; emit c
   let hgt ← withMemo (heightOf e)
   let body ← withMemo (bodyOf e b)
   pushBinder nm hgt e
@@ -686,7 +704,7 @@ partial def prCore (e : Expr) : PM Unit := do
     let tDoc ← capture (pr t)
     let vDoc ← capture (pr v)
     let nm ← freshName n
-    emit (nm.1 ++ " : "); emitDoc tDoc
+    emit (nm.name ++ " : "); emitDoc tDoc
     emit " := "; emitDoc vDoc; emit "; "
     let hgt ← withMemo (heightOf e)
     let body ← withMemo (bodyOf e b)
@@ -747,7 +765,7 @@ partial def prAltBinders (e : Expr) (n : Nat) : PM Unit := do
     let hgt ← withMemo (heightOf cur)
     let body ← withMemo (bodyOf cur b)
     pushBinder nm hgt cur
-    names := names.push nm.1
+    names := names.push nm.name
     hgts := hgts.push hgt
     cur := body
   pr cur

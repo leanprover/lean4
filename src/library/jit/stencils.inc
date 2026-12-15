@@ -103,8 +103,8 @@ static const uint8_t jit_code_apply_4[] = {80,184,0,0,0,0,137,192,76,1,224,76,13
 static const jit_reloc jit_relocs_apply_4[] = {{2, 10, 0, 4, 0}, {28, 11, 0, 1, 0}, {36, 11, 0, 5, 0}, {44, 11, 0, 6, 0}, {52, 11, 0, 7, 0}, {60, 11, 0, 8, 0}, {65, 4, 1, 12, -4}, {73, 11, 0, 0, 0}};
 static const uint8_t jit_code_alloc_closure[] = {80,72,139,29,0,0,0,0,65,190,0,0,0,0,68,137,240,72,141,60,197,24,0,0,0,232,0,0,0,0,199,0,1,0,0,0,102,199,64,6,0,245,72,137,88,8,185,0,0,0,0,102,137,72,16,102,68,137,112,18,73,137,132,36,0,0,0,0,88};
 static const jit_reloc jit_relocs_alloc_closure[] = {{4, 2, 0, 21, -4}, {10, 10, 0, 2, 0}, {26, 4, 1, 13, -4}, {47, 10, 0, 1, 0}, {64, 11, 0, 0, 0}};
-static const uint8_t jit_code_ldconst[] = {72,139,61,0,0,0,0,72,139,15,76,137,224,72,37,0,0,0,192,72,133,201,116,26,72,139,17,72,59,80,8,117,17,72,139,65,8,73,137,132,36,0,0,0,0,233,0,0,0,0,80,185,0,0,0,0,137,201,76,1,225,72,137,8,76,137,230,232,0,0,0,0,73,137,132,36,0,0,0,0,88};
-static const jit_reloc jit_relocs_ldconst[] = {{3, 2, 0, 21, -4}, {41, 11, 0, 0, 0}, {46, 4, 0, 24, -4}, {52, 10, 0, 4, 0}, {68, 4, 0, 22, -4}, {76, 11, 0, 0, 0}};
+static const uint8_t jit_code_ldconst[] = {76,137,224,72,37,0,0,0,192,185,0,0,0,0,137,201,72,57,72,24,118,33,72,139,80,8,72,193,225,4,72,131,60,10,0,116,18,72,139,68,10,8,73,137,132,36,0,0,0,0,233,0,0,0,0,80,185,0,0,0,0,137,201,76,1,225,72,137,8,72,139,61,0,0,0,0,76,137,230,232,0,0,0,0,73,137,132,36,0,0,0,0,88};
+static const jit_reloc jit_relocs_ldconst[] = {{10, 10, 0, 1, 0}, {46, 11, 0, 0, 0}, {51, 4, 0, 24, -4}, {57, 10, 0, 4, 0}, {72, 2, 0, 21, -4}, {80, 4, 0, 22, -4}, {88, 11, 0, 0, 0}};
 static const uint8_t jit_code_enter[] = {76,137,224,72,37,0,0,0,192,72,137,225,68,137,230,129,230,255,255,255,63,186,0,0,0,0,137,210,72,1,214,72,129,254,0,0,224,63,119,10,72,59,72,16,15,131,0,0,0,0,80,76,1,226,72,137,16,232,0,0,0,0,72,131,196,8};
 static const jit_reloc jit_relocs_enter[] = {{22, 10, 0, 4, 0}, {46, 4, 0, 24, -4}, {58, 4, 0, 22, -4}};
 static const uint8_t jit_code_helper[] = {80,184,0,0,0,0,137,192,76,1,224,76,137,225,72,129,225,0,0,0,192,72,137,1,72,139,61,0,0,0,0,76,137,230,232,0,0,0,0,73,137,132,36,0,0,0,0,88};
@@ -1398,7 +1398,7 @@ static const uint8_t jit_cfi_apply_2[] = {65,14,16,125,14,8};
 static const uint8_t jit_cfi_apply_3[] = {65,14,16,2,69,14,8};
 static const uint8_t jit_cfi_apply_4[] = {65,14,16,2,77,14,8};
 static const uint8_t jit_cfi_alloc_closure[] = {65,14,16,2,68,14,8};
-static const uint8_t jit_cfi_ldconst[] = {115,14,16,94,14,8};
+static const uint8_t jit_cfi_ldconst[] = {120,14,16,101,14,8};
 static const uint8_t jit_cfi_enter[] = {115,14,16,79,14,8};
 static const uint8_t jit_cfi_helper[] = {65,14,16,111,14,8};
 static const uint8_t jit_cfi_box_float[] = {65,14,16,121,14,8};
@@ -2072,7 +2072,7 @@ static const jit_stencil jit_stencils[] = {
   {"apply_3", jit_code_apply_3, 70, jit_relocs_apply_3, 7, 0xf3, jit_cfi_apply_3, 7, 70},
   {"apply_4", jit_code_apply_4, 78, jit_relocs_apply_4, 8, 0x1f3, jit_cfi_apply_4, 7, 78},
   {"alloc_closure", jit_code_alloc_closure, 69, jit_relocs_alloc_closure, 5, 0x200007, jit_cfi_alloc_closure, 7, 69},
-  {"ldconst", jit_code_ldconst, 81, jit_relocs_ldconst, 6, 0x1600011, jit_cfi_ldconst, 6, 81},
+  {"ldconst", jit_code_ldconst, 93, jit_relocs_ldconst, 7, 0x1600013, jit_cfi_ldconst, 6, 93},
   {"enter", jit_code_enter, 66, jit_relocs_enter, 3, 0x1400010, jit_cfi_enter, 6, 66},
   {"helper", jit_code_helper, 48, jit_relocs_helper, 4, 0x600011, jit_cfi_helper, 6, 48},
   {"box_float", jit_code_box_float, 58, jit_relocs_box_float, 3, 0x3, jit_cfi_box_float, 6, 58},

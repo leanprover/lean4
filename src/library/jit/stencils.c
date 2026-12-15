@@ -109,14 +109,13 @@ OP(apply_4) { SYNC(); SLOT(A) = (u64)lean_apply_4(OBJ(B), OBJ(X0), OBJ(X1), OBJ(
 /* `fp[A] = lean_alloc_closure(K, B, C)` */
 OP(alloc_closure) { SLOT(A) = (u64)lean_alloc_closure((void *)_JIT_K, IMM(B), IMM(C)); NEXT(); }
 
-/* `fp[A] = F(K, fp)`: calls of C++ helpers with a call-site record */
-/* a constant load: `K` is a site whose first word points to an `{epoch, value}` cache entry, and
-   word 1 of the value stack header holds the epoch of the current interpreter */
+/* a constant load: `B` indexes the constant table of the current interpreter, whose address and
+   length are in words 1 and 3 of the value stack header; entries are `{loaded, value}` pairs */
 OP(ldconst) {
-    const u64 * e = __atomic_load_n((const u64 * const *)_JIT_K, __ATOMIC_ACQUIRE);
-    u64 epoch = ((const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1)))[1];
-    if (__builtin_expect(e != 0 && e[0] == epoch, 1)) {
-        SLOT(A) = e[1];
+    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
+    const u64 * t = (const u64 *)hdr[1] + 2 * (u64)IMM(B);
+    if (__builtin_expect(IMM(B) < hdr[3] && t[0] != 0, 1)) {
+        SLOT(A) = t[1];
         NEXT();
     }
     SYNC();
@@ -136,6 +135,7 @@ OP(enter) {
     NEXT();
 }
 
+/* `fp[A] = F(K, fp)`: calls of C++ helpers with a call-site record */
 OP(helper) {
     SYNC();
     SLOT(A) = ((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);

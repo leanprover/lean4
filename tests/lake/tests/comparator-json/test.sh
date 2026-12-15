@@ -88,28 +88,41 @@ match_json '.report.kernel_reports.stub.output.proc.stdout == "stub out\n"'
 match_json '.report.kernel_reports.stub.output.proc.stderr | contains("stub err")'
 match_json '.report.kernel_reports["Lean default"].judgement == "success"'
 
-# An external comparer is handed the two exports as its last arguments.
-test_status_json 0 comparator --json --config comparer.json
+# A comparer is handed the two exports as its last arguments, and its verdict is both a comparison
+# and a kernel check.
+test_status_json 0 comparator --json --config compare-kernel.json
 [ ! -s produced.err ]
 match_json '.judgement == "accepted"'
 match_json ".report | $STEPS | all(.judgement == \"success\")"
 match_json '.report.compare_statements | keys == ["comparator", "stub"]'
-match_json '.report.compare_statements.stub.judgement == "success"'
-match_json '.report.compare_statements.stub.output.proc.stdout == "stub got 2\n"'
-match_json '.report.kernel_reports["Lean default"].judgement == "success"'
+match_json '.report.kernel_reports | keys == ["Lean default", "stub"]'
+for key in compare_statements kernel_reports; do
+  match_json ".report.$key.stub.judgement == \"success\""
+  match_json ".report.$key.stub.output.proc.stdout == \"compare 2\n\""
+done
+match_json '.report.config.external_kernels.stub.comparer == true'
 
-# A comparer rejecting the solution does not stop the others, but skips the kernels.
-test_status_json 1 comparator --json --config comparer-reject.json
+# Its rejection fails both, and does not stop the other kernels.
+test_status_json 1 comparator --json --config compare-kernel-reject.json
 [ ! -s produced.err ]
 match_json '.judgement == "failure"'
 match_json ".report | $STEPS | all(.judgement == \"success\")"
-match_json '.report.compare_statements.stub.judgement == "failure"'
-match_json '.report.compare_statements.stub.output.proc.stdout == "stub out\n"'
-match_json '.report.compare_statements.stub.output.proc.stderr | contains("stub err")'
-match_json '.report.kernel_reports["Lean default"].judgement == "skipped"'
-test_status_out 1 'stub comparer thinks the statements do not match' \
-  comparator --config comparer-reject.json
+for key in compare_statements kernel_reports; do
+  match_json ".report.$key.stub.judgement == \"failure\""
+  match_json ".report.$key.stub.output.proc.stdout == \"stub out\n\""
+  match_json ".report.$key.stub.output.proc.stderr | contains(\"stub err\")"
+done
+match_json '.report.kernel_reports["Lean default"].judgement == "success"'
+test_status_out 1 'stub kernel rejected the solution or its statements' \
+  comparator --config compare-kernel-reject.json
 match_text 'error: stub exited with 3' produced.out
+
+# A mismatch found by comparator itself skips it like every other kernel.
+test_status_json 1 comparator --json --config compare-kernel-wrong.json
+[ ! -s produced.err ]
+match_json '.report.compare_statements.comparator.judgement == "failure"'
+match_json '.report.compare_statements.stub.judgement == "skipped"'
+match_json '.report.kernel_reports.stub.judgement == "skipped"'
 
 # Steps an export stands in for are skipped.
 TARGETS=(
@@ -146,14 +159,7 @@ match_text 'could not read the configuration' produced.err
 # runs itself.
 test_status_out 2 'the external kernel `con-ron` has the name of a kernel Lake runs itself' \
   comparator --config clash.json --paranoid
-test_status_out 2 'the external comparer `comparator` has the name of a comparer Lake runs itself' \
-  comparator --config comparer-clash.json
-test_status_out 2 'the external comparer `con-leche` has the name of a comparer Lake runs itself' \
-  comparator --config comparer-clash-paranoid.json --paranoid
-
-# A comparer that cannot run fails the run before it starts.
-test_status_out 2 '`stub` has an empty command' comparator --config comparer-empty.json
-test_status_out 2 '`lake-comparator-no-such-comparer` was not found' \
-  comparator --config comparer-missing.json
+test_status_out 2 "the external kernel \`comparator\` has the name of Lake's own comparer" \
+  comparator --config compare-clash.json
 
 rm -f produced.out produced.json produced.err

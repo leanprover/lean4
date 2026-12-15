@@ -986,8 +986,8 @@ def emitVDecl (builder : LLVM.Builder llvmctx) (z : VarId) (t : IRType) (v : Exp
   | Expr.proj i x       => emitProj builder z i x
   | Expr.uproj i x      => emitUProj builder z i x
   | Expr.sproj n o x    => emitSProj builder z t n o x
-  | Expr.fap c ys       => emitFullApp builder z c ys
-  | Expr.pap c ys       => emitPartialApp builder z c ys
+  | Expr.fap c ys _     => emitFullApp builder z c ys
+  | Expr.pap c ys _     => emitPartialApp builder z c ys
   | Expr.ap x ys        => emitApp builder z x ys
   | Expr.box t x        => emitBox builder z x t
   | Expr.unbox x        => emitUnbox builder z t x
@@ -1037,7 +1037,7 @@ def emitUSet (builder : LLVM.Builder llvmctx) (x : VarId) (i : Nat) (y : VarId) 
 
 def emitTailCall (builder : LLVM.Builder llvmctx) (f : FunId) (v : Expr) : M llvmctx Unit := do
    match v with
-  | Expr.fap _ ys => do
+  | Expr.fap _ ys _ => do
     let llvmctx ← read
     let ps := llvmctx.mainParams
     unless ps.size == ys.size do throw s!"Invalid tail call. f:'{f}' v:'{v}'"

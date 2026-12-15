@@ -515,8 +515,8 @@ OPTIONS:
                              building and exporting `solution_module`
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`. In addition, run all
-                             external comparers bundled with Lean: `con-leche`.
+                             `con-leche` and `con-ron`. `con-leche` also
+                             compares the statements.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -533,8 +533,10 @@ CONFIGURATION:
     \"theorem_names\": [\"imo2024_p1\"],
     \"definition_names\": [],
     \"permitted_axioms\": [\"propext\", \"Quot.sound\", \"Classical.choice\"],
-    \"external_kernels\": {\"nanoda\": [\"nanoda_bin\"]},
-    \"external_comparers\": {\"my-con-leche\": [\"con-leche\", \"--compare\"]}
+    \"external_kernels\": {
+      \"nanoda\": [\"nanoda_bin\"],
+      \"my-con-leche\": {\"command\": [\"con-leche\", \"--compare\"], \"comparer\": true}
+    }
   }
 
   `challenge_module`, `solution_module`, `theorem_names` and
@@ -551,9 +553,9 @@ CONFIGURATION:
   equivalent to a \"nanoda\" entry of [\"nanoda_bin\"]; name the command in
   `external_kernels` instead to run it from elsewhere.
 
-  `external_comparers` acts like `external_kernels` but provides binaries that
-  check challenge vs solution statements instead. These binaries will be
-  called with a path to the challenge export and the solution export.
+  A kernel capable of comparing the statement can be marked as such and gets
+  be handed both the challenge and the solution export as parameters. The
+  kernel is expected to both check and compare the statements in one go.
 
 EXIT CODES:
   0                     accepted

@@ -3,5 +3,8 @@
     "solution_module": "Solution",
     "theorem_names": ["comm"],
     "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-    "external_comparers": {"stub": ["lake-comparator-no-such-comparer"]}
+    "external_kernels": {"stub": {
+        "command": ["sh", "-c", "echo stub out; echo stub err >&2; exit 3", "stub"],
+        "comparer": true
+    }}
 }

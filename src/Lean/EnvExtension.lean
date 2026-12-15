@@ -238,9 +238,14 @@ def tag (ext : TagDeclarationExtension) (env : Environment) (declName : Name) : 
     else
       ext.addEntry (asyncDecl := declName) (log := .decl declName) env declName
 
+/--
+Checks whether `declName` is tagged. `modIdx?` is the imported module that declares `declName`, or
+`none` for the current module.
+-/
 def isTagged (ext : TagDeclarationExtension) (env : Environment) (declName : Name)
-    (asyncMode := ext.toEnvExtension.asyncMode) : Bool :=
-  match env.getModuleIdxFor? declName with
+    (asyncMode := ext.toEnvExtension.asyncMode)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : Bool :=
+  match modIdx? with
   | some modIdx => containsSortedName (ext.getModuleEntries env modIdx) declName
   | none        => (ext.getState (asyncMode := asyncMode) (asyncDecl := declName) env).contains declName
 

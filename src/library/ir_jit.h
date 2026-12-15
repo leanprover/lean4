@@ -53,7 +53,27 @@ struct jit_instr {
     jit_fn * m_callee = nullptr; // `_JIT_FN`
 };
 
+/* ---------------------------------------------------------------------------------------------
+   Value stacks: a thread's stack is a `JIT_STACK_SIZE` reservation aligned to its size. Its first
+   word holds the first free slot. */
+LEAN_THREAD_PTR(u64, g_jit_stack);
+
+static u64 * jit_stack() {
+    if (u64 * s = g_jit_stack) return s;
+    void * p = mmap(nullptr, 2 * JIT_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    if (p == MAP_FAILED) throw exception("JIT: cannot allocate value stack");
+    uintptr_t base = (reinterpret_cast<uintptr_t>(p) + JIT_STACK_SIZE - 1) & ~uintptr_t(JIT_STACK_SIZE - 1);
+    // the last MiB stays inaccessible as a guard against overflow
+    if (mprotect(reinterpret_cast<void *>(base), JIT_STACK_SIZE - (1u << 20), PROT_READ | PROT_WRITE) != 0)
+        throw exception("JIT: cannot allocate value stack");
+    u64 * s = reinterpret_cast<u64 *>(base);
+    s[0] = reinterpret_cast<u64>(s + 8);
+    g_jit_stack = s;
+    return s;
+}
+
 struct jit_fn {
+    unsigned m_index;
     decl     m_decl;
     name     m_name;
     void *   m_entry = nullptr;
@@ -62,8 +82,58 @@ struct jit_fn {
     uint32_t m_frame_bytes = 0;
     std::vector<jit_instr> m_code;
     std::vector<int32_t> m_label_pos; // instruction index of each label
-    explicit jit_fn(decl const & d): m_decl(d), m_name(decl_fun_id(d)) {}
+    // the context of the interpreter that compiled this function, for closures entered without one
+    elab_environment m_env;
+    options m_opts;
+    jit_fn(unsigned idx, decl const & d, elab_environment const & env, options const & opts):
+        m_index(idx), m_decl(d), m_name(decl_fun_id(d)), m_env(env), m_opts(opts) {}
 };
+
+/* JIT functions by index: the first fixed argument of a JIT closure is the boxed index */
+static constexpr size_t JIT_MAX_FNS = 1u << 22;
+static jit_fn ** g_jit_fn_table = nullptr;
+static size_t g_jit_num_fns = 0;
+
+static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n);
+static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n);
+static object * jit_call_closure(object * info, object * const * args, size_t n) {
+    jit_fn * f = g_jit_fn_table[lean_unbox(info)];
+    if (!g_interpreter) return jit_call_closure_ctx(f, args, n);
+    return jit_call_closure_core(f, args, n);
+}
+static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n) {
+    u64 * s = jit_stack();
+    u64 saved = s[0];
+    u64 * fp = reinterpret_cast<u64 *>(saved);
+    for (size_t i = 0; i < n; i++) fp[i] = reinterpret_cast<u64>(args[i]);
+    u64 r = reinterpret_cast<jit_entry>(f->m_entry)(fp);
+    s[0] = saved;
+    return reinterpret_cast<object *>(r);
+}
+static object * jit_cstub_1(object * info, object * a0) { object * as[] = {a0}; return jit_call_closure(info, as, 1); }
+static object * jit_cstub_2(object * info, object * a0, object * a1) { object * as[] = {a0, a1}; return jit_call_closure(info, as, 2); }
+static object * jit_cstub_3(object * info, object * a0, object * a1, object * a2) { object * as[] = {a0, a1, a2}; return jit_call_closure(info, as, 3); }
+static object * jit_cstub_4(object * info, object * a0, object * a1, object * a2, object * a3) { object * as[] = {a0, a1, a2, a3}; return jit_call_closure(info, as, 4); }
+static object * jit_cstub_5(object * info, object * a0, object * a1, object * a2, object * a3, object * a4) { object * as[] = {a0, a1, a2, a3, a4}; return jit_call_closure(info, as, 5); }
+static object * jit_cstub_6(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5) { object * as[] = {a0, a1, a2, a3, a4, a5}; return jit_call_closure(info, as, 6); }
+static object * jit_cstub_7(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6) { object * as[] = {a0, a1, a2, a3, a4, a5, a6}; return jit_call_closure(info, as, 7); }
+static object * jit_cstub_8(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7}; return jit_call_closure(info, as, 8); }
+static object * jit_cstub_9(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8}; return jit_call_closure(info, as, 9); }
+static object * jit_cstub_10(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9}; return jit_call_closure(info, as, 10); }
+static object * jit_cstub_11(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10}; return jit_call_closure(info, as, 11); }
+static object * jit_cstub_12(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11}; return jit_call_closure(info, as, 12); }
+static object * jit_cstub_13(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11, object * a12) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12}; return jit_call_closure(info, as, 13); }
+static object * jit_cstub_14(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11, object * a12, object * a13) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13}; return jit_call_closure(info, as, 14); }
+static object * jit_cstub_15(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11, object * a12, object * a13, object * a14) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14}; return jit_call_closure(info, as, 15); }
+static object * jit_cstub_m(object ** args) {
+    // `args[0]` is the index; the arity is that of the JIT function
+    jit_fn * f = g_jit_fn_table[lean_unbox(args[0])];
+    return jit_call_closure(args[0], args + 1, f->m_num_params);
+}
+static void * jit_cstub(unsigned arity) {
+    static void * const stubs[] = {nullptr, nullptr, reinterpret_cast<void *>(jit_cstub_1), reinterpret_cast<void *>(jit_cstub_2), reinterpret_cast<void *>(jit_cstub_3), reinterpret_cast<void *>(jit_cstub_4), reinterpret_cast<void *>(jit_cstub_5), reinterpret_cast<void *>(jit_cstub_6), reinterpret_cast<void *>(jit_cstub_7), reinterpret_cast<void *>(jit_cstub_8), reinterpret_cast<void *>(jit_cstub_9), reinterpret_cast<void *>(jit_cstub_10), reinterpret_cast<void *>(jit_cstub_11), reinterpret_cast<void *>(jit_cstub_12), reinterpret_cast<void *>(jit_cstub_13), reinterpret_cast<void *>(jit_cstub_14), reinterpret_cast<void *>(jit_cstub_15)};
+    return arity <= LEAN_CLOSURE_MAX_ARGS ? stubs[arity] : reinterpret_cast<void *>(jit_cstub_m);
+}
 
 /* call-site records of helper calls; they live as long as the code */
 struct jit_site {
@@ -150,25 +220,6 @@ struct jit_memory {
     }
 };
 
-/* ---------------------------------------------------------------------------------------------
-   Value stacks: a thread's stack is a `JIT_STACK_SIZE` reservation aligned to its size. Its first
-   word holds the first free slot. */
-LEAN_THREAD_PTR(u64, g_jit_stack);
-
-static u64 * jit_stack() {
-    if (u64 * s = g_jit_stack) return s;
-    void * p = mmap(nullptr, 2 * JIT_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-    if (p == MAP_FAILED) throw exception("JIT: cannot allocate value stack");
-    uintptr_t base = (reinterpret_cast<uintptr_t>(p) + JIT_STACK_SIZE - 1) & ~uintptr_t(JIT_STACK_SIZE - 1);
-    // the last MiB stays inaccessible as a guard against overflow
-    if (mprotect(reinterpret_cast<void *>(base), JIT_STACK_SIZE - (1u << 20), PROT_READ | PROT_WRITE) != 0)
-        throw exception("JIT: cannot allocate value stack");
-    u64 * s = reinterpret_cast<u64 *>(base);
-    s[0] = reinterpret_cast<u64>(s + 8);
-    g_jit_stack = s;
-    return s;
-}
-
 value jit_invoke(jit_fn * f, value const * args, size_t n) {
     u64 * s = jit_stack();
     u64 saved = s[0];
@@ -189,13 +240,19 @@ struct jit_state {
     std::deque<jit_site> m_sites;
     jit_stats m_stats;
     bool m_dump = false, m_stats_on = false;
+    FILE * m_perf_map = nullptr;
     long m_limit = -1;
     jit_state() {
         for (unsigned i = 0; i < JIT_OP_COUNT; i++) m_ops[jit_stencils[i].m_name] = i;
+        g_jit_fn_table = new jit_fn *[JIT_MAX_FNS];
         m_mem.init();
         m_dump = getenv("LEAN_JIT_DUMP") != nullptr;
         m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
         if (char const * l = getenv("LEAN_JIT_LIMIT")) m_limit = atol(l);
+        if (getenv("LEAN_JIT_PERFMAP")) {
+            std::string path = "/tmp/perf-" + std::to_string(getpid()) + ".map";
+            m_perf_map = fopen(path.c_str(), "w");
+        }
         if (m_stats_on) {
             static jit_state * self = this;
             atexit([] { self->print_stats(); });
@@ -340,7 +397,9 @@ public:
     jit_fn * get_fn(decl const & d) {
         auto it = m_st.m_fns.find(d.raw());
         if (it != m_st.m_fns.end()) return it->second;
-        jit_fn * f = new jit_fn(d);
+        if (g_jit_num_fns >= JIT_MAX_FNS) throw exception("JIT: too many functions");
+        jit_fn * f = new jit_fn(g_jit_num_fns, d, m_interp.m_env, m_interp.m_opts);
+        g_jit_fn_table[g_jit_num_fns++] = f;
         m_st.m_fns[d.raw()] = f;
         m_batch.push_back(f);
         return f;
@@ -450,6 +509,31 @@ private:
         (void)ty;
     }
 
+    /* a closure of a native function or a JIT function, allocated inline */
+    bool lower_pap(uint32_t dst, name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
+        auto const & sym = m_interp.lookup_symbol(fn, mod);
+        decl const & d = sym.m_decl;
+        unsigned arity = decl_params(d).size();
+        size_t extra = 0;
+        if (sym.m_native.m_addr) {
+            emit("alloc_closure", {dst, arity, static_cast<uint32_t>(args.size())}).m_k = reinterpret_cast<u64>(sym.m_native.m_addr);
+        } else {
+            if (decl_tag(d) != decl_kind::Fun) return false;
+            for (param const & p : decl_params(d))
+                if (type_is_scalar(param_type(p))) return false;
+            jit_fn * g = get_fn(d);
+            emit("alloc_closure", {dst, arity + 1, static_cast<uint32_t>(args.size() + 1)}).m_k = reinterpret_cast<u64>(jit_cstub(arity + 1));
+            uint32_t t = temp();
+            emit_const(t, reinterpret_cast<u64>(box(g->m_index)));
+            emit("store64", {dst, closure_field(0), t});
+            extra = 1;
+        }
+        for (size_t k = 0; k < args.size(); k++)
+            emit("store64", {dst, closure_field(k + extra), arg_slot(args[k])});
+        return true;
+    }
+    static uint32_t closure_field(size_t i) { return offsetof(lean_closure_object, m_objs) + 8 * i; }
+
     void lower_load(uint32_t dst, type ty, name const & fn, b_obj_arg mod) {
         jit_site & s = new_site(fn, mod);
         s.m_type = ty;
@@ -534,6 +618,7 @@ private:
             else lower_load(dst, ty, expr_fap_fun(e), expr_app_mod(e));
             return;
         case expr_kind::PAp: {
+            if (lower_pap(dst, expr_pap_fun(e), expr_app_mod(e), expr_pap_args(e))) return;
             jit_site & s = new_site(expr_pap_fun(e), expr_app_mod(e));
             for (arg const & a : expr_pap_args(e))
                 s.m_args.push_back(arg_is_irrelevant(a) ? UINT32_MAX : slot(arg_var_id(a)));
@@ -901,6 +986,11 @@ private:
                     patch(p, rl.m_type, s, rl.m_addend, code_target);
                 }
             }
+            if (m_st.m_perf_map) {
+                fprintf(m_st.m_perf_map, "%lx %lx jit:%s\n", reinterpret_cast<unsigned long>(addrs[j][0]),
+                        static_cast<unsigned long>(addrs[j].back() - addrs[j][0]), jit_name_str(f->m_name).c_str());
+                fflush(m_st.m_perf_map);
+            }
             if (m_st.m_dump)
                 fprintf(stderr, "[jit] %s: %zu instructions, %zu bytes, frame %u bytes at %p\n", jit_name_str(f->m_name).c_str(),
                         f->m_code.size(), static_cast<size_t>(addrs[j].back() - addrs[j][0]), f->m_frame_bytes, f->m_entry);
@@ -991,4 +1081,10 @@ u64 jit_helpers::pap(u64 site, u64 * fp) {
     object ** args = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1));
     for (size_t i = 0; i < n; i++) args[i] = site_arg(s, fp, i).m_obj;
     return reinterpret_cast<u64>(g_interpreter->mk_pap(s.m_fn, s.m_mod.raw(), n, args));
+}
+
+static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n) {
+    return interpreter::with_interpreter<object *>(f->m_env, f->m_opts, f->m_name, [&](interpreter &) {
+        return jit_call_closure_core(f, args, n);
+    });
 }

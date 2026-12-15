@@ -39,6 +39,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #endif
 #include "library/ir_interpreter.h"
 #include <sys/mman.h>
+#include <unistd.h>
 #include <atomic>
 #include <chrono>
 #include <deque>

@@ -103,7 +103,12 @@ struct jit_fn {
     elab_environment m_env;
     options m_opts;
     jit_fn(unsigned idx, decl const & d, elab_environment const & env, options const & opts):
-        m_index(idx), m_decl(d), m_name(decl_fun_id(d)), m_env(env), m_opts(opts) {}
+        m_index(idx), m_decl(d), m_name(decl_fun_id(d)), m_env(env), m_opts(opts) {
+        // JIT closures run on any thread and copy `m_env` and `m_opts` there, so their reference
+        // counts must be atomic; this also covers the IR reachable from the environment
+        lean_mark_mt(m_env.raw());
+        lean_mark_mt(m_opts.raw());
+    }
 };
 
 /* JIT functions by index: the first fixed argument of a JIT closure is the boxed index */

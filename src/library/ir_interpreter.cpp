@@ -1333,6 +1333,8 @@ private:
 public:
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts) {
         m_prefer_native = opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
+        // experiment: run all code through the interpreter (and the JIT)
+        if (getenv("LEAN_INTERP_NO_NATIVE")) m_prefer_native = false;
     }
 
     interpreter(interpreter const &) = delete;

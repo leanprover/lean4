@@ -106,6 +106,9 @@ OP(apply_2) { SYNC(); SLOT(A) = (u64)lean_apply_2(OBJ(B), OBJ(X0), OBJ(X1)); NEX
 OP(apply_3) { SYNC(); SLOT(A) = (u64)lean_apply_3(OBJ(B), OBJ(X0), OBJ(X1), OBJ(X2)); NEXT(); }
 OP(apply_4) { SYNC(); SLOT(A) = (u64)lean_apply_4(OBJ(B), OBJ(X0), OBJ(X1), OBJ(X2), OBJ(X3)); NEXT(); }
 
+/* `fp[A] = lean_alloc_closure(K, B, C)` */
+OP(alloc_closure) { SLOT(A) = (u64)lean_alloc_closure((void *)_JIT_K, IMM(B), IMM(C)); NEXT(); }
+
 /* `fp[A] = F(K, fp)`: calls of C++ helpers with a call-site record */
 OP(helper) {
     SYNC();

@@ -193,27 +193,29 @@ def mkLitPattern (vs : Array (Array Nat)) : LitPattern := Id.run do
 
 /-! ## Locally nameless traversal
 
-Both the counting and the printing pass instantiate binder bodies with *level markers*: free
-variables `_raw_lvl.k` standing for a binder. A binder's level is one more than the highest level
+Both the counting and the printing pass instantiate binder bodies with *height markers*: free
+variables `_raw_hgt.k` standing for a binder. A binder's height is one more than the highest height
 mentioned by the binder term (or `0` if it mentions none), so it does not depend on where the
-term occurs. This way, an open subterm like `instHAdd R inst` is the same `Expr` at every depth
-below the binders of `R` and `inst`, a closed term is the same `Expr` everywhere, and both can be
-shared by a meta-let placed right after the innermost binder they mention (their *home*).
+term occurs, in the spirit of the canonical names of Sato and Pollack ("External and internal
+syntax of the λ-calculus", 2010). This way, an open subterm like `instHAdd R inst` is the same
+`Expr` at every depth below the binders of `R` and `inst`, a closed term is the same `Expr`
+everywhere, and both can be shared by a meta-let placed right after the innermost binder they
+mention (their *home*), as in full laziness.
 
-The levels of binders are not their depths: an inner binder can have the level of an outer
-binder that it does not mention, and then shadows it. The printer therefore maps each level to
-the innermost binder with that level.
+Heights are not depths: an inner binder can have the height of an outer binder that it does not
+mention, and then shadows it. The printer therefore maps each height to the innermost binder with
+that height.
 -/
 
-def markerPrefix : Name := `_raw_lvl
+def markerPrefix : Name := `_raw_hgt
 
 def mkMarker (k : Nat) : Expr := .fvar ⟨.num markerPrefix k⟩
 
-def markerLevel? : Expr → Option Nat
+def markerHeight? : Expr → Option Nat
   | .fvar ⟨.num p k⟩ => if p == markerPrefix then some k else none
   | _ => none
 
-/-- Memoized home levels and instantiated binder bodies, shared by both passes. Keys are
+/-- Memoized home heights and instantiated binder bodies, shared by both passes. Keys are
 pointers; `keep` keeps the keys alive. -/
 structure Memo where
   homes : Std.HashMap USize (Option Nat) := {}
@@ -225,12 +227,12 @@ private def maxOpt : Option Nat → Option Nat → Option Nat
   | a, none => a
   | none, b => b
 
-/-- The highest level marker in `e` (its home), if any. -/
+/-- The highest height marker in `e` (its home), if any. -/
 partial def homeOf (e : Expr) : StateM Memo (Option Nat) := do
   if !e.hasFVar then return none
   if let some h := (← get).homes[exprPtr e]? then return h
   let h ← match e with
-    | .fvar _ => pure (markerLevel? e)
+    | .fvar _ => pure (markerHeight? e)
     | .app f a => do pure (maxOpt (← homeOf f) (← homeOf a))
     | .lam _ t b _ | .forallE _ t b _ => do pure (maxOpt (← homeOf t) (← homeOf b))
     | .letE _ t v b _ => do pure (maxOpt (← homeOf t) (maxOpt (← homeOf v) (← homeOf b)))
@@ -239,20 +241,20 @@ partial def homeOf (e : Expr) : StateM Memo (Option Nat) := do
   modify fun m => { m with homes := m.homes.insert (exprPtr e) h, keep := m.keep.push e }
   return h
 
-/-- The level of the binder `e` (a `fun`, `∀` or `let`). -/
-def levelOf (e : Expr) : StateM Memo Nat :=
+/-- The height of the binder `e` (a `fun`, `∀` or `let`). -/
+def heightOf (e : Expr) : StateM Memo Nat :=
   return match ← homeOf e with | some k => k + 1 | none => 0
 
-/-- The body `b` of the binder `e`, instantiated with the marker of its level. -/
+/-- The body `b` of the binder `e`, instantiated with the marker of its height. -/
 def bodyOf (e b : Expr) : StateM Memo Expr := do
-  let key := (exprPtr b, ← levelOf e)
+  let key := (exprPtr b, ← heightOf e)
   if let some r := (← get).bodies[key]? then return r
   let r := b.instantiate1 (mkMarker key.2)
   modify fun m => { m with bodies := m.bodies.insert key r, keep := m.keep.push b }
   return r
 
 /-- An occurrence of a term: closed terms are counted globally (`0`), open ones per binder
-instance, identified by the innermost binder (term) with the term's home level. -/
+instance, identified by the innermost binder (term) with the term's home height. -/
 abbrev OccKey := Expr × USize
 
 structure CountState where
@@ -267,10 +269,10 @@ def withMemoC (act : StateM Memo α) : StateM CountState α := do
   modify fun s => { s with memo := m }
   return r
 
-/-- Count occurrences of subterms (with binder bodies instantiated by level markers). Repeated
+/-- Count occurrences of subterms (with binder bodies instantiated by height markers). Repeated
 subterms are only descended into once (per binder instance, see `OccKey`). Also records the
-literal skeletons of small subterms. `ctx` maps each level to the innermost binder with that
-level. -/
+literal skeletons of small subterms. `ctx` maps each height to the innermost binder with that
+height. -/
 partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Nat USize := {}) :
     StateM CountState Unit := do
   if isUnshared e then return
@@ -279,7 +281,7 @@ partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Na
   let c := (← get).counts.getD key 0
   modify fun s => { s with counts := s.counts.insert key (c+1) }
   if c > 0 then return
-  -- only for terms that mention no binder: open ones differ per binder level, so they would
+  -- only for terms that mention no binder: open ones differ per binder height, so they would
   -- rarely be reused, and their bodies could not use other patterns
   if litPatterns && home.isNone then
     if let some (sk, ls, nodes) := abstractLits e then
@@ -290,7 +292,7 @@ partial def countOcc (e : Expr) (litPatterns : Bool) (ctx : PersistentHashMap Na
   let go (e : Expr) := countOcc e litPatterns ctx
   let goBody (b : Expr) := do
     let body ← withMemoC (bodyOf e b)
-    countOcc body litPatterns (ctx.insert (← withMemoC (levelOf e)) (exprPtr e))
+    countOcc body litPatterns (ctx.insert (← withMemoC (heightOf e)) (exprPtr e))
   match e with
   | .app f a => go f; go a
   | .lam _ t b _ | .forallE _ t b _ => go t; goBody b
@@ -346,8 +348,8 @@ structure PState where
   frames : Array Frame := #[{}]
   /-- printed names of the binders, by position -/
   names : Array String := #[]
-  /-- level ↦ positions of the binders with that level, innermost first -/
-  levelPos : Std.HashMap Nat (List Nat) := {}
+  /-- height ↦ positions of the binders with that height, innermost first -/
+  heightPos : Std.HashMap Nat (List Nat) := {}
   /-- by position: the binder (see `OccKey`) -/
   binders : Array USize := #[]
   /-- names currently in scope (binders and local context) -/
@@ -442,23 +444,23 @@ def freshName (n : Name) : PM (String × Option (String × Nat)) := do
   modify fun st => { st with nameFree := st.nameFree.insert base free }
   return (base ++ "_" ++ toString i, some (base, i))
 
-/-- Enter the binder named `nm` with level `lvl`: its name comes into scope, and a frame for its
+/-- Enter the binder named `nm` with height `hgt`: its name comes into scope, and a frame for its
 body is pushed. -/
-def pushBinder (nm : String × Option (String × Nat)) (lvl : Nat) (binder : Expr) : PM Unit :=
+def pushBinder (nm : String × Option (String × Nat)) (hgt : Nat) (binder : Expr) : PM Unit :=
   modify fun st => { st with
-    levelPos := st.levelPos.alter lvl fun ps => some (st.names.size :: ps.getD [])
+    heightPos := st.heightPos.alter hgt fun ps => some (st.names.size :: ps.getD [])
     binders := st.binders.push (exprPtr binder)
     names := st.names.push nm.1
     nameSuffix := st.nameSuffix.push nm.2
     used := st.used.insert nm.1
     frames := st.frames.push {} }
 
-/-- Leave the binder with level `lvl`, returning the frame of its body. -/
-def popBinder (lvl : Nat) : PM Frame := do
+/-- Leave the binder with height `hgt`, returning the frame of its body. -/
+def popBinder (hgt : Nat) : PM Frame := do
   let f := (← get).frames.back!
   modify fun st =>
     { st with
-      levelPos := st.levelPos.alter lvl fun | some (_ :: ps) => some ps | _ => none
+      heightPos := st.heightPos.alter hgt fun | some (_ :: ps) => some ps | _ => none
       used := st.used.erase st.names.back!
       names := st.names.pop
       nameFree := match st.nameSuffix.back! with
@@ -487,10 +489,10 @@ def shareName (e : Expr) (base? : Option String := none) : PM String := do
   modify fun st => { st with defNames := st.defNames.insert cand }
   return cand
 
-/-- The current binder instance of level `k` (see `OccKey`). -/
+/-- The current binder instance of height `k` (see `OccKey`). -/
 def instanceOf (k : Nat) : PM USize := do
   let st ← get
-  let some (p :: _) := st.levelPos[k]? | throwError "raw delab: unbound level {k}"
+  let some (p :: _) := st.heightPos[k]? | throwError "raw delab: unbound height {k}"
   return st.binders[p]!
 
 def isShared (e : Expr) : PM Bool := do
@@ -501,12 +503,12 @@ def isShared (e : Expr) : PM Bool := do
   return (← get).counts.getD (e, inst) 0 ≥ 2
 
 /-- The index of the frame of the scope where a meta-let for `e` is placed: the body of the
-innermost binder with the level of `e`'s home. -/
+innermost binder with the height of `e`'s home. -/
 def homeFrame (e : Expr) : PM Nat := do
   match ← withMemo (homeOf e) with
   | none => return 0
   | some k =>
-    let some (p :: _) := (← get).levelPos[k]? | throwError "raw delab: unbound level {k}"
+    let some (p :: _) := (← get).heightPos[k]? | throwError "raw delab: unbound height {k}"
     return p + 1
 
 /-- If `e` is printed through a literal pattern: the pattern's function and the literal
@@ -725,12 +727,12 @@ partial def prBinder (e : Expr) (isLam : Bool) (n : Name) (t b : Expr) (bi : Bin
   let ty ← capture (pr t)
   let nm ← freshName n
   emit (nm.1 ++ " : "); emitDoc ty; emit c
-  let lvl ← withMemo (levelOf e)
+  let hgt ← withMemo (heightOf e)
   let body ← withMemo (bodyOf e b)
-  pushBinder nm lvl e
+  pushBinder nm hgt e
   let bodyShared ← isShared body
   pr body
-  let f ← popBinder lvl
+  let f ← popBinder hgt
   -- group with a directly following binder of the same kind if no meta-let sits in between
   if f.defOut matches .empty && f.leadKw == some kw && !bodyShared then
     emit " "
@@ -743,9 +745,9 @@ partial def prCore (e : Expr) : PM Unit := do
   match e with
   | .bvar i => emit ("#" ++ toString i)
   | .fvar fid =>
-    if let some k := markerLevel? e then
+    if let some k := markerHeight? e then
       let st ← get
-      let some (p :: _) := st.levelPos[k]? | throwError "raw delab: unbound level {k}"
+      let some (p :: _) := st.heightPos[k]? | throwError "raw delab: unbound height {k}"
       emit st.names[p]!
     else
       let some decl := (← getLCtx).find? fid | throwError "raw delab: unknown free variable"
@@ -806,11 +808,11 @@ partial def prCore (e : Expr) : PM Unit := do
     let nm ← freshName n
     emit (nm.1 ++ " : "); emitDoc tDoc
     emit " := "; emitDoc vDoc; emit "; "
-    let lvl ← withMemo (levelOf e)
+    let hgt ← withMemo (heightOf e)
     let body ← withMemo (bodyOf e b)
-    pushBinder nm lvl e
+    pushBinder nm hgt e
     pr body
-    let f ← popBinder lvl
+    let f ← popBinder hgt
     emitDoc f.text
 
 partial def prCase (v : CaseView) : PM Unit := do
@@ -857,22 +859,22 @@ partial def prBinderNames (e : Expr) (n : Nat) : PM Unit := do
   if n == 0 then emit " => "; return ← pr e
   let mut cur := e
   let mut names := #[]
-  let mut lvls := #[]
+  let mut hgts := #[]
   for _ in [0:n] do
     let .lam x _ b _ := cur | throwError "raw delab: expected {n} binders"
     let nm ← freshName x
-    let lvl ← withMemo (levelOf cur)
+    let hgt ← withMemo (heightOf cur)
     let body ← withMemo (bodyOf cur b)
-    pushBinder nm lvl cur
+    pushBinder nm hgt cur
     names := names.push nm.1
-    lvls := lvls.push lvl
+    hgts := hgts.push hgt
     cur := body
   pr cur
   -- the text of each binder's scope goes into the enclosing scope; the outermost one after the
   -- names, so that no meta-let comes before the `=>`
   let mut text := Doc.empty
-  for lvl in lvls.reverse, i in [0:n] do
-    let f ← popBinder lvl
+  for hgt in hgts.reverse, i in [0:n] do
+    let f ← popBinder hgt
     text := f.text
     if i + 1 < n then emitDoc text
   for nm in names do emit (" " ++ nm)
@@ -891,7 +893,7 @@ partial def prHole (e : Expr) : PM Unit := do
   checkNoLevelMVars ty
   -- the type is a new term, not seen by the counting pass: count it now
   let mut ctx : PersistentHashMap Nat USize := {}
-  for (k, _) in (← get).levelPos do
+  for (k, _) in (← get).heightPos do
     ctx := ctx.insert k (← instanceOf k)
   let (counts, memo) ← modifyGet fun st =>
     ((st.counts, st.memo), { st with counts := {}, memo := {} })
@@ -981,7 +983,7 @@ def exprToRaw (e : Expr) (share := true) (maxBytes := 0) (litPatterns := true) :
     if vs.size ≥ 2 then patterns := patterns.insert sk (mkLitPattern vs.toArray)
   let mut used : Std.HashSet String := {}
   for decl in (← getLCtx) do
-    if (markerLevel? decl.toExpr).isSome then
+    if (markerHeight? decl.toExpr).isSome then
       throwError "raw delab: the local `{decl.userName}` has the free variable id \
         `{decl.fvarId.name}`, which the raw term printer reserves for its own use"
     used := used.insert (localToRaw decl.userName)

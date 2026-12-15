@@ -19,7 +19,7 @@ def isEvenBody (x : var W) : Body var label fn .bool :=
   .letin [W, W] (lsb, c0, ()) .ceql fun (even, ()) =>
   .ret even
 
-theorem isEven_wp {mem} (x : BitVec 64) (Q : Mem 64 → Bool → Prop) (hQ : isEvenSpec mem (x, ()) (fun mem y => Q mem y)) :
+theorem isEven_wp {mem} x Q (hQ : isEvenSpec mem (x, ()) Q) :
     Body.Wp mem (isEvenBody type.Interp Pre FnWp x) (fun _ x => Q mem x) := by
   unfold isEvenBody
   step
@@ -30,7 +30,9 @@ theorem isEven_wp {mem} (x : BitVec 64) (Q : Mem 64 → Bool → Prop) (hQ : isE
   simp
   apply Body.Wp.ret
   apply hQ mem
-  grind
+  simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
+    decide_eq_true_eq]
+  omega
 
 #reduce Body.interp 999 ∅ (isEvenBody type.Interp LabelVal FnValRes (.ofNat _ 7))
 #reduce Body.interp 999 ∅ (isEvenBody type.Interp LabelVal FnValRes (.ofNat _ 42))

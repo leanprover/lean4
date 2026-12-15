@@ -72,8 +72,10 @@ struct jit_site {
     type m_type = type::Object;
     std::vector<uint32_t> m_args; // slot byte offsets, `UINT32_MAX` for irrelevant arguments
     jit_fn * m_callee = nullptr;
-    uint64 m_epoch = 0;   // constant cache: interpreter instance of `m_value`
-    value m_value;
+    // constant cache: the value of the constant in one interpreter instance; entries are
+    // immutable and never freed, so that concurrent readers stay valid
+    struct const_entry { uint64 m_epoch; value m_value; };
+    std::atomic<const_entry *> m_const{nullptr};
 };
 
 static std::string jit_name_str(name const & n) { sstream ss; ss << n; return ss.str(); }
@@ -187,11 +189,13 @@ struct jit_state {
     std::deque<jit_site> m_sites;
     jit_stats m_stats;
     bool m_dump = false, m_stats_on = false;
+    long m_limit = -1;
     jit_state() {
         for (unsigned i = 0; i < JIT_OP_COUNT; i++) m_ops[jit_stencils[i].m_name] = i;
         m_mem.init();
         m_dump = getenv("LEAN_JIT_DUMP") != nullptr;
         m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
+        if (char const * l = getenv("LEAN_JIT_LIMIT")) m_limit = atol(l);
         if (m_stats_on) {
             static jit_state * self = this;
             atexit([] { self->print_stats(); });
@@ -242,6 +246,7 @@ class jit_compiler {
     jit_fn * m_fn = nullptr;
     unsigned m_num_vars = 0, m_cur_temps = 0, m_max_temps = 0;
     int32_t m_entry_label = -1;
+    size_t m_lowered = 0;
     std::unordered_map<size_t, std::pair<int32_t, array_ref<param>>> m_jps;
 
     [[noreturn]] void unsupported(std::string const & msg) { throw jit_unsupported{msg}; }
@@ -311,6 +316,7 @@ class jit_compiler {
         for (size_t i = 0; i < args.size(); i++) {
             uint32_t t = temp();
             while (t <= max_dst) t = temp();
+            tmps.push_back(t);
             if (arg_is_irrelevant(args[i])) emit("movi", {tmps[i], 1});
             else emit("mov", {tmps[i], slot(arg_var_id(args[i]))});
         }
@@ -755,6 +761,7 @@ private:
         f->m_num_params = ps.size();
         try {
             if (decl_tag(d) != decl_kind::Fun) unsupported("not a function");
+            if (m_st.m_limit >= 0 && static_cast<long>(m_st.m_stats.m_fns + m_lowered++) >= m_st.m_limit) unsupported("LEAN_JIT_LIMIT");
             for (size_t i = 0; i < ps.size(); i++) {
                 if (param_var(ps[i]).get_small_value() != i + 1) unsupported("parameter numbering");
                 (void)param_type(ps[i]);
@@ -897,6 +904,18 @@ private:
             if (m_st.m_dump)
                 fprintf(stderr, "[jit] %s: %zu instructions, %zu bytes, frame %u bytes at %p\n", jit_name_str(f->m_name).c_str(),
                         f->m_code.size(), static_cast<size_t>(addrs[j].back() - addrs[j][0]), f->m_frame_bytes, f->m_entry);
+            if (m_st.m_dump && getenv("LEAN_JIT_DUMP")[0] == '2') {
+                for (size_t i = 0; i < f->m_code.size(); i++) {
+                    jit_instr const & in = f->m_code[i];
+                    fprintf(stderr, "  %3zu %-24s", i, jit_stencils[in.m_op].m_name);
+                    for (unsigned h = 0; h < JIT_NUM_OPERANDS; h++)
+                        if (in.m_ops[h] && h != JIT_HOLE_E) fprintf(stderr, " %s=%d", h < 5 ? std::string(1, 'A' + h).c_str() : ("X" + std::to_string(h - 5)).c_str(), static_cast<int>(resolve(f, in.m_ops[h])));
+                    if (in.m_label >= 0) fprintf(stderr, " -> %d", f->m_label_pos[in.m_label]);
+                    if (in.m_callee) fprintf(stderr, " fn=%s", jit_name_str(in.m_callee->m_name).c_str());
+                    if (in.m_k) fprintf(stderr, " k=%llx", static_cast<unsigned long long>(in.m_k));
+                    fprintf(stderr, "\n");
+                }
+            }
             f->m_code.clear();
             f->m_code.shrink_to_fit();
         }
@@ -959,10 +978,10 @@ u64 jit_helpers::interp(u64 site, u64 * fp) {
 u64 jit_helpers::load(u64 site, u64 *) {
     jit_site & s = to_site(site);
     interpreter & i = *g_interpreter;
-    if (s.m_epoch == i.m_jit_epoch) return s.m_value.m_num;
+    jit_site::const_entry * e = s.m_const.load(std::memory_order_acquire);
+    if (e && e->m_epoch == i.m_jit_epoch) return e->m_value.m_num;
     value v = i.load(s.m_fn, s.m_mod.raw(), s.m_type);
-    s.m_value = v;
-    s.m_epoch = i.m_jit_epoch;
+    s.m_const.store(new jit_site::const_entry{i.m_jit_epoch, v}, std::memory_order_release);
     return v.m_num;
 }
 

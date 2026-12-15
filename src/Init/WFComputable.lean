@@ -130,7 +130,7 @@ theorem fixGraph_fixC {α : Sort u} {C : α → Sort v} {r : α → α → Prop}
 @[csimp] public theorem fix_eq_fixC : @fix = @fixC := by
   funext α C r hwf F x
   exact FixGraph.unique F
-    (fixGraph_fixF F x (apply hwf x))
-    (fixGraph_fixC hwf F x (apply hwf x))
+    (fixGraph_fixF F x (hwf.acc x))
+    (fixGraph_fixC hwf F x (hwf.acc x))
 
 end WellFounded

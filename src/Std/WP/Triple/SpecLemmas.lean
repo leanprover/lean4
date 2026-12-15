@@ -2436,7 +2436,7 @@ theorem Spec.repeatM [MonadicWP.IsLaxDistrib m]
         (measure.EvalsTo a n ⊓ inv (.inl a))
         (fun b => inv (.inr b))
         einv
-    from (key minit (measure.wellFounded.apply minit) init).le_wp
+    from (key minit (measure.wellFounded.acc minit) init).le_wp
   intro n hacc
   induction hacc with
   | intro n _ ih =>

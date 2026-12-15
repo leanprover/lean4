@@ -246,8 +246,8 @@ theorem acc_lex_inr (aca : ∀ a, Acc (Lex r s) (inl a)) {b} (acb : Acc s b) :
     | sep => exact aca _
 
 theorem wellFounded_lex (ha : WellFounded r) (hb : WellFounded s) : WellFounded (Lex r s) :=
-  have aca : ∀ a, Acc (Lex r s) (inl a) := fun a => acc_lex_inl (ha.apply a)
-  ⟨fun x => Sum.recOn x aca fun b => acc_lex_inr aca (hb.apply b)⟩
+  have aca : ∀ a, Acc (Lex r s) (inl a) := fun a => acc_lex_inl (ha.acc a)
+  ⟨fun x => Sum.recOn x aca fun b => acc_lex_inr aca (hb.acc b)⟩
 
 @[deprecated acc_lex_inl (since := "2026-12-15")]
 abbrev lex_acc_inl := @acc_lex_inl

@@ -308,15 +308,16 @@ struct jit_state {
     }
 };
 static jit_state * g_jit = nullptr;
-static int g_jit_enabled = -1;
 
 bool jit_enabled() {
-    if (g_jit_enabled < 0) {
+    // initialization of a local static is thread-safe; `g_jit` is set before any thread sees `true`
+    static bool const enabled = [] {
         char const * e = getenv("LEAN_JIT");
-        g_jit_enabled = e && *e && strcmp(e, "0") != 0;
-        if (g_jit_enabled) g_jit = new jit_state();
-    }
-    return g_jit_enabled;
+        bool on = e && *e && strcmp(e, "0") != 0;
+        if (on) g_jit = new jit_state();
+        return on;
+    }();
+    return enabled;
 }
 
 static bool type_is_int_class(type t) {

@@ -321,11 +321,12 @@ end
 section
 variable {α : Sort u} {β : Sort v} {r : β → β → Prop}
 
-private theorem InvImage.accAux (f : α → β) {b : β} (ac : Acc r b) : (x : α) → f x = b → Acc (InvImage r f) x :=
-  Acc.recOn ac fun _ _ ih => fun _ e => Acc.intro _ (fun y lt => ih (f y) (e ▸ lt) y rfl)
-
 theorem Acc.invImage {a : α} (f : α → β) (ac : Acc r (f a)) : Acc (InvImage r f) a :=
-  InvImage.accAux f ac a rfl
+  aux f ac a rfl
+where
+  aux (f : α → β) {b : β} (ac : Acc r b) : (x : α) → f x = b → Acc (InvImage r f) x :=
+    Acc.recOn ac fun _ _ ih => fun _ e => Acc.intro _ (fun y lt => ih (f y) (e ▸ lt) y rfl)
+
 
 theorem WellFounded.invImage (f : α → β) (h : WellFounded r) : WellFounded (InvImage r f) :=
   ⟨fun a => (h.acc (f a)).invImage f⟩
@@ -348,10 +349,8 @@ theorem Acc.transGen (h : Acc r a) : Acc (TransGen r) a := by
   | intro x _ H =>
     refine Acc.intro x fun y hy ↦ ?_
     cases hy with
-    | single hyx =>
-      exact H y hyx
-    | tail hyz hzx =>
-      exact (H _ hzx).inv hyz
+    | single hyx => exact H y hyx
+    | tail hyz hzx => exact (H _ hzx).inv hyz
 
 theorem acc_transGen_iff : Acc (TransGen r) a ↔ Acc r a :=
   ⟨Acc.subrelation TransGen.single, Acc.transGen⟩
@@ -471,7 +470,7 @@ the first component according to `ha`, or keep it fixed and decrease the second 
 instance [ha : WellFoundedRelation α] [hb : WellFoundedRelation β] : WellFoundedRelation (α × β) :=
   ha.prodLex hb
 
-theorem lex_of_rel (a b : α × β) (h : Rel ra rb a b) : Prod.Lex ra rb a b := by
+theorem Rel.lex (a b : α × β) (h : Rel ra rb a b) : Prod.Lex ra rb a b := by
   cases h with
   | intro h₁ _ => exact Prod.Lex.left _ _ h₁
 
@@ -663,8 +662,8 @@ abbrev Prod.lexAccessible := @Prod.acc_lex
 @[deprecated WellFoundedRelation.prodLex (since := "2026-12-15")]
 abbrev Prod.lex := @WellFoundedRelation.prodLex
 
-@[deprecated Prod.lex_of_rel (since := "2026-12-15")]
-abbrev Prod.RProdSubLex := @Prod.lex_of_rel
+@[deprecated Prod.Rel.lex (since := "2026-12-15")]
+abbrev Prod.RProdSubLex := @Prod.Rel.lex
 
 @[deprecated PSigma.acc_lex (since := "2026-12-15")]
 abbrev PSigma.lexAccessible := @PSigma.acc_lex

@@ -160,6 +160,9 @@ bool event_loop::stop_for_exit(deadline until) {
         uv_library_shutdown();
         shut_down = true;
     }
+    // The loop thread takes the lock even when `until` has passed, as before `main` returns, when its
+    // flush deadline is not set yet.
+    until = std::max(until, std::chrono::steady_clock::now() + std::chrono::seconds(1));
     poll_backoff backoff;
     while (!shut_down) {
         if (std::chrono::steady_clock::now() >= until) return false;

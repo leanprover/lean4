@@ -415,9 +415,9 @@ def parseLevelsOpt (afterName : Nat) : M (List Level) := do
   if isTokAt inp afterName ".{" then
     setPos (skipWs inp (afterName+2))
     let mut ls := #[]
-    if (← peek) != 125 then
+    if (← peek) != 125 then -- `}`
       ls := ls.push (← parseLevel)
-      while (← peek) == 44 do
+      while (← peek) == 44 do -- `,`
         advance 1
         ls := ls.push (← parseLevel)
     expectTok "}"
@@ -496,7 +496,8 @@ def majorInfo (ty : Expr) : M MajorInfo := do
 
 /-- The universe levels for `T.casesOn`: the motive's universe (given explicitly as `case.{u}`,
 needed iff `T` has large elimination) followed by `T`'s levels. -/
-def casesOnLevels (mi : MajorInfo) (casesInfo : ConstantInfo) (ls : List Level) : M (List Level) := do
+def casesOnLevels (mi : MajorInfo) (casesInfo : ConstantInfo) (ls : List Level) :
+    M (List Level) := do
   if casesInfo.levelParams.length == mi.us.length + 1 then
     let [u] := ls | err m!"`{casesInfo.name}` needs the motive's universe: `case.\{u}`"
     return u :: mi.us
@@ -560,13 +561,13 @@ partial def parseTermCore : M Expr := do
   let inp := (← read).input
   let p ← getPos
   let b := byteAt inp p
-  if b == 40 then parseApp
-  else if b == 64 then parseConst
-  else if b == 36 then parseMeta
-  else if b == 63 then parseHole
-  else if b == 35 then advance 1; return mkBVar (← readNat)
+  if b == 40 then parseApp -- `(`
+  else if b == 64 then parseConst -- `@`
+  else if b == 36 then parseMeta -- `$`
+  else if b == 63 then parseHole -- `?`
+  else if b == 35 then advance 1; return mkBVar (← readNat) -- `#`
   else if isDigitB b then return mkRawNatLit (← readNat)
-  else if b == 34 then parseStrLit
+  else if b == 34 then parseStrLit -- `"`
   else if isTokAt inp p "b\"" then parseByteArrayLit
   else
     let (c, n) := decodeAt inp p
@@ -603,7 +604,7 @@ partial def parseApp : M Expr := do
   let segPos ← getPos
   let f ← parseTerm
   let args ← parseArgs
-  if (← peek) == 41 then
+  if (← peek) == 41 then -- `)`
     advance 1
     return ← mkAppSeg segPos f args
   -- `<|`: collect the further segments
@@ -614,7 +615,7 @@ partial def parseApp : M Expr := do
     let f ← parseTerm
     let args ← parseArgs
     segs := segs.push { pos := segPos, fn := f, args }
-    if (← peek) == 41 then break
+    if (← peek) == 41 then break -- `)`
   advance 1
   let last := segs.back!
   let mut r ← mkAppSeg last.pos last.fn last.args
@@ -627,7 +628,7 @@ where
   /-- Arguments, up to `)` or `<|`. -/
   parseArgs : M (Array Expr) := do
     let mut args := #[]
-    while (← peek) != 41 do
+    while (← peek) != 41 do -- `)`
       if (← peek) == 0 then err "expected `)`"
       if ← nextIsTok "<|" then break
       args := args.push (← parseTerm)
@@ -636,7 +637,7 @@ where
   beta-reduced when applied. -/
   mkAppSeg (pos : Nat) (f : Expr) (args : Array Expr) : M Expr := do
     let inp := (← read).input
-    unless byteAt inp pos == 36 && f.isLambda do return mkAppN f args
+    unless byteAt inp pos == 36 && f.isLambda do return mkAppN f args -- `$`
     let r ← withLiftCache (betaMemo f args)
     if (← read).record then
       if let some n := metaNameAt? inp pos then
@@ -674,8 +675,8 @@ partial def parseMeta : M Expr := do
 partial def parseHole : M Expr := do
   let p ← getPos
   advance 1
-  if (← peek) == 40 then return ← parseTacHole p
-  if (← peek) == 91 then return ← parseInstHole p
+  if (← peek) == 40 then return ← parseTacHole p -- `(`
+  if (← peek) == 91 then return ← parseInstHole p -- `[`
   let name ← readBinderName
   let ty ←
     if (← nextIsTok ":") && !(← nextIsTok ":=") then
@@ -721,7 +722,8 @@ partial def parseStrLit : M Expr := do
   return mkStrLit (← finishLexed (← liftLex (scanStrLit (← read).input (← getPos))))
 
 partial def parseByteArrayLit : M Expr := do
-  return .lit (.byteArrayVal (← finishLexed (← liftLex (scanByteArrayLit (← read).input (← getPos)))))
+  let bs ← liftLex (scanByteArrayLit (← read).input (← getPos))
+  return .lit (.byteArrayVal (← finishLexed bs))
 
 /-- Parse binder groups up to (and including) the token `term`, pushing them on the stack. -/
 partial def parseBinders (term : String) : M Nat := do
@@ -764,7 +766,7 @@ partial def parseForall : M Expr := do
 
 /-- `raw_let $m := v; body` (after `raw_let`) -/
 partial def parseMetaLet : M Expr := do
-  unless (← peek) == 36 do err "expected `$` and the name of the meta-let"
+  unless (← peek) == 36 do err "expected `$` and the name of the meta-let" -- `$`
   let p := (← getPos) + 1
   let some l := scanNameAt? (← read).input p | errAt p "expected name after `$`"
   let n ← finishLexed l
@@ -774,8 +776,8 @@ partial def parseMetaLet : M Expr := do
   let d ← depth
   let old := (← get).metas[n]?
   modify fun s =>
-    { s with metas := s.metas.insert n { value := v, depth := d, id := s.nextMetaId, defPos := p - 1 },
-             nextMetaId := s.nextMetaId + 1 }
+    let m := { value := v, depth := d, id := s.nextMetaId, defPos := p - 1 }
+    { s with metas := s.metas.insert n m, nextMetaId := s.nextMetaId + 1 }
   let body ← parseTerm
   modify fun s => { s with metas := match old with
     | some o => s.metas.insert n o
@@ -796,7 +798,7 @@ partial def parseLet (nondep : Bool) : M Expr := do
   return .letE name ty val body nondep
 
 partial def parseProj : M Expr := do
-  unless (← peek) == 64 do err "expected `@StructName`"
+  unless (← peek) == 64 do err "expected `@StructName`" -- `@`
   let p := (← getPos) + 1
   let some l := scanNameAt? (← read).input p | errAt p "expected structure name after `@`"
   let n ← finishLexed l
@@ -841,9 +843,9 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
   -- alternatives, in the written order
   expectTok "{"
   let mut alts : Array (ConstructorVal × Expr) := #[]
-  if (← peek) == 124 then advance 1
+  if (← peek) == 124 then advance 1 -- `|`
   repeat
-    if (← peek) == 125 then advance 1; break
+    if (← peek) == 125 then advance 1; break -- `}`
     let p ← getPos
     let wildcard := isUnderscoreAt (← read).input p
     if wildcard then
@@ -857,7 +859,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
       let elseAlt := mkLambdas (← popBinders 1) body
       expectTok "}"
       return mkAppN sparseHead (alts.map (·.2) |>.push elseAlt)
-    let ctorName ← if (← peek) == 64 then advance 1; readBinderName else readBinderName
+    let ctorName ← if (← peek) == 64 then advance 1; readBinderName else readBinderName -- `@`
     let ctor ← resolveCtor mi.ind ctorName
     let mut fieldNames := #[]
     while !(← nextIsTok "=>") do fieldNames := fieldNames.push (← readBinderName)
@@ -873,7 +875,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (motive : Expr) (ls : Lis
     let alt := mkLambdas (← popBinders fieldNames.size) body
     if alts.any (·.1.cidx == ctor.cidx) then errAt p m!"duplicate alternative for `{ctor.name}`"
     alts := alts.push (ctor, alt)
-    if (← peek) == 124 then advance 1
+    if (← peek) == 124 then advance 1 -- `|`
   let mut ms := #[]
   for j in [0:nc] do
     let some (_, m) := alts.find? (·.1.cidx == j)

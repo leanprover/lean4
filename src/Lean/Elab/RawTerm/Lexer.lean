@@ -44,11 +44,11 @@ structure Lexed (α : Type) where
 /-- Decode the UTF-8 character at `i`, returning it and its byte length. -/
 @[inline] def decodeAt (inp : ByteArray) (i : Nat) : Char × Nat :=
   let b0 := byteAt inp i
-  if b0 < 0x80 then (Char.ofNat b0.toNat, 1)
-  else if b0 < 0xE0 then
+  if b0 < 0x80 then (Char.ofNat b0.toNat, 1) -- ASCII
+  else if b0 < 0xE0 then -- two-byte sequence
     let c := ((b0.toNat &&& 0x1F) <<< 6) ||| (byteAt inp (i+1)).toNat &&& 0x3F
     (Char.ofNat c, 2)
-  else if b0 < 0xF0 then
+  else if b0 < 0xF0 then -- three-byte sequence
     let c := ((b0.toNat &&& 0x0F) <<< 12) ||| (((byteAt inp (i+1)).toNat &&& 0x3F) <<< 6) |||
       ((byteAt inp (i+2)).toNat &&& 0x3F)
     (Char.ofNat c, 3)
@@ -57,7 +57,7 @@ structure Lexed (α : Type) where
       (((byteAt inp (i+2)).toNat &&& 0x3F) <<< 6) ||| ((byteAt inp (i+3)).toNat &&& 0x3F)
     (Char.ofNat c, 4)
 
-@[inline] def isDigitB (b : UInt8) : Bool := b ≥ 48 && b ≤ 57
+@[inline] def isDigitB (b : UInt8) : Bool := b ≥ 48 && b ≤ 57 -- `0`–`9`
 
 @[inline] def isIdFirst (c : Char) : Bool := c.isAlpha || c == '_' || isLetterLike c
 @[inline] def isIdRest (c : Char) : Bool :=
@@ -67,6 +67,7 @@ structure Lexed (α : Type) where
 /-- Skip whitespace and comments (`-- …` and non-nesting `/- … -/`). -/
 partial def skipWs (inp : ByteArray) (i : Nat) : Nat :=
   let b := byteAt inp i
+  -- space, newline, tab, carriage return
   if b == 32 || b == 10 || b == 9 || b == 13 then skipWs inp (i+1)
   else if b == 45 && byteAt inp (i+1) == 45 then -- `--`
     skipWs inp (toEol (i+2))
@@ -75,10 +76,10 @@ partial def skipWs (inp : ByteArray) (i : Nat) : Nat :=
   else i
 where
   toEol (i : Nat) : Nat :=
-    if i ≥ inp.size then i else if byteAt inp i == 10 then i+1 else toEol (i+1)
+    if i ≥ inp.size then i else if byteAt inp i == 10 then i+1 else toEol (i+1) -- newline
   toEnd (i : Nat) : Nat :=
     if i ≥ inp.size then i
-    else if byteAt inp i == 45 && byteAt inp (i+1) == 47 then i+2 else toEnd (i+1)
+    else if byteAt inp i == 45 && byteAt inp (i+1) == 47 then i+2 else toEnd (i+1) -- `-/`
 
 /-- Scan one name component starting at `i`; returns its end, or `i` if there is none. -/
 partial def scanComponent (inp : ByteArray) (i : Nat) (allowNum : Bool) : Nat :=
@@ -86,7 +87,7 @@ partial def scanComponent (inp : ByteArray) (i : Nat) (allowNum : Bool) : Nat :=
   if b == 0xC2 && byteAt inp (i+1) == 0xAB then -- `«`
     let rec go (j : Nat) : Nat :=
       if j ≥ inp.size then j
-      else if byteAt inp j == 0xC2 && byteAt inp (j+1) == 0xBB then j+2 else go (j+1)
+      else if byteAt inp j == 0xC2 && byteAt inp (j+1) == 0xBB then j+2 else go (j+1) -- `»`
     go (i+2)
   else if isDigitB b then
     if allowNum then
@@ -99,7 +100,7 @@ partial def scanComponent (inp : ByteArray) (i : Nat) (allowNum : Bool) : Nat :=
     else
       let rec rest (j : Nat) : Nat :=
         let b := byteAt inp j
-        if b < 0x80 then
+        if b < 0x80 then -- ASCII
           -- ASCII fast path: [A-Za-z0-9_'!?]
           if (b ≥ 97 && b ≤ 122) || (b ≥ 65 && b ≤ 90) || isDigitB b || b == 95 || b == 39 ||
               b == 33 || b == 63 then rest (j+1) else j
@@ -129,7 +130,7 @@ where
   go (acc : Name) (i : Nat) : Name :=
     let ce := scanComponent inp i true
     let acc :=
-      if byteAt inp i == 0xC2 then .str acc (substr inp (i+2) (ce-2))
+      if byteAt inp i == 0xC2 then .str acc (substr inp (i+2) (ce-2)) -- `«`
       else if isDigitB (byteAt inp i) then .num acc (substr inp i ce).toNat!
       else .str acc (substr inp i ce)
     if ce < e then go acc (ce+1) else acc
@@ -155,11 +156,11 @@ where
   isTokAt inp p kw &&
     let q := p + kw.utf8ByteSize
     let b := byteAt inp q
-    b != 46 && (b == 0 || !isIdRest (decodeAt inp q).1)
+    b != 46 && (b == 0 || !isIdRest (decodeAt inp q).1) -- `.`
 
 /-- Is the anonymous binder name `_` (and not a name starting with `_`) at position `p`? -/
 @[inline] def isUnderscoreAt (inp : ByteArray) (p : Nat) : Bool :=
-  byteAt inp p == 95 && !(isIdRest (decodeAt inp (p+1)).1)
+  byteAt inp p == 95 && !(isIdRest (decodeAt inp (p+1)).1) -- `_`
 
 /-- The decimal numeral at position `p`, if any. -/
 def scanNat (inp : ByteArray) (p : Nat) : Option (Lexed Nat) := Id.run do
@@ -177,7 +178,7 @@ def scanNameAt? (inp : ByteArray) (p : Nat) : Option (Lexed Name) :=
 
 /-- The meta-let name after the `$` at position `p`, if there is one. -/
 def metaNameAt? (inp : ByteArray) (p : Nat) : Option Name :=
-  if byteAt inp p == 36 then (scanNameAt? inp (p + 1)).map (·.val) else none
+  if byteAt inp p == 36 then (scanNameAt? inp (p + 1)).map (·.val) else none -- `$`
 
 /-- The bracket that opens a binder group. -/
 inductive BinderBracket where
@@ -190,9 +191,9 @@ def BinderBracket.tokens : BinderBracket → String × String
 /-- The bracket of a binder group at position `p`, if any. -/
 def binderBracketAt? (inp : ByteArray) (p : Nat) : Option BinderBracket :=
   let b := byteAt inp p
-  if b == 40 then some .paren
-  else if b == 123 then some .brace
-  else if b == 91 then some .bracket
+  if b == 40 then some .paren -- `(`
+  else if b == 123 then some .brace -- `{`
+  else if b == 91 then some .bracket -- `[`
   else if isTokAt inp p "⦃" then some .strict
   else none
 
@@ -205,15 +206,15 @@ def scanParenText (inp : ByteArray) (p : Nat) : Except LexError (Lexed String) :
   while depth > 0 do
     let b := byteAt inp i
     if b == 0 then throw { pos := p, msg := "unterminated parenthesis" }
-    if b == 40 then depth := depth + 1
-    if b == 41 then depth := depth - 1
+    if b == 40 then depth := depth + 1 -- `(`
+    if b == 41 then depth := depth - 1 -- `)`
     i := i + 1
   return { val := substr inp start (i - 1), stop := i }
 
 def hexDigit? (b : UInt8) : Option Nat :=
-  if 48 ≤ b && b ≤ 57 then some (b - 48).toNat
-  else if 97 ≤ b && b ≤ 102 then some (b - 87).toNat
-  else if 65 ≤ b && b ≤ 70 then some (b - 55).toNat
+  if 48 ≤ b && b ≤ 57 then some (b - 48).toNat -- `0`–`9`
+  else if 97 ≤ b && b ≤ 102 then some (b - 87).toNat -- `a`–`f`
+  else if 65 ≤ b && b ≤ 70 then some (b - 55).toNat -- `A`–`F`
   else none
 
 /-- Decode the escape sequence after the `\` at `i - 1` in a string or byte array literal, returning
@@ -241,7 +242,7 @@ def decodeEscape (inp : ByteArray) (i : Nat) (allowU : Bool) : Except LexError (
       throw <| err s!"invalid escape sequence: `{substr inp (i - 1) (i + 5)}` is not a Unicode \
         scalar value"
     return { val := v, stop := i + 5 }
-  else if c == 117 then
+  else if c == 117 then -- `u`
     throw <| err "invalid escape sequence: byte array literals have no `\\u` escapes, use `\\x`"
   else
     throw <| err s!"invalid escape sequence, expected one of `\\n`, `\\t`, `\\r`, `\\\\`, \
@@ -258,8 +259,8 @@ def scanStrLit (inp : ByteArray) (start : Nat) : Except LexError (Lexed String) 
               hint? := some "the raw term ends at the first `⟧`, also inside string literals; \
                 write `⟧` as `\\u27e7` there" }
     let b := byteAt inp i
-    if b == 34 then break
-    if b == 92 then
+    if b == 34 then break -- `"`
+    if b == 92 then -- `\`
       let c ← decodeEscape inp (i+1) (allowU := true)
       s := s.push (Char.ofNat c.val); i := c.stop
     else
@@ -275,11 +276,11 @@ def scanByteArrayLit (inp : ByteArray) (start : Nat) : Except LexError (Lexed By
   repeat
     if i ≥ inp.size then throw { pos := start, msg := "unterminated byte array literal" }
     let b := byteAt inp i
-    if b == 34 then break
-    if b == 92 then
+    if b == 34 then break -- `"`
+    if b == 92 then -- `\`
       let c ← decodeEscape inp (i+1) (allowU := false)
       bs := bs.push c.val.toUInt8; i := c.stop
-    else if b < 128 then
+    else if b < 128 then -- ASCII
       bs := bs.push b; i := i + 1
     else
       throw { pos := i, msg := "non-ASCII character in byte array literal, use `\\x` escapes" }

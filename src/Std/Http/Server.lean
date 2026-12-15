@@ -142,6 +142,19 @@ private def frameCancellation (s : Server) (releaseConnectionPermit : Bool := fa
         s.shutdownDone.cancel .shutdown
 
 /--
+Shuts the server down when `action` fails because the program is finishing, so that `waitShutdown`
+returns once its connections have ended.
+-/
+@[inline]
+private def shutdownOnCanceled (s : Server) (action : ContextAsync α) : ContextAsync α := do
+  try
+    action
+  catch e =>
+    if e.isCanceled then
+      s.context.cancel .shutdown
+    throw e
+
+/--
 Start a new HTTP/1.1 server on the given socket address. This function uses `Async` to handle tasks
 and TCP connections, and returns a `Server` structure that can be used to cancel the server.
 -/
@@ -159,7 +172,7 @@ def serve {σ : Type} [Handler σ]
   let httpServer ← Server.new config (some localAddr)
 
   let runServer := do
-    frameCancellation httpServer (action := do
+    frameCancellation httpServer (action := shutdownOnCanceled httpServer do
       while true do
         let permitAcquired ←
           if let some limit := httpServer.connectionLimit then

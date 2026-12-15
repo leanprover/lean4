@@ -1,6 +1,6 @@
 module
 
-import Plain.ImportAll
+import Plain.UsesTest
 import Test.UsesDep
 import Test.UsesPlain
 

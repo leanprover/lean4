@@ -1,4 +1,4 @@
 module
 
 public import Plain.P
-public import Plain.ImportAll
+public import Plain.UsesTest

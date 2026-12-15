@@ -132,19 +132,20 @@ struct jit_helpers {
     static u64 interp(u64 site, u64 * fp);
     static u64 load(u64 site, u64 * fp);
     static u64 pap(u64 site, u64 * fp);
-    static uint64 epoch(interpreter & i) { return i.m_jit_epoch; }
+    static void sync_consts(interpreter & i, u64 * hdr);
     [[noreturn]] static void stack_overflow() { throw stack_space_exception("interpreter"); }
 };
 
-/* Entry into JIT code from C++. The value stack header holds the first free slot (word 0) and the
-   epoch of the current interpreter (word 1), which `ldconst` compares with the epoch of a cache
-   entry. Both words return to their old values on every exit. */
+/* Entry into JIT code from C++. The value stack header holds the first free slot (word 0), the
+   constant table of the current interpreter (words 1 and 3, see `ldconst`) and the native stack limit
+   (word 2). Words 0, 1 and 3 return to their old values on every exit. */
 struct jit_entry_scope {
-    u64 * m_s; u64 m_free, m_epoch;
-    jit_entry_scope(): m_s(jit_stack()), m_free(m_s[0]), m_epoch(m_s[1]) {
-        m_s[1] = g_interpreter ? jit_helpers::epoch(*g_interpreter) : ~u64(0);
+    u64 * m_s; u64 m_free, m_consts, m_num_consts;
+    jit_entry_scope(): m_s(jit_stack()), m_free(m_s[0]), m_consts(m_s[1]), m_num_consts(m_s[3]) {
+        if (g_interpreter) jit_helpers::sync_consts(*g_interpreter, m_s);
+        else m_s[3] = 0;
     }
-    ~jit_entry_scope() { m_s[0] = m_free; m_s[1] = m_epoch; }
+    ~jit_entry_scope() { m_s[0] = m_free; m_s[1] = m_consts; m_s[3] = m_num_consts; }
     u64 * fp() const { return reinterpret_cast<u64 *>(m_free); }
 };
 static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n);
@@ -186,17 +187,15 @@ static void * jit_cstub(unsigned arity) {
 }
 
 /* call-site records of helper calls; they live as long as the code */
+static std::atomic<size_t> g_jit_num_consts{0};
+
 struct jit_site {
-    // constant cache: the value of the constant in one interpreter instance; entries are
-    // immutable and never freed, so that concurrent readers stay valid. `ldconst` reads this
-    // member through the address of the site, so it comes first.
-    struct const_entry { uint64 m_epoch; value m_value; };
-    std::atomic<const_entry *> m_const{nullptr};
     name m_fn;
     object_ref m_mod;
     type m_type = type::Object;
     std::vector<uint32_t> m_args; // slot byte offsets, `UINT32_MAX` for irrelevant arguments
     jit_fn * m_callee = nullptr;
+    uint32_t m_const_idx = 0; // index of a constant site in the constant tables
 };
 
 static std::string jit_name_str(name const & n) { sstream ss; ss << n; return ss.str(); }
@@ -435,10 +434,11 @@ class jit_compiler {
         s.m_mod = object_ref(mod, true);
         return s;
     }
-    void emit_helper(uint32_t dst, u64 (*h)(u64, u64 *), jit_site & s, char const * op = "helper") {
+    jit_instr & emit_helper(uint32_t dst, u64 (*h)(u64, u64 *), jit_site & s, char const * op = "helper") {
         jit_instr & i = emit(op, {dst});
         i.m_f = reinterpret_cast<void *>(h);
         i.m_k = reinterpret_cast<u64>(&s);
+        return i;
     }
 
 public:
@@ -585,7 +585,8 @@ private:
     void lower_load(uint32_t dst, type ty, name const & fn, b_obj_arg mod) {
         jit_site & s = new_site(fn, mod);
         s.m_type = ty;
-        emit_helper(dst, jit_helpers::load, s, "ldconst");
+        s.m_const_idx = g_jit_num_consts++;
+        emit_helper(dst, jit_helpers::load, s, "ldconst").m_ops[1] = s.m_const_idx;
     }
 
     void emit_ctor_fields(uint32_t dst, array_ref<arg> const & args) {
@@ -1212,13 +1213,29 @@ u64 jit_helpers::interp(u64 site, u64 * fp) {
     return g_interpreter->call_decl_values(f->m_decl, vals, f->m_num_params).m_num;
 }
 
+void jit_helpers::sync_consts(interpreter & i, u64 * hdr) {
+    size_t n = g_jit_num_consts.load(std::memory_order_relaxed);
+    if (i.m_jit_num_consts < n) {
+        size_t m = std::max<size_t>(64, i.m_jit_num_consts);
+        while (m < n) m *= 2;
+        std::unique_ptr<uint64[]> t(new uint64[2 * m]());
+        if (i.m_jit_consts) memcpy(t.get(), i.m_jit_consts, 2 * i.m_jit_num_consts * sizeof(uint64));
+        i.m_jit_consts = t.get();
+        i.m_jit_num_consts = m;
+        i.m_jit_const_tables.push_back(std::move(t));
+    }
+    hdr[1] = reinterpret_cast<u64>(i.m_jit_consts);
+    hdr[3] = i.m_jit_num_consts;
+}
+
 u64 jit_helpers::load(u64 site, u64 *) {
     jit_site & s = to_site(site);
     interpreter & i = *g_interpreter;
-    jit_site::const_entry * e = s.m_const.load(std::memory_order_acquire);
-    if (e && e->m_epoch == i.m_jit_epoch) return e->m_value.m_num;
     value v = i.load(s.m_fn, s.m_mod.raw(), s.m_type);
-    s.m_const.store(new jit_site::const_entry{i.m_jit_epoch, v}, std::memory_order_release);
+    u64 * hdr = jit_stack();
+    sync_consts(i, hdr);
+    i.m_jit_consts[2 * s.m_const_idx] = 1;
+    i.m_jit_consts[2 * s.m_const_idx + 1] = v.m_num;
     return v.m_num;
 }
 

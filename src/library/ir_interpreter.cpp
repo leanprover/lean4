@@ -404,7 +404,6 @@ bool jit_enabled();
 jit_fn * jit_get(interpreter & interp, decl const & d);
 union value;
 value jit_invoke(jit_fn * f, value const * args, size_t n);
-static std::atomic<uint64> g_jit_epoch_counter{1};
 
 /* `extern` scalar and array primitives that `call` evaluates in place, with the `lean.h` function
    that implements them natively, instead of calling their boxed wrappers, which box scalar
@@ -502,8 +501,11 @@ void reset_non_native_modules() {
 class interpreter {
     friend class jit_compiler;
     friend struct jit_helpers;
-    // identifies this instance in the constant caches of JIT call sites
-    uint64 m_jit_epoch = g_jit_epoch_counter++;
+    // the values of constants loaded by JIT code in this instance, as `{loaded, value}` pairs indexed by
+    // constant site; a grown table replaces `m_jit_consts`, older tables stay valid until destruction
+    std::vector<std::unique_ptr<uint64[]>> m_jit_const_tables;
+    uint64 * m_jit_consts = nullptr;
+    size_t m_jit_num_consts = 0;
     // stack of IR variable slots
     std::vector<value> m_arg_stack;
     // stack of join points

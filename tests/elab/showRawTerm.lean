@@ -5,7 +5,7 @@ suggestion does not refer to them. -/
 -- the matcher `match_1` is inlined to `Nat.casesOn`
 /--
 info: Try this:
-  [apply] raw⟦ fun (n : @Nat) => (@Nat.casesOn.{1} (fun (x : @Nat) => @Nat) n (@OfNat.ofNat.{0} @Nat 1 (@instOfNatNat 1)) (fun (n_1 : @Nat) => n_1)) ⟧
+  [apply] raw⟦ fun (n : @Nat) => match.{1} n : @Nat motive @Nat { zero => (@OfNat.ofNat.{0} @Nat 1 (@instOfNatNat 1)) | succ n_1 => n_1 } ⟧
 -/
 #guard_msgs in
 def f1 : Nat → Nat := show_raw_term fun n => match n with | 0 => 1 | k+1 => k

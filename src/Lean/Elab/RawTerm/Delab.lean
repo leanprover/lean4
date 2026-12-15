@@ -27,7 +27,7 @@ open Lean Meta
 namespace Lean.Elab.RawTerm.Delab
 
 def keywords : Std.HashSet String := Std.HashSet.ofList
-  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "cases", "if_let",
+  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "match", "if",
    "as", "with", "return", "then", "else", "_"]
 
 def isIdent (s : String) : Bool :=
@@ -523,9 +523,96 @@ where
         | none => args := args.set! p (some ls[i]!)
     return args.mapM id
 
+/-- A `casesOn` application that is printed as `match`. -/
+structure MatchView where
+  ind : InductiveVal
+  /-- the motive's universe, if the inductive has large elimination -/
+  motiveLvl? : Option Level
+  /-- the type of the major premise -/
+  majorTy : Expr
+  major : Expr
+  motiveFn : Expr
+  /-- whether the motive does not depend on its binders, and is printed as its body -/
+  nondep : Bool
+  minors : Array Expr
+  extra : Array Expr
+
+/-- `e` as a `match`, if parsing that gives `e` back: the motive and the alternatives must bind
+the indices, the major premise and the fields with exactly the types the parser computes for
+them (see `Parser.majorInfo` and `Parser.buildCases`). -/
+def matchView? (e : Expr) : MetaM (Option MatchView) := do
+  let .const c lvls := e.getAppFn | return none
+  let .str indName "casesOn" := c | return none
+  let env ← getEnv
+  unless isCasesOnRecursor env c do return none
+  let some (.inductInfo ind) := env.find? indName | return none
+  let np := ind.numParams
+  let ni := ind.numIndices
+  let nc := ind.ctors.length
+  let args := e.getAppArgs
+  if args.size < np + ni + 2 + nc || e.hasLooseBVars then return none
+  let casesInfo ← getConstInfo c
+  let (motiveLvl?, us) := if casesInfo.levelParams.length == ind.levelParams.length + 1 then
+      (lvls.head?, lvls.tail) else (none, lvls)
+  unless us.length == ind.levelParams.length && casesInfo.levelParams.length == lvls.length do
+    return none
+  let params := args.extract 0 np
+  let motive := args[np]!
+  let idxs := args.extract (np + 1) (np + 1 + ni)
+  let major := args[np + 1 + ni]!
+  let headArgs := args.extract 0 (np + ni + 2)
+  let minors := args.extract (np + ni + 2) (np + ni + 2 + nc)
+  let (ok, minorTys) := Id.run <| (go ind us params headArgs casesInfo lvls motive minors).run' {}
+  unless ok do return none
+  let mut body := motive
+  for _ in [0:ni + 1] do body := body.bindingBody!
+  for minor in minors, ctor in ind.ctors, ty in minorTys do
+    let numFields := (← getConstInfoCtor ctor).numFields
+    unless ← fieldsMatch minor ty numFields do return none
+  return some (MatchView.mk ind motiveLvl? (mkAppN (.const indName us) (params ++ idxs)) major
+    motive (!body.hasLooseBVars) minors (args.extract (np + ni + 2 + nc)))
+where
+  -- whether the motive binds the parser's binder types, and the parser's minor premise types
+  go (ind : InductiveVal) (us : List Level) (params headArgs : Array Expr) (casesInfo : ConstantInfo)
+      (lvls : List Level) (motive : Expr) (minors : Array Expr) :
+      StateM LiftCache (Bool × Array Expr) := do
+    let ni := ind.numIndices
+    let mut t := ind.type.instantiateLevelParams ind.levelParams us
+    for _ in params do t := t.bindingBody!
+    t ← instantiateRevMemo t params
+    let mut m := motive
+    for _ in [0:ni] do
+      let .forallE _ dom body _ := t | return (false, #[])
+      let .lam _ mdom mbody _ := m | return (false, #[])
+      unless mdom == dom do return (false, #[])
+      t := body; m := mbody
+    let majorTy := mkAppN (.const ind.name us)
+      ((← params.mapM (liftMemo · ni)) ++ (Array.range ni).reverse.map mkBVar)
+    let .lam _ mdom _ _ := m | return (false, #[])
+    unless mdom == majorTy do return (false, #[])
+    let mut b := casesInfo.type.instantiateLevelParams casesInfo.levelParams lvls
+    for _ in headArgs do b := b.bindingBody!
+    let mut doms := #[]
+    for j in [0:minors.size] do
+      let .forallE _ dom body _ := b | return (false, #[])
+      doms := doms.push (← instantiateRevMemo (dom.lowerLooseBVars j j) headArgs)
+      b := body
+    return (true, doms)
+  -- whether `minor` binds `n` fields with the domains of `ty`
+  fieldsMatch (minor ty : Expr) (n : Nat) : MetaM Bool := do
+    let mut m := minor
+    let mut t := ty
+    for _ in [0:n] do
+      let .lam _ mdom mbody _ := m | return false
+      let .forallE _ dom body _ := t | return false
+      unless mdom == dom do return false
+      m := mbody; t := body
+    return true
+
 /-- Is `e` printed as an application `(f a₁ … aₙ)` by `prCore`? -/
 def isPlainApp (e : Expr) : PM Bool := do
-  return e.isApp && !e.getAppFn.isMVar && !(← isShared e) && (← patternUse? e).isNone
+  return e.isApp && !e.getAppFn.isMVar && !(← isShared e) && (← patternUse? e).isNone &&
+    (← matchView? e).isNone
 
 /-- Is `e` the start of a chain of at least `n` applications, each in the last argument of the
 previous one? -/
@@ -641,6 +728,7 @@ partial def prCore (e : Expr) : PM Unit := do
     pr e
   | .app .. =>
     if e.getAppFn.isMVar then return ← prHole e
+    if let some v ← matchView? e then return ← prMatch v
     emit "("
     -- A long chain of applications in the last argument is printed as
     -- `(f a <| g b <| h c <| …)` rather than `(f a (g b (h c …)))`.
@@ -678,6 +766,69 @@ partial def prCore (e : Expr) : PM Unit := do
     pr body
     let f ← popBinder lvl
     emitDoc f.text
+
+partial def prMatch (v : MatchView) : PM Unit := do
+  unless v.extra.isEmpty do emit "("
+  emit "match"
+  if let some l := v.motiveLvl? then
+    checkPrintableLevel l
+    emit (".{" ++ levelToRaw l ++ "}")
+  emit " "
+  pr v.major
+  emit " : "
+  pr v.majorTy
+  emit " motive "
+  let nb := v.ind.numIndices + 1
+  if v.nondep then
+    let mut body := v.motiveFn
+    for _ in [0:nb] do body := body.bindingBody!
+    -- `$m` would be read as the motive itself
+    if (← isShared body) then emit "("; pr body; emit ")" else pr body
+  else
+    emit "fun"
+    prBinderNames v.motiveFn nb
+  emit " {"
+  for minor in v.minors, ctor in v.ind.ctors, i in [0:v.minors.size] do
+    emit (if i == 0 then " " else " | ")
+    emit (ctorToRaw v.ind.name ctor)
+    prBinderNames minor (← getConstInfoCtor ctor).numFields
+  emit " }"
+  unless v.extra.isEmpty do
+    for a in v.extra do emit " "; prArg a
+    emit ")"
+where
+  ctorToRaw (indName c : Name) : String :=
+    match c.replacePrefix indName .anonymous with
+    | .str .anonymous s => if isIdent s && !keywords.contains s then s else "@" ++ nameToRaw c
+    | _ => "@" ++ nameToRaw c
+
+/-- Print ` x₁ … xₙ => body` for the `n` leading `fun`s of `e`, which take no types. Meta-lets
+placed at these binders come after the `=>`. -/
+partial def prBinderNames (e : Expr) (n : Nat) : PM Unit := do
+  if n == 0 then emit " => "; return ← pr e
+  let mut cur := e
+  let mut names := #[]
+  let mut lvls := #[]
+  for _ in [0:n] do
+    let .lam x _ b _ := cur | throwError "raw delab: expected {n} binders"
+    let nm ← freshName x
+    let lvl ← withMemo (levelOf cur)
+    let body ← withMemo (bodyOf cur b)
+    pushBinder nm lvl cur
+    names := names.push nm.1
+    lvls := lvls.push lvl
+    cur := body
+  pr cur
+  -- the text of each binder's scope goes into the enclosing scope; the outermost one after the
+  -- names, so that no meta-let comes before the `=>`
+  let mut text := Doc.empty
+  for lvl in lvls.reverse, i in [0:n] do
+    let f ← popBinder lvl
+    text := f.text
+    if i + 1 < n then emitDoc text
+  for nm in names do emit (" " ++ nm)
+  emit " => "
+  emitDoc text
 
 /-- Print an unassigned metavariable `?m`, or `?m a₁ … aₙ` as built by `elimMVarDeps` under
 binders, as a typed hole. A delayed-assigned `?m` is named after its pending goal. -/

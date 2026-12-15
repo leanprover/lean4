@@ -1,0 +1,109 @@
+import Lean
+/-! Tests `match` and `if let` in raw terms: the forms of the motive, and printing `casesOn`
+applications as `match` so that they parse back to the same term. -/
+
+open Lean Meta Elab
+
+/-! ## Parsing -/
+
+-- a motive that is not a `fun` or a meta-let is the return type of a non-dependent motive
+def pred : Nat → Nat := raw⟦ fun n : @Nat => match.{1} n : @Nat motive @Nat { zero => 0 | succ m => m } ⟧
+example : pred 5 = 4 := rfl
+
+-- a `fun` with untyped binders binds the indices and the major premise
+theorem symm' (a b : Nat) (h : a = b) : b = a := raw⟦
+  match.{0} h : (@Eq.{1} @Nat a b) motive fun c _ => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
+
+-- a dependent motive on `Nat`
+def toFin (n : Nat) : Fin (n + 1) := raw⟦
+  match.{1} n : @Nat motive fun k => (@Fin (@Nat.succ k))
+  { zero => (@Fin.mk 1 0 (@Nat.zero_lt_one)) | succ m => (@Fin.last (@Nat.succ m)) } ⟧
+
+-- a `fun` with typed binders, or a meta-let, is the motive itself
+def pred₂ : Nat → Nat := raw⟦ fun n : @Nat =>
+  match.{1} n : @Nat motive fun (k : @Nat) => @Nat { zero => 0 | succ m => m } ⟧
+def pred₃ : Nat → Nat := raw⟦ raw_let $M := fun k : @Nat => @Nat; fun n : @Nat =>
+  match.{1} n : @Nat motive $M { zero => 0 | succ m => m } ⟧
+example : pred = pred₂ := rfl
+example : pred = pred₃ := rfl
+
+def getD (o : Option Nat) : Nat := raw⟦
+  if let.{1} some x := o : (@Option.{0} @Nat) motive @Nat then x else 42 ⟧
+example : getD none = 42 := rfl
+
+/--
+error: the motive of a `match` on `Eq` needs 2 binders, one for each index and one for the major premise, got 1
+-/
+#guard_msgs in
+theorem badCount (a b : Nat) (h : a = b) : b = a := raw⟦
+  match.{0} h : (@Eq.{1} @Nat a b) motive fun c => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
+
+/--
+error: a motive that is not a `fun` or a meta-let is the (non-dependent) return type; write a motive function as `motive fun …`, without parentheses
+-/
+#guard_msgs in
+def badParen : Nat → Nat := raw⟦ fun n : @Nat =>
+  match.{1} n : @Nat motive (fun k : @Nat => @Nat) { zero => 0 | succ m => m } ⟧
+
+/-! ## Printing -/
+
+/--
+info: type:
+∀ (a : @Nat), @Nat
+value:
+fun (n : @Nat) => match.{1} n : @Nat motive @Nat { zero => 0 | succ m => m }
+-/
+#guard_msgs in
+#print raw pred
+
+/--
+info: type:
+raw_let $Eq := (@Eq.{1} @Nat);
+∀ (a : @Nat) (b : @Nat) (h : ($Eq a b)), ($Eq b a)
+value:
+raw_let $Eq_1 := (@Eq.{1} @Nat);
+fun (a : @Nat) => raw_let $Eq := ($Eq_1 a);
+fun (b : @Nat) (h : ($Eq b)) => match.{0} h : ($Eq b) motive fun a_1 x => ($Eq_1 a_1 a) { refl => (@Eq.refl.{1} @Nat a) }
+-/
+#guard_msgs in
+#print raw symm'
+
+/--
+info: type:
+∀ (n : @Nat), (@Fin (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) n (@OfNat.ofNat.{0} @Nat 1 (@instOfNatNat 1))))
+value:
+fun (n : @Nat) => match.{1} n : @Nat motive fun x => (@Fin (@Nat.succ x)) { zero => (@Fin.mk 1 0 @Nat.zero_lt_one) | succ m => (@Fin.last (@Nat.succ m)) }
+-/
+#guard_msgs in
+#print raw toFin
+
+-- arguments after the alternatives (the motive returns a function type)
+def addTo (n : Nat) : Nat := raw⟦
+  (match.{1} n : @Nat motive ∀ (k : @Nat), @Nat { zero => fun k : @Nat => k | succ m => fun k : @Nat => m } 5) ⟧
+example : addTo 0 = 5 := rfl
+
+/--
+info: type:
+∀ (n : @Nat), @Nat
+value:
+fun (n : @Nat) => (match.{1} n : @Nat motive ∀ (k : @Nat), @Nat { zero => fun (k : @Nat) => k | succ m => fun (k : @Nat) => m } 5)
+-/
+#guard_msgs in
+#print raw addTo
+
+-- an alternative that is not a `fun` over the fields is printed as a `casesOn` application
+/--
+info: (@Nat.casesOn.{1} (fun (x : @Nat) => @Nat) @Nat.zero (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0)) @Nat.succ)
+-/
+#guard_msgs in
+#eval show MetaM Unit from do
+  let e := mkApp4 (mkConst ``Nat.casesOn [1]) (.lam `x (mkConst ``Nat) (mkConst ``Nat) .default)
+    (mkConst ``Nat.zero) (mkNatLit 0) (mkConst ``Nat.succ)
+  IO.println (← RawTerm.Delab.exprToRaw e)
+  if let some err ← RawTerm.roundtrip e then throwError err
+
+-- all of the above print as terms that parse back to themselves
+#eval show MetaM Unit from do
+  for n in [``pred, ``symm', ``toFin, ``pred₂, ``pred₃, ``getD, ``addTo] do
+    let some v := (← getConstInfo n).value? (allowOpaque := true) | throwError "no value: {n}"
+    if let some err ← RawTerm.roundtrip v then throwError "{n}: {err}"

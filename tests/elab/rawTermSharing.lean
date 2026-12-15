@@ -190,7 +190,7 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
   let s ← Delab.exprToRaw e
   unless s.utf8ByteSize ≤ 400 * k do throwError "shared body: output of {s.utf8ByteSize} bytes"
 
--- `cases` in major position of `cases`, with and without the `ctorIdx` hypothesis: no copies per
+-- `match` in major position of `match`, with and without the `ctorIdx` hypothesis: no copies per
 -- alternative. (With `with h`, the major premise needs one lifted copy per binder depth it is
 -- used at, so the size is quadratic in the nesting depth.)
 #eval show MetaM Unit from do
@@ -198,11 +198,11 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
     let h := if withH then " with h" else ""
     let mut t := "n"
     for _ in [0:k] do
-      t := s!"cases.\{1} {t} : @Nat motive (fun _ : @Nat => @Nat){h} \{ zero => n | succ m => m }"
+      t := s!"match.\{1} {t} : @Nat motive @Nat{h} \{ zero => n | succ m => m }"
     let r ← parse s!"fun n : @Nat => {t}" (allowHoles := false)
-    check s!"nested cases (with h: {withH})" r.expr bound
+    check s!"nested match (with h: {withH})" r.expr bound
 
--- Many `cases` on a type with a large open parameter: the parameter is not copied per `cases`.
+-- Many `match`es on a type with a large open parameter: the parameter is not copied per `match`.
 #eval show MetaM Unit from do
   let k := 1000
   let n := 1000
@@ -211,9 +211,9 @@ def gₚ.{v} (a _b : Nat) (_ : PUnit.{v} := ⟨⟩) : Nat := a
     s := s ++ s!"raw_let $a{i} := (@Nat.add $a{i-1} $a{i-1});\n"
   s := s ++ s!"raw_let $P := (@Prod.\{0, 0} $a{k} @Nat);\n"
   for _ in [0:n] do
-    s := s ++ "(@Nat.add (cases.{1} p : (@Prod.{0, 0} @Nat @Nat) motive (fun _ : (@Prod.{0, 0} @Nat @Nat) => @Nat) { mk a b => a }) <| "
+    s := s ++ "(@Nat.add (match.{1} p : (@Prod.{0, 0} @Nat @Nat) motive @Nat { mk a b => a }) <| "
   s := s ++ "0" ++ String.ofList (List.replicate n ')')
-  let s' := s.replace "cases.{1} p : (@Prod.{0, 0} @Nat @Nat) motive (fun _ : (@Prod.{0, 0} @Nat @Nat)"
-    "cases.{1} (@Prod.mk.{0, 0} $a0 @Nat x 0) : $P motive (fun _ : $P"
+  let s' := s.replace "match.{1} p : (@Prod.{0, 0} @Nat @Nat)"
+    "match.{1} (@Prod.mk.{0, 0} $a0 @Nat x 0) : $P"
   let r ← parse s' (allowHoles := false)
-  check "cases with a large parameter" r.expr (30 * (k + n))
+  check "match with a large parameter" r.expr (30 * (k + n))

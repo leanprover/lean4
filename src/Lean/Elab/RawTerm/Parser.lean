@@ -49,8 +49,12 @@ t ::= x                              local variable (raw binder, or local from t
     | ?h : t | ?_ : t                named hole of type `t`
     | ?(tac) : t                     hole of type `t`, solved right away by the tactic `tac`
     | ?[] : t                        instance of type `t`, found by typeclass resolution right away
-    | cases[.{l}] t : T motive t [with h] { c₁ x… => t | c₂ y… => t … }
-    | if_let[.{l}] c x… := t : T motive t [with h] then t else t
+    | match[.{l}] t : T motive m [with h] { c₁ x… => t | c₂ y… => t … }
+    | if let[.{l}] c x… := t : T motive m [with h] then t else t
+
+m ::= fun i… x => t                  dependent motive; the binders take no types
+    | fun (i : t)… (x : t) => t | $m the motive itself
+    | t                              non-dependent motive: the return type
 
 l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
 ```
@@ -59,20 +63,24 @@ l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
   namespace-resolved. Name components can be quoted as `«…»`; numeric components are allowed.
 * Meta-lets express sharing: a closed `$m` becomes one shared `Expr` pointer; an open one is
   lifted at most once per binder depth.
-* `cases` compiles to `I.casesOn`, and everything it needs is explicit:
+* `match` compiles to `I.casesOn`, and everything it needs is explicit:
   * The type of the major premise, `T = (@I.{us} params… indices…)`, is given. The inductive, its
     universe levels, parameters and indices are read off its application spine.
-  * The motive is given, e.g. `motive (fun (i…) (x : (@I ps i…)) => R)`.
-  * The motive's universe `l` is given as `cases.{l}`; omit it if `I` only eliminates into `Prop`.
+  * The motive is given. Which form it has is decided by its first token: after `fun` or `λ`, it
+    binds the indices and the major premise, as in `motive fun i… x => R`, where the binder types
+    can be left out since they are those of the indices of `T` and of `T`; a meta-let `$M` is the
+    motive itself; anything else is the return type `R` of a non-dependent motive, as in
+    `motive @Nat`.
+  * The motive's universe `l` is given as `match.{l}`; omit it if `I` only eliminates into `Prop`.
 
   Alternatives may come in any order; constructor names may be short (`succ`) or qualified
   (`@Nat.succ`). `with h` binds `h : I.ctorIdx x = k` in the alternative for the `k`-th
   constructor.
-* `if_let` compiles to a single `I.casesOn` where all other constructors share one else branch
+* `if let` compiles to a single `I.casesOn` where all other constructors share one else branch
   (continuation-passing style, the else branch occurs once). It takes the same explicit type,
-  motive and universe as `cases`. `with h` binds `h : I.ctorIdx x ≠ k` in the else branch.
+  motive and universe as `match`. `with h` binds `h : I.ctorIdx x ≠ k` in the else branch.
 * **No type inference.** The parser does no type inference, unification or normalization.
-  Everything it needs is written explicitly: the types of holes and `let`s, the type of a `cases`
+  Everything it needs is written explicitly: the types of holes and `let`s, the type of a `match`
   scrutinee, motives and universe levels. Type correctness is left to the kernel. Since terms are
   self-delimiting, a typed hole as an argument reads `(f (?h : T) x)`.
 * `set_option raw.check true` kernel-checks each raw term right away. If that fails, the term is
@@ -94,7 +102,7 @@ variables for the binder stack are only created on demand ("materialized"), when
 created in the right local context.
 
 The parser does no type inference, unification or normalization: everything it needs is written
-explicitly (types of holes and `let`s, the type of a `cases` scrutinee, motives, universe levels).
+explicitly (types of holes and `let`s, the type of a `match` scrutinee, motives, universe levels).
 Type correctness is left to the kernel, or checked right away with `check := true` (see `parse`).
 -/
 
@@ -298,10 +306,6 @@ where
       else if isDigitB (byteAt inp i) then .num acc (substr inp i ce).toNat!
       else .str acc (substr inp i ce)
     if ce < e then go acc (ce+1) else acc
-
-def keywords : List String :=
-  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "cases", "if_let",
-   "as", "with", "return", "then", "else"]
 
 /-- Is the next token the keyword `kw` (and not a longer identifier)? -/
 def nextIsKw (kw : String) : M Bool := do
@@ -707,7 +711,7 @@ def headBetaM (e : Expr) : M Expr := do
   let f := e.getAppFn
   if f.isLambda then withLiftCache (betaMemo f e.getAppArgs) else return e
 
-/-- Information about the major premise of a `cases`/`if_let`. -/
+/-- Information about the major premise of a `match`/`if let`. -/
 structure MajorInfo where
   ind : InductiveVal
   us : List Level
@@ -721,13 +725,13 @@ type `ty` of the major premise. This is purely syntactic: `ty` must be an applic
 inductive type constant. -/
 def majorInfo (ty : Expr) : M MajorInfo := do
   let .const indName us := ty.getAppFn
-    | err m!"cases: the type of the major premise must be an inductive type applied to its \
+    | err m!"match: the type of the major premise must be an inductive type applied to its \
         parameters and indices, got{indentExpr ty}"
   let some (.inductInfo ind) := (← getEnv).find? indName
-    | err m!"cases: `{indName}` is not an inductive type"
+    | err m!"match: `{indName}` is not an inductive type"
   let args := ty.getAppArgs
   unless args.size == ind.numParams + ind.numIndices do
-    err m!"cases: `{indName}` expects {ind.numParams} parameters and {ind.numIndices} indices, \
+    err m!"match: `{indName}` expects {ind.numParams} parameters and {ind.numIndices} indices, \
       got {args.size} arguments"
   let params := args.extract 0 ind.numParams
   let idxs := args.extract ind.numParams args.size
@@ -735,7 +739,7 @@ def majorInfo (ty : Expr) : M MajorInfo := do
   let ni := ind.numIndices
   let mut bs := #[]
   for _ in [0:ni] do
-    let .forallE n dom body _ := t | err "cases: unexpected inductive type"
+    let .forallE n dom body _ := t | err "match: unexpected inductive type"
     bs := bs.push { name := n, type := dom }
     t := body
   let majorTy := mkAppN (.const indName us)
@@ -752,11 +756,11 @@ def motiveBody (motive : Expr) (nb : Nat) : M Expr := do
     b := b'
   return b
 
-/-- The universe levels for `T.casesOn`: the motive's universe (given explicitly as `cases.{u}`,
+/-- The universe levels for `T.casesOn`: the motive's universe (given explicitly as `match.{u}`,
 needed iff `T` has large elimination) followed by `T`'s levels. -/
 def casesOnLevels (mi : MajorInfo) (casesInfo : ConstantInfo) (ls : List Level) : M (List Level) := do
   if casesInfo.levelParams.length == mi.us.length + 1 then
-    let [u] := ls | err m!"`{casesInfo.name}` needs the motive's universe: `cases.\{u}`"
+    let [u] := ls | err m!"`{casesInfo.name}` needs the motive's universe: `match.\{u}`"
     return u :: mi.us
   else
     unless ls.isEmpty do err m!"`{mi.ind.name}` only eliminates into `Prop`, omit the universe"
@@ -854,8 +858,14 @@ partial def parseTermCore : M Expr := do
       | "Prop" => advance 4; return mkSort .zero
       | "Sort" => let ls ← parseLevelsOpt e; return mkSort (ls.headD .zero)
       | "Type" => let ls ← parseLevelsOpt e; return mkSort (mkLevelSucc (ls.headD .zero))
-      | "cases" => let ls ← parseLevelsOpt e; parseCases ls
-      | "if_let" => let ls ← parseLevelsOpt e; parseIfLet ls
+      | "match" => let ls ← parseLevelsOpt e; parseMatch ls
+      | "if" =>
+        setPos (skipWs inp e)
+        let p' ← getPos
+        let e' := scanName inp p'
+        unless substr inp p' e' == "let" do err "expected `let` after `if`"
+        let ls ← parseLevelsOpt e'
+        parseIfLet ls
       | _ =>
         let n := mkNameOf inp p e
         setPos (skipWs inp e)
@@ -1132,9 +1142,36 @@ partial def parseProj : M Expr := do
   let t ← parseTerm
   return .proj n i t
 
-/-- Parse `t : T motive M [with h]` of `cases`/`if_let`: the major premise, its type, the motive
+/-- If the input is `fun x… =>` (or `λ`) with only untyped binder names, consume it and return the
+names. -/
+partial def untypedFun? : M (Option (Array Name)) := do
+  let inp := (← read).input
+  let p ← getPos
+  let start ← if (← nextIsKw "fun") then pure (p + 3)
+    else if (decodeAt inp p).1 == 'λ' then pure (p + (decodeAt inp p).2)
+    else return none
+  setPos (skipWs inp start)
+  let mut names := #[]
+  repeat
+    if (← nextIsTok "=>") then advance 2; return some names
+    let b ← peek
+    -- a binder group: an ordinary `fun`, parsed by the caller
+    if b == 40 || b == 123 || b == 91 || b == 0 || (decodeAt inp (← getPos)).1 == '⦃' then
+      setPos p; return none
+    let q ← getPos
+    unless b == 95 || scanName inp q != q do setPos p; return none
+    let n ← readBinderName
+    if (← nextIsTok ":") then setPos p; return none
+    names := names.push n
+  return none
+
+/-- Parse `t : T motive M [with h]` of `match`/`if let`: the major premise, its type, the motive
 and the optional hypothesis name. Returns the major premise, its info, the name and the motive
-applied to the motive binders (relative to the current depth plus the motive binders). -/
+applied to the motive binders (relative to the current depth plus the motive binders).
+
+The motive is decided syntactically: `fun i… x => R` with untyped binders for the indices and the
+major premise (their types are those of the indices of `T` and `T` itself); any other `fun` or a
+meta-let `$M`, which is the motive itself; or else a type `R`, the non-dependent motive. -/
 partial def parseClauses : M (Expr × MajorInfo × Option Name × Expr) := do
   let major ← parseTerm
   expectTok ":"
@@ -1142,16 +1179,31 @@ partial def parseClauses : M (Expr × MajorInfo × Option Name × Expr) := do
   let mi ← majorInfo ty
   unless (← nextIsKw "motive") do err "expected `motive`"
   advance 6
-  let motive ← parseTerm
   let nb := mi.motiveBinders.size
-  let body ← motiveBody motive nb
+  let body ← if let some n ← untypedFun? then
+      unless n.size == nb do
+        err m!"the motive of a `match` on `{mi.ind.name}` needs {nb} binders, one for each index \
+          and one for the major premise, got {n.size}"
+      for nm in n, b in mi.motiveBinders do pushBinder { b with name := nm }
+      let body ← parseTerm
+      discard <| popBinders nb
+      pure body
+    else if (← nextIsKw "fun") || (← peek) == 36 || (decodeAt (← read).input (← getPos)).1 == 'λ' then
+      motiveBody (← parseTerm) nb
+    else
+      let p ← getPos
+      let r ← parseTerm
+      if r.isLambda then
+        errAt p "a motive that is not a `fun` or a meta-let is the (non-dependent) return type; \
+          write a motive function as `motive fun …`, without parentheses"
+      liftM r nb
   let mut h? := none
   if (← nextIsKw "with") then
     advance 4
     h? := some (← readBinderName)
   return (major, mi, h?, body)
 
-partial def parseCases (ls : List Level) : M Expr := do
+partial def parseMatch (ls : List Level) : M Expr := do
   let (major, mi, h?, T) ← parseClauses
   buildCases major mi h? T ls
 
@@ -1160,7 +1212,8 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (h? : Option Name) (T : E
   let nb := mi.motiveBinders.size
   let ni := nb - 1
   for b in mi.motiveBinders do pushBinder b
-  let lhs ← ctorIdxApp mi mi.params mi.idxs major
+  -- only `with h` needs `I.ctorIdx`, which not all inductives have
+  let lhs ← if h?.isSome then ctorIdxApp mi mi.params mi.idxs major else pure major
   let motiveBody ← match h? with
     | none => pure T
     | some h =>
@@ -1193,7 +1246,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (h? : Option Name) (T : E
       errAt p m!"constructor `{ctor.name}` has {ctor.numFields} fields, got {fieldNames.size} names"
     let mut t := minorTys[ctor.cidx]!
     for fn in fieldNames do
-      let .forallE _ dom body _ := t | errAt p "cases: unexpected minor premise type"
+      let .forallE _ dom body _ := t | errAt p "match: unexpected minor premise type"
       pushBinder { name := fn, type := dom }
       t := body
     let mut nh := 0
@@ -1208,7 +1261,7 @@ partial def buildCases (major : Expr) (mi : MajorInfo) (h? : Option Name) (T : E
     if (← peek) == 124 then advance 1
   let mut ms := #[]
   for j in [0:nc] do
-    let some m := minors[j]! | err m!"cases: missing alternative for `{mi.ind.ctors[j]!}`"
+    let some m := minors[j]! | err m!"match: missing alternative for `{mi.ind.ctors[j]!}`"
     ms := ms.push m
   let e := mkAppN head ms
   match h? with
@@ -1249,10 +1302,10 @@ partial def parseIfLet (ls : List Level) : M Expr := do
   expectTok "then"
   let mut t := minorTys[k]!
   for fn in fieldNames do
-    let .forallE _ dom body _ := t | err "if_let: unexpected minor premise type"
+    let .forallE _ dom body _ := t | err "if let: unexpected minor premise type"
     pushBinder { name := fn, type := dom }
     t := body
-  let .forallE _ kDom _ _ ← headBetaM t | err "if_let: unexpected minor premise type"
+  let .forallE _ kDom _ _ ← headBetaM t | err "if let: unexpected minor premise type"
   pushBinder { name := (Name.mkSimple "k✝"), type := kDom }
   let a ← parseTerm
   let thenAlt := mkLambdas (← popBinders (fieldNames.size + 1)) a
@@ -1270,10 +1323,10 @@ partial def parseIfLet (ls : List Level) : M Expr := do
     let mut mt := minorTys[j]!
     let mut bs := #[]
     for _ in [0:(← getConstInfoCtor mi.ind.ctors[j]!).numFields] do
-      let .forallE n dom body bi := mt | err "if_let: unexpected minor premise type"
+      let .forallE n dom body bi := mt | err "if let: unexpected minor premise type"
       bs := bs.push { name := n, type := dom, bi : Binder }
       mt := body
-    let .forallE n kDom _ _ ← headBetaM mt | err "if_let: unexpected minor premise type"
+    let .forallE n kDom _ _ ← headBetaM mt | err "if let: unexpected minor premise type"
     bs := bs.push { name := n, type := kDom }
     let proof := mkApp3 (.const ``Nat.ne_of_beq_eq_false []) (mkRawNatLit j) (mkRawNatLit k)
       (mkApp2 (.const ``Eq.refl [1]) (.const ``Bool []) (.const ``Bool.false []))

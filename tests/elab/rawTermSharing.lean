@@ -8,22 +8,8 @@ meta-lets, quadratic) time and space if sharing were lost.
 
 open Lean Meta Elab.RawTerm
 
-/-- The number of distinct subterms of `e`, by pointer. -/
-partial def dagSize (e : Expr) : Nat :=
-  (go e).run {} |>.2.size
-where
-  go (e : Expr) : StateM (Std.HashSet USize) Unit := do
-    if (← get).contains (exprPtr e) then return
-    modify (·.insert (exprPtr e))
-    match e with
-    | .app f a => go f; go a
-    | .lam _ t b _ | .forallE _ t b _ => go t; go b
-    | .letE _ t v b _ => go t; go v; go b
-    | .mdata _ b | .proj _ _ b => go b
-    | _ => pure ()
-
 def check (what : String) (e : Expr) (bound : Nat) : MetaM Unit := do
-  let n := dagSize e
+  let n ← e.numObjs
   unless n ≤ bound do throwError "{what}: DAG size {n} exceeds {bound}"
 
 -- Open meta-lets used under a further binder: the lifted copies share the lifted copies of the

@@ -77,7 +77,8 @@ public:
 
     // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor:
     // every other thread that calls into libuv blocks. On Windows, also closes the open TCP sockets.
-    // Returns false if the lock is not free by `until`.
+    // Returns false if the lock is not free, or a running thread-pool request has not finished, by
+    // `until`.
     bool stop_for_exit(deadline until);
 
 private:

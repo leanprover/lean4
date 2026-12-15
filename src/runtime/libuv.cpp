@@ -101,21 +101,26 @@ struct uv_stop_state {
         m_flush_until = std::max(m_flush_until, std::chrono::steady_clock::now() + std::chrono::milliseconds(grace_period_ms));
     }
 };
-static uv_stop_state & g_uv_stop = *new uv_stop_state;
+// Created on first use: a host may initialize the task manager from a static constructor that runs
+// before those of this file.
+static uv_stop_state & uv_stop() {
+    static uv_stop_state * state = new uv_stop_state;
+    return *state;
+}
 
 static event_loop::deadline flush_until() {
-    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-    return g_uv_stop.m_flush_until;
+    std::lock_guard<std::mutex> lock(uv_stop().m_mutex);
+    return uv_stop().m_flush_until;
 }
 
 static bool exit_started() {
-    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-    return g_uv_stop.m_exit_started;
+    std::lock_guard<std::mutex> lock(uv_stop().m_mutex);
+    return uv_stop().m_exit_started;
 }
 
 static void keep_until_exit(uv_finalize_batch & batch) {
-    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-    g_uv_stop.m_kept.push_back(std::move(batch));
+    std::lock_guard<std::mutex> lock(uv_stop().m_mutex);
+    uv_stop().m_kept.push_back(std::move(batch));
 }
 
 // Whether no task has been queued or running for 100 ms, when called repeatedly: a continuation that
@@ -136,9 +141,18 @@ struct tasks_idle {
 // Starts failing the promises that a finalization took. Their `(sync := true)` continuations run
 // inline, so this runs on a thread with the stack of every thread that runs Lean code, which the
 // thread that finalizes, often the initial one, may not have. Dropping the result joins that thread.
-static std::unique_ptr<uv_settle_state> settle_cancelled(std::vector<uv_finalize_batch> && batches) {
+// Until `until`, waits while a task that does not wait for another task runs: it may still win a race
+// against a cancelled operation, such as a timeout.
+static std::unique_ptr<uv_settle_state> settle_cancelled(std::vector<uv_finalize_batch> && batches,
+                                                         event_loop::deadline until = event_loop::deadline::min()) {
     std::unique_ptr<uv_settle_state> state(new uv_settle_state{std::move(batches)});
-    auto settle = [s = state.get()] {
+    bool pending = std::any_of(state->m_batches.begin(), state->m_batches.end(),
+                               [](uv_finalize_batch & batch) { return !batch.m_promises.empty(); });
+    auto settle = [s = state.get(), until = pending ? until : event_loop::deadline::min()] {
+        poll_backoff backoff;
+        while (std::chrono::steady_clock::now() < until && task_manager_has_work(false)) {
+            backoff.wait(until);
+        }
         for (uv_finalize_batch & batch : s->m_batches) {
             for (owned_ref & promise : batch.m_promises) {
                 lean_promise_resolve(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr)), promise.get());
@@ -146,8 +160,6 @@ static std::unique_ptr<uv_settle_state> settle_cancelled(std::vector<uv_finalize
         }
         s->m_done.store(true, std::memory_order_release);
     };
-    bool pending = std::any_of(state->m_batches.begin(), state->m_batches.end(),
-                               [](uv_finalize_batch & batch) { return !batch.m_promises.empty(); });
     try {
         if (pending) state->m_thread = std::make_unique<lthread>(settle);
     } catch (exception &) {}  // No thread could be created.
@@ -158,7 +170,7 @@ static std::unique_ptr<uv_settle_state> settle_cancelled(std::vector<uv_finalize
 // Waits for every settling thread. Gives up as `finalize_pass` does: returns false one second past the
 // flush deadline, once tasks are idle, and never returns once an `IO.Process.exit` has started.
 static bool wait_settled() {
-    auto & settling = g_uv_stop.m_settling;
+    auto & settling = uv_stop().m_settling;
     auto until = std::max(flush_until(), std::chrono::steady_clock::now()) + std::chrono::seconds(1);
     poll_backoff backoff;
     tasks_idle idle;
@@ -181,8 +193,8 @@ static bool wait_settled() {
 // What a finalization that gave up took, unless an `IO.Process.exit` is ending the process.
 static std::vector<uv_finalize_batch> take_kept() {
     std::vector<uv_finalize_batch> kept;
-    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-    if (!g_uv_stop.m_exit_started) kept.swap(g_uv_stop.m_kept);
+    std::lock_guard<std::mutex> lock(uv_stop().m_mutex);
+    if (!uv_stop().m_exit_started) kept.swap(uv_stop().m_kept);
     return kept;
 }
 
@@ -258,7 +270,7 @@ static bool finalize_pass(uv_finalize_batch & batch) {
         }
     }
     keep_until_exit(batch);
-    g_uv_stop.m_gave_up = true;
+    uv_stop().m_gave_up = true;
     // Leaves the end of the process to the `IO.Process.exit` of another thread.
     while (exit_started()) std::this_thread::sleep_for(std::chrono::hours(1));
     return false;
@@ -271,8 +283,8 @@ extern "C" LEAN_EXPORT bool lean_uv_stop() {
     {
         // Under the lock that an `IO.Process.exit` sets its flag with, so that a later exit keeps this
         // time. An earlier one keeps its own, and the first pass waits for it to end the process.
-        std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-        if (!g_uv_stop.m_exit_started) g_uv_stop.extend_flush(g_exit_grace_period_ms);
+        std::lock_guard<std::mutex> lock(uv_stop().m_mutex);
+        if (!uv_stop().m_exit_started) uv_stop().extend_flush(g_exit_grace_period_ms);
     }
 
     // Settled only once the loop thread is joined: a continuation that closes a socket earlier would
@@ -295,9 +307,9 @@ extern "C" LEAN_EXPORT bool lean_uv_stop() {
     // Also what a finalization that gave up took, if no restart settled it since.
     std::vector<uv_finalize_batch> batches = take_kept();
     batches.push_back(std::move(batch));
-    g_uv_stop.m_settling.push_back(settle_cancelled(std::move(batches)));
+    uv_stop().m_settling.push_back(settle_cancelled(std::move(batches), flush_until()));
     bool settled = wait_settled();
-    g_uv_stop.m_gave_up = !settled;
+    uv_stop().m_gave_up = !settled;
     return settled;
 }
 
@@ -311,9 +323,9 @@ extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms) {
     bool flush = !global_ev.on_loop_thread();
     {
         // Together, so that a finalization that sees this exit also leaves the writes their time.
-        std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-        g_uv_stop.m_exit_started = true;
-        if (flush) g_uv_stop.extend_flush(grace_period_ms);
+        std::lock_guard<std::mutex> lock(uv_stop().m_mutex);
+        uv_stop().m_exit_started = true;
+        if (flush) uv_stop().extend_flush(grace_period_ms);
     }
     global_ev.mark_stopped();
     {
@@ -339,7 +351,7 @@ extern "C" LEAN_EXPORT void lean_finalize_for_exit_with_code(int code) {
     if (global_ev.m_loop == nullptr) return;
     // Unless `lean_finalize_task_manager` gave up, it joined the loop thread, so the lock is free
     // unless a thread outside the task manager is inside libuv.
-    if (!g_uv_stop.m_gave_up
+    if (!uv_stop().m_gave_up
         && global_ev.stop_for_exit(std::chrono::steady_clock::now() + std::chrono::seconds(1))) {
         return;
     }
@@ -375,8 +387,8 @@ extern "C" LEAN_EXPORT void lean_uv_restart() {
     global_ev.restart();
     // Under the lock that `IO.Process.exit` sets its flag with: it marks libuv stopped only afterwards,
     // and keeps it stopped until it ends the process.
-    std::lock_guard<std::mutex> lock(g_uv_stop.m_mutex);
-    if (!g_uv_stop.m_exit_started) global_ev.clear_stopped();
+    std::lock_guard<std::mutex> lock(uv_stop().m_mutex);
+    if (!uv_stop().m_exit_started) global_ev.clear_stopped();
 }
 
 /* Lean.libUVVersionFn : Unit → Nat */

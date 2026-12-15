@@ -118,9 +118,10 @@ Creates a `Selector` that performs fair multiplexing on multiple `Selectable`s, 
 from selectors that keep the contract of `Selector.registerFn`.
 This allows the multiplexing operation to be composed with other selectors.
 
-The returned `Selector` polls and registers the `selectables` in random order for fairness. If
-registering with one of them fails, the error is reported through the `Waiter` unless the race
-was already won, in which case the winner's result takes priority.
+The returned `Selector` polls and registers the `selectables` in random order for fairness. A
+`tryFn` that throws does not keep the others from being polled: its error is rethrown only if none
+of them is ready. If registering with one of them fails, the error is reported through the `Waiter`
+unless the race was already won, in which case the winner's result takes priority.
 -/
 def Selectable.combine (selectables : Array (Selectable α)) : IO (Selector α) := do
   return {
@@ -129,10 +130,19 @@ def Selectable.combine (selectables : Array (Selectable α)) : IO (Selector α) 
       let (selectables, gen) := shuffleIt selectables gen
       IO.stdGenRef.set gen
 
+      -- An error, such as the canceled error of a timer once the program is finishing, must not
+      -- hide another selector that is ready.
+      let mut error? := none
       for selectable in selectables do
-        if let some val ← selectable.selector.tryFn then
+        let mut val? := none
+        try
+          val? ← selectable.selector.tryFn
+        catch e =>
+          error? := error? <|> some e
+        if let some val := val? then
           return some (← selectable.cont val)
 
+      if let some e := error? then throw e
       return none
 
     registerFn := fun waiter => do
@@ -212,7 +222,8 @@ The protocol for this is as follows:
 1. The `selectables` are shuffled randomly for fairness.
 2. Run `Selector.tryFn` for each element in `selectables`. If any succeed, the corresponding
    `Selectable.cont` is executed and its result is returned as `some result`.
-3. If none succeed, `none` is returned immediately without blocking.
+3. If none succeed, `none` is returned immediately without blocking, or the first error a
+   `Selector.tryFn` threw is rethrown.
 -/
 def Selectable.tryOne (selectables : Array (Selectable α)) : Async (Option α) := do
   if selectables.isEmpty then
@@ -222,10 +233,17 @@ def Selectable.tryOne (selectables : Array (Selectable α)) : Async (Option α) 
   let (selectables, gen) := shuffleIt selectables gen
   IO.stdGenRef.set gen
 
+  let mut error? := none
   for selectable in selectables do
-    if let some val ← selectable.selector.tryFn then
+    let mut val? := none
+    try
+      val? ← selectable.selector.tryFn
+    catch e =>
+      error? := error? <|> some e
+    if let some val := val? then
       return some (← selectable.cont val)
 
+  if let some e := error? then throw e
   return none
 
 end Async

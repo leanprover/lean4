@@ -784,6 +784,8 @@ class task_manager {
     unsigned                                      m_exited_std_workers{0};
     unsigned                                      m_max_std_workers{0};
     unsigned                                      m_num_dedicated_workers{0};
+    // Threads running a task that wait for another task.
+    unsigned                                      m_num_waiting_workers{0};
     std::deque<lean_task_object *>                m_queues[LEAN_MAX_PRIO+1];
     unsigned                                      m_queues_size{0};
     unsigned                                      m_max_prio{0};
@@ -1027,10 +1029,11 @@ public:
     }
 
     // A `(sync := true)` continuation counts only if the thread that runs it inline is a task's.
-    bool has_work() {
+    // Unless `waiting`, a task that waits for another task does not count.
+    bool has_work(bool waiting) {
         unique_lock<mutex> lock(m_mutex);
-        return m_queues_size > 0 || m_std_workers.size() - m_exited_std_workers > m_idle_std_workers
-            || m_num_dedicated_workers > 0;
+        size_t running = m_std_workers.size() - m_exited_std_workers - m_idle_std_workers + m_num_dedicated_workers;
+        return m_queues_size > 0 || running > (waiting ? 0 : m_num_waiting_workers);
     }
 
     void resolve(lean_task_object * t, object * v) {
@@ -1081,7 +1084,10 @@ public:
             else
                 m_queue_cv.notify_one();
         }
+        bool worker = g_current_task_object != nullptr;
+        if (worker) m_num_waiting_workers++;
         m_task_finished_cv.wait(lock, [&]() { return t->m_value != nullptr; });
+        if (worker) m_num_waiting_workers--;
         if (in_pool) {
             m_max_std_workers--;
         }
@@ -1091,9 +1097,15 @@ public:
         if (object * t = wait_any_check(task_list))
             return t;
         unique_lock<mutex> lock(m_mutex);
+        // A `(sync := true)` task may run inline on a thread that is not a worker.
+        bool worker = g_current_task_object != nullptr
+            && g_current_task_object->m_imp.load(std::memory_order_relaxed)->m_prio != LEAN_SYNC_PRIO;
+        if (worker) m_num_waiting_workers++;
         while (true) {
-            if (object * t = wait_any_check(task_list))
+            if (object * t = wait_any_check(task_list)) {
+                if (worker) m_num_waiting_workers--;
                 return t;
+            }
             m_task_finished_cv.wait(lock);
         }
     }
@@ -1174,8 +1186,8 @@ extern "C" LEAN_EXPORT uint32 lean_internal_get_hardware_concurrency(obj_arg) {
     return hardware_concurrency();
 }
 
-bool task_manager_has_work() {
-    return g_task_manager != nullptr && g_task_manager->has_work();
+bool task_manager_has_work(bool waiting) {
+    return g_task_manager != nullptr && g_task_manager->has_work(waiting);
 }
 
 static std::atomic<bool> g_finishing{false};

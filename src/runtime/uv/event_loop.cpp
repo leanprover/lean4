@@ -7,6 +7,8 @@ Author: Sofia Rodrigues, Henrik Böving
 #include "runtime/uv/event_loop.h"
 #include "runtime/thread.h"
 #include <algorithm>
+#include <atomic>
+#include <system_error>
 #include <thread>
 
 namespace lean {
@@ -146,8 +148,23 @@ bool event_loop::stop_for_exit(deadline until) {
 
     g_holds_exit_lock = true;
     // Waits for running thread-pool requests now. `exit()` would do so in libuv's exit handler, which
-    // may run after the allocator's, while other threads still start and allocate.
-    uv_library_shutdown();
+    // may run after the allocator's, while other threads still start and allocate. On a thread of its
+    // own, since a DNS lookup may take far longer than `until`.
+    static std::atomic<bool> shut_down{false};
+    try {
+        std::thread([] {
+            uv_library_shutdown();
+            shut_down = true;
+        }).detach();
+    } catch (std::system_error &) {
+        uv_library_shutdown();
+        shut_down = true;
+    }
+    poll_backoff backoff;
+    while (!shut_down) {
+        if (std::chrono::steady_clock::now() >= until) return false;
+        backoff.wait(until);
+    }
 #ifdef LEAN_WINDOWS
     // Windows resets a socket that is still open when the process ends, discarding its send buffer,
     // while `closesocket` keeps sending it.

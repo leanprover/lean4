@@ -262,8 +262,9 @@ public:
     ~scoped_task_manager();
 };
 
-// Whether the task manager has a task queued or running.
-LEAN_EXPORT bool task_manager_has_work();
+// Whether the task manager has a task queued or running, not counting tasks that wait for another
+// task unless `waiting`.
+LEAN_EXPORT bool task_manager_has_work(bool waiting = true);
 // While set, `IO.checkCanceled` holds in every task.
 LEAN_EXPORT void task_manager_set_finishing(bool finishing);
 

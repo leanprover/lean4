@@ -1,0 +1,975 @@
+/*
+Copyright (c) 2026 Lean FRO. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+
+A copy-and-patch JIT for λRC IR (x86-64 Linux).
+
+The JIT compiles a declaration in two steps.
+1. `jit_compiler::lower` translates the IR body into bytecode: a vector of `jit_instr`, each one
+   an opcode (a stencil of `jit/stencils.c`) with its operands. Every IR variable has a slot in
+   the frame of the function, and join points become labels.
+2. `jit_compiler::emit` concatenates the machine code of the stencils and patches their holes
+   with the operands, the branch targets and the addresses of callees.
+
+JIT functions take a pointer `fp` to their frame on a separate value stack and return their
+result in a register. A JIT function calls another one directly: the caller writes the arguments
+right after its own frame, which becomes the frame of the callee. Calls of native functions
+pass unboxed arguments in registers. Everything else goes through C++ helpers that reuse the
+interpreter: partial applications, nullary constants and calls the JIT cannot pass in registers.
+Declarations that the JIT cannot lower stay with the interpreter.
+
+This file is part of `ir_interpreter.cpp`.
+*/
+
+#if !defined(__x86_64__) || !defined(__linux__) || !defined(__clang__)
+#error "the copy-and-patch JIT supports x86-64 Linux with clang only"
+#endif
+
+extern "C" { void __udivti3(); void __umodti3(); }
+
+struct jit_reloc { uint32_t m_offset; uint8_t m_type; uint8_t m_kind; uint16_t m_index; int64_t m_addend; };
+struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_size; jit_reloc const * m_relocs; uint32_t m_num_relocs; };
+struct jit_blob { uint8_t const * m_data; uint32_t m_size; uint32_t m_align; };
+#include "library/jit/stencils.inc"
+
+#define JIT_EXTERN_ADDR(n) reinterpret_cast<void *>(&n),
+static void * const g_jit_extern_addrs[] = { JIT_EXTERNS(JIT_EXTERN_ADDR) };
+
+typedef uint64_t u64;
+typedef __attribute__((preserve_none)) u64 (*jit_entry)(u64 * fp);
+
+static constexpr unsigned JIT_NUM_OPERANDS = JIT_HOLE_X15 + 1;
+static constexpr uint32_t JIT_CALLEE_SLOT = 0x80000000u; // operand flag: offset after the frame
+static constexpr unsigned JIT_MAX_NCALL_ARGS = 12;
+
+struct jit_fn;
+
+struct jit_instr {
+    uint16_t m_op;
+    int32_t  m_label = -1;      // `_JIT_TARGET`
+    uint32_t m_ops[JIT_NUM_OPERANDS] = {}; // `_JIT_A` .. `_JIT_X15`
+    u64      m_k = 0;           // `_JIT_K`
+    void *   m_f = nullptr;     // `_JIT_F`
+    jit_fn * m_callee = nullptr; // `_JIT_FN`
+};
+
+struct jit_fn {
+    decl     m_decl;
+    name     m_name;
+    void *   m_entry = nullptr;
+    bool     m_supported = true;
+    unsigned m_num_params = 0;
+    uint32_t m_frame_bytes = 0;
+    std::vector<jit_instr> m_code;
+    std::vector<int32_t> m_label_pos; // instruction index of each label
+    explicit jit_fn(decl const & d): m_decl(d), m_name(decl_fun_id(d)) {}
+};
+
+/* call-site records of helper calls; they live as long as the code */
+struct jit_site {
+    name m_fn;
+    object_ref m_mod;
+    type m_type = type::Object;
+    std::vector<uint32_t> m_args; // slot byte offsets, `UINT32_MAX` for irrelevant arguments
+    jit_fn * m_callee = nullptr;
+    uint64 m_epoch = 0;   // constant cache: interpreter instance of `m_value`
+    value m_value;
+};
+
+static std::string jit_name_str(name const & n) { sstream ss; ss << n; return ss.str(); }
+
+struct jit_unsupported {
+    std::string m_msg;
+};
+
+struct jit_stats {
+    size_t m_fns = 0, m_unsupported = 0, m_instrs = 0, m_code_bytes = 0;
+    double m_lower_secs = 0, m_emit_secs = 0;
+};
+
+/* ---------------------------------------------------------------------------------------------
+   Code memory: one RWX reservation; code grows from the start, data (constant pool words, stencil
+   blobs, trampolines' targets) from the middle. All of it is within rel32 reach. */
+struct jit_memory {
+    static constexpr size_t SIZE = 1ull << 30;
+    uint8_t * m_base = nullptr;
+    size_t m_code_used = 0, m_data_used = 0;
+    std::unordered_map<void *, uint8_t *> m_trampolines;
+    std::vector<uint8_t *> m_blob_addrs;
+
+    void init() {
+        // place the code near the runtime so that calls into it fit into rel32
+        uintptr_t near = reinterpret_cast<uintptr_t>(&lean_inc_heartbeat);
+        for (uintptr_t delta : {1ull << 30, 2ull << 30, 3ull << 30}) {
+            void * hint = reinterpret_cast<void *>((near - delta) & ~uintptr_t(0xffff));
+            void * p = mmap(hint, SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+            if (p == MAP_FAILED) continue;
+            if (p == hint) { m_base = static_cast<uint8_t *>(p); break; }
+            munmap(p, SIZE);
+        }
+        if (!m_base) {
+            void * p = mmap(nullptr, SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+            if (p == MAP_FAILED) throw exception("JIT: cannot allocate code memory");
+            m_base = static_cast<uint8_t *>(p);
+        }
+        m_blob_addrs.assign(jit_num_blobs, nullptr);
+    }
+    uint8_t * code_alloc(size_t n, size_t align = 16) {
+        m_code_used = (m_code_used + align - 1) & ~(align - 1);
+        if (m_code_used + n > SIZE / 2) throw exception("JIT: out of code memory");
+        uint8_t * r = m_base + m_code_used;
+        m_code_used += n;
+        return r;
+    }
+    uint8_t * data_alloc(size_t n, size_t align = 8) {
+        m_data_used = (m_data_used + align - 1) & ~(align - 1);
+        if (m_data_used + n > SIZE / 2) throw exception("JIT: out of data memory");
+        uint8_t * r = m_base + SIZE / 2 + m_data_used;
+        m_data_used += n;
+        return r;
+    }
+    uint8_t * blob(unsigned i) {
+        if (!m_blob_addrs[i]) {
+            m_blob_addrs[i] = data_alloc(jit_blobs[i].m_size, jit_blobs[i].m_align);
+            memcpy(m_blob_addrs[i], jit_blobs[i].m_data, jit_blobs[i].m_size);
+        }
+        return m_blob_addrs[i];
+    }
+    /* `jmp *0(%rip); .quad target` */
+    uint8_t * trampoline(void * target) {
+        auto it = m_trampolines.find(target);
+        if (it != m_trampolines.end()) return it->second;
+        uint8_t * t = code_alloc(14, 8);
+        static uint8_t const insn[6] = {0xff, 0x25, 0, 0, 0, 0};
+        memcpy(t, insn, 6);
+        memcpy(t + 6, &target, 8);
+        m_trampolines[target] = t;
+        return t;
+    }
+};
+
+/* ---------------------------------------------------------------------------------------------
+   Value stacks: a thread's stack is a `JIT_STACK_SIZE` reservation aligned to its size. Its first
+   word holds the first free slot. */
+LEAN_THREAD_PTR(u64, g_jit_stack);
+
+static u64 * jit_stack() {
+    if (u64 * s = g_jit_stack) return s;
+    void * p = mmap(nullptr, 2 * JIT_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    if (p == MAP_FAILED) throw exception("JIT: cannot allocate value stack");
+    uintptr_t base = (reinterpret_cast<uintptr_t>(p) + JIT_STACK_SIZE - 1) & ~uintptr_t(JIT_STACK_SIZE - 1);
+    // the last MiB stays inaccessible as a guard against overflow
+    if (mprotect(reinterpret_cast<void *>(base), JIT_STACK_SIZE - (1u << 20), PROT_READ | PROT_WRITE) != 0)
+        throw exception("JIT: cannot allocate value stack");
+    u64 * s = reinterpret_cast<u64 *>(base);
+    s[0] = reinterpret_cast<u64>(s + 8);
+    g_jit_stack = s;
+    return s;
+}
+
+value jit_invoke(jit_fn * f, value const * args, size_t n) {
+    u64 * s = jit_stack();
+    u64 saved = s[0];
+    u64 * fp = reinterpret_cast<u64 *>(saved);
+    for (size_t i = 0; i < n; i++) fp[i] = args[i].m_num;
+    u64 r = reinterpret_cast<jit_entry>(f->m_entry)(fp);
+    s[0] = saved;
+    return value(r);
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Global JIT state */
+struct jit_state {
+    std::recursive_mutex m_mutex;
+    jit_memory m_mem;
+    std::unordered_map<lean_object *, jit_fn *> m_fns; // keyed by `decl`
+    std::unordered_map<std::string, uint16_t> m_ops;
+    std::deque<jit_site> m_sites;
+    jit_stats m_stats;
+    bool m_dump = false, m_stats_on = false;
+    jit_state() {
+        for (unsigned i = 0; i < JIT_OP_COUNT; i++) m_ops[jit_stencils[i].m_name] = i;
+        m_mem.init();
+        m_dump = getenv("LEAN_JIT_DUMP") != nullptr;
+        m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
+        if (m_stats_on) {
+            static jit_state * self = this;
+            atexit([] { self->print_stats(); });
+        }
+    }
+    void print_stats() {
+            fprintf(stderr, "[jit] %zu functions (%zu left to the interpreter), %zu instructions, %zu code bytes, lower %.3f ms, emit %.3f ms\n",
+                    m_stats.m_fns, m_stats.m_unsupported, m_stats.m_instrs, m_stats.m_code_bytes,
+                    m_stats.m_lower_secs * 1e3, m_stats.m_emit_secs * 1e3);
+    }
+    int op(std::string const & n) {
+        auto it = m_ops.find(n);
+        return it == m_ops.end() ? -1 : it->second;
+    }
+};
+static jit_state * g_jit = nullptr;
+static int g_jit_enabled = -1;
+
+bool jit_enabled() {
+    if (g_jit_enabled < 0) {
+        char const * e = getenv("LEAN_JIT");
+        g_jit_enabled = e && *e && strcmp(e, "0") != 0;
+        if (g_jit_enabled) g_jit = new jit_state();
+    }
+    return g_jit_enabled;
+}
+
+static bool type_is_int_class(type t) {
+    return t != type::Float && t != type::Float32 && t != type::Struct && t != type::Union;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Helpers called from JIT code */
+struct jit_helpers {
+    static u64 call(u64 site, u64 * fp);
+    static u64 interp(u64 site, u64 * fp);
+    static u64 load(u64 site, u64 * fp);
+    static u64 pap(u64 site, u64 * fp);
+};
+
+/* ---------------------------------------------------------------------------------------------
+   Lowering of IR to bytecode */
+class jit_compiler {
+    interpreter & m_interp;
+    jit_state & m_st;
+    std::vector<jit_fn *> m_batch;
+    // the function being lowered
+    jit_fn * m_fn = nullptr;
+    unsigned m_num_vars = 0, m_cur_temps = 0, m_max_temps = 0;
+    int32_t m_entry_label = -1;
+    std::unordered_map<size_t, std::pair<int32_t, array_ref<param>>> m_jps;
+
+    [[noreturn]] void unsupported(std::string const & msg) { throw jit_unsupported{msg}; }
+
+    uint32_t slot(var_id const & v) {
+        size_t i = v.get_small_value();
+        if (i == 0 || i > m_num_vars) unsupported("variable index out of range");
+        return (i - 1) * 8;
+    }
+    uint32_t temp() {
+        uint32_t t = (m_num_vars + m_cur_temps++) * 8;
+        m_max_temps = std::max(m_max_temps, m_cur_temps);
+        return t;
+    }
+    int32_t new_label() { m_fn->m_label_pos.push_back(-1); return m_fn->m_label_pos.size() - 1; }
+    void place(int32_t l) { m_fn->m_label_pos[l] = m_fn->m_code.size(); }
+
+    jit_instr & emit(char const * op, std::initializer_list<uint32_t> ops = {}) {
+        int o = m_st.op(op);
+        if (o < 0) unsupported(std::string("missing stencil ") + op);
+        return emit_op(o, ops);
+    }
+    jit_instr & emit_op(int o, std::initializer_list<uint32_t> ops) {
+        jit_instr i;
+        i.m_op = o;
+        unsigned k = 0;
+        for (uint32_t v : ops) i.m_ops[k++] = v;
+        m_fn->m_code.push_back(i);
+        return m_fn->m_code.back();
+    }
+    void emit_jmp(int32_t l) { emit("jmp").m_label = l; }
+
+    /* the slot of `a`; an irrelevant argument becomes a temporary holding `box(0)` */
+    uint32_t arg_slot(arg const & a) {
+        if (arg_is_irrelevant(a)) {
+            uint32_t t = temp();
+            emit("movi", {t, 1});
+            return t;
+        }
+        return slot(arg_var_id(a));
+    }
+
+    void emit_const(uint32_t dst, u64 k) {
+        if (k <= 0x7fffffffu) emit("movi", {dst, static_cast<uint32_t>(k)});
+        else emit("movk", {dst}).m_k = k;
+    }
+
+    /* `dsts[i] := args[i]` for all `i` at once */
+    void parallel_move(std::vector<uint32_t> const & dsts, array_ref<arg> const & args) {
+        std::unordered_set<uint32_t> dst_set(dsts.begin(), dsts.end());
+        bool conflict = false;
+        for (size_t i = 0; i < args.size(); i++)
+            if (!arg_is_irrelevant(args[i])) {
+                uint32_t s = slot(arg_var_id(args[i]));
+                if (s != dsts[i] && dst_set.count(s)) conflict = true;
+            }
+        if (!conflict) {
+            for (size_t i = 0; i < args.size(); i++) {
+                if (arg_is_irrelevant(args[i])) emit("movi", {dsts[i], 1});
+                else if (slot(arg_var_id(args[i])) != dsts[i]) emit("mov", {dsts[i], slot(arg_var_id(args[i]))});
+            }
+            return;
+        }
+        uint32_t max_dst = 0;
+        for (uint32_t d : dsts) max_dst = std::max(max_dst, d);
+        std::vector<uint32_t> tmps;
+        for (size_t i = 0; i < args.size(); i++) {
+            uint32_t t = temp();
+            while (t <= max_dst) t = temp();
+            if (arg_is_irrelevant(args[i])) emit("movi", {tmps[i], 1});
+            else emit("mov", {tmps[i], slot(arg_var_id(args[i]))});
+        }
+        for (size_t i = 0; i < args.size(); i++) emit("mov", {dsts[i], tmps[i]});
+    }
+
+    jit_site & new_site(name const & fn, b_obj_arg mod) {
+        m_st.m_sites.emplace_back();
+        jit_site & s = m_st.m_sites.back();
+        s.m_fn = fn;
+        s.m_mod = object_ref(mod, true);
+        return s;
+    }
+    void emit_helper(uint32_t dst, u64 (*h)(u64, u64 *), jit_site & s) {
+        jit_instr & i = emit("helper", {dst});
+        i.m_f = reinterpret_cast<void *>(h);
+        i.m_k = reinterpret_cast<u64>(&s);
+    }
+
+public:
+    jit_fn * get_fn(decl const & d) {
+        auto it = m_st.m_fns.find(d.raw());
+        if (it != m_st.m_fns.end()) return it->second;
+        jit_fn * f = new jit_fn(d);
+        m_st.m_fns[d.raw()] = f;
+        m_batch.push_back(f);
+        return f;
+    }
+
+private:
+    /* the C name of a standard `extern` entry for the C backend */
+    optional<std::string> extern_c_name(decl const & d) {
+        object * ext = cnstr_get(d.raw(), 3);
+        object * entries = ext;
+        if (!is_scalar(ext) && cnstr_tag(ext) == 0) entries = cnstr_get(ext, 0);
+        for (object * l = entries; !is_scalar(l); l = cnstr_get(l, 1)) {
+            object * e = cnstr_get(l, 0);
+            if (is_scalar(e)) continue; // `opaque`
+            name backend(cnstr_get(e, 0), true);
+            if (backend != name("c") && backend != name("all")) continue;
+            if (cnstr_tag(e) == 2) return optional<std::string>(string_to_std(cnstr_get(e, 1)));
+            return optional<std::string>();
+        }
+        return optional<std::string>();
+    }
+
+    char const * ncall_suffix(type t) {
+        switch (t) {
+        case type::UInt8: return "u8";
+        case type::UInt16: return "u16";
+        case type::UInt32: return "u32";
+        default: return "u64";
+        }
+    }
+
+    /* `dst := f(args)` for a native function `f` with integer-class parameters */
+    bool try_ncall(uint32_t dst, void * f, type ret, std::vector<uint32_t> const & args) {
+        if (args.size() > JIT_MAX_NCALL_ARGS) return false;
+        std::string op = "ncall" + std::to_string(args.size()) + "_" + ncall_suffix(ret);
+        jit_instr & i = emit(op.c_str(), {dst});
+        for (size_t k = 0; k < args.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = args[k];
+        i.m_f = f;
+        return true;
+    }
+
+    void emit_slow_call(uint32_t dst, name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
+        jit_site & s = new_site(fn, mod);
+        for (arg const & a : args)
+            s.m_args.push_back(arg_is_irrelevant(a) ? UINT32_MAX : slot(arg_var_id(a)));
+        emit_helper(dst, jit_helpers::call, s);
+    }
+
+    void lower_call(uint32_t dst, type ty, name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
+        auto const & sym = m_interp.lookup_symbol(fn, mod);
+        decl const & d = sym.m_decl;
+        array_ref<param> const & ps = decl_params(d);
+        if (ps.size() != args.size()) unsupported("arity mismatch");
+        if (decl_tag(d) == decl_kind::Extern) {
+            if (optional<std::string> cname = extern_c_name(d)) {
+                std::vector<uint32_t> xs;
+                bool int_class = type_is_int_class(decl_type(d));
+                for (size_t i = 0; i < ps.size(); i++) {
+                    type t = param_type(ps[i]);
+                    if (t == type::Irrelevant || t == type::Void) continue;
+                    if (!type_is_int_class(t)) int_class = false;
+                    xs.push_back(arg_slot(args[i]));
+                }
+                int o = m_st.op("ext_" + *cname);
+                if (o >= 0) {
+                    jit_instr & i = emit_op(o, {dst});
+                    for (size_t k = 0; k < xs.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
+                    return;
+                }
+                if (int_class) {
+                    if (void * p = lookup_symbol_in_cur_exe(cname->c_str()))
+                        if (try_ncall(dst, p, decl_type(d), xs)) return;
+                }
+            }
+            if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without stencil");
+            emit_slow_call(dst, fn, mod, args);
+            return;
+        }
+        if (sym.m_native.m_addr) {
+            // a compiled function: call its unboxed version
+            bool int_class = type_is_int_class(decl_type(d));
+            for (size_t i = 0; i < ps.size(); i++)
+                if (!type_is_int_class(param_type(ps[i]))) int_class = false;
+            if (int_class) {
+                string_ref mangled = get_symbol_stem(m_interp.m_env, sym.m_mod, fn);
+                std::string sym_name = mangled.data();
+                if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
+                if (void * p = lookup_symbol_in_cur_exe(sym_name.c_str())) {
+                    std::vector<uint32_t> xs;
+                    for (size_t i = 0; i < ps.size(); i++)
+                        if (param_type(ps[i]) != type::Void) xs.push_back(arg_slot(args[i]));
+                    if (try_ncall(dst, p, decl_type(d), xs)) return;
+                }
+            }
+            emit_slow_call(dst, fn, mod, args);
+            return;
+        }
+        // an interpreted function: compile it as well
+        jit_fn * g = get_fn(d);
+        for (size_t i = 0; i < args.size(); i++) {
+            uint32_t to = JIT_CALLEE_SLOT | (i * 8);
+            if (arg_is_irrelevant(args[i])) emit("movi", {to, 1});
+            else emit("mov", {to, slot(arg_var_id(args[i]))});
+        }
+        jit_instr & i = emit("call", {dst, JIT_CALLEE_SLOT});
+        i.m_callee = g;
+        (void)ty;
+    }
+
+    void lower_load(uint32_t dst, type ty, name const & fn, b_obj_arg mod) {
+        jit_site & s = new_site(fn, mod);
+        s.m_type = ty;
+        emit_helper(dst, jit_helpers::load, s);
+    }
+
+    void emit_ctor_fields(uint32_t dst, array_ref<arg> const & args) {
+        for (size_t i = 0; i < args.size(); i++)
+            emit("store64", {dst, static_cast<uint32_t>(8 + 8 * i), arg_slot(args[i])});
+    }
+    void emit_alloc_ctor(uint32_t dst, ctor_info const & c) {
+        size_t tag = ctor_info_tag(c).get_small_value();
+        size_t size = ctor_info_size(c).get_small_value();
+        size_t usize = ctor_info_usize(c).get_small_value();
+        size_t ssize = ctor_info_ssize(c).get_small_value();
+        emit("alloc_ctor", {dst, static_cast<uint32_t>(tag), static_cast<uint32_t>(size), static_cast<uint32_t>(usize * 8 + ssize)});
+    }
+
+    char const * load_op(type t) {
+        switch (t) {
+        case type::Float: case type::UInt64: case type::USize: return "load64";
+        case type::Float32: case type::UInt32: return "load32";
+        case type::UInt16: return "load16";
+        case type::UInt8: return "load8";
+        default: unsupported("sproj type");
+        }
+    }
+    char const * store_op(type t) {
+        switch (t) {
+        case type::Float: case type::UInt64: case type::USize: return "store64";
+        case type::Float32: case type::UInt32: return "store32";
+        case type::UInt16: return "store16";
+        case type::UInt8: return "store8";
+        default: unsupported("sset type");
+        }
+    }
+
+    void lower_expr(uint32_t dst, type ty, expr const & e) {
+        if (ty == type::Struct || ty == type::Union) unsupported("struct/union value");
+        switch (expr_tag(e)) {
+        case expr_kind::Ctor: {
+            ctor_info const & c = expr_ctor_info(e);
+            if (ctor_info_size(c).get_small_value() == 0 && ctor_info_usize(c).get_small_value() == 0 &&
+                ctor_info_ssize(c).get_small_value() == 0) {
+                emit_const(dst, reinterpret_cast<u64>(box(ctor_info_tag(c).get_small_value())));
+            } else {
+                emit_alloc_ctor(dst, c);
+                emit_ctor_fields(dst, expr_ctor_args(e));
+            }
+            return;
+        }
+        case expr_kind::Reset:
+            emit("reset", {dst, slot(expr_reset_obj(e)), static_cast<uint32_t>(expr_reset_num_objs(e).get_small_value())});
+            return;
+        case expr_kind::Reuse: {
+            uint32_t x = slot(expr_reuse_obj(e));
+            ctor_info const & c = expr_reuse_ctor(e);
+            int32_t l_alloc = new_label(), l_done = new_label();
+            emit("br_scalar", {x}).m_label = l_alloc;
+            if (expr_reuse_update_header(e)) emit("set_tag", {x, static_cast<uint32_t>(ctor_info_tag(c).get_small_value())});
+            emit("mov", {dst, x});
+            emit_jmp(l_done);
+            place(l_alloc);
+            emit_alloc_ctor(dst, c);
+            place(l_done);
+            emit_ctor_fields(dst, expr_reuse_args(e));
+            return;
+        }
+        case expr_kind::Proj:
+            emit("load64", {dst, slot(expr_proj_obj(e)), static_cast<uint32_t>(8 + 8 * expr_proj_idx(e).get_small_value())});
+            return;
+        case expr_kind::UProj:
+            emit("load64", {dst, slot(expr_uproj_obj(e)), static_cast<uint32_t>(8 + 8 * expr_uproj_idx(e).get_small_value())});
+            return;
+        case expr_kind::SProj: {
+            size_t off = 8 + 8 * expr_sproj_idx(e).get_small_value() + expr_sproj_offset(e).get_small_value();
+            emit(load_op(ty), {dst, slot(expr_sproj_obj(e)), static_cast<uint32_t>(off)});
+            return;
+        }
+        case expr_kind::FAp:
+            if (expr_fap_args(e).size()) lower_call(dst, ty, expr_fap_fun(e), expr_app_mod(e), expr_fap_args(e));
+            else lower_load(dst, ty, expr_fap_fun(e), expr_app_mod(e));
+            return;
+        case expr_kind::PAp: {
+            jit_site & s = new_site(expr_pap_fun(e), expr_app_mod(e));
+            for (arg const & a : expr_pap_args(e))
+                s.m_args.push_back(arg_is_irrelevant(a) ? UINT32_MAX : slot(arg_var_id(a)));
+            emit_helper(dst, jit_helpers::pap, s);
+            return;
+        }
+        case expr_kind::Ap: {
+            array_ref<arg> const & args = expr_ap_args(e);
+            uint32_t f = slot(expr_ap_fun(e));
+            size_t n = args.size();
+            if (n <= 4) {
+                std::string op = "apply_" + std::to_string(n);
+                std::vector<uint32_t> xs;
+                for (arg const & a : args) xs.push_back(arg_slot(a));
+                jit_instr & i = emit(op.c_str(), {dst, f});
+                for (size_t k = 0; k < n; k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
+            } else {
+                std::vector<uint32_t> ts;
+                for (size_t k = 0; k < n; k++) ts.push_back(temp());
+                for (size_t k = 0; k < n; k++) {
+                    if (arg_is_irrelevant(args[k])) emit("movi", {ts[k], 1});
+                    else emit("mov", {ts[k], slot(arg_var_id(args[k]))});
+                }
+                emit("apply_n", {dst, f, static_cast<uint32_t>(n), ts[0]});
+            }
+            return;
+        }
+        case expr_kind::Box: {
+            uint32_t x = slot(expr_box_obj(e));
+            switch (expr_box_type(e)) {
+            case type::UInt8: case type::UInt16: case type::UInt32: emit("box", {dst, x}); return;
+            case type::UInt64: emit("ext_lean_box_uint64", {dst, 0, 0, 0, 0, x}); return;
+            case type::USize: emit("ext_lean_box_usize", {dst, 0, 0, 0, 0, x}); return;
+            case type::Float: emit("box_float", {dst, x}); return;
+            case type::Float32: emit("box_float32", {dst, x}); return;
+            case type::Struct: case type::Union: unsupported("box struct");
+            default: if (dst != x) emit("mov", {dst, x}); return;
+            }
+        }
+        case expr_kind::Unbox: {
+            uint32_t x = slot(expr_unbox_obj(e));
+            switch (ty) {
+            case type::UInt8: case type::UInt16: case type::UInt32: emit("unbox", {dst, x}); return;
+            case type::UInt64: emit("ext_lean_unbox_uint64", {dst, 0, 0, 0, 0, x}); return;
+            case type::USize: emit("ext_lean_unbox_usize", {dst, 0, 0, 0, 0, x}); return;
+            case type::Float: emit("unbox_float", {dst, x}); return;
+            case type::Float32: emit("unbox_float32", {dst, x}); return;
+            default: unsupported("unbox type");
+            }
+        }
+        case expr_kind::Lit: {
+            lit_val const & l = expr_lit_val(e);
+            switch (lit_val_tag(l)) {
+            case lit_val_kind::Num: {
+                nat const & n = lit_val_num(l);
+                switch (ty) {
+                case type::Float: { double d = lean_float_of_nat(n.raw()); u64 k; memcpy(&k, &d, 8); emit_const(dst, k); return; }
+                case type::Float32: { float f = lean_float32_of_nat(n.raw()); uint32_t k; memcpy(&k, &f, 4); emit_const(dst, k); return; }
+                case type::UInt8: case type::UInt16: case type::UInt32: case type::USize:
+                    emit_const(dst, lean_usize_of_nat(n.raw())); return;
+                case type::UInt64: emit_const(dst, lean_uint64_of_nat(n.raw())); return;
+                case type::Object: case type::Tagged: case type::TObject:
+                    emit_const(dst, reinterpret_cast<u64>(n.raw()));
+                    if (!is_scalar(n.raw())) emit("inc_ref", {dst});
+                    return;
+                default: unsupported("literal type");
+                }
+            }
+            case lit_val_kind::Str:
+                emit_const(dst, reinterpret_cast<u64>(lit_val_str(l).raw()));
+                emit("inc_ref", {dst});
+                return;
+            case lit_val_kind::ByteArray:
+                emit_const(dst, reinterpret_cast<u64>(lit_val_byte_array(l).raw()));
+                emit("inc_ref", {dst});
+                return;
+            }
+            unsupported("literal");
+        }
+        case expr_kind::IsShared: emit("is_shared", {dst, slot(expr_is_shared_obj(e))}); return;
+        case expr_kind::IsTaggedPtr: emit("is_tagged_ptr", {dst, slot(expr_is_tagged_ptr_obj(e))}); return;
+        }
+        unsupported("expression");
+    }
+
+    /* the JIT function of a tail call target, if it is interpreted */
+    jit_fn * tail_callee(name const & fn, b_obj_arg mod, size_t nargs) {
+        auto const & sym = m_interp.lookup_symbol(fn, mod);
+        if (decl_tag(sym.m_decl) == decl_kind::Extern || sym.m_native.m_addr) return nullptr;
+        if (decl_params(sym.m_decl).size() != nargs) return nullptr;
+        return get_fn(sym.m_decl);
+    }
+
+    void lower_body(fn_body const & b0) {
+        std::reference_wrapper<fn_body const> b(b0);
+        while (true) {
+            m_cur_temps = 0;
+            switch (fn_body_tag(b)) {
+            case fn_body_kind::VDecl: {
+                expr const & e = fn_body_vdecl_expr(b);
+                fn_body const & cont = fn_body_vdecl_cont(b);
+                if (expr_tag(e) == expr_kind::FAp && expr_fap_args(e).size() &&
+                    fn_body_tag(cont) == fn_body_kind::Ret && !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
+                    arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b)) {
+                    array_ref<arg> const & args = expr_fap_args(e);
+                    std::vector<uint32_t> dsts;
+                    for (size_t i = 0; i < args.size(); i++) dsts.push_back(i * 8);
+                    if (expr_fap_fun(e) == m_fn->m_name) {
+                        parallel_move(dsts, args);
+                        emit_jmp(m_entry_label);
+                        return;
+                    }
+                    if (jit_fn * g = tail_callee(expr_fap_fun(e), expr_app_mod(e), args.size())) {
+                        parallel_move(dsts, args);
+                        emit("tailcall").m_callee = g;
+                        return;
+                    }
+                }
+                lower_expr(slot(fn_body_vdecl_var(b)), fn_body_vdecl_type(b), e);
+                b = cont;
+                break;
+            }
+            case fn_body_kind::JDecl: {
+                int32_t l = new_label();
+                m_jps.insert({fn_body_jdecl_id(b).get_small_value(), {l, fn_body_jdecl_params(b)}});
+                lower_body(fn_body_jdecl_cont(b));
+                place(l);
+                b = fn_body_jdecl_body(b);
+                break;
+            }
+            case fn_body_kind::Set:
+                emit("store64", {slot(fn_body_set_var(b)), static_cast<uint32_t>(8 + 8 * fn_body_set_idx(b).get_small_value()),
+                                 arg_slot(fn_body_set_arg(b))});
+                b = fn_body_set_cont(b);
+                break;
+            case fn_body_kind::SetTag:
+                emit("set_tag", {slot(fn_body_set_tag_var(b)), static_cast<uint32_t>(fn_body_set_tag_cidx(b).get_small_value())});
+                b = fn_body_set_tag_cont(b);
+                break;
+            case fn_body_kind::USet:
+                emit("store64", {slot(fn_body_uset_target(b)), static_cast<uint32_t>(8 + 8 * fn_body_uset_idx(b).get_small_value()),
+                                 slot(fn_body_uset_source(b))});
+                b = fn_body_uset_cont(b);
+                break;
+            case fn_body_kind::SSet: {
+                size_t off = 8 + 8 * fn_body_sset_idx(b).get_small_value() + fn_body_sset_offset(b).get_small_value();
+                emit(store_op(fn_body_sset_type(b)), {slot(fn_body_sset_target(b)), static_cast<uint32_t>(off), slot(fn_body_sset_source(b))});
+                b = fn_body_sset_cont(b);
+                break;
+            }
+            case fn_body_kind::Inc: {
+                // `inc x n c persistent`: field 2 is `c`, the scalar check
+                uint32_t x = slot(fn_body_inc_var(b));
+                size_t n = fn_body_inc_val(b).get_small_value();
+                bool checked = get_bool_field(b.get().raw(), 3);
+                if (n == 1) emit(checked ? "inc" : "inc_ref", {x});
+                else if (n > 1) emit(checked ? "inc_n" : "inc_ref_n", {x, static_cast<uint32_t>(n)});
+                b = fn_body_inc_cont(b);
+                break;
+            }
+            case fn_body_kind::Dec: {
+                uint32_t x = slot(fn_body_dec_var(b));
+                size_t n = fn_body_dec_val(b).get_small_value();
+                bool checked = get_bool_field(b.get().raw(), 3);
+                for (size_t i = 0; i < n; i++) emit(checked ? "dec" : "dec_ref", {x});
+                b = fn_body_dec_cont(b);
+                break;
+            }
+            case fn_body_kind::Del:
+                emit("del", {slot(fn_body_del_var(b))});
+                b = fn_body_del_cont(b);
+                break;
+            case fn_body_kind::Case: {
+                array_ref<alt_core> const & alts = fn_body_case_alts(b);
+                uint32_t x = slot(fn_body_case_var(b));
+                bool scalar = type_is_scalar(fn_body_case_var_type(b));
+                if (alts.size() == 0) { emit("unreachable"); return; }
+                // test all alternatives but the last one, which is the fallthrough
+                size_t last = alts.size() - 1;
+                for (size_t i = 0; i < alts.size(); i++)
+                    if (alt_core_tag(alts[i]) == alt_core_kind::Default) { last = i; break; }
+                std::vector<int32_t> labels;
+                for (size_t i = 0; i < last; i++) {
+                    labels.push_back(new_label());
+                    uint32_t tag = ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value();
+                    emit(scalar ? "br_eq" : "br_tag_eq", {x, tag}).m_label = labels[i];
+                }
+                fn_body const & last_body = alt_core_tag(alts[last]) == alt_core_kind::Default
+                    ? alt_core_default_cont(alts[last]) : alt_core_ctor_cont(alts[last]);
+                lower_body(last_body);
+                for (size_t i = 0; i < last; i++) {
+                    place(labels[i]);
+                    lower_body(alt_core_ctor_cont(alts[i]));
+                }
+                return;
+            }
+            case fn_body_kind::Ret: {
+                arg const & a = fn_body_ret_arg(b);
+                if (arg_is_irrelevant(a)) emit("reti", {1});
+                else emit("ret", {slot(arg_var_id(a))});
+                return;
+            }
+            case fn_body_kind::Jmp: {
+                auto it = m_jps.find(fn_body_jmp_jp(b).get_small_value());
+                if (it == m_jps.end()) unsupported("unknown join point");
+                std::vector<uint32_t> dsts;
+                for (param const & p : it->second.second) dsts.push_back(slot(param_var(p)));
+                parallel_move(dsts, fn_body_jmp_args(b));
+                emit_jmp(it->second.first);
+                return;
+            }
+            case fn_body_kind::Unreachable:
+                emit("unreachable");
+                return;
+            }
+        }
+    }
+
+    void lower_fn(jit_fn * f) {
+        m_fn = f;
+        m_jps.clear();
+        m_max_temps = m_cur_temps = 0;
+        decl const & d = f->m_decl;
+        array_ref<param> const & ps = decl_params(d);
+        f->m_num_params = ps.size();
+        try {
+            if (decl_tag(d) != decl_kind::Fun) unsupported("not a function");
+            for (size_t i = 0; i < ps.size(); i++) {
+                if (param_var(ps[i]).get_small_value() != i + 1) unsupported("parameter numbering");
+                (void)param_type(ps[i]);
+            }
+            m_num_vars = decl_max_var(d).get_small_value();
+            m_entry_label = new_label();
+            place(m_entry_label);
+            lower_body(decl_fun_body(d));
+            f->m_frame_bytes = (m_num_vars + m_max_temps) * 8;
+        } catch (jit_unsupported & ex) {
+            to_interp_thunk(f, ex.m_msg);
+        } catch (exception & ex) {
+            to_interp_thunk(f, ex.what());
+        }
+    }
+
+    /* the code of a function that the JIT cannot lower: it calls the interpreter */
+    void to_interp_thunk(jit_fn * f, std::string const & why) {
+        if (m_st.m_dump) fprintf(stderr, "[jit] %s: left to the interpreter (%s)\n", jit_name_str(f->m_name).c_str(), why.c_str());
+        m_st.m_stats.m_unsupported++;
+        f->m_supported = false;
+        f->m_code.clear();
+        f->m_label_pos.clear();
+        m_num_vars = std::max<unsigned>(f->m_num_params, 1);
+        jit_site & s = new_site(f->m_name, box(0));
+        s.m_callee = f;
+        emit_helper(0, jit_helpers::interp, s);
+        emit("ret", {0});
+        f->m_frame_bytes = m_num_vars * 8;
+    }
+
+    /* -----------------------------------------------------------------------------------------
+       Copy and patch */
+    uint32_t resolve(jit_fn * f, uint32_t v) {
+        return (v & JIT_CALLEE_SLOT) ? f->m_frame_bytes + (v & ~JIT_CALLEE_SLOT) : v;
+    }
+
+    void patch(uint8_t * p, uint8_t type, u64 s, int64_t addend, bool code_target) {
+        int64_t v;
+        switch (type) {
+        case 1: { u64 w = s + addend; memcpy(p, &w, 8); return; }
+        case 2: case 4: {
+            v = static_cast<int64_t>(s) + addend - reinterpret_cast<int64_t>(p);
+            if (v != static_cast<int32_t>(v)) {
+                if (!code_target) throw exception("JIT: data out of rel32 range");
+                s = reinterpret_cast<u64>(m_st.m_mem.trampoline(reinterpret_cast<void *>(s)));
+                v = static_cast<int64_t>(s) + addend - reinterpret_cast<int64_t>(p);
+                if (v != static_cast<int32_t>(v)) throw exception("JIT: trampoline out of rel32 range");
+            }
+            int32_t w = v;
+            memcpy(p, &w, 4);
+            return;
+        }
+        case 10: {
+            v = s + addend;
+            if (v < 0 || v > static_cast<int64_t>(UINT32_MAX)) throw exception("JIT: operand out of u32 range");
+            uint32_t w = v;
+            memcpy(p, &w, 4);
+            return;
+        }
+        case 11: {
+            v = s + addend;
+            if (v != static_cast<int32_t>(v)) throw exception("JIT: operand out of i32 range");
+            int32_t w = v;
+            memcpy(p, &w, 4);
+            return;
+        }
+        }
+        throw exception("JIT: unknown relocation");
+    }
+
+    /* a jump to the next instruction disappears */
+    bool is_fallthrough(jit_fn * f, size_t i) {
+        jit_instr const & in = f->m_code[i];
+        if (in.m_op != m_st.op("jmp")) return false;
+        size_t to = f->m_label_pos[in.m_label];
+        for (size_t k = i + 1; k < to; k++)
+            if (!is_fallthrough(f, k)) return false;
+        return to > i;
+    }
+
+    void emit_all() {
+        // layout
+        std::vector<std::vector<uint8_t *>> addrs(m_batch.size());
+        for (size_t j = 0; j < m_batch.size(); j++) {
+            jit_fn * f = m_batch[j];
+            size_t total = 0;
+            std::vector<size_t> offs;
+            for (size_t i = 0; i < f->m_code.size(); i++) {
+                offs.push_back(total);
+                if (!is_fallthrough(f, i)) total += jit_stencils[f->m_code[i].m_op].m_size;
+            }
+            uint8_t * base = m_st.m_mem.code_alloc(total);
+            f->m_entry = base;
+            for (size_t o : offs) addrs[j].push_back(base + o);
+            addrs[j].push_back(base + total);
+            m_st.m_stats.m_code_bytes += total;
+            m_st.m_stats.m_instrs += f->m_code.size();
+        }
+        // copy and patch
+        for (size_t j = 0; j < m_batch.size(); j++) {
+            jit_fn * f = m_batch[j];
+            for (size_t i = 0; i < f->m_code.size(); i++) {
+                if (is_fallthrough(f, i)) continue;
+                jit_instr & in = f->m_code[i];
+                jit_stencil const & st = jit_stencils[in.m_op];
+                uint8_t * at = addrs[j][i];
+                memcpy(at, st.m_code, st.m_size);
+                in.m_ops[JIT_HOLE_E] = f->m_frame_bytes;
+                uint8_t * kslot = nullptr;
+                for (uint32_t r = 0; r < st.m_num_relocs; r++) {
+                    jit_reloc const & rl = st.m_relocs[r];
+                    uint8_t * p = at + rl.m_offset;
+                    u64 s = 0;
+                    bool code_target = false;
+                    if (rl.m_kind == 0) {
+                        unsigned h = rl.m_index;
+                        if (h < JIT_NUM_OPERANDS) {
+                            s = resolve(f, in.m_ops[h]);
+                        } else if (h == JIT_HOLE_K) {
+                            if (!kslot) { kslot = m_st.m_mem.data_alloc(8); memcpy(kslot, &in.m_k, 8); }
+                            s = reinterpret_cast<u64>(kslot);
+                        } else if (h == JIT_HOLE_F) {
+                            s = reinterpret_cast<u64>(in.m_f); code_target = true;
+                        } else if (h == JIT_HOLE_FN) {
+                            s = reinterpret_cast<u64>(in.m_callee->m_entry); code_target = true;
+                        } else if (h == JIT_HOLE_CONTINUE) {
+                            s = reinterpret_cast<u64>(at + st.m_size); code_target = true;
+                        } else if (h == JIT_HOLE_TARGET) {
+                            s = reinterpret_cast<u64>(addrs[j][f->m_label_pos[in.m_label]]); code_target = true;
+                        }
+                    } else if (rl.m_kind == 1) {
+                        s = reinterpret_cast<u64>(g_jit_extern_addrs[rl.m_index]); code_target = true;
+                    } else {
+                        s = reinterpret_cast<u64>(m_st.m_mem.blob(rl.m_index));
+                    }
+                    patch(p, rl.m_type, s, rl.m_addend, code_target);
+                }
+            }
+            if (m_st.m_dump)
+                fprintf(stderr, "[jit] %s: %zu instructions, %zu bytes, frame %u bytes at %p\n", jit_name_str(f->m_name).c_str(),
+                        f->m_code.size(), static_cast<size_t>(addrs[j].back() - addrs[j][0]), f->m_frame_bytes, f->m_entry);
+            f->m_code.clear();
+            f->m_code.shrink_to_fit();
+        }
+    }
+
+public:
+    jit_compiler(interpreter & i, jit_state & st): m_interp(i), m_st(st) {}
+
+    void run() {
+        auto t0 = std::chrono::steady_clock::now();
+        for (size_t j = 0; j < m_batch.size(); j++) lower_fn(m_batch[j]);
+        auto t1 = std::chrono::steady_clock::now();
+        emit_all();
+        auto t2 = std::chrono::steady_clock::now();
+        m_st.m_stats.m_fns += m_batch.size();
+        m_st.m_stats.m_lower_secs += std::chrono::duration<double>(t1 - t0).count();
+        m_st.m_stats.m_emit_secs += std::chrono::duration<double>(t2 - t1).count();
+    }
+};
+
+/* The JIT function of `d`, compiled with everything it calls; `nullptr` if the JIT leaves `d` to
+   the interpreter. */
+jit_fn * jit_get(interpreter & interp, decl const & d) {
+    std::lock_guard<std::recursive_mutex> lock(g_jit->m_mutex);
+    auto it = g_jit->m_fns.find(d.raw());
+    jit_fn * f;
+    if (it != g_jit->m_fns.end()) {
+        f = it->second;
+    } else {
+        jit_compiler c(interp, *g_jit);
+        f = c.get_fn(d);
+        c.run();
+    }
+    return f->m_supported ? f : nullptr;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Helpers */
+static inline jit_site & to_site(u64 s) { return *reinterpret_cast<jit_site *>(s); }
+static inline value site_arg(jit_site const & s, u64 * fp, size_t i) {
+    return s.m_args[i] == UINT32_MAX ? value(box(0)) : value(*reinterpret_cast<u64 *>(reinterpret_cast<char *>(fp) + s.m_args[i]));
+}
+
+u64 jit_helpers::call(u64 site, u64 * fp) {
+    jit_site & s = to_site(site);
+    size_t n = s.m_args.size();
+    value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value)));
+    for (size_t i = 0; i < n; i++) vals[i] = site_arg(s, fp, i);
+    return g_interpreter->call_values(s.m_fn, s.m_mod.raw(), vals, n).m_num;
+}
+
+u64 jit_helpers::interp(u64 site, u64 * fp) {
+    jit_site & s = to_site(site);
+    jit_fn * f = s.m_callee;
+    value * vals = static_cast<value *>(LEAN_ALLOCA(f->m_num_params * sizeof(value) + 1));
+    for (size_t i = 0; i < f->m_num_params; i++) vals[i] = value(fp[i]);
+    return g_interpreter->call_decl_values(f->m_decl, vals, f->m_num_params).m_num;
+}
+
+u64 jit_helpers::load(u64 site, u64 *) {
+    jit_site & s = to_site(site);
+    interpreter & i = *g_interpreter;
+    if (s.m_epoch == i.m_jit_epoch) return s.m_value.m_num;
+    value v = i.load(s.m_fn, s.m_mod.raw(), s.m_type);
+    s.m_value = v;
+    s.m_epoch = i.m_jit_epoch;
+    return v.m_num;
+}
+
+u64 jit_helpers::pap(u64 site, u64 * fp) {
+    jit_site & s = to_site(site);
+    size_t n = s.m_args.size();
+    object ** args = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1));
+    for (size_t i = 0; i < n; i++) args[i] = site_arg(s, fp, i).m_obj;
+    return reinterpret_cast<u64>(g_interpreter->mk_pap(s.m_fn, s.m_mod.raw(), n, args));
+}

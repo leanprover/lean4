@@ -26,24 +26,28 @@ open Meta RawTerm
 public def refineRawTerm (e : Syntax) : GrindTacticM Unit := do
   let goal ← getMainGoal
   -- The goal's local context already satisfies the `SymM` invariants.
-  let (symCtx, st0) ← liftSymM do return (← read, ← get)
-  let stRef ← IO.mkRef st0
-  let prep : Expr → MetaM Expr := fun e => do
-    let (r, s) ← StateRefT'.run (ReaderT.run (Sym.preprocessExpr e) symCtx) (← stRef.get)
-    stRef.set s
-    return r
-  let r ← goal.mvarId.withContext do
-    parseRawStx e (prep := prep)
-  liftSymM <| set (← stRef.get)
+  let parse ← rawStxParser e
+  let transparency ← getTransparency
+  -- parse within `SymM`, so that `prep` updates its state; but with the transparency of term
+  -- elaboration rather than `grind`'s, as for `raw⟦ … ⟧` as a term (e.g. for `?(tac)`)
+  let r ← liftSymM <| controlAt MetaM fun runInBase =>
+    withTransparency transparency <| goal.mvarId.withContext <|
+      parse fun e => runInBase (Sym.preprocessExpr e)
   unless ← isDefEq (← inferType r.expr) (← goal.mvarId.getType) do
     throwError "type mismatch: the raw term has type{indentExpr (← inferType r.expr)}\n\
       but the goal is{indentExpr (← goal.mvarId.getType)}"
   goal.mvarId.assign r.expr
+  -- the `SymM` invariants of the new goals, as established by `Sym.preprocessMVar`: maximal
+  -- sharing, and a local context without gaps
   if Sym.sym.debug.get (← getOptions) then
     liftSymM <| r.holes.forM fun (m : MVarId) => m.withContext do
       m.checkMaxShared "refine raw⟦⟧ hole"
+      unless (← getLCtx).decls.all (·.isSome) do
+        throwError "refine raw⟦⟧ hole: the local context has gaps"
       for decl in (← getLCtx) do
         decl.type.checkMaxShared s!"refine raw⟦⟧ local {decl.userName}"
+        if let some v := decl.value? then
+          v.checkMaxShared s!"refine raw⟦⟧ local {decl.userName} (value)"
   replaceMainGoal (r.holes.toList.map fun m => { goal with mvarId := m })
 
 end Lean.Elab.Tactic.Grind

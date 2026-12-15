@@ -186,3 +186,24 @@ Hint: Additional diagnostic information may be available using the `set_option d
 def badInst : Nat := raw⟦
   raw_let $add := (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (?[] : (@HAdd.{0,0,0} @Nat @Bool @Nat)));
   ($add 1 2) ⟧
+
+-- in a meta-let's value, `?[]` is solved once, with the meta-let's parameters as variables: fine
+-- for instances that exist for all values, with a note when the instance depends on them
+def generic : Rat := raw⟦
+  raw_let $q := fun (n : @Nat) => (@OfNat.ofNat.{0} @Rat n (?[] : (@OfNat.{0} @Rat n)));
+  (@HAdd.hAdd.{0,0,0} @Rat @Rat @Rat (@instHAdd.{0} @Rat @Rat.instAdd) ($q 3) ($q 4)) ⟧
+
+/--
+@ +3:5...6
+error: failed to synthesize
+  NeZero (OfNat.ofNat n)
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+
+Note: `?[]` is solved once, where the meta-let `$nz` is defined, so its parameters are variables here; if the instance depends on their values, write the `?[]` where the meta-let is used, or make the instance a parameter of the meta-let.
+-/
+#guard_msgs (positions := true) in
+theorem nonZero : NeZero 3 := raw⟦
+  raw_let $nz := fun (n : @Nat) =>
+    (?[] : (@NeZero.{0} @Nat (@Zero.ofOfNat0.{0} @Nat (@instOfNatNat 0)) (@OfNat.ofNat.{0} @Nat n (@instOfNatNat n))));
+  ($nz 3) ⟧

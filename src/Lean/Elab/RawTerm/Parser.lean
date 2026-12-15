@@ -56,6 +56,7 @@ t ::= x                              local variable (raw binder, or local from t
     | ?h : t | ?_ : t                named hole of type `t`
     | ?(tac) : t                     hole of type `t`, solved by the tactics `tac` after parsing
     | ?[] : t                        instance of type `t`, found by typeclass resolution right away
+                                     (in a meta-let's value: once, with its parameters as variables)
     | case[.{l}] t : T (returns t | motive t) { c₁ x… => t | c₂ y… => t … [| _ [h] => t] }
 
 l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
@@ -120,6 +121,11 @@ structure Binder where
   shadowed? : Option Nat := none
   deriving Inhabited
 
+/-- A meta-let whose value is being parsed: its name and the stack depth at its definition. -/
+structure MetaLetDef where
+  name : Name
+  depth : Nat
+
 structure Ctx where
   input : ByteArray
   /-- The current byte position. It changes on almost every byte read, and keeping it in a reference
@@ -134,6 +140,8 @@ structure Ctx where
   prep : Expr → MetaM Expr := pure
     /-- Record the source position of every parsed subterm (to locate type errors, see `parse`). -/
   record : Bool := false
+  /-- the meta-let whose value is being parsed, if any, for error messages -/
+  metaLetDef? : Option MetaLetDef := none
 
 /-- A hole `?(tac) : T`, to be solved by running `tac` after parsing. -/
 public structure TacHole where
@@ -758,9 +766,20 @@ partial def parseInstHole (p : Nat) : M Expr := do
       advance 1; parseTerm
     else errAt p "missing type annotation for this instance, use `?[] : T`"
   let d ← depth
+  -- in a meta-let's value, with a type that mentions the meta-let's parameters
+  let note := match (← read).metaLetDef? with
+    | some m =>
+      if (List.range (d - m.depth)).any ty.hasLooseBVar then
+        .note m!"`?[]` is solved once, where the meta-let `${m.name}` is defined, so its \
+          parameters are variables here; if the instance depends on their values, write the \
+          `?[]` where the meta-let is used, or make the instance a parameter of the meta-let."
+      else .nil
+    | none => .nil
   -- report a failure at the hole
   withRef (← refAt p) <| withAt d fun xs => do
-    let inst ← synthInstance (ty.instantiateRev xs)
+    let inst ← try synthInstance (ty.instantiateRev xs) catch ex =>
+      if ex.isRuntime then throw ex
+      throwError m!"{ex.toMessageData}{note}"
     return (← instantiateMVars inst).abstract xs
 
 partial def parseStrLit : M Expr := do
@@ -816,7 +835,7 @@ partial def parseMetaLet : M Expr := do
   let some l := scanNameAt? (← read).input p | errAt p "expected name after `$`"
   let n ← finishLexed l
   expectTok ":="
-  let v ← parseTerm
+  let v ← withReader ({ · with metaLetDef? := some { name := n, depth := ← depth } }) parseTerm
   expectTok ";"
   let d ← depth
   let old := (← get).metas[n]?

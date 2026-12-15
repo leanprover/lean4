@@ -28,6 +28,7 @@ public import Lean.Meta.Sym.InferType
 public import Lean.Meta.Sym.Simp
 public import Lean.Meta.Sym.DSimp
 public import Lean.Meta.Sym.Util
+public import Lean.Meta.Sym.Transform
 public import Lean.Meta.Sym.Eta
 public import Lean.Meta.Sym.Canon
 public import Lean.Meta.Sym.Arith

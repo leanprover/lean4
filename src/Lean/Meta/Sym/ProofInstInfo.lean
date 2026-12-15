@@ -10,23 +10,39 @@ import Lean.Meta.Sym.IsClass
 import Lean.Meta.Sym.Util
 import Lean.Meta.Sym.Eta
 import Lean.Meta.LetToHave
+import Lean.Meta.Sym.Transform
+import Lean.Meta.Sym.InstantiateS
 namespace Lean.Meta.Sym
+
+/--
+`zetaReduce (zetaDelta := zetaDelta) (zetaHave := false) e` on a maximally shared term `e`.
+-/
+def zetaReduceExceptHaves (e : Expr) (zetaDelta : Bool) : SymM Expr := do
+  let n := (← getLCtx).numIndices
+  transform e (usedLetOnly := true) (pre := fun e => do
+    let .fvar fvarId := e.getAppFn | return .continue
+    let some decl ← fvarId.findDecl? | return .continue
+    if !zetaDelta && decl.index < n then return .continue
+    let some value := decl.value? | return .continue
+    -- The values of the declarations that `transform` creates are maximally shared already.
+    let value ← if decl.index < n then shareCommon (← instantiateMVars value) else pure value
+    return .visit (← betaS value e.getAppArgs))
 
 /--
 Zeta-reduces `type`, except for the `have`s and nondependent `let`s in the domains of its first
 `num?` binders (all if `none`), which become `have`s. A backward rule turns these domains into new
 goals.
 -/
-partial def zetaReduceExceptDomainHaves (type : Expr) (num? : Option Nat) (zetaDelta : Bool) : MetaM Expr :=
+partial def zetaReduceExceptDomainHaves (type : Expr) (num? : Option Nat) (zetaDelta : Bool) : SymM Expr :=
   go type num? #[] #[]
 where
   -- `subst` instantiates the loose bound variables of `type`; `xs` are the binders among them.
-  go (type : Expr) (num? : Option Nat) (subst xs : Array Expr) : MetaM Expr := do
+  go (type : Expr) (num? : Option Nat) (subst xs : Array Expr) : SymM Expr := do
     if num? != some 0 then
       match type with
       | .forallE n d b bi =>
         let d ← letToHave (d.instantiateRev subst)
-        let d ← zetaReduce d (zetaDelta := zetaDelta) (zetaHave := false)
+        let d ← zetaReduceExceptHaves (← shareCommon d) zetaDelta
         return ← withLocalDecl n bi d fun x => go b (num?.map (· - 1)) (subst.push x) (xs.push x)
       | .letE _ _ v b _ => return ← go b num? (subst.push (v.instantiateRev subst)) xs
       | _ => pure ()
@@ -38,9 +54,12 @@ metavariables first, since a metavariable in a pattern is an opaque constant.
 `num?` is the number of binders that become pattern variables (all if `none`).
 -/
 public def preprocessType (type : Expr) (zetaReduceLHSOnly := false) (zetaDelta := false)
-    (num? : Option Nat := none) : MetaM Expr := do
+    (num? : Option Nat := none) : MetaM Expr := SymM.run <| withoutInvariantChecks do
   let type ← instantiateMVars type
-  let type ← Sym.unfoldReducible type
+  let type ← if (← isUnfoldReducibleTarget type) then
+    transform (← shareCommon type) (pre := fun e => unfoldReducibleStep e)
+  else
+    pure type
   let type ← Core.betaReduce type
   let type ← if zetaReduceLHSOnly then
     forallTelescope type fun xs body => do

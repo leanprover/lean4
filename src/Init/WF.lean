@@ -108,18 +108,13 @@ theorem FixGraph.nonempty
 
 theorem FixGraph.unique
     {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
-    (F : (x : α) → ((y : α) → r y x → C y) → C x) {x : α} (acx : Acc r x) :
-    ∀ (c₁ c₂ : C x), FixGraph F x c₁ → FixGraph F x c₂ → c₁ = c₂ := by
-  induction acx with
-  | intro x _ ih =>
-    intro c₁ c₂ h₁ h₂
-    cases h₁ with
-    | mk _ g₁ ih₁ =>
-      cases h₂ with
-      | mk _ g₂ ih₂ =>
-        have hg : g₁ = g₂ :=
-          funext fun y => funext fun h => ih y h _ _ (ih₁ y h) (ih₂ y h)
-        exact hg ▸ rfl
+    (F : (x : α) → ((y : α) → r y x → C y) → C x)
+    {x : α} {c₁ c₂ : C x} (h₁ : FixGraph F x c₁) (h₂ : FixGraph F x c₂) : c₁ = c₂ := by
+  induction h₁ with
+  | mk x _ _ ih =>
+    cases h₂ with
+    | mk _ _ h =>
+      exact congrArg (F x) (funext fun y => funext fun p => ih y p (h y p))
 
 noncomputable def fixF
     {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
@@ -150,7 +145,7 @@ theorem fixF_eq (x : α) (acx : Acc r x) :
   have h1 : FixGraph F x (fixF F x acx) := fixGraph_fixF F x acx
   have h2 : FixGraph F x (F x (fun y p => fixF F y (Acc.inv acx p))) :=
     FixGraph.mk x _ (fun y h => fixGraph_fixF F y (Acc.inv acx h))
-  exact FixGraph.unique F acx _ _ h1 h2
+  exact FixGraph.unique F h1 h2
 
 /-- Attaches to `x` the proof that `x` is accessible in the given well-founded relation.
 This can be used in recursive function definitions to explicitly use a different relation
@@ -238,11 +233,7 @@ theorem rec'_intro {motive : (a : α) → Acc r a → Sort v}
   let C : α → Sort v := fun x => (h : Acc r x) → motive x h
   let F : (x : α) → ((y : α) → r y x → C y) → C x :=
     fun x ih h => intro x (fun _ hy => h.inv hy) (fun y hy => ih y hy (h.inv hy))
-  have h1 : WellFounded.FixGraph F x (WellFounded.fixF F x (Acc.intro x h)) :=
-    WellFounded.fixGraph_fixF F x _
-  have h2 : WellFounded.FixGraph F x (F x (fun y hy => WellFounded.fixF F y (h y hy))) :=
-    WellFounded.FixGraph.mk x _ (fun y hy => WellFounded.fixGraph_fixF F y (h y hy))
-  exact congrFun (WellFounded.FixGraph.unique F (Acc.intro x h) _ _ h1 h2) (Acc.intro x h)
+  exact congrFun (WellFounded.fixF_eq F x (Acc.intro x h)) (Acc.intro x h)
 
 /--
 Unfolds `Acc.rec'` at an arbitrary accessibility proof, which is what proofs that used to close

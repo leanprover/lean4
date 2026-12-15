@@ -128,14 +128,11 @@ theorem fixGraph_fixF
   (Classical.choice (FixGraph.nonempty F acx)).property
 
 section
-variable {α : Sort u} {r : α → α → Prop} (hwf : WellFounded r)
+variable {α : Sort u} {r : α → α → Prop}
 
-noncomputable def recursion {C : α → Sort v} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
-  fixF h a (apply hwf a)
-
-include hwf in
-theorem induction {C : α → Prop} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
-  recursion hwf a h
+theorem induction (hwf : WellFounded r) {C : α → Prop} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  (hwf.apply a).ndrecOn fun x _ ih => h x ih
 
 variable {C : α → Sort v}
 variable (F : ∀ x, (∀ y, r y x → C y) → C x)
@@ -183,6 +180,12 @@ noncomputable def fix (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) �
 theorem fix_eq (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) → C x) (x : α) :
     fix hwf F x = F x (fun y _ => fix hwf F y) :=
   fixF_eq F x (apply hwf x)
+
+@[deprecated "Use `hwf.fix h a` instead of `hwf.recursion a h`." (since := "2026-12-15")]
+noncomputable def recursion (hwf : WellFounded r) {C : α → Sort v} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  hwf.fix h a
+
 end WellFounded
 
 namespace Acc

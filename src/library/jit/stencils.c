@@ -157,3 +157,14 @@ NCALLS(0) NCALLS(1) NCALLS(2) NCALLS(3) NCALLS(4) NCALLS(5) NCALLS(6)
 NCALLS(7) NCALLS(8) NCALLS(9) NCALLS(10) NCALLS(11) NCALLS(12)
 
 #include "ext_stencils.inc"
+
+#ifdef JIT_INTERP
+#define JIT_HANDLER(n) op_##n,
+const jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) };
+const uint32_t * const * jit_interp_code;
+const u64 * const * jit_interp_consts;
+PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp) {
+    (void)mask;
+    JIT_DISPATCH(ip);
+}
+#endif

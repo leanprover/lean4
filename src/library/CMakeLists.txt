@@ -16,5 +16,8 @@ add_library(
   const_cache.cpp
   llvm.cpp
   ir_interpreter.cpp
+  jit/stencils.c
   instantiate_mvars.cpp
 )
+
+set_source_files_properties(jit/stencils.c PROPERTIES COMPILE_DEFINITIONS JIT_INTERP)

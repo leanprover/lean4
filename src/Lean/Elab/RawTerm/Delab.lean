@@ -718,10 +718,10 @@ partial def prCase (v : CaseView) : PM Unit := do
   for minor in v.minors, ctor in v.ctors, i in [0:v.minors.size] do
     emit (if i == 0 then " " else " | ")
     emit (ctorToRaw v.ind.name ctor)
-    prBinderNames minor (← getConstInfoCtor ctor).numFields
+    prAltBinders minor (← getConstInfoCtor ctor).numFields
   if let some el := v.else? then
     emit " | _"
-    if el.bindingBody!.hasLooseBVars then prBinderNames el 1
+    if el.bindingBody!.hasLooseBVars then prAltBinders el 1
     else emit " => "; pr el.bindingBody!
   emit " }"
   unless v.extra.isEmpty do
@@ -733,9 +733,10 @@ where
     | .str .anonymous s => if isIdent s && !keywords.contains s then s else "@" ++ nameToRaw c
     | _ => "@" ++ nameToRaw c
 
-/-- Print ` x₁ … xₙ => body` for the `n` leading `fun`s of `e`, which take no types. Meta-lets
-placed at these binders come after the `=>`. -/
-partial def prBinderNames (e : Expr) (n : Nat) : PM Unit := do
+/-- Print the `case` alternative `e`, which binds `n` fields (or the catch-all's hypothesis), as
+` x₁ … xₙ => body`: the binders have no types, since the parser computes them from the `casesOn`
+type. Meta-lets placed at these binders come after the `=>`. -/
+partial def prAltBinders (e : Expr) (n : Nat) : PM Unit := do
   if n == 0 then emit " => "; return ← pr e
   let mut cur := e
   let mut names := #[]

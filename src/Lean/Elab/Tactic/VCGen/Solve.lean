@@ -721,7 +721,9 @@ def applySpecs (scope : Scope) (goal : MVarId) (info : WPApp) :
     trace[Elab.Tactic.Do.vcgen] "Failed to apply spec {thm.proof} for {info.prog}"
   if info.prog.hasAnyFVar scope.substs.contains then
     -- The program is the argument at index 7 of the `wp` application.
-    if let .goal g ← scope.simpGoal (simpWPArgs 7 8) goal then
+    let r ← goal.withContext do
+      (← runSubsts scope (simpWPArgs 7 8) (← goal.getType)).toSimpGoalResult goal
+    if let .goal g := r then
       burnOne
       return .goals scope [g]
   stopOrErrorOnMissingSpec info.prog info.M candidates

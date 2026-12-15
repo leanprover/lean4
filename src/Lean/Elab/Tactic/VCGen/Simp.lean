@@ -34,14 +34,19 @@ def runCachedSimp (methods : Sym.Simp.Methods) (k : Sym.Simp.SimpM α) : VCGenM 
   return a
 
 /--
-Simplify `e` with `k`, which selects the parts of `e` to visit: first rewrite with `scope.substs` on
-empty caches, then simplify with `Context.simpMethods` on the persistent cache. The rewrite cannot
-use the persistent cache, because it holds the terms with a local `x` unrewritten.
+Rewrite `e` with `scope.substs` on empty caches, visiting the parts of `e` that `k` selects. The
+rewrite cannot use the persistent cache, because it holds the terms with a local `x` unrewritten.
 -/
+public def runSubsts (scope : Scope) (k : Expr → Sym.Simp.SimpM Sym.Simp.Result) (e : Expr) :
+    VCGenM Sym.Simp.Result := do
+  if scope.substs.isEmpty || !e.hasAnyFVar scope.substs.contains then return .rfl
+  Sym.Simp.SimpM.run' (k e) { pre := eqsSimproc scope } (← read).simpConfig
+
+/-- `runSubsts scope k e`, then simplify the result with `Context.simpMethods` on the persistent
+cache. -/
 public def runSimp (scope : Scope) (k : Expr → Sym.Simp.SimpM Sym.Simp.Result) (e : Expr) :
     VCGenM Sym.Simp.Result := do
-  let r ← if scope.substs.isEmpty || !e.hasAnyFVar scope.substs.contains then pure .rfl
-    else Sym.Simp.SimpM.run' (k e) { pre := eqsSimproc scope } (← read).simpConfig
+  let r ← runSubsts scope k e
   let some methods := (← read).simpMethods | return r
   match r with
   | .rfl .. => runCachedSimp methods (k e)

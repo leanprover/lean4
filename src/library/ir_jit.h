@@ -119,6 +119,19 @@ struct jit_helpers {
     static u64 interp(u64 site, u64 * fp);
     static u64 load(u64 site, u64 * fp);
     static u64 pap(u64 site, u64 * fp);
+    static uint64 epoch(interpreter & i) { return i.m_jit_epoch; }
+};
+
+/* Entry into JIT code from C++. The value stack header holds the first free slot (word 0) and the
+   epoch of the current interpreter (word 1), which `ldconst` compares with the epoch of a cache
+   entry. Both words return to their old values on every exit. */
+struct jit_entry_scope {
+    u64 * m_s; u64 m_free, m_epoch;
+    jit_entry_scope(): m_s(jit_stack()), m_free(m_s[0]), m_epoch(m_s[1]) {
+        m_s[1] = g_interpreter ? jit_helpers::epoch(*g_interpreter) : ~u64(0);
+    }
+    ~jit_entry_scope() { m_s[0] = m_free; m_s[1] = m_epoch; }
+    u64 * fp() const { return reinterpret_cast<u64 *>(m_free); }
 };
 static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n);
 static object * jit_call_closure(object * info, object * const * args, size_t n) {
@@ -128,13 +141,10 @@ static object * jit_call_closure(object * info, object * const * args, size_t n)
     return jit_call_closure_core(f, args, n);
 }
 static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n) {
-    u64 * s = jit_stack();
-    u64 saved = s[0];
-    u64 * fp = reinterpret_cast<u64 *>(saved);
+    jit_entry_scope scope;
+    u64 * fp = scope.fp();
     for (size_t i = 0; i < n; i++) fp[i] = reinterpret_cast<u64>(args[i]);
-    u64 r = jit_run(f, fp);
-    s[0] = saved;
-    return reinterpret_cast<object *>(r);
+    return reinterpret_cast<object *>(jit_run(f, fp));
 }
 static object * jit_cstub_1(object * info, object * a0) { object * as[] = {a0}; return jit_call_closure(info, as, 1); }
 static object * jit_cstub_2(object * info, object * a0, object * a1) { object * as[] = {a0, a1}; return jit_call_closure(info, as, 2); }
@@ -163,15 +173,16 @@ static void * jit_cstub(unsigned arity) {
 
 /* call-site records of helper calls; they live as long as the code */
 struct jit_site {
+    // constant cache: the value of the constant in one interpreter instance; entries are
+    // immutable and never freed, so that concurrent readers stay valid. `ldconst` reads this
+    // member through the address of the site, so it comes first.
+    struct const_entry { uint64 m_epoch; value m_value; };
+    std::atomic<const_entry *> m_const{nullptr};
     name m_fn;
     object_ref m_mod;
     type m_type = type::Object;
     std::vector<uint32_t> m_args; // slot byte offsets, `UINT32_MAX` for irrelevant arguments
     jit_fn * m_callee = nullptr;
-    // constant cache: the value of the constant in one interpreter instance; entries are
-    // immutable and never freed, so that concurrent readers stay valid
-    struct const_entry { uint64 m_epoch; value m_value; };
-    std::atomic<const_entry *> m_const{nullptr};
 };
 
 static std::string jit_name_str(name const & n) { sstream ss; ss << n; return ss.str(); }
@@ -247,13 +258,10 @@ struct jit_memory {
 };
 
 value jit_invoke(jit_fn * f, value const * args, size_t n) {
-    u64 * s = jit_stack();
-    u64 saved = s[0];
-    u64 * fp = reinterpret_cast<u64 *>(saved);
+    jit_entry_scope scope;
+    u64 * fp = scope.fp();
     for (size_t i = 0; i < n; i++) fp[i] = args[i].m_num;
-    u64 r = jit_run(f, fp);
-    s[0] = saved;
-    return value(r);
+    return value(jit_run(f, fp));
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -412,8 +420,8 @@ class jit_compiler {
         s.m_mod = object_ref(mod, true);
         return s;
     }
-    void emit_helper(uint32_t dst, u64 (*h)(u64, u64 *), jit_site & s) {
-        jit_instr & i = emit("helper", {dst});
+    void emit_helper(uint32_t dst, u64 (*h)(u64, u64 *), jit_site & s, char const * op = "helper") {
+        jit_instr & i = emit(op, {dst});
         i.m_f = reinterpret_cast<void *>(h);
         i.m_k = reinterpret_cast<u64>(&s);
     }
@@ -562,7 +570,7 @@ private:
     void lower_load(uint32_t dst, type ty, name const & fn, b_obj_arg mod) {
         jit_site & s = new_site(fn, mod);
         s.m_type = ty;
-        emit_helper(dst, jit_helpers::load, s);
+        emit_helper(dst, jit_helpers::load, s, "ldconst");
     }
 
     void emit_ctor_fields(uint32_t dst, array_ref<arg> const & args) {

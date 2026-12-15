@@ -110,6 +110,20 @@ OP(apply_4) { SYNC(); SLOT(A) = (u64)lean_apply_4(OBJ(B), OBJ(X0), OBJ(X1), OBJ(
 OP(alloc_closure) { SLOT(A) = (u64)lean_alloc_closure((void *)_JIT_K, IMM(B), IMM(C)); NEXT(); }
 
 /* `fp[A] = F(K, fp)`: calls of C++ helpers with a call-site record */
+/* a constant load: `K` is a site whose first word points to an `{epoch, value}` cache entry, and
+   word 1 of the value stack header holds the epoch of the current interpreter */
+OP(ldconst) {
+    const u64 * e = __atomic_load_n((const u64 * const *)_JIT_K, __ATOMIC_ACQUIRE);
+    u64 epoch = ((const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1)))[1];
+    if (__builtin_expect(e != 0 && e[0] == epoch, 1)) {
+        SLOT(A) = e[1];
+        NEXT();
+    }
+    SYNC();
+    SLOT(A) = ((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);
+    NEXT();
+}
+
 OP(helper) {
     SYNC();
     SLOT(A) = ((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);

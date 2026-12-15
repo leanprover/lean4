@@ -48,7 +48,8 @@ variable {α : Sort u} {r : α → α → Prop}
 
 /-- Every predecessor of an accessible value is accessible. -/
 theorem inv {x y : α} (h₁ : Acc r x) (h₂ : r y x) : Acc r y :=
-  h₁.recOn (fun _ ac₁ _ h₂ => ac₁ y h₂) h₂
+  match h₁ with
+  | .intro _ h => h y h₂
 
 end Acc
 
@@ -303,22 +304,14 @@ end Acc
 @[instance_reducible]
 def WellFoundedRelation.empty {α : Sort u} : WellFoundedRelation α where
   Rel := emptyRelation
-  wellFounded := by
-    apply WellFounded.intro
-    intro a
-    apply Acc.intro a
-    intro b h
-    cases h
+  wellFounded.acc a := .intro a fun _ h => False.elim h
 
 section
 variable {α : Sort u} {r q : α → α → Prop}
 
 theorem Acc.subrelation {a : α} (h₁ : Subrelation q r) (ac : Acc r a) : Acc q a := by
   induction ac with
-  | intro x _ ih =>
-    apply Acc.intro
-    intro y h
-    exact ih y (h₁ h)
+  | intro x _ ih => exact .intro x fun y h => ih y (h₁ h)
 
 theorem WellFounded.subrelation (h₁ : Subrelation q r) (h₂ : WellFounded r) : WellFounded q :=
   ⟨fun a => (h₂.acc a).subrelation @h₁⟩
@@ -366,8 +359,8 @@ theorem acc_transGen_iff : Acc (TransGen r) a ↔ Acc r a :=
 /--
 If `Acc r x` holds and `y` is transitively related to `x`, then `Acc r y` holds, too.
 -/
-theorem Acc.inv_of_transGen {x y : α} (h₁ : Acc r x) (h₂ : Relation.TransGen r y x) : Acc r y := by
-  simpa [acc_transGen_iff] using h₁.transGen.inv h₂
+theorem Acc.inv_of_transGen {x y : α} (h₁ : Acc r x) (h₂ : Relation.TransGen r y x) : Acc r y :=
+  acc_transGen_iff.mp (h₁.transGen.inv h₂)
 
 theorem WellFounded.transGen (h : WellFounded r) : WellFounded (TransGen r) :=
   ⟨fun a ↦ (h.acc a).transGen⟩
@@ -378,21 +371,14 @@ namespace Nat
 @[instance_reducible]
 def wellFoundedRelation : WellFoundedRelation Nat where
   Rel := (· < ·)
-  wellFounded := by
-    apply WellFounded.intro
-    intro n
+  wellFounded.acc n := by
     induction n with
-    | zero      =>
-      apply Acc.intro 0
-      intro _ h
-      apply absurd h (Nat.not_lt_zero _)
+    | zero => exact .intro 0 fun m h => absurd h (Nat.not_lt_zero m)
     | succ n ih =>
-      apply Acc.intro (Nat.succ n)
-      intro m h
-      have : m = n ∨ m < n := Nat.eq_or_lt_of_le (Nat.le_of_succ_le_succ h)
-      match this with
-      | Or.inl e => subst e; assumption
-      | Or.inr e => exact Acc.inv ih e
+      refine .intro (n + 1) fun m h => ?_
+      match Nat.lt_succ_iff_lt_or_eq.mp h with
+      | .inl h => exact ih.inv h
+      | .inr e => exact e ▸ ih
 
 /--
 Strong induction on the natural numbers.
@@ -464,11 +450,10 @@ theorem acc_lex {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b : β)
   | intro xa _ iha =>
     induction (acb b) with
     | intro xb _ ihb =>
-      apply Acc.intro (xa, xb)
-      intro ⟨_, _⟩ lt
-      cases lt with
-      | inl h => exact iha _ h _
-      | inr h => cases h with | intro e h => subst e; exact ihb _ h
+      refine .intro (xa, xb) fun (a, b) lt => ?_
+      match lt with
+      | .inl h => exact iha _ h _
+      | .inr ⟨e, h⟩ => subst e; exact ihb b h
 
 theorem wellFounded_lex (ha : WellFounded ra) (hb : WellFounded rb) :
     WellFounded (Prod.Lex ra rb) :=
@@ -543,11 +528,10 @@ theorem acc_lex {a} (aca : Acc r a) (acb : (a : α) → WellFounded (s a)) (b : 
   | intro xa _ iha =>
     induction ((acb xa).acc b) with
     | intro xb _ ihb =>
-      apply Acc.intro
-      intro p lt
+      refine .intro _ fun _ lt => ?_
       cases lt with
-      | left  => apply iha; assumption
-      | right => apply ihb; assumption
+      | left b _ h => exact iha _ h b
+      | right _ h => exact ihb _ h
 
 theorem wellFounded_lex (ha : WellFounded r) (hb : ∀ a, WellFounded (s a)) :
     WellFounded (Lex r s) :=
@@ -602,11 +586,10 @@ theorem acc_revLex {b} (acb : Acc s b) (aca : (a : α) → Acc r a) :
     intro a
     induction (aca a) with
     | intro xa _ iha =>
-      apply Acc.intro
-      intro p lt
+      refine .intro _ fun _ lt => ?_
       cases lt with
-      | left  => apply iha; assumption
-      | right => apply ihb; assumption
+      | left _ h => exact iha _ h
+      | right a _ h => exact ihb _ h a
 
 theorem wellFounded_revLex (ha : WellFounded r) (hb : WellFounded s) : WellFounded (RevLex r s) :=
   ⟨fun ⟨a, b⟩ => acc_revLex (hb.acc b) ha.acc a⟩
@@ -742,7 +725,7 @@ def Nat.fix : (x : α) → motive x :=
   let rec go : ∀ (fuel : Nat) (x : α), (h x < fuel) → motive x :=
     Nat.rec
       (fun _ hfuel => (Nat.not_succ_le_zero _ hfuel).elim)
-      (fun _ ih x hfuel => F x (fun y hy => ih y (by exact Nat.lt_of_lt_of_le hy (Nat.le_of_lt_add_one hfuel))))
+      (fun _ ih x hfuel => F x (fun y hy => ih y (Nat.lt_of_lt_of_le hy (Nat.le_of_lt_succ hfuel))))
   fun x => go (Nat.eager (h x + 1)) x (Nat.eager_eq _ ▸ Nat.lt_add_one _)
 
 attribute [implicit_reducible] Nat.fix.go

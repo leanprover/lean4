@@ -35,6 +35,9 @@ public def runTacHoles (holes : Array TacHole) : TermElabM Unit := do
     let tac : TSyntax ``Parser.Tactic.tacticSeq := ⟨h.tac⟩
     -- `runTactic` takes a `by` block; positioned at the tactics, like their errors
     let byTac ← withRef tac `(by $tac)
+    -- `runTactic` assigns the tactics' info tree to this hole (as for `by`), for the goal view
+    -- and hovers in the tactics
+    pushInfoTree (.hole h.mvarId)
     withRef byTac <| Term.runTactic h.mvarId byTac .term
 
 /-- The parser for the body of the raw term `stx` (a `Parser.Term.rawTerm`), as a `MetaM` function

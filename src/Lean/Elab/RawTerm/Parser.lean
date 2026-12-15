@@ -17,6 +17,8 @@ import Lean.Elab.RawTerm.Case
 import Lean.Elab.RawTerm.Lexer
 import Lean.Elab.RawTerm.Check
 import Lean.ReservedNameAction
+import Lean.Parser.Extension
+import Lean.Parser.Term.Basic
 
 /-!
 # Raw terms
@@ -52,7 +54,7 @@ t ::= x                              local variable (raw binder, or local from t
     | raw_let $m := t; t             meta-let: substituted during parsing, never in the `Expr`
     | $m                             use of a meta-let; `($m a b)` is beta-reduced if `$m` is a `fun`
     | ?h : t | ?_ : t                named hole of type `t`
-    | ?(tac) : t                     hole of type `t`, solved right away by the tactic `tac`
+    | ?(tac) : t                     hole of type `t`, solved by the tactics `tac` after parsing
     | ?[] : t                        instance of type `t`, found by typeclass resolution right away
     | case[.{l}] t : T (returns t | motive t) { c₁ x… => t | c₂ y… => t … [| _ [h] => t] }
 
@@ -136,10 +138,14 @@ structure Ctx where
 /-- A hole `?(tac) : T`, to be solved by running `tac` after parsing. -/
 public structure TacHole where
   mvarId : MVarId
-  /-- the tactic's source text -/
-  tac : String
-  /-- the byte offset of the tactic in the source file -/
-  pos : Nat
+  /-- the tactic sequence -/
+  tac : Syntax
+
+/-- The input for Lean's parser for the tactics of `?(tac)` holes, and the position of the raw
+term's body in it. -/
+structure TacInput where
+  ictx : Parser.InputContext
+  base : Nat
 
 /-- A meta-let in scope. -/
 structure MetaLet where
@@ -175,6 +181,8 @@ structure State where
   holes : Array MVarId := #[]
   /-- the `?(tac)` holes -/
   tacHoles : Array TacHole := #[]
+  /-- see `tacInput`; computed when first needed -/
+  tacInput? : Option TacInput := none
   /-- the locals of the surrounding local context by name (the innermost one for each name),
   built on first use -/
   outerLocals : Option (Std.HashMap Name Expr) := none
@@ -373,6 +381,27 @@ def holeType (ty : Expr) : M Expr := do
       | none => .forallE b.name t e (if b.value?.isSome then .default else b.bi)
   return e
 
+/-- The input for Lean's parser for `?(tac)` holes: the current file, if the raw term is its text
+at `srcOffset`, so that the tactics get their positions (and columns) in the file; else the raw
+term alone. -/
+def tacInput : M TacInput := do
+  if let some t := (← get).tacInput? then return t
+  let ctx ← read
+  let fileMap ← getFileMap
+  let file := fileMap.source
+  let source := String.fromUTF8! ctx.input
+  let stop : String.Pos.Raw := ⟨ctx.srcOffset + ctx.input.size⟩
+  let t : TacInput ←
+    if h : stop ≤ file.rawEndPos ∧ String.Pos.Raw.extract file ⟨ctx.srcOffset⟩ stop == source then
+      pure { ictx := { inputString := file, fileName := ← getFileName, fileMap, endPos := stop
+                       endPos_valid := h.1 }
+             base := ctx.srcOffset }
+    else
+      pure { ictx := Parser.mkInputContext source (← getFileName) (normalizeLineEndings := false)
+             base := 0 }
+  modify fun s => { s with tacInput? := some t }
+  return t
+
 /-- Make a hole `?name : ty` (relative to the current stack).
 
 The hole `?m` lives in the local context of the materialized binder stack `xs` (shared by all
@@ -380,15 +409,14 @@ holes at that depth). In the term we put `?n x₁ … xₙ` (as bound variables)
 lives in the outer context and is delayed-assigned to `?m`. This is what `elimMVarDeps` would
 produce for a synthetic opaque `?m`, but we build `?n`'s type directly from the binder stack in
 O(depth), without `collectForwardDeps` and `abstract`. -/
-def mkHole (name : Name) (ty : Expr) (tac? : Option (String × Nat) := none) : M Expr := do
+def mkHole (name : Name) (ty : Expr) (tac? : Option Syntax := none) : M Expr := do
   unless (← read).allowHoles do err "holes are not allowed here"
   let d ← depth
   let prep := (← read).prep
   let mvar ← withAt d fun xs => do
     mkFreshExprMVar (← prep (ty.instantiateRev xs)) .syntheticOpaque name
   match tac? with
-  | some (tac, pos) =>
-    modify fun s => { s with tacHoles := s.tacHoles.push { mvarId := mvar.mvarId!, tac, pos } }
+  | some tac => modify fun s => { s with tacHoles := s.tacHoles.push { mvarId := mvar.mvarId!, tac } }
   | none => modify fun s => { s with holes := s.holes.push mvar.mvarId! }
   if d == 0 then
     modify fun s => { s with holeMVars := s.holeMVars.push mvar }
@@ -699,17 +727,27 @@ partial def parseHole : M Expr := do
     else errAt p "missing type annotation for this hole, use `?h : T`"
   mkHole name ty
 
-/-- `?(tac) : T`: a hole that is solved right away by running the tactic `tac`. The tactic
-text extends to the matching `)` (parentheses in strings or comments are not special). -/
+/-- `?(tac) : T`: a hole that is solved by running the tactic sequence `tac` after parsing. The
+tactics are parsed by Lean's parser (see `tacInput`), which decides where they end. -/
 partial def parseTacHole (p : Nat) : M Expr := do
-  let start := (← getPos) + 1
-  let .ok l := scanParenText (← read).input (← getPos) | errAt p "unterminated `?(…)`"
-  let tac ← finishLexed l
+  advance 1 -- `(`
+  let t ← tacInput
+  let env ← getEnv
+  let pmctx : Parser.ParserModuleContext :=
+    { env, options := ← getOptions, currNamespace := ← getCurrNamespace, openDecls := ← getOpenDecls }
+  let s := (Parser.andthenFn Parser.whitespace Parser.Tactic.tacticSeq.fn).run t.ictx pmctx
+    (Parser.getTokenTable env)
+    { Parser.mkParserState t.ictx.inputString with pos := ⟨t.base + (← getPos)⟩ }
+  if let some (pos, _, e) := s.allErrors[0]? then
+    errAt (pos.byteIdx - t.base) m!"cannot parse tactic: {toString e}"
+  setPos (skipWs (← read).input (s.pos.byteIdx - t.base))
+  unless (← peek) == 41 do err "expected `)` after the tactics of `?(…)`" -- `)`
+  advance 1
   let ty ←
     if (← nextIsTok ":") && !(← nextIsTok ":=") then
       advance 1; parseTerm
     else errAt p "missing type annotation for this hole, use `?(tac) : T`"
-  mkHole .anonymous ty (tac? := some (tac, (← read).srcOffset + start))
+  mkHole .anonymous ty (tac? := some s.stxStack.back)
 
 /-- `?[] : T`: an instance, found by typeclass resolution right away. -/
 partial def parseInstHole (p : Nat) : M Expr := do

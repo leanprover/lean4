@@ -197,20 +197,6 @@ def binderBracketAt? (inp : ByteArray) (p : Nat) : Option BinderBracket :=
   else if isTokAt inp p "⦃" then some .strict
   else none
 
-/-- The text after the `(` at position `p` up to the matching `)` (parentheses in strings or
-comments are not special); `stop` is after the `)`. -/
-def scanParenText (inp : ByteArray) (p : Nat) : Except LexError (Lexed String) := do
-  let start := p + 1
-  let mut i := start
-  let mut depth := 1
-  while depth > 0 do
-    let b := byteAt inp i
-    if b == 0 then throw { pos := p, msg := "unterminated parenthesis" }
-    if b == 40 then depth := depth + 1 -- `(`
-    if b == 41 then depth := depth - 1 -- `)`
-    i := i + 1
-  return { val := substr inp start (i - 1), stop := i }
-
 def hexDigit? (b : UInt8) : Option Nat :=
   if 48 ≤ b && b ≤ 57 then some (b - 48).toNat -- `0`–`9`
   else if 97 ≤ b && b ≤ 102 then some (b - 87).toNat -- `a`–`f`

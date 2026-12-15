@@ -52,8 +52,8 @@ t ::= x                              local variable (raw binder, or local from t
     | ?[] : t                        instance of type `t`, found by typeclass resolution right away
     | match[.{l}] t : T motive m { c₁ x… => t | c₂ y… => t … [| _ [h] => t] }
 
-m ::= fun i… x => t                  dependent motive; the binders take no types
-    | fun (i : t)… (x : t) => t | $m the motive itself
+m ::= i… x => t                      dependent motive; the binders take no types
+    | fun (i : t)… (x : t) => t | $m the motive as written
     | t                              non-dependent motive: the return type
 
 l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
@@ -66,11 +66,10 @@ l ::= n | u | (max l l) | (imax l l) | (succ l) | l+n
 * `match` compiles to `I.casesOn`, and everything it needs is explicit:
   * The type of the major premise, `T = (@I.{us} params… indices…)`, is given. The inductive, its
     universe levels, parameters and indices are read off its application spine.
-  * The motive is given. Which form it has is decided by its first token: a `fun` (or `λ`) with
-    untyped binders binds the indices and the major premise, as in `motive fun i… x => R`, with
-    the types of the indices of `T` and of `T`; any other `fun` or a meta-let `$M` is the motive
-    as written; anything else is the return type `R` of a non-dependent motive, as in
-    `motive @Nat`.
+  * The motive is given, in one of three forms: names followed by `=>` bind the indices and the
+    major premise, as in `motive i… x => R`, with the types of the indices of `T` and of `T`; a
+    `fun` or a meta-let `$M` is the motive as written; anything else is the return type `R` of a
+    non-dependent motive, as in `motive @Nat`.
   * The motive's universe `l` is given as `match.{l}`; omit it if `I` only eliminates into `Prop`.
 
   Alternatives may come in any order; constructor names may be short (`succ`) or qualified
@@ -316,6 +315,10 @@ def nextIsKw (kw : String) : M Bool := do
   if b == 46 then return false
   let (c, _) := decodeAt inp p
   return b == 0 || !isIdRest c
+
+/-- Names that start a term rather than being a local. -/
+def termKeywords : List String :=
+  ["fun", "forall", "let", "have", "raw_let", "proj", "Sort", "Type", "Prop", "match"]
 
 /-- Read a binder name: an identifier or `_` (anonymous). -/
 def readBinderName : M Name := do
@@ -1136,33 +1139,27 @@ partial def parseProj : M Expr := do
   let t ← parseTerm
   return .proj n i t
 
-/-- If the input is `fun x… =>` (or `λ`) with only untyped binder names, consume it and return the
-names. -/
-partial def untypedFun? : M (Option (Array Name)) := do
+/-- If the input is binder names followed by `=>`, consume them and return the names. This is
+unambiguous after `motive`: a term that starts with a name is just that name. -/
+partial def motiveBinders? : M (Option (Array Name)) := do
   let inp := (← read).input
   let p ← getPos
-  let start ← if (← nextIsKw "fun") then pure (p + 3)
-    else if (decodeAt inp p).1 == 'λ' then pure (p + (decodeAt inp p).2)
-    else return none
-  setPos (skipWs inp start)
   let mut names := #[]
   repeat
-    if (← nextIsTok "=>") then advance 2; return some names
-    let b ← peek
-    -- a binder group: an ordinary `fun`, parsed by the caller
-    if b == 40 || b == 123 || b == 91 || b == 0 || (decodeAt inp (← getPos)).1 == '⦃' then
-      setPos p; return none
+    if (← nextIsTok "=>") then
+      if names.isEmpty then return none
+      advance 2; return some names
     let q ← getPos
-    unless b == 95 || scanName inp q != q do setPos p; return none
-    let n ← readBinderName
-    if (← nextIsTok ":") then setPos p; return none
-    names := names.push n
+    let e := scanName inp q
+    unless byteAt inp q == 95 || e != q do setPos p; return none
+    if termKeywords.contains (substr inp q e) then setPos p; return none
+    names := names.push (← readBinderName)
   return none
 
 /-- Parse `t : T motive M` of `match`: the major premise, its type's info and the motive. The
-motive's form is decided syntactically: `fun i… x => R` with untyped binders for the indices and
-the major premise (their types are those of the indices of `T` and `T` itself); any other `fun` or
-a meta-let `$M`, which is the motive as written; or else a type `R`, the non-dependent motive. -/
+motive's form is decided syntactically: `i… x => R` binds the indices and the major premise (with
+the types of the indices of `T` and `T` itself); a `fun` or a meta-let `$M` is the motive as
+written; anything else is a type `R`, the non-dependent motive. -/
 partial def parseClauses : M (Expr × MajorInfo × Expr) := do
   let major ← parseTerm
   expectTok ":"
@@ -1171,7 +1168,7 @@ partial def parseClauses : M (Expr × MajorInfo × Expr) := do
   unless (← nextIsKw "motive") do err "expected `motive`"
   advance 6
   let nb := mi.motiveBinders.size
-  let motive ← if let some n ← untypedFun? then
+  let motive ← if let some n ← motiveBinders? then
       unless n.size == nb do
         err m!"the motive of a `match` on `{mi.ind.name}` needs {nb} binders, one for each index \
           and one for the major premise, got {n.size}"
@@ -1185,7 +1182,7 @@ partial def parseClauses : M (Expr × MajorInfo × Expr) := do
       let r ← parseTerm
       if r.isLambda then
         errAt p "a motive that is not a `fun` or a meta-let is the (non-dependent) return type; \
-          write a motive function as `motive fun …`, without parentheses"
+          write the motive as `motive x… => …`, or as a `fun` without parentheses"
       for b in mi.motiveBinders do pushBinder b
       pure (mkLambdas (← popBinders nb) (← liftM r nb))
   return (major, mi, motive)

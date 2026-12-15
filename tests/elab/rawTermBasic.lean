@@ -47,7 +47,7 @@ def t10 (o : Option Nat) : Nat := raw⟦ match.{1} o : (@Option.{0} @Nat) motive
 
 -- dependent motive
 def t11 (n : Nat) : Fin (n+1) := raw⟦
-  match.{1} n : @Nat motive fun k => (@Fin (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) k 1))
+  match.{1} n : @Nat motive k => (@Fin (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) k 1))
   { zero => (@Fin.mk 1 0 (@Nat.zero_lt_one))
   | succ m => (@Fin.last (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) m 1)) } ⟧
 

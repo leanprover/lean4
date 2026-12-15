@@ -10,13 +10,22 @@ open Lean Meta Elab
 def pred : Nat → Nat := raw⟦ fun n : @Nat => match.{1} n : @Nat motive @Nat { zero => 0 | succ m => m } ⟧
 example : pred 5 = 4 := rfl
 
--- a `fun` with untyped binders binds the indices and the major premise
+-- names followed by `=>` bind the indices and the major premise
 theorem symm' (a b : Nat) (h : a = b) : b = a := raw⟦
-  match.{0} h : (@Eq.{1} @Nat a b) motive fun c _ => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
+  match.{0} h : (@Eq.{1} @Nat a b) motive c _ => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
+
+-- a return type that is a local: a name not followed by `=>`
+def const (α : Type) (x : α) (n : Nat) : α := raw⟦
+  match.{1} n : @Nat motive α { zero => x | succ m => x } ⟧
+
+-- `fun` always takes typed binders
+/-- error: expected `:` -/
+#guard_msgs in
+def untypedFun (n : Nat) : Nat := raw⟦ match.{1} n : @Nat motive fun k => @Nat { zero => 0 | succ m => m } ⟧
 
 -- a dependent motive on `Nat`
 def toFin (n : Nat) : Fin (n + 1) := raw⟦
-  match.{1} n : @Nat motive fun k => (@Fin (@Nat.succ k))
+  match.{1} n : @Nat motive k => (@Fin (@Nat.succ k))
   { zero => (@Fin.mk 1 0 (@Nat.zero_lt_one)) | succ m => (@Fin.last (@Nat.succ m)) } ⟧
 
 -- a `fun` with typed binders, or a meta-let, is the motive itself
@@ -49,10 +58,10 @@ error: the motive of a `match` on `Eq` needs 2 binders, one for each index and o
 -/
 #guard_msgs in
 theorem badCount (a b : Nat) (h : a = b) : b = a := raw⟦
-  match.{0} h : (@Eq.{1} @Nat a b) motive fun c => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
+  match.{0} h : (@Eq.{1} @Nat a b) motive c => (@Eq.{1} @Nat c a) { refl => (@Eq.refl.{1} @Nat a) } ⟧
 
 /--
-error: a motive that is not a `fun` or a meta-let is the (non-dependent) return type; write a motive function as `motive fun …`, without parentheses
+error: a motive that is not a `fun` or a meta-let is the (non-dependent) return type; write the motive as `motive x… => …`, or as a `fun` without parentheses
 -/
 #guard_msgs in
 def badParen : Nat → Nat := raw⟦ fun n : @Nat =>
@@ -160,7 +169,7 @@ raw_let $Eq := (@Eq.{1} @Nat);
 value:
 raw_let $Eq_1 := (@Eq.{1} @Nat);
 fun (a : @Nat) => raw_let $Eq := ($Eq_1 a);
-fun (b : @Nat) (h : ($Eq b)) => match.{0} h : ($Eq b) motive fun c x => ($Eq_1 c a) { refl => (@Eq.refl.{1} @Nat a) }
+fun (b : @Nat) (h : ($Eq b)) => match.{0} h : ($Eq b) motive c x => ($Eq_1 c a) { refl => (@Eq.refl.{1} @Nat a) }
 -/
 #guard_msgs in
 #print raw symm'
@@ -169,7 +178,7 @@ fun (b : @Nat) (h : ($Eq b)) => match.{0} h : ($Eq b) motive fun c x => ($Eq_1 c
 info: type:
 ∀ (n : @Nat), (@Fin (@HAdd.hAdd.{0, 0, 0} @Nat @Nat @Nat (@instHAdd.{0} @Nat @instAddNat) n (@OfNat.ofNat.{0} @Nat 1 (@instOfNatNat 1))))
 value:
-fun (n : @Nat) => match.{1} n : @Nat motive fun k => (@Fin (@Nat.succ k)) { zero => (@Fin.mk 1 0 @Nat.zero_lt_one) | succ m => (@Fin.last (@Nat.succ m)) }
+fun (n : @Nat) => match.{1} n : @Nat motive k => (@Fin (@Nat.succ k)) { zero => (@Fin.mk 1 0 @Nat.zero_lt_one) | succ m => (@Fin.last (@Nat.succ m)) }
 -/
 #guard_msgs in
 #print raw toFin
@@ -201,6 +210,6 @@ info: (@Nat.casesOn.{1} (fun (x : @Nat) => @Nat) @Nat.zero (@OfNat.ofNat.{0} @Na
 
 -- all of the above print as terms that parse back to themselves
 #eval show MetaM Unit from do
-  for n in [``pred, ``symm', ``toFin, ``pred₂, ``pred₃, ``pred₄, ``getD, ``addTo, ``isWarm, ``notRed, ``getD'] do
+  for n in [``pred, ``symm', ``const, ``toFin, ``pred₂, ``pred₃, ``pred₄, ``getD, ``addTo, ``isWarm, ``notRed, ``getD'] do
     let some v := (← getConstInfo n).value? (allowOpaque := true) | throwError "no value: {n}"
     if let some err ← RawTerm.roundtrip v then throwError "{n}: {err}"

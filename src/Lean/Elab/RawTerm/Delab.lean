@@ -821,17 +821,18 @@ partial def prMatch (v : MatchView) : PM Unit := do
   pr v.major
   emit " : "
   pr v.majorTy
-  emit " motive "
+  emit " motive"
   let nb := v.ind.numIndices + 1
   if v.nondep then
     let mut body := v.motiveFn
     for _ in [0:nb] do body := body.bindingBody!
+    emit " "
     -- `$m` would be read as the motive itself
     if (← isShared body) then emit "("; pr body; emit ")" else pr body
   else if v.short then
-    emit "fun"
     prBinderNames v.motiveFn nb
   else
+    emit " "
     -- a `fun` with typed binders or a meta-let, used as written; not a literal pattern use
     -- `($f …)`, which would be read as a return type
     if (← isShared v.motiveFn) then pr v.motiveFn else prCore v.motiveFn

@@ -617,6 +617,8 @@ private:
             }
             int o = m_st.op("ext_" + c.m_extern);
             if (o >= 0) {
+                // the callee may be compiled Lean code, which starts its frame at the recorded end
+                if (calls_out(o)) emit(JIT_OP_sync);
                 jit_instr & i = emit_op(o, {dst});
                 for (size_t k = 0; k < xs.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
                 return;
@@ -640,6 +642,13 @@ private:
         }
         if (int_class && try_ncall_sym(dst, c.m_cname, decl_type(d), xs)) return;
         unsupported("call of " + c.m_cname);
+    }
+
+    static bool calls_out(int op) {
+        jit_stencil const & st = jit_stencils[op];
+        for (uint32_t r = 0; r < st.m_num_relocs; r++)
+            if (st.m_relocs[r].m_kind == 1) return true;
+        return false;
     }
 
     static jit_op ldabs_op(type t) {

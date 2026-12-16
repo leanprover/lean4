@@ -183,6 +183,9 @@ OP(enter) {
     NEXT();
 }
 
+/* records the end of the frame before a stencil whose callee can enter compiled code again */
+OP(sync) { SYNC(); NEXT(); }
+
 /* `fp[A] = F(K, fp)`: calls of C++ helpers with a call-site record */
 OP(helper) {
     SYNC();

@@ -1,1 +1,2 @@
-wait: exit code 3
+wait and exitCode agree
+previously observed exit: 3

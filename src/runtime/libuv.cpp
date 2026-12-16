@@ -50,9 +50,7 @@ static void take_pending(uv_handle_t * handle, void * arg) {
     case UV_SIGNAL: signal_take_pending(obj, batch); break;
     case UV_TCP: tcp_take_pending(obj, batch); break;
     case UV_UDP: udp_take_pending(obj, batch); break;
-
-    // A woken `Child.wait` runs its caller at once, which must not close a socket during the flush.
-    case UV_PROCESS: if (!batch.m_keep_flushable) process_set_cancelled(handle, true); break;
+    case UV_PROCESS: process_set_cancelled(handle, batch); break;
 
     default: lean_internal_panic((std::string("libuv finalization does not handle ") + uv_handle_type_name(handle->type) + " handles").c_str());
     }
@@ -291,7 +289,7 @@ extern "C" LEAN_EXPORT bool lean_uv_stop() {
     // cut short the writes being flushed.
     uv_finalize_batch batch;
 
-    // First everything that sends nothing, except child waits.
+    // First everything that sends nothing.
     batch.m_keep_flushable = true;
     if (!finalize_pass(batch)) return false;
 
@@ -380,7 +378,7 @@ extern "C" LEAN_EXPORT void lean_uv_restart() {
         // Children that the last finalization cancelled can be waited for again.
         uv_walk(global_ev.m_loop, [](uv_handle_t * handle, void *) {
             if (!uv_is_closing(handle) && handle->type == UV_PROCESS) {
-                process_set_cancelled(handle, false);
+                process_set_cancelled(handle, std::nullopt);
             }
         }, nullptr);
     }

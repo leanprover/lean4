@@ -1556,23 +1556,64 @@ possible to close the child's standard input before the process terminates, whic
 @[extern "lean_io_process_spawn"] opaque spawn (args : SpawnArgs) : IO (Child args.toStdioConfig)
 
 /--
+The runtime retains the promise until it resolves it with the exit code or a cancellation error,
+so the task never returns `none`.
+-/
+@[extern "lean_io_process_child_exit_code"] private opaque Child.exitCode? {cfg : @& StdioConfig} :
+    @& Child cfg → BaseIO (Task (Option (Except IO.Error UInt32)))
+
+/--
+Returns a task that completes with the child's exit code without blocking the calling thread.
+
+When `main` returns, the runtime cancels pending exit tasks with an error for which
+`IO.Error.isCanceled` holds. This can happen even if the child has already exited but the event
+loop has not yet detected its exit.
+
+Requesting a pending exit task requires a running task manager. Calling this function in a compiled
+program's `initialize` block or with `LEAN_NUM_THREADS=0` can cause a runtime panic.
+
+On POSIX platforms, the exit code of a child terminated by a signal is 128 plus the signal number.
+If other code in the same process reaps the child, for example a C library calling
+`waitpid(-1, …)`, the task remains pending until shutdown.
+-/
+def Child.exitCode {cfg : StdioConfig} (child : Child cfg) :
+    BaseIO (Task (Except IO.Error UInt32)) :=
+  return (← exitCode? child).map (sync := true) Option.get!
+
+/-- Whether the caller runs on the thread of the event loop. -/
+@[extern "lean_uv_event_loop_on_loop_thread"] private opaque onEventLoopThread : BaseIO Bool
+
+/--
 Blocks until the child process has exited and returns its exit code. It can be called any number of
 times, also from several threads at once. On POSIX platforms, the exit code of a child process that
 was terminated by a signal is 128 plus the number of the signal.
 
+When a worker thread waits for a child, the task manager can start another worker to run queued
+tasks. As a result, `LEAN_NUM_THREADS` does not limit the number of child processes that can run
+at once. To bound that number, limit how many tasks can spawn a child and wait for it concurrently.
+
 Throws an error instead of blocking forever if it is called on the thread of the event loop before
 the child process is known to have exited, because that thread is the one that detects the exit. A
 task with `sync := true` runs on that thread if the task that it depends on is completed by the
-event loop, for example by a timer or a socket.
+event loop, for example by a timer or a socket. Use `IO.Process.Child.exitCode` to act on the exit
+of the child process without blocking.
+
+Like `IO.Process.Child.exitCode`, waiting for a running child requires a task manager and can panic
+during initialization or with `LEAN_NUM_THREADS=0`.
 
 On POSIX platforms, if other code in the same process reaps the child, for example a C library
-calling `waitpid(-1, …)`, this function never returns.
+calling `waitpid(-1, …)`, this function blocks until shutdown.
 
-Once `main` has returned and its wait for pending writes has ended, this function still reports a
-child that has exited, but throws an error for which `IO.Error.isCanceled` holds instead of waiting
-for one that has not. Once the program is finishing, spawning a child throws it.
+If shutdown cancels the pending `IO.Process.Child.exitCode` task, this function throws its
+cancellation error, even if the child has already exited.
 -/
-@[extern "lean_io_process_child_wait"] opaque Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32
+def Child.wait {cfg : StdioConfig} (child : Child cfg) : IO UInt32 := do
+  let exitCode ← child.exitCode
+  if ← IO.hasFinished exitCode then
+    return ← MonadExcept.ofExcept exitCode.get
+  if ← onEventLoopThread then
+    throw <| IO.userError "cannot wait for a child process on the event loop thread"
+  MonadExcept.ofExcept (← IO.wait exitCode)
 
 /--
 Checks whether the child has exited. Returns `none` if the process has not exited, or its exit code
@@ -1581,9 +1622,9 @@ if it has.
 The exit of a child process is detected on the thread of the event loop, so `tryWait` keeps
 returning `none` for as long as its caller occupies that thread; see `IO.Process.Child.wait`.
 
-Once `main` has returned and its wait for pending writes has ended, this function still reports a
-child that has exited, but throws an error for which `IO.Error.isCanceled` holds instead of
-returning `none` for one that has not. Once the program is finishing, spawning a child throws it.
+During shutdown after `main` returns, this function still returns the exit code if the event loop
+has detected the exit. Otherwise it throws an error for which `IO.Error.isCanceled` holds instead
+of returning `none`.
 -/
 @[extern "lean_io_process_child_try_wait"] opaque Child.tryWait {cfg : @& StdioConfig} : @& Child cfg →
     IO (Option UInt32)

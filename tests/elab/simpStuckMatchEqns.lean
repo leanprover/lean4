@@ -4,7 +4,7 @@ When `simp` cannot reduce a `match`, it tries to rewrite it with the `match` equ
 The left-hand side of such a theorem applies the matcher to the patterns of one alternative, so it
 cannot apply to a partial application of the matcher, nor when a discriminant is a local variable
 (without a value, and not a proof) while the pattern at that position is a constructor application
-of a type that is not a non-recursive structure. This file checks which equation theorems `simp`
+of a type without eta. This file checks which equation theorems `simp`
 tries for such a stuck `match`, and that it still uses the equation theorems that do apply.
 -/
 open Lean
@@ -93,5 +93,5 @@ def Tm.tag (t : Tm Γ a) : Nat :=
   | .ap _ _ => 3
 
 example (t : Tm Γ a) (p : Nat → Prop) (h : p t.tag) : p t.tag := by
-  simp [Tm.tag]
+  simp [Tm.tag.eq_def]
   exact h

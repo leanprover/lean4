@@ -397,45 +397,6 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
   return some r
 
 /--
-Returns `true` if none of the equation theorems of the matcher application `e` can rewrite it, so
-that they do not have to be generated. The left-hand side of the equation theorem of an alternative
-applies the matcher to the alternative's patterns. It cannot rewrite a partial application of the
-matcher. Nor can it rewrite `e` if a discriminant of `e` is a local variable without a value that is
-not a proof, while the pattern at that position is a constructor application of a type that is not
-a non-recursive structure: these are never definitionally equal, as there is nothing to unfold and
-neither structure eta nor proof irrelevance applies. The function returns `true` if this holds for
-every alternative.
--/
-private def matchEqnsCannotApply (matcherName : Name) (info : MatcherInfo) (e : Expr) :
-    MetaM Bool := do
-  if e.getAppNumArgs < info.arity then
-    return true
-  let args := e.getAppArgs
-  let mut fvarDiscrs := #[]
-  for i in *...info.numDiscrs do
-    let discr := args[info.getFirstDiscrPos + i]!
-    if let .fvar fvarId := discr then
-      if let some (.cdecl ..) := (← getLCtx).find? fvarId then
-        unless (← isProof discr) do
-          fvarDiscrs := fvarDiscrs.push i
-  if fvarDiscrs.isEmpty then
-    return false
-  let env ← getEnv
-  let isNonStructureCtorApp (pattern : Expr) : Bool :=
-    match pattern.getAppFn.constName? >>= env.find? with
-    | some (.ctorInfo val) => !isNonRecStructure env val.induct
-    | _ => false
-  let mut type := (← getConstInfo matcherName).type.getForallBodyMaxDepth info.getFirstAltPos
-  for _ in *...info.numAlts do
-    let .forallE _ altType body _ := type | return false
-    type := body
-    -- The alternative's patterns are the arguments of the motive in its result type.
-    let patterns := altType.getForallBody.getAppArgs
-    unless fvarDiscrs.any fun i => patterns[i]?.any isNonStructureCtorApp do
-      return false
-  return true
-
-/--
 Returns a normal form of `e` if it is a `match` value (e.g., a `String` or `Nat` literal).
 Two `match` values of the same type are different iff their normal forms are structurally different.
 -/
@@ -446,45 +407,73 @@ private def matchValueKey? (e : Expr) : MetaM (Option Expr) := do
     return none
 
 /--
-Returns `true` if the match equation `matchEq` cannot rewrite a matcher application whose
-discriminants are described by `discrValues`: one of the discriminants is a value, and the
-corresponding pattern of `matchEq` is a different value.
-`discrValues[j]` is `some v` if the `j`-th discriminant is a value, where `v` is its normal form
-(see `matchValueKey?`), and `none` otherwise.
-
-Example: given `match "b" with | "a" => 1 | "b" => 2 | _ => 3`, the equation for the alternative
-`"a"` is skipped. The equation for `_` is not, because its pattern is a variable.
+Returns the indices of the alternatives of the matcher application `e` whose equation theorems may
+rewrite `e`. The patterns are read from the type of the matcher, so the equation theorems do not have
+to be generated. The equation theorem of an alternative applies the matcher to the alternative's
+patterns, so it cannot rewrite `e` if at some discriminant position
+* the discriminant and the pattern are different values (see `matchValueKey?`), e.g. for the
+  alternative `"a"` in `match "b" with | "a" => 1 | "b" => 2 | _ => 3`, or
+* the discriminant is a local variable without a value that is not a proof, and the pattern is a
+  constructor application of a type without eta (see `hasEta`): these are never
+  definitionally equal, as there is nothing to unfold and neither structure eta nor proof
+  irrelevance applies.
 -/
-private def skipMatchEqn (info : MatcherInfo) (discrValues : Array (Option Expr)) (matchEq : Name) : MetaM Bool := do
-  let some (_, lhs, _) := (← getConstVal matchEq).type.getForallBody.eq? | return false
-  let args := lhs.getAppArgs
-  for i in info.getDiscrRange, discrValue? in discrValues do
-    let some discrValue := discrValue? | continue
-    let some pat := args[i]? | continue
-    -- A pattern with loose bound variables is not a value.
-    if pat.hasLooseBVars then continue
-    let some patValue ← matchValueKey? pat | continue
-    if patValue != discrValue then return true
-  return false
+private def matchAltsThatMayApply (matcherName : Name) (info : MatcherInfo) (e : Expr) :
+    MetaM (Array Nat) := do
+  let args := e.getAppArgs
+  let discrs := args[info.getFirstDiscrPos...(info.getFirstDiscrPos + info.numDiscrs)].toArray
+  let discrValues ← discrs.mapM matchValueKey?
+  let discrIsVar ← discrs.mapM fun discr => do
+    let .fvar fvarId := discr | return false
+    let some (.cdecl ..) := (← getLCtx).find? fvarId | return false
+    return !(← isProof discr)
+  let env ← getEnv
+  let isCtorAppWithoutEta (pattern : Expr) : Bool :=
+    match pattern.getAppFn.constName? >>= env.find? with
+    | some (.ctorInfo val) => !hasEta env val.induct
+    | _ => false
+  let allAlts := (*...info.numAlts).toArray
+  let mut type := (← getConstInfo matcherName).type.getForallBodyMaxDepth info.getFirstAltPos
+  let mut altIdxs := #[]
+  for altIdx in allAlts do
+    let .forallE _ altType body _ := type | return allAlts
+    type := body
+    -- The alternative's patterns are the arguments of the motive in its result type.
+    let patterns := altType.getForallBody.getAppArgs
+    let mut mayApply := true
+    for pattern in patterns, discrValue? in discrValues, isVar in discrIsVar do
+      if isVar && isCtorAppWithoutEta pattern then
+        mayApply := false
+        break
+      -- A pattern with loose bound variables is not a value.
+      if let some discrValue := discrValue? then
+        unless pattern.hasLooseBVars do
+          if let some patValue ← matchValueKey? pattern then
+            if patValue != discrValue then
+              mayApply := false
+              break
+    if mayApply then
+      altIdxs := altIdxs.push altIdx
+  return altIdxs
 
 /--
 Rewrites the matcher application `e` using the first match equation of `matcherName` that applies.
 
-A `match` with many value alternatives has one equation per alternative, and each failed attempt
-instantiates the telescope of an equation, whose size is proportional to the number of
-alternatives. So, equations whose patterns are values different from the discriminants of `e`
-are skipped without trying them (see `skipMatchEqn`).
+A `match` can have many alternatives, and each failed attempt instantiates the telescope of an
+equation, whose size is proportional to the number of alternatives. So, equations that cannot
+rewrite `e` are skipped without trying them, and if no equation can, they are not generated at all
+(see `matchAltsThatMayApply`).
 -/
 def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
   let some info ← getMatcherInfo? matcherName | return .continue
-  let args := e.getAppArgs
-  let discrValues ← info.getDiscrRange.toArray.mapM fun i => do
-    let some discr := args[i]? | return none
-    matchValueKey? discr
-  let hasValue := discrValues.any (·.isSome)
-  for matchEq in (← Match.getEquationsFor matcherName).eqnNames do
-    if hasValue then
-      if (← skipMatchEqn info discrValues matchEq) then continue
+  if e.getAppNumArgs < info.arity then
+    return .continue
+  let altIdxs ← matchAltsThatMayApply matcherName info e
+  if altIdxs.isEmpty then
+    return .continue
+  let eqnNames := (← Match.getEquationsFor matcherName).eqnNames
+  for altIdx in altIdxs do
+    let matchEq := eqnNames[altIdx]!
     -- Try lemma
     match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()
@@ -502,8 +491,6 @@ def simpMatch : Simproc := fun e => do
     | return .continue
   if let some r ← simpMatchDiscrs? info e then
     return .visit r
-  if (← matchEqnsCannotApply declName info e) then
-    return .continue
   simpMatchCore declName e
 
 def rewritePre (rflOnly := false) : Simproc := fun e => do

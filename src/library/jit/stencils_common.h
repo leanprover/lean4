@@ -54,7 +54,7 @@ extern const jit_handler jit_handlers[];
 extern jit_rt * jit_rt_table;
 extern u64 jit_tier_threshold;
 void jit_tier_up(jit_rt * rt);
-void jit_link(jit_rt * rt);
+u64 jit_link_call(jit_rt * rt, u64 * fp);
 PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp);
 /* a callee runs as machine code once it has some; machine code reads only `fp`, the first argument
    (`r12`) under `preserve_none`, so a handler can tail call it through the handler type */

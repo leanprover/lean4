@@ -31,6 +31,7 @@ typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *
 __attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint32_t mask, const uint64_t * kp);
 extern jit_rt * jit_rt_table;
 extern uint64_t jit_tier_threshold;
+static uint32_t g_jit_link_threshold = 3; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op
 void jit_tier_up(jit_rt * rt);
 }
 
@@ -110,6 +111,7 @@ struct jit_fn {
     object_ref m_mod_name;  // the module of the declaration as named by a call site, or anonymous
     bool     m_supported = true;
     bool     m_linked = false;  // has bytecode; else `m_rt->code` is the `link` placeholder
+    uint32_t m_link_calls = 0;  // calls before linking
     unsigned m_num_params = 0;
     uint32_t m_frame_bytes = 0;
     u64      m_calls = 0;  // entries, counted under `LEAN_JIT_STATS`
@@ -141,7 +143,8 @@ static jit_fn ** g_jit_fn_table = nullptr;
 static size_t g_jit_num_fns = 0;
 /* `LEAN_JIT=1` compiles every function to machine code, `interp` runs all bytecode, `tier` runs
    bytecode and compiles a function after `LEAN_JIT_THRESHOLD` (default 1000) entries and loop
-   iterations */
+   iterations. In `interp` and `tier`, the tree interpreter runs the first `LEAN_JIT_LINK_THRESHOLD`
+   (default 3) calls of a function before the JIT lowers it. */
 enum class jit_mode { eager, interp, tier };
 static jit_mode g_jit_mode = jit_mode::eager;
 
@@ -154,6 +157,7 @@ static inline u64 jit_run(jit_fn * f, u64 * fp) {
 
 static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n);
 struct jit_helpers {
+    static u64 call_decl(interpreter & i, jit_fn * f, value const * vals);
     static bool same_context(interpreter & i, jit_fn * f);
     static u64 call(u64 site, u64 * fp);
     static u64 interp(u64 site, u64 * fp);
@@ -331,6 +335,10 @@ struct jit_state {
     std::unordered_map<std::string, uint16_t> m_ops;
     std::deque<jit_site> m_sites;
     jit_stats m_stats;
+    // buffers that keep their capacity across functions; a function holds them from `lower_fn` to `encode`
+    std::vector<jit_instr> m_code_buf;
+    std::vector<int32_t> m_label_buf, m_word_buf;
+    std::vector<bool> m_fall_buf;
     bool m_dump = false, m_stats_on = false, m_use_cache = false, m_check_cache = false, m_eager_link = false;
     FILE * m_perf_map = nullptr;
     long m_limit = -1;
@@ -349,6 +357,7 @@ struct jit_state {
             char const * t = getenv("LEAN_JIT_THRESHOLD");
             jit_tier_threshold = t ? strtoull(t, nullptr, 10) : 1000;
         }
+        if (char const * t = getenv("LEAN_JIT_LINK_THRESHOLD")) g_jit_link_threshold = std::max(1l, atol(t));
         m_mem.init();
         m_dump = getenv("LEAN_JIT_DUMP") != nullptr;
         m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
@@ -1003,6 +1012,8 @@ private:
 
     void lower_fn(jit_fn * f) {
         m_fn = f;
+        f->m_code.swap(m_st.m_code_buf); f->m_code.clear();
+        f->m_label_pos.swap(m_st.m_label_buf); f->m_label_pos.clear();
         m_jps.clear();
         m_csyms.clear();
         m_max_temps = m_cur_temps = 0;
@@ -1092,38 +1103,41 @@ private:
         throw exception("JIT: unknown relocation");
     }
 
-    /* a jump to the next instruction disappears */
-    bool is_fallthrough(jit_fn * f, size_t i) {
-        jit_instr const & in = f->m_code[i];
-        if (in.m_op != (JIT_OP_jmp)) return false;
-        size_t to = f->m_label_pos[in.m_label];
-        for (size_t k = i + 1; k < to; k++)
-            if (!is_fallthrough(f, k)) return false;
-        return to > i;
-    }
-
     static uint32_t operand_mask(uint16_t op) { return jit_stencils[op].m_holes & ~(1u << JIT_HOLE_CONTINUE); }
 
     /* the bytecode of `f`: per instruction the op, then one word per hole of the op */
     void encode(jit_fn * f) {
         m_const_syms.clear();
         m_fn_words.clear();
-        std::vector<int32_t> word_of(f->m_code.size() + 1, -1);
-        size_t w = 0;
-        for (size_t i = 0; i < f->m_code.size(); i++) {
-            word_of[i] = w;
-            if (!is_fallthrough(f, i)) w += 1 + __builtin_popcount(operand_mask(f->m_code[i].m_op));
+        size_t n = f->m_code.size();
+        std::vector<int32_t> & word_of = m_st.m_word_buf;
+        std::vector<bool> & fall = m_st.m_fall_buf;
+        word_of.assign(n + 1, -1);
+        fall.assign(n, false);
+        // a jump to the next instruction disappears
+        for (size_t i = n; i-- > 0;) {
+            jit_instr const & in = f->m_code[i];
+            if (in.m_op != JIT_OP_jmp) continue;
+            size_t to = f->m_label_pos[in.m_label];
+            bool ft = to > i;
+            for (size_t k = i + 1; ft && k < to; k++) ft = fall[k];
+            fall[i] = ft;
         }
-        word_of[f->m_code.size()] = w;
+        size_t w = 0;
+        for (size_t i = 0; i < n; i++) {
+            word_of[i] = w;
+            if (!fall[i]) w += 1 + __builtin_popcount(operand_mask(f->m_code[i].m_op));
+        }
+        word_of[n] = w;
         f->m_bc.reserve(w);
-        for (size_t i = 0; i < f->m_code.size(); i++) {
-            if (is_fallthrough(f, i)) continue;
+        for (size_t i = 0; i < n; i++) {
+            if (fall[i]) continue;
             jit_instr & in = f->m_code[i];
             in.m_ops[JIT_HOLE_E] = f->m_frame_bytes;
             uint32_t mask = operand_mask(in.m_op);
             f->m_bc.push_back(in.m_op);
-            for (unsigned h = 0; h < 32; h++) {
-                if (!(mask & (1u << h))) continue;
+            for (uint32_t m = mask; m; m &= m - 1) {
+                unsigned h = __builtin_ctz(m);
                 uint32_t v;
                 if (h < JIT_NUM_OPERANDS) v = resolve(f, in.m_ops[h]);
                 else if (h == JIT_HOLE_K) { v = f->m_consts.size(); f->m_consts.push_back(in.m_k); m_const_syms.push_back(in.m_ksym); }
@@ -1134,8 +1148,8 @@ private:
                 f->m_bc.push_back(v);
             }
         }
-        f->m_code.clear(); f->m_code.shrink_to_fit();
-        f->m_label_pos.clear(); f->m_label_pos.shrink_to_fit();
+        f->m_code.clear(); f->m_code.swap(m_st.m_code_buf);
+        f->m_label_pos.clear(); f->m_label_pos.swap(m_st.m_label_buf);
         jit_publish_bc(f);
         m_st.m_stats.m_bc_bytes += f->m_bc.size() * 4 + f->m_consts.size() * 8;
     }
@@ -1538,6 +1552,7 @@ public:
 public:
     /* machine code for `f`, which runs as bytecode */
     void tier_up(jit_fn * f) {
+        scope_restore_num_heartbeats keep;
         auto t0 = std::chrono::steady_clock::now();
         m_batch = {f};
         emit_all();
@@ -1550,6 +1565,8 @@ public:
     /* bytecode for `f` and, in eager mode, for everything it calls */
     void link(jit_fn * f) {
         if (f->m_linked) return;
+        // heartbeats count the allocations of the program, and the JIT's own allocations depend on when it compiles
+        scope_restore_num_heartbeats keep;
         if (g_jit_mode == jit_mode::eager || m_st.m_eager_link) {
             if (std::find(m_batch.begin(), m_batch.end(), f) == m_batch.end()) m_batch.push_back(f);
             return run();
@@ -1562,6 +1579,7 @@ public:
     }
 
     void run() {
+        scope_restore_num_heartbeats keep;
         auto t0 = std::chrono::steady_clock::now();
         for (size_t j = 0; j < m_batch.size(); j++) materialize(m_batch[j]);
         auto t1 = std::chrono::steady_clock::now();
@@ -1625,25 +1643,25 @@ jit_fn * jit_get(interpreter & interp, decl const & d) {
         f = c.get_fn(d);
     }
     if (!f->m_linked) {
+        if (g_jit_mode != jit_mode::eager && !g_jit->m_eager_link && ++f->m_link_calls < g_jit_link_threshold) return nullptr;
         jit_compiler c(interp, *g_jit);
         c.link(f);
     }
     return f->m_supported ? f : nullptr;
 }
 
-/* decodes or lowers the function of `rt` on its first call, see the `link` op */
-extern "C" void jit_link(jit_rt * rt) {
-    std::lock_guard<std::recursive_mutex> lock(g_jit->m_mutex);
+/* the call of the function of `rt` on the frame `fp`, through the tree interpreter, see the `link` op */
+extern "C" u64 jit_link_call(jit_rt * rt, u64 * fp) {
     jit_fn * f = g_jit_fn_table[rt - jit_rt_table];
-    if (f->m_linked) return;
-    if (g_interpreter && jit_helpers::same_context(*g_interpreter, f)) {
-        jit_compiler c(*g_interpreter, *g_jit);
-        c.link(f);
-    } else {
-        interpreter interp(f->m_env, f->m_opts);
-        jit_compiler c(interp, *g_jit);
-        c.link(f);
-    }
+    size_t n = f->m_num_params;
+    value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value) + 1));
+    for (size_t i = 0; i < n; i++) vals[i] = value(fp[i]);
+    jit_stack()[0] = reinterpret_cast<u64>(fp); // the arguments are copied, so nested frames can start at `fp`
+    interpreter * cur = g_interpreter;
+    if (cur && jit_helpers::same_context(*cur, f)) return jit_helpers::call_decl(*cur, f, vals);
+    return interpreter::with_interpreter<u64>(f->m_env, f->m_opts, f->m_name, [&](interpreter & i) {
+        return jit_helpers::call_decl(i, f, vals);
+    });
 }
 
 /* the bytecode cache entries of a module, if `LEAN_JIT_CACHE` is set */
@@ -1680,6 +1698,10 @@ u64 jit_helpers::call(u64 site, u64 * fp) {
     value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value)));
     for (size_t i = 0; i < n; i++) vals[i] = site_arg(s, fp, i);
     return g_interpreter->call_values(s.m_fn, s.m_mod.raw(), vals, n).m_num;
+}
+
+u64 jit_helpers::call_decl(interpreter & i, jit_fn * f, value const * vals) {
+    return i.call_decl_values(f->m_decl, vals, f->m_num_params).m_num;
 }
 
 u64 jit_helpers::interp(u64 site, u64 * fp) {

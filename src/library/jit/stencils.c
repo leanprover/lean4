@@ -141,15 +141,16 @@ OP(tier) {
 #endif
 }
 
-/* The bytecode of a function before its first call, inside its `jit_rt`: decodes or lowers the
-   function and enters it. Machine code never contains `link`. */
+/* The bytecode of a function without bytecode, inside its `jit_rt`: enters the code of the function
+   if it has some by now, else calls the function through the tree interpreter, which counts the call
+   and links the function at `LEAN_JIT_LINK_THRESHOLD` calls. Machine code never contains `link`. */
 OP(link) {
 #ifdef JIT_INTERP
     jit_rt * rt = (jit_rt *)((char *)ip - offsetof(jit_rt, link));
-    jit_link(rt);
     if (rt->native) { __attribute__((musttail)) return ((jit_handler)rt->native)(fp, ip, 0, kp); }
     const uint32_t * c = JIT_RT_CODE(rt);
-    __attribute__((musttail)) return jit_interp_enter(fp, c, 0, JIT_RT_CONSTS(rt));
+    if (c != rt->link) { __attribute__((musttail)) return jit_interp_enter(fp, c, 0, JIT_RT_CONSTS(rt)); }
+    return jit_link_call(rt, fp);
 #else
     NEXT();
 #endif

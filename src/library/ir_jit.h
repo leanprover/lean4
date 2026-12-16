@@ -610,6 +610,8 @@ private:
                 }
             }
             if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without stencil");
+            // an imported body without IR at export time: the cache entry would be slower than lowering
+            if (m_export && !extern_c_name(d)) unsupported("opaque callee");
             emit_slow_call(dst, fn, mod, args);
             return;
         }
@@ -655,7 +657,10 @@ private:
             ac.m_k = reinterpret_cast<u64>(sym.m_native.m_addr);
             { jit_csym c = ck(jit_ck::native_decl); c.m_name = fn; c.m_obj = mod; ac.m_ksym = csym(std::move(c)); }
         } else {
-            if (decl_tag(d) != decl_kind::Fun) return false;
+            if (decl_tag(d) != decl_kind::Fun) {
+                if (m_export && !extern_c_name(d)) unsupported("opaque callee");
+                return false;
+            }
             for (param const & p : decl_params(d))
                 if (type_is_scalar(param_type(p))) return false;
             jit_fn * g = get_fn(d, mod);
@@ -1530,16 +1535,28 @@ public:
                 f->m_bc.clear(); f->m_consts.clear();
                 lower_fn(f);
                 encode(f);
-                bool same = dec.size() == f->m_bc.size();
-                for (size_t i = 0; same && i < dec.size(); ) {
+                bool same = true;
+                size_t at = 0;
+                for (size_t i = 0; same && i < dec.size() && i < f->m_bc.size(); ) {
                     uint16_t op = dec[i];
+                    at = i;
                     if (op != f->m_bc[i]) { same = false; break; }
                     size_t n = __builtin_popcount(operand_mask(op));
                     for (size_t k = 1; k <= n; k++)
                         if (dec[i + k] != f->m_bc[i + k] && op != JIT_OP_ldconst) same = false;
                     i += 1 + n;
                 }
-                if (!same) fprintf(stderr, "[jit] cache mismatch: %s\n", jit_name_str(f->m_name).c_str());
+                if (same && dec.size() != f->m_bc.size()) { same = false; at = std::min(dec.size(), f->m_bc.size()); }
+                if (!same) {
+                    auto show = [&](std::vector<uint32_t> const & v) {
+                        if (at >= v.size()) return std::string("end");
+                        std::string r = jit_stencils[v[at]].m_name;
+                        for (size_t k = 1; k <= static_cast<size_t>(__builtin_popcount(operand_mask(v[at]))) && at + k < v.size(); k++) r += " " + std::to_string(v[at + k]);
+                        return r;
+                    };
+                    fprintf(stderr, "[jit] cache mismatch: %s at word %zu of %zu/%zu: cached `%s`, lowered `%s`\n", jit_name_str(f->m_name).c_str(),
+                            at, dec.size(), f->m_bc.size(), show(dec).c_str(), show(f->m_bc).c_str());
+                }
                 continue;
             }
             lower_fn(f);

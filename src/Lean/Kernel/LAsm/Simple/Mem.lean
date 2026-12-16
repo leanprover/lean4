@@ -9,7 +9,7 @@ namespace Std.ExtHashMap
 
 variable {key value : Type} [BEq key] [EquivBEq key] [Hashable key] [LawfulHashable key] [LawfulBEq key]
 
-def sep (p q : ExtHashMap key value → Prop) (m : ExtHashMap key value) : Prop :=
+@[expose] def sep (p q : ExtHashMap key value → Prop) (m : ExtHashMap key value) : Prop :=
  ∃ a b, a.union b = m ∧ a.inter b = ∅ ∧ p a ∧ q b
 
 -- type with: \st
@@ -47,7 +47,7 @@ def Mem.loadInt {w} (m : Mem w) (a : BitVec w) (n : Nat) : Option Int :=
 def List.At {w} (bs : List UInt8) (a : BitVec w) : ExtHashMap (BitVec w) UInt8 :=
   .ofList (bs.mapIdx (fun i b => (a + .ofNat w i, b)))
 
-def Mem.storeBytes {w} (m : Mem w) (a : BitVec w) (bs : List UInt8) : Mem w :=
+@[expose] def Mem.storeBytes {w} (m : Mem w) (a : BitVec w) (bs : List UInt8) : Mem w :=
   m.union (bs.At a)
 
 def Mem.storeInt {w} (m : Mem w) (a : BitVec w) (n : Nat) (v : Int) : Mem w :=
@@ -140,3 +140,100 @@ theorem List.At_append {w} (bs1 bs2 : List UInt8) (a : BitVec w)
       rw [BitVec.toNat_sub_of_le h_le]
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     simp only [h_bs1, Option.or_none, h_idx]
+
+theorem List.At_nil {w} (a : BitVec w) : ([] : List UInt8).At a = ∅ := by
+  simp [List.At]
+
+theorem List.At_size {w} (bs : List UInt8) (a : BitVec w) (hw : bs.length ≤ 2 ^ w) :
+    (bs.At a).size = bs.length := by
+  unfold List.At
+  rw [ExtHashMap.size_ofList]
+  · simp
+  · rw [List.pairwise_iff_getElem]
+    intro i j hi hj hij
+    rw [List.length_mapIdx] at hi hj
+    have hi_w := Nat.lt_of_lt_of_le hi hw
+    have hj_w := Nat.lt_of_lt_of_le hj hw
+    simp only [List.getElem_mapIdx, beq_eq_false_iff_ne, Ne]
+    intro h_eq
+    have h_cancel := congrArg (fun x => (x - a).toNat) h_eq
+    simp [BitVec.add_comm a, BitVec.add_sub_cancel, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt hi_w, Nat.mod_eq_of_lt hj_w] at h_cancel
+    omega
+
+namespace Std.ExtHashMap
+
+section
+variable {key value : Type} [BEq key] [Hashable key] [LawfulHashable key] [LawfulBEq key]
+
+theorem get?_union_left_of_disjoint {m₁ m₂ : ExtHashMap key value}
+    (hdisj : m₁.inter m₂ = ∅) {k} (hk : k ∈ m₁) :
+    (m₁.union m₂).get? k = m₁.get? k := by
+  have : k ∉ m₂ := fun h2 =>
+    eq_empty_iff_forall_not_mem.mp hdisj k (by grind [inter_eq, mem_inter_iff])
+  grind [union_eq, getElem?_union]
+
+theorem get?_union_right_of_mem {m₁ m₂ : ExtHashMap key value} {k} (hk : k ∈ m₂) :
+    (m₁.union m₂).get? k = m₂.get? k := by
+  grind [union_eq, getElem?_union]
+
+end
+
+end Std.ExtHashMap
+
+private theorem List.mapM_id_map_some {α} (l : List α) :
+    (l.map some).mapM id = some l := by
+  induction l <;> grind
+
+private theorem List.mapM_id_map_congr {α β} {l : List α} {f g : α → Option β} {r}
+    (h : (l.map f).mapM id = some r)
+    (hfg : ∀ a ∈ l, ∀ b, f a = some b → g a = some b) :
+    (l.map g).mapM id = some r := by
+  induction l generalizing r with
+  | nil => exact h
+  | cons a as ih =>
+    simp only [List.map_cons, List.mapM_cons, id_eq, Option.bind_eq_bind,
+      Option.bind_eq_some_iff] at h ⊢
+    grind
+
+theorem Mem.loadBytes_At {w} (bs : List UInt8) (a : BitVec w) (h : bs.length ≤ 2 ^ w) :
+    Mem.loadBytes (bs.At a) a bs.length = some bs := by
+  unfold Mem.loadBytes
+  have hmap : (List.range bs.length).map (fun i => (bs.At a).get? (a + .ofNat w i)) = bs.map some := by
+    apply List.ext_getElem
+    · simp
+    · intro i _ hi2
+      have hi : i < bs.length := by simpa using hi2
+      simp only [List.getElem_map, List.getElem_range]
+      rw [get?_At_idx bs a i (Nat.lt_of_lt_of_le hi h) h, List.getElem?_eq_getElem hi]
+  rw [hmap]
+  exact List.mapM_id_map_some bs
+
+theorem Mem.loadBytes_union_left_of_disjoint {w} {m₁ m₂ : Mem w} {a n bs}
+    (hdisj : m₁.inter m₂ = ∅) (hload : m₁.loadBytes a n = some bs) :
+    Mem.loadBytes (m₁.union m₂) a n = some bs :=
+  List.mapM_id_map_congr hload fun _ _ _ hget => by
+    grind [ExtHashMap.get?_union_left_of_disjoint, ExtHashMap.mem_iff_isSome_getElem?]
+
+theorem Mem.loadBytes_union_right {w} {m₁ m₂ : Mem w} {a n bs}
+    (hload : m₂.loadBytes a n = some bs) :
+    Mem.loadBytes (m₁.union m₂) a n = some bs :=
+  List.mapM_id_map_congr hload fun _ _ _ hget => by
+    grind [ExtHashMap.get?_union_right_of_mem, ExtHashMap.mem_iff_isSome_getElem?]
+
+theorem Mem.loadBytes_sep3 {w} {m : Mem w} {bs₁ bs₂ bs₃ : List UInt8} {a₁ a₂ a₃} {R}
+    (h₁ : bs₁.length ≤ 2 ^ w) (h₂ : bs₂.length ≤ 2 ^ w) (h₃ : bs₃.length ≤ 2 ^ w)
+    (hsep : m =⋆ (Eq (bs₁.At a₁) ⋆ Eq (bs₂.At a₂) ⋆ Eq (bs₃.At a₃) ⋆ R)) :
+    m.loadBytes a₁ bs₁.length = some bs₁ ∧
+      m.loadBytes a₂ bs₂.length = some bs₂ ∧
+      m.loadBytes a₃ bs₃.length = some bs₃ := by
+  rcases hsep with ⟨_, _, rfl, hdisjR, ⟨_, _, rfl, hdisj3, ⟨_, _, rfl, hdisj2, rfl, rfl⟩, rfl⟩, _⟩
+  exact ⟨
+    loadBytes_union_left_of_disjoint hdisjR
+      (loadBytes_union_left_of_disjoint hdisj3
+        (loadBytes_union_left_of_disjoint hdisj2 (loadBytes_At bs₁ a₁ h₁))),
+    loadBytes_union_left_of_disjoint hdisjR
+      (loadBytes_union_left_of_disjoint hdisj3
+        (loadBytes_union_right (loadBytes_At bs₂ a₂ h₂))),
+    loadBytes_union_left_of_disjoint hdisjR
+      (loadBytes_union_right (loadBytes_At bs₃ a₃ h₃))⟩

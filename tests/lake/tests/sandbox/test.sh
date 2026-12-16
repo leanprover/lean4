@@ -202,6 +202,15 @@ mkdir empty
 test_run -d empty env true
 on_linux test_exp ! -e "$LOG"
 
+# A command that cannot be sandboxed refuses the request instead of loading the workspace without
+# the sandbox, unless the request is overridden.
+test_status_out 1 "does not support running inside of a sandbox" cache services
+test_status_out 1 "does not support running inside of a sandbox" upload v1
+(unset LAKE_SANDBOX; test_status_out 1 "does not support running inside of a sandbox" \
+  --sandbox cache services)
+test_out "reservoir" --inadvisably-no-sandbox cache services
+on_linux test_exp ! -e "$LOG"
+
 # A `bwrap` that is missing or cannot create namespaces is an error.
 linux_unusable_bwrap() {
   COMPARATOR_BWRAP=false test_status_out 1 "cannot create a sandbox here" build

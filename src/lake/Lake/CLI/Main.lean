@@ -576,6 +576,11 @@ def sandboxed (policy : Sandbox.Policy := {}) : CliM PUnit := do
   if let some req ← sandboxRequest? policy then
     exit (← Sandbox.run req)
 
+def unsandboxable : CliM PUnit := do
+  let cfg ← mkLoadConfig (← getThe LakeOptions)
+  if cfg.lakeEnv.sandbox && !cfg.lakeEnv.noSandbox then
+    error "this command does not support running inside of a sandbox"
+
 /-! ## Commands -/
 
 namespace lake
@@ -651,6 +656,7 @@ def validatePkgScope (pkg : Package) (service : CacheService) (scope? : Option C
 
 protected def get : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   let mappings? ← takeArg?
   noArgsRem do
@@ -878,6 +884,7 @@ where
 
 protected def put : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let file ← takeArg "mappings"
   let opts ← getThe LakeOptions
   if opts.rev?.isSome then
@@ -900,6 +907,7 @@ protected def put : CliM PUnit := do
 
 protected def add : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let file ← takeArg "mappings"
   let opts ← getThe LakeOptions
   noArgsRem do
@@ -925,6 +933,7 @@ def stagingOutputsFile := "outputs.jsonl"
 
 protected def stage : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   let mappingsFile ← FilePath.mk <$> takeArg "mappings"
   let stagingDir ← FilePath.mk <$> takeArg "staging directory"
@@ -962,6 +971,7 @@ protected def stage : CliM PUnit := do
 
 protected def unstage : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   let stagingDir ← FilePath.mk <$> takeArg "staging directory"
   let pkg? ← takeArg?
@@ -1029,6 +1039,7 @@ protected def putStaged : CliM PUnit := do
 
 protected def services : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   noArgsRem do
   let cfg ← mkLoadConfig opts
@@ -1042,6 +1053,7 @@ protected def services : CliM PUnit := do
 
 protected def clean : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   noArgsRem do
   let cfg ← mkLoadConfig opts
@@ -1127,6 +1139,7 @@ def scriptCli : (cmd : String) → CliM PUnit
 
 protected def new : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   let name ← takeArg "package name"
   let (tmp, lang) ← parseTemplateLangSpec <| ← takeArgD ""
@@ -1134,6 +1147,7 @@ protected def new : CliM PUnit := do
 
 protected def init : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   let name := ← takeArgD "."
   let (tmp, lang) ← parseTemplateLangSpec <| ← takeArgD ""
@@ -1241,6 +1255,7 @@ protected def unpack : CliM PUnit := do
 
 protected def upload : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let tag ← takeArg "release tag"
   noArgsRem do
   let ws ← loadWorkspace (← mkLoadConfig (← getThe LakeOptions))
@@ -1280,6 +1295,7 @@ The `collect-axioms` command is used internally by Lean, e.g. for `#print axioms
 -/
 protected def collectAxioms : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   let loadConfig ← mkLoadConfig opts
   let leanFile ← takeArg "Lean file"
@@ -1509,6 +1525,7 @@ protected def exe : CliM PUnit := do
 
 protected def samply : CliM PUnit := do
   processOptions lakeOption
+  unsandboxable
   let opts ← getThe LakeOptions
   let exeSpec ← takeArg "executable target"
   let config ← mkLoadConfig opts

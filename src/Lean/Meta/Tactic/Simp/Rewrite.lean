@@ -404,12 +404,6 @@ private structure MatchAltTree where
   deriving TypeName
 
 /--
-The head of the terms indexed by `getMatchAltTree`. Any constant that does not reduce and whose
-type has no parameters works: all arguments are then indexed, except for proofs.
--/
-private def matchAltTreeHead : Expr := mkConst ``True
-
-/--
 Returns a discrimination tree that maps the patterns of each alternative of `matcherName` to the
 alternative's index. The patterns are read from the type of the matcher, so neither the splitter
 nor the equation theorems have to be generated. Constructor applications of types with eta are not
@@ -432,7 +426,7 @@ where
       let (_, _, altResultType) ← forallMetaTelescope (← inferType xs[info.getFirstAltPos + i]!)
       -- The alternative's patterns are the arguments of the motive in its result type.
       let patterns := altResultType.getAppArgs.map noIndexEta
-      tree ← tree.insert (mkAppN matchAltTreeHead patterns) i
+      tree ← tree.insertN patterns i
     return { tree }
 
 /--
@@ -449,7 +443,7 @@ def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
     return .continue
   let discrs := e.getAppArgs[info.getFirstDiscrPos...(info.getFirstDiscrPos + info.numDiscrs)]
   let tree ← getMatchAltTree matcherName info
-  let altIdxs ← withReducible <| tree.getMatch (mkAppN matchAltTreeHead discrs.toArray)
+  let altIdxs ← tree.getMatchN discrs.toArray
   if altIdxs.isEmpty then
     return .continue
   let eqnNames := (← Match.getEquationsFor matcherName).eqnNames

@@ -109,6 +109,7 @@ struct jit_fn {
     jit_rt * m_rt;
     object_ref m_mod_name;  // the module of the declaration as named by a call site, or anonymous
     bool     m_supported = true;
+    bool     m_linked = false;  // has bytecode; else `m_rt->code` is the `link` placeholder
     unsigned m_num_params = 0;
     uint32_t m_frame_bytes = 0;
     u64      m_calls = 0;  // entries, counted under `LEAN_JIT_STATS`
@@ -147,7 +148,8 @@ static jit_mode g_jit_mode = jit_mode::eager;
 static inline u64 jit_run(jit_fn * f, u64 * fp) {
     jit_rt const * rt = f->m_rt;
     if (u64 e = __atomic_load_n(&rt->native, __ATOMIC_ACQUIRE)) return reinterpret_cast<jit_entry>(e)(fp);
-    return jit_interp_enter(fp, rt->code, 0, rt->consts);
+    uint32_t const * c = JIT_RT_CODE(rt);
+    return jit_interp_enter(fp, c, 0, JIT_RT_CONSTS(rt));
 }
 
 static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n);
@@ -170,6 +172,13 @@ static uint32_t jit_helper_index(void * h) {
     throw exception("JIT: unknown helper");
 }
 extern "C" object * lean_jit_find_bytecode(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
+
+/* makes the bytecode of `f` the code that callers enter, see `jit_rt` */
+static void jit_publish_bc(jit_fn * f) {
+    __atomic_store_n(&f->m_rt->consts, f->m_consts.data(), __ATOMIC_RELEASE);
+    __atomic_store_n(&f->m_rt->code, f->m_bc.data(), __ATOMIC_RELEASE);
+    f->m_linked = true;
+}
 
 /* Entry into JIT code from C++. The value stack header holds the first free slot (word 0), the
    constant table of the current interpreter (words 1 and 3, see `ldconst`) and the native stack limit
@@ -535,7 +544,13 @@ public:
         g_jit_fn_table[g_jit_num_fns++] = f;
         f->m_mod_name = object_ref(mod, true);
         m_st.m_fns[d.raw()] = f;
-        m_batch.push_back(f);
+        if (g_jit_mode == jit_mode::eager) {
+            m_batch.push_back(f);
+        } else {
+            // linked on its first call, see `link`
+            f->m_rt->link[0] = JIT_OP_link;
+            __atomic_store_n(&f->m_rt->code, f->m_rt->link, __ATOMIC_RELEASE);
+        }
         return f;
     }
 
@@ -1119,8 +1134,7 @@ private:
         }
         f->m_code.clear(); f->m_code.shrink_to_fit();
         f->m_label_pos.clear(); f->m_label_pos.shrink_to_fit();
-        f->m_rt->code = f->m_bc.data();
-        f->m_rt->consts = f->m_consts.data();
+        jit_publish_bc(f);
         m_st.m_stats.m_bc_bytes += f->m_bc.size() * 4 + f->m_consts.size() * 8;
     }
 
@@ -1402,6 +1416,14 @@ private:
 
     /* the bytecode of `f` from the cache; `false` if there is none or it does not fit this process */
     bool decode(jit_fn * f) {
+        try {
+            return decode_core(f);
+        } catch (exception &) {
+            m_st.m_stats.m_cache_rejects++;
+            return false;
+        }
+    }
+    bool decode_core(jit_fn * f) {
         object_ref e(lean_jit_find_bytecode(m_interp.m_env.raw(), f->m_mod_name.raw(), f->m_name.raw()));
         if (is_scalar(e.raw())) { m_st.m_stats.m_cache_misses++; return false; }
         object * b = cnstr_get(e.raw(), 0);
@@ -1487,8 +1509,7 @@ private:
             i = k;
         }
         f->m_consts = std::move(consts);
-        f->m_rt->code = f->m_bc.data();
-        f->m_rt->consts = f->m_consts.data();
+        jit_publish_bc(f);
         m_st.m_stats.m_bc_bytes += f->m_bc.size() * 4 + f->m_consts.size() * 8;
         m_st.m_stats.m_cache_hits++;
         return true;
@@ -1524,12 +1545,35 @@ public:
 
     jit_compiler(interpreter & i, jit_state & st): m_interp(i), m_st(st) {}
 
+    /* bytecode for `f` and, in eager mode, for everything it calls */
+    void link(jit_fn * f) {
+        if (f->m_linked) return;
+        if (g_jit_mode == jit_mode::eager) {
+            if (std::find(m_batch.begin(), m_batch.end(), f) == m_batch.end()) m_batch.push_back(f);
+            return run();
+        }
+        auto t0 = std::chrono::steady_clock::now();
+        materialize(f);
+        m_st.m_stats.m_fns++;
+        m_st.m_stats.m_lower_secs += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    }
+
     void run() {
         auto t0 = std::chrono::steady_clock::now();
-        for (size_t j = 0; j < m_batch.size(); j++) {
-            jit_fn * f = m_batch[j];
+        for (size_t j = 0; j < m_batch.size(); j++) materialize(m_batch[j]);
+        auto t1 = std::chrono::steady_clock::now();
+        if (g_jit_mode == jit_mode::eager) emit_all();
+        auto t2 = std::chrono::steady_clock::now();
+        m_st.m_stats.m_fns += m_batch.size();
+        m_st.m_stats.m_lower_secs += std::chrono::duration<double>(t1 - t0).count();
+        m_st.m_stats.m_emit_secs += std::chrono::duration<double>(t2 - t1).count();
+    }
+
+    void materialize(jit_fn * f) {
+        if (f->m_linked) return;
+        {
             if (m_st.m_use_cache && decode(f)) {
-                if (!m_st.m_check_cache) continue;
+                if (!m_st.m_check_cache) return;
                 // debug: the decoded bytecode equals the lowered one, up to constant indices
                 std::vector<uint32_t> dec = f->m_bc;
                 f->m_bc.clear(); f->m_consts.clear();
@@ -1557,17 +1601,11 @@ public:
                     fprintf(stderr, "[jit] cache mismatch: %s at word %zu of %zu/%zu: cached `%s`, lowered `%s`\n", jit_name_str(f->m_name).c_str(),
                             at, dec.size(), f->m_bc.size(), show(dec).c_str(), show(f->m_bc).c_str());
                 }
-                continue;
+                return;
             }
             lower_fn(f);
             encode(f);
         }
-        auto t1 = std::chrono::steady_clock::now();
-        if (g_jit_mode == jit_mode::eager) emit_all();
-        auto t2 = std::chrono::steady_clock::now();
-        m_st.m_stats.m_fns += m_batch.size();
-        m_st.m_stats.m_lower_secs += std::chrono::duration<double>(t1 - t0).count();
-        m_st.m_stats.m_emit_secs += std::chrono::duration<double>(t2 - t1).count();
     }
 };
 
@@ -1582,9 +1620,27 @@ jit_fn * jit_get(interpreter & interp, decl const & d) {
     } else {
         jit_compiler c(interp, *g_jit);
         f = c.get_fn(d);
-        c.run();
+    }
+    if (!f->m_linked) {
+        jit_compiler c(interp, *g_jit);
+        c.link(f);
     }
     return f->m_supported ? f : nullptr;
+}
+
+/* decodes or lowers the function of `rt` on its first call, see the `link` op */
+extern "C" void jit_link(jit_rt * rt) {
+    std::lock_guard<std::recursive_mutex> lock(g_jit->m_mutex);
+    jit_fn * f = g_jit_fn_table[rt - jit_rt_table];
+    if (f->m_linked) return;
+    if (g_interpreter && jit_helpers::same_context(*g_interpreter, f)) {
+        jit_compiler c(*g_interpreter, *g_jit);
+        c.link(f);
+    } else {
+        interpreter interp(f->m_env, f->m_opts);
+        jit_compiler c(interp, *g_jit);
+        c.link(f);
+    }
 }
 
 /* the bytecode cache entries of a module, if `LEAN_JIT_CACHE` is set */

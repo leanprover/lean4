@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Definitions shared by the stencil sources and the JIT runtime.
 */
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -21,8 +22,12 @@ typedef uint64_t u64;
 /* the runtime record of a JIT function, shared by machine code, the bytecode interpreter and C++:
    its machine entry (0 while it runs as bytecode), bytecode and constant pool, a call counter for
    tiering, the machine address of its loop head (for on-stack replacement) and the machine stub
-   that enters its bytecode */
-typedef struct jit_rt { u64 native; const uint32_t * code; const u64 * consts; u64 count; u64 osr; u64 stub; } jit_rt;
+   that enters its bytecode. Until its first call, `code` is `link`, the bytecode of one `link`
+   instruction. `consts` is written before `code`, so a reader that loads `code` first with
+   acquire order sees the matching `consts`. */
+typedef struct jit_rt { u64 native; const uint32_t * code; const u64 * consts; u64 count; u64 osr; u64 stub; uint32_t link[2]; } jit_rt;
+#define JIT_RT_CODE(rt) __atomic_load_n(&(rt)->code, __ATOMIC_ACQUIRE)
+#define JIT_RT_CONSTS(rt) __atomic_load_n(&(rt)->consts, __ATOMIC_ACQUIRE)
 
 #ifdef JIT_INTERP
 /* The threaded interpreter: the same stencil bodies, with holes read from the bytecode. An
@@ -49,6 +54,7 @@ extern const jit_handler jit_handlers[];
 extern jit_rt * jit_rt_table;
 extern u64 jit_tier_threshold;
 void jit_tier_up(jit_rt * rt);
+void jit_link(jit_rt * rt);
 PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp);
 /* a callee runs as machine code once it has some; machine code reads only `fp`, the first argument
    (`r12`) under `preserve_none`, so a handler can tail call it through the handler type */
@@ -58,10 +64,11 @@ PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 
 #define NEXT() JIT_DISPATCH(ip + 1 + __builtin_popcount(mask))
 #define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
 #define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); rt_->native ? ((PN u64 (*)(u64 *))rt_->native)(x) \
-    : jit_interp_enter((x), rt_->code, 0, rt_->consts); })
+    : ({ const uint32_t * c_ = JIT_RT_CODE(rt_); jit_interp_enter((x), c_, 0, JIT_RT_CONSTS(rt_)); }); })
 #define JIT_TAILCALL(x) do { const jit_rt * rt_ = JIT_RT_FN(); \
     if (rt_->native) { __attribute__((musttail)) return ((jit_handler)rt_->native)((x), ip, 0, kp); } \
-    __attribute__((musttail)) return jit_interp_enter((x), rt_->code, 0, rt_->consts); } while (0)
+    const uint32_t * c_ = JIT_RT_CODE(rt_); \
+    __attribute__((musttail)) return jit_interp_enter((x), c_, 0, JIT_RT_CONSTS(rt_)); } while (0)
 #define SYNC() (*(u64 **)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1)) = (u64 *)((char *)fp + IMM(E)))
 #endif
 

@@ -141,6 +141,20 @@ OP(tier) {
 #endif
 }
 
+/* The bytecode of a function before its first call, inside its `jit_rt`: decodes or lowers the
+   function and enters it. Machine code never contains `link`. */
+OP(link) {
+#ifdef JIT_INTERP
+    jit_rt * rt = (jit_rt *)((char *)ip - offsetof(jit_rt, link));
+    jit_link(rt);
+    if (rt->native) { __attribute__((musttail)) return ((jit_handler)rt->native)(fp, ip, 0, kp); }
+    const uint32_t * c = JIT_RT_CODE(rt);
+    __attribute__((musttail)) return jit_interp_enter(fp, c, 0, JIT_RT_CONSTS(rt));
+#else
+    NEXT();
+#endif
+}
+
 /* the machine entry of a function that runs as bytecode, `K` its `jit_rt` */
 OP(bc_entry) {
 #ifdef JIT_INTERP
@@ -148,7 +162,8 @@ OP(bc_entry) {
 #else
     const jit_rt * rt = (const jit_rt *)_JIT_K;
     if (rt->native) { __attribute__((musttail)) return ((PN u64 (*)(u64 *))rt->native)(fp); }
-    return jit_interp_enter(fp, rt->code, 0, rt->consts);
+    const uint32_t * c = JIT_RT_CODE(rt);
+    return jit_interp_enter(fp, c, 0, JIT_RT_CONSTS(rt));
 #endif
 }
 

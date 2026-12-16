@@ -538,6 +538,12 @@ instance : LawfulEqOrd Nat where
 
 end Nat
 
+/-- Internal theorem for the `LawfulEqOrd` deriving handler -/
+theorem Ordering.Internal.elim_eq_of_ne {p : Prop} {o : Ordering} {l r : Nat}
+    (ho : o = compare l r) (hne : ¬ l = r) : o = .eq → p := by
+  subst ho
+  simp [hne]
+
 namespace Int
 
 instance : TransOrd Int :=

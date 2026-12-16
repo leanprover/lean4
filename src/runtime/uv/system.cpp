@@ -11,6 +11,9 @@ Author: Sofia Rodrigues
 #include <new>
 #include "runtime/uv/system.h"
 #include "runtime/uv/util.h"
+#ifdef LEAN_EMSCRIPTEN
+#include <unistd.h>
+#endif
 
 namespace lean {
 #ifndef LEAN_EMSCRIPTEN
@@ -490,16 +493,12 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_uptime() {
 
 // Std.Internal.UV.System.osGetPid : IO UInt64
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getpid() {
-    lean_always_assert(
-        false && ("Please build a version of Lean4 with libuv to invoke this.")
-    );
+    return lean_io_result_mk_ok(lean_box_uint64(static_cast<uint64_t>(getpid())));
 }
 
 // Std.Internal.UV.System.osGetPpid : IO UInt64
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_getppid() {
-    lean_always_assert(
-        false && ("Please build a version of Lean4 with libuv to invoke this.")
-    );
+    return lean_io_result_mk_ok(lean_box_uint64(static_cast<uint64_t>(getppid())));
 }
 
 // Std.Internal.UV.System.cpuInfo : IO (Array CPUInfo)

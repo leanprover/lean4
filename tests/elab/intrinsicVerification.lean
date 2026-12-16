@@ -1,11 +1,17 @@
 import Std.WP
 import Std.Data.HashMap
 
+set_option sym.debug true
+
+-- `List.take_add` as `@[grind =]` exhausts the instance budget on these goals, see #16223.
+attribute [-grind] List.take_add
+
 /-! Tests for `def` contracts. A `def` carrying `requires`/`ensures` clauses elaborates to the
 definition plus an `@[spec]`-tagged `f.spec` Hoare triple that `vcgen` proves automatically; a
 `for … invariant` clause inside the body supplies the loop invariant it needs. New cases go here. -/
 
-set_option mvcgen.warning false
+set_option experimental.vcgen true
+set_option experimental.intrinsic true
 
 /-! ## Contracts elaborate with nothing opened
 
@@ -37,6 +43,52 @@ def onlyRequire (n : Nat) : Id Nat
 /-- info: onlyRequire.spec : ∀ (n : Nat), ⦃ 0 ≤ n ⦄ onlyRequire n ⦃ fun x => Lean.Order.top ⦄ -/
 #guard_msgs in
 #check @onlyRequire.spec
+
+/-! Loop annotations and `assert` also elaborate with nothing opened: the `do` elaborator
+activates the scoped instances of `Std.WP` for the annotation terms. -/
+
+def countDownNoOpen (n : Nat) : Id Nat
+    ensures r => r = 0 := do
+  let mut i := n
+  while i > 0
+      invariant exit => if exit then i = 0 else True
+      decreasing i
+    do
+    i := i - 1
+  return i
+
+#guard_msgs (drop info) in
+#check @countDownNoOpen.spec
+
+def sumNoOpen (xs : List Nat) : StateM Nat Unit
+    requires s => s = 0
+    ensures _ s => s = xs.sum
+  := do
+  for x in xs invariant pref _ s => s = pref.sum do
+    modify (· + x)
+
+#guard_msgs (drop info) in
+#check @sumNoOpen.spec
+
+def assertNoOpen (n : Nat) : Id Nat
+    requires n > 0
+    ensures r => r ≥ 2
+  := do
+  let d := 2 * n
+  assert d ≥ 2
+  return d
+
+#guard_msgs (drop info) in
+#check @assertNoOpen.spec
+
+-- A loop annotation elaborates without a contract on the definition.
+def decreasingNoOpen (n : Nat) : Id Nat := do
+  let mut i := n
+  while i > 0
+      decreasing i
+    do
+    i := i - 1
+  return i
 
 open Std.WP Lean.Order
 
@@ -283,18 +335,75 @@ def ensuresAscribed (n : Nat) : Id Nat
 #guard_msgs in
 #check @ensuresAscribed.spec
 
-/-! ## An `ensures` clause written with match alternatives
+/-! ## The binders of a clause
 
-The clause is a `fun`, so it may state the postcondition per shape of the result. -/
+A clause binds like a `fun`, so a binder may name the components of the value it stands for. A
+postcondition that tells the shapes of the result apart states a `match`. -/
+
+def bounds (n : Nat) : Id (Nat × Nat)
+    ensures (lo, hi) => lo ≤ hi
+  := pure (n, n)
+
+#guard_msgs (drop info) in
+#check @bounds.spec
 
 def halve (n : Nat) : Id (Option Nat)
-    ensures
+    ensures r => match r with
       | none => False
       | some v => 2 * v ≤ n
   := pure (some (n / 2))
 
 #guard_msgs (drop info) in
 #check @halve.spec
+
+/-! A `requires`, `invariant` or `assert` clause binds the same way. Here the state of the monad is
+a pair, and every clause names both components. -/
+
+def sumInto (xs : List Nat) : StateM (Nat × Nat) Unit
+    requires (lo, _hi) => lo = 0
+    ensures _ (lo, _hi) => lo = 0 := do
+  assert (lo, _hi) => lo = 0
+  for x in xs invariant _pref _suff (lo, _hi) => lo = 0 do
+    modify fun (lo, hi) => (lo, hi + x)
+
+#guard_msgs (drop info) in
+#check @sumInto.spec
+
+/-! A clause declares the type of the argument it binds, so a projection of the state resolves. -/
+
+def sumIntoProj (xs : List Nat) : StateM (Nat × Nat) Unit
+    requires (lo, _hi) => lo = 0
+    ensures _ (lo, _hi) => lo = 0 := do
+  for x in xs invariant _pref _suff s => s.1 = 0 do
+    modify fun (lo, hi) => (lo, hi + x)
+
+#guard_msgs (drop info) in
+#check @sumIntoProj.spec
+
+/-! A `while` loop states both of its clauses over the state. -/
+
+def countInto : StateM (Nat × Nat) Unit
+    requires (lo, hi) => lo ≤ hi
+    ensures _ (lo, hi) => lo ≤ hi := do
+  while (← get).1 < (← get).2
+      invariant _exit (lo, hi) => lo ≤ hi
+      decreasing (lo, hi) => hi - lo
+    do
+    modify fun (lo, hi) => (lo + 1, hi)
+
+#guard_msgs (drop info) in
+#check @countInto.spec
+
+/-! A binder that leaves a shape of the value out is reported as a missing case. -/
+
+/--
+error: Missing cases:
+none
+-/
+#guard_msgs in
+def halveSome (n : Nat) : Id (Option Nat)
+    ensures (some v) => 2 * v ≤ n
+  := pure (some (n / 2))
 
 /-! ## A `repeat` or `while` loop binds whether it has left
 
@@ -369,9 +478,9 @@ def countMeasureOnly (n : Nat) : StateM Nat Unit
 where finally
   | spec =>
     case inv1 =>
-      exact fun c s => match c with
-        | .inl i => s = i ∧ i ≤ n
-        | .inr i => s = i ∧ i = n
+      exact fun exit i s => match exit with
+        | false => s = i ∧ i ≤ n
+        | true => s = i ∧ i = n
     all_goals grind
 
 #guard_msgs (drop info) in
@@ -531,7 +640,7 @@ def sumEvens (xs : List Nat) : Id Nat
     acc := acc + 2 * x
   return acc
 where finally
-  | spec => case vc1 acc h => exact ⟨acc / 2, by omega⟩
+  | spec => case vc1 => exact ⟨acc / 2, by omega⟩
 
 /-- info: sumEvens.spec : ∀ (xs : List Nat), ⦃ ⊤ ⦄ sumEvens xs ⦃ fun r => ∃ k, r = 2 * k ⦄ -/
 #guard_msgs in
@@ -678,7 +787,7 @@ def differenceMinMax (a : Array Int) : Id Int
     i := i + 1
   return mx - mn
 where finally
-  | spec => case vc2 st _ => exact ⟨st.1, st.2.1, by grind, by grind, by grind⟩
+  | spec => case vc6 => exact ⟨mn, mx, by grind, by grind, by grind⟩
 
 #guard_msgs (drop info) in
 #check @differenceMinMax.spec
@@ -732,3 +841,266 @@ where finally
 
 #guard_msgs (drop info) in
 #check @findMajorityElement.spec
+
+/-! ## The `given` clause binds logical variables -/
+
+def mkFreshNat : StateM Nat Nat
+    given (n : Nat)
+    requires s => s = n
+    ensures r s => r = n ∧ s = n + 1
+  := do
+  let m ← get
+  set (m + 1)
+  pure m
+
+/--
+info: mkFreshNat.spec : ∀ (n : Nat), ⦃ fun s => s = n ⦄ mkFreshNat ⦃ fun r s => r = n ∧ s = n + 1 ⦄
+-/
+#guard_msgs in
+#check @mkFreshNat.spec
+
+def widen (k : Nat) : StateM Nat Unit
+    given (lo hi : Nat) {d : Nat}
+    requires s => lo ≤ s ∧ s ≤ hi ∧ d = k
+    ensures _ s => lo ≤ s + k ∧ s ≤ hi + d
+  := modify (· + k)
+
+/--
+info: widen.spec : ∀ (k lo hi : Nat) {d : Nat},
+  ⦃ fun s => lo ≤ s ∧ s ≤ hi ∧ d = k ⦄ widen k ⦃ fun x s => lo ≤ s + k ∧ s ≤ hi + d ⦄
+-/
+#guard_msgs in
+#check @widen.spec
+
+def peek : StateM Nat Nat
+    given (n : Nat)
+    ensures r s => r = n → s = n
+  := get
+
+/-- info: peek.spec : ∀ (n : Nat), ⦃ ⊤ ⦄ peek ⦃ fun r s => r = n → s = n ⦄ -/
+#guard_msgs in
+#check @peek.spec
+
+def bumpUnconstrained (k : Nat) : StateM Nat Unit
+    given (n : Nat)
+  := modify (· + k)
+
+/-- info: bumpUnconstrained.spec : ∀ (k n : Nat), ⦃ ⊤ ⦄ bumpUnconstrained k ⦃ fun x => ⊤ ⦄ -/
+#guard_msgs in
+#check @bumpUnconstrained.spec
+
+def onOneLine (k : Nat) : Id Nat given (n : Nat) requires k = n ensures r => r = n := pure k
+
+/-- info: onOneLine.spec : ∀ (k n : Nat), ⦃ k = n ⦄ onOneLine k ⦃ fun r => r = n ⦄ -/
+#guard_msgs in
+#check @onOneLine.spec
+
+/-! ## Erased state
+
+`erased` declares verification-only state. The variable reads at its underlying type everywhere,
+its carried `Erased` binding erases in compiled code, and its slot in a loop's state tuple holds
+a dummy. -/
+
+def erasedSumEvens (xs : List Nat) : Id Nat
+    ensures r => r % 2 = 0 := do
+  let mut acc := 0
+  erased mut seen : List Nat := []
+  for x in xs invariant _pre _suff => acc = 2 * seen.length do
+    acc := acc + 2
+    seen := x :: seen
+  return acc
+
+/-- info: 6 -/
+#guard_msgs in
+#eval erasedSumEvens [1, 2, 3]
+
+/-! An existential `ensures` takes its witness from an erased variable: the invariant carries the
+witness, and the exit condition instantiates the existential from it. -/
+
+def erasedDoubleSum (xs : List Nat) : Id Nat
+    ensures r => ∃ n, r = 2 * n := do
+  let mut acc := 0
+  erased mut half : Nat := 0
+  for x in xs invariant _pre _suff => acc = 2 * half do
+    acc := acc + x + x
+    half := half + x
+  return acc
+
+/-- info: 12 -/
+#guard_msgs in
+#eval erasedDoubleSum [1, 2, 3]
+
+/-! The declaration forms: `erased` with and without `mut`, reassignment with an ascription, and
+monadic binds (the action runs, its result erases). -/
+
+def erasedForms : Id Nat := do
+  erased y := 5
+  erased mut x := 1
+  x := x + y
+  x : Nat := 2
+  erased z ← pure 3
+  erased mut m ← pure 4
+  m := m + z
+  pure 0
+
+/-- info: 0 -/
+#guard_msgs in
+#eval erasedForms
+
+/-! An erased variable reassigned in a branch flows through the join point. -/
+
+def erasedBranch (b : Bool) : Id Nat
+    ensures r => r = 0 := do
+  erased mut n : Nat := 0
+  if b then
+    n := n + 1
+  else
+    n := n + 2
+  assert n > 0
+  return 0
+
+/-- info: 0 -/
+#guard_msgs in
+#eval erasedBranch true
+
+/-! An erased value reaching compiled code is rejected through the noncomputability of
+`Erased.out`. -/
+
+/--
+error: failed to compile definition: it depends on 'Erased.out', which recovers the value of an erased variable. An erased variable's value is available in specifications such as `invariant` clauses and `assert`s, but not in compiled code. Consider marking the definition as 'noncomputable'.
+-/
+#guard_msgs in
+def erasedLeak (xs : List Nat) : Id Nat := do
+  erased mut seen : List Nat := []
+  for x in xs do
+    seen := x :: seen
+  return seen.length
+
+/-! An erased reassignment checks a contradicting type ascription like a plain one. -/
+
+/--
+error: Type mismatch
+  g
+has type
+  Int
+but is expected to have type
+  Nat
+-/
+#guard_msgs in
+def erasedAscriptionMismatch : Id Nat := do
+  erased mut g : Int := 0
+  g : Nat := 1
+  pure 0
+
+/-! `erased` stays a regular identifier at a doElem head when no erased shape parses. -/
+
+def erasedAsIdent (erased : Nat → Id Unit) : Id Nat := do
+  erased 5
+  let mut erased := 1
+  erased := erased + 1
+  erased ← pure 3
+  pure erased
+
+/-- info: 3 -/
+#guard_msgs in
+#eval erasedAsIdent fun _ => pure ()
+
+/-! An erased variable stays out of pattern reassignments. -/
+
+/-- error: an erased variable takes a plain reassignment, as in `g := e` -/
+#guard_msgs in
+def erasedPatReassign : Id Nat := do
+  let mut a := 1
+  erased mut g := 2
+  (a, g) := (3, 4)
+  pure a
+
+/-! ## The `throws` clause states the exception postcondition
+
+A `throws e => R` clause fills the exception slot of `e`'s type; every other slot stays `⊥`.
+The spec theorem states the assertions as a tuple. -/
+
+def checkPos (n : Int) : Except String Int
+    ensures r => r = n
+    throws e => n ≤ 0 ∧ e = "not positive"
+  := do
+    if n ≤ 0 then throw "not positive"
+    return n
+
+/-- info: checkPos.spec : ∀ (n : Int), ⦃ ⊤ ⦄ checkPos n ⦃ fun r => r = n; fun e => n ≤ 0 ∧ e = "not positive" ⦄ -/
+#guard_msgs in
+#check @checkPos.spec
+
+/-! A `throws` clause with no `ensures`: the normal postcondition defaults to `⊤`. -/
+
+def onlyThrows (n : Nat) : Except String Nat
+    throws e => e = "zero"
+  := do
+    if n = 0 then throw "zero"
+    return n
+
+/-- info: onlyThrows.spec : ∀ (n : Nat), ⦃ ⊤ ⦄ onlyThrows n ⦃ fun x => ⊤; fun e => e = "zero" ⦄ -/
+#guard_msgs in
+#check @onlyThrows.spec
+
+/-! In a state monad the clause binds the state after the exception, like `ensures`. -/
+
+def bumpOrBoom (n : Nat) : EStateM String Nat Unit
+    requires s => s = n
+    ensures _ s => s = n + 1
+    throws e s => e = "boom" ∧ s = n
+  := do
+    if n > 100 then throw "boom"
+    modify (· + 1)
+
+/-- info: bumpOrBoom.spec : ∀ (n : Nat), ⦃ fun s => s = n ⦄ bumpOrBoom n ⦃ fun x s => s = n + 1; fun e s => e = "boom" ∧ s = n ⦄ -/
+#guard_msgs in
+#check @bumpOrBoom.spec
+
+/-! ## Several `throws` clauses fill several slots
+
+An unascribed binder lands in the outermost slot. An ascription `throws (e : ε) => R` selects
+the layer of type `ε`. The unmentioned tail of the stack stays `⊥`. -/
+
+def twoLayer (n : Nat) : ExceptT String (ExceptT Nat (StateM Nat)) Unit
+    requires s => s = n
+    ensures _ s => s = n + 1
+    throws e s => e = "zero" ∧ s = n
+    throws (e : Nat) s => False
+  := do
+    if n = 0 then throw "zero"
+    modify (· + 1)
+
+/--
+info: twoLayer.spec : ∀ (n : Nat),
+  ⦃ fun s => s = n ⦄ twoLayer n ⦃ fun x s => s = n + 1; estack⟨fun e s => e = "zero" ∧ s = n, fun e s => False⟩ ⦄
+-/
+#guard_msgs in
+#check @twoLayer.spec
+
+/-! A monad with no exception layer has no slot to fill. -/
+
+/--
+error: failed to synthesize instance of type class
+  EPostSlot EStack⟨⟩ ?m.17 Prop
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs in
+def noSlot (n : Nat) : Id Nat
+    throws e => True
+  := pure n
+
+/-! A `throws` clause whose exception type matches no layer reports at the clause. -/
+
+/--
+error: failed to synthesize instance of type class
+  EPostSlot (String → Prop) Nat Prop
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+-/
+#guard_msgs in
+def noNatSlot (n : Nat) : Except String Nat
+    ensures r => r = n
+    throws (e : Nat) => False
+  := pure n

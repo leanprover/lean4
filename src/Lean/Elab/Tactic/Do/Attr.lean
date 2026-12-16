@@ -245,7 +245,7 @@ open Lean Meta Std.WP Lean.Order
 /--
 The kind of a spec theorem.
 -/
-public inductive SpecTheoremKind where
+inductive SpecTheoremKind where
   /-- A Hoare triple spec: `⦃P⦄ prog ⦃Q⦄`. -/
   | triple
   /--
@@ -298,7 +298,7 @@ def tripleToWpProof? (proof type : Expr) : MetaM (Option (Expr × Expr)) := do
   if type.isAppOfArity ``Triple 11 then
     -- Build the `Triple.le_wp` projection application explicitly from the `Triple` type's own
     -- arguments rather than via `mkAppM`. `mkAppM` would re-synthesise the instance arguments
-    -- (`Monad m`, `WPMonad m …`), which fails for transformer specs whose monad is a partially
+    -- (`Monad m`, `MonadicWP m …`), which fails for transformer specs whose monad is a partially
     -- applied transformer with still-unassigned parameters (e.g. `ExceptT ?ε ?m` in
     -- `Spec.monadLift_ExceptT`): synthesis of `Monad (ExceptT ?ε ?m)` is attempted before the
     -- caller has unified the spec's program against the goal. Reusing the type's arguments keeps
@@ -333,18 +333,18 @@ structure SpecTheorem where
   This is the key used in the discrimination tree.
   If the proof has type `∀ a b c d e, ⦃P⦄ prog ⦃Q⦄` and only `a`, `c` and `e` occur in `prog`,
   then the pattern is `prog[a:=#2, c:=#1, e:=#0]`.
-  For specs stated as `pre ⊑ wp prog post epost`, the pattern is keyed on `prog`.
+  For specs stated as `pre ⊑ wp prog post eposts`, the pattern is keyed on `prog`.
   -/
   pattern : Sym.Pattern
   /-- The proof for the theorem. -/
   proof : SpecProof
   /-- The kind of spec theorem: triple or simp. -/
-  kind : SpecTheoremKind := .triple
+  kind : SpecTheoremKind
   /-- Whether the precondition is conjunctive in the spec's postconditions, so applying the spec
   directly carries any frame and `vcgen` skips the frame machinery. Opt out with a trivial `Q = Q`
   premise. -/
-  conjunctivePre : Bool := false
-  priority : Nat := eval_prio default
+  conjunctivePre : Bool
+  priority : Nat
   deriving Inhabited
 
 instance : BEq SpecTheorem where
@@ -486,7 +486,7 @@ private def mkSpecTheorem (type : Expr) (proof : SpecProof) (prio : Nat) : MetaM
   let some _ ← selectProg type | return none
   let pattern ← mkSpecPatternFromExpr expr levelParams
   let conjunctivePre ← isConjunctiveInPosts type binders
-  return some { pattern, proof, priority := prio, conjunctivePre }
+  return some { pattern, proof, kind := .triple, priority := prio, conjunctivePre }
 
 def mkSpecTheoremFromConst (declName : Name) (prio : Nat := eval_prio default) : MetaM (Option SpecTheorem) := do
   let info := (← getAsyncConstInfo declName).toConstantVal
@@ -541,14 +541,18 @@ discrimination-tree key includes all arguments. Returns `none` for no-op equatio
 syntactically the RHS.
 -/
 def mkSpecTheoremFromSimpDecl? (declName : Name) (prio : Nat) : MetaM (Option SpecTheorem) := do
-  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromDeclWithKey declName fun body => do
-    let_expr Eq eqTy lhs rhs := body | throwError "conclusion is not an equality{indentExpr body}"
-    return (lhs, (eqTy, rhs))
+  -- The RHS of an unfold equation is the whole program. Zeta-reducing it copies each join point
+  -- `have __do_jp := …` into all its jumps.
+  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromDeclWithKey (zetaReduceLHSOnly := true) declName
+    fun body => do
+      let_expr Eq eqTy lhs rhs := body | throwError "conclusion is not an equality{indentExpr body}"
+      return (lhs, (eqTy, rhs))
   -- Skip no-op equations whose preprocessed LHS key is syntactically the RHS, so rewriting makes no
   -- progress (e.g. `getThe.eq_1 : getThe σ = MonadStateOf.get` after reducible unfolding).
   if pattern.pattern == rhs then return none
   let (pattern, etaArgs) := etaExpandEqPattern pattern eqTy
-  return some { pattern, proof := .global declName, kind := .simp etaArgs, priority := prio }
+  return some { pattern, proof := .global declName, kind := .simp etaArgs, priority := prio,
+                conjunctivePre := true }
 
 /--
 Create a `SpecTheorem` from an elaborated equational proof term `proof : ∀ xs, lhs = rhs`, keyed on
@@ -557,12 +561,14 @@ names. Returns `none` for a no-op equation whose LHS key equals its RHS.
 -/
 def mkSpecTheoremFromSimpExpr? (ref : Syntax) (proof : Expr) (levelParams : List Name := [])
     (prio : Nat := eval_prio default) : MetaM (Option SpecTheorem) := do
-  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromExprWithKey proof levelParams fun body => do
+  let (pattern, (eqTy, rhs)) ← Sym.mkPatternFromExprWithKey proof levelParams
+      (zetaReduceLHSOnly := true) fun body => do
     let_expr Eq eqTy lhs rhs := body | throwError "conclusion is not an equality{indentExpr body}"
     return (lhs, (eqTy, rhs))
   if pattern.pattern == rhs then return none
   let (pattern, etaArgs) := etaExpandEqPattern pattern eqTy
-  return some { pattern, proof := .stx (← mkFreshId) ref proof, kind := .simp etaArgs, priority := prio }
+  return some { pattern, proof := .stx (← mkFreshId) ref proof, kind := .simp etaArgs,
+                priority := prio, conjunctivePre := true }
 
 /--
 The unfold theorem `declName.eq_def` through which a definition in a simp set's `toUnfold`
@@ -684,7 +690,7 @@ namespace Lean.Elab.Tactic.Do.SpecAttr
 
 def mkSpecAttr : AttributeImpl where
   name  := `spec
-  descr := "Marks Hoare triple specifications and simp theorems for use with `mvcgen` tactics"
+  descr := "Marks Hoare triple specifications and simp theorems for use with `vcgen`"
   -- .afterCompilation seems unnecessarily conservative, but the simp attribute impl needs it.
   -- The reason is that we cannot annotate definitions with `@[spec]` otherwise; the error is
   -- > trying to realize id.eq_1 but `enableRealizationsForConst` must be called for 'id' first

@@ -8,6 +8,7 @@ module
 prelude
 public import Init.BinderNameHint
 public import Init.Grind.Tactics
+public import Init.Data.Prod.Lex
 import Init.Data.Nat.Basic
 
 public section
@@ -30,12 +31,14 @@ inductive Acc {α : Sort u} (r : α → α → Prop) : α → Prop where
   -/
   | intro (x : α) (h : (y : α) → r y x → Acc r y) : Acc r x
 
-noncomputable abbrev Acc.ndrec.{u1, u2} {α : Sort u2} {r : α → α → Prop} {C : α → Sort u1}
+/-- Non-dependent `Acc.rec`. For motives that are not propositions, use `Acc.ndrec'`. -/
+theorem Acc.ndrec {α : Sort u} {r : α → α → Prop} {C : α → Prop}
     (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → (a : r y x) → C y) → C x)
     {a : α} (n : Acc r a) : C a :=
   n.rec m
 
-noncomputable abbrev Acc.ndrecOn.{u1, u2} {α : Sort u2} {r : α → α → Prop} {C : α → Sort u1}
+/-- Non-dependent `Acc.recOn`. For motives that are not propositions, use `Acc.ndrecOn'`. -/
+theorem Acc.ndrecOn {α : Sort u} {r : α → α → Prop} {C : α → Prop}
     {a : α} (n : Acc r a)
     (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → (a : r y x) → C y) → C x)
     : C a :=
@@ -81,27 +84,65 @@ namespace WellFounded
 theorem apply {α : Sort u} {r : α → α → Prop} (wf : WellFounded r) (a : α) : Acc r a :=
   wf.rec (fun p => p) a
 
+/--
+Graph of a well-founded fixpoint: `FixGraph F x c` holds when `c : C x` is the value
+obtained by unfolding `F` along the accessibility tree. This recursive `Prop` inductive
+is used to define `WellFounded.fix` without large elimination of `Acc`.
+-/
+inductive FixGraph {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) : (x : α) → C x → Prop where
+  | mk (x : α) (g : (y : α) → r y x → C y)
+       (ih : ∀ (y : α) (h : r y x), FixGraph F y (g y h))
+       : FixGraph F x (F x g)
+
+theorem FixGraph.nonempty
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) {x : α} (acx : Acc r x) :
+    Nonempty {c : C x // FixGraph F x c} := by
+  induction acx with
+  | intro x' _ ih =>
+    refine ⟨?_⟩
+    refine ⟨F x' (fun y h => (Classical.choice (ih y h)).val),
+            FixGraph.mk x' _ (fun y h => ?_)⟩
+    exact (Classical.choice (ih y h)).property
+
+theorem FixGraph.unique
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x)
+    {x : α} {c₁ c₂ : C x} (h₁ : FixGraph F x c₁) (h₂ : FixGraph F x c₂) : c₁ = c₂ := by
+  induction h₁ with
+  | mk x _ _ ih =>
+    cases h₂ with
+    | mk _ _ h =>
+      exact congrArg (F x) (funext fun y => funext fun p => ih y p (h y p))
+
+noncomputable def fixF
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) (x : α) (a : Acc r x) : C x :=
+  (Classical.choice (FixGraph.nonempty F a)).val
+
+theorem fixGraph_fixF
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) (x : α) (acx : Acc r x) :
+    FixGraph F x (fixF F x acx) :=
+  (Classical.choice (FixGraph.nonempty F acx)).property
+
 section
-variable {α : Sort u} {r : α → α → Prop} (hwf : WellFounded r)
+variable {α : Sort u} {r : α → α → Prop}
 
-noncomputable def recursion {C : α → Sort v} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a := by
-  induction (apply hwf a) with
-  | intro x₁ _ ih => exact h x₁ ih
-
-include hwf in
-theorem induction {C : α → Prop} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
-  recursion hwf a h
+theorem induction (hwf : WellFounded r) {C : α → Prop} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  (hwf.apply a).ndrecOn fun x _ ih => h x ih
 
 variable {C : α → Sort v}
 variable (F : ∀ x, (∀ y, r y x → C y) → C x)
 
-noncomputable def fixF (x : α) (a : Acc r x) : C x := by
-  induction a with
-  | intro x₁ _ ih => exact F x₁ ih
-
-theorem fixF_eq (x : α) (acx : Acc r x) : fixF F x acx = F x (fun (y : α) (p : r y x) => fixF F y (Acc.inv acx p)) := by
-  induction acx with
-  | intro x r _ => exact rfl
+theorem fixF_eq (x : α) (acx : Acc r x) :
+    fixF F x acx = F x (fun (y : α) (p : r y x) => fixF F y (Acc.inv acx p)) := by
+  have h1 : FixGraph F x (fixF F x acx) := fixGraph_fixF F x acx
+  have h2 : FixGraph F x (F x (fun y p => fixF F y (Acc.inv acx p))) :=
+    FixGraph.mk x _ (fun y h => fixGraph_fixF F y (Acc.inv acx h))
+  exact FixGraph.unique F h1 h2
 
 /-- Attaches to `x` the proof that `x` is accessible in the given well-founded relation.
 This can be used in recursive function definitions to explicitly use a different relation
@@ -139,7 +180,97 @@ noncomputable def fix (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) �
 theorem fix_eq (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) → C x) (x : α) :
     fix hwf F x = F x (fun y _ => fix hwf F y) :=
   fixF_eq F x (apply hwf x)
+
+@[deprecated "Use `hwf.fix h a` instead of `hwf.recursion a h`." (since := "2026-12-15")]
+noncomputable def recursion (hwf : WellFounded r) {C : α → Sort v} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  hwf.fix h a
+
 end WellFounded
+
+namespace Acc
+variable {α : Sort u} {r : α → α → Prop}
+
+/--
+A replacement for `Acc.rec` at motives that are not propositions.
+
+`Acc.rec` only eliminates into `Prop`, so that the kernel never has to reduce a proof.
+`Acc.rec'` has the signature `Acc.rec` would have with large elimination — any motive in
+`Sort v`, including one that mentions the accessibility proof — but obtains its result from
+`Classical.choice` rather than by recursion, and is `@[irreducible]`. Compiled code is unaffected:
+the `@[csimp]` lemma `Acc.rec'_eq_recC` rewrites it to a directly recursive implementation.
+
+What such a move costs is the iota rule: `Acc.rec' intro (Acc.intro x h)` is only propositionally
+equal to `intro x h …`, via `Acc.rec'_intro`. To port code that uses `Acc.rec` at a non-`Prop`
+motive:
+
+* rewrite `Acc.rec`, `Acc.recOn`, `Acc.ndrec` and `Acc.ndrecOn` to `Acc.rec'`, `Acc.recOn'`,
+  `Acc.ndrec'` and `Acc.ndrecOn'`, and `induction h with | intro ..` to
+  `induction h using Acc.rec' with | intro ..`;
+* prove unfolding equations with `Acc.rec'_eq` where `rfl` used to work. Since `rw` matches on
+  the head symbol, `Acc.recOn'` and friends have to be unfolded first, as in
+  `rw [myDef, Acc.recOn', Acc.rec'_eq]`.
+-/
+@[irreducible, elab_as_elim] noncomputable def rec'.{v', u'} {α : Sort u'} {r : α → α → Prop}
+    {motive : (a : α) → Acc r a → Sort v'}
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h))
+    {a : α} (t : Acc r a) : motive a t :=
+  -- The motive is closed over the accessibility proof so that it fits `fixF`'s
+  -- proof-independent `C`; this stays in `Sort v` because `Acc r x` is a proposition.
+  WellFounded.fixF (C := fun x => (h : Acc r x) → motive x h)
+    (fun x ih h => intro x (fun _ hy => h.inv hy) (fun y hy => ih y hy (h.inv hy)))
+    a t t
+
+unseal rec' in
+/-- The propositional replacement for the iota rule of `Acc.rec`. -/
+theorem rec'_intro {motive : (a : α) → Acc r a → Sort v}
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h))
+    (x : α) (h : (y : α) → r y x → Acc r y) :
+    -- `motive` is passed explicitly: `rec'` is `@[elab_as_elim]`, and letting the eliminator
+    -- elaborator infer it here yields a motive that ignores its `Acc` argument, which no
+    -- longer matches actual `Acc.rec'` applications.
+    rec' (motive := motive) intro (Acc.intro x h)
+      = intro x h (fun y hy => rec' (motive := motive) intro (h y hy)) := by
+  let C : α → Sort v := fun x => (h : Acc r x) → motive x h
+  let F : (x : α) → ((y : α) → r y x → C y) → C x :=
+    fun x ih h => intro x (fun _ hy => h.inv hy) (fun y hy => ih y hy (h.inv hy))
+  exact congrFun (WellFounded.fixF_eq F x (Acc.intro x h)) (Acc.intro x h)
+
+/--
+Unfolds `Acc.rec'` at an arbitrary accessibility proof, which is what proofs that used to close
+an unfolding equation by `rfl` need. Unlike `Acc.rec'_intro` this matches any `Acc.rec' intro t`,
+since `t` need not be in `Acc.intro _ _` form.
+-/
+theorem rec'_eq {motive : (a : α) → Acc r a → Sort v}
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h))
+    {a : α} (t : Acc r a) :
+    rec' (motive := motive) intro t
+      = intro a (fun _ hy => t.inv hy) (fun _ hy => rec' (motive := motive) intro (t.inv hy)) :=
+  rec'_intro intro a fun _ hy => t.inv hy
+
+/-- `Acc.recOn` at motives that are not propositions. See `Acc.rec'`. -/
+@[elab_as_elim, reducible] noncomputable def recOn'.{v', u'} {α : Sort u'}
+    {r : α → α → Prop} {motive : (a : α) → Acc r a → Sort v'} {a : α} (t : Acc r a)
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h)) : motive a t :=
+  rec' intro t
+
+/-- `Acc.ndrec` at motives that are not propositions. See `Acc.rec'`. -/
+@[reducible] noncomputable def ndrec'.{v', u'} {α : Sort u'} {r : α → α → Prop} {C : α → Sort v'}
+    (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → r y x → C y) → C x)
+    {a : α} (n : Acc r a) : C a :=
+  rec' m n
+
+/-- `Acc.ndrecOn` at motives that are not propositions. See `Acc.rec'`. -/
+@[reducible] noncomputable def ndrecOn'.{v', u'} {α : Sort u'} {r : α → α → Prop}
+    {C : α → Sort v'} {a : α} (n : Acc r a)
+    (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → r y x → C y) → C x) : C a :=
+  rec' m n
+
+end Acc
 
 open WellFounded
 
@@ -280,54 +411,6 @@ variable {α : Type u} {β : Type v}
 variable  (ra  : α → α → Prop)
 variable  (rb  : β → β → Prop)
 
-/--
-A lexicographical order based on the orders `ra` and `rb` for the elements of pairs.
--/
-protected inductive Lex : α × β → α × β → Prop where
-  /--
-  If the first projections of two pairs are ordered, then they are lexicographically ordered.
-  -/
-  | left  {a₁} (b₁) {a₂} (b₂) (h : ra a₁ a₂) : Prod.Lex (a₁, b₁) (a₂, b₂)
-  /--
-  If the first projections of two pairs are equal, then they are lexicographically ordered if the
-  second projections are ordered.
-  -/
-  | right (a) {b₁ b₂} (h : rb b₁ b₂)         : Prod.Lex (a, b₁)  (a, b₂)
-
-@[grind =]
-theorem lex_def {r : α → α → Prop} {s : β → β → Prop} {p q : α × β} :
-    Prod.Lex r s p q ↔ r p.1 q.1 ∨ p.1 = q.1 ∧ s p.2 q.2 :=
-  ⟨fun h => by cases h <;> simp [*], fun h =>
-    match p, q, h with
-    | _, _, Or.inl h => Lex.left _ _ h
-    | (_, _), (_, _), Or.inr ⟨e, h⟩ => by subst e; exact Lex.right _ h⟩
-
-namespace Lex
-
-instance [αeqDec : DecidableEq α] {r : α → α → Prop} [rDec : DecidableRel r]
-    {s : β → β → Prop} [sDec : DecidableRel s] : DecidableRel (Prod.Lex r s)
-  | (a, b), (a', b') =>
-    match rDec a a' with
-    | isTrue raa' => isTrue $ left b b' raa'
-    | isFalse nraa' =>
-      match αeqDec a a' with
-      | isTrue eq => by
-        subst eq
-        cases sDec b b' with
-        | isTrue sbb' => exact isTrue $ right a sbb'
-        | isFalse nsbb' =>
-          apply isFalse; intro contra; cases contra <;> contradiction
-      | isFalse neqaa' => by
-        apply isFalse; intro contra; cases contra <;> contradiction
-
--- TODO: generalize
-theorem right' {a₁ : Nat} {b₁ : β} (h₁ : a₁ ≤ a₂) (h₂ : rb b₁ b₂) : Prod.Lex Nat.lt rb (a₁, b₁) (a₂, b₂) :=
-  match Nat.eq_or_lt_of_le h₁ with
-  | Or.inl h => h ▸ Prod.Lex.right a₁ h₂
-  | Or.inr h => Prod.Lex.left b₁ _ h
-
-end Lex
-
 -- relational product based on ra and rb
 inductive RProd : α × β → α × β → Prop where
   | intro {a₁ b₁ a₂ b₂} (h₁ : ra a₁ a₂) (h₂ : rb b₁ b₂) : RProd (a₁, b₁) (a₂, b₂)
@@ -344,10 +427,10 @@ theorem lexAccessible {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b
     induction (acb b) with
     | intro xb _ ihb =>
       apply Acc.intro (xa, xb)
-      intro p lt
+      intro ⟨_, _⟩ lt
       cases lt with
-      | left  _ _ h => apply iha _ h
-      | right _ h   => apply ihb _ h
+      | inl h => exact iha _ h _
+      | inr h => cases h with | intro e h => subst e; exact ihb _ h
 
 -- The lexicographical order of well founded relations is well-founded
 @[reducible] def lex (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where

@@ -22,7 +22,8 @@ namespace ToIR
 structure BuilderState where
   vars : Std.HashMap FVarId Arg := {}
   joinPoints : Std.HashMap FVarId JoinPointId := {}
-  nextId : Nat := 1
+  nextVarId : Nat := 1
+  nextJpId : Nat := 1
 
 abbrev M := StateRefT BuilderState CoreM
 
@@ -37,15 +38,15 @@ def getJoinPointValue (fvarId : FVarId) : M JoinPointId := do
 
 def bindVar (fvarId : FVarId) : M VarId := do
   modifyGet fun s =>
-    let varId := { idx := s.nextId }
+    let varId := { idx := s.nextVarId }
     ⟨varId, { s with vars := s.vars.insertIfNew fvarId (.var varId),
-                     nextId := s.nextId + 1 }⟩
+                     nextVarId := s.nextVarId + 1 }⟩
 
 def bindJoinPoint (fvarId : FVarId) : M JoinPointId := do
   modifyGet fun s =>
-    let joinPointId := { idx := s.nextId }
+    let joinPointId := { idx := s.nextJpId }
     ⟨joinPointId, { s with joinPoints := s.joinPoints.insertIfNew fvarId joinPointId,
-                           nextId := s.nextId + 1 }⟩
+                           nextJpId := s.nextJpId + 1 }⟩
 
 def bindErased (fvarId : FVarId) : M Unit := do
   modify fun s => { s with vars := s.vars.insertIfNew fvarId .erased }
@@ -53,12 +54,20 @@ def bindErased (fvarId : FVarId) : M Unit := do
 def addDecl (d : Decl) : M Unit :=
   Lean.modifyEnv fun env => declMapExt.addEntry env d
 
+/-- Returns the name of the module that declares `fn`, which is the current one if not imported. -/
+def getDeclModule (fn : Name) : M Name := do
+  let env ← getEnv
+  return match env.getModuleIdxFor? fn with
+    | some idx => env.header.moduleNames[idx]!
+    | none => env.mainModule
+
 def lowerLitValue (v : LCNF.LitValue) : LitVal × IRType :=
   match v with
   | .nat n =>
     let type := if n < UInt32.size then .tagged else .tobject
     ⟨.num n, type⟩
   | .str s => ⟨.str s, .object⟩
+  | .byteArray v => ⟨.byteArray v, .object⟩
   | .uint8 v => ⟨.num (UInt8.toNat v), .uint8⟩
   | .uint16 v => ⟨.num (UInt16.toNat v), .uint16⟩
   | .uint32 v => ⟨.num (UInt32.toNat v), .uint32⟩
@@ -146,8 +155,8 @@ partial def lowerLet (decl : LCNF.LetDecl .impure) (k : LCNF.Code .impure) : M F
     withGetFVarValue var fun var =>
       continueLet (.sproj i offset var)
   | .ctor info args _ => continueLet (.ctor (lowerCtorInfo info) (← args.mapM lowerArg))
-  | .fap fn args => continueLet (.fap fn (← args.mapM lowerArg))
-  | .pap fn args => continueLet (.pap fn (← args.mapM lowerArg))
+  | .fap fn args => continueLet (.fap fn (← args.mapM lowerArg) (← getDeclModule fn))
+  | .pap fn args => continueLet (.pap fn (← args.mapM lowerArg) (← getDeclModule fn))
   | .fvar fvarId args =>
     withGetFVarValue fvarId fun id => do
       let irArgs ← args.mapM lowerArg
@@ -191,7 +200,9 @@ def lowerDecl (d : LCNF.Decl .impure) : M (Option Decl) := do
   match d.value with
   | .code code =>
     let body ← lowerCode code
-    pure <| some <| .fdecl d.name params resultType body {}
+    let maxJp := (← get).nextJpId - 1
+    let maxVar := (← get).nextVarId - 1
+    pure <| some <| .fdecl d.name params resultType body { maxJp , maxVar }
   | .extern externAttrData =>
     if externAttrData.entries.isEmpty then
       -- TODO: This matches the behavior of the old compiler, but we should

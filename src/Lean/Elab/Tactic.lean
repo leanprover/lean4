@@ -13,6 +13,7 @@ public import Lean.Elab.Tactic.Generalize
 public import Lean.Elab.Tactic.Injection
 public import Lean.Elab.Tactic.Match
 public import Lean.Elab.Tactic.Rewrite
+public import Lean.Elab.Tactic.Rwa
 public import Lean.Elab.Tactic.Location
 public import Lean.Elab.Tactic.SimpTrace
 public import Lean.Elab.Tactic.Simp
@@ -39,6 +40,8 @@ public import Lean.Elab.Tactic.Symm
 public import Lean.Elab.Tactic.SolveByElim
 public import Lean.Elab.Tactic.LibrarySearch
 public import Lean.Elab.Tactic.ShowTerm
+public import Lean.Elab.RawTerm
+public import Lean.Elab.RawTerm.Roundtrip
 public import Lean.Elab.Tactic.Rfl
 public import Lean.Elab.Tactic.Rewrites
 public import Lean.Elab.Tactic.DiscrTreeKey
@@ -60,3 +63,4 @@ public import Lean.Elab.Tactic.Do
 public import Lean.Elab.Tactic.VCGen
 public import Lean.Elab.Tactic.Decide
 public import Lean.Elab.Tactic.Cbv
+public import Lean.Elab.Tactic.Epr

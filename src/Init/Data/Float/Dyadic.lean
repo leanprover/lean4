@@ -7,3 +7,4 @@ module
 
 prelude
 public import Init.Data.Float.Dyadic.Basic
+public import Init.Data.Float.Dyadic.Round

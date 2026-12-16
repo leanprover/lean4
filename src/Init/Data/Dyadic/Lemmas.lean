@@ -9,6 +9,7 @@ prelude
 public import Init.Data.Dyadic.Basic
 import Init.ByCases
 import Init.Data.Int.OfNat
+import Init.Data.Dyadic.Instances
 import Init.Data.Rat.Lemmas
 import Init.Grind
 
@@ -17,7 +18,7 @@ import Init.Grind
 
 Lemmas about `Dyadic.ofIntWithPrec` at a fixed precision: comparing, adding and subtracting
 `a * 2 ^ (-p)` and `b * 2 ^ (-p)` is comparing, adding and subtracting `a` and `b`, and the
-precision can be raised by multiplying by a power of two.
+precision can be raised by multiplying by a power of two. Also the absolute value `Dyadic.abs`.
 -/
 
 set_option linter.missingDocs true
@@ -81,5 +82,31 @@ theorem ofIntWithPrec_mul_two_pow {a p : Int} {n : Nat} :
 theorem ofIntWithPrec_eq_ofIntWithPrec_mul_two_pow {a p q : Int} (h : p ≤ q) :
     ofIntWithPrec a p = ofIntWithPrec (a * 2 ^ (q - p).toNat) q := by
   rw [ofIntWithPrec_mul_two_pow]; congr 1; lia
+
+/-- `(2 ^ a - 1) * 2 ^ b = 2 ^ (a + b) - 2 ^ b`. -/
+theorem ofIntWithPrec_two_pow_sub_one (a b : Nat) :
+    ofIntWithPrec ((2 ^ a - 1 : Nat) : Int) (-b) = 2 ^ (a + b) - 2 ^ b := by
+  rw [← toRat_inj, toRat_ofIntWithPrec_eq_mul_two_pow, toRat_sub, toRat_pow, toRat_pow,
+    Int.neg_neg, Rat.zpow_natCast, show toRat 2 = 2 from rfl,
+    Int.natCast_sub (Nat.one_le_two_pow), Rat.intCast_sub]
+  simp only [Int.natCast_pow, Rat.intCast_pow]
+  grind
+
+/-- The absolute value of a dyadic number. -/
+protected def abs (x : Dyadic) : Dyadic := if 0 ≤ x then x else -x
+
+/-- The absolute value of `a * 2 ^ (-p)` is `|a| * 2 ^ (-p)`. -/
+theorem abs_ofIntWithPrec {a p : Int} : (ofIntWithPrec a p).abs = ofIntWithPrec a.natAbs p := by
+  simp only [Dyadic.abs]
+  have : (0 ≤ ofIntWithPrec a p) ↔ 0 ≤ a := by
+    rw [← ofIntWithPrec_zero (i := p), ofIntWithPrec_le_ofIntWithPrec_iff]
+  simp only [this]
+  split
+  · congr 1; lia
+  · rw [neg_ofIntWithPrec]; congr 1; lia
+
+/-- The absolute value is nonnegative. -/
+theorem abs_nonneg (x : Dyadic) : 0 ≤ x.abs := by
+  simp only [Dyadic.abs]; split <;> grind
 
 end Dyadic

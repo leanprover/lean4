@@ -33,3 +33,9 @@ def two' := 1 + 1
 
 #guard_msgs in
 @[csimp] theorem two_eq : @two = @two' := rfl
+
+def three := 3
+def three' := 2 + 1
+
+#guard_msgs in
+@[csimp] def three_eq : @three = @three' := rfl

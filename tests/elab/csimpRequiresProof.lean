@@ -75,22 +75,32 @@ error: invalid `@[csimp]` theorem `oops₅`: it is a `partial` declaration.
 #guard_msgs in
 run_meta Lean.Compiler.CSimp.add `oops₅ .global
 
-/-! A definition is rejected. -/
+/-! A definition is checked like a theorem. -/
 
 /--
-error: invalid `@[csimp]` theorem `oops₆`: it is not a theorem.
+error: invalid `@[csimp]` theorem `oops₆`: it depends on the axiom `cheating`, but only `propext`, `Quot.sound` and `Classical.choice` are allowed.
 
 `@[csimp]` theorems must be proofs, because the compiler uses them to replace code that `native_decide` trusts. Use `@[implemented_by]` for an unchecked replacement.
 -/
 #guard_msgs in
 @[csimp] def oops₆ : @one = @bad_one := one_eq_bad_one
 
+/-! An `opaque` declaration is rejected. -/
+
+/--
+error: invalid `@[csimp]` theorem `oops₉`: it is not a theorem or definition.
+
+`@[csimp]` theorems must be proofs, because the compiler uses them to replace code that `native_decide` trusts. Use `@[implemented_by]` for an unchecked replacement.
+-/
+#guard_msgs in
+@[csimp] opaque oops₉ : @one = @one := rfl
+
 /-! None of the rejected theorems was registered. -/
 
 open Lean Compiler in
 #guard_msgs in
 run_meta do
-  for n in [`oops₁, `oops₂, `oops₃, `oops₄, `oops₅, `oops₆] do
+  for n in [`oops₁, `oops₂, `oops₃, `oops₄, `oops₅, `oops₆, `oops₉] do
     assert! !hasCSimpAttribute (← getEnv) n
 
 /-! A proof by `rfl`, or one that uses the standard axioms, is accepted. -/
@@ -110,11 +120,20 @@ def three' := 2 + 1
   have : (True = True) = True := propext ⟨fun _ => trivial, fun _ => rfl⟩
   rfl
 
+def four := 4
+def four' := 2 + 2
+
+/-! A safe definition with a proof is accepted. -/
+
+#guard_msgs in
+@[csimp] def four_eq : @four = @four' := rfl
+
 open Lean Compiler in
 #guard_msgs in
 run_meta do
   assert! hasCSimpAttribute (← getEnv) ``two_eq
   assert! hasCSimpAttribute (← getEnv) ``three_eq
+  assert! hasCSimpAttribute (← getEnv) ``four_eq
 
 /-- info: 'three_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

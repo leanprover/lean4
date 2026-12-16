@@ -90,26 +90,30 @@ private def notAProofHint : MessageData :=
     `native_decide` trusts. Use `@[implemented_by]` for an unchecked replacement."
 
 /--
-Checks that `declName` is a theorem whose proof uses only the standard axioms. Under the module
-system, the proofs of imported theorems are not loaded, so the axioms they use are not checked here.
+Checks that `declName` is a theorem or a safe definition whose proof uses only the standard axioms.
+Under the module system, the proofs of imported theorems are not loaded, so the axioms they use are
+not checked here.
 
 Returns `false` if the proof contains an elaboration error, which has already been reported.
 -/
 private def checkProof (declName : Name) : CoreM Bool := do
   -- Under the module system, theorems are exported as axioms; look at the private view.
   let info ← withoutExporting <| getConstInfo declName
-  let .thmInfo thm := info | do
-    let what :=
-      if info.isUnsafe then m!"an `unsafe` declaration"
-      else if info.isPartial then m!"a `partial` declaration"
-      else m!"not a theorem"
-    throwError m!"invalid `@[csimp]` theorem `{.ofConstName declName}`: it is {what}.\n\n\
-      {notAProofHint}"
+  let value ← match info with
+    | .thmInfo thm => pure thm.value
+    | .defnInfo defn@{ safety := .safe, .. } => pure defn.value
+    | _ =>
+      let what :=
+        if info.isUnsafe then m!"an `unsafe` declaration"
+        else if info.isPartial then m!"a `partial` declaration"
+        else m!"not a theorem or definition"
+      throwError m!"invalid `@[csimp]` theorem `{.ofConstName declName}`: it is {what}.\n\n\
+        {notAProofHint}"
   let { axioms, .. } ← collectAxiomsCore declName
   let axioms := axioms.filter (!standardAxioms.contains ·)
   if axioms.isEmpty then
     return true
-  if axioms.contains ``sorryAx && thm.value.hasSyntheticSorry then
+  if axioms.contains ``sorryAx && value.hasSyntheticSorry then
     return false
   let axs := MessageData.andList (axioms.toList.map (m!"`{.ofConstName ·}`"))
   throwError m!"invalid `@[csimp]` theorem `{.ofConstName declName}`: it depends on the \
@@ -136,9 +140,9 @@ where `f` and `g` may be arbitrary constants. In functions defined after the the
 `@[csimp]`, any occurrence of `f` is replaced with `g` in compiled code, but not in the type
 theory. In this sense, `@[csimp]` is a safer alternative to `@[implemented_by]`.
 
-Because `native_decide` trusts compiled code, a `@[csimp]` declaration must be a theorem (so not
-an `unsafe` or `partial` definition) whose proof uses no axioms other than `propext`, `Quot.sound`
-and `Classical.choice`. In particular, `sorryAx`, `Lean.ofReduceBool` and `Lean.trustCompiler` are
+Because `native_decide` trusts compiled code, a `@[csimp]` declaration must be a theorem or a
+definition that is neither `unsafe` nor `partial`, and its proof must use no axioms other than
+`propext`, `Quot.sound` and `Classical.choice`. In particular, `sorryAx`, `Lean.ofReduceBool` and `Lean.trustCompiler` are
 rejected. Under the module system, the proofs of imported theorems are not loaded, so the axioms
 they use are not checked. Use `@[implemented_by]` for a replacement that is not checked.
 -/

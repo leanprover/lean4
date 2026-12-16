@@ -393,6 +393,19 @@ struct aot_ctx {
     unsigned m_next = 0; // counter for local labels
     aot_ctx(elab_environment const & env, bool cross): m_env(env), m_cross(cross) {}
 
+    /* C names listed in the file `LEAN_AOT_SKIP`, one per line: these keep their C definition */
+    static std::unordered_set<std::string> const & skipped() {
+        static std::unordered_set<std::string> * s = [] {
+            auto * r = new std::unordered_set<std::string>();
+            if (char const * f = getenv("LEAN_AOT_SKIP")) {
+                std::ifstream in(f);
+                for (std::string l; std::getline(in, l);) if (!l.empty()) r->insert(l);
+            }
+            return r;
+        }();
+        return *s;
+    }
+
     int32_t sym(std::string const & s) {
         auto it = m_sym_idx.find(s);
         if (it != m_sym_idx.end()) return it->second;
@@ -419,7 +432,7 @@ struct aot_ctx {
        whose signature the stub of `lj_` can pass to the C entry */
     bool has_entry(name const & n, aot_callee const & c) {
         return c.m_kind == 0 && c.m_decl && aot_sig_ok(*c.m_decl) && c.m_cname != "_lean_main" &&
-            (m_cross || m_local.find(n) != m_local.end());
+            !skipped().count(c.m_cname) && (m_cross || m_local.find(n) != m_local.end());
     }
 };
 

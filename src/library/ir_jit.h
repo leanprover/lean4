@@ -331,7 +331,7 @@ struct jit_state {
     std::unordered_map<std::string, uint16_t> m_ops;
     std::deque<jit_site> m_sites;
     jit_stats m_stats;
-    bool m_dump = false, m_stats_on = false, m_use_cache = false, m_check_cache = false;
+    bool m_dump = false, m_stats_on = false, m_use_cache = false, m_check_cache = false, m_eager_link = false;
     FILE * m_perf_map = nullptr;
     long m_limit = -1;
     jit_state() {
@@ -342,6 +342,7 @@ struct jit_state {
         if (!mode) mode = "";
         m_use_cache = getenv("LEAN_JIT_CACHE") != nullptr;
         m_check_cache = getenv("LEAN_JIT_CACHE_CHECK") != nullptr;
+        m_eager_link = getenv("LEAN_JIT_EAGER_LINK") != nullptr;
         if (strcmp(mode, "interp") == 0) g_jit_mode = jit_mode::interp;
         else if (strcmp(mode, "tier") == 0) {
             g_jit_mode = jit_mode::tier;
@@ -542,9 +543,10 @@ public:
         if (g_jit_num_fns >= JIT_MAX_FNS) throw exception("JIT: too many functions");
         jit_fn * f = new jit_fn(g_jit_num_fns, d, m_interp.m_env, m_interp.m_opts);
         g_jit_fn_table[g_jit_num_fns++] = f;
+        f->m_num_params = decl_params(d).size(); // `jit_cstub_m` reads it before the first call
         f->m_mod_name = object_ref(mod, true);
         m_st.m_fns[d.raw()] = f;
-        if (g_jit_mode == jit_mode::eager) {
+        if (g_jit_mode == jit_mode::eager || m_st.m_eager_link) {
             m_batch.push_back(f);
         } else {
             // linked on its first call, see `link`
@@ -1548,12 +1550,13 @@ public:
     /* bytecode for `f` and, in eager mode, for everything it calls */
     void link(jit_fn * f) {
         if (f->m_linked) return;
-        if (g_jit_mode == jit_mode::eager) {
+        if (g_jit_mode == jit_mode::eager || m_st.m_eager_link) {
             if (std::find(m_batch.begin(), m_batch.end(), f) == m_batch.end()) m_batch.push_back(f);
             return run();
         }
         auto t0 = std::chrono::steady_clock::now();
         materialize(f);
+        if (m_st.m_dump) fprintf(stderr, "[jit] link %s\n", jit_name_str(f->m_name).c_str());
         m_st.m_stats.m_fns++;
         m_st.m_stats.m_lower_secs += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     }

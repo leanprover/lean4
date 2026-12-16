@@ -376,7 +376,15 @@ public def tryMkBackwardRuleFromSpec (specThm : SpecTheorem) (info : WPApp)
     | throwError "target not a wp application {rhs}"
   -- `withDefault`: the goal can carry a registered `WP` instance (e.g. `Id.wpInst`) while the
   -- spec spells it as the interpretation of a `MonadicWP` binder at the result type.
-  guard <| ← withDefault <| isDefEqGuarded info.instWP instWP'
+  -- When the spec's instance depends on a parameter of the spec program, such as `r` in
+  -- `EStateM.wpInst Unit σ (T r)` for `readReg r : M (T r)`, the rule keeps the spec's instance.
+  -- Applying the rule binds `r` from the program and then checks the instance against the goal's.
+  let info ← do
+    if ← withDefault <| isDefEqGuarded info.instWP instWP' then pure info
+    else
+      let progMVars ← getMVars (← instantiateMVars prog)
+      guard <| (← instantiateMVars instWP').hasAnyMVar progMVars.contains
+      pure { info with args := info.args.set! 6 instWP' }
   -- Synthesize the spec's remaining instance arguments, its orders and laws, once for the rule;
   -- left open, `BackwardRule.apply` synthesizes them at every application.
   let specGoal := (← mkFreshExprMVar specType).mvarId!

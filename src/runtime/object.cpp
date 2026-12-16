@@ -12,6 +12,10 @@ Author: Leonardo de Moura
 #include <vector>
 #include <deque>
 #include <cmath>
+#if defined(__x86_64__) && defined(__linux__)
+#include <sys/mman.h>
+#include <pthread.h>
+#endif
 #include <lean/lean.h>
 #include "runtime/object.h"
 #include "runtime/thread.h"
@@ -2644,3 +2648,37 @@ extern "C" LEAN_EXPORT double lean_float_once_cold(double* loc, lean_once_cell_t
 
 
 }
+
+#if defined(__x86_64__) && defined(__linux__)
+/* The value stack of the copy-and-patch JIT and of ahead-of-time compiled code: a reservation of
+   `2^30` bytes aligned to its size, whose header holds the first free slot (word 0) and the native
+   stack limit (word 2). */
+extern "C" LEAN_EXPORT __thread uint64_t * lean_aot_stack_tls = nullptr;
+
+extern "C" LEAN_EXPORT uint64_t * lean_aot_stack_init() {
+    if (uint64_t * s = lean_aot_stack_tls) return s;
+    size_t const size = 1ull << 30;
+    void * p = mmap(nullptr, 2 * size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    if (p == MAP_FAILED) lean_internal_panic("cannot allocate value stack");
+    uintptr_t base = (reinterpret_cast<uintptr_t>(p) + size - 1) & ~uintptr_t(size - 1);
+    // the last MiB stays inaccessible as a guard against overflow
+    if (mprotect(reinterpret_cast<void *>(base), size - (1u << 20), PROT_READ | PROT_WRITE) != 0)
+        lean_internal_panic("cannot allocate value stack");
+    uint64_t * s = reinterpret_cast<uint64_t *>(base);
+    s[0] = reinterpret_cast<uint64_t>(s + 8);
+    s[2] = 0;
+    pthread_attr_t attr;
+    if (pthread_getattr_np(pthread_self(), &attr) == 0) {
+        void * lo; size_t sz;
+        if (pthread_attr_getstack(&attr, &lo, &sz) == 0)
+            s[2] = reinterpret_cast<uint64_t>(lo) + LEAN_STACK_BUFFER_SPACE;
+        pthread_attr_destroy(&attr);
+    }
+    lean_aot_stack_tls = s;
+    return s;
+}
+
+extern "C" LEAN_EXPORT void lean_aot_stack_overflow() {
+    throw lean::stack_space_exception("compiled code");
+}
+#endif

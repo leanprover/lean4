@@ -45,6 +45,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <atomic>
 #include <chrono>
 #include <deque>
+#include <map>
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>

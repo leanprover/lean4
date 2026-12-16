@@ -26,6 +26,31 @@ namespace Lean.Compiler.LCNF
 
 def leanMainFn := "_lean_main"
 
+/--
+The kind and C names of a callee, for ahead-of-time code (see `ir_jit.h`): `0` for a function or
+global, `1` for a standard extern (with its C function), `2` for another extern, `3` for a ground
+value, `4` for a closed term.
+-/
+@[export lean_ir_aot_callee_info]
+def aotCalleeInfo (env : Environment) (n : Name) : Nat × String × String :=
+  let cname := match getExportNameFor? env n with
+    | some (.str .anonymous s) => s
+    | _ => if n == `main then leanMainFn else getSymbolStem env n
+  match getExternAttrData? env n |>.bind (getExternEntryFor · `c) with
+  | some (.standard _ fn) => (1, cname, fn)
+  | some .opaque | none =>
+    if isSimpleGroundDecl env n then (3, cname, "")
+    else if isClosedTermName env n then (4, cname, "")
+    else (0, cname, "")
+  | some _ => (2, cname, "")
+
+/--
+The functions of `decls` whose machine code `lean_ir_aot_compile` emits, and the C text with that
+machine code.
+-/
+@[extern "lean_ir_aot_compile"]
+opaque aotCompile (env : @& Environment) (decls : @& Array Name) : Array Name × String
+
 namespace ImpureType
 
 def Lean.Expr.toCType : Expr → String
@@ -118,6 +143,10 @@ structure Context where
   The parameters of the function that is currently being emitted.
   -/
   currParams : Array (Param .impure) := #[]
+  /--
+  The functions whose C entry calls their ahead-of-time machine code (`LEAN_AOT`).
+  -/
+  aotDecls : NameSet := {}
 
 structure State where
   buf : String := ""
@@ -134,6 +163,11 @@ abbrev EmitM := ReaderT Context StateRefT State CompilerM
   return mkModuleInitializationFunctionName (phases := phases) (← getModName) pkg?
 
 @[inline] def getCurrFn : EmitM Name := return (← read).currFn
+
+/-- `static`, kept alive for references from ahead-of-time assembly. -/
+def staticKw : EmitM String :=
+  return if (← read).aotDecls.isEmpty then "static" else "static __attribute__((used))"
+
 
 @[inline] def getCurrParams : EmitM (Array (Param .impure)) := return (← read).currParams
 
@@ -323,7 +357,8 @@ partial def emitGroundDecl (decl : Decl .impure) (cppBaseName : String) : EmitM 
 where
   compileGround (e : SimpleGroundExpr) : GroundM Unit := do
     let valueName ← compileGroundToValue e
-    let declPrefix := if isClosedTermName (← getEnv) decl.name then "static" else "LEAN_EXPORT"
+    let staticKw ← staticKw
+    let declPrefix := if isClosedTermName (← getEnv) decl.name then staticKw else "LEAN_EXPORT"
     emitLn <| s!"{declPrefix} const lean_object* {cppBaseName} = (const lean_object*)&{valueName};"
 
   compileGroundToValue (e : SimpleGroundExpr) : GroundM String := do
@@ -490,8 +525,8 @@ where
       emitFnDeclStandard decl.toSignature isExternal
 
   emitFnDeclClosed (decl : Decl .impure) (cppBaseName : String) : EmitM Unit := do
-    emitLn s!"static lean_once_cell_t {toOnceTokenName cppBaseName} = LEAN_ONCE_CELL_INITIALIZER;"
-    emitLn s!"static {decl.type.toCType} {cppBaseName};"
+    emitLn s!"{← staticKw} lean_once_cell_t {toOnceTokenName cppBaseName} = LEAN_ONCE_CELL_INITIALIZER;"
+    emitLn s!"{← staticKw} {decl.type.toCType} {cppBaseName};"
 
   emitFnDeclStandard (sig : Signature .impure) (isExternal : Bool) : EmitM Unit := do
     let env ← getEnv
@@ -937,6 +972,26 @@ partial def emitCode (code : Code .impure) : EmitM Unit := do
 
 end
 
+/-- The C entry of a function with ahead-of-time machine code `lj_<baseName>`: it passes the arguments in the value stack. -/
+def emitAotEntry (decl : Decl .impure) (baseName : String) : EmitM Unit := do
+  let ps := decl.params
+  emitLn s!"__attribute__((preserve_none)) uint64_t lj_{baseName}(uint64_t*);"
+  emit s!"LEAN_EXPORT {decl.type.toCType} {baseName}("
+  let ps' := paramsWithoutVoid ps
+  ps'.size.forM fun i _ => do
+    if i > 0 then emit ", "
+    emit ps'[i].type.toCType; emit " "; emit ps'[i].binderName
+  emitLn ") {"
+  emitLn "uint64_t* fp_ = lean_aot_enter();"
+  ps.size.forM fun i _ => do
+    let p := ps[i]
+    if p.type.isVoid then emitLn s!"fp_[{i}] = 1;"
+    else do emit s!"fp_[{i}] = (uint64_t)(uintptr_t)"; emit p.binderName; emitLn ";"
+  emitLn s!"uint64_t r_ = lj_{baseName}(fp_);"
+  emitLn "lean_aot_leave(fp_);"
+  emitLn s!"return ({decl.type.toCType})(uintptr_t)r_;"
+  emitLn "}"
+
 def emitDecl (decl : Decl .impure) : EmitM Unit := do
   let env ← getEnv
   if hasInitAttr env decl.name || isSimpleGroundDecl env decl.name then
@@ -947,7 +1002,9 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
     let baseName ← toCName decl.name
     let ps := decl.params
     if ps.isEmpty then
-      emit "static "
+      emit s!"{← staticKw} "
+    else if (← read).aotDecls.contains decl.name then
+      return ← emitAotEntry decl baseName
     else
       -- make the symbol visible to the interpreter for native execution
       emit "LEAN_EXPORT "
@@ -1179,18 +1236,31 @@ def emitFileFooter : EmitM Unit :=
    "#endif"
   ]
 
+def emitAotHeader : EmitM Unit := do
+  unless (← read).aotDecls.isEmpty do
+    emitLns [
+      "extern __thread uint64_t* lean_aot_stack_tls __attribute__((tls_model(\"initial-exec\")));",
+      "LEAN_EXPORT uint64_t* lean_aot_stack_init(void);",
+      "static inline uint64_t* lean_aot_enter(void) { uint64_t* s = lean_aot_stack_tls; if (__builtin_expect(s == 0, 0)) s = lean_aot_stack_init(); return (uint64_t*)s[0]; }",
+      "static inline void lean_aot_leave(uint64_t* fp) { *(uint64_t**)((uintptr_t)fp & ~(uintptr_t)((1ull << 30) - 1)) = fp; }"
+    ]
+
 def main : EmitM Unit := do
-  emitFileHeader
-  emitFnDecls
-  emitFns
-  if (← getEnv).header.isModule then
-    emitInitFn (phases := .runtime)
-    emitInitFn (phases := .comptime)
-    emitLegacyInitFn
-  else
-    emitInitFn (phases := .all)
-  emitMainFnIfNeeded
-  emitFileFooter
+  let (aotDecls, aotText) := aotCompile (← getEnv) ((← getLocalDecls).map (·.name))
+  withReader (fun ctx => { ctx with aotDecls := aotDecls.foldl (·.insert ·) {} }) do
+    emitFileHeader
+    emitAotHeader
+    emitFnDecls
+    emitFns
+    emit aotText
+    if (← getEnv).header.isModule then
+      emitInitFn (phases := .runtime)
+      emitInitFn (phases := .comptime)
+      emitLegacyInitFn
+    else
+      emitInitFn (phases := .all)
+    emitMainFnIfNeeded
+    emitFileFooter
 
 public def emitCForDecls (modName : Name) (decls : Array Name) : CoreM String := do
   let (localDecls, otherModuleDecls) ← collectUsedDecls decls

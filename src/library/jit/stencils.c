@@ -16,6 +16,8 @@ Holes:
 - `_JIT_F`: the address of a C function.
 - `_JIT_FN`: the entry of a JIT function.
 */
+#include "jit_platform.h"
+#ifdef LEAN_JIT_SUPPORTED
 #include <lean/lean.h>
 #include "stencils_common.h"
 
@@ -241,4 +243,5 @@ PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 
     (void)mask;
     JIT_DISPATCH(ip);
 }
+#endif
 #endif

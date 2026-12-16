@@ -48,7 +48,10 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
+#include "library/jit/jit_platform.h"
+#ifdef LEAN_JIT_SUPPORTED
 #include "library/jit/stencils_common.h"
+#endif
 #include "runtime/flet.h"
 #include "runtime/apply.h"
 #include "runtime/interrupt.h"
@@ -1445,7 +1448,13 @@ public:
     }
 };
 
+#ifdef LEAN_JIT_SUPPORTED
 #include "library/ir_jit.h"
+#else
+bool jit_enabled() { return false; }
+jit_fn * jit_get(interpreter &, decl const &) { return nullptr; }
+value jit_invoke(jit_fn *, value const *, size_t) { lean_unreachable(); }
+#endif
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 

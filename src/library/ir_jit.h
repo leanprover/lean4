@@ -21,9 +21,6 @@ Declarations that the JIT cannot lower stay with the interpreter.
 This file is part of `ir_interpreter.cpp`.
 */
 
-#if !defined(__x86_64__) || !defined(__linux__) || !defined(__clang__)
-#error "the copy-and-patch JIT supports x86-64 Linux with clang only"
-#endif
 
 extern "C" { void __udivti3(); void __umodti3(); void __register_frame(void *); }
 extern "C" {
@@ -121,12 +118,12 @@ struct jit_fn {
 static constexpr size_t JIT_MAX_FNS = 1u << 22;
 static jit_fn ** g_jit_fn_table = nullptr;
 static size_t g_jit_num_fns = 0;
-/* `LEAN_JIT=1` compiles every function to machine code, `interp` runs all bytecode, `tier` runs
-   bytecode and compiles a function after `LEAN_JIT_THRESHOLD` (default 1000) entries and loop
-   iterations. In `interp` and `tier`, the tree interpreter runs the first `LEAN_JIT_LINK_THRESHOLD`
+/* `LEAN_JIT=tier` (the default) runs bytecode and compiles a function to machine code after
+   `LEAN_JIT_THRESHOLD` (default 1000) entries and loop iterations. `LEAN_JIT=1` compiles every
+   function to machine code, `interp` runs all bytecode, and `0` turns the JIT off. In `interp` and `tier`, the tree interpreter runs the first `LEAN_JIT_LINK_THRESHOLD`
    (default 3) calls of a function before the JIT lowers it. */
 enum class jit_mode { eager, interp, tier };
-static jit_mode g_jit_mode = jit_mode::eager;
+static jit_mode g_jit_mode = jit_mode::tier;
 
 static inline u64 jit_run(jit_fn * f, u64 * fp) {
     jit_rt const * rt = f->m_rt;
@@ -318,7 +315,8 @@ struct jit_state {
         if (!mode) mode = "";
         m_eager_link = getenv("LEAN_JIT_EAGER_LINK") != nullptr;
         if (strcmp(mode, "interp") == 0) g_jit_mode = jit_mode::interp;
-        else if (strcmp(mode, "tier") == 0) {
+        else if (strcmp(mode, "1") == 0 || strcmp(mode, "eager") == 0) g_jit_mode = jit_mode::eager;
+        else {
             g_jit_mode = jit_mode::tier;
             char const * t = getenv("LEAN_JIT_THRESHOLD");
             jit_tier_threshold = t ? strtoull(t, nullptr, 10) : 1000;
@@ -362,7 +360,7 @@ bool jit_enabled() {
     // initialization of a local static is thread-safe; `g_jit` is set before any thread sees `true`
     static bool const enabled = [] {
         char const * e = getenv("LEAN_JIT");
-        bool on = e && *e && strcmp(e, "0") != 0;
+        bool on = !e || strcmp(e, "0") != 0;
         if (on) g_jit = new jit_state();
         return on;
     }();

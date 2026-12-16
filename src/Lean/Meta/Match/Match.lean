@@ -1242,34 +1242,34 @@ def mkMatcherAuxDefinition (name : Name) (type : Expr) (value : Expr) (isSplitte
   match nameNew? with
   | some nameNew => return (mkMatcherConst nameNew, none)
   | none =>
-    if asTheorem then
+    let addMatcher : MatcherInfo → MetaM Unit ← if asTheorem then
       let decl := Declaration.thmDecl {
         name, levelParams := result.levelParams.toList, type := result.type, value := result.value }
-      let addMatcher : MatcherInfo → MetaM Unit := fun _ => do
+      pure fun _ => do
         addDecl decl
         enableRealizationsForConst name
-      return (mkMatcherConst name, some addMatcher)
-    let decl := Declaration.defnDecl (← mkDefinitionValInferringUnsafe name result.levelParams.toList
-      result.type result.value .abbrev)
-    trace[Meta.Match.debug] "{name} : {result.type} := {result.value}"
-    let addMatcher : MatcherInfo → MetaM Unit := fun mi => do
-      -- matcher bodies should always be exported, if not private anyway
-      withExporting do
-        addDecl decl
-      -- If `matcher` is not private, mark it `[instance_reducible]` so that TC synthesis
-      -- can unfold it. Matchers aren't strictly type class instances, but TC instances often
-      -- contain `match` expressions in their bodies (e.g. `instance : Decidable (match ...)`),
-      -- and these matchers must unfold at `.instances` transparency to compare instance terms.
-      unless isPrivateName name do
-        setReducibilityStatus name .instanceReducible
-      unless isSplitter do
-        modifyEnv fun env => matcherExt.modifyState env fun s => s.insert key name
-        addMatcherInfo name mi
-      if compile then
-        setInlineAttribute name
-      enableRealizationsForConst name
-      if compile then
-        compileDecl decl
+    else
+      let decl := Declaration.defnDecl (← mkDefinitionValInferringUnsafe name result.levelParams.toList
+        result.type result.value .abbrev)
+      trace[Meta.Match.debug] "{name} : {result.type} := {result.value}"
+      pure fun mi => do
+        -- matcher bodies should always be exported, if not private anyway
+        withExporting do
+          addDecl decl
+        -- If `matcher` is not private, mark it `[instance_reducible]` so that TC synthesis
+        -- can unfold it. Matchers aren't strictly type class instances, but TC instances often
+        -- contain `match` expressions in their bodies (e.g. `instance : Decidable (match ...)`),
+        -- and these matchers must unfold at `.instances` transparency to compare instance terms.
+        unless isPrivateName name do
+          setReducibilityStatus name .instanceReducible
+        unless isSplitter do
+          modifyEnv fun env => matcherExt.modifyState env fun s => s.insert key name
+          addMatcherInfo name mi
+        if compile then
+          setInlineAttribute name
+        enableRealizationsForConst name
+        if compile then
+          compileDecl decl
     return (mkMatcherConst name, some addMatcher)
 
 structure MkMatcherInput where

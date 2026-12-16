@@ -1417,12 +1417,7 @@ def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor
       let val  ← mkLambdaFVars args mvar
       mkMatcher type val altInfos s
 
-/--
-Reconstructs the input to `mkMatcher` for the given matcher application. If `propMotive` is true,
-the resulting matcher eliminates only into `Prop`.
--/
-def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) (propMotive := false) :
-    MetaM MkMatcherInput := do
+def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) : MetaM MkMatcherInput := do
   let matcherName := matcherApp.matcherName
   let some matcherInfo ← getMatcherInfo? matcherName
     | throwError "Internal error during match expression elaboration: Could not find a matcher named `{matcherName}`"
@@ -1431,9 +1426,9 @@ def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) (p
   let matcherType ← instantiateForall matcherType <| matcherApp.params ++ #[matcherApp.motive]
   let matchType ← do
     let u :=
-      match matcherInfo.uElimPos? with
-      | some idx => if propMotive then Level.zero else mkLevelParam matcherConst.levelParams.toArray[idx]!
-      | none => Level.zero
+      if let some idx := matcherInfo.uElimPos?
+      then mkLevelParam matcherConst.levelParams.toArray[idx]!
+      else Level.zero
     forallBoundedTelescope matcherType (some matcherInfo.numDiscrs) fun discrs _ => do
     mkForallFVars discrs (mkConst ``PUnit [u])
 
@@ -1455,8 +1450,7 @@ def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) (p
 
   return { matcherName, matchType, discrInfos := matcherInfo.discrInfos, lhss := lhss.toList }
 
-def withMkMatcherInput (matcherName : Name) (unfoldNamed : Bool) (k : MkMatcherInput → MetaM α)
-    (propMotive := false) : MetaM α := do
+def withMkMatcherInput (matcherName : Name) (unfoldNamed : Bool) (k : MkMatcherInput → MetaM α) : MetaM α := do
   let some matcherInfo ← getMatcherInfo? matcherName
     | throwError "withMkMatcherInput: {.ofConstName matcherName} is not a matcher"
   let matcherConst ← getConstInfo matcherName
@@ -1465,7 +1459,7 @@ def withMkMatcherInput (matcherName : Name) (unfoldNamed : Bool) (k : MkMatcherI
     let matcherApp := mkAppN matcherApp xs
     let some matcherApp ← matchMatcherApp? matcherApp
       | throwError "withMkMatcherInput: {.ofConstName matcherName} does not produce a matcher application"
-    let mkMatcherInput ← getMkMatcherInputInContext matcherApp unfoldNamed propMotive
+    let mkMatcherInput ← getMkMatcherInputInContext matcherApp unfoldNamed
     k mkMatcherInput
 
 end Match

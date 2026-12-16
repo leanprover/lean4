@@ -265,7 +265,7 @@ structure MatcherResult where
   counterExamples : Array CounterExample
   unusedAltIdxs   : List Nat
   addMatcher      : MetaM Unit
-  /-- The parameters of the alternatives of the matcher. -/
+  /-- The parameter structure of the alternatives of the matcher, see `AltParamInfo`. -/
   altInfos        : Array AltParamInfo := #[]
 
 /--

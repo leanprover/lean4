@@ -523,7 +523,7 @@ private def needsSplitter (matchInfo : MatcherInfo) (constInfo : ConstantInfo) :
   !matchInfo.overlaps.isEmpty || (constInfo.type.find? isNamedPattern).isSome
 
 /--
-Adds the splitter `splitterName` of `matchDeclName`, and returns the parameters of its
+Adds the splitter `splitterName` of `matchDeclName`, and returns the parameter structure of its
 alternatives. With `propMotive`, it is a theorem that eliminates only into `Prop`. The level
 parameters of the splitter must be `levels`, as the callers instantiate the splitter with the
 levels of the matcher.
@@ -531,8 +531,14 @@ levels of the matcher.
 private def mkSplitter (matchDeclName splitterName : Name) (levels : List Level)
     (propMotive : Bool) : MetaM (Array AltParamInfo) := do
   let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
-  withMkMatcherInput matchDeclName (unfoldNamed := true) (propMotive := propMotive) fun matcherInput => do
+  withMkMatcherInput matchDeclName (unfoldNamed := true) fun matcherInput => do
+    let matchType ← if propMotive then
+        forallBoundedTelescope matcherInput.matchType matchInfo.numDiscrs fun discrs _ =>
+          mkForallFVars discrs (mkConst ``PUnit [Level.zero])
+      else
+        pure matcherInput.matchType
     let matcherInput := { matcherInput with
+      matchType
       matcherName := splitterName
       isSplitter := some matchInfo.overlaps
       asTheorem := propMotive

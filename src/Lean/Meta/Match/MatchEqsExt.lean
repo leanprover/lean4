@@ -24,7 +24,7 @@ def MatchEqns.size (e : MatchEqns) : Nat :=
 structure MatchEqnsExtState where
   map : PHashMap Name MatchEqns := {}
   eqns : PHashSet Name := {}
-  /-- The parameters of the alternatives of each splitter. -/
+  /-- The parameter structure of the alternatives of each splitter, see `AltParamInfo`. -/
   splitterAltInfos : PHashMap Name (Array AltParamInfo) := {}
   deriving Inhabited
 
@@ -89,7 +89,7 @@ structure Splitter where
   name      : Name
   levels    : List Level
   uElimPos? : Option Nat
-  /-- The parameters of the alternatives of the splitter. -/
+  /-- The parameter structure of the alternatives of the splitter, see `AltParamInfo`. -/
   altInfos  : Array AltParamInfo
 
 /--

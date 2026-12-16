@@ -109,7 +109,8 @@ public def Workspace.evalLeanFile
   (ws : Workspace) (leanFile : FilePath)
   (moreArgs : Array String := #[]) (buildConfig : BuildConfig := {})
 : IO UInt32 := do
-  let spawnArgs ← ws.runBuild (cfg := buildConfig) do
-    prepareLeanCommand leanFile moreArgs
-  let child ← IO.Process.spawn spawnArgs
-  child.wait
+  IO.FS.withTempFile fun _ setupFile => do
+    let spawnArgs ← ws.runBuild (cfg := buildConfig) do
+      prepareLeanCommand leanFile setupFile moreArgs
+    let child ← IO.Process.spawn spawnArgs
+    child.wait

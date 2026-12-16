@@ -17,28 +17,6 @@ namespace Lean
 open Meta
 
 /--
-Calls `k zs nonRec` on the fields `ys` of a minor premise, where `zs` is `ys` with each induction
-hypothesis for a motive other than `motive` replaced by a variable of type `∀ xs, unit`, and
-`nonRec` are the fields that are not induction hypotheses.
--/
-private def withCasesOnMinorFields (motives : Array Expr) (motive unit : Expr)
-    (k : Array Expr → Array Expr → MetaM α) (ys : List Expr) : MetaM α :=
-  go #[] #[] ys
-where
-  go (zs nonRec : Array Expr) : List Expr → MetaM α
-  | [] => k zs nonRec
-  | y :: ys => do
-    let decl ← y.fvarId!.getDecl
-    let head ← forallTelescope decl.type fun _ b => pure b.getAppFn
-    if !motives.contains head then
-      go (zs.push y) (nonRec.push y) ys
-    else if head == motive then
-      go (zs.push y) nonRec ys
-    else
-      let type ← forallTelescope decl.type fun xs _ => mkForallFVars xs unit
-      withLocalDecl decl.userName decl.binderInfo type fun z => go (zs.push z) nonRec ys
-
-/--
 Builds `I.casesOn` for `declName` from its recursor `I.rec`.
 
 `I.casesOn` takes the parameters, the motive, the indices, the major premise and then one minor
@@ -59,39 +37,68 @@ For example, for `List` this is
 def mkCasesOnFromRec (declName : Name) : MetaM DefinitionVal := do
   let recInfo ← getConstInfoRec (mkRecName declName)
   forallTelescope recInfo.type fun xs body => do
-    let numParamsMotives := recInfo.numParams + recInfo.numMotives
     let params := xs[*...recInfo.numParams]
-    let motives := xs[recInfo.numParams...numParamsMotives].toArray
-    let minors := xs[numParamsMotives...(numParamsMotives + recInfo.numMinors)].toArray
-    let indicesMajor := xs[(numParamsMotives + recInfo.numMinors)...*]
+    let motives := xs[recInfo.numParams...recInfo.getFirstMinorIdx].toArray
+    let minors := xs[recInfo.getFirstMinorIdx...recInfo.getFirstIndexIdx]
+    let indicesMajor := xs[recInfo.getFirstIndexIdx...*]
     -- `I.rec` returns `motive indices major` for the motive of `I`
-    let motive := body.getAppFn
-    let lvl ← forallTelescope (← inferType motive) fun _ s => pure s.sortLevel!
-    let unit := mkConst ``PUnit [lvl]
-    let star := mkConst ``PUnit.unit [lvl]
-    let motiveArgs ← motives.mapM fun m => do
-      if m == motive then return m
-      forallTelescope (← inferType m) fun ys _ => mkLambdaFVars ys unit
-    let mainMinors ← minors.filterM fun minor => do
-      forallTelescope (← inferType minor) fun _ b => pure (b.getAppFn == motive)
-    let altDecls ← mainMinors.mapM fun minor => do
-      let decl ← minor.fvarId!.getDecl
-      let type ← forallTelescope decl.type fun ys b =>
-        withCasesOnMinorFields motives motive unit (ys := ys.toList) fun _ nonRec =>
-          mkForallFVars nonRec b
-      return (decl.userName, decl.binderInfo, fun _ => pure type)
-    withLocalDecls altDecls fun alts => do
-      let recMinorArgs ← minors.mapM fun minor => do
-        let alt? := (mainMinors.zip alts).find? (·.1 == minor) |>.map (·.2)
-        forallTelescope (← inferType minor) fun ys _ =>
-          withCasesOnMinorFields motives motive unit (ys := ys.toList) fun zs nonRec =>
-            mkLambdaFVars zs (alt?.elim star (mkAppN · nonRec))
-      let value := mkAppN (mkConst recInfo.name (recInfo.levelParams.map mkLevelParam))
-        (params ++ motiveArgs ++ recMinorArgs ++ indicesMajor)
-      let casesOnParams := params ++ #[motive] ++ indicesMajor ++ alts
-      let type ← mkForallFVars casesOnParams body
-      let value ← mkLambdaFVars casesOnParams value
-      mkDefinitionValInferringUnsafe (mkCasesOnName declName) recInfo.levelParams type value .abbrev
+    let ourMotive := body.getAppFn
+    let lvl ← forallTelescope (← inferType ourMotive) fun _ s => pure s.sortLevel!
+    let unit := .const ``PUnit [lvl]
+    let star := .const ``PUnit.unit [lvl]
+    let mut recApp := .const recInfo.name (recInfo.levelParams.map Level.param)
+    recApp := mkAppN recApp params
+    for m in motives do
+      if m == ourMotive then
+        recApp := recApp.app m
+      else
+        let newMotive ← forallTelescope (← inferType m) fun ys _ => mkLambdaFVars ys unit
+        recApp := recApp.app newMotive
+    -- transform motives to `PUnit` in induction hypotheses
+    -- and keep track of which variables are fields (and not induction hypotheses)
+    let rec @[specialize] enterMinor
+        (type : Expr) (minorVars : Array Expr) (fields : Array Expr)
+        (k : Array Expr → Array Expr → Expr → MetaM DefinitionVal)
+        : MetaM DefinitionVal := do
+      match type with
+      | .forallE nm t b bi => do
+        let t := t.instantiateRev minorVars
+        let head := t.getForallBody.getAppFn
+        if ! motives.contains head then
+          withLocalDecl nm bi t fun var => enterMinor b (minorVars.push var) (fields.push var) k
+        else if ourMotive == head then
+          withLocalDecl nm bi t fun var => enterMinor b (minorVars.push var) fields k
+        else
+          let t' ← forallTelescope t fun vars _ => mkForallFVars vars unit
+          withLocalDecl nm bi t' fun var => enterMinor b (minorVars.push var) fields k
+      | _ => k minorVars fields (type.instantiateRev minorVars)
+    -- go through the minors and replace them appropriately
+    let rec visitMinors (i : Nat) (altVars : Array Expr) (recApp : Expr) := do
+      if h : i < minors.size then
+        let decl ← minors[i].fvarId!.getDecl
+        enterMinor decl.type #[] #[] fun minorVars fields minorBody => do
+          if minorBody.getAppFn == ourMotive then
+            let newAltType ← mkForallFVars fields minorBody
+            withLocalDecl decl.userName decl.binderInfo newAltType fun var => do
+              let arg ← mkLambdaFVars minorVars (mkAppN var fields)
+              visitMinors (i + 1) (altVars.push var) (recApp.app arg)
+          else
+            let arg ← mkLambdaFVars minorVars star
+            visitMinors (i + 1) altVars (recApp.app arg)
+      else
+        let value := mkAppN recApp indicesMajor
+        let casesOnParams := params ++ #[ourMotive] ++ indicesMajor ++ altVars
+        let type ← mkForallFVars casesOnParams body
+        let value ← mkLambdaFVars casesOnParams value
+        return {
+          name := mkCasesOnName declName
+          levelParams := recInfo.levelParams
+          type
+          value
+          hints := .abbrev
+          safety := if recInfo.isUnsafe then .unsafe else .safe
+        }
+    visitMinors 0 #[] recApp
 
 /--
 Whether `casesOn` for `declName` is built by `mkCasesOnViaProjs?` rather than from the recursor.

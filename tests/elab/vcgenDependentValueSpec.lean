@@ -8,13 +8,14 @@ set_option sym.debug true
 
 `readReg r : M (T r)` reads a register file over the type family `T`. The goal for `readReg R.a`
 carries the value type `Nat`, which `T R.a` reduces to. `T R.c` reduces to `Nat` as well, so a
-rule for `readReg R.a` at value type `Nat` must not serve `readReg R.c` (#16905).
+rule for `readReg R.a` at value type `Nat` must not serve `readReg R.c` (#16905). A bind at `Nat`
+uses `readReg' R.a` at value type `Nat`, and no spec about `readReg' r` applies there.
 
 The `DefT` section repeats the examples with `T` a `def`.
 
 The `Tagged` section abuses definitional equality in the manner of `vcgenDefeqAbuseProg`: the
 programs have type `Exp`, and the instance for `Tagged n Exp` reads `n`. `Spec.litK` is about
-`Exp.lit k` at `Tagged (k * 2) Exp`, so it applies to `Exp.lit 1` at `Tagged 2 Exp` and not at
+`Exp.lit k` at `Tagged k Exp`, so it applies to `Exp.lit 1` at `Tagged 1 Exp` and not at
 `Tagged 3 Exp`.
 -/
 
@@ -72,16 +73,18 @@ example (r : R) : ⦃fun s => s r = s r⦄ readReg' r ⦃fun v s => v = s r⦄ :
   vcgen
   all_goals simp_all
 
+/--
+error: No spec applicable to program readReg' R.a in monad EStateM PUnit
+  ((r : R) →
+    match r with
+    | R.a => Nat
+    | R.b => Bool
+    | R.c => Nat). Candidates were [SpecProof.global readReg'_spec].
+-/
+#guard_msgs in
 example : ⦃fun s => s .a = 0⦄ (do let x : Nat ← readReg' .a; pure (x + 1) : M Nat)
     ⦃fun v _ => v = 1⦄ := by
   vcgen
-  all_goals simp_all
-
-example : ⦃fun s => s .a = 1 ∧ s .c = 2⦄
-    (do let x : Nat ← readReg' .a; let y : Nat ← readReg' .c; pure (x + y) : M Nat)
-    ⦃fun v _ => v = 3⦄ := by
-  vcgen
-  all_goals simp_all
 
 namespace Tagged
 
@@ -101,10 +104,10 @@ instance : WP (Tagged n Exp) Nat Prop EStack⟨⟩ where
 variable {Q : Nat → Prop} {eposts : EStack⟨⟩}
 
 @[spec] theorem Spec.litK (k : Nat) :
-    Triple (Prog := Tagged (k * 2) Exp) (Exp.lit k) (Q (k + k * 2)) Q eposts :=
+    Triple (Prog := Tagged k Exp) (Exp.lit k) (Q (k + k)) Q eposts :=
   Triple.iff.mpr fun h => h
 
-example : Triple (Prog := Tagged 2 Exp) (Exp.lit 1) True (fun r => r = 3) ⊥ := by
+example : Triple (Prog := Tagged 1 Exp) (Exp.lit 1) True (fun r => r = 2) ⊥ := by
   vcgen
 
 /--

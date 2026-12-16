@@ -70,8 +70,7 @@ private meta def hintProgram (c : Term) (m? : Option Term) : MacroM Term :=
 attribute [scoped instance] Lean.Order.instCCPOOfCompleteLattice
 
 /-- Hoare triple notation without exception postcondition (defaults to `⊥`). An optional `(m := …)`
-after the precondition ascribes the program to monad `…`. The `WP` instance of the program is
-synthesized before the pre- and postcondition elaborate, so the value type is the one of the program. -/
+after the precondition ascribes the program to monad `…`. -/
 scoped syntax:60 (name := tripleNotation)
   "⦃ " term " ⦄ " (atomic("(" ident " := ") term ")")? term " ⦃ " term " ⦄" : term
 /-- Hoare triple notation with an exception postcondition:
@@ -80,11 +79,9 @@ scoped syntax:60 (name := tripleExceptPost)
   "⦃ " term " ⦄ " (atomic("(" ident " := ") term ")")? term " ⦃ " term "; " term " ⦄" : term
 
 macro_rules (kind := tripleNotation)
-  | `(⦃ $P ⦄ $[(m := $m)]? $c ⦃ $Q ⦄) => do
-    `(@Triple _ _ _ _ _ _ $(← hintProgram c m) inferInstance $P $Q Lean.Order.bot)
+  | `(⦃ $P ⦄ $[(m := $m)]? $c ⦃ $Q ⦄) => do `(Triple $(← hintProgram c m) $P $Q Lean.Order.bot)
 macro_rules (kind := tripleExceptPost)
-  | `(⦃ $P ⦄ $[(m := $m)]? $c ⦃ $Q; $E ⦄) => do
-    `(@Triple _ _ _ _ _ _ $(← hintProgram c m) inferInstance $P $Q $E)
+  | `(⦃ $P ⦄ $[(m := $m)]? $c ⦃ $Q; $E ⦄) => do `(Triple $(← hintProgram c m) $P $Q $E)
 
 /-- Pretty-print `Triple` applications back as `⦃ … ⦄` notation. -/
 @[app_unexpander Triple]

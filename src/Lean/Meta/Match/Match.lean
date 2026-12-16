@@ -1224,7 +1224,8 @@ private builtin_initialize matcherExt : EnvExtension (PHashMap MatcherKey Name) 
 
 /-- Similar to `mkAuxDefinition`, but uses the cache `matcherExt`.
    It also returns an Boolean that indicates whether a new matcher function was added to the environment or not. -/
-def mkMatcherAuxDefinition (name : Name) (type : Expr) (value : Expr) (isSplitter : Bool) : MetaM (Expr × Option (MatcherInfo → MetaM Unit)) := do
+def mkMatcherAuxDefinition (name : Name) (type : Expr) (value : Expr) (isSplitter : Bool)
+    (asTheorem := false) : MetaM (Expr × Option (MatcherInfo → MetaM Unit)) := do
   trace[Meta.Match.debug] "{name} : {type} := {value}"
   let compile := bootstrap.genMatcherCode.get (← getOptions)
   let result ← Closure.mkValueTypeClosure type value (zetaDelta := false)
@@ -1241,6 +1242,13 @@ def mkMatcherAuxDefinition (name : Name) (type : Expr) (value : Expr) (isSplitte
   match nameNew? with
   | some nameNew => return (mkMatcherConst nameNew, none)
   | none =>
+    if asTheorem then
+      let decl := Declaration.thmDecl {
+        name, levelParams := result.levelParams.toList, type := result.type, value := result.value }
+      let addMatcher : MatcherInfo → MetaM Unit := fun _ => do
+        addDecl decl
+        enableRealizationsForConst name
+      return (mkMatcherConst name, some addMatcher)
     let decl := Declaration.defnDecl (← mkDefinitionValInferringUnsafe name result.levelParams.toList
       result.type result.value .abbrev)
     trace[Meta.Match.debug] "{name} : {result.type} := {result.value}"
@@ -1270,6 +1278,11 @@ structure MkMatcherInput where
   discrInfos  : Array DiscrInfo
   lhss        : List AltLHS
   isSplitter  : Option Overlaps := none
+  /--
+  Add the matcher as a theorem. Only valid for splitters (`isSplitter.isSome`) whose `matchType`
+  is a proposition.
+  -/
+  asTheorem   : Bool := false
 
 def MkMatcherInput.numDiscrs (m : MkMatcherInput) :=
   m.discrInfos.size
@@ -1310,7 +1323,7 @@ The generated matcher has the structure described at `MatcherInfo`. The motive a
 where `v` is a universe parameter or 0 if `B[a_1, ..., a_n]` is a proposition.
 -/
 def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor input do
-  let {matcherName, matchType, discrInfos, lhss, isSplitter} := input
+  let {matcherName, matchType, discrInfos, lhss, isSplitter, ..} := input
   let numDiscrs := discrInfos.size
   checkNumPatterns numDiscrs lhss
   forallBoundedTelescope matchType numDiscrs fun discrs matchTypeBody => do
@@ -1334,6 +1347,7 @@ def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor
        ```
        which is defined **before** `Int.decLt` -/
     let (matcher, addMatcher) ← mkMatcherAuxDefinition matcherName type val (isSplitter := input.isSplitter.isSome)
+      (asTheorem := input.asTheorem)
     trace[Meta.Match.debug] "matcher levels: {matcher.getAppFn.constLevels!}, uElim: {uElimGen}"
     let uElimPos? ← getUElimPos? matcher.getAppFn.constLevels! uElimGen
     discard <| isLevelDefEq uElimGen uElim
@@ -1356,7 +1370,8 @@ def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor
       matcher,
       counterExamples := s.counterExamples,
       unusedAltIdxs := unusedAltIdxs.reverse,
-      addMatcher
+      addMatcher,
+      altInfos
     }
 
   let motiveType ← mkForallFVars discrs (mkSort uElimGen)
@@ -1402,7 +1417,12 @@ def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor
       let val  ← mkLambdaFVars args mvar
       mkMatcher type val altInfos s
 
-def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) : MetaM MkMatcherInput := do
+/--
+Reconstructs the input to `mkMatcher` for the given matcher application. If `propMotive` is true,
+the resulting matcher eliminates only into `Prop`.
+-/
+def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) (propMotive := false) :
+    MetaM MkMatcherInput := do
   let matcherName := matcherApp.matcherName
   let some matcherInfo ← getMatcherInfo? matcherName
     | throwError "Internal error during match expression elaboration: Could not find a matcher named `{matcherName}`"
@@ -1411,9 +1431,9 @@ def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) : 
   let matcherType ← instantiateForall matcherType <| matcherApp.params ++ #[matcherApp.motive]
   let matchType ← do
     let u :=
-      if let some idx := matcherInfo.uElimPos?
-      then mkLevelParam matcherConst.levelParams.toArray[idx]!
-      else Level.zero
+      match matcherInfo.uElimPos? with
+      | some idx => if propMotive then Level.zero else mkLevelParam matcherConst.levelParams.toArray[idx]!
+      | none => Level.zero
     forallBoundedTelescope matcherType (some matcherInfo.numDiscrs) fun discrs _ => do
     mkForallFVars discrs (mkConst ``PUnit [u])
 
@@ -1435,7 +1455,8 @@ def getMkMatcherInputInContext (matcherApp : MatcherApp) (unfoldNamed : Bool) : 
 
   return { matcherName, matchType, discrInfos := matcherInfo.discrInfos, lhss := lhss.toList }
 
-def withMkMatcherInput (matcherName : Name) (unfoldNamed : Bool) (k : MkMatcherInput → MetaM α) : MetaM α := do
+def withMkMatcherInput (matcherName : Name) (unfoldNamed : Bool) (k : MkMatcherInput → MetaM α)
+    (propMotive := false) : MetaM α := do
   let some matcherInfo ← getMatcherInfo? matcherName
     | throwError "withMkMatcherInput: {.ofConstName matcherName} is not a matcher"
   let matcherConst ← getConstInfo matcherName
@@ -1444,7 +1465,7 @@ def withMkMatcherInput (matcherName : Name) (unfoldNamed : Bool) (k : MkMatcherI
     let matcherApp := mkAppN matcherApp xs
     let some matcherApp ← matchMatcherApp? matcherApp
       | throwError "withMkMatcherInput: {.ofConstName matcherName} does not produce a matcher application"
-    let mkMatcherInput ← getMkMatcherInputInContext matcherApp unfoldNamed
+    let mkMatcherInput ← getMkMatcherInputInContext matcherApp unfoldNamed propMotive
     k mkMatcherInput
 
 end Match

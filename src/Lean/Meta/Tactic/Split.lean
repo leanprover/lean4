@@ -256,11 +256,10 @@ private def applyMatchSplitterCore (mvarId : MVarId) (matcherDeclName : Name) (u
     (generalize : MVarId → Expr → Array Expr → MetaM (Array FVarId × Array FVarId × MVarId)) :
     MetaM (List MVarId) := do
   let some info ← getMatcherInfo? matcherDeclName | throwInternalMisuseError m!"Internal error in `split` tactic: `{matcherDeclName}` is not an auxiliary declaration used to encode `match`-expressions"
-  let matchEqns ← Match.getEquationsFor matcherDeclName
-  -- splitterPre does not have the correct universe elimination level, but this is fine, we only use it to compute the `motiveType`,
+  -- `matcherPre` does not have the correct universe elimination level, but this is fine, we only use it to compute the `motiveType`,
   -- and we only care about the `motiveType` arguments, and not the resulting `Sort u`.
-  let splitterPre := mkAppN (mkConst matchEqns.splitterName us.toList) params
-  let motiveType := (← whnfForall (← inferType splitterPre)).bindingDomain!
+  let matcherPre := mkAppN (mkConst matcherDeclName us.toList) params
+  let motiveType := (← whnfForall (← inferType matcherPre)).bindingDomain!
   trace[split.debug] "applyMatchSplitter\n{mvarId}"
   let (discrFVarIds, discrEqs, mvarId) ← generalize mvarId motiveType discrs
   trace[split.debug] "after generalizeMatchDiscrs\n{mvarId}"
@@ -277,18 +276,19 @@ private def applyMatchSplitterCore (mvarId : MVarId) (matcherDeclName : Name) (u
     pure <| us.set! uElimPos elimUniv
   else
     unless elimUniv.isZero do
-      throwError "`split` tactic failed to split a match-expression: The splitter auxiliary theorem \
-        `{.ofConstName matchEqns.splitterName}` can only eliminate into `Prop`"
+      throwError "`split` tactic failed to split a match-expression: The matcher \
+        `{.ofConstName matcherDeclName}` can only eliminate into `Prop`"
     pure us
-  let splitter := mkAppN (mkConst matchEqns.splitterName us.toList) params
+  let splitterInfo ← Match.getSplitter matcherDeclName us.toList
+  let splitter := mkAppN (mkConst splitterInfo.name splitterInfo.levels) params
   mvarId.withContext do
     let motive ← mkLambdaFVars discrsNew mvarType
     let splitter := mkAppN (mkApp splitter motive) discrsNew
     check splitter
     trace[split.debug] "after check splitter"
-    let mvarIds ← mvarId.applyN splitter matchEqns.size
+    let mvarIds ← mvarId.applyN splitter info.numAlts
     let (_, mvarIds) ← mvarIds.foldlM (init := (0, [])) fun (i, mvarIds) mvarId => do
-      let altInfo := matchEqns.splitterMatchInfo.altInfos[i]!
+      let altInfo := splitterInfo.altInfos[i]!
       let mvarId ←
         if altInfo.hasUnitThunk then
           trace[split.debug] "introducing unit param for alt {(i : Nat)}"

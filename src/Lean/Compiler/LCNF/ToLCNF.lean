@@ -15,6 +15,8 @@ import Lean.Meta.WHNF
 import Lean.Compiler.NoncomputableAttr
 import Lean.Compiler.LCNF.Util
 import Lean.Compiler.LCNF.WithPtrEq
+import Lean.Compiler.LCNF.PhaseExt
+import Lean.Compiler.Options
 import Init.Data.Format.Macro
 import Init.Omega
 import Lean.OriginalConstKind
@@ -661,6 +663,22 @@ where
   visitAppDefaultConst (f : Expr) (args : Array Expr) : M (Arg .pure) := do
     let env ← getEnv
     let .const declName us := f | unreachable!
+    -- A recursor reference reaching this fallback had no structural translation (special-cased
+    -- recursors like `Eq.rec` and `casesOn` never reach it, `csimp` replacements were applied
+    -- above) and is only satisfiable when an implementation is available: extern/implemented_by,
+    -- already compiled (e.g. `Mathlib.Util.CompileInductive` directly compiles same-module
+    -- `recOn`/`brecOn`, imported ones are visible through their module's entries), or still
+    -- postponed (the dependency resume in `PassManager.run` forces those after `toDecl`).
+    -- Otherwise fail here, during `toDecl`, so contexts interpreting compilation failures
+    -- (`noncomputable section`) observe the failure even under postponed compilation. Without
+    -- postponement, the later phases report it.
+    unless (← read).ignoreNoncomputable || !(← compiler.postponeCompile.getM) do
+      if isRecOnRecursor env declName || isBRecOnRecursor env declName
+          || (env.find? declName |>.any (· matches .recInfo ..)) then
+        unless isExtern env declName || (getImplementedBy? env declName).isSome
+            || (← getBaseDecl? declName).isSome
+            || (postponedCompileDeclsExt.getState env |>.contains declName) do
+          throwError f!"code generator does not support recursor `{declName}` yet, consider using 'match ... with' and/or structural recursion"
     let args ← args.mapM (withoutExpectedType do visitAppArg ·)
     if hasNeverExtractAttribute env declName then
       modify fun s => {s with shouldCache := false }

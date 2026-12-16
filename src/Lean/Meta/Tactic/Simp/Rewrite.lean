@@ -12,7 +12,6 @@ public import Lean.Meta.Tactic.Simp.Arith
 public import Lean.Meta.Tactic.Simp.Attr
 public import Lean.Meta.BinderNameHint
 import Lean.Meta.WHNF
-import Lean.Meta.Match.Value
 import Lean.Meta.Tactic.Cleanup
 public import Lean.Meta.HasAssignableMVar
 public section
@@ -396,83 +395,65 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
     r ← mkCongrFun r arg
   return some r
 
-/--
-Returns a normal form of `e` if it is a `match` value (e.g., a `String` or `Nat` literal).
-Two `match` values of the same type are different iff their normal forms are structurally different.
--/
-private def matchValueKey? (e : Expr) : MetaM (Option Expr) := do
-  if (← isMatchValue e) then
-    return some (← normMatchValue (← normLitValue e))
-  else
-    return none
+private structure MatchAltTreeKey where
+  matcherName : Name
+  deriving BEq, Hashable, TypeName
+
+private structure MatchAltTree where
+  tree : DiscrTree Nat
+  deriving TypeName
 
 /--
-Returns the indices of the alternatives of the matcher application `e` whose equation theorems may
-rewrite `e`. The patterns are read from the type of the matcher, so the equation theorems do not have
-to be generated. The equation theorem of an alternative applies the matcher to the alternative's
-patterns, so it cannot rewrite `e` if at some discriminant position
-* the discriminant and the pattern are different values (see `matchValueKey?`), e.g. for the
-  alternative `"a"` in `match "b" with | "a" => 1 | "b" => 2 | _ => 3`, or
-* the discriminant is a local variable without a value that is not a proof, and the pattern is a
-  constructor application of a type without eta (see `hasEta`): these are never
-  definitionally equal, as there is nothing to unfold and neither structure eta nor proof
-  irrelevance applies.
+The head of the terms indexed by `getMatchAltTree`. Any constant that does not reduce and whose
+type has no parameters works: all arguments are then indexed, except for proofs.
 -/
-private def matchAltsThatMayApply (matcherName : Name) (info : MatcherInfo) (e : Expr) :
-    MetaM (Array Nat) := do
-  let args := e.getAppArgs
-  let discrs := args[info.getFirstDiscrPos...(info.getFirstDiscrPos + info.numDiscrs)].toArray
-  let discrValues ← discrs.mapM matchValueKey?
-  let discrIsVar ← discrs.mapM fun discr => do
-    let .fvar fvarId := discr | return false
-    let some (.cdecl ..) := (← getLCtx).find? fvarId | return false
-    return !(← isProof discr)
-  let env ← getEnv
-  let isCtorAppWithoutEta (pattern : Expr) : Bool :=
-    match pattern.getAppFn.constName? >>= env.find? with
-    | some (.ctorInfo val) => !hasEta env val.induct
-    | _ => false
-  let allAlts := (*...info.numAlts).toArray
-  let mut type := (← getConstInfo matcherName).type.getForallBodyMaxDepth info.getFirstAltPos
-  let mut altIdxs := #[]
-  for altIdx in allAlts do
-    let .forallE _ altType body _ := type | return allAlts
-    type := body
-    -- The alternative's patterns are the arguments of the motive in its result type.
-    let patterns := altType.getForallBody.getAppArgs
-    let mut mayApply := true
-    for pattern in patterns, discrValue? in discrValues, isVar in discrIsVar do
-      if isVar && isCtorAppWithoutEta pattern then
-        mayApply := false
-        break
-      -- A pattern with loose bound variables is not a value.
-      if let some discrValue := discrValue? then
-        unless pattern.hasLooseBVars do
-          if let some patValue ← matchValueKey? pattern then
-            if patValue != discrValue then
-              mayApply := false
-              break
-    if mayApply then
-      altIdxs := altIdxs.push altIdx
-  return altIdxs
+private def matchAltTreeHead : Expr := mkConst ``True
+
+/--
+Returns a discrimination tree that maps the patterns of each alternative of `matcherName` to the
+alternative's index. The patterns are read from the type of the matcher, so neither the splitter
+nor the equation theorems have to be generated. Constructor applications of types with eta are not
+indexed, as structure eta can make them definitionally equal to a local variable.
+-/
+private def getMatchAltTree (matcherName : Name) (info : MatcherInfo) : MetaM (DiscrTree Nat) :=
+  return (← realizeValue matcherName { matcherName : MatchAltTreeKey } (build matcherName info)).tree
+where
+  build (matcherName : Name) (info : MatcherInfo) : MetaM MatchAltTree := withReducible do
+    let env ← getEnv
+    let noIndexEta (pattern : Expr) : Expr := pattern.replace fun e =>
+      match e.getAppFn.constName? >>= env.find? with
+      | some (.ctorInfo val) => if hasEta env val.induct then some (DiscrTree.mkNoindexAnnotation e) else none
+      | _ => none
+    -- Metavariables, unlike free variables, are indexed as wildcards, as the matcher's parameters
+    -- must be.
+    let (xs, _, _) ← forallMetaTelescope (← getConstInfo matcherName).type
+    let mut tree := {}
+    for i in *...info.numAlts do
+      let (_, _, altResultType) ← forallMetaTelescope (← inferType xs[info.getFirstAltPos + i]!)
+      -- The alternative's patterns are the arguments of the motive in its result type.
+      let patterns := altResultType.getAppArgs.map noIndexEta
+      tree ← tree.insert (mkAppN matchAltTreeHead patterns) i
+    return { tree }
 
 /--
 Rewrites the matcher application `e` using the first match equation of `matcherName` that applies.
 
-A `match` can have many alternatives, and each failed attempt instantiates the telescope of an
-equation, whose size is proportional to the number of alternatives. So, equations that cannot
-rewrite `e` are skipped without trying them, and if no equation can, they are not generated at all
-(see `matchAltsThatMayApply`).
+The equation theorem of an alternative applies the matcher to the alternative's patterns, and is
+tried by unifying the patterns with the discriminants of `e` (see `tryMatchEqTheorem?`). So only the
+equation theorems of the alternatives returned by `getMatchAltTree` for the discriminants are tried,
+and if there are none, the equation theorems are not generated.
 -/
 def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
   let some info ← getMatcherInfo? matcherName | return .continue
   if e.getAppNumArgs < info.arity then
     return .continue
-  let altIdxs ← matchAltsThatMayApply matcherName info e
+  let discrs := e.getAppArgs[info.getFirstDiscrPos...(info.getFirstDiscrPos + info.numDiscrs)]
+  let tree ← getMatchAltTree matcherName info
+  let altIdxs ← withReducible <| tree.getMatch (mkAppN matchAltTreeHead discrs.toArray)
   if altIdxs.isEmpty then
     return .continue
   let eqnNames := (← Match.getEquationsFor matcherName).eqnNames
-  for altIdx in altIdxs do
+  for altIdx in altIdxs.qsort (· < ·) do
     let matchEq := eqnNames[altIdx]!
     -- Try lemma
     match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with

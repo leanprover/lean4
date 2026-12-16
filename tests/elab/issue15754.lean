@@ -19,3 +19,19 @@ def Op.cost (op : Op) (n : Nat) : Nat :=
 set_option trace.Meta.Tactic.simp.unify true in
 example (op : Op) (n : Nat) (h₁ : op ≠ .inc) (h₂ : op ≠ .dbl) : op.cost n = n := by
   simp only [Op.cost.eq_def]
+
+/-!
+An inaccessible pattern can reduce once the matcher's parameters are assigned, here `.((3, 4).fst)`
+to `3`, so it must not rule out the equation theorem of its alternative.
+-/
+
+inductive I (p : Nat × Nat) : Nat → Type where
+  | mk : I p p.1
+
+def f (p : Nat × Nat) (n : Nat) (i : I p n) (k : Nat) : Nat :=
+  match n, i, k with
+  | _, .mk, 0 => 1
+  | _, .mk, _ => 2
+
+example (k : Nat) (h : k ≠ 0) : f (3, 4) 3 .mk k = 2 := by
+  simp [f.eq_def]

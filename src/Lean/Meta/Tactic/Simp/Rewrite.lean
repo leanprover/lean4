@@ -12,6 +12,7 @@ public import Lean.Meta.Tactic.Simp.Arith
 public import Lean.Meta.Tactic.Simp.Attr
 public import Lean.Meta.BinderNameHint
 import Lean.Meta.WHNF
+import Lean.Meta.Match.Value
 import Lean.Meta.Tactic.Cleanup
 public import Lean.Meta.HasAssignableMVar
 public section
@@ -406,18 +407,28 @@ private structure MatchAltTree where
 /--
 Returns a discrimination tree that maps the patterns of each alternative of `matcherName` to the
 alternative's index. The patterns are read from the type of the matcher, so neither the splitter
-nor the equation theorems have to be generated. Constructor applications of types with eta are not
-indexed, as structure eta can make them definitionally equal to a local variable.
+nor the equation theorems have to be generated.
+
+Only the constructor applications and values (e.g. literals) in the patterns are indexed. Other
+subterms, such as inaccessible terms like `.(p.1)`, can reduce once the matcher's parameters and
+the pattern variables are assigned. Constructor applications of types with eta are not indexed
+either, as structure eta can make them definitionally equal to a local variable.
 -/
 private def getMatchAltTree (matcherName : Name) (info : MatcherInfo) : MetaM (DiscrTree Nat) :=
   return (← realizeValue matcherName { matcherName : MatchAltTreeKey } (build matcherName info)).tree
 where
   build (matcherName : Name) (info : MatcherInfo) : MetaM MatchAltTree := withReducible do
     let env ← getEnv
-    let noIndexEta (pattern : Expr) : Expr := pattern.replace fun e =>
+    let rigidPart (pattern : Expr) : MetaM Expr := transform pattern (pre := fun e => do
+      if e.isMVar || (← isMatchValue e) then
+        return .done e
       match e.getAppFn.constName? >>= env.find? with
-      | some (.ctorInfo val) => if hasEta env val.induct then some (DiscrTree.mkNoindexAnnotation e) else none
-      | _ => none
+      | some (.ctorInfo val) =>
+        if hasEta env val.induct then
+          return .done (DiscrTree.mkNoindexAnnotation e)
+        else
+          return .continue
+      | _ => return .done (DiscrTree.mkNoindexAnnotation e))
     -- Metavariables, unlike free variables, are indexed as wildcards, as the matcher's parameters
     -- must be.
     let (xs, _, _) ← forallMetaTelescope (← getConstInfo matcherName).type
@@ -425,7 +436,7 @@ where
     for i in *...info.numAlts do
       let (_, _, altResultType) ← forallMetaTelescope (← inferType xs[info.getFirstAltPos + i]!)
       -- The alternative's patterns are the arguments of the motive in its result type.
-      let patterns := altResultType.getAppArgs.map noIndexEta
+      let patterns ← altResultType.getAppArgs.mapM rigidPart
       tree ← tree.insertN patterns i
     return { tree }
 

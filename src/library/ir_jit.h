@@ -23,6 +23,8 @@ This file is part of `ir_interpreter.cpp`.
 
 
 extern "C" { void __udivti3(); void __umodti3(); void __register_frame(void *); }
+// LLVM libunwind: `__register_frame` takes one FDE there, this function takes a whole `.eh_frame`
+extern "C" void __unw_add_dynamic_eh_frame_section(uintptr_t) __attribute__((weak));
 extern "C" {
 typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *, const uint32_t *, uint32_t, const uint64_t *);
 __attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint32_t mask, const uint64_t * kp);
@@ -69,7 +71,12 @@ static u64 * jit_stack() {
     if (u64 * s = g_jit_stack) return s;
     void * p = mmap(nullptr, 2 * JIT_STACK_SIZE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     if (p == MAP_FAILED) throw exception("JIT: cannot allocate value stack");
-    uintptr_t base = (reinterpret_cast<uintptr_t>(p) + JIT_STACK_SIZE - 1) & ~uintptr_t(JIT_STACK_SIZE - 1);
+    uintptr_t lo = reinterpret_cast<uintptr_t>(p);
+    uintptr_t base = (lo + JIT_STACK_SIZE - 1) & ~uintptr_t(JIT_STACK_SIZE - 1);
+    // keep only the aligned reservation: address space can be limited (`ulimit -v`)
+    if (base > lo) munmap(p, base - lo);
+    if (lo + 2 * JIT_STACK_SIZE > base + JIT_STACK_SIZE)
+        munmap(reinterpret_cast<void *>(base + JIT_STACK_SIZE), lo + JIT_STACK_SIZE - base);
     // the last MiB stays inaccessible as a guard against overflow
     if (mprotect(reinterpret_cast<void *>(base), JIT_STACK_SIZE - (1u << 20), PROT_READ | PROT_WRITE) != 0)
         throw exception("JIT: cannot allocate value stack");
@@ -1128,7 +1135,8 @@ private:
             int32_t d32 = d;
             memcpy(mem + pc_fields[j], &d32, 4);
         }
-        __register_frame(mem);
+        if (__unw_add_dynamic_eh_frame_section) __unw_add_dynamic_eh_frame_section(reinterpret_cast<uintptr_t>(mem));
+        else __register_frame(mem);
     }
 
     /* copies stencil `st` to `at` and patches its relocations; `hole(h, code_target)` gives the value
@@ -1304,6 +1312,9 @@ public:
 /* The JIT function of `d`, compiled with everything it calls; `nullptr` if the JIT leaves `d` to
    the interpreter. */
 jit_fn * jit_get(interpreter & interp, decl const & d) {
+    if (!g_jit_stack) {
+        try { jit_stack(); } catch (exception &) { return nullptr; } // the tree interpreter needs no value stack
+    }
     std::lock_guard<std::recursive_mutex> lock(g_jit->m_mutex);
     auto it = g_jit->m_fns.find(d.raw());
     jit_fn * f;

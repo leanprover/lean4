@@ -14,7 +14,7 @@ typedef uint64_t u64;
 /* The value stack of each thread is a reservation of `JIT_STACK_SIZE` bytes aligned to its size.
    Its first word holds the first free slot, which the JIT runtime reads when native code enters
    JIT code again. */
-#define JIT_STACK_SIZE (1ull << 30)
+#define JIT_STACK_SIZE (64ull << 20)
 /* JIT functions throw a stack space exception when their frame would end beyond this offset in the
    value stack, or when `rsp` is below the native stack limit in word 2 of the header */
 #define JIT_STACK_LIMIT (JIT_STACK_SIZE - (2ull << 20))

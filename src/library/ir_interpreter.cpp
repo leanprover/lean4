@@ -38,6 +38,8 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <dlfcn.h>
 #endif
 #include "library/ir_interpreter.h"
+#include "library/jit/jit_platform.h"
+#ifdef LEAN_JIT_SUPPORTED
 #include <sys/mman.h>
 #include <pthread.h>
 #include "runtime/thread.h"
@@ -48,8 +50,6 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
-#include "library/jit/jit_platform.h"
-#ifdef LEAN_JIT_SUPPORTED
 #include "library/jit/stencils_common.h"
 #endif
 #include "runtime/flet.h"

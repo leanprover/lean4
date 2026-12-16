@@ -214,6 +214,43 @@ private def findInterpDeclIn (env : @& Environment) (mod : @& Name) (declName : 
   | some modIdx => (findInterpDeclAt env (some modIdx) declName).map (·, modIdx.toNat + 1)
   | none => (findInterpDeclAt env none declName).map (·, 0)
 
+/--
+The JIT bytecode of an IR function. `code` refers to `names` and `lits` by index; its format is
+private to the JIT and tied to the Lean build that wrote it.
+-/
+structure JitBytecode where
+  name : Name
+  code : ByteArray := .empty
+  names : Array Name := #[]
+  lits : Array NonScalar := #[]
+deriving Inhabited
+
+/-- The JIT bytecode of the IR functions of the module, sorted by `Name.quickLt` on their names. -/
+@[extern "lean_jit_export_bytecode"]
+private opaque exportJitBytecode (env : @& Environment) (decls : @& Array Decl) : Array JitBytecode
+
+builtin_initialize jitBytecodeExt : SimplePersistentEnvExtension JitBytecode Unit ←
+  registerSimplePersistentEnvExtension {
+    addImportedFn := fun _ => ()
+    addEntryFn    := fun s _ => s
+    exportEntriesFnEx? := some fun env _ _ =>
+      .uniform <| exportJitBytecode env <| sortDecls <|
+        declMapExt.getEntries env |>.foldl (init := #[]) fun decls decl => decls.push decl
+    asyncMode     := .sync
+  }
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Finds the JIT bytecode of a declaration of the module named `mod`, or of the module declaring
+`declName` if `mod` is anonymous.
+-/
+@[export lean_jit_find_bytecode]
+private def findJitBytecode (env : @& Environment) (mod : @& Name) (declName : @& Name) : Option JitBytecode :=
+  let modIdx? := if mod.isAnonymous then env.getModuleIdxFor? declName else env.getModuleIdx? mod
+  modIdx?.bind fun modIdx =>
+    (jitBytecodeExt.getModuleEntries env modIdx).binSearch { name := declName }
+      (fun a b => Name.quickLt a.name b.name)
+
 set_option compiler.exportBorrowAnnotation true in
 /-- Finds the boxed version of a declaration of the given module, if any. -/
 @[export lean_ir_find_env_decl_boxed_at]

@@ -93,7 +93,7 @@ OP(call) {
     SLOT(A) = _JIT_FN((u64 *)((char *)fp + IMM(B)));
     NEXT();
 }
-OP(tailcall) { __attribute__((musttail)) return _JIT_FN(fp); }
+OP(tailcall) { JIT_TAILCALL(fp); }
 
 /* closures */
 OP(apply_n) {
@@ -122,6 +122,38 @@ OP(ldconst) {
     SLOT(A) = ((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);
     NEXT();
 }
+
+/* Tiering. `tier` sits at the loop head of a function running as bytecode, with `K` its `jit_rt`: it
+   counts entries and self tail calls, compiles the function at the threshold and continues in machine
+   code at the same point, as the frame layouts agree. Machine code contains `tier` without effect. */
+OP(tier) {
+#ifdef JIT_INTERP
+    jit_rt * rt = (jit_rt *)_JIT_K;
+    if (__builtin_expect(rt->osr == 0, 1)) {
+        if (__builtin_expect(++rt->count < jit_tier_threshold, 1)) NEXT();
+        jit_tier_up(rt);
+        if (!rt->osr) NEXT();
+    }
+    __attribute__((musttail)) return ((jit_handler)rt->osr)(fp, ip, 0, kp);
+#else
+    __asm__ volatile("" : : "r"(_JIT_K));
+    NEXT();
+#endif
+}
+
+/* the machine entry of a function that runs as bytecode, `K` its `jit_rt` */
+OP(bc_entry) {
+#ifdef JIT_INTERP
+    __builtin_trap();
+#else
+    const jit_rt * rt = (const jit_rt *)_JIT_K;
+    if (rt->native) { __attribute__((musttail)) return ((PN u64 (*)(u64 *))rt->native)(fp); }
+    return jit_interp_enter(fp, rt->code, 0, rt->consts);
+#endif
+}
+
+/* `*K += 1`: execution counter of `LEAN_JIT_STATS` */
+OP(count) { (*(u64 *)_JIT_K)++; NEXT(); }
 
 /* function prologue: checks both stacks, `F` throws */
 OP(enter) {
@@ -187,8 +219,8 @@ NCALLS(7) NCALLS(8) NCALLS(9) NCALLS(10) NCALLS(11) NCALLS(12)
 #ifdef JIT_INTERP
 #define JIT_HANDLER(n) op_##n,
 const jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) };
-const uint32_t * const * jit_interp_code;
-const u64 * const * jit_interp_consts;
+jit_rt * jit_rt_table;
+u64 jit_tier_threshold = ~(u64)0;
 PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp) {
     (void)mask;
     JIT_DISPATCH(ip);

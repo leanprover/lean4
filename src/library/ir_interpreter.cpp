@@ -480,7 +480,14 @@ void reset_non_native_modules() {
     g_non_native_modules->clear();
 }
 
+/* The caches of the last interpreter destroyed on this thread, with the environment they belong to.
+   Native code creates an interpreter for each call into interpreted code, mostly with the
+   environment of the previous one, which then takes over these caches. */
+struct interpreter_caches;
+LEAN_THREAD_PTR(interpreter_caches, g_interpreter_caches);
+
 class interpreter {
+    friend struct interpreter_caches;
     // stack of IR variable slots
     std::vector<value> m_arg_stack;
     // stack of join points
@@ -1252,18 +1259,22 @@ private:
 public:
     explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts) {
         m_prefer_native = opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
+        adopt_caches();
     }
 
     interpreter(interpreter const &) = delete;
 
     ~interpreter() {
-        for (auto& it: m_constant_cache) {
-            auto e = it.second;
-            if (!e.m_is_scalar) {
-                dec(e.m_val.m_obj);
-            }
-        }
+        stash_caches();
     }
+
+    static void release_constants(name_hash_map<constant_cache_entry> & cache) {
+        for (auto & it : cache)
+            if (!it.second.m_is_scalar)
+                dec(it.second.m_val.m_obj);
+    }
+    void adopt_caches();
+    void stash_caches();
 
     /** A variant of `call` designed for external uses.
      *  * takes (owned) `object *`s instead of `arg`s.
@@ -1354,6 +1365,38 @@ public:
         }
     }
 };
+
+struct interpreter_caches {
+    object * m_env; // owned, so that no other environment can take its address
+    bool m_prefer_native;
+    name_hash_map<interpreter::constant_cache_entry> m_constant_cache;
+    name_hash_map<interpreter::symbol_cache_entry> m_symbol_cache;
+    std::unique_ptr<interpreter::symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+    ~interpreter_caches() {
+        interpreter::release_constants(m_constant_cache);
+        dec(m_env);
+    }
+};
+
+void interpreter::adopt_caches() {
+    interpreter_caches * c = g_interpreter_caches;
+    if (!c || c->m_env != m_env.raw() || c->m_prefer_native != m_prefer_native)
+        return;
+    g_interpreter_caches = nullptr;
+    // moving a node-based map keeps its nodes, which `m_symbol_ptr_cache` points into
+    m_constant_cache = std::move(c->m_constant_cache);
+    m_symbol_cache = std::move(c->m_symbol_cache);
+    m_symbol_ptr_cache = std::move(c->m_symbol_ptr_cache);
+    c->m_constant_cache.clear();
+    delete c;
+}
+
+void interpreter::stash_caches() {
+    delete g_interpreter_caches;
+    inc(m_env.raw());
+    g_interpreter_caches = new interpreter_caches{m_env.raw(), m_prefer_native, std::move(m_constant_cache),
+        std::move(m_symbol_cache), std::move(m_symbol_ptr_cache)};
+}
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 

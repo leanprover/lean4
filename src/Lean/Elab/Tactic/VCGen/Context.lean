@@ -192,11 +192,11 @@ public structure Jump where
 public structure State where
   /--
   A cache mapping registered SpecThms to their backward rule to apply.
-  The particular rule depends on the theorem name, the `MonadicWP` instance and the number of
+  The particular rule depends on the theorem name, the program type `Prog` and the number of
   excess state arguments that the weakest precondition target is applied to.
 
-  The instance is keyed by `ExprPtr`, so lookups compare it by pointer rather than structurally.
-  This is sound because the instance is a subterm of the hash-consed goal target.
+  The program type is keyed by `ExprPtr`, so lookups compare it by pointer rather than structurally.
+  This is sound because the program type is a subterm of the hash-consed goal target.
   -/
   specBackwardRuleCache : Std.HashMap (Name × ExprPtr × Nat) BackwardRule := {}
   /-- Cache for `mkBackwardRuleForSplit`, keyed by `(splitter name, instWP, excessArgs.size)`. -/

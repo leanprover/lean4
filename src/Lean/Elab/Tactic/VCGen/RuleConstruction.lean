@@ -193,9 +193,9 @@ arguments.
 ### Caching
 
 It turns out we can cache backward rules for the cache key
-`(specThm.proof.key, instWP, excessArgs.size)`. This is important for performance and helps avoid
-rebuilding the same rule for every goal that uses the same spec theorem, `MonadicWP` instance and
-number of excess state arguments. We do that in the `VCGenM` wrapper
+`(specThm.proof.key, Prog, excessArgs.size)`. This is important for performance and helps avoid
+rebuilding the same rule for every goal that uses the same spec theorem, program type and number of
+excess state arguments. We do that in the `VCGenM` wrapper
 `mkBackwardRuleFromSpecCached`.
 
 The rule is built from the abstracted proof returned here via `mkBackwardRuleFromExpr`. This keeps
@@ -205,9 +205,9 @@ context, such as generic monad or WP instance parameters.
 ### Specialization
 
 It is unnecessary to use the `bind` rule in full generality. It is much more efficient to specialize
-it for the particular predicate type, exception postcondition type and `MonadicWP` instance.
-`tryMkBackwardRuleFromSpec` does that by instantiating the spec theorem and checking that its
-`Pred` and `MonadicWP` arguments match the ones from the use site.
+it for the particular predicate type, exception postcondition type and program type.
+`tryMkBackwardRuleFromSpec` does that by instantiating the spec theorem, checking that its `Pred`
+argument matches the one from the use site, and unifying its program type with the use site's.
 
 For `StateM Nat` and one excess state arg `s`, the type produced for
 `MonadicWP.wp_wp_le_wp_bind` becomes
@@ -372,19 +372,15 @@ public def tryMkBackwardRuleFromSpec (specThm : SpecTheorem) (info : WPApp)
   let_expr PartialOrder.rel Pred' _cl' pre rhs := specType
     | throwError "target not a partial order ⊑ application {specType}"
   guard <| ← isDefEqGuarded info.Pred Pred'
-  let_expr Std.WP.wp _Prog' _Value' _Pred' _EPred' _instPO' _instEPO' instWP' prog postSpec epostsSpec := rhs
+  let_expr Std.WP.wp Prog' Value' _Pred' _EPred' _instPO' _instEPO' instWP' prog postSpec epostsSpec := rhs
     | throwError "target not a wp application {rhs}"
-  -- `withDefault`: the goal can carry a registered `WP` instance (e.g. `Id.wpInst`) while the
-  -- spec spells it as the interpretation of a `MonadicWP` binder at the result type.
-  -- When the spec's instance depends on a parameter of the spec program, such as `r` in
-  -- `EStateM.wpInst Unit σ (T r)` for `readReg r : M (T r)`, the rule keeps the spec's instance.
-  -- Applying the rule binds `r` from the program and then checks the instance against the goal's.
-  let info ← do
-    if ← withDefault <| isDefEqGuarded info.instWP instWP' then pure info
-    else
-      let progMVars ← getMVars (← instantiateMVars prog)
-      guard <| (← instantiateMVars instWP').hasAnyMVar progMVars.contains
-      pure { info with args := info.args.set! 6 instWP' }
+  -- Unifying the program types assigns the spec parameters that the type fixes, such as the monad of
+  -- a monad-generic spec, so the instances below are synthesized once for the rule. The unification
+  -- fails when the program fixes them instead, as `readReg r : M (T r)` fixes `r`; the rule then
+  -- keeps them as parameters. The rule concludes with the spec's own program type, value type and
+  -- `WP` instance; applying it checks the instance against the goal's.
+  discard <| withDefault <| isDefEqGuarded info.Prog Prog'
+  let info := { info with args := info.args |>.set! 0 Prog' |>.set! 1 Value' |>.set! 6 instWP' }
   -- Synthesize the spec's remaining instance arguments, its orders and laws, once for the rule;
   -- left open, `BackwardRule.apply` synthesizes them at every application.
   let specGoal := (← mkFreshExprMVar specType).mvarId!

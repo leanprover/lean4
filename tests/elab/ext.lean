@@ -88,6 +88,26 @@ example (xs : Array α) : xs.map id = xs := by
   . simp
   . simp
 
+example (a b : ULift α) (h : a.down = b.down) : a = b := by
+  ext
+  guard_target = a.down = b.down
+  exact h
+
+example (a b : PULift α) (h : a.down = b.down) : a = b := by
+  ext
+  guard_target = a.down = b.down
+  exact h
+
+example (a b : PLift α) (h : a.down = b.down) : a = b := by
+  ext
+  guard_target = a.down = b.down
+  exact h
+
+example (a b : MProd Nat Bool) (h1 : a.fst = b.fst) (h2 : a.snd = b.snd) : a = b := by
+  ext
+  · guard_target = a.fst = b.fst; exact h1
+  · guard_target = a.snd = b.snd; exact h2
+
 @[ext (iff := false)] theorem ext_intros {n m : Nat} (w : ∀ n m : Nat, n = m) : n = m := by apply w
 
 #guard_msgs (drop warning) in
@@ -176,3 +196,27 @@ theorem Sigma.ext' {β : α → Type _} (p q : (i : α) × β i)
     (h2 : h1 ▸ p.2 = q.2) :
     p = q := by
   cases p; cases q; cases h1; cases h2; rfl
+
+/-!
+The tactic reports application failures.
+-/
+section
+@[local ext (iff := false)] theorem weirdExt {α} {x y : α} [BEq α] [LawfulBEq α] (h : x == y) :
+  x = y := beq_iff_eq.mp h
+
+/--
+error: No applicable extensionality theorem found for type
+  α
+
+Cannot apply `weirdExt`. Error: failed to synthesize
+  LawfulBEq α
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+
+Note: Extensionality theorems can be registered by marking them with the `[ext]` attribute
+-/
+#guard_msgs in
+example {α : Type} (x y : α) : x = y := by
+  ext1
+
+end

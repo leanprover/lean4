@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.Meta.Sym.SymM
+public import Lean.Meta.Sym.AlphaShareBuilder
 import Std.WP.Basic
 
 /-!
@@ -20,15 +21,17 @@ namespace Lean.Elab.Tactic.VCGen
 
 /--
 Common metadata for a goal whose right-hand side is a weakest-precondition application
-`pre ⊑ wp Prog Value Pred EPred instAL instEAL instWP prog post epost s₁ ... sₙ`.
+`pre ⊑ wp Prog Value Pred EPosts instPO instEPO instWP prog post eposts s₁ ... sₙ`.
 -/
 public structure WPApp where
+  /-- The whole `wp` application, including the excess state arguments. -/
+  expr : Expr
   /-- The `wp` function head, separated from its explicit core arguments. -/
   head : Expr
   /-- The ordered core arguments of the `wp` application:
-  `#[Prog, Value, Pred, EPred, instAL, instEAL, instWP, prog, post, epost]`. -/
+  `#[Prog, Value, Pred, EPosts, instPO, instEPO, instWP, prog, post, eposts]`. -/
   args : Array Expr
-  /-- Extra arguments applied after `wp … prog post epost`, usually concrete state arguments. -/
+  /-- Extra arguments applied after `wp … prog post eposts`, usually concrete state arguments. -/
   excessArgs : Array Expr
 
 namespace WPApp
@@ -44,7 +47,7 @@ public def Value (info : WPApp) : Expr := info.args[1]!
 /-- Predicate/lattice type argument of `wp`. -/
 public def Pred (info : WPApp) : Expr := info.args[2]!
 /-- Exception postcondition type argument of `wp`. -/
-public def EPred (info : WPApp) : Expr := info.args[3]!
+public def EPosts (info : WPApp) : Expr := info.args[3]!
 /-- `WP` instance argument of `wp`. -/
 public def instWP (info : WPApp) : Expr := info.args[6]!
 /-- Program expression classified by VCGen. -/
@@ -52,13 +55,16 @@ public def prog (info : WPApp) : Expr := info.args[7]!
 /-- Postcondition argument of `wp`. -/
 public def post (info : WPApp) : Expr := info.args[8]!
 
+/-- The `wp` application itself, before the excess state arguments apply. -/
+public def wp (info : WPApp) : Expr := info.expr.stripArgsN info.excessArgs.size
+
 end WPApp
 
 /-- The `wp` metadata of `rhs`, or `none` when `rhs` is not a `wp` application. -/
 public def isWPApp? (rhs : Expr) : Option WPApp :=
   rhs.withApp fun head args =>
     if head.isConstOf ``Std.WP.wp && args.size ≥ 10 then
-      some { head, args := args.take 10, excessArgs := args.drop 10 }
+      some { expr := rhs, head, args := args.take 10, excessArgs := args.drop 10 }
     else
       none
 

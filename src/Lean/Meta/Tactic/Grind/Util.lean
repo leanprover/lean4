@@ -122,13 +122,16 @@ def eraseIrrelevantMData (e : Expr) : CoreM Expr := do
     | _ => return .continue e
   Core.transform e (pre := pre)
 
+/-- Erases the irrelevant `Expr.mdata` of the goal's target, see `eraseIrrelevantMData`. -/
+def _root_.Lean.MVarId.eraseIrrelevantMData (mvarId : MVarId) : MetaM MVarId :=
+  mvarId.transformTarget fun e => liftM (Grind.eraseIrrelevantMData e)
+
 /--
 Converts nested `Expr.proj`s into projection applications if possible.
 -/
 def foldProjs (e : Expr) : MetaM Expr :=
   Sym.foldProjs e
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Normalizes the given expression using the `grind` simplification theorems and simprocs.
 This function is used for normalizing E-matching patterns. Note that it does not return a proof.

@@ -1,14 +1,21 @@
 module
 
 import Lean
-import Std.Tactic.Do
 public import Std.WP
 import Std.WP.Triple.SpecLemmas
 public meta import Lean.Elab.Tactic.VCGen.FrameProc
 public meta import Lean.Elab.Tactic.VCGen.FrameProcAttr
 public meta import Lean.Elab.Tactic.VCGen.RuleConstruction
 
-set_option mvcgen.warning false
+set_option sym.debug true
+
+/-!
+Tests `vcgen` frame inference on a custom trace-semantics `WP` instance: a `@[frameproc]` for the
+`Always'` temporal predicate frames safety facts through `bind` chains of a DyLean-style
+interpreter.
+-/
+
+set_option experimental.vcgen true
 
 open Lean.Order
 
@@ -212,7 +219,7 @@ instance: CoeFun TraceProp (fun _ => { tr: ProofTrace // tr.Invariant } → Prop
   coe x := x.val
 
 public
-instance: Assertion TraceProp where
+instance: CompleteLattice TraceProp where
   rel p1 p2 := ∀ tr, p1 tr → p2 tr
   rel_refl := by grind
   rel_trans := by grind
@@ -263,9 +270,8 @@ instance (r : TraceProp): Lean.Order.PreservesSup (Lean.Order.meet r) where
       exact ⟨hytr.1, ⟨x, hx, hytr.2⟩⟩
 
 public
-instance: WPMonad Traceful TraceProp EPost⟨⟩ where
-  toWP α := {
-    wpTrans f := ⟨fun post _epost => ⟨
+instance {α : Type} : WP (Traceful α) α TraceProp EStack⟨⟩ where
+    trans f := PredTrans.mk (fun post _epost => ⟨
       fun trProof =>
         let (optRes, trOut) := f.run trProof.val.erase
         ∃ trOutProof: ProofTrace,
@@ -275,18 +281,26 @@ instance: WPMonad Traceful TraceProp EPost⟨⟩ where
         match optRes with
         | none => True
         | some res => post res ⟨ trOutProof, h ⟩
-    ⟩⟩
+    ⟩) (by
+      simp only [Lean.Order.PartialOrder.rel]
+      grind)
 
-    wp_trans_monotone x := by
-      simp only [Lean.Order.PredTrans.monotone, Lean.Order.PartialOrder.rel]
-      grind
-  }
+public
+instance : MonadicWP Traceful TraceProp EStack⟨⟩ := ⟨fun _ => inferInstance⟩
 
-  pure_le_wp_pure x := by
-    simp only [wp, Lean.Order.PartialOrder.rel, Traceful.run_pure]
+public
+instance: MonadicWP.IsLaxDistrib Traceful where
+  pure_le x := by
+    intro post eposts
+    simp only [PredTrans.apply_Pure_pure, WP.trans_apply_eq]
+    show post x ⊑ wp (pure x : Traceful _) post eposts
+    simp only [wp, WP.trans, PredTrans.apply_mk, Lean.Order.PartialOrder.rel, Traceful.run_pure]
     grind
-  bind_le_wp_bind x f := by
-    simp only [wp, Lean.Order.PartialOrder.rel, Traceful.run_bind]
+  bind_le x f := by
+    intro post eposts
+    simp only [PredTrans.apply_Bind_bind, WP.trans_apply_eq]
+    show wp x (fun a => wp (f a) post eposts) eposts ⊑ wp (x >>= f) post eposts
+    simp only [wp, WP.trans, PredTrans.apply_mk, Lean.Order.PartialOrder.rel, Traceful.run_bind]
     grind [Trace.le_trans]
 
 end MvcgenSetup
@@ -336,15 +350,17 @@ theorem always_frame
   {α: Type}
   (f: Traceful α)
   (p: ProofTrace → Prop)
-  : WP.Frames Lean.Order.meet f (Always' p)
+  {P}
+  : WP.Frames Lean.Order.meet f (Always' p) P
 where
   op_wp_le_wp_op Q E := by
+    refine PartialOrder.rel_trans (meet_le_right _ _) ?_
     simp only [PartialOrder.rel, my_meet_apply, and_imp, Subtype.forall]
-    dsimp only [wp, Always', WP.wpTrans]
+    dsimp only [wp, Always', WP.trans]
     simp [my_meet_apply]
     grind [Trace.le_trans]
 
-grind_pattern always_frame => WP.Frames Lean.Order.meet f (Always' p)
+grind_pattern always_frame => WP.Frames Lean.Order.meet f (Always' p) P
 
 @[simp]
 theorem always_meet
@@ -380,8 +396,8 @@ public meta def dyLeanFrameProc : FrameInferenceProc := fun i => do
   let frame ← do
     match i.providedFrame? with
     | some frame => pure frame
-    | none => match (collectAlways (← i.pre)).toList with
-      | [] => return none
+    | none => match (collectAlways i.pre).toList with
+      | [] => return .decline
       | [single] => pure single
       | a :: rest =>
         let preds := (a :: rest).map (·.appArg!)
@@ -390,7 +406,7 @@ public meta def dyLeanFrameProc : FrameInferenceProc := fun i => do
           let last :: initRev := (preds.map (fun p => (mkApp p tr).headBeta)).reverse | unreachable!
           Meta.mkLambdaFVars #[tr] (initRev.foldl (fun acc x => mkApp (mkApp (mkConst ``And) x) acc) last)
         pure (← shareCommon (mkApp a.appFn! combined))
-  return some (← FrameSplit.withDeferredSplitVC i frame)
+  return .ofFrame i frame
 
 @[frameproc] public meta def dyLeanFP : FrameProc where
   prog := ``Traceful
@@ -422,7 +438,7 @@ axiom receiveMessage.spec
       (receiveMessage handle)
       (⊤)
       (fun msg => Always' (fun tr => msg.Publishable tr) )
-      epost⟨⟩
+      estack⟨⟩
 
 @[spec]
 axiom sendMessage.spec
@@ -431,7 +447,7 @@ axiom sendMessage.spec
       (sendMessage msg)
       (⟨fun tr => msg.Publishable tr.val⟩)
       (fun _ => ⊤)
-      epost⟨⟩
+      estack⟨⟩
 
 @[spec_invariant_type]
 structure RandUsageAndLabel where
@@ -448,7 +464,7 @@ axiom genRand.spec
       (⟨ fun _ => True ⟩)
       (fun res => Always' (fun tr => res.label tr = usageAndLabel.label res) ⊓
         ⟨ fun tr => RandGeneratedLast tr.val res ⟩)
-      epost⟨⟩
+      estack⟨⟩
 
 @[spec]
 axiom skip.spec
@@ -456,7 +472,7 @@ axiom skip.spec
       (skip)
       (⟨ fun _ => True ⟩)
       (fun _ => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 
 @[spec]
 axiom requireRandJustGenerated.spec
@@ -465,7 +481,7 @@ axiom requireRandJustGenerated.spec
       (requireRandJustGenerated msg)
       (⟨ fun tr => RandGeneratedLast tr.val msg ⟩)
       (fun _ => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 
 @[spec]
 axiom requireLabelPub.spec
@@ -474,7 +490,7 @@ axiom requireLabelPub.spec
       (requireLabelPub msg)
       (⟨ fun tr => msg.label tr.val = Label.pub ⟩)
       (fun _  => ⟨ fun _ => True ⟩ )
-      epost⟨⟩
+      estack⟨⟩
 
 @[spec]
 axiom requireLabelSecret.spec
@@ -483,7 +499,7 @@ axiom requireLabelSecret.spec
       (requireLabelSecret msg)
       (⟨ fun tr => msg.label tr.val = Label.secret ⟩)
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 
 end TestSetup
 
@@ -675,7 +691,7 @@ theorem testNoNeedToFrame.spec
       (testNoNeedToFrame handle)
       (⟨ fun _ => True ⟩ )
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 := by vcgen [testNoNeedToFrame] with finish
 
 set_option tactic.hygienic false
@@ -689,7 +705,7 @@ theorem testFrameSimple.spec
       (testFrameSimple handle)
       (⟨ fun _ => True ⟩ )
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 := by
   vcgen [testFrameSimple]
   all_goals try dsimp only [Lean.Order.PartialOrder.rel]
@@ -702,7 +718,7 @@ theorem testNotAlways.spec
       (testNotAlways)
       (⟨ fun _ => True ⟩)
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 := by
   vcgen [testNotAlways] invariants
   | inv1 => ⟨ "toto", fun _ => Label.pub ⟩
@@ -716,7 +732,7 @@ theorem testGhostPub.spec
       (testGhostPub)
       (⟨ fun _ => True ⟩)
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 := by
   vcgen [testGhostPub] invariants
   | inv1 => ⟨"toto", fun _ => Label.pub⟩
@@ -730,7 +746,7 @@ theorem testGhostSecret.spec
       (testGhostSecret)
       (⟨ fun _ => True ⟩ )
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 := by
   vcgen [testGhostSecret] invariants
   | inv1 => ⟨"toto", fun _ => Label.secret⟩
@@ -745,7 +761,7 @@ theorem testMixed.spec
       (testMixed handle)
       (⟨ fun _ => True ⟩)
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 := by
   vcgen [testMixed] invariants
   | inv1 => ⟨"toto", fun _ => Label.pub⟩
@@ -760,7 +776,7 @@ theorem testBench10.spec
       (testBench10)
       (⟨ fun _ => True ⟩)
       (fun _  => ⟨ fun _ => True ⟩)
-      epost⟨⟩
+      estack⟨⟩
 := by
   vcgen [testBench10] with finish
 
@@ -769,7 +785,7 @@ theorem testBench10.spec
 --       (testBench40)
 --       (⟨ fun _ => True ⟩)
 --       (fun _  => ⟨ fun _ => True ⟩)
---       epost⟨⟩
+--       estack⟨⟩
 -- := by
 --   vcgen [testBench40] with finish
 

@@ -10,6 +10,7 @@ public import Lean.Meta.Tactic.Grind.Main
 public import Lean.Elab.Tactic.VCGen.Context
 public import Lean.Elab.Tactic.VCGen.Reduce
 public import Lean.Meta.Sym.AlphaShareBuilder
+public import Lean.Meta.Sym.InstantiateMVarsS
 public import Lean.Meta.Sym.Intro
 public import Lean.Meta.Sym.Simp.Goal
 public import Lean.Meta.Sym.Simp.Telescope
@@ -19,22 +20,41 @@ open Lean Meta Sym Lean.Order
 
 /-!
 Generic `VCGenM` helpers: checked backward-rule application, telescope-aware `simp` driver,
-hygienic binder introduction, hypothesis-internalization for grind, and the trivial-conjunct
-collapser `solveTrivialConjuncts`. None of these know anything about the entailment shapes `solve`
-decomposes.
+hygienic binder introduction, hypothesis-internalization for grind, and the emission-time cleanup
+`cleanupVC`. None of these know anything about the entailment shapes `solve` decomposes.
 -/
 
 namespace Lean.Elab.Tactic.VCGen
 
-/-- Change `goal`'s `Prop`-typed target to the definitionally-equal `targetNew`, mirroring the goal
-update in `Sym.Simp`: a fresh synthetic-opaque goal cast back through `@id`. Unlike
-`MVarId.replaceTargetDefEq` it skips the `instantiateMVars`/`Expr.equal` round-trip, so it neither
-detects a no-op change nor supports a non-`Prop` target; the caller must pass a genuinely different
-`targetNew` definitionally equal to the current target. -/
+/-- Completes the class application `@cls x₁ … xₙ` to an instance. The array `xs` works as in
+`mkAppOptM`: `some x` fixes an argument and `none` leaves it to instance search. The result holds
+all arguments of `cls` in order and the instance. Example: for `cls := ToEStack` and
+`xs := #[some E]`, the result is `(#[E, T, instE, instT], inst)`. -/
+public def synthInstanceOpt? (cls : Name) (xs : Array (Option Expr)) :
+    MetaM (Option (Array Expr × Expr)) :=
+  withNewMCtxDepth do
+    let c ← mkConstWithFreshMVarLevels cls
+    let (args, _, _) ← forallMetaTelescopeReducing (← inferType c)
+    if xs.size > args.size then
+      throwError "synthInstanceOpt?: too many arguments for `{cls}`"
+    for arg in args, x? in xs do
+      if let some x := x? then
+        unless ← isDefEq arg x do return none
+    let some inst ← synthInstance? (mkAppN c args) | return none
+    let args ← args.mapM instantiateMVars
+    let inst ← instantiateMVars inst
+    if inst.hasExprMVar || args.any (·.hasExprMVar) then return none
+    return some (args, inst)
+
+/-- Change `goal`'s `Prop`-typed target to the definitionally-equal `targetNew`, assigning `goal` a
+fresh synthetic-opaque goal for `targetNew`, so the kernel checks the two types against each other.
+Unlike `MVarId.replaceTargetDefEq` it skips the `instantiateMVars`/`Expr.equal` round-trip, so it
+neither detects a no-op change nor supports a non-`Prop` target; the caller must pass a genuinely
+different `targetNew` definitionally equal to the current target. -/
 public def _root_.Lean.MVarId.replaceTargetDefEqFast (goal : MVarId) (targetNew : Expr) :
     MetaM MVarId := goal.withContext do
   let mvarNew ← mkFreshExprSyntheticOpaqueMVar targetNew (← goal.getTag)
-  goal.assign (mkApp2 (mkConst ``id [.zero]) (← goal.getType) mvarNew)
+  goal.assign mvarNew
   return mvarNew.mvarId!
 
 /-- Internalize a backward rule's pattern into the current `SymM` share table. See
@@ -91,48 +111,57 @@ open Lean.Elab.Tactic.VCGen
 public def processHypotheses (goal : Grind.Goal) : VCGenM Grind.Goal := do
   if (← read).internalize then Grind.processHypotheses goal else return goal
 
-/--
-Introduce all leading binders of `goal` in one pass, naming the `i`-th binder `overrides[i]` when
-given and the binder's own name otherwise. Accessibility is decided by `tactic.hygienic` via
-`mkFreshBinderNameForTactic`. The introduction itself is a single `Sym.intros` call (which keeps
-the memoized, sharing-correct intro); only the names are chosen here. Returns the goal unchanged
-when there are no leading binders.
--/
-public def introsHygienic (goal : MVarId) (overrides : Array Name := #[]) : VCGenM MVarId :=
+/-- Whether `n` is a program variable's own name: no macro scopes and no implementation-detail
+`__` prefix. Such a name stays accessible in a verification condition. -/
+public def isProgramName (n : Name) : Bool :=
+  !n.hasMacroScopes && !n.isImplementationDetail
+
+/-- The number of leading `∀` and `let` binders of `type`. -/
+public def numBindersToIntro : Expr → Nat
+  | .forallE _ _ b _ => numBindersToIntro b + 1
+  | .letE _ _ _ b _ => numBindersToIntro b + 1
+  | _ => 0
+
+/-- Introduce the first `n` binders of `goal`, named by `mkFreshBinderNameForTactic`, which
+`tactic.hygienic` makes inaccessible: `∀ acc, acc % 2 = 0` introduces `acc✝`. -/
+public def introsHygienicN (goal : MVarId) (n : Nat) : VCGenM MVarId :=
   goal.withContext do
-    let rec collectBinders (type : Expr) (acc : Array Name) : Array Name :=
-      match type with
-      | .forallE n _ b _ => collectBinders b (acc.push n)
-      | .letE n _ _ b _ => collectBinders b (acc.push n)
-      | _ => acc
-    let binderNames := collectBinders (← goal.getType) #[]
+    let rec collectBinders : Nat → Expr → Array Name → Array Name
+      | 0, _, acc => acc
+      | n+1, .forallE nm _ b _, acc => collectBinders n b (acc.push nm)
+      | n+1, .letE nm _ _ b _, acc => collectBinders n b (acc.push nm)
+      | _, _, acc => acc
+    let binderNames := collectBinders n (← goal.getType) #[]
     if binderNames.isEmpty then return goal
     let mut names := #[]
-    for h : i in *...binderNames.size do
-      names := names.push (← Meta.mkFreshBinderNameForTactic (overrides[i]?.getD binderNames[i]))
+    for nm in binderNames do
+      names := names.push (← Meta.mkFreshBinderNameForTactic nm)
     let .goal _ goal ← Sym.intros goal names | return goal
     return goal
 
-/--
-Simplify the goal's target with the configured hypothesis simp methods (a no-op without
-`Context.hypSimpMethods`), threading the persistent simp cache through `VCGenM`'s state.
-`.noProgress` is forwarded to the caller.
--/
-public def simpGoalTelescope (goal : MVarId) : VCGenM Sym.SimpGoalResult := do
-  let some methods := (← read).hypSimpMethods | return .noProgress
-  let methods := { methods with pre := Sym.Simp.simpTelescope }
+public def instantiateBinderDomains (goal : MVarId) : VCGenM MVarId := do
   let target ← goal.getType
-  let (result, simpState') ← Sym.Simp.SimpM.run (Sym.Simp.simp target) methods {} (← get).simpState
-  modify fun s => { s with simpState := simpState' }
-  result.toSimpGoalResult goal
+  let target' ← go target
+  if isSameExpr target' target then return goal else goal.replaceTargetDefEqFast target'
+where
+  go : Expr → SymM Expr
+  | e@(.forallE _ d b _) => do e.updateForallS! (← instantiateMVarsS d) (← go b)
+  | e@(.letE _ t v b _) => do e.updateLetS! (← instantiateMVarsS t) v (← go b)
+  | e => return e
+
+/-- `introsHygienicN` for every non-`Prod` binder the goal leads with. -/
+public def introsHygienic (goal : MVarId) : VCGenM MVarId := do
+  let goal ← instantiateBinderDomains goal
+  introsHygienicN goal (numBindersToIntro (← goal.getType))
 
 /--
 Introduce the excess state arguments of an entailment goal `pre ⊑ rhs` whose lattice type is a
 function type `σ₁ → … → σₙ → α`: repeatedly apply `stateArgIntro` (a backward rule for
 `Lean.Order.le_of_forall_le`) and introduce the new state binder, until the lattice type is
-no longer a function type. Returns `none` when the carrier is not a function type (nothing to
-introduce); throws when the carrier is a function type that `le_of_forall_le` cannot peel, such as a
-dependent function lattice `(a : α) → β a → …`.
+no longer a function type. A state binder that a `@[vcgen_rintro]` rule matches stays in the
+target for `solve` to destructure. Returns `none` when the carrier is not a function type (nothing
+to introduce); throws when the carrier is a function type that `le_of_forall_le` cannot peel, such
+as a dependent function lattice `(a : α) → β a → …`.
 -/
 public partial def introsExcessArgs (goal : MVarId) :
     VCGenM (Option MVarId) := goal.withContext do
@@ -141,26 +170,32 @@ public partial def introsExcessArgs (goal : MVarId) :
   unless α.isForall do return none
   let .goals [goal] ← (← read).backwardRules.stateArgIntro.applyChecked goal
     | throwError "failed to apply {.ofConstName ``Lean.Order.le_of_forall_le} to goal{indentExpr type}"
+  unless (Sym.getMatch (← getMCtx) (← read).rintros (← goal.getType)).isEmpty do return some goal
   let goal ← introsHygienic goal
   return (← introsExcessArgs goal) <|> some goal
 
 /--
 Solves conjunctions whose leaves are `True` or `e₁ = e₂`, and returns a residual goal containing
 exactly the conjuncts that could not be solved.
+The goal is head-reduced first, so a conjunction that a `match` on a constructor or a projection
+of a tuple leaves behind a redex is still recognized.
 This procedure may assign metavariables in `e₁`/`e₂`, for example for `e = ?m` it will assign
 `?m := e`.
 -/
-public partial def solveTrivialConjuncts (goal : MVarId) : VCGenM (Option MVarId) :=
+public partial def cleanupVC (goal : MVarId) : VCGenM (Option MVarId) :=
     goal.withContext do
   let ctx ← read
-  let ty ← instantiateMVars (← goal.getType)
+  let ty ← instantiateMVarsIfMVarAppS (← goal.getType)
+  let (goal, ty) ← match ← reduceHead? ty with
+    | some ty' => pure (← goal.replaceTargetDefEqFast ty', ty')
+    | none => pure (goal, ty)
   if ty.isAppOf ``True then
     goal.assign (mkConst ``True.intro)
     return none
   else if ty.isAppOf ``And then
     let .goals [g₁, g₂] ← ctx.backwardRules.andIntro.applyChecked goal
-      | throwError "solveTrivialConjuncts: failed to apply {.ofConstName ``And.intro} to{indentExpr ty}"
-    match ← solveTrivialConjuncts g₁, ← solveTrivialConjuncts g₂ with
+      | throwError "cleanupVC: failed to apply {.ofConstName ``And.intro} to{indentExpr ty}"
+    match ← cleanupVC g₁, ← cleanupVC g₂ with
     | none,    none    => return none
     | some g,  none    => return some g
     | none,    some g  => return some g

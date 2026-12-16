@@ -46,6 +46,14 @@ test_cmd grep -F "Module.olean.private" .lake/build/ir/Test/Module/PromoteTransI
 test_run build Test.Module.PromoteMetaImport
 test_cmd grep -F "ImportImport.olean.private" .lake/build/ir/Test/Module/PromoteMetaImport.setup.json
 test_cmd grep -F "Module.ir" .lake/build/ir/Test/Module/PromoteMetaImport.setup.json
+# an `import all` of a module should not block a later transitive `meta import` of it
+# from propagating meta reachability to that module's own non-exported imports
+test_run build Test.Module.MetaRevisitAll
+test_cmd grep -F "ImportImport.olean.private" .lake/build/ir/Test/Module/MetaRevisitAll.setup.json
+test_cmd grep -F "Module.olean" .lake/build/ir/Test/Module/MetaRevisitAll.setup.json
+# and likewise when the `import all` is itself transitive
+test_run build Test.Module.MetaRevisitTransAll
+test_cmd grep -F "Module.olean" .lake/build/ir/Test/Module/MetaRevisitTransAll.setup.json
 # should be imported by a non-module
 test_run build Test.NonModule.Import
 test_cmd grep -F "Module.olean.private" .lake/build/ir/Test/NonModule/Import.setup.json
@@ -59,6 +67,14 @@ test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportA
 # Tests that the transitive module import of a private import does not include its artifacts
 test_run build Test.Module.ImportImport
 test_cmd_fails grep -F "Module.olean" .lake/build/ir/Test/Module/ImportImport.setup.json
+# but the server setup should include them, as the server loads the IR of every transitive import
+# https://github.com/leanprover/lean4/issues/14435
+test_out '"Test.Generated.Module"' setup-file Test/Module/ImportImport.lean
+# including through a chain of private imports
+test_out '"Test.Generated.Module"' setup-file Test/Module/ImportImportImport.lean
+# and for a file that is outside every library
+HEADER_JSON='{"isModule":true,"imports":[{"module":"Test.Module.ImportImport","isMeta":false,"isExported":false,"importAll":false}]}'
+test_out '"Test.Generated.Module"' setup-file External.lean "$HEADER_JSON"
 
 # Tests that `meta import` properly includes transitive import artifacts
 # IR should be included for a transitive `public meta import`

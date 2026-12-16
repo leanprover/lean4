@@ -38,6 +38,15 @@ example := foo
 
 abbrev Bar := Nat
 
+/--
+warning: `Foo.foo` is itself deprecated in favor of `Foo.bar`; consider deprecating `Bar.bar` in favor of `Foo.bar` instead
+
+Note: This warning can be disabled with `set_option linter.deprecated.deprecatedTarget false`
+
+Hint: Deprecate in favor of `Foo.bar` instead:
+  Foo.f̵o̵o̵b̲a̲r̲
+-/
+#guard_msgs in
 @[deprecated Foo.foo (since := "2025-01-01")]
 def Bar.bar : Bar → Bar := id
 
@@ -61,7 +70,7 @@ open Foo in
 example := b.bar
 
 set_option linter.deprecated false in
-@[deprecated Foo.bar_rfl (since := "2025-01-01")]
+@[deprecated Foo.bar_rfl +typeChanged (since := "2025-01-01")]
 theorem Bar.bar_rfl : Bar.bar = Bar.bar := rfl
 
 /--

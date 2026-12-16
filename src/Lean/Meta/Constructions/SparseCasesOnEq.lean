@@ -38,17 +38,17 @@ where
         let eq ← mkEq lhs rhs
         let val ← mkFreshExprSyntheticOpaqueMVar eq
         let mvarId := val.mvarId!
-        -- We separate `hasNotBit mask x.ctorIdx` into `hasNotBit mask i` and `i = x.ctorIdx`
+        -- We separate `HasNotBit mask x.ctorIdx` into `HasNotBit mask i` and `i = x.ctorIdx`
         -- to prevent the kernel from running into #11181
         -- (Even with #11181 fixes this may be necessary to avoid the kernel from reducing
-        -- `hasNotBit` without native nat computation)
-        let_expr Nat.hasNotBit mask ctorIdxApp := (← inferType hyp) | throwError "mkSparseCasesOnEq: unexpected hyp type {← inferType hyp}"
+        -- `HasNotBit` without native nat computation)
+        let_expr Lean.HasNotBit mask ctorIdxApp := (← inferType hyp) | throwError "mkSparseCasesOnEq: unexpected hyp type {← inferType hyp}"
         -- Simulate `generalize h : x.ctorIdx = i`
         let mvarId ← mvarId.assertExt `idx (type := mkConst ``Nat) (val := ctorIdxApp) `hidx
         let (ctorIdxApp, mvarId) ← mvarId.intro1P
         let (ctorIdxAppEq, mvarId) ← mvarId.intro1P
         mvarId.withContext do
-        let hyp'Type := mkApp2 (mkConst ``Nat.hasNotBit) mask (mkFVar ctorIdxApp)
+        let hyp'Type := mkApp2 (mkConst ``Lean.HasNotBit) mask (mkFVar ctorIdxApp)
         let hyp'Val ← do
           let val ← mkFreshExprSyntheticOpaqueMVar hyp'Type
           let (subst, hypMVarId) ← substEq val.mvarId! ctorIdxAppEq
@@ -89,7 +89,7 @@ def isName (env : Environment) (n : Name) : Bool :=
   else
     false
 
-builtin_initialize registerReservedNamePredicate isName
+builtin_initialize registerReservedNamePredicate (· == "else_eq") isName
 
 builtin_initialize registerReservedNameAction fun name => do
   if isName (← getEnv) name then

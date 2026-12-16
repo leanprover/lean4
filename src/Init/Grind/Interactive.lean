@@ -23,7 +23,7 @@ syntax grindErase    := "-" ident
 The `!` modifier instructs `grind` to consider only minimal indexable subexpressions
 when selecting patterns.
 -/
-syntax grindParam    := grindErase <|> grindLemmaMin <|> grindLemma <|> anchor
+syntax grindParam    := grindErase <|> grindLemmaMin <|> atomic(anchor) <|> grindLemma
 
 namespace Grind
 declare_syntax_cat grind_filter (behavior := both)
@@ -312,6 +312,10 @@ Only available in `sym =>` mode.
 When used with `repeat`, the backward rule is cached for efficiency. -/
 syntax (name := symApply) "apply " term : grind
 
+/-- `refine e` refines the main goal with the term `e`, like the tactic `refine`: the holes `?x` and
+`?_` in `e` become new goals. Only available in `sym =>` mode. -/
+syntax (name := symRefine) "refine " term : grind
+
 /-- `internalize` internalizes hypotheses into the grind E-graph.
 Only available in `sym =>` mode.
 - `internalize` internalizes the next hypothesis.
@@ -334,6 +338,12 @@ Only available in `sym =>` mode.
 - `simp myVariant` — uses a named variant registered via `register_sym_simp`
 - `simp [thm₁, thm₂, ...]` — default variant with extra rewrite theorems appended to `post`
 - `simp myVariant [thm₁, thm₂, ...]` — named variant with extra theorems
+
+The extra parameters may be theorems, local hypotheses, or definitions. For a definition `f`,
+its equational theorems are used, and a non-recursive `f` is unfolded when none of them applies,
+so `simp [f]` unfolds `f` applications like the default simplifier does. The side conditions
+of conditional extra theorems are discharged by the variant's `discharger`. The default variant
+discharges them using `grind`.
 -/
 syntax (name := symSimp) "simp" (ppSpace colGt ident)? (" [" ident,* "]")? : grind
 
@@ -343,8 +353,13 @@ Only available in `sym =>` mode.
 
 - `dsimp` — uses the default (identity) variant
 - `dsimp myVariant` — uses a named variant registered via `register_sym_dsimp`
-- `dsimp [id₁, id₂, ...]` — default variant with extra declarations to unfold
+- `dsimp [id₁, id₂, ...]` — default variant with extra declarations
 - `dsimp myVariant [id₁, id₂, ...]` — named variant with extra declarations
+
+The extra declarations may be local definitions to unfold, or `*` to unfold all of them,
+`rfl`-theorems, or definitions. A definition `f` is unfolded under the same conditions as in the
+default simplifier: a structurally recursive `f` only when its recursion argument reduces, and
+any other `f` only when it is fully applied.
 -/
 syntax (name := symDSimp) "dsimp" (ppSpace colGt ident)? (" [" ("*" <|> ident),* "]")? : grind
 
@@ -401,6 +416,17 @@ location syntax: in `sym =>` mode hypotheses are never modified.
 Only available in `sym =>` mode.
 -/
 syntax (name := symLiftLets) "lift_lets" : grind
+
+/--
+`let_to_have` converts the nondependent `let` declarations of the goal target into
+`have` declarations. The new goal is definitionally equal to the original one.
+
+Unlike the standalone `let_to_have` tactic, this variant does not support the `at`
+location syntax: in `sym =>` mode hypotheses are never modified.
+
+Only available in `sym =>` mode.
+-/
+syntax (name := symLetToHave) "let_to_have" : grind
 
 @[inherit_doc Lean.Parser.Tactic.bvNormalize]
 syntax (name := bvNormalize) "bv_normalize" optConfig (bvTypes)? : grind

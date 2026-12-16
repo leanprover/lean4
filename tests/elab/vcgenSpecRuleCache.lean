@@ -1,5 +1,6 @@
-import Std.Tactic.Do
 import Std.WP
+
+set_option sym.debug true
 
 /-!
 Regression test for `vcgen`'s spec backward-rule cache. The rule built from an equality spec must
@@ -9,7 +10,7 @@ whose unfolding produces the recursive call `recf 2` handled by the same equatio
 next one.
 -/
 
-set_option mvcgen.warning false
+set_option experimental.vcgen true
 
 def recf (n : Nat) : Id Nat :=
   match n with | 0 => pure 1 | n + 1 => recf n

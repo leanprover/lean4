@@ -393,27 +393,6 @@ private def dontCare := mkConst (Name.mkSimple "[grind_dontcare]")
 def mkGroundPattern (e : Expr) : Expr :=
   mkAnnotation `grind.ground_pat e
 
-/--
-Puts a parametric numeric literal in `grind` normal form.
-
-`grind` represents `BitVec` and `Fin` literals using `OfNat.ofNat` (see
-`isOfNatFinBitVecLiteral`), but a term may spell one as `BitVec.ofNat` (e.g., `1#2`) or
-`Fin.mk`. Ground patterns are internalized without full normalization, and a non-canonical
-literal reaching the E-graph breaks the invariant that distinct interpreted nodes denote
-distinct values, which `addEqStep` relies on to detect `valueInconsistency`.
-
-**TODO**: delete this function. The normalizer should do this, instead of enumerating literal
-kinds here. Waiting on the port of `Sym.dsimp` to `grind`. The same hardcoding is in
-`AC.mkStruct` for identity elements, and should be deleted with it.
--/
-private def canonLit (e : Expr) : MetaM Expr := do
-  if e.isAppOf ``OfNat.ofNat then return e
-  if let some ⟨w, v⟩ ← getBitVecValue? e then
-    return (← mkNumeral (mkApp (mkConst ``BitVec) (mkNatLit w)) v.toNat)
-  if let some ⟨n, v⟩ ← getFinValue? e then
-    return (← mkNumeral (mkApp (mkConst ``Fin) (mkNatLit n)) v.val)
-  return e
-
 def groundPattern? (e : Expr) : Option Expr :=
   annotation? `grind.ground_pat e
 
@@ -449,6 +428,17 @@ where
       ppPattern arg
     else
       .paren (ppPattern arg)
+
+/--
+Returns `true` if `grind` internalizes applications of `declName` in a special way, without
+internalizing (all) their arguments. Symbols occurring in such applications are not used for
+indexing E-matching theorems (see `saveSymbolsAt`), and consequently the internalizer does not
+mark them as found either (see `activateTheoremsForConstsIn`).
+-/
+def isOpaqueForIndexing (declName : Name) : Bool :=
+  declName == ``OfNat.ofNat || declName == ``Grind.nestedProof
+    || declName == ``Grind.eqBwdPattern
+    || declName == ``Grind.nestedDecidable || declName == ``ite
 
 namespace NormalizePattern
 
@@ -486,11 +476,8 @@ private def saveSymbol (h : HeadIndex) : M Unit := do
 private def saveSymbolsAt (e : Expr) : M Unit := do
   e.forEach' fun e => do
     if e.isApp || e.isConst then
-      /- **Note**: We ignore function symbols that have special handling in the internalizer. -/
       if let .const declName _ := e.getAppFn then
-        if declName == ``OfNat.ofNat || declName == ``Grind.nestedProof
-           || declName == ``Grind.eqBwdPattern
-           || declName == ``Grind.nestedDecidable || declName == ``ite then
+        if isOpaqueForIndexing declName then
           return false
     match e with
     | .const .. =>
@@ -703,7 +690,8 @@ where
           ```
           -/
           saveSymbolsAt arg
-        return mkGroundPattern (← canonLit arg)
+        -- Ground patterns are canonicalized at internalization time (see `internalizePattern`).
+        return mkGroundPattern arg
     else match arg with
       | .bvar idx =>
         -- **Note** See comment at `ParentKind.genPattern`.
@@ -1220,7 +1208,10 @@ private partial def collectGroundPattern? (proof : Expr) (xs : Array Expr) (sear
   let go? : CollectorM (Option Expr) := do
     for place in searchPlaces do
       let place ← preprocessPattern place
-      if let some r ← visit? place then
+      -- `xs` may occur in `place` inside proofs (e.g., a hint `h _ _ ⋯` whose hole is a proof
+      -- parameter). They must be abstracted like in `collectPatterns?`, otherwise the
+      -- normalizer wraps terms containing these free variables as ground patterns.
+      if let some r ← visit? (place.abstract xs) then
         return r
     return none
   let (some p, s) ← go? { proof, xs } |>.run' {} { symPrios, minPrio } |>.run {}

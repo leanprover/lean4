@@ -34,31 +34,29 @@ structure State where
   cache : Std.HashMap (ExprPtr × Nat) Expr := {}
   nextScope : Nat := 1
 
-/-- The enclosing binders, and an identifier of the innermost one. -/
-abbrev M := ReaderT (Array Binder × Nat) (StateRefT State MetaM)
+/-- The enclosing binders, innermost first, and an identifier of the innermost one. -/
+abbrev M := ReaderT (List Binder × Nat) (StateRefT State MetaM)
 
 def withBinder (b : Binder) (k : M α) : M α := do
   let scope := (← get).nextScope
   modify fun s => { s with nextScope := scope + 1 }
-  withReader (fun (bs, _) => (bs.push b, scope)) k
+  withReader (fun (bs, _) => (b :: bs, scope)) k
 
-/-- Runs `k` with `bs[i...*]` as local declarations, after `xs` for `bs[0...i]`. -/
-partial def withDecls (bs : Array Binder) (i : Nat) (xs : Array Expr) (k : Array Expr → MetaM α) :
-    MetaM α := do
-  if h : i < bs.size then
-    let b := bs[i]
+/-- Runs `k` with the binders `bs`, outermost first, as local declarations after `xs`. -/
+def withDecls (bs : List Binder) (xs : Array Expr) (k : Array Expr → MetaM α) : MetaM α :=
+  match bs with
+  | [] => k xs
+  | b :: bs =>
     let type := b.type.instantiateRev xs
     match b.value? with
     | some (v, nondep) =>
       withLetDecl b.name type (v.instantiateRev xs) (nondep := nondep) fun x =>
-        withDecls bs (i + 1) (xs.push x) k
-    | none => withLocalDecl b.name b.bi type fun x => withDecls bs (i + 1) (xs.push x) k
-  else
-    k xs
+        withDecls bs (xs.push x) k
+    | none => withLocalDecl b.name b.bi type fun x => withDecls bs (xs.push x) k
 
 /-- Runs `k` with the enclosing binders as local declarations. -/
 def withBinderDecls (k : Array Expr → MetaM α) : M α := do
-  withDecls (← read).1 0 #[] k
+  withDecls (← read).1.reverse #[] k
 
 /-- `unfoldReducibleStep` on `e`, whose loose bound variables refer to the enclosing binders. -/
 def step (e : Expr) : M (Option Expr) := do
@@ -105,11 +103,15 @@ end UnfoldReducible
 def unfoldReducibleType (e : Expr) : MetaM Expr := do
   if !(← isUnfoldReducibleTarget e) then
     return e
-  UnfoldReducible.visit e |>.run (#[], 0) |>.run' {}
+  UnfoldReducible.visit e |>.run ([], 0) |>.run' {}
 
 namespace ZetaReduce
 
-abbrev M := ReaderT Bool (StateRefT (Std.HashMap ExprPtr Expr) MetaM)
+structure Context where
+  zetaDelta : Bool
+  zetaHave : Bool
+
+abbrev M := ReaderT Context (StateRefT (Std.HashMap ExprPtr Expr) MetaM)
 
 partial def visit (e : Expr) : M Expr := do
   if let some r := (← get)[{ expr := e : ExprPtr }]? then
@@ -117,14 +119,14 @@ partial def visit (e : Expr) : M Expr := do
   let r ← withIncRecDepth do
     checkSystem "zetaReduce"
     if let .fvar fvarId := e.getAppFn then
-      if (← read) then
+      if (← read).zetaDelta then
         if let some value := (← fvarId.findDecl?).bind (·.value?) then
           return ← visit ((← instantiateMVars value).beta e.getAppArgs)
     match e with
     | .letE _ t v b nondep =>
       let t ← visit t
       let v ← visit v
-      if !nondep then
+      if !nondep || (← read).zetaHave then
         visit (b.instantiateBetaRevRange 0 1 #[v])
       else
         let b ← visit b
@@ -144,11 +146,12 @@ partial def visit (e : Expr) : M Expr := do
 end ZetaReduce
 
 /--
-`zetaReduce (zetaDelta := zetaDelta) (zetaHave := false) e`: zeta-reduces the `let`s of `e` and
-removes its unused `have`s. With `zetaDelta`, it also zeta-delta-reduces the free variables of `e`.
+`Meta.zetaReduce e (zetaDelta := zetaDelta) (zetaHave := zetaHave)`: zeta-reduces the `let`s of
+`e`, and its `have`s if `zetaHave`. It removes the unused `have`s. With `zetaDelta`, it also
+zeta-delta-reduces the free variables of `e`.
 -/
-def zetaReduceExceptHaves (e : Expr) (zetaDelta : Bool) : MetaM Expr :=
-  ZetaReduce.visit e |>.run zetaDelta |>.run' {}
+def zetaReduce (e : Expr) (zetaDelta : Bool) (zetaHave := true) : MetaM Expr :=
+  ZetaReduce.visit e |>.run { zetaDelta, zetaHave } |>.run' {}
 
 
 /--
@@ -165,7 +168,7 @@ where
       match type with
       | .forallE n d b bi =>
         let d ← letToHave (d.instantiateRev subst)
-        let d ← zetaReduceExceptHaves d zetaDelta
+        let d ← zetaReduce d zetaDelta (zetaHave := false)
         return ← withLocalDecl n bi d fun x => go b (num?.map (· - 1)) (subst.push x) (xs.push x)
       | .letE _ _ v b _ => return ← go b num? (subst.push (v.instantiateRev subst)) xs
       | _ => pure ()

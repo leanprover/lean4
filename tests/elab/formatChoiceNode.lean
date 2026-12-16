@@ -1,6 +1,6 @@
 module
 
-import Lean
+public import Lean
 
 /-! # Pretty-printing `choice` nodes from duplicate syntax declarations
 
@@ -18,6 +18,19 @@ def ppCommand (src : String) (width : Nat := 100) : CoreM String := do
 
 syntax "GG" : term
 syntax "GG" : term
+
+-- Either branch can end in an overloaded term or an ambiguous antiquotation.
+open Lean.Parser in
+@[term_parser] public meta def choiceBranch := leading_parser
+  "demo" >> ((" : " >> (ident <|> termParser)) <|> (" := " >> (ident <|> termParser)))
+
+-- Test the formatter directly, without running the parenthesizer first.
+#guard_msgs in
+#eval show CoreM Unit from do
+  for src in ["demo : GG", "demo := GG", "`(demo : $x)", "`(demo := $x)", "inferInstanceAs $ GG"] do
+    let stx ← ofExcept <| Parser.runParserCategory (← getEnv) `term src
+    let out := (← formatTerm stx).pretty
+    unless out == src do throwError "expected '{src}', got '{out}'"
 
 -- The choice covers the type, but the binder formatter also needs the preceding `:`.
 /--

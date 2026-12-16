@@ -10,44 +10,146 @@ import Lean.Meta.Sym.IsClass
 import Lean.Meta.Sym.Util
 import Lean.Meta.Sym.Eta
 import Lean.Meta.LetToHave
-import Lean.Meta.Sym.Transform
-import Lean.Meta.Sym.InstantiateS
+import Lean.Meta.WHNF
+import Lean.Meta.InferType
 namespace Lean.Meta.Sym
 
-/--
-`e` has the maximal `approxDepth`, which bounds the nesting depth of its binders. On such a term,
-`preprocessType` uses `Sym.transform` for its passes, and `Meta.transform` otherwise.
+/-!
+The passes of `preprocessType` traverse the type in de Bruijn form and enter binders without
+instantiating them, so that each subterm is visited once. Unfolding a definition with smart
+unfolding needs the binders of an open application as local declarations.
 -/
-def isDeep (e : Expr) : Bool :=
-  e.approxDepth == 255
 
-/-- `Sym.unfoldReducible e`, by `Sym.transform` if `e` is deep. -/
+namespace UnfoldReducible
+
+/-! Both passes head-beta-reduce the types of `fun` and `∀` binders, as `mkBinding` does. -/
+
+structure Binder where
+  name : Name
+  type : Expr
+  bi : BinderInfo := .default
+  value? : Option (Expr × Bool) := none
+
+structure State where
+  cache : Std.HashMap (ExprPtr × Nat) Expr := {}
+  nextScope : Nat := 1
+
+/-- The enclosing binders, and an identifier of the innermost one. -/
+abbrev M := ReaderT (Array Binder × Nat) (StateRefT State MetaM)
+
+def withBinder (b : Binder) (k : M α) : M α := do
+  let scope := (← get).nextScope
+  modify fun s => { s with nextScope := scope + 1 }
+  withReader (fun (bs, _) => (bs.push b, scope)) k
+
+/-- Runs `k` with `bs[i...*]` as local declarations, after `xs` for `bs[0...i]`. -/
+partial def withDecls (bs : Array Binder) (i : Nat) (xs : Array Expr) (k : Array Expr → MetaM α) :
+    MetaM α := do
+  if h : i < bs.size then
+    let b := bs[i]
+    let type := b.type.instantiateRev xs
+    match b.value? with
+    | some (v, nondep) =>
+      withLetDecl b.name type (v.instantiateRev xs) (nondep := nondep) fun x =>
+        withDecls bs (i + 1) (xs.push x) k
+    | none => withLocalDecl b.name b.bi type fun x => withDecls bs (i + 1) (xs.push x) k
+  else
+    k xs
+
+/-- Runs `k` with the enclosing binders as local declarations. -/
+def withBinderDecls (k : Array Expr → MetaM α) : M α := do
+  withDecls (← read).1 0 #[] k
+
+/-- `unfoldReducibleStep` on `e`, whose loose bound variables refer to the enclosing binders. -/
+def step (e : Expr) : M (Option Expr) := do
+  let .const declName _ := e.getAppFn | return none
+  unless isUnfoldReducibleCandidate (← getEnv) declName do return none
+  if e.hasLooseBVars && (← getEnv).contains (mkSmartUnfoldingNameFor declName) then
+    withBinderDecls fun xs => do
+      let .visit r ← unfoldReducibleStep (e.instantiateRev xs) | return none
+      return some (r.abstract xs)
+  else
+    let .visit r ← unfoldReducibleStep e | return none
+    return some r
+
+partial def visit (e : Expr) : M Expr := do
+  let scope := (← read).2
+  let key := ({ expr := e : ExprPtr }, if e.hasLooseBVars then scope else 0)
+  if let some r := (← get).cache[key]? then
+    return r
+  let r ← withIncRecDepth do
+    checkSystem "unfoldReducible"
+    if let some e' ← step e then
+      visit e'
+    else match e with
+      | .app .. => e.withApp fun f args => return mkAppN (← visit f) (← args.mapM visit)
+      | .forallE n d b bi =>
+        let d ← visit d
+        return e.updateForallE! d.headBeta (← withBinder { name := n, type := d, bi } (visit b))
+      | .lam n d b bi =>
+        let d ← visit d
+        return e.updateLambdaE! d.headBeta (← withBinder { name := n, type := d, bi } (visit b))
+      | .letE n t v b nondep =>
+        let t ← visit t
+        let v ← visit v
+        return e.updateLetE! t v (← withBinder { name := n, type := t, value? := some (v, nondep) } (visit b))
+      | .mdata _ b => return e.updateMData! (← visit b)
+      | .proj _ _ b => return e.updateProj! (← visit b)
+      | _ => return e
+  modify fun s => { s with cache := s.cache.insert key r }
+  return r
+
+end UnfoldReducible
+
+/-- `Sym.unfoldReducible e`. -/
 def unfoldReducibleType (e : Expr) : MetaM Expr := do
-  if !isDeep e then
-    return ← Sym.unfoldReducible e
   if !(← isUnfoldReducibleTarget e) then
     return e
-  SymM.run <| withoutInvariantChecks do
-    transform (← shareCommon e) (pre := fun e => unfoldReducibleStep e)
+  UnfoldReducible.visit e |>.run (#[], 0) |>.run' {}
 
-/-- `zetaReduce (zetaHave := false) e`, by `Sym.transform` if `e` is deep. -/
-def zetaReduceExceptHaves (e : Expr) (zetaDelta : Bool) : MetaM Expr := do
-  -- Without `zetaDelta`, only the `let`s of `e` reduce.
-  if !zetaDelta && !(e.find? Expr.isLet).isSome then
-    return e
-  if !isDeep e then
-    return ← zetaReduce e (zetaDelta := zetaDelta) (zetaHave := false)
-  SymM.run <| withoutInvariantChecks do
-    let e ← shareCommon e
-    let n := (← getLCtx).numIndices
-    transform e (usedLetOnly := true) (pre := fun e => do
-      let .fvar fvarId := e.getAppFn | return .continue
-      let some decl ← fvarId.findDecl? | return .continue
-      if !zetaDelta && decl.index < n then return .continue
-      let some value := decl.value? | return .continue
-      -- The values of the declarations that `transform` creates are maximally shared already.
-      let value ← if decl.index < n then shareCommon (← instantiateMVars value) else pure value
-      return .visit (← betaS value e.getAppArgs))
+namespace ZetaReduce
+
+abbrev M := ReaderT Bool (StateRefT (Std.HashMap ExprPtr Expr) MetaM)
+
+partial def visit (e : Expr) : M Expr := do
+  if let some r := (← get)[{ expr := e : ExprPtr }]? then
+    return r
+  let r ← withIncRecDepth do
+    checkSystem "zetaReduce"
+    if let .fvar fvarId := e.getAppFn then
+      if (← read) then
+        if let some value := (← fvarId.findDecl?).bind (·.value?) then
+          return ← visit ((← instantiateMVars value).beta e.getAppArgs)
+    match e with
+    | .letE _ t v b nondep =>
+      let t ← visit t
+      let v ← visit v
+      if !nondep then
+        visit (b.instantiateBetaRevRange 0 1 #[v])
+      else
+        let b ← visit b
+        if b.hasLooseBVar 0 then
+          return e.updateLetE! t v b
+        else
+          return b.lowerLooseBVars 1 1
+    | .app .. => e.withApp fun f args => return mkAppN (← visit f) (← args.mapM visit)
+    | .forallE _ d b _ => return e.updateForallE! (← visit d).headBeta (← visit b)
+    | .lam _ d b _ => return e.updateLambdaE! (← visit d).headBeta (← visit b)
+    | .mdata _ b => return e.updateMData! (← visit b)
+    | .proj _ _ b => return e.updateProj! (← visit b)
+    | _ => return e
+  modify fun cache => cache.insert { expr := e } r
+  return r
+
+end ZetaReduce
+
+/--
+`zetaReduce (zetaDelta := zetaDelta) (zetaHave := false) e`: zeta-reduces the `let`s of `e` and
+removes its unused `have`s. With `zetaDelta`, it also zeta-delta-reduces the free variables of `e`.
+-/
+def zetaReduceExceptHaves (e : Expr) (zetaDelta : Bool) : MetaM Expr :=
+  ZetaReduce.visit e |>.run zetaDelta |>.run' {}
+
 
 /--
 Zeta-reduces `type`, except for the `have`s and nondependent `let`s in the domains of its first

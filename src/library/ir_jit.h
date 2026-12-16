@@ -54,18 +54,6 @@ static constexpr unsigned JIT_MAX_NCALL_ARGS = 12;
 struct jit_fn;
 struct jit_site;
 
-/* What a `K` or `F` constant denotes, recorded when lowering for the bytecode cache */
-enum class jit_ck : uint32_t { raw, obj, helper, site, native_sym, native_decl, cstub, fn_box, rt };
-struct jit_csym {
-    jit_ck m_kind = jit_ck::raw;
-    uint32_t m_n = 0;            // `helper`: index in `g_jit_helper_table`, `cstub`: arity
-    object * m_obj = nullptr;    // `obj`: the literal, `native_decl`: the module name
-    jit_site * m_site = nullptr;
-    jit_fn * m_fn = nullptr;     // `fn_box`
-    std::string m_sym;           // `native_sym`
-    name m_name;                 // `native_decl`
-};
-
 struct jit_instr {
     uint16_t m_op;
     int32_t  m_label = -1;      // `_JIT_TARGET`
@@ -73,7 +61,6 @@ struct jit_instr {
     u64      m_k = 0;           // `_JIT_K`
     void *   m_f = nullptr;     // `_JIT_F`
     jit_fn * m_callee = nullptr; // `_JIT_FN`
-    int32_t  m_ksym = -1, m_fsym = -1; // indices in `jit_compiler::m_csyms`, when exporting
 };
 
 /* ---------------------------------------------------------------------------------------------
@@ -108,7 +95,6 @@ struct jit_fn {
     decl     m_decl;
     name     m_name;
     jit_rt * m_rt;
-    object_ref m_mod_name;  // the module of the declaration as named by a call site, or anonymous
     bool     m_supported = true;
     bool     m_linked = false;  // has bytecode; else `m_rt->code` is the `link` placeholder
     uint32_t m_link_calls = 0;  // calls before linking
@@ -129,13 +115,7 @@ struct jit_fn {
         lean_mark_mt(m_env.raw());
         lean_mark_mt(m_opts.raw());
     }
-    /* a function lowered for the bytecode cache, or a callee named there; it never runs */
-    struct detached {};
-    static jit_rt g_detached_rt;
-    jit_fn(decl const & d, elab_environment const & env, options const & opts, detached):
-        m_index(UINT32_MAX), m_decl(d), m_name(decl_fun_id(d)), m_rt(&g_detached_rt), m_env(env), m_opts(opts) {}
 };
-jit_rt jit_fn::g_detached_rt;
 
 /* JIT functions by index: the first fixed argument of a JIT closure is the boxed index */
 static constexpr size_t JIT_MAX_FNS = 1u << 22;
@@ -166,17 +146,6 @@ struct jit_helpers {
     static void sync_consts(interpreter & i, u64 * hdr);
     [[noreturn]] static void stack_overflow() { throw stack_space_exception("interpreter"); }
 };
-static void * const g_jit_helper_table[] = {
-    reinterpret_cast<void *>(&jit_helpers::call), reinterpret_cast<void *>(&jit_helpers::interp),
-    reinterpret_cast<void *>(&jit_helpers::load), reinterpret_cast<void *>(&jit_helpers::pap),
-    reinterpret_cast<void *>(&jit_helpers::stack_overflow) };
-static uint32_t jit_helper_index(void * h) {
-    for (uint32_t i = 0; i < sizeof(g_jit_helper_table) / sizeof(void *); i++)
-        if (g_jit_helper_table[i] == h) return i;
-    throw exception("JIT: unknown helper");
-}
-extern "C" object * lean_jit_find_bytecode(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
-
 /* makes the bytecode of `f` the code that callers enter, see `jit_rt` */
 static void jit_publish_bc(jit_fn * f) {
     __atomic_store_n(&f->m_rt->consts, f->m_consts.data(), __ATOMIC_RELEASE);
@@ -254,7 +223,6 @@ struct jit_unsupported {
 
 struct jit_stats {
     size_t m_fns = 0, m_unsupported = 0, m_instrs = 0, m_code_bytes = 0, m_bc_bytes = 0, m_tiered = 0, m_stubs = 0;
-    size_t m_cache_hits = 0, m_cache_misses = 0, m_cache_rejects = 0;
     double m_lower_secs = 0, m_emit_secs = 0;
 };
 
@@ -339,7 +307,7 @@ struct jit_state {
     std::vector<jit_instr> m_code_buf;
     std::vector<int32_t> m_label_buf, m_word_buf;
     std::vector<bool> m_fall_buf;
-    bool m_dump = false, m_stats_on = false, m_use_cache = false, m_check_cache = false, m_eager_link = false;
+    bool m_dump = false, m_stats_on = false, m_eager_link = false;
     FILE * m_perf_map = nullptr;
     long m_limit = -1;
     jit_state() {
@@ -348,8 +316,6 @@ struct jit_state {
         jit_rt_table = static_cast<jit_rt *>(calloc(JIT_MAX_FNS, sizeof(jit_rt)));
         char const * mode = getenv("LEAN_JIT");
         if (!mode) mode = "";
-        m_use_cache = getenv("LEAN_JIT_CACHE") != nullptr;
-        m_check_cache = getenv("LEAN_JIT_CACHE_CHECK") != nullptr;
         m_eager_link = getenv("LEAN_JIT_EAGER_LINK") != nullptr;
         if (strcmp(mode, "interp") == 0) g_jit_mode = jit_mode::interp;
         else if (strcmp(mode, "tier") == 0) {
@@ -379,7 +345,6 @@ struct jit_state {
                 ran++; ran_bc += g_jit_fn_table[i]->m_bc.size() * 4;
                 if (c == 1) once++; else if (c <= 100) le100++; else if (c > 10000) gt10k++;
             }
-            fprintf(stderr, "[jit] bytecode cache: %zu hits, %zu misses, %zu rejected\n", m_stats.m_cache_hits, m_stats.m_cache_misses, m_stats.m_cache_rejects);
             fprintf(stderr, "[jit] tiered up %zu functions, %zu bytecode entry stubs\n", m_stats.m_tiered, m_stats.m_stubs);
             fprintf(stderr, "[jit] calls: once %zu, 2..100 %zu, 101..10000 %zu, >10000 %zu\n", once, le100, ran - once - le100 - gt10k, gt10k);
             fprintf(stderr, "[jit] %zu functions (%zu left to the interpreter), %zu instructions, %zu bytecode bytes, %zu code bytes, lower %.3f ms, emit %.3f ms, ran %zu functions (%zu bytecode bytes)\n",
@@ -423,20 +388,6 @@ class jit_compiler {
     int32_t m_entry_label = -1;
     size_t m_lowered = 0;
     std::unordered_map<size_t, std::pair<int32_t, array_ref<param>>> m_jps;
-    // bytecode cache export: symbols of the constants of the function being lowered, and the
-    // placeholder functions of named callees
-    bool m_export = false;
-    std::vector<jit_csym> m_csyms;
-    std::unordered_map<lean_object *, jit_fn *> m_detached;
-    std::vector<int32_t> m_const_syms;                    // per pool constant, set by `encode`
-    std::vector<std::pair<uint32_t, jit_fn *>> m_fn_words; // `FN` operand words, set by `encode`
-
-    int32_t csym(jit_csym && c) {
-        if (!m_export) return -1;
-        m_csyms.push_back(std::move(c));
-        return m_csyms.size() - 1;
-    }
-    static jit_csym ck(jit_ck k) { jit_csym c; c.m_kind = k; return c; }
 
     [[noreturn]] void unsupported(std::string const & msg) { throw jit_unsupported{msg}; }
 
@@ -487,7 +438,6 @@ class jit_compiler {
         if (is_scalar(o)) return emit_const(dst, reinterpret_cast<u64>(o));
         jit_instr & i = emit(JIT_OP_movk, {dst});
         i.m_k = reinterpret_cast<u64>(o);
-        jit_csym c = ck(jit_ck::obj); c.m_obj = o; i.m_ksym = csym(std::move(c));
     }
 
     /* `dsts[i] := args[i]` for all `i` at once */
@@ -530,30 +480,17 @@ class jit_compiler {
         jit_instr & i = emit(op, {dst});
         i.m_f = reinterpret_cast<void *>(h);
         i.m_k = reinterpret_cast<u64>(&s);
-        if (m_export) {
-            jit_csym c = ck(jit_ck::helper); c.m_n = jit_helper_index(i.m_f); i.m_fsym = csym(std::move(c));
-            jit_csym d = ck(jit_ck::site); d.m_site = &s; i.m_ksym = csym(std::move(d));
-        }
         return i;
     }
 
 public:
-    jit_fn * get_fn(decl const & d, b_obj_arg mod = box(0)) {
-        if (m_export) {
-            auto it = m_detached.find(d.raw());
-            if (it != m_detached.end()) return it->second;
-            jit_fn * f = new jit_fn(d, m_interp.m_env, m_interp.m_opts, jit_fn::detached{});
-            f->m_mod_name = object_ref(mod, true);
-            m_detached[d.raw()] = f;
-            return f;
-        }
+    jit_fn * get_fn(decl const & d) {
         auto it = m_st.m_fns.find(d.raw());
         if (it != m_st.m_fns.end()) return it->second;
         if (g_jit_num_fns >= JIT_MAX_FNS) throw exception("JIT: too many functions");
         jit_fn * f = new jit_fn(g_jit_num_fns, d, m_interp.m_env, m_interp.m_opts);
         g_jit_fn_table[g_jit_num_fns++] = f;
         f->m_num_params = decl_params(d).size(); // `jit_cstub_m` reads it before the first call
-        f->m_mod_name = object_ref(mod, true);
         m_st.m_fns[d.raw()] = f;
         if (g_jit_mode == jit_mode::eager || m_st.m_eager_link) {
             m_batch.push_back(f);
@@ -592,13 +529,12 @@ private:
     }
 
     /* `dst := f(args)` for a native function `f` with integer-class parameters */
-    bool try_ncall(uint32_t dst, void * f, char const * sym, type ret, std::vector<uint32_t> const & args) {
+    bool try_ncall(uint32_t dst, void * f, type ret, std::vector<uint32_t> const & args) {
         if (args.size() > JIT_MAX_NCALL_ARGS) return false;
         std::string op = "ncall" + std::to_string(args.size()) + "_" + ncall_suffix(ret);
         jit_instr & i = emit(op, {dst});
         for (size_t k = 0; k < args.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = args[k];
         i.m_f = f;
-        if (m_export) { jit_csym c = ck(jit_ck::native_sym); c.m_sym = sym; i.m_fsym = csym(std::move(c)); }
         return true;
     }
 
@@ -632,12 +568,10 @@ private:
                 }
                 if (int_class) {
                     void * p = lookup_symbol_in_cur_exe(cname->c_str());
-                    if (p && try_ncall(dst, p, cname->c_str(), decl_type(d), xs)) return;
+                    if (p && try_ncall(dst, p, decl_type(d), xs)) return;
                 }
             }
             if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without stencil");
-            // an imported body without IR at export time: the cache entry would be slower than lowering
-            if (m_export && !extern_c_name(d)) unsupported("opaque callee");
             emit_slow_call(dst, fn, mod, args);
             return;
         }
@@ -654,14 +588,14 @@ private:
                     std::vector<uint32_t> xs;
                     for (size_t i = 0; i < ps.size(); i++)
                         if (param_type(ps[i]) != type::Void) xs.push_back(arg_slot(args[i]));
-                    if (try_ncall(dst, p, sym_name.c_str(), decl_type(d), xs)) return;
+                    if (try_ncall(dst, p, decl_type(d), xs)) return;
                 }
             }
             emit_slow_call(dst, fn, mod, args);
             return;
         }
         // an interpreted function: compile it as well
-        jit_fn * g = get_fn(d, mod);
+        jit_fn * g = get_fn(d);
         for (size_t i = 0; i < args.size(); i++) {
             uint32_t to = JIT_CALLEE_SLOT | (i * 8);
             if (arg_is_irrelevant(args[i])) emit(JIT_OP_movi, {to, 1});
@@ -681,22 +615,16 @@ private:
         if (sym.m_native.m_addr) {
             jit_instr & ac = emit(JIT_OP_alloc_closure, {dst, arity, static_cast<uint32_t>(args.size())});
             ac.m_k = reinterpret_cast<u64>(sym.m_native.m_addr);
-            { jit_csym c = ck(jit_ck::native_decl); c.m_name = fn; c.m_obj = mod; ac.m_ksym = csym(std::move(c)); }
         } else {
-            if (decl_tag(d) != decl_kind::Fun) {
-                if (m_export && !extern_c_name(d)) unsupported("opaque callee");
-                return false;
-            }
+            if (decl_tag(d) != decl_kind::Fun) return false;
             for (param const & p : decl_params(d))
                 if (type_is_scalar(param_type(p))) return false;
-            jit_fn * g = get_fn(d, mod);
+            jit_fn * g = get_fn(d);
             jit_instr & ac = emit(JIT_OP_alloc_closure, {dst, arity + 1, static_cast<uint32_t>(args.size() + 1)});
             ac.m_k = reinterpret_cast<u64>(jit_cstub(arity + 1));
-            { jit_csym c = ck(jit_ck::cstub); c.m_n = arity + 1; ac.m_ksym = csym(std::move(c)); }
             uint32_t t = temp();
             jit_instr & bx = emit(JIT_OP_movk, {t});
             bx.m_k = reinterpret_cast<u64>(box(g->m_index));
-            { jit_csym c = ck(jit_ck::fn_box); c.m_fn = g; bx.m_ksym = csym(std::move(c)); }
             emit(JIT_OP_store64, {dst, closure_field(0), t});
             extra = 1;
         }
@@ -882,7 +810,7 @@ private:
         auto const & sym = m_interp.lookup_symbol(fn, mod);
         if (decl_tag(sym.m_decl) == decl_kind::Extern || sym.m_native.m_addr) return nullptr;
         if (decl_params(sym.m_decl).size() != nargs) return nullptr;
-        return get_fn(sym.m_decl, mod);
+        return get_fn(sym.m_decl);
     }
 
     void lower_body(fn_body const & b0) {
@@ -1015,7 +943,6 @@ private:
         f->m_code.swap(m_st.m_code_buf); f->m_code.clear();
         f->m_label_pos.swap(m_st.m_label_buf); f->m_label_pos.clear();
         m_jps.clear();
-        m_csyms.clear();
         m_max_temps = m_cur_temps = 0;
         decl const & d = f->m_decl;
         array_ref<param> const & ps = decl_params(d);
@@ -1028,17 +955,12 @@ private:
                 (void)param_type(ps[i]);
             }
             m_num_vars = decl_max_var(d).get_small_value();
-            if (m_st.m_stats_on && !m_export) emit(JIT_OP_count).m_k = reinterpret_cast<u64>(&f->m_calls);
+            if (m_st.m_stats_on) emit(JIT_OP_count).m_k = reinterpret_cast<u64>(&f->m_calls);
             jit_instr & en = emit(JIT_OP_enter, {});
             en.m_f = reinterpret_cast<void *>(&jit_helpers::stack_overflow);
-            if (m_export) { jit_csym c = ck(jit_ck::helper); c.m_n = jit_helper_index(en.m_f); en.m_fsym = csym(std::move(c)); }
             m_entry_label = new_label();
             place(m_entry_label);
-            if (g_jit_mode == jit_mode::tier || m_export) {
-                jit_instr & ti = emit(JIT_OP_tier);
-                ti.m_k = reinterpret_cast<u64>(f->m_rt);
-                ti.m_ksym = csym(ck(jit_ck::rt));
-            }
+            if (g_jit_mode == jit_mode::tier) emit(JIT_OP_tier).m_k = reinterpret_cast<u64>(f->m_rt);
             lower_body(decl_fun_body(d));
             f->m_frame_bytes = (m_num_vars + m_max_temps) * 8;
         } catch (jit_unsupported & ex) {
@@ -1107,8 +1029,6 @@ private:
 
     /* the bytecode of `f`: per instruction the op, then one word per hole of the op */
     void encode(jit_fn * f) {
-        m_const_syms.clear();
-        m_fn_words.clear();
         size_t n = f->m_code.size();
         std::vector<int32_t> & word_of = m_st.m_word_buf;
         std::vector<bool> & fall = m_st.m_fall_buf;
@@ -1140,9 +1060,9 @@ private:
                 unsigned h = __builtin_ctz(m);
                 uint32_t v;
                 if (h < JIT_NUM_OPERANDS) v = resolve(f, in.m_ops[h]);
-                else if (h == JIT_HOLE_K) { v = f->m_consts.size(); f->m_consts.push_back(in.m_k); m_const_syms.push_back(in.m_ksym); }
-                else if (h == JIT_HOLE_F) { v = f->m_consts.size(); f->m_consts.push_back(reinterpret_cast<u64>(in.m_f)); m_const_syms.push_back(in.m_fsym); }
-                else if (h == JIT_HOLE_FN) { v = in.m_callee->m_index; if (m_export) m_fn_words.push_back({static_cast<uint32_t>(f->m_bc.size()), in.m_callee}); }
+                else if (h == JIT_HOLE_K) { v = f->m_consts.size(); f->m_consts.push_back(in.m_k); }
+                else if (h == JIT_HOLE_F) { v = f->m_consts.size(); f->m_consts.push_back(reinterpret_cast<u64>(in.m_f)); }
+                else if (h == JIT_HOLE_FN) v = in.m_callee->m_index;
                 else if (h == JIT_HOLE_TARGET) v = static_cast<uint32_t>(word_of[f->m_label_pos[in.m_label]] - word_of[i]);
                 else throw exception("JIT: unknown hole");
                 f->m_bc.push_back(v);
@@ -1335,220 +1255,6 @@ private:
         }
     }
 
-    /* -----------------------------------------------------------------------------------------
-       Bytecode cache. An entry is a `JitBytecode`: the code words are
-
-         num_params frame_bytes #bc #consts #callees #sites
-         bc...                                    (`FN` operands index the callees)
-         (kind a lo hi)...                        per constant, see `jit_ck`
-         (name mod)...                            per callee, indices in `names`
-         (fn mod type nargs args...)...           per site, `fn` and `mod` indices in `names`
-
-       and `ldconst` gets a fresh constant index when decoded. */
-    struct jit_writer {
-        std::vector<uint32_t> m_w;
-        std::vector<object *> m_names, m_lits;
-        std::unordered_map<object *, uint32_t> m_name_idx;
-        uint32_t name_idx(object * n) {
-            auto it = m_name_idx.find(n);
-            if (it != m_name_idx.end()) return it->second;
-            inc(n);
-            m_names.push_back(n);
-            return m_name_idx[n] = m_names.size() - 1;
-        }
-        void put(uint32_t v) { m_w.push_back(v); }
-        void put64(uint64_t v) { put(static_cast<uint32_t>(v)); put(static_cast<uint32_t>(v >> 32)); }
-    };
-    static object * to_array(std::vector<object *> const & xs) {
-        object * a = lean_alloc_array(xs.size(), xs.size());
-        for (size_t i = 0; i < xs.size(); i++) lean_array_cptr(a)[i] = xs[i];
-        return a;
-    }
-
-    object * serialize(jit_fn * f) {
-        jit_writer w;
-        std::vector<jit_fn *> callees;
-        std::unordered_map<jit_fn *, uint32_t> callee_idx;
-        std::vector<jit_site *> sites;
-        std::unordered_map<jit_site *, uint32_t> site_idx;
-        auto callee = [&](jit_fn * g) {
-            auto it = callee_idx.find(g);
-            if (it != callee_idx.end()) return it->second;
-            callees.push_back(g);
-            return callee_idx[g] = callees.size() - 1;
-        };
-        auto site = [&](jit_site * x) {
-            auto it = site_idx.find(x);
-            if (it != site_idx.end()) return it->second;
-            sites.push_back(x);
-            return site_idx[x] = sites.size() - 1;
-        };
-        std::vector<uint32_t> bc = f->m_bc;
-        for (auto const & [word, g] : m_fn_words) bc[word] = callee(g);
-        std::vector<uint32_t> consts;
-        for (size_t c = 0; c < f->m_consts.size(); c++) {
-            int32_t si = m_const_syms[c];
-            if (si < 0) { consts.push_back(0); consts.push_back(0); consts.push_back(f->m_consts[c]); consts.push_back(f->m_consts[c] >> 32); continue; }
-            jit_csym const & y = m_csyms[si];
-            uint32_t a = 0;
-            uint64_t b = 0;
-            switch (y.m_kind) {
-            case jit_ck::raw: b = f->m_consts[c]; break;
-            case jit_ck::obj: a = w.m_lits.size(); inc(y.m_obj); w.m_lits.push_back(y.m_obj); break;
-            case jit_ck::helper: case jit_ck::cstub: a = y.m_n; break;
-            case jit_ck::site: a = site(y.m_site); break;
-            case jit_ck::native_sym: a = w.name_idx(name(y.m_sym.c_str()).steal()); break;
-            case jit_ck::native_decl: a = w.name_idx(y.m_name.raw()); b = w.name_idx(y.m_obj); break;
-            case jit_ck::fn_box: a = callee(y.m_fn); break;
-            case jit_ck::rt: break;
-            }
-            consts.push_back(static_cast<uint32_t>(y.m_kind)); consts.push_back(a);
-            consts.push_back(static_cast<uint32_t>(b)); consts.push_back(static_cast<uint32_t>(b >> 32));
-        }
-        w.put(f->m_num_params); w.put(f->m_frame_bytes); w.put(bc.size()); w.put(f->m_consts.size());
-        // callees and sites are complete only now
-        std::vector<uint32_t> tail;
-        for (jit_fn * g : callees) { tail.push_back(w.name_idx(g->m_name.raw())); tail.push_back(w.name_idx(g->m_mod_name.raw())); }
-        size_t ncallees = callees.size();
-        for (jit_site * x : sites) {
-            tail.push_back(w.name_idx(x->m_fn.raw())); tail.push_back(w.name_idx(x->m_mod.raw()));
-            tail.push_back(static_cast<uint32_t>(x->m_type)); tail.push_back(x->m_args.size());
-            tail.insert(tail.end(), x->m_args.begin(), x->m_args.end());
-        }
-        w.put(ncallees); w.put(sites.size());
-        w.m_w.insert(w.m_w.end(), bc.begin(), bc.end());
-        w.m_w.insert(w.m_w.end(), consts.begin(), consts.end());
-        w.m_w.insert(w.m_w.end(), tail.begin(), tail.end());
-        object * code = lean_alloc_sarray(1, w.m_w.size() * 4, w.m_w.size() * 4);
-        memcpy(lean_sarray_cptr(code), w.m_w.data(), w.m_w.size() * 4);
-        object * r = lean_alloc_ctor(0, 4, 0);
-        inc(f->m_name.raw());
-        lean_ctor_set(r, 0, f->m_name.raw());
-        lean_ctor_set(r, 1, code);
-        lean_ctor_set(r, 2, to_array(w.m_names));
-        lean_ctor_set(r, 3, to_array(w.m_lits));
-        return r;
-    }
-
-    /* the bytecode of `f` from the cache; `false` if there is none or it does not fit this process */
-    bool decode(jit_fn * f) {
-        try {
-            return decode_core(f);
-        } catch (exception &) {
-            m_st.m_stats.m_cache_rejects++;
-            return false;
-        }
-    }
-    bool decode_core(jit_fn * f) {
-        object_ref e(lean_jit_find_bytecode(m_interp.m_env.raw(), f->m_mod_name.raw(), f->m_name.raw()));
-        if (is_scalar(e.raw())) { m_st.m_stats.m_cache_misses++; return false; }
-        object * b = cnstr_get(e.raw(), 0);
-        uint32_t const * w = reinterpret_cast<uint32_t const *>(lean_sarray_cptr(cnstr_get(b, 1)));
-        object * names = cnstr_get(b, 2);
-        object * lits = cnstr_get(b, 3);
-        auto nm = [&](uint32_t i) { return lean_array_get_core(names, i); };
-        uint32_t num_params = w[0], frame = w[1], nbc = w[2], nconsts = w[3], ncallees = w[4], nsites = w[5];
-        uint32_t const * bc = w + 6;
-        uint32_t const * cs = bc + nbc;
-        uint32_t const * tl = cs + 4 * nconsts;
-        // resolve first, so that a rejected entry leaves no trace
-        std::vector<decl> callee_decls;
-        std::vector<object *> callee_mods;
-        for (uint32_t i = 0; i < ncallees; i++) {
-            name fn(nm(tl[2 * i]), true);
-            object * mod = nm(tl[2 * i + 1]);
-            auto const & sym = m_interp.lookup_symbol(fn, mod);
-            if (decl_tag(sym.m_decl) != decl_kind::Fun || sym.m_native.m_addr) { m_st.m_stats.m_cache_rejects++; return false; }
-            callee_decls.push_back(sym.m_decl);
-            callee_mods.push_back(mod);
-        }
-        std::vector<u64> consts(nconsts);
-        for (uint32_t c = 0; c < nconsts; c++) {
-            uint32_t const * x = cs + 4 * c;
-            jit_ck k = static_cast<jit_ck>(x[0]);
-            u64 v = x[2] | (static_cast<u64>(x[3]) << 32);
-            if (k == jit_ck::native_sym) {
-                void * p = lookup_symbol_in_cur_exe(name(nm(x[1]), true).get_string().data());
-                if (!p) { m_st.m_stats.m_cache_rejects++; return false; }
-                consts[c] = reinterpret_cast<u64>(p);
-            } else if (k == jit_ck::native_decl) {
-                auto const & sym = m_interp.lookup_symbol(name(nm(x[1]), true), nm(static_cast<uint32_t>(v)));
-                if (!sym.m_native.m_addr) { m_st.m_stats.m_cache_rejects++; return false; }
-                consts[c] = reinterpret_cast<u64>(sym.m_native.m_addr);
-            } else {
-                consts[c] = v;
-            }
-        }
-        std::vector<jit_fn *> callees;
-        for (uint32_t i = 0; i < ncallees; i++) callees.push_back(get_fn(callee_decls[i], callee_mods[i]));
-        std::vector<jit_site *> sites;
-        uint32_t const * p = tl + 2 * ncallees;
-        for (uint32_t i = 0; i < nsites; i++) {
-            jit_site & x = new_site(name(nm(p[0]), true), nm(p[1]));
-            x.m_type = static_cast<type>(p[2]);
-            x.m_args.assign(p + 4, p + 4 + p[3]);
-            p += 4 + p[3];
-            sites.push_back(&x);
-        }
-        for (uint32_t c = 0; c < nconsts; c++) {
-            uint32_t const * x = cs + 4 * c;
-            switch (static_cast<jit_ck>(x[0])) {
-            case jit_ck::obj: consts[c] = reinterpret_cast<u64>(lean_array_get_core(lits, x[1])); break;
-            case jit_ck::helper: consts[c] = reinterpret_cast<u64>(g_jit_helper_table[x[1]]); break;
-            case jit_ck::site: consts[c] = reinterpret_cast<u64>(sites[x[1]]); break;
-            case jit_ck::cstub: consts[c] = reinterpret_cast<u64>(jit_cstub(x[1])); break;
-            case jit_ck::fn_box: consts[c] = reinterpret_cast<u64>(box(callees[x[1]]->m_index)); break;
-            case jit_ck::rt: consts[c] = reinterpret_cast<u64>(f->m_rt); break;
-            default: break;
-            }
-        }
-        f->m_num_params = num_params;
-        f->m_frame_bytes = frame;
-        f->m_bc.assign(bc, bc + nbc);
-        for (size_t i = 0; i < nbc; ) {
-            uint16_t op = f->m_bc[i];
-            uint32_t mask = operand_mask(op);
-            size_t k = i + 1, kb = 0, kk = 0;
-            for (unsigned h = 0; h < 32; h++) {
-                if (!(mask & (1u << h))) continue;
-                if (h == JIT_HOLE_FN) f->m_bc[k] = callees[f->m_bc[k]]->m_index;
-                if (h == JIT_HOLE_B) kb = k;
-                if (h == JIT_HOLE_K) kk = k;
-                k++;
-            }
-            if (op == JIT_OP_ldconst) {
-                // operand `B` is the constant index of the site in `K`
-                jit_site * x = reinterpret_cast<jit_site *>(consts[f->m_bc[kk]]);
-                x->m_const_idx = g_jit_num_consts++;
-                f->m_bc[kb] = x->m_const_idx;
-            }
-            i = k;
-        }
-        f->m_consts = std::move(consts);
-        jit_publish_bc(f);
-        m_st.m_stats.m_bc_bytes += f->m_bc.size() * 4 + f->m_consts.size() * 8;
-        m_st.m_stats.m_cache_hits++;
-        return true;
-    }
-
-public:
-    /* the cache entries of the IR functions `decls` */
-    object * export_bytecode(array_ref<decl> const & decls) {
-        m_export = true;
-        std::vector<object *> out;
-        for (decl const & d : decls) {
-            if (decl_tag(d) != decl_kind::Fun) continue;
-            jit_fn * f = get_fn(d);
-            lower_fn(f);
-            if (!f->m_supported) continue;
-            encode(f);
-            out.push_back(serialize(f));
-        }
-        for (auto & [k, f] : m_detached) delete f;
-        m_detached.clear();
-        return to_array(out);
-    }
-
 public:
     /* machine code for `f`, which runs as bytecode */
     void tier_up(jit_fn * f) {
@@ -1592,41 +1298,8 @@ public:
 
     void materialize(jit_fn * f) {
         if (f->m_linked) return;
-        {
-            if (m_st.m_use_cache && decode(f)) {
-                if (!m_st.m_check_cache) return;
-                // debug: the decoded bytecode equals the lowered one, up to constant indices
-                std::vector<uint32_t> dec = f->m_bc;
-                f->m_bc.clear(); f->m_consts.clear();
-                lower_fn(f);
-                encode(f);
-                bool same = true;
-                size_t at = 0;
-                for (size_t i = 0; same && i < dec.size() && i < f->m_bc.size(); ) {
-                    uint16_t op = dec[i];
-                    at = i;
-                    if (op != f->m_bc[i]) { same = false; break; }
-                    size_t n = __builtin_popcount(operand_mask(op));
-                    for (size_t k = 1; k <= n; k++)
-                        if (dec[i + k] != f->m_bc[i + k] && op != JIT_OP_ldconst) same = false;
-                    i += 1 + n;
-                }
-                if (same && dec.size() != f->m_bc.size()) { same = false; at = std::min(dec.size(), f->m_bc.size()); }
-                if (!same) {
-                    auto show = [&](std::vector<uint32_t> const & v) {
-                        if (at >= v.size()) return std::string("end");
-                        std::string r = jit_stencils[v[at]].m_name;
-                        for (size_t k = 1; k <= static_cast<size_t>(__builtin_popcount(operand_mask(v[at]))) && at + k < v.size(); k++) r += " " + std::to_string(v[at + k]);
-                        return r;
-                    };
-                    fprintf(stderr, "[jit] cache mismatch: %s at word %zu of %zu/%zu: cached `%s`, lowered `%s`\n", jit_name_str(f->m_name).c_str(),
-                            at, dec.size(), f->m_bc.size(), show(dec).c_str(), show(f->m_bc).c_str());
-                }
-                return;
-            }
-            lower_fn(f);
-            encode(f);
-        }
+        lower_fn(f);
+        encode(f);
     }
 };
 
@@ -1662,19 +1335,6 @@ extern "C" u64 jit_link_call(jit_rt * rt, u64 * fp) {
     return interpreter::with_interpreter<u64>(f->m_env, f->m_opts, f->m_name, [&](interpreter & i) {
         return jit_helpers::call_decl(i, f, vals);
     });
-}
-
-/* the bytecode cache entries of a module, if `LEAN_JIT_CACHE` is set */
-extern "C" LEAN_EXPORT object * lean_jit_export_bytecode(b_obj_arg env, b_obj_arg decls) {
-    if (!getenv("LEAN_JIT_CACHE")) return lean_mk_empty_array();
-    // the state of the JIT if it runs, else one used only here
-    static jit_state * st = jit_enabled() ? g_jit : new jit_state();
-    std::lock_guard<std::recursive_mutex> lock(st->m_mutex);
-    elab_environment e(env, true);
-    options opts;
-    interpreter interp(e, opts);
-    jit_compiler c(interp, *st);
-    return c.export_bytecode(array_ref<decl>(decls, true));
 }
 
 /* compiles the function of `rt` at its tiering threshold, see the `tier` op */

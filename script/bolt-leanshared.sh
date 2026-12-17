@@ -46,7 +46,7 @@ optimize)
   mv "$dir/merged.fdata.tmp" "$dir/merged.fdata"
   mv "$lib" "$prebolt"
   if ! "$LLVM_BOLT" "$prebolt" -o "$lib" -data "$dir/merged.fdata" \
-      -reorder-blocks=ext-tsp -reorder-functions=cdsort -split-functions -split-all-cold -split-eh \
+      -reorder-blocks=ext-tsp -reorder-functions=cdsort -split-functions -split-all-cold \
       -icf=safe -lite=1 -thread-count=1 > "$dir/llvm-bolt.log" 2>&1; then
     mv "$prebolt" "$lib"
     cat "$dir/llvm-bolt.log" >&2

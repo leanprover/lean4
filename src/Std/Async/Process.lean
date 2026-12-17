@@ -9,8 +9,8 @@ prelude
 public import Std.Time
 public import Std.Internal.UV.System
 public import Std.Data.HashMap
-import Init.Data.Ord.UInt
 public import Init.Data.String.Lossy
+import Init.Data.Ord.UInt
 
 public section
 
@@ -159,21 +159,16 @@ def getParentId : IO PId :=
   PId.mk <$> UV.System.osGetPpid
 
 /--
-Gets the current working directory.
-
-`System.FilePath` holds a `String`, so a directory whose name is not valid UTF-8 comes back with
-every byte outside a well-formed encoding replaced by `U+FFFD`. Use `Std.Path.currentDir` to read
-it without loss.
+Gets the current working directory, replacing each ill-formed UTF-8 sequence in its name with
+`U+FFFD`.
 -/
 @[inline]
 def getCwd : IO System.FilePath :=
-  System.FilePath.mk <$> String.fromUTF8Lossy <$> UV.System.cwd
+  (System.FilePath.mk ∘ String.fromUTF8Lossy) <$> UV.System.cwd
 
 /--
-Changes the current working directory to a new one.
-
-`System.FilePath` holds a `String`, so a directory whose name is not valid UTF-8 cannot be named
-here at all. Use `Std.Path.setCurrentDir` to enter one.
+Changes the current working directory to a new one. A directory whose name is not valid UTF-8
+cannot be named by a `System.FilePath`.
 -/
 @[inline]
 def setCwd (path : System.FilePath) : IO Unit :=

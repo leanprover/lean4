@@ -140,33 +140,26 @@ opaque cpuInfo : IO (Array CPUInfo)
 Gets the current working directory, as raw bytes.
 
 Paths are byte strings on POSIX and WTF-8 on Windows, so the result is not guaranteed to be valid
-UTF-8; decode it with `String.fromUTF8Lossy` only where losing information is acceptable.
+UTF-8; decode it with `String.fromUTF8Lossy` only where losing information is acceptable. Every
+function here that takes a path as bytes fails if it contains a null byte.
 -/
 @[extern "lean_uv_cwd"]
 opaque cwd : IO ByteArray
 
 /--
-Changes the current working directory, taking the path as raw bytes.
-
-Bytes rather than a `String`, so that a directory a `String` cannot spell — arbitrary bytes on POSIX
-and an unpaired surrogate on Windows — is reachable. See `cwd` for the same reasoning on the way in.
+Changes the current working directory, taking the path as raw bytes (see `cwd`).
 -/
 @[extern "lean_uv_chdir"]
 opaque chdir : @& ByteArray → IO Unit
 
 /--
-Gets the path to the current user's home directory, as raw bytes.
-
-Paths are byte strings on POSIX and WTF-8 on Windows, so the result is not guaranteed to be valid
-UTF-8; decode it with `String.fromUTF8Lossy` only where losing information is acceptable.
+Gets the path to the current user's home directory, as raw bytes (see `cwd`).
 -/
 @[extern "lean_uv_os_homedir"]
 opaque osHomedir : IO ByteArray
 
 /--
-Gets the path to the temporary directory, as raw bytes.
-
-Not guaranteed to be valid UTF-8, for the same reason as `osHomedir`.
+Gets the path to the temporary directory, as raw bytes (see `cwd`).
 -/
 @[extern "lean_uv_os_tmpdir"]
 opaque osTmpdir : IO ByteArray
@@ -299,54 +292,43 @@ Returns the available memory for allocation in bytes.
 opaque availableMemory : IO UInt64
 
 /--
-Resolve the canonical absolute path of `path`, expanding all symlinks. Fails if any component
-does not exist on the file system.
-
-Takes and returns raw bytes, since a path need not be valid UTF-8 (see `cwd`). Fails if `path`
-contains a null byte.
+Gets the canonical absolute path of `path`, expanding all symlinks. Fails if any component does
+not exist on the file system.
 -/
-@[extern "lean_uv_realpath"]
+@[extern "lean_uv_real_path"]
 opaque realPath : @& ByteArray → IO ByteArray
 
 /--
-The entries of the directory `path`, in the order the OS lists them and leaving out `.` and `..`:
-each name as raw bytes, with the kind the directory listing records for it, not following a
-symbolic link: `1` a regular file, `2` a directory, `3` a symbolic link, `4` anything else, and `0`
-when the file system did not record a kind.
+Gets the entries of the directory `path`, leaving out `.` and `..`: each name as raw bytes, with
+the kind the directory listing records for it, not following a symbolic link: `1` a regular file,
+`2` a directory, `3` a symbolic link, `4` anything else, and `0` when the file system did not record
+a kind.
 
-Takes and returns raw bytes, since a name need not be valid UTF-8 (see `cwd`). Fails if `path`
-contains a null byte.
+On POSIX the entries are sorted by the bytes of their names. On Windows they come in the order the
+file system lists them.
 -/
 @[extern "lean_uv_read_dir"]
 opaque readDir : @& ByteArray → IO (Array (ByteArray × UInt8))
 
 /--
-The kind of what `path` names, read without following it if it is a symbolic link, coded as for
-`readDir`, or `0` if nothing is there. Every failure but a missing name is raised.
-
-Takes raw bytes, since a path need not be valid UTF-8 (see `cwd`). Fails if `path` contains a null
-byte.
+Gets the kind of what `path` names, read without following it if it is a symbolic link, coded as
+for `readDir`, or `0` if no entry has that name (`ENOENT`). Every other failure is raised, including
+`ENOTDIR` when a component before the last names a file rather than a directory.
 -/
 @[extern "lean_uv_lstat_kind"]
 opaque lstatKind : @& ByteArray → IO UInt8
 
 /--
-The target of the symbolic link `path`, as stored in the link, without resolving it. Fails if
+Gets the target of the symbolic link `path`, as stored in the link, without resolving it. Fails if
 `path` is not a symbolic link.
-
-Takes and returns raw bytes, since a path need not be valid UTF-8 (see `cwd`). Fails if `path`
-contains a null byte.
 -/
-@[extern "lean_uv_readlink"]
+@[extern "lean_uv_read_link"]
 opaque readLink : @& ByteArray → IO ByteArray
 
 /--
-Whether `path`, following symbolic links, names a regular file the process may execute. On Windows,
-where the OS keeps no such permission, whether it names a regular file. `false` if the OS cannot
-report on `path` at all, as for a missing name.
-
-Takes raw bytes, since a path need not be valid UTF-8 (see `cwd`). Fails if `path` contains a null
-byte.
+Checks whether `path`, following symbolic links, names a regular file the process may execute. On
+Windows, where the OS keeps no such permission, checks only that it names a regular file. `false` if
+the OS cannot report on `path` at all, as for a missing name.
 -/
 @[extern "lean_uv_is_executable_file"]
 opaque isExecutableFile : @& ByteArray → IO Bool

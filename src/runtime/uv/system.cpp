@@ -9,12 +9,9 @@ Author: Sofia Rodrigues
 #include <limits>
 #include <memory>
 #include <new>
-#if !defined(LEAN_WINDOWS)
-#include <unistd.h>
-#endif
 #include "runtime/uv/system.h"
 #include "runtime/uv/util.h"
-#ifdef LEAN_EMSCRIPTEN
+#if !defined(LEAN_WINDOWS)
 #include <unistd.h>
 #endif
 
@@ -312,8 +309,8 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_os_environ() {
     return lean_io_result_mk_ok(env_array);
 }
 
-// The value of the environment variable `name`, made into an object by `mk`, or `none` if it is unset
-// or `name` cannot name one.
+// The value of the environment variable `name`, made into an object by `mk`, or `none` if it is
+// unset or `name` cannot name one.
 static lean_obj_res os_getenv(b_obj_arg name, lean_obj_res (*mk)(const char*, size_t)) {
     const char* name_str = lean_string_cstr(name);
     if (strlen(name_str) != lean_string_size(name) - 1 || !is_env_var_name(name_str)) {
@@ -568,32 +565,13 @@ static lean_obj_res uv_fs_path_result(
 }
 
 // Std.Internal.UV.System.realPath : @& ByteArray → IO ByteArray
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_realpath(b_obj_arg path) {
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_real_path(b_obj_arg path) {
     return uv_fs_path_result(path, uv_fs_realpath);
 }
 
-// The entry kinds `readDir` and `lstatKind` report: 1 file, 2 directory, 3 symbolic link, 4 anything
-// else. `readDir` reports 0 for a kind the file system did not record, `lstatKind` for a missing name.
-static uint8_t entry_kind_of_mode(uint64_t mode) {
-    switch (mode & S_IFMT) {
-    case S_IFREG: return 1;
-    case S_IFDIR: return 2;
-    case S_IFLNK: return 3;
-    default: return 4;
-    }
-}
-
-static uint8_t entry_kind_of_dirent(uv_dirent_type_t type) {
-    switch (type) {
-    case UV_DIRENT_UNKNOWN: return 0;
-    case UV_DIRENT_FILE: return 1;
-    case UV_DIRENT_DIR: return 2;
-    case UV_DIRENT_LINK: return 3;
-    default: return 4;
-    }
-}
-
 // Std.Internal.UV.System.readDir : @& ByteArray → IO (Array (ByteArray × UInt8))
+// Entry kinds, shared with `lstatKind`: 0 not recorded (for `lstatKind`: missing), 1 file,
+// 2 directory, 3 symbolic link, 4 anything else.
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path) {
     lean_obj_res err;
     std::unique_ptr<char[]> path_str = path_cstr(path, &err);
@@ -620,9 +598,17 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_dir(b_obj_arg path) {
             uv_fs_req_cleanup(&req);
             return io_result_mk_path_error(result, path);
         }
+        uint8_t kind;
+        switch (entry.type) {
+        case UV_DIRENT_UNKNOWN: kind = 0; break;
+        case UV_DIRENT_FILE: kind = 1; break;
+        case UV_DIRENT_DIR: kind = 2; break;
+        case UV_DIRENT_LINK: kind = 3; break;
+        default: kind = 4; break;
+        }
         lean_object* pair = lean_alloc_ctor(0, 2, 0);
         lean_ctor_set(pair, 0, mk_byte_array(entry.name, strlen(entry.name)));
-        lean_ctor_set(pair, 1, lean_box(entry_kind_of_dirent(entry.type)));
+        lean_ctor_set(pair, 1, lean_box(kind));
         entries = lean_array_push(entries, pair);
     }
 
@@ -650,13 +636,19 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_lstat_kind(b_obj_arg path) {
         return io_result_mk_path_error(result, path);
     }
 
-    uint8_t kind = entry_kind_of_mode(req.statbuf.st_mode);
+    uint8_t kind;
+    switch (req.statbuf.st_mode & S_IFMT) {
+    case S_IFREG: kind = 1; break;
+    case S_IFDIR: kind = 2; break;
+    case S_IFLNK: kind = 3; break;
+    default: kind = 4; break;
+    }
     uv_fs_req_cleanup(&req);
     return lean_io_result_mk_ok(lean_box(kind));
 }
 
 // Std.Internal.UV.System.readLink : @& ByteArray → IO ByteArray
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_readlink(b_obj_arg path) {
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_link(b_obj_arg path) {
     return uv_fs_path_result(path, uv_fs_readlink);
 }
 
@@ -881,7 +873,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_get_available_memory() {
 }
 
 // Std.Internal.UV.System.realPath : @& ByteArray → IO ByteArray
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_realpath(b_obj_arg path) {
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_real_path(b_obj_arg path) {
     lean_always_assert(
         false && ("Please build a version of Lean4 with libuv to invoke this.")
     );
@@ -902,7 +894,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_lstat_kind(b_obj_arg path) {
 }
 
 // Std.Internal.UV.System.readLink : @& ByteArray → IO ByteArray
-extern "C" LEAN_EXPORT lean_obj_res lean_uv_readlink(b_obj_arg path) {
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_read_link(b_obj_arg path) {
     lean_always_assert(
         false && ("Please build a version of Lean4 with libuv to invoke this.")
     );

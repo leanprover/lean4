@@ -6,8 +6,9 @@ from an unset variable, values containing `=` or non-ASCII text round-trip, valu
 1024-byte stack buffer of `osGetenv` (including a multi-byte character straddling it) and a 1 MB
 value come back whole, and names or values with an embedded NUL are rejected instead of being
 truncated at the NUL. `osGetenvBytes` returns the value as raw bytes, `readDir` lists names as
-raw bytes with their kinds, `lstatKind` reads a kind without following a link, `readLink` reads a
-link's target as raw bytes, and `isExecutableFile` asks for a regular file the process may run.
+raw bytes with their kinds (sorted by bytes on POSIX), `lstatKind` reads a kind without following a
+link and raises every failure but a missing name, `readLink` reads a link's target as raw bytes,
+and `isExecutableFile` asks for a regular file the process may run.
 `cwd` is checked on macOS at and past `PATH_MAX` bytes, where the buffer has to grow.
 -/
 
@@ -85,10 +86,14 @@ def expectInvalidArgument (what : String) (x : IO α) : IO Unit := do
     for n in ["a", "b c", ".d"] do
       IO.FS.writeFile s!"{root}/{n}" ""
     IO.FS.createDir s!"{root}/sub"
-    let entries := (← System.readDir root.toUTF8).map (fun (e : ByteArray × UInt8) => (String.fromUTF8! e.1, e.2))
-      |>.qsort (·.1 < ·.1)
+    let listed := (← System.readDir root.toUTF8).map fun (e : ByteArray × UInt8) =>
+      (String.fromUTF8! e.1, e.2)
+    let entries := listed.qsort (·.1 < ·.1)
     -- `0` means the file system recorded no kind; APFS, ext4 and NTFS all record one.
     check "readDir" (entries == #[(".d", 1), ("a", 1), ("b c", 1), ("sub", 2)]) s!"{entries}"
+    -- On POSIX libuv sorts the entries by their bytes.
+    unless System.Platform.isWindows do
+      check "readDir sorted" (listed == entries) s!"{listed}"
     check "lstatKind file" ((← System.lstatKind s!"{root}/a".toUTF8) == 1)
     check "lstatKind dir" ((← System.lstatKind s!"{root}/sub".toUTF8) == 2)
     check "lstatKind missing" ((← System.lstatKind s!"{root}/missing".toUTF8) == 0)
@@ -112,6 +117,11 @@ def expectInvalidArgument (what : String) (x : IO α) : IO Unit := do
       discard <| IO.Process.run { cmd := "ln", args := #["-s", "a", s!"{root}/toa"] }
       check "isExecutableFile follows a link" (← System.isExecutableFile s!"{root}/toa".toUTF8)
       check "isExecutableFile dangling link" !(← System.isExecutableFile s!"{root}/link".toUTF8)
+      -- Only a missing name reads as `0`: a file where a directory should be is an error.
+      match ← (System.lstatKind s!"{root}/a/x".toUTF8).toBaseIO with
+      | .error (.inappropriateType ..) => pure ()
+      | .error e => throw <| IO.userError s!"lstatKind under a file: unexpected error {e}"
+      | .ok k => throw <| IO.userError s!"lstatKind under a file: read {k}"
     match ← (System.readDir s!"{root}/missing".toUTF8).toBaseIO with
     | .error (.noFileOrDirectory f ..) =>
       check "readDir error names the path" (f.endsWith "missing") f

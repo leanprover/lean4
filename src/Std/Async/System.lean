@@ -274,22 +274,18 @@ def getEnv : IO Environment := do
   return ⟨HashMap.insertMany (.emptyWithCapacity array.size) array⟩
 
 /--
-Gets the current user's home directory.
-
-A `FilePath` holds a `String`, so a home directory whose name is not valid UTF-8 comes back with
-every ill-formed byte replaced by `U+FFFD`. Use `Std.Path.homeDir` to keep it intact.
+Gets the current user's home directory, replacing each ill-formed UTF-8 sequence in its name with
+`U+FFFD`.
 -/
 @[inline]
 def getHomeDir : IO FilePath :=
   (FilePath.mk ∘ String.fromUTF8Lossy) <$> UV.System.osHomedir
 
 /--
-Gets the temporary directory.
-
-Decoding is lossy in the same way as `getHomeDir`; use `Std.Path.tempDir` to keep the path intact.
+Gets the temporary directory, replacing each ill-formed UTF-8 sequence in its name with `U+FFFD`.
 -/
 @[inline]
-def getTmpDir : IO FilePath := do
+def getTmpDir : IO FilePath :=
   (FilePath.mk ∘ String.fromUTF8Lossy) <$> UV.System.osTmpdir
 
 /--

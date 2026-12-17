@@ -20,10 +20,13 @@ fun motive x h_1 h_2 => simple._sparseCasesOn_1 x (fun u => h_1 u) fun h => h_2 
 -- Check that the splitter re-uses the sparseCasesOn generated for the matcher:
 
 /--
-info: private def simple.match_1.splitter.{u_1} : (motive : Expr → Sort u_1) →
-  (x : Expr) →
-    ((u : Level) → motive (sort u)) → ((x : Expr) → (∀ (u : Level), x = sort u → False) → motive x) → motive x :=
-fun motive x h_1 h_2 => simple._sparseCasesOn_1 x (fun u => h_1 u) fun h => h_2 x ⋯
+info: private theorem simple.match_1.splitter : ∀ (motive : Expr → Prop) (x : Expr),
+  (∀ (u : Level), motive (sort u)) → (∀ (x : Expr), (∀ (u : Level), x = sort u → False) → motive x) → motive x :=
+fun motive x h_1 h_2 =>
+  simple._sparseCasesOn_1 x (fun u => h_1 u) fun h =>
+    h_2 x fun u x_1 =>
+      Eq.ndrec (motive := fun x => HasNotBit 8 x.ctorIdx → False)
+        (fun h => absurd (Nat.eq_of_beq_eq_true (Eq.refl true)) h) (Eq.symm x_1) h
 -/
 #guard_msgs in
 #print simple.match_1.splitter
@@ -54,13 +57,13 @@ info: expensive.match_1.{u_1} (motive : Expr → Expr → Sort u_1) (x✝ x✝¹
 #guard_msgs in
 #check expensive.match_1
 /--
-info: expensive.match_1.splitter.{u_1} (motive : Expr → Expr → Sort u_1) (x✝ x✝¹ : Expr)
+info: expensive.match_1.splitter (motive : Expr → Expr → Prop) (x✝ x✝¹ : Expr)
   (h_1 :
-    Unit →
+    ∀ (_ : Unit),
       motive (((sort zero.succ).app (sort zero.succ)).app (sort zero.succ))
         (((sort zero.succ).app (sort zero.succ)).app (sort zero.succ)))
   (h_2 :
-    (x x_1 : Expr) →
+    ∀ (x x_1 : Expr),
       (x = ((sort zero.succ).app (sort zero.succ)).app (sort zero.succ) →
           x_1 = ((sort zero.succ).app (sort zero.succ)).app (sort zero.succ) → False) →
         motive x x_1) :

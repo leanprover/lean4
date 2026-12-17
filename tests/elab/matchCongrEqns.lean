@@ -14,9 +14,9 @@ def myTest {α}
 
 -- #check myTest.match_1
 /--
-info: myTest.match_1.splitter.{u_1, u_2} {α : Type u_1} (motive : List α → Sort u_2) (x✝ : List α)
-  (h_1 : (a : α) → (dc : List α) → x✝ = a :: dc → motive (a :: dc))
-  (h_2 : (x' : List α) → (∀ (a : α) (dc : List α), x' = a :: dc → False) → x✝ = x' → motive x') : motive x✝
+info: myTest.match_1.splitter.{u_1} {α : Type u_1} (motive : List α → Prop) (x✝ : List α)
+  (h_1 : ∀ (a : α) (dc : List α), x✝ = a :: dc → motive (a :: dc))
+  (h_2 : ∀ (x' : List α), (∀ (a : α) (dc : List α), x' = a :: dc → False) → x✝ = x' → motive x') : motive x✝
 -/
 #guard_msgs(pass trace, all) in
 #check myTest.match_1.splitter

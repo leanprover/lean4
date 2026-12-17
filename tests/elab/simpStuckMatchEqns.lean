@@ -20,8 +20,11 @@ def Op.effect : Op → Nat → Nat
 
 def block (ops : List Op) (s : Nat) : Nat := ops.foldl (fun t op => op.effect t) s
 
-def matchEqnsGenerated (matcher : Name) : CoreM Bool :=
-  return (← getEnv).contains (mkPrivateName (← getEnv) matcher ++ `splitter)
+def matchEqnsGenerated (matcher : Name) : MetaM Bool := do
+  let some info ← Meta.getMatcherInfo? matcher | return false
+  let env ← getEnv
+  return (List.range info.numAlts).any fun i =>
+    env.contains (Name.str (mkPrivateName env matcher) "eq" |>.appendIndexAfter (i + 1))
 
 /-!
 `Op.effect.eq_def` unfolds `Op.effect` in the step function `fun t op => op.effect t`, where `op` is

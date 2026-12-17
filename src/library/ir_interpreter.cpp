@@ -30,6 +30,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <string>
 #include <vector>
 #include <memory>
+#include <mutex>
 #include <shared_mutex>
 #ifdef LEAN_WINDOWS
 #include <windows.h>
@@ -532,14 +533,22 @@ class interpreter {
         name_hash_map<symbol_cache_entry> m_symbol_cache;
         // allocated on the first persistent lookup
         std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
-        caches(object * env, bool prefer_native) : m_env(env), m_prefer_native(prefer_native) { inc(env); }
+        /* All caches form one list from a global root, so that leak checkers count the caches that
+           thread-local slots hold as reachable. */
+        caches * m_prev = nullptr;
+        caches * m_next = nullptr;
+        caches(object * env, bool prefer_native);
+        void unlink();
         ~caches() {
+            unlink();
             for (auto & it : m_constant_cache)
                 if (!it.second.m_is_scalar)
                     dec(it.second.m_val.m_obj);
             dec(m_env);
         }
     };
+    static caches * g_all_caches;
+    static std::mutex & all_caches_mutex();
     static caches * take_caches(object * env, bool prefer_native);
     static void leave_caches(caches * c);
     static caches *& left_caches();
@@ -1373,6 +1382,27 @@ public:
         }
     }
 };
+
+interpreter::caches * interpreter::g_all_caches = nullptr;
+
+std::mutex & interpreter::all_caches_mutex() {
+    static std::mutex * m = new std::mutex(); // never destroyed: threads can exit after static destructors
+    return *m;
+}
+
+interpreter::caches::caches(object * env, bool prefer_native) : m_env(env), m_prefer_native(prefer_native) {
+    inc(env);
+    std::lock_guard<std::mutex> lock(all_caches_mutex());
+    m_next = g_all_caches;
+    if (m_next) m_next->m_prev = this;
+    g_all_caches = this;
+}
+
+void interpreter::caches::unlink() {
+    std::lock_guard<std::mutex> lock(all_caches_mutex());
+    if (m_prev) m_prev->m_next = m_next; else g_all_caches = m_next;
+    if (m_next) m_next->m_prev = m_prev;
+}
 
 interpreter::caches *& interpreter::left_caches() {
     LEAN_THREAD_PTR(caches, g_left_caches);

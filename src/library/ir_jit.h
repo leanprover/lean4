@@ -111,7 +111,7 @@ struct jit_fn {
     std::vector<int32_t> m_label_pos; // instruction index of each label
     std::vector<uint32_t> m_bc;       // bytecode
     std::vector<u64> m_consts;        // constant pool of the bytecode (`K`, `F`)
-    std::vector<u64> m_entry_k;       // `{slot, value}` pairs that `enter_k` writes on entry
+    std::vector<u64> m_entry_k;       // `{slot, value}` pairs that `enter_kN` writes on entry
     std::vector<char const *> m_bc_src; // `LEAN_JIT_OPCOUNT`: the IR construct of each instruction word
     std::vector<u64> m_bc_counts;       // `LEAN_JIT_OPCOUNT`: executions of each instruction word
     // the context of the interpreter that compiled this function, for closures entered without one
@@ -486,20 +486,77 @@ class jit_compiler {
 
     /* the slot of `a`; an irrelevant argument becomes a temporary holding `box(0)` */
     uint32_t arg_slot(arg const & a) {
-        if (arg_is_irrelevant(a) && !m_st.m_coarse) {
+        if (arg_is_irrelevant(a)) {
+            if (m_box0_used || (m_st.m_coarse && add_entry_const(m_box0_slot, 1))) {
+                m_box0_used = true;
+                return m_box0_slot;
+            }
             uint32_t t = temp();
             emit(JIT_OP_movi, {t, 1});
             return t;
         }
-        if (arg_is_irrelevant(a)) {
-            if (!m_box0_used) { m_box0_used = true; add_entry_const(m_box0_slot, 1); }
-            return m_box0_slot;
-        }
         return slot(arg_var_id(a));
     }
-    /* the variable in slot `dst` is a constant: `enter_k` writes it on entry. Every variable has
-       one definition, so the slot keeps the value. */
-    void add_entry_const(uint32_t dst, u64 k) { m_fn->m_entry_k.push_back(dst); m_fn->m_entry_k.push_back(k); }
+    /* the variable in slot `dst` is the constant `k`: `enter_kN` writes the first `JIT_MAX_ENTRY_K`
+       of them on entry. Every variable has one definition, so the slot keeps the value. */
+    static constexpr size_t JIT_MAX_ENTRY_K = 8;
+    std::unordered_set<uint32_t> m_hoist; // slots of the constants that `enter_kN` writes
+    /* the constants of `b` by the number of `case`s and join points around their definition */
+    void scan_consts(fn_body const & b0, unsigned depth, std::vector<std::vector<uint32_t>> & by_depth) {
+        std::reference_wrapper<fn_body const> b(b0);
+        while (true) {
+            switch (fn_body_tag(b)) {
+            case fn_body_kind::VDecl: {
+                expr const & e = fn_body_vdecl_expr(b);
+                bool k = false;
+                if (expr_tag(e) == expr_kind::Lit && lit_val_tag(expr_lit_val(e)) == lit_val_kind::Num) {
+                    type t = fn_body_vdecl_type(b);
+                    k = (t != type::Object && t != type::Tagged && t != type::TObject) || is_scalar(lit_val_num(expr_lit_val(e)).raw());
+                } else if (expr_tag(e) == expr_kind::Ctor) {
+                    ctor_info const & c = expr_ctor_info(e);
+                    k = ctor_info_size(c).get_small_value() == 0 && ctor_info_usize(c).get_small_value() == 0 && ctor_info_ssize(c).get_small_value() == 0;
+                }
+                if (k) {
+                    if (by_depth.size() <= depth) by_depth.resize(depth + 1);
+                    by_depth[depth].push_back(slot(fn_body_vdecl_var(b)));
+                }
+                b = fn_body_vdecl_cont(b);
+                break;
+            }
+            case fn_body_kind::JDecl:
+                scan_consts(fn_body_jdecl_body(b), depth + 1, by_depth);
+                b = fn_body_jdecl_cont(b);
+                break;
+            case fn_body_kind::Set: b = fn_body_set_cont(b); break;
+            case fn_body_kind::SetTag: b = fn_body_set_tag_cont(b); break;
+            case fn_body_kind::USet: b = fn_body_uset_cont(b); break;
+            case fn_body_kind::SSet: b = fn_body_sset_cont(b); break;
+            case fn_body_kind::Inc: b = fn_body_inc_cont(b); break;
+            case fn_body_kind::Dec: b = fn_body_dec_cont(b); break;
+            case fn_body_kind::Del: b = fn_body_del_cont(b); break;
+            case fn_body_kind::Case:
+                for (alt_core const & a : fn_body_case_alts(b))
+                    scan_consts(alt_core_tag(a) == alt_core_kind::Default ? alt_core_default_cont(a) : alt_core_ctor_cont(a), depth + 1, by_depth);
+                return;
+            default: return;
+            }
+        }
+    }
+    /* hoists constants by increasing depth, up to depth 2 and `JIT_MAX_ENTRY_K` constants */
+    void choose_hoisted(fn_body const & b) {
+        m_hoist.clear();
+        std::vector<std::vector<uint32_t>> by_depth;
+        scan_consts(b, 0, by_depth);
+        size_t n = 0;
+        for (size_t d = 0; d < by_depth.size() && d <= 2; d++)
+            for (uint32_t s : by_depth[d]) if (n < JIT_MAX_ENTRY_K - 1) { m_hoist.insert(s); n++; }
+    }
+    bool add_entry_const(uint32_t dst, u64 k) {
+        if (k > 0x7fffffffu || m_fn->m_entry_k.size() >= 2 * JIT_MAX_ENTRY_K) return false;
+        m_fn->m_entry_k.push_back(dst);
+        m_fn->m_entry_k.push_back(k);
+        return true;
+    }
 
     /* the parallel move `dsts[i] := srcs[i]` followed by `op` (`jmp_movN`, `tailcall_movN`) */
     jit_instr * emit_move_op(char const * op, std::vector<uint32_t> const & dsts, array_ref<arg> const & args) {
@@ -529,7 +586,7 @@ class jit_compiler {
     }
 
     void emit_const(uint32_t dst, u64 k) {
-        if (m_st.m_coarse) return add_entry_const(dst, k);
+        if (m_st.m_coarse && m_hoist.count(dst) && add_entry_const(dst, k)) return;
         if (k <= 0x7fffffffu) emit(JIT_OP_movi, {dst, static_cast<uint32_t>(k)});
         else emit(JIT_OP_movk, {dst}).m_k = k;
     }
@@ -1194,6 +1251,7 @@ private:
             m_box0_slot = (m_num_vars - 1) * 8;
             m_box0_used = false;
             f->m_entry_k.clear();
+            if (m_st.m_coarse) choose_hoisted(decl_fun_body(d));
             if (m_st.m_opcount) set_src("entry");
             if (m_st.m_stats_on) emit(JIT_OP_count).m_k = reinterpret_cast<u64>(&f->m_calls);
             size_t enter_idx = m_fn->m_code.size();
@@ -1204,20 +1262,13 @@ private:
             if (g_jit_mode == jit_mode::tier) emit(JIT_OP_tier).m_k = reinterpret_cast<u64>(f->m_rt);
             lower_body(decl_fun_body(d));
             size_t nk = f->m_entry_k.size() / 2;
-            bool small_k = nk <= 8;
-            for (size_t i = 0; i < nk; i++) small_k = small_k && f->m_entry_k[2 * i + 1] <= 0x7fffffffu;
-            if (nk && small_k) {
+            if (nk) {
                 jit_instr & en2 = m_fn->m_code[enter_idx];
                 en2.m_op = m_st.op("enter_k" + std::to_string(nk));
                 for (size_t i = 0; i < nk; i++) {
                     en2.m_ops[JIT_HOLE_X0 + i] = f->m_entry_k[2 * i];
                     en2.m_ops[JIT_HOLE_X0 + 8 + i] = f->m_entry_k[2 * i + 1];
                 }
-            } else if (nk) {
-                jit_instr & en2 = m_fn->m_code[enter_idx];
-                en2.m_op = JIT_OP_enter_k;
-                en2.m_ops[JIT_HOLE_B] = f->m_entry_k.size() / 2;
-                en2.m_k = reinterpret_cast<u64>(f->m_entry_k.data());
             }
             f->m_frame_bytes = (m_num_vars + m_max_temps) * 8;
         } catch (jit_unsupported & ex) {

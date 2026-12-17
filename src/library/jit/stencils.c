@@ -198,19 +198,6 @@ OP(helper) {
    `ctorN`: a constructor with tag B, N object fields `fp[Xi]` and C bytes of scalars. `reuseN`:
    the same in the cell of `fp[B]` unless it is a scalar, with tag `C & 0xff`, setting the tag if
    `C >> 8`, and D bytes of scalars. */
-OP(enter_k) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    /* `K` points to `B` pairs `{slot, value}`: the constants of the function */
-    const u64 * t = (const u64 *)_JIT_K;
-    for (unsigned i = 0, n = IMM(B); i < n; i++) *(u64 *)((char *)fp + t[2 * i]) = t[2 * i + 1];
-    NEXT();
-}
 /* `enter_kN`: `enter` and `fp[Xi] = X(i+8)` for `i < N` */
 OP(enter_k1) {
     const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));

@@ -262,6 +262,14 @@ struct jit_site {
 
 static std::string jit_name_str(name const & n) { sstream ss; ss << n; return ss.str(); }
 
+/* what calls of a native function compile to, see `jit_compiler::native_target`; `m_decl` keeps the
+   key of the cache entry alive */
+struct jit_native_target {
+    decl m_decl;
+    int m_ext_op = -1;
+    void * m_addr = nullptr;
+};
+
 struct jit_unsupported {
     std::string m_msg;
 };
@@ -345,6 +353,7 @@ struct jit_state {
     std::recursive_mutex m_mutex;
     jit_memory m_mem;
     std::unordered_map<lean_object *, jit_fn *> m_fns; // keyed by `decl`
+    std::unordered_map<lean_object *, jit_native_target> m_native_targets; // keyed by `decl`
     std::unordered_map<std::string, uint16_t> m_ops;
     std::deque<jit_site> m_sites;
     jit_stats m_stats;
@@ -674,12 +683,11 @@ class jit_compiler {
 
     /* `dsts[i] := args[i]` for all `i` at once */
     void parallel_move(std::vector<uint32_t> const & dsts, array_ref<arg> const & args) {
-        std::unordered_set<uint32_t> dst_set(dsts.begin(), dsts.end());
         bool conflict = false;
-        for (size_t i = 0; i < args.size(); i++)
+        for (size_t i = 0; i < args.size() && !conflict; i++)
             if (!arg_is_irrelevant(args[i])) {
                 uint32_t s = slot(arg_var_id(args[i]));
-                if (s != dsts[i] && dst_set.count(s)) conflict = true;
+                if (s != dsts[i] && std::find(dsts.begin(), dsts.end(), s) != dsts.end()) conflict = true;
             }
         if (!conflict) {
             for (size_t i = 0; i < args.size(); i++) {
@@ -751,20 +759,21 @@ private:
         return optional<std::string>();
     }
 
-    char const * ncall_suffix(type t) {
+    static unsigned ncall_variant(type t) {
         switch (t) {
-        case type::UInt8: return "u8";
-        case type::UInt16: return "u16";
-        case type::UInt32: return "u32";
-        default: return "u64";
+        case type::UInt8: return JIT_OP_ncall0_u8 - JIT_OP_ncall0_u64;
+        case type::UInt16: return JIT_OP_ncall0_u16 - JIT_OP_ncall0_u64;
+        case type::UInt32: return JIT_OP_ncall0_u32 - JIT_OP_ncall0_u64;
+        default: return 0;
         }
     }
 
     /* `dst := f(args)` for a native function `f` with integer-class parameters */
     bool try_ncall(uint32_t dst, void * f, type ret, std::vector<uint32_t> const & args) {
         if (args.size() > JIT_MAX_NCALL_ARGS) return false;
-        std::string op = "ncall" + std::to_string(args.size()) + "_" + ncall_suffix(ret);
-        jit_instr & i = emit(op, {dst});
+        static_assert(JIT_OP_ncall1_u64 - JIT_OP_ncall0_u64 == 4 && JIT_OP_ncall12_u8 - JIT_OP_ncall0_u64 == 4 * JIT_MAX_NCALL_ARGS + 3,
+                      "`ncall<n>_<t>` ops are ordered by `n`, then by `t`");
+        jit_instr & i = emit_op(JIT_OP_ncall0_u64 + 4 * args.size() + ncall_variant(ret), {dst});
         for (size_t k = 0; k < args.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = args[k];
         i.m_f = f;
         return true;
@@ -775,6 +784,26 @@ private:
         for (arg const & a : args)
             s.m_args.push_back(arg_is_irrelevant(a) ? UINT32_MAX : slot(arg_var_id(a)));
         emit_helper(dst, jit_helpers::call, s);
+    }
+
+    /* the stencil of an `extern` function, and the address of its C function or of the unboxed version
+       of a compiled function */
+    jit_native_target const & native_target(interpreter::symbol_cache_entry const & sym, name const & fn) {
+        auto it = m_st.m_native_targets.find(sym.m_decl.raw());
+        if (it != m_st.m_native_targets.end()) return it->second;
+        jit_native_target t;
+        t.m_decl = sym.m_decl;
+        if (decl_tag(sym.m_decl) == decl_kind::Extern) {
+            if (optional<std::string> cname = extern_c_name(sym.m_decl)) {
+                t.m_ext_op = m_st.op("ext_" + *cname);
+                if (t.m_ext_op < 0) t.m_addr = lookup_symbol_in_cur_exe(cname->c_str());
+            }
+        } else if (sym.m_native.m_addr) {
+            std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
+            if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
+            t.m_addr = lookup_symbol_in_cur_exe(sym_name.c_str());
+        }
+        return m_st.m_native_targets.emplace(sym.m_decl.raw(), std::move(t)).first->second;
     }
 
     void lower_call(uint32_t dst, type ty, name const & fn, b_obj_arg mod, array_ref<arg> const & args) {
@@ -792,16 +821,14 @@ private:
                     if (!type_is_int_class(t)) int_class = false;
                     xs.push_back(arg_slot(args[i]));
                 }
-                int o = m_st.op("ext_" + *cname);
+                jit_native_target const & t = native_target(sym, fn);
+                int o = t.m_ext_op;
                 if (o >= 0) {
                     jit_instr & i = emit_op(o, {dst});
                     for (size_t k = 0; k < xs.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
                     return;
                 }
-                if (int_class) {
-                    void * p = lookup_symbol_in_cur_exe(cname->c_str());
-                    if (p && try_ncall(dst, p, decl_type(d), xs)) return;
-                }
+                if (int_class && t.m_addr && try_ncall(dst, t.m_addr, decl_type(d), xs)) return;
             }
             if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without stencil");
             emit_slow_call(dst, fn, mod, args);
@@ -813,10 +840,7 @@ private:
             for (size_t i = 0; i < ps.size(); i++)
                 if (!type_is_int_class(param_type(ps[i]))) int_class = false;
             if (int_class) {
-                string_ref mangled = get_symbol_stem(m_interp.m_env, sym.m_mod, fn);
-                std::string sym_name = mangled.data();
-                if (optional<name> n = get_export_name_for(m_interp.m_env, sym.m_mod, fn)) sym_name = n->get_string().data();
-                if (void * p = lookup_symbol_in_cur_exe(sym_name.c_str())) {
+                if (void * p = native_target(sym, fn).m_addr) {
                     std::vector<uint32_t> xs;
                     for (size_t i = 0; i < ps.size(); i++)
                         if (param_type(ps[i]) != type::Void) xs.push_back(arg_slot(args[i]));
@@ -999,10 +1023,12 @@ private:
             uint32_t f = slot(expr_ap_fun(e));
             size_t n = args.size();
             if (n <= 4) {
-                std::string op = (g_jit_mode == jit_mode::interp ? "papply_" : "apply_") + std::to_string(n);
-                std::vector<uint32_t> xs;
-                for (arg const & a : args) xs.push_back(arg_slot(a));
-                jit_instr & i = emit(op, {dst, f});
+                static int const apply_ops[2][4] = {{JIT_OP_apply_1, JIT_OP_apply_2, JIT_OP_apply_3, JIT_OP_apply_4},
+                                                    {JIT_OP_papply_1, JIT_OP_papply_2, JIT_OP_papply_3, JIT_OP_papply_4}};
+                if (n == 0) unsupported("application without arguments");
+                uint32_t xs[4];
+                for (size_t k = 0; k < n; k++) xs[k] = arg_slot(args[k]);
+                jit_instr & i = emit_op(apply_ops[g_jit_mode == jit_mode::interp][n - 1], {dst, f});
                 for (size_t k = 0; k < n; k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
             } else {
                 std::vector<uint32_t> ts;

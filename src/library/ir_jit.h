@@ -1586,10 +1586,14 @@ private:
             for (size_t k = i + 1; ft && k < to; k++) ft = fall[k];
             fall[i] = ft;
         }
-        size_t w = 0;
+        size_t w = 0, nk = 0;
+        constexpr uint32_t pool_holes = (1u << JIT_HOLE_K) | (1u << JIT_HOLE_F);
         for (size_t i = 0; i < n; i++) {
             word_of[i] = w;
-            if (!fall[i]) w += JIT_OPW + __builtin_popcount(operand_mask(f->m_code[i].m_op));
+            if (fall[i]) continue;
+            uint32_t mask = operand_mask(f->m_code[i].m_op);
+            w += JIT_OPW + __builtin_popcount(mask);
+            nk += __builtin_popcount(mask & pool_holes);
         }
         word_of[n] = w;
         f->m_bc.reserve(w);
@@ -1610,6 +1614,7 @@ private:
             }
             nx2 = nx; nx = i;
         }
+        f->m_consts.reserve(nk);
         for (size_t i = 0; i < n; i++) {
             if (fall[i]) continue;
             jit_instr & in = f->m_code[i];
@@ -1853,10 +1858,11 @@ public:
             if (std::find(m_batch.begin(), m_batch.end(), f) == m_batch.end()) m_batch.push_back(f);
             return run();
         }
+        m_st.m_stats.m_fns++;
+        if (!m_st.m_stats_on && !m_st.m_dump) return materialize(f);
         auto t0 = std::chrono::steady_clock::now();
         materialize(f);
         if (m_st.m_dump) fprintf(stderr, "[jit] link %s\n", jit_name_str(f->m_name).c_str());
-        m_st.m_stats.m_fns++;
         m_st.m_stats.m_lower_secs += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     }
 

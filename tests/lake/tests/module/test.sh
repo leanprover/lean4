@@ -36,6 +36,8 @@ test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/PublicI
 # should be imported by an `import all` in a module
 test_run build Test.Module.ImportAll
 test_cmd grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportAll.setup.json
+test_out "Module.olean.private" query +Test.Generated.Module:importAllArts --json
+test_not_out "Module.olean.private" query +Test.Generated.Module:importArts --json
 # including promoted imports
 test_run build Test.Module.PromoteImport
 test_cmd grep -F "Module.olean.private" .lake/build/ir/Test/Module/PromoteImport.setup.json

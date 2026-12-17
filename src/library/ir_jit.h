@@ -362,7 +362,7 @@ struct jit_state {
     std::vector<int32_t> m_label_buf, m_word_buf;
     std::vector<bool> m_fall_buf;
     std::vector<unsigned> m_hop_buf;
-    bool m_dump = false, m_stats_on = false, m_eager_link = false, m_opcount = false, m_coarse = true;
+    bool m_dump = false, m_stats_on = false, m_eager_link = false, m_opcount = false;
     std::unordered_set<std::string> m_src_names;
     std::map<uintptr_t, jit_fn *> m_bc_fns; // `LEAN_JIT_OPCOUNT`: functions by bytecode address
     // `LEAN_JIT_OPCOUNT`: pairs and triples of ops that run in sequence (each instruction right after the previous one)
@@ -394,7 +394,6 @@ struct jit_state {
         m_dump = getenv("LEAN_JIT_DUMP") != nullptr;
         m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
         if (char const * l = getenv("LEAN_JIT_LIMIT")) m_limit = atol(l);
-        m_coarse = getenv("LEAN_JIT_FINE") == nullptr;
         {
             // `LEAN_JIT_FUSE=n,m`: the first `n` pairs and `m` triples of `fused_ops.h`
             unsigned n2 = ~0u, n3 = ~0u;
@@ -568,7 +567,7 @@ class jit_compiler {
     /* the slot of `a`; an irrelevant argument becomes a temporary holding `box(0)` */
     uint32_t arg_slot(arg const & a) {
         if (arg_is_irrelevant(a)) {
-            if (m_box0_used || (m_st.m_coarse && add_entry_const(m_box0_slot, 1))) {
+            if (m_box0_used || add_entry_const(m_box0_slot, 1)) {
                 m_box0_used = true;
                 return m_box0_slot;
             }
@@ -645,7 +644,7 @@ class jit_compiler {
 
     /* the parallel move `dsts[i] := srcs[i]` followed by `op` (`jmp_movN`, `tailcall_movN`) */
     jit_instr * emit_move_op(char const * op, std::vector<uint32_t> const & dsts, array_ref<arg> const & args) {
-        if (!m_st.m_coarse || args.size() > 8) return nullptr;
+        if (args.size() > 8) return nullptr;
         std::vector<std::pair<uint32_t, uint32_t>> mv;
         for (size_t i = 0; i < args.size(); i++) {
             uint32_t src = arg_slot(args[i]);
@@ -671,7 +670,7 @@ class jit_compiler {
     }
 
     void emit_const(uint32_t dst, u64 k) {
-        if (m_st.m_coarse && m_hoist.count(dst) && add_entry_const(dst, k)) return;
+        if (m_hoist.count(dst) && add_entry_const(dst, k)) return;
         if (k <= 0x7fffffffu) emit(JIT_OP_movi, {dst, static_cast<uint32_t>(k)});
         else emit(JIT_OP_movk, {dst}).m_k = k;
     }
@@ -954,7 +953,7 @@ private:
             if (ctor_info_size(c).get_small_value() == 0 && ctor_info_usize(c).get_small_value() == 0 &&
                 ctor_info_ssize(c).get_small_value() == 0) {
                 emit_const(dst, reinterpret_cast<u64>(box(ctor_info_tag(c).get_small_value())));
-            } else if (size_t n = expr_ctor_args(e).size(); m_st.m_coarse && n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
+            } else if (size_t n = expr_ctor_args(e).size(); n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
                 std::vector<uint32_t> xs;
                 for (arg const & a : expr_ctor_args(e)) xs.push_back(arg_slot(a));
                 uint32_t ssz = ctor_info_usize(c).get_small_value() * 8 + ctor_info_ssize(c).get_small_value();
@@ -972,7 +971,7 @@ private:
         case expr_kind::Reuse: {
             uint32_t x = slot(expr_reuse_obj(e));
             ctor_info const & c = expr_reuse_ctor(e);
-            if (size_t n = expr_reuse_args(e).size(); m_st.m_coarse && n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
+            if (size_t n = expr_reuse_args(e).size(); n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
                 std::vector<uint32_t> xs;
                 for (arg const & a : expr_reuse_args(e)) xs.push_back(arg_slot(a));
                 uint32_t ssz = ctor_info_usize(c).get_small_value() * 8 + ctor_info_ssize(c).get_small_value();
@@ -994,7 +993,7 @@ private:
         }
         case expr_kind::Proj: {
             uint32_t x = slot(expr_proj_obj(e)), off = 8 + 8 * expr_proj_idx(e).get_small_value();
-            if (m_st.m_coarse && fuse_load(dst, x, off)) return;
+            if (fuse_load(dst, x, off)) return;
             emit(JIT_OP_load64, {dst, x, off});
             return;
         }
@@ -1101,7 +1100,7 @@ private:
 
     /* `case` on the tag of an object as one `case_tagN` (bytecode only) */
     bool try_case_tag(uint32_t x, bool scalar, array_ref<alt_core> const & alts, size_t last) {
-        if (scalar || !m_st.m_coarse || g_jit_mode != jit_mode::interp || last < 2) return false;
+        if (scalar || g_jit_mode != jit_mode::interp || last < 2) return false;
         unsigned n = 0;
         for (size_t i = 0; i < last; i++) n = std::max<unsigned>(n, ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value() + 1);
         if (n > 8) return false;
@@ -1245,7 +1244,7 @@ private:
                         return;
                     }
                 }
-                if (m_st.m_coarse && expr_tag(e) == expr_kind::Proj && fn_body_tag(cont) == fn_body_kind::Inc &&
+                if (expr_tag(e) == expr_kind::Proj && fn_body_tag(cont) == fn_body_kind::Inc &&
                     fn_body_inc_var(cont) == fn_body_vdecl_var(b) && fn_body_inc_val(cont).get_small_value() == 1) {
                     emit(JIT_OP_proj_inc, {slot(fn_body_vdecl_var(b)), slot(expr_proj_obj(e)), static_cast<uint32_t>(8 + 8 * expr_proj_idx(e).get_small_value())});
                     b = fn_body_inc_cont(cont);
@@ -1253,7 +1252,7 @@ private:
                 }
                 size_t before = m_fn->m_code.size();
                 lower_expr(slot(fn_body_vdecl_var(b)), fn_body_vdecl_type(b), e);
-                if (m_st.m_coarse && m_fn->m_code.size() > before && m_fn->m_code.back().m_op == JIT_OP_ldconst && fn_body_tag(cont) == fn_body_kind::Inc &&
+                if (m_fn->m_code.size() > before && m_fn->m_code.back().m_op == JIT_OP_ldconst && fn_body_tag(cont) == fn_body_kind::Inc &&
                     fn_body_inc_var(cont) == fn_body_vdecl_var(b) && fn_body_inc_val(cont).get_small_value() == 1) {
                     m_fn->m_code.back().m_op = JIT_OP_ldconst_inc;
                     b = fn_body_inc_cont(cont);
@@ -1306,7 +1305,7 @@ private:
                 bool checked = get_bool_field(b.get().raw(), 3);
                 for (size_t i = 0; i < n; i++) {
                     std::vector<jit_instr> & code = m_fn->m_code;
-                    if (m_st.m_coarse && !code.empty() && (code.back().m_op == JIT_OP_dec || code.back().m_op == JIT_OP_dec_ref) && at_fallthrough()) {
+                    if (!code.empty() && (code.back().m_op == JIT_OP_dec || code.back().m_op == JIT_OP_dec_ref) && at_fallthrough()) {
                         code.back().m_op = JIT_OP_dec2;
                         code.back().m_ops[JIT_HOLE_B] = x;
                         continue;
@@ -1334,7 +1333,7 @@ private:
                 for (size_t i = 0; i < last; i++) {
                     labels.push_back(new_label());
                     uint32_t tag = ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value();
-                    if (i == 0 && scalar && m_st.m_coarse && fuse_test(x, tag, labels[i])) continue;
+                    if (i == 0 && scalar && fuse_test(x, tag, labels[i])) continue;
                     emit(scalar ? JIT_OP_br_eq : JIT_OP_br_tag_eq, {x, tag}).m_label = labels[i];
                 }
                 fn_body const & last_body = alt_core_tag(alts[last]) == alt_core_kind::Default
@@ -1350,7 +1349,7 @@ private:
                 arg const & a = fn_body_ret_arg(b);
                 std::vector<jit_instr> & code = m_fn->m_code;
                 if (arg_is_irrelevant(a)) emit(JIT_OP_reti, {1});
-                else if (m_st.m_coarse && !code.empty() && (code.back().m_op == JIT_OP_inc || code.back().m_op == JIT_OP_inc_ref) &&
+                else if (!code.empty() && (code.back().m_op == JIT_OP_inc || code.back().m_op == JIT_OP_inc_ref) &&
                          code.back().m_ops[0] == slot(arg_var_id(a)) && at_fallthrough())
                     code.back().m_op = JIT_OP_inc_ret;
                 else emit(JIT_OP_ret, {slot(arg_var_id(a))});
@@ -1393,7 +1392,7 @@ private:
             m_box0_slot = (m_num_vars - 1) * 8;
             m_box0_used = false;
             f->m_entry_k.clear();
-            if (m_st.m_coarse) choose_hoisted(decl_fun_body(d));
+            choose_hoisted(decl_fun_body(d));
             if (m_st.m_opcount) set_src("entry");
             if (m_st.m_stats_on) emit(JIT_OP_count).m_k = reinterpret_cast<u64>(&f->m_calls);
             m_head_label = new_label();

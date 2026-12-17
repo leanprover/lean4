@@ -56,10 +56,13 @@ def eagerReduce {α : Sort u} (a : α) : α := a
 
 /--
 `defeqCongr a` is `a`, but tells the kernel to check that the type of `a` is definitionally equal
-to the expected type `α` lazily: it compares the two types structurally, going under binders and
-`let`s and into applications with the same head and number of arguments, without reducing them.
+to the expected type `α` lazily: it compares the two types structurally, without reducing them,
+going under binders and `let`s and into applications with the same number of arguments whose heads
+are the same constant or variable, or are `fun`s or projections that are again compared lazily.
 Only where the two types differ, in the kind of expression or in the head of an application, it
-switches to ordinary definitional unfolding. Wrapping a subterm in an identity function such as
+switches to ordinary definitional unfolding. If the lazy comparison fails, for example because two
+applications with the same head are definitionally equal only after unfolding, the kernel rejects
+the term. Wrapping a subterm in an identity function such as
 `id` therefore forces ordinary unfolding at that position.
 
 This lets a tactic produce proofs whose definitional unfolding happens at known positions, without

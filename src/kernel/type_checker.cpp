@@ -205,8 +205,9 @@ struct type_checker::lazy_ctx {
 
 /* Compares `t` and `s` structurally, without reducing them, and uses ordinary `is_def_eq` where
    they differ: at different expression kinds, at applications with different heads or numbers
-   of arguments, and at other non-identical leaves. Applications are compared as a whole, so a
-   different head switches to `is_def_eq` for the whole application. Loose bound variables refer to
+   of arguments, and at other non-identical leaves. Applications are compared as a whole: their
+   heads must be the same constant or variable, or of the same structured kind (`fun`,
+   projection, ...) and lazily equal; otherwise the whole application is compared by `is_def_eq`. Loose bound variables refer to
    `ctx.m_binders`; binder types and `let` values are taken from `s`. */
 bool type_checker::is_def_eq_lazy_core(expr const & t, expr const & s, lazy_ctx & ctx) {
     scope_rec_depth guard;
@@ -228,9 +229,12 @@ bool type_checker::is_def_eq_lazy_core(expr const & t, expr const & s, lazy_ctx 
             buffer<expr> t_args, s_args;
             expr const & t_fn = get_app_args(t, t_args);
             expr const & s_fn = get_app_args(s, s_args);
-            /* Heads that are `fun`s, as in a beta redex, are compared lazily as well. */
+            /* Constants and variables as heads must be identical. Heads of the same structured
+               kind, such as `fun`s in beta redexes or projections, are compared lazily. */
+            bool structured = t_fn.kind() == s_fn.kind() &&
+                (is_lambda(t_fn) || is_proj(t_fn) || is_let(t_fn) || is_mdata(t_fn));
             bool same_head = is_eqp(t_fn, s_fn) || t_fn == s_fn ||
-                (is_lambda(t_fn) && is_lambda(s_fn) && is_def_eq_lazy_core(t_fn, s_fn, ctx));
+                (structured && is_def_eq_lazy_core(t_fn, s_fn, ctx));
             if (t_args.size() == s_args.size() && same_head) {
                 bool ok = true;
                 for (size_t i = 0; ok && i < t_args.size(); i++)
@@ -296,11 +300,10 @@ expr type_checker::infer_app(expr const & e, bool infer_only) {
         expr a_type = infer_type_core(app_arg(e), infer_only);
         expr d_type = binding_domain(f_type);
         if (is_defeq_congr(e)) {
-            /* `@defeqCongr α a`: compare the type of `a` with `α` lazily. If that fails, for example
-               because two applications with the same head are only definitionally equal as a whole,
-               fall back to ordinary `is_def_eq`. */
-            if (!is_def_eq_lazy(a_type, d_type) && !is_def_eq(a_type, d_type))
-                throw app_type_mismatch_exception(env(), m_lctx, e, f_type, a_type);
+            /* `@defeqCongr α a`: compare the type of `a` with `α` lazily. There is no fallback to
+               ordinary `is_def_eq`, so that a failing lazy comparison is reported. */
+            if (!is_def_eq_lazy(a_type, d_type))
+                throw kernel_exception(env(), "defeqCongr: lazy comparison of the argument's type with the expected type failed");
         } else if (is_eager_reduce(app_arg(e))) {
             // If argument is of the form `eagerReduce`, set m_eager_reduction mode
             flet<bool> scope(m_eager_reduce, true);

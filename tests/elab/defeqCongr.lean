@@ -22,7 +22,11 @@ example (f : Nat → Nat) :
 def g (_a b : Nat) : Nat := b
 
 /-! Applications with the same head whose arguments are not definitionally equal: the lazy
-comparison fails, and the kernel falls back to ordinary definitional equality. -/
+comparison fails, and the kernel rejects the term, although the elaborator accepts it. -/
+/--
+error: (kernel) defeqCongr: lazy comparison of the argument's type with the expected type failed
+-/
+#guard_msgs in
 example : g 1 2 = g 3 2 := defeqCongr rfl
 
 /-! Wrapping a subterm in `id` creates a mismatch, so the kernel compares the whole subterm by
@@ -72,3 +76,24 @@ open Lean Elab Term in
   let type ← instantiateMVars type
   let value := mkApp2 (mkConst ``defeqCongr [0]) type (← instantiateMVars value)
   addDecl (.thmDecl { name := `nested_haves, levelParams := [], type, value })
+
+/-!
+Applications whose heads are projections are compared lazily as well: here the heads
+`(gp (jps% N 40)).1` and `(gp (jps% Nat 40)).1` differ only deep inside the projected structure,
+which cannot be reduced since `gp` is opaque.
+-/
+
+opaque gp : (Nat → Nat) → (Nat → Nat) × Nat
+opaque R : Nat → Prop
+axiom r_all (n : Nat) : R n
+
+open Lean Elab Term in
+#eval show TermElabM Unit from do
+  let s₁ ← elabTerm (← `(gp (jps% N 40))) none
+  let s₂ ← elabTerm (← `(gp (jps% Nat 40))) none
+  synthesizeSyntheticMVarsNoPostponing
+  let app (s : Expr) := mkApp (.proj ``Prod 0 s) (mkNatLit 0)
+  let type := mkApp (mkConst ``R) (app (← instantiateMVars s₁))
+  let value := mkApp (mkConst ``r_all) (app (← instantiateMVars s₂))
+  let value := mkApp2 (mkConst ``defeqCongr [0]) type value
+  addDecl (.thmDecl { name := `proj_heads, levelParams := [], type, value })

@@ -1361,7 +1361,6 @@ def mkBinding (isLambda : Bool) (lctx : LocalContext) (xs : Array Expr) (e : Exp
       if x.isFVar then
         let handleCDecl (n : Name) (type : Expr) (bi : BinderInfo) : M Expr := do
           if !usedOnly || e.hasLooseBVar 0 then
-            let type := type.headBeta;
             let type ← abstractRange xs i type
             if isLambda then
               return mkLambda' n bi type e etaReduce

@@ -121,9 +121,6 @@ OP(call) {
     NEXT();
 }
 OP(tailcall) { JIT_TAILCALL(fp); }
-/* the same with the arguments `fp[X0] ..`: `callN` copies them to the callee frame, `tailcallN` and
-   `selfcallN` move them to the parameter slots of the current frame at once; `selfcallN` jumps to
-   the function head */
 #define CA_LD1 u64 a0 = SLOT(X0);
 #define CA_LD2 CA_LD1 u64 a1 = SLOT(X1);
 #define CA_LD3 CA_LD2 u64 a2 = SLOT(X2);
@@ -141,8 +138,8 @@ OP(tailcall) { JIT_TAILCALL(fp); }
 #define CA_ST7(p) CA_ST6(p) (p)[6] = a6;
 #define CA_ST8(p) CA_ST7(p) (p)[7] = a7;
 /* `pcallN` calls bytecode without a C call: it writes the return record (see `JIT_RECORD`) and
-   continues with the callee, whose `ret` continues with the caller. It exists only in `LEAN_JIT=interp`,
-   where no function has machine code. */
+   continues with the callee, whose `ret` continues with the caller. The arguments `fp[X0] ..` go to
+   the callee frame at byte offset `B`. */
 #ifdef JIT_INTERP
 #define PCALL(k) OP(pcall##k) { \
     u64 * cfp = (u64 *)((char *)fp + IMM(B)); CA_LD##k CA_ST##k(cfp) \
@@ -164,8 +161,7 @@ OP(tailcall) { JIT_TAILCALL(fp); }
 #define PCALL(k) OP(pcall##k) { u64 * cfp = (u64 *)((char *)fp + IMM(B)); CA_LD##k CA_ST##k(cfp) SLOT(A) = _JIT_FN(cfp); NEXT(); }
 #define PCALLSELF(k) OP(pcallself##k) { u64 * cfp = (u64 *)((char *)fp + IMM(B)); CA_LD##k CA_ST##k(cfp) SLOT(A) = 0; GOTO(); }
 #endif
-#define CALLS(k) PCALL(k) PCALLSELF(k) \
-    OP(call##k) { u64 * cfp = (u64 *)((char *)fp + IMM(B)); CA_LD##k CA_ST##k(cfp) SLOT(A) = _JIT_FN(cfp); NEXT(); }
+#define CALLS(k) PCALL(k) PCALLSELF(k)
 CALLS(1) CALLS(2) CALLS(3) CALLS(4) CALLS(5) CALLS(6) CALLS(7) CALLS(8)
 
 /* closures */
@@ -175,7 +171,7 @@ OP(apply_n) {
     NEXT();
 }
 #ifdef JIT_INTERP
-/* `papplyN`, the `applyN` of `LEAN_JIT=interp`: the application of a closure `f` of a JIT function to
+/* `papplyN`: the application of a closure `f` of a JIT function to
    all its missing arguments `as` enters the function's bytecode like `pcallN`, if the function belongs to the environment and options of the
    current interpreter (words 4 and 5 of the value stack header). The first fixed argument of `f` is
    the function index, see `lower_pap`. The closure is consumed as by `lean_apply_n`. */
@@ -187,7 +183,7 @@ OP(apply_n) {
     lean_object ** fx_ = lean_closure_arg_cptr(f_); \
     jit_rt * rt_ = &jit_rt_table[lean_unbox(fx_[0])]; \
     const u64 * hdr_ = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1)); \
-    if (rt_->env != hdr_[4] || rt_->opts != hdr_[5] || rt_->native) break; \
+    if (rt_->env != hdr_[4] || rt_->opts != hdr_[5]) break; \
     u64 * cfp = (u64 *)((char *)fp + IMM(E)); \
     if (__builtin_expect(((uintptr_t)cfp & (JIT_STACK_SIZE - 1)) > JIT_STACK_LIMIT, 0)) jit_stack_overflow(); \
     u64 as_[] = { __VA_ARGS__ }; \
@@ -203,7 +199,6 @@ OP(apply_n) {
 #define JIT_APPLY_FAST(k, ...)
 #endif
 #define APPLY(k, ...) \
-    OP(apply_##k) { SYNC(); SLOT(A) = (u64)lean_apply_##k(OBJ(B), __VA_ARGS__); NEXT(); } \
     OP(papply_##k) { JIT_APPLY_FAST(k, CA_SLOTS##k); SYNC(); SLOT(A) = (u64)lean_apply_##k(OBJ(B), __VA_ARGS__); NEXT(); }
 #define CA_SLOTS1 SLOT(X0)
 #define CA_SLOTS2 CA_SLOTS1, SLOT(X1)
@@ -231,31 +226,12 @@ OP(ldconst) {
     NEXT();
 }
 
-/* Tiering. `tier` sits at the loop head of a function running as bytecode, with `K` its `jit_rt`: it
-   counts entries and self tail calls, compiles the function at the threshold and continues in machine
-   code at the same point, as the frame layouts agree. Machine code contains `tier` without effect. */
-OP(tier) {
-#ifdef JIT_INTERP
-    jit_rt * rt = (jit_rt *)_JIT_K;
-    if (__builtin_expect(rt->osr == 0, 1)) {
-        if (__builtin_expect(++rt->count < jit_tier_threshold, 1)) NEXT();
-        jit_tier_up(rt);
-        if (!rt->osr) NEXT();
-    }
-    __attribute__((musttail)) return ((jit_handler)rt->osr)(fp, ip, 0, kp, base, 0);
-#else
-    __asm__ volatile("" : : "r"(_JIT_K));
-    NEXT();
-#endif
-}
-
 /* The bytecode of a function without bytecode, inside its `jit_rt`: enters the code of the function
    if it has some by now, else calls the function through the tree interpreter, which counts the call
-   and links the function at `LEAN_JIT_LINK_THRESHOLD` calls. Machine code never contains `link`. */
+   and links the function at `LEAN_JIT_LINK_THRESHOLD` calls. */
 OP(link) {
 #ifdef JIT_INTERP
     jit_rt * rt = (jit_rt *)((char *)ip - offsetof(jit_rt, link));
-    if (rt->native) { __attribute__((musttail)) return ((jit_handler)rt->native)(fp, ip, 0, kp, base, 0); }
     const uint32_t * c = JIT_RT_CODE(rt);
     if (c != rt->link) { kp = JIT_RT_CONSTS(rt); JIT_DISPATCH(c); }
     JIT_RETURN(jit_link_call(rt, fp));
@@ -264,32 +240,8 @@ OP(link) {
 #endif
 }
 
-/* the machine entry of a function that runs as bytecode, `K` its `jit_rt` */
-OP(bc_entry) {
-#ifdef JIT_INTERP
-    __builtin_trap();
-#else
-    const jit_rt * rt = (const jit_rt *)_JIT_K;
-    if (rt->native) { __attribute__((musttail)) return ((PN u64 (*)(u64 *))rt->native)(fp); }
-    const uint32_t * c = JIT_RT_CODE(rt);
-    return jit_interp_enter(fp, c, 0, JIT_RT_CONSTS(rt), fp, 0);
-#endif
-}
-
 /* `*K += 1`: execution counter of `LEAN_JIT_STATS` */
 OP(count) { (*(u64 *)_JIT_K)++; NEXT(); }
-
-/* function prologue: checks both stacks, `F` throws */
-OP(enter) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    NEXT();
-}
 
 /* `fp[A] = F(K, fp)`: calls of C++ helpers with a call-site record */
 OP(helper) {
@@ -304,96 +256,7 @@ OP(helper) {
    `ctorN`: a constructor with tag B, N object fields `fp[Xi]` and C bytes of scalars. `reuseN`:
    the same in the cell of `fp[B]` unless it is a scalar, with tag `C & 0xff`, setting the tag if
    `C >> 8`, and D bytes of scalars. */
-/* `enter_kN`: `enter` and `fp[Xi] = X(i+8)` for `i < N` */
-OP(enter_k1) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8);
-    NEXT();
-}
-OP(enter_k2) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9);
-    NEXT();
-}
-OP(enter_k3) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); SLOT(X2) = IMM(X10);
-    NEXT();
-}
-OP(enter_k4) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); SLOT(X2) = IMM(X10); SLOT(X3) = IMM(X11);
-    NEXT();
-}
-OP(enter_k5) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); SLOT(X2) = IMM(X10); SLOT(X3) = IMM(X11); SLOT(X4) = IMM(X12);
-    NEXT();
-}
-OP(enter_k6) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); SLOT(X2) = IMM(X10); SLOT(X3) = IMM(X11); SLOT(X4) = IMM(X12); SLOT(X5) = IMM(X13);
-    NEXT();
-}
-OP(enter_k7) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); SLOT(X2) = IMM(X10); SLOT(X3) = IMM(X11); SLOT(X4) = IMM(X12); SLOT(X5) = IMM(X13); SLOT(X6) = IMM(X14);
-    NEXT();
-}
-OP(enter_k8) {
-    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp;
-    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
-    if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) + IMM(E) > JIT_STACK_LIMIT || sp < hdr[2], 0)) {
-        SYNC();
-        ((void (*)(void))_JIT_F)();
-    }
-    SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); SLOT(X2) = IMM(X10); SLOT(X3) = IMM(X11); SLOT(X4) = IMM(X12); SLOT(X5) = IMM(X13); SLOT(X6) = IMM(X14); SLOT(X7) = IMM(X15);
-    NEXT();
-}
-/* `ldkN`: `enter_kN` without the stack checks, for bytecode, which checks the stacks on entry */
+/* `ldkN`: `fp[Xi] = X(i+8)` for `i < N`, the constants that a function writes on entry */
 OP(ldk1) { SLOT(X0) = IMM(X8); NEXT(); }
 OP(ldk2) { SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); NEXT(); }
 OP(ldk3) { SLOT(X0) = IMM(X8); SLOT(X1) = IMM(X9); SLOT(X2) = IMM(X10); NEXT(); }
@@ -709,7 +572,6 @@ PN u64 jit_counting(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64
     __attribute__((musttail)) return h(fp, ip, mask, kp, base, acc);
 }
 jit_rt * jit_rt_table;
-u64 jit_tier_threshold = ~(u64)0;
 /* every entry into bytecode checks both stacks; a frame is smaller than the distance between
    `JIT_STACK_LIMIT` and the guard at the end of the value stack */
 PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc) {

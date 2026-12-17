@@ -35,14 +35,12 @@ typedef uint64_t u64;
     X(dec2) X(inc_ret) X(st_jmp_mov1) X(st_jmp_mov2) X(st_jmp_mov3) X(st_jmp_mov4) \
     X(case_tag3) X(case_tag4) X(case_tag5) X(case_tag6) X(case_tag7) X(case_tag8)
 
-/* the runtime record of a JIT function, shared by machine code, the bytecode interpreter and C++:
-   its machine entry (0 while it runs as bytecode), bytecode and constant pool, a call counter for
-   tiering, the machine address of its loop head (for on-stack replacement) and the machine stub
-   that enters its bytecode, and the environment and options of the interpreter that compiled it
-   (see `jit_apply_fast`). Until its first call, `code` is `link`, the bytecode of one `link`
+/* the runtime record of a JIT function, shared by the bytecode interpreter and C++: its bytecode and
+   constant pool, and the environment and options of the interpreter that compiled it (see
+   `JIT_APPLY_FAST`). Until its first call, `code` is `link`, the bytecode of one `link`
    instruction. `consts` is written before `code`, so a reader that loads `code` first with
    acquire order sees the matching `consts`. */
-typedef struct jit_rt { u64 native; const uint32_t * code; const u64 * consts; u64 count; u64 osr; u64 stub; u64 env; u64 opts; uint32_t link[2]; } jit_rt;
+typedef struct jit_rt { const uint32_t * code; const u64 * consts; u64 env; u64 opts; uint32_t link[2]; } jit_rt;
 #define JIT_RT_CODE(rt) __atomic_load_n(&(rt)->code, __ATOMIC_ACQUIRE)
 #define JIT_RT_CONSTS(rt) __atomic_load_n(&(rt)->consts, __ATOMIC_ACQUIRE)
 
@@ -88,14 +86,10 @@ enum { JIT_FOP_FIRST = JIT_OP_COUNT - 1, JIT_FUSED2(JIT_FOP2) JIT_FUSED3(JIT_FOP
 JIT_OPS(JIT_DECL) JIT_FUSED2(JIT_DECL2) JIT_FUSED3(JIT_DECL3)
 extern const jit_handler jit_handlers[];
 extern jit_rt * jit_rt_table;
-extern u64 jit_tier_threshold;
-void jit_tier_up(jit_rt * rt);
 u64 jit_link_call(jit_rt * rt, u64 * fp);
 PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
 __attribute__((noreturn, cold)) void jit_stack_overflow(void);
 extern void * const jit_cstub_table[];
-/* a callee runs as machine code once it has some; machine code reads only `fp`, the first argument
-   (`r12`) under `preserve_none`, so a handler can tail call it through the handler type */
 #define JIT_RT_FN() (&jit_rt_table[HOLE_WORD(JIT_HOLE_FN)])
 #define JIT_A_IMM_CASE(n) case JIT_OP_##n:
 static inline uint32_t jit_a_is_slot(unsigned op, uint32_t mask) {
@@ -124,11 +118,10 @@ typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
     JIT_DISPATCH_ACC(nx_, acc_); } while (0)
 #define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
 #define ACC acc
-#define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); rt_->native ? ((PN u64 (*)(u64 *))rt_->native)(x) \
-    : ({ u64 * x_ = (x); const uint32_t * c_ = JIT_RT_CODE(rt_); jit_interp_enter(x_, c_, 0, JIT_RT_CONSTS(rt_), x_, 0); }); })
+#define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); \
+    u64 * x_ = (x); const uint32_t * c_ = JIT_RT_CODE(rt_); jit_interp_enter(x_, c_, 0, JIT_RT_CONSTS(rt_), x_, 0); })
 /* a tail call keeps the frame, and with it `base` and the return record */
 #define JIT_TAILCALL(x) do { const jit_rt * rt_ = JIT_RT_FN(); \
-    if (rt_->native) { __attribute__((musttail)) return ((jit_handler)rt_->native)((x), ip, 0, kp, base, 0); } \
     const uint32_t * c_ = JIT_RT_CODE(rt_); kp = JIT_RT_CONSTS(rt_); \
     JIT_DISPATCH(c_); } while (0)
 /* returns from bytecode called by `pcallN`, see `JIT_RECORD` */

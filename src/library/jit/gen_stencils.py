@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds `stencils.inc`, the stencil table of the copy-and-patch JIT (x86-64 ELF).
+"""Builds `stencil_ops.h`, the op list of the bytecode interpreter (x86-64 ELF).
 
 Usage: gen_stencils.py <clang> <lean include dir with config.h> <out dir>
 
 1. Writes `ext_stencils.inc`: one stencil `ext_<f>` for each `static inline` function `f` of
    `lean.h` with integer-class or floating-point parameters.
 2. Compiles `stencils.c` to an object file, one section per stencil.
-3. Reads code and relocations of each stencil and writes `stencils.inc`.
+3. Reads the hole relocations of each stencil and writes the operand mask of each op.
 """
 import os, re, struct, subprocess, sys
 
@@ -127,9 +127,6 @@ class Elf:
     def cstr(self, off):
         return self.d[off:self.d.index(b'\0', off)].decode()
 
-    def data(self, s):
-        return self.d[s['off']:s['off'] + s['size']] if s['type'] != 8 else bytes(s['size'])
-
     def relas(self, idx):
         for s in self.sh:
             if s['type'] == 4 and s['info'] == idx:
@@ -138,145 +135,28 @@ class Elf:
                     yield off, info & 0xffffffff, info >> 32, addend
 
 
-def uleb(b, i):
-    r = sh = 0
-    while True:
-        x = b[i]; i += 1
-        r |= (x & 0x7f) << sh; sh += 7
-        if not x & 0x80: return r, i
-
-
-def cfi_scan(prog):
-    """total code advance and saved registers of a CFI program; rejects unknown opcodes"""
-    i, adv, regs = 0, 0, set()
-    while i < len(prog):
-        op = prog[i]; i += 1
-        hi, lo = op & 0xc0, op & 0x3f
-        if hi == 0x40: adv += lo
-        elif hi == 0x80: regs.add(lo); _, i = uleb(prog, i)
-        elif hi == 0xc0: pass
-        elif op == 0x00: pass
-        elif op == 0x02: adv += prog[i]; i += 1
-        elif op == 0x03: adv += struct.unpack_from('<H', prog, i)[0]; i += 2
-        elif op == 0x04: adv += struct.unpack_from('<I', prog, i)[0]; i += 4
-        elif op in (0x0e, 0x0d, 0x08, 0x07): _, i = uleb(prog, i)
-        elif op == 0x0c: _, i = uleb(prog, i); _, i = uleb(prog, i)
-        elif op in (0x0a, 0x0b): pass
-        else: sys.exit(f'unsupported CFI opcode {op:#x}')
-    return adv, regs
-
-
-def parse_eh_frame(elf):
-    """the CIE record and, per stencil, its CFI program"""
-    idx = next(i for i, s in enumerate(elf.sh) if s['name'] == '.eh_frame')
-    data = elf.data(elf.sh[idx])
-    # FDE pc_begin relocations name the stencil section
-    begin_sec = {}
-    for off, typ, symi, addend in elf.relas(idx):
-        sym = elf.syms[symi]
-        begin_sec[off] = elf.sh[sym['shndx']]['name']
-    cie, cfis, pos = None, {}, 0
-    while pos < len(data):
-        length, = struct.unpack_from('<I', data, pos)
-        if length == 0: break
-        cie_id, = struct.unpack_from('<I', data, pos + 4)
-        rec = data[pos:pos + 4 + length]
-        if cie_id == 0:
-            if cie is not None and rec != cie: sys.exit('stencils use more than one CIE')
-            cie = rec
-        else:
-            sec = begin_sec[pos + 8]
-            aug_len, i = uleb(rec, 16)
-            prog = rec[i + aug_len:]
-            while prog and prog[-1] == 0: prog = prog[:-1]
-            adv, regs = cfi_scan(prog)
-            if sec.startswith('.text.op_'): cfis[sec[len('.text.op_'):]] = (bytes(prog), adv, regs)
-        pos += 4 + length
-    if cie[9:12] != b'zR\0': sys.exit('unexpected CIE augmentation')
-    return bytes(cie), cfis
-
-
-R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S = 1, 2, 4, 10, 11
-KIND_HOLE, KIND_EXTERN, KIND_BLOB = 0, 1, 2
-
-
 def main():
     clang, inc_dir, out_dir = sys.argv[1:4]
     gen_ext(clang, inc_dir, os.path.join(HERE, 'ext_stencils.inc'))
     obj = os.path.join(out_dir, 'stencils.o')
     flags = ['-c', '-O2', '-DJIT_STENCIL', '-DNDEBUG', '-std=gnu11', '-fno-pic', '-fno-pie', '-mcmodel=small',
-             '-ffunction-sections', '-fdata-sections', '-fasynchronous-unwind-tables',
+             '-ffunction-sections', '-fdata-sections',
              '-fno-stack-protector', '-fno-jump-tables', '-fomit-frame-pointer', '-fcf-protection=none',
              '-fno-exceptions', '-Wno-unused-command-line-argument',
              '-I', inc_dir, '-I', os.path.join(HERE, '..', '..', 'include'), '-I', HERE]
     subprocess.check_call([clang] + flags + [os.path.join(HERE, 'stencils.c'), '-o', obj])
     elf = Elf(open(obj, 'rb').read())
 
-    externs, blobs, blob_ids = [], [], {}
     stencils = []
     for idx, s in enumerate(elf.sh):
         if not s['name'].startswith('.text.op_'):
             continue
-        name = s['name'][len('.text.op_'):]
-        code = bytearray(elf.data(s))
-        relocs = []
-        for off, typ, symi, addend in elf.relas(idx):
-            sym = elf.syms[symi]
-            if typ not in (R_X86_64_64, R_X86_64_PC32, R_X86_64_PLT32, R_X86_64_32, R_X86_64_32S):
-                sys.exit(f'stencil {name}: unsupported relocation type {typ} against {sym["name"]}')
-            if sym['shndx'] == 0:
-                if sym['name'] in HOLE_ID:
-                    relocs.append((off, typ, KIND_HOLE, HOLE_ID[sym['name']], addend))
-                else:
-                    if sym['name'] not in externs:
-                        externs.append(sym['name'])
-                    relocs.append((off, typ, KIND_EXTERN, externs.index(sym['name']), addend))
-            else:
-                sec = elf.sh[sym['shndx']]
-                if sec['name'].startswith('.text'):
-                    sys.exit(f'stencil {name}: reference to code section {sec["name"]}')
-                key = sym['shndx']
-                if key not in blob_ids:
-                    blob_ids[key] = len(blobs)
-                    blobs.append((sec['name'], bytes(elf.data(sec)), max(sec['align'], 1)))
-                relocs.append((off, typ, KIND_BLOB, blob_ids[key], addend + sym['value']))
-        # drop a final `jmp _JIT_CONTINUE`: the next stencil follows directly
-        cont = HOLE_ID['_JIT_CONTINUE']
-        if len(code) >= 5 and code[-5] == 0xE9 and any(r[0] == len(code) - 4 and r[2] == KIND_HOLE and r[3] == cont for r in relocs):
-            relocs = [r for r in relocs if r[0] != len(code) - 4]
-            del code[-5:]
         mask = 0
-        for r in relocs:
-            if r[2] == KIND_HOLE: mask |= 1 << r[3]
-        stencils.append((name, bytes(code), sorted(relocs), mask))
-
-    cie, cfis = parse_eh_frame(elf)
-    o = ['/* generated by gen_stencils.py; do not edit */']
-    o.append('#include "library/jit/stencil_ops.h"')
-    for i, (sname, data, align) in enumerate(blobs):
-        o.append(f'static const uint8_t jit_blob_{i}[] = {{{",".join(str(b) for b in data) or "0"}}}; /* {sname} */')
-    o.append('static const jit_blob jit_blobs[] = {' + ', '.join(f'{{jit_blob_{i}, {len(d)}, {a}}}' for i, (_, d, a) in enumerate(blobs)) + '};')
-    o.append(f'static const unsigned jit_num_blobs = {len(blobs)};')
-    o.append('static const char * const jit_extern_names[] = {' + ', '.join(f'"{e}"' for e in externs) + '};')
-    o.append('#define JIT_EXTERNS(X) ' + ' '.join(f'X({e})' for e in externs))
-    o.append(f'static const unsigned jit_num_externs = {len(externs)};')
-    for n, code, relocs, _ in stencils:
-        o.append(f'static const uint8_t jit_code_{n}[] = {{{",".join(str(b) for b in code)}}};')
-        if relocs:
-            o.append(f'static const jit_reloc jit_relocs_{n}[] = {{' + ', '.join(f'{{{off}, {typ}, {k}, {i}, {a}}}' for off, typ, k, i, a in relocs) + '};')
-    saved = set()
-    for n, _, _, _ in stencils:
-        prog, adv, regs = cfis[n]
-        saved |= regs
-        o.append(f'static const uint8_t jit_cfi_{n}[] = {{{",".join(str(b) for b in prog) or "0"}}};')
-    o.append(f'static const uint8_t jit_cie[] = {{{",".join(str(b) for b in cie)}}};')
-    o.append('static const uint8_t jit_cfi_saved_regs[] = {' + ','.join(str(r) for r in sorted(saved)) + '};')
-    o.append('static const jit_stencil jit_stencils[] = {')
-    for n, code, relocs, mask in stencils:
-        prog, adv, _ = cfis[n]
-        o.append(f'  {{"{n}", jit_code_{n}, {len(code)}, {f"jit_relocs_{n}" if relocs else "nullptr"}, {len(relocs)}, {mask:#x}, jit_cfi_{n}, {len(prog)}, {adv}}},')
-    o.append('};')
-    open(os.path.join(HERE, 'stencils.inc'), 'w').write('\n'.join(o) + '\n')
+        for off, typ, symi, addend in elf.relas(idx):
+            name = elf.syms[symi]['name']
+            if elf.syms[symi]['shndx'] == 0 and name in HOLE_ID:
+                mask |= 1 << HOLE_ID[name]
+        stencils.append((s['name'][len('.text.op_'):], None, None, mask))
     # the interpreter build of `stencils.c` needs hole ids and per-op masks
     h = ['/* generated by gen_stencils.py; do not edit */']
     h.append('enum jit_hole { ' + ', '.join(f'JIT_HOLE_{x}' for x in HOLES) + ' };')
@@ -286,7 +166,7 @@ def main():
     h.extend(f'#define JIT_MASK_{n} {m & ~cont:#x}u' for n, _, _, m in stencils)
     h.append('#define JIT_OPS(X) ' + ' '.join(f'X({n})' for n, _, _, _ in stencils))
     open(os.path.join(HERE, 'stencil_ops.h'), 'w').write('\n'.join(h) + '\n')
-    print(f'{len(stencils)} stencils, {sum(len(c) for _, c, _, _ in stencils)} bytes, {len(externs)} externs, {len(blobs)} blobs')
+    print(f'{len(stencils)} stencils')
 
 
 if __name__ == '__main__':

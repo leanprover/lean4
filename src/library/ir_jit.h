@@ -2,46 +2,39 @@
 Copyright (c) 2026 Lean FRO. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 
-A copy-and-patch JIT for λRC IR (x86-64 Linux).
+A bytecode interpreter for λRC IR.
 
 The JIT compiles a declaration in two steps.
-1. `jit_compiler::lower` translates the IR body into bytecode: a vector of `jit_instr`, each one
-   an opcode (a stencil of `jit/stencils.c`) with its operands. Every IR variable has a slot in
-   the frame of the function, and join points become labels.
-2. `jit_compiler::emit` concatenates the machine code of the stencils and patches their holes
-   with the operands, the branch targets and the addresses of callees.
+1. `jit_compiler::lower_fn` translates the IR body into a vector of `jit_instr`, each one an op (a
+   handler of `jit/stencils.c`) with its operands. Every IR variable has a slot in the frame of the
+   function, and join points become labels.
+2. `jit_compiler::encode` writes the bytecode: per instruction the address of the handler of its
+   op, then its operands, branch targets and callees.
 
-JIT functions take a pointer `fp` to their frame on a separate value stack and return their
-result in a register. A JIT function calls another one directly: the caller writes the arguments
-right after its own frame, which becomes the frame of the callee. Calls of native functions
-pass unboxed arguments in registers. Everything else goes through C++ helpers that reuse the
-interpreter: partial applications, nullary constants and calls the JIT cannot pass in registers.
-Declarations that the JIT cannot lower stay with the interpreter.
+JIT functions take a pointer `fp` to their frame on a separate value stack. A JIT function calls
+another one directly: the caller writes the arguments right after its own frame, which becomes the
+frame of the callee. Calls of native functions pass unboxed arguments in registers. Everything else
+goes through C++ helpers that reuse the interpreter: partial applications, nullary constants and
+calls the JIT cannot pass in registers. Declarations that the JIT cannot lower stay with the
+interpreter.
 
 This file is part of `ir_interpreter.cpp`.
 */
 
 
-extern "C" { void __udivti3(); void __umodti3(); void __register_frame(void *); }
-// LLVM libunwind: `__register_frame` takes one FDE there, this function takes a whole `.eh_frame`
-extern "C" void __unw_add_dynamic_eh_frame_section(uintptr_t) __attribute__((weak));
 extern "C" {
 typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *, const uint32_t *, uint64_t, const uint64_t *, uint64_t *, uint64_t);
 __attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
 extern jit_rt * jit_rt_table;
-extern uint64_t jit_tier_threshold;
-static uint32_t g_jit_link_threshold = 3; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op and `jit_mode`
-void jit_tier_up(jit_rt * rt);
+static uint32_t g_jit_link_threshold = 1; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op and `jit_get`
 extern const jit_interp_entry_t jit_handlers[];
 __attribute__((preserve_none)) uint64_t jit_counting(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
 [[noreturn]] void jit_stack_overflow() { throw stack_space_exception("interpreter"); }
 }
 
-struct jit_reloc { uint32_t m_offset; uint8_t m_type; uint8_t m_kind; uint16_t m_index; int64_t m_addend; };
-struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_size; jit_reloc const * m_relocs; uint32_t m_num_relocs; uint32_t m_holes;
-                     uint8_t const * m_cfi; uint32_t m_cfi_len; uint32_t m_cfi_advance; };
-struct jit_blob { uint8_t const * m_data; uint32_t m_size; uint32_t m_align; };
-#include "library/jit/stencils.inc"
+#include "library/jit/stencil_ops.h"
+#define JIT_OP_NAME(n) #n,
+static char const * const jit_op_names[] = { JIT_OPS(JIT_OP_NAME) };
 
 #include "library/jit/fused_ops.h"
 /* the superinstructions of `fused_ops.h`; superinstruction `i` has the handler `JIT_OP_COUNT + i` */
@@ -56,24 +49,8 @@ static void jit_write_op(uint32_t * p, unsigned op) {
     uint64_t h = reinterpret_cast<uint64_t>(jit_handlers[op]);
     memcpy(p, &h, 8);
 }
-/* the op of the instruction at `p`, or the first op of its superinstruction */
-static uint16_t jit_read_op(uint32_t const * p) {
-    static std::unordered_map<uint64_t, uint16_t> const ops = [] {
-        std::unordered_map<uint64_t, uint16_t> m;
-        for (unsigned i = 0; i < JIT_OP_COUNT + JIT_NUM_FUSED; i++)
-            m.emplace(reinterpret_cast<uint64_t>(jit_handlers[i]), i < JIT_OP_COUNT ? i : g_jit_fused[i - JIT_OP_COUNT].m_ops[0]);
-        return m;
-    }();
-    uint64_t h;
-    memcpy(&h, p, 8);
-    return ops.at(h);
-}
-
-#define JIT_EXTERN_ADDR(n) reinterpret_cast<void *>(&n),
-static void * const g_jit_extern_addrs[] = { JIT_EXTERNS(JIT_EXTERN_ADDR) };
 
 typedef uint64_t u64;
-typedef __attribute__((preserve_none)) u64 (*jit_entry)(u64 * fp);
 
 static constexpr unsigned JIT_NUM_OPERANDS = JIT_HOLE_X15 + 1;
 static constexpr uint32_t JIT_CALLEE_SLOT = 0x80000000u; // operand flag: offset after the frame
@@ -141,7 +118,7 @@ struct jit_fn {
     std::vector<int32_t> m_label_pos; // instruction index of each label
     std::vector<uint32_t> m_bc;       // bytecode
     std::vector<u64> m_consts;        // constant pool of the bytecode (`K`, `F`)
-    std::vector<u64> m_entry_k;       // `{slot, value}` pairs that `enter_kN` writes on entry
+    std::vector<u64> m_entry_k;       // `{slot, value}` pairs that `ldkN` writes on entry
     std::vector<char const *> m_bc_src; // `LEAN_JIT_OPCOUNT`: the IR construct of each instruction word
     std::vector<uint16_t> m_bc_op;      // `LEAN_JIT_OPCOUNT`: the op of each instruction word
     std::vector<u64> m_bc_counts;       // `LEAN_JIT_OPCOUNT`: executions of each instruction word
@@ -163,17 +140,10 @@ struct jit_fn {
 static constexpr size_t JIT_MAX_FNS = 1u << 22;
 static jit_fn ** g_jit_fn_table = nullptr;
 static size_t g_jit_num_fns = 0;
-/* `LEAN_JIT=tier` (the default) runs bytecode and compiles a function to machine code after
-   `LEAN_JIT_THRESHOLD` (default 1000) entries and loop iterations. `LEAN_JIT=1` compiles every
-   function to machine code, `interp` runs all bytecode, and `0` turns the JIT off. The JIT lowers
-   a function at its `LEAN_JIT_LINK_THRESHOLD`-th call; the tree interpreter runs the calls before
-   it. The default threshold is 1 in `interp` and 3 in `tier`. */
-enum class jit_mode { eager, interp, tier };
-static jit_mode g_jit_mode = jit_mode::tier;
-
+/* `LEAN_JIT=0` turns the bytecode interpreter off. The JIT lowers a function at its
+   `LEAN_JIT_LINK_THRESHOLD`-th call (default 1); the tree interpreter runs the calls before it. */
 static inline u64 jit_run(jit_fn * f, u64 * fp) {
     jit_rt const * rt = f->m_rt;
-    if (u64 e = __atomic_load_n(&rt->native, __ATOMIC_ACQUIRE)) return reinterpret_cast<jit_entry>(e)(fp);
     uint32_t const * c = JIT_RT_CODE(rt);
     return jit_interp_enter(fp, c, 0, JIT_RT_CONSTS(rt), fp, 0);
 }
@@ -187,7 +157,6 @@ struct jit_helpers {
     static u64 load(u64 site, u64 * fp);
     static u64 pap(u64 site, u64 * fp);
     static void sync_consts(interpreter & i, u64 * hdr);
-    [[noreturn]] static void stack_overflow() { throw stack_space_exception("interpreter"); }
 };
 /* makes the bytecode of `f` the code that callers enter, see `jit_rt` */
 static void jit_publish_bc(jit_fn * f) {
@@ -275,69 +244,8 @@ struct jit_unsupported {
 };
 
 struct jit_stats {
-    size_t m_fns = 0, m_unsupported = 0, m_instrs = 0, m_code_bytes = 0, m_bc_bytes = 0, m_tiered = 0, m_stubs = 0;
-    double m_lower_secs = 0, m_emit_secs = 0;
-};
-
-/* ---------------------------------------------------------------------------------------------
-   Code memory: one RWX reservation; code grows from the start, data (constant pool words, stencil
-   blobs, trampolines' targets) from the middle. All of it is within rel32 reach. */
-struct jit_memory {
-    static constexpr size_t SIZE = 1ull << 30;
-    uint8_t * m_base = nullptr;
-    size_t m_code_used = 0, m_data_used = 0;
-    std::unordered_map<void *, uint8_t *> m_trampolines;
-    std::vector<uint8_t *> m_blob_addrs;
-
-    void init() {
-        // place the code near the runtime so that calls into it fit into rel32
-        uintptr_t near = reinterpret_cast<uintptr_t>(&lean_inc_heartbeat);
-        for (uintptr_t delta : {1ull << 30, 2ull << 30, 3ull << 30}) {
-            void * hint = reinterpret_cast<void *>((near - delta) & ~uintptr_t(0xffff));
-            void * p = mmap(hint, SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-            if (p == MAP_FAILED) continue;
-            if (p == hint) { m_base = static_cast<uint8_t *>(p); break; }
-            munmap(p, SIZE);
-        }
-        if (!m_base) {
-            void * p = mmap(nullptr, SIZE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-            if (p == MAP_FAILED) throw exception("JIT: cannot allocate code memory");
-            m_base = static_cast<uint8_t *>(p);
-        }
-        m_blob_addrs.assign(jit_num_blobs, nullptr);
-    }
-    uint8_t * code_alloc(size_t n, size_t align = 16) {
-        m_code_used = (m_code_used + align - 1) & ~(align - 1);
-        if (m_code_used + n > SIZE / 2) throw exception("JIT: out of code memory");
-        uint8_t * r = m_base + m_code_used;
-        m_code_used += n;
-        return r;
-    }
-    uint8_t * data_alloc(size_t n, size_t align = 8) {
-        m_data_used = (m_data_used + align - 1) & ~(align - 1);
-        if (m_data_used + n > SIZE / 2) throw exception("JIT: out of data memory");
-        uint8_t * r = m_base + SIZE / 2 + m_data_used;
-        m_data_used += n;
-        return r;
-    }
-    uint8_t * blob(unsigned i) {
-        if (!m_blob_addrs[i]) {
-            m_blob_addrs[i] = data_alloc(jit_blobs[i].m_size, jit_blobs[i].m_align);
-            memcpy(m_blob_addrs[i], jit_blobs[i].m_data, jit_blobs[i].m_size);
-        }
-        return m_blob_addrs[i];
-    }
-    /* `jmp *0(%rip); .quad target` */
-    uint8_t * trampoline(void * target) {
-        auto it = m_trampolines.find(target);
-        if (it != m_trampolines.end()) return it->second;
-        uint8_t * t = code_alloc(14, 8);
-        static uint8_t const insn[6] = {0xff, 0x25, 0, 0, 0, 0};
-        memcpy(t, insn, 6);
-        memcpy(t + 6, &target, 8);
-        m_trampolines[target] = t;
-        return t;
-    }
+    size_t m_fns = 0, m_unsupported = 0, m_bc_bytes = 0;
+    double m_lower_secs = 0;
 };
 
 value jit_invoke(jit_fn * f, value const * args, size_t n) {
@@ -351,7 +259,6 @@ value jit_invoke(jit_fn * f, value const * args, size_t n) {
    Global JIT state */
 struct jit_state {
     std::recursive_mutex m_mutex;
-    jit_memory m_mem;
     std::unordered_map<lean_object *, jit_fn *> m_fns; // keyed by `decl`
     std::unordered_map<lean_object *, jit_native_target> m_native_targets; // keyed by `decl`
     std::unordered_map<std::string, uint16_t> m_ops;
@@ -371,26 +278,13 @@ struct jit_state {
     // the superinstructions in use, keyed by `a | b << 16 | c << 32` (`c = 0xffff` for pairs)
     std::unordered_map<u64, uint16_t> m_fuse;
     static u64 fuse_key(u64 a, u64 b, u64 c) { return a | b << 16 | c << 32; }
-    FILE * m_perf_map = nullptr;
     long m_limit = -1;
     jit_state() {
-        for (unsigned i = 0; i < JIT_OP_COUNT; i++) m_ops[jit_stencils[i].m_name] = i;
+        for (unsigned i = 0; i < JIT_OP_COUNT; i++) m_ops[jit_op_names[i]] = i;
         g_jit_fn_table = new jit_fn *[JIT_MAX_FNS];
         jit_rt_table = static_cast<jit_rt *>(calloc(JIT_MAX_FNS, sizeof(jit_rt)));
-        char const * mode = getenv("LEAN_JIT");
-        if (!mode) mode = "";
         m_eager_link = getenv("LEAN_JIT_EAGER_LINK") != nullptr;
-        if (strcmp(mode, "interp") == 0) {
-            g_jit_mode = jit_mode::interp;
-            g_jit_link_threshold = 1;
-        } else if (strcmp(mode, "1") == 0 || strcmp(mode, "eager") == 0) g_jit_mode = jit_mode::eager;
-        else {
-            g_jit_mode = jit_mode::tier;
-            char const * t = getenv("LEAN_JIT_THRESHOLD");
-            jit_tier_threshold = t ? strtoull(t, nullptr, 10) : 1000;
-        }
         if (char const * t = getenv("LEAN_JIT_LINK_THRESHOLD")) g_jit_link_threshold = std::max(1l, atol(t));
-        m_mem.init();
         m_dump = getenv("LEAN_JIT_DUMP") != nullptr;
         m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
         if (char const * l = getenv("LEAN_JIT_LIMIT")) m_limit = atol(l);
@@ -409,10 +303,6 @@ struct jit_state {
             static jit_state * self = this;
             atexit([] { self->print_opcounts(); });
         }
-        if (getenv("LEAN_JIT_PERFMAP")) {
-            std::string path = "/tmp/perf-" + std::to_string(getpid()) + ".map";
-            m_perf_map = fopen(path.c_str(), "w");
-        }
         if (m_stats_on) {
             static jit_state * self = this;
             atexit([] { self->print_stats(); });
@@ -426,11 +316,9 @@ struct jit_state {
                 ran++; ran_bc += g_jit_fn_table[i]->m_bc.size() * 4;
                 if (c == 1) once++; else if (c <= 100) le100++; else if (c > 10000) gt10k++;
             }
-            fprintf(stderr, "[jit] tiered up %zu functions, %zu bytecode entry stubs\n", m_stats.m_tiered, m_stats.m_stubs);
             fprintf(stderr, "[jit] calls: once %zu, 2..100 %zu, 101..10000 %zu, >10000 %zu\n", once, le100, ran - once - le100 - gt10k, gt10k);
-            fprintf(stderr, "[jit] %zu functions (%zu left to the interpreter), %zu instructions, %zu bytecode bytes, %zu code bytes, lower %.3f ms, emit %.3f ms, ran %zu functions (%zu bytecode bytes)\n",
-                    m_stats.m_fns, m_stats.m_unsupported, m_stats.m_instrs, m_stats.m_bc_bytes, m_stats.m_code_bytes,
-                    m_stats.m_lower_secs * 1e3, m_stats.m_emit_secs * 1e3, ran, ran_bc);
+            fprintf(stderr, "[jit] %zu functions (%zu left to the interpreter), %zu bytecode bytes, lower %.3f ms, ran %zu functions (%zu bytecode bytes)\n",
+                    m_stats.m_fns, m_stats.m_unsupported, m_stats.m_bc_bytes, m_stats.m_lower_secs * 1e3, ran, ran_bc);
     }
     void print_opcounts() {
         std::map<std::string, u64> by_op, by_src, by_pair;
@@ -441,7 +329,7 @@ struct jit_state {
                 u64 c = f->m_bc_counts[w];
                 if (!c) continue;
                 total += c;
-                std::string op = jit_stencils[f->m_bc_op[w]].m_name;
+                std::string op = jit_op_names[f->m_bc_op[w]];
                 std::string src = f->m_bc_src[w] ? f->m_bc_src[w] : "?";
                 by_op[op] += c; by_src[src] += c; by_pair[op + "  <-  " + src] += c;
             }
@@ -460,11 +348,11 @@ struct jit_state {
         top("by op and IR construct", by_pair, 50);
         std::map<std::string, u64> pairs;
         for (auto const & [k, c] : m_pair_counts)
-            pairs[std::string(jit_stencils[k & 0xffff].m_name) + " ; " + jit_stencils[k >> 16].m_name] = c;
+            pairs[std::string(jit_op_names[k & 0xffff]) + " ; " + jit_op_names[k >> 16]] = c;
         top("by op pair in sequence", pairs, 60);
         std::map<std::string, u64> triples;
         for (auto const & [k, c] : m_triple_counts)
-            triples[std::string(jit_stencils[k & 0xffff].m_name) + " ; " + jit_stencils[(k >> 16) & 0xffff].m_name + " ; " + jit_stencils[k >> 32].m_name] = c;
+            triples[std::string(jit_op_names[k & 0xffff]) + " ; " + jit_op_names[(k >> 16) & 0xffff] + " ; " + jit_op_names[k >> 32]] = c;
         top("by op triple in sequence", triples, 40);
         // `LEAN_JIT_OPCOUNT=<file>`: all counts, appended to the file
         char const * out = getenv("LEAN_JIT_OPCOUNT");
@@ -473,10 +361,10 @@ struct jit_state {
                 fprintf(o, "total %llu\n", (unsigned long long)total);
                 for (auto const & [n, c] : by_op) fprintf(o, "op %s %llu\n", n.c_str(), (unsigned long long)c);
                 for (auto const & [k, c] : m_pair_counts)
-                    fprintf(o, "pair %s %s %llu\n", jit_stencils[k & 0xffff].m_name, jit_stencils[k >> 16].m_name, (unsigned long long)c);
+                    fprintf(o, "pair %s %s %llu\n", jit_op_names[k & 0xffff], jit_op_names[k >> 16], (unsigned long long)c);
                 for (auto const & [k, c] : m_triple_counts)
-                    fprintf(o, "triple %s %s %s %llu\n", jit_stencils[k & 0xffff].m_name, jit_stencils[(k >> 16) & 0xffff].m_name,
-                            jit_stencils[k >> 32].m_name, (unsigned long long)c);
+                    fprintf(o, "triple %s %s %s %llu\n", jit_op_names[k & 0xffff], jit_op_names[(k >> 16) & 0xffff],
+                            jit_op_names[k >> 32], (unsigned long long)c);
                 fclose(o);
             }
         }
@@ -528,7 +416,7 @@ class jit_compiler {
     char const * m_src = nullptr;
     void set_src(std::string const & s) { m_src = m_st.m_src_names.insert(s).first->c_str(); }
     int32_t m_entry_label = -1;
-    int32_t m_head_label = -1; // before the constant writes of `enter_kN`/`ldkN`, see `pcallselfN`
+    int32_t m_head_label = -1; // before the constant writes of `ldkN`, see `pcallselfN`
     size_t m_lowered = 0;
     std::unordered_map<size_t, std::pair<int32_t, array_ref<param>>> m_jps;
 
@@ -577,10 +465,10 @@ class jit_compiler {
         }
         return slot(arg_var_id(a));
     }
-    /* the variable in slot `dst` is the constant `k`: `enter_kN` writes the first `JIT_MAX_ENTRY_K`
+    /* the variable in slot `dst` is the constant `k`: `ldkN` writes the first `JIT_MAX_ENTRY_K`
        of them on entry. Every variable has one definition, so the slot keeps the value. */
     static constexpr size_t JIT_MAX_ENTRY_K = 8;
-    std::unordered_set<uint32_t> m_hoist; // slots of the constants that `enter_kN` writes
+    std::unordered_set<uint32_t> m_hoist; // slots of the constants that `ldkN` writes
     /* the constants of `b` by the number of `case`s and join points around their definition */
     bool m_scan_loop = false; // the function has a self tail call, see `scan_consts`
     void scan_consts(fn_body const & b0, unsigned depth, std::vector<std::vector<uint32_t>> & by_depth) {
@@ -731,7 +619,7 @@ public:
         g_jit_fn_table[g_jit_num_fns++] = f;
         f->m_num_params = decl_params(d).size(); // `jit_cstub_m` reads it before the first call
         m_st.m_fns[d.raw()] = f;
-        if (g_jit_mode == jit_mode::eager || m_st.m_eager_link) {
+        if (m_st.m_eager_link) {
             m_batch.push_back(f);
         } else {
             // linked on its first call, see `link`
@@ -854,8 +742,8 @@ private:
         if (args.size() >= 1 && args.size() <= JIT_MAX_CALL_ARGS) {
             std::vector<uint32_t> xs;
             for (arg const & a : args) xs.push_back(arg_slot(a));
-            bool self = g_jit_mode == jit_mode::interp && g == m_fn;
-            char const * op = self ? "pcallself" : g_jit_mode == jit_mode::interp ? "pcall" : "call";
+            bool self = g == m_fn;
+            char const * op = self ? "pcallself" : "pcall";
             jit_instr & i = emit(op + std::to_string(args.size()), {dst, JIT_CALLEE_SLOT});
             for (size_t k = 0; k < xs.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
             if (self) i.m_label = m_head_label;
@@ -1022,12 +910,11 @@ private:
             uint32_t f = slot(expr_ap_fun(e));
             size_t n = args.size();
             if (n <= 4) {
-                static int const apply_ops[2][4] = {{JIT_OP_apply_1, JIT_OP_apply_2, JIT_OP_apply_3, JIT_OP_apply_4},
-                                                    {JIT_OP_papply_1, JIT_OP_papply_2, JIT_OP_papply_3, JIT_OP_papply_4}};
+                static int const apply_ops[4] = {JIT_OP_papply_1, JIT_OP_papply_2, JIT_OP_papply_3, JIT_OP_papply_4};
                 if (n == 0) unsupported("application without arguments");
                 uint32_t xs[4];
                 for (size_t k = 0; k < n; k++) xs[k] = arg_slot(args[k]);
-                jit_instr & i = emit_op(apply_ops[g_jit_mode == jit_mode::interp][n - 1], {dst, f});
+                jit_instr & i = emit_op(apply_ops[n - 1], {dst, f});
                 for (size_t k = 0; k < n; k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
             } else {
                 std::vector<uint32_t> ts;
@@ -1098,9 +985,9 @@ private:
         unsupported("expression");
     }
 
-    /* `case` on the tag of an object as one `case_tagN` (bytecode only) */
+    /* `case` on the tag of an object as one `case_tagN` */
     bool try_case_tag(uint32_t x, bool scalar, array_ref<alt_core> const & alts, size_t last) {
-        if (scalar || g_jit_mode != jit_mode::interp || last < 2) return false;
+        if (scalar || last < 2) return false;
         unsigned n = 0;
         for (size_t i = 0; i < last; i++) n = std::max<unsigned>(n, ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value() + 1);
         if (n > 8) return false;
@@ -1147,7 +1034,7 @@ private:
         std::vector<jit_instr> & code = m_fn->m_code;
         if (code.empty() || code.back().m_ops[0] != x || !at_fallthrough()) return false;
         jit_instr & in = code.back();
-        std::string n = jit_stencils[in.m_op].m_name;
+        std::string n = jit_op_names[in.m_op];
         int o;
         if (in.m_op == JIT_OP_is_shared || in.m_op == JIT_OP_is_tagged_ptr) {
             o = m_st.op(n + "_br");
@@ -1397,30 +1284,27 @@ private:
             if (m_st.m_stats_on) emit(JIT_OP_count).m_k = reinterpret_cast<u64>(&f->m_calls);
             m_head_label = new_label();
             place(m_head_label);
-            size_t enter_idx = m_fn->m_code.size();
-            // bytecode checks the stacks in `jit_interp_enter` and `pcallN`
-            bool interp = g_jit_mode == jit_mode::interp;
-            jit_instr & en = emit(JIT_OP_enter, {});
-            en.m_f = reinterpret_cast<void *>(&jit_helpers::stack_overflow);
+            // the `ldkN` of the constants that the function writes on entry, or nothing; the stacks are
+            // checked in `jit_interp_enter` and `pcallN`
+            size_t ldk_idx = m_fn->m_code.size();
+            emit(JIT_OP_ldk1);
             m_entry_label = new_label();
             place(m_entry_label);
-            if (g_jit_mode == jit_mode::tier) emit(JIT_OP_tier).m_k = reinterpret_cast<u64>(f->m_rt);
             lower_body(decl_fun_body(d));
             size_t nk = f->m_entry_k.size() / 2;
             if (nk) {
-                jit_instr & en2 = m_fn->m_code[enter_idx];
-                en2.m_op = m_st.op((interp ? "ldk" : "enter_k") + std::to_string(nk));
+                jit_instr & ldk = m_fn->m_code[ldk_idx];
+                ldk.m_op = m_st.op("ldk" + std::to_string(nk));
                 for (size_t i = 0; i < nk; i++) {
-                    en2.m_ops[JIT_HOLE_X0 + i] = f->m_entry_k[2 * i];
-                    en2.m_ops[JIT_HOLE_X0 + 8 + i] = f->m_entry_k[2 * i + 1];
+                    ldk.m_ops[JIT_HOLE_X0 + i] = f->m_entry_k[2 * i];
+                    ldk.m_ops[JIT_HOLE_X0 + 8 + i] = f->m_entry_k[2 * i + 1];
                 }
-            } else if (interp) {
-                m_fn->m_code.erase(m_fn->m_code.begin() + enter_idx);
-                for (int32_t & p : m_fn->m_label_pos) if (p > static_cast<int32_t>(enter_idx)) p--;
+            } else {
+                m_fn->m_code.erase(m_fn->m_code.begin() + ldk_idx);
+                for (int32_t & p : m_fn->m_label_pos) if (p > static_cast<int32_t>(ldk_idx)) p--;
             }
-            f->m_frame_bytes = (m_num_vars + m_max_temps) * 8;
-            // the return record of `pcallN`
-            if (g_jit_mode == jit_mode::interp) f->m_frame_bytes += JIT_RECORD;
+            // the frame ends with the return record of `pcallN`
+            f->m_frame_bytes = (m_num_vars + m_max_temps) * 8 + JIT_RECORD;
             if (f->m_frame_bytes > JIT_MAX_FRAME) unsupported("frame size");
         } catch (jit_unsupported & ex) {
             to_interp_thunk(f, ex.m_msg);
@@ -1445,48 +1329,14 @@ private:
     }
 
     /* -----------------------------------------------------------------------------------------
-       Copy and patch */
+       Encoding */
     uint32_t resolve(jit_fn * f, uint32_t v) {
         return (v & JIT_CALLEE_SLOT) ? f->m_frame_bytes + (v & ~JIT_CALLEE_SLOT) : v;
     }
 
-    void patch(uint8_t * p, uint8_t type, u64 s, int64_t addend, bool code_target) {
-        int64_t v;
-        switch (type) {
-        case 1: { u64 w = s + addend; memcpy(p, &w, 8); return; }
-        case 2: case 4: {
-            v = static_cast<int64_t>(s) + addend - reinterpret_cast<int64_t>(p);
-            if (v != static_cast<int32_t>(v)) {
-                if (!code_target) throw exception("JIT: data out of rel32 range");
-                s = reinterpret_cast<u64>(m_st.m_mem.trampoline(reinterpret_cast<void *>(s)));
-                v = static_cast<int64_t>(s) + addend - reinterpret_cast<int64_t>(p);
-                if (v != static_cast<int32_t>(v)) throw exception("JIT: trampoline out of rel32 range");
-            }
-            int32_t w = v;
-            memcpy(p, &w, 4);
-            return;
-        }
-        case 10: {
-            v = s + addend;
-            if (v < 0 || v > static_cast<int64_t>(UINT32_MAX)) throw exception("JIT: operand out of u32 range");
-            uint32_t w = v;
-            memcpy(p, &w, 4);
-            return;
-        }
-        case 11: {
-            v = s + addend;
-            if (v != static_cast<int32_t>(v)) throw exception("JIT: operand out of i32 range");
-            int32_t w = v;
-            memcpy(p, &w, 4);
-            return;
-        }
-        }
-        throw exception("JIT: unknown relocation");
-    }
+    static uint32_t operand_mask(uint16_t op) { return jit_op_masks[op] & ~(1u << JIT_HOLE_CONTINUE); }
 
-    static uint32_t operand_mask(uint16_t op) { return jit_stencils[op].m_holes & ~(1u << JIT_HOLE_CONTINUE); }
-
-    /* In `LEAN_JIT=interp`, an instruction that reads the slot operand `A` of the instruction right
+    /* An instruction that reads the slot operand `A` of the instruction right
        before it reads it from `acc` (the `_r` ops), unless a branch can reach it */
     void use_acc(jit_fn * f) {
         static bool const * const a_imm = [] {
@@ -1532,7 +1382,7 @@ private:
             default: break;
             }
             if (to >= 0) { if (in.m_ops[JIT_HOLE_B] == r) in.m_op = to; continue; }
-            char const * name = jit_stencils[op].m_name;
+            char const * name = jit_op_names[op];
             // the coarse ops, see `case_tagN_r` in `stencils.c`
             int hole = -1;
             switch (op) {
@@ -1570,7 +1420,7 @@ private:
 
     /* the bytecode of `f`: per instruction the op, then one word per hole of the op */
     void encode(jit_fn * f) {
-        if (g_jit_mode == jit_mode::interp) use_acc(f);
+        use_acc(f);
         size_t n = f->m_code.size();
         std::vector<int32_t> & word_of = m_st.m_word_buf;
         std::vector<bool> & fall = m_st.m_fall_buf;
@@ -1640,6 +1490,11 @@ private:
                 else throw exception("JIT: unknown hole");
                 f->m_bc.push_back(v);
             }
+            if (m_st.m_dump && getenv("LEAN_JIT_DUMP")[0] == '2') {
+                fprintf(stderr, "  %4d %-24s", word_of[i], jit_op_names[in.m_op]);
+                for (size_t w = word_of[i] + JIT_OPW; w < f->m_bc.size(); w++) fprintf(stderr, " %d", static_cast<int>(f->m_bc[w]));
+                fprintf(stderr, "\n");
+            }
         }
         f->m_code.clear(); f->m_code.swap(m_st.m_code_buf);
         f->m_label_pos.clear(); f->m_label_pos.swap(m_st.m_label_buf);
@@ -1649,211 +1504,22 @@ private:
             f->m_bc_counts.assign(f->m_bc.size(), 0);
             m_st.m_bc_fns[reinterpret_cast<uintptr_t>(f->m_bc.data())] = f;
         }
+        if (m_st.m_dump)
+            fprintf(stderr, "[jit] %s: %zu bytecode words, frame %u bytes\n", jit_name_str(f->m_name).c_str(), f->m_bc.size(), f->m_frame_bytes);
         jit_publish_bc(f);
         m_st.m_stats.m_bc_bytes += f->m_bc.size() * 4 + f->m_consts.size() * 8;
     }
 
-    /* Unwind info. At every stencil boundary the stack is as at function entry, so the CFI program of a
-       function is the concatenation of the programs of its stencils, each preceded by an advance to the
-       stencil and by a reset of the CFA and of the registers stencils save. */
-    static void cfi_advance(std::vector<uint8_t> & p, size_t d) {
-        if (d == 0) return;
-        if (d < 64) { p.push_back(0x40 | d); return; }
-        if (d < 256) { p.push_back(0x02); p.push_back(d); return; }
-        if (d < 65536) { p.push_back(0x03); p.push_back(d & 0xff); p.push_back(d >> 8); return; }
-        p.push_back(0x04); for (int i = 0; i < 4; i++) p.push_back((d >> (8 * i)) & 0xff);
-    }
-    static void put32(std::vector<uint8_t> & b, size_t at, uint32_t v) { memcpy(b.data() + at, &v, 4); }
-
-    struct unwind_fn { uint8_t * m_base; size_t m_size; std::vector<std::pair<size_t, uint16_t>> m_stencils; };
-
-    /* `.eh_frame` contents: one CIE, one FDE per function, a zero terminator */
-    void register_unwind_info(std::vector<unwind_fn> const & fns) {
-        std::vector<uint8_t> eh(jit_cie, jit_cie + sizeof(jit_cie));
-        std::vector<size_t> pc_fields;
-        for (unwind_fn const & u : fns) {
-            std::vector<uint8_t> prog;
-            size_t cur = 0;
-            bool dirty = false;
-            for (auto const & [at, op] : u.m_stencils) {
-                jit_stencil const & st = jit_stencils[op];
-                if (dirty) {
-                    cfi_advance(prog, at - cur); cur = at;
-                    prog.push_back(0x0c); prog.push_back(7); prog.push_back(8); // def_cfa rsp+8
-                    for (uint8_t r : jit_cfi_saved_regs) prog.push_back(0xc0 | r); // restore
-                    dirty = false;
-                }
-                if (st.m_cfi_len == 0) continue;
-                cfi_advance(prog, at - cur);
-                prog.insert(prog.end(), st.m_cfi, st.m_cfi + st.m_cfi_len);
-                cur = at + st.m_cfi_advance;
-                dirty = true;
-            }
-            size_t fde = eh.size();
-            size_t len = 4 + 4 + 4 + 1 + prog.size();
-            size_t padded = (len + 4 + 7) / 8 * 8 - 4;
-            eh.resize(fde + 4 + padded, 0); // DW_CFA_nop padding
-            put32(eh, fde, padded);
-            put32(eh, fde + 4, fde + 4);    // offset back to the CIE at 0
-            pc_fields.push_back(fde + 8);
-            put32(eh, fde + 12, u.m_size);
-            eh[fde + 16] = 0;               // augmentation data length
-            memcpy(eh.data() + fde + 17, prog.data(), prog.size());
-        }
-        eh.resize(eh.size() + 4, 0);
-        uint8_t * mem = m_st.m_mem.data_alloc(eh.size());
-        memcpy(mem, eh.data(), eh.size());
-        for (size_t j = 0; j < fns.size(); j++) {
-            int64_t d = fns[j].m_base - (mem + pc_fields[j]);
-            if (d != static_cast<int32_t>(d)) throw exception("JIT: unwind info out of range");
-            int32_t d32 = d;
-            memcpy(mem + pc_fields[j], &d32, 4);
-        }
-        if (__unw_add_dynamic_eh_frame_section) __unw_add_dynamic_eh_frame_section(reinterpret_cast<uintptr_t>(mem));
-        else __register_frame(mem);
-    }
-
-    /* copies stencil `st` to `at` and patches its relocations; `hole(h, code_target)` gives the value
-       of hole `h` other than `K` (whose value is `k`) */
-    template<class H> void patch_stencil(uint8_t * at, jit_stencil const & st, u64 const * k, H && hole) {
-        memcpy(at, st.m_code, st.m_size);
-        uint8_t * kslot = nullptr;
-        for (uint32_t r = 0; r < st.m_num_relocs; r++) {
-            jit_reloc const & rl = st.m_relocs[r];
-            uint8_t * p = at + rl.m_offset;
-            u64 s = 0;
-            bool code_target = false;
-            if (rl.m_kind == 0) {
-                if (rl.m_index == JIT_HOLE_K) {
-                    if (!kslot) { kslot = m_st.m_mem.data_alloc(8); memcpy(kslot, k, 8); }
-                    s = reinterpret_cast<u64>(kslot);
-                } else if (rl.m_index == JIT_HOLE_CONTINUE) {
-                    s = reinterpret_cast<u64>(at + st.m_size); code_target = true;
-                } else {
-                    s = hole(rl.m_index, code_target);
-                }
-            } else if (rl.m_kind == 1) {
-                s = reinterpret_cast<u64>(g_jit_extern_addrs[rl.m_index]); code_target = true;
-            } else {
-                s = reinterpret_cast<u64>(m_st.m_mem.blob(rl.m_index));
-            }
-            patch(p, rl.m_type, s, rl.m_addend, code_target);
-        }
-    }
-
-    /* the machine entry of `g` for a call from machine code: its code, or a stub that runs its bytecode */
-    u64 machine_entry(jit_fn * g) {
-        if (u64 e = g->m_rt->native) return e;
-        if (u64 e = g->m_rt->stub) return e;
-        jit_stencil const & st = jit_stencils[(JIT_OP_bc_entry)];
-        uint8_t * at = m_st.m_mem.code_alloc(st.m_size);
-        u64 rt = reinterpret_cast<u64>(g->m_rt);
-        patch_stencil(at, st, &rt, [&](unsigned, bool &) -> u64 { throw exception("JIT: unexpected hole in bc_entry"); });
-        register_unwind_info({unwind_fn{at, st.m_size, {{0, static_cast<uint16_t>((JIT_OP_bc_entry))}}}});
-        m_st.m_stats.m_stubs++;
-        g->m_rt->stub = reinterpret_cast<u64>(at);
-        return g->m_rt->stub;
-    }
-
-    /* copy and patch the bytecode of every function of the batch; the machine entry of a function is
-       published only after all its code is patched */
-    void emit_all() {
-        // layout: the machine address of each bytecode word that starts an instruction
-        std::vector<std::vector<uint8_t *>> addrs(m_batch.size());
-        std::unordered_map<unsigned, size_t> in_batch;
-        for (size_t j = 0; j < m_batch.size(); j++) {
-            jit_fn * f = m_batch[j];
-            in_batch[f->m_index] = j;
-            size_t total = 0;
-            std::vector<size_t> offs(f->m_bc.size() + 1, 0);
-            for (size_t w = 0; w < f->m_bc.size(); w += JIT_OPW + __builtin_popcount(operand_mask(jit_read_op(&f->m_bc[w])))) {
-                offs[w] = total;
-                total += jit_stencils[jit_read_op(&f->m_bc[w])].m_size;
-                m_st.m_stats.m_instrs++;
-            }
-            offs[f->m_bc.size()] = total;
-            uint8_t * base = m_st.m_mem.code_alloc(total);
-            addrs[j].resize(f->m_bc.size() + 1);
-            for (size_t w = 0; w <= f->m_bc.size(); w++) addrs[j][w] = base + offs[w];
-            m_st.m_stats.m_code_bytes += total;
-        }
-        std::vector<unwind_fn> unwind(m_batch.size());
-        std::vector<uint8_t *> osr(m_batch.size(), nullptr);
-        int tier_op = (JIT_OP_tier);
-        for (size_t j = 0; j < m_batch.size(); j++) {
-            jit_fn * f = m_batch[j];
-            uint32_t const * bc = f->m_bc.data();
-            size_t n = f->m_bc.size();
-            unwind[j].m_base = addrs[j][0];
-            unwind[j].m_size = addrs[j][n] - addrs[j][0];
-            for (size_t w = 0; w < n; ) {
-                uint16_t op = jit_read_op(bc + w);
-                uint32_t mask = operand_mask(op);
-                uint32_t vals[32];
-                size_t k = w + JIT_OPW;
-                for (unsigned h = 0; h < 32; h++)
-                    if (mask & (1u << h)) vals[h] = bc[k++];
-                jit_stencil const & st = jit_stencils[op];
-                uint8_t * at = addrs[j][w];
-                if (op == tier_op && !osr[j]) osr[j] = at;
-                unwind[j].m_stencils.push_back({static_cast<size_t>(at - addrs[j][0]), op});
-                u64 const * kv = (mask & (1u << JIT_HOLE_K)) ? &f->m_consts[vals[JIT_HOLE_K]] : nullptr;
-                patch_stencil(at, st, kv, [&](unsigned h, bool & code_target) -> u64 {
-                    if (h < JIT_NUM_OPERANDS) return vals[h];
-                    code_target = true;
-                    if (h == JIT_HOLE_F) return f->m_consts[vals[h]];
-                    if (h == JIT_HOLE_TARGET) return reinterpret_cast<u64>(addrs[j][w + static_cast<int32_t>(vals[h])]);
-                    if (h == JIT_HOLE_FN) {
-                        auto it = in_batch.find(vals[h]);
-                        if (it != in_batch.end()) return reinterpret_cast<u64>(addrs[it->second][0]);
-                        return machine_entry(g_jit_fn_table[vals[h]]);
-                    }
-                    throw exception("JIT: unknown hole");
-                });
-                if (m_st.m_dump && getenv("LEAN_JIT_DUMP")[0] == '2') {
-                    fprintf(stderr, "  %4zu %-24s", w, st.m_name);
-                    for (unsigned h = 0; h < 32; h++)
-                        if ((mask & (1u << h)) && h != JIT_HOLE_E) fprintf(stderr, " %u:%d", h, static_cast<int>(vals[h]));
-                    fprintf(stderr, "\n");
-                }
-                w = k;
-            }
-            if (m_st.m_perf_map) {
-                fprintf(m_st.m_perf_map, "%lx %lx jit:%s\n", reinterpret_cast<unsigned long>(addrs[j][0]),
-                        static_cast<unsigned long>(addrs[j].back() - addrs[j][0]), jit_name_str(f->m_name).c_str());
-                fflush(m_st.m_perf_map);
-            }
-            if (m_st.m_dump)
-                fprintf(stderr, "[jit] %s: %zu bytecode words, %zu bytes, frame %u bytes at %p\n", jit_name_str(f->m_name).c_str(),
-                        n, static_cast<size_t>(addrs[j].back() - addrs[j][0]), f->m_frame_bytes, static_cast<void *>(addrs[j][0]));
-        }
-        register_unwind_info(unwind);
-        for (size_t j = 0; j < m_batch.size(); j++) {
-            jit_rt * rt = m_batch[j]->m_rt;
-            __atomic_store_n(&rt->osr, reinterpret_cast<u64>(osr[j]), __ATOMIC_RELEASE);
-            __atomic_store_n(&rt->native, reinterpret_cast<u64>(addrs[j][0]), __ATOMIC_RELEASE);
-        }
-    }
 
 public:
-    /* machine code for `f`, which runs as bytecode */
-    void tier_up(jit_fn * f) {
-        scope_restore_num_heartbeats keep;
-        auto t0 = std::chrono::steady_clock::now();
-        m_batch = {f};
-        emit_all();
-        m_st.m_stats.m_tiered++;
-        m_st.m_stats.m_emit_secs += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    }
-
     jit_compiler(interpreter & i, jit_state & st): m_interp(i), m_st(st) {}
 
-    /* bytecode for `f` and, in eager mode, for everything it calls */
+    /* bytecode for `f` and, under `LEAN_JIT_EAGER_LINK`, for everything it calls */
     void link(jit_fn * f) {
         if (f->m_linked) return;
         // heartbeats count the allocations of the program, and the JIT's own allocations depend on when it compiles
         scope_restore_num_heartbeats keep;
-        if (g_jit_mode == jit_mode::eager || m_st.m_eager_link) {
+        if (m_st.m_eager_link) {
             if (std::find(m_batch.begin(), m_batch.end(), f) == m_batch.end()) m_batch.push_back(f);
             return run();
         }
@@ -1869,12 +1535,8 @@ public:
         scope_restore_num_heartbeats keep;
         auto t0 = std::chrono::steady_clock::now();
         for (size_t j = 0; j < m_batch.size(); j++) materialize(m_batch[j]);
-        auto t1 = std::chrono::steady_clock::now();
-        if (g_jit_mode == jit_mode::eager) emit_all();
-        auto t2 = std::chrono::steady_clock::now();
         m_st.m_stats.m_fns += m_batch.size();
-        m_st.m_stats.m_lower_secs += std::chrono::duration<double>(t1 - t0).count();
-        m_st.m_stats.m_emit_secs += std::chrono::duration<double>(t2 - t1).count();
+        m_st.m_stats.m_lower_secs += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     }
 
     void materialize(jit_fn * f) {
@@ -1913,7 +1575,7 @@ extern "C" jit_interp_entry_t jit_count_op(uint32_t const * ip) {
         }
     }
     prev = op;
-    prev_next = ip + JIT_OPW + __builtin_popcount(jit_stencils[op].m_holes & ~(1u << JIT_HOLE_CONTINUE));
+    prev_next = ip + JIT_OPW + __builtin_popcount(jit_op_masks[op] & ~(1u << JIT_HOLE_CONTINUE));
     return jit_handlers[op];
 }
 
@@ -1933,7 +1595,7 @@ jit_fn * jit_get(interpreter & interp, decl const & d, bool loop) {
         f = c.get_fn(d);
     }
     if (!f->m_linked) {
-        if (g_jit_mode != jit_mode::eager && !g_jit->m_eager_link && !loop && ++f->m_link_calls < g_jit_link_threshold) return nullptr;
+        if (!g_jit->m_eager_link && !loop && ++f->m_link_calls < g_jit_link_threshold) return nullptr;
         jit_compiler c(interp, *g_jit);
         c.link(f);
     }
@@ -1953,7 +1615,7 @@ object * jit_mk_closure(interpreter & interp, decl const & d, unsigned n, object
             jit_compiler c(interp, *g_jit);
             f = c.get_fn(d);
             // without lazy linking, `get_fn` leaves `f` without code until `link`
-            if (g_jit_mode == jit_mode::eager || g_jit->m_eager_link) c.link(f);
+            if (g_jit->m_eager_link) c.link(f);
         }
     }
     if ((f->m_linked && !f->m_supported) || !jit_helpers::same_context(interp, f)) return nullptr;
@@ -1988,13 +1650,6 @@ extern "C" u64 jit_link_call(jit_rt * rt, u64 * fp) {
     });
 }
 
-/* compiles the function of `rt` at its tiering threshold, see the `tier` op */
-extern "C" void jit_tier_up(jit_rt * rt) {
-    std::lock_guard<std::recursive_mutex> lock(g_jit->m_mutex);
-    if (rt->native) return;
-    jit_compiler c(*g_interpreter, *g_jit);
-    c.tier_up(g_jit_fn_table[rt - jit_rt_table]);
-}
 
 /* ---------------------------------------------------------------------------------------------
    Helpers */

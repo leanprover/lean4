@@ -43,7 +43,6 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <sys/mman.h>
 #include <pthread.h>
 #include "runtime/thread.h"
-#include <unistd.h>
 #include <atomic>
 #include <chrono>
 #include <deque>
@@ -402,7 +401,7 @@ void * lookup_symbol_in_cur_exe(char const * sym) {
 class interpreter;
 LEAN_THREAD_PTR(interpreter, g_interpreter);
 
-/* the copy-and-patch JIT, see `ir_jit.h` */
+/* the bytecode interpreter, see `ir_jit.h` */
 struct jit_fn;
 bool jit_enabled();
 /* `loop` asks for the function of a loop that ran `jit_link_threshold()` iterations in the tree

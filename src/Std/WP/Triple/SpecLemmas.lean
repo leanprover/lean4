@@ -947,7 +947,7 @@ theorem Spec.forIn_pure_earlyReturn [Monad m] [MonadicWP.IsLaxDistrib m] {ρ : T
   refine Triple.bind_earlyReturn (mid := inv' (ForIn.toList xs) [])
     (Spec.forIn_pure inv' ?_) (fun _ _ => PartialOrder.rel_refl) exit
   rintro pref cur suff h ⟨_ | x, b⟩
-  · refine ⟨Triple.entails_wp_of_post (step pref cur suff h b) ?_⟩
+  · refine ⟨Triple.le_wp_of_post (step pref cur suff h b) ?_⟩
     rintro (⟨_ | x, b'⟩ | ⟨_ | x, b'⟩) <;> first | exact PartialOrder.rel_refl | exact bot_le _
   · exact ⟨bot_le _⟩
 
@@ -981,7 +981,7 @@ theorem Spec.forIn'_pure_earlyReturn [Monad m] [MonadicWP.IsLaxDistrib m] {ρ : 
   refine Triple.bind_earlyReturn (mid := inv' (ForIn.toList xs) [])
     (Spec.forIn'_pure inv' ?_) (fun _ _ => PartialOrder.rel_refl) exit
   rintro pref cur suff h ⟨_ | x, b⟩
-  · refine ⟨Triple.entails_wp_of_post (step pref cur suff h b) ?_⟩
+  · refine ⟨Triple.le_wp_of_post (step pref cur suff h b) ?_⟩
     rintro (⟨_ | x, b'⟩ | ⟨_ | x, b'⟩) <;> first | exact PartialOrder.rel_refl | exact bot_le _
   · exact ⟨bot_le _⟩
 
@@ -2041,7 +2041,7 @@ theorem Spec.forIn_string_earlyReturn [Monad m] [LawfulMonad m] [MonadicWP.IsLax
   refine Triple.bind_earlyReturn (mid := inv' s.endPos) (Spec.forIn_string inv' ?_)
     (fun _ _ => by simp only [inv']; exact PartialOrder.rel_refl) exit
   rintro pos ⟨_ | x, b⟩ h
-  · refine ⟨Triple.entails_wp_of_post (step pos b h) ?_⟩
+  · refine ⟨Triple.le_wp_of_post (step pos b h) ?_⟩
     rintro (⟨_ | x, b'⟩ | ⟨_ | x, b'⟩) <;>
       first
       | exact PartialOrder.rel_refl
@@ -2075,7 +2075,7 @@ theorem Spec.forIn_stringSlice_earlyReturn [Monad m] [LawfulMonad m]
   refine Triple.bind_earlyReturn (mid := inv' s.endPos) (Spec.forIn_stringSlice inv' ?_)
     (fun _ _ => by simp only [inv']; exact PartialOrder.rel_refl) exit
   rintro pos ⟨_ | x, b⟩ h
-  · refine ⟨Triple.entails_wp_of_post (step pos b h) ?_⟩
+  · refine ⟨Triple.le_wp_of_post (step pos b h) ?_⟩
     rintro (⟨_ | x, b'⟩ | ⟨_ | x, b'⟩) <;>
       first
       | exact PartialOrder.rel_refl
@@ -2527,7 +2527,7 @@ theorem Spec.forIn_loop_earlyReturn [MonadicWP.IsLaxDistrib m] {γ δ : Type u} 
   refine Triple.bind_earlyReturn (mid := fun s => inv' true s)
     (Spec.forIn_loop measure inv' einv ?_) (fun _ _ => PartialOrder.rel_refl) exit
   rintro ⟨_ | x, b⟩ mb
-  · refine ⟨Triple.entails_wp_of_post (step b mb) ?_⟩
+  · refine ⟨Triple.le_wp_of_post (step b mb) ?_⟩
     rintro (⟨_ | x, b'⟩ | ⟨_ | x, b'⟩) <;> first | exact PartialOrder.rel_refl | exact bot_le _
   · exact ⟨PartialOrder.rel_trans (meet_le_right _ _) (bot_le _)⟩
 

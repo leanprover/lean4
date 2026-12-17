@@ -291,3 +291,69 @@ example (h : ∀ _ : Fin natZero, W) : hW natZero h = natZero := by
   dsimp only [natZero_def]
   guard_target =ₛ hW 0 h = 0
   rfl
+
+/-!
+An instance argument that `dsimp` adopted is checked again after `dsimp` puts back the argument
+that its type depends on. `dsimp` adopts `instCAll 0` for `CA natZero`, but then puts `natZero`
+back, because `DA 0` has no instance. Afterwards `dsimp` adopts `instCAll natZero` again, so that
+the type of the instance argument matches.
+-/
+
+class CA (n : Nat) where
+
+instance instCAll (n : Nat) : CA n where
+
+class DA (n : Nat) where
+
+instance instDANatZero : DA natZero where
+
+def fA (n : Nat) [CA n] [DA n] : Nat := n
+
+#guard_msgs in
+set_option warning.simp.mistypedInstance false in
+example : fA natZero = natZero := by
+  dsimp only [natZero_def]
+  guard_target =ₛ @fA natZero (instCAll natZero) instDANatZero = 0
+  rfl
+
+/-!
+`dsimp` never puts back instance arguments. With `+instances`, `dsimp` rewrites the instance
+argument `myInstK` to `instCKNat`. The type of the local instance `h` depends only on that instance
+argument, and no replacement for `h` is definitionally equal to it, so `dsimp` keeps `h` mistyped
+and reports that in a trace message.
+-/
+
+class CK (α : Type) where
+  val : Nat
+
+instance instCKNat : CK Nat := ⟨1⟩
+
+set_option warn.classDefReducibility false in
+def myInstK : CK Nat := ⟨1⟩
+
+theorem myInstK_eq : myInstK = instCKNat := rfl
+
+class DK (α : Type) [CK α] where
+
+instance instDK (α : Type) [CK α] : DK α where
+
+def fK (α : Type) [CK α] [DK α] : Nat := 0
+
+/--
+trace: [Meta.Tactic.simp.mistypedInstances] kept a mistyped instance argument in
+      @fK Nat myInstK h
+    instance argument
+      h
+    has type
+      @DK Nat myInstK
+    but is expected to have type
+      @DK Nat instCKNat
+    because simp could not put back any argument that its type depends on
+-/
+#guard_msgs in
+set_option pp.explicit true in
+set_option trace.Meta.Tactic.simp.mistypedInstances true in
+example (h : @DK Nat myInstK) : @fK Nat myInstK h = 0 := by
+  dsimp +instances only [myInstK_eq]
+  guard_target =ₛ @fK Nat instCKNat h = 0
+  rfl

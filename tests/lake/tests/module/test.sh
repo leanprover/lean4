@@ -69,8 +69,10 @@ test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportA
 test_out "Module.olean.private" query +Test.Generated.Module:importAllArts --json
 test_not_out "Module.olean.private" query +Test.Generated.Module:importArts --json
 # `importAllArts` should report exactly what an `import all` receives
-test_status_json 0 query +Test.Generated.Module:importAllArts --json
-match_json ". == $(jq -c '.importArts["Test.Generated.Module"]' .lake/build/ir/Test/Module/ImportAll.setup.json)"
+if command -v jq > /dev/null; then # skip if no jq found
+  test_status_json 0 query +Test.Generated.Module:importAllArts --json
+  match_json ". == $(jq -c '.importArts["Test.Generated.Module"]' .lake/build/ir/Test/Module/ImportAll.setup.json)"
+fi
 # a non-module has no private segment to report
 test_not_out ".olean.private" query +Test.NonModule.Import:importAllArts --json
 

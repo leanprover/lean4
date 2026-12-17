@@ -43,7 +43,11 @@ def simpMatchTarget (mvarId : MVarId) : MetaM MVarId := mvarId.withContext do
   let r ← simpMatch target
   applySimpResultToTarget mvarId target r
 
-private def simpMatchCore (matchDeclName : Name) (matchEqDeclName : Name) (e : Expr) : MetaM Simp.Result := do
+/--
+Simplifies the applications of `matchDeclName` in `e` by reducing them, or else by rewriting them
+with the equation of the alternative `altIdx`. The equation is only realized if it is needed.
+-/
+private def simpMatchCore (matchDeclName : Name) (altIdx : Nat) (e : Expr) : MetaM Simp.Result := do
   let discharge? ← SplitIf.mkDischarge?
   (·.1) <$> Simp.main e (← getSimpMatchContext) (methods := { pre, discharge? })
 where
@@ -55,6 +59,7 @@ where
       | some e' => return .done { expr := e' }
       | none    =>
       -- Try lemma
+      let matchEqDeclName ← Match.getEquationFor matchDeclName altIdx
       let simpTheorem := {
         origin := .decl matchEqDeclName
         proof := mkConst matchEqDeclName
@@ -67,10 +72,10 @@ where
     else
       return .continue
 
-private def simpMatchTargetCore (mvarId : MVarId) (matchDeclName : Name) (matchEqDeclName : Name) : MetaM MVarId := do
+private def simpMatchTargetCore (mvarId : MVarId) (matchDeclName : Name) (altIdx : Nat) : MetaM MVarId := do
   mvarId.withContext do
     let target ← instantiateMVars (← mvarId.getType)
-    let r ← simpMatchCore matchDeclName matchEqDeclName target
+    let r ← simpMatchCore matchDeclName altIdx target
     match r.proof? with
     | some proof => mvarId.replaceTargetEq r.expr proof
     | none => mvarId.replaceTargetDefEq r.expr
@@ -350,7 +355,7 @@ def splitMatch (mvarId : MVarId) (e : Expr) : MetaM (List MVarId) := mvarId.with
   let some app ← matchMatcherApp? e | throwInternalMisuseError m!"Internal error in `split` tactic: Match application expected{indentExpr e}"
   let mvarIds ← applyMatchSplitter mvarId app.matcherName app.matcherLevels app.params app.discrs
   let (_, mvarIds) ← mvarIds.foldlM (init := (0, [])) fun (i, mvarIds) mvarId => do
-    let mvarId ← simpMatchTargetCore mvarId app.matcherName (← Match.getEquationFor app.matcherName i)
+    let mvarId ← simpMatchTargetCore mvarId app.matcherName i
     return (i+1, mvarId::mvarIds)
   return mvarIds.reverse
 

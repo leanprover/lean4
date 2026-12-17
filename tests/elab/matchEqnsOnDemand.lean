@@ -60,3 +60,32 @@ theorem uses_eq_2 : True := by
 /-- info: [1] -/
 #guard_msgs in
 #eval realizedEqns ``pick.match_1 3
+
+/-! `split` only uses the equation of an alternative if the `match` does not reduce in its goal. -/
+
+def Op.code (op : Op) : Nat :=
+  match op with
+  | .inc => 1
+  | .dbl => 2
+  | .neg => 3
+
+theorem code_pos (op : Op) : 0 < op.code := by
+  unfold Op.code
+  split <;> decide
+
+/-- info: [] -/
+#guard_msgs in
+#eval realizedEqns ``Op.code.match_1 3
+
+def Op.kind (op : Op) : Nat :=
+  match op with
+  | .inc => 1
+  | _ => 2
+
+theorem kind_pos (op : Op) : 0 < op.kind := by
+  unfold Op.kind
+  split <;> decide
+
+/-- info: [1] -/
+#guard_msgs in
+#eval realizedEqns ``Op.kind.match_1 2

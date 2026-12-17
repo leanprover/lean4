@@ -1309,9 +1309,11 @@ public:
     }
 };
 
+unsigned jit_link_threshold() { return g_jit_link_threshold; }
+
 /* The JIT function of `d`, compiled with everything it calls; `nullptr` if the JIT leaves `d` to
    the interpreter. */
-jit_fn * jit_get(interpreter & interp, decl const & d) {
+jit_fn * jit_get(interpreter & interp, decl const & d, bool loop) {
     if (!g_jit_stack) {
         try { jit_stack(); } catch (exception &) { return nullptr; } // the tree interpreter needs no value stack
     }
@@ -1325,7 +1327,7 @@ jit_fn * jit_get(interpreter & interp, decl const & d) {
         f = c.get_fn(d);
     }
     if (!f->m_linked) {
-        if (g_jit_mode != jit_mode::eager && !g_jit->m_eager_link && ++f->m_link_calls < g_jit_link_threshold) return nullptr;
+        if (g_jit_mode != jit_mode::eager && !g_jit->m_eager_link && !loop && ++f->m_link_calls < g_jit_link_threshold) return nullptr;
         jit_compiler c(interp, *g_jit);
         c.link(f);
     }

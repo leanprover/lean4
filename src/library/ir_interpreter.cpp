@@ -404,7 +404,10 @@ LEAN_THREAD_PTR(interpreter, g_interpreter);
 /* the copy-and-patch JIT, see `ir_jit.h` */
 struct jit_fn;
 bool jit_enabled();
-jit_fn * jit_get(interpreter & interp, decl const & d);
+/* `loop` asks for the function of a loop that ran `jit_link_threshold()` iterations in the tree
+   interpreter, which counts each iteration like a call */
+jit_fn * jit_get(interpreter & interp, decl const & d, bool loop = false);
+unsigned jit_link_threshold();
 union value;
 value jit_invoke(jit_fn * f, value const * args, size_t n);
 
@@ -798,6 +801,7 @@ private:
 
         // make reference reassignable...
         std::reference_wrapper<fn_body const> b(b0);
+        unsigned iterations = 0;
         while (true) {
             DEBUG_CODE(lean_trace(*g_interpreter_step,
                                   tout() << std::string(m_call_stack.size(), ' ') << format_fn_body_head(b) << "\n";);)
@@ -822,6 +826,10 @@ private:
                         }
                         m_arg_stack.resize(old_size);
                         b = b0;
+                        if (++iterations == jit_link_threshold() && jit_enabled()) {
+                            if (jit_fn * f = jit_get(*this, get_decl(get_frame().m_fn).first, true))
+                                return jit_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, args.size());
+                        }
                         check_system();
                         break;
                     }
@@ -1502,7 +1510,8 @@ void interpreter::stash_caches() {
 #include "library/ir_jit.h"
 #else
 bool jit_enabled() { return false; }
-jit_fn * jit_get(interpreter &, decl const &) { return nullptr; }
+jit_fn * jit_get(interpreter &, decl const &, bool) { return nullptr; }
+unsigned jit_link_threshold() { return 0; }
 value jit_invoke(jit_fn *, value const *, size_t) { lean_unreachable(); }
 #endif
 

@@ -78,6 +78,7 @@ OP(ext_lean_closure_byte_size) { SYNC(); SLOT(A) = (u64)(size_t)lean_closure_byt
 OP(ext_lean_closure_data_byte_size) { SYNC(); SLOT(A) = (u64)(size_t)lean_closure_data_byte_size((lean_object *)SLOT(X0)); NEXT(); }
 OP(ext_lean_alloc_array) { SLOT(A) = (u64)(lean_obj_res)lean_alloc_array((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_array_size) { SLOT(A) = (u64)(size_t)lean_array_size((b_lean_obj_arg)SLOT(X0)); NEXT(); }
+OP(ext_lean_array_size_r0) { SLOT(A) = (u64)(size_t)lean_array_size((b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_array_capacity) { SLOT(A) = (u64)(size_t)lean_array_capacity((b_lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_array_byte_size) { SLOT(A) = (u64)(size_t)lean_array_byte_size((lean_object *)SLOT(X0)); NEXT(); }
 OP(ext_lean_array_data_byte_size) { SLOT(A) = (u64)(size_t)lean_array_data_byte_size((lean_object *)SLOT(X0)); NEXT(); }
@@ -88,14 +89,21 @@ OP(ext_lean_array_set_core) { lean_array_set_core((u_lean_obj_arg)SLOT(X0), (siz
 OP(ext_lean_array_mark_linear_core) { lean_array_mark_linear_core((u_lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_array_sz) { SLOT(A) = (u64)(uintptr_t)lean_array_sz((lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_array_get_size) { SLOT(A) = (u64)(uintptr_t)lean_array_get_size((b_lean_obj_arg)SLOT(X0)); NEXT(); }
+OP(ext_lean_array_get_size_r0) { SLOT(A) = (u64)(uintptr_t)lean_array_get_size((b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_mk_empty_array) { SLOT(A) = (u64)(uintptr_t)lean_mk_empty_array(); NEXT(); }
 OP(ext_lean_mk_empty_array_with_capacity) { SLOT(A) = (u64)(uintptr_t)lean_mk_empty_array_with_capacity((b_lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_array_uget) { SLOT(A) = (u64)(uintptr_t)lean_array_uget((b_lean_obj_arg)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_array_uget_borrowed) { SLOT(A) = (u64)(b_lean_obj_res)lean_array_uget_borrowed((b_lean_obj_arg)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_array_uget_borrowed_r0) { SLOT(A) = (u64)(b_lean_obj_res)lean_array_uget_borrowed((b_lean_obj_arg)ACC, (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_array_uget_borrowed_r1) { SLOT(A) = (u64)(b_lean_obj_res)lean_array_uget_borrowed((b_lean_obj_arg)SLOT(X0), (size_t)ACC); NEXT(); }
 OP(ext_lean_array_fget) { SLOT(A) = (u64)(lean_obj_res)lean_array_fget((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(ext_lean_array_fget_borrowed) { SLOT(A) = (u64)(lean_obj_res)lean_array_fget_borrowed((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_array_fget_borrowed_r0) { SLOT(A) = (u64)(lean_obj_res)lean_array_fget_borrowed((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_array_fget_borrowed_r1) { SLOT(A) = (u64)(lean_obj_res)lean_array_fget_borrowed((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_array_get) { SLOT(A) = (u64)(uintptr_t)lean_array_get((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1), (b_lean_obj_arg)SLOT(X2)); NEXT(); }
 OP(ext_lean_array_get_borrowed) { SLOT(A) = (u64)(uintptr_t)lean_array_get_borrowed((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1), (b_lean_obj_arg)SLOT(X2)); NEXT(); }
+OP(ext_lean_array_get_borrowed_r0) { SLOT(A) = (u64)(uintptr_t)lean_array_get_borrowed((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1), (b_lean_obj_arg)SLOT(X2)); NEXT(); }
+OP(ext_lean_array_get_borrowed_r1) { SLOT(A) = (u64)(uintptr_t)lean_array_get_borrowed((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X2)); NEXT(); }
 OP(ext_lean_ensure_exclusive_array) { SLOT(A) = (u64)(lean_obj_res)lean_ensure_exclusive_array((lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_array_mark_linear) { SLOT(A) = (u64)(lean_obj_res)lean_array_mark_linear((lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_array_propagate_mark) { SLOT(A) = (u64)(lean_obj_res)lean_array_propagate_mark((b_lean_obj_arg)SLOT(X0), (lean_obj_arg)SLOT(X1)); NEXT(); }
@@ -164,6 +172,7 @@ OP(ext_lean_string_mark_linear) { SLOT(A) = (u64)(lean_obj_res)lean_string_mark_
 OP(ext_lean_string_propagate_mark) { SLOT(A) = (u64)(lean_obj_res)lean_string_propagate_mark((b_lean_obj_arg)SLOT(X0), (lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(ext_lean_string_push) { SLOT(A) = (u64)(lean_obj_res)lean_string_push((lean_obj_arg)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_string_length) { SLOT(A) = (u64)(lean_obj_res)lean_string_length((b_lean_obj_arg)SLOT(X0)); NEXT(); }
+OP(ext_lean_string_length_r0) { SLOT(A) = (u64)(lean_obj_res)lean_string_length((b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_string_utf8_get_fast) { SLOT(A) = (u64)(uint32_t)lean_string_utf8_get_fast((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(ext_lean_string_get_byte_fast) { SLOT(A) = (u64)(uint8_t)lean_string_get_byte_fast((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(extbr_lean_string_get_byte_fast) { u64 r_ = (u64)(uint8_t)lean_string_get_byte_fast((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
@@ -173,6 +182,7 @@ OP(ext_lean_string_utf8_next_fast) { SLOT(A) = (u64)(lean_obj_res)lean_string_ut
 OP(ext_lean_string_utf8_at_end) { SLOT(A) = (u64)(uint8_t)lean_string_utf8_at_end((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(extbr_lean_string_utf8_at_end) { u64 r_ = (u64)(uint8_t)lean_string_utf8_at_end((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
 OP(ext_lean_string_utf8_byte_size) { SLOT(A) = (u64)(lean_obj_res)lean_string_utf8_byte_size((b_lean_obj_arg)SLOT(X0)); NEXT(); }
+OP(ext_lean_string_utf8_byte_size_r0) { SLOT(A) = (u64)(lean_obj_res)lean_string_utf8_byte_size((b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_string_dec_eq) { SLOT(A) = (u64)(uint8_t)lean_string_dec_eq((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(extbr_lean_string_dec_eq) { u64 r_ = (u64)(uint8_t)lean_string_dec_eq((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
 OP(ext_lean_string_dec_lt) { SLOT(A) = (u64)(uint8_t)lean_string_dec_lt((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
@@ -191,21 +201,38 @@ OP(ext_lean_get_external_class) { SLOT(A) = (u64)(uintptr_t)lean_get_external_cl
 OP(ext_lean_get_external_data) { SLOT(A) = (u64)(uintptr_t)lean_get_external_data((lean_object *)SLOT(X0)); NEXT(); }
 OP(ext_lean_set_external_data) { SLOT(A) = (u64)(uintptr_t)lean_set_external_data((lean_object *)SLOT(X0), (void *)SLOT(X1)); NEXT(); }
 OP(ext_lean_usize_to_nat) { SLOT(A) = (u64)(lean_obj_res)lean_usize_to_nat((size_t)SLOT(X0)); NEXT(); }
+OP(ext_lean_usize_to_nat_r0) { SLOT(A) = (u64)(lean_obj_res)lean_usize_to_nat((size_t)ACC); NEXT(); }
 OP(ext_lean_unsigned_to_nat) { SLOT(A) = (u64)(lean_obj_res)lean_unsigned_to_nat((unsigned)SLOT(X0)); NEXT(); }
 OP(ext_lean_uint64_to_nat) { SLOT(A) = (u64)(lean_obj_res)lean_uint64_to_nat((uint64_t)SLOT(X0)); NEXT(); }
 OP(ext_lean_nat_succ) { SLOT(A) = (u64)(lean_obj_res)lean_nat_succ((b_lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_nat_add) { SLOT(A) = (u64)(lean_obj_res)lean_nat_add((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_add_r0) { SLOT(A) = (u64)(lean_obj_res)lean_nat_add((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_add_r1) { SLOT(A) = (u64)(lean_obj_res)lean_nat_add((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_sub) { SLOT(A) = (u64)(lean_obj_res)lean_nat_sub((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_sub_r0) { SLOT(A) = (u64)(lean_obj_res)lean_nat_sub((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_sub_r1) { SLOT(A) = (u64)(lean_obj_res)lean_nat_sub((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_mul) { SLOT(A) = (u64)(lean_obj_res)lean_nat_mul((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_mul_r0) { SLOT(A) = (u64)(lean_obj_res)lean_nat_mul((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_mul_r1) { SLOT(A) = (u64)(lean_obj_res)lean_nat_mul((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_div) { SLOT(A) = (u64)(lean_obj_res)lean_nat_div((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_div_r0) { SLOT(A) = (u64)(lean_obj_res)lean_nat_div((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_div_r1) { SLOT(A) = (u64)(lean_obj_res)lean_nat_div((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_div_exact) { SLOT(A) = (u64)(lean_obj_res)lean_nat_div_exact((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(ext_lean_nat_mod) { SLOT(A) = (u64)(lean_obj_res)lean_nat_mod((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_mod_r0) { SLOT(A) = (u64)(lean_obj_res)lean_nat_mod((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_mod_r1) { SLOT(A) = (u64)(lean_obj_res)lean_nat_mod((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_dec_eq) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_eq((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(extbr_lean_nat_dec_eq) { u64 r_ = (u64)(uint8_t)lean_nat_dec_eq((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_nat_dec_eq_r0) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_eq((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_dec_eq_r1) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_eq((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_dec_le) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_le((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(extbr_lean_nat_dec_le) { u64 r_ = (u64)(uint8_t)lean_nat_dec_le((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_nat_dec_le_r0) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_le((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_dec_le_r1) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_le((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_dec_lt) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_lt((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(extbr_lean_nat_dec_lt) { u64 r_ = (u64)(uint8_t)lean_nat_dec_lt((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_nat_dec_lt_r0) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_lt((b_lean_obj_arg)ACC, (b_lean_obj_arg)SLOT(X1)); NEXT(); }
+OP(ext_lean_nat_dec_lt_r1) { SLOT(A) = (u64)(uint8_t)lean_nat_dec_lt((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)ACC); NEXT(); }
 OP(ext_lean_nat_land) { SLOT(A) = (u64)(lean_obj_res)lean_nat_land((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(ext_lean_nat_lor) { SLOT(A) = (u64)(lean_obj_res)lean_nat_lor((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
 OP(ext_lean_nat_lxor) { SLOT(A) = (u64)(lean_obj_res)lean_nat_lxor((b_lean_obj_arg)SLOT(X0), (b_lean_obj_arg)SLOT(X1)); NEXT(); }
@@ -320,8 +347,13 @@ OP(ext_lean_uint16_to_usize) { SLOT(A) = (u64)(size_t)lean_uint16_to_usize((uint
 OP(ext_lean_uint32_of_nat) { SLOT(A) = (u64)(uint32_t)lean_uint32_of_nat((b_lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_uint32_of_nat_mk) { SLOT(A) = (u64)(uint32_t)lean_uint32_of_nat_mk((lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_uint32_to_nat) { SLOT(A) = (u64)(lean_obj_res)lean_uint32_to_nat((uint32_t)SLOT(X0)); NEXT(); }
+OP(ext_lean_uint32_to_nat_r0) { SLOT(A) = (u64)(lean_obj_res)lean_uint32_to_nat((uint32_t)ACC); NEXT(); }
 OP(ext_lean_uint32_add) { SLOT(A) = (u64)(uint32_t)lean_uint32_add((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint32_add_r0) { SLOT(A) = (u64)(uint32_t)lean_uint32_add((uint32_t)ACC, (uint32_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint32_add_r1) { SLOT(A) = (u64)(uint32_t)lean_uint32_add((uint32_t)SLOT(X0), (uint32_t)ACC); NEXT(); }
 OP(ext_lean_uint32_sub) { SLOT(A) = (u64)(uint32_t)lean_uint32_sub((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint32_sub_r0) { SLOT(A) = (u64)(uint32_t)lean_uint32_sub((uint32_t)ACC, (uint32_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint32_sub_r1) { SLOT(A) = (u64)(uint32_t)lean_uint32_sub((uint32_t)SLOT(X0), (uint32_t)ACC); NEXT(); }
 OP(ext_lean_uint32_mul) { SLOT(A) = (u64)(uint32_t)lean_uint32_mul((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_uint32_div) { SLOT(A) = (u64)(uint32_t)lean_uint32_div((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_uint32_mod) { SLOT(A) = (u64)(uint32_t)lean_uint32_mod((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
@@ -335,10 +367,16 @@ OP(ext_lean_uint32_neg) { SLOT(A) = (u64)(uint32_t)lean_uint32_neg((uint32_t)SLO
 OP(ext_lean_uint32_log2) { SLOT(A) = (u64)(uint32_t)lean_uint32_log2((uint32_t)SLOT(X0)); NEXT(); }
 OP(ext_lean_uint32_dec_eq) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_eq((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_uint32_dec_eq) { u64 r_ = (u64)(uint8_t)lean_uint32_dec_eq((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_uint32_dec_eq_r0) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_eq((uint32_t)ACC, (uint32_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint32_dec_eq_r1) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_eq((uint32_t)SLOT(X0), (uint32_t)ACC); NEXT(); }
 OP(ext_lean_uint32_dec_lt) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_lt((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_uint32_dec_lt) { u64 r_ = (u64)(uint8_t)lean_uint32_dec_lt((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_uint32_dec_lt_r0) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_lt((uint32_t)ACC, (uint32_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint32_dec_lt_r1) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_lt((uint32_t)SLOT(X0), (uint32_t)ACC); NEXT(); }
 OP(ext_lean_uint32_dec_le) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_le((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_uint32_dec_le) { u64 r_ = (u64)(uint8_t)lean_uint32_dec_le((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_uint32_dec_le_r0) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_le((uint32_t)ACC, (uint32_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint32_dec_le_r1) { SLOT(A) = (u64)(uint8_t)lean_uint32_dec_le((uint32_t)SLOT(X0), (uint32_t)ACC); NEXT(); }
 OP(ext_lean_uint32_to_uint8) { SLOT(A) = (u64)(uint8_t)lean_uint32_to_uint8((uint32_t)SLOT(X0)); NEXT(); }
 OP(extbr_lean_uint32_to_uint8) { u64 r_ = (u64)(uint8_t)lean_uint32_to_uint8((uint32_t)SLOT(X0)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
 OP(ext_lean_uint32_to_uint16) { SLOT(A) = (u64)(uint16_t)lean_uint32_to_uint16((uint32_t)SLOT(X0)); NEXT(); }
@@ -347,7 +385,11 @@ OP(ext_lean_uint32_to_usize) { SLOT(A) = (u64)(size_t)lean_uint32_to_usize((uint
 OP(ext_lean_uint64_of_nat) { SLOT(A) = (u64)(uint64_t)lean_uint64_of_nat((b_lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_uint64_of_nat_mk) { SLOT(A) = (u64)(uint64_t)lean_uint64_of_nat_mk((lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_uint64_add) { SLOT(A) = (u64)(uint64_t)lean_uint64_add((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint64_add_r0) { SLOT(A) = (u64)(uint64_t)lean_uint64_add((uint64_t)ACC, (uint64_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint64_add_r1) { SLOT(A) = (u64)(uint64_t)lean_uint64_add((uint64_t)SLOT(X0), (uint64_t)ACC); NEXT(); }
 OP(ext_lean_uint64_sub) { SLOT(A) = (u64)(uint64_t)lean_uint64_sub((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint64_sub_r0) { SLOT(A) = (u64)(uint64_t)lean_uint64_sub((uint64_t)ACC, (uint64_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint64_sub_r1) { SLOT(A) = (u64)(uint64_t)lean_uint64_sub((uint64_t)SLOT(X0), (uint64_t)ACC); NEXT(); }
 OP(ext_lean_uint64_mul) { SLOT(A) = (u64)(uint64_t)lean_uint64_mul((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_uint64_mul_mod) { SLOT(A) = (u64)(uint64_t)lean_uint64_mul_mod((uint64_t)SLOT(X0), (uint64_t)SLOT(X1), (uint64_t)SLOT(X2)); NEXT(); }
 OP(ext_lean_uint64_mul_hi) { SLOT(A) = (u64)(uint64_t)lean_uint64_mul_hi((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
@@ -364,10 +406,16 @@ OP(ext_lean_uint64_neg) { SLOT(A) = (u64)(uint64_t)lean_uint64_neg((uint64_t)SLO
 OP(ext_lean_uint64_log2) { SLOT(A) = (u64)(uint64_t)lean_uint64_log2((uint64_t)SLOT(X0)); NEXT(); }
 OP(ext_lean_uint64_dec_eq) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_eq((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_uint64_dec_eq) { u64 r_ = (u64)(uint8_t)lean_uint64_dec_eq((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_uint64_dec_eq_r0) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_eq((uint64_t)ACC, (uint64_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint64_dec_eq_r1) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_eq((uint64_t)SLOT(X0), (uint64_t)ACC); NEXT(); }
 OP(ext_lean_uint64_dec_lt) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_lt((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_uint64_dec_lt) { u64 r_ = (u64)(uint8_t)lean_uint64_dec_lt((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_uint64_dec_lt_r0) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_lt((uint64_t)ACC, (uint64_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint64_dec_lt_r1) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_lt((uint64_t)SLOT(X0), (uint64_t)ACC); NEXT(); }
 OP(ext_lean_uint64_dec_le) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_le((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_uint64_dec_le) { u64 r_ = (u64)(uint8_t)lean_uint64_dec_le((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_uint64_dec_le_r0) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_le((uint64_t)ACC, (uint64_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_uint64_dec_le_r1) { SLOT(A) = (u64)(uint8_t)lean_uint64_dec_le((uint64_t)SLOT(X0), (uint64_t)ACC); NEXT(); }
 OP(ext_lean_uint64_mix_hash) { SLOT(A) = (u64)(uint64_t)lean_uint64_mix_hash((uint64_t)SLOT(X0), (uint64_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_uint32_mix_hash) { SLOT(A) = (u64)(uint32_t)lean_uint32_mix_hash((uint32_t)SLOT(X0), (uint32_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_uint64_to_uint8) { SLOT(A) = (u64)(uint8_t)lean_uint64_to_uint8((uint64_t)SLOT(X0)); NEXT(); }
@@ -378,7 +426,11 @@ OP(ext_lean_uint64_to_usize) { SLOT(A) = (u64)(size_t)lean_uint64_to_usize((uint
 OP(ext_lean_usize_of_nat) { SLOT(A) = (u64)(size_t)lean_usize_of_nat((b_lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_usize_of_nat_mk) { SLOT(A) = (u64)(size_t)lean_usize_of_nat_mk((lean_obj_arg)SLOT(X0)); NEXT(); }
 OP(ext_lean_usize_add) { SLOT(A) = (u64)(size_t)lean_usize_add((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_usize_add_r0) { SLOT(A) = (u64)(size_t)lean_usize_add((size_t)ACC, (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_usize_add_r1) { SLOT(A) = (u64)(size_t)lean_usize_add((size_t)SLOT(X0), (size_t)ACC); NEXT(); }
 OP(ext_lean_usize_sub) { SLOT(A) = (u64)(size_t)lean_usize_sub((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_usize_sub_r0) { SLOT(A) = (u64)(size_t)lean_usize_sub((size_t)ACC, (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_usize_sub_r1) { SLOT(A) = (u64)(size_t)lean_usize_sub((size_t)SLOT(X0), (size_t)ACC); NEXT(); }
 OP(ext_lean_usize_mul) { SLOT(A) = (u64)(size_t)lean_usize_mul((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_usize_div) { SLOT(A) = (u64)(size_t)lean_usize_div((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
 OP(ext_lean_usize_mod) { SLOT(A) = (u64)(size_t)lean_usize_mod((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
@@ -392,10 +444,16 @@ OP(ext_lean_usize_neg) { SLOT(A) = (u64)(size_t)lean_usize_neg((size_t)SLOT(X0))
 OP(ext_lean_usize_log2) { SLOT(A) = (u64)(size_t)lean_usize_log2((size_t)SLOT(X0)); NEXT(); }
 OP(ext_lean_usize_dec_eq) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_eq((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_usize_dec_eq) { u64 r_ = (u64)(uint8_t)lean_usize_dec_eq((size_t)SLOT(X0), (size_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_usize_dec_eq_r0) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_eq((size_t)ACC, (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_usize_dec_eq_r1) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_eq((size_t)SLOT(X0), (size_t)ACC); NEXT(); }
 OP(ext_lean_usize_dec_lt) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_lt((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_usize_dec_lt) { u64 r_ = (u64)(uint8_t)lean_usize_dec_lt((size_t)SLOT(X0), (size_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_usize_dec_lt_r0) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_lt((size_t)ACC, (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_usize_dec_lt_r1) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_lt((size_t)SLOT(X0), (size_t)ACC); NEXT(); }
 OP(ext_lean_usize_dec_le) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_le((size_t)SLOT(X0), (size_t)SLOT(X1)); NEXT(); }
 OP(extbr_lean_usize_dec_le) { u64 r_ = (u64)(uint8_t)lean_usize_dec_le((size_t)SLOT(X0), (size_t)SLOT(X1)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
+OP(ext_lean_usize_dec_le_r0) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_le((size_t)ACC, (size_t)SLOT(X1)); NEXT(); }
+OP(ext_lean_usize_dec_le_r1) { SLOT(A) = (u64)(uint8_t)lean_usize_dec_le((size_t)SLOT(X0), (size_t)ACC); NEXT(); }
 OP(ext_lean_usize_to_uint8) { SLOT(A) = (u64)(uint8_t)lean_usize_to_uint8((size_t)SLOT(X0)); NEXT(); }
 OP(extbr_lean_usize_to_uint8) { u64 r_ = (u64)(uint8_t)lean_usize_to_uint8((size_t)SLOT(X0)); SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }
 OP(ext_lean_usize_to_uint16) { SLOT(A) = (u64)(uint16_t)lean_usize_to_uint16((size_t)SLOT(X0)); NEXT(); }

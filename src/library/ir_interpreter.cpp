@@ -411,6 +411,8 @@ jit_fn * jit_get(interpreter & interp, decl const & d, bool loop = false);
 unsigned jit_link_threshold();
 union value;
 value jit_invoke(jit_fn * f, value const * args, size_t n);
+/* the closure of `d` applied to `args` that enters `d` through the JIT, or `nullptr` */
+object * jit_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
 
 /* `extern` scalar and array primitives that `call` evaluates in place, with the `lean.h` function
    that implements them natively, instead of calling their boxed wrappers, which box scalar
@@ -650,6 +652,8 @@ private:
     /** \brief Return closure pointing to interpreter stub taking interpreter data, declaration to be called, and partially
         applied arguments. */
     object * mk_stub_closure(decl const & d, unsigned n, object ** args) {
+        if (jit_enabled())
+            if (object * cls = jit_mk_closure(*this, d, n, args)) return cls;
         unsigned cls_size = 3 + decl_params(d).size();
         object * cls = alloc_closure(get_stub(cls_size), cls_size, 3 + n);
         closure_set(cls, 0, m_env.to_obj_arg());
@@ -1522,6 +1526,7 @@ bool jit_enabled() { return false; }
 jit_fn * jit_get(interpreter &, decl const &, bool) { return nullptr; }
 unsigned jit_link_threshold() { return 0; }
 value jit_invoke(jit_fn *, value const *, size_t) { lean_unreachable(); }
+object * jit_mk_closure(interpreter &, decl const &, unsigned, object **) { return nullptr; }
 #endif
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);

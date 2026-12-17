@@ -9,7 +9,9 @@ of the op, in the order of `jit_hole`. `OP(name, operands..)` defines the handle
 the operand mask `jit_mask_name` of the op `name`; the operand `A` is written `A` if it is a slot,
 `A_SRC` if it is a slot that the op only reads, and `A_IMM` if it is an immediate. Handlers have
 the `preserve_none` calling convention and continue with a `musttail` call of the handler of the
-next instruction (`NEXT`), of a branch target (`GOTO`) or of a callee.
+next instruction (`NEXT`), of a branch target (`GOTO`) or of a callee. In a body, `SLOT(h)` is the
+slot `fp[h]` of the operand `h`, `IMM(h)` its value, `OBJ(h)` the object in `fp[h]` and `POOL(h)` the
+constant pool entry `kp[h]`.
 
 `fp` points at the frame of the current function on the value stack: one 8-byte slot per IR
 variable, followed by temporaries. `kp` is the constant pool of the current function. `base` is the
@@ -59,8 +61,8 @@ template <class... T> constexpr u64 jit_operands(T... t) { return (u64(0) | ... 
 #define IMM(h) ((uint32_t)HOLE_WORD(JIT_HOLE_##h))
 #define SLOT(h) (*(u64 *)((char *)fp + IMM(h)))
 #define OBJ(h) ((lean_object *)SLOT(h))
-#define _JIT_K (kp[HOLE_WORD(JIT_HOLE_K)])
-#define _JIT_F ((char *)kp[HOLE_WORD(JIT_HOLE_F)])
+/* the constant pool entry of the operand `K` or `F` */
+#define POOL(h) (kp[HOLE_WORD(JIT_HOLE_##h)])
 #define ACC acc
 static inline __attribute__((always_inline)) u64 jit_undef() { u64 x; __asm__("" : "=r"(x)); return x; }
 typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
@@ -85,7 +87,8 @@ typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
     JIT_DISPATCH_ACC(nx_, acc_); } while (0)
 #define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
 #define JIT_RT_FN() (&jit_rt_table[HOLE_WORD(JIT_HOLE_FN)])
-#define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); \
+/* a call of the function `FN` on the frame `x` */
+#define JIT_CALL(x) ({ const jit_rt * rt_ = JIT_RT_FN(); \
     u64 * x_ = (x); const uint32_t * c_ = JIT_RT_CODE(rt_); jit_interp_enter(x_, c_, 0, JIT_RT_CONSTS(rt_), x_, 0); })
 /* a tail call keeps the frame, and with it `base` and the return record */
 #define JIT_TAILCALL() do { const jit_rt * rt_ = JIT_RT_FN(); \
@@ -128,12 +131,12 @@ JIT_OPS(JIT_DECL) JIT_EXT_FNS(JIT_DECL_EXT) JIT_FUSED2(JIT_DECL2) JIT_FUSED3(JIT
 /* moves */
 OP(mov, A, B)     { SLOT(A) = SLOT(B); NEXT(); }
 OP(movi, A, B)    { SLOT(A) = IMM(B); NEXT(); }
-OP(movk, A, K)    { SLOT(A) = _JIT_K; NEXT(); }
+OP(movk, A, K)    { SLOT(A) = POOL(K); NEXT(); }
 /* `*(T*)K`: native constants */
-OP(ldabs64, A, K) { SLOT(A) = *(u64 *)_JIT_K; NEXT(); }
-OP(ldabs32, A, K) { SLOT(A) = *(uint32_t *)_JIT_K; NEXT(); }
-OP(ldabs16, A, K) { SLOT(A) = *(uint16_t *)_JIT_K; NEXT(); }
-OP(ldabs8, A, K)  { SLOT(A) = *(uint8_t *)_JIT_K; NEXT(); }
+OP(ldabs64, A, K) { SLOT(A) = *(u64 *)POOL(K); NEXT(); }
+OP(ldabs32, A, K) { SLOT(A) = *(uint32_t *)POOL(K); NEXT(); }
+OP(ldabs16, A, K) { SLOT(A) = *(uint16_t *)POOL(K); NEXT(); }
+OP(ldabs8, A, K)  { SLOT(A) = *(uint8_t *)POOL(K); NEXT(); }
 
 /* object fields: `fp[A] = *(T*)(fp[B] + C)` and `*(T*)(fp[A] + B) = fp[C]` */
 OP(load64, A, B, C) { SLOT(A) = *(u64 *)((char *)SLOT(B) + IMM(C)); NEXT(); }
@@ -215,7 +218,7 @@ OP(unreachable) { lean_internal_panic_unreachable(); }
 
 /* calls of JIT functions; the callee frame starts at byte offset B */
 OP(call, A, B, FN) {
-    SLOT(A) = _JIT_FN((u64 *)((char *)fp + IMM(B)));
+    SLOT(A) = JIT_CALL((u64 *)((char *)fp + IMM(B)));
     NEXT();
 }
 OP(tailcall, FN) { JIT_TAILCALL(); }
@@ -299,7 +302,7 @@ APPLY(3, OBJ(X0), OBJ(X1), OBJ(X2))
 APPLY(4, OBJ(X0), OBJ(X1), OBJ(X2), OBJ(X3))
 
 /* `fp[A] = lean_alloc_closure(K, B, C)` */
-OP(alloc_closure, A, B, C, K) { SLOT(A) = (u64)lean_alloc_closure((void *)_JIT_K, IMM(B), IMM(C)); NEXT(); }
+OP(alloc_closure, A, B, C, K) { SLOT(A) = (u64)lean_alloc_closure((void *)POOL(K), IMM(B), IMM(C)); NEXT(); }
 
 /* a constant load: `B` indexes the constant table of the current interpreter, whose address and
    length are in words 1 and 3 of the value stack header; entries are `{loaded, value}` pairs */
@@ -311,7 +314,7 @@ OP(ldconst, A, B, E, K, F) {
         NEXT();
     }
     SYNC();
-    SLOT(A) = ((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);
+    SLOT(A) = ((u64 (*)(u64, u64 *))POOL(F))(POOL(K), fp);
     NEXT();
 }
 
@@ -326,12 +329,12 @@ OP(link) {
 }
 
 /* `*K += 1`: execution counter of `LEAN_JIT_STATS` */
-OP(count, K) { (*(u64 *)_JIT_K)++; NEXT(); }
+OP(count, K) { (*(u64 *)POOL(K))++; NEXT(); }
 
 /* `fp[A] = F(K, fp)`: calls of C++ helpers with a call-site record */
 OP(helper, A, E, K, F) {
     SYNC();
-    SLOT(A) = ((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);
+    SLOT(A) = ((u64 (*)(u64, u64 *))POOL(F))(POOL(K), fp);
     NEXT();
 }
 
@@ -363,7 +366,7 @@ OP(ldconst_inc, A, B, E, K, F) {
         o = (lean_object *)t[1];
     } else {
         SYNC();
-        o = (lean_object *)((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);
+        o = (lean_object *)((u64 (*)(u64, u64 *))POOL(F))(POOL(K), fp);
     }
     lean_inc(o);
     SLOT(A) = (u64)o;
@@ -574,7 +577,7 @@ OP(unbox_float32, A, B) { SET_F32(A, lean_unbox_float32(OBJ(B))); NEXT(); }
 #define NC_TYS11 NC_TYS10, u64
 #define NC_TYS12 NC_TYS11, u64
 #define NCALL(k, T, sfx) \
-    OP(ncall##k##_##sfx, A, E, F JIT_NC_XS##k) { SYNC(); SLOT(A) = (u64)((T (*)(NC_TYS##k))_JIT_F)(NC_ARGS##k); NEXT(); }
+    OP(ncall##k##_##sfx, A, E, F JIT_NC_XS##k) { SYNC(); SLOT(A) = (u64)((T (*)(NC_TYS##k))POOL(F))(NC_ARGS##k); NEXT(); }
 #define NCALLS(k) NCALL(k, u64, u64) NCALL(k, uint32_t, u32) NCALL(k, uint16_t, u16) NCALL(k, uint8_t, u8)
 NCALLS(0) NCALLS(1) NCALLS(2) NCALLS(3) NCALLS(4) NCALLS(5) NCALLS(6)
 NCALLS(7) NCALLS(8) NCALLS(9) NCALLS(10) NCALLS(11) NCALLS(12)
@@ -723,7 +726,14 @@ extern "C" { jit_rt * jit_rt_table; }
    `JIT_STACK_LIMIT` and the guard at the end of the value stack */
 extern "C" PN u64 jit_interp_enter(JIT_SIG) {
     const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
-    uintptr_t sp = (uintptr_t)__builtin_frame_address(0);
+    uintptr_t sp;
+#if defined(__x86_64__)
+    __asm__ volatile("mov %%rsp, %0" : "=r"(sp));
+#elif defined(__aarch64__)
+    __asm__ volatile("mov %0, sp" : "=r"(sp));
+#else
+    sp = (uintptr_t)__builtin_frame_address(0);
+#endif
     if (__builtin_expect(((uintptr_t)fp & (JIT_STACK_SIZE - 1)) > JIT_STACK_LIMIT || sp < hdr[2], 0))
         jit_stack_overflow();
     JIT_DISPATCH(ip);

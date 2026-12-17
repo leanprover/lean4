@@ -24,9 +24,6 @@ LEAN_EXPORT lean_object* l_Subtype_instMin___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Subtype_instMin(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Subtype_instMax___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Subtype_instMax(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Subtype_instTransLE___redArg();
-LEAN_EXPORT lean_object* l_Subtype_instTransLE___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Subtype_instTransLE(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Subtype_instLE___redArg(){
 _start:
 {
@@ -117,30 +114,6 @@ lean_object* v___f_34_;
 v___f_34_ = lean_alloc_closure((void*)(l_Subtype_instMin___redArg___lam__0), 3, 1);
 lean_closure_set(v___f_34_, 0, v_inst_31_);
 return v___f_34_;
-}
-}
-LEAN_EXPORT lean_object* l_Subtype_instTransLE___redArg(){
-_start:
-{
-lean_object* v___x_36_; 
-v___x_36_ = lean_box(0);
-return v___x_36_;
-}
-}
-LEAN_EXPORT lean_object* l_Subtype_instTransLE___redArg___boxed(lean_object* v___dummy_37_){
-_start:
-{
-lean_object* v_res_38_; 
-v_res_38_ = l_Subtype_instTransLE___redArg();
-return v_res_38_;
-}
-}
-LEAN_EXPORT lean_object* l_Subtype_instTransLE(lean_object* v_00_u03b1_39_, lean_object* v_inst_40_, lean_object* v_i_41_, lean_object* v_P_42_){
-_start:
-{
-lean_object* v___x_43_; 
-v___x_43_ = lean_box(0);
-return v___x_43_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Order_Classes(uint8_t builtin);

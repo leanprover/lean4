@@ -27,7 +27,6 @@ LEAN_EXPORT lean_object* l_ByteArray_compare___boxed(lean_object*, lean_object*)
 static const lean_closure_object l_ByteArray_instOrd___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)l_ByteArray_compare___boxed, .m_arity = 2, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_ByteArray_instOrd___closed__0 = (const lean_object*)&l_ByteArray_instOrd___closed__0_value;
 LEAN_EXPORT const lean_object* l_ByteArray_instOrd = (const lean_object*)&l_ByteArray_instOrd___closed__0_value;
-LEAN_EXPORT lean_object* l___private_Init_Data_ByteArray_Lex_0__ByteArray_instTransNotLt;
 LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__0(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__0___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__1(lean_object*, lean_object*);
@@ -132,118 +131,110 @@ v_r_30_ = lean_box(v_res_29_);
 return v_r_30_;
 }
 }
-static lean_object* _init_l___private_Init_Data_ByteArray_Lex_0__ByteArray_instTransNotLt(void){
+LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__0(lean_object* v_a_33_, lean_object* v_b_34_){
 _start:
 {
-lean_object* v___x_33_; 
-v___x_33_ = lean_box(0);
-return v___x_33_;
-}
-}
-LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__0(lean_object* v_a_34_, lean_object* v_b_35_){
-_start:
+uint8_t v___x_35_; 
+v___x_35_ = l_ByteArray_instDecidableLE(v_a_33_, v_b_34_);
+if (v___x_35_ == 0)
 {
-uint8_t v___x_36_; 
-v___x_36_ = l_ByteArray_instDecidableLE(v_a_34_, v_b_35_);
-if (v___x_36_ == 0)
-{
-lean_inc_ref(v_b_35_);
-return v_b_35_;
+lean_inc_ref(v_b_34_);
+return v_b_34_;
 }
 else
 {
-lean_inc_ref(v_a_34_);
-return v_a_34_;
+lean_inc_ref(v_a_33_);
+return v_a_33_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__0___boxed(lean_object* v_a_37_, lean_object* v_b_38_){
+LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__0___boxed(lean_object* v_a_36_, lean_object* v_b_37_){
 _start:
 {
-lean_object* v_res_39_; 
-v_res_39_ = l_ByteArray_instLinearOrderPackage___lam__0(v_a_37_, v_b_38_);
-lean_dec_ref(v_b_38_);
-lean_dec_ref(v_a_37_);
-return v_res_39_;
+lean_object* v_res_38_; 
+v_res_38_ = l_ByteArray_instLinearOrderPackage___lam__0(v_a_36_, v_b_37_);
+lean_dec_ref(v_b_37_);
+lean_dec_ref(v_a_36_);
+return v_res_38_;
 }
 }
-LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__1(lean_object* v_a_40_, lean_object* v_b_41_){
+LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__1(lean_object* v_a_39_, lean_object* v_b_40_){
 _start:
 {
-uint8_t v___x_42_; 
-v___x_42_ = l_ByteArray_instDecidableLE(v_b_41_, v_a_40_);
-if (v___x_42_ == 0)
+uint8_t v___x_41_; 
+v___x_41_ = l_ByteArray_instDecidableLE(v_b_40_, v_a_39_);
+if (v___x_41_ == 0)
 {
-lean_inc_ref(v_b_41_);
-return v_b_41_;
+lean_inc_ref(v_b_40_);
+return v_b_40_;
 }
 else
 {
-lean_inc_ref(v_a_40_);
-return v_a_40_;
+lean_inc_ref(v_a_39_);
+return v_a_39_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__1___boxed(lean_object* v_a_43_, lean_object* v_b_44_){
+LEAN_EXPORT lean_object* l_ByteArray_instLinearOrderPackage___lam__1___boxed(lean_object* v_a_42_, lean_object* v_b_43_){
 _start:
 {
-lean_object* v_res_45_; 
-v_res_45_ = l_ByteArray_instLinearOrderPackage___lam__1(v_a_43_, v_b_44_);
-lean_dec_ref(v_b_44_);
-lean_dec_ref(v_a_43_);
-return v_res_45_;
+lean_object* v_res_44_; 
+v_res_44_ = l_ByteArray_instLinearOrderPackage___lam__1(v_a_42_, v_b_43_);
+lean_dec_ref(v_b_43_);
+lean_dec_ref(v_a_42_);
+return v_res_44_;
 }
 }
 static lean_object* _init_l_ByteArray_instLinearOrderPackage___closed__3(void){
 _start:
 {
-lean_object* v___x_49_; lean_object* v_this_50_; lean_object* v___x_51_; lean_object* v_this_52_; lean_object* v_this_53_; lean_object* v___x_54_; 
-v___x_49_ = lean_alloc_closure((void*)(l_ByteArray_instDecidableLT___boxed), 2, 0);
-v_this_50_ = lean_alloc_closure((void*)(l_ByteArray_instDecidableLE___boxed), 2, 0);
-v___x_51_ = ((lean_object*)(l_ByteArray_instLinearOrderPackage___closed__2));
+lean_object* v___x_48_; lean_object* v_this_49_; lean_object* v___x_50_; lean_object* v_this_51_; lean_object* v_this_52_; lean_object* v___x_53_; 
+v___x_48_ = lean_alloc_closure((void*)(l_ByteArray_instDecidableLT___boxed), 2, 0);
+v_this_49_ = lean_alloc_closure((void*)(l_ByteArray_instDecidableLE___boxed), 2, 0);
+v___x_50_ = ((lean_object*)(l_ByteArray_instLinearOrderPackage___closed__2));
+v_this_51_ = lean_box(0);
 v_this_52_ = lean_box(0);
-v_this_53_ = lean_box(0);
-v___x_54_ = lean_alloc_ctor(0, 5, 0);
-lean_ctor_set(v___x_54_, 0, v_this_53_);
-lean_ctor_set(v___x_54_, 1, v_this_52_);
-lean_ctor_set(v___x_54_, 2, v___x_51_);
-lean_ctor_set(v___x_54_, 3, v_this_50_);
-lean_ctor_set(v___x_54_, 4, v___x_49_);
-return v___x_54_;
+v___x_53_ = lean_alloc_ctor(0, 5, 0);
+lean_ctor_set(v___x_53_, 0, v_this_52_);
+lean_ctor_set(v___x_53_, 1, v_this_51_);
+lean_ctor_set(v___x_53_, 2, v___x_50_);
+lean_ctor_set(v___x_53_, 3, v_this_49_);
+lean_ctor_set(v___x_53_, 4, v___x_48_);
+return v___x_53_;
 }
 }
 static lean_object* _init_l_ByteArray_instLinearOrderPackage___closed__4(void){
 _start:
 {
-lean_object* v___x_55_; lean_object* v___x_56_; lean_object* v___x_57_; 
-v___x_55_ = ((lean_object*)(l_ByteArray_instOrd___closed__0));
-v___x_56_ = lean_obj_once(&l_ByteArray_instLinearOrderPackage___closed__3, &l_ByteArray_instLinearOrderPackage___closed__3_once, _init_l_ByteArray_instLinearOrderPackage___closed__3);
-v___x_57_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_57_, 0, v___x_56_);
-lean_ctor_set(v___x_57_, 1, v___x_55_);
-return v___x_57_;
+lean_object* v___x_54_; lean_object* v___x_55_; lean_object* v___x_56_; 
+v___x_54_ = ((lean_object*)(l_ByteArray_instOrd___closed__0));
+v___x_55_ = lean_obj_once(&l_ByteArray_instLinearOrderPackage___closed__3, &l_ByteArray_instLinearOrderPackage___closed__3_once, _init_l_ByteArray_instLinearOrderPackage___closed__3);
+v___x_56_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_56_, 0, v___x_55_);
+lean_ctor_set(v___x_56_, 1, v___x_54_);
+return v___x_56_;
 }
 }
 static lean_object* _init_l_ByteArray_instLinearOrderPackage___closed__5(void){
 _start:
 {
-lean_object* v___f_58_; lean_object* v___f_59_; lean_object* v___x_60_; lean_object* v___x_61_; 
-v___f_58_ = ((lean_object*)(l_ByteArray_instLinearOrderPackage___closed__1));
-v___f_59_ = ((lean_object*)(l_ByteArray_instLinearOrderPackage___closed__0));
-v___x_60_ = lean_obj_once(&l_ByteArray_instLinearOrderPackage___closed__4, &l_ByteArray_instLinearOrderPackage___closed__4_once, _init_l_ByteArray_instLinearOrderPackage___closed__4);
-v___x_61_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_61_, 0, v___x_60_);
-lean_ctor_set(v___x_61_, 1, v___f_59_);
-lean_ctor_set(v___x_61_, 2, v___f_58_);
-return v___x_61_;
+lean_object* v___f_57_; lean_object* v___f_58_; lean_object* v___x_59_; lean_object* v___x_60_; 
+v___f_57_ = ((lean_object*)(l_ByteArray_instLinearOrderPackage___closed__1));
+v___f_58_ = ((lean_object*)(l_ByteArray_instLinearOrderPackage___closed__0));
+v___x_59_ = lean_obj_once(&l_ByteArray_instLinearOrderPackage___closed__4, &l_ByteArray_instLinearOrderPackage___closed__4_once, _init_l_ByteArray_instLinearOrderPackage___closed__4);
+v___x_60_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v___x_60_, 0, v___x_59_);
+lean_ctor_set(v___x_60_, 1, v___f_58_);
+lean_ctor_set(v___x_60_, 2, v___f_57_);
+return v___x_60_;
 }
 }
 static lean_object* _init_l_ByteArray_instLinearOrderPackage(void){
 _start:
 {
-lean_object* v___x_62_; 
-v___x_62_ = lean_obj_once(&l_ByteArray_instLinearOrderPackage___closed__5, &l_ByteArray_instLinearOrderPackage___closed__5_once, _init_l_ByteArray_instLinearOrderPackage___closed__5);
-return v___x_62_;
+lean_object* v___x_61_; 
+v___x_61_ = lean_obj_once(&l_ByteArray_instLinearOrderPackage___closed__5, &l_ByteArray_instLinearOrderPackage___closed__5_once, _init_l_ByteArray_instLinearOrderPackage___closed__5);
+return v___x_61_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Order_PackageFactories(uint8_t builtin);
@@ -305,7 +296,6 @@ l_ByteArray_instLT = _init_l_ByteArray_instLT();
 lean_mark_persistent(l_ByteArray_instLT);
 l_ByteArray_instLE = _init_l_ByteArray_instLE();
 lean_mark_persistent(l_ByteArray_instLE);
-l___private_Init_Data_ByteArray_Lex_0__ByteArray_instTransNotLt = _init_l___private_Init_Data_ByteArray_Lex_0__ByteArray_instTransNotLt();
 l_ByteArray_instLinearOrderPackage = _init_l_ByteArray_instLinearOrderPackage();
 lean_mark_persistent(l_ByteArray_instLinearOrderPackage);
 return lean_io_result_mk_ok(lean_box(0));

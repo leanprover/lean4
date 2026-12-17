@@ -204,6 +204,28 @@ private def ensureForall (type : Expr) : M Expr := do
     throwFunctionExpected type
   return type'
 
+/-- The type of `f a`, where `fnType` is the type of `f` in the form `.forallE ..`. -/
+private def appType (fnType a : Expr) : M Expr := do
+  let .forallE _ _ body _ := fnType | unreachable!
+  if body.hasLooseBVars then return body.instantiate1 (← substEnv a) else return body
+
+/-- Records `type`, in free-variable form, as the type of `e`, which has loose bound variables. -/
+private def cacheType (e type : Expr) : M Unit := do
+  let k ← key e
+  modify fun s => { s with types := s.types.insert k type }
+
+/-- The type of `e`, which is in bound-variable form, if it is already known. -/
+private def cachedType? (e : Expr) : M (Option Expr) := do
+  match e with
+  | .bvar idx =>
+    let xs := (← get).xs
+    return ((← getLCtx).getFVar! xs[xs.size - idx - 1]!).type
+  | _ =>
+    if e.hasLooseBVars then
+      return (← get).types[← key e]?
+    else
+      return (← get).typesClosed[(e : ExprStructEq)]?
+
 /-- Returns `true` if checking `e` cannot unfold a dependent `let` in scope. -/
 @[inline] private def isClean (e : Expr) (ctx : Context) : Bool :=
   e.looseBVarRange ≤ ctx.cleanSuffix
@@ -307,10 +329,15 @@ private partial def visitCore (e : Expr) : M Expr := do
           checkDefEq (← inferTypeO v) tf
     let vf ← substEnv v'
     let isCandidate := !nondep
+    let k? ← if ctx.checking && e.hasLooseBVars then some <$> key e else pure none
     -- The value of a `have` is hidden in the local context, so only a dependent `let` can leak
     -- its value.
     withBinder n tf (some (vf, nondep)) (tainted := isCandidate || !isClean t ctx) isCandidate fun x => do
       let b' ← visit b
+      if let some k := k? then
+        if let some type ← cachedType? b then
+          let type := if type.containsFVar x.fvarId! then type.replaceFVar x vf else type
+          modify fun s => { s with types := s.types.insert k type }
       if nondep || (← getZetaDeltaFVarIds).contains x.fvarId! then
         return e.updateLetE! t' v' b'
       modify fun s => { s with count := s.count + 1 }
@@ -326,7 +353,9 @@ private partial def visitApp (e : Expr) : M Expr := do
   let f' ← if f.isMVar then pure f else if f.getAppFn.isMVar then visitApp f else visit f
   let r := e.updateApp! f' (← visit a)
   if (← read).checking then
-    checkApp f a
+    let type ← checkApp f a
+    if e.hasLooseBVars then
+      cacheType e type
   return r
 
 /-- Visits a `∀`-telescope, and checks that its domains and its body are types. -/
@@ -379,16 +408,16 @@ private partial def withBinder (n : Name) (type : Expr) (value? : Option (Expr �
       modify fun s => { s with candidates := s.candidates.pop }
       modify fun s => { s with allDeadUpTo := min s.allDeadUpTo s.candidates.size }
 
-/-- Checks that the type of `a` is the domain of the type of `f`. -/
-private partial def checkApp (f a : Expr) : M Unit := do
+/-- Checks that the type of `a` is the domain of the type of `f`, and returns the type of `f a`. -/
+private partial def checkApp (f a : Expr) : M Expr := do
   let fnType ← ensureForall (← inferTypeO f)
   let .forallE _ d _ _ := fnType | unreachable!
-  if !a.hasLooseBVars && !d.hasFVar then
-    return ()
-  if a.isLambda then
-    checkFun a d
-  else
-    checkDefEq (← inferTypeO a) d
+  if a.hasLooseBVars || d.hasFVar then
+    if a.isLambda then
+      checkFun a d
+    else
+      checkDefEq (← inferTypeO a) d
+  appType fnType a
 
 /--
 Checks that the lambda `e` (in bound-variable form) has type `expected` (in free-variable form).
@@ -422,13 +451,7 @@ private partial def inferTypeO (e : Expr) : M Expr := do
         let xs := (← get).xs
         pure ((← getLCtx).getFVar! xs[xs.size - idx - 1]!).type
       | .mdata _ b => inferTypeO b
-      | .app f a =>
-        let fnType ← ensureForall (← inferTypeO f)
-        let .forallE _ _ body _ := fnType | unreachable!
-        if body.hasLooseBVars then
-          pure (body.instantiate1 (← substEnv a))
-        else
-          pure body
+      | .app f a => appType (← ensureForall (← inferTypeO f)) a
       | .letE n t v b nondep =>
         let vf ← substEnv v
         withBinder n (← substEnv t) (some (vf, nondep)) (tainted := true) (isCandidate := false) fun x => do

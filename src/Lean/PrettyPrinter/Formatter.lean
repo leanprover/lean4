@@ -213,19 +213,14 @@ def withMaybeTag (pos? : Option String.Pos.Raw) (x : FormatterM Unit) : Formatte
   else
     x
 
-@[combinator_formatter orelse, expose] partial def orelse.formatter (p1 p2 : Formatter) : Formatter := do
+@[combinator_formatter orelse, expose] def orelse.formatter (p1 p2 : Formatter) : Formatter := do
   let stx ← getCur
-  -- `Parser.orelseFnCore` only merges antiquotations. Leave other choices to the
-  -- subparser that produced them, e.g. the term parser after `:` in a binder.
-  if stx.getKind == `choice && stx.isAntiquots then
-    -- If the last alternative doesn't match, a nested parser in either branch
-    -- may have produced the choice.
-    -- TODO: We could use elaborator data here to format the chosen child when available
-    visitArgs (orelse.formatter p1 p2) <|> p1 <|> p2
-  else
-    -- HACK: We have no (immediate) information on which side of the orelse could have produced the current node, so try
-    -- them in turn. Uses the syntax traverser non-linearly!
-    p1 <|> p2
+  -- `Parser.orelseFnCore` only merges parses of a single antiquotation. Select the last
+  -- parse in place so the branch can still consume preceding tokens. Other choices
+  -- belong to a subparser, e.g. the term parser after `:` in a binder.
+  if stx.isOfKind choiceKind && stx.isAntiquots then
+    setCur stx.getArgs.back!
+  p1 <|> p2
 
 @[combinator_formatter recover, expose]
 def recover.formatter (fmt : PrettyPrinter.Formatter) := fmt

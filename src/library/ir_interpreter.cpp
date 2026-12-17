@@ -1391,6 +1391,16 @@ interpreter::caches * interpreter::take_caches(object * env, bool prefer_native)
 
 void interpreter::leave_caches(caches * c) {
     caches *& left = left_caches();
+    LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
+    if (!g_finalizer_registered) {
+        g_finalizer_registered = true;
+        // `lean_finalize_thread` runs the finalizer when a task thread exits
+        register_thread_finalizer([](void * p) {
+            caches *& l = *static_cast<caches **>(p);
+            delete l;
+            l = nullptr;
+        }, &left);
+    }
     delete left;
     left = c;
 }

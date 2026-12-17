@@ -178,6 +178,22 @@ class DownstreamChecker(RepoChecker):
 
     def _bump_toolchain_verso(self) -> None:
         self._bump_toolchain(self.lrepo.path)
+
+        if self.version.rc == 1:
+            lakefile = self.lrepo.path / "lakefile.lean"
+            for dep, branch in [
+                ("subverso", "main"),
+                ("MD4Lean", "main"),
+                ("plausible", "main"),
+                ("illuminate", "main"),
+                ("Cli", "main"),
+            ]:
+                util.edit(
+                    lakefile,
+                    rf'(require {dep} from git "[^"]*"\s*@\s*)"[^"]*"',
+                    rf'\1"{branch}"',
+                )
+
         self._bump_toolchain_deps(self.lrepo.path)
         util.run("./update-subverso.sh", cwd=self.lrepo.path)
 

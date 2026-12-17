@@ -26,5 +26,6 @@ def rssMB? : IO (Option Nat) := do
     let _ ← IO.wait t
   IO.sleep 200
   let some r1 ← rssMB? | return
-  if r1 > r0 + 200 then
+  -- 100 leaked copies of `big` take 800 MB; the AddressSanitizer quarantine alone can hold 256 MB
+  if r1 > r0 + 400 then
     throw <| IO.userError s!"100 dedicated tasks grew the resident set from {r0} MB to {r1} MB"

@@ -36,8 +36,6 @@ test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/PublicI
 # should be imported by an `import all` in a module
 test_run build Test.Module.ImportAll
 test_cmd grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportAll.setup.json
-test_out "Module.olean.private" query +Test.Generated.Module:importAllArts --json
-test_not_out "Module.olean.private" query +Test.Generated.Module:importArts --json
 # including promoted imports
 test_run build Test.Module.PromoteImport
 test_cmd grep -F "Module.olean.private" .lake/build/ir/Test/Module/PromoteImport.setup.json
@@ -65,6 +63,16 @@ test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportI
 # should not be imported by an `import all` of a private module `import`
 test_run build Test.Module.ImportAllImport
 test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportAllImport.setup.json
+
+# Tests the facets that report a module's import artifacts
+# `importAllArts` should include the private segment and `importArts` should not
+test_out "Module.olean.private" query +Test.Generated.Module:importAllArts --json
+test_not_out "Module.olean.private" query +Test.Generated.Module:importArts --json
+# `importAllArts` should report exactly what an `import all` receives
+test_status_json 0 query +Test.Generated.Module:importAllArts --json
+match_json ". == $(jq -c '.importArts["Test.Generated.Module"]' .lake/build/ir/Test/Module/ImportAll.setup.json)"
+# a non-module has no private segment to report
+test_not_out ".olean.private" query +Test.NonModule.Import:importAllArts --json
 
 # Tests that the transitive module import of a private import does not include its artifacts
 test_run build Test.Module.ImportImport

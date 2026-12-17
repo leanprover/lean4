@@ -379,19 +379,25 @@ def USize.sub (a b : USize) : USize := ⟨a.toBitVec - b.toBitVec⟩
 Strict inequality of word-sized unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-def USize.lt (a b : USize) : Prop := a.toBitVec < b.toBitVec
+protected def USize.LT (a b : USize) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of word-sized unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-def USize.le (a b : USize) : Prop := a.toBitVec ≤ b.toBitVec
+protected def USize.LE (a b : USize) : Prop := a.toBitVec ≤ b.toBitVec
 
 instance USize.instOfNat : OfNat USize n := ⟨USize.ofNat n⟩
 
 instance : Add USize       := ⟨USize.add⟩
 instance : Sub USize       := ⟨USize.sub⟩
-instance : LT USize        := ⟨USize.lt⟩
-instance : LE USize        := ⟨USize.le⟩
+instance : LT USize        := ⟨USize.LT⟩
+instance : LE USize        := ⟨USize.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated USize.LT (since := "2026-12-11")] protected abbrev USize.lt := @USize.LT
+
+set_option linter.missingDocs false in
+@[deprecated USize.LE (since := "2026-12-11")] protected abbrev USize.le := @USize.LE
 
 /--
 Decides whether one word-sized unsigned integer is strictly less than another. Usually accessed via

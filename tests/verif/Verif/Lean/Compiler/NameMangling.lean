@@ -129,12 +129,12 @@ theorem Nat.shiftLeft_or_eq_add (a b c : Nat) (h : c < 2 ^ b) :
       · decide
       · exact Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) hb)
     simp only [hb, true_and, this, Bool.false_eq_true, or_false]
-    obtain ⟨i, rfl⟩ := hb.dest
+    obtain ⟨i, rfl⟩ := Nat.exists_add_eq_of_le hb
     simp [Nat.pow_add, ← Nat.div_div_eq_div_mul, Nat.add_comm _ c, Nat.add_mul_div_right,
       Nat.two_pow_pos, Nat.div_eq_of_lt h, Nat.testBit_eq_decide_div_mod_eq]
   · simp only [hb, false_and, false_or]
     simp only [Nat.not_le] at hb
-    obtain ⟨d, rfl⟩ := hb.dest
+    obtain ⟨d, rfl⟩ := Nat.exists_add_eq_of_le hb
     rw [Nat.succ_add, ← Nat.add_succ, Nat.pow_add', ← Nat.mul_assoc, Nat.add_comm,
       Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), ← Nat.add_mod_mod, Nat.pow_succ,
       ← Nat.mul_assoc, Nat.mul_mod_left, Nat.add_zero, testBit_eq_decide_div_mod_eq,

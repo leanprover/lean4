@@ -52,7 +52,7 @@ instance [DecidableEq α] [DecidableRel r] [DecidableRel s] : DecidableRel (Prod
 
 -- TODO: generalize
 theorem right' (s : β → β → Prop) {a₁ a₂ : Nat} {b₁ b₂ : β} (h₁ : a₁ ≤ a₂) (h₂ : s b₁ b₂) :
-    Prod.Lex Nat.lt s (a₁, b₁) (a₂, b₂) :=
+    Prod.Lex Nat.LT s (a₁, b₁) (a₂, b₂) :=
   match Nat.eq_or_lt_of_le h₁ with
   | Or.inl h => h ▸ Prod.Lex.right a₁ h₂
   | Or.inr h => Prod.Lex.left b₁ _ h

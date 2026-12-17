@@ -30,7 +30,7 @@ typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *
 __attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
 extern jit_rt * jit_rt_table;
 extern uint64_t jit_tier_threshold;
-static uint32_t g_jit_link_threshold = 3; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op
+static uint32_t g_jit_link_threshold = 3; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op and `jit_mode`
 void jit_tier_up(jit_rt * rt);
 extern const jit_interp_entry_t jit_handlers[];
 __attribute__((preserve_none)) uint64_t jit_counting(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
@@ -165,8 +165,9 @@ static jit_fn ** g_jit_fn_table = nullptr;
 static size_t g_jit_num_fns = 0;
 /* `LEAN_JIT=tier` (the default) runs bytecode and compiles a function to machine code after
    `LEAN_JIT_THRESHOLD` (default 1000) entries and loop iterations. `LEAN_JIT=1` compiles every
-   function to machine code, `interp` runs all bytecode, and `0` turns the JIT off. In `interp` and `tier`, the tree interpreter runs the first `LEAN_JIT_LINK_THRESHOLD`
-   (default 3) calls of a function before the JIT lowers it. */
+   function to machine code, `interp` runs all bytecode, and `0` turns the JIT off. The JIT lowers
+   a function at its `LEAN_JIT_LINK_THRESHOLD`-th call; the tree interpreter runs the calls before
+   it. The default threshold is 1 in `interp` and 3 in `tier`. */
 enum class jit_mode { eager, interp, tier };
 static jit_mode g_jit_mode = jit_mode::tier;
 
@@ -370,8 +371,10 @@ struct jit_state {
         char const * mode = getenv("LEAN_JIT");
         if (!mode) mode = "";
         m_eager_link = getenv("LEAN_JIT_EAGER_LINK") != nullptr;
-        if (strcmp(mode, "interp") == 0) g_jit_mode = jit_mode::interp;
-        else if (strcmp(mode, "1") == 0 || strcmp(mode, "eager") == 0) g_jit_mode = jit_mode::eager;
+        if (strcmp(mode, "interp") == 0) {
+            g_jit_mode = jit_mode::interp;
+            g_jit_link_threshold = 1;
+        } else if (strcmp(mode, "1") == 0 || strcmp(mode, "eager") == 0) g_jit_mode = jit_mode::eager;
         else {
             g_jit_mode = jit_mode::tier;
             char const * t = getenv("LEAN_JIT_THRESHOLD");

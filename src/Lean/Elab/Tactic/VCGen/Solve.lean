@@ -152,23 +152,22 @@ def targetLetIntro? (goal : MVarId) (target : Expr) : VCGenM (Option MVarId) := 
     trace[Elab.Tactic.Do.vcgen] "let-intro: {name}"
     return some (← introsHygienic goal)
 
-/-- Give the `Triple` target `goal` the program type and value type that its `WP` instance fixes as
-`outParam`s. The postcondition of `⦃P⦄ readReg R.a ⦃fun v _ => v = (0 : Nat)⦄` elaborates before the
-instance, so the triple has value type `Nat` while the instance `EStateM.wpInst Unit σ (T R.a)` has
-value type `T R.a`; the new target has value type `T R.a`. -/
-def normalizeTripleTypes (goal : MVarId) (target : Expr) : VCGenM MVarId := do
+/-- Give the `Triple` target `goal` the value type that its `WP` instance fixes as an `outParam`.
+The postcondition of `⦃P⦄ readReg R.a ⦃fun v _ => v = (0 : Nat)⦄` elaborates before the instance
+`EStateM.wpInst Unit σ (T R.a)`, so the triple has value type `Nat`. The new target has value type
+`T R.a`. -/
+def normalizeTripleValue (goal : MVarId) (target : Expr) : VCGenM MVarId := do
   let args := target.getAppArgs
   let some inst := args[7]? | return goal
-  let_expr Std.WP.WP prog value _ _ _ _ := ← Sym.inferType inst | return goal
-  let prog ← shareCommon (← Sym.unfoldReducible prog)
+  let_expr Std.WP.WP _ value _ _ _ _ := ← Sym.inferType inst | return goal
   let value ← shareCommon (← Sym.unfoldReducible value)
-  if prog == args[2]! && value == args[3]! then return goal
-  goal.replaceTargetDefEqFast (← mkAppNS target.getAppFn (args |>.set! 2 prog |>.set! 3 value))
+  if value == args[3]! then return goal
+  goal.replaceTargetDefEqFast (← mkAppNS target.getAppFn (args |>.set! 3 value))
 
 /-- Strategy 3: unfold a `Triple` target into the underlying lattice entailment. -/
 def tripleUnfold? (goal : MVarId) (target : Expr) : VCGenM (Option MVarId) := do
   unless target.isAppOf ``Triple do return none
-  return some (← unfoldTriple (← normalizeTripleTypes goal target))
+  return some (← unfoldTriple (← normalizeTripleValue goal target))
 
 /-- Strategy 3b: turn a bare `wp` application target (a `Prop`) into `⊤ ⊑ wp …`. Entry-point
 goals produced by the `of_run_eq_wp` lemmas have this shape. -/

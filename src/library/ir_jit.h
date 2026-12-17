@@ -1933,14 +1933,24 @@ object * jit_mk_closure(interpreter & interp, decl const & d, unsigned n, object
     return cls;
 }
 
-/* the call of the function of `rt` on the frame `fp`, through the tree interpreter, see the `link` op */
+/* the call of the function of `rt` on the frame `fp`, see the `link` op: the call that reaches the link
+   threshold links the function and enters its code, the calls before it run in the tree interpreter */
 extern "C" u64 jit_link_call(jit_rt * rt, u64 * fp) {
     jit_fn * f = g_jit_fn_table[rt - jit_rt_table];
+    interpreter * cur = g_interpreter;
+    if (f->m_link_calls + 1 >= g_jit_link_threshold && cur && jit_helpers::same_context(*cur, f)) {
+        // the call that links `f`: lower it and enter its code on the frame of the call
+        {
+            std::lock_guard<std::recursive_mutex> lock(g_jit->m_mutex);
+            jit_compiler c(*cur, *g_jit);
+            c.link(f);
+        }
+        return jit_run(f, fp);
+    }
     size_t n = f->m_num_params;
     value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value) + 1));
     for (size_t i = 0; i < n; i++) vals[i] = value(fp[i]);
     jit_stack()[0] = reinterpret_cast<u64>(fp); // the arguments are copied, so nested frames can start at `fp`
-    interpreter * cur = g_interpreter;
     if (cur && jit_helpers::same_context(*cur, f)) return jit_helpers::call_decl(*cur, f, vals);
     return interpreter::with_interpreter<u64>(f->m_env, f->m_opts, f->m_name, [&](interpreter & i) {
         return jit_helpers::call_decl(i, f, vals);

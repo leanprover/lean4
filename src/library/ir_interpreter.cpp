@@ -504,21 +504,9 @@ void reset_non_native_modules() {
     g_non_native_modules->clear();
 }
 
-/* The caches of the last interpreter destroyed on this thread, with the environment they belong to.
-   Native code creates an interpreter for each call into interpreted code, mostly with the
-   environment of the previous one, which then takes over these caches. */
-struct interpreter_caches;
-LEAN_THREAD_PTR(interpreter_caches, g_interpreter_caches);
-
 class interpreter {
-    friend struct interpreter_caches;
     friend class jit_compiler;
     friend struct jit_helpers;
-    // the values of constants loaded by JIT code in this instance, as `{loaded, value}` pairs indexed by
-    // constant site; a grown table replaces `m_jit_consts`, older tables stay valid until destruction
-    std::vector<std::unique_ptr<uint64[]>> m_jit_const_tables;
-    uint64 * m_jit_consts = nullptr;
-    size_t m_jit_num_consts = 0;
     // stack of IR variable slots
     std::vector<value> m_arg_stack;
     // stack of join points
@@ -540,8 +528,6 @@ class interpreter {
       bool m_is_scalar;
       value m_val;
     };
-    // caches values of nullary functions ("constants")
-    name_hash_map<constant_cache_entry> m_constant_cache;
     struct symbol_cache_entry {
         // looking up IR from .oleans is slow enough to warrant its own cache; but as local IR can
         // be backtracked, this cache needs to be local as well.
@@ -549,8 +535,6 @@ class interpreter {
         decl_mod m_mod;
         native_symbol_cache_entry m_native;
     };
-    // caches symbol lookup successes _and_ failures
-    name_hash_map<symbol_cache_entry> m_symbol_cache;
     /* Direct-mapped cache in front of `m_symbol_cache`, keyed by the address of persistent names
        (e.g. those in IR loaded from .oleans). They outlive the interpreter, so an address cannot
        be reused by another name while it runs. Entries point into the node-based `m_symbol_cache`,
@@ -560,8 +544,43 @@ class interpreter {
         symbol_cache_entry const * m_val = nullptr;
     };
     static constexpr size_t symbol_ptr_cache_size = 1024;
-    // allocated on the first persistent lookup
-    std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+    /* The caches of an interpreter, with the environment they belong to. The interpreter destroyed
+       last on a thread leaves its caches behind, and the next interpreter on that thread takes them
+       over if it has the same environment object and `m_prefer_native`: native code creates an
+       interpreter for each call into interpreted code, mostly with the environment of the previous
+       one. */
+    struct caches {
+        object * m_env; // owned, so that no other environment can take its address
+        bool m_prefer_native;
+        // caches values of nullary functions ("constants")
+        name_hash_map<constant_cache_entry> m_constant_cache;
+        // caches symbol lookup successes _and_ failures
+        name_hash_map<symbol_cache_entry> m_symbol_cache;
+        // allocated on the first persistent lookup
+        std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+        // the values of constants loaded by JIT code, as `{loaded, value}` pairs indexed by constant
+        // site; a grown table replaces `m_jit_consts`, older tables stay valid until destruction
+        std::vector<std::unique_ptr<uint64[]>> m_jit_const_tables;
+        uint64 * m_jit_consts = nullptr;
+        size_t m_jit_num_consts = 0;
+        caches(object * env, bool prefer_native) : m_env(env), m_prefer_native(prefer_native) { inc(env); }
+        ~caches() {
+            for (auto & it : m_constant_cache)
+                if (!it.second.m_is_scalar)
+                    dec(it.second.m_val.m_obj);
+            dec(m_env);
+        }
+    };
+    static caches *& left_caches();
+    static caches * take_caches(object * env, bool prefer_native);
+    static void leave_caches(caches * c);
+    std::unique_ptr<caches> m_caches;
+    name_hash_map<constant_cache_entry> & m_constant_cache;
+    name_hash_map<symbol_cache_entry> & m_symbol_cache;
+    std::unique_ptr<symbol_ptr_cache_entry[]> & m_symbol_ptr_cache;
+    std::vector<std::unique_ptr<uint64[]>> & m_jit_const_tables;
+    uint64 *& m_jit_consts;
+    size_t & m_jit_num_consts;
 
     /** \brief Get current stack frame */
     inline frame & get_frame() {
@@ -1356,26 +1375,23 @@ private:
         }
     }
 public:
-    explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts) {
-        m_prefer_native = opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
+    static bool prefer_native(options const & opts) {
         // experiment: run all code through the interpreter (and the JIT)
-        if (getenv("LEAN_INTERP_NO_NATIVE")) m_prefer_native = false;
-        adopt_caches();
+        if (getenv("LEAN_INTERP_NO_NATIVE")) return false;
+        return opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
     }
+
+    explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
+        m_prefer_native(prefer_native(opts)), m_caches(take_caches(env.raw(), m_prefer_native)),
+        m_constant_cache(m_caches->m_constant_cache), m_symbol_cache(m_caches->m_symbol_cache),
+        m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache), m_jit_const_tables(m_caches->m_jit_const_tables),
+        m_jit_consts(m_caches->m_jit_consts), m_jit_num_consts(m_caches->m_jit_num_consts) {}
 
     interpreter(interpreter const &) = delete;
 
     ~interpreter() {
-        stash_caches();
+        leave_caches(m_caches.release());
     }
-
-    static void release_constants(name_hash_map<constant_cache_entry> & cache) {
-        for (auto & it : cache)
-            if (!it.second.m_is_scalar)
-                dec(it.second.m_val.m_obj);
-    }
-    void adopt_caches();
-    void stash_caches();
 
     /** A variant of `call` designed for external uses.
      *  * takes (owned) `object *`s instead of `arg`s.
@@ -1467,43 +1483,25 @@ public:
     }
 };
 
-struct interpreter_caches {
-    object * m_env; // owned, so that no other environment can take its address
-    bool m_prefer_native;
-    name_hash_map<interpreter::constant_cache_entry> m_constant_cache;
-    name_hash_map<interpreter::symbol_cache_entry> m_symbol_cache;
-    std::unique_ptr<interpreter::symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
-    std::vector<std::unique_ptr<uint64[]>> m_jit_const_tables;
-    uint64 * m_jit_consts;
-    size_t m_jit_num_consts;
-    ~interpreter_caches() {
-        interpreter::release_constants(m_constant_cache);
-        dec(m_env);
-    }
-};
-
-void interpreter::adopt_caches() {
-    interpreter_caches * c = g_interpreter_caches;
-    if (!c || c->m_env != m_env.raw() || c->m_prefer_native != m_prefer_native)
-        return;
-    g_interpreter_caches = nullptr;
-    // moving a node-based map keeps its nodes, which `m_symbol_ptr_cache` points into
-    m_constant_cache = std::move(c->m_constant_cache);
-    m_symbol_cache = std::move(c->m_symbol_cache);
-    m_symbol_ptr_cache = std::move(c->m_symbol_ptr_cache);
-    m_jit_const_tables = std::move(c->m_jit_const_tables);
-    m_jit_consts = c->m_jit_consts;
-    m_jit_num_consts = c->m_jit_num_consts;
-    c->m_constant_cache.clear();
-    delete c;
+interpreter::caches *& interpreter::left_caches() {
+    LEAN_THREAD_PTR(caches, g_left_caches);
+    return g_left_caches;
 }
 
-void interpreter::stash_caches() {
-    delete g_interpreter_caches;
-    inc(m_env.raw());
-    g_interpreter_caches = new interpreter_caches{m_env.raw(), m_prefer_native, std::move(m_constant_cache),
-        std::move(m_symbol_cache), std::move(m_symbol_ptr_cache), std::move(m_jit_const_tables),
-        m_jit_consts, m_jit_num_consts};
+interpreter::caches * interpreter::take_caches(object * env, bool prefer_native) {
+    caches *& left = left_caches();
+    caches * c = left;
+    if (c && c->m_env == env && c->m_prefer_native == prefer_native) {
+        left = nullptr;
+        return c;
+    }
+    return new caches(env, prefer_native);
+}
+
+void interpreter::leave_caches(caches * c) {
+    caches *& left = left_caches();
+    delete left;
+    left = c;
 }
 
 #ifdef LEAN_JIT_SUPPORTED

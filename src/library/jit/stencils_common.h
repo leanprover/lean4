@@ -59,13 +59,16 @@ typedef uint64_t u64;
    op receives `fp[A]` in `acc`. `base` is the frame that the current C activation of the interpreter
    entered: `ret` returns to C from `base` and to the caller's bytecode from every other frame, see
    `pcallN`. `acc` holds `fp[A]` of the previous instruction if that instruction falls through and has
-   a slot operand `A`, see `JIT_A_IMM`, and is undefined otherwise. */
+   a slot operand `A`, see `JIT_A_IMM`, and is undefined otherwise.
+   The high half of `mask` is 0, or the superinstruction whose first op is the body, see `fused_ops.h`. */
+#define JIT_MFLAGS(name) ((u64)(JIT_MASK_##name | (jit_a_is_slot(JIT_OP_##name, JIT_MASK_##name) << 31) | (jit_a_is_src(JIT_OP_##name) << 30)))
+#define JIT_ENTER_BODY(name, m) do { const u64 m_ = (m); \
+    __attribute__((musttail)) return op_body_##name(fp, ip, m_, kp, base, (m_ >> 30) & 1 ? *(u64 *)((char *)fp + ip[JIT_OPW]) : acc); } while (0)
 #define OP(name) \
-    static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc); \
-    PN u64 op_##name(u64 * fp, const uint32_t * ip, uint32_t mask_in, const u64 * kp, u64 * base, u64 acc) { \
-        (void)mask_in; const uint32_t m_ = JIT_MASK_##name | (jit_a_is_slot(JIT_OP_##name, JIT_MASK_##name) << 31) | (jit_a_is_src(JIT_OP_##name) << 30); \
-        __attribute__((musttail)) return op_body_##name(fp, ip, m_, kp, base, (m_ >> 30) & 1 ? *(u64 *)((char *)fp + ip[JIT_OPW]) : acc); } \
-    static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc)
+    static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc); \
+    PN u64 op_##name(u64 * fp, const uint32_t * ip, u64 mask_in, const u64 * kp, u64 * base, u64 acc) { \
+        (void)mask_in; JIT_ENTER_BODY(name, JIT_MFLAGS(name)); } \
+    static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc)
 #define HOLE_WORD(hid) (ip[JIT_OPW + __builtin_popcount(mask & ((1u << (hid)) - 1))])
 #define JIT_NUM_HOLES(mask) __builtin_popcount((mask) & 0x3fffffffu)
 #define JIT_IWORDS(mask) (JIT_OPW + JIT_NUM_HOLES(mask))
@@ -74,13 +77,21 @@ typedef uint64_t u64;
 #define OBJ(h) ((lean_object *)SLOT(h))
 #define _JIT_K (kp[HOLE_WORD(JIT_HOLE_K)])
 #define _JIT_F ((char *)kp[HOLE_WORD(JIT_HOLE_F)])
-typedef PN u64 (*jit_handler)(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc);
+typedef PN u64 (*jit_handler)(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
+#include "fused_ops.h"
+#define JIT_FOP2(a, b) JIT_FOP_##a##__##b,
+#define JIT_FOP3(a, b, c) JIT_FOP_##a##__##b##__##c,
+enum { JIT_FOP_FIRST = JIT_OP_COUNT - 1, JIT_FUSED2(JIT_FOP2) JIT_FUSED3(JIT_FOP3) JIT_FOP_END };
+#define JIT_DECL(n) PN u64 op_##n(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
+#define JIT_DECL2(a, b) JIT_DECL(a##__##b)
+#define JIT_DECL3(a, b, c) JIT_DECL(a##__##b##__##c)
+JIT_OPS(JIT_DECL) JIT_FUSED2(JIT_DECL2) JIT_FUSED3(JIT_DECL3)
 extern const jit_handler jit_handlers[];
 extern jit_rt * jit_rt_table;
 extern u64 jit_tier_threshold;
 void jit_tier_up(jit_rt * rt);
 u64 jit_link_call(jit_rt * rt, u64 * fp);
-PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc);
+PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
 __attribute__((noreturn, cold)) void jit_stack_overflow(void);
 extern void * const jit_cstub_table[];
 /* a callee runs as machine code once it has some; machine code reads only `fp`, the first argument
@@ -97,10 +108,18 @@ static inline uint32_t jit_a_is_src(unsigned op) {
 static inline __attribute__((always_inline)) u64 jit_undef(void) { u64 x; __asm__("" : "=r"(x)); return x; }
 typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
 /* the mask argument is unused: `undef_` costs no instruction */
-#define JIT_DISPATCH_ACC(nip, a) do { const uint32_t * nip_ = (nip); uint32_t undef_; __asm__("" : "=r"(undef_)); \
+#define JIT_DISPATCH_ACC(nip, a) do { const uint32_t * nip_ = (nip); u64 undef_; __asm__("" : "=r"(undef_)); \
     __attribute__((musttail)) return (*(const jit_handler_u4 *)nip_)(fp, nip_, undef_, kp, base, (a)); } while (0)
 #define JIT_DISPATCH(nip) JIT_DISPATCH_ACC(nip, jit_undef())
-#define NEXT() JIT_DISPATCH_ACC(ip + JIT_IWORDS(mask), (mask >> 30) == 3 ? acc : (mask >> 31) ? SLOT(A) : jit_undef())
+/* in a superinstruction, the handler of the next instruction is known */
+#define JIT_NEXT_CASE2(a, b) case JIT_FOP_##a##__##b: { u64 undef_; __asm__("" : "=r"(undef_)); \
+    __attribute__((musttail)) return op_##b(fp, nx_, undef_, kp, base, acc_); }
+#define JIT_NEXT_CASE3(a, b, c) case JIT_FOP_##a##__##b##__##c: { u64 undef_; __asm__("" : "=r"(undef_)); \
+    __attribute__((musttail)) return op_##b##__##c(fp, nx_, undef_, kp, base, acc_); }
+#define NEXT() do { const uint32_t * nx_ = ip + JIT_IWORDS(mask); \
+    u64 acc_ = ((mask >> 30) & 3) == 3 ? acc : ((mask >> 31) & 1) ? SLOT(A) : jit_undef(); \
+    switch ((unsigned)(mask >> 32)) { JIT_FUSED2(JIT_NEXT_CASE2) JIT_FUSED3(JIT_NEXT_CASE3) default: break; } \
+    JIT_DISPATCH_ACC(nx_, acc_); } while (0)
 #define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
 #define ACC acc
 #define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); rt_->native ? ((PN u64 (*)(u64 *))rt_->native)(x) \
@@ -139,7 +158,7 @@ extern char _JIT_X8[], _JIT_X9[], _JIT_X10[], _JIT_X11[], _JIT_X12[], _JIT_X13[]
 extern const u64 _JIT_K;
 extern char _JIT_F[];
 extern PN u64 _JIT_FN(u64 * fp);
-PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc);
+PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
 extern PN u64 _JIT_CONTINUE(u64 * fp);
 extern PN u64 _JIT_TARGET(u64 * fp);
 

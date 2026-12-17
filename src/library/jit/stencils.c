@@ -691,10 +691,20 @@ NCALLS(7) NCALLS(8) NCALLS(9) NCALLS(10) NCALLS(11) NCALLS(12)
 
 #ifdef JIT_INTERP
 #define JIT_HANDLER(n) op_##n,
-const jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) };
+/* `a__b`: the body of `a`, then the handler of `b` without a dispatch; `a__b__c`: the same with `b__c` */
+#define JIT_FUSE2(a, b) PN u64 op_##a##__##b(u64 * fp, const uint32_t * ip, u64 mask_in, const u64 * kp, u64 * base, u64 acc) { \
+    (void)mask_in; JIT_ENTER_BODY(a, JIT_MFLAGS(a) | (u64)JIT_FOP_##a##__##b << 32); }
+#define JIT_FUSE3(a, b, c) PN u64 op_##a##__##b##__##c(u64 * fp, const uint32_t * ip, u64 mask_in, const u64 * kp, u64 * base, u64 acc) { \
+    (void)mask_in; JIT_ENTER_BODY(a, JIT_MFLAGS(a) | (u64)JIT_FOP_##a##__##b##__##c << 32); }
+JIT_FUSED2(JIT_FUSE2)
+JIT_FUSED3(JIT_FUSE3)
+#define JIT_HANDLER2(a, b) op_##a##__##b,
+#define JIT_HANDLER3(a, b, c) op_##a##__##b##__##c,
+/* the handlers of the ops of `stencil_ops.h`, then of the superinstructions */
+const jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) JIT_FUSED2(JIT_HANDLER2) JIT_FUSED3(JIT_HANDLER3) };
 /* `LEAN_JIT_OPCOUNT`: the handler of every instruction, which counts it and runs its op */
 jit_handler jit_count_op(const uint32_t * ip);
-PN u64 jit_counting(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc) {
+PN u64 jit_counting(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc) {
     jit_handler h = jit_count_op(ip);
     __attribute__((musttail)) return h(fp, ip, mask, kp, base, acc);
 }
@@ -702,7 +712,7 @@ jit_rt * jit_rt_table;
 u64 jit_tier_threshold = ~(u64)0;
 /* every entry into bytecode checks both stacks; a frame is smaller than the distance between
    `JIT_STACK_LIMIT` and the guard at the end of the value stack */
-PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc) {
+PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc) {
     (void)mask; (void)acc;
     const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
     uintptr_t sp;

@@ -26,14 +26,14 @@ extern "C" { void __udivti3(); void __umodti3(); void __register_frame(void *); 
 // LLVM libunwind: `__register_frame` takes one FDE there, this function takes a whole `.eh_frame`
 extern "C" void __unw_add_dynamic_eh_frame_section(uintptr_t) __attribute__((weak));
 extern "C" {
-typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *, const uint32_t *, uint32_t, const uint64_t *, uint64_t *, uint64_t);
-__attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint32_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
+typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *, const uint32_t *, uint64_t, const uint64_t *, uint64_t *, uint64_t);
+__attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
 extern jit_rt * jit_rt_table;
 extern uint64_t jit_tier_threshold;
 static uint32_t g_jit_link_threshold = 3; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op
 void jit_tier_up(jit_rt * rt);
 extern const jit_interp_entry_t jit_handlers[];
-__attribute__((preserve_none)) uint64_t jit_counting(uint64_t * fp, const uint32_t * ip, uint32_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
+__attribute__((preserve_none)) uint64_t jit_counting(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
 [[noreturn]] void jit_stack_overflow() { throw stack_space_exception("interpreter"); }
 }
 
@@ -43,16 +43,25 @@ struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_siz
 struct jit_blob { uint8_t const * m_data; uint32_t m_size; uint32_t m_align; };
 #include "library/jit/stencils.inc"
 
-/* the op field of an instruction: the address of the handler of `op`, see `JIT_OPW` */
+#include "library/jit/fused_ops.h"
+/* the superinstructions of `fused_ops.h`; superinstruction `i` has the handler `JIT_OP_COUNT + i` */
+struct jit_fused_op { uint16_t m_ops[3]; };
+#define JIT_FUSED_ENTRY2(a, b) {{JIT_OP_##a, JIT_OP_##b, 0xffff}},
+#define JIT_FUSED_ENTRY3(a, b, c) {{JIT_OP_##a, JIT_OP_##b, JIT_OP_##c}},
+static const jit_fused_op g_jit_fused[] = { JIT_FUSED2(JIT_FUSED_ENTRY2) JIT_FUSED3(JIT_FUSED_ENTRY3) {{0, 0, 0}} };
+static constexpr unsigned JIT_NUM_FUSED = sizeof(g_jit_fused) / sizeof(g_jit_fused[0]) - 1;
+
+/* the op field of an instruction: the address of handler `op` (an op or a superinstruction), see `JIT_OPW` */
 static void jit_write_op(uint32_t * p, unsigned op) {
     uint64_t h = reinterpret_cast<uint64_t>(jit_handlers[op]);
     memcpy(p, &h, 8);
 }
-/* the op of the instruction at `p` */
+/* the op of the instruction at `p`, or the first op of its superinstruction */
 static uint16_t jit_read_op(uint32_t const * p) {
     static std::unordered_map<uint64_t, uint16_t> const ops = [] {
         std::unordered_map<uint64_t, uint16_t> m;
-        for (unsigned i = 0; i < JIT_OP_COUNT; i++) m.emplace(reinterpret_cast<uint64_t>(jit_handlers[i]), i);
+        for (unsigned i = 0; i < JIT_OP_COUNT + JIT_NUM_FUSED; i++)
+            m.emplace(reinterpret_cast<uint64_t>(jit_handlers[i]), i < JIT_OP_COUNT ? i : g_jit_fused[i - JIT_OP_COUNT].m_ops[0]);
         return m;
     }();
     uint64_t h;
@@ -342,12 +351,16 @@ struct jit_state {
     std::vector<jit_instr> m_code_buf;
     std::vector<int32_t> m_label_buf, m_word_buf;
     std::vector<bool> m_fall_buf;
+    std::vector<unsigned> m_hop_buf;
     bool m_dump = false, m_stats_on = false, m_eager_link = false, m_opcount = false, m_coarse = true;
     std::unordered_set<std::string> m_src_names;
     std::map<uintptr_t, jit_fn *> m_bc_fns; // `LEAN_JIT_OPCOUNT`: functions by bytecode address
     // `LEAN_JIT_OPCOUNT`: pairs and triples of ops that run in sequence (each instruction right after the previous one)
     std::unordered_map<u64, u64> m_pair_counts, m_triple_counts;
     std::mutex m_count_mutex;
+    // the superinstructions in use, keyed by `a | b << 16 | c << 32` (`c = 0xffff` for pairs)
+    std::unordered_map<u64, uint16_t> m_fuse;
+    static u64 fuse_key(u64 a, u64 b, u64 c) { return a | b << 16 | c << 32; }
     FILE * m_perf_map = nullptr;
     long m_limit = -1;
     jit_state() {
@@ -370,6 +383,16 @@ struct jit_state {
         m_stats_on = getenv("LEAN_JIT_STATS") != nullptr;
         if (char const * l = getenv("LEAN_JIT_LIMIT")) m_limit = atol(l);
         m_coarse = getenv("LEAN_JIT_FINE") == nullptr;
+        {
+            // `LEAN_JIT_FUSE=n,m`: the first `n` pairs and `m` triples of `fused_ops.h`
+            unsigned n2 = ~0u, n3 = ~0u;
+            if (char const * e = getenv("LEAN_JIT_FUSE")) { n2 = atoi(e); char const * c = strchr(e, ','); n3 = c ? atoi(c + 1) : 0; }
+            unsigned k2 = 0, k3 = 0;
+            for (unsigned i = 0; i < JIT_NUM_FUSED; i++) {
+                uint16_t const * o = g_jit_fused[i].m_ops;
+                if (o[2] == 0xffff ? k2++ < n2 : k3++ < n3) m_fuse[fuse_key(o[0], o[1], o[2])] = JIT_OP_COUNT + i;
+            }
+        }
         if (getenv("LEAN_JIT_OPCOUNT")) {
             m_opcount = true;
             static jit_state * self = this;
@@ -432,6 +455,20 @@ struct jit_state {
         for (auto const & [k, c] : m_triple_counts)
             triples[std::string(jit_stencils[k & 0xffff].m_name) + " ; " + jit_stencils[(k >> 16) & 0xffff].m_name + " ; " + jit_stencils[k >> 32].m_name] = c;
         top("by op triple in sequence", triples, 40);
+        // `LEAN_JIT_OPCOUNT=<file>`: all counts, appended to the file
+        char const * out = getenv("LEAN_JIT_OPCOUNT");
+        if (strcmp(out, "1") != 0) {
+            if (FILE * o = fopen(out, "a")) {
+                fprintf(o, "total %llu\n", (unsigned long long)total);
+                for (auto const & [n, c] : by_op) fprintf(o, "op %s %llu\n", n.c_str(), (unsigned long long)c);
+                for (auto const & [k, c] : m_pair_counts)
+                    fprintf(o, "pair %s %s %llu\n", jit_stencils[k & 0xffff].m_name, jit_stencils[k >> 16].m_name, (unsigned long long)c);
+                for (auto const & [k, c] : m_triple_counts)
+                    fprintf(o, "triple %s %s %s %llu\n", jit_stencils[k & 0xffff].m_name, jit_stencils[(k >> 16) & 0xffff].m_name,
+                            jit_stencils[k >> 32].m_name, (unsigned long long)c);
+                fclose(o);
+            }
+        }
     }
     jit_fn * bc_fn_at(uintptr_t a) {
         auto it = m_bc_fns.upper_bound(a);
@@ -1527,6 +1564,23 @@ private:
         }
         word_of[n] = w;
         f->m_bc.reserve(w);
+        // the handler of each instruction: `a__b__c` or `a__b` for an instruction `a` whose next instructions
+        // in the bytecode are `b` and `c`, see `fused_ops.h`
+        std::vector<unsigned> & hop = m_st.m_hop_buf;
+        hop.assign(n, 0);
+        size_t nx = n, nx2 = n; // the next and second next instruction in the bytecode
+        for (size_t i = n; i-- > 0;) {
+            if (fall[i]) continue;
+            uint16_t a = f->m_code[i].m_op;
+            hop[i] = a;
+            if (!m_st.m_fuse.empty() && nx < n) {
+                uint16_t b = f->m_code[nx].m_op;
+                auto it = nx2 < n ? m_st.m_fuse.find(jit_state::fuse_key(a, b, f->m_code[nx2].m_op)) : m_st.m_fuse.end();
+                if (it == m_st.m_fuse.end()) it = m_st.m_fuse.find(jit_state::fuse_key(a, b, 0xffff));
+                if (it != m_st.m_fuse.end()) hop[i] = it->second;
+            }
+            nx2 = nx; nx = i;
+        }
         for (size_t i = 0; i < n; i++) {
             if (fall[i]) continue;
             jit_instr & in = f->m_code[i];
@@ -1539,7 +1593,7 @@ private:
             f->m_bc.resize(f->m_bc.size() + JIT_OPW);
             uint32_t * opw = f->m_bc.data() + f->m_bc.size() - JIT_OPW;
             if (m_st.m_opcount) { u64 h = reinterpret_cast<u64>(&jit_counting); memcpy(opw, &h, 8); }
-            else jit_write_op(opw, in.m_op);
+            else jit_write_op(opw, hop[i]);
             for (uint32_t m = mask; m; m &= m - 1) {
                 unsigned h = __builtin_ctz(m);
                 uint32_t v;

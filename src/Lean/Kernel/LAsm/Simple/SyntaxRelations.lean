@@ -15,6 +15,8 @@ inductive Body.Forall₂ (RL : ∀ ts, L₁ ts → L₂ ts → Prop) (RF : ∀ a
   | letin {t' : List type} {l : List type} {args : vars var l} {op : Op l t'}
       {k₁ : vars var t' → Body var L₁ F₁ t} {k₂ : vars var t' → Body var L₂ F₂ t} :
       (∀ r, Forall₂ RL RF (k₁ r) (k₂ r)) → Forall₂ RL RF (.letin l args op k₁) (.letin l args op k₂)
+  | memop {t' l args} {op : MemOp l t'} {k₁ k₂} :
+      (∀ r, Forall₂ RL RF (k₁ r) (k₂ r)) → Forall₂ RL RF (.memop l args op k₁) (.memop l args op k₂)
   | ite {c : var .bool} {a₁ b₁ : Body var L₁ F₁ t} {a₂ b₂ : Body var L₂ F₂ t} :
       Forall₂ RL RF a₁ a₂ → Forall₂ RL RF b₁ b₂ → Forall₂ RL RF (.ite c a₁ b₁) (.ite c a₂ b₂)
   | goto {ts : List type} {arg : vars var ts} {l₁ : L₁ ts} {l₂ : L₂ ts} :
@@ -42,6 +44,12 @@ inductive Module.Forall₂ (RF : ∀ as t, F₁ as t → F₂ as t → Prop) {si
       {k₁ : vars var t' → Module var L₁ F₁ sig} {k₂ : vars var t' → Module var L₂ F₂ sig} :
       (∀ r, Forall₂ RF (k₁ r) (k₂ r)) →
       Forall₂ RF (.letconst argts args op k₁) (.letconst argts args op k₂)
+  | letmemUninit {size k₁ k₂} :
+      (∀ a, Forall₂ RF (k₁ a) (k₂ a)) →
+      Forall₂ RF (.letmemUninit size k₁) (.letmemUninit size k₂)
+  | letmemLiteral {bs k₁ k₂} :
+      (∀ a, Forall₂ RF (k₁ a) (k₂ a)) →
+      Forall₂ RF (.letmemLiteral bs k₁) (.letmemLiteral bs k₂)
   | letfn {t_r : type} {argts : List type}
       {f₁ : vars var argts → Body var L₁ F₁ t_r} {f₂ : vars var argts → Body var L₂ F₂ t_r}
       {k₁ : F₁ argts t_r → Module var L₁ F₁ sig} {k₂ : F₂ argts t_r → Module var L₂ F₂ sig} :
@@ -50,3 +58,11 @@ inductive Module.Forall₂ (RF : ∀ as t, F₁ as t → F₂ as t → Prop) {si
       Forall₂ RF (.letfn argts f₁ k₁) (.letfn argts f₂ k₂)
   | export_ {fs₁ : fns F₁ sig} {fs₂ : fns F₂ sig} :
       Fns.Forall₂ RF sig fs₁ fs₂ → Forall₂ RF (.export_ fs₁) (.export_ fs₂)
+
+def Body.Wf {t} (b : PBodyTy t) : Prop :=
+  ∀ L₁ L₂ F₁ F₂ RL RF,
+    Body.Forall₂ RL RF (b type.Interp L₁ F₁) (b type.Interp L₂ F₂)
+
+def Module.Wf {sig} (mod : PModuleTy sig) : Prop :=
+  ∀ L₁ L₂ F₁ F₂ RF,
+    Module.Forall₂ RF (mod type.Interp L₁ F₁) (mod type.Interp L₂ F₂)

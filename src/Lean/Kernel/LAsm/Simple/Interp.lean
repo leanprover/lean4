@@ -1,7 +1,6 @@
 module
 
 public import Simple.Semantics
-public import Simple.SyntaxRelations
 
 @[expose] public section
 
@@ -11,14 +10,22 @@ inductive Res (α : Type) : Type
   | outOfFuel
   deriving DecidableEq, Repr
 
-def Res.bind {α β : Type} (x : Res α) (mem: Mem 64) (f : Mem 64 → α → Res β) : Res β :=
+def Res.bind {α β} (x : Res α) (f : α → Res β) : Res β :=
   match x with
-  | .ok v => f mem v
+  | .ok v => f v
   | .stuck => .stuck
   | .outOfFuel => .outOfFuel
 
-theorem Res.bind_eq_ok {α β : Type} {x : Res α} {f : Mem 64 → α → Res β} {r : β}
-    (h : x.bind mem f = .ok r) : ∃ v, x = .ok v ∧ f mem v = .ok r := by
+def Res.isOk {α} : Res α → Bool
+  | .ok _ => true
+  | .stuck => false
+  | .outOfFuel => false
+
+def Res.getOk {α} : (r : Res α) → r.isOk = true → α
+  | .ok v, _ => v
+
+theorem Res.bind_eq_ok {α β} {x : Res α} {f : α → Res β} {r}
+    (h : x.bind f = .ok r) : ∃ v, x = .ok v ∧ f v = .ok r := by
   cases x with
   | ok v => exact ⟨v, rfl, h⟩
   | stuck => cases h
@@ -26,14 +33,12 @@ theorem Res.bind_eq_ok {α β : Type} {x : Res α} {f : Mem 64 → α → Res β
 
 abbrev AnyVal := Mem 64 × (t : type) × t.Interp
 
-def AnyVal.get (t : type) (x : Res AnyVal) : Mem 64 × Res t.Interp :=
-    match x with
-  | .ok x =>  if h : x.2.1 = t then ⟨ x.1, .ok (h ▸ x.2.2)⟩ else ⟨ x.1, .stuck ⟩
-  | .stuck => ⟨∅, .stuck⟩
-  | .outOfFuel => ⟨∅, .outOfFuel⟩
+def AnyVal.get (t : type) (x : AnyVal) : Res (Mem 64 × t.Interp) :=
+  if h : x.2.1 = t then .ok (x.1, h ▸ x.2.2) else .stuck
 
-theorem AnyVal.get_mk (mem: Mem 64) (t : type) (v : t.Interp) : AnyVal.get t (.ok ⟨mem, t, v⟩) = ⟨ mem, .ok v ⟩ := by simp [AnyVal.get]
-
+theorem AnyVal.get_mk mem t v :
+    AnyVal.get t ⟨mem, t, v⟩ = .ok (mem, v) := by
+  simp [AnyVal.get]
 
 def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars type.Interp argts → vars type.Interp ts
   | _, .const c, () => (c, ())
@@ -59,14 +64,14 @@ def MemOp.interp {ts : List type}: (mem: Mem 64) → (argts: List type) → MemO
   | some _ =>
     (mem.storeInt a 8 v.toInt, .some ())
 
-abbrev FnValRes (argts : List type) (t_r : type) : Type := Mem 64 → vars type.Interp argts → Mem 64 × Res t_r.Interp
+abbrev FnValRes (argts : List type) (t_r : type) : Type :=
+  Mem 64 → vars type.Interp argts → Res (Mem 64 × t_r.Interp)
 abbrev LabelVal (ts : List type) : Type := Mem 64 → vars type.Interp ts → Res AnyVal
 
 def Body.interp (fuel : Nat) {t : type} (mem : Mem 64) : Body type.Interp LabelVal FnValRes t → Res AnyVal
   | .ret v => .ok ⟨mem, t, v⟩
   | .call f x k =>
-    let r := (f mem x)
-    r.2.bind (r.1) fun mem' x => (interp fuel mem' (k x))
+    (f mem x).bind fun (mem', r) => interp fuel mem' (k r)
   | .letin argts args op k => interp fuel mem (k (op.interp argts args))
   | .memop argts args op k =>
     match op.interp mem argts args with
@@ -82,23 +87,62 @@ where runLoop {α : Type} (step : (Mem 64 → α → Res AnyVal) → Mem 64 → 
   | 0, _, _ => .outOfFuel
   | fuel + 1, mem, a => step (runLoop step fuel) mem a
 
-def Module.interp (fuel : Nat) {sig : List FnTy} (mem : Mem 64) (addr : Nat) : Module type.Interp LabelVal FnValRes sig → fns FnValRes sig
+def Module.interp (fuel : Nat) {sig} (mem : Mem 64) (addr : Nat) :
+    Module type.Interp LabelVal FnValRes sig → Mem 64 × Nat × fns FnValRes sig
   | .letconst argts args op k => interp fuel mem addr (k (op.interp argts args))
   | .letmemUninit size k =>
-    let addr' := addr + size
-    let bs : List UInt8 := List.range size.toNat |>.map (fun _ => 0)
-    interp fuel (mem.storeBytes addr bs) addr'.toNat (k (addr + size))
+    let a := BitVec.ofNat 64 addr
+    let bs := List.replicate size.toNat 0
+    interp fuel (mem.storeBytes a bs) (addr + size.toNat) (k a)
   | .letmemLiteral bs k =>
-    let size : Nat := addr + bs.toList.length
-    interp fuel (mem.storeBytes addr bs.toList) (addr + size) (k (addr + size))
+    let a := BitVec.ofNat 64 addr
+    interp fuel (mem.storeBytes a bs.toList) (addr + bs.size) (k a)
   | .letfn (t_r := t_r) _ f k =>
-    interp fuel mem addr (k fun mem' args => AnyVal.get t_r (Body.interp fuel mem' (f args)))
-  | .export_ funcs => funcs
+    interp fuel mem addr
+      (k fun mem' args => (Body.interp fuel mem' (f args)).bind (AnyVal.get t_r))
+  | .export_ funcs => (mem, addr, funcs)
 
-theorem wp_impl_exists_fuel (mem: Mem 64) {t : type} {Q : Mem 64 → t.Interp → Prop}
-    {b : PBodyTy t} (hw : ∃ (mem' : Mem 64) (y : t.Interp), Body.Wp mem (b type.Interp Pre FnWp) (fun mem' x => mem = mem' ∧ x = y)) :
-    ∃ fuel mem' y, (b type.Interp LabelVal FnValRes).interp fuel mem = .ok ⟨mem', y⟩ := by
-    sorry
+def callInterpFuel (fuel : Nat) (mod : PModuleTy byteArraySig)
+    (bs₁ bs₂ bs₃ : ByteArray) : Res ByteArrayRetTy :=
+  let (mem₀, addr₀, funcs) := Module.interp fuel ∅ 0 (mod type.Interp LabelVal FnValRes)
+  let addr₁ := BitVec.ofNat 64 addr₀
+  let mem₁ := mem₀.storeBytes addr₁ bs₁.toList
+  let addr₂ := BitVec.ofNat 64 (addr₀ + bs₁.size)
+  let mem₂ := mem₁.storeBytes addr₂ bs₂.toList
+  let addr₃ := BitVec.ofNat 64 (addr₀ + bs₁.size + bs₂.size)
+  let mem₃ := mem₂.storeBytes addr₃ bs₃.toList
+  let args := (addr₁, BitVec.ofNat 64 bs₁.toList.length,
+               addr₂, BitVec.ofNat 64 bs₂.toList.length,
+               addr₃, BitVec.ofNat 64 bs₃.toList.length, ())
+  (funcs.1 mem₃ args).bind fun (mem', val) =>
+    match mem'.loadBytes addr₁ bs₁.size, mem'.loadBytes addr₂ bs₂.size,
+      mem'.loadBytes addr₃ bs₃.size with
+    | some l₁, some l₂, some l₃ => .ok (⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, ⟨⟨l₃⟩⟩, val)
+    | _, _, _ => .stuck
 
--- def findFuel (P : Nat → Bool) (h : ∃ n, P n = true) : {n : Nat // P n = true} :=
---   by exact Classical.indefiniteDescription (fun x => P x = true) h
+def findFuelRel (P : Nat → Bool) (a b : Nat) : Prop :=
+  P b = false ∧ a = b + 1
+
+theorem findFuel_acc (P : Nat → Bool) {k} (hk : P k = true) :
+    ∀ d, d ≤ k → Acc (findFuelRel P) (k - d) := by
+  intro d
+  induction d with
+  | zero =>
+    intro _
+    exact .intro _ fun _ ⟨hfalse, _⟩ => by rw [Nat.sub_zero, hk] at hfalse; cases hfalse
+  | succ d ih =>
+    intro hd
+    exact .intro _ fun m ⟨_, hstep⟩ => by
+      have : m = k - d := by omega
+      subst this
+      exact ih (by omega)
+
+def findFuelAux (P : Nat → Bool) (n : Nat) (h : Acc (findFuelRel P) n) :
+    {k // P k = true} :=
+  h.rec fun n _ ih =>
+    match hp : P n with
+    | true => ⟨n, hp⟩
+    | false => ih (n + 1) ⟨hp, rfl⟩
+
+def findFuel (P : Nat → Bool) (h : ∃ k, P k = true) : {k // P k = true} :=
+  findFuelAux P 0 (let ⟨k, hk⟩ := h; Nat.sub_self k ▸ findFuel_acc P hk k (Nat.le_refl k))

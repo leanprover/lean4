@@ -272,6 +272,14 @@ This function has a logical model in terms of `Float32.Model`. It is compiled to
 -/
 @[extern "lean_float32_isinf"] def Float32.isInf : Float32 → Bool :=
   fun a => a.toModel.isInf
+
+/--
+Returns `true` if the sign bit of `x` is set, including for negative zero and negative infinity.
+Returns `false` for `NaN` because `Float32.toBits` uses a canonical representation with a clear sign bit.
+-/
+@[inline] def Float32.signBit (x : Float32) : Bool :=
+  decide (x.toBits ≥ 0x80000000)
+
 /--
 Splits the given float `x` into a significand/exponent pair `(s, i)` such that `x = s * 2^i` where
 `s ∈ (-1;-0.5] ∪ [0.5; 1)`. Returns an undefined value if `x` is not finite.
@@ -437,6 +445,14 @@ This function does not reduce in the kernel. It is implemented in compiled code 
 -/
 @[extern "expf"] opaque Float32.exp : Float32 → Float32
 /--
+Computes `e^x - 1` for a floating-point number `x`. This is more accurate than `x.exp - 1`
+when `x` is close to zero.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`expm1f`.
+-/
+@[extern "expm1f"] opaque Float32.expm1 : Float32 → Float32
+/--
 Computes the base-2 exponential `2^x` of a floating-point number.
 
 This function does not reduce in the kernel. It is implemented in compiled code by the C function
@@ -503,6 +519,35 @@ This function does not reduce in the kernel. It is implemented in compiled code 
 -/
 @[extern "cbrtf"] opaque Float32.cbrt : Float32 → Float32
 /--
+Computes `√(x² + y²)` while avoiding unnecessary overflow or underflow in intermediate results.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`hypotf`.
+-/
+@[extern "hypotf"] opaque Float32.hypot : Float32 → Float32 → Float32
+/--
+Computes the error function of a floating-point number.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`erff`.
+-/
+@[extern "erff"] opaque Float32.erf : Float32 → Float32
+/--
+Computes the complementary error function `1 - erf x`. This is more accurate than subtracting
+`x.erf` from `1` when `x.erf` is close to `1`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`erfcf`.
+-/
+@[extern "erfcf"] opaque Float32.erfc : Float32 → Float32
+/--
+Computes the gamma function `Γ(x)`. For positive integers `n`, `Γ(n) = (n - 1)!`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`tgammaf`.
+-/
+@[extern "tgammaf"] opaque Float32.gamma : Float32 → Float32
+/--
 Computes the ceiling of a floating-point number, which is the smallest integer that's no smaller
 than the given number.
 
@@ -527,12 +572,43 @@ Examples:
 -/
 @[extern "floorf"] opaque Float32.floor : Float32 → Float32
 /--
+Rounds to an integer toward zero, preserving the sign of the input.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`truncf`.
+-/
+@[extern "truncf"] opaque Float32.trunc : Float32 → Float32
+/--
 Rounds to the nearest integer, rounding away from zero at half-way points.
 
 This function does not reduce in the kernel. It is implemented in compiled code by the C function
 `roundf`.
 -/
 @[extern "roundf"] opaque Float32.round : Float32 → Float32
+/--
+Computes the remainder `x - n * y`, where `n` is the exact quotient `x / y` rounded toward zero.
+For example, `Float32.fmod 7 2 = 1`. See also `Float32.remainder`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`fmodf`.
+-/
+@[extern "fmodf"] opaque Float32.fmod : Float32 → Float32 → Float32
+/--
+Computes the remainder `x - n * y`, where `n` is the exact quotient `x / y` rounded to the nearest
+integer, breaking ties toward even. For example, `Float32.remainder 7 2 = -1`. See also `Float32.fmod`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`remainderf`.
+-/
+@[extern "remainderf"] opaque Float32.remainder : Float32 → Float32 → Float32
+/--
+Returns the next representable number after `x` in the direction of `y`. If `x == y`, returns `y`,
+including its sign when both arguments are zero. If either argument is `NaN`, returns `NaN`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`nextafterf`.
+-/
+@[extern "nextafterf"] opaque Float32.nextAfter : Float32 → Float32 → Float32
 /--
 Computes the absolute value of a floating-point number.
 
@@ -541,6 +617,13 @@ the C function `fabsf`.
 -/
 @[extern "fabsf"] def Float32.abs : Float32 → Float32 :=
   fun a => .ofModel a.toModel.abs
+
+/--
+Returns the magnitude of `x` with the sign of `y`, including when `y` is negative zero.
+If `y` is `NaN`, its canonical representation supplies a positive sign.
+-/
+@[inline] def Float32.copySign (x y : Float32) : Float32 :=
+  if y.signBit then -x.abs else x.abs
 
 instance : HomogeneousPow Float32 := ⟨Float32.pow⟩
 

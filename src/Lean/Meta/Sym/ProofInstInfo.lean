@@ -11,18 +11,17 @@ import Lean.Meta.Sym.Util
 import Lean.Meta.Sym.Eta
 import Lean.Meta.LetToHave
 import Lean.Meta.WHNF
-import Lean.Meta.InferType
 namespace Lean.Meta.Sym
 
 /-!
-The passes of `preprocessType` traverse the type in de Bruijn form and enter binders without
+`unfoldReducibleType` traverses the type in de Bruijn form and enters binders without
 instantiating them, so that each subterm is visited once. Unfolding a definition with smart
 unfolding needs the binders of an open application as local declarations.
 -/
 
 namespace UnfoldReducible
 
-/-! Both passes head-beta-reduce the types of `fun` and `∀` binders, as `mkBinding` does. -/
+/-! The traversal head-beta-reduces the types of `fun` and `∀` binders, as `mkBinding` does. -/
 
 structure Binder where
   name : Name
@@ -105,55 +104,6 @@ def unfoldReducibleType (e : Expr) : MetaM Expr := do
     return e
   UnfoldReducible.visit e |>.run ([], 0) |>.run' {}
 
-namespace ZetaReduce
-
-structure Context where
-  zetaDelta : Bool
-  zetaHave : Bool
-
-abbrev M := ReaderT Context (StateRefT (Std.HashMap ExprPtr Expr) MetaM)
-
-partial def visit (e : Expr) : M Expr := do
-  if let some r := (← get)[{ expr := e : ExprPtr }]? then
-    return r
-  let r ← withIncRecDepth do
-    checkSystem "zetaReduce"
-    if let .fvar fvarId := e.getAppFn then
-      if (← read).zetaDelta then
-        if let some value := (← fvarId.findDecl?).bind (·.value?) then
-          return ← visit ((← instantiateMVars value).beta e.getAppArgs)
-    match e with
-    | .letE _ t v b nondep =>
-      let t ← visit t
-      let v ← visit v
-      if !nondep || (← read).zetaHave then
-        visit (b.instantiateBetaRevRange 0 1 #[v])
-      else
-        let b ← visit b
-        if b.hasLooseBVar 0 then
-          return e.updateLetE! t v b
-        else
-          return b.lowerLooseBVars 1 1
-    | .app .. => e.withApp fun f args => return mkAppN (← visit f) (← args.mapM visit)
-    | .forallE _ d b _ => return e.updateForallE! (← visit d).headBeta (← visit b)
-    | .lam _ d b _ => return e.updateLambdaE! (← visit d).headBeta (← visit b)
-    | .mdata _ b => return e.updateMData! (← visit b)
-    | .proj _ _ b => return e.updateProj! (← visit b)
-    | _ => return e
-  modify fun cache => cache.insert { expr := e } r
-  return r
-
-end ZetaReduce
-
-/--
-`Meta.zetaReduce e (zetaDelta := zetaDelta) (zetaHave := zetaHave)`: zeta-reduces the `let`s of
-`e`, and its `have`s if `zetaHave`. It removes the unused `have`s. With `zetaDelta`, it also
-zeta-delta-reduces the free variables of `e`.
--/
-def zetaReduce (e : Expr) (zetaDelta : Bool) (zetaHave := true) : MetaM Expr :=
-  ZetaReduce.visit e |>.run { zetaDelta, zetaHave } |>.run' {}
-
-
 /--
 Zeta-reduces `type`, except for the `have`s and nondependent `let`s in the domains of its first
 `num?` binders (all if `none`), which become `have`s. A backward rule turns these domains into new
@@ -168,7 +118,7 @@ where
       match type with
       | .forallE n d b bi =>
         let d ← letToHave (d.instantiateRev subst)
-        let d ← zetaReduce d zetaDelta (zetaHave := false)
+        let d ← zetaReduce d (zetaDelta := zetaDelta) (zetaHave := false)
         return ← withLocalDecl n bi d fun x => go b (num?.map (· - 1)) (subst.push x) (xs.push x)
       | .letE _ _ v b _ => return ← go b num? (subst.push (v.instantiateRev subst)) xs
       | _ => pure ()

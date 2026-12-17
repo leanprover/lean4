@@ -8,6 +8,7 @@ prelude
 public import Lean.Meta.Sym.SymM
 public import Lean.Meta.Transform
 import Lean.Util.ForEachExpr
+import Lean.Meta.DefeqCongr
 public import Lean.Meta.Sym.AlphaShareBuilder
 namespace Lean.Meta.Sym
 open Lean.Meta.Sym.Internal
@@ -58,87 +59,6 @@ def preprocessLCtx (lctx : LocalContext) : SymM LocalContext := do
     decls := decls.push (some decl)
     fvarIdToDecl := fvarIdToDecl.insert decl.fvarId decl
   return { fvarIdToDecl, decls, auxDeclToFullName }
-
-namespace DefeqTemplate
-
-structure Binder where
-  name   : Name
-  type   : Expr
-  value? : Option Expr
-  bi     : BinderInfo
-
-structure State where
-  lctx  : LocalContext
-  /-- Free variables for a prefix of the binders entered so far, created when a marker needs them. -/
-  fvars : Array Expr := #[]
-
-abbrev M := ReaderT (Array Binder) (StateRefT State MetaM)
-
-def withBinder (b : Binder) (k : M α) : M α := do
-  let depth := (← read).size
-  let r ← withReader (·.push b) k
-  modify fun s => { s with fvars := s.fvars.take depth }
-  return r
-
-/-- Wraps `e`, whose loose bound variables refer to the binders entered so far, in `defeqHere`. -/
-def mark (e : Expr) : M Expr := do
-  let binders ← read
-  let mut { lctx, fvars } ← get
-  for h : i in [fvars.size:binders.size] do
-    let b := binders[i]
-    let fvarId ← mkFreshFVarId
-    let type := b.type.instantiateRev fvars
-    lctx := match b.value? with
-      | some v => lctx.mkLetDecl fvarId b.name type (v.instantiateRev fvars)
-      | none => lctx.mkLocalDecl fvarId b.name type b.bi
-    fvars := fvars.push (mkFVar fvarId)
-  set { lctx, fvars : State }
-  let (β, u) ← withLCtx lctx (← getLocalInstances) do
-    let β ← inferType (e.instantiateRev fvars)
-    return (β, ← getLevel β)
-  return mkApp2 (mkConst ``defeqHere [u]) (β.abstract fvars) e
-
-/-- Returns `a` with each maximal subterm that differs syntactically from the corresponding
-subterm of `e` wrapped in `defeqHere`. -/
-partial def go (a e : Expr) : M Expr := do
-  if isSameExpr a e || a == e then return a
-  match a, e with
-  | .mdata d a', _ => return .mdata d (← go a' e)
-  | _, .mdata _ e' => go a e'
-  | .app .., .app .. =>
-    let f := a.getAppFn
-    let n := a.getAppNumArgs
-    -- Applications with different heads are marked as a whole rather than aligning their spines.
-    unless n == e.getAppNumArgs && (isSameExpr f e.getAppFn || f == e.getAppFn) do return ← mark a
-    let as := a.getAppArgs
-    let es := e.getAppArgs
-    let mut args := as
-    for i in [0:n] do
-      args := args.set! i (← go as[i]! es[i]!)
-    return mkAppN f args
-  | .lam n d b bi, .lam _ d' b' _ =>
-    let d₂ ← go d d'
-    return a.updateLambdaE! d₂ (← withBinder ⟨n, d, none, bi⟩ (go b b'))
-  | .forallE n d b bi, .forallE _ d' b' _ =>
-    let d₂ ← go d d'
-    return a.updateForallE! d₂ (← withBinder ⟨n, d, none, bi⟩ (go b b'))
-  | .letE n t v b _, .letE _ t' v' b' _ =>
-    let t₂ ← go t t'
-    let v₂ ← go v v'
-    return a.updateLetE! t₂ v₂ (← withBinder ⟨n, t, some v, .default⟩ (go b b'))
-  | .proj s i x, .proj s' i' y =>
-    if s == s' && i == i' then return a.updateProj! (← go x y) else mark a
-  | _, _ => mark a
-
-end DefeqTemplate
-
-/-- Returns `e : aType` as a term of type `expected`, using `defeqCongr` with a template that marks
-where `aType` and `expected` differ syntactically. -/
-public def mkDefeqCongr (expected aType e : Expr) : MetaM Expr := do
-  if isSameExpr aType expected || aType == expected then return e
-  let tmpl ← (DefeqTemplate.go aType expected).run #[] |>.run' { lctx := ← getLCtx }
-  let u ← getLevel expected
-  return mkApp3 (mkConst ``defeqCongr [u]) expected tmpl e
 
 /--
 `mvarNew` lives in `lctxNew`, which differs from the current local context only in the types of

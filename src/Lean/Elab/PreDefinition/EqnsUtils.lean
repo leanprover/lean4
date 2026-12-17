@@ -10,6 +10,7 @@ prelude
 public import Lean.Meta.Basic
 import Lean.Meta.Tactic.Split
 import Lean.Meta.Tactic.Refl
+import Lean.Meta.DefeqCongr
 import Lean.Meta.Tactic.Delta
 import Lean.Meta.Tactic.SplitIf
 import Lean.Meta.Tactic.Contradiction
@@ -33,11 +34,29 @@ public def simpIf? (mvarId : MVarId) (useNewSemantics := false) : MetaM (Option 
   let mvarId' ← simpIfTarget mvarId (useDecide := true) (useNewSemantics := useNewSemantics)
   if mvarId != mvarId' then return some mvarId' else return none
 
-/--
-Try to close goal using `rfl` with smart unfolding turned off.
+/-- Try to close goal using `rfl` with smart unfolding turned off. -/
+public def tryURefl (mvarId : MVarId) : MetaM Bool :=
+  withOptions (smartUnfolding.set · false) do
+    try mvarId.refl; return true catch _ => return false
 
-If both sides are applications of the same function in `declNames`, the proof is `Eq.refl` of the
-left-hand side unfolded once, instead of `Eq.refl lhs`. Example (#15987):
+/--
+Unfolds `e`, an unfolding of an application of the structurally recursive `declName`, through
+`brecOn` and the auxiliary definitions of `declName` until its head is something else, or the
+head `rhsFn` of the right-hand side.
+-/
+partial def unfoldRecApp (declName : Name) (rhsFn : Expr) (e : Expr) (fuel : Nat := 64) :
+    MetaM Expr := do
+  let e ← whnfCore e
+  let .const c _ := e.getAppFn | return e
+  if fuel == 0 || e.getAppFn == rhsFn then return e
+  unless declName.isPrefixOf c || c.getString!.startsWith "brecOn" do return e
+  let some e' ← unfoldDefinition? e | return e
+  unfoldRecApp declName rhsFn e' (fuel - 1)
+
+/--
+Proves `lhs = rhs`, where `lhs` is an application of the structurally recursive function
+`declName` and `rhs` contains a recursive call, by `Eq.refl` of the unfolding `u` of `lhs`, cast
+with `defeqCongr`. Example (#15987):
 ```
 def f : Nat → Nat → Nat
   | 0, x => x
@@ -45,27 +64,26 @@ def f : Nat → Nat → Nat
 
 theorem f.eq_2 (x n : Nat) : f (n+1) x = f n (x * 1103515245 % 5)
 ```
-To check `Eq.refl (f (n+1) x)`, the kernel must show `f (n+1) x =?= f n (x * 1103515245 % 5)`.
-Since both sides are applications of `f`, it first tries to show that the arguments are
-definitionally equal, starting with the last one: `x =?= x * 1103515245 % 5`. This forces it to
-reduce `x * 1103515245` with a free `x`, which unfolds `Nat.mul` once per unit of `1103515245`, and
-fails with deep recursion. That comparison can never succeed anyway, since a recursive call is on
-a smaller argument (here `n` vs `n+1`). The proof `Eq.refl (Nat.brecOn (n+1) f._f x)` avoids it:
-the left-hand side is no longer an application of `f`, so the kernel unfolds both sides instead.
+Here `u` is `(Nat.rec … n).1 (x * 1103515245 % 5)`, and the template marks `u` against `lhs` and
+only the recursive call's head `(Nat.rec … n).1` against `f n`. So the kernel never compares the
+arguments of the two applications of `f`, such as `x =?= x * 1103515245 % 5`, which would reduce
+`x * 1103515245` with a free `x`.
 -/
-public def tryURefl (mvarId : MVarId) (declNames : Array Name := #[]) : MetaM Bool :=
+public def tryDefeqCongrRefl (mvarId : MVarId) (declName : Name) : MetaM Bool :=
   withOptions (smartUnfolding.set · false) do
     try
       mvarId.withContext do
         let target ← mvarId.getType'
-        let_expr f@Eq α lhs rhs := target | mvarId.refl
+        let_expr f@Eq α lhs rhs := target | throwError "not an equation"
         let lhs ← instantiateMVars lhs
         let rhs ← instantiateMVars rhs
-        let .const declName _ := lhs.getAppFn | mvarId.refl
-        unless declNames.contains declName && rhs.isAppOf declName do mvarId.refl; return
-        let some lhs' ← delta? lhs (· == declName) | mvarId.refl
+        unless lhs.isAppOf declName && (rhs.find? (·.isConstOf declName)).isSome do
+          throwError "not a recursive equation"
         unless (← isDefEq lhs rhs) do throwError "not definitionally equal"
-        mvarId.assign (mkApp2 (mkConst ``Eq.refl f.constLevels!) α lhs')
+        let some lhs' ← delta? lhs (· == declName) | throwError "cannot unfold"
+        let u ← unfoldRecApp declName rhs.getAppFn lhs'
+        let refl := mkApp2 (mkConst ``Eq.refl f.constLevels!) α u
+        mvarId.assign (← mkDefeqCongr (mkApp3 f α lhs rhs) (mkApp3 f α u u) refl)
       return true
     catch _ => return false
 

@@ -178,23 +178,28 @@ class DownstreamChecker(RepoChecker):
         self._bump_toolchain(mathlib)
         self._bump_toolchain_deps(mathlib)
 
+    def _reset_require_revs(self, lakefile: Path, deps: list[tuple[str, str]]) -> None:
+        for dep, branch in deps:
+            util.edit(
+                lakefile,
+                rf'(require {dep} from git "[^"]*"\s*@\s*)"[^"]*"',
+                rf'\1"{branch}"',
+            )
+
     def _bump_toolchain_verso(self) -> None:
         self._bump_toolchain(self.lrepo.path)
 
         if self.version.rc == 1:
-            lakefile = self.lrepo.path / "lakefile.lean"
-            for dep, branch in [
-                ("subverso", "main"),
-                ("MD4Lean", "main"),
-                ("plausible", "main"),
-                ("illuminate", "main"),
-                ("Cli", "main"),
-            ]:
-                util.edit(
-                    lakefile,
-                    rf'(require {dep} from git "[^"]*"\s*@\s*)"[^"]*"',
-                    rf'\1"{branch}"',
-                )
+            self._reset_require_revs(
+                self.lrepo.path / "lakefile.lean",
+                [
+                    ("subverso", "main"),
+                    ("MD4Lean", "main"),
+                    ("plausible", "main"),
+                    ("illuminate", "main"),
+                    ("Cli", "main"),
+                ],
+            )
 
         self._bump_toolchain_deps(self.lrepo.path)
         util.run("./update-subverso.sh", cwd=self.lrepo.path)
@@ -214,6 +219,17 @@ class DownstreamChecker(RepoChecker):
 
     def _bump_toolchain_reference_manual(self) -> None:
         self._bump_toolchain(self.lrepo.path)
+
+        if self.version.rc == 1:
+            self._reset_require_revs(
+                self.lrepo.path / "lakefile.lean",
+                [
+                    ("versowebcomponents", "main"),
+                    ("illuminate", "main"),
+                    ("verso", "main"),
+                ],
+            )
+
         self._bump_toolchain_deps(self.lrepo.path)
 
         if not self.prompt("Run release notes update script"):

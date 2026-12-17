@@ -4,13 +4,13 @@ public import Simple.Semantics
 public import Simple.SemanticsLemmas
 public import Simple.Interp
 
-macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
-local notation "W" => type.u64
+local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
+local notation "W" => type.bits (Width.AluWidth AluWidth.W64)
 
-variable (var : type → Type) (label : List type → Type) (fn : List type → type → Type)
+variable (Var : VarTy)
 
-def loopIdentSpec : FnWp [W] W := fun mem (x, ()) Q =>
-  ∀ r, (r = x) → Q mem r
+def loopIdentSpec : FnWp [W] W := fun _ state (x, ()) Q =>
+  ∀ r, (r = x) → Q state r
 
 /-
 L_c (i):
@@ -22,25 +22,61 @@ L_c (i):
 L_b (y):
   ret y
 -/
-def loopIdentBody (x : var W): Body var label fn W :=
-  .letin [] () (.const 0) fun (c0, ()) =>
-  .letin [] () (.const 1) fun (c1, ()) =>
-  @.loop var label fn W [W] [W]
+def loopIdentBody (x : Var.var W) : Body Var W :=
+  .letin [] () (.const (t := W) 0) fun (c0, ()) =>
+  .letin [] () (.const (t := W) 1) fun (c1, ()) =>
+  @Body.loop Var W [W] [W]
     (c0, ())
     (fun l_c l_b (i, ()) =>
-      .letin [W, W] (i, x, ()) .cnel fun (eqy, ()) =>
+      .letin [W, W] (i, x, ()) .eq fun (eqy, ()) =>
       .ite eqy
-        (@.goto var label fn W [W] (i, ()) l_b)
-         (.letin [W, W] (i, c1, ()) .add fun (i2, ()) =>
-          @.goto var label fn W [W] (i2, ()) l_c
-        ))
+        (@Body.goto Var W [W] (i, ()) l_b)
+        (.letin [W, W] (i, c1, ()) .add fun (i2, ()) =>
+          @Body.goto Var W [W] (i2, ()) l_c))
     (fun (i, ()) =>
-      .ret i
-    )
+      .ret i)
 
-theorem loop_ident_wp {mem} (x: BitVec 64) (Q : BitVec 64 → Prop) (hQ : loopIdentSpec mem (x, ()) (fun _  x => Q x)) :
-    Body.Wp mem (loopIdentBody type.Interp Pre FnWp x) (fun _ x => Q x) := by
-  sorry
+theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
+    (hQ : loopIdentSpec env state (x, ()) (fun _ x => Q x)) :
+    Body.Wp env state (loopIdentBody WpVar x) (fun _ x => Q x) := by
+  unfold loopIdentBody
+  step
+  step
+  let I : Nat → Pre [W] := fun n env' state' (i, ()) =>
+    env' = env ∧ state' = state ∧ i.toNat ≤ x.toNat ∧ x.toNat - i.toNat = n
+  let P_b : Pre [W] := fun env' state' (i, ()) =>
+    env' = env ∧ state' = state ∧ i = x
+  refine Body.Wp.loop_measure I P_b (n := x.toNat)
+    ⟨rfl, rfl, Nat.zero_le _, Nat.sub_zero _⟩ ?_ ?_
+  · intro n state' ⟨i, ⟨⟩⟩ hI
+    rcases hI with ⟨_, rfl, hle, hsub⟩
+    step
+    apply Body.Wp.ite
+    · intro heq
+      have hix : i = x := by
+        by_cases h : i = x
+        · exact h
+        · simp [h] at heq
+      exact Body.Wp.goto ⟨rfl, rfl, hix⟩
+    · intro hne
+      have hix : i ≠ x := by
+        intro heq
+        simp [heq] at hne
+      step
+      apply Body.Wp.goto
+      have hlt : i.toNat < x.toNat := by
+        have : i.toNat ≠ x.toNat := fun h => hix (BitVec.eq_of_toNat_eq h)
+        omega
+      have hxlt : x.toNat < 2 ^ 64 := x.isLt
+      have h1 : (1 : BitVec 64).toNat = 1 := rfl
+      have hadd : (i + 1).toNat = i.toNat + 1 := by
+        rw [BitVec.toNat_add, h1]
+        dsimp only [type.width, Width.bits, AluWidth.bits]
+        omega
+      exact ⟨x.toNat - (i + 1).toNat, by omega, rfl, rfl, by omega, rfl⟩
+  · intro state' ⟨i, ⟨⟩⟩ hP
+    rcases hP with ⟨_, rfl, hix⟩
+    exact Body.Wp.ret (hQ i hix)
 
-#reduce Body.interp 999 ∅ (loopIdentBody type.Interp LabelVal FnValRes (.ofNat _ 7))
-#reduce Body.interp 999 ∅ (loopIdentBody type.Interp LabelVal FnValRes (.ofNat _ 42))
+#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 7))
+#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 42))

@@ -4,35 +4,43 @@ public import Simple.Semantics
 public import Simple.SemanticsLemmas
 public import Simple.Interp
 
-macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
-local notation "W" => type.u64
+local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
+local notation "W" => type.bits (Width.AluWidth AluWidth.W64)
 
-variable (var : type → Type) (label : List type → Type) (fn : List type → type → Type)
+variable (Var : VarTy)
 
-def isEvenSpec : FnWp [W] .bool := fun _ (x, ()) Q =>
-  ∀ mem r, (r = true ↔ x.toNat % 2 = 0) → Q mem r
+def isEvenSpec : FnWp [W] .bool := fun _ _ (x, ()) Q =>
+  ∀ state r, (r = 1#1 ↔ x.toNat % 2 = 0) → Q state r
 
-def isEvenBody (x : var W) : Body var label fn .bool :=
-  .letin [] () (.const 0) fun (c0, ()) =>
-  .letin [] () (.const 63) fun (c63, ()) =>
+def isEvenBody (x : Var.var W) : Body Var .bool :=
+  .letin [] () (.const (t := W) 0) fun (c0, ()) =>
+  .letin [] () (.const (t := W) 63) fun (c63, ()) =>
   .letin [W, W] (x, c63, ()) .shl fun (lsb, ()) =>
-  .letin [W, W] (lsb, c0, ()) .ceql fun (even, ()) =>
+  .letin [W, W] (lsb, c0, ()) .eq fun (even, ()) =>
   .ret even
 
-theorem isEven_wp {mem} x Q (hQ : isEvenSpec mem (x, ()) Q) :
-    Body.Wp mem (isEvenBody type.Interp Pre FnWp x) (fun _ x => Q mem x) := by
+theorem isEven_wp {env state} x Q (hQ : isEvenSpec env state (x, ()) Q) :
+    Body.Wp env state (isEvenBody WpVar x) (fun _ x => Q state x) := by
   unfold isEvenBody
   step
   step
   step
-  intros r hr; rw [hr] <;> simp
+  intro r hr
+  have hr' : r = x <<< 63 := hr (by decide)
+  rw [hr']
   step
-  simp
   apply Body.Wp.ret
-  apply hQ mem
-  simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
-    decide_eq_true_eq]
-  omega
+  apply hQ state
+  have h0 : (0 : BitVec 64).toNat = 0 := rfl
+  split
+  · rename_i h
+    simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
+      type.width, Width.bits, AluWidth.bits, h0] at h
+    exact ⟨fun _ => by omega, fun _ => rfl⟩
+  · rename_i h
+    simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
+      type.width, Width.bits, AluWidth.bits, h0] at h
+    exact ⟨fun h1 => (by cases h1), fun heven => absurd (by omega) h⟩
 
-#reduce Body.interp 999 ∅ (isEvenBody type.Interp LabelVal FnValRes (.ofNat _ 7))
-#reduce Body.interp 999 ∅ (isEvenBody type.Interp LabelVal FnValRes (.ofNat _ 42))
+#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 7))
+#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 42))

@@ -31,15 +31,29 @@ deriving DecidableEq, Repr
 
 instance : Coe Width type where coe := type.bits
 
+@[simp, reducible]
+def AluWidth.bits : AluWidth → Nat
+  | .W32 => 32
+  | .W64 => 64
+
+@[simp, reducible]
+def VecWidth.bits : VecWidth → Nat
+  | .W128 => 128
+  | .W256 => 256
+  | .W512 => 512
+
+@[simp, reducible]
+def Width.bits : Width → Nat
+  | .W1 => 1
+  | .AluWidth w => w.bits
+  | .VecWidth w => w.bits
+
+@[simp, reducible]
+def type.width : type → Nat
+  | .bits w => w.bits
+
 @[reducible]
-def type.Interp (t : type) : Type :=
-  match t with
-  | .bits .W1 => BitVec 1
-  | .bits (.AluWidth .W32) => BitVec 32
-  | .bits (.AluWidth .W64) => BitVec 64
-  | .bits (.VecWidth .W128) => BitVec 128
-  | .bits (.VecWidth .W256) => BitVec 256
-  | .bits (.VecWidth .W512) => BitVec 512
+def type.Interp (t : type) : Type := BitVec t.width
 
 abbrev type.bool : type := .bits .W1
 
@@ -89,14 +103,14 @@ inductive Op: List type → List type → Type
   | neg {w : AluWidth} : Op [w] [w]
   | umulx {w : AluWidth} : Op [w, w] [w, w]
   | smulx {w : AluWidth} : Op [w, w] [w, w]
-  | udiv {w : AluWidth} : Op [w, w] [w, w]
-  | srem {w : AluWidth} : Op [w, w] [w, w]
-  | urem {w : AluWidth} : Op [w, w] [w, w]
-  | ashr {w : AluWidth} : Op [w, w] [w, w]
-  | lshr {w : AluWidth} : Op [w, w] [w, w]
-  | shl {w : AluWidth} : Op [w, w] [w, w]
-  | rotl {w : AluWidth} : Op [w, w] [w, w]
-  | rotr {w : AluWidth} : Op [w, w] [w, w]
+  | udiv {w : AluWidth} : Op [w, w] [w]
+  | srem {w : AluWidth} : Op [w, w] [w]
+  | urem {w : AluWidth} : Op [w, w] [w]
+  | ashr {w : AluWidth} : Op [w, w] [w]
+  | lshr {w : AluWidth} : Op [w, w] [w]
+  | shl {w : AluWidth} : Op [w, w] [w]
+  | rotl {w : AluWidth} : Op [w, w] [w]
+  | rotr {w : AluWidth} : Op [w, w] [w]
   -- arithmetic for all base types
   | or {t} : Op [t, t] [t]
   | xor {t} : Op [t, t] [t]
@@ -188,24 +202,14 @@ abbrev BitVec.unsigned : BitVec n → Int := fun x => x.toNat
 
 def Op.Wp {ts : List type} : (argts : List type) → (op : Op argts ts) → (args : vars type.Interp argts) → (Q : vars type.Interp ts → Prop) → Prop
   | _, .const c, (), Q => Q (c, ())
-  -- arithmetic for all base types
-  -- | _, @Op.add (.bits .u32), (a, b, ()), Q => Q ((a + b), ())
-  -- | _, @Op.add (AluWidth.W64), (a, b, ()), Q => Q ((a + b), ())
-  -- | _, @Op.sub .u32, (a, b, ()), Q => Q ((a - b), ())
-  -- | _, @Op.sub .u64, (a, b, ()), Q => Q ((a - b), ())
-  -- | _, @Op.mul .u32, (a, b, ()), Q => Q ((a * b), ())
-  -- | _, @Op.mul .u64, (a, b, ()), Q => Q ((a * b), ())
-  -- | _, @Op.div .u32, (a, b, ()), Q => ∀ r, (b ≠ 0 → r = a / b) → Q (r, ())
-  -- | _, @Op.div .u64, (a, b, ()), Q => ∀ r, (b ≠ 0 → r = a / b) → Q (r, ())
-  -- arithmetic for uint only
-  -- | _, .shl, (a, b, ()), Q => ∀ r, (b.toNat < 64 → r = a <<< b) → Q (r, ())
-  -- comparisons
-    -- unsigned comparisons for uint only
-  -- | _, @Op.cule s, (a, b, ()), Q => Q ((if a.signed  then true else false), ())
-  -- | _, .cult, (a, b, ()), Q => Q ((if a = b then true else false), ())
-  -- | _, .cuge, (a, b, ()), Q => Q ((if a = b then false else true), ())
-  -- | _, .cugt, (a, b, ()), Q => Q ((if a = b then false else true), ())
-  | _, _, _, _ => False
+  | _, .add, (a, b, ()), Q => Q (a + b, ())
+  | _, @Op.div w, (a, b, ()), Q => b ≠ 0 ∧ ¬(a = BitVec.intMin w.bits ∧ b = -1) ∧ ∀ r, Q r
+  | _, @Op.udiv _, (_, b, ()), Q => b ≠ 0 ∧ ∀ r, Q r
+  | _, @Op.srem w, (a, b, ()), Q => b ≠ 0 ∧ ¬(a = BitVec.intMin w.bits ∧ b = -1) ∧ ∀ r, Q r
+  | _, @Op.urem _, (_, b, ()), Q => b ≠ 0 ∧ ∀ r, Q r
+  | _, @Op.shl w, (a, b, ()), Q => ∀ r, (b.toNat < w.bits → r = a <<< b.toNat) → Q (r, ())
+  | _, .eq, (a, b, ()), Q => Q (if a = b then 1#1 else 0#1, ())
+  | _, _, _, Q => ∀ r, Q r
 
 def MemOp.Wp {ts : List type} (env : Body.Env): (s: Body.State) → (argts : List type) → (op : MemOp argts ts) → (args : vars type.Interp argts) → (Q : Body.State → vars type.Interp ts → Prop) → Prop
 -- | s, _, .store addrWidth dataWidth, (a, v, ()), Q => (s.mem.loadInt a 8).isSome ∧ Q ⟨s.mem.storeInt a 8 v.toInt⟩ ()
@@ -258,25 +262,27 @@ def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) 
     op.Wp argts args (Q' state) ∧
     (∀ x, Q' state x → Wp state (k x) Q)
   | @letmemUninit WpVar sig size alignment k =>
-    ∀ (a : BitVec 64) (b : ByteArray), -- TODO fix order of assumptions
-      b.toList.length = size →
-        let mb := b.toList.At a
-        (∃ n, alignment = 2^n) ∧ (size % alignment = 0) ∧
-        state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅
-      → (∃ n, alignment = 2^n)
-      → Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
+    (∃ n, alignment = 2^n) ∧
+    ∀ (a : BitVec 64) (b : ByteArray),
+      b.toList.length = size.toNat →
+      a.toNat % alignment = 0 →
+      let mb := b.toList.At a
+      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
+      Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
   | @letmemLiteral WpVar sig alignment b k =>
+    (∃ n, alignment = 2^n) ∧
     ∀ (a : BitVec 64),
+      a.toNat % alignment = 0 →
       let mb := b.toList.At a
-      (∃ n, alignment = 2^n) ∧ (b.toList.length % alignment = 0) ∧
-      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅
-      → Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
+      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
+      Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
   | @letromem WpVar sig alignment b k =>
+    (∃ n, alignment = 2^n) ∧
     ∀ (a : BitVec 64),
+      a.toNat % alignment = 0 →
       let mb := b.toList.At a
-      (∃ n, alignment = 2^n) ∧ (b.toList.length % alignment = 0) ∧
-      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅
-      → Wp (⟨ state.mem, state.romem.inter mb⟩) (k a) Q
+      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
+      Wp (⟨ state.mem, state.romem.union mb ⟩) (k a) Q
   | @letfn WpVar sig t_r argts f k =>
     ∃ (F : FnWp argts t_r),
     (∀ (romem' : Mem 64) (mem' : Mem 64) (Q' : Body.State → t_r.Interp → Prop) args,
@@ -295,7 +301,7 @@ abbrev ByteArrayRetTy : Type := ByteArray × ByteArray × ByteArray × BitVec 64
 abbrev Module.State.AllocInit (state : Module.State) (b: ByteArray) (Q: BitVec 64 → Module.State → Prop) :=
   ∀ a,
     let mb := b.toList.At a
-    state.mem.inter mb = ∅
+    state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅
     → Q a ⟨state.mem.union mb, state.romem⟩
 
 -- def Fns.Forall {sig: List FnTy} (env: Body.Env) (state: Body.State)
@@ -313,6 +319,7 @@ def CallWp (mod : PModuleTy (byteArraySig))
     (f.1) ⟨state.romem⟩ ⟨state.mem⟩ (addr₁, BitVec.ofNat 64 (bs₁.toList.length), addr₂, BitVec.ofNat 64 (bs₂.toList.length), addr₃, BitVec.ofNat 64 (bs₃.toList.length), ())
       (fun state' val =>
     ∃ (bs₁' bs₂' bs₃' : ByteArray),
+      bs₁'.size = bs₁.size ∧ bs₂'.size = bs₂.size ∧ bs₃'.size = bs₃.size ∧
       (∃ R, state'.mem =⋆ ( Eq (bs₁'.toList.At addr₁) ⋆ Eq (bs₂'.toList.At addr₂) ⋆ Eq (bs₃'.toList.At addr₃) ⋆ R))
       ∧ Q (bs₁', bs₂', bs₃', val)
   )))))

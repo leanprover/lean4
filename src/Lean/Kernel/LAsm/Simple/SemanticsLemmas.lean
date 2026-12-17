@@ -2,23 +2,24 @@ module
 
 public import Simple.Semantics
 public import Simple.SyntaxRelations
+public import Simple.Interp
 
 @[expose] public section
 
 
-theorem Body.Wp.letin_cps {t t' argts args} {op : Op argts t'} {k} {Q : Mem 64 → type.Interp t → Prop} {mem: Mem 64}:
-  op.Wp argts args (fun x => Body.Wp mem (k x) Q) →
-  Body.Wp mem (.letin argts args op k) Q :=
+theorem Body.Wp.letin_cps {t t' argts args} {op : Op argts t'} {k} {Q : Body.State → type.Interp t → Prop} {env : Body.Env} {state : Body.State}:
+  op.Wp argts args (fun x => Body.Wp env state (k x) Q) →
+  Body.Wp env state (.letin argts args op k) Q :=
   fun h =>
-    @Body.Wp.letin t mem t' k Q (fun mem x => Body.Wp mem (k x) Q) argts args op h (fun _ hx => hx)
+    @Body.Wp.letin t env state t' k Q (fun state x => Body.Wp env state (k x) Q) argts args op h (fun _ hx => hx)
 
-theorem Body.Wp.loop_measure {mem t t_c t_b body after} {Q : Mem 64 → type.Interp t → Prop}
-    (I : Nat → Pre t_c) (P_b : Pre t_b) {n arg} (hinit : I n mem arg)
-    (hbody : ∀ n mem' a, I n mem' a →
-      Body.Wp mem' (body (fun mem'' a' => ∃ m, m < n ∧ I m mem'' a') P_b a) Q)
-    (hafter : ∀ mem' b, P_b mem' b → Body.Wp mem' (after b) Q) :
-    Body.Wp mem (.loop arg body after) Q :=
-  .loop _ P_b (hbody n mem arg hinit) (fun _ _ ⟨_, _, ha⟩ => loop_measure I P_b ha hbody hafter)
+theorem Body.Wp.loop_measure {env state t t_c t_b body after} {Q : Body.State → type.Interp t → Prop}
+    (I : Nat → Pre t_c) (P_b : Pre t_b) {n arg} (hinit : I n env state arg)
+    (hbody : ∀ n state' a, I n env state' a →
+      Body.Wp env state' (body (fun env'' state'' a' => ∃ m, m < n ∧ I m env'' state'' a') P_b a) Q)
+    (hafter : ∀ state' b, P_b env state' b → Body.Wp env state' (after b) Q) :
+    Body.Wp env state (.loop arg body after) Q :=
+  .loop _ P_b (hbody n state arg hinit) (fun _ _ ⟨_, _, ha⟩ => loop_measure I P_b ha hbody hafter)
     hafter
   termination_by n
 
@@ -46,18 +47,19 @@ theorem Body.Wp.loop_measure {mem t t_c t_b body after} {Q : Mem 64 → type.Int
 
 def CallInterpTy :=
   (mod : PModuleTy byteArraySig) → Module.Wf mod → (bs₁ bs₂ bs₃ : ByteArray) →
+  Module.allocFits mod bs₁ bs₂ bs₃ = true →
   (∃ y, CallWp mod bs₁ bs₂ bs₃ (Eq y)) → ByteArrayRetTy
 
 def CallInterpSound (interp : CallInterpTy) : Prop :=
-  ∀ Q mod hwf bs₁ bs₂ bs₃ h,
+  ∀ Q mod hwf bs₁ bs₂ bs₃ hfit h,
     CallWp mod bs₁ bs₂ bs₃ Q →
-    Q (interp mod hwf bs₁ bs₂ bs₃ h)
+    Q (interp mod hwf bs₁ bs₂ bs₃ hfit h)
 
 theorem module_call_deterministic
-    mod hwf bs₁ bs₂ bs₃ callWp
+    mod hwf bs₁ bs₂ bs₃ hfit callWp
     (interp₁ interp₂ : CallInterpTy)
     (h₁ : CallInterpSound interp₁) (h₂ : CallInterpSound interp₂) :
-    interp₁ mod hwf bs₁ bs₂ bs₃ callWp = interp₂ mod hwf bs₁ bs₂ bs₃ callWp := by
+    interp₁ mod hwf bs₁ bs₂ bs₃ hfit callWp = interp₂ mod hwf bs₁ bs₂ bs₃ hfit callWp := by
   rcases callWp with ⟨y, hy⟩
-  rw [← h₁ (Eq y) mod hwf bs₁ bs₂ bs₃ ⟨y, hy⟩ hy]
-  rw [← h₂ (Eq y) mod hwf bs₁ bs₂ bs₃ ⟨y, hy⟩ hy]
+  rw [← h₁ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]
+  rw [← h₂ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]

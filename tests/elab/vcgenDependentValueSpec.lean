@@ -32,13 +32,11 @@ def readReg (r : R) : M (T r) := do
   ⟨fun _ h => h⟩
 
 example : ⦃fun s => s .a = 0⦄ readReg .a ⦃fun v _ => v = (0 : Nat)⦄ := by
-  vcgen
-  all_goals simp_all
+  vcgen with finish
 
 example : ⦃fun s => s .a = 1 ∧ s .c = 2⦄ do let x ← readReg .a; let y ← readReg .c; return x + y
     ⦃fun v _ => v = (3 : Nat)⦄ := by
-  vcgen
-  all_goals simp_all
+  vcgen with finish
 
 /--
 error: No spec applicable to program readReg R.a in monad EStateM PUnit
@@ -68,7 +66,6 @@ def readReg (r : R) : M (T r) := do
   ⟨fun _ h => h⟩
 
 example : ⦃fun s => s .a = (0 : Nat)⦄ readReg .a ⦃fun v _ => v = (0 : Nat)⦄ := by
-  vcgen
-  all_goals simp_all
+  vcgen with finish
 
 end DefT

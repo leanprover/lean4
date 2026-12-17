@@ -4,8 +4,8 @@ structure PreInt where
 
 /-- Definition 4.1.1 -/
 instance PreInt.instSetoid : Setoid PreInt where
-  r a b := a.minuend + b.subtrahend = b.minuend + a.subtrahend
-  iseqv := {
+  Rel a b := a.minuend + b.subtrahend = b.minuend + a.subtrahend
+  equivalence := {
     refl := by grind
     symm := by grind
     trans := by grind

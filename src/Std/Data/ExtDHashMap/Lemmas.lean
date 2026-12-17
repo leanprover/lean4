@@ -23,7 +23,7 @@ This file contains lemmas about `Std.ExtDHashMap`.
 set_option linter.missingDocs true
 set_option autoImplicit false
 
-attribute [local instance] Std.DHashMap.isSetoid
+attribute [local instance] Std.DHashMap.setoid
 
 universe u v w w'
 

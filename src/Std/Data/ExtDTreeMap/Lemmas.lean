@@ -21,7 +21,7 @@ This file contains lemmas about `Std.ExtDTreeMap`.
 set_option linter.missingDocs true
 set_option autoImplicit false
 
-attribute [local instance] Std.DTreeMap.isSetoid
+attribute [local instance] Std.DTreeMap.setoid
 
 universe u v w w'
 

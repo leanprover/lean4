@@ -75,10 +75,10 @@ variable {s₁ : Setoid α} {s₂ : Setoid β} {s₃ : Setoid γ}
 protected def mk'' (a : α) : Quotient s₁ :=
   Quot.mk s₁.1 a
 
-protected def map' (f : α → β) (h : (s₁.r ⇒ s₂.r) f f) : Quotient s₁ → Quotient s₂ :=
+protected def map' (f : α → β) (h : (s₁.Rel ⇒ s₂.Rel) f f) : Quotient s₁ → Quotient s₂ :=
   Quot.map f h
 
-protected def map₂' (f : α → β → γ) (h : (s₁.r ⇒ s₂.r ⇒ s₃.r) f f) :
+protected def map₂' (f : α → β → γ) (h : (s₁.Rel ⇒ s₂.Rel ⇒ s₃.Rel) f f) :
     Quotient s₁ → Quotient s₂ → Quotient s₃ :=
   Quotient.map₂ f h
 

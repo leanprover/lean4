@@ -29,7 +29,7 @@ universe u v w w₂
 
 variable {α : Type u} {β : α → Type v} {γ : α → Type w} {cmp : α → α → Ordering}
 
-attribute [local instance] Std.DTreeMap.isSetoid
+attribute [local instance] Std.DTreeMap.setoid
 
 open scoped Std.DTreeMap
 
@@ -78,7 +78,7 @@ structure ExtDTreeMap (α : Type u) (β : α → Type v) (cmp : α → α → Or
   /-- Implementation detail of the tree map -/
   mk' ::
   /-- Implementation detail of the tree map -/
-  inner : Quotient (DTreeMap.isSetoid α β cmp)
+  inner : Quotient (DTreeMap.setoid α β cmp)
 
 /-- Implementation detail of the tree map -/
 abbrev ExtDTreeMap.mk (t : DTreeMap α β cmp) : ExtDTreeMap α β cmp :=

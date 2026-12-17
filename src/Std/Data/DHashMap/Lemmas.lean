@@ -4576,13 +4576,16 @@ end Equiv
 
 /-- Internal implementation detail of the hash map. -/
 @[instance_reducible]
-def isSetoid (α β) [BEq α] [Hashable α] : Setoid (DHashMap α β) where
-  r := Equiv
-  iseqv := {
+def setoid (α β) [BEq α] [Hashable α] : Setoid (DHashMap α β) where
+  Rel := Equiv
+  equivalence := {
     refl := .refl
     symm := .symm
     trans := .trans
   }
+
+@[deprecated setoid (since := "2026-12-17")]
+abbrev isSetoid (α β) [BEq α] [Hashable α] := setoid α β
 
 @[simp]
 theorem equiv_emptyWithCapacity_iff_isEmpty [EquivBEq α] [LawfulHashable α] {c : Nat} :

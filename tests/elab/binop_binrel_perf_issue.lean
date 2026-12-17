@@ -98,14 +98,14 @@ protected def mk'' (a : α) : Quotient s₁ :=
 theorem surjective_Quotient_mk'' : Function.Surjective (Quotient.mk'' : α → Quotient s₁) :=
   Quot.exists_rep
 
-protected def liftOn' (q : Quotient s₁) (f : α → φ) (h : ∀ a b, @Setoid.r α s₁ a b → f a = f b) :
+protected def liftOn' (q : Quotient s₁) (f : α → φ) (h : ∀ a b, @Setoid.Rel α s₁ a b → f a = f b) :
     φ :=
   Quotient.liftOn q f h
 
-protected def map' (f : α → β) (h : (s₁.r ⇒ s₂.r) f f) : Quotient s₁ → Quotient s₂ :=
+protected def map' (f : α → β) (h : (s₁.Rel ⇒ s₂.Rel) f f) : Quotient s₁ → Quotient s₂ :=
   (Quot.lift fun x ↦ Quot.mk _ (f x)) fun _ _ h₁ ↦ Quot.sound <| h h₁
 
-protected def map₂' (f : α → β → γ) (h : (s₁.r ⇒ s₂.r ⇒ s₃.r) f f) :
+protected def map₂' (f : α → β → γ) (h : (s₁.Rel ⇒ s₂.Rel ⇒ s₃.Rel) f f) :
     Quotient s₁ → Quotient s₂ → Quotient s₃ :=
   Quotient.lift₂ (fun x y ↦ Quotient.mk _ (f x y)) fun _ _ _ _ h₁ h₂ ↦ Quot.sound <| h h₁ h₂
 
@@ -561,7 +561,7 @@ variable [Add M] (c : AddCon M)
 protected def Quotient :=
   Quotient c.toSetoid
 
-protected def liftOn {β} {c : AddCon M} (q : c.Quotient) (f : M → β) (h : ∀ a b, c.r a b → f a = f b) :
+protected def liftOn {β} {c : AddCon M} (q : c.Quotient) (f : M → β) (h : ∀ a b, c.Rel a b → f a = f b) :
     β :=
   Quotient.liftOn' q f h
 
@@ -666,8 +666,8 @@ def orbit (a : α) :=
 variable (G α : Type _) [AddGroup G] [VAdd G α]
 
 def orbitRel : Setoid α where
-  r a b := a ∈ orbit G b
-  iseqv := sorry
+  Rel a b := a ∈ orbit G b
+  equivalence := sorry
 
 end VAdd
 
@@ -837,8 +837,8 @@ def r (a b : M × S) : Prop :=
   ∃ u : S, u • b.2 • a.1 = u • a.2 • b.1
 
 instance r.setoid : Setoid (M × S) where
-  r := r S M
-  iseqv := sorry
+  Rel := r S M
+  equivalence := sorry
 
 def _root_.LocalizedModule : Type max u v :=
   Quotient (r.setoid S M)

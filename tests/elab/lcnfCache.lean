@@ -5,7 +5,7 @@ def List.dedup {α} [DecidableEq α] : List α → List α :=
   List.pwFilter (· ≠ ·)
 
 def Multiset.{u} : Type u → Type u :=
-  fun α => Quotient (List.isSetoid α)
+  fun α => Quotient (List.setoid α)
 
 def Multiset.ofList {α} : List α → Multiset α :=
   Quot.mk _

@@ -265,9 +265,8 @@ def splitNewlines (str : String) : Array String :=
   str.split '\n' |>.map (·.copy) |>.toArray
 
 /--
-Produces a fenced code block as a line array (with no surrounding blank lines),
-with a sufficiently long fence
-and the given [info string](https://spec.commonmark.org/0.31.2/#info-string).
+Produces a fenced code block as a line array (with no surrounding blank lines), with a sufficiently
+long fence and the given [info string](https://spec.commonmark.org/0.31.2/#info-string).
 -/
 public def codeBlockLines (str : String) (info : String := "") : Array String := Id.run do
   let fence := fenceFor 2 str

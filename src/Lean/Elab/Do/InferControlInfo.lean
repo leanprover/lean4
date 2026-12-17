@@ -131,7 +131,6 @@ structure ControlInfoCache where
 def ControlInfoCache.new : BaseIO ControlInfoCache :=
   return ⟨← IO.mkRef .empty⟩
 
-/-- The monad of `ControlInfo` inference. It shares one `ControlInfoCache` per `do` block. -/
 abbrev InferControlInfo.InferM := ReaderT ControlInfoCache TermElabM
 
 /-- A handler for inferring `ControlInfo` from a `doElem` syntax. Register with `@[doElem_control_info parserName]`. -/
@@ -149,7 +148,6 @@ Registers a `ControlInfo` inference handler for the given `doElem` syntax node k
 
 A handler should have type `ControlInfoHandler` (i.e. `DoElem → InferControlInfo.InferM ControlInfo`).
 For pure handlers, use `fun stx => return ControlInfo.pure`.
-A handler infers the `ControlInfo` of its nested `doSeq`s with `inferControlInfoSeq`.
 -/
 @[builtin_doc]
 builtin_initialize controlInfoElemAttribute : KeyedDeclsAttribute ControlInfoHandler ←
@@ -326,12 +324,10 @@ end
 
 end InferControlInfo
 
-open InferControlInfo in
-/-- Infer the `ControlInfo` of `doSeq`, reusing the results stored in the `ControlInfoCache`. -/
-def inferControlInfoSeq (doSeq : DoSeq) : InferM ControlInfo :=
-  ofSeq doSeq
+/-- Infer the `ControlInfo` of `doSeq`. -/
+def inferControlInfoSeq (doSeq : DoSeq) : InferControlInfo.InferM ControlInfo :=
+  InferControlInfo.ofSeq doSeq
 
-open InferControlInfo in
-/-- Infer the `ControlInfo` of a single doElem, reusing the results stored in the `ControlInfoCache`. -/
-def inferControlInfoElem (doElem : DoElem) : InferM ControlInfo :=
-  ofElem doElem
+/-- Infer the `ControlInfo` of a single doElem. -/
+def inferControlInfoElem (doElem : DoElem) : InferControlInfo.InferM ControlInfo :=
+  InferControlInfo.ofElem doElem

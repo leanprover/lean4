@@ -1443,9 +1443,34 @@ private:
             default: break;
             }
             if (to >= 0) { if (in.m_ops[JIT_HOLE_B] == r) in.m_op = to; continue; }
-            // `ext_f_r0`, `ext_f_r1`: generated for some `ext_f`
             char const * name = jit_stencils[op].m_name;
-            if (strncmp(name, "ext_", 4) != 0) continue;
+            // the coarse ops, see `case_tagN_r` in `stencils.c`
+            int hole = -1;
+            switch (op) {
+            case JIT_OP_case_tag3: case JIT_OP_case_tag4: case JIT_OP_case_tag5: case JIT_OP_case_tag6:
+            case JIT_OP_case_tag7: case JIT_OP_case_tag8: case JIT_OP_dec2: case JIT_OP_inc_ret: hole = JIT_HOLE_A; break;
+            case JIT_OP_load64x2: case JIT_OP_proj_inc: hole = JIT_HOLE_B; break;
+            case JIT_OP_is_shared_br: case JIT_OP_is_tagged_ptr_br: hole = JIT_HOLE_X0; break;
+            default: break;
+            }
+            if (hole >= 0) {
+                if (in.m_ops[hole] == r) in.m_op = m_st.op(std::string(name) + "_r");
+                continue;
+            }
+            if (strncmp(name, "jmp_mov", 7) == 0 || strncmp(name, "tailcall_mov", 12) == 0) {
+                // a parallel move loads all sources first, so the pair with the source in `acc` can go first
+                unsigned n = name[strlen(name) - 1] - '0';
+                for (unsigned k = 0; k < n; k++) {
+                    if (in.m_ops[JIT_HOLE_X0 + 8 + k] != r) continue;
+                    std::swap(in.m_ops[JIT_HOLE_X0], in.m_ops[JIT_HOLE_X0 + k]);
+                    std::swap(in.m_ops[JIT_HOLE_X0 + 8], in.m_ops[JIT_HOLE_X0 + 8 + k]);
+                    in.m_op = m_st.op(std::string(name) + "_r");
+                    break;
+                }
+                continue;
+            }
+            // `ext_f_r0`, `ext_f_r1`, `extbr_f_r0`, `extbr_f_r1`: generated for some `f`
+            if (strncmp(name, "ext_", 4) != 0 && strncmp(name, "extbr_", 6) != 0) continue;
             for (unsigned k = 0; k < 2; k++) {
                 if (!(operand_mask(op) & (1u << (JIT_HOLE_X0 + k))) || in.m_ops[JIT_HOLE_X0 + k] != r) continue;
                 int o = m_st.op(std::string(name) + "_r" + std::to_string(k));

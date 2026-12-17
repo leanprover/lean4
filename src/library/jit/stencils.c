@@ -493,6 +493,95 @@ OP(case_tag8) {
 }
 OP(is_shared_br) { u64 r = !lean_is_exclusive(OBJ(X0)); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
 OP(is_tagged_ptr_br) { u64 r = !lean_is_scalar(OBJ(X0)); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
+/* the coarse ops with one operand in `acc`, see `use_acc`: `A` of `case_tagN_r`, `dec2_r`, `inc_ret_r`; `B` of
+   `load64x2_r`, `proj_inc_r`; `X0` of `is_shared_br_r`, `is_tagged_ptr_br_r`; the first source `X8` of
+   `jmp_movN_r`, `tailcall_movN_r` */
+OP(proj_inc_r) { lean_object * o = *(lean_object **)((char *)ACC + IMM(C)); lean_inc(o); SLOT(A) = (u64)o; NEXT(); }
+OP(load64x2_r) { char * o = (char *)ACC; u64 a = *(u64 *)(o + IMM(C)), b = *(u64 *)(o + IMM(X1)); SLOT(A) = a; SLOT(X0) = b; NEXT(); }
+OP(dec2_r) { lean_dec((lean_object *)ACC); lean_dec(OBJ(B)); NEXT(); }
+#ifdef JIT_INTERP
+OP(inc_ret_r) { lean_object * o = (lean_object *)ACC; lean_inc(o); JIT_RETURN((u64)o); }
+#else
+OP(inc_ret_r) { lean_object * o = (lean_object *)ACC; lean_inc(o); return (u64)o; }
+#endif
+OP(is_shared_br_r) { u64 r = !lean_is_exclusive((lean_object *)ACC); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
+OP(is_tagged_ptr_br_r) { u64 r = !lean_is_scalar((lean_object *)ACC); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
+OP(case_tag3_r) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag((lean_object *)ACC);
+    if (t < 3) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(ACC), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag4_r) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag((lean_object *)ACC);
+    if (t < 4) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(ACC), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag5_r) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag((lean_object *)ACC);
+    if (t < 5) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(ACC), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag6_r) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag((lean_object *)ACC);
+    if (t < 6) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(ACC), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)), "r"(IMM(X5)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag7_r) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag((lean_object *)ACC);
+    if (t < 7) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(ACC), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)), "r"(IMM(X5)), "r"(IMM(X6)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag8_r) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag((lean_object *)ACC);
+    if (t < 8) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(ACC), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)), "r"(IMM(X5)), "r"(IMM(X6)), "r"(IMM(X7)));
+    __builtin_trap();
+#endif
+}
+OP(jmp_mov1_r) { u64 v0 = ACC; SLOT(X0) = v0; GOTO(); }
+OP(jmp_mov2_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); SLOT(X0) = v0; SLOT(X1) = v1; GOTO(); }
+OP(jmp_mov3_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; GOTO(); }
+OP(jmp_mov4_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; GOTO(); }
+OP(jmp_mov5_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; GOTO(); }
+OP(jmp_mov6_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; GOTO(); }
+OP(jmp_mov7_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); u64 v6 = SLOT(X14); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; SLOT(X6) = v6; GOTO(); }
+OP(jmp_mov8_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); u64 v6 = SLOT(X14); u64 v7 = SLOT(X15); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; SLOT(X6) = v6; SLOT(X7) = v7; GOTO(); }
+OP(tailcall_mov1_r) { u64 v0 = ACC; SLOT(X0) = v0; JIT_TAILCALL(fp); }
+OP(tailcall_mov2_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); SLOT(X0) = v0; SLOT(X1) = v1; JIT_TAILCALL(fp); }
+OP(tailcall_mov3_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; JIT_TAILCALL(fp); }
+OP(tailcall_mov4_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; JIT_TAILCALL(fp); }
+OP(tailcall_mov5_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; JIT_TAILCALL(fp); }
+OP(tailcall_mov6_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; JIT_TAILCALL(fp); }
+OP(tailcall_mov7_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); u64 v6 = SLOT(X14); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; SLOT(X6) = v6; JIT_TAILCALL(fp); }
+OP(tailcall_mov8_r) { u64 v0 = ACC; u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); u64 v6 = SLOT(X14); u64 v7 = SLOT(X15); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; SLOT(X6) = v6; SLOT(X7) = v7; JIT_TAILCALL(fp); }
 OP(jmp_mov1) { u64 v0 = SLOT(X8); SLOT(X0) = v0; GOTO(); }
 OP(jmp_mov2) { u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); SLOT(X0) = v0; SLOT(X1) = v1; GOTO(); }
 OP(jmp_mov3) { u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; GOTO(); }

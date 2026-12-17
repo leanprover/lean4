@@ -92,6 +92,9 @@ def gen_ext(clang, inc_dir, out):
         # a test fused with the branch on its result: `fp[A] = f(..); if (fp[A] == B) goto TARGET`
         if not sync and ret in ('uint8_t', 'bool') and all(classify(p) == 'int' for p in params):
             lines.append(f'OP(extbr_{name}) {{ u64 r_ = (u64)(uint8_t){call}; SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }}')
+            if name in ACC_EXT:
+                for i in range(min(2, len(params))):
+                    lines.append(f'OP(extbr_{name}_r{i}) {{ u64 r_ = (u64)(uint8_t){call.replace(f"SLOT(X{i})", "ACC")}; SLOT(A) = r_; if (r_ == IMM(B)) GOTO(); NEXT(); }}')
         # variants that read argument `i` from `acc`, see `use_acc` in `ir_jit.h`
         if name in ACC_EXT:
             for i in range(min(2, len(params))):

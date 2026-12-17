@@ -62,6 +62,7 @@ struct jit_instr {
     void *   m_f = nullptr;     // `_JIT_F`
     jit_fn * m_callee = nullptr; // `_JIT_FN`
     char const * m_src = nullptr; // the IR construct, for `LEAN_JIT_OPCOUNT`
+    std::vector<int32_t> m_xlabels; // labels whose word offsets are the operands `X0`, `X1`, ..
 };
 
 /* ---------------------------------------------------------------------------------------------
@@ -502,6 +503,7 @@ class jit_compiler {
     static constexpr size_t JIT_MAX_ENTRY_K = 8;
     std::unordered_set<uint32_t> m_hoist; // slots of the constants that `enter_kN` writes
     /* the constants of `b` by the number of `case`s and join points around their definition */
+    bool m_scan_loop = false; // the function has a self tail call, see `scan_consts`
     void scan_consts(fn_body const & b0, unsigned depth, std::vector<std::vector<uint32_t>> & by_depth) {
         std::reference_wrapper<fn_body const> b(b0);
         while (true) {
@@ -520,6 +522,7 @@ class jit_compiler {
                     if (by_depth.size() <= depth) by_depth.resize(depth + 1);
                     by_depth[depth].push_back(slot(fn_body_vdecl_var(b)));
                 }
+                if (expr_tag(e) == expr_kind::FAp && expr_fap_fun(e) == m_fn->m_name) m_scan_loop = true;
                 b = fn_body_vdecl_cont(b);
                 break;
             }
@@ -542,13 +545,15 @@ class jit_compiler {
             }
         }
     }
-    /* hoists constants by increasing depth, up to depth 2 and `JIT_MAX_ENTRY_K` constants */
+    /* hoists constants by increasing depth, up to `JIT_MAX_ENTRY_K` constants, and up to depth 2
+       unless the function is a loop */
     void choose_hoisted(fn_body const & b) {
         m_hoist.clear();
+        m_scan_loop = false;
         std::vector<std::vector<uint32_t>> by_depth;
         scan_consts(b, 0, by_depth);
         size_t n = 0;
-        for (size_t d = 0; d < by_depth.size() && d <= 2; d++)
+        for (size_t d = 0; d < by_depth.size() && (d <= 2 || m_scan_loop); d++)
             for (uint32_t s : by_depth[d]) if (n < JIT_MAX_ENTRY_K - 1) { m_hoist.insert(s); n++; }
     }
     bool add_entry_const(uint32_t dst, u64 k) {
@@ -985,6 +990,33 @@ private:
         unsupported("expression");
     }
 
+    /* `case` on the tag of an object as one `case_tagN` (bytecode only) */
+    bool try_case_tag(uint32_t x, bool scalar, array_ref<alt_core> const & alts, size_t last) {
+        if (scalar || !m_st.m_coarse || g_jit_mode != jit_mode::interp || last < 2) return false;
+        unsigned n = 0;
+        for (size_t i = 0; i < last; i++) n = std::max<unsigned>(n, ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value() + 1);
+        if (n > 8) return false;
+        n = std::max(n, 3u);
+        int32_t l_next = new_label();
+        std::vector<int32_t> xl(n, l_next);
+        std::vector<int32_t> labels;
+        for (size_t i = 0; i < last; i++) {
+            labels.push_back(new_label());
+            xl[ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value()] = labels[i];
+        }
+        jit_instr & in = emit("case_tag" + std::to_string(n), {x});
+        in.m_xlabels = xl;
+        place(l_next);
+        fn_body const & last_body = alt_core_tag(alts[last]) == alt_core_kind::Default
+            ? alt_core_default_cont(alts[last]) : alt_core_ctor_cont(alts[last]);
+        lower_body(last_body);
+        for (size_t i = 0; i < last; i++) {
+            place(labels[i]);
+            lower_body(alt_core_ctor_cont(alts[i]));
+        }
+        return true;
+    }
+
     /* no jump lands at the next instruction */
     bool at_fallthrough() {
         for (int32_t p : m_fn->m_label_pos) if (p == static_cast<int32_t>(m_fn->m_code.size())) return false;
@@ -1189,6 +1221,7 @@ private:
                 for (size_t i = 0; i < alts.size(); i++)
                     if (alt_core_tag(alts[i]) == alt_core_kind::Default) { last = i; break; }
                 std::vector<int32_t> labels;
+                if (try_case_tag(x, scalar, alts, last)) return;
                 for (size_t i = 0; i < last; i++) {
                     labels.push_back(new_label());
                     uint32_t tag = ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value();
@@ -1368,7 +1401,9 @@ private:
             for (uint32_t m = mask; m; m &= m - 1) {
                 unsigned h = __builtin_ctz(m);
                 uint32_t v;
-                if (h < JIT_NUM_OPERANDS) v = resolve(f, in.m_ops[h]);
+                if (h >= JIT_HOLE_X0 && h - JIT_HOLE_X0 < in.m_xlabels.size())
+                    v = static_cast<uint32_t>(word_of[f->m_label_pos[in.m_xlabels[h - JIT_HOLE_X0]]] - word_of[i]);
+                else if (h < JIT_NUM_OPERANDS) v = resolve(f, in.m_ops[h]);
                 else if (h == JIT_HOLE_K) { v = f->m_consts.size(); f->m_consts.push_back(in.m_k); }
                 else if (h == JIT_HOLE_F) { v = f->m_consts.size(); f->m_consts.push_back(reinterpret_cast<u64>(in.m_f)); }
                 else if (h == JIT_HOLE_FN) v = in.m_callee->m_index;

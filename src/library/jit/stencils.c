@@ -310,6 +310,68 @@ OP(st_jmp_mov1) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8
 OP(st_jmp_mov2) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); SLOT(X0) = v0; SLOT(X1) = v1; GOTO(); }
 OP(st_jmp_mov3) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; GOTO(); }
 OP(st_jmp_mov4) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; GOTO(); }
+/* `case_tagN`: jumps by the tag `t` of `fp[A]` to the word offset `Xt` if `t < N`, else continues.
+   Bytecode only: machine code never contains it. */
+OP(case_tag3) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag(OBJ(A));
+    if (t < 3) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(IMM(A)), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag4) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag(OBJ(A));
+    if (t < 4) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(IMM(A)), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag5) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag(OBJ(A));
+    if (t < 5) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(IMM(A)), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag6) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag(OBJ(A));
+    if (t < 6) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(IMM(A)), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)), "r"(IMM(X5)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag7) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag(OBJ(A));
+    if (t < 7) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(IMM(A)), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)), "r"(IMM(X5)), "r"(IMM(X6)));
+    __builtin_trap();
+#endif
+}
+OP(case_tag8) {
+#ifdef JIT_INTERP
+    unsigned t = lean_obj_tag(OBJ(A));
+    if (t < 8) JIT_DISPATCH(ip + (int32_t)(&HOLE_WORD(JIT_HOLE_X0))[t]);
+    NEXT();
+#else
+    __asm__ volatile("" : : "r"(IMM(A)), "r"(IMM(X0)), "r"(IMM(X1)), "r"(IMM(X2)), "r"(IMM(X3)), "r"(IMM(X4)), "r"(IMM(X5)), "r"(IMM(X6)), "r"(IMM(X7)));
+    __builtin_trap();
+#endif
+}
 OP(is_shared_br) { u64 r = !lean_is_exclusive(OBJ(X0)); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
 OP(is_tagged_ptr_br) { u64 r = !lean_is_scalar(OBJ(X0)); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
 OP(jmp_mov1) { u64 v0 = SLOT(X8); SLOT(X0) = v0; GOTO(); }

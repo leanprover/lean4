@@ -901,6 +901,11 @@ class task_manager {
             save_stack_info(false);
             unique_lock<mutex> lock(m_mutex);
             run_task(lock, t);
+            // The thread finalizers can free Lean objects. They must finish before `~task_manager`
+            // stops waiting for this worker, which can be right before the process exits.
+            lock.unlock();
+            run_thread_finalizers();
+            lock.lock();
             m_num_dedicated_workers--;
             m_dedicated_finished_cv.notify_all();
         });

@@ -510,6 +510,16 @@ class jit_compiler {
             if (src != dsts[i]) mv.push_back({dsts[i], src});
         }
         if (mv.empty()) return nullptr;
+        std::vector<jit_instr> & code = m_fn->m_code;
+        if (strcmp(op, "jmp_mov") == 0 && mv.size() <= 4 && !code.empty() && code.back().m_op == JIT_OP_store64 && at_fallthrough()) {
+            jit_instr & in = code.back();
+            in.m_op = m_st.op("st_jmp_mov" + std::to_string(mv.size()));
+            for (size_t i = 0; i < mv.size(); i++) {
+                in.m_ops[JIT_HOLE_X0 + i] = mv[i].first;
+                in.m_ops[JIT_HOLE_X0 + 8 + i] = mv[i].second;
+            }
+            return &in;
+        }
         jit_instr & in = emit(std::string(op) + std::to_string(mv.size()));
         for (size_t i = 0; i < mv.size(); i++) {
             in.m_ops[JIT_HOLE_X0 + i] = mv[i].first;
@@ -1043,7 +1053,14 @@ private:
                     b = fn_body_inc_cont(cont);
                     break;
                 }
+                size_t before = m_fn->m_code.size();
                 lower_expr(slot(fn_body_vdecl_var(b)), fn_body_vdecl_type(b), e);
+                if (m_st.m_coarse && m_fn->m_code.size() > before && m_fn->m_code.back().m_op == JIT_OP_ldconst && fn_body_tag(cont) == fn_body_kind::Inc &&
+                    fn_body_inc_var(cont) == fn_body_vdecl_var(b) && fn_body_inc_val(cont).get_small_value() == 1) {
+                    m_fn->m_code.back().m_op = JIT_OP_ldconst_inc;
+                    b = fn_body_inc_cont(cont);
+                    break;
+                }
                 b = cont;
                 break;
             }
@@ -1089,7 +1106,15 @@ private:
                 uint32_t x = slot(fn_body_dec_var(b));
                 size_t n = fn_body_dec_val(b).get_small_value();
                 bool checked = get_bool_field(b.get().raw(), 3);
-                for (size_t i = 0; i < n; i++) emit(checked ? JIT_OP_dec : JIT_OP_dec_ref, {x});
+                for (size_t i = 0; i < n; i++) {
+                    std::vector<jit_instr> & code = m_fn->m_code;
+                    if (m_st.m_coarse && !code.empty() && (code.back().m_op == JIT_OP_dec || code.back().m_op == JIT_OP_dec_ref) && at_fallthrough()) {
+                        code.back().m_op = JIT_OP_dec2;
+                        code.back().m_ops[JIT_HOLE_B] = x;
+                        continue;
+                    }
+                    emit(checked ? JIT_OP_dec : JIT_OP_dec_ref, {x});
+                }
                 b = fn_body_dec_cont(b);
                 break;
             }
@@ -1124,7 +1149,11 @@ private:
             }
             case fn_body_kind::Ret: {
                 arg const & a = fn_body_ret_arg(b);
+                std::vector<jit_instr> & code = m_fn->m_code;
                 if (arg_is_irrelevant(a)) emit(JIT_OP_reti, {1});
+                else if (m_st.m_coarse && !code.empty() && (code.back().m_op == JIT_OP_inc || code.back().m_op == JIT_OP_inc_ref) &&
+                         code.back().m_ops[0] == slot(arg_var_id(a)) && at_fallthrough())
+                    code.back().m_op = JIT_OP_inc_ret;
                 else emit(JIT_OP_ret, {slot(arg_var_id(a))});
                 return;
             }

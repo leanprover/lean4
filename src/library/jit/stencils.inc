@@ -136,6 +136,20 @@ static const uint8_t jit_code_enter_k8[] = {76,137,224,72,37,0,0,0,252,72,137,22
 static const jit_reloc jit_relocs_enter_k8[] = {{22, 10, 0, 4, 0}, {51, 10, 0, 13, 0}, {61, 11, 0, 5, 0}, {66, 10, 0, 14, 0}, {76, 11, 0, 6, 0}, {81, 10, 0, 15, 0}, {91, 11, 0, 7, 0}, {96, 10, 0, 16, 0}, {106, 11, 0, 8, 0}, {111, 10, 0, 17, 0}, {121, 11, 0, 9, 0}, {126, 10, 0, 18, 0}, {136, 11, 0, 10, 0}, {141, 10, 0, 19, 0}, {151, 11, 0, 11, 0}, {156, 10, 0, 20, 0}, {166, 11, 0, 12, 0}, {171, 4, 0, 24, -4}, {183, 4, 0, 22, -4}};
 static const uint8_t jit_code_load64x2[] = {73,139,132,36,0,0,0,0,185,0,0,0,0,137,201,72,139,12,8,186,0,0,0,0,137,210,72,139,4,16,73,137,140,36,0,0,0,0,73,137,132,36,0,0,0,0};
 static const jit_reloc jit_relocs_load64x2[] = {{4, 11, 0, 1, 0}, {9, 10, 0, 2, 0}, {20, 10, 0, 6, 0}, {34, 11, 0, 0, 0}, {42, 11, 0, 5, 0}};
+static const uint8_t jit_code_dec2[] = {80,73,139,188,36,0,0,0,0,64,246,199,1,117,11,139,7,131,248,2,124,35,255,200,137,7,73,139,188,36,0,0,0,0,64,246,199,1,117,37,139,7,131,248,2,124,21,255,200,137,7,88,233,0,0,0,0,133,192,116,221,232,0,0,0,0,235,214,133,192,116,5,232,0,0,0,0,88};
+static const jit_reloc jit_relocs_dec2[] = {{5, 11, 0, 0, 0}, {30, 11, 0, 1, 0}, {53, 4, 0, 24, -4}, {62, 4, 1, 4, -4}, {73, 4, 1, 4, -4}};
+static const uint8_t jit_code_inc_ret[] = {73,139,132,36,0,0,0,0,168,1,117,22,139,8,133,201,126,5,255,193,137,8,195,129,249,1,0,0,144,114,3,240,255,8,195};
+static const jit_reloc jit_relocs_inc_ret[] = {{4, 11, 0, 0, 0}};
+static const uint8_t jit_code_ldconst_inc[] = {80,76,137,224,72,37,0,0,0,252,185,0,0,0,0,137,201,72,57,72,24,118,48,72,139,80,8,72,193,225,4,72,131,60,10,0,116,33,72,139,68,10,8,168,1,117,10,139,8,133,201,126,52,255,193,137,8,73,137,132,36,0,0,0,0,88,233,0,0,0,0,185,0,0,0,0,137,201,76,1,225,72,137,8,72,139,61,0,0,0,0,76,137,230,232,0,0,0,0,168,1,116,200,235,208,129,249,1,0,0,144,114,200,240,255,8,235,195};
+static const jit_reloc jit_relocs_ldconst_inc[] = {{11, 10, 0, 1, 0}, {61, 11, 0, 0, 0}, {67, 4, 0, 24, -4}, {72, 10, 0, 4, 0}, {87, 2, 0, 21, -4}, {95, 4, 0, 22, -4}};
+static const uint8_t jit_code_st_jmp_mov1[] = {73,139,132,36,0,0,0,0,73,139,140,36,0,0,0,0,186,0,0,0,0,137,210,72,137,4,17,73,139,132,36,0,0,0,0,73,137,132,36,0,0,0,0,233,0,0,0,0};
+static const jit_reloc jit_relocs_st_jmp_mov1[] = {{4, 11, 0, 2, 0}, {12, 11, 0, 0, 0}, {17, 10, 0, 1, 0}, {31, 11, 0, 13, 0}, {39, 11, 0, 5, 0}, {44, 4, 0, 25, -4}};
+static const uint8_t jit_code_st_jmp_mov2[] = {73,139,132,36,0,0,0,0,73,139,140,36,0,0,0,0,186,0,0,0,0,137,210,72,137,4,17,73,139,132,36,0,0,0,0,73,139,140,36,0,0,0,0,73,137,132,36,0,0,0,0,73,137,140,36,0,0,0,0,233,0,0,0,0};
+static const jit_reloc jit_relocs_st_jmp_mov2[] = {{4, 11, 0, 2, 0}, {12, 11, 0, 0, 0}, {17, 10, 0, 1, 0}, {31, 11, 0, 13, 0}, {39, 11, 0, 14, 0}, {47, 11, 0, 5, 0}, {55, 11, 0, 6, 0}, {60, 4, 0, 25, -4}};
+static const uint8_t jit_code_st_jmp_mov3[] = {73,139,132,36,0,0,0,0,73,139,140,36,0,0,0,0,186,0,0,0,0,137,210,72,137,4,17,73,139,132,36,0,0,0,0,73,139,140,36,0,0,0,0,73,139,148,36,0,0,0,0,73,137,132,36,0,0,0,0,73,137,140,36,0,0,0,0,73,137,148,36,0,0,0,0,233,0,0,0,0};
+static const jit_reloc jit_relocs_st_jmp_mov3[] = {{4, 11, 0, 2, 0}, {12, 11, 0, 0, 0}, {17, 10, 0, 1, 0}, {31, 11, 0, 13, 0}, {39, 11, 0, 14, 0}, {47, 11, 0, 15, 0}, {55, 11, 0, 5, 0}, {63, 11, 0, 6, 0}, {71, 11, 0, 7, 0}, {76, 4, 0, 25, -4}};
+static const uint8_t jit_code_st_jmp_mov4[] = {73,139,132,36,0,0,0,0,73,139,140,36,0,0,0,0,186,0,0,0,0,137,210,72,137,4,17,73,139,132,36,0,0,0,0,73,139,140,36,0,0,0,0,73,139,148,36,0,0,0,0,73,139,180,36,0,0,0,0,73,137,132,36,0,0,0,0,73,137,140,36,0,0,0,0,73,137,148,36,0,0,0,0,73,137,180,36,0,0,0,0,233,0,0,0,0};
+static const jit_reloc jit_relocs_st_jmp_mov4[] = {{4, 11, 0, 2, 0}, {12, 11, 0, 0, 0}, {17, 10, 0, 1, 0}, {31, 11, 0, 13, 0}, {39, 11, 0, 14, 0}, {47, 11, 0, 15, 0}, {55, 11, 0, 16, 0}, {63, 11, 0, 5, 0}, {71, 11, 0, 6, 0}, {79, 11, 0, 7, 0}, {87, 11, 0, 8, 0}, {92, 4, 0, 25, -4}};
 static const uint8_t jit_code_is_shared_br[] = {73,139,132,36,0,0,0,0,49,201,131,56,1,15,149,193,73,137,140,36,0,0,0,0,184,0,0,0,0,57,193,15,133,0,0,0,0,233,0,0,0,0};
 static const jit_reloc jit_relocs_is_shared_br[] = {{4, 11, 0, 5, 0}, {20, 11, 0, 0, 0}, {25, 10, 0, 1, 0}, {33, 4, 0, 24, -4}, {38, 4, 0, 25, -4}};
 static const uint8_t jit_code_is_tagged_ptr_br[] = {65,15,182,132,36,0,0,0,0,246,208,36,1,15,182,192,73,137,132,36,0,0,0,0,185,0,0,0,0,57,200,15,133,0,0,0,0,233,0,0,0,0};
@@ -1716,6 +1730,13 @@ static const uint8_t jit_cfi_enter_k6[] = {2,142,14,16,79,14,8};
 static const uint8_t jit_cfi_enter_k7[] = {2,157,14,16,79,14,8};
 static const uint8_t jit_cfi_enter_k8[] = {2,176,14,16,79,14,8};
 static const uint8_t jit_cfi_load64x2[] = {0};
+static const uint8_t jit_cfi_dec2[] = {65,14,16,115,14,8,69,14,16,85,14,8};
+static const uint8_t jit_cfi_inc_ret[] = {0};
+static const uint8_t jit_cfi_ldconst_inc[] = {65,14,16,2,65,14,8,69,14,16};
+static const uint8_t jit_cfi_st_jmp_mov1[] = {0};
+static const uint8_t jit_cfi_st_jmp_mov2[] = {0};
+static const uint8_t jit_cfi_st_jmp_mov3[] = {0};
+static const uint8_t jit_cfi_st_jmp_mov4[] = {0};
 static const uint8_t jit_cfi_is_shared_br[] = {0};
 static const uint8_t jit_cfi_is_tagged_ptr_br[] = {0};
 static const uint8_t jit_cfi_jmp_mov1[] = {0};
@@ -2541,6 +2562,13 @@ static const jit_stencil jit_stencils[] = {
   {"enter_k7", jit_code_enter_k7, 174, jit_relocs_enter_k7, 17, 0x14feff0, jit_cfi_enter_k7, 7, 172},
   {"enter_k8", jit_code_enter_k8, 196, jit_relocs_enter_k8, 19, 0x15ffff0, jit_cfi_enter_k8, 7, 191},
   {"load64x2", jit_code_load64x2, 46, jit_relocs_load64x2, 5, 0x67, jit_cfi_load64x2, 0, 0},
+  {"dec2", jit_code_dec2, 78, jit_relocs_dec2, 5, 0x1000003, jit_cfi_dec2, 12, 78},
+  {"inc_ret", jit_code_inc_ret, 35, jit_relocs_inc_ret, 1, 0x1, jit_cfi_inc_ret, 0, 0},
+  {"ldconst_inc", jit_code_ldconst_inc, 118, jit_relocs_ldconst_inc, 6, 0x1600013, jit_cfi_ldconst_inc, 10, 71},
+  {"st_jmp_mov1", jit_code_st_jmp_mov1, 48, jit_relocs_st_jmp_mov1, 6, 0x2002027, jit_cfi_st_jmp_mov1, 0, 0},
+  {"st_jmp_mov2", jit_code_st_jmp_mov2, 64, jit_relocs_st_jmp_mov2, 8, 0x2006067, jit_cfi_st_jmp_mov2, 0, 0},
+  {"st_jmp_mov3", jit_code_st_jmp_mov3, 80, jit_relocs_st_jmp_mov3, 10, 0x200e0e7, jit_cfi_st_jmp_mov3, 0, 0},
+  {"st_jmp_mov4", jit_code_st_jmp_mov4, 96, jit_relocs_st_jmp_mov4, 12, 0x201e1e7, jit_cfi_st_jmp_mov4, 0, 0},
   {"is_shared_br", jit_code_is_shared_br, 42, jit_relocs_is_shared_br, 5, 0x3000023, jit_cfi_is_shared_br, 0, 0},
   {"is_tagged_ptr_br", jit_code_is_tagged_ptr_br, 42, jit_relocs_is_tagged_ptr_br, 5, 0x3000023, jit_cfi_is_tagged_ptr_br, 0, 0},
   {"jmp_mov1", jit_code_jmp_mov1, 21, jit_relocs_jmp_mov1, 3, 0x2002020, jit_cfi_jmp_mov1, 0, 0},

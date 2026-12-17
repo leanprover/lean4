@@ -302,6 +302,27 @@ OP(enter_k8) {
 }
 /* two fields of one object: `fp[A] = *(u64*)(fp[B] + C)`, `fp[X0] = *(u64*)(fp[B] + X1)` */
 OP(load64x2) { char * o = (char *)SLOT(B); u64 a = *(u64 *)(o + IMM(C)), b = *(u64 *)(o + IMM(X1)); SLOT(A) = a; SLOT(X0) = b; NEXT(); }
+/* superinstructions from the op pair profile */
+OP(dec2) { lean_dec(OBJ(A)); lean_dec(OBJ(B)); NEXT(); }
+OP(inc_ret) { lean_object * o = OBJ(A); lean_inc(o); return (u64)o; }
+OP(ldconst_inc) {
+    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
+    const u64 * t = (const u64 *)hdr[1] + 2 * (u64)IMM(B);
+    lean_object * o;
+    if (__builtin_expect(IMM(B) < hdr[3] && t[0] != 0, 1)) {
+        o = (lean_object *)t[1];
+    } else {
+        SYNC();
+        o = (lean_object *)((u64 (*)(u64, u64 *))_JIT_F)(_JIT_K, fp);
+    }
+    lean_inc(o);
+    SLOT(A) = (u64)o;
+    NEXT();
+}
+OP(st_jmp_mov1) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); SLOT(X0) = v0; GOTO(); }
+OP(st_jmp_mov2) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); SLOT(X0) = v0; SLOT(X1) = v1; GOTO(); }
+OP(st_jmp_mov3) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; GOTO(); }
+OP(st_jmp_mov4) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; GOTO(); }
 OP(is_shared_br) { u64 r = !lean_is_exclusive(OBJ(X0)); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
 OP(is_tagged_ptr_br) { u64 r = !lean_is_scalar(OBJ(X0)); SLOT(A) = r; if (r == IMM(B)) GOTO(); NEXT(); }
 OP(jmp_mov1) { u64 v0 = SLOT(X8); SLOT(X0) = v0; GOTO(); }

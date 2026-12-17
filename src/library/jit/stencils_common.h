@@ -59,8 +59,9 @@ PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 
 /* a callee runs as machine code once it has some; machine code reads only `fp`, the first argument
    (`r12`) under `preserve_none`, so a handler can tail call it through the handler type */
 #define JIT_RT_FN() (&jit_rt_table[HOLE_WORD(JIT_HOLE_FN)])
-#define JIT_DISPATCH(nip) do { const uint32_t * nip_ = (nip); uint32_t op_ = nip_[0]; \
-    __attribute__((musttail)) return jit_handlers[op_](fp, nip_, 0, kp); } while (0)
+/* the third argument is unused: `undef_` costs no instruction */
+#define JIT_DISPATCH(nip) do { const uint32_t * nip_ = (nip); uint32_t op_ = nip_[0]; uint32_t undef_; __asm__("" : "=r"(undef_)); \
+    __attribute__((musttail)) return jit_handlers[op_](fp, nip_, undef_, kp); } while (0)
 #define NEXT() JIT_DISPATCH(ip + 1 + __builtin_popcount(mask))
 #define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
 #define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); rt_->native ? ((PN u64 (*)(u64 *))rt_->native)(x) \

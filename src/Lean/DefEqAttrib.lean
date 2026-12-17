@@ -135,7 +135,7 @@ private partial def isRflProofCore (type : Expr) (proof : Expr) : CoreM Bool := 
       else if proof.isAppOfArity ``Eq.symm 4 then
         -- `Eq.symm` of rfl proof is a rfl proof
         isRflProofCore type proof.appArg! -- small hack: we don't need to set the exact type
-      else if proof.isAppOfArity ``defeqCongr 3 then
+      else if proof.isAppOfArity ``defeqCongr 2 then
         isRflProofCore type proof.appArg!
       else if proof.getAppFn.isConst then
         -- The application of a `defeq` or `backward_defeq` theorem is a `rfl` proof

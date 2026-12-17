@@ -19,8 +19,8 @@ Preprocessing turns `jps% N n` into `jps% Nat n`, once in the target and once in
 hypotheses, and `bjps% N n` into `bjps% Nat n` in the type of a hypothesis. In the target, it also
 reduces the beta redex `(fun α => α) Nat` in the binder type of each join point.
 
-`maxHeartbeats` does not limit the kernel. With `n = 40`, ordinary kernel unfolding would take
-exponential time, so the test only finishes if the replacement is checked by `defeqCongr`.
+With `n = 40`, ordinary kernel unfolding would take exponential time and exceed the heartbeat
+limits, so the test only passes if the replacement is checked by `defeqCongr`.
 -/
 
 abbrev N := Nat

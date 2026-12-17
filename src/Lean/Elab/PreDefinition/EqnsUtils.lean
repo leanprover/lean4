@@ -55,8 +55,8 @@ partial def unfoldRecApp (declName : Name) (rhsFn : Expr) (e : Expr) (fuel : Nat
 
 /--
 Proves `lhs = rhs`, where `lhs` is an application of the structurally recursive function
-`declName` and `rhs` contains a recursive call, by `Eq.refl` of the unfolding `u` of `lhs`, cast
-with `defeqCongr`. Example (#15987):
+`declName` and `rhs` contains a recursive call, by `Eq.refl u` for the unfolding `u` of `lhs`,
+cast with `defeqCongr`. Example (#15987):
 ```
 def f : Nat → Nat → Nat
   | 0, x => x
@@ -64,10 +64,10 @@ def f : Nat → Nat → Nat
 
 theorem f.eq_2 (x n : Nat) : f (n+1) x = f n (x * 1103515245 % 5)
 ```
-Here `u` is `(Nat.rec … n).1 (x * 1103515245 % 5)`, and the template marks `u` against `lhs` and
-only the recursive call's head `(Nat.rec … n).1` against `f n`. So the kernel never compares the
-arguments of the two applications of `f`, such as `x =?= x * 1103515245 % 5`, which would reduce
-`x * 1103515245` with a free `x`.
+Here `u` is `(Nat.rec … n).1 (x * 1103515245 % 5)`. The kernel compares `u = u` with
+`lhs = rhs` lazily, so it compares `u` with `lhs` and `u` with `rhs`, each of which has a
+different head, by ordinary unfolding. It never compares the arguments of two applications of
+`f`, such as `x =?= x * 1103515245 % 5`, which would reduce `x * 1103515245` with a free `x`.
 -/
 public def tryDefeqCongrRefl (mvarId : MVarId) (declName : Name) : MetaM Bool :=
   withOptions (smartUnfolding.set · false) do
@@ -83,7 +83,7 @@ public def tryDefeqCongrRefl (mvarId : MVarId) (declName : Name) : MetaM Bool :=
         let some lhs' ← delta? lhs (· == declName) | throwError "cannot unfold"
         let u ← unfoldRecApp declName rhs.getAppFn lhs'
         let refl := mkApp2 (mkConst ``Eq.refl f.constLevels!) α u
-        mvarId.assign (← mkDefeqCongr (mkApp3 f α lhs rhs) (mkApp3 f α u u) refl)
+        mvarId.assign (← mkDefeqCongr (mkApp3 f α lhs rhs) (mkApp3 f α u u) refl (ascribe := false))
       return true
     catch _ => return false
 

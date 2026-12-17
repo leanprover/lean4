@@ -179,7 +179,14 @@ def addClass (env : Environment) (clsName : Name) : Except MessageData Environme
   return classExtension.addEntry (log := .decl clsName) env
     { name := clsName, outParams, outLevelParams }
 
-/-- The classes marked `@[tolerate_mistyped_instances]`. -/
+/--
+When Lean uses a term inside another term, it normally uses at least implicit transparency while
+verifying that the term's actual type matches the expected type. Lean sometimes deviates from this
+rule when the term is an instance, doing the type comparison at instance transparency instead.
+
+The instances of classes marked `@[tolerate_mistyped_instances]` are exempt from this stricter type
+check. The attribute is a backward compatibility feature and will be removed.
+-/
 builtin_initialize tolerateMistypedInstancesExt : SimpleScopedEnvExtension Name NameSet ←
   registerSimpleScopedEnvExtension {
     initial    := {}
@@ -198,7 +205,14 @@ register_builtin_option linter.deprecated.tolerateMistypedInstances : Bool := {
 builtin_initialize
   registerBuiltinAttribute {
     name  := `tolerate_mistyped_instances
-    descr := "This attribute has been created for bootstrapping and has no effect yet."
+    descr := "When Lean uses a term inside another term, it normally uses at least implicit transparency while
+verifying that the term's actual type matches the expected type. Lean sometimes deviates from this
+rule when the term is an instance, doing the type comparison at instance transparency instead.
+
+The instances of classes marked `@[tolerate_mistyped_instances]` are exempt from this stricter type
+check. The attribute is a backward compatibility feature and will be removed.
+
+See also `backward.isDefEq.preventMistypedInstances`."
     add   := fun declName stx kind => do
       Attribute.Builtin.ensureNoArgs stx
       unless isClass (← getEnv) declName do
@@ -209,7 +223,12 @@ builtin_initialize
       tolerateMistypedInstancesExt.add declName kind
   }
 
-/-- Returns whether the class `className` is marked `@[tolerate_mistyped_instances]`. -/
+/--
+Return `true` if the class `className` is marked `@[tolerate_mistyped_instances]`, which exempts
+its instances from the strict defeq check at `.instances` transparency. Instances of propositional
+classes are exempt as well; `Lean.Meta.toleratesMistypedInstanceType` decides both. See
+`tolerateMistypedInstancesExt`.
+-/
 def toleratesMistypedInstances (env : Environment) (className : Name) : Bool :=
   (tolerateMistypedInstancesExt.getState env).contains className
 

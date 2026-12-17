@@ -1,4 +1,5 @@
 return:
+tryWait: canceled
 wait: canceled
 send: succeeded
 received all 16777216 bytes: true, exit code 0

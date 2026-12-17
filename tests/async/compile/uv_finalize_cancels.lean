@@ -78,12 +78,16 @@ def main : IO Unit := do
   let (client, peer) ← connected
   let send ← bigSend client
   let child ← IO.Process.spawn { cmd := "sleep", args := #["5"] }
+  let exitCode ← child.exitCode
   -- Queued lookups are cancelled and running ones finish; none may complete after the task manager.
   for _ in [0:200] do
     discard <| Internal.UV.DNS.getAddrInfo "localhost" "80" 0
 
   discard <| IO.asTask (prio := .dedicated) do
     report "Child.wait" (← child.wait.toBaseIO)
+    report "Child.exitCode" (← IO.wait exitCode)
+    report "Child.tryWait" (← child.tryWait.toBaseIO)
+    report "Child.exitCode after cancellation" (← IO.wait (← child.exitCode))
     report "timer started before main returned" (← await timer)
     -- `result!` would block forever on a dropped promise.
     IO.wait compatTimer.result!

@@ -138,6 +138,8 @@ class DownstreamChecker(RepoChecker):
                 ("Qq", "master"),
                 ("aesop", "master"),
                 ("proofwidgets", "main"),
+                ("importGraph", "main"),
+                ("LeanSearchClient", "main"),
                 ("plausible", "main"),
             ]:
                 util.edit(

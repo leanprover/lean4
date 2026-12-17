@@ -24,6 +24,8 @@ typedef uint64_t u64;
    frame, right below the callee's frame: the caller's `fp` and `kp`, the address of the next
    instruction and the address of the result slot. */
 #define JIT_RECORD 32
+/* the words of the op field of a bytecode instruction, see `JIT_INTERP` */
+#define JIT_OPW 2
 /* the ops whose operand `A` is an immediate; every other op with an operand `A` reads or writes the
    slot `fp[A]` */
 #define JIT_A_IMM(X) X(reti)
@@ -46,8 +48,8 @@ typedef struct jit_rt { u64 native; const uint32_t * code; const u64 * consts; u
 
 #ifdef JIT_INTERP
 /* The threaded interpreter: the same stencil bodies, with holes read from the bytecode. An
-   instruction is one word holding the op, then one word per hole of the op (in hole order, without
-   `CONTINUE`). `K` and `F` index the constant pool `kp`, `FN` is a function index and `TARGET` a word
+   instruction is the address of the handler of its op (`JIT_OPW` words), then one word per hole of
+   the op (in hole order, without `CONTINUE`). `K` and `F` index the constant pool `kp`, `FN` is a function index and `TARGET` a word
    offset relative to the instruction. */
 #include "stencil_ops.h"
 typedef uint64_t u64;
@@ -62,17 +64,18 @@ typedef uint64_t u64;
     static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc); \
     PN u64 op_##name(u64 * fp, const uint32_t * ip, uint32_t mask_in, const u64 * kp, u64 * base, u64 acc) { \
         (void)mask_in; const uint32_t m_ = JIT_MASK_##name | (jit_a_is_slot(JIT_OP_##name, JIT_MASK_##name) << 31) | (jit_a_is_src(JIT_OP_##name) << 30); \
-        __attribute__((musttail)) return op_body_##name(fp, ip, m_, kp, base, (m_ >> 30) & 1 ? *(u64 *)((char *)fp + ip[1]) : acc); } \
+        __attribute__((musttail)) return op_body_##name(fp, ip, m_, kp, base, (m_ >> 30) & 1 ? *(u64 *)((char *)fp + ip[JIT_OPW]) : acc); } \
     static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc)
-#define HOLE_WORD(hid) (ip[1 + __builtin_popcount(mask & ((1u << (hid)) - 1))])
+#define HOLE_WORD(hid) (ip[JIT_OPW + __builtin_popcount(mask & ((1u << (hid)) - 1))])
 #define JIT_NUM_HOLES(mask) __builtin_popcount((mask) & 0x3fffffffu)
+#define JIT_IWORDS(mask) (JIT_OPW + JIT_NUM_HOLES(mask))
 #define IMM(h) ((uint32_t)HOLE_WORD(JIT_HOLE_##h))
 #define SLOT(h) (*(u64 *)((char *)fp + IMM(h)))
 #define OBJ(h) ((lean_object *)SLOT(h))
 #define _JIT_K (kp[HOLE_WORD(JIT_HOLE_K)])
 #define _JIT_F ((char *)kp[HOLE_WORD(JIT_HOLE_F)])
 typedef PN u64 (*jit_handler)(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc);
-extern jit_handler jit_handlers[];
+extern const jit_handler jit_handlers[];
 extern jit_rt * jit_rt_table;
 extern u64 jit_tier_threshold;
 void jit_tier_up(jit_rt * rt);
@@ -92,10 +95,12 @@ static inline uint32_t jit_a_is_src(unsigned op) {
     switch (op) { JIT_A_SRC(JIT_A_IMM_CASE) return 1; default: return 0; }
 }
 static inline __attribute__((always_inline)) u64 jit_undef(void) { u64 x; __asm__("" : "=r"(x)); return x; }
-#define JIT_DISPATCH_ACC(nip, a) do { const uint32_t * nip_ = (nip); uint32_t op_ = nip_[0]; uint32_t undef_; __asm__("" : "=r"(undef_)); \
-    __attribute__((musttail)) return jit_handlers[op_](fp, nip_, undef_, kp, base, (a)); } while (0)
+typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
+/* the mask argument is unused: `undef_` costs no instruction */
+#define JIT_DISPATCH_ACC(nip, a) do { const uint32_t * nip_ = (nip); uint32_t undef_; __asm__("" : "=r"(undef_)); \
+    __attribute__((musttail)) return (*(const jit_handler_u4 *)nip_)(fp, nip_, undef_, kp, base, (a)); } while (0)
 #define JIT_DISPATCH(nip) JIT_DISPATCH_ACC(nip, jit_undef())
-#define NEXT() JIT_DISPATCH_ACC(ip + 1 + JIT_NUM_HOLES(mask), (mask >> 30) == 3 ? acc : (mask >> 31) ? SLOT(A) : jit_undef())
+#define NEXT() JIT_DISPATCH_ACC(ip + JIT_IWORDS(mask), (mask >> 30) == 3 ? acc : (mask >> 31) ? SLOT(A) : jit_undef())
 #define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
 #define ACC acc
 #define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); rt_->native ? ((PN u64 (*)(u64 *))rt_->native)(x) \

@@ -32,7 +32,8 @@ extern jit_rt * jit_rt_table;
 extern uint64_t jit_tier_threshold;
 static uint32_t g_jit_link_threshold = 3; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op
 void jit_tier_up(jit_rt * rt);
-void jit_count_ops_enable(void);
+extern const jit_interp_entry_t jit_handlers[];
+__attribute__((preserve_none)) uint64_t jit_counting(uint64_t * fp, const uint32_t * ip, uint32_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
 [[noreturn]] void jit_stack_overflow() { throw stack_space_exception("interpreter"); }
 }
 
@@ -41,6 +42,23 @@ struct jit_stencil { char const * m_name; uint8_t const * m_code; uint32_t m_siz
                      uint8_t const * m_cfi; uint32_t m_cfi_len; uint32_t m_cfi_advance; };
 struct jit_blob { uint8_t const * m_data; uint32_t m_size; uint32_t m_align; };
 #include "library/jit/stencils.inc"
+
+/* the op field of an instruction: the address of the handler of `op`, see `JIT_OPW` */
+static void jit_write_op(uint32_t * p, unsigned op) {
+    uint64_t h = reinterpret_cast<uint64_t>(jit_handlers[op]);
+    memcpy(p, &h, 8);
+}
+/* the op of the instruction at `p` */
+static uint16_t jit_read_op(uint32_t const * p) {
+    static std::unordered_map<uint64_t, uint16_t> const ops = [] {
+        std::unordered_map<uint64_t, uint16_t> m;
+        for (unsigned i = 0; i < JIT_OP_COUNT; i++) m.emplace(reinterpret_cast<uint64_t>(jit_handlers[i]), i);
+        return m;
+    }();
+    uint64_t h;
+    memcpy(&h, p, 8);
+    return ops.at(h);
+}
 
 #define JIT_EXTERN_ADDR(n) reinterpret_cast<void *>(&n),
 static void * const g_jit_extern_addrs[] = { JIT_EXTERNS(JIT_EXTERN_ADDR) };
@@ -116,6 +134,7 @@ struct jit_fn {
     std::vector<u64> m_consts;        // constant pool of the bytecode (`K`, `F`)
     std::vector<u64> m_entry_k;       // `{slot, value}` pairs that `enter_kN` writes on entry
     std::vector<char const *> m_bc_src; // `LEAN_JIT_OPCOUNT`: the IR construct of each instruction word
+    std::vector<uint16_t> m_bc_op;      // `LEAN_JIT_OPCOUNT`: the op of each instruction word
     std::vector<u64> m_bc_counts;       // `LEAN_JIT_OPCOUNT`: executions of each instruction word
     // the context of the interpreter that compiled this function, for closures entered without one
     elab_environment m_env;
@@ -326,7 +345,9 @@ struct jit_state {
     bool m_dump = false, m_stats_on = false, m_eager_link = false, m_opcount = false, m_coarse = true;
     std::unordered_set<std::string> m_src_names;
     std::map<uintptr_t, jit_fn *> m_bc_fns; // `LEAN_JIT_OPCOUNT`: functions by bytecode address
-    std::vector<u64> m_pair_counts = std::vector<u64>(JIT_OP_COUNT * JIT_OP_COUNT); // `LEAN_JIT_OPCOUNT`: consecutive ops
+    // `LEAN_JIT_OPCOUNT`: pairs and triples of ops that run in sequence (each instruction right after the previous one)
+    std::unordered_map<u64, u64> m_pair_counts, m_triple_counts;
+    std::mutex m_count_mutex;
     FILE * m_perf_map = nullptr;
     long m_limit = -1;
     jit_state() {
@@ -351,7 +372,6 @@ struct jit_state {
         m_coarse = getenv("LEAN_JIT_FINE") == nullptr;
         if (getenv("LEAN_JIT_OPCOUNT")) {
             m_opcount = true;
-            jit_count_ops_enable();
             static jit_state * self = this;
             atexit([] { self->print_opcounts(); });
         }
@@ -387,7 +407,7 @@ struct jit_state {
                 u64 c = f->m_bc_counts[w];
                 if (!c) continue;
                 total += c;
-                std::string op = jit_stencils[f->m_bc[w]].m_name;
+                std::string op = jit_stencils[f->m_bc_op[w]].m_name;
                 std::string src = f->m_bc_src[w] ? f->m_bc_src[w] : "?";
                 by_op[op] += c; by_src[src] += c; by_pair[op + "  <-  " + src] += c;
             }
@@ -405,9 +425,13 @@ struct jit_state {
         top("by IR construct", by_src, 40);
         top("by op and IR construct", by_pair, 50);
         std::map<std::string, u64> pairs;
-        for (size_t i = 0; i < m_pair_counts.size(); i++)
-            if (m_pair_counts[i]) pairs[std::string(jit_stencils[i / JIT_OP_COUNT].m_name) + " ; " + jit_stencils[i % JIT_OP_COUNT].m_name] = m_pair_counts[i];
-        top("by consecutive ops", pairs, 40);
+        for (auto const & [k, c] : m_pair_counts)
+            pairs[std::string(jit_stencils[k & 0xffff].m_name) + " ; " + jit_stencils[k >> 16].m_name] = c;
+        top("by op pair in sequence", pairs, 60);
+        std::map<std::string, u64> triples;
+        for (auto const & [k, c] : m_triple_counts)
+            triples[std::string(jit_stencils[k & 0xffff].m_name) + " ; " + jit_stencils[(k >> 16) & 0xffff].m_name + " ; " + jit_stencils[k >> 32].m_name] = c;
+        top("by op triple in sequence", triples, 40);
     }
     jit_fn * bc_fn_at(uintptr_t a) {
         auto it = m_bc_fns.upper_bound(a);
@@ -664,7 +688,7 @@ public:
             m_batch.push_back(f);
         } else {
             // linked on its first call, see `link`
-            f->m_rt->link[0] = JIT_OP_link;
+            jit_write_op(f->m_rt->link, JIT_OP_link);
             __atomic_store_n(&f->m_rt->code, f->m_rt->link, __ATOMIC_RELEASE);
         }
         return f;
@@ -1499,7 +1523,7 @@ private:
         size_t w = 0;
         for (size_t i = 0; i < n; i++) {
             word_of[i] = w;
-            if (!fall[i]) w += 1 + __builtin_popcount(operand_mask(f->m_code[i].m_op));
+            if (!fall[i]) w += JIT_OPW + __builtin_popcount(operand_mask(f->m_code[i].m_op));
         }
         word_of[n] = w;
         f->m_bc.reserve(w);
@@ -1508,8 +1532,14 @@ private:
             jit_instr & in = f->m_code[i];
             in.m_ops[JIT_HOLE_E] = f->m_frame_bytes;
             uint32_t mask = operand_mask(in.m_op);
-            if (m_st.m_opcount) { f->m_bc_src.resize(f->m_bc.size() + 1); f->m_bc_src.back() = in.m_src; }
-            f->m_bc.push_back(in.m_op);
+            if (m_st.m_opcount) {
+                f->m_bc_src.resize(f->m_bc.size() + 1); f->m_bc_src.back() = in.m_src;
+                f->m_bc_op.resize(f->m_bc.size() + 1); f->m_bc_op.back() = in.m_op;
+            }
+            f->m_bc.resize(f->m_bc.size() + JIT_OPW);
+            uint32_t * opw = f->m_bc.data() + f->m_bc.size() - JIT_OPW;
+            if (m_st.m_opcount) { u64 h = reinterpret_cast<u64>(&jit_counting); memcpy(opw, &h, 8); }
+            else jit_write_op(opw, in.m_op);
             for (uint32_t m = mask; m; m &= m - 1) {
                 unsigned h = __builtin_ctz(m);
                 uint32_t v;
@@ -1528,6 +1558,7 @@ private:
         f->m_label_pos.clear(); f->m_label_pos.swap(m_st.m_label_buf);
         if (m_st.m_opcount) {
             f->m_bc_src.resize(f->m_bc.size());
+            f->m_bc_op.resize(f->m_bc.size());
             f->m_bc_counts.assign(f->m_bc.size(), 0);
             m_st.m_bc_fns[reinterpret_cast<uintptr_t>(f->m_bc.data())] = f;
         }
@@ -1648,9 +1679,9 @@ private:
             in_batch[f->m_index] = j;
             size_t total = 0;
             std::vector<size_t> offs(f->m_bc.size() + 1, 0);
-            for (size_t w = 0; w < f->m_bc.size(); w += 1 + __builtin_popcount(operand_mask(f->m_bc[w]))) {
+            for (size_t w = 0; w < f->m_bc.size(); w += JIT_OPW + __builtin_popcount(operand_mask(jit_read_op(&f->m_bc[w])))) {
                 offs[w] = total;
-                total += jit_stencils[f->m_bc[w]].m_size;
+                total += jit_stencils[jit_read_op(&f->m_bc[w])].m_size;
                 m_st.m_stats.m_instrs++;
             }
             offs[f->m_bc.size()] = total;
@@ -1669,10 +1700,10 @@ private:
             unwind[j].m_base = addrs[j][0];
             unwind[j].m_size = addrs[j][n] - addrs[j][0];
             for (size_t w = 0; w < n; ) {
-                uint16_t op = bc[w];
+                uint16_t op = jit_read_op(bc + w);
                 uint32_t mask = operand_mask(op);
                 uint32_t vals[32];
-                size_t k = w + 1;
+                size_t k = w + JIT_OPW;
                 for (unsigned h = 0; h < 32; h++)
                     if (mask & (1u << h)) vals[h] = bc[k++];
                 jit_stencil const & st = jit_stencils[op];
@@ -1767,21 +1798,35 @@ public:
 
 unsigned jit_link_threshold() { return g_jit_link_threshold; }
 
-/* `LEAN_JIT_OPCOUNT`: counts the instruction at `ip` (approximate under threads) */
-extern "C" void jit_count_op(uint32_t const * ip) {
+/* `LEAN_JIT_OPCOUNT`: counts the instruction at `ip` and returns the handler of its op */
+extern "C" jit_interp_entry_t jit_count_op(uint32_t const * ip) {
     static thread_local jit_fn * last = nullptr;
-    static thread_local uint32_t prev = JIT_OP_COUNT;
-    if (prev < JIT_OP_COUNT) g_jit->m_pair_counts[prev * JIT_OP_COUNT + ip[0]]++;
-    prev = ip[0];
+    static thread_local uint32_t prev = ~0u, prev2 = ~0u;
+    static thread_local uint32_t const * prev_next = nullptr;
     uintptr_t a = reinterpret_cast<uintptr_t>(ip);
     jit_fn * f = last;
     if (!f || a < reinterpret_cast<uintptr_t>(f->m_bc.data()) || a >= reinterpret_cast<uintptr_t>(f->m_bc.data() + f->m_bc.size())) {
         std::lock_guard<std::recursive_mutex> lock(g_jit->m_mutex);
         f = g_jit->bc_fn_at(a);
-        if (!f) return;
+        if (!f) lean_internal_panic("LEAN_JIT_OPCOUNT: unknown instruction");
         last = f;
     }
-    f->m_bc_counts[ip - f->m_bc.data()]++;
+    size_t w = ip - f->m_bc.data();
+    uint32_t op = f->m_bc_op[w];
+    {
+        std::lock_guard<std::mutex> lock(g_jit->m_count_mutex);
+        f->m_bc_counts[w]++;
+        if (ip == prev_next) {
+            g_jit->m_pair_counts[prev | static_cast<u64>(op) << 16]++;
+            if (prev2 != ~0u) g_jit->m_triple_counts[prev2 | static_cast<u64>(prev) << 16 | static_cast<u64>(op) << 32]++;
+            prev2 = prev;
+        } else {
+            prev2 = ~0u;
+        }
+    }
+    prev = op;
+    prev_next = ip + JIT_OPW + __builtin_popcount(jit_stencils[op].m_holes & ~(1u << JIT_HOLE_CONTINUE));
+    return jit_handlers[op];
 }
 
 /* The JIT function of `d`, compiled with everything it calls; `nullptr` if the JIT leaves `d` to

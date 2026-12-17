@@ -149,7 +149,7 @@ OP(tailcall) { JIT_TAILCALL(fp); }
     const jit_rt * rt_ = JIT_RT_FN(); \
     if (__builtin_expect(((uintptr_t)cfp & (JIT_STACK_SIZE - 1)) > JIT_STACK_LIMIT, 0)) jit_stack_overflow(); \
     u64 * r_ = cfp - JIT_RECORD / 8; \
-    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + 1 + JIT_NUM_HOLES(mask)); r_[3] = (u64)&SLOT(A); \
+    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + JIT_IWORDS(mask)); r_[3] = (u64)&SLOT(A); \
     const uint32_t * c_ = JIT_RT_CODE(rt_); kp = JIT_RT_CONSTS(rt_); fp = cfp; \
     JIT_DISPATCH(c_); }
 /* `pcallselfN`: a call of the current function, whose head is `TARGET` */
@@ -157,7 +157,7 @@ OP(tailcall) { JIT_TAILCALL(fp); }
     u64 * cfp = (u64 *)((char *)fp + IMM(B)); CA_LD##k CA_ST##k(cfp) \
     if (__builtin_expect(((uintptr_t)cfp & (JIT_STACK_SIZE - 1)) > JIT_STACK_LIMIT, 0)) jit_stack_overflow(); \
     u64 * r_ = cfp - JIT_RECORD / 8; \
-    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + 1 + JIT_NUM_HOLES(mask)); r_[3] = (u64)&SLOT(A); \
+    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + JIT_IWORDS(mask)); r_[3] = (u64)&SLOT(A); \
     const uint32_t * c_ = ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET); fp = cfp; \
     JIT_DISPATCH(c_); }
 #else
@@ -196,7 +196,7 @@ OP(apply_n) {
     if (lean_is_exclusive(f_)) { lean_free_object(f_); } \
     else { for (unsigned i = 1; i < nf_; i++) lean_inc(fx_[i]); lean_dec_ref(f_); } \
     u64 * r_ = cfp - JIT_RECORD / 8; \
-    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + 1 + JIT_NUM_HOLES(mask)); r_[3] = (u64)&SLOT(A); \
+    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + JIT_IWORDS(mask)); r_[3] = (u64)&SLOT(A); \
     const uint32_t * c_ = JIT_RT_CODE(rt_); kp = JIT_RT_CONSTS(rt_); fp = cfp; \
     JIT_DISPATCH(c_); } while (0)
 #else
@@ -691,16 +691,12 @@ NCALLS(7) NCALLS(8) NCALLS(9) NCALLS(10) NCALLS(11) NCALLS(12)
 
 #ifdef JIT_INTERP
 #define JIT_HANDLER(n) op_##n,
-jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) };
-/* `LEAN_JIT_OPCOUNT`: every dispatch goes through `jit_counting`, which counts the instruction */
-static const jit_handler jit_real_handlers[] = { JIT_OPS(JIT_HANDLER) };
-void jit_count_op(const uint32_t * ip);
-static PN u64 jit_counting(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc) {
-    jit_count_op(ip);
-    __attribute__((musttail)) return jit_real_handlers[ip[0]](fp, ip, mask, kp, base, acc);
-}
-void jit_count_ops_enable(void) {
-    for (unsigned i = 0; i < JIT_OP_COUNT; i++) jit_handlers[i] = jit_counting;
+const jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) };
+/* `LEAN_JIT_OPCOUNT`: the handler of every instruction, which counts it and runs its op */
+jit_handler jit_count_op(const uint32_t * ip);
+PN u64 jit_counting(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp, u64 * base, u64 acc) {
+    jit_handler h = jit_count_op(ip);
+    __attribute__((musttail)) return h(fp, ip, mask, kp, base, acc);
 }
 jit_rt * jit_rt_table;
 u64 jit_tier_threshold = ~(u64)0;

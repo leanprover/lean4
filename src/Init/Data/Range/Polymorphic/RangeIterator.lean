@@ -455,7 +455,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LE α] [DecidableLE α
         (upperBound : α) (acc : γ) (next : α) (h : LargeEnough next)
         (f : (out : α) → LargeEnough out → out ≤ upperBound → (c : γ) → n (Subtype (Pl out c))) : n γ :=
       haveI : Nonempty γ := ⟨acc⟩
-      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel _ Id Pl) (fun x => (⟨Rxc.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
+      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel _ Id Pl) (fun x => (⟨Rxc.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
         (fun next acc (h : LargeEnough next) G => do
           if hu : next ≤ upperBound then
             match ← f next h hu acc with
@@ -483,7 +483,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LE α] [DecidableLE α
       exact UpwardEnumerable.le_iff.mpr (UpwardEnumerable.le_refl _)
     case decreasing =>
       simp_wf
-      simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+      simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α] [LE α] [DecidableLE α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
@@ -506,7 +506,7 @@ private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α
     return acc
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 where finally
   case hle =>
     simp only [UpwardEnumerable.le_iff]
@@ -588,7 +588,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LE α
   · simp
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α] [LE α] [DecidableLE α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
@@ -1036,7 +1036,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LT α] [DecidableLT α
         (upperBound : α) (acc : γ) (next : α) (h : LargeEnough next)
         (f : (out : α) → LargeEnough out → out < upperBound → (c : γ) → n (Subtype (Pl out c))) : n γ :=
       haveI : Nonempty γ := ⟨acc⟩
-      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel _ Id Pl) (fun x => (⟨Rxo.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
+      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel _ Id Pl) (fun x => (⟨Rxo.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
         (fun next acc (h : LargeEnough next) G => do
           if hu : next < upperBound then
             match ← f next h hu acc with
@@ -1060,7 +1060,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LT α] [DecidableLT α
     case hle'' =>
       exact UpwardEnumerable.le_refl _
     case decreasing =>
-      simp_wf; simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+      simp_wf; simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α] [LT α] [DecidableLT α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
@@ -1083,7 +1083,7 @@ private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α
     return acc
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 where finally
   case hle =>
     refine ⟨1, ?_⟩
@@ -1159,7 +1159,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LT α
   · simp
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α] [LT α] [DecidableLT α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
@@ -1517,7 +1517,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LawfulUpwardEnumerable
         (acc : γ) (next : α) (h : LargeEnough next)
         (f : (out : α) → LargeEnough out → (c : γ) → n (Subtype (Pl out c))) : n γ :=
       haveI : Nonempty γ := ⟨acc⟩
-      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel _ Id Pl) (fun x => (⟨Rxi.Iterator.mk (some x.1)⟩, x.2.1)))
+      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel _ Id Pl) (fun x => (⟨Rxi.Iterator.mk (some x.1)⟩, x.2.1)))
         (fun next acc (h : LargeEnough next) G => do
           match ← f next h acc with
           | ⟨.yield acc', h'⟩ =>
@@ -1537,7 +1537,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LawfulUpwardEnumerable
     case hle'' =>
       exact UpwardEnumerable.le_refl _
     case decreasing =>
-      simp_wf; simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+      simp_wf; simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α]
     [LawfulUpwardEnumerable α]
@@ -1557,7 +1557,7 @@ private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α
     | ⟨.done acc', _⟩ => return acc'
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 where finally
   case hle =>
     refine ⟨1, ?_⟩
@@ -1622,7 +1622,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α]
   · simp
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α]
     [LawfulUpwardEnumerable α]

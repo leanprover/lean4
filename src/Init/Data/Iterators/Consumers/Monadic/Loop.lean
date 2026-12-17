@@ -46,19 +46,22 @@ It is assumed that the `plausible_forInStep` predicate relates the input and out
 stepper function.
 -/
 @[expose]
-def IteratorLoop.rel (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
+def IteratorLoop.Rel (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (plausible_forInStep : β → γ → ForInStep γ → Prop)
     (p' p : IterM (α := α) m β × γ) : Prop :=
   (∃ b, p.1.IsPlausibleStep (.yield p'.1 b) ∧ plausible_forInStep b p.2 (.yield p'.2)) ∨
     (p.1.IsPlausibleStep (.skip p'.1) ∧ p'.2 = p.2)
 
+@[deprecated IteratorLoop.Rel (since := "2026-12-17")]
+abbrev IteratorLoop.rel := IteratorLoop.Rel
+
 /--
-Asserts that `IteratorLoop.rel` is well-founded.
+Asserts that `IteratorLoop.Rel` is well-founded.
 -/
 @[expose]
 def IteratorLoop.WellFounded (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (plausible_forInStep : β → γ → ForInStep γ → Prop) : Prop :=
-    _root_.WellFounded (IteratorLoop.rel α m plausible_forInStep)
+    _root_.WellFounded (IteratorLoop.Rel α m plausible_forInStep)
 
 /--
 `IteratorLoop α m` provides efficient implementations of loop-based consumers for `α`-based
@@ -98,7 +101,7 @@ instance Internal.IteratorLoop.WithWF.instWellFoundedRelation
     {γ : Type x} (PlausibleForInStep : β → γ → ForInStep γ → Prop)
     (hwf : IteratorLoop.WellFounded α m PlausibleForInStep) :
     WellFoundedRelation (WithWF α m PlausibleForInStep hwf) where
-  rel := InvImage (IteratorLoop.rel α m PlausibleForInStep) (fun x => (x.it, x.acc))
+  rel := InvImage (IteratorLoop.Rel α m PlausibleForInStep) (fun x => (x.it, x.acc))
   wf := by exact InvImage.wf _ hwf
 
 /--
@@ -114,7 +117,7 @@ def IterM.DefaultConsumers.forIn' {m : Type w → Type w'} {α : Type w} {β : T
     (P : β → Prop) (hP : ∀ b, it.IsPlausibleIndirectOutput b → P b)
     (f : (b : β) → P b → (c : γ) → n (Subtype (PlausibleForInStep b c))) : n γ :=
   haveI : Nonempty γ := ⟨init⟩
-  WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel α m PlausibleForInStep) (fun x => (x.1, x.2.1)))
+  WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel α m PlausibleForInStep) (fun x => (x.1, x.2.1)))
     (fun it acc (hP : ∀ b, it.IsPlausibleIndirectOutput b → P b) recur => (lift _ _ · it.step) fun s => do
       match s.inflate with
       | .yield it' out h =>
@@ -203,7 +206,7 @@ theorem IteratorLoop.wellFounded_of_productive {α β : Type w} {m : Type w → 
     (hp : ∀ {b g s}, P b g s → s matches ForInStep.done ..) :
     WellFounded α m (γ := γ) P := by
   rw [WellFounded]
-  unfold IteratorLoop.rel
+  unfold IteratorLoop.Rel
   have {b g q} : ¬ P b g (ForInStep.yield q) := fun h => by simpa using hp h
   simp only [and_false, exists_false, false_or, this]
   exact Subrelation.wf And.left (InvImage.wf Prod.fst Productive.wf)

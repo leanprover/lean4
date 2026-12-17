@@ -160,6 +160,9 @@ structure Context where
 
 abbrev DoElabM := ReaderT Context Term.TermElabM
 
+instance : MonadLift InferControlInfo.InferM DoElabM where
+  monadLift x := do x (← read).controlInfoCache
+
 /-- Pluggable builders for the `pure` / `bind` applications emitted by the `do` elaborator. -/
 structure DoOps where
   /-- Build `pure (α:=α) e : m α`. -/
@@ -884,7 +887,7 @@ reassignment of the `mut` variables in scope are errors.
 -/
 def withoutControl (doSeq : TSyntax ``doSeq) (k : DoElabM Expr) : DoElabM Expr := do
   let block := if (← getRef).isToken "finally" then m!"A `finally` block" else m!"This `do` block"
-  let info ← inferControlInfoSeq doSeq (← read).controlInfoCache
+  let info ← inferControlInfoSeq doSeq
   let reassigned := (← read).mutVars.filter (info.reassigns.contains ·.getId)
   unless reassigned.isEmpty do
     let noun := if reassigned.size == 1 then "variable" else "variables"

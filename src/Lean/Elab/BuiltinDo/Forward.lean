@@ -78,7 +78,7 @@ public def tryElabForwardApp? (e : Term) (dec : DoElemCont) : DoElabM (Option Ex
     let probeExpr ← Term.elabTerm (← `($headApp $forwardedStx)) none
     pure (forwarded, probeExpr)
   validateForwarder headApp forwarded probeExpr
-  let bodyInfo ← inferControlInfoSeq arg.body (← read).controlInfoCache
+  let bodyInfo ← inferControlInfoSeq arg.body
   let forwarder ← EffectForwarder.ofCont bodyInfo dec
   let (binders, _, isPattern) ←
     liftMacroM <| Term.expandFunBinders (arg.binders.map (·.raw)) (← `(_))

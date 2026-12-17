@@ -22,7 +22,6 @@ def MatchEqns.size (e : MatchEqns) : Nat :=
   e.eqnNames.size
 
 structure MatchEqnsExtState where
-  map : PHashMap Name MatchEqns := {}
   eqns : PHashSet Name := {}
   /-- The parameter structure of the alternatives of each splitter, see `AltParamInfo`. -/
   splitterAltInfos : PHashMap Name (Array AltParamInfo) := {}
@@ -35,26 +34,13 @@ builtin_initialize matchEqnsExt : EnvExtension MatchEqnsExtState ←
   -- see below.
   registerEnvExtension (pure {}) (asyncMode := .local) (logWrites := true)
 
-def registerMatchEqns (matchDeclName : Name) (matchEqns : MatchEqns) : CoreM Unit := do
+def registerMatchEqn (eqnName : Name) : CoreM Unit := do
   -- unlogged: as for `registerEqnThms`
-  modifyEnv fun env => matchEqnsExt.modifyState (log := .unlogged) env fun { map, eqns, splitterAltInfos } => {
-    splitterAltInfos
-    eqns := matchEqns.eqnNames.foldl (init := eqns) fun eqns eqn => eqns.insert eqn
-    -- Write-once, as for `MapDeclarationExtension.insert`. Re-registration with the same equations
-    -- is idempotent.
-    map :=
-      have : Inhabited _ := ⟨map⟩
-      match map.find? matchDeclName with
-      | some prev =>
-        if prev.eqnNames != matchEqns.eqnNames then
-          panic! s!"match equations for `{matchDeclName}` are already registered"
-        else
-          map
-      | none => map.insert matchDeclName matchEqns
-  }
+  modifyEnv fun env => matchEqnsExt.modifyState (log := .unlogged) env fun s =>
+    { s with eqns := s.eqns.insert eqnName }
 
 def registerSplitter (splitterName : Name) (altInfos : Array AltParamInfo) : CoreM Unit :=
-  -- unlogged: as for `registerMatchEqns`
+  -- unlogged: as for `registerMatchEqn`
   modifyEnv fun env => matchEqnsExt.modifyState (log := .unlogged) env fun s =>
     { s with splitterAltInfos := s.splitterAltInfos.insert splitterName altInfos }
 
@@ -65,6 +51,12 @@ getEquationsFor` depends on `mkEquationsFor` which uses the simplifier.
 -/
 @[extern "lean_get_match_equations_for"]
 opaque getEquationsFor (matchDeclName : Name) : MetaM MatchEqns
+
+/-
+Forward definition of `getEquationForImpl`.
+-/
+@[extern "lean_get_match_equation_for"]
+opaque getEquationFor (matchDeclName : Name) (altIdx : Nat) : MetaM Name
 
 /-
 Forward definition of `genMatchCongrEqnImpl`.

@@ -348,10 +348,9 @@ def throwDiscrGenError (e : Expr) : MetaM α :=
 
 def splitMatch (mvarId : MVarId) (e : Expr) : MetaM (List MVarId) := mvarId.withContext do
   let some app ← matchMatcherApp? e | throwInternalMisuseError m!"Internal error in `split` tactic: Match application expected{indentExpr e}"
-  let matchEqns ← Match.getEquationsFor app.matcherName
   let mvarIds ← applyMatchSplitter mvarId app.matcherName app.matcherLevels app.params app.discrs
   let (_, mvarIds) ← mvarIds.foldlM (init := (0, [])) fun (i, mvarIds) mvarId => do
-    let mvarId ← simpMatchTargetCore mvarId app.matcherName matchEqns.eqnNames[i]!
+    let mvarId ← simpMatchTargetCore mvarId app.matcherName (← Match.getEquationFor app.matcherName i)
     return (i+1, mvarId::mvarIds)
   return mvarIds.reverse
 

@@ -796,6 +796,8 @@ def emitLit (builder : LLVM.Builder llvmctx)
                  callLeanMkStringUncheckedFn builder strPtr nbytes nchars ""
             | LitVal.byteArray _ =>
                  throw "byte array literals are not supported by the LLVM backend"
+            | LitVal.float _ | LitVal.float32 _ =>
+                 throw "float literals are not supported by the LLVM backend"
   LLVM.buildStore builder zv zslot
   return zslot
 

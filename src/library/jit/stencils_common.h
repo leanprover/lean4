@@ -50,7 +50,7 @@ typedef uint64_t u64;
 #define _JIT_K (kp[HOLE_WORD(JIT_HOLE_K)])
 #define _JIT_F ((char *)kp[HOLE_WORD(JIT_HOLE_F)])
 typedef PN u64 (*jit_handler)(u64 * fp, const uint32_t * ip, uint32_t mask, const u64 * kp);
-extern const jit_handler jit_handlers[];
+extern jit_handler jit_handlers[];
 extern jit_rt * jit_rt_table;
 extern u64 jit_tier_threshold;
 void jit_tier_up(jit_rt * rt);

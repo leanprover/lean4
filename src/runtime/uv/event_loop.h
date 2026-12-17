@@ -138,7 +138,6 @@ public:
 // Global event loop manipulation functions
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg options);
 extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive();
-extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_on_loop_thread();
 // Returns false if `exit()` must not run: a thread kept libuv busy past the deadline, another thread
 // is ending the process already, or this thread stopped libuv for good.
 extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);

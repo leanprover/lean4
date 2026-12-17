@@ -312,10 +312,7 @@ def argsSource : String := "def main (args : List String) : IO Unit := IO.printl
   for t in tasks do
     IO.ofExcept t.get
 
-/-!
-`wait` fails on the event loop thread rather than blocking it forever: a child's exit is only
-detected on that thread.
--/
+/-! Waiting for children from event loop callbacks. -/
 
 /--
 Runs `act` on the event loop thread, as a synchronous continuation of a timer. Fails if `act` blocks
@@ -337,18 +334,6 @@ def onLoopThread (act : IO α) : IO (Except IO.Error α) := do
     if let some result ← IO.ofExcept task.get then
       return result
   throw <| IO.userError "the timer always fired before its continuation was added"
-
-/-- info: cannot wait for a child process on the event loop thread -/
-#guard_msgs in
-#eval show IO Unit from do
-  let child ← spawn { cmd := "cat", stdin := .piped }
-  match ← onLoopThread child.wait with
-  | .ok code => throw <| IO.userError s!"`wait` returned {code}"
-  | .error e => IO.println e
-  -- Other threads can still wait for the child.
-  child.kill
-  let code ← child.wait
-  check (code == if System.Platform.isWindows then 1 else 137) s!"the killed child exited with {code}"
 
 -- `wait` does not block for a child that is known to have exited.
 #eval show IO Unit from do
@@ -431,12 +416,13 @@ def spawnDropped (code : UInt32) : IO (Task (Except IO.Error UInt32)) := do
 -- Requesting the task does not block the event loop thread, and neither does `tryWait`.
 #eval show IO Unit from do
   let child ← spawnBlocked 6
-  match ← onLoopThread (do return (← IO.hasFinished (← child.exitCode), ← child.tryWait)) with
-  | .ok (false, none) => pure ()
-  | .ok (finished, code) => throw <| IO.userError s!"a running child has exited: {finished}, {code}"
-  | .error e => throw e
+  let exitCode ← IO.ofExcept (← onLoopThread do
+    let exitCode ← child.exitCode
+    check (!(← IO.hasFinished exitCode)) "the exit code of a running child is known"
+    check ((← child.tryWait) == none) "`tryWait` for a running child"
+    return exitCode)
   release child.stdin
-  check ((← child.wait) == 6) "`wait`"
+  check ((← IO.wait exitCode).toOption == some 6) "exit task requested on the event loop thread"
 
 /--
 Returns a task that depends on the exit of a child with `sync := true` and holds the only reference

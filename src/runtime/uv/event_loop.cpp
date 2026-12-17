@@ -243,11 +243,6 @@ extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive() {
     return !guard.stopped() && global_ev.alive(guard);
 }
 
-/* IO.Process.onEventLoopThread : BaseIO Bool */
-extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_on_loop_thread() {
-    return global_ev.on_loop_thread();
-}
-
 #else
 
 /* Std.Internal.UV.Loop.configure (options : @& Loop.Options) : IO Unit */
@@ -257,11 +252,6 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg optio
 
 /* Std.Internal.UV.Loop.alive : BaseIO Bool */
 extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive() {
-    return 0;
-}
-
-/* IO.Process.onEventLoopThread : BaseIO Bool */
-extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_on_loop_thread() {
     return 0;
 }
 

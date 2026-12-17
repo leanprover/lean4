@@ -1580,9 +1580,6 @@ def Child.exitCode {cfg : StdioConfig} (child : Child cfg) :
     BaseIO (Task (Except IO.Error UInt32)) :=
   return (← exitCode? child).map (sync := true) Option.get!
 
-/-- Whether the caller runs on the thread of the event loop. -/
-@[extern "lean_uv_event_loop_on_loop_thread"] private opaque onEventLoopThread : BaseIO Bool
-
 /--
 Blocks until the child process has exited and returns its exit code. It can be called any number of
 times, also from several threads at once. On POSIX platforms, the exit code of a child process that
@@ -1592,11 +1589,10 @@ When a worker thread waits for a child, the task manager can start another worke
 tasks. As a result, `LEAN_NUM_THREADS` does not limit the number of child processes that can run
 at once. To bound that number, limit how many tasks can spawn a child and wait for it concurrently.
 
-Throws an error instead of blocking forever if it is called on the thread of the event loop before
-the child process is known to have exited, because that thread is the one that detects the exit. A
-task with `sync := true` runs on that thread if the task that it depends on is completed by the
-event loop, for example by a timer or a socket. Use `IO.Process.Child.exitCode` to act on the exit
-of the child process without blocking.
+Like `Task.get`, this function panics if it would block in a `sync := true` continuation.
+If the continuation runs on the event loop thread and execution continues after the panic,
+the wait deadlocks because only that thread can detect the child's exit. Use
+`IO.Process.Child.exitCode` to obtain the exit task without blocking.
 
 Like `IO.Process.Child.exitCode`, waiting for a running child requires a task manager and can panic
 during initialization or with `LEAN_NUM_THREADS=0`.
@@ -1608,12 +1604,7 @@ If shutdown cancels the pending `IO.Process.Child.exitCode` task, this function 
 cancellation error, even if the child has already exited.
 -/
 def Child.wait {cfg : StdioConfig} (child : Child cfg) : IO UInt32 := do
-  let exitCode ← child.exitCode
-  if ← IO.hasFinished exitCode then
-    return ← MonadExcept.ofExcept exitCode.get
-  if ← onEventLoopThread then
-    throw <| IO.userError "cannot wait for a child process on the event loop thread"
-  MonadExcept.ofExcept (← IO.wait exitCode)
+  MonadExcept.ofExcept (← IO.wait (← child.exitCode))
 
 /--
 Checks whether the child has exited. Returns `none` if the process has not exited, or its exit code
@@ -1699,7 +1690,8 @@ the output are thrown only once the child has exited.
 
 The specifications of standard input, output, and error handles in `args` are ignored.
 
-Like `IO.Process.Child.wait`, this function throws an error on the thread of the event loop.
+This function calls `IO.Process.Child.wait`. Calling it in a `sync := true` continuation can
+panic and deadlock the event loop.
 -/
 def binOutput (args : SpawnArgs) (input? : Option ByteArray := none) : IO BinOutput := do
   let (child, written) ←
@@ -1746,7 +1738,8 @@ valid UTF-8. Use `IO.Process.binOutput` to capture output that need not be UTF-8
 
 The specifications of standard input, output, and error handles in `args` are ignored.
 
-Like `IO.Process.Child.wait`, this function throws an error on the thread of the event loop.
+This function calls `IO.Process.Child.wait`. Calling it in a `sync := true` continuation can
+panic and deadlock the event loop.
 -/
 def output (args : SpawnArgs) (input? : Option String := none) : IO Output := do
   let out ← binOutput args (input?.map (·.toUTF8))
@@ -1768,7 +1761,8 @@ standard output is not valid UTF-8.
 
 The specifications of standard input, output, and error handles in `args` are ignored.
 
-Like `IO.Process.Child.wait`, this function throws an error on the thread of the event loop.
+This function calls `IO.Process.Child.wait`. Calling it in a `sync := true` continuation can
+panic and deadlock the event loop.
 -/
 def run (args : SpawnArgs) (input? : Option String := none) : IO String := do
   let out ← binOutput args (input?.map (·.toUTF8))

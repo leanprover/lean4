@@ -1916,6 +1916,7 @@ _start:
 {
 lean_object* v___x_591_; lean_object* v___x_592_; 
 v___x_591_ = lean_box(0);
+lean_inc_ref(v___y_580_);
 v___x_592_ = l___private_Lean_Meta_Sym_Simp_EvalGround_0__Lean_Meta_Sym_Simp_evalGroundCore___redArg(v___y_580_, v___x_578_, v___y_584_, v___y_585_, v___y_586_, v___y_587_, v___y_588_, v___y_589_);
 if (lean_obj_tag(v___x_592_) == 0)
 {

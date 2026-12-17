@@ -618,9 +618,6 @@ static const lean_array_object l_Std_DHashMap_Internal_Raw___aux__Std__Data__DHa
 static const lean_object* l_Std_DHashMap_Internal_Raw___aux__Std__Data__DHashMap__RawLemmas______macroRules__Std__DHashMap__Internal__Raw__tacticSimp__to__rawUsing____1___closed__39 = (const lean_object*)&l_Std_DHashMap_Internal_Raw___aux__Std__Data__DHashMap__RawLemmas______macroRules__Std__DHashMap__Internal__Raw__tacticSimp__to__rawUsing____1___closed__39_value;
 LEAN_EXPORT lean_object* l_Std_DHashMap_Internal_Raw___aux__Std__Data__DHashMap__RawLemmas______macroRules__Std__DHashMap__Internal__Raw__tacticSimp__to__rawUsing____1(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DHashMap_Internal_Raw___aux__Std__Data__DHashMap__RawLemmas______macroRules__Std__DHashMap__Internal__Raw__tacticSimp__to__rawUsing____1___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_DHashMap_Raw_Equiv_instTrans___redArg();
-LEAN_EXPORT lean_object* l_Std_DHashMap_Raw_Equiv_instTrans___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_DHashMap_Raw_Equiv_instTrans(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Std_DHashMap_Internal_Raw___aux__Std__Data__DHashMap__RawLemmas______macroRules__Std__DHashMap__Internal__Raw__tacticSimp__to__rawUsing____1_spec__1(size_t v_sz_477_, size_t v_i_478_, lean_object* v_bs_479_){
 _start:
 {
@@ -1138,30 +1135,6 @@ lean_object* v_res_822_;
 v_res_822_ = l_Std_DHashMap_Internal_Raw___aux__Std__Data__DHashMap__RawLemmas______macroRules__Std__DHashMap__Internal__Raw__tacticSimp__to__rawUsing____1(v_x_819_, v_a_820_, v_a_821_);
 lean_dec_ref(v_a_820_);
 return v_res_822_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_DHashMap_Raw_Equiv_instTrans___redArg(){
-_start:
-{
-lean_object* v___x_824_; 
-v___x_824_ = lean_box(0);
-return v___x_824_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_DHashMap_Raw_Equiv_instTrans___redArg___boxed(lean_object* v___dummy_825_){
-_start:
-{
-lean_object* v_res_826_; 
-v_res_826_ = l_Std_DHashMap_Raw_Equiv_instTrans___redArg();
-return v_res_826_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_DHashMap_Raw_Equiv_instTrans(lean_object* v_00_u03b1_827_, lean_object* v_00_u03b2_828_){
-_start:
-{
-lean_object* v___x_829_; 
-v___x_829_ = lean_box(0);
-return v___x_829_;
 }
 }
 lean_object* runtime_initialize_Std_Data_DHashMap_Internal_Raw(uint8_t builtin);

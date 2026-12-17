@@ -14165,6 +14165,7 @@ _start:
 {
 lean_object* v___y_4132_; lean_object* v___y_4133_; uint8_t v___y_4134_; lean_object* v___x_4137_; lean_object* v___x_4138_; 
 v___x_4137_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Cbv_Main_0__Lean_Meta_Tactic_Cbv_cbvPost___closed__0));
+lean_inc_ref(v_a_4120_);
 v___x_4138_ = l___private_Lean_Meta_Sym_Simp_EvalGround_0__Lean_Meta_Sym_Simp_evalGroundCore___redArg(v_a_4120_, v___x_4137_, v_a_4124_, v_a_4125_, v_a_4126_, v_a_4127_, v_a_4128_, v_a_4129_);
 if (lean_obj_tag(v___x_4138_) == 0)
 {

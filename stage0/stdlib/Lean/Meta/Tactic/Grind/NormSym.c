@@ -6862,6 +6862,7 @@ _start:
 {
 lean_object* v___x_1532_; lean_object* v___x_1533_; 
 v___x_1532_ = ((lean_object*)(l_Lean_Meta_Grind_mkNormSymMethods___redArg___lam__15___closed__0));
+lean_inc_ref(v___y_1521_);
 v___x_1533_ = l___private_Lean_Meta_Sym_Simp_EvalGround_0__Lean_Meta_Sym_Simp_evalGroundCore___redArg(v___y_1521_, v___x_1532_, v___y_1525_, v___y_1526_, v___y_1527_, v___y_1528_, v___y_1529_, v___y_1530_);
 if (lean_obj_tag(v___x_1533_) == 0)
 {

@@ -17361,6 +17361,7 @@ return v___x_5300_;
 else
 {
 uint8_t v___x_5301_; 
+lean_inc_ref(v_e_5244_);
 v___x_5301_ = l_Lean_Meta_Simp_Arith_isLinearCnstr(v_e_5244_);
 if (v___x_5301_ == 0)
 {
@@ -17388,6 +17389,7 @@ goto v_resetjp_5304_;
 v_resetjp_5304_:
 {
 uint8_t v___x_5307_; 
+lean_inc(v_parent_x3f_5255_);
 v___x_5307_ = l_Lean_Meta_Simp_Arith_parentIsTarget(v_parent_x3f_5255_);
 if (v___x_5307_ == 0)
 {
@@ -18130,6 +18132,7 @@ return v___x_5263_;
 v___jp_5264_:
 {
 uint8_t v___x_5269_; 
+lean_inc_ref(v_e_5244_);
 v___x_5269_ = l_Lean_Meta_Simp_Arith_isDvdCnstr(v_e_5244_);
 if (v___x_5269_ == 0)
 {

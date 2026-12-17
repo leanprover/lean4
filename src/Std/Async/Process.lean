@@ -10,6 +10,7 @@ public import Std.Time
 public import Std.Internal.UV.System
 public import Std.Data.HashMap
 import Init.Data.Ord.UInt
+public import Init.Data.String.Lossy
 
 public section
 
@@ -159,17 +160,24 @@ def getParentId : IO PId :=
 
 /--
 Gets the current working directory.
+
+`System.FilePath` holds a `String`, so a directory whose name is not valid UTF-8 comes back with
+every byte outside a well-formed encoding replaced by `U+FFFD`. Use `Std.Path.currentDir` to read
+it without loss.
 -/
 @[inline]
 def getCwd : IO System.FilePath :=
-  UV.System.cwd
+  System.FilePath.mk <$> String.fromUTF8Lossy <$> UV.System.cwd
 
 /--
 Changes the current working directory to a new one.
+
+`System.FilePath` holds a `String`, so a directory whose name is not valid UTF-8 cannot be named
+here at all. Use `Std.Path.setCurrentDir` to enter one.
 -/
 @[inline]
 def setCwd (path : System.FilePath) : IO Unit :=
-  UV.System.chdir path.toString
+  UV.System.chdir path.toString.toUTF8
 
 /--
 Gets the scheduling priority of a process.

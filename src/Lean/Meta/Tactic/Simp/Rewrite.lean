@@ -457,9 +457,8 @@ def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
   let altIdxs ← tree.getMatchN discrs.toArray
   if altIdxs.isEmpty then
     return .continue
-  let eqnNames := (← Match.getEquationsFor matcherName).eqnNames
   for altIdx in altIdxs.qsort (· < ·) do
-    let matchEq := eqnNames[altIdx]!
+    let matchEq ← Match.getEquationFor matcherName altIdx
     -- Try lemma
     match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()

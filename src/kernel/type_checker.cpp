@@ -28,6 +28,8 @@ static name * g_kernel_fresh = nullptr;
 static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
+static name * g_defeq_congr = nullptr;
+static name * g_defeq_here = nullptr;
 static name * g_string       = nullptr;
 static name * g_byte_array   = nullptr;
 /* Upper bound (in bytes) on the numerals the kernel computes while reducing `Nat`
@@ -174,12 +176,158 @@ static bool is_eager_reduce(expr const & e) {
     return is_const(get_app_fn(e), *g_eager_reduce) && get_app_num_args(e) == 2;
 }
 
+/* Returns the template `T` if `e` is of the form `@defeqCongr α T a` */
+static optional<expr> is_defeq_congr(expr const & e) {
+    if (is_const(get_app_fn(e), *g_defeq_congr) && get_app_num_args(e) == 3)
+        return some_expr(app_arg(app_fn(e)));
+    return none_expr();
+}
+
+/* Only `defeqHere` applications are stripped, and only if the environment defines `defeqHere` as
+   `fun _ b => b`; the name alone is not trusted. */
+bool type_checker::is_defeq_here_app(expr const & e) {
+    if (!is_app(e) || !is_const(get_app_fn(e), *g_defeq_here) || get_app_num_args(e) < 2)
+        return false;
+    if (!m_st->m_defeq_here_ok) {
+        bool ok = false;
+        if (optional<constant_info> info = env().find(*g_defeq_here)) {
+            if (info->is_definition()) {
+                expr const & v = info->get_value();
+                ok = is_lambda(v) && is_lambda(binding_body(v)) && binding_body(binding_body(v)) == mk_bvar(nat(0));
+            }
+        }
+        m_st->m_defeq_here_ok = ok;
+    }
+    return *m_st->m_defeq_here_ok;
+}
+
+/* `defeqHere β b a₁ ... aₙ` ↦ `b a₁ ... aₙ` */
+static expr strip_defeq_here(expr const & e) {
+    buffer<expr> args;
+    get_app_args(e, args);
+    return mk_app(args[1], args.size() - 2, args.data() + 2);
+}
+
+/* Binders entered by the walk. Free variables for them are only created when a marker is reached. */
+struct type_checker::congr_ctx {
+    struct binder {
+        name           m_name;
+        expr           m_type;
+        optional<expr> m_value;
+        binder_info    m_bi;
+    };
+    buffer<binder> m_binders;
+    buffer<expr>   m_fvars;
+    lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> m_success;
+
+    void push(name const & n, expr const & type, optional<expr> const & value, binder_info bi) {
+        m_binders.push_back(binder{n, type, value, bi});
+    }
+    void pop() {
+        m_binders.pop_back();
+        if (m_fvars.size() > m_binders.size())
+            m_fvars.pop_back();
+    }
+};
+
+/* Compares `t` and `s` syntactically, except at `defeqHere` markers on either side. There, if
+   `full`, the marker contents are compared with `is_def_eq`; otherwise the walk continues into them.
+   Loose bound variables refer to `ctx.m_binders`. Binder types and let values are taken from `s`. */
+bool type_checker::is_def_eq_congr_core(expr const & t, expr const & s, bool full, congr_ctx & ctx) {
+    scope_rec_depth guard;
+    check_system("type checker: defeqCongr", /* do_check_interrupted */ true);
+    if (is_eqp(t, s) || t == s)
+        return true;
+    bool t_marker = is_defeq_here_app(t);
+    bool s_marker = is_defeq_here_app(s);
+    if (t_marker || s_marker) {
+        expr t2 = t_marker ? strip_defeq_here(t) : t;
+        expr s2 = s_marker ? strip_defeq_here(s) : s;
+        if (!full)
+            return is_def_eq_congr_core(t2, s2, full, ctx);
+        for (size_t i = ctx.m_fvars.size(); i < ctx.m_binders.size(); i++) {
+            auto const & b = ctx.m_binders[i];
+            expr type = instantiate_rev(b.m_type, i, ctx.m_fvars.data());
+            if (b.m_value)
+                ctx.m_fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, b.m_name, type,
+                                                           instantiate_rev(*b.m_value, i, ctx.m_fvars.data())));
+            else
+                ctx.m_fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, b.m_name, type, b.m_bi));
+        }
+        return is_def_eq(instantiate_rev(t2, ctx.m_fvars.size(), ctx.m_fvars.data()),
+                         instantiate_rev(s2, ctx.m_fvars.size(), ctx.m_fvars.data()));
+    }
+    if (is_mdata(t))
+        return is_def_eq_congr_core(mdata_expr(t), s, full, ctx);
+    if (is_mdata(s))
+        return is_def_eq_congr_core(t, mdata_expr(s), full, ctx);
+    if (t.kind() != s.kind())
+        return false;
+    /* With `full`, the result of a pair with loose bound variables depends on the binders. */
+    bool cacheable = !full || (!has_loose_bvars(t) && !has_loose_bvars(s));
+    if (cacheable && ctx.m_success.find(mk_pair(t, s)) != ctx.m_success.end())
+        return true;
+    bool r;
+    switch (t.kind()) {
+    case expr_kind::App:
+        r = is_def_eq_congr_core(app_fn(t), app_fn(s), full, ctx) &&
+            is_def_eq_congr_core(app_arg(t), app_arg(s), full, ctx);
+        break;
+    case expr_kind::Lambda: case expr_kind::Pi:
+        r = is_def_eq_congr_core(binding_domain(t), binding_domain(s), full, ctx);
+        if (r) {
+            ctx.push(binding_name(s), binding_domain(s), none_expr(), binding_info(s));
+            r = is_def_eq_congr_core(binding_body(t), binding_body(s), full, ctx);
+            ctx.pop();
+        }
+        break;
+    case expr_kind::Let:
+        r = is_def_eq_congr_core(let_type(t), let_type(s), full, ctx) &&
+            is_def_eq_congr_core(let_value(t), let_value(s), full, ctx);
+        if (r) {
+            ctx.push(let_name(s), let_type(s), some_expr(let_value(s)), mk_binder_info());
+            r = is_def_eq_congr_core(let_body(t), let_body(s), full, ctx);
+            ctx.pop();
+        }
+        break;
+    case expr_kind::Proj:
+        r = proj_sname(t) == proj_sname(s) && proj_idx(t) == proj_idx(s) &&
+            is_def_eq_congr_core(proj_expr(t), proj_expr(s), full, ctx);
+        break;
+    case expr_kind::Sort:
+        r = is_equivalent(sort_level(t), sort_level(s));
+        break;
+    case expr_kind::Const:
+        r = const_name(t) == const_name(s) && is_def_eq(const_levels(t), const_levels(s));
+        break;
+    default:
+        r = false;
+        break;
+    }
+    if (r && cacheable)
+        ctx.m_success.insert(mk_pair(t, s));
+    return r;
+}
+
+bool type_checker::is_def_eq_congr(expr const & t, expr const & s, bool full) {
+    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    congr_ctx ctx;
+    return is_def_eq_congr_core(t, s, full, ctx);
+}
+
 expr type_checker::infer_app(expr const & e, bool infer_only) {
     if (!infer_only) {
         expr f_type = ensure_pi_core(infer_type_core(app_fn(e), infer_only), e);
         expr a_type = infer_type_core(app_arg(e), infer_only);
         expr d_type = binding_domain(f_type);
-        if (is_eager_reduce(app_arg(e))) {
+        if (optional<expr> tmpl = is_defeq_congr(e)) {
+            /* `@defeqCongr α T a`: check `a_type ≡ T`, expected to hold up to markers, then walk `T`
+               against `α`, using full `is_def_eq` only under markers. */
+            if (!is_def_eq_congr(a_type, *tmpl, false) && !is_def_eq(a_type, *tmpl))
+                throw app_type_mismatch_exception(env(), m_lctx, e, f_type, a_type);
+            if (!is_def_eq_congr(*tmpl, d_type, true))
+                throw kernel_exception(env(), sstream() << "defeqCongr: template does not match the expected type outside of `defeqHere` markers");
+        } else if (is_eager_reduce(app_arg(e))) {
             // If argument is of the form `eagerReduce`, set m_eager_reduction mode
             flet<bool> scope(m_eager_reduce, true);
             if (!is_def_eq(a_type, d_type)) {
@@ -1360,6 +1508,8 @@ void initialize_type_checker() {
     g_bool_true    = new name{"Bool", "true"};
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
+    g_defeq_congr  = new name{"defeqCongr"};
+    g_defeq_here   = new name{"defeqHere"};
     g_string       = new name{"String"};
     mark_persistent(g_string->raw());
     g_byte_array   = new name{"ByteArray"};
@@ -1390,6 +1540,8 @@ void finalize_type_checker() {
     delete g_kernel_fresh;
     delete g_bool_true;
     delete g_eager_reduce;
+    delete g_defeq_congr;
+    delete g_defeq_here;
     delete g_string;
     delete g_byte_array;
     delete g_dont_care;

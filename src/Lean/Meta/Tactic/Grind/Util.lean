@@ -53,7 +53,7 @@ def _root_.Lean.MVarId.transformTarget (mvarId : MVarId) (f : Expr → MetaM Exp
   let type ← mvarId.getType
   let typeNew ← f type
   let mvarNew ← mkFreshExprSyntheticOpaqueMVar typeNew tag
-  mvarId.assign mvarNew
+  mvarId.assign (← Sym.mkDefeqCongr type typeNew mvarNew)
   return mvarNew.mvarId!
 
 /--

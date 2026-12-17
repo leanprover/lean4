@@ -13,7 +13,7 @@ example (a b : R) : (a + 2 * b)^2 = 4 * b^2 + b * 4 * a + a^2 := by grind
 example (a b : R) : (a + b)^2 ≠ a^2 + 2 * a * b + b^2 → False := by grind
 
 /--
-trace: [grind.debug.proof] fun h h_1 =>
+trace: [grind.debug.proof] defeqCongr (c + d = d → defeqHere ¬(a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2 → False) fun h h_1 =>
       id
         (h_1
           (CommRing.eq_normS (RArray.branch 1 (RArray.leaf a) (RArray.leaf b))

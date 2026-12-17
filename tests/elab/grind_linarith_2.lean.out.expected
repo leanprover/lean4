@@ -1,4 +1,6 @@
-[grind.debug.proof] fun h h_1 h_2 h_3 h_4 h_5 =>
+[grind.debug.proof] defeqCongr
+      (a ≤ b → defeqHere (0 + d ≤ a - c) → d ≤ 0 → defeqHere (0 ≤ d) → b = c → defeqHere ¬a = b → False)
+      fun h h_1 h_2 h_3 h_4 h_5 =>
       id
         (let ctx := branch 2 (branch 1 (leaf a) (leaf b)) (branch 3 (leaf d) (leaf c));
         let p_1 := Poly.nil;

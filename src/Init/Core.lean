@@ -54,6 +54,27 @@ definitionally equal to `true = true`.
 -/
 def eagerReduce {α : Sort u} (a : α) : α := a
 
+set_option linter.unusedVariables false in
+/--
+`defeqCongr T a` is `a`, but tells the kernel how to check that `a` has the expected type `α`.
+
+The template `T` must be the type of `a` with some subterms wrapped in `defeqHere`, up to
+definitional unfolding of these markers. The kernel then compares `T` with `α` syntactically,
+going under binders and `let`s, and uses full definitional unfolding only at the `defeqHere`
+markers. Marker contents are compared in the local context of the marker, so they may mention
+bound variables and `let`-variables, whose values remain available for unfolding.
+
+This lets a tactic produce `rfl`-style proofs whose definitional unfolding happens at known
+positions, without leaving the choice of what to unfold to the kernel's heuristics.
+-/
+abbrev defeqCongr {α : Sort u} (T : Sort u) (a : α) : α := a
+
+/--
+`defeqHere b` is `b`. Inside the template of `defeqCongr`, it marks a subterm that the kernel
+compares with full definitional unfolding. See `defeqCongr`.
+-/
+abbrev defeqHere {β : Sort v} (b : β) : β := b
+
 /--
 `flip f a b` is `f b a`. It is useful for "point-free" programming,
 since it can sometimes be used to avoid introducing variables.

@@ -43,6 +43,8 @@ public:
         /* Cache for `is_unit_like`. It runs after every failing `is_def_eq` and recurses into
            structure fields, so without it the same type is analyzed over and over. */
         expr_map<bool>            m_unit_like;
+        /* Whether the environment's `defeqHere` is the identity function, once checked. */
+        optional<bool>            m_defeq_here_ok;
         friend type_checker;
     public:
         state(environment const & env);
@@ -117,6 +119,10 @@ private:
     lbool lazy_delta_reduction(expr & t_n, expr & s_n);
     bool lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const & sname, nat const & idx);
     bool is_def_eq_core(expr const & t, expr const & s);
+    struct congr_ctx;
+    bool is_defeq_here_app(expr const & e);
+    bool is_def_eq_congr_core(expr const & t, expr const & s, bool full, congr_ctx & ctx);
+    bool is_def_eq_congr(expr const & t, expr const & s, bool full);
     /** \brief Like \c check, but ignores undefined universes */
     expr check_ignore_undefined_universes(expr const & e);
     optional<expr> try_unfold_proj_app(expr const & e);

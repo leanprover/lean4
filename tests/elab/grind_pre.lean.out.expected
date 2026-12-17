@@ -1,4 +1,4 @@
-[grind.debug.proof] fun h₁ h₂ =>
+[grind.debug.proof] defeqCongr (a = b → defeqHere ¬f a = f b → False) fun h₁ h₂ =>
       id
         (Eq.mp (Eq.trans (Eq.symm (eq_true (eq_of_heq ((fun a a' e_1 => e_1 ▸ HEq.refl (f a)) a b h₁)))) (eq_false h₂))
           True.intro)

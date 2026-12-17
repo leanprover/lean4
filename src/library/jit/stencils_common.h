@@ -2,21 +2,23 @@
 Copyright (c) 2026 Lean FRO. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 
-Definitions shared by the stencil sources and the JIT runtime.
+Definitions shared by the handlers of the bytecode interpreter (`stencils.cpp`) and the JIT runtime
+(`ir_jit.h`).
 */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
+#include "jit_ops.h"
+#include "fused_ops.h"
 
 typedef uint64_t u64;
 
 /* The value stack of each thread is a reservation of `JIT_STACK_SIZE` bytes aligned to its size.
    Its first word holds the first free slot, which the JIT runtime reads when native code enters
-   JIT code again. */
+   bytecode again. */
 #define JIT_STACK_SIZE (64ull << 20)
 /* JIT functions throw a stack space exception when their frame would end beyond this offset in the
-   value stack, or when `rsp` is below the native stack limit in word 2 of the header */
+   value stack, or when the native stack pointer is below the limit in word 2 of the header */
 #define JIT_STACK_LIMIT (JIT_STACK_SIZE - (2ull << 20))
 /* the largest frame; bytecode entries check only the start of a frame against `JIT_STACK_LIMIT` */
 #define JIT_MAX_FRAME (512ull << 10)
@@ -24,16 +26,8 @@ typedef uint64_t u64;
    frame, right below the callee's frame: the caller's `fp` and `kp`, the address of the next
    instruction and the address of the result slot. */
 #define JIT_RECORD 32
-/* the words of the op field of a bytecode instruction, see `JIT_INTERP` */
+/* the words of the op field of an instruction: the address of the handler of its op */
 #define JIT_OPW 2
-/* the ops whose operand `A` is an immediate; every other op with an operand `A` reads or writes the
-   slot `fp[A]` */
-#define JIT_A_IMM(X) X(reti)
-/* the ops that read the slot `fp[A]` and leave it unchanged */
-#define JIT_A_SRC(X) X(store64) X(store32) X(store16) X(store8) X(set_tag) X(inc) X(inc_n) X(inc_ref) X(inc_ref_n) \
-    X(dec) X(dec_ref) X(del) X(br_eq) X(br_ne) X(br_tag_eq) X(br_tag_ne) X(br_scalar) \
-    X(dec2) X(inc_ret) X(st_jmp_mov1) X(st_jmp_mov2) X(st_jmp_mov3) X(st_jmp_mov4) \
-    X(case_tag3) X(case_tag4) X(case_tag5) X(case_tag6) X(case_tag7) X(case_tag8)
 
 /* the runtime record of a JIT function, shared by the bytecode interpreter and C++: its bytecode and
    constant pool, and the environment and options of the interpreter that compiled it (see
@@ -44,127 +38,47 @@ typedef struct jit_rt { const uint32_t * code; const u64 * consts; u64 env; u64 
 #define JIT_RT_CODE(rt) __atomic_load_n(&(rt)->code, __ATOMIC_ACQUIRE)
 #define JIT_RT_CONSTS(rt) __atomic_load_n(&(rt)->consts, __ATOMIC_ACQUIRE)
 
-#ifdef JIT_INTERP
-/* The threaded interpreter: the same stencil bodies, with holes read from the bytecode. An
-   instruction is the address of the handler of its op (`JIT_OPW` words), then one word per hole of
-   the op (in hole order, without `CONTINUE`). `K` and `F` index the constant pool `kp`, `FN` is a function index and `TARGET` a word
-   offset relative to the instruction. */
-#include "stencil_ops.h"
-typedef uint64_t u64;
-#define PN __attribute__((preserve_none))
-/* `mask` is a constant in each handler body, so operand offsets fold; its bit 31 says whether the op
-   has a slot operand `A`, and its bit 30 whether the op only reads `fp[A]`, see `JIT_A_SRC`. Such an
-   op receives `fp[A]` in `acc`. `base` is the frame that the current C activation of the interpreter
-   entered: `ret` returns to C from `base` and to the caller's bytecode from every other frame, see
-   `pcallN`. `acc` holds `fp[A]` of the previous instruction if that instruction falls through and has
-   a slot operand `A`, see `JIT_A_IMM`, and is undefined otherwise.
-   The high half of `mask` is 0, or the superinstruction whose first op is the body, see `fused_ops.h`. */
-#define JIT_MFLAGS(name) ((u64)(JIT_MASK_##name | (jit_a_is_slot(JIT_OP_##name, JIT_MASK_##name) << 31) | (jit_a_is_src(JIT_OP_##name) << 30)))
-#define JIT_ENTER_BODY(name, m) do { const u64 m_ = (m); \
-    __attribute__((musttail)) return op_body_##name(fp, ip, m_, kp, base, (m_ >> 30) & 1 ? *(u64 *)((char *)fp + ip[JIT_OPW]) : acc); } while (0)
-#define OP(name) \
-    static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc); \
-    PN u64 op_##name(u64 * fp, const uint32_t * ip, u64 mask_in, const u64 * kp, u64 * base, u64 acc) { \
-        (void)mask_in; JIT_ENTER_BODY(name, JIT_MFLAGS(name)); } \
-    static inline __attribute__((always_inline)) PN u64 op_body_##name(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc)
-#define HOLE_WORD(hid) (ip[JIT_OPW + __builtin_popcount(mask & ((1u << (hid)) - 1))])
-#define JIT_NUM_HOLES(mask) __builtin_popcount((mask) & 0x3fffffffu)
-#define JIT_IWORDS(mask) (JIT_OPW + JIT_NUM_HOLES(mask))
-#define IMM(h) ((uint32_t)HOLE_WORD(JIT_HOLE_##h))
-#define SLOT(h) (*(u64 *)((char *)fp + IMM(h)))
-#define OBJ(h) ((lean_object *)SLOT(h))
-#define _JIT_K (kp[HOLE_WORD(JIT_HOLE_K)])
-#define _JIT_F ((char *)kp[HOLE_WORD(JIT_HOLE_F)])
-typedef PN u64 (*jit_handler)(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
-#include "fused_ops.h"
+/* The operands of an instruction, in this order; an op has a subset of them, see `jit_op_masks`.
+   `A` .. `E`, `X0` .. `X15` are 32-bit operands (slot byte offsets, immediates, word offsets of
+   branch targets), `K` and `F` index the constant pool `kp`, `FN` is a function index and `TARGET`
+   the word offset of a branch target relative to the instruction. */
+enum jit_hole {
+    JIT_HOLE_A, JIT_HOLE_B, JIT_HOLE_C, JIT_HOLE_D, JIT_HOLE_E,
+    JIT_HOLE_X0, JIT_HOLE_X1, JIT_HOLE_X2, JIT_HOLE_X3, JIT_HOLE_X4, JIT_HOLE_X5, JIT_HOLE_X6, JIT_HOLE_X7,
+    JIT_HOLE_X8, JIT_HOLE_X9, JIT_HOLE_X10, JIT_HOLE_X11, JIT_HOLE_X12, JIT_HOLE_X13, JIT_HOLE_X14, JIT_HOLE_X15,
+    JIT_HOLE_K, JIT_HOLE_F, JIT_HOLE_FN, JIT_HOLE_TARGET
+};
+/* flags of an operand mask: the operand `A` is a slot `fp[A]`; the op only reads `fp[A]` */
+#define JIT_SLOT_A (1u << 31)
+#define JIT_SRC_A (1u << 30)
+#define JIT_NUM_HOLES(mask) __builtin_popcount((uint32_t)(mask) & 0x3fffffffu)
+
+#define JIT_OP_ENUM(n) JIT_OP_##n,
+#define JIT_OP_ENUM_EXT(f) JIT_EXT_VARIANTS(JIT_OP_ENUM, f)
+enum jit_op { JIT_OPS(JIT_OP_ENUM) JIT_EXT_FNS(JIT_OP_ENUM_EXT) JIT_OP_COUNT };
+/* the superinstructions of `fused_ops.h`; superinstruction `JIT_FOP_a__b` has the handler with the
+   same index */
 #define JIT_FOP2(a, b) JIT_FOP_##a##__##b,
 #define JIT_FOP3(a, b, c) JIT_FOP_##a##__##b##__##c,
 enum { JIT_FOP_FIRST = JIT_OP_COUNT - 1, JIT_FUSED2(JIT_FOP2) JIT_FUSED3(JIT_FOP3) JIT_FOP_END };
-#define JIT_DECL(n) PN u64 op_##n(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
-#define JIT_DECL2(a, b) JIT_DECL(a##__##b)
-#define JIT_DECL3(a, b, c) JIT_DECL(a##__##b##__##c)
-JIT_OPS(JIT_DECL) JIT_FUSED2(JIT_DECL2) JIT_FUSED3(JIT_DECL3)
-extern const jit_handler jit_handlers[];
-extern jit_rt * jit_rt_table;
-u64 jit_link_call(jit_rt * rt, u64 * fp);
-PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
-__attribute__((noreturn, cold)) void jit_stack_overflow(void);
-extern void * const jit_cstub_table[];
-#define JIT_RT_FN() (&jit_rt_table[HOLE_WORD(JIT_HOLE_FN)])
-#define JIT_A_IMM_CASE(n) case JIT_OP_##n:
-static inline uint32_t jit_a_is_slot(unsigned op, uint32_t mask) {
-    if (!(mask & 1)) return 0;
-    switch (op) { JIT_A_IMM(JIT_A_IMM_CASE) return 0; default: return 1; }
-}
-static inline uint32_t jit_a_is_src(unsigned op) {
-    switch (op) { JIT_A_SRC(JIT_A_IMM_CASE) return 1; default: return 0; }
-}
-static inline __attribute__((always_inline)) u64 jit_undef(void) { u64 x; __asm__("" : "=r"(x)); return x; }
-typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
-/* the mask argument of a dispatch is unused: an undefined value in the register of that argument (`r14`
-   under `preserve_none`) costs no instruction */
-#define JIT_UNDEF_MASK(v) register u64 v __asm__("r14"); __asm__("" : "=r"(v))
-#define JIT_DISPATCH_ACC(nip, a) do { const uint32_t * nip_ = (nip); JIT_UNDEF_MASK(undef_); \
-    __attribute__((musttail)) return (*(const jit_handler_u4 *)nip_)(fp, nip_, undef_, kp, base, (a)); } while (0)
-#define JIT_DISPATCH(nip) JIT_DISPATCH_ACC(nip, jit_undef())
-/* in a superinstruction, the handler of the next instruction is known */
-#define JIT_NEXT_CASE2(a, b) case JIT_FOP_##a##__##b: { JIT_UNDEF_MASK(undef_); \
-    __attribute__((musttail)) return op_##b(fp, nx_, undef_, kp, base, acc_); }
-#define JIT_NEXT_CASE3(a, b, c) case JIT_FOP_##a##__##b##__##c: { JIT_UNDEF_MASK(undef_); \
-    __attribute__((musttail)) return op_##b##__##c(fp, nx_, undef_, kp, base, acc_); }
-#define NEXT() do { const uint32_t * nx_ = ip + JIT_IWORDS(mask); \
-    u64 acc_ = ((mask >> 30) & 3) == 3 ? acc : ((mask >> 31) & 1) ? SLOT(A) : jit_undef(); \
-    switch ((unsigned)(mask >> 32)) { JIT_FUSED2(JIT_NEXT_CASE2) JIT_FUSED3(JIT_NEXT_CASE3) default: break; } \
-    JIT_DISPATCH_ACC(nx_, acc_); } while (0)
-#define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
-#define ACC acc
-#define _JIT_FN(x) ({ const jit_rt * rt_ = JIT_RT_FN(); \
-    u64 * x_ = (x); const uint32_t * c_ = JIT_RT_CODE(rt_); jit_interp_enter(x_, c_, 0, JIT_RT_CONSTS(rt_), x_, 0); })
-/* a tail call keeps the frame, and with it `base` and the return record */
-#define JIT_TAILCALL(x) do { const jit_rt * rt_ = JIT_RT_FN(); \
-    const uint32_t * c_ = JIT_RT_CODE(rt_); kp = JIT_RT_CONSTS(rt_); \
-    JIT_DISPATCH(c_); } while (0)
-/* returns from bytecode called by `pcallN`, see `JIT_RECORD` */
-#define JIT_RETURN(v) do { u64 v_ = (v); if (fp == base) return v_; \
-    u64 * r_ = fp - JIT_RECORD / 8; fp = (u64 *)r_[0]; kp = (const u64 *)r_[1]; *(u64 *)r_[3] = v_; \
-    JIT_DISPATCH_ACC((const uint32_t *)r_[2], v_); } while (0)
-#define SYNC() (*(u64 **)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1)) = (u64 *)((char *)fp + IMM(E)))
-#endif
 
-#if defined(JIT_STENCIL) || defined(JIT_INTERP)
-static inline double jit_f64(u64 v) { double d; memcpy(&d, &v, 8); return d; }
-static inline float jit_f32(u64 v) { float f; uint32_t w = (uint32_t)v; memcpy(&f, &w, 4); return f; }
-static inline u64 jit_of_f64(double d) { u64 v; memcpy(&v, &d, 8); return v; }
-static inline u64 jit_of_f32(float f) { uint32_t w; memcpy(&w, &f, 4); return w; }
-#define F64(h) jit_f64(SLOT(h))
-#define F32(h) jit_f32(SLOT(h))
-#define SET_F64(h, v) (SLOT(h) = jit_of_f64(v))
-#define SET_F32(h, v) (SLOT(h) = jit_of_f32(v))
-#endif
-
-#ifdef JIT_STENCIL
-typedef uint64_t u64;
 #define PN __attribute__((preserve_none))
-#define OP(name) PN u64 op_##name(u64 * fp)
-
-extern char _JIT_A[], _JIT_B[], _JIT_C[], _JIT_D[], _JIT_E[];
-extern char _JIT_X0[], _JIT_X1[], _JIT_X2[], _JIT_X3[], _JIT_X4[], _JIT_X5[], _JIT_X6[], _JIT_X7[];
-extern char _JIT_X8[], _JIT_X9[], _JIT_X10[], _JIT_X11[], _JIT_X12[], _JIT_X13[], _JIT_X14[], _JIT_X15[];
-extern const u64 _JIT_K;
-extern char _JIT_F[];
-extern PN u64 _JIT_FN(u64 * fp);
+extern "C" {
+/* A handler runs the instruction at `ip` on the frame `fp` with the constant pool `kp`, see
+   `stencils.cpp`. */
+typedef PN u64 (*jit_handler)(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
+/* the handler of each op (`nullptr` for an op of `JIT_EXT_VARIANTS` that `stencils.cpp` does not
+   define), then of each superinstruction */
+extern const jit_handler jit_handlers[];
+/* the operands of each op: bit `h` for operand `h`, and the flags `JIT_SLOT_A` and `JIT_SRC_A` */
+extern const uint32_t jit_op_masks[];
+extern jit_rt * jit_rt_table;
+/* the C function of a closure of a JIT function by arity (the index included), see `JIT_APPLY_FAST` */
+extern void * const jit_cstub_table[];
 PN u64 jit_interp_enter(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
-extern PN u64 _JIT_CONTINUE(u64 * fp);
-extern PN u64 _JIT_TARGET(u64 * fp);
-
-#define IMM(h) ((uint32_t)(uintptr_t)(_JIT_##h))
-#define SLOT(h) (*(u64 *)((char *)fp + (uintptr_t)(_JIT_##h)))
-#define OBJ(h) ((lean_object *)SLOT(h))
-#define NEXT() __attribute__((musttail)) return _JIT_CONTINUE(fp)
-#define JIT_TAILCALL(x) __attribute__((musttail)) return _JIT_FN(x)
-#define GOTO() __attribute__((musttail)) return _JIT_TARGET(fp)
-/* machine code never contains the ops that read `acc` */
-#define ACC (*(volatile u64 *)fp)
-/* records the end of the current frame, see `JIT_STACK_SIZE`; `E` is the frame size in bytes */
-#define SYNC() (*(u64 **)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1)) = (u64 *)((char *)fp + IMM(E)))
-#endif
+/* `LEAN_JIT_OPCOUNT`: the handler of every instruction, which counts it and runs its op */
+PN u64 jit_counting(u64 * fp, const uint32_t * ip, u64 mask, const u64 * kp, u64 * base, u64 acc);
+jit_handler jit_count_op(const uint32_t * ip);
+u64 jit_link_call(jit_rt * rt, u64 * fp);
+[[noreturn]] __attribute__((cold)) void jit_stack_overflow();
+}

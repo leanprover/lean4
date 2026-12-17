@@ -6,7 +6,7 @@ A bytecode interpreter for λRC IR.
 
 The JIT compiles a declaration in two steps.
 1. `jit_compiler::lower_fn` translates the IR body into a vector of `jit_instr`, each one an op (a
-   handler of `jit/stencils.c`) with its operands. Every IR variable has a slot in the frame of the
+   handler of `jit/stencils.cpp`) with its operands. Every IR variable has a slot in the frame of the
    function, and join points become labels.
 2. `jit_compiler::encode` writes the bytecode: per instruction the address of the handler of its
    op, then its operands, branch targets and callees.
@@ -22,21 +22,13 @@ This file is part of `ir_interpreter.cpp`.
 */
 
 
-extern "C" {
-typedef __attribute__((preserve_none)) uint64_t (*jit_interp_entry_t)(uint64_t *, const uint32_t *, uint64_t, const uint64_t *, uint64_t *, uint64_t);
-__attribute__((preserve_none)) uint64_t jit_interp_enter(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
-extern jit_rt * jit_rt_table;
 static uint32_t g_jit_link_threshold = 1; // `LEAN_JIT_LINK_THRESHOLD`, see the `link` op and `jit_get`
-extern const jit_interp_entry_t jit_handlers[];
-__attribute__((preserve_none)) uint64_t jit_counting(uint64_t * fp, const uint32_t * ip, uint64_t mask, const uint64_t * kp, uint64_t * base, uint64_t acc);
-[[noreturn]] void jit_stack_overflow() { throw stack_space_exception("interpreter"); }
-}
+extern "C" [[noreturn]] void jit_stack_overflow() { throw stack_space_exception("interpreter"); }
 
-#include "library/jit/stencil_ops.h"
 #define JIT_OP_NAME(n) #n,
-static char const * const jit_op_names[] = { JIT_OPS(JIT_OP_NAME) };
+#define JIT_OP_NAME_EXT(f) JIT_EXT_VARIANTS(JIT_OP_NAME, f)
+static char const * const jit_op_names[] = { JIT_OPS(JIT_OP_NAME) JIT_EXT_FNS(JIT_OP_NAME_EXT) };
 
-#include "library/jit/fused_ops.h"
 /* the superinstructions of `fused_ops.h`; superinstruction `i` has the handler `JIT_OP_COUNT + i` */
 struct jit_fused_op { uint16_t m_ops[3]; };
 #define JIT_FUSED_ENTRY2(a, b) {{JIT_OP_##a, JIT_OP_##b, 0xffff}},
@@ -280,7 +272,7 @@ struct jit_state {
     static u64 fuse_key(u64 a, u64 b, u64 c) { return a | b << 16 | c << 32; }
     long m_limit = -1;
     jit_state() {
-        for (unsigned i = 0; i < JIT_OP_COUNT; i++) m_ops[jit_op_names[i]] = i;
+        for (unsigned i = 0; i < JIT_OP_COUNT; i++) if (jit_handlers[i]) m_ops[jit_op_names[i]] = i;
         g_jit_fn_table = new jit_fn *[JIT_MAX_FNS];
         jit_rt_table = static_cast<jit_rt *>(calloc(JIT_MAX_FNS, sizeof(jit_rt)));
         m_eager_link = getenv("LEAN_JIT_EAGER_LINK") != nullptr;
@@ -438,7 +430,7 @@ class jit_compiler {
     jit_instr & emit(jit_op op, std::initializer_list<uint32_t> ops = {}) { return emit_op(op, ops); }
     jit_instr & emit(std::string const & op, std::initializer_list<uint32_t> ops = {}) {
         int o = m_st.op(op);
-        if (o < 0) unsupported("missing stencil " + op);
+        if (o < 0) unsupported("missing op " + op);
         return emit_op(o, ops);
     }
     jit_instr & emit_op(int o, std::initializer_list<uint32_t> ops) {
@@ -673,7 +665,7 @@ private:
         emit_helper(dst, jit_helpers::call, s);
     }
 
-    /* the stencil of an `extern` function, and the address of its C function or of the unboxed version
+    /* the op of an `extern` function, and the address of its C function or of the unboxed version
        of a compiled function */
     jit_native_target const & native_target(interpreter::symbol_cache_entry const & sym, name const & fn) {
         auto it = m_st.m_native_targets.find(sym.m_decl.raw());
@@ -717,7 +709,7 @@ private:
                 }
                 if (int_class && t.m_addr && try_ncall(dst, t.m_addr, decl_type(d), xs)) return;
             }
-            if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without stencil");
+            if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without op");
             emit_slow_call(dst, fn, mod, args);
             return;
         }
@@ -1334,18 +1326,11 @@ private:
         return (v & JIT_CALLEE_SLOT) ? f->m_frame_bytes + (v & ~JIT_CALLEE_SLOT) : v;
     }
 
-    static uint32_t operand_mask(uint16_t op) { return jit_op_masks[op] & ~(1u << JIT_HOLE_CONTINUE); }
+    static uint32_t operand_mask(uint16_t op) { return jit_op_masks[op] & 0x3fffffffu; }
 
-    /* An instruction that reads the slot operand `A` of the instruction right
-       before it reads it from `acc` (the `_r` ops), unless a branch can reach it */
+    /* An instruction that reads the slot operand `A` of the instruction right before it reads it
+       from `acc` (the `_r` ops), unless a branch can reach it */
     void use_acc(jit_fn * f) {
-        static bool const * const a_imm = [] {
-            static bool t[JIT_OP_COUNT] = {};
-#define JIT_A_IMM_SET(n) t[JIT_OP_##n] = true;
-            JIT_A_IMM(JIT_A_IMM_SET)
-#undef JIT_A_IMM_SET
-            return t;
-        }();
         std::vector<jit_instr> & code = f->m_code;
         std::vector<bool> & target = m_st.m_fall_buf;
         target.assign(code.size() + 1, false);
@@ -1353,7 +1338,7 @@ private:
         for (size_t i = 1; i < code.size(); i++) {
             jit_instr const & p = code[i - 1];
             jit_instr & in = code[i];
-            if (target[i] || !(operand_mask(p.m_op) & 1) || a_imm[p.m_op]) continue;
+            if (target[i] || !(jit_op_masks[p.m_op] & JIT_SLOT_A)) continue;
             uint32_t r = p.m_ops[JIT_HOLE_A];
             uint16_t op = in.m_op;
             int to = -1;
@@ -1383,7 +1368,7 @@ private:
             }
             if (to >= 0) { if (in.m_ops[JIT_HOLE_B] == r) in.m_op = to; continue; }
             char const * name = jit_op_names[op];
-            // the coarse ops, see `case_tagN_r` in `stencils.c`
+            // the coarse ops, see `case_tagN_r` in `stencils.cpp`
             int hole = -1;
             switch (op) {
             case JIT_OP_case_tag3: case JIT_OP_case_tag4: case JIT_OP_case_tag5: case JIT_OP_case_tag6:
@@ -1408,7 +1393,7 @@ private:
                 }
                 continue;
             }
-            // `ext_f_r0`, `ext_f_r1`, `extbr_f_r0`, `extbr_f_r1`: generated for some `f`
+            // `ext_f_r0`, `ext_f_r1`, `extbr_f_r0`, `extbr_f_r1`: defined for the `f` of `JIT_EXT_ACC`
             if (strncmp(name, "ext_", 4) != 0 && strncmp(name, "extbr_", 6) != 0) continue;
             for (unsigned k = 0; k < 2; k++) {
                 if (!(operand_mask(op) & (1u << (JIT_HOLE_X0 + k))) || in.m_ops[JIT_HOLE_X0 + k] != r) continue;
@@ -1549,7 +1534,7 @@ public:
 unsigned jit_link_threshold() { return g_jit_link_threshold; }
 
 /* `LEAN_JIT_OPCOUNT`: counts the instruction at `ip` and returns the handler of its op */
-extern "C" jit_interp_entry_t jit_count_op(uint32_t const * ip) {
+extern "C" jit_handler jit_count_op(uint32_t const * ip) {
     static thread_local jit_fn * last = nullptr;
     static thread_local uint32_t prev = ~0u, prev2 = ~0u;
     static thread_local uint32_t const * prev_next = nullptr;
@@ -1575,7 +1560,7 @@ extern "C" jit_interp_entry_t jit_count_op(uint32_t const * ip) {
         }
     }
     prev = op;
-    prev_next = ip + JIT_OPW + __builtin_popcount(jit_op_masks[op] & ~(1u << JIT_HOLE_CONTINUE));
+    prev_next = ip + JIT_OPW + JIT_NUM_HOLES(jit_op_masks[op]);
     return jit_handlers[op];
 }
 

@@ -1585,14 +1585,7 @@ Blocks until the child process has exited and returns its exit code. It can be c
 times, also from several threads at once. On POSIX platforms, the exit code of a child process that
 was terminated by a signal is 128 plus the number of the signal.
 
-When a worker thread waits for a child, the task manager can start another worker to run queued
-tasks. As a result, `LEAN_NUM_THREADS` does not limit the number of child processes that can run
-at once. To bound that number, limit how many tasks can spawn a child and wait for it concurrently.
-
 Like `Task.get`, this function panics if it would block in a `sync := true` continuation.
-If the continuation runs on the event loop thread and execution continues after the panic,
-the wait deadlocks because only that thread can detect the child's exit. Use
-`IO.Process.Child.exitCode` to obtain the exit task without blocking.
 
 Like `IO.Process.Child.exitCode`, waiting for a running child requires a task manager and can panic
 during initialization or with `LEAN_NUM_THREADS=0`.
@@ -1613,9 +1606,10 @@ if it has.
 The exit of a child process is detected on the thread of the event loop, so `tryWait` keeps
 returning `none` for as long as its caller occupies that thread; see `IO.Process.Child.wait`.
 
-During shutdown after `main` returns, this function still returns the exit code if the event loop
-has detected the exit. Otherwise it throws an error for which `IO.Error.isCanceled` holds instead
-of returning `none`.
+If this function is called during shutdown after `main` returns and the child process has exited,
+this function will either return the exit code or an error which `IO.Error.isCanceled` holds,
+depending on whether the runtime was able to detect the process exit fast enough before being
+shut down.
 -/
 @[extern "lean_io_process_child_try_wait"] opaque Child.tryWait {cfg : @& StdioConfig} : @& Child cfg →
     IO (Option UInt32)

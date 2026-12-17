@@ -15,11 +15,11 @@ public section
 namespace Lean.Meta.Sym.Simp
 
 private def isRelation (e : Expr) : Bool :=
-  match_expr (bootstrapRelationExpr e) with
+  match_expr e with
   | Eq _ _ _ => true
-  | LE.le _ _ _ _ => true
-  | LT.lt _ _ _ _ => true
-  | Dvd.dvd _ _ _ _ => true
+  | LE.LE _ _ _ _ => true
+  | LT.LT _ _ _ _ => true
+  | Dvd.Dvd _ _ _ _ => true
   | _ => false
 
 /-- Caches `e` as a final result: it is a normal form, so a later visit costs a lookup. -/
@@ -101,7 +101,7 @@ The other ground cases (`k = 0`, `0 ≤ k`) are handled by `evalGround`. Intende
 `post` simproc, after `simpArith` has cancelled the common part of the two sides.
 -/
 def simpNatRel : Simproc := fun e => do
-  match_expr (bootstrapRelationExpr e) with
+  match_expr e with
   | Eq α lhs rhs =>
     let .const ``Nat _ := α | return .rfl
     if isNatZero rhs then
@@ -111,7 +111,7 @@ def simpNatRel : Simproc := fun e => do
       if let some (a, k) := isNatAddSucc? rhs then
         return .step (← getFalseExpr) (mkApp2 (mkConst ``Grind.Nat.zero_eq_add_succ_eq_false) a (mkRawNatLit k)) (done := true)
     return .rfl
-  | LE.le α _ lhs rhs =>
+  | LE.LE α _ lhs rhs =>
     let .const ``Nat _ := α | return .rfl
     if isNatZero lhs then
       return .step (← getTrueExpr) (mkApp (mkConst ``Grind.Nat.zero_le_eq_true) rhs) (done := true)

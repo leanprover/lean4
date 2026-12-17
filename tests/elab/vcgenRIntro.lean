@@ -322,7 +322,7 @@ example (G : Nat → Nat → Prop) :
   trace_state
   all_goals sorry
 
-/-! Rules keyed by `LT.lt` split the bound `n < 3` into one goal per smaller number. -/
+/-! Rules keyed by `LT.LT` split the bound `n < 3` into one goal per smaller number. -/
 
 theorem forall_lt_succ_intro {G : Nat → Prop} {k : Nat} (hk : G k) (hl : ∀ n, n < k → G n) :
     ∀ n, n < k + 1 → G n := fun n h => by

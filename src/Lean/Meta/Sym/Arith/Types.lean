@@ -144,9 +144,9 @@ structure Order where
   ringInst?          : Option Expr
   /-- `OrderedRing` instance if available (with the semiring instance of `ringId?`, or of `semiringId?`) -/
   orderedRingInst?   : Option Expr
-  /-- Canonical `LE.le type leInst` -/
+  /-- Canonical `LE.LE type leInst` -/
   leFn               : Expr
-  /-- Canonical `LT.lt type ltInst`, present iff `lawfulOrderLTInst?` is -/
+  /-- Canonical `LT.LT type ltInst`, present iff `lawfulOrderLTInst?` is -/
   ltFn?              : Option Expr
   deriving Inhabited
 

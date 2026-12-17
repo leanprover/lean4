@@ -160,13 +160,13 @@ protected def beq (a b : Float.Model) : Bool :=
   a.unpack.beq b.unpack
 
 instance : LE Float.Model where
-  le a b := a.le b
+  LE a b := a.le b
 
 instance : DecidableLE Float.Model :=
   inferInstanceAs (∀ (a b : Float.Model), Decidable (a.le b))
 
 instance : LT Float.Model where
-  lt a b := a.lt b
+  LT a b := a.lt b
 
 instance : DecidableLT Float.Model :=
   inferInstanceAs (∀ (a b : Float.Model), Decidable (a.lt b))

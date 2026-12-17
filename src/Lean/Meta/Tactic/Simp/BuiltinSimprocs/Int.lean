@@ -109,13 +109,13 @@ builtin_dsimproc [simp, seval] reducePow ((_ : Int) ^ (_ : Nat)) := fun e => do
   return .done <| toExpr (v₁ ^ v₂)
 
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceLT  (( _ : Int) < _)  := reduceBinPred (bootstrapRelationName ``LT.lt) 4 (. < .)
+builtin_simproc [simp, seval] reduceLT  (( _ : Int) < _)  := reduceBinPred ``LT.LT 4 (. < .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceLE  (( _ : Int) ≤ _)  := reduceBinPred (bootstrapRelationName ``LE.le) 4 (. ≤ .)
+builtin_simproc [simp, seval] reduceLE  (( _ : Int) ≤ _)  := reduceBinPred ``LE.LE 4 (. ≤ .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceGT  (( _ : Int) > _)  := reduceBinPred (bootstrapRelationName ``GT.gt) 4 (. > .)
+builtin_simproc [simp, seval] reduceGT  (( _ : Int) > _)  := reduceBinPred ``GT.GT 4 (. > .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceGE  (( _ : Int) ≥ _)  := reduceBinPred (bootstrapRelationName ``GE.ge) 4 (. ≥ .)
+builtin_simproc [simp, seval] reduceGE  (( _ : Int) ≥ _)  := reduceBinPred ``GE.GE 4 (. ≥ .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
 builtin_simproc [simp, seval] reduceEq  (( _ : Int) = _)  := reduceBinPred ``Eq 3 (. = .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
@@ -149,7 +149,7 @@ builtin_dsimproc [simp, seval] reduceOfNat (Int.ofNat _) := fun e => do
 
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
 builtin_simproc [simp, seval] reduceDvd ((_ : Int) ∣ _) := fun e => do
-  let_expr Dvd.dvd _ i a b ← bootstrapRelationExpr e | return .continue
+  let_expr Dvd.Dvd _ i a b ← e | return .continue
   unless ← matchesInstance i (mkConst ``instDvd) do return .continue
   let some va ← fromExpr? a | return .continue
   let some vb ← fromExpr? b | return .continue

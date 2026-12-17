@@ -42,7 +42,7 @@ instance : Inhabited (IndexMap α β) where
   m.indices.contains a
 
 instance : Membership α (IndexMap α β) where
-  mem m a := a ∈ m.indices
+  Mem m a := a ∈ m.indices
 
 instance {m : IndexMap α β} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs (Decidable (a ∈ m.indices))
@@ -156,22 +156,22 @@ info: Try these:
   [apply] ⏎
     instantiate only [= mem_indices_of_mem, insert]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #6fce
-    · cases #7479
+    cases #74b6
+    · cases #968b
       · instantiate only
       · instantiate only
         instantiate only [= HashMap.mem_insert]
-    · cases #b280
-      · cases #5173
+    · cases #3d56
+      · cases #eeb2
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.mem_insert]
-      · cases #7479
+      · cases #968b
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.mem_insert]
-  [apply] finish only [= mem_indices_of_mem, insert, = getElem?_neg, = getElem?_pos, = HashMap.mem_insert, #6fce, #7479,
-    #b280, #5173]
+  [apply] finish only [= mem_indices_of_mem, insert, = getElem?_neg, = getElem?_pos, = HashMap.mem_insert, #74b6, #968b,
+    #3d56, #eeb2]
 -/
 #guard_msgs in
 example (m : IndexMap α β) (a a' : α) (b : β) :
@@ -183,22 +183,22 @@ info: Try these:
   [apply] ⏎
     instantiate only [= mem_indices_of_mem, insert]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #6fce
-    · cases #7479
+    cases #74b6
+    · cases #968b
       · instantiate only
       · instantiate only
         instantiate only [= HashMap.mem_insert]
-    · cases #b280
-      · cases #5173
+    · cases #3d56
+      · cases #eeb2
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.mem_insert]
-      · cases #7479
+      · cases #968b
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.mem_insert]
-  [apply] finish only [= mem_indices_of_mem, insert, = getElem?_neg, = getElem?_pos, = HashMap.mem_insert, #6fce, #7479,
-    #b280, #5173]
+  [apply] finish only [= mem_indices_of_mem, insert, = getElem?_neg, = getElem?_pos, = HashMap.mem_insert, #74b6, #968b,
+    #3d56, #eeb2]
 -/
 #guard_msgs in
 example (m : IndexMap α β) (a a' : α) (b : β) :
@@ -210,17 +210,17 @@ example (m : IndexMap α β) (a a' : α) (b : β) :
   grind =>
     instantiate only [= mem_indices_of_mem, insert]
     instantiate only [=_ HashMap.contains_iff_mem, = getElem?_neg, = getElem?_pos]
-    cases #6fce
-    · cases #7479
+    cases #74b6
+    · cases #968b
       · instantiate only
       · instantiate only
         instantiate only [= HashMap.contains_insert]
-    · cases #b280
-      · cases #5173
+    · cases #3d56
+      · cases #eeb2
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.contains_insert]
-      · cases #7479
+      · cases #968b
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.contains_insert]
@@ -230,17 +230,17 @@ example (m : IndexMap α β) (a a' : α) (b : β) :
   grind =>
     instantiate only [= mem_indices_of_mem, insert]
     instantiate only [=_ HashMap.contains_iff_mem, = getElem?_neg, = getElem?_pos]
-    cases #6fce
-    · cases #7479
+    cases #74b6
+    · cases #968b
       · instantiate only
       · instantiate only
         instantiate only [= HashMap.contains_insert]
-    · cases #b280
-      · cases #5173
+    · cases #3d56
+      · cases #eeb2
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.contains_insert]
-      · cases #7479
+      · cases #968b
         · instantiate only
         · instantiate only
           instantiate only [= HashMap.contains_insert]
@@ -250,8 +250,8 @@ info: Try these:
   [apply] ⏎
     instantiate only [= mem_indices_of_mem, insert, = getElem_def]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #63f8
-    · cases #7479
+    cases #8d8b
+    · cases #968b
       · instantiate only
         instantiate only [= Array.getElem_set]
       · instantiate only
@@ -259,14 +259,14 @@ info: Try these:
     · instantiate only [= mem_indices_of_mem, = getElem_def]
       instantiate only [usr getElem_indices_lt, usr WF2]
       instantiate only [size, = size_keys]
-      cases #7479
+      cases #968b
       · instantiate only [WF']
         instantiate only [= Array.getElem_set]
       · instantiate only
         instantiate only [= HashMap.mem_insert, = HashMap.getElem_insert, = Array.getElem_push]
   [apply] finish only [= mem_indices_of_mem, insert, = getElem_def, = getElem?_neg, = getElem?_pos, = Array.getElem_set,
     = HashMap.mem_insert, = HashMap.getElem_insert, size, = Array.getElem_push, usr getElem_indices_lt, usr WF2,
-    = size_keys, WF', #63f8, #7479]
+    = size_keys, WF', #8d8b, #968b]
 -/
 #guard_msgs in
 example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
@@ -278,8 +278,8 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
   grind =>
     instantiate only [= mem_indices_of_mem, insert, = getElem_def]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #63f8
-    · cases #7479
+    cases #8d8b
+    · cases #968b
       · instantiate only
         instantiate only [= Array.getElem_set]
       · instantiate only
@@ -288,7 +288,7 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
     · instantiate only [= mem_indices_of_mem, = getElem_def]
       instantiate only [usr getElem_indices_lt, usr WF2]
       instantiate only [size, ← WF3]
-      cases #7479
+      cases #968b
       · instantiate only [WF']
         instantiate only [= Array.getElem_set]
       · instantiate only
@@ -298,15 +298,15 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
 info: Try these:
   [apply] grind only [= mem_indices_of_mem, insert, = getElem_def, = getElem?_neg, = getElem?_pos, = Array.getElem_set,
     = HashMap.mem_insert, = HashMap.getElem_insert, size, = Array.getElem_push, usr getElem_indices_lt, usr WF2,
-    = size_keys, WF', #63f8, #7479]
+    = size_keys, WF', #8d8b, #968b]
   [apply] grind only [= mem_indices_of_mem, insert, = getElem_def, = getElem?_neg, = getElem?_pos, = Array.getElem_set,
     = HashMap.mem_insert, = HashMap.getElem_insert, size, = Array.getElem_push, usr getElem_indices_lt, usr WF2,
     = size_keys, WF']
   [apply] grind =>
     instantiate only [= mem_indices_of_mem, insert, = getElem_def]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #63f8
-    · cases #7479
+    cases #8d8b
+    · cases #968b
       · instantiate only
         instantiate only [= Array.getElem_set]
       · instantiate only
@@ -314,7 +314,7 @@ info: Try these:
     · instantiate only [= mem_indices_of_mem, = getElem_def]
       instantiate only [usr getElem_indices_lt, usr WF2]
       instantiate only [size, = size_keys]
-      cases #7479
+      cases #968b
       · instantiate only [WF']
         instantiate only [= Array.getElem_set]
       · instantiate only
@@ -330,8 +330,8 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
   grind =>
     instantiate only [= mem_indices_of_mem, insert, = getElem_def]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #63f8
-    · cases #7479
+    cases #8d8b
+    · cases #968b
       · instantiate only
         instantiate only [= Array.getElem_set]
       · instantiate only
@@ -340,7 +340,7 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
     · instantiate only [= mem_indices_of_mem, = getElem_def]
       instantiate only [usr getElem_indices_lt, usr WF2]
       instantiate only [size, ← WF3]
-      cases #7479
+      cases #968b
       · instantiate only [WF']
         instantiate only [= Array.getElem_set]
       · instantiate only
@@ -350,19 +350,19 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
     (m.insert a b)[a'] = if h' : a' == a then b else m[a'] := by
   grind only [= mem_indices_of_mem, insert, = getElem_def, = getElem?_neg, = getElem?_pos,
     = Array.getElem_set, size, = HashMap.mem_insert, = HashMap.getElem_insert, = Array.getElem_push,
-    usr getElem_indices_lt, usr WF2, ← WF3, WF', #63f8, #7479]
+    usr getElem_indices_lt, usr WF2, ← WF3, WF', #8d8b, #968b]
 
 /--
 info: Try these:
   [apply] ⏎
     instantiate only [findIdx, insert, = mem_indices_of_mem]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #9610
+    cases #b4cd
     · instantiate only [findIdx]
     · instantiate only
       instantiate only [= HashMap.mem_insert, = HashMap.getElem_insert]
   [apply] finish only [findIdx, insert, = mem_indices_of_mem, = getElem?_neg, = getElem?_pos, = HashMap.mem_insert,
-    = HashMap.getElem_insert, #9610]
+    = HashMap.getElem_insert, #b4cd]
 -/
 #guard_msgs in
 example (m : IndexMap α β) (a : α) (b : β) :
@@ -373,13 +373,13 @@ example (m : IndexMap α β) (a : α) (b : β) :
 info: Try these:
   [apply] grind
   [apply] grind only [findIdx, insert, = mem_indices_of_mem, = getElem?_neg, = getElem?_pos, = HashMap.mem_insert,
-    = HashMap.getElem_insert, #9610]
+    = HashMap.getElem_insert, #b4cd]
   [apply] grind only [findIdx, insert, = mem_indices_of_mem, = getElem?_neg, = getElem?_pos, = HashMap.mem_insert,
     = HashMap.getElem_insert]
   [apply] grind =>
     instantiate only [findIdx, insert, = mem_indices_of_mem]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #9610
+    cases #b4cd
     · instantiate only [findIdx]
     · instantiate only
       instantiate only [= HashMap.mem_insert, = HashMap.getElem_insert]
@@ -398,7 +398,7 @@ example (m : IndexMap α β) (a : α) (b : β) :
   grind =>
     instantiate only [findIdx, insert, = mem_indices_of_mem]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #7ca2
+    cases #b4cd
     · instantiate only [findIdx]
     · finish only [= HashMap.mem_insert, = HashMap.getElem_insert]
 
@@ -407,7 +407,7 @@ example (m : IndexMap α β) (a : α) (b : β) :
   grind =>
     instantiate only [findIdx, insert, = mem_indices_of_mem]
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #7ca2 <;>
+    cases #b4cd <;>
       finish only [findIdx, = HashMap.mem_insert, = HashMap.getElem_insert]
 
 end IndexMap

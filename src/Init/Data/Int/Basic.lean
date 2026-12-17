@@ -228,7 +228,7 @@ Non-strict inequality of integers, usually accessed via the `≤` operator.
 protected def le (a b : Int) : Prop := NonNeg (b - a)
 
 instance instLEInt : LE Int where
-  le := Int.le
+  LE := Int.le
 
 /--
 Strict inequality of integers, usually accessed via the `<` operator.
@@ -238,7 +238,7 @@ Strict inequality of integers, usually accessed via the `<` operator.
 protected def lt (a b : Int) : Prop := (a + 1) ≤ b
 
 instance instLTInt : LT Int where
-  lt := Int.lt
+  LT := Int.lt
 
 set_option bootstrap.genMatcherCode false in
 /--
@@ -387,7 +387,7 @@ Divisibility of integers. `a ∣ b` (typed as `\|`) says that
 there is some `c` such that `b = a * c`.
 -/
 instance : Dvd Int where
-  dvd a b := Exists (fun c => b = a * c)
+  Dvd a b := Exists (fun c => b = a * c)
 
 /-! ## Powers -/
 

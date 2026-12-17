@@ -2775,7 +2775,7 @@ Variant of `getElem_pop` that will sometimes fire when `getElem_pop` gets stuck 
 defeq issues in the implicit size argument.
 -/
 @[simp] theorem getElem_pop' {xs : Vector α (n + 1)} {i : Nat} (h : i < n + 1 - 1) :
-    @getElem (Vector α n) Nat α (fun _ i => i < n) instGetElemNatLt xs.pop i h = xs[i] :=
+    @getElem (Vector α n) Nat α (fun _ i => i < n) instGetElemNatLT xs.pop i h = xs[i] :=
   getElem_pop h
 
 @[grind =] theorem getElem?_pop {xs : Vector α n} {i : Nat} :

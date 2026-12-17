@@ -46,7 +46,7 @@ inductive UndecidableLE
 | mk : UndecidableLE
 
 instance : LE UndecidableLE where
-  le := fun _ _ => true
+  LE := fun _ _ => true
 
 /--
 error: could not synthesize default value for parameter 'le' using tactics

@@ -300,8 +300,8 @@ Lifts an ordering relation to `Option` such that `none` is the *greatest* elemen
 It can be understood as adding a distinguished greatest element, represented by `none`, to both `α`
 and `β`.
 
-Caution: Given `LT α`, `Option.SomeLTNone.LT LT.lt` differs from the `LT (Option α)` instance,
-which is implemented by `Option.lt LT.lt`.
+Caution: Given `LT α`, `Option.SomeLTNone.LT LT.LT` differs from the `LT (Option α)` instance,
+which is implemented by `Option.lt LT.LT`.
 
 Examples:
  * `Option.SomeLTNone.LT (fun n k : Nat => n < k) none none = False`
@@ -322,8 +322,8 @@ Lifts an ordering relation to `Option` such that `none` is the *greatest* elemen
 It can be understood as adding a distinguished greatest element, represented by `none`, to both `α`
 and `β`.
 
-Caution: Given `LE α`, `Option.SomeLTNone.LE LE.le` differs from the `LE (Option α)` instance,
-which is implemented by `Option.le LE.le`.
+Caution: Given `LE α`, `Option.SomeLTNone.LE LE.LE` differs from the `LE (Option α)` instance,
+which is implemented by `Option.le LE.LE`.
 
 Examples:
  * `Option.SomeLTNone.LE (fun n k : Nat => n < k) none none = True`
@@ -573,10 +573,10 @@ instance [Max α] : Max (Option α) where max := Option.max
 end Option
 
 instance [LT α] : LT (Option α) where
-  lt := Option.lt (· < ·)
+  LT := Option.lt (· < ·)
 
 instance [LE α] : LE (Option α) where
-  le := Option.le (· ≤ ·)
+  LE := Option.le (· ≤ ·)
 
 @[always_inline]
 instance : Functor Option where

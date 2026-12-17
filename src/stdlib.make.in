@@ -12,6 +12,8 @@ else
   export LEAN_CC=${CMAKE_C_COMPILER_LAUNCHER} ${CMAKE_C_COMPILER}
 endif
 export LEAN_ABORT_ON_PANIC=1
+# Select the renamed relations in the bootstrap compiler until the next stage0 update.
+export LEAN_BOOTSTRAP_UPPERCASE_RELATIONS=1
 
 # Short aliases for verbose CMake variables
 OUTLIB   := ${CMAKE_LIBRARY_OUTPUT_DIRECTORY}

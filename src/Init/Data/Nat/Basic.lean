@@ -256,7 +256,7 @@ protected theorem two_mul (n) : 2 * n = n + n := by rw [Nat.succ_mul, Nat.one_mu
 attribute [simp] Nat.le_refl
 
 @[deprecated Nat.le_succ_of_le (since := "2025-10-26")]
-theorem le_step (h : LE.le n m) : LE.le n (succ m) :=
+theorem le_step (h : LE.LE n m) : LE.LE n (succ m) :=
   Nat.le.step h
 
 theorem succ_lt_succ {n m : Nat} : n < m → succ n < succ m := succ_le_succ
@@ -477,9 +477,9 @@ instance : Std.Trichotomous (. < . : Nat → Nat → Prop) where
   trichotomous _ _ h₁ h₂ := Nat.le_antisymm (Nat.ge_of_not_lt h₂) (Nat.ge_of_not_lt h₁)
 
 set_option linter.missingDocs false in
-@[deprecated Nat.instTrichotomousLt +typeChanged (since := "2025-10-27")]
+@[deprecated Nat.instTrichotomousLT +typeChanged (since := "2025-10-27")]
 theorem Nat.instAntisymmNotLt : Std.Antisymm (¬ . < . : Nat → Nat → Prop) where
-  antisymm := Nat.instTrichotomousLt.trichotomous
+  antisymm := Nat.instTrichotomousLT.trichotomous
 
 protected theorem add_le_add_left {n m : Nat} (h : n ≤ m) (k : Nat) : k + n ≤ k + m :=
   match le.dest h with

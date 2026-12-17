@@ -14,14 +14,14 @@ namespace Subtype
 open Std
 
 public instance instLE {α : Type u} [LE α] {P : α → Prop} : LE (Subtype P) where
-  le a b := a.val ≤ b.val
+  LE a b := a.val ≤ b.val
 
 public instance instLT {α : Type u} [LT α] {P : α → Prop} : LT (Subtype P) where
-  lt a b := a.val < b.val
+  LT a b := a.val < b.val
 
 public instance instLawfulOrderLT {α : Type u} [LT α] [LE α] [LawfulOrderLT α]
     {P : α → Prop} : LawfulOrderLT (Subtype P) where
-  lt_iff a b := by simp [LT.lt, LE.le, LawfulOrderLT.lt_iff]
+  lt_iff a b := by simp [LT.LT, LE.LE, LawfulOrderLT.lt_iff]
 
 public instance instMin {α : Type u} [Min α] [MinEqOr α] {P : α → Prop} : Min (Subtype P) where
   min a b := ⟨Min.min a.val b.val, MinEqOr.elim a.property b.property⟩

@@ -43,13 +43,13 @@ def isLinearTerm (e : Expr) : Bool :=
   isLinearTerm? e |>.isSome
 
 def isLinearPosCnstr (e : Expr) : Bool :=
-  match_expr (bootstrapRelationExpr e) with
+  match_expr e with
   | Eq α _ _ => isSupportedType α
   | Ne α _ _ => isSupportedType α
-  | LE.le α _ _ _ => isSupportedType α
-  | LT.lt α _ _ _ => isSupportedType α
-  | GT.gt α _ _ _ => isSupportedType α
-  | GE.ge α _ _ _ => isSupportedType α
+  | LE.LE α _ _ _ => isSupportedType α
+  | LT.LT α _ _ _ => isSupportedType α
+  | GT.GT α _ _ _ => isSupportedType α
+  | GE.GE α _ _ _ => isSupportedType α
   | _ => false
 
 def isLinearCnstr (e : Expr) : Bool :=
@@ -58,8 +58,8 @@ def isLinearCnstr (e : Expr) : Bool :=
   | _ => isLinearPosCnstr e
 
 def isDvdCnstr (e : Expr) : Bool :=
-  match_expr (bootstrapRelationExpr e) with
-  | Dvd.dvd α _ _ _ => isSupportedType α
+  match_expr e with
+  | Dvd.Dvd α _ _ _ => isSupportedType α
   | _ => false
 
 end Lean.Meta.Simp.Arith

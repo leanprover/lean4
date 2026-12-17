@@ -1,5 +1,5 @@
 instance {ι : Type u} {α : ι → Type v} [∀ i, LE (α i)] : LE (∀ i, α i) where
-  le x y := ∀ i, x i ≤ y i
+  LE x y := ∀ i, x i ≤ y i
 
 class Top (α : Type u) where
   top : α
@@ -14,7 +14,7 @@ notation "⊥" => Bot.bot
 class Preorder (α : Type u) extends LE α, LT α where
   le_refl : ∀ a : α, a ≤ a
   le_trans : ∀ a b c : α, a ≤ b → b ≤ c → a ≤ c
-  lt := λ a b => a ≤ b ∧ ¬ b ≤ a
+  LT := λ a b => a ≤ b ∧ ¬ b ≤ a
   lt_iff_le_not_le : ∀ a b : α, a < b ↔ (a ≤ b ∧ ¬ b ≤ a)
 
 class PartialOrder (α : Type u) extends Preorder α where
@@ -131,7 +131,7 @@ instance [∀ i, Top (α' i)] : Top (∀ i, α' i) :=
   ⟨fun _ => ⊤⟩
 
 protected instance LE {ι : Type u} {α : ι → Type v} [∀ i, LE (α i)] : LE (∀ i, α i) where
-  le x y := ∀ i, x i ≤ y i
+  LE x y := ∀ i, x i ≤ y i
 
 instance Preorder {ι : Type u} {α : ι → Type v} [∀ i, Preorder (α i)] : Preorder (∀ i, α i) :=
   { Pi.LE with

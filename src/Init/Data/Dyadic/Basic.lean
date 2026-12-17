@@ -592,10 +592,10 @@ theorem ble_iff_toRat : ble x y ↔ x.toRat ≤ y.toRat := by
   simp only [ne_eq, blt_iff_toRat, Rat.not_lt]
 
 instance : LT Dyadic where
-  lt x y := blt x y
+  LT x y := blt x y
 
 instance : LE Dyadic where
-  le x y := ble x y
+  LE x y := ble x y
 
 instance : DecidableLT Dyadic := fun _ _ => inferInstanceAs (Decidable (_ = true))
 instance : DecidableLE Dyadic := fun _ _ => inferInstanceAs (Decidable (_ = true))

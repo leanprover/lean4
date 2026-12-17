@@ -50,7 +50,7 @@ Example from issue 6354 (by @b-mehta)
 
 class Preorder (α : Type) extends LE α, LT α where
   le_refl : ∀ a : α, a ≤ a
-  lt := fun a b => a ≤ b ∧ ¬b ≤ a
+  LT := fun a b => a ≤ b ∧ ¬b ≤ a
 
 class PartialOrder (α : Type) extends Preorder α where
   le_antisymm : ∀ a b : α, a ≤ b → b ≤ a → a = b
@@ -59,7 +59,7 @@ inductive MyOrder : Nat × Nat → Nat × Nat → Prop
   | within {x u m : Nat} : x ≤ u → MyOrder (x, m) (u, m)
 
 instance : PartialOrder (Nat × Nat) where
-  le := MyOrder
+  LE := MyOrder
   le_refl x := .within (Nat.le_refl _)
   le_antisymm | _, _, .within _, .within _ => Prod.ext (Nat.le_antisymm ‹_› ‹_›) rfl
 

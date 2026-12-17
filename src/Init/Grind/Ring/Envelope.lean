@@ -368,7 +368,7 @@ instance (priority := high) {p} [Semiring α] [AddRightCancel α] [IsCharP α p]
       exists 0; simp [← Semiring.ofNat_eq_natCast, this]
 
 instance (priority := high) [LE α] [IsPreorder α] [OrderedAdd α] : LE (OfSemiring.Q α) where
-  le a b := Q.liftOn₂ a b (fun (a, b) (c, d) => a + d ≤ b + c)
+  LE a b := Q.liftOn₂ a b (fun (a, b) (c, d) => a + d ≤ b + c)
     (by intro (a₁, b₁) (a₂, b₂) (a₃, b₃) (a₄, b₄)
         simp; intro k₁ h₁ k₂ h₂
         rw [OrderedAdd.add_le_left_iff (b₃ + k₁)]
@@ -384,7 +384,7 @@ instance (priority := high) [LE α] [IsPreorder α] [OrderedAdd α] : LE (OfSemi
         rw [← OrderedAdd.add_le_left_iff])
 
 instance (priority := high) [LE α] [IsPreorder α] [OrderedAdd α] : LT (OfSemiring.Q α) where
-  lt a b := a ≤ b ∧ ¬b ≤ a
+  LT a b := a ≤ b ∧ ¬b ≤ a
 
 @[local simp] theorem mk_le_mk [LE α] [IsPreorder α] [OrderedAdd α] {a₁ a₂ b₁ b₂ : α}  :
     Q.mk (a₁, a₂) ≤ Q.mk (b₁, b₂) ↔ a₁ + b₂ ≤ a₂ + b₁ := by

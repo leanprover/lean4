@@ -41,20 +41,20 @@ def simpCnstr? (e : Expr) : MetaM (Option (Expr × Expr)) := do
   if let some arg := e.not? then
     let mut eNew? := none
     let mut h₁    := default
-    match_expr (bootstrapRelationExpr arg) with
-    | LE.le α _ a b =>
+    match_expr arg with
+    | LE.LE α _ a b =>
       let_expr Nat ← α | pure ()
       eNew? := some (mkNatLE (mkNatAdd b (mkNatLit 1)) a)
       h₁    := mkApp2 (mkConst ``Nat.not_le_eq) a b
-    | GE.ge α _ a b =>
+    | GE.GE α _ a b =>
       let_expr Nat ← α | pure ()
       eNew? := some (mkNatLE (mkNatAdd a (mkNatLit 1)) b)
       h₁    := mkApp2 (mkConst ``Nat.not_ge_eq) a b
-    | LT.lt α _ a b =>
+    | LT.LT α _ a b =>
       let_expr Nat ← α | pure ()
       eNew? := some (mkNatLE b a)
       h₁    := mkApp2 (mkConst ``Nat.not_lt_eq) a b
-    | GT.gt α _ a b =>
+    | GT.GT α _ a b =>
       let_expr Nat ← α | pure ()
       eNew? := some (mkNatLE a b)
       h₁    := mkApp2 (mkConst ``Nat.not_gt_eq) a b

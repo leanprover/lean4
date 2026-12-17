@@ -46,10 +46,10 @@ instance : HAdd String.Pos.Raw String String.Pos.Raw where
   hAdd p s := { byteIdx := p.byteIdx + s.utf8ByteSize }
 
 instance : LE String.Pos.Raw where
-  le p₁ p₂ := p₁.byteIdx ≤ p₂.byteIdx
+  LE p₁ p₂ := p₁.byteIdx ≤ p₂.byteIdx
 
 instance : LT String.Pos.Raw where
-  lt p₁ p₂ := p₁.byteIdx < p₂.byteIdx
+  LT p₁ p₂ := p₁.byteIdx < p₂.byteIdx
 
 instance (p₁ p₂ : String.Pos.Raw) : Decidable (p₁ ≤ p₂) :=
   inferInstanceAs (Decidable (p₁.byteIdx ≤ p₂.byteIdx))

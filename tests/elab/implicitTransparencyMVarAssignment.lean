@@ -3,7 +3,7 @@
 
 In `iSupLift` from `Mathlib.Algebra.Algebra.NonUnitalSubalgebra`, we observed a failue assigning a
 metavariable that appeared when we made `Set.Mem` implicit-reducible but vanished again when we made
-`Membership.mem` implicit-reducible, too.
+`Membership.Mem` implicit-reducible, too.
 -/
 
 def MySet := Nat → Prop
@@ -55,13 +55,13 @@ end B
 section C
 
 /-!
-`MyMem` implicit-reducible, `Membership.mem` semireducible:
+`MyMem` implicit-reducible, `Membership.Mem` semireducible:
 This failure reproduces the original issue in Mathlib, as observed in `iSupLift` from
 `Mathlib.Algebra.Algebra.NonUnitalSubalgebra`.
 -/
 
 attribute [implicit_reducible] MyMem
-attribute [semireducible] Membership.mem
+attribute [semireducible] Membership.Mem
 
 /-- error: `simp` made no progress -/
 #guard_msgs in

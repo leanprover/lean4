@@ -36,7 +36,7 @@ def le : Sign → Sign → Bool
   | _,    _    => false
 
 instance : LE Sign where
-  le a b := Sign.le a b
+  LE a b := Sign.le a b
 
 instance : DecidableRel (· ≤ · : Sign → Sign → Prop) :=
   fun a b => inferInstanceAs (Decidable (le a b = true))

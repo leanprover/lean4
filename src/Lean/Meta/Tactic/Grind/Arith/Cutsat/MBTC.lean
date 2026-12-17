@@ -126,10 +126,10 @@ private def isInterpreted (e : Expr) : GoalM Bool := do
   let f := e.getAppFn
   /-
   **Note**: `grind` normalizes terms, but some of them cannot be rewritten by `simp` because
-  the rewrite would produce a type incorrect term. Thus, we may have `LT.lt` applications in
+  the rewrite would produce a type incorrect term. Thus, we may have `LT.LT` applications in
   the goal.
   -/
-  return f.isConstOf (bootstrapRelationName ``LE.le) || f.isConstOf (bootstrapRelationName ``Dvd.dvd) || f.isConstOf (bootstrapRelationName ``LT.lt)
+  return f.isConstOf ``LE.LE || f.isConstOf ``Dvd.Dvd || f.isConstOf ``LT.LT
 
 private def eqAssignment (a b : Expr) : GoalM Bool := do
   let some v₁ ← getAssignmentExt? a | return false

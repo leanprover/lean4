@@ -6,7 +6,7 @@ class PartialOrder (P : Type u) extends LE P where
   antisymm (s t : P) : s ≤ t → t ≤ s → s = t
   trans (s t u : P) : s ≤ t → t ≤ u → s ≤ u
 
-theorem LE.le.trans {P : Type _} [PartialOrder P] {x y z : P} : x ≤ y → y ≤ z → x ≤ z := PartialOrder.trans _ _ _
+theorem LE.LE.trans {P : Type _} [PartialOrder P] {x y z : P} : x ≤ y → y ≤ z → x ≤ z := PartialOrder.trans _ _ _
 
 infix:50 " ∈ " => HasMem.mem
 

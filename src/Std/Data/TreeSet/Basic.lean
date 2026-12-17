@@ -142,7 +142,7 @@ def contains (l : TreeSet α cmp) (a : α) : Bool :=
   l.inner.contains a
 
 instance : Membership α (TreeSet α cmp) where
-  mem m a := m.contains a
+  Mem m a := m.contains a
 
 instance {m : TreeSet α cmp} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs <| Decidable (m.contains a)

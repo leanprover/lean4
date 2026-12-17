@@ -123,7 +123,7 @@ example {α : Type} [CommRing α] (a b c d e : α) :
 info: Try this:
   [apply] ⏎
     instantiate only [= Nat.min_def]
-    cases #f9c0
+    cases #07c6
     · sorry
     · lia
 -/
@@ -136,8 +136,8 @@ example (as : Array α) (lo hi i j : Nat) (h₁ : lo ≤ i) (_ : i < j) (_ : j �
 info: Try these:
   [apply] ⏎
     instantiate only [= getMsbD_setWidth']
-    cases #ed7c
-  [apply] finish only [= getMsbD_setWidth', #ed7c]
+    cases #ed8a
+  [apply] finish only [= getMsbD_setWidth', #ed8a]
 -/
 #guard_msgs in
 open BitVec in
@@ -150,13 +150,13 @@ example (ge : m ≥ n) (x : BitVec n) (i : Nat) :
     getMsbD (setWidth' ge x) i = (decide (m - n ≤ i) && getMsbD x (i + n - m)) := by
   grind =>
     instantiate only [= getMsbD_setWidth']
-    cases #ed7c
+    cases #ed8a
 
 /--
 info: Try these:
-  [apply] cases #0ca2 <;>
-      instantiate only [= BitVec.getElem_and] <;> instantiate only [= BitVec.getElem_or] <;> cases #0970
-  [apply] finish only [= BitVec.getElem_and, = BitVec.getElem_or, #0ca2, #0970]
+  [apply] cases #920c <;>
+      instantiate only [= BitVec.getElem_and] <;> instantiate only [= BitVec.getElem_or] <;> cases #ab92
+  [apply] finish only [= BitVec.getElem_and, = BitVec.getElem_or, #920c, #ab92]
 -/
 #guard_msgs in
 example (x y : BitVec 64) : (x ||| y) &&& x = x := by

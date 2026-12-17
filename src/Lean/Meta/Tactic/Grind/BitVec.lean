@@ -246,7 +246,7 @@ builtin_grind_propagator propagateBVGetMsbD ↑BitVec.getMsbD := getBitBV ``BitV
 
 builtin_grind_propagator propagateBVGetElem ↑GetElem.getElem := fun e => do
   let_expr f@GetElem.getElem coll idx elem valid inst x i w := e | return ()
-  unless inst.isAppOf (bootstrapRelationName ``BitVec.instGetElemNatBoolLt) do return ()
+  unless inst.isAppOf ``BitVec.instGetElemNatBoolLT do return ()
   let iRoot ← getRoot i
   let some iv ← getNatValue? iRoot | return ()
   let xRoot ← getRoot x

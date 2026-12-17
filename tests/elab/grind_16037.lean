@@ -12,7 +12,7 @@ info: Try these:
   [apply] grind only [→ List.IsInfix.mem, = List.head_eq_getElem, = List.nodup_iff_pairwise_ne, List.IsInfix,
     usr List.IsPrefix.length_le, usr List.length_pos_of_mem, = List.pairwise_append, = List.length_append,
     usr List.append_assoc, = List.head_append, = List.mem_append, → List.nil_of_isEmpty, usr List.prefix_append,
-    usr List.getElem_mem, #936c, #c8c5, #b14b, #90fe]
+    usr List.getElem_mem, #936c, #433e, #b14b, #90fe]
   [apply] grind only [→ List.IsInfix.mem, = List.head_eq_getElem, = List.nodup_iff_pairwise_ne, List.IsInfix,
     usr List.IsPrefix.length_le, usr List.length_pos_of_mem, = List.pairwise_append, = List.length_append,
     usr List.append_assoc, = List.head_append, = List.mem_append, → List.nil_of_isEmpty, usr List.prefix_append,
@@ -25,7 +25,7 @@ info: Try these:
     instantiate only [= List.pairwise_append, = List.length_append, usr List.append_assoc]
     instantiate only [= List.pairwise_append, = List.length_append, = List.head_append, = List.mem_append,
       → List.nil_of_isEmpty]
-    instantiate only [→ List.nil_of_isEmpty, #c8c5]
+    instantiate only [→ List.nil_of_isEmpty, #433e]
     cases #b14b
     · ac
     · instantiate only [= List.head_append]
@@ -42,7 +42,7 @@ example : l₁ <+: l₂ := by
   grind only [→ List.IsInfix.mem, = List.head_eq_getElem, = List.nodup_iff_pairwise_ne, List.IsInfix,
     usr List.IsPrefix.length_le, usr List.length_pos_of_mem, = List.pairwise_append, = List.length_append,
     usr List.append_assoc, = List.head_append, = List.mem_append, → List.nil_of_isEmpty, usr List.prefix_append,
-    usr List.getElem_mem, #936c, #c8c5, #b14b, #90fe]
+    usr List.getElem_mem, #936c, #433e, #b14b, #90fe]
 
 example : l₁ <+: l₂ := by
   grind only [→ List.IsInfix.mem, = List.head_eq_getElem, = List.nodup_iff_pairwise_ne, List.IsInfix,
@@ -59,7 +59,7 @@ example : l₁ <+: l₂ := by
     instantiate only [= List.pairwise_append, = List.length_append, usr List.append_assoc]
     instantiate only [= List.pairwise_append, = List.length_append, = List.head_append, = List.mem_append,
       → List.nil_of_isEmpty]
-    instantiate only [→ List.nil_of_isEmpty, #c8c5]
+    instantiate only [→ List.nil_of_isEmpty, #433e]
     cases #b14b
     · ac
     · instantiate only [= List.head_append]

@@ -126,7 +126,7 @@ def contains [TransCmp cmp] (l : ExtTreeMap α β cmp) (a : α) : Bool :=
   l.inner.contains a
 
 instance [TransCmp cmp] : Membership α (ExtTreeMap α β cmp) where
-  mem m a := m.contains a
+  Mem m a := m.contains a
 
 instance [TransCmp cmp] {m : ExtTreeMap α β cmp} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs <| Decidable (m.contains a)

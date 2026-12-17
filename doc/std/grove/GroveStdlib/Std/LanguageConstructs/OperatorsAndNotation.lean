@@ -16,9 +16,9 @@ def operatorsAndNotation : Section where
   types := #[
     ``OfNat, ``HAdd, ``HSub, ``HMul, ``HDiv, ``HMod, ``HPow, ``HSMul, ``HAppend, ``HOrElse,
     ``HAndThen, ``HAnd, ``HXor, ``HOr, ``HShiftLeft, ``HShiftRight, ``Zero, ``One, ``Add, ``Sub,
-    ``Mul, ``Neg, ``Div, ``Inv, ``Mod, ``Dvd, ``Dvd.dvd, ``Pow, ``NatPow, ``HomogeneousPow, ``SMul,
+    ``Mul, ``Neg, ``Div, ``Inv, ``Mod, ``Dvd, ``Dvd.Dvd, ``Pow, ``NatPow, ``HomogeneousPow, ``SMul,
     ``Append, ``OrElse, ``AndThen, ``AndOp, ``XorOp, ``OrOp, ``Complement, ``ShiftLeft,
-    ``ShiftRight, ``Membership, ``Membership.mem, ``HasEquiv, ``HasEquiv.Equiv, ``HasSubset,
+    ``ShiftRight, ``Membership, ``Membership.Mem, ``HasEquiv, ``HasEquiv.Equiv, ``HasSubset,
     ``HasSubset.Subset, ``HasSSubset, ``HasSSubset.SSubset, ``Superset, ``SSuperset, ``Union,
     ``Inter, ``SDiff, ``EmptyCollection, ``Insert, ``Singleton, ``LawfulSingleton, ``Sep,
     ``Std.Associative, ``Std.Commutative, ``Std.IdempotentOp, ``Std.LeftIdentity,

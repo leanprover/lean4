@@ -890,8 +890,8 @@ private def isProjInst (declName : Name) : MetaM Bool := do
 /--
 Auxiliary method for unfolding a class projection. Recall that class fields are not marked with
 `[reducible]`, but we want to reduce them when the transparency setting is `.instances`.
-For example, given `a b : Nat`, the term `a ≤ b` is `LE.le Nat instLENat a b`.
-Unfolding the class field `LE.le` gives `instLENat.1 a b`. This method goes further and
+For example, given `a b : Nat`, the term `a ≤ b` is `LE.LE Nat instLENat a b`.
+Unfolding the class field `LE.LE` gives `instLENat.1 a b`. This method goes further and
 reduces the instance projection to return `Nat.le a b`.
 -/
 partial def unfoldProjInst? (e : Expr) : MetaM (Option Expr) := do
@@ -901,7 +901,7 @@ partial def unfoldProjInst? (e : Expr) : MetaM (Option Expr) := do
   let some fInfo ← withDefault <| getUnfoldableConst? declName | return none
   deltaBetaDefinition fInfo us e.getAppRevArgs (fun _ => pure none) fun e' => do
   /-
-  Continuing the example: after delta-beta reducing `LE.le`, we get `e'` which is
+  Continuing the example: after delta-beta reducing `LE.LE`, we get `e'` which is
   `instLENat.1 a b`. We consider the unfolding successful if this instance projection
   reduces to `Nat.le a b` using `.instances` reducibility.
   -/
@@ -925,7 +925,7 @@ partial def unfoldProjInstWhenInstances? (e : Expr) : MetaM (Option Expr) := do
 When `true`, unfolding a `[reducible]` class field at `TransparencyMode.reducible` also unfolds
 the associated instance projection at `TransparencyMode.instances`.
 
-**Motivation:** Consider `a ≤ b` where `a b : Nat` and `LE.le` is `[reducible]`. Unfolding `LE.le`
+**Motivation:** Consider `a ≤ b` where `a b : Nat` and `LE.LE` is `[reducible]`. Unfolding `LE.LE`
 gives `instLENat.1 a b`, which is stuck because `instLENat` is `[instance_reducible]` (not
 `[reducible]`). Similarly, `stM m (ExceptT ε m) α` unfolds to an instance projection that is stuck
 at `.reducible`. Without this option, marking a class field as `[reducible]` is pointless when the
@@ -959,7 +959,7 @@ Default unfolding function. `e` is of the form `f.{us} a₁ ... aₙ`, and `fInf
 This function has special support for unfolding class fields.
 The support is particularly important when the user marks a class field as `[reducible]` and
 the transparency mode is `.reducible`. For example, suppose `e` is `a ≤ b` where `a b : Nat`,
-and `LE.le` is marked as `[reducible]`. Simply unfolding `LE.le` would give `instLENat.1 a b`,
+and `LE.LE` is marked as `[reducible]`. Simply unfolding `LE.LE` would give `instLENat.1 a b`,
 which would be stuck because `instLENat` has transparency `[instance_reducible]`. To avoid this, when we unfold
 a `[reducible]` class field, we also unfold the associated projection `instLENat.1` using
 `withReducibleAndInstances` (i.e. `.instances` transparency), ultimately returning `Nat.le a b`.

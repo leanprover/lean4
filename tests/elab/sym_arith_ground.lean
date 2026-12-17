@@ -80,7 +80,7 @@ run_meta SymM.run do test ``n5
 
 /--
 info: n6: a ≤ 255
-proof: Eq.trans (congrArg (LE.le (a + 1)) (id (Eq.refl 256)))
+proof: Eq.trans (congrArg (LE.LE (a + 1)) (id (Eq.refl 256)))
   (id
     (Grind.CommRing.le_cancel_of_kronLinS (RArray.leaf a) 11
       ((Grind.CommRing.Expr.var 0).add (Grind.CommRing.Expr.num (Int.ofNat 1)))

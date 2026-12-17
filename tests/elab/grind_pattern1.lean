@@ -17,7 +17,7 @@ trace: [grind.ematch.pattern] List.getElem_attach: [@getElem (List (@Subtype #3 
 grind_pattern List.getElem_attach => xs.attach[i]
 
 /--
-trace: [grind.ematch.pattern] List.mem_concat_self: [@Membership.mem #2 (List _) _ (@HAppend.hAppend (List _) (List _) (List _) _ #1 (@List.cons _ #0 (@List.nil _))) #0]
+trace: [grind.ematch.pattern] List.mem_concat_self: [@Membership.Mem #2 (List _) _ (@HAppend.hAppend (List _) (List _) (List _) _ #1 (@List.cons _ #0 (@List.nil _))) #0]
 -/
 #guard_msgs in
 grind_pattern List.mem_concat_self => a ∈ xs ++ [a]

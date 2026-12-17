@@ -89,8 +89,8 @@ universe u
 variable {α : Type u}
 
 def Preorder.lift {α β} [Preorder β] (f : α → β) : Preorder α where
-  le x y := f x ≤ f y
-  lt x y := f x < f y
+  LE x y := f x ≤ f y
+  LT x y := f x < f y
 
 def PartialOrder.lift {α β} [PartialOrder β] (f : α → β) : PartialOrder α :=
   { Preorder.lift f with le_antisymm := sorry }

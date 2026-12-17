@@ -32,13 +32,13 @@ structure Timestamp where
 deriving Repr, DecidableEq, Inhabited
 
 instance : LE Timestamp where
-  le x y := x.val ≤ y.val
+  LE x y := x.val ≤ y.val
 
 instance { x y : Timestamp } : Decidable (x ≤ y) :=
   inferInstanceAs (Decidable (x.val ≤ y.val))
 
 instance : LT Timestamp where
-  lt x y := x.val < y.val
+  LT x y := x.val < y.val
 
 instance { x y : Timestamp } : Decidable (x < y) :=
   inferInstanceAs (Decidable (x.val < y.val))

@@ -125,7 +125,7 @@ structure Mem (xs : Vector α n) (a : α) : Prop where
   val : a ∈ xs.toArray
 
 instance : Membership α (Vector α n) where
-  mem := Mem
+  Mem := Mem
 
 /--
 Get an element of a vector using a `Nat` index. Returns the given default value if the index is out

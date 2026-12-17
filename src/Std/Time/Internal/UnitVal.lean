@@ -35,7 +35,7 @@ structure UnitVal (α : Rat) where
 deriving Inhabited, DecidableEq
 
 instance : LE (UnitVal x) where
-  le x y := x.val ≤ y.val
+  LE x y := x.val ≤ y.val
 
 instance : Ord (UnitVal x) where
   compare x y := compare x.val y.val
@@ -134,7 +134,7 @@ instance : OfNat (UnitVal α) n where ofNat := ⟨Int.ofNat n⟩
 
 instance : Repr (UnitVal α) where reprPrec x p := reprPrec x.val p
 
-instance : LT (UnitVal α) where lt x y := x.val < y.val
+instance : LT (UnitVal α) where LT x y := x.val < y.val
 
 instance : Add (UnitVal α) where add := UnitVal.add
 

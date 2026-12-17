@@ -8129,14 +8129,14 @@ end FilterMap
 section Min
 
 private local instance leSigmaOfOrd [Ord α] : LE ((a : α) × β a) where
-  le a b := (compare a.1 b.1).isLE
+  LE a b := (compare a.1 b.1).isLE
 
 private local instance [Ord α] : DecidableLE ((a : α) × β a) :=
   fun a b => inferInstanceAs <| Decidable (compare a.1 b.1).isLE
 
 private theorem leSigmaOfOrd_total [Ord α] [OrientedOrd α] (a b : (a : α) × β a) :
     a ≤ b ∨ b ≤ a := by
-  simp only [LE.le]
+  simp only [LE.LE]
   rw [← OrientedCmp.isGE_iff_isLE]
   cases compare b.fst a.fst <;> trivial
 

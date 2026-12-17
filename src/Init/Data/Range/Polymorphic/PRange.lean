@@ -251,7 +251,7 @@ namespace Rcc
 variable {α : Type u} {r : Rcc α} {a : α}
 
 instance [LE α] : Membership α (Rcc α) where
-  mem r a := r.lower ≤ a ∧ a ≤ r.upper
+  Mem r a := r.lower ≤ a ∧ a ≤ r.upper
 
 instance [LE α] [DecidableLE α] : Decidable (a ∈ r) := inferInstanceAs (Decidable (_ ∧ _))
 
@@ -262,7 +262,7 @@ namespace Rco
 variable {α : Type u} {r : Rco α} {a : α}
 
 instance [LE α] [LT α] : Membership α (Rco α) where
-  mem r a := r.lower ≤ a ∧ a < r.upper
+  Mem r a := r.lower ≤ a ∧ a < r.upper
 
 instance [LE α] [DecidableLE α] [LT α] [DecidableLT α] :
     Decidable (a ∈ r) := inferInstanceAs (Decidable (_ ∧ _))
@@ -274,7 +274,7 @@ namespace Rci
 variable {α : Type u} {r : Rci α} {a : α}
 
 instance [LE α] : Membership α (Rci α) where
-  mem r a := r.lower ≤ a
+  Mem r a := r.lower ≤ a
 
 instance [LE α] [DecidableLE α] :
     Decidable (a ∈ r) := inferInstanceAs (Decidable (_ ≤ _))
@@ -286,7 +286,7 @@ namespace Roc
 variable {α : Type u} {r : Roc α} {a : α}
 
 instance [LE α] [LT α] : Membership α (Roc α) where
-  mem r a := r.lower < a ∧ a ≤ r.upper
+  Mem r a := r.lower < a ∧ a ≤ r.upper
 
 instance [LE α] [DecidableLE α] [LT α] [DecidableLT α] : Decidable (a ∈ r) :=
   inferInstanceAs (Decidable (_ ∧ _))
@@ -298,7 +298,7 @@ namespace Roo
 variable {α : Type u} {r : Roo α} {a : α}
 
 instance [LT α] : Membership α (Roo α) where
-  mem r a := r.lower < a ∧ a < r.upper
+  Mem r a := r.lower < a ∧ a < r.upper
 
 instance [LT α] [DecidableLT α] : Decidable (a ∈ r) := inferInstanceAs (Decidable (_ ∧ _))
 
@@ -309,7 +309,7 @@ namespace Roi
 variable {α : Type u} {r : Roi α} {a : α}
 
 instance [LT α] : Membership α (Roi α) where
-  mem r a := r.lower < a
+  Mem r a := r.lower < a
 
 instance [LT α] [DecidableLT α] : Decidable (a ∈ r) := inferInstanceAs (Decidable (_ < _))
 
@@ -320,7 +320,7 @@ namespace Ric
 variable {α : Type u} {r : Ric α} {a : α}
 
 instance [LE α] : Membership α (Ric α) where
-  mem r a := a ≤ r.upper
+  Mem r a := a ≤ r.upper
 
 instance [LE α] [DecidableLE α] : Decidable (a ∈ r) := inferInstanceAs (Decidable (_ ≤ _))
 
@@ -331,7 +331,7 @@ namespace Rio
 variable {α : Type u} {r : Rio α} {a : α}
 
 instance [LT α] : Membership α (Rio α) where
-  mem r a := a < r.upper
+  Mem r a := a < r.upper
 
 instance [LT α] [DecidableLT α] : Decidable (a ∈ r) := inferInstanceAs (Decidable (_ < _))
 
@@ -342,7 +342,7 @@ namespace Rii
 variable {α : Type u} {r : Rii α} {a : α}
 
 instance : Membership α (Rii α) where
-  mem _ _ := True
+  Mem _ _ := True
 
 instance : Decidable (a ∈ r) := inferInstanceAs (Decidable True)
 

@@ -1,5 +1,5 @@
 instance {α : Type u} {β : Type v} [LE β] : LE (α → β) where
-  le f g := ∀ i, f i ≤ g i
+  LE f g := ∀ i, f i ≤ g i
 
 class LE_trans (α : Type u) extends LE α where
   le_trans : ∀ {a b c : α}, a ≤ b → b ≤ c → a ≤ c

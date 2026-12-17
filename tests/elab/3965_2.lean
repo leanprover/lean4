@@ -17,8 +17,8 @@ section Mathlib.Init.Data.Nat.Lemmas
 namespace Nat
 
 instance : PartialOrder Nat where
-  le := Nat.le
-  lt := Nat.lt
+  LE := Nat.le
+  LT := Nat.lt
 
 section Find
 
@@ -60,8 +60,8 @@ section Mathlib.Order.Basic
 open Function
 
 def PartialOrder.lift {α β} [PartialOrder β] (f : α → β) : PartialOrder α where
-  le x y := f x ≤ f y
-  lt x y := f x < f y
+  LE x y := f x ≤ f y
+  LT x y := f x < f y
 
 end Mathlib.Order.Basic
 

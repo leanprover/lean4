@@ -48,7 +48,7 @@ example : 1 < x → 2 < f x := by
 
 -- Should instantiate/activate pi_pos
 /--
-trace: [grind.ematch] activated `pi_pos`, [@LT.lt `[Rat] `[Rat.instLT] `[-1 * π] `[0]]
+trace: [grind.ematch] activated `pi_pos`, [@LT.LT `[Rat] `[Rat.instLT] `[-1 * π] `[0]]
 -/
 #guard_msgs in
 example : π < x → 0 < x := by

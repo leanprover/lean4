@@ -128,7 +128,7 @@ def Origin.lt : Origin → Origin → Bool
   | a, b => Name.lt a.key b.key
 
 instance : LT Origin where
-  lt a b := a.lt b
+  LT a b := a.lt b
 
 instance (a b : Origin) : Decidable (a < b) :=
   inferInstanceAs (Decidable (a.lt b))

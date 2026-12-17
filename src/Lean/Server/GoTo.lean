@@ -53,7 +53,7 @@ where
     if let some projInfo := env.getProjectionFnInfo? n then
       return some (e, projInfo)
     -- Unfold reducible definitions when looking for a projection.
-    -- For example, this ensures that we get `LT.lt` instance projection entries on `GT.gt`.
+    -- For example, this ensures that we get `LT.LT` instance projection entries on `GT.GT`.
     let some e ← Meta.unfoldDefinition? e
       | return none
     reduceToProjection? e

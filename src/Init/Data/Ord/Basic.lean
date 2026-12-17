@@ -682,10 +682,10 @@ Constructs an `LT` instance from an `Ord` instance that asserts that the result 
 `Ordering.lt`.
 -/
 @[expose, instance_reducible] def ltOfOrd [Ord α] : LT α where
-  lt a b := compare a b = Ordering.lt
+  LT a b := compare a b = Ordering.lt
 
 @[inline]
-instance [Ord α] : DecidableRel (@LT.lt α ltOfOrd) := fun a b =>
+instance [Ord α] : DecidableRel (@LT.LT α ltOfOrd) := fun a b =>
   decidable_of_bool (compare a b).isLT Ordering.isLT_iff_eq_lt
 
 /--
@@ -693,10 +693,10 @@ Constructs an `LE` instance from an `Ord` instance that asserts that the result 
 satisfies `Ordering.isLE`.
 -/
 @[expose, instance_reducible] def leOfOrd [Ord α] : LE α where
-  le a b := (compare a b).isLE
+  LE a b := (compare a b).isLE
 
 @[inline]
-instance [Ord α] : DecidableRel (@LE.le α leOfOrd) := fun _ _ => instDecidableEqBool ..
+instance [Ord α] : DecidableRel (@LE.LE α leOfOrd) := fun _ _ => instDecidableEqBool ..
 
 namespace Ord
 

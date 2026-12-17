@@ -344,7 +344,7 @@ private def mkForInLoopGadget (g : ForInApp)
   let xh : Array (Name × (Array Expr → DoElabM Expr)) := match h?, p? with
     | some h, some d =>
       #[(x.getId, fun _ => pure α),
-        (h.getId, fun x => pure (mkApp5 (mkConst (bootstrapRelationName ``Membership.mem) [uα, uρ]) α ρ d xs x[0]!))]
+        (h.getId, fun x => pure (mkApp5 (mkConst ``Membership.Mem [uα, uρ]) α ρ d xs x[0]!))]
     | _, _ =>
       #[(x.getId, fun _ => pure α)]
 

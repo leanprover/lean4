@@ -104,7 +104,7 @@ instance {m} [UpwardEnumerable α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxc.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -190,7 +190,7 @@ instance {m} [UpwardEnumerable α] [LE α] [LT α] [DecidableLT α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxo.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -244,14 +244,14 @@ theorem Internal.isPlausibleIndirectOutput_iter_iff
   rw [Rxi.Iterator.isPlausibleIndirectOutput_iff]
   constructor
   · rintro ⟨n, hn⟩
-    simp only [Membership.mem, LawfulUpwardEnumerableLE.le_iff]
+    simp only [Membership.Mem, LawfulUpwardEnumerableLE.le_iff]
     cases hr : (Internal.iter r).internalState.next
     · simp [hr] at hn
     · rw [hr, Option.bind_some] at hn
       cases hr
       exact ⟨n, hn⟩
   · intro hl
-    simp only [Membership.mem, LawfulUpwardEnumerableLE.le_iff] at hl
+    simp only [Membership.Mem, LawfulUpwardEnumerableLE.le_iff] at hl
     obtain ⟨n, hn⟩ := hl
     exact ⟨n, by simp [Internal.iter, hn]⟩
 
@@ -275,7 +275,7 @@ instance {m} [UpwardEnumerable α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxi.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -356,7 +356,7 @@ instance {m} [UpwardEnumerable α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxc.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -436,7 +436,7 @@ instance {m} [UpwardEnumerable α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxo.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -491,7 +491,7 @@ theorem Internal.isPlausibleIndirectOutput_iter_iff
   rw [Rxi.Iterator.isPlausibleIndirectOutput_iff]
   constructor
   · rintro ⟨n, hn⟩
-    simp only [Membership.mem, LawfulUpwardEnumerableLT.lt_iff]
+    simp only [Membership.Mem, LawfulUpwardEnumerableLT.lt_iff]
     cases hr : (Internal.iter r).internalState.next
     · simp [hr] at hn
     · rw [hr, Option.bind_some] at hn
@@ -499,7 +499,7 @@ theorem Internal.isPlausibleIndirectOutput_iter_iff
       · exact ⟨0, by simpa [UpwardEnumerable.succMany?_one]⟩
       · exact ⟨_, hn⟩
   · intro hl
-    simp only [Membership.mem, LawfulUpwardEnumerableLT.lt_iff] at hl
+    simp only [Membership.Mem, LawfulUpwardEnumerableLT.lt_iff] at hl
     obtain ⟨n, hn⟩ := hl
     exact ⟨n,
       by simp [Internal.iter, hn, ← UpwardEnumerable.succMany?_add_one_eq_succ?_bind_succMany?]⟩
@@ -512,7 +512,7 @@ instance {m} [UpwardEnumerable α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxi.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -569,7 +569,7 @@ theorem Internal.isPlausibleIndirectOutput_iter_iff
   rw [Rxc.Iterator.isPlausibleIndirectOutput_iff]
   constructor
   · rintro ⟨n, hn, hu⟩
-    simp only [Membership.mem, LawfulUpwardEnumerableLE.le_iff]
+    simp only [Membership.Mem, LawfulUpwardEnumerableLE.le_iff]
     cases hr : (Internal.iter r).internalState.next
     · simp [hr] at hn
     · simpa [LawfulUpwardEnumerableLE.le_iff] using! hu
@@ -587,7 +587,7 @@ instance {m} [UpwardEnumerable α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxc.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -643,7 +643,7 @@ theorem Internal.isPlausibleIndirectOutput_iter_iff
   rw [Rxo.Iterator.isPlausibleIndirectOutput_iff]
   constructor
   · rintro ⟨n, hn, hu⟩
-    simp only [Membership.mem, LawfulUpwardEnumerableLT.lt_iff]
+    simp only [Membership.Mem, LawfulUpwardEnumerableLT.lt_iff]
     cases hr : (Internal.iter r).internalState.next
     · simp [hr] at hn
     · simpa [LawfulUpwardEnumerableLT.lt_iff] using! hu
@@ -661,7 +661,7 @@ instance {m} [UpwardEnumerable α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxo.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator
@@ -714,9 +714,9 @@ theorem Internal.isPlausibleIndirectOutput_iter_iff
     {r : Rii α} {a : α} : (Internal.iter r).IsPlausibleIndirectOutput a ↔ a ∈ r := by
   rw [Rxi.Iterator.isPlausibleIndirectOutput_iff]
   constructor
-  · simp [Membership.mem]
+  · simp [Membership.Mem]
   · obtain ⟨init, hi, hia⟩ := LawfulUpwardEnumerableLeast?.least?_le a
-    simpa [Membership.mem, iter, hi] using! hia
+    simpa [Membership.Mem, iter, hi] using! hia
 
 @[no_expose, default_instance]
 instance {m} [UpwardEnumerable α] [Least? α]
@@ -726,7 +726,7 @@ instance {m} [UpwardEnumerable α] [Least? α]
   forIn' r init f := by
     haveI := Iter.instForIn' (α := Rxi.Iterator α) (β := α) (n := m)
     refine ForIn'.forIn' (α := α) (Internal.iter r) init (fun a ha acc => f a ?_ acc)
-    simp only [Membership.mem] at ha
+    simp only [Membership.Mem] at ha
     rwa [Internal.isPlausibleIndirectOutput_iter_iff] at ha
 
 end Iterator

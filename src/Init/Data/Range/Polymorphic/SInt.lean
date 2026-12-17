@@ -245,8 +245,8 @@ instance : HasModel Int8 (BitVec 8) where
   decode x := .ofBitVec x
   encode_decode := by simp
   decode_encode := by simp
-  le_iff_encode_le := by simp [LE.le, Int8.le]
-  lt_iff_encode_lt := by simp [LT.lt, Int8.lt]
+  le_iff_encode_le := by simp [LE.LE, Int8.le]
+  lt_iff_encode_lt := by simp [LT.LT, Int8.lt]
 
 theorem succ?_eq_minValueSealed {x : Int8} :
     UpwardEnumerable.succ? x = if x + 1 = minValueSealed then none else some (x + 1) :=
@@ -350,8 +350,8 @@ instance : HasModel Int16 (BitVec 16) where
   decode x := .ofBitVec x
   encode_decode := by simp
   decode_encode := by simp
-  le_iff_encode_le := by simp [LE.le, Int16.le]
-  lt_iff_encode_lt := by simp [LT.lt, Int16.lt]
+  le_iff_encode_le := by simp [LE.LE, Int16.le]
+  lt_iff_encode_lt := by simp [LT.LT, Int16.lt]
 
 theorem instUpwardEnumerable_eq :
     instUpwardEnumerable = HasModel.instUpwardEnumerable := by
@@ -445,8 +445,8 @@ instance : HasModel Int32 (BitVec 32) where
   decode x := .ofBitVec x
   encode_decode := by simp
   decode_encode := by simp
-  le_iff_encode_le := by simp [LE.le, Int32.le]
-  lt_iff_encode_lt := by simp [LT.lt, Int32.lt]
+  le_iff_encode_le := by simp [LE.LE, Int32.le]
+  lt_iff_encode_lt := by simp [LT.LT, Int32.lt]
 
 theorem instUpwardEnumerable_eq :
     instUpwardEnumerable = HasModel.instUpwardEnumerable := by
@@ -540,8 +540,8 @@ instance : HasModel Int64 (BitVec 64) where
   decode x := .ofBitVec x
   encode_decode := by simp
   decode_encode := by simp
-  le_iff_encode_le := by simp [LE.le, Int64.le]
-  lt_iff_encode_lt := by simp [LT.lt, Int64.lt]
+  le_iff_encode_le := by simp [LE.LE, Int64.le]
+  lt_iff_encode_lt := by simp [LT.LT, Int64.lt]
 
 theorem instUpwardEnumerable_eq :
     instUpwardEnumerable = HasModel.instUpwardEnumerable := by
@@ -640,8 +640,8 @@ instance : HasModel ISize (BitVec System.Platform.numBits) where
   decode x := .ofBitVec x
   encode_decode := by simp
   decode_encode := by simp
-  le_iff_encode_le := by simp [LE.le, ISize.le]
-  lt_iff_encode_lt := by simp [LT.lt, ISize.lt]
+  le_iff_encode_le := by simp [LE.LE, ISize.le]
+  lt_iff_encode_lt := by simp [LT.LT, ISize.lt]
 
 theorem instUpwardEnumerable_eq :
     instUpwardEnumerable = HasModel.instUpwardEnumerable := by

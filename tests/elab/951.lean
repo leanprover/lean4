@@ -6,15 +6,15 @@ inductive ThingA where
 | mkA
 deriving Ord
 instance : LE ThingA where
-  le a b := (compare a b).isLE
+  LE a b := (compare a b).isLE
 
 instance (t₁ t₂ : ThingA) : Decidable (t₁ <= t₂) := inferInstance
-#check instDecidableLeThingA
+#check instDecidableLEThingA
 
 inductive ThingB where
 | mkB
 deriving Ord
 instance : LE ThingB where
-  le a b := (compare a b).isLE
+  LE a b := (compare a b).isLE
 instance (t₁ t₂ : ThingB) : Decidable (t₁ <= t₂) := inferInstance
-#check instDecidableLeThingB
+#check instDecidableLEThingB

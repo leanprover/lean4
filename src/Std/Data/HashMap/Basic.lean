@@ -140,7 +140,7 @@ Tries to retrieve the mapping for the given key, returning `none` if no such map
   m.inner.contains a
 
 instance [BEq α] [Hashable α] : Membership α (HashMap α β) where
-  mem m a := a ∈ m.inner
+  Mem m a := a ∈ m.inner
 
 instance [BEq α] [Hashable α] {m : HashMap α β} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs (Decidable (a ∈ m.inner))

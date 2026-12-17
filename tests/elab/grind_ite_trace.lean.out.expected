@@ -2,292 +2,292 @@ Try these:
   [apply] 
     instantiate only [normalized]
     instantiate only [hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
-    cases #3b4c
+    cases #18a5
     · instantiate only [eval]
     · instantiate only [vars]
       instantiate only [← List.not_mem_nil]
   [apply] finish only [normalized, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint, eval, vars, ← List.not_mem_nil,
-    #3b4c]
+    #18a5]
 Try these:
   [apply] 
     instantiate only [= getElem?_pos, normalized]
     instantiate only [hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
-    cases #aded
+    cases #7884
     · instantiate only [eval]
       instantiate only [= Option.getD_none]
     · instantiate only [vars]
       instantiate only [= List.mem_cons]
       instantiate only [← List.not_mem_nil]
   [apply] finish only [= getElem?_pos, normalized, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint, eval,
-    = Option.getD_none, vars, = List.mem_cons, ← List.not_mem_nil, #aded]
+    = Option.getD_none, vars, = List.mem_cons, ← List.not_mem_nil, #7884]
 Try these:
   [apply] 
     instantiate only [= getElem?_neg, = getElem?_pos, normalized]
     instantiate only [hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
-    cases #5e79
+    cases #3abe
     · instantiate only [eval]
       instantiate only [= Option.getD_some]
     · instantiate only [vars]
       instantiate only [← List.not_mem_nil]
   [apply] finish only [= getElem?_neg, = getElem?_pos, normalized, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint,
-    eval, = Option.getD_some, vars, ← List.not_mem_nil, #5e79]
+    eval, = Option.getD_some, vars, ← List.not_mem_nil, #3abe]
 Try these:
   [apply] 
-    cases #89dc
+    cases #fc5b
     · instantiate only [#071f, eval]
       instantiate only [eval]
-    · instantiate only [#8bba]
-  [apply] finish only [eval, #89dc, #071f, #8bba]
+    · instantiate only [#649a]
+  [apply] finish only [eval, #fc5b, #071f, #649a]
 Try these:
   [apply] 
-    cases #0c38
+    cases #e091
     · instantiate only [#5403, eval]
       instantiate only [eval]
-    · instantiate only [#2c94]
-  [apply] finish only [eval, #0c38, #5403, #2c94]
+    · instantiate only [#e9bb]
+  [apply] finish only [eval, #e091, #5403, #e9bb]
 Try these:
   [apply] 
-    cases #51e0
+    cases #455f
     · instantiate only [eval, #7720]
       instantiate only [eval]
-      cases #f6b4 <;> cases #f036 <;> instantiate only [eval]
-    · instantiate only [#e3ec]
-  [apply] finish only [eval, #51e0, #7720, #f6b4, #f036, #e3ec]
+      cases #6b32 <;> cases #3e9f <;> instantiate only [eval]
+    · instantiate only [#9b88]
+  [apply] finish only [eval, #455f, #7720, #6b32, #3e9f, #9b88]
 Try these:
   [apply] 
     instantiate only [= getElem?_pos]
     instantiate only [=_ Std.HashMap.contains_iff_mem]
-    cases #172f
+    cases #a908
     · instantiate only [#541e, #54c8, eval]
       instantiate only [eval]
-      cases #ad0d
-      · cases #2b76
-        cases #22f0
+      cases #e768
+      · cases #13fc
+        cases #e0d0
         ·
-          cases #17cb <;>
-            cases #1f7f <;>
-              cases #befc <;>
+          cases #4b15 <;>
+            cases #db7e <;>
+              cases #1692 <;>
                 instantiate only [= Std.HashMap.getElem?_insert] <;>
-                  cases #d70c <;> instantiate only [= Option.getD_some]
+                  cases #0743 <;> instantiate only [= Option.getD_some]
         ·
-          cases #bee5 <;>
+          cases #decd <;>
             instantiate only [= Std.HashMap.getElem?_insert] <;>
-              cases #4f31 <;>
+              cases #5c0e <;>
                 instantiate only [= Option.getD_some] <;>
-                  cases #17cb <;> cases #befc <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #d70c
-      · cases #2b76
-        cases #22f0
+                  cases #4b15 <;> cases #1692 <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #0743
+      · cases #13fc
+        cases #e0d0
         ·
-          cases #17cb <;>
-            cases #1f7f <;>
+          cases #4b15 <;>
+            cases #db7e <;>
               instantiate only [= Std.HashMap.getElem?_insert] <;>
-                cases #befc <;>
+                cases #1692 <;>
                   instantiate only [= Std.HashMap.getElem?_insert] <;>
-                    cases #d70c <;> cases #0752 <;> instantiate only [= Option.getD_some]
-        · cases #bee5
+                    cases #0743 <;> cases #6c26 <;> instantiate only [= Option.getD_some]
+        · cases #decd
           instantiate only [= Std.HashMap.getElem?_insert]
-          cases #4f31
+          cases #5c0e
           instantiate only [= Option.getD_some]
-          cases #17cb
-          · cases #1f7f <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #0752
+          cases #4b15
+          · cases #db7e <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #6c26
           ·
-            cases #befc <;>
-              cases #35c9 <;> cases #1f7f <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #0752
-    · instantiate only [#0424]
+            cases #1692 <;>
+              cases #70be <;> cases #db7e <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #6c26
+    · instantiate only [#3319]
       instantiate only [= Std.HashMap.mem_insert]
   [apply] finish only [= getElem?_pos, =_ Std.HashMap.contains_iff_mem, eval, = Std.HashMap.getElem?_insert,
-    = Option.getD_some, = Std.HashMap.mem_insert, #172f, #541e, #54c8, #ad0d, #2b76, #22f0, #17cb, #1f7f, #befc, #d70c,
-    #bee5, #4f31, #0752, #35c9, #0424]
+    = Option.getD_some, = Std.HashMap.mem_insert, #a908, #541e, #54c8, #e768, #13fc, #e0d0, #4b15, #db7e, #1692, #0743,
+    #decd, #5c0e, #6c26, #70be, #3319]
 Try these:
   [apply] 
     instantiate only [= getElem?_pos, normalized]
     instantiate only [=_ Std.HashMap.contains_iff_mem, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
     instantiate only [vars, hasConstantIf, hasRedundantIf, disjoint]
     instantiate only [List.disjoint]
-    instantiate only [#20a7, #0424, List.disjoint]
-    cases #6e41
+    instantiate only [#a04d, #3319, List.disjoint]
+    cases #b60b
     · instantiate only [= Std.HashMap.mem_insert]
-    · cases #bed7
+    · cases #30cd
       · instantiate only [eval]
         instantiate only [eval]
         instantiate only [= Option.getD_none]
-        cases #f8f8
+        cases #516c
         · instantiate only [#541e]
-          cases #2b76 <;>
-            cases #159d <;>
-              cases #ba19 <;>
+          cases #13fc <;>
+            cases #fb70 <;>
+              cases #c35f <;>
                 instantiate only [= Std.HashMap.getElem?_insert] <;>
-                  cases #bc1d <;> instantiate only [= Option.getD_some]
+                  cases #86fe <;> instantiate only [= Option.getD_some]
         · instantiate only [#54c8]
-          cases #2b76 <;>
-            cases #db55 <;>
-              cases #ec32 <;>
+          cases #13fc <;>
+            cases #8856 <;>
+              cases #5bf3 <;>
                 instantiate only [= Std.HashMap.getElem?_insert] <;>
-                  cases #16d7 <;> instantiate only [= Option.getD_some]
+                  cases #f2c9 <;> instantiate only [= Option.getD_some]
       · instantiate only [vars]
         instantiate only [= List.mem_append, = List.cons_append]
         ac
-        instantiate only [#0424, = List.mem_cons]
-        instantiate only [= Std.HashMap.mem_insert, #20a7]
+        instantiate only [#3319, = List.mem_cons]
+        instantiate only [= Std.HashMap.mem_insert, #a04d]
         instantiate only [= Std.HashMap.mem_insert]
   [apply] finish only [= getElem?_pos, normalized, =_ Std.HashMap.contains_iff_mem, hasNestedIf, hasConstantIf,
     hasRedundantIf, disjoint, vars, List.disjoint, = Std.HashMap.mem_insert, eval, = Option.getD_none,
-    = Std.HashMap.getElem?_insert, = Option.getD_some, = List.mem_append, = List.cons_append, = List.mem_cons, #20a7,
-    #0424, #6e41, #bed7, #f8f8, #541e, #2b76, #159d, #ba19, #bc1d, #54c8, #db55, #ec32, #16d7]
+    = Std.HashMap.getElem?_insert, = Option.getD_some, = List.mem_append, = List.cons_append, = List.mem_cons, #a04d,
+    #3319, #b60b, #30cd, #516c, #541e, #13fc, #fb70, #c35f, #86fe, #54c8, #8856, #5bf3, #f2c9]
 Try these:
   [apply] 
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #06eb
+    cases #82b5
     · instantiate only [eval, #e633]
       instantiate only [eval]
       instantiate only [eval, = Option.getD_some]
-      cases #9b79
-    · instantiate only [#9450]
-  [apply] finish only [= getElem?_neg, = getElem?_pos, eval, = Option.getD_some, #06eb, #e633, #9b79, #9450]
+      cases #5806
+    · instantiate only [#a0f3]
+  [apply] finish only [= getElem?_neg, = getElem?_pos, eval, = Option.getD_some, #82b5, #e633, #5806, #a0f3]
 Try these:
   [apply] 
     instantiate only [normalized]
     instantiate only [hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
-    cases #343a
+    cases #b9bd
     · instantiate only [eval]
     · instantiate only [vars]
       instantiate only [← List.not_mem_nil]
   [apply] finish only [normalized, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint, eval, vars, ← List.not_mem_nil,
-    #343a]
+    #b9bd]
 Try these:
   [apply] 
     instantiate only [= getElem?_pos, normalized]
     instantiate only [=_ Std.HashMap.contains_iff_mem, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
-    cases #5e5e
+    cases #5648
     · instantiate only [eval]
       instantiate only [= Option.getD_none]
     · instantiate only [vars]
       instantiate only [= List.mem_cons]
       instantiate only [← List.not_mem_nil]
   [apply] finish only [= getElem?_pos, normalized, =_ Std.HashMap.contains_iff_mem, hasNestedIf, hasConstantIf,
-    hasRedundantIf, disjoint, eval, = Option.getD_none, vars, = List.mem_cons, ← List.not_mem_nil, #5e5e]
+    hasRedundantIf, disjoint, eval, = Option.getD_none, vars, = List.mem_cons, ← List.not_mem_nil, #5648]
 Try these:
   [apply] 
     instantiate only [= getElem?_neg, = getElem?_pos, normalized]
     instantiate only [hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
-    cases #eb22
+    cases #8c2c
     · instantiate only [eval]
       instantiate only [= Option.getD_some]
     · instantiate only [vars]
       instantiate only [← List.not_mem_nil]
   [apply] finish only [= getElem?_neg, = getElem?_pos, normalized, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint,
-    eval, = Option.getD_some, vars, ← List.not_mem_nil, #eb22]
+    eval, = Option.getD_some, vars, ← List.not_mem_nil, #8c2c]
 Try these:
   [apply] 
-    cases #a7ef
+    cases #e701
     · instantiate only [#071f, eval]
       instantiate only [eval]
-    · instantiate only [#e818]
-  [apply] finish only [eval, #a7ef, #071f, #e818]
+    · instantiate only [#d507]
+  [apply] finish only [eval, #e701, #071f, #d507]
 Try these:
   [apply] 
-    cases #dc2f
+    cases #69f7
     · instantiate only [#5403, eval]
       instantiate only [eval]
-    · instantiate only [#154a]
-  [apply] finish only [eval, #dc2f, #5403, #154a]
+    · instantiate only [#2929]
+  [apply] finish only [eval, #69f7, #5403, #2929]
 Try these:
   [apply] 
-    cases #a158
+    cases #b177
     · instantiate only [eval, #7720]
       instantiate only [eval]
-      cases #0f49 <;> cases #dae9 <;> instantiate only [eval]
-    · instantiate only [#63d0]
-  [apply] finish only [eval, #a158, #7720, #0f49, #dae9, #63d0]
+      cases #6a00 <;> cases #5be0 <;> instantiate only [eval]
+    · instantiate only [#6075]
+  [apply] finish only [eval, #b177, #7720, #6a00, #5be0, #6075]
 Try these:
   [apply] 
     instantiate only [= getElem?_pos]
     instantiate only [=_ Std.HashMap.contains_iff_mem]
-    cases #9463
+    cases #6f29
     · instantiate only [#541e, #54c8, eval]
       instantiate only [eval]
-      cases #446d
-      · cases #2b76
-        cases #6cd8
+      cases #f82f
+      · cases #13fc
+        cases #815b
         ·
-          cases #6a8d <;>
-            cases #7752 <;>
-              cases #41d6 <;>
+          cases #9fcd <;>
+            cases #363a <;>
+              cases #04b3 <;>
                 instantiate only [= Std.HashMap.getElem?_insert] <;>
-                  cases #483b <;> instantiate only [= Option.getD_some]
+                  cases #5272 <;> instantiate only [= Option.getD_some]
         ·
-          cases #d372 <;>
+          cases #0f02 <;>
             instantiate only [= Std.HashMap.getElem?_insert] <;>
-              cases #af86 <;>
+              cases #bd21 <;>
                 instantiate only [= Option.getD_some] <;>
-                  cases #6a8d <;> cases #41d6 <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #483b
-      · cases #2b76
-        cases #6cd8
+                  cases #9fcd <;> cases #04b3 <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #5272
+      · cases #13fc
+        cases #815b
         ·
-          cases #6a8d <;>
-            cases #7752 <;>
+          cases #9fcd <;>
+            cases #363a <;>
               instantiate only [= Std.HashMap.getElem?_insert] <;>
-                cases #41d6 <;>
+                cases #04b3 <;>
                   instantiate only [= Std.HashMap.getElem?_insert] <;>
-                    cases #483b <;> cases #efc4 <;> instantiate only [= Option.getD_some]
-        · cases #d372
+                    cases #5272 <;> cases #1896 <;> instantiate only [= Option.getD_some]
+        · cases #0f02
           instantiate only [= Std.HashMap.getElem?_insert]
-          cases #af86
+          cases #bd21
           instantiate only [= Option.getD_some]
-          cases #6a8d
-          · cases #7752 <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #efc4
+          cases #9fcd
+          · cases #363a <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #1896
           ·
-            cases #41d6 <;>
-              cases #cc95 <;> cases #7752 <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #efc4
-    · instantiate only [#2e02]
+            cases #04b3 <;>
+              cases #1db6 <;> cases #363a <;> instantiate only [= Std.HashMap.getElem?_insert] <;> cases #1896
+    · instantiate only [#b6af]
       instantiate only [= Std.HashMap.contains_insert]
   [apply] finish only [= getElem?_pos, =_ Std.HashMap.contains_iff_mem, eval, = Std.HashMap.getElem?_insert,
-    = Option.getD_some, = Std.HashMap.contains_insert, #9463, #541e, #54c8, #446d, #2b76, #6cd8, #6a8d, #7752, #41d6,
-    #483b, #d372, #af86, #efc4, #cc95, #2e02]
+    = Option.getD_some, = Std.HashMap.contains_insert, #6f29, #541e, #54c8, #f82f, #13fc, #815b, #9fcd, #363a, #04b3,
+    #5272, #0f02, #bd21, #1896, #1db6, #b6af]
 Try these:
   [apply] 
     instantiate only [= getElem?_pos, normalized]
     instantiate only [=_ Std.HashMap.contains_iff_mem, hasNestedIf, hasConstantIf, hasRedundantIf, disjoint]
     instantiate only [vars, hasConstantIf, hasRedundantIf, disjoint]
     instantiate only [List.disjoint]
-    instantiate only [#0dd1, #2e02, List.disjoint]
-    cases #8b38
+    instantiate only [#01fb, #b6af, List.disjoint]
+    cases #b77a
     · instantiate only [= Std.HashMap.contains_insert]
-    · cases #780b
+    · cases #2aeb
       · instantiate only [eval]
         instantiate only [eval]
         instantiate only [= Option.getD_none]
-        cases #5cdf
+        cases #2481
         · instantiate only [#541e]
-          cases #2b76 <;>
-            cases #0dec <;>
-              cases #eeb5 <;>
+          cases #13fc <;>
+            cases #c668 <;>
+              cases #1d2c <;>
                 instantiate only [= Std.HashMap.getElem?_insert] <;>
-                  cases #926a <;> instantiate only [= Option.getD_some]
+                  cases #df3f <;> instantiate only [= Option.getD_some]
         · instantiate only [#54c8]
-          cases #2b76 <;>
-            cases #95a3 <;>
-              cases #58b1 <;>
+          cases #13fc <;>
+            cases #d03a <;>
+              cases #7d19 <;>
                 instantiate only [= Std.HashMap.getElem?_insert] <;>
-                  cases #859f <;> instantiate only [= Option.getD_some]
+                  cases #994c <;> instantiate only [= Option.getD_some]
       · instantiate only [= Std.HashMap.contains_iff_mem, vars]
         instantiate only [= List.mem_append, = List.cons_append]
         ac
-        instantiate only [#2e02, = List.mem_cons]
-        instantiate only [= Std.HashMap.contains_insert, #0dd1]
+        instantiate only [#b6af, = List.mem_cons]
+        instantiate only [= Std.HashMap.contains_insert, #01fb]
         instantiate only [= Std.HashMap.contains_insert]
   [apply] finish only [= getElem?_pos, normalized, =_ Std.HashMap.contains_iff_mem, hasNestedIf, hasConstantIf,
     hasRedundantIf, disjoint, vars, List.disjoint, = Std.HashMap.contains_insert, eval, = Option.getD_none,
     = Std.HashMap.getElem?_insert, = Option.getD_some, = Std.HashMap.contains_iff_mem, = List.mem_append,
-    = List.cons_append, = List.mem_cons, #0dd1, #2e02, #8b38, #780b, #5cdf, #541e, #2b76, #0dec, #eeb5, #926a, #54c8,
-    #95a3, #58b1, #859f]
+    = List.cons_append, = List.mem_cons, #01fb, #b6af, #b77a, #2aeb, #2481, #541e, #13fc, #c668, #1d2c, #df3f, #54c8,
+    #d03a, #7d19, #994c]
 Try these:
   [apply] 
     instantiate only [= getElem?_neg, = getElem?_pos]
-    cases #1a4b
+    cases #072a
     · instantiate only [eval, #e633]
       instantiate only [eval]
       instantiate only [eval, = Option.getD_some]
-      cases #877c
-    · instantiate only [#09f7]
-  [apply] finish only [= getElem?_neg, = getElem?_pos, eval, = Option.getD_some, #1a4b, #e633, #877c, #09f7]
+      cases #eda7
+    · instantiate only [#ae9d]
+  [apply] finish only [= getElem?_neg, = getElem?_pos, eval, = Option.getD_some, #072a, #e633, #eda7, #ae9d]

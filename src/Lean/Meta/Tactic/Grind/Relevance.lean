@@ -25,14 +25,14 @@ Returns the type of the arguments of `e` if it is an equality or an arithmetic r
 Returns `none` if the type contains loose bound variables.
 -/
 def getRelationType? (e : Expr) : Option Expr :=
-  let α? := match_expr (bootstrapRelationExpr e) with
+  let α? := match_expr e with
     | Eq α _ _ => some α
     | Ne α _ _ => some α
-    | LE.le α _ _ _ => some α
-    | LT.lt α _ _ _ => some α
-    | GE.ge α _ _ _ => some α
-    | GT.gt α _ _ _ => some α
-    | Dvd.dvd α _ _ _ => some α
+    | LE.LE α _ _ _ => some α
+    | LT.LT α _ _ _ => some α
+    | GE.GE α _ _ _ => some α
+    | GT.GT α _ _ _ => some α
+    | Dvd.Dvd α _ _ _ => some α
     | Nat.le _ _ => some (mkConst ``Nat)
     | Nat.lt _ _ => some (mkConst ``Nat)
     | _ => none

@@ -25,7 +25,7 @@ open Arith CommRing
 open Sym.Arith (getRing homoType?)
 
 def getType? (e : Expr) : Option Expr :=
-  match_expr (bootstrapRelationExpr e) with
+  match_expr e with
   | Eq α lhs rhs =>
     /-
     **Note**: We only try internalize equalities if `lhs` or `rhs` arithmetic terms that may
@@ -37,8 +37,8 @@ def getType? (e : Expr) : Option Expr :=
       some α
     else
       none
-  | LE.le α _ _ _ => some α
-  | LT.lt α _ _ _ => some α
+  | LE.LE α _ _ _ => some α
+  | LT.LT α _ _ _ => some α
   | HAdd.hAdd α β γ _ _ _ => homoType? α β γ
   | HSub.hSub α β γ _ _ _ => homoType? α β γ
   | OfNat.ofNat α _ _ => some α
@@ -343,9 +343,9 @@ open Arith.Cutsat in
 def adaptNat (e : Expr) : GoalM Expr := do
   if let some { e := eNew, .. } := (← get').termMap.find? { expr := e } then
     return eNew
-  else match_expr (bootstrapRelationExpr e) with
-    | LE.le _ _ lhs rhs => adaptCnstr lhs rhs (isLT := false)
-    | LT.lt _ _ lhs rhs => adaptCnstr lhs rhs (isLT := true)
+  else match_expr e with
+    | LE.LE _ _ lhs rhs => adaptCnstr lhs rhs (isLT := false)
+    | LT.LT _ _ lhs rhs => adaptCnstr lhs rhs (isLT := true)
     | HAdd.hAdd _ _ _ _ _ _ => adaptTerm
     | HSub.hSub _ _ _ _ _ _ => adaptTerm
     | OfNat.ofNat _ _ _ => adaptTerm
@@ -385,9 +385,9 @@ public def internalize (e : Expr) (parent? : Option Expr) : GoalM Unit := do
   let (α, e) ← adapt α e
   if let some structId ← getStructId? α then OrderM.run structId do
     if (← alreadyInternalizedHere e) then return ()
-    match_expr (bootstrapRelationExpr e) with
-    | LE.le _ _ lhs rhs => internalizeCnstr e .le lhs rhs
-    | LT.lt _ _ lhs rhs => if (← hasLt) then internalizeCnstr e .lt lhs rhs
+    match_expr e with
+    | LE.LE _ _ lhs rhs => internalizeCnstr e .le lhs rhs
+    | LT.LT _ _ lhs rhs => if (← hasLt) then internalizeCnstr e .lt lhs rhs
     | HAdd.hAdd _ _ _ _ _ _ => internalizeTerm e
     | HSub.hSub _ _ _ _ _ _ => internalizeTerm e
     | OfNat.ofNat _ _ _ => internalizeTerm e

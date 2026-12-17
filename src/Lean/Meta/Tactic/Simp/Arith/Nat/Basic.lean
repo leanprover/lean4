@@ -136,7 +136,7 @@ where
     | _ => addAsVar e
 
 partial def toLinearCnstr? (e : Expr) : M (Option LinearCnstr) := OptionT.run do
-  match_expr (bootstrapRelationExpr e) with
+  match_expr e with
   | Eq α a b =>
     let_expr Nat ← α | failure
     return { eq := true, lhs := (← toLinearExpr a), rhs := (← toLinearExpr b) }
@@ -144,19 +144,19 @@ partial def toLinearCnstr? (e : Expr) : M (Option LinearCnstr) := OptionT.run do
     return { eq := false, lhs := (← toLinearExpr a), rhs := (← toLinearExpr b) }
   | Nat.lt a b =>
     return { eq := false, lhs := (← toLinearExpr a).inc, rhs := (← toLinearExpr b) }
-  | LE.le α i a b =>
+  | LE.LE α i a b =>
     let_expr Nat ← α | failure
     guard (← DefEq.isInstLENat i)
     return { eq := false, lhs := (← toLinearExpr a), rhs := (← toLinearExpr b) }
-  | LT.lt α i a b =>
+  | LT.LT α i a b =>
     let_expr Nat ← α | failure
     guard (← DefEq.isInstLTNat i)
     return { eq := false, lhs := (← toLinearExpr a).inc, rhs := (← toLinearExpr b) }
-  | GE.ge α i a b =>
+  | GE.GE α i a b =>
     let_expr Nat ← α | failure
     guard (← DefEq.isInstLENat i)
     return { eq := false, lhs := (← toLinearExpr b), rhs := (← toLinearExpr a) }
-  | GT.gt α i a b =>
+  | GT.GT α i a b =>
     let_expr Nat ← α | failure
     guard (← DefEq.isInstLTNat i)
     return { eq := false, lhs := (← toLinearExpr b).inc, rhs := (← toLinearExpr a) }

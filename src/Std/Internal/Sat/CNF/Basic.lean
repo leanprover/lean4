@@ -242,7 +242,7 @@ theorem exists_eq_add_of_ne_empty {c : Clause α} (h : c ≠ empty) :
   simp [List.dropLast_concat_getLast hne]
 
 instance : Membership (Literal α) (Clause α) where
-  mem clause lit := lit ∈ clause.literals
+  Mem clause lit := lit ∈ clause.literals
 
 theorem mem_literals_iff {c : Clause α} {l : Literal α} : l ∈ c.literals ↔ l ∈ c := Iff.rfl
 
@@ -620,7 +620,7 @@ end Clause
 def Mem (f : CNF α) (c : Clause α) : Prop := c ∈ f.clauses
 
 instance : Membership (Clause α) (CNF α) where
-  mem := Mem
+  Mem := Mem
 
 instance {c : Clause α} {f : CNF α} [DecidableEq α] : Decidable (c ∈ f) :=
     inferInstanceAs <| Decidable (c ∈ f.clauses)

@@ -39,7 +39,7 @@ def showPredMap : MetaM Unit := do
         logInfo m!"{key} -> {thm.declName} (arity {thm.arity})"
 
 /--
-info: LE.le -> le_iff (arity 2)
+info: LE.LE -> le_iff (arity 2)
 ---
 info: wu -> wu_upper (arity 1)
 ---
@@ -60,11 +60,11 @@ def checkInstances : MetaM Unit := do
     for (proof, prop) in ← mkHomoPredInstances e do
       Meta.check proof
       logInfo m!"{prop}"
-    let e ← mkAppM ``LE.le #[x, y]
+    let e ← mkAppM ``LE.LE #[x, y]
     for (proof, prop) in ← mkHomoPredInstances e do
       Meta.check proof
       logInfo m!"{prop}"
-    let e ← mkAppM ``LE.le #[toExpr (0 : Int), toExpr (0 : Int)]
+    let e ← mkAppM ``LE.LE #[toExpr (0 : Int), toExpr (0 : Int)]
     for (_, prop) in ← mkHomoPredInstances e do
       logInfo m!"unexpected: {prop}"
 

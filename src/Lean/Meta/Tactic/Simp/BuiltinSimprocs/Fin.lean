@@ -109,13 +109,13 @@ set_option linter.coreInternal.internalModule false in -- User-facing builtin si
 builtin_dsimproc [simp, seval] reduceShiftRight ((_ >>> _ : Fin _)) := reduceBin ``HShiftRight.hShiftRight 6 (· >>> ·)
 
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceLT  (( _ : Fin _) < _)  := reduceBinPred (bootstrapRelationName ``LT.lt) 4 (. < .)
+builtin_simproc [simp, seval] reduceLT  (( _ : Fin _) < _)  := reduceBinPred ``LT.LT 4 (. < .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceLE  (( _ : Fin _) ≤ _)  := reduceBinPred (bootstrapRelationName ``LE.le) 4 (. ≤ .)
+builtin_simproc [simp, seval] reduceLE  (( _ : Fin _) ≤ _)  := reduceBinPred ``LE.LE 4 (. ≤ .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceGT  (( _ : Fin _) > _)  := reduceBinPred (bootstrapRelationName ``GT.gt) 4 (. > .)
+builtin_simproc [simp, seval] reduceGT  (( _ : Fin _) > _)  := reduceBinPred ``GT.GT 4 (. > .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceGE  (( _ : Fin _) ≥ _)  := reduceBinPred (bootstrapRelationName ``GE.ge) 4 (. ≥ .)
+builtin_simproc [simp, seval] reduceGE  (( _ : Fin _) ≥ _)  := reduceBinPred ``GE.GE 4 (. ≥ .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
 builtin_simproc [simp, seval] reduceEq  (( _ : Fin _) = _)  := reduceBinPred ``Eq 3 (. = .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine

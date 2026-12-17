@@ -92,7 +92,7 @@ example (h : b + 1 ≤ a) : b < a := by omega
 
 instance : Roo.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Roo.HasRcoIntersection.intersection, Membership.mem, Nat.max_le, Nat.lt_min]
+    simp only [Roo.HasRcoIntersection.intersection, Membership.Mem, Nat.max_le, Nat.lt_min]
     omega
 
 instance : Roc.HasRcoIntersection Nat where
@@ -100,7 +100,7 @@ instance : Roc.HasRcoIntersection Nat where
 
 instance : Roc.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Roc.HasRcoIntersection.intersection, Membership.mem, Nat.max_le, Nat.lt_min]
+    simp only [Roc.HasRcoIntersection.intersection, Membership.Mem, Nat.max_le, Nat.lt_min]
     omega
 
 instance : Roi.HasRcoIntersection Nat where
@@ -108,7 +108,7 @@ instance : Roi.HasRcoIntersection Nat where
 
 instance : Roi.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Roi.HasRcoIntersection.intersection, Membership.mem, Nat.max_le]
+    simp only [Roi.HasRcoIntersection.intersection, Membership.Mem, Nat.max_le]
     omega
 
 instance : Rco.HasRcoIntersection Nat where
@@ -116,7 +116,7 @@ instance : Rco.HasRcoIntersection Nat where
 
 instance : Rco.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Rco.HasRcoIntersection.intersection, Membership.mem, Nat.max_le, Nat.lt_min]
+    simp only [Rco.HasRcoIntersection.intersection, Membership.Mem, Nat.max_le, Nat.lt_min]
     omega
 
 instance : Rcc.HasRcoIntersection Nat where
@@ -124,7 +124,7 @@ instance : Rcc.HasRcoIntersection Nat where
 
 instance : Rcc.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Rcc.HasRcoIntersection.intersection, Membership.mem, Nat.max_le, Nat.lt_min]
+    simp only [Rcc.HasRcoIntersection.intersection, Membership.Mem, Nat.max_le, Nat.lt_min]
     omega
 
 instance : Rci.HasRcoIntersection Nat where
@@ -132,7 +132,7 @@ instance : Rci.HasRcoIntersection Nat where
 
 instance : Rci.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Rci.HasRcoIntersection.intersection, Membership.mem, Nat.max_le]
+    simp only [Rci.HasRcoIntersection.intersection, Membership.Mem, Nat.max_le]
     omega
 
 instance : Rio.HasRcoIntersection Nat where
@@ -140,7 +140,7 @@ instance : Rio.HasRcoIntersection Nat where
 
 instance : Rio.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Rio.HasRcoIntersection.intersection, Membership.mem]
+    simp only [Rio.HasRcoIntersection.intersection, Membership.Mem]
     omega
 
 instance : Ric.HasRcoIntersection Nat where
@@ -148,7 +148,7 @@ instance : Ric.HasRcoIntersection Nat where
 
 instance : Ric.LawfulRcoIntersection Nat where
   mem_intersection_iff {a r s} := by
-    simp only [Ric.HasRcoIntersection.intersection, Membership.mem]
+    simp only [Ric.HasRcoIntersection.intersection, Membership.Mem]
     omega
 
 end Std

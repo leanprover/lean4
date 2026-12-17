@@ -49,9 +49,9 @@ private def isNatOrInt (α : Expr) : Bool :=
   α.isConstOf ``Nat || α.isConstOf ``Int
 
 private def isArithAtom (e : Expr) : Bool :=
-  match_expr (bootstrapRelationExpr e) with
+  match_expr e with
   | Eq α _ _ => isNatOrInt α
-  | LE.le α _ _ _ => isNatOrInt α
+  | LE.LE α _ _ _ => isNatOrInt α
   | _ => false
 
 private structure Atom where
@@ -61,11 +61,11 @@ private structure Atom where
   isNat : Bool
 
 private def getAtom? (e : Expr) : MetaM (Option Atom) := do
-  match_expr (bootstrapRelationExpr e) with
+  match_expr e with
   | Eq α a b =>
     unless isNatOrInt α do return none
     return some ⟨a, b, true, α.isConstOf ``Nat⟩
-  | LE.le α inst a b =>
+  | LE.LE α inst a b =>
     unless isNatOrInt α do return none
     let isNat := α.isConstOf ``Nat
     unless (← if isNat then Structural.isInstLENat inst else Structural.isInstLEInt inst) do return none

@@ -48,7 +48,7 @@ example (s t p q : Prop) (x y z : Int)
 
 -- An arbitrary order on Nat does not make its sibling equality relevant to the outer bound.
 example (s t p q : Prop) (x : Int) (ord : LE Nat) (a b : Nat)
-    (_h : ((@LE.le Nat ord a b ∨ unused = other) ∧ x ≤ 2 ∧ s) ∨ (x ≤ 3 ∧ t))
+    (_h : ((@LE.LE Nat ord a b ∨ unused = other) ∧ x ≤ 2 ∧ s) ∨ (x ≤ 3 ∧ t))
     (h₁ : p ∨ q) (h₂ : ¬p ∨ q) (h₃ : p ∨ ¬q) (h₄ : ¬p ∨ ¬q) : False := by
   grind only => check_dead_atom; finish
 

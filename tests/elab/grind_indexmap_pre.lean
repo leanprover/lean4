@@ -46,7 +46,7 @@ instance : Inhabited (IndexMap α β) where
   m.indices.contains a
 
 instance : Membership α (IndexMap α β) where
-  mem m a := a ∈ m.indices
+  Mem m a := a ∈ m.indices
 
 instance {m : IndexMap α β} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs (Decidable (a ∈ m.indices))

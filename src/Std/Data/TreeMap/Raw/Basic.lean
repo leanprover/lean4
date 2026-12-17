@@ -141,7 +141,7 @@ def contains (l : Raw α β cmp) (a : α) : Bool :=
   l.inner.contains a
 
 instance : Membership α (Raw α β cmp) where
-  mem t a := t.contains a
+  Mem t a := t.contains a
 
 instance {t : Raw α β cmp} {a : α} : Decidable (a ∈ t) :=
   inferInstanceAs <| Decidable (t.contains a)

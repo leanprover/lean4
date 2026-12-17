@@ -2474,7 +2474,7 @@ meta partial def deriveLawfulSize : DerivingHandler :=
           .casesLaw fun _ival _cval _fields _ctorApp expectedType () => do
             -- The goal should be `0 < body` at this point where `body` is the equation generated
             -- in the deriving handler above
-            let_expr LT.lt _ _ _zero body := expectedType
+            let_expr LT.LT _ _ _zero body := expectedType
               | throwError "Unexpected goal for `LawfulSize` deriving handler\
                   {indentExpr expectedType}"
             provePos body

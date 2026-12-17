@@ -135,7 +135,7 @@ def contains [EquivBEq α] [LawfulHashable α] (m : ExtHashMap α β)
   m.inner.contains a
 
 instance [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α] : Membership α (ExtHashMap α β) where
-  mem m a := a ∈ m.inner
+  Mem m a := a ∈ m.inner
 
 instance [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α]
     {m : ExtHashMap α β} {a : α} : Decidable (a ∈ m) :=

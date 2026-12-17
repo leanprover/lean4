@@ -1262,7 +1262,7 @@ def DefaultCost.le (c1 c2 : DefaultCost w W) : Bool :=
 
 @[no_expose]
 public instance : LE (DefaultCost w W) where
-  le c1 c2 := DefaultCost.le c1 c2
+  LE c1 c2 := DefaultCost.le c1 c2
 
 @[no_expose]
 public instance : DecidableLE (DefaultCost w W) := fun _ _ => inferInstanceAs (Decidable (_ = true))

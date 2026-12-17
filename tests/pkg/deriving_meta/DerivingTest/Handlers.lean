@@ -326,7 +326,7 @@ where
     let listData := .app (.const ``List [0]) data
     .forallE `x data
       (.forallE `hmem
-        (mkApp5 (.const ``Membership.mem [0, 0]) data listData
+        (mkApp5 (.const ``Membership.Mem [0, 0]) data listData
           (.app (.const ``List.instMembership [0]) data) e (.bvar 0))
         (mkSmallExpr (.bvar 1)) .default)
       .default
@@ -452,7 +452,7 @@ meta def deriveLawfulBounds : DerivingHandler :=
       | ctx, ``LawfulBounds.lower_le_upper
       | ctx, ``LawfulBounds.upper_le_maximum =>
         ctx.withUnfoldOnce <| .casesLaw fun _ival _cval _fields _ctorApp expectedType () => do
-          let_expr LE.le _ inst l r := expectedType
+          let_expr LE.LE _ inst l r := expectedType
             | throwError
                 "Unexpected goal in `LawfulBounds` deriving handler{indentExpr expectedType}"
           let some a ← getNatValue? l
@@ -902,7 +902,7 @@ meta def makeCommonHelperLaw (ind : Name) : MetaM Unit := do
       let value ← mkLambdaFVars (vars.push major) value
       let type ←
         mkForallFVars (vars.push major)
-          (mkApp4 (.const ``LT.lt [0]) Nat.mkType Nat.mkInstLT val (toExpr 2))
+          (mkApp4 (.const ``LT.LT [0]) Nat.mkType Nat.mkInstLT val (toExpr 2))
       addDecl <| ← mkThmOrUnsafeDef { name, type, value, levelParams }
 
 meta def deriveUnbundledVersion : DerivingHandler :=

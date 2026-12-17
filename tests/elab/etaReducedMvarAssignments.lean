@@ -1,5 +1,5 @@
 instance Pi.hasLe {ι : Type u} {α : ι → Type v} [∀ i, LE (α i)] :
-  LE (∀ i, α i) where le x y := ∀ i, x i ≤ y i
+  LE (∀ i, α i) where LE x y := ∀ i, x i ≤ y i
 
 variable {ι : Type u} {α : ι → Type v} [inst : (i : ι) → LE (α i)]
 

@@ -84,15 +84,15 @@ theorem zou : instFooBarMyNat.toBar = instBarMyNat := by
 def dite' {α : Sort u} (c : Prop) [h : Decidable c] (t : c → α) (e : Not c → α) : α :=
   h.falseTrueCases e t
 
-instance Nat.decLe' (n m : @& Nat) : Decidable (LE.le n m) :=
+instance Nat.decLe' (n m : @& Nat) : Decidable (LE.LE n m) :=
   dite' (Eq (Nat.ble n m) true) (fun h => isTrue (Nat.le_of_ble_eq_true h)) (fun h => isFalse (Nat.not_le_of_not_ble_eq_true h))
 
 #guard_msgs in
-instance (x y : BitVec w) : Decidable (LE.le x y) :=
-  (inferInstance : Decidable (LE.le x.toNat y.toNat))
+instance (x y : BitVec w) : Decidable (LE.LE x y) :=
+  (inferInstance : Decidable (LE.LE x.toNat y.toNat))
 
-instance (x y : BitVec w) : Decidable (LE.le x y) :=
-  inferInstanceAs (Decidable (LE.le x.toNat y.toNat))
+instance (x y : BitVec w) : Decidable (LE.LE x y) :=
+  inferInstanceAs (Decidable (LE.LE x.toNat y.toNat))
 
 /-! Universes can be introduced by synth and need to be unified with the expected type properly. -/
 

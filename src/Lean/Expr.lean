@@ -16,24 +16,6 @@ public section
 
 namespace Lean
 
-/-- Select the relation names used by the library being bootstrapped. -/
-builtin_initialize bootstrapUppercaseRelations : Bool ← do
-  return Internal.isStage0 () && (← IO.getEnv "LEAN_BOOTSTRAP_UPPERCASE_RELATIONS") == some "1"
-
-/-- Translate names embedded in the bootstrap compiler, including builtin tactic registrations. -/
-def bootstrapRelationName (n : Name) : Name :=
-  if !bootstrapUppercaseRelations then n else
-  match n with
-  | `LE.le => `LE.LE
-  | `LT.lt => `LT.LT
-  | `GT.gt => `GT.GT
-  | `GE.ge => `GE.GE
-  | `Dvd.dvd => `Dvd.Dvd
-  | `Membership.mem => `Membership.Mem
-  | `BitVec.instGetElemNatBoolLt => `BitVec.instGetElemNatBoolLT
-  | _ => n
-
-
 /-- Literal values for `Expr`. -/
 inductive Literal where
   /-- Natural number literal -/
@@ -2403,22 +2385,8 @@ def mkNatMod (a b : Expr) : Expr :=
 def mkNatPow (a b : Expr) : Expr :=
   mkApp2 natPowFn a b
 
-/-- Present the original head symbol to the bootstrap compiler's `match_expr` patterns. -/
-def bootstrapRelationExpr (e : Expr) : Expr := Id.run do
-  unless bootstrapUppercaseRelations do return e
-  let .const n us := e.getAppFn | return e
-  let n' := match n with
-    | `LE.LE => `LE.le
-    | `LT.LT => `LT.lt
-    | `GT.GT => `GT.gt
-    | `GE.GE => `GE.ge
-    | `Dvd.Dvd => `Dvd.dvd
-    | `Membership.Mem => `Membership.mem
-    | _ => n
-  return if n == n' then e else e.updateFn (.const n' us)
-
 private def natLEPred : Expr :=
-  mkApp2 (mkConst (bootstrapRelationName ``LE.le) [0]) Nat.mkType Nat.mkInstLE
+  mkApp2 (mkConst ``LE.LE [0]) Nat.mkType Nat.mkInstLE
 
 /-- Given `a b : Nat`, return `a ≤ b` -/
 def mkNatLE (a b : Expr) : Expr :=
@@ -2526,14 +2494,14 @@ def mkIntPowNat (a b : Expr) : Expr :=
   mkApp2 intPowNatFn a b
 
 private def intLEPred : Expr :=
-  mkApp2 (mkConst (bootstrapRelationName ``LE.le) [0]) Int.mkType Int.mkInstLE
+  mkApp2 (mkConst ``LE.LE [0]) Int.mkType Int.mkInstLE
 
 /-- Given `a b : Int`, returns `a ≤ b` -/
 def mkIntLE (a b : Expr) : Expr :=
   mkApp2 intLEPred a b
 
 private def intLTPred : Expr :=
-  mkApp2 (mkConst (bootstrapRelationName ``LT.lt) [0]) Int.mkType Int.mkInstLT
+  mkApp2 (mkConst ``LT.LT [0]) Int.mkType Int.mkInstLT
 
 /-- Given `a b : Int`, returns `a < b` -/
 def mkIntLT (a b : Expr) : Expr :=
@@ -2548,7 +2516,7 @@ def mkIntEq (a b : Expr) : Expr :=
 
 /-- Given `a b : Int`, returns `a ∣ b` -/
 def mkIntDvd (a b : Expr) : Expr :=
-  mkApp4 (mkConst (bootstrapRelationName ``Dvd.dvd) [0]) Int.mkType (mkConst ``Int.instDvd) a b
+  mkApp4 (mkConst ``Dvd.Dvd [0]) Int.mkType (mkConst ``Int.instDvd) a b
 
 def mkIntLit (n : Int) : Expr :=
   let r := mkRawNatLit n.natAbs

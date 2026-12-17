@@ -42,7 +42,7 @@ run_meta SymM.run do
   logInfo m!"{id₁ == id₂}, {id₃ == id₁ + 1}"
 
 -- The canonical `≤`/`<` functions carry the classified instances.
-/-- info: LE.le, LT.lt -/
+/-- info: LE.LE, LT.LT -/
 #guard_msgs in
 run_meta SymM.run do
   let some id ← classifyOrder? (mkConst ``Int) | unreachable!

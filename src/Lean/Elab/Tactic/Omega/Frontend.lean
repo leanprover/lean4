@@ -380,13 +380,13 @@ def pushNot (h P : Expr) : MetaM (Option Expr) := do
     else
       return none
   | .app _ _ =>
-    match_expr (bootstrapRelationExpr P) with
-    | LT.lt α _ x y => match_expr α with
+    match_expr P with
+    | LT.LT α _ x y => match_expr α with
       | Nat => return some (mkApp3 (.const ``Nat.le_of_not_lt []) x y h)
       | Int => return some (mkApp3 (.const ``Int.le_of_not_lt []) x y h)
       | Fin n => return some (mkApp4 (.const ``Fin.le_of_not_lt []) n x y h)
       | _ => return none
-    | LE.le α _ x y => match_expr α with
+    | LE.LE α _ x y => match_expr α with
       | Nat => return some (mkApp3 (.const ``Nat.lt_of_not_le []) x y h)
       | Int => return some (mkApp3 (.const ``Int.lt_of_not_le []) x y h)
       | Fin n => return some (mkApp4 (.const ``Fin.lt_of_not_le []) n x y h)
@@ -396,7 +396,7 @@ def pushNot (h P : Expr) : MetaM (Option Expr) := do
       | Int => return some (mkApp3 (.const ``Int.lt_or_gt_of_ne []) x y h)
       | Fin n => return some (mkApp4 (.const ``Fin.lt_or_gt_of_ne []) n x y h)
       | _ => return none
-    | Dvd.dvd α _ k x => match_expr α with
+    | Dvd.Dvd α _ k x => match_expr α with
       | Nat => return some (mkApp3 (.const ``Nat.emod_pos_of_not_dvd []) k x h)
       | Int =>
         -- This introduces a disjunction that could be avoided by checking `k ≠ 0`.
@@ -437,7 +437,7 @@ partial def addFact (p : MetaProblem) (h : Expr) : OmegaM (MetaProblem × Nat) :
         trace[omega] "rejecting forall: it's not an arrow, or not propositional"
         return (p, 0)
     | .app _ _ =>
-      match_expr (bootstrapRelationExpr t) with
+      match_expr t with
       | Eq α x y =>
         match_expr α with
         | Int =>
@@ -447,7 +447,7 @@ partial def addFact (p : MetaProblem) (h : Expr) : OmegaM (MetaProblem × Nat) :
         | Nat => p.addFact (mkApp3 (.const ``Int.ofNat_congr []) x y h)
         | Fin n => p.addFact (mkApp4 (.const ``Fin.val_congr []) n x y h)
         | _ => pure (p, 0)
-      | LE.le α _ x y =>
+      | LE.LE α _ x y =>
         match_expr α with
         | Int =>
           match x.int? with
@@ -456,19 +456,19 @@ partial def addFact (p : MetaProblem) (h : Expr) : OmegaM (MetaProblem × Nat) :
         | Nat => p.addFact (mkApp3 (.const ``Int.ofNat_le_of_le []) x y h)
         | Fin n => p.addFact (mkApp4 (.const ``Fin.val_le_of_le []) n x y h)
         | _ => pure (p, 0)
-      | LT.lt α _ x y =>
+      | LT.LT α _ x y =>
         match_expr α with
         | Int => p.addFact (mkApp3 (.const ``Int.add_one_le_of_lt []) x y h)
         | Nat => p.addFact (mkApp3 (.const ``Int.ofNat_lt_of_lt []) x y h)
         | Fin n => p.addFact (mkApp4 (.const ``Fin.val_add_one_le_of_lt []) n x y h)
         | _ => pure (p, 0)
-      | GT.gt α _ x y =>
+      | GT.GT α _ x y =>
         match_expr α with
         | Int => p.addFact (mkApp3 (.const ``Int.lt_of_gt []) x y h)
         | Nat => p.addFact (mkApp3 (.const ``Nat.lt_of_gt []) x y h)
         | Fin n => p.addFact (mkApp4 (.const ``Fin.val_add_one_le_of_gt []) n x y h)
         | _ => pure (p, 0)
-      | GE.ge α _ x y =>
+      | GE.GE α _ x y =>
         match_expr α with
         | Int => p.addFact (mkApp3 (.const ``Int.le_of_ge []) x y h)
         | Nat => p.addFact (mkApp3 (.const ``Nat.le_of_ge []) x y h)
@@ -479,7 +479,7 @@ partial def addFact (p : MetaProblem) (h : Expr) : OmegaM (MetaProblem × Nat) :
         | Int => p.addFact (mkApp3 (.const ``Int.lt_or_gt_of_ne []) x y h)
         | Nat => p.addFact (mkApp3 (.const ``Nat.lt_or_gt_of_ne []) x y h)
         | _ => pure (p, 0)
-      | Dvd.dvd α _ k x =>
+      | Dvd.Dvd α _ k x =>
         match_expr α with
         | Int => p.addFact (mkApp3 (.const ``Int.emod_eq_zero_of_dvd []) k x h)
         | Nat => p.addFact (mkApp3 (.const ``Nat.mod_eq_zero_of_dvd []) k x h)

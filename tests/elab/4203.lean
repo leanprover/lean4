@@ -1,7 +1,7 @@
 class Fintype (α : Type u) where
 
 class Preorder (α : Type u) extends LT α, LE α where
-  lt := fun a b => a ≤ b ∧ ¬b ≤ a
+  LT := fun a b => a ≤ b ∧ ¬b ≤ a
 
 structure Mappish (dIn dOut : Type u) [Fintype dIn] [Fintype dOut] where
   k : Nat
@@ -21,7 +21,7 @@ Hint: Type class instance resolution failures can be inspected with the `set_opt
 #guard_msgs in
 def MappishOrder [DecidableEq dIn] : Preorder
     (Σ dOut : Sigma (fun t ↦ Fintype t × DecidableEq t), let fin := dOut.snd.1; Mappish dIn dOut.fst) where
-le Λ₁ Λ₂ := by
+LE Λ₁ Λ₂ := by
     let u := Λ₁.fst.fst;
     let v := Λ₂.fst.fst;
     let ⟨w,x⟩ := Λ₁.fst.snd;

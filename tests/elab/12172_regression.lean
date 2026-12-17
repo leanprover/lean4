@@ -28,7 +28,7 @@ class MeasurableSpace (α : Type u) where
   dummy : Unit := ()
 
 instance {α : Type u} : LE (MeasurableSpace α) where
-  le _ _ := True
+  LE _ _ := True
 
 structure Measure (α : Type u) [MeasurableSpace α] where
   val : Nat

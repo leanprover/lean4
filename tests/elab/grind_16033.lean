@@ -7,18 +7,18 @@ variable (c : Nat)
 
 /--
 info: Try these:
-  [apply] grind only [= Nat.min_def, #25f6]
+  [apply] grind only [= Nat.min_def, #fcab]
   [apply] grind only [= Nat.min_def]
   [apply] grind =>
     instantiate only [= Nat.min_def]
-    cases #25f6
+    cases #fcab
 -/
 #guard_msgs in
 example : ∀ a b : Nat, a ≤ b → min a c ≤ a → min a c ≤ c → min a c ≤ min b c := fun x x _ _ _ => by
   grind?
 
 example : ∀ a b : Nat, a ≤ b → min a c ≤ a → min a c ≤ c → min a c ≤ min b c := fun x x _ _ _ => by
-  grind only [= Nat.min_def, #25f6]
+  grind only [= Nat.min_def, #fcab]
 
 example : ∀ a b : Nat, a ≤ b → min a c ≤ a → min a c ≤ c → min a c ≤ min b c := fun x x _ _ _ => by
   grind only [= Nat.min_def]
@@ -26,4 +26,4 @@ example : ∀ a b : Nat, a ≤ b → min a c ≤ a → min a c ≤ c → min a c
 example : ∀ a b : Nat, a ≤ b → min a c ≤ a → min a c ≤ c → min a c ≤ min b c := fun x x _ _ _ => by
   grind =>
     instantiate only [= Nat.min_def]
-    cases #25f6
+    cases #fcab

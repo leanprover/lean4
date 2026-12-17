@@ -16,12 +16,12 @@ trace: [grind.assert] Not
 [grind.assert] Not
       (@Eq Nat (@Fin.val (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) i)
         (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))))
-[grind.assert] @LE.le Nat instLENat (@Fin.val (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) i)
+[grind.assert] @LE.LE Nat instLENat (@Fin.val (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) i)
       (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))
 [grind.assert] Not
       (@Eq Nat (@Fin.val (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) i)
         (@OfNat.ofNat Nat (nat_lit 0) (instOfNatNat (nat_lit 0))))
-[grind.assert] @LE.le Nat instLENat (@Fin.val (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) i)
+[grind.assert] @LE.LE Nat instLENat (@Fin.val (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) i)
       (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1)))
 -/
 #guard_msgs in

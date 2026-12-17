@@ -107,14 +107,16 @@ static inline uint32_t jit_a_is_src(unsigned op) {
 }
 static inline __attribute__((always_inline)) u64 jit_undef(void) { u64 x; __asm__("" : "=r"(x)); return x; }
 typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
-/* the mask argument is unused: `undef_` costs no instruction */
-#define JIT_DISPATCH_ACC(nip, a) do { const uint32_t * nip_ = (nip); u64 undef_; __asm__("" : "=r"(undef_)); \
+/* the mask argument of a dispatch is unused: an undefined value in the register of that argument (`r14`
+   under `preserve_none`) costs no instruction */
+#define JIT_UNDEF_MASK(v) register u64 v __asm__("r14"); __asm__("" : "=r"(v))
+#define JIT_DISPATCH_ACC(nip, a) do { const uint32_t * nip_ = (nip); JIT_UNDEF_MASK(undef_); \
     __attribute__((musttail)) return (*(const jit_handler_u4 *)nip_)(fp, nip_, undef_, kp, base, (a)); } while (0)
 #define JIT_DISPATCH(nip) JIT_DISPATCH_ACC(nip, jit_undef())
 /* in a superinstruction, the handler of the next instruction is known */
-#define JIT_NEXT_CASE2(a, b) case JIT_FOP_##a##__##b: { u64 undef_; __asm__("" : "=r"(undef_)); \
+#define JIT_NEXT_CASE2(a, b) case JIT_FOP_##a##__##b: { JIT_UNDEF_MASK(undef_); \
     __attribute__((musttail)) return op_##b(fp, nx_, undef_, kp, base, acc_); }
-#define JIT_NEXT_CASE3(a, b, c) case JIT_FOP_##a##__##b##__##c: { u64 undef_; __asm__("" : "=r"(undef_)); \
+#define JIT_NEXT_CASE3(a, b, c) case JIT_FOP_##a##__##b##__##c: { JIT_UNDEF_MASK(undef_); \
     __attribute__((musttail)) return op_##b##__##c(fp, nx_, undef_, kp, base, acc_); }
 #define NEXT() do { const uint32_t * nx_ = ip + JIT_IWORDS(mask); \
     u64 acc_ = ((mask >> 30) & 3) == 3 ? acc : ((mask >> 31) & 1) ? SLOT(A) : jit_undef(); \

@@ -674,11 +674,11 @@ def mkDecideProof (p : Expr) : MetaM Expr := do
 
 /-- Returns `a < b` -/
 def mkLt (a b : Expr) : MetaM Expr :=
-  mkAppM ``LT.lt #[a, b]
+  mkAppM (bootstrapRelationName ``LT.lt) #[a, b]
 
 /-- Returns `a <= b` -/
 def mkLe (a b : Expr) : MetaM Expr :=
-  mkAppM ``LE.le #[a, b]
+  mkAppM (bootstrapRelationName ``LE.le) #[a, b]
 
 /-- Returns `Inhabited.default α` -/
 def mkDefault (α : Expr) : MetaM Expr :=
@@ -823,10 +823,10 @@ private def mkBinaryRel (className : Name) (rName : Name) (a b : Expr) : MetaM E
   return mkApp4 (mkConst rName [u]) aType inst a b
 
 /-- Returns `a ≤ b`. This method assumes `a` and `b` have the same type. -/
-def mkLE (a b : Expr) : MetaM Expr := mkBinaryRel ``LE ``LE.le a b
+def mkLE (a b : Expr) : MetaM Expr := mkBinaryRel ``LE (bootstrapRelationName ``LE.le) a b
 
 /-- Returns `a < b`. This method assumes `a` and `b` have the same type. -/
-def mkLT (a b : Expr) : MetaM Expr := mkBinaryRel ``LT ``LT.lt a b
+def mkLT (a b : Expr) : MetaM Expr := mkBinaryRel ``LT (bootstrapRelationName ``LT.lt) a b
 
 /-- Given `h : a = b`, returns a proof for `a ↔ b`. -/
 def mkIffOfEq (h : Expr) : MetaM Expr := do

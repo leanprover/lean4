@@ -380,7 +380,7 @@ def pushNot (h P : Expr) : MetaM (Option Expr) := do
     else
       return none
   | .app _ _ =>
-    match_expr P with
+    match_expr (bootstrapRelationExpr P) with
     | LT.lt α _ x y => match_expr α with
       | Nat => return some (mkApp3 (.const ``Nat.le_of_not_lt []) x y h)
       | Int => return some (mkApp3 (.const ``Int.le_of_not_lt []) x y h)
@@ -437,7 +437,7 @@ partial def addFact (p : MetaProblem) (h : Expr) : OmegaM (MetaProblem × Nat) :
         trace[omega] "rejecting forall: it's not an arrow, or not propositional"
         return (p, 0)
     | .app _ _ =>
-      match_expr t with
+      match_expr (bootstrapRelationExpr t) with
       | Eq α x y =>
         match_expr α with
         | Int =>

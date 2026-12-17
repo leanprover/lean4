@@ -129,7 +129,7 @@ private def isInterpreted (e : Expr) : GoalM Bool := do
   the rewrite would produce a type incorrect term. Thus, we may have `LT.lt` applications in
   the goal.
   -/
-  return f.isConstOf ``LE.le || f.isConstOf ``Dvd.dvd || f.isConstOf ``LT.lt
+  return f.isConstOf (bootstrapRelationName ``LE.le) || f.isConstOf (bootstrapRelationName ``Dvd.dvd) || f.isConstOf (bootstrapRelationName ``LT.lt)
 
 private def eqAssignment (a b : Expr) : GoalM Bool := do
   let some v₁ ← getAssignmentExt? a | return false

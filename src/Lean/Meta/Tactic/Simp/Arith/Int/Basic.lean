@@ -185,7 +185,7 @@ partial def eqCnstr? (e : Expr) : M (Option (Int.Internal.Linear.Expr × Int.Int
   | _, _ => return (a, b)
 
 partial def leCnstr? (e : Expr) : M (Option (Int.Internal.Linear.Expr × Int.Internal.Linear.Expr)) := OptionT.run do
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | Int.le a b =>
     return (← toLinearExpr a, ← toLinearExpr b)
   | Int.lt a b =>
@@ -209,7 +209,7 @@ partial def leCnstr? (e : Expr) : M (Option (Int.Internal.Linear.Expr × Int.Int
   | _ => failure
 
 partial def dvdCnstr? (e : Expr) : M (Option (Int × Int.Internal.Linear.Expr)) := OptionT.run do
-  let_expr Dvd.dvd α inst k b ← e | failure
+  let_expr Dvd.dvd α inst k b ← bootstrapRelationExpr e | failure
   let_expr Int ← α | failure
   guard (← DefEq.isInstDvdInt inst)
   let some k ← getIntValue? k | failure

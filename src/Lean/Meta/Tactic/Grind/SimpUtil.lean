@@ -35,8 +35,8 @@ def registerNormTheorems (preDeclNames : Array Name) (postDeclNames : Array Name
   normSymExt.add (.pre (← Sym.Simp.mkTheoremFromDecl ``Nat.not_le_eq)) .global
   normSymExt.add (.pre (← Sym.Simp.mkTheoremFromDecl ``Int.not_le_eq)) .global
   -- The declarations `getNormTheorems` unfolds.
-  addNormSymDeclToUnfold ``GE.ge .global
-  addNormSymDeclToUnfold ``GT.gt .global
+  addNormSymDeclToUnfold (bootstrapRelationName ``GE.ge) .global
+  addNormSymDeclToUnfold (bootstrapRelationName ``GT.gt) .global
   addNormSymDeclToUnfold ``Nat.cast .global
   addNormSymDeclToUnfold ``Bool.xor .global
   addNormSymDeclToUnfold ``Ne .global
@@ -88,7 +88,7 @@ builtin_simproc_decl simpDIte (@dite _ _ _ _ _) := fun e => do
 
 builtin_simproc_decl pushNot (Not _) := fun e => do
  let_expr Not p ← e | return .continue
- match_expr p with
+ match_expr (bootstrapRelationExpr p) with
  | True => return .visit { expr := mkConst ``False, proof? := some <| mkConst ``Grind.not_true  }
  | False => return .visit { expr := mkConst ``True, proof? := some <| mkConst ``Grind.not_false  }
  | And q r => return .visit { expr := mkApp2 (mkConst ``Or) (mkNot q) (mkNot r), proof? := some <| mkApp2 (mkConst ``Grind.not_and) q r }
@@ -190,8 +190,8 @@ private def addDeclToUnfold (s : SimpTheorems) (declName : Name) : MetaM SimpThe
 
 def getNormTheorems : MetaM SimpTheorems := do
   let mut thms ← normExt.getTheorems
-  thms ← addDeclToUnfold thms ``GE.ge
-  thms ← addDeclToUnfold thms ``GT.gt
+  thms ← addDeclToUnfold thms (bootstrapRelationName ``GE.ge)
+  thms ← addDeclToUnfold thms (bootstrapRelationName ``GT.gt)
   thms ← addDeclToUnfold thms ``Nat.cast
   thms ← addDeclToUnfold thms ``Bool.xor
   thms ← addDeclToUnfold thms ``Ne

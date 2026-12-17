@@ -66,13 +66,13 @@ builtin_dsimproc [simp, seval] reduceVal (Char.val _) := fun e => do
   return .done <| toExpr c.val
 
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceLT  (( _ : Char) < _)  := reduceBinPred ``LT.lt 4 (. < .)
+builtin_simproc [simp, seval] reduceLT  (( _ : Char) < _)  := reduceBinPred (bootstrapRelationName ``LT.lt) 4 (. < .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceLE  (( _ : Char) ≤ _)  := reduceBinPred ``LE.le 4 (. ≤ .)
+builtin_simproc [simp, seval] reduceLE  (( _ : Char) ≤ _)  := reduceBinPred (bootstrapRelationName ``LE.le) 4 (. ≤ .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceGT  (( _ : Char) > _)  := reduceBinPred ``GT.gt 4 (. > .)
+builtin_simproc [simp, seval] reduceGT  (( _ : Char) > _)  := reduceBinPred (bootstrapRelationName ``GT.gt) 4 (. > .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
-builtin_simproc [simp, seval] reduceGE  (( _ : Char) ≥ _)  := reduceBinPred ``GE.ge 4 (. ≥ .)
+builtin_simproc [simp, seval] reduceGE  (( _ : Char) ≥ _)  := reduceBinPred (bootstrapRelationName ``GE.ge) 4 (. ≥ .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine
 builtin_simproc [simp, seval] reduceEq  (( _ : Char) = _)  := reduceBinPred ``Eq 3 (. = .)
 set_option linter.coreInternal.internalModule false in -- User-facing builtin simprocs are fine

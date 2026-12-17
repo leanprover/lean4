@@ -633,7 +633,7 @@ def evalUSizeToNat (a : Expr) : EvalM Result := do
   unless n < UInt32.size do return .rfl
   let e ← share <| toExpr n
   let bound := mkNatLit UInt32.size
-  let lt := mkApp4 (mkConst ``LT.lt [0]) (mkConst ``Nat) (mkConst ``instLTNat) e bound
+  let lt := mkApp4 (mkConst (bootstrapRelationName ``LT.lt) [0]) (mkConst ``Nat) (mkConst ``instLTNat) e bound
   let h := mkApp3 (mkConst ``of_decide_eq_true) lt (mkApp2 (mkConst ``Nat.decLt) e bound)
     (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true))
   return .step e (mkApp2 (mkConst ``USize.toNat_ofNat_of_lt_32) e h) (done := true)
@@ -926,7 +926,7 @@ def evalToString (α : Expr) (a : Expr) : SimpM Result :=
 set_option maxRecDepth 1024 in
 /-- Evaluation step of `evalGround`. -/
 def evalGroundCore (e : Expr) : EvalM Result :=
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | HAdd.hAdd α _ _ _ a b => evalAdd α a b
   | HSub.hSub α _ _ _ a b => evalSub α a b
   | HMul.hMul α _ _ _ a b => evalMul α a b

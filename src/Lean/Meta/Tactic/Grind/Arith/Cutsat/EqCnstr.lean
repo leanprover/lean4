@@ -551,7 +551,7 @@ private def isForbiddenParent (parent? : Option Expr) (k : SupportedTermKind) : 
   -- Remark: we added it to prevent natCast_sub from being expanded twice.
   if declName == ``NatCast.natCast then return true
   if k matches .div | .mod | .sub | .pow | .neg | .natAbs | .toNat | .natCast | .finVal | .finMk then return false
-  if declName == ``HAdd.hAdd || declName == ``LE.le || declName == ``Dvd.dvd then return true
+  if declName == ``HAdd.hAdd || declName == (bootstrapRelationName ``LE.le) || declName == (bootstrapRelationName ``Dvd.dvd) then return true
   match k with
   | .add => return false
   | .mul => return declName == ``HMul.hMul
@@ -626,7 +626,7 @@ Asserts the fact `h : lhs = rhs` or `h : lhs ≤ rhs` over `Int` directly into c
 to the E-graph.
 -/
 private def assertLinearFact (h : Expr) (gen : Nat) : GoalM Unit := do
-  match_expr (← inferType h) with
+  match_expr (bootstrapRelationExpr (← inferType h)) with
   | Eq _ l r =>
     let lhs ← toLinearExpr l gen
     let rhs ← toLinearExpr r gen

@@ -242,9 +242,9 @@ where
     let zsmulFn ← internalizeFn <| mkApp4 (mkConst ``HSMul.hSMul [0, u, u]) Int.mkType type type zsmulInst
     let nsmulFn ← internalizeFn <| mkApp4 (mkConst ``HSMul.hSMul [0, u, u]) Nat.mkType type type nsmulInst
     let leFn? ← leInstQ?.mapM fun leInstQ =>
-      internalizeFn <| mkApp2 (mkConst ``LE.le [u]) type leInstQ
+      internalizeFn <| mkApp2 (mkConst (bootstrapRelationName ``LE.le) [u]) type leInstQ
     let ltFn? ← ltInstQ?.mapM fun ltInstQ =>
-      internalizeFn <| mkApp2 (mkConst ``LT.lt [u]) type ltInstQ
+      internalizeFn <| mkApp2 (mkConst (bootstrapRelationName ``LT.lt) [u]) type ltInstQ
     let id := (← get').structs.size
     let struct : Struct := {
       id, type, u, intModuleInst,
@@ -327,11 +327,11 @@ where
     ensureToHomoFieldDefEq zsmulInst intModuleInst ``Grind.IntModule.zsmul ``instHSMul u type (some Int.mkType)
     ensureToHomoFieldDefEq nsmulInst intModuleInst ``Grind.IntModule.nsmul ``instHSMul u type (some Nat.mkType)
     let leFn? ← if let some leInst := leInst? then
-      some <$> (internalizeFn <| mkApp2 (mkConst ``LE.le [u]) type leInst)
+      some <$> (internalizeFn <| mkApp2 (mkConst (bootstrapRelationName ``LE.le) [u]) type leInst)
     else
       pure none
     let ltFn? ← if let some ltInst := ltInst? then
-      some <$> (internalizeFn <| mkApp2 (mkConst ``LT.lt [u]) type ltInst)
+      some <$> (internalizeFn <| mkApp2 (mkConst (bootstrapRelationName ``LT.lt) [u]) type ltInst)
     else
       pure none
     let zsmulFn? ← getHSMulIntFn? u type

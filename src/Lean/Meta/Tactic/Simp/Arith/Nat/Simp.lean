@@ -41,7 +41,7 @@ def simpCnstr? (e : Expr) : MetaM (Option (Expr × Expr)) := do
   if let some arg := e.not? then
     let mut eNew? := none
     let mut h₁    := default
-    match_expr arg with
+    match_expr (bootstrapRelationExpr arg) with
     | LE.le α _ a b =>
       let_expr Nat ← α | pure ()
       eNew? := some (mkNatLE (mkNatAdd b (mkNatLit 1)) a)

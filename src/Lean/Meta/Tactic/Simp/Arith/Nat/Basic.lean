@@ -136,7 +136,7 @@ where
     | _ => addAsVar e
 
 partial def toLinearCnstr? (e : Expr) : M (Option LinearCnstr) := OptionT.run do
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | Eq α a b =>
     let_expr Nat ← α | failure
     return { eq := true, lhs := (← toLinearExpr a), rhs := (← toLinearExpr b) }

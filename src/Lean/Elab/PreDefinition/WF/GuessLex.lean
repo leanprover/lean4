@@ -388,7 +388,7 @@ partial def isNatCmp (e : Expr) : MetaM (Option (Expr × Expr)) := withReducible
   | Not e' => Option.map (Prod.swap) <$> isNatCmp e'
   | _ =>
     let (α, e₁, e₂) ←
-      match_expr e with
+      match_expr (bootstrapRelationExpr e) with
       | LT.lt α _ e₁ e₂ => pure (α, e₁, e₂)
       | LE.le α _ e₁ e₂ => pure (α, e₁, e₂)
       | GT.gt α _ e₁ e₂ => pure (α, e₂, e₁)
@@ -451,9 +451,9 @@ instance : ToFormat GuessLexRel where
 
 /-- Given a `GuessLexRel`, produce a binary `Expr` that relates two `Nat` values accordingly. -/
 def GuessLexRel.toNatRel : GuessLexRel → Expr
-  | lt => mkAppN (mkConst ``LT.lt [Level.zero]) #[mkConst ``Nat, mkConst ``instLTNat]
+  | lt => mkAppN (mkConst (bootstrapRelationName ``LT.lt) [Level.zero]) #[mkConst ``Nat, mkConst ``instLTNat]
   | eq => mkAppN (mkConst ``Eq [Level.one]) #[mkConst ``Nat]
-  | le => mkAppN (mkConst ``LE.le [Level.zero]) #[mkConst ``Nat, mkConst ``instLENat]
+  | le => mkAppN (mkConst (bootstrapRelationName ``LE.le) [Level.zero]) #[mkConst ``Nat, mkConst ``instLENat]
   | no_idea => unreachable!
 
 /--

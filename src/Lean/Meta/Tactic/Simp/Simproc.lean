@@ -82,6 +82,9 @@ Given a declaration name `declName`, store the discrimination tree keys and the 
 This method is invoked by the command `builtin_simproc_pattern%` elaborator.
 -/
 def registerBuiltinSimprocCore (declName : Name) (key : Array SimpTheoremKey) (proc : Sum Simproc DSimproc) : IO Unit := do
+  let key := key.map fun
+    | .const n arity => .const (bootstrapRelationName n) arity
+    | k => k
   unless (← initializing) do
     throw (IO.userError s!"Invalid builtin simproc declaration: It can only be registered during initialization")
   if (← builtinSimprocDeclsRef.get).keys.contains declName then

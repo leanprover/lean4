@@ -76,7 +76,7 @@ def simpEq? (e : Expr) : MetaM (Option (Expr × Expr)) := do
 
 def simpLe? (e : Expr) (checkIfModified : Bool) : MetaM (Option (Expr × Expr)) := do
   -- If `e` is not already a `≤`, then we should not check whether it has changed.
-  let checkIfModified := e.isAppOf ``LE.le && checkIfModified
+  let checkIfModified := e.isAppOf (bootstrapRelationName ``LE.le) && checkIfModified
   let some (a, b, atoms) ← leCnstr? e | return none
   let e := mkIntLE (← a.denoteExpr (atoms[·]!)) (← b.denoteExpr (atoms[·]!))
   let p := a.sub b |>.norm
@@ -110,7 +110,7 @@ def simpRel? (e : Expr) : MetaM (Option (Expr × Expr)) := do
   if let some arg := e.not? then
     let mut eNew? := none
     let mut h₁    := default
-    match_expr arg with
+    match_expr (bootstrapRelationExpr arg) with
     | LE.le α _ lhs rhs =>
       let_expr Int ← α | pure ()
       eNew?   := some (mkIntLE (mkIntAdd rhs (mkIntLit 1)) lhs)

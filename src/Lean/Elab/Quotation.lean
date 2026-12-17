@@ -454,7 +454,7 @@ private partial def getHeadInfo (alt : Alt) : TermElabM HeadInfo :=
           let sliceDiscr ← `(mkNullNode (__discr.getArgs.extract $(quote idx) (Nat.sub __discr.getNumArgs $(quote numSuffix))))
           let suffixDiscrs ← (List.range numSuffix).mapM fun i =>
             `(Syntax.getArg __discr (Nat.sub __discr.getNumArgs $(quote (numSuffix - i))))
-          `(ite (GE.ge __discr.getNumArgs $(quote (quoted.getNumArgs - 1)))
+          `(ite (__discr.getNumArgs ≥ $(quote (quoted.getNumArgs - 1)))
               $(← yes (prefixDiscrs ++ sliceDiscr :: suffixDiscrs))
               $(← no))
       }

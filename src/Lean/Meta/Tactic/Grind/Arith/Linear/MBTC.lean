@@ -41,7 +41,7 @@ private def hasTheoryVar (e : Expr) : GoalM Bool := do
 private def isInterpreted (e : Expr) : GoalM Bool := do
   if isInterpretedTerm e then return true
   let f := e.getAppFn
-  return f.isConstOf ``LE.le || f.isConstOf ``LT.lt || f.isConstOf ``Dvd.dvd
+  return f.isConstOf (bootstrapRelationName ``LE.le) || f.isConstOf (bootstrapRelationName ``LT.lt) || f.isConstOf (bootstrapRelationName ``Dvd.dvd)
 
 private def eqAssignment (a b : Expr) : GoalM Bool := do
   let structId₁? := (← get').exprToStructId.find? { expr := a }

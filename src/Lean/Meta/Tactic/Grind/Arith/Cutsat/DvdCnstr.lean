@@ -127,7 +127,7 @@ private def DvdCnstr.assertCore (c : DvdCnstr) : GoalM Unit := do
     c.assert
 
 def propagateIntDvd (e : Expr) : GoalM Unit := do
-  let_expr Dvd.dvd _ inst a b ← e | return ()
+  let_expr Dvd.dvd _ inst a b ← bootstrapRelationExpr e | return ()
   unless (← Structural.isInstDvdInt inst) do return ()
   let some d ← getIntValue? a
     | reportIssue! "non-linear divisibility constraint found{indentExpr e}"; return ()
@@ -139,7 +139,7 @@ def propagateIntDvd (e : Expr) : GoalM Unit := do
     pushNewFact <| mkApp4 (mkConst ``Int.Internal.Linear.of_not_dvd) a b eagerReflBoolTrue (mkOfEqFalseCore e (← mkEqFalseProof e))
 
 def propagateNatDvd (e : Expr) : GoalM Unit := do
-  let_expr Dvd.dvd _ inst d₀ a := e | return ()
+  let_expr Dvd.dvd _ inst d₀ a := bootstrapRelationExpr e | return ()
   unless (← Structural.isInstDvdNat inst) do return ()
   let some d ← getNatValue? d₀
     | reportIssue! "non-linear divisibility constraint found{indentExpr e}"; return ()
@@ -157,7 +157,7 @@ def propagateNatDvd (e : Expr) : GoalM Unit := do
 
 builtin_grind_propagator propagateDvd ↓Dvd.dvd := fun e => do
   unless (← getConfig).lia do return ()
-  let_expr Dvd.dvd α _ _ _ ← e | return ()
+  let_expr Dvd.dvd α _ _ _ ← bootstrapRelationExpr e | return ()
   if α.isConstOf ``Nat then
     propagateNatDvd e
   else

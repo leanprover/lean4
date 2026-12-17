@@ -21,7 +21,7 @@ def isSupportedType (α  : Expr) : GoalM Bool := do
     return false
 
 partial def isRelevantPred (e : Expr) : GoalM Bool :=
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | Not p => isRelevantPred p
   | And p q => isRelevantPred p <||> isRelevantPred q
   | Or p q => isRelevantPred p <||> isRelevantPred q

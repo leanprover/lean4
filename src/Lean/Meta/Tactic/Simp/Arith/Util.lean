@@ -43,7 +43,7 @@ def isLinearTerm (e : Expr) : Bool :=
   isLinearTerm? e |>.isSome
 
 def isLinearPosCnstr (e : Expr) : Bool :=
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | Eq α _ _ => isSupportedType α
   | Ne α _ _ => isSupportedType α
   | LE.le α _ _ _ => isSupportedType α
@@ -58,7 +58,7 @@ def isLinearCnstr (e : Expr) : Bool :=
   | _ => isLinearPosCnstr e
 
 def isDvdCnstr (e : Expr) : Bool :=
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | Dvd.dvd α _ _ _ => isSupportedType α
   | _ => false
 

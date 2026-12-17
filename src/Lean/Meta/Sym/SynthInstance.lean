@@ -84,7 +84,7 @@ def getBuiltinInstance? (type : Expr) : Option Expr :=
     else if α.isConstOf ``Nat then some (mkApp (mkConst ``instOfNatNat) n)
     else none
   | Decidable p =>
-    match_expr p with
+    match_expr (bootstrapRelationExpr p) with
     | LE.le α i a b =>
       if α.isConstOf ``Int && i.isConstOf ``Int.instLEInt then some (mkApp2 (mkConst ``Int.decLe) a b)
       else if α.isConstOf ``Nat && i.isConstOf ``instLENat then some (mkApp2 (mkConst ``Nat.decLe) a b)

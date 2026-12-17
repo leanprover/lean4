@@ -15,7 +15,7 @@ public section
 namespace Lean.Meta.Sym.Simp
 
 private def isRelation (e : Expr) : Bool :=
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | Eq _ _ _ => true
   | LE.le _ _ _ _ => true
   | LT.lt _ _ _ _ => true
@@ -101,7 +101,7 @@ The other ground cases (`k = 0`, `0 ≤ k`) are handled by `evalGround`. Intende
 `post` simproc, after `simpArith` has cancelled the common part of the two sides.
 -/
 def simpNatRel : Simproc := fun e => do
-  match_expr e with
+  match_expr (bootstrapRelationExpr e) with
   | Eq α lhs rhs =>
     let .const ``Nat _ := α | return .rfl
     if isNatZero rhs then

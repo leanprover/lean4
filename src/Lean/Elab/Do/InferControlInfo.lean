@@ -11,6 +11,7 @@ public import Lean.Elab.Do.ForwardSyntax
 import Lean.Util.PtrSet
 meta import Lean.Parser.Do
 import Lean.Elab.Do.PatternVar
+import Lean.Elab.Do.NestedActions
 
 public section
 
@@ -164,6 +165,11 @@ partial def ofElem (stx : DoElem) : InferM ControlInfo := do
     some <$> (liftMacroM <| liftExcept stxNew? : TermElabM Syntax)
   if let some stxNew := stxNew? then
     return ← ofElem ⟨stxNew⟩
+
+  -- `elabDoElem` elaborates the lifted nested actions in front of `stx'`.
+  let (lifts, stx') ← expandNestedActions stx
+  unless lifts.isEmpty do
+    return ← (lifts.push stx').foldlM (fun info elem => info.sequence <$> ofElem elem) .pure
 
   match stx with
   | `(doElem| break) => return { breaks := true, numRegularExits := 0, noFallthrough := true }

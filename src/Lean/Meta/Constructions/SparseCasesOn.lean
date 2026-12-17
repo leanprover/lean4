@@ -42,6 +42,17 @@ builtin_initialize sparseCasesOnInfoExt : MapDeclarationExtension SparseCasesOnI
     let exported := s.filter (fun n _ => env.hasExposedBody n) |>.toArray
     { exported, server := exported, «private» := all })
 
+def sparseCasesOnKey (env : Environment) (indName : Name) (ctors : Array Name) : SparseCasesOnKey :=
+  { indName, ctors, isPrivate := env.header.isModule && !env.isExporting }
+
+/--
+The sparse `casesOn` that `mkSparseCasesOn indName ctors` returns without creating a new one, if
+any. Sparse `casesOn` are only reused within the module that created them.
+-/
+public def findSparseCasesOn? (indName : Name) (ctors : Array Name) : CoreM (Option Name) := do
+  let env ← getEnv
+  return (sparseCasesOnCacheExt.getState env).find? (sparseCasesOnKey env indName ctors)
+
 /--
 This module creates sparse variants of `casesOn` that have arms only for some of the constructors,
 offering a catch-all.
@@ -59,7 +70,7 @@ not benefit from a more sophisticated implementation unless it has itself native
 -/
 public def mkSparseCasesOn (indName : Name) (ctors : Array Name) : MetaM Name := do
   let env ← getEnv
-  let key := { indName, ctors , isPrivate := env.header.isModule && !env.isExporting}
+  let key := sparseCasesOnKey env indName ctors
   if let some name := (sparseCasesOnCacheExt.getState env).find? key then
     return name
 

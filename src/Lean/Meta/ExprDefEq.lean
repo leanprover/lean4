@@ -61,6 +61,12 @@ register_builtin_option backward.isDefEq.respectTransparency.types : Bool := {
   when checking whether the type of a metavariable matches the type of the term being assigned to it."
 }
 
+/-- This option has been created for bootstrapping and has no effect yet. -/
+register_builtin_option backward.isDefEq.preventMistypedInstances : Bool := {
+  defValue := false
+  descr    := "This option has been created for bootstrapping and has no effect yet."
+}
+
 /--
 Controls whether non-instance implicit arguments get their transparency bumped to
 `TransparencyMode.implicit` during `isDefEq`.

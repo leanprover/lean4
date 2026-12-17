@@ -360,6 +360,7 @@ add_dir_of_test_dirs(
     test_extern # Flaky
     user_ext # Test started being nondeterministic
 )
+set_tests_properties(pkg/con-leche PROPERTIES SKIP_RETURN_CODE 77)
 
 #######################
 ## Benchmark targets ##

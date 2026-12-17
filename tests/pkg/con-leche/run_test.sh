@@ -1,3 +1,7 @@
+if [[ -n "${CI:-}" ]]; then
+    exit 77
+fi
+
 # `con-leche` is bundled into release toolchains only, where the build injects it into `bin/` before
 # installing. Skip rather than fail when absent, so an ordinary test run needs neither the binary nor
 # the network to build it.

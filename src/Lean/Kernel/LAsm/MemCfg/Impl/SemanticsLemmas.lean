@@ -18,10 +18,10 @@ theorem Body.Wp.letin_cps {t t' argts args} {op : Op argts t'} {k} {Q : Body.Sta
     @Body.Wp.letin t env state t' k Q (fun state x => Body.Wp env state (k x) Q) argts args op h (fun _ hx => hx)
 
 theorem Body.Wp.loop_measure {env state t t_c t_b body after} {Q : Body.State → Ty.Interp t → Prop}
-    (I : Nat → Pre t_c) (P_b : Pre t_b) {n arg} (hinit : I n env state arg)
-    (hbody : ∀ n state' a, I n env state' a →
-      Body.Wp env state' (body (fun env'' state'' a' => ∃ m, m < n ∧ I m env'' state'' a') P_b a) Q)
-    (hafter : ∀ state' b, P_b env state' b → Body.Wp env state' (after b) Q) :
+    (I : Nat → Pre t_c) (P_b : Pre t_b) {n arg} (hinit : I n state arg)
+    (hbody : ∀ n state' a, I n state' a →
+      Body.Wp env state' (body (fun state'' a' => ∃ m, m < n ∧ I m state'' a') P_b a) Q)
+    (hafter : ∀ state' b, P_b state' b → Body.Wp env state' (after b) Q) :
     Body.Wp env state (.loop arg body after) Q :=
   .loop _ P_b (hbody n state arg hinit) (fun _ _ ⟨_, _, ha⟩ => loop_measure I P_b ha hbody hafter)
     hafter

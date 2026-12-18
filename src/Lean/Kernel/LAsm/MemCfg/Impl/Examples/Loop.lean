@@ -44,14 +44,14 @@ theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
   unfold loopIdentBody
   step
   step
-  let I : Nat → Pre [W] := fun n env' state' (i, ()) =>
-    env' = env ∧ state' = state ∧ i.toNat ≤ x.toNat ∧ x.toNat - i.toNat = n
-  let P_b : Pre [W] := fun env' state' (i, ()) =>
-    env' = env ∧ state' = state ∧ i = x
+  let I : Nat → Pre [W] := fun n state' (i, ()) =>
+    state' = state ∧ i.toNat ≤ x.toNat ∧ x.toNat - i.toNat = n
+  let P_b : Pre [W] := fun state' (i, ()) =>
+    state' = state ∧ i = x
   refine Body.Wp.loop_measure I P_b (n := x.toNat)
-    ⟨rfl, rfl, Nat.zero_le _, Nat.sub_zero _⟩ ?_ ?_
+    ⟨rfl, Nat.zero_le _, Nat.sub_zero _⟩ ?_ ?_
   · intro n state' ⟨i, ⟨⟩⟩ hI
-    rcases hI with ⟨_, rfl, hle, hsub⟩
+    rcases hI with ⟨rfl, hle, hsub⟩
     step
     apply Body.Wp.ite
     · intro heq
@@ -59,7 +59,7 @@ theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
         by_cases h : i = x
         · exact h
         · simp [h] at heq
-      exact Body.Wp.goto ⟨rfl, rfl, hix⟩
+      exact Body.Wp.goto ⟨rfl, hix⟩
     · intro hne
       have hix : i ≠ x := by
         intro heq
@@ -75,9 +75,9 @@ theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
         rw [BitVec.toNat_add, h1]
         dsimp only [Ty.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes]
         omega
-      exact ⟨x.toNat - (i + 1).toNat, by omega, rfl, rfl, by omega, rfl⟩
+      exact ⟨x.toNat - (i + 1).toNat, by omega, rfl, by omega, rfl⟩
   · intro state' ⟨i, ⟨⟩⟩ hP
-    rcases hP with ⟨_, rfl, hix⟩
+    rcases hP with ⟨rfl, hix⟩
     exact Body.Wp.ret (hQ i hix)
 
 #reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (loopIdentBody Interp.InterpVar (.ofNat _ 7))

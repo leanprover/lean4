@@ -122,7 +122,7 @@ private theorem MemBounded.of_subset {ro m m' : Mem 64} {sp : BitVec 64}
 
 def LabelSound {t : Ty} (env : Body.Env) (sp : BitVec 64) (Q : Body.State → t.Interp → Prop) :
     ∀ ts, Pre ts → LabelVal ts → Prop :=
-  fun _ P l => ∀ state a, MemBounded env.romem state.mem sp → P env state a →
+  fun _ P l => ∀ state a, MemBounded env.romem state.mem sp → P state a →
     (l env sp state a).Sat fun r =>
       ∃ state' v, r = ⟨state', t, v⟩ ∧ Q state' v ∧ (∀ k, k ∈ state'.mem → k ∈ state.mem)
 
@@ -742,7 +742,7 @@ private def FuelLabelOk {t : Ty} (env : Body.Env) (sp : BitVec 64) (Q : Body.Sta
     ∀ ts, Pre ts → FuelLabel ts → Prop :=
   fun _ P l =>
     (∀ n₁ n₂, n₁ ≤ n₂ → LabelMono (l n₁) (l n₂)) ∧
-    (∀ state a, MemBounded env.romem state.mem sp → P env state a →
+    (∀ state a, MemBounded env.romem state.mem sp → P state a →
       ∃ n state' v, l n env sp state a = .ok ⟨state', t, v⟩ ∧ Q state' v ∧
         (∀ k, k ∈ state'.mem → k ∈ state.mem))
 

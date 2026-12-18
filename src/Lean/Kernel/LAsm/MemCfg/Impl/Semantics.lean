@@ -37,7 +37,7 @@ def MemOp.Wp {ts : List Ty} (env : Body.Env) (s : Body.State) :
       Q ⟨s.mem.storeBytes addr (Nat.toBytes mW.bytes x.toNat)⟩ ()
   | _, .prefetch _ _, (_, ()), Q => Q s ()
 
-abbrev Pre : List Ty → Type := fun t => Body.Env → Body.State → vars Ty.Interp t → Prop
+abbrev Pre : List Ty → Type := fun t => Body.State → vars Ty.Interp t → Prop
 
 abbrev WpVar : Var := ⟨ Ty.Interp, Pre, FnWp ⟩
 
@@ -60,12 +60,12 @@ inductive Body.Wp {t : Ty} (env : Body.Env) : Body.State → (b : Body WpVar t) 
     (c = 0 →  Wp env state e_f Q) →
     Wp env state (.ite c e_t e_f) Q
   | goto {state l Q arg} :
-    l env state arg →
+    l state arg →
     Wp env state (.goto arg l) Q
   | loop {state} {Q} {t_b t_c : List Ty} {arg body after} (P_c : Pre t_c) (P_b : Pre t_b) :
     Wp env state ( body P_c P_b arg) Q →
-    (∀ state' arg_c, P_c env state' arg_c → Wp env state' (@Body.loop WpVar t t_c t_b arg_c body after) Q) →
-    (∀ state' arg_b, P_b env state' arg_b → Wp env state' (after arg_b) Q) →
+    (∀ state' arg_c, P_c state' arg_c → Wp env state' (@Body.loop WpVar t t_c t_b arg_c body after) Q) →
+    (∀ state' arg_b, P_b state' arg_b → Wp env state' (after arg_b) Q) →
     Wp env state (@Body.loop WpVar t t_c t_b arg body after) Q
 
 def FuncDef.Wp {argts : List Ty} {t_r : Ty}

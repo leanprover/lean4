@@ -4,6 +4,10 @@ public import LAsm.MemCfg.Impl.Semantics
 
 @[expose] public section
 
+namespace LAsm.MemCfg.Impl
+
+open LAsm.Impl
+
 inductive Res (α : Type) : Type
   | ok (v : α)
   | stuck
@@ -42,9 +46,9 @@ def stackTop : BitVec 64 := BitVec.ofNat 64 (2 ^ 64 - 4096)
 def Mem.unmapRegion (m : Mem 64) (p : BitVec 64) (sz : Nat) : Mem 64 :=
   (List.range sz).foldl (fun acc i => acc.erase (p + BitVec.ofNat 64 i)) m
 
-abbrev AnyVal := Body.State × (t : type) × t.Interp
+abbrev AnyVal := Body.State × (t : Ty) × t.Interp
 
-def AnyVal.get (t : type) (x : AnyVal) : Res (Body.State × t.Interp) :=
+def AnyVal.get (t : Ty) (x : AnyVal) : Res (Body.State × t.Interp) :=
   if h : x.2.1 = t then .ok (x.1, h ▸ x.2.2) else .stuck
 
 theorem AnyVal.get_mk state t v :
@@ -122,13 +126,13 @@ def f64ToUi64Riscv (a : BitVec 64) : BitVec 64 :=
   else if x ≤ 0.0 then 0#64
   else x.toUInt64.toBitVec
 
-def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars type.Interp argts → vars type.Interp ts
+def Op.interp {ts : List Ty} : (argts : List Ty) → Op argts ts → vars Ty.Interp argts → vars Ty.Interp ts
   | _, .const c, () => (c, ())
   -- arithmetic
   | _, .add, (a, b, ()) => (a + b, ())
   | _, .sub, (a, b, ()) => (a - b, ())
   | _, .mul, (a, b, ()) => (a * b, ())
-  | _, .div, (a, b, ()) => (bvDivRiscv a b, ())
+  | _, .sdiv, (a, b, ()) => (bvDivRiscv a b, ())
   | _, .neg, (a, ()) => (-a, ())
   | _, .umulx, (a, b, ()) =>
     let (lo, hi) := bvUmulx a b
@@ -236,14 +240,14 @@ def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars ty
   | _, @Op.ftoui .Fp32 .W64, (a, ()) => (f32ToUi64Riscv a, ())
   | _, @Op.ftoui .Fp64 .W32, (a, ()) => (f64ToUi32Riscv a, ())
   | _, @Op.ftoui .Fp64 .W64, (a, ()) => (f64ToUi64Riscv a, ())
-  | _, @Op.sitof .Fp32 .W32, (a, ()) => (f32ToBits (Int32.ofBitVec a).toFloat32, ())
-  | _, @Op.sitof .Fp32 .W64, (a, ()) => (f32ToBits (Int64.ofBitVec a).toFloat32, ())
-  | _, @Op.sitof .Fp64 .W32, (a, ()) => (f64ToBits (Int32.ofBitVec a).toFloat, ())
-  | _, @Op.sitof .Fp64 .W64, (a, ()) => (f64ToBits (Int64.ofBitVec a).toFloat, ())
-  | _, @Op.uitof .Fp32 .W32, (a, ()) => (f32ToBits (UInt32.ofBitVec a).toFloat32, ())
-  | _, @Op.uitof .Fp32 .W64, (a, ()) => (f32ToBits (UInt64.ofBitVec a).toFloat32, ())
-  | _, @Op.uitof .Fp64 .W32, (a, ()) => (f64ToBits (UInt32.ofBitVec a).toFloat, ())
-  | _, @Op.uitof .Fp64 .W64, (a, ()) => (f64ToBits (UInt64.ofBitVec a).toFloat, ())
+  | _, @Op.sitof .W32 .Fp32, (a, ()) => (f32ToBits (Int32.ofBitVec a).toFloat32, ())
+  | _, @Op.sitof .W64 .Fp32, (a, ()) => (f32ToBits (Int64.ofBitVec a).toFloat32, ())
+  | _, @Op.sitof .W32 .Fp64, (a, ()) => (f64ToBits (Int32.ofBitVec a).toFloat, ())
+  | _, @Op.sitof .W64 .Fp64, (a, ()) => (f64ToBits (Int64.ofBitVec a).toFloat, ())
+  | _, @Op.uitof .W32 .Fp32, (a, ()) => (f32ToBits (UInt32.ofBitVec a).toFloat32, ())
+  | _, @Op.uitof .W64 .Fp32, (a, ()) => (f32ToBits (UInt64.ofBitVec a).toFloat32, ())
+  | _, @Op.uitof .W32 .Fp64, (a, ()) => (f64ToBits (UInt32.ofBitVec a).toFloat, ())
+  | _, @Op.uitof .W64 .Fp64, (a, ()) => (f64ToBits (UInt64.ofBitVec a).toFloat, ())
   -- copy & select
   | _, .copy, (a, ()) => (a, ())
   | _, .select, (c, a, b, ()) => (if c == 1#1 then a else b, ())
@@ -259,9 +263,9 @@ def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars ty
     let (d, c) := bvSubb a b bin
     (d, c, ())
 
-def MemOp.interp {ts : List type} (env : Body.Env) (state : Body.State) :
-    (argts : List type) → MemOp argts ts → vars type.Interp argts →
-      (Body.State × Option (vars type.Interp ts))
+def MemOp.interp {ts : List Ty} (env : Body.Env) (state : Body.State) :
+    (argts : List Ty) → MemOp argts ts → vars Ty.Interp argts →
+      (Body.State × Option (vars Ty.Interp ts))
   | _, .load _ mW dst ext, (a, ()) =>
     let addr := BitVec.zeroExtend 64 a
     match state.mem.loadBytes addr mW.bytes <|> env.romem.loadBytes addr mW.bytes with
@@ -274,21 +278,21 @@ def MemOp.interp {ts : List type} (env : Body.Env) (state : Body.State) :
     | some _ => (⟨state.mem.storeBytes addr (Nat.toBytes mW.bytes v.toNat)⟩, .some ())
   | _, .prefetch _ _, (_, ()) => (state, .some ())
 
-abbrev FnValRes (argts : List type) (t_r : type) : Type :=
-  Body.Env → BitVec 64 → Body.State → vars type.Interp argts → Res (Body.State × t_r.Interp)
-abbrev LabelVal (ts : List type) : Type :=
-  Body.Env → BitVec 64 → Body.State → vars type.Interp ts → Res AnyVal
+abbrev FnValRes (argts : List Ty) (t_r : Ty) : Type :=
+  Body.Env → BitVec 64 → Body.State → vars Ty.Interp argts → Res (Body.State × t_r.Interp)
+abbrev LabelVal (ts : List Ty) : Type :=
+  Body.Env → BitVec 64 → Body.State → vars Ty.Interp ts → Res AnyVal
 
-abbrev InterpVar : VarTy := ⟨type.Interp, LabelVal, FnValRes⟩
+abbrev InterpVar : Var := ⟨Ty.Interp, LabelVal, FnValRes⟩
 
-def Body.interp (fuel : Nat) {t : type} (env : Body.Env) (sp : BitVec 64) (state : Body.State) :
+def Body.interp (fuel : Nat) {t : Ty} (env : Body.Env) (sp : BitVec 64) (state : Body.State) :
     Body InterpVar t → Res AnyVal
   | .ret v => .ok ⟨state, t, v⟩
   | .call f x k =>
     (f env sp state x).bind fun (state', r) => interp fuel env sp state' (k r)
-  | .letin argts args op k => interp fuel env sp state (k (op.interp argts args))
-  | .memop argts args op k =>
-    match op.interp env state argts args with
+  | .letin args op k => interp fuel env sp state (k (Op.interp _ op args))
+  | .memop args op k =>
+    match MemOp.interp env state _ op args with
     | (_, .none) => .stuck
     | (state', .some x) => interp fuel env sp state' (k x)
   | .ite c e_t e_f => if c == 1#1 then interp fuel env sp state e_t else interp fuel env sp state e_f
@@ -325,7 +329,7 @@ def alignUp (addr alignment : Nat) : Nat :=
 
 def Module.interp (fuel : Nat) {sig} (state : Module.State) (addr : Nat) :
     Module InterpVar sig → Res (Module.State × Nat × fns FnValRes sig)
-  | .letconst argts args op k => interp fuel state addr (k (op.interp argts args))
+  | .letconst argts args op k => interp fuel state addr (k (Op.interp argts op args))
   | .letmemUninit size alignment k =>
     let aligned := alignUp addr alignment.bytes
     if aligned + size.toNat ≤ dataLimit then
@@ -347,33 +351,33 @@ def Module.interp (fuel : Nat) {sig} (state : Module.State) (addr : Nat) :
     else .oom
   | .letfn _ f k =>
     interp fuel state addr (k (FuncDef.interp fuel f))
-  | .export_ funcs => .ok (state, addr, funcs)
+  | .ret funcs => .ok (state, addr, funcs)
 
-abbrev FitVar : VarTy := ⟨fun t => Option t.Interp, fun _ => Unit, fun _ _ => Option Nat⟩
+abbrev FitVar : Var := ⟨fun t => Option t.Interp, fun _ => Unit, fun _ _ => Option Nat⟩
 
-def varsNone : (l : List type) → vars (fun t => Option t.Interp) l
+def varsNone : (l : List Ty) → vars (fun t => Option t.Interp) l
   | [] => ()
   | _ :: ts => (none, varsNone ts)
 
-def varsSome : {l : List type} → vars type.Interp l → vars (fun t => Option t.Interp) l
+def varsSome : {l : List Ty} → vars Ty.Interp l → vars (fun t => Option t.Interp) l
   | [], () => ()
   | _ :: _, (a, la) => (some a, varsSome la)
 
-def varsSeq : {l : List type} → vars (fun t => Option t.Interp) l → Option (vars type.Interp l)
+def varsSeq : {l : List Ty} → vars (fun t => Option t.Interp) l → Option (vars Ty.Interp l)
   | [], () => some ()
   | _ :: _, (oa, ola) =>
     match oa, varsSeq ola with
     | some a, some la => some (a, la)
     | _, _ => none
 
-def Body.maxStack {t : type} : Body FitVar t → Option Nat
+def Body.maxStack {t : Ty} : Body FitVar t → Option Nat
   | .ret _ => some 0
   | .call f _ k =>
     match f, Body.maxStack (k none) with
     | some sf, some sk => some (max sf sk)
     | _, _ => none
-  | .letin _ _ _ k => Body.maxStack (k (varsNone _))
-  | .memop _ _ _ k => Body.maxStack (k (varsNone _))
+  | .letin _ _ k => Body.maxStack (k (varsNone _))
+  | .memop _ _ k => Body.maxStack (k (varsNone _))
   | .ite _ e_t e_f =>
     match Body.maxStack e_t, Body.maxStack e_f with
     | some st, some sf => some (max st sf)
@@ -396,7 +400,7 @@ def Module.staticBounds (addr : Nat) {sig} :
     Module FitVar sig → Option (Nat × fns (fun _ _ => Option Nat) sig)
   | .letconst argts args op k =>
     let res := match varsSeq args with
-      | some xs => varsSome (op.interp argts xs)
+      | some xs => varsSome (Op.interp argts op xs)
       | none => varsNone _
     Module.staticBounds addr (k res)
   | .letmemUninit size alignment k =>
@@ -412,7 +416,7 @@ def Module.staticBounds (addr : Nat) {sig} :
     let aligned := alignUp addr alignment.bytes
     Module.staticBounds (aligned + bs.size) (k (some (BitVec.ofNat 64 aligned)))
   | .letfn _ f k => Module.staticBounds addr (k (FuncDef.maxStack f))
-  | .export_ fs => some (addr, fs)
+  | .ret fs => some (addr, fs)
 
 def Module.allocFits (mod : PModuleTy byteArraySig) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
   match Module.staticBounds dataStart (mod FitVar) with
@@ -467,3 +471,5 @@ def findFuelAux (P : Nat → Bool) (n : Nat) (h : Acc (findFuelRel P) n) :
 
 def findFuel (P : Nat → Bool) (h : ∃ k, P k = true) : {k // P k = true} :=
   findFuelAux P 0 (let ⟨k, hk⟩ := h; Nat.sub_self k ▸ findFuel_acc P hk k (Nat.le_refl k))
+
+end LAsm.MemCfg.Impl

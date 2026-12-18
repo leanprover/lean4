@@ -5,6 +5,10 @@ public import LAsm.MemCfg.Impl.Syntax
 
 @[expose] public section
 
+namespace LAsm.MemCfg.Impl
+
+open LAsm.Impl
+
 structure Module.State where
   mem : Mem 64
   romem : Mem 64
@@ -17,12 +21,12 @@ structure Body.State where
 structure Body.Env where
   romem : Mem 64
 
-def FnWp (argts : List type) (t_r : type): Type :=
-  Body.Env → Body.State → vars type.Interp argts → (Body.State → type.Interp t_r → Prop) → Prop
+def FnWp (argts : List Ty) (t_r : Ty): Type :=
+  Body.Env → Body.State → vars Ty.Interp argts → (Body.State → Ty.Interp t_r → Prop) → Prop
 
-def MemOp.Wp {ts : List type} (env : Body.Env) (s : Body.State) :
-    (argts : List type) → (op : MemOp argts ts) →
-      (args : vars type.Interp argts) → (Q : Body.State → vars type.Interp ts → Prop) → Prop
+def MemOp.Wp {ts : List Ty} (env : Body.Env) (s : Body.State) :
+    (argts : List Ty) → (op : MemOp argts ts) →
+      (args : vars Ty.Interp argts) → (Q : Body.State → vars Ty.Interp ts → Prop) → Prop
   | _, .load _ mW dst ext, (a, ()), Q =>
     let addr := BitVec.zeroExtend 64 a
     ∃ bs, (s.mem.loadBytes addr mW.bytes = .some bs ∨ env.romem.loadBytes addr mW.bytes = .some bs) ∧
@@ -33,24 +37,24 @@ def MemOp.Wp {ts : List type} (env : Body.Env) (s : Body.State) :
       Q ⟨s.mem.storeBytes addr (Nat.toBytes mW.bytes x.toNat)⟩ ()
   | _, .prefetch _ _, (_, ()), Q => Q s ()
 
-abbrev Pre : List type → Type := fun t => Body.Env → Body.State → vars type.Interp t → Prop
+abbrev Pre : List Ty → Type := fun t => Body.Env → Body.State → vars Ty.Interp t → Prop
 
-abbrev WpVar : VarTy := ⟨ type.Interp, Pre, FnWp ⟩
+abbrev WpVar : Var := ⟨ Ty.Interp, Pre, FnWp ⟩
 
-inductive Body.Wp {t : type} (env : Body.Env) : Body.State → (b : Body WpVar t) → (Q : Body.State → type.Interp t → Prop) → Prop
+inductive Body.Wp {t : Ty} (env : Body.Env) : Body.State → (b : Body WpVar t) → (Q : Body.State → Ty.Interp t → Prop) → Prop
   | ret {state} {Q v} : Q state v → Wp env state (.ret v) Q
   | call {state f x k Q Q'} :
     f env state x Q' →
     (∀ state' r, Q' state' r → Wp env state' (k r) Q) →
     Wp env state (.call f x k) Q
-  | letin {state} {t' k Q} {Q' : Body.State → vars type.Interp t' → Prop} {argts args op}:
+  | letin {state} {t' k Q} {Q' : Body.State → vars Ty.Interp t' → Prop} {argts args op}:
     (op.Wp argts args (Q' state)) →
     (∀ x, Q' state x → Wp env state (k x) Q) →
-    Wp env state (.letin argts args op k) Q
-  | memop {state t' k Q} {Q' : Body.State → vars type.Interp t' → Prop} {argts args op}:
-    (op.Wp env state argts args Q') →
+    Wp env state (.letin args op k) Q
+  | memop {state t' k Q} {Q' : Body.State → vars Ty.Interp t' → Prop} {argts args op}:
+    (MemOp.Wp env state argts op args Q') →
     (∀ state' x, Q' state' x → Wp env state' (k x) Q) →
-    Wp env state (.memop argts args op k) Q
+    Wp env state (.memop args op k) Q
   | ite {state} {c : BitVec 1} {Q e_t e_f} :
     (c = 1 → Wp env state e_t Q) →
     (c = 0 →  Wp env state e_f Q) →
@@ -58,15 +62,15 @@ inductive Body.Wp {t : type} (env : Body.Env) : Body.State → (b : Body WpVar t
   | goto {state l Q arg} :
     l env state arg →
     Wp env state (.goto arg l) Q
-  | loop {state} {Q} {t_b t_c : List type} {arg body after} (P_c : Pre t_c) (P_b : Pre t_b) :
+  | loop {state} {Q} {t_b t_c : List Ty} {arg body after} (P_c : Pre t_c) (P_b : Pre t_b) :
     Wp env state ( body P_c P_b arg) Q →
     (∀ state' arg_c, P_c env state' arg_c → Wp env state' (@Body.loop WpVar t t_c t_b arg_c body after) Q) →
     (∀ state' arg_b, P_b env state' arg_b → Wp env state' (after arg_b) Q) →
     Wp env state (@Body.loop WpVar t t_c t_b arg body after) Q
 
-def FuncDef.Wp {argts : List type} {t_r : type}
+def FuncDef.Wp {argts : List Ty} {t_r : Ty}
     (state : Module.State)
-    (f : FuncDef WpVar argts t_r) (args : vars type.Interp argts)
+    (f : FuncDef WpVar argts t_r) (args : vars Ty.Interp argts)
     (Q' : Body.State → t_r.Interp → Prop) : Prop :=
   match f with
   | stackalloc size alignment k =>
@@ -88,7 +92,7 @@ def FuncDef.Wp {argts : List type} {t_r : type}
 def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) (Q: Module.State → fns FnWp sig → Prop): Prop :=
   match mod with
   | @letconst WpVar sig t' argts args op k  =>
-    ∃ (Q' : Module.State → vars type.Interp t' → Prop),
+    ∃ (Q' : Module.State → vars Ty.Interp t' → Prop),
     op.Wp argts args (Q' state) ∧
     (∀ x, Q' state x → Wp state (k x) Q)
   | @letmemUninit WpVar sig size alignment k =>
@@ -121,9 +125,9 @@ def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) 
     (∀ (romem' : Mem 64) (mem' : Mem 64) (Q' : Body.State → t_r.Interp → Prop) args,
         F ⟨romem'⟩ ⟨mem'⟩ args Q' → FuncDef.Wp ⟨mem', romem'⟩ f args Q') ∧
     Wp state (k F) Q
-  | export_ funcs => Q state funcs
+  | ret funcs => Q state funcs
 
-abbrev PBodyTy (t : type) := ∀ Var, Body Var t
+abbrev PBodyTy (t : Ty) := ∀ Var, Body Var t
 abbrev PModuleTy (sig : List FnTy) := ∀ Var, Module Var sig
 
 abbrev byteArrayFnSig : FnTy := ⟨[AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64], AluWidth.W64⟩
@@ -150,4 +154,6 @@ def CallWp (mod : PModuleTy (byteArraySig))
             (∃ R, state'.mem =⋆ (Eq (bs₁'.toList.At addr₁) ⋆ Eq (bs₂'.toList.At addr₂) ⋆ Eq (bs₃'.toList.At addr₃) ⋆ R))
             ∧ Q (bs₁', bs₂', bs₃', val))))))
 
-abbrev FnVal (argts : List type) (t_r : type) : Type := Mem 64 → vars type.Interp argts → Mem 64 × t_r.Interp
+abbrev FnVal (argts : List Ty) (t_r : Ty) : Type := Mem 64 → vars Ty.Interp argts → Mem 64 × t_r.Interp
+
+end LAsm.MemCfg.Impl

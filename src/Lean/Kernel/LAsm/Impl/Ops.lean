@@ -4,13 +4,15 @@ public import LAsm.Types
 
 @[expose] public section
 
-inductive Op: List type → List type → Type
+namespace LAsm.Impl
+
+inductive Op: List Ty → List Ty → Type
   | const {t} : t.Interp → Op [] [t]
   -- arithmetic
   | add {w : AluWidth} : Op [w, w] [w]
   | sub {w : AluWidth} : Op [w, w] [w]
   | mul {w : AluWidth} : Op [w, w] [w]
-  | div {w : AluWidth} : Op [w, w] [w]
+  | sdiv {w : AluWidth} : Op [w, w] [w]
   | neg {w : AluWidth} : Op [w] [w]
   | umulx {w : AluWidth} : Op [w, w] [w, w]
   | smulx {w : AluWidth} : Op [w, w] [w, w]
@@ -65,8 +67,8 @@ inductive Op: List type → List type → Type
   -- conversions between float and int
   | ftosi {f : FloatFmt} {w : AluWidth} : Op [f] [w]
   | ftoui {f : FloatFmt} {w : AluWidth} : Op [f] [w]
-  | sitof {f : FloatFmt} {w : AluWidth} : Op [w] [f]
-  | uitof {f : FloatFmt} {w : AluWidth} : Op [w] [f]
+  | sitof {w : AluWidth} {f : FloatFmt} : Op [w] [f]
+  | uitof {w : AluWidth} {f : FloatFmt} : Op [w] [f]
   -- copy
   | copy {t} : Op [t] [t]
   -- select
@@ -80,16 +82,16 @@ inductive Op: List type → List type → Type
   | subb {w : AluWidth} : Op [w, w, .bool] [w, .bool]
   -- vector ops?
 
-inductive MemOp : List type → List type → Type
+inductive MemOp : List Ty → List Ty → Type
   | load (aW : AluWidth) (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) : MemOp [aW] [dst]
   | store (aW : AluWidth) (mW : MemWidth) (src : DataWidth) : MemOp [aW, src] []
   | prefetch (hint : UInt8) (aW : AluWidth) : MemOp [aW] []
 
-def Op.Wp {ts : List type} : (argts : List type) → (op : Op argts ts) → (args : vars type.Interp argts) → (Q : vars type.Interp ts → Prop) → Prop
+def Op.Wp {ts : List Ty} : (argts : List Ty) → (op : Op argts ts) → (args : vars Ty.Interp argts) → (Q : vars Ty.Interp ts → Prop) → Prop
   | _, .const c, (), Q => Q (c, ())
   | _, .add, (a, b, ()), Q => Q (a + b, ())
   | _, .mul, (a, b, ()), Q => Q (a * b, ())
-  | _, @Op.div w, (a, b, ()), Q => b ≠ 0 ∧ ¬(a = BitVec.intMin w.bits ∧ b = -1) ∧ ∀ r, Q r
+  | _, @Op.sdiv w, (a, b, ()), Q => b ≠ 0 ∧ ¬(a = BitVec.intMin w.bits ∧ b = -1) ∧ ∀ r, Q r
   | _, @Op.udiv _, (_, b, ()), Q => b ≠ 0 ∧ ∀ r, Q r
   | _, @Op.srem w, (a, b, ()), Q => b ≠ 0 ∧ ¬(a = BitVec.intMin w.bits ∧ b = -1) ∧ ∀ r, Q r
   | _, @Op.urem _, (_, b, ()), Q => b ≠ 0 ∧ ∀ r, Q r
@@ -97,3 +99,5 @@ def Op.Wp {ts : List type} : (argts : List type) → (op : Op argts ts) → (arg
   | _, .eq, (a, b, ()), Q => Q (if a = b then 1#1 else 0#1, ())
   | _, .ne, (a, b, ()), Q => Q (if a = b then 0#1 else 1#1, ())
   | _, _, _, Q => ∀ r, Q r
+
+end LAsm.Impl

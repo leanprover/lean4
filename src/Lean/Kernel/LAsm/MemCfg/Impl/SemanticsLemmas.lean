@@ -6,14 +6,18 @@ public import LAsm.MemCfg.Impl.Interp
 
 @[expose] public section
 
+namespace LAsm.MemCfg.Impl
 
-theorem Body.Wp.letin_cps {t t' argts args} {op : Op argts t'} {k} {Q : Body.State → type.Interp t → Prop} {env : Body.Env} {state : Body.State}:
+open LAsm.Impl
+
+
+theorem Body.Wp.letin_cps {t t' argts args} {op : Op argts t'} {k} {Q : Body.State → Ty.Interp t → Prop} {env : Body.Env} {state : Body.State}:
   op.Wp argts args (fun x => Body.Wp env state (k x) Q) →
-  Body.Wp env state (.letin argts args op k) Q :=
+  Body.Wp env state (.letin args op k) Q :=
   fun h =>
     @Body.Wp.letin t env state t' k Q (fun state x => Body.Wp env state (k x) Q) argts args op h (fun _ hx => hx)
 
-theorem Body.Wp.loop_measure {env state t t_c t_b body after} {Q : Body.State → type.Interp t → Prop}
+theorem Body.Wp.loop_measure {env state t t_c t_b body after} {Q : Body.State → Ty.Interp t → Prop}
     (I : Nat → Pre t_c) (P_b : Pre t_b) {n arg} (hinit : I n env state arg)
     (hbody : ∀ n state' a, I n env state' a →
       Body.Wp env state' (body (fun env'' state'' a' => ∃ m, m < n ∧ I m env'' state'' a') P_b a) Q)
@@ -63,3 +67,5 @@ theorem module_call_deterministic
   rcases callWp with ⟨y, hy⟩
   rw [← h₁ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]
   rw [← h₂ (Eq y) mod hwf bs₁ bs₂ bs₃ hfit ⟨y, hy⟩ hy]
+
+end LAsm.MemCfg.Impl

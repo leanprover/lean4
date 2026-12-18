@@ -4,10 +4,12 @@ public import LAsm.MemCfg.Impl.Semantics
 public import LAsm.MemCfg.Impl.SemanticsLemmas
 public import LAsm.MemCfg.Impl.Interp
 
-local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
-local notation "W" => (AluWidth.W64 : type)
+open LAsm LAsm.Impl LAsm.MemCfg.Impl
 
-variable (Var : VarTy)
+local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
+local notation "W" => (AluWidth.W64 : Ty)
+
+variable (var : Var)
 
 def loopIdentSpec : FnWp [W] W := fun _ state (x, ()) Q =>
   ∀ r, (r = x) → Q state r
@@ -22,17 +24,17 @@ L_c (i):
 L_b (y):
   ret y
 -/
-def loopIdentBody (x : Var.var W) : Body Var W :=
-  .letin [] () (.const (t := W) 0) fun (c0, ()) =>
-  .letin [] () (.const (t := W) 1) fun (c1, ()) =>
-  @Body.loop Var W [W] [W]
+def loopIdentBody (x : var.val W) : Body var W :=
+  .letin () (.const (t := W) 0) fun (c0, ()) =>
+  .letin () (.const (t := W) 1) fun (c1, ()) =>
+  @Body.loop var W [W] [W]
     (c0, ())
     (fun l_c l_b (i, ()) =>
-      .letin [W, W] (i, x, ()) .eq fun (eqy, ()) =>
+      .letin (i, x, ()) .eq fun (eqy, ()) =>
       .ite eqy
-        (@Body.goto Var W [W] (i, ()) l_b)
-        (.letin [W, W] (i, c1, ()) .add fun (i2, ()) =>
-          @Body.goto Var W [W] (i2, ()) l_c))
+        (@Body.goto var W [W] (i, ()) l_b)
+        (.letin (i, c1, ()) .add fun (i2, ()) =>
+          @Body.goto var W [W] (i2, ()) l_c))
     (fun (i, ()) =>
       .ret i)
 
@@ -71,7 +73,7 @@ theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
       have h1 : (1 : BitVec 64).toNat = 1 := rfl
       have hadd : (i + 1).toNat = i.toNat + 1 := by
         rw [BitVec.toNat_add, h1]
-        dsimp only [type.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes]
+        dsimp only [Ty.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes]
         omega
       exact ⟨x.toNat - (i + 1).toNat, by omega, rfl, rfl, by omega, rfl⟩
   · intro state' ⟨i, ⟨⟩⟩ hP

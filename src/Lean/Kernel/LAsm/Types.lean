@@ -2,6 +2,8 @@ module
 
 @[expose] public section
 
+namespace LAsm
+
 inductive AluWidth | W32 | W64 deriving DecidableEq, Repr
 inductive NarrowWidth | W8 | W16 deriving DecidableEq, Repr
 -- inductive VecWidth | W128 | W256 | W512 deriving DecidableEq, Repr
@@ -42,11 +44,11 @@ def FloatFmt.toAluWidth : FloatFmt → AluWidth
 
 instance : Coe FloatFmt AluWidth where coe := FloatFmt.toAluWidth
 
-inductive type : Type
-| bits : Width → type
+inductive Ty : Type
+| bits : Width → Ty
 deriving DecidableEq, Repr
 
-instance : Coe Width type where coe := type.bits
+instance : Coe Width Ty where coe := Ty.bits
 
 @[simp, reducible]
 def AluWidth.bytes : AluWidth → Nat
@@ -101,27 +103,36 @@ def Width.bits : Width → Nat
   | .data w => w.bits
 
 @[simp, reducible]
-def type.width : type → Nat
+def Ty.width : Ty → Nat
   | .bits w => w.bits
 
 @[reducible]
-def type.Interp (t : type) : Type := BitVec t.width
+def Ty.Interp (t : Ty) : Type := BitVec t.width
 
-abbrev type.bool : type := .bits .W1
+abbrev Ty.bool : Ty := .bits .W1
+abbrev Ty.u32 : Ty := .bits (.data (.alu .W32))
+abbrev Ty.u64 : Ty := .bits (.data (.alu .W64))
 
 @[reducible]
-def vars (var: type → Type) (l : List type) : Type :=
+def vars (var: Ty → Type) (l : List Ty) : Type :=
   match l with
   | .cons t ts => var t × vars var ts
   | .nil => Unit
 
-abbrev FnTy := List type × type
-def fns (fn: List type → type → Type) (l : List FnTy) : Type :=
+abbrev FnTy := List Ty × Ty
+def fns (fn: List Ty → Ty → Type) (l : List FnTy) : Type :=
   match l with
   | .cons (argts, t_r) ts => fn argts t_r × fns fn ts
   | .nil => Unit
 
-structure VarTy where
-  var : type → Type
-  label : List type → Type
-  fn : List type → type → Type
+structure Var where
+  val : Ty → Type
+  label : List Ty → Type
+  fn : List Ty → Ty → Type
+
+abbrev Var.unit : Var where
+  val := fun _ => Unit
+  label := fun _ => Unit
+  fn := fun _ _ => Unit
+
+end LAsm

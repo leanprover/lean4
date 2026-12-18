@@ -453,3 +453,25 @@ run_meta SymM.run do
       bad := bad.modify 4 (· + (← check { semiring := true } e e.toPolyS))
       bad := bad.modify 5 (· + (← check { semiring := true, commutative := false } e e.toPolyS_nc))
   logInfo m!"exprs={es.length}, mismatches={bad[0]!} {bad[1]!} {bad[2]!} {bad[3]!} {bad[4]!} {bad[5]!}"
+
+/-! Large powers of numerals, and the exponent threshold. -/
+
+open Lean.Grind.CommRing in
+/-- info: mismatches=0, rejected=2 -/
+#guard_msgs in
+run_meta SymM.run do
+  let bases : List RingExpr := [.num (-1), .num 3, .natCast 3, .intCast (-3), .intCast (-1)]
+  let mut bad : Nat := 0
+  for a in bases do
+    for k in [1000, 10001] do
+      for c in [7, 2 ^ 64] do
+        let e : RingExpr := .pow a k
+        let some p ← (toPoly? e).run { char? := some c } | throwError "unexpected failure"
+        let some q ← (SafePoly.powNode a (a.toPolyC c) k).run { char? := some c } | throwError "unexpected failure"
+        unless p == e.toPolyC c && q == e.toPolyC c && p == e.toPolyC_nc c do bad := bad + 1
+      let some p ← (toPoly? (.pow a k)).run | throwError "unexpected failure"
+      unless p == (.pow a k : RingExpr).toPoly do bad := bad + 1
+  setExpThreshold 100
+  let r₁ ← (toPoly? (.pow (.natCast 3) 101)).run { char? := some 7 }
+  let r₂ ← (SafePoly.powNode (.intCast 3) (.num 3) 101).run { char? := some 7 }
+  logInfo m!"mismatches={bad}, rejected={[r₁, r₂].countP Option.isNone}"

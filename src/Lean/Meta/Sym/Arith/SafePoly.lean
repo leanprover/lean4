@@ -144,18 +144,25 @@ private def mkPowVar (x : Var) (k : Nat) : PolyM Poly := do
 def numNode (n : Int) : PolyM Poly := do
   if (← read).semiring then return .num n.natAbs else return .num (← applyChar n)
 
+/--
+Mirror of the `.pow a k` case of the `toPoly` functions for a numeral `a` (`.num n`, `.natCast n`,
+`.intCast n`) and `k ≠ 0`. In a nonzero characteristic `c`, the base is first replaced by
+`n.bmod c`, as in the `Init` functions.
+-/
+private def numPow (n : Int) (k : Nat) : PolyM Poly := do
+  checkExp' k
+  if (← read).semiring then return .num (n.natAbs ^ k)
+  let n := if let some c := (← read).char? then n.bmod c else n
+  return .num (← applyChar (n ^ k))
+
 /-- Mirror of the `.pow a k` case of the `toPoly` functions, given `pa`, the polynomial of `a`. -/
 def powNode (a : RingExpr) (pa : Poly) (k : Nat) : PolyM Poly := do
   if k == 0 then return .num 1
   match a with
-  | .num n | .intCast n => numPow n
-  | .natCast n => numPow n
+  | .num n | .intCast n => numPow n k
+  | .natCast n => numPow n k
   | .var x => mkPowVar x k
   | _ => pow pa k
-where
-  numPow (n : Int) : PolyM Poly := do
-    checkExp' k
-    if (← read).semiring then return .num (n.natAbs ^ k) else return .num (← applyChar (n ^ k))
 
 /-- Mirror of `Expr.toPoly`, `Expr.toPolyC`, `Expr.toPoly_nc`, `Expr.toPolyC_nc`. -/
 private partial def toPolyRing (e : RingExpr) : PolyM Poly := do
@@ -171,9 +178,8 @@ private partial def toPolyRing (e : RingExpr) : PolyM Poly := do
     if k == 0 then
       return .num 1
     else match a with
-    | .num n =>
-      checkExp' k
-      return .num (← applyChar (n^k))
+    | .num n | .intCast n => numPow n k
+    | .natCast n => numPow n k
     | .var x => mkPowVar x k
     | _ => pow (← toPolyRing a) k
 

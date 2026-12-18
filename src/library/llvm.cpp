@@ -33,7 +33,7 @@ Lean's IR.
 // This is mostly boilerplate, suppress warnings
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
-#elif defined(__GNUC__) && !defined(__CLANG__)
+#else
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #endif
 

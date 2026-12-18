@@ -1570,6 +1570,11 @@ extern "C" jit_handler jit_count_op(uint32_t const * ip) {
 /* The JIT function of `d`, compiled with everything it calls; `nullptr` if the JIT leaves `d` to
    the interpreter. */
 jit_fn * jit_get(interpreter & interp, decl const & d, bool loop) {
+    // the linked functions of recent calls on this thread; a function keeps its declaration alive
+    struct cache_entry { object * m_decl; jit_fn * m_fn; };
+    static thread_local cache_entry cache[256];
+    cache_entry & ce = cache[(reinterpret_cast<uintptr_t>(d.raw()) >> 4) & 255];
+    if (ce.m_decl == d.raw()) return ce.m_fn;
     if (!g_jit_stack) {
         try { jit_stack(); } catch (exception &) { return nullptr; } // the tree interpreter needs no value stack
     }
@@ -1587,7 +1592,9 @@ jit_fn * jit_get(interpreter & interp, decl const & d, bool loop) {
         jit_compiler c(interp, *g_jit);
         c.link(f);
     }
-    return f->m_supported ? f : nullptr;
+    if (!f->m_supported) return nullptr;
+    ce = {d.raw(), f};
+    return f;
 }
 
 object * jit_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args) {

@@ -9,6 +9,8 @@ prelude
 public import Lean.Elab.Syntax
 public import Lean.Elab.AuxDef
 public import Lean.Elab.BuiltinNotation
+import Lean.PrettyPrinter.Delaborator.Basic
+import Lean.Elab.DeprecatedSyntax.Basic
 
 public section
 
@@ -99,11 +101,12 @@ partial def hasDuplicateAntiquot (stxs : Array Syntax) : Bool := Id.run do
           seen := seen.insert ident
   pure false
 
-/-- Try to derive an unexpander from a notation.
-    The notation must be of the form `notation ... => c body`
-    where `c` is a declaration in the current scope and `body` any syntax
-    that contains each variable from the LHS at most once. -/
-def mkUnexpander (attrKind : TSyntax ``attrKind) (pat qrhs : Term) : OptionT MacroM Syntax := do
+/--
+Returns the constant `c` and the arguments `args` if the notation's expansion `qrhs` is of the form
+`c args*` and can be unexpanded: `c` must be a declaration in the current scope and `args` must
+contain each variable from the LHS at most once.
+-/
+def getUnexpanderArgs? (qrhs : Term) : OptionT MacroM (Name × Array Syntax) := do
   let (c, args) ← match qrhs with
     | `($c:ident $args*) => pure (c, args)
     | `($c:ident)        => pure (c, #[])
@@ -122,19 +125,113 @@ def mkUnexpander (attrKind : TSyntax ``attrKind) (pat qrhs : Term) : OptionT Mac
   times on the rhs, this heuristic does not support this.
   -/
   guard !hasDuplicateAntiquot args
-  -- replace head constant with antiquotation so we're not dependent on the exact pretty printing of the head
-  -- The reference is attached to the syntactic representation of the called function itself, not the entire function application
-  let lhs ← `($$f:ident)
-  let lhs := Syntax.mkApp lhs (.mk args)
-  let vis := Parser.Command.visibility.ofAttrKind attrKind
-  `(@[$attrKind app_unexpander $(mkIdent c)] $vis:visibility
-    aux_def unexpand $(mkIdent c) : Lean.PrettyPrinter.Unexpander := fun
-      | `($lhs)             => withRef f `($pat)
-      | _                   => throw ())
+  return (c, args)
+
+/--
+Converts `stx` into a template whose holes are the antiquotations of `vars`. If `quote` is set,
+identifiers are resolved like in a quotation term.
+-/
+private partial def toTemplate (vars : Array Name) (quote : Bool) : Syntax → TermElabM SyntaxTemplate
+  | .ident _ rawVal val preresolved => do
+    let rawVal := rawVal.toString
+    if !quote then
+      return .ident rawVal val [] false
+    if !Term.Quotation.hygiene.get (← getOptions) then
+      return .ident rawVal val preresolved false
+    let consts ← resolveGlobalName val
+    let sectionVars := Term.Quotation.resolveSectionVariable (← read).sectionVars val
+    let namespaces ← resolveNamespaceCore (allowEmpty := true) val
+    let preresolved := (consts ++ sectionVars).map (fun (n, projs) => Preresolved.decl n projs) ++
+      namespaces.map .namespace ++
+      preresolved
+    return .ident rawVal val preresolved true
+  | stx@(.node _ k args) => do
+    if stx.isAntiquot then
+      let some idx := vars.idxOf? stx.getAntiquotTerm.getId
+        | throwErrorAt stx "unexpected antiquotation"
+      return .var idx
+    return .node k (← args.mapM (toTemplate vars quote))
+  | .atom _ val => return .atom val
+  | .missing => throwUnsupportedSyntax
+
+private partial def collectTemplateVars (s : Array Bool) : SyntaxTemplate → Array Bool
+  | .var idx => s.setIfInBounds idx true
+  | .node _ args => args.foldl collectTemplateVars s
+  | _ => s
+
+/--
+Rejects notations that cannot be stored as a `NotationRule`: those with a repeated variable and those
+with antiquotations in the expansion `rhs`.
+-/
+private def checkNotation (vars : Array Syntax) (rhs : Syntax) : CommandElabM Unit := do
+  let mut seen : NameSet := {}
+  for var in vars do
+    if seen.contains var.getId then
+      throwErrorAt var "Invalid notation: The variable `{var.getId}` occurs more than once"
+    seen := seen.insert var.getId
+  if let some stx := rhs.find? (·.isAnyAntiquot) then
+    throwErrorAt stx "Invalid notation: Antiquotations are not supported in the expansion of a \
+      notation; use `macro` or `macro_rules` instead"
+  -- The parse error was already reported
+  if rhs.hasMissing then
+    throwAbortCommand
+
+/--
+Adds info about the variables of a notation at their binders `varStxs` and at their occurrences in
+the expansion `qrhs`, as for the variables of a quotation pattern.
+-/
+private def addVarInfos (varStxs : Array Syntax) (qrhs : Syntax) : TermElabM Unit := do
+  let type := mkApp (mkConst ``TSyntax) (toExpr [`term])
+  Meta.withLocalDeclsDND (varStxs.map (·.getId, type)) fun fvars => do
+    for varStx in varStxs, fvar in fvars do
+      Term.addLocalVarInfo varStx fvar
+    for stx in qrhs.topDown do
+      if stx.isAntiquot then
+        if let some idx := varStxs.findIdx? (·.getId == stx.getAntiquotTerm.getId) then
+          Term.addTermInfo' stx.getAntiquotTerm fvars[idx]!
+
+/--
+Registers the macro and, if possible, the unexpander of a notation with parser declaration `kind` as
+a `NotationRule`.
+-/
+private def addNotationRule (attrKind : TSyntax ``attrKind) (kind : Name) (varStxs : Array Syntax)
+    (pat qrhs : Term) : CommandElabM Unit := do
+  let vars := varStxs.map (·.getId)
+  let unexpander? ← liftMacroM <| getUnexpanderArgs? qrhs |>.run
+  let rule ← runTermElabM fun _ => withoutExporting do
+    addVarInfos varStxs qrhs
+    -- As for `macro_rules`, the rule of a deprecated notation does not report deprecated constants
+    if isDeprecatedSyntax (← getEnv) kind then
+      Term.withoutCheckDeprecated <| Term.Quotation.runPrecheck qrhs
+    else
+      Term.Quotation.runPrecheck qrhs
+    let unexpandArgs? ← unexpander?.mapM fun (_, args) => args.mapM (toTemplate vars (quote := false))
+    -- The unexpander cannot produce the notation if a variable does not occur in the arguments
+    let unexpandArgs? := unexpandArgs?.filter fun args =>
+      args.foldl collectTemplateVars (.replicate vars.size false) |>.all id
+    return {
+      numVars := vars.size
+      pat := ← toTemplate vars (quote := false) pat
+      rhs := ← toTemplate vars (quote := true) qrhs
+      unexpandArgs?
+      : NotationRule }
+  modifyEnv (notationRuleExt.insert · kind rule)
+  let attrKind ← liftMacroM <| toAttributeKind attrKind
+  liftCoreM <| macroAttribute.addValueOfDecl kind kind attrKind
+  if let (some (c, _), some _) := (unexpander?, rule.unexpandArgs?) then
+    recordExtraModUseFromDecl (isMeta := false) c
+    liftCoreM <| PrettyPrinter.Delaborator.appUnexpanderAttribute.addValueOfDecl kind c attrKind
 
 @[builtin_command_elab Lean.Parser.Command.notation] def elabNotation : CommandElab
   | ref@`($[$doc?:docComment]? $[@[$attrs?,*]]? $attrKind:attrKind
       notation $[: $prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $items* => $rhs) => do
+    if (← isNotationRestricted (isLocalAttrKind attrKind)) then
+      throwError "Cannot declare notation because `meta.restrict` is set; notations can be allowed \
+        using the option `meta.restrict.notation`, or `meta.restrict.notation.local` for local \
+        notations only"
+    let vars := items.filter fun item => item.raw.getKind == ``identPrec
+    let vars := vars.map fun var => var.raw[0]
+    checkNotation vars rhs
     let attrs? := addInheritDocDefault rhs attrs?
     let prio ← liftMacroM <| evalOptPrio prio?
     -- build parser
@@ -142,24 +239,23 @@ def mkUnexpander (attrKind : TSyntax ``attrKind) (pat qrhs : Term) : OptionT Mac
     let cat := mkIdentFrom ref `term
     let kind ← elabSyntax (← `($[$doc?:docComment]? $[@[$attrs?,*]]? $attrKind:attrKind
       syntax $[: $prec?]? $[(name := $name?)]? (priority := $(quote prio)) $[$syntaxParts]* : $cat))
-    -- build macro rules
-    let vars := items.filter fun item => item.raw.getKind == ``identPrec
-    let vars := vars.map fun var => var.raw[0]
+    unless (← getEnv).contains kind do
+      -- The parser declaration failed to elaborate
+      if (← MonadLog.hasErrors) then
+        throwAbortCommand
+      throwError "Failed to declare notation: The parser declaration `{kind}` was not found"
+    -- build notation rule
     let qrhs := ⟨antiquote vars rhs⟩
     let patArgs ← liftMacroM <| items.mapM expandNotationItemIntoPattern
     let pat : Term := ⟨mkNode kind patArgs⟩
-    let macroDecl ← `($attrKind:attrKind macro_rules | `($pat) => ``($qrhs))
     if isLocalAttrKind attrKind then
       -- Make sure the quotation pre-checker takes section variables into account for local notation.
       let opts ← getOptions
       let opts := Term.Quotation.quotPrecheck.allowSectionVars.set opts true
       withScope (fun sc => { sc with opts }) do
-        elabCommand macroDecl
+        addNotationRule attrKind kind vars pat qrhs
     else
-      elabCommand macroDecl
-    if let some delabDecl := (← liftMacroM <| mkUnexpander attrKind pat qrhs |>.run) then
-      -- Deprecated constants on the right-hand side were reported by the quotation precheck.
-      withoutCheckDeprecated <| elabCommand delabDecl
+      addNotationRule attrKind kind vars pat qrhs
   | _ => throwUnsupportedSyntax
 
 end Lean.Elab.Command

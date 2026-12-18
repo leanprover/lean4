@@ -233,6 +233,15 @@ def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : Sim
     tryTheoremCore lhs xs bis val type e thm (eNumArgs - info.arity)
 
 /--
+Whether `rewrite?` may rewrite `e` to `eNew` with `thm`. Asks the guard of `e`, if one is set (see
+`Simp.Context.stepGuard?`).
+-/
+private def admitsRewrite (e eNew : Expr) (thm : SimpTheorem) : SimpM Bool := do
+  let some (e', guard) := (← getContext).stepGuard? | return true
+  unless e' == e do return true
+  admitsStep guard e eNew m!"with {← ppOrigin thm.origin} "
+
+/--
 Remark: the parameter tag is used for creating trace messages. It is irrelevant otherwise.
 -/
 def rewrite? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String) (rflOnly : Bool) : SimpM (Option Result) := do
@@ -263,6 +272,7 @@ where
                 logWarning m!"theorem {thm.proof} is no longer rfl"
             continue
         if let some result ← tryTheoremWithExtraArgs? e thm numExtraArgs then
+          unless ← admitsRewrite e result.expr thm do continue
           trace[Debug.Meta.Tactic.simp] "rewrite result {e} => {result.expr}"
           if rflOnly && !thm.rfl && thm.backwardRfl then
             trace[Meta.Tactic.simp.backwardDefEq]
@@ -294,6 +304,7 @@ where
             let lhsNumArgs := lhs.getAppNumArgs
             tryTheoremCore lhs xs bis val type e thm (numArgs - lhsNumArgs)
           if let some result := result? then
+            unless ← admitsRewrite e result.expr thm do continue
             trace[Debug.Meta.Tactic.simp] "rewrite result {e} => {result.expr}"
             if rflOnly && !thm.rfl && thm.backwardRfl then
               trace[Meta.Tactic.simp.backwardDefEq]
@@ -386,7 +397,7 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
       if argNew.expr != arg then modified := true
       r ← mkCongr r argNew
     else
-      let argNew ← dsimp arg
+      let argNew ← dsimpArg arg infos i fun _ => (r.expr, args.extract i)
       if argNew != arg then modified := true
       r ← mkCongrFun r argNew
   unless modified do
@@ -474,7 +485,7 @@ def simpMatch : Simproc := fun e => do
     | return .continue
   let some info ← getMatcherInfo? declName
     | return .continue
-  if let some r ← simpMatchDiscrs? info e then
+  if let some r ← withArgGuards e (·.map (·.expr)) (simpMatchDiscrs? info e) then
     return .visit r
   simpMatchCore declName e
 

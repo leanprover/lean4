@@ -7,6 +7,7 @@ module
 prelude
 public import Lean.Meta.Tactic.Replace
 public import Lean.Meta.Tactic.Simp.Rewrite
+public import Lean.Meta.Tactic.Simp.GuardedDSimp
 public import Lean.Meta.Tactic.Simp.Diagnostics
 public import Lean.Meta.Match.Value
 public import Lean.Meta.MonadSimp
@@ -522,6 +523,19 @@ private partial def dsimpImpl (e : Expr) : SimpM Expr := do
   unless cfg.dsimp do
     return e
   let m ← getMethods
+  let ctx ← readThe Simp.Context
+  if ctx.preventMistypedInstances then
+    -- The guard from the caller applies only if it is the guard of `e`.
+    let guard? := ctx.stepGuard?.bind fun (e', guard) => if e' == e then some guard else none
+    let pre (guard? : Option StepGuard) : DSimproc :=
+      guardedStep guard? m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit
+        >> doNotVisitProofs
+    let post (guard? : Option StepGuard) : DSimproc :=
+      guardedStep guard? m.dpost >> guardedStep guard? dsimpReduce
+    return ← withTheReader Simp.Context (·.setStepGuard none) <| withInDSimpWithCache fun cache =>
+      guardedTransformWithCache e cache pre post guard?
+        (usedLetOnly := cfg.zeta || cfg.zetaUnused)
+        (skipInstances := !cfg.instances)
   let pre := m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit >> doNotVisitProofs
   let post := m.dpost >> dsimpReduce
   withInDSimpWithCache fun cache => do
@@ -664,7 +678,7 @@ def simpApp (e : Expr) : SimpM Result := do
     -- Recall that we fold "orphan" kernel Nat literals `n` into `OfNat.ofNat n`
     return { expr := e }
   else
-    congr e
+    withArgGuards e (some ·.expr) (congr e)
 
 def simpStep (e : Expr) : SimpM Result := do
   match e with
@@ -753,10 +767,22 @@ private def recordSimpUses (s : State) : MetaM Unit := do
       if !(← isBuiltinSimproc declName) then
         recordExtraModUseFromDecl (isMeta := false) declName
 
+/--
+Warns about the first rewrite that `backward.dsimp.preventMistypedInstances` refused in this `simp`
+call, unless `warning.simp.mistypedInstance` is off.
+-/
+private def reportRefusal (s : State) : MetaM State := do
+  let some msg := s.refusal? | return s
+  if warning.simp.mistypedInstance.get (← getOptions) then
+    logWarning <| m!"The simplifier did not {msg}." ++ .note m!"Disable this warning with \
+      `set_option warning.simp.mistypedInstance false`, or the whole check with `set_option \
+      backward.dsimp.preventMistypedInstances false`."
+  return { s with refusal? := none }
+
 def mainCore (e : Expr) (ctx : Context) (s : State := {}) (methods : Methods := {}) : MetaM (Result × State) := do
   let (r, s) ← SimpM.run ctx s methods <| withCatchingRuntimeEx <| simp e
   recordSimpUses s
-  return (r, s)
+  return (r, ← reportRefusal s)
 
 def main (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := {}) : MetaM (Result × Stats) := do
   let (r, s) ← mainCore e ctx { stats with } methods
@@ -765,7 +791,7 @@ def main (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := 
 def dsimpMainCore (e : Expr) (ctx : Context) (s : State := {}) (methods : Methods := {}) : MetaM (Expr × State) := do
   let (r, s) ← SimpM.run ctx s methods <| withCatchingRuntimeEx <| dsimp e
   recordSimpUses s
-  return (r, s)
+  return (r, ← reportRefusal s)
 
 def dsimpMain (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := {}) : MetaM (Expr × Stats) := do
   let (r, s) ← dsimpMainCore e ctx { stats with } methods

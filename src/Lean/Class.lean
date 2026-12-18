@@ -212,7 +212,7 @@ rule when the term is an instance, doing the type comparison at instance transpa
 The instances of classes marked `@[tolerate_mistyped_instances]` are exempt from this stricter type
 check. The attribute is a backward compatibility feature and will be removed.
 
-See also `backward.isDefEq.preventMistypedInstances`."
+See also `backward.isDefEq.preventMistypedInstances` and `backward.dsimp.preventMistypedInstances`."
     add   := fun declName stx kind => do
       Attribute.Builtin.ensureNoArgs stx
       unless isClass (← getEnv) declName do

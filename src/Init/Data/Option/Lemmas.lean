@@ -1870,7 +1870,7 @@ theorem wellFounded_lt {α} {rel : α → α → Prop} (h : WellFounded rel) :
   cases x
   · exact hn
   · rename_i x
-    induction h.apply x
+    induction h.acc x
     rename_i _ _ ih
     refine Acc.intro _ (fun y hy => ?_)
     cases y
@@ -1887,7 +1887,7 @@ theorem SomeLTNone.wellFounded_lt {α} {r : α → α → Prop} (h : WellFounded
   | none => contradiction
   | some x' =>
     clear hlt
-    induction h.apply x'
+    induction h.acc x'
     rename_i ih
     refine Acc.intro _ (fun x'' hlt' => ?_)
     match x'' with

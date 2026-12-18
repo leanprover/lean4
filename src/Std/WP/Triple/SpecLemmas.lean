@@ -2163,7 +2163,7 @@ structure Variant (α : Type uα) (Pred : Type u) [CompleteLattice Pred] :
   /-- The type of measure values. -/
   {γ : Type uγ}
   /-- The well-founded relation that measure values decrease along. -/
-  [wfRel : WellFoundedRelation γ]
+  [wellFoundedRelation : WellFoundedRelation γ]
   /-- Relates the measure at cursor `a` to a value `n` inside the assertion lattice. -/
   EvalsTo : α → γ → Pred
   /-- The measure evaluates to some value. -/
@@ -2175,10 +2175,18 @@ variable {α : Type uα}
 
 /-- The relation that measure values decrease along. -/
 def rel (v : Variant α Pred) : v.γ → v.γ → Prop :=
-  v.wfRel.rel
+  v.wellFoundedRelation.Rel
 
-theorem wf (v : Variant α Pred) : WellFounded v.rel :=
-  v.wfRel.wf
+theorem wellFounded (v : Variant α Pred) : WellFounded v.rel :=
+  v.wellFoundedRelation.wellFounded
+
+attribute [deprecated_arg wfRel wellFoundedRelation (since := "2026-12-15")] Variant.mk
+
+@[deprecated wellFoundedRelation (since := "2026-12-15")]
+abbrev wfRel.{a, b, c} := @wellFoundedRelation.{a, b, c}
+
+@[deprecated wellFounded (since := "2026-12-15")]
+abbrev wf := @wellFounded
 
 /-- Eliminate the covering join of `EvalsTo` from the left of an entailment. -/
 theorem le_of_total_le (v : Variant α Pred) (a : α) {P Q : Pred}
@@ -2274,7 +2282,7 @@ theorem evalsTo_ofMeasure_pure_apply_5 {α : Type} {σ₁ σ₂ σ₃ σ₄ σ�
 `termination_by`, so that `decreasing_tactic` applies. -/
 theorem rel_ofMeasure {γ : Type uγ} {Fun : Type v'} [NondetFun Pred Fun γ]
     [WellFoundedRelation γ] (f : α → Fun) (n' n : γ) :
-    (ofMeasure (Pred := Pred) f).rel n' n ↔ WellFoundedRelation.rel n' n := Iff.rfl
+    (ofMeasure (Pred := Pred) f).rel n' n ↔ WellFoundedRelation.Rel n' n := Iff.rfl
 
 @[simp, grind =] theorem rel_ofMeasure_nat {α : Type} {Pred : Type} [CompleteLattice Pred]
     {Fun : Type} [NondetFun Pred Fun Nat] (f : α → Fun) (n' n : Nat) :
@@ -2290,7 +2298,7 @@ collapses to a decrease along the well-founded relation of `γ`. The proof oblig
 shape produced by `termination_by`, so that `decreasing_tactic` applies. -/
 theorem evalsBelow_ofMeasure {γ : Type uγ} [WellFoundedRelation γ]
     (f : α → γ) (a' : α) (ma : γ) :
-    (ofMeasure (Pred := Pred) f).EvalsBelow a' ma = ⌜WellFoundedRelation.rel (f a') ma⌝ := by
+    (ofMeasure (Pred := Pred) f).EvalsBelow a' ma = ⌜WellFoundedRelation.Rel (f a') ma⌝ := by
   refine PartialOrder.rel_antisymm (iSup_le _ _ fun ma' => ?_) (le_iSup_of_le (f a') ?_)
   · refine CompleteLattice.ofProp_meet_le fun h => ?_
     subst h
@@ -2428,7 +2436,7 @@ theorem Spec.repeatM [MonadicWP.IsLaxDistrib m]
         (measure.EvalsTo a n ⊓ inv (.inl a))
         (fun b => inv (.inr b))
         einv
-    from (key minit (measure.wf.apply minit) init).le_wp
+    from (key minit (measure.wellFounded.acc minit) init).le_wp
   intro n hacc
   induction hacc with
   | intro n _ ih =>

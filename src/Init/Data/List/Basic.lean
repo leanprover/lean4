@@ -2575,4 +2575,86 @@ Examples:
     exact go s n (m + 1)
   exact (go s n 0).symm
 
+/-! ### Monadic folds and `forIn'`
+
+These are defined here rather than in `Init.Data.List.Control` because `Init.Data.Array.Basic`
+uses them for the reference implementations of `Array.foldlM`, `Array.foldrM` and `Array.forIn'`.
+-/
+
+/--
+Folds a monadic function over a list from the left, accumulating a value starting with `init`. The
+accumulated value is combined with the each element of the list in order, using `f`.
+
+Example:
+```lean example
+example [Monad m] (f : α → β → m α) :
+    List.foldlM (m := m) f x₀ [a, b, c] = (do
+      let x₁ ← f x₀ a
+      let x₂ ← f x₁ b
+      let x₃ ← f x₂ c
+      pure x₃)
+  := by rfl
+```
+-/
+@[specialize]
+def foldlM {m : Type u → Type v} [Monad m] {s : Type u} {α : Type w} : (f : s → α → m s) → (init : s) → List α → m s
+  | _, s, []      => pure s
+  | f, s, a :: as => do
+    let s' ← f s a
+    List.foldlM f s' as
+
+@[simp, grind =] theorem foldlM_nil [Monad m] {f : β → α → m β} {b : β} : [].foldlM f b = pure b := rfl
+@[simp, grind =] theorem foldlM_cons [Monad m] {f : β → α → m β} {b : β} {a : α} {l : List α} :
+    (a :: l).foldlM f b = f b a >>= l.foldlM f := by
+  simp [List.foldlM]
+
+/--
+Folds a monadic function over a list from the right, accumulating a value starting with `init`. The
+accumulated value is combined with the each element of the list in reverse order, using `f`.
+
+Example:
+```lean example
+example [Monad m] (f : α → β → m β) :
+  List.foldrM (m := m) f x₀ [a, b, c] = (do
+    let x₁ ← f c x₀
+    let x₂ ← f b x₁
+    let x₃ ← f a x₂
+    pure x₃)
+  := by rfl
+```
+-/
+@[inline]
+def foldrM {m : Type u → Type v} [Monad m] {s : Type u} {α : Type w} (f : α → s → m s) (init : s) (l : List α) : m s :=
+  l.reverse.foldlM (fun s a => f a s) init
+
+@[simp, grind =] theorem foldrM_nil [Monad m] {f : α → β → m β} {b : β} : [].foldrM f b = pure b := rfl
+
+/--
+Iterates over the list `as`, passing each element together with a proof that it belongs to `as`.
+This is the implementation of the `ForIn'` instance for lists, which provides `for` loops.
+-/
+@[inline] protected def forIn' {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (as : @& List α) (init : β) (f : (a : α) → a ∈ as → β → m (ForInStep β)) : m β :=
+  let rec @[specialize] loop : (as' : @& List α) → (b : β) → Exists (fun bs => bs ++ as' = as) → m β
+    | [], b, _    => pure b
+    | a::as', b, h => do
+      have : a ∈ as := by
+        clear f
+        have ⟨bs, h⟩ := h
+        subst h
+        exact mem_append_right _ (Mem.head ..)
+      match (← f a this b) with
+      | ForInStep.done b  => pure b
+      | ForInStep.yield b =>
+        have : Exists (fun bs => bs ++ as' = as) := have ⟨bs, h⟩ := h; ⟨bs ++ [a], by rw [← h, append_cons (bs := as')]⟩
+        loop as' b this
+  loop as init ⟨[], rfl⟩
+
+instance [Monad m] : ForIn' m (List α) α inferInstance where
+  forIn' := List.forIn'
+
+-- No separate `ForIn` instance is required because it can be derived from `ForIn'`.
+
+-- We simplify `List.forIn'` to `forIn'`.
+@[simp, grind =] theorem forIn'_eq_forIn' [Monad m] : @List.forIn' α β m _ = forIn' := rfl
+
 end List

@@ -266,26 +266,27 @@ OP(apply_n, A, B, C, D, E) {
     SLOT(A) = (u64)lean_apply_n(OBJ(B), IMM(C), (lean_object **)((char *)fp + IMM(D)));
     NEXT();
 }
-/* `papplyN`: the application of a closure `f` of a JIT function to
-   all its missing arguments `as` enters the function's bytecode like `pcallN`, if the function belongs to the environment and options of the
-   current interpreter (words 4 and 5 of the value stack header). The first fixed argument of `f` is
-   the function index, see `lower_pap`. The closure is consumed as by `lean_apply_n`. */
+/* `papplyN`: the application of a closure `f` of a JIT function to all its missing arguments `as`
+   enters the function's bytecode like `pcallN`, if the closure belongs to the environment and options
+   of the current interpreter (words 4 and 5 of the value stack header). The fixed arguments of `f`
+   are `[index, env, opts, args...]`, see `jit_call_closure`. The closure is consumed as by
+   `lean_apply_n`. */
 #define JIT_APPLY_FAST(k, ...) do { \
     lean_object * f_ = OBJ(B); \
     if (lean_is_scalar(f_)) break; \
     unsigned ar_ = lean_closure_arity(f_), nf_ = lean_closure_num_fixed(f_); \
     if (ar_ != nf_ + k || ar_ > 16 || lean_closure_fun(f_) != jit_cstub_table[ar_]) break; \
     lean_object ** fx_ = lean_closure_arg_cptr(f_); \
-    jit_rt * rt_ = &jit_rt_table[lean_unbox(fx_[0])]; \
     const u64 * hdr_ = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1)); \
-    if (rt_->env != hdr_[4] || rt_->opts != hdr_[5]) break; \
+    if ((u64)fx_[1] != hdr_[4] || (u64)fx_[2] != hdr_[5]) break; \
+    jit_rt * rt_ = &jit_rt_table[lean_unbox(fx_[0])]; \
     u64 * cfp = (u64 *)((char *)fp + IMM(E)); \
     if (__builtin_expect(((uintptr_t)cfp & (JIT_STACK_SIZE - 1)) > JIT_STACK_LIMIT, 0)) jit_stack_overflow(); \
     u64 as_[] = { __VA_ARGS__ }; \
-    for (unsigned i = 1; i < nf_; i++) cfp[i - 1] = (u64)fx_[i]; \
-    for (unsigned i = 0; i < k; i++) cfp[nf_ - 1 + i] = as_[i]; \
-    if (lean_is_exclusive(f_)) { lean_free_object(f_); } \
-    else { for (unsigned i = 1; i < nf_; i++) lean_inc(fx_[i]); lean_dec_ref(f_); } \
+    for (unsigned i = 3; i < nf_; i++) cfp[i - 3] = (u64)fx_[i]; \
+    for (unsigned i = 0; i < k; i++) cfp[nf_ - 3 + i] = as_[i]; \
+    if (lean_is_exclusive(f_)) { lean_dec(fx_[1]); lean_dec(fx_[2]); lean_free_object(f_); } \
+    else { for (unsigned i = 3; i < nf_; i++) lean_inc(fx_[i]); lean_dec_ref(f_); } \
     u64 * r_ = cfp - JIT_RECORD / 8; \
     r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + JIT_IWORDS(mask)); r_[3] = (u64)&SLOT(A); \
     const uint32_t * c_ = JIT_RT_CODE(rt_); kp = JIT_RT_CONSTS(rt_); fp = cfp; \
@@ -303,6 +304,18 @@ APPLY(4, OBJ(X0), OBJ(X1), OBJ(X2), OBJ(X3))
 
 /* `fp[A] = lean_alloc_closure(K, B, C)` */
 OP(alloc_closure, A, B, C, K) { SLOT(A) = (u64)lean_alloc_closure((void *)POOL(K), IMM(B), IMM(C)); NEXT(); }
+
+/* stores the environment and options of the current interpreter (words 4 and 5 of the value stack
+   header) as the fixed arguments 1 and 2 of the closure `fp[A]`, see `jit_call_closure` */
+OP(set_ctx, A_SRC) {
+    const u64 * hdr = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(JIT_STACK_SIZE - 1));
+    lean_object ** fx = lean_closure_arg_cptr((lean_object *)ACC);
+    lean_inc((lean_object *)hdr[4]);
+    lean_inc((lean_object *)hdr[5]);
+    fx[1] = (lean_object *)hdr[4];
+    fx[2] = (lean_object *)hdr[5];
+    NEXT();
+}
 
 /* a constant load: `B` indexes the constant table of the current interpreter, whose address and
    length are in words 1 and 3 of the value stack header; entries are `{loaded, value}` pairs */

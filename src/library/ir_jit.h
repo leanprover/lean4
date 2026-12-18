@@ -114,18 +114,12 @@ struct jit_fn {
     std::vector<char const *> m_bc_src; // `LEAN_JIT_OPCOUNT`: the IR construct of each instruction word
     std::vector<uint16_t> m_bc_op;      // `LEAN_JIT_OPCOUNT`: the op of each instruction word
     std::vector<u64> m_bc_counts;       // `LEAN_JIT_OPCOUNT`: executions of each instruction word
-    // the context of the interpreter that compiled this function, for closures entered without one
+    /* The context of the interpreter that compiled this function, see `same_context`. Only the thread
+       of that interpreter copies it, so it keeps the reference counts of its objects. */
     elab_environment m_env;
     options m_opts;
     jit_fn(unsigned idx, decl const & d, elab_environment const & env, options const & opts):
-        m_index(idx), m_decl(d), m_name(decl_fun_id(d)), m_rt(&jit_rt_table[idx]), m_env(env), m_opts(opts) {
-        // JIT closures run on any thread and copy `m_env` and `m_opts` there, so their reference
-        // counts must be atomic; this also covers the IR reachable from the environment
-        lean_mark_mt(m_env.raw());
-        lean_mark_mt(m_opts.raw());
-        m_rt->env = reinterpret_cast<u64>(m_env.raw());
-        m_rt->opts = reinterpret_cast<u64>(m_opts.raw());
-    }
+        m_index(idx), m_decl(d), m_name(decl_fun_id(d)), m_rt(&jit_rt_table[idx]), m_env(env), m_opts(opts) {}
 };
 
 /* JIT functions by index: the first fixed argument of a JIT closure is the boxed index */
@@ -149,6 +143,8 @@ struct jit_helpers {
     static u64 load(u64 site, u64 * fp);
     static u64 pap(u64 site, u64 * fp);
     static void sync_consts(interpreter & i, u64 * hdr);
+    static object * call_closure(jit_fn * f, elab_environment const & env, options const & opts, object * const * args, size_t n);
+    static void set_closure_ctx(interpreter & i, object * cls);
 };
 /* makes the bytecode of `f` the code that callers enter, see `jit_rt` */
 static void jit_publish_bc(jit_fn * f) {
@@ -170,12 +166,11 @@ struct jit_entry_scope {
     ~jit_entry_scope() { m_s[0] = m_free; m_s[1] = m_consts; m_s[3] = m_num_consts; m_s[4] = m_env; m_s[5] = m_opts; }
     u64 * fp() const { return reinterpret_cast<u64 *>(m_free); }
 };
-static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n);
-static object * jit_call_closure(object * info, object * const * args, size_t n) {
-    jit_fn * f = g_jit_fn_table[lean_unbox(info)];
-    interpreter * cur = g_interpreter;
-    if (!cur || !jit_helpers::same_context(*cur, f)) return jit_call_closure_ctx(f, args, n);
-    return jit_call_closure_core(f, args, n);
+/* A closure of a JIT function has the fixed arguments `[index, env, opts, args...]`: the index of the
+   function, and the environment and options of the interpreter that made the closure. */
+static constexpr unsigned JIT_CLOSURE_FIXED = 3;
+static object * jit_call_closure(object * info, object * env, object * opts, object * const * args, size_t n) {
+    return jit_helpers::call_closure(g_jit_fn_table[lean_unbox(info)], elab_environment(env), options(opts), args, n);
 }
 static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t n) {
     jit_entry_scope scope;
@@ -183,28 +178,26 @@ static object * jit_call_closure_core(jit_fn * f, object * const * args, size_t 
     for (size_t i = 0; i < n; i++) fp[i] = reinterpret_cast<u64>(args[i]);
     return reinterpret_cast<object *>(jit_run(f, fp));
 }
-static object * jit_cstub_1(object * info, object * a0) { object * as[] = {a0}; return jit_call_closure(info, as, 1); }
-static object * jit_cstub_2(object * info, object * a0, object * a1) { object * as[] = {a0, a1}; return jit_call_closure(info, as, 2); }
-static object * jit_cstub_3(object * info, object * a0, object * a1, object * a2) { object * as[] = {a0, a1, a2}; return jit_call_closure(info, as, 3); }
-static object * jit_cstub_4(object * info, object * a0, object * a1, object * a2, object * a3) { object * as[] = {a0, a1, a2, a3}; return jit_call_closure(info, as, 4); }
-static object * jit_cstub_5(object * info, object * a0, object * a1, object * a2, object * a3, object * a4) { object * as[] = {a0, a1, a2, a3, a4}; return jit_call_closure(info, as, 5); }
-static object * jit_cstub_6(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5) { object * as[] = {a0, a1, a2, a3, a4, a5}; return jit_call_closure(info, as, 6); }
-static object * jit_cstub_7(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6) { object * as[] = {a0, a1, a2, a3, a4, a5, a6}; return jit_call_closure(info, as, 7); }
-static object * jit_cstub_8(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7}; return jit_call_closure(info, as, 8); }
-static object * jit_cstub_9(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8}; return jit_call_closure(info, as, 9); }
-static object * jit_cstub_10(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9}; return jit_call_closure(info, as, 10); }
-static object * jit_cstub_11(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10}; return jit_call_closure(info, as, 11); }
-static object * jit_cstub_12(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11}; return jit_call_closure(info, as, 12); }
-static object * jit_cstub_13(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11, object * a12) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12}; return jit_call_closure(info, as, 13); }
-static object * jit_cstub_14(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11, object * a12, object * a13) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13}; return jit_call_closure(info, as, 14); }
-static object * jit_cstub_15(object * info, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11, object * a12, object * a13, object * a14) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14}; return jit_call_closure(info, as, 15); }
+static object * jit_cstub_4(object * info, object * env, object * opts, object * a0) { object * as[] = {a0}; return jit_call_closure(info, env, opts, as, 1); }
+static object * jit_cstub_5(object * info, object * env, object * opts, object * a0, object * a1) { object * as[] = {a0, a1}; return jit_call_closure(info, env, opts, as, 2); }
+static object * jit_cstub_6(object * info, object * env, object * opts, object * a0, object * a1, object * a2) { object * as[] = {a0, a1, a2}; return jit_call_closure(info, env, opts, as, 3); }
+static object * jit_cstub_7(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3) { object * as[] = {a0, a1, a2, a3}; return jit_call_closure(info, env, opts, as, 4); }
+static object * jit_cstub_8(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4) { object * as[] = {a0, a1, a2, a3, a4}; return jit_call_closure(info, env, opts, as, 5); }
+static object * jit_cstub_9(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5) { object * as[] = {a0, a1, a2, a3, a4, a5}; return jit_call_closure(info, env, opts, as, 6); }
+static object * jit_cstub_10(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6) { object * as[] = {a0, a1, a2, a3, a4, a5, a6}; return jit_call_closure(info, env, opts, as, 7); }
+static object * jit_cstub_11(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7}; return jit_call_closure(info, env, opts, as, 8); }
+static object * jit_cstub_12(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8}; return jit_call_closure(info, env, opts, as, 9); }
+static object * jit_cstub_13(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9}; return jit_call_closure(info, env, opts, as, 10); }
+static object * jit_cstub_14(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10}; return jit_call_closure(info, env, opts, as, 11); }
+static object * jit_cstub_15(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11}; return jit_call_closure(info, env, opts, as, 12); }
+static object * jit_cstub_16(object * info, object * env, object * opts, object * a0, object * a1, object * a2, object * a3, object * a4, object * a5, object * a6, object * a7, object * a8, object * a9, object * a10, object * a11, object * a12) { object * as[] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12}; return jit_call_closure(info, env, opts, as, 13); }
 static object * jit_cstub_m(object ** args) {
-    // `args[0]` is the index; the arity is that of the JIT function
     jit_fn * f = g_jit_fn_table[lean_unbox(args[0])];
-    return jit_call_closure(args[0], args + 1, f->m_num_params);
+    return jit_call_closure(args[0], args[1], args[2], args + JIT_CLOSURE_FIXED, f->m_num_params);
 }
+
 /* the C function of a closure of a JIT function by arity (the index included), see `JIT_APPLY_FAST` */
-extern "C" void * const jit_cstub_table[] = {nullptr, nullptr, reinterpret_cast<void *>(jit_cstub_1), reinterpret_cast<void *>(jit_cstub_2), reinterpret_cast<void *>(jit_cstub_3), reinterpret_cast<void *>(jit_cstub_4), reinterpret_cast<void *>(jit_cstub_5), reinterpret_cast<void *>(jit_cstub_6), reinterpret_cast<void *>(jit_cstub_7), reinterpret_cast<void *>(jit_cstub_8), reinterpret_cast<void *>(jit_cstub_9), reinterpret_cast<void *>(jit_cstub_10), reinterpret_cast<void *>(jit_cstub_11), reinterpret_cast<void *>(jit_cstub_12), reinterpret_cast<void *>(jit_cstub_13), reinterpret_cast<void *>(jit_cstub_14), reinterpret_cast<void *>(jit_cstub_15)};
+extern "C" void * const jit_cstub_table[] = {nullptr, nullptr, nullptr, nullptr, reinterpret_cast<void *>(jit_cstub_4), reinterpret_cast<void *>(jit_cstub_5), reinterpret_cast<void *>(jit_cstub_6), reinterpret_cast<void *>(jit_cstub_7), reinterpret_cast<void *>(jit_cstub_8), reinterpret_cast<void *>(jit_cstub_9), reinterpret_cast<void *>(jit_cstub_10), reinterpret_cast<void *>(jit_cstub_11), reinterpret_cast<void *>(jit_cstub_12), reinterpret_cast<void *>(jit_cstub_13), reinterpret_cast<void *>(jit_cstub_14), reinterpret_cast<void *>(jit_cstub_15), reinterpret_cast<void *>(jit_cstub_16)};
 static void * jit_cstub(unsigned arity) {
     return arity <= LEAN_CLOSURE_MAX_ARGS ? jit_cstub_table[arity] : reinterpret_cast<void *>(jit_cstub_m);
 }
@@ -764,13 +757,15 @@ private:
         } else {
             if (!closure_ok(d)) return false;
             jit_fn * g = get_fn(d);
-            jit_instr & ac = emit(JIT_OP_alloc_closure, {dst, arity + 1, static_cast<uint32_t>(args.size() + 1)});
-            ac.m_k = reinterpret_cast<u64>(jit_cstub(arity + 1));
+            unsigned fixed = JIT_CLOSURE_FIXED;
+            jit_instr & ac = emit(JIT_OP_alloc_closure, {dst, arity + fixed, static_cast<uint32_t>(args.size() + fixed)});
+            ac.m_k = reinterpret_cast<u64>(jit_cstub(arity + fixed));
             uint32_t t = temp();
             jit_instr & bx = emit(JIT_OP_movk, {t});
             bx.m_k = reinterpret_cast<u64>(box(g->m_index));
             emit(JIT_OP_store64, {dst, closure_field(0), t});
-            extra = 1;
+            emit(JIT_OP_set_ctx, {dst});
+            extra = fixed;
         }
         for (size_t k = 0; k < args.size(); k++)
             emit(JIT_OP_store64, {dst, closure_field(k + extra), arg_slot(args[k])});
@@ -1603,11 +1598,13 @@ object * jit_mk_closure(interpreter & interp, decl const & d, unsigned n, object
             if (g_jit->m_eager_link) c.link(f);
         }
     }
-    if ((f->m_linked && !f->m_supported) || !jit_helpers::same_context(interp, f)) return nullptr;
-    unsigned arity = decl_params(d).size() + 1;
-    object * cls = alloc_closure(jit_cstub(arity), arity, n + 1);
+    if (f->m_linked && !f->m_supported) return nullptr;
+    unsigned fixed = JIT_CLOSURE_FIXED;
+    unsigned arity = decl_params(d).size() + fixed;
+    object * cls = alloc_closure(jit_cstub(arity), arity, n + fixed);
     closure_set(cls, 0, box(f->m_index));
-    for (unsigned i = 0; i < n; i++) closure_set(cls, i + 1, args[i]);
+    jit_helpers::set_closure_ctx(interp, cls);
+    for (unsigned i = 0; i < n; i++) closure_set(cls, i + fixed, args[i]);
     return cls;
 }
 
@@ -1629,10 +1626,9 @@ extern "C" u64 jit_link_call(jit_rt * rt, u64 * fp) {
     value * vals = static_cast<value *>(LEAN_ALLOCA(n * sizeof(value) + 1));
     for (size_t i = 0; i < n; i++) vals[i] = value(fp[i]);
     jit_stack()[0] = reinterpret_cast<u64>(fp); // the arguments are copied, so nested frames can start at `fp`
-    if (cur && jit_helpers::same_context(*cur, f)) return jit_helpers::call_decl(*cur, f, vals);
-    return interpreter::with_interpreter<u64>(f->m_env, f->m_opts, f->m_name, [&](interpreter & i) {
-        return jit_helpers::call_decl(i, f, vals);
-    });
+    // bytecode runs in the context of an interpreter, see `jit_call_closure`
+    lean_assert(cur);
+    return jit_helpers::call_decl(*cur, f, vals);
 }
 
 
@@ -1699,10 +1695,18 @@ u64 jit_helpers::pap(u64 site, u64 * fp) {
     return reinterpret_cast<u64>(g_interpreter->mk_pap(s.m_fn, s.m_mod.raw(), n, args));
 }
 
-static object * jit_call_closure_ctx(jit_fn * f, object * const * args, size_t n) {
-    return interpreter::with_interpreter<object *>(f->m_env, f->m_opts, f->m_name, [&](interpreter &) {
+
+object * jit_helpers::call_closure(jit_fn * f, elab_environment const & env, options const & opts, object * const * args, size_t n) {
+    interpreter * cur = g_interpreter;
+    if (cur && is_eqp(cur->m_env, env) && is_eqp(cur->m_opts, opts)) return jit_call_closure_core(f, args, n);
+    return interpreter::with_interpreter<object *>(env, opts, f->m_name, [&](interpreter &) {
         return jit_call_closure_core(f, args, n);
     });
+}
+
+void jit_helpers::set_closure_ctx(interpreter & i, object * cls) {
+    closure_set(cls, 1, i.m_env.to_obj_arg());
+    closure_set(cls, 2, i.m_opts.to_obj_arg());
 }
 
 bool jit_helpers::same_context(interpreter & i, jit_fn * f) {

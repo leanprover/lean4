@@ -19,7 +19,7 @@ that apply to the type of `f`, see `jit_ext_exists`.
     X(is_tagged_ptr_r) X(unbox_r) X(ret) X(reti) X(ret_r) X(unreachable) X(call) X(tailcall) \
     X(pcall1) X(pcallself1) X(pcall2) X(pcallself2) X(pcall3) X(pcallself3) X(pcall4) X(pcallself4) \
     X(pcall5) X(pcallself5) X(pcall6) X(pcallself6) X(pcall7) X(pcallself7) X(pcall8) X(pcallself8) \
-    X(apply_n) X(papply_1) X(papply_2) X(papply_3) X(papply_4) X(alloc_closure) X(ldconst) X(link) \
+    X(apply_n) X(papply_1) X(papply_2) X(papply_3) X(papply_4) X(alloc_closure) X(set_ctx) X(ldconst) X(link) \
     X(count) X(helper) X(ldk1) X(ldk2) X(ldk3) X(ldk4) X(ldk5) X(ldk6) X(ldk7) X(ldk8) X(load64x2) \
     X(dec2) X(inc_ret) X(ldconst_inc) X(st_jmp_mov1) X(st_jmp_mov2) X(st_jmp_mov3) X(st_jmp_mov4) \
     X(case_tag3) X(case_tag4) X(case_tag5) X(case_tag6) X(case_tag7) X(case_tag8) X(is_shared_br) \

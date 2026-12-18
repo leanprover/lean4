@@ -30,11 +30,10 @@ typedef uint64_t u64;
 #define JIT_OPW 2
 
 /* the runtime record of a JIT function, shared by the bytecode interpreter and C++: its bytecode and
-   constant pool, and the environment and options of the interpreter that compiled it (see
-   `JIT_APPLY_FAST`). Until its first call, `code` is `link`, the bytecode of one `link`
+   constant pool. Until its first call, `code` is `link`, the bytecode of one `link`
    instruction. `consts` is written before `code`, so a reader that loads `code` first with
    acquire order sees the matching `consts`. */
-typedef struct jit_rt { const uint32_t * code; const u64 * consts; u64 env; u64 opts; uint32_t link[2]; } jit_rt;
+typedef struct jit_rt { const uint32_t * code; const u64 * consts; uint32_t link[2]; } jit_rt;
 #define JIT_RT_CODE(rt) __atomic_load_n(&(rt)->code, __ATOMIC_ACQUIRE)
 #define JIT_RT_CONSTS(rt) __atomic_load_n(&(rt)->consts, __ATOMIC_ACQUIRE)
 

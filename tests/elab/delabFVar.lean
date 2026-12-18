@@ -1,3 +1,5 @@
+import Lean.Meta.Basic
+
 /-!
 # Delaboration of fvars
 -/
@@ -83,3 +85,35 @@ info: @S.casesOn : {motive : S → Sort u_1} → (t : S) → ((f : Nat → (a : 
 #guard_msgs in
 set_option pp.structureInstances false in
 #check @S.casesOn
+
+/-!
+Checks for a terminfo regression on fvar applications.
+-/
+
+section
+open Lean Meta
+
+/-- Returns the subterms of `e`'s pretty-printed form that have term info. -/
+def termInfoSubterms (e : Expr) : MetaM (List String) := do
+  let fmt ← ppExprWithInfos e
+  fmt.infos.toList.filterMapM fun (_, info) => do
+    let .ofTermInfo ti := info | return none
+    return some (toString (← ppExpr ti.expr))
+
+def withPA (k : Expr → Expr → MetaM α) : MetaM α :=
+  withLocalDeclD `α (mkSort Level.one) fun α =>
+  withLocalDeclD `P (mkForall `x .default α (mkSort Level.zero)) fun P =>
+  withLocalDeclD `a α fun a => k P a
+
+/-! FVar info at heads should be present whether or not `pp.tagAppFns` is set. -/
+
+/-- info: ["P a", "P", "a"] -/
+#guard_msgs in
+#eval withPA fun P a => termInfoSubterms (mkApp P a)
+
+set_option pp.tagAppFns true in
+/-- info: ["P a", "P", "a"] -/
+#guard_msgs in
+#eval withPA fun P a => termInfoSubterms (mkApp P a)
+
+end

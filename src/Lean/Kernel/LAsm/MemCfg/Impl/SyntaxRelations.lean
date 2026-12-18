@@ -1,6 +1,6 @@
 module
 
-public import Simple.Semantics
+public import LAsm.MemCfg.Impl.Semantics
 
 @[expose] public section
 

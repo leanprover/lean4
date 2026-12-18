@@ -1,10 +1,10 @@
 module
 
-public import Simple.MemLemmas
-public import Simple.Semantics
-public import Simple.SemanticsLemmas
-public import Simple.Interp
-public import Simple.SyntaxRelations
+public import LAsm.MemLemmas
+public import LAsm.MemCfg.Impl.Semantics
+public import LAsm.MemCfg.Impl.SemanticsLemmas
+public import LAsm.MemCfg.Impl.Interp
+public import LAsm.MemCfg.Impl.SyntaxRelations
 
 @[expose] public section
 

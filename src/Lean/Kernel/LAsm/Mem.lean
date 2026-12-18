@@ -1,6 +1,6 @@
 module
 
-public import Simple.ToBytes
+public import LAsm.ToBytes
 
 public section
 

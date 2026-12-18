@@ -1,8 +1,8 @@
 module
 
-public import Simple.Semantics
-public import Simple.SemanticsLemmas
-public import Simple.Interp
+public import LAsm.MemCfg.Impl.Semantics
+public import LAsm.MemCfg.Impl.SemanticsLemmas
+public import LAsm.MemCfg.Impl.Interp
 
 local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
 local notation "W" => (AluWidth.W64 : type)

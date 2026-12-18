@@ -1,7 +1,12 @@
 name = "lasm"
-defaultTargets = ["Simple"]
-srcDir = "."
+defaultTargets = ["LAsm"]
+srcDir = ".."
 
 [[lean_lib]]
-name = "Simple"
-globs = 'Simple.+'
+name = "LAsm"
+globs = [
+  "LAsm.Mem",
+  "LAsm.MemCfg.+",
+  "LAsm.MemLemmas",
+  "LAsm.ToBytes",
+]

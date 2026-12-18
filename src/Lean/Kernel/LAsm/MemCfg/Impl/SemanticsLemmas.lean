@@ -1,8 +1,8 @@
 module
 
-public import Simple.Semantics
-public import Simple.SyntaxRelations
-public import Simple.Interp
+public import LAsm.MemCfg.Impl.Semantics
+public import LAsm.MemCfg.Impl.SyntaxRelations
+public import LAsm.MemCfg.Impl.Interp
 
 @[expose] public section
 

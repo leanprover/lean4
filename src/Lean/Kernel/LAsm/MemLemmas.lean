@@ -1,6 +1,6 @@
 module
 
-public import Simple.Mem
+public import LAsm.Mem
 
 public section
 

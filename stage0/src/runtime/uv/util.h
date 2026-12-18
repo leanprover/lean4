@@ -158,7 +158,7 @@ lean_obj_res start_tracked(Req * req, Start start) {
 struct uv_finalize_batch {
     std::vector<owned_ref> m_promises;
     std::vector<owned_ref> m_refs;
-    // Before the flush: leave writes, UDP sends, TCP shutdowns and child waits pending. After it, they
+    // Before the flush: leave writes, UDP sends and TCP shutdowns pending. After it, they
     // are cancelled, closing the TCP sockets of writes and shutdowns.
     bool m_keep_flushable = false;
 

@@ -145,8 +145,6 @@ LEAN_EXPORT lean_object* l_Std_Do_WhileVariant_eval___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Do_WhileVariant_eval___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Std_Do_WhileVariant_eval(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Do_WhileVariant_eval___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Do_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Do_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Legacy_Range_toList(lean_object* v_r_1_){
 _start:
 {
@@ -1105,56 +1103,6 @@ lean_dec(v_a_448_);
 lean_dec(v_variant_447_);
 lean_dec(v_ps_446_);
 return v_res_450_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Do_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter___redArg(lean_object* v_____do__lift_451_, lean_object* v_h__1_452_, lean_object* v_h__2_453_){
-_start:
-{
-if (lean_obj_tag(v_____do__lift_451_) == 0)
-{
-lean_object* v_a_454_; lean_object* v___x_455_; 
-lean_dec(v_h__2_453_);
-v_a_454_ = lean_ctor_get(v_____do__lift_451_, 0);
-lean_inc(v_a_454_);
-lean_dec_ref_known(v_____do__lift_451_, 1);
-v___x_455_ = lean_apply_1(v_h__1_452_, v_a_454_);
-return v___x_455_;
-}
-else
-{
-lean_object* v_a_456_; lean_object* v___x_457_; 
-lean_dec(v_h__1_452_);
-v_a_456_ = lean_ctor_get(v_____do__lift_451_, 0);
-lean_inc(v_a_456_);
-lean_dec_ref_known(v_____do__lift_451_, 1);
-v___x_457_ = lean_apply_1(v_h__2_453_, v_a_456_);
-return v___x_457_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Do_Triple_SpecLemmas_0__Lean_Loop_forIn_match__1_splitter(lean_object* v_00_u03b2_458_, lean_object* v_motive_459_, lean_object* v_____do__lift_460_, lean_object* v_h__1_461_, lean_object* v_h__2_462_){
-_start:
-{
-if (lean_obj_tag(v_____do__lift_460_) == 0)
-{
-lean_object* v_a_463_; lean_object* v___x_464_; 
-lean_dec(v_h__2_462_);
-v_a_463_ = lean_ctor_get(v_____do__lift_460_, 0);
-lean_inc(v_a_463_);
-lean_dec_ref_known(v_____do__lift_460_, 1);
-v___x_464_ = lean_apply_1(v_h__1_461_, v_a_463_);
-return v___x_464_;
-}
-else
-{
-lean_object* v_a_465_; lean_object* v___x_466_; 
-lean_dec(v_h__1_461_);
-v_a_465_ = lean_ctor_get(v_____do__lift_460_, 0);
-lean_inc(v_a_465_);
-lean_dec_ref_known(v_____do__lift_460_, 1);
-v___x_466_ = lean_apply_1(v_h__2_462_, v_a_465_);
-return v___x_466_;
-}
 }
 }
 lean_object* runtime_initialize_Std_Do_Triple_Basic(uint8_t builtin);

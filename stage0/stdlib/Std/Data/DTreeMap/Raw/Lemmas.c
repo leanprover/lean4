@@ -16,8 +16,6 @@ extern "C" {
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Raw_instCoeTypeForall__1___redArg();
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Raw_instCoeTypeForall__1___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Raw_instCoeTypeForall__1(lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Data_DTreeMap_Raw_Lemmas_0__Break_runK_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Data_DTreeMap_Raw_Lemmas_0__Break_runK_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DTreeMap_Raw_instCoeTypeForall__1___redArg(){
 _start:
 {
@@ -40,52 +38,6 @@ _start:
 lean_object* v___x_6_; 
 v___x_6_ = lean_box(0);
 return v___x_6_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Data_DTreeMap_Raw_Lemmas_0__Break_runK_match__1_splitter___redArg(lean_object* v_x_7_, lean_object* v_h__1_8_, lean_object* v_h__2_9_){
-_start:
-{
-if (lean_obj_tag(v_x_7_) == 0)
-{
-lean_object* v___x_10_; lean_object* v___x_11_; 
-lean_dec(v_h__1_8_);
-v___x_10_ = lean_box(0);
-v___x_11_ = lean_apply_1(v_h__2_9_, v___x_10_);
-return v___x_11_;
-}
-else
-{
-lean_object* v_val_12_; lean_object* v___x_13_; 
-lean_dec(v_h__2_9_);
-v_val_12_ = lean_ctor_get(v_x_7_, 0);
-lean_inc(v_val_12_);
-lean_dec_ref_known(v_x_7_, 1);
-v___x_13_ = lean_apply_1(v_h__1_8_, v_val_12_);
-return v___x_13_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Data_DTreeMap_Raw_Lemmas_0__Break_runK_match__1_splitter(lean_object* v_00_u03b1_14_, lean_object* v_motive_15_, lean_object* v_x_16_, lean_object* v_h__1_17_, lean_object* v_h__2_18_){
-_start:
-{
-if (lean_obj_tag(v_x_16_) == 0)
-{
-lean_object* v___x_19_; lean_object* v___x_20_; 
-lean_dec(v_h__1_17_);
-v___x_19_ = lean_box(0);
-v___x_20_ = lean_apply_1(v_h__2_18_, v___x_19_);
-return v___x_20_;
-}
-else
-{
-lean_object* v_val_21_; lean_object* v___x_22_; 
-lean_dec(v_h__2_18_);
-v_val_21_ = lean_ctor_get(v_x_16_, 0);
-lean_inc(v_val_21_);
-lean_dec_ref_known(v_x_16_, 1);
-v___x_22_ = lean_apply_1(v_h__1_17_, v_val_21_);
-return v___x_22_;
-}
 }
 }
 lean_object* runtime_initialize_Std_Data_DTreeMap_Internal_Lemmas(uint8_t builtin);

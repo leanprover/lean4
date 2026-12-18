@@ -5126,12 +5126,12 @@ goto v___jp_1613_;
 v___jp_1598_:
 {
 lean_object* v___x_1604_; 
-lean_inc(v___y_1599_);
+lean_inc(v___y_1601_);
 if (v_isShared_1597_ == 0)
 {
 lean_ctor_set_tag(v___x_1596_, 5);
 lean_ctor_set(v___x_1596_, 1, v___y_1602_);
-lean_ctor_set(v___x_1596_, 0, v___y_1599_);
+lean_ctor_set(v___x_1596_, 0, v___y_1601_);
 v___x_1604_ = v___x_1596_;
 goto v_reusejp_1603_;
 }
@@ -5139,7 +5139,7 @@ else
 {
 lean_object* v_reuseFailAlloc_1612_; 
 v_reuseFailAlloc_1612_ = lean_alloc_ctor(5, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_1612_, 0, v___y_1599_);
+lean_ctor_set(v_reuseFailAlloc_1612_, 0, v___y_1601_);
 lean_ctor_set(v_reuseFailAlloc_1612_, 1, v___y_1602_);
 v___x_1604_ = v_reuseFailAlloc_1612_;
 goto v_reusejp_1603_;
@@ -5147,10 +5147,10 @@ goto v_reusejp_1603_;
 v_reusejp_1603_:
 {
 lean_object* v___x_1605_; lean_object* v___x_1606_; lean_object* v___x_1607_; lean_object* v___x_1608_; uint8_t v___x_1609_; lean_object* v___x_1610_; lean_object* v___x_1611_; 
-lean_inc(v___y_1601_);
+lean_inc(v___y_1599_);
 v___x_1605_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_1605_, 0, v___x_1604_);
-lean_ctor_set(v___x_1605_, 1, v___y_1601_);
+lean_ctor_set(v___x_1605_, 1, v___y_1599_);
 v___x_1606_ = l_Array_repr___redArg(v___x_1543_, v_items_1594_);
 v___x_1607_ = lean_alloc_ctor(5, 2, 0);
 lean_ctor_set(v___x_1607_, 0, v___x_1605_);
@@ -5181,9 +5181,9 @@ v___x_1619_ = l_Int_repr(v_start_1593_);
 lean_dec(v_start_1593_);
 v___x_1620_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1620_, 0, v___x_1619_);
-v___y_1599_ = v___x_1616_;
+v___y_1599_ = v___x_1615_;
 v___y_1600_ = v___y_1614_;
-v___y_1601_ = v___x_1615_;
+v___y_1601_ = v___x_1616_;
 v___y_1602_ = v___x_1620_;
 goto v___jp_1598_;
 }
@@ -5196,9 +5196,9 @@ lean_dec(v_start_1593_);
 v___x_1623_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_1623_, 0, v___x_1622_);
 v___x_1624_ = l_Repr_addAppParen(v___x_1623_, v___x_1621_);
-v___y_1599_ = v___x_1616_;
+v___y_1599_ = v___x_1615_;
 v___y_1600_ = v___y_1614_;
-v___y_1601_ = v___x_1615_;
+v___y_1601_ = v___x_1616_;
 v___y_1602_ = v___x_1624_;
 goto v___jp_1598_;
 }

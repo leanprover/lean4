@@ -67,7 +67,7 @@ lean_object* lean_io_process_spawn(lean_object*);
 lean_object* l_IO_FS_Handle_readToEnd(lean_object*);
 lean_object* l_String_Slice_trimAscii(lean_object*);
 lean_object* lean_string_utf8_extract_fast(lean_object*, lean_object*, lean_object*);
-lean_object* lean_io_process_child_wait(lean_object*, lean_object*);
+lean_object* l_IO_Process_Child_wait(lean_object*, lean_object*);
 lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* lean_mk_io_user_error(lean_object*);
 uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
@@ -2302,7 +2302,7 @@ v___x_738_ = lean_string_utf8_extract_fast(v_str_735_, v_startInclusive_736_, v_
 lean_dec(v_endExclusive_737_);
 lean_dec(v_startInclusive_736_);
 lean_dec_ref(v_str_735_);
-v___x_739_ = lean_io_process_child_wait(v___x_716_, v_a_725_);
+v___x_739_ = l_IO_Process_Child_wait(v___x_716_, v_a_725_);
 lean_dec(v_a_725_);
 if (lean_obj_tag(v___x_739_) == 0)
 {

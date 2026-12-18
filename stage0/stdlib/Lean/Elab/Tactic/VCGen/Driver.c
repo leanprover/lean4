@@ -6127,14 +6127,14 @@ goto v___jp_2179_;
 v___jp_2167_:
 {
 lean_object* v_entries_2171_; lean_object* v___x_2172_; lean_object* v___x_2173_; lean_object* v___x_2174_; lean_object* v___x_2175_; 
-v_entries_2171_ = lean_ctor_get(v___y_2168_, 1);
+v_entries_2171_ = lean_ctor_get(v___y_2169_, 1);
 lean_inc_ref(v_entries_2171_);
-lean_dec_ref(v___y_2168_);
+lean_dec_ref(v___y_2169_);
 v___x_2172_ = lean_array_get_size(v_entries_2171_);
 v___x_2173_ = l_Array_filterMapM___at___00Lean_Elab_Tactic_VCGen_run_spec__2(v_entries_2171_, v___x_2166_, v___x_2172_);
 lean_dec_ref(v_entries_2171_);
 v___x_2174_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v___x_2174_, 0, v___y_2169_);
+lean_ctor_set(v___x_2174_, 0, v___y_2168_);
 lean_ctor_set(v___x_2174_, 1, v_a_2170_);
 lean_ctor_set(v___x_2174_, 2, v___x_2173_);
 v___x_2175_ = lean_alloc_ctor(0, 1, 0);
@@ -6198,8 +6198,8 @@ v___x_2195_ = lean_nat_dec_lt(v___x_2166_, v___x_2194_);
 if (v___x_2195_ == 0)
 {
 lean_dec_ref(v_vcs_2188_);
-v___y_2168_ = v_frameDB_2186_;
-v___y_2169_ = v_invariants_2187_;
+v___y_2168_ = v_invariants_2187_;
+v___y_2169_ = v_frameDB_2186_;
 v_a_2170_ = v___x_2177_;
 goto v___jp_2167_;
 }
@@ -6215,8 +6215,8 @@ lean_object* v_a_2198_;
 v_a_2198_ = lean_ctor_get(v___x_2197_, 0);
 lean_inc(v_a_2198_);
 lean_dec_ref_known(v___x_2197_, 1);
-v___y_2168_ = v_frameDB_2186_;
-v___y_2169_ = v_invariants_2187_;
+v___y_2168_ = v_invariants_2187_;
+v___y_2169_ = v_frameDB_2186_;
 v_a_2170_ = v_a_2198_;
 goto v___jp_2167_;
 }

@@ -5808,8 +5808,8 @@ return v___x_1901_;
 }
 else
 {
-lean_dec_ref_known(v_stateStack_1895_, 2);
 lean_dec(v_tail_1896_);
+lean_dec_ref_known(v_stateStack_1895_, 2);
 lean_dec_ref(v_ext_1887_);
 return v_env_1888_;
 }

@@ -37,8 +37,6 @@ LEAN_EXPORT const lean_object* l_Option_instMonadAttach = (const lean_object*)&l
 LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__OptionT_instMonadAttach_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__OptionT_instMonadAttach_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__OptionT_instMonadAttach_match__1_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__OptionT_bind_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__OptionT_bind_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__Option_attachWithImpl___redArg(lean_object* v_o_1_){
 _start:
 {
@@ -369,52 +367,6 @@ v_res_115_ = l___private_Init_Data_Option_Attach_0__OptionT_instMonadAttach_matc
 lean_dec(v_x_110_);
 lean_dec(v_inst_108_);
 return v_res_115_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__OptionT_bind_match__1_splitter___redArg(lean_object* v_____do__lift_116_, lean_object* v_h__1_117_, lean_object* v_h__2_118_){
-_start:
-{
-if (lean_obj_tag(v_____do__lift_116_) == 0)
-{
-lean_object* v___x_119_; lean_object* v___x_120_; 
-lean_dec(v_h__1_117_);
-v___x_119_ = lean_box(0);
-v___x_120_ = lean_apply_1(v_h__2_118_, v___x_119_);
-return v___x_120_;
-}
-else
-{
-lean_object* v_val_121_; lean_object* v___x_122_; 
-lean_dec(v_h__2_118_);
-v_val_121_ = lean_ctor_get(v_____do__lift_116_, 0);
-lean_inc(v_val_121_);
-lean_dec_ref_known(v_____do__lift_116_, 1);
-v___x_122_ = lean_apply_1(v_h__1_117_, v_val_121_);
-return v___x_122_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Option_Attach_0__OptionT_bind_match__1_splitter(lean_object* v_00_u03b1_123_, lean_object* v_motive_124_, lean_object* v_____do__lift_125_, lean_object* v_h__1_126_, lean_object* v_h__2_127_){
-_start:
-{
-if (lean_obj_tag(v_____do__lift_125_) == 0)
-{
-lean_object* v___x_128_; lean_object* v___x_129_; 
-lean_dec(v_h__1_126_);
-v___x_128_ = lean_box(0);
-v___x_129_ = lean_apply_1(v_h__2_127_, v___x_128_);
-return v___x_129_;
-}
-else
-{
-lean_object* v_val_130_; lean_object* v___x_131_; 
-lean_dec(v_h__2_127_);
-v_val_130_ = lean_ctor_get(v_____do__lift_125_, 0);
-lean_inc(v_val_130_);
-lean_dec_ref_known(v_____do__lift_125_, 1);
-v___x_131_ = lean_apply_1(v_h__1_126_, v_val_130_);
-return v___x_131_;
-}
 }
 }
 lean_object* runtime_initialize_Init_Data_Array_Attach(uint8_t builtin);

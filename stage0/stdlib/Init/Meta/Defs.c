@@ -18486,8 +18486,8 @@ return v___x_5451_;
 else
 {
 lean_object* v___x_5452_; 
-lean_dec_ref_known(v_pre_5421_, 2);
 lean_dec(v_pre_5422_);
+lean_dec_ref_known(v_pre_5421_, 2);
 lean_dec_ref_known(v_kind_5420_, 2);
 lean_dec_ref_known(v___x_5419_, 3);
 v___x_5452_ = ((lean_object*)(l_Lean_versionString___closed__0));

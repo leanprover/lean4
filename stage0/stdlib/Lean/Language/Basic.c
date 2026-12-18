@@ -3183,10 +3183,10 @@ goto v___jp_997_;
 v___jp_1037_:
 {
 uint8_t v_isSilent_1041_; 
-v_isSilent_1041_ = lean_ctor_get_uint8(v___y_1038_, sizeof(void*)*5 + 2);
-v___y_1012_ = v___y_1039_;
+v_isSilent_1041_ = lean_ctor_get_uint8(v___y_1039_, sizeof(void*)*5 + 2);
+v___y_1012_ = v___y_1038_;
 v___y_1013_ = v___y_1040_;
-v___y_1014_ = v___y_1038_;
+v___y_1014_ = v___y_1039_;
 v_isSilent_1015_ = v_isSilent_1041_;
 goto v___jp_1011_;
 }
@@ -3206,8 +3206,8 @@ v___x_1051_ = lean_nat_dec_lt(v___x_1048_, v_numErrors_1046_);
 if (v___x_1051_ == 0)
 {
 lean_dec(v___x_1048_);
-v___y_1038_ = v___y_1044_;
-v___y_1039_ = v_numErrors_1046_;
+v___y_1038_ = v_numErrors_1046_;
+v___y_1039_ = v___y_1044_;
 v___y_1040_ = v___x_1051_;
 goto v___jp_1037_;
 }
@@ -3290,8 +3290,8 @@ goto v___jp_1011_;
 else
 {
 lean_dec(v___x_1048_);
-v___y_1038_ = v___y_1044_;
-v___y_1039_ = v_numErrors_1046_;
+v___y_1038_ = v_numErrors_1046_;
+v___y_1039_ = v___y_1044_;
 v___y_1040_ = v___x_1042_;
 goto v___jp_1037_;
 }

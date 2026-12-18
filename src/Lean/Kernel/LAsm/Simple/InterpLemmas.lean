@@ -2,7 +2,6 @@ module
 
 public import Simple.MemLemmas
 public import Simple.Semantics
-public import Simple.MemLemmas
 public import Simple.SemanticsLemmas
 public import Simple.Interp
 public import Simple.SyntaxRelations
@@ -54,8 +53,8 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp argts args Q)
   | srem => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2.2 _
   | urem => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2 _
   | shl => rcases args with ⟨a, b, ⟨⟩⟩; exact h _ (fun hb => by simp [Nat.mod_eq_of_lt hb])
-  | eq => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, boolToBv] using h
-  | ne => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, boolToBv] using h
+  | eq => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, BitVec.ofBool] using h
+  | ne => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, BitVec.ofBool] using h
   | _ => exact h _
 
 private theorem memWidth_bytes_pos (mW : MemWidth) : 0 < mW.bytes := by
@@ -192,22 +191,20 @@ theorem Body.sound (fuel : Nat) {t env sp state Q b₁ b₂}
         a a (Vars.Forall₂_eq_iff.mpr rfl) hb hbody
   | unreach => cases hw
 
-private theorem Mem.getElem?_unmapRegion (m : Mem 64) (p : BitVec 64) (sz : Nat) (k : BitVec 64) :
-    (Mem.unmapRegion m p sz)[k]? =
-      if ∃ i < sz, k = p + BitVec.ofNat 64 i then none else m[k]? := by
+private theorem Mem.unmapRegion_apply (m : Mem 64) (p : BitVec 64) (sz : Nat) (k : BitVec 64) :
+    Mem.unmapRegion m p sz k =
+      if ∃ i < sz, k = p + BitVec.ofNat 64 i then none else m k := by
   unfold Mem.unmapRegion
   induction sz with
   | zero => simp
   | succ n ih =>
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil,
-      Std.ExtHashMap.getElem?_erase, ih]
-    by_cases hlast : p + BitVec.ofNat 64 n = k
+      Mem.get?_erase, ih]
+    by_cases hlast : k = p + BitVec.ofNat 64 n
     · subst hlast
       have hex : ∃ i < n + 1, p + BitVec.ofNat 64 n = p + BitVec.ofNat 64 i := ⟨n, by omega, rfl⟩
-      simp only [beq_self_eq_true, ↓reduceIte, hex]
-    · have hbeq : (p + BitVec.ofNat 64 n == k) = false := by simp [hlast]
-      rw [hbeq]
-      simp only [Bool.false_eq_true, ↓reduceIte]
+      simp only [↓reduceIte, hex]
+    · simp only [hlast, ↓reduceIte]
       have hiff : (∃ i < n + 1, k = p + BitVec.ofNat 64 i) ↔ (∃ i < n, k = p + BitVec.ofNat 64 i) := by
         constructor
         · rintro ⟨i, hi, rfl⟩
@@ -225,22 +222,21 @@ private theorem Mem.unmapRegion_union_At {memM m_end : Mem 64} {p : BitVec 64}
     (hdisj : memM.inter (b'.toList.At p) = ∅)
     (hunion : (b'.toList.At p).union memM = m_end) :
     Mem.unmapRegion m_end p sz = memM := by
-  apply Std.ExtHashMap.ext_getElem?
-  intro k
-  rw [Mem.getElem?_unmapRegion]
+  funext k
+  rw [Mem.unmapRegion_apply]
   by_cases hex : ∃ i < sz, k = p + BitVec.ofNat 64 i
   · rw [ite_eq_left hex]
     have hkb : k ∈ b'.toList.At p := by rw [mem_At_iff, hlen]; exact hex
-    symm
-    rw [Std.ExtHashMap.getElem?_eq_none]
-    intro hkm
-    exact Mem.not_mem_of_inter_empty hdisj hkm hkb
+    cases hm : memM k with
+    | none => rfl
+    | some _ => exact absurd hkb (Mem.not_mem_of_inter_empty hdisj (by simp [hm]))
   · rw [ite_eq_right hex, ← hunion]
     have hnb : k ∉ b'.toList.At p := by rw [mem_At_iff, hlen]; exact hex
-    have hnone : (b'.toList.At p)[k]? = none := by rw [Std.ExtHashMap.getElem?_eq_none]; exact hnb
-    change (b'.toList.At p ∪ memM)[k]? = memM[k]?
-    rw [Std.ExtHashMap.getElem?_union, hnone]
-    cases memM[k]? <;> rfl
+    have hnone : (b'.toList.At p) k = none := by
+      cases h : (b'.toList.At p) k with
+      | none => rfl
+      | some _ => exact absurd (by simp [h]) hnb
+    simp [Mem.union, hnone]
 
 private theorem alignUp_ge (addr alignment : Nat) : addr ≤ alignUp addr alignment := by
   unfold alignUp
@@ -315,9 +311,7 @@ private theorem stackFrame_props {ro m : Mem 64} {sp : BitVec 64}
       omega
   refine ⟨hlist, hlen, hpNe, hpToNat, hpMod, by omega, hdisjM, hdisjR, hb.1, ?_, ?_⟩
   · intro k hk
-    dsimp only [Mem.storeBytes] at hk
-    change k ∈ m ∪ (List.replicate size.toNat 0).At p at hk
-    rw [Std.ExtHashMap.mem_union_iff] at hk
+    rw [Mem.storeBytes, Mem.mem_union_iff] at hk
     rcases hk with hkm | hkmb
     · rcases hb.2.1 k hkm with hlt | hge
       · exact .inl hlt
@@ -327,9 +321,7 @@ private theorem stackFrame_props {ro m : Mem 64} {sp : BitVec 64}
       exact .inr (by omega)
   · apply Mem.inter_empty_of_disjoint
     intro k hkr hk
-    dsimp only [Mem.storeBytes] at hk
-    change k ∈ m ∪ (List.replicate size.toNat 0).At p at hk
-    rw [Std.ExtHashMap.mem_union_iff] at hk
+    rw [Mem.storeBytes, Mem.mem_union_iff] at hk
     rcases hk with hkm | hkmb
     · exact Mem.not_mem_of_inter_empty hb.2.2 hkr hkm
     · rw [← hlist] at hkmb
@@ -427,18 +419,14 @@ private theorem MemPrefix.allocMem {state addr} (h : MemPrefix state addr)
     by rw [haToNat]; dsimp only [dataLimit] at hbound; omega, hdisjM, hdisjR, by have := h.1; omega, hbound, ?_, ?_⟩
   · intro k hk
     rcases hk with hkm | hkr
-    · dsimp only [Mem.storeBytes] at hkm
-      change k ∈ state.mem ∪ bs.At a at hkm
-      rw [Std.ExtHashMap.mem_union_iff] at hkm
+    · rw [Mem.storeBytes, Mem.mem_union_iff] at hkm
       rcases hkm with hkm | hkmb
       · have := h.2.2.1 k (.inl hkm); omega
       · exact (Mem.mem_At_toNat_range hbound64 hkmb).2
     · have := h.2.2.1 k (.inr hkr); omega
   · apply Mem.inter_empty_of_disjoint
     intro k hkr hk
-    dsimp only [Mem.storeBytes] at hk
-    change k ∈ state.mem ∪ bs.At a at hk
-    rw [Std.ExtHashMap.mem_union_iff] at hk
+    rw [Mem.storeBytes, Mem.mem_union_iff] at hk
     rcases hk with hkm | hkmb
     · exact Mem.not_mem_of_inter_empty h.2.2.2 hkr hkm
     · have h1 := h.2.2.1 k (.inr hkr)
@@ -482,17 +470,13 @@ private theorem MemPrefix.allocRomem {state addr} (h : MemPrefix state addr)
   · intro k hk
     rcases hk with hkm | hkr
     · have := h.2.2.1 k (.inl hkm); omega
-    · dsimp only [Mem.storeBytes] at hkr
-      change k ∈ state.romem ∪ bs.At a at hkr
-      rw [Std.ExtHashMap.mem_union_iff] at hkr
+    · rw [Mem.storeBytes, Mem.mem_union_iff] at hkr
       rcases hkr with hkr | hkmb
       · have := h.2.2.1 k (.inr hkr); omega
       · exact (Mem.mem_At_toNat_range hbound64 hkmb).2
   · apply Mem.inter_empty_of_disjoint
     intro k hkr hk
-    dsimp only [Mem.storeBytes] at hkr
-    change k ∈ state.romem ∪ bs.At a at hkr
-    rw [Std.ExtHashMap.mem_union_iff] at hkr
+    rw [Mem.storeBytes, Mem.mem_union_iff] at hkr
     rcases hkr with hkr | hkmb
     · exact Mem.not_mem_of_inter_empty h.2.2.2 hkr hk
     · have h1 := h.2.2.1 k (.inl hk)

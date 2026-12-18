@@ -51,44 +51,11 @@ theorem AnyVal.get_mk state t v :
     AnyVal.get t ⟨state, t, v⟩ = .ok (state, v) := by
   simp [AnyVal.get]
 
-def boolToBv (b : Bool) : BitVec 1 :=
-  if b then 1#1 else 0#1
-
-def bvCtz {n : Nat} (a : BitVec n) : BitVec n :=
-  let rec go (i : Nat) : Nat :=
-    if h : i < n then
-      if a.getLsbD i then i else go (i + 1)
-    else n
-  termination_by n - i
-  BitVec.ofNat n (go 0)
-
-def bvClz {n : Nat} (a : BitVec n) : BitVec n :=
-  let rec go (i : Nat) : Nat :=
-    if h : i < n then
-      if a.getMsbD i then i else go (i + 1)
-    else n
-  termination_by n - i
-  BitVec.ofNat n (go 0)
-
-def bvPopcnt {n : Nat} (a : BitVec n) : BitVec n :=
-  let rec go (i acc : Nat) : Nat :=
-    if h : i < n then
-      go (i + 1) (if a.getLsbD i then acc + 1 else acc)
-    else acc
-  termination_by n - i
-  BitVec.ofNat n (go 0 0)
-
 def bvDivRiscv {n : Nat} (a b : BitVec n) : BitVec n :=
   if b == 0 then BitVec.allOnes n else BitVec.sdiv a b
 
 def bvUdivRiscv {n : Nat} (a b : BitVec n) : BitVec n :=
   if b == 0 then BitVec.allOnes n else a / b
-
-def bvSremRiscv {n : Nat} (a b : BitVec n) : BitVec n :=
-  if b == 0 then a else BitVec.srem a b
-
-def bvUremRiscv {n : Nat} (a b : BitVec n) : BitVec n :=
-  if b == 0 then a else a % b
 
 def bvUmulx {n : Nat} (a b : BitVec n) : BitVec n × BitVec n :=
   let p : BitVec (2 * n) := a.zeroExtend (2 * n) * b.zeroExtend (2 * n)
@@ -98,11 +65,8 @@ def bvSmulx {n : Nat} (a b : BitVec n) : BitVec n × BitVec n :=
   let p : BitVec (2 * n) := a.signExtend (2 * n) * b.signExtend (2 * n)
   (p.extractLsb' 0 n, p.extractLsb' n n)
 
-def bvAddc {n : Nat} (a b : BitVec n) (cin : BitVec 1) : BitVec n × BitVec 1 :=
-  (a + b + BitVec.zeroExtend n cin, boolToBv (a.toNat + b.toNat + cin.toNat ≥ 2 ^ n))
-
 def bvSubb {n : Nat} (a b : BitVec n) (bin : BitVec 1) : BitVec n × BitVec 1 :=
-  (a - b - BitVec.zeroExtend n bin, boolToBv (a.toNat < b.toNat + bin.toNat))
+  (a - b - BitVec.zeroExtend n bin, BitVec.ofBool (a.toNat < b.toNat + bin.toNat))
 
 def f32ToBits (x : Float32) : BitVec 32 :=
   if x.isNaN then 0x7fc00000#32 else x.toBits.toBitVec
@@ -173,8 +137,8 @@ def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars ty
     let (lo, hi) := bvSmulx a b
     (lo, hi, ())
   | _, .udiv, (a, b, ()) => (bvUdivRiscv a b, ())
-  | _, .srem, (a, b, ()) => (bvSremRiscv a b, ())
-  | _, .urem, (a, b, ()) => (bvUremRiscv a b, ())
+  | _, .srem, (a, b, ()) => (BitVec.srem a b, ())
+  | _, .urem, (a, b, ()) => (a % b, ())
   | _, @Op.ashr w, (a, b, ()) => (BitVec.sshiftRight a (b.toNat % w.bits), ())
   | _, @Op.lshr w, (a, b, ()) => (a >>> (b.toNat % w.bits), ())
   | _, @Op.shl w, (a, b, ()) => (a <<< (b.toNat % w.bits), ())
@@ -216,46 +180,46 @@ def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars ty
   | _, @Op.fabs .Fp32, (a, ()) => (a &&& 0x7fffffff#32, ())
   | _, @Op.fabs .Fp64, (a, ()) => (a &&& 0x7fffffffffffffff#64, ())
   -- comparisons eq/ne for all types
-  | _, .eq, (a, b, ()) => (boolToBv (a == b), ())
-  | _, .ne, (a, b, ()) => (boolToBv (a != b), ())
+  | _, .eq, (a, b, ()) => (BitVec.ofBool (a == b), ())
+  | _, .ne, (a, b, ()) => (BitVec.ofBool (a != b), ())
   -- signed and unsigned int comparisons
-  | _, .sle, (a, b, ()) => (boolToBv (BitVec.sle a b), ())
-  | _, .slt, (a, b, ()) => (boolToBv (BitVec.slt a b), ())
-  | _, .sge, (a, b, ()) => (boolToBv (BitVec.sle b a), ())
-  | _, .sgt, (a, b, ()) => (boolToBv (BitVec.slt b a), ())
-  | _, .ule, (a, b, ()) => (boolToBv (BitVec.ule a b), ())
-  | _, .ult, (a, b, ()) => (boolToBv (BitVec.ult a b), ())
-  | _, .uge, (a, b, ()) => (boolToBv (BitVec.ule b a), ())
-  | _, .ugt, (a, b, ()) => (boolToBv (BitVec.ult b a), ())
+  | _, .sle, (a, b, ()) => (BitVec.ofBool (BitVec.sle a b), ())
+  | _, .slt, (a, b, ()) => (BitVec.ofBool (BitVec.slt a b), ())
+  | _, .sge, (a, b, ()) => (BitVec.ofBool (BitVec.sle b a), ())
+  | _, .sgt, (a, b, ()) => (BitVec.ofBool (BitVec.slt b a), ())
+  | _, .ule, (a, b, ()) => (BitVec.ofBool (BitVec.ule a b), ())
+  | _, .ult, (a, b, ()) => (BitVec.ofBool (BitVec.ult a b), ())
+  | _, .uge, (a, b, ()) => (BitVec.ofBool (BitVec.ule b a), ())
+  | _, .ugt, (a, b, ()) => (BitVec.ofBool (BitVec.ult b a), ())
   -- float comparisons
   | _, @Op.feq .Fp32, (a, b, ()) =>
-    (boolToBv (Float32.ofBits (UInt32.ofBitVec a) == Float32.ofBits (UInt32.ofBitVec b)), ())
+    (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) == Float32.ofBits (UInt32.ofBitVec b)), ())
   | _, @Op.feq .Fp64, (a, b, ()) =>
-    (boolToBv (Float.ofBits (UInt64.ofBitVec a) == Float.ofBits (UInt64.ofBitVec b)), ())
+    (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) == Float.ofBits (UInt64.ofBitVec b)), ())
   | _, @Op.fne .Fp32, (a, b, ()) =>
-    (boolToBv (Float32.ofBits (UInt32.ofBitVec a) != Float32.ofBits (UInt32.ofBitVec b)), ())
+    (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) != Float32.ofBits (UInt32.ofBitVec b)), ())
   | _, @Op.fne .Fp64, (a, b, ()) =>
-    (boolToBv (Float.ofBits (UInt64.ofBitVec a) != Float.ofBits (UInt64.ofBitVec b)), ())
+    (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) != Float.ofBits (UInt64.ofBitVec b)), ())
   | _, @Op.funo .Fp32, (a, b, ()) =>
-    (boolToBv ((Float32.ofBits (UInt32.ofBitVec a)).isNaN || (Float32.ofBits (UInt32.ofBitVec b)).isNaN), ())
+    (BitVec.ofBool ((Float32.ofBits (UInt32.ofBitVec a)).isNaN || (Float32.ofBits (UInt32.ofBitVec b)).isNaN), ())
   | _, @Op.funo .Fp64, (a, b, ()) =>
-    (boolToBv ((Float.ofBits (UInt64.ofBitVec a)).isNaN || (Float.ofBits (UInt64.ofBitVec b)).isNaN), ())
+    (BitVec.ofBool ((Float.ofBits (UInt64.ofBitVec a)).isNaN || (Float.ofBits (UInt64.ofBitVec b)).isNaN), ())
   | _, @Op.flt .Fp32, (a, b, ()) =>
-    (boolToBv (Float32.ofBits (UInt32.ofBitVec a) < Float32.ofBits (UInt32.ofBitVec b)), ())
+    (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) < Float32.ofBits (UInt32.ofBitVec b)), ())
   | _, @Op.flt .Fp64, (a, b, ()) =>
-    (boolToBv (Float.ofBits (UInt64.ofBitVec a) < Float.ofBits (UInt64.ofBitVec b)), ())
+    (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) < Float.ofBits (UInt64.ofBitVec b)), ())
   | _, @Op.fle .Fp32, (a, b, ()) =>
-    (boolToBv (Float32.ofBits (UInt32.ofBitVec a) ≤ Float32.ofBits (UInt32.ofBitVec b)), ())
+    (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec a) ≤ Float32.ofBits (UInt32.ofBitVec b)), ())
   | _, @Op.fle .Fp64, (a, b, ()) =>
-    (boolToBv (Float.ofBits (UInt64.ofBitVec a) ≤ Float.ofBits (UInt64.ofBitVec b)), ())
+    (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec a) ≤ Float.ofBits (UInt64.ofBitVec b)), ())
   | _, @Op.fgt .Fp32, (a, b, ()) =>
-    (boolToBv (Float32.ofBits (UInt32.ofBitVec b) < Float32.ofBits (UInt32.ofBitVec a)), ())
+    (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec b) < Float32.ofBits (UInt32.ofBitVec a)), ())
   | _, @Op.fgt .Fp64, (a, b, ()) =>
-    (boolToBv (Float.ofBits (UInt64.ofBitVec b) < Float.ofBits (UInt64.ofBitVec a)), ())
+    (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec b) < Float.ofBits (UInt64.ofBitVec a)), ())
   | _, @Op.fge .Fp32, (a, b, ()) =>
-    (boolToBv (Float32.ofBits (UInt32.ofBitVec b) ≤ Float32.ofBits (UInt32.ofBitVec a)), ())
+    (BitVec.ofBool (Float32.ofBits (UInt32.ofBitVec b) ≤ Float32.ofBits (UInt32.ofBitVec a)), ())
   | _, @Op.fge .Fp64, (a, b, ()) =>
-    (boolToBv (Float.ofBits (UInt64.ofBitVec b) ≤ Float.ofBits (UInt64.ofBitVec a)), ())
+    (BitVec.ofBool (Float.ofBits (UInt64.ofBitVec b) ≤ Float.ofBits (UInt64.ofBitVec a)), ())
   -- float extend and truncate
   | _, .exts, (a, ()) => (f64ToBits (Float32.ofBits (UInt32.ofBitVec a)).toFloat, ())
   | _, .truncd, (a, ()) => (f32ToBits (Float.ofBits (UInt64.ofBitVec a)).toFloat32, ())
@@ -284,13 +248,13 @@ def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars ty
   | _, .copy, (a, ()) => (a, ())
   | _, .select, (c, a, b, ()) => (if c == 1#1 then a else b, ())
   -- counting operations
-  | _, .ctz, (a, ()) => (bvCtz a, ())
-  | _, .clz, (a, ()) => (bvClz a, ())
-  | _, .popcnt, (a, ()) => (bvPopcnt a, ())
+  | _, .ctz, (a, ()) => (BitVec.ctz a, ())
+  | _, .clz, (a, ()) => (BitVec.clz a, ())
+  | _, .popcnt, (a, ()) => (BitVec.cpop a, ())
   -- add with carry / sub with borrow
   | _, .addc, (a, b, cin, ()) =>
-    let (s, c) := bvAddc a b cin
-    (s, c, ())
+    let (c, s) := BitVec.adc a b (cin == 1#1)
+    (s, BitVec.ofBool c, ())
   | _, .subb, (a, b, bin, ()) =>
     let (d, c) := bvSubb a b bin
     (d, c, ())

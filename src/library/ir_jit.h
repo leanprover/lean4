@@ -35,6 +35,28 @@ struct jit_fused_op { uint16_t m_ops[3]; };
 #define JIT_FUSED_ENTRY3(a, b, c) {{JIT_OP_##a, JIT_OP_##b, JIT_OP_##c}},
 static const jit_fused_op g_jit_fused[] = { JIT_FUSED2(JIT_FUSED_ENTRY2) JIT_FUSED3(JIT_FUSED_ENTRY3) {{0, 0, 0}} };
 static constexpr unsigned JIT_NUM_FUSED = sizeof(g_jit_fused) / sizeof(g_jit_fused[0]) - 1;
+/* the superinstructions `a__to__h` of `JIT_JFUSED`: the op `a` and the handler `h` */
+#define JIT_JFUSED_ENTRY(a, h) {{JIT_OP_##a, JIT_H_##h, 0}},
+static const jit_fused_op g_jit_jfused[] = { JIT_JFUSED(JIT_JFUSED_ENTRY) {{0, 0, 0}} };
+static constexpr unsigned JIT_NUM_JFUSED = sizeof(g_jit_jfused) / sizeof(g_jit_jfused[0]) - 1;
+/* the superinstructions `a__then__h` of `JIT_HFUSED`: the op `a` and the handler `h` */
+#define JIT_HFUSED_ENTRY(a, h) {{JIT_OP_##a, JIT_H_##h, 0}},
+static const jit_fused_op g_jit_hfused[] = { JIT_HFUSED(JIT_HFUSED_ENTRY) {{0, 0, 0}} };
+static constexpr unsigned JIT_NUM_HFUSED = sizeof(g_jit_hfused) / sizeof(g_jit_hfused[0]) - 1;
+/* the name of handler `h`: an op or a superinstruction */
+static std::string jit_handler_name(unsigned h) {
+    if (h < JIT_OP_COUNT) return jit_op_names[h];
+    h -= JIT_OP_COUNT;
+    if (h < JIT_NUM_FUSED) {
+        uint16_t const * o = g_jit_fused[h].m_ops;
+        std::string s = std::string(jit_op_names[o[0]]) + "__" + jit_op_names[o[1]];
+        return o[2] == 0xffff ? s : s + "__" + jit_op_names[o[2]];
+    }
+    h -= JIT_NUM_FUSED;
+    if (h < JIT_NUM_JFUSED) return std::string(jit_op_names[g_jit_jfused[h].m_ops[0]]) + "__to__" + jit_handler_name(g_jit_jfused[h].m_ops[1]);
+    h -= JIT_NUM_JFUSED;
+    return std::string(jit_op_names[g_jit_hfused[h].m_ops[0]]) + "__then__" + jit_handler_name(g_jit_hfused[h].m_ops[1]);
+}
 
 /* the op field of an instruction: the address of handler `op` (an op or a superinstruction), see `JIT_OPW` */
 static void jit_write_op(uint32_t * p, unsigned op) {
@@ -51,6 +73,7 @@ static constexpr unsigned JIT_MAX_CALL_ARGS = 8; // `callN`, `pcallN`, `pcallsel
 
 struct jit_fn;
 struct jit_site;
+typedef buffer<uint32_t> jit_slots; // slot operands of one instruction
 
 struct jit_instr {
     uint16_t m_op;
@@ -110,9 +133,9 @@ struct jit_fn {
     std::vector<int32_t> m_label_pos; // instruction index of each label
     std::vector<uint32_t> m_bc;       // bytecode
     std::vector<u64> m_consts;        // constant pool of the bytecode (`K`, `F`)
-    std::vector<u64> m_entry_k;       // `{slot, value}` pairs that `ldkN` writes on entry
     std::vector<char const *> m_bc_src; // `LEAN_JIT_OPCOUNT`: the IR construct of each instruction word
     std::vector<uint16_t> m_bc_op;      // `LEAN_JIT_OPCOUNT`: the op of each instruction word
+    std::vector<uint16_t> m_bc_hop;     // `LEAN_JIT_OPCOUNT`: the handler of each instruction word
     std::vector<u64> m_bc_counts;       // `LEAN_JIT_OPCOUNT`: executions of each instruction word
     /* The context of the interpreter that compiled this function, see `same_context`. Only the thread
        of that interpreter copies it, so it keeps the reference counts of its objects. */
@@ -220,6 +243,7 @@ static std::string jit_name_str(name const & n) { sstream ss; ss << n; return ss
    key of the cache entry alive */
 struct jit_native_target {
     decl m_decl;
+    bool m_cname = false; // an `extern` with a C name
     int m_ext_op = -1;
     void * m_addr = nullptr;
 };
@@ -240,6 +264,11 @@ value jit_invoke(jit_fn * f, value const * args, size_t n) {
     return value(jit_run(f, fp));
 }
 
+/* the ops `<family>N`, see `jit_state::op_n` */
+enum jit_op_family { OPF_pcall, OPF_pcallself, OPF_jmp_mov, OPF_tailcall_mov, OPF_st_jmp_mov, OPF_ctor, OPF_reuse, OPF_case_tag, OPF_ldk, OPF_COUNT };
+static char const * const jit_op_family_names[] = { "pcall", "pcallself", "jmp_mov", "tailcall_mov", "st_jmp_mov", "ctor", "reuse", "case_tag", "ldk" };
+static constexpr unsigned JIT_OPF_MAX = 8;
+
 /* ---------------------------------------------------------------------------------------------
    Global JIT state */
 struct jit_state {
@@ -259,14 +288,32 @@ struct jit_state {
     std::map<uintptr_t, jit_fn *> m_bc_fns; // `LEAN_JIT_OPCOUNT`: functions by bytecode address
     // `LEAN_JIT_OPCOUNT`: pairs and triples of ops that run in sequence (each instruction right after the previous one)
     std::unordered_map<u64, u64> m_pair_counts, m_triple_counts;
+    // `LEAN_JIT_OPCOUNT`: an op with a jump and the handler at its target, when it jumps
+    std::unordered_map<u64, u64> m_jpair_counts;
+    // `LEAN_JIT_OPCOUNT`: an op and the handler of the next instruction, when it runs next
+    std::unordered_map<u64, u64> m_hpair_counts;
     std::mutex m_count_mutex;
     // the superinstructions in use, keyed by `a | b << 16 | c << 32` (`c = 0xffff` for pairs)
     std::unordered_map<u64, uint16_t> m_fuse;
     bool m_fuse_first[JIT_OP_COUNT] = {}; // the ops that start a superinstruction
+    // the superinstructions `a__to__h` of `JIT_JFUSED`, keyed by `a | h << 16`
+    std::unordered_map<u64, uint16_t> m_jfuse;
+    bool m_jfuse_first[JIT_OP_COUNT] = {};
+    // the superinstructions `a__then__h` of `JIT_HFUSED`, keyed by `a | h << 16`
+    std::unordered_map<u64, uint16_t> m_hfuse;
+    bool m_hfuse_first[JIT_OP_COUNT] = {};
     static u64 fuse_key(u64 a, u64 b, u64 c) { return a | b << 16 | c << 32; }
     long m_limit = -1;
     jit_state() {
         for (unsigned i = 0; i < JIT_OP_COUNT; i++) if (jit_handlers[i]) m_ops[jit_op_names[i]] = i;
+        for (unsigned f = 0; f < OPF_COUNT; f++)
+            for (unsigned n = 0; n <= JIT_OPF_MAX; n++) m_op_n[f][n] = op(jit_op_family_names[f] + std::to_string(n));
+        for (unsigned i = 0; i < JIT_OP_COUNT; i++) {
+            char const * n = jit_op_names[i];
+            m_mov_n[i] = 0;
+            if ((strncmp(n, "jmp_mov", 7) == 0 || strncmp(n, "tailcall_mov", 12) == 0 || strncmp(n, "pmov", 4) == 0) && isdigit(n[strlen(n) - 1])) m_mov_n[i] = n[strlen(n) - 1] - '0';
+            m_is_ext[i] = strncmp(n, "ext_", 4) == 0 || strncmp(n, "extbr_", 6) == 0;
+        }
         for (unsigned i = 0; i < JIT_OP_COUNT; i++) {
             std::string n = jit_op_names[i];
             m_op_r[i] = op(n + "_r");
@@ -275,6 +322,9 @@ struct jit_state {
             if (i == JIT_OP_is_shared || i == JIT_OP_is_tagged_ptr) m_op_br[i] = op(n + "_br");
             else if (n.compare(0, 4, "ext_") == 0) m_op_br[i] = op("extbr_" + n.substr(4));
             else m_op_br[i] = -1;
+            if (n.compare(0, 7, "jmp_mov") == 0 && n.back() != 'r') m_op_fall[i] = op("p" + n.substr(4));
+            else if (n.compare(0, 10, "st_jmp_mov") == 0) m_op_fall[i] = op("st_p" + n.substr(7));
+            else m_op_fall[i] = -1;
         }
         g_jit_fn_table = new jit_fn *[JIT_MAX_FNS];
         jit_rt_table = static_cast<jit_rt *>(calloc(JIT_MAX_FNS, sizeof(jit_rt)));
@@ -295,6 +345,16 @@ struct jit_state {
                     m_fuse_first[o[0]] = true;
                 }
             }
+        }
+        for (unsigned i = 0; i < JIT_NUM_JFUSED; i++) {
+            uint16_t const * o = g_jit_jfused[i].m_ops;
+            m_jfuse[o[0] | static_cast<u64>(o[1]) << 16] = JIT_OP_COUNT + JIT_NUM_FUSED + i;
+            m_jfuse_first[o[0]] = true;
+        }
+        for (unsigned i = 0; i < JIT_NUM_HFUSED; i++) {
+            uint16_t const * o = g_jit_hfused[i].m_ops;
+            m_hfuse[o[0] | static_cast<u64>(o[1]) << 16] = JIT_OP_COUNT + JIT_NUM_FUSED + JIT_NUM_JFUSED + i;
+            m_hfuse_first[o[0]] = true;
         }
         if (getenv("LEAN_JIT_OPCOUNT")) {
             m_opcount = true;
@@ -352,6 +412,14 @@ struct jit_state {
         for (auto const & [k, c] : m_triple_counts)
             triples[std::string(jit_op_names[k & 0xffff]) + " ; " + jit_op_names[(k >> 16) & 0xffff] + " ; " + jit_op_names[k >> 32]] = c;
         top("by op triple in sequence", triples, 40);
+        std::map<std::string, u64> jpairs;
+        for (auto const & [k, c] : m_jpair_counts)
+            jpairs[std::string(jit_op_names[k & 0xffff]) + " -> " + jit_handler_name(k >> 16)] = c;
+        top("by op and handler at its jump target", jpairs, 40);
+        std::map<std::string, u64> hpairs;
+        for (auto const & [k, c] : m_hpair_counts)
+            hpairs[std::string(jit_op_names[k & 0xffff]) + " ; " + jit_handler_name(k >> 16)] = c;
+        top("by op and handler of the next instruction in sequence", hpairs, 40);
         // `LEAN_JIT_OPCOUNT=<file>`: all counts, appended to the file
         char const * out = getenv("LEAN_JIT_OPCOUNT");
         if (strcmp(out, "1") != 0) {
@@ -363,6 +431,10 @@ struct jit_state {
                 for (auto const & [k, c] : m_triple_counts)
                     fprintf(o, "triple %s %s %s %llu\n", jit_op_names[k & 0xffff], jit_op_names[(k >> 16) & 0xffff],
                             jit_op_names[k >> 32], (unsigned long long)c);
+                for (auto const & [k, c] : m_hpair_counts)
+                    fprintf(o, "hpair %s %s %llu\n", jit_op_names[k & 0xffff], jit_handler_name(k >> 16).c_str(), (unsigned long long)c);
+                for (auto const & [k, c] : m_jpair_counts)
+                    fprintf(o, "jpair %s %s %llu\n", jit_op_names[k & 0xffff], jit_handler_name(k >> 16).c_str(), (unsigned long long)c);
                 fclose(o);
             }
         }
@@ -379,9 +451,17 @@ struct jit_state {
         auto it = m_ops.find(n);
         return it == m_ops.end() ? -1 : it->second;
     }
+    /* the op `<f>n`, `-1` if absent */
+    int op_n(jit_op_family f, size_t n) {
+        return n <= JIT_OPF_MAX ? m_op_n[f][n] : -1;
+    }
+    int16_t m_op_n[OPF_COUNT][JIT_OPF_MAX + 1];
+    uint8_t m_mov_n[JIT_OP_COUNT]; // `n` of `jmp_movN` and `tailcall_movN`, else 0
+    bool m_is_ext[JIT_OP_COUNT];   // `ext_f` and `extbr_f` and their variants
     // the variants of each op, `-1` if absent: `op_r` (and `op_r0`, `op_r1`) reads an operand from
     // `acc`, see `use_acc`; `op_br` also branches on the result, see `fuse_test`
-    int16_t m_op_r[JIT_OP_COUNT], m_op_r0[JIT_OP_COUNT], m_op_r1[JIT_OP_COUNT], m_op_br[JIT_OP_COUNT];
+    // `op_fall`: the op without the jump of a `jmp_movN` or `st_jmp_movN`, see `fall_moves`
+    int16_t m_op_r[JIT_OP_COUNT], m_op_r0[JIT_OP_COUNT], m_op_r1[JIT_OP_COUNT], m_op_br[JIT_OP_COUNT], m_op_fall[JIT_OP_COUNT];
 };
 static jit_state * g_jit = nullptr;
 
@@ -434,14 +514,10 @@ class jit_compiler {
         return t;
     }
     int32_t new_label() { m_fn->m_label_pos.push_back(-1); return m_fn->m_label_pos.size() - 1; }
-    void place(int32_t l) { m_fn->m_label_pos[l] = m_fn->m_code.size(); }
+    int32_t m_placed_at = -1; // the instruction index of the last `place`
+    void place(int32_t l) { m_fn->m_label_pos[l] = m_placed_at = m_fn->m_code.size(); }
 
     jit_instr & emit(jit_op op, std::initializer_list<uint32_t> ops = {}) { return emit_op(op, ops); }
-    jit_instr & emit(std::string const & op, std::initializer_list<uint32_t> ops = {}) {
-        int o = m_st.op(op);
-        if (o < 0) unsupported("missing op " + op);
-        return emit_op(o, ops);
-    }
     jit_instr & emit_op(int o, std::initializer_list<uint32_t> ops) {
         jit_instr i;
         i.m_op = o;
@@ -450,6 +526,11 @@ class jit_compiler {
         for (uint32_t v : ops) i.m_ops[k++] = v;
         m_fn->m_code.push_back(i);
         return m_fn->m_code.back();
+    }
+    jit_instr & emit_n(jit_op_family f, size_t n, std::initializer_list<uint32_t> ops = {}) {
+        int o = m_st.op_n(f, n);
+        if (o < 0) unsupported("missing op");
+        return emit_op(o, ops);
     }
     void emit_jmp(int32_t l) { emit(JIT_OP_jmp).m_label = l; }
 
@@ -469,6 +550,8 @@ class jit_compiler {
     /* the variable in slot `dst` is the constant `k`: `ldkN` writes the first `JIT_MAX_ENTRY_K`
        of them on entry. Every variable has one definition, so the slot keeps the value. */
     static constexpr size_t JIT_MAX_ENTRY_K = 8;
+    std::pair<uint32_t, uint32_t> m_entry_k[JIT_MAX_ENTRY_K]; // `{slot, value}` of the constants that `ldkN` writes on entry
+    unsigned m_num_entry_k = 0;
     std::unordered_set<uint32_t> m_hoist; // slots of the constants that `ldkN` writes
     /* the constants of `b` by the number of `case`s and join points around their definition */
     bool m_scan_loop = false; // the function has a self tail call, see `scan_consts`
@@ -525,32 +608,31 @@ class jit_compiler {
             for (uint32_t s : by_depth[d]) if (n < JIT_MAX_ENTRY_K - 1) { m_hoist.insert(s); n++; }
     }
     bool add_entry_const(uint32_t dst, u64 k) {
-        if (k > 0x7fffffffu || m_fn->m_entry_k.size() >= 2 * JIT_MAX_ENTRY_K) return false;
-        m_fn->m_entry_k.push_back(dst);
-        m_fn->m_entry_k.push_back(k);
+        if (k > 0x7fffffffu || m_num_entry_k >= JIT_MAX_ENTRY_K) return false;
+        m_entry_k[m_num_entry_k++] = {dst, static_cast<uint32_t>(k)};
         return true;
     }
 
     /* the parallel move `dsts[i] := srcs[i]` followed by `op` (`jmp_movN`, `tailcall_movN`) */
-    jit_instr * emit_move_op(char const * op, std::vector<uint32_t> const & dsts, array_ref<arg> const & args) {
+    jit_instr * emit_move_op(jit_op_family op, jit_slots const & dsts, array_ref<arg> const & args) {
         if (args.size() > 8) return nullptr;
-        std::vector<std::pair<uint32_t, uint32_t>> mv;
+        buffer<std::pair<uint32_t, uint32_t>, 8> mv;
         for (size_t i = 0; i < args.size(); i++) {
             uint32_t src = arg_slot(args[i]);
             if (src != dsts[i]) mv.push_back({dsts[i], src});
         }
         if (mv.empty()) return nullptr;
         std::vector<jit_instr> & code = m_fn->m_code;
-        if (strcmp(op, "jmp_mov") == 0 && mv.size() <= 4 && !code.empty() && code.back().m_op == JIT_OP_store64 && at_fallthrough()) {
+        if (op == OPF_jmp_mov && mv.size() <= 4 && !code.empty() && code.back().m_op == JIT_OP_store64 && at_fallthrough()) {
             jit_instr & in = code.back();
-            in.m_op = m_st.op("st_jmp_mov" + std::to_string(mv.size()));
+            in.m_op = m_st.op_n(OPF_st_jmp_mov, mv.size());
             for (size_t i = 0; i < mv.size(); i++) {
                 in.m_ops[JIT_HOLE_X0 + i] = mv[i].first;
                 in.m_ops[JIT_HOLE_X0 + 8 + i] = mv[i].second;
             }
             return &in;
         }
-        jit_instr & in = emit(std::string(op) + std::to_string(mv.size()));
+        jit_instr & in = emit_n(op, mv.size());
         for (size_t i = 0; i < mv.size(); i++) {
             in.m_ops[JIT_HOLE_X0 + i] = mv[i].first;
             in.m_ops[JIT_HOLE_X0 + 8 + i] = mv[i].second;
@@ -570,7 +652,7 @@ class jit_compiler {
     }
 
     /* `dsts[i] := args[i]` for all `i` at once */
-    void parallel_move(std::vector<uint32_t> const & dsts, array_ref<arg> const & args) {
+    void parallel_move(jit_slots const & dsts, array_ref<arg> const & args) {
         bool conflict = false;
         for (size_t i = 0; i < args.size() && !conflict; i++)
             if (!arg_is_irrelevant(args[i])) {
@@ -586,7 +668,7 @@ class jit_compiler {
         }
         uint32_t max_dst = 0;
         for (uint32_t d : dsts) max_dst = std::max(max_dst, d);
-        std::vector<uint32_t> tmps;
+        jit_slots tmps;
         for (size_t i = 0; i < args.size(); i++) {
             uint32_t t = temp();
             while (t <= max_dst) t = temp();
@@ -657,7 +739,7 @@ private:
     }
 
     /* `dst := f(args)` for a native function `f` with integer-class parameters */
-    bool try_ncall(uint32_t dst, void * f, type ret, std::vector<uint32_t> const & args) {
+    bool try_ncall(uint32_t dst, void * f, type ret, jit_slots const & args) {
         if (args.size() > JIT_MAX_NCALL_ARGS) return false;
         static_assert(JIT_OP_ncall1_u64 - JIT_OP_ncall0_u64 == 4 && JIT_OP_ncall12_u8 - JIT_OP_ncall0_u64 == 4 * JIT_MAX_NCALL_ARGS + 3,
                       "`ncall<n>_<t>` ops are ordered by `n`, then by `t`");
@@ -683,6 +765,7 @@ private:
         t.m_decl = sym.m_decl;
         if (decl_tag(sym.m_decl) == decl_kind::Extern) {
             if (optional<std::string> cname = extern_c_name(sym.m_decl)) {
+                t.m_cname = true;
                 t.m_ext_op = m_st.op("ext_" + *cname);
                 if (t.m_ext_op < 0) t.m_addr = lookup_symbol_in_cur_exe(cname->c_str());
             }
@@ -700,8 +783,8 @@ private:
         array_ref<param> const & ps = decl_params(d);
         if (ps.size() != args.size()) unsupported("arity mismatch");
         if (decl_tag(d) == decl_kind::Extern) {
-            if (optional<std::string> cname = extern_c_name(d)) {
-                std::vector<uint32_t> xs;
+            if (native_target(sym, fn).m_cname) {
+                jit_slots xs;
                 bool int_class = type_is_int_class(decl_type(d));
                 for (size_t i = 0; i < ps.size(); i++) {
                     type t = param_type(ps[i]);
@@ -729,7 +812,7 @@ private:
                 if (!type_is_int_class(param_type(ps[i]))) int_class = false;
             if (int_class) {
                 if (void * p = native_target(sym, fn).m_addr) {
-                    std::vector<uint32_t> xs;
+                    jit_slots xs;
                     for (size_t i = 0; i < ps.size(); i++)
                         if (param_type(ps[i]) != type::Void) xs.push_back(arg_slot(args[i]));
                     if (try_ncall(dst, p, decl_type(d), xs)) return;
@@ -741,11 +824,10 @@ private:
         // an interpreted function: compile it as well
         jit_fn * g = get_fn(d);
         if (args.size() >= 1 && args.size() <= JIT_MAX_CALL_ARGS) {
-            std::vector<uint32_t> xs;
+            jit_slots xs;
             for (arg const & a : args) xs.push_back(arg_slot(a));
             bool self = g == m_fn;
-            char const * op = self ? "pcallself" : "pcall";
-            jit_instr & i = emit(op + std::to_string(args.size()), {dst, JIT_CALLEE_SLOT});
+            jit_instr & i = emit_n(self ? OPF_pcallself : OPF_pcall, args.size(), {dst, JIT_CALLEE_SLOT});
             for (size_t k = 0; k < xs.size(); k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
             if (self) i.m_label = m_head_label;
             else i.m_callee = g;
@@ -845,10 +927,10 @@ private:
                 ctor_info_ssize(c).get_small_value() == 0) {
                 emit_const(dst, reinterpret_cast<u64>(box(ctor_info_tag(c).get_small_value())));
             } else if (size_t n = expr_ctor_args(e).size(); n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
-                std::vector<uint32_t> xs;
+                jit_slots xs;
                 for (arg const & a : expr_ctor_args(e)) xs.push_back(arg_slot(a));
                 uint32_t ssz = ctor_info_usize(c).get_small_value() * 8 + ctor_info_ssize(c).get_small_value();
-                jit_instr & in = emit("ctor" + std::to_string(n), {dst, static_cast<uint32_t>(ctor_info_tag(c).get_small_value()), ssz});
+                jit_instr & in = emit_n(OPF_ctor, n, {dst, static_cast<uint32_t>(ctor_info_tag(c).get_small_value()), ssz});
                 for (size_t k = 0; k < n; k++) in.m_ops[JIT_HOLE_X0 + k] = xs[k];
             } else {
                 emit_alloc_ctor(dst, c);
@@ -863,11 +945,11 @@ private:
             uint32_t x = slot(expr_reuse_obj(e));
             ctor_info const & c = expr_reuse_ctor(e);
             if (size_t n = expr_reuse_args(e).size(); n >= 1 && n <= 8 && n == ctor_info_size(c).get_small_value()) {
-                std::vector<uint32_t> xs;
+                jit_slots xs;
                 for (arg const & a : expr_reuse_args(e)) xs.push_back(arg_slot(a));
                 uint32_t ssz = ctor_info_usize(c).get_small_value() * 8 + ctor_info_ssize(c).get_small_value();
                 uint32_t tc = ctor_info_tag(c).get_small_value() | (expr_reuse_update_header(e) ? 0x100 : 0);
-                jit_instr & in = emit("reuse" + std::to_string(n), {dst, x, tc, ssz});
+                jit_instr & in = emit_n(OPF_reuse, n, {dst, x, tc, ssz});
                 for (size_t k = 0; k < n; k++) in.m_ops[JIT_HOLE_X0 + k] = xs[k];
                 return;
             }
@@ -920,7 +1002,7 @@ private:
                 jit_instr & i = emit_op(apply_ops[n - 1], {dst, f});
                 for (size_t k = 0; k < n; k++) i.m_ops[JIT_HOLE_X0 + k] = xs[k];
             } else {
-                std::vector<uint32_t> ts;
+                jit_slots ts;
                 for (size_t k = 0; k < n; k++) ts.push_back(temp());
                 for (size_t k = 0; k < n; k++) {
                     if (arg_is_irrelevant(args[k])) emit(JIT_OP_movi, {ts[k], 1});
@@ -996,14 +1078,15 @@ private:
         if (n > 8) return false;
         n = std::max(n, 3u);
         int32_t l_next = new_label();
-        std::vector<int32_t> xl(n, l_next);
-        std::vector<int32_t> labels;
+        buffer<int32_t, 8> xl;
+        xl.resize(n, l_next);
+        buffer<int32_t> labels;
         for (size_t i = 0; i < last; i++) {
             labels.push_back(new_label());
             xl[ctor_info_tag(alt_core_ctor_info(alts[i])).get_small_value()] = labels[i];
         }
-        jit_instr & in = emit("case_tag" + std::to_string(n), {x});
-        in.m_xlabels = xl;
+        jit_instr & in = emit_n(OPF_case_tag, n, {x});
+        in.m_xlabels.assign(xl.begin(), xl.end());
         place(l_next);
         fn_body const & last_body = alt_core_tag(alts[last]) == alt_core_kind::Default
             ? alt_core_default_cont(alts[last]) : alt_core_ctor_cont(alts[last]);
@@ -1017,8 +1100,7 @@ private:
 
     /* no jump lands at the next instruction */
     bool at_fallthrough() {
-        for (int32_t p : m_fn->m_label_pos) if (p == static_cast<int32_t>(m_fn->m_code.size())) return false;
-        return true;
+        return m_placed_at != static_cast<int32_t>(m_fn->m_code.size());
     }
     /* merges `fp[dst] = *(fp[x] + off)` into a previous load from `fp[x]` */
     bool fuse_load(uint32_t dst, uint32_t x, uint32_t off) {
@@ -1111,16 +1193,16 @@ private:
                     fn_body_tag(cont) == fn_body_kind::Ret && !arg_is_irrelevant(fn_body_ret_arg(cont)) &&
                     arg_var_id(fn_body_ret_arg(cont)) == fn_body_vdecl_var(b)) {
                     array_ref<arg> const & args = expr_fap_args(e);
-                    std::vector<uint32_t> dsts;
+                    jit_slots dsts;
                     for (size_t i = 0; i < args.size(); i++) dsts.push_back(i * 8);
                     if (expr_fap_fun(e) == m_fn->m_name) {
-                        if (jit_instr * in = emit_move_op("jmp_mov", dsts, args)) { in->m_label = m_entry_label; return; }
+                        if (jit_instr * in = emit_move_op(OPF_jmp_mov, dsts, args)) { in->m_label = m_entry_label; return; }
                         parallel_move(dsts, args);
                         emit_jmp(m_entry_label);
                         return;
                     }
                     if (jit_fn * g = tail_callee(expr_fap_fun(e), expr_app_mod(e), args.size())) {
-                        if (jit_instr * in = emit_move_op("tailcall_mov", dsts, args)) { in->m_callee = g; return; }
+                        if (jit_instr * in = emit_move_op(OPF_tailcall_mov, dsts, args)) { in->m_callee = g; return; }
                         parallel_move(dsts, args);
                         emit(JIT_OP_tailcall).m_callee = g;
                         return;
@@ -1210,7 +1292,7 @@ private:
                 size_t last = alts.size() - 1;
                 for (size_t i = 0; i < alts.size(); i++)
                     if (alt_core_tag(alts[i]) == alt_core_kind::Default) { last = i; break; }
-                std::vector<int32_t> labels;
+                buffer<int32_t> labels;
                 if (try_case_tag(x, scalar, alts, last)) return;
                 for (size_t i = 0; i < last; i++) {
                     labels.push_back(new_label());
@@ -1240,9 +1322,9 @@ private:
             case fn_body_kind::Jmp: {
                 auto it = m_jps.find(fn_body_jmp_jp(b).get_small_value());
                 if (it == m_jps.end()) unsupported("unknown join point");
-                std::vector<uint32_t> dsts;
+                jit_slots dsts;
                 for (param const & p : it->second.second) dsts.push_back(slot(param_var(p)));
-                if (jit_instr * in = emit_move_op("jmp_mov", dsts, fn_body_jmp_args(b))) { in->m_label = it->second.first; return; }
+                if (jit_instr * in = emit_move_op(OPF_jmp_mov, dsts, fn_body_jmp_args(b))) { in->m_label = it->second.first; return; }
                 parallel_move(dsts, fn_body_jmp_args(b));
                 emit_jmp(it->second.first);
                 return;
@@ -1259,6 +1341,7 @@ private:
         f->m_code.swap(m_st.m_code_buf); f->m_code.clear();
         f->m_label_pos.swap(m_st.m_label_buf); f->m_label_pos.clear();
         m_jps.clear();
+        m_placed_at = -1;
         m_max_temps = m_cur_temps = 0;
         decl const & d = f->m_decl;
         array_ref<param> const & ps = decl_params(d);
@@ -1273,7 +1356,7 @@ private:
             m_num_vars = decl_max_var(d).get_small_value() + 1;
             m_box0_slot = (m_num_vars - 1) * 8;
             m_box0_used = false;
-            f->m_entry_k.clear();
+            m_num_entry_k = 0;
             choose_hoisted(decl_fun_body(d));
             if (m_st.m_opcount) set_src("entry");
             if (m_st.m_stats_on) emit(JIT_OP_count).m_k = reinterpret_cast<u64>(&f->m_calls);
@@ -1286,13 +1369,13 @@ private:
             m_entry_label = new_label();
             place(m_entry_label);
             lower_body(decl_fun_body(d));
-            size_t nk = f->m_entry_k.size() / 2;
+            size_t nk = m_num_entry_k;
             if (nk) {
                 jit_instr & ldk = m_fn->m_code[ldk_idx];
-                ldk.m_op = m_st.op("ldk" + std::to_string(nk));
+                ldk.m_op = m_st.op_n(OPF_ldk, nk);
                 for (size_t i = 0; i < nk; i++) {
-                    ldk.m_ops[JIT_HOLE_X0 + i] = f->m_entry_k[2 * i];
-                    ldk.m_ops[JIT_HOLE_X0 + 8 + i] = f->m_entry_k[2 * i + 1];
+                    ldk.m_ops[JIT_HOLE_X0 + i] = m_entry_k[i].first;
+                    ldk.m_ops[JIT_HOLE_X0 + 8 + i] = m_entry_k[i].second;
                 }
             } else {
                 m_fn->m_code.erase(m_fn->m_code.begin() + ldk_idx);
@@ -1370,7 +1453,6 @@ private:
             default: break;
             }
             if (to >= 0) { if (in.m_ops[JIT_HOLE_B] == r) in.m_op = to; continue; }
-            char const * name = jit_op_names[op];
             // the coarse ops, see `case_tagN_r` in `stencils.cpp`
             int hole = -1;
             switch (op) {
@@ -1384,9 +1466,8 @@ private:
                 if (in.m_ops[hole] == r) in.m_op = m_st.m_op_r[op];
                 continue;
             }
-            if (strncmp(name, "jmp_mov", 7) == 0 || strncmp(name, "tailcall_mov", 12) == 0) {
+            if (unsigned n = m_st.m_mov_n[op]) {
                 // a parallel move loads all sources first, so the pair with the source in `acc` can go first
-                unsigned n = name[strlen(name) - 1] - '0';
                 for (unsigned k = 0; k < n; k++) {
                     if (in.m_ops[JIT_HOLE_X0 + 8 + k] != r) continue;
                     std::swap(in.m_ops[JIT_HOLE_X0], in.m_ops[JIT_HOLE_X0 + k]);
@@ -1397,7 +1478,7 @@ private:
                 continue;
             }
             // `ext_f_r0`, `ext_f_r1`, `extbr_f_r0`, `extbr_f_r1`: defined for the `f` of `JIT_EXT_ACC`
-            if (strncmp(name, "ext_", 4) != 0 && strncmp(name, "extbr_", 6) != 0) continue;
+            if (!m_st.m_is_ext[op]) continue;
             for (unsigned k = 0; k < 2; k++) {
                 if (!(operand_mask(op) & (1u << (JIT_HOLE_X0 + k))) || in.m_ops[JIT_HOLE_X0 + k] != r) continue;
                 int o = k == 0 ? m_st.m_op_r0[op] : m_st.m_op_r1[op];
@@ -1406,8 +1487,19 @@ private:
         }
     }
 
+    /* A parallel move whose jump lands at the next instruction continues there without the jump */
+    void fall_moves(jit_fn * f) {
+        std::vector<jit_instr> & code = f->m_code;
+        for (size_t i = 0; i < code.size(); i++) {
+            jit_instr & in = code[i];
+            int o = m_st.m_op_fall[in.m_op];
+            if (o >= 0 && f->m_label_pos[in.m_label] == static_cast<int32_t>(i + 1)) { in.m_op = o; in.m_label = -1; }
+        }
+    }
+
     /* the bytecode of `f`: per instruction the op, then one word per hole of the op */
     void encode(jit_fn * f) {
+        fall_moves(f);
         use_acc(f);
         size_t n = f->m_code.size();
         std::vector<int32_t> & word_of = m_st.m_word_buf;
@@ -1433,23 +1525,45 @@ private:
             nk += __builtin_popcount(mask & pool_holes);
         }
         word_of[n] = w;
-        f->m_bc.reserve(w);
-        // the handler of each instruction: `a__b__c` or `a__b` for an instruction `a` whose next instructions
-        // in the bytecode are `b` and `c`, see `fused_ops.h`
+        f->m_bc.resize(w);
+        uint32_t * out = f->m_bc.data();
+        size_t pos = 0; // the next word of the bytecode
+        // the handler of each instruction, see `fused_ops.h`: `a__then__h`, `a__b__c` or `a__b` for an
+        // instruction `a` whose next instructions in the bytecode have the handler `h` or the ops `b` and `c`;
+        // `a__to__h` for an instruction `a` whose jump target has the handler `h`. The second round
+        // chains the superinstructions of the first one.
         std::vector<unsigned> & hop = m_st.m_hop_buf;
         hop.assign(n, 0);
-        size_t nx = n, nx2 = n; // the next and second next instruction in the bytecode
-        for (size_t i = n; i-- > 0;) {
-            if (fall[i]) continue;
-            uint16_t a = f->m_code[i].m_op;
-            hop[i] = a;
-            if (m_st.m_fuse_first[a] && nx < n) {
-                uint16_t b = f->m_code[nx].m_op;
-                auto it = nx2 < n ? m_st.m_fuse.find(jit_state::fuse_key(a, b, f->m_code[nx2].m_op)) : m_st.m_fuse.end();
-                if (it == m_st.m_fuse.end()) it = m_st.m_fuse.find(jit_state::fuse_key(a, b, 0xffff));
-                if (it != m_st.m_fuse.end()) hop[i] = it->second;
+        auto is_jfused = [](unsigned h) { return h >= JIT_OP_COUNT + JIT_NUM_FUSED && h < JIT_OP_COUNT + JIT_NUM_FUSED + JIT_NUM_JFUSED; };
+        for (unsigned round = 0; round < 2; round++) {
+            size_t nx = n, nx2 = n; // the next and second next instruction in the bytecode
+            for (size_t i = n; i-- > 0;) {
+                if (fall[i]) continue;
+                uint16_t a = f->m_code[i].m_op;
+                if (round == 0 || !is_jfused(hop[i])) {
+                    hop[i] = a;
+                    auto ith = m_st.m_hfuse.end();
+                    if (m_st.m_hfuse_first[a] && nx < n) ith = m_st.m_hfuse.find(a | static_cast<u64>(hop[nx]) << 16);
+                    if (ith != m_st.m_hfuse.end()) {
+                        hop[i] = ith->second;
+                    } else if (m_st.m_fuse_first[a] && nx < n) {
+                        uint16_t b = f->m_code[nx].m_op;
+                        auto it = nx2 < n ? m_st.m_fuse.find(jit_state::fuse_key(a, b, f->m_code[nx2].m_op)) : m_st.m_fuse.end();
+                        if (it == m_st.m_fuse.end()) it = m_st.m_fuse.find(jit_state::fuse_key(a, b, 0xffff));
+                        if (it != m_st.m_fuse.end()) hop[i] = it->second;
+                    }
+                }
+                nx2 = nx; nx = i;
             }
-            nx2 = nx; nx = i;
+            for (size_t i = 0; i < n; i++) {
+                uint16_t a = f->m_code[i].m_op;
+                if (fall[i] || !m_st.m_jfuse_first[a] || (hop[i] != a && !is_jfused(hop[i]))) continue;
+                size_t t = f->m_label_pos[f->m_code[i].m_label];
+                while (t < n && fall[t]) t++;
+                if (t == n) continue;
+                auto it = m_st.m_jfuse.find(a | static_cast<u64>(hop[t]) << 16);
+                if (it != m_st.m_jfuse.end()) hop[i] = it->second;
+            }
         }
         f->m_consts.reserve(nk);
         for (size_t i = 0; i < n; i++) {
@@ -1458,11 +1572,12 @@ private:
             in.m_ops[JIT_HOLE_E] = f->m_frame_bytes;
             uint32_t mask = operand_mask(in.m_op);
             if (m_st.m_opcount) {
-                f->m_bc_src.resize(f->m_bc.size() + 1); f->m_bc_src.back() = in.m_src;
-                f->m_bc_op.resize(f->m_bc.size() + 1); f->m_bc_op.back() = in.m_op;
+                f->m_bc_src.resize(pos + 1); f->m_bc_src.back() = in.m_src;
+                f->m_bc_op.resize(pos + 1); f->m_bc_op.back() = in.m_op;
+                f->m_bc_hop.resize(pos + 1); f->m_bc_hop.back() = hop[i];
             }
-            f->m_bc.resize(f->m_bc.size() + JIT_OPW);
-            uint32_t * opw = f->m_bc.data() + f->m_bc.size() - JIT_OPW;
+            uint32_t * opw = out + pos;
+            pos += JIT_OPW;
             if (m_st.m_opcount) { u64 h = reinterpret_cast<u64>(&jit_counting); memcpy(opw, &h, 8); }
             else jit_write_op(opw, hop[i]);
             for (uint32_t m = mask; m; m &= m - 1) {
@@ -1476,11 +1591,12 @@ private:
                 else if (h == JIT_HOLE_FN) v = in.m_callee->m_index;
                 else if (h == JIT_HOLE_TARGET) v = static_cast<uint32_t>(word_of[f->m_label_pos[in.m_label]] - word_of[i]);
                 else throw exception("JIT: unknown hole");
-                f->m_bc.push_back(v);
+                out[pos++] = v;
             }
             if (m_st.m_dump && getenv("LEAN_JIT_DUMP")[0] == '2') {
                 fprintf(stderr, "  %4d %-24s", word_of[i], jit_op_names[in.m_op]);
-                for (size_t w = word_of[i] + JIT_OPW; w < f->m_bc.size(); w++) fprintf(stderr, " %d", static_cast<int>(f->m_bc[w]));
+                for (size_t w = word_of[i] + JIT_OPW; w < pos; w++) fprintf(stderr, " %d", static_cast<int>(f->m_bc[w]));
+                if (hop[i] != in.m_op) fprintf(stderr, "   [%s]", jit_handler_name(hop[i]).c_str());
                 fprintf(stderr, "\n");
             }
         }
@@ -1489,6 +1605,7 @@ private:
         if (m_st.m_opcount) {
             f->m_bc_src.resize(f->m_bc.size());
             f->m_bc_op.resize(f->m_bc.size());
+            f->m_bc_hop.resize(f->m_bc.size());
             f->m_bc_counts.assign(f->m_bc.size(), 0);
             m_st.m_bc_fns[reinterpret_cast<uintptr_t>(f->m_bc.data())] = f;
         }
@@ -1540,7 +1657,7 @@ unsigned jit_link_threshold() { return g_jit_link_threshold; }
 extern "C" jit_handler jit_count_op(uint32_t const * ip) {
     static thread_local jit_fn * last = nullptr;
     static thread_local uint32_t prev = ~0u, prev2 = ~0u;
-    static thread_local uint32_t const * prev_next = nullptr;
+    static thread_local uint32_t const * prev_next = nullptr, * prev_target = nullptr;
     uintptr_t a = reinterpret_cast<uintptr_t>(ip);
     jit_fn * f = last;
     if (!f || a < reinterpret_cast<uintptr_t>(f->m_bc.data()) || a >= reinterpret_cast<uintptr_t>(f->m_bc.data() + f->m_bc.size())) {
@@ -1556,14 +1673,18 @@ extern "C" jit_handler jit_count_op(uint32_t const * ip) {
         f->m_bc_counts[w]++;
         if (ip == prev_next) {
             g_jit->m_pair_counts[prev | static_cast<u64>(op) << 16]++;
+            g_jit->m_hpair_counts[prev | static_cast<u64>(f->m_bc_hop[w]) << 16]++;
             if (prev2 != ~0u) g_jit->m_triple_counts[prev2 | static_cast<u64>(prev) << 16 | static_cast<u64>(op) << 32]++;
             prev2 = prev;
         } else {
+            if (ip == prev_target) g_jit->m_jpair_counts[prev | static_cast<u64>(f->m_bc_hop[w]) << 16]++;
             prev2 = ~0u;
         }
     }
     prev = op;
     prev_next = ip + JIT_OPW + JIT_NUM_HOLES(jit_op_masks[op]);
+    // the target of an op with the operand `TARGET`, its last word
+    prev_target = (jit_op_masks[op] & (1u << JIT_HOLE_TARGET)) ? ip + static_cast<int32_t>(prev_next[-1]) : nullptr;
     return jit_handlers[op];
 }
 
@@ -1697,6 +1818,7 @@ u64 jit_helpers::load(u64 site, u64 *) {
     value v = i.load(s.m_fn, s.m_mod.raw(), s.m_type);
     u64 * hdr = jit_stack();
     sync_consts(i, hdr);
+    if (i.lookup_symbol(s.m_fn, s.m_mod.raw()).m_mod == 0) i.m_caches->m_local_const_sites.push_back(s.m_const_idx);
     i.m_jit_consts[2 * s.m_const_idx] = 1;
     i.m_jit_consts[2 * s.m_const_idx + 1] = v.m_num;
     return v.m_num;

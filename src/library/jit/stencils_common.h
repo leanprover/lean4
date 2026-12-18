@@ -59,7 +59,18 @@ enum jit_op { JIT_OPS(JIT_OP_ENUM) JIT_EXT_FNS(JIT_OP_ENUM_EXT) JIT_OP_COUNT };
    same index */
 #define JIT_FOP2(a, b) JIT_FOP_##a##__##b,
 #define JIT_FOP3(a, b, c) JIT_FOP_##a##__##b##__##c,
-enum { JIT_FOP_FIRST = JIT_OP_COUNT - 1, JIT_FUSED2(JIT_FOP2) JIT_FUSED3(JIT_FOP3) JIT_FOP_END };
+#define JIT_JFOP(a, h) JIT_FOP_##a##__to__##h,
+#define JIT_HFOP(a, h) JIT_FOP_##a##__then__##h,
+enum { JIT_FOP_FIRST = JIT_OP_COUNT - 1, JIT_FUSED2(JIT_FOP2) JIT_FUSED3(JIT_FOP3) JIT_JFUSED(JIT_JFOP) JIT_HFUSED(JIT_HFOP) JIT_FOP_END };
+/* the index of each handler in `jit_handlers`: `JIT_H_h` for an op or superinstruction `h` */
+#define JIT_H_OP(n) JIT_H_##n = JIT_OP_##n,
+#define JIT_H_OP_EXT(f) JIT_EXT_VARIANTS(JIT_H_OP, f)
+#define JIT_H_FOP2(a, b) JIT_H_##a##__##b = JIT_FOP_##a##__##b,
+#define JIT_H_FOP3(a, b, c) JIT_H_##a##__##b##__##c = JIT_FOP_##a##__##b##__##c,
+#define JIT_H_JFOP(a, h) JIT_H_##a##__to__##h = JIT_FOP_##a##__to__##h,
+#define JIT_H_HFOP(a, h) JIT_H_##a##__then__##h = JIT_FOP_##a##__then__##h,
+enum { JIT_OPS(JIT_H_OP) JIT_EXT_FNS(JIT_H_OP_EXT) JIT_FUSED2(JIT_H_FOP2) JIT_FUSED3(JIT_H_FOP3) JIT_JFUSED(JIT_H_JFOP)
+       JIT_HFUSED(JIT_H_HFOP) };
 
 #define PN __attribute__((preserve_none))
 extern "C" {

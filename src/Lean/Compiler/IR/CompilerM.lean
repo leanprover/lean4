@@ -215,6 +215,12 @@ private def findInterpDeclIn (env : @& Environment) (mod : @& Name) (declName : 
   | none => (findInterpDeclAt env none declName).map (·, 0)
 
 set_option compiler.exportBorrowAnnotation true in
+/-- The data of the imported modules. Environments with the same imports share this array. -/
+@[export lean_ir_get_module_data]
+private def getModuleData (env : @& Environment) : Array ModuleData :=
+  env.header.moduleData
+
+set_option compiler.exportBorrowAnnotation true in
 /-- Finds the boxed version of a declaration of the given module, if any. -/
 @[export lean_ir_find_env_decl_boxed_at]
 private def findInterpDeclBoxedAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Decl :=

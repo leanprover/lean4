@@ -81,11 +81,18 @@ typedef jit_handler __attribute__((aligned(4))) jit_handler_u4;
     __attribute__((musttail)) return op_##b(fp, nx_, undef_, kp, base, acc_); }
 #define JIT_NEXT_CASE3(a, b, c) case JIT_FOP_##a##__##b##__##c: { JIT_UNDEF_MASK(undef_); \
     __attribute__((musttail)) return op_##b##__##c(fp, nx_, undef_, kp, base, acc_); }
+#define JIT_NEXT_CASEH(a, h) case JIT_FOP_##a##__then__##h: { JIT_UNDEF_MASK(undef_); \
+    __attribute__((musttail)) return op_##h(fp, nx_, undef_, kp, base, acc_); }
 #define NEXT() do { const uint32_t * nx_ = ip + JIT_IWORDS(mask); \
     u64 acc_ = ((mask >> 30) & 3) == 3 ? acc : ((mask >> 31) & 1) ? SLOT(A) : jit_undef(); \
-    switch ((unsigned)(mask >> 32)) { JIT_FUSED2(JIT_NEXT_CASE2) JIT_FUSED3(JIT_NEXT_CASE3) default: break; } \
+    switch ((unsigned)(mask >> 32)) { JIT_FUSED2(JIT_NEXT_CASE2) JIT_FUSED3(JIT_NEXT_CASE3) JIT_HFUSED(JIT_NEXT_CASEH) default: break; } \
     JIT_DISPATCH_ACC(nx_, acc_); } while (0)
-#define GOTO() JIT_DISPATCH(ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET))
+/* in `a__to__h`, the handler of the jump target is `h` */
+#define JIT_GOTO_CASE(a, h) case JIT_FOP_##a##__to__##h: { JIT_UNDEF_MASK(undef_); \
+    __attribute__((musttail)) return op_##h(fp, nx_, undef_, kp, base, jit_undef()); }
+#define GOTO() do { const uint32_t * nx_ = ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET); \
+    switch ((unsigned)(mask >> 32)) { JIT_JFUSED(JIT_GOTO_CASE) default: break; } \
+    JIT_DISPATCH(nx_); } while (0)
 #define JIT_RT_FN() (&jit_rt_table[HOLE_WORD(JIT_HOLE_FN)])
 /* a call of the function `FN` on the frame `x` */
 #define JIT_CALL(x) ({ const jit_rt * rt_ = JIT_RT_FN(); \
@@ -114,7 +121,9 @@ static inline u64 jit_of_f32(float f) { uint32_t w; memcpy(&w, &f, 4); return w;
 #define JIT_DECL_EXT(f) JIT_EXT_VARIANTS(JIT_DECL_INLINE, f)
 #define JIT_DECL2(a, b) JIT_DECL(a##__##b)
 #define JIT_DECL3(a, b, c) JIT_DECL(a##__##b##__##c)
-JIT_OPS(JIT_DECL) JIT_EXT_FNS(JIT_DECL_EXT) JIT_FUSED2(JIT_DECL2) JIT_FUSED3(JIT_DECL3)
+#define JIT_DECLJ(a, h) JIT_DECL(a##__to__##h)
+#define JIT_DECLH(a, h) JIT_DECL(a##__then__##h)
+JIT_OPS(JIT_DECL) JIT_EXT_FNS(JIT_DECL_EXT) JIT_FUSED2(JIT_DECL2) JIT_FUSED3(JIT_DECL3) JIT_JFUSED(JIT_DECLJ) JIT_HFUSED(JIT_DECLH)
 #define JIT_XS1 X0
 #define JIT_XS2 JIT_XS1, X1
 #define JIT_XS3 JIT_XS2, X2
@@ -255,8 +264,7 @@ OP(tailcall, FN) { JIT_TAILCALL(); }
     if (__builtin_expect(((uintptr_t)cfp & (JIT_STACK_SIZE - 1)) > JIT_STACK_LIMIT, 0)) jit_stack_overflow(); \
     u64 * r_ = cfp - JIT_RECORD / 8; \
     r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + JIT_IWORDS(mask)); r_[3] = (u64)&SLOT(A); \
-    const uint32_t * c_ = ip + (int32_t)HOLE_WORD(JIT_HOLE_TARGET); fp = cfp; \
-    JIT_DISPATCH(c_); }
+    fp = cfp; GOTO(); }
 #define CALLS(k) PCALL(k) PCALLSELF(k)
 CALLS(1) CALLS(2) CALLS(3) CALLS(4) CALLS(5) CALLS(6) CALLS(7) CALLS(8)
 
@@ -493,6 +501,48 @@ OP(tailcall_mov5, X0, X1, X2, X3, X4, X8, X9, X10, X11, X12, FN) { u64 v0 = SLOT
 OP(tailcall_mov6, X0, X1, X2, X3, X4, X5, X8, X9, X10, X11, X12, X13, FN) { u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; JIT_TAILCALL(); }
 OP(tailcall_mov7, X0, X1, X2, X3, X4, X5, X6, X8, X9, X10, X11, X12, X13, X14, FN) { u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); u64 v6 = SLOT(X14); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; SLOT(X6) = v6; JIT_TAILCALL(); }
 OP(tailcall_mov8, X0, X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, FN) { u64 v0 = SLOT(X8); u64 v1 = SLOT(X9); u64 v2 = SLOT(X10); u64 v3 = SLOT(X11); u64 v4 = SLOT(X12); u64 v5 = SLOT(X13); u64 v6 = SLOT(X14); u64 v7 = SLOT(X15); SLOT(X0) = v0; SLOT(X1) = v1; SLOT(X2) = v2; SLOT(X3) = v3; SLOT(X4) = v4; SLOT(X5) = v5; SLOT(X6) = v6; SLOT(X7) = v7; JIT_TAILCALL(); }
+/* `pmovN`, `pmovN_r`, `st_pmovN`: `jmp_movN`, `jmp_movN_r`, `st_jmp_movN` whose jump lands at the next
+   instruction */
+#define PM_DST1 X0
+#define PM_DST2 PM_DST1, X1
+#define PM_DST3 PM_DST2, X2
+#define PM_DST4 PM_DST3, X3
+#define PM_DST5 PM_DST4, X4
+#define PM_DST6 PM_DST5, X5
+#define PM_DST7 PM_DST6, X6
+#define PM_DST8 PM_DST7, X7
+#define PM_SRC2 X9
+#define PM_SRC3 PM_SRC2, X10
+#define PM_SRC4 PM_SRC3, X11
+#define PM_SRC5 PM_SRC4, X12
+#define PM_SRC6 PM_SRC5, X13
+#define PM_SRC7 PM_SRC6, X14
+#define PM_SRC8 PM_SRC7, X15
+#define PM_LD2 u64 v1 = SLOT(X9);
+#define PM_LD3 PM_LD2 u64 v2 = SLOT(X10);
+#define PM_LD4 PM_LD3 u64 v3 = SLOT(X11);
+#define PM_LD5 PM_LD4 u64 v4 = SLOT(X12);
+#define PM_LD6 PM_LD5 u64 v5 = SLOT(X13);
+#define PM_LD7 PM_LD6 u64 v6 = SLOT(X14);
+#define PM_LD8 PM_LD7 u64 v7 = SLOT(X15);
+#define PM_ST1 SLOT(X0) = v0;
+#define PM_ST2 PM_ST1 SLOT(X1) = v1;
+#define PM_ST3 PM_ST2 SLOT(X2) = v2;
+#define PM_ST4 PM_ST3 SLOT(X3) = v3;
+#define PM_ST5 PM_ST4 SLOT(X4) = v4;
+#define PM_ST6 PM_ST5 SLOT(X5) = v5;
+#define PM_ST7 PM_ST6 SLOT(X6) = v6;
+#define PM_ST8 PM_ST7 SLOT(X7) = v7;
+#define PMOV(k) \
+    OP(pmov##k, PM_DST##k, X8, PM_SRC##k) { u64 v0 = SLOT(X8); PM_LD##k PM_ST##k NEXT(); } \
+    OP(pmov##k##_r, PM_DST##k, PM_SRC##k) { u64 v0 = ACC; PM_LD##k PM_ST##k NEXT(); }
+OP(pmov1, X0, X8) { u64 v0 = SLOT(X8); PM_ST1 NEXT(); }
+OP(pmov1_r, X0) { u64 v0 = ACC; PM_ST1 NEXT(); }
+PMOV(2) PMOV(3) PMOV(4) PMOV(5) PMOV(6) PMOV(7) PMOV(8)
+#define ST_PMOV(k) OP(st_pmov##k, A_SRC, B, C, PM_DST##k, X8, PM_SRC##k) { \
+    *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); PM_LD##k PM_ST##k NEXT(); }
+OP(st_pmov1, A_SRC, B, C, X0, X8) { *(u64 *)((char *)SLOT(A) + IMM(B)) = SLOT(C); u64 v0 = SLOT(X8); PM_ST1 NEXT(); }
+ST_PMOV(2) ST_PMOV(3) ST_PMOV(4)
 OP(ctor1, A, B, C, X0) { lean_object * o = lean_alloc_ctor(IMM(B), 1, IMM(C)); lean_ctor_set(o, 0, OBJ(X0)); SLOT(A) = (u64)o; NEXT(); }
 OP(ctor2, A, B, C, X0, X1) { lean_object * o = lean_alloc_ctor(IMM(B), 2, IMM(C)); lean_ctor_set(o, 0, OBJ(X0)); lean_ctor_set(o, 1, OBJ(X1)); SLOT(A) = (u64)o; NEXT(); }
 OP(ctor3, A, B, C, X0, X1, X2) { lean_object * o = lean_alloc_ctor(IMM(B), 3, IMM(C)); lean_ctor_set(o, 0, OBJ(X0)); lean_ctor_set(o, 1, OBJ(X1)); lean_ctor_set(o, 2, OBJ(X2)); SLOT(A) = (u64)o; NEXT(); }
@@ -675,6 +725,18 @@ template <class R> static inline __attribute__((always_inline)) u64 jit_to_u64(R
     else if constexpr (std::is_same_v<R, bool>) return (u64)r;
     else return (u64)(std::make_unsigned_t<R>)r;
 }
+/* `Nat` addition (`1`) and subtraction (`2`) of two scalars without unboxing: for `a = 2x+1` and
+   `b = 2y+1`, `a + (b - 1) = 2(x+y)+1` overflows exactly if `x + y` is not a scalar, and
+   `a - b + 1 = 2(x-y)+1` */
+template <auto F> constexpr int jit_nat_fast = 0;
+template <> constexpr int jit_nat_fast<&lean_nat_add> = 1;
+template <> constexpr int jit_nat_fast<&lean_nat_sub> = 2;
+template <int K> static inline __attribute__((always_inline)) bool jit_nat_scalar(u64 a, u64 b, u64 & r) {
+    if (!(a & b & 1)) return false;
+    if constexpr (K == 1) return !__builtin_add_overflow(a, b - 1, &r);
+    r = a >= b ? a - b + 1 : 1;
+    return true;
+}
 template <auto F, unsigned V> JIT_BODY jit_ext_body(JIT_SIG) {
     using T = jit_fn_type<decltype(F)>;
     using R = typename T::ret;
@@ -686,6 +748,15 @@ template <auto F, unsigned V> JIT_BODY jit_ext_body(JIT_SIG) {
             return F(jit_from_u64<typename T::template arg<I>>((int)I == r ? acc : SLOT(X0 + I))...);
         };
         constexpr auto args = std::make_index_sequence<T::arity>();
+        if constexpr (jit_nat_fast<F> != 0) {
+            u64 a0, a1, v;
+            if constexpr (r == 0) a0 = acc; else a0 = SLOT(X0);
+            if constexpr (r == 1) a1 = acc; else a1 = SLOT(X1);
+            if (__builtin_expect(jit_nat_scalar<jit_nat_fast<F>>(a0, a1, v), 1)) {
+                SLOT(A) = v;
+                NEXT();
+            }
+        }
         if constexpr (jit_ext_sync<F>) SYNC();
         if constexpr (jit_ext_is_br(V)) {
             u64 r_ = (u64)(uint8_t)call(args);
@@ -714,8 +785,14 @@ JIT_EXT_FNS(JIT_EXT_OPS)
     (void)mask_in; JIT_ENTER_BODY(a, jit_mask_##a | (u64)JIT_FOP_##a##__##b << 32); }
 #define JIT_FUSE3(a, b, c) PN u64 op_##a##__##b##__##c(u64 * fp, const uint32_t * ip, u64 mask_in, const u64 * kp, u64 * base, u64 acc) { \
     (void)mask_in; JIT_ENTER_BODY(a, jit_mask_##a | (u64)JIT_FOP_##a##__##b##__##c << 32); }
+#define JIT_JFUSE(a, h) PN u64 op_##a##__to__##h(u64 * fp, const uint32_t * ip, u64 mask_in, const u64 * kp, u64 * base, u64 acc) { \
+    (void)mask_in; JIT_ENTER_BODY(a, jit_mask_##a | (u64)JIT_FOP_##a##__to__##h << 32); }
 JIT_FUSED2(JIT_FUSE2)
 JIT_FUSED3(JIT_FUSE3)
+JIT_JFUSED(JIT_JFUSE)
+#define JIT_HFUSE(a, h) PN u64 op_##a##__then__##h(u64 * fp, const uint32_t * ip, u64 mask_in, const u64 * kp, u64 * base, u64 acc) { \
+    (void)mask_in; JIT_ENTER_BODY(a, jit_mask_##a | (u64)JIT_FOP_##a##__then__##h << 32); }
+JIT_HFUSED(JIT_HFUSE)
 
 #define JIT_HANDLER(n) op_##n,
 #define JIT_EXT_HANDLER1(n, f, v) jit_ext_exists<&f, v>() ? op_##n : nullptr,
@@ -724,7 +801,9 @@ JIT_FUSED3(JIT_FUSE3)
     JIT_EXT_HANDLER1(extbr_##f##_r0, f, JIT_EXTBR_R0) JIT_EXT_HANDLER1(extbr_##f##_r1, f, JIT_EXTBR_R1)
 #define JIT_HANDLER2(a, b) op_##a##__##b,
 #define JIT_HANDLER3(a, b, c) op_##a##__##b##__##c,
-extern "C" const jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) JIT_EXT_FNS(JIT_EXT_HANDLER) JIT_FUSED2(JIT_HANDLER2) JIT_FUSED3(JIT_HANDLER3) };
+#define JIT_HANDLERJ(a, h) op_##a##__to__##h,
+#define JIT_HANDLERH(a, h) op_##a##__then__##h,
+extern "C" const jit_handler jit_handlers[] = { JIT_OPS(JIT_HANDLER) JIT_EXT_FNS(JIT_EXT_HANDLER) JIT_FUSED2(JIT_HANDLER2) JIT_FUSED3(JIT_HANDLER3) JIT_JFUSED(JIT_HANDLERJ) JIT_HFUSED(JIT_HANDLERH) };
 static_assert(sizeof(jit_handlers) / sizeof(jit_handlers[0]) == JIT_FOP_END);
 #define JIT_MASK(n) (uint32_t)jit_mask_##n,
 #define JIT_EXT_MASK(f) JIT_EXT_VARIANTS(JIT_MASK, f)

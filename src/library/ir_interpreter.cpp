@@ -52,6 +52,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <unordered_map>
 #include <unordered_set>
 #include "library/jit/stencils_common.h"
+#include "runtime/buffer.h"
 #endif
 #include "runtime/flet.h"
 #include "runtime/apply.h"
@@ -225,6 +226,7 @@ option_ref<object_ref> find_ir_decl(elab_environment const & env, b_obj_arg mod,
 }
 
 extern "C" object * lean_ir_find_env_decl_boxed_at(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
+extern "C" object * lean_ir_get_module_data(b_obj_arg env);
 option_ref<decl> find_ir_decl_boxed(elab_environment const & env, decl_mod mod, name const & n) {
     return option_ref<decl>(lean_ir_find_env_decl_boxed_at(env.raw(), box(mod), n.raw()));
 }
@@ -554,6 +556,9 @@ class interpreter {
        one. */
     struct caches {
         object * m_env; // owned, so that no other environment can take its address
+        // the data of the imported modules of `m_env` (owned): entries of imported declarations stay
+        // valid for every environment with the same imports, see `retarget`
+        object * m_imports;
         bool m_prefer_native;
         // caches values of nullary functions ("constants")
         name_hash_map<constant_cache_entry> m_constant_cache;
@@ -566,18 +571,23 @@ class interpreter {
         std::vector<std::unique_ptr<uint64[]>> m_jit_const_tables;
         uint64 * m_jit_consts = nullptr;
         size_t m_jit_num_consts = 0;
+        // the entries of declarations of the current module, which `retarget` drops
+        std::vector<name> m_local_symbols, m_local_constants;
+        std::vector<size_t> m_local_const_sites;
         /* All caches form one list from a global root, so that leak checkers count the caches that
            thread-local slots hold as reachable. */
         caches * m_prev = nullptr;
         caches * m_next = nullptr;
         caches(object * env, bool prefer_native);
         void unlink();
+        void retarget(object * env);
         ~caches() {
             unlink();
             for (auto & it : m_constant_cache)
                 if (!it.second.m_is_scalar)
                     dec(it.second.m_val.m_obj);
             dec(m_env);
+            dec(m_imports);
         }
     };
     static caches * g_all_caches;
@@ -1038,8 +1048,11 @@ private:
         if (c.m_key == k)
             return *c.m_val;
         symbol_cache_entry const & e = lookup_symbol_core(fn, mod);
-        c.m_key = k;
-        c.m_val = &e;
+        // `retarget` erases the entries of the current module from `m_symbol_cache`
+        if (e.m_mod != 0) {
+            c.m_key = k;
+            c.m_val = &e;
+        }
         return e;
     }
 
@@ -1053,7 +1066,7 @@ private:
         if (ne != g_native_symbol_cache->end()) {
             std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
-            return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+            return add_symbol(fn, std::move(e_new));
         }
         lock.unlock();
         std::unique_lock<std::shared_mutex> unique_lock(*g_native_symbol_cache_mutex);
@@ -1061,7 +1074,7 @@ private:
         if (ne != g_native_symbol_cache->end()) {
             std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
-            return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+            return add_symbol(fn, std::move(e_new));
         }
         std::pair<decl, decl_mod> d = get_decl(fn, mod);
         symbol_cache_entry e_new { d.first, d.second, {nullptr, false} };
@@ -1088,7 +1101,12 @@ private:
             }
         }
         g_native_symbol_cache->insert({ fn, e_new.m_native });
-        return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+        return add_symbol(fn, std::move(e_new));
+    }
+
+    symbol_cache_entry const & add_symbol(name const & fn, symbol_cache_entry && e) {
+        if (e.m_mod == 0) m_caches->m_local_symbols.push_back(fn);
+        return m_symbol_cache.emplace(fn, std::move(e)).first->second;
     }
 
     /** \brief Whether `mod` is an imported module without native code. Requires `g_native_symbol_cache_mutex`. */
@@ -1099,8 +1117,42 @@ private:
         return !mod_name.is_anonymous() && g_non_native_modules->find(mod_name) != g_non_native_modules->end();
     }
 
+    /* The persistent IR declarations of imported modules, for the imports of the first environment
+       that looks one up: all threads share them. */
+    struct shared_decls {
+        std::shared_mutex m_mutex;
+        object * m_imports = nullptr;
+        name_hash_map<std::pair<decl, decl_mod>> m_decls;
+    };
+    static shared_decls & get_shared_decls() {
+        static shared_decls * d = new shared_decls();
+        return *d;
+    }
+
     /** \brief Retrieve Lean declaration and its module from elab_environment. */
     std::pair<decl, decl_mod> get_decl(name const & fn, b_obj_arg mod = box(0)) {
+        shared_decls & sd = get_shared_decls();
+        object * imports = m_caches->m_imports;
+        {
+            std::shared_lock<std::shared_mutex> lock(sd.m_mutex);
+            if (sd.m_imports == imports) {
+                auto it = sd.m_decls.find(fn);
+                if (it != sd.m_decls.end()) return it->second;
+            }
+        }
+        std::pair<decl, decl_mod> d = get_decl_core(fn, mod);
+        if (d.second != 0 && lean_is_persistent(d.first.raw()) && lean_is_persistent(fn.raw())) {
+            std::unique_lock<std::shared_mutex> lock(sd.m_mutex);
+            if (!sd.m_imports) {
+                inc(imports);
+                sd.m_imports = imports;
+            }
+            if (sd.m_imports == imports) sd.m_decls.insert({fn, d});
+        }
+        return d;
+    }
+
+    std::pair<decl, decl_mod> get_decl_core(name const & fn, b_obj_arg mod) {
         option_ref<object_ref> r = find_ir_decl(m_env, mod, fn);
         if (!r) {
             if (lean_is_meta_restricted())
@@ -1165,6 +1217,7 @@ private:
         value r = eval_decl_body(e.m_decl);
         pop_frame(r, t);
         m_constant_cache.insert({ fn, constant_cache_entry { type_is_scalar(t), r } });
+        if (e.m_mod == 0) m_caches->m_local_constants.push_back(fn);
         return r;
     }
 
@@ -1390,7 +1443,8 @@ private:
 public:
     static bool prefer_native(options const & opts) {
         // experiment: run all code through the interpreter (and the JIT)
-        if (getenv("LEAN_INTERP_NO_NATIVE")) return false;
+        static bool const no_native = getenv("LEAN_INTERP_NO_NATIVE") != nullptr;
+        if (no_native) return false;
         return opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
     }
 
@@ -1503,7 +1557,8 @@ std::mutex & interpreter::all_caches_mutex() {
     return *m;
 }
 
-interpreter::caches::caches(object * env, bool prefer_native) : m_env(env), m_prefer_native(prefer_native) {
+interpreter::caches::caches(object * env, bool prefer_native) :
+    m_env(env), m_imports(lean_ir_get_module_data(env)), m_prefer_native(prefer_native) {
     inc(env);
     std::lock_guard<std::mutex> lock(all_caches_mutex());
     m_next = g_all_caches;
@@ -1522,12 +1577,40 @@ interpreter::caches *& interpreter::left_caches() {
     return g_left_caches;
 }
 
+void interpreter::caches::retarget(object * env) {
+    for (name const & n : m_local_symbols) m_symbol_cache.erase(n);
+    for (name const & n : m_local_constants) {
+        auto it = m_constant_cache.find(n);
+        if (it == m_constant_cache.end()) continue;
+        if (!it->second.m_is_scalar) dec(it->second.m_val.m_obj);
+        m_constant_cache.erase(it);
+    }
+    for (size_t i : m_local_const_sites)
+        if (i < m_jit_num_consts) m_jit_consts[2 * i] = 0;
+    m_local_symbols.clear();
+    m_local_constants.clear();
+    m_local_const_sites.clear();
+    inc(env);
+    dec(m_env);
+    m_env = env;
+}
+
 interpreter::caches * interpreter::take_caches(object * env, bool prefer_native) {
     caches *& left = left_caches();
     caches * c = left;
-    if (c && c->m_env == env && c->m_prefer_native == prefer_native) {
-        left = nullptr;
-        return c;
+    if (c && c->m_prefer_native == prefer_native) {
+        if (c->m_env == env) {
+            left = nullptr;
+            return c;
+        }
+        object * imports = lean_ir_get_module_data(env);
+        bool same = imports == c->m_imports;
+        dec(imports);
+        if (same) {
+            left = nullptr;
+            c->retarget(env);
+            return c;
+        }
     }
     return new caches(env, prefer_native);
 }

@@ -31,7 +31,9 @@ that apply to the type of `f`, see `jit_ext_exists`.
     X(tailcall_mov8_r) X(jmp_mov1) X(jmp_mov2) X(jmp_mov3) X(jmp_mov4) X(jmp_mov5) X(jmp_mov6) \
     X(jmp_mov7) X(jmp_mov8) X(tailcall_mov1) X(tailcall_mov2) X(tailcall_mov3) X(tailcall_mov4) \
     X(tailcall_mov5) X(tailcall_mov6) X(tailcall_mov7) X(tailcall_mov8) X(ctor1) X(ctor2) X(ctor3) \
-    X(ctor4) X(ctor5) X(ctor6) X(ctor7) X(ctor8) X(reuse1) X(reuse2) X(reuse3) X(reuse4) X(reuse5) \
+    X(pmov1) X(pmov2) X(pmov3) X(pmov4) X(pmov5) X(pmov6) X(pmov7) X(pmov8) X(pmov1_r) X(pmov2_r) \
+    X(pmov3_r) X(pmov4_r) X(pmov5_r) X(pmov6_r) X(pmov7_r) X(pmov8_r) X(st_pmov1) X(st_pmov2) X(st_pmov3) \
+    X(st_pmov4) X(ctor4) X(ctor5) X(ctor6) X(ctor7) X(ctor8) X(reuse1) X(reuse2) X(reuse3) X(reuse4) X(reuse5) \
     X(reuse6) X(reuse7) X(reuse8) X(box_float) X(unbox_float) X(box_float32) X(unbox_float32) \
     X(ncall0_u64) X(ncall0_u32) X(ncall0_u16) X(ncall0_u8) X(ncall1_u64) X(ncall1_u32) X(ncall1_u16) \
     X(ncall1_u8) X(ncall2_u64) X(ncall2_u32) X(ncall2_u16) X(ncall2_u8) X(ncall3_u64) X(ncall3_u32) \

@@ -30,6 +30,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <string>
 #include <vector>
 #include <memory>
+#include <mutex>
 #include <shared_mutex>
 #ifdef LEAN_WINDOWS
 #include <windows.h>
@@ -502,8 +503,6 @@ class interpreter {
       bool m_is_scalar;
       value m_val;
     };
-    // caches values of nullary functions ("constants")
-    name_hash_map<constant_cache_entry> m_constant_cache;
     struct symbol_cache_entry {
         // looking up IR from .oleans is slow enough to warrant its own cache; but as local IR can
         // be backtracked, this cache needs to be local as well.
@@ -511,8 +510,6 @@ class interpreter {
         decl_mod m_mod;
         native_symbol_cache_entry m_native;
     };
-    // caches symbol lookup successes _and_ failures
-    name_hash_map<symbol_cache_entry> m_symbol_cache;
     /* Direct-mapped cache in front of `m_symbol_cache`, keyed by the address of persistent names
        (e.g. those in IR loaded from .oleans). They outlive the interpreter, so an address cannot
        be reused by another name while it runs. Entries point into the node-based `m_symbol_cache`,
@@ -522,8 +519,43 @@ class interpreter {
         symbol_cache_entry const * m_val = nullptr;
     };
     static constexpr size_t symbol_ptr_cache_size = 1024;
-    // allocated on the first persistent lookup
-    std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+    /* The caches of an interpreter, with the environment they belong to. The interpreter destroyed
+       last on a thread leaves its caches behind, and the next interpreter on that thread takes them
+       over if it has the same environment object and `m_prefer_native`: native code creates an
+       interpreter for each call into interpreted code, mostly with the environment of the previous
+       one. */
+    struct caches {
+        object * m_env; // owned, so that no other environment can take its address
+        bool m_prefer_native;
+        // caches values of nullary functions ("constants")
+        name_hash_map<constant_cache_entry> m_constant_cache;
+        // caches symbol lookup successes _and_ failures
+        name_hash_map<symbol_cache_entry> m_symbol_cache;
+        // allocated on the first persistent lookup
+        std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+        /* All caches form one list from a global root, so that leak checkers count the caches that
+           thread-local slots hold as reachable. */
+        caches * m_prev = nullptr;
+        caches * m_next = nullptr;
+        caches(object * env, bool prefer_native);
+        void unlink();
+        ~caches() {
+            unlink();
+            for (auto & it : m_constant_cache)
+                if (!it.second.m_is_scalar)
+                    dec(it.second.m_val.m_obj);
+            dec(m_env);
+        }
+    };
+    static caches * g_all_caches;
+    static std::mutex & all_caches_mutex();
+    static caches * take_caches(object * env, bool prefer_native);
+    static void leave_caches(caches * c);
+    static caches *& left_caches();
+    std::unique_ptr<caches> m_caches;
+    name_hash_map<constant_cache_entry> & m_constant_cache;
+    name_hash_map<symbol_cache_entry> & m_symbol_cache;
+    std::unique_ptr<symbol_ptr_cache_entry[]> & m_symbol_ptr_cache;
 
     /** \brief Get current stack frame */
     inline frame & get_frame() {
@@ -1250,19 +1282,15 @@ private:
         }
     }
 public:
-    explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts) {
-        m_prefer_native = opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
-    }
+    explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
+        m_prefer_native(opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE)),
+        m_caches(take_caches(env.raw(), m_prefer_native)), m_constant_cache(m_caches->m_constant_cache),
+        m_symbol_cache(m_caches->m_symbol_cache), m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache) {}
 
     interpreter(interpreter const &) = delete;
 
     ~interpreter() {
-        for (auto& it: m_constant_cache) {
-            auto e = it.second;
-            if (!e.m_is_scalar) {
-                dec(e.m_val.m_obj);
-            }
-        }
+        leave_caches(m_caches.release());
     }
 
     /** A variant of `call` designed for external uses.
@@ -1354,6 +1382,58 @@ public:
         }
     }
 };
+
+interpreter::caches * interpreter::g_all_caches = nullptr;
+
+std::mutex & interpreter::all_caches_mutex() {
+    static std::mutex * m = new std::mutex(); // never destroyed: threads can exit after static destructors
+    return *m;
+}
+
+interpreter::caches::caches(object * env, bool prefer_native) : m_env(env), m_prefer_native(prefer_native) {
+    inc(env);
+    std::lock_guard<std::mutex> lock(all_caches_mutex());
+    m_next = g_all_caches;
+    if (m_next) m_next->m_prev = this;
+    g_all_caches = this;
+}
+
+void interpreter::caches::unlink() {
+    std::lock_guard<std::mutex> lock(all_caches_mutex());
+    if (m_prev) m_prev->m_next = m_next; else g_all_caches = m_next;
+    if (m_next) m_next->m_prev = m_prev;
+}
+
+interpreter::caches *& interpreter::left_caches() {
+    LEAN_THREAD_PTR(caches, g_left_caches);
+    return g_left_caches;
+}
+
+interpreter::caches * interpreter::take_caches(object * env, bool prefer_native) {
+    caches *& left = left_caches();
+    caches * c = left;
+    if (c && c->m_env == env && c->m_prefer_native == prefer_native) {
+        left = nullptr;
+        return c;
+    }
+    return new caches(env, prefer_native);
+}
+
+void interpreter::leave_caches(caches * c) {
+    caches *& left = left_caches();
+    LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
+    if (!g_finalizer_registered) {
+        g_finalizer_registered = true;
+        // `lean_finalize_thread` runs the finalizer when a task thread exits
+        register_thread_finalizer([](void * p) {
+            caches *& l = *static_cast<caches **>(p);
+            delete l;
+            l = nullptr;
+        }, &left);
+    }
+    delete left;
+    left = c;
+}
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 

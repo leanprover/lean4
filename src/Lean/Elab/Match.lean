@@ -764,9 +764,27 @@ end ToDepElimPattern
 def withDepElimPatterns (patternVarDecls : Array PatternVarDecl) (ps : Array Expr) (matchType : Expr) (k : Array LocalDecl → Array Pattern → Expr → TermElabM α) : TermElabM α := do
   ToDepElimPattern.main patternVarDecls ps matchType k
 
+/--
+Removes pattern annotations from the assignments of `mvarIds`.
+
+Pattern elaboration annotates subterms with `patternWithRef?` and `inaccessible?`. `isDefEq` only
+consumes these annotations at the root, so unifying a metavariable of the match type (e.g. the
+type of an untyped discriminant) with a type elaborated in a pattern, like `List Nat` in
+`((a, b) : List Nat × List Nat)`, can assign it a term with nested annotations. These would then
+leak into the elaborated term and the resulting declarations (issue #17306).
+-/
+private def eraseAnnotationsInAssignments (mvarIds : Array MVarId) : MetaM Unit := do
+  for mvarId in mvarIds do
+    if let some val ← getExprMVarAssignment? mvarId then
+      let val ← instantiateMVars val
+      if (val.find? fun e => isPatternWithRef e || (inaccessible? e).isSome).isSome then
+        mvarId.assign (← erasePatternRefAnnotations (← eraseInaccessibleAnnotations val))
+
 private def withElaboratedLHS {α} (patternVarDecls : Array PatternVarDecl) (patternStxs : Array Syntax) (lhsStx : Syntax) (numDiscrs : Nat) (matchType : Expr)
     (k : AltLHS → Expr → TermElabM α) : ExceptT PatternElabException TermElabM α := do
+  let outerMVarIds ← getMVarsNoDelayed matchType
   let (patterns, matchType) ← withSynthesize <| withRef lhsStx <| elabPatterns patternStxs numDiscrs matchType
+  eraseAnnotationsInAssignments outerMVarIds
   id (α := TermElabM α) do
     trace[Elab.match] "patterns: {patterns}"
     withDepElimPatterns patternVarDecls patterns matchType fun localDecls patterns matchType => do

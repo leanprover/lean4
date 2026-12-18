@@ -253,7 +253,7 @@ def Op.interp {ts : List type} : (argts : List type) → Op argts ts → vars ty
   | _, .popcnt, (a, ()) => (BitVec.cpop a, ())
   -- add with carry / sub with borrow
   | _, .addc, (a, b, cin, ()) =>
-    let (c, s) := BitVec.adc a b (cin == 1#1)
+    let (c, s) := BitVec.Bitblast.adc a b (cin == 1#1)
     (s, BitVec.ofBool c, ())
   | _, .subb, (a, b, bin, ()) =>
     let (d, c) := bvSubb a b bin
@@ -460,7 +460,7 @@ theorem findFuel_acc (P : Nat → Bool) {k} (hk : P k = true) :
 
 def findFuelAux (P : Nat → Bool) (n : Nat) (h : Acc (findFuelRel P) n) :
     {k // P k = true} :=
-  h.rec fun n _ ih =>
+  h.recC fun n _ ih =>
     match hp : P n with
     | true => ⟨n, hp⟩
     | false => ih (n + 1) ⟨hp, rfl⟩

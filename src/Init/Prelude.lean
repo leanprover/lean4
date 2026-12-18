@@ -1139,6 +1139,8 @@ abbrev Bool.Reflects : Bool → Prop → Prop
   | false, p => Not p
   | true, p => p
 
+-- All instances of `Decidable p` are equal, so a mistyped instance of `Decidable p` does no harm.
+set_option linter.deprecated.tolerateMistypedInstances false in
 /--
 A `Bool` (that is, `decide p`) paired with a proof of `p` if `decide p` is `true` or a proof of `¬p`
 if `decide p` is `false`. The easiest way to extract these proofs is to use `of_decide_eq_true` or
@@ -1155,6 +1157,7 @@ Because `Decidable` carries data, when writing `@[simp]` lemmas which include a 
 on the LHS, it is best to use `{_ : Decidable p}` rather than `[Decidable p]` so that non-canonical
 instances can be found via unification rather than instance synthesis.
 -/
+@[tolerate_mistyped_instances]
 class Decidable (p : Prop) where
   /--
   Introduces `Decidable p` using a boolean `decide` and a proof of `¬p` if `decide` is `false`

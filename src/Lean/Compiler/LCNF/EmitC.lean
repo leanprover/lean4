@@ -294,7 +294,7 @@ def emitFileHeader : EmitM Unit := do
     "#if defined(__clang__)",
     "#pragma clang diagnostic ignored \"-Wunused-parameter\"",
     "#pragma clang diagnostic ignored \"-Wunused-label\"",
-    "#elif defined(__GNUC__) && !defined(__CLANG__)",
+    "#else",
     "#pragma GCC diagnostic ignored \"-Wunused-parameter\"",
     "#pragma GCC diagnostic ignored \"-Wunused-label\"",
     "#pragma GCC diagnostic ignored \"-Wunused-but-set-variable\"",

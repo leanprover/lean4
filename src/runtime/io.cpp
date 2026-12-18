@@ -53,11 +53,7 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #include "runtime/option_ref.h"
 #include "runtime/uv/event_loop.h"
 
-#ifdef _MSC_VER
-#define S_ISDIR(mode) ((mode & _S_IFDIR) != 0)
-#else
 #include <dirent.h>
-#endif
 
 #ifndef LEAN_WINDOWS
 #ifndef __APPLE__

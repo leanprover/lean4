@@ -5,6 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
 */
 #pragma once
+
+#if !defined(__GNUC__) && !defined(__clang__)
+#error "Lean requires GCC or Clang"
+#endif
+
 /* The kernel is built with `-Werror=conversion`, which this header does not satisfy. */
 #ifdef __clang__
 #pragma clang diagnostic push
@@ -49,25 +54,12 @@ extern "C" {
 #define LEAN_OBJECT_SIZE_DELTA     8
 #define LEAN_MAX_SMALL_OBJECT_SIZE 4096
 
-#ifdef _MSC_VER
-#define LEAN_ALLOCA(s) _alloca(s)
-#include <stdnoreturn.h>
-#define LEAN_NORETURN _Noreturn
-#else
 #define LEAN_ALLOCA(s) alloca(s)
 #define LEAN_NORETURN __attribute__((noreturn))
-#endif
 
 /* Marks a function whose returned pointer does not alias any other live pointer, like `malloc`. */
-#if defined(__GNUC__) || defined(__clang__)
 #define LEAN_ATTR_MALLOC __attribute__((malloc))
-#elif defined(_MSC_VER)
-#define LEAN_ATTR_MALLOC __declspec(restrict)
-#else
-#define LEAN_ATTR_MALLOC
-#endif
 
-#if defined(__GNUC__) || defined(__clang__)
 #define LEAN_UNLIKELY(x) (__builtin_expect((x), 0))
 #define LEAN_LIKELY(x) (__builtin_expect((x), 1))
 
@@ -79,19 +71,11 @@ extern "C" {
 #define LEAN_ALWAYS_INLINE
 #endif
 
-#else
-#define LEAN_UNLIKELY(x) (x)
-#define LEAN_LIKELY(x) (x)
-#define LEAN_ALWAYS_INLINE
-#endif
-
 /* Tells the optimizer that `x` holds; `x` must not contain function calls. */
 #if defined(__clang__)
 #define LEAN_ASSUME(x) __builtin_assume(x)
-#elif defined(__GNUC__)
-#define LEAN_ASSUME(x) do { if (!(x)) __builtin_unreachable(); } while (0)
 #else
-#define LEAN_ASSUME(x) ((void)0)
+#define LEAN_ASSUME(x) do { if (!(x)) __builtin_unreachable(); } while (0)
 #endif
 
 #ifndef assert
@@ -462,51 +446,29 @@ LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_exponent_too_big(uint8
 LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_invalid_numeral(lean_object * unit);
 
 static inline bool lean_usize_mul_would_overflow(size_t a, size_t b) {
-#if defined(__GNUC__) || defined(__clang__)
     size_t r;
     return __builtin_mul_overflow(a, b, &r);
-#else
-    return a != 0 && b > SIZE_MAX / a;
-#endif
 }
 
 static inline bool lean_usize_add_would_overflow(size_t a, size_t b) {
-#if defined(__GNUC__) || defined(__clang__)
     size_t r;
     return __builtin_add_overflow(a, b, &r);
-#else
-    return a > SIZE_MAX - b;
-#endif
 }
 
 static inline size_t lean_usize_mul_checked(size_t a, size_t b) {
-#if defined(__GNUC__) || defined(__clang__)
     size_t r;
     if (LEAN_UNLIKELY(__builtin_mul_overflow(a, b, &r))) {
         lean_internal_panic_overflow();
     }
     return r;
-#else
-    if (a != 0 && b > SIZE_MAX / a) {
-        lean_internal_panic_overflow();
-    }
-    return a * b;
-#endif
 }
 
 static inline size_t lean_usize_add_checked(size_t a, size_t b) {
-#if defined(__GNUC__) || defined(__clang__)
     size_t r;
     if (LEAN_UNLIKELY(__builtin_add_overflow(a, b, &r))) {
         lean_internal_panic_overflow();
     }
     return r;
-#else
-    if (a > SIZE_MAX - b) {
-        lean_internal_panic_overflow();
-    }
-    return a + b;
-#endif
 }
 
 static inline size_t lean_align(size_t v, size_t a) {
@@ -597,7 +559,7 @@ void free(void *);  // avoid including big `stdlib.h`
 #endif
 
 #if !defined(__STDC_VERSION_STDLIB_H__) || __STDC_VERSION_STDLIB_H__ < 202311L
-#if defined(__GLIBC__) && (defined(__GNUC__) || defined(__clang__))
+#if defined(__GLIBC__)
 // glibc tacks on `__attribute__((nothrow))` to its declarations. In C++ this requires either
 // `__attribute__((nothrow))` to be present or `noexcept`.
 __attribute__((nothrow))
@@ -1381,114 +1343,76 @@ static inline lean_object * lean_byte_array_uset(lean_obj_arg a, size_t i, uint8
 
 LEAN_EXPORT lean_obj_res lean_byte_array_set_panic(lean_obj_arg a);
 
-#if defined(__GNUC__) || defined(__clang__)
 /* Unlike byte-wise or `memcpy` stores, stores through this type cannot alias an object header's
    `m_rc` under type-based alias analysis, which lets compilers hoist the exclusivity check of
    `lean_byte_array_uset_uint64_le` out of loops, such as those of big number arithmetic. It must be
    the only type that `ByteArray` contents are stored through: compilers may reorder overlapping
    stores through different types. */
 typedef struct __attribute__((packed)) { uint64_t m_val; } lean_unaligned_uint64;
-#endif
 
 static inline uint32_t lean_byte_array_uget_uint32_le(b_lean_obj_arg a, size_t i) {
     assert(i + 4 <= lean_sarray_size(a));
     uint8_t const * p = lean_sarray_cptr(a) + i;
-#if defined(__GNUC__) || defined(__clang__)
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uget_uint32_le` assumes a little-endian platform
 #endif
     uint32_t v;
     __builtin_memcpy(&v, p, sizeof(v));
     return v;
-#else
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-#endif
 }
 
 static inline lean_obj_res lean_byte_array_uset_uint32_le(lean_obj_arg a, size_t i, uint32_t v) {
     assert(i + 4 <= lean_sarray_size(a));
     lean_obj_res r = lean_sarray_ensure_exclusive(a);
     uint8_t * p = lean_sarray_cptr(r) + i;
-#if defined(__GNUC__) || defined(__clang__)
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uset_uint32_le` assumes a little-endian platform
 #endif
     __builtin_memcpy(p, &v, sizeof(v));
-#else
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    p[2] = (uint8_t)(v >> 16);
-    p[3] = (uint8_t)(v >> 24);
-#endif
     return r;
 }
 
 static inline uint16_t lean_byte_array_uget_uint16_le(b_lean_obj_arg a, size_t i) {
     assert(i + 2 <= lean_sarray_size(a));
     uint8_t const * p = lean_sarray_cptr(a) + i;
-#if defined(__GNUC__) || defined(__clang__)
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uget_uint16_le` assumes a little-endian platform
 #endif
     uint16_t v;
     __builtin_memcpy(&v, p, sizeof(v));
     return v;
-#else
-    return (uint16_t)(p[0] | (p[1] << 8));
-#endif
 }
 
 static inline lean_obj_res lean_byte_array_uset_uint16_le(lean_obj_arg a, size_t i, uint16_t v) {
     assert(i + 2 <= lean_sarray_size(a));
     lean_obj_res r = lean_sarray_ensure_exclusive(a);
     uint8_t * p = lean_sarray_cptr(r) + i;
-#if defined(__GNUC__) || defined(__clang__)
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uset_uint16_le` assumes a little-endian platform
 #endif
     __builtin_memcpy(p, &v, sizeof(v));
-#else
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-#endif
     return r;
 }
 
 static inline uint64_t lean_byte_array_uget_uint64_le(b_lean_obj_arg a, size_t i) {
     assert(i + 8 <= lean_sarray_size(a));
     uint8_t const * p = lean_sarray_cptr(a) + i;
-#if defined(__GNUC__) || defined(__clang__)
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uget_uint64_le` assumes a little-endian platform
 #endif
     uint64_t v;
     __builtin_memcpy(&v, p, sizeof(v));
     return v;
-#else
-    return (uint64_t)p[0] | ((uint64_t)p[1] << 8) | ((uint64_t)p[2] << 16) | ((uint64_t)p[3] << 24) |
-        ((uint64_t)p[4] << 32) | ((uint64_t)p[5] << 40) | ((uint64_t)p[6] << 48) | ((uint64_t)p[7] << 56);
-#endif
 }
 
 static inline lean_obj_res lean_byte_array_uset_uint64_le(lean_obj_arg a, size_t i, uint64_t v) {
     assert(i + 8 <= lean_sarray_size(a));
     lean_obj_res r = lean_sarray_ensure_exclusive(a);
     uint8_t * p = lean_sarray_cptr(r) + i;
-#if defined(__GNUC__) || defined(__clang__)
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uset_uint64_le` assumes a little-endian platform
 #endif
     ((lean_unaligned_uint64 *)p)->m_val = v;
-#else
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    p[2] = (uint8_t)(v >> 16);
-    p[3] = (uint8_t)(v >> 24);
-    p[4] = (uint8_t)(v >> 32);
-    p[5] = (uint8_t)(v >> 40);
-    p[6] = (uint8_t)(v >> 48);
-    p[7] = (uint8_t)(v >> 56);
-#endif
     return r;
 }
 
@@ -3926,7 +3850,7 @@ static inline uint64_t lean_expr_data(lean_obj_arg expr) {
 // eliding unused parameter names is C23+, so ignore warning instead in the following
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
-#elif defined(__GNUC__) && !defined(__CLANG__)
+#else
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #endif
 

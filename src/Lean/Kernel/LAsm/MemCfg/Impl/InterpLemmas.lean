@@ -12,33 +12,11 @@ namespace LAsm.MemCfg.Impl.Interp
 
 open LAsm.Impl
 
-private theorem ByteArray.toList_loop_eq (bs : ByteArray) :
-    ∀ d i (r : List UInt8), bs.size - i = d →
-    ByteArray.toList.loop bs i r = r.reverse ++ bs.data.toList.drop i := by
-  cases bs with | mk data =>
-  intro d
-  induction d with
-  | zero =>
-    intro i r hd
-    rw [ByteArray.toList.loop.eq_1]
-    grind [ByteArray.size, List.drop_eq_nil_iff]
-  | succ d ih =>
-    intro i r hd
-    rw [ByteArray.toList.loop.eq_1, ite_eq_left (by omega), ih (i + 1) _ (by omega)]
-    have hlt : i < data.size := by grind [ByteArray.size]
-    simp only [ByteArray.get!, getElem!_pos data i hlt, List.reverse_cons, List.append_assoc,
-      List.singleton_append]
-    rw [← Array.getElem_toList (h := hlt), List.getElem_cons_drop]
-
-theorem ByteArray.toList_eq_data_toList (b : ByteArray) : b.toList = b.data.toList := by
-  unfold ByteArray.toList
-  simpa using ByteArray.toList_loop_eq b b.size 0 [] (Nat.sub_zero b.size)
-
 theorem ByteArray.mk_toList (b : ByteArray) : ByteArray.mk (Array.mk b.toList) = b := by
-  rw [ByteArray.toList_eq_data_toList]
+  rw [_root_.ByteArray.toList_eq_data_toList]
 
 theorem ByteArray.length_toList (b : ByteArray) : b.toList.length = b.size := by
-  rw [ByteArray.toList_eq_data_toList]; cases b; rfl
+  rw [_root_.ByteArray.toList_eq_data_toList]; cases b; rfl
 
 private theorem align_bytes_pos (a : Align) : 0 < a.bytes := by
   cases a with

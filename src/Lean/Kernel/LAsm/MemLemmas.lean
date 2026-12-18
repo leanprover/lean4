@@ -40,6 +40,10 @@ theorem Mem.not_mem_of_inter_empty {w} {m₁ m₂ : Mem w}
 theorem Mem.inter_symm_empty {w} {m₁ m₂ : Mem w} (h : m₁.inter m₂ = ∅) : m₂.inter m₁ = ∅ :=
   Mem.inter_empty_of_disjoint fun _ hk₂ hk₁ => Mem.not_mem_of_inter_empty h hk₁ hk₂
 
+theorem Mem.union_comm_of_disjoint {w} {m₁ m₂ : Mem w} (h : m₁.inter m₂ = ∅) :
+    m₁.union m₂ = m₂.union m₁ := by
+  funext k; have := congrFun h k; cases h₁ : m₁ k <;> cases h₂ : m₂ k <;> simp_all [Mem.inter, Mem.union]
+
 theorem mem_At_iff {w} (bs : List UInt8) (a : BitVec w) (k : BitVec w) :
     k ∈ bs.At a ↔ ∃ i < bs.length, k = a + .ofNat w i := by
   simp only [Mem.mem_iff_isSome, List.At, Option.isSome_iff_exists, List.getElem?_eq_some_iff]
@@ -176,5 +180,27 @@ theorem Mem.reclaim_mem_subset {w} {m memM m_end : Mem w} {p : BitVec w}
   · exact hkm
   · rw [mem_At_iff, hlen, ← mem_At_iff] at hkmb
     exact absurd hkmb (Mem.not_mem_of_inter_empty hdisj hkM)
+
+private theorem ByteArray.toList_loop_eq (bs : ByteArray) :
+    ∀ d i (r : List UInt8), bs.size - i = d →
+    ByteArray.toList.loop bs i r = r.reverse ++ bs.data.toList.drop i := by
+  cases bs with | mk data =>
+  intro d
+  induction d with
+  | zero =>
+    intro i r hd
+    rw [ByteArray.toList.loop.eq_1]
+    grind [ByteArray.size, List.drop_eq_nil_iff]
+  | succ d ih =>
+    intro i r hd
+    rw [ByteArray.toList.loop.eq_1, ite_eq_left (by omega), ih (i + 1) _ (by omega)]
+    have hlt : i < data.size := by grind [ByteArray.size]
+    simp only [ByteArray.get!, getElem!_pos data i hlt, List.reverse_cons, List.append_assoc,
+      List.singleton_append]
+    rw [← Array.getElem_toList (h := hlt), List.getElem_cons_drop]
+
+theorem ByteArray.toList_eq_data_toList (b : ByteArray) : b.toList = b.data.toList := by
+  unfold ByteArray.toList
+  simpa using ByteArray.toList_loop_eq b b.size 0 [] (Nat.sub_zero b.size)
 
 end

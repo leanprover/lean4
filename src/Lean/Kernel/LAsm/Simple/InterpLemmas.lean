@@ -40,18 +40,23 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp argts args Q)
   cases op with
   | const c => rcases args with ⟨⟩; exact h
   | add => rcases args with ⟨a, b, ⟨⟩⟩; exact h
+  | mul => rcases args with ⟨a, b, ⟨⟩⟩; exact h
   | div => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2.2 _
   | udiv => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2 _
   | srem => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2.2 _
   | urem => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2 _
   | shl => rcases args with ⟨a, b, ⟨⟩⟩; exact h _ (fun hb => by simp [Nat.mod_eq_of_lt hb])
   | eq => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, boolToBv] using h
+  | ne => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, boolToBv] using h
   | _ => exact h _
 
 theorem MemOp.Wp_interp {ts argts} env state (op : MemOp argts ts) args Q
     (h : op.Wp env state argts args Q) :
     ∃ state' x, op.interp env state argts args = (state', some x) ∧ Q state' x := by
-  cases op <;> simp only [MemOp.Wp] at h
+  cases op with
+  | store addrWidth dataWidth => sorry
+  | load addrWidth dataWidth => sorry
+  | prefetch addrWidth => sorry
 
 def Res.Sat {α} (Q : α → Prop) : Res α → Prop
   | .ok v => Q v

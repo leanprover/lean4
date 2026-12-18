@@ -138,11 +138,6 @@ structure Context where
   transformations that preserve definitional equality.
   -/
   inDSimp : Bool := false
-  /--
-  A term and its guard under `backward.dsimp.preventMistypedInstances`. While it is set, `dsimp`
-  and `rewrite?` ask the guard before they replace exactly this term by another one.
-  -/
-  stepGuard? : Option (Expr × StepGuard) := none
   /-- Whether `dsimpArg` runs `dsimp` with a guard for the argument (see `withArgGuards`). -/
   guardArgs : Bool := false
   deriving Inhabited
@@ -227,9 +222,6 @@ def Context.setAutoUnfold (c : Context) : Context :=
 def Context.setFailIfUnchanged (c : Context) (flag : Bool) : Context :=
   { c with config.failIfUnchanged := flag }
 
-def Context.setStepGuard (c : Context) (stepGuard? : Option (Expr × StepGuard)) : Context :=
-  { c with stepGuard? }
-
 def Context.setMemoize (c : Context) (flag : Bool) : Context :=
   { c with config.memoize := flag }
 
@@ -285,6 +277,19 @@ structure State where
   numRefused   : Nat := 0
   /-- The first refused rewrite that still stands, for the warning at the end of the `simp` call. -/
   refusal?     : Option MessageData := none
+  /--
+  Under `backward.dsimp.preventMistypedInstances`: the theorem with which `drewritePre` or
+  `drewritePost` produced the result of the current `dsimp` step, as the index of its theorem array,
+  its index in the sorted candidates, and its origin. `guardedStep` clears it before the step. When
+  `guardedStep` runs the step again after a refusal, `drewritePre` and `drewritePost` continue after
+  this theorem (see `guardedStep`).
+  -/
+  lastRewrite? : Option (Nat × Nat × Origin) := none
+  /--
+  The guard for the next `dsimp` call (see `dsimpArg`). `dsimp` takes it out at its start, so nested
+  calls never see it.
+  -/
+  nextGuard?   : Option StepGuard := none
 
 structure Stats where
   usedTheorems : UsedSimps := {}
@@ -340,9 +345,9 @@ opaque dsimp (e : Expr) : SimpM Expr
 @[inline] def modifyDiag (f : Diagnostics → Diagnostics) : SimpM Unit := do
   if (← isDiagnosticsEnabled) then
     modify fun { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag, numRefused,
-                 refusal? } =>
+                 refusal?, lastRewrite?, nextGuard? } =>
       { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag, numRefused,
-        refusal? }
+        refusal?, lastRewrite?, nextGuard? }
 
 /--
 Result type for a simplification procedure. We have `pre` and `post` simplification procedures.
@@ -694,7 +699,8 @@ The resulting proof is built using `congr` and `congrFun` theorems.
 -/
 private def dsimpArgGuarded (arg : Expr) (app : Expr × Array Expr) : SimpM Expr := do
   let some guard ← appGuard none app.1 app.2 (some 0) (check := true) | dsimp arg
-  withTheReader Simp.Context (·.setStepGuard (some (arg, guard))) (dsimp arg)
+  modify fun s => { s with nextGuard? := some guard }
+  dsimp arg
 
 /--
 `dsimp` for the argument `arg` at position `i` of an application whose head has the parameters

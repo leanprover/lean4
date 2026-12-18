@@ -37,26 +37,40 @@ depends on the guard.
 -/
 
 /--
-Runs `step` on `e` under the guard of `e`, if there is one.
+Runs `step` on `e` under the guard of `e`, if there is one, and checks every result that differs
+from `e`.
 
-`step` runs with `Context.stepGuard?` set, so `rewrite?` asks the guard for each candidate theorem
-and tries the next one after a refusal. Every other result that differs from `e`, for example the
-result of a `dsimproc` or of a reduction, is checked afterwards and refused as a whole.
+If the guard refuses a result that `drewritePre` or `drewritePost` produced with a theorem, the step
+runs again and continues with the next theorem (see `State.lastRewrite?`). The result of a
+`dsimproc` or of a reduction is refused as a whole.
 -/
 def guardedStep (guard? : Option StepGuard) (step : DSimproc) : DSimproc := fun e => do
-  let some guard := guard? | step e
-  -- The last term that the guard admitted, to not ask again for the result of `rewrite?`.
-  let admitted ← IO.mkRef (none : Option Expr)
-  let guard' : StepGuard := fun eNew => do
-    let reason? ← guard eNew
-    if reason?.isNone then admitted.set (some eNew)
-    return reason?
-  let r ← withTheReader Simp.Context (·.setStepGuard (some (e, guard'))) (step e)
-  let eNew := match r with
-    | .done eNew | .visit eNew => eNew
-    | .continue eNew? => eNew?.getD e
-  if eNew == e || (← admitted.get) == some eNew then return r
-  if ← admitsStep guard e eNew then return r
+  modify fun s => { s with lastRewrite? := none }
+  let some guard := guard? | do
+    let r ← step e
+    modify fun s => { s with lastRewrite? := none }
+    return r
+  let mut last? : Option (Nat × Nat) := none
+  repeat
+    let r ← step e
+    let eNew := match r with
+      | .done eNew | .visit eNew => eNew
+      | .continue eNew? => eNew?.getD e
+    let thm? := (← get).lastRewrite?
+    if eNew == e then
+      modify fun s => { s with lastRewrite? := none }
+      return r
+    let how ← match thm? with
+      | some (_, _, origin) => pure m!"with {← ppOrigin origin} "
+      | none => pure m!""
+    if ← admitsStep guard e eNew how then
+      modify fun s => { s with lastRewrite? := none }
+      return r
+    -- A rerun continues after this theorem, so the position grows and the loop ends.
+    let some (j, i, _) := thm? | break
+    if last?.any fun (j', i') => j < j' || (j == j' && i <= i') then break
+    last? := some (j, i)
+  modify fun s => { s with lastRewrite? := none }
   return .continue
 
 /-- The parameters of `guardedTransformWithCache`. -/

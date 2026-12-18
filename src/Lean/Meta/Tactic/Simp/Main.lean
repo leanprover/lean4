@@ -518,21 +518,21 @@ private def doNotVisitCharLit : DSimproc := doNotVisit isCharLit ``Char.ofNat
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_dsimp]
-private partial def dsimpImpl (e : Expr) : SimpM Expr := do
+private def dsimpImpl (e : Expr) : SimpM Expr := do
+  -- The guard of `e` from `dsimpArg`, if any. Taking it out here keeps it from nested calls.
+  let guard? ← modifyGet fun s => (s.nextGuard?, { s with nextGuard? := none })
   let cfg ← getConfig
   unless cfg.dsimp do
     return e
   let m ← getMethods
   let ctx ← readThe Simp.Context
   if ctx.preventMistypedInstances then
-    -- The guard from the caller applies only if it is the guard of `e`.
-    let guard? := ctx.stepGuard?.bind fun (e', guard) => if e' == e then some guard else none
     let pre (guard? : Option StepGuard) : DSimproc :=
       guardedStep guard? m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit
         >> doNotVisitProofs
     let post (guard? : Option StepGuard) : DSimproc :=
       guardedStep guard? m.dpost >> guardedStep guard? dsimpReduce
-    return ← withTheReader Simp.Context (·.setStepGuard none) <| withInDSimpWithCache fun cache =>
+    return ← withInDSimpWithCache fun cache =>
       guardedTransformWithCache e cache pre post guard?
         (usedLetOnly := cfg.zeta || cfg.zetaUnused)
         (skipInstances := !cfg.instances)

@@ -233,25 +233,18 @@ def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : Sim
     tryTheoremCore lhs xs bis val type e thm (eNumArgs - info.arity)
 
 /--
-Whether `rewrite?` may rewrite `e` to `eNew` with `thm`. Asks the guard of `e`, if one is set (see
-`Simp.Context.stepGuard?`).
+`rewrite?`, but skips the first `start` candidates in the order in which `rewrite?` tries them, and
+also returns the index of the candidate that produced the result, and its origin.
 -/
-private def admitsRewrite (e eNew : Expr) (thm : SimpTheorem) : SimpM Bool := do
-  let some (e', guard) := (← getContext).stepGuard? | return true
-  unless e' == e do return true
-  admitsStep guard e eNew m!"with {← ppOrigin thm.origin} "
-
-/--
-Remark: the parameter tag is used for creating trace messages. It is irrelevant otherwise.
--/
-def rewrite? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String) (rflOnly : Bool) : SimpM (Option Result) := do
+def rewriteFrom? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String)
+    (rflOnly : Bool) (start : Nat) : SimpM (Option (Result × Nat × Origin)) := do
   if (← getConfig).index then
     rewriteUsingIndex?
   else
     rewriteNoIndex?
 where
   /-- For `(← getConfig).index := true`, use discrimination tree structure when collecting `simp` theorem candidates. -/
-  rewriteUsingIndex? : SimpM (Option Result) := do
+  rewriteUsingIndex? : SimpM (Option (Result × Nat × Origin)) := do
     let candidates ← withSimpIndexConfig <| s.getMatchWithExtra e
     if candidates.isEmpty then
       trace[Debug.Meta.Tactic.simp] "no theorems found for {tag}-rewriting {e}"
@@ -259,7 +252,9 @@ where
     else
       let candidates := candidates.insertionSort fun e₁ e₂ => e₁.1.priority > e₂.1.priority
       let useBackward := backward.defeqAttrib.useBackward.get (← getOptions)
-      for (thm, numExtraArgs) in candidates do
+      for h : i in *...candidates.size do
+        if i < start then continue
+        let (thm, numExtraArgs) := candidates[i]
         checkSystem "simp"
         if inErasedSet thm then continue
         if rflOnly then
@@ -272,19 +267,18 @@ where
                 logWarning m!"theorem {thm.proof} is no longer rfl"
             continue
         if let some result ← tryTheoremWithExtraArgs? e thm numExtraArgs then
-          unless ← admitsRewrite e result.expr thm do continue
           trace[Debug.Meta.Tactic.simp] "rewrite result {e} => {result.expr}"
           if rflOnly && !thm.rfl && thm.backwardRfl then
             trace[Meta.Tactic.simp.backwardDefEq]
               "used `[backward_defeq]` theorem {← ppOrigin thm.origin} to rewrite{indentExpr e}"
-          return some result
+          return some (result, i, thm.origin)
       return none
 
   /--
   For `(← getConfig).index := false`, Lean 3 style `simp` theorem retrieval.
   Only the root symbol is taken into account. Most of the structure of the discrimination tree is ignored.
   -/
-  rewriteNoIndex? : SimpM (Option Result) := do
+  rewriteNoIndex? : SimpM (Option (Result × Nat × Origin)) := do
     let (candidates, numArgs) ← withSimpIndexConfig <| s.getMatchLiberal e
     if candidates.isEmpty then
       trace[Debug.Meta.Tactic.simp] "no theorems found for {tag}-rewriting {e}"
@@ -292,7 +286,9 @@ where
     else
       let candidates := candidates.insertionSort fun e₁ e₂ => e₁.priority > e₂.priority
       let useBackward := backward.defeqAttrib.useBackward.get (← getOptions)
-      for thm in candidates do
+      for h : i in *...candidates.size do
+        if i < start then continue
+        let thm := candidates[i]
         checkSystem "simp"
         unless inErasedSet thm || (rflOnly && !(thm.rfl || (useBackward && thm.backwardRfl))) do
           let result? ← withNewMCtxDepth do
@@ -304,13 +300,12 @@ where
             let lhsNumArgs := lhs.getAppNumArgs
             tryTheoremCore lhs xs bis val type e thm (numArgs - lhsNumArgs)
           if let some result := result? then
-            unless ← admitsRewrite e result.expr thm do continue
             trace[Debug.Meta.Tactic.simp] "rewrite result {e} => {result.expr}"
             if rflOnly && !thm.rfl && thm.backwardRfl then
               trace[Meta.Tactic.simp.backwardDefEq]
                 "used `[backward_defeq]` theorem {← ppOrigin thm.origin} to rewrite{indentExpr e}"
             diagnoseWhenNoIndex thm
-            return some result
+            return some (result, i, thm.origin)
     return none
 
   diagnoseWhenNoIndex (thm : SimpTheorem) : SimpM Unit := do
@@ -489,6 +484,13 @@ def simpMatch : Simproc := fun e => do
     return .visit r
   simpMatchCore declName e
 
+/--
+Remark: the parameter tag is used for creating trace messages. It is irrelevant otherwise.
+-/
+def rewrite? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String)
+    (rflOnly : Bool) : SimpM (Option Result) :=
+  return (← rewriteFrom? e s erased tag rflOnly 0).map (·.1)
+
 def rewritePre (rflOnly := false) : Simproc := fun e => do
   for thms in (← getContext).simpTheorems do
     if let some r ← rewrite? e thms.pre thms.erased (tag := "pre") (rflOnly := rflOnly) then
@@ -501,17 +503,36 @@ def rewritePost (rflOnly := false) : Simproc := fun e => do
       return .visit r
   return .continue
 
-def drewritePre : DSimproc := fun e => do
-  for thms in (← getContext).simpTheorems do
-    if let some r ← rewrite? e thms.pre thms.erased (tag := "dpre") (rflOnly := true) then
+/--
+Rewrites `e` with the first `rfl` theorem that applies, from `tree thms` for the theorem arrays
+`thms` of the context.
+
+Under `backward.dsimp.preventMistypedInstances`, it reads and clears `State.lastRewrite?` at the
+start, continues after that theorem if there is one, and at the end writes the theorem of its result
+there, or `none`. So when `guardedStep` runs the step again after a refusal, the step continues
+with the next theorem. Nested calls cannot leak into `lastRewrite?`, because this function reads it
+before and writes it after them.
+-/
+private def drewrite (tree : SimpTheorems → SimpTheoremTree) (tag : String) : DSimproc := fun e => do
+  let guarded := (← getContext).preventMistypedInstances
+  let resume? ← if guarded then
+      modifyGet fun s => (s.lastRewrite?, { s with lastRewrite? := none })
+    else pure none
+  let thmsArray := (← getContext).simpTheorems
+  for h : j in *...thmsArray.size do
+    let start ← match resume? with
+      | some (j', i', _) => if j < j' then continue else pure (if j == j' then i' + 1 else 0)
+      | none => pure 0
+    let thms := thmsArray[j]
+    if let some (r, i, origin) ← rewriteFrom? e (tree thms) thms.erased tag (rflOnly := true) start then
+      if guarded then modify fun s => { s with lastRewrite? := some (j, i, origin) }
       return .visit r.expr
+  if guarded then modify fun s => { s with lastRewrite? := none }
   return .continue
 
-def drewritePost : DSimproc := fun e => do
-  for thms in (← getContext).simpTheorems do
-    if let some r ← rewrite? e thms.post thms.erased (tag := "dpost") (rflOnly := true) then
-      return .visit r.expr
-  return .continue
+def drewritePre : DSimproc := drewrite (·.pre) "dpre"
+
+def drewritePost : DSimproc := drewrite (·.post) "dpost"
 
 def dpreDefault (s : SimprocsArray) : DSimproc :=
   drewritePre >>

@@ -309,7 +309,9 @@ def FuncDef.interp {argts t_r} :
     FuncDef InterpVar argts t_r → FnValRes argts t_r
   | .stackalloc size alignment k => fun fuel env sp state args =>
     let align := alignment.bytes
-    if sp.toNat ≥ dataLimit + size + align then
+    if size == 0 then
+      FuncDef.interp (k (BitVec.ofNat 64 align)) fuel env sp state args
+    else if sp.toNat ≥ dataLimit + size + align then
       let raw := sp.toNat - size
       let pNat := (raw / align) * align
       let p := BitVec.ofNat 64 pNat
@@ -323,27 +325,30 @@ def FuncDef.interp {argts t_r} :
 def alignUp (addr alignment : Nat) : Nat :=
   if alignment == 0 then addr else ((addr + alignment - 1) / alignment) * alignment
 
-def allocDataStep (isRo : Bool) (alignment : Nat) (bs : List UInt8)
-    (state : Module.State) (addr : Nat) : Res (BitVec 64 × Module.State × Nat) :=
-  let aligned := alignUp addr alignment
+def ByteArrayExpr.staticSize : ByteArrayExpr → Nat
+  | .literal bs => bs.size
+  | .uninit n => n
+
+def ByteArrayExpr.eval : ByteArrayExpr → ByteArray
+  | .literal bs => bs
+  | .uninit n => ⟨Array.replicate n 0⟩
+
+def allocDataStep (alignment : Align) (init : ByteArrayExpr)
+    (addr : Nat) : Res (BitVec 64 × List UInt8 × Nat) :=
+  let bs := (ByteArrayExpr.eval init).toList
+  let aligned := alignUp addr alignment.bytes
   if aligned + bs.length ≤ dataLimit then
-    let a := BitVec.ofNat 64 aligned
-    let state' := if isRo then ⟨state.mem, state.romem.storeBytes a bs⟩
-      else ⟨state.mem.storeBytes a bs, state.romem⟩
-    .ok (a, state', aligned + bs.length)
+    .ok (BitVec.ofNat 64 aligned, bs, aligned + bs.length)
   else .oom
 
 def Module.interp {sig} (state : Module.State) (addr : Nat) :
     Module InterpVar sig → Res (Module.State × Nat × fns FnValRes sig)
-  | .letmemUninit size alignment k =>
-    (allocDataStep false alignment.bytes (List.replicate size 0) state addr).bind
-      fun (a, state', addr') => interp state' addr' (k a)
-  | .letmemLiteral alignment bs k =>
-    (allocDataStep false alignment.bytes bs.toList state addr).bind
-      fun (a, state', addr') => interp state' addr' (k a)
-  | .letromem alignment bs k =>
-    (allocDataStep true alignment.bytes bs.toList state addr).bind
-      fun (a, state', addr') => interp state' addr' (k a)
+  | .letro alignment init k =>
+    (allocDataStep alignment init addr).bind
+      (fun (a, bs, addr') => interp ⟨state.mem, state.romem.storeBytes a bs⟩ addr' (k a))
+  | .letmem alignment init k =>
+    (allocDataStep alignment init addr).bind
+      (fun (a, bs, addr') => interp ⟨state.mem.storeBytes a bs, state.romem⟩ addr' (k a))
   | .letfn _ f k =>
     interp state addr (k (FuncDef.interp f))
   | .ret funcs => .ok (state, addr, funcs)
@@ -366,17 +371,14 @@ def Body.maxStack {t : Ty} : Body FitVar t → Nat
   | .unreach => 0
 
 def FuncDef.maxStack {argts t_r} : FuncDef FitVar argts t_r → Nat
-  | .stackalloc size alignment k => size + alignment.bytes + FuncDef.maxStack (k ())
+  | .stackalloc size alignment k =>
+    (if size == 0 then 0 else size + alignment.bytes) + FuncDef.maxStack (k ())
   | .body b => Body.maxStack (b (varsUnit _))
 
 def Module.staticBounds (addr : Nat) {sig} :
     Module FitVar sig → Nat × fns (fun _ _ => Nat) sig
-  | .letmemUninit size alignment k =>
-    Module.staticBounds (alignUp addr alignment.bytes + size) (k ())
-  | .letmemLiteral alignment bs k =>
-    Module.staticBounds (alignUp addr alignment.bytes + bs.size) (k ())
-  | .letromem alignment bs k =>
-    Module.staticBounds (alignUp addr alignment.bytes + bs.size) (k ())
+  | .letro alignment init k | .letmem alignment init k =>
+    Module.staticBounds (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) (k ())
   | .letfn _ f k => Module.staticBounds addr (k (FuncDef.maxStack f))
   | .ret fs => (addr, fs)
 

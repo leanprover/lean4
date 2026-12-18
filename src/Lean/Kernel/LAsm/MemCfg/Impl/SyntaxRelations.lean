@@ -84,15 +84,12 @@ inductive Module.Forall₂
     (RV : ∀ t, V₁ t → V₂ t → Prop)
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop) {sig : List FnTy} :
     Module ⟨V₁, L₁, F₁⟩ sig → Module ⟨V₂, L₂, F₂⟩ sig → Prop
-  | letmemUninit {size alignment k₁ k₂} :
+  | letro {alignment init k₁ k₂} :
       (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
-      Forall₂ RV RF (.letmemUninit size alignment k₁) (.letmemUninit size alignment k₂)
-  | letmemLiteral {alignment bs k₁ k₂} :
+      Forall₂ RV RF (.letro alignment init k₁) (.letro alignment init k₂)
+  | letmem {alignment init k₁ k₂} :
       (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
-      Forall₂ RV RF (.letmemLiteral alignment bs k₁) (.letmemLiteral alignment bs k₂)
-  | letromem {alignment bs k₁ k₂} :
-      (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
-      Forall₂ RV RF (.letromem alignment bs k₁) (.letromem alignment bs k₂)
+      Forall₂ RV RF (.letmem alignment init k₁) (.letmem alignment init k₂)
   | letfn {t_r : Ty} {argts : List Ty}
       {f₁ : FuncDef ⟨V₁, L₁, F₁⟩ argts t_r} {f₂ : FuncDef ⟨V₂, L₂, F₂⟩ argts t_r}
       {k₁ : F₁ argts t_r → Module ⟨V₁, L₁, F₁⟩ sig} {k₂ : F₂ argts t_r → Module ⟨V₂, L₂, F₂⟩ sig} :

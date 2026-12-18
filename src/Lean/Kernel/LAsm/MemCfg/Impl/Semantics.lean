@@ -89,33 +89,27 @@ def FuncDef.Wp {argts : List Ty} {t_r : Ty}
           Q' ⟨memM⟩ r)
   | body b => Body.Wp ⟨state.romem⟩ ⟨state.mem⟩ (b args) Q'
 
+def ByteArrayExpr.Wp : ByteArrayExpr → (ByteArray → Prop) → Prop
+  | .literal bs, Q => Q bs
+  | .uninit n, Q => ∀ b : ByteArray, b.size = n → Q b
+
+def allocDataWp (state : Module.State) (alignment : Align) (init : ByteArrayExpr)
+    (k : BitVec 64 → Mem 64 → Prop) : Prop :=
+  init.Wp (fun b =>
+    ∀ (a : BitVec 64),
+      a ≠ 0#64 →
+      a.toNat % alignment.bytes = 0 →
+      a.toNat + b.size < 2 ^ 64 →
+      let mb := b.toList.At a
+      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
+      k a mb)
+
 def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) (Q: Module.State → fns FnWp sig → Prop): Prop :=
   match mod with
-  | @letmemUninit WpVar sig size alignment k =>
-    ∀ (a : BitVec 64) (b : ByteArray),
-      a ≠ 0#64 →
-      b.size = size →
-      a.toNat % alignment.bytes = 0 →
-      a.toNat + size < 2 ^ 64 →
-      let mb := b.toList.At a
-      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
-      Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
-  | @letmemLiteral WpVar sig alignment b k =>
-    ∀ (a : BitVec 64),
-      a ≠ 0#64 →
-      a.toNat % alignment.bytes = 0 →
-      a.toNat + b.size < 2 ^ 64 →
-      let mb := b.toList.At a
-      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
-      Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
-  | @letromem WpVar sig alignment b k =>
-    ∀ (a : BitVec 64),
-      a ≠ 0#64 →
-      a.toNat % alignment.bytes = 0 →
-      a.toNat + b.size < 2 ^ 64 →
-      let mb := b.toList.At a
-      state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
-      Wp (⟨ state.mem, state.romem.union mb ⟩) (k a) Q
+  | @letro WpVar sig alignment init k =>
+    allocDataWp state alignment init (fun a mb => Wp ⟨state.mem, state.romem.union mb⟩ (k a) Q)
+  | @letmem WpVar sig alignment init k =>
+    allocDataWp state alignment init (fun a mb => Wp ⟨state.mem.union mb, state.romem⟩ (k a) Q)
   | @letfn WpVar sig t_r argts f k =>
     ∃ (F : FnWp argts t_r),
     (∀ (romem' : Mem 64) (mem' : Mem 64) (Q' : Body.State → t_r.Interp → Prop) args,

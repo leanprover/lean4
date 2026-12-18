@@ -27,6 +27,11 @@ inductive Body : Type
   | unreach : Body -- undefined behavior if executed
 end body
 
+inductive ByteArrayExpr : Type
+  | literal (bs : ByteArray)
+  | uninit (n : Nat)
+  deriving DecidableEq, Inhabited
+
 section mod
 variable (sig : List FnTy)
 inductive FuncDef (argts : List Ty) (t_r : Ty) : Type
@@ -34,9 +39,8 @@ inductive FuncDef (argts : List Ty) (t_r : Ty) : Type
   | body : (vars var.val argts → Body var t_r) → FuncDef argts t_r
 
 inductive Module : Type
-  | letmemUninit (size : Nat) (alignment : Align) : (var.val AluWidth.W64 → Module) → Module
-  | letmemLiteral (alignment : Align) : ByteArray → (var.val AluWidth.W64 → Module) → Module
-  | letromem (alignment : Align) : ByteArray → (var.val AluWidth.W64 → Module) → Module
+  | letro (alignment : Align) (init : ByteArrayExpr) : (var.val AluWidth.W64 → Module) → Module
+  | letmem (alignment : Align) (init : ByteArrayExpr) : (var.val AluWidth.W64 → Module) → Module
   | letfn : ∀ {t_r} (argts : List Ty), FuncDef var argts t_r → (var.fn argts t_r → Module) → Module
   | ret : fns var.fn sig → Module
 end mod

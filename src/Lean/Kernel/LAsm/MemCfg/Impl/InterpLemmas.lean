@@ -99,6 +99,10 @@ theorem Res.Sat.bind {α β} {x : Res α} {f : α → Res β} {P Q}
     (hx : x.Sat P) (hf : ∀ v, P v → (f v).Sat Q) : (x.bind f).Sat Q := by
   cases x <;> grind [Res.Sat, Res.bind]
 
+private theorem Res.Sat.imp {α} {P Q : α → Prop} {r : Res α}
+    (h : r.Sat P) (hpq : ∀ x, P x → Q x) : r.Sat Q := by
+  cases r <;> first | exact hpq _ h | exact h
+
 theorem Res.Sat_getOk {α Q} {r : Res α} (hok : r.isOk = true) (hsat : r.Sat Q) :
     Q (r.getOk hok) := by
   cases r <;> grind [Res.Sat, Res.isOk, Res.getOk]
@@ -322,6 +326,32 @@ private theorem stackFrame_props {ro m : Mem 64} {sp : BitVec 64}
       have h2 := Mem.mem_At_toNat_range hbound hkmb
       omega
 
+private theorem stackFrame_zero_ok {alignment : Align} {state : Module.State} :
+    let p := BitVec.ofNat 64 alignment.bytes
+    let b : ByteArray := ⟨#[]⟩
+    p ≠ 0#64 ∧ b.size = 0 ∧ p.toNat % alignment.bytes = 0 ∧ p.toNat + 0 < 2 ^ 64 ∧
+    (state.mem.inter (b.toList.At p) = ∅ ∧ state.romem.inter (b.toList.At p) = ∅) ∧
+    state.mem.union (b.toList.At p) = state.mem := by
+  have hpos := align_bytes_pos alignment
+  have hlt : alignment.bytes < 2 ^ 64 := by
+    cases alignment with
+    | mem m => cases m with
+      | narrow w => cases w <;> decide
+      | data d => cases d with | alu w => cases w <;> decide
+  have htn : (BitVec.ofNat 64 alignment.bytes).toNat = alignment.bytes := by
+    simp [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+  refine ⟨fun h0 => by have := congrArg BitVec.toNat h0; rw [htn] at this; simp only [BitVec.toNat_ofNat, Nat.zero_mod] at this; omega,
+    rfl, by simp [htn], by omega, ⟨?_, ?_⟩, ?_⟩
+  all_goals funext k; simp [ByteArray.toList_eq_data_toList, List.At, Mem.inter, Mem.union]
+
+private theorem reclaim_zero {memM : Mem 64} {state' : Body.State} {p : BitVec 64} {b' : ByteArray}
+    (hlen : b'.size = 0) (hunion : (b'.toList.At p).union memM = state'.mem) : ⟨memM⟩ = state' := by
+  have hnil : b'.toList = [] := List.eq_nil_of_length_eq_zero (by rw [ByteArray.length_toList]; exact hlen)
+  rw [hnil] at hunion
+  cases state'
+  congr 1
+  exact (show ([].At p).union memM = memM by funext k; simp [List.At, Mem.union]).symm.trans hunion
+
 theorem FuncDef.sound {argts t_r} {f₁ : FuncDef WpVar argts t_r}
     {f₂ : FuncDef InterpVar argts t_r}
     (h : FuncDef.Forall₂ EqRV FnSound f₁ f₂) :
@@ -335,25 +365,34 @@ theorem FuncDef.sound {argts t_r} {f₁ : FuncDef WpVar argts t_r}
     intro fuel env sp state args Q hb hw
     have hpos : 0 < alignment.bytes := align_bytes_pos alignment
     simp only [FuncDef.interp]
-    split
-    · next hroom =>
-      obtain ⟨hlist, hlen, hpNe, _, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
-        stackFrame_props hb size alignment.bytes hpos hroom
-      let raw := sp.toNat - size
-      let pNat := (raw / alignment.bytes) * alignment.bytes
-      let p := BitVec.ofNat 64 pNat
-      let b : ByteArray := ⟨Array.replicate size 0⟩
-      have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
-      rw [hlist] at hwp'
-      have hsat := ih p p rfl fuel env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩
-        args _ hb' hwp'
-      refine hsat.bind fun (state', r) ⟨⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ => ?_
-      have hunmap : Mem.unmapRegion state'.mem p size = memM :=
-        Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
-      dsimp only [p, pNat, raw] at hunmap
-      simp only [Res.Sat, hunmap]
-      exact ⟨hq, Mem.reclaim_mem_subset (by rw [List.length_replicate, ByteArray.length_toList, hlen']) hdisj' hunion' hsub⟩
-    · trivial
+    by_cases hzero : size = 0
+    · subst hzero
+      simp only [beq_self_eq_true, ↓reduceIte]
+      obtain ⟨hpNe, hlen, hpMod, hpLt, hdisj, hunion⟩ := stackFrame_zero_ok (alignment := alignment) (state := ⟨state.mem, env.romem⟩)
+      have hwp' := hw _ _ hpNe hlen hpMod hpLt hdisj
+      rw [hunion] at hwp'
+      exact (ih _ _ rfl fuel env sp state args _ hb hwp').imp fun ⟨state', r⟩ ⟨⟨_, _, hlen', _, hunion', hq⟩, hsub⟩ =>
+        ⟨reclaim_zero hlen' hunion' ▸ hq, hsub⟩
+    · simp only [beq_false_of_ne hzero, Bool.false_eq_true, ↓reduceIte]
+      split
+      · next hroom =>
+        obtain ⟨hlist, hlen, hpNe, _, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
+          stackFrame_props hb size alignment.bytes hpos hroom
+        let raw := sp.toNat - size
+        let pNat := (raw / alignment.bytes) * alignment.bytes
+        let p := BitVec.ofNat 64 pNat
+        let b : ByteArray := ⟨Array.replicate size 0⟩
+        have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
+        rw [hlist] at hwp'
+        have hsat := ih p p rfl fuel env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩
+          args _ hb' hwp'
+        refine hsat.bind fun (state', r) ⟨⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ => ?_
+        have hunmap : Mem.unmapRegion state'.mem p size = memM :=
+          Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
+        dsimp only [p, pNat, raw] at hunmap
+        simp only [Res.Sat, hunmap]
+        exact ⟨hq, Mem.reclaim_mem_subset (by rw [List.length_replicate, ByteArray.length_toList, hlen']) hdisj' hunion' hsub⟩
+      · trivial
   | body hf =>
     intro fuel env sp state args Q hb hw
     refine (Body.sound fuel (hf (LabelSound env sp Q) args args (Vars.Forall₂_eq_iff.mpr rfl)) hb hw).bind ?_
@@ -375,22 +414,20 @@ private theorem MemPrefix.toMemBounded {state addr} (h : MemPrefix state addr) :
    fun k hk => .inl (Nat.lt_of_lt_of_le (h.2.2.1 k (.inl hk)) h.2.1),
    h.2.2.2⟩
 
-private theorem MemPrefix.alloc (isRo : Bool) {state addr} (h : MemPrefix state addr)
+private theorem MemPrefix.alloc {state addr} (h : MemPrefix state addr)
     (alignment : Nat) (hpos : 0 < alignment) (bs : List UInt8)
     (hbound : alignUp addr alignment + bs.length ≤ dataLimit) :
     let aligned := alignUp addr alignment
     let a := BitVec.ofNat 64 aligned
     let mb := bs.At a
-    let state' : Module.State :=
-      if isRo then ⟨state.mem, state.romem.storeBytes a bs⟩
-      else ⟨state.mem.storeBytes a bs, state.romem⟩
     a ≠ 0#64 ∧
     a.toNat % alignment = 0 ∧
     a.toNat + bs.length < 2 ^ 64 ∧
     state.mem.inter mb = ∅ ∧
     state.romem.inter mb = ∅ ∧
-    MemPrefix state' (aligned + bs.length) := by
-  intro aligned a mb state'
+    MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩ (aligned + bs.length) ∧
+    MemPrefix ⟨state.mem, state.romem.storeBytes a bs⟩ (aligned + bs.length) := by
+  intro aligned a mb
   have hge : addr ≤ aligned := alignUp_ge addr alignment
   have hlt64 : aligned < 2 ^ 64 := by dsimp only [dataLimit] at hbound; omega
   have haToNat : a.toNat = aligned := by simp [a, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt64]
@@ -424,10 +461,9 @@ private theorem MemPrefix.alloc (isRo : Bool) {state addr} (h : MemPrefix state 
     · rcases (Mem.mem_union_iff ..).mp hk with hkm | hkmb
       · exact Mem.not_mem_of_inter_empty hm.2.2.2 h₂ hkm
       · have := hm.2.2.1 k (.inr h₂); have := (Mem.mem_At_toNat_range hbound64 hkmb).1; omega
-  cases isRo <;> dsimp only [state']
-  · exact hstep h
-  · have hs := hstep ⟨h.1, h.2.1, fun k hk => h.2.2.1 k hk.symm, Mem.inter_symm_empty h.2.2.2⟩
-    exact ⟨hs.1, hs.2.1, fun k hk => hs.2.2.1 k hk.symm, Mem.inter_symm_empty hs.2.2.2⟩
+  have hswap : ∀ {m₁ m₂ : Mem 64} {n}, MemPrefix ⟨m₁, m₂⟩ n → MemPrefix ⟨m₂, m₁⟩ n :=
+    fun hm => ⟨hm.1, hm.2.1, fun k hk => hm.2.2.1 k hk.symm, Mem.inter_symm_empty hm.2.2.2⟩
+  exact ⟨hstep h, hswap (hstep (hswap h))⟩
 
 private theorem MemPrefix.allocByteArray {state addr} (h : MemPrefix state addr)
     (bs : ByteArray) (hbound : addr + bs.size ≤ dataLimit) :
@@ -437,33 +473,51 @@ private theorem MemPrefix.allocByteArray {state addr} (h : MemPrefix state addr)
     state.mem.inter (bs.toList.At a) = ∅ ∧
     state.romem.inter (bs.toList.At a) = ∅ ∧
     MemPrefix ⟨state.mem.storeBytes a bs.toList, state.romem⟩ (addr + bs.size) := by
-  have h' := h.alloc false 1 (by omega) bs.toList (by simpa [alignUp_one, ByteArray.length_toList] using hbound)
+  have h' := h.alloc 1 (by omega) bs.toList (by simpa [alignUp_one, ByteArray.length_toList] using hbound)
   simp only [alignUp_one, ByteArray.length_toList] at h'
-  exact ⟨h'.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2.1, h'.2.2.2.2.2⟩
+  exact ⟨h'.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2.1, h'.2.2.2.2.2.1⟩
 
-private theorem MemPrefix.allocUninit {state addr} (h : MemPrefix state addr)
-    (size : Nat) (alignment : Nat) (hpos : 0 < alignment)
-    (hbound : alignUp addr alignment + size ≤ dataLimit) :
-    let aligned := alignUp addr alignment
-    let a := BitVec.ofNat 64 aligned
-    let b : ByteArray := ⟨Array.replicate size 0⟩
-    b.toList = List.replicate size 0 ∧
-    b.size = size ∧
-    a ≠ 0#64 ∧
-    a.toNat % alignment = 0 ∧
-    a.toNat + size < 2 ^ 64 ∧
-    state.mem.inter (b.toList.At a) = ∅ ∧
-    state.romem.inter (b.toList.At a) = ∅ ∧
-    MemPrefix ⟨state.mem.storeBytes a (List.replicate size 0), state.romem⟩
-      (aligned + size) := by
-  intro aligned a b
-  have hlist : b.toList = List.replicate size 0 := by
-    rw [ByteArray.toList_eq_data_toList]; simp [b]
-  obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre⟩ :=
-    h.alloc false alignment hpos (List.replicate size 0) (by simpa using hbound)
-  rw [List.length_replicate] at hlt
-  exact ⟨hlist, by rw [← ByteArray.length_toList]; simp [hlist], haNe, hmod, hlt,
-    by simpa [hlist] using hdisjM, by simpa [hlist] using hdisjR, by simpa using hpre⟩
+private theorem ByteArrayExpr.Wp_eval (e : ByteArrayExpr) {Q} (h : e.Wp Q) :
+    Q (ByteArrayExpr.eval e) := by
+  cases e with
+  | literal _ => exact h
+  | uninit _ => exact h _ (by simp [ByteArrayExpr.eval, ByteArray.size])
+
+private theorem ByteArrayExpr.eval_size (e : ByteArrayExpr) :
+    (ByteArrayExpr.eval e).size = ByteArrayExpr.staticSize e := by
+  cases e <;> simp only [ByteArrayExpr.eval, ByteArrayExpr.staticSize, ByteArray.size, Array.size_replicate]
+
+private theorem allocDataStep_ok {state addr alignment init k}
+    (hpre : MemPrefix state addr) (hwp : allocDataWp state alignment init k)
+    (hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit) :
+    ∃ a bs, allocDataStep alignment init addr =
+      .ok (a, bs, alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
+      MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩
+        (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
+      MemPrefix ⟨state.mem, state.romem.storeBytes a bs⟩
+        (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) ∧
+      k a (bs.At a) := by
+  let b := ByteArrayExpr.eval init
+  have hlen : b.toList.length = ByteArrayExpr.staticSize init := by
+    rw [ByteArray.length_toList, ByteArrayExpr.eval_size]
+  obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpreM, hpreR⟩ :=
+    hpre.alloc alignment.bytes (align_bytes_pos alignment) b.toList (by rwa [hlen])
+  refine ⟨_, b.toList, ?_, hlen ▸ hpreM, hlen ▸ hpreR,
+    ByteArrayExpr.Wp_eval init hwp _ haNe hmod (by rw [← ByteArray.length_toList]; exact hlt) ⟨hdisjM, hdisjR⟩⟩
+  simp only [allocDataStep, ↓reduceIte, b, hlen, hbound]
+
+private theorem allocDataStep_sound {state addr alignment init k}
+    (hpre : MemPrefix state addr) (hwp : allocDataWp state alignment init k) :
+    (allocDataStep alignment init addr).Sat (fun (a, bs, addr') =>
+      MemPrefix ⟨state.mem.storeBytes a bs, state.romem⟩ addr' ∧
+      MemPrefix ⟨state.mem, state.romem.storeBytes a bs⟩ addr' ∧
+      k a (bs.At a)) := by
+  by_cases hbound : alignUp addr alignment.bytes + ByteArrayExpr.staticSize init ≤ dataLimit
+  · obtain ⟨_, _, heq, hpreM, hpreR, hk⟩ := allocDataStep_ok hpre hwp hbound
+    rw [heq]; exact ⟨hpreM, hpreR, hk⟩
+  · have hlen : (ByteArrayExpr.eval init).toList.length = ByteArrayExpr.staticSize init := by
+      rw [ByteArray.length_toList, ByteArrayExpr.eval_size]
+    simp only [allocDataStep, ↓reduceIte, hlen, hbound, Res.Sat]
 
 private theorem callWp_alloc3 {state₀ addr₀} {bs₁ bs₂ bs₃ : ByteArray}
     {P : BitVec 64 → BitVec 64 → BitVec 64 → Module.State → Prop}
@@ -518,36 +572,10 @@ theorem Module.sound {sig state addr Q m₁ m₂}
     (Module.interp state addr m₂).Sat fun r =>
       ∃ funcs₁, MemPrefix r.1 r.2.1 ∧ Fns.Forall₂ FnSound sig funcs₁ r.2.2 ∧ Q r.1 funcs₁ := by
   induction h generalizing state addr with
-  | @letmemUninit size alignment _ _ _ ih =>
-    have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-    simp only [Module.interp, allocDataStep, List.length_replicate]
-    split
-    · next hbound =>
-      obtain ⟨hlist, hlen, haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-        hpre.allocUninit size alignment.bytes hpos hbound
-      exact ih _ _ rfl hpre'
-        (by simpa [Mem.storeBytes, hlist] using hw _ _ haNe hlen hmod hlt ⟨hdisjM, hdisjR⟩)
-    · trivial
-  | @letmemLiteral alignment bs _ _ _ ih =>
-    have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-    simp only [Module.interp, allocDataStep, ByteArray.length_toList]
-    split
-    · next hbound =>
-      obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-        hpre.alloc false alignment.bytes hpos bs.toList (by simpa [ByteArray.length_toList] using hbound)
-      exact ih _ _ rfl (by simpa [ByteArray.length_toList] using hpre')
-        (hw _ haNe hmod (by simpa [ByteArray.length_toList] using hlt) ⟨hdisjM, hdisjR⟩)
-    · trivial
-  | @letromem alignment bs _ _ _ ih =>
-    have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-    simp only [Module.interp, allocDataStep, ByteArray.length_toList]
-    split
-    · next hbound =>
-      obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-        hpre.alloc true alignment.bytes hpos bs.toList (by simpa [ByteArray.length_toList] using hbound)
-      exact ih _ _ rfl (by simpa [ByteArray.length_toList] using hpre')
-        (hw _ haNe hmod (by simpa [ByteArray.length_toList] using hlt) ⟨hdisjM, hdisjR⟩)
-    · trivial
+  | letro _ ih =>
+    exact (allocDataStep_sound hpre hw).bind (fun (_, _, _) ⟨_, hpre', hk⟩ => ih _ _ rfl hpre' hk)
+  | letmem _ ih =>
+    exact (allocDataStep_sound hpre hw).bind (fun (_, _, _) ⟨hpre', _, hk⟩ => ih _ _ rfl hpre' hk)
   | letfn hf _ ih =>
     obtain ⟨F, hF, hk⟩ := hw
     refine ih F _ (fun fuel' env' sp' state' args Q' hb hq =>
@@ -686,11 +714,15 @@ private theorem FuncDef.interp_mono {argts t_r n₁ n₂} (hn : n₁ ≤ n₂)
     intro env sp state args r hok
     simp only [FuncDef.interp] at hok ⊢
     split at hok
-    · next hroom =>
-      rw [ite_eq_left hroom]
-      obtain ⟨⟨s', v⟩, hrec, hret⟩ := Res.bind_eq_ok hok
-      rw [ih _ _ rfl (hm _ _ rfl) _ _ _ _ _ hrec]; exact hret
-    · cases hok
+    · next hz => rw [ite_eq_left hz]; exact ih _ _ rfl (hm _ _ rfl) _ _ _ _ _ hok
+    · next hz =>
+      rw [ite_eq_right hz]
+      split at hok
+      · next hroom =>
+        rw [ite_eq_left hroom]
+        obtain ⟨⟨s', v⟩, hrec, hret⟩ := Res.bind_eq_ok hok
+        rw [ih _ _ rfl (hm _ _ rfl) _ _ _ _ _ hrec]; exact hret
+      · cases hok
   | body hf_i =>
     cases h with | body hm =>
     intro env sp state args r hok
@@ -902,34 +934,47 @@ private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
       intro env sp state args Q hb hsp hw
       have hpos : 0 < alignment.bytes := align_bytes_pos alignment
       simp only [FuncDef.maxStack] at hsp
-      have hroom : sp.toNat ≥ dataLimit + size + alignment.bytes := by omega
-      obtain ⟨hlist, hlen, hpNe, hpToNat, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
-        stackFrame_props hb size alignment.bytes hpos hroom
-      let raw := sp.toNat - size
-      let pNat := (raw / alignment.bytes) * alignment.bytes
-      let p := BitVec.ofNat 64 pNat
-      let b : ByteArray := ⟨Array.replicate size 0⟩
-      have hdivMod := Nat.div_add_mod raw alignment.bytes
-      have hmodLt := Nat.mod_lt raw hpos
-      have hpGeRest : dataLimit + FuncDef.maxStack (k_fit ()) ≤ p.toNat := by
-        rw [hpToNat]
-        have hEq : pNat = raw - raw % alignment.bytes := by rw [Nat.mul_comm] at hdivMod; omega
-        dsimp only [pNat, raw] at hEq hmodLt
-        omega
-      have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
-      rw [hlist] at hwp'
-      have h_mono_k : FuncDef.Forall₂ EqRV RF_mono (k₂ p) (k₂ p) :=
-        by cases h_mono with | stackalloc hm => exact hm p p rfl
-      obtain ⟨fuel, state', v, hok, ⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ :=
-        ih p p rfl (hk_fit () p trivial) (hk_i p p rfl) h_mono_k
-          env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩ args _
-          hb' hpGeRest hwp'
-      have hunmap : Mem.unmapRegion state'.mem p size = memM :=
-        Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
-      refine ⟨fuel, ⟨memM⟩, v, ?_, hq,
-        Mem.reclaim_mem_subset (by rw [List.length_replicate, ByteArray.length_toList, hlen']) hdisj' hunion' hsub⟩
-      dsimp only [p, pNat, raw] at hok hunmap
-      simp only [FuncDef.interp, hroom, ↓reduceIte, hok, Res.bind, hunmap]
+      by_cases hzero : size = 0
+      · subst hzero
+        obtain ⟨hpNe, hlen, hpMod, hpLt, hdisj, hunion⟩ := stackFrame_zero_ok (alignment := alignment) (state := ⟨state.mem, env.romem⟩)
+        have hwp' := hw _ _ hpNe hlen hpMod hpLt hdisj
+        rw [hunion] at hwp'
+        obtain ⟨fuel, state', v, hok, ⟨_, _, hlen', _, hunion', hq⟩, hsub⟩ :=
+          ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl)
+            (by cases h_mono with | stackalloc hm => exact hm _ _ rfl)
+            env sp state args _ hb (by simpa using hsp) hwp'
+        exact ⟨fuel, state', v, by simp only [FuncDef.interp, beq_self_eq_true, ↓reduceIte]; exact hok,
+          reclaim_zero hlen' hunion' ▸ hq, hsub⟩
+      · have hnz : (size == 0) = false := beq_false_of_ne hzero
+        simp only [hnz, Bool.false_eq_true, ↓reduceIte] at hsp
+        have hroom : sp.toNat ≥ dataLimit + size + alignment.bytes := by omega
+        obtain ⟨hlist, hlen, hpNe, hpToNat, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
+          stackFrame_props hb size alignment.bytes hpos hroom
+        let raw := sp.toNat - size
+        let pNat := (raw / alignment.bytes) * alignment.bytes
+        let p := BitVec.ofNat 64 pNat
+        let b : ByteArray := ⟨Array.replicate size 0⟩
+        have hdivMod := Nat.div_add_mod raw alignment.bytes
+        have hmodLt := Nat.mod_lt raw hpos
+        have hpGeRest : dataLimit + FuncDef.maxStack (k_fit ()) ≤ p.toNat := by
+          rw [hpToNat]
+          have hEq : pNat = raw - raw % alignment.bytes := by rw [Nat.mul_comm] at hdivMod; omega
+          dsimp only [pNat, raw] at hEq hmodLt
+          omega
+        have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
+        rw [hlist] at hwp'
+        have h_mono_k : FuncDef.Forall₂ EqRV RF_mono (k₂ p) (k₂ p) :=
+          by cases h_mono with | stackalloc hm => exact hm p p rfl
+        obtain ⟨fuel, state', v, hok, ⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ :=
+          ih p p rfl (hk_fit () p trivial) (hk_i p p rfl) h_mono_k
+            env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩ args _
+            hb' hpGeRest hwp'
+        have hunmap : Mem.unmapRegion state'.mem p size = memM :=
+          Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
+        refine ⟨fuel, ⟨memM⟩, v, ?_, hq,
+          Mem.reclaim_mem_subset (by rw [List.length_replicate, ByteArray.length_toList, hlen']) hdisj' hunion' hsub⟩
+        dsimp only [p, pNat, raw] at hok hunmap
+        simp only [FuncDef.interp, hnz, Bool.false_eq_true, hroom, ↓reduceIte, hok, Res.bind, hunmap]
   | body hf =>
     cases h_i with | body hf_i =>
     cases hfit_rel with
@@ -949,7 +994,7 @@ private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
 private theorem Module.staticBounds_addr_le (addr : Nat) {sig} (m : Module FitVar sig) :
     addr ≤ (Module.staticBounds addr m).1 := by
   induction m generalizing addr with
-  | letmemUninit _ alignment _ ih | letmemLiteral alignment _ _ ih | letromem alignment _ _ ih =>
+  | letro alignment _ _ ih | letmem alignment _ _ ih =>
     dsimp only [Module.staticBounds]
     exact Nat.le_trans (alignUp_ge addr alignment.bytes) (Nat.le_trans (Nat.le_add_right _ _) (ih () _))
   | letfn _ _ _ ih => exact ih _ addr
@@ -974,57 +1019,22 @@ private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
       Fns.Forall₂ RF_eq sig funcs_fuel funcs_i ∧
       Module.interp state addr m_i = .ok (state₀, endAddr, funcs_i) := by
   induction h_sem generalizing state addr m_i m_fit with
-  | @letmemUninit size alignment _ _ _ ih =>
-    cases h_i with | letmemUninit hk_i =>
-    cases hfit_rel with
-    | @letmemUninit _ _ k_fit _ hk_fit =>
-      have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-      simp only [Module.staticBounds] at hb_fit
-      have hstep : alignUp addr alignment.bytes + size ≤ dataLimit :=
-        Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + size) (k_fit ()); rw [hb_fit] at h; exact h) hlim
-      obtain ⟨hlist, hlen, haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-        hpre.allocUninit size alignment.bytes hpos hstep
-      simp only [Module.interp, allocDataStep, List.length_replicate, hstep, ↓reduceIte, Res.bind]
-      exact ih _ _ rfl
-        (hk_fit () _ trivial)
-        (hk_i _ _ rfl)
-        (by cases h_mono with | letmemUninit hm => exact hm _ _ rfl)
-        hpre' hb_fit
-        (by simpa [Mem.storeBytes, hlist] using hw _ _ haNe hlen hmod hlt ⟨hdisjM, hdisjR⟩)
-  | @letmemLiteral alignment bs _ _ _ ih =>
-    cases h_i with | letmemLiteral hk_i =>
-    cases hfit_rel with
-    | @letmemLiteral _ _ k_fit _ hk_fit =>
-      have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-      simp only [Module.staticBounds] at hb_fit
-      have hstep : alignUp addr alignment.bytes + bs.size ≤ dataLimit :=
-        Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + bs.size) (k_fit ()); rw [hb_fit] at h; exact h) hlim
-      obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-        hpre.alloc false alignment.bytes hpos bs.toList (by simpa [ByteArray.length_toList] using hstep)
-      simp only [Module.interp, allocDataStep, ByteArray.length_toList, hstep, ↓reduceIte, Res.bind]
-      exact ih _ _ rfl
-        (hk_fit () _ trivial)
-        (hk_i _ _ rfl)
-        (by cases h_mono with | letmemLiteral hm => exact hm _ _ rfl)
-        (by simpa [Mem.storeBytes, ByteArray.length_toList] using hpre') hb_fit
-        (hw _ haNe hmod (by simpa [ByteArray.length_toList] using hlt) ⟨hdisjM, hdisjR⟩)
-  | @letromem alignment bs _ _ _ ih =>
-    cases h_i with | letromem hk_i =>
-    cases hfit_rel with
-    | @letromem _ _ k_fit _ hk_fit =>
-      have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-      simp only [Module.staticBounds] at hb_fit
-      have hstep : alignUp addr alignment.bytes + bs.size ≤ dataLimit :=
-        Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + bs.size) (k_fit ()); rw [hb_fit] at h; exact h) hlim
-      obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-        hpre.alloc true alignment.bytes hpos bs.toList (by simpa [ByteArray.length_toList] using hstep)
-      simp only [Module.interp, allocDataStep, ByteArray.length_toList, hstep, ↓reduceIte, Res.bind]
-      exact ih _ _ rfl
-        (hk_fit () _ trivial)
-        (hk_i _ _ rfl)
-        (by cases h_mono with | letromem hm => exact hm _ _ rfl)
-        (by simpa [Mem.storeBytes, ByteArray.length_toList] using hpre') hb_fit
-        (hw _ haNe hmod (by simpa [ByteArray.length_toList] using hlt) ⟨hdisjM, hdisjR⟩)
+  | @letro alignment init _ _ _ ih =>
+    cases h_i with | letro hk_i =>
+    cases hfit_rel with | @letro _ _ k_fit _ hk_fit =>
+    simp only [Module.staticBounds] at hb_fit
+    have hstep := Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) (k_fit ()); rw [hb_fit] at h; exact h) hlim
+    obtain ⟨_, _, heq, _, hpre', hk⟩ := allocDataStep_ok hpre hw hstep
+    simp only [Module.interp, heq, Res.bind]
+    exact ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl) (by cases h_mono with | letro hm => exact hm _ _ rfl) hpre' hb_fit hk
+  | @letmem alignment init _ _ _ ih =>
+    cases h_i with | letmem hk_i =>
+    cases hfit_rel with | @letmem _ _ k_fit _ hk_fit =>
+    simp only [Module.staticBounds] at hb_fit
+    have hstep := Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + ByteArrayExpr.staticSize init) (k_fit ()); rw [hb_fit] at h; exact h) hlim
+    obtain ⟨_, _, heq, hpre', _, hk⟩ := allocDataStep_ok hpre hw hstep
+    simp only [Module.interp, heq, Res.bind]
+    exact ih _ _ rfl (hk_fit () _ trivial) (hk_i _ _ rfl) (by cases h_mono with | letmem hm => exact hm _ _ rfl) hpre' hb_fit hk
   | @letfn t_r argts _ f_fuel _ k_fuel hf _ ih =>
     cases h_i with | @letfn _ _ _ f_i _ k_i hf_i hk_i =>
     cases hfit_rel with

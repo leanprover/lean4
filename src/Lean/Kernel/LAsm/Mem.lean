@@ -4,13 +4,6 @@ public import LAsm.ToBytes
 
 public section
 
-/-!
-# Kraken Memory Access
-
-Pure `Init`-only byte-addressed partial memory (`Mem w := BitVec w → Option UInt8`).
-All theorems live in `Simple.MemLemmas`.
--/
-
 abbrev Mem (w : Nat) : Type := BitVec w → Option UInt8
 
 @[expose] def Mem.empty {w} : Mem w := fun _ => none
@@ -21,7 +14,6 @@ instance {w} : Membership (BitVec w) (Mem w) := ⟨fun m k => (m k).isSome⟩
 
 @[expose] def Mem.get? {w} (m : Mem w) (k : BitVec w) : Option UInt8 := m k
 
-/-- Right-biased union (exact disjoint union when `m₁.inter m₂ = ∅`). -/
 @[expose] def Mem.union {w} (m₁ m₂ : Mem w) : Mem w :=
   fun k => m₂ k <|> m₁ k
 

@@ -13,7 +13,7 @@ public import Lean.Meta.Tactic.Grind.PropagatorAttr
 public section
 namespace Lean.Meta.Grind.Arith
 
-builtin_grind_propagator propagateLE ↓LE.le := fun e => do
+builtin_grind_propagator propagateLE ↓LE.LE := fun e => do
   if (← isEqTrue e) then
     Cutsat.propagateLe e (eqTrue := true)
     Linear.propagateIneq e (eqTrue := true)
@@ -25,7 +25,7 @@ builtin_grind_propagator propagateOrHull ↓Or := fun e => do
   if (← isEqTrue e) then
     Cutsat.assertOrHull e
 
-builtin_grind_propagator propagateLT ↓LT.lt := fun e => do
+builtin_grind_propagator propagateLT ↓LT.LT := fun e => do
   if (← isEqTrue e) then
     Linear.propagateIneq e (eqTrue := true)
   else if (← isEqFalse e) then

@@ -33,10 +33,10 @@ def Day.toNat : Day → Nat
   | we => 2
 
 instance : LT Day where
-  lt _ _ := True
+  LT _ _ := True
 
 instance : LE Day where
-  le _ _ := True
+  LE _ _ := True
 
 instance : Std.Rxo.IsAlwaysFinite Day where
   finite init hi := ⟨3, by sorry⟩

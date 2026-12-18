@@ -3,7 +3,7 @@ inductive Vector' (α : Type u): Nat → Type u where
 | cons (head : α) (tail : Vector' α n) : Vector' α (n+1)
 
 class Order (α : Type u) extends LE α, LT α, Max α where
-  ltDecidable : DecidableRel (@LT.lt α _)
+  ltDecidable : DecidableRel (@_root_.LT.LT α _)
   max_def x y : max x y = if x < y then x else y
 
 namespace Vector'

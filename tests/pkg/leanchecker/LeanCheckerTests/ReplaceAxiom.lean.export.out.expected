@@ -6,4 +6,4 @@ argument has type
 but function has type
   False →
     ∀ (x y z n : Nat),
-      LT.lt 0 x → LT.lt 0 y → LT.lt 0 z → LT.lt 2 n → Ne (HAdd.hAdd (HPow.hPow x n) (HPow.hPow y n)) (HPow.hPow z n)
+      LT.LT 0 x → LT.LT 0 y → LT.LT 0 z → LT.LT 2 n → Ne (HAdd.hAdd (HPow.hPow x n) (HPow.hPow y n)) (HPow.hPow z n)

@@ -18,7 +18,7 @@ def comparisonOrderingHashing : Section where
   id := "comparison-ordering-hashing"
   title := "Comparison, ordering, hashing"
   types := #[
-    ``BEq, ``LE, ``LE.le, ``LT, ``LT.lt, ``GE.ge, ``GT.gt, ``DecidableLT, ``DecidableLE, ``Max,
+    ``BEq, ``LE, ``LE.LE, ``LT, ``LT.LT, ``GE.GE, ``GT.GT, ``DecidableLT, ``DecidableLE, ``Max,
     ``Min, ``Hashable, ``ReflBEq, ``LawfulBEq, ``Std.IsPreorder, ``Std.IsPartialOrder,
     ``Std.IsLinearPreorder, ``Std.IsLinearOrder, ``Std.LawfulOrderLT, ``Std.LawfulOrderBEq,
     ``Std.MinEqOr, ``Std.LawfulOrderInf, ``Std.LawfulOrderMin, ``Std.LawfulOrderLeftLeaningMin,

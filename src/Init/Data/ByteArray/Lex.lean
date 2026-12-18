@@ -24,7 +24,7 @@ open Std
 namespace ByteArray
 
 public instance : LT ByteArray where
-  lt a b := a.data < b.data
+  LT a b := a.data < b.data
 
 public instance : LE ByteArray :=
   LE.ofLT _

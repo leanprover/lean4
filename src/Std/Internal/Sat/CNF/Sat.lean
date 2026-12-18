@@ -100,7 +100,7 @@ theorem unsat_iff_not_sat {c : Clause α} : Unsat c ↔ ∀ a, ¬Sat a c := by
 
 theorem sat_iff_exists_mem_eq {c : Clause α} :
     Sat a c ↔ (∃ lit ∈ c, a lit.1 = lit.2) := by
-  simp [sat_def, Membership.mem, eval]
+  simp [sat_def, Membership.Mem, eval]
 
 theorem sat_of_mem_of_eq {c : Clause α} {lit : Literal α} (h1 : lit ∈ c) (h2 : a lit.1 = lit.2) :
     Sat a c :=

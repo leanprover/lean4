@@ -432,8 +432,8 @@ where
         h := mkApp4 (mkConst ``Grind.Order.eq_trans_false') e e' he h
       assertIneqFalse c e' h
 
-builtin_grind_propagator propagateLE ↓LE.le := propagateIneq
-builtin_grind_propagator propagateLT ↓LT.lt := propagateIneq
+builtin_grind_propagator propagateLE ↓LE.LE := propagateIneq
+builtin_grind_propagator propagateLT ↓LT.LT := propagateIneq
 
 public def processNewEq (a b : Expr) : GoalM Unit := do
   unless isSameExpr a b do

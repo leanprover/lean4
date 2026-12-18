@@ -4584,7 +4584,7 @@ theorem pos_of_msb {x : BitVec w} (hx : x.msb = true) : 0#w < x := by
 @[simp]
 theorem lt_of_msb_false_of_msb_true {x y : BitVec w} (hx : x.msb = false) (hy : y.msb = true) :
     x < y := by
-  simp only [LT.lt]
+  simp only [LT.LT]
   have := toNat_ge_of_msb_true hy
   have := toNat_lt_of_msb_false hx
   simp

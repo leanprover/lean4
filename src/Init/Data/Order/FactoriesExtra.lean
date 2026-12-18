@@ -21,7 +21,7 @@ the `Ord α` instance.
 -/
 @[inline, expose, instance_reducible]
 public def _root_.LE.ofOrd (α : Type u) [Ord α] : LE α where
-  le a b := (compare a b).isLE
+  LE a b := (compare a b).isLE
 
 /--
 Creates an `DecidableLE α` instance using a well-behaved `Ord α` instance.
@@ -42,7 +42,7 @@ the `Ord α` instance.
 @[inline, expose, instance_reducible]
 public def _root_.LT.ofOrd (α : Type u) [Ord α] :
     LT α where
-  lt a b := compare a b = .lt
+  LT a b := compare a b = .lt
 
 public theorem isLE_compare {α : Type u} [Ord α] [LE α] [LawfulOrderOrd α]
     {a b : α} : (compare a b).isLE ↔ a ≤ b := by
@@ -117,8 +117,8 @@ public instance instLawfulOrderOrd_ofOrd (α : Type u) [Ord α] [OrientedOrd α]
     haveI := LE.ofOrd α
     LawfulOrderOrd α :=
   letI := LE.ofOrd α
-  { isLE_compare := by simp [LE.le]
-    isGE_compare := by simp [LE.le, OrientedCmp.isGE_eq_isLE] }
+  { isLE_compare := by simp [LE.LE]
+    isGE_compare := by simp [LE.LE, OrientedCmp.isGE_eq_isLE] }
 
 attribute [local instance] LT.ofOrd in
 /--
@@ -128,7 +128,7 @@ instance if `Ord α` is compatible with it.
 public instance instLawfulOrderLT_ofOrd {α : Type u} [Ord α] [LE α] [LawfulOrderOrd α] :
     LawfulOrderLT α where
   lt_iff {a b} := by
-    simp +contextual [LT.lt, ← Std.isLE_compare (a := a), ← Std.isGE_compare (a := a)]
+    simp +contextual [LT.LT, ← Std.isLE_compare (a := a), ← Std.isGE_compare (a := a)]
 
 attribute [local instance] BEq.ofOrd in
 /--

@@ -73,7 +73,7 @@ universe u
 class Preorder (α : Type u) extends LE α, LT α where
   le_refl : ∀ a : α, a ≤ a
   le_trans : ∀ a b c : α, a ≤ b → b ≤ c → a ≤ c
-  lt := fun a b => a ≤ b ∧ ¬b ≤ a
+  LT := fun a b => a ≤ b ∧ ¬b ≤ a
   lt_iff_le_not_le : ∀ a b : α, a < b ↔ a ≤ b ∧ ¬b ≤ a := by intros; rfl
 
 theorem le_rfl {α} [Preorder α] {a : α} : a ≤ a :=
@@ -342,7 +342,7 @@ instance Pi.hasCompl {ι : Type u} {α : ι → Type v} [∀ i, HasCompl (α i)]
   ⟨fun x i ↦ (x i)ᶜ⟩
 
 instance Pi.hasLe {ι : Type u} {α : ι → Type v} [∀ i, LE (α i)] :
-    LE (∀ i, α i) where le x y := ∀ i, x i ≤ y i
+    LE (∀ i, α i) where LE x y := ∀ i, x i ≤ y i
 
 instance Pi.preorder {ι : Type u} {α : ι → Type v} [∀ i, Preorder (α i)] : Preorder (∀ i, α i) where
   __ := (inferInstance : LE (∀ i, α i))
@@ -357,10 +357,10 @@ instance Pi.sdiff {ι : Type u} {α : ι → Type v} [∀ i, SDiff (α i)] : SDi
   ⟨fun x y i ↦ x i \ y i⟩
 
 def Preorder.lift {α β} [Preorder β] (f : α → β) : Preorder α where
-  le x y := f x ≤ f y
+  LE x y := f x ≤ f y
   le_refl _ := sorry
   le_trans _ _ _ := sorry
-  lt x y := f x < f y
+  LT x y := f x < f y
   lt_iff_le_not_le _ _ := sorry
 
 def PartialOrder.lift {α β} [PartialOrder β] (f : α → β) (inj : Injective f) : PartialOrder α :=
@@ -673,8 +673,8 @@ variable {α : Type u} {s t : Set α}
 instance instBooleanAlgebraSet : BooleanAlgebra (Set α) :=
   { (inferInstance : BooleanAlgebra (α → Prop)) with
     sup := (· ∪ ·),
-    le := (· ≤ ·),
-    lt := fun s t => s ⊆ t ∧ ¬t ⊆ s,
+    LE := (· ≤ ·),
+    LT := fun s t => s ⊆ t ∧ ¬t ⊆ s,
     inf := (· ∩ ·),
     bot := ∅,
     compl := (·ᶜ),
@@ -712,7 +712,7 @@ instance (priority := 100) : CoeSort A (Type _) :=
 
 instance (priority := 100) instPartialOrder : PartialOrder A :=
   { PartialOrder.lift (SetLike.coe : A → Set B) sorry with
-    le := fun H K => ∀ ⦃x⦄, x ∈ H → x ∈ K }
+    LE := fun H K => ∀ ⦃x⦄, x ∈ H → x ∈ K }
 
 theorem coe_subset_coe {S T : A} : (S : Set B) ⊆ T ↔ S ≤ T :=
   Iff.rfl

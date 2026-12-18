@@ -523,7 +523,7 @@ example : (a : Point Nat) → p a → x ≠ y → False := by
     show_cases
     rename_i y w _ -- Renaming does not change anchors
     show_cases
-    cases #1756
+    cases #569e
     all_goals sorry
 
 example : (a : Point Nat) → p a → x ≠ y → False := by
@@ -534,7 +534,7 @@ example : (a : Point Nat) → p a → x ≠ y → False := by
     show_cases
     next y w _ =>
     show_cases
-    cases #1756
+    cases #569e
     all_goals sorry
 
 example : (a : Point Nat) → p a → x ≠ y → False := by

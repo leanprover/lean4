@@ -136,8 +136,8 @@ end OrderEmbedding
 
 -- Inline Fin Preorder instance
 instance : Preorder (Fin n) where
-  le := (· ≤ ·)
-  lt := (· < ·)
+  LE := (· ≤ ·)
+  LT := (· < ·)
 
 -- Inline Fin functions
 namespace Fin

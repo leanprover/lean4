@@ -43,10 +43,10 @@ instance : Ord Weight where
   compare := Weight.compare
 
 instance : LE Weight where
-  le a b := compare a b ≠ .gt
+  LE a b := compare a b ≠ .gt
 
 instance : LT Weight where
-  lt a b := compare a b = .lt
+  LT a b := compare a b = .lt
 
 instance : DecidableLE Weight :=
   fun a b => inferInstanceAs (Decidable (compare a b ≠ .gt))

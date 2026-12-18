@@ -201,8 +201,8 @@ theorem ofNat_eq_rotate_ofInt_sub {n k : Nat} :
     · exact Int.le_of_lt (Int.pow_pos (by omega))
     · exact Int.pow_lt_pow_of_lt (by omega) (by omega)
 
-scoped instance instLE : LE (BitVec n) where le x y := x.sle y
-scoped instance instLT : LT (BitVec n) where lt x y := x.slt y
+scoped instance instLE : LE (BitVec n) where LE x y := x.sle y
+scoped instance instLT : LT (BitVec n) where LT x y := x.slt y
 scoped instance instDecidableLE : DecidableLE (BitVec n) :=
   fun x y => inferInstanceAs (Decidable <| x.sle y)
 scoped instance instDecidableLT : DecidableLT (BitVec n) :=
@@ -210,16 +210,16 @@ scoped instance instDecidableLT : DecidableLT (BitVec n) :=
 
 scoped instance : LawfulOrderLT (BitVec n) where
   lt_iff x y := by
-    simp only [LE.le, LT.lt]
+    simp only [LE.LE, LT.LT]
     simpa [BitVec.slt_iff_toInt_lt, BitVec.sle_iff_toInt_le] using Int.le_of_lt
 
 scoped instance : IsPartialOrder (BitVec n) where
-  le_refl x := by simp only [LE.le]; simp [BitVec.sle_iff_toInt_le]
+  le_refl x := by simp only [LE.LE]; simp [BitVec.sle_iff_toInt_le]
   le_trans := by
-    simp only [LE.le]
+    simp only [LE.LE]
     simpa [BitVec.sle_iff_toInt_le] using fun _ _ _ => Int.le_trans
   le_antisymm := by
-    simp only [LE.le, ← BitVec.toInt_inj]
+    simp only [LE.LE, ← BitVec.toInt_inj]
     simpa [BitVec.sle_iff_toInt_le] using fun _ _ => Int.le_antisymm
 
 scoped instance : LawfulUpwardEnumerableLE (BitVec n) where
@@ -228,7 +228,7 @@ scoped instance : LawfulUpwardEnumerableLE (BitVec n) where
     generalize (rotate x) = x; generalize (rotate y) = y
     letI := BitVec.instUpwardEnumerable (n := n)
     letI := instLEBitVec (w := n)
-    simp only [LE.le]
+    simp only [LE.LE]
     simp [sle_iff_rotate_le_rotate, UpwardEnumerable.le_iff, rotate_rotate,
       UpwardEnumerable.le_iff_exists, succMany?_rotate, rotate_inj]
 
@@ -266,7 +266,7 @@ scoped instance instRxcHasSize : Rxc.HasSize (BitVec n) where
 
 scoped instance instRxcLawfulHasSize : Rxc.LawfulHasSize (BitVec n) where
   size_eq_zero_of_not_le bound x := by
-    simp only [LE.le]
+    simp only [LE.LE]
     match n with
     | 0 => simp [eq_nil x, eq_nil bound]
     | n + 1 =>
@@ -276,7 +276,7 @@ scoped instance instRxcLawfulHasSize : Rxc.LawfulHasSize (BitVec n) where
   size_eq_one_of_succ?_eq_none lo hi := by
     rw [← rotate_rotate (x := lo)]
     generalize rotate lo = lo
-    simp only [LE.le]
+    simp only [LE.LE]
     match n with
     | 0 => simp [eq_nil lo, eq_nil hi, succ?, rotate, Rxc.HasSize.size, intMinSealed_def]
     | n + 1 =>
@@ -287,7 +287,7 @@ scoped instance instRxcLawfulHasSize : Rxc.LawfulHasSize (BitVec n) where
   size_eq_succ_of_succ?_eq_some lo hi x := by
     rw [← rotate_rotate (x := lo)]
     generalize rotate lo = lo
-    simp only [LE.le]
+    simp only [LE.LE]
     match n with
     | 0 => simp [eq_nil lo, eq_nil hi, succ?, rotate, Rxc.HasSize.size, intMinSealed_def]
     | n + 1 =>

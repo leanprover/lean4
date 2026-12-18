@@ -1,4 +1,4 @@
-local infix:50 " ≺ " => LE.le
+local infix:50 " ≺ " => LE.LE
 
 #check 1 ≺ 2
 

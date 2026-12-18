@@ -157,13 +157,13 @@ def toNanoseconds (duration : Duration) : Nanosecond.Offset :=
   nanos
 
 instance : LE Duration where
-  le d1 d2 := d1.toNanoseconds ≤ d2.toNanoseconds
+  LE d1 d2 := d1.toNanoseconds ≤ d2.toNanoseconds
 
 instance {x y : Duration} : Decidable (x ≤ y) :=
   inferInstanceAs (Decidable (x.toNanoseconds ≤ y.toNanoseconds))
 
 instance : LT Duration where
-  lt d1 d2 := d1.toNanoseconds < d2.toNanoseconds
+  LT d1 d2 := d1.toNanoseconds < d2.toNanoseconds
 
 instance {x y : Duration} : Decidable (x < y) :=
   inferInstanceAs (Decidable (x.toNanoseconds < y.toNanoseconds))

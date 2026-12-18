@@ -59,8 +59,8 @@ normalizes itself.
 private def isIneqParent (parent? : Option Expr) : Bool :=
   if let some parent := parent? then
     match_expr parent with
-    | LE.le _ _ _ _ => true
-    | LT.lt _ _ _ _ => true
+    | LE.LE _ _ _ _ => true
+    | LT.LT _ _ _ _ => true
     | _ => false
   else
     false

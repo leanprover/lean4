@@ -103,7 +103,7 @@ structure Mem (as : Array α) (a : α) : Prop where
   val : a ∈ as.toList
 
 instance : Membership α (Array α) where
-  mem := Mem
+  Mem := Mem
 
 theorem mem_def {a : α} {as : Array α} : a ∈ as ↔ a ∈ as.toList :=
   ⟨fun | .mk h => h, Array.Mem.mk⟩

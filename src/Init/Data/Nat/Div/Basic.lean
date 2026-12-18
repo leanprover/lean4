@@ -22,7 +22,7 @@ Divisibility of natural numbers. `a ∣ b` (typed as `\|`) says that
 there is some `c` such that `b = a * c`.
 -/
 instance : Dvd Nat where
-  dvd a b := Exists (fun c => b = a * c)
+  Dvd a b := Exists (fun c => b = a * c)
 
 private theorem div.go.fuel_congr (x y fuel1 fuel2 : Nat) (hy : 0 < y) (h1 : x < fuel1) (h2 : x < fuel2) :
     Nat.div.go y hy fuel1 x h1 = Nat.div.go y hy fuel2 x h2 := by

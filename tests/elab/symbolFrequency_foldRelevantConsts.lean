@@ -19,7 +19,7 @@ run_meta do
   let consts ← ci.type.foldRelevantConstants (init := #[]) (fun n ns => return ns.push n)
   logInfo m!"{consts}"
 
-/-- info: [Array, Nat, LT.lt, HAdd.hAdd, OfNat.ofNat, Array.swap, Not] -/
+/-- info: [Array, Nat, LT.LT, HAdd.hAdd, OfNat.ofNat, Array.swap, Not] -/
 #guard_msgs in
 run_meta do
   let ci ← getConstInfo `Array.eraseIdx.induct
@@ -67,7 +67,7 @@ run_meta do
 run_meta do
   logInfo m!"{← (← getConstInfo ``local_inst).type.relevantConstants}"
 
-/-- info: [Nat, LT.lt, OfNat.ofNat, HSub.hSub] -/
+/-- info: [Nat, LT.LT, OfNat.ofNat, HSub.hSub] -/
 #guard_msgs in
 run_meta do
   logInfo m!"{← (← getConstInfo ``sub_pos).type.relevantConstants}"

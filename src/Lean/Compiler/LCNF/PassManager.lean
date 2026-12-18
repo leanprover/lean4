@@ -33,10 +33,10 @@ def Phase.withPurityCheck [Inhabited α] (pp : Phase) (ip : Purity)
     panic! s!"Compiler error: {pp} is not equivalent to IR phase {ip}, this is a bug"
 
 instance : LT Phase where
-  lt l r := l.toNat < r.toNat
+  LT l r := l.toNat < r.toNat
 
 instance : LE Phase where
-  le l r := l.toNat ≤ r.toNat
+  LE l r := l.toNat ≤ r.toNat
 
 instance {p1 p2 : Phase} : Decidable (p1 < p2) := Nat.decLt p1.toNat p2.toNat
 instance {p1 p2 : Phase} : Decidable (p1 ≤ p2) := Nat.decLe p1.toNat p2.toNat

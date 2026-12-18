@@ -24,10 +24,10 @@ for potential leap second.
 def Ordinal (leap : Bool) := Bounded.LE 0 (.ofNat (if leap then 60 else 59))
 
 instance : LE (Ordinal leap) where
-  le x y := LE.le x.val y.val
+  LE x y := LE.LE x.val y.val
 
 instance : LT (Ordinal leap) where
-  lt x y := LT.lt x.val y.val
+  LT x y := LT.LT x.val y.val
 
 instance : Repr (Ordinal leap) where
   reprPrec r := reprPrec r.val

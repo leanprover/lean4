@@ -1,6 +1,6 @@
 def as := [-1, 2, 0, -3, 4]
 
-#guard as.map (fun a => ite (GE.ge a 0) [a] []) == [[], [2], [0], [], [4]]
+#guard as.map (fun a => ite (GE.GE a 0) [a] []) == [[], [2], [0], [], [4]]
 
 -- Used to fail if we use `withSynthesize` instead of `withSynthesizeLight` at `elabBinRel`
 #guard as.map (fun a => ite (a ≥ 0) [a] []) = [[], [2], [0], [], [4]]

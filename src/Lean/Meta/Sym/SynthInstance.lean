@@ -85,11 +85,11 @@ def getBuiltinInstance? (type : Expr) : Option Expr :=
     else none
   | Decidable p =>
     match_expr p with
-    | LE.le α i a b =>
+    | LE.LE α i a b =>
       if α.isConstOf ``Int && i.isConstOf ``Int.instLEInt then some (mkApp2 (mkConst ``Int.decLe) a b)
       else if α.isConstOf ``Nat && i.isConstOf ``instLENat then some (mkApp2 (mkConst ``Nat.decLe) a b)
       else none
-    | LT.lt α i a b =>
+    | LT.LT α i a b =>
       if α.isConstOf ``Int && i.isConstOf ``Int.instLTInt then some (mkApp2 (mkConst ``Int.decLt) a b)
       else if α.isConstOf ``Nat && i.isConstOf ``instLTNat then some (mkApp2 (mkConst ``Nat.decLt) a b)
       else none

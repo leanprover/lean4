@@ -37,7 +37,7 @@ instance : Inhabited (IndexMap α β) where
   m.indices.contains a
 
 instance : Membership α (IndexMap α β) where
-  mem m a := a ∈ m.indices
+  Mem m a := a ∈ m.indices
 
 instance {m : IndexMap α β} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs (Decidable (a ∈ m.indices))
@@ -101,9 +101,9 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
     (m.insert a b)[a'] = if h' : a' == a then b else m[a'] := by
   grind -ring -linarith -lia =>
     instantiate only [= getElem_def, insert]
-    cases #63f8
+    cases #8d8b
     next =>
-      cases #33c7
+      cases #ddba
       next => sorry
       next =>
         instantiate only
@@ -116,9 +116,9 @@ example (m : IndexMap α β) (a a' : α) (b : β) (h : a' ∈ m.insert a b) :
     (m.insert a b)[a'] = if h' : a' == a then b else m[a'] := by
   grind -ring -linarith -lia =>
     instantiate only [= getElem_def, insert]
-    cases #63f8
+    cases #8d8b
     next =>
-      cases #33c7
+      cases #ddba
       next => sorry
       next =>
         instantiate only

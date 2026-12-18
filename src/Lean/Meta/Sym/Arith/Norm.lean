@@ -1984,7 +1984,7 @@ private def constRelProof? (rel : RelKind) (order? : Option Order) (ring : Ring)
 /--
 Given the reified sides `l`, `r` of `e := rel lhs rhs`, with their polynomials `pl`, `pr` and the
 variables `vars` they index (compact, in `Expr.lt` order), returns the normalized relation.
-`relFn` is the canonical `Eq α`/`LE.le α inst`/`LT.lt α inst`, `order?` the order classification,
+`relFn` is the canonical `Eq α`/`LE.LE α inst`/`LT.LT α inst`, `order?` the order classification,
 required for `≤` and `<`, and `ainvs` the inverse pairs of `pl - pr` with their discharged side
 conditions (`decideInvAtoms`), for rings.
 -/
@@ -2651,7 +2651,7 @@ private def normalizeTerm? (v : Visitor m) (e : Expr) (distrib : Bool) (maxChar?
 
 /--
 The `normalize?` path for `k ∣ arg` over `Int` with a numeral `k ≠ 0`; `dvdFn` is
-`Dvd.dvd Int inst`. Like `simp +arith`, the constraint is divided by the gcd `g` of `k` and
+`Dvd.Dvd Int inst`. Like `simp +arith`, the constraint is divided by the gcd `g` of `k` and
 the coefficients of `arg`: `k ∣ g * q + c` becomes `False` when `g ∤ c`, and `k / g ∣ q + c / g`
 otherwise (`IntSolver.lean`).
 -/
@@ -2780,9 +2780,9 @@ def normalize? [Monad m] [MonadLiftT SymM m] [MonadLiftT MetaM m] (e : Expr) (si
   let v : Visitor m := { simpAtom, discharge? }
   match_expr e with
   | Eq α lhs rhs => normalizeRel? v .eq α e lhs rhs lhsOnly distrib maxChar?
-  | LE.le α _ lhs rhs => normalizeRel? v .le α e lhs rhs lhsOnly distrib maxChar?
-  | LT.lt α _ lhs rhs => normalizeRel? v .lt α e lhs rhs lhsOnly distrib maxChar?
-  | Dvd.dvd α _ k arg =>
+  | LE.LE α _ lhs rhs => normalizeRel? v .le α e lhs rhs lhsOnly distrib maxChar?
+  | LT.LT α _ lhs rhs => normalizeRel? v .lt α e lhs rhs lhsOnly distrib maxChar?
+  | Dvd.Dvd α _ k arg =>
     if α.isConstOf ``Int then
       if let some kv := (Sym.getIntValue? k).run then
         if kv != 0 then

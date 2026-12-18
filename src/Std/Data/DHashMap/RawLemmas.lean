@@ -458,7 +458,7 @@ theorem Const.toList_insert_perm {β : Type v} {m : Raw α (fun _ => β)} [Equiv
 
 theorem keys_insertIfNew_perm [EquivBEq α] [LawfulHashable α] (h : m.WF) {k : α} {v : β k} :
     (m.insertIfNew k v).keys.Perm (if k ∈ m then m.keys else k :: m.keys) := by
-  simp only [Membership.mem]
+  simp only [Membership.Mem]
   simp_to_raw using Raw₀.keys_insertIfNew_perm ⟨m, _⟩
 
 @[simp, grind =]
@@ -2029,20 +2029,20 @@ theorem contains_union [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF)
 theorem mem_union_of_left [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF)
     (h₂ : m₂.WF) {k : α} :
     k ∈ m₁ → k ∈ m₁ ∪ m₂ := by
-  simp only [Union.union, Membership.mem]
+  simp only [Union.union, Membership.Mem]
   simp_to_raw using Raw₀.contains_union_of_left
 
 theorem mem_union_of_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF)
     (h₂ : m₂.WF) {k : α} :
     k ∈ m₂ → k ∈ m₁ ∪ m₂ := by
-  simp only [Union.union, Membership.mem]
+  simp only [Union.union, Membership.Mem]
   simp_to_raw using Raw₀.contains_union_of_right
 
 @[simp]
 theorem mem_union_iff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF)
     (h₂ : m₂.WF) {k : α} :
     k ∈ m₁ ∪ m₂ ↔ k ∈ m₁ ∨ k ∈ m₂ := by
-  simp only [Union.union, Membership.mem]
+  simp only [Union.union, Membership.Mem]
   simp_to_raw using Raw₀.contains_union_iff
 
 theorem mem_of_mem_union_of_not_mem_right [EquivBEq α]
@@ -2485,7 +2485,7 @@ theorem contains_inter [EquivBEq α] [LawfulHashable α] {k : α} (h₁ : m₁.W
 theorem mem_inter_iff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF)
     (h₂ : m₂.WF) {k : α} :
     k ∈ m₁ ∩ m₂ ↔ k ∈ m₁ ∧ k ∈ m₂ := by
-  simp only [Inter.inter, Membership.mem]
+  simp only [Inter.inter, Membership.Mem]
   simp_to_raw using Raw₀.contains_inter_iff
 
 theorem not_mem_inter_of_not_mem_left [EquivBEq α] [LawfulHashable α]
@@ -2541,13 +2541,13 @@ theorem Equiv.inter_congr {m₃ m₄ : Raw α β} [EquivBEq α] [LawfulHashable 
 theorem get?_inter [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     (m₁ ∩ m₂).get? k =
     if k ∈ m₂ then m₁.get? k else none := by
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw using Raw₀.get?_inter
 
 theorem get?_inter_of_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
     {k : α} (mem : k ∈ m₂) :
     (m₁ ∩ m₂).get? k = m₁.get? k := by
-  simp only [Membership.mem] at mem
+  simp only [Membership.Mem] at mem
   simp only [Inter.inter]
   revert mem
   simp_to_raw using Raw₀.get?_inter_of_contains_right
@@ -2574,7 +2574,7 @@ theorem get?_inter_of_not_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂
     (m₁ ∩ m₂).get k h_mem =
     m₁.get k ((mem_inter_iff h₁ h₂).1 h_mem).1 := by
   revert h_mem
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw
   intro h_mem
   apply Raw₀.get_inter
@@ -2585,14 +2585,14 @@ theorem getD_inter [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
     {k : α} {fallback : β k} :
     (m₁ ∩ m₂).getD k fallback =
     if k ∈ m₂ then m₁.getD k fallback else fallback := by
-  simp only [Inter.inter, Membership.mem]
+  simp only [Inter.inter, Membership.Mem]
   simp_to_raw using Raw₀.getD_inter
 
 theorem getD_inter_of_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
     {k : α} {fallback : β k} (mem : k ∈ m₂) :
     (m₁ ∩ m₂).getD k fallback = m₁.getD k fallback := by
   revert mem
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw using Raw₀.getD_inter_of_contains_right
 
 theorem getD_inter_of_not_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -2616,14 +2616,14 @@ theorem get!_inter [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
     {k : α} [Inhabited (β k)] :
     (m₁ ∩ m₂).get! k =
     if k ∈ m₂ then m₁.get! k else default := by
-  simp only [Inter.inter, Membership.mem]
+  simp only [Inter.inter, Membership.Mem]
   simp_to_raw using Raw₀.get!_inter
 
 theorem get!_inter_of_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
     {k : α} [Inhabited (β k)] (mem : k ∈ m₂) :
     (m₁ ∩ m₂).get! k = m₁.get! k  := by
   revert mem
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw using Raw₀.get!_inter_of_contains_right
 
 theorem get!_inter_of_not_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -2647,13 +2647,13 @@ theorem getKey?_inter [EquivBEq α] [LawfulHashable α]
     (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     (m₁ ∩ m₂).getKey? k =
     if k ∈ m₂ then m₁.getKey? k else none := by
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw using Raw₀.getKey?_inter
 
 theorem getKey?_inter_of_mem_right [EquivBEq α] [LawfulHashable α]
     (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (mem : k ∈ m₂) :
     (m₁ ∩ m₂).getKey? k = m₁.getKey? k := by
-  simp only [Membership.mem] at mem
+  simp only [Membership.Mem] at mem
   simp only [Inter.inter]
   revert mem
   simp_to_raw using Raw₀.getKey?_inter_of_contains_right
@@ -2680,7 +2680,7 @@ theorem getKey?_inter_of_not_mem_left [EquivBEq α] [LawfulHashable α]
     (m₁ ∩ m₂).getKey k h_mem =
     m₁.getKey k ((mem_inter_iff h₁ h₂).1 h_mem).1 := by
   revert h_mem
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw
   intro h_mem
   apply Raw₀.getKey_inter
@@ -2691,13 +2691,13 @@ theorem getKeyD_inter [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF)
     (h₂ : m₂.WF) {k fallback : α} :
     (m₁ ∩ m₂).getKeyD k fallback =
     if k ∈ m₂ then m₁.getKeyD k fallback else fallback := by
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw using Raw₀.getKeyD_inter
 
 theorem getKeyD_inter_of_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF)
     (h₂ : m₂.WF) {k fallback : α} (mem : k ∈ m₂) :
     (m₁ ∩ m₂).getKeyD k fallback = m₁.getKeyD k fallback := by
-  simp only [Membership.mem] at mem
+  simp only [Membership.Mem] at mem
   simp only [Inter.inter]
   revert mem
   simp_to_raw using Raw₀.getKeyD_inter_of_contains_right
@@ -2723,13 +2723,13 @@ theorem getKey!_inter [EquivBEq α] [LawfulHashable α] [Inhabited α] (h₁ : m
     (h₂ : m₂.WF) {k : α} :
     (m₁ ∩ m₂).getKey! k =
     if k ∈ m₂ then m₁.getKey! k else default := by
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw using Raw₀.getKey!_inter
 
 theorem getKey!_inter_of_mem_right [EquivBEq α] [LawfulHashable α] [Inhabited α] (h₁ : m₁.WF)
     (h₂ : m₂.WF) {k : α} (mem : k ∈ m₂) :
     (m₁ ∩ m₂).getKey! k = m₁.getKey! k := by
-  simp only [Membership.mem] at mem
+  simp only [Membership.Mem] at mem
   simp only [Inter.inter]
   revert mem
   simp_to_raw using Raw₀.getKey!_inter_of_contains_right
@@ -2815,7 +2815,7 @@ theorem isEmpty_inter_iff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h�
     rhs
     rhs
     rw [← contains_eq_false_iff_not_mem]
-  simp only [Inter.inter, Membership.mem]
+  simp only [Inter.inter, Membership.Mem]
   simp_to_raw using @Raw₀.isEmpty_inter_iff _ _ _ _ ⟨m₁, _⟩ ⟨m₂, _⟩ _ _
 
 theorem isEmpty_inter_comm [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF) :
@@ -2847,7 +2847,7 @@ variable {β : Type v} {m₁ m₂ : Raw α (fun _ => β)}
 theorem get?_inter [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     Const.get? (m₁ ∩ m₂) k =
     if k ∈ m₂ then Const.get? m₁ k else none := by
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw using Raw₀.Const.get?_inter
 
 theorem get?_inter_of_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -2880,7 +2880,7 @@ theorem get?_inter_of_not_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m�
     Const.get (m₁ ∩ m₂) k h_mem =
     Const.get m₁ k ((mem_inter_iff h₁ h₂).1 h_mem).1 := by
   revert h_mem
-  simp only [Membership.mem, Inter.inter]
+  simp only [Membership.Mem, Inter.inter]
   simp_to_raw
   intro h_mem
   apply Raw₀.Const.get_inter
@@ -2891,7 +2891,7 @@ theorem getD_inter [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m�
     {k : α} {fallback : β} :
     Const.getD (m₁ ∩ m₂) k fallback =
     if k ∈ m₂ then Const.getD m₁ k fallback else fallback := by
-  simp only [Inter.inter, Membership.mem]
+  simp only [Inter.inter, Membership.Mem]
   simp_to_raw using Raw₀.Const.getD_inter
 
 theorem getD_inter_of_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -2923,7 +2923,7 @@ theorem get!_inter [EquivBEq α] [LawfulHashable α] [Inhabited β] (h₁ : m₁
     {k : α} :
     Const.get! (m₁ ∩ m₂) k =
     if k ∈ m₂ then Const.get! m₁ k else default := by
-  simp only [Inter.inter, Membership.mem]
+  simp only [Inter.inter, Membership.Mem]
   simp_to_raw using Raw₀.Const.get!_inter
 
 theorem get!_inter_of_mem_right [EquivBEq α] [LawfulHashable α] [Inhabited β] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -2967,7 +2967,7 @@ theorem contains_diff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ :
 @[simp]
 theorem mem_diff_iff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     k ∈ m₁ \ m₂ ↔ k ∈ m₁ ∧ k ∉ m₂ := by
-  simp only [SDiff.sdiff, Membership.mem]
+  simp only [SDiff.sdiff, Membership.Mem]
   simp_to_raw using @Raw₀.contains_diff_iff _ _ _ _ ⟨m₁, _⟩ ⟨m₂, _⟩ _ _
 
 theorem not_mem_diff_of_not_mem_left [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
@@ -3021,7 +3021,7 @@ theorem Equiv.diff_congr {m₃ m₄ : Raw α β} [EquivBEq α] [LawfulHashable �
 /- get? -/
 theorem get?_diff [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     (m₁ \ m₂).get? k = if k ∈ m₂ then none else m₁.get? k := by
-  simp only [Membership.mem, SDiff.sdiff]
+  simp only [Membership.Mem, SDiff.sdiff]
   simp_to_raw using Raw₀.get?_diff
 
 theorem get?_diff_of_not_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3063,7 +3063,7 @@ theorem getD_diff [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
     {k : α} {fallback : β k} :
     (m₁ \ m₂).getD k fallback =
     if k ∈ m₂ then fallback else m₁.getD k fallback := by
-  simp only [Membership.mem, SDiff.sdiff]
+  simp only [Membership.Mem, SDiff.sdiff]
   simp_to_raw using Raw₀.getD_diff
 
 theorem getD_diff_of_not_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3094,7 +3094,7 @@ theorem getD_diff_of_not_mem_left [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.W
 theorem get!_diff [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
     {k : α} [Inhabited (β k)] :
     (m₁ \ m₂).get! k = if k ∈ m₂ then default else m₁.get! k := by
-  simp only [Membership.mem, SDiff.sdiff]
+  simp only [Membership.Mem, SDiff.sdiff]
   simp_to_raw using Raw₀.get!_diff
 
 theorem get!_diff_of_not_mem_right [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3125,7 +3125,7 @@ theorem get!_diff_of_not_mem_left [LawfulBEq α] (h₁ : m₁.WF) (h₂ : m₂.W
 theorem getKey?_diff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     (m₁ \ m₂).getKey? k =
     if k ∈ m₂ then none else m₁.getKey? k := by
-  simp only [Membership.mem, SDiff.sdiff]
+  simp only [Membership.Mem, SDiff.sdiff]
   simp_to_raw using Raw₀.getKey?_diff
 
 theorem getKey?_diff_of_not_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3167,7 +3167,7 @@ theorem getKeyD_diff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : 
     {k fallback : α} :
     (m₁ \ m₂).getKeyD k fallback =
     if k ∈ m₂ then fallback else m₁.getKeyD k fallback := by
-  simp only [Membership.mem, SDiff.sdiff]
+  simp only [Membership.Mem, SDiff.sdiff]
   simp_to_raw using Raw₀.getKeyD_diff
 
 theorem getKeyD_diff_of_not_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3199,7 +3199,7 @@ theorem getKey!_diff [EquivBEq α] [LawfulHashable α] [Inhabited α] (h₁ : m�
     {k : α} :
     (m₁ \ m₂).getKey! k =
     if k ∈ m₂ then default else m₁.getKey! k := by
-  simp only [Membership.mem, SDiff.sdiff]
+  simp only [Membership.Mem, SDiff.sdiff]
   simp_to_raw using Raw₀.getKey!_diff
 
 theorem getKey!_diff_of_not_mem_right [EquivBEq α] [LawfulHashable α] [Inhabited α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3265,7 +3265,7 @@ theorem isEmpty_diff_iff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h�
     rhs
     rhs
     rw [mem_iff_contains]
-  simp only [SDiff.sdiff, Membership.mem]
+  simp only [SDiff.sdiff, Membership.Mem]
   simp_to_raw using @Raw₀.isEmpty_diff_iff _ _ _ _ ⟨m₁, _⟩ ⟨m₂, _⟩ _ _
 
 end Diff
@@ -3277,7 +3277,7 @@ variable {β : Type v} {m₁ m₂ : Raw α (fun _ => β)}
 /- get? -/
 theorem get?_diff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     Const.get? (m₁.diff m₂) k = if k ∈ m₂ then none else Const.get? m₁ k := by
-  simp only [Membership.mem]
+  simp only [Membership.Mem]
   simp_to_raw using Raw₀.Const.get?_diff
 
 theorem get?_diff_of_not_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3316,7 +3316,7 @@ theorem getD_diff [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m�
     {k : α} {fallback : β} :
     Const.getD (m₁.diff m₂) k fallback =
     if k ∈ m₂ then fallback else Const.getD m₁ k fallback := by
-  simp only [Membership.mem]
+  simp only [Membership.Mem]
   simp_to_raw using Raw₀.Const.getD_diff
 
 theorem getD_diff_of_not_mem_right [EquivBEq α] [LawfulHashable α] (h₁ : m₁.WF) (h₂ : m₂.WF)
@@ -3344,7 +3344,7 @@ theorem getD_diff_of_not_mem_left [EquivBEq α] [LawfulHashable α] (h₁ : m₁
 /- get! -/
 theorem get!_diff [EquivBEq α] [LawfulHashable α] [Inhabited β] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
     Const.get! (m₁.diff m₂) k = if k ∈ m₂ then default else Const.get! m₁ k := by
-  simp only [Membership.mem]
+  simp only [Membership.Mem]
   simp_to_raw using Raw₀.Const.get!_diff
 
 theorem get!_diff_of_not_mem_right [EquivBEq α] [LawfulHashable α] [Inhabited β] (h₁ : m₁.WF) (h₂ : m₂.WF)

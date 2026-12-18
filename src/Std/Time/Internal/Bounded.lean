@@ -30,11 +30,11 @@ namespace Bounded
 
 @[always_inline]
 instance : LE (Bounded rel n m) where
-  le l r := l.val ≤ r.val
+  LE l r := l.val ≤ r.val
 
 @[always_inline]
 instance : LT (Bounded rel n m) where
-  lt l r := l.val < r.val
+  LT l r := l.val < r.val
 
 @[always_inline]
 instance : Ord (Bounded rel n m) where
@@ -66,7 +66,7 @@ variable {rel a b}
 A `Bounded` integer where the relation used is the less-equal relation, so it includes all
 integers that `lo ≤ val ≤ hi`.
 -/
-abbrev LE := @Bounded LE.le
+abbrev LE := @Bounded LE.LE
 
 /--
 Casts the boundaries of the `Bounded` using equivalences.
@@ -79,7 +79,7 @@ def cast {rel : Int → Int → Prop} {lo₁ lo₂ hi₁ hi₂ : Int} (h₁ : lo
 A `Bounded` integer where the relation used is the less-than relation, so it includes all
 integers that `lo < val < hi`.
 -/
-abbrev LT := @Bounded LT.lt
+abbrev LT := @Bounded LT.LT
 
 /--
 Creates a new `Bounded` Integer.

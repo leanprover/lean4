@@ -35,10 +35,10 @@ namespace Columns
   ofNat := ⟨n⟩
 
 public instance : LE Columns where
-  le a b := a.count ≤ b.count
+  LE a b := a.count ≤ b.count
 
 public instance : LT Columns where
-  lt a b := a.count < b.count
+  LT a b := a.count < b.count
 
 @[inline] public instance (a b : Columns) : Decidable (a ≤ b) :=
   inferInstanceAs (Decidable (a.count ≤ b.count))

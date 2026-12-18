@@ -16,7 +16,7 @@ set_option linter.indexVariables true -- Enforce naming conventions for index va
 /--
 Sorts an array using insertion sort.
 
-The optional parameter `lt` specifies an ordering predicate. It defaults to `LT.lt`, which must be
+The optional parameter `lt` specifies an ordering predicate. It defaults to `LT.LT`, which must be
 decidable to be used for sorting.
 -/
 @[inline] def Array.insertionSort (xs : Array α) (lt : α → α → Bool := by exact (· < ·)) : Array α :=

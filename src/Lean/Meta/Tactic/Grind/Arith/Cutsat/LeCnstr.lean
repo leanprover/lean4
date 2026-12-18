@@ -141,7 +141,7 @@ The `grind` preprocessor normalizes inequalities to `a ≤ 0` with `a` in normal
 `toPoly?`). Inequalities in dependent positions may not be normalized, and we normalize them here.
 -/
 def propagateIntLe (e : Expr) (eqTrue : Bool) : GoalM Unit := do
-  let_expr LE.le _ inst a b ← e | return ()
+  let_expr LE.LE _ inst a b ← e | return ()
   unless (← Structural.isInstLEInt inst) do return ()
   if let some 0 ← getIntValue? b then
     if let some p ← toPoly? a then
@@ -162,7 +162,7 @@ def propagateIntLe (e : Expr) (eqTrue : Bool) : GoalM Unit := do
   c.assertCore
 
 def propagateNatLe (e : Expr) (eqTrue : Bool) : GoalM Unit := do
-  let_expr LE.le _ _ a b := e | return ()
+  let_expr LE.LE _ _ a b := e | return ()
   let thm := if eqTrue then mkConst ``Nat.ToInt.of_le else mkConst ``Nat.ToInt.of_not_le
   let gen ← getGeneration e
   let (a', h₁) ← natToInt a
@@ -177,7 +177,7 @@ def propagateNatLe (e : Expr) (eqTrue : Bool) : GoalM Unit := do
 
 def propagateLe (e : Expr) (eqTrue : Bool) : GoalM Unit := do
   unless (← getConfig).lia do return ()
-  let_expr LE.le α _ _ _ := e | return ()
+  let_expr LE.LE α _ _ _ := e | return ()
   if α.isConstOf ``Nat then
     propagateNatLe e eqTrue
   else if α.isConstOf ``Int then

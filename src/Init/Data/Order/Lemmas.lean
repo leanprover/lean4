@@ -259,7 +259,7 @@ open Std
 
 public scoped instance instLT {α : Type u} [LE α] :
     LT α where
-  lt a b := a ≤ b ∧ ¬ b ≤ a
+  LT a b := a ≤ b ∧ ¬ b ≤ a
 
 public instance instLawfulOrderLT {α : Type u} [LE α] :
     LawfulOrderLT α where

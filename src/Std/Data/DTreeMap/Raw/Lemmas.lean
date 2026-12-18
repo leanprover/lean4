@@ -2512,20 +2512,20 @@ theorem contains_union [TransCmp cmp] (h₁ : t₁.WF)
 theorem mem_union_of_left [TransCmp cmp] (h₁ : t₁.WF)
     (h₂ : t₂.WF) {k : α} :
     k ∈ t₁ → k ∈ t₁ ∪ t₂ := by
-  simp only [Union.union, Membership.mem]
+  simp only [Union.union, Membership.Mem]
   exact Impl.contains_union!_of_left h₁ h₂
 
 theorem mem_union_of_right [TransCmp cmp] (h₁ : t₁.WF)
     (h₂ : t₂.WF) {k : α} :
     k ∈ t₂ → k ∈ t₁ ∪ t₂ := by
-  simp only [Union.union, Membership.mem]
+  simp only [Union.union, Membership.Mem]
   exact Impl.contains_union!_of_right h₁ h₂
 
 @[simp]
 theorem mem_union_iff [TransCmp cmp] (h₁ : t₁.WF)
     (h₂ : t₂.WF) {k : α} :
     k ∈ t₁ ∪ t₂ ↔ k ∈ t₁ ∨ k ∈ t₂ := by
-  simp only [Union.union, Membership.mem]
+  simp only [Union.union, Membership.Mem]
   exact Impl.contains_union!_iff h₁ h₂
 
 theorem mem_of_mem_union_of_not_mem_right [TransCmp cmp] (h₁ : t₁.WF) (h₂ : t₂.WF) {k : α} :
@@ -2900,7 +2900,7 @@ theorem contains_inter [TransCmp cmp] (h₁ : t₁.WF)
 theorem mem_inter_iff [TransCmp cmp] (h₁ : t₁.WF)
     (h₂ : t₂.WF) {k : α} :
     k ∈ t₁ ∩ t₂ ↔ k ∈ t₁ ∧ k ∈ t₂ := by
-  simp only [Inter.inter, Membership.mem]
+  simp only [Inter.inter, Membership.Mem]
   exact Impl.contains_inter!_iff h₁ h₂
 
 theorem not_mem_inter_of_not_mem_left [TransCmp cmp] (h₁ : t₁.WF) (h₂ : t₂.WF)
@@ -3341,7 +3341,7 @@ theorem contains_diff [TransCmp cmp] (h₁ : t₁.WF)
 theorem mem_diff_iff [TransCmp cmp] (h₁ : t₁.WF)
     (h₂ : t₂.WF) {k : α} :
     k ∈ t₁ \ t₂ ↔ k ∈ t₁ ∧ ¬k ∈ t₂ := by
-  simp only [SDiff.sdiff, Membership.mem]
+  simp only [SDiff.sdiff, Membership.Mem]
   exact Impl.contains_diff!_iff h₁ h₂
 
 theorem not_mem_diff_of_not_mem_left [TransCmp cmp] (h₁ : t₁.WF) (h₂ : t₂.WF)

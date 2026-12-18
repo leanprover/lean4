@@ -350,7 +350,7 @@ inductive DefEqArgsFirstPassResult where
   ```
   we have to solve the constraint
   ```
-  ?dom a i.val =?= LT.lt i.val (Array.size a)
+  ?dom a i.val =?= LT.LT i.val (Array.size a)
   ```
   by solving after the instance has been synthesized, we reduce this constraint to
   a simple check.

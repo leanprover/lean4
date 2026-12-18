@@ -56,7 +56,7 @@ section Prod
 
   instance [Membership α1 γ1] [Membership α2 γ2]
   : Membership (α1 × α2) (γ1 × γ2) where
-    mem | (xs, ys), (x, y) => x ∈ xs /\ y ∈ ys
+    Mem | (xs, ys), (x, y) => x ∈ xs /\ y ∈ ys
 
   instance [Membership α1 γ1] [Membership α2 γ2]
     (pair : α1 × α2) (coll : γ1 × γ2)
@@ -98,7 +98,7 @@ section Range
     toString r := s!"[{r.start}:{r.stop}:{r.step}]"
 
   instance : Membership Nat Range where
-    mem r i := r.start <= i && i < r.stop && (i - r.start) % r.step == 0
+    Mem r i := r.start <= i && i < r.stop && (i - r.start) % r.step == 0
 
   instance (i : Nat) (r : Range) : Decidable (i ∈ r) :=
     inferInstanceAs (Decidable (r.start <= i && i < r.stop && (i - r.start) % r.step == 0))

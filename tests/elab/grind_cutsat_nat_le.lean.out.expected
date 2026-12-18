@@ -3,7 +3,7 @@
       Lean.Grind.intro_with_eq (y + 1 < z) (y + 2 ≤ z) (z + x < 3 * z)
         (Eq.trans (Lean.Grind.Nat.lt_eq (y + 1) z)
           (congrFun'
-            (congrArg LE.le
+            (congrArg LE.LE
               (id
                 (Lean.Grind.CommRing.Expr.eq_of_kronLinS
                   (Lean.RArray.branch 1 (Lean.RArray.leaf y) (Lean.RArray.leaf z)) 4

@@ -4,7 +4,7 @@ inductive T (a:Type) where
   | constructor2: T a
 
 instance : LE (T a) where
-  le := sorry
+  LE := sorry
 
 axiom L: Type
 axiom L.pred (l1: L) (t: T α): Prop

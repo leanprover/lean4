@@ -135,7 +135,7 @@ instance : LawfulSingleton ((a : α) × β a) (DHashMap α β) :=
   Raw₀.contains ⟨m.1, m.2.size_buckets_pos⟩ a
 
 instance [BEq α] [Hashable α] : Membership α (DHashMap α β) where
-  mem m a := m.contains a
+  Mem m a := m.contains a
 
 instance [BEq α] [Hashable α] {m : DHashMap α β} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs <| Decidable (m.contains a)

@@ -352,7 +352,7 @@ theorem getD_cons_succ : getD (x :: xs) (n + 1) d = getD xs n d := by simp
 @[simp, grind ←] theorem not_mem_nil {a : α} : ¬ a ∈ [] := nofun
 
 @[simp, grind =] theorem mem_cons : a ∈ b :: l ↔ a = b ∨ a ∈ l :=
-  ⟨fun h => by cases h <;> simp [Membership.mem, *],
+  ⟨fun h => by cases h <;> simp [Membership.Mem, *],
    fun | Or.inl rfl => by constructor! | Or.inr h => by constructor; assumption⟩
 
 theorem eq_or_mem_of_mem_cons {a b : α} {l : List α} :

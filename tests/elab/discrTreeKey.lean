@@ -27,7 +27,7 @@ of the declaration.
 #guard_msgs in
 #check Nat.not_le
 
-/-- info: Not (@LE.le Nat _ _ _) -/
+/-- info: Not (@LE.LE Nat _ _ _) -/
 #guard_msgs in
 #discr_tree_simp_key Nat.not_le
 
@@ -51,7 +51,7 @@ of the declaration.
 #guard_msgs in
 #check zero_le
 
-/-- info: @LE.le Nat _ 0 _ -/
+/-- info: @LE.LE Nat _ 0 _ -/
 #guard_msgs in
 #discr_tree_simp_key zero_le
 
@@ -91,7 +91,7 @@ of the declaration.
 #guard_msgs in
 #check not_mem_nil
 
-/-- info: @Membership.mem _ (List _) _ (@nil _) _ -/
+/-- info: @Membership.Mem _ (List _) _ (@nil _) _ -/
 #guard_msgs in
 #discr_tree_simp_key not_mem_nil
 
@@ -101,7 +101,7 @@ info: List.mem_cons.{u_1} {α✝ : Type u_1} {b : α✝} {l : List α✝} {a : �
 #guard_msgs in
 #check mem_cons
 
-/-- info: @Membership.mem _ (List _) _ (@cons _ _ _) _ -/
+/-- info: @Membership.Mem _ (List _) _ (@cons _ _ _) _ -/
 #guard_msgs in
 #discr_tree_simp_key mem_cons
 
@@ -151,7 +151,7 @@ info: List.instDecidableMemOfLawfulBEq.{u} {α : Type u} [BEq α] [LawfulBEq α]
 #guard_msgs in
 #check List.instDecidableMemOfLawfulBEq
 
-/-- info: Decidable (@Membership.mem _ (List _) _ _ _) -/
+/-- info: Decidable (@Membership.Mem _ (List _) _ _ _) -/
 #guard_msgs in
 #discr_tree_key List.instDecidableMemOfLawfulBEq
 

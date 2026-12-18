@@ -15,7 +15,7 @@ set_option pp.explicit true in
 /--
 trace: x : Nat
 ⊢ @Eq Bool
-    (@decide (@LE.le Nat instLENat x (@OfNat.ofNat Nat (nat_lit 5) (instOfNatNat (nat_lit 5))))
+    (@decide (@LE.LE Nat instLENat x (@OfNat.ofNat Nat (nat_lit 5) (instOfNatNat (nat_lit 5))))
       (x.decLe (@OfNat.ofNat Nat (nat_lit 5) (instOfNatNat (nat_lit 5)))))
     false
 -/

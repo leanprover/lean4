@@ -53,14 +53,14 @@ Without the `open scoped` command, Lean would not find the required {lit}`Decida
 instance for the opposite order.
 -/
 @[instance_reducible]
-def LE.opposite (le : LE α) : LE α where
-  le a b := b ≤ a
+def LE.opposite (le : _root_.LE α) : _root_.LE α where
+  LE a b := b ≤ a
 
-theorem LE.opposite_def {le : LE α} :
+theorem LE.opposite_def {le : _root_.LE α} :
     le.opposite = ⟨fun a b => b ≤ a⟩ :=
   (rfl)
 
-theorem LE.le_opposite_iff {le : LE α} {a b : α} :
+theorem LE.le_opposite_iff {le : _root_.LE α} {a b : α} :
     (haveI := le.opposite; a ≤ b) ↔ b ≤ a := by
   exact Iff.rfl
 
@@ -91,14 +91,14 @@ Without the `open scoped` command, Lean would not find the {lit}`LawfulOrderLT �
 and {lit}`IsLinearOrder α` instances for the opposite order that are required by {name}`not_le`.
 -/
 @[instance_reducible]
-def LT.opposite (lt : LT α) : LT α where
-  lt a b := b < a
+def LT.opposite (lt : _root_.LT α) : _root_.LT α where
+  LT a b := b < a
 
-theorem LT.opposite_def {lt : LT α} :
+theorem LT.opposite_def {lt : _root_.LT α} :
     lt.opposite = ⟨fun a b => b < a⟩ :=
   (rfl)
 
-theorem LT.lt_opposite_iff {lt : LT α} {a b : α} :
+theorem LT.lt_opposite_iff {lt : _root_.LT α} {a b : α} :
     (haveI := lt.opposite; a < b) ↔ b < a := by
   exact Iff.rfl
 
@@ -200,21 +200,21 @@ scoped instance (priority := low) instLESymmOpposite {i : LE α} [Symm (α := α
     haveI := i.opposite
     Symm (α := α) (· ≤ ·) :=
   { symm a b hab := by
-      simp [LE.le] at hab ⊢
+      simp [LE.LE] at hab ⊢
       exact Symm.symm b a hab }
 
 scoped instance (priority := low) instLEAntisymmOpposite {i : LE α} [Antisymm (α := α) (· ≤ ·)] :
     haveI := i.opposite
     Antisymm (α := α) (· ≤ ·) :=
   { antisymm a b hab hba := by
-      simp [LE.le] at hab hba
+      simp [LE.LE] at hab hba
       exact le_antisymm hba hab }
 
 scoped instance (priority := low) instLEAsymmOpposite {i : LE α} [Asymm (α := α) (· ≤ ·)] :
     haveI := i.opposite
     Asymm (α := α) (· ≤ ·) :=
   { asymm a b hab := by
-      simp [LE.le] at hab ⊢
+      simp [LE.LE] at hab ⊢
       exact Asymm.asymm b a hab }
 
 scoped instance (priority := low) instLETransOpposite {i : LE α}
@@ -222,7 +222,7 @@ scoped instance (priority := low) instLETransOpposite {i : LE α}
     haveI := i.opposite
     Trans (· ≤ ·) (· ≤ ·) (· ≤ · : α → α → Prop) :=
   { trans hab hbc := by
-      simp [LE.le] at hab hbc ⊢
+      simp [LE.LE] at hab hbc ⊢
       exact Trans.trans hbc hab }
 
 scoped instance (priority := low) instLETotalOpposite {i : LE α} [Total (α := α) (· ≤ ·)] :
@@ -270,12 +270,12 @@ scoped instance (priority := low) instLawfulOrderOrdOpposite {il : LE α} {io : 
   letI j := io.opposite
   { isLE_compare a b := by
       unfold LE.opposite Ord.opposite
-      simp only [compare, LE.le]
+      simp only [compare, LE.LE]
       letI := il; letI := io
       apply isLE_compare
     isGE_compare a b := by
       unfold LE.opposite Ord.opposite
-      simp only [compare, LE.le]
+      simp only [compare, LE.LE]
       letI := il; letI := io
       apply isGE_compare }
 
@@ -287,7 +287,7 @@ scoped instance (priority := low) instLawfulOrderLTOpposite {il : LE α} {it : L
   letI := il.opposite
   letI := it.opposite
   { lt_iff a b := by
-      simp only [LE.le, LT.lt]
+      simp only [LE.LE, LT.LT]
       letI := il; letI := it
       exact LawfulOrderLT.lt_iff b a }
 
@@ -297,7 +297,7 @@ scoped instance (priority := low) instLawfulOrderBEqOpposite {il : LE α} {ib : 
     LawfulOrderBEq α :=
   letI := il.opposite
   { beq_iff_le_and_ge a b := by
-      simp only [LE.le]
+      simp only [LE.LE]
       letI := il; letI := ib
       rw [LawfulOrderBEq.beq_iff_le_and_ge]
       exact and_comm }
@@ -310,7 +310,7 @@ scoped instance (priority := low) instLawfulOrderInfOpposite {il : LE α} {im : 
   letI := il.opposite
   letI := im.oppositeMax
   { max_le_iff a b c := by
-      simp only [LE.le, Max.max]
+      simp only [LE.LE, Max.max]
       letI := il; letI := im
       exact LawfulOrderInf.le_min_iff c a b }
 
@@ -326,7 +326,7 @@ scoped instance (priority := low) instLawfulOrderMinOpposite {il : LE α} {im : 
       letI := il; letI := im
       exact MinEqOr.min_eq_or a b
     max_le_iff a b c := by
-      simp only [LE.le, Max.max]
+      simp only [LE.LE, Max.max]
       letI := il; letI := im
       exact LawfulOrderInf.le_min_iff c a b }
 
@@ -338,7 +338,7 @@ scoped instance (priority := low) instLawfulOrderSupOpposite {il : LE α} {im : 
   letI := il.opposite
   letI := im.oppositeMin
   { le_min_iff a b c := by
-      simp only [LE.le, Min.min]
+      simp only [LE.LE, Min.min]
       letI := il; letI := im
       exact LawfulOrderSup.max_le_iff b c a }
 
@@ -354,7 +354,7 @@ scoped instance (priority := low) instLawfulOrderMaxOpposite {il : LE α} {im : 
       letI := il; letI := im
       exact MaxEqOr.max_eq_or a b
     le_min_iff a b c := by
-      simp only [LE.le, Min.min]
+      simp only [LE.LE, Min.min]
       letI := il; letI := im
       exact LawfulOrderSup.max_le_iff b c a }
 

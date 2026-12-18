@@ -40,7 +40,7 @@ structure Headers where
 deriving Inhabited, Repr
 
 instance : Membership Header.Name Headers where
-  mem headers name := name ∈ headers.map
+  Mem headers name := name ∈ headers.map
 
 instance (name : Header.Name) (h : Headers) : Decidable (name ∈ h) :=
   inferInstanceAs (Decidable (name ∈ h.map))

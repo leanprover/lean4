@@ -10,12 +10,12 @@ info: disc tree lookup match count: 1
 #guard_msgs in
 #eval show MetaM Unit from do
   -- Insert `HashMap.getElem_insert` into a fresh Theorems tree.
-  -- Its `dom` argument is `fun m a => Membership.mem m a` with loose bvars → key `.other`
+  -- Its `dom` argument is `fun m a => Membership.Mem m a` with loose bvars → key `.other`
   let thm ← mkTheoremFromDecl ``Std.HashMap.getElem_insert
   let tree : Theorems := ({} : Theorems).insert thm
 
   -- Build a concrete expression that should match.
-  -- Its `dom` argument is the same lambda but closed → etaReduce → key `.const Membership.mem 3`
+  -- Its `dom` argument is the same lambda but closed → etaReduce → key `.const Membership.Mem 3`
   let lhs ← do
     let ty ← Lean.Elab.Term.TermElabM.run' (ctx := {}) do
       return ← Lean.Elab.Term.elabTerm

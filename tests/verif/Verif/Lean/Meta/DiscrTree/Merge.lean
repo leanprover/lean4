@@ -141,7 +141,7 @@ theorem Literal.lt_trans {a b c : Literal} (h₁ : a.lt b) (h₂ : b.lt c) : a.l
 
 theorem Key.eq_of_not_lt {k k' : Key} (h₁ : k.lt k' = false) (h₂ : k'.lt k = false) : k = k' := by
   cases k <;> cases k' <;> simp_all [Key.lt, Key.ctorIdx]
-  · exact Literal.eq_of_not_lt (by simpa [LT.lt] using h₁) (by simpa [LT.lt] using h₂)
+  · exact Literal.eq_of_not_lt (by simpa [LT.LT] using h₁) (by simpa [LT.LT] using h₂)
   case fvar.fvar x _ y _ =>
     have := Name.eq_of_not_quickLt h₁.1 h₂.1
     cases x; cases y

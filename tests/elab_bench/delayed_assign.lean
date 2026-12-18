@@ -26,7 +26,7 @@ partial def solve (mvarId : MVarId) : MetaM Unit := do
     let [mvarId₁, mvarId₂] ← mvarId.applyConst ``And.intro | failure
     solve mvarId₁
     solve mvarId₂
-  else if type.isAppOf ``LE.le then
+  else if type.isAppOf ``LE.LE then
     let [] ← mvarId.applyConst ``Nat.zero_le | failure
   else
     let [] ← mvarId.applyConst ``True.intro | failure

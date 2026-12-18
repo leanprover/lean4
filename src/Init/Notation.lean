@@ -277,7 +277,7 @@ recommended_spelling "comp" for "∘" in [Function.comp, «term_∘_»]
 recommended_spelling "Prod" for "×" in [Prod, «term_×_»]
 recommended_spelling "PProd" for "×'" in [PProd, «term_×'_»]
 
-@[inherit_doc] infix:50  " ∣ " => Dvd.dvd
+@[inherit_doc] infix:50  " ∣ " => Dvd.Dvd
 @[inherit_doc] infixl:55 " ||| " => HOr.hOr
 @[inherit_doc] infixl:58 " ^^^ " => HXor.hXor
 @[inherit_doc] infixl:60 " &&& " => HAnd.hAnd
@@ -361,21 +361,21 @@ recommended_spelling "append" for "++" in [HAppend.hAppend, «term_++_»]
 /-- when used as a unary operator -/
 recommended_spelling "neg" for "-" in [Neg.neg, «term-_»]
 recommended_spelling "inv" for "⁻¹" in [Inv.inv, «term_⁻¹»]
-recommended_spelling "dvd" for "∣" in [Dvd.dvd, «term_∣_»]
+recommended_spelling "dvd" for "∣" in [Dvd.Dvd, «term_∣_»]
 recommended_spelling "shiftLeft" for "<<<" in [HShiftLeft.hShiftLeft, «term_<<<_»]
 recommended_spelling "shiftRight" for ">>>" in [HShiftRight.hShiftRight, «term_>>>_»]
 recommended_spelling "not" for "~~~" in [Complement.complement, «term~~~_»]
 
 -- TODO(kmill) remove these after stage0 update. There are builtin macros still using `«term_>=_»`
-@[inherit_doc] infix:50 (priority := low) " >= " => GE.ge
-@[inherit_doc] infix:50 (priority := low) " <= " => LE.le
-macro_rules | `($x >= $y)  => `(binrel% GE.ge $x $y)
-macro_rules | `($x <= $y)  => `(binrel% LE.le $x $y)
+@[inherit_doc] infix:50 (priority := low) " >= " => GE.GE
+@[inherit_doc] infix:50 (priority := low) " <= " => LE.LE
+macro_rules | `($x >= $y)  => `(binrel% GE.GE $x $y)
+macro_rules | `($x <= $y)  => `(binrel% LE.LE $x $y)
 
-@[inherit_doc] infix:50 unicode(" ≤ ", " <= ") => LE.le
-@[inherit_doc] infix:50 " < "                  => LT.lt
-@[inherit_doc] infix:50 unicode(" ≥ ", " >= ") => GE.ge
-@[inherit_doc] infix:50 " > "                  => GT.gt
+@[inherit_doc] infix:50 unicode(" ≤ ", " <= ") => LE.LE
+@[inherit_doc] infix:50 " < "                  => LT.LT
+@[inherit_doc] infix:50 unicode(" ≥ ", " >= ") => GE.GE
+@[inherit_doc] infix:50 " > "                  => GT.GT
 @[inherit_doc] infix:50 " = "                  => Eq
 @[inherit_doc] infix:50 " == "                 => BEq.beq
 @[inherit_doc] infix:50 " ≍ "                  => HEq
@@ -386,17 +386,17 @@ macro_rules | `($x <= $y)  => `(binrel% LE.le $x $y)
   It has better support for applying coercions. For example, suppose we have `binrel% Eq n i` where `n : Nat` and
   `i : Int`. The default elaborator fails because we don't have a coercion from `Int` to `Nat`, but
   `binrel%` succeeds because it also tries a coercion from `Nat` to `Int` even when the nat occurs before the int. -/
-macro_rules | `($x ≤ $y)  => `(binrel% LE.le $x $y)
-macro_rules | `($x < $y)  => `(binrel% LT.lt $x $y)
-macro_rules | `($x > $y)  => `(binrel% GT.gt $x $y)
-macro_rules | `($x ≥ $y)  => `(binrel% GE.ge $x $y)
+macro_rules | `($x ≤ $y)  => `(binrel% LE.LE $x $y)
+macro_rules | `($x < $y)  => `(binrel% LT.LT $x $y)
+macro_rules | `($x > $y)  => `(binrel% GT.GT $x $y)
+macro_rules | `($x ≥ $y)  => `(binrel% GE.GE $x $y)
 macro_rules | `($x = $y)  => `(binrel% Eq $x $y)
 macro_rules | `($x == $y) => `(binrel_no_prop% BEq.beq $x $y)
 
-recommended_spelling "le" for "≤" in [LE.le, «term_≤_»]
-recommended_spelling "lt" for "<" in [LT.lt, «term_<_»]
-recommended_spelling "gt" for ">" in [GT.gt, «term_>_»]
-recommended_spelling "ge" for "≥" in [GE.ge, «term_≥_»]
+recommended_spelling "le" for "≤" in [LE.LE, «term_≤_»]
+recommended_spelling "lt" for "<" in [LT.LT, «term_<_»]
+recommended_spelling "gt" for ">" in [GT.GT, «term_>_»]
+recommended_spelling "ge" for "≥" in [GE.GE, «term_≥_»]
 recommended_spelling "eq" for "=" in [Eq, «term_=_»]
 recommended_spelling "beq" for "==" in [BEq.beq, «term_==_»]
 recommended_spelling "heq" for "≍" in [HEq, «term_≍_»]
@@ -417,11 +417,11 @@ recommended_spelling "and" for "&&" in [and, «term_&&_»]
 recommended_spelling "or" for "||" in [and, «term_||_»]
 recommended_spelling "not" for "!" in [not, «term!_»]
 
-@[inherit_doc] notation:50 a:50 " ∈ " b:50 => Membership.mem b a
+@[inherit_doc] notation:50 a:50 " ∈ " b:50 => Membership.Mem b a
 /-- `a ∉ b` is negated elementhood. It is notation for `¬ (a ∈ b)`. -/
 notation:50 a:50 " ∉ " b:50 => ¬ (a ∈ b)
 
-recommended_spelling "mem" for "∈" in [Membership.mem, «term_∈_»]
+recommended_spelling "mem" for "∈" in [Membership.Mem, «term_∈_»]
 recommended_spelling "notMem" for "∉" in [«term_∉_»]
 
 @[inherit_doc] infixr:67 " :: " => List.cons

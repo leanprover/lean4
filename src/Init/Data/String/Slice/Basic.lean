@@ -79,7 +79,7 @@ def blt (s t : Slice) : Bool :=
     Pattern.Internal.memcmpSliceLt s t s.startPos.offset t.startPos.offset t.utf8ByteSize h1 h2
 
 instance : LT Slice where
-  lt x y := x.blt y = true
+  LT x y := x.blt y = true
 
 instance : DecidableLT Slice :=
   fun x y => inferInstanceAs (Decidable (x.blt y = true))
@@ -99,7 +99,7 @@ instance : Ord Slice where
   compare := Slice.compare
 
 instance : LE Slice where
-  le x y := ¬y < x
+  LE x y := ¬y < x
 
 instance : DecidableLE Slice :=
   fun x y => inferInstanceAs (Decidable (¬y < x))

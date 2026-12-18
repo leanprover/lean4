@@ -6,7 +6,7 @@ class MyClass (α : Type u) extends LE α where
   sup_of_le_left : ∀ a b : α, b ≤ a → sup a b = a
 
 instance : MyClass Prop where
-  le p q := p → q
+  LE p q := p → q
   sup p q := p ∨ q
   le_refl _ := id
   sup_of_le_left _ _ h := propext ⟨Or.rec id h, Or.inl⟩

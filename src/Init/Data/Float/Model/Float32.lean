@@ -163,13 +163,13 @@ protected def beq (a b : Float32.Model) : Bool :=
   a.unpack.beq b.unpack
 
 instance : LE Float32.Model where
-  le a b := a.le b
+  LE a b := a.le b
 
 instance : DecidableLE Float32.Model :=
   inferInstanceAs (∀ (a b : Float32.Model), Decidable (a.le b))
 
 instance : LT Float32.Model where
-  lt a b := a.lt b
+  LT a b := a.lt b
 
 instance : DecidableLT Float32.Model :=
   inferInstanceAs (∀ (a b : Float32.Model), Decidable (a.lt b))

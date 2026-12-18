@@ -27,7 +27,7 @@ theorem s3 : ∀ n : Nat, n = 0 ∨ 0 < n := by
   sym =>
     refine raw⟦
       raw_let $z := (@OfNat.ofNat.{0} @Nat 0 (@instOfNatNat 0));
-      raw_let $M := fun k : @Nat => (@Or (@Eq.{1} @Nat k $z) (@LT.lt.{0} @Nat @instLTNat $z k));
+      raw_let $M := fun k : @Nat => (@Or (@Eq.{1} @Nat k $z) (@LT.LT.{0} @Nat @instLTNat $z k));
       fun n : @Nat => case.{0} n : @Nat motive $M
         { zero => (?zero : ($M @Nat.zero)) | succ m => (?succ : ($M (@Nat.succ m))) } ⟧
     · apply Or.inl
@@ -61,7 +61,7 @@ theorem vc : ∀ a b : Nat, a + b = b + a ∧ (a ≤ a + b) := by
       raw_let $add := (@HAdd.hAdd.{0,0,0} @Nat @Nat @Nat (?[] : (@HAdd.{0,0,0} @Nat @Nat @Nat)));
       fun (a b : @Nat) =>
         raw_let $comm := (@Eq.{1} @Nat ($add a b) ($add b a));
-        raw_let $le := (@LE.le.{0} @Nat (?[] : (@LE.{0} @Nat)) a ($add a b));
+        raw_let $le := (@LE.LE.{0} @Nat (?[] : (@LE.{0} @Nat)) a ($add a b));
         (@And.intro $comm $le (?comm : $comm) (?le : $le)) ⟧
     finish
     finish

@@ -79,10 +79,10 @@ namespace Primitives
 
   macro:max x:term:max noWs "#isize" : term => `(Isize.ofInt $x (by decide))
 
-  instance : LT Isize where lt a b := LT.lt a.val b.val
-  instance : LE Isize where le a b := LE.le a.val b.val
-  instance Isize.decLt (a b : Isize) : Decidable (LT.lt a b) := Int.decLt ..
-  instance Isize.decLe (a b : Isize) : Decidable (LE.le a b) := Int.decLe ..
+  instance : LT Isize where LT a b := LT.LT a.val b.val
+  instance : LE Isize where LE a b := LE.LE a.val b.val
+  instance Isize.decLt (a b : Isize) : Decidable (LT.LT a b) := Int.decLt ..
+  instance Isize.decLe (a b : Isize) : Decidable (LE.LE a b) := Int.decLe ..
 
   theorem Isize.eq_of_val_eq : ∀ {i j : Isize}, Eq i.val j.val → Eq i j
     | ⟨_, _, _⟩, ⟨_, _, _⟩, rfl => rfl

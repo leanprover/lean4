@@ -9,7 +9,7 @@ class L (F : Sort u) (α : outParam (Sort v)) (β : outParam (α → Sort w)) wh
 instance {F : Sort u} {α : Sort v} {β : α → Sort w} [L F α β] :
     CoeFun F (fun _ ↦ ∀ a : α, β a) where coe := @L.coe _ _ β _
 
-instance {π : Nat → Type u} [∀ i, LE (π i)] : LE (∀ i, π i) where le x y := ∀ i, x i ≤ y i
+instance {π : Nat → Type u} [∀ i, LE (π i)] : LE (∀ i, π i) where LE x y := ∀ i, x i ≤ y i
 
 structure S (α : Nat → Type u) where
 variable {α : Nat → Type u} [∀ i, LE (α i)]

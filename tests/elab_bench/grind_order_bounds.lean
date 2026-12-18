@@ -22,10 +22,10 @@ def withBoundsGoal [Inhabited α] (n : Nat) (k : MVarId → TermElabM α) : Term
   withLocalDeclsDND (.ofFn (n := n) fun j => ((`x).appendIndexAfter j, int)) fun xs => do
   let mut facts : Array (Name × Expr) := #[]
   for x in xs do
-    facts := facts.push (`l, ← mkAppM ``LE.le #[toExpr (0 : Int), x])
-    facts := facts.push (`u, ← mkAppM ``LT.lt #[x, toExpr (4294967296 : Int)])
+    facts := facts.push (`l, ← mkAppM ``LE.LE #[toExpr (0 : Int), x])
+    facts := facts.push (`u, ← mkAppM ``LT.LT #[x, toExpr (4294967296 : Int)])
   withLocalDeclsDND facts fun _ => do
-    let target ← mkAppM ``LE.le #[xs[0]!, ← mkAppM ``HAdd.hAdd #[xs[1]!, toExpr (3 : Int)]]
+    let target ← mkAppM ``LE.LE #[xs[0]!, ← mkAppM ``HAdd.hAdd #[xs[1]!, toExpr (3 : Int)]]
     k (← mkFreshExprSyntheticOpaqueMVar target).mvarId!
 
 set_option maxHeartbeats 0 in

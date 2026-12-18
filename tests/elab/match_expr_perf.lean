@@ -23,12 +23,12 @@ def pushNot (h P : Expr) : MetaM (Option Expr) := do
       return none
   | .app _ _ =>
     match_expr P with
-    | LT.lt α _ x y => match_expr α with
+    | LT.LT α _ x y => match_expr α with
       | Nat => return some (mkApp3 (.const ``Nat.le_of_not_lt []) x y h)
       | Int => return some (mkApp3 (.const ``Int.le_of_not_lt []) x y h)
       | Fin n => return some (mkApp4 (.const ``Fin.le_of_not_lt []) n x y h)
       | _ => return none
-    | LE.le α _ x y => match_expr α with
+    | LE.LE α _ x y => match_expr α with
       | Nat => return some (mkApp3 (.const ``Nat.lt_of_not_le []) x y h)
       | Int => return some (mkApp3 (.const ``Int.lt_of_not_le []) x y h)
       | Fin n => return some (mkApp4 (.const ``Fin.lt_of_not_le []) n x y h)
@@ -38,7 +38,7 @@ def pushNot (h P : Expr) : MetaM (Option Expr) := do
       | Int => return some (mkApp3 (.const ``Int.lt_or_gt_of_ne []) x y h)
       | Fin n => return some (mkApp4 (.const ``Fin.lt_or_gt_of_ne []) n x y h)
       | _ => return none
-    | Dvd.dvd α _ k x => match_expr α with
+    | Dvd.Dvd α _ k x => match_expr α with
       | Nat => return some (mkApp3 (.const ``Nat.emod_pos_of_not_dvd []) k x h)
       | Int =>
         -- This introduces a disjunction that could be avoided by checking `k ≠ 0`.

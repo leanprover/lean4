@@ -43,7 +43,7 @@ namespace MultiMap
 variable {α : Type u} {β : Type v}
 
 instance [BEq α] : Membership α (MultiMap α β) where
-  mem map key := map.entries.any (·.1 == key)
+  Mem map key := map.entries.any (·.1 == key)
 
 instance [BEq α] (key : α) (map : MultiMap α β) : Decidable (key ∈ map) :=
   inferInstanceAs (Decidable (map.entries.any (·.1 == key) = true))

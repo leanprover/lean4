@@ -116,7 +116,7 @@ Observe that this is different behavior than for lists: for lists, `∈` uses `=
   m.inner.contains a
 
 instance [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α] : Membership α (ExtHashSet α) where
-  mem m a := a ∈ m.inner
+  Mem m a := a ∈ m.inner
 
 instance [BEq α] [Hashable α] [EquivBEq α] [LawfulHashable α]
     {m : ExtHashSet α} {a : α} : Decidable (a ∈ m) :=

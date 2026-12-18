@@ -35,7 +35,7 @@ inductive Trace.le {α: Type} : Trace α -> Trace α -> Prop where
 
 public
 instance {α: Type}: LE (Trace α) where
-  le := Trace.le
+  LE := Trace.le
 
 @[refl]
 public

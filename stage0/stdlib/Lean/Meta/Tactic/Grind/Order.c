@@ -755,7 +755,6 @@ lean_dec(v___y_365_);
 lean_dec_ref(v___y_364_);
 lean_dec(v___y_363_);
 lean_dec(v___y_362_);
-lean_dec_ref(v_e_361_);
 return v_res_373_;
 }
 }

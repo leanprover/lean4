@@ -407,7 +407,7 @@ The atom `a` occurs in `aig`.
 def Mem (aig : AIG α) (a : α) : Prop := (.atom a) ∈ aig.decls
 
 instance : Membership α (AIG α) where
-  mem := Mem
+  Mem := Mem
 
 /--
 A reference to a node within an AIG.

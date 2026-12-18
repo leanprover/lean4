@@ -409,10 +409,10 @@ def endPos (s : String) : s.Pos where
 theorem offset_endPos {s : String} : s.endPos.offset = s.rawEndPos := (rfl)
 
 instance {s : String} : LE s.Pos where
-  le l r := l.offset ≤ r.offset
+  LE l r := l.offset ≤ r.offset
 
 instance {s : String} : LT s.Pos where
-  lt l r := l.offset < r.offset
+  LT l r := l.offset < r.offset
 
 theorem Pos.le_iff {s : String} {l r : s.Pos} : l ≤ r ↔ l.offset ≤ r.offset :=
   Iff.rfl
@@ -611,10 +611,10 @@ def Slice.endPos (s : Slice) : s.Pos where
 theorem Slice.offset_endPos {s : Slice} : s.endPos.offset = s.rawEndPos := (rfl)
 
 instance {s : Slice} : LE s.Pos where
-  le l r := l.offset ≤ r.offset
+  LE l r := l.offset ≤ r.offset
 
 instance {s : Slice} : LT s.Pos where
-  lt l r := l.offset < r.offset
+  LT l r := l.offset < r.offset
 
 theorem Slice.Pos.le_iff {s : Slice} {l r : s.Pos} : l ≤ r ↔ l.offset ≤ r.offset :=
   Iff.rfl

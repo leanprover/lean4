@@ -82,7 +82,7 @@ section LT
 
 /--
 This typeclass states that the synthesized `LT α` instance is compatible with the `LE α`
-instance. This means that `LT.lt a b` holds if and only if `a` is less or equal to `b` according
+instance. This means that `LT.LT a b` holds if and only if `a` is less or equal to `b` according
 to the `LE α` instance, but `b` is not less or equal to `a`.
 
 `LawfulOrderLT α` automatically entails that `LT α` is asymmetric: `a < b` and `b < a` can never

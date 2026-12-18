@@ -17,14 +17,6 @@ lean_object* l_Std_Do_SPred_pure___redArg(lean_object*);
 lean_object* l_Std_Do_SVal_curry___redArg(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Do_SPred_Laws_0__Std_Do_SPred_entails_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Do_SPred_Laws_0__Std_Do_SPred_entails_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails___redArg();
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails___redArg();
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails(lean_object*);
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails___boxed(lean_object*);
 static lean_once_cell_t l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0;
 LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___redArg___lam__0(lean_object*);
@@ -78,123 +70,57 @@ return v___x_17_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails___redArg(){
-_start:
-{
-lean_object* v___x_19_; 
-v___x_19_ = lean_box(0);
-return v___x_19_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails___redArg___boxed(lean_object* v___dummy_20_){
-_start:
-{
-lean_object* v_res_21_; 
-v_res_21_ = l_Std_Do_SPred_instTransEntails___redArg();
-return v_res_21_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails(lean_object* v_00_u03c3s_22_){
-_start:
-{
-lean_object* v___x_23_; 
-v___x_23_ = lean_box(0);
-return v___x_23_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransEntails___boxed(lean_object* v_00_u03c3s_24_){
-_start:
-{
-lean_object* v_res_25_; 
-v_res_25_ = l_Std_Do_SPred_instTransEntails(v_00_u03c3s_24_);
-lean_dec(v_00_u03c3s_24_);
-return v_res_25_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails___redArg(){
-_start:
-{
-lean_object* v___x_27_; 
-v___x_27_ = lean_box(0);
-return v___x_27_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails___redArg___boxed(lean_object* v___dummy_28_){
-_start:
-{
-lean_object* v_res_29_; 
-v_res_29_ = l_Std_Do_SPred_instTransBientails___redArg();
-return v_res_29_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails(lean_object* v_00_u03c3s_30_){
-_start:
-{
-lean_object* v___x_31_; 
-v___x_31_ = lean_box(0);
-return v___x_31_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Do_SPred_instTransBientails___boxed(lean_object* v_00_u03c3s_32_){
-_start:
-{
-lean_object* v_res_33_; 
-v_res_33_ = l_Std_Do_SPred_instTransBientails(v_00_u03c3s_32_);
-lean_dec(v_00_u03c3s_32_);
-return v_res_33_;
-}
-}
 static lean_object* _init_l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0(void){
 _start:
 {
-lean_object* v___x_34_; lean_object* v___x_35_; 
-v___x_34_ = lean_box(0);
-v___x_35_ = l_Std_Do_SPred_pure___redArg(v___x_34_);
-return v___x_35_;
+lean_object* v___x_18_; lean_object* v___x_19_; 
+v___x_18_ = lean_box(0);
+v___x_19_ = l_Std_Do_SPred_pure___redArg(v___x_18_);
+return v___x_19_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___redArg___lam__0(lean_object* v_t_36_){
+LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___redArg___lam__0(lean_object* v_t_20_){
 _start:
 {
-lean_object* v___x_37_; 
-v___x_37_ = lean_obj_once(&l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0, &l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0_once, _init_l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0);
-return v___x_37_;
+lean_object* v___x_21_; 
+v___x_21_ = lean_obj_once(&l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0, &l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0_once, _init_l_Std_Do_SVal_evalsTo___redArg___lam__0___closed__0);
+return v___x_21_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___redArg___lam__0___boxed(lean_object* v_t_38_){
+LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___redArg___lam__0___boxed(lean_object* v_t_22_){
 _start:
 {
-lean_object* v_res_39_; 
-v_res_39_ = l_Std_Do_SVal_evalsTo___redArg___lam__0(v_t_38_);
-lean_dec(v_t_38_);
-return v_res_39_;
+lean_object* v_res_23_; 
+v_res_23_ = l_Std_Do_SVal_evalsTo___redArg___lam__0(v_t_22_);
+lean_dec(v_t_22_);
+return v_res_23_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___redArg(lean_object* v_00_u03c3s_41_){
+LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___redArg(lean_object* v_00_u03c3s_25_){
 _start:
 {
-lean_object* v___f_42_; lean_object* v___x_43_; 
-v___f_42_ = ((lean_object*)(l_Std_Do_SVal_evalsTo___redArg___closed__0));
-v___x_43_ = l_Std_Do_SVal_curry___redArg(v_00_u03c3s_41_, v___f_42_);
-return v___x_43_;
+lean_object* v___f_26_; lean_object* v___x_27_; 
+v___f_26_ = ((lean_object*)(l_Std_Do_SVal_evalsTo___redArg___closed__0));
+v___x_27_ = l_Std_Do_SVal_curry___redArg(v_00_u03c3s_25_, v___f_26_);
+return v___x_27_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo(lean_object* v_00_u03b1_44_, lean_object* v_00_u03c3s_45_, lean_object* v_f_46_, lean_object* v_a_47_){
+LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo(lean_object* v_00_u03b1_28_, lean_object* v_00_u03c3s_29_, lean_object* v_f_30_, lean_object* v_a_31_){
 _start:
 {
-lean_object* v___x_48_; 
-v___x_48_ = l_Std_Do_SVal_evalsTo___redArg(v_00_u03c3s_45_);
-return v___x_48_;
+lean_object* v___x_32_; 
+v___x_32_ = l_Std_Do_SVal_evalsTo___redArg(v_00_u03c3s_29_);
+return v___x_32_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___boxed(lean_object* v_00_u03b1_49_, lean_object* v_00_u03c3s_50_, lean_object* v_f_51_, lean_object* v_a_52_){
+LEAN_EXPORT lean_object* l_Std_Do_SVal_evalsTo___boxed(lean_object* v_00_u03b1_33_, lean_object* v_00_u03c3s_34_, lean_object* v_f_35_, lean_object* v_a_36_){
 _start:
 {
-lean_object* v_res_53_; 
-v_res_53_ = l_Std_Do_SVal_evalsTo(v_00_u03b1_49_, v_00_u03c3s_50_, v_f_51_, v_a_52_);
-lean_dec(v_a_52_);
-lean_dec(v_f_51_);
-return v_res_53_;
+lean_object* v_res_37_; 
+v_res_37_ = l_Std_Do_SVal_evalsTo(v_00_u03b1_33_, v_00_u03c3s_34_, v_f_35_, v_a_36_);
+lean_dec(v_a_36_);
+lean_dec(v_f_35_);
+return v_res_37_;
 }
 }
 lean_object* runtime_initialize_Std_Do_SPred_Notation(uint8_t builtin);

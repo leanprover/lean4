@@ -93,7 +93,7 @@ def addNormTheorem (declName : Name) (post inv : Bool) (attrKind : AttributeKind
 
 /-- Adds the `[grind unfold]` declaration `declName` to `normSymExt`. -/
 def addNormSymDeclToUnfold (declName : Name) (attrKind : AttributeKind) : MetaM Unit := do
-  -- `Sym` preprocessing unfolds reducible declarations (e.g., `GE.ge`, `Ne`) eagerly.
+  -- `Sym` preprocessing unfolds reducible declarations (e.g., `GE.GE`, `Ne`) eagerly.
   if (← isReducible declName) then return
   try
     for thm in (← Sym.Simp.mkTheoremsFromDecl declName) do

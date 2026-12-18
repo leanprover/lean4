@@ -633,7 +633,7 @@ def evalUSizeToNat (a : Expr) : EvalM Result := do
   unless n < UInt32.size do return .rfl
   let e ← share <| toExpr n
   let bound := mkNatLit UInt32.size
-  let lt := mkApp4 (mkConst ``LT.lt [0]) (mkConst ``Nat) (mkConst ``instLTNat) e bound
+  let lt := mkApp4 (mkConst ``LT.LT [0]) (mkConst ``Nat) (mkConst ``instLTNat) e bound
   let h := mkApp3 (mkConst ``of_decide_eq_true) lt (mkApp2 (mkConst ``Nat.decLt) e bound)
     (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true))
   return .step e (mkApp2 (mkConst ``USize.toNat_ofNat_of_lt_32) e h) (done := true)
@@ -951,9 +951,9 @@ def evalGroundCore (e : Expr) : EvalM Result :=
   | Int.tmod a b => evalBinInt Int.tmod a b
   | Int.fmod a b => evalBinInt Int.fmod a b
   | Int.bmod a b => evalIntBMod a b
-  | LE.le α _ a b => evalLE α a b
-  | LT.lt α _ a b => evalLT α a b
-  | Dvd.dvd α _ a b => evalDvd α a b
+  | LE.LE α _ a b => evalLE α a b
+  | LT.LT α _ a b => evalLT α a b
+  | Dvd.Dvd α _ a b => evalDvd α a b
   | Eq α a b => evalEq α a b
   | BEq.beq α _ a b => evalBEq α a b
   | bne α _ a b => evalBNe α a b

@@ -12,7 +12,7 @@ Try this:
   [apply] [grind =] for pattern: [@HAppend.hAppend (List #1) (List _) (List _) _ (@List.nil _) #0]
 Try these:
   [apply] [grind =] for pattern: [@getElem (List #4) `[Nat] _ _ _ (@List.cons _ #2 #1) #3 #0]
-  [apply] [grind →] for pattern: [@LE.le `[Nat] `[instLENat] (#3 + 1) (@List.length #4 (@List.cons _ #2 #1))]
+  [apply] [grind →] for pattern: [@LE.LE `[Nat] `[instLENat] (#3 + 1) (@List.length #4 (@List.cons _ #2 #1))]
 Try these:
   [apply] [grind .] for pattern: [@List.nil #2, @List.length _ #1]
   [apply] [grind →] for pattern: [@List.length #2 #1]
@@ -22,6 +22,6 @@ Try these:
   [apply] [grind
     =_] for pattern: [@getElem (List #5) `[Nat] _ _ _ #3 (@HSub.hSub `[Nat] `[Nat] `[Nat] `[instHSub] #2 (@List.length _ #4)) _]
   [apply] [grind
-    →] for pattern: [@LE.le `[Nat] `[instLENat] (@List.length #5 #4) #2, @LE.le `[Nat] `[instLENat] (#2 + 1) (@List.length _ (@HAppend.hAppend (List _) (List _) (List _) _ #4 #3))]
+    →] for pattern: [@LE.LE `[Nat] `[instLENat] (@List.length #5 #4) #2, @LE.LE `[Nat] `[instLENat] (#2 + 1) (@List.length _ (@HAppend.hAppend (List _) (List _) (List _) _ #4 #3))]
   [apply] [grind!
-    →] for pattern: [@LE.le `[Nat] `[instLENat] (@List.length #5 #4) #2, @HAppend.hAppend (List _) (List _) (List _) _ #4 #3]
+    →] for pattern: [@LE.LE `[Nat] `[instLENat] (@List.length #5 #4) #2, @HAppend.hAppend (List _) (List _) (List _) _ #4 #3]

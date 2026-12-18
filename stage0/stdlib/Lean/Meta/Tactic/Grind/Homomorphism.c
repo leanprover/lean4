@@ -4209,6 +4209,7 @@ LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Homomorphism_0__Lean
 _start:
 {
 lean_object* v___y_1322_; lean_object* v_a_1323_; lean_object* v___y_1337_; lean_object* v___y_1338_; uint8_t v___y_1339_; lean_object* v___x_1342_; 
+lean_inc_ref(v_e_1310_);
 v___x_1342_ = l___private_Lean_Meta_Sym_Simp_EvalGround_0__Lean_Meta_Sym_Simp_evalGroundCore___redArg(v_e_1310_, v___x_1308_, v___y_1314_, v___y_1315_, v___y_1316_, v___y_1317_, v___y_1318_, v___y_1319_);
 if (lean_obj_tag(v___x_1342_) == 0)
 {
@@ -8374,6 +8375,7 @@ goto v___jp_2456_;
 else
 {
 lean_object* v___x_2503_; lean_object* v___x_2505_; 
+lean_dec_ref(v_e_2451_);
 v___x_2503_ = lean_box(v___x_2502_);
 if (v_isShared_2501_ == 0)
 {
@@ -8400,6 +8402,7 @@ else
 {
 lean_object* v_a_2508_; lean_object* v___x_2510_; uint8_t v_isShared_2511_; uint8_t v_isSharedCheck_2515_; 
 lean_dec(v_declName_2496_);
+lean_dec_ref(v_e_2451_);
 v_a_2508_ = lean_ctor_get(v___x_2497_, 0);
 v_isSharedCheck_2515_ = !lean_is_exclusive(v___x_2497_);
 if (v_isSharedCheck_2515_ == 0)
@@ -8621,7 +8624,6 @@ v_res_2521_ = l___private_Lean_Meta_Tactic_Grind_Homomorphism_0__Lean_Meta_Grind
 lean_dec(v_a_2519_);
 lean_dec_ref(v_a_2518_);
 lean_dec(v_a_2517_);
-lean_dec_ref(v_e_2516_);
 return v_res_2521_;
 }
 }
@@ -8648,7 +8650,6 @@ lean_dec(v_a_2539_);
 lean_dec_ref(v_a_2538_);
 lean_dec(v_a_2537_);
 lean_dec(v_a_2536_);
-lean_dec_ref(v_e_2535_);
 return v_res_2547_;
 }
 }

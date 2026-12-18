@@ -189,7 +189,7 @@ def _root_.Lean.MVarId.apply (mvarId : MVarId) (e : Expr) (cfg : ApplyConfig := 
     In this example, `targetTypeNumArgs = 1` because `LE` for functions is defined as
     ```
     instance {α : Type u} {β : Type v} [LE β] : LE (α → β) where
-      le f g := ∀ i, f i ≤ g i
+      LE f g := ∀ i, f i ≤ g i
     ```
     -/
     let rangeNumArgs ← if hasMVarHead then

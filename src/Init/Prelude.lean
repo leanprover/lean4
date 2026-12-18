@@ -1425,22 +1425,22 @@ instance instOfNatNat (n : Nat) : OfNat Nat n where
 /-- `LE α` is the typeclass which supports the notation `x ≤ y` where `x y : α`.-/
 class LE (α : Type u) where
   /-- The less-equal relation: `x ≤ y` -/
-  le : α → α → Prop
+  LE : α → α → Prop
 
 /-- `LT α` is the typeclass which supports the notation `x < y` where `x y : α`.-/
 class LT (α : Type u) where
   /-- The less-than relation: `x < y` -/
-  lt : α → α → Prop
+  LT : α → α → Prop
 
 /-- `a ≥ b` is an abbreviation for `b ≤ a`. -/
-@[reducible] def GE.ge {α : Type u} [LE α] (a b : α) : Prop := LE.le b a
+@[reducible] def GE.GE {α : Type u} [LE α] (a b : α) : Prop := LE.LE b a
 /-- `a > b` is an abbreviation for `b < a`. -/
-@[reducible] def GT.gt {α : Type u} [LT α] (a b : α) : Prop := LT.lt b a
+@[reducible] def GT.GT {α : Type u} [LT α] (a b : α) : Prop := LT.LT b a
 
 /-- Abbreviation for `DecidableRel (· < · : α → α → Prop)`. -/
-abbrev DecidableLT (α : Type u) [LT α] := DecidableRel (LT.lt : α → α → Prop)
+abbrev DecidableLT (α : Type u) [LT α] := DecidableRel (LT.LT : α → α → Prop)
 /-- Abbreviation for `DecidableRel (· ≤ · : α → α → Prop)`. -/
-abbrev DecidableLE (α : Type u) [LE α] := DecidableRel (LE.le : α → α → Prop)
+abbrev DecidableLE (α : Type u) [LE α] := DecidableRel (LE.LE : α → α → Prop)
 
 /--
 An overloaded operation to find the greater of two values of type `α`.
@@ -1456,8 +1456,8 @@ Constructs a `Max` instance from a decidable `≤` operation.
 -/
 -- Marked inline so that `min x y + max x y` can be optimized to a single branch.
 @[inline, instance_reducible]
-def maxOfLe [LE α] [DecidableRel (@LE.le α _)] : Max α where
-  max x y := ite (LE.le x y) y x
+def maxOfLe [LE α] [DecidableRel (@LE.LE α _)] : Max α where
+  max x y := ite (LE.LE x y) y x
 
 /--
 An overloaded operation to find the lesser of two values of type `α`.
@@ -1473,8 +1473,8 @@ Constructs a `Min` instance from a decidable `≤` operation.
 -/
 -- Marked inline so that `min x y + max x y` can be optimized to a single branch.
 @[inline, instance_reducible]
-def minOfLe [LE α] [DecidableRel (@LE.le α _)] : Min α where
-  min x y := ite (LE.le x y) x y
+def minOfLe [LE α] [DecidableRel (@LE.LE α _)] : Min α where
+  min x y := ite (LE.LE x y) x y
 
 /--
 Transitive chaining of proofs, used e.g. by `calc`.
@@ -1706,7 +1706,7 @@ class Mod (α : Type u) where
 /-- Notation typeclass for the `∣` operation (typed as `\|`), which represents divisibility. -/
 class Dvd (α : Type _) where
   /-- Divisibility. `a ∣ b` (typed as `\|`) means that there is some `c` such that `b = a * c`. -/
-  dvd : α → α → Prop
+  Dvd : α → α → Prop
 
 /--
 The homogeneous version of `HPow`: `a ^ b : α` where `a : α`, `b : β`.
@@ -1893,15 +1893,15 @@ of the elements of the container.
 -/
 class Membership (α : outParam (Type u)) (γ : Type v) where
   /-- The membership relation `a ∈ s : Prop` where `a : α`, `s : γ`. -/
-  mem : γ → α → Prop
+  Mem : γ → α → Prop
 
 /-
 This is a workaround for a Mathlib adaptation problem:
-`Membership.mem` is semireducible but `Set.Mem` is implicit-reducible.
+`Membership.Mem` is semireducible but `Set.Mem` is implicit-reducible.
 This combination frequently causes metavariable assignment errors in Mathlib.
 See `tests/elab/implicitTransparencyMVarAssignment.lean`.
 -/
-attribute [implicit_reducible] Membership.mem
+attribute [implicit_reducible] Membership.Mem
 
 set_option bootstrap.genMatcherCode false in
 /--
@@ -2052,7 +2052,7 @@ protected inductive Nat.le (n : Nat) : Nat → Prop
   | step {m} : Nat.le n m → Nat.le n (succ m)
 
 instance instLENat : LE Nat where
-  le := Nat.le
+  LE := Nat.le
 
 /--
 Strict inequality of natural numbers, usually accessed via the `<` operator.
@@ -2063,51 +2063,51 @@ It is defined as `n < m = n + 1 ≤ m`.
   Nat.le (succ n) m
 
 instance instLTNat : LT Nat where
-  lt := Nat.lt
+  LT := Nat.lt
 
-theorem Nat.not_succ_le_zero (n : Nat) : LE.le (succ n) 0 → False :=
+theorem Nat.not_succ_le_zero (n : Nat) : LE.LE (succ n) 0 → False :=
   -- No injectivity tactic until `attribute [gen_constructor_elims] Nat`
-  have : ∀ m, Eq m 0 → LE.le (succ n) m → False := fun _ hm hle =>
+  have : ∀ m, Eq m 0 → LE.LE (succ n) m → False := fun _ hm hle =>
     Nat.le.casesOn (motive := fun m _ => Eq m 0 → False) hle
       (fun h => Nat.noConfusion h)
       (fun _ h => Nat.noConfusion h)
       hm
   this 0 rfl
 
-theorem Nat.not_lt_zero (n : Nat) : Not (LT.lt n 0) :=
+theorem Nat.not_lt_zero (n : Nat) : Not (LT.LT n 0) :=
   not_succ_le_zero n
 
-theorem Nat.zero_le : (n : Nat) → LE.le 0 n
+theorem Nat.zero_le : (n : Nat) → LE.LE 0 n
   | zero   => Nat.le.refl
   | succ n => Nat.le.step (zero_le n)
 
-theorem Nat.succ_le_succ : LE.le n m → LE.le (succ n) (succ m)
+theorem Nat.succ_le_succ : LE.LE n m → LE.LE (succ n) (succ m)
   | Nat.le.refl   => Nat.le.refl
   | Nat.le.step h => Nat.le.step (succ_le_succ h)
 
-theorem Nat.zero_lt_succ (n : Nat) : LT.lt 0 (succ n) :=
+theorem Nat.zero_lt_succ (n : Nat) : LT.LT 0 (succ n) :=
   succ_le_succ (zero_le n)
 
-theorem Nat.le_succ_of_le (h : LE.le n m) : LE.le n (succ m) :=
+theorem Nat.le_succ_of_le (h : LE.LE n m) : LE.LE n (succ m) :=
   Nat.le.step h
 
-protected theorem Nat.le_trans {n m k : Nat} : LE.le n m → LE.le m k → LE.le n k
+protected theorem Nat.le_trans {n m k : Nat} : LE.LE n m → LE.LE m k → LE.LE n k
   | h,  Nat.le.refl    => h
   | h₁, Nat.le.step h₂ => Nat.le.step (Nat.le_trans h₁ h₂)
 
-protected theorem Nat.lt_of_lt_of_le {n m k : Nat} : LT.lt n m → LE.le m k → LT.lt n k :=
+protected theorem Nat.lt_of_lt_of_le {n m k : Nat} : LT.LT n m → LE.LE m k → LT.LT n k :=
   Nat.le_trans
 
-protected theorem Nat.lt_trans {n m k : Nat} (h₁ : LT.lt n m) : LT.lt m k → LT.lt n k :=
+protected theorem Nat.lt_trans {n m k : Nat} (h₁ : LT.LT n m) : LT.LT m k → LT.LT n k :=
   Nat.le_trans (le_succ_of_le h₁)
 
-theorem Nat.le_succ (n : Nat) : LE.le n (succ n) :=
+theorem Nat.le_succ (n : Nat) : LE.LE n (succ n) :=
   Nat.le.step Nat.le.refl
 
-protected theorem Nat.le_refl (n : Nat) : LE.le n n :=
+protected theorem Nat.le_refl (n : Nat) : LE.LE n n :=
   Nat.le.refl
 
-theorem Nat.succ_pos (n : Nat) : LT.lt 0 (succ n) :=
+theorem Nat.succ_pos (n : Nat) : LT.LT 0 (succ n) :=
   zero_lt_succ n
 
 set_option bootstrap.genMatcherCode false in
@@ -2123,30 +2123,30 @@ def Nat.pred : (@& Nat) → Nat
   | 0      => 0
   | succ a => a
 
-theorem Nat.pred_le_pred : {n m : Nat} → LE.le n m → LE.le (pred n) (pred m)
+theorem Nat.pred_le_pred : {n m : Nat} → LE.LE n m → LE.LE (pred n) (pred m)
   | _,           _, Nat.le.refl   => Nat.le.refl
   | 0,      succ _, Nat.le.step h => h
   | succ _, succ _, Nat.le.step h => Nat.le_trans (le_succ _) h
 
-theorem Nat.le_of_succ_le_succ {n m : Nat} : LE.le (succ n) (succ m) → LE.le n m :=
+theorem Nat.le_of_succ_le_succ {n m : Nat} : LE.LE (succ n) (succ m) → LE.LE n m :=
   pred_le_pred
 
-theorem Nat.le_of_lt_succ {m n : Nat} : LT.lt m (succ n) → LE.le m n :=
+theorem Nat.le_of_lt_succ {m n : Nat} : LT.LT m (succ n) → LE.LE m n :=
   le_of_succ_le_succ
 
 set_option linter.missingDocs false in
 -- single generic "theorem" used in `WellFounded` reduction in core
-protected theorem Nat.eq_or_lt_of_le : {n m: Nat} → LE.le n m → Or (Eq n m) (LT.lt n m)
+protected theorem Nat.eq_or_lt_of_le : {n m: Nat} → LE.LE n m → Or (Eq n m) (LT.LT n m)
   | zero,   zero,   _ => Or.inl rfl
   | zero,   succ _, _ => Or.inr (Nat.succ_le_succ (Nat.zero_le _))
   | succ _, zero,   h => absurd h (not_succ_le_zero _)
   | succ n, succ m, h =>
-    have : LE.le n m := Nat.le_of_succ_le_succ h
+    have : LE.LE n m := Nat.le_of_succ_le_succ h
     match Nat.eq_or_lt_of_le this with
     | Or.inl h => Or.inl (h ▸ rfl)
     | Or.inr h => Or.inr (succ_le_succ h)
 
-protected theorem Nat.lt_or_ge (n m : Nat) : Or (LT.lt n m) (GE.ge n m) :=
+protected theorem Nat.lt_or_ge (n m : Nat) : Or (LT.LT n m) (GE.GE n m) :=
   match m with
   | zero   => Or.inr (zero_le n)
   | succ m =>
@@ -2157,27 +2157,27 @@ protected theorem Nat.lt_or_ge (n m : Nat) : Or (LT.lt n m) (GE.ge n m) :=
       | Or.inl h1 => Or.inl (h1 ▸ Nat.le_refl _)
       | Or.inr h1 => Or.inr h1
 
-theorem Nat.not_succ_le_self : (n : Nat) → Not (LE.le (succ n) n)
+theorem Nat.not_succ_le_self : (n : Nat) → Not (LE.LE (succ n) n)
   | 0      => not_succ_le_zero _
   | succ n => fun h => absurd (le_of_succ_le_succ h) (not_succ_le_self n)
 
-protected theorem Nat.lt_irrefl (n : Nat) : Not (LT.lt n n) :=
+protected theorem Nat.lt_irrefl (n : Nat) : Not (LT.LT n n) :=
   Nat.not_succ_le_self n
 
-protected theorem Nat.lt_of_le_of_lt {n m k : Nat} (h₁ : LE.le n m) (h₂ : LT.lt m k) : LT.lt n k :=
+protected theorem Nat.lt_of_le_of_lt {n m k : Nat} (h₁ : LE.LE n m) (h₂ : LT.LT m k) : LT.LT n k :=
   Nat.le_trans (Nat.succ_le_succ h₁) h₂
 
-protected theorem Nat.le_antisymm {n m : Nat} (h₁ : LE.le n m) (h₂ : LE.le m n) : Eq n m :=
+protected theorem Nat.le_antisymm {n m : Nat} (h₁ : LE.LE n m) (h₂ : LE.LE m n) : Eq n m :=
   match h₁ with
   | Nat.le.refl   => rfl
   | Nat.le.step h => absurd (Nat.lt_of_le_of_lt h h₂) (Nat.lt_irrefl n)
 
-protected theorem Nat.lt_of_le_of_ne {n m : Nat} (h₁ : LE.le n m) (h₂ : Not (Eq n m)) : LT.lt n m :=
+protected theorem Nat.lt_of_le_of_ne {n m : Nat} (h₁ : LE.LE n m) (h₂ : Not (Eq n m)) : LT.LT n m :=
   match Nat.lt_or_ge n m with
   | Or.inl h₃ => h₃
   | Or.inr h₃ => absurd (Nat.le_antisymm h₁ h₃) h₂
 
-theorem Nat.le_of_ble_eq_true (h : Eq (Nat.ble n m) true) : LE.le n m :=
+theorem Nat.le_of_ble_eq_true (h : Eq (Nat.ble n m) true) : LE.LE n m :=
   match n, m with
   | 0,      _      => Nat.zero_le _
   | succ _, succ _ => Nat.succ_le_succ (le_of_ble_eq_true h)
@@ -2190,34 +2190,34 @@ theorem Nat.ble_succ_eq_true : {n m : Nat} → Eq (Nat.ble n m) true → Eq (Nat
   | 0,      _,      _ => rfl
   | succ n, succ _, h => ble_succ_eq_true (n := n) h
 
-theorem Nat.ble_eq_true_of_le (h : LE.le n m) : Eq (Nat.ble n m) true :=
+theorem Nat.ble_eq_true_of_le (h : LE.LE n m) : Eq (Nat.ble n m) true :=
   match h with
   | Nat.le.refl   => Nat.ble_self_eq_true n
   | Nat.le.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
 
-theorem Nat.not_le_of_not_ble_eq_true (h : Not (Eq (Nat.ble n m) true)) : Not (LE.le n m) :=
+theorem Nat.not_le_of_not_ble_eq_true (h : Not (Eq (Nat.ble n m) true)) : Not (LE.LE n m) :=
   fun h' => absurd (Nat.ble_eq_true_of_le h') h
 
-theorem Nat.lt_succ_of_le {n m : Nat} : LE.le n m → LT.lt n (succ m) := succ_le_succ
+theorem Nat.lt_succ_of_le {n m : Nat} : LE.LE n m → LT.LT n (succ m) := succ_le_succ
 
-protected theorem Nat.lt_add_one (n : Nat) : LT.lt n (HAdd.hAdd n 1) := Nat.le_refl (succ n)
+protected theorem Nat.lt_add_one (n : Nat) : LT.LT n (HAdd.hAdd n 1) := Nat.le_refl (succ n)
 
-theorem Nat.lt_succ_self (n : Nat) : LT.lt n (succ n) := Nat.lt_add_one _
+theorem Nat.lt_succ_self (n : Nat) : LT.LT n (succ n) := Nat.lt_add_one _
 
-protected theorem Nat.lt_of_not_le {a b : Nat} (h : Not (LE.le a b)) : LT.lt b a :=
+protected theorem Nat.lt_of_not_le {a b : Nat} (h : Not (LE.LE a b)) : LT.LT b a :=
   (Nat.lt_or_ge b a).resolve_right h
 
 protected theorem Nat.add_pos_right :
-    {b : Nat} → (a : Nat) → (hb : LT.lt 0 b) → LT.lt 0 (HAdd.hAdd a b)
+    {b : Nat} → (a : Nat) → (hb : LT.LT 0 b) → LT.LT 0 (HAdd.hAdd a b)
   | zero, _, h => (Nat.not_succ_le_zero _ h).elim
   | succ _, _, _ => Nat.zero_lt_succ _
 
 protected theorem Nat.mul_pos :
-    {n m : Nat} → (hn : LT.lt 0 n) → (hm : LT.lt 0 m) → LT.lt 0 (HMul.hMul n m)
+    {n m : Nat} → (hn : LT.LT 0 n) → (hm : LT.LT 0 m) → LT.LT 0 (HMul.hMul n m)
   | _, zero, _, hb => (Nat.not_succ_le_zero _ hb).elim
   | _, succ _, ha, _ => Nat.add_pos_right _ ha
 
-protected theorem Nat.pow_pos {a : Nat} : {n : Nat} → (h : LT.lt 0 a) → LT.lt 0 (HPow.hPow a n)
+protected theorem Nat.pow_pos {a : Nat} : {n : Nat} → (h : LT.LT 0 a) → LT.LT 0 (HPow.hPow a n)
   | zero, _ => Nat.zero_lt_succ _
   | succ _, h => Nat.mul_pos (Nat.pow_pos h) h
 
@@ -2232,7 +2232,7 @@ Examples:
  * `show 5 ≤ 12 by decide`
 -/
 @[extern "lean_nat_dec_le"]
-instance Nat.decLe (n m : @& Nat) : Decidable (LE.le n m) where
+instance Nat.decLe (n m : @& Nat) : Decidable (LE.LE n m) where
   decide := ble n m
   reflects_decide :=
     match h : ble n m with
@@ -2250,7 +2250,7 @@ Examples:
  * `show 5 < 12 by decide`
 -/
 @[extern "lean_nat_dec_lt"]
-instance Nat.decLt (n m : @& Nat) : Decidable (LT.lt n m) :=
+instance Nat.decLt (n m : @& Nat) : Decidable (LT.LT n m) :=
   decLe (succ n) m
 
 instance : Min Nat := minOfLe
@@ -2292,27 +2292,27 @@ instance instSubNat : Sub Nat where
 theorem Nat.succ_sub_succ_eq_sub (n m : Nat) : Eq (HSub.hSub (succ n) (succ m)) (HSub.hSub n m) :=
   m.rec rfl (fun _ ih => congrArg pred ih)
 
-theorem Nat.pred_le : ∀ (n : Nat), LE.le (Nat.pred n) n
+theorem Nat.pred_le : ∀ (n : Nat), LE.LE (Nat.pred n) n
   | zero   => Nat.le.refl
   | succ _ => le_succ _
 
-theorem Nat.sub_le (n m : Nat) : LE.le (HSub.hSub n m) n :=
+theorem Nat.sub_le (n m : Nat) : LE.LE (HSub.hSub n m) n :=
   m.rec (Nat.le_refl _) (fun _ ih => Nat.le_trans (pred_le _) ih)
 
-theorem Nat.sub_lt : ∀ {n m : Nat}, LT.lt 0 n → LT.lt 0 m → LT.lt (HSub.hSub n m) n
+theorem Nat.sub_lt : ∀ {n m : Nat}, LT.LT 0 n → LT.LT 0 m → LT.LT (HSub.hSub n m) n
   | 0,   _,   h1, _  => absurd h1 (Nat.lt_irrefl 0)
   | Nat.succ _, 0,   _, h2  => absurd h2 (Nat.lt_irrefl 0)
   | Nat.succ n, Nat.succ m, _,  _  =>
     Eq.symm (succ_sub_succ_eq_sub n m) ▸
-      show LT.lt (HSub.hSub n m) (succ n) from
+      show LT.LT (HSub.hSub n m) (succ n) from
       lt_succ_of_le (sub_le n m)
 
 theorem Nat.div_rec_lemma {x y : Nat} :
-    (And (LT.lt 0 y) (LE.le y x)) → LT.lt (HSub.hSub x y) x :=
+    (And (LT.LT 0 y) (LE.LE y x)) → LT.LT (HSub.hSub x y) x :=
   fun ⟨ypos, ylex⟩ => sub_lt (Nat.lt_of_lt_of_le ypos ylex) ypos
 
-theorem Nat.div_rec_fuel_lemma {x y fuel : Nat} (hy : LT.lt 0 y) (hle : LE.le y x)
-    (hfuel : LT.lt x (HAdd.hAdd fuel 1)) : LT.lt (HSub.hSub x y) fuel :=
+theorem Nat.div_rec_fuel_lemma {x y fuel : Nat} (hy : LT.LT 0 y) (hle : LE.LE y x)
+    (hfuel : LT.LT x (HAdd.hAdd fuel 1)) : LT.LT (HSub.hSub x y) fuel :=
   Nat.lt_of_lt_of_le (div_rec_lemma ⟨hy, hle⟩) (Nat.le_of_lt_succ hfuel)
 
 set_option bootstrap.genMatcherCode false in
@@ -2333,12 +2333,12 @@ Examples:
 -/
 @[extern "lean_nat_div", irreducible]
 protected def Nat.div (x y : @& Nat) : Nat :=
-  dite (LT.lt 0 y) (fun hy =>
+  dite (LT.LT 0 y) (fun hy =>
     let rec
-      go (fuel : Nat) (x : Nat) (hfuel : LT.lt x fuel) : Nat :=
+      go (fuel : Nat) (x : Nat) (hfuel : LT.LT x fuel) : Nat :=
       match fuel with
       | succ fuel =>
-        dite (LE.le y x)
+        dite (LE.LE y x)
           (fun h => HAdd.hAdd (go fuel (HSub.hSub x y) (div_rec_fuel_lemma hy h hfuel)) 1)
           (fun _ => 0)
       termination_by structural fuel
@@ -2363,30 +2363,30 @@ logical model.
 -/
 @[extern "lean_nat_mod"]
 protected noncomputable def Nat.modCore (x y : Nat) : Nat :=
-  dite (LT.lt 0 y)
+  dite (LT.LT 0 y)
     (fun hy =>
       let rec
-        go (fuel : Nat) (x : Nat) (hfuel : LT.lt x fuel) : Nat :=
+        go (fuel : Nat) (x : Nat) (hfuel : LT.LT x fuel) : Nat :=
         match fuel with
         | succ fuel =>
-          dite (LE.le y x)
+          dite (LE.LE y x)
             (fun h => go fuel (HSub.hSub x y) (div_rec_fuel_lemma hy h hfuel))
             (fun _ => x)
         termination_by structural fuel
       go (succ x) x (Nat.lt_succ_self _))
     (fun _ => x)
 
-theorem Nat.modCoreGo_lt {fuel y : Nat} (hy : LT.lt 0 y) : (x : Nat) → (hfuel : LT.lt x fuel) →
-    LT.lt (Nat.modCore.go y hy fuel x hfuel) y :=
+theorem Nat.modCoreGo_lt {fuel y : Nat} (hy : LT.LT 0 y) : (x : Nat) → (hfuel : LT.LT x fuel) →
+    LT.LT (Nat.modCore.go y hy fuel x hfuel) y :=
   fuel.rec (fun _ h => absurd h (Nat.not_lt_zero _))
     (fun _ ih x _ =>
-      show LT.lt (dite _ _ _) _ from
+      show LT.LT (dite _ _ _) _ from
         match Nat.decLe y x with
         | .isTrue _ => ih _ _
         | .isFalse h => Nat.lt_of_not_le h)
 
-theorem Nat.modCore_lt {x y : Nat} (hy : LT.lt 0 y) : LT.lt (Nat.modCore x y) y :=
-  show LT.lt (dite _ _ _) y from
+theorem Nat.modCore_lt {x y : Nat} (hy : LT.LT 0 y) : LT.LT (Nat.modCore x y) y :=
+  show LT.LT (dite _ _ _) y from
     match Nat.decLt 0 y with
     | .isTrue _ => Nat.modCoreGo_lt hy x (Nat.lt_succ_self _)
     | .isFalse h => absurd hy h
@@ -2431,14 +2431,14 @@ protected def Nat.mod : @& Nat → @& Nat → Nat
   definition.
    -/
   | 0, _ => 0
-  | n@(succ _), m => ite (LE.le m n) (Nat.modCore n m) n
+  | n@(succ _), m => ite (LE.LE m n) (Nat.modCore n m) n
 
 instance Nat.instMod : Mod Nat := ⟨Nat.mod⟩
 
-theorem Nat.mod_lt : (x : Nat) →  {y : Nat} → (hy : LT.lt 0 y) → LT.lt (HMod.hMod x y) y
+theorem Nat.mod_lt : (x : Nat) →  {y : Nat} → (hy : LT.LT 0 y) → LT.LT (HMod.hMod x y) y
   | 0, succ _, _ => Nat.zero_lt_succ _
   | succ n, m, hm =>
-    show LT.lt (ite (LE.le m (succ n)) (Nat.modCore (succ n) m) (succ n)) _ from
+    show LT.LT (ite (LE.LE m (succ n)) (Nat.modCore (succ n) m) (succ n)) _ from
       match Nat.decLe m (succ n) with
       | .isTrue _ => Nat.modCore_lt hm
       | .isFalse h => Nat.lt_of_not_le h
@@ -2485,7 +2485,7 @@ structure Fin (n : Nat) where
   /--
   The number `val` is strictly less than the bound `n`.
   -/
-  isLt : LT.lt val n
+  isLt : LT.LT val n
 
 attribute [coe] Fin.val
 grind_pattern Fin.isLt => self.val
@@ -2505,20 +2505,20 @@ instance (n : Nat) : DecidableEq (Fin n) := fun i j => {
 }
 
 instance {n} : LT (Fin n) where
-  lt a b := LT.lt a.val b.val
+  LT a b := LT.LT a.val b.val
 
 instance {n} : LE (Fin n) where
-  le a b := LE.le a.val b.val
+  LE a b := LE.LE a.val b.val
 
-instance Fin.decLt {n} (a b : Fin n) : Decidable (LT.lt a b) := Nat.decLt ..
-instance Fin.decLe {n} (a b : Fin n) : Decidable (LE.le a b) := Nat.decLe ..
+instance Fin.decLt {n} (a b : Fin n) : Decidable (LT.LT a b) := Nat.decLt ..
+instance Fin.decLe {n} (a b : Fin n) : Decidable (LE.LE a b) := Nat.decLe ..
 
 /--
 Returns `a` modulo `n` as a `Fin n`.
 
 This function exists for bootstrapping purposes. Use `Fin.ofNat` instead.
 -/
-@[implicit_reducible] protected def Fin.Internal.ofNat (n : Nat) (hn : LT.lt 0 n) (a : Nat) : Fin n :=
+@[implicit_reducible] protected def Fin.Internal.ofNat (n : Nat) (hn : LT.LT 0 n) (a : Nat) : Fin n :=
   ⟨HMod.hMod a n, Nat.mod_lt _ hn⟩
 
 /--
@@ -2555,7 +2555,7 @@ instance : DecidableEq (BitVec w) := BitVec.decEq
 
 /-- The `BitVec` with value `i`, given a proof that `i < 2^w`. -/
 @[match_pattern, implicit_reducible]
-protected def BitVec.ofNatLT {w : Nat} (i : Nat) (p : LT.lt i (hPow 2 w)) : BitVec w where
+protected def BitVec.ofNatLT {w : Nat} (i : Nat) (p : LT.LT i (hPow 2 w)) : BitVec w where
   toFin := ⟨i, p⟩
 
 /--
@@ -2573,13 +2573,13 @@ This is O(1) because `BitVec` is a (zero-cost) wrapper around a `Nat`.
 @[implicit_reducible]
 protected def BitVec.toNat (x : BitVec w) : Nat := x.toFin.val
 
-instance : LT (BitVec w) where lt := (LT.lt ·.toNat ·.toNat)
-instance (x y : BitVec w) : Decidable (LT.lt x y) :=
-  inferInstanceAs (Decidable (LT.lt x.toNat y.toNat))
+instance : LT (BitVec w) where LT := (LT.LT ·.toNat ·.toNat)
+instance (x y : BitVec w) : Decidable (LT.LT x y) :=
+  inferInstanceAs (Decidable (LT.LT x.toNat y.toNat))
 
-instance : LE (BitVec w) where le := (LE.le ·.toNat ·.toNat)
-instance (x y : BitVec w) : Decidable (LE.le x y) :=
-  inferInstanceAs (Decidable (LE.le x.toNat y.toNat))
+instance : LE (BitVec w) where LE := (LE.LE ·.toNat ·.toNat)
+instance (x y : BitVec w) : Decidable (LE.LE x y) :=
+  inferInstanceAs (Decidable (LE.LE x.toNat y.toNat))
 
 /-- The number of distinct values representable by `UInt8`, that is, `2^8 = 256`. -/
 abbrev UInt8.size : Nat := 256
@@ -2610,7 +2610,7 @@ enough to be representable without overflow; it must be smaller than `2^8`.
 This function is overridden at runtime with an efficient implementation.
 -/
 @[extern "lean_uint8_of_nat", implicit_reducible]
-def UInt8.ofNatLT (n : @& Nat) (h : LT.lt n UInt8.size) : UInt8 where
+def UInt8.ofNatLT (n : @& Nat) (h : LT.LT n UInt8.size) : UInt8 where
   toBitVec := BitVec.ofNatLT n h
 
 /--
@@ -2657,12 +2657,12 @@ instance : Inhabited UInt8 where
 Strict inequality of 8-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-protected def UInt8.lt (a b : UInt8) : Prop := LT.lt a.toBitVec b.toBitVec
+protected def UInt8.lt (a b : UInt8) : Prop := LT.LT a.toBitVec b.toBitVec
 /--
 Non-strict inequality of 8-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt8.le (a b : UInt8) : Prop := LE.le a.toBitVec b.toBitVec
+protected def UInt8.le (a b : UInt8) : Prop := LE.LE a.toBitVec b.toBitVec
 instance : LT UInt8        := ⟨UInt8.lt⟩
 instance : LE UInt8        := ⟨UInt8.le⟩
 
@@ -2678,8 +2678,8 @@ Examples:
  * `show ¬((7 : UInt8) < 7) by decide`
 -/
 @[extern "lean_uint8_dec_lt", instance_reducible]
-def UInt8.decLt (a b : UInt8) : Decidable (LT.lt a b) :=
-  inferInstanceAs (Decidable (LT.lt a.toBitVec b.toBitVec))
+def UInt8.decLt (a b : UInt8) : Decidable (LT.LT a b) :=
+  inferInstanceAs (Decidable (LT.LT a.toBitVec b.toBitVec))
 
 /--
 Decides whether one 8-bit unsigned integer is less than or equal to another. Usually accessed via the
@@ -2694,8 +2694,8 @@ Examples:
  * `show (7 : UInt8) ≤ 7 by decide`
 -/
 @[extern "lean_uint8_dec_le", instance_reducible]
-def UInt8.decLe (a b : UInt8) : Decidable (LE.le a b) :=
-  inferInstanceAs (Decidable (LE.le a.toBitVec b.toBitVec))
+def UInt8.decLe (a b : UInt8) : Decidable (LE.LE a b) :=
+  inferInstanceAs (Decidable (LE.LE a.toBitVec b.toBitVec))
 
 attribute [instance] UInt8.decLt UInt8.decLe
 
@@ -2728,7 +2728,7 @@ enough to be representable without overflow; it must be smaller than `2^16`.
 This function is overridden at runtime with an efficient implementation.
 -/
 @[extern "lean_uint16_of_nat", implicit_reducible]
-def UInt16.ofNatLT (n : @& Nat) (h : LT.lt n UInt16.size) : UInt16 where
+def UInt16.ofNatLT (n : @& Nat) (h : LT.LT n UInt16.size) : UInt16 where
   toBitVec := BitVec.ofNatLT n h
 
 set_option bootstrap.genMatcherCode false in
@@ -2786,7 +2786,7 @@ enough to be representable without overflow; it must be smaller than `2^32`.
 This function is overridden at runtime with an efficient implementation.
 -/
 @[extern "lean_uint32_of_nat", implicit_reducible]
-def UInt32.ofNatLT (n : @& Nat) (h : LT.lt n UInt32.size) : UInt32 where
+def UInt32.ofNatLT (n : @& Nat) (h : LT.LT n UInt32.size) : UInt32 where
   toBitVec := BitVec.ofNatLT n h
 
 /--
@@ -2823,10 +2823,10 @@ instance : Inhabited UInt32 where
   default := UInt32.ofNatLT 0 (of_decide_eq_true rfl)
 
 instance : LT UInt32 where
-  lt a b := LT.lt a.toBitVec b.toBitVec
+  LT a b := LT.LT a.toBitVec b.toBitVec
 
 instance : LE UInt32 where
-  le a b := LE.le a.toBitVec b.toBitVec
+  LE a b := LE.LE a.toBitVec b.toBitVec
 
 /--
 Decides whether one 8-bit unsigned integer is strictly less than another. Usually accessed via the
@@ -2840,8 +2840,8 @@ Examples:
  * `show ¬((7 : UInt32) < 7) by decide`
 -/
 @[extern "lean_uint32_dec_lt", instance_reducible]
-def UInt32.decLt (a b : UInt32) : Decidable (LT.lt a b) :=
-  inferInstanceAs (Decidable (LT.lt a.toBitVec b.toBitVec))
+def UInt32.decLt (a b : UInt32) : Decidable (LT.LT a b) :=
+  inferInstanceAs (Decidable (LT.LT a.toBitVec b.toBitVec))
 
 /--
 Decides whether one 32-bit signed integer is less than or equal to another. Usually accessed via the
@@ -2856,8 +2856,8 @@ Examples:
  * `show (7 : UInt32) ≤ 7 by decide`
 -/
 @[extern "lean_uint32_dec_le", instance_reducible]
-def UInt32.decLe (a b : UInt32) : Decidable (LE.le a b) :=
-  inferInstanceAs (Decidable (LE.le a.toBitVec b.toBitVec))
+def UInt32.decLe (a b : UInt32) : Decidable (LE.LE a b) :=
+  inferInstanceAs (Decidable (LE.LE a.toBitVec b.toBitVec))
 
 attribute [instance] UInt32.decLt UInt32.decLe
 
@@ -2893,7 +2893,7 @@ enough to be representable without overflow; it must be smaller than `2^64`.
 This function is overridden at runtime with an efficient implementation.
 -/
 @[extern "lean_uint64_of_nat", implicit_reducible]
-def UInt64.ofNatLT (n : @& Nat) (h : LT.lt n UInt64.size) : UInt64 where
+def UInt64.ofNatLT (n : @& Nat) (h : LT.LT n UInt64.size) : UInt64 where
   toBitVec := BitVec.ofNatLT n h
 
 set_option bootstrap.genMatcherCode false in
@@ -2931,7 +2931,7 @@ theorem USize.size_eq : Or (Eq USize.size 4294967296) (Eq USize.size 18446744073
   | _, Or.inl rfl => Or.inl (of_decide_eq_true rfl)
   | _, Or.inr rfl => Or.inr (of_decide_eq_true rfl)
 
-theorem USize.size_pos : LT.lt 0 USize.size :=
+theorem USize.size_pos : LT.LT 0 USize.size :=
   match USize.size, USize.size_eq with
   | _, Or.inl rfl => of_decide_eq_true rfl
   | _, Or.inr rfl => of_decide_eq_true rfl
@@ -2964,7 +2964,7 @@ representable without overflow.
 This function is overridden at runtime with an efficient implementation.
 -/
 @[extern "lean_usize_of_nat"]
-def USize.ofNatLT (n : @& Nat) (h : LT.lt n USize.size) : USize where
+def USize.ofNatLT (n : @& Nat) (h : LT.LT n USize.size) : USize where
   toBitVec := BitVec.ofNatLT n h
 
 set_option bootstrap.genMatcherCode false in
@@ -2998,7 +2998,7 @@ less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved
 [UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
 abbrev Nat.IsValidChar (n : Nat) : Prop :=
-  Or (LT.lt n 0xd800) (And (LT.lt 0xdfff n) (LT.lt n 0x110000))
+  Or (LT.LT n 0xd800) (And (LT.LT 0xdfff n) (LT.LT n 0x110000))
 
 /--
 True for `UInt32` values that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
@@ -3019,7 +3019,7 @@ structure Char where
 
 grind_pattern Char.isValidChar_val => self.val
 
-private theorem isValidChar_UInt32 {n : Nat} (h : n.IsValidChar) : LT.lt n UInt32.size :=
+private theorem isValidChar_UInt32 {n : Nat} (h : n.IsValidChar) : LT.LT n UInt32.size :=
   match h with
   | Or.inl h      => Nat.lt_trans h (of_decide_eq_true rfl)
   | Or.inr ⟨_, h⟩ => Nat.lt_trans h (of_decide_eq_true rfl)
@@ -3070,9 +3070,9 @@ instance : DecidableEq Char := fun c d => {
 @[implicit_reducible, inline]
 def Char.utf8Size (c : Char) : Nat :=
   let v := c.val
-  ite (LE.le v (UInt32.ofNatLT 0x7F (of_decide_eq_true rfl))) 1
-    (ite (LE.le v (UInt32.ofNatLT 0x7FF (of_decide_eq_true rfl))) 2
-      (ite (LE.le v (UInt32.ofNatLT 0xFFFF (of_decide_eq_true rfl))) 3 4))
+  ite (LE.LE v (UInt32.ofNatLT 0x7F (of_decide_eq_true rfl))) 1
+    (ite (LE.LE v (UInt32.ofNatLT 0x7FF (of_decide_eq_true rfl))) 2
+      (ite (LE.LE v (UInt32.ofNatLT 0xFFFF (of_decide_eq_true rfl))) 3 4))
 
 /--
 Optional values, which are either `some` around a value from the underlying type or `none`.
@@ -3446,7 +3446,7 @@ Version of `Array.getInternal` that does not increment the reference count of it
 This is only intended for direct use by the compiler.
 -/
 @[extern "lean_array_fget_borrowed"]
-unsafe opaque Array.getInternalBorrowed {α : Type u} (a : @& Array α) (i : @& Nat) (h : LT.lt i a.size) : α :=
+unsafe opaque Array.getInternalBorrowed {α : Type u} (a : @& Array α) (i : @& Nat) (h : LT.LT i a.size) : α :=
   a.toList.get ⟨i, h⟩
 
 /--
@@ -3460,7 +3460,7 @@ the index is in bounds. This is because the tactic itself needs to look up value
 arrays.
 -/
 @[extern "lean_array_fget", implicit_reducible]
-def Array.getInternal {α : Type u} (a : @& Array α) (i : @& Nat) (h : LT.lt i a.size) : α :=
+def Array.getInternal {α : Type u} (a : @& Array α) (i : @& Nat) (h : LT.LT i a.size) : α :=
   a.toList.get ⟨i, h⟩
 
 /--
@@ -3476,7 +3476,7 @@ Examples:
  * `#["spring", "summer", "fall", "winter"].getD 4 "never" = "never"`
 -/
 @[inline] abbrev Array.getD (a : Array α) (i : Nat) (v₀ : α) : α :=
-  dite (LT.lt i a.size) (fun h => a.getInternal i h) (fun _ => v₀)
+  dite (LT.LT i a.size) (fun h => a.getInternal i h) (fun _ => v₀)
 
 /--
 Version of `Array.get!Internal` that does not increment the reference count of its result.
@@ -3548,7 +3548,7 @@ def Array.mkArray8 {α : Type u} (a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈ : α) 
 /-- Slower `Array.append` used in quotations. -/
 protected def Array.appendCore {α : Type u}  (as : Array α) (bs : Array α) : Array α :=
   let rec loop (i : Nat) (j : Nat) (as : Array α) : Array α :=
-    dite (LT.lt j bs.size)
+    dite (LT.LT j bs.size)
       (fun hlt =>
         match i with
         | 0           => as
@@ -3575,7 +3575,7 @@ Examples:
 -- NOTE: used in the quotation elaborator output
 def Array.extract (as : Array α) (start : Nat := 0) (stop : Nat := as.size) : Array α :=
   let rec loop (i : Nat) (j : Nat) (bs : Array α) : Array α :=
-    dite (LT.lt j as.size)
+    dite (LT.LT j as.size)
       (fun hlt =>
         match i with
         | 0           => bs
@@ -3673,15 +3673,15 @@ Returns the sequence of bytes in a character's UTF-8 encoding.
 @[implicit_reducible]
 noncomputable def String.utf8EncodeChar (c : Char) : List UInt8 :=
   let v := c.val.toNat
-  ite (LE.le v 0x7f)
+  ite (LE.LE v 0x7f)
     (List.cons (UInt8.ofNat v) List.nil)
-    (ite (LE.le v 0x7ff)
+    (ite (LE.LE v 0x7ff)
       (List.cons
         (UInt8.ofNat (HAdd.hAdd (HMod.hMod (HDiv.hDiv v 64) 0x20) 0xc0))
         (List.cons
           (UInt8.ofNat (HAdd.hAdd (HMod.hMod v 0x40) 0x80))
           List.nil))
-      (ite (LE.le v 0xffff)
+      (ite (LE.LE v 0xffff)
         (List.cons
           (UInt8.ofNat (HAdd.hAdd (HMod.hMod (HDiv.hDiv v 4096) 0x10) 0xe0))
           (List.cons
@@ -4945,7 +4945,7 @@ with
   @[computed_field, inline] hash : Name → UInt64
     | .anonymous => .ofNatLT 1723 (of_decide_eq_true rfl)
     | .str p s => mixHash p.hash s.hash
-    | .num p v => mixHash p.hash (dite (LT.lt v UInt64.size) (fun h => UInt64.ofNatLT v h) (fun _ => UInt64.ofNatLT 17 (of_decide_eq_true rfl)))
+    | .num p v => mixHash p.hash (dite (LT.LT v UInt64.size) (fun h => UInt64.ofNatLT v h) (fun _ => UInt64.ofNatLT 17 (of_decide_eq_true rfl)))
 
 instance : Inhabited Name where
   default := Name.anonymous
@@ -5478,7 +5478,7 @@ partial def getHeadInfo? : Syntax → Option SourceInfo
   | ident info .. => some info
   | node SourceInfo.none _ args   =>
     let rec loop (i : Nat) : Option SourceInfo :=
-      match decide (LT.lt i args.size) with
+      match decide (LT.LT i args.size) with
       | true => match getHeadInfo? (args.get!Internal i) with
          | some info => some info
          | none      => loop (hAdd i 1)
@@ -5519,7 +5519,7 @@ partial def getTailPos? (stx : Syntax) (canonicalOnly := false) : Option String.
   | node (SourceInfo.synthetic (endPos := pos) ..) .., false => some pos
   | node _ _ args, _ =>
     let rec loop (i : Nat) : Option String.Pos.Raw :=
-      match decide (LT.lt i args.size) with
+      match decide (LT.LT i args.size) with
       | true => match getTailPos? (args.get!Internal ((args.size.sub i).sub 1)) canonicalOnly with
          | some info => some info
          | none      => loop (hAdd i 1)

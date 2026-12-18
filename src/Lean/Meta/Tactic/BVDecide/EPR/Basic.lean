@@ -337,7 +337,7 @@ public def BvUniverse.mkInImage (info : BvUniverse) (bv : Expr) : Expr := mkApp 
 
 public def mkListMem (level : Level) (type list e : Expr) : Expr :=
   let listType := mkApp (mkConst ``List [level]) type
-  mkApp5 (mkConst ``Membership.mem [level, level]) type listType (mkApp (mkConst ``List.instMembership [level]) type) list e
+  mkApp5 (mkConst ``Membership.Mem [level, level]) type listType (mkApp (mkConst ``List.instMembership [level]) type) list e
 
 /--
 A proof of `info.mkGuard bv` from a proof of `info.mkInImage bv`.

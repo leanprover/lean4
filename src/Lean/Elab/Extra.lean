@@ -538,7 +538,7 @@ def elabBinRelCore (noProp : Bool) (stx : Syntax) (expectedType? : Option Expr) 
     This behavior is quite counterintuitive since if we avoid this elaborator by writing
     ```
     def as : List Int := [-1, 2, 0, -3, 4]
-    #eval as.map fun a => ite (GE.ge a 0) [a] []
+    #eval as.map fun a => ite (GE.GE a 0) [a] []
     ```
     everything works.
     However, there is a drawback of using `withSynthesizeLight` instead of `withSynthesize (mayPostpone := true)`.

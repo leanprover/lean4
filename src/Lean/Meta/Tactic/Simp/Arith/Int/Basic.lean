@@ -190,26 +190,26 @@ partial def leCnstr? (e : Expr) : M (Option (Int.Internal.Linear.Expr × Int.Int
     return (← toLinearExpr a, ← toLinearExpr b)
   | Int.lt a b =>
     return (.add (← toLinearExpr a) (.num 1), ← toLinearExpr b)
-  | LE.le α i a b =>
+  | LE.LE α i a b =>
     let_expr Int ← α | failure
     guard (← DefEq.isInstLEInt i)
     return (← toLinearExpr a, ← toLinearExpr b)
-  | LT.lt α i a b =>
+  | LT.LT α i a b =>
     let_expr Int ← α | failure
     guard (← DefEq.isInstLTInt i)
     return (.add (← toLinearExpr a) (.num 1), ← toLinearExpr b)
-  | GE.ge α i a b =>
+  | GE.GE α i a b =>
     let_expr Int ← α | failure
     guard (← DefEq.isInstLEInt i)
     return (← toLinearExpr b, ← toLinearExpr a)
-  | GT.gt α i a b =>
+  | GT.GT α i a b =>
     let_expr Int ← α | failure
     guard (← DefEq.isInstLTInt i)
     return (.add (← toLinearExpr b) (.num 1), ← toLinearExpr a)
   | _ => failure
 
 partial def dvdCnstr? (e : Expr) : M (Option (Int × Int.Internal.Linear.Expr)) := OptionT.run do
-  let_expr Dvd.dvd α inst k b ← e | failure
+  let_expr Dvd.Dvd α inst k b ← e | failure
   let_expr Int ← α | failure
   guard (← DefEq.isInstDvdInt inst)
   let some k ← getIntValue? k | failure

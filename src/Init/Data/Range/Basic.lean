@@ -24,7 +24,7 @@ structure Range where
   step_pos : 0 < step
 
 instance : Membership Nat Range where
-  mem r i := r.start ≤ i ∧ i < r.stop ∧ (i - r.start) % r.step = 0
+  Mem r i := r.start ≤ i ∧ i < r.stop ∧ (i - r.start) % r.step = 0
 
 namespace Range
 universe u v
@@ -80,11 +80,11 @@ macro_rules
 end Range
 end Std.Legacy
 
-theorem Membership.mem.upper {i : Nat} {r : Std.Legacy.Range} (h : i ∈ r) : i < r.stop := h.2.1
+theorem Membership.Mem.upper {i : Nat} {r : Std.Legacy.Range} (h : i ∈ r) : i < r.stop := h.2.1
 
-theorem Membership.mem.lower {i : Nat} {r : Std.Legacy.Range} (h : i ∈ r) : r.start ≤ i := h.1
+theorem Membership.Mem.lower {i : Nat} {r : Std.Legacy.Range} (h : i ∈ r) : r.start ≤ i := h.1
 
-theorem Membership.mem.step {i : Nat} {r : Std.Legacy.Range} (h : i ∈ r) : (i - r.start) % r.step = 0 := h.2.2
+theorem Membership.Mem.step {i : Nat} {r : Std.Legacy.Range} (h : i ∈ r) : (i - r.start) % r.step = 0 := h.2.2
 
 theorem Membership.get_elem_helper {i n : Nat} {r : Std.Legacy.Range} (h₁ : i ∈ r) (h₂ : r.stop = n) :
     i < n := h₂ ▸ h₁.2.1

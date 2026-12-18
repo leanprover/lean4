@@ -44,11 +44,11 @@ structure E extends C α where
 
 -- Always worked
 example : D α where
-  le := Eq
+  LE := Eq
   bar _ _ _ := trivial
 -- Didn't work
 example : E α where
-  le := Eq
+  LE := Eq
   foo := trivial
 
 -- Second example

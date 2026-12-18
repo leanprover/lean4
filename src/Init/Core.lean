@@ -20,6 +20,13 @@ deriving instance BEq for Option
 
 universe u v w
 
+@[deprecated LE.LE (since := "2026-12-17")] abbrev LE.le := @LE.LE
+@[deprecated LT.LT (since := "2026-12-17")] abbrev LT.lt := @LT.LT
+@[deprecated GE.GE (since := "2026-12-17")] abbrev GE.ge := @GE.GE
+@[deprecated GT.GT (since := "2026-12-17")] abbrev GT.gt := @GT.GT
+@[deprecated Dvd.Dvd (since := "2026-12-17")] abbrev Dvd.dvd := @Dvd.Dvd
+@[deprecated Membership.Mem (since := "2026-12-17")] abbrev Membership.mem := @Membership.Mem
+
 /--
 `inline (f x)` is an indication to the compiler to inline the definition of `f`
 at the application site itself (by comparison to the `@[inline]` attribute,

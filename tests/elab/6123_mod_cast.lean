@@ -8,7 +8,7 @@ section Preorder
 class Preorder (α : Type _) extends LE α, LT α where
   le_refl : ∀ a : α, a ≤ a
   le_trans : ∀ a b c : α, a ≤ b → b ≤ c → a ≤ c
-  lt := fun a b => a ≤ b ∧ ¬b ≤ a
+  LT := fun a b => a ≤ b ∧ ¬b ≤ a
   lt_iff_le_not_le : ∀ a b : α, a < b ↔ a ≤ b ∧ ¬b ≤ a := by intros; rfl
 
 end Preorder
@@ -139,7 +139,7 @@ instance (priority := 10) le : LE (WithBot α) :=
 
 @[simp, norm_cast]
 theorem coe_le_coe : (a : WithBot α) ≤ b ↔ a ≤ b := by
-  simp [LE.le]
+  simp [LE.LE]
 
 instance orderBot : OrderBot (WithBot α) where
   bot_le _ := fun _ h => Option.noConfusion rfl (heq_of_eq h)
@@ -159,13 +159,13 @@ instance (priority := 10) lt : LT (WithBot α) :=
 
 @[simp, norm_cast]
 theorem coe_lt_coe : (a : WithBot α) < b ↔ a < b := by
-  simp [LT.lt]
+  simp [LT.LT]
 
 end LT
 
 instance preorder [Preorder α] : Preorder (WithBot α) where
-  le := (· ≤ ·)
-  lt := (· < ·)
+  LE := (· ≤ ·)
+  LT := (· < ·)
   lt_iff_le_not_le := sorry
   le_refl _ a ha := sorry
   le_trans _ _ _ h₁ h₂ a ha := sorry

@@ -1,7 +1,7 @@
 structure Fin' (n : Nat) where
   mk ::
   val  : Nat
-  isLt : LT.lt val n
+  isLt : LT.LT val n
 
 example
  (a b c d : Nat)

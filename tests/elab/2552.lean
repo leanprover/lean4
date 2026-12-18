@@ -1,7 +1,7 @@
 @[instance_reducible] def decidable_of_iff'' {b : Prop} (a : Prop) (h : a ↔ b) [Decidable a] : Decidable b :=
   decidable_of_decidable_of_iff h
 
-theorem LE.le.lt_or_eq_dec {a b : Nat} (hab : a ≤ b) : a < b ∨ a = b :=
+theorem LE.LE.lt_or_eq_dec {a b : Nat} (hab : a ≤ b) : a < b ∨ a = b :=
 by cases hab
    · exact .inr rfl
    · refine .inl ?_ ; refine Nat.succ_le_succ ?_ ; assumption

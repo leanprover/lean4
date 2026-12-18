@@ -720,7 +720,7 @@ theorem mem_succ_succ_iff [LE α] [DecidableLE α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLE α] [InfinitelyUpwardEnumerable α]
     [Rxc.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {lo hi a : α} :
     (a ∈ (succ lo)...=(succ hi)) ↔ ∃ a', a = succ a' ∧ a' ∈ lo...=hi := by
-  simp [Membership.mem, LawfulUpwardEnumerableLE.le_iff]
+  simp [Membership.Mem, LawfulUpwardEnumerableLE.le_iff]
   constructor
   · intro h
     obtain ⟨a', rfl, ha'⟩ := UpwardEnumerable.exists_of_succ_le h.1
@@ -804,7 +804,7 @@ theorem mem_of_mem_roc [LE α] [LT α] [UpwardEnumerable α]
     a ∈ r := by
   haveI := UpwardEnumerable.instLETransOfLawfulUpwardEnumerableLE (α := α)
   refine ⟨le_trans hrb ?_, hmem.2⟩
-  simp only [Membership.mem, LawfulUpwardEnumerableLE.le_iff, LawfulUpwardEnumerableLT.lt_iff] at hmem ⊢
+  simp only [Membership.Mem, LawfulUpwardEnumerableLE.le_iff, LawfulUpwardEnumerableLT.lt_iff] at hmem ⊢
   exact UpwardEnumerable.le_of_lt hmem.1
 
 theorem forIn'_eq_ite [LE α] [DecidableLE α] [LT α]
@@ -1014,7 +1014,7 @@ theorem mem_succ_succ_iff [LE α] [LT α] [DecidableLT α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLT α] [LawfulUpwardEnumerableLE α]
     [InfinitelyUpwardEnumerable α] [Rxo.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {lo hi a : α} :
     (a ∈ (succ lo)...(succ hi)) ↔ ∃ a', a = succ a' ∧ a' ∈ lo...hi := by
-  simp [Membership.mem, LawfulUpwardEnumerableLT.lt_iff, LawfulUpwardEnumerableLE.le_iff]
+  simp [Membership.Mem, LawfulUpwardEnumerableLT.lt_iff, LawfulUpwardEnumerableLE.le_iff]
   constructor
   · intro h
     obtain ⟨a', rfl, ha'⟩ := UpwardEnumerable.exists_of_succ_le h.1
@@ -1095,7 +1095,7 @@ theorem mem_of_mem_roo [LE α] [LT α] [UpwardEnumerable α]
     a ∈ r := by
   haveI := UpwardEnumerable.instLETransOfLawfulUpwardEnumerableLE (α := α)
   refine ⟨le_trans hrb ?_, hmem.2⟩
-  simp only [Membership.mem, LawfulUpwardEnumerableLE.le_iff, LawfulUpwardEnumerableLT.lt_iff] at hmem ⊢
+  simp only [Membership.Mem, LawfulUpwardEnumerableLE.le_iff, LawfulUpwardEnumerableLT.lt_iff] at hmem ⊢
   exact UpwardEnumerable.le_of_lt hmem.1
 
 theorem forIn'_eq_ite [LE α] [DecidableLE α] [LT α] [DecidableLT α]
@@ -1238,7 +1238,7 @@ theorem mem_succ_iff [LE α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
     [InfinitelyUpwardEnumerable α] [Rxi.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {lo a : α} :
     (a ∈ (succ lo)...*) ↔ ∃ a', a = succ a' ∧ a' ∈ lo...* := by
-  simp [Membership.mem, LawfulUpwardEnumerableLE.le_iff]
+  simp [Membership.Mem, LawfulUpwardEnumerableLE.le_iff]
   constructor
   · intro h
     obtain ⟨a', rfl, ha'⟩ := UpwardEnumerable.exists_of_succ_le h
@@ -1317,7 +1317,7 @@ theorem mem_of_mem_roi [LE α] [LT α] [UpwardEnumerable α]
     a ∈ r := by
   haveI := UpwardEnumerable.instLETransOfLawfulUpwardEnumerableLE (α := α)
   refine le_trans hrb ?_
-  simp only [Membership.mem, LawfulUpwardEnumerableLE.le_iff, LawfulUpwardEnumerableLT.lt_iff] at hmem ⊢
+  simp only [Membership.Mem, LawfulUpwardEnumerableLE.le_iff, LawfulUpwardEnumerableLT.lt_iff] at hmem ⊢
   exact UpwardEnumerable.le_of_lt hmem
 
 theorem forIn'_eq_match [LE α] [DecidableLE α] [LT α] [DecidableLT α]
@@ -1484,7 +1484,7 @@ theorem mem_succ_succ_iff [LE α] [DecidableLE α] [LT α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLE α] [LawfulUpwardEnumerableLT α]
     [InfinitelyUpwardEnumerable α] [Rxc.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {lo hi a : α} :
     (a ∈ (succ lo)<...=(succ hi)) ↔ ∃ a', a = succ a' ∧ a' ∈ lo<...=hi := by
-  simp [Membership.mem, UpwardEnumerable.le_iff, UpwardEnumerable.lt_iff]
+  simp [Membership.Mem, UpwardEnumerable.le_iff, UpwardEnumerable.lt_iff]
   constructor
   · intro h
     obtain ⟨a', rfl, ha'⟩ := UpwardEnumerable.exists_of_succ_lt h.1
@@ -1559,7 +1559,7 @@ theorem mem_of_mem_of_le [LE α] [LT α] [UpwardEnumerable α] [LawfulUpwardEnum
     [LawfulUpwardEnumerableLE α] [LawfulUpwardEnumerableLT α] {lo lo' hi a : α}
     (h : lo ≤ lo') (hmem : a ∈ lo'<...=hi) :
     a ∈ lo<...=hi := by
-  simp only [Membership.mem, UpwardEnumerable.le_iff, UpwardEnumerable.lt_iff] at h hmem ⊢
+  simp only [Membership.Mem, UpwardEnumerable.le_iff, UpwardEnumerable.lt_iff] at h hmem ⊢
   exact ⟨UpwardEnumerable.lt_of_le_of_lt h hmem.1, hmem.2⟩
 
 theorem forIn'_eq_match [LE α] [DecidableLE α] [LT α] [DecidableLT α]
@@ -1718,7 +1718,7 @@ theorem mem_succ_succ_iff [LT α] [DecidableLT α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
     [InfinitelyUpwardEnumerable α] [Rxo.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {lo hi a : α} :
     (a ∈ (succ lo)<...(succ hi)) ↔ ∃ a', a = succ a' ∧ a' ∈ lo<...hi := by
-  simp [Membership.mem, UpwardEnumerable.lt_iff]
+  simp [Membership.Mem, UpwardEnumerable.lt_iff]
   constructor
   · intro h
     obtain ⟨a', rfl, ha'⟩ := UpwardEnumerable.exists_of_succ_lt h.1
@@ -1956,7 +1956,7 @@ theorem mem_succ_iff [LT α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
     [InfinitelyUpwardEnumerable α] [Rxi.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {lo a : α} :
     (a ∈ (succ lo)<...*) ↔ ∃ a', a = succ a' ∧ a' ∈ lo<...* := by
-  simp [Membership.mem, UpwardEnumerable.lt_iff]
+  simp [Membership.Mem, UpwardEnumerable.lt_iff]
   constructor
   · intro h
     obtain ⟨a', rfl, ha'⟩ := UpwardEnumerable.exists_of_succ_lt h
@@ -2063,7 +2063,7 @@ theorem isEmpty_iff_forall_not_mem [LT α] [DecidableLT α] [UpwardEnumerable α
     [Rxi.HasSize α] [Rxi.LawfulHasSize α] [LawfulUpwardEnumerableLT α] [Rxi.IsAlwaysFinite α]
     [LawfulUpwardEnumerable α] :
     r.isEmpty ↔ ∀ a, ¬ a ∈ r := by
-  simp only [isEmpty, Option.isNone_iff_eq_none, Membership.mem, UpwardEnumerable.lt_iff,
+  simp only [isEmpty, Option.isNone_iff_eq_none, Membership.Mem, UpwardEnumerable.lt_iff,
     UpwardEnumerable.lt_iff_exists, not_exists]
   constructor
   · intro h a n hs
@@ -2172,7 +2172,7 @@ theorem mem_iff_mem_rcc [LE α] [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α] [LawfulUpwardEnumerableLeast? α]
     [Rxc.IsAlwaysFinite α] {a : α} :
     a ∈ r ↔ a ∈ ((UpwardEnumerable.least (hn := ⟨r.upper⟩))...=r.upper) := by
-  simp [Membership.mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
+  simp [Membership.Mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
 
 theorem mem_toList_iff_mem [LE α] [DecidableLE α] [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α] [LawfulUpwardEnumerableLeast? α]
@@ -2223,7 +2223,7 @@ theorem mem_succ_iff [LE α] [DecidableLE α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
     [InfinitelyUpwardEnumerable α] [Rxc.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {hi a : α} :
     (a ∈ *...=(succ hi)) ↔ (a ∈ *...=hi) ∨ a = succ hi := by
-  simp only [Membership.mem, UpwardEnumerable.le_iff]
+  simp only [Membership.Mem, UpwardEnumerable.le_iff]
   constructor
   · intro h
     match h with
@@ -2242,7 +2242,7 @@ theorem succ_mem_succ_iff [LE α] [DecidableLE α] [UpwardEnumerable α]
     [InfinitelyUpwardEnumerable α]
     [Rxc.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {hi a : α} :
     (succ a ∈ *...=(succ hi)) ↔ a ∈ *...=hi := by
-  simp [Membership.mem,UpwardEnumerable.le_iff, UpwardEnumerable.succ_le_succ_iff]
+  simp [Membership.Mem,UpwardEnumerable.le_iff, UpwardEnumerable.succ_le_succ_iff]
 
 theorem toList_succ_eq_map [LE α] [DecidableLE α] [Least? α]
     [UpwardEnumerable α] [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
@@ -2260,7 +2260,7 @@ theorem toList_succ_eq_map [LE α] [DecidableLE α] [Least? α]
     · exact fun _ _ => UpwardEnumerable.succ_lt_succ_iff.mpr
     · exact pairwise_toList_upwardEnumerableLt
   · simp only [mem_toList_iff_mem, List.mem_cons, List.mem_map]
-    simp only [Membership.mem, UpwardEnumerable.le_iff]
+    simp only [Membership.Mem, UpwardEnumerable.le_iff]
     intro a
     haveI : Nonempty α := ⟨hi⟩
     by_cases hle : UpwardEnumerable.LE (succ UpwardEnumerable.least) a
@@ -2382,7 +2382,7 @@ theorem isEmpty_iff_forall_not_mem [LE α] [UpwardEnumerable α]
     [Rxc.HasSize α] [Rxc.LawfulHasSize α] [LawfulUpwardEnumerableLE α]
     [Rxc.IsAlwaysFinite α] [LawfulUpwardEnumerable α] :
     r.isEmpty ↔ ∀ a, ¬ a ∈ r := by
-  simpa [isEmpty, Membership.mem]
+  simpa [isEmpty, Membership.Mem]
     using ⟨r.upper, UpwardEnumerable.le_iff.mpr (UpwardEnumerable.le_refl _)⟩
 
 end Ric
@@ -2496,13 +2496,13 @@ theorem mem_iff_mem_rco [LE α] [LT α] [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α] [LawfulUpwardEnumerableLeast? α]
     [Rxo.IsAlwaysFinite α] {a : α} :
     a ∈ r ↔ a ∈ ((UpwardEnumerable.least (hn := ⟨r.upper⟩))...r.upper) := by
-  simp [Membership.mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
+  simp [Membership.Mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
 
 theorem mem_toList_iff_mem [LT α] [DecidableLT α] [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α] [LawfulUpwardEnumerableLeast? α]
     [Rxo.IsAlwaysFinite α] {a : α} : a ∈ r.toList ↔ a ∈ r := by
   simp only [toList_eq_ite_roo, List.mem_ite_nil_right, List.mem_cons, Roo.mem_toList_iff_mem]
-  simp only [Membership.mem]
+  simp only [Membership.Mem]
   constructor
   · rintro ⟨h₁, h₂⟩
     cases h₂ <;> rename_i h
@@ -2528,7 +2528,7 @@ theorem pairwise_toList_upwardEnumerableLt [LT α] [DecidableLT α] [Least? α]
   split
   · refine List.Pairwise.cons ?_ ?_
     · simp only [Roo.mem_toList_iff_mem]
-      simp +contextual [Membership.mem, UpwardEnumerable.lt_iff]
+      simp +contextual [Membership.Mem, UpwardEnumerable.lt_iff]
     · exact Roo.pairwise_toList_upwardEnumerableLt
   · simp
 
@@ -2565,7 +2565,7 @@ theorem mem_succ_iff [LT α] [DecidableLT α] [UpwardEnumerable α]
     [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
     [InfinitelyUpwardEnumerable α] [Rxo.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {hi a : α} :
     (a ∈ *...(succ hi)) ↔ (a ∈ *...hi) ∨ a = hi := by
-  simp [Membership.mem, UpwardEnumerable.lt_iff, UpwardEnumerable.lt_succ_iff,
+  simp [Membership.Mem, UpwardEnumerable.lt_iff, UpwardEnumerable.lt_succ_iff,
     UpwardEnumerable.le_iff_lt_or_eq]
 
 theorem succ_mem_succ_iff [LT α] [DecidableLT α] [UpwardEnumerable α]
@@ -2573,7 +2573,7 @@ theorem succ_mem_succ_iff [LT α] [DecidableLT α] [UpwardEnumerable α]
     [InfinitelyUpwardEnumerable α]
     [Rxo.IsAlwaysFinite α] [LawfulUpwardEnumerable α] {hi a : α} :
     (succ a ∈ *...(succ hi)) ↔ a ∈ *...hi := by
-  simp [Membership.mem, UpwardEnumerable.lt_iff, UpwardEnumerable.succ_lt_succ_iff]
+  simp [Membership.Mem, UpwardEnumerable.lt_iff, UpwardEnumerable.succ_lt_succ_iff]
 
 theorem toList_succ_eq_map [LT α] [DecidableLT α] [Least? α]
     [UpwardEnumerable α] [LinearlyUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
@@ -2591,7 +2591,7 @@ theorem toList_succ_eq_map [LT α] [DecidableLT α] [Least? α]
     · exact fun _ _ => UpwardEnumerable.succ_lt_succ_iff.mpr
     · exact pairwise_toList_upwardEnumerableLt
   · simp only [mem_toList_iff_mem, List.mem_cons, List.mem_map]
-    simp only [Membership.mem, UpwardEnumerable.lt_iff]
+    simp only [Membership.Mem, UpwardEnumerable.lt_iff]
     intro a
     haveI : Nonempty α := ⟨hi⟩
     by_cases hle : UpwardEnumerable.LE (succ UpwardEnumerable.least) a
@@ -2713,7 +2713,7 @@ theorem isEmpty_iff_forall_not_mem [LT α] [DecidableLT α] [Least? α] [UpwardE
     [LawfulUpwardEnumerableLT α] [LawfulUpwardEnumerableLeast? α] [LawfulUpwardEnumerable α] :
     r.isEmpty ↔ ∀ a, ¬ a ∈ r := by
   haveI : Nonempty α := ⟨r.upper⟩
-  simp only [isEmpty, UpwardEnumerable.lt_iff, decide_eq_true_eq, Membership.mem]
+  simp only [isEmpty, UpwardEnumerable.lt_iff, decide_eq_true_eq, Membership.Mem]
   constructor
   · intro h a
     refine (h UpwardEnumerable.least UpwardEnumerable.least?_eq_some).imp fun h => ?_
@@ -2795,7 +2795,7 @@ theorem mem_iff_mem_rci [LE α] [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α] [LawfulUpwardEnumerableLeast? α]
     [Rxi.IsAlwaysFinite α] {a : α} :
     a ∈ r ↔ a ∈ ((UpwardEnumerable.least (hn := ⟨a⟩))...*) := by
-  simp [Membership.mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
+  simp [Membership.Mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
 
 theorem mem_toList [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLeast? α]
@@ -2804,7 +2804,7 @@ theorem mem_toList [Least? α] [UpwardEnumerable α]
   haveI : LawfulUpwardEnumerableLE α := ⟨fun _ _ => Iff.rfl⟩
   simp only [toList_eq_match_rci, UpwardEnumerable.least?_eq_some (hn := ⟨a⟩),
     Rci.mem_toList_iff_mem]
-  simp [Membership.mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
+  simp [Membership.Mem, UpwardEnumerable.le_iff, UpwardEnumerable.least_le]
 
 theorem mem_toArray [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLeast? α]
@@ -2915,7 +2915,7 @@ theorem isEmpty_iff [Least? α] [UpwardEnumerable α] [LawfulUpwardEnumerableLea
 theorem isEmpty_iff_forall_not_mem [LT α] [DecidableLT α] [Least? α] [UpwardEnumerable α]
     [LawfulUpwardEnumerableLT α] [LawfulUpwardEnumerableLeast? α] [LawfulUpwardEnumerable α] :
     r.isEmpty ↔ ∀ a, ¬ a ∈ r := by
-  simp only [isEmpty_iff, Membership.mem, not_true_eq_false]
+  simp only [isEmpty_iff, Membership.Mem, not_true_eq_false]
   apply Iff.intro
   · exact fun h a => h ⟨a⟩
   · exact fun | h, ⟨a⟩ => h a

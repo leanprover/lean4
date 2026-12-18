@@ -76,7 +76,7 @@ def simpEq? (e : Expr) : MetaM (Option (Expr × Expr)) := do
 
 def simpLe? (e : Expr) (checkIfModified : Bool) : MetaM (Option (Expr × Expr)) := do
   -- If `e` is not already a `≤`, then we should not check whether it has changed.
-  let checkIfModified := e.isAppOf ``LE.le && checkIfModified
+  let checkIfModified := e.isAppOf ``LE.LE && checkIfModified
   let some (a, b, atoms) ← leCnstr? e | return none
   let e := mkIntLE (← a.denoteExpr (atoms[·]!)) (← b.denoteExpr (atoms[·]!))
   let p := a.sub b |>.norm
@@ -111,19 +111,19 @@ def simpRel? (e : Expr) : MetaM (Option (Expr × Expr)) := do
     let mut eNew? := none
     let mut h₁    := default
     match_expr arg with
-    | LE.le α _ lhs rhs =>
+    | LE.LE α _ lhs rhs =>
       let_expr Int ← α | pure ()
       eNew?   := some (mkIntLE (mkIntAdd rhs (mkIntLit 1)) lhs)
       h₁      := mkApp2 (mkConst ``Int.not_le_eq) lhs rhs
-    | GE.ge α _ lhs rhs =>
+    | GE.GE α _ lhs rhs =>
       let_expr Int ← α | pure ()
       eNew?   := some (mkIntLE (mkIntAdd lhs (mkIntLit 1)) rhs)
       h₁      := mkApp2 (mkConst ``Int.not_ge_eq) lhs rhs
-    | LT.lt α _ lhs rhs =>
+    | LT.LT α _ lhs rhs =>
       let_expr Int ← α | pure ()
       eNew?   := some (mkIntLE rhs lhs)
       h₁      := mkApp2 (mkConst ``Int.not_lt_eq) lhs rhs
-    | GT.gt α _ lhs rhs =>
+    | GT.GT α _ lhs rhs =>
       let_expr Int ← α | pure ()
       eNew?   := some (mkIntLE lhs rhs)
       h₁      := mkApp2 (mkConst ``Int.not_gt_eq) lhs rhs

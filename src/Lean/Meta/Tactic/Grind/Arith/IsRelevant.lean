@@ -25,10 +25,10 @@ partial def isRelevantPred (e : Expr) : GoalM Bool :=
   | Not p => isRelevantPred p
   | And p q => isRelevantPred p <||> isRelevantPred q
   | Or p q => isRelevantPred p <||> isRelevantPred q
-  | LE.le α _ _ _ => isSupportedType α
-  | LT.lt α _ _ _ => isSupportedType α
+  | LE.LE α _ _ _ => isSupportedType α
+  | LT.LT α _ _ _ => isSupportedType α
   | Eq α _ _ => isSupportedType α
-  | Dvd.dvd α _ _ _ => isSupportedType α
+  | Dvd.Dvd α _ _ _ => isSupportedType α
   | _ => return false
 
 end Lean.Meta.Grind.Arith

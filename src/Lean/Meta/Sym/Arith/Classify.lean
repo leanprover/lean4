@@ -228,13 +228,13 @@ private def tryOrder? (type : Expr) : SymM (Option Nat) := do
   let isPartialInst? ← mkIsPartialOrderInst? u type (some leInst)
   let isLinearPreInst? ← mkIsLinearPreorderInst? u type (some leInst)
   let ltInst? ← synthInstance? (mkApp (mkConst ``LT [u]) type)
-  let leFn ← canonFn <| mkApp2 (mkConst ``LE.le [u]) type leInst
+  let leFn ← canonFn <| mkApp2 (mkConst ``LE.LE [u]) type leInst
   let (lawfulOrderLTInst?, ltFn?) ← if let some ltInst := ltInst? then
     let inst? ← mkLawfulOrderLTInst? u type ltInst? (some leInst)
     if inst?.isNone then
       pure (none, none)
     else
-      pure (inst?, some (← canonFn <| mkApp2 (mkConst ``LT.lt [u]) type ltInst))
+      pure (inst?, some (← canonFn <| mkApp2 (mkConst ``LT.LT [u]) type ltInst))
   else
     pure (none, none)
   -- The ring link is used by `grind order` for offsets and by the `Sym.Arith` normalizer for

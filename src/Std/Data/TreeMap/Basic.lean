@@ -129,7 +129,7 @@ def contains (l : TreeMap α β cmp) (a : α) : Bool :=
   l.inner.contains a
 
 instance : Membership α (TreeMap α β cmp) where
-  mem m a := m.contains a
+  Mem m a := m.contains a
 
 instance {m : TreeMap α β cmp} {a : α} : Decidable (a ∈ m) :=
   inferInstanceAs <| Decidable (m.contains a)

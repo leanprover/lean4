@@ -284,10 +284,10 @@ public structure Log.Pos where
 public instance : OfNat Log.Pos (nat_lit 0) := ⟨⟨0⟩⟩
 public instance : Ord Log.Pos := ⟨(compare ·.val ·.val)⟩
 public instance : LT Log.Pos := ⟨(·.val < ·.val)⟩
-public instance : DecidableRel (LT.lt (α := Log.Pos)) :=
+public instance : DecidableRel (LT.LT (α := Log.Pos)) :=
   inferInstanceAs (DecidableRel (α := Log.Pos) (β := Log.Pos) (·.val < ·.val))
 public instance : LE Log.Pos := ⟨(·.val ≤ ·.val)⟩
-public instance : DecidableRel (LE.le (α := Log.Pos)) :=
+public instance : DecidableRel (LE.LE (α := Log.Pos)) :=
   inferInstanceAs (DecidableRel (α := Log.Pos) (β := Log.Pos) (·.val ≤ ·.val))
 public instance : Min Log.Pos := minOfLe
 public instance : Max Log.Pos := maxOfLe

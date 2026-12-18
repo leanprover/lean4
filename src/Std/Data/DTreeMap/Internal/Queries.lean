@@ -53,7 +53,7 @@ def contains [Ord α] (k : α) (t : Impl α β) : Bool :=
     | .eq => true
 
 instance [Ord α] : Membership α (Impl α β) where
-  mem t a := t.contains a
+  Mem t a := t.contains a
 
 theorem mem_iff_contains {_ : Ord α} {t : Impl α β} {k : α} : k ∈ t ↔ t.contains k :=
   Iff.rfl
@@ -67,13 +67,13 @@ instance [Ord α] {m : Impl α β} {a : α} : Decidable (a ∈ m) :=
 theorem Ordered.mem_inner_iff_mem_right [Ord α] (sz a v) (l r : Impl α β)
     (k : α) (h : compare k a = .gt) :
     k ∈ inner sz a v l r ↔ k ∈ r := by
-  simp only [Membership.mem, contains]
+  simp only [Membership.Mem, contains]
   split <;> simp_all
 
 theorem Ordered.mem_inner_iff_mem_left [Ord α] (sz a v) (l r : Impl α β)
     (k : α) (h : compare k a = .lt) :
     k ∈ inner sz a v l r ↔ k ∈ l := by
-  simp only [Membership.mem, contains]
+  simp only [Membership.Mem, contains]
   split <;> simp_all
 
 /-- Returns `true` if the tree is empty. -/

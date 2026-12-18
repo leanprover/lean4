@@ -1049,7 +1049,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG dae5c6174d398fb0ddb71f50ac37e29fd60ccbe8
+    GIT_TAG 61dd3abd7ed891256ca75f5033a3653f2f3d0179
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON
@@ -1087,7 +1087,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG f1fc233df3ac73d3204c68b12c818e93a73f3af6
+    GIT_TAG f902c7760ff8f4a63d711d8427ba6b10401630da
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked

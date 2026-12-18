@@ -88,7 +88,7 @@ predictable subset. Key design choices:
   **Why `MetaM` `simp` cannot make this assumption**: The simplifier in `MetaM` is designed for interactive use,
   where users want to preserve their abstractions. Even reducible definitions may represent meaningful
   abstractions that users may not want unfolded. For example, when applying `simp` to `x ≥ y`, users
-  typically do not want it transformed to `y ≤ x` just because `GE.ge` is a reducible abbreviation.
+  typically do not want it transformed to `y ≤ x` just because `GE.GE` is a reducible abbreviation.
 
 2. **Proofs are ignored.** We skip proof arguments during matching due to proof irrelevance. Proofs are
    "noisy": they are typically built using different automation or manually, so we can have radically

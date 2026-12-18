@@ -37,13 +37,13 @@ structure WallTime where
   deriving Repr, DecidableEq, Inhabited
 
 instance : LE WallTime where
-  le x y := x.val ≤ y.val
+  LE x y := x.val ≤ y.val
 
 instance { x y : WallTime } : Decidable (x ≤ y) :=
   inferInstanceAs (Decidable (x.val ≤ y.val))
 
 instance : LT WallTime where
-  lt x y := x.val < y.val
+  LT x y := x.val < y.val
 
 instance { x y : WallTime } : Decidable (x < y) :=
   inferInstanceAs (Decidable (x.val < y.val))

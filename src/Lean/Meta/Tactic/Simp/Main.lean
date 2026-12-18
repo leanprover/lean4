@@ -486,14 +486,17 @@ private def doNotVisitProofs : DSimproc := fun e => do
   else
     return .continue e
 
-/-- Helper `dsimproc` for `doNotVisitOfNat` and `doNotVisitOfScientific` -/
-private def doNotVisit (pred : Expr → Bool) (declName : Name) : DSimproc := fun e => do
+/--
+Helper `dsimproc` for `doNotVisitOfNat` and `doNotVisitOfScientific`. `dpost` is the post step of
+`dsimp`.
+-/
+private def doNotVisit (pred : Expr → Bool) (declName : Name) (dpost : DSimproc) : DSimproc := fun e => do
   if pred e then
     if (← readThe Simp.Context).isDeclToUnfold declName then
       return .continue e
     else
       -- Users may have added a `[simp]` rfl theorem for the literal
-      match (← (← getMethods).dpost e) with
+      match (← dpost e) with
       | .continue none => return .done e
       | r => return r
   else
@@ -504,17 +507,19 @@ Auxiliary `dsimproc` for not visiting `OfNat.ofNat` application subterms.
 This is the `dsimp` equivalent of the approach used at `visitApp`.
 Recall that we fold orphan raw Nat literals.
 -/
-private def doNotVisitOfNat : DSimproc := doNotVisit isOfNatNatLit ``OfNat.ofNat
+private def doNotVisitOfNat (dpost : DSimproc) : DSimproc :=
+  doNotVisit isOfNatNatLit ``OfNat.ofNat dpost
 
 /--
 Auxiliary `dsimproc` for not visiting `OfScientific.ofScientific` application subterms.
 -/
-private def doNotVisitOfScientific : DSimproc := doNotVisit isOfScientificLit ``OfScientific.ofScientific
+private def doNotVisitOfScientific (dpost : DSimproc) : DSimproc :=
+  doNotVisit isOfScientificLit ``OfScientific.ofScientific dpost
 
 /--
 Auxiliary `dsimproc` for not visiting `Char` literal subterms.
 -/
-private def doNotVisitCharLit : DSimproc := doNotVisit isCharLit ``Char.ofNat
+private def doNotVisitCharLit (dpost : DSimproc) : DSimproc := doNotVisit isCharLit ``Char.ofNat dpost
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_dsimp]
@@ -527,16 +532,18 @@ private def dsimpImpl (e : Expr) : SimpM Expr := do
   let m ← getMethods
   let ctx ← readThe Simp.Context
   if ctx.preventMistypedInstances then
-    let pre (guard? : Option StepGuard) : DSimproc :=
-      guardedStep guard? m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit
-        >> doNotVisitProofs
-    let post (guard? : Option StepGuard) : DSimproc :=
-      guardedStep guard? m.dpost >> guardedStep guard? dsimpReduce
+    let pre (stepGuard? : Option StepGuard) : DSimproc :=
+      let dpost := guardedStep stepGuard? m.dpost
+      guardedStep stepGuard? m.dpre >> doNotVisitOfNat dpost >> doNotVisitOfScientific dpost
+        >> doNotVisitCharLit dpost >> doNotVisitProofs
+    let post (stepGuard? : Option StepGuard) : DSimproc :=
+      guardedStep stepGuard? m.dpost >> guardedStep stepGuard? dsimpReduce
     return ← withInDSimpWithCache fun cache =>
       guardedTransformWithCache e cache pre post guard?
         (usedLetOnly := cfg.zeta || cfg.zetaUnused)
         (skipInstances := !cfg.instances)
-  let pre := m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit >> doNotVisitProofs
+  let pre := m.dpre >> doNotVisitOfNat m.dpost >> doNotVisitOfScientific m.dpost
+    >> doNotVisitCharLit m.dpost >> doNotVisitProofs
   let post := m.dpost >> dsimpReduce
   withInDSimpWithCache fun cache => do
     transformWithCache e cache
@@ -774,9 +781,17 @@ call, unless `warning.simp.mistypedInstance` is off.
 private def reportRefusal (s : State) : MetaM State := do
   let some msg := s.refusal? | return s
   if warning.simp.mistypedInstance.get (← getOptions) then
-    logWarning <| m!"The simplifier did not {msg}." ++ .note m!"Disable this warning with \
+    let msg := m!"The simplifier did not {msg}." ++ .note m!"Disable this warning with \
       `set_option warning.simp.mistypedInstance false`, or the whole check with `set_option \
       backward.dsimp.preventMistypedInstances false`."
+    -- Tactics such as `simp_all` run `simp` several times at the same position. Report each
+    -- refusal there only once.
+    let pos := (← getFileMap).toPosition ((← getRef).getPos?.getD 0)
+    let text ← msg.toString
+    let reported ← (← getThe Core.State).messages.toList.anyM fun m =>
+      if m.severity == .warning && m.pos == pos then return (← m.data.toString) == text
+      else return false
+    unless reported do logWarning msg
   return { s with refusal? := none }
 
 def mainCore (e : Expr) (ctx : Context) (s : State := {}) (methods : Methods := {}) : MetaM (Result × State) := do

@@ -131,9 +131,9 @@ private partial def visitLambda (w : Walk) (guard? : Option StepGuard) (fvars : 
     (e : Expr) : WalkM Expr := do
   match e with
   | .lam n d b c =>
+    let eInst := e.instantiateRev fvars
     let dGuard? := subtermGuard guard? fun d =>
-      let e := e.instantiateRev fvars
-      mkLambdaFVars fvars (e.updateLambdaE! d e.bindingBody!)
+      mkLambdaFVars fvars (eInst.updateLambdaE! d eInst.bindingBody!)
     withLocalDecl n c (← visit w dGuard? (d.instantiateRev fvars)) fun x =>
       visitLambda w guard? (fvars.push x) b
   | e =>
@@ -145,9 +145,9 @@ private partial def visitForall (w : Walk) (guard? : Option StepGuard) (fvars : 
     (e : Expr) : WalkM Expr := do
   match e with
   | .forallE n d b c =>
+    let eInst := e.instantiateRev fvars
     let dGuard? := subtermGuard guard? fun d =>
-      let e := e.instantiateRev fvars
-      mkForallFVars fvars (e.updateForallE! d e.bindingBody!)
+      mkForallFVars fvars (eInst.updateForallE! d eInst.bindingBody!)
     withLocalDecl n c (← visit w dGuard? (d.instantiateRev fvars)) fun x =>
       visitForall w guard? (fvars.push x) b
   | e =>
@@ -159,11 +159,12 @@ private partial def visitLet (w : Walk) (guard? : Option StepGuard) (fvars : Arr
     (e : Expr) : WalkM Expr := do
   match e with
   | .letE n t v b nondep =>
+    let eInst := e.instantiateRev fvars
     let t := t.instantiateRev fvars
     let v := v.instantiateRev fvars
     let rebuild (t v : Expr) :=
       mkLetFVars (usedLetOnly := w.usedLetOnly) (generalizeNondepLet := false) fvars
-        ((e.instantiateRev fvars).updateLetE! t v (e.instantiateRev fvars).letBody!)
+        (eInst.updateLetE! t v eInst.letBody!)
     let t' ← visit w (subtermGuard guard? fun t => rebuild t v) t
     let v ← visit w (subtermGuard guard? fun v => rebuild t' v) v
     withLetDecl n t' v (nondep := nondep) fun x =>
@@ -214,7 +215,7 @@ private partial def visitAppGuarded (w : Walk) (guard? : Option StepGuard) (f : 
     let infos := (← getFunInfoNArgs f args.size).paramInfo
     for i in *...args.size do
       if w.skipInstances && infos[i]?.any (·.isInstance) then continue
-      let check := infos[i]?.any isInstanceParam || hasInstanceDeps infos i
+      let check := infos[i]?.any isInstanceParam || hasInstanceDeps infos args.size i
       args := args.set! i (← visit w (← appGuard guard? f args (some i) check) args[i]!)
     -- A rewrite that `dsimp` kept in this round can make a refused one admissible. The admission
     -- counter does not tell this, because it also counts admissions inside first passes that

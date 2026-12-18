@@ -693,13 +693,9 @@ where
     else
       e
 
-/--
-Given a simplified function result `r` and arguments `args`, simplify arguments using `simp` and `dsimp`.
-The resulting proof is built using `congr` and `congrFun` theorems.
--/
 private def dsimpArgGuarded (arg : Expr) (app : Expr × Array Expr) : SimpM Expr := do
-  let some guard ← appGuard none app.1 app.2 (some 0) (check := true) | dsimp arg
-  modify fun s => { s with nextGuard? := some guard }
+  let guard? ← appGuard none app.1 app.2 (some 0) (check := true)
+  modify fun s => { s with nextGuard? := guard? }
   dsimp arg
 
 /--
@@ -713,8 +709,10 @@ argument in `rest` is not usable any more (see `Simp.InstanceGuard` and `withArg
 -/
 @[inline] def dsimpArg (arg : Expr) (infos : Array ParamInfo) (i : Nat)
     (app : Unit → Expr × Array Expr) : SimpM Expr := do
-  if (← readThe Simp.Context).guardArgs && hasInstanceDeps infos i then
-    dsimpArgGuarded arg (app ())
+  unless (← readThe Simp.Context).guardArgs do return ← dsimp arg
+  let app := app ()
+  if infos[i]?.any isInstanceParam || hasInstanceDeps infos (i + app.2.size) i then
+    dsimpArgGuarded arg app
   else
     dsimp arg
 
@@ -737,6 +735,10 @@ def withArgGuards (e : Expr) (expr? : α → Option Expr) (x : SimpM α) : SimpM
     return r
   withTheReader Simp.Context ({ · with guardArgs := true }) x
 
+/--
+Given a simplified function result `r` and arguments `args`, simplify arguments using `simp` and `dsimp`.
+The resulting proof is built using `congr` and `congrFun` theorems.
+-/
 def congrArgs (r : Result) (args : Array Expr) : SimpM Result := do
   if args.isEmpty then
     return r

@@ -106,19 +106,22 @@ def checkInstanceArgs (f : Expr) (args : Array Expr) (f' : Expr) (args' : Array 
   return none
 
 /--
-Whether the parameter can take an instance argument. `ParamInfo.isInstance` alone misses a binder
-`[i : α]` whose type is a class only after instantiation.
+Whether the parameter can take an instance argument (a non-explicit argument of class type, see
+`checkInstanceArgs`). `ParamInfo.isInstance` alone misses binders such as `[i : α]` and `{i : α}`,
+whose type becomes a class only through earlier arguments.
 -/
 def isInstanceParam (info : ParamInfo) : Bool :=
   info.isInstance || info.binderInfo.isInstImplicit
+    || (!info.binderInfo.isExplicit && !info.backDeps.isEmpty)
 
 /--
-Whether the type of an instance argument of a function with the parameters `infos` can depend on
-the argument at position `i`. This is a cheap test that decides whether the argument needs a guard.
-It is `true` for arguments beyond `infos`, because nothing is known about them.
+Whether the type of an instance argument of an application with `numArgs` arguments, whose head has
+the parameters `infos`, can depend on the argument at position `i`. This is a cheap test that
+decides whether the argument needs a guard. It is `true` if the application has more arguments than
+`infos` describes, because the types of the extra arguments come from the result type of the head.
 -/
-def hasInstanceDeps (infos : Array ParamInfo) (i : Nat) : Bool :=
-  i ≥ infos.size || infos.any (start := i + 1) fun info =>
+def hasInstanceDeps (infos : Array ParamInfo) (numArgs i : Nat) : Bool :=
+  numArgs > infos.size || infos.any (start := i + 1) fun info =>
     isInstanceParam info && info.backDeps.contains i
 
 /--

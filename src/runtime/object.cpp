@@ -756,7 +756,15 @@ extern "C" LEAN_EXPORT void lean_mark_mt(object * o) {
 
 LEAN_THREAD_PTR(lean_task_object, g_current_task_object);
 
-static lean_task_imp * alloc_task_imp(obj_arg c, unsigned prio, bool keep_alive) {
+static obj_res task_bind_resume(obj_arg t, obj_arg) {
+    lean_assert(lean_to_task(t)->m_value);
+    b_obj_res v = lean_to_task(t)->m_value;
+    lean_inc(v);
+    lean_dec_ref(t);
+    return v;
+}
+
+static lean_task_imp * alloc_task_imp(obj_arg c, unsigned prio, bool keep_alive, bool is_bind = false) {
     lean_task_imp * imp = (lean_task_imp*)lean_alloc_small_object(sizeof(lean_task_imp));
     imp->m_closure     = c;
     imp->m_head_dep    = nullptr;
@@ -765,6 +773,7 @@ static lean_task_imp * alloc_task_imp(obj_arg c, unsigned prio, bool keep_alive)
     imp->m_canceled    = false;
     imp->m_keep_alive  = keep_alive;
     imp->m_deleted     = false;
+    imp->m_is_bind     = is_bind;
     return imp;
 }
 
@@ -926,15 +935,37 @@ class task_manager {
             return;
         }
         reset_heartbeat();
-        object * v = nullptr;
+
+        // Either, `v` contains the result and dependency is `nullptr`,
+        // or our task was a bind and `v` contains the continuation and
+        // `dependency` contains the task that we need to wait for before
+        // executing the continuation.
+        //
+        // In the second case, the continuation closure owns the task, so
+        // in both cases, `v` is what we need to decrement if we are deleted.
+        object * v;
+        lean_task_object * dependency = nullptr;
         {
             scoped_current_task_object scope_cur_task(t);
             object * c = imp->m_closure;
             imp->m_closure = nullptr;
             lock.unlock();
             v = lean_apply_1(c, box(0));
-            // If deactivation was delayed by `m_keep_alive`, deactivate after the final execution (`v != nulltpr`)
-            if (v != nullptr && imp->m_keep_alive) {
+            if (imp->m_is_bind) {
+                imp->m_is_bind = false;
+                lean_task_object * inner = lean_to_task(v);
+                if (object * result = inner->m_value) {
+                    lean_inc(result);
+                    lean_dec_ref(v);
+                    v = result;
+                } else {
+                    dependency = inner;
+                    v = mk_closure_2_1(task_bind_resume, v);
+                    mark_mt(v);
+                }
+            }
+            // Keep the task alive across suspension until its final execution.
+            if (!dependency && imp->m_keep_alive) {
                 lean_dec_ref((lean_object*)t);
             }
             lock.lock();
@@ -942,21 +973,16 @@ class task_manager {
         lean_assert(imp);
         if (imp->m_deleted) {
             lock.unlock();
-            if (v) lean_dec(v);
+            lean_dec(v);
             free_task(t);
             lock.lock();
-        } else if (v != nullptr) {
+        } else if (!dependency) {
             lean_assert(imp->m_closure == nullptr);
             resolve_core(lock, t, v);
         } else {
-            // `bind` task has not finished yet, re-add as dependency of nested task
-            // NOTE: closure MUST be extracted before unlocking the mutex as otherwise
-            // another thread could deactivate the task and empty `m_clousure` in
-            // between.
-            object * c = imp->m_closure;
-            lock.unlock();
-            add_dep(lean_to_task(closure_arg_cptr(c)[0]), t);
-            lock.lock();
+            // Keep the lock through registration: deactivation can free the closure and its inner task.
+            imp->m_closure = v;
+            add_dep_core(lock, dependency, t);
         }
     }
 
@@ -992,6 +1018,16 @@ class task_manager {
             }
             it = next_it;
         }
+    }
+
+    void add_dep_core(unique_lock<mutex> & lock, lean_task_object * t1, lean_task_object * t2) {
+        lean_assert(t2->m_value == nullptr);
+        if (t1->m_value) {
+            enqueue_core(lock, t2);
+            return;
+        }
+        t2->m_imp.load(std::memory_order_relaxed)->m_next_dep = t1->m_imp.load(std::memory_order_relaxed)->m_head_dep;
+        t1->m_imp.load(std::memory_order_relaxed)->m_head_dep = t2;
     }
 
     object * wait_any_check(object * task_list) {
@@ -1068,13 +1104,7 @@ public:
             return;
         }
         unique_lock<mutex> lock(m_mutex);
-        lean_assert(t2->m_value == nullptr);
-        if (t1->m_value) {
-            enqueue_core(lock, t2);
-            return;
-        }
-        t2->m_imp.load(std::memory_order_relaxed)->m_next_dep = t1->m_imp.load(std::memory_order_relaxed)->m_head_dep;
-        t1->m_imp.load(std::memory_order_relaxed)->m_head_dep = t2;
+        add_dep_core(lock, t1, t2);
     }
 
     void wait_for(lean_task_object * t) {
@@ -1244,12 +1274,12 @@ static inline void lean_set_task_header(lean_object * o) {
     o->m_cs_sz    = 0;
 }
 
-static lean_task_object * alloc_task(obj_arg c, unsigned prio, bool keep_alive) {
+static lean_task_object * alloc_task(obj_arg c, unsigned prio, bool keep_alive, bool is_bind = false) {
     lean_mark_mt(c);
     lean_task_object * o = (lean_task_object*)lean_alloc_small_object(sizeof(lean_task_object));
     lean_set_task_header((lean_object*)o);
     o->m_value = nullptr;
-    o->m_imp   = alloc_task_imp(c, prio, keep_alive);
+    o->m_imp   = alloc_task_imp(c, prio, keep_alive, is_bind);
     if (keep_alive)
         lean_inc_ref((lean_object*)o);
     return o;
@@ -1317,43 +1347,13 @@ extern "C" LEAN_EXPORT b_obj_res lean_task_get(b_obj_arg t) {
     return r;
 }
 
-static obj_res task_bind_fn2(obj_arg t, obj_arg) {
-    lean_assert(lean_to_task(t)->m_value);
-    b_obj_res v = lean_to_task(t)->m_value;
-    lean_inc(v);
-    lean_dec_ref(t);
-    return v;
-}
-
-static obj_res task_bind_fn1(obj_arg x, obj_arg f, obj_arg) {
-    b_obj_res v = lean_to_task(x)->m_value;
-    lean_assert(v != nullptr);
-    lean_inc(v);
-    lean_dec_ref(x);
-    obj_res new_task = lean_apply_1(f, v);
-    lean_assert(lean_is_task(new_task));
-    v = lean_to_task(new_task)->m_value;
-    if (v) {
-        lean_inc(v);
-        lean_dec_ref(new_task);
-        return v;
-    } else {
-        lean_task_imp* imp = g_current_task_object->m_imp.load(std::memory_order::relaxed);
-        lean_assert(imp);
-        lean_assert(imp->m_closure == nullptr);
-        obj_res c = mk_closure_2_1(task_bind_fn2, new_task);
-        mark_mt(c);
-        imp->m_closure = c;
-        return nullptr; /* notify queue that task did not finish yet. */
-    }
-}
-
 extern "C" LEAN_EXPORT obj_res lean_task_bind_core(obj_arg x, obj_arg f, unsigned prio,
       bool sync, bool keep_alive) {
     if (!g_task_manager || (sync && lean_to_task(x)->m_value)) {
         return apply_1(f, lean_task_get_own(x));
     } else {
-        lean_task_object * new_task = alloc_task(mk_closure_3_2(task_bind_fn1, x, f), sync ? LEAN_SYNC_PRIO : prio, keep_alive);
+        lean_task_object * new_task = alloc_task(mk_closure_3_2(task_map_fn, f, x),
+            sync ? LEAN_SYNC_PRIO : prio, keep_alive, /* is_bind */ true);
         g_task_manager->add_dep(lean_to_task(x), new_task);
         return (lean_object*)new_task;
     }

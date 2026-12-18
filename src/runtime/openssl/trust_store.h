@@ -25,7 +25,7 @@ enum class system_trust {
     failed,  // they are there and could not all be read or added
 };
 
-// Makes `ctx` trust the platform's root certificates, setting `*detail` (not null) to the cause unless
+// Makes `ctx` trust the platform's root certificates, setting `detail` to the cause unless
 // they are `used`. The store keeps the anchors it has. On macOS and Windows the platform anchors never
 // enter the store: `install_chain_verifier` hands chains the store cannot establish to the system's own
 // verification, when its `platform` is set, which it is to be exactly when this answered `used`.
@@ -39,7 +39,7 @@ enum class system_trust {
 // sandbox hides one: its rejections are not known. No environment variable is read: a caller honouring
 // `SSL_CERT_FILE` and `SSL_CERT_DIR` loads them instead of calling this, which the message for `absent`
 // assumes. Not to be called while a handshake of `ctx` may be verifying.
-system_trust use_system_trust_store(SSL_CTX * ctx, std::string * detail);
+system_trust use_system_trust_store(SSL_CTX * ctx, std::string & detail);
 
 // The certificates in the system's bundles and hash directories that a `TRUSTED CERTIFICATE` block
 // rejects, recorded on `ctx` (which owns them) by `use_system_trust_store` (null if it was not called,

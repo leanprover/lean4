@@ -206,7 +206,7 @@ static int system_rejections_index() {
     return index;
 }
 
-static system_trust add_system_roots(SSL_CTX * ctx, system_roots const & roots, std::string * detail) {
+static system_trust add_system_roots(SSL_CTX * ctx, system_roots const & roots, std::string & detail) {
     bool usable = roots.usable();
 
     // Adding only takes references. The mark keeps the caller's queued errors. The rejections are recorded
@@ -229,15 +229,15 @@ static system_trust add_system_roots(SSL_CTX * ctx, system_roots const & roots, 
     ERR_pop_to_mark();
 
     if (!ok) {
-        *detail = "could not add the system's certificates";
+        detail = "could not add the system's certificates";
         return system_trust::failed;
     }
     if (!roots.failed.empty()) {
-        *detail = "could not read " + roots.failed + " to its end (it is corrupt or unreadable, or memory ran out)";
+        detail = "could not read " + roots.failed + " to its end (it is corrupt or unreadable, or memory ran out)";
         return system_trust::failed;
     }
     if (!usable) {
-        *detail = OPENSSL_issetugid()
+        detail = OPENSSL_issetugid()
             ? "none of the usual system bundles could be read (list CA certificates in `trust`; "
               "SSL_CERT_FILE and SSL_CERT_DIR are ignored in a set-user-ID or set-group-ID program)"
             : "none of the usual system bundles could be read (list CA certificates in `trust`, or set "
@@ -258,7 +258,7 @@ struct system_roots_cache {
 // is not kept, so the next call reads again: what stopped it (no file descriptor or memory left, a bundle
 // being replaced) may have passed.
 static system_trust use_roots(system_roots_cache * cache, root_paths const & paths, SSL_CTX * ctx,
-                              std::string * detail) {
+                              std::string & detail) {
     std::unique_ptr<system_roots> unusable;
     system_roots const * roots;
     {
@@ -276,12 +276,12 @@ STACK_OF(X509) * system_rejections(SSL_CTX * ctx) {
     return static_cast<STACK_OF(X509) *>(SSL_CTX_get_ex_data(ctx, system_rejections_index()));
 }
 
-system_trust use_system_trust_store(SSL_CTX * ctx, std::string * detail) {
+system_trust use_system_trust_store(SSL_CTX * ctx, std::string & detail) {
     try {
         static system_roots_cache * const cache = new system_roots_cache();
         return use_roots(cache, system_root_paths(), ctx, detail);
     } catch (std::bad_alloc const &) {
-        detail->assign("out of memory");  // short enough to need no allocation
+        detail.assign("out of memory");  // short enough to need no allocation
         return system_trust::failed;
     }
 }

@@ -5,7 +5,7 @@ public import Simple.SemanticsLemmas
 public import Simple.Interp
 
 local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
-local notation "W" => type.bits (Width.AluWidth AluWidth.W64)
+local notation "W" => (AluWidth.W64 : type)
 
 variable (Var : VarTy)
 
@@ -71,12 +71,12 @@ theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
       have h1 : (1 : BitVec 64).toNat = 1 := rfl
       have hadd : (i + 1).toNat = i.toNat + 1 := by
         rw [BitVec.toNat_add, h1]
-        dsimp only [type.width, Width.bits, AluWidth.bits]
+        dsimp only [type.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes]
         omega
       exact ⟨x.toNat - (i + 1).toNat, by omega, rfl, rfl, by omega, rfl⟩
   · intro state' ⟨i, ⟨⟩⟩ hP
     rcases hP with ⟨_, rfl, hix⟩
     exact Body.Wp.ret (hQ i hix)
 
-#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 7))
-#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 42))
+#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 7))
+#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 42))

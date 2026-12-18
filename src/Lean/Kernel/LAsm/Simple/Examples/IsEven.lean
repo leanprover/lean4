@@ -5,7 +5,7 @@ public import Simple.SemanticsLemmas
 public import Simple.Interp
 
 local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [Op.Wp]))
-local notation "W" => type.bits (Width.AluWidth AluWidth.W64)
+local notation "W" => (AluWidth.W64 : type)
 
 variable (Var : VarTy)
 
@@ -35,12 +35,12 @@ theorem isEven_wp {env state} x Q (hQ : isEvenSpec env state (x, ()) Q) :
   split
   · rename_i h
     simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
-      type.width, Width.bits, AluWidth.bits, h0] at h
+      type.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes, h0] at h
     exact ⟨fun _ => by omega, fun _ => rfl⟩
   · rename_i h
     simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
-      type.width, Width.bits, AluWidth.bits, h0] at h
+      type.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes, h0] at h
     exact ⟨fun h1 => (by cases h1), fun heven => absurd (by omega) h⟩
 
-#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 7))
-#reduce Body.interp 999 ⟨∅⟩ ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 42))
+#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 7))
+#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 42))

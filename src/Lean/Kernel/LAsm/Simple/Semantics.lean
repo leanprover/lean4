@@ -1,47 +1,48 @@
 module
 
 public import Simple.Mem
--- namespace LAsm
 
 @[expose] public section
 
 inductive AluWidth | W32 | W64 deriving DecidableEq, Repr
-inductive LaneWidth | W8 | W16 | W32 | W64 deriving DecidableEq, Repr
-inductive VecWidth | W128 | W256 | W512 deriving DecidableEq, Repr
+inductive NarrowWidth | W8 | W16 deriving DecidableEq, Repr
+-- inductive VecWidth | W128 | W256 | W512 deriving DecidableEq, Repr
 inductive FloatFmt | Fp32 | Fp64 deriving DecidableEq, Repr
+inductive DataWidth
+  | alu : AluWidth → DataWidth
+  -- | vec : VecWidth → DataWidth
+deriving DecidableEq, Repr
+inductive MemWidth
+  | narrow : NarrowWidth → MemWidth
+  | data : DataWidth → MemWidth
+deriving DecidableEq, Repr
+inductive Align
+  | mem : MemWidth → Align
+deriving DecidableEq, Repr
+inductive ExtMode | zext | sext deriving DecidableEq, Repr
+
+@[simp, reducible]
+def ExtMode.extend {w : Nat} : ExtMode → (n : Nat) → BitVec w → BitVec n
+  | .zext, n, v => v.zeroExtend n
+  | .sext, n, v => v.signExtend n
 inductive Width
   | W1
-  | AluWidth : AluWidth → Width
-  | VecWidth : VecWidth → Width
+  | data : DataWidth → Width
 deriving DecidableEq, Repr
 
-inductive RegWidth
-  | AluWidth : AluWidth → RegWidth
-  | VecWidth : VecWidth → RegWidth
-deriving DecidableEq, Repr
+instance : Coe AluWidth DataWidth where coe := DataWidth.alu
+-- instance : Coe VecWidth DataWidth where coe := DataWidth.vec
+instance : Coe NarrowWidth MemWidth where coe := MemWidth.narrow
+instance : Coe DataWidth MemWidth where coe := MemWidth.data
+instance : Coe MemWidth Align where coe := Align.mem
+instance : Coe DataWidth Width where coe := Width.data
 
-inductive MemWidth
-  | W8
-  | W16
-  | AluWidth : AluWidth → MemWidth
-  | VecWidth : VecWidth → MemWidth
- deriving DecidableEq, Repr
+@[simp, reducible]
+def FloatFmt.toAluWidth : FloatFmt → AluWidth
+  | .Fp32 => .W32
+  | .Fp64 => .W64
 
-def RegWidth.toWidth (w : RegWidth) : Width :=
-  match w with
-  | .AluWidth w => .AluWidth w
-  | .VecWidth w => .VecWidth w
-
-instance : Coe AluWidth Width where coe := Width.AluWidth
-instance : Coe VecWidth Width where coe := Width.VecWidth
-instance : Coe RegWidth Width where coe := RegWidth.toWidth
-
-def FloatFmt.toWidth (f : FloatFmt) : Width :=
-  match f with
-  | .Fp32 => .AluWidth .W32
-  | .Fp64 => .AluWidth .W64
-
-instance : Coe FloatFmt Width where coe := FloatFmt.toWidth
+instance : Coe FloatFmt AluWidth where coe := FloatFmt.toAluWidth
 
 inductive type : Type
 | bits : Width → type
@@ -50,21 +51,22 @@ deriving DecidableEq, Repr
 instance : Coe Width type where coe := type.bits
 
 @[simp, reducible]
-def AluWidth.bits : AluWidth → Nat
-  | .W32 => 32
-  | .W64 => 64
-
-@[simp, reducible]
 def AluWidth.bytes : AluWidth → Nat
   | .W32 => 4
   | .W64 => 8
 
 @[simp, reducible]
-def VecWidth.bits : VecWidth → Nat
-  | .W128 => 128
-  | .W256 => 256
-  | .W512 => 512
+def AluWidth.bits (w : AluWidth) : Nat := 8 * w.bytes
 
+@[simp, reducible]
+def NarrowWidth.bytes : NarrowWidth → Nat
+  | .W8 => 1
+  | .W16 => 2
+
+@[simp, reducible]
+def NarrowWidth.bits (w : NarrowWidth) : Nat := 8 * w.bytes
+
+/-
 @[simp, reducible]
 def VecWidth.bytes : VecWidth → Nat
   | .W128 => 16
@@ -72,34 +74,33 @@ def VecWidth.bytes : VecWidth → Nat
   | .W512 => 64
 
 @[simp, reducible]
-def Width.bits : Width → Nat
-  | .W1 => 1
-  | .AluWidth w => w.bits
-  | .VecWidth w => w.bits
+def VecWidth.bits (w : VecWidth) : Nat := 8 * w.bytes
+-/
 
 @[simp, reducible]
-def RegWidth.bits : RegWidth → Nat
-  | .AluWidth w => w.bits
-  | .VecWidth w => w.bits
+def DataWidth.bytes : DataWidth → Nat
+  | .alu w => w.bytes
+  -- | .vec w => w.bytes
 
 @[simp, reducible]
-def RegWidth.bytes : RegWidth → Nat
-  | .AluWidth w => w.bytes
-  | .VecWidth w => w.bytes
-
-@[simp, reducible]
-def MemWidth.bits : MemWidth → Nat
-  | .W8 => 8
-  | .W16 => 16
-  | .AluWidth w => w.bits
-  | .VecWidth w => w.bits
+def DataWidth.bits (w : DataWidth) : Nat := 8 * w.bytes
 
 @[simp, reducible]
 def MemWidth.bytes : MemWidth → Nat
-  | .W8 => 1
-  | .W16 => 2
-  | .AluWidth w => w.bytes
-  | .VecWidth w => w.bytes
+  | .narrow w => w.bytes
+  | .data w => w.bytes
+
+@[simp, reducible]
+def MemWidth.bits (w : MemWidth) : Nat := 8 * w.bytes
+
+@[simp, reducible]
+def Align.bytes : Align → Nat
+  | .mem w => w.bytes
+
+@[simp, reducible]
+def Width.bits : Width → Nat
+  | .W1 => 1
+  | .data w => w.bits
 
 @[simp, reducible]
 def type.width : type → Nat
@@ -125,23 +126,23 @@ def fns (fn: List type → type → Type) (l : List FnTy) : Type :=
 section var
 
 structure VarTy where
-var : type → Type
-label: List type → Type
-fn : List type → type → Type
+  var : type → Type
+  label : List type → Type
+  fn : List type → type → Type
 
 variable (Var : VarTy)
 
 structure Module.State where
-mem : Mem 64
-romem : Mem 64
+  mem : Mem 64
+  romem : Mem 64
 
 structure Module.Env
 
 structure Body.State where
-mem : Mem 64
+  mem : Mem 64
 
 structure Body.Env where
-romem : Mem 64
+  romem : Mem 64
 
 def FnWp (argts : List type) (t_r : type): Type :=
   Body.Env → Body.State → vars type.Interp argts → (Body.State → type.Interp t_r → Prop) → Prop
@@ -164,12 +165,19 @@ inductive Op: List type → List type → Type
   | shl {w : AluWidth} : Op [w, w] [w]
   | rotl {w : AluWidth} : Op [w, w] [w]
   | rotr {w : AluWidth} : Op [w, w] [w]
-  -- arithmetic for all base types
+  -- bitwise for all base types
   | or {t} : Op [t, t] [t]
   | xor {t} : Op [t, t] [t]
   | and {t} : Op [t, t] [t]
   -- float arithmetic
+  | fadd {f : FloatFmt} : Op [f, f] [f]
+  | fsub {f : FloatFmt} : Op [f, f] [f]
+  | fmul {f : FloatFmt} : Op [f, f] [f]
   | fdiv {f : FloatFmt} : Op [f, f] [f]
+  | ffma {f : FloatFmt} : Op [f, f, f] [f]
+  | fsqrt {f : FloatFmt} : Op [f] [f]
+  | fneg {f : FloatFmt} : Op [f] [f]
+  | fabs {f : FloatFmt} : Op [f] [f]
   -- comparisons eq/ne for all types
   | eq {t} : Op [t, t] [.bool]
   | ne {t} : Op [t, t] [.bool]
@@ -183,6 +191,9 @@ inductive Op: List type → List type → Type
   | uge {w : AluWidth} : Op [w, w] [.bool]
   | ugt {w : AluWidth} : Op [w, w] [.bool]
   -- float comparisons
+  | feq {f : FloatFmt} : Op [f, f] [.bool]
+  | fne {f : FloatFmt} : Op [f, f] [.bool]
+  | funo {f : FloatFmt} : Op [f, f] [.bool]
   | flt {f : FloatFmt} : Op [f, f] [.bool]
   | fle {f : FloatFmt} : Op [f, f] [.bool]
   | fgt {f : FloatFmt} : Op [f, f] [.bool]
@@ -195,10 +206,10 @@ inductive Op: List type → List type → Type
   | zext : Op [AluWidth.W32] [AluWidth.W64]
   | trunc : Op [AluWidth.W64] [AluWidth.W32]
   -- conversions between float and int
-  | ftosi {f : FloatFmt} : Op [f] [f.toWidth]
-  | ftoui {f : FloatFmt} : Op [f] [f.toWidth]
-  | stof {f : FloatFmt} : Op [f.toWidth] [f]
-  | utof {f : FloatFmt} : Op [f.toWidth] [f]
+  | ftosi {f : FloatFmt} {w : AluWidth} : Op [f] [w]
+  | ftoui {f : FloatFmt} {w : AluWidth} : Op [f] [w]
+  | sitof {f : FloatFmt} {w : AluWidth} : Op [w] [f]
+  | uitof {f : FloatFmt} {w : AluWidth} : Op [w] [f]
   -- copy
   | copy {t} : Op [t] [t]
   -- select
@@ -208,15 +219,14 @@ inductive Op: List type → List type → Type
   | clz {w : AluWidth} : Op [w] [w]
   | popcnt {w : AluWidth} : Op [w] [w]
   -- add with carry / sub with borrow
-  | adc {w: AluWidth} : Op [w, w] [w, .bool]
-  | sbb {w: AluWidth} : Op [w, w] [w, .bool]
+  | addc {w : AluWidth} : Op [w, w, .bool] [w, .bool]
+  | subb {w : AluWidth} : Op [w, w, .bool] [w, .bool]
   -- vector ops?
 
-inductive MemOp: List type → List type → Type
-  | load (aW : AluWidth) (rW : RegWidth) : MemOp [aW] [rW]
-  | loadext (signed: Bool) (aW : AluWidth) (mW : MemWidth) (rW : RegWidth) : MemOp [aW] [rW]
-  | store (aW : AluWidth) (mW : MemWidth) (rW : RegWidth) : MemOp [aW, rW] []
-  | prefetch (hint: UInt8) (aW: AluWidth) (dW : MemWidth) : MemOp [aW] []
+inductive MemOp : List type → List type → Type
+  | load (aW : AluWidth) (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) : MemOp [aW] [dst]
+  | store (aW : AluWidth) (mW : MemWidth) (src : DataWidth) : MemOp [aW, src] []
+  | prefetch (hint : UInt8) (aW : AluWidth) : MemOp [aW] []
 
 section body
 variable (t : type)
@@ -238,14 +248,14 @@ end body
 section mod
 variable (sig : List FnTy)
 inductive FuncDef (argts : List type) (t_r : type) : Type
-| stackalloc (size : Var.var AluWidth.W64) (alignment : Nat) : (Var.var AluWidth.W64 → FuncDef argts t_r) → FuncDef argts t_r
-| body : (vars Var.var argts → Body Var t_r) → FuncDef argts t_r
+  | stackalloc (size : Var.var AluWidth.W64) (alignment : Align) : (Var.var AluWidth.W64 → FuncDef argts t_r) → FuncDef argts t_r
+  | body : (vars Var.var argts → Body Var t_r) → FuncDef argts t_r
 
 inductive Module : Type
   | letconst : ∀ {t'} (argts : List type), vars Var.var argts → Op argts t' → (vars Var.var t' → Module) → Module
-  | letmemUninit (size : Var.var AluWidth.W64) (alignment : Nat) : (Var.var AluWidth.W64 → Module) → Module
-  | letmemLiteral (alignment : Nat) : ByteArray → (Var.var AluWidth.W64 → Module) → Module
-  | letromem (alignment : Nat) : ByteArray → (Var.var AluWidth.W64 → Module) → Module
+  | letmemUninit (size : Var.var AluWidth.W64) (alignment : Align) : (Var.var AluWidth.W64 → Module) → Module
+  | letmemLiteral (alignment : Align) : ByteArray → (Var.var AluWidth.W64 → Module) → Module
+  | letromem (alignment : Align) : ByteArray → (Var.var AluWidth.W64 → Module) → Module
   | letfn : ∀ {t_r} (argts : List type), FuncDef Var argts t_r → (Var.fn argts t_r → Module) → Module
   | export_ : fns Var.fn sig → Module
 end mod
@@ -266,36 +276,18 @@ def Op.Wp {ts : List type} : (argts : List type) → (op : Op argts ts) → (arg
   | _, .ne, (a, b, ()), Q => Q (if a = b then 0#1 else 1#1, ())
   | _, _, _, Q => ∀ r, Q r
 
-def LoadWp {rW : RegWidth} (env : Body.Env) (state : Body.State) (a : BitVec 64) (Q : Body.State → vars type.Interp [rW] → Prop) : Prop :=
-  ∃ x, (state.mem.loadBytes a rW.bytes = .some x ∧ Q state (x, ()))
-        ∨ (env.romem.loadBytes a rW.bytes = .some x ∧ Q state (x, ()))
-
-def LoadExtWp {rW : RegWidth} (mW : MemWidth) (signed : Bool) (env : Body.Env) (state : Body.State) (a : BitVec 64) (Q : Body.State → vars type.Interp [rW] → Prop) : Prop :=
-  match signed with
-  | true =>
-    ∃ x, (state.mem.loadBytes a mW.bytes = .some x ∧ Q state (BitVec.signExtend rW.bits x, ()))
-        ∨ (env.romem.loadBytes a mW.bytes = .some x ∧ Q state (BitVec.signExtend rW.bits x, ()))
-  | false =>
-    ∃ x, (state.mem.loadBytes a mW.bytes = .some x ∧ Q state (BitVec.zeroExtend rW.bits x, ()))
-          ∨ (env.romem.loadBytes a mW.bytes = .some x ∧ Q state (BitVec.zeroExtend rW.bits x, ()))
-
-def StoreWp {rW : RegWidth} (mW : MemWidth) (state : Body.State) (a : BitVec 64) (x : type.Interp rW) (Q : Body.State → vars type.Interp [] → Prop) : Prop :=
-  (state.mem.loadBytes a mW.bytes).isSome ∧ Q ⟨state.mem.storeBytes a (BitVec.truncate mW.bits x)⟩ ()
-
-def MemOp.Wp {ts : List type} (env : Body.Env): (s : Body.State) → (argts : List type) → (op : MemOp argts ts) → (args : vars type.Interp argts) → (Q : Body.State → vars type.Interp ts → Prop) → Prop
-| s, _, .load .W32 rW, (a, ()), Q =>
-  let a' : BitVec 64 := (BitVec.zeroExtend 64) a
-  (a + rW.bits) < 2^32 ∧ LoadWp env s a' Q
-| s, _, .load .W64 rW, (a, ()), Q => LoadWp env s a Q
-| s, _, .loadext signed .W32 mW rW, (a, ()), Q =>
-  let a' : BitVec 64 := (BitVec.zeroExtend 64) a
-  (a + mW.bits) < 2^32 ∧ LoadExtWp mW signed env s a' Q
-| s, _, .loadext signed .W64 mW rW, (a, ()), Q => LoadExtWp mW signed env s a Q
-| s, _, .store .W32 mW rW, (a, x, ()), Q =>
-  let a' : BitVec 64 := BitVec.zeroExtend 64 a
-  a + mW.bits < 2^32 ∧ StoreWp mW s a' x Q
-| s, _, .store .W64 mW rW, (a, x, ()), Q => StoreWp mW s a x Q
-| s, _, .prefetch _ _ _, (_, ()), Q => Q s ()
+def MemOp.Wp {ts : List type} (env : Body.Env) (s : Body.State) :
+    (argts : List type) → (op : MemOp argts ts) →
+      (args : vars type.Interp argts) → (Q : Body.State → vars type.Interp ts → Prop) → Prop
+  | _, .load _ mW dst ext, (a, ()), Q =>
+    let addr := BitVec.zeroExtend 64 a
+    ∃ bs, (s.mem.loadBytes addr mW.bytes = .some bs ∨ env.romem.loadBytes addr mW.bytes = .some bs) ∧
+      Q s (ext.extend dst.bits (BitVec.ofNat mW.bits (Nat.ofBytes bs)), ())
+  | _, .store _ mW _, (a, x, ()), Q =>
+    let addr := BitVec.zeroExtend 64 a
+    (s.mem.loadBytes addr mW.bytes).isSome ∧
+      Q ⟨s.mem.storeBytes addr (Nat.toBytes mW.bytes x.toNat)⟩ ()
+  | _, .prefetch _ _, (_, ()), Q => Q s ()
 
 abbrev Pre : List type → Type := fun t => Body.Env → Body.State → vars type.Interp t → Prop
 
@@ -329,25 +321,24 @@ inductive Body.Wp {t : type} (env : Body.Env) : Body.State → (b : Body WpVar t
     Wp env state (@Body.loop WpVar t t_c t_b arg body after) Q
 
 def FuncDef.Wp {argts : List type} {t_r : type}
-  (state : Module.State)
-  (f : FuncDef WpVar argts t_r) (args : vars type.Interp argts)
-  (Q' : Body.State → t_r.Interp → Prop) : Prop :=
+    (state : Module.State)
+    (f : FuncDef WpVar argts t_r) (args : vars type.Interp argts)
+    (Q' : Body.State → t_r.Interp → Prop) : Prop :=
   match f with
   | stackalloc size alignment k =>
-    (∃ n, alignment = 2^n) ∧
     ∀ (a : BitVec 64) (b : ByteArray),
-      b.toList.length = size.toNat →
-      a.toNat % alignment = 0 →
+      a ≠ 0#64 →
+      b.size = size.toNat →
+      a.toNat % alignment.bytes = 0 →
+      a.toNat + size.toNat < 2 ^ 64 →
       let mb := b.toList.At a
       state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
       Wp ⟨state.mem.union mb, state.romem⟩ (k a) args (fun (state' : Body.State) (r : t_r.Interp) =>
-      ∃ (memM : Mem 64) (b : ByteArray),
-        b.toList.length = size.toNat ∧
-        a.toNat % alignment = 0 ∧
-        let mb := b.toList.At a
-        memM.inter mb = ∅ ∧ mb.union memM = state'.mem
-        ∧ Q' ⟨memM⟩ r
-      )
+        ∃ (memM : Mem 64) (b' : ByteArray),
+          b'.size = size.toNat ∧
+          let mb' := b'.toList.At a
+          memM.inter mb' = ∅ ∧ mb'.union memM = state'.mem ∧
+          Q' ⟨memM⟩ r)
   | body b => Body.Wp ⟨state.romem⟩ ⟨state.mem⟩ (b args) Q'
 
 def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) (Q: Module.State → fns FnWp sig → Prop): Prop :=
@@ -357,24 +348,27 @@ def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) 
     op.Wp argts args (Q' state) ∧
     (∀ x, Q' state x → Wp state (k x) Q)
   | @letmemUninit WpVar sig size alignment k =>
-    (∃ n, alignment = 2^n) ∧
     ∀ (a : BitVec 64) (b : ByteArray),
-      b.toList.length = size.toNat →
-      a.toNat % alignment = 0 →
+      a ≠ 0#64 →
+      b.size = size.toNat →
+      a.toNat % alignment.bytes = 0 →
+      a.toNat + size.toNat < 2 ^ 64 →
       let mb := b.toList.At a
       state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
       Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
   | @letmemLiteral WpVar sig alignment b k =>
-    (∃ n, alignment = 2^n) ∧
     ∀ (a : BitVec 64),
-      a.toNat % alignment = 0 →
+      a ≠ 0#64 →
+      a.toNat % alignment.bytes = 0 →
+      a.toNat + b.size < 2 ^ 64 →
       let mb := b.toList.At a
       state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
       Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q
   | @letromem WpVar sig alignment b k =>
-    (∃ n, alignment = 2^n) ∧
     ∀ (a : BitVec 64),
-      a.toNat % alignment = 0 →
+      a ≠ 0#64 →
+      a.toNat % alignment.bytes = 0 →
+      a.toNat + b.size < 2 ^ 64 →
       let mb := b.toList.At a
       state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
       Wp (⟨ state.mem, state.romem.union mb ⟩) (k a) Q
@@ -389,31 +383,28 @@ abbrev PBodyTy (t : type) := ∀ Var, Body Var t
 abbrev PModuleTy (sig : List FnTy) := ∀ Var, Module Var sig
 
 abbrev byteArrayFnSig : FnTy := ⟨[AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64], AluWidth.W64⟩
--- abbrev byteArraySig (n : Nat): List FnTy := (List.range n).map fun _ => byteArrayFnSig
 abbrev byteArraySig : List FnTy := [byteArrayFnSig]
 abbrev ByteArrayRetTy : Type := ByteArray × ByteArray × ByteArray × BitVec 64
 
-abbrev Module.State.AllocInit (state : Module.State) (b: ByteArray) (Q: BitVec 64 → Module.State → Prop) :=
+abbrev Module.State.AllocInit (state : Module.State) (b : ByteArray) (Q : BitVec 64 → Module.State → Prop) :=
   ∀ a,
+    a ≠ 0#64 →
+    a.toNat + b.size < 2 ^ 64 →
     let mb := b.toList.At a
-    state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅
-    → Q a ⟨state.mem.union mb, state.romem⟩
+    state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
+    Q a ⟨state.mem.union mb, state.romem⟩
 
 -- TODO: extend definition to byteArraySig n with multiple fns per module
 def CallWp (mod : PModuleTy (byteArraySig))
-  (bs₁ bs₂ bs₃ : ByteArray) (Q : ByteArrayRetTy → Prop)
-: Prop
-  :=
-    (mod WpVar).Wp ⟨∅, ∅⟩ (fun state f =>
-      state.AllocInit bs₁ (fun addr₁ state => state.AllocInit bs₂ (fun addr₂ state => state.AllocInit bs₃ (fun addr₃ state =>
-    (f.1) ⟨state.romem⟩ ⟨state.mem⟩ (addr₁, BitVec.ofNat 64 (bs₁.toList.length), addr₂, BitVec.ofNat 64 (bs₂.toList.length), addr₃, BitVec.ofNat 64 (bs₃.toList.length), ())
-      (fun state' val =>
-    ∃ (bs₁' bs₂' bs₃' : ByteArray),
-      bs₁'.size = bs₁.size ∧ bs₂'.size = bs₂.size ∧ bs₃'.size = bs₃.size ∧
-      (∃ R, state'.mem =⋆ ( Eq (bs₁'.toList.At addr₁) ⋆ Eq (bs₂'.toList.At addr₂) ⋆ Eq (bs₃'.toList.At addr₃) ⋆ R))
-      ∧ Q (bs₁', bs₂', bs₃', val)
-  )))))
-
+  (bs₁ bs₂ bs₃ : ByteArray) (Q : ByteArrayRetTy → Prop) : Prop :=
+  (mod WpVar).Wp ⟨∅, ∅⟩ (fun state f =>
+    state.AllocInit bs₁ (fun addr₁ state => state.AllocInit bs₂ (fun addr₂ state => state.AllocInit bs₃ (fun addr₃ state =>
+      (f.1) ⟨state.romem⟩ ⟨state.mem⟩ (addr₁, BitVec.ofNat 64 bs₁.size, addr₂, BitVec.ofNat 64 bs₂.size, addr₃, BitVec.ofNat 64 bs₃.size, ())
+        (fun state' val =>
+          ∃ (bs₁' bs₂' bs₃' : ByteArray),
+            bs₁'.size = bs₁.size ∧ bs₂'.size = bs₂.size ∧ bs₃'.size = bs₃.size ∧
+            (∃ R, state'.mem =⋆ (Eq (bs₁'.toList.At addr₁) ⋆ Eq (bs₂'.toList.At addr₂) ⋆ Eq (bs₃'.toList.At addr₃) ⋆ R))
+            ∧ Q (bs₁', bs₂', bs₃', val))))))
 
 abbrev FnVal (argts : List type) (t_r : type) : Type := Mem 64 → vars type.Interp argts → Mem 64 × t_r.Interp
 end var

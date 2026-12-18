@@ -252,22 +252,22 @@ private theorem alignUp_one (addr : Nat) : alignUp addr 1 = addr := by
   simp [alignUp]
 
 private theorem stackFrame_props {ro m : Mem 64} {sp : BitVec 64}
-    (hb : MemBounded ro m sp) (size : BitVec 64) (alignment : Nat) (hpos : 0 < alignment)
-    (hroom : sp.toNat ≥ dataLimit + size.toNat + alignment) :
-    let raw := sp.toNat - size.toNat
+    (hb : MemBounded ro m sp) (size : Nat) (alignment : Nat) (hpos : 0 < alignment)
+    (hroom : sp.toNat ≥ dataLimit + size + alignment) :
+    let raw := sp.toNat - size
     let pNat := (raw / alignment) * alignment
     let p := BitVec.ofNat 64 pNat
-    let b : ByteArray := ⟨Array.replicate size.toNat 0⟩
+    let b : ByteArray := ⟨Array.replicate size 0⟩
     let mb := b.toList.At p
-    b.toList = List.replicate size.toNat 0 ∧
-    b.size = size.toNat ∧
+    b.toList = List.replicate size 0 ∧
+    b.size = size ∧
     p ≠ 0#64 ∧
     p.toNat = pNat ∧
     p.toNat % alignment = 0 ∧
-    p.toNat + size.toNat < 2 ^ 64 ∧
+    p.toNat + size < 2 ^ 64 ∧
     m.inter mb = ∅ ∧
     ro.inter mb = ∅ ∧
-    MemBounded ro (m.storeBytes p (List.replicate size.toNat 0)) p := by
+    MemBounded ro (m.storeBytes p (List.replicate size 0)) p := by
   intro raw pNat p b mb
   have hspLt : sp.toNat < 2 ^ 64 := sp.isLt
   have hdivMod := Nat.div_add_mod raw alignment
@@ -279,10 +279,10 @@ private theorem stackFrame_props {ro m : Mem 64} {sp : BitVec 64}
   have hpLt : pNat < 2 ^ 64 := by omega
   have hpToNat : p.toNat = pNat := by
     simp [p, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hpLt]
-  have hlist : b.toList = List.replicate size.toNat 0 := by
+  have hlist : b.toList = List.replicate size 0 := by
     rw [ByteArray.toList_eq_data_toList]; simp [b]
-  have hblen : b.toList.length = size.toNat := by simp [hlist]
-  have hlen : b.size = size.toNat := by rw [← ByteArray.length_toList]; exact hblen
+  have hblen : b.toList.length = size := by simp [hlist]
+  have hlen : b.size = size := by rw [← ByteArray.length_toList]; exact hblen
   have hpNe : p ≠ 0#64 := by
     intro h0
     have := congrArg BitVec.toNat h0
@@ -331,25 +331,24 @@ theorem FuncDef.sound {argts t_r} {f₁ : FuncDef WpVar argts t_r}
       (FuncDef.interp f₂ fuel env sp state args).Sat fun r =>
         Q r.1 r.2 ∧ (∀ k, k ∈ r.1.mem → k ∈ state.mem) := by
   induction h with
-  | @stackalloc size₁ size₂ alignment k₁ k₂ hsize _ ih =>
-    cases hsize
+  | @stackalloc size alignment _ _ _ ih =>
     intro fuel env sp state args Q hb hw
     have hpos : 0 < alignment.bytes := align_bytes_pos alignment
     simp only [FuncDef.interp]
     split
     · next hroom =>
       obtain ⟨hlist, hlen, hpNe, _, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
-        stackFrame_props hb size₁ alignment.bytes hpos hroom
-      let raw := sp.toNat - size₁.toNat
+        stackFrame_props hb size alignment.bytes hpos hroom
+      let raw := sp.toNat - size
       let pNat := (raw / alignment.bytes) * alignment.bytes
       let p := BitVec.ofNat 64 pNat
-      let b : ByteArray := ⟨Array.replicate size₁.toNat 0⟩
+      let b : ByteArray := ⟨Array.replicate size 0⟩
       have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
       rw [hlist] at hwp'
-      have hsat := ih p p rfl fuel env p ⟨state.mem.storeBytes p (List.replicate size₁.toNat 0)⟩
+      have hsat := ih p p rfl fuel env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩
         args _ hb' hwp'
       refine hsat.bind fun (state', r) ⟨⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ => ?_
-      have hunmap : Mem.unmapRegion state'.mem p size₁.toNat = memM :=
+      have hunmap : Mem.unmapRegion state'.mem p size = memM :=
         Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
       dsimp only [p, pNat, raw] at hunmap
       simp only [Res.Sat, hunmap]
@@ -443,25 +442,25 @@ private theorem MemPrefix.allocByteArray {state addr} (h : MemPrefix state addr)
   exact ⟨h'.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2.1, h'.2.2.2.2.2⟩
 
 private theorem MemPrefix.allocUninit {state addr} (h : MemPrefix state addr)
-    (size : BitVec 64) (alignment : Nat) (hpos : 0 < alignment)
-    (hbound : alignUp addr alignment + size.toNat ≤ dataLimit) :
+    (size : Nat) (alignment : Nat) (hpos : 0 < alignment)
+    (hbound : alignUp addr alignment + size ≤ dataLimit) :
     let aligned := alignUp addr alignment
     let a := BitVec.ofNat 64 aligned
-    let b : ByteArray := ⟨Array.replicate size.toNat 0⟩
-    b.toList = List.replicate size.toNat 0 ∧
-    b.size = size.toNat ∧
+    let b : ByteArray := ⟨Array.replicate size 0⟩
+    b.toList = List.replicate size 0 ∧
+    b.size = size ∧
     a ≠ 0#64 ∧
     a.toNat % alignment = 0 ∧
-    a.toNat + size.toNat < 2 ^ 64 ∧
+    a.toNat + size < 2 ^ 64 ∧
     state.mem.inter (b.toList.At a) = ∅ ∧
     state.romem.inter (b.toList.At a) = ∅ ∧
-    MemPrefix ⟨state.mem.storeBytes a (List.replicate size.toNat 0), state.romem⟩
-      (aligned + size.toNat) := by
+    MemPrefix ⟨state.mem.storeBytes a (List.replicate size 0), state.romem⟩
+      (aligned + size) := by
   intro aligned a b
-  have hlist : b.toList = List.replicate size.toNat 0 := by
+  have hlist : b.toList = List.replicate size 0 := by
     rw [ByteArray.toList_eq_data_toList]; simp [b]
   obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre⟩ :=
-    h.alloc false alignment hpos (List.replicate size.toNat 0) (by simpa using hbound)
+    h.alloc false alignment hpos (List.replicate size 0) (by simpa using hbound)
   rw [List.length_replicate] at hlt
   exact ⟨hlist, by rw [← ByteArray.length_toList]; simp [hlist], haNe, hmod, hlt,
     by simpa [hlist] using hdisjM, by simpa [hlist] using hdisjR, by simpa using hpre⟩
@@ -519,18 +518,13 @@ theorem Module.sound {sig state addr Q m₁ m₂}
     (Module.interp state addr m₂).Sat fun r =>
       ∃ funcs₁, MemPrefix r.1 r.2.1 ∧ Fns.Forall₂ FnSound sig funcs₁ r.2.2 ∧ Q r.1 funcs₁ := by
   induction h generalizing state addr with
-  | letconst hx _ ih =>
-    rw [Vars.Forall₂_eq_iff] at hx; subst hx
-    obtain ⟨_, hop, hk⟩ := hw
-    exact ih _ _ (Vars.Forall₂_eq_iff.mpr rfl) hpre (hk _ (Op.Wp_interp _ _ _ hop))
-  | @letmemUninit size₁ size₂ alignment _ _ hsize _ ih =>
-    cases hsize
+  | @letmemUninit size alignment _ _ _ ih =>
     have hpos : 0 < alignment.bytes := align_bytes_pos alignment
     simp only [Module.interp, allocDataStep, List.length_replicate]
     split
     · next hbound =>
       obtain ⟨hlist, hlen, haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-        hpre.allocUninit size₁ alignment.bytes hpos hbound
+        hpre.allocUninit size alignment.bytes hpos hbound
       exact ih _ _ rfl hpre'
         (by simpa [Mem.storeBytes, hlist] using hw _ _ haNe hlen hmod hlt ⟨hdisjM, hdisjR⟩)
     · trivial
@@ -581,7 +575,7 @@ theorem callInterpFuel_sound (fuel : Nat) mod (hwf : Module.Wf mod)
   · trivial
 
 private abbrev FuelLabel (ts : List Ty) : Type := Nat → LabelVal ts
-private abbrev FuelFnPair (as : List Ty) (r : Ty) : Type := FnValRes as r × Option Nat
+private abbrev FuelFnPair (as : List Ty) (r : Ty) : Type := FnValRes as r × Nat
 private abbrev FuelVar : Var := ⟨Ty.Interp, FuelLabel, FuelFnPair⟩
 
 private def LabelMono {ts} (l₁ l₂ : LabelVal ts) : Prop :=
@@ -687,9 +681,8 @@ private theorem FuncDef.interp_mono {argts t_r n₁ n₂} (hn : n₁ ≤ n₂)
     (h : FuncDef.Forall₂ EqRV RF_mono f f) :
     FnMono n₁ n₂ (FuncDef.interp f_i) (FuncDef.interp f_i) := by
   induction h_i with
-  | stackalloc hsize _ ih =>
-    cases hsize
-    cases h with | stackalloc _ hm =>
+  | stackalloc _ ih =>
+    cases h with | stackalloc hm =>
     intro env sp state args r hok
     simp only [FuncDef.interp] at hok ⊢
     split at hok
@@ -708,35 +701,10 @@ private theorem FuncDef.interp_mono {argts t_r n₁ n₂} (hn : n₁ ≤ n₂)
     rw [Body.instFuel_eq n₂ (hf_i (fun _ l₁ l₂ => l₁ n₂ = l₂) args args (Vars.Forall₂_eq_iff.mpr rfl))] at hb₂
     rw [hb₂]; exact hget
 
-private def FitRV : ∀ t, Option (Ty.Interp t) → Ty.Interp t → Prop :=
-  fun _ ov v => ∀ x, ov = some x → x = v
-
-private theorem varsNone_FitRV : ∀ (l : List Ty) (xs : vars Ty.Interp l),
-    Vars.Forall₂ FitRV l (varsNone l) xs
+private theorem varsUnit_rel : ∀ (l : List Ty) (xs : vars Ty.Interp l),
+    Vars.Forall₂ (fun _ _ _ => True) l (varsUnit l) xs
   | [], () => trivial
-  | _ :: ts, (_, xs) => ⟨(fun _ h => nomatch h), varsNone_FitRV ts xs⟩
-
-private theorem varsSome_FitRV : ∀ {l : List Ty} (xs : vars Ty.Interp l),
-    Vars.Forall₂ FitRV l (varsSome xs) xs
-  | [], () => trivial
-  | _ :: _, (_, xs) => ⟨fun _ h => (Option.some.inj h).symm, varsSome_FitRV xs⟩
-
-private theorem varsSeq_FitRV : ∀ {l : List Ty} {oxs : vars (fun t => Option t.Interp) l}
-    {xs : vars Ty.Interp l} {ys : vars Ty.Interp l},
-    Vars.Forall₂ FitRV l oxs xs → varsSeq oxs = some ys → ys = xs
-  | [], (), (), (), _, _ => rfl
-  | _ :: _, (oa, ola), (_, _), (_, _), ⟨ha, hla⟩, hseq => by
-    simp only [varsSeq] at hseq
-    cases hoa : oa with
-    | none => simp [hoa] at hseq
-    | some a =>
-      rw [hoa] at hseq
-      cases hls : varsSeq ola with
-      | none => simp [hls] at hseq
-      | some la =>
-        rw [hls] at hseq
-        rcases Prod.mk.inj (Option.some.inj hseq) with ⟨rfl, rfl⟩
-        exact Prod.ext (ha a hoa) (varsSeq_FitRV hla hls)
+  | _ :: ts, (_, xs) => ⟨trivial, varsUnit_rel ts xs⟩
 
 private def FuelLabelOk {t : Ty} (env : Body.Env) (sp : BitVec 64) (Q : Body.State → t.Interp → Prop) :
     ∀ ts, Pre ts → FuelLabel ts → Prop :=
@@ -749,69 +717,57 @@ private def FuelLabelOk {t : Ty} (env : Body.Env) (sp : BitVec 64) (Q : Body.Sta
 private def FuelFnOk : ∀ as t, FnWp as t → FuelFnPair as t → Prop :=
   fun _ _ F fp =>
     (∀ n₁ n₂, n₁ ≤ n₂ → FnMono n₁ n₂ fp.1 fp.1) ∧
-    (∀ maxStk, fp.2 = some maxStk →
-      ∀ env sp state args Q,
-        MemBounded env.romem state.mem sp →
-        dataLimit + maxStk ≤ sp.toNat →
-        F env state args Q →
-        ∃ n state' v, fp.1 n env sp state args = .ok (state', v) ∧ Q state' v ∧
-          (∀ k, k ∈ state'.mem → k ∈ state.mem))
+    (∀ env sp state args Q,
+      MemBounded env.romem state.mem sp →
+      dataLimit + fp.2 ≤ sp.toNat →
+      F env state args Q →
+      ∃ n state' v, fp.1 n env sp state args = .ok (state', v) ∧ Q state' v ∧
+        (∀ k, k ∈ state'.mem → k ∈ state.mem))
 
-private def RF_fit : ∀ as t, Option Nat → FuelFnPair as t → Prop :=
-  fun _ _ o fp => o = fp.2
+private def RF_fit : ∀ as t, Nat → FuelFnPair as t → Prop :=
+  fun _ _ n fp => n = fp.2
 
 private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t} {b_fit : Body FitVar t}
-    {s_need : Nat}
     (hw : Body.Wp env state b₁ Q)
     (hb : MemBounded env.romem state.mem sp)
-    (hfit_rel : Body.Forall₂ FitRV (fun _ _ _ => True) RF_fit b_fit b₂)
+    (hfit_rel : Body.Forall₂ (fun _ _ _ => True) (fun _ _ _ => True) RF_fit b_fit b₂)
     (h_sem : Body.Forall₂ EqRV (FuelLabelOk env sp Q) FuelFnOk b₁ b₂)
     (h_mono : ∀ n₁ n₂, n₁ ≤ n₂ → Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono b₂ b₂)
-    (hstk : Body.maxStack b_fit = some s_need)
-    (hsp : dataLimit + s_need ≤ sp.toNat) :
+    (hsp : dataLimit + Body.maxStack b_fit ≤ sp.toNat) :
     ∃ n state' v,
       Body.interp n env sp state (Body.instFuel n b₂) = .ok ⟨state', t, v⟩ ∧ Q state' v ∧
         (∀ k, k ∈ state'.mem → k ∈ state.mem) := by
-  revert b₂ b_fit s_need
+  revert b₂ b_fit
   induction hw with
   | ret hq =>
-    intro _ _ _ _ h_sem _ _ _
+    intro _ _ _ h_sem _ _
     cases h_sem with | ret hv =>
     cases hv
     exact ⟨1, _, _, rfl, hq, fun _ hk => hk⟩
   | call hf hk ih =>
-    intro _ _ s_need hfit_rel h_sem h_mono hstk hsp
+    intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @call _ _ _ _ _ _ _ k₂ hrel_f hxe hrel_k =>
       rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
-      | @call _ _ f_fit _ _ _ k_fit _ hf_fit _ hk_fit =>
-        simp only [Body.maxStack] at hstk
-        cases hff : f_fit with
-        | none => simp [hff] at hstk
-        | some sf =>
-          rw [hff] at hstk
-          cases hkf : Body.maxStack (k_fit none) with
-          | none => simp [hkf] at hstk
-          | some sk =>
-            rw [hkf] at hstk
-            rcases Option.some.inj hstk with rfl
-            have hp2 : _ = some sf := hf_fit.symm.trans hff
-            obtain ⟨n₁, state₁, r, hfr, hq', hsub₁⟩ :=
-              hrel_f.2 sf hp2 env sp _ _ _ hb (by omega) hf
-            have h_mono_k : ∀ a b, a ≤ b →
-                Body.Forall₂ EqRV (RL_mono a b) RF_mono (k₂ r) (k₂ r) :=
-              fun a b hab => by cases h_mono a b hab with | call _ _ hm => exact hm r r rfl
-            obtain ⟨n₂, state₂, v, hkv, hq, hsub₂⟩ :=
-              ih state₁ r hq' (hb.of_subset hsub₁)
-                (hk_fit none r (fun _ h => nomatch h)) (hrel_k r r rfl) h_mono_k hkf (by omega)
-            refine ⟨max n₁ n₂ + 1, state₂, v, ?_, hq, fun k hk => hsub₁ k (hsub₂ k hk)⟩
-            simp only [Body.instFuel, Body.interp]
-            rw [hrel_f.1 n₁ (max n₁ n₂) (Nat.le_max_left _ _) _ _ _ _ _ hfr]
-            exact Body.instFuel_interp_mono n₂ (max n₁ n₂) (Nat.le_max_right _ _)
-              (h_mono_k n₂ (max n₁ n₂ + 1) (by omega)) hkv
+      | @call _ _ _ _ _ _ k_fit _ hf_fit _ hk_fit =>
+        simp only [Body.maxStack] at hsp
+        dsimp only [RF_fit] at hf_fit
+        obtain ⟨n₁, state₁, r, hfr, hq', hsub₁⟩ :=
+          hrel_f.2 env sp _ _ _ hb (by omega) hf
+        have h_mono_k : ∀ a b, a ≤ b →
+            Body.Forall₂ EqRV (RL_mono a b) RF_mono (k₂ r) (k₂ r) :=
+          fun a b hab => by cases h_mono a b hab with | call _ _ hm => exact hm r r rfl
+        obtain ⟨n₂, state₂, v, hkv, hq, hsub₂⟩ :=
+          ih state₁ r hq' (hb.of_subset hsub₁)
+            (hk_fit () r trivial) (hrel_k r r rfl) h_mono_k (by omega)
+        refine ⟨max n₁ n₂ + 1, state₂, v, ?_, hq, fun k hk => hsub₁ k (hsub₂ k hk)⟩
+        simp only [Body.instFuel, Body.interp]
+        rw [hrel_f.1 n₁ (max n₁ n₂) (Nat.le_max_left _ _) _ _ _ _ _ hfr]
+        exact Body.instFuel_interp_mono n₂ (max n₁ n₂) (Nat.le_max_right _ _)
+          (h_mono_k n₂ (max n₁ n₂ + 1) (by omega)) hkv
   | @letin state _ _ _ Q' argts args op hop _ ih =>
-    intro _ _ s_need hfit_rel h_sem h_mono hstk hsp
+    intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @letin _ _ _ _ _ _ k₂ hxe hrel_k =>
       rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
@@ -822,12 +778,12 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
           fun a b hab => by cases h_mono a b hab with | letin _ hm => exact hm x x (Vars.Forall₂_eq_iff.mpr rfl)
         obtain ⟨n, state', v, hok, hq, hsub⟩ :=
           ih (Op.interp argts op args) (Op.Wp_interp op args (Q' state) hop) hb
-            (hk_fit (varsNone _) _ (varsNone_FitRV _ _))
-            (hrel_k _ _ (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hstk hsp
+            (hk_fit (varsUnit _) _ (varsUnit_rel _ _))
+            (hrel_k _ _ (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hsp
         exact ⟨n + 1, state', v,
           Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_k n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
   | @memop state _ _ _ Q' argts args op hop _ ih =>
-    intro _ _ s_need hfit_rel h_sem h_mono hstk hsp
+    intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @memop _ _ _ _ _ _ k₂ hxe hrel_k =>
       rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
@@ -838,174 +794,142 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
           fun a b hab => by cases h_mono a b hab with | memop _ hm => exact hm x x (Vars.Forall₂_eq_iff.mpr rfl)
         obtain ⟨n, state'', v, hok, hq, hsub₂⟩ :=
           ih state' x hq' (hb.of_subset hsub₁)
-            (hk_fit (varsNone _) x (varsNone_FitRV _ _))
-            (hrel_k x x (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hstk hsp
+            (hk_fit (varsUnit _) x (varsUnit_rel _ _))
+            (hrel_k x x (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hsp
         refine ⟨n + 1, state'', v, ?_, hq, fun k hk => hsub₁ k (hsub₂ k hk)⟩
         simp only [Body.instFuel, Body.interp, hstep]
         exact Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_k n (n + 1) (Nat.le_succ n)) hok
   | @ite _ c _ _ _ _ _ iht ihf =>
-    intro _ _ s_need hfit_rel h_sem h_mono hstk hsp
+    intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @ite _ _ _ _ a₂ b₂' hce hrel_t hrel_f =>
       cases hce
       cases hfit_rel with
-      | @ite _ _ a_fit b_fit _ _ _ hfit_t hfit_f =>
-        simp only [Body.maxStack] at hstk
-        cases hst : Body.maxStack a_fit with
-        | none => simp [hst] at hstk
-        | some st =>
-          rw [hst] at hstk
-          cases hsf : Body.maxStack b_fit with
-          | none => simp [hsf] at hstk
-          | some sf =>
-            rw [hsf] at hstk
-            rcases Option.some.inj hstk with rfl
-            rcases bv1_cases c with rfl | rfl
-            · have hm_t : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono a₂ a₂ :=
-                fun a b hab => by cases h_mono a b hab with | ite _ hm _ => exact hm
-              obtain ⟨n, state', v, hok, hq, hsub⟩ := iht rfl hb hfit_t hrel_t hm_t hst (by omega)
-              exact ⟨n + 1, state', v,
-                Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_t n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
-            · have hm_f : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono b₂' b₂' :=
-                fun a b hab => by cases h_mono a b hab with | ite _ _ hm => exact hm
-              obtain ⟨n, state', v, hok, hq, hsub⟩ := ihf rfl hb hfit_f hrel_f hm_f hsf (by omega)
-              exact ⟨n + 1, state', v,
-                Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_f n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
+      | @ite _ _ _ _ _ _ _ hfit_t hfit_f =>
+        simp only [Body.maxStack] at hsp
+        rcases bv1_cases c with rfl | rfl
+        · have hm_t : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono a₂ a₂ :=
+            fun a b hab => by cases h_mono a b hab with | ite _ hm _ => exact hm
+          obtain ⟨n, state', v, hok, hq, hsub⟩ := iht rfl hb hfit_t hrel_t hm_t (by omega)
+          exact ⟨n + 1, state', v,
+            Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_t n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
+        · have hm_f : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono b₂' b₂' :=
+            fun a b hab => by cases h_mono a b hab with | ite _ _ hm => exact hm
+          obtain ⟨n, state', v, hok, hq, hsub⟩ := ihf rfl hb hfit_f hrel_f hm_f (by omega)
+          exact ⟨n + 1, state', v,
+            Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_f n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
   | goto hl =>
-    intro _ _ _ _ h_sem _ _ _
+    intro _ _ _ h_sem _ _
     cases h_sem with | goto hxe hrel_l =>
       rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
       obtain ⟨n, state', v, hok, hq, hsub⟩ := hrel_l.2 _ _ hb hl
       exact ⟨n + 1, state', v, hrel_l.1 n (n + 1) (Nat.le_succ n) _ _ _ _ _ hok, hq, hsub⟩
   | @loop _ Q t_b t_c arg _ _ P_c P_b _ _ _ ihbody ihcont ihafter =>
-    intro _ _ s_need hfit_rel h_sem h_mono hstk hsp
+    intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @loop _ _ _ _ _ body₂ _ after₂ hxe hrel_body hrel_after =>
       rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
-      | @loop _ _ _ _ body_fit _ after_fit _ _ hfit_body hfit_after =>
-        simp only [Body.maxStack] at hstk
-        cases hsb : Body.maxStack (body_fit () () (varsNone _)) with
-        | none => simp [hsb] at hstk
-        | some sb =>
-          rw [hsb] at hstk
-          cases hsa : Body.maxStack (after_fit (varsNone _)) with
-          | none => simp [hsa] at hstk
-          | some sa =>
-            rw [hsa] at hstk
-            rcases Option.some.inj hstk with rfl
-            let c_fuel : FuelLabel t_c := fun n e sp' s a =>
-              Body.interp n e sp' s (Body.instFuel n (.loop a body₂ after₂))
-            let b_fuel : FuelLabel t_b := fun n e sp' s b =>
-              Body.interp n e sp' s (Body.instFuel n (after₂ b))
-            have h_mono_loop : ∀ a n₁ n₂, n₁ ≤ n₂ →
-                Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono
-                  (.loop a body₂ after₂) (.loop a body₂ after₂) :=
-              fun _ n₁ n₂ hn => by
-                cases h_mono n₁ n₂ hn with
-                | loop _ hmb hma => exact .loop (Vars.Forall₂_eq_iff.mpr rfl) hmb hma
-            have h_mono_after : ∀ b n₁ n₂, n₁ ≤ n₂ →
-                Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono (after₂ b) (after₂ b) :=
-              fun b n₁ n₂ hn => by
-                cases h_mono n₁ n₂ hn with
-                | loop _ _ hma => exact hma b b (Vars.Forall₂_eq_iff.mpr rfl)
-            have hc_mono : ∀ n₁ n₂, n₁ ≤ n₂ → LabelMono (c_fuel n₁) (c_fuel n₂) :=
-              fun n₁ n₂ hn _ _ _ a _ hok => Body.instFuel_interp_mono n₁ n₂ hn (h_mono_loop a n₁ n₂ hn) hok
-            have hb_mono : ∀ n₁ n₂, n₁ ≤ n₂ → LabelMono (b_fuel n₁) (b_fuel n₂) :=
-              fun n₁ n₂ hn _ _ _ b _ hok => Body.instFuel_interp_mono n₁ n₂ hn (h_mono_after b n₁ n₂ hn) hok
-            have hc_ok : FuelLabelOk env sp Q t_c P_c c_fuel :=
-              ⟨hc_mono, fun s a hbs hpc =>
-                ihcont s a hpc hbs
-                  (.loop (varsNone_FitRV _ _) hfit_body hfit_after)
-                  (.loop (Vars.Forall₂_eq_iff.mpr rfl) hrel_body hrel_after)
-                  (h_mono_loop a) (by simp [Body.maxStack, hsb, hsa]) hsp⟩
-            have hb_ok : FuelLabelOk env sp Q t_b P_b b_fuel :=
-              ⟨hb_mono, fun s b hbs hpb =>
-                ihafter s b hpb hbs (hfit_after (varsNone _) b (varsNone_FitRV _ _))
-                  (hrel_after b b (Vars.Forall₂_eq_iff.mpr rfl)) (h_mono_after b) hsa (by omega)⟩
-            obtain ⟨n, state', v, hok, hq, hsub⟩ :=
-              ihbody hb
-                (hfit_body () c_fuel () b_fuel trivial trivial (varsNone _) arg (varsNone_FitRV _ _))
-                (hrel_body P_c c_fuel P_b b_fuel hc_ok hb_ok arg arg (Vars.Forall₂_eq_iff.mpr rfl))
-                (fun n₁ n₂ hn => by
-                  cases h_mono n₁ n₂ hn with
-                  | loop _ hmb _ =>
-                    exact hmb _ _ _ _ (hc_mono n₁ n₂ hn) (hb_mono n₁ n₂ hn) arg arg
-                      (Vars.Forall₂_eq_iff.mpr rfl))
-                hsb (by omega)
-            refine ⟨n + 1, state', v, ?_, hq, hsub⟩
-            cases h_mono n (n + 1) (Nat.le_succ n) with
-            | loop _ hmb hma =>
-              exact Body.instFuel_interp_mono n n (Nat.le_refl n)
-                (hmb c_fuel (fun _ => _) b_fuel (fun _ => _)
-                  (fun _ _ _ a _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_loop a n (n + 1) (Nat.le_succ n)) hr)
-                  (fun _ _ _ b _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (hma b b (Vars.Forall₂_eq_iff.mpr rfl)) hr)
-                  arg arg (Vars.Forall₂_eq_iff.mpr rfl)) hok
+      | @loop _ _ _ _ _ _ _ _ _ hfit_body hfit_after =>
+        simp only [Body.maxStack] at hsp
+        let c_fuel : FuelLabel t_c := fun n e sp' s a =>
+          Body.interp n e sp' s (Body.instFuel n (.loop a body₂ after₂))
+        let b_fuel : FuelLabel t_b := fun n e sp' s b =>
+          Body.interp n e sp' s (Body.instFuel n (after₂ b))
+        have h_mono_loop : ∀ a n₁ n₂, n₁ ≤ n₂ →
+            Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono
+              (.loop a body₂ after₂) (.loop a body₂ after₂) :=
+          fun _ n₁ n₂ hn => by
+            cases h_mono n₁ n₂ hn with
+            | loop _ hmb hma => exact .loop (Vars.Forall₂_eq_iff.mpr rfl) hmb hma
+        have h_mono_after : ∀ b n₁ n₂, n₁ ≤ n₂ →
+            Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono (after₂ b) (after₂ b) :=
+          fun b n₁ n₂ hn => by
+            cases h_mono n₁ n₂ hn with
+            | loop _ _ hma => exact hma b b (Vars.Forall₂_eq_iff.mpr rfl)
+        have hc_mono : ∀ n₁ n₂, n₁ ≤ n₂ → LabelMono (c_fuel n₁) (c_fuel n₂) :=
+          fun n₁ n₂ hn _ _ _ a _ hok => Body.instFuel_interp_mono n₁ n₂ hn (h_mono_loop a n₁ n₂ hn) hok
+        have hb_mono : ∀ n₁ n₂, n₁ ≤ n₂ → LabelMono (b_fuel n₁) (b_fuel n₂) :=
+          fun n₁ n₂ hn _ _ _ b _ hok => Body.instFuel_interp_mono n₁ n₂ hn (h_mono_after b n₁ n₂ hn) hok
+        have hc_ok : FuelLabelOk env sp Q t_c P_c c_fuel :=
+          ⟨hc_mono, fun s a hbs hpc =>
+            ihcont s a hpc hbs
+              (.loop (varsUnit_rel _ _) hfit_body hfit_after)
+              (.loop (Vars.Forall₂_eq_iff.mpr rfl) hrel_body hrel_after)
+              (h_mono_loop a) hsp⟩
+        have hb_ok : FuelLabelOk env sp Q t_b P_b b_fuel :=
+          ⟨hb_mono, fun s b hbs hpb =>
+            ihafter s b hpb hbs (hfit_after (varsUnit _) b (varsUnit_rel _ _))
+              (hrel_after b b (Vars.Forall₂_eq_iff.mpr rfl)) (h_mono_after b) (by omega)⟩
+        obtain ⟨n, state', v, hok, hq, hsub⟩ :=
+          ihbody hb
+            (hfit_body () c_fuel () b_fuel trivial trivial (varsUnit _) arg (varsUnit_rel _ _))
+            (hrel_body P_c c_fuel P_b b_fuel hc_ok hb_ok arg arg (Vars.Forall₂_eq_iff.mpr rfl))
+            (fun n₁ n₂ hn => by
+              cases h_mono n₁ n₂ hn with
+              | loop _ hmb _ =>
+                exact hmb _ _ _ _ (hc_mono n₁ n₂ hn) (hb_mono n₁ n₂ hn) arg arg
+                  (Vars.Forall₂_eq_iff.mpr rfl))
+            (by omega)
+        refine ⟨n + 1, state', v, ?_, hq, hsub⟩
+        cases h_mono n (n + 1) (Nat.le_succ n) with
+        | loop _ hmb hma =>
+          exact Body.instFuel_interp_mono n n (Nat.le_refl n)
+            (hmb c_fuel (fun _ => _) b_fuel (fun _ => _)
+              (fun _ _ _ a _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_loop a n (n + 1) (Nat.le_succ n)) hr)
+              (fun _ _ _ b _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (hma b b (Vars.Forall₂_eq_iff.mpr rfl)) hr)
+              arg arg (Vars.Forall₂_eq_iff.mpr rfl)) hok
 
 private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
     {f₂ : FuncDef FuelVar argts t_r} {f_i : FuncDef InterpVar argts t_r}
-    {f_fit : FuncDef FitVar argts t_r} {maxStk : Nat}
-    (hfit_rel : FuncDef.Forall₂ FitRV RF_fit f_fit f₂)
+    {f_fit : FuncDef FitVar argts t_r}
+    (hfit_rel : FuncDef.Forall₂ (fun _ _ _ => True) RF_fit f_fit f₂)
     (h_sem : FuncDef.Forall₂ EqRV FuelFnOk f₁ f₂)
     (h_i : FuncDef.Forall₂ EqRV RF_eq f₂ f_i)
-    (h_mono : FuncDef.Forall₂ EqRV RF_mono f₂ f₂)
-    (hstk : FuncDef.maxStack f_fit = some maxStk) :
+    (h_mono : FuncDef.Forall₂ EqRV RF_mono f₂ f₂) :
     ∀ env sp state args Q,
       MemBounded env.romem state.mem sp →
-      dataLimit + maxStk ≤ sp.toNat →
+      dataLimit + FuncDef.maxStack f_fit ≤ sp.toNat →
       FuncDef.Wp ⟨state.mem, env.romem⟩ f₁ args Q →
       ∃ n state' v,
         FuncDef.interp f_i n env sp state args = .ok (state', v) ∧ Q state' v ∧
           (∀ k, k ∈ state'.mem → k ∈ state.mem) := by
-  induction h_sem generalizing f_i f_fit maxStk with
-  | @stackalloc size₁ size₂ alignment k₁ k₂ hsize _ ih =>
-    cases hsize
-    cases h_i with | @stackalloc _ _ _ _ k_i hs_i hk_i =>
-    cases hs_i
+  induction h_sem generalizing f_i f_fit with
+  | @stackalloc size alignment _ k₂ _ ih =>
+    cases h_i with | stackalloc hk_i =>
     cases hfit_rel with
-    | @stackalloc osize _ _ k_fit _ hosize hk_fit =>
+    | @stackalloc _ _ k_fit _ hk_fit =>
       intro env sp state args Q hb hsp hw
       have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-      simp only [FuncDef.maxStack] at hstk
-      cases hos : osize with
-      | none => simp [hos] at hstk
-      | some s =>
-        rw [hos] at hstk
-        have hsEq : s = size₁ := hosize s hos
-        subst hsEq
-        cases hrest : FuncDef.maxStack (k_fit none) with
-        | none => simp [hrest] at hstk
-        | some rest =>
-          rw [hrest] at hstk
-          rcases Option.some.inj hstk with rfl
-          have hroom : sp.toNat ≥ dataLimit + s.toNat + alignment.bytes := by omega
-          obtain ⟨hlist, hlen, hpNe, hpToNat, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
-            stackFrame_props hb s alignment.bytes hpos hroom
-          let raw := sp.toNat - s.toNat
-          let pNat := (raw / alignment.bytes) * alignment.bytes
-          let p := BitVec.ofNat 64 pNat
-          let b : ByteArray := ⟨Array.replicate s.toNat 0⟩
-          have hdivMod := Nat.div_add_mod raw alignment.bytes
-          have hmodLt := Nat.mod_lt raw hpos
-          have hpGeRest : dataLimit + rest ≤ p.toNat := by
-            rw [hpToNat]
-            have hEq : pNat = raw - raw % alignment.bytes := by rw [Nat.mul_comm] at hdivMod; omega
-            dsimp only [pNat, raw] at hEq hmodLt
-            omega
-          have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
-          rw [hlist] at hwp'
-          have h_mono_k : FuncDef.Forall₂ EqRV RF_mono (k₂ p) (k₂ p) :=
-            by cases h_mono with | stackalloc _ hm => exact hm p p rfl
-          obtain ⟨fuel, state', v, hok, ⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ :=
-            ih p p rfl (hk_fit none p (fun _ h => nomatch h)) (hk_i p p rfl) h_mono_k hrest
-              env p ⟨state.mem.storeBytes p (List.replicate s.toNat 0)⟩ args _
-              hb' hpGeRest hwp'
-          have hunmap : Mem.unmapRegion state'.mem p s.toNat = memM :=
-            Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
-          refine ⟨fuel, ⟨memM⟩, v, ?_, hq,
-            Mem.reclaim_mem_subset (by rw [List.length_replicate, ByteArray.length_toList, hlen']) hdisj' hunion' hsub⟩
-          dsimp only [p, pNat, raw] at hok hunmap
-          simp only [FuncDef.interp, hroom, ↓reduceIte, hok, Res.bind, hunmap]
+      simp only [FuncDef.maxStack] at hsp
+      have hroom : sp.toNat ≥ dataLimit + size + alignment.bytes := by omega
+      obtain ⟨hlist, hlen, hpNe, hpToNat, hpMod, hpLt, hdisjM, hdisjR, hb'⟩ :=
+        stackFrame_props hb size alignment.bytes hpos hroom
+      let raw := sp.toNat - size
+      let pNat := (raw / alignment.bytes) * alignment.bytes
+      let p := BitVec.ofNat 64 pNat
+      let b : ByteArray := ⟨Array.replicate size 0⟩
+      have hdivMod := Nat.div_add_mod raw alignment.bytes
+      have hmodLt := Nat.mod_lt raw hpos
+      have hpGeRest : dataLimit + FuncDef.maxStack (k_fit ()) ≤ p.toNat := by
+        rw [hpToNat]
+        have hEq : pNat = raw - raw % alignment.bytes := by rw [Nat.mul_comm] at hdivMod; omega
+        dsimp only [pNat, raw] at hEq hmodLt
+        omega
+      have hwp' := hw p b hpNe hlen hpMod hpLt ⟨hdisjM, hdisjR⟩
+      rw [hlist] at hwp'
+      have h_mono_k : FuncDef.Forall₂ EqRV RF_mono (k₂ p) (k₂ p) :=
+        by cases h_mono with | stackalloc hm => exact hm p p rfl
+      obtain ⟨fuel, state', v, hok, ⟨memM, b', hlen', hdisj', hunion', hq⟩, hsub⟩ :=
+        ih p p rfl (hk_fit () p trivial) (hk_i p p rfl) h_mono_k
+          env p ⟨state.mem.storeBytes p (List.replicate size 0)⟩ args _
+          hb' hpGeRest hwp'
+      have hunmap : Mem.unmapRegion state'.mem p size = memM :=
+        Mem.unmapRegion_union_At (by rw [ByteArray.length_toList]; exact hlen') hdisj' hunion'
+      refine ⟨fuel, ⟨memM⟩, v, ?_, hq,
+        Mem.reclaim_mem_subset (by rw [List.length_replicate, ByteArray.length_toList, hlen']) hdisj' hunion' hsub⟩
+      dsimp only [p, pNat, raw] at hok hunmap
+      simp only [FuncDef.interp, hroom, ↓reduceIte, hok, Res.bind, hunmap]
   | body hf =>
     cases h_i with | body hf_i =>
     cases hfit_rel with
@@ -1014,54 +938,32 @@ private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
       intro env sp state args Q hb hsp hw
       obtain ⟨fuel, state', v, hok, hq, hsub⟩ :=
         Body.exists_fuel hw hb
-          (hfit_b (fun _ _ _ => True) (varsNone _) args (varsNone_FitRV _ _))
+          (hfit_b (fun _ _ _ => True) (varsUnit _) args (varsUnit_rel _ _))
           (hf (FuelLabelOk env sp Q) args args (Vars.Forall₂_eq_iff.mpr rfl))
           (fun n₁ n₂ _ => hm (RL_mono n₁ n₂) args args (Vars.Forall₂_eq_iff.mpr rfl))
-          hstk hsp
+          hsp
       rw [Body.instFuel_eq fuel (hf_i (fun _ l₁ l₂ => l₁ fuel = l₂) args args (Vars.Forall₂_eq_iff.mpr rfl))] at hok
       exact ⟨fuel, state', v, by simp only [FuncDef.interp, hok, Res.bind, AnyVal.get_mk],
         hq, hsub⟩
 
-private theorem Module.staticBounds_addr_le (addr : Nat) {sig} {m : Module FitVar sig} {res}
-    (h : Module.staticBounds addr m = some res) : addr ≤ res.1 := by
+private theorem Module.staticBounds_addr_le (addr : Nat) {sig} (m : Module FitVar sig) :
+    addr ≤ (Module.staticBounds addr m).1 := by
   induction m generalizing addr with
-  | letconst _ _ _ _ ih => exact ih _ addr h
-  | letmemUninit size alignment _ ih =>
-    rw [Module.staticBounds.eq_def] at h
-    simp only at h
-    cases size with
-    | none => cases h
-    | some s =>
-      have h1 := alignUp_ge addr alignment.bytes
-      have h2 := ih _ _ h
-      omega
-  | letmemLiteral alignment bs _ ih =>
-    rw [Module.staticBounds.eq_def] at h
-    simp only at h
-    have h1 := alignUp_ge addr alignment.bytes
-    have h2 := ih _ _ h
-    omega
-  | letromem alignment bs _ ih =>
-    rw [Module.staticBounds.eq_def] at h
-    simp only at h
-    have h1 := alignUp_ge addr alignment.bytes
-    have h2 := ih _ _ h
-    omega
-  | letfn _ _ _ ih => exact ih _ addr h
-  | ret _ =>
-    simp only [Module.staticBounds, Option.some.injEq] at h
-    subst h
-    exact Nat.le_refl _
+  | letmemUninit _ alignment _ ih | letmemLiteral alignment _ _ ih | letromem alignment _ _ ih =>
+    dsimp only [Module.staticBounds]
+    exact Nat.le_trans (alignUp_ge addr alignment.bytes) (Nat.le_trans (Nat.le_add_right _ _) (ih () _))
+  | letfn _ _ _ ih => exact ih _ addr
+  | ret _ => exact Nat.le_refl _
 
 private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
     {m_fuel : Module FuelVar sig} {m_i : Module InterpVar sig}
     {m_fit : Module FitVar sig} {endAddr fs_fit}
-    (hfit_rel : Module.Forall₂ FitRV RF_fit m_fit m_fuel)
+    (hfit_rel : Module.Forall₂ (fun _ _ _ => True) RF_fit m_fit m_fuel)
     (h_sem : Module.Forall₂ EqRV FuelFnOk m_wp m_fuel)
     (h_i : Module.Forall₂ EqRV RF_eq m_fuel m_i)
     (h_mono : Module.Forall₂ EqRV RF_mono m_fuel m_fuel)
     (hpre : MemPrefix state addr)
-    (hb_fit : Module.staticBounds addr m_fit = some (endAddr, fs_fit))
+    (hb_fit : Module.staticBounds addr m_fit = (endAddr, fs_fit))
     (hlim : endAddr ≤ dataLimit)
     (hw : Module.Wp state m_wp Q) :
     ∃ state₀ funcs_wp funcs_fuel funcs_i,
@@ -1072,70 +974,36 @@ private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
       Fns.Forall₂ RF_eq sig funcs_fuel funcs_i ∧
       Module.interp state addr m_i = .ok (state₀, endAddr, funcs_i) := by
   induction h_sem generalizing state addr m_i m_fit with
-  | @letconst _ argts args₁ args₂ op _ _ hxe _ ih =>
-    rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
-    cases h_i with | @letconst _ _ _ _ _ _ k_i hx_i hk_i =>
-    rw [Vars.Forall₂_eq_iff] at hx_i; subst hx_i
+  | @letmemUninit size alignment _ _ _ ih =>
+    cases h_i with | letmemUninit hk_i =>
     cases hfit_rel with
-    | @letconst _ _ args_fit _ _ k_fit _ hargs_fit hk_fit =>
-      obtain ⟨_, hop, hk⟩ := hw
-      have hres_fit : Vars.Forall₂ FitRV _
-          (match varsSeq args_fit with
-           | some xs => varsSome (Op.interp argts op xs)
-           | none => varsNone _)
-          (Op.interp argts op args₁) := by
-        cases hseq : varsSeq args_fit with
-        | none => exact varsNone_FitRV _ _
-        | some xs =>
-          have hEq := varsSeq_FitRV hargs_fit hseq
-          subst hEq
-          exact varsSome_FitRV _
-      simp only [Module.interp]
-      exact ih _ _ (Vars.Forall₂_eq_iff.mpr rfl)
-        (hk_fit _ _ hres_fit)
-        (hk_i _ _ (Vars.Forall₂_eq_iff.mpr rfl))
-        (by cases h_mono with | letconst _ hm => exact hm _ _ (Vars.Forall₂_eq_iff.mpr rfl))
-        hpre hb_fit (hk _ (Op.Wp_interp _ _ _ hop))
-  | @letmemUninit size₁ size₂ alignment _ _ hsize _ ih =>
-    cases hsize
-    cases h_i with | @letmemUninit _ _ _ _ k_i hs_i hk_i =>
-    cases hs_i
-    cases hfit_rel with
-    | @letmemUninit osize _ _ k_fit _ hosize hk_fit =>
+    | @letmemUninit _ _ k_fit _ hk_fit =>
       have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-      rw [Module.staticBounds.eq_def] at hb_fit
-      simp only at hb_fit
-      cases hos : osize with
-      | none => simp [hos] at hb_fit
-      | some s =>
-        rw [hos] at hb_fit
-        have hsEq : s = size₁ := hosize s hos
-        subst hsEq
-        have hstep : alignUp addr alignment.bytes + s.toNat ≤ dataLimit :=
-          Nat.le_trans (Module.staticBounds_addr_le _ hb_fit) hlim
-        obtain ⟨hlist, hlen, haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
-          hpre.allocUninit s alignment.bytes hpos hstep
-        simp only [Module.interp, allocDataStep, List.length_replicate, hstep, ↓reduceIte, Res.bind]
-        exact ih _ _ rfl
-          (hk_fit (some _) _ (fun _ h => (Option.some.inj h).symm))
-          (hk_i _ _ rfl)
-          (by cases h_mono with | letmemUninit _ hm => exact hm _ _ rfl)
-          hpre' hb_fit
-          (by simpa [Mem.storeBytes, hlist] using hw _ _ haNe hlen hmod hlt ⟨hdisjM, hdisjR⟩)
+      simp only [Module.staticBounds] at hb_fit
+      have hstep : alignUp addr alignment.bytes + size ≤ dataLimit :=
+        Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + size) (k_fit ()); rw [hb_fit] at h; exact h) hlim
+      obtain ⟨hlist, hlen, haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
+        hpre.allocUninit size alignment.bytes hpos hstep
+      simp only [Module.interp, allocDataStep, List.length_replicate, hstep, ↓reduceIte, Res.bind]
+      exact ih _ _ rfl
+        (hk_fit () _ trivial)
+        (hk_i _ _ rfl)
+        (by cases h_mono with | letmemUninit hm => exact hm _ _ rfl)
+        hpre' hb_fit
+        (by simpa [Mem.storeBytes, hlist] using hw _ _ haNe hlen hmod hlt ⟨hdisjM, hdisjR⟩)
   | @letmemLiteral alignment bs _ _ _ ih =>
     cases h_i with | letmemLiteral hk_i =>
     cases hfit_rel with
     | @letmemLiteral _ _ k_fit _ hk_fit =>
       have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-      rw [Module.staticBounds.eq_def] at hb_fit
-      simp only at hb_fit
+      simp only [Module.staticBounds] at hb_fit
       have hstep : alignUp addr alignment.bytes + bs.size ≤ dataLimit :=
-        Nat.le_trans (Module.staticBounds_addr_le _ hb_fit) hlim
+        Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + bs.size) (k_fit ()); rw [hb_fit] at h; exact h) hlim
       obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
         hpre.alloc false alignment.bytes hpos bs.toList (by simpa [ByteArray.length_toList] using hstep)
       simp only [Module.interp, allocDataStep, ByteArray.length_toList, hstep, ↓reduceIte, Res.bind]
       exact ih _ _ rfl
-        (hk_fit (some _) _ (fun _ h => (Option.some.inj h).symm))
+        (hk_fit () _ trivial)
         (hk_i _ _ rfl)
         (by cases h_mono with | letmemLiteral hm => exact hm _ _ rfl)
         (by simpa [Mem.storeBytes, ByteArray.length_toList] using hpre') hb_fit
@@ -1145,15 +1013,14 @@ private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
     cases hfit_rel with
     | @letromem _ _ k_fit _ hk_fit =>
       have hpos : 0 < alignment.bytes := align_bytes_pos alignment
-      rw [Module.staticBounds.eq_def] at hb_fit
-      simp only at hb_fit
+      simp only [Module.staticBounds] at hb_fit
       have hstep : alignUp addr alignment.bytes + bs.size ≤ dataLimit :=
-        Nat.le_trans (Module.staticBounds_addr_le _ hb_fit) hlim
+        Nat.le_trans (by have h := Module.staticBounds_addr_le (alignUp addr alignment.bytes + bs.size) (k_fit ()); rw [hb_fit] at h; exact h) hlim
       obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpre'⟩ :=
         hpre.alloc true alignment.bytes hpos bs.toList (by simpa [ByteArray.length_toList] using hstep)
       simp only [Module.interp, allocDataStep, ByteArray.length_toList, hstep, ↓reduceIte, Res.bind]
       exact ih _ _ rfl
-        (hk_fit (some _) _ (fun _ h => (Option.some.inj h).symm))
+        (hk_fit () _ trivial)
         (hk_i _ _ rfl)
         (by cases h_mono with | letromem hm => exact hm _ _ rfl)
         (by simpa [Mem.storeBytes, ByteArray.length_toList] using hpre') hb_fit
@@ -1168,8 +1035,8 @@ private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
       have hg_mono : ∀ n₁ n₂, n₁ ≤ n₂ → FnMono n₁ n₂ g_fuel.1 g_fuel.1 :=
         fun _ _ hn => FuncDef.interp_mono hn hf_i hf_mono
       have hg_ok : FuelFnOk argts t_r F g_fuel :=
-        ⟨hg_mono, fun maxStk hstk env' sp' state' args Q' hb hsp hq' =>
-          FuncDef.exists_fuel hf_fit hf hf_i hf_mono hstk env' sp' state' args Q' hb hsp
+        ⟨hg_mono, fun env' sp' state' args Q' hb hsp hq' =>
+          FuncDef.exists_fuel hf_fit hf hf_i hf_mono env' sp' state' args Q' hb hsp
             (hF env'.romem state'.mem Q' args hq')⟩
       simp only [Module.interp]
       exact ih F g_fuel hg_ok
@@ -1181,7 +1048,7 @@ private theorem Module.exists_fuel_aux {sig state addr Q m_wp}
     cases h_i with | ret hfs_i =>
     cases hfit_rel with
     | ret hfs_fit =>
-      simp only [Module.staticBounds, Option.some.injEq, Prod.mk.injEq] at hb_fit
+      simp only [Module.staticBounds, Prod.mk.injEq] at hb_fit
       rcases hb_fit with ⟨rfl, rfl⟩
       exact ⟨state, _, _, _, hpre, hw, hfs, hfs_fit, hfs_i, rfl⟩
 
@@ -1190,45 +1057,39 @@ theorem callInterpFuel_exists_fuel mod (hwf : Module.Wf mod)
     (hQ : CallWp mod bs₁ bs₂ bs₃ Q) :
     ∃ fuel r, callInterpFuel fuel mod bs₁ bs₂ bs₃ = .ok r ∧ Q r := by
   unfold Module.allocFits at hfit
-  cases hb : Module.staticBounds dataStart (mod FitVar) with
-  | none => simp [hb] at hfit
-  | some p =>
-    rcases p with ⟨endAddr, ⟨omaxStk, ⟨⟩⟩⟩
-    cases omaxStk with
-    | none => simp [hb] at hfit
-    | some maxStk =>
-      simp only [hb, decide_eq_true_eq] at hfit
-      rcases hfit with ⟨hdataFit, hstkFit⟩
-      obtain ⟨state₀, funcs_wp, funcs_fuel, funcs_i, hpre₀, hQ₀, hfs, hfs_fit, hfs_i, hmod_eq⟩ :=
-        Module.exists_fuel_aux
-          (hwf (fun t => Option t.Interp) Ty.Interp (fun _ => Unit) FuelLabel
-            (fun _ _ => Option Nat) FuelFnPair FitRV RF_fit)
-          (hwf Ty.Interp Ty.Interp Pre FuelLabel FnWp FuelFnPair EqRV FuelFnOk)
-          (hwf Ty.Interp Ty.Interp FuelLabel LabelVal FuelFnPair FnValRes EqRV RF_eq)
-          (hwf Ty.Interp Ty.Interp FuelLabel FuelLabel FuelFnPair FuelFnPair EqRV RF_mono)
-          MemPrefix.empty hb (by omega) hQ
-      obtain ⟨hQ₃, hpre₃, hb₁, hb₂, hb₃⟩ := callWp_alloc3 hpre₀ hdataFit hQ₀
-      have hf₁ : FuelFnOk _ _ funcs_wp.1 funcs_fuel.1 := by
-        cases hfs with | cons hf₁ _ => exact hf₁
-      have hf₁_eq : funcs_fuel.1.1 = funcs_i.1 := by
-        cases hfs_i with | cons h _ => exact h
-      have hf₁_fit : some maxStk = funcs_fuel.1.2 := by
-        have hhd : ∀ {fs₁ : fns (fun _ _ => Option Nat) [byteArrayFnSig]}
-            {fs₂ : fns FuelFnPair [byteArrayFnSig]},
-            Fns.Forall₂ RF_fit [byteArrayFnSig] fs₁ fs₂ →
-            fs₁.1 = fs₂.1.2 := by
-          intro fs₁ fs₂ h; cases h with | cons h _ => exact h
-        exact hhd hfs_fit
-      obtain ⟨fuel, state', val, hok, hpost, _⟩ :=
-        hf₁.2 maxStk hf₁_fit.symm _ stackTop _ _ _ hpre₃.toMemBounded hstkFit hQ₃
-      obtain ⟨bs₁', bs₂', bs₃', hl₁, hl₂, hl₃, hq⟩ := loadBytes_call3 hb₁ hb₂ hb₃ hpost
-      refine ⟨fuel, (bs₁', bs₂', bs₃', val), ?_, hq⟩
-      unfold callInterpFuel
-      rw [hmod_eq]
-      simp only [Res.bind, hdataFit, ↓reduceIte, ← hf₁_eq]
-      dsimp only [Mem.storeBytes] at hok ⊢
-      rw [hok]
-      simp only [hl₁, hl₂, hl₃, ByteArray.mk_toList]
+  rcases hb : Module.staticBounds dataStart (mod FitVar) with ⟨endAddr, maxStk, ⟨⟩⟩
+  simp only [hb, decide_eq_true_eq] at hfit
+  rcases hfit with ⟨hdataFit, hstkFit⟩
+  obtain ⟨state₀, funcs_wp, funcs_fuel, funcs_i, hpre₀, hQ₀, hfs, hfs_fit, hfs_i, hmod_eq⟩ :=
+    Module.exists_fuel_aux
+      (hwf (fun _ => Unit) Ty.Interp (fun _ => Unit) FuelLabel
+        (fun _ _ => Nat) FuelFnPair (fun _ _ _ => True) RF_fit)
+      (hwf Ty.Interp Ty.Interp Pre FuelLabel FnWp FuelFnPair EqRV FuelFnOk)
+      (hwf Ty.Interp Ty.Interp FuelLabel LabelVal FuelFnPair FnValRes EqRV RF_eq)
+      (hwf Ty.Interp Ty.Interp FuelLabel FuelLabel FuelFnPair FuelFnPair EqRV RF_mono)
+      MemPrefix.empty hb (by omega) hQ
+  obtain ⟨hQ₃, hpre₃, hb₁, hb₂, hb₃⟩ := callWp_alloc3 hpre₀ hdataFit hQ₀
+  have hf₁ : FuelFnOk _ _ funcs_wp.1 funcs_fuel.1 := by
+    cases hfs with | cons hf₁ _ => exact hf₁
+  have hf₁_eq : funcs_fuel.1.1 = funcs_i.1 := by
+    cases hfs_i with | cons h _ => exact h
+  have hf₁_fit : maxStk = funcs_fuel.1.2 := by
+    have hhd : ∀ {fs₁ : fns (fun _ _ => Nat) [byteArrayFnSig]}
+        {fs₂ : fns FuelFnPair [byteArrayFnSig]},
+        Fns.Forall₂ RF_fit [byteArrayFnSig] fs₁ fs₂ →
+        fs₁.1 = fs₂.1.2 := by
+      intro fs₁ fs₂ h; cases h with | cons h _ => exact h
+    exact hhd hfs_fit
+  obtain ⟨fuel, state', val, hok, hpost, _⟩ :=
+    hf₁.2 _ stackTop _ _ _ hpre₃.toMemBounded (hf₁_fit ▸ hstkFit) hQ₃
+  obtain ⟨bs₁', bs₂', bs₃', hl₁, hl₂, hl₃, hq⟩ := loadBytes_call3 hb₁ hb₂ hb₃ hpost
+  refine ⟨fuel, (bs₁', bs₂', bs₃', val), ?_, hq⟩
+  unfold callInterpFuel
+  rw [hmod_eq]
+  simp only [Res.bind, hdataFit, ↓reduceIte, ← hf₁_eq]
+  dsimp only [Mem.storeBytes] at hok ⊢
+  rw [hok]
+  simp only [hl₁, hl₂, hl₃, ByteArray.mk_toList]
 
 def callInterpOfWp mod (hwf : Module.Wf mod)
     bs₁ bs₂ bs₃ (hfit : Module.allocFits mod bs₁ bs₂ bs₃ = true)

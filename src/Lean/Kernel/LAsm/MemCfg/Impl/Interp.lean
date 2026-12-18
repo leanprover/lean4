@@ -309,13 +309,13 @@ def FuncDef.interp {argts t_r} :
     FuncDef InterpVar argts t_r → FnValRes argts t_r
   | .stackalloc size alignment k => fun fuel env sp state args =>
     let align := alignment.bytes
-    if sp.toNat ≥ dataLimit + size.toNat + align then
-      let raw := sp.toNat - size.toNat
+    if sp.toNat ≥ dataLimit + size + align then
+      let raw := sp.toNat - size
       let pNat := (raw / align) * align
       let p := BitVec.ofNat 64 pNat
-      let bs := List.replicate size.toNat 0
+      let bs := List.replicate size 0
       (FuncDef.interp (k p) fuel env p ⟨state.mem.storeBytes p bs⟩ args).bind fun (state', r) =>
-        .ok (⟨Mem.unmapRegion state'.mem p size.toNat⟩, r)
+        .ok (⟨Mem.unmapRegion state'.mem p size⟩, r)
     else .oom
   | .body b => fun fuel env sp state args =>
     (Body.interp fuel env sp state (b args)).bind (AnyVal.get t_r)
@@ -335,9 +335,8 @@ def allocDataStep (isRo : Bool) (alignment : Nat) (bs : List UInt8)
 
 def Module.interp {sig} (state : Module.State) (addr : Nat) :
     Module InterpVar sig → Res (Module.State × Nat × fns FnValRes sig)
-  | .letconst argts args op k => interp state addr (k (Op.interp argts op args))
   | .letmemUninit size alignment k =>
-    (allocDataStep false alignment.bytes (List.replicate size.toNat 0) state addr).bind
+    (allocDataStep false alignment.bytes (List.replicate size 0) state addr).bind
       fun (a, state', addr') => interp state' addr' (k a)
   | .letmemLiteral alignment bs k =>
     (allocDataStep false alignment.bytes bs.toList state addr).bind
@@ -349,77 +348,42 @@ def Module.interp {sig} (state : Module.State) (addr : Nat) :
     interp state addr (k (FuncDef.interp f))
   | .ret funcs => .ok (state, addr, funcs)
 
-abbrev FitVar : Var := ⟨fun t => Option t.Interp, fun _ => Unit, fun _ _ => Option Nat⟩
+abbrev FitVar : Var := ⟨fun _ => Unit, fun _ => Unit, fun _ _ => Nat⟩
 
-def varsNone : (l : List Ty) → vars (fun t => Option t.Interp) l
+def varsUnit : (l : List Ty) → vars (fun _ => Unit) l
   | [] => ()
-  | _ :: ts => (none, varsNone ts)
+  | _ :: ts => ((), varsUnit ts)
 
-def varsSome : {l : List Ty} → vars Ty.Interp l → vars (fun t => Option t.Interp) l
-  | [], () => ()
-  | _ :: _, (a, la) => (some a, varsSome la)
-
-def varsSeq : {l : List Ty} → vars (fun t => Option t.Interp) l → Option (vars Ty.Interp l)
-  | [], () => some ()
-  | _ :: _, (oa, ola) =>
-    match oa, varsSeq ola with
-    | some a, some la => some (a, la)
-    | _, _ => none
-
-def Body.maxStack {t : Ty} : Body FitVar t → Option Nat
-  | .ret _ => some 0
-  | .call f _ k =>
-    match f, Body.maxStack (k none) with
-    | some sf, some sk => some (max sf sk)
-    | _, _ => none
-  | .letin _ _ k => Body.maxStack (k (varsNone _))
-  | .memop _ _ k => Body.maxStack (k (varsNone _))
-  | .ite _ e_t e_f =>
-    match Body.maxStack e_t, Body.maxStack e_f with
-    | some st, some sf => some (max st sf)
-    | _, _ => none
-  | .goto _ _ => some 0
+def Body.maxStack {t : Ty} : Body FitVar t → Nat
+  | .ret _ => 0
+  | .call f _ k => max f (Body.maxStack (k ()))
+  | .letin _ _ k => Body.maxStack (k (varsUnit _))
+  | .memop _ _ k => Body.maxStack (k (varsUnit _))
+  | .ite _ e_t e_f => max (Body.maxStack e_t) (Body.maxStack e_f)
+  | .goto _ _ => 0
   | .loop _ body after =>
-    match Body.maxStack (body () () (varsNone _)), Body.maxStack (after (varsNone _)) with
-    | some sb, some sa => some (max sb sa)
-    | _, _ => none
-  | .unreach => some 0
+    max (Body.maxStack (body () () (varsUnit _))) (Body.maxStack (after (varsUnit _)))
+  | .unreach => 0
 
-def FuncDef.maxStack {argts t_r} : FuncDef FitVar argts t_r → Option Nat
-  | .stackalloc size alignment k =>
-    match size, FuncDef.maxStack (k none) with
-    | some s, some rest => some (s.toNat + alignment.bytes + rest)
-    | _, _ => none
-  | .body b => Body.maxStack (b (varsNone _))
+def FuncDef.maxStack {argts t_r} : FuncDef FitVar argts t_r → Nat
+  | .stackalloc size alignment k => size + alignment.bytes + FuncDef.maxStack (k ())
+  | .body b => Body.maxStack (b (varsUnit _))
 
 def Module.staticBounds (addr : Nat) {sig} :
-    Module FitVar sig → Option (Nat × fns (fun _ _ => Option Nat) sig)
-  | .letconst argts args op k =>
-    let res := match varsSeq args with
-      | some xs => varsSome (Op.interp argts op xs)
-      | none => varsNone _
-    Module.staticBounds addr (k res)
+    Module FitVar sig → Nat × fns (fun _ _ => Nat) sig
   | .letmemUninit size alignment k =>
-    match size with
-    | some s =>
-      let aligned := alignUp addr alignment.bytes
-      Module.staticBounds (aligned + s.toNat) (k (some (BitVec.ofNat 64 aligned)))
-    | none => none
+    Module.staticBounds (alignUp addr alignment.bytes + size) (k ())
   | .letmemLiteral alignment bs k =>
-    let aligned := alignUp addr alignment.bytes
-    Module.staticBounds (aligned + bs.size) (k (some (BitVec.ofNat 64 aligned)))
+    Module.staticBounds (alignUp addr alignment.bytes + bs.size) (k ())
   | .letromem alignment bs k =>
-    let aligned := alignUp addr alignment.bytes
-    Module.staticBounds (aligned + bs.size) (k (some (BitVec.ofNat 64 aligned)))
+    Module.staticBounds (alignUp addr alignment.bytes + bs.size) (k ())
   | .letfn _ f k => Module.staticBounds addr (k (FuncDef.maxStack f))
-  | .ret fs => some (addr, fs)
+  | .ret fs => (addr, fs)
 
 def Module.allocFits (mod : PModuleTy byteArraySig) (bs₁ bs₂ bs₃ : ByteArray) : Bool :=
-  match Module.staticBounds dataStart (mod FitVar) with
-  | some (endAddr, (some maxStk, ())) =>
-    decide (endAddr + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit ∧
-      dataLimit + maxStk ≤ stackTop.toNat)
-  | _ => false
+  let (endAddr, (maxStk, ())) := Module.staticBounds dataStart (mod FitVar)
+  decide (endAddr + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit ∧
+    dataLimit + maxStk ≤ stackTop.toNat)
 
 def callInterpFuel (fuel : Nat) (mod : PModuleTy byteArraySig)
     (bs₁ bs₂ bs₃ : ByteArray) : Res ByteArrayRetTy :=

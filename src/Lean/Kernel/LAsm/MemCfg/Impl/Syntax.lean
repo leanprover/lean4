@@ -30,12 +30,11 @@ end body
 section mod
 variable (sig : List FnTy)
 inductive FuncDef (argts : List Ty) (t_r : Ty) : Type
-  | stackalloc (size : var.val AluWidth.W64) (alignment : Align) : (var.val AluWidth.W64 → FuncDef argts t_r) → FuncDef argts t_r
+  | stackalloc (size : Nat) (alignment : Align) : (var.val AluWidth.W64 → FuncDef argts t_r) → FuncDef argts t_r
   | body : (vars var.val argts → Body var t_r) → FuncDef argts t_r
 
 inductive Module : Type
-  | letconst : ∀ {t'} (argts : List Ty), vars var.val argts → Op argts t' → (vars var.val t' → Module) → Module
-  | letmemUninit (size : var.val AluWidth.W64) (alignment : Align) : (var.val AluWidth.W64 → Module) → Module
+  | letmemUninit (size : Nat) (alignment : Align) : (var.val AluWidth.W64 → Module) → Module
   | letmemLiteral (alignment : Align) : ByteArray → (var.val AluWidth.W64 → Module) → Module
   | letromem (alignment : Align) : ByteArray → (var.val AluWidth.W64 → Module) → Module
   | letfn : ∀ {t_r} (argts : List Ty), FuncDef var argts t_r → (var.fn argts t_r → Module) → Module

@@ -76,14 +76,14 @@ def FuncDef.Wp {argts : List Ty} {t_r : Ty}
   | stackalloc size alignment k =>
     ∀ (a : BitVec 64) (b : ByteArray),
       a ≠ 0#64 →
-      b.size = size.toNat →
+      b.size = size →
       a.toNat % alignment.bytes = 0 →
-      a.toNat + size.toNat < 2 ^ 64 →
+      a.toNat + size < 2 ^ 64 →
       let mb := b.toList.At a
       state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
       Wp ⟨state.mem.union mb, state.romem⟩ (k a) args (fun (state' : Body.State) (r : t_r.Interp) =>
         ∃ (memM : Mem 64) (b' : ByteArray),
-          b'.size = size.toNat ∧
+          b'.size = size ∧
           let mb' := b'.toList.At a
           memM.inter mb' = ∅ ∧ mb'.union memM = state'.mem ∧
           Q' ⟨memM⟩ r)
@@ -91,16 +91,12 @@ def FuncDef.Wp {argts : List Ty} {t_r : Ty}
 
 def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) (Q: Module.State → fns FnWp sig → Prop): Prop :=
   match mod with
-  | @letconst WpVar sig t' argts args op k  =>
-    ∃ (Q' : Module.State → vars Ty.Interp t' → Prop),
-    op.Wp argts args (Q' state) ∧
-    (∀ x, Q' state x → Wp state (k x) Q)
   | @letmemUninit WpVar sig size alignment k =>
     ∀ (a : BitVec 64) (b : ByteArray),
       a ≠ 0#64 →
-      b.size = size.toNat →
+      b.size = size →
       a.toNat % alignment.bytes = 0 →
-      a.toNat + size.toNat < 2 ^ 64 →
+      a.toNat + size < 2 ^ 64 →
       let mb := b.toList.At a
       state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
       Wp (⟨ state.mem.union mb, state.romem ⟩) (k a) Q

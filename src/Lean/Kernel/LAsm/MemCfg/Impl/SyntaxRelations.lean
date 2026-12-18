@@ -63,10 +63,9 @@ inductive FuncDef.Forall₂
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop)
     {argts : List Ty} {t_r : Ty} :
     FuncDef ⟨V₁, L₁, F₁⟩ argts t_r → FuncDef ⟨V₂, L₂, F₂⟩ argts t_r → Prop
-  | stackalloc {size₁ size₂ alignment k₁ k₂} :
-      RV AluWidth.W64 size₁ size₂ →
+  | stackalloc {size alignment k₁ k₂} :
       (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → FuncDef.Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
-      FuncDef.Forall₂ RV RF (.stackalloc size₁ alignment k₁) (.stackalloc size₂ alignment k₂)
+      FuncDef.Forall₂ RV RF (.stackalloc size alignment k₁) (.stackalloc size alignment k₂)
   | body {b₁ : vars V₁ argts → Body ⟨V₁, L₁, F₁⟩ t_r}
       {b₂ : vars V₂ argts → Body ⟨V₂, L₂, F₂⟩ t_r} :
       (∀ (RL : ∀ ts, L₁ ts → L₂ ts → Prop) args₁ args₂,
@@ -85,16 +84,9 @@ inductive Module.Forall₂
     (RV : ∀ t, V₁ t → V₂ t → Prop)
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop) {sig : List FnTy} :
     Module ⟨V₁, L₁, F₁⟩ sig → Module ⟨V₂, L₂, F₂⟩ sig → Prop
-  | letconst {t' : List Ty} {argts : List Ty}
-      {args₁ : vars V₁ argts} {args₂ : vars V₂ argts} {op : Op argts t'}
-      {k₁ : vars V₁ t' → Module ⟨V₁, L₁, F₁⟩ sig} {k₂ : vars V₂ t' → Module ⟨V₂, L₂, F₂⟩ sig} :
-      Vars.Forall₂ RV argts args₁ args₂ →
-      (∀ r₁ r₂, Vars.Forall₂ RV t' r₁ r₂ → Forall₂ RV RF (k₁ r₁) (k₂ r₂)) →
-      Forall₂ RV RF (.letconst argts args₁ op k₁) (.letconst argts args₂ op k₂)
-  | letmemUninit {size₁ size₂ alignment k₁ k₂} :
-      RV AluWidth.W64 size₁ size₂ →
+  | letmemUninit {size alignment k₁ k₂} :
       (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
-      Forall₂ RV RF (.letmemUninit size₁ alignment k₁) (.letmemUninit size₂ alignment k₂)
+      Forall₂ RV RF (.letmemUninit size alignment k₁) (.letmemUninit size alignment k₂)
   | letmemLiteral {alignment bs k₁ k₂} :
       (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
       Forall₂ RV RF (.letmemLiteral alignment bs k₁) (.letmemLiteral alignment bs k₂)

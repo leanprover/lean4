@@ -1167,7 +1167,10 @@ LEAN_EXPORT lean_obj_res lean_copy_expand_array_nonlinear(lean_obj_arg a, bool e
 
 static inline lean_obj_res lean_ensure_exclusive_array(lean_obj_arg a) {
     if (lean_is_exclusive(a)) return a;
-    return lean_copy_expand_array_nonlinear(a, false);
+    lean_object * r = lean_copy_expand_array_nonlinear(a, false);
+    /* Lets compilers hoist the exclusivity check of a loop's updates out of the loop. */
+    LEAN_ASSUME(r->m_rc == 1);
+    return r;
 }
 
 static inline lean_obj_res lean_array_mark_linear(lean_obj_arg a) {
@@ -1617,7 +1620,10 @@ LEAN_EXPORT lean_obj_res lean_copy_string_nonlinear(lean_obj_arg s, size_t cap);
 
 static inline lean_obj_res lean_string_ensure_exclusive(lean_obj_arg s) {
     if (lean_is_exclusive(s)) return s;
-    return lean_copy_string_nonlinear(s, lean_string_capacity(s));
+    lean_object * r = lean_copy_string_nonlinear(s, lean_string_capacity(s));
+    /* Lets compilers hoist the exclusivity check of a loop's updates out of the loop. */
+    LEAN_ASSUME(r->m_rc == 1);
+    return r;
 }
 
 static inline lean_obj_res lean_string_mark_linear(lean_obj_arg s) {

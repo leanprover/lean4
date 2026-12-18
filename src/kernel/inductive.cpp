@@ -968,6 +968,13 @@ struct elim_nested_inductive_result {
     }
 };
 
+static expr strip_mdata(expr const & e) {
+    return replace(e, [](expr const & e, unsigned) {
+            if (is_mdata(e)) return some_expr(strip_mdata(mdata_expr(e)));
+            return none_expr();
+        });
+}
+
 /* Eliminate nested inductive datatypes by creating a new (auxiliary) declaration which contains and inductive types in `d`
    and copies of the nested inductive datatypes used in `d`. For each nested occurrence `I Ds is` where `I` is a nested inductive
    datatype and `Ds` are the parametric arguments and `is` the indices, we create an auxiliary type `Iaux` in the (mutual) inductive
@@ -1066,6 +1073,10 @@ struct elim_nested_inductive_fn {
         levels const & I_lvls = const_levels(fn);
         lean_assert(I_val->get_nparams() <= args.size());
         size_t I_nparams = I_val->get_nparams();
+        /* Occurrences that differ only in `mdata` share one auxiliary type, and the restored constructor
+           and recursor types do not carry the `mdata` of whichever occurrence came first. */
+        for (size_t i = 0; i < I_nparams; i++)
+            args[i] = strip_mdata(args[i]);
         expr IAs = mk_app(fn, I_nparams, args.data()); /* `I As` */
         /* Check whether we have already created an auxiliary inductive_type for `I As` */
         optional<name> auxI_name;

@@ -367,7 +367,7 @@ def buildBwrapArgs (spawnArgs : SandboxArgs) (env : Array (String × String))
     "--setenv", "HOME", "/tmp/home",
     "--unshare-all",
     "--die-with-parent",
-    "--cap-drop ALL",
+    "--cap-drop", "ALL",
     "--new-session"
   ]
   let args := if spawnArgs.network then args ++ #["--share-net"] else args

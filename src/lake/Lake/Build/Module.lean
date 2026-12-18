@@ -726,7 +726,7 @@ public def Module.importArtsFacetConfig : ModuleFacetConfig importArtsFacet :=
 public def Module.importAllArtsFacetConfig : ModuleFacetConfig importAllArtsFacet :=
   mkFacetJobConfig fun mod =>
     return (← mod.metaExportInfo.fetch).mapOk (sync := true) fun i s =>
-      .ok i.arts {s with trace := i.allArtsTrace}
+      .ok i.allArts {s with trace := i.allArtsTrace}
 
 /--
 Recursively build a module's dependencies, including:

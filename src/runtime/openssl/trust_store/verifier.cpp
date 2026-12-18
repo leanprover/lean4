@@ -119,7 +119,7 @@ STACK_OF(X509) * system_rejections(SSL_CTX *) {
     return nullptr;
 }
 
-system_trust use_system_trust_store(SSL_CTX *, std::string *) {
+system_trust use_system_trust_store(SSL_CTX *, std::string &) {
     // The platform decides every chain the store cannot (see `install_chain_verifier`).
     return system_trust::used;
 }

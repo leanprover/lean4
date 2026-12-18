@@ -1933,7 +1933,7 @@ TEST(system_trust_store_first_use_is_shared) {
     std::atomic<int> succeeded{0};
     in_threads(8, [&](int t) {
         std::string detail;
-        succeeded += use_system_trust_store(ctxs[t].get(), &detail) == system_trust::used;
+        succeeded += use_system_trust_store(ctxs[t].get(), detail) == system_trust::used;
     });
     CHECK(succeeded == 0 || succeeded == 8, "threads got different answers");
     if (has_platform) CHECK(succeeded == 8, "the platform's store was refused");
@@ -1948,7 +1948,7 @@ TEST(system_trust_store_adds_to_the_store) {
     ERR_raise(ERR_LIB_USER, 7);
     unsigned long marker = ERR_peek_last_error();
     std::string detail;
-    bool ok = use_system_trust_store(client.get(), &detail) == system_trust::used;
+    bool ok = use_system_trust_store(client.get(), detail) == system_trust::used;
     CHECK(ERR_peek_error() == marker && ERR_peek_last_error() == marker, "the error queue changed");
     ERR_clear_error();
     CHECK(ok || !detail.empty(), "failed without saying why");
@@ -1958,7 +1958,7 @@ TEST(system_trust_store_adds_to_the_store) {
 
     // Again on the same context: nothing changes.
     int count = sk_X509_num(certs.get());
-    CHECK((use_system_trust_store(client.get(), &detail) == system_trust::used) == ok, "a second call answered differently");
+    CHECK((use_system_trust_store(client.get(), detail) == system_trust::used) == ok, "a second call answered differently");
     certs.reset(X509_STORE_get1_all_certs(store));
     CHECK(sk_X509_num(certs.get()) == count, "a second call changed the store");
 
@@ -1971,7 +1971,7 @@ TEST(system_trust_store_adds_to_the_store) {
 TEST(system_roots_are_read_once) {
     ctx_ptr a(SSL_CTX_new(TLS_client_method())), b(SSL_CTX_new(TLS_client_method()));
     std::string detail;
-    CHECK(use_system_trust_store(a.get(), &detail) == use_system_trust_store(b.get(), &detail),
+    CHECK(use_system_trust_store(a.get(), detail) == use_system_trust_store(b.get(), detail),
           "two contexts got different answers");
 
     // The very same objects: the second context parsed nothing.
@@ -1990,7 +1990,7 @@ TEST(system_rejections_are_recorded) {
     ctx_ptr ctx(SSL_CTX_new(TLS_client_method()));
     CHECK(system_rejections(ctx.get()) == nullptr, "rejections recorded before the system store was used");
     std::string detail;
-    use_system_trust_store(ctx.get(), &detail);
+    use_system_trust_store(ctx.get(), detail);
     if (has_platform) {
         CHECK(system_rejections(ctx.get()) == nullptr, "rejections recorded where the platform decides");
     } else {
@@ -2102,7 +2102,7 @@ static std::unique_ptr<system_roots> roots_from(std::vector<std::string> const &
 static ctx_ptr system_client(system_roots const & roots, std::initializer_list<X509 *> cas = {}) {
     ctx_ptr ctx = bare_client(cas);
     std::string detail;
-    CHECK(add_system_roots(ctx.get(), roots, &detail) == system_trust::used, "could not add the roots");
+    CHECK(add_system_roots(ctx.get(), roots, detail) == system_trust::used, "could not add the roots");
     CHECK(install_chain_verifier(ctx.get(), SSL_CTX_get_cert_store(ctx.get()), X509_TRUST_SSL_SERVER, false, nullptr),
           "install failed");
     return ctx;
@@ -2138,7 +2138,7 @@ TEST(reads_that_stop_short_fail_the_system_store) {
         CHECK(roots->failed == path, "a read that stopped short was not noticed");
         ctx_ptr ctx(SSL_CTX_new(TLS_client_method()));
         std::string detail;
-        CHECK(add_system_roots(ctx.get(), *roots, &detail) == system_trust::failed, "a system store read in part did not fail");
+        CHECK(add_system_roots(ctx.get(), *roots, detail) == system_trust::failed, "a system store read in part did not fail");
         CHECK(detail.find(path) != std::string::npos, "the failure does not name the file");
     }
 
@@ -2178,7 +2178,7 @@ TEST(reads_that_stop_short_fail_the_system_store) {
     ctx_ptr client = bare_client({p.root.get()});
     X509_STORE * store = SSL_CTX_get_cert_store(client.get());
     std::string detail;
-    CHECK(add_system_roots(client.get(), *partial, &detail) == system_trust::failed, "a system store read in part did not fail");
+    CHECK(add_system_roots(client.get(), *partial, detail) == system_trust::failed, "a system store read in part did not fail");
     CHECK(install_chain_verifier(client.get(), store, X509_TRUST_SSL_SERVER, false, nullptr), "install failed");
     ctx_ptr server = server_ctx(p);
     EXPECT_REFUSED(handshake(client.get(), server.get()), X509_V_ERR_CERT_REJECTED,
@@ -2273,20 +2273,20 @@ TEST(system_reads_are_made_until_one_can_be_used) {
     system_trust answer;
     {
         no_descriptors famine;
-        answer = use_roots(&cache, paths, starved.get(), &detail);
+        answer = use_roots(&cache, paths, starved.get(), detail);
     }
     CHECK(answer == system_trust::failed && cache.kept == nullptr, "a read made without file descriptors did not fail");
     CHECK(detail.find(bundle) != std::string::npos, "the failure does not name the file");
 
     ctx_ptr first(SSL_CTX_new(TLS_client_method()));
-    CHECK(use_roots(&cache, paths, first.get(), &detail) == system_trust::used, "the read was not made again");
+    CHECK(use_roots(&cache, paths, first.get(), detail) == system_trust::used, "the read was not made again");
     system_roots const * kept = cache.kept;
     CHECK(kept != nullptr, "a read that can be used was not kept");
 
     // The file is gone, so only what was kept answers.
     std::remove(bundle.c_str());
     ctx_ptr second(SSL_CTX_new(TLS_client_method()));
-    CHECK(use_roots(&cache, paths, second.get(), &detail) == system_trust::used && cache.kept == kept, "the kept read was not used");
+    CHECK(use_roots(&cache, paths, second.get(), detail) == system_trust::used && cache.kept == kept, "the kept read was not used");
     x509_stack_ptr certs(X509_STORE_get1_all_certs(SSL_CTX_get_cert_store(second.get())));
     CHECK(count_with_key(certs.get(), p.root.get()) == 1, "the kept read lacks the bundle's certificate");
 
@@ -2308,7 +2308,7 @@ TEST(contexts_own_the_system_rejections) {
 
     ctx_ptr client = bare_client({p.root.get()});
     X509_STORE * store = SSL_CTX_get_cert_store(client.get());
-    CHECK(use_roots(&cache, paths, client.get(), &detail) == system_trust::failed && cache.kept == nullptr,
+    CHECK(use_roots(&cache, paths, client.get(), detail) == system_trust::failed && cache.kept == nullptr,
           "a corrupt bundle did not fail");
     CHECK(sk_X509_num(system_rejections(client.get())) == 1, "the rejection read before the failure was not recorded");
     CHECK(install_chain_verifier(client.get(), store, X509_TRUST_SSL_SERVER, false, nullptr), "install failed");
@@ -2318,7 +2318,7 @@ TEST(contexts_own_the_system_rejections) {
 
     // The bundle is repaired: the next call uses it, and a second call on a context replaces its record.
     write_text(bundle, sound);
-    CHECK(use_roots(&cache, paths, client.get(), &detail) == system_trust::used && cache.kept != nullptr,
+    CHECK(use_roots(&cache, paths, client.get(), detail) == system_trust::used && cache.kept != nullptr,
           "a repaired bundle was not read");
     CHECK(sk_X509_num(system_rejections(client.get())) == 1, "the record was not replaced");
     EXPECT_REFUSED(handshake(client.get(), server.get()), X509_V_ERR_CERT_REJECTED, "the repaired bundle's rejection was lost");
@@ -2395,7 +2395,7 @@ TEST(failed_reads_add_nothing_to_the_store) {
     ctx_ptr client = bare_client({});
     X509_STORE * store = SSL_CTX_get_cert_store(client.get());
     std::string detail;
-    CHECK(add_system_roots(client.get(), *roots, &detail) == system_trust::failed, "a system store read in part did not fail");
+    CHECK(add_system_roots(client.get(), *roots, detail) == system_trust::failed, "a system store read in part did not fail");
     x509_stack_ptr certs(X509_STORE_get1_all_certs(store));
     CHECK(sk_X509_num(certs.get()) == 0, "certificates of a read that failed entered the store");
     CHECK(install_chain_verifier(client.get(), store, X509_TRUST_SSL_SERVER, false, nullptr), "install failed");
@@ -2445,21 +2445,21 @@ TEST(system_stores_need_a_certificate) {
     std::string detail;
     X509_STORE * store = SSL_CTX_get_cert_store(ctx.get());
     X509_STORE_add_cert(store, p.root.get());
-    CHECK(add_system_roots(ctx.get(), none, &detail) == system_trust::absent && !detail.empty(),
+    CHECK(add_system_roots(ctx.get(), none, detail) == system_trust::absent && !detail.empty(),
           "an empty system store was not reported absent");
     x509_stack_ptr certs(X509_STORE_get1_all_certs(store));
     CHECK(sk_X509_num(certs.get()) == 1, "absent roots changed the store");
 
     system_roots unread;
     unread.note_failed("bundle.pem");
-    CHECK(add_system_roots(ctx.get(), unread, &detail) == system_trust::failed, "roots that could not be read passed for absent");
+    CHECK(add_system_roots(ctx.get(), unread, detail) == system_trust::failed, "roots that could not be read passed for absent");
 
     // A hashed name alone does not make a directory a store.
     temp_dir hollow;
     write_text(hollow.file("0123abcd.0"), "");
     auto read = roots_from({}, {hollow.path});
     CHECK(read->failed.empty() && read->dirs.empty(), "a directory without a certificate counted, or failed the read");
-    CHECK(add_system_roots(ctx.get(), *read, &detail) == system_trust::absent, "a system without a certificate was not absent");
+    CHECK(add_system_roots(ctx.get(), *read, detail) == system_trust::absent, "a system without a certificate was not absent");
 }
 
 
@@ -2476,13 +2476,13 @@ TEST(system_rejections_apply_per_role_and_after_install) {
     ctx_ptr client = bare_client({p.root.get()});
     CHECK(install_chain_verifier(client.get(), SSL_CTX_get_cert_store(client.get()), X509_TRUST_SSL_SERVER, false,
                                  nullptr), "install failed");
-    CHECK(add_system_roots(client.get(), *roots, &detail) == system_trust::used, "could not add the roots");
+    CHECK(add_system_roots(client.get(), *roots, detail) == system_trust::used, "could not add the roots");
     ctx_ptr server = server_ctx(p);
     EXPECT_OK(handshake(client.get(), server.get()), "a client-auth rejection refused a server");
 
     // A server verifying a client: it does.
     ctx_ptr verifying = client_verifying_server(p, {p.root.get()}, false);
-    CHECK(add_system_roots(verifying.get(), *roots, &detail) == system_trust::used, "could not add the roots");
+    CHECK(add_system_roots(verifying.get(), *roots, detail) == system_trust::used, "could not add the roots");
     ctx_ptr presenting = presenting_client(p.leaf.get(), p.leaf_key.get());
     outcome out = handshake(presenting.get(), verifying.get());
     CHECK(!out.completed && out.server_verify == X509_V_ERR_CERT_REJECTED, "a client-auth rejection did not refuse a client");
@@ -2649,7 +2649,7 @@ TEST(allocation_failures_fail_closed) {
         X509_STORE * store = SSL_CTX_get_cert_store(client.get());
         std::string detail;
         g_armed = true;
-        system_trust added = add_system_roots(client.get(), *roots, &detail);
+        system_trust added = add_system_roots(client.get(), *roots, detail);
         g_armed = false;
         // Not `absent`, which would let a caller go on with a store that holds some of the roots.
         if (added != system_trust::used) return added == system_trust::failed;
@@ -2663,7 +2663,7 @@ TEST(allocation_failures_fail_closed) {
         X509_STORE * store = SSL_CTX_get_cert_store(client.get());
         std::string detail;
         g_armed = true;
-        system_trust added = add_system_roots(client.get(), *roots, &detail);
+        system_trust added = add_system_roots(client.get(), *roots, detail);
         g_armed = false;
         if (added != system_trust::used) return added == system_trust::failed;
         if (!install_chain_verifier(client.get(), store, X509_TRUST_SSL_SERVER, false, nullptr)) return true;

@@ -11,10 +11,10 @@ open LAsm.Impl
 variable (var : Var)
 
 section body
-variable (t : Ty)
+variable (t : List Ty)
 inductive Body : Type
-  | ret : var.val t → Body
-  | call : ∀ {l_d t'}, var.fn l_d t' → vars var.val l_d → (var.val t' → Body) → Body
+  | ret : vars var.val t → Body
+  | call : ∀ {l_d t'}, var.fn l_d t' → vars var.val l_d → (vars var.val t' → Body) → Body
   | letin : ∀ {t' : List Ty} {l : List Ty}, vars var.val l → Op l t' → (vars var.val t' → Body) → Body
   | memop : ∀ {t' : List Ty} {l : List Ty}, vars var.val l → MemOp l t' → (vars var.val t' → Body) → Body
   | ite : var.val .bool → Body → Body → Body
@@ -34,7 +34,7 @@ inductive ByteArrayExpr : Type
 
 section mod
 variable (sig : List FnTy)
-inductive FuncDef (argts : List Ty) (t_r : Ty) : Type
+inductive FuncDef (argts : List Ty) (t_r : List Ty) : Type
   | stackalloc (size : Nat) (alignment : Align) : (var.val AluWidth.W64 → FuncDef argts t_r) → FuncDef argts t_r
   | body : (vars var.val argts → Body var t_r) → FuncDef argts t_r
 

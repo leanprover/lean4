@@ -11,15 +11,15 @@ local notation "W" => (AluWidth.W64 : Ty)
 
 variable (var : Var)
 
-def isEvenSpec : FnWp [W] .bool := fun _ _ (x, ()) Q =>
-  ∀ state r, (r = 1#1 ↔ x.toNat % 2 = 0) → Q state r
+def isEvenSpec : FnWp [W] [.bool] := fun _ _ (x, ()) Q =>
+  ∀ state r, (r = 1#1 ↔ x.toNat % 2 = 0) → Q state (r, ())
 
-def isEvenBody (x : var.val W) : Body var .bool :=
+def isEvenBody (x : var.val W) : Body var [.bool] :=
   .letin () (.const (t := W) 0) fun (c0, ()) =>
   .letin () (.const (t := W) 63) fun (c63, ()) =>
   .letin (x, c63, ()) .shl fun (lsb, ()) =>
   .letin (lsb, c0, ()) .eq fun (even, ()) =>
-  .ret even
+  .ret (even, ())
 
 theorem isEven_wp {env state} x Q (hQ : isEvenSpec env state (x, ()) Q) :
     Body.Wp env state (isEvenBody WpVar x) (fun _ x => Q state x) := by

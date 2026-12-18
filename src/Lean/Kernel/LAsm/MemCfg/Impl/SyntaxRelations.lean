@@ -9,7 +9,7 @@ namespace LAsm.MemCfg.Impl
 open LAsm.Impl
 
 section
-variable {V₁ V₂ : Ty → Type} {L₁ L₂ : List Ty → Type} {F₁ F₂ : List Ty → Ty → Type}
+variable {V₁ V₂ : Ty → Type} {L₁ L₂ : List Ty → Type} {F₁ F₂ : List Ty → List Ty → Type}
 
 def Vars.Forall₂ (RV : ∀ t, V₁ t → V₂ t → Prop) :
     ∀ l : List Ty, vars V₁ l → vars V₂ l → Prop
@@ -20,14 +20,14 @@ inductive Body.Forall₂
     (RV : ∀ t, V₁ t → V₂ t → Prop)
     (RL : ∀ ts, L₁ ts → L₂ ts → Prop)
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop)
-    {t : Ty} : Body ⟨V₁, L₁, F₁⟩ t → Body ⟨V₂, L₂, F₂⟩ t → Prop
-  | ret {v₁ : V₁ t} {v₂ : V₂ t} :
-      RV t v₁ v₂ → Forall₂ RV RL RF (.ret v₁) (.ret v₂)
-  | call {l_d : List Ty} {t' : Ty} {f₁ : F₁ l_d t'} {f₂ : F₂ l_d t'}
+    {t : List Ty} : Body ⟨V₁, L₁, F₁⟩ t → Body ⟨V₂, L₂, F₂⟩ t → Prop
+  | ret {v₁ : vars V₁ t} {v₂ : vars V₂ t} :
+      Vars.Forall₂ RV t v₁ v₂ → Forall₂ RV RL RF (.ret v₁) (.ret v₂)
+  | call {l_d : List Ty} {t' : List Ty} {f₁ : F₁ l_d t'} {f₂ : F₂ l_d t'}
       {x₁ : vars V₁ l_d} {x₂ : vars V₂ l_d}
-      {k₁ : V₁ t' → Body ⟨V₁, L₁, F₁⟩ t} {k₂ : V₂ t' → Body ⟨V₂, L₂, F₂⟩ t} :
+      {k₁ : vars V₁ t' → Body ⟨V₁, L₁, F₁⟩ t} {k₂ : vars V₂ t' → Body ⟨V₂, L₂, F₂⟩ t} :
       RF l_d t' f₁ f₂ → Vars.Forall₂ RV l_d x₁ x₂ →
-      (∀ r₁ r₂, RV t' r₁ r₂ → Forall₂ RV RL RF (k₁ r₁) (k₂ r₂)) →
+      (∀ r₁ r₂, Vars.Forall₂ RV t' r₁ r₂ → Forall₂ RV RL RF (k₁ r₁) (k₂ r₂)) →
       Forall₂ RV RL RF (.call f₁ x₁ k₁) (.call f₂ x₂ k₂)
   | letin {t' : List Ty} {l : List Ty}
       {args₁ : vars V₁ l} {args₂ : vars V₂ l} {op : Op l t'}
@@ -61,7 +61,7 @@ inductive Body.Forall₂
 inductive FuncDef.Forall₂
     (RV : ∀ t, V₁ t → V₂ t → Prop)
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop)
-    {argts : List Ty} {t_r : Ty} :
+    {argts : List Ty} {t_r : List Ty} :
     FuncDef ⟨V₁, L₁, F₁⟩ argts t_r → FuncDef ⟨V₂, L₂, F₂⟩ argts t_r → Prop
   | stackalloc {size alignment k₁ k₂} :
       (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → FuncDef.Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
@@ -76,7 +76,7 @@ inductive FuncDef.Forall₂
 inductive Fns.Forall₂ (RF : ∀ as t, F₁ as t → F₂ as t → Prop) :
     ∀ sig : List FnTy, fns F₁ sig → fns F₂ sig → Prop
   | nil : Fns.Forall₂ RF [] () ()
-  | cons {as : List Ty} {r : Ty} {ts : List FnTy} {a : F₁ as r} {b : F₂ as r}
+  | cons {as : List Ty} {r : List Ty} {ts : List FnTy} {a : F₁ as r} {b : F₂ as r}
       {la : fns F₁ ts} {lb : fns F₂ ts} :
       RF as r a b → Fns.Forall₂ RF ts la lb → Fns.Forall₂ RF ((as, r) :: ts) (a, la) (b, lb)
 
@@ -90,7 +90,7 @@ inductive Module.Forall₂
   | letmem {alignment init k₁ k₂} :
       (∀ a₁ a₂, RV AluWidth.W64 a₁ a₂ → Forall₂ RV RF (k₁ a₁) (k₂ a₂)) →
       Forall₂ RV RF (.letmem alignment init k₁) (.letmem alignment init k₂)
-  | letfn {t_r : Ty} {argts : List Ty}
+  | letfn {t_r : List Ty} {argts : List Ty}
       {f₁ : FuncDef ⟨V₁, L₁, F₁⟩ argts t_r} {f₂ : FuncDef ⟨V₂, L₂, F₂⟩ argts t_r}
       {k₁ : F₁ argts t_r → Module ⟨V₁, L₁, F₁⟩ sig} {k₂ : F₂ argts t_r → Module ⟨V₂, L₂, F₂⟩ sig} :
       FuncDef.Forall₂ RV RF f₁ f₂ →

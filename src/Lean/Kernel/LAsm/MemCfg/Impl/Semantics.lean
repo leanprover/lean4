@@ -21,8 +21,8 @@ structure Body.State where
 structure Body.Env where
   romem : Mem 64
 
-def FnWp (argts : List Ty) (t_r : Ty): Type :=
-  Body.Env → Body.State → vars Ty.Interp argts → (Body.State → Ty.Interp t_r → Prop) → Prop
+def FnWp (argts : List Ty) (t_r : List Ty): Type :=
+  Body.Env → Body.State → vars Ty.Interp argts → (Body.State → vars Ty.Interp t_r → Prop) → Prop
 
 def MemOp.Wp {ts : List Ty} (env : Body.Env) (s : Body.State) :
     (argts : List Ty) → (op : MemOp argts ts) →
@@ -41,7 +41,7 @@ abbrev Pre : List Ty → Type := fun t => Body.State → vars Ty.Interp t → Pr
 
 abbrev WpVar : Var := ⟨ Ty.Interp, Pre, FnWp ⟩
 
-inductive Body.Wp {t : Ty} (env : Body.Env) : Body.State → (b : Body WpVar t) → (Q : Body.State → Ty.Interp t → Prop) → Prop
+inductive Body.Wp {t : List Ty} (env : Body.Env) : Body.State → (b : Body WpVar t) → (Q : Body.State → vars Ty.Interp t → Prop) → Prop
   | ret {state} {Q v} : Q state v → Wp env state (.ret v) Q
   | call {state f x k Q Q'} :
     f env state x Q' →
@@ -68,10 +68,10 @@ inductive Body.Wp {t : Ty} (env : Body.Env) : Body.State → (b : Body WpVar t) 
     (∀ state' arg_b, P_b state' arg_b → Wp env state' (after arg_b) Q) →
     Wp env state (@Body.loop WpVar t t_c t_b arg body after) Q
 
-def FuncDef.Wp {argts : List Ty} {t_r : Ty}
+def FuncDef.Wp {argts : List Ty} {t_r : List Ty}
     (state : Module.State)
     (f : FuncDef WpVar argts t_r) (args : vars Ty.Interp argts)
-    (Q' : Body.State → t_r.Interp → Prop) : Prop :=
+    (Q' : Body.State → vars Ty.Interp t_r → Prop) : Prop :=
   match f with
   | stackalloc size alignment k =>
     ∀ (a : BitVec 64) (b : ByteArray),
@@ -81,7 +81,7 @@ def FuncDef.Wp {argts : List Ty} {t_r : Ty}
       a.toNat + size < 2 ^ 64 →
       let mb := b.toList.At a
       state.mem.inter mb = ∅ ∧ state.romem.inter mb = ∅ →
-      Wp ⟨state.mem.union mb, state.romem⟩ (k a) args (fun (state' : Body.State) (r : t_r.Interp) =>
+      Wp ⟨state.mem.union mb, state.romem⟩ (k a) args (fun (state' : Body.State) (r : vars Ty.Interp t_r) =>
         ∃ (memM : Mem 64) (b' : ByteArray),
           b'.size = size ∧
           let mb' := b'.toList.At a
@@ -112,15 +112,15 @@ def Module.Wp (state : Module.State) {sig : List FnTy} (mod : Module WpVar sig) 
     allocDataWp state alignment init (fun a mb => Wp ⟨state.mem.union mb, state.romem⟩ (k a) Q)
   | @letfn WpVar sig t_r argts f k =>
     ∃ (F : FnWp argts t_r),
-    (∀ (romem' : Mem 64) (mem' : Mem 64) (Q' : Body.State → t_r.Interp → Prop) args,
+    (∀ (romem' : Mem 64) (mem' : Mem 64) (Q' : Body.State → vars Ty.Interp t_r → Prop) args,
         F ⟨romem'⟩ ⟨mem'⟩ args Q' → FuncDef.Wp ⟨mem', romem'⟩ f args Q') ∧
     Wp state (k F) Q
   | ret funcs => Q state funcs
 
-abbrev PBodyTy (t : Ty) := ∀ Var, Body Var t
+abbrev PBodyTy (t : List Ty) := ∀ Var, Body Var t
 abbrev PModuleTy (sig : List FnTy) := ∀ Var, Module Var sig
 
-abbrev byteArrayFnSig : FnTy := ⟨[AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64], AluWidth.W64⟩
+abbrev byteArrayFnSig : FnTy := ⟨[AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64, AluWidth.W64], [AluWidth.W64]⟩
 abbrev byteArraySig : List FnTy := [byteArrayFnSig]
 abbrev ByteArrayRetTy : Type := ByteArray × ByteArray × ByteArray × BitVec 64
 
@@ -138,12 +138,12 @@ def CallWp (mod : PModuleTy (byteArraySig))
   (mod WpVar).Wp ⟨∅, ∅⟩ (fun state f =>
     state.AllocInit bs₁ (fun addr₁ state => state.AllocInit bs₂ (fun addr₂ state => state.AllocInit bs₃ (fun addr₃ state =>
       (f.1) ⟨state.romem⟩ ⟨state.mem⟩ (addr₁, BitVec.ofNat 64 bs₁.size, addr₂, BitVec.ofNat 64 bs₂.size, addr₃, BitVec.ofNat 64 bs₃.size, ())
-        (fun state' val =>
+        (fun state' (val, ()) =>
           ∃ (bs₁' bs₂' bs₃' : ByteArray),
             bs₁'.size = bs₁.size ∧ bs₂'.size = bs₂.size ∧ bs₃'.size = bs₃.size ∧
             (∃ R, state'.mem =⋆ (Eq (bs₁'.toList.At addr₁) ⋆ Eq (bs₂'.toList.At addr₂) ⋆ Eq (bs₃'.toList.At addr₃) ⋆ R))
             ∧ Q (bs₁', bs₂', bs₃', val))))))
 
-abbrev FnVal (argts : List Ty) (t_r : Ty) : Type := Mem 64 → vars Ty.Interp argts → Mem 64 × t_r.Interp
+abbrev FnVal (argts : List Ty) (t_r : List Ty) : Type := Mem 64 → vars Ty.Interp argts → Mem 64 × vars Ty.Interp t_r
 
 end LAsm.MemCfg.Impl

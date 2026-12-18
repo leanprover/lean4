@@ -11,8 +11,8 @@ local notation "W" => (AluWidth.W64 : Ty)
 
 variable (var : Var)
 
-def loopIdentSpec : FnWp [W] W := fun _ state (x, ()) Q =>
-  ∀ r, (r = x) → Q state r
+def loopIdentSpec : FnWp [W] [W] := fun _ state (x, ()) Q =>
+  ∀ r, (r = x) → Q state (r, ())
 
 /-
 L_c (i):
@@ -24,23 +24,23 @@ L_c (i):
 L_b (y):
   ret y
 -/
-def loopIdentBody (x : var.val W) : Body var W :=
+def loopIdentBody (x : var.val W) : Body var [W] :=
   .letin () (.const (t := W) 0) fun (c0, ()) =>
   .letin () (.const (t := W) 1) fun (c1, ()) =>
-  @Body.loop var W [W] [W]
+  @Body.loop var [W] [W] [W]
     (c0, ())
     (fun l_c l_b (i, ()) =>
       .letin (i, x, ()) .eq fun (eqy, ()) =>
       .ite eqy
-        (@Body.goto var W [W] (i, ()) l_b)
+        (@Body.goto var [W] [W] (i, ()) l_b)
         (.letin (i, c1, ()) .add fun (i2, ()) =>
-          @Body.goto var W [W] (i2, ()) l_c))
+          @Body.goto var [W] [W] (i2, ()) l_c))
     (fun (i, ()) =>
-      .ret i)
+      .ret (i, ()))
 
 theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
-    (hQ : loopIdentSpec env state (x, ()) (fun _ x => Q x)) :
-    Body.Wp env state (loopIdentBody WpVar x) (fun _ x => Q x) := by
+    (hQ : loopIdentSpec env state (x, ()) (fun _ (x, ()) => Q x)) :
+    Body.Wp env state (loopIdentBody WpVar x) (fun _ (x, ()) => Q x) := by
   unfold loopIdentBody
   step
   step

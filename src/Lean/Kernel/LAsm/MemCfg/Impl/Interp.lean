@@ -46,9 +46,9 @@ def stackTop : BitVec 64 := BitVec.ofNat 64 (2 ^ 64 - 4096)
 def Mem.unmapRegion (m : Mem 64) (p : BitVec 64) (sz : Nat) : Mem 64 :=
   (List.range sz).foldl (fun acc i => acc.erase (p + BitVec.ofNat 64 i)) m
 
-abbrev AnyVal := Body.State × (t : Ty) × t.Interp
+abbrev AnyVal := Body.State × (t : List Ty) × vars Ty.Interp t
 
-def AnyVal.get (t : Ty) (x : AnyVal) : Res (Body.State × t.Interp) :=
+def AnyVal.get (t : List Ty) (x : AnyVal) : Res (Body.State × vars Ty.Interp t) :=
   if h : x.2.1 = t then .ok (x.1, h ▸ x.2.2) else .stuck
 
 theorem AnyVal.get_mk state t v :
@@ -278,14 +278,14 @@ def MemOp.interp {ts : List Ty} (env : Body.Env) (state : Body.State) :
     | some _ => (⟨state.mem.storeBytes addr (Nat.toBytes mW.bytes v.toNat)⟩, .some ())
   | _, .prefetch _ _, (_, ()) => (state, .some ())
 
-abbrev FnValRes (argts : List Ty) (t_r : Ty) : Type :=
-  Nat → Body.Env → BitVec 64 → Body.State → vars Ty.Interp argts → Res (Body.State × t_r.Interp)
+abbrev FnValRes (argts : List Ty) (t_r : List Ty) : Type :=
+  Nat → Body.Env → BitVec 64 → Body.State → vars Ty.Interp argts → Res (Body.State × vars Ty.Interp t_r)
 abbrev LabelVal (ts : List Ty) : Type :=
   Body.Env → BitVec 64 → Body.State → vars Ty.Interp ts → Res AnyVal
 
 abbrev InterpVar : Var := ⟨Ty.Interp, LabelVal, FnValRes⟩
 
-def Body.interp : Nat → {t : Ty} → Body.Env → BitVec 64 → Body.State → Body InterpVar t → Res AnyVal
+def Body.interp : Nat → {t : List Ty} → Body.Env → BitVec 64 → Body.State → Body InterpVar t → Res AnyVal
   | 0, _, _, _, _, _ => .outOfFuel
   | _ + 1, t, _, _, state, .ret v => .ok ⟨state, t, v⟩
   | fuel + 1, _, env, sp, state, .call f x k =>
@@ -359,9 +359,9 @@ def varsUnit : (l : List Ty) → vars (fun _ => Unit) l
   | [] => ()
   | _ :: ts => ((), varsUnit ts)
 
-def Body.maxStack {t : Ty} : Body FitVar t → Nat
+def Body.maxStack {t : List Ty} : Body FitVar t → Nat
   | .ret _ => 0
-  | .call f _ k => max f (Body.maxStack (k ()))
+  | .call f _ k => max f (Body.maxStack (k (varsUnit _)))
   | .letin _ _ k => Body.maxStack (k (varsUnit _))
   | .memop _ _ k => Body.maxStack (k (varsUnit _))
   | .ite _ e_t e_f => max (Body.maxStack e_t) (Body.maxStack e_f)
@@ -400,11 +400,11 @@ def callInterpFuel (fuel : Nat) (mod : PModuleTy byteArraySig)
     let args := (addr₁, BitVec.ofNat 64 bs₁.size,
                  addr₂, BitVec.ofNat 64 bs₂.size,
                  addr₃, BitVec.ofNat 64 bs₃.size, ())
-    (funcs.1 fuel ⟨state₀.romem⟩ stackTop ⟨mem₃⟩ args).bind fun (state', val) =>
+    (funcs.1 fuel ⟨state₀.romem⟩ stackTop ⟨mem₃⟩ args).bind (fun (state', val, ()) =>
       match state'.mem.loadBytes addr₁ bs₁.size, state'.mem.loadBytes addr₂ bs₂.size,
         state'.mem.loadBytes addr₃ bs₃.size with
       | some l₁, some l₂, some l₃ => .ok (⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, ⟨⟨l₃⟩⟩, val)
-      | _, _, _ => .stuck
+      | _, _, _ => .stuck)
   else .oom
 
 def findFuelRel (P : Nat → Bool) (a b : Nat) : Prop :=

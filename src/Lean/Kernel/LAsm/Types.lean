@@ -119,8 +119,8 @@ def vars (var: Ty → Type) (l : List Ty) : Type :=
   | .cons t ts => var t × vars var ts
   | .nil => Unit
 
-abbrev FnTy := List Ty × Ty
-def fns (fn: List Ty → Ty → Type) (l : List FnTy) : Type :=
+abbrev FnTy := List Ty × List Ty
+def fns (fn: List Ty → List Ty → Type) (l : List FnTy) : Type :=
   match l with
   | .cons (argts, t_r) ts => fn argts t_r × fns fn ts
   | .nil => Unit
@@ -128,7 +128,7 @@ def fns (fn: List Ty → Ty → Type) (l : List FnTy) : Type :=
 structure Var where
   val : Ty → Type
   label : List Ty → Type
-  fn : List Ty → Ty → Type
+  fn : List Ty → List Ty → Type
 
 abbrev Var.unit : Var where
   val := fun _ => Unit

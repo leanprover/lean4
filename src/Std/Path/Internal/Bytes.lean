@@ -98,6 +98,18 @@ The bytes of `UNC`, which mark a verbatim path as naming a network share.
 def uncTag : ByteArray := "UNC".toByteArray
 
 /--
+The bytes of `\\.\`, which open the device namespace: what follows names a device rather than a
+file, so `\\.\PhysicalDrive0` is raw access to a disk and `\\.\NUL` is the null device.
+-/
+def deviceMarker : ByteArray := ⟨#[backslash, backslash, dot, backslash]⟩
+
+/--
+The bytes of `GLOBALROOT`, the verbatim volume that opens the NT object namespace: `\\?\GLOBALROOT`
+reaches `\Device\…` and so escapes the drive letters entirely.
+-/
+def globalRootTag : ByteArray := "GLOBALROOT".toByteArray
+
+/--
 The bytes of `.`, the current-directory segment.
 -/
 def dotBytes : ByteArray := ⟨#[dot]⟩
@@ -293,6 +305,31 @@ Whether `b` begins with the byte `x`.
 -/
 def startsWithByte (b : ByteArray) (x : UInt8) : Bool :=
   if h : 0 < b.size then b[0] == x else false
+
+/--
+Whether `b` begins with `pre`.
+-/
+def startsWithBytes (b pre : ByteArray) : Bool :=
+  pre.size ≤ b.size && go pre.size
+where
+  go : Nat → Bool
+    | 0 => true
+    | i + 1 => b[i]! == pre[i]! && go i
+
+/--
+Whether `volume` opens a namespace in which what follows names a device rather than a file.
+
+`\\.\` is the device namespace itself, so `\\.\PhysicalDrive0` is raw disk access and `\\.\NUL` is
+the null device. `\\?\GLOBALROOT` and `\??\GLOBALROOT` are the verbatim volume that reaches the NT
+object namespace, and so leads out of the drive letters altogether. Neither is a location a path
+built from names can be expected to land in, and the parser writes the volume out of the caller's
+bytes, so a path whose whole text came from outside the program can carry one.
+-/
+def isDeviceNamespacePrefix (volume : ByteArray) : Bool :=
+  startsWithBytes volume deviceMarker || volume == deviceMarker.extract 0 3
+    || (startsWithVerbatimMarker volume
+        && toUpperBytes (volume.extract verbatimMarker.size volume.size) == globalRootTag)
+
 
 /--
 Whether `b` contains the byte `x` anywhere.

@@ -119,6 +119,13 @@ A separator that belongs to the anchor does not count, so `/`, `C:\` and `\\serv
 def hasTrailingSeparator (p : Path) : Bool :=
   p.layout.endsWithSeparator p.bytes
 
+/--
+The anchor and components of `p`, which is all `sameComponents` looks at.
+-/
+private def key (p : Path) : Anchor × Array Segment :=
+  let (a, segs) := p.view
+  (a, componentsOf segs)
+
 /-!
 `==` and `hash` are about the path as it is sent: two paths are equal when they have the same
 flavour and the same bytes, which is `=`, so `LawfulBEq Path` holds. `a/./b`, `a/b/` and `a/b` are
@@ -230,6 +237,14 @@ The components of `a` and `b` compared lexicographically as `Segment`s.
 private def compareComponents (la : Internal.Layout) (a : ByteArray) (lb : Internal.Layout)
     (b : ByteArray) : Ordering :=
   walkComponents la a lb b id fun j => if b.size ≤ lb.nextSegment b true j then .eq else .lt
+
+/--
+Where the components of `b` past those of `a` start, if the components of `a` are a prefix of those
+of `b`.
+-/
+private def componentPrefixEnd? (la : Internal.Layout) (a : ByteArray) (lb : Internal.Layout)
+    (b : ByteArray) : Option Nat :=
+  walkComponents la a lb b (fun _ => none) some
 
 instance : Hashable Path where
   hash p := mixHash (hash p.flavor) (hash p.bytes)

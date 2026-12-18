@@ -35,8 +35,8 @@ private def stemStart (name : ByteArray) : Nat :=
   (name.findIdx? (· != Internal.dot)).getD name.size
 
 /--
-Where the first `.` of `name` past its leading run of dots sits, or the end of the name when there is
-none.
+Where the first `.` of `name` past its leading run of dots sits, or the end of the name when there
+is none.
 -/
 private def stemEnd (name : ByteArray) : Nat :=
   (name.findIdx? (· == Internal.dot) (start := stemStart name)).getD name.size

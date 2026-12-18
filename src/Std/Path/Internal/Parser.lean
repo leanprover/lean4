@@ -240,12 +240,37 @@ where
     omega
 
 /--
+Whether `f` holds for the byte range `[s, e)` of a segment of `b` from `i` on, a position where a
+segment may start, stopping at the first that does. `skipDots` as for `nextSegment`.
+-/
+@[specialize]
+def anySegment (l : Layout) (b : ByteArray) (skipDots : Bool) (i : Nat) (f : Nat → Nat → Bool) :
+    Bool :=
+  let s := l.nextSegment b skipDots i
+  if s < b.size then
+    let e := l.segmentEnd b s
+    f s e || l.anySegment b skipDots (e + 1) f
+  else false
+termination_by b.size - i
+decreasing_by
+  have := l.le_nextSegment b skipDots i
+  have := l.le_segmentEnd b (l.nextSegment b skipDots i)
+  omega
+
+/--
 Whether the segment `[s, e)` of `b` is the special `.` or `..`, which only outside a verbatim path
 it is.
 -/
 @[inline]
 def isDotRange (l : Layout) (b : ByteArray) (s e : Nat) : Bool :=
   !l.verbatim && s < e && e ≤ s + 2 && b[s]! == dot && b[e - 1]! == dot
+
+/--
+Whether the segment `[s, e)` of `b` is the special `.`, which only outside a verbatim path it is.
+-/
+@[inline]
+def isCurrentRange (l : Layout) (b : ByteArray) (s e : Nat) : Bool :=
+  !l.verbatim && e == s + 1 && b[s]! == dot
 
 /--
 Whether `b` ends in a separator that follows a component, which marks the last name as a directory.
@@ -265,6 +290,36 @@ def segmentStartBefore (l : Layout) (b : ByteArray) (e : Nat) : Nat :=
     if l.isSep b[e - 1]! then e else l.segmentStartBefore b (e - 1)
   else e
 termination_by e
+
+/--
+Back from `e` over the separators in front of it, but not before `l.start`.
+-/
+def skipSeparatorsBack (l : Layout) (b : ByteArray) (e : Nat) : Nat :=
+  if h : l.start < e then
+    if l.isSep b[e - 1]! then l.skipSeparatorsBack b (e - 1) else e
+  else e
+termination_by e
+
+/--
+The byte range of the last component of `b`, i.e. of its last segment that is not `.`, read
+backwards from the end; `none` if there is none.
+-/
+def lastComponent? (l : Layout) (b : ByteArray) : Option (Nat × Nat) :=
+  if l.verbatim then
+    if l.start < b.size then
+      let e := if l.isSep b[b.size - 1]! then b.size - 1 else b.size
+      some (l.segmentStartBefore b e, e)
+    else none
+  else go b.size b.size
+where
+  go (i e : Nat) : Option (Nat × Nat) :=
+    if h : l.start < i then
+      if l.isSep b[i - 1]! then
+        if i < e && !l.isCurrentRange b i e then some (i, e) else go (i - 1) (i - 1)
+      else go (i - 1) e
+    else if i < e && !l.isCurrentRange b i e then some (i, e)
+    else none
+  termination_by i
 
 end Layout
 

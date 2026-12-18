@@ -150,6 +150,21 @@ private def build (flavor : Flavor) (anchor : Anchor) (segments : Array Segment)
   | _, _ => ⟨.windows, withTrailing Internal.backslash (renderWindows anchor segments trailing)⟩
 
 /--
+`build flavor anchor segments trailing`, and whether its bytes read back as those segments under
+that anchor. No anchor and no segments reads back as the `.` it is written as, a first name written
+behind `.\` (see `escapesFirstName`) as that name, and a neutral result as its components.
+-/
+private def buildChecked (flavor : Flavor) (anchor : Anchor) (segments : Array Segment)
+    (trailing : Bool := false) : Path × Bool :=
+  let p := build flavor anchor segments trailing
+  let (a, segs) := p.view
+  let expected := if p.flavor == .neutral then componentsOf segments else segments
+  let segs :=
+    if escapesFirstName anchor expected trailing && segs[0]? == some .current then segs.extract 1
+    else segs
+  (p, a == anchor && (segs == expected || expected.isEmpty && segs == #[.current]))
+
+/--
 The empty path, the neutral `.`: it names the directory a relative path is read against.
 -/
 def empty : Path := ⟨.neutral, Internal.dotBytes⟩

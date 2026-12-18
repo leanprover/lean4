@@ -9,6 +9,7 @@ globs = [
   "LAsm.Mem",
   "LAsm.MemCfg.+",
   "LAsm.MemLemmas",
+  "LAsm.Ops",
   "LAsm.ToBytes",
   "LAsm.Types",
 ]

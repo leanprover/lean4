@@ -797,8 +797,7 @@ The lemmas below should be made consistent with those for `findFinIdx?` (and pro
 -/
 
 theorem idxOf?_eq_map_finIdxOf?_val [BEq α] {xs : Array α} {a : α} :
-    xs.idxOf? a = (xs.finIdxOf? a).map (·.val) := by
-  simp [idxOf?, finIdxOf?]
+    xs.idxOf? a = (xs.finIdxOf? a).map (·.val) := rfl
 
 @[grind =] theorem finIdxOf?_empty [BEq α] : (#[] : Array α).finIdxOf? a = none := by simp
 

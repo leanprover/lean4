@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Control.Do
 public import Init.GetElem
+public import Init.Data.List.Basic
 public import Init.Data.List.ToArrayImpl
 import all Init.Data.List.ToArrayImpl
 public import Init.Data.Array.Set
@@ -852,8 +853,19 @@ Examples:
  * `#[[], [], []].firstM List.head? = none`
  * `#[].firstM List.head? = none`
 -/
+@[expose]
+noncomputable def firstM {α : Type u} {m : Type v → Type w} [Alternative m] (f : α → m β)
+    (as : Array α) : m β :=
+  go as.toList
+where
+  go : List α → m β
+    | [] => failure
+    | a :: l => f a <|> go l
+
+/-- Implementation of `Array.firstM`, used in compiled code via a `@[csimp]` lemma. -/
 @[inline]
-def firstM {α : Type u} {m : Type v → Type w} [Alternative m] (f : α → m β) (as : Array α) : m β :=
+def firstMImpl {α : Type u} {m : Type v → Type w} [Alternative m] (f : α → m β) (as : Array α) :
+    m β :=
   go 0
 where
   @[specialize]
@@ -864,6 +876,16 @@ where
       failure
   termination_by as.size - i
   decreasing_by exact Nat.sub_succ_lt_self as.size i hlt
+
+private theorem firstMImpl_go_eq {α : Type u} {m : Type v → Type w} [Alternative m] {f : α → m β}
+    {as : Array α} {i : Nat} : firstMImpl.go f as i = firstM.go f (as.toList.drop i) := by
+  fun_induction firstMImpl.go f as i with
+  | case1 i h ih => rw [← List.getElem_cons_drop h, firstM.go, ← ih]; rfl
+  | case2 i h => rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt h)]; rfl
+
+@[csimp] theorem firstM_eq_firstMImpl : @firstM = @firstMImpl :=
+  funext fun _ => funext fun _ => funext fun _ => funext fun _ => funext fun f => funext fun as =>
+    (firstMImpl_go_eq (f := f) (as := as) (i := 0)).symm
 
 /--
 Returns the first non-`none` result of applying the monadic function `f` to each element of the
@@ -1025,8 +1047,23 @@ Except.ok (some (-4))
 Except.error "Zero!"
 ```
 -/
+@[expose]
+noncomputable def findSomeRevM? {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : α → m (Option β)) (as : Array α) : m (Option β) :=
+  go as.toList.reverse
+where
+  go : List α → m (Option β)
+    | [] => pure none
+    | a :: l => do
+      let r ← f a
+      match r with
+      | some _ => pure r
+      | none   => go l
+
+/-- Implementation of `Array.findSomeRevM?`, used in compiled code via a `@[csimp]` lemma. -/
 @[inline]
-def findSomeRevM? {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (f : α → m (Option β)) (as : Array α) : m (Option β) :=
+def findSomeRevM?Impl {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : α → m (Option β)) (as : Array α) : m (Option β) :=
   let rec @[specialize] find : (i : Nat) → i ≤ as.size → m (Option β)
     | 0,   _ => pure none
     | i+1, h => do
@@ -1038,6 +1075,51 @@ def findSomeRevM? {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] 
         have : i ≤ as.size := Nat.le_of_lt this
         find i this
   find as.size (Nat.le_refl _)
+
+private theorem take_add_one_eq {l : List α} {i : Nat} (h : i < l.length) :
+    l.take (i + 1) = l.take i ++ [l[i]] := by
+  induction l generalizing i with
+  | nil => exact absurd h (Nat.not_lt_zero _)
+  | cons a l ih =>
+    cases i with
+    | zero => rfl
+    | succ i => simp [ih (Nat.lt_of_succ_lt_succ h)]
+
+private theorem reverse_append_singleton {l : List α} {a : α} : (l ++ [a]).reverse = a :: l.reverse := by
+  induction l with
+  | nil => rfl
+  | cons b l ih => simp [ih]
+
+private theorem take_length_self {l : List α} : l.take l.length = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [ih]
+
+private theorem false_eq_true' : (false = true) = False := propext ⟨Bool.noConfusion, False.elim⟩
+
+private theorem toList_push' {xs : Array α} {a : α} : (xs.push a).toList = xs.toList ++ [a] :=
+  List.concat_eq_append
+
+private theorem reverse_reverse' {l : List α} : l.reverse.reverse = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.reverse_cons, reverse_append_singleton, ih]
+
+private theorem getElem_idx_eq {xs : Array α} {i j : Nat} (e : i = j) (h : i < xs.size) :
+    xs[i]'h = xs[j]'(e ▸ h) := by subst e; rfl
+
+private theorem findSomeRevM?Impl_find_eq {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
+    {f : α → m (Option β)} {as : Array α} {i : Nat} {h : i ≤ as.size} :
+    findSomeRevM?Impl.find f as i h = findSomeRevM?.go f (as.toList.take i).reverse := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [findSomeRevM?Impl.find, take_add_one_eq h, reverse_append_singleton, findSomeRevM?.go]
+    simp only [getElem_toList, ih]
+
+@[csimp] theorem findSomeRevM?_eq_findSomeRevM?Impl : @findSomeRevM? = @findSomeRevM?Impl :=
+  funext fun _ => funext fun _ => funext fun _ => funext fun _ => funext fun f => funext fun as => by
+    rw [findSomeRevM?Impl, findSomeRevM?Impl_find_eq, findSomeRevM?, size, take_length_self]
 
 /--
 Returns the last element of the array for which the monadic predicate `p` returns `true`, or `none`
@@ -1062,7 +1144,7 @@ Almost! 6
 some 2
 ```
 -/
-@[inline]
+@[inline, expose]
 def findRevM? {α : Type} {m : Type → Type w} [Monad m] (p : α → m Bool) (as : Array α) : m (Option α) :=
   as.findSomeRevM? fun a => return if (← p a) then some a else none
 
@@ -1293,7 +1375,7 @@ Examples:
  * `#[7, 6, 5, 8, 1, 2, 6].findSome? (fun x => if x < 5 then some (10 * x) else none) = some 10`
  * `#[7, 6, 5, 8, 1, 2, 6].findSome? (fun x => if x < 1 then some (10 * x) else none) = none`
 -/
-@[inline]
+@[inline, expose]
 def findSomeRev? {α : Type u} {β : Type v} (f : α → Option β) (as : Array α) : Option β :=
   Id.run <| as.findSomeRevM? (pure <| f ·)
 
@@ -1305,7 +1387,7 @@ Examples:
 * `#[7, 6, 5, 8, 1, 2, 6].findRev? (· < 5) = some 2`
 * `#[7, 6, 5, 8, 1, 2, 6].findRev? (· < 1) = none`
 -/
-@[inline]
+@[inline, expose]
 def findRev? {α : Type} (p : α → Bool) (as : Array α) : Option α :=
   Id.run <| as.findRevM? (pure <| p ·)
 
@@ -1317,14 +1399,30 @@ Examples:
 * `#[7, 6, 5, 8, 1, 2, 6].findIdx (· < 5) = some 4`
 * `#[7, 6, 5, 8, 1, 2, 6].findIdx (· < 1) = none`
 -/
+@[expose]
+noncomputable def findIdx? {α : Type u} (p : α → Bool) (as : Array α) : Option Nat :=
+  as.toList.findIdx? p
+
+/-- Implementation of `Array.findIdx?`, used in compiled code via a `@[csimp]` lemma. -/
 @[inline, expose]
-def findIdx? {α : Type u} (p : α → Bool) (as : Array α) : Option Nat :=
+def findIdx?Impl {α : Type u} (p : α → Bool) (as : Array α) : Option Nat :=
   let rec @[specialize] loop (j : Nat) :=
     if h : j < as.size then
       if p as[j] then some j else loop (j + 1)
     else none
     decreasing_by simp_wf; decreasing_trivial_pre_omega
   loop 0
+
+private theorem findIdx?Impl_loop_eq {p : α → Bool} {as : Array α} {j : Nat} :
+    findIdx?Impl.loop p as j = List.findIdx?.go p (as.toList.drop j) j := by
+  fun_induction findIdx?Impl.loop p as j with
+  | case1 j h hp => rw [← List.getElem_cons_drop h]; simp [List.findIdx?.go, hp]
+  | case2 j h hp ih => rw [← List.getElem_cons_drop h]; simp [List.findIdx?.go, hp, ih]
+  | case3 j h => rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt h)]; rfl
+
+@[csimp] theorem findIdx?_eq_findIdx?Impl : @findIdx? = @findIdx?Impl :=
+  funext fun _ => funext fun p => funext fun as => by
+    simp [findIdx?, findIdx?Impl, findIdx?Impl_loop_eq, List.findIdx?]
 
 /--
 Returns the index of the first element for which `p` returns `true`, or `none` if there is no such
@@ -1334,8 +1432,13 @@ Examples:
 * `#[7, 6, 5, 8, 1, 2, 6].findFinIdx? (· < 5) = some (4 : Fin 7)`
 * `#[7, 6, 5, 8, 1, 2, 6].findFinIdx? (· < 1) = none`
 -/
+@[expose]
+noncomputable def findFinIdx? {α : Type u} (p : α → Bool) (as : Array α) : Option (Fin as.size) :=
+  as.toList.findFinIdx? p
+
+/-- Implementation of `Array.findFinIdx?`, used in compiled code via a `@[csimp]` lemma. -/
 @[inline]
-def findFinIdx? {α : Type u} (p : α → Bool) (as : Array α) : Option (Fin as.size) :=
+def findFinIdx?Impl {α : Type u} (p : α → Bool) (as : Array α) : Option (Fin as.size) :=
   let rec loop (j : Nat) :=
     if h : j < as.size then
       if p as[j] then some ⟨j, h⟩ else loop (j + 1)
@@ -1343,10 +1446,27 @@ def findFinIdx? {α : Type u} (p : α → Bool) (as : Array α) : Option (Fin as
     decreasing_by simp_wf; decreasing_trivial_pre_omega
   loop 0
 
+private theorem findFinIdx?Impl_loop_eq {p : α → Bool} {as : Array α} {j : Nat} {l' : List α}
+    (w : l' = as.toList.drop j) (h) :
+    findFinIdx?Impl.loop p as j = List.findFinIdx?.go p as.toList l' j h := by
+  fun_induction findFinIdx?Impl.loop p as j generalizing l' with
+  | case1 j hj hp =>
+    rw [← List.getElem_cons_drop hj] at w; subst w; simp [List.findFinIdx?.go, hp]
+  | case2 j hj hp ih =>
+    rw [← List.getElem_cons_drop hj] at w; subst w
+    simp only [List.findFinIdx?.go, getElem_toList, hp]; exact ih rfl _
+  | case3 j hj =>
+    rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt hj)] at w; subst w; rfl
+
+@[csimp] theorem findFinIdx?_eq_findFinIdx?Impl : @findFinIdx? = @findFinIdx?Impl :=
+  funext fun _ => funext fun p => funext fun as => by
+    simp only [findFinIdx?, findFinIdx?Impl, List.findFinIdx?]
+    exact (findFinIdx?Impl_loop_eq (j := 0) (l' := as.toList) rfl _).symm
+
 private theorem findIdx?_loop_eq_map_findFinIdx?_loop_val {xs : Array α} {p : α → Bool} {j} :
-    findIdx?.loop p xs j = (findFinIdx?.loop p xs j).map (·.val) := by
-  unfold findIdx?.loop
-  unfold findFinIdx?.loop
+    findIdx?Impl.loop p xs j = (findFinIdx?Impl.loop p xs j).map (·.val) := by
+  unfold findIdx?Impl.loop
+  unfold findFinIdx?Impl.loop
   split <;> rename_i h
   case isTrue =>
     split
@@ -1359,7 +1479,8 @@ termination_by xs.size - j
 
 theorem findIdx?_eq_map_findFinIdx?_val {xs : Array α} {p : α → Bool} :
     xs.findIdx? p = (xs.findFinIdx? p).map (·.val) := by
-  simp [findIdx?, findFinIdx?, findIdx?_loop_eq_map_findFinIdx?_loop_val]
+  rw [findIdx?_eq_findIdx?Impl, findFinIdx?_eq_findFinIdx?Impl]
+  simp [findIdx?Impl, findFinIdx?Impl, findIdx?_loop_eq_map_findFinIdx?_loop_val]
 
 /--
 Returns the index of the first element for which `p` returns `true`, or the size of the array if
@@ -1391,8 +1512,30 @@ Examples:
  * `#["carrot", "potato", "broccoli"].finIdxOf? "tomato" = none`
  * `#["carrot", "potato", "broccoli"].finIdxOf? "anything else" = none`
 -/
-def finIdxOf? [BEq α] (xs : Array α) (v : α) : Option (Fin xs.size) :=
+@[expose]
+noncomputable def finIdxOf? [BEq α] (xs : Array α) (v : α) : Option (Fin xs.size) :=
+  xs.toList.finIdxOf? v
+
+/-- Implementation of `Array.finIdxOf?`, used in compiled code via a `@[csimp]` lemma. -/
+def finIdxOf?Impl [BEq α] (xs : Array α) (v : α) : Option (Fin xs.size) :=
   idxOfAux xs v 0
+
+private theorem idxOfAux_eq [BEq α] {xs : Array α} {v : α} {j : Nat} {l' : List α}
+    (w : l' = xs.toList.drop j) (h) :
+    idxOfAux xs v j = List.findFinIdx?.go (· == v) xs.toList l' j h := by
+  fun_induction idxOfAux xs v j generalizing l' with
+  | case1 j hj hp =>
+    rw [← List.getElem_cons_drop hj] at w; subst w; simp [List.findFinIdx?.go, hp]
+  | case2 j hj hp ih =>
+    rw [← List.getElem_cons_drop hj] at w; subst w
+    simp only [List.findFinIdx?.go, getElem_toList, hp]; exact ih rfl _
+  | case3 j hj =>
+    rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt hj)] at w; subst w; rfl
+
+@[csimp] theorem finIdxOf?_eq_finIdxOf?Impl : @finIdxOf? = @finIdxOf?Impl :=
+  funext fun _ => funext fun _ => funext fun xs => funext fun v => by
+    simp only [finIdxOf?, finIdxOf?Impl, List.finIdxOf?, List.findFinIdx?]
+    exact (idxOfAux_eq (j := 0) (l' := xs.toList) rfl _).symm
 
 
 
@@ -1406,6 +1549,7 @@ Examples:
  * `#["carrot", "potato", "broccoli"].idxOf "tomato" = 3`
  * `#["carrot", "potato", "broccoli"].idxOf "anything else" = 3`
 -/
+@[expose]
 def idxOf [BEq α] (a : α) : Array α → Nat := findIdx (· == a)
 
 /--
@@ -1417,6 +1561,7 @@ Examples:
  * `#["carrot", "potato", "broccoli"].idxOf? "tomato" = none`
  * `#["carrot", "potato", "broccoli"].idxOf? "anything else" = none`
 -/
+@[expose]
 def idxOf? [BEq α] (xs : Array α) (v : α) : Option Nat :=
   (xs.finIdxOf? v).map (·.val)
 
@@ -1760,8 +1905,16 @@ Examples:
  * `#[1, 2, 5, 2, 7, 7].partition (fun _ => false) = (#[], #[1, 2, 5, 2, 7, 7])`
  * `#[1, 2, 5, 2, 7, 7].partition (fun _ => true) = (#[1, 2, 5, 2, 7, 7], #[])`
 -/
+@[expose]
+noncomputable def partition (p : α → Bool) (as : Array α) : Array α × Array α :=
+  match as.toList.partition p with
+  | (bs, cs) => (⟨bs⟩, ⟨cs⟩)
+
+/--
+Implementation of `Array.partition`, used in compiled code via a `@[csimp]` lemma.
+-/
 @[inline]
-def partition (p : α → Bool) (as : Array α) : Array α × Array α := Id.run do
+def partitionImpl (p : α → Bool) (as : Array α) : Array α × Array α := Id.run do
   let mut bs := #[]
   let mut cs := #[]
   for a in as do
@@ -1770,6 +1923,67 @@ def partition (p : α → Bool) (as : Array α) : Array α × Array α := Id.run
     else
       cs := cs.push a
   return (bs, cs)
+
+private theorem foldl_eq_foldl_toList {f : β → α → β} {init : β} {as : Array α} :
+    as.foldl f init = as.toList.foldl f init := by
+  suffices ∀ i j b, as.size ≤ i + j →
+      foldlM.loop (m := Id) (pure <| f · ·) as as.size (Nat.le_refl _) i j b =
+        pure ((as.toList.drop j).foldl f b) by
+    simp only [foldl, foldlM, Nat.le_refl, ↓reduceDIte, Nat.sub_zero]
+    exact this as.size 0 init (Nat.le_add_right _ _)
+  intro i j b H
+  induction i generalizing j b with
+  | zero =>
+    unfold foldlM.loop
+    split
+    next h => exact absurd (Nat.lt_of_lt_of_le h (Nat.zero_add j ▸ H)) (Nat.lt_irrefl _)
+    next h => rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt h)]; rfl
+  | succ i ih =>
+    unfold foldlM.loop
+    split
+    next h =>
+      rw [Nat.succ_add] at H
+      exact (ih (j + 1) _ H).trans (by rw [← List.getElem_cons_drop h]; rfl)
+    next h => rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt h)]; rfl
+
+private theorem forIn'_loop_eq {as : Array α} {f : (a : α) → a ∈ as → β → Id (ForInStep β)}
+    {g : β → α → β} (hf : ∀ a h b, f a h b = pure (.yield (g b a))) :
+    ∀ {i j : Nat} (_ : j + i = as.size) {h : i ≤ as.size} {b : β},
+      forIn'.loop as f i h b = pure ((as.toList.drop j).foldl g b)
+  | 0, j, hij, _, b => by
+    rw [List.drop_eq_nil_of_le (show as.toList.length ≤ j from Nat.le_of_eq hij.symm)]; rfl
+  | i + 1, j, hij, h, b => by
+    have e : as.size - 1 - i = j := by
+      rw [← hij, ← Nat.add_assoc, Nat.add_sub_cancel, Nat.add_sub_cancel]
+    have hj : j < as.size := hij ▸ Nat.succ_le_succ (Nat.le_add_right j i)
+    unfold forIn'.loop
+    simp only [hf]
+    refine Eq.trans (forIn'_loop_eq hf (j := j + 1) (by rw [← hij, Nat.add_right_comm, Nat.add_assoc])) ?_
+    rw [← List.getElem_cons_drop hj, getElem_idx_eq e]; rfl
+
+private theorem forIn_eq_foldl {as : Array α} {f : α → β → Id (ForInStep β)} {g : β → α → β}
+    (hf : ∀ a b, f a b = pure (.yield (g b a))) {b : β} :
+    forIn as b f = pure (as.toList.foldl g b) :=
+  forIn'_loop_eq (f := fun a _ b => f a b) (fun a _ b => hf a b) (Nat.zero_add _)
+
+private theorem partitionImpl_foldl {p : α → Bool} {l : List α} {bs cs : Array α} :
+    l.foldl (fun (bs, cs) a => if p a then (bs.push a, cs) else (bs, cs.push a)) (bs, cs) =
+      match List.partition.loop p l (bs.toList.reverse, cs.toList.reverse) with
+      | (bs, cs) => (⟨bs⟩, ⟨cs⟩) := by
+  induction l generalizing bs cs with
+  | nil => simp only [List.foldl_nil, List.partition.loop, reverse_reverse']
+  | cons a l ih =>
+    rw [List.foldl_cons, List.partition.loop]
+    cases h : p a <;> simp only [ ↓reduceIte, false_eq_true', ih, toList_push', reverse_append_singleton]
+
+@[csimp] theorem partition_eq_partitionImpl : @partition = @partitionImpl :=
+  funext fun _ => funext fun p => funext fun as => by
+    unfold partitionImpl
+    dsimp only
+    rw [forIn_eq_foldl (g := fun (bs, cs) a => if p a then (bs.push a, cs) else (bs, cs.push a))
+      (fun a s => by cases s; cases p a <;> rfl)]
+    show _ = (as.toList.foldl _ (#[], #[]) |> fun s => (s.1, s.2))
+    rw [partitionImpl_foldl]; rfl
 
 /--
 Removes all the elements that satisfy a predicate from the end of an array.
@@ -1781,19 +1995,60 @@ Examples:
  * `#[3, 2, 3, 4].popWhile (· > 2) = #[3, 2]`
  * `(#[] : Array Nat).popWhile (· > 2) = #[]`
 -/
-def popWhile (p : α → Bool) (as : Array α) : Array α :=
+@[expose]
+noncomputable def popWhile (p : α → Bool) (as : Array α) : Array α :=
+  ⟨(as.toList.reverse.dropWhile p).reverse⟩
+
+/--
+Implementation of `Array.popWhile`, used in compiled code via a `@[csimp]` lemma.
+-/
+def popWhileImpl (p : α → Bool) (as : Array α) : Array α :=
   if h : as.size > 0 then
     if p (as[as.size - 1]'(Nat.sub_lt h (by decide))) then
-      popWhile p as.pop
+      popWhileImpl p as.pop
     else
       as
   else
     as
 decreasing_by simp_wf; decreasing_trivial_pre_omega
 
+private theorem dropLast_concat' : ∀ {l : List α} {a : α}, (l.concat a).dropLast = l
+  | [], _ => rfl
+  | [_], _ => rfl
+  | _ :: c :: l, _ => congrArg (_ :: ·) (dropLast_concat' (l := c :: l))
+
+private theorem getElem_concat_length' :
+    ∀ {l : List α} {a : α} {h : l.length < (l.concat a).length}, (l.concat a)[l.length]'h = a
+  | [], _, _ => rfl
+  | _ :: l, _, _ => getElem_concat_length' (l := l)
+
+private theorem popWhileImpl_push {p : α → Bool} {xs : Array α} {a : α} :
+    popWhileImpl p (xs.push a) = if p a then popWhileImpl p xs else xs.push a := by
+  rw [popWhileImpl]
+  have hpos : (xs.push a).size > 0 := by rw [size_push]; exact Nat.zero_lt_succ _
+  simp only [hpos, ↓reduceDIte]
+  rw [getElem_idx_eq (j := xs.size) (by rw [size_push, Nat.add_sub_cancel])]
+  have e : (xs.push a)[xs.size]'(by rw [size_push]; exact Nat.lt_succ_self _) = a :=
+    getElem_concat_length'
+  have e' : (xs.push a).pop = xs := ext' dropLast_concat'
+  rw [e, e']
+
+private theorem popWhileImpl_reverse {p : α → Bool} :
+    ∀ {l : List α}, popWhileImpl p ⟨l.reverse⟩ = ⟨(l.dropWhile p).reverse⟩
+  | [] => by rw [popWhileImpl]; rfl
+  | a :: l => by
+    rw [List.reverse_cons, show (⟨l.reverse ++ [a]⟩ : Array α) = (⟨l.reverse⟩ : Array α).push a from
+      ext' toList_push'.symm, popWhileImpl_push, List.dropWhile]
+    cases p a with
+    | false => exact ext' (by rw [List.reverse_cons]; exact toList_push')
+    | true => exact popWhileImpl_reverse
+
+@[csimp] theorem popWhile_eq_popWhileImpl : @popWhile = @popWhileImpl :=
+  funext fun _ => funext fun p => funext fun as => by
+    rw [popWhile, ← popWhileImpl_reverse, reverse_reverse']
+
 @[simp, grind =] theorem popWhile_empty {p : α → Bool} :
-    popWhile p #[] = #[] := by
-  simp [popWhile]
+    popWhile p #[] = #[] := rfl
 
 /--
 Returns a new array that contains the longest prefix of elements that satisfy the predicate `p` from
@@ -1804,7 +2059,12 @@ Examples:
  * `#[0, 1, 2, 3, 2, 1].takeWhile (· < 20) = #[0, 1, 2, 3, 2, 1]`
  * `#[0, 1, 2, 3, 2, 1].takeWhile (· < 0) = #[]`
 -/
-def takeWhile (p : α → Bool) (as : Array α) : Array α :=
+@[expose]
+noncomputable def takeWhile (p : α → Bool) (as : Array α) : Array α :=
+  ⟨as.toList.takeWhile p⟩
+
+/-- Implementation of `Array.takeWhile`, used in compiled code via a `@[csimp]` lemma. -/
+def takeWhileImpl (p : α → Bool) (as : Array α) : Array α :=
   let rec go (i : Nat) (acc : Array α) : Array α :=
     if h : i < as.size then
       let a := as[i]
@@ -1816,6 +2076,23 @@ def takeWhile (p : α → Bool) (as : Array α) : Array α :=
       acc
     decreasing_by simp_wf; decreasing_trivial_pre_omega
   go 0 #[]
+
+private theorem takeWhileImpl_go_eq {p : α → Bool} {as : Array α} {i : Nat} {acc : Array α} :
+    (takeWhileImpl.go p as i acc).toList = acc.toList ++ (as.toList.drop i).takeWhile p := by
+  fun_induction takeWhileImpl.go p as i acc with
+  | case1 i acc h a hp ih =>
+    simp +zetaDelta only at hp ih
+    rw [ih, ← List.getElem_cons_drop h]
+    simp [List.takeWhile, getElem_toList, hp, push]
+  | case2 i acc h a hp =>
+    simp +zetaDelta only at hp
+    rw [← List.getElem_cons_drop h]
+    simp [List.takeWhile, getElem_toList, hp]
+  | case3 i acc h => rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt h)]; simp
+
+@[csimp] theorem takeWhile_eq_takeWhileImpl : @takeWhile = @takeWhileImpl :=
+  funext fun _ => funext fun p => funext fun as => ext' (by
+    rw [takeWhileImpl, takeWhileImpl_go_eq]; rfl)
 
 /--
 Removes the element at a given index from an array without a run-time bounds check.
@@ -1999,11 +2276,36 @@ Examples:
  * `#[0, 1, 2].isPrefixOf #[0, 1] = false`
  * `#[].isPrefixOf #[0, 1] = true`
 -/
-def isPrefixOf [BEq α] (as bs : Array α) : Bool :=
+@[expose]
+noncomputable def isPrefixOf [BEq α] (as bs : Array α) : Bool :=
+  if as.size ≤ bs.size then as.toList.isPrefixOf bs.toList else false
+
+/-- Implementation of `Array.isPrefixOf`, used in compiled code via a `@[csimp]` lemma. -/
+def isPrefixOfImpl [BEq α] (as bs : Array α) : Bool :=
   if h : as.size ≤ bs.size then
     isPrefixOfAux as bs h 0
   else
     false
+
+private theorem isPrefixOfAux_eq [BEq α] {as bs : Array α} {hle : as.size ≤ bs.size} {i : Nat} :
+    isPrefixOfAux as bs hle i = (as.toList.drop i).isPrefixOf (bs.toList.drop i) := by
+  fun_induction isPrefixOfAux as bs hle i with
+  | case1 i h a _ b hp ih =>
+    simp +zetaDelta only at hp
+    rw [ih, ← List.getElem_cons_drop h,
+      ← List.getElem_cons_drop (as := bs.toList) (Nat.lt_of_lt_of_le h hle)]
+    simp [List.isPrefixOf, getElem_toList, hp]
+  | case2 i h a _ b hp =>
+    simp +zetaDelta only at hp
+    rw [← List.getElem_cons_drop h,
+      ← List.getElem_cons_drop (as := bs.toList) (Nat.lt_of_lt_of_le h hle)]
+    simp [List.isPrefixOf, getElem_toList, hp]
+  | case3 i h => rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt h)]; simp
+
+@[csimp] theorem isPrefixOf_eq_isPrefixOfImpl : @isPrefixOf = @isPrefixOfImpl :=
+  funext fun _ => funext fun _ => funext fun as => funext fun bs => by
+    simp only [isPrefixOf, isPrefixOfImpl]
+    split <;> simp [*, isPrefixOfAux_eq]
 
 @[specialize, expose]
 def zipWithMAux {m : Type v → Type w} [Monad m] (as : Array α) (bs : Array β) (f : α → β → m γ) (i : Nat) (cs : Array γ) : m (Array γ) := do
@@ -2054,7 +2356,15 @@ Examples:
 * `#[1, 2, 3].zipWithAll Prod.mk #[5, 6] = #[(some 1, some 5), (some 2, some 6), (some 3, none)]`
 * `#[x₁, x₂].zipWithAll f #[y] = #[f (some x₁) (some y), f (some x₂) none]`
 -/
-def zipWithAll (f : Option α → Option β → γ) (as : Array α) (bs : Array β) : Array γ :=
+@[expose]
+noncomputable def zipWithAll (f : Option α → Option β → γ) (as : Array α) (bs : Array β) :
+    Array γ :=
+  ⟨List.zipWithAll f as.toList bs.toList⟩
+
+/--
+Implementation of `Array.zipWithAll`, used in compiled code via a `@[csimp]` lemma.
+-/
+def zipWithAllImpl (f : Option α → Option β → γ) (as : Array α) (bs : Array β) : Array γ :=
   go as bs 0 #[]
 where go (as : Array α) (bs : Array β) (i : Nat) (cs : Array γ) :=
   if i < max as.size bs.size then
@@ -2065,6 +2375,49 @@ where go (as : Array α) (bs : Array β) (i : Nat) (cs : Array γ) :=
     cs
   termination_by max as.size bs.size - i
   decreasing_by simp_wf; decreasing_trivial_pre_omega
+
+private theorem zipWithAll_drop {f : Option α → Option β → γ} {as : Array α} {bs : Array β}
+    {i : Nat} (h : i < max as.size bs.size) :
+    List.zipWithAll f (as.toList.drop i) (bs.toList.drop i) =
+      f as[i]? bs[i]? :: List.zipWithAll f (as.toList.drop (i + 1)) (bs.toList.drop (i + 1)) := by
+  cases Nat.decLt i as.size with
+  | isTrue ha =>
+    rw [← List.getElem_cons_drop ha, getElem?_pos as i ha]
+    cases Nat.decLt i bs.size with
+    | isTrue hb => rw [← List.getElem_cons_drop hb, getElem?_pos bs i hb]; rfl
+    | isFalse hb =>
+      rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt hb),
+        List.drop_eq_nil_of_le (Nat.le_succ_of_le (Nat.le_of_not_lt hb)), getElem?_neg bs i hb,
+        List.zipWithAll_nil, List.zipWithAll_nil]
+      rfl
+  | isFalse ha =>
+    rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt ha),
+      List.drop_eq_nil_of_le (Nat.le_succ_of_le (Nat.le_of_not_lt ha)), getElem?_neg as i ha]
+    cases Nat.decLt i bs.size with
+    | isTrue hb => rw [← List.getElem_cons_drop hb, getElem?_pos bs i hb]; rfl
+    | isFalse hb =>
+      rw [Nat.max_def] at h
+      split at h <;> contradiction
+
+private theorem zipWithAllImpl_go_eq {f : Option α → Option β → γ} {as : Array α} {bs : Array β}
+    {i : Nat} {cs : Array γ} :
+    (zipWithAllImpl.go f as bs i cs).toList =
+      cs.toList ++ List.zipWithAll f (as.toList.drop i) (bs.toList.drop i) := by
+  fun_induction zipWithAllImpl.go f as bs i cs with
+  | case1 i cs h a b ih => rw [ih, toList_push', List.append_assoc, zipWithAll_drop h]; rfl
+  | case2 i cs h =>
+    rw [Nat.max_def] at h
+    have ⟨ha, hb⟩ : as.size ≤ i ∧ bs.size ≤ i := by
+      split at h
+      next hab => exact ⟨Nat.le_trans hab (Nat.le_of_not_lt h), Nat.le_of_not_lt h⟩
+      next hab =>
+        exact ⟨Nat.le_of_not_lt h,
+          Nat.le_trans (Nat.le_of_lt (Nat.gt_of_not_le hab)) (Nat.le_of_not_lt h)⟩
+    rw [List.drop_eq_nil_of_le ha, List.drop_eq_nil_of_le hb]; exact (List.append_nil _).symm
+
+@[csimp] theorem zipWithAll_eq_zipWithAllImpl : @zipWithAll = @zipWithAllImpl :=
+  funext fun _ => funext fun _ => funext fun _ => funext fun f => funext fun as =>
+    funext fun bs => ext' (by rw [zipWithAllImpl, zipWithAllImpl_go_eq]; rfl)
 
 /--
 Applies a monadic function to the corresponding elements of two arrays, left-to-right, stopping at
@@ -2081,8 +2434,28 @@ Examples:
 * `#[(x₁, y₁), (x₂, y₂), (x₃, y₃)].unzip = (#[x₁, x₂, x₃], #[y₁, y₂, y₃])`
 * `(#[] : Array (Nat × String)).unzip = ((#[], #[]) : List Nat × List String)`
 -/
-def unzip (as : Array (α × β)) : Array α × Array β :=
+@[expose]
+noncomputable def unzip (as : Array (α × β)) : Array α × Array β :=
+  (⟨as.toList.map Prod.fst⟩, ⟨as.toList.map Prod.snd⟩)
+
+/--
+Implementation of `Array.unzip`, used in compiled code via a `@[csimp]` lemma.
+-/
+def unzipImpl (as : Array (α × β)) : Array α × Array β :=
   as.foldl (init := (#[], #[])) fun (as, bs) (a, b) => (as.push a, bs.push b)
+
+private theorem unzipImpl_foldl {l : List (α × β)} {xs : Array α} {ys : Array β} :
+    l.foldl (fun (as, bs) (a, b) => (as.push a, bs.push b)) (xs, ys) =
+      (⟨xs.toList ++ l.map Prod.fst⟩, ⟨ys.toList ++ l.map Prod.snd⟩) := by
+  induction l generalizing xs ys with
+  | nil => simp only [List.foldl_nil, List.map_nil, List.append_nil]
+  | cons ab l ih =>
+    rw [List.foldl_cons, ih]
+    simp only [toList_push', List.map_cons, List.append_assoc, List.cons_append, List.nil_append]
+
+@[csimp] theorem unzip_eq_unzipImpl : @unzip = @unzipImpl :=
+  funext fun _ => funext fun _ => funext fun as => by
+    rw [unzipImpl, foldl_eq_foldl_toList, unzipImpl_foldl]; rfl
 
 /--
 Replaces the first occurrence of `a` with `b` in an array. The modification is performed in-place
@@ -2152,13 +2525,47 @@ Erases repeated elements, keeping the first element of each run.
 Example:
 * `#[1, 3, 2, 2, 2, 3, 3, 5].eraseReps = #[1, 3, 2, 3, 5]`
 -/
-def eraseReps {α} [BEq α] (as : Array α) : Array α :=
+@[expose]
+noncomputable def eraseReps {α} [BEq α] (as : Array α) : Array α :=
+  match as.toList with
+  | [] => #[]
+  | a :: l => go (a :: l) a []
+where
+  /-- `go l last acc` scans `l`, keeping `last` and the reversed kept prefix `acc`. -/
+  go : List α → α → List α → Array α
+    | [], last, acc => ⟨(last :: acc).reverse⟩
+    | a :: l, last, acc => if a == last then go l last acc else go l a (last :: acc)
+
+/--
+Implementation of `Array.eraseReps`, used in compiled code via a `@[csimp]` lemma.
+-/
+def eraseRepsImpl {α} [BEq α] (as : Array α) : Array α :=
   if h : 0 < as.size then
     let ⟨last, acc⟩ := as.foldl (init := (as[0], #[])) fun ⟨last, acc⟩ a =>
       if a == last then ⟨last, acc⟩ else ⟨a, acc.push last⟩
     acc.push last
   else
     #[]
+
+private theorem eraseRepsImpl_foldl [BEq α] {l : List α} {last : α} {acc : Array α} :
+    (match l.foldl (fun (last, acc) a => if a == last then (last, acc) else (a, acc.push last))
+        (last, acc) with
+      | (last, acc) => acc.push last) = eraseReps.go l last acc.toList.reverse := by
+  induction l generalizing last acc with
+  | nil =>
+    simp only [List.foldl_nil, eraseReps.go, List.reverse_cons, reverse_reverse', ← toList_push']
+  | cons a l ih =>
+    rw [List.foldl_cons, eraseReps.go]
+    cases h : a == last <;> simp only [h,  ↓reduceIte, false_eq_true', ih, toList_push', reverse_append_singleton]
+
+@[csimp] theorem eraseReps_eq_eraseRepsImpl : @eraseReps = @eraseRepsImpl :=
+  funext fun α => funext fun _ => funext fun as => by
+    match as with
+    | ⟨[]⟩ => rfl
+    | ⟨a :: l⟩ =>
+      unfold eraseRepsImpl
+      simp only [show 0 < (⟨a :: l⟩ : Array α).size from Nat.zero_lt_succ _, ↓reduceDIte, foldl_eq_foldl_toList]
+      exact (eraseRepsImpl_foldl (l := a :: l) (last := a) (acc := #[])).symm
 
 /-! ### allDiff -/
 

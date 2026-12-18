@@ -5,7 +5,7 @@ import all Init.NotationExtra
 import all Lean.ResolveName
 
 set_option maxHeartbeats 100000
-attribute [simp] Array.findIdx?.loop
+attribute [simp] Array.findIdx?Impl.loop
 attribute [simp] Lean.resolveLocalName.loop
 
 -- Mathlib

@@ -13,14 +13,14 @@ variable (var : Var)
 section body
 variable (t : List Ty)
 inductive Body : Type
-  | ret : vars var.val t → Body
-  | call : ∀ {l_d t'}, var.fn l_d t' → vars var.val l_d → (vars var.val t' → Body) → Body
-  | letin : ∀ {t' : List Ty} {l : List Ty}, vars var.val l → Op l t' → (vars var.val t' → Body) → Body
-  | memop : ∀ {t' : List Ty} {l : List Ty}, vars var.val l → MemOp l t' → (vars var.val t' → Body) → Body
-  | ite : var.val .bool → Body → Body → Body
-  | goto : ∀ {t'}, vars var.val t' → var.label t' → Body -- break/continue
+  | ret : vars (Arg var.val) t → Body
+  | call : ∀ {l_d t'}, var.fn l_d t' → vars (Arg var.val) l_d → (vars var.val t' → Body) → Body
+  | letin : ∀ {t' : List Ty} {l : List Ty}, vars (Arg var.val) l → Op l t' → (vars var.val t' → Body) → Body
+  | memop : ∀ {t' : List Ty} {l : List Ty}, vars (Arg var.val) l → MemOp l t' → (vars var.val t' → Body) → Body
+  | ite : Arg var.val .bool → Body → Body → Body
+  | goto : ∀ {t'}, vars (Arg var.val) t' → var.label t' → Body -- break/continue
   | loop : ∀ {t_c t_b : List Ty},
-    vars var.val t_c
+    vars (Arg var.val) t_c
     → (var.label t_c → var.label t_b → vars var.val t_c → Body) -- support mutual goto blocks?
     → (vars var.val t_b → Body)
     → Body

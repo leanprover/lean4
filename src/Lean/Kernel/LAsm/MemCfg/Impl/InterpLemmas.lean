@@ -148,9 +148,9 @@ theorem Body.sound : ∀ (fuel : Nat) {t env sp state Q b₁ b₂},
   | fuel + 1, _, env, sp, state, Q, _, _, h, hb, hw => by
     cases h with
     | ret hv =>
-      rw [Vars.Forall₂_eq_iff] at hv; subst hv; cases hw with | ret hq => exact ⟨state, _, rfl, hq, fun _ hk => hk⟩
+      rw [Args.Forall₂_eq_iff] at hv; subst hv; cases hw with | ret hq => exact ⟨state, _, rfl, hq, fun _ hk => hk⟩
     | @call _ _ _ _ _ _ _ k₂ hf hx hk_rel =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx
+      rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | call hfx hk =>
       refine (hf fuel _ _ _ _ _ hb hfx).bind fun (state', v) ⟨hv, hsub⟩ => ?_
       have hsat := Body.sound fuel (hk_rel v v (Vars.Forall₂_eq_iff.mpr rfl)) (hb.of_subset hsub) (hk state' v hv)
@@ -159,11 +159,11 @@ theorem Body.sound : ∀ (fuel : Nat) {t env sp state Q b₁ b₂},
       rcases hsat with ⟨s'', w, hr, hq, hsub'⟩
       exact ⟨s'', w, hr, hq, fun k hk => hsub k (hsub' k hk)⟩
     | letin hx hk_rel =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx
+      rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | letin hop hk =>
       exact Body.sound fuel (hk_rel _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hb (hk _ (Op.Wp_interp _ _ _ hop))
     | memop hx hk_rel =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx
+      rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | memop hop hk =>
       obtain ⟨state', x, hstep, hq', hsub⟩ := MemOp.Wp_interp _ _ _ _ _ hb.2.2 hop
       simp only [Body.interp, hstep]
@@ -172,18 +172,18 @@ theorem Body.sound : ∀ (fuel : Nat) {t env sp state Q b₁ b₂},
       rcases hsat with ⟨s'', v, hr, hq, hsub'⟩
       exact ⟨s'', v, hr, hq, fun k hk => hsub k (hsub' k hk)⟩
     | @ite c₁ _ _ _ _ _ hc htr hfr =>
-      cases hc; cases hw with | ite ht hf =>
-      rcases bv1_cases c₁ with rfl | rfl
-      · simpa [Body.interp] using Body.sound fuel htr hb (ht rfl)
-      · simpa [Body.interp] using Body.sound fuel hfr hb (hf rfl)
+      rw [Arg.Forall₂_eq_iff] at hc; subst hc; cases hw with | ite ht hf =>
+      rcases bv1_cases c₁.eval with h1 | h0
+      · simpa [Body.interp, h1] using Body.sound fuel htr hb (ht h1)
+      · simpa [Body.interp, h0] using Body.sound fuel hfr hb (hf h0)
     | goto hx hl =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx
+      rw [Args.Forall₂_eq_iff] at hx; subst hx
       cases hw with | goto harg => exact hl state _ hb harg
     | loop hinit hbody hafter =>
-      rw [Vars.Forall₂_eq_iff] at hinit; subst hinit
+      rw [Args.Forall₂_eq_iff] at hinit; subst hinit
       cases hw with | loop _ _ hbw hcont haw =>
       exact Body.sound fuel (hbody _ _ _ _
-        (fun state' a' hb' ha' => Body.sound fuel (.loop (Vars.Forall₂_eq_iff.mpr rfl) hbody hafter) hb' (hcont state' a' ha'))
+        (fun state' a' hb' ha' => Body.sound fuel (.loop (Args.Forall₂_eq_iff.mpr rfl) hbody hafter) hb' (hcont state' a' ha'))
         (fun state' b hb' hpb => Body.sound fuel (hafter b b (Vars.Forall₂_eq_iff.mpr rfl)) hb' (haw state' b hpb))
         _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hb hbw
     | unreach => cases hw
@@ -646,18 +646,18 @@ private theorem Body.instFuel_interp_mono : ∀ k₁ k₂, k₁ ≤ k₂ → ∀
   | k₁ + 1, k₂ + 1, hk, _, _, _, _, _, h, env, sp, state, _, hok => by
     have hk' := Nat.le_of_succ_le_succ hk
     cases h with
-    | ret hv => rw [Vars.Forall₂_eq_iff] at hv; subst hv; exact hok
+    | ret hv => rw [Args.Forall₂_eq_iff] at hv; subst hv; exact hok
     | call hf hx hk_rel =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx
+      rw [Args.Forall₂_eq_iff] at hx; subst hx
       simp only [Body.instFuel, Body.interp] at hok ⊢
       obtain ⟨⟨_, _⟩, hfv, hkr⟩ := Res.bind_eq_ok hok
       rw [hf k₁ k₂ hk' _ _ _ _ _ hfv]
       exact Body.instFuel_interp_mono k₁ k₂ hk' (hk_rel _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hkr
     | letin hx hk_rel =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx
+      rw [Args.Forall₂_eq_iff] at hx; subst hx
       exact Body.instFuel_interp_mono k₁ k₂ hk' (hk_rel _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hok
     | memop hx hk_rel =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx
+      rw [Args.Forall₂_eq_iff] at hx; subst hx
       simp only [Body.instFuel, Body.interp] at hok ⊢
       cases hstep : MemOp.interp env state _ _ _ with
       | mk _ ox =>
@@ -666,16 +666,16 @@ private theorem Body.instFuel_interp_mono : ∀ k₁ k₂, k₁ ≤ k₂ → ∀
         | none => cases hok
         | some x => exact Body.instFuel_interp_mono k₁ k₂ hk' (hk_rel x x (Vars.Forall₂_eq_iff.mpr rfl)) hok
     | ite hc htr hfr =>
-      cases hc; simp only [Body.instFuel, Body.interp] at hok ⊢
+      rw [Arg.Forall₂_eq_iff] at hc; subst hc; simp only [Body.instFuel, Body.interp] at hok ⊢
       split at hok
       · next h => rw [ite_eq_left h]; exact Body.instFuel_interp_mono k₁ k₂ hk' htr hok
       · next h => rw [ite_eq_right h]; exact Body.instFuel_interp_mono k₁ k₂ hk' hfr hok
     | goto hx hl =>
-      rw [Vars.Forall₂_eq_iff] at hx; subst hx; exact hl _ _ _ _ _ hok
+      rw [Args.Forall₂_eq_iff] at hx; subst hx; exact hl _ _ _ _ _ hok
     | loop hinit hbody hafter =>
-      rw [Vars.Forall₂_eq_iff] at hinit; subst hinit
+      rw [Args.Forall₂_eq_iff] at hinit; subst hinit
       exact Body.instFuel_interp_mono k₁ k₂ hk' (hbody (fun _ => _) (fun _ => _) (fun _ => _) (fun _ => _)
-        (fun _ _ _ _ _ hr => Body.instFuel_interp_mono k₁ k₂ hk' (.loop (Vars.Forall₂_eq_iff.mpr rfl) hbody hafter) hr)
+        (fun _ _ _ _ _ hr => Body.instFuel_interp_mono k₁ k₂ hk' (.loop (Args.Forall₂_eq_iff.mpr rfl) hbody hafter) hr)
         (fun _ _ _ b _ hr => Body.instFuel_interp_mono k₁ k₂ hk' (hafter b b (Vars.Forall₂_eq_iff.mpr rfl)) hr)
         _ _ (Vars.Forall₂_eq_iff.mpr rfl)) hok
     | unreach => cases hok
@@ -684,20 +684,20 @@ private theorem Body.instFuel_eq {t} n {b₁ : Body FuelVar t} {b₂}
     (h : Body.Forall₂ EqRV (fun _ l₁ l₂ => l₁ n = l₂) RF_eq b₁ b₂) :
     Body.instFuel n b₁ = b₂ := by
   induction h with
-  | ret hv => rw [Vars.Forall₂_eq_iff] at hv; subst hv; rfl
+  | ret hv => rw [Args.Forall₂_eq_iff] at hv; subst hv; rfl
   | unreach => rfl
   | call hf hx _ ih =>
-    rw [Vars.Forall₂_eq_iff] at hx; subst hx
+    rw [Args.Forall₂_eq_iff] at hx; subst hx
     simp only [Body.instFuel, hf]
     congr 1; funext r; exact ih r r (Vars.Forall₂_eq_iff.mpr rfl)
   | letin hx _ ih | memop hx _ ih =>
-    rw [Vars.Forall₂_eq_iff] at hx; subst hx
+    rw [Args.Forall₂_eq_iff] at hx; subst hx
     simp only [Body.instFuel]
     congr 1; funext r; exact ih r r (Vars.Forall₂_eq_iff.mpr rfl)
-  | ite hc _ _ ih₁ ih₂ => cases hc; simp only [Body.instFuel, ih₁, ih₂]
-  | goto hx hl => rw [Vars.Forall₂_eq_iff] at hx; subst hx; simp only [Body.instFuel, hl]
+  | ite hc _ _ ih₁ ih₂ => rw [Arg.Forall₂_eq_iff] at hc; subst hc; simp only [Body.instFuel, ih₁, ih₂]
+  | goto hx hl => rw [Args.Forall₂_eq_iff] at hx; subst hx; simp only [Body.instFuel, hl]
   | loop hx _ _ ihb iha =>
-    rw [Vars.Forall₂_eq_iff] at hx; subst hx
+    rw [Args.Forall₂_eq_iff] at hx; subst hx
     simp only [Body.instFuel]
     congr 1
     · funext c b a; exact ihb _ _ _ _ rfl rfl a a (Vars.Forall₂_eq_iff.mpr rfl)
@@ -738,6 +738,12 @@ private theorem varsUnit_rel : ∀ (l : List Ty) (xs : vars Ty.Interp l),
   | [], () => trivial
   | _ :: ts, (_, xs) => ⟨trivial, varsUnit_rel ts xs⟩
 
+private theorem varArgs_rel {V₁ V₂ : Ty → Type} {RV : ∀ t, V₁ t → V₂ t → Prop} :
+    ∀ {l : List Ty} {xs₁ : vars V₁ l} {xs₂ : vars V₂ l},
+      Vars.Forall₂ RV l xs₁ xs₂ → Args.Forall₂ RV l (varArgs xs₁) (varArgs xs₂)
+  | [], (), (), _ => trivial
+  | _ :: _, (_, _), (_, _), ⟨h₁, h₂⟩ => ⟨.var h₁, varArgs_rel h₂⟩
+
 private def FuelLabelOk {t : List Ty} (env : Body.Env) (sp : BitVec 64) (Q : Body.State → vars Ty.Interp t → Prop) :
     ∀ ts, Pre ts → FuelLabel ts → Prop :=
   fun _ P l =>
@@ -774,13 +780,13 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
   | ret hq =>
     intro _ _ _ h_sem _ _
     cases h_sem with | ret hv =>
-    rw [Vars.Forall₂_eq_iff] at hv; subst hv
+    rw [Args.Forall₂_eq_iff] at hv; subst hv
     exact ⟨1, _, _, rfl, hq, fun _ hk => hk⟩
   | call hf hk ih =>
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @call _ _ _ _ _ _ _ k₂ hrel_f hxe hrel_k =>
-      rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
+      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @call _ _ _ _ _ _ k_fit _ hf_fit _ hk_fit =>
         simp only [Body.maxStack] at hsp
@@ -802,14 +808,14 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @letin _ _ _ _ _ _ k₂ hxe hrel_k =>
-      rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
+      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @letin _ _ _ _ _ k_fit _ _ hk_fit =>
-        let x := Op.interp argts op args
+        let x := Op.interp argts op (evalArgs args)
         have h_mono_k : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono (k₂ x) (k₂ x) :=
           fun a b hab => by cases h_mono a b hab with | letin _ hm => exact hm x x (Vars.Forall₂_eq_iff.mpr rfl)
         obtain ⟨n, state', v, hok, hq, hsub⟩ :=
-          ih (Op.interp argts op args) (Op.Wp_interp op args (Q' state) hop) hb
+          ih (Op.interp argts op (evalArgs args)) (Op.Wp_interp op (evalArgs args) (Q' state) hop) hb
             (hk_fit (varsUnit _) _ (varsUnit_rel _ _))
             (hrel_k _ _ (Vars.Forall₂_eq_iff.mpr rfl)) h_mono_k hsp
         exact ⟨n + 1, state', v,
@@ -818,10 +824,10 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @memop _ _ _ _ _ _ k₂ hxe hrel_k =>
-      rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
+      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @memop _ _ _ _ _ k_fit _ _ hk_fit =>
-        obtain ⟨state', x, hstep, hq', hsub₁⟩ := MemOp.Wp_interp env state op args Q' hb.2.2 hop
+        obtain ⟨state', x, hstep, hq', hsub₁⟩ := MemOp.Wp_interp env state op (evalArgs args) Q' hb.2.2 hop
         have h_mono_k : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono (k₂ x) (k₂ x) :=
           fun a b hab => by cases h_mono a b hab with | memop _ hm => exact hm x x (Vars.Forall₂_eq_iff.mpr rfl)
         obtain ⟨n, state'', v, hok, hq, hsub₂⟩ :=
@@ -835,45 +841,47 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @ite _ _ _ _ a₂ b₂' hce hrel_t hrel_f =>
-      cases hce
+      rw [Arg.Forall₂_eq_iff] at hce; subst hce
       cases hfit_rel with
       | @ite _ _ _ _ _ _ _ hfit_t hfit_f =>
         simp only [Body.maxStack] at hsp
-        rcases bv1_cases c with rfl | rfl
+        rcases bv1_cases c.eval with hc | hc
         · have hm_t : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono a₂ a₂ :=
             fun a b hab => by cases h_mono a b hab with | ite _ hm _ => exact hm
-          obtain ⟨n, state', v, hok, hq, hsub⟩ := iht rfl hb hfit_t hrel_t hm_t (by omega)
-          exact ⟨n + 1, state', v,
-            Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_t n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
+          obtain ⟨n, state', v, hok, hq, hsub⟩ := iht hc hb hfit_t hrel_t hm_t (by omega)
+          exact ⟨n + 1, state', v, by
+            simp only [Body.instFuel, Body.interp, hc, beq_self_eq_true, ↓reduceIte]
+            exact Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_t n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
         · have hm_f : ∀ a b, a ≤ b → Body.Forall₂ EqRV (RL_mono a b) RF_mono b₂' b₂' :=
             fun a b hab => by cases h_mono a b hab with | ite _ _ hm => exact hm
-          obtain ⟨n, state', v, hok, hq, hsub⟩ := ihf rfl hb hfit_f hrel_f hm_f (by omega)
-          exact ⟨n + 1, state', v,
-            Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_f n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
+          obtain ⟨n, state', v, hok, hq, hsub⟩ := ihf hc hb hfit_f hrel_f hm_f (by omega)
+          exact ⟨n + 1, state', v, by
+            simp only [Body.instFuel, Body.interp, hc]
+            exact Body.instFuel_interp_mono n n (Nat.le_refl n) (hm_f n (n + 1) (Nat.le_succ n)) hok, hq, hsub⟩
   | goto hl =>
     intro _ _ _ h_sem _ _
     cases h_sem with | goto hxe hrel_l =>
-      rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
+      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       obtain ⟨n, state', v, hok, hq, hsub⟩ := hrel_l.2 _ _ hb hl
       exact ⟨n + 1, state', v, hrel_l.1 n (n + 1) (Nat.le_succ n) _ _ _ _ _ hok, hq, hsub⟩
   | @loop _ Q t_b t_c arg _ _ P_c P_b _ _ _ ihbody ihcont ihafter =>
     intro _ _ hfit_rel h_sem h_mono hsp
     cases h_sem with
     | @loop _ _ _ _ _ body₂ _ after₂ hxe hrel_body hrel_after =>
-      rw [Vars.Forall₂_eq_iff] at hxe; subst hxe
+      rw [Args.Forall₂_eq_iff] at hxe; subst hxe
       cases hfit_rel with
       | @loop _ _ _ _ _ _ _ _ _ hfit_body hfit_after =>
         simp only [Body.maxStack] at hsp
         let c_fuel : FuelLabel t_c := fun n e sp' s a =>
-          Body.interp n e sp' s (Body.instFuel n (.loop a body₂ after₂))
+          Body.interp n e sp' s (Body.instFuel n (.loop (varArgs a) body₂ after₂))
         let b_fuel : FuelLabel t_b := fun n e sp' s b =>
           Body.interp n e sp' s (Body.instFuel n (after₂ b))
         have h_mono_loop : ∀ a n₁ n₂, n₁ ≤ n₂ →
             Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono
-              (.loop a body₂ after₂) (.loop a body₂ after₂) :=
+              (.loop (varArgs a) body₂ after₂) (.loop (varArgs a) body₂ after₂) :=
           fun _ n₁ n₂ hn => by
             cases h_mono n₁ n₂ hn with
-            | loop _ hmb hma => exact .loop (Vars.Forall₂_eq_iff.mpr rfl) hmb hma
+            | loop _ hmb hma => exact .loop (Args.Forall₂_eq_iff.mpr rfl) hmb hma
         have h_mono_after : ∀ b n₁ n₂, n₁ ≤ n₂ →
             Body.Forall₂ EqRV (RL_mono n₁ n₂) RF_mono (after₂ b) (after₂ b) :=
           fun b n₁ n₂ hn => by
@@ -886,8 +894,8 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
         have hc_ok : FuelLabelOk env sp Q t_c P_c c_fuel :=
           ⟨hc_mono, fun s a hbs hpc =>
             ihcont s a hpc hbs
-              (.loop (varsUnit_rel _ _) hfit_body hfit_after)
-              (.loop (Vars.Forall₂_eq_iff.mpr rfl) hrel_body hrel_after)
+              (.loop (varArgs_rel (varsUnit_rel _ _)) hfit_body hfit_after)
+              (.loop (Args.Forall₂_eq_iff.mpr rfl) hrel_body hrel_after)
               (h_mono_loop a) hsp⟩
         have hb_ok : FuelLabelOk env sp Q t_b P_b b_fuel :=
           ⟨hb_mono, fun s b hbs hpb =>
@@ -895,12 +903,12 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
               (hrel_after b b (Vars.Forall₂_eq_iff.mpr rfl)) (h_mono_after b) (by omega)⟩
         obtain ⟨n, state', v, hok, hq, hsub⟩ :=
           ihbody hb
-            (hfit_body () c_fuel () b_fuel trivial trivial (varsUnit _) arg (varsUnit_rel _ _))
-            (hrel_body P_c c_fuel P_b b_fuel hc_ok hb_ok arg arg (Vars.Forall₂_eq_iff.mpr rfl))
+            (hfit_body () c_fuel () b_fuel trivial trivial (varsUnit _) (evalArgs arg) (varsUnit_rel _ _))
+            (hrel_body P_c c_fuel P_b b_fuel hc_ok hb_ok (evalArgs arg) (evalArgs arg) (Vars.Forall₂_eq_iff.mpr rfl))
             (fun n₁ n₂ hn => by
               cases h_mono n₁ n₂ hn with
               | loop _ hmb _ =>
-                exact hmb _ _ _ _ (hc_mono n₁ n₂ hn) (hb_mono n₁ n₂ hn) arg arg
+                exact hmb _ _ _ _ (hc_mono n₁ n₂ hn) (hb_mono n₁ n₂ hn) (evalArgs arg) (evalArgs arg)
                   (Vars.Forall₂_eq_iff.mpr rfl))
             (by omega)
         refine ⟨n + 1, state', v, ?_, hq, hsub⟩
@@ -910,7 +918,7 @@ private theorem Body.exists_fuel {t env sp state Q b₁} {b₂ : Body FuelVar t}
             (hmb c_fuel (fun _ => _) b_fuel (fun _ => _)
               (fun _ _ _ a _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (h_mono_loop a n (n + 1) (Nat.le_succ n)) hr)
               (fun _ _ _ b _ hr => Body.instFuel_interp_mono n n (Nat.le_refl n) (hma b b (Vars.Forall₂_eq_iff.mpr rfl)) hr)
-              arg arg (Vars.Forall₂_eq_iff.mpr rfl)) hok
+              (evalArgs arg) (evalArgs arg) (Vars.Forall₂_eq_iff.mpr rfl)) hok
 
 private theorem FuncDef.exists_fuel {argts t_r} {f₁ : FuncDef WpVar argts t_r}
     {f₂ : FuncDef FuelVar argts t_r} {f_i : FuncDef InterpVar argts t_r}

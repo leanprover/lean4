@@ -287,22 +287,22 @@ abbrev InterpVar : Var := ⟨Ty.Interp, LabelVal, FnValRes⟩
 
 def Body.interp : Nat → {t : List Ty} → Body.Env → BitVec 64 → Body.State → Body InterpVar t → Res AnyVal
   | 0, _, _, _, _, _ => .outOfFuel
-  | _ + 1, t, _, _, state, .ret v => .ok ⟨state, t, v⟩
+  | _ + 1, t, _, _, state, .ret v => .ok ⟨state, t, evalArgs v⟩
   | fuel + 1, _, env, sp, state, .call f x k =>
-    (f fuel env sp state x).bind fun (state', r) => interp fuel env sp state' (k r)
-  | fuel + 1, _, env, sp, state, .letin args op k => interp fuel env sp state (k (Op.interp _ op args))
+    (f fuel env sp state (evalArgs x)).bind fun (state', r) => interp fuel env sp state' (k r)
+  | fuel + 1, _, env, sp, state, .letin args op k => interp fuel env sp state (k (Op.interp _ op (evalArgs args)))
   | fuel + 1, _, env, sp, state, .memop args op k =>
-    match MemOp.interp env state _ op args with
+    match MemOp.interp env state _ op (evalArgs args) with
     | (_, .none) => .stuck
     | (state', .some x) => interp fuel env sp state' (k x)
   | fuel + 1, _, env, sp, state, .ite c e_t e_f =>
-    if c == 1#1 then interp fuel env sp state e_t else interp fuel env sp state e_f
-  | _ + 1, _, env, sp, state, .goto arg l => l env sp state arg
+    if c.eval == 1#1 then interp fuel env sp state e_t else interp fuel env sp state e_f
+  | _ + 1, _, env, sp, state, .goto arg l => l env sp state (evalArgs arg)
   | fuel + 1, _, env, sp, state, .loop init body after =>
     interp fuel env sp state
-      (body (fun env' sp' state' a => interp fuel env' sp' state' (.loop a body after))
+      (body (fun env' sp' state' a => interp fuel env' sp' state' (.loop (varArgs a) body after))
             (fun env' sp' state' b => interp fuel env' sp' state' (after b))
-            init)
+            (evalArgs init))
   | _ + 1, _, _, _, _, .unreach => .stuck
 
 def FuncDef.interp {argts t_r} :

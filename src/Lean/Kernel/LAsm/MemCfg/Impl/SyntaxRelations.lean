@@ -16,41 +16,49 @@ def Vars.Forall₂ (RV : ∀ t, V₁ t → V₂ t → Prop) :
   | [], (), () => True
   | t :: ts, (a, la), (b, lb) => RV t a b ∧ Vars.Forall₂ RV ts la lb
 
+inductive Arg.Forall₂ (RV : ∀ t, V₁ t → V₂ t → Prop) : ∀ t, Arg V₁ t → Arg V₂ t → Prop
+  | var {t} {v₁ : V₁ t} {v₂ : V₂ t} : RV t v₁ v₂ → Arg.Forall₂ RV t (.var v₁) (.var v₂)
+  | imm {t} (c : t.Interp) : Arg.Forall₂ RV t (.imm c) (.imm c)
+
+abbrev Args.Forall₂ (RV : ∀ t, V₁ t → V₂ t → Prop) (l : List Ty)
+    (xs₁ : vars (Arg V₁) l) (xs₂ : vars (Arg V₂) l) : Prop :=
+  Vars.Forall₂ (Arg.Forall₂ RV) l xs₁ xs₂
+
 inductive Body.Forall₂
     (RV : ∀ t, V₁ t → V₂ t → Prop)
     (RL : ∀ ts, L₁ ts → L₂ ts → Prop)
     (RF : ∀ as t, F₁ as t → F₂ as t → Prop)
     {t : List Ty} : Body ⟨V₁, L₁, F₁⟩ t → Body ⟨V₂, L₂, F₂⟩ t → Prop
-  | ret {v₁ : vars V₁ t} {v₂ : vars V₂ t} :
-      Vars.Forall₂ RV t v₁ v₂ → Forall₂ RV RL RF (.ret v₁) (.ret v₂)
+  | ret {v₁ : vars (Arg V₁) t} {v₂ : vars (Arg V₂) t} :
+      Args.Forall₂ RV t v₁ v₂ → Forall₂ RV RL RF (.ret v₁) (.ret v₂)
   | call {l_d : List Ty} {t' : List Ty} {f₁ : F₁ l_d t'} {f₂ : F₂ l_d t'}
-      {x₁ : vars V₁ l_d} {x₂ : vars V₂ l_d}
+      {x₁ : vars (Arg V₁) l_d} {x₂ : vars (Arg V₂) l_d}
       {k₁ : vars V₁ t' → Body ⟨V₁, L₁, F₁⟩ t} {k₂ : vars V₂ t' → Body ⟨V₂, L₂, F₂⟩ t} :
-      RF l_d t' f₁ f₂ → Vars.Forall₂ RV l_d x₁ x₂ →
+      RF l_d t' f₁ f₂ → Args.Forall₂ RV l_d x₁ x₂ →
       (∀ r₁ r₂, Vars.Forall₂ RV t' r₁ r₂ → Forall₂ RV RL RF (k₁ r₁) (k₂ r₂)) →
       Forall₂ RV RL RF (.call f₁ x₁ k₁) (.call f₂ x₂ k₂)
   | letin {t' : List Ty} {l : List Ty}
-      {args₁ : vars V₁ l} {args₂ : vars V₂ l} {op : Op l t'}
+      {args₁ : vars (Arg V₁) l} {args₂ : vars (Arg V₂) l} {op : Op l t'}
       {k₁ : vars V₁ t' → Body ⟨V₁, L₁, F₁⟩ t} {k₂ : vars V₂ t' → Body ⟨V₂, L₂, F₂⟩ t} :
-      Vars.Forall₂ RV l args₁ args₂ →
+      Args.Forall₂ RV l args₁ args₂ →
       (∀ r₁ r₂, Vars.Forall₂ RV t' r₁ r₂ → Forall₂ RV RL RF (k₁ r₁) (k₂ r₂)) →
       Forall₂ RV RL RF (.letin args₁ op k₁) (.letin args₂ op k₂)
-  | memop {t' l} {args₁ : vars V₁ l} {args₂ : vars V₂ l} {op : MemOp l t'} {k₁ k₂} :
-      Vars.Forall₂ RV l args₁ args₂ →
+  | memop {t' l} {args₁ : vars (Arg V₁) l} {args₂ : vars (Arg V₂) l} {op : MemOp l t'} {k₁ k₂} :
+      Args.Forall₂ RV l args₁ args₂ →
       (∀ r₁ r₂, Vars.Forall₂ RV t' r₁ r₂ → Forall₂ RV RL RF (k₁ r₁) (k₂ r₂)) →
       Forall₂ RV RL RF (.memop args₁ op k₁) (.memop args₂ op k₂)
-  | ite {c₁ : V₁ .bool} {c₂ : V₂ .bool}
+  | ite {c₁ : Arg V₁ .bool} {c₂ : Arg V₂ .bool}
       {a₁ b₁ : Body ⟨V₁, L₁, F₁⟩ t} {a₂ b₂ : Body ⟨V₂, L₂, F₂⟩ t} :
-      RV .bool c₁ c₂ → Forall₂ RV RL RF a₁ a₂ → Forall₂ RV RL RF b₁ b₂ →
+      Arg.Forall₂ RV .bool c₁ c₂ → Forall₂ RV RL RF a₁ a₂ → Forall₂ RV RL RF b₁ b₂ →
       Forall₂ RV RL RF (.ite c₁ a₁ b₁) (.ite c₂ a₂ b₂)
-  | goto {ts : List Ty} {arg₁ : vars V₁ ts} {arg₂ : vars V₂ ts} {l₁ : L₁ ts} {l₂ : L₂ ts} :
-      Vars.Forall₂ RV ts arg₁ arg₂ → RL ts l₁ l₂ →
+  | goto {ts : List Ty} {arg₁ : vars (Arg V₁) ts} {arg₂ : vars (Arg V₂) ts} {l₁ : L₁ ts} {l₂ : L₂ ts} :
+      Args.Forall₂ RV ts arg₁ arg₂ → RL ts l₁ l₂ →
       Forall₂ RV RL RF (.goto arg₁ l₁) (.goto arg₂ l₂)
-  | loop {t_c t_b : List Ty} {init₁ : vars V₁ t_c} {init₂ : vars V₂ t_c}
+  | loop {t_c t_b : List Ty} {init₁ : vars (Arg V₁) t_c} {init₂ : vars (Arg V₂) t_c}
       {body₁ : L₁ t_c → L₁ t_b → vars V₁ t_c → Body ⟨V₁, L₁, F₁⟩ t}
       {body₂ : L₂ t_c → L₂ t_b → vars V₂ t_c → Body ⟨V₂, L₂, F₂⟩ t}
       {after₁ : vars V₁ t_b → Body ⟨V₁, L₁, F₁⟩ t} {after₂ : vars V₂ t_b → Body ⟨V₂, L₂, F₂⟩ t} :
-      Vars.Forall₂ RV t_c init₁ init₂ →
+      Args.Forall₂ RV t_c init₁ init₂ →
       (∀ c₁ c₂ b₁ b₂, RL t_c c₁ c₂ → RL t_b b₁ b₂ →
         ∀ a₁ a₂, Vars.Forall₂ RV t_c a₁ a₂ →
           Forall₂ RV RL RF (body₁ c₁ b₁ a₁) (body₂ c₂ b₂ a₂)) →
@@ -107,6 +115,19 @@ theorem Vars.Forall₂_eq_iff {V : Ty → Type} :
   | [], (), () => by simp [Vars.Forall₂]
   | _ :: _, (_, _), (_, _) => by
       simp only [Vars.Forall₂, Prod.mk.injEq, Vars.Forall₂_eq_iff]
+
+theorem Arg.Forall₂_eq_iff {V : Ty → Type} {t : Ty} {a b : Arg V t} :
+    Arg.Forall₂ (fun _ x y => x = y) t a b ↔ a = b := by
+  constructor
+  · rintro (⟨rfl⟩ | ⟨_⟩) <;> rfl
+  · rintro rfl; cases a <;> constructor <;> rfl
+
+theorem Args.Forall₂_eq_iff {V : Ty → Type} :
+    ∀ {l : List Ty} {xs ys : vars (Arg V) l},
+      Args.Forall₂ (fun _ a b => a = b) l xs ys ↔ xs = ys
+  | [], (), () => by simp [Args.Forall₂, Vars.Forall₂]
+  | _ :: _, (_, _), (_, _) =>
+      by simp only [Args.Forall₂, Vars.Forall₂, Prod.mk.injEq, Arg.Forall₂_eq_iff]; exact and_congr_right (fun _ => Args.Forall₂_eq_iff)
 
 def Body.Wf {t} (b : PBodyTy t) : Prop :=
   ∀ V₁ V₂ L₁ L₂ F₁ F₂ RV RL RF,

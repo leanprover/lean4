@@ -42,29 +42,29 @@ abbrev Pre : List Ty → Type := fun t => Body.State → vars Ty.Interp t → Pr
 abbrev WpVar : Var := ⟨ Ty.Interp, Pre, FnWp ⟩
 
 inductive Body.Wp {t : List Ty} (env : Body.Env) : Body.State → (b : Body WpVar t) → (Q : Body.State → vars Ty.Interp t → Prop) → Prop
-  | ret {state} {Q v} : Q state v → Wp env state (.ret v) Q
+  | ret {state} {Q v} : Q state (evalArgs v) → Wp env state (.ret v) Q
   | call {state f x k Q Q'} :
-    f env state x Q' →
+    f env state (evalArgs x) Q' →
     (∀ state' r, Q' state' r → Wp env state' (k r) Q) →
     Wp env state (.call f x k) Q
   | letin {state} {t' k Q} {Q' : Body.State → vars Ty.Interp t' → Prop} {argts args op}:
-    (op.Wp argts args (Q' state)) →
+    (op.Wp argts (evalArgs args) (Q' state)) →
     (∀ x, Q' state x → Wp env state (k x) Q) →
     Wp env state (.letin args op k) Q
   | memop {state t' k Q} {Q' : Body.State → vars Ty.Interp t' → Prop} {argts args op}:
-    (MemOp.Wp env state argts op args Q') →
+    (MemOp.Wp env state argts op (evalArgs args) Q') →
     (∀ state' x, Q' state' x → Wp env state' (k x) Q) →
     Wp env state (.memop args op k) Q
-  | ite {state} {c : BitVec 1} {Q e_t e_f} :
-    (c = 1 → Wp env state e_t Q) →
-    (c = 0 →  Wp env state e_f Q) →
+  | ite {state} {c : Arg Ty.Interp .bool} {Q e_t e_f} :
+    (c.eval = 1#1 → Wp env state e_t Q) →
+    (c.eval = 0#1 →  Wp env state e_f Q) →
     Wp env state (.ite c e_t e_f) Q
   | goto {state l Q arg} :
-    l state arg →
+    l state (evalArgs arg) →
     Wp env state (.goto arg l) Q
   | loop {state} {Q} {t_b t_c : List Ty} {arg body after} (P_c : Pre t_c) (P_b : Pre t_b) :
-    Wp env state ( body P_c P_b arg) Q →
-    (∀ state' arg_c, P_c state' arg_c → Wp env state' (@Body.loop WpVar t t_c t_b arg_c body after) Q) →
+    Wp env state ( body P_c P_b (evalArgs arg)) Q →
+    (∀ state' arg_c, P_c state' arg_c → Wp env state' (@Body.loop WpVar t t_c t_b (varArgs arg_c) body after) Q) →
     (∀ state' arg_b, P_b state' arg_b → Wp env state' (after arg_b) Q) →
     Wp env state (@Body.loop WpVar t t_c t_b arg body after) Q
 

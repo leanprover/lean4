@@ -6,6 +6,26 @@ public import LAsm.Types
 
 namespace LAsm.Impl
 
+inductive Arg (val : Ty → Type) : Ty → Type
+  | var {t : Ty} (v : val t) : Arg val t
+  | imm {t : Ty} (c : t.Interp) : Arg val t
+
+def Arg.eval : {t : Ty} → Arg Ty.Interp t → t.Interp
+  | _, .var v => v
+  | _, .imm c => c
+
+def evalArgs : {ts : List Ty} → vars (Arg Ty.Interp) ts → vars Ty.Interp ts
+  | [], () => ()
+  | _ :: _, (a, as) => (a.eval, evalArgs as)
+
+def varArgs {val : Ty → Type} : {ts : List Ty} → vars val ts → vars (Arg val) ts
+  | [], () => ()
+  | _ :: _, (v, vs) => (.var v, varArgs vs)
+
+theorem evalArgs_varArgs : ∀ {ts : List Ty} (xs : vars Ty.Interp ts), evalArgs (varArgs xs) = xs
+  | [], () => rfl
+  | _ :: _, (_, xs) => congrArg (Prod.mk _) (evalArgs_varArgs xs)
+
 inductive Op: List Ty → List Ty → Type
   | const {t} : t.Interp → Op [] [t]
   -- arithmetic

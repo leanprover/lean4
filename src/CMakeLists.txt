@@ -75,6 +75,7 @@ option(SPLIT_STACK "SPLIT_STACK" OFF)
 # When OFF we disable LLVM support
 option(LLVM "LLVM" OFF)
 option(STRIP_BINARIES "Strip produced binaries" ON)
+option(LEAN_BOLT "Link libleanshared for post-link optimization with llvm-bolt (Linux only)" OFF)
 
 # When ON we include githash in the version string
 option(USE_GITHASH "GIT_HASH" ON)
@@ -450,6 +451,23 @@ else()
   message(WARNING "Disabling LLVM support")
 endif()
 
+if(LEAN_BOLT)
+  if(NOT CMAKE_SYSTEM_NAME MATCHES "Linux")
+    message(FATAL_ERROR "LEAN_BOLT is only supported on Linux")
+  endif()
+  if(STRIP_BINARIES)
+    message(FATAL_ERROR "LEAN_BOLT requires STRIP_BINARIES=OFF as llvm-bolt needs the local symbols")
+  endif()
+  cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH CXX_COMPILER_DIR)
+  foreach(tool llvm-bolt perf2bolt merge-fdata perf)
+    string(TOUPPER "${tool}" tool_var)
+    string(REPLACE "-" "_" tool_var "${tool_var}")
+    find_program(${tool_var} ${tool} HINTS "${CXX_COMPILER_DIR}" REQUIRED)
+  endforeach()
+  message(STATUS "BOLT tools: ${LLVM_BOLT} ${PERF2BOLT} ${MERGE_FDATA} ${PERF}")
+  set(BOLT_PROFILE_DIR "${CMAKE_BINARY_DIR}/bolt")
+endif()
+
 # libleancpp/Lean as well as libleanrt/Init are cyclically dependent. This works by default on macOS, which also doesn't like
 # the linker flags necessary on other platforms.
 # Furthermore, add LLVM flags into the list of flags we need when linking.
@@ -561,6 +579,10 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
   string(APPEND LEANSHARED_2_LINKER_FLAGS " -Wl,-soname=libleanshared_2.so")
   string(APPEND LEANSHARED_3_LINKER_FLAGS " -Wl,-soname=libleanshared_3.so")
   string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,-soname=libleanshared.so")
+  if(LEAN_BOLT)
+    # BOLT can only reorder functions in binaries that retain their static relocations
+    string(APPEND LEANSHARED_LINKER_FLAGS " -Wl,--emit-relocs")
+  endif()
   string(
     APPEND LAKESHARED_LINKER_FLAGS
     " -Wl,--whole-archive ${CMAKE_BINARY_DIR}/lib/lean/libLake.a.export -Wl,--no-whole-archive ${CMAKE_BINARY_DIR}/lib/lean/libLeanExport.a.export -Wl,-soname=libLake_shared.so"
@@ -1161,6 +1183,28 @@ add_custom_target(
 )
 
 add_custom_target(clean-olean DEPENDS clean-stdlib)
+
+if(LEAN_BOLT)
+  set(
+    BOLT_LEANSHARED
+    ${CMAKE_COMMAND} -E env LLVM_BOLT=${LLVM_BOLT} PERF2BOLT=${PERF2BOLT} MERGE_FDATA=${MERGE_FDATA} PERF=${PERF}
+    bash "${LEAN_SOURCE_DIR}/../script/bolt-leanshared.sh"
+  )
+  set(LEANSHARED_SO "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libleanshared${CMAKE_SHARED_LIBRARY_SUFFIX}")
+  add_custom_target(
+    bolt-restore
+    DEPENDS leanshared
+    COMMAND ${BOLT_LEANSHARED} restore "${LEANSHARED_SO}" "${BOLT_PROFILE_DIR}"
+    VERBATIM
+  )
+  add_custom_target(
+    bolt
+    COMMAND ${BOLT_LEANSHARED} optimize "${LEANSHARED_SO}" "${BOLT_PROFILE_DIR}"
+    VERBATIM
+  )
+  add_dependencies(bolt-profile bolt-restore)
+  add_dependencies(bolt bolt-profile)
+endif()
 
 if(USE_LAKE_CACHE)
   add_custom_target(

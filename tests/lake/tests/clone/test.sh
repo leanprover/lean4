@@ -109,6 +109,16 @@ LAKE_PKG_URL_MAP=$HELLO_MAP test_out "remote URL changed" build
 # the repository was reused rather than deleted and cloned again
 test_exp -f .lake/packages/hello/marker.txt
 
+# Test that a Git `insteadOf` rewrite of the remote URL is not mistaken for a URL change
+
+echo "# TEST: URL insteadOf"
+
+test_out "remote URL changed" build
+HELLO_DIR=$(git -C .lake/packages/hello config --get remote.origin.url)
+git -C .lake/packages/hello config "url.file://$HELLO_DIR.insteadOf" "$HELLO_DIR"
+test_exp "$(git -C .lake/packages/hello remote get-url origin)" = "file://$HELLO_DIR"
+test_not_out "remote URL changed" build
+
 # Cleanup
 rm -rf hello/.git
 rm -f produced.out

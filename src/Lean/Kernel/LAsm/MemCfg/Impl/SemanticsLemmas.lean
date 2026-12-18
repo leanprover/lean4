@@ -51,7 +51,7 @@ theorem Body.Wp.loop_measure {env state t t_c t_b body after} {Q : Body.State �
 
 def CallInterpTy :=
   (mod : PModuleTy byteArraySig) → Module.Wf mod → (bs₁ bs₂ bs₃ : ByteArray) →
-  Module.allocFits mod bs₁ bs₂ bs₃ = true →
+  Interp.Module.allocFits mod bs₁ bs₂ bs₃ = true →
   (∃ y, CallWp mod bs₁ bs₂ bs₃ (Eq y)) → ByteArrayRetTy
 
 def CallInterpSound (interp : CallInterpTy) : Prop :=

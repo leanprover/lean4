@@ -44,5 +44,5 @@ theorem isEven_wp {env state} x Q (hQ : isEvenSpec env state (x, ()) Q) :
       Ty.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes, h0] at h
     exact ⟨fun h1 => (by cases h1), fun heven => absurd (by omega) h⟩
 
-#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 7))
-#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (isEvenBody InterpVar (.ofNat _ 42))
+#reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (isEvenBody Interp.InterpVar (.ofNat _ 7))
+#reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (isEvenBody Interp.InterpVar (.ofNat _ 42))

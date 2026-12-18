@@ -4,7 +4,7 @@ public import LAsm.MemCfg.Impl.Semantics
 
 @[expose] public section
 
-namespace LAsm.MemCfg.Impl
+namespace LAsm.MemCfg.Impl.Interp
 
 open LAsm.Impl
 
@@ -279,78 +279,74 @@ def MemOp.interp {ts : List Ty} (env : Body.Env) (state : Body.State) :
   | _, .prefetch _ _, (_, ()) => (state, .some ())
 
 abbrev FnValRes (argts : List Ty) (t_r : Ty) : Type :=
-  Body.Env → BitVec 64 → Body.State → vars Ty.Interp argts → Res (Body.State × t_r.Interp)
+  Nat → Body.Env → BitVec 64 → Body.State → vars Ty.Interp argts → Res (Body.State × t_r.Interp)
 abbrev LabelVal (ts : List Ty) : Type :=
   Body.Env → BitVec 64 → Body.State → vars Ty.Interp ts → Res AnyVal
 
 abbrev InterpVar : Var := ⟨Ty.Interp, LabelVal, FnValRes⟩
 
-def Body.interp (fuel : Nat) {t : Ty} (env : Body.Env) (sp : BitVec 64) (state : Body.State) :
-    Body InterpVar t → Res AnyVal
-  | .ret v => .ok ⟨state, t, v⟩
-  | .call f x k =>
-    (f env sp state x).bind fun (state', r) => interp fuel env sp state' (k r)
-  | .letin args op k => interp fuel env sp state (k (Op.interp _ op args))
-  | .memop args op k =>
+def Body.interp : Nat → {t : Ty} → Body.Env → BitVec 64 → Body.State → Body InterpVar t → Res AnyVal
+  | 0, _, _, _, _, _ => .outOfFuel
+  | _ + 1, t, _, _, state, .ret v => .ok ⟨state, t, v⟩
+  | fuel + 1, _, env, sp, state, .call f x k =>
+    (f fuel env sp state x).bind fun (state', r) => interp fuel env sp state' (k r)
+  | fuel + 1, _, env, sp, state, .letin args op k => interp fuel env sp state (k (Op.interp _ op args))
+  | fuel + 1, _, env, sp, state, .memop args op k =>
     match MemOp.interp env state _ op args with
     | (_, .none) => .stuck
     | (state', .some x) => interp fuel env sp state' (k x)
-  | .ite c e_t e_f => if c == 1#1 then interp fuel env sp state e_t else interp fuel env sp state e_f
-  | .goto arg l => l env sp state arg
-  | .loop init body after =>
-    let break_ := fun env' sp' state' b => interp fuel env' sp' state' (after b)
-    runLoop (fun continue_ env' sp' state' a => interp fuel env' sp' state' (body continue_ break_ a))
-      fuel env sp state init
-  | .unreach => .stuck
-where runLoop {α : Type}
-    (step : (Body.Env → BitVec 64 → Body.State → α → Res AnyVal) →
-      Body.Env → BitVec 64 → Body.State → α → Res AnyVal) :
-    (fuel : Nat) → Body.Env → BitVec 64 → Body.State → α → Res AnyVal
-  | 0, _, _, _, _ => .outOfFuel
-  | fuel + 1, env, sp, state, a => step (runLoop step fuel) env sp state a
+  | fuel + 1, _, env, sp, state, .ite c e_t e_f =>
+    if c == 1#1 then interp fuel env sp state e_t else interp fuel env sp state e_f
+  | _ + 1, _, env, sp, state, .goto arg l => l env sp state arg
+  | fuel + 1, _, env, sp, state, .loop init body after =>
+    interp fuel env sp state
+      (body (fun env' sp' state' a => interp fuel env' sp' state' (.loop a body after))
+            (fun env' sp' state' b => interp fuel env' sp' state' (after b))
+            init)
+  | _ + 1, _, _, _, _, .unreach => .stuck
 
-def FuncDef.interp (fuel : Nat) {argts t_r} :
+def FuncDef.interp {argts t_r} :
     FuncDef InterpVar argts t_r → FnValRes argts t_r
-  | .stackalloc size alignment k => fun env sp state args =>
+  | .stackalloc size alignment k => fun fuel env sp state args =>
     let align := alignment.bytes
     if sp.toNat ≥ dataLimit + size.toNat + align then
       let raw := sp.toNat - size.toNat
       let pNat := (raw / align) * align
       let p := BitVec.ofNat 64 pNat
       let bs := List.replicate size.toNat 0
-      (FuncDef.interp fuel (k p) env p ⟨state.mem.storeBytes p bs⟩ args).bind fun (state', r) =>
+      (FuncDef.interp (k p) fuel env p ⟨state.mem.storeBytes p bs⟩ args).bind fun (state', r) =>
         .ok (⟨Mem.unmapRegion state'.mem p size.toNat⟩, r)
     else .oom
-  | .body b => fun env sp state args =>
+  | .body b => fun fuel env sp state args =>
     (Body.interp fuel env sp state (b args)).bind (AnyVal.get t_r)
 
 def alignUp (addr alignment : Nat) : Nat :=
   if alignment == 0 then addr else ((addr + alignment - 1) / alignment) * alignment
 
-def Module.interp (fuel : Nat) {sig} (state : Module.State) (addr : Nat) :
+def allocDataStep (isRo : Bool) (alignment : Nat) (bs : List UInt8)
+    (state : Module.State) (addr : Nat) : Res (BitVec 64 × Module.State × Nat) :=
+  let aligned := alignUp addr alignment
+  if aligned + bs.length ≤ dataLimit then
+    let a := BitVec.ofNat 64 aligned
+    let state' := if isRo then ⟨state.mem, state.romem.storeBytes a bs⟩
+      else ⟨state.mem.storeBytes a bs, state.romem⟩
+    .ok (a, state', aligned + bs.length)
+  else .oom
+
+def Module.interp {sig} (state : Module.State) (addr : Nat) :
     Module InterpVar sig → Res (Module.State × Nat × fns FnValRes sig)
-  | .letconst argts args op k => interp fuel state addr (k (Op.interp argts op args))
+  | .letconst argts args op k => interp state addr (k (Op.interp argts op args))
   | .letmemUninit size alignment k =>
-    let aligned := alignUp addr alignment.bytes
-    if aligned + size.toNat ≤ dataLimit then
-      let a := BitVec.ofNat 64 aligned
-      let bs := List.replicate size.toNat 0
-      interp fuel ⟨state.mem.storeBytes a bs, state.romem⟩ (aligned + size.toNat) (k a)
-    else .oom
+    (allocDataStep false alignment.bytes (List.replicate size.toNat 0) state addr).bind
+      fun (a, state', addr') => interp state' addr' (k a)
   | .letmemLiteral alignment bs k =>
-    let aligned := alignUp addr alignment.bytes
-    if aligned + bs.size ≤ dataLimit then
-      let a := BitVec.ofNat 64 aligned
-      interp fuel ⟨state.mem.storeBytes a bs.toList, state.romem⟩ (aligned + bs.size) (k a)
-    else .oom
+    (allocDataStep false alignment.bytes bs.toList state addr).bind
+      fun (a, state', addr') => interp state' addr' (k a)
   | .letromem alignment bs k =>
-    let aligned := alignUp addr alignment.bytes
-    if aligned + bs.size ≤ dataLimit then
-      let a := BitVec.ofNat 64 aligned
-      interp fuel ⟨state.mem, state.romem.storeBytes a bs.toList⟩ (aligned + bs.size) (k a)
-    else .oom
+    (allocDataStep true alignment.bytes bs.toList state addr).bind
+      fun (a, state', addr') => interp state' addr' (k a)
   | .letfn _ f k =>
-    interp fuel state addr (k (FuncDef.interp fuel f))
+    interp state addr (k (FuncDef.interp f))
   | .ret funcs => .ok (state, addr, funcs)
 
 abbrev FitVar : Var := ⟨fun t => Option t.Interp, fun _ => Unit, fun _ _ => Option Nat⟩
@@ -427,7 +423,7 @@ def Module.allocFits (mod : PModuleTy byteArraySig) (bs₁ bs₂ bs₃ : ByteArr
 
 def callInterpFuel (fuel : Nat) (mod : PModuleTy byteArraySig)
     (bs₁ bs₂ bs₃ : ByteArray) : Res ByteArrayRetTy :=
-  (Module.interp fuel ⟨∅, ∅⟩ dataStart (mod InterpVar)).bind fun (state₀, addr₀, funcs) =>
+  (Module.interp ⟨∅, ∅⟩ dataStart (mod InterpVar)).bind fun (state₀, addr₀, funcs) =>
   if addr₀ + bs₁.size + bs₂.size + bs₃.size ≤ dataLimit then
     let addr₁ := BitVec.ofNat 64 addr₀
     let mem₁ := state₀.mem.storeBytes addr₁ bs₁.toList
@@ -438,7 +434,7 @@ def callInterpFuel (fuel : Nat) (mod : PModuleTy byteArraySig)
     let args := (addr₁, BitVec.ofNat 64 bs₁.size,
                  addr₂, BitVec.ofNat 64 bs₂.size,
                  addr₃, BitVec.ofNat 64 bs₃.size, ())
-    (funcs.1 ⟨state₀.romem⟩ stackTop ⟨mem₃⟩ args).bind fun (state', val) =>
+    (funcs.1 fuel ⟨state₀.romem⟩ stackTop ⟨mem₃⟩ args).bind fun (state', val) =>
       match state'.mem.loadBytes addr₁ bs₁.size, state'.mem.loadBytes addr₂ bs₂.size,
         state'.mem.loadBytes addr₃ bs₃.size with
       | some l₁, some l₂, some l₃ => .ok (⟨⟨l₁⟩⟩, ⟨⟨l₂⟩⟩, ⟨⟨l₃⟩⟩, val)
@@ -472,4 +468,4 @@ def findFuelAux (P : Nat → Bool) (n : Nat) (h : Acc (findFuelRel P) n) :
 def findFuel (P : Nat → Bool) (h : ∃ k, P k = true) : {k // P k = true} :=
   findFuelAux P 0 (let ⟨k, hk⟩ := h; Nat.sub_self k ▸ findFuel_acc P hk k (Nat.le_refl k))
 
-end LAsm.MemCfg.Impl
+end LAsm.MemCfg.Impl.Interp

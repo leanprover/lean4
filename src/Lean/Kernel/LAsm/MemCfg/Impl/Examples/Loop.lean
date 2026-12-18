@@ -80,5 +80,5 @@ theorem loop_ident_wp {env state} (x : BitVec 64) (Q : BitVec 64 → Prop)
     rcases hP with ⟨_, rfl, hix⟩
     exact Body.Wp.ret (hQ i hix)
 
-#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 7))
-#reduce Body.interp 999 ⟨∅⟩ stackTop ⟨∅⟩ (loopIdentBody InterpVar (.ofNat _ 42))
+#reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (loopIdentBody Interp.InterpVar (.ofNat _ 7))
+#reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (loopIdentBody Interp.InterpVar (.ofNat _ 42))

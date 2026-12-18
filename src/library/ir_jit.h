@@ -262,10 +262,20 @@ struct jit_state {
     std::mutex m_count_mutex;
     // the superinstructions in use, keyed by `a | b << 16 | c << 32` (`c = 0xffff` for pairs)
     std::unordered_map<u64, uint16_t> m_fuse;
+    bool m_fuse_first[JIT_OP_COUNT] = {}; // the ops that start a superinstruction
     static u64 fuse_key(u64 a, u64 b, u64 c) { return a | b << 16 | c << 32; }
     long m_limit = -1;
     jit_state() {
         for (unsigned i = 0; i < JIT_OP_COUNT; i++) if (jit_handlers[i]) m_ops[jit_op_names[i]] = i;
+        for (unsigned i = 0; i < JIT_OP_COUNT; i++) {
+            std::string n = jit_op_names[i];
+            m_op_r[i] = op(n + "_r");
+            m_op_r0[i] = op(n + "_r0");
+            m_op_r1[i] = op(n + "_r1");
+            if (i == JIT_OP_is_shared || i == JIT_OP_is_tagged_ptr) m_op_br[i] = op(n + "_br");
+            else if (n.compare(0, 4, "ext_") == 0) m_op_br[i] = op("extbr_" + n.substr(4));
+            else m_op_br[i] = -1;
+        }
         g_jit_fn_table = new jit_fn *[JIT_MAX_FNS];
         jit_rt_table = static_cast<jit_rt *>(calloc(JIT_MAX_FNS, sizeof(jit_rt)));
         m_eager_link = getenv("LEAN_JIT_EAGER_LINK") != nullptr;
@@ -280,7 +290,10 @@ struct jit_state {
             unsigned k2 = 0, k3 = 0;
             for (unsigned i = 0; i < JIT_NUM_FUSED; i++) {
                 uint16_t const * o = g_jit_fused[i].m_ops;
-                if (o[2] == 0xffff ? k2++ < n2 : k3++ < n3) m_fuse[fuse_key(o[0], o[1], o[2])] = JIT_OP_COUNT + i;
+                if (o[2] == 0xffff ? k2++ < n2 : k3++ < n3) {
+                    m_fuse[fuse_key(o[0], o[1], o[2])] = JIT_OP_COUNT + i;
+                    m_fuse_first[o[0]] = true;
+                }
             }
         }
         if (getenv("LEAN_JIT_OPCOUNT")) {
@@ -366,6 +379,9 @@ struct jit_state {
         auto it = m_ops.find(n);
         return it == m_ops.end() ? -1 : it->second;
     }
+    // the variants of each op, `-1` if absent: `op_r` (and `op_r0`, `op_r1`) reads an operand from
+    // `acc`, see `use_acc`; `op_br` also branches on the result, see `fuse_test`
+    int16_t m_op_r[JIT_OP_COUNT], m_op_r0[JIT_OP_COUNT], m_op_r1[JIT_OP_COUNT], m_op_br[JIT_OP_COUNT];
 };
 static jit_state * g_jit = nullptr;
 
@@ -1021,17 +1037,9 @@ private:
         std::vector<jit_instr> & code = m_fn->m_code;
         if (code.empty() || code.back().m_ops[0] != x || !at_fallthrough()) return false;
         jit_instr & in = code.back();
-        std::string n = jit_op_names[in.m_op];
-        int o;
-        if (in.m_op == JIT_OP_is_shared || in.m_op == JIT_OP_is_tagged_ptr) {
-            o = m_st.op(n + "_br");
-            in.m_ops[JIT_HOLE_X0] = in.m_ops[JIT_HOLE_B];
-        } else if (n.compare(0, 4, "ext_") == 0) {
-            o = m_st.op("extbr_" + n.substr(4));
-        } else {
-            return false;
-        }
+        int o = m_st.m_op_br[in.m_op];
         if (o < 0) return false;
+        if (in.m_op == JIT_OP_is_shared || in.m_op == JIT_OP_is_tagged_ptr) in.m_ops[JIT_HOLE_X0] = in.m_ops[JIT_HOLE_B];
         in.m_op = o;
         in.m_ops[JIT_HOLE_B] = tag;
         in.m_label = l;
@@ -1373,7 +1381,7 @@ private:
             default: break;
             }
             if (hole >= 0) {
-                if (in.m_ops[hole] == r) in.m_op = m_st.op(std::string(name) + "_r");
+                if (in.m_ops[hole] == r) in.m_op = m_st.m_op_r[op];
                 continue;
             }
             if (strncmp(name, "jmp_mov", 7) == 0 || strncmp(name, "tailcall_mov", 12) == 0) {
@@ -1383,7 +1391,7 @@ private:
                     if (in.m_ops[JIT_HOLE_X0 + 8 + k] != r) continue;
                     std::swap(in.m_ops[JIT_HOLE_X0], in.m_ops[JIT_HOLE_X0 + k]);
                     std::swap(in.m_ops[JIT_HOLE_X0 + 8], in.m_ops[JIT_HOLE_X0 + 8 + k]);
-                    in.m_op = m_st.op(std::string(name) + "_r");
+                    in.m_op = m_st.m_op_r[op];
                     break;
                 }
                 continue;
@@ -1392,7 +1400,7 @@ private:
             if (strncmp(name, "ext_", 4) != 0 && strncmp(name, "extbr_", 6) != 0) continue;
             for (unsigned k = 0; k < 2; k++) {
                 if (!(operand_mask(op) & (1u << (JIT_HOLE_X0 + k))) || in.m_ops[JIT_HOLE_X0 + k] != r) continue;
-                int o = m_st.op(std::string(name) + "_r" + std::to_string(k));
+                int o = k == 0 ? m_st.m_op_r0[op] : m_st.m_op_r1[op];
                 if (o >= 0) { in.m_op = o; break; }
             }
         }
@@ -1435,7 +1443,7 @@ private:
             if (fall[i]) continue;
             uint16_t a = f->m_code[i].m_op;
             hop[i] = a;
-            if (!m_st.m_fuse.empty() && nx < n) {
+            if (m_st.m_fuse_first[a] && nx < n) {
                 uint16_t b = f->m_code[nx].m_op;
                 auto it = nx2 < n ? m_st.m_fuse.find(jit_state::fuse_key(a, b, f->m_code[nx2].m_op)) : m_st.m_fuse.end();
                 if (it == m_st.m_fuse.end()) it = m_st.m_fuse.find(jit_state::fuse_key(a, b, 0xffff));

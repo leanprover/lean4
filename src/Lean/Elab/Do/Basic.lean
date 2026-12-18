@@ -1043,7 +1043,11 @@ partial def elabDoElems1 (doElems : Array DoElem) (cont : DoElemCont) (catchExPo
   else
   let back := doElems.back
   let initCont ← DoElemCont.mkUnit (fun _ => throwError "always replaced")
-  let mkCont el k := { initCont with k }
+  -- A `do` block is a sequence, not nesting: elaborate each sibling at the depth of the block, so a
+  -- long flat block does not spend one `maxRecDepth` level per element. Real nesting (a `do` inside
+  -- an element, a recursive macro, a deeper term) still increments as usual.
+  let base ← MonadRecDepth.getRecDepth
+  let mkCont el k := { initCont with k := MonadRecDepth.withRecDepth base k }
   let init := (back, elabDoElem back cont catchExPostpone)
   let (_, res) := doElems.pop.foldr (init := init) fun el (prev, k) =>
     (el, elabDoElem el (mkCont prev k) catchExPostpone)

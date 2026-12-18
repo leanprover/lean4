@@ -504,20 +504,15 @@ def rewritePost (rflOnly := false) : Simproc := fun e => do
   return .continue
 
 /--
-Rewrites `e` with the first `rfl` theorem that applies, from `tree thms` for the theorem arrays
-`thms` of the context.
-
-Under `backward.dsimp.preventMistypedInstances`, it reads and clears `State.lastRewrite?` at the
-start, continues after that theorem if there is one, and at the end writes the theorem of its result
-there, or `none`. So when `guardedStep` runs the step again after a refusal, the step continues
-with the next theorem. Nested calls cannot leak into `lastRewrite?`, because this function reads it
-before and writes it after them.
+`drewrite` under `backward.dsimp.preventMistypedInstances`. It reads and clears `State.lastRewrite?`
+at the start, continues after that theorem if there is one, and at the end writes the theorem of
+its result there, or `none`. So when `guardedStep` runs the step again after a refusal, the step
+continues with the next theorem. Nested calls cannot leak into `lastRewrite?`, because this
+function reads it before and writes it after them.
 -/
-private def drewrite (tree : SimpTheorems → SimpTheoremTree) (tag : String) : DSimproc := fun e => do
-  let guarded := (← getContext).preventMistypedInstances
-  let resume? ← if guarded then
-      modifyGet fun s => (s.lastRewrite?, { s with lastRewrite? := none })
-    else pure none
+private def drewriteResuming (tree : SimpTheorems → SimpTheoremTree) (tag : String) :
+    DSimproc := fun e => do
+  let resume? ← modifyGet fun s => (s.lastRewrite?, { s with lastRewrite? := none })
   let thmsArray := (← getContext).simpTheorems
   for h : j in *...thmsArray.size do
     let start ← match resume? with
@@ -525,9 +520,19 @@ private def drewrite (tree : SimpTheorems → SimpTheoremTree) (tag : String) : 
       | none => pure 0
     let thms := thmsArray[j]
     if let some (r, i, origin) ← rewriteFrom? e (tree thms) thms.erased tag (rflOnly := true) start then
-      if guarded then modify fun s => { s with lastRewrite? := some (j, i, origin) }
+      modify fun s => { s with lastRewrite? := some (j, i, origin) }
       return .visit r.expr
-  if guarded then modify fun s => { s with lastRewrite? := none }
+  modify fun s => { s with lastRewrite? := none }
+  return .continue
+
+/-- Rewrites `e` with the first `rfl` theorem from `tree thms` that applies, for the theorem arrays
+`thms` of the context. -/
+private def drewrite (tree : SimpTheorems → SimpTheoremTree) (tag : String) : DSimproc := fun e => do
+  if (← getContext).preventMistypedInstances then
+    return ← drewriteResuming tree tag e
+  for thms in (← getContext).simpTheorems do
+    if let some r ← rewrite? e (tree thms) thms.erased tag (rflOnly := true) then
+      return .visit r.expr
   return .continue
 
 def drewritePre : DSimproc := drewrite (·.pre) "dpre"

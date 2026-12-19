@@ -2563,12 +2563,16 @@ static inline uint8_t lean_uint8_shift_right(uint8_t a, uint8_t b) { return a >>
 static inline uint8_t lean_uint8_complement(uint8_t a) { return ~a; }
 static inline uint8_t lean_uint8_neg(uint8_t a) { return -a; }
 static inline uint8_t lean_uint8_log2(uint8_t a) {
+#if defined(__GNUC__) || defined(__clang__)
+    return a == 0 ? 0 : (uint8_t)(63 - __builtin_clzll((unsigned long long)a));
+#else
     uint8_t res = 0;
     while (a >= 2) {
         res++;
         a /= 2;
     }
     return res;
+#endif
 }
 static inline uint8_t lean_uint8_dec_eq(uint8_t a1, uint8_t a2) { return a1 == a2; }
 static inline uint8_t lean_uint8_dec_lt(uint8_t a1, uint8_t a2) { return a1 < a2; }
@@ -2601,12 +2605,16 @@ static inline uint16_t lean_uint16_shift_right(uint16_t a, uint16_t b) { return 
 static inline uint16_t lean_uint16_complement(uint16_t a) { return ~a; }
 static inline uint16_t lean_uint16_neg(uint16_t a) { return -a; }
 static inline uint16_t lean_uint16_log2(uint16_t a) {
+#if defined(__GNUC__) || defined(__clang__)
+    return a == 0 ? 0 : (uint16_t)(63 - __builtin_clzll((unsigned long long)a));
+#else
     uint16_t res = 0;
     while (a >= 2) {
         res++;
         a /= 2;
     }
     return res;
+#endif
 }
 static inline uint8_t lean_uint16_dec_eq(uint16_t a1, uint16_t a2) { return a1 == a2; }
 static inline uint8_t lean_uint16_dec_lt(uint16_t a1, uint16_t a2) { return a1 < a2; }
@@ -2638,12 +2646,16 @@ static inline uint32_t lean_uint32_shift_right(uint32_t a, uint32_t b) { return 
 static inline uint32_t lean_uint32_complement(uint32_t a) { return ~a; }
 static inline uint32_t lean_uint32_neg(uint32_t a) { return -a; }
 static inline uint32_t lean_uint32_log2(uint32_t a) {
+#if defined(__GNUC__) || defined(__clang__)
+    return a == 0 ? 0 : (uint32_t)(63 - __builtin_clzll((unsigned long long)a));
+#else
     uint32_t res = 0;
     while (a >= 2) {
         res++;
         a /= 2;
     }
     return res;
+#endif
 }
 static inline uint8_t lean_uint32_dec_eq(uint32_t a1, uint32_t a2) { return a1 == a2; }
 static inline uint8_t lean_uint32_dec_lt(uint32_t a1, uint32_t a2) { return a1 < a2; }
@@ -2728,12 +2740,16 @@ static inline uint64_t lean_uint64_shift_right(uint64_t a, uint64_t b) { return 
 static inline uint64_t lean_uint64_complement(uint64_t a) { return ~a; }
 static inline uint64_t lean_uint64_neg(uint64_t a) { return -a; }
 static inline uint64_t lean_uint64_log2(uint64_t a) {
+#if defined(__GNUC__) || defined(__clang__)
+    return a == 0 ? 0 : (uint64_t)(63 - __builtin_clzll((unsigned long long)a));
+#else
     uint64_t res = 0;
     while (a >= 2) {
         res++;
         a /= 2;
     }
     return res;
+#endif
 }
 static inline uint8_t lean_uint64_dec_eq(uint64_t a1, uint64_t a2) { return a1 == a2; }
 static inline uint8_t lean_uint64_dec_lt(uint64_t a1, uint64_t a2) { return a1 < a2; }
@@ -2782,12 +2798,16 @@ static inline size_t lean_usize_shift_right(size_t a, size_t b) { return a >> (b
 static inline size_t lean_usize_complement(size_t a) { return ~a; }
 static inline size_t lean_usize_neg(size_t a) { return -a; }
 static inline size_t lean_usize_log2(size_t a) {
+#if defined(__GNUC__) || defined(__clang__)
+    return a == 0 ? 0 : (size_t)(63 - __builtin_clzll((unsigned long long)a));
+#else
     size_t res = 0;
     while (a >= 2) {
         res++;
         a /= 2;
     }
     return res;
+#endif
 }
 static inline uint8_t lean_usize_dec_eq(size_t a1, size_t a2) { return a1 == a2; }
 static inline uint8_t lean_usize_dec_lt(size_t a1, size_t a2) { return a1 < a2; }

@@ -835,7 +835,7 @@ Message ordering for `#guard_msgs`:
 syntax guardMsgsOrdering := &"ordering" " := " guardMsgsOrderingArg
 
 set_option linter.missingDocs false in
-syntax guardMsgsPositionsArg := &"true" <|> &"false"
+syntax guardMsgsPositionsArg := &"true" <|> &"false" <|> &"absolute"
 
 /--
 Position reporting for `#guard_msgs`:
@@ -846,6 +846,7 @@ Position reporting for `#guard_msgs`:
   info: <message>
   ```
   Note that the reported column is absolute.
+- `positions := absolute` will report the positions of messages with absolute line numbers.
 - `positions := false` (the default) will not render positions.
 -/
 syntax guardMsgsPositions := &"positions" " := " guardMsgsPositionsArg
@@ -932,7 +933,8 @@ Message ordering:
 
 Position reporting:
 - `positions := true` reports the ranges of all messages relative to the line on which
-  `#guard_msgs` appears.
+  `#guard_msgs` appears (prefixed with `+`).
+- `positions := absolute` reports the ranges of all messages with absolute line numbers.
 - `positions := false` does not report position info.
 
 Substring matching:

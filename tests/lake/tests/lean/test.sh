@@ -25,5 +25,15 @@ test_out '"name":"_unknown"' -v lean ../../examples/hello/Hello.lean
 # Test running a library file with a `.` in its name works
 test_out '"name":"Lib.«Foo.Bar»"' -v lean Lib/Foo.Bar.lean
 
+# Test that `lake lean` does not leak its `--setup` temporary file,
+# both when `lean` runs and when Lake errors before spawning it
+# https://github.com/leanprover/lean4/issues/17238
+LEAK_TMPDIR=$(mktemp -d)
+TMPDIR="$LEAK_TMPDIR" test_out 'Hello from the library foo!' lean Test.lean
+test_exp -z "$(ls -A "$LEAK_TMPDIR")"
+TMPDIR="$LEAK_TMPDIR" test_err 'file not found' lean Missing.lean
+test_exp -z "$(ls -A "$LEAK_TMPDIR")"
+rmdir "$LEAK_TMPDIR"
+
 # cleanup
 rm -f produced.out

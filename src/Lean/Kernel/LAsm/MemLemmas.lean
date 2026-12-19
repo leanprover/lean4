@@ -37,6 +37,33 @@ theorem Mem.not_mem_of_inter_empty {w} {m₁ m₂ : Mem w}
     (h : m₁.inter m₂ = ∅) {k : BitVec w} (hk : k ∈ m₁) : k ∉ m₂ := by
   have := congrFun h k; cases h₁ : m₁ k <;> cases h₂ : m₂ k <;> simp_all [Mem.inter]
 
+@[simp] theorem Mem.union_empty_left {w} (m : Mem w) : (∅ : Mem w).union m = m := by
+  funext k; simp [Mem.union]
+
+@[simp] theorem Mem.union_empty_right {w} (m : Mem w) : m.union ∅ = m := by
+  funext k; simp [Mem.union]
+
+theorem Mem.union_assoc {w} (m₁ m₂ m₃ : Mem w) :
+    (m₁.union m₂).union m₃ = m₁.union (m₂.union m₃) := by
+  funext k; simp [Mem.union, Option.or_assoc]
+
+@[simp] theorem Mem.inter_empty_left {w} (m : Mem w) : (∅ : Mem w).inter m = ∅ := by
+  funext k; simp [Mem.inter]
+
+@[simp] theorem Mem.inter_empty_right {w} (m : Mem w) : m.inter ∅ = ∅ := by
+  funext k; simp [Mem.inter]
+
+theorem Mem.inter_union_right_iff {w} {m₁ m₂ m₃ : Mem w} :
+    m₁.inter (m₂.union m₃) = ∅ ↔ m₁.inter m₂ = ∅ ∧ m₁.inter m₃ = ∅ :=
+  ⟨fun h => ⟨
+      Mem.inter_empty_of_disjoint fun _ h1 h2 =>
+        Mem.not_mem_of_inter_empty h h1 ((Mem.mem_union_iff ..).mpr (.inl h2)),
+      Mem.inter_empty_of_disjoint fun _ h1 h3 =>
+        Mem.not_mem_of_inter_empty h h1 ((Mem.mem_union_iff ..).mpr (.inr h3))⟩,
+   fun ⟨h12, h13⟩ => Mem.inter_empty_of_disjoint fun _ h1 h23 =>
+      ((Mem.mem_union_iff ..).mp h23).elim
+        (Mem.not_mem_of_inter_empty h12 h1) (Mem.not_mem_of_inter_empty h13 h1)⟩
+
 theorem Mem.inter_symm_empty {w} {m₁ m₂ : Mem w} (h : m₁.inter m₂ = ∅) : m₂.inter m₁ = ∅ :=
   Mem.inter_empty_of_disjoint fun _ hk₂ hk₁ => Mem.not_mem_of_inter_empty h hk₁ hk₂
 
@@ -134,6 +161,37 @@ theorem Mem.loadBytes_sep3 {w} {m : Mem w} {bs₁ bs₂ bs₃ : List UInt8} {a�
     loadBytes_union_left_of_disjoint hdisjR
       (loadBytes_union_right (loadBytes_At bs₃ a₃ h₃))⟩
 
+private theorem List.mapM_id_map_eq_some {α β} {l : List α} {f : α → Option β} {r : List β}
+    (h : (l.map f).mapM id = some r) :
+    ∃ hlen : r.length = l.length,
+      ∀ (i : Nat) (hi : i < l.length), f (l[i]'hi) = some (r[i]'(hlen ▸ hi)) := by
+  induction l generalizing r with
+  | nil =>
+    simp only [List.map_nil, List.mapM_nil, Option.pure_def, Option.some.injEq] at h
+    subst h; exact ⟨rfl, fun _ hi => by simp at hi⟩
+  | cons a as ih =>
+    simp only [List.map_cons, List.mapM_cons, id_eq, Option.pure_def,
+      Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at h
+    rcases h with ⟨b, hfa, rs, hrs, rfl⟩
+    obtain ⟨hlen, hget⟩ := ih hrs
+    refine ⟨by simp [hlen], fun i hi => ?_⟩
+    cases i with
+    | zero => simpa using hfa
+    | succ j => simpa using hget j (by simpa using hi)
+
+theorem Mem.loadBytes_length {w} {m : Mem w} {a : BitVec w} {k : Nat} {bs : List UInt8}
+    (h : m.loadBytes a k = some bs) : bs.length = k := by
+  simpa using (List.mapM_id_map_eq_some h).1
+
+theorem Mem.loadBytes_getElem {w} {m : Mem w} {a : BitVec w} {k : Nat} {bs : List UInt8}
+    (h : m.loadBytes a k = some bs) :
+    ∀ (i : Nat) (hi : i < k),
+      m (a + BitVec.ofNat w i) = some (bs[i]'(by rw [loadBytes_length h]; exact hi)) := by
+  obtain ⟨_, hget⟩ := List.mapM_id_map_eq_some h
+  intro i hi
+  have := hget i (by simpa using hi)
+  simpa [Mem.get?] using this
+
 theorem Mem.loadBytes_some_mem {w} {m : Mem w} {a : BitVec w} {n : Nat} {bs : List UInt8}
     (h : m.loadBytes a n = some bs) {i : Nat} (hi : i < n) :
     a + BitVec.ofNat w i ∈ m :=
@@ -166,6 +224,30 @@ theorem Mem.mem_At_toNat_range {w} {bs : List UInt8} {base : Nat}
   rw [Nat.mod_eq_of_lt (a := base) (by omega), Nat.mod_eq_of_lt (a := i) (by omega),
     Nat.mod_eq_of_lt (by omega)]
   omega
+
+theorem Mem.At_apply_of_le {w} {a p : BitVec w} {bs : List UInt8}
+    (h : a.toNat + bs.length ≤ 2 ^ w) :
+    (bs.At a) p =
+      if hin : a.toNat ≤ p.toNat ∧ p.toNat < a.toNat + bs.length then
+        some (bs[p.toNat - a.toNat]'(by omega))
+      else
+        none := by
+  unfold List.At
+  have : (p - a).toNat =
+      if a.toNat ≤ p.toNat then p.toNat - a.toNat else 2 ^ w - a.toNat + p.toNat := by
+    rw [BitVec.toNat_sub]
+    split
+    · rw [show 2 ^ w - a.toNat + p.toNat = p.toNat - a.toNat + 2 ^ w by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+    · exact Nat.mod_eq_of_lt (by omega)
+  grind [List.getElem?_eq_getElem, List.getElem?_eq_none]
+
+theorem Mem.storeBytes_union_right_of_disjoint {w} {m₁ m₂ : Mem w} {a : BitVec w}
+    {bs : List UInt8} (hdisj : m₁.inter m₂ = ∅) (hok : (m₂.loadBytes a bs.length).isSome = true) :
+    (m₁.union m₂).storeBytes a bs = m₁.union (m₂.storeBytes a bs) ∧
+      m₁.inter (m₂.storeBytes a bs) = ∅ :=
+  ⟨Mem.union_assoc m₁ m₂ (bs.At a), Mem.inter_empty_of_disjoint (fun _ h1 hst =>
+    Mem.not_mem_of_inter_empty hdisj h1 (Mem.storeBytes_mem_of_loadBytes_isSome hok hst))⟩
 
 theorem Mem.reclaim_mem_subset {w} {m memM m_end : Mem w} {p : BitVec w}
     {bs bs' : List UInt8} (hlen : bs.length = bs'.length)

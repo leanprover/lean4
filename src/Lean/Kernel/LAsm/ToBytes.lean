@@ -280,6 +280,34 @@ private theorem Nat.mod_mul_add_div (v : Nat) (M : Nat) (d : Nat) :
 
 theorem Nat.ofBytes_cons (b : UInt8) (bs : List UInt8) : Nat.ofBytes (b :: bs) = Nat.ofBytes bs * 256 + b.toNat := rfl
 
+private theorem Nat.ofBytes_eq_int (bs : List UInt8) : (Nat.ofBytes bs : Int) = Int.ofBytes bs := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih => simp [Nat.ofBytes_cons, Int.ofBytes_cons, ih]
+
+theorem Nat.ofBytes_lt (bs : List UInt8) : Nat.ofBytes bs < 2 ^ (8 * bs.length) := by
+  have h := Int.ofBytes_lt bs
+  rw [← Nat.ofBytes_eq_int, pow_256_eq_pow_2 bs.length (8 * bs.length) rfl] at h
+  exact Int.ofNat_lt.mp (by simpa [Int.natCast_pow] using h)
+
+theorem Nat.ofBytes_append (bs₁ bs₂ : List UInt8) :
+    Nat.ofBytes (bs₁ ++ bs₂) = Nat.ofBytes bs₁ + 2 ^ (8 * bs₁.length) * Nat.ofBytes bs₂ := by
+  have h := Int.ofBytes_append bs₁ bs₂
+  simp only [← Nat.ofBytes_eq_int, pow_256_eq_pow_2 bs₁.length (8 * bs₁.length) rfl] at h
+  exact Int.ofNat.inj (by simpa [Int.natCast_add, Int.natCast_mul, Int.natCast_pow] using h)
+
+theorem Nat.toBytes_getElem (n v i : Nat) (hi : i < n) :
+    (Nat.toBytes n v)[i]'(by rw [Nat.toBytes_length]; exact hi) =
+      ((v / 256 ^ i) % 256).toUInt8 := by
+  induction n generalizing v i with
+  | zero => omega
+  | succ n ih =>
+    cases i with
+    | zero => simp [Nat.toBytes, Nat.take]
+    | succ j =>
+      simp only [Nat.toBytes, List.getElem_cons_succ]
+      rw [ih (v / 256) j (by omega), Nat.div_div_eq_div_mul, Nat.pow_succ']
+
 
 
 theorem Nat.ofBytes_toBytes (n : Nat) (v : Nat) : Nat.ofBytes (Nat.toBytes n v) = v.take (8 * n) := by

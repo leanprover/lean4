@@ -765,13 +765,16 @@ def withDepElimPatterns (patternVarDecls : Array PatternVarDecl) (ps : Array Exp
   ToDepElimPattern.main patternVarDecls ps matchType k
 
 /--
-Removes pattern annotations from the assignments of `mvarIds`.
+Removes pattern annotations from the assignments of `mvarIds`, the metavariables of the match type
+that existed before the patterns were elaborated.
 
-Pattern elaboration annotates subterms with `patternWithRef?` and `inaccessible?`. `isDefEq` only
-consumes these annotations at the root, so unifying a metavariable of the match type (e.g. the
-type of an untyped discriminant) with a type elaborated in a pattern, like `List Nat` in
-`((a, b) : List Nat × List Nat)`, can assign it a term with nested annotations. These would then
-leak into the elaborated term and the resulting declarations (issue #17306).
+The annotations of pattern elaboration (`patternWithRef?`, `inaccessible?`) are only needed in the
+patterns themselves, and `ToDepElimPattern.main` erases them from everything else the patterns
+produce. The remaining way for them to escape is a metavariable from outside the pattern that is
+solved by the pattern, e.g. the type of an untyped discriminant in
+`fun x => match x with | some a => a | none => 0`: it gets the pattern's type
+`Option (mdata ?α)`, whose constructor parameters are annotated. `isDefEq` only consumes
+annotations at the root, so they would end up in the resulting declarations (#17306).
 -/
 private def eraseAnnotationsInAssignments (mvarIds : Array MVarId) : MetaM Unit := do
   for mvarId in mvarIds do

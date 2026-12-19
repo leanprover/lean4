@@ -561,6 +561,9 @@ theorem intCast_ext_iff {x y : Int} : (x : α) = (y : α) ↔ x % p = y % p := b
 theorem intCast_emod (x : Int) : ((x % p : Int) : α) = (x : α) := by
   rw [intCast_ext_iff p, Int.emod_emod]
 
+theorem intCast_bmod (x : Int) : ((x.bmod p : Int) : α) = (x : α) := by
+  rw [intCast_ext_iff p, Int.bmod_emod]
+
 end Ring
 
 /-- A semiring of characteristic `1` is trivial. -/

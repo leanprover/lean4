@@ -220,3 +220,40 @@ example {α : Type} (x y : α) : x = y := by
   ext1
 
 end
+
+namespace Issue17315
+/-!
+Regression test to ensure we don't repeatedly try applying an ext theorem until the depth is exceeded.
+https://github.com/leanprover/lean4/issues/17315
+-/
+
+@[local ext (iff := false)]
+theorem weirdExt {α} {x y : α} [BEq α] [LawfulBEq α] (h : x == y) :
+    x = y := beq_iff_eq.mp h
+
+/-!
+This used to have 99 nested repetitions of the ext application failure.
+-/
+/--
+trace: [Elab.tactic.ext] ✅️ f = g
+  [Elab.tactic.ext] applying ext theorems for type `Nat → α`
+  [Elab.tactic.ext] applied ext theorem `funext`
+  [Elab.tactic.ext] ✅️ f n = g n
+    [Elab.tactic.ext] applying ext theorems for type `α`
+    [Elab.tactic.ext] no ext theorems applied, stopping. exception: No applicable extensionality theorem found for type
+          α
+        ⏎
+        Cannot apply `weirdExt`. Error: failed to synthesize
+          LawfulBEq α
+        ⏎
+        Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+        ⏎
+        Note: Extensionality theorems can be registered by marking them with the `[ext]` attribute
+-/
+#guard_msgs in
+set_option trace.Elab.tactic.ext true in
+example {α : Type} [BEq α] (f g : Nat → α) (h : ∀ n, f n = g n) : f = g := by
+  ext n
+  exact h n
+
+end Issue17315

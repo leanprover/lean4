@@ -521,9 +521,21 @@ class interpreter {
         symbol_cache_entry const * m_val = nullptr;
     };
     static constexpr size_t symbol_ptr_cache_size = 1024;
-    /* Native code creates an interpreter for each call into interpreted code. Reuse caches on the
-       same thread for the same environment and `m_prefer_native` only if imports are permanent.
-       Retaining the environment does not prevent `Environment.freeRegions` from unmapping them. */
+    /*
+    A native loop can invoke the same interpreted closure many times. To avoid looking up its
+    callees and evaluating its constants on every iteration, each thread can keep one set of idle
+    caches. A new interpreter takes ownership of that set only if the environment object and
+    `m_prefer_native` match. An active interpreter owns its caches exclusively.
+
+    Cache entries can point into imported .olean regions. For example, `withImportModules` unmaps
+    those regions when its callback returns, even if a cache still holds a reference to the
+    environment. Only environments with permanent imports may leave caches in the thread-local
+    slot or add names to the global native symbol cache.
+
+    Releasing cached values can run Lean code synchronously. `leave_caches` installs the incoming
+    caches before releasing the old ones. At thread exit the finalizer empties the slot and
+    prevents callbacks from filling it again.
+    */
     struct caches {
         object * m_env; // owned, so that no other environment can take its address
         bool m_prefer_native;
@@ -1001,6 +1013,8 @@ private:
         if (e != m_symbol_cache.end()) {
             return e->second;
         }
+        // Both the thread-local and global symbol caches can be warmed by other tasks.
+        scope_restore_num_heartbeats restore;
         std::shared_lock<std::shared_mutex> lock(*g_native_symbol_cache_mutex);
         auto ne = g_native_symbol_cache->find(fn);
         if (ne != g_native_symbol_cache->end()) {
@@ -1105,6 +1119,16 @@ private:
             }
         }
 
+        /*
+        Suppose tasks A and B both read the interpreted constant `def xs := List.range 10000`.
+        If A runs first on a worker with an empty cache, it allocates 10000 list cells. If B
+        runs first on that worker and A reuses its cache, A allocates none. Charging A for
+        building the list could make it exceed `maxHeartbeats` depending on task scheduling.
+
+        Restore the caller's heartbeat count after we initialize and cache the constant.
+        Allocations made by the caller, e.g. when mapping a function over `xs`, still count.
+        */
+        scope_restore_num_heartbeats restore;
         // no native code, so might be part of the current module
         if (get_regular_init_fn_name_for(m_env, e.m_mod, fn)) {
             // We don't know whether `[init]` decls can be re-executed, so let's not.

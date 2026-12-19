@@ -32,6 +32,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
+#include <utility>
 #ifdef LEAN_WINDOWS
 #include <windows.h>
 #include <psapi.h>
@@ -1385,6 +1386,7 @@ public:
 };
 
 interpreter::caches * interpreter::g_all_caches = nullptr;
+LEAN_THREAD_VALUE(bool, g_finalizing_caches, false);
 
 std::mutex & interpreter::all_caches_mutex() {
     static std::mutex * m = new std::mutex(); // never destroyed: threads can exit after static destructors
@@ -1392,7 +1394,8 @@ std::mutex & interpreter::all_caches_mutex() {
 }
 
 interpreter::caches::caches(object * env, bool prefer_native) :
-    m_env(env), m_prefer_native(prefer_native), m_can_retain(lean_environment_imports_permanent(env)) {
+    m_env(env), m_prefer_native(prefer_native),
+    m_can_retain(!g_finalizing_caches && lean_environment_imports_permanent(env)) {
     inc(env);
     if (!m_can_retain) return;
     std::lock_guard<std::mutex> lock(all_caches_mutex());
@@ -1427,15 +1430,14 @@ void interpreter::leave_caches(caches * c) {
     LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
     if (!g_finalizer_registered) {
         g_finalizer_registered = true;
-        // `lean_finalize_thread` runs the finalizer when a task thread exits
-        register_thread_finalizer([](void * p) {
-            caches *& l = *static_cast<caches **>(p);
-            delete l;
-            l = nullptr;
-        }, &left);
+        register_thread_finalizer([](void *) {
+            // A reentrant interpreter must not leave another cache after this finalizer runs.
+            g_finalizing_caches = true;
+            delete std::exchange(left_caches(), nullptr);
+        }, nullptr);
     }
-    delete left;
-    left = c;
+    // Dropping a cached value can synchronously reenter the interpreter.
+    delete std::exchange(left, c);
 }
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);

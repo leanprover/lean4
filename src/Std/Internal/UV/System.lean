@@ -137,28 +137,32 @@ Gets information about the system's CPUs.
 opaque cpuInfo : IO (Array CPUInfo)
 
 /--
-Gets the current working directory.
+Gets the current working directory, as raw bytes.
+
+Paths are byte strings on POSIX and WTF-8 on Windows, so the result is not guaranteed to be valid
+UTF-8; decode it with `String.fromUTF8Lossy` only where losing information is acceptable. Every
+function here that takes a path as bytes fails if it contains a null byte.
 -/
 @[extern "lean_uv_cwd"]
-opaque cwd : IO String
+opaque cwd : IO ByteArray
 
 /--
-Changes the current working directory.
+Changes the current working directory, taking the path as raw bytes (see `cwd`).
 -/
 @[extern "lean_uv_chdir"]
-opaque chdir : @& String → IO Unit
+opaque chdir : @& ByteArray → IO Unit
 
 /--
-Gets the path to the current user's home directory.
+Gets the path to the current user's home directory, as raw bytes (see `cwd`).
 -/
 @[extern "lean_uv_os_homedir"]
-opaque osHomedir : IO String
+opaque osHomedir : IO ByteArray
 
 /--
-Gets the path to the temporary directory.
+Gets the path to the temporary directory, as raw bytes (see `cwd`).
 -/
 @[extern "lean_uv_os_tmpdir"]
-opaque osTmpdir : IO String
+opaque osTmpdir : IO ByteArray
 
 /--
 Gets a subset of the password file entry for the current user.
@@ -185,6 +189,15 @@ Gets the value of an environment variable.
 -/
 @[extern "lean_uv_os_getenv"]
 opaque osGetenv : @& String → IO (Option String)
+
+/--
+Gets the value of an environment variable as raw bytes, or `none` if it is unset.
+
+Lossless where `osGetenv` is not: a value is an arbitrary byte string on POSIX and WTF-8 on Windows,
+so it need not be valid UTF-8.
+-/
+@[extern "lean_uv_os_getenv_bytes"]
+opaque osGetenvBytes : @& String → IO (Option ByteArray)
 
 /--
 Sets the value of an environment variable.
@@ -278,7 +291,51 @@ Returns the available memory for allocation in bytes.
 @[extern "lean_uv_get_available_memory"]
 opaque availableMemory : IO UInt64
 
+/--
+Gets the canonical absolute path of `path`, expanding all symlinks. Fails if any component does
+not exist on the file system.
+-/
+@[extern "lean_uv_real_path"]
+opaque realPath : @& ByteArray → IO ByteArray
+
+/--
+Gets the entries of the directory `path`, leaving out `.` and `..`: each name as raw bytes, with
+the kind the directory listing records for it, not following a symbolic link: `1` a regular file,
+`2` a directory, `3` a symbolic link, `4` anything else, and `0` when the file system did not record
+a kind.
+
+On POSIX the entries are sorted by the bytes of their names. On Windows they come in the order the
+file system lists them.
+-/
+@[extern "lean_uv_read_dir"]
+opaque readDir : @& ByteArray → IO (Array (ByteArray × UInt8))
+
+/--
+Gets the kind of what `path` names, read without following it if it is a symbolic link, coded as
+for `readDir`, or `0` if no entry has that name (`ENOENT`). Every other failure is raised, including
+`ENOTDIR` when a component before the last names a file rather than a directory.
+-/
+@[extern "lean_uv_lstat_kind"]
+opaque lstatKind : @& ByteArray → IO UInt8
+
+/--
+Gets the target of the symbolic link `path`, as stored in the link, without resolving it. Fails if
+`path` is not a symbolic link.
+-/
+@[extern "lean_uv_read_link"]
+opaque readLink : @& ByteArray → IO ByteArray
+
+/--
+Checks whether `path`, following symbolic links, names a regular file the process may execute. On
+Windows, where the OS keeps no such permission, checks only that it names a regular file. `false` if
+the OS cannot report on `path` at all, as for a missing name.
+-/
+@[extern "lean_uv_is_executable_file"]
+opaque isExecutableFile : @& ByteArray → IO Bool
+
 end System
 end UV
 end Internal
 end Std
+
+end

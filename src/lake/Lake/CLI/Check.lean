@@ -15,6 +15,7 @@ public import Lean.Data.Json.FromToJson
 import Lean.Environment
 import Lean.Replay
 import Init.Data.String.Search
+import Init.Data.String.Lossy
 import Init.Data.String.TakeDrop
 import Init.Data.ToString.Macro
 import Init.System.IO
@@ -867,7 +868,7 @@ def runExternalKernel (kernelName : String) (kernel : ExternalKernel)
       readablePaths := #[configPath, solutionPath, kernelExe, ← getLeanPrefix] ++ challengePath?.toArray
       writablePaths := #[]
       tmpfsPaths := ← forbiddenPaths
-      cwd := some (← Std.Internal.UV.System.osTmpdir)
+      cwd := some ⟨String.fromUTF8Lossy (← Std.Internal.UV.System.osTmpdir)⟩
     }
     try
       let ret ← runSandBoxedExitCode spawnArgs

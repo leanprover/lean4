@@ -9,6 +9,7 @@ prelude
 public import Std.Time
 public import Std.Internal.UV.System
 public import Std.Data.HashMap
+public import Init.Data.String.Lossy
 
 public section
 
@@ -273,18 +274,19 @@ def getEnv : IO Environment := do
   return ⟨HashMap.insertMany (.emptyWithCapacity array.size) array⟩
 
 /--
-Gets the current user's home directory.
+Gets the current user's home directory, replacing each ill-formed UTF-8 sequence in its name with
+`U+FFFD`.
 -/
 @[inline]
 def getHomeDir : IO FilePath :=
-  FilePath.mk <$> UV.System.osHomedir
+  (FilePath.mk ∘ String.fromUTF8Lossy) <$> UV.System.osHomedir
 
 /--
-Gets the temporary directory.
+Gets the temporary directory, replacing each ill-formed UTF-8 sequence in its name with `U+FFFD`.
 -/
 @[inline]
-def getTmpDir : IO FilePath := do
-  FilePath.mk <$> UV.System.osTmpdir
+def getTmpDir : IO FilePath :=
+  (FilePath.mk ∘ String.fromUTF8Lossy) <$> UV.System.osTmpdir
 
 /--
 Gets the current user by using `passwd`.

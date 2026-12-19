@@ -145,6 +145,8 @@ inductive LitVal where
   | num (v : Nat)
   | str (v : String)
   | byteArray (v : ByteArray)
+  | float (bits : UInt64)
+  | float32 (bits : UInt32)
   deriving Inhabited, BEq
 
 /-- Constructor information.

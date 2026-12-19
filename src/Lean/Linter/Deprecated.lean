@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lean.Meta.Basic
+import Lean.Deprecation
 import Lean.Linter.Init
 import Lean.Elab.InfoTree.Main
 import Lean.ExtraModUses
@@ -211,6 +212,8 @@ Reports a use of `declName` at the current ref if it is deprecated. Callers shou
 def checkDeprecated (declName : Name) (hint : DeprecationHint) : MetaM Unit := do
   if getLinterValue linter.deprecated (← getLinterOptions) then
     let some attr := deprecatedAttr.getParam? (← getEnv) declName | pure ()
+    unless Deprecation.shouldWarnForDecl (← getEnv) (← getOptions) declName attr.since? do
+      return
     let extraMsg ← match attr.text?, attr.newName? with
       | some text, _ => pure m!": {text}"
       | none, none => pure m!""
@@ -309,7 +312,8 @@ def checkDeprecatedAutomationAttr (ref : Syntax) (declName attrName : Name)
     -- Not `Core.shouldCheckDeprecated`, which is disabled in the declaration being deprecated
     unless ref.getHeadInfo matches .original .. do return
     let env ← getEnv
-    unless isDeprecated env declName do return
+    let some attr := deprecatedAttr.getParam? env declName | return
+    unless Deprecation.shouldWarnForDecl env (← getOptions) declName attr.since? do return
     -- If automation only uses `declName` on terms that mention a deprecated declaration, those uses
     -- go away when that declaration is removed. This holds even for instances, whose use is not
     -- reported, and for the constructors and projections of a deprecated type.

@@ -32,7 +32,7 @@ but function has type
 #guard_msgs in
 run_cmd addThm `viaHave (needsValue true)
 
-/-- `have x : Nat := 0; Eq.refl x`: the inferred type `x = x` becomes `0 = 0`. -/
+/-- `have x : Nat := 0; Eq.refl x`, with inferred type `have x : Nat := 0; x = x`. -/
 def wellFormedHave : Expr :=
   .letE `x (mkConst ``Nat) (mkNatLit 0) (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) (mkBVar 0)) true
 
@@ -41,3 +41,17 @@ run_cmd addThm `haveOk wellFormedHave
 /-- info: true -/
 #guard_msgs in
 #eval return (← getEnv).contains `haveOk
+
+-- The inferred type keeps the `have`, as a `have`.
+/--
+info: have x := 0;
+x = x
+---
+info: nondep: true
+-/
+#guard_msgs in
+run_meta do
+  let .ok ty := Kernel.check (← getEnv) {} wellFormedHave | throwError "check failed"
+  let .letE (nondep := nondep) .. := ty | throwError "not a let: {ty}"
+  logInfo ty
+  logInfo m!"nondep: {nondep}"

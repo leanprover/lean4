@@ -212,6 +212,9 @@ expr type_checker::infer_app(expr const & e, bool infer_only) {
 expr type_checker::infer_let(expr const & _e, bool infer_only) {
     flet<local_ctx> save_lctx(m_lctx, m_lctx);
     buffer<expr> fvars;
+    /* The values of the `have`s (`nondep` lets) among `fvars`. Their local declarations carry no value:
+       a `have` is checked like the beta-redex `(fun x : type => body) val`. */
+    buffer<optional<expr>> have_vals;
     expr e = _e;
     while (is_let(e)) {
         expr type = instantiate_rev(let_type(e), fvars.size(), fvars.data());
@@ -224,13 +227,33 @@ expr type_checker::infer_let(expr const & _e, bool infer_only) {
             }
         }
         /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does. */
-        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val);
-        fvars.push_back(fvar);
+        if (let_nondep(e)) {
+            fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type));
+            have_vals.push_back(some_expr(val));
+        } else {
+            fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val));
+            have_vals.push_back(none_expr());
+        }
         e = let_body(e);
     }
     expr r = infer_type_core(instantiate_rev(e, fvars.size(), fvars.data()), infer_only);
     r = cheap_beta_reduce(r); // use `cheap_beta_reduce` (to try) to reduce number of dependencies
-    return m_lctx.mk_pi(fvars, r, true);
+    /* As `m_lctx.mk_pi(fvars, r, true)`, but substituting the values of the `have`s. */
+    r = abstract(r, fvars.size(), fvars.data());
+    size_t i = fvars.size();
+    while (i > 0) {
+        --i;
+        if (have_vals[i]) {
+            r = instantiate(r, abstract(*have_vals[i], i, fvars.data()));
+        } else if (has_loose_bvar(r, 0)) {
+            local_decl const & decl = m_lctx.get_local_decl(fvars[i]);
+            r = mk_let(decl.get_user_name(), abstract(decl.get_type(), i, fvars.data()),
+                       abstract(*decl.get_value(), i, fvars.data()), r);
+        } else {
+            r = lower_loose_bvars(r, 1, 1);
+        }
+    }
+    return r;
 }
 
 /* Store the projection index in `result`, and return `false` if it does not fit. */

@@ -13,6 +13,7 @@ public import Lean.Meta.Tactic.Simp.Attr
 public import Lean.Meta.BinderNameHint
 import Lean.Meta.WHNF
 import Lean.Meta.Match.Value
+import Lean.Meta.Tactic.Cleanup
 public import Lean.Meta.HasAssignableMVar
 public section
 namespace Lean.Meta.Simp
@@ -673,8 +674,12 @@ private def dischargeUsingAssumption? (e : Expr) : SimpM (Option Expr) := do
 partial def dischargeEqnThmHypothesis? (e : Expr) : MetaM (Option Expr) := do
   assert! isEqnThmHypothesis e
   let mvar ← mkFreshExprSyntheticOpaqueMVar e
+  -- Keep only the locals `e` depends on. `subst` reverts every local that depends on the
+  -- substituted variable, so the proof would mention them. That is slow, and breaks the `simp`
+  -- cache if `simp` introduced the local itself (see `Methods.wellBehavedDischarge`).
+  let mvarId ← mvar.mvarId!.cleanup (indirectProps := false)
   withCanUnfoldAtMatcherPred do
-    if let .none ← go? mvar.mvarId! then
+    if let .none ← go? mvarId then
       instantiateMVars mvar
     else
       return none

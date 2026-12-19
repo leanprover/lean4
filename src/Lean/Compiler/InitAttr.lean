@@ -54,13 +54,6 @@ for its declarations until the next dynamic library is loaded.
 @[extern "lean_mark_non_native_module"]
 private opaque markNonNativeModule (mod : @& Name) : BaseIO Unit
 
-/-- Returns the module defining the imported declaration, or the anonymous name. -/
-@[export lean_get_imported_decl_module]
-private def getImportedDeclModule (env : Environment) (declName : Name) : Name :=
-  match env.getModuleIdxFor? declName with
-  | some idx => env.header.moduleNames[idx]?.getD .anonymous
-  | none => .anonymous
-
 unsafe def registerInitAttrUnsafe (attrName : Name) (runAfterImport : Bool) (ref : Name) : IO (ParametricAttribute Name) :=
   registerParametricAttribute {
     ref := ref
@@ -126,8 +119,13 @@ should not be used otherwise.
 @[builtin_doc]
 builtin_initialize builtinInitAttr : ParametricAttribute Name ← registerInitAttr `builtin_init false
 
-def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Option Name :=
-  match attr.getParam? env fn with
+/--
+Returns the init function of `fn`, if any. `modIdx?` is the imported module that declares `fn`, or
+`none` for the current module.
+-/
+def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? fn) : Option Name :=
+  match attr.getParam? env fn modIdx? with
   | some Name.anonymous => none
   | some n              => some n
   | _                   => none
@@ -135,12 +133,12 @@ def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) 
 def getBuiltinInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env builtinInitAttr fn
 
-@[export lean_get_regular_init_fn_name_for]
 def getRegularInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env regularInitAttr fn
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_init_fn_name_for]
-def getInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
+def getInitFnNameFor? (env : @& Environment) (fn : @& Name) : Option Name :=
   getBuiltinInitFnNameFor? env fn <|> getRegularInitFnNameFor? env fn
 
 def isIOUnitInitFnCore (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Bool :=
@@ -227,7 +225,7 @@ private unsafe def runInitAttrForMod
   -- non-`meta` initialize should not have interdependencies.
   let modEntries := modEntries ++ (regularInitAttr.ext.getModuleIREntries env modIdx).filter (!modEntries.contains ·)
   for (decl, initDecl) in modEntries do
-    if !initRuntime && getIRPhases env decl == .runtime then
+    if !initRuntime && getIRPhases env decl (some modIdx) == .runtime then
       continue
     if initDecl.isAnonymous then
         -- Don't check `meta` again as it would not respect `Elab.inServer`

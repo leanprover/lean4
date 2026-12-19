@@ -5385,10 +5385,6 @@ lean_object* v_a_1890_; lean_object* v___x_1891_;
 v_a_1890_ = lean_ctor_get(v___x_1889_, 0);
 lean_inc_n(v_a_1890_, 2);
 lean_dec_ref_known(v___x_1889_, 1);
-lean_inc(v___y_1881_);
-lean_inc_ref(v___y_1880_);
-lean_inc(v___y_1879_);
-lean_inc_ref(v___y_1878_);
 v___x_1891_ = lean_infer_type(v_a_1890_, v___y_1878_, v___y_1879_, v___y_1880_, v___y_1881_);
 if (lean_obj_tag(v___x_1891_) == 0)
 {

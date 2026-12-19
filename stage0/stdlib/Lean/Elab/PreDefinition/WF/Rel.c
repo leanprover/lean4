@@ -1736,10 +1736,6 @@ goto v_reusejp_557_;
 v_reusejp_557_:
 {
 lean_object* v___x_559_; 
-lean_inc(v___y_467_);
-lean_inc_ref(v___y_466_);
-lean_inc(v___y_465_);
-lean_inc_ref(v___y_464_);
 v___x_559_ = lean_infer_type(v_fn_551_, v___y_464_, v___y_465_, v___y_466_, v___y_467_);
 if (lean_obj_tag(v___x_559_) == 0)
 {

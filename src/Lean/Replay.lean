@@ -146,10 +146,20 @@ partial def replayConstant (name : Name) : M Unit := do
         | .recInfo info =>
           modify fun s => { s with postponedRecursors := s.postponedRecursors.insert info.name }
         | .quotInfo _ =>
+          -- The kernel adds all four quotient constants at once, so none of them may be added again.
+          let quotNames := Declaration.quotDecl.getNames
+          unless quotNames.contains name do
+            throw <| .userError s!"'{name}' is not a quotient constant"
+          for n in quotNames do
+            modify fun s => { s with remaining := s.remaining.erase n, pending := s.pending.erase n }
           -- `Quot.lift` and `Quot.ind` have types that reference `Eq`,
           -- so we need to ensure `Eq` is replayed before adding the quotient declaration.
           replayConstant `Eq
           addDecl (Declaration.quotDecl)
+          for n in quotNames do
+            if let some ci := (← read).newConstants[n]? then
+              unless (← get).env.find? n == some ci do
+                throw <| .userError s!"Invalid quotient constant {n}"
         modify fun s => { s with pending := s.pending.erase name }
       catch ex =>
         throw <| .userError s!"while replaying declaration '{name}':\n{ex}"

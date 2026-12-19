@@ -5794,10 +5794,6 @@ v___x_1691_ = l_Lean_Expr_isForall(v_type_1683_);
 if (v___x_1691_ == 0)
 {
 lean_object* v___x_1692_; 
-lean_inc(v_a_1689_);
-lean_inc_ref(v_a_1688_);
-lean_inc(v_a_1687_);
-lean_inc_ref(v_a_1686_);
 v___x_1692_ = lean_whnf(v_type_1683_, v_a_1686_, v_a_1687_, v_a_1688_, v_a_1689_);
 if (lean_obj_tag(v___x_1692_) == 0)
 {
@@ -5975,10 +5971,8 @@ lean_ctor_set_uint8(v___x_1772_, sizeof(void*)*7, v_trackZetaDelta_1762_);
 lean_ctor_set_uint8(v___x_1772_, sizeof(void*)*7 + 1, v_univApprox_1769_);
 lean_ctor_set_uint8(v___x_1772_, sizeof(void*)*7 + 2, v_inTypeClassResolution_1770_);
 lean_ctor_set_uint8(v___x_1772_, sizeof(void*)*7 + 3, v___x_1771_);
-lean_inc(v_a_1757_);
-lean_inc_ref(v_a_1756_);
-lean_inc(v_a_1755_);
 v___x_1773_ = lean_infer_type(v_a_1760_, v___x_1772_, v_a_1755_, v_a_1756_, v_a_1757_);
+lean_dec_ref_known(v___x_1772_, 7);
 if (lean_obj_tag(v___x_1773_) == 0)
 {
 lean_object* v_a_1774_; lean_object* v___x_1775_; 
@@ -6561,7 +6555,6 @@ v___jp_1924_:
 {
 lean_object* v_lctx_1926_; lean_object* v___x_1927_; lean_object* v___x_1928_; 
 v_lctx_1926_ = lean_ctor_get(v_a_1895_, 2);
-lean_inc_ref(v_lctx_1926_);
 v___x_1927_ = l_Lean_LocalContext_getFVar_x21(v_lctx_1926_, v___y_1925_);
 lean_dec_ref(v___y_1925_);
 v___x_1928_ = l_Lean_LocalDecl_type(v___x_1927_);

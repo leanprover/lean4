@@ -4183,7 +4183,7 @@ v_c_1323_ = lean_ctor_get(v_e_1172_, 0);
 lean_inc(v_c_1323_);
 v_ys_1324_ = lean_ctor_get(v_e_1172_, 1);
 lean_inc_ref(v_ys_1324_);
-lean_dec_ref_known(v_e_1172_, 2);
+lean_dec_ref_known(v_e_1172_, 3);
 v___x_1325_ = l_Lean_IR_Checker_checkFullApp(v_c_1323_, v_ys_1324_, v_a_1173_, v_a_1174_, v_a_1175_, v_a_1176_);
 lean_dec_ref(v_ys_1324_);
 return v___x_1325_;
@@ -4195,7 +4195,7 @@ v_c_1326_ = lean_ctor_get(v_e_1172_, 0);
 lean_inc(v_c_1326_);
 v_ys_1327_ = lean_ctor_get(v_e_1172_, 1);
 lean_inc_ref(v_ys_1327_);
-lean_dec_ref_known(v_e_1172_, 2);
+lean_dec_ref_known(v_e_1172_, 3);
 v___x_1328_ = l_Lean_IR_Checker_checkPartialApp(v_c_1326_, v_ys_1327_, v_a_1173_, v_a_1174_, v_a_1175_, v_a_1176_);
 lean_dec_ref(v_ys_1327_);
 if (lean_obj_tag(v___x_1328_) == 0)

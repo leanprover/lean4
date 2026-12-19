@@ -2593,8 +2593,6 @@ return v___x_794_;
 else
 {
 lean_object* v___x_796_; 
-lean_inc(v_fvarId_783_);
-lean_inc_ref(v_lctx_780_);
 v___x_796_ = lean_local_ctx_find(v_lctx_780_, v_fvarId_783_);
 if (lean_obj_tag(v___x_796_) == 1)
 {

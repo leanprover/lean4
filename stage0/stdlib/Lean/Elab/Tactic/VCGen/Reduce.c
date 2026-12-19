@@ -77,10 +77,6 @@ lean_inc(v_idx_7_);
 v_struct_8_ = lean_ctor_get(v_e_1_, 2);
 lean_inc_ref_n(v_struct_8_, 2);
 lean_dec_ref_known(v_e_1_, 3);
-lean_inc(v_a_5_);
-lean_inc_ref(v_a_4_);
-lean_inc(v_a_3_);
-lean_inc_ref(v_a_2_);
 v___x_9_ = lean_whnf(v_struct_8_, v_a_2_, v_a_3_, v_a_4_, v_a_5_);
 if (lean_obj_tag(v___x_9_) == 0)
 {

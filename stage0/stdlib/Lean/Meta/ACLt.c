@@ -1826,6 +1826,7 @@ v_fvarId_490_ = lean_ctor_get(v_a_468_, 0);
 lean_inc(v_fvarId_490_);
 lean_dec_ref_known(v_a_468_, 1);
 v___x_491_ = l_Lean_FVarId_findDecl_x3f___redArg(v_fvarId_490_, v_a_470_);
+lean_dec(v_fvarId_490_);
 if (lean_obj_tag(v___x_491_) == 0)
 {
 lean_object* v_a_492_; lean_object* v___x_493_; lean_object* v___x_494_; 
@@ -1835,6 +1836,7 @@ lean_dec_ref_known(v___x_491_, 1);
 v___x_493_ = l_Lean_Expr_fvarId_x21(v_b_469_);
 lean_dec_ref(v_b_469_);
 v___x_494_ = l_Lean_FVarId_findDecl_x3f___redArg(v___x_493_, v_a_470_);
+lean_dec(v___x_493_);
 if (lean_obj_tag(v___x_494_) == 0)
 {
 lean_object* v_a_495_; lean_object* v___x_497_; uint8_t v_isShared_498_; uint8_t v_isSharedCheck_517_; 

@@ -11329,26 +11329,25 @@ lean_object* v___x_3273_; lean_object* v_a_3274_; lean_object* v___x_3275_;
 v___x_3273_ = lean_box(0);
 v_a_3274_ = lean_array_uget_borrowed(v_as_3268_, v_i_3270_);
 v___x_3275_ = l___private_Lean_Util_Profiler_0__Lean_Firefox_getFirstStart_x3f(v_a_3274_);
-if (lean_obj_tag(v___x_3275_) == 1)
+if (lean_obj_tag(v___x_3275_) == 0)
 {
-lean_object* v___x_3276_; lean_object* v___x_3277_; 
-v___x_3276_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_3276_, 0, v___x_3275_);
-v___x_3277_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_3277_, 0, v___x_3276_);
-lean_ctor_set(v___x_3277_, 1, v___x_3273_);
-return v___x_3277_;
+lean_object* v___x_3276_; size_t v___x_3277_; size_t v___x_3278_; 
+v___x_3276_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Util_Profiler_0__Lean_Firefox_getFirstStart_x3f_spec__0___closed__0));
+v___x_3277_ = ((size_t)1ULL);
+v___x_3278_ = lean_usize_add(v_i_3270_, v___x_3277_);
+v_i_3270_ = v___x_3278_;
+v_b_3271_ = v___x_3276_;
+goto _start;
 }
 else
 {
-lean_object* v___x_3278_; size_t v___x_3279_; size_t v___x_3280_; 
-lean_dec(v___x_3275_);
-v___x_3278_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00__private_Lean_Util_Profiler_0__Lean_Firefox_getFirstStart_x3f_spec__0___closed__0));
-v___x_3279_ = ((size_t)1ULL);
-v___x_3280_ = lean_usize_add(v_i_3270_, v___x_3279_);
-v_i_3270_ = v___x_3280_;
-v_b_3271_ = v___x_3278_;
-goto _start;
+lean_object* v___x_3280_; lean_object* v___x_3281_; 
+v___x_3280_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_3280_, 0, v___x_3275_);
+v___x_3281_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_3281_, 0, v___x_3280_);
+lean_ctor_set(v___x_3281_, 1, v___x_3273_);
+return v___x_3281_;
 }
 }
 }
@@ -16804,6 +16803,7 @@ v_buckets_5245_ = lean_ctor_get(v_tids_5242_, 1);
 lean_inc_ref(v_buckets_5245_);
 lean_dec_ref(v_tids_5242_);
 v___x_5246_ = lean_float_of_nat(v___x_5243_);
+lean_dec(v___x_5243_);
 v___x_5247_ = lean_float_once(&l_Lean_Firefox_Profile_export___closed__1, &l_Lean_Firefox_Profile_export___closed__1_once, _init_l_Lean_Firefox_Profile_export___closed__1);
 v___x_5248_ = lean_float_div(v___x_5246_, v___x_5247_);
 v___x_5309_ = lean_mk_empty_array_with_capacity(v_size_5244_);

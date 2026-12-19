@@ -280,7 +280,7 @@ private def mkForInLoopGadget (g : ForInApp)
   if let some decClause := dec? then
     warnIntrinsicExperimental decClause.raw[0] m!"`decreasing` clause"
   let dec ← dec.ensureUnitAt tk
-  checkMutVarsForShadowing #[x]
+  checkMutVarsForShadowing (h?.toArray.push x)
   let uα ← mkFreshLevelMVar
   let uρ ← mkFreshLevelMVar
   let α ← mkFreshExprMVar (mkSort (uα.succ)) (userName := `α) -- assigned by outParam

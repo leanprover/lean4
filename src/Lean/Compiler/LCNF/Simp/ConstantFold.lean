@@ -110,7 +110,7 @@ def getCharLit (fvarId : FVarId) : CompilerM (Option Char) := do
   -/
   match (← findLetValue? (pu := .pure) fvarId) with
   | some (.lit (.uint32 v)) =>
-    unless v.toNat.isValidChar do return none
+    unless v.toNat.IsValidChar do return none
     return Char.ofNat v.toNat
   | some (.const ``Char.ofNat _ #[.fvar natFVarId]) =>
     let some n ← getNatLit natFVarId | return none

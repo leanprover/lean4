@@ -10242,16 +10242,6 @@ lean_object* v___x_3206_; lean_object* v___x_3207_; lean_object* v___x_3208_;
 lean_del_object(v___x_3201_);
 v___x_3206_ = lean_unsigned_to_nat(0u);
 v___x_3207_ = lean_box(0);
-lean_inc(v___y_3197_);
-lean_inc_ref(v___y_3196_);
-lean_inc(v___y_3195_);
-lean_inc_ref(v___y_3194_);
-lean_inc(v___y_3193_);
-lean_inc_ref(v___y_3192_);
-lean_inc(v___y_3191_);
-lean_inc_ref(v___y_3190_);
-lean_inc(v___y_3189_);
-lean_inc(v___y_3188_);
 lean_inc_ref(v_one_3186_);
 v___x_3208_ = lean_grind_internalize(v_one_3186_, v___x_3206_, v___x_3207_, v___y_3188_, v___y_3189_, v___y_3190_, v___y_3191_, v___y_3192_, v___y_3193_, v___y_3194_, v___y_3195_, v___y_3196_, v___y_3197_);
 if (lean_obj_tag(v___x_3208_) == 0)

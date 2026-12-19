@@ -1182,8 +1182,17 @@ bool type_checker::lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const 
 }
 
 
-/** Takes a type of the form `A1 -> ... -> An-> I As`, checks that `I` is a (non-recursive) structure, and that each (instantiated) fields is itself either a proposition or a unit-like type*/
 bool type_checker::is_unit_like(expr const & t) {
+    auto it = m_st->m_unit_like.find(t);
+    if (it != m_st->m_unit_like.end())
+        return it->second;
+    bool r = is_unit_like_core(t);
+    m_st->m_unit_like.insert(mk_pair(t, r));
+    return r;
+}
+
+/** Takes a type of the form `A1 -> ... -> An-> I As`, checks that `I` is a (non-recursive) structure, and that each (instantiated) fields is itself either a proposition or a unit-like type*/
+bool type_checker::is_unit_like_core(expr const & t) {
     buffer<expr> args;
     buffer<expr> fvars;
     flet<local_ctx> save_lctx(m_lctx, m_lctx);

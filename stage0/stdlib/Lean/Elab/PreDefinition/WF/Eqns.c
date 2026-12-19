@@ -3198,6 +3198,7 @@ lean_object* v___x_1163_; lean_object* v___x_1164_; double v___x_1165_; double v
 v___x_1163_ = l_Lean_trace_profiler_threshold;
 v___x_1164_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem_spec__4_spec__8(v_opts_1077_, v___x_1163_);
 v___x_1165_ = lean_float_of_nat(v___x_1164_);
+lean_dec(v___x_1164_);
 v___x_1166_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem_spec__4___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem_spec__4___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem_spec__4___closed__3);
 v___x_1167_ = lean_float_div(v___x_1165_, v___x_1166_);
 v___y_1156_ = v___x_1167_;
@@ -3209,6 +3210,7 @@ lean_object* v___x_1168_; lean_object* v___x_1169_; double v___x_1170_;
 v___x_1168_ = l_Lean_trace_profiler_threshold;
 v___x_1169_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem_spec__4_spec__8(v_opts_1077_, v___x_1168_);
 v___x_1170_ = lean_float_of_nat(v___x_1169_);
+lean_dec(v___x_1169_);
 v___y_1156_ = v___x_1170_;
 goto v___jp_1155_;
 }
@@ -4312,9 +4314,11 @@ v___jp_1308_:
 lean_object* v___x_1312_; double v___x_1313_; double v___x_1314_; double v___x_1315_; double v___x_1316_; double v___x_1317_; lean_object* v___x_1318_; lean_object* v___x_1319_; lean_object* v___x_1320_; lean_object* v___x_1321_; lean_object* v___x_1322_; 
 v___x_1312_ = lean_io_mono_nanos_now();
 v___x_1313_ = lean_float_of_nat(v___y_1310_);
+lean_dec(v___y_1310_);
 v___x_1314_ = lean_float_once(&l___private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem___closed__7, &l___private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem___closed__7_once, _init_l___private_Lean_Elab_PreDefinition_WF_Eqns_0__Lean_Elab_WF_copyPrivateUnfoldTheorem___closed__7);
 v___x_1315_ = lean_float_div(v___x_1313_, v___x_1314_);
 v___x_1316_ = lean_float_of_nat(v___x_1312_);
+lean_dec(v___x_1312_);
 v___x_1317_ = lean_float_div(v___x_1316_, v___x_1314_);
 v___x_1318_ = lean_box_float(v___x_1315_);
 v___x_1319_ = lean_box_float(v___x_1317_);
@@ -4377,7 +4381,9 @@ v___jp_1339_:
 lean_object* v___x_1343_; double v___x_1344_; double v___x_1345_; lean_object* v___x_1346_; lean_object* v___x_1347_; lean_object* v___x_1348_; lean_object* v___x_1349_; lean_object* v___x_1350_; 
 v___x_1343_ = lean_io_get_num_heartbeats();
 v___x_1344_ = lean_float_of_nat(v___y_1340_);
+lean_dec(v___y_1340_);
 v___x_1345_ = lean_float_of_nat(v___x_1343_);
+lean_dec(v___x_1343_);
 v___x_1346_ = lean_box_float(v___x_1344_);
 v___x_1347_ = lean_box_float(v___x_1345_);
 v___x_1348_ = lean_alloc_ctor(0, 2, 0);

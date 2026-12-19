@@ -117,6 +117,9 @@ def getDecl (n : Name) : M llvmctx Decl := do
 def constInt8 (n : Nat) : M llvmctx (LLVM.Value llvmctx) :=  do
     LLVM.constInt8 llvmctx (UInt64.ofNat n)
 
+def constInt32 (n : Nat) : M llvmctx (LLVM.Value llvmctx) :=  do
+    LLVM.constInt32 llvmctx (UInt64.ofNat n)
+
 def constInt64 (n : Nat) : M llvmctx (LLVM.Value llvmctx) :=  do
     LLVM.constInt64 llvmctx (UInt64.ofNat n)
 
@@ -986,8 +989,8 @@ def emitVDecl (builder : LLVM.Builder llvmctx) (z : VarId) (t : IRType) (v : Exp
   | Expr.proj i x       => emitProj builder z i x
   | Expr.uproj i x      => emitUProj builder z i x
   | Expr.sproj n o x    => emitSProj builder z t n o x
-  | Expr.fap c ys       => emitFullApp builder z c ys
-  | Expr.pap c ys       => emitPartialApp builder z c ys
+  | Expr.fap c ys _     => emitFullApp builder z c ys
+  | Expr.pap c ys _     => emitPartialApp builder z c ys
   | Expr.ap x ys        => emitApp builder z x ys
   | Expr.box t x        => emitBox builder z x t
   | Expr.unbox x        => emitUnbox builder z t x
@@ -1037,7 +1040,7 @@ def emitUSet (builder : LLVM.Builder llvmctx) (x : VarId) (i : Nat) (y : VarId) 
 
 def emitTailCall (builder : LLVM.Builder llvmctx) (f : FunId) (v : Expr) : M llvmctx Unit := do
    match v with
-  | Expr.fap _ ys => do
+  | Expr.fap _ ys _ => do
     let llvmctx ← read
     let ps := llvmctx.mainParams
     unless ps.size == ys.size do throw s!"Invalid tail call. f:'{f}' v:'{v}'"
@@ -1455,6 +1458,15 @@ def callLeanFinalizeTaskManager (builder : LLVM.Builder llvmctx) : M llvmctx Uni
   let fnty ← LLVM.functionType retty argtys
    let _ ← LLVM.buildCall2 builder fnty fn #[]
 
+def callLeanFinalizeForExitWithCode (builder : LLVM.Builder llvmctx) (code : LLVM.Value llvmctx) :
+    M llvmctx Unit := do
+  let fnName :=  "lean_finalize_for_exit_with_code"
+  let retty ← LLVM.voidType llvmctx
+  let argtys := #[ ← LLVM.i32Type llvmctx ]
+  let fn ← getOrCreateFunctionPrototype (← getLLVMModule) retty fnName argtys
+  let fnty ← LLVM.functionType retty argtys
+  let _ ← LLVM.buildCall2 builder fnty fn #[code]
+
 def callLeanUnboxUint32 (builder : LLVM.Builder llvmctx)
     (v : LLVM.Value llvmctx) (name : String := "") : M llvmctx (LLVM.Value llvmctx) := do
   let fnName :=  "lean_unbox_uint32"
@@ -1583,12 +1595,14 @@ def emitMainFn (mod : LLVM.Module llvmctx) (builder : LLVM.Builder llvmctx) : M 
       if retTy.constName? == some ``UInt32 then do
         let resv ← LLVM.buildLoad2 builder resty res "resv"
         let retv ← callLeanUnboxUint32 builder (← callLeanIOResultGetValue builder resv "io_val") "retv"
-        let retv ← LLVM.buildSext builder retv (← LLVM.i64Type llvmctx) "retv_sext"
         callLeanDecRef builder resv
+        callLeanFinalizeForExitWithCode builder retv
+        let retv ← LLVM.buildSext builder retv (← LLVM.i64Type llvmctx) "retv_sext"
         let _ ← LLVM.buildRet builder retv
         pure ShouldForwardControlFlow.no
       else do
         callLeanDecRef builder resv
+        callLeanFinalizeForExitWithCode builder (← constInt32 0)
         let _ ← LLVM.buildRet builder (← constInt64 0)
         pure ShouldForwardControlFlow.no
 
@@ -1597,6 +1611,7 @@ def emitMainFn (mod : LLVM.Module llvmctx) (builder : LLVM.Builder llvmctx) : M 
         let resv ← LLVM.buildLoad2 builder resty res "resv"
         callLeanIOResultShowError builder resv
         callLeanDecRef builder resv
+        callLeanFinalizeForExitWithCode builder (← constInt32 1)
         let _ ← LLVM.buildRet builder (← constInt64 1)
         pure ShouldForwardControlFlow.no)
   -- at the merge

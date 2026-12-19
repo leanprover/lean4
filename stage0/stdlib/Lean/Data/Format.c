@@ -2047,7 +2047,7 @@ return v___x_495_;
 else
 {
 lean_object* v_head_501_; lean_object* v___x_503_; uint8_t v_isShared_504_; uint8_t v_isSharedCheck_591_; 
-lean_inc(v_tail_415_);
+lean_inc_ref(v_tail_415_);
 v_head_501_ = lean_ctor_get(v_x_412_, 0);
 v_isSharedCheck_591_ = !lean_is_exclusive(v_x_412_);
 if (v_isSharedCheck_591_ == 0)

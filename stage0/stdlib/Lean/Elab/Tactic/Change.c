@@ -332,10 +332,6 @@ LEAN_EXPORT lean_object* l_Lean_Elab_Tactic_elabChange___lam__0(lean_object* v_e
 _start:
 {
 lean_object* v___x_98_; 
-lean_inc(v___y_96_);
-lean_inc_ref(v___y_95_);
-lean_inc(v___y_94_);
-lean_inc_ref(v___y_93_);
 lean_inc_ref(v_e_89_);
 v___x_98_ = lean_infer_type(v_e_89_, v___y_93_, v___y_94_, v___y_95_, v___y_96_);
 if (lean_obj_tag(v___x_98_) == 0)
@@ -425,10 +421,6 @@ lean_object* v___x_118_;
 lean_dec_ref_known(v___x_117_, 1);
 lean_inc(v_a_108_);
 v___x_118_ = l_Lean_Meta_isExprDefEq(v_a_108_, v_e_89_, v___y_93_, v___y_94_, v___y_95_, v___y_96_);
-lean_dec(v___y_96_);
-lean_dec_ref(v___y_95_);
-lean_dec(v___y_94_);
-lean_dec_ref(v___y_93_);
 if (lean_obj_tag(v___x_118_) == 0)
 {
 lean_object* v___x_120_; uint8_t v_isShared_121_; uint8_t v_isSharedCheck_125_; 
@@ -519,10 +511,6 @@ else
 {
 lean_object* v_a_135_; lean_object* v___x_137_; uint8_t v_isShared_138_; uint8_t v_isSharedCheck_142_; 
 lean_dec(v_a_108_);
-lean_dec(v___y_96_);
-lean_dec_ref(v___y_95_);
-lean_dec(v___y_94_);
-lean_dec_ref(v___y_93_);
 lean_dec_ref(v_e_89_);
 v_a_135_ = lean_ctor_get(v___x_117_, 0);
 v_isSharedCheck_142_ = !lean_is_exclusive(v___x_117_);
@@ -567,10 +555,6 @@ else
 {
 lean_object* v___x_144_; 
 lean_dec(v_a_110_);
-lean_dec(v___y_96_);
-lean_dec_ref(v___y_95_);
-lean_dec(v___y_94_);
-lean_dec_ref(v___y_93_);
 lean_dec_ref(v_e_89_);
 if (v_isShared_113_ == 0)
 {
@@ -597,10 +581,6 @@ else
 {
 lean_object* v_a_147_; lean_object* v___x_149_; uint8_t v_isShared_150_; uint8_t v_isSharedCheck_154_; 
 lean_dec(v_a_108_);
-lean_dec(v___y_96_);
-lean_dec_ref(v___y_95_);
-lean_dec(v___y_94_);
-lean_dec_ref(v___y_93_);
 lean_dec_ref(v_e_89_);
 v_a_147_ = lean_ctor_get(v___x_109_, 0);
 v_isSharedCheck_154_ = !lean_is_exclusive(v___x_109_);
@@ -643,10 +623,6 @@ return v___x_152_;
 }
 else
 {
-lean_dec(v___y_96_);
-lean_dec_ref(v___y_95_);
-lean_dec(v___y_94_);
-lean_dec_ref(v___y_93_);
 lean_dec_ref(v_e_89_);
 return v___x_107_;
 }
@@ -655,10 +631,6 @@ return v___x_107_;
 }
 else
 {
-lean_dec(v___y_96_);
-lean_dec_ref(v___y_95_);
-lean_dec(v___y_94_);
-lean_dec_ref(v___y_93_);
 lean_dec(v_p_90_);
 lean_dec_ref(v_e_89_);
 return v___x_98_;
@@ -670,6 +642,10 @@ _start:
 {
 lean_object* v_res_166_; 
 v_res_166_ = l_Lean_Elab_Tactic_elabChange___lam__0(v_e_157_, v_p_158_, v___y_159_, v___y_160_, v___y_161_, v___y_162_, v___y_163_, v___y_164_);
+lean_dec(v___y_164_);
+lean_dec_ref(v___y_163_);
+lean_dec(v___y_162_);
+lean_dec_ref(v___y_161_);
 lean_dec(v___y_160_);
 lean_dec_ref(v___y_159_);
 return v_res_166_;

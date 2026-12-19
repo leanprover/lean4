@@ -7645,10 +7645,6 @@ LEAN_EXPORT lean_object* l_Lean_Meta_Tactic_TryThis_addHaveSuggestion(lean_objec
 _start:
 {
 lean_object* v_tac_2910_; lean_object* v_msg_2911_; lean_object* v___y_2912_; lean_object* v___y_2913_; lean_object* v___x_2923_; 
-lean_inc(v_a_2907_);
-lean_inc_ref(v_a_2906_);
-lean_inc(v_a_2905_);
-lean_inc_ref(v_a_2904_);
 lean_inc_ref(v_e_2897_);
 v___x_2923_ = lean_infer_type(v_e_2897_, v_a_2904_, v_a_2905_, v_a_2906_, v_a_2907_);
 if (lean_obj_tag(v___x_2923_) == 0)

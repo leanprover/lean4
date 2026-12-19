@@ -3310,10 +3310,6 @@ if (lean_obj_tag(v___x_1012_) == 0)
 {
 lean_object* v___x_1013_; 
 lean_dec_ref_known(v___x_1012_, 1);
-lean_inc(v_a_993_);
-lean_inc_ref(v_a_992_);
-lean_inc(v_a_991_);
-lean_inc_ref(v_a_990_);
 lean_inc_ref(v_expr_987_);
 v___x_1013_ = lean_infer_type(v_expr_987_, v_a_990_, v_a_991_, v_a_992_, v_a_993_);
 if (lean_obj_tag(v___x_1013_) == 0)

@@ -8,6 +8,7 @@ module
 prelude
 public import Init.BinderNameHint
 public import Init.Grind.Tactics
+public import Init.Data.Prod.Lex
 import Init.Data.Nat.Basic
 
 public section
@@ -107,18 +108,13 @@ theorem FixGraph.nonempty
 
 theorem FixGraph.unique
     {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
-    (F : (x : α) → ((y : α) → r y x → C y) → C x) {x : α} (acx : Acc r x) :
-    ∀ (c₁ c₂ : C x), FixGraph F x c₁ → FixGraph F x c₂ → c₁ = c₂ := by
-  induction acx with
-  | intro x _ ih =>
-    intro c₁ c₂ h₁ h₂
-    cases h₁ with
-    | mk _ g₁ ih₁ =>
-      cases h₂ with
-      | mk _ g₂ ih₂ =>
-        have hg : g₁ = g₂ :=
-          funext fun y => funext fun h => ih y h _ _ (ih₁ y h) (ih₂ y h)
-        exact hg ▸ rfl
+    (F : (x : α) → ((y : α) → r y x → C y) → C x)
+    {x : α} {c₁ c₂ : C x} (h₁ : FixGraph F x c₁) (h₂ : FixGraph F x c₂) : c₁ = c₂ := by
+  induction h₁ with
+  | mk x _ _ ih =>
+    cases h₂ with
+    | mk _ _ h =>
+      exact congrArg (F x) (funext fun y => funext fun p => ih y p (h y p))
 
 noncomputable def fixF
     {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
@@ -132,14 +128,11 @@ theorem fixGraph_fixF
   (Classical.choice (FixGraph.nonempty F acx)).property
 
 section
-variable {α : Sort u} {r : α → α → Prop} (hwf : WellFounded r)
+variable {α : Sort u} {r : α → α → Prop}
 
-noncomputable def recursion {C : α → Sort v} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
-  fixF h a (apply hwf a)
-
-include hwf in
-theorem induction {C : α → Prop} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
-  recursion hwf a h
+theorem induction (hwf : WellFounded r) {C : α → Prop} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  (hwf.apply a).ndrecOn fun x _ ih => h x ih
 
 variable {C : α → Sort v}
 variable (F : ∀ x, (∀ y, r y x → C y) → C x)
@@ -149,7 +142,7 @@ theorem fixF_eq (x : α) (acx : Acc r x) :
   have h1 : FixGraph F x (fixF F x acx) := fixGraph_fixF F x acx
   have h2 : FixGraph F x (F x (fun y p => fixF F y (Acc.inv acx p))) :=
     FixGraph.mk x _ (fun y h => fixGraph_fixF F y (Acc.inv acx h))
-  exact FixGraph.unique F acx _ _ h1 h2
+  exact FixGraph.unique F h1 h2
 
 /-- Attaches to `x` the proof that `x` is accessible in the given well-founded relation.
 This can be used in recursive function definitions to explicitly use a different relation
@@ -187,6 +180,12 @@ noncomputable def fix (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) �
 theorem fix_eq (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) → C x) (x : α) :
     fix hwf F x = F x (fun y _ => fix hwf F y) :=
   fixF_eq F x (apply hwf x)
+
+@[deprecated "Use `hwf.fix h a` instead of `hwf.recursion a h`." (since := "2026-12-15")]
+noncomputable def recursion (hwf : WellFounded r) {C : α → Sort v} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  hwf.fix h a
+
 end WellFounded
 
 namespace Acc
@@ -237,11 +236,7 @@ theorem rec'_intro {motive : (a : α) → Acc r a → Sort v}
   let C : α → Sort v := fun x => (h : Acc r x) → motive x h
   let F : (x : α) → ((y : α) → r y x → C y) → C x :=
     fun x ih h => intro x (fun _ hy => h.inv hy) (fun y hy => ih y hy (h.inv hy))
-  have h1 : WellFounded.FixGraph F x (WellFounded.fixF F x (Acc.intro x h)) :=
-    WellFounded.fixGraph_fixF F x _
-  have h2 : WellFounded.FixGraph F x (F x (fun y hy => WellFounded.fixF F y (h y hy))) :=
-    WellFounded.FixGraph.mk x _ (fun y hy => WellFounded.fixGraph_fixF F y (h y hy))
-  exact congrFun (WellFounded.FixGraph.unique F (Acc.intro x h) _ _ h1 h2) (Acc.intro x h)
+  exact congrFun (WellFounded.fixF_eq F x (Acc.intro x h)) (Acc.intro x h)
 
 /--
 Unfolds `Acc.rec'` at an arbitrary accessibility proof, which is what proofs that used to close
@@ -416,54 +411,6 @@ variable {α : Type u} {β : Type v}
 variable  (ra  : α → α → Prop)
 variable  (rb  : β → β → Prop)
 
-/--
-A lexicographical order based on the orders `ra` and `rb` for the elements of pairs.
--/
-protected inductive Lex : α × β → α × β → Prop where
-  /--
-  If the first projections of two pairs are ordered, then they are lexicographically ordered.
-  -/
-  | left  {a₁} (b₁) {a₂} (b₂) (h : ra a₁ a₂) : Prod.Lex (a₁, b₁) (a₂, b₂)
-  /--
-  If the first projections of two pairs are equal, then they are lexicographically ordered if the
-  second projections are ordered.
-  -/
-  | right (a) {b₁ b₂} (h : rb b₁ b₂)         : Prod.Lex (a, b₁)  (a, b₂)
-
-@[grind =]
-theorem lex_def {r : α → α → Prop} {s : β → β → Prop} {p q : α × β} :
-    Prod.Lex r s p q ↔ r p.1 q.1 ∨ p.1 = q.1 ∧ s p.2 q.2 :=
-  ⟨fun h => by cases h <;> simp [*], fun h =>
-    match p, q, h with
-    | _, _, Or.inl h => Lex.left _ _ h
-    | (_, _), (_, _), Or.inr ⟨e, h⟩ => by subst e; exact Lex.right _ h⟩
-
-namespace Lex
-
-instance [αeqDec : DecidableEq α] {r : α → α → Prop} [rDec : DecidableRel r]
-    {s : β → β → Prop} [sDec : DecidableRel s] : DecidableRel (Prod.Lex r s)
-  | (a, b), (a', b') =>
-    match rDec a a' with
-    | isTrue raa' => isTrue $ left b b' raa'
-    | isFalse nraa' =>
-      match αeqDec a a' with
-      | isTrue eq => by
-        subst eq
-        cases sDec b b' with
-        | isTrue sbb' => exact isTrue $ right a sbb'
-        | isFalse nsbb' =>
-          apply isFalse; intro contra; cases contra <;> contradiction
-      | isFalse neqaa' => by
-        apply isFalse; intro contra; cases contra <;> contradiction
-
--- TODO: generalize
-theorem right' {a₁ : Nat} {b₁ : β} (h₁ : a₁ ≤ a₂) (h₂ : rb b₁ b₂) : Prod.Lex Nat.lt rb (a₁, b₁) (a₂, b₂) :=
-  match Nat.eq_or_lt_of_le h₁ with
-  | Or.inl h => h ▸ Prod.Lex.right a₁ h₂
-  | Or.inr h => Prod.Lex.left b₁ _ h
-
-end Lex
-
 -- relational product based on ra and rb
 inductive RProd : α × β → α × β → Prop where
   | intro {a₁ b₁ a₂ b₂} (h₁ : ra a₁ a₂) (h₂ : rb b₁ b₂) : RProd (a₁, b₁) (a₂, b₂)
@@ -480,10 +427,10 @@ theorem lexAccessible {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b
     induction (acb b) with
     | intro xb _ ihb =>
       apply Acc.intro (xa, xb)
-      intro p lt
+      intro ⟨_, _⟩ lt
       cases lt with
-      | left  _ _ h => apply iha _ h
-      | right _ h   => apply ihb _ h
+      | inl h => exact iha _ h _
+      | inr h => cases h with | intro e h => subst e; exact ihb _ h
 
 -- The lexicographical order of well founded relations is well-founded
 @[reducible] def lex (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where

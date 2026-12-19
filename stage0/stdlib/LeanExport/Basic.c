@@ -4036,6 +4036,7 @@ lean_object* v_res_1160_;
 v_res_1160_ = l_LeanExport_initState(v_env_1155_, v_cliOptions_1156_, v_a_1157_, v_a_1158_);
 lean_dec_ref(v_a_1157_);
 lean_dec(v_cliOptions_1156_);
+lean_dec_ref(v_env_1155_);
 return v_res_1160_;
 }
 }
@@ -16983,6 +16984,7 @@ v_res_5150_ = l_LeanExport_dumpEnv___lam__0(v_env_5144_, v_cliOptions_5145_, v__
 lean_dec_ref(v___y_5147_);
 lean_dec(v___y_5146_);
 lean_dec(v_cliOptions_5145_);
+lean_dec_ref(v_env_5144_);
 return v_res_5150_;
 }
 }
@@ -17055,7 +17057,6 @@ lean_object* v___y_5170_;
 if (lean_obj_tag(v_constants_x3f_5166_) == 0)
 {
 lean_object* v___x_5173_; lean_object* v___x_5174_; lean_object* v___x_5175_; lean_object* v___x_5176_; 
-lean_inc_ref(v_env_5165_);
 v___x_5173_ = l_Lean_Environment_constants(v_env_5165_);
 v___x_5174_ = l_Lean_ConstMap_toList(v___x_5173_);
 v___x_5175_ = lean_box(0);

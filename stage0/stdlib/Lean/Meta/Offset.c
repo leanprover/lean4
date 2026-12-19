@@ -7709,10 +7709,6 @@ return v___x_1801_;
 v___jp_1616_:
 {
 lean_object* v___x_1622_; 
-lean_inc(v___y_1621_);
-lean_inc_ref(v___y_1620_);
-lean_inc(v___y_1619_);
-lean_inc_ref(v___y_1618_);
 v___x_1622_ = lean_infer_type(v_s_1609_, v___y_1618_, v___y_1619_, v___y_1620_, v___y_1621_);
 if (lean_obj_tag(v___x_1622_) == 0)
 {

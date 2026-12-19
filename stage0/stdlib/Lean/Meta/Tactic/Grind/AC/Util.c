@@ -5068,10 +5068,6 @@ return v___x_1905_;
 v___jp_1909_:
 {
 lean_object* v___x_1920_; 
-lean_inc(v___y_1919_);
-lean_inc_ref(v___y_1918_);
-lean_inc(v___y_1917_);
-lean_inc_ref(v___y_1916_);
 lean_inc_ref(v_op_1739_);
 v___x_1920_ = lean_infer_type(v_op_1739_, v___y_1916_, v___y_1917_, v___y_1918_, v___y_1919_);
 if (lean_obj_tag(v___x_1920_) == 0)
@@ -5080,10 +5076,6 @@ lean_object* v_a_1921_; lean_object* v___x_1922_;
 v_a_1921_ = lean_ctor_get(v___x_1920_, 0);
 lean_inc(v_a_1921_);
 lean_dec_ref_known(v___x_1920_, 1);
-lean_inc(v___y_1919_);
-lean_inc_ref(v___y_1918_);
-lean_inc(v___y_1917_);
-lean_inc_ref(v___y_1916_);
 v___x_1922_ = lean_whnf(v_a_1921_, v___y_1916_, v___y_1917_, v___y_1918_, v___y_1919_);
 if (lean_obj_tag(v___x_1922_) == 0)
 {
@@ -5119,10 +5111,6 @@ if (v___x_1929_ == 0)
 {
 lean_object* v___x_1930_; 
 lean_del_object(v___x_1925_);
-lean_inc(v___y_1919_);
-lean_inc_ref(v___y_1918_);
-lean_inc(v___y_1917_);
-lean_inc_ref(v___y_1916_);
 v___x_1930_ = lean_whnf(v_body_1928_, v___y_1916_, v___y_1917_, v___y_1918_, v___y_1919_);
 if (lean_obj_tag(v___x_1930_) == 0)
 {
@@ -5466,16 +5454,6 @@ v_a_2009_ = lean_ctor_get(v___x_2008_, 0);
 lean_inc(v_a_2009_);
 lean_dec_ref_known(v___x_2008_, 1);
 v___x_2010_ = lean_box(0);
-lean_inc(v___y_1919_);
-lean_inc_ref(v___y_1918_);
-lean_inc(v___y_1917_);
-lean_inc_ref(v___y_1916_);
-lean_inc(v___y_1915_);
-lean_inc_ref(v___y_1914_);
-lean_inc(v___y_1913_);
-lean_inc_ref(v___y_1912_);
-lean_inc(v___y_1911_);
-lean_inc(v___y_1910_);
 lean_inc(v_a_2007_);
 v___x_2011_ = lean_grind_internalize(v_a_2007_, v_a_2009_, v___x_2010_, v___y_1910_, v___y_1911_, v___y_1912_, v___y_1913_, v___y_1914_, v___y_1915_, v___y_1916_, v___y_1917_, v___y_1918_, v___y_1919_);
 if (lean_obj_tag(v___x_2011_) == 0)

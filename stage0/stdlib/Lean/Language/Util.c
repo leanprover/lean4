@@ -1399,6 +1399,7 @@ lean_object* v___x_448_; lean_object* v___x_449_; double v___x_450_; double v___
 v___x_448_ = l_Lean_trace_profiler_threshold;
 v___x_449_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go_spec__6_spec__11(v_opts_372_, v___x_448_);
 v___x_450_ = lean_float_of_nat(v___x_449_);
+lean_dec(v___x_449_);
 v___x_451_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go_spec__6___closed__2, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go_spec__6___closed__2_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go_spec__6___closed__2);
 v___x_452_ = lean_float_div(v___x_450_, v___x_451_);
 v___y_441_ = v___x_452_;
@@ -1410,6 +1411,7 @@ lean_object* v___x_453_; lean_object* v___x_454_; double v___x_455_;
 v___x_453_ = l_Lean_trace_profiler_threshold;
 v___x_454_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go_spec__6_spec__11(v_opts_372_, v___x_453_);
 v___x_455_ = lean_float_of_nat(v___x_454_);
+lean_dec(v___x_454_);
 v___y_441_ = v___x_455_;
 goto v___jp_440_;
 }
@@ -1726,7 +1728,9 @@ v___jp_519_:
 lean_object* v___x_531_; double v___x_532_; double v___x_533_; lean_object* v___x_534_; lean_object* v___x_535_; lean_object* v___x_536_; lean_object* v___x_537_; lean_object* v___x_538_; 
 v___x_531_ = lean_io_get_num_heartbeats();
 v___x_532_ = lean_float_of_nat(v___y_529_);
+lean_dec(v___y_529_);
 v___x_533_ = lean_float_of_nat(v___x_531_);
+lean_dec(v___x_531_);
 v___x_534_ = lean_box_float(v___x_532_);
 v___x_535_ = lean_box_float(v___x_533_);
 v___x_536_ = lean_alloc_ctor(0, 2, 0);
@@ -1781,9 +1785,11 @@ v___jp_565_:
 lean_object* v___x_577_; double v___x_578_; double v___x_579_; double v___x_580_; double v___x_581_; double v___x_582_; lean_object* v___x_583_; lean_object* v___x_584_; lean_object* v___x_585_; lean_object* v___x_586_; lean_object* v___x_587_; 
 v___x_577_ = lean_io_mono_nanos_now();
 v___x_578_ = lean_float_of_nat(v___y_568_);
+lean_dec(v___y_568_);
 v___x_579_ = lean_float_once(&l___private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go___closed__0, &l___private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go___closed__0_once, _init_l___private_Lean_Language_Util_0__Lean_Language_SnapshotTree_trace_go___closed__0);
 v___x_580_ = lean_float_div(v___x_578_, v___x_579_);
 v___x_581_ = lean_float_of_nat(v___x_577_);
+lean_dec(v___x_577_);
 v___x_582_ = lean_float_div(v___x_581_, v___x_579_);
 v___x_583_ = lean_box_float(v___x_580_);
 v___x_584_ = lean_box_float(v___x_582_);

@@ -325,10 +325,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Elab_BuiltinDo_TryCatch_0__Lean_Elab_D
 _start:
 {
 lean_object* v_catcher_84_; lean_object* v___y_85_; lean_object* v___x_102_; 
-lean_inc(v___y_81_);
-lean_inc_ref(v___y_80_);
-lean_inc(v___y_79_);
-lean_inc_ref(v___y_78_);
 lean_inc_ref(v_x_75_);
 v___x_102_ = lean_infer_type(v_x_75_, v___y_78_, v___y_79_, v___y_80_, v___y_81_);
 if (lean_obj_tag(v___x_102_) == 0)

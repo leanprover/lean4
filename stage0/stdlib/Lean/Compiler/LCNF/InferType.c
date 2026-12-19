@@ -476,8 +476,6 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_InferType_Pure_getBinderName(lean_
 _start:
 {
 lean_object* v___x_8_; 
-lean_inc(v_fvarId_1_);
-lean_inc_ref(v_a_2_);
 v___x_8_ = lean_local_ctx_find(v_a_2_, v_fvarId_1_);
 if (lean_obj_tag(v___x_8_) == 0)
 {
@@ -550,8 +548,6 @@ LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_InferType_Pure_getType(lean_object
 _start:
 {
 lean_object* v___x_34_; 
-lean_inc(v_fvarId_27_);
-lean_inc_ref(v_a_28_);
 v___x_34_ = lean_local_ctx_find(v_a_28_, v_fvarId_27_);
 if (lean_obj_tag(v___x_34_) == 0)
 {
@@ -8353,7 +8349,6 @@ return v___x_2893_;
 else
 {
 uint8_t v___x_2894_; 
-lean_dec_ref_known(v_x_2892_, 2);
 v___x_2894_ = 0;
 return v___x_2894_;
 }
@@ -8363,7 +8358,6 @@ else
 if (lean_obj_tag(v_x_2892_) == 0)
 {
 uint8_t v___x_2895_; 
-lean_dec_ref_known(v_x_2891_, 2);
 v___x_2895_ = 0;
 return v___x_2895_;
 }
@@ -8371,20 +8365,12 @@ else
 {
 lean_object* v_head_2896_; lean_object* v_tail_2897_; lean_object* v_head_2898_; lean_object* v_tail_2899_; uint8_t v___x_2900_; 
 v_head_2896_ = lean_ctor_get(v_x_2891_, 0);
-lean_inc(v_head_2896_);
 v_tail_2897_ = lean_ctor_get(v_x_2891_, 1);
-lean_inc(v_tail_2897_);
-lean_dec_ref_known(v_x_2891_, 2);
 v_head_2898_ = lean_ctor_get(v_x_2892_, 0);
-lean_inc(v_head_2898_);
 v_tail_2899_ = lean_ctor_get(v_x_2892_, 1);
-lean_inc(v_tail_2899_);
-lean_dec_ref_known(v_x_2892_, 2);
 v___x_2900_ = lean_level_is_equiv(v_head_2896_, v_head_2898_);
 if (v___x_2900_ == 0)
 {
-lean_dec(v_tail_2899_);
-lean_dec(v_tail_2897_);
 return v___x_2900_;
 }
 else
@@ -8402,6 +8388,8 @@ _start:
 {
 uint8_t v_res_2904_; lean_object* v_r_2905_; 
 v_res_2904_ = l_List_isEqv___at___00Lean_Compiler_LCNF_eqvTypes_spec__0(v_x_2902_, v_x_2903_);
+lean_dec(v_x_2903_);
+lean_dec(v_x_2902_);
 v_r_2905_ = lean_box(v_res_2904_);
 return v_r_2905_;
 }
@@ -8657,6 +8645,8 @@ v_u_2949_ = lean_ctor_get(v_b_2907_, 0);
 lean_inc(v_u_2949_);
 lean_dec_ref_known(v_b_2907_, 1);
 v___x_2950_ = lean_level_is_equiv(v_u_2948_, v_u_2949_);
+lean_dec(v_u_2949_);
+lean_dec(v_u_2948_);
 return v___x_2950_;
 }
 default: 
@@ -8706,6 +8696,8 @@ else
 {
 uint8_t v___x_2958_; 
 v___x_2958_ = l_List_isEqv___at___00Lean_Compiler_LCNF_eqvTypes_spec__0(v_us_2954_, v_us_2956_);
+lean_dec(v_us_2956_);
+lean_dec(v_us_2954_);
 return v___x_2958_;
 }
 }

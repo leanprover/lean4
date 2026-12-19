@@ -73,7 +73,7 @@ lean_object* l___private_Lean_Meta_Basic_0__Lean_Meta_forallTelescopeReducingImp
 lean_object* l_Lean_registerParametricAttribute___redArg(lean_object*);
 lean_object* l_Lean_addBuiltinDeclarationRanges(lean_object*, lean_object*);
 lean_object* l_Array_instInhabited___redArg();
-lean_object* l_Lean_ParametricAttribute_getParam_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_ParametricAttribute_getParam_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_SpecializeAttributeKind_ctorIdx___impl(uint8_t);
 LEAN_EXPORT lean_object* l_Lean_Compiler_SpecializeAttributeKind_ctorIdx___impl___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Compiler_SpecializeAttributeKind_ctorElim___redArg(lean_object*);
@@ -3686,76 +3686,78 @@ return v___x_1400_;
 LEAN_EXPORT lean_object* l_Lean_Compiler_getSpecializationArgs_x3f(lean_object* v_env_1401_, lean_object* v_declName_1402_){
 _start:
 {
-lean_object* v___x_1403_; lean_object* v___x_1404_; lean_object* v___x_1405_; 
+lean_object* v___x_1403_; lean_object* v___x_1404_; lean_object* v___x_1405_; lean_object* v___x_1406_; 
 v___x_1403_ = lean_obj_once(&l_Lean_Compiler_getSpecializationArgs_x3f___closed__0, &l_Lean_Compiler_getSpecializationArgs_x3f___closed__0_once, _init_l_Lean_Compiler_getSpecializationArgs_x3f___closed__0);
 v___x_1404_ = l_Lean_Compiler_specializeAttr;
-v___x_1405_ = l_Lean_ParametricAttribute_getParam_x3f___redArg(v___x_1403_, v___x_1404_, v_env_1401_, v_declName_1402_);
-return v___x_1405_;
+v___x_1405_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_1401_, v_declName_1402_);
+v___x_1406_ = l_Lean_ParametricAttribute_getParam_x3f___redArg(v___x_1403_, v___x_1404_, v_env_1401_, v_declName_1402_, v___x_1405_);
+lean_dec(v___x_1405_);
+return v___x_1406_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasSpecializeAttribute(lean_object* v_env_1406_, lean_object* v_declName_1407_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasSpecializeAttribute(lean_object* v_env_1407_, lean_object* v_declName_1408_){
 _start:
 {
-lean_object* v___x_1408_; 
-v___x_1408_ = l_Lean_Compiler_getSpecializationArgs_x3f(v_env_1406_, v_declName_1407_);
-if (lean_obj_tag(v___x_1408_) == 0)
+lean_object* v___x_1409_; 
+v___x_1409_ = l_Lean_Compiler_getSpecializationArgs_x3f(v_env_1407_, v_declName_1408_);
+if (lean_obj_tag(v___x_1409_) == 0)
 {
-uint8_t v___x_1409_; 
-v___x_1409_ = 0;
-return v___x_1409_;
+uint8_t v___x_1410_; 
+v___x_1410_ = 0;
+return v___x_1410_;
 }
 else
 {
-uint8_t v___x_1410_; 
-lean_dec_ref_known(v___x_1408_, 1);
-v___x_1410_ = 1;
-return v___x_1410_;
+uint8_t v___x_1411_; 
+lean_dec_ref_known(v___x_1409_, 1);
+v___x_1411_ = 1;
+return v___x_1411_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasSpecializeAttribute___boxed(lean_object* v_env_1411_, lean_object* v_declName_1412_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasSpecializeAttribute___boxed(lean_object* v_env_1412_, lean_object* v_declName_1413_){
 _start:
 {
-uint8_t v_res_1413_; lean_object* v_r_1414_; 
-v_res_1413_ = l_Lean_Compiler_hasSpecializeAttribute(v_env_1411_, v_declName_1412_);
-v_r_1414_ = lean_box(v_res_1413_);
-return v_r_1414_;
+uint8_t v_res_1414_; lean_object* v_r_1415_; 
+v_res_1414_ = l_Lean_Compiler_hasSpecializeAttribute(v_env_1412_, v_declName_1413_);
+v_r_1415_ = lean_box(v_res_1414_);
+return v_r_1415_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasNospecializeAttribute(lean_object* v_env_1415_, lean_object* v_declName_1416_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasNospecializeAttribute(lean_object* v_env_1416_, lean_object* v_declName_1417_){
 _start:
 {
-lean_object* v___x_1417_; uint8_t v___x_1418_; 
-v___x_1417_ = l_Lean_Compiler_nospecializeAttr;
-v___x_1418_ = l_Lean_TagAttribute_hasTag(v___x_1417_, v_env_1415_, v_declName_1416_);
-return v___x_1418_;
+lean_object* v___x_1418_; uint8_t v___x_1419_; 
+v___x_1418_ = l_Lean_Compiler_nospecializeAttr;
+v___x_1419_ = l_Lean_TagAttribute_hasTag(v___x_1418_, v_env_1416_, v_declName_1417_);
+return v___x_1419_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasNospecializeAttribute___boxed(lean_object* v_env_1419_, lean_object* v_declName_1420_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasNospecializeAttribute___boxed(lean_object* v_env_1420_, lean_object* v_declName_1421_){
 _start:
 {
-uint8_t v_res_1421_; lean_object* v_r_1422_; 
-v_res_1421_ = l_Lean_Compiler_hasNospecializeAttribute(v_env_1419_, v_declName_1420_);
-v_r_1422_ = lean_box(v_res_1421_);
-return v_r_1422_;
+uint8_t v_res_1422_; lean_object* v_r_1423_; 
+v_res_1422_ = l_Lean_Compiler_hasNospecializeAttribute(v_env_1420_, v_declName_1421_);
+v_r_1423_ = lean_box(v_res_1422_);
+return v_r_1423_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_Compiler_hasWeakSpecializeAttribute(lean_object* v_env_1423_, lean_object* v_declName_1424_){
+LEAN_EXPORT uint8_t l_Lean_Compiler_hasWeakSpecializeAttribute(lean_object* v_env_1424_, lean_object* v_declName_1425_){
 _start:
 {
-lean_object* v___x_1425_; uint8_t v___x_1426_; 
-v___x_1425_ = l_Lean_Compiler_weakSpecializeAttr;
-v___x_1426_ = l_Lean_TagAttribute_hasTag(v___x_1425_, v_env_1423_, v_declName_1424_);
-return v___x_1426_;
+lean_object* v___x_1426_; uint8_t v___x_1427_; 
+v___x_1426_ = l_Lean_Compiler_weakSpecializeAttr;
+v___x_1427_ = l_Lean_TagAttribute_hasTag(v___x_1426_, v_env_1424_, v_declName_1425_);
+return v___x_1427_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_hasWeakSpecializeAttribute___boxed(lean_object* v_env_1427_, lean_object* v_declName_1428_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_hasWeakSpecializeAttribute___boxed(lean_object* v_env_1428_, lean_object* v_declName_1429_){
 _start:
 {
-uint8_t v_res_1429_; lean_object* v_r_1430_; 
-v_res_1429_ = l_Lean_Compiler_hasWeakSpecializeAttribute(v_env_1427_, v_declName_1428_);
-v_r_1430_ = lean_box(v_res_1429_);
-return v_r_1430_;
+uint8_t v_res_1430_; lean_object* v_r_1431_; 
+v_res_1430_ = l_Lean_Compiler_hasWeakSpecializeAttribute(v_env_1428_, v_declName_1429_);
+v_r_1431_ = lean_box(v_res_1430_);
+return v_r_1431_;
 }
 }
 lean_object* runtime_initialize_Lean_Meta_Basic(uint8_t builtin);

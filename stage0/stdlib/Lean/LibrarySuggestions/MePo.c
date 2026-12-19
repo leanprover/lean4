@@ -3657,6 +3657,7 @@ v___jp_784_:
 {
 double v_R_x27_786_; double v___x_787_; double v_M_788_; double v___x_789_; double v___x_790_; 
 v_R_x27_786_ = lean_float_of_nat(v___y_785_);
+lean_dec(v___y_785_);
 v___x_787_ = lean_float_once(&l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_weightedScore___closed__0, &l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_weightedScore___closed__0_once, _init_l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_weightedScore___closed__0);
 v_M_788_ = l_Std_DTreeMap_Internal_Impl_foldlM___at___00Std_DTreeMap_Internal_Impl_foldl___at___00__private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_weightedScore_spec__1_spec__2(v_weight_779_, v___x_787_, v_R_783_);
 v___x_789_ = lean_float_add(v_M_788_, v_R_x27_786_);
@@ -3774,6 +3775,7 @@ v___x_842_ = lean_float_once(&l___private_Lean_LibrarySuggestions_MePo_0__Lean_L
 v___x_843_ = lean_float_once(&l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_weightFunction___closed__1, &l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_weightFunction___closed__1_once, _init_l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_weightFunction___closed__1);
 v___x_844_ = lean_nat_log2(v_n_841_);
 v___x_845_ = lean_float_of_nat(v___x_844_);
+lean_dec(v___x_844_);
 v___x_846_ = lean_float_add(v___x_845_, v___x_842_);
 v___x_847_ = lean_float_div(v___x_843_, v___x_846_);
 v___x_848_ = lean_float_add(v___x_842_, v___x_847_);
@@ -8235,6 +8237,7 @@ lean_dec(v___x_2364_);
 v___x_2366_ = ((lean_object*)(l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_mepo___closed__0));
 v___x_2367_ = ((lean_object*)(l___private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_mepo___closed__1));
 v___x_2402_ = l_Lean_Environment_constants(v_env_2365_);
+lean_dec_ref(v_env_2365_);
 v___x_2403_ = l_Lean_ConstMap_forM___at___00__private_Lean_LibrarySuggestions_MePo_0__Lean_LibrarySuggestions_MePo_mepo_spec__12(v___x_2402_, v___f_2363_, v___x_2366_, v_a_2360_, v_a_2361_);
 if (lean_obj_tag(v___x_2403_) == 0)
 {

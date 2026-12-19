@@ -447,10 +447,6 @@ goto v___jp_229_;
 v___jp_229_:
 {
 lean_object* v___x_231_; 
-lean_inc(v___y_54_);
-lean_inc_ref(v___y_53_);
-lean_inc(v___y_52_);
-lean_inc_ref(v___y_51_);
 lean_inc(v___x_90_);
 v___x_231_ = lean_infer_type(v___x_90_, v___y_51_, v___y_52_, v___y_53_, v___y_54_);
 if (lean_obj_tag(v___x_231_) == 0)
@@ -466,10 +462,6 @@ lean_object* v_a_234_; lean_object* v___x_235_;
 v_a_234_ = lean_ctor_get(v___x_233_, 0);
 lean_inc(v_a_234_);
 lean_dec_ref_known(v___x_233_, 1);
-lean_inc(v___y_54_);
-lean_inc_ref(v___y_53_);
-lean_inc(v___y_52_);
-lean_inc_ref(v___y_51_);
 lean_inc_ref(v_self_96_);
 v___x_235_ = lean_infer_type(v_self_96_, v___y_51_, v___y_52_, v___y_53_, v___y_54_);
 if (lean_obj_tag(v___x_235_) == 0)
@@ -1007,31 +999,11 @@ lean_inc_n(v_a_176_, 2);
 lean_dec_ref_known(v___x_175_, 1);
 v___x_177_ = lean_unsigned_to_nat(0u);
 v___x_178_ = lean_box(0);
-lean_inc(v___y_172_);
-lean_inc_ref(v___y_171_);
-lean_inc(v___y_170_);
-lean_inc_ref(v___y_169_);
-lean_inc(v___y_168_);
-lean_inc_ref(v___y_167_);
-lean_inc(v___y_166_);
-lean_inc_ref(v___y_165_);
-lean_inc(v___y_164_);
-lean_inc(v___y_163_);
 v___x_179_ = lean_grind_internalize(v_a_176_, v___x_177_, v___x_178_, v___y_163_, v___y_164_, v___y_165_, v___y_166_, v___y_167_, v___y_168_, v___y_169_, v___y_170_, v___y_171_, v___y_172_);
 if (lean_obj_tag(v___x_179_) == 0)
 {
 lean_object* v___x_180_; 
 lean_dec_ref_known(v___x_179_, 1);
-lean_inc(v___y_172_);
-lean_inc_ref(v___y_171_);
-lean_inc(v___y_170_);
-lean_inc_ref(v___y_169_);
-lean_inc(v___y_168_);
-lean_inc_ref(v___y_167_);
-lean_inc(v___y_166_);
-lean_inc_ref(v___y_165_);
-lean_inc(v___y_164_);
-lean_inc(v___y_163_);
 v___x_180_ = lean_grind_mk_eq_proof(v___x_90_, v_self_96_, v___y_163_, v___y_164_, v___y_165_, v___y_166_, v___y_167_, v___y_168_, v___y_169_, v___y_170_, v___y_171_, v___y_172_);
 if (lean_obj_tag(v___x_180_) == 0)
 {
@@ -1355,10 +1327,6 @@ v___x_122_ = l___private_Lean_Expr_0__Lean_Expr_getAppArgsAux(v___y_100_, v___x_
 v___x_123_ = l_Lean_mkAppN(v___x_118_, v___x_122_);
 lean_dec_ref(v___x_122_);
 v___x_124_ = l_Lean_Expr_app___override(v___x_123_, v_self_96_);
-lean_inc(v___y_110_);
-lean_inc_ref(v___y_109_);
-lean_inc(v___y_108_);
-lean_inc_ref(v___y_107_);
 lean_inc_ref(v___x_124_);
 v___x_125_ = lean_infer_type(v___x_124_, v___y_107_, v___y_108_, v___y_109_, v___y_110_);
 if (lean_obj_tag(v___x_125_) == 0)

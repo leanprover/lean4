@@ -1689,6 +1689,7 @@ lean_object* v___x_677_; lean_object* v___x_678_; double v___x_679_; double v___
 v___x_677_ = l_Lean_trace_profiler_threshold;
 v___x_678_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4_spec__7(v_opts_589_, v___x_677_);
 v___x_679_ = lean_float_of_nat(v___x_678_);
+lean_dec(v___x_678_);
 v___x_680_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4___closed__3);
 v___x_681_ = lean_float_div(v___x_679_, v___x_680_);
 v___y_670_ = v___x_681_;
@@ -1700,6 +1701,7 @@ lean_object* v___x_682_; lean_object* v___x_683_; double v___x_684_;
 v___x_682_ = l_Lean_trace_profiler_threshold;
 v___x_683_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4_spec__7(v_opts_589_, v___x_682_);
 v___x_684_ = lean_float_of_nat(v___x_683_);
+lean_dec(v___x_683_);
 v___y_670_ = v___x_684_;
 goto v___jp_669_;
 }
@@ -2518,9 +2520,11 @@ v___jp_937_:
 lean_object* v___x_941_; double v___x_942_; double v___x_943_; double v___x_944_; double v___x_945_; double v___x_946_; lean_object* v___x_947_; lean_object* v___x_948_; lean_object* v___x_949_; lean_object* v___x_950_; lean_object* v___x_951_; 
 v___x_941_ = lean_io_mono_nanos_now();
 v___x_942_ = lean_float_of_nat(v___y_939_);
+lean_dec(v___y_939_);
 v___x_943_ = lean_float_once(&l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel___closed__1, &l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel___closed__1_once, _init_l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel___closed__1);
 v___x_944_ = lean_float_div(v___x_942_, v___x_943_);
 v___x_945_ = lean_float_of_nat(v___x_941_);
+lean_dec(v___x_941_);
 v___x_946_ = lean_float_div(v___x_945_, v___x_943_);
 v___x_947_ = lean_box_float(v___x_944_);
 v___x_948_ = lean_box_float(v___x_946_);
@@ -2548,7 +2552,9 @@ v___jp_957_:
 lean_object* v___x_961_; double v___x_962_; double v___x_963_; lean_object* v___x_964_; lean_object* v___x_965_; lean_object* v___x_966_; lean_object* v___x_967_; lean_object* v___x_968_; 
 v___x_961_ = lean_io_get_num_heartbeats();
 v___x_962_ = lean_float_of_nat(v___y_958_);
+lean_dec(v___y_958_);
 v___x_963_ = lean_float_of_nat(v___x_961_);
+lean_dec(v___x_961_);
 v___x_964_ = lean_box_float(v___x_962_);
 v___x_965_ = lean_box_float(v___x_963_);
 v___x_966_ = lean_alloc_ctor(0, 2, 0);
@@ -3306,6 +3312,7 @@ lean_object* v___x_1378_; lean_object* v___x_1379_; double v___x_1380_; double v
 v___x_1378_ = l_Lean_trace_profiler_threshold;
 v___x_1379_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4_spec__7(v_opts_1282_, v___x_1378_);
 v___x_1380_ = lean_float_of_nat(v___x_1379_);
+lean_dec(v___x_1379_);
 v___x_1381_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4___closed__3);
 v___x_1382_ = lean_float_div(v___x_1380_, v___x_1381_);
 v___y_1371_ = v___x_1382_;
@@ -3317,6 +3324,7 @@ lean_object* v___x_1383_; lean_object* v___x_1384_; double v___x_1385_;
 v___x_1383_ = l_Lean_trace_profiler_threshold;
 v___x_1384_ = l_Lean_Option_get___at___00__private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00__private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel_spec__4_spec__7(v_opts_1282_, v___x_1383_);
 v___x_1385_ = lean_float_of_nat(v___x_1384_);
+lean_dec(v___x_1384_);
 v___y_1371_ = v___x_1385_;
 goto v___jp_1370_;
 }
@@ -3835,7 +3843,9 @@ v___jp_1569_:
 lean_object* v___x_1573_; double v___x_1574_; double v___x_1575_; lean_object* v___x_1576_; lean_object* v___x_1577_; lean_object* v___x_1578_; lean_object* v___x_1579_; lean_object* v___x_1580_; 
 v___x_1573_ = lean_io_get_num_heartbeats();
 v___x_1574_ = lean_float_of_nat(v___y_1571_);
+lean_dec(v___y_1571_);
 v___x_1575_ = lean_float_of_nat(v___x_1573_);
+lean_dec(v___x_1573_);
 v___x_1576_ = lean_box_float(v___x_1574_);
 v___x_1577_ = lean_box_float(v___x_1575_);
 v___x_1578_ = lean_alloc_ctor(0, 2, 0);
@@ -3921,9 +3931,11 @@ v___jp_1603_:
 lean_object* v___x_1607_; double v___x_1608_; double v___x_1609_; double v___x_1610_; double v___x_1611_; double v___x_1612_; lean_object* v___x_1613_; lean_object* v___x_1614_; lean_object* v___x_1615_; lean_object* v___x_1616_; lean_object* v___x_1617_; 
 v___x_1607_ = lean_io_mono_nanos_now();
 v___x_1608_ = lean_float_of_nat(v___y_1605_);
+lean_dec(v___y_1605_);
 v___x_1609_ = lean_float_once(&l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel___closed__1, &l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel___closed__1_once, _init_l___private_Lean_Meta_Tactic_BVDecide_Prover_Cegar_0__Lean_Meta_Tactic_BVDecide_cegarBlaster_traceModel___closed__1);
 v___x_1610_ = lean_float_div(v___x_1608_, v___x_1609_);
 v___x_1611_ = lean_float_of_nat(v___x_1607_);
+lean_dec(v___x_1607_);
 v___x_1612_ = lean_float_div(v___x_1611_, v___x_1609_);
 v___x_1613_ = lean_box_float(v___x_1610_);
 v___x_1614_ = lean_box_float(v___x_1612_);

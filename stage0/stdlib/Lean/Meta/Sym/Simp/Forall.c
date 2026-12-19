@@ -2655,15 +2655,6 @@ lean_dec_ref(v___x_1018_);
 v_arg_1026_ = lean_ctor_get(v___x_1020_, 1);
 lean_inc_ref_n(v_arg_1026_, 2);
 lean_dec_ref(v___x_1020_);
-lean_inc(v_a_944_);
-lean_inc_ref(v_a_943_);
-lean_inc(v_a_942_);
-lean_inc_ref(v_a_941_);
-lean_inc(v_a_940_);
-lean_inc_ref(v_a_939_);
-lean_inc(v_a_938_);
-lean_inc_ref(v_a_937_);
-lean_inc(v_a_936_);
 v___x_1273_ = lean_sym_simp(v_arg_1026_, v_a_936_, v_a_937_, v_a_938_, v_a_939_, v_a_940_, v_a_941_, v_a_942_, v_a_943_, v_a_944_);
 if (lean_obj_tag(v___x_1273_) == 0)
 {
@@ -5608,15 +5599,6 @@ _start:
 lean_object* v___y_1790_; uint8_t v___y_1791_; lean_object* v___y_1792_; uint8_t v___y_1793_; lean_object* v___y_1797_; uint8_t v___y_1798_; lean_object* v___y_1799_; uint8_t v___y_1800_; lean_object* v___y_1804_; lean_object* v___y_1805_; uint8_t v___y_1806_; uint8_t v___y_1807_; lean_object* v_p_1810_; lean_object* v_q_1811_; lean_object* v___x_1812_; 
 v_p_1810_ = l_Lean_Expr_bindingDomain_x21(v_e_1778_);
 v_q_1811_ = l_Lean_Expr_bindingBody_x21(v_e_1778_);
-lean_inc(v_a_1787_);
-lean_inc_ref(v_a_1786_);
-lean_inc(v_a_1785_);
-lean_inc_ref(v_a_1784_);
-lean_inc(v_a_1783_);
-lean_inc_ref(v_a_1782_);
-lean_inc(v_a_1781_);
-lean_inc_ref(v_a_1780_);
-lean_inc(v_a_1779_);
 lean_inc_ref(v_p_1810_);
 v___x_1812_ = lean_sym_simp(v_p_1810_, v_a_1779_, v_a_1780_, v_a_1781_, v_a_1782_, v_a_1783_, v_a_1784_, v_a_1785_, v_a_1786_, v_a_1787_);
 if (lean_obj_tag(v___x_1812_) == 0)
@@ -5625,15 +5607,6 @@ lean_object* v_a_1813_; lean_object* v___x_1814_;
 v_a_1813_ = lean_ctor_get(v___x_1812_, 0);
 lean_inc(v_a_1813_);
 lean_dec_ref_known(v___x_1812_, 1);
-lean_inc(v_a_1787_);
-lean_inc_ref(v_a_1786_);
-lean_inc(v_a_1785_);
-lean_inc_ref(v_a_1784_);
-lean_inc(v_a_1783_);
-lean_inc_ref(v_a_1782_);
-lean_inc(v_a_1781_);
-lean_inc_ref(v_a_1780_);
-lean_inc(v_a_1779_);
 lean_inc_ref(v_q_1811_);
 v___x_1814_ = lean_sym_simp(v_q_1811_, v_a_1779_, v_a_1780_, v_a_1781_, v_a_1782_, v_a_1783_, v_a_1784_, v_a_1785_, v_a_1786_, v_a_1787_);
 if (lean_obj_tag(v___x_1814_) == 0)
@@ -9662,15 +9635,6 @@ else
 lean_object* v___x_3345_; 
 lean_del_object(v___x_3336_);
 lean_dec(v_a_3334_);
-lean_inc(v_a_3316_);
-lean_inc_ref(v_a_3315_);
-lean_inc(v_a_3314_);
-lean_inc_ref(v_a_3313_);
-lean_inc(v_a_3312_);
-lean_inc_ref(v_a_3311_);
-lean_inc(v_a_3310_);
-lean_inc_ref(v_a_3309_);
-lean_inc(v_a_3308_);
 lean_inc_ref(v_binderType_3330_);
 v___x_3345_ = lean_sym_simp(v_binderType_3330_, v_a_3308_, v_a_3309_, v_a_3310_, v_a_3311_, v_a_3312_, v_a_3313_, v_a_3314_, v_a_3315_, v_a_3316_);
 if (lean_obj_tag(v___x_3345_) == 0)

@@ -1623,10 +1623,6 @@ lean_closure_set(v___f_561_, 1, v___x_557_);
 lean_closure_set(v___f_561_, 2, v___x_558_);
 lean_closure_set(v___f_561_, 3, v___x_559_);
 lean_closure_set(v___f_561_, 4, v___x_560_);
-lean_inc(v___y_523_);
-lean_inc_ref(v___y_522_);
-lean_inc(v___y_521_);
-lean_inc_ref(v___y_520_);
 v___x_562_ = lean_whnf(v_e_518_, v___y_520_, v___y_521_, v___y_522_, v___y_523_);
 if (lean_obj_tag(v___x_562_) == 0)
 {

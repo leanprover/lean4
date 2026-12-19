@@ -26,6 +26,15 @@ universe u v w
 /-- Marker for unused specialization arguments. -/
 unsafe axiom lcUnusedSpec : Type
 
+/-- Marker for `cases` in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCases : Type
+
+/-- Marker for a constructor alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCase : Type
+
+/-- Marker for a default alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCaseDefault : Type
+
 /-- Marker for information that has been erased by the code generator. -/
 unsafe axiom lcErased : Type
 
@@ -35,7 +44,6 @@ unsafe axiom lcAny : Type
 /-- Internal representation of `ST.Internal.Void` in the compiler. -/
 unsafe axiom lcVoid : Type
 
-set_option bootstrap.inductiveCheckResultingUniverse false in
 /--
 The canonical universe-polymorphic type with just one element.
 
@@ -291,7 +299,6 @@ Use `Empty.elim` in contexts where a value of type `Empty` is in scope.
 -/
 inductive Empty : Type
 
-set_option bootstrap.inductiveCheckResultingUniverse false in
 /--
 The universe-polymorphic empty type, with no constructors.
 
@@ -628,7 +635,7 @@ A product type in which the types may be propositions, usually written `α ×' �
 This type is primarily used internally and as an implementation detail of proof automation. It is
 rarely useful in hand-written code.
 -/
-structure PProd (α : Sort u) (β : Sort v) where
+structure PProd (α : Sort u) (β : Sort v) : Sort (max u v) where
   /-- The first element of a pair. -/
   fst : α
   /-- The second element of a pair. -/
@@ -1478,7 +1485,9 @@ The `calc` tactic uses this so that when it sees a chain with `a ≤ b` and `b <
 it knows that this should be a proof of `a < c` because there is an instance
 `Trans (·≤·) (·<·) (·<·)`.
 -/
-class Trans (r : α → β → Sort u) (s : β → γ → Sort v) (t : outParam (α → γ → Sort w)) where
+class Trans {α : Sort a} {β : Sort b} {γ : Sort c}
+    (r : α → β → Sort u) (s : β → γ → Sort v) (t : outParam (α → γ → Sort w))
+    : Sort (imax a b c u v w) where
   /-- Compose two proofs by transitivity, generalized over the relations involved. -/
   trans : r a b → s b c → t a c
 
@@ -2984,18 +2993,20 @@ instance : Inhabited USize where
   default := USize.ofNatLT 0 USize.size_pos
 
 /--
-A `Nat` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for natural numbers that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
-abbrev Nat.isValidChar (n : Nat) : Prop :=
+abbrev Nat.IsValidChar (n : Nat) : Prop :=
   Or (LT.lt n 0xd800) (And (LT.lt 0xdfff n) (LT.lt n 0x110000))
 
 /--
-A `UInt32` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for `UInt32` values that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
-abbrev UInt32.isValidChar (n : UInt32) : Prop :=
-  n.toNat.isValidChar
+abbrev UInt32.IsValidChar (n : UInt32) : Prop :=
+  n.toNat.IsValidChar
 
 /--
 Characters are Unicode [scalar values](http://www.unicode.org/glossary/#unicode_scalar_value).
@@ -3004,11 +3015,11 @@ structure Char where
   /-- The underlying Unicode scalar value as a `UInt32`. -/
   val   : UInt32
   /-- The value must be a legal scalar value. -/
-  valid : val.isValidChar
+  isValidChar_val : val.IsValidChar
 
-grind_pattern Char.valid => self.val
+grind_pattern Char.isValidChar_val => self.val
 
-private theorem isValidChar_UInt32 {n : Nat} (h : n.isValidChar) : LT.lt n UInt32.size :=
+private theorem isValidChar_UInt32 {n : Nat} (h : n.IsValidChar) : LT.lt n UInt32.size :=
   match h with
   | Or.inl h      => Nat.lt_trans h (of_decide_eq_true rfl)
   | Or.inr ⟨_, h⟩ => Nat.lt_trans h (of_decide_eq_true rfl)
@@ -3018,12 +3029,12 @@ Pack a `Nat` encoding a valid codepoint into a `Char`.
 This function is overridden with a native implementation.
 -/
 @[extern "lean_uint32_of_nat", implicit_reducible]
-def Char.ofNatAux (n : @& Nat) (h : n.isValidChar) : Char where
+def Char.ofNatAux (n : @& Nat) (h : n.IsValidChar) : Char where
   val := ⟨BitVec.ofNatLT n
     -- We would conventionally use `by exact` here to enter a private context, but `exact` does not
     -- exist here yet.
     (private_decl% isValidChar_UInt32 h)⟩
-  valid := h
+  isValidChar_val := h
 
 /--
 Converts a `Nat` into a `Char`. If the `Nat` does not encode a valid Unicode scalar value, `'\0'` is
@@ -3031,9 +3042,9 @@ returned instead.
 -/
 @[noinline, match_pattern, implicit_reducible]
 def Char.ofNat (n : Nat) : Char :=
-  dite (n.isValidChar)
+  dite (n.IsValidChar)
     (fun h => Char.ofNatAux n h)
-    (fun _ => { val := ⟨BitVec.ofNatLT 0 (of_decide_eq_true rfl)⟩, valid := Or.inl (of_decide_eq_true rfl) })
+    (fun _ => { val := ⟨BitVec.ofNatLT 0 (of_decide_eq_true rfl)⟩, isValidChar_val := Or.inl (of_decide_eq_true rfl) })
 
 theorem Char.ext : ∀ {c d : Char}, Eq c.val d.val → Eq c d
   | ⟨_, _⟩, ⟨_, _⟩, rfl => rfl

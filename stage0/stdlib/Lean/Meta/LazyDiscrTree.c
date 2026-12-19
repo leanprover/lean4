@@ -2712,10 +2712,6 @@ LEAN_EXPORT lean_object* l_Lean_Meta_LazyDiscrTree_MatchClone_isNatType(lean_obj
 _start:
 {
 lean_object* v___x_561_; 
-lean_inc(v_a_559_);
-lean_inc_ref(v_a_558_);
-lean_inc(v_a_557_);
-lean_inc_ref(v_a_556_);
 v___x_561_ = lean_whnf(v_e_555_, v_a_556_, v_a_557_, v_a_558_, v_a_559_);
 if (lean_obj_tag(v___x_561_) == 0)
 {

@@ -15,7 +15,7 @@ fi
 # The report is all that is printed: nothing a child prints passes through.
 test_status_json 0 check --json
 [ ! -s produced.err ]
-match_json '.version == "0.1.0" and .judgement == "accepted" and .sandboxed == true'
+match_json '.version == "0.2.0" and .judgement == "accepted" and .sandboxed == true'
 match_json '.report.resolve_dependencies.judgement == "success"'
 match_json '.report.build_report.judgement == "success"'
 # The sandboxed half writes the export to standard out, which is not kept, and its log to standard

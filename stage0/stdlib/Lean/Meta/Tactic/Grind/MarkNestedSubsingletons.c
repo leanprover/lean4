@@ -3069,10 +3069,6 @@ case 1:
 {
 lean_object* v___x_1012_; 
 lean_del_object(v___x_1005_);
-lean_inc(v_a_937_);
-lean_inc_ref(v_a_936_);
-lean_inc(v_a_935_);
-lean_inc_ref(v_a_934_);
 v___x_1012_ = lean_infer_type(v_e_933_, v_a_934_, v_a_935_, v_a_936_, v_a_937_);
 if (lean_obj_tag(v___x_1012_) == 0)
 {
@@ -3217,10 +3213,6 @@ return v___x_1036_;
 v___jp_939_:
 {
 lean_object* v___x_944_; 
-lean_inc(v___y_943_);
-lean_inc_ref(v___y_942_);
-lean_inc(v___y_941_);
-lean_inc_ref(v___y_940_);
 v___x_944_ = lean_infer_type(v_e_933_, v___y_940_, v___y_941_, v___y_942_, v___y_943_);
 if (lean_obj_tag(v___x_944_) == 0)
 {
@@ -6474,10 +6466,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_MarkNestedSubsinglet
 _start:
 {
 lean_object* v___x_2304_; 
-lean_inc(v_a_2302_);
-lean_inc_ref(v_a_2301_);
-lean_inc(v_a_2300_);
-lean_inc_ref(v_a_2299_);
 lean_inc_ref(v_e_2292_);
 v___x_2304_ = lean_infer_type(v_e_2292_, v_a_2299_, v_a_2300_, v_a_2301_, v_a_2302_);
 if (lean_obj_tag(v___x_2304_) == 0)

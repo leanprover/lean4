@@ -28,6 +28,7 @@ if [ $bundled = 1 ]; then
   for kernel in "${KERNELS[@]}" "Lean default"; do
     match_text "$kernel kernel accepts the solution" produced.out
   done
+  match_text 'con-leche kernel accepts the solution and its statements' produced.out
 fi
 
 if [ "$UNAME" = Darwin ]; then
@@ -55,6 +56,10 @@ echo "$exe stub got: \$*"
 if [ $exe = nanoda_bin ]; then
   while IFS= read -r line || [ -n "\$line" ]; do echo "\$line"; done < "\$1"; echo
 fi
+if [ "\$1" = --compare ]; then
+  [ ! -e "$PWD/work/reject-$exe-compare" ]
+  exit
+fi
 [ ! -e "$PWD/work/reject-$exe" ]
 EOF
   chmod +x "$STUB_SYSROOT/bin/$exe"
@@ -70,6 +75,8 @@ match_text 'leanchecker-paranoid stub got: --silent --from-export /' produced.ou
 # match_text 'nanoda_bin stub got: /' produced.out
 match_text 'con-leche stub got: /' produced.out
 match_text 'con-ron stub got: /' produced.out
+# `lake check` has no challenge, so it compares nothing.
+no_match_text 'con-leche stub got: --compare' produced.out
 # Only the nanoda stub prints its config. nanoda: disabled until caught up with the kernel renovation
 # match_text '"permitted_axioms":["propext","Classical.choice","Quot.sound"]' produced.out
 # match_text '"unpermitted_axiom_hard_error":false' produced.out
@@ -78,7 +85,11 @@ for kernel in "${KERNELS[@]}" "Lean default"; do
 done
 
 # `lake comparator` holds such a checker to the challenge's permitted axioms.
+# `con-leche` both compares and checks in one run.
 test_status_out 0 'Your solution is okay!' comparator --config config.json --paranoid
+match_text 'con-leche stub got: --compare /' produced.out
+[ "$(grep -c 'con-leche stub got' produced.out)" = 1 ]
+match_text 'con-leche kernel accepts the solution and its statements' produced.out
 # match_text '"permitted_axioms":["propext","Quot.sound","Classical.choice"]' produced.out
 # match_text '"unpermitted_axiom_hard_error":false' produced.out
 for kernel in "${KERNELS[@]}" "Lean default"; do
@@ -94,6 +105,15 @@ match_text 'con-leche kernel accepts the solution' produced.out
 match_text 'Lean paranoid kernel accepts the solution' produced.out
 match_text 'Lean default kernel accepts the solution' produced.out
 rm work/reject-con-ron
+
+# Its compare run rejecting the solution does not stop the other kernels.
+touch work/reject-con-leche-compare
+test_status_out 1 'con-leche kernel rejected the solution or its statements' \
+  comparator --config config.json --paranoid
+match_text 'error: con-leche exited with 1' produced.out
+match_text 'con-ron kernel accepts the solution' produced.out
+match_text 'Lean default kernel accepts the solution' produced.out
+rm work/reject-con-leche-compare
 
 # Without `--paranoid`, only `leanchecker` runs.
 test_status_out 0 'Lean default kernel accepts the solution' comparator --config config.json

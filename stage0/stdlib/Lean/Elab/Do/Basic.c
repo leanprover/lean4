@@ -3476,10 +3476,6 @@ LEAN_EXPORT lean_object* l_Lean_Elab_Do_ReturnCont_mkPure___redArg___lam__0(lean
 _start:
 {
 lean_object* v___x_856_; 
-lean_inc(v___y_854_);
-lean_inc_ref(v___y_853_);
-lean_inc(v___y_852_);
-lean_inc_ref(v___y_851_);
 lean_inc_ref(v_x_847_);
 v___x_856_ = lean_infer_type(v_x_847_, v___y_851_, v___y_852_, v___y_853_, v___y_854_);
 if (lean_obj_tag(v___x_856_) == 0)
@@ -7559,7 +7555,6 @@ uint8_t v___x_2877_;
 v___x_2877_ = lean_usize_dec_lt(v_i_2875_, v_sz_2874_);
 if (v___x_2877_ == 0)
 {
-lean_dec_ref(v_rootCtx_2872_);
 lean_dec_ref(v_mutVars_2871_);
 return v_b_2876_;
 }
@@ -7567,7 +7562,6 @@ else
 {
 lean_object* v_a_2878_; lean_object* v___x_2879_; lean_object* v___x_2880_; size_t v_sz_2881_; size_t v___x_2882_; lean_object* v___x_2883_; lean_object* v___x_2884_; size_t v___x_2885_; size_t v___x_2886_; 
 v_a_2878_ = lean_array_uget_borrowed(v_as_2873_, v_i_2875_);
-lean_inc_ref(v_rootCtx_2872_);
 v___x_2879_ = lean_local_ctx_num_indices(v_rootCtx_2872_);
 lean_inc_ref(v_mutVars_2871_);
 lean_inc(v_a_2878_);
@@ -7596,6 +7590,7 @@ v_i_boxed_2895_ = lean_unbox_usize(v_i_2892_);
 lean_dec(v_i_2892_);
 v_res_2896_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Elab_Do_getReassignedMutVars_spec__2(v_mutVars_2888_, v_rootCtx_2889_, v_as_2890_, v_sz_boxed_2894_, v_i_boxed_2895_, v_b_2893_);
 lean_dec_ref(v_as_2890_);
+lean_dec_ref(v_rootCtx_2889_);
 return v_res_2896_;
 }
 }
@@ -7629,6 +7624,7 @@ _start:
 lean_object* v_res_2916_; 
 v_res_2916_ = l_Lean_Elab_Do_getReassignedMutVars(v_rootCtx_2913_, v_mutVars_2914_, v_childCtxs_2915_);
 lean_dec_ref(v_childCtxs_2915_);
+lean_dec_ref(v_rootCtx_2913_);
 return v_res_2916_;
 }
 }
@@ -8116,7 +8112,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Elab_Do_Basic_0__Lean_Elab_Do_addReach
 _start:
 {
 lean_object* v___x_3116_; lean_object* v___f_3117_; lean_object* v_tunnelDecls_3118_; lean_object* v___x_3119_; lean_object* v___x_3120_; lean_object* v___x_3121_; lean_object* v___x_3122_; size_t v_sz_3123_; size_t v___x_3124_; lean_object* v___x_3125_; 
-lean_inc_ref(v_rootCtx_3108_);
 v___x_3116_ = lean_local_ctx_num_indices(v_rootCtx_3108_);
 lean_inc(v___x_3116_);
 v___f_3117_ = lean_alloc_closure((void*)(l___private_Lean_Elab_Do_Basic_0__Lean_Elab_Do_addReachingDefsAsNonDep___redArg___lam__0___boxed), 2, 1);
@@ -14488,10 +14483,6 @@ LEAN_EXPORT lean_object* l_Lean_Elab_Do_mkErasedMkApp(lean_object* v_e_5757_, le
 _start:
 {
 lean_object* v___x_5763_; 
-lean_inc(v_a_5761_);
-lean_inc_ref(v_a_5760_);
-lean_inc(v_a_5759_);
-lean_inc_ref(v_a_5758_);
 lean_inc_ref(v_e_5757_);
 v___x_5763_ = lean_infer_type(v_e_5757_, v_a_5758_, v_a_5759_, v_a_5760_, v_a_5761_);
 if (lean_obj_tag(v___x_5763_) == 0)

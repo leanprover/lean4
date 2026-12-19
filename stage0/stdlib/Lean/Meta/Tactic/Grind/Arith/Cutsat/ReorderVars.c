@@ -8902,16 +8902,6 @@ else
 lean_object* v___x_3307_; lean_object* v_a_3308_; lean_object* v___x_3309_; 
 v___x_3307_ = lean_box(0);
 v_a_3308_ = lean_array_uget_borrowed(v_as_3290_, v_i_3292_);
-lean_inc(v___y_3303_);
-lean_inc_ref(v___y_3302_);
-lean_inc(v___y_3301_);
-lean_inc_ref(v___y_3300_);
-lean_inc(v___y_3299_);
-lean_inc_ref(v___y_3298_);
-lean_inc(v___y_3297_);
-lean_inc_ref(v___y_3296_);
-lean_inc(v___y_3295_);
-lean_inc(v___y_3294_);
 lean_inc(v_a_3308_);
 v___x_3309_ = lean_grind_cutsat_assert_le(v_a_3308_, v___y_3294_, v___y_3295_, v___y_3296_, v___y_3297_, v___y_3298_, v___y_3299_, v___y_3300_, v___y_3301_, v___y_3302_, v___y_3303_);
 if (lean_obj_tag(v___x_3309_) == 0)

@@ -3513,10 +3513,6 @@ lean_object* v_a_1363_; lean_object* v___x_1364_;
 v_a_1363_ = lean_ctor_get(v___x_1362_, 0);
 lean_inc(v_a_1363_);
 lean_dec_ref_known(v___x_1362_, 1);
-lean_inc(v___y_1351_);
-lean_inc_ref(v___y_1350_);
-lean_inc(v___y_1349_);
-lean_inc_ref(v___y_1348_);
 v___x_1364_ = lean_infer_type(v_a_1355_, v___y_1348_, v___y_1349_, v___y_1350_, v___y_1351_);
 if (lean_obj_tag(v___x_1364_) == 0)
 {
@@ -5328,10 +5324,6 @@ lean_object* v_a_2032_; lean_object* v___x_2033_;
 v_a_2032_ = lean_ctor_get(v___x_2031_, 0);
 lean_inc_n(v_a_2032_, 2);
 lean_dec_ref_known(v___x_2031_, 1);
-lean_inc(v_a_1998_);
-lean_inc_ref(v_a_1997_);
-lean_inc(v_a_1996_);
-lean_inc_ref(v_a_1995_);
 v___x_2033_ = lean_infer_type(v_a_2032_, v_a_1995_, v_a_1996_, v_a_1997_, v_a_1998_);
 if (lean_obj_tag(v___x_2033_) == 0)
 {
@@ -5622,10 +5614,6 @@ lean_object* v_a_2119_; lean_object* v___x_2120_;
 v_a_2119_ = lean_ctor_get(v___x_2118_, 0);
 lean_inc_n(v_a_2119_, 2);
 lean_dec_ref_known(v___x_2118_, 1);
-lean_inc(v_a_2087_);
-lean_inc_ref(v_a_2086_);
-lean_inc(v_a_2085_);
-lean_inc_ref(v_a_2084_);
 v___x_2120_ = lean_infer_type(v_a_2119_, v_a_2084_, v_a_2085_, v_a_2086_, v_a_2087_);
 if (lean_obj_tag(v___x_2120_) == 0)
 {
@@ -5871,10 +5859,6 @@ lean_object* v_a_2189_; lean_object* v___x_2190_;
 v_a_2189_ = lean_ctor_get(v___x_2188_, 0);
 lean_inc(v_a_2189_);
 lean_dec_ref_known(v___x_2188_, 1);
-lean_inc(v_a_2171_);
-lean_inc_ref(v_a_2170_);
-lean_inc(v_a_2169_);
-lean_inc_ref(v_a_2168_);
 lean_inc_ref(v_r_2164_);
 v___x_2190_ = lean_infer_type(v_r_2164_, v_a_2168_, v_a_2169_, v_a_2170_, v_a_2171_);
 if (lean_obj_tag(v___x_2190_) == 0)
@@ -6160,10 +6144,6 @@ lean_object* v_a_2285_; lean_object* v___x_2286_;
 v_a_2285_ = lean_ctor_get(v___x_2284_, 0);
 lean_inc_n(v_a_2285_, 2);
 lean_dec_ref_known(v___x_2284_, 1);
-lean_inc(v_a_2257_);
-lean_inc_ref(v_a_2256_);
-lean_inc(v_a_2255_);
-lean_inc_ref(v_a_2254_);
 v___x_2286_ = lean_infer_type(v_a_2285_, v_a_2254_, v_a_2255_, v_a_2256_, v_a_2257_);
 if (lean_obj_tag(v___x_2286_) == 0)
 {

@@ -4124,10 +4124,6 @@ LEAN_EXPORT lean_object* l_Lean_Elab_WF_GuessLex_paramWFRel(lean_object* v_args_
 _start:
 {
 lean_object* v_a_1059_; lean_object* v___x_1067_; 
-lean_inc(v_a_1056_);
-lean_inc_ref(v_a_1055_);
-lean_inc(v_a_1054_);
-lean_inc_ref(v_a_1053_);
 v___x_1067_ = lean_infer_type(v_x_1052_, v_a_1053_, v_a_1054_, v_a_1055_, v_a_1056_);
 if (lean_obj_tag(v___x_1067_) == 0)
 {
@@ -4628,6 +4624,7 @@ v_reusejp_1206_:
 lean_object* v___x_1208_; lean_object* v___x_1209_; lean_object* v___x_1211_; 
 v___x_1208_ = l_Lean_Expr_fvarId_x21(v_a_1202_);
 v___x_1209_ = l_Lean_LocalContext_setUserName(v_fst_1187_, v___x_1208_, v___x_1203_);
+lean_dec(v___x_1208_);
 if (v_isShared_1190_ == 0)
 {
 lean_ctor_set(v___x_1189_, 1, v___x_1207_);
@@ -5003,10 +5000,6 @@ return v___x_1404_;
 else
 {
 lean_object* v___x_1407_; 
-lean_inc(v___y_1339_);
-lean_inc_ref(v___y_1338_);
-lean_inc(v___y_1337_);
-lean_inc_ref(v___y_1336_);
 lean_inc(v_a_1350_);
 v___x_1407_ = lean_infer_type(v_a_1350_, v___y_1336_, v___y_1337_, v___y_1338_, v___y_1339_);
 if (lean_obj_tag(v___x_1407_) == 0)
@@ -20308,10 +20301,6 @@ v_fn_7378_ = lean_ctor_get(v_toTerminationMeasure_7374_, 1);
 lean_inc_ref(v_fn_7378_);
 lean_dec_ref(v_toTerminationMeasure_7374_);
 v_arg_7379_ = l_Lean_Expr_beta(v_fn_7378_, v_args_7345_);
-lean_inc(v___y_7353_);
-lean_inc_ref(v___y_7352_);
-lean_inc(v___y_7351_);
-lean_inc_ref(v___y_7350_);
 lean_inc_ref(v_arg_7379_);
 v___x_7380_ = lean_infer_type(v_arg_7379_, v___y_7350_, v___y_7351_, v___y_7352_, v___y_7353_);
 if (lean_obj_tag(v___x_7380_) == 0)

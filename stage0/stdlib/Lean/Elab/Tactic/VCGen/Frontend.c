@@ -7188,10 +7188,6 @@ return v___x_2106_;
 v___jp_2107_:
 {
 lean_object* v___x_2109_; 
-lean_inc(v___y_2101_);
-lean_inc_ref(v___y_2100_);
-lean_inc(v___y_2099_);
-lean_inc_ref(v___y_2098_);
 v___x_2109_ = lean_whnf(v_val_2108_, v___y_2098_, v___y_2099_, v___y_2100_, v___y_2101_);
 if (lean_obj_tag(v___x_2109_) == 0)
 {
@@ -11850,10 +11846,6 @@ else
 {
 lean_object* v___x_3716_; lean_object* v___x_3717_; 
 v___x_3716_ = lean_array_fget_borrowed(v_xs_3703_, v_i_3706_);
-lean_inc(v___y_3710_);
-lean_inc_ref(v___y_3709_);
-lean_inc(v___y_3708_);
-lean_inc_ref(v___y_3707_);
 lean_inc(v___x_3716_);
 v___x_3717_ = lean_infer_type(v___x_3716_, v___y_3707_, v___y_3708_, v___y_3709_, v___y_3710_);
 if (lean_obj_tag(v___x_3717_) == 0)
@@ -12417,10 +12409,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Elab_Tactic_VCGen_Frontend_0__Lean_Ela
 _start:
 {
 lean_object* v_expectedTy_3980_; lean_object* v___y_3981_; lean_object* v___y_3982_; lean_object* v___y_3983_; lean_object* v___y_3984_; lean_object* v___y_3985_; lean_object* v___y_3986_; lean_object* v___x_4025_; 
-lean_inc(v_a_3977_);
-lean_inc_ref(v_a_3976_);
-lean_inc(v_a_3975_);
-lean_inc_ref(v_a_3974_);
 lean_inc_ref(v_progTy_3970_);
 v___x_4025_ = lean_infer_type(v_progTy_3970_, v_a_3974_, v_a_3975_, v_a_3976_, v_a_3977_);
 if (lean_obj_tag(v___x_4025_) == 0)

@@ -2492,10 +2492,6 @@ v___jp_481_:
 {
 lean_object* v___x_486_; lean_object* v___x_487_; 
 v___x_486_ = ((lean_object*)(l___private_Lean_Elab_Tactic_Grind_Main_0__Lean_Elab_Tactic_elabGrindPattern_elabCnstrRHS___closed__0));
-lean_inc(v___y_485_);
-lean_inc_ref(v___y_484_);
-lean_inc(v___y_483_);
-lean_inc_ref(v___y_482_);
 v___x_487_ = lean_grind_normalize(v_a_480_, v___x_486_, v___y_482_, v___y_483_, v___y_484_, v___y_485_);
 if (lean_obj_tag(v___x_487_) == 0)
 {

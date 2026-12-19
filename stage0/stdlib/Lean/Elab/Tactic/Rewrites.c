@@ -1040,7 +1040,6 @@ LEAN_EXPORT lean_object* l_Lean_Elab_Rewrites_evalExact___lam__2(lean_object* v_
 _start:
 {
 lean_object* v___x_435_; 
-lean_inc(v_f_425_);
 v___x_435_ = l_Lean_FVarId_findDecl_x3f___redArg(v_f_425_, v___y_430_);
 if (lean_obj_tag(v___x_435_) == 0)
 {

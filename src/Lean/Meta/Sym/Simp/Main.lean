@@ -62,7 +62,7 @@ def simpStep : Simproc := fun e => do
   | .letE .. => simpLet e
   | .app .. => if isLitApp e then return .rfl else simpAppArgs e
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_sym_simp]
 def simpImpl (e₁ : Expr) : SimpM Result := withIncRecDepth do
   let numSteps := (← get).numSteps

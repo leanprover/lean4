@@ -13,13 +13,14 @@ fi
 "$LAKE" resolve-deps
 
 STEPS='[.resolve_dependencies, .build_challenge, .export_challenge, .build_solution,
-  .export_solution, .compare_statements, .check_axioms]'
+  .export_solution, .compare_statements.comparator, .check_axioms]'
 
 # The report is all that is printed: nothing a child prints passes through.
 test_status_json 0 comparator --json --config config.json
 [ ! -s produced.err ]
-match_json '.version == "0.1.0" and .judgement == "accepted" and .sandboxed == true'
+match_json '.version == "0.2.0" and .judgement == "accepted" and .sandboxed == true'
 match_json ".report | $STEPS | all(.judgement == \"success\")"
+match_json '.report.compare_statements | keys == ["comparator"]'
 match_json '.report.kernel_reports | keys == ["Lean default"]'
 match_json '.report.kernel_reports["Lean default"].judgement == "success"'
 match_json '.report.config.solution_module == "Solution"'
@@ -62,8 +63,8 @@ test_status_json 1 comparator --json --config wrong.json
 [ ! -s produced.err ]
 match_json '.judgement == "failure"'
 match_json '.report.export_solution.judgement == "success"'
-match_json '.report.compare_statements.judgement == "failure"'
-match_json '.report.compare_statements.output.str.string |
+match_json '.report.compare_statements.comparator.judgement == "failure"'
+match_json '.report.compare_statements.comparator.output.str.string |
   contains("Challenge and solution theorem statement do not match")'
 match_json '.report.check_axioms.judgement == "skipped"'
 match_json '.report.kernel_reports["Lean default"].judgement == "skipped"'
@@ -71,7 +72,7 @@ match_json '.report.kernel_reports["Lean default"].judgement == "skipped"'
 test_status_json 1 comparator --json --config axiom.json
 [ ! -s produced.err ]
 match_json '.judgement == "failure"'
-match_json '.report.compare_statements.judgement == "success"'
+match_json '.report.compare_statements.comparator.judgement == "success"'
 match_json '.report.check_axioms.judgement == "failure"'
 match_json '.report.check_axioms.output.str.string | contains("helper")'
 match_json '.report.kernel_reports["Lean default"].judgement == "skipped"'
@@ -86,6 +87,42 @@ match_json '.report.kernel_reports.stub.judgement == "failure"'
 match_json '.report.kernel_reports.stub.output.proc.stdout == "stub out\n"'
 match_json '.report.kernel_reports.stub.output.proc.stderr | contains("stub err")'
 match_json '.report.kernel_reports["Lean default"].judgement == "success"'
+
+# A comparer is handed the two exports as its last arguments, and its verdict is both a comparison
+# and a kernel check.
+test_status_json 0 comparator --json --config compare-kernel.json
+[ ! -s produced.err ]
+match_json '.judgement == "accepted"'
+match_json ".report | $STEPS | all(.judgement == \"success\")"
+match_json '.report.compare_statements | keys == ["comparator", "stub"]'
+match_json '.report.kernel_reports | keys == ["Lean default", "stub"]'
+for key in compare_statements kernel_reports; do
+  match_json ".report.$key.stub.judgement == \"success\""
+  match_json ".report.$key.stub.output.proc.stdout == \"compare 2\n\""
+done
+match_json '.report.config.external_kernels.stub.comparer == true'
+
+# Its rejection fails both, and does not stop the other kernels.
+test_status_json 1 comparator --json --config compare-kernel-reject.json
+[ ! -s produced.err ]
+match_json '.judgement == "failure"'
+match_json ".report | $STEPS | all(.judgement == \"success\")"
+for key in compare_statements kernel_reports; do
+  match_json ".report.$key.stub.judgement == \"failure\""
+  match_json ".report.$key.stub.output.proc.stdout == \"stub out\n\""
+  match_json ".report.$key.stub.output.proc.stderr | contains(\"stub err\")"
+done
+match_json '.report.kernel_reports["Lean default"].judgement == "success"'
+test_status_out 1 'stub kernel rejected the solution or its statements' \
+  comparator --config compare-kernel-reject.json
+match_text 'error: stub exited with 3' produced.out
+
+# A mismatch found by comparator itself skips it like every other kernel.
+test_status_json 1 comparator --json --config compare-kernel-wrong.json
+[ ! -s produced.err ]
+match_json '.report.compare_statements.comparator.judgement == "failure"'
+match_json '.report.compare_statements.stub.judgement == "skipped"'
+match_json '.report.kernel_reports.stub.judgement == "skipped"'
 
 # Steps an export stands in for are skipped.
 TARGETS=(
@@ -122,5 +159,7 @@ match_text 'could not read the configuration' produced.err
 # runs itself.
 test_status_out 2 'the external kernel `con-ron` has the name of a kernel Lake runs itself' \
   comparator --config clash.json --paranoid
+test_status_out 2 "the external kernel \`comparator\` has the name of Lake's own comparer" \
+  comparator --config compare-clash.json
 
 rm -f produced.out produced.json produced.err

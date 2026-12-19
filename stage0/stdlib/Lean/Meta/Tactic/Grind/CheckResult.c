@@ -511,22 +511,22 @@ case 2:
 {
 switch(v_r_u2081_159_)
 {
-case 0:
+case 2:
 {
 uint8_t v___x_164_; 
-v___x_164_ = 1;
+v___x_164_ = 0;
 return v___x_164_;
 }
-case 1:
+case 3:
 {
 uint8_t v___x_165_; 
-v___x_165_ = 1;
+v___x_165_ = 0;
 return v___x_165_;
 }
 default: 
 {
 uint8_t v___x_166_; 
-v___x_166_ = 0;
+v___x_166_ = 1;
 return v___x_166_;
 }
 }
@@ -612,17 +612,17 @@ case 2:
 {
 switch(v_r_u2082_186_)
 {
-case 0:
+case 2:
 {
-return v_r_u2081_185_;
+return v_r_u2082_186_;
 }
-case 1:
+case 3:
 {
-return v_r_u2081_185_;
+return v_r_u2082_186_;
 }
 default: 
 {
-return v_r_u2082_186_;
+return v_r_u2081_185_;
 }
 }
 }

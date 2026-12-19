@@ -1384,9 +1384,9 @@ LEAN_EXPORT lean_obj_res lean_byte_array_set_panic(lean_obj_arg a);
 #if defined(__GNUC__) || defined(__clang__)
 /* Unlike byte-wise or `memcpy` stores, stores through this type cannot alias an object header's
    `m_rc` under type-based alias analysis, which lets compilers hoist the exclusivity check of
-   `lean_byte_array_uset_uint{16,32,64}_le` out of loops. */
-typedef struct __attribute__((packed)) { uint16_t m_val; } lean_unaligned_uint16;
-typedef struct __attribute__((packed)) { uint32_t m_val; } lean_unaligned_uint32;
+   `lean_byte_array_uset_uint64_le` out of loops, such as those of big number arithmetic. It must be
+   the only type that `ByteArray` contents are stored through: compilers may reorder overlapping
+   stores through different types. */
 typedef struct __attribute__((packed)) { uint64_t m_val; } lean_unaligned_uint64;
 #endif
 
@@ -1413,7 +1413,7 @@ static inline lean_obj_res lean_byte_array_uset_uint32_le(lean_obj_arg a, size_t
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uset_uint32_le` assumes a little-endian platform
 #endif
-    ((lean_unaligned_uint32 *)p)->m_val = v;
+    __builtin_memcpy(p, &v, sizeof(v));
 #else
     p[0] = (uint8_t)v;
     p[1] = (uint8_t)(v >> 8);
@@ -1446,7 +1446,7 @@ static inline lean_obj_res lean_byte_array_uset_uint16_le(lean_obj_arg a, size_t
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error `lean_byte_array_uset_uint16_le` assumes a little-endian platform
 #endif
-    ((lean_unaligned_uint16 *)p)->m_val = v;
+    __builtin_memcpy(p, &v, sizeof(v));
 #else
     p[0] = (uint8_t)v;
     p[1] = (uint8_t)(v >> 8);
@@ -1758,7 +1758,23 @@ static inline lean_obj_res lean_thunk_get_own(b_lean_obj_arg t) {
 
 LEAN_EXPORT void lean_init_task_manager(void);
 LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers);
+/* First settles pending libuv operations: writes and shutdowns get up to 2 seconds, then every other
+   operation fails with the error `IO.Error.isCanceled` matches, as does every new one until the next
+   `lean_init_task_manager`, and `IO.checkCanceled` holds in every task. If a blocked
+   `(sync := true)` continuation keeps the event loop thread, or a continuation of a failed operation
+   does not return, gives up on it once no task is queued or running and returns without finalizing
+   the task manager, which that continuation still needs and the next `lean_init_task_manager` reuses
+   once the loop thread is free and what the finalization took is settled. The next
+   `lean_finalize_task_manager` also waits for such a continuation. Never returns once an
+   `IO.Process.exit` has started. */
 LEAN_EXPORT void lean_finalize_task_manager(void);
+/* Call last before the process exits with `code`, after `lean_finalize_task_manager`: makes libuv safe
+   for `exit()` by taking the event loop lock for good, so that every later libuv call blocks. If
+   `lean_finalize_task_manager` gave up on a continuation, or the lock is not free or a running DNS
+   lookup or random-byte request has not completed within a second, ends the process with `code`
+   instead as `IO.Process.forceExit` does, after flushing standard output and standard error. Never
+   returns while an `IO.Process.exit` is ending the process. */
+LEAN_EXPORT void lean_finalize_for_exit_with_code(int code);
 
 /* All priorities above `Task.Priority.max` mean the same; `UINT_MAX` is reserved for synchronous tasks. */
 static inline unsigned lean_task_prio_of_nat(lean_obj_arg prio) {

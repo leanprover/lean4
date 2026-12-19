@@ -303,7 +303,10 @@ def transform
     let mut discrInfos' := #[]
     for arg in motiveArgs, discr in discrs', di in matcherApp.discrInfos do
       if addEqualities && di.hName?.isNone then
-        if ← isProof arg then
+        -- Equations about proofs carry no information. An exception is a `casesOn` on a proof
+        -- variable (e.g. packed proof arguments of well-founded recursion, which are a `PSigma`
+        -- in `Prop`), where the equation lets `subst` eliminate that variable.
+        if !(isCasesOn && discr.isFVar) && (← isProof arg) then
           addHEqualities := addHEqualities.push none
           discrInfos' := discrInfos'.push di
         else

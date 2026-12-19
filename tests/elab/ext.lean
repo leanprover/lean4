@@ -196,3 +196,27 @@ theorem Sigma.ext' {β : α → Type _} (p q : (i : α) × β i)
     (h2 : h1 ▸ p.2 = q.2) :
     p = q := by
   cases p; cases q; cases h1; cases h2; rfl
+
+/-!
+The tactic reports application failures.
+-/
+section
+@[local ext (iff := false)] theorem weirdExt {α} {x y : α} [BEq α] [LawfulBEq α] (h : x == y) :
+  x = y := beq_iff_eq.mp h
+
+/--
+error: No applicable extensionality theorem found for type
+  α
+
+Cannot apply `weirdExt`. Error: failed to synthesize
+  LawfulBEq α
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+
+Note: Extensionality theorems can be registered by marking them with the `[ext]` attribute
+-/
+#guard_msgs in
+example {α : Type} (x y : α) : x = y := by
+  ext1
+
+end

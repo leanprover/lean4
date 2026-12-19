@@ -6918,10 +6918,6 @@ goto v_resetjp_1967_;
 v_resetjp_1967_:
 {
 lean_object* v___x_1970_; 
-lean_inc(v___y_1961_);
-lean_inc_ref(v___y_1960_);
-lean_inc(v___y_1959_);
-lean_inc_ref(v___y_1958_);
 lean_inc(v_head_1965_);
 v___x_1970_ = lean_infer_type(v_head_1965_, v___y_1958_, v___y_1959_, v___y_1960_, v___y_1961_);
 if (lean_obj_tag(v___x_1970_) == 0)
@@ -7698,10 +7694,6 @@ if (v___x_2230_ == 0)
 {
 lean_object* v___x_2231_; 
 lean_del_object(v___x_2227_);
-lean_inc(v_a_2177_);
-lean_inc_ref(v_a_2176_);
-lean_inc(v_a_2175_);
-lean_inc_ref(v_a_2174_);
 lean_inc_ref(v_e_2173_);
 v___x_2231_ = lean_whnf(v_e_2173_, v_a_2174_, v_a_2175_, v_a_2176_, v_a_2177_);
 if (lean_obj_tag(v___x_2231_) == 0)

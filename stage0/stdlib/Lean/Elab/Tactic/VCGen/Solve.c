@@ -4303,6 +4303,7 @@ v_lctx_1214_ = lean_ctor_get(v_a_1213_, 1);
 lean_inc_ref(v_lctx_1214_);
 lean_dec(v_a_1213_);
 v___x_1215_ = lean_local_ctx_num_indices(v_lctx_1214_);
+lean_dec_ref(v_lctx_1214_);
 lean_inc(v_a_1211_);
 v___x_1325_ = l_Lean_Elab_Tactic_VCGen_simpGoalTelescope___redArg(v_a_1211_, v_a_1195_, v_a_1196_, v_a_1200_, v_a_1201_, v_a_1202_, v_a_1203_, v_a_1204_, v_a_1205_);
 if (lean_obj_tag(v___x_1325_) == 0)
@@ -7134,8 +7135,8 @@ v_resetjp_2166_:
 {
 lean_object* v_lctx_2169_; lean_object* v___x_2170_; 
 v_lctx_2169_ = lean_ctor_get(v_a_2159_, 2);
-lean_inc_ref(v_lctx_2169_);
 v___x_2170_ = lean_local_ctx_find(v_lctx_2169_, v_val_2165_);
+lean_dec(v_val_2165_);
 if (lean_obj_tag(v___x_2170_) == 1)
 {
 lean_object* v_val_2171_; lean_object* v___x_2172_; size_t v___x_2173_; size_t v___x_2174_; uint8_t v___x_2175_; 
@@ -21833,10 +21834,6 @@ if (lean_obj_tag(v_a_7103_) == 1)
 {
 lean_object* v_val_7109_; lean_object* v___x_7110_; 
 v_val_7109_ = lean_ctor_get(v_a_7103_, 0);
-lean_inc(v___y_7078_);
-lean_inc_ref(v___y_7077_);
-lean_inc(v___y_7076_);
-lean_inc_ref(v___y_7075_);
 lean_inc(v___x_7104_);
 v___x_7110_ = lean_infer_type(v___x_7104_, v___y_7075_, v___y_7076_, v___y_7077_, v___y_7078_);
 if (lean_obj_tag(v___x_7110_) == 0)

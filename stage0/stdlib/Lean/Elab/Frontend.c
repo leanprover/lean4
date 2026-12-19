@@ -7250,6 +7250,7 @@ v___f_2366_ = ((lean_object*)(l_Lean_Elab_runFrontend___closed__1));
 v___x_2367_ = l_Lean_Elab_Command_instInhabitedScope_default;
 v___x_2368_ = lean_io_mono_nanos_now();
 v___x_2369_ = lean_float_of_nat(v___x_2368_);
+lean_dec(v___x_2368_);
 v___x_2370_ = lean_float_once(&l_Lean_Elab_runFrontend___closed__2, &l_Lean_Elab_runFrontend___closed__2_once, _init_l_Lean_Elab_runFrontend___closed__2);
 v___x_2371_ = lean_float_div(v___x_2369_, v___x_2370_);
 v___x_2725_ = l_Lean_restrictMetaIfRequested(v_opts_2344_);

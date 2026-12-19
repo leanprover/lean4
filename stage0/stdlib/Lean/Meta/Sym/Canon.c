@@ -6536,10 +6536,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Meta_Sym_Canon_0__Lean_Meta_Sym_Canon_
 _start:
 {
 lean_object* v___x_1884_; 
-lean_inc(v_a_1882_);
-lean_inc_ref(v_a_1881_);
-lean_inc(v_a_1880_);
-lean_inc_ref(v_a_1879_);
 lean_inc_ref(v_e_1874_);
 v___x_1884_ = lean_infer_type(v_e_1874_, v_a_1879_, v_a_1880_, v_a_1881_, v_a_1882_);
 if (lean_obj_tag(v___x_1884_) == 0)
@@ -9221,10 +9217,6 @@ lean_object* v_a_2596_; lean_object* v___x_2597_;
 v_a_2596_ = lean_ctor_get(v___x_2595_, 0);
 lean_inc(v_a_2596_);
 lean_dec_ref_known(v___x_2595_, 1);
-lean_inc(v___y_2551_);
-lean_inc_ref(v___y_2550_);
-lean_inc(v___y_2549_);
-lean_inc_ref(v___y_2548_);
 lean_inc(v___x_2588_);
 v___x_2597_ = lean_infer_type(v___x_2588_, v___y_2548_, v___y_2549_, v___y_2550_, v___y_2551_);
 if (lean_obj_tag(v___x_2597_) == 0)
@@ -11686,7 +11678,7 @@ _start:
 lean_object* v___x_3167_; lean_object* v___x_3168_; lean_object* v___x_3169_; lean_object* v___x_3170_; lean_object* v___x_3171_; lean_object* v___x_3172_; 
 v___x_3167_ = ((lean_object*)(l___private_Lean_Meta_Sym_Canon_0__Lean_Meta_Sym_Canon_canon_canonProj___closed__2));
 v___x_3168_ = lean_unsigned_to_nat(18u);
-v___x_3169_ = lean_unsigned_to_nat(1986u);
+v___x_3169_ = lean_unsigned_to_nat(1987u);
 v___x_3170_ = ((lean_object*)(l___private_Lean_Meta_Sym_Canon_0__Lean_Meta_Sym_Canon_canon_canonProj___closed__1));
 v___x_3171_ = ((lean_object*)(l___private_Lean_Meta_Sym_Canon_0__Lean_Meta_Sym_Canon_canon_canonProj___closed__0));
 v___x_3172_ = l_mkPanicMessageWithDecl(v___x_3171_, v___x_3170_, v___x_3169_, v___x_3168_, v___x_3167_);

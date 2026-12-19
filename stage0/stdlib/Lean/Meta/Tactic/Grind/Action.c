@@ -6787,16 +6787,6 @@ _start:
 {
 lean_object* v___x_2592_; lean_object* v___x_2593_; 
 v___x_2592_ = lean_st_mk_ref(v_snd_2581_);
-lean_inc(v___y_2590_);
-lean_inc_ref(v___y_2589_);
-lean_inc(v___y_2588_);
-lean_inc_ref(v___y_2587_);
-lean_inc(v___y_2586_);
-lean_inc_ref(v___y_2585_);
-lean_inc(v___y_2584_);
-lean_inc_ref(v___y_2583_);
-lean_inc(v___y_2582_);
-lean_inc(v___x_2592_);
 v___x_2593_ = lean_grind_process_to_do(v___x_2592_, v___y_2582_, v___y_2583_, v___y_2584_, v___y_2585_, v___y_2586_, v___y_2587_, v___y_2588_, v___y_2589_, v___y_2590_);
 if (lean_obj_tag(v___x_2593_) == 0)
 {

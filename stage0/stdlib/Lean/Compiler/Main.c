@@ -1159,6 +1159,7 @@ lean_object* v___x_393_; lean_object* v___x_394_; double v___x_395_; double v___
 v___x_393_ = l_Lean_trace_profiler_threshold;
 v___x_394_ = l_Lean_Option_get___at___00Lean_Compiler_compile_spec__1(v_opts_317_, v___x_393_);
 v___x_395_ = lean_float_of_nat(v___x_394_);
+lean_dec(v___x_394_);
 v___x_396_ = lean_float_once(&l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Compiler_compile_spec__4___closed__3, &l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Compiler_compile_spec__4___closed__3_once, _init_l___private_Lean_Util_Trace_0__Lean_withTraceNode_postCallback___at___00Lean_Compiler_compile_spec__4___closed__3);
 v___x_397_ = lean_float_div(v___x_395_, v___x_396_);
 v___y_386_ = v___x_397_;
@@ -1170,6 +1171,7 @@ lean_object* v___x_398_; lean_object* v___x_399_; double v___x_400_;
 v___x_398_ = l_Lean_trace_profiler_threshold;
 v___x_399_ = l_Lean_Option_get___at___00Lean_Compiler_compile_spec__1(v_opts_317_, v___x_398_);
 v___x_400_ = lean_float_of_nat(v___x_399_);
+lean_dec(v___x_399_);
 v___y_386_ = v___x_400_;
 goto v___jp_385_;
 }
@@ -1627,7 +1629,9 @@ v___jp_467_:
 lean_object* v___x_475_; double v___x_476_; double v___x_477_; lean_object* v___x_478_; lean_object* v___x_479_; lean_object* v___x_480_; lean_object* v___x_481_; lean_object* v___x_482_; 
 v___x_475_ = lean_io_get_num_heartbeats();
 v___x_476_ = lean_float_of_nat(v___y_471_);
+lean_dec(v___y_471_);
 v___x_477_ = lean_float_of_nat(v___x_475_);
+lean_dec(v___x_475_);
 v___x_478_ = lean_box_float(v___x_476_);
 v___x_479_ = lean_box_float(v___x_477_);
 v___x_480_ = lean_alloc_ctor(0, 2, 0);
@@ -1646,9 +1650,11 @@ v___jp_483_:
 lean_object* v___x_491_; double v___x_492_; double v___x_493_; double v___x_494_; double v___x_495_; double v___x_496_; lean_object* v___x_497_; lean_object* v___x_498_; lean_object* v___x_499_; lean_object* v___x_500_; lean_object* v___x_501_; 
 v___x_491_ = lean_io_mono_nanos_now();
 v___x_492_ = lean_float_of_nat(v___y_488_);
+lean_dec(v___y_488_);
 v___x_493_ = lean_float_once(&l_Lean_Compiler_compile___lam__1___closed__0, &l_Lean_Compiler_compile___lam__1___closed__0_once, _init_l_Lean_Compiler_compile___lam__1___closed__0);
 v___x_494_ = lean_float_div(v___x_492_, v___x_493_);
 v___x_495_ = lean_float_of_nat(v___x_491_);
+lean_dec(v___x_491_);
 v___x_496_ = lean_float_div(v___x_495_, v___x_493_);
 v___x_497_ = lean_box_float(v___x_494_);
 v___x_498_ = lean_box_float(v___x_496_);

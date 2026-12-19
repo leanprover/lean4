@@ -2722,7 +2722,7 @@ return v___x_902_;
 else
 {
 lean_object* v_head_903_; lean_object* v___x_904_; lean_object* v___x_905_; 
-lean_inc(v_tail_900_);
+lean_inc_ref(v_tail_900_);
 v_head_903_ = lean_ctor_get(v_x_897_, 0);
 lean_inc(v_head_903_);
 lean_dec_ref_known(v_x_897_, 2);

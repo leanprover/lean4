@@ -88,6 +88,7 @@ LEAN_EXPORT lean_object* l___private_Std_Time_Date_ValidDate_0__Std_Time_ValidDa
 LEAN_EXPORT lean_object* l___private_Std_Time_Date_ValidDate_0__Std_Time_ValidDate_ofOrdinal_go___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Time_Date_ValidDate_0__Std_Time_ValidDate_ofOrdinal_go(uint8_t, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Time_Date_ValidDate_0__Std_Time_ValidDate_ofOrdinal_go___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Nat_cast___at___00Std_Time_ValidDate_ofOrdinal_spec__0(lean_object*);
 static lean_once_cell_t l_Std_Time_ValidDate_ofOrdinal___closed__0_once = LEAN_ONCE_CELL_INITIALIZER;
 static lean_object* l_Std_Time_ValidDate_ofOrdinal___closed__0;
 static lean_once_cell_t l_Std_Time_ValidDate_ofOrdinal___closed__1_once = LEAN_ONCE_CELL_INITIALIZER;
@@ -558,112 +559,120 @@ lean_dec(v_ordinal_149_);
 return v_res_155_;
 }
 }
+LEAN_EXPORT lean_object* l_Nat_cast___at___00Std_Time_ValidDate_ofOrdinal_spec__0(lean_object* v_a_156_){
+_start:
+{
+lean_object* v___x_157_; 
+v___x_157_ = lean_nat_to_int(v_a_156_);
+return v___x_157_;
+}
+}
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__0(void){
 _start:
 {
-lean_object* v___x_156_; lean_object* v___x_157_; 
-v___x_156_ = lean_unsigned_to_nat(11u);
-v___x_157_ = lean_nat_to_int(v___x_156_);
-return v___x_157_;
+lean_object* v___x_158_; lean_object* v___x_159_; 
+v___x_158_ = lean_unsigned_to_nat(11u);
+v___x_159_ = lean_nat_to_int(v___x_158_);
+return v___x_159_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__1(void){
 _start:
 {
-lean_object* v___x_158_; lean_object* v___x_159_; lean_object* v___x_160_; 
-v___x_158_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__0, &l_Std_Time_ValidDate_ofOrdinal___closed__0_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__0);
-v___x_159_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
-v___x_160_ = lean_int_add(v___x_159_, v___x_158_);
-return v___x_160_;
+lean_object* v___x_160_; lean_object* v___x_161_; lean_object* v___x_162_; 
+v___x_160_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__0, &l_Std_Time_ValidDate_ofOrdinal___closed__0_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__0);
+v___x_161_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
+v___x_162_ = lean_int_add(v___x_161_, v___x_160_);
+return v___x_162_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__2(void){
 _start:
 {
-lean_object* v___x_161_; lean_object* v___x_162_; lean_object* v___x_163_; 
-v___x_161_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
-v___x_162_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__1, &l_Std_Time_ValidDate_ofOrdinal___closed__1_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__1);
-v___x_163_ = lean_int_sub(v___x_162_, v___x_161_);
-return v___x_163_;
+lean_object* v___x_163_; lean_object* v___x_164_; lean_object* v___x_165_; 
+v___x_163_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
+v___x_164_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__1, &l_Std_Time_ValidDate_ofOrdinal___closed__1_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__1);
+v___x_165_ = lean_int_sub(v___x_164_, v___x_163_);
+return v___x_165_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__3(void){
 _start:
 {
-lean_object* v___x_164_; lean_object* v___x_165_; lean_object* v_range_166_; 
-v___x_164_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
-v___x_165_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__2, &l_Std_Time_ValidDate_ofOrdinal___closed__2_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__2);
-v_range_166_ = lean_int_add(v___x_165_, v___x_164_);
-return v_range_166_;
+lean_object* v___x_166_; lean_object* v___x_167_; lean_object* v_range_168_; 
+v___x_166_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
+v___x_167_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__2, &l_Std_Time_ValidDate_ofOrdinal___closed__2_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__2);
+v_range_168_ = lean_int_add(v___x_167_, v___x_166_);
+return v_range_168_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__4(void){
 _start:
 {
-lean_object* v_range_167_; lean_object* v___x_168_; lean_object* v___x_169_; 
-v_range_167_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__3, &l_Std_Time_ValidDate_ofOrdinal___closed__3_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__3);
-v___x_168_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__5, &l_Std_Time_instInhabitedValidDate___redArg___closed__5_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__5);
-v___x_169_ = lean_int_emod(v___x_168_, v_range_167_);
-return v___x_169_;
+lean_object* v_range_169_; lean_object* v___x_170_; lean_object* v___x_171_; 
+v_range_169_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__3, &l_Std_Time_ValidDate_ofOrdinal___closed__3_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__3);
+v___x_170_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__5, &l_Std_Time_instInhabitedValidDate___redArg___closed__5_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__5);
+v___x_171_ = lean_int_emod(v___x_170_, v_range_169_);
+return v___x_171_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__5(void){
 _start:
 {
-lean_object* v_range_170_; lean_object* v___x_171_; lean_object* v___x_172_; 
-v_range_170_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__3, &l_Std_Time_ValidDate_ofOrdinal___closed__3_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__3);
-v___x_171_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__4, &l_Std_Time_ValidDate_ofOrdinal___closed__4_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__4);
-v___x_172_ = lean_int_add(v___x_171_, v_range_170_);
-return v___x_172_;
+lean_object* v_range_172_; lean_object* v___x_173_; lean_object* v___x_174_; 
+v_range_172_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__3, &l_Std_Time_ValidDate_ofOrdinal___closed__3_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__3);
+v___x_173_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__4, &l_Std_Time_ValidDate_ofOrdinal___closed__4_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__4);
+v___x_174_ = lean_int_add(v___x_173_, v_range_172_);
+return v___x_174_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__6(void){
 _start:
 {
-lean_object* v_range_173_; lean_object* v___x_174_; lean_object* v___x_175_; 
-v_range_173_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__3, &l_Std_Time_ValidDate_ofOrdinal___closed__3_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__3);
-v___x_174_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__5, &l_Std_Time_ValidDate_ofOrdinal___closed__5_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__5);
-v___x_175_ = lean_int_emod(v___x_174_, v_range_173_);
-return v___x_175_;
+lean_object* v_range_175_; lean_object* v___x_176_; lean_object* v___x_177_; 
+v_range_175_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__3, &l_Std_Time_ValidDate_ofOrdinal___closed__3_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__3);
+v___x_176_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__5, &l_Std_Time_ValidDate_ofOrdinal___closed__5_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__5);
+v___x_177_ = lean_int_emod(v___x_176_, v_range_175_);
+return v___x_177_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__7(void){
 _start:
 {
-lean_object* v___x_176_; lean_object* v___x_177_; lean_object* v___x_178_; 
-v___x_176_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
-v___x_177_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__6, &l_Std_Time_ValidDate_ofOrdinal___closed__6_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__6);
-v___x_178_ = lean_int_add(v___x_177_, v___x_176_);
-return v___x_178_;
+lean_object* v___x_178_; lean_object* v___x_179_; lean_object* v___x_180_; 
+v___x_178_ = lean_obj_once(&l_Std_Time_instInhabitedValidDate___redArg___closed__0, &l_Std_Time_instInhabitedValidDate___redArg___closed__0_once, _init_l_Std_Time_instInhabitedValidDate___redArg___closed__0);
+v___x_179_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__6, &l_Std_Time_ValidDate_ofOrdinal___closed__6_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__6);
+v___x_180_ = lean_int_add(v___x_179_, v___x_178_);
+return v___x_180_;
 }
 }
 static lean_object* _init_l_Std_Time_ValidDate_ofOrdinal___closed__8(void){
 _start:
 {
-lean_object* v___x_179_; lean_object* v___x_180_; 
-v___x_179_ = lean_unsigned_to_nat(0u);
-v___x_180_ = lean_nat_to_int(v___x_179_);
-return v___x_180_;
+lean_object* v___x_181_; lean_object* v___x_182_; 
+v___x_181_ = lean_unsigned_to_nat(0u);
+v___x_182_ = lean_nat_to_int(v___x_181_);
+return v___x_182_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Time_ValidDate_ofOrdinal(uint8_t v_leap_181_, lean_object* v_ordinal_182_){
+LEAN_EXPORT lean_object* l_Std_Time_ValidDate_ofOrdinal(uint8_t v_leap_183_, lean_object* v_ordinal_184_){
 _start:
 {
-lean_object* v___x_183_; lean_object* v___x_184_; lean_object* v___x_185_; 
-v___x_183_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__7, &l_Std_Time_ValidDate_ofOrdinal___closed__7_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__7);
-v___x_184_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__8, &l_Std_Time_ValidDate_ofOrdinal___closed__8_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__8);
-v___x_185_ = l___private_Std_Time_Date_ValidDate_0__Std_Time_ValidDate_ofOrdinal_go___redArg(v_leap_181_, v_ordinal_182_, v___x_183_, v___x_184_);
-return v___x_185_;
+lean_object* v___x_185_; lean_object* v___x_186_; lean_object* v___x_187_; 
+v___x_185_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__7, &l_Std_Time_ValidDate_ofOrdinal___closed__7_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__7);
+v___x_186_ = lean_obj_once(&l_Std_Time_ValidDate_ofOrdinal___closed__8, &l_Std_Time_ValidDate_ofOrdinal___closed__8_once, _init_l_Std_Time_ValidDate_ofOrdinal___closed__8);
+v___x_187_ = l___private_Std_Time_Date_ValidDate_0__Std_Time_ValidDate_ofOrdinal_go___redArg(v_leap_183_, v_ordinal_184_, v___x_185_, v___x_186_);
+return v___x_187_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_Time_ValidDate_ofOrdinal___boxed(lean_object* v_leap_186_, lean_object* v_ordinal_187_){
+LEAN_EXPORT lean_object* l_Std_Time_ValidDate_ofOrdinal___boxed(lean_object* v_leap_188_, lean_object* v_ordinal_189_){
 _start:
 {
-uint8_t v_leap_boxed_188_; lean_object* v_res_189_; 
-v_leap_boxed_188_ = lean_unbox(v_leap_186_);
-v_res_189_ = l_Std_Time_ValidDate_ofOrdinal(v_leap_boxed_188_, v_ordinal_187_);
-lean_dec(v_ordinal_187_);
-return v_res_189_;
+uint8_t v_leap_boxed_190_; lean_object* v_res_191_; 
+v_leap_boxed_190_ = lean_unbox(v_leap_188_);
+v_res_191_ = l_Std_Time_ValidDate_ofOrdinal(v_leap_boxed_190_, v_ordinal_189_);
+lean_dec(v_ordinal_189_);
+return v_res_191_;
 }
 }
 lean_object* runtime_initialize_Std_Time_Date_Unit_Month(uint8_t builtin);

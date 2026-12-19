@@ -82,6 +82,17 @@ private structure Walk where
 
 private abbrev WalkM := MonadCacheT ExprStructEq Expr SimpM
 
+/--
+Runs `x`, the visit below a binder, with an empty cache if the binder added a local instance, and
+restores the cache afterwards. The guard runs instance synthesis, so a result of the walk can depend
+on the local instances, while the cache uses only the term as its key.
+-/
+private def withCacheBelowBinder (numLocalInstances : Nat) (x : WalkM α) : WalkM α := do
+  if (← getLocalInstances).size == numLocalInstances then return ← x
+  let saved ← MonadHashMapCacheAdapter.getCache (α := ExprStructEq) (β := Expr)
+  MonadHashMapCacheAdapter.modifyCache (α := ExprStructEq) (β := Expr) fun _ => {}
+  try x finally MonadHashMapCacheAdapter.modifyCache (α := ExprStructEq) (β := Expr) fun _ => saved
+
 mutual
 
 private partial def visit (w : Walk) (guard? : Option StepGuard) (e : Expr) : WalkM Expr := do
@@ -134,8 +145,9 @@ private partial def visitLambda (w : Walk) (guard? : Option StepGuard) (fvars : 
     let eInst := e.instantiateRev fvars
     let dGuard? := subtermGuard guard? fun d =>
       mkLambdaFVars fvars (eInst.updateLambdaE! d eInst.bindingBody!)
+    let numLocalInstances := (← getLocalInstances).size
     withLocalDecl n c (← visit w dGuard? (d.instantiateRev fvars)) fun x =>
-      visitLambda w guard? (fvars.push x) b
+      withCacheBelowBinder numLocalInstances <| visitLambda w guard? (fvars.push x) b
   | e =>
     let rebuild (b : Expr) := mkLambdaFVars (usedLetOnly := w.usedLetOnly) fvars b
     let b ← visit w (subtermGuard guard? rebuild) (e.instantiateRev fvars)
@@ -148,8 +160,9 @@ private partial def visitForall (w : Walk) (guard? : Option StepGuard) (fvars : 
     let eInst := e.instantiateRev fvars
     let dGuard? := subtermGuard guard? fun d =>
       mkForallFVars fvars (eInst.updateForallE! d eInst.bindingBody!)
+    let numLocalInstances := (← getLocalInstances).size
     withLocalDecl n c (← visit w dGuard? (d.instantiateRev fvars)) fun x =>
-      visitForall w guard? (fvars.push x) b
+      withCacheBelowBinder numLocalInstances <| visitForall w guard? (fvars.push x) b
   | e =>
     let rebuild (b : Expr) := mkForallFVars (usedLetOnly := w.usedLetOnly) fvars b
     let b ← visit w (subtermGuard guard? rebuild) (e.instantiateRev fvars)
@@ -167,8 +180,9 @@ private partial def visitLet (w : Walk) (guard? : Option StepGuard) (fvars : Arr
         (eInst.updateLetE! t v eInst.letBody!)
     let t' ← visit w (subtermGuard guard? fun t => rebuild t v) t
     let v ← visit w (subtermGuard guard? fun v => rebuild t' v) v
+    let numLocalInstances := (← getLocalInstances).size
     withLetDecl n t' v (nondep := nondep) fun x =>
-      visitLet w guard? (fvars.push x) b
+      withCacheBelowBinder numLocalInstances <| visitLet w guard? (fvars.push x) b
   | e =>
     let rebuild (b : Expr) :=
       mkLetFVars (usedLetOnly := w.usedLetOnly) (generalizeNondepLet := false) fvars b

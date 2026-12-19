@@ -267,6 +267,17 @@ where
 We use `withNewLemmas` whenever updating the local context.
 -/
 def withNewLemmas {α} (xs : Array Expr) (f : SimpM α) : SimpM α := do
+  -- Under `backward.dsimp.preventMistypedInstances`, results can depend on the local instances
+  -- (see `Simp.InstanceGuard`), so the caches must not cross a binder that adds one.
+  if (← getContext).preventMistypedInstances then
+    let localInstances ← getLocalInstances
+    if xs.any fun x => localInstances.any (·.fvar == x) then
+      let dsimpCache := (← get).dsimpCache
+      modify fun s => { s with dsimpCache := {} }
+      return ← try withFreshCache (withNewLemmasCore xs f)
+        finally modify fun s => { s with dsimpCache }
+  withNewLemmasCore xs f
+where withNewLemmasCore (xs : Array Expr) (f : SimpM α) : SimpM α := do
   if (← getConfig).contextual then
     withFreshCache do
       let mut s ← getSimpTheorems

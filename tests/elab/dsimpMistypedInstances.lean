@@ -747,3 +747,30 @@ example : @fam 1 natZero instXNatZero = 1 := by
   dsimp -failIfUnchanged only [natZero_def]
   guard_target =ₛ @fam 1 natZero instXNatZero = 1
   rfl
+
+/-!
+## Local instances and the cache
+
+The guard runs instance synthesis, so its answer depends on the local instances. Below the binder
+`[X 0]`, the local instance is a usable replacement for `instXNatZero` (the class `X` has no
+fields), and `dsimp` admits `natZero ↦ 0`. Outside it, `dsimp` refuses. The cache must not carry
+a result across such a binder, in either direction.
+-/
+
+opaque PX {α : Type} : α → Prop
+
+#guard_msgs in
+set_option warning.simp.mistypedInstance false in
+example (h : PX (@g natZero instXNatZero, fun [X 0] => @g 0 instXNatZero)) :
+    PX (@g natZero instXNatZero, fun [X 0] => @g natZero instXNatZero) := by
+  dsimp only [natZero_def]
+  guard_target =ₛ PX (@g natZero instXNatZero, fun [X 0] => @g 0 instXNatZero)
+  exact h
+
+#guard_msgs in
+set_option warning.simp.mistypedInstance false in
+example (h : PX (fun [X 0] => @g 0 instXNatZero, @g natZero instXNatZero)) :
+    PX (fun [X 0] => @g natZero instXNatZero, @g natZero instXNatZero) := by
+  dsimp only [natZero_def]
+  guard_target =ₛ PX (fun [X 0] => @g 0 instXNatZero, @g natZero instXNatZero)
+  exact h

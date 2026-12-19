@@ -11,6 +11,7 @@ import all Init.Data.BitVec.BasicAux
 public import Init.Data.Fin.Lemmas
 public import Init.Data.List.BasicAux
 import Init.Data.List.Lemmas
+import Init.Data.List.Impl
 import Init.Data.List.TakeDrop
 import Init.Data.List.Nat.TakeDrop
 public import Init.Data.BitVec.Basic
@@ -617,6 +618,11 @@ theorem toInt_eq_toNat_bmod (x : BitVec n) : x.toInt = Int.bmod x.toNat (2^n) :=
     rw [Int.bmod_neg] <;> simp only [←Int.natCast_emod, toNat_mod_cancel]
     omega
 
+theorem toInt_emod_two_pow (x : BitVec w) : x.toInt % 2 ^ w = x.toNat := by
+  have : (2 : Int) ^ w = ((2 ^ w : Nat) : Int) := by simp
+  rw [toInt_eq_toNat_bmod, this, Int.bmod_emod,
+    Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr x.isLt)]
+
 grind_pattern toInt_eq_toNat_bmod => x.toInt, x.toNat
 
 theorem toInt_neg_of_msb_true {x : BitVec w} (h : x.msb = true) : x.toInt < 0 := by
@@ -915,7 +921,7 @@ theorem truncate_eq_setWidth {v : Nat} {x : BitVec w} :
 theorem zeroExtend_eq_setWidth {v : Nat} {x : BitVec w} :
   zeroExtend v x = setWidth v x := rfl
 
-@[simp, grind =] theorem toInt_setWidth (x : BitVec w) :
+@[simp] theorem toInt_setWidth (x : BitVec w) :
     (x.setWidth v).toInt = Int.bmod x.toNat (2^v) := by
   simp [toInt_eq_toNat_bmod, toNat_setWidth, Int.emod_bmod, -Int.natCast_pow]
 
@@ -1337,6 +1343,10 @@ theorem extractLsb'_cast {x : BitVec w} :
   ext k hk
   simp
 
+theorem extractLsb'_eq_cast {w : Nat} {x : BitVec w} {len : Nat} (h : len = w) :
+    x.extractLsb' 0 len = x.cast h.symm := by
+  rw [← BitVec.extractLsb'_eq_self (x := x.cast h.symm), BitVec.extractLsb'_cast]
+
 @[simp]
 theorem extractLsb'_extractLsb'_of_le {x : BitVec w} (hlt : start + len ≤ len') :
     (x.extractLsb' 0 len').extractLsb' start len  = x.extractLsb' start len := by
@@ -1719,7 +1729,7 @@ theorem not_def {x : BitVec v} : ~~~x = allOnes v ^^^ x := rfl
           _ ≤ 2 ^ i := Nat.pow_le_pow_right Nat.zero_lt_two w
       · simp
 
-@[simp, grind =] theorem toInt_not {x : BitVec w} :
+@[simp] theorem toInt_not {x : BitVec w} :
     (~~~x).toInt = Int.bmod (2^w - 1 - x.toNat) (2^w) := by
   rw_mod_cast [BitVec.toInt, BitVec.toNat_not, Int.bmod_def]
   simp [show ((2^w : Nat) : Int) - 1 - x.toNat = ((2^w - 1 - x.toNat) : Nat) by omega,
@@ -1893,10 +1903,16 @@ theorem not_xor_right {x y : BitVec w} : ~~~ (x ^^^ y) = x ^^^ ~~~ y := by
     (x <<< n).toNat = x.toNat <<< n % 2^v :=
   BitVec.toNat_ofNat _ _
 
-@[simp, grind =] theorem toInt_shiftLeft {x : BitVec w} :
+@[simp] theorem toInt_shiftLeft {x : BitVec w} :
     (x <<< n).toInt = (x.toNat <<< n : Int).bmod (2^w) := by
   rw [toInt_eq_toNat_bmod, toNat_shiftLeft, Nat.shiftLeft_eq]
   simp [-Int.natCast_pow]
+
+theorem toInt_shiftLeft_eq_toInt_shiftLeft_bmod (x : BitVec w) (n : Nat) :
+    (x <<< n).toInt = (x.toInt <<< n).bmod (2^w) := by
+  rw [toInt_shiftLeft, Int.shiftLeft_eq, Nat.shiftLeft_eq, toInt_eq_toNat_bmod, Int.bmod_mul_bmod,
+    Int.natCast_mul, Int.natCast_pow]
+  rfl
 
 @[simp, grind =] theorem toFin_shiftLeft {n : Nat} (x : BitVec w) :
     (x <<< n).toFin = Fin.ofNat (2^w) (x.toNat <<< n) := rfl
@@ -2486,7 +2502,7 @@ theorem toFin_sshiftRight {x : BitVec w} {n : Nat} :
   · simp [toFin_sshiftRight_of_msb_true, h]
   · simp [toFin_sshiftRight_of_msb_false, h]
 
-@[simp, grind =]
+@[simp]
 theorem toInt_sshiftRight {x : BitVec w} {n : Nat} :
     (x.sshiftRight n).toInt = x.toInt >>> n := by
   by_cases h : w = 0
@@ -2497,6 +2513,10 @@ theorem toInt_sshiftRight {x : BitVec w} {n : Nat} :
     have := @le_toInt_shiftRight w x n
     norm_cast at *
     exact Int.bmod_eq_of_le (by omega) (by omega)
+
+theorem toNat_sshiftRight_eq_toNat_emod (x : BitVec w) (n : Nat) :
+    (x.sshiftRight n).toNat = (x.toInt >>> n % 2 ^ w).toNat := by
+  rw [← toInt_sshiftRight, toInt_emod_two_pow, Int.toNat_natCast]
 
 theorem sshiftRight_eq_sshiftRight_of_le {x : BitVec w} {m n : Nat} (h₁ : w ≤ m) (h₂ : w ≤ n) :
     x.sshiftRight m = x.sshiftRight n := by
@@ -2929,8 +2949,10 @@ theorem append_of_zero_width (x : BitVec w) (y : BitVec v) (h : w = 0) :
   simp [← getLsbD_eq_getElem, getLsbD_append]
   omega
 
-set_option backward.isDefEq.respectTransparency false in
-@[grind =]
+theorem toNat_append_eq_mul_add (x : BitVec m) (y : BitVec n) :
+    (x ++ y).toNat = x.toNat * 2 ^ n + y.toNat := by
+  rw [toNat_append, Nat.shiftLeft_eq, Nat.mul_comm, ← Nat.two_pow_add_eq_or_of_lt y.isLt]
+
 theorem toInt_append {x : BitVec n} {y : BitVec m} :
     (x ++ y).toInt = if n == 0 then y.toInt else (2 ^ m) * x.toInt + y.toNat := by
   by_cases n0 : n = 0
@@ -3146,7 +3168,8 @@ theorem flattenList.toNatAux_eq {n : Nat} (xs : List (BitVec n)) :
   | case1 => simp [BitVec.flattenList.toNatAux, BitVec.flattenList]
   | case2 x => simp [BitVec.flattenList.toNatAux, BitVec.flattenList]
   | case3 x y rest xs mid ih1 ih2 =>
-    rw [BitVec.flattenList.toNatAux, ih1, ih2, ← toNat_flattenList_append, List.take_append_drop]
+    simp only [BitVec.flattenList.toNatAux]
+    rw [ih1, ih2, ← toNat_flattenList_append, List.take_append_drop]
 
 @[csimp] theorem flattenList_eq_flattenListFast :
     @BitVec.flattenList = @BitVec.flattenListFast := by
@@ -3270,15 +3293,25 @@ theorem shiftLeft_eq_concat_of_lt {x : BitVec w} {n : Nat} (hn : n < w) :
   · simp [hi']
   · simp [hi', show i - n < w by omega]
 
+-- We need the `no_index` here because otherwise the `simp` discrimination key will contain
+-- `BitVec (HAdd.hAdd ..)`, but if `w` and `v` are concrete numbers, then the RHS will have
+-- a type like `BitVec 16` rather than `BitVec (8 + 8)`, which would cause `simp` to fail to
+-- apply this lemma.
 /-- Combine adjacent `extractLsb'` operations into a single `extractLsb'`. -/
 theorem extractLsb'_append_extractLsb'_eq_extractLsb' {x : BitVec w} (h : start₂ = start₁ + len₁) :
-    ((x.extractLsb' start₂ len₂) ++ (x.extractLsb' start₁ len₁)) =
+    (@HAppend.hAppend _ _ (no_index _) _ (x.extractLsb' start₂ len₂) (x.extractLsb' start₁ len₁)) =
       x.extractLsb' start₁ (len₂ + len₁) := by
   ext i h
   simp only [getElem_append, getElem_extractLsb', dite_eq_ite, ite_eq_left_iff, Nat.not_lt]
   intro hi
   congr 1
   omega
+
+theorem eq_extractLsb'_append_extractLsb' {w : Nat} (x : BitVec w) (len : Nat) (h : len ≤ w) :
+    x = (x.extractLsb' (w - len) len ++ x.extractLsb' 0 (w - len)).cast (by omega) := by
+  rw [BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' (by omega)]
+  rw [BitVec.extractLsb'_eq_cast (by omega)]
+  simp
 
 theorem append_extractLsb'_of_lt {x : BitVec (x_len * w)} :
     (x.extractLsb' ((x_len - 1) * w) w ++ x.extractLsb' 0 ((x_len - 1) * w)).cast hcast = x := by
@@ -4390,6 +4423,20 @@ protected theorem pow_succ {x : BitVec w} : x ^ (n + 1) = x ^ n * x := rfl
 @[simp]
 protected theorem pow_one {x : BitVec w} : x ^ 1 = x := by simp [BitVec.pow_succ]
 
+@[simp, bitvec_to_nat] theorem toNat_pow (x : BitVec w) (n : Nat) :
+    (x ^ n).toNat = x.toNat ^ n % 2 ^ w := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [BitVec.pow_succ, toNat_mul, ih, Nat.pow_succ, Nat.mod_mul_mod]
+
+@[simp, bitvec_to_nat] theorem toInt_pow (x : BitVec w) (n : Nat) :
+    (x ^ n).toInt = (x.toInt ^ n).bmod (2 ^ w) := by
+  induction n with
+  | zero =>
+    simp only [BitVec.pow_zero, Int.pow_zero, toInt_eq_toNat_bmod, toNat_ofNat, Int.natCast_emod,
+      Int.emod_bmod, Int.natCast_one]
+  | succ n ih => rw [BitVec.pow_succ, toInt_mul, ih, Int.pow_succ, Int.bmod_mul_bmod]
+
 protected theorem pow_add {x : BitVec w} {n m : Nat}: x ^ (n + m) = (x ^ n) * (x ^ m):= by
   induction m with
   | zero => simp
@@ -4556,6 +4603,49 @@ theorem toNat_pos {n : Nat} (b : BitVec n) : 0 < b.toNat ↔ 0#_ < b := by
 
 theorem pos_iff_ne_zero {n : Nat} (b : BitVec n) : 0#_ < b ↔ b ≠ 0#_ := by
   rw [BitVec.lt_def, Ne, ← BitVec.toNat_inj, BitVec.toNat_zero, Nat.pos_iff_ne_zero]
+
+theorem append_lt_append_iff {w v : Nat} {x₁ x₂ : BitVec w} {y₁ y₂ : BitVec v} :
+    x₁ ++ y₁ < x₂ ++ y₂ ↔ x₁ < x₂ ∨ (x₁ = x₂ ∧ y₁ < y₂) := by
+  simp only [lt_def, toNat_append, ← toNat_inj]
+  rw [← Nat.shiftLeft_add_eq_or_of_lt y₁.isLt, ← Nat.shiftLeft_add_eq_or_of_lt y₂.isLt,
+    Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.mul_add_lt_iff_of_lt y₁.isLt y₂.isLt]
+
+theorem append_le_append_iff {w v : Nat} {x₁ x₂ : BitVec w} {y₁ y₂ : BitVec v} :
+    x₁ ++ y₁ ≤ x₂ ++ y₂ ↔ x₁ < x₂ ∨ (x₁ = x₂ ∧ y₁ ≤ y₂) := by
+  simp only [le_def, lt_def, toNat_append, ← toNat_inj]
+  rw [← Nat.shiftLeft_add_eq_or_of_lt y₁.isLt, ← Nat.shiftLeft_add_eq_or_of_lt y₂.isLt,
+    Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.mul_add_le_iff_of_lt y₁.isLt y₂.isLt]
+
+@[simp]
+theorem cast_lt_cast_iff {w w' : Nat} {h : w = w'} {x y : BitVec w} :
+    x.cast h < y.cast h ↔ x < y := by
+  cases h; simp
+
+@[simp]
+theorem cast_le_cast_iff {w w' : Nat} {h : w = w'} {x y : BitVec w} :
+    x.cast h ≤ y.cast h ↔ x ≤ y := by
+  cases h; simp
+
+theorem lt_of_lt_extractLsb' {w : Nat} {x y : BitVec w} (len : Nat)
+    (h : x.extractLsb' (w - len) len < y.extractLsb' (w - len) len) : x < y := by
+  by_cases hlen : len ≤ w
+  · rw [BitVec.eq_extractLsb'_append_extractLsb' x len hlen,
+      BitVec.eq_extractLsb'_append_extractLsb' y len hlen]
+    simp [BitVec.append_lt_append_iff, h]
+  · have : w - len = 0 := by omega
+    simp only [this, lt_def, extractLsb'_toNat, Nat.shiftRight_zero] at h
+    rw [Nat.mod_eq_of_lt, Nat.mod_eq_of_lt] at h
+    · simpa [BitVec.lt_def] using h
+    · exact Nat.lt_trans y.isLt (Nat.pow_lt_pow_right (by omega) (by omega))
+    · exact Nat.lt_trans x.isLt (Nat.pow_lt_pow_right (by omega) (by omega))
+
+theorem setWidth_lt_setWidth_iff_of_le {w w' : Nat} {x y : BitVec w} (h : w ≤ w') :
+    x.setWidth w' < y.setWidth w' ↔ x < y := by
+  rw [BitVec.lt_def, BitVec.toNat_setWidth_of_le h, BitVec.toNat_setWidth_of_le h, BitVec.lt_def]
+
+theorem setWidth_le_setWidth_iff_of_le {w w' : Nat} {x y : BitVec w} (h : w ≤ w') :
+    x.setWidth w' ≤ y.setWidth w' ↔ x ≤ y := by
+  rw [BitVec.le_def, BitVec.toNat_setWidth_of_le h, BitVec.toNat_setWidth_of_le h, BitVec.le_def]
 
 /-! ### udiv -/
 
@@ -5383,6 +5473,56 @@ theorem msb_rotateRight {r w : Nat} {x : BitVec w} :
 theorem toNat_rotateRight {x : BitVec w} {r : Nat} :
     (x.rotateRight r).toNat = (x.toNat >>> (r % w)) ||| x.toNat <<< (w - r % w) % (2^w) := by
   simp only [rotateRight_def, toNat_shiftLeft, toNat_ushiftRight, toNat_or]
+
+/-! The shifted parts of a rotation occupy disjoint bit ranges, so the `|||` is a sum. -/
+
+private theorem or_eq_add_of_lt_of_dvd {a b s : Nat} (hb : b < 2 ^ s) (ha : 2 ^ s ∣ a) : a ||| b = a + b := by
+  obtain ⟨q, rfl⟩ := ha
+  rw [Nat.two_pow_add_eq_or_of_lt hb]
+
+private theorem toNat_div_two_pow_lt (x : BitVec w) {s t : Nat} (h : s + t = w) :
+    x.toNat / 2 ^ s < 2 ^ t := by
+  rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← Nat.pow_add, Nat.add_comm, h]
+  exact x.isLt
+
+private theorem two_pow_dvd_mul_mod {a s w : Nat} (hs : s ≤ w) : 2 ^ s ∣ (a * 2 ^ s) % 2 ^ w := by
+  rw [Nat.dvd_mod_iff (Nat.pow_dvd_pow 2 hs)]
+  exact Nat.dvd_mul_left _ _
+
+private theorem mul_mod_add_lt {a b s w : Nat} (hs : s ≤ w) (hb : b < 2 ^ s) :
+    (a * 2 ^ s) % 2 ^ w + b < 2 ^ w := by
+  obtain ⟨q, hq⟩ := two_pow_dvd_mul_mod (a := a) hs
+  have h1 : (a * 2 ^ s) % 2 ^ w < 2 ^ w := Nat.mod_lt _ (Nat.two_pow_pos _)
+  rw [hq] at h1 ⊢
+  have hw : 2 ^ w = 2 ^ s * 2 ^ (w - s) := by rw [← Nat.pow_add, Nat.add_sub_cancel' hs]
+  rw [hw] at h1 ⊢
+  have hq' : q < 2 ^ (w - s) := Nat.lt_of_mul_lt_mul_left h1
+  calc 2 ^ s * q + b < 2 ^ s * q + 2 ^ s := by omega
+    _ = 2 ^ s * (q + 1) := by rw [Nat.mul_succ]
+    _ ≤ 2 ^ s * 2 ^ (w - s) := Nat.mul_le_mul_left _ hq'
+
+theorem toNat_rotateLeft_eq_add (x : BitVec w) (r : Nat) :
+    (x.rotateLeft r).toNat = (x.toNat * 2 ^ (r % w) + x.toNat / 2 ^ (w - r % w)) % 2 ^ w := by
+  cases w with
+  | zero => simp [BitVec.eq_nil x]
+  | succ w =>
+    rw [toNat_rotateLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+    have hs : r % (w + 1) < w + 1 := Nat.mod_lt _ (by omega)
+    have hb := toNat_div_two_pow_lt x (s := w + 1 - r % (w + 1)) (t := r % (w + 1)) (by omega)
+    rw [or_eq_add_of_lt_of_dvd hb (two_pow_dvd_mul_mod (Nat.le_of_lt hs)),
+      ← Nat.mod_add_mod, Nat.mod_eq_of_lt (mul_mod_add_lt (Nat.le_of_lt hs) hb)]
+
+theorem toNat_rotateRight_eq_add (x : BitVec w) (r : Nat) :
+    (x.rotateRight r).toNat = (x.toNat / 2 ^ (r % w) + x.toNat * 2 ^ (w - r % w)) % 2 ^ w := by
+  cases w with
+  | zero => simp [BitVec.eq_nil x]
+  | succ w =>
+    rw [toNat_rotateRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, Nat.or_comm]
+    have hs : r % (w + 1) < w + 1 := Nat.mod_lt _ (by omega)
+    have hb := toNat_div_two_pow_lt x (s := r % (w + 1)) (t := w + 1 - r % (w + 1)) (by omega)
+    rw [or_eq_add_of_lt_of_dvd hb (two_pow_dvd_mul_mod (Nat.sub_le _ _)),
+      Nat.add_comm (x.toNat / 2 ^ (r % (w + 1))), ← Nat.mod_add_mod,
+      Nat.mod_eq_of_lt (mul_mod_add_lt (Nat.sub_le _ _) hb)]
 
 @[grind =]
 theorem toInt_rotateRight {x : BitVec w} {r : Nat} :
@@ -6391,14 +6531,16 @@ theorem clz_def (x : BitVec w) :
   rw [toNat_clz, toNat_ofNat]
   split <;> rw [Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (by omega) Nat.lt_two_pow_self)]
 
+namespace Bitblast
+
 theorem clzAuxRec_zero (x : BitVec w) :
-    x.clzAuxRec 0 = if x.getLsbD 0 then BitVec.ofNat w (w - 1) else BitVec.ofNat w w := by rfl
+    clzAuxRec x 0 = if x.getLsbD 0 then BitVec.ofNat w (w - 1) else BitVec.ofNat w w := by rfl
 
 theorem clzAuxRec_succ (x : BitVec w) :
-    x.clzAuxRec (n + 1) = if x.getLsbD (n + 1) then BitVec.ofNat w (w - 1 - (n + 1)) else BitVec.clzAuxRec x n := by rfl
+    clzAuxRec x (n + 1) = if x.getLsbD (n + 1) then BitVec.ofNat w (w - 1 - (n + 1)) else clzAuxRec x n := by rfl
 
 private theorem clzAuxRec_eq_log2 {x : BitVec w} (hn : x.toNat < 2 ^ (n + 1)) :
-    x.clzAuxRec n = BitVec.ofNat w (if x.toNat = 0 then w else w - (x.toNat.log2 + 1)) := by
+    clzAuxRec x n = BitVec.ofNat w (if x.toNat = 0 then w else w - (x.toNat.log2 + 1)) := by
   induction n with
   | zero =>
     have hlt : x.toNat < 2 := by simpa using hn
@@ -6419,13 +6561,13 @@ private theorem clzAuxRec_eq_log2 {x : BitVec w} (hn : x.toNat < 2 ^ (n + 1)) :
       · omega
 
 /-- The bit-by-bit characterization of `clz` used by the bitblaster. -/
-theorem clz_eq_clzAuxRec (x : BitVec w) : x.clz = x.clzAuxRec (w - 1) := by
+theorem clz_eq_clzAuxRec (x : BitVec w) : x.clz = clzAuxRec x (w - 1) := by
   rw [clzAuxRec_eq_log2 (Nat.lt_of_lt_of_le x.isLt
     (Nat.pow_le_pow_of_le (by decide) (by omega))), clz_def]
   simp [toNat_eq]
 
 theorem clzAuxRec_eq_clzAuxRec_of_le {x : BitVec w} (h : w - 1 ≤ n) :
-    x.clzAuxRec n = x.clzAuxRec (w - 1) := by
+    clzAuxRec x n = clzAuxRec x (w - 1) := by
   let k := n - (w - 1)
   rw [show n = (w - 1) + k by omega]
   induction k
@@ -6435,7 +6577,7 @@ theorem clzAuxRec_eq_clzAuxRec_of_le {x : BitVec w} (h : w - 1 ≤ n) :
       show x.getLsbD (w - 1 + k + 1) = false by simp only [show w ≤ w - 1 + k + 1 by omega, getLsbD_of_ge]]
 
 theorem clzAuxRec_eq_clzAuxRec_of_getLsbD_false {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) :
-    x.clzAuxRec n = x.clzAuxRec (n + k) := by
+    clzAuxRec x n = clzAuxRec x (n + k) := by
   induction k
   · case zero => simp
   · case succ k ihk =>
@@ -6471,7 +6613,7 @@ theorem clzAuxRec_le {x : BitVec w} (n : Nat) :
         exact ihn
 
 theorem clzAuxRec_eq_iff_of_getLsbD_false {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) :
-    x.clzAuxRec n = BitVec.ofNat w w ↔ ∀ j, j ≤ n → x.getLsbD j = false := by
+    clzAuxRec x n = BitVec.ofNat w w ↔ ∀ j, j ≤ n → x.getLsbD j = false := by
   rcases w with _|w
   · simp [of_length_zero]
   · have := Nat.lt_pow_self (a := 2) (n := w + 1)
@@ -6503,6 +6645,9 @@ theorem clzAuxRec_eq_iff_of_getLsbD_false {x : BitVec w} (h : ∀ i, n < i → x
         <;> intro h' j hj
         <;> (by_cases hj' : j = n + 1; simp [hj', hxn]; (apply h'; omega))
 
+end Bitblast
+
+open Bitblast in
 theorem clz_le {x : BitVec w} :
     clz x ≤ w := by
   rw [clz_eq_clzAuxRec]
@@ -6510,6 +6655,7 @@ theorem clz_le {x : BitVec w} :
   · simp [of_length_zero]
   · exact clzAuxRec_le (n := w)
 
+open Bitblast in
 @[simp]
 theorem clz_eq_iff_eq_zero {x : BitVec w} :
     clz x = w ↔ x = 0#w := by
@@ -6525,8 +6671,10 @@ theorem clz_eq_iff_eq_zero {x : BitVec w} :
     · intro h j hj
       apply h
 
+namespace Bitblast
+
 theorem clzAuxRec_eq_zero_iff {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) (hw : 0 < w) :
-    (x.clzAuxRec n).toNat = 0 ↔ x[w - 1] = true := by
+    (clzAuxRec x n).toNat = 0 ↔ x[w - 1] = true := by
   have := Nat.lt_pow_self (a := 2) (n := w)
   induction n
   · case zero =>
@@ -6562,6 +6710,9 @@ theorem clzAuxRec_eq_zero_iff {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i =
       · simp [hi, hxn]
       · apply h; omega
 
+end Bitblast
+
+open Bitblast in
 theorem clz_eq_zero_iff {x : BitVec w} (hw : 0 < w) :
     (clz x).toNat = 0 ↔ 2 ^ (w - 1) ≤ x.toNat := by
   simp only [clz_eq_clzAuxRec, clzAuxRec_eq_zero_iff (x := x) (n := w - 1) (by intro i hi; simp [show w ≤ i by omega]) hw]
@@ -6585,8 +6736,10 @@ theorem clz_lt_iff_ne_zero {x : BitVec w} :
     simp only [natCast_eq_ofNat, h, iff_false] at heq
     apply BitVec.lt_of_le_ne (x := x.clz) (y := BitVec.ofNat w w) hle heq
 
+namespace Bitblast
+
 theorem getLsbD_false_of_clzAuxRec {x : BitVec w} (h : ∀ i, n < i → x.getLsbD i = false) :
-    ∀ j, x.getLsbD (w - (x.clzAuxRec n).toNat + j) = false := by
+    ∀ j, x.getLsbD (w - (clzAuxRec x n).toNat + j) = false := by
   rcases w with _|w
   · simp
   · have := Nat.lt_pow_self (a := 2) (n := w + 1)
@@ -6619,7 +6772,7 @@ theorem getLsbD_false_of_clzAuxRec {x : BitVec w} (h : ∀ i, n < i → x.getLsb
           exact h
 
 theorem getLsbD_true_of_eq_clzAuxRec_of_ne_zero {x : BitVec w} (hx : ¬ x = 0#w) (hn : ∀ i, n < i → x.getLsbD i = false) :
-    x.getLsbD (w - 1 - (x.clzAuxRec n).toNat) = true := by
+    x.getLsbD (w - 1 - (clzAuxRec x n).toNat) = true := by
   rcases w with _|w
   · simp [of_length_zero] at hx
   · have := Nat.lt_pow_self (a := 2) (n := w + 1)
@@ -6648,6 +6801,9 @@ theorem getLsbD_true_of_eq_clzAuxRec_of_ne_zero {x : BitVec w} (hx : ¬ x = 0#w)
         · specialize hn j (by omega)
           exact hn
 
+end Bitblast
+
+open Bitblast in
 theorem getLsbD_true_clz_of_ne_zero {x : BitVec w} (hw : 0 < w) (hx : x ≠ 0#w) :
     x.getLsbD (w - 1 - (clz x).toNat) = true := by
   rw [clz_eq_clzAuxRec]
@@ -6666,6 +6822,7 @@ theorem two_pow_sub_clz_le_toNat_of_ne_zero {x : BitVec w} (hw : 0 < w) (hx : x 
     push_cast at hge
     exact hge
 
+open Bitblast in
 /-- A bitvector is upper bounded by the number of leading zeroes. -/
 theorem toNat_lt_two_pow_sub_clz {x : BitVec w} :
     x.toNat < 2 ^ (w - (clz x).toNat) := by
@@ -6748,6 +6905,7 @@ theorem ctz_lt_iff_ne_zero {x : BitVec w} :
   rw [show BitVec.ofNat w w = w by simp, ← reverse_eq_zero_iff (x := x)]
   apply clz_lt_iff_ne_zero (x := x.reverse)
 
+open Bitblast in
 /-- If a bitvec is different than zero the bits at indexes lower than `ctz x` are false. -/
 theorem getLsbD_false_of_lt_ctz {x : BitVec w} (hi : i < x.ctz.toNat) :
     x.getLsbD i = false := by
@@ -6760,14 +6918,14 @@ theorem getLsbD_false_of_lt_ctz {x : BitVec w} (hi : i < x.ctz.toNat) :
     simp only [ctz_eq_reverse_clz, clz_eq_clzAuxRec] at hi
     have hi' : i < w := by simp [BitVec.lt_def, clz_eq_clzAuxRec] at hiff; omega
     simp only [hi', decide_true, Bool.true_and]
-    have : (x.reverse.clzAuxRec (w - 1)).toNat ≤ w := by
-      rw [show ((x.reverse.clzAuxRec (w - 1)).toNat ≤ w) =
-            ((x.reverse.clzAuxRec (w - 1)).toNat ≤ (BitVec.ofNat w w).toNat) by simp, ← le_def]
+    have : (clzAuxRec x.reverse (w - 1)).toNat ≤ w := by
+      rw [show ((clzAuxRec x.reverse (w - 1)).toNat ≤ w) =
+            ((clzAuxRec x.reverse (w - 1)).toNat ≤ (BitVec.ofNat w w).toNat) by simp, ← le_def]
       apply clzAuxRec_le (x := x.reverse) (n := w - 1)
-    let j := (x.reverse.clzAuxRec (w - 1)).toNat - 1 - i
-    rw [show w - 1 - i = w - (x.reverse.clzAuxRec (w - 1)).toNat + j by
+    let j := (clzAuxRec x.reverse (w - 1)).toNat - 1 - i
+    rw [show w - 1 - i = w - (clzAuxRec x.reverse (w - 1)).toNat + j by
       subst j
-      rw [Nat.sub_sub (n := (x.reverse.clzAuxRec (w - 1)).toNat),
+      rw [Nat.sub_sub (n := (clzAuxRec x.reverse (w - 1)).toNat),
         ← Nat.add_sub_assoc (by exact Nat.one_add_le_iff.mpr hi)]
       omega]
     have hfalse : ∀ (i : Nat), w - 1 < i → x.reverse.getLsbD i = false := by
@@ -6775,6 +6933,7 @@ theorem getLsbD_false_of_lt_ctz {x : BitVec w} (hi : i < x.ctz.toNat) :
       simp [show w ≤ i by omega]
     exact getLsbD_false_of_clzAuxRec (x := x.reverse) (n := w - 1) hfalse (j := j)
 
+open Bitblast in
 /-- If a bitvec is different than zero, the bit at index `ctz x`, i.e., the first bit after the
   trailing zeros, is true. -/
 theorem getLsbD_true_ctz_of_ne_zero {x : BitVec w} (hx : x ≠ 0#w) :
@@ -7075,5 +7234,45 @@ protected theorem min_def {x y : BitVec w} : min x y = if x ≤ y then x else y 
 
 protected theorem max_def {x y : BitVec w} : max x y = if x ≤ y then y else x := by
   rfl
+
+section Deprecated
+
+set_option linter.defProp false
+set_option linter.missingDocs false
+
+@[deprecated Bitblast.clzAuxRec (since := "2026-12-08")]
+abbrev clzAuxRec := @Bitblast.clzAuxRec
+
+@[deprecated Bitblast.clzAuxRec_zero (since := "2026-12-08")]
+def clzAuxRec_zero := @Bitblast.clzAuxRec_zero
+
+@[deprecated Bitblast.clzAuxRec_succ (since := "2026-12-08")]
+def clzAuxRec_succ := @Bitblast.clzAuxRec_succ
+
+@[deprecated Bitblast.clz_eq_clzAuxRec (since := "2026-12-08")]
+def clz_eq_clzAuxRec := @Bitblast.clz_eq_clzAuxRec
+
+@[deprecated Bitblast.clzAuxRec_eq_clzAuxRec_of_le (since := "2026-12-08")]
+def clzAuxRec_eq_clzAuxRec_of_le := @Bitblast.clzAuxRec_eq_clzAuxRec_of_le
+
+@[deprecated Bitblast.clzAuxRec_eq_clzAuxRec_of_getLsbD_false (since := "2026-12-08")]
+def clzAuxRec_eq_clzAuxRec_of_getLsbD_false := @Bitblast.clzAuxRec_eq_clzAuxRec_of_getLsbD_false
+
+@[deprecated Bitblast.clzAuxRec_le (since := "2026-12-08")]
+def clzAuxRec_le := @Bitblast.clzAuxRec_le
+
+@[deprecated Bitblast.clzAuxRec_eq_iff_of_getLsbD_false (since := "2026-12-08")]
+def clzAuxRec_eq_iff_of_getLsbD_false := @Bitblast.clzAuxRec_eq_iff_of_getLsbD_false
+
+@[deprecated Bitblast.clzAuxRec_eq_zero_iff (since := "2026-12-08")]
+def clzAuxRec_eq_zero_iff := @Bitblast.clzAuxRec_eq_zero_iff
+
+@[deprecated Bitblast.getLsbD_false_of_clzAuxRec (since := "2026-12-08")]
+def getLsbD_false_of_clzAuxRec := @Bitblast.getLsbD_false_of_clzAuxRec
+
+@[deprecated Bitblast.getLsbD_true_of_eq_clzAuxRec_of_ne_zero (since := "2026-12-08")]
+def getLsbD_true_of_eq_clzAuxRec_of_ne_zero := @Bitblast.getLsbD_true_of_eq_clzAuxRec_of_ne_zero
+
+end Deprecated
 
 end BitVec

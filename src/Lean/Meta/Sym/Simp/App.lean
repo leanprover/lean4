@@ -10,6 +10,7 @@ import Lean.Meta.Tactic.Simp.Types
 import Lean.Meta.Sym.AlphaShareBuilder
 import Lean.Meta.Sym.InferType
 import Lean.Meta.Sym.Simp.CongrInfo
+import Lean.Meta.Sym.InstantiateMVarsS
 import Init.Omega
 namespace Lean.Meta.Sym.Simp
 open Lean.Meta.Sym.Internal
@@ -373,45 +374,61 @@ See type `CongrArgKind`.
    - When `xs` or `i` are simplified, the proof is adjusted in the `rhs` of the auto-generated
      theorem.
 -/
-def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) : SimpM Result := do
+def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) (rhsVarMask : Nat) : SimpM Result := do
   let argKinds := thm.argKinds
   /-
   Constructs the non-`rfl` result. `argResults` contains the result for arguments with kind `.eq`.
   There is at least one non-`rfl` result in `argResults`.
   -/
-  let mkNonRflResult (argResults : Array Result) : SimpM Result := do
+  let mkNonRflResult (argResults : Array Result) (hasInst : Bool) : SimpM Result := do
     let mut proof := thm.proof
     let mut type  := thm.type
     let mut j := 0 -- index at argResults
     let mut subst := #[]
+    -- `subst` with the original arguments in place of the simplified ones, maintained only if
+    -- there is a `.subsingletonInst` argument: its class changed exactly when it differs between
+    -- the two instantiations.
+    let mut substOld := #[]
     let args := e.getAppArgs
     for arg in args, kind in argKinds do
       proof := mkApp proof arg
       type := type.bindingBody!
       match kind with
-      | .fixed => subst := subst.push arg
-      | .cast  => subst := subst.push arg
+      | .fixed | .cast =>
+        subst := subst.push arg
+        if hasInst then substOld := substOld.push arg
       | .subsingletonInst =>
         subst := subst.push arg
+        substOld := substOld.push arg
         let clsNew := type.bindingDomain!.instantiateRev subst
-        let instNew ← if (← isDefEqI (← inferType arg) clsNew) then
+        -- The old instance is reused only if its class is unchanged. A definitional comparison
+        -- of the classes would unify the old and new arguments, and the congruence theorem
+        -- accepts any instance of the new class.
+        let instNew ← if clsNew == type.bindingDomain!.instantiateRev substOld then
           pure arg
         else
           let .some val ← trySynthInstance clsNew | return .rfl
           pure val
         proof := mkApp proof instNew
         subst := subst.push instNew
+        substOld := substOld.push instNew
         type := type.bindingBody!
       | .eq =>
         subst := subst.push arg
+        if hasInst then substOld := substOld.push arg
         match argResults[j]! with
         | .rfl _ _ =>
           let h ← mkEqRefl arg
           proof := mkApp2 proof arg h
           subst := subst.push arg |>.push h
+          if hasInst then substOld := substOld.push arg |>.push h
         | .step arg' h _ _ =>
+          subst := subst.push arg'
+          -- A proof substituted into the RHS must be shared before we rebuild the application.
+          let h ← if rhsVarMask.testBit subst.size then shareCommon h else pure h
           proof := mkApp2 proof arg' h
-          subst := subst.push arg' |>.push h
+          subst := subst.push h
+          if hasInst then substOld := substOld.push arg |>.push h
         type := type.bindingBody!.bindingBody!
         j := j + 1
       | _ => unreachable!
@@ -432,26 +449,25 @@ def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) : SimpM Result := do
   -- (due to lazy initialization of `argResults`). Without this, cd from `.rfl`
   -- sub-results would be silently dropped.
   let rec simpEqArgs (e : Expr) (i : Nat) (numEqs : Nat) (argResults : Array Result)
-      (anyCD : Bool) : SimpM Result := do
+      (anyCD : Bool) (hasInst : Bool) : SimpM Result := do
     match e with
     | .app f a =>
       match argKinds[i]! with
-      | .subsingletonInst
-      | .fixed => simpEqArgs f (i-1) numEqs argResults anyCD
-      | .cast => simpEqArgs f (i-1) numEqs argResults anyCD
+      | .subsingletonInst => simpEqArgs f (i-1) numEqs argResults anyCD true
+      | .fixed | .cast => simpEqArgs f (i-1) numEqs argResults anyCD hasInst
       | .eq =>
         let r ← simp a
-        simpEqArgs f (i-1) (numEqs+1) (pushResult argResults numEqs r) (anyCD || r.isContextDependent)
+        simpEqArgs f (i-1) (numEqs+1) (pushResult argResults numEqs r) (anyCD || r.isContextDependent) hasInst
       | _ => unreachable!
     | _ =>
       if argResults.isEmpty then
         return mkRflResultCD anyCD
       else
-        let r ← mkNonRflResult argResults.reverse
+        let r ← mkNonRflResult argResults.reverse hasInst
         return if anyCD && !r.isContextDependent then r.withContextDependent else r
   let numArgs := e.getAppNumArgs
   if numArgs > argKinds.size then
-    simpOverApplied e (numArgs - argKinds.size) (simpEqArgs · (argKinds.size - 1) 0 #[] false)
+    simpOverApplied e (numArgs - argKinds.size) (simpEqArgs · (argKinds.size - 1) 0 #[] false false)
   else if numArgs < argKinds.size then
     /-
     **Note**: under-applied case. This can be optimized, but this case is so
@@ -459,7 +475,7 @@ def simpUsingCongrThm (e : Expr) (thm : CongrTheorem) : SimpM Result := do
     -/
     simpOverApplied e e.getAppNumArgs (fun _ => return .rfl)
   else
-    simpEqArgs e (argKinds.size - 1) 0 #[] false
+    simpEqArgs e (argKinds.size - 1) 0 #[] false false
 
 /--
 Main entry point for simplifying function application arguments.
@@ -467,11 +483,14 @@ Dispatches to the appropriate strategy based on the function's `CongrInfo`.
 -/
 public def simpAppArgs (e : Expr) : SimpM Result := do
   let f := e.getAppFn
+  if f.isMVar then
+    if let some e' ← instantiateAssignedMVarHeadS? e then
+      return .step e' (← mkEqRefl e')
   match (← getCongrInfo f) with
   | .none => return .rfl
   | .fixedPrefix prefixSize suffixSize => simpFixedPrefix e prefixSize suffixSize
   | .interlaced rewritable => simpInterlaced e rewritable
-  | .congrTheorem thm => simpUsingCongrThm e thm
+  | .congrTheorem thm rhsVarMask => simpUsingCongrThm e thm rhsVarMask
 
 /--
 Simplifies arguments in a specified range `[start, stop)` of a function application.

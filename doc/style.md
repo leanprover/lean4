@@ -659,8 +659,8 @@ Propositional inequality of natural numbers implies Boolean inequality.
 -/
 theorem Nat.ble_eq_true_of_le (h : LE.le n m) : Eq (Nat.ble n m) true :=
   match h with
-  | Nat.le.refl   => Nat.ble_self_eq_true n
-  | Nat.le.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
+  | Nat.LE.refl   => Nat.ble_self_eq_true n
+  | Nat.LE.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
 ```
 
 

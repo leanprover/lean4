@@ -64,9 +64,29 @@ test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportI
 test_run build Test.Module.ImportAllImport
 test_cmd_fails grep -F "Module.olean.private" .lake/build/ir/Test/Module/ImportAllImport.setup.json
 
+# Tests the facets that report a module's import artifacts
+# `importAllArts` should include the private segment and `importArts` should not
+test_out "Module.olean.private" query +Test.Generated.Module:importAllArts --json
+test_not_out "Module.olean.private" query +Test.Generated.Module:importArts --json
+# `importAllArts` should report exactly what an `import all` receives
+if command -v jq > /dev/null; then # skip if no jq found
+  test_status_json 0 query +Test.Generated.Module:importAllArts --json
+  match_json ". == $(jq -c '.importArts["Test.Generated.Module"]' .lake/build/ir/Test/Module/ImportAll.setup.json)"
+fi
+# a non-module has no private segment to report
+test_not_out ".olean.private" query +Test.NonModule.Import:importAllArts --json
+
 # Tests that the transitive module import of a private import does not include its artifacts
 test_run build Test.Module.ImportImport
 test_cmd_fails grep -F "Module.olean" .lake/build/ir/Test/Module/ImportImport.setup.json
+# but the server setup should include them, as the server loads the IR of every transitive import
+# https://github.com/leanprover/lean4/issues/14435
+test_out '"Test.Generated.Module"' setup-file Test/Module/ImportImport.lean
+# including through a chain of private imports
+test_out '"Test.Generated.Module"' setup-file Test/Module/ImportImportImport.lean
+# and for a file that is outside every library
+HEADER_JSON='{"isModule":true,"imports":[{"module":"Test.Module.ImportImport","isMeta":false,"isExported":false,"importAll":false}]}'
+test_out '"Test.Generated.Module"' setup-file External.lean "$HEADER_JSON"
 
 # Tests that `meta import` properly includes transitive import artifacts
 # IR should be included for a transitive `public meta import`

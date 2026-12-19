@@ -16,11 +16,21 @@ a test picks one by pointing an endpoint at it (e.g. `.../corrupt/a0`):
   reset     disconnect without a response (curl writes no output file)
   empty     200 and a `Content-Length` but no body, for an object that is not
             in the store, so that curl leaves no output file to read
+  flaky     drop the first request for each object (as `reset`), then serve
+            and store normally, so that a retry succeeds
+  flakycorrupt
+            corrupt the first response for each object (as `corrupt`), then
+            serve normally, so that a retry succeeds
   badcount  Reservoir artifact URL lookup returns too few URLs
   apierror  Reservoir requests return an API error object
+  token     reject (as `deny`) an upload without the session token `mock-token`
+            in a signed `x-amz-security-token` header
+  verbose   as `ok`, but answer each `PUT` with a body larger than a pipe buffer
 
 A fault that does not apply to a request kind (e.g. `badcount` on a `GET`)
-behaves as `ok`. Each request is logged to stdout as `<method> <path> -> <status>`.
+behaves as `ok`. As in S3, a `PUT` with `If-None-Match: *` of an object that is
+already in the store fails with 412 and leaves the object unchanged. Each request
+is logged to stdout as `<method> <path> -> <status>`.
 
 This is Python rather than `Std.Http` because `truncate` and `reset` are
 transport-level faults: a body cut short of its declared `Content-Length` and a
@@ -33,6 +43,7 @@ import argparse
 import json
 import os
 import sys
+import threading
 from enum import StrEnum
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
@@ -40,12 +51,28 @@ from urllib.parse import parse_qs, unquote, urlparse
 ARTIFACT_TYPE = "application/vnd.reservoir.artifact"
 MAP_TYPE = "application/vnd.reservoir.outputs+json-lines"
 
+# An S3-style XML body that exceeds the pipe buffer of common platforms (64 KiB)
+VERBOSE_BODY = (
+    b'<?xml version="1.0" encoding="UTF-8"?>\n'
+    b"<Error><Code>Verbose</Code><Message>"
+    + b"x" * (128 * 1024)
+    + b"</Message></Error>\n"
+)
+
 DENY_BODY = (
     b'<?xml version="1.0" encoding="UTF-8"?>\n'
     b"<Error><Code>AccessDenied</Code><Message>mock denial</Message></Error>\n"
 )
 
 STORE = "."
+
+# The session token that the `token` fault mode requires on uploads
+SESSION_TOKEN = "mock-token"
+
+# Paths the per-path stateful fault modes (`flaky*`) have already seen.
+# Guarded by a lock: the threading server handles requests concurrently.
+SEEN_PATHS = set()
+SEEN_LOCK = threading.Lock()
 
 
 class Mode(StrEnum):
@@ -57,8 +84,12 @@ class Mode(StrEnum):
     TRUNCATE = "truncate"
     RESET = "reset"
     EMPTY = "empty"
+    FLAKY = "flaky"
+    FLAKY_CORRUPT = "flakycorrupt"
     BAD_COUNT = "badcount"
     API_ERROR = "apierror"
+    TOKEN = "token"
+    VERBOSE = "verbose"
 
 
 def content_type(path):
@@ -123,6 +154,22 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         self.log("reset")
 
+    def has_signed_token(self):
+        """Whether the request has the session token and its signature covers it."""
+        auth = self.headers.get("Authorization", "")
+        signed = auth.partition("SignedHeaders=")[2].split(",")[0].split(";")
+        return (
+            self.headers.get("x-amz-security-token") == SESSION_TOKEN
+            and "x-amz-security-token" in signed
+        )
+
+    def first_request(self):
+        """Whether this is the first request for this path (fault mode included)."""
+        with SEEN_LOCK:
+            first = self.path not in SEEN_PATHS
+            SEEN_PATHS.add(self.path)
+            return first
+
     def serve(self, mode, path, ctype=None):
         try:
             with open(path, "rb") as f:
@@ -141,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.not_found("no such object: %s" % self.path)
             return
         ctype = ctype or content_type(path)
-        if mode == Mode.CORRUPT:
+        if mode == Mode.CORRUPT or (mode == Mode.FLAKY_CORRUPT and self.first_request()):
             data = data[:-1] + bytes([data[-1] ^ 0xFF]) if data else b"corrupt"
             self.respond(200, data, ctype)
         elif mode == Mode.TRUNCATE:
@@ -203,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
         mode, parts, query = self.parse()
         if mode is None:
             self.not_found("no fault mode in path: %s" % self.path)
-        elif mode == Mode.RESET:
+        elif mode == Mode.RESET or (mode == Mode.FLAKY and self.first_request()):
             self.reset()
         elif mode == Mode.DENY:
             self.deny()
@@ -232,16 +279,20 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         if mode is None:
             self.not_found("no fault mode in path: %s" % self.path)
-        elif mode == Mode.RESET:
+        elif mode == Mode.RESET or (mode == Mode.FLAKY and self.first_request()):
             self.reset()
-        elif mode == Mode.DENY:
+        elif mode == Mode.DENY or (mode == Mode.TOKEN and not self.has_signed_token()):
             self.deny()
         else:
+            resp = VERBOSE_BODY if mode == Mode.VERBOSE else b""
             path = os.path.join(STORE, *parts)
+            if self.headers.get("If-None-Match") == "*" and os.path.exists(path):
+                self.respond(412, resp, "application/xml")
+                return
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "wb") as f:
                 f.write(body)
-            self.respond(200, b"", "application/xml")
+            self.respond(200, resp, "application/xml")
 
 
 class Server(ThreadingHTTPServer):

@@ -42,7 +42,11 @@ def modifyStruct (f : Struct → Struct) : OrderM Unit := do
 def getExpr (u : NodeId) : OrderM Expr := do
   return (← getStruct).nodes[u]!
 
-def getDist? (u v : NodeId) : OrderM (Option Weight) := do
+/--
+Returns the weight of the shortest path from `u` to `v` that does not have `zero?` as an
+intermediate node.
+-/
+def getTableDist? (u v : NodeId) : OrderM (Option Weight) := do
   return (← getStruct).targets[u]!.find? v
 
 def getProof? (u v : NodeId) : OrderM (Option ProofInfo) := do

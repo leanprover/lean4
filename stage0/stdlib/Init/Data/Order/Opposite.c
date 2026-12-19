@@ -33,9 +33,6 @@ LEAN_EXPORT uint8_t l_Std_OppositeOrderInstances_instDecidableLTOpposite___redAr
 LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instDecidableLTOpposite___redArg___boxed(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Std_OppositeOrderInstances_instDecidableLTOpposite(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instDecidableLTOpposite___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instLETransOpposite___redArg();
-LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instLETransOpposite___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instLETransOpposite(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_LE_opposite___redArg(){
 _start:
 {
@@ -206,30 +203,6 @@ uint8_t v_res_79_; lean_object* v_r_80_;
 v_res_79_ = l_Std_OppositeOrderInstances_instDecidableLTOpposite(v_00_u03b1_74_, v_i_75_, v_id_76_, v_a_77_, v_b_78_);
 v_r_80_ = lean_box(v_res_79_);
 return v_r_80_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instLETransOpposite___redArg(){
-_start:
-{
-lean_object* v___x_82_; 
-v___x_82_ = lean_box(0);
-return v___x_82_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instLETransOpposite___redArg___boxed(lean_object* v___dummy_83_){
-_start:
-{
-lean_object* v_res_84_; 
-v_res_84_ = l_Std_OppositeOrderInstances_instLETransOpposite___redArg();
-return v_res_84_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_OppositeOrderInstances_instLETransOpposite(lean_object* v_00_u03b1_85_, lean_object* v_i_86_, lean_object* v_inst_87_){
-_start:
-{
-lean_object* v___x_88_; 
-v___x_88_ = lean_box(0);
-return v___x_88_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Order_ClassesExtra(uint8_t builtin);

@@ -267,7 +267,8 @@ private def Internal.Meta.toString (n : Name) (escape := true) : String :=
 
 end ToString
 
-private def hasNum : Name → Bool
+/-- Returns true if the name has any numeric components. -/
+def hasNum : Name → Bool
   | anonymous => false
   | num ..    => true
   | str p ..  => hasNum p
@@ -382,6 +383,11 @@ instance monadNameGeneratorLift (m n : Type → Type) [MonadLift m n] [MonadName
   setNGen := fun ngen => liftM (setNGen ngen : m _)
 }
 
+/--
+`byteStr` is the node kind of byte string literals like `b"ab\x00"`.
+-/
+abbrev byteStrLitKind : SyntaxNodeKind := `byteStr
+
 namespace Syntax
 
 deriving instance Repr for Syntax.Preresolved
@@ -433,6 +439,10 @@ Syntax that represents a character literal.
 -/
 abbrev CharLit := TSyntax charLitKind
 /--
+Syntax that represents a byte string literal.
+-/
+abbrev ByteStrLit := TSyntax byteStrLitKind
+/--
 Syntax that represents a quoted name literal that begins with a back-tick.
 -/
 abbrev NameLit := TSyntax nameLitKind
@@ -455,7 +465,7 @@ abbrev HexNum := TSyntax hexnumKind
 
 end Syntax
 
-export Syntax (Term Command DoElem DoSeq Prec Prio Ident StrLit CharLit NameLit ScientificLit NumLit HygieneInfo)
+export Syntax (Term Command DoElem DoSeq Prec Prio Ident StrLit CharLit ByteStrLit NameLit ScientificLit NumLit HygieneInfo)
 
 namespace TSyntax
 
@@ -484,6 +494,9 @@ instance : Coe NumLit Term where
   coe s := ⟨s.raw⟩
 
 instance : Coe CharLit Term where
+  coe s := ⟨s.raw⟩
+
+instance : Coe ByteStrLit Term where
   coe s := ⟨s.raw⟩
 
 instance : Coe Ident Syntax.Level where
@@ -553,6 +566,14 @@ def getTrailingSize (stx : Syntax) : Nat :=
   match stx.getTailInfo? with
   | some (SourceInfo.original (trailing := trailing) ..) => trailing.bsize
   | _ => 0
+
+/--
+Finds the leading whitespace substring of the first `SourceInfo` from the front of `stx`.
+If no `SourceInfo` can be found or the first `SourceInfo` from the front of `stx` contains
+no leading whitespace, the result is `none`.
+-/
+def getLeading? (stx : Syntax) : Option Substring.Raw :=
+  stx.getHeadInfo.getLeading?
 
 /--
 Finds the trailing whitespace substring of the first `SourceInfo` from the back of `stx`.
@@ -673,6 +694,9 @@ end Syntax
 /--
   Expand macros in the given syntax.
   A node with kind `k` is visited only if `p k` is true.
+
+  To elaborate the expansion in `TermElabM`, use `Lean.Elab.Term.expandMacrosReportingDeprecated`
+  instead, which also reports deprecated syntax.
 
   Note that the default value for `p` returns false for `by ...` nodes.
   This is a "hack". The tactic framework abuses the macro system to implement extensible tactics.
@@ -966,8 +990,16 @@ private partial def decodeHexLitAux (s : String) (i : String.Pos.Raw) (val : Nat
       if String.Internal.get s i == '_' then decodeHexLitAux s (String.Internal.next s i) val
       else none
 
+/--
+The value of the decimal digits of `s`, which may contain `_` anywhere, or `none` if `s` contains
+other characters. Implemented by the runtime in subquadratic time.
+-/
+@[extern "lean_decode_decimal_lit"]
+private opaque decodeDecimalLit (s : String) : Option Nat
+
 private partial def decodeDecimalLitAux (s : String) (i : String.Pos.Raw) (val : Nat) : Option Nat :=
-  if String.Internal.atEnd s i then some val
+  if i.byteIdx == 0 && val == 0 then decodeDecimalLit s
+  else if String.Internal.atEnd s i then some val
   else
     let c := String.Internal.get s i
     if '0' ≤ c && c ≤ '9' then decodeDecimalLitAux s (String.Internal.next s i) (10*val + c.toNat - '0'.toNat)
@@ -1200,6 +1232,43 @@ def isCharLit? (stx : Syntax) : Option Char :=
   | some val => decodeCharLit val
   | _        => none
 
+partial def decodeByteStrLitAux (s : String) (i : String.Pos.Raw) (acc : ByteArray) :
+    Option ByteArray := do
+  let c := String.Internal.get s i
+  let i := String.Internal.next s i
+  if c == '\"' then
+    pure acc
+  else if String.Internal.atEnd s i then
+    none
+  else if c == '\\' then do
+    if String.Internal.get s i == 'u' then none
+    if let some (c, i) := decodeQuotedChar s i then
+      decodeByteStrLitAux s i (acc.push (UInt8.ofNat c.toNat))
+    else if let some i := decodeStringGap s i then
+      decodeByteStrLitAux s i acc
+    else
+      none
+  else if c.toNat < 128 then
+    decodeByteStrLitAux s i (acc.push (UInt8.ofNat c.toNat))
+  else
+    none
+
+/--
+Takes the byte string literal lexical syntax `b"..."` parsed by the parser and interprets it as a
+byte array. It contains only ASCII characters, and supports the escape sequences and string gaps of
+string literals except for `\u`; `\xHH` denotes an arbitrary byte.
+-/
+def decodeByteStrLit (s : String) : Option ByteArray :=
+  decodeByteStrLitAux s ⟨2⟩ .empty
+
+/--
+If the provided `Syntax` is a byte string literal, returns the byte array it represents.
+-/
+def isByteStrLit? (stx : Syntax) : Option ByteArray :=
+  match isLit? byteStrLitKind stx with
+  | some val => decodeByteStrLit val
+  | _        => none
+
 private partial def splitNameLitAux (ss : Substring.Raw) (acc : List Substring.Raw) : List Substring.Raw :=
   let splitRest (ss : Substring.Raw) (acc : List Substring.Raw) : List Substring.Raw :=
     if Substring.Raw.Internal.front ss == '.' then
@@ -1241,7 +1310,7 @@ hierarchical, and the string is split at the dots (`'.'`).
 def _root_.Substring.Raw.toName (s : Substring.Raw) : Name :=
   match splitNameLitAux s [] with
   | [] => .anonymous
-  | comps => comps.foldr (init := Name.anonymous)
+  | comps => comps.toArray.foldr (init := Name.anonymous)
     fun comp n =>
       let comp := Substring.Raw.Internal.toString comp
       if isIdBeginEscape (String.Internal.front comp) then
@@ -1377,6 +1446,14 @@ Returns `(default : Char)` if the syntax is malformed.
 -/
 def getChar (s : CharLit) : Char :=
   s.raw.isCharLit?.getD default
+
+/--
+Decodes a byte string literal.
+
+Returns the empty byte array if the syntax is malformed.
+-/
+def getByteArray (s : ByteStrLit) : ByteArray :=
+  s.raw.isByteStrLit?.getD .empty
 
 /--
 Decodes a quoted name literal, returning the name.

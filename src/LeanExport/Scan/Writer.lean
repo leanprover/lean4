@@ -42,16 +42,12 @@ def pushDigits64 (b : ByteArray) (n : UInt64) : (fuel : Nat) → ByteArray
     if n < 10 then b.push (48 + n.toUInt8)
     else (pushDigits64 b (n / 10) fuel).push (48 + (n % 10).toUInt8)
 
-/-- The decimal digits of `n`, most significant first, for numbers beyond `UInt64`. -/
-def pushDigitsNat (b : ByteArray) (n : Nat) : ByteArray :=
-  if n < 10 then b.push (48 + n.toUInt8)
-  else (pushDigitsNat b (n / 10)).push (48 + (n % 10).toUInt8)
-
-/-- Appends `n` in decimal. -/
+/-- Appends `n` in decimal. Numbers below `2 ^ 64`, nearly all numbers of an export, skip the
+`String` that `Nat.repr` allocates. -/
 def pushNat (b : ByteArray) (n : Nat) : ByteArray :=
   if n < 10 then b.push (48 + n.toUInt8)
   else if n < UInt64.size then pushDigits64 b n.toUInt64 20
-  else pushDigitsNat b n
+  else pushLit b n.repr
 
 @[inline] def pushBool (b : ByteArray) (x : Bool) : ByteArray :=
   if x then pushLit b "true" else pushLit b "false"
@@ -79,6 +75,17 @@ termination_by s.utf8ByteSize - i
 /-- Appends `s` as a JSON string. -/
 def pushStr (b : ByteArray) (s : @& String) : ByteArray :=
   (pushEscaped (b.push 34) s 0).push 34
+
+/-- The bytes of `a` from `i` on, two lowercase hexadecimal digits each. -/
+def pushHexFrom (b : ByteArray) (a : @& ByteArray) (i : Nat) : ByteArray :=
+  if h : i < a.size then
+    pushHexFrom ((b.push (hexDigit (a[i] / 16))).push (hexDigit (a[i] % 16))) a (i + 1)
+  else b
+termination_by a.size - i
+
+/-- Appends `a` as a JSON string of lowercase hexadecimal digits. -/
+def pushHex (b : ByteArray) (a : @& ByteArray) : ByteArray :=
+  (pushHexFrom (b.push 34) a 0).push 34
 
 def pushNatListRest (b : ByteArray) : List Nat → ByteArray
   | [] => b
@@ -236,6 +243,9 @@ def writeLevelLine (i : Nat) (r : LevelRec) (b : ByteArray) : ByteArray :=
 def writeExprLine (i : Nat) (r : ExprRec) (b : ByteArray) : ByteArray :=
   -- `ie` sorts after `app`, `bvar`, `const` and `forallE` and before the other payload keys.
   match r with
+  | .byteArrayVal a =>
+    let b := pushHex (pushLit b "{\"byteArrayVal\":") a
+    pushLit (pushNat (pushLit b ",\"ie\":") i) "}\n"
   | .bvar k =>
     pushLit (pushNat (pushLit (pushNat (pushLit b "{\"bvar\":") k) ",\"ie\":") i) "}\n"
   | .app fn arg =>

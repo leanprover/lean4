@@ -8,7 +8,7 @@ endif()
 include(ExternalProject)
 project(LEAN CXX C)
 set(LEAN_VERSION_MAJOR 4)
-set(LEAN_VERSION_MINOR 38)
+set(LEAN_VERSION_MINOR 39)
 set(LEAN_VERSION_PATCH 0)
 set(LEAN_VERSION_IS_RELEASE 0 CACHE STRING "") # This number is 1 in the release revision, and 0 otherwise.
 set(LEAN_SPECIAL_VERSION_DESC "" CACHE STRING "Additional version description like 'nightly-2018-03-11'")
@@ -478,8 +478,16 @@ if(CMAKE_SYSTEM_NAME MATCHES "Darwin")
 endif()
 
 if(CADICAL_LIB)
-  string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
-  string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical")
+  if(CMAKE_SYSTEM_NAME MATCHES "Linux")
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical -Wl,--exclude-libs,libcadical.a")
+  elseif(CMAKE_SYSTEM_NAME MATCHES "Darwin")
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -Wl,-hidden-lcadical")
+  else()
+    string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
+    string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical")
+  endif()
 endif()
 
 string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " ${LEAN_CXX_STDLIB}")
@@ -812,8 +820,6 @@ else()
   set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:kernel>)
   add_subdirectory(library)
   set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:library>)
-  add_subdirectory(library/constructions)
-  set(LEAN_OBJS ${LEAN_OBJS} $<TARGET_OBJECTS:constructions>)
 
   # leancpp without `initialize` (see `leaninitialize` above)
   add_library(leancpp_1 STATIC ${LEAN_OBJS})
@@ -1041,7 +1047,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-leche
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-leche
-    GIT_TAG e93680820f518c341ef632aa456bd66fe421c8fc
+    GIT_TAG e3f386afa3429c9cae6e8f1280710eb23a120683
     CONFIGURE_COMMAND ""
     BUILD_COMMAND lake build con-leche
     BUILD_IN_SOURCE ON
@@ -1079,7 +1085,7 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
     PREFIX con-ron
     EXCLUDE_FROM_ALL ON
     GIT_REPOSITORY https://github.com/leanprover/con-ron
-    GIT_TAG a2c1972733ddc4cd44365a83c7c2b2995e9c4a69
+    GIT_TAG 12d181e6125fc2fdd794f52151a4e35f85aea0b8
     GIT_SUBMODULES ""
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ${CARGO_BUILD_ENV} cargo build --release --locked
@@ -1212,7 +1218,7 @@ add_custom_target(
 set(LEAN_HEADER_CONSUMERS initialize leanshell make_stdlib)
 if(NOT STAGE GREATER 1)
   # Later stages reuse the previous stage's C++ artifacts instead of compiling them
-  list(APPEND LEAN_HEADER_CONSUMERS leanrt leanrt_initial-exec util kernel library constructions)
+  list(APPEND LEAN_HEADER_CONSUMERS leanrt leanrt_initial-exec util kernel library)
 endif()
 foreach(T ${LEAN_HEADER_CONSUMERS})
   add_dependencies(${T} lean-headers)

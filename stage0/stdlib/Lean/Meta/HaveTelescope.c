@@ -1106,10 +1106,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Meta_HaveTelescope_0__Lean_Meta_getHav
 _start:
 {
 lean_object* v___x_277_; 
-lean_inc(v___y_275_);
-lean_inc_ref(v___y_274_);
-lean_inc(v___y_273_);
-lean_inc_ref(v___y_272_);
 lean_inc_ref(v_body_268_);
 v___x_277_ = lean_infer_type(v_body_268_, v___y_272_, v___y_273_, v___y_274_, v___y_275_);
 if (lean_obj_tag(v___x_277_) == 0)
@@ -1119,10 +1115,6 @@ v_a_278_ = lean_ctor_get(v___x_277_, 0);
 lean_inc_n(v_a_278_, 2);
 lean_dec_ref_known(v___x_277_, 1);
 v___x_279_ = l_Lean_Meta_getLevel(v_a_278_, v___y_272_, v___y_273_, v___y_274_, v___y_275_);
-lean_dec(v___y_275_);
-lean_dec_ref(v___y_274_);
-lean_dec(v___y_273_);
-lean_dec_ref(v___y_272_);
 if (lean_obj_tag(v___x_279_) == 0)
 {
 lean_object* v_a_280_; lean_object* v___x_282_; uint8_t v_isShared_283_; uint8_t v_isSharedCheck_306_; 
@@ -1282,10 +1274,6 @@ return v___x_312_;
 else
 {
 lean_object* v_a_315_; lean_object* v___x_317_; uint8_t v_isShared_318_; uint8_t v_isSharedCheck_322_; 
-lean_dec(v___y_275_);
-lean_dec_ref(v___y_274_);
-lean_dec(v___y_273_);
-lean_dec_ref(v___y_272_);
 lean_dec_ref(v_bodyDeps_271_);
 lean_dec_ref(v_info_270_);
 lean_dec_ref(v_body_268_);
@@ -1334,6 +1322,10 @@ _start:
 {
 lean_object* v_res_332_; 
 v_res_332_ = l___private_Lean_Meta_HaveTelescope_0__Lean_Meta_getHaveTelescopeInfo_collect___lam__1(v_body_323_, v_fvars_324_, v_info_325_, v_bodyDeps_326_, v___y_327_, v___y_328_, v___y_329_, v___y_330_);
+lean_dec(v___y_330_);
+lean_dec_ref(v___y_329_);
+lean_dec(v___y_328_);
+lean_dec_ref(v___y_327_);
 lean_dec_ref(v_fvars_324_);
 return v_res_332_;
 }

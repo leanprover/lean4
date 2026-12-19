@@ -1559,3 +1559,23 @@ def suggestModule (code : VersoCode) : DocM (Array CodeSuggestion) := do
   if moduleNames.any (·.toString == s) then
     return #[.mk ``module none none]
   else return #[]
+
+private def renderCodeBlockMd (info : String)
+    (goB : Block ElabInline ElabBlock → MarkdownM (Array String))
+    (content : Array (Block ElabInline ElabBlock)) : MarkdownM (Array String) := do
+  match content with
+  | #[.code str] => return codeBlockLines str info
+  | _ => return joinBlocks (← content.mapM goB)
+
+/--
+Renders an elaborated Lean command block as a Markdown `lean` fenced code block.
+-/
+@[builtin_doc_block_md]
+def renderLeanBlockMd : BlockMdRendererOf Data.LeanBlock := fun _goI goB _data content =>
+  renderCodeBlockMd "lean" goB content
+/--
+Renders an elaborated Lean term block as a Markdown `lean` fenced code block.
+-/
+@[builtin_doc_block_md]
+def renderLeanTermMd : BlockMdRendererOf Data.LeanTerm := fun _goI goB _data content =>
+  renderCodeBlockMd "lean" goB content

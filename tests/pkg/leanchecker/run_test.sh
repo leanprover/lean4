@@ -25,6 +25,12 @@ done
 
 grep -q '"mdata"' "$TMP_DIR/LeanCheckerTests.Mdata.jsonl" || fail "expected mdata in the export of LeanCheckerTests.Mdata"
 
+# Types that differ only in binder information get separate nodes (#16672): exported after
+# `explicitArgument`, the type and value of `instanceArgument` still have their `instImplicit` binder.
+bi_export="$TMP_DIR/LeanCheckerTests.BinderInfo.jsonl"
+lake env leanexport LeanCheckerTests.BinderInfo -- explicitArgument instanceArgument > "$bi_export"
+[[ "$(grep -c '"binderInfo":"instImplicit"' "$bi_export")" == 2 ]] || fail "expected two instImplicit binders in the export of LeanCheckerTests.BinderInfo"
+
 # Edited exports that the reader must reject: literals that do not denote a value (#16877), and
 # lines that are not JSON as the format has it.
 lit_export="$TMP_DIR/LeanCheckerTests.Lit.jsonl"

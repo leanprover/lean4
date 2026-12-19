@@ -29,9 +29,11 @@ instance : BEq ByteArray where
 
 attribute [ext] ByteArray
 
+-- Compares the lists of bytes, so that the kernel takes linear time.
 @[extern "lean_sarray_dec_eq"]
 def decEq (lhs rhs : @& ByteArray) : Decidable (lhs = rhs) :=
-  decidable_of_decidable_of_iff ByteArray.ext_iff.symm
+  decidable_of_decidable_of_iff (p := lhs.data.toList = rhs.data.toList)
+    ⟨fun h => ByteArray.ext (Array.ext' h), fun h => h ▸ rfl⟩
 
 instance : DecidableEq ByteArray := decEq
 

@@ -117,10 +117,11 @@ private structure Live (β : Type) where
 
 /--
 Calls `Handler.onFailure`, dropping any error it throws, so the connection's own handling and cleanup
-still run.
+still run. The program finishing, for which `IO.Error.isCanceled` holds, is not a failure.
 -/
 private def reportFailure {σ : Type} [Handler σ] (handler : σ) (error : IO.Error) : Async Unit :=
-  try Handler.onFailure handler error catch _ => pure ()
+  unless error.isCanceled do
+    try Handler.onFailure handler error catch _ => pure ()
 
 /--
 Reports a failed write of `outbox` to the handler, once.
@@ -286,6 +287,9 @@ private def poll
     selectables := selectables.push (.case live.response.recvSelector (pure ∘ .response))
   try Selectable.one selectables
   catch e =>
+    -- The program is finishing, which is not a failure of the connection.
+    if e.isCanceled then
+      return .cancelled
     -- A failed body keeps failing, which tells its failure from the socket's. A chunk this takes
     -- otherwise is lost, but the connection then ends anyway.
     if sources.responseBody then

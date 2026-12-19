@@ -757,8 +757,8 @@ v___x_262_ = l_Lean_getBuiltinInitFnNameFor_x3f(v_env_246_, v_name_243_);
 if (lean_obj_tag(v___x_262_) == 0)
 {
 lean_object* v___x_263_; 
-lean_inc(v_name_243_);
 v___x_263_ = lean_get_init_fn_name_for(v_env_246_, v_name_243_);
+lean_dec_ref(v_env_246_);
 if (lean_obj_tag(v___x_263_) == 1)
 {
 lean_object* v_val_264_; 

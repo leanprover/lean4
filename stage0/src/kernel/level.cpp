@@ -22,8 +22,8 @@ extern "C" unsigned lean_level_hash(obj_arg l);
 extern "C" unsigned lean_level_depth(obj_arg l);
 extern "C" uint8 lean_level_has_mvar(obj_arg l);
 extern "C" uint8 lean_level_has_param(obj_arg l);
-extern "C" uint8 lean_level_is_equiv(obj_arg l1, obj_arg l2);
-extern "C" uint8 lean_level_geq(obj_arg l1, obj_arg l2);
+extern "C" uint8 lean_level_is_equiv(b_obj_arg l1, b_obj_arg l2);
+extern "C" uint8 lean_level_geq(b_obj_arg l1, b_obj_arg l2);
 
 extern "C" object * lean_level_mk_zero(object*);
 extern "C" object * lean_level_mk_succ(obj_arg);
@@ -36,10 +36,10 @@ level mk_max_core(level const & l1, level const & l2) { return level(lean_level_
 level mk_imax_core(level const & l1, level const & l2) { return level(lean_level_mk_imax(l1.to_obj_arg(), l2.to_obj_arg())); }
 level mk_univ_param(name const & n) { return level(lean_level_mk_param(n.to_obj_arg())); }
 
-unsigned level::hash() const { return lean_level_hash(to_obj_arg()); }
-unsigned get_depth(level const & l) { return lean_level_depth(l.to_obj_arg()); }
-bool has_param(level const & l) { return lean_level_has_param(l.to_obj_arg()); }
-bool has_mvar(level const & l) { return lean_level_has_mvar(l.to_obj_arg()); }
+unsigned hash_core(level const & l) { return lean_level_hash(l.to_obj_arg()); }
+unsigned get_depth_core(level const & l) { return lean_level_depth(l.to_obj_arg()); }
+bool has_param_core(level const & l) { return lean_level_has_param(l.to_obj_arg()); }
+bool has_mvar_core(level const & l) { return lean_level_has_mvar(l.to_obj_arg()); }
 
 extern "C" LEAN_EXPORT uint64_t lean_level_mk_data (uint64_t h, object * depth, uint8_t hasMVar, uint8_t hasParam) {
     if (!is_scalar(depth))
@@ -386,11 +386,11 @@ level mk_succ(level l, unsigned k) {
 
 bool is_equivalent(level const & lhs, level const & rhs) {
     check_system("level constraints");
-    return lean_level_is_equiv(lhs.to_obj_arg(), rhs.to_obj_arg());
+    return lean_level_is_equiv(lhs.raw(), rhs.raw());
 }
 
 bool is_geq(level const & l1, level const & l2) {
-    return lean_level_geq(l1.to_obj_arg(), l2.to_obj_arg());
+    return lean_level_geq(l1.raw(), l2.raw());
 }
 levels lparams_to_levels(names const & ps) {
     buffer<level> ls;

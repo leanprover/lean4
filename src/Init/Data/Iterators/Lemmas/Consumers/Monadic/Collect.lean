@@ -34,8 +34,8 @@ private theorem IterM.toArray.go_eq [Monad m]
     apply bind_congr; intro step
     cases step.inflate using PlausibleIterStep.casesOn <;> simp [go]
   · simp only [show (IterM.finitelyManySteps! = IterM.finitelyManySteps) by rfl]
-    apply InvImage.wf
-    exact WellFoundedRelation.wf
+    apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
 
 private theorem IterM.toArray.go.aux₁ [Monad m] [LawfulMonad m]
     [Iterator α m β] [Finite α m] {b : β} {bs : Array β} :
@@ -153,8 +153,8 @@ private theorem IterM.toListRev.go_eq [Monad m] [LawfulMonad m] [Iterator α m �
   · apply bind_congr; intro step
     cases step.inflate using PlausibleIterStep.casesOn <;> simp [go]
   · simp only [show (IterM.finitelyManySteps! = IterM.finitelyManySteps) by rfl]
-    apply InvImage.wf
-    exact WellFoundedRelation.wf
+    apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
 
 private theorem IterM.toListRev.go.aux₁ [Monad m] [LawfulMonad m] [Iterator α m β] [Finite α m]
     {it : IterM (α := α) m β} {b : β} {bs : List β} :

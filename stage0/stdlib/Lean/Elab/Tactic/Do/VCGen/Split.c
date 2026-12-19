@@ -1756,10 +1756,6 @@ LEAN_EXPORT lean_object* l_Lean_Elab_Tactic_Do_SplitInfo_withAbstract___redArg__
 _start:
 {
 lean_object* v___x_622_; 
-lean_inc(v___y_620_);
-lean_inc_ref(v___y_619_);
-lean_inc(v___y_618_);
-lean_inc_ref(v___y_617_);
 v___x_622_ = lean_infer_type(v_a_615_, v___y_617_, v___y_618_, v___y_619_, v___y_620_);
 if (lean_obj_tag(v___x_622_) == 0)
 {

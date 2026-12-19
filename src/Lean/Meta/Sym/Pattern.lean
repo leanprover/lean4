@@ -852,7 +852,6 @@ def DefEqM.assign (mvarId : MVarId) (value : Expr) : DefEqM Unit := do
       modify fun s => { s with assignedOld := true }
   mvarId.assign value
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Structural definitional equality. It is much cheaper than `isDefEq`.
 
@@ -1126,7 +1125,7 @@ def isDefEqOffset (t s : Expr) : DefEqM LBool := do
       if k₂ == 0 then return .undef
       toLBoolM <| isDefEqMain (← share (mkNatAdd t' (mkNatLit (k₁ - k₂)))) s'
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 `isDefEqMain` implementation.
 -/

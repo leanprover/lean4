@@ -80,6 +80,7 @@ Examples:
  * {lean}`"2+3".toSlice.toNat? = none`
  * {lean}`"0xff".toSlice.toNat? = none`
 -/
+@[extern "lean_string_slice_to_nat"]
 def toNat? (s : Slice) : Option Nat :=
   if s.isNat then
     some <| s.foldl (fun n c => if c = '_' then n else n * 10 + (c.toNat - '0'.toNat)) 0
@@ -107,6 +108,22 @@ def toNat! (s : Slice) : Nat :=
     s.foldl (fun n c => if c = '_' then n else n * 10 + (c.toNat - '0'.toNat)) 0
   else
     panic! "Nat expected"
+
+/--
+Implements {name}`toNat!` by the runtime's {name}`toNat?`, falling back to {name}`toNat!` for its
+panic.
+-/
+def toNatImpl! (s : Slice) : Nat :=
+  match s.toNat? with
+  | some n => n
+  | none => s.toNat!
+
+-- `toNat!` stays computable: `toNatImpl!` calls its compiled code for the panic.
+set_option linter.csimpNoncomputable false in
+@[csimp] theorem toNat!_eq_toNatImpl! : @toNat! = @toNatImpl! := by
+  funext s
+  simp only [toNatImpl!, toNat?]
+  cases h : s.isNat <;> simp [h, toNat!]
 
 /--
 Checks whether the slice can be interpreted as the decimal representation of an integer.

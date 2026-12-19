@@ -54,11 +54,15 @@ def getContext : ContextAsync CancellationContext :=
   fun ctx => pure ctx
 
 /--
-Checks if the current context is cancelled. Returns `true` if the context (or any ancestor) has been cancelled.
+Checks if the current context is cancelled. Returns `true` if the context (or any ancestor) has been cancelled,
+or if `IO.checkCanceled` holds, for example once the program is finishing: the contexts are only cancelled once
+the operations that the end of the program cancels have failed, which waits for computing tasks.
 Long-running operations should periodically check this and exit gracefully when cancelled.
 -/
 @[inline]
 def isCancelled : ContextAsync Bool := do
+  if ← IO.checkCanceled then
+    return true
   let ctx ← getContext
   ctx.isCancelled
 

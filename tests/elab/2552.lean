@@ -15,7 +15,7 @@ local instance decidableBallLT :
   match decidableBallLT n (P · <| Nat.le_succ_of_le ·) with
   | isFalse h => isFalse (h fun _ _ => · _ _)
   | isTrue h =>
-    match H n Nat.le.refl with
+    match H n Nat.LE.refl with
     | isFalse p => isFalse (p <| · _ _)
     | isTrue p => isTrue fun _ h' => (Nat.le_of_lt_succ h').lt_or_eq_dec.elim (h _) (· ▸ p)
 
@@ -34,7 +34,7 @@ local instance decidableBallLT' :
   cases decidableBallLT' n (P · <| Nat.le_succ_of_le ·) with
   | isFalse h => exact isFalse (h fun _ _ => · _ _)
   | isTrue h =>
-    exact match H n Nat.le.refl with
+    exact match H n Nat.LE.refl with
     | isFalse p => isFalse (p <| · _ _)
     | isTrue p => isTrue fun _ h' => (Nat.le_of_lt_succ h').lt_or_eq_dec.elim (h _) (· ▸ p)
 

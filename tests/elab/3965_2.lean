@@ -17,8 +17,8 @@ section Mathlib.Init.Data.Nat.Lemmas
 namespace Nat
 
 instance : PartialOrder Nat where
-  le := Nat.le
-  lt := Nat.lt
+  le := Nat.LE
+  lt := Nat.LT
 
 section Find
 

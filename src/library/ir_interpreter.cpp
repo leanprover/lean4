@@ -30,6 +30,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <string>
 #include <vector>
 #include <memory>
+#include <mutex>
 #include <shared_mutex>
 #ifdef LEAN_WINDOWS
 #include <windows.h>
@@ -38,6 +39,21 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <dlfcn.h>
 #endif
 #include "library/ir_interpreter.h"
+#include "library/jit/jit_platform.h"
+#ifdef LEAN_JIT_SUPPORTED
+#include <sys/mman.h>
+#include <pthread.h>
+#include "runtime/thread.h"
+#include <atomic>
+#include <chrono>
+#include <deque>
+#include <map>
+#include <mutex>
+#include <unordered_map>
+#include <unordered_set>
+#include "library/jit/stencils_common.h"
+#include "runtime/buffer.h"
+#endif
 #include "runtime/flet.h"
 #include "runtime/apply.h"
 #include "runtime/interrupt.h"
@@ -210,6 +226,7 @@ option_ref<object_ref> find_ir_decl(elab_environment const & env, b_obj_arg mod,
 }
 
 extern "C" object * lean_ir_find_env_decl_boxed_at(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
+extern "C" object * lean_ir_get_module_data(b_obj_arg env);
 option_ref<decl> find_ir_decl_boxed(elab_environment const & env, decl_mod mod, name const & n) {
     return option_ref<decl>(lean_ir_find_env_decl_boxed_at(env.raw(), box(mod), n.raw()));
 }
@@ -387,6 +404,18 @@ void * lookup_symbol_in_cur_exe(char const * sym) {
 class interpreter;
 LEAN_THREAD_PTR(interpreter, g_interpreter);
 
+/* the bytecode interpreter, see `ir_jit.h` */
+struct jit_fn;
+bool jit_enabled();
+/* `loop` asks for the function of a loop that ran `jit_link_threshold()` iterations in the tree
+   interpreter, which counts each iteration like a call */
+jit_fn * jit_get(interpreter & interp, decl const & d, bool loop = false);
+unsigned jit_link_threshold();
+union value;
+value jit_invoke(jit_fn * f, value const * args, size_t n);
+/* the closure of `d` applied to `args` that enters `d` through the JIT, or `nullptr` */
+object * jit_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args);
+
 /* `extern` scalar and array primitives that `call` evaluates in place, with the `lean.h` function
    that implements them natively, instead of calling their boxed wrappers, which box scalar
    arguments and results on the heap. */
@@ -481,6 +510,8 @@ void reset_non_native_modules() {
 }
 
 class interpreter {
+    friend class jit_compiler;
+    friend struct jit_helpers;
     // stack of IR variable slots
     std::vector<value> m_arg_stack;
     // stack of join points
@@ -502,8 +533,6 @@ class interpreter {
       bool m_is_scalar;
       value m_val;
     };
-    // caches values of nullary functions ("constants")
-    name_hash_map<constant_cache_entry> m_constant_cache;
     struct symbol_cache_entry {
         // looking up IR from .oleans is slow enough to warrant its own cache; but as local IR can
         // be backtracked, this cache needs to be local as well.
@@ -511,8 +540,6 @@ class interpreter {
         decl_mod m_mod;
         native_symbol_cache_entry m_native;
     };
-    // caches symbol lookup successes _and_ failures
-    name_hash_map<symbol_cache_entry> m_symbol_cache;
     /* Direct-mapped cache in front of `m_symbol_cache`, keyed by the address of persistent names
        (e.g. those in IR loaded from .oleans). They outlive the interpreter, so an address cannot
        be reused by another name while it runs. Entries point into the node-based `m_symbol_cache`,
@@ -522,8 +549,59 @@ class interpreter {
         symbol_cache_entry const * m_val = nullptr;
     };
     static constexpr size_t symbol_ptr_cache_size = 1024;
-    // allocated on the first persistent lookup
-    std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+    /* The caches of an interpreter, with the environment they belong to. The interpreter destroyed
+       last on a thread leaves its caches behind, and the next interpreter on that thread takes them
+       over if it has the same environment object and `m_prefer_native`: native code creates an
+       interpreter for each call into interpreted code, mostly with the environment of the previous
+       one. */
+    struct caches {
+        object * m_env; // owned, so that no other environment can take its address
+        // the data of the imported modules of `m_env` (owned): entries of imported declarations stay
+        // valid for every environment with the same imports, see `retarget`
+        object * m_imports;
+        bool m_prefer_native;
+        // caches values of nullary functions ("constants")
+        name_hash_map<constant_cache_entry> m_constant_cache;
+        // caches symbol lookup successes _and_ failures
+        name_hash_map<symbol_cache_entry> m_symbol_cache;
+        // allocated on the first persistent lookup
+        std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
+        // the values of constants loaded by JIT code, as `{loaded, value}` pairs indexed by constant
+        // site; a grown table replaces `m_jit_consts`, older tables stay valid until destruction
+        std::vector<std::unique_ptr<uint64[]>> m_jit_const_tables;
+        uint64 * m_jit_consts = nullptr;
+        size_t m_jit_num_consts = 0;
+        // the entries of declarations of the current module, which `retarget` drops
+        std::vector<name> m_local_symbols, m_local_constants;
+        std::vector<size_t> m_local_const_sites;
+        /* All caches form one list from a global root, so that leak checkers count the caches that
+           thread-local slots hold as reachable. */
+        caches * m_prev = nullptr;
+        caches * m_next = nullptr;
+        caches(object * env, bool prefer_native);
+        void unlink();
+        void retarget(object * env);
+        ~caches() {
+            unlink();
+            for (auto & it : m_constant_cache)
+                if (!it.second.m_is_scalar)
+                    dec(it.second.m_val.m_obj);
+            dec(m_env);
+            dec(m_imports);
+        }
+    };
+    static caches * g_all_caches;
+    static std::mutex & all_caches_mutex();
+    static caches *& left_caches();
+    static caches * take_caches(object * env, bool prefer_native);
+    static void leave_caches(caches * c);
+    std::unique_ptr<caches> m_caches;
+    name_hash_map<constant_cache_entry> & m_constant_cache;
+    name_hash_map<symbol_cache_entry> & m_symbol_cache;
+    std::unique_ptr<symbol_ptr_cache_entry[]> & m_symbol_ptr_cache;
+    std::vector<std::unique_ptr<uint64[]>> & m_jit_const_tables;
+    uint64 *& m_jit_consts;
+    size_t & m_jit_num_consts;
 
     /** \brief Get current stack frame */
     inline frame & get_frame() {
@@ -592,6 +670,8 @@ private:
     /** \brief Return closure pointing to interpreter stub taking interpreter data, declaration to be called, and partially
         applied arguments. */
     object * mk_stub_closure(decl const & d, unsigned n, object ** args) {
+        if (jit_enabled())
+            if (object * cls = jit_mk_closure(*this, d, n, args)) return cls;
         unsigned cls_size = 3 + decl_params(d).size();
         object * cls = alloc_closure(get_stub(cls_size), cls_size, 3 + n);
         closure_set(cls, 0, m_env.to_obj_arg());
@@ -763,6 +843,7 @@ private:
 
         // make reference reassignable...
         std::reference_wrapper<fn_body const> b(b0);
+        unsigned iterations = 0;
         while (true) {
             DEBUG_CODE(lean_trace(*g_interpreter_step,
                                   tout() << std::string(m_call_stack.size(), ' ') << format_fn_body_head(b) << "\n";);)
@@ -787,6 +868,10 @@ private:
                         }
                         m_arg_stack.resize(old_size);
                         b = b0;
+                        if (++iterations == jit_link_threshold() && jit_enabled()) {
+                            if (jit_fn * f = jit_get(*this, get_decl(get_frame().m_fn).first, true))
+                                return jit_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, args.size());
+                        }
                         check_system();
                         break;
                     }
@@ -914,6 +999,10 @@ private:
 
     /** \brief Call the body of `d`, assuming that its arguments have already been pushed */
     value eval_decl_body(decl const & d) {
+        if (jit_enabled()) {
+            if (jit_fn * f = jit_get(*this, d))
+                return jit_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, decl_params(d).size());
+        }
         fn_body const & b = decl_fun_body(d);
         m_arg_stack.resize(get_frame().m_arg_bp + decl_max_var(d).get_small_value());
         m_jp_stack.resize(get_frame().m_jp_bp + decl_max_jp(d).get_small_value());
@@ -959,8 +1048,11 @@ private:
         if (c.m_key == k)
             return *c.m_val;
         symbol_cache_entry const & e = lookup_symbol_core(fn, mod);
-        c.m_key = k;
-        c.m_val = &e;
+        // `retarget` erases the entries of the current module from `m_symbol_cache`
+        if (e.m_mod != 0) {
+            c.m_key = k;
+            c.m_val = &e;
+        }
         return e;
     }
 
@@ -974,7 +1066,7 @@ private:
         if (ne != g_native_symbol_cache->end()) {
             std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
-            return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+            return add_symbol(fn, std::move(e_new));
         }
         lock.unlock();
         std::unique_lock<std::shared_mutex> unique_lock(*g_native_symbol_cache_mutex);
@@ -982,7 +1074,7 @@ private:
         if (ne != g_native_symbol_cache->end()) {
             std::pair<decl, decl_mod> d = get_decl(fn, mod);
             symbol_cache_entry e_new { d.first, d.second, ne->second };
-            return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+            return add_symbol(fn, std::move(e_new));
         }
         std::pair<decl, decl_mod> d = get_decl(fn, mod);
         symbol_cache_entry e_new { d.first, d.second, {nullptr, false} };
@@ -1009,7 +1101,12 @@ private:
             }
         }
         g_native_symbol_cache->insert({ fn, e_new.m_native });
-        return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
+        return add_symbol(fn, std::move(e_new));
+    }
+
+    symbol_cache_entry const & add_symbol(name const & fn, symbol_cache_entry && e) {
+        if (e.m_mod == 0) m_caches->m_local_symbols.push_back(fn);
+        return m_symbol_cache.emplace(fn, std::move(e)).first->second;
     }
 
     /** \brief Whether `mod` is an imported module without native code. Requires `g_native_symbol_cache_mutex`. */
@@ -1020,8 +1117,42 @@ private:
         return !mod_name.is_anonymous() && g_non_native_modules->find(mod_name) != g_non_native_modules->end();
     }
 
+    /* The persistent IR declarations of imported modules, for the imports of the first environment
+       that looks one up: all threads share them. */
+    struct shared_decls {
+        std::shared_mutex m_mutex;
+        object * m_imports = nullptr;
+        name_hash_map<std::pair<decl, decl_mod>> m_decls;
+    };
+    static shared_decls & get_shared_decls() {
+        static shared_decls * d = new shared_decls();
+        return *d;
+    }
+
     /** \brief Retrieve Lean declaration and its module from elab_environment. */
     std::pair<decl, decl_mod> get_decl(name const & fn, b_obj_arg mod = box(0)) {
+        shared_decls & sd = get_shared_decls();
+        object * imports = m_caches->m_imports;
+        {
+            std::shared_lock<std::shared_mutex> lock(sd.m_mutex);
+            if (sd.m_imports == imports) {
+                auto it = sd.m_decls.find(fn);
+                if (it != sd.m_decls.end()) return it->second;
+            }
+        }
+        std::pair<decl, decl_mod> d = get_decl_core(fn, mod);
+        if (d.second != 0 && lean_is_persistent(d.first.raw()) && lean_is_persistent(fn.raw())) {
+            std::unique_lock<std::shared_mutex> lock(sd.m_mutex);
+            if (!sd.m_imports) {
+                inc(imports);
+                sd.m_imports = imports;
+            }
+            if (sd.m_imports == imports) sd.m_decls.insert({fn, d});
+        }
+        return d;
+    }
+
+    std::pair<decl, decl_mod> get_decl_core(name const & fn, b_obj_arg mod) {
         option_ref<object_ref> r = find_ir_decl(m_env, mod, fn);
         if (!r) {
             if (lean_is_meta_restricted())
@@ -1086,6 +1217,7 @@ private:
         value r = eval_decl_body(e.m_decl);
         pop_frame(r, t);
         m_constant_cache.insert({ fn, constant_cache_entry { type_is_scalar(t), r } });
+        if (e.m_mod == 0) m_caches->m_local_constants.push_back(fn);
         return r;
     }
 
@@ -1168,14 +1300,8 @@ private:
                 r = o;
             }
         } else {
-            if (decl_tag(e.m_decl) == decl_kind::Extern) {
-                string_ref mangled = get_symbol_stem(m_env, e.m_mod, fn);
-                string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
-                throw exception(sstream() << "Could not find native implementation of external declaration '" << fn
-                                          << "' (symbols '" << boxed_mangled.data() << "' or '" << mangled.data() << "').\n"
-                                          << "For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` "
-                                          << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
-            }
+            if (decl_tag(e.m_decl) == decl_kind::Extern)
+                throw_missing_extern(fn, e.m_mod);
             // evaluate args in old stack frame
             for (const auto & arg : args) {
                 m_arg_stack.push_back(eval_arg(arg));
@@ -1185,6 +1311,71 @@ private:
         }
         pop_frame(r, t);
         return r;
+    }
+
+    [[noreturn]] void throw_missing_extern(name const & fn, decl_mod mod) {
+        string_ref mangled = get_symbol_stem(m_env, mod, fn);
+        string_ref boxed_mangled = mk_mangled_boxed_name(mangled);
+        throw exception(sstream() << "Could not find native implementation of external declaration '" << fn
+                                  << "' (symbols '" << boxed_mangled.data() << "' or '" << mangled.data() << "').\n"
+                                  << "For declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` "
+                                  << "in the relevant `lean_exe` statement in your `lakefile.lean`.");
+    }
+
+    /* `call` with evaluated arguments */
+    value call_values(name const & fn, b_obj_arg mod, value const * vals, size_t n) {
+        size_t old_size = m_arg_stack.size();
+        value r;
+        const symbol_cache_entry& e = lookup_symbol(fn, mod);
+        type t = decl_type(e.m_decl);
+        if (e.m_native.m_addr) {
+            object ** args2 = static_cast<object **>(LEAN_ALLOCA(n * sizeof(object *) + 1)); // NOLINT
+            for (size_t i = 0; i < n; i++) {
+                type t = param_type(decl_params(e.m_decl)[i]);
+                args2[i] = box_t(vals[i], t);
+                if (e.m_native.m_boxed && param_borrow(decl_params(e.m_decl)[i])) {
+                    lean_assert(!type_is_scalar(t));
+                    inc(args2[i]);
+                }
+            }
+            push_frame(e.m_decl, old_size);
+            object * o = curry(e.m_native.m_addr, n, args2);
+            if (type_is_scalar(t)) {
+                r = unbox_t(o, t);
+                lean_dec(o);
+            } else {
+                r = o;
+            }
+        } else {
+            if (decl_tag(e.m_decl) == decl_kind::Extern)
+                throw_missing_extern(fn, e.m_mod);
+            for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
+            push_frame(e.m_decl, old_size);
+            r = eval_decl_body(e.m_decl);
+        }
+        pop_frame(r, t);
+        return r;
+    }
+
+    /* the interpreted body of `d` applied to `vals` */
+    value call_decl_values(decl const & d, value const * vals, size_t n) {
+        size_t old_size = m_arg_stack.size();
+        for (size_t i = 0; i < n; i++) m_arg_stack.push_back(vals[i]);
+        push_frame(d, old_size);
+        value r = eval_decl_body(d);
+        pop_frame(r, decl_type(d));
+        return r;
+    }
+
+    /* the partial application of `fn` to `args` */
+    object * mk_pap(name const & fn, b_obj_arg mod, size_t n, object ** args) {
+        const symbol_cache_entry& sym = lookup_symbol(fn, mod);
+        if (sym.m_native.m_addr) {
+            object * cls = alloc_closure(sym.m_native.m_addr, decl_params(sym.m_decl).size(), n);
+            for (size_t i = 0; i < n; i++) closure_set(cls, i, args[i]);
+            return cls;
+        }
+        return mk_stub_closure(sym.m_decl, n, args);
     }
 
     // closure stub
@@ -1250,19 +1441,23 @@ private:
         }
     }
 public:
-    explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts) {
-        m_prefer_native = opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
+    static bool prefer_native(options const & opts) {
+        // experiment: run all code through the interpreter (and the JIT)
+        static bool const no_native = getenv("LEAN_INTERP_NO_NATIVE") != nullptr;
+        if (no_native) return false;
+        return opts.get_bool(*g_interpreter_prefer_native, LEAN_DEFAULT_INTERPRETER_PREFER_NATIVE);
     }
+
+    explicit interpreter(elab_environment const & env, options const & opts) : m_env(env), m_opts(opts),
+        m_prefer_native(prefer_native(opts)), m_caches(take_caches(env.raw(), m_prefer_native)),
+        m_constant_cache(m_caches->m_constant_cache), m_symbol_cache(m_caches->m_symbol_cache),
+        m_symbol_ptr_cache(m_caches->m_symbol_ptr_cache), m_jit_const_tables(m_caches->m_jit_const_tables),
+        m_jit_consts(m_caches->m_jit_consts), m_jit_num_consts(m_caches->m_jit_num_consts) {}
 
     interpreter(interpreter const &) = delete;
 
     ~interpreter() {
-        for (auto& it: m_constant_cache) {
-            auto e = it.second;
-            if (!e.m_is_scalar) {
-                dec(e.m_val.m_obj);
-            }
-        }
+        leave_caches(m_caches.release());
     }
 
     /** A variant of `call` designed for external uses.
@@ -1354,6 +1549,97 @@ public:
         }
     }
 };
+
+interpreter::caches * interpreter::g_all_caches = nullptr;
+
+std::mutex & interpreter::all_caches_mutex() {
+    static std::mutex * m = new std::mutex(); // never destroyed: threads can exit after static destructors
+    return *m;
+}
+
+interpreter::caches::caches(object * env, bool prefer_native) :
+    m_env(env), m_imports(lean_ir_get_module_data(env)), m_prefer_native(prefer_native) {
+    inc(env);
+    std::lock_guard<std::mutex> lock(all_caches_mutex());
+    m_next = g_all_caches;
+    if (m_next) m_next->m_prev = this;
+    g_all_caches = this;
+}
+
+void interpreter::caches::unlink() {
+    std::lock_guard<std::mutex> lock(all_caches_mutex());
+    if (m_prev) m_prev->m_next = m_next; else g_all_caches = m_next;
+    if (m_next) m_next->m_prev = m_prev;
+}
+
+interpreter::caches *& interpreter::left_caches() {
+    LEAN_THREAD_PTR(caches, g_left_caches);
+    return g_left_caches;
+}
+
+void interpreter::caches::retarget(object * env) {
+    for (name const & n : m_local_symbols) m_symbol_cache.erase(n);
+    for (name const & n : m_local_constants) {
+        auto it = m_constant_cache.find(n);
+        if (it == m_constant_cache.end()) continue;
+        if (!it->second.m_is_scalar) dec(it->second.m_val.m_obj);
+        m_constant_cache.erase(it);
+    }
+    for (size_t i : m_local_const_sites)
+        if (i < m_jit_num_consts) m_jit_consts[2 * i] = 0;
+    m_local_symbols.clear();
+    m_local_constants.clear();
+    m_local_const_sites.clear();
+    inc(env);
+    dec(m_env);
+    m_env = env;
+}
+
+interpreter::caches * interpreter::take_caches(object * env, bool prefer_native) {
+    caches *& left = left_caches();
+    caches * c = left;
+    if (c && c->m_prefer_native == prefer_native) {
+        if (c->m_env == env) {
+            left = nullptr;
+            return c;
+        }
+        object * imports = lean_ir_get_module_data(env);
+        bool same = imports == c->m_imports;
+        dec(imports);
+        if (same) {
+            left = nullptr;
+            c->retarget(env);
+            return c;
+        }
+    }
+    return new caches(env, prefer_native);
+}
+
+void interpreter::leave_caches(caches * c) {
+    caches *& left = left_caches();
+    LEAN_THREAD_VALUE(bool, g_finalizer_registered, false);
+    if (!g_finalizer_registered) {
+        g_finalizer_registered = true;
+        // `lean_finalize_thread` runs the finalizer when a task thread exits
+        register_thread_finalizer([](void * p) {
+            caches *& l = *static_cast<caches **>(p);
+            delete l;
+            l = nullptr;
+        }, &left);
+    }
+    delete left;
+    left = c;
+}
+
+#ifdef LEAN_JIT_SUPPORTED
+#include "library/ir_jit.h"
+#else
+bool jit_enabled() { return false; }
+jit_fn * jit_get(interpreter &, decl const &, bool) { return nullptr; }
+unsigned jit_link_threshold() { return 0; }
+value jit_invoke(jit_fn *, value const *, size_t) { lean_unreachable(); }
+object * jit_mk_closure(interpreter &, decl const &, unsigned, object **) { return nullptr; }
+#endif
 
 extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
 

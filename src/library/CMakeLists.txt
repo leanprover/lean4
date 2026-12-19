@@ -16,5 +16,9 @@ add_library(
   const_cache.cpp
   llvm.cpp
   ir_interpreter.cpp
+  jit/stencils.cpp
   instantiate_mvars.cpp
 )
+
+# the handlers of the bytecode interpreter: `-fomit-frame-pointer` keeps them free of stack frames
+set_source_files_properties(jit/stencils.cpp PROPERTIES COMPILE_OPTIONS "-O2;-fomit-frame-pointer;-Wno-unused-parameter")

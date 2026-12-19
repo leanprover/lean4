@@ -15,7 +15,8 @@ import Init.Omega
 /-!
 # The `below` and `brecOn` constructions for inductive predicates
 
-This module defines the `below` and `brecOn` constructions for inductive predicates.
+This module defines the `below` and `brecOn` constructions for inductive predicates, and for all
+other inductive types that only eliminate into `Prop` (see `usesIndPredBelow`).
 While the `brecOn` construction for inductive predicates is structurally identical to the one for
 regular types apart from only eliminating to propositions, the `below` construction is changed
 since it is unlike for types not possible to eliminate proofs of inductive predicates to `Prop`s
@@ -213,10 +214,18 @@ def mkBRecOn (ctx : Context) : MetaM Unit := do
             value := proof
           }
 
-/-- Generates the auxiliary lemmas `below` and `brecOn` for a recursive inductive predicate. -/
+/--
+Returns `true` if the `below` and `brecOn` constructions of `indName` are the ones of this module,
+rather than those of `Lean.Meta.Constructions.BRecOn`. This is the case for inductive predicates and
+for inductive types that only eliminate into `Prop`.
+-/
+public def usesIndPredBelow (indName : Name) : MetaM Bool :=
+  isInductivePredicate indName <||> (not <$> isLargeEliminating indName)
+
+/-- Generates the auxiliary lemmas `below` and `brecOn` if `usesIndPredBelow indName`. -/
 public def mkBelow (indName : Name) : MetaM Unit :=
   withTraceNode `Meta.IndPredBelow (fun _ => return m!"{indName}") do
-  unless (← isInductivePredicate indName) do return
+  unless (← usesIndPredBelow indName) do return
   let indVal ← getConstInfoInduct indName
   if indVal.isUnsafe || !indVal.isRec then return
   let levelParams := indVal.levelParams

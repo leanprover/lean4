@@ -278,11 +278,17 @@ structure State where
   /-- The first refused rewrite that still stands, for the warning at the end of the `simp` call. -/
   refusal?     : Option MessageData := none
   /--
+  Under `backward.dsimp.preventMistypedInstances`: where `drewritePre` and `drewritePost` start
+  when `guardedStep` runs a step again after a refusal, as the index of a theorem array and the
+  index in its sorted candidates. Only `guardedStep` sets it, directly before the rerun, and
+  `drewritePre` and `drewritePost` take it out at their start.
+  -/
+  resumeRewrite? : Option (Nat × Nat) := none
+  /--
   Under `backward.dsimp.preventMistypedInstances`: the theorem with which `drewritePre` or
-  `drewritePost` produced the result of the current `dsimp` step, as the index of its theorem array,
-  its index in the sorted candidates, and its origin. `guardedStep` clears it before the step. When
-  `guardedStep` runs the step again after a refusal, `drewritePre` and `drewritePost` continue after
-  this theorem (see `guardedStep`).
+  `drewritePost` produced the result of the last step, as the index of its theorem array, its index
+  in the sorted candidates, and its origin, or `none`. Only `drewritePre` and `drewritePost` write
+  it, at their end, and `guardedStep` reads it.
   -/
   lastRewrite? : Option (Nat × Nat × Origin) := none
   /--
@@ -345,9 +351,9 @@ opaque dsimp (e : Expr) : SimpM Expr
 @[inline] def modifyDiag (f : Diagnostics → Diagnostics) : SimpM Unit := do
   if (← isDiagnosticsEnabled) then
     modify fun { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag, numRefused,
-                 refusal?, lastRewrite?, nextGuard? } =>
+                 refusal?, resumeRewrite?, lastRewrite?, nextGuard? } =>
       { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag, numRefused,
-        refusal?, lastRewrite?, nextGuard? }
+        refusal?, resumeRewrite?, lastRewrite?, nextGuard? }
 
 /--
 Result type for a simplification procedure. We have `pre` and `post` simplification procedures.

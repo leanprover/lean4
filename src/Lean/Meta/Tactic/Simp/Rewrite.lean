@@ -504,19 +504,19 @@ def rewritePost (rflOnly := false) : Simproc := fun e => do
   return .continue
 
 /--
-`drewrite` under `backward.dsimp.preventMistypedInstances`. It reads and clears `State.lastRewrite?`
-at the start, continues after that theorem if there is one, and at the end writes the theorem of
-its result there, or `none`. So when `guardedStep` runs the step again after a refusal, the step
-continues with the next theorem. Nested calls cannot leak into `lastRewrite?`, because this
-function reads it before and writes it after them.
+`drewrite` under `backward.dsimp.preventMistypedInstances`. It takes `State.resumeRewrite?` out at
+the start and continues after that position if there is one, and at the end writes the theorem of
+its result to `State.lastRewrite?`, or `none`. So when `guardedStep` runs the step again after a
+refusal, the step continues with the next theorem. Nested calls cannot leak into these fields,
+because this function reads the first before and writes the second after them.
 -/
 private def drewriteResuming (tree : SimpTheorems → SimpTheoremTree) (tag : String) :
     DSimproc := fun e => do
-  let resume? ← modifyGet fun s => (s.lastRewrite?, { s with lastRewrite? := none })
+  let resume? ← modifyGet fun s => (s.resumeRewrite?, { s with resumeRewrite? := none })
   let thmsArray := (← getContext).simpTheorems
   for h : j in *...thmsArray.size do
     let start ← match resume? with
-      | some (j', i', _) => if j < j' then continue else pure (if j == j' then i' + 1 else 0)
+      | some (j', i') => if j < j' then continue else pure (if j == j' then i' + 1 else 0)
       | none => pure 0
     let thms := thmsArray[j]
     if let some (r, i, origin) ← rewriteFrom? e (tree thms) thms.erased tag (rflOnly := true) start then

@@ -45,32 +45,25 @@ runs again and continues with the next theorem (see `State.lastRewrite?`). The r
 `dsimproc` or of a reduction is refused as a whole.
 -/
 def guardedStep (guard? : Option StepGuard) (step : DSimproc) : DSimproc := fun e => do
-  modify fun s => { s with lastRewrite? := none }
-  let some guard := guard? | do
-    let r ← step e
-    modify fun s => { s with lastRewrite? := none }
-    return r
-  let mut last? : Option (Nat × Nat) := none
+  let some guard := guard? | step e
+  let mut resume? : Option (Nat × Nat) := none
   repeat
+    modify fun s => { s with resumeRewrite? := resume?, lastRewrite? := none }
     let r ← step e
+    modify fun s => { s with resumeRewrite? := none }
     let eNew := match r with
       | .done eNew | .visit eNew => eNew
       | .continue eNew? => eNew?.getD e
+    if eNew == e then return r
     let thm? := (← get).lastRewrite?
-    if eNew == e then
-      modify fun s => { s with lastRewrite? := none }
-      return r
     let how ← match thm? with
       | some (_, _, origin) => pure m!"with {← ppOrigin origin} "
       | none => pure m!""
-    if ← admitsStep guard e eNew how then
-      modify fun s => { s with lastRewrite? := none }
-      return r
-    -- A rerun continues after this theorem, so the position grows and the loop ends.
-    let some (j, i, _) := thm? | break
-    if last?.any fun (j', i') => j < j' || (j == j' && i <= i') then break
-    last? := some (j, i)
-  modify fun s => { s with lastRewrite? := none }
+    if ← admitsStep guard e eNew how then return r
+    -- The rerun continues after this theorem, so the position grows and the loop ends.
+    let some (j, i, _) := thm? | return .continue
+    if resume?.any fun (j', i') => j < j' || (j == j' && i <= i') then return .continue
+    resume? := some (j, i)
   return .continue
 
 /-- The parameters of `guardedTransformWithCache`. -/

@@ -122,13 +122,14 @@ def port (uri : URI) : UInt16 :=
   | none => URI.Scheme.defaultPort uri.scheme
 
 /--
-The host this URI addresses, or `none` when the URI carries no authority.
+The host this URI addresses, or `none` when the URI carries no authority or an empty host
+(`file:///path`).
 
-A URI without an authority cannot identify an origin to connect to, so callers that need to
-dispatch a request should treat `none` as malformed input rather than substituting a default host.
+Such a URI cannot identify an origin to connect to, so callers that need to dispatch a request
+should treat `none` as malformed input rather than substituting a default host.
 -/
 def host? (uri : URI) : Option URI.Host :=
-  uri.authority.map (·.host)
+  uri.authority.bind fun auth => if auth.host == .empty then none else some auth.host
 
 /--
 Returns the origin-form request target corresponding to this URI, dropping the scheme, authority,
@@ -138,6 +139,20 @@ Reference: https://httpwg.org/specs/rfc9112.html#section-3.2.1
 -/
 def originTarget (uri : URI) : RequestTarget :=
   .originForm uri.path uri.query
+
+/--
+The origin this URI addresses (RFC 6454): its scheme, its host, and its port, which defaults to the
+scheme's when the authority omits it. `none` when `host?` is.
+-/
+def origin? (uri : URI) : Option URI.Origin :=
+  uri.host?.map fun host => { scheme := uri.scheme, host, port := uri.port }
+
+/--
+What a client needs to send a request for this URI: the scheme, host and port to connect to, and
+the origin-form target. `none` when `host?` is.
+-/
+def toOriginRequest? (uri : URI) : Option (URI.Scheme × URI.Host × UInt16 × RequestTarget) :=
+  uri.host?.map fun host => (uri.scheme, host, uri.port, uri.originTarget)
 
 /--
 Attempts to parse a `URI` from the given string.

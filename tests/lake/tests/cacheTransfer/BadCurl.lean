@@ -12,6 +12,9 @@ at `REAL_CURL` performs whatever transfer still has to happen:
   complete and correct
 * `nofile`: report every transfer as successful, having deleted the files it
   wrote from `BAD_CURL_DIR`
+
+`BAD_CURL=args` instead reports its transfers faithfully, having appended its
+arguments (as one line) to the file at `BAD_CURL_ARGS`.
 -/
 
 def getEnv (name : String) : IO String := do
@@ -34,6 +37,12 @@ def main (args : List String) : IO UInt32 := do
     for entry in (← System.FilePath.readDir (← getEnv "BAD_CURL_DIR")) do
       if entry.fileName.endsWith ".tmp" then
         IO.FS.removeFile entry.path
+    IO.print out.stdout
+    IO.eprint out.stderr
+  | some "args" =>
+    let h ← IO.FS.Handle.mk (← getEnv "BAD_CURL_ARGS") .append
+    h.putStrLn (" ".intercalate args)
+    let out ← runCurl args
     IO.print out.stdout
     IO.eprint out.stderr
   | _ => pure ()

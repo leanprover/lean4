@@ -17,14 +17,24 @@ Returns a proof for `u + k ≤ v` (or `u ≤ v + k`) where `k` is the
 shortest path between `u` and `v`.
 -/
 partial def mkProofForPath (u v : NodeId) : OrderM Expr := do
-  go (← getProof u v)
+  if (← isPathViaZero u v) then
+    let some z := (← getStruct).zero? | unreachable!
+    return (← mkTrans (← go u z (← getProof u z)) (← go z v (← getProof z v)) v).proof
+  else
+    return (← go u v (← getProof u v)).proof
 where
-  go (p : ProofInfo) : OrderM Expr := do
+  /-- Given `p` for the path from `p.w` to `v`, returns the one for the path from `u` to `v` in the tables. -/
+  go (u v : NodeId) (p : ProofInfo) : OrderM ProofInfo := do
     if u == p.w then
-      return p.proof
+      return p
     else
       let p' ← getProof u p.w
-      go (← mkTrans p' p v)
+      go u v (← mkTrans p' p v)
+
+def getDist (u v : NodeId) : OrderM Weight := do
+  let some k ← getDist? u v
+    | throwError "internal `grind` error, order module failed to find path from{indentExpr (← getExpr u)}\nto{indentExpr (← getExpr v)}"
+  return k
 
 /--
 Given a new edge edge `u --(kuv)--> v` justified by proof `huv` s.t.
@@ -50,15 +60,9 @@ def setProof (u v : NodeId) (p : ProofInfo) : OrderM Unit := do
     proofs := s.proofs.modify u fun es => es.insert v p
   }
 
-@[inline] def forEachSourceOf (u : NodeId) (f : NodeId → Weight → OrderM Unit) : OrderM Unit := do
-  (← getStruct).sources[u]!.forM f
-
-@[inline] def forEachTargetOf (u : NodeId) (f : NodeId → Weight → OrderM Unit) : OrderM Unit := do
-  (← getStruct).targets[u]!.forM f
-
-/-- Returns `true` if `k` is smaller than the shortest distance between `u` and `v` -/
+/-- Returns `true` if `k` is smaller than the distance between `u` and `v` stored in the tables. -/
 def isShorter (u v : NodeId) (k : Weight) : OrderM Bool := do
-  if let some k' ← getDist? u v then
+  if let some k' ← getTableDist? u v then
     return k < k'
   else
     return true
@@ -68,7 +72,8 @@ def pushToPropagate (p : ToPropagate) : OrderM Unit := do
   trace[grind.debug.order.propagate] "{← p.pp}"
   modifyStruct fun s => { s with propagate := p :: s.propagate }
 
-public def propagateEqTrue (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k k' : Weight) : OrderM Unit := do
+public def propagateEqTrue (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k' : Weight) : OrderM Unit := do
+  let k ← getDist u v
   let kuv ← mkProofForPath u v
   let u ← getExpr u
   let v ← getExpr v
@@ -93,7 +98,8 @@ public def propagateSelfEqTrue (c : Cnstr NodeId) (e : Expr) : OrderM Unit := do
   else
     pushEqTrue e h
 
-public def propagateEqFalse (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k k' : Weight) : OrderM Unit := do
+public def propagateEqFalse (c : Cnstr NodeId) (e : Expr) (u v : NodeId) (k' : Weight) : OrderM Unit := do
+  let k ← getDist u v
   let kuv ← mkProofForPath u v
   let u ← getExpr u
   let v ← getExpr v
@@ -124,8 +130,8 @@ def propagatePending : OrderM Unit := do
   modifyStruct fun s => { s with propagate := [] }
   for p in todo do
     match p with
-    | .eqTrue c e u v k k' => propagateEqTrue c e u v k k'
-    | .eqFalse c e u v k k' => propagateEqFalse c e u v k k'
+    | .eqTrue c e u v k' => propagateEqTrue c e u v k'
+    | .eqFalse c e u v k' => propagateEqFalse c e u v k'
     | .eq u v =>
       let ue ← getExpr u
       let ve ← getExpr v
@@ -168,7 +174,7 @@ where
 Returns `true` if `e` is already `True` in the `grind` core.
 Recall that `e` may be an auxiliary term created for a term `e'` (see `cnstrsMapInv`).
 -/
-private def isAlreadyTrue (e : Expr) : OrderM Bool := do
+def isAlreadyTrue (e : Expr) : OrderM Bool := do
   if let some (e', _) := (← get').termMapInv.find? { expr := e } then
     alreadyInternalized e' <&&> isEqTrue e'
   else
@@ -184,13 +190,13 @@ def checkEqTrue (u v : NodeId) (k : Weight) (c : Cnstr NodeId) (e : Expr) : Orde
   let k' := c.getWeight
   trace[grind.debug.order.check_eq_true] "{← getExpr u}, {← getExpr v}, {k}, {k'}, {← c.pp}"
   if k ≤ k' then
-    pushToPropagate <| .eqTrue c e u v k k'
+    pushToPropagate <| .eqTrue c e u v k'
 
 /--
 Returns `true` if `e` is already `False` in the `grind` core.
 Recall that `e` may be an auxiliary term created for a term `e'` (see `cnstrsMapInv`).
 -/
-private def isAlreadyFalse (e : Expr) : OrderM Bool := do
+def isAlreadyFalse (e : Expr) : OrderM Bool := do
   if let some (e', _) := (← get').termMapInv.find? { expr := e } then
     alreadyInternalized e' <&&> isEqFalse e'
   else
@@ -206,7 +212,7 @@ def checkEqFalse (u v : NodeId) (k : Weight) (c : Cnstr NodeId) (e : Expr) : Ord
   let k' := c.getWeight
   trace[grind.debug.order.check_eq_false] "{← getExpr u}, {← getExpr v}, {k}, {k'} {← c.pp}"
   if (k + k').isNeg  then
-    pushToPropagate <| .eqFalse c e u v k k'
+    pushToPropagate <| .eqFalse c e u v k'
 
 /--
 Auxiliary function for implementing theory propagation.
@@ -217,13 +223,8 @@ Traverses the constraints `c` (representing an expression `e`) s.t.
   if let some cs := (← getStruct).cnstrsOf.find? (u, v) then
     cs.forM fun (c, e) => f c e
 
-/-- Equality propagation. -/
-def checkEq (u v : NodeId) (k : Weight) : OrderM Unit := do
-  if u == v then return ()
-  if (← isPartialOrder) then
-  if !k.isZero then return ()
-  let some k' ← getDist? v u | return ()
-  if !k'.isZero then return ()
+/-- Adds `u = v` to the list of things to be propagated if core can represent this equality. -/
+def checkEqCore (u v : NodeId) : OrderM Unit := do
   let ue ← getExpr u
   let ve ← getExpr v
   if (← alreadyInternalized ue <&&> alreadyInternalized ve) then
@@ -243,11 +244,55 @@ where
     let some (a, _) := (← get').termMapInv.find? { expr := e } | return none
     return some a
 
+/-- Equality propagation. -/
+def checkEq (u v : NodeId) (k : Weight) : OrderM Unit := do
+  if u == v then return ()
+  if (← isPartialOrder) then
+  if !k.isZero then return ()
+  let some k' ← getDist? v u | return ()
+  if !k'.isZero then return ()
+  checkEqCore u v
+
 /-- Finds constrains and equalities to be propagated. -/
 def checkToPropagate (u v : NodeId) (k : Weight) : OrderM Unit := do
   forEachCnstrsOf u v fun c e => checkEqTrue u v k c e
   forEachCnstrsOf v u fun c e => checkEqFalse u v k c e
   checkEq u v k
+
+/--
+If `u = k` for some numeral `k`, i.e., the paths from `u` to `zero?` and from `zero?` to `u`
+have weights `k` and `-k`, propagates `u = v` for every node `v` such that `v = k`.
+-/
+def checkFixed (u z : NodeId) : OrderM Unit := do
+  unless (← isPartialOrder) do return ()
+  let some k₁ ← getTableDist? u z | return ()
+  let some k₂ ← getTableDist? z u | return ()
+  unless (k₁ + k₂).isZero do return ()
+  let vs := (← getStruct).fixed.find? k₁.k |>.getD []
+  vs.forM (checkEqCore u ·)
+  modifyStruct fun s => { s with fixed := s.fixed.insert k₁.k (u :: vs) }
+
+/--
+Given a new distance `k` between `u` and `v` in the tables where one of them is `zero?`,
+finds the constraints and equalities to be propagated using the paths through `zero?`.
+Recall that these paths are not stored in the tables.
+-/
+def checkToPropagateViaZero (u v : NodeId) (k : Weight) : OrderM Unit := do
+  let s ← getStruct
+  let some z := s.zero? | return ()
+  if u == v then return ()
+  if v == z then
+    for w in s.cnstrPeers[u]! do
+      if w != z then
+        if let some k₂ ← getTableDist? z w then
+          checkToPropagate u w (k + k₂)
+    checkFixed u z
+  else if u == z then
+    for w in s.cnstrPeers[v]! do
+      if w != z then
+        if let some k₁ ← getTableDist? w z then
+          checkToPropagate w v (k₁ + k)
+    checkFixed v z
 
 /--
 If `isShorter u v k`, updates the shortest distance between `u` and `v`.
@@ -258,6 +303,7 @@ def updateIfShorter (u v : NodeId) (k : Weight) (w : NodeId) : OrderM Unit := do
     setDist u v k
     setProof u v (← getProof w v)
     checkToPropagate u v k
+    checkToPropagateViaZero u v k
 
 /--
 Adds an edge `u --(k) --> v` justified by the proof term `p`, and then
@@ -279,17 +325,37 @@ public def addEdge (u : NodeId) (v : NodeId) (k : Weight) (h : Expr) : OrderM Un
     setDist u v k
     setProof u v { w := u, k, proof := h }
     checkToPropagate u v k
+    checkToPropagateViaZero u v k
     update
     propagatePending
 where
+  /-
+  **Note**: If the new edge shortens the path from `i` to `j`, then it also shortens the path from `i`
+  to `v` and the path from `u` to `j`. Thus, we only combine the sources of `u` and the targets of `v`
+  whose distance improves, instead of all of them. For example, if the nodes `0, ..., n` are the
+  numerals of an ordered ring, adding each numeral is linear instead of quadratic.
+
+  **Note**: The tables only contain paths that do not have `zero?` as an intermediate node.
+  Thus, we do not extend the new edge with the targets of `v` if `v` is `zero?`, nor with the
+  sources of `u` if `u` is `zero?`.
+  -/
   update : OrderM Unit := do
-    forEachTargetOf v fun j k₂ => do
+    let zero? := (← getStruct).zero?
+    let mut ts := #[]
+    unless zero? == some v do
+      for (j, k₂) in (← getStruct).targets[v]! do
+        if (← isShorter u j (k+k₂)) then ts := ts.push (j, k₂)
+    let mut ss := #[]
+    unless zero? == some u do
+      for (i, k₁) in (← getStruct).sources[u]! do
+        if (← isShorter i v (k₁+k)) then ss := ss.push (i, k₁)
+    for (j, k₂) in ts do
       /- Check whether new path: `u -(k)-> v -(k₂)-> j` is shorter -/
       updateIfShorter u j (k+k₂) v
-    forEachSourceOf u fun i k₁ => do
+    for (i, k₁) in ss do
       /- Check whether new path: `i -(k₁)-> u -(k)-> v` is shorter -/
       updateIfShorter i v (k₁+k) u
-      forEachTargetOf v fun j k₂ => do
+      for (j, k₂) in ts do
         /- Check whether new path: `i -(k₁)-> u -(k)-> v -(k₂) -> j` is shorter -/
         updateIfShorter i j (k₁+k+k₂) v
 

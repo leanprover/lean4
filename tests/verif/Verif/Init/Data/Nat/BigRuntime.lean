@@ -3,6 +3,7 @@ module
 public import Init.Data.Nat.BigRuntime
 public import Verif.Init.Data.Nat.Big.Int
 public import Verif.Init.Data.Nat.Big.Decimal
+public import Verif.Init.Data.Nat.Big.Gcd
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
 import all Init.Data.Repr
@@ -481,24 +482,69 @@ public theorem size_divMod (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
   · intro _
     exact size_divModBasecase a b has
 
+public theorem size_lehmerStep (a b x y : BigNat) (h : lehmerStep a b = some (x, y)) :
+    x.bytes.size % 8 = 0 ∧ y.bytes.size % 8 = 0 := by
+  unfold lehmerStep at h
+  dsimp only at h
+  generalize hgcd2 _ _ _ _ = m at h
+  split at h
+  case isFalse => exact absurd h (by simp)
+  generalize lehmerLoop _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = r at h
+  obtain ⟨c, d, ok⟩ := r
+  simp only at h
+  split at h
+  case isFalse => exact absurd h (by simp)
+  split at h
+  case isFalse => exact absurd h (by simp)
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨BigNat.size_normalize _, BigNat.size_normalize _⟩
+
+public theorem size_gcdStep (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcdStep a b).ok) :
+    (gcdStep a b).get.1.bytes.size % 8 = 0 ∧ (gcdStep a b).get.2.bytes.size % 8 = 0 := by
+  revert hok
+  unfold gcdStep
+  dsimp only
+  split
+  · split
+    · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
+    · split
+      · exact fun _ => ⟨hbs, BigNat.size_empty⟩
+      · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
+  · split
+    · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
+    · generalize hp : (if b.usize + 1 < a.usize || a.usize + 1 < b.usize then none else lehmerStep a b) = p
+      split
+      · next _ q =>
+        intro _
+        split at hp
+        · exact absurd hp (by simp)
+        · exact size_lehmerStep a b _ _ hp
+      · split
+        · simp only [Res.bind_ok, Res.bind_get, Res.pure_get, Res.pure_ok, and_true]
+          exact fun hok => ⟨has, (size_divMod b a hb ha hbs hok).2⟩
+        · simp only [Res.bind_ok, Res.bind_get, Res.pure_get, Res.pure_ok, and_true]
+          exact fun hok => ⟨hbs, (size_divMod a b ha hb has hok).2⟩
+
 open Std.WP in
-theorem divMod_size_triple (x y : BigNat) (E : Unit → Prop) :
-    ⦃ x.IsNorm ∧ y.IsNorm ∧ x.bytes.size % 8 = 0 ∧ (¬(divMod x y).ok → E ()) ⦄ divMod x y
-    ⦃ fun r => r.2.val = x.val % y.val ∧ r.2.IsNorm ∧ r.2.bytes.size % 8 = 0; E ⦄ :=
-  ⟨fun ⟨hx, hy, hxs, hE⟩ => (Res.wp_apply_eq ..).mpr ⟨fun hok =>
-    ⟨(divMod_spec x y hx hy hok).2.1, (divMod_spec x y hx hy hok).2.2.2,
-      (size_divMod x y hx hy hxs hok).2⟩, hE⟩⟩
+theorem gcdStep_size_triple (a b : BigNat) (E : Unit → Prop) :
+    ⦃ a.IsNorm ∧ b.IsNorm ∧ 0 < b.val ∧ a.bytes.size % 8 = 0 ∧ b.bytes.size % 8 = 0 ∧
+        (¬(gcdStep a b).ok → E ()) ⦄ gcdStep a b
+    ⦃ fun r => GcdStepPost a b r ∧ r.1.bytes.size % 8 = 0 ∧ r.2.bytes.size % 8 = 0; E ⦄ :=
+  ⟨fun ⟨ha, hb, hb0, has, hbs, hE⟩ => (Res.wp_apply_eq ..).mpr
+    ⟨fun hok => ⟨gcdStep_spec a b ha hb hb0 hok, size_gcdStep a b ha hb has hbs hok⟩, hE⟩⟩
 
 open Std.WP in
 public theorem size_gcd (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcd a b).ok) :
     (gcd a b).get.bytes.size % 8 = 0 := by
   refine Res.of_triple (P := fun r : BigNat => r.bytes.size % 8 = 0) ?_ hok
-  vcgen [gcd, divMod_size_triple] invariants
+  vcgen [gcd, gcdStep_size_triple] invariants
   | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
       s.1.IsNorm ∧ s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0
-  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish
+  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.1.val + 2 * s.2.val
+  with finish [usize_bne_zero_iff, GcdStepPost]
 
 public theorem size_powLoop (base : BigNat) (e : USize) (acc : BigNat)
     (hacc : acc.bytes.size % 8 = 0) : (powLoop base e acc).get.bytes.size % 8 = 0 := by

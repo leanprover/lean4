@@ -11,8 +11,7 @@ public import Init.Data.Nat.Big.Mul
 /-!
 # Big natural numbers: division
 
-Long division (Knuth's algorithm D), Newton division, `divMod`, `gcd` and modular powers of
-`BigNat`s.
+Long division (Knuth's algorithm D), Newton division, `divMod` and modular powers of `BigNat`s.
 -/
 
 set_option compiler.extract_closed false
@@ -307,16 +306,6 @@ Quotient and remainder. Uses Newton division if both `b` and the quotient have a
   let n := bitLen a
   if m ≥ 24576 && n ≥ m + 24576 then divModNewton a b else divModBasecase a b
 
-
-/-! ## Greatest common divisor -/
-
-/-- Euclid's algorithm. -/
-@[expose] public def gcd (a b : BigNat) : Res BigNat := do
-  let mut a := a
-  let mut b := b
-  while b.usize != 0 do
-    (a, b) := (b, (← divMod a b).2)
-  return a
 
 /-! ## Modular powers -/
 

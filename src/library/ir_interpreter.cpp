@@ -197,6 +197,7 @@ nat const & decl_max_var(decl const & b) { return cnstr_get_ref_t<nat>(decl_info
 
 /* isMetaRestricted : BaseIO Bool */
 extern "C" uint8 lean_is_meta_restricted();
+extern "C" uint8 lean_environment_imports_permanent(b_obj_arg env);
 
 /* The module of a resolved declaration: its module index plus one, zero for the current module. */
 typedef size_t decl_mod;
@@ -519,28 +520,26 @@ class interpreter {
         symbol_cache_entry const * m_val = nullptr;
     };
     static constexpr size_t symbol_ptr_cache_size = 1024;
-    /* The caches of an interpreter, with the environment they belong to. The interpreter destroyed
-       last on a thread leaves its caches behind, and the next interpreter on that thread takes them
-       over if it has the same environment object and `m_prefer_native`: native code creates an
-       interpreter for each call into interpreted code, mostly with the environment of the previous
-       one. */
+    /* Native code creates an interpreter for each call into interpreted code. Reuse caches on the
+       same thread for the same environment and `m_prefer_native` only if imports are permanent.
+       Retaining the environment does not prevent `Environment.freeRegions` from unmapping them. */
     struct caches {
         object * m_env; // owned, so that no other environment can take its address
         bool m_prefer_native;
+        bool m_can_retain;
         // caches values of nullary functions ("constants")
         name_hash_map<constant_cache_entry> m_constant_cache;
         // caches symbol lookup successes _and_ failures
         name_hash_map<symbol_cache_entry> m_symbol_cache;
         // allocated on the first persistent lookup
         std::unique_ptr<symbol_ptr_cache_entry[]> m_symbol_ptr_cache;
-        /* All caches form one list from a global root, so that leak checkers count the caches that
-           thread-local slots hold as reachable. */
+        /* Keep reusable caches reachable from a global root for leak checkers. */
         caches * m_prev = nullptr;
         caches * m_next = nullptr;
         caches(object * env, bool prefer_native);
         void unlink();
         ~caches() {
-            unlink();
+            if (m_can_retain) unlink();
             for (auto & it : m_constant_cache)
                 if (!it.second.m_is_scalar)
                     dec(it.second.m_val.m_obj);
@@ -1040,7 +1039,9 @@ private:
                 }
             }
         }
-        g_native_symbol_cache->insert({ fn, e_new.m_native });
+        // The name itself may live in a compacted region of the environment.
+        if (m_caches->m_can_retain)
+            g_native_symbol_cache->insert({ fn, e_new.m_native });
         return m_symbol_cache.emplace(fn, std::move(e_new)).first->second;
     }
 
@@ -1290,7 +1291,7 @@ public:
     interpreter(interpreter const &) = delete;
 
     ~interpreter() {
-        leave_caches(m_caches.release());
+        if (m_caches->m_can_retain) leave_caches(m_caches.release());
     }
 
     /** A variant of `call` designed for external uses.
@@ -1390,8 +1391,10 @@ std::mutex & interpreter::all_caches_mutex() {
     return *m;
 }
 
-interpreter::caches::caches(object * env, bool prefer_native) : m_env(env), m_prefer_native(prefer_native) {
+interpreter::caches::caches(object * env, bool prefer_native) :
+    m_env(env), m_prefer_native(prefer_native), m_can_retain(lean_environment_imports_permanent(env)) {
     inc(env);
+    if (!m_can_retain) return;
     std::lock_guard<std::mutex> lock(all_caches_mutex());
     m_next = g_all_caches;
     if (m_next) m_next->m_prev = this;

@@ -238,17 +238,17 @@ expr type_checker::infer_let(expr const & _e, bool infer_only) {
     }
     expr r = infer_type_core(instantiate_rev(e, fvars.size(), fvars.data()), infer_only);
     r = cheap_beta_reduce(r); // use `cheap_beta_reduce` (to try) to reduce number of dependencies
-    /* As `m_lctx.mk_pi(fvars, r, true)`, but substituting the values of the `have`s. */
+    /* As `m_lctx.mk_pi(fvars, r, true)`, but the `have`s stay `have`s. */
     r = abstract(r, fvars.size(), fvars.data());
     size_t i = fvars.size();
     while (i > 0) {
         --i;
-        if (have_vals[i]) {
-            r = instantiate(r, abstract(*have_vals[i], i, fvars.data()));
-        } else if (has_loose_bvar(r, 0)) {
+        if (has_loose_bvar(r, 0)) {
             local_decl const & decl = m_lctx.get_local_decl(fvars[i]);
+            bool nondep = static_cast<bool>(have_vals[i]);
+            expr val    = nondep ? *have_vals[i] : *decl.get_value();
             r = mk_let(decl.get_user_name(), abstract(decl.get_type(), i, fvars.data()),
-                       abstract(*decl.get_value(), i, fvars.data()), r);
+                       abstract(val, i, fvars.data()), r, nondep);
         } else {
             r = lower_loose_bvars(r, 1, 1);
         }

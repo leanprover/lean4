@@ -5,8 +5,6 @@ Such types pass `isEnumType`, but only eliminate into `Prop`, so the auxiliary c
 turn a value into data (`.ctorIdx`, `.noConfusion`, the `SizeOf` instance) must be skipped.
 -/
 
-set_option bootstrap.inductiveCheckResultingUniverse false
-
 inductive Bool2 : Sort u where
   | true
   | false

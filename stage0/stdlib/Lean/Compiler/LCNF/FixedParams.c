@@ -385,10 +385,10 @@ v_r_60_ = lean_box(v_res_59_);
 return v_r_60_;
 }
 }
-LEAN_EXPORT uint64_t l_Lean_Compiler_LCNF_FixedParams_instHashableAbsValue_hash(lean_object* v_x_63_){
+LEAN_EXPORT uint64_t l_Lean_Compiler_LCNF_FixedParams_instHashableAbsValue_hash(lean_object* v_t_63_){
 _start:
 {
-switch(lean_obj_tag(v_x_63_))
+switch(lean_obj_tag(v_t_63_))
 {
 case 0:
 {
@@ -405,7 +405,7 @@ return v___x_65_;
 default: 
 {
 lean_object* v_i_66_; uint64_t v___x_67_; uint64_t v___x_68_; uint64_t v___x_69_; 
-v_i_66_ = lean_ctor_get(v_x_63_, 0);
+v_i_66_ = lean_ctor_get(v_t_63_, 0);
 v___x_67_ = 2ULL;
 v___x_68_ = lean_uint64_of_nat(v_i_66_);
 v___x_69_ = lean_uint64_mix_hash(v___x_67_, v___x_68_);
@@ -414,12 +414,12 @@ return v___x_69_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_FixedParams_instHashableAbsValue_hash___boxed(lean_object* v_x_70_){
+LEAN_EXPORT lean_object* l_Lean_Compiler_LCNF_FixedParams_instHashableAbsValue_hash___boxed(lean_object* v_t_70_){
 _start:
 {
 uint64_t v_res_71_; lean_object* v_r_72_; 
-v_res_71_ = l_Lean_Compiler_LCNF_FixedParams_instHashableAbsValue_hash(v_x_70_);
-lean_dec(v_x_70_);
+v_res_71_ = l_Lean_Compiler_LCNF_FixedParams_instHashableAbsValue_hash(v_t_70_);
+lean_dec(v_t_70_);
 v_r_72_ = lean_box_uint64(v_res_71_);
 return v_r_72_;
 }
@@ -1442,8 +1442,8 @@ return v___x_409_;
 else
 {
 lean_dec(v_value_348_);
-lean_dec_ref(v_decl_347_);
 lean_dec_ref_known(v_value_346_, 2);
+lean_dec_ref(v_decl_347_);
 lean_dec_ref(v_decl_335_);
 v___y_339_ = v_a_337_;
 goto v___jp_338_;

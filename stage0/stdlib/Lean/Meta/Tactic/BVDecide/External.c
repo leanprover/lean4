@@ -34,7 +34,7 @@ lean_object* lean_io_error_to_string(lean_object*);
 lean_object* lean_mk_io_user_error(lean_object*);
 lean_object* l_Lean_MessageData_ofFormat(lean_object*);
 lean_object* lean_io_process_child_kill(lean_object*, lean_object*, uint8_t);
-lean_object* lean_io_process_child_wait(lean_object*, lean_object*);
+lean_object* l_IO_Process_Child_wait(lean_object*, lean_object*);
 uint8_t l_IO_CancelToken_isSet(lean_object*);
 extern lean_object* l_Lean_interruptExceptionId;
 lean_object* lean_io_process_spawn(lean_object*);
@@ -2803,7 +2803,7 @@ if (lean_obj_tag(v___x_710_) == 0)
 lean_object* v___x_711_; lean_object* v___x_712_; 
 lean_dec_ref_known(v___x_710_, 1);
 v___x_711_ = lean_box(0);
-v___x_712_ = lean_io_process_child_wait(v_cfg_706_, v_child_707_);
+v___x_712_ = l_IO_Process_Child_wait(v_cfg_706_, v_child_707_);
 if (lean_obj_tag(v___x_712_) == 0)
 {
 lean_object* v___x_714_; uint8_t v_isShared_715_; uint8_t v_isSharedCheck_719_; 

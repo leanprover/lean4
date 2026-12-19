@@ -558,10 +558,6 @@ LEAN_EXPORT lean_object* l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Model_0
 _start:
 {
 lean_object* v___x_125_; 
-lean_inc(v___y_123_);
-lean_inc_ref(v___y_122_);
-lean_inc(v___y_121_);
-lean_inc_ref(v___y_120_);
 v___x_125_ = lean_infer_type(v_self_118_, v___y_120_, v___y_121_, v___y_122_, v___y_123_);
 if (lean_obj_tag(v___x_125_) == 0)
 {
@@ -570,19 +566,11 @@ v_a_126_ = lean_ctor_get(v___x_125_, 0);
 lean_inc(v_a_126_);
 lean_dec_ref_known(v___x_125_, 1);
 v___x_127_ = l_Lean_Meta_isExprDefEq(v_a_126_, v_type_119_, v___y_120_, v___y_121_, v___y_122_, v___y_123_);
-lean_dec(v___y_123_);
-lean_dec_ref(v___y_122_);
-lean_dec(v___y_121_);
-lean_dec_ref(v___y_120_);
 return v___x_127_;
 }
 else
 {
 lean_object* v_a_128_; lean_object* v___x_130_; uint8_t v_isShared_131_; uint8_t v_isSharedCheck_135_; 
-lean_dec(v___y_123_);
-lean_dec_ref(v___y_122_);
-lean_dec(v___y_121_);
-lean_dec_ref(v___y_120_);
 lean_dec_ref(v_type_119_);
 v_a_128_ = lean_ctor_get(v___x_125_, 0);
 v_isSharedCheck_135_ = !lean_is_exclusive(v___x_125_);
@@ -629,6 +617,10 @@ _start:
 {
 lean_object* v_res_143_; 
 v_res_143_ = l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Model_0__Lean_Meta_Grind_Arith_Linear_hasType___lam__0(v_self_136_, v_type_137_, v___y_138_, v___y_139_, v___y_140_, v___y_141_);
+lean_dec(v___y_141_);
+lean_dec_ref(v___y_140_);
+lean_dec(v___y_139_);
+lean_dec_ref(v___y_138_);
 return v_res_143_;
 }
 }
@@ -678,20 +670,14 @@ lean_ctor_set_uint8(v___x_186_, sizeof(void*)*7, v_trackZetaDelta_175_);
 lean_ctor_set_uint8(v___x_186_, sizeof(void*)*7 + 1, v_univApprox_182_);
 lean_ctor_set_uint8(v___x_186_, sizeof(void*)*7 + 2, v_inTypeClassResolution_183_);
 lean_ctor_set_uint8(v___x_186_, sizeof(void*)*7 + 3, v_cacheInferType_184_);
-lean_inc(v_a_149_);
-lean_inc_ref(v_a_148_);
-lean_inc(v_a_147_);
 v___x_187_ = l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Model_0__Lean_Meta_Grind_Arith_Linear_hasType___lam__0(v_self_169_, v_type_144_, v___x_186_, v_a_147_, v_a_148_, v_a_149_);
+lean_dec_ref_known(v___x_186_, 7);
 v___y_152_ = v___x_187_;
 goto v___jp_151_;
 }
 else
 {
 lean_object* v___x_188_; 
-lean_inc(v_a_149_);
-lean_inc_ref(v_a_148_);
-lean_inc(v_a_147_);
-lean_inc_ref(v_a_146_);
 v___x_188_ = l___private_Lean_Meta_Tactic_Grind_Arith_Linear_Model_0__Lean_Meta_Grind_Arith_Linear_hasType___lam__0(v_self_169_, v_type_144_, v_a_146_, v_a_147_, v_a_148_, v_a_149_);
 v___y_152_ = v___x_188_;
 goto v___jp_151_;

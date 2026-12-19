@@ -80,9 +80,9 @@ where
       if let some old := snap.old? then
         -- `tac` must be unchanged given the narrow above; let's reuse `finished`'s state!
         -- (access to `raw`: as above)
-        let oldParsed := old.val.get.transformed.raw
-        if let some state := oldParsed.finished.get.state? then
-          reusableResult? := some ((), state)
+        let oldFinished := old.val.get.transformed.raw.finished.get
+        if let some state := oldFinished.state? then
+          reusableResult? := some (oldFinished.exception?, state)
           -- only allow `next` reuse in this case
           oldNext? := old.val.get.next[0]?.map (⟨old.stx, ·⟩)
 
@@ -118,18 +118,23 @@ where
       -- producing at most one info tree as otherwise `getInfoTreeWithContext?` would panic.
       let trees ← getResetInfoTrees
       try
-        let (_, state) ← withRestoreOrSaveFull reusableResult?
+        let (exception?, state) ← withRestoreOrSaveFull reusableResult?
             -- set up nested reuse; `evalTactic` will check for `isIncrementalElab`
             (tacSnap? := some { old? := oldInner?, new := inner }) do
           Term.withReuseContext tac do
-            evalTactic tac
+            -- Failures are saved for reuse as well, keeping the state at the point of the throw.
+            -- Interrupts are not caught and thus never reused.
+            tryCatchRuntimeEx (do evalTactic tac; return none) (return some ·)
         finished.resolve {
           diagnostics := (← Language.Snapshot.Diagnostics.ofMessageLog
             (← Core.getAndEmptyMessageLog))
           infoTree? := (← Term.getInfoTreeWithContext?)
           state? := state
+          exception?
           moreSnaps := (← Core.getAndEmptySnapshotTasks)
         }
+        if let some ex := exception? then
+          throw ex
       finally
         -- New trees are not guarded by a transformation here so add back trailing eagerly. Unlikely
         -- to be a bottleneck but could be optimized by adding a transformation node to `InfoTree`.

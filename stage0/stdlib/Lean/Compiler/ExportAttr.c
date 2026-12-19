@@ -41,7 +41,8 @@ lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
 lean_object* l_Lean_addBuiltinDeclarationRanges(lean_object*, lean_object*);
 lean_object* l_Lean_addBuiltinDocString(lean_object*, lean_object*);
 lean_object* l_Lean_registerParametricAttribute___redArg(lean_object*);
-lean_object* l_Lean_ParametricAttribute_getParam_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
+lean_object* l_Lean_ParametricAttribute_getParam_x3f___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t lean_name_eq(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_panic___at___00__private_Lean_Compiler_ExportAttr_0__Lean_isValidCppId_spec__1(lean_object*);
 LEAN_EXPORT lean_object* l_String_Slice_Pos_skipWhile___at___00__private_Lean_Compiler_ExportAttr_0__Lean_isValidCppId_spec__0(lean_object*, lean_object*);
@@ -136,7 +137,7 @@ static const lean_ctor_object l___private_Lean_Compiler_ExportAttr_0__Lean_expor
 static const lean_object* l___private_Lean_Compiler_ExportAttr_0__Lean_exportAttr___regBuiltin_Lean_exportAttr_declRange__3___closed__6 = (const lean_object*)&l___private_Lean_Compiler_ExportAttr_0__Lean_exportAttr___regBuiltin_Lean_exportAttr_declRange__3___closed__6_value;
 LEAN_EXPORT lean_object* l___private_Lean_Compiler_ExportAttr_0__Lean_exportAttr___regBuiltin_Lean_exportAttr_declRange__3();
 LEAN_EXPORT lean_object* l___private_Lean_Compiler_ExportAttr_0__Lean_exportAttr___regBuiltin_Lean_exportAttr_declRange__3___boxed(lean_object*);
-LEAN_EXPORT lean_object* lean_get_export_name_for(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Lean_getExportNameFor_x3f(lean_object*, lean_object*);
 static const lean_string_object l_Lean_isExport___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "main"};
 static const lean_object* l_Lean_isExport___closed__0 = (const lean_object*)&l_Lean_isExport___closed__0_value;
 static const lean_ctor_object l_Lean_isExport___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_Lean_isExport___closed__0_value),LEAN_SCALAR_PTR_LITERAL(167, 14, 67, 68, 149, 142, 182, 10)}};
@@ -934,47 +935,49 @@ v_res_301_ = l___private_Lean_Compiler_ExportAttr_0__Lean_exportAttr___regBuilti
 return v_res_301_;
 }
 }
-LEAN_EXPORT lean_object* lean_get_export_name_for(lean_object* v_env_302_, lean_object* v_n_303_){
+LEAN_EXPORT lean_object* l_Lean_getExportNameFor_x3f(lean_object* v_env_302_, lean_object* v_n_303_){
 _start:
 {
-lean_object* v___x_304_; lean_object* v___x_305_; lean_object* v___x_306_; 
+lean_object* v___x_304_; lean_object* v___x_305_; lean_object* v___x_306_; lean_object* v___x_307_; 
 v___x_304_ = lean_box(0);
 v___x_305_ = l_Lean_exportAttr;
-v___x_306_ = l_Lean_ParametricAttribute_getParam_x3f___redArg(v___x_304_, v___x_305_, v_env_302_, v_n_303_);
-return v___x_306_;
+v___x_306_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_302_, v_n_303_);
+v___x_307_ = l_Lean_ParametricAttribute_getParam_x3f___redArg(v___x_304_, v___x_305_, v_env_302_, v_n_303_, v___x_306_);
+lean_dec(v___x_306_);
+return v___x_307_;
 }
 }
-LEAN_EXPORT uint8_t l_Lean_isExport(lean_object* v_env_310_, lean_object* v_n_311_){
+LEAN_EXPORT uint8_t l_Lean_isExport(lean_object* v_env_311_, lean_object* v_n_312_){
 _start:
 {
-lean_object* v___x_312_; 
-lean_inc(v_n_311_);
-v___x_312_ = lean_get_export_name_for(v_env_310_, v_n_311_);
-if (lean_obj_tag(v___x_312_) == 0)
+lean_object* v___x_313_; 
+lean_inc(v_n_312_);
+v___x_313_ = l_Lean_getExportNameFor_x3f(v_env_311_, v_n_312_);
+if (lean_obj_tag(v___x_313_) == 0)
 {
-lean_object* v___x_313_; uint8_t v___x_314_; 
-v___x_313_ = ((lean_object*)(l_Lean_isExport___closed__1));
-v___x_314_ = lean_name_eq(v_n_311_, v___x_313_);
-lean_dec(v_n_311_);
-return v___x_314_;
+lean_object* v___x_314_; uint8_t v___x_315_; 
+v___x_314_ = ((lean_object*)(l_Lean_isExport___closed__1));
+v___x_315_ = lean_name_eq(v_n_312_, v___x_314_);
+lean_dec(v_n_312_);
+return v___x_315_;
 }
 else
 {
-uint8_t v___x_315_; 
-lean_dec_ref_known(v___x_312_, 1);
-lean_dec(v_n_311_);
-v___x_315_ = 1;
-return v___x_315_;
+uint8_t v___x_316_; 
+lean_dec_ref_known(v___x_313_, 1);
+lean_dec(v_n_312_);
+v___x_316_ = 1;
+return v___x_316_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_isExport___boxed(lean_object* v_env_316_, lean_object* v_n_317_){
+LEAN_EXPORT lean_object* l_Lean_isExport___boxed(lean_object* v_env_317_, lean_object* v_n_318_){
 _start:
 {
-uint8_t v_res_318_; lean_object* v_r_319_; 
-v_res_318_ = l_Lean_isExport(v_env_316_, v_n_317_);
-v_r_319_ = lean_box(v_res_318_);
-return v_r_319_;
+uint8_t v_res_319_; lean_object* v_r_320_; 
+v_res_319_ = l_Lean_isExport(v_env_317_, v_n_318_);
+v_r_320_ = lean_box(v_res_319_);
+return v_r_320_;
 }
 }
 lean_object* runtime_initialize_Lean_Attributes(uint8_t builtin);

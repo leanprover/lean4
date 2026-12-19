@@ -16,6 +16,7 @@ TARGETS=(
   Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight
   String.ofList Char.ofNat List eagerReduce Nat String String.mk Char
   optParam autoParam semiOutParam outParam
+  ByteArray ByteArray.size ByteArray.getAsNat! UInt8 UInt8.ofNat Array Array.mk
 )
 mkdir -p work
 "$LAKE" build Challenge Solution Wrong

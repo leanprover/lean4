@@ -46,19 +46,22 @@ It is assumed that the `plausible_forInStep` predicate relates the input and out
 stepper function.
 -/
 @[expose]
-def IteratorLoop.rel (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
+def IteratorLoop.Rel (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (plausible_forInStep : β → γ → ForInStep γ → Prop)
     (p' p : IterM (α := α) m β × γ) : Prop :=
   (∃ b, p.1.IsPlausibleStep (.yield p'.1 b) ∧ plausible_forInStep b p.2 (.yield p'.2)) ∨
     (p.1.IsPlausibleStep (.skip p'.1) ∧ p'.2 = p.2)
 
+@[deprecated IteratorLoop.Rel (since := "2026-12-17")]
+abbrev IteratorLoop.rel := IteratorLoop.Rel
+
 /--
-Asserts that `IteratorLoop.rel` is well-founded.
+Asserts that `IteratorLoop.Rel` is well-founded.
 -/
 @[expose]
 def IteratorLoop.WellFounded (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (plausible_forInStep : β → γ → ForInStep γ → Prop) : Prop :=
-    _root_.WellFounded (IteratorLoop.rel α m plausible_forInStep)
+    _root_.WellFounded (IteratorLoop.Rel α m plausible_forInStep)
 
 /--
 `IteratorLoop α m` provides efficient implementations of loop-based consumers for `α`-based
@@ -98,8 +101,8 @@ instance Internal.IteratorLoop.WithWF.instWellFoundedRelation
     {γ : Type x} (PlausibleForInStep : β → γ → ForInStep γ → Prop)
     (hwf : IteratorLoop.WellFounded α m PlausibleForInStep) :
     WellFoundedRelation (WithWF α m PlausibleForInStep hwf) where
-  rel := InvImage (IteratorLoop.rel α m PlausibleForInStep) (fun x => (x.it, x.acc))
-  wf := by exact InvImage.wf _ hwf
+  Rel := InvImage (IteratorLoop.Rel α m PlausibleForInStep) (fun x => (x.it, x.acc))
+  wellFounded := by exact WellFounded.invImage _ hwf
 
 /--
 This is the loop implementation of the default instance `IteratorLoop.defaultImplementation`.
@@ -114,7 +117,7 @@ def IterM.DefaultConsumers.forIn' {m : Type w → Type w'} {α : Type w} {β : T
     (P : β → Prop) (hP : ∀ b, it.IsPlausibleIndirectOutput b → P b)
     (f : (b : β) → P b → (c : γ) → n (Subtype (PlausibleForInStep b c))) : n γ :=
   haveI : Nonempty γ := ⟨init⟩
-  WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel α m PlausibleForInStep) (fun x => (x.1, x.2.1)))
+  WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel α m PlausibleForInStep) (fun x => (x.1, x.2.1)))
     (fun it acc (hP : ∀ b, it.IsPlausibleIndirectOutput b → P b) recur => (lift _ _ · it.step) fun s => do
       match s.inflate with
       | .yield it' out h =>
@@ -128,7 +131,7 @@ def IterM.DefaultConsumers.forIn' {m : Type w → Type w'} {α : Type w} {β : T
 This is the loop implementation of the default instance `IteratorLoop.defaultImplementation`.
 -/
 @[specialize, expose]
-def IterM.DefaultConsumers.forIn'.wf {m : Type w → Type w'} {α : Type w} {β : Type w}
+def IterM.DefaultConsumers.forIn'.wellFounded {m : Type w → Type w'} {α : Type w} {β : Type w}
     [Iterator α m β] {n : Type x → Type x'} [Monad n]
     (lift : ∀ γ δ, (γ → n δ) → m γ → n δ) (γ : Type x)
     (PlausibleForInStep : β → γ → ForInStep γ → Prop)
@@ -142,17 +145,20 @@ def IterM.DefaultConsumers.forIn'.wf {m : Type w → Type w'} {α : Type w} {β 
     | .yield it' out h => do
       match ← f out (hP _ <| .direct ⟨_, h⟩) init with
       | ⟨.yield c, _⟩ =>
-        IterM.DefaultConsumers.forIn'.wf lift _ PlausibleForInStep wf it' c P
+        IterM.DefaultConsumers.forIn'.wellFounded lift _ PlausibleForInStep wf it' c P
           (fun _ h' => hP _ <| .indirect ⟨_, rfl, h⟩ h') f
       | ⟨.done c, _⟩ => return c
     | .skip it' h =>
-      IterM.DefaultConsumers.forIn'.wf lift _ PlausibleForInStep wf it' init P
+      IterM.DefaultConsumers.forIn'.wellFounded lift _ PlausibleForInStep wf it' init P
           (fun _ h' => hP _ <| .indirect ⟨_, rfl, h⟩ h') f
     | .done _ => return init
 termination_by IteratorLoop.WithWF.mk it init (hwf := wf)
 decreasing_by
   · exact Or.inl ⟨out, ‹_›, ‹_›⟩
   · exact Or.inr ⟨‹_›, rfl⟩
+
+@[deprecated IterM.DefaultConsumers.forIn'.wellFounded (since := "2026-12-15")]
+abbrev IterM.DefaultConsumers.forIn'.wf := @IterM.DefaultConsumers.forIn'.wellFounded
 
 /--
 This is the default implementation of the `IteratorLoop` class.
@@ -188,25 +194,25 @@ instance instLawfulIteratorLoopDefaultImplementation (α : Type w) (m : Type w �
 theorem IteratorLoop.wellFounded_of_finite {m : Type w → Type w'}
     {α β : Type w} {γ : Type x} [Iterator α m β] [Finite α m] {P : β → γ → ForInStep γ → Prop} :
     WellFounded α m (γ := γ) P := by
-  apply Subrelation.wf
+  apply WellFounded.subrelation
     (r := InvImage IterM.TerminationMeasures.Finite.Rel (fun p => p.1.finitelyManySteps))
   · intro p' p h
     apply Relation.TransGen.single
     obtain ⟨b, h, _⟩ | ⟨h, _⟩ := h
     · exact ⟨.yield p'.fst b, rfl, h⟩
     · exact ⟨.skip p'.fst, rfl, h⟩
-  · apply InvImage.wf
-    exact WellFoundedRelation.wf
+  · apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
 
 theorem IteratorLoop.wellFounded_of_productive {α β : Type w} {m : Type w → Type w'}
     [Iterator α m β] [IteratorLoop α m m] [Productive α m] {P : β → γ → ForInStep γ → Prop}
     (hp : ∀ {b g s}, P b g s → s matches ForInStep.done ..) :
     WellFounded α m (γ := γ) P := by
   rw [WellFounded]
-  unfold IteratorLoop.rel
+  unfold IteratorLoop.Rel
   have {b g q} : ¬ P b g (ForInStep.yield q) := fun h => by simpa using hp h
   simp only [and_false, exists_false, false_or, this]
-  exact Subrelation.wf And.left (InvImage.wf Prod.fst Productive.wf)
+  exact WellFounded.subrelation And.left (WellFounded.invImage Prod.fst Productive.wellFounded)
 
 /--
 This `ForIn'`-style loop construct traverses a finite iterator using an `IteratorLoop` instance.

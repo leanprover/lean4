@@ -296,7 +296,7 @@ first component is not typically useful due to proof irrelevance: there's no poi
 specific proof because all proofs are equal anyway.
 -/
 @[pp_using_anonymous_constructor]
-structure PSigma {α : Sort u} (β : α → Sort v) where
+structure PSigma {α : Sort u} (β : α → Sort v) : Sort (max u v) where
   /-- Constructs a fully universe-polymorphic dependent pair. -/
   mk ::
   /--
@@ -698,7 +698,9 @@ be available and then calls `f` on the result.
 `prio`, if provided, is the priority of the task.
 If `sync` is set to true, `f` is executed on the current thread if `x` has already finished and
 otherwise on the thread that `x` finished on. `prio` is ignored in this case. This should only be
-done when executing `f` is cheap and non-blocking.
+done when executing `f` is cheap and non-blocking. A task that the event loop of `Std.Internal.UV`
+finishes, such as the result of a socket or timer operation, finishes on the event loop's thread, so
+`f` then holds up all I/O of the program until it returns.
 -/
 @[noinline, extern "lean_task_map"]
 protected def map (f : α → β) (x : Task α) (prio := Priority.default) (sync := false) : Task β :=
@@ -714,7 +716,9 @@ resulting in a new task which is then run for a result.
 `prio`, if provided, is the priority of the task.
 If `sync` is set to true, `f` is executed on the current thread if `x` has already finished and
 otherwise on the thread that `x` finished on. `prio` is ignored in this case. This should only be
-done when executing `f` is cheap and non-blocking.
+done when executing `f` is cheap and non-blocking. A task that the event loop of `Std.Internal.UV`
+finishes, such as the result of a socket or timer operation, finishes on the event loop's thread, so
+`f` then holds up all I/O of the program until it returns.
 -/
 @[noinline, extern "lean_task_bind"]
 protected def bind (x : Task α) (f : α → Task β) (prio := Priority.default) (sync := false) :
@@ -1523,24 +1527,6 @@ instance [h : DecidableEq α] [h' : DecidableEq β] : DecidableEq (α × β) :=
 
 instance [BEq α] [BEq β] : BEq (α × β) where
   beq := fun (a₁, b₁) (a₂, b₂) => a₁ == a₂ && b₁ == b₂
-
-/--
-Lexicographical order for products.
-
-Two pairs are lexicographically ordered if their first elements are ordered or if their first
-elements are equal and their second elements are ordered.
--/
-def Prod.lexLt [LT α] [LT β] (s : α × β) (t : α × β) : Prop :=
-  s.1 < t.1 ∨ (s.1 = t.1 ∧ s.2 < t.2)
-
-instance Prod.lexLtDec
-    [LT α] [LT β] [DecidableEq α]
-    [(a b : α) → Decidable (a < b)] [(a b : β) → Decidable (a < b)]
-    : (s t : α × β) → Decidable (Prod.lexLt s t) :=
-  fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
-
-theorem Prod.lexLt_def [LT α] [LT β] (s t : α × β) : (Prod.lexLt s t) = (s.1 < t.1 ∨ (s.1 = t.1 ∧ s.2 < t.2)) :=
-  rfl
 
 theorem Prod.eta (p : α × β) : (p.1, p.2) = p := rfl
 

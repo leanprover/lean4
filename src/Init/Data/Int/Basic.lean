@@ -225,20 +225,26 @@ Non-strict inequality of integers, usually accessed via the `≤` operator.
 
 `a ≤ b` is defined as `b - a ≥ 0`, using `Int.NonNeg`.
 -/
-protected def le (a b : Int) : Prop := NonNeg (b - a)
+protected def LE (a b : Int) : Prop := NonNeg (b - a)
 
 instance instLEInt : LE Int where
-  le := Int.le
+  le := Int.LE
 
 /--
 Strict inequality of integers, usually accessed via the `<` operator.
 
 `a < b` when `a + 1 ≤ b`.
 -/
-protected def lt (a b : Int) : Prop := (a + 1) ≤ b
+protected def LT (a b : Int) : Prop := (a + 1) ≤ b
 
 instance instLTInt : LT Int where
-  lt := Int.lt
+  lt := Int.LT
+
+set_option linter.missingDocs false in
+@[deprecated Int.LE (since := "2026-12-11")] protected abbrev le := @Int.LE
+
+set_option linter.missingDocs false in
+@[deprecated Int.LT (since := "2026-12-11")] protected abbrev lt := @Int.LT
 
 set_option bootstrap.genMatcherCode false in
 /--

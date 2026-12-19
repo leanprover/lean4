@@ -85,7 +85,9 @@ Furthermore calling this function in parallel with `recvSelector` is not support
 
 A datagram larger than `size` is discarded in its entirety, and this throws an
 `IO.Error.resourceExhausted` instead of returning a truncated prefix. The socket stays usable, so a
-receive loop should catch the error per datagram.
+receive loop should catch that error per datagram, but stop on others: once `main` returns, every
+receive fails with an error for which `IO.Error.isCanceled` holds, and a loop that retries it keeps
+the program from ending.
 
 Throws an `IO.Error.invalidArgument` if `size` is 0 or at least 4 GiB.
 -/
@@ -125,7 +127,7 @@ def recvSelector (s : Socket) (size : UInt64) : Selector (ByteArray × Option So
           let lose := return ()
           let win promise := do
             try
-              discard <| IO.ofExcept res
+              discard <| MonadExcept.ofExcept res
               let readPromise ← s.native.recv size
               discard <| BaseIO.mapTask (t := AsyncTask.ofPromise readPromise) promise.resolve
             catch e =>

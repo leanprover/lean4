@@ -306,7 +306,7 @@ case 6:
 lean_object* v_c_74_; lean_object* v___x_75_; 
 v_c_74_ = lean_ctor_get(v_x_70_, 0);
 lean_inc(v_c_74_);
-lean_dec_ref_known(v_x_70_, 2);
+lean_dec_ref_known(v_x_70_, 3);
 v___x_75_ = l___private_Lean_Compiler_IR_Sorry_0__Lean_IR_Sorry_visitExpr_getSorryDepFor_x3f___redArg(v_c_74_, v_a_71_, v_a_72_);
 return v___x_75_;
 }
@@ -315,7 +315,7 @@ case 7:
 lean_object* v_c_76_; lean_object* v___x_77_; 
 v_c_76_ = lean_ctor_get(v_x_70_, 0);
 lean_inc(v_c_76_);
-lean_dec_ref_known(v_x_70_, 2);
+lean_dec_ref_known(v_x_70_, 3);
 v___x_77_ = l___private_Lean_Compiler_IR_Sorry_0__Lean_IR_Sorry_visitExpr_getSorryDepFor_x3f___redArg(v_c_76_, v_a_71_, v_a_72_);
 return v___x_77_;
 }

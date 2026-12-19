@@ -16,7 +16,7 @@ private def target (name : Name) (arity : Nat) : Decl :=
 
 private def caller (name callee : Name) (numArgs : Nat) (partialApp := false) : Decl :=
   let args := Array.replicate numArgs Arg.erased
-  let value : IR.Expr := if partialApp then .pap callee args else .fap callee args
+  let value : IR.Expr := if partialApp then .pap callee args .anonymous else .fap callee args .anonymous
   .fdecl name #[] .object (.vdecl ⟨0⟩ .object value (.ret (.var ⟨0⟩)))
     { maxJp := 0, maxVar := 1 }
 

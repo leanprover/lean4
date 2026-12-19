@@ -15,6 +15,7 @@ Author: Leonardo de Moura
 #include "runtime/thread.h"
 #include "runtime/hash.h"
 #include "runtime/buffer.h"
+#include "runtime/byte_array_ref.h"
 #include "util/name.h"
 #include "util/nat.h"
 #include "util/kvmap.h"
@@ -40,12 +41,13 @@ inline bool is_explicit(binder_info bi) { return !is_implicit(bi) && !is_strict_
 inline bool is_rec(binder_info bi) { return bi == binder_info::Rec; }
 
 /* Expression literal values */
-enum class literal_kind { Nat, String };
+enum class literal_kind { Nat, String, ByteArray };
 class literal : public object_ref {
     explicit literal(b_obj_arg o, bool b):object_ref(o, b) {}
 public:
     explicit literal(unsigned v);
     explicit literal(nat const & v);
+    explicit literal(byte_array_ref const & v);
     literal():literal(0u) {}
     literal(literal const & other):object_ref(other) {}
     literal(literal && other) noexcept:object_ref(std::move(other)) {}
@@ -56,6 +58,7 @@ public:
     literal_kind kind() const { return kind(raw()); }
     string_ref const & get_string() const { lean_assert(kind() == literal_kind::String); return static_cast<string_ref const &>(cnstr_get_ref(*this, 0)); }
     nat const & get_nat() const { lean_assert(kind() == literal_kind::Nat); return static_cast<nat const &>(cnstr_get_ref(*this, 0)); }
+    byte_array_ref const & get_byte_array() const { lean_assert(kind() == literal_kind::ByteArray); return static_cast<byte_array_ref const &>(cnstr_get_ref(*this, 0)); }
     bool is_zero() const { return kind() == literal_kind::Nat && get_nat().is_zero(); }
     friend bool operator==(literal const & a, literal const & b);
     friend bool operator<(literal const & a, literal const & b);
@@ -236,6 +239,7 @@ expr mk_Prop();
 inline literal const & lit_value(expr const & e)             { lean_assert(is_lit(e)); return static_cast<literal const &>(cnstr_get_ref(e, 0)); }
 inline bool is_nat_lit(expr const & e)                       { return is_lit(e) && lit_value(e).kind() == literal_kind::Nat; }
 inline bool is_string_lit(expr const & e)                    { return is_lit(e) && lit_value(e).kind() == literal_kind::String; }
+inline bool is_byte_array_lit(expr const & e)                { return is_lit(e) && lit_value(e).kind() == literal_kind::ByteArray; }
 expr lit_type(literal const & e);
 inline kvmap const &   mdata_data(expr const & e)            { lean_assert(is_mdata(e)); return static_cast<kvmap const &>(cnstr_get_ref(e, 0)); }
 inline expr const &    mdata_expr(expr const & e)            { lean_assert(is_mdata(e)); return static_cast<expr const &>(cnstr_get_ref(e, 1)); }

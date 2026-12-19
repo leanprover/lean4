@@ -31,11 +31,13 @@ universe u v w
 
 namespace Lean.Order
 
+set_option linter.deprecated.tolerateMistypedInstances false in
 /--
 A partial order is a reflexive, transitive and antisymmetric relation.
 
 This is intended to be used in the construction of `partial_fixpoint`, and not meant to be used otherwise.
 -/
+@[tolerate_mistyped_instances]
 class PartialOrder (α : Sort u) where
   /--
   A “less-or-equal-to” or “approximates” relation.
@@ -95,12 +97,14 @@ section CCPO
 
 open PartialOrder
 
+set_option linter.deprecated.tolerateMistypedInstances false in
 /--
 A chain-complete partial order (CCPO) is a partial order where every chain has a least upper bound.
 
 This is intended to be used in the construction of `partial_fixpoint`, and not meant to be used
 otherwise.
 -/
+@[tolerate_mistyped_instances]
 class CCPO (α : Sort u) extends PartialOrder α where
   /--
   The least upper bound of chains exists.

@@ -5050,26 +5050,25 @@ return v_res_2192_;
 LEAN_EXPORT lean_object* l_Vector_findSomeM_x3f___redArg___lam__1(lean_object* v___x_2193_, lean_object* v_toPure_2194_, lean_object* v___x_2195_, lean_object* v_____do__lift_2196_){
 _start:
 {
-if (lean_obj_tag(v_____do__lift_2196_) == 1)
+if (lean_obj_tag(v_____do__lift_2196_) == 0)
 {
-lean_object* v___x_2197_; lean_object* v___x_2198_; lean_object* v___x_2199_; lean_object* v___x_2200_; 
-lean_dec_ref(v___x_2195_);
+lean_object* v___x_2197_; lean_object* v___x_2198_; 
 v___x_2197_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_2197_, 0, v_____do__lift_2196_);
-v___x_2198_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_2198_, 0, v___x_2197_);
-lean_ctor_set(v___x_2198_, 1, v___x_2193_);
-v___x_2199_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_2199_, 0, v___x_2198_);
-v___x_2200_ = lean_apply_2(v_toPure_2194_, lean_box(0), v___x_2199_);
-return v___x_2200_;
+lean_ctor_set(v___x_2197_, 0, v___x_2193_);
+v___x_2198_ = lean_apply_2(v_toPure_2194_, lean_box(0), v___x_2197_);
+return v___x_2198_;
 }
 else
 {
-lean_object* v___x_2201_; lean_object* v___x_2202_; 
-lean_dec(v_____do__lift_2196_);
-v___x_2201_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_2201_, 0, v___x_2195_);
+lean_object* v___x_2199_; lean_object* v___x_2200_; lean_object* v___x_2201_; lean_object* v___x_2202_; 
+lean_dec_ref(v___x_2193_);
+v___x_2199_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_2199_, 0, v_____do__lift_2196_);
+v___x_2200_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_2200_, 0, v___x_2199_);
+lean_ctor_set(v___x_2200_, 1, v___x_2195_);
+v___x_2201_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_2201_, 0, v___x_2200_);
 v___x_2202_ = lean_apply_2(v_toPure_2194_, lean_box(0), v___x_2201_);
 return v___x_2202_;
 }
@@ -5107,9 +5106,9 @@ lean_inc_n(v_toPure_2223_, 2);
 v___f_2226_ = lean_alloc_closure((void*)(l_Vector_findM_x3f___redArg___lam__0), 2, 1);
 lean_closure_set(v___f_2226_, 0, v_toPure_2223_);
 v___f_2227_ = lean_alloc_closure((void*)(l_Vector_findSomeM_x3f___redArg___lam__1), 4, 3);
-lean_closure_set(v___f_2227_, 0, v___x_2224_);
+lean_closure_set(v___f_2227_, 0, v___x_2225_);
 lean_closure_set(v___f_2227_, 1, v_toPure_2223_);
-lean_closure_set(v___f_2227_, 2, v___x_2225_);
+lean_closure_set(v___f_2227_, 2, v___x_2224_);
 v___f_2228_ = lean_alloc_closure((void*)(l_Vector_findSomeM_x3f___redArg___lam__0___boxed), 6, 3);
 lean_closure_set(v___f_2228_, 0, v_f_2219_);
 lean_closure_set(v___f_2228_, 1, v_toBind_2222_);
@@ -5135,9 +5134,9 @@ lean_inc_n(v_toPure_2242_, 2);
 v___f_2245_ = lean_alloc_closure((void*)(l_Vector_findM_x3f___redArg___lam__0), 2, 1);
 lean_closure_set(v___f_2245_, 0, v_toPure_2242_);
 v___f_2246_ = lean_alloc_closure((void*)(l_Vector_findSomeM_x3f___redArg___lam__1), 4, 3);
-lean_closure_set(v___f_2246_, 0, v___x_2243_);
+lean_closure_set(v___f_2246_, 0, v___x_2244_);
 lean_closure_set(v___f_2246_, 1, v_toPure_2242_);
-lean_closure_set(v___f_2246_, 2, v___x_2244_);
+lean_closure_set(v___f_2246_, 2, v___x_2243_);
 v___f_2247_ = lean_alloc_closure((void*)(l_Vector_findSomeM_x3f___redArg___lam__0___boxed), 6, 3);
 lean_closure_set(v___f_2247_, 0, v_f_2238_);
 lean_closure_set(v___f_2247_, 1, v_toBind_2241_);
@@ -5448,25 +5447,24 @@ _start:
 {
 lean_object* v___x_2411_; 
 v___x_2411_ = lean_apply_1(v_f_2405_, v_a_2408_);
-if (lean_obj_tag(v___x_2411_) == 1)
+if (lean_obj_tag(v___x_2411_) == 0)
 {
-lean_object* v___x_2412_; lean_object* v___x_2413_; lean_object* v___x_2414_; 
-lean_dec_ref(v___x_2407_);
+lean_object* v___x_2412_; 
 v___x_2412_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_2412_, 0, v___x_2411_);
-v___x_2413_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v___x_2413_, 0, v___x_2412_);
-lean_ctor_set(v___x_2413_, 1, v___x_2406_);
-v___x_2414_ = lean_alloc_ctor(0, 1, 0);
-lean_ctor_set(v___x_2414_, 0, v___x_2413_);
-return v___x_2414_;
+lean_ctor_set(v___x_2412_, 0, v___x_2406_);
+return v___x_2412_;
 }
 else
 {
-lean_object* v___x_2415_; 
-lean_dec(v___x_2411_);
-v___x_2415_ = lean_alloc_ctor(1, 1, 0);
-lean_ctor_set(v___x_2415_, 0, v___x_2407_);
+lean_object* v___x_2413_; lean_object* v___x_2414_; lean_object* v___x_2415_; 
+lean_dec_ref(v___x_2406_);
+v___x_2413_ = lean_alloc_ctor(1, 1, 0);
+lean_ctor_set(v___x_2413_, 0, v___x_2411_);
+v___x_2414_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v___x_2414_, 0, v___x_2413_);
+lean_ctor_set(v___x_2414_, 1, v___x_2407_);
+v___x_2415_ = lean_alloc_ctor(0, 1, 0);
+lean_ctor_set(v___x_2415_, 0, v___x_2414_);
 return v___x_2415_;
 }
 }
@@ -5490,8 +5488,8 @@ v___x_2427_ = lean_box(0);
 v___x_2428_ = ((lean_object*)(l_Vector_findM_x3f___redArg___closed__0));
 v___f_2429_ = lean_alloc_closure((void*)(l_Vector_findSome_x3f___redArg___lam__0___boxed), 6, 3);
 lean_closure_set(v___f_2429_, 0, v_f_2423_);
-lean_closure_set(v___f_2429_, 1, v___x_2427_);
-lean_closure_set(v___f_2429_, 2, v___x_2428_);
+lean_closure_set(v___f_2429_, 1, v___x_2428_);
+lean_closure_set(v___f_2429_, 2, v___x_2427_);
 v_sz_2430_ = lean_array_size(v_as_2424_);
 v___x_2431_ = ((size_t)0ULL);
 v___x_2432_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop(lean_box(0), lean_box(0), lean_box(0), v___x_2425_, v_as_2424_, v___f_2429_, v_sz_2430_, v___x_2431_, v___x_2428_);
@@ -5522,8 +5520,8 @@ v___x_2442_ = lean_box(0);
 v___x_2443_ = ((lean_object*)(l_Vector_findM_x3f___redArg___closed__0));
 v___f_2444_ = lean_alloc_closure((void*)(l_Vector_findSome_x3f___redArg___lam__0___boxed), 6, 3);
 lean_closure_set(v___f_2444_, 0, v_f_2438_);
-lean_closure_set(v___f_2444_, 1, v___x_2442_);
-lean_closure_set(v___f_2444_, 2, v___x_2443_);
+lean_closure_set(v___f_2444_, 1, v___x_2443_);
+lean_closure_set(v___f_2444_, 2, v___x_2442_);
 v_sz_2445_ = lean_array_size(v_as_2439_);
 v___x_2446_ = ((size_t)0ULL);
 v___x_2447_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop(lean_box(0), lean_box(0), lean_box(0), v___x_2440_, v_as_2439_, v___f_2444_, v_sz_2445_, v___x_2446_, v___x_2443_);

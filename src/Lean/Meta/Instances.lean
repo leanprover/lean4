@@ -398,7 +398,7 @@ However, this was not a robust solution because:
 
 - We have auxiliary declarations used to construct instances manually, such as:
   ```
-  def lt_wfRel : WellFoundedRelation Nat
+  def wellFoundedRelation : WellFoundedRelation Nat
   ```
   `isInstance` also returns `false` for this kind of declaration.
 

@@ -106,7 +106,7 @@ where
 
   initParamsIfNotExported (exported : Bool) (ps : Array (Param .impure)) : Array (Param .impure) :=
     if exported then
-      ps.map ({ · with borrow := false })
+      ps.map fun p => { p with borrow := p.borrow && p.type.isPossibleRef }
     else
       initParams ps
 
@@ -156,35 +156,6 @@ where
     | .return .. | .jmp .. | .unreach .. => return code
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
-structure Ctx where
-  /--
-  The SCC we are analyzing.
-  -/
-  decls : Array (Decl .impure)
-  /--
-  The declaration that we are currently working inside of.
-  -/
-  currDecl : Name := default
-  /--
-  The set of all function parameters in scope. This is used to implement the heuristic at
-  `ownArgsUsingParams`.
-  -/
-  paramSet : FVarIdSet := {}
-
-structure State where
-  /--
-  Set of variables that must be owned.
-  -/
-  owned : FVarIdHashSet := {}
-  modified : Bool := false
-  paramMap : ParamMap
-
-abbrev InferM := ReaderT Ctx <| StateRefT State CompilerM
-
-instance : MonadScope InferM where
-  getScope := return (← read).paramSet
-  withScope f mx := withReader (fun ctx => { ctx with paramSet := f ctx.paramSet }) mx
-
 /--
 Reasons why a variable is marked as owned during borrow inference.
 -/
@@ -217,6 +188,39 @@ inductive OwnReason where
   | jpTailCallPreservation (jpFVar : FVarId)
   /-- Annotated as an owned parameter (currently only triggerable through `@[export]`)-/
   | ownedAnnotation
+
+structure Ctx where
+  /--
+  The SCC we are analyzing.
+  -/
+  decls : Array (Decl .impure)
+  /--
+  The declaration that we are currently working inside of.
+  -/
+  currDecl : Name := default
+  /--
+  The set of all function parameters in scope. This is used to implement the heuristic at
+  `ownArgsUsingParams`.
+  -/
+  paramSet : FVarIdSet := {}
+
+structure State where
+  /--
+  Set of variables that must be owned.
+  -/
+  owned : FVarIdHashSet := {}
+  modified : Bool := false
+  paramMap : ParamMap
+  /--
+  User-annotated borrowed variables that must be owned due to safety.
+  -/
+  overriddenAnnotations : Std.HashMap FVarId OwnReason := {}
+
+abbrev InferM := ReaderT Ctx <| StateRefT State CompilerM
+
+instance : MonadScope InferM where
+  getScope := return (← read).paramSet
+  withScope f mx := withReader (fun ctx => { ctx with paramSet := f ctx.paramSet }) mx
 
 def OwnReason.toString (reason : OwnReason) : CompilerM String := do
   PP.run do
@@ -263,9 +267,10 @@ def OwnReason.isForced (reason : OwnReason) : Bool :=
 /--
 Infer the borrowing annotations in a SCC through dataflow analysis.
 -/
-partial def infer (decls : Array (Decl .impure)) : CompilerM ParamMap := do
-  let (_, map) ← go |>.run { decls } |>.run { paramMap := ← mkInitParamMap decls }
-  return map.paramMap
+partial def infer (decls : Array (Decl .impure)) :
+    CompilerM (ParamMap × Std.HashMap FVarId OwnReason) := do
+  let (_, s) ← go |>.run { decls } |>.run { paramMap := ← mkInitParamMap decls }
+  return (s.paramMap, s.overriddenAnnotations)
 where
   go : InferM Unit := do
     for (_, params) in (← get).paramMap.map do
@@ -293,6 +298,8 @@ where
         trace[Compiler.inferBorrow] "user annotation blocked owning {← PP.run <| PP.ppFVar fvarId}: {← reason.toString}"
       else
         trace[Compiler.inferBorrow] "own {← PP.run <| PP.ppFVar fvarId}: {← reason.toString}"
+        if (← get).paramMap.annotatedBorrows.contains fvarId then
+          modify fun s => { s with overriddenAnnotations := s.overriddenAnnotations.insert fvarId reason }
         modify fun s => { s with owned := s.owned.insert fvarId, modified := true }
 
   ownArg (reason : OwnReason) (a : Arg .impure) : InferM Unit := do
@@ -444,13 +451,26 @@ where
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 
+/--
+If the borrow signature of an `@[export]` function does not match its borrow annotations reject it.
+-/
+def checkExportAnnotations (decls : Array (Decl .impure))
+    (overridden : Std.HashMap FVarId OwnReason) : CompilerM Unit := do
+  for decl in decls do
+    unless isExport (← getEnv) decl.name do continue
+    for p in decl.params do
+      if let some reason := overridden[p.fvarId]? then
+        throwError m!"Declaration {decl.name} is marked as `export` and its parameter \
+          `{p.binderName}` is annotated as borrowed, but it must be owned: {← reason.toString}"
+
 public def inferBorrow : Pass where
   phase := .impure
   phaseOut := .impure
   name := `inferBorrow
   run decls := do
-    let map ← infer decls
+    let (map, overridden) ← infer decls
     let decls ← apply decls map
+    checkExportAnnotations decls overridden
     decls.forM (·.saveImpure)
     return decls
 

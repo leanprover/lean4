@@ -26,8 +26,6 @@ LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic
 LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__String_Slice_SplitIterator_instIteratorIdSubslice_match__3_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__String_Slice_SplitIterator_instIteratorIdSubslice_match__3_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__String_Slice_SplitIterator_instIteratorIdSubslice_match__3_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__Std_Iter_toArray__eq__match__step_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__Std_Iter_toArray__eq__match__step_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__String_Slice_Pattern_Model_split_match__1_splitter___redArg(lean_object* v_x_1_, lean_object* v_h__1_2_, lean_object* v_h__2_3_){
 _start:
 {
@@ -433,88 +431,6 @@ lean_dec(v_searcher_131_);
 lean_dec_ref(v_s_130_);
 lean_dec(v_inst_129_);
 return v_res_138_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__Std_Iter_toArray__eq__match__step_match__1_splitter___redArg(lean_object* v_x_139_, lean_object* v_h__1_140_, lean_object* v_h__2_141_, lean_object* v_h__3_142_){
-_start:
-{
-switch(lean_obj_tag(v_x_139_))
-{
-case 0:
-{
-lean_object* v_it_143_; lean_object* v_out_144_; lean_object* v___x_145_; 
-lean_dec(v_h__3_142_);
-lean_dec(v_h__2_141_);
-v_it_143_ = lean_ctor_get(v_x_139_, 0);
-lean_inc(v_it_143_);
-v_out_144_ = lean_ctor_get(v_x_139_, 1);
-lean_inc(v_out_144_);
-lean_dec_ref_known(v_x_139_, 2);
-v___x_145_ = lean_apply_2(v_h__1_140_, v_it_143_, v_out_144_);
-return v___x_145_;
-}
-case 1:
-{
-lean_object* v_it_146_; lean_object* v___x_147_; 
-lean_dec(v_h__3_142_);
-lean_dec(v_h__1_140_);
-v_it_146_ = lean_ctor_get(v_x_139_, 0);
-lean_inc(v_it_146_);
-lean_dec_ref_known(v_x_139_, 1);
-v___x_147_ = lean_apply_1(v_h__2_141_, v_it_146_);
-return v___x_147_;
-}
-default: 
-{
-lean_object* v___x_148_; lean_object* v___x_149_; 
-lean_dec(v_h__2_141_);
-lean_dec(v_h__1_140_);
-v___x_148_ = lean_box(0);
-v___x_149_ = lean_apply_1(v_h__3_142_, v___x_148_);
-return v___x_149_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_String_Lemmas_Pattern_Split_Basic_0__Std_Iter_toArray__eq__match__step_match__1_splitter(lean_object* v_00_u03b1_150_, lean_object* v_00_u03b2_151_, lean_object* v_motive_152_, lean_object* v_x_153_, lean_object* v_h__1_154_, lean_object* v_h__2_155_, lean_object* v_h__3_156_){
-_start:
-{
-switch(lean_obj_tag(v_x_153_))
-{
-case 0:
-{
-lean_object* v_it_157_; lean_object* v_out_158_; lean_object* v___x_159_; 
-lean_dec(v_h__3_156_);
-lean_dec(v_h__2_155_);
-v_it_157_ = lean_ctor_get(v_x_153_, 0);
-lean_inc(v_it_157_);
-v_out_158_ = lean_ctor_get(v_x_153_, 1);
-lean_inc(v_out_158_);
-lean_dec_ref_known(v_x_153_, 2);
-v___x_159_ = lean_apply_2(v_h__1_154_, v_it_157_, v_out_158_);
-return v___x_159_;
-}
-case 1:
-{
-lean_object* v_it_160_; lean_object* v___x_161_; 
-lean_dec(v_h__3_156_);
-lean_dec(v_h__1_154_);
-v_it_160_ = lean_ctor_get(v_x_153_, 0);
-lean_inc(v_it_160_);
-lean_dec_ref_known(v_x_153_, 1);
-v___x_161_ = lean_apply_1(v_h__2_155_, v_it_160_);
-return v___x_161_;
-}
-default: 
-{
-lean_object* v___x_162_; lean_object* v___x_163_; 
-lean_dec(v_h__2_155_);
-lean_dec(v_h__1_154_);
-v___x_162_ = lean_box(0);
-v___x_163_ = lean_apply_1(v_h__3_156_, v___x_162_);
-return v___x_163_;
-}
-}
 }
 }
 lean_object* runtime_initialize_Init_Data_String_Lemmas_Pattern_Basic(uint8_t builtin);

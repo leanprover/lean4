@@ -149,171 +149,144 @@ _start:
 {
 switch(v_x_33_)
 {
-case 4:
+case 0:
+{
+if (v_x_32_ == 0)
 {
 uint8_t v___x_34_; 
 v___x_34_ = 0;
 return v___x_34_;
 }
-case 2:
-{
-if (v_x_32_ == 4)
+else
 {
 uint8_t v___x_35_; 
 v___x_35_ = 1;
 return v___x_35_;
 }
-else
-{
-uint8_t v___x_36_; 
-v___x_36_ = 0;
-return v___x_36_;
 }
-}
-case 3:
+case 1:
 {
 switch(v_x_32_)
 {
-case 4:
+case 2:
+{
+uint8_t v___x_36_; 
+v___x_36_ = 1;
+return v___x_36_;
+}
+case 3:
 {
 uint8_t v___x_37_; 
 v___x_37_ = 1;
 return v___x_37_;
 }
-case 2:
+case 4:
 {
 uint8_t v___x_38_; 
 v___x_38_ = 1;
 return v___x_38_;
 }
-default: 
-{
-uint8_t v___x_39_; 
-v___x_39_ = 0;
-return v___x_39_;
-}
-}
-}
 case 5:
 {
-switch(v_x_32_)
-{
-case 4:
+uint8_t v___x_39_; 
+v___x_39_ = 1;
+return v___x_39_;
+}
+default: 
 {
 uint8_t v___x_40_; 
-v___x_40_ = 1;
+v___x_40_ = 0;
 return v___x_40_;
 }
+}
+}
 case 2:
+{
+if (v_x_32_ == 4)
 {
 uint8_t v___x_41_; 
 v___x_41_ = 1;
 return v___x_41_;
 }
-case 3:
+else
 {
 uint8_t v___x_42_; 
-v___x_42_ = 1;
+v___x_42_ = 0;
 return v___x_42_;
 }
-default: 
-{
-uint8_t v___x_43_; 
-v___x_43_ = 0;
-return v___x_43_;
 }
-}
-}
-case 0:
+case 3:
 {
 switch(v_x_32_)
 {
+case 2:
+{
+uint8_t v___x_43_; 
+v___x_43_ = 1;
+return v___x_43_;
+}
 case 4:
 {
 uint8_t v___x_44_; 
 v___x_44_ = 1;
 return v___x_44_;
 }
-case 2:
-{
-uint8_t v___x_45_; 
-v___x_45_ = 1;
-return v___x_45_;
-}
-case 3:
-{
-uint8_t v___x_46_; 
-v___x_46_ = 1;
-return v___x_46_;
-}
-case 5:
-{
-uint8_t v___x_47_; 
-v___x_47_ = 1;
-return v___x_47_;
-}
-case 1:
-{
-uint8_t v___x_48_; 
-v___x_48_ = 1;
-return v___x_48_;
-}
 default: 
 {
-uint8_t v___x_49_; 
-v___x_49_ = 0;
-return v___x_49_;
+uint8_t v___x_45_; 
+v___x_45_ = 0;
+return v___x_45_;
 }
 }
+}
+case 4:
+{
+uint8_t v___x_46_; 
+v___x_46_ = 0;
+return v___x_46_;
 }
 default: 
 {
 switch(v_x_32_)
 {
-case 4:
-{
-uint8_t v___x_50_; 
-v___x_50_ = 1;
-return v___x_50_;
-}
 case 2:
 {
-uint8_t v___x_51_; 
-v___x_51_ = 1;
-return v___x_51_;
+uint8_t v___x_47_; 
+v___x_47_ = 1;
+return v___x_47_;
 }
 case 3:
 {
-uint8_t v___x_52_; 
-v___x_52_ = 1;
-return v___x_52_;
+uint8_t v___x_48_; 
+v___x_48_ = 1;
+return v___x_48_;
 }
-case 5:
+case 4:
 {
-uint8_t v___x_53_; 
-v___x_53_ = 1;
-return v___x_53_;
+uint8_t v___x_49_; 
+v___x_49_ = 1;
+return v___x_49_;
 }
 default: 
 {
-uint8_t v___x_54_; 
-v___x_54_ = 0;
-return v___x_54_;
+uint8_t v___x_50_; 
+v___x_50_ = 0;
+return v___x_50_;
 }
 }
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Lean_Meta_TransparencyMode_lt___boxed(lean_object* v_x_55_, lean_object* v_x_56_){
+LEAN_EXPORT lean_object* l_Lean_Meta_TransparencyMode_lt___boxed(lean_object* v_x_51_, lean_object* v_x_52_){
 _start:
 {
-uint8_t v_x_105__boxed_57_; uint8_t v_x_106__boxed_58_; uint8_t v_res_59_; lean_object* v_r_60_; 
-v_x_105__boxed_57_ = lean_unbox(v_x_55_);
-v_x_106__boxed_58_ = lean_unbox(v_x_56_);
-v_res_59_ = l_Lean_Meta_TransparencyMode_lt(v_x_105__boxed_57_, v_x_106__boxed_58_);
-v_r_60_ = lean_box(v_res_59_);
-return v_r_60_;
+uint8_t v_x_126__boxed_53_; uint8_t v_x_127__boxed_54_; uint8_t v_res_55_; lean_object* v_r_56_; 
+v_x_126__boxed_53_ = lean_unbox(v_x_51_);
+v_x_127__boxed_54_ = lean_unbox(v_x_52_);
+v_res_55_ = l_Lean_Meta_TransparencyMode_lt(v_x_126__boxed_53_, v_x_127__boxed_54_);
+v_r_56_ = lean_box(v_res_55_);
+return v_r_56_;
 }
 }
 lean_object* runtime_initialize_Init_Data_UInt_Basic(uint8_t builtin);

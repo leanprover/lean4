@@ -81,7 +81,7 @@ public theorem extrinsicFix_invImage {α' : Sort _} [∀ a, Nonempty (C a)] (R :
   have h' := h
   rcases h with ⟨h⟩
   specialize h (f a)
-  have : Acc (InvImage R f) a := InvImage.accessible _ h
+  have : Acc (InvImage R f) a := Acc.invImage _ h
   clear h
   induction this
   rename_i ih
@@ -89,7 +89,7 @@ public theorem extrinsicFix_invImage {α' : Sort _} [∀ a, Nonempty (C a)] (R :
   · congr; ext a x
     rw [ih _ x]
   · assumption
-  · exact InvImage.wf _ ‹_›
+  · exact WellFounded.invImage _ ‹_›
 
 /--
 A fixpoint combinator that allows for deferred proofs of termination.
@@ -282,13 +282,13 @@ public theorem partialExtrinsicFix_eq_apply_of_acc [∀ a, Nonempty (C a)] {R : 
   · simp +zetaDelta
   · constructor
     intro x
-    refine InvImage.accessible _ ?_
+    refine Acc.invImage _ ?_
     cases x.2 <;> rename_i hx
     · rwa [hx]
     · exact h.inv_of_transGen hx
   · constructor
     intro x
-    refine InvImage.accessible _ ?_
+    refine Acc.invImage _ ?_
     cases x.2 <;> rename_i hx
     · rwa [hx]
     · exact h.inv_of_transGen hx
@@ -296,13 +296,13 @@ public theorem partialExtrinsicFix_eq_apply_of_acc [∀ a, Nonempty (C a)] {R : 
 public theorem partialExtrinsicFix_eq_apply [∀ a, Nonempty (C a)] {R : α → α → Prop}
     {F : ∀ a, (∀ a', R a' a → C a') → C a} {a : α} (wf : WellFounded R) :
     partialExtrinsicFix R F a = F a (fun a' _ => partialExtrinsicFix R F a') :=
-  partialExtrinsicFix_eq_apply_of_acc (wf.apply _)
+  partialExtrinsicFix_eq_apply_of_acc (wf.acc _)
 
 public theorem partialExtrinsicFix_eq_fix [∀ a, Nonempty (C a)] {R : α → α → Prop}
     {F : ∀ a, (∀ a', R a' a → C a') → C a}
     (wf : WellFounded R) {a : α} :
     partialExtrinsicFix R F a = wf.fix F a := by
-  have h := wf.apply a
+  have h := wf.acc a
   induction h with | intro a' h ih
   rw [partialExtrinsicFix_eq_apply_of_acc (Acc.intro _ h), WellFounded.fix_eq]
   congr 1; ext a'' hR
@@ -372,7 +372,7 @@ public theorem partialExtrinsicFix₂_eq_partialExtrinsicFix [∀ a b, Nonempty 
   rw [this]
   constructor
   intro x
-  apply InvImage.accessible
+  apply Acc.invImage
   cases x.2 <;> rename_i heq
   · rwa [heq]
   · exact h.inv_of_transGen heq
@@ -391,14 +391,14 @@ public theorem partialExtrinsicFix₂_eq_apply [∀ a b, Nonempty (C₂ a b)]
     {F : (a : α) → (b : β a) → ((a' : α) → (b' : β a') → R ⟨a', b'⟩ ⟨a, b⟩ → C₂ a' b') → C₂ a b}
     {a : α} {b : β a} (wf : WellFounded R) :
     partialExtrinsicFix₂ R F a b = F a b (fun a' b' _ => partialExtrinsicFix₂ R F a' b') :=
-  partialExtrinsicFix₂_eq_apply_of_acc (wf.apply _)
+  partialExtrinsicFix₂_eq_apply_of_acc (wf.acc _)
 
 public theorem partialExtrinsicFix₂_eq_fix [∀ a b, Nonempty (C₂ a b)]
     {R : (a : α) ×' β a → (a : α) ×' β a → Prop}
     {F : ∀ a b, (∀ a' b', R ⟨a', b'⟩ ⟨a, b⟩ → C₂ a' b') → C₂ a b}
     (wf : WellFounded R) {a b} :
     partialExtrinsicFix₂ R F a b = wf.fix (fun x G => F x.1 x.2 (fun a b h => G ⟨a, b⟩ h)) ⟨a, b⟩ := by
-  rw [partialExtrinsicFix₂_eq_partialExtrinsicFix (wf.apply _), partialExtrinsicFix_eq_fix wf]
+  rw [partialExtrinsicFix₂_eq_partialExtrinsicFix (wf.acc _), partialExtrinsicFix_eq_fix wf]
 
 
 /--
@@ -465,7 +465,7 @@ public theorem partialExtrinsicFix₃_eq_partialExtrinsicFix [∀ a b c, Nonempt
   rw [this]
   constructor
   intro x
-  apply InvImage.accessible
+  apply Acc.invImage
   cases x.2 <;> rename_i heq
   · rwa [heq]
   · exact h.inv_of_transGen heq
@@ -484,13 +484,13 @@ public theorem partialExtrinsicFix₃_eq_apply [∀ a b c, Nonempty (C₃ a b c)
     {F : ∀ (a b c), (∀ (a' b' c'), R ⟨a', b', c'⟩ ⟨a, b, c⟩ → C₃ a' b' c') → C₃ a b c}
     {a : α} {b : β a} {c : γ a b} (wf : WellFounded R) :
     partialExtrinsicFix₃ R F a b c = F a b c (fun a b c _ => partialExtrinsicFix₃ R F a b c) :=
-  partialExtrinsicFix₃_eq_apply_of_acc (wf.apply _)
+  partialExtrinsicFix₃_eq_apply_of_acc (wf.acc _)
 
 public theorem partialExtrinsicFix₃_eq_fix [∀ a b c, Nonempty (C₃ a b c)]
     {R : (a : α) ×' (b : β a) ×' γ a b → (a : α) ×' (b : β a) ×' γ a b → Prop}
     {F : ∀ a b c, (∀ a' b' c', R ⟨a', b', c'⟩ ⟨a, b, c⟩ → C₃ a' b' c') → C₃ a b c}
     (wf : WellFounded R) {a b c} :
     partialExtrinsicFix₃ R F a b c = wf.fix (fun x G => F x.1 x.2.1 x.2.2 (fun a b c h => G ⟨a, b, c⟩ h)) ⟨a, b, c⟩ := by
-  rw [partialExtrinsicFix₃_eq_partialExtrinsicFix (wf.apply _), partialExtrinsicFix_eq_fix wf]
+  rw [partialExtrinsicFix₃_eq_partialExtrinsicFix (wf.acc _), partialExtrinsicFix_eq_fix wf]
 
 end WellFounded

@@ -253,8 +253,8 @@ instance (s : Slice) [ForwardPattern pat] :
 
 private def finitenessRelation (s : Slice) [ForwardPattern pat] [StrictForwardPattern pat] :
     Std.Iterators.FinitenessRelation (DefaultForwardSearcher pat s) Id where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState.currPos)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState.currPos)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -405,8 +405,8 @@ instance (s : Slice) [BackwardPattern pat] :
 
 private def finitenessRelation (s : Slice) [BackwardPattern pat] [StrictBackwardPattern pat] :
     Std.Iterators.FinitenessRelation (DefaultBackwardSearcher pat s) Id where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState.currPos.down)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState.currPos.down)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h

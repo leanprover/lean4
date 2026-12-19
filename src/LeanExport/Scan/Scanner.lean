@@ -12,6 +12,7 @@ import Init.Data.UInt.Lemmas
 public import Init.Data.String.Extra
 public import Init.Data.String.TakeDrop
 public import Init.Data.String.Iterate
+import Init.Data.String.Search
 import Init.Omega
 
 public section
@@ -100,17 +101,6 @@ termination_by b.size - i.toNat
 decreasing_by
   have := usizeInBounds b i h; have := usizeStep b i h; omega
 
-/-- The value of the decimal digit run at `i`.  `Nat` accumulation, so
-a literal too large for a machine word overflows into GMP by itself. -/
-def readNat (b : @& ByteArray) (i : USize) (acc : Nat) : Nat :=
-  if h : i < b.usize then
-    let c := b.uget i (usizeInBounds b i h)
-    if isDigit c then readNat b (i + 1) (acc * 10 + (c.toNat - 48)) else acc
-  else acc
-termination_by b.size - i.toNat
-decreasing_by
-  have := usizeInBounds b i h; have := usizeStep b i h; omega
-
 /-- The position of the closing quote of the string whose *contents*
 start at `j`; `0` when it is unterminated or holds a raw control byte,
 before or after a backslash (a newline ends the line, inside a string
@@ -151,6 +141,7 @@ inductive Key where
   | kBinderInfo
   | kBody
   | kBvar
+  | kByteArrayVal
   | kCidx
   | kConst
   | kCtor
@@ -221,7 +212,7 @@ inductive Key where
 /-- The format's keys, by spelling. -/
 def keyTable : List (String × Key) :=
   [("all", .kAll), ("app", .kApp), ("arg", .kArg), ("axiom", .kAxiom),
-   ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar),
+   ("binderInfo", .kBinderInfo), ("body", .kBody), ("bvar", .kBvar), ("byteArrayVal", .kByteArrayVal),
    ("cidx", .kCidx), ("const", .kConst), ("ctor", .kCtor), ("ctors", .kCtors),
    ("data", .kData), ("def", .kDef), ("expr", .kExpr), ("fn", .kFn), ("forallE", .kForallE),
    ("hasEta", .kHasEta), ("hasLargeElim", .kHasLargeElim), ("hasProjections", .kHasProjections),
@@ -414,6 +405,10 @@ def keyAt (b : @& ByteArray) (i : USize) (kl : USize) : Key :=
     else if kl == 10 then
       if lit9 b j 105 110 100 101 114 73 110 102 111 then
         .kBinderInfo  -- "binderInfo"
+      else .kUnknown
+    else if kl == 12 then
+      if lit11 b j 121 116 101 65 114 114 97 121 86 97 108 then
+        .kByteArrayVal  -- "byteArrayVal"
       else .kUnknown
     else .kUnknown
   | 99 =>   -- 'c'
@@ -643,7 +638,7 @@ def valueAt (b : @& ByteArray) (i ke : USize) : USize :=
 
 Every scanner below takes the position of its value and returns the
 value with the position after it.  The primitive digit scanners
-(`skipDigits`, `readNat`) return positions and values separately, so
+(`skipDigits`, `readNatAt`) return positions and values separately, so
 reading a `Nat` — the overwhelmingly common value — allocates
 nothing at all. -/
 
@@ -656,7 +651,7 @@ def scanBool (b : @& ByteArray) (i : USize) : ScanRes Bool :=
 /-- The value of the decimal digit run `[i, e)` in a machine word.
 The caller checks the run is at most 18 digits, which cannot
 overflow — every stream index and every `numParams` is far below
-that, and the rare long `natVal` literal takes `readNat`. -/
+that, and the rare long `natVal` literal takes `String.toNat?`. -/
 def readNat64 (b : @& ByteArray) (i e : USize) (acc : UInt64) : UInt64 :=
   if h : i < b.usize then
     if i < e then
@@ -698,13 +693,14 @@ def numEnd (b : @& ByteArray) (i : USize) : USize :=
 
 /-- The value of the number `[i, e)` that `numEnd` delimited: `0` for
 `-0`, otherwise the digit run's, in a machine word while the run is
-short enough for one, by `Nat` accumulation (which overflows into GMP
-by itself) for a long literal. -/
+short enough for one, by `String.toNat?` (subquadratic) for a long
+literal.  The run is digits only, as the caller delimited it; `toNat?`
+alone would also accept `_` separators (#16877). -/
 def readNatAt (b : @& ByteArray) (i e : USize) : Nat :=
   if e - i ≤ 18 then
     -- `-0` is the one number of two bytes that is not a digit run
     if e - i == 2 && byteAt b i == 45 then 0 else (readNat64 b i e 0).toNat
-  else readNat b i 0
+  else (String.fromUTF8? (b.extract i.toNat e.toNat) |>.bind String.toNat?).getD 0
 
 /-- Does the string body `[j, e)` contain a backslash? -/
 def hasEscape (b : @& ByteArray) (j e : USize) : Bool :=
@@ -847,6 +843,37 @@ def scanQuotedNat (b : @& ByteArray) (i : USize) : ScanRes Nat :=
         match decimalValue? s with
         | some n => .ok n e
         | none => .err ⟨i.toNat, .badNatVal⟩
+
+/-- The value of a lowercase hexadecimal digit. -/
+def hexDigitValue? (c : UInt8) : Option Nat :=
+  if 48 ≤ c && c ≤ 57 then some (c - 48).toNat         -- '0' … '9'
+  else if 97 ≤ c && c ≤ 102 then some (c - 87).toNat   -- 'a' … 'f'
+  else none
+
+/-- The bytes that the pairs of lowercase hexadecimal digits from `i` on denote, appended to `r`. -/
+def hexPairs? (cs : ByteArray) (i : Nat) (r : ByteArray) : Option ByteArray :=
+  if h : i + 1 < cs.size then
+    match hexDigitValue? cs[i], hexDigitValue? cs[i + 1] with
+    | some hi, some lo => hexPairs? cs (i + 2) (r.push (UInt8.ofNat (16 * hi + lo)))
+    | _, _ => none
+  else if i < cs.size then none  -- an odd number of digits
+  else some r
+termination_by cs.size - i
+
+/-- The bytes that a string of pairs of lowercase hexadecimal digits denotes. -/
+def hexValue? (s : String) : Option ByteArray :=
+  let cs := s.toUTF8
+  hexPairs? cs 0 (ByteArray.emptyWithCapacity (cs.size / 2))
+
+/-- A byte array literal (`"byteArrayVal":"00ff"`): a string of pairs of lowercase hexadecimal
+digits. -/
+def scanQuotedHex (b : @& ByteArray) (i : USize) : ScanRes ByteArray :=
+  match scanString b i with
+  | .err err => .err err
+  | .ok s e =>
+    match hexValue? s with
+    | some v => .ok v e
+    | none => .err ⟨i.toNat, .badByteArrayVal⟩
 
 /-- The binder info a spelling names. -/
 def BinderInfoRec.ofString? : String → Option BinderInfoRec
@@ -2934,6 +2961,15 @@ def scanLineLoop (b : @& ByteArray) (i : USize) (wantMember : Bool)
               | .ok str e =>
                 if _hj : i < e then
                   scanLineLoop b e false idxKind idx (.expr (.strVal str))
+                else .err ⟨i.toNat, .noProgress⟩
+          | .kByteArrayVal =>
+            if !pl.isAbsent then .err ⟨i.toNat, .duplicateKey⟩
+            else
+              match scanQuotedHex b v with
+              | .err err => .err err
+              | .ok bytes e =>
+                if _hj : i < e then
+                  scanLineLoop b e false idxKind idx (.expr (.byteArrayVal bytes))
                 else .err ⟨i.toNat, .noProgress⟩
           | .kAxiom | .kDef | .kThm | .kOpaque | .kQuot | .kInductive =>
             if !pl.isAbsent then .err ⟨i.toNat, .duplicateKey⟩

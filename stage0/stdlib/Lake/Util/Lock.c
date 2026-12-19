@@ -18,12 +18,12 @@ lean_object* lean_get_stderr();
 lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* l_IO_FS_Stream_putStrLn(lean_object*, lean_object*);
 lean_object* l_System_FilePath_parent(lean_object*);
-lean_object* l_IO_FS_createDirAll(lean_object*);
 lean_object* lean_io_prim_handle_mk(lean_object*, uint8_t);
 uint32_t lean_io_process_get_pid();
 lean_object* lean_uint32_to_nat(uint32_t);
 lean_object* l_Nat_reprFast(lean_object*);
 lean_object* l_IO_FS_Handle_putStrLn(lean_object*, lean_object*);
+lean_object* l_IO_FS_createDirAll(lean_object*);
 lean_object* l_instToStringString___lam__0___boxed(lean_object*);
 lean_object* l_IO_eprintln___redArg(lean_object*, lean_object*);
 lean_object* l_IO_FS_removeFile___boxed(lean_object*, lean_object*);
@@ -134,41 +134,40 @@ _start:
 lean_object* v___y_34_; lean_object* v_a_35_; lean_object* v___y_45_; lean_object* v___x_47_; 
 lean_inc_ref(v_lockFile_25_);
 v___x_47_ = l_System_FilePath_parent(v_lockFile_25_);
-if (lean_obj_tag(v___x_47_) == 1)
+if (lean_obj_tag(v___x_47_) == 0)
 {
-lean_object* v_val_48_; lean_object* v___x_49_; 
-v_val_48_ = lean_ctor_get(v___x_47_, 0);
-lean_inc(v_val_48_);
-lean_dec_ref_known(v___x_47_, 1);
-v___x_49_ = l_IO_FS_createDirAll(v_val_48_);
-if (lean_obj_tag(v___x_49_) == 0)
-{
-lean_object* v_a_50_; lean_object* v___x_51_; 
-v_a_50_ = lean_ctor_get(v___x_49_, 0);
-lean_inc(v_a_50_);
-lean_dec_ref_known(v___x_49_, 1);
-v___x_51_ = l___private_Lake_Util_Lock_0__Lake_busyAcquireLockFile_busyLoop___lam__0(v_lockFile_25_, v_a_50_);
-v___y_45_ = v___x_51_;
+lean_object* v___x_48_; lean_object* v___x_49_; 
+v___x_48_ = lean_box(0);
+v___x_49_ = l___private_Lake_Util_Lock_0__Lake_busyAcquireLockFile_busyLoop___lam__0(v_lockFile_25_, v___x_48_);
+v___y_45_ = v___x_49_;
 goto v___jp_44_;
 }
 else
 {
-lean_object* v_a_52_; 
-v_a_52_ = lean_ctor_get(v___x_49_, 0);
+lean_object* v_val_50_; lean_object* v___x_51_; 
+v_val_50_ = lean_ctor_get(v___x_47_, 0);
+lean_inc(v_val_50_);
+lean_dec_ref_known(v___x_47_, 1);
+v___x_51_ = l_IO_FS_createDirAll(v_val_50_);
+if (lean_obj_tag(v___x_51_) == 0)
+{
+lean_object* v_a_52_; lean_object* v___x_53_; 
+v_a_52_ = lean_ctor_get(v___x_51_, 0);
 lean_inc(v_a_52_);
-v___y_34_ = v___x_49_;
-v_a_35_ = v_a_52_;
+lean_dec_ref_known(v___x_51_, 1);
+v___x_53_ = l___private_Lake_Util_Lock_0__Lake_busyAcquireLockFile_busyLoop___lam__0(v_lockFile_25_, v_a_52_);
+v___y_45_ = v___x_53_;
+goto v___jp_44_;
+}
+else
+{
+lean_object* v_a_54_; 
+v_a_54_ = lean_ctor_get(v___x_51_, 0);
+lean_inc(v_a_54_);
+v___y_34_ = v___x_51_;
+v_a_35_ = v_a_54_;
 goto v___jp_33_;
 }
-}
-else
-{
-lean_object* v___x_53_; lean_object* v___x_54_; 
-lean_dec(v___x_47_);
-v___x_53_ = lean_box(0);
-v___x_54_ = l___private_Lake_Util_Lock_0__Lake_busyAcquireLockFile_busyLoop___lam__0(v_lockFile_25_, v___x_53_);
-v___y_45_ = v___x_54_;
-goto v___jp_44_;
 }
 v___jp_28_:
 {

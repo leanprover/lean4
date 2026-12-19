@@ -15,7 +15,8 @@ extern "C" {
 #endif
 lean_object* l_Lean_Name_mkStr2(lean_object*, lean_object*);
 lean_object* l_Lean_mkTagDeclarationExtension(lean_object*, lean_object*, uint8_t);
-uint8_t l_Lean_TagDeclarationExtension_isTagged(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Lean_Environment_getModuleIdxFor_x3f(lean_object*, lean_object*);
+uint8_t l_Lean_TagDeclarationExtension_isTagged(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_TagDeclarationExtension_tag(lean_object*, lean_object*, lean_object*);
 static const lean_string_object l___private_Lean_Compiler_NoncomputableAttr_0__Lean_initFn___closed__0_00___x40_Lean_Compiler_NoncomputableAttr_174063325____hygCtx___hyg_2__value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
 static const lean_object* l___private_Lean_Compiler_NoncomputableAttr_0__Lean_initFn___closed__0_00___x40_Lean_Compiler_NoncomputableAttr_174063325____hygCtx___hyg_2_ = (const lean_object*)&l___private_Lean_Compiler_NoncomputableAttr_0__Lean_initFn___closed__0_00___x40_Lean_Compiler_NoncomputableAttr_174063325____hygCtx___hyg_2__value;
@@ -61,20 +62,22 @@ return v___x_16_;
 LEAN_EXPORT uint8_t l_Lean_isNoncomputable(lean_object* v_env_17_, lean_object* v_declName_18_, lean_object* v_asyncMode_19_){
 _start:
 {
-lean_object* v___x_20_; uint8_t v___x_21_; 
+lean_object* v___x_20_; lean_object* v___x_21_; uint8_t v___x_22_; 
 v___x_20_ = l_Lean_noncomputableExt;
-v___x_21_ = l_Lean_TagDeclarationExtension_isTagged(v___x_20_, v_env_17_, v_declName_18_, v_asyncMode_19_);
-return v___x_21_;
+v___x_21_ = l_Lean_Environment_getModuleIdxFor_x3f(v_env_17_, v_declName_18_);
+v___x_22_ = l_Lean_TagDeclarationExtension_isTagged(v___x_20_, v_env_17_, v_declName_18_, v_asyncMode_19_, v___x_21_);
+lean_dec(v___x_21_);
+return v___x_22_;
 }
 }
-LEAN_EXPORT lean_object* l_Lean_isNoncomputable___boxed(lean_object* v_env_22_, lean_object* v_declName_23_, lean_object* v_asyncMode_24_){
+LEAN_EXPORT lean_object* l_Lean_isNoncomputable___boxed(lean_object* v_env_23_, lean_object* v_declName_24_, lean_object* v_asyncMode_25_){
 _start:
 {
-uint8_t v_res_25_; lean_object* v_r_26_; 
-v_res_25_ = l_Lean_isNoncomputable(v_env_22_, v_declName_23_, v_asyncMode_24_);
-lean_dec(v_asyncMode_24_);
-v_r_26_ = lean_box(v_res_25_);
-return v_r_26_;
+uint8_t v_res_26_; lean_object* v_r_27_; 
+v_res_26_ = l_Lean_isNoncomputable(v_env_23_, v_declName_24_, v_asyncMode_25_);
+lean_dec(v_asyncMode_25_);
+v_r_27_ = lean_box(v_res_26_);
+return v_r_27_;
 }
 }
 lean_object* runtime_initialize_Lean_EnvExtension(uint8_t builtin);

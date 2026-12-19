@@ -71,11 +71,17 @@ static void process_exit_cb(uv_process_t * handle, int64_t exit_status, int term
     // bash's convention for a child terminated by a signal
     uint32_t exit_code = term_signal != 0 ? 128 + term_signal : static_cast<uint32_t>(exit_status);
 #endif
+    owned_ref exit_promise;
     {
         lock_guard<mutex> lock(p->m_mutex);
         p->m_exit_code = exit_code;
         p->m_exited = true;
-        p->m_exited_cond.notify_all();
+        exit_promise = std::move(p->m_exit_promise);
+    }
+    if (exit_promise.get() != nullptr) {
+        // Runs the tasks that depend on the result with `sync := true`. They may use the child, so
+        // `m_mutex` is released, or finalize it, which closes the handle now that `m_exited` is set.
+        lean_promise_resolve(mk_except_ok(box_uint32(exit_code)), exit_promise.get());
     }
     if (p->m_dropped) {
         uv_close((uv_handle_t *)handle, process_close_cb);
@@ -246,6 +252,11 @@ static lean_uv_process_object * spawn_process(uv_process_options_t const & optio
     }
     p->m_setsid = setsid;
     event_loop_guard guard;
+    if (guard.stopped()) {
+        delete p;
+        err = LEAN_UV_ESTOPPED;
+        return nullptr;
+    }
     err = uv_spawn(global_ev.m_loop, &p->m_uv_process, &options);
     p->m_uv_process.data = p;
     if (err != 0) {
@@ -394,7 +405,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args_) {
     }
 #endif
     if (p == nullptr) {
-        return err == UV_ENOMEM ? io_result_mk_enomem() : mk_spawn_error(err, cmd, cwd);
+        return err == UV_ENOMEM ? io_result_mk_enomem() : err == LEAN_UV_ESTOPPED ? io_result_mk_uv_error(err) : mk_spawn_error(err, cmd, cwd);
     }
 
     object_ref child = mk_cnstr(0, parent_ends[0].steal(), parent_ends[1].steal(), parent_ends[2].steal(),
@@ -402,23 +413,32 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args_) {
     return lean_io_result_mk_ok(child.steal());
 }
 
-/* IO.Process.Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32 */
-extern "C" LEAN_EXPORT obj_res lean_io_process_child_wait(b_obj_arg, b_obj_arg child) {
+/* IO.Process.Child.exitCode? {cfg : @& StdioConfig} : @& Child cfg → BaseIO (Task (Option (Except IO.Error UInt32))) */
+extern "C" LEAN_EXPORT obj_res lean_io_process_child_exit_code(b_obj_arg, b_obj_arg child) {
     lean_uv_process_object * p = lean_to_uv_process(cnstr_get(child, 3));
-    unique_lock<mutex> lock(p->m_mutex);
-    // Only the loop thread runs the exit callback, so a wait on that thread would never end.
-    if (!p->m_exited && global_ev.on_loop_thread()) {
-        return io_result_mk_error("cannot wait for a child process on the event loop thread");
+    global_ev.run_stopped();
+    lock_guard<mutex> lock(p->m_mutex);
+    if (p->m_exited) {
+        return lean_task_pure(mk_option_some(mk_except_ok(box_uint32(p->m_exit_code))));
     }
-    p->m_exited_cond.wait(lock, [&] { return p->m_exited; });
-    return lean_io_result_mk_ok(box_uint32(p->m_exit_code));
+    if (p->m_cancelled) {
+        return lean_task_pure(mk_option_some(mk_except_err(lean_decode_uv_error(LEAN_UV_ESTOPPED, nullptr))));
+    }
+    if (p->m_exit_promise.get() == nullptr) {
+        p->m_exit_promise = owned_ref(mk_mt_promise());
+    }
+    return lean_io_promise_result_opt(p->m_exit_promise.get());
 }
 
 /* IO.Process.Child.tryWait {cfg : @& StdioConfig} : @& Child cfg → IO (Option UInt32) */
 extern "C" LEAN_EXPORT obj_res lean_io_process_child_try_wait(b_obj_arg, b_obj_arg child) {
     lean_uv_process_object * p = lean_to_uv_process(cnstr_get(child, 3));
+    global_ev.run_stopped();
     lock_guard<mutex> lock(p->m_mutex);
     if (!p->m_exited) {
+        if (p->m_cancelled) {
+            return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+        }
         return lean_io_result_mk_ok(mk_option_none());
     }
     return lean_io_result_mk_ok(mk_option_some(box_uint32(p->m_exit_code)));
@@ -429,6 +449,8 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_child_kill(b_obj_arg, b_obj_arg c
     lean_uv_process_object * p = lean_to_uv_process(cnstr_get(child, 3));
     int sig = force ? SIGKILL : SIGTERM;
     int err;
+    // So that a child that has exited is reaped: macOS fails with `EPERM` for a group of zombies.
+    global_ev.run_stopped();
     {
         // libuv reaps the child under the loop lock, so `uv_process_kill` cannot signal another
         // process that has reused the child's pid.
@@ -456,6 +478,15 @@ extern "C" LEAN_EXPORT uint32_t lean_io_process_child_pid(b_obj_arg, b_obj_arg c
     return uv_process_get_pid(&lean_to_uv_process(cnstr_get(child, 3))->m_uv_process);
 }
 
+void process_set_cancelled(uv_handle_t * handle, std::optional<std::reference_wrapper<uv_finalize_batch>> batch) {
+    lean_uv_process_object * p = static_cast<lean_uv_process_object *>(handle->data);
+    lock_guard<mutex> lock(p->m_mutex);
+    p->m_cancelled = batch.has_value();
+    if (batch && p->m_exit_promise.get() != nullptr) {
+        batch->get().m_promises.push_back(std::move(p->m_exit_promise));
+    }
+}
+
 #else
 
 void initialize_libuv_process() {}
@@ -466,8 +497,8 @@ extern "C" LEAN_EXPORT obj_res lean_io_process_spawn(obj_arg args) {
     return io_result_mk_error("spawning processes is not supported");
 }
 
-/* IO.Process.Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32 */
-extern "C" LEAN_EXPORT obj_res lean_io_process_child_wait(b_obj_arg, b_obj_arg) {
+/* IO.Process.Child.exitCode? {cfg : @& StdioConfig} : @& Child cfg → BaseIO (Task (Option (Except IO.Error UInt32))) */
+extern "C" LEAN_EXPORT obj_res lean_io_process_child_exit_code(b_obj_arg, b_obj_arg) {
     lean_unreachable();
 }
 

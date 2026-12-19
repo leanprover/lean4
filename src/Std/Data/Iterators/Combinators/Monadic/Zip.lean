@@ -126,7 +126,7 @@ private def Zip.Rel₁ [Finite α₁ m] [Productive α₂ m] :
     IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → Prop :=
   InvImage (Prod.Lex
       IterM.TerminationMeasures.Finite.Rel
-      (Prod.Lex (Option.lt emptyRelation) IterM.TerminationMeasures.Productive.Rel))
+      (Prod.Lex (Option.LT emptyRelation) IterM.TerminationMeasures.Productive.Rel))
     (fun it => (it.internalState.left.finitelyManySteps, (it.internalState.memoizedLeft, it.internalState.right.finitelyManySkips)))
 
 private theorem Zip.rel₁_of_left [Finite α₁ m] [Productive α₂ m] {it' it : IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂)}
@@ -136,7 +136,7 @@ private theorem Zip.rel₁_of_left [Finite α₁ m] [Productive α₂ m] {it' it
 
 private theorem Zip.rel₁_of_memoizedLeft [Finite α₁ m] [Productive α₂ m]
     {left : IterM (α := α₁) m β₁} {b' b} {right' right : IterM (α := α₂) m β₂}
-    (h : Option.lt emptyRelation b' b) :
+    (h : Option.LT emptyRelation b' b) :
     Zip.Rel₁ m ⟨left, b', right'⟩ ⟨left, b, right⟩ :=
   Prod.Lex.right _ <| Prod.Lex.left _ _ h
 
@@ -151,14 +151,14 @@ private theorem Zip.rel₁_of_right [Finite α₁ m] [Productive α₂ m]
 private def Zip.instFinitenessRelation₁ [Monad m] [Finite α₁ m] [Productive α₂ m] :
     FinitenessRelation (Zip α₁ m α₂ β₂) m where
   Rel := Zip.Rel₁ m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-    · exact WellFoundedRelation.wf
-    · refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
+    · exact WellFoundedRelation.wellFounded
+    · apply Prod.wellFounded_lex
       · apply Option.wellFounded_lt
-        exact emptyWf.wf
-      · exact WellFoundedRelation.wf
+        exact WellFoundedRelation.empty.wellFounded
+      · exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'
@@ -175,7 +175,7 @@ private def Zip.instFinitenessRelation₁ [Monad m] [Finite α₁ m] [Productive
     case yieldRight out₁ hm it₂' out₂ hp =>
       cases h
       apply Zip.rel₁_of_memoizedLeft
-      simp [Option.lt, hm]
+      simp [Option.LT, hm]
     case skipRight out₁ hm it₂' hp =>
       cases h
       apply Zip.rel₁_of_right
@@ -193,7 +193,7 @@ private def Zip.Rel₂ [Productive α₁ m] [Finite α₂ m] :
     IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → Prop :=
   InvImage (Prod.Lex
       IterM.TerminationMeasures.Finite.Rel
-      (Prod.Lex (Option.SomeLtNone.lt emptyRelation) IterM.TerminationMeasures.Productive.Rel))
+      (Prod.Lex (Option.SomeLTNone.LT emptyRelation) IterM.TerminationMeasures.Productive.Rel))
     (fun it => (it.internalState.right.finitelyManySteps, (it.internalState.memoizedLeft, it.internalState.left.finitelyManySkips)))
 
 private theorem Zip.rel₂_of_right [Productive α₁ m] [Finite α₂ m] {it' it : IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂)}
@@ -202,7 +202,7 @@ private theorem Zip.rel₂_of_right [Productive α₁ m] [Finite α₂ m] {it' i
 
 private theorem Zip.rel₂_of_memoizedLeft [Productive α₁ m] [Finite α₂ m]
     {right : IterM (α := α₂) m β₂} {b' b} {left' left : IterM (α := α₁) m β₁}
-    (h : Option.SomeLtNone.lt emptyRelation b' b) :
+    (h : Option.SomeLTNone.LT emptyRelation b' b) :
     Zip.Rel₂ m ⟨left, b', right⟩ ⟨left', b, right⟩ :=
   Prod.Lex.right _ <| Prod.Lex.left _ _ h
 
@@ -217,21 +217,21 @@ private theorem Zip.rel₂_of_left [Productive α₁ m] [Finite α₂ m]
 private def Zip.instFinitenessRelation₂ [Monad m] [Productive α₁ m] [Finite α₂ m] :
     FinitenessRelation (Zip α₁ m α₂ β₂) m where
   Rel := Zip.Rel₂ m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-    · exact WellFoundedRelation.wf
-    · refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-      · apply Option.SomeLtNone.wellFounded_lt
-        exact emptyWf.wf
-      · exact WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
+    · exact WellFoundedRelation.wellFounded
+    · apply Prod.wellFounded_lex
+      · apply Option.SomeLTNone.wellFounded_lt
+        exact WellFoundedRelation.empty.wellFounded
+      · exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'
     case yieldLeft hm it' out hp =>
       cases h
       apply Zip.rel₂_of_memoizedLeft
-      simp_all [Option.SomeLtNone.lt]
+      simp_all [Option.SomeLTNone.LT]
     case skipLeft hm it' hp =>
       cases h
       apply Zip.rel₂_of_left
@@ -258,12 +258,12 @@ variable (m) in
 private def Zip.Rel₃ [Productive α₁ m] [Productive α₂ m] :
     IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂) → Prop :=
   InvImage (Prod.Lex
-      (Option.SomeLtNone.lt emptyRelation)
+      (Option.SomeLTNone.LT emptyRelation)
       (Prod.Lex (IterM.TerminationMeasures.Productive.Rel) IterM.TerminationMeasures.Productive.Rel))
     (fun it => (it.internalState.memoizedLeft, (it.internalState.left.finitelyManySkips, it.internalState.right.finitelyManySkips)))
 
 private theorem Zip.rel₃_of_memoizedLeft [Productive α₁ m] [Productive α₂ m] {it' it : IterM (α := Zip α₁ m α₂ β₂) m (β₁ × β₂)}
-    (h : Option.SomeLtNone.lt emptyRelation it'.internalState.memoizedLeft it.internalState.memoizedLeft) :
+    (h : Option.SomeLTNone.LT emptyRelation it'.internalState.memoizedLeft it.internalState.memoizedLeft) :
     Zip.Rel₃ m it' it :=
   Prod.Lex.left _ _ h
 
@@ -284,19 +284,19 @@ private theorem Zip.rel₃_of_right [Productive α₁ m] [Productive α₂ m]
 private def Zip.instProductivenessRelation [Monad m] [Productive α₁ m] [Productive α₂ m] :
     ProductivenessRelation (Zip α₁ m α₂ β₂) m where
   Rel := Zip.Rel₃ m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-    · apply Option.SomeLtNone.wellFounded_lt
-      exact emptyWf.wf
-    · refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-      · exact WellFoundedRelation.wf
-      · exact WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
+    · apply Option.SomeLTNone.wellFounded_lt
+      exact WellFoundedRelation.empty.wellFounded
+    · apply Prod.wellFounded_lex
+      · exact WellFoundedRelation.wellFounded
+      · exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     cases h
     case yieldLeft hm it' out hp =>
       apply Zip.rel₃_of_memoizedLeft
-      simp [Option.SomeLtNone.lt, hm]
+      simp [Option.SomeLTNone.LT, hm]
     case skipLeft hm it' hp =>
       obtain ⟨⟨left, memoizedLeft, right⟩⟩ := it
       simp only at hm

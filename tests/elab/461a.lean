@@ -3,7 +3,7 @@ structure FooS where
   y : Nat
   h : x = y := by rfl
 
-/-- info: constructor FooS.mk : (x y : Nat) → autoParam (x = y) FooS.h._autoParam → FooS -/
+/-- info: constructor FooS.mk : (x y : Nat) → (h : x = y := by rfl) → FooS -/
 #guard_msgs in
 #print FooS.mk
 
@@ -16,7 +16,10 @@ structure BooS where
   h (aux1 : True) (aux2 : x > 2) : x = y := by { intros; rfl }
 
 /--
-info: constructor BooS.mk : (x y : Nat) → autoParam (True → x > 2 → x = y) BooS.h._autoParam → BooS
+info: constructor BooS.mk : (x y : Nat) →
+  (h : True → x > 2 → x = y := by { intros; rfl
+    }) →
+    BooS
 -/
 #guard_msgs in
 #print BooS.mk

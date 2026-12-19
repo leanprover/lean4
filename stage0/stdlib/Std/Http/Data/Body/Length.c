@@ -307,18 +307,18 @@ return v___x_92_;
 }
 else
 {
-if (lean_obj_tag(v_x_90_) == 1)
+if (lean_obj_tag(v_x_90_) == 0)
 {
-lean_object* v_n_93_; lean_object* v_n_94_; uint8_t v___x_95_; 
-v_n_93_ = lean_ctor_get(v_x_89_, 0);
-v_n_94_ = lean_ctor_get(v_x_90_, 0);
-v___x_95_ = lean_nat_dec_eq(v_n_93_, v_n_94_);
-return v___x_95_;
+uint8_t v___x_93_; 
+v___x_93_ = 0;
+return v___x_93_;
 }
 else
 {
-uint8_t v___x_96_; 
-v___x_96_ = 0;
+lean_object* v_n_94_; lean_object* v_n_95_; uint8_t v___x_96_; 
+v_n_94_ = lean_ctor_get(v_x_89_, 0);
+v_n_95_ = lean_ctor_get(v_x_90_, 0);
+v___x_96_ = lean_nat_dec_eq(v_n_94_, v_n_95_);
 return v___x_96_;
 }
 }
@@ -365,16 +365,16 @@ return v_r_108_;
 LEAN_EXPORT uint8_t l_Std_Http_Body_Length_isFixed(lean_object* v_x_109_){
 _start:
 {
-if (lean_obj_tag(v_x_109_) == 1)
+if (lean_obj_tag(v_x_109_) == 0)
 {
 uint8_t v___x_110_; 
-v___x_110_ = 1;
+v___x_110_ = 0;
 return v___x_110_;
 }
 else
 {
 uint8_t v___x_111_; 
-v___x_111_ = 0;
+v___x_111_ = 1;
 return v___x_111_;
 }
 }

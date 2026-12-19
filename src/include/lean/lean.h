@@ -651,11 +651,6 @@ static inline bool lean_is_st(lean_object * o) {
     return lean_internal_get_rc(o) > 0;
 }
 
-/* We never update the reference counter of objects stored in compact regions and allocated at initialization time. */
-static inline bool lean_is_persistent(lean_object * o) {
-    return lean_internal_get_rc(o) == 0;
-}
-
 static inline bool lean_has_rc(lean_object * o) {
     return lean_internal_get_rc(o) != 0;
 }
@@ -694,6 +689,14 @@ static inline bool lean_is_unstuck_mt(lean_object * o) {
 static inline bool lean_is_never_freed(lean_object * o) {
     assert(!lean_is_st(o));
     return (unsigned)lean_internal_get_rc(o) <= (unsigned)LEAN_RC_STICKY_DROP;
+}
+
+/* Whether `o` is never freed and its count no longer adjusted: objects stored in compact regions or
+   allocated at initialization time, and objects marked persistent while owned by one thread, have
+   count 0; objects marked persistent while in use by other threads, and objects whose count
+   overflowed, are frozen in the sticky range. */
+static inline bool lean_is_persistent(lean_object * o) {
+    return !lean_is_st(o) && lean_is_never_freed(o);
 }
 
 /* Largest `n` that `lean_inc_ref_n` adjusts the count by inline; above this it defers to

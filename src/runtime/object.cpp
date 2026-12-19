@@ -719,10 +719,9 @@ extern "C" LEAN_EXPORT void lean_mark_persistent(object * o) {
 }
 
 /* Like `lean_mark_persistent`, but other threads may use the objects. Objects they share get a
-   frozen count instead of 0: they are never freed and no longer counted, but `lean_is_persistent`
-   does not report them, and later reference count operations on them stay out of line. The
-   contents of thread-shared references and the closures of thread-shared thunks, which other threads
-   may replace and free, are left as they are. */
+   frozen count instead of 0: they are never freed and no longer counted, but later reference count
+   operations on them stay out of line. The contents of thread-shared references and the closures
+   of thread-shared thunks, which other threads may replace and free, are left as they are. */
 extern "C" LEAN_EXPORT void lean_mark_persistent_shared(object * o) {
     mark_persistent_core<true>(o);
 }

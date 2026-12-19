@@ -68,7 +68,7 @@ abbrev isSt (rc : Int32) : Bool := rc > 0
 /-- {lit}`lean_is_mt`. Note this holds of stuck counts too; they are also negative. -/
 abbrev isMt (rc : Int32) : Bool := rc < 0
 
-/-- {lit}`lean_is_persistent`. -/
+/-- A count of 0, as of objects that {lit}`lean_mark_persistent` marks while owned by one thread. -/
 abbrev isPersistent (rc : Int32) : Bool := rc == 0
 
 /-- Stuck in the sticky range: never adjusted or freed again. -/

@@ -2008,10 +2008,10 @@ will be marked persistent later anyway and there is available time budget to
 mark it now or it would be unnecessarily marked multi-threaded in between.
 
 Objects in the closure may be in use by other threads. Reference counting stops for
-such objects as well, but they are not reported as persistent by the runtime, and
-later reference count operations on them stay more costly than on persistent objects.
-The contents of such `IO.Ref`s and the closures of such unevaluated `Thunk`s stay
-reference-counted, as other threads may replace them.
+such objects as well, but later reference count operations on them stay more costly
+than on objects marked by `Runtime.markPersistentUnshared`. The contents of such
+`IO.Ref`s and the closures of such unevaluated `Thunk`s stay reference-counted, as
+other threads may replace them.
 -/
 @[extern "lean_runtime_mark_persistent"]
 def Runtime.markPersistent (a : α) : BaseIO α := return a

@@ -9,6 +9,7 @@ prelude
 public import Lean
 public import Std.Data.HashMap.Basic
 public import LeanExport.Scan.Writer
+public import LeanExport.IndexSet
 
 /-!
 # Writer for the Lean 4 NDJSON export format
@@ -58,9 +59,9 @@ public structure Context where
   out : IO.Ref ByteArray
 
 public structure State where
-  visitedNames : HashMap Name Nat := HashMap.emptyWithCapacity 200000 |>.insert .anonymous 0
-  visitedLevels : HashMap Level Nat := HashMap.emptyWithCapacity 1000 |>.insert .zero 0
-  visitedExprs : HashMap Expr Nat := HashMap.emptyWithCapacity 10000000
+  visitedNames : IndexSet Name := IndexSet.empty.push .anonymous
+  visitedLevels : IndexSet Level := IndexSet.empty.push .zero
+  visitedExprs : IndexSet Expr := {}
   visitedConstants : NameHashSet := {}
   noMDataExprs : HashMap Expr Expr := HashMap.emptyWithCapacity 100000
   exportMData : Bool := false
@@ -125,15 +126,17 @@ IFF it's been seen before, return its index within the export file
 IFF it has not been seen before, add it to the cache, write its line with `write` into the export, and return its cache index.
 -/
 @[inline]
-def getIdx [Hashable α] [BEq α] (x : α) (getM : State → HashMap α Nat) (setM : State → HashMap α Nat → State) (rec : M σ) (write : Nat → σ → ByteArray → ByteArray) : M Nat := do
+def getIdx [Hashable α] [BEq α] [Inhabited α] (x : α) (getM : State → IndexSet α) (setM : State → IndexSet α → State) (rec : M σ) (write : Nat → σ → ByteArray → ByteArray) : M Nat := do
   let m ← getM <$> get
-  if let some idx := m[x]? then
+  if let some idx := m.find? x then
     return idx
   let s ← rec
   let m ← getM <$> get
   let idx := m.size
+  if idx ≥ IndexSet.maxSize then
+    throw <| .userError s!"cannot export more than {IndexSet.maxSize} distinct objects of one kind"
   emit (write idx s)
-  modify fun st => setM st ((getM st).insert x idx)
+  modify fun st => setM st ((getM st).push x)
   return idx
 
 def dumpName (n : Name) : M Nat :=

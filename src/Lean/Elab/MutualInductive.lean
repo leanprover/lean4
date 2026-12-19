@@ -1432,8 +1432,11 @@ def inferInductiveFlags (numParams : Nat) (indFVars : Array Expr) (indTypes : Li
   indTypes ← indTypes.mapM fun indType => return {indType with hasProjections := ← inferHasProjs indType}
   if ← inferHasEta indTypes then
     indTypes ← indTypes.mapM fun indType => return {indType with hasEta := true}
-  if ← inferLargeElim indTypes then
+  let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+  if inferLargeElim indSort indTypes then
     indTypes := indTypes.map fun indType => {indType with hasLargeElim := true}
+  else if !indSort.isAlwaysZero then
+    indTypes := indTypes.map fun indType => {indType with hasProjections := false}
   return indTypes
 where
   inferImpredicative (indTypes : List InductiveType): MetaM Bool := do
@@ -1481,8 +1484,7 @@ where
         return false
     return true
 
-  inferLargeElim (indTypes : List InductiveType): MetaM Bool := do
-    let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+  inferLargeElim (indSort : Level) (indTypes : List InductiveType) : Bool := Id.run do
     if indSort.isNeverZero then
       return true
     let [indType] := indTypes | return false

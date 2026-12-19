@@ -661,6 +661,27 @@ inductive PPair : Type where
 /-- Projecting out of a type with `hasProjections`. -/
 good_def pPairFst : PPair → Nat := fun p => proj% PPair 0 p
 
+bad_inductive { hasProjections := true } via {} in
+inductive PSmall : Type where
+  | mk (x : Nat)
+
+bad_inductive { hasProjections := true } via {} in
+inductive PSmallMax.{u} (α : Sort u) : Sort (max 1 u) where
+  | mk (x : α)
+
+bad_inductive { hasProjections := true } via {} in
+inductive PSmallSort.{u} (α : Sort u) : Sort u where
+  | mk (x : α)
+
+bad_inductive { hasProjections := true, hasEta := true } via {} in
+inductive PSmallProd.{u,v} (α : Sort u) (β : Sort v) : Sort (max u v) where
+  | mk (x : α) (y : β)
+
+run_meta do
+  let prod ← getConstInfoInduct ``PProd
+  unless prod.hasProjections && prod.hasLargeElim do
+    throwError "expected projections and large elimination for PProd"
+
 /-- A structure without projections. -/
 good_inductive { hasLargeElim := true } in
 inductive PNoProj : Type where

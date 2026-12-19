@@ -787,13 +787,16 @@ of results.
 def mapM {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (f : α → m β) (as : Array α) : m (Array β) :=
   -- Note: we cannot use `foldlM` here for the reference implementation because this calls
   -- `bind` and `pure` too many times. (We are not assuming `m` is a `LawfulMonad`)
-  let rec map (i : Nat) (bs : Array β) : m (Array β) := do
-      if hlt : i < as.size then
-        map (i+1) (bs.push (← f as[i]))
-      else
-        pure bs
-  decreasing_by simp_wf; decreasing_trivial_pre_omega
-  map 0 (emptyWithCapacity as.size)
+  -- The loop is structural on `as.toList` and accumulates the results in a reversed list, so that
+  -- kernel reduction (e.g. `decide +kernel`) takes time linear in `as.size`: indexing `as[i]` and
+  -- `push` both cost `O(i)` in the kernel, which sees `Array α` as a wrapper around `List α`.
+  go as.toList []
+where
+  /-- Auxiliary for `mapM`: `mapM.go f l acc` runs `f` on each element of `l` in order, and returns
+  `acc.reverse ++ results` as an array. -/
+  go : List α → List β → m (Array β)
+    | [], acc => pure acc.reverse.toArray
+    | a :: l, acc => do go l ((← f a) :: acc)
 
 /-- See comment at `forIn'Unsafe`. This mirrors `mapMUnsafe`, threading the index `i`
     and supplying the in-bounds proof via `lcProof`. -/
@@ -824,16 +827,16 @@ proof that the index is in bounds, from left to right. Returns the array of resu
 @[implemented_by mapFinIdxMUnsafe, expose]
 def mapFinIdxM {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
     (as : Array α) (f : (i : Nat) → α → (h : i < as.size) → m β) : m (Array β) :=
-  let rec @[specialize] map (i : Nat) (j : Nat) (inv : i + j = as.size) (bs : Array β) : m (Array β) := do
-    match i, inv with
-    | 0,    _  => pure bs
-    | i+1, inv =>
-      have j_lt : j < as.size := by
-        rw [← inv, Nat.add_assoc, Nat.add_comm 1 j, Nat.add_comm]
-        apply Nat.le_add_right
-      have : i + (j + 1) = as.size := by rw [← inv, Nat.add_comm j 1, Nat.add_assoc]
-      map i (j+1) this (bs.push (← f j as[j] j_lt))
-  map as.size 0 rfl (emptyWithCapacity as.size)
+  -- Structural on `as.toList`, accumulating a reversed list, so that kernel reduction is linear
+  -- (see the comment in `mapM`).
+  go as.toList 0 (Nat.zero_add _) []
+where
+  /-- Auxiliary for `mapFinIdxM`: `l` is the suffix of `as.toList` starting at index `j`. -/
+  go : (l : List α) → (j : Nat) → j + l.length = as.size → List β → m (Array β)
+    | [], _, _, acc => pure acc.reverse.toArray
+    | a :: l, j, h, acc => do
+      go l (j + 1) ((Nat.add_right_comm j 1 l.length).trans h)
+        ((← f j a (h ▸ Nat.lt_add_of_pos_right (Nat.succ_pos _))) :: acc)
 
 /--
 Applies the monadic action `f` to every element in the array, along with the element's index, from

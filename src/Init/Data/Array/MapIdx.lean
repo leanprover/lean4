@@ -27,24 +27,36 @@ theorem mapFinIdx_induction (xs : Array α) (f : (i : Nat) → α → (h : i < x
     (hs : ∀ i h, motive i → p i (f i xs[i] h) h ∧ motive (i + 1)) :
     motive xs.size ∧ ∃ eq : (Array.mapFinIdx xs f).size = xs.size,
       ∀ i h, p i ((Array.mapFinIdx xs f)[i]) h := by
-  let rec go {bs i j h} (h₁ : j = bs.size) (h₂ : ∀ i h h', p i bs[i] h) (hm : motive j) :
-    let as : Array β := Id.run <| Array.mapFinIdxM.map xs (pure <| f · · ·) i j h bs
+  let rec go {l : List α} {j : Nat} {h : j + l.length = xs.size} {acc : List β}
+      (hl : l = xs.toList.drop j) (h₁ : j = acc.length)
+      (h₂ : ∀ i h (h' : i < acc.reverse.length), p i acc.reverse[i] h) (hm : motive j) :
+    let as : Array β := Id.run <| Array.mapFinIdxM.go xs (pure <| f · · ·) l j h acc
     motive xs.size ∧ ∃ eq : as.size = xs.size, ∀ i h, p i as[i] h := by
-    induction i generalizing j bs with simp [mapFinIdxM.map]
-    | zero =>
-      have := (Nat.zero_add _).symm.trans h
-      exact ⟨this ▸ hm, h₁ ▸ this, fun _ _ => h₂ ..⟩
-    | succ i ih =>
-      apply @ih (bs.push (f j xs[j] (by omega))) (j + 1) (by omega) (by simp; omega)
+    induction l generalizing j acc with
+    | nil =>
+      have : j = xs.size := by simpa using h
+      simp only [mapFinIdxM.go, Id.run_pure, List.size_toArray, List.length_reverse,
+        List.getElem_toArray]
+      exact ⟨this ▸ hm, by omega, fun i hi => h₂ i hi (by simp; omega)⟩
+    | cons a l ih =>
+      have hj : j < xs.size := by simp at h; omega
+      have ha : a = xs[j] := by
+        have := congrArg (·[0]?) hl
+        simp only [List.getElem?_cons_zero, List.getElem?_drop, Nat.add_zero] at this
+        simpa [getElem?_pos xs j hj] using this
+      subst ha
+      simp only [mapFinIdxM.go, pure_bind]
+      apply ih (acc := f j xs[j] hj :: acc)
+      · rw [← List.drop_drop, ← hl]; rfl
+      · simp [h₁]
       · intro i i_lt h'
-        rw [getElem_push]
+        simp only [List.reverse_cons, List.getElem_append]
         split
         · apply h₂
-        · simp only [size_push] at h'
-          obtain rfl : i = j := by omega
-          apply (hs i (by omega) hm).1
-      · exact (hs j (by omega) hm).2
-  simp [mapFinIdx, mapFinIdxM]; exact go rfl nofun h0
+        · obtain rfl : i = j := by simp at *; omega
+          simpa using (hs i i_lt hm).1
+      · exact (hs j hj hm).2
+  simp only [mapFinIdx, mapFinIdxM]; exact go (List.drop_zero ..).symm rfl nofun h0
 
 theorem mapFinIdx_spec {xs : Array α} {f : (i : Nat) → α → (h : i < xs.size) → β}
     {p : (i : Nat) → β → (h : i < xs.size) → Prop} (hs : ∀ i h, p i (f i xs[i] h) h) :
@@ -447,23 +459,19 @@ namespace List
 @[grind =] theorem mapFinIdxM_toArray [Monad m] [LawfulMonad m] {l : List α}
     {f : (i : Nat) → α → (h : i < l.length) → m β} :
     l.toArray.mapFinIdxM f = toArray <$> l.mapFinIdxM f := by
-  let rec go (i : Nat) (acc : Array β) (inv : i + acc.size = l.length) :
-      Array.mapFinIdxM.map l.toArray f i acc.size inv acc
-      = toArray <$> mapFinIdxM.go l f (l.drop acc.size) acc
-        (by simp [Nat.sub_add_cancel (Nat.le_of_add_eq (Nat.add_comm _ _ ▸ inv))]) := by
-    match i with
-    | 0 =>
-      rw [Nat.zero_add] at inv
-      simp only [Array.mapFinIdxM.map, inv, drop_length, mapFinIdxM.go, map_pure]
-    | k + 1 =>
-      conv => enter [2, 2, 3]; rw [← getElem_cons_drop (by omega)]
-      simp only [Array.mapFinIdxM.map, mapFinIdxM.go, _root_.map_bind]
+  let rec go (bs : List α) (acc : Array β) (j : Nat) (r : List β) (hj : j = acc.size)
+      (hr : r = acc.toList.reverse) (inv : j + bs.length = l.length)
+      (inv' : bs.length + acc.size = l.length) :
+      Array.mapFinIdxM.go l.toArray f bs j inv r = toArray <$> mapFinIdxM.go l f bs acc inv' := by
+    induction bs generalizing acc j r with
+    | nil => subst hj hr; simp [Array.mapFinIdxM.go, mapFinIdxM.go]
+    | cons a bs ih =>
+      subst hj
+      simp only [Array.mapFinIdxM.go, mapFinIdxM.go, _root_.map_bind]
       congr; funext x
-      conv => enter [1, 4]; rw [← Array.size_push x]
-      conv => enter [2, 2, 3]; rw [← Array.size_push x]
-      refine go k (acc.push x) _
+      exact ih (acc.push x) _ _ (by simp) (by simp [hr]) _ _
   simp only [Array.mapFinIdxM, mapFinIdxM]
-  exact go _ #[] _
+  exact go l #[] 0 [] rfl rfl _ _
 
 @[grind =] theorem mapIdxM_toArray [Monad m] [LawfulMonad m] {l : List α}
     {f : Nat → α → m β} :

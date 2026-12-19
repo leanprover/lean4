@@ -286,7 +286,10 @@ structure ParamInfo where
     This information affects the generation of congruence theorems.
   -/
   isDecInst      : Bool       := false
-  /-- `isInstance` is true if the parameter type is a class instance. -/
+  /--
+    `isInstance` is true if the parameter type is a class and the binder is not explicit
+    (see `getFunInfo`).
+  -/
   isInstance     : Bool       := false
   /--
     `higherOrderOutParam` is true if this parameter is a higher-order output parameter

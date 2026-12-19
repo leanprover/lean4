@@ -28,6 +28,7 @@ static name * g_kernel_fresh = nullptr;
 static expr * g_dont_care    = nullptr;
 static name * g_bool_true    = nullptr;
 static name * g_eager_reduce = nullptr;
+static name * g_defeq_congr = nullptr;
 static name * g_string       = nullptr;
 static name * g_byte_array   = nullptr;
 /* Upper bound (in bytes) on the numerals the kernel computes while reducing `Nat`
@@ -174,12 +175,136 @@ static bool is_eager_reduce(expr const & e) {
     return is_const(get_app_fn(e), *g_eager_reduce) && get_app_num_args(e) == 2;
 }
 
+/* Returns `true` if `e` is of the form `@defeqCongr α a` */
+static bool is_defeq_congr(expr const & e) {
+    return is_const(get_app_fn(e), *g_defeq_congr) && get_app_num_args(e) == 2;
+}
+
+/* Binders entered by the lazy walk. Free variables for them are only created when a mismatch
+   needs ordinary `is_def_eq`. */
+struct type_checker::lazy_ctx {
+    struct binder {
+        name           m_name;
+        expr           m_type;
+        optional<expr> m_value;
+        binder_info    m_bi;
+    };
+    buffer<binder> m_binders;
+    buffer<expr>   m_fvars;
+    lean::unordered_set<expr_pair, expr_pair_hash, expr_pair_eq> m_success;
+
+    void push(name const & n, expr const & type, optional<expr> const & value, binder_info bi) {
+        m_binders.push_back(binder{n, type, value, bi});
+    }
+    void pop() {
+        m_binders.pop_back();
+        if (m_fvars.size() > m_binders.size())
+            m_fvars.pop_back();
+    }
+};
+
+/* Compares `t` and `s` structurally, without reducing them, and uses ordinary `is_def_eq` where
+   they differ: at different expression kinds, at applications with different heads or numbers
+   of arguments, and at other non-identical leaves. Applications are compared as a whole: their
+   heads must be the same constant or variable, or of the same structured kind (`fun`,
+   projection, ...) and lazily equal; otherwise the whole application is compared by `is_def_eq`. Loose bound variables refer to
+   `ctx.m_binders`; binder types and `let` values are taken from `s`. */
+bool type_checker::is_def_eq_lazy_core(expr const & t, expr const & s, lazy_ctx & ctx) {
+    scope_rec_depth guard;
+    check_system("type checker: defeqCongr", /* do_check_interrupted */ true);
+    if (is_eqp(t, s) || t == s)
+        return true;
+    if (is_mdata(t))
+        return is_def_eq_lazy_core(mdata_expr(t), s, ctx);
+    if (is_mdata(s))
+        return is_def_eq_lazy_core(t, mdata_expr(s), ctx);
+    /* With loose bound variables, the result depends on the binders. */
+    bool cacheable = !has_loose_bvars(t) && !has_loose_bvars(s);
+    if (cacheable && ctx.m_success.find(mk_pair(t, s)) != ctx.m_success.end())
+        return true;
+    optional<bool> r;
+    if (t.kind() == s.kind()) {
+        switch (t.kind()) {
+        case expr_kind::App: {
+            buffer<expr> t_args, s_args;
+            expr const & t_fn = get_app_args(t, t_args);
+            expr const & s_fn = get_app_args(s, s_args);
+            /* Constants and variables as heads must be identical. Heads of the same structured
+               kind, such as `fun`s in beta redexes or projections, are compared lazily. */
+            bool structured = t_fn.kind() == s_fn.kind() &&
+                (is_lambda(t_fn) || is_proj(t_fn) || is_let(t_fn) || is_mdata(t_fn));
+            bool same_head = is_eqp(t_fn, s_fn) || t_fn == s_fn ||
+                (structured && is_def_eq_lazy_core(t_fn, s_fn, ctx));
+            if (t_args.size() == s_args.size() && same_head) {
+                bool ok = true;
+                for (size_t i = 0; ok && i < t_args.size(); i++)
+                    ok = is_def_eq_lazy_core(t_args[i], s_args[i], ctx);
+                r = ok;
+            }
+            break;
+        }
+        case expr_kind::Lambda: case expr_kind::Pi:
+            if (is_def_eq_lazy_core(binding_domain(t), binding_domain(s), ctx)) {
+                ctx.push(binding_name(s), binding_domain(s), none_expr(), binding_info(s));
+                r = is_def_eq_lazy_core(binding_body(t), binding_body(s), ctx);
+                ctx.pop();
+            } else {
+                r = false;
+            }
+            break;
+        case expr_kind::Let:
+            if (is_def_eq_lazy_core(let_type(t), let_type(s), ctx) &&
+                is_def_eq_lazy_core(let_value(t), let_value(s), ctx)) {
+                ctx.push(let_name(s), let_type(s), some_expr(let_value(s)), mk_binder_info());
+                r = is_def_eq_lazy_core(let_body(t), let_body(s), ctx);
+                ctx.pop();
+            } else {
+                r = false;
+            }
+            break;
+        case expr_kind::Proj:
+            if (proj_sname(t) == proj_sname(s) && proj_idx(t) == proj_idx(s))
+                r = is_def_eq_lazy_core(proj_expr(t), proj_expr(s), ctx);
+            break;
+        default:
+            break;
+        }
+    }
+    if (!r) {
+        for (size_t i = ctx.m_fvars.size(); i < ctx.m_binders.size(); i++) {
+            auto const & b = ctx.m_binders[i];
+            expr type = instantiate_rev(b.m_type, i, ctx.m_fvars.data());
+            if (b.m_value)
+                ctx.m_fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, b.m_name, type,
+                                                           instantiate_rev(*b.m_value, i, ctx.m_fvars.data())));
+            else
+                ctx.m_fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, b.m_name, type, b.m_bi));
+        }
+        r = is_def_eq(instantiate_rev(t, ctx.m_fvars.size(), ctx.m_fvars.data()),
+                      instantiate_rev(s, ctx.m_fvars.size(), ctx.m_fvars.data()));
+    }
+    if (*r && cacheable)
+        ctx.m_success.insert(mk_pair(t, s));
+    return *r;
+}
+
+bool type_checker::is_def_eq_lazy(expr const & t, expr const & s) {
+    flet<local_ctx> save_lctx(m_lctx, m_lctx);
+    lazy_ctx ctx;
+    return is_def_eq_lazy_core(t, s, ctx);
+}
+
 expr type_checker::infer_app(expr const & e, bool infer_only) {
     if (!infer_only) {
         expr f_type = ensure_pi_core(infer_type_core(app_fn(e), infer_only), e);
         expr a_type = infer_type_core(app_arg(e), infer_only);
         expr d_type = binding_domain(f_type);
-        if (is_eager_reduce(app_arg(e))) {
+        if (is_defeq_congr(e)) {
+            /* `@defeqCongr α a`: compare the type of `a` with `α` lazily. There is no fallback to
+               ordinary `is_def_eq`, so that a failing lazy comparison is reported. */
+            if (!is_def_eq_lazy(a_type, d_type))
+                throw kernel_exception(env(), "defeqCongr: lazy comparison of the argument's type with the expected type failed");
+        } else if (is_eager_reduce(app_arg(e))) {
             // If argument is of the form `eagerReduce`, set m_eager_reduction mode
             flet<bool> scope(m_eager_reduce, true);
             if (!is_def_eq(a_type, d_type)) {
@@ -1360,6 +1485,7 @@ void initialize_type_checker() {
     g_bool_true    = new name{"Bool", "true"};
     mark_persistent(g_bool_true->raw());
     g_eager_reduce = new name{"eagerReduce"};
+    g_defeq_congr  = new name{"defeqCongr"};
     g_string       = new name{"String"};
     mark_persistent(g_string->raw());
     g_byte_array   = new name{"ByteArray"};
@@ -1390,6 +1516,7 @@ void finalize_type_checker() {
     delete g_kernel_fresh;
     delete g_bool_true;
     delete g_eager_reduce;
+    delete g_defeq_congr;
     delete g_string;
     delete g_byte_array;
     delete g_dont_care;

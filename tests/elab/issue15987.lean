@@ -8,10 +8,15 @@ def f : Nat → Nat → Nat
   | 0, x => x
   | n+1, x => f n ((x * 1103515245) % 5)
 
--- Still an `rfl` proof (hence `@[backward_defeq]`), of the left-hand side unfolded once.
+-- Still an `rfl` proof (hence `@[backward_defeq]`): `Eq.refl` of the unfolded left-hand side, with
+-- `defeqCongr` so that the kernel compares it lazily with the statement.
 /--
 info: @[backward_defeq] theorem f.eq_2 : ∀ (x n : Nat), f n.succ x = f n (x * 1103515245 % 5) :=
-fun x n => Eq.refl (Nat.brecOn (motive := fun x => Nat → Nat) n.succ f._f x)
+fun x n =>
+  defeqCongr
+    (Eq.refl
+      ((Nat.rec ⟨f._f Nat.zero PUnit.unit, PUnit.unit⟩ (fun n n_ih => ⟨f._f n.succ n_ih, n_ih⟩) n).1
+        (x * 1103515245 % 5)))
 -/
 #guard_msgs in
 set_option pp.proofs true in
@@ -47,7 +52,25 @@ end
 /--
 info: @[backward_defeq] theorem szs.eq_2 : ∀ (x : Nat) (t : T) (ts : List T),
   szs (t :: ts) x = szs ts (sz t x * 1103515245 % 5) :=
-fun x t ts => Eq.refl (T.brecOn_1 (t :: ts) sz._f szs._f x)
+fun x t ts =>
+  defeqCongr
+    (Eq.refl
+      (⟨T.rec ⟨sz._f T.leaf PUnit.unit, PUnit.unit⟩ (fun a a_ih => ⟨sz._f (T.node a) a_ih, a_ih⟩)
+                ⟨szs._f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih => ⟨szs._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩) t,
+              T.rec_1 ⟨sz._f T.leaf PUnit.unit, PUnit.unit⟩ (fun a a_ih => ⟨sz._f (T.node a) a_ih, a_ih⟩)
+                ⟨szs._f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih => ⟨szs._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩) ts⟩.2.1
+        (⟨T.rec ⟨sz._f T.leaf PUnit.unit, PUnit.unit⟩ (fun a a_ih => ⟨sz._f (T.node a) a_ih, a_ih⟩)
+                      ⟨szs._f [] PUnit.unit, PUnit.unit⟩
+                      (fun head tail head_ih tail_ih => ⟨szs._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩) t,
+                    T.rec_1 ⟨sz._f T.leaf PUnit.unit, PUnit.unit⟩ (fun a a_ih => ⟨sz._f (T.node a) a_ih, a_ih⟩)
+                      ⟨szs._f [] PUnit.unit, PUnit.unit⟩
+                      (fun head tail head_ih tail_ih => ⟨szs._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                      ts⟩.1.1
+              x *
+            1103515245 %
+          5)))
 -/
 #guard_msgs in
 set_option pp.proofs true in
@@ -62,7 +85,11 @@ def q (k : Nat) : Nat → Nat → Nat
 
 /--
 info: @[backward_defeq] theorem q.eq_2 : ∀ (k x n : Nat), q k n.succ x = q k n (x * k * 1103515245 % 5) :=
-fun k x n => Eq.refl (Nat.brecOn (motive := fun x => Nat → Nat) n.succ (q._f k) x)
+fun k x n =>
+  defeqCongr
+    (Eq.refl
+      ((Nat.rec ⟨q._f k Nat.zero PUnit.unit, PUnit.unit⟩ (fun n n_ih => ⟨q._f k n.succ n_ih, n_ih⟩) n).1
+        (x * k * 1103515245 % 5)))
 -/
 #guard_msgs in
 set_option pp.proofs true in
@@ -70,7 +97,7 @@ set_option pp.proofs true in
 
 example : q 3 1 7 = 0 := by sym => cbv
 
--- The right-hand side is headed by a different function: the proof stays `Eq.refl lhs`.
+-- The right-hand side does not call `a` itself: the proof stays `Eq.refl lhs`.
 mutual
 def a : Nat → Nat → Nat
   | 0, x => x

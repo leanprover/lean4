@@ -1,7 +1,9 @@
-[grind.debug.proof] fun h₁ h₂ =>
-      id
-        (Eq.mp (Eq.trans (Eq.symm (eq_true (eq_of_heq ((fun a a' e_1 => e_1 ▸ HEq.refl (f a)) a b h₁)))) (eq_false h₂))
-          True.intro)
+[grind.debug.proof] defeqCongr
+      (id fun h₁ h₂ =>
+        id
+          (Eq.mp
+            (Eq.trans (Eq.symm (eq_true (eq_of_heq ((fun a a' e_1 => e_1 ▸ HEq.refl (f a)) a b h₁)))) (eq_false h₂))
+            True.intro))
 [grind.debug.proof] fun h₁ h₂ h₃ =>
       Classical.byContradiction
         (Lean.Grind.intro_with_eq (¬q = r) (q = ¬r) False (Lean.Grind.not_eq_prop q r) fun h =>

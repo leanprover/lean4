@@ -8,6 +8,7 @@ prelude
 public import Lean.Meta.Sym.SymM
 public import Lean.Meta.Transform
 import Lean.Util.ForEachExpr
+import Lean.Meta.DefeqCongr
 public import Lean.Meta.Sym.AlphaShareBuilder
 namespace Lean.Meta.Sym
 open Lean.Meta.Sym.Internal
@@ -60,6 +61,27 @@ def preprocessLCtx (lctx : LocalContext) : SymM LocalContext := do
   return { fvarIdToDecl, decls, auxDeclToFullName }
 
 /--
+`mvarNew` lives in `lctxNew`, which differs from the current local context only in the types of
+some hypotheses. Returns a term of the current context that passes these hypotheses to `mvarNew`
+through `defeqCongr`. If a `let`-variable or an auxiliary declaration is affected, returns
+`mvarNew` unchanged.
+-/
+def castHyps (lctxNew : LocalContext) (localInsts : LocalInstances) (mvarNew : Expr) : MetaM Expr := do
+  let decls := (← getLCtx).foldl (init := #[]) fun ds d => ds.push d
+  let changed (d : LocalDecl) : Bool :=
+    let d' := lctxNew.get! d.fvarId
+    !(isSameExpr d.type d'.type || d.type == d'.type)
+  let some i := decls.findIdx? fun d => !d.isAuxDecl && changed d | return mvarNew
+  let hs := decls.extract i
+  -- Abstracting over an auxiliary declaration would make the proof refer to the declaration
+  -- being defined.
+  if hs.any fun d => d.isLet || d.isAuxDecl then return mvarNew
+  let f ← withLCtx lctxNew localInsts do mkLambdaFVars (hs.map (·.toExpr)) mvarNew
+  let args ← hs.mapM fun d => do
+    if changed d then mkDefeqCongr (lctxNew.get! d.fvarId).type d.type d.toExpr else pure d.toExpr
+  return (mkAppN f args).headBeta
+
+/--
 Instantiates assigned metavariables, applies `shareCommon`, and eliminates holes (aka `none` cells)
 in the local context.
 -/
@@ -68,7 +90,9 @@ public def preprocessMVar (mvarId : MVarId) : SymM MVarId := do
   let lctx ← preprocessLCtx mvarDecl.lctx
   let type ← preprocessExpr mvarDecl.type
   let mvarNew ← mkFreshExprMVarAt lctx mvarDecl.localInstances type .syntheticOpaque mvarDecl.userName
-  mvarId.assign mvarNew
+  mvarId.withContext do
+    let proof ← castHyps lctx mvarDecl.localInstances mvarNew
+    mvarId.assign (← mkDefeqCongr mvarDecl.type (← inferType proof) proof)
   return mvarNew.mvarId!
 
 /-- Debug helper: throws if any subexpression of `e` is not in the table of maximally shared terms. -/

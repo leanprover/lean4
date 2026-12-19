@@ -33,7 +33,42 @@ def RTree.simple_size : RTree α → Nat
 /--
 info: @[backward_defeq] theorem RTree.simple_size.eq_1.{u_1} : ∀ {α : Type u_1} (_x : α) (t : Bool → RTree α)
   (_ts : List (RTree α)), (RTree.node _x t _ts).simple_size = 1 + (t true).simple_size + (t false).simple_size :=
-fun {α} _x t _ts => Eq.refl (RTree.node _x t _ts).simple_size
+fun {α} _x t _ts =>
+  defeqCongr
+    (Eq.refl
+      (1 +
+          (⟨fun a =>
+                  RTree.rec
+                    (fun a a_1 a_2 a_ih a_ih_1 =>
+                      ⟨RTree.simple_size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                    ⟨(fun t f => PUnit.unit) [] PUnit.unit, PUnit.unit⟩
+                    (fun head tail head_ih tail_ih =>
+                      ⟨(fun t f => PUnit.unit) (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                    (t a),
+                  RTree.rec_1
+                    (fun a a_1 a_2 a_ih a_ih_1 =>
+                      ⟨RTree.simple_size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                    ⟨(fun t f => PUnit.unit) [] PUnit.unit, PUnit.unit⟩
+                    (fun head tail head_ih tail_ih =>
+                      ⟨(fun t f => PUnit.unit) (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                    _ts⟩.1
+              true).1 +
+        (⟨fun a =>
+                RTree.rec
+                  (fun a a_1 a_2 a_ih a_ih_1 =>
+                    ⟨RTree.simple_size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                  ⟨(fun t f => PUnit.unit) [] PUnit.unit, PUnit.unit⟩
+                  (fun head tail head_ih tail_ih =>
+                    ⟨(fun t f => PUnit.unit) (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                  (t a),
+                RTree.rec_1
+                  (fun a a_1 a_2 a_ih a_ih_1 =>
+                    ⟨RTree.simple_size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                  ⟨(fun t f => PUnit.unit) [] PUnit.unit, PUnit.unit⟩
+                  (fun head tail head_ih tail_ih =>
+                    ⟨(fun t f => PUnit.unit) (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                  _ts⟩.1
+            false).1))
 -/
 #guard_msgs in
 #print RTree.simple_size.eq_1
@@ -53,7 +88,31 @@ end
 /--
 info: @[backward_defeq] theorem RTree.aux_size.eq_2.{u_1} : ∀ {α : Type u_1} (t : RTree α) (ts : List (RTree α)),
   RTree.aux_size (t :: ts) = t.size + RTree.aux_size ts :=
-fun {α} t ts => Eq.refl (RTree.aux_size (t :: ts))
+fun {α} t ts =>
+  defeqCongr
+    (Eq.refl
+      (⟨RTree.rec (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.aux_size._f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.aux_size._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                t,
+              RTree.rec_1
+                (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.aux_size._f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.aux_size._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                ts⟩.1.1 +
+        ⟨RTree.rec (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.aux_size._f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.aux_size._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                t,
+              RTree.rec_1
+                (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.size._f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.aux_size._f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.aux_size._f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                ts⟩.2.1))
 -/
 #guard_msgs in
 #print RTree.aux_size.eq_2
@@ -69,7 +128,31 @@ end
 /--
 info: @[backward_defeq] theorem RTree.map_aux.eq_2.{u_1, u_2} : ∀ {α : Type u_1} {β : Type u_2} (f : α → β) (t : RTree α)
   (ts : List (RTree α)), RTree.map_aux f (t :: ts) = RTree.map f t :: RTree.map_aux f ts :=
-fun {α} {β} f t ts => Eq.refl (RTree.map_aux f (t :: ts))
+fun {α} {β} f t ts =>
+  defeqCongr
+    (Eq.refl
+      (⟨RTree.rec (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.map._f f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.map_aux._f f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.map_aux._f f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                t,
+              RTree.rec_1
+                (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.map._f f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.map_aux._f f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.map_aux._f f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                ts⟩.1.1 ::
+        ⟨RTree.rec (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.map._f f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.map_aux._f f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.map_aux._f f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                t,
+              RTree.rec_1
+                (fun a a_1 a_2 a_ih a_ih_1 => ⟨RTree.map._f f (RTree.node a a_1 a_2) ⟨a_ih, a_ih_1⟩, a_ih, a_ih_1⟩)
+                ⟨RTree.map_aux._f f [] PUnit.unit, PUnit.unit⟩
+                (fun head tail head_ih tail_ih =>
+                  ⟨RTree.map_aux._f f (head :: tail) ⟨head_ih, tail_ih⟩, head_ih, tail_ih⟩)
+                ts⟩.2.1))
 -/
 #guard_msgs in
 #print RTree.map_aux.eq_2

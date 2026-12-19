@@ -6,6 +6,8 @@ Authors: Leonardo de Moura
 module
 prelude
 public import Lean.Attributes
+public import Lean.ScopedEnvExtension
+public import Lean.Linter.Init
 import Lean.Util.CollectLevelParams
 public section
 namespace Lean
@@ -176,6 +178,59 @@ def addClass (env : Environment) (clsName : Name) : Except MessageData Environme
   -- `log` necessary: `attribute [class]` may be applied to an existing declaration
   return classExtension.addEntry (log := .decl clsName) env
     { name := clsName, outParams, outLevelParams }
+
+/--
+When Lean uses a term inside another term, it normally uses at least implicit transparency while
+verifying that the term's actual type matches the expected type. Lean sometimes deviates from this
+rule when the term is an instance, doing the type comparison at instance transparency instead.
+
+The instances of classes marked `@[tolerate_mistyped_instances]` are exempt from this stricter type
+check. The attribute is a backward compatibility feature and will be removed.
+-/
+builtin_initialize tolerateMistypedInstancesExt : SimpleScopedEnvExtension Name NameSet ←
+  registerSimpleScopedEnvExtension {
+    initial    := {}
+    addEntry   := fun s n => s.insert n
+    -- read during type class resolution, see `Lean.Meta.SynthInstanceCache`
+    logWrites  := true
+    entryDecl? := some id
+  }
+
+register_builtin_option linter.deprecated.tolerateMistypedInstances : Bool := {
+  defValue := true
+  descr    := "if true, warn on uses of the `tolerate_mistyped_instances` attribute, a backward \
+    compatibility feature that will be removed"
+}
+
+builtin_initialize
+  registerBuiltinAttribute {
+    name  := `tolerate_mistyped_instances
+    descr := "When Lean uses a term inside another term, it normally uses at least implicit transparency while
+verifying that the term's actual type matches the expected type. Lean sometimes deviates from this
+rule when the term is an instance, doing the type comparison at instance transparency instead.
+
+The instances of classes marked `@[tolerate_mistyped_instances]` are exempt from this stricter type
+check. The attribute is a backward compatibility feature and will be removed.
+
+See also `backward.isDefEq.preventMistypedInstances`."
+    add   := fun declName stx kind => do
+      Attribute.Builtin.ensureNoArgs stx
+      unless isClass (← getEnv) declName do
+        throwError "invalid `tolerate_mistyped_instances`, `{.ofConstName declName}` is not a class"
+      Linter.logLintIf linter.deprecated.tolerateMistypedInstances stx
+        m!"`tolerate_mistyped_instances` is a backward compatibility feature and will be removed \
+          in the future"
+      tolerateMistypedInstancesExt.add declName kind
+  }
+
+/--
+Return `true` if the class `className` is marked `@[tolerate_mistyped_instances]`, which exempts
+its instances from the strict defeq check at `.instances` transparency. Instances of propositional
+classes are exempt as well; `Lean.Meta.toleratesMistypedInstanceType` decides both. See
+`tolerateMistypedInstancesExt`.
+-/
+def toleratesMistypedInstances (env : Environment) (className : Name) : Bool :=
+  (tolerateMistypedInstancesExt.getState env).contains className
 
 /--
 Registers an inductive type or structure as a type class. Using `class` or `class inductive` is

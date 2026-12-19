@@ -191,10 +191,10 @@ instance TakeWhile.instIterator [Monad m] [Iterator α m β] {P} :
 private def TakeWhile.instFinitenessRelation [Monad m] [Iterator α m β]
     [Finite α m] {P} :
     FinitenessRelation (TakeWhile α m β P) m where
-  Rel := InvImage WellFoundedRelation.rel (IterM.finitelyManySteps ∘ TakeWhile.inner ∘ IterM.internalState)
-  wf := by
-    apply InvImage.wf
-    exact WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (IterM.finitelyManySteps ∘ TakeWhile.inner ∘ IterM.internalState)
+  wellFounded := by
+    apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h'
@@ -216,10 +216,10 @@ instance TakeWhile.instFinite [Monad m] [Iterator α m β] [Finite α m] {P} :
 private def TakeWhile.instProductivenessRelation [Monad m] [Iterator α m β]
     [Productive α m] {P} :
     ProductivenessRelation (TakeWhile α m β P) m where
-  Rel := InvImage WellFoundedRelation.rel (IterM.finitelyManySkips ∘ TakeWhile.inner ∘ IterM.internalState)
-  wf := by
-    apply InvImage.wf
-    exact WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (IterM.finitelyManySkips ∘ TakeWhile.inner ∘ IterM.internalState)
+  wellFounded := by
+    apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     cases h
     exact IterM.TerminationMeasures.Productive.rel_of_skip ‹_›

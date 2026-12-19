@@ -337,6 +337,23 @@ def insert [BEq α] (d : DiscrTree α) (e : Expr) (v : α) (noIndexAtArgs := fal
   return d.insertKeyValue keys v
 
 /--
+The path of the tuple of terms `es`: the concatenation of the paths of its terms, each indexed like
+an explicit argument of an application. Unlike in `mkPath`, the first term is not treated specially,
+so a tree should index either single terms (`insert`, `getMatch`) or tuples (`insertN`,
+`getMatchN`). Tuples of different lengths never match each other.
+-/
+def mkPathN (es : Array Expr) (noIndexAtArgs := false) : MetaM (Array Key) := do
+  withReducible do
+    -- `mkPathAux` processes `todo` from the back.
+    let todo ← es.reverse.mapM fun e => return if (← isProof e) then tmpStar else e
+    mkPathAux (root := false) todo (.mkEmpty initCapacity) noIndexAtArgs
+
+/-- Inserts a value for the nonempty tuple of terms `es`, see `mkPathN`. -/
+def insertN [BEq α] (d : DiscrTree α) (es : Array Expr) (v : α) (noIndexAtArgs := false) :
+    MetaM (DiscrTree α) := do
+  return d.insertKeyValue (← mkPathN es noIndexAtArgs) v
+
+/--
 Inserts a value into a discrimination tree,
 but only if its key is not of the form `#[*]` or `#[=, *, *, *]`.
 -/
@@ -453,6 +470,22 @@ private def getMatchCore (d : DiscrTree α) (e : Expr) : MetaM (Key × Array α)
 -/
 def getMatch (d : DiscrTree α) (e : Expr) : MetaM (Array α) :=
   return (← getMatchCore d e).2
+
+/-- Finds the values of the tuples (see `mkPathN`) that match the tuple of terms `es` in `d`. -/
+def getMatchN (d : DiscrTree α) (es : Array Expr) : MetaM (Array α) :=
+  withReducible do
+    let some e := es[0]? | return #[]
+    -- The remaining terms, in the order `getMatchLoop` pops them.
+    let todo := es[1...*].toArray.reverse
+    let result ← match d.root.find? .star with
+      | some c => getMatchLoop todo c #[]
+      | none   => pure #[]
+    let (k, args) ← getMatchKeyArgs e (root := false)
+    if k == .star then
+      return result
+    match d.root.find? k with
+    | some c => getMatchLoop (todo ++ args) c result
+    | none   => return result
 
 /--
   Similar to `getMatch`, but returns solutions that are prefixes of `e`.

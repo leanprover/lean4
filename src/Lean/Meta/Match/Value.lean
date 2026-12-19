@@ -20,6 +20,7 @@ def isMatchValue (e : Expr) : MetaM Bool := do
   if (← getFinValue? e).isSome then return true
   if (← getBitVecValue? e).isSome then return true
   if (getStringValue? e).isSome then return true
+  if (getByteArrayValue? e).isSome then return true
   if (← getCharValue? e).isSome then return true
   if (← getUInt8Value? e).isSome then return true
   if (← getUInt16Value? e).isSome then return true

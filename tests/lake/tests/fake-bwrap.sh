@@ -17,7 +17,7 @@ ENV_BIN=/usr/bin/env
 # Flags that consume one argument.
 flags_with_value=(
   --chdir --tmpfs --dev --proc --dir --symlink --file
-  --uid --gid --hostname --args --bind-data --ro-bind-data
+  --uid --gid --hostname --args --bind-data --ro-bind-data --cap-drop --cap-add
 )
 # Flags that consume two.
 flags_with_two_values=(

@@ -105,24 +105,45 @@ theorem iff_conseq {x : Prog} {pre : Pred} {post : Value → Pred} {eposts : EPo
     (∀ pre' post', (pre' ⊑ pre) → (post ⊑ post') → pre' ⊑ wp x post' eposts) := by
   constructor
   · intro ⟨h⟩ pre' post' hpre hpost
-    exact PartialOrder.rel_trans hpre (PartialOrder.rel_trans h (WP.wp_monotone_post hpost))
+    exact PartialOrder.rel_trans hpre (PartialOrder.rel_trans h (WP.wp_mono_post hpost))
   · intro h
     exact ⟨h _ _ PartialOrder.rel_refl (fun _ => PartialOrder.rel_refl)⟩
 
-theorem entails_wp_of_pre_post {x : Prog} {pre pre' : Pred} {post post' : Value → Pred} {eposts : EPosts}
+theorem le_wp_of_pre_post {x : Prog} {pre pre' : Pred} {post post' : Value → Pred} {eposts : EPosts}
     (h : Triple x pre' post' eposts) (hpre : pre ⊑ pre') (hpost : post' ⊑ post) :
     pre ⊑ wp x post eposts :=
   iff_conseq.mp h _ _ hpre hpost
 
-theorem entails_wp_of_pre {x : Prog} {pre pre' : Pred} {post : Value → Pred} {eposts : EPosts}
+theorem le_wp_of_pre {x : Prog} {pre pre' : Pred} {post : Value → Pred} {eposts : EPosts}
     (h : Triple x pre' post eposts) (hpre : pre ⊑ pre') :
     pre ⊑ wp x post eposts :=
   iff_conseq.mp h _ _ hpre (fun _ => PartialOrder.rel_refl)
 
-theorem entails_wp_of_post {x : Prog} {pre : Pred} {post post' : Value → Pred} {eposts : EPosts}
+theorem le_wp_of_post {x : Prog} {pre : Pred} {post post' : Value → Pred} {eposts : EPosts}
     (h : Triple x pre post' eposts) (hpost : post' ⊑ post) :
     pre ⊑ wp x post eposts :=
   iff_conseq.mp h _ _ PartialOrder.rel_refl hpost
+
+section Deprecated
+set_option linter.missingDocs false
+
+@[deprecated le_wp_of_pre_post (since := "2026-12-17")]
+theorem entails_wp_of_pre_post {x : Prog} {pre pre' : Pred} {post post' : Value → Pred}
+    {eposts : EPosts} (h : Triple x pre' post' eposts) (hpre : pre ⊑ pre')
+    (hpost : post' ⊑ post) : pre ⊑ wp x post eposts :=
+  le_wp_of_pre_post h hpre hpost
+
+@[deprecated le_wp_of_pre (since := "2026-12-17")]
+theorem entails_wp_of_pre {x : Prog} {pre pre' : Pred} {post : Value → Pred} {eposts : EPosts}
+    (h : Triple x pre' post eposts) (hpre : pre ⊑ pre') : pre ⊑ wp x post eposts :=
+  le_wp_of_pre h hpre
+
+@[deprecated le_wp_of_post (since := "2026-12-17")]
+theorem entails_wp_of_post {x : Prog} {pre : Pred} {post post' : Value → Pred} {eposts : EPosts}
+    (h : Triple x pre post' eposts) (hpost : post' ⊑ post) : pre ⊑ wp x post eposts :=
+  le_wp_of_post h hpost
+
+end Deprecated
 
 end Triple
 

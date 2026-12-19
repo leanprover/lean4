@@ -23,6 +23,7 @@ Author: Leonardo de Moura
 #include "runtime/interrupt.h"
 #include "runtime/buffer.h"
 #include "runtime/io.h"
+#include "runtime/uv/event_loop.h"
 #include "runtime/hash.h"
 
 #if defined(__GLIBC__) || defined(__APPLE__)
@@ -94,7 +95,7 @@ FILE * g_saved_stderr = stderr;
 extern "C" LEAN_EXPORT void lean_internal_panic(char const * msg) {
     fprintf(g_saved_stderr, "INTERNAL PANIC: %s\n", msg);
     abort_on_panic();
-    std::exit(1);
+    exit_without_finalization(1);
 }
 
 extern "C" LEAN_EXPORT void lean_internal_panic_out_of_memory() {
@@ -193,7 +194,7 @@ static void lean_panic_impl(char const * msg, size_t size, bool force_stderr = f
 
     abort_on_panic();
     if (g_exit_on_panic) {
-        std::exit(1);
+        lean_io_exit(1, g_exit_grace_period_ms);
     }
 }
 
@@ -779,8 +780,12 @@ class task_manager {
     mutex                                         m_mutex;
     std::vector<std::unique_ptr<lthread>>         m_std_workers;
     unsigned                                      m_idle_std_workers{0};
+    // Workers that left their loop during shutdown; they stay in `m_std_workers` until joined.
+    unsigned                                      m_exited_std_workers{0};
     unsigned                                      m_max_std_workers{0};
     unsigned                                      m_num_dedicated_workers{0};
+    // Threads running a task that wait for another task.
+    unsigned                                      m_num_waiting_workers{0};
     std::deque<lean_task_object *>                m_queues[LEAN_MAX_PRIO+1];
     unsigned                                      m_queues_size{0};
     unsigned                                      m_max_prio{0};
@@ -822,7 +827,7 @@ class task_manager {
             m_max_prio = prio;
         m_queues[prio].push_back(t);
         m_queues_size++;
-        if (!m_idle_std_workers && m_std_workers.size() < m_max_std_workers)
+        if (!m_idle_std_workers && m_std_workers.size() - m_exited_std_workers < m_max_std_workers)
             spawn_worker();
         else
             m_queue_cv.notify_one();
@@ -848,10 +853,9 @@ class task_manager {
         lock.lock();
     }
 
+    // During shutdown too: a task that finishes then (a dedicated one, or one waiting for another) may
+    // enqueue a task after every worker has exited. The destructor joins workers added meanwhile.
     void spawn_worker() {
-        if (m_shutting_down)
-            return;
-
         m_std_workers.emplace_back(new lthread([this]() {
             save_stack_info(false);
             unique_lock<mutex> lock(m_mutex);
@@ -887,6 +891,7 @@ class task_manager {
                 reset_heartbeat();
             }
             m_idle_std_workers--;
+            m_exited_std_workers++;
         }));
     }
 
@@ -896,6 +901,11 @@ class task_manager {
             save_stack_info(false);
             unique_lock<mutex> lock(m_mutex);
             run_task(lock, t);
+            // The thread finalizers can free Lean objects. They must finish before `~task_manager`
+            // stops waiting for this worker, which can be right before the process exits.
+            lock.unlock();
+            run_thread_finalizers();
+            lock.lock();
             m_num_dedicated_workers--;
             m_dedicated_finished_cv.notify_all();
         });
@@ -995,19 +1005,25 @@ public:
     }
 
     ~task_manager() {
-        {
-            unique_lock<mutex> lock(m_mutex);
-            m_shutting_down = true;
-            // we can assume that `m_std_workers` will not be changed after this line
-        }
+        unique_lock<mutex> lock(m_mutex);
+        m_shutting_down = true;
         m_queue_cv.notify_all();
 #ifndef LEAN_EMSCRIPTEN
-        // wait for all workers to finish
-        for (auto & t : m_std_workers)
-            t->join();
-
-        unique_lock<mutex> lock(m_mutex);
-        m_dedicated_finished_cv.wait(lock, [&]() { return m_num_dedicated_workers == 0; });
+        // Joins every worker, including those that running tasks spawn meanwhile; indices stay valid
+        // as `m_std_workers` grows.
+        size_t joined = 0;
+        while (true) {
+            if (joined < m_std_workers.size()) {
+                lthread * t = m_std_workers[joined++].get();
+                lock.unlock();
+                t->join();
+                lock.lock();
+            } else if (m_num_dedicated_workers > 0) {
+                m_dedicated_finished_cv.wait(lock);
+            } else {
+                break;
+            }
+        }
         // never seems to terminate under Emscripten
 #endif
     }
@@ -1015,6 +1031,14 @@ public:
     void enqueue(lean_task_object * t) {
         unique_lock<mutex> lock(m_mutex);
         enqueue_core(lock, t);
+    }
+
+    // A `(sync := true)` continuation counts only if the thread that runs it inline is a task's.
+    // Unless `waiting`, a task that waits for another task does not count.
+    bool has_work(bool waiting) {
+        unique_lock<mutex> lock(m_mutex);
+        size_t running = m_std_workers.size() - m_exited_std_workers - m_idle_std_workers + m_num_dedicated_workers;
+        return m_queues_size > 0 || running > (waiting ? 0 : m_num_waiting_workers);
     }
 
     void resolve(lean_task_object * t, object * v) {
@@ -1065,7 +1089,10 @@ public:
             else
                 m_queue_cv.notify_one();
         }
+        bool worker = g_current_task_object != nullptr;
+        if (worker) m_num_waiting_workers++;
         m_task_finished_cv.wait(lock, [&]() { return t->m_value != nullptr; });
+        if (worker) m_num_waiting_workers--;
         if (in_pool) {
             m_max_std_workers--;
         }
@@ -1075,9 +1102,15 @@ public:
         if (object * t = wait_any_check(task_list))
             return t;
         unique_lock<mutex> lock(m_mutex);
+        // A `(sync := true)` task may run inline on a thread that is not a worker.
+        bool worker = g_current_task_object != nullptr
+            && g_current_task_object->m_imp.load(std::memory_order_relaxed)->m_prio != LEAN_SYNC_PRIO;
+        if (worker) m_num_waiting_workers++;
         while (true) {
-            if (object * t = wait_any_check(task_list))
+            if (object * t = wait_any_check(task_list)) {
+                if (worker) m_num_waiting_workers--;
                 return t;
+            }
             m_task_finished_cv.wait(lock);
         }
     }
@@ -1134,12 +1167,14 @@ public:
 static task_manager * g_task_manager = nullptr;
 
 extern "C" LEAN_EXPORT void lean_init_task_manager_using(unsigned num_workers) {
-    lean_assert(g_task_manager == nullptr);
 #if defined(LEAN_MULTI_THREAD)
-    if (num_workers > 0) {
+    // A finalization that gave up on a continuation kept the task manager.
+    if (num_workers > 0 && g_task_manager == nullptr) {
         g_task_manager = new task_manager(num_workers);
     }
 #endif
+    // Last, since the restarted loop runs callbacks, which resolve promises through the task manager.
+    lean_uv_restart();
 }
 
 static unsigned get_lean_num_threads() {
@@ -1156,31 +1191,34 @@ extern "C" LEAN_EXPORT uint32 lean_internal_get_hardware_concurrency(obj_arg) {
     return hardware_concurrency();
 }
 
+bool task_manager_has_work(bool waiting) {
+    return g_task_manager != nullptr && g_task_manager->has_work(waiting);
+}
+
+static std::atomic<bool> g_finishing{false};
+void task_manager_set_finishing(bool finishing) { g_finishing.store(finishing, std::memory_order_relaxed); }
+
 extern "C" LEAN_EXPORT void lean_init_task_manager() {
     lean_init_task_manager_using(get_lean_num_threads());
 }
 
 extern "C" LEAN_EXPORT void lean_finalize_task_manager() {
+    // First, since libuv callbacks resolve promises through the task manager, which a continuation
+    // that the stop gave up on still needs.
+    if (!lean_uv_stop()) return;
     if (g_task_manager) {
         delete g_task_manager;
         g_task_manager = nullptr;
     }
+    lean_uv_free_closed();
 }
 
 scoped_task_manager::scoped_task_manager(unsigned num_workers) {
-    lean_assert(g_task_manager == nullptr);
-#if defined(LEAN_MULTI_THREAD)
-    if (num_workers > 0) {
-        g_task_manager = new task_manager(num_workers);
-    }
-#endif
+    lean_init_task_manager_using(num_workers);
 }
 
 scoped_task_manager::~scoped_task_manager() {
-    if (g_task_manager) {
-        delete g_task_manager;
-        g_task_manager = nullptr;
-    }
+    lean_finalize_task_manager();
 }
 
 void deactivate_task(lean_task_object * t) {
@@ -1319,7 +1357,7 @@ extern "C" LEAN_EXPORT bool lean_io_check_canceled_core() {
     if (lean_task_object * t = g_current_task_object) {
         lean_task_imp* imp = t->m_imp.load(std::memory_order_relaxed);
         lean_assert(imp); // task is being executed
-        return imp->m_canceled.load(std::memory_order_relaxed) || g_task_manager->shutting_down();
+        return imp->m_canceled.load(std::memory_order_relaxed) || g_finishing.load(std::memory_order_relaxed);
     }
     return false;
 }
@@ -1393,55 +1431,18 @@ void deactivate_promise(lean_promise_object * promise) {
 // =======================================
 // Natural numbers and integers
 
-/* Big numbers are implemented in Lean (`Init.Data.Nat.BigRuntime`). The primitives below wrap its
-   `lean_bignum_*` exports, which take ownership of their arguments where the primitives borrow them
-   or convert them first; the other primitives are exported by it under their own names. */
+/* Big numbers are implemented in Lean (`Init.Data.Nat.BigRuntime`), which exports most primitives
+   under their own names, borrowing the arguments that `lean.h` declares as borrowed. The primitives
+   below wrap its `lean_bignum_*` exports where they convert arguments or results, or take shortcuts
+   in C. */
 
 extern "C" LEAN_EXPORT obj_res lean_bignum_nat_of_decimal(obj_arg s);
 extern "C" LEAN_EXPORT obj_res lean_bignum_int_of_decimal(obj_arg s);
 extern "C" LEAN_EXPORT obj_res lean_bignum_big_int_to_int(uint32_t n);
 extern "C" LEAN_EXPORT obj_res lean_bignum_big_int64_to_int(uint64_t n);
-extern "C" LEAN_EXPORT obj_res lean_bignum_nat_powmod(obj_arg b, obj_arg e, obj_arg m);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_succ(obj_arg a);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_add(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_sub(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_mul(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_div(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_div_exact(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_mod(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_eq(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_le(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_lt(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_land(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_lor(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_nat_big_xor(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_big_shiftl(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_big_shiftr(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_pow(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_gcd(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_log2(obj_arg a);
-extern "C" LEAN_EXPORT size_t lean_bignum_nat_size_in_bytes(obj_arg a);
-extern "C" LEAN_EXPORT lean_obj_res lean_bignum_nat_trailing_zeros(obj_arg a);
-extern "C" LEAN_EXPORT lean_obj_res lean_bignum_int_trailing_zeros(obj_arg a);
-extern "C" LEAN_EXPORT obj_res lean_bignum_nat_big_to_decimal(obj_arg a);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_neg(obj_arg a);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_add(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_sub(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_mul(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_div(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_div_exact(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_mod(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_ediv(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT object * lean_bignum_int_big_emod(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_eq(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_le(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_lt(obj_arg a1, obj_arg a2);
-extern "C" LEAN_EXPORT uint8_t lean_bignum_int_big_nonneg(obj_arg a);
-extern "C" LEAN_EXPORT uint8 lean_bignum_uint8_of_big_nat(obj_arg a);
-extern "C" LEAN_EXPORT uint16 lean_bignum_uint16_of_big_nat(obj_arg a);
-extern "C" LEAN_EXPORT uint32 lean_bignum_uint32_of_big_nat(obj_arg a);
-extern "C" LEAN_EXPORT uint64 lean_bignum_uint64_of_big_nat(obj_arg a);
-extern "C" LEAN_EXPORT usize lean_bignum_usize_of_big_nat(obj_arg a);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_eq(b_obj_arg a1, b_obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_le(b_obj_arg a1, b_obj_arg a2);
+extern "C" LEAN_EXPORT uint8_t lean_bignum_nat_big_lt(b_obj_arg a1, b_obj_arg a2);
 
 extern "C" LEAN_EXPORT LEAN_NORETURN lean_object * lean_bignum_panic_out_of_memory(lean_object *) {
     lean_internal_panic_out_of_memory();
@@ -1460,47 +1461,22 @@ extern "C" LEAN_EXPORT object * lean_cstr_to_nat(char const * n) {
     return lean_bignum_nat_of_decimal(lean_mk_string(n));
 }
 
-extern "C" LEAN_EXPORT object * lean_nat_big_succ(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_big_succ(a); }
-extern "C" LEAN_EXPORT object * lean_nat_big_add(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_add(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_nat_big_sub(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_sub(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_nat_big_mul(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_mul(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_nat_big_div(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_div(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_nat_big_div_exact(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_div_exact(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_nat_big_mod(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_mod(a1, a2); }
-
 // A big `Nat` is larger than every scalar, so comparisons with one scalar side need no magnitudes.
 extern "C" LEAN_EXPORT uint8_t lean_nat_big_eq(b_obj_arg a1, b_obj_arg a2) {
     if (lean_is_scalar(a1) || lean_is_scalar(a2)) return false;
-    lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_eq(a1, a2);
+    return lean_bignum_nat_big_eq(a1, a2);
 }
 
 extern "C" LEAN_EXPORT uint8_t lean_nat_big_le(b_obj_arg a1, b_obj_arg a2) {
     if (lean_is_scalar(a1)) return true;
     if (lean_is_scalar(a2)) return false;
-    lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_le(a1, a2);
+    return lean_bignum_nat_big_le(a1, a2);
 }
 
 extern "C" LEAN_EXPORT uint8_t lean_nat_big_lt(b_obj_arg a1, b_obj_arg a2) {
     if (lean_is_scalar(a1)) return true;
     if (lean_is_scalar(a2)) return false;
-    lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_lt(a1, a2);
-}
-extern "C" LEAN_EXPORT object * lean_nat_big_land(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_land(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_nat_big_lor(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_lor(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_nat_big_xor(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_xor(a1, a2); }
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_big_shiftl(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_shiftl(a1, a2); }
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_big_shiftr(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_big_shiftr(a1, a2); }
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_pow(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_pow(a1, a2); }
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_gcd(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_nat_gcd(a1, a2); }
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_log2(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_log2(a); }
-extern "C" LEAN_EXPORT size_t lean_nat_size_in_bytes(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_size_in_bytes(a); }
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_trailing_zeros(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_trailing_zeros(a); }
-extern "C" LEAN_EXPORT lean_obj_res lean_int_trailing_zeros(b_obj_arg a) { lean_inc(a); return lean_bignum_int_trailing_zeros(a); }
-extern "C" LEAN_EXPORT obj_res lean_nat_big_to_decimal(b_obj_arg a) { lean_inc(a); return lean_bignum_nat_big_to_decimal(a); }
-
-extern "C" LEAN_EXPORT lean_obj_res lean_nat_powmod(b_lean_obj_arg b, b_lean_obj_arg e, b_lean_obj_arg m) {
-    lean_inc(b); lean_inc(e); lean_inc(m);
-    return lean_bignum_nat_powmod(b, e, m);
+    return lean_bignum_nat_big_lt(a1, a2);
 }
 
 /* Splits the magnitude into 64-bit words `w₀, …, wₖ` with `wₖ ≠ 0`, and returns `w₀` if `k = 0`,
@@ -1564,57 +1540,34 @@ extern "C" LEAN_EXPORT object * lean_big_int64_to_int(int64_t n) {
     return lean_bignum_big_int64_to_int(static_cast<uint64_t>(n));
 }
 
-extern "C" LEAN_EXPORT object * lean_int_big_neg(b_obj_arg a) { lean_inc(a); return lean_bignum_int_big_neg(a); }
-extern "C" LEAN_EXPORT object * lean_int_big_add(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_add(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_int_big_sub(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_sub(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_int_big_mul(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_mul(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_int_big_div(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_div(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_int_big_div_exact(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_div_exact(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_int_big_mod(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_mod(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_int_big_ediv(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_ediv(a1, a2); }
-extern "C" LEAN_EXPORT object * lean_int_big_emod(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_emod(a1, a2); }
-extern "C" LEAN_EXPORT uint8_t lean_int_big_eq(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_eq(a1, a2); }
-extern "C" LEAN_EXPORT uint8_t lean_int_big_le(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_le(a1, a2); }
-extern "C" LEAN_EXPORT uint8_t lean_int_big_lt(b_obj_arg a1, b_obj_arg a2) { lean_inc(a1); lean_inc(a2); return lean_bignum_int_big_lt(a1, a2); }
-extern "C" LEAN_EXPORT uint8_t lean_int_big_nonneg(b_obj_arg a) { lean_inc(a); return lean_bignum_int_big_nonneg(a); }
-
-// =======================================
-// UInt
-
-extern "C" LEAN_EXPORT uint8 lean_uint8_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint8_of_big_nat(a); }
-extern "C" LEAN_EXPORT uint16 lean_uint16_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint16_of_big_nat(a); }
-extern "C" LEAN_EXPORT uint32 lean_uint32_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint32_of_big_nat(a); }
-extern "C" LEAN_EXPORT uint64 lean_uint64_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_uint64_of_big_nat(a); }
-extern "C" LEAN_EXPORT usize lean_usize_of_big_nat(b_obj_arg a) { lean_inc(a); return lean_bignum_usize_of_big_nat(a); }
-
 // =======================================
 // IntX
 
 // The Lean exports return the two's complement bits as unsigned integers.
-extern "C" LEAN_EXPORT uint8 lean_bignum_int8_of_big_int(obj_arg a);
-extern "C" LEAN_EXPORT uint16 lean_bignum_int16_of_big_int(obj_arg a);
-extern "C" LEAN_EXPORT uint32 lean_bignum_int32_of_big_int(obj_arg a);
-extern "C" LEAN_EXPORT uint64 lean_bignum_int64_of_big_int(obj_arg a);
-extern "C" LEAN_EXPORT usize lean_bignum_isize_of_big_int(obj_arg a);
+extern "C" LEAN_EXPORT uint8 lean_bignum_int8_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT uint16 lean_bignum_int16_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT uint32 lean_bignum_int32_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT uint64 lean_bignum_int64_of_big_int(b_obj_arg a);
+extern "C" LEAN_EXPORT usize lean_bignum_isize_of_big_int(b_obj_arg a);
 
 extern "C" LEAN_EXPORT int8 lean_int8_of_big_int(b_obj_arg a) {
-    lean_inc(a); return static_cast<int8>(lean_bignum_int8_of_big_int(a));
+    return static_cast<int8>(lean_bignum_int8_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT int16 lean_int16_of_big_int(b_obj_arg a) {
-    lean_inc(a); return static_cast<int16>(lean_bignum_int16_of_big_int(a));
+    return static_cast<int16>(lean_bignum_int16_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT int32 lean_int32_of_big_int(b_obj_arg a) {
-    lean_inc(a); return static_cast<int32>(lean_bignum_int32_of_big_int(a));
+    return static_cast<int32>(lean_bignum_int32_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT int64 lean_int64_of_big_int(b_obj_arg a) {
-    lean_inc(a); return static_cast<int64>(lean_bignum_int64_of_big_int(a));
+    return static_cast<int64>(lean_bignum_int64_of_big_int(a));
 }
 
 extern "C" LEAN_EXPORT isize lean_isize_of_big_int(b_obj_arg a) {
-    lean_inc(a); return static_cast<isize>(lean_bignum_isize_of_big_int(a));
+    return static_cast<isize>(lean_bignum_isize_of_big_int(a));
 }
 
 // =======================================
@@ -2422,6 +2375,12 @@ extern "C" LEAN_EXPORT obj_res lean_byte_array_copy_slice(b_obj_arg src, b_obj_a
     lean_to_sarray(r)->m_size = new_dsz;
     // `r` is exclusive, so the ranges definitely cannot overlap
     memcpy(lean_sarray_cptr(r) + dest_off, lean_sarray_cptr(src) + src_off, len);
+    return r;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_mk_byte_array_unchecked(char const * s, size_t sz) {
+    object * r = lean_alloc_sarray(1, sz, sz);
+    memcpy(lean_sarray_cptr(r), s, sz);
     return r;
 }
 

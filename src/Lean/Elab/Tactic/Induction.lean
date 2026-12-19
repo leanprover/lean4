@@ -467,7 +467,7 @@ where
     for { name := altName, info, mvarId := altMVarId } in alts do
       let numFields ← getAltNumFields elimInfo altName
       let mut (_, altMVarId) ← altMVarId.introN numFields
-      let some (altMVarId', subst) ← Cases.unifyEqs? numEqs altMVarId {}
+      let some (altMVarId', subst) ← Cases.unifyEqs? numEqs altMVarId {} (invertBijections := true)
         | continue  -- alternative is not reachable
       altMVarId.withContext do
         for x in subst.domain do
@@ -516,7 +516,7 @@ where
       addInfo
       if !isAltWildcard altStx then
         throwOrLogError m!"Alternative `{altName}` is not needed"
-    let some (altMVarId', subst) ← Cases.unifyEqs? numEqs altMVarId {}
+    let some (altMVarId', subst) ← Cases.unifyEqs? numEqs altMVarId {} (invertBijections := true)
       | unusedAlt
     altMVarId.withContext do
       for x in subst.domain do

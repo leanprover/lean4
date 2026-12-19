@@ -74,14 +74,14 @@ static const lean_object* l_Option_instOrElse___redArg___closed__0 = (const lean
 LEAN_EXPORT lean_object* l_Option_instOrElse___redArg();
 LEAN_EXPORT lean_object* l_Option_instOrElse___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Option_instOrElse(lean_object*);
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLt___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLt___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLt(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLt___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLe___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLe___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLe(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLe___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLT___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLT___redArg___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLT(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLT___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLE___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLE___redArg___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLE(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLE___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Option_merge___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Option_merge(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Option_elim___redArg(lean_object*, lean_object*, lean_object*);
@@ -1106,7 +1106,7 @@ v___f_307_ = ((lean_object*)(l_Option_instOrElse___redArg___closed__0));
 return v___f_307_;
 }
 }
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLt___redArg(lean_object* v_s_308_, lean_object* v_x_309_, lean_object* v_x_310_){
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLT___redArg(lean_object* v_s_308_, lean_object* v_x_309_, lean_object* v_x_310_){
 _start:
 {
 if (lean_obj_tag(v_x_309_) == 0)
@@ -1152,33 +1152,33 @@ return v___x_317_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLt___redArg___boxed(lean_object* v_s_318_, lean_object* v_x_319_, lean_object* v_x_320_){
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLT___redArg___boxed(lean_object* v_s_318_, lean_object* v_x_319_, lean_object* v_x_320_){
 _start:
 {
 uint8_t v_res_321_; lean_object* v_r_322_; 
-v_res_321_ = l_Option_instDecidableRelLt___redArg(v_s_318_, v_x_319_, v_x_320_);
+v_res_321_ = l_Option_instDecidableRelLT___redArg(v_s_318_, v_x_319_, v_x_320_);
 v_r_322_ = lean_box(v_res_321_);
 return v_r_322_;
 }
 }
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLt(lean_object* v_00_u03b1_323_, lean_object* v_00_u03b2_324_, lean_object* v_r_325_, lean_object* v_s_326_, lean_object* v_x_327_, lean_object* v_x_328_){
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLT(lean_object* v_00_u03b1_323_, lean_object* v_00_u03b2_324_, lean_object* v_r_325_, lean_object* v_s_326_, lean_object* v_x_327_, lean_object* v_x_328_){
 _start:
 {
 uint8_t v___x_329_; 
-v___x_329_ = l_Option_instDecidableRelLt___redArg(v_s_326_, v_x_327_, v_x_328_);
+v___x_329_ = l_Option_instDecidableRelLT___redArg(v_s_326_, v_x_327_, v_x_328_);
 return v___x_329_;
 }
 }
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLt___boxed(lean_object* v_00_u03b1_330_, lean_object* v_00_u03b2_331_, lean_object* v_r_332_, lean_object* v_s_333_, lean_object* v_x_334_, lean_object* v_x_335_){
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLT___boxed(lean_object* v_00_u03b1_330_, lean_object* v_00_u03b2_331_, lean_object* v_r_332_, lean_object* v_s_333_, lean_object* v_x_334_, lean_object* v_x_335_){
 _start:
 {
 uint8_t v_res_336_; lean_object* v_r_337_; 
-v_res_336_ = l_Option_instDecidableRelLt(v_00_u03b1_330_, v_00_u03b2_331_, v_r_332_, v_s_333_, v_x_334_, v_x_335_);
+v_res_336_ = l_Option_instDecidableRelLT(v_00_u03b1_330_, v_00_u03b2_331_, v_r_332_, v_s_333_, v_x_334_, v_x_335_);
 v_r_337_ = lean_box(v_res_336_);
 return v_r_337_;
 }
 }
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLe___redArg(lean_object* v_s_338_, lean_object* v_x_339_, lean_object* v_x_340_){
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLE___redArg(lean_object* v_s_338_, lean_object* v_x_339_, lean_object* v_x_340_){
 _start:
 {
 if (lean_obj_tag(v_x_339_) == 0)
@@ -1215,28 +1215,28 @@ return v___x_346_;
 }
 }
 }
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLe___redArg___boxed(lean_object* v_s_347_, lean_object* v_x_348_, lean_object* v_x_349_){
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLE___redArg___boxed(lean_object* v_s_347_, lean_object* v_x_348_, lean_object* v_x_349_){
 _start:
 {
 uint8_t v_res_350_; lean_object* v_r_351_; 
-v_res_350_ = l_Option_instDecidableRelLe___redArg(v_s_347_, v_x_348_, v_x_349_);
+v_res_350_ = l_Option_instDecidableRelLE___redArg(v_s_347_, v_x_348_, v_x_349_);
 v_r_351_ = lean_box(v_res_350_);
 return v_r_351_;
 }
 }
-LEAN_EXPORT uint8_t l_Option_instDecidableRelLe(lean_object* v_00_u03b1_352_, lean_object* v_00_u03b2_353_, lean_object* v_r_354_, lean_object* v_s_355_, lean_object* v_x_356_, lean_object* v_x_357_){
+LEAN_EXPORT uint8_t l_Option_instDecidableRelLE(lean_object* v_00_u03b1_352_, lean_object* v_00_u03b2_353_, lean_object* v_r_354_, lean_object* v_s_355_, lean_object* v_x_356_, lean_object* v_x_357_){
 _start:
 {
 uint8_t v___x_358_; 
-v___x_358_ = l_Option_instDecidableRelLe___redArg(v_s_355_, v_x_356_, v_x_357_);
+v___x_358_ = l_Option_instDecidableRelLE___redArg(v_s_355_, v_x_356_, v_x_357_);
 return v___x_358_;
 }
 }
-LEAN_EXPORT lean_object* l_Option_instDecidableRelLe___boxed(lean_object* v_00_u03b1_359_, lean_object* v_00_u03b2_360_, lean_object* v_r_361_, lean_object* v_s_362_, lean_object* v_x_363_, lean_object* v_x_364_){
+LEAN_EXPORT lean_object* l_Option_instDecidableRelLE___boxed(lean_object* v_00_u03b1_359_, lean_object* v_00_u03b2_360_, lean_object* v_r_361_, lean_object* v_s_362_, lean_object* v_x_363_, lean_object* v_x_364_){
 _start:
 {
 uint8_t v_res_365_; lean_object* v_r_366_; 
-v_res_365_ = l_Option_instDecidableRelLe(v_00_u03b1_359_, v_00_u03b2_360_, v_r_361_, v_s_362_, v_x_363_, v_x_364_);
+v_res_365_ = l_Option_instDecidableRelLE(v_00_u03b1_359_, v_00_u03b2_360_, v_r_361_, v_s_362_, v_x_363_, v_x_364_);
 v_r_366_ = lean_box(v_res_365_);
 return v_r_366_;
 }

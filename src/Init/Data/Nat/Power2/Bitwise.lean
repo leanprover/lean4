@@ -21,18 +21,18 @@ import Init.Data.Nat.Power2.Lemmas
 public section
 
 /-!
-# Further lemmas about `Nat.isPowerOfTwo`, with the convenience of having bitwise lemmas available.
+# Further lemmas about `Nat.IsPowerOfTwo`, with the convenience of having bitwise lemmas available.
 -/
 
 namespace Nat
 
-theorem and_sub_one_testBit_log2 {n : Nat} (h : n ≠ 0) (hpow2 : ¬n.isPowerOfTwo) :
+theorem and_sub_one_testBit_log2 {n : Nat} (h : n ≠ 0) (hpow2 : ¬n.IsPowerOfTwo) :
     (n &&& (n - 1)).testBit n.log2 := by
   rw [testBit_and, Bool.and_eq_true]
   constructor
   · exact testBit_log2 (by omega)
   · by_cases n = 2^n.log2
-    · rw [isPowerOfTwo, not_exists] at hpow2
+    · rw [IsPowerOfTwo, not_exists] at hpow2
       have := hpow2 n.log2
       trivial
     · have := log2_eq_iff (n := n) (k := n.log2) (by omega)
@@ -41,7 +41,7 @@ theorem and_sub_one_testBit_log2 {n : Nat} (h : n ≠ 0) (hpow2 : ¬n.isPowerOfT
       exact testBit_log2 (by omega)
 
 theorem and_sub_one_eq_zero_iff_isPowerOfTwo {n : Nat} (h : n ≠ 0) :
-    (n &&& (n - 1)) = 0 ↔ n.isPowerOfTwo := by
+    (n &&& (n - 1)) = 0 ↔ n.IsPowerOfTwo := by
   constructor
   · intro hbitwise
     false_or_by_contra
@@ -53,13 +53,13 @@ theorem and_sub_one_eq_zero_iff_isPowerOfTwo {n : Nat} (h : n ≠ 0) :
     rw [hpow2, and_two_pow_sub_one_eq_mod, mod_self]
 
 theorem ne_zero_and_sub_one_eq_zero_iff_isPowerOfTwo {n : Nat} :
-    ((n ≠ 0) ∧ (n &&& (n - 1)) = 0) ↔ n.isPowerOfTwo := by
+    ((n ≠ 0) ∧ (n &&& (n - 1)) = 0) ↔ n.IsPowerOfTwo := by
   match h : n with
   | 0 => simp [not_isPowerOfTwo_zero]
   | n + 1 => simp; exact and_sub_one_eq_zero_iff_isPowerOfTwo (by omega)
 
 @[inline]
-instance {n : Nat} : Decidable n.isPowerOfTwo :=
+instance {n : Nat} : Decidable n.IsPowerOfTwo :=
   decidable_of_iff _ ne_zero_and_sub_one_eq_zero_iff_isPowerOfTwo
 
 end Nat

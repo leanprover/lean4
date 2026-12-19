@@ -501,7 +501,7 @@ def chainTask (t : Task α) (f : α → IO Unit) (prio := Task.Priority.default)
 
 /--
 Checks whether the current task's cancellation flag has been set by calling `IO.cancel` or by
-dropping the last reference to the task.
+dropping the last reference to the task. It also holds in every task once `main` returns.
 -/
 @[extern "lean_io_check_canceled"] opaque checkCanceled : BaseIO Bool
 
@@ -1556,19 +1556,48 @@ possible to close the child's standard input before the process terminates, whic
 @[extern "lean_io_process_spawn"] opaque spawn (args : SpawnArgs) : IO (Child args.toStdioConfig)
 
 /--
+The runtime retains the promise until it resolves it with the exit code or a cancellation error,
+so the task never returns `none`.
+-/
+@[extern "lean_io_process_child_exit_code"] private opaque Child.exitCode? {cfg : @& StdioConfig} :
+    @& Child cfg → BaseIO (Task (Option (Except IO.Error UInt32)))
+
+/--
+Returns a task that completes with the child's exit code without blocking the calling thread.
+
+When `main` returns, the runtime cancels pending exit tasks with an error for which
+`IO.Error.isCanceled` holds. This can happen even if the child has already exited but the event
+loop has not yet detected its exit.
+
+Requesting a pending exit task requires a running task manager. Calling this function in a compiled
+program's `initialize` block or with `LEAN_NUM_THREADS=0` can cause a runtime panic.
+
+On POSIX platforms, the exit code of a child terminated by a signal is 128 plus the signal number.
+If other code in the same process reaps the child, for example a C library calling
+`waitpid(-1, …)`, the task remains pending until shutdown.
+-/
+def Child.exitCode {cfg : StdioConfig} (child : Child cfg) :
+    BaseIO (Task (Except IO.Error UInt32)) :=
+  return (← exitCode? child).map (sync := true) Option.get!
+
+/--
 Blocks until the child process has exited and returns its exit code. It can be called any number of
 times, also from several threads at once. On POSIX platforms, the exit code of a child process that
 was terminated by a signal is 128 plus the number of the signal.
 
-Throws an error instead of blocking forever if it is called on the thread of the event loop before
-the child process is known to have exited, because that thread is the one that detects the exit. A
-task with `sync := true` runs on that thread if the task that it depends on is completed by the
-event loop, for example by a timer or a socket.
+Like `Task.get`, this function panics if it would block in a `sync := true` continuation.
+
+Like `IO.Process.Child.exitCode`, waiting for a running child requires a task manager and can panic
+during initialization or with `LEAN_NUM_THREADS=0`.
 
 On POSIX platforms, if other code in the same process reaps the child, for example a C library
-calling `waitpid(-1, …)`, this function never returns.
+calling `waitpid(-1, …)`, this function blocks until shutdown.
+
+If shutdown cancels the pending `IO.Process.Child.exitCode` task, this function throws its
+cancellation error, even if the child has already exited.
 -/
-@[extern "lean_io_process_child_wait"] opaque Child.wait {cfg : @& StdioConfig} : @& Child cfg → IO UInt32
+def Child.wait {cfg : StdioConfig} (child : Child cfg) : IO UInt32 := do
+  MonadExcept.ofExcept (← IO.wait (← child.exitCode))
 
 /--
 Checks whether the child has exited. Returns `none` if the process has not exited, or its exit code
@@ -1576,6 +1605,11 @@ if it has.
 
 The exit of a child process is detected on the thread of the event loop, so `tryWait` keeps
 returning `none` for as long as its caller occupies that thread; see `IO.Process.Child.wait`.
+
+If this function is called during shutdown after `main` returns and the child process has exited,
+this function will either return the exit code or an error which `IO.Error.isCanceled` holds,
+depending on whether the runtime was able to detect the process exit fast enough before being
+shut down.
 -/
 @[extern "lean_io_process_child_try_wait"] opaque Child.tryWait {cfg : @& StdioConfig} : @& Child cfg →
     IO (Option UInt32)
@@ -1650,7 +1684,8 @@ the output are thrown only once the child has exited.
 
 The specifications of standard input, output, and error handles in `args` are ignored.
 
-Like `IO.Process.Child.wait`, this function throws an error on the thread of the event loop.
+This function calls `IO.Process.Child.wait`. Calling it in a `sync := true` continuation can
+panic and deadlock the event loop.
 -/
 def binOutput (args : SpawnArgs) (input? : Option ByteArray := none) : IO BinOutput := do
   let (child, written) ←
@@ -1697,7 +1732,8 @@ valid UTF-8. Use `IO.Process.binOutput` to capture output that need not be UTF-8
 
 The specifications of standard input, output, and error handles in `args` are ignored.
 
-Like `IO.Process.Child.wait`, this function throws an error on the thread of the event loop.
+This function calls `IO.Process.Child.wait`. Calling it in a `sync := true` continuation can
+panic and deadlock the event loop.
 -/
 def output (args : SpawnArgs) (input? : Option String := none) : IO Output := do
   let out ← binOutput args (input?.map (·.toUTF8))
@@ -1719,7 +1755,8 @@ standard output is not valid UTF-8.
 
 The specifications of standard input, output, and error handles in `args` are ignored.
 
-Like `IO.Process.Child.wait`, this function throws an error on the thread of the event loop.
+This function calls `IO.Process.Child.wait`. Calling it in a `sync := true` continuation can
+panic and deadlock the event loop.
 -/
 def run (args : SpawnArgs) (input? : Option String := none) : IO String := do
   let out ← binOutput args (input?.map (·.toUTF8))
@@ -1732,8 +1769,17 @@ def run (args : SpawnArgs) (input? : Option String := none) : IO String := do
 /--
 Terminates the current process with the provided exit code. `0` indicates success, all other values
 indicate failure.
+
+Pending socket writes and shutdowns get up to `gracePeriodMs` milliseconds to complete, or longer if
+`main` returning or an earlier call gave them more. Meanwhile event-loop I/O started afterwards fails
+with an error for which `IO.Error.isCanceled` holds. A call from a `(sync := true)` continuation run
+by the event loop ends the process at once.
+
+If a blocked `(sync := true)` continuation keeps the event loop busy, or a DNS lookup or random-byte
+request that a thread already runs has not completed, one second past that time, the process ends as
+with `IO.Process.forceExit` instead, after flushing standard output and standard error.
 -/
-@[extern "lean_io_exit"] opaque exit : UInt8 → IO α
+@[extern "lean_io_exit"] opaque exit (code : UInt8) (gracePeriodMs : UInt32 := 2000) : IO α
 
 /--
 Terminates the current process with the provided exit code. `0` indicates success, all other values

@@ -121,10 +121,6 @@ else
 lean_object* v___x_34_; lean_object* v_a_35_; lean_object* v___x_36_; 
 v___x_34_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Deriving_deriveHashable_spec__0___closed__1));
 v_a_35_ = lean_array_uget_borrowed(v_as_14_, v_i_16_);
-lean_inc(v___y_25_);
-lean_inc_ref(v___y_24_);
-lean_inc(v___y_23_);
-lean_inc_ref(v___y_22_);
 lean_inc(v_a_35_);
 v___x_36_ = lean_infer_type(v_a_35_, v___y_22_, v___y_23_, v___y_24_, v___y_25_);
 if (lean_obj_tag(v___x_36_) == 0)

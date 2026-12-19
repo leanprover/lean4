@@ -661,7 +661,6 @@ private def evalSuggestSimpAllTrace : TryTactic := fun tac => do
   | _ => throwUnsupportedSyntax
 
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_eval_suggest_tactic"] -- forward definition to avoid mutual block
 opaque evalSuggest : TryTactic
 
@@ -837,7 +836,7 @@ private def evalSuggestExactTac : TryTactic := fun _ =>
 /-! `evalSuggest` dispatcher. -/
 
 -- `evalSuggest` implementation
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_eval_suggest_tactic]
 private partial def evalSuggestImpl : TryTactic := evalSuggestCore
 where

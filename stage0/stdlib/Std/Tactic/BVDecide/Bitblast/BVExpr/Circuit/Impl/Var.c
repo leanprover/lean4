@@ -16,7 +16,7 @@ extern "C" {
 lean_object* lean_array_get_size(lean_object*);
 uint64_t l_Std_Tactic_BVDecide_instHashableBVBit_hash(lean_object*);
 uint64_t lean_uint64_mix_hash(uint64_t, uint64_t);
-uint64_t l_Std_Internal_Sat_AIG_instHashableFanin_hash(lean_object*);
+uint64_t lean_uint64_of_nat(lean_object*);
 uint64_t lean_uint64_shift_right(uint64_t, uint64_t);
 uint64_t lean_uint64_xor(uint64_t, uint64_t);
 size_t lean_uint64_to_usize(uint64_t);
@@ -167,10 +167,10 @@ return v___x_17_;
 }
 }
 }
-LEAN_EXPORT uint64_t l_Std_Internal_Sat_AIG_instHashableDecl_hash___at___00Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Std_Internal_Sat_AIG_mkAtomCached___at___00Std_Tactic_BVDecide_BVExpr_bitblast_blastVar_go_spec__0_spec__0_spec__1(lean_object* v_x_20_){
+LEAN_EXPORT uint64_t l_Std_Internal_Sat_AIG_instHashableDecl_hash___at___00Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Std_Internal_Sat_AIG_mkAtomCached___at___00Std_Tactic_BVDecide_BVExpr_bitblast_blastVar_go_spec__0_spec__0_spec__1(lean_object* v_t_20_){
 _start:
 {
-switch(lean_obj_tag(v_x_20_))
+switch(lean_obj_tag(v_t_20_))
 {
 case 0:
 {
@@ -181,7 +181,7 @@ return v___x_21_;
 case 1:
 {
 lean_object* v_idx_22_; uint64_t v___x_23_; uint64_t v___x_24_; uint64_t v___x_25_; 
-v_idx_22_ = lean_ctor_get(v_x_20_, 0);
+v_idx_22_ = lean_ctor_get(v_t_20_, 0);
 v___x_23_ = 1ULL;
 v___x_24_ = l_Std_Tactic_BVDecide_instHashableBVBit_hash(v_idx_22_);
 v___x_25_ = lean_uint64_mix_hash(v___x_23_, v___x_24_);
@@ -190,24 +190,24 @@ return v___x_25_;
 default: 
 {
 lean_object* v_l_26_; lean_object* v_r_27_; uint64_t v___x_28_; uint64_t v___x_29_; uint64_t v___x_30_; uint64_t v___x_31_; uint64_t v___x_32_; 
-v_l_26_ = lean_ctor_get(v_x_20_, 0);
-v_r_27_ = lean_ctor_get(v_x_20_, 1);
+v_l_26_ = lean_ctor_get(v_t_20_, 0);
+v_r_27_ = lean_ctor_get(v_t_20_, 1);
 v___x_28_ = 2ULL;
-v___x_29_ = l_Std_Internal_Sat_AIG_instHashableFanin_hash(v_l_26_);
+v___x_29_ = lean_uint64_of_nat(v_l_26_);
 v___x_30_ = lean_uint64_mix_hash(v___x_28_, v___x_29_);
-v___x_31_ = l_Std_Internal_Sat_AIG_instHashableFanin_hash(v_r_27_);
+v___x_31_ = lean_uint64_of_nat(v_r_27_);
 v___x_32_ = lean_uint64_mix_hash(v___x_30_, v___x_31_);
 return v___x_32_;
 }
 }
 }
 }
-LEAN_EXPORT lean_object* l_Std_Internal_Sat_AIG_instHashableDecl_hash___at___00Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Std_Internal_Sat_AIG_mkAtomCached___at___00Std_Tactic_BVDecide_BVExpr_bitblast_blastVar_go_spec__0_spec__0_spec__1___boxed(lean_object* v_x_33_){
+LEAN_EXPORT lean_object* l_Std_Internal_Sat_AIG_instHashableDecl_hash___at___00Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Std_Internal_Sat_AIG_mkAtomCached___at___00Std_Tactic_BVDecide_BVExpr_bitblast_blastVar_go_spec__0_spec__0_spec__1___boxed(lean_object* v_t_33_){
 _start:
 {
 uint64_t v_res_34_; lean_object* v_r_35_; 
-v_res_34_ = l_Std_Internal_Sat_AIG_instHashableDecl_hash___at___00Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Std_Internal_Sat_AIG_mkAtomCached___at___00Std_Tactic_BVDecide_BVExpr_bitblast_blastVar_go_spec__0_spec__0_spec__1(v_x_33_);
-lean_dec(v_x_33_);
+v_res_34_ = l_Std_Internal_Sat_AIG_instHashableDecl_hash___at___00Std_DHashMap_Internal_Raw_u2080_Const_get_x3f___at___00Std_Internal_Sat_AIG_mkAtomCached___at___00Std_Tactic_BVDecide_BVExpr_bitblast_blastVar_go_spec__0_spec__0_spec__1(v_t_33_);
+lean_dec(v_t_33_);
 v_r_35_ = lean_box_uint64(v_res_34_);
 return v_r_35_;
 }

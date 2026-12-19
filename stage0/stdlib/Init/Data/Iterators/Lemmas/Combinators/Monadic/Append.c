@@ -19,8 +19,6 @@ LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Mona
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_IterM_step__append_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_IterM_step__append_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_IterM_step__append_match__1_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_IterM_toArray__eq__match__step_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_IterM_toArray__eq__match__step_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_Iterators_Types_Append_instIterator_match__1_splitter___redArg(lean_object* v_x_1_, lean_object* v_h__1_2_, lean_object* v_h__2_3_, lean_object* v_h__3_4_){
 _start:
 {
@@ -199,88 +197,6 @@ v_res_74_ = l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0_
 lean_dec(v_it_u2081_68_);
 lean_dec(v_inst_67_);
 return v_res_74_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_IterM_toArray__eq__match__step_match__1_splitter___redArg(lean_object* v_x_75_, lean_object* v_h__1_76_, lean_object* v_h__2_77_, lean_object* v_h__3_78_){
-_start:
-{
-switch(lean_obj_tag(v_x_75_))
-{
-case 0:
-{
-lean_object* v_it_79_; lean_object* v_out_80_; lean_object* v___x_81_; 
-lean_dec(v_h__3_78_);
-lean_dec(v_h__2_77_);
-v_it_79_ = lean_ctor_get(v_x_75_, 0);
-lean_inc(v_it_79_);
-v_out_80_ = lean_ctor_get(v_x_75_, 1);
-lean_inc(v_out_80_);
-lean_dec_ref_known(v_x_75_, 2);
-v___x_81_ = lean_apply_2(v_h__1_76_, v_it_79_, v_out_80_);
-return v___x_81_;
-}
-case 1:
-{
-lean_object* v_it_82_; lean_object* v___x_83_; 
-lean_dec(v_h__3_78_);
-lean_dec(v_h__1_76_);
-v_it_82_ = lean_ctor_get(v_x_75_, 0);
-lean_inc(v_it_82_);
-lean_dec_ref_known(v_x_75_, 1);
-v___x_83_ = lean_apply_1(v_h__2_77_, v_it_82_);
-return v___x_83_;
-}
-default: 
-{
-lean_object* v___x_84_; lean_object* v___x_85_; 
-lean_dec(v_h__2_77_);
-lean_dec(v_h__1_76_);
-v___x_84_ = lean_box(0);
-v___x_85_ = lean_apply_1(v_h__3_78_, v___x_84_);
-return v___x_85_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Iterators_Lemmas_Combinators_Monadic_Append_0__Std_IterM_toArray__eq__match__step_match__1_splitter(lean_object* v_00_u03b1_86_, lean_object* v_00_u03b2_87_, lean_object* v_m_88_, lean_object* v_motive_89_, lean_object* v_x_90_, lean_object* v_h__1_91_, lean_object* v_h__2_92_, lean_object* v_h__3_93_){
-_start:
-{
-switch(lean_obj_tag(v_x_90_))
-{
-case 0:
-{
-lean_object* v_it_94_; lean_object* v_out_95_; lean_object* v___x_96_; 
-lean_dec(v_h__3_93_);
-lean_dec(v_h__2_92_);
-v_it_94_ = lean_ctor_get(v_x_90_, 0);
-lean_inc(v_it_94_);
-v_out_95_ = lean_ctor_get(v_x_90_, 1);
-lean_inc(v_out_95_);
-lean_dec_ref_known(v_x_90_, 2);
-v___x_96_ = lean_apply_2(v_h__1_91_, v_it_94_, v_out_95_);
-return v___x_96_;
-}
-case 1:
-{
-lean_object* v_it_97_; lean_object* v___x_98_; 
-lean_dec(v_h__3_93_);
-lean_dec(v_h__1_91_);
-v_it_97_ = lean_ctor_get(v_x_90_, 0);
-lean_inc(v_it_97_);
-lean_dec_ref_known(v_x_90_, 1);
-v___x_98_ = lean_apply_1(v_h__2_92_, v_it_97_);
-return v___x_98_;
-}
-default: 
-{
-lean_object* v___x_99_; lean_object* v___x_100_; 
-lean_dec(v_h__2_92_);
-lean_dec(v_h__1_91_);
-v___x_99_ = lean_box(0);
-v___x_100_ = lean_apply_1(v_h__3_93_, v___x_99_);
-return v___x_100_;
-}
-}
 }
 }
 lean_object* runtime_initialize_Init_Data_Iterators_Combinators_Monadic_Append(uint8_t builtin);

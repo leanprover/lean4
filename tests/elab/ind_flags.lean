@@ -155,7 +155,6 @@ def scratchElabInductive (cmd : Syntax) : CommandElabM Block := do
   -- Skip the auxiliary constructions, some of which do not cope with all flags
   let opts := (← getOptions)
     |>.set `genInjectivity false |>.set `genSizeOfSpec false
-    |>.set `bootstrap.inductiveCheckResultingUniverse false
   withScope (fun sc => { sc with opts }) do
     elabCommand cmd
   let env' ← getEnv

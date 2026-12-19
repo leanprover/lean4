@@ -3,6 +3,8 @@ module
 /-!
 `builtin_initialize` and `initialize` in a `module` without `private`/`public` should work, even
 when the type references a non-public declaration.
+
+Named initialization functions must be declared in the same module as the constant (#17181).
 -/
 
 structure MyState where
@@ -25,3 +27,13 @@ initialize myRef : IO.Ref Nat ← do
 
 initialize
   myRef.modify (· + 1)
+
+/-- error: initialization function `IO.currentDir` must be declared in the same module as `cwd` -/
+#guard_msgs in
+@[init IO.currentDir] opaque cwd : System.FilePath
+
+/-- error: initialization function `IO.currentDir` must be declared in the same module as `cwd'` -/
+#guard_msgs in
+@[builtin_init IO.currentDir] opaque cwd' : System.FilePath
+
+initialize localCwd : System.FilePath ← IO.currentDir

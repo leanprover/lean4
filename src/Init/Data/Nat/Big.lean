@@ -15,7 +15,7 @@ public import Init.Data.Nat.Big.Int
 # Big natural numbers
 
 The runtime represents a natural number that does not fit into a scalar as a `ByteArray` of
-little-endian 32-bit digits without leading zero digits, a `BigNat`. The modules
+little-endian 64-bit digits without leading zero digits, a `BigNat`. The modules
 `Init.Data.Nat.Big.Basic`, `Init.Data.Nat.Big.Mul` and `Init.Data.Nat.Big.Div` implement arithmetic
 on `BigNat`s, and `Init.Data.Nat.Big.Int` extends it to signed integers;
 `Init.Data.Nat.BigRuntime` builds the runtime's big `Nat` and `Int` primitives on top of them, and

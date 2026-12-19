@@ -288,7 +288,7 @@ example {α} (mask : Array Bool) (xs : Array α) : Array α := Id.run do
 -- Extracted from Lake.Build.Run. Tests if postponement and coercion insertion.
 example : StateM (Nat × String) Unit := do
   let resetCtrl ← modifyGet fun s => (s.fst, {s with snd := ""})
-  if resetCtrl.isValidChar then
+  if resetCtrl.IsValidChar then
     pure ()
 
 structure AppImplicitArg where s : Term

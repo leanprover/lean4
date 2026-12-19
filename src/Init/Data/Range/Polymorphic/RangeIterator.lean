@@ -237,7 +237,7 @@ private def Iterator.instFinitenessRelation [UpwardEnumerable α] [LE α] [Decid
     [LawfulUpwardEnumerable α] [Rxc.IsAlwaysFinite α] :
     FinitenessRelation (Rxc.Iterator α) Id where
   Rel it' it := it'.IsPlausibleSuccessorOf it
-  wf := by
+  wellFounded := by
     constructor
     intro it
     have hnone : ∀ bound, Acc (fun it' it : IterM (α := Rxc.Iterator α) Id α => it'.IsPlausibleSuccessorOf it)
@@ -288,8 +288,8 @@ instance Iterator.instFinite [UpwardEnumerable α] [LE α] [DecidableLE α]
 private def Iterator.instProductivenessRelation [UpwardEnumerable α] [LE α] [DecidableLE α]
     [LawfulUpwardEnumerable α] :
     ProductivenessRelation (Rxc.Iterator α) Id where
-  Rel := emptyWf.rel
-  wf := emptyWf.wf
+  Rel := WellFoundedRelation.empty.Rel
+  wellFounded := WellFoundedRelation.empty.wellFounded
   subrelation {it it'} h := by
     exfalso
     simp only [IterM.IsPlausibleSkipSuccessorOf, IterM.IsPlausibleStep,
@@ -455,7 +455,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LE α] [DecidableLE α
         (upperBound : α) (acc : γ) (next : α) (h : LargeEnough next)
         (f : (out : α) → LargeEnough out → out ≤ upperBound → (c : γ) → n (Subtype (Pl out c))) : n γ :=
       haveI : Nonempty γ := ⟨acc⟩
-      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel _ Id Pl) (fun x => (⟨Rxc.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
+      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel _ Id Pl) (fun x => (⟨Rxc.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
         (fun next acc (h : LargeEnough next) G => do
           if hu : next ≤ upperBound then
             match ← f next h hu acc with
@@ -483,9 +483,9 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LE α] [DecidableLE α
       exact UpwardEnumerable.le_iff.mpr (UpwardEnumerable.le_refl _)
     case decreasing =>
       simp_wf
-      simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+      simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
-private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α] [LE α] [DecidableLE α]
+private noncomputable def Iterator.instIteratorLoop.loop.wellFounded [UpwardEnumerable α] [LE α] [DecidableLE α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
     {n : Type u → Type w} [Monad n] (γ : Type u)
     (Pl : α → γ → ForInStep γ → Prop)
@@ -499,29 +499,29 @@ private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α
     | ⟨.yield acc', _⟩ =>
       match hs : UpwardEnumerable.succ? next with
       | some next' =>
-        loop.wf γ Pl wf LargeEnough hl upperBound acc' next' (hl _ _ ?hle h) f
+        loop.wellFounded γ Pl wf LargeEnough hl upperBound acc' next' (hl _ _ ?hle h) f
       | none => return acc'
     | ⟨.done acc', _⟩ => return acc'
   else
     return acc
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 where finally
   case hle =>
     simp only [UpwardEnumerable.le_iff]
     refine ⟨1, ?_⟩
     simpa [succMany?_one] using hs
 
-private theorem Iterator.instIteratorLoop.loop_eq_wf [UpwardEnumerable α] [LE α] [DecidableLE α]
+private theorem Iterator.instIteratorLoop.loop_eq_wellFounded [UpwardEnumerable α] [LE α] [DecidableLE α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α] [Monad n] [LawfulMonad n]
     {γ LargeEnough hl upperBound} {next hn} {acc} (Pl wf f) :
     loop γ Pl LargeEnough hl upperBound acc next hn f =
-      loop.wf (α := α) (n := n) γ Pl wf LargeEnough hl upperBound acc next hn f := by
+      loop.wellFounded (α := α) (n := n) γ Pl wf LargeEnough hl upperBound acc next hn f := by
   haveI : Nonempty γ := ⟨acc⟩
   rw [loop, WellFounded.extrinsicFix₃_eq_fix]; rotate_left
-  · exact InvImage.wf _ wf
-  · fun_induction loop.wf γ Pl wf LargeEnough hl upperBound acc  next hn f
+  · exact WellFounded.invImage _ wf
+  · fun_induction loop.wellFounded γ Pl wf LargeEnough hl upperBound acc  next hn f
     · rw [WellFounded.fix_eq]
       simp only [↓reduceDIte, *]
       apply bind_congr; intro forInStep
@@ -534,7 +534,7 @@ private theorem Iterator.instIteratorLoop.loop_eq_wf [UpwardEnumerable α] [LE �
     · rw [WellFounded.fix_eq]
       simp_all
 
-private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LE α] [DecidableLE α]
+private theorem Iterator.instIteratorLoop.loopWellFounded_eq [UpwardEnumerable α] [LE α] [DecidableLE α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
     {n : Type u → Type w} [Monad n] [LawfulMonad n] (γ : Type u)
     {lift} [instLawfulMonadLiftFunction : Std.Internal.LawfulMonadLiftBindFunction (m := Id) (n := n) lift]
@@ -543,7 +543,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LE α
     (LargeEnough : α → Prop) (hl : ∀ a b : α, a ≤ b → LargeEnough a → LargeEnough b)
     (upperBound : α) (acc : γ) (next : α) (h : LargeEnough next)
     (f : (out : α) → LargeEnough out → out ≤ upperBound → (c : γ) → n (Subtype (fun s : ForInStep γ => Pl out c s))) :
-    loop.wf γ Pl wf LargeEnough hl upperBound acc next h f = (do
+    loop.wellFounded γ Pl wf LargeEnough hl upperBound acc next h f = (do
       if hu : next ≤ upperBound then
         match ← f next h hu acc with
         | ⟨.yield acc', _⟩ =>
@@ -563,12 +563,12 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LE α
         | ⟨.done acc', _⟩ => return acc'
       else return acc) := by
   haveI : Nonempty γ := ⟨acc⟩
-  rw [loop.wf]
+  rw [loop.wellFounded]
   congr 1; ext hu
   apply bind_congr; intro forInStep
   split
   · split
-    · rw [loopWf_eq (lift := lift) _ Pl wf]
+    · rw [loopWellFounded_eq (lift := lift) _ Pl wf]
       rw [IterM.DefaultConsumers.forIn'_eq_match_step (lift := lift) Pl wf]; rotate_left
       · simp only [IterM.step_mk, Monadic.step_eq_step, Monadic.step,
           Shrink.inflate_deflate, instLawfulMonadLiftFunction.liftBind_pure, *]
@@ -588,7 +588,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LE α
   · simp
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α] [LE α] [DecidableLE α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
@@ -596,21 +596,21 @@ instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α] [LE α] [Decidabl
     LawfulIteratorLoop (Rxc.Iterator α) Id n where
   lawful := by
     intro lift instLawfulMonadLiftFunction γ it init Pl wf f
-    simp only [IteratorLoop.forIn, IterM.DefaultConsumers.forIn'_eq_wf Pl wf]
-    rw [IterM.DefaultConsumers.forIn'.wf]
+    simp only [IteratorLoop.forIn, IterM.DefaultConsumers.forIn'_eq_wellFounded Pl wf]
+    rw [IterM.DefaultConsumers.forIn'.wellFounded]
     split; rotate_left
     · simp only [IterM.step_eq,
       Internal.LawfulMonadLiftBindFunction.liftBind_pure (liftBind := lift), Shrink.inflate_deflate]
       simp [Monadic.step]
     rename_i next _
-    rw [instIteratorLoop.loop_eq_wf Pl wf, instIteratorLoop.loopWf_eq (lift := lift)]
+    rw [instIteratorLoop.loop_eq_wellFounded Pl wf, instIteratorLoop.loopWellFounded_eq (lift := lift)]
     simp only [IterM.step_mk, Monadic.step_eq_step, Monadic.step,
       instLawfulMonadLiftFunction.liftBind_pure, Shrink.inflate_deflate]
     split
     · apply bind_congr; intro forInStep
       split
       · simp only
-        rw [← IterM.DefaultConsumers.forIn'_eq_wf Pl wf _]
+        rw [← IterM.DefaultConsumers.forIn'_eq_wellFounded Pl wf _]
         apply IterM.DefaultConsumers.forIn'_eq_forIn' Pl wf <;> all_goals (intros; rfl)
       · simp
     · simp
@@ -817,7 +817,7 @@ private def Iterator.instFinitenessRelation [UpwardEnumerable α] [LT α] [Decid
     [LawfulUpwardEnumerable α] [Rxo.IsAlwaysFinite α] :
     FinitenessRelation (Rxo.Iterator α) Id where
   Rel it' it := it'.IsPlausibleSuccessorOf it
-  wf := by
+  wellFounded := by
     constructor
     intro it
     have hnone : ∀ bound, Acc (fun it' it : IterM (α := Rxo.Iterator α) Id α => it'.IsPlausibleSuccessorOf it)
@@ -868,8 +868,8 @@ instance Iterator.instFinite [UpwardEnumerable α] [LT α] [DecidableLT α]
 private def Iterator.instProductivenessRelation [UpwardEnumerable α] [LT α] [DecidableLT α]
     [LawfulUpwardEnumerable α] :
     ProductivenessRelation (Rxo.Iterator α) Id where
-  Rel := emptyWf.rel
-  wf := emptyWf.wf
+  Rel := WellFoundedRelation.empty.Rel
+  wellFounded := WellFoundedRelation.empty.wellFounded
   subrelation {it it'} h := by
     exfalso
     simp only [IterM.IsPlausibleSkipSuccessorOf, IterM.IsPlausibleStep,
@@ -1036,7 +1036,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LT α] [DecidableLT α
         (upperBound : α) (acc : γ) (next : α) (h : LargeEnough next)
         (f : (out : α) → LargeEnough out → out < upperBound → (c : γ) → n (Subtype (Pl out c))) : n γ :=
       haveI : Nonempty γ := ⟨acc⟩
-      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel _ Id Pl) (fun x => (⟨Rxo.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
+      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel _ Id Pl) (fun x => (⟨Rxo.Iterator.mk (some x.1) upperBound⟩, x.2.1)))
         (fun next acc (h : LargeEnough next) G => do
           if hu : next < upperBound then
             match ← f next h hu acc with
@@ -1060,9 +1060,9 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LT α] [DecidableLT α
     case hle'' =>
       exact UpwardEnumerable.le_refl _
     case decreasing =>
-      simp_wf; simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+      simp_wf; simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
-private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α] [LT α] [DecidableLT α]
+private noncomputable def Iterator.instIteratorLoop.loop.wellFounded [UpwardEnumerable α] [LT α] [DecidableLT α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
     {n : Type u → Type w} [Monad n] (γ : Type u)
     (Pl : α → γ → ForInStep γ → Prop)
@@ -1076,28 +1076,28 @@ private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α
     | ⟨.yield acc', _⟩ =>
       match hs : UpwardEnumerable.succ? next with
       | some next' =>
-        loop.wf γ Pl wf LargeEnough hl upperBound acc' next' (hl _ _ ?hle h) f
+        loop.wellFounded γ Pl wf LargeEnough hl upperBound acc' next' (hl _ _ ?hle h) f
       | none => return acc'
     | ⟨.done acc', _⟩ => return acc'
   else
     return acc
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 where finally
   case hle =>
     refine ⟨1, ?_⟩
     simpa [succMany?_one] using hs
 
-private theorem Iterator.instIteratorLoop.loop_eq_wf [UpwardEnumerable α] [LT α] [DecidableLT α]
+private theorem Iterator.instIteratorLoop.loop_eq_wellFounded [UpwardEnumerable α] [LT α] [DecidableLT α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α] [Monad n] [LawfulMonad n]
     {γ LargeEnough hl upperBound} {next hn} {acc} (Pl wf f) :
     loop γ Pl LargeEnough hl upperBound acc next hn f =
-      loop.wf (α := α) (n := n) γ Pl wf LargeEnough hl upperBound acc next hn f := by
+      loop.wellFounded (α := α) (n := n) γ Pl wf LargeEnough hl upperBound acc next hn f := by
   haveI : Nonempty γ := ⟨acc⟩
   rw [loop, WellFounded.extrinsicFix₃_eq_fix]; rotate_left
-  · exact InvImage.wf _ wf
-  · fun_induction loop.wf γ Pl wf LargeEnough hl upperBound acc  next hn f
+  · exact WellFounded.invImage _ wf
+  · fun_induction loop.wellFounded γ Pl wf LargeEnough hl upperBound acc  next hn f
     · rw [WellFounded.fix_eq]
       simp only [↓reduceDIte, *]
       apply bind_congr; intro forInStep
@@ -1110,7 +1110,7 @@ private theorem Iterator.instIteratorLoop.loop_eq_wf [UpwardEnumerable α] [LT �
     · rw [WellFounded.fix_eq]
       simp_all
 
-private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LT α] [DecidableLT α]
+private theorem Iterator.instIteratorLoop.loopWellFounded_eq [UpwardEnumerable α] [LT α] [DecidableLT α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
     {n : Type u → Type w} [Monad n] [LawfulMonad n] (γ : Type u)
     {lift} [instLawfulMonadLiftFunction : Std.Internal.LawfulMonadLiftBindFunction (m := Id) (n := n) lift]
@@ -1119,7 +1119,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LT α
     (LargeEnough : α → Prop) (hl : ∀ a b : α, UpwardEnumerable.LE a b → LargeEnough a → LargeEnough b)
     (upperBound : α) (acc : γ) (next : α) (h : LargeEnough next)
     (f : (out : α) → LargeEnough out → out < upperBound → (c : γ) → n (Subtype (fun s : ForInStep γ => Pl out c s))) :
-    loop.wf γ Pl wf LargeEnough hl upperBound acc next h f = (do
+    loop.wellFounded γ Pl wf LargeEnough hl upperBound acc next h f = (do
       if hu : next < upperBound then
         match ← f next h hu acc with
         | ⟨.yield acc', _⟩ =>
@@ -1139,12 +1139,12 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LT α
         | ⟨.done acc', _⟩ => return acc'
       else return acc) := by
   haveI : Nonempty γ := ⟨acc⟩
-  rw [loop.wf]
+  rw [loop.wellFounded]
   congr 1; ext hu
   apply bind_congr; intro forInStep
   split
   · split
-    · rw [loopWf_eq (lift := lift) _ Pl wf]
+    · rw [loopWellFounded_eq (lift := lift) _ Pl wf]
       rw [IterM.DefaultConsumers.forIn'_eq_match_step (lift := lift) Pl wf]; rotate_left
       · simp only [IterM.step_eq, Monadic.step,
           Shrink.inflate_deflate, instLawfulMonadLiftFunction.liftBind_pure, *]
@@ -1159,7 +1159,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α] [LT α
   · simp
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next, upperBound⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α] [LT α] [DecidableLT α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α]
@@ -1167,19 +1167,19 @@ instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α] [LT α] [Decidabl
     LawfulIteratorLoop (Rxo.Iterator α) Id n where
   lawful := by
     intro lift instLawfulMonadLiftFunction γ it init Pl wf f
-    simp only [IteratorLoop.forIn, IterM.DefaultConsumers.forIn'_eq_wf Pl wf]
-    rw [IterM.DefaultConsumers.forIn'.wf]
+    simp only [IteratorLoop.forIn, IterM.DefaultConsumers.forIn'_eq_wellFounded Pl wf]
+    rw [IterM.DefaultConsumers.forIn'.wellFounded]
     split; rotate_left
     · simp [IterM.step_eq, Monadic.step, Internal.LawfulMonadLiftBindFunction.liftBind_pure (liftBind := lift)]
     rename_i next _
-    rw [instIteratorLoop.loop_eq_wf Pl wf, instIteratorLoop.loopWf_eq (lift := lift)]
+    rw [instIteratorLoop.loop_eq_wellFounded Pl wf, instIteratorLoop.loopWellFounded_eq (lift := lift)]
     simp only [IterM.step_eq, Monadic.step, instLawfulMonadLiftFunction.liftBind_pure,
       Shrink.inflate_deflate]
     split
     · apply bind_congr; intro forInStep
       split
       · simp only
-        rw [← IterM.DefaultConsumers.forIn'_eq_wf Pl wf _]
+        rw [← IterM.DefaultConsumers.forIn'_eq_wellFounded Pl wf _]
         apply IterM.DefaultConsumers.forIn'_eq_forIn' Pl wf <;> all_goals (intros; rfl)
       · simp
     · simp
@@ -1336,7 +1336,7 @@ private def Iterator.instFinitenessRelation [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [Rxi.IsAlwaysFinite α] :
     FinitenessRelation (Rxi.Iterator α) Id where
   Rel it' it := it'.IsPlausibleSuccessorOf it
-  wf := by
+  wellFounded := by
     constructor
     intro it
     have hnone : Acc (fun it' it : IterM (α := Rxi.Iterator α) Id α => it'.IsPlausibleSuccessorOf it)
@@ -1379,8 +1379,8 @@ instance Iterator.instFinite [UpwardEnumerable α]
 private def Iterator.instProductivenessRelation [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] :
     ProductivenessRelation (Rxi.Iterator α) Id where
-  Rel := emptyWf.rel
-  wf := emptyWf.wf
+  Rel := WellFoundedRelation.empty.Rel
+  wellFounded := WellFoundedRelation.empty.wellFounded
   subrelation {it it'} h := by
     exfalso
     simp only [IterM.IsPlausibleSkipSuccessorOf, IterM.IsPlausibleStep,
@@ -1517,7 +1517,7 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LawfulUpwardEnumerable
         (acc : γ) (next : α) (h : LargeEnough next)
         (f : (out : α) → LargeEnough out → (c : γ) → n (Subtype (Pl out c))) : n γ :=
       haveI : Nonempty γ := ⟨acc⟩
-      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel _ Id Pl) (fun x => (⟨Rxi.Iterator.mk (some x.1)⟩, x.2.1)))
+      WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel _ Id Pl) (fun x => (⟨Rxi.Iterator.mk (some x.1)⟩, x.2.1)))
         (fun next acc (h : LargeEnough next) G => do
           match ← f next h acc with
           | ⟨.yield acc', h'⟩ =>
@@ -1537,9 +1537,9 @@ instance Iterator.instIteratorLoop [UpwardEnumerable α] [LawfulUpwardEnumerable
     case hle'' =>
       exact UpwardEnumerable.le_refl _
     case decreasing =>
-      simp_wf; simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+      simp_wf; simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
-private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α]
+private noncomputable def Iterator.instIteratorLoop.loop.wellFounded [UpwardEnumerable α]
     [LawfulUpwardEnumerable α]
     {n : Type u → Type w} [Monad n] (γ : Type u)
     (Pl : α → γ → ForInStep γ → Prop)
@@ -1552,26 +1552,26 @@ private noncomputable def Iterator.instIteratorLoop.loop.wf [UpwardEnumerable α
     | ⟨.yield acc', _⟩ =>
       match hs : UpwardEnumerable.succ? next with
       | some next' =>
-        loop.wf γ Pl wf LargeEnough hl acc' next' (hl _ _ ?hle h) f
+        loop.wellFounded γ Pl wf LargeEnough hl acc' next' (hl _ _ ?hle h) f
       | none => return acc'
     | ⟨.done acc', _⟩ => return acc'
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 where finally
   case hle =>
     refine ⟨1, ?_⟩
     simpa [succMany?_one] using hs
 
-private theorem Iterator.instIteratorLoop.loop_eq_wf [UpwardEnumerable α]
+private theorem Iterator.instIteratorLoop.loop_eq_wellFounded [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [Monad n] [LawfulMonad n]
     {γ LargeEnough hl} {next hn} {acc} (Pl wf f) :
     loop γ Pl LargeEnough hl acc next hn f =
-      loop.wf (α := α) (n := n) γ Pl wf LargeEnough hl acc next hn f := by
+      loop.wellFounded (α := α) (n := n) γ Pl wf LargeEnough hl acc next hn f := by
   haveI : Nonempty γ := ⟨acc⟩
   rw [loop, WellFounded.extrinsicFix₃_eq_fix]; rotate_left
-  · exact InvImage.wf _ wf
-  · fun_induction loop.wf γ Pl wf LargeEnough hl acc  next hn f
+  · exact WellFounded.invImage _ wf
+  · fun_induction loop.wellFounded γ Pl wf LargeEnough hl acc  next hn f
     · rw [WellFounded.fix_eq]
       apply bind_congr; intro forInStep
       split
@@ -1581,7 +1581,7 @@ private theorem Iterator.instIteratorLoop.loop_eq_wf [UpwardEnumerable α]
         · simp
       · simp
 
-private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α]
+private theorem Iterator.instIteratorLoop.loopWellFounded_eq [UpwardEnumerable α]
     [LawfulUpwardEnumerable α]
     {n : Type u → Type w} [Monad n] [LawfulMonad n] (γ : Type u)
     {lift} [instLawfulMonadLiftFunction : Std.Internal.LawfulMonadLiftBindFunction (m := Id) (n := n) lift]
@@ -1590,7 +1590,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α]
     (LargeEnough : α → Prop) (hl : ∀ a b : α, UpwardEnumerable.LE a b → LargeEnough a → LargeEnough b)
     (acc : γ) (next : α) (h : LargeEnough next)
     (f : (out : α) → LargeEnough out → (c : γ) → n (Subtype (fun s : ForInStep γ => Pl out c s))) :
-    loop.wf γ Pl wf LargeEnough hl acc next h f = (do
+    loop.wellFounded γ Pl wf LargeEnough hl acc next h f = (do
         match ← f next h acc with
         | ⟨.yield acc', _⟩ =>
           letI it' : IterM (α := Rxi.Iterator α) Id α := ⟨⟨succ? next⟩⟩
@@ -1605,11 +1605,11 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α]
               acc'
         | ⟨.done acc', _⟩ => return acc') := by
   haveI : Nonempty γ := ⟨acc⟩
-  rw [loop.wf]
+  rw [loop.wellFounded]
   apply bind_congr; intro forInStep
   split
   · split
-    · rw [loopWf_eq (lift := lift) _ Pl wf]
+    · rw [loopWellFounded_eq (lift := lift) _ Pl wf]
       rw [IterM.DefaultConsumers.forIn'_eq_match_step (lift := lift) Pl wf]; rotate_left
       · simp only [Monadic.step_eq_step, Monadic.step,
           Shrink.inflate_deflate, instLawfulMonadLiftFunction.liftBind_pure, *]
@@ -1622,7 +1622,7 @@ private theorem Iterator.instIteratorLoop.loopWf_eq [UpwardEnumerable α]
   · simp
 termination_by Internal.IteratorLoop.WithWF.mk ⟨⟨some next⟩⟩ acc (hwf := wf)
 decreasing_by
-  simp [IteratorLoop.rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
+  simp [IteratorLoop.Rel, Monadic.isPlausibleStep_iff, Monadic.step, *]
 
 instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α]
     [LawfulUpwardEnumerable α]
@@ -1630,18 +1630,18 @@ instance Iterator.instLawfulIteratorLoop [UpwardEnumerable α]
     LawfulIteratorLoop (Rxi.Iterator α) Id n where
   lawful := by
     intro lift instLawfulMonadLiftFunction γ it init Pl wf f
-    simp only [IteratorLoop.forIn, IterM.DefaultConsumers.forIn'_eq_wf Pl wf]
-    rw [IterM.DefaultConsumers.forIn'.wf]
+    simp only [IteratorLoop.forIn, IterM.DefaultConsumers.forIn'_eq_wellFounded Pl wf]
+    rw [IterM.DefaultConsumers.forIn'.wellFounded]
     split; rotate_left
     · simp [Monadic.step_eq_step, Monadic.step, Internal.LawfulMonadLiftBindFunction.liftBind_pure]
     rename_i next _
-    rw [instIteratorLoop.loop_eq_wf Pl wf, instIteratorLoop.loopWf_eq (lift := lift)]
+    rw [instIteratorLoop.loop_eq_wellFounded Pl wf, instIteratorLoop.loopWellFounded_eq (lift := lift)]
     simp only [Monadic.step_eq_step, Monadic.step, instLawfulMonadLiftFunction.liftBind_pure,
       Shrink.inflate_deflate]
     apply bind_congr; intro forInStep
     split
     · simp only
-      rw [← IterM.DefaultConsumers.forIn'_eq_wf Pl wf _]
+      rw [← IterM.DefaultConsumers.forIn'_eq_wellFounded Pl wf _]
       apply IterM.DefaultConsumers.forIn'_eq_forIn' Pl wf <;> all_goals (intros; rfl)
     · simp
 

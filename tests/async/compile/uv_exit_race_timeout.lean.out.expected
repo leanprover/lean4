@@ -1,0 +1,4 @@
+Async.race: work
+ContextAsync.race: work
+Selectable.one: work
+exit code 7

@@ -42,7 +42,7 @@ structure S6.{u, v} (α : Sort (max u v)) (β : Type v) where
 def ex6.{u, v} (α : Sort (max u v)) (β : Type v) (σ : Sort max u (v+1)) (h : σ = S6.{u, v} α β) : True :=
   trivial
 
-structure S7.{u, v} (α : Sort u) (β : Sort v) : Sort (max u v) where  -- Error: invalid universe polymorphic type
+structure S7.{u, v} (α : Sort u) (β : Sort v) : Sort (max u v) where  -- Sort-polymorphic
   (a : α) (b : β)
 
 end Struct
@@ -70,7 +70,7 @@ inductive S5.{u, v} (α : Type (u+1)) (β : Type v)
 def ex5.{u, v} (α : Type (u+1)) (β : Type v) (σ : Type (max (u+1) v)) (h : σ = S5 α β) : True :=
   trivial
 
-inductive S6.{u, v} (α : Sort u) (β : Sort v) : Sort (max u v)  -- Warning: possibly too high
+inductive S6.{u, v} (α : Sort u) (β : Sort v) : Sort (max u v)  -- Sort-polymorphic
   | mk (a : α) (b : β)
 
 inductive Term

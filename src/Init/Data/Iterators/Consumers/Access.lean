@@ -33,7 +33,7 @@ def Iter.atIdxSlow? {α β} [Iterator α Id β]
     (n : Nat) (it : Iter (α := α) β) : Option β :=
   WellFounded.extrinsicFix₂ (C₂ := fun _ _ => Option β) (α := Iter (α := α) β) (β := fun _ => Nat)
     (InvImage
-      (Prod.Lex WellFoundedRelation.rel IterM.TerminationMeasures.Productive.Rel)
+      (Prod.Lex WellFoundedRelation.Rel IterM.TerminationMeasures.Productive.Rel)
       (fun p => (p.2, p.1.finitelyManySkips!)))
     (fun it n recur =>
       match it.step with
@@ -87,7 +87,7 @@ theorem Iter.atIdxSlow?.induct_unfolding {α β : Type u} [Iterator α Id β] [P
       all_goals try assumption
       apply Iter.atIdxSlow?.induct_unfolding <;> assumption
     · apply done_case <;> assumption
-  · exact InvImage.wf _ WellFoundedRelation.wf
+  · exact WellFounded.invImage _ WellFoundedRelation.wellFounded
 termination_by (n, it.finitelyManySkips)
 
 /--

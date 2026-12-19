@@ -77,6 +77,9 @@ unsafe def registerInitAttrUnsafe (attrName : Name) (runAfterImport : Bool) (ref
       | some initFnStx =>
         let initFnName ← Elab.realizeGlobalConstNoOverloadWithInfo initFnStx
         Core.checkDeprecatedAt initFnStx initFnName
+        if (← getEnv).isImportedConst initFnName then
+          throwErrorAt initFnStx "initialization function `{.ofConstName initFnName}` must be declared \
+            in the same module as `{.ofConstName declName}`"
         let initDecl ← getConstInfo initFnName
         match getIOTypeArg initDecl.type with
         | none => throwError "initialization function `{initFnName}` must have type of the form `IO <type>`"
@@ -107,11 +110,9 @@ def registerInitAttr (attrName : Name) (runAfterImport : Bool) (ref : Name := by
 Registers an initialization procedure. Initialization procedures are run in files that import the
 file they are defined in.
 
-This attribute comes in two kinds: Without arguments, the tagged declaration should have type
-`IO Unit` and are simply run during initialization. With a declaration name as a argument, the
-tagged declaration should be an opaque constant and the provided declaration name an action in `IO`
-that returns a value of the type of the tagged declaration. Such initialization procedures store
-the resulting value and make it accessible through the tagged declaration.
+Without arguments, `@[init]` runs the tagged declaration of type `IO Unit` during initialization.
+On an opaque constant of type `α`, `@[init f]` runs `f : IO α` and stores the result as the value
+of the constant. The function `f` must be declared in the same module as the constant.
 
 The `initialize` command should usually be preferred over using this attribute directly.
 -/

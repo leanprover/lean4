@@ -12,6 +12,7 @@ module
 
 prelude
 public import Lean.Elab.Command
+public import Lean.Data.Lsp.Internal
 
 public section
 
@@ -42,6 +43,17 @@ deriving Nonempty
 instance : ToSnapshotTree CommandResultSnapshot where
   toSnapshotTreeM s := return ⟨← Snapshot.transform s.toSnapshot, #[]⟩
 
+/-- State after all elaboration tasks of a command are finished. -/
+structure CommandFinishedSnapshot extends Language.Snapshot where
+  /--
+  `.ilean` references of the command. Under `internal.cmdlineSnapshots`, these are stored in place
+  of `infoTree?` if `internal.cmdlineIleanRefs` is set.
+  -/
+  ileanRefs? : Option (Array Lsp.DetachedRef) := none
+deriving Nonempty
+instance : ToSnapshotTree CommandFinishedSnapshot where
+  toSnapshotTreeM s := return ⟨← Snapshot.transform s.toSnapshot, #[]⟩
+
 /--
 State before a command is elaborated. This is separate from `CommandParsedSnapshot` so that all
 snapshots belonging to a command are grouped below a task with the command's syntax tree.
@@ -57,7 +69,7 @@ structure CommandElaboratingSnapshot extends Snapshot where
   /--
   State after all elaborator tasks are finished. In particular, contains the complete info tree.
   -/
-  infoTreeSnap : SnapshotTask SnapshotLeaf
+  infoTreeSnap : SnapshotTask CommandFinishedSnapshot
   /-- Additional, untyped snapshots used for reporting, not reuse. -/
   reportSnap : SnapshotTask SnapshotTree
 deriving Nonempty

@@ -16,7 +16,7 @@ def logic : Section where
   types := #[
     ``Eq, ``HEq, ``True, ``False, ``Not, ``And, ``Or, ``Nonempty, ``Decidable, ``DecidablePred,
     ``DecidableRel, ``DecidableEq, ``Trans, ``Iff, ``Exists, ``Ne, ``Subsingleton, ``Equivalence,
-    ``emptyRelation, ``Subrelation, ``Relation.TransGen, ``Setoid, ``Setoid.r, ``Quotient, ``Squash,
+    ``emptyRelation, ``Subrelation, ``Relation.TransGen, ``Setoid, ``Setoid.Rel, ``Quotient, ``Squash,
     ``Std.Refl, ``Std.Antisymm, ``Std.Asymm, ``Std.Symm, ``Std.Total, ``Std.Irrefl,
     ``Std.Trichotomous, ``Function.Injective, ``Function.Surjective, ``Function.LeftInverse,
     ``Function.HasLeftInverse, ``Function.RightInverse, ``Function.HasRightInverse

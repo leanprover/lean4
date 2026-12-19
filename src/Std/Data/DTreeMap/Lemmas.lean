@@ -6130,14 +6130,18 @@ section Equiv
 
 /-- Implementation detail of the tree map -/
 @[instance_reducible]
-def isSetoid (α : Type u) (β : α → Type v) (cmp : α → α → Ordering := by exact compare) :
+def setoid (α : Type u) (β : α → Type v) (cmp : α → α → Ordering := by exact compare) :
     Setoid (Std.DTreeMap α β cmp) where
-  r := Equiv
-  iseqv := {
+  Rel := Equiv
+  equivalence := {
     refl _ := .rfl
     symm := .symm
     trans := .trans
   }
+
+@[deprecated setoid (since := "2026-12-17")]
+abbrev isSetoid (α : Type u) (β : α → Type v) (cmp : α → α → Ordering := by exact compare) :=
+  setoid α β cmp
 
 variable {t₁ t₂ : DTreeMap α β cmp}
 

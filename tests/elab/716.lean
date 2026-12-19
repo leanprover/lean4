@@ -13,8 +13,8 @@ private theorem is_equivalence : Equivalence (@eqv α) :=
   { refl := eqv.refl, symm := eqv.symm, trans := eqv.trans }
 
 instance uprodSetoid (α : Type u) : Setoid (α × α) where
-   r     := eqv
-   iseqv := is_equivalence
+   Rel := eqv
+   equivalence := is_equivalence
 
 def UProd (α : Type u) : Type u :=
   Quotient (uprodSetoid α)

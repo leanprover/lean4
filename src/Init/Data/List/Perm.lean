@@ -86,7 +86,10 @@ where the tail of the lists are not necessarily the same.
 
 theorem Perm.eqv (α) : Equivalence (@Perm α) := ⟨.refl, .symm, .trans⟩
 
-instance isSetoid (α) : Setoid (List α) := .mk Perm (Perm.eqv α)
+instance setoid (α) : Setoid (List α) := .mk Perm (Perm.eqv α)
+
+@[deprecated setoid (since := "2026-12-17")]
+abbrev isSetoid (α) := setoid α
 
 theorem Perm.mem_iff {a : α} {l₁ l₂ : List α} (p : l₁ ~ l₂) : a ∈ l₁ ↔ a ∈ l₂ := by
   induction p with

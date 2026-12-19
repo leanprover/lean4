@@ -23,7 +23,7 @@ module `Std.Data.ExtDHashMap.Lemmas`.
 set_option linter.missingDocs true
 set_option autoImplicit false
 
-attribute [local instance] Std.DHashMap.isSetoid
+attribute [local instance] Std.DHashMap.setoid
 
 universe u v w
 
@@ -65,7 +65,7 @@ structure ExtDHashMap (α : Type u) (β : α → Type v) [BEq α] [Hashable α] 
   /-- Internal implementation detail of the hash map. -/
   mk' ::
   /-- Internal implementation detail of the hash map. -/
-  inner : Quotient (DHashMap.isSetoid α β)
+  inner : Quotient (DHashMap.setoid α β)
 
 namespace ExtDHashMap
 

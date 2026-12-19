@@ -1612,28 +1612,34 @@ The `Quotient` type constructor requires a `Setoid` instance.
 -/
 class Setoid (α : Sort u) where
   /-- `x ≈ y` is the distinguished equivalence relation of a setoid. -/
-  r : α → α → Prop
+  Rel : α → α → Prop
   /-- The relation `x ≈ y` is an equivalence relation. -/
-  iseqv : Equivalence r
+  equivalence : Equivalence Rel
 
 instance {α : Sort u} [Setoid α] : HasEquiv α :=
-  ⟨Setoid.r⟩
+  ⟨Setoid.Rel⟩
 
 namespace Setoid
 
 variable {α : Sort u} [Setoid α]
 
+@[deprecated Setoid.Rel (since := "2026-12-17")]
+abbrev r : α → α → Prop := Setoid.Rel
+
+@[deprecated Setoid.equivalence (since := "2026-12-17")]
+theorem iseqv : Equivalence (Setoid.Rel (α := α)) := Setoid.equivalence
+
 /-- A setoid's equivalence relation is reflexive. -/
 theorem refl (a : α) : a ≈ a :=
-  iseqv.refl a
+  equivalence.refl a
 
 /-- A setoid's equivalence relation is symmetric. -/
 theorem symm {a b : α} (hab : a ≈ b) : b ≈ a :=
-  iseqv.symm hab
+  equivalence.symm hab
 
 /-- A setoid's equivalence relation is transitive. -/
 theorem trans {a b c : α} (hab : a ≈ b) (hbc : b ≈ c) : a ≈ c :=
-  iseqv.trans hab hbc
+  equivalence.trans hab hbc
 
 end Setoid
 
@@ -1959,9 +1965,9 @@ equivalence relation are considered equal. The equivalence relation is given by 
 `Setoid`.
 
 Set-theoretically, `Quotient s` can seen as the set of equivalence classes of `α` modulo the
-`Setoid` instance's relation `s.r`. Functions from `Quotient s` must prove that they respect `s.r`:
+`Setoid` instance's relation `s.Rel`. Functions from `Quotient s` must prove that they respect `s.Rel`:
 to define a function `f : Quotient s → β`, it is necessary to provide `f' : α → β` and prove that
-for all `x : α` and `y : α`, `s.r x y → f' x = f' y`. `Quotient.lift` implements this operation.
+for all `x : α` and `y : α`, `s.Rel x y → f' x = f' y`. `Quotient.lift` implements this operation.
 
 The key quotient operators are:
  * `Quotient.mk` places elements of the underlying type `α` into the quotient.
@@ -1975,7 +1981,7 @@ that the relation is an equivalence relation. `Quotient` should be used instead 
 relations that actually are equivalence relations.
 -/
 def Quotient {α : Sort u} (s : Setoid α) :=
-  @Quot α Setoid.r
+  @Quot α Setoid.Rel
 
 namespace Quotient
 
@@ -1986,12 +1992,12 @@ relation.
 The setoid instance is provided explicitly. `Quotient.mk'` uses instance synthesis instead.
 
 Given `v : α`, `Quotient.mk s v : Quotient s` is like `v`, except all observations of `v`'s value
-must respect `s.r`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
-as the mapping respects `s.r`.
+must respect `s.Rel`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
+as the mapping respects `s.Rel`.
 -/
 @[inline]
 protected def mk {α : Sort u} (s : Setoid α) (a : α) : Quotient s :=
-  Quot.mk Setoid.r a
+  Quot.mk Setoid.Rel a
 
 /--
 Places an element of a type into the quotient that equates terms according to an equivalence
@@ -2001,8 +2007,8 @@ The equivalence relation is found by synthesizing a `Setoid` instance. `Quotient
 the instance to be provided explicitly.
 
 Given `v : α`, `Quotient.mk' v : Quotient s` is like `v`, except all observations of `v`'s value
-must respect `s.r`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
-as the mapping respects `s.r`.
+must respect `s.Rel`. `Quotient.lift` allows values in a quotient to be mapped to other types, so long
+as the mapping respects `s.Rel`.
 
 -/
 @[implicit_reducible]
@@ -2024,7 +2030,7 @@ Lifts a function from an underlying type to a function on a quotient, requiring 
 quotient's equivalence relation.
 
 Given `s : Setoid α` and a quotient `Quotient s`, applying a function `f : α → β` requires a proof
-`h` that `f` respects the equivalence relation `s.r`. In this case, the function
+`h` that `f` respects the equivalence relation `s.Rel`. In this case, the function
 `Quotient.lift f h : Quotient s → β` computes the same values as `f`.
 
 `Quotient.liftOn` is a version of this operation that takes the quotient value as its first explicit
@@ -2045,7 +2051,7 @@ Lifts a function from an underlying type to a function on a quotient, requiring 
 quotient's equivalence relation.
 
 Given `s : Setoid α` and a quotient value `q : Quotient s`, applying a function `f : α → β` requires
-a proof `c` that `f` respects the equivalence relation `s.r`. In this case, the term
+a proof `c` that `f` respects the equivalence relation `s.Rel`. In this case, the term
 `Quotient.liftOn q f h : β` reduces to the result of applying `f` to the underlying `α` value.
 
 `Quotient.lift` is a version of this operation that takes the quotient value last, rather than

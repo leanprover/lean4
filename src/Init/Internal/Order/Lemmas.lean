@@ -596,14 +596,14 @@ theorem monotone_findSomeRevM?
     (f : γ → α → m (Option β)) (xs : Array α) (hmono : monotone f) :
     monotone (fun x => xs.findSomeRevM? (f x)) := by
   unfold Array.findSomeRevM?
-  suffices ∀ i (h : i ≤ xs.size), monotone (fun x => Array.findSomeRevM?.find (f x) xs i h) by apply this
-  intro i h
-  induction i, h using Array.findSomeRevM?.find.induct with
-  | case1 =>
-    unfold Array.findSomeRevM?.find
+  suffices ∀ l, monotone (fun x => Array.findSomeRevM?.go (f x) l) by apply this
+  intro l
+  induction l with
+  | nil =>
+    unfold Array.findSomeRevM?.go
     apply monotone_const
-  | case2 _ _ _ ih =>
-    unfold Array.findSomeRevM?.find
+  | cons a l ih =>
+    unfold Array.findSomeRevM?.go
     apply monotone_bind
     · apply monotone_apply
       apply hmono

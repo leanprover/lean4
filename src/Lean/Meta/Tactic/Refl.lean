@@ -44,15 +44,12 @@ literal (see `Config.stringLitToCtor`). Otherwise, executes `prove`, and tries `
 restriction if `prove` fails. `rfl` must throw an exception if it fails.
 -/
 def reflOrProve (rfl : MetaM Unit) (prove : MetaM Unit) : MetaM Unit := do
+  let s ← saveState
   try
-    withoutStringLitToCtor rfl
-  catch _ =>
-    let s ← saveState
-    try
-      prove
-    catch ex =>
-      s.restore
-      try rfl catch _ => throw ex
+    prove
+  catch ex =>
+    s.restore
+    try rfl catch _ => throw ex
 
 /--
 Try to apply `heq_of_eq`. If successful, then return new goal, otherwise return `mvarId`.

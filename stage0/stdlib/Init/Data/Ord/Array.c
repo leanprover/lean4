@@ -27,10 +27,6 @@ LEAN_EXPORT uint8_t l_Array_compareLex(lean_object*, lean_object*, lean_object*,
 LEAN_EXPORT lean_object* l_Array_compareLex___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Array_instOrd___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Array_instOrd(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter___redArg(uint8_t, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter(lean_object*, uint8_t, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Array_compareLex_go___redArg(lean_object* v_cmp_1_, lean_object* v_a_u2081_2_, lean_object* v_a_u2082_3_, lean_object* v_i_4_){
 _start:
 {
@@ -189,94 +185,6 @@ v___x_67_ = lean_alloc_closure((void*)(l_Array_compareLex___boxed), 4, 2);
 lean_closure_set(v___x_67_, 0, lean_box(0));
 lean_closure_set(v___x_67_, 1, v_inst_66_);
 return v___x_67_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter___redArg(uint8_t v_x_68_, lean_object* v_h__1_69_, lean_object* v_h__2_70_, lean_object* v_h__3_71_){
-_start:
-{
-switch(v_x_68_)
-{
-case 0:
-{
-lean_object* v___x_72_; lean_object* v___x_73_; 
-lean_dec(v_h__3_71_);
-lean_dec(v_h__2_70_);
-v___x_72_ = lean_box(0);
-v___x_73_ = lean_apply_1(v_h__1_69_, v___x_72_);
-return v___x_73_;
-}
-case 1:
-{
-lean_object* v___x_74_; lean_object* v___x_75_; 
-lean_dec(v_h__3_71_);
-lean_dec(v_h__1_69_);
-v___x_74_ = lean_box(0);
-v___x_75_ = lean_apply_1(v_h__2_70_, v___x_74_);
-return v___x_75_;
-}
-default: 
-{
-lean_object* v___x_76_; lean_object* v___x_77_; 
-lean_dec(v_h__2_70_);
-lean_dec(v_h__1_69_);
-v___x_76_ = lean_box(0);
-v___x_77_ = lean_apply_1(v_h__3_71_, v___x_76_);
-return v___x_77_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter___redArg___boxed(lean_object* v_x_78_, lean_object* v_h__1_79_, lean_object* v_h__2_80_, lean_object* v_h__3_81_){
-_start:
-{
-uint8_t v_x_33__boxed_82_; lean_object* v_res_83_; 
-v_x_33__boxed_82_ = lean_unbox(v_x_78_);
-v_res_83_ = l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter___redArg(v_x_33__boxed_82_, v_h__1_79_, v_h__2_80_, v_h__3_81_);
-return v_res_83_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter(lean_object* v_motive_84_, uint8_t v_x_85_, lean_object* v_h__1_86_, lean_object* v_h__2_87_, lean_object* v_h__3_88_){
-_start:
-{
-switch(v_x_85_)
-{
-case 0:
-{
-lean_object* v___x_89_; lean_object* v___x_90_; 
-lean_dec(v_h__3_88_);
-lean_dec(v_h__2_87_);
-v___x_89_ = lean_box(0);
-v___x_90_ = lean_apply_1(v_h__1_86_, v___x_89_);
-return v___x_90_;
-}
-case 1:
-{
-lean_object* v___x_91_; lean_object* v___x_92_; 
-lean_dec(v_h__3_88_);
-lean_dec(v_h__1_86_);
-v___x_91_ = lean_box(0);
-v___x_92_ = lean_apply_1(v_h__2_87_, v___x_91_);
-return v___x_92_;
-}
-default: 
-{
-lean_object* v___x_93_; lean_object* v___x_94_; 
-lean_dec(v_h__2_87_);
-lean_dec(v_h__1_86_);
-v___x_93_ = lean_box(0);
-v___x_94_ = lean_apply_1(v_h__3_88_, v___x_93_);
-return v___x_94_;
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter___boxed(lean_object* v_motive_95_, lean_object* v_x_96_, lean_object* v_h__1_97_, lean_object* v_h__2_98_, lean_object* v_h__3_99_){
-_start:
-{
-uint8_t v_x_48__boxed_100_; lean_object* v_res_101_; 
-v_x_48__boxed_100_ = lean_unbox(v_x_96_);
-v_res_101_ = l___private_Init_Data_Ord_Array_0__Array_compareLex_match__1_splitter(v_motive_95_, v_x_48__boxed_100_, v_h__1_97_, v_h__2_98_, v_h__3_99_);
-return v_res_101_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Ord_Basic(uint8_t builtin);

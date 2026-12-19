@@ -122,7 +122,7 @@ lean_object* l_Lean_replaceRef(lean_object*, lean_object*);
 lean_object* l_Lean_Name_str___override(lean_object*, lean_object*);
 lean_object* l_Lean_mkAtom(lean_object*);
 lean_object* l_Lean_ScopedEnvExtension_addImportedGlobals___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_registerScopedEnvExtensionUnsafe___redArg(lean_object*);
+lean_object* l_Lean_registerScopedEnvExtension___redArg(lean_object*);
 lean_object* l_Lean_ensureAttrDeclIsMeta(lean_object*, lean_object*, uint8_t, lean_object*, lean_object*);
 lean_object* l_Lean_Syntax_getArg(lean_object*, lean_object*);
 uint8_t l_Lean_Syntax_isNone(lean_object*);
@@ -14343,7 +14343,7 @@ lean_ctor_set(v___x_4569_, 8, v___x_4567_);
 lean_ctor_set(v___x_4569_, 9, v___x_4568_);
 lean_ctor_set_uint8(v___x_4569_, sizeof(void*)*10, v___x_4566_);
 lean_ctor_set_uint8(v___x_4569_, sizeof(void*)*10 + 1, v___x_4566_);
-v___x_4570_ = l_Lean_registerScopedEnvExtensionUnsafe___redArg(v___x_4569_);
+v___x_4570_ = l_Lean_registerScopedEnvExtension___redArg(v___x_4569_);
 return v___x_4570_;
 }
 }
@@ -16285,8 +16285,8 @@ lean_object* v___x_5312_; uint8_t v___x_5313_;
 lean_inc_ref(v_str_5307_);
 lean_inc_ref(v_str_5306_);
 lean_inc_ref(v_str_5305_);
-lean_inc(v_pre_5303_);
 lean_inc(v_us_5304_);
+lean_inc(v_pre_5303_);
 lean_dec_ref_known(v___x_5298_, 2);
 v___x_5312_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Simp_Simproc_0__Lean_Meta_Simp_initFn___closed__6_00___x40_Lean_Meta_Tactic_Simp_Simproc_1881898657____hygCtx___hyg_2_));
 v___x_5313_ = lean_string_dec_eq(v_str_5307_, v___x_5312_);

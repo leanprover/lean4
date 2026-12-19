@@ -1129,8 +1129,8 @@ else
 lean_object* v_a_289_; lean_object* v___x_291_; uint8_t v_isShared_292_; uint8_t v_isSharedCheck_296_; 
 lean_dec(v_val_228_);
 lean_dec_ref(v_children_227_);
-lean_dec_ref_known(v_x_215_, 1);
 lean_dec_ref(v_i_226_);
+lean_dec_ref_known(v_x_215_, 1);
 lean_dec_ref(v_postNode_214_);
 lean_dec_ref(v_preNode_213_);
 v_a_289_ = lean_ctor_get(v___x_229_, 0);

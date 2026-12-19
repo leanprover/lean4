@@ -78,7 +78,7 @@ lean_object* lean_mk_thunk(lean_object*);
 lean_object* lean_thunk_get_own(lean_object*);
 lean_object* l_Lean_ScopedEnvExtension_addImportedGlobals___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Lean_Name_mkStr3(lean_object*, lean_object*, lean_object*);
-lean_object* l_Lean_registerScopedEnvExtensionUnsafe___redArg(lean_object*);
+lean_object* l_Lean_registerScopedEnvExtension___redArg(lean_object*);
 lean_object* l_Lean_ScopedEnvExtension_getState___redArg(lean_object*, lean_object*, lean_object*, lean_object*, uint8_t);
 lean_object* l_Lean_ResolveName_resolveGlobalName(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_mk_empty_array_with_capacity(lean_object*);
@@ -9079,7 +9079,7 @@ _start:
 {
 lean_object* v___x_2548_; lean_object* v___x_2549_; 
 v___x_2548_ = lean_obj_once(&l___private_Lean_Parser_Extension_0__Lean_Parser_initFn___closed__8_00___x40_Lean_Parser_Extension_227734417____hygCtx___hyg_2_, &l___private_Lean_Parser_Extension_0__Lean_Parser_initFn___closed__8_00___x40_Lean_Parser_Extension_227734417____hygCtx___hyg_2__once, _init_l___private_Lean_Parser_Extension_0__Lean_Parser_initFn___closed__8_00___x40_Lean_Parser_Extension_227734417____hygCtx___hyg_2_);
-v___x_2549_ = l_Lean_registerScopedEnvExtensionUnsafe___redArg(v___x_2548_);
+v___x_2549_ = l_Lean_registerScopedEnvExtension___redArg(v___x_2548_);
 return v___x_2549_;
 }
 }
@@ -12798,8 +12798,8 @@ goto v___jp_4068_;
 }
 else
 {
-lean_dec(v_pre_4092_);
 lean_dec_ref_known(v_pre_4091_, 2);
+lean_dec(v_pre_4092_);
 lean_dec_ref_known(v_declName_4090_, 2);
 lean_dec(v_a_4083_);
 lean_dec(v_catName_4055_);

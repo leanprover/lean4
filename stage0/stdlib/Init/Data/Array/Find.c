@@ -13,62 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Find_0__Option_pmap__or_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Find_0__Option_pmap__or_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Find_0__Option_pmap__or_match__1_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Find_0__Option_pmap__or_match__1_splitter___redArg(lean_object* v_o_1_, lean_object* v_h__1_2_, lean_object* v_h__2_3_){
-_start:
-{
-if (lean_obj_tag(v_o_1_) == 0)
-{
-lean_object* v___x_4_; 
-lean_dec(v_h__2_3_);
-v___x_4_ = lean_apply_1(v_h__1_2_, lean_box(0));
-return v___x_4_;
-}
-else
-{
-lean_object* v_val_5_; lean_object* v___x_6_; 
-lean_dec(v_h__1_2_);
-v_val_5_ = lean_ctor_get(v_o_1_, 0);
-lean_inc(v_val_5_);
-lean_dec_ref_known(v_o_1_, 1);
-v___x_6_ = lean_apply_2(v_h__2_3_, v_val_5_, lean_box(0));
-return v___x_6_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Find_0__Option_pmap__or_match__1_splitter(lean_object* v_00_u03b1_7_, lean_object* v_p_8_, lean_object* v_o_x27_9_, lean_object* v_motive_10_, lean_object* v_o_11_, lean_object* v_h_12_, lean_object* v_h__1_13_, lean_object* v_h__2_14_){
-_start:
-{
-if (lean_obj_tag(v_o_11_) == 0)
-{
-lean_object* v___x_15_; 
-lean_dec(v_h__2_14_);
-v___x_15_ = lean_apply_1(v_h__1_13_, lean_box(0));
-return v___x_15_;
-}
-else
-{
-lean_object* v_val_16_; lean_object* v___x_17_; 
-lean_dec(v_h__1_13_);
-v_val_16_ = lean_ctor_get(v_o_11_, 0);
-lean_inc(v_val_16_);
-lean_dec_ref_known(v_o_11_, 1);
-v___x_17_ = lean_apply_2(v_h__2_14_, v_val_16_, lean_box(0));
-return v___x_17_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_Array_Find_0__Option_pmap__or_match__1_splitter___boxed(lean_object* v_00_u03b1_18_, lean_object* v_p_19_, lean_object* v_o_x27_20_, lean_object* v_motive_21_, lean_object* v_o_22_, lean_object* v_h_23_, lean_object* v_h__1_24_, lean_object* v_h__2_25_){
-_start:
-{
-lean_object* v_res_26_; 
-v_res_26_ = l___private_Init_Data_Array_Find_0__Option_pmap__or_match__1_splitter(v_00_u03b1_18_, v_p_19_, v_o_x27_20_, v_motive_21_, v_o_22_, v_h_23_, v_h__1_24_, v_h__2_25_);
-lean_dec(v_o_x27_20_);
-return v_res_26_;
-}
-}
 lean_object* runtime_initialize_Init_Data_List_Nat_Sum(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Array_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Array_Attach(uint8_t builtin);

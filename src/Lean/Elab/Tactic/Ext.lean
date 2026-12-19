@@ -290,7 +290,9 @@ def withExt1 (g : MVarId) (pats : List (TSyntax `rcasesPat)) (failIfUnchanged : 
     if failIfUnchanged then
       throw ex
     else
-      return ← k g pats
+      -- Calling the recursive continuation here would retry the same goal.
+      ExtM.pushGoal g pats
+      return 0
   let mut n := 0
   for g in gs do
     n := n.max (← tryIntros g pats k)

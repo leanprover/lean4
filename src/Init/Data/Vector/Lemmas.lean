@@ -72,9 +72,18 @@ theorem toArray_mk {xs : Array α} (h : xs.size = n) : (Vector.mk xs h).toArray 
 @[simp] theorem pop_mk {xs : Array α} {size : xs.size = n} :
     (Vector.mk xs size).pop = Vector.mk xs.pop (by simp [size]) := rfl
 
+private theorem isEqv_eq_reverse {xs ys : Vector α n} {r : α → α → Bool} :
+    xs.isEqv ys r = xs.toArray.toList.reverse.isEqv ys.toArray.toList.reverse r := by
+  cases n with
+  | zero =>
+    have hx : xs.toArray.toList = [] := List.eq_nil_of_length_eq_zero xs.size_toArray
+    have hy : ys.toArray.toList = [] := List.eq_nil_of_length_eq_zero ys.size_toArray
+    rw [hx, hy]; rfl
+  | succ n => rfl
+
 @[simp] theorem mk_beq_mk [BEq α] {xs ys : Array α} {h : xs.size = n} {h' : ys.size = n} :
     (Vector.mk xs h == Vector.mk ys h') = (xs == ys) := by
-  simp [BEq.beq, isEqv, Array.isEqv, h, h']
+  simp [BEq.beq, isEqv_eq_reverse, Array.isEqv, h, h']
 
 @[simp] theorem mk_append_mk {xs ys : Array α} (h : xs.size = n) (h' : ys.size = m) :
     Vector.mk xs h ++ Vector.mk ys h' = Vector.mk (xs ++ ys) (by simp [h, h']) := rfl
@@ -169,7 +178,7 @@ theorem toArray_mk {xs : Array α} (h : xs.size = n) : (Vector.mk xs h).toArray 
 
 @[simp] theorem mk_isEqv_mk {r : α → α → Bool} {xs ys : Array α} (h : xs.size = n) (h' : ys.size = n) :
     Vector.isEqv (Vector.mk xs h) (Vector.mk ys h') r = Array.isEqv xs ys r := by
-  simp [Vector.isEqv, Array.isEqv, h, h']
+  simp [isEqv_eq_reverse, Array.isEqv, h, h']
 
 @[simp] theorem mk_isPrefixOf_mk [BEq α] {xs ys : Array α} (h : xs.size = n) (h' : ys.size = n) :
     (Vector.mk xs h).isPrefixOf (Vector.mk ys h') = xs.isPrefixOf ys := by
@@ -379,7 +388,7 @@ private theorem toArray_mapM_go [Monad m] [LawfulMonad m] {f : α → m β} {xs 
 
 @[simp, grind =] theorem toArray_beq_toArray [BEq α] {xs : Vector α n} {ys : Vector α n} :
     (xs.toArray == ys.toArray) = (xs == ys) := by
-  simp [BEq.beq, isEqv, Array.isEqv, xs.2, ys.2]
+  simp [BEq.beq, isEqv_eq_reverse, Array.isEqv, xs.2, ys.2]
 
 @[simp, grind =] theorem toArray_range : (Vector.range n).toArray = Array.range n := rfl
 

@@ -219,4 +219,10 @@ Note: Extensionality theorems can be registered by marking them with the `[ext]`
 example {α : Type} (x y : α) : x = y := by
   ext1
 
+-- After `funext`, failure to synthesize `LawfulBEq α` should stop `ext` regardless of the depth limit.
+set_option maxHeartbeats 1000 in
+example {α : Type} [BEq α] (f g : Nat → α) (h : ∀ n, f n = g n) : f = g := by
+  ext n : 1000
+  exact h n
+
 end

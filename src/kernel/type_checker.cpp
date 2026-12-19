@@ -212,9 +212,6 @@ expr type_checker::infer_app(expr const & e, bool infer_only) {
 expr type_checker::infer_let(expr const & _e, bool infer_only) {
     flet<local_ctx> save_lctx(m_lctx, m_lctx);
     buffer<expr> fvars;
-    /* The values of the `have`s (`nondep` lets) among `fvars`. Their local declarations carry no value:
-       a `have` is checked like the beta-redex `(fun x : type => body) val`. */
-    buffer<optional<expr>> have_vals;
     expr e = _e;
     while (is_let(e)) {
         expr type = instantiate_rev(let_type(e), fvars.size(), fvars.data());
@@ -226,34 +223,15 @@ expr type_checker::infer_let(expr const & _e, bool infer_only) {
                 throw def_type_mismatch_exception(env(), m_lctx, let_name(e), val_type, type);
             }
         }
-        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does. */
-        if (let_nondep(e)) {
-            fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type));
-            have_vals.push_back(some_expr(val));
-        } else {
-            fvars.push_back(m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val));
-            have_vals.push_back(none_expr());
-        }
+        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does.
+           The value of a `have` is hidden from its body: it is checked like `(fun x : type => body) val`. */
+        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val, let_nondep(e));
+        fvars.push_back(fvar);
         e = let_body(e);
     }
     expr r = infer_type_core(instantiate_rev(e, fvars.size(), fvars.data()), infer_only);
     r = cheap_beta_reduce(r); // use `cheap_beta_reduce` (to try) to reduce number of dependencies
-    /* As `m_lctx.mk_pi(fvars, r, true)`, but the `have`s stay `have`s. */
-    r = abstract(r, fvars.size(), fvars.data());
-    size_t i = fvars.size();
-    while (i > 0) {
-        --i;
-        if (has_loose_bvar(r, 0)) {
-            local_decl const & decl = m_lctx.get_local_decl(fvars[i]);
-            bool nondep = static_cast<bool>(have_vals[i]);
-            expr val    = nondep ? *have_vals[i] : *decl.get_value();
-            r = mk_let(decl.get_user_name(), abstract(decl.get_type(), i, fvars.data()),
-                       abstract(val, i, fvars.data()), r, nondep);
-        } else {
-            r = lower_loose_bvars(r, 1, 1);
-        }
-    }
-    return r;
+    return m_lctx.mk_pi(fvars, r, true);
 }
 
 /* Store the projection index in `result`, and return `false` if it does not fit. */

@@ -437,6 +437,8 @@ if(LEAN_BOLT)
   add_custom_target(
     bolt-profile
     DEPENDS lean
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${BOLT_PROFILE_DIR}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${BOLT_PROFILE_DIR}"
     COMMAND "${PERF}" record -q -e cycles:u -j any,u -c 100003 -o "${BOLT_PROFILE_DIR}/bench.perf.data" -- bash "${BOLT_PROFILE_DRIVER}"
     COMMENT "Record the BOLT profile"
     VERBATIM

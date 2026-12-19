@@ -66,8 +66,9 @@ LEAN4_API_DOCS = ReleaseRepo(github=("leanprover", "lean4-api-docs"))
 # Some rc1 bump PRs are created with changes from this repo.
 #
 # After all repos have been updated for a `v4.X.0-rc1` release, subrepos in its
-# `repos.toml` whose `target_rev` is `bump/v4.X.0` should be updated to point to
-# `bump/v4.X+1.0` instead.
+# `repos.toml` whose `target_rev` is `bump/v4.X.0`, `nightly/v4.X.0` or
+# `nightly-for/v4.X.0` should be updated to point to the corresponding
+# `v4.X+1.0` branch instead.
 DOWNSTREAM_LEAN4 = ReleaseRepo(github=("leanprover", "downstream-lean4"))
 # Don't register this repo!
 
@@ -91,14 +92,17 @@ _register(BATTERIES)
 
 
 # To create a new release, open a PR into `master`. In it, bump the toolchain
-# and all dependencies. For `v4.X.0-rc1` releases, you may need to merge
-# `nightly-testing` into the PR.
+# and all dependencies.
+#
+# For `v4.X.0-rc1` releases, use the existing `nightly/v4.X.0` branch, merge
+# `master` and export downstream-lean4 into it. For other releases, create a new
+# branch off of `master` and use it for the PR.
 #
 # Once the release PR is merged, tag the resulting commit with the lean version.
 # Then, update the `stable` branch to point to the same commit.
 AESOP = ReleaseRepo(
     github=("leanprover-community", "aesop"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="nightly",
     release_tag="lean",
     stable_branch="stable",
     strong_deps=[BATTERIES],
@@ -107,79 +111,98 @@ _register(AESOP)
 
 
 # To create a new release, open a PR into `main`. In it, bump the toolchain and
-# all dependencies. For `v4.X.0-rc1` releases, you may need to merge
-# `nightly-testing` into the PR.
+# all dependencies.
+#
+# For `v4.X.0-rc1` releases, use the existing `nightly-for/v4.X.0` branch, merge
+# `main` and export downstream-lean4 into it. For other releases, create a new
+# branch off of `main` and use it for the PR.
 #
 # Once the release PR is merged, tag the resulting commit with the lean version.
 LEAN4_CLI = ReleaseRepo(
     github=("leanprover", "lean4-cli"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="nightly",
+    nightly_branch_prefix="nightly-for",
     release_tag="lean",
 )
 _register(LEAN4_CLI)
 
 
 # To create a new release, open a PR into `main`. In it, bump the toolchain and
-# all dependencies. For `v4.X.0-rc1` releases, you may need to merge
-# `nightly-testing` into the PR.
+# all dependencies.
+#
+# For `v4.X.0-rc1` releases, use the existing `nightly/v4.X.0` branch, merge
+# `main` and export downstream-lean4 into it. For other releases, create a new
+# branch off of `main` and use it for the PR.
 #
 # Once the release PR is merged, tag the resulting commit with the lean version.
 IMPORT_GRAPH = ReleaseRepo(
     github=("leanprover-community", "import-graph"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="nightly",
     release_tag="lean",
     strong_deps=[LEAN4_CLI],
 )
 _register(IMPORT_GRAPH)
 
 
-# To create a new release, open a PR into `main`. In it, bump the toolchain. For
-# `v4.X.0-rc1` releases, you may need to merge `nightly-testing` into the PR.
+# To create a new release, open a PR into `main`. In it, bump the toolchain.
+#
+# For `v4.X.0-rc1` releases, use the existing `nightly/v4.X.0` branch, merge
+# `main` and export downstream-lean4 into it. For other releases, create a new
+# branch off of `main` and use it for the PR.
 #
 # Once the release PR is merged, tag the resulting commit with the lean version.
 PLAUSIBLE = ReleaseRepo(
     github=("leanprover-community", "plausible"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="nightly",
     release_tag="lean",
 )
 _register(PLAUSIBLE)
 
 
-# To create a new release, open a PR into `main`. In it, bump the toolchain. For
-# `v4.X.0-rc1` releases, you may need to merge `nightly-testing` into the PR.
+# To create a new release, open a PR into `main`. In it, bump the toolchain.
+#
+# For `v4.X.0-rc1` releases, use the existing `nightly/v4.X.0` branch, merge
+# `main` and export downstream-lean4 into it. For other releases, create a new
+# branch off of `main` and use it for the PR.
 #
 # Obtain the next ProofWidgets version number by incrementing the patch version
 # of the latest release (which will have the form `v0.0.X`). Once the release PR
 # is merged, tag the resulting commit with the new version number.
 PROOFWIDGETS4 = ReleaseRepo(
     github=("leanprover-community", "ProofWidgets4"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="nightly",
     release_tag="proofwidgets",
 )
 _register(PROOFWIDGETS4)
 
 
-# To create a new release, open a PR into `main`. In it, bump the toolchain. For
-# `v4.X.0-rc1` releases, you may need to merge `nightly-testing` into the PR.
+# To create a new release, open a PR into `main`. In it, bump the toolchain.
+#
+# For `v4.X.0-rc1` releases, use the existing `nightly/v4.X.0` branch, merge
+# `main` and export downstream-lean4 into it. For other releases, create a new
+# branch off of `main` and use it for the PR.
 #
 # Once the release PR is merged, tag the resulting commit with the lean version.
 # Then, update the `stable` branch to point to the same commit.
 QUOTE4 = ReleaseRepo(
     github=("leanprover-community", "quote4"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="nightly",
     release_tag="lean",
     stable_branch="stable",
 )
 _register(QUOTE4)
 
 
-# To create a new release, open a PR into `main`. In it, bump the toolchain. For
-# `v4.X.0-rc1` releases, you may need to merge `nightly-testing` into the PR.
+# To create a new release, open a PR into `main`. In it, bump the toolchain.
+#
+# For `v4.X.0-rc1` releases, use the existing `nightly/v4.X.0` branch, merge
+# `main` and export downstream-lean4 into it. For other releases, create a new
+# branch off of `main` and use it for the PR.
 #
 # Once the release PR is merged, tag the resulting commit with the lean version.
 LEAN_SEARCH_CLIENT = ReleaseRepo(
     github=("leanprover-community", "LeanSearchClient"),
-    rc1_pr_base="downstream",
+    rc1_pr_base="nightly",
     release_tag="lean",
 )
 _register(LEAN_SEARCH_CLIENT)

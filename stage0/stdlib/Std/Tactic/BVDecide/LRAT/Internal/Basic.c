@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Std.Tactic.BVDecide.LRAT.Internal.Basic
-// Imports: public import Std.Sat.CNF.Basic public import Std.Sat.CNF.Entails import Init.Omega
+// Imports: public import Std.Internal.Sat.CNF.Basic public import Std.Internal.Sat.CNF.Entails import Init.Omega
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -44,10 +44,10 @@ LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_LRAT_Internal_State_get_x3f(lean_
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_LRAT_Internal_State_get_x3f___boxed(lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint8_t l_Std_Tactic_BVDecide_LRAT_Internal_State_all(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_LRAT_Internal_State_all___boxed(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_mapMUnsafe_map___at___00Std_Tactic_BVDecide_LRAT_Internal_State_ofCNF_spec__0(size_t v_sz_1_, size_t v_i_2_, lean_object* v_bs_3_){
 _start:
 {
@@ -322,30 +322,26 @@ v_r_101_ = lean_box(v_res_100_);
 return v_r_101_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter___redArg(lean_object* v_x_102_, lean_object* v_h__1_103_, lean_object* v_h__2_104_){
+LEAN_EXPORT uint8_t l_Std_Tactic_BVDecide_LRAT_Internal_State_all(lean_object* v_s_102_, lean_object* v_p_103_){
 _start:
 {
-if (lean_obj_tag(v_x_102_) == 0)
+lean_object* v___x_104_; uint8_t v___x_105_; 
+v___x_104_ = lean_unsigned_to_nat(0u);
+v___x_105_ = l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go(v_s_102_, v_p_103_, v___x_104_);
+return v___x_105_;
+}
+}
+LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_LRAT_Internal_State_all___boxed(lean_object* v_s_106_, lean_object* v_p_107_){
+_start:
 {
-lean_object* v___x_105_; lean_object* v___x_106_; 
-lean_dec(v_h__1_103_);
-v___x_105_ = lean_box(0);
-v___x_106_ = lean_apply_1(v_h__2_104_, v___x_105_);
-return v___x_106_;
-}
-else
-{
-lean_object* v_val_107_; lean_object* v___x_108_; 
-lean_dec(v_h__2_104_);
-v_val_107_ = lean_ctor_get(v_x_102_, 0);
-lean_inc(v_val_107_);
-lean_dec_ref_known(v_x_102_, 1);
-v___x_108_ = lean_apply_1(v_h__1_103_, v_val_107_);
-return v___x_108_;
+uint8_t v_res_108_; lean_object* v_r_109_; 
+v_res_108_ = l_Std_Tactic_BVDecide_LRAT_Internal_State_all(v_s_106_, v_p_107_);
+lean_dec_ref(v_s_106_);
+v_r_109_ = lean_box(v_res_108_);
+return v_r_109_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter(lean_object* v_motive_109_, lean_object* v_x_110_, lean_object* v_h__1_111_, lean_object* v_h__2_112_){
+LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter___redArg(lean_object* v_x_110_, lean_object* v_h__1_111_, lean_object* v_h__2_112_){
 _start:
 {
 if (lean_obj_tag(v_x_110_) == 0)
@@ -368,27 +364,31 @@ return v___x_116_;
 }
 }
 }
-LEAN_EXPORT uint8_t l_Std_Tactic_BVDecide_LRAT_Internal_State_all(lean_object* v_s_117_, lean_object* v_p_118_){
+LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go_match__1_splitter(lean_object* v_motive_117_, lean_object* v_x_118_, lean_object* v_h__1_119_, lean_object* v_h__2_120_){
 _start:
 {
-lean_object* v___x_119_; uint8_t v___x_120_; 
-v___x_119_ = lean_unsigned_to_nat(0u);
-v___x_120_ = l___private_Std_Tactic_BVDecide_LRAT_Internal_Basic_0__Std_Tactic_BVDecide_LRAT_Internal_State_all_go(v_s_117_, v_p_118_, v___x_119_);
-return v___x_120_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_LRAT_Internal_State_all___boxed(lean_object* v_s_121_, lean_object* v_p_122_){
-_start:
+if (lean_obj_tag(v_x_118_) == 0)
 {
-uint8_t v_res_123_; lean_object* v_r_124_; 
-v_res_123_ = l_Std_Tactic_BVDecide_LRAT_Internal_State_all(v_s_121_, v_p_122_);
-lean_dec_ref(v_s_121_);
-v_r_124_ = lean_box(v_res_123_);
-return v_r_124_;
+lean_object* v___x_121_; lean_object* v___x_122_; 
+lean_dec(v_h__1_119_);
+v___x_121_ = lean_box(0);
+v___x_122_ = lean_apply_1(v_h__2_120_, v___x_121_);
+return v___x_122_;
+}
+else
+{
+lean_object* v_val_123_; lean_object* v___x_124_; 
+lean_dec(v_h__2_120_);
+v_val_123_ = lean_ctor_get(v_x_118_, 0);
+lean_inc(v_val_123_);
+lean_dec_ref_known(v_x_118_, 1);
+v___x_124_ = lean_apply_1(v_h__1_119_, v_val_123_);
+return v___x_124_;
 }
 }
-lean_object* runtime_initialize_Std_Sat_CNF_Basic(uint8_t builtin);
-lean_object* runtime_initialize_Std_Sat_CNF_Entails(uint8_t builtin);
+}
+lean_object* runtime_initialize_Std_Internal_Sat_CNF_Basic(uint8_t builtin);
+lean_object* runtime_initialize_Std_Internal_Sat_CNF_Entails(uint8_t builtin);
 lean_object* runtime_initialize_Init_Omega(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
@@ -397,10 +397,10 @@ lean_object * res;
 if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
 lean_initialize_runtime_module();
-res = runtime_initialize_Std_Sat_CNF_Basic(builtin);
+res = runtime_initialize_Std_Internal_Sat_CNF_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = runtime_initialize_Std_Sat_CNF_Entails(builtin);
+res = runtime_initialize_Std_Internal_Sat_CNF_Entails(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Omega(builtin);
@@ -415,18 +415,18 @@ if (_G_meta_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_meta_initialized = true;
 return lean_io_result_mk_ok(lean_box(0));
 }
-lean_object* initialize_Std_Sat_CNF_Basic(uint8_t builtin);
-lean_object* initialize_Std_Sat_CNF_Entails(uint8_t builtin);
+lean_object* initialize_Std_Internal_Sat_CNF_Basic(uint8_t builtin);
+lean_object* initialize_Std_Internal_Sat_CNF_Entails(uint8_t builtin);
 lean_object* initialize_Init_Omega(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Std_Tactic_BVDecide_LRAT_Internal_Basic(uint8_t builtin) {
 lean_object * res;
 if (_G_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_initialized = true;
-res = initialize_Std_Sat_CNF_Basic(builtin);
+res = initialize_Std_Internal_Sat_CNF_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = initialize_Std_Sat_CNF_Entails(builtin);
+res = initialize_Std_Internal_Sat_CNF_Entails(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Omega(builtin);

@@ -56,7 +56,8 @@ def compressRangeFast (acc : String) (range : Range) : String :=
 def compressEditFast (acc : String) (edit : InsertReplaceEdit) : String :=
   let acc := acc ++ "{\"insert\":"
   let acc := compressRangeFast acc edit.insert
-  let acc := acc ++ ",\"newText\":\"" ++ edit.newText ++ "\""
+  let acc := acc ++ ",\"newText\":"
+  let acc := Json.renderString edit.newText acc
   let acc := acc ++ ",\"replace\":"
   let acc := compressRangeFast acc edit.replace
   acc ++ "}"

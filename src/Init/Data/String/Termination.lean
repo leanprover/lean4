@@ -57,15 +57,15 @@ theorem lt_iff_remainingBytes_lt {s : Slice} (p q : s.Pos) :
 
 theorem wellFounded_lt {s : Slice} : WellFounded (fun (p : s.Pos) q => p < q) := by
   simpa [lt_iff, Pos.Raw.lt_iff] using!
-    InvImage.wf (Pos.Raw.byteIdx ∘ Slice.Pos.offset) Nat.lt_wfRel.wf
+    WellFounded.invImage (Pos.Raw.byteIdx ∘ Slice.Pos.offset) Nat.wellFoundedRelation.wellFounded
 
 theorem wellFounded_gt {s : Slice} : WellFounded (fun (p : s.Pos) q => q < p) := by
   simpa [lt_iff_remainingBytes_lt] using!
-    InvImage.wf Slice.Pos.remainingBytes Nat.lt_wfRel.wf
+    WellFounded.invImage Slice.Pos.remainingBytes Nat.wellFoundedRelation.wellFounded
 
 instance {s : Slice} : WellFoundedRelation s.Pos where
-  rel p q := q < p
-  wf := Slice.Pos.wellFounded_gt
+  Rel p q := q < p
+  wellFounded := Slice.Pos.wellFounded_gt
 
 /-- Type alias for `String.Slice.Pos` representing that the given position is expected to decrease
 in recursive calls. -/
@@ -81,8 +81,8 @@ def down {s : Slice} (p : s.Pos) : Pos.Down s where
 theorem inner_down {s : Slice} {p : s.Pos} : p.down.inner = p := (rfl)
 
 instance {s : Slice} : WellFoundedRelation (Pos.Down s) where
-  rel p q := p.inner < q.inner
-  wf := InvImage.wf Down.inner wellFounded_lt
+  Rel p q := p.inner < q.inner
+  wellFounded := WellFounded.invImage Down.inner wellFounded_lt
 
 theorem ne_endPos_of_next?_eq_some {s : Slice} {p q : s.Pos} :
     p.next? = some q → p ≠ s.endPos := by
@@ -156,15 +156,15 @@ theorem lt_iff_remainingBytes_lt {s : String} (p q : s.Pos) :
 
 theorem wellFounded_lt {s : String} : WellFounded (fun (p : s.Pos) q => p < q) := by
   simpa [lt_iff, Pos.Raw.lt_iff] using!
-    InvImage.wf (Pos.Raw.byteIdx ∘ Pos.offset) Nat.lt_wfRel.wf
+    WellFounded.invImage (Pos.Raw.byteIdx ∘ Pos.offset) Nat.wellFoundedRelation.wellFounded
 
 theorem wellFounded_gt {s : String} : WellFounded (fun (p : s.Pos) q => q < p) := by
   simpa [lt_iff_remainingBytes_lt] using!
-    InvImage.wf Pos.remainingBytes Nat.lt_wfRel.wf
+    WellFounded.invImage Pos.remainingBytes Nat.wellFoundedRelation.wellFounded
 
 instance {s : String} : WellFoundedRelation s.Pos where
-  rel p q := q < p
-  wf := Pos.wellFounded_gt
+  Rel p q := q < p
+  wellFounded := Pos.wellFounded_gt
 
 /-- Type alias for `String.Pos` representing that the given position is expected to decrease
 in recursive calls. -/
@@ -180,8 +180,8 @@ def down {s : String} (p : s.Pos) : Pos.Down s where
 theorem inner_down {s : String} {p : s.Pos} : p.down.inner = p := (rfl)
 
 instance {s : String} : WellFoundedRelation (Pos.Down s) where
-  rel p q := p.inner < q.inner
-  wf := InvImage.wf Pos.Down.inner Pos.wellFounded_lt
+  Rel p q := p.inner < q.inner
+  wellFounded := WellFounded.invImage Pos.Down.inner Pos.wellFounded_lt
 
 theorem map_toSlice_next? {s : String} {p : s.Pos} :
     p.next?.map Pos.toSlice = p.toSlice.next? := by

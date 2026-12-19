@@ -368,6 +368,7 @@ lean_inc(v_idx_82_);
 lean_dec(v_pos_80_);
 v___x_83_ = ((lean_object*)(l_Std_Internal_Parsec_ByteArray_Parser_run___redArg___closed__0));
 v___x_84_ = l_Nat_reprFast(v_idx_82_);
+lean_dec(v_idx_82_);
 v___x_85_ = lean_alloc_ctor(3, 1, 0);
 lean_ctor_set(v___x_85_, 0, v___x_84_);
 v___x_86_ = l_Std_Format_defWidth;

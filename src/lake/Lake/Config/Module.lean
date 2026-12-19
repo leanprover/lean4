@@ -59,12 +59,18 @@ public def LeanLib.findModuleBySrc? (path : FilePath) (self : LeanLib) : Option 
 public def Package.findModule? (mod : Name) (self : Package) : Option Module :=
   self.leanLibs.findSomeRev? (·.findModule? mod)
 
-/-- Get an `Array` of the library's modules (as specified by its globs). -/
-public def LeanLib.getModuleArray (self : LeanLib) : IO (Array Module) :=
-  (·.2) <$> StateT.run (s := #[]) do
+/--
+Get an `Array` of the library's modules (as specified by its globs).
+
+The modules are sorted by name, so the result does not depend on
+the order in which the file system enumerates directory entries.
+-/
+public def LeanLib.getModuleArray (self : LeanLib) : IO (Array Module) := do
+  let (_, mods) ← StateT.run (s := #[]) do
     self.config.globs.forM fun glob => do
       glob.forEachModuleIn self.srcDir fun mod => do
         modify (·.push {lib := self, name := mod})
+  return mods.qsort (·.name.lt ·.name)
 
 /-- The library's buildable root modules. -/
 public def LeanLib.rootModules (self : LeanLib) : Array Module :=

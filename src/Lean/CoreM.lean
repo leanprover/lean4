@@ -174,8 +174,8 @@ the option up in a `KVMap`. The word is recomputed wherever the options change (
 `Core.Context.setOptions`) and defaulted from them at construction; `Core.Context.optionFlags_eq`
 guarantees that it always agrees with the options in scope.
 
-Bits 0 to 8 are the definitional-equality and unfolding compatibility flags read on every step of
-`isDefEq` and `whnf`. Bit 9 is `diagnostics`.
+Bits 0 to 8 and 10 are the definitional-equality and unfolding compatibility flags read on every step
+of `isDefEq` and `whnf`. Bit 9 is `diagnostics`.
 -/
 structure OptionFlags where
   private bits : UInt16
@@ -196,6 +196,7 @@ namespace OptionFlags
 @[inline] def smartUnfolding (f : OptionFlags) : Bool := f.bits &&& 0x080 != 0
 @[inline] def throwOnStuckAfterApp (f : OptionFlags) : Bool := f.bits &&& 0x100 != 0
 @[inline] def diag (f : OptionFlags) : Bool := f.bits &&& 0x200 != 0
+@[inline] def preventMistypedInstances (f : OptionFlags) : Bool := f.bits &&& 0x400 != 0
 
 /--
 Resolves the flags from `opts`.
@@ -216,9 +217,19 @@ def ofOptions (opts : Options) : OptionFlags :=
       flag (getB `backward.isDefEq.lazyWhnfCore true) 0x040 |||
       flag (getB `smartUnfolding true) 0x080 |||
       flag (getB `backward.isDefEq.throwOnStuckAfterApp false) 0x100 |||
-      flag (diagnostics.get opts) 0x200 }
+      flag (diagnostics.get opts) 0x200 |||
+      flag (getB `backward.isDefEq.preventMistypedInstances false) 0x400 }
 
 end OptionFlags
+
+/--
+A change of the global instances of a class: an instance added, with the priority and synthesis order
+it was added with, or erased. See `RecordedDeps.instClassChanges`.
+-/
+inductive InstanceChange where
+  | add (val : Expr) (priority : Nat) (synthOrder : Array Nat)
+  | erase (declName : Name)
+  deriving BEq
 
 /--
 The dependencies observed by a recording computation, accumulated in `Core.State.recordedDeps`.
@@ -257,6 +268,18 @@ structure RecordedDeps where
   recorded computation cannot have observed them.
   -/
   baseConstGen : Nat := 0
+  /--
+  The classes whose local instances type class resolution consulted (`SynthInstance.getInstances`
+  filters the local instances by class). A result depends on the local instances only through these
+  classes, so a cache entry can be shared by contexts that agree on their local instances.
+  -/
+  localInstClasses : Array Name := #[]
+  /--
+  The changes since the import of the global instances of the consulted classes, see
+  `Lean.Meta.Instances.classChanges`. Type class resolution depends on the global instances only
+  through these.
+  -/
+  instClassChanges : Array (Name × List InstanceChange) := #[]
   deriving Inhabited
 
 namespace Core
@@ -738,6 +761,22 @@ def shouldCheckDeprecated (ref : Syntax) : CoreM Bool := do
     | .none => false
 
 /--
+Implementation of `checkDeprecatedAt`, set by `Lean.Linter.Deprecated`. Like `compileDeclsRef`, this
+ref breaks an import cycle: modules imported by `Lean.Linter.Deprecated` can still report uses of
+deprecated constants.
+-/
+builtin_initialize checkDeprecatedAtRef : IO.Ref (Syntax → Name → CoreM Unit) ←
+  IO.mkRef fun _ _ => pure ()
+
+/--
+Reports a use of `declName` at `ref` if it is deprecated, with a hint to replace the identifier
+`ref` by the replacement. See `Lean.Linter.checkDeprecatedAt`, which should be preferred where it can
+be imported.
+-/
+def checkDeprecatedAt (ref : Syntax) (declName : Name) : CoreM Unit := do
+  (← checkDeprecatedAtRef.get) ref declName
+
+/--
 Includes a given task (such as from `wrapAsyncAsSnapshot`) in the overall snapshot tree for this
 command's elaboration, making its result available to reporting and the language server. The
 reporter will not know about this snapshot tree node until the main elaboration thread for this
@@ -837,8 +876,10 @@ end Core
 
 export Core (CoreM mkFreshUserName checkSystem withCurrHeartbeats)
 
+/-- Runs a computation with `maxRecDepth` raised to at least `max`, keeping `0` (unlimited) unchanged. -/
 @[inline] def withAtLeastMaxRecDepth [MonadFunctorT CoreM m] (max : Nat) : m α → m α :=
-  monadMap (m := CoreM) <| withReader (fun ctx => { ctx with maxRecDepth := Nat.max max ctx.maxRecDepth })
+  monadMap (m := CoreM) <| withReader fun ctx =>
+    if ctx.maxRecDepth == 0 || max ≤ ctx.maxRecDepth then ctx else { ctx with maxRecDepth := max }
 
 /--
 Runs the given computation with the option `name` set to `v`. Unlike `withOptions`, this is allowed
@@ -981,6 +1022,22 @@ private def recordOptionAccess (name : Name) (value : Option DataValue) : CoreM 
     let d := (← get).recordedDeps
     if !d.options.contains name && d.base.find? name == value then
       Core.modifyRecordedDeps fun deps => { deps with options := deps.options.push name }
+
+/-- Records that the local instances of class `className` were consulted; see `RecordedDeps.localInstClasses`. -/
+def recordLocalInstClass (className : Name) : CoreM Unit := do
+  if !(← read).isRecordingDeps then
+    return
+  unless (← get).recordedDeps.localInstClasses.contains className do
+    Core.modifyRecordedDeps fun deps => { deps with localInstClasses := deps.localInstClasses.push className }
+
+/-- Records the changes of the global instances of `className`; see `RecordedDeps.instClassChanges`. -/
+def recordInstClassChanges (className : Name) (changes : List InstanceChange) : CoreM Unit := do
+  if !(← read).isRecordingDeps then
+    return
+  -- Keep the first list read, as `recordExtGenAccess` keeps the first generation.
+  unless (← get).recordedDeps.instClassChanges.any (·.1 == className) do
+    Core.modifyRecordedDeps fun deps =>
+      { deps with instClassChanges := deps.instClassChanges.push (className, changes) }
 
 /--
 Inside a recording computation, records the current generation of the generation-tracked extension

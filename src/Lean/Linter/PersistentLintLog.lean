@@ -18,9 +18,12 @@ namespace Lean.Linter
 
 structure LintEntry where
   linter  : Name
+  /--
+  The linter warning. Its `fileName` is empty so that the `.olean` does not depend on the location
+  of the source file; consumers fill it in from the module the entry belongs to.
+  -/
   message : SerialMessage
   position? : Option Position := none
-  file : String
 
 builtin_initialize lintLogExt :
     PersistentEnvExtension LintEntry LintEntry (Array LintEntry) ←
@@ -79,8 +82,8 @@ def recordLints (fileMap : FileMap) (env : Environment)
       let kind := m.data.kind
       if kind.isAnonymous then
         return env
-      let sm ← m.serialize
-      return lintLogExt.addEntry env { linter := kind, message := sm, position?, file := m.fileName }
+      let sm := { (← m.serialize) with fileName := "" }
+      return lintLogExt.addEntry env { linter := kind, message := sm, position? }
 
 /--
 Records the code quality entry `e` into `codeQualityLogExt` so that it is persisted into the

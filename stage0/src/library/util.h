@@ -9,9 +9,6 @@ Author: Leonardo de Moura
 #include "kernel/expr.h"
 
 namespace lean {
-expr mk_unit(level const & l);
-expr mk_unit_mk(level const & l);
-
 expr mk_bool_true();
 expr mk_bool_false();
 

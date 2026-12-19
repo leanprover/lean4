@@ -13,6 +13,7 @@ import Lean.Meta.Sym.AbstractS
 import Lean.Meta.Sym.InstantiateMVarsS
 import Lean.Meta.Sym.IsClass
 import Lean.Meta.Sym.MaxFVar
+import Lean.Meta.Sym.OccursCheck
 import Lean.Meta.Sym.ProofInstInfo
 import Lean.Meta.Sym.AlphaShareBuilder
 import Lean.Meta.Sym.Offset
@@ -49,10 +50,6 @@ framework (`Sym`). The design prioritizes performance by using a two-phase appro
 - Assignment conflicts are deferred to pending rather than invoking `isDefEq` inline
 - `instantiateRevS` ensures maximal sharing of result expressions
 -/
-
-/-- Helper function for checking whether types `α` and `β` are definitionally equal during unification/matching. -/
-def isDefEqTypes (α β : Expr) : MetaM Bool := do
-  withReducible <| isDefEq α β
 
 /--
 Collects `ProofInstInfo` for all function symbols occurring in `pattern`.
@@ -299,6 +296,8 @@ structure UnifyM.State where
   uDelayed     : Array (Level × Level) := #[]
   us           : List Level            := []
   args         : Array Expr            := #[]
+  /-- Accumulates the flag described at `MatchUnifyResult.assignedOld`. -/
+  assignedOld  : Bool                  := false
 
 abbrev UnifyM := ReaderT UnifyM.Context StateRefT UnifyM.State SymM
 
@@ -646,7 +645,7 @@ where
   checkLetVar (p : Expr) (e : Expr) : UnifyM Bool := do
     unless (← read).zetaDelta do return false
     let .fvar fvarId := e | return false
-    let some value ← fvarId.getValue? | return false
+    let some value ← getLetValueS? fvarId | return false
     process p value
 
   processOffset (p : Offset) (e : Offset) : UnifyM Bool := do
@@ -817,6 +816,8 @@ structure DefEqM.Context where
   lctxInitialNextIndex : Nat := 0
   /--
   If `unify` is `false`, it contains which variables can be assigned.
+  They must not occur in the values assigned to them. This holds when matching because the values
+  come from the target term, which is created before them. `DefEqM.occursCheck` relies on this invariant.
   -/
   mvarsNew : Array MVarId := #[]
   /--
@@ -824,10 +825,33 @@ structure DefEqM.Context where
   we must check whether their types are compatible.
   -/
   mvarsToCheckType : Array MVarId := #[]
+  /-- Metavariables with smaller declaration indices predate this match/unification. -/
+  mvarCounterSaved : Nat := 0
 
-abbrev DefEqM := ReaderT DefEqM.Context SymM
+/-- State for structural definitional equality (`isDefEqS`). -/
+structure DefEqM.State where
+  /--
+  Whether unification may have assigned an expression metavariable whose declaration index is below
+  `DefEqM.Context.mvarCounterSaved`. Such assignments can leave fresh rule arguments undetermined,
+  so `BackwardRule.apply` must check for goals omitted from its precomputed `resultPos`.
 
-set_option compiler.ignoreBorrowAnnotation true in
+  The initial value includes earlier phases of pattern unification; once set, the flag stays true.
+  `DefEqM.assign` records these assignments directly. `isDefEqTypes` sets the flag conservatively
+  when the matched term's type contains expression metavariables. See
+  `MatchUnifyResult.assignedOld` for an example of the missing goals this detects.
+  -/
+  assignedOld : Bool := false
+
+abbrev DefEqM := ReaderT DefEqM.Context StateRefT DefEqM.State SymM
+
+/-- Records assignments to metavariables that predate this match/unification. -/
+def DefEqM.assign (mvarId : MVarId) (value : Expr) : DefEqM Unit := do
+  let mvarCounterSaved := (← read).mvarCounterSaved
+  unless (← get).assignedOld do
+    if (← mvarId.getDecl).index < mvarCounterSaved then
+      modify fun s => { s with assignedOld := true }
+  mvarId.assign value
+
 /--
 Structural definitional equality. It is much cheaper than `isDefEq`.
 
@@ -861,10 +885,9 @@ where
       let fvarId ← mkFreshFVarId
       let fvar   ← mkFVarS fvarId
       let lctx   := lctx.mkLocalDecl fvarId n d₁
-      let localInsts := if let some className := isClass? (← getEnv) d₁ then
-        localInsts.push { className, fvar }
-      else
-        localInsts
+      let localInsts := match (← isClass? d₁) with
+        | some className => localInsts.push { className, fvar }
+        | none => localInsts
       go lctx localInsts (fvars.push fvar) b₁ b₂ (ds₂.push d₂)
     | _, _ => withLCtx lctx localInsts do
       unless (← checkDomains fvars ds₂) do return false
@@ -937,11 +960,30 @@ def mayAssign (t s : Expr) : SymM Bool := do
   let tMaxFVarDecl ← tMaxFVarId.getDecl
   return tMaxFVarDecl.index ≥ sMaxFVarDecl.index
 
+/--
+Returns `true` if assigning `mvarId := s` does not create a cyclic assignment, i.e., `mvarId` does
+not occur in `s`, taking assigned metavariables into account.
+Example: `?n =?= ?n * ?n` must not assign `?n`.
+
+The check is skipped when matching (see `DefEqM.Context.mvarsNew`), and costs `O(1)` if `s` does not
+contain metavariables. See `Sym.occursCheck`.
+-/
+def DefEqM.occursCheck (mvarId : MVarId) (s : Expr) : DefEqM Bool := do
+  if !(← read).unify then return true
+  Sym.occursCheck mvarId s
+
 @[inline] def whenUndefDo (x : DefEqM LBool) (k : DefEqM Bool) : DefEqM Bool := do
   match (← x) with
   | .true  => return true
   | .false => return false
   | .undef => k
+
+/-- Helper function for checking whether types `α` and `β` are definitionally equal during unification/matching. -/
+def isDefEqTypes (α β : Expr) : DefEqM Bool := do
+  if β.hasExprMVar then
+    -- Approximation: If `β` has metavariables, we assume we may assign old metavariables.
+    modify fun s => { s with assignedOld := true }
+  withImplicit <| isDefEq α β
 
 /--
 Attempts to solve a unification constraint `t =?= s` where `t` has the form `?m a₁ ... aₙ`
@@ -952,6 +994,7 @@ Returns `false` if:
 - `tFn` is not a metavariable
 - `t` does not satisfy the Miller pattern condition
 - The assignment would violate scope (free variables in `fun x₁ ... xₙ => s` not in scope of `?m`)
+- The assignment would be cyclic (`?m` occurs in `s`)
 
 The `tFn` parameter must equal `t.getAppFn` (enforced by the proof argument).
 
@@ -966,10 +1009,11 @@ def tryAssignMillerPattern (tFn : Expr) (t : Expr) (s : Expr) (_ : tFn = t.getAp
   else
     pure s
   if !(← mayAssign tFn s) then return .undef
+  if !(← DefEqM.occursCheck mvarId s) then return .undef
   if (← read).mvarsToCheckType.contains mvarId then
     unless (← Sym.isDefEqTypes (← mvarId.getDecl).type (← inferType s)) do
       return .false
-  mvarId.assign s
+  DefEqM.assign mvarId s
   return .true
 
 /--
@@ -996,12 +1040,13 @@ where
     if (← mvarId.isAssigned) then return false
     if !(← isAssignableMVar mvarId) then return false
     if !(← mayAssign t s) then return false
+    if !(← DefEqM.occursCheck mvarId s) then return false
     /-
     **Note**: we don't need to check the type of `mvarId` here even if the variable is marked for
     checking. This is the case because `tryAssignUnassigned` is invoked only from a context where `t` and `s` are the arguments
     of function applications.
     -/
-    mvarId.assign s
+    DefEqM.assign mvarId s
     return true
 
 /--
@@ -1080,7 +1125,7 @@ def isDefEqOffset (t s : Expr) : DefEqM LBool := do
       if k₂ == 0 then return .undef
       toLBoolM <| isDefEqMain (← share (mkNatAdd t' (mkNatLit (k₁ - k₂)))) s'
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 `isDefEqMain` implementation.
 -/
@@ -1109,11 +1154,11 @@ def isDefEqMainImpl (t : Expr) (s : Expr) : DefEqM Bool := do
         return false
       else if decl₁.index < decl₂.index then
         -- If `s` occurs after `t` and it is a let-decl, unfold and recurse
-        let some val₂ := decl₂.value? | return false
+        let some val₂ ← getLetValueS? fvarId₂ | return false
         isDefEqMain t val₂
       else
         -- If `t` occurs after `s`, and it is a let-decl, unfold and recurse
-        let some val₁ := decl₁.value? | return false
+        let some val₁ ← getLetValueS? fvarId₁ | return false
         isDefEqMain val₁ s
     else
       return fvarId₁ == fvarId₂
@@ -1145,20 +1190,22 @@ def isDefEqMainImpl (t : Expr) (s : Expr) : DefEqM Bool := do
     whenUndefDo (isDefEqOffset t s) do
     if let .fvar fvarId₁ := t then
       unless (← read).zetaDelta do return false
-      let some val₁ ← fvarId₁.getValue? | return false
+      let some val₁ ← getLetValueS? fvarId₁ | return false
       isDefEqMain val₁ s
     else if let .fvar fvarId₂ := s then
       unless (← read).zetaDelta do return false
-      let some val₂ ← fvarId₂.getValue? | return false
+      let some val₂ ← getLetValueS? fvarId₂ | return false
       isDefEqMain t val₂
     else
       isDefEqApp tFn t s rfl
 
 abbrev DefEqM.run (unify := true) (zetaDelta := true) (mvarsNew : Array MVarId := #[])
-    (mvarsToCheckType : Array MVarId := #[]) (x : DefEqM α) : SymM α := do
+    (mvarsToCheckType : Array MVarId := #[]) (mvarCounterSaved := 0) (assignedOld := false)
+    (x : DefEqM α) : SymM (α × DefEqM.State) := do
   let lctx ← getLCtx
   let lctxInitialNextIndex := lctx.decls.size
-  x { zetaDelta, lctxInitialNextIndex, unify, mvarsNew, mvarsToCheckType }
+  x { zetaDelta, lctxInitialNextIndex, unify, mvarsNew, mvarsToCheckType, mvarCounterSaved }
+    |>.run { assignedOld }
 
 /--
 A lightweight structural definitional equality for the symbolic simulation framework.
@@ -1166,8 +1213,11 @@ Unlike the full `isDefEq`, it avoids expensive operations while still supporting
 -/
 public def isDefEqS (t : Expr) (s : Expr) (unify := true) (zetaDelta := true)
     (mvarsNew : Array MVarId := #[]) (mvarsToCheckType : Array MVarId := #[]): SymM Bool := do
-  DefEqM.run (unify := unify) (zetaDelta := zetaDelta) (mvarsNew := mvarsNew) (mvarsToCheckType := mvarsToCheckType) do
+  -- The flag is discarded, so initialize it to `true` to skip metavariable index checks.
+  let (result, _) ← DefEqM.run (unify := unify) (zetaDelta := zetaDelta) (mvarsNew := mvarsNew)
+      (mvarsToCheckType := mvarsToCheckType) (mvarCounterSaved := 0) (assignedOld := true) do
     isDefEqMain t s
+  return result
 
 def noPending : UnifyM Bool := do
   let s ← get
@@ -1190,8 +1240,20 @@ inductive MkPreResultResult where
   `instMVars` are the metavariables created for instance arguments that `trySynthInstance` could
   not discharge. They may still be assigned while processing pending constraints; any that remain
   unassigned mean the pattern was not fully instantiated (see `main`).
+  `newMVars` are all the metavariables created for unassigned pattern variables, including
+  `instMVars`.
   -/
-  | success (mvarsToCheckType : Array MVarId) (instMVars : Array MVarId)
+  | success (mvarsToCheckType : Array MVarId) (instMVars : Array MVarId) (newMVars : Array MVarId)
+
+/--
+Similar to `isDefEqTypes`, but at `UnifyM`.
+Helper function for checking whether types `α` and `β` are definitionally equal during unification/matching.
+-/
+def isDefEqTypes' (α β : Expr) : UnifyM Bool := do
+  if β.hasExprMVar then
+    -- Approximation: If `β` has metavariables, we assume we may assign old metavariables.
+    modify fun s => { s with assignedOld := true }
+  withImplicit <| isDefEq α β
 
 def mkPreResult : UnifyM MkPreResultResult := do
   let us ← (← get).uAssignment.toList.mapM fun
@@ -1204,6 +1266,7 @@ def mkPreResult : UnifyM MkPreResultResult := do
   let mut args := #[]
   let mut mvarsToCheckType := #[]
   let mut instMVars := #[]
+  let mut newMVars := #[]
   for h : i in *...eAssignment.size do
     if let .some val := eAssignment[i] then
       if tPending.contains i then
@@ -1213,7 +1276,7 @@ def mkPreResult : UnifyM MkPreResultResult := do
         let valType ← inferType val
         -- **Note**: we have to use the default `isDefEq` because the type of `val`
         -- is not necessarily normalized.
-        unless (← isDefEqTypes type valType) do
+        unless (← isDefEqTypes' type valType) do
           return .failed
       args := args.push val
     else
@@ -1226,6 +1289,7 @@ def mkPreResult : UnifyM MkPreResultResult := do
           continue
       let mvar ← mkFreshExprMVar type
       let mvar ← shareCommon mvar
+      newMVars := newMVars.push mvar.mvarId!
       if pattern.isInstance i then
         -- Synthesis failed above; record the placeholder so `main` can verify it gets resolved.
         instMVars := instMVars.push mvar.mvarId!
@@ -1234,7 +1298,7 @@ def mkPreResult : UnifyM MkPreResultResult := do
           mvarsToCheckType := mvarsToCheckType.push mvar.mvarId!
       args := args.push mvar
   modify fun s => { s with args, us }
-  return .success mvarsToCheckType instMVars
+  return .success mvarsToCheckType instMVars newMVars
 
 def processPendingLevel : UnifyM Bool := do
   let uPending := (← get).uPending
@@ -1280,13 +1344,16 @@ def processPendingExpr (mvarsToCheckType : Array MVarId) : UnifyM Bool := do
       | some decl => if decl.index ≥ mvarCounterSaved then some mvarId else none
       | none => none
     | _ => none
-  DefEqM.run unify zetaDelta mvarsNew mvarsToCheckType do
+  let (result, state) ← DefEqM.run unify zetaDelta mvarsNew mvarsToCheckType mvarCounterSaved
+      (assignedOld := (← get).assignedOld) do
     for (t, s) in ePending do
       let t ← instantiateLevelParamsS t pattern.levelParams us
       let t ← instantiateRevBetaS t args
       unless (← isDefEqMain t s) do
         return false
     return true
+  modify fun s => { s with assignedOld := state.assignedOld }
+  return result
 
 def processPending (mvarsToCheckType : Array MVarId) : UnifyM Bool := do
   if (← noPending) then
@@ -1302,7 +1369,27 @@ abbrev UnifyM.run (pattern : Pattern) (unify : Bool) (zetaDelta : Bool) (k : Uni
 
 public structure MatchUnifyResult where
   us : List Level
+  /--
+  Values of the pattern variables. A pattern variable left unassigned is a fresh metavariable whose
+  type contains no assigned metavariables (see `instantiateNewMVarTypes`).
+  -/
   args : Array Expr
+  /--
+  Whether unification may have assigned an expression metavariable predating this call.
+
+  `BackwardRule.apply` uses this flag to decide whether to inspect all rule arguments for missing
+  goals. Its precomputed `resultPos` omits arguments expected to be determined by matching the
+  conclusion. Assigning an old metavariable instead can leave these arguments unassigned.
+
+  For example, applying `r (n : Nat) : n + 1 = n + 1` to `?w = ?w` can assign the old metavariable
+  `?w := ?n + 1`. The fresh `?n : Nat` must then become a goal, even though `n` is omitted from
+  `resultPos`.
+
+  The flag is conservative: type checks set it when the matched term's type contains expression
+  metavariables, without checking whether an old metavariable was actually assigned. This keeps
+  the common case cheap while ensuring that possibly undetermined arguments are checked.
+  -/
+  assignedOld : Bool := false
   /--
   Instance arguments that could not be synthesized, nor assigned while processing pending
   constraints. `args` still holds a fresh, unassigned metavariable for each of them. A consumer that
@@ -1315,16 +1402,32 @@ def mkResult (unresolvedInsts : Array MVarId) : UnifyM MatchUnifyResult := do
   let s ← get
   return { s with unresolvedInsts }
 
+/--
+Instantiates the types of the metavariables in `newMVars` (see `mkPreResult`) that are still
+unassigned, e.g., the new goals of `BackwardRule.apply`. `mkPreResult` builds their types before the
+pending constraints are processed, and processing them may assign the metavariables these types
+mention. Example: `le_forall` has pattern `p ⊑ ∀ x : β, q x`, and the `∀` is a pending constraint.
+Thus, the goal `?h : ∀ x : ?β, p ⊑ ?q x` is created before `?β` and `?q` are assigned.
+-/
+def instantiateNewMVarTypes (newMVars : Array MVarId) : SymM Unit := do
+  for mvarId in newMVars do
+    if (← notM mvarId.isAssigned) then
+      let type := (← mvarId.getDecl).type
+      let type' ← instantiateMVarsS type
+      unless isSameExpr type type' do
+        mvarId.setType type'
+
 def main (p : Pattern) (e : Expr) (unify : Bool) (zetaDelta : Bool) : SymM (Option (MatchUnifyResult)) :=
   UnifyM.run p unify zetaDelta do
     unless (← process p.pattern e <&&> processDelayedLevels) do return none
     match (← mkPreResult) with
     | .failed => return none
-    | .success mvarsToCheckType instMVars =>
+    | .success mvarsToCheckType instMVars newMVars =>
       unless (← processPending mvarsToCheckType) do return none
       -- An instance may still be assigned while processing pending constraints; report only those
       -- that remain unresolved so the caller decides whether that is fatal.
       let unresolvedInsts ← instMVars.filterM fun m => return !(← m.isAssigned)
+      instantiateNewMVarTypes newMVars
       return some (← mkResult unresolvedInsts)
 
 /--
@@ -1361,6 +1464,9 @@ expressions that may contain unsolved metavariables.
 Instance arguments are synthesized (or assigned by unification). Any that cannot be resolved are
 reported in `MatchUnifyResult.unresolvedInsts` rather than silently left as loose metavariables in
 `args`. Proof arguments are skipped via proof irrelevance.
+
+Metavariables of `e` may be assigned even if unification fails. Callers that discard the result must
+restore the metavariable context (see `BackwardRule.apply`).
 -/
 public def Pattern.unify? (p : Pattern) (e : Expr) (zetaDelta := true) : SymM (Option (MatchUnifyResult)) :=
   main p e (unify := true) (zetaDelta := zetaDelta)

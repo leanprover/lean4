@@ -35,6 +35,13 @@
    "data": ["file:///completionEmptyByBracketed.lean", 33, 4, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyByBracketed.lean", 33, 4, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyByBracketed.lean", 33, 4, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -79,6 +86,14 @@ Resolution of intro:
 {"label": "intro",
  "kind": 14,
  "data": ["file:///completionEmptyByBracketed.lean", 33, 4, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyByBracketed.lean", 33, 4, 0]}
 {"textDocument": {"uri": "file:///completionEmptyByBracketed.lean"},
  "position": {"line": 40, "character": 6}}
 {"items":
@@ -116,6 +131,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyByBracketed.lean", 40, 6, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyByBracketed.lean", 40, 6, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyByBracketed.lean", 40, 6, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -160,6 +182,14 @@ Resolution of intro:
 {"label": "intro",
  "kind": 14,
  "data": ["file:///completionEmptyByBracketed.lean", 40, 6, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyByBracketed.lean", 40, 6, 0]}
 {"textDocument": {"uri": "file:///completionEmptyByBracketed.lean"},
  "position": {"line": 47, "character": 0}}
 {"items":
@@ -197,6 +227,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyByBracketed.lean", 47, 0, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyByBracketed.lean", 47, 0, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyByBracketed.lean", 47, 0, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -241,6 +278,14 @@ Resolution of intro:
 {"label": "intro",
  "kind": 14,
  "data": ["file:///completionEmptyByBracketed.lean", 47, 0, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyByBracketed.lean", 47, 0, 0]}
 {"textDocument": {"uri": "file:///completionEmptyByBracketed.lean"},
  "position": {"line": 54, "character": 4}}
 {"items":
@@ -278,6 +323,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyByBracketed.lean", 54, 4, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyByBracketed.lean", 54, 4, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyByBracketed.lean", 54, 4, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -322,6 +374,14 @@ Resolution of intro:
 {"label": "intro",
  "kind": 14,
  "data": ["file:///completionEmptyByBracketed.lean", 54, 4, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyByBracketed.lean", 54, 4, 0]}
 {"textDocument": {"uri": "file:///completionEmptyByBracketed.lean"},
  "position": {"line": 60, "character": 2}}
 {"items":
@@ -359,6 +419,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyByBracketed.lean", 60, 2, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyByBracketed.lean", 60, 2, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyByBracketed.lean", 60, 2, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -402,4 +469,12 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyByBracketed.lean", 60, 2, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyByBracketed.lean", 60, 2, 0]}

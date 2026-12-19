@@ -40,12 +40,27 @@ Initializers do not have corresponding Lean definitions, so they cannot be inter
 @[inline] private unsafe def runModInit (mod : Name) (pkg? : Option String) (phases : IRPhases) : IO Bool :=
   runModInitCore (mkModuleInitializationFunctionName mod pkg? phases)
 
-/-- Run the initializer for `decl` and store its value for global access. Should only be used while importing. -/
+/--
+Run the initializer for `decl` and store its value for global access. `mod` is the module that
+declares `decl` and `initDecl`. Should only be used while importing.
+-/
 @[extern "lean_run_init"]
-unsafe opaque runInit (env : @& Environment) (opts : @& Options) (decl initDecl : @& Name) : IO Unit
+unsafe opaque runInit (env : @& Environment) (opts : @& Options) (mod decl initDecl : @& Name) : IO Unit
+
+/-- Evaluates the `IO Unit` initializer `decl` declared in module `mod`. -/
+@[extern "lean_eval_init_in"]
+private unsafe opaque evalInitIn (env : @& Environment) (opts : @& Options) (mod decl : @& Name) :
+    Except String (IO Unit)
 
 /-- Set of modules for which we have already run the module initializer in the interpreter. -/
 builtin_initialize interpretedModInits : IO.Ref NameSet ← IO.mkRef {}
+
+/--
+Records that the module has no native code, so that the interpreter does not look up native symbols
+for its declarations until the next dynamic library is loaded.
+-/
+@[extern "lean_mark_non_native_module"]
+private opaque markNonNativeModule (mod : @& Name) : BaseIO Unit
 
 unsafe def registerInitAttrUnsafe (attrName : Name) (runAfterImport : Bool) (ref : Name) : IO (ParametricAttribute Name) :=
   registerParametricAttribute {
@@ -55,10 +70,16 @@ unsafe def registerInitAttrUnsafe (attrName : Name) (runAfterImport : Bool) (ref
     -- We want to run `[init]` in declaration order
     preserveOrder := true
     getParam := fun declName stx => withoutExporting do
+      if (← isMetaRestricted) then
+        throwError "Cannot use `[{attrName}]` because `meta.restrict` is set"
       let decl ← getConstInfo declName
       match (← Attribute.Builtin.getIdent? stx) with
-      | some initFnName =>
-        let initFnName ← Elab.realizeGlobalConstNoOverloadWithInfo initFnName
+      | some initFnStx =>
+        let initFnName ← Elab.realizeGlobalConstNoOverloadWithInfo initFnStx
+        Core.checkDeprecatedAt initFnStx initFnName
+        if (← getEnv).isImportedConst initFnName then
+          throwErrorAt initFnStx "initialization function `{.ofConstName initFnName}` must be declared \
+            in the same module as `{.ofConstName declName}`"
         let initDecl ← getConstInfo initFnName
         match getIOTypeArg initDecl.type with
         | none => throwError "initialization function `{initFnName}` must have type of the form `IO <type>`"
@@ -89,11 +110,9 @@ def registerInitAttr (attrName : Name) (runAfterImport : Bool) (ref : Name := by
 Registers an initialization procedure. Initialization procedures are run in files that import the
 file they are defined in.
 
-This attribute comes in two kinds: Without arguments, the tagged declaration should have type
-`IO Unit` and are simply run during initialization. With a declaration name as a argument, the
-tagged declaration should be an opaque constant and the provided declaration name an action in `IO`
-that returns a value of the type of the tagged declaration. Such initialization procedures store
-the resulting value and make it accessible through the tagged declaration.
+Without arguments, `@[init]` runs the tagged declaration of type `IO Unit` during initialization.
+On an opaque constant of type `α`, `@[init f]` runs `f : IO α` and stores the result as the value
+of the constant. The function `f` must be declared in the same module as the constant.
 
 The `initialize` command should usually be preferred over using this attribute directly.
 -/
@@ -109,8 +128,13 @@ should not be used otherwise.
 @[builtin_doc]
 builtin_initialize builtinInitAttr : ParametricAttribute Name ← registerInitAttr `builtin_init false
 
-def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Option Name :=
-  match attr.getParam? env fn with
+/--
+Returns the init function of `fn`, if any. `modIdx?` is the imported module that declares `fn`, or
+`none` for the current module.
+-/
+def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) (fn : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? fn) : Option Name :=
+  match attr.getParam? env fn modIdx? with
   | some Name.anonymous => none
   | some n              => some n
   | _                   => none
@@ -118,12 +142,12 @@ def getInitFnNameForCore? (env : Environment) (attr : ParametricAttribute Name) 
 def getBuiltinInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env builtinInitAttr fn
 
-@[export lean_get_regular_init_fn_name_for]
 def getRegularInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
   getInitFnNameForCore? env regularInitAttr fn
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_get_init_fn_name_for]
-def getInitFnNameFor? (env : Environment) (fn : Name) : Option Name :=
+def getInitFnNameFor? (env : @& Environment) (fn : @& Name) : Option Name :=
   getBuiltinInitFnNameFor? env fn <|> getRegularInitFnNameFor? env fn
 
 def isIOUnitInitFnCore (env : Environment) (attr : ParametricAttribute Name) (fn : Name) : Bool :=
@@ -156,27 +180,51 @@ def declareBuiltin (forDecl : Name) (value : Expr) : CoreM Unit :=
     addAndCompile decl
     IO.ofExcept (setBuiltinInitAttr (← getEnv) name) >>= setEnv
 
+/--
+Returns whether some direct import of module {name}`modIdx` is marked in {name}`noNative`. The
+native initializer of a module calls those of all its direct imports, so in that case the module
+cannot have native code either, provided that the native code was compiled from the sources of the
+imported `.olean` files.
+-/
+private def hasNonNativeImport (env : Environment) (noNative : Array Bool) (modIdx : Nat) :
+    Bool := Id.run do
+  let some data := env.header.moduleData[modIdx]? | return false
+  for imp in data.imports do
+    if let some idx := env.getModuleIdx? imp.module then
+      if noNative[idx.toNat]?.getD false then
+        return true
+  return false
+
+/--
+Runs the initializers of the given imported module. {name}`noNative` marks the modules with a
+lower index known to have no native code; returns whether this module has none either.
+-/
 private unsafe def runInitAttrForMod
-    (env : Environment) (opts : Options) (mod : EffectiveImport) (modIdx : Nat) : IO Unit := do
+    (env : Environment) (opts : Options) (mod : EffectiveImport) (modIdx : Nat)
+    (noNative : Array Bool := #[]) : IO Bool := do
   let initRuntime := Elab.inServer.get opts || mod.irPhases != .runtime
 
   -- any native Lean code reachable by the interpreter (i.e. from shared
   -- libraries with their corresponding module in the Environment) must
   -- first be initialized
-  let pkg? := env.getModulePackageByIdx? modIdx
-  if env.header.isModule then
-    let initializedRuntime ← pure initRuntime <&&> runModInit (phases := .runtime) mod.module pkg?
-    let initializedComptime ← runModInit (phases := .comptime) mod.module pkg?
-    if initializedRuntime || initializedComptime then
-      return
-  else
-    if (← runModInit (phases := .all) mod.module pkg?) then
-      return
+  -- The stage 0 compiler imports `.olean` files of newer sources than its own native code, which may
+  -- contain modules it lacks below ones it has.
+  if Internal.isStage0 () || !hasNonNativeImport env noNative modIdx then
+    let pkg? := env.getModulePackageByIdx? modIdx
+    if env.header.isModule then
+      let initializedRuntime ← pure initRuntime <&&> runModInit (phases := .runtime) mod.module pkg?
+      let initializedComptime ← runModInit (phases := .comptime) mod.module pkg?
+      if initializedRuntime || initializedComptime then
+        return false
+    else
+      if (← runModInit (phases := .all) mod.module pkg?) then
+        return false
+  markNonNativeModule mod.module
 
   -- As `[init]` decls can have global side effects, ensure we run them at most once,
   -- just like the compiled code does.
   if (← interpretedModInits.get).contains mod.module then
-    return
+    return true
   interpretedModInits.modify (·.insert mod.module)
   let modEntries := regularInitAttr.ext.getModuleEntries env modIdx
   -- `getModuleIREntries` is identical to `getModuleEntries` if we loaded only one of
@@ -186,21 +234,23 @@ private unsafe def runInitAttrForMod
   -- non-`meta` initialize should not have interdependencies.
   let modEntries := modEntries ++ (regularInitAttr.ext.getModuleIREntries env modIdx).filter (!modEntries.contains ·)
   for (decl, initDecl) in modEntries do
-    if !initRuntime && getIRPhases env decl == .runtime then
+    if !initRuntime && getIRPhases env decl (some modIdx) == .runtime then
       continue
     if initDecl.isAnonymous then
         -- Don't check `meta` again as it would not respect `Elab.inServer`
-      let initFn ← IO.ofExcept <| env.evalConst (checkMeta := false) (IO Unit) opts decl
+      let initFn ← IO.ofExcept <| evalInitIn env opts mod.module decl
       initFn
     else
-      runInit env opts decl initDecl
+      runInit env opts mod.module decl initDecl
+  return true
 
 @[export lean_run_init_attrs]
 private unsafe def runInitAttrs (env : Environment) (opts : Options) : IO Unit := do
   if !(← isInitializerExecutionEnabled) then
     throw <| IO.userError "`enableInitializersExecution` must be run before calling `importModules (loadExts := true)`"
+  let mut noNative := Array.emptyWithCapacity env.header.modules.size
   for mod in env.header.modules, modIdx in 0...* do
-    runInitAttrForMod env opts mod modIdx
+    noNative := noNative.push (← runInitAttrForMod env opts mod modIdx noNative)
 
 /--
 Like `runInitAttrs`, but walks only the given module indices. Used by `--incr-load`: the indices
@@ -215,7 +265,7 @@ unsafe def runInitAttrsForModules
     throw <| IO.userError "`enableInitializersExecution` must be run before reusing a `--incr-load` snapshot"
   for modIdx in modIdxs do
     if h : modIdx < env.header.modules.size then
-      runInitAttrForMod env opts env.header.modules[modIdx] modIdx
+      discard <| runInitAttrForMod env opts env.header.modules[modIdx] modIdx
 
 /--
 Returns the indices of modules in `env.header.modules` whose `regularInitAttr` has non-empty

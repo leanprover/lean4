@@ -103,8 +103,9 @@ def mkLocalDeclEx (index : Nat) (fvarId : FVarId) (userName : Name) (type : Expr
 @[export lean_mk_let_decl]
 def mkLetDeclEx (index : Nat) (fvarId : FVarId) (userName : Name) (type : Expr) (val : Expr) : LocalDecl :=
   .ldecl index fvarId userName type val false .default
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_decl_binder_info]
-def LocalDecl.binderInfoEx : LocalDecl → BinderInfo
+def LocalDecl.binderInfoEx : @& LocalDecl → BinderInfo
   | .cdecl _ _ _ _ bi _ => bi
   | _                   => BinderInfo.default
 namespace LocalDecl
@@ -337,8 +338,9 @@ def addDecl (lctx : LocalContext) (newDecl : LocalDecl) : LocalContext :=
       decls        := decls.push newDecl
       auxDeclToFullName }
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_ctx_find]
-def find? (lctx : LocalContext) (fvarId : FVarId) : Option LocalDecl :=
+def find? (lctx : @& LocalContext) (fvarId : @& FVarId) : Option LocalDecl :=
   lctx.fvarIdToDecl.find? fvarId
 
 def findFVar? (lctx : LocalContext) (e : Expr) : Option LocalDecl :=
@@ -488,8 +490,9 @@ def setBinderInfo (lctx : LocalContext) (fvarId : FVarId) (bi : BinderInfo) : Lo
 def setType (lctx : LocalContext) (fvarId : FVarId) (type : Expr) : LocalContext :=
   modifyLocalDecl lctx fvarId fun decl => decl.setType type
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_ctx_num_indices]
-def numIndices (lctx : LocalContext) : Nat :=
+def numIndices (lctx : @& LocalContext) : Nat :=
   lctx.decls.size
 
 def getAt? (lctx : LocalContext) (i : Nat) : Option LocalDecl :=

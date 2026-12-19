@@ -10,3 +10,4 @@ public import Init.Data.Dyadic.Basic
 public import Init.Data.Dyadic.Instances
 public import Init.Data.Dyadic.Round
 public import Init.Data.Dyadic.Inv
+public import Init.Data.Dyadic.Lemmas

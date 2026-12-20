@@ -210,6 +210,23 @@ def isLargeEliminating [Monad m] [MonadEnv m] [MonadError m] (declName : Name) :
   let .inductInfo indVal ← getConstInfo declName | return false
   return indVal.hasLargeElim
 
+/--
+Returns `true` if the mutual group of the inductive type `declName` has a nested occurrence through
+an inductive type without large elimination, such as `U Rose` in
+`inductive Rose | mk : U Rose → Rose` where `U.rec` only eliminates into `Prop`.
+
+The auxiliary recursor `Rose.rec_1` for such an occurrence does not reduce, as recursor reduction
+checks large elimination of the major premise's inductive type, here `U`. Constructions that rely on
+it reducing (`below`, `brecOn`, `SizeOf`) are not possible for such types.
+-/
+def isNestedThroughSmallElim [Monad m] [MonadEnv m] [MonadError m] (declName : Name) : m Bool := do
+  let .inductInfo indVal ← getConstInfo declName | return false
+  let recName := mkRecName indVal.all[0]!
+  for i in List.range indVal.numNested do
+    let recVal ← getConstInfoRec (recName.appendIndexAfter (i + 1))
+    unless (← isLargeEliminating recVal.getMajorInduct) do return true
+  return false
+
 def isEnumType  [Monad m] [MonadEnv m] [MonadError m] (declName : Name) : m Bool := do
   if let ConstantInfo.inductInfo info ← getConstInfo declName then
     if !info.type.isProp && info.numTypeFormers == 1 && info.numIndices == 0 && info.numParams == 0

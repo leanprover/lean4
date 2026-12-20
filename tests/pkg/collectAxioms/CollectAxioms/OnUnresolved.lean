@@ -56,4 +56,4 @@ error: cannot collect the axioms of 'leftThm': it depends on imported declaratio
 /-- info: #[#[], #[`_private.CollectAxioms.Left.0.ax], #[]] -/
 #guard_msgs in
 #eval show CoreM _ from collectAxiomsMany #[``True.intro, ``leftThm, ``localThm]
-  (onUnresolved := .interactive) (except := NameSet.empty.insert ``chainAx)
+  (onUnresolved := .interactive) (except := NameSet.empty.insert `chainAx)

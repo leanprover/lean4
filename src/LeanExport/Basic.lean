@@ -261,7 +261,7 @@ public partial def dumpExpr (e : Expr) : M Nat := do
 
 public partial def dumpConstant (c : Name) : M Unit := do
   let some declar := (← read).env.find? c
-    | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
+    | if (← get).ignoreMissing then return else throw <| .userError s!"Constant {c} not found in environment."
   if ((declar.isUnsafe || declar.isPartial) && !(← get).exportUnsafe) || (← get).visitedConstants.contains c then
     return
   modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
@@ -293,7 +293,7 @@ public partial def dumpConstant (c : Name) : M Unit := do
     dumpConstant ``Eq
     for c in [`Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind] do
       let some (.quotInfo val) := (← read).env.find? c
-        | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
+        | if (← get).ignoreMissing then return else throw <| .userError s!"Constant {c} not found in environment."
       modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
       dumpObj <| .quot (← dumpCV val.toConstantVal) val.kind.spelling
   | .inductInfo baseIndVal => do

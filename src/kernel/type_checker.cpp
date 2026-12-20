@@ -223,8 +223,9 @@ expr type_checker::infer_let(expr const & _e, bool infer_only) {
                 throw def_type_mismatch_exception(env(), m_lctx, let_name(e), val_type, type);
             }
         }
-        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does. */
-        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val);
+        /* Extend the local context only after `type` and `val` have been checked, as `infer_pi` does.
+           The value of a `have` is hidden from its body: it is checked like `(fun x : type => body) val`. */
+        expr fvar = m_lctx.mk_local_decl(m_st->m_ngen, let_name(e), type, val, let_nondep(e));
         fvars.push_back(fvar);
         e = let_body(e);
     }

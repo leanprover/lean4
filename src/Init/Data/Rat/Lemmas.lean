@@ -147,6 +147,8 @@ theorem mk_eq_mkRat (num den nz c) : ⟨num, den, nz, c⟩ = mkRat num den := by
 
 @[simp] theorem mkRat_zero (n) : mkRat n 0 = 0 := by simp [mkRat_def]
 
+theorem mkRat_one (x : Int) : mkRat x 1 = x := by rw [← Rat.mk_den_one, Rat.mk_eq_mkRat]
+
 theorem mkRat_eq_zero (d0 : d ≠ 0) : mkRat n d = 0 ↔ n = 0 := by simp [mkRat_def, d0]
 
 theorem mkRat_ne_zero (d0 : d ≠ 0) : mkRat n d ≠ 0 ↔ n ≠ 0 := not_congr (mkRat_eq_zero d0)

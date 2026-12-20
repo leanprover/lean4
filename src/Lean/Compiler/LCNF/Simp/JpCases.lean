@@ -39,6 +39,26 @@ def isJpCases? (decl : FunDecl .pure) : CompilerM (Option Nat) := do
       | _ => none
     return go decl.value 0
 
+/-- A one-constructor record is destructured and rebuilt at the return.
+    Keeping the record available lets ResetReuse check its storage later. -/
+private partial def rebuildsRecord (code : Code .pure) : CompilerM Bool := do
+  match code with
+  | .let _ k => rebuildsRecord k
+  | .cases c =>
+    let #[.alt ctor fields body] := c.alts | return false
+    if fields.isEmpty || !returnsCtor ctor body then return false
+    let some (.inductInfo info) := (← getEnv).find? c.typeName | return false
+    return info.ctors.length == 1
+  | _ => return false
+where
+  returnsCtor (ctor : Name) : Code .pure → Bool
+    | .let l (.return x) =>
+      match l.value with
+      | .const n .. => l.fvarId == x && n == ctor
+      | _ => false
+    | .let _ k => returnsCtor ctor k
+    | _ => false
+
 /--
 Information for join points that satisfy `isJpCases?`
 -/
@@ -50,6 +70,8 @@ structure JpCasesInfo where
   `paramIdx` is a constructor application.
   -/
   ctorNames : NameSet := {}
+  /-- Only split a direct record rebuild if all jumps pass constructor applications. -/
+  requireCtor : Bool := false
   deriving Inhabited
 
 abbrev JpCasesInfoMap := FVarIdMap JpCasesInfo
@@ -62,7 +84,8 @@ def JpCasesInfoMap.isCandidate (info : JpCasesInfoMap) : Bool :=
 Return a map containing entries `jpFVarId ↦ { paramIdx, ctorNames }` where `jpFVarId` is the id of join point
 in code that satisfies `isJpCases`, and `ctorNames` is a set of constructor names such that
 there is a jump `.jmp jpFVarId #[..., x, ...]` in `code` and `x` is a constructor application.
-`paramIdx` is the index of the parameter
+`paramIdx` is the index of the parameter. For a direct record rebuild we drop
+the entry on the first edge that might carry existing storage.
 -/
 partial def collectJpCasesInfo (code : Code .pure) : CompilerM JpCasesInfoMap := do
   let (_, s) ← go code |>.run {} |>.run {}
@@ -74,7 +97,8 @@ where
     | .fun decl k => go decl.value; go k
     | .jp decl k =>
       if let some paramIdx ← isJpCases? decl then
-        modify fun s => s.insert decl.fvarId { paramIdx }
+        let requireCtor ← rebuildsRecord decl.value
+        modify fun s => s.insert decl.fvarId { paramIdx, requireCtor }
       go decl.value; go k
     | .cases c => c.alts.forM fun alt =>
       match alt with
@@ -83,7 +107,14 @@ where
     | .return .. | .unreach .. => return ()
     | .jmp fvarId args =>
       if let some info := (← get).get? fvarId then
-        let .fvar argFVarId := args[info.paramIdx]! | return ()
+        let arg := args[info.paramIdx]!
+        -- One existing object can lose its last use at this jump. Removing
+        -- the candidate also covers later jumps, regardless of traversal order.
+        if info.requireCtor && !(← arg.isConstructorApp) then
+          trace[Compiler.simp.jpCases] "preserve record at {mkFVar fvarId}"
+          modify fun s => s.erase fvarId
+          return ()
+        let .fvar argFVarId := arg | return ()
         let some ctorName ← findCtorName? argFVarId | return ()
         modify fun map => map.insert fvarId <| { info with ctorNames := info.ctorNames.insert ctorName }
 

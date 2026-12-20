@@ -52,6 +52,11 @@ structure Def (γ : Type) where
   /-- Convert `Syntax` into a `Key`, the default implementation expects an identifier. -/
   evalKey (builtin : Bool) (stx : Syntax) : AttrM Key := evalIdentKey stx
   onAdded (builtin : Bool) (declName : Name) (key : Key) : AttrM Unit := pure ()
+  /--
+  Returns the value of the declaration `declName` if it is given by data in the environment, in
+  which case the declaration is not evaluated and does not need to have type `valueTypeName`.
+  -/
+  valueOfDecl? (env : Environment) (declName : Name) : Option γ := none
   deriving Inhabited
 
 structure OLeanEntry where
@@ -125,6 +130,8 @@ protected unsafe def init {γ} (df : Def γ) (attrDeclName : Name := by exact de
     mkInitial    := return mkStateOfTable <| (← builtinsRef.get).reverse.foldl Table.insert {}
     ofOLeanEntry := fun _ entry => do
       let ctx ← read
+      if let some f := df.valueOfDecl? ctx.env entry.declName then
+        return { toOLeanEntry := entry, value := f, isBuiltin := false }
       match ctx.env.evalConstCheck γ ctx.opts df.valueTypeName entry.declName with
       | Except.ok f     => return { toOLeanEntry := entry, value := f, isBuiltin := false }
       | Except.error ex => throw (IO.userError ex)
@@ -166,7 +173,9 @@ protected unsafe def init {γ} (df : Def γ) (attrDeclName : Name := by exact de
       let key ← df.evalKey false stx
       match IR.getSorryDep (← getEnv) declName with
       | none =>
-        let val ← evalConstCheck γ df.valueTypeName declName
+        let val ← match df.valueOfDecl? (← getEnv) declName with
+          | some val => pure val
+          | none     => evalConstCheck γ df.valueTypeName declName
         ext.add { key := key, declName := declName, value := val, isBuiltin := true } attrKind
         df.onAdded false declName key
       | _ =>
@@ -175,6 +184,17 @@ protected unsafe def init {γ} (df : Def γ) (attrDeclName : Name := by exact de
     applicationTime := AttributeApplicationTime.afterCompilation
   }
   pure { defn := df, builtinsRef := builtinsRef, ext := ext }
+
+/--
+Tags `declName` with `[attr key]`, where the value of `declName` is given by
+`attr.defn.valueOfDecl?`.
+-/
+def addValueOfDecl (attr : KeyedDeclsAttribute γ) (declName : Name) (key : Key)
+    (attrKind : AttributeKind) : AttrM Unit := do
+  let some value := attr.defn.valueOfDecl? (← getEnv) declName
+    | throwError "Cannot add attribute `[{attr.defn.name}]`: No value for `{.ofConstName declName}` found"
+  attr.ext.add { key, declName, value, isBuiltin := true } attrKind
+  attr.defn.onAdded false declName key
 
 /-- Retrieve entries tagged with `[attr key]` or `[builtinAttr key]`. -/
 def getEntries {γ} (attr : KeyedDeclsAttribute γ) (env : Environment) (key : Name) : List (AttributeEntry γ) :=

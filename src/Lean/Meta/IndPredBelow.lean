@@ -15,7 +15,8 @@ import Init.Omega
 /-!
 # The `below` and `brecOn` constructions for inductive predicates
 
-This module defines the `below` and `brecOn` constructions for inductive predicates.
+This module defines the `below` and `brecOn` constructions for inductive predicates, and for all
+other inductive types that only eliminate into `Prop` (see `usesIndPredBelow`).
 While the `brecOn` construction for inductive predicates is structurally identical to the one for
 regular types apart from only eliminating to propositions, the `below` construction is changed
 since it is unlike for types not possible to eliminate proofs of inductive predicates to `Prop`s
@@ -213,10 +214,18 @@ def mkBRecOn (ctx : Context) : MetaM Unit := do
             value := proof
           }
 
-/-- Generates the auxiliary lemmas `below` and `brecOn` for a recursive inductive predicate. -/
+/--
+Returns `true` if the `below` and `brecOn` constructions of `indName` are the ones of this module,
+rather than those of `Lean.Meta.Constructions.BRecOn`. This is the case for inductive predicates and
+for inductive types that only eliminate into `Prop`.
+-/
+public def usesIndPredBelow (indName : Name) : MetaM Bool :=
+  isInductivePredicate indName <||> (not <$> isLargeEliminating indName)
+
+/-- Generates the auxiliary lemmas `below` and `brecOn` if `usesIndPredBelow indName`. -/
 public def mkBelow (indName : Name) : MetaM Unit :=
   withTraceNode `Meta.IndPredBelow (fun _ => return m!"{indName}") do
-  unless (← isInductivePredicate indName) do return
+  unless (← usesIndPredBelow indName) do return
   let indVal ← getConstInfoInduct indName
   if indVal.isUnsafe || !indVal.isRec then return
   let levelParams := indVal.levelParams
@@ -304,15 +313,16 @@ def NewDecl.getDecl : NewDecl → LocalDecl
 
 /--
 Given a pattern `p`, return an array of variables that bind `p` completely (i.e. variables and
-named patterns).
+named patterns). Named patterns `x@h:p'` are only included if `includeNamed` is set: the
+corresponding motive proof is about `p'`, which can be used for `x` only by proof irrelevance.
 -/
-def collectDirectVarsInPattern (p : Pattern) : Array FVarId :=
+def collectDirectVarsInPattern (p : Pattern) (includeNamed := true) : Array FVarId :=
   go p #[]
 where
   go (p : Pattern) (a : Array FVarId) : Array FVarId :=
     match p with
     | .var v => a.push v
-    | .as v p' _ => go p' (a.push v)
+    | .as v p' _ => go p' (if includeNamed then a.push v else a)
     | _ => a
 
 /--
@@ -483,7 +493,9 @@ where
           belowFields := belowFields.set! realIdx predPattern
           -- add motive decl var
           let localDecl ← getFVarLocalDecl vars[i + 1]!
-          let newDecl := .motive localDecl motiveIdx (collectDirectVarsInPattern predPattern)
+          let isProofField ← forallTelescopeReducing varType fun _ body => isProof body.appArg!
+          let newDecl := .motive localDecl motiveIdx
+            (collectDirectVarsInPattern predPattern (includeNamed := isProofField))
           modify fun decls => decls.push newDecl
           belowFields := belowFields.push belowPattern
           belowFields := belowFields.push (.var vars[i + 1]!.fvarId!)

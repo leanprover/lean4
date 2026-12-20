@@ -415,7 +415,8 @@ Print a build summary table with ✔/⚠/✖ counts and a list of failed job cap
 
 Jobs are bucketed by their maximum log level (clean, warnings, errors); whether a
 bucket counts as a success or a failure is determined by `failLv`, so that warnings
-are reported as failures under `--wfail`.
+are reported as failures under `--wfail`. Jobs without warnings or errors are reported as
+completed rather than succeeded, since under `--iofail` they can fail with informational messages.
 -/
 def reportSummary (cfg : BuildConfig) (out : IO.FS.Stream) (result : MonitorResult) : BaseIO Unit := do
   let clean := result.cleanJobs
@@ -423,7 +424,7 @@ def reportSummary (cfg : BuildConfig) (out : IO.FS.Stream) (result : MonitorResu
   let errored := result.erroredJobs
   print! out "Build summary:\n"
   if clean > 0 then
-    print! out s!"  ✔ {clean} {jobs clean} succeeded\n"
+    print! out s!"  ✔ {clean} {jobs clean} completed\n"
   if warned > 0 then
     if cfg.failLv ≤ .warning then
       print! out s!"  ✖ {warned} {jobs warned} failed with warnings\n"

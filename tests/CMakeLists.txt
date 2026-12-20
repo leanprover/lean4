@@ -140,8 +140,6 @@ function(add_combined_measurements OUTPUT)
   )
 endfunction()
 
-# Benchmarks marked with a `<file>.bolt` file in a pile or a `bolt` file in a test directory are run
-# by the `bolt-profile` target to collect the profile for `LEAN_BOLT` builds.
 function(add_bolt_profile_run DIR MEASUREMENTS_FILE)
   list(TRANSFORM ARGN PREPEND "'")
   list(TRANSFORM ARGN APPEND "'")
@@ -308,6 +306,7 @@ set(PART2 "")
 # bootstrap: too slow
 # toolchain: requires elan to download toolchain
 # online: downloads remote repositories
+# samply: requires advanced permissions
 option(LAKE_CI "Enable full Lake test suite (use `lake-ci` label on PRs)" OFF)
 set(
   LAKE_TEST_GLOBS
@@ -320,7 +319,7 @@ if(LAKE_CI)
 endif()
 file(GLOB_RECURSE LEANLAKETESTS ${LAKE_TEST_GLOBS})
 foreach(T ${LEANLAKETESTS})
-  if(NOT T MATCHES ".*(lake-packages|bootstrap|toolchain|online).*")
+  if(NOT T MATCHES ".*(lake-packages|bootstrap|toolchain|online|/samply/).*")
     get_filename_component(T_DIR ${T} DIRECTORY)
     get_filename_component(DIR_NAME ${T_DIR} NAME)
     cmake_path(RELATIVE_PATH T BASE_DIRECTORY ${LEAN_SOURCE_DIR}/.. OUTPUT_VARIABLE T_PATH)
@@ -433,7 +432,6 @@ if(LEAN_BOLT)
   list(JOIN BOLT_PROFILE_RUNS "\n" BOLT_PROFILE_RUNS)
   set(BOLT_PROFILE_DRIVER "${CMAKE_CURRENT_BINARY_DIR}/bolt_profile.sh")
   file(WRITE "${BOLT_PROFILE_DRIVER}" "set -e\n${BOLT_PROFILE_RUNS}\n")
-  # A single recording, as `perf2bolt` spends most of its time loading `libleanshared` per profile
   add_custom_target(
     bolt-profile
     DEPENDS lean

@@ -17,21 +17,43 @@ if (( ${#profiles[@]} == 0 )); then
   echo "no profiles found in $dir" >&2
   exit 1
 fi
-# `perf2bolt` runs `perf script` and matches samples by the library's file name, as it has no build
-# id. Lite mode, which only processes profiled functions, keeps both tools below 8 GB of memory
-# instead of 18 GB at about the same speedup. They gain little from threads, which mostly contend in
-# the kernel.
+
+common_args=(
+  # We found higher thread count barely improves wall-time
+  -thread-count=1
+  # Normal mode consumes much more RAM and time for barely any payoff
+  -lite=1
+)
+perf2bolt_args=(
+  "${common_args[@]}"
+  # Necessary for lite mode
+  -strict=0
+)
+llvm_bolt_args=(
+  "${common_args[@]}"
+  # Reorder basic blocks to improve icache behavior
+  -reorder-blocks=ext-tsp
+  # Reorder functions to improve icache behavior
+  -reorder-functions=cdsort
+  # Outline cold basic blocks from functions
+  -split-functions
+  # Outline as many cold basic blocks as possible
+  -split-all-cold
+  # Safe identical code folding
+  -icf=safe
+)
+
 export PATH="$(dirname "$PERF"):$PATH"
 for p in "${profiles[@]}"; do
   log="${p%.perf.data}.perf2bolt.log"
-  "$PERF2BOLT" -thread-count=1 -strict=0 -lite=1 -p "$p" -o "${p%.perf.data}.fdata" "$lib" > "$log" 2>&1 \
+  "$PERF2BOLT" "${perf2bolt_args[@]}" -p "$p" -o "${p%.perf.data}.fdata" "$lib" > "$log" 2>&1 \
     || { cat "$log" >&2; exit 1; }
 done
 "$MERGE_FDATA" -q -o "$dir/merged.fdata.tmp" "${profiles[@]/%.perf.data/.fdata}"
 mv "$dir/merged.fdata.tmp" "$dir/merged.fdata"
-if ! "$LLVM_BOLT" "$lib" -o "$lib.bolt.tmp" -data "$dir/merged.fdata" \
-    -reorder-blocks=ext-tsp -reorder-functions=cdsort -split-functions -split-all-cold \
-    -icf=safe -lite=1 -thread-count=1 > "$dir/llvm-bolt.log" 2>&1; then
+
+if ! "$LLVM_BOLT" "$lib" -o "$lib.bolt.tmp" -data "$dir/merged.fdata" "${llvm_bolt_args[@]}" \
+    > "$dir/llvm-bolt.log" 2>&1; then
   rm -f "$lib.bolt.tmp"
   cat "$dir/llvm-bolt.log" >&2
   exit 1

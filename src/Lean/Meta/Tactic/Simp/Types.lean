@@ -21,10 +21,21 @@ register_builtin_option backward.dsimp.instances : Bool := {
     descr    := "Let `dsimp` and `simp` simplify instance terms"
   }
 
-/-- This option has been created for bootstrapping and has no effect yet. -/
+/--
+After a definitional rewrite of an argument, check the instance arguments whose types depend on
+it at `.instances` transparency. If one of the checks fails, attempt to synthesize an instance of
+the expected type and adopt the resynthesized instance in place of the original one if it is defeq
+at implicit transparency, and refuse the rewrite otherwise. See `Simp.ResynthInstances`.
+-/
 register_builtin_option backward.dsimp.preventMistypedInstances : Bool := {
     defValue := false
-    descr    := "This option has been created for bootstrapping and has no effect yet."
+    descr    := "check instance arguments after definitional rewrites of the arguments they \
+      depend on; adopt a resynthesized instance when possible, refuse the rewrite otherwise"
+  }
+
+register_builtin_option warning.simp.mistypedInstance : Bool := {
+    defValue := true
+    descr    := "warn when `backward.dsimp.preventMistypedInstances` refuses a rewrite"
   }
 
 /-- The result of simplifying some expression `e`. -/
@@ -82,6 +93,8 @@ structure Context where
   maxDischargeDepth : UInt32 := UInt32.ofNatClamp config.maxDischargeDepth
   simpTheorems      : SimpTheoremsArray := {}
   congrTheorems     : SimpCongrTheorems := {}
+  /-- See `backward.dsimp.preventMistypedInstances`. Set by `mkContext`. -/
+  resynthInstances  : Bool := false
   /--
   Stores the "parent" term for the term being simplified.
   If a simplification procedure result depends on this value,
@@ -186,6 +199,7 @@ def mkContext (config : Config := {}) (simpTheorems : SimpTheoremsArray := {}) (
     config, userConfig, simpTheorems, congrTheorems
     metaConfig := (← mkMetaConfig config)
     indexConfig := (← mkIndexConfig config)
+    resynthInstances := backward.dsimp.preventMistypedInstances.get (← getOptions)
   }
 
 def Context.setConfig (context : Context) (config : Config) : MetaM Context := do
@@ -258,6 +272,8 @@ structure State where
   usedTheorems : UsedSimps := {}
   numSteps     : Nat := 0
   diag         : Diagnostics := {}
+  /-- Whether `backward.dsimp.preventMistypedInstances` already warned about a refused rewrite in this run. -/
+  resynthWarned : Bool := false
 
 structure Stats where
   usedTheorems : UsedSimps := {}
@@ -312,7 +328,8 @@ opaque dsimp (e : Expr) : SimpM Expr
 
 @[inline] def modifyDiag (f : Diagnostics → Diagnostics) : SimpM Unit := do
   if (← isDiagnosticsEnabled) then
-    modify fun { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag } => { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag }
+    modify fun { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag, resynthWarned } =>
+      { cache, congrCache, dsimpCache, usedTheorems, numSteps, diag := f diag, resynthWarned }
 
 /--
 Result type for a simplification procedure. We have `pre` and `post` simplification procedures.

@@ -14,6 +14,7 @@ public import Lean.Util.CollectLooseBVars
 import Lean.Meta.HaveTelescope
 import Lean.PrettyPrinter
 import Lean.ExtraModUses
+import Lean.Meta.Tactic.Simp.ResynthInstances
 public section
 namespace Lean.Meta
 namespace Simp
@@ -524,6 +525,7 @@ private partial def dsimpImpl (e : Expr) : SimpM Expr := do
   let m ← getMethods
   let pre := m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit >> doNotVisitProofs
   let post := m.dpost >> dsimpReduce
+  let (pre, post) ← preventMistypedInstancesSteps pre post
   withInDSimpWithCache fun cache => do
     transformWithCache e cache
       (usedLetOnly := cfg.zeta || cfg.zetaUnused)
@@ -664,7 +666,11 @@ def simpApp (e : Expr) : SimpM Result := do
     -- Recall that we fold "orphan" kernel Nat literals `n` into `OfNat.ofNat n`
     return { expr := e }
   else
-    congr e
+    let r ← congr e
+    -- All argument-wise rebuilds (`simpAppUsingCongr`, `congrArgs`, `tryAutoCongrTheorem?`)
+    -- flow through here, so one fix-up covers them.
+    let r ← preventMistypedInstancesInResult e r
+    return r
 
 def simpStep (e : Expr) : SimpM Result := do
   match e with

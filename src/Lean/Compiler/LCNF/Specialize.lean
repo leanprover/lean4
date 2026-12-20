@@ -62,6 +62,8 @@ structure State where
   Specialization information about specialized declarations generated in this SCC so far.
   -/
   localSpecParamInfo : Std.HashMap Name (Array SpecParamInfo) := {}
+  /-- Capture arity and key bodies already specialized with concrete captures in this SCC. -/
+  concreteShapes : Std.HashSet (Nat × Expr) := {}
   /--
   If we specialize a declaration but leave some specializable parameters unspecialized, we store
   them as a mask here. This mask is used to determine which parameters we specialize for
@@ -393,6 +395,26 @@ def resetChanged : SpecializeM Unit :=
 def hasChanged : SpecializeM Bool :=
   return (← get).changed
 
+/--
+Forwarding a capture through a polymorphic argument can change its type to `lcAny`.
+With independent captures this can generate exponentially many versions of the same body.
+After an exact cache miss, decline such a variant if we already specialized this shape
+with concrete captures. A shape is only a cost heuristic. A collision leaves the original
+call intact and never redirects it to a specialization with a different signature.
+-/
+private def skipImpreciseVariant (declName : Name) (params : Array (Param .pure)) (key : Expr) :
+    SpecializeM Bool := do
+  if params.isEmpty || hasSpecializeAttribute (← getEnv) declName then return false
+  let mut body := key
+  for _ in params do
+    let .lam _ _ b _ := body | return false
+    body := b
+  let shape := (params.size, body)
+  if params.any (·.type == anyExpr) then
+    return (← get).concreteShapes.contains shape
+  modify fun s => { s with concreteShapes := s.concreteShapes.insert shape }
+  return false
+
 mutual
   /--
   Try to specialize the function application in the given let-declaration.
@@ -419,6 +441,9 @@ mutual
       trace[Compiler.specialize.step] "cached: {declName}"
       return some (.const declName usNew argsNew)
     else
+      if ← skipImpreciseVariant declName params key then
+        trace[Compiler.specialize.step] "skipping imprecise variant of {declName}"
+        return none
       let specDecl ← mkSpecDecl decl us argMask params decls levelParamsNew
       let parentMask ← argsNew.mapM
         fun

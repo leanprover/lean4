@@ -623,14 +623,19 @@ private declaration, which `runTermElabM` does not report again because elaborat
 command itself succeeded.
 -/
 private def exportOnlySectionVarError? (sc : Command.Scope) : TermElabM (Option Message) := do
-  let firstError? (exporting : Bool) : TermElabM (Option Message) :=
-    withoutModifyingStateWithInfoAndMessages <| withExporting (isExporting := exporting) do
-      Core.resetMessageLog
-      try
-        withAutoBoundImplicit <| elabBinders sc.varDecls fun _ => synthesizeSyntheticMVarsNoPostponing
-      catch ex =>
-        logException ex
-      return (← Core.getMessageLog).toList.find? (·.severity == .error)
+  let firstError? (exporting : Bool) : TermElabM (Option Message) := do
+    let saved ← saveState
+    try
+      withExporting (isExporting := exporting) do
+        Core.resetMessageLog
+        try
+          withAutoBoundImplicit <| elabBinders sc.varDecls fun _ =>
+            synthesizeSyntheticMVarsNoPostponing
+        catch ex =>
+          logException ex
+        return (← Core.getMessageLog).toList.find? (·.severity == .error)
+    finally
+      saved.restore (restoreInfo := true)
   let some err ← firstError? true | return none
   if (← firstError? false).isSome then
     return none
@@ -642,6 +647,7 @@ to `sorry` because it refers to a private declaration, which would otherwise be 
 -/
 private def checkSectionVarsExportable (vars : Array Expr) (sc : Command.Scope)
     (headers : Array DefViewElabHeader) : TermElabM Unit := do
+  unless (← getEnv).header.isModule do return
   let some header := headers[0]? | return
   for var in vars do
     let decl ← var.fvarId!.getDecl

@@ -8,6 +8,7 @@ module
 prelude
 public import Init.BinderNameHint
 public import Init.Grind.Tactics
+public import Init.Data.Prod.Lex
 import Init.Data.Nat.Basic
 
 public section
@@ -17,25 +18,26 @@ public section
 universe u v
 
 /--
-`Acc` is the accessibility predicate. Given some relation `r` (e.g. `<`) and a value `x`,
-`Acc r x` means that `x` is accessible through `r`:
+A value `x` is *accessible* under `r` if every `y` with `r y x` is accessible.
+This is an inductive definition. A value which is minimal with respect to `r` is immediately
+accessible.
 
-`x` is accessible if there exists no infinite sequence `... < y₂ < y₁ < y₀ < x`.
+Accessibility rules out an infinite descending sequence starting at `x`, with
+`r y₀ x`, `r y₁ y₀`, and so on. Classically, the absence of such a sequence also implies
+accessibility.
 -/
 inductive Acc {α : Sort u} (r : α → α → Prop) : α → Prop where
-  /--
-  A value is accessible if for all `y` such that `r y x`, `y` is also accessible.
-  Note that if there exists no `y` such that `r y x`, then `x` is accessible. Such an `x` is called a
-  _base case_.
-  -/
+  /-- Proves accessibility of `x` from accessibility of all its predecessors. -/
   | intro (x : α) (h : (y : α) → r y x → Acc r y) : Acc r x
 
-noncomputable abbrev Acc.ndrec.{u1, u2} {α : Sort u2} {r : α → α → Prop} {C : α → Sort u1}
+/-- Non-dependent `Acc.rec`. For motives that are not propositions, use `Acc.ndrec'`. -/
+theorem Acc.ndrec {α : Sort u} {r : α → α → Prop} {C : α → Prop}
     (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → (a : r y x) → C y) → C x)
     {a : α} (n : Acc r a) : C a :=
   n.rec m
 
-noncomputable abbrev Acc.ndrecOn.{u1, u2} {α : Sort u2} {r : α → α → Prop} {C : α → Sort u1}
+/-- Non-dependent `Acc.recOn`. For motives that are not propositions, use `Acc.ndrecOn'`. -/
+theorem Acc.ndrecOn {α : Sort u} {r : α → α → Prop} {C : α → Prop}
     {a : α} (n : Acc r a)
     (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → (a : r y x) → C y) → C x)
     : C a :=
@@ -44,77 +46,146 @@ noncomputable abbrev Acc.ndrecOn.{u1, u2} {α : Sort u2} {r : α → α → Prop
 namespace Acc
 variable {α : Sort u} {r : α → α → Prop}
 
+/-- Every predecessor of an accessible value is accessible. -/
 theorem inv {x y : α} (h₁ : Acc r x) (h₂ : r y x) : Acc r y :=
-  h₁.recOn (fun _ ac₁ _ h₂ => ac₁ y h₂) h₂
+  match h₁ with
+  | .intro _ h => h y h₂
 
 end Acc
 
 /--
-A relation `r` is `WellFounded` if all elements of `α` are accessible within `r`.
-If a relation is `WellFounded`, it does not allow for an infinite descent along the relation.
+A relation `r` is *well-founded* if every value is accessible under `r`.
 
-If the arguments of the recursive calls in a function definition decrease according to
-a well founded relation, then the function terminates.
-Well-founded relations are sometimes called _Artinian_ or said to satisfy the “descending chain condition”.
+A function terminates if each recursive call decreases its argument according to such a relation.
+
+Well-founded relations are sometimes called *Artinian* or said to satisfy the descending chain
+condition.
 -/
-inductive WellFounded {α : Sort u} (r : α → α → Prop) : Prop where
-  /--
-  If all elements are accessible via `r`, then `r` is well-founded.
-  -/
-  | intro (h : ∀ a, Acc r a) : WellFounded r
+structure WellFounded {α : Sort u} (r : α → α → Prop) : Prop where
+  intro ::
+  /-- Every value is accessible under a well-founded relation. -/
+  acc : ∀ a, Acc r a
+
+attribute [deprecated_arg h acc (since := "2026-12-15")] WellFounded.intro
 
 /--
-A type that has a standard well-founded relation.
+The default well-founded relation for termination measures of type `α`.
 
-Instances are used to prove that functions terminate using well-founded recursion by showing that
-recursive calls reduce some measure according to a well-founded relation. This relation can combine
-well-founded relations on the recursive function's parameters.
+For a recursive call from measure `x` to measure `y`, Lean asks for a proof of
+`WellFoundedRelation.Rel y x`. Use `WellFounded.wrap` to select a different relation.
 -/
 class WellFoundedRelation (α : Sort u) where
   /-- A well-founded relation on `α`. -/
-  rel : α → α → Prop
-  /-- A proof that `rel` is, in fact, well-founded. -/
-  wf  : WellFounded rel
+  Rel : α → α → Prop
+  /-- A proof that `Rel` is well-founded. -/
+  wellFounded : WellFounded Rel
+
+attribute [deprecated_arg rel Rel (since := "2026-12-15")] WellFoundedRelation.mk
+attribute [deprecated_arg wf wellFounded (since := "2026-12-15")] WellFoundedRelation.mk
+
+@[deprecated WellFoundedRelation.Rel (since := "2026-12-15")]
+abbrev WellFoundedRelation.rel := @WellFoundedRelation.Rel
+
+@[deprecated WellFoundedRelation.wellFounded (since := "2026-12-15")]
+abbrev WellFoundedRelation.wf := @WellFoundedRelation.wellFounded
 
 namespace WellFounded
 
+@[deprecated WellFounded.acc (since := "2026-12-15")]
 theorem apply {α : Sort u} {r : α → α → Prop} (wf : WellFounded r) (a : α) : Acc r a :=
-  wf.rec (fun p => p) a
+  wf.acc a
+
+/--
+Graph of a well-founded fixpoint: `FixGraph F x c` holds when `c : C x` is the value
+obtained by unfolding `F` along the accessibility tree. This recursive `Prop` inductive
+is used to define `WellFounded.fix` without large elimination of `Acc`.
+-/
+inductive FixGraph {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) : (x : α) → C x → Prop where
+  | mk (x : α) (g : (y : α) → r y x → C y)
+       (ih : ∀ (y : α) (h : r y x), FixGraph F y (g y h))
+       : FixGraph F x (F x g)
+
+theorem FixGraph.nonempty
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) {x : α} (acx : Acc r x) :
+    Nonempty {c : C x // FixGraph F x c} := by
+  induction acx with
+  | intro x' _ ih =>
+    refine ⟨?_⟩
+    refine ⟨F x' (fun y h => (Classical.choice (ih y h)).val),
+            FixGraph.mk x' _ (fun y h => ?_)⟩
+    exact (Classical.choice (ih y h)).property
+
+theorem FixGraph.unique
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x)
+    {x : α} {c₁ c₂ : C x} (h₁ : FixGraph F x c₁) (h₂ : FixGraph F x c₂) : c₁ = c₂ := by
+  induction h₁ with
+  | mk x _ _ ih =>
+    cases h₂ with
+    | mk _ _ h =>
+      exact congrArg (F x) (funext fun y => funext fun p => ih y p (h y p))
+
+/--
+Evaluates the recursive step `F` at an accessible input `x`. Each recursive call to a
+predecessor `y` obtains its accessibility proof from `Acc.inv`. Use `WellFounded.fix` when
+the relation is well-founded on the entire domain.
+-/
+noncomputable def fixF
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) (x : α) (a : Acc r x) : C x :=
+  (Classical.choice (FixGraph.nonempty F a)).val
+
+theorem fixGraph_fixF
+    {α : Sort u} {r : α → α → Prop} {C : α → Sort v}
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) (x : α) (acx : Acc r x) :
+    FixGraph F x (fixF F x acx) :=
+  (Classical.choice (FixGraph.nonempty F acx)).property
 
 section
-variable {α : Sort u} {r : α → α → Prop} (hwf : WellFounded r)
+variable {α : Sort u} {r : α → α → Prop}
 
-noncomputable def recursion {C : α → Sort v} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a := by
-  induction (apply hwf a) with
-  | intro x₁ _ ih => exact h x₁ ih
-
-include hwf in
-theorem induction {C : α → Prop} (a : α) (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
-  recursion hwf a h
+/--
+Well-founded induction on `a`. To prove `C x`, the step `h` may assume `C y` for every
+predecessor `y` with `r y x`. With `hwf : WellFounded r`, use
+`induction a using WellFounded.induction hwf` to apply this principle.
+-/
+theorem induction (hwf : WellFounded r) {C : α → Prop} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  (hwf.acc a).ndrecOn fun x _ ih => h x ih
 
 variable {C : α → Sort v}
 variable (F : ∀ x, (∀ y, r y x → C y) → C x)
 
-noncomputable def fixF (x : α) (a : Acc r x) : C x := by
-  induction a with
-  | intro x₁ _ ih => exact F x₁ ih
+theorem fixF_eq (x : α) (acx : Acc r x) :
+    fixF F x acx = F x (fun (y : α) (p : r y x) => fixF F y (Acc.inv acx p)) := by
+  have h1 : FixGraph F x (fixF F x acx) := fixGraph_fixF F x acx
+  have h2 : FixGraph F x (F x (fun y p => fixF F y (Acc.inv acx p))) :=
+    FixGraph.mk x _ (fun y h => fixGraph_fixF F y (Acc.inv acx h))
+  exact FixGraph.unique F h1 h2
 
-theorem fixF_eq (x : α) (acx : Acc r x) : fixF F x acx = F x (fun (y : α) (p : r y x) => fixF F y (Acc.inv acx p)) := by
-  induction acx with
-  | intro x r _ => exact rfl
+/--
+Pairs `x` with a proof of `Acc r x`. In a `termination_by` clause, `h.wrap x` selects
+the relation `r` proved well-founded by `h`.
 
-/-- Attaches to `x` the proof that `x` is accessible in the given well-founded relation.
-This can be used in recursive function definitions to explicitly use a different relation
-than the one inferred by default:
+For example, the first component of the pair grows at each recursive call to `transfer`.
+Wrapping the pair lets us compare only its second component.
 
 ```
-def otherWF : WellFounded Nat := …
-def foo (n : Nat) := …
-termination_by otherWF.wrap n
+theorem bySecond : WellFounded (fun p q : Nat × Nat => p.2 < q.2) :=
+  WellFounded.invImage Prod.snd Nat.wellFoundedRelation.wellFounded
+
+def transfer (p : Nat × Nat) : Nat :=
+  match p with
+  | (n, 0) => n
+  | (n, k + 1) => transfer (n + 1, k)
+termination_by bySecond.wrap p
+decreasing_by exact Nat.lt_succ_self _
 ```
 -/
 def wrap {α : Sort u} {r : α → α → Prop} (h : WellFounded r) (x : α) : {x : α // Acc r x} :=
-  ⟨_, h.apply x⟩
+  ⟨_, h.acc x⟩
 
 @[simp]
 theorem val_wrap {α : Sort u} {r : α → α → Prop} (h : WellFounded r) (x : α) :
@@ -125,72 +196,152 @@ end
 variable {α : Sort u} {C : α → Sort v} {r : α → α → Prop}
 
 /--
-A well-founded fixpoint. If satisfying the motive `C` for all values that are smaller according to a
-well-founded relation allows it to be satisfied for the current value, then it is satisfied for all
-values.
+Defines a function by well-founded recursion. To compute `hwf.fix F x`, the step `F` receives
+`x` and a function that supplies the result at each `y` given a proof of `r y x`.
 
-This function is used as part of the elaboration of well-founded recursion.
+Lean uses this operator to elaborate well-founded recursive definitions. Use
+`WellFounded.fix_eq` to unfold a call in a proof.
 -/
--- Well-founded fixpoint
 noncomputable def fix (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) → C x) (x : α) : C x :=
-  fixF F x (apply hwf x)
+  fixF F x (hwf.acc x)
 
--- Well-founded fixpoint satisfies fixpoint equation
 theorem fix_eq (hwf : WellFounded r) (F : ∀ x, (∀ y, r y x → C y) → C x) (x : α) :
     fix hwf F x = F x (fun y _ => fix hwf F y) :=
-  fixF_eq F x (apply hwf x)
+  fixF_eq F x (hwf.acc x)
+
+@[deprecated "Use `hwf.fix h a` instead of `hwf.recursion a h`." (since := "2026-12-15")]
+noncomputable def recursion (hwf : WellFounded r) {C : α → Sort v} (a : α)
+    (h : ∀ x, (∀ y, r y x → C y) → C x) : C a :=
+  hwf.fix h a
+
 end WellFounded
 
-open WellFounded
-
--- Empty relation is well-founded
-@[instance_reducible]
-def emptyWf {α : Sort u} : WellFoundedRelation α where
-  rel := emptyRelation
-  wf  := by
-    apply WellFounded.intro
-    intro a
-    apply Acc.intro a
-    intro b h
-    cases h
-
--- Subrelation of a well-founded relation is well-founded
-namespace Subrelation
-variable {α : Sort u} {r q : α → α → Prop}
-
-theorem accessible {a : α} (h₁ : Subrelation q r) (ac : Acc r a) : Acc q a := by
-  induction ac with
-  | intro x _ ih =>
-    apply Acc.intro
-    intro y h
-    exact ih y (h₁ h)
-
-theorem wf (h₁ : Subrelation q r) (h₂ : WellFounded r) : WellFounded q :=
-  ⟨fun a => accessible @h₁ (apply h₂ a)⟩
-end Subrelation
-
--- The inverse image of a well-founded relation is well-founded
-namespace InvImage
-variable {α : Sort u} {β : Sort v} {r : β → β → Prop}
-
-theorem accAux (f : α → β) {b : β} (ac : Acc r b) : (x : α) → f x = b → Acc (InvImage r f) x :=
-  Acc.recOn ac fun _ _ ih => fun _ e => Acc.intro _ (fun y lt => ih (f y) (e ▸ lt) y rfl)
-
-theorem accessible {a : α} (f : α → β) (ac : Acc r (f a)) : Acc (InvImage r f) a :=
-  accAux f ac a rfl
-
-theorem wf (f : α → β) (h : WellFounded r) : WellFounded (InvImage r f) :=
-  ⟨fun a => accessible f (apply h (f a))⟩
-end InvImage
+namespace Acc
+variable {α : Sort u} {r : α → α → Prop}
 
 /--
-The inverse image of a well-founded relation is well-founded.
--/
-@[reducible] def invImage (f : α → β) (h : WellFoundedRelation β) : WellFoundedRelation α where
-  rel := InvImage h.rel f
-  wf  := InvImage.wf f h.wf
+A replacement for `Acc.rec` at motives that are not propositions.
 
--- The transitive closure of a well-founded relation is well-founded
+`Acc.rec` only eliminates into `Prop`, so that the kernel never has to reduce a proof.
+`Acc.rec'` has the signature `Acc.rec` would have with large elimination — any motive in
+`Sort v`, including one that mentions the accessibility proof — but obtains its result from
+`Classical.choice` rather than by recursion, and is `@[irreducible]`. Compiled code is unaffected:
+the `@[csimp]` lemma `Acc.rec'_eq_recC` rewrites it to a directly recursive implementation.
+
+What such a move costs is the iota rule: `Acc.rec' intro (Acc.intro x h)` is only propositionally
+equal to `intro x h …`, via `Acc.rec'_intro`. To port code that uses `Acc.rec` at a non-`Prop`
+motive:
+
+* rewrite `Acc.rec`, `Acc.recOn`, `Acc.ndrec` and `Acc.ndrecOn` to `Acc.rec'`, `Acc.recOn'`,
+  `Acc.ndrec'` and `Acc.ndrecOn'`, and `induction h with | intro ..` to
+  `induction h using Acc.rec' with | intro ..`;
+* prove unfolding equations with `Acc.rec'_eq` where `rfl` used to work. Since `rw` matches on
+  the head symbol, `Acc.recOn'` and friends have to be unfolded first, as in
+  `rw [myDef, Acc.recOn', Acc.rec'_eq]`.
+-/
+@[irreducible, elab_as_elim] noncomputable def rec'.{v', u'} {α : Sort u'} {r : α → α → Prop}
+    {motive : (a : α) → Acc r a → Sort v'}
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h))
+    {a : α} (t : Acc r a) : motive a t :=
+  -- The motive is closed over the accessibility proof so that it fits `fixF`'s
+  -- proof-independent `C`; this stays in `Sort v` because `Acc r x` is a proposition.
+  WellFounded.fixF (C := fun x => (h : Acc r x) → motive x h)
+    (fun x ih h => intro x (fun _ hy => h.inv hy) (fun y hy => ih y hy (h.inv hy)))
+    a t t
+
+unseal rec' in
+/-- The propositional replacement for the iota rule of `Acc.rec`. -/
+theorem rec'_intro {motive : (a : α) → Acc r a → Sort v}
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h))
+    (x : α) (h : (y : α) → r y x → Acc r y) :
+    -- `motive` is passed explicitly: `rec'` is `@[elab_as_elim]`, and letting the eliminator
+    -- elaborator infer it here yields a motive that ignores its `Acc` argument, which no
+    -- longer matches actual `Acc.rec'` applications.
+    rec' (motive := motive) intro (Acc.intro x h)
+      = intro x h (fun y hy => rec' (motive := motive) intro (h y hy)) := by
+  let C : α → Sort v := fun x => (h : Acc r x) → motive x h
+  let F : (x : α) → ((y : α) → r y x → C y) → C x :=
+    fun x ih h => intro x (fun _ hy => h.inv hy) (fun y hy => ih y hy (h.inv hy))
+  exact congrFun (WellFounded.fixF_eq F x (Acc.intro x h)) (Acc.intro x h)
+
+/--
+Unfolds `Acc.rec'` at an arbitrary accessibility proof, which is what proofs that used to close
+an unfolding equation by `rfl` need. Unlike `Acc.rec'_intro` this matches any `Acc.rec' intro t`,
+since `t` need not be in `Acc.intro _ _` form.
+-/
+theorem rec'_eq {motive : (a : α) → Acc r a → Sort v}
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h))
+    {a : α} (t : Acc r a) :
+    rec' (motive := motive) intro t
+      = intro a (fun _ hy => t.inv hy) (fun _ hy => rec' (motive := motive) intro (t.inv hy)) :=
+  rec'_intro intro a fun _ hy => t.inv hy
+
+/-- `Acc.recOn` at motives that are not propositions. See `Acc.rec'`. -/
+@[elab_as_elim, reducible] noncomputable def recOn'.{v', u'} {α : Sort u'}
+    {r : α → α → Prop} {motive : (a : α) → Acc r a → Sort v'} {a : α} (t : Acc r a)
+    (intro : (x : α) → (h : (y : α) → r y x → Acc r y) →
+      ((y : α) → (hy : r y x) → motive y (h y hy)) → motive x (Acc.intro x h)) : motive a t :=
+  rec' intro t
+
+/-- `Acc.ndrec` at motives that are not propositions. See `Acc.rec'`. -/
+@[reducible] noncomputable def ndrec'.{v', u'} {α : Sort u'} {r : α → α → Prop} {C : α → Sort v'}
+    (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → r y x → C y) → C x)
+    {a : α} (n : Acc r a) : C a :=
+  rec' m n
+
+/-- `Acc.ndrecOn` at motives that are not propositions. See `Acc.rec'`. -/
+@[reducible] noncomputable def ndrecOn'.{v', u'} {α : Sort u'} {r : α → α → Prop}
+    {C : α → Sort v'} {a : α} (n : Acc r a)
+    (m : (x : α) → ((y : α) → r y x → Acc r y) → ((y : α) → r y x → C y) → C x) : C a :=
+  rec' m n
+
+end Acc
+
+/-- The empty relation makes every element accessible. -/
+@[instance_reducible]
+def WellFoundedRelation.empty {α : Sort u} : WellFoundedRelation α where
+  Rel := emptyRelation
+  wellFounded.acc a := .intro a fun _ h => False.elim h
+
+section
+variable {α : Sort u} {r q : α → α → Prop}
+
+theorem Acc.subrelation {a : α} (h₁ : Subrelation q r) (ac : Acc r a) : Acc q a := by
+  induction ac with
+  | intro x _ ih => exact .intro x fun y h => ih y (h₁ h)
+
+theorem WellFounded.subrelation (h₁ : Subrelation q r) (h₂ : WellFounded r) : WellFounded q :=
+  ⟨fun a => (h₂.acc a).subrelation @h₁⟩
+
+end
+
+section
+variable {α : Sort u} {β : Sort v} {r : β → β → Prop}
+
+theorem Acc.invImage {a : α} (f : α → β) (ac : Acc r (f a)) : Acc (InvImage r f) a :=
+  aux f ac a rfl
+where
+  aux (f : α → β) {b : β} (ac : Acc r b) : (x : α) → f x = b → Acc (InvImage r f) x :=
+    Acc.recOn ac fun _ _ ih => fun _ e => Acc.intro _ (fun y lt => ih (f y) (e ▸ lt) y rfl)
+
+
+theorem WellFounded.invImage (f : α → β) (h : WellFounded r) : WellFounded (InvImage r f) :=
+  ⟨fun a => (h.acc (f a)).invImage f⟩
+
+end
+
+/--
+Compares values by applying `f` to both of them.
+
+The resulting relation holds between `x` and `y` exactly when `h.Rel (f x) (f y)` holds.
+-/
+@[reducible] def WellFoundedRelation.invImage (f : α → β) (h : WellFoundedRelation β) : WellFoundedRelation α where
+  Rel := InvImage h.Rel f
+  wellFounded := h.wellFounded.invImage f
+
 open Relation
 
 theorem Acc.transGen (h : Acc r a) : Acc (TransGen r) a := by
@@ -198,59 +349,50 @@ theorem Acc.transGen (h : Acc r a) : Acc (TransGen r) a := by
   | intro x _ H =>
     refine Acc.intro x fun y hy ↦ ?_
     cases hy with
-    | single hyx =>
-      exact H y hyx
-    | tail hyz hzx =>
-      exact (H _ hzx).inv hyz
+    | single hyx => exact H y hyx
+    | tail hyz hzx => exact (H _ hzx).inv hyz
 
 theorem acc_transGen_iff : Acc (TransGen r) a ↔ Acc r a :=
-  ⟨Subrelation.accessible TransGen.single, Acc.transGen⟩
+  ⟨Acc.subrelation TransGen.single, Acc.transGen⟩
 
 /--
 If `Acc r x` holds and `y` is transitively related to `x`, then `Acc r y` holds, too.
 -/
-theorem Acc.inv_of_transGen {x y : α} (h₁ : Acc r x) (h₂ : Relation.TransGen r y x) : Acc r y := by
-  simpa [acc_transGen_iff] using h₁.transGen.inv h₂
+theorem Acc.inv_of_transGen {x y : α} (h₁ : Acc r x) (h₂ : Relation.TransGen r y x) : Acc r y :=
+  acc_transGen_iff.mp (h₁.transGen.inv h₂)
 
 theorem WellFounded.transGen (h : WellFounded r) : WellFounded (TransGen r) :=
-  ⟨fun a ↦ (h.apply a).transGen⟩
+  ⟨fun a ↦ (h.acc a).transGen⟩
 
 namespace Nat
 
--- less-than is well-founded
+/-- The well-founded strict order on natural numbers. -/
 @[instance_reducible]
-def lt_wfRel : WellFoundedRelation Nat where
-  rel := (· < ·)
-  wf  := by
-    apply WellFounded.intro
-    intro n
+def wellFoundedRelation : WellFoundedRelation Nat where
+  Rel := (· < ·)
+  wellFounded.acc n := by
     induction n with
-    | zero      =>
-      apply Acc.intro 0
-      intro _ h
-      apply absurd h (Nat.not_lt_zero _)
+    | zero => exact .intro 0 fun m h => absurd h (Nat.not_lt_zero m)
     | succ n ih =>
-      apply Acc.intro (Nat.succ n)
-      intro m h
-      have : m = n ∨ m < n := Nat.eq_or_lt_of_le (Nat.le_of_succ_le_succ h)
-      match this with
-      | Or.inl e => subst e; assumption
-      | Or.inr e => exact Acc.inv ih e
+      refine .intro (n + 1) fun m h => ?_
+      match Nat.lt_succ_iff_lt_or_eq.mp h with
+      | .inl h => exact ih.inv h
+      | .inr e => exact e ▸ ih
 
 /--
 Strong induction on the natural numbers.
 
-The induction hypothesis is that all numbers less than a given number satisfy the motive, which
-should be demonstrated for the given number.
+To construct `motive n`, the step `ind` may use a value of `motive m` for every `m < n`.
 -/
 @[elab_as_elim] protected noncomputable def strongRecOn
     {motive : Nat → Sort u}
     (n : Nat)
     (ind : ∀ n, (∀ m, m < n → motive m) → motive n) : motive n :=
-  Nat.lt_wfRel.wf.fix ind n
+  Nat.wellFoundedRelation.wellFounded.fix ind n
 
 /--
-Case analysis based on strong induction for the natural numbers.
+Strong induction with a separate zero case. At `n + 1`, the step `ind` may use a value of
+`motive m` for every `m ≤ n`.
 -/
 @[elab_as_elim] protected noncomputable def caseStrongRecOn
     {motive : Nat → Sort u}
@@ -264,73 +406,36 @@ Case analysis based on strong induction for the natural numbers.
 
 end Nat
 
-abbrev measure {α : Sort u} (f : α → Nat) : WellFoundedRelation α :=
-  invImage f Nat.lt_wfRel
+/-- Compares `x` and `y` by `f x < f y`. A recursive call must strictly decrease `f`. -/
+abbrev WellFoundedRelation.measure {α : Sort u} (f : α → Nat) : WellFoundedRelation α :=
+  WellFoundedRelation.invImage f Nat.wellFoundedRelation
 
-abbrev sizeOfWFRel {α : Sort u} [SizeOf α] : WellFoundedRelation α :=
-  measure sizeOf
+/--
+Compares `x` and `y` by `sizeOf x < sizeOf y`. This low-priority instance supplies a termination
+relation for types with a `SizeOf` instance when no more specific instance takes precedence.
+-/
+abbrev WellFoundedRelation.sizeOf {α : Sort u} [SizeOf α] : WellFoundedRelation α :=
+  WellFoundedRelation.measure SizeOf.sizeOf
 
-attribute [instance low] sizeOfWFRel
+attribute [instance low] WellFoundedRelation.sizeOf
 
 namespace Prod
-open WellFounded
 
 section
 variable {α : Type u} {β : Type v}
-variable  (ra  : α → α → Prop)
-variable  (rb  : β → β → Prop)
+variable (ra  : α → α → Prop)
+variable (rb  : β → β → Prop)
 
-/--
-A lexicographical order based on the orders `ra` and `rb` for the elements of pairs.
--/
-protected inductive Lex : α × β → α × β → Prop where
-  /--
-  If the first projections of two pairs are ordered, then they are lexicographically ordered.
-  -/
-  | left  {a₁} (b₁) {a₂} (b₂) (h : ra a₁ a₂) : Prod.Lex (a₁, b₁) (a₂, b₂)
-  /--
-  If the first projections of two pairs are equal, then they are lexicographically ordered if the
-  second projections are ordered.
-  -/
-  | right (a) {b₁ b₂} (h : rb b₁ b₂)         : Prod.Lex (a, b₁)  (a, b₂)
+/-- Two pairs are related when both corresponding components are related. -/
+inductive Rel : α × β → α × β → Prop where
+  | intro {a₁ b₁ a₂ b₂} (h₁ : ra a₁ a₂) (h₂ : rb b₁ b₂) : Rel (a₁, b₁) (a₂, b₂)
 
-@[grind =]
-theorem lex_def {r : α → α → Prop} {s : β → β → Prop} {p q : α × β} :
-    Prod.Lex r s p q ↔ r p.1 q.1 ∨ p.1 = q.1 ∧ s p.2 q.2 :=
-  ⟨fun h => by cases h <;> simp [*], fun h =>
-    match p, q, h with
-    | _, _, Or.inl h => Lex.left _ _ h
-    | (_, _), (_, _), Or.inr ⟨e, h⟩ => by subst e; exact Lex.right _ h⟩
+theorem Rel.left {ra rb} {p₁ p₂ : α × β} : Rel ra rb p₁ p₂ → ra p₁.1 p₂.1
+  | ⟨h, _⟩ => h
 
-namespace Lex
+theorem Rel.right {ra rb} {p₁ p₂ : α × β} : Rel ra rb p₁ p₂ → rb p₁.2 p₂.2
+  | ⟨_, h⟩ => h
 
-instance [αeqDec : DecidableEq α] {r : α → α → Prop} [rDec : DecidableRel r]
-    {s : β → β → Prop} [sDec : DecidableRel s] : DecidableRel (Prod.Lex r s)
-  | (a, b), (a', b') =>
-    match rDec a a' with
-    | isTrue raa' => isTrue $ left b b' raa'
-    | isFalse nraa' =>
-      match αeqDec a a' with
-      | isTrue eq => by
-        subst eq
-        cases sDec b b' with
-        | isTrue sbb' => exact isTrue $ right a sbb'
-        | isFalse nsbb' =>
-          apply isFalse; intro contra; cases contra <;> contradiction
-      | isFalse neqaa' => by
-        apply isFalse; intro contra; cases contra <;> contradiction
-
--- TODO: generalize
-theorem right' {a₁ : Nat} {b₁ : β} (h₁ : a₁ ≤ a₂) (h₂ : rb b₁ b₂) : Prod.Lex Nat.lt rb (a₁, b₁) (a₂, b₂) :=
-  match Nat.eq_or_lt_of_le h₁ with
-  | Or.inl h => h ▸ Prod.Lex.right a₁ h₂
-  | Or.inr h => Prod.Lex.left b₁ _ h
-
-end Lex
-
--- relational product based on ra and rb
-inductive RProd : α × β → α × β → Prop where
-  | intro {a₁ b₁ a₂ b₂} (h₁ : ra a₁ a₂) (h₂ : rb b₁ b₂) : RProd (a₁, b₁) (a₂, b₂)
 end
 
 section
@@ -338,38 +443,60 @@ section
 variable {α : Type u} {β : Type v}
 variable {ra  : α → α → Prop} {rb  : β → β → Prop}
 
-theorem lexAccessible {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b : β) : Acc (Prod.Lex ra rb) (a, b) := by
+theorem acc_lex {a : α} (aca : Acc ra a) (acb : (b : β) → Acc rb b) (b : β) :
+    Acc (Prod.Lex ra rb) (a, b) := by
   induction aca generalizing b with
   | intro xa _ iha =>
     induction (acb b) with
     | intro xb _ ihb =>
-      apply Acc.intro (xa, xb)
-      intro p lt
-      cases lt with
-      | left  _ _ h => apply iha _ h
-      | right _ h   => apply ihb _ h
+      refine .intro (xa, xb) fun (a, b) lt => ?_
+      match lt with
+      | .inl h => exact iha _ h _
+      | .inr ⟨e, h⟩ => subst e; exact ihb b h
 
--- The lexicographical order of well founded relations is well-founded
-@[reducible] def lex (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where
-  rel := Prod.Lex ha.rel hb.rel
-  wf  := ⟨fun (a, b) => lexAccessible (WellFounded.apply ha.wf a) (WellFounded.apply hb.wf) b⟩
+theorem wellFounded_lex (ha : WellFounded ra) (hb : WellFounded rb) :
+    WellFounded (Prod.Lex ra rb) :=
+  ⟨fun (a, b) => acc_lex (ha.acc a) hb.acc b⟩
+
+/--
+The default well-founded relation on pairs is lexicographic. A recursive call must decrease
+the first component according to `ha`, or keep it fixed and decrease the second according to `hb`.
+-/
+@[reducible] def _root_.WellFoundedRelation.prodLex
+    (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where
+  Rel := Prod.Lex ha.Rel hb.Rel
+  wellFounded := wellFounded_lex ha.wellFounded hb.wellFounded
 
 instance [ha : WellFoundedRelation α] [hb : WellFoundedRelation β] : WellFoundedRelation (α × β) :=
-  lex ha hb
+  ha.prodLex hb
 
--- relational product is a Subrelation of the Lex
-theorem RProdSubLex (a : α × β) (b : α × β) (h : RProd ra rb a b) : Prod.Lex ra rb a b := by
+theorem Rel.lex (a b : α × β) (h : Rel ra rb a b) : Prod.Lex ra rb a b := by
   cases h with
-  | intro h₁ h₂ => exact Prod.Lex.left _ _ h₁
+  | intro h₁ _ => exact Prod.Lex.left _ _ h₁
 
--- The relational product of well founded relations is well-founded
+theorem wellFounded_rel_of_left (ha : WellFounded ra) : WellFounded (Rel ra rb) :=
+  WellFounded.subrelation Rel.left (ha.invImage Prod.fst)
+
+theorem wellFounded_rel_of_right (hb : WellFounded rb) : WellFounded (Rel ra rb) :=
+  WellFounded.subrelation Rel.right (hb.invImage Prod.snd)
+
+/-- The relational product is well-founded if its first component is. -/
 @[instance_reducible]
-def rprod (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) where
-  rel := RProd ha.rel hb.rel
-  wf  := by
-    apply Subrelation.wf (r := Prod.Lex ha.rel hb.rel) (h₂ := (lex ha hb).wf)
-    intro a b h
-    exact RProdSubLex a b h
+def _root_.WellFoundedRelation.prodRelLeft (ha : WellFoundedRelation α) (rb : β → β → Prop) :
+    WellFoundedRelation (α × β) where
+  Rel := Rel ha.Rel rb
+  wellFounded := wellFounded_rel_of_left ha.wellFounded
+
+/-- The relational product is well-founded if its second component is. -/
+@[instance_reducible]
+def _root_.WellFoundedRelation.prodRelRight (ra : α → α → Prop) (hb : WellFoundedRelation β) :
+    WellFoundedRelation (α × β) where
+  Rel := Rel ra hb.Rel
+  wellFounded := wellFounded_rel_of_right hb.wellFounded
+
+@[deprecated "Use `ha.prodRelLeft hb.Rel` or `hb.prodRelRight ha.Rel`." (since := "2026-12-15")]
+abbrev rprod (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) : WellFoundedRelation (α × β) :=
+  ha.prodRelLeft hb.Rel
 
 end
 
@@ -381,91 +508,186 @@ variable {α : Sort u} {β : α → Sort v}
 variable  (r  : α → α → Prop)
 variable  (s  : ∀ a, β a → β a → Prop)
 
--- Lexicographical order based on r and s
+/--
+Lexicographic order on dependent pairs. The first components are compared using `r`.
+When both first components are `a`, the second components can be compared using `s a`.
+-/
 inductive Lex : PSigma β → PSigma β → Prop where
   | left  : ∀ {a₁ : α} (b₁ : β a₁) {a₂ : α} (b₂ : β a₂), r a₁ a₂ → Lex ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
   | right : ∀ (a : α)  {b₁ b₂ : β a}, s a b₁ b₂ → Lex ⟨a, b₁⟩ ⟨a, b₂⟩
+
 end
 
 section
 variable {α : Sort u} {β : α → Sort v}
 variable {r  : α → α → Prop} {s : ∀ (a : α), β a → β a → Prop}
 
-theorem lexAccessible {a} (aca : Acc r a) (acb : (a : α) → WellFounded (s a)) (b : β a) : Acc (Lex r s) ⟨a, b⟩ := by
+theorem acc_lex {a} (aca : Acc r a) (acb : (a : α) → WellFounded (s a)) (b : β a) : Acc (Lex r s) ⟨a, b⟩ := by
   induction aca with
   | intro xa _ iha =>
-    induction (WellFounded.apply (acb xa) b) with
+    induction ((acb xa).acc b) with
     | intro xb _ ihb =>
-      apply Acc.intro
-      intro p lt
+      refine .intro _ fun _ lt => ?_
       cases lt with
-      | left  => apply iha; assumption
-      | right => apply ihb; assumption
+      | left b _ h => exact iha _ h b
+      | right _ h => exact ihb _ h
 
--- The lexicographical order of well founded relations is well-founded
-@[reducible] def lex (ha : WellFoundedRelation α) (hb : (a : α) → WellFoundedRelation (β a)) : WellFoundedRelation (PSigma β) where
-  rel := Lex ha.rel (fun a => hb a |>.rel)
-  wf  := WellFounded.intro fun ⟨a, b⟩ => lexAccessible (WellFounded.apply ha.wf a) (fun a => hb a |>.wf) b
+theorem wellFounded_lex (ha : WellFounded r) (hb : ∀ a, WellFounded (s a)) :
+    WellFounded (Lex r s) :=
+  ⟨fun ⟨a, b⟩ => acc_lex (ha.acc a) hb b⟩
 
-instance [ha : WellFoundedRelation α] [hb : (a : α) → WellFoundedRelation (β a)] : WellFoundedRelation (PSigma β) :=
-  lex ha hb
+/-- The default well-founded relation on dependent pairs uses `PSigma.Lex`. -/
+@[reducible] def _root_.WellFoundedRelation.pSigmaLex (ha : WellFoundedRelation α)
+    (hb : ∀ a, WellFoundedRelation (β a)) : WellFoundedRelation (PSigma β) where
+  Rel := Lex ha.Rel (fun a => (hb a).Rel)
+  wellFounded := wellFounded_lex ha.wellFounded (fun a => (hb a).wellFounded)
+
+instance [ha : WellFoundedRelation α] [hb : ∀ a, WellFoundedRelation (β a)] :
+    WellFoundedRelation (PSigma β) :=
+  ha.pSigmaLex hb
 
 end
 
 section
 variable {α : Sort u} {β : Sort v}
 
-def lexNdep (r : α → α → Prop) (s : β → β → Prop) :=
+/-- Specializes `PSigma.Lex` to pairs whose second component has a fixed type. -/
+def LexNDep (r : α → α → Prop) (s : β → β → Prop) :=
   Lex r (fun _ => s)
 
-theorem lexNdepWf {r  : α → α → Prop} {s : β → β → Prop} (ha : WellFounded r) (hb : WellFounded s) : WellFounded (lexNdep r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => lexAccessible (WellFounded.apply ha a) (fun _ => hb) b
+theorem wellFounded_lexNDep {r : α → α → Prop} {s : β → β → Prop}
+    (ha : WellFounded r) (hb : WellFounded s) : WellFounded (LexNDep r s) :=
+  wellFounded_lex ha (fun _ => hb)
+
 end
 
 section
 variable {α : Sort u} {β : Sort v}
 
--- Reverse lexicographical order based on r and s
+/--
+Reverse lexicographic order on pairs with a fixed second component type. Compare the second
+components using `s`, and use `r` to compare the first components when the second components agree.
+-/
 inductive RevLex (r  : α → α → Prop) (s  : β → β → Prop) : @PSigma α (fun _ => β) → @PSigma α (fun _ => β) → Prop where
   | left  : {a₁ a₂ : α} → (b : β) → r a₁ a₂ → RevLex r s ⟨a₁, b⟩ ⟨a₂, b⟩
   | right : (a₁ : α) → {b₁ : β} → (a₂ : α) → {b₂ : β} → s b₁ b₂ → RevLex r s ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
+
 end
 
 section
-open WellFounded
 variable {α : Sort u} {β : Sort v}
 variable {r  : α → α → Prop} {s : β → β → Prop}
 
-theorem revLexAccessible {b} (acb : Acc s b) (aca : (a : α) → Acc r a): (a : α) → Acc (RevLex r s) ⟨a, b⟩ := by
+theorem acc_revLex {b} (acb : Acc s b) (aca : (a : α) → Acc r a) :
+    (a : α) → Acc (RevLex r s) ⟨a, b⟩ := by
   induction acb with
   | intro xb _ ihb =>
     intro a
     induction (aca a) with
     | intro xa _ iha =>
-      apply Acc.intro
-      intro p lt
+      refine .intro _ fun _ lt => ?_
       cases lt with
-      | left  => apply iha; assumption
-      | right => apply ihb; assumption
+      | left _ h => exact iha _ h
+      | right a _ h => exact ihb _ h a
 
-theorem revLex (ha : WellFounded r) (hb : WellFounded s) : WellFounded (RevLex r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => revLexAccessible (apply hb b) (WellFounded.apply ha) a
+theorem wellFounded_revLex (ha : WellFounded r) (hb : WellFounded s) : WellFounded (RevLex r s) :=
+  ⟨fun ⟨a, b⟩ => acc_revLex (hb.acc b) ha.acc a⟩
+
+/-- Combines two well-founded relations using `PSigma.RevLex`, comparing second components first. -/
+@[reducible] def _root_.WellFoundedRelation.pSigmaRevLex
+    (ha : WellFoundedRelation α) (hb : WellFoundedRelation β) :
+    WellFoundedRelation (PSigma fun _ : α => β) where
+  Rel := RevLex ha.Rel hb.Rel
+  wellFounded := wellFounded_revLex ha.wellFounded hb.wellFounded
+
 end
 
 section
+
+/-- Compares only the second components of pairs, allowing the first components to vary freely. -/
 def SkipLeft (α : Type u) {β : Type v} (s : β → β → Prop) : @PSigma α (fun _ => β) → @PSigma α (fun _ => β) → Prop :=
   RevLex emptyRelation s
 
+/-- Uses `hb` to compare the second components of pairs and ignores the first components. -/
 @[instance_reducible]
-def skipLeft (α : Type u) {β : Type v} (hb : WellFoundedRelation β) : WellFoundedRelation (PSigma fun _ : α => β) where
-  rel := SkipLeft α hb.rel
-  wf  := revLex emptyWf.wf hb.wf
+def _root_.WellFoundedRelation.pSigmaSkipLeft (α : Type u) {β : Type v} (hb : WellFoundedRelation β) :
+    WellFoundedRelation (PSigma fun _ : α => β) where
+  Rel := SkipLeft α hb.Rel
+  wellFounded := wellFounded_revLex WellFoundedRelation.empty.wellFounded hb.wellFounded
 
-theorem mkSkipLeft {α : Type u} {β : Type v} {b₁ b₂ : β} {s : β → β → Prop} (a₁ a₂ : α) (h : s b₁ b₂) : SkipLeft α s ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ :=
+theorem SkipLeft.intro {α : Type u} {β : Type v} {b₁ b₂ : β} {s : β → β → Prop}
+    (a₁ a₂ : α) (h : s b₁ b₂) : SkipLeft α s ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ :=
   RevLex.right _ _ h
+
 end
 
 end PSigma
+
+@[deprecated WellFoundedRelation.empty (since := "2026-12-15")]
+abbrev emptyWf := @WellFoundedRelation.empty
+
+@[deprecated Acc.subrelation (since := "2026-12-15")]
+abbrev Subrelation.accessible := @Acc.subrelation
+
+@[deprecated WellFounded.subrelation (since := "2026-12-15")]
+abbrev Subrelation.wf := @WellFounded.subrelation
+
+@[deprecated Acc.invImage (since := "2026-12-15")]
+abbrev InvImage.accessible := @Acc.invImage
+
+@[deprecated WellFounded.invImage (since := "2026-12-15")]
+abbrev InvImage.wf := @WellFounded.invImage
+
+@[deprecated WellFoundedRelation.invImage (since := "2026-12-15")]
+abbrev invImage := @WellFoundedRelation.invImage
+
+@[deprecated Nat.wellFoundedRelation (since := "2026-12-15")]
+abbrev Nat.lt_wfRel := @Nat.wellFoundedRelation
+
+@[deprecated WellFoundedRelation.measure (since := "2026-12-15")]
+abbrev measure := @WellFoundedRelation.measure
+
+@[deprecated WellFoundedRelation.sizeOf (since := "2026-12-15")]
+abbrev sizeOfWFRel := @WellFoundedRelation.sizeOf
+
+@[deprecated Prod.Rel (since := "2026-12-15")]
+abbrev Prod.RProd := @Prod.Rel
+
+@[deprecated Prod.Rel.intro (since := "2026-12-15")]
+abbrev Prod.RProd.intro := @Prod.Rel.intro
+
+@[deprecated Prod.acc_lex (since := "2026-12-15")]
+abbrev Prod.lexAccessible := @Prod.acc_lex
+
+@[deprecated WellFoundedRelation.prodLex (since := "2026-12-15")]
+abbrev Prod.lex := @WellFoundedRelation.prodLex
+
+@[deprecated Prod.Rel.lex (since := "2026-12-15")]
+abbrev Prod.RProdSubLex := @Prod.Rel.lex
+
+@[deprecated PSigma.acc_lex (since := "2026-12-15")]
+abbrev PSigma.lexAccessible := @PSigma.acc_lex
+
+@[deprecated WellFoundedRelation.pSigmaLex (since := "2026-12-15")]
+abbrev PSigma.lex := @WellFoundedRelation.pSigmaLex
+
+@[deprecated PSigma.LexNDep (since := "2026-12-15")]
+abbrev PSigma.lexNdep := @PSigma.LexNDep
+
+@[deprecated PSigma.wellFounded_lexNDep (since := "2026-12-15")]
+abbrev PSigma.lexNdepWf := @PSigma.wellFounded_lexNDep
+
+@[deprecated PSigma.acc_revLex (since := "2026-12-15")]
+abbrev PSigma.revLexAccessible := @PSigma.acc_revLex
+
+@[deprecated PSigma.wellFounded_revLex (since := "2026-12-15")]
+abbrev PSigma.revLex := @PSigma.wellFounded_revLex
+
+@[deprecated WellFoundedRelation.pSigmaSkipLeft (since := "2026-12-15")]
+abbrev PSigma.skipLeft := @WellFoundedRelation.pSigmaSkipLeft
+
+@[deprecated PSigma.SkipLeft.intro (since := "2026-12-15")]
+abbrev PSigma.mkSkipLeft := @PSigma.SkipLeft.intro
 
 namespace WellFounded
 
@@ -474,7 +696,11 @@ variable {motive : α → Sort v}
 variable (h : α → Nat)
 variable (F : (x : α) → ((y : α) → InvImage (· < ·) h y x → motive y) → motive x)
 
-/-- Helper gadget that prevents reduction of `Nat.eager n` unless `n` evaluates to a ground term. -/
+/--
+Returns `n` after comparing it with itself. This delays reduction of `WellFounded.Nat.fix`
+until its fuel evaluates to a numeral. Without the comparison, the outer successor of
+`h x + 1` would let the kernel unfold a recursive step even when `h x` is unknown.
+-/
 @[implicit_reducible]
 def Nat.eager (n : Nat) : Nat :=
   if Nat.beq n n = true then n else n
@@ -482,20 +708,23 @@ def Nat.eager (n : Nat) : Nat :=
 theorem Nat.eager_eq (n : Nat) : Nat.eager n = n := ite_self n
 
 /--
-A well-founded fixpoint operator specialized for `Nat`-valued measures. Given a measure `h`, it expects
-its higher order function argument `F` to invoke its argument only on values `y` that are smaller
-than `x` with regard to `h`.
+Defines a function by recursion on a natural number measure `h`. The step `F` may call the
+function at `y` given a proof of `h y < h x`.
 
-In contrast to `WellFounded.fix`, this fixpoint operator reduces on closed terms. (More precisely:
-when `h x` evaluates to a ground value)
+The kernel can reduce a call when `h x` evaluates to a numeral, even if `x` itself contains
+variables. `WellFounded.Nat.eager` delays unfolding until the initial fuel `h x + 1` is known.
 
+Each recursive call consumes one unit of fuel. Since the measure can decrease by more than
+one, the remaining fuel may exceed the initial fuel for a fresh call at `y`.
+`WellFounded.Nat.fix.go_congr` shows that any sufficient amount of fuel gives the same result,
+which yields the unfolding equation `WellFounded.Nat.fix_eq`.
 -/
 @[implicit_reducible]
 def Nat.fix : (x : α) → motive x :=
   let rec go : ∀ (fuel : Nat) (x : α), (h x < fuel) → motive x :=
     Nat.rec
       (fun _ hfuel => (Nat.not_succ_le_zero _ hfuel).elim)
-      (fun _ ih x hfuel => F x (fun y hy => ih y (by exact Nat.lt_of_lt_of_le hy (Nat.le_of_lt_add_one hfuel))))
+      (fun _ ih x hfuel => F x (fun y hy => ih y (Nat.lt_of_lt_of_le hy (Nat.le_of_lt_succ hfuel))))
   fun x => go (Nat.eager (h x + 1)) x (Nat.eager_eq _ ▸ Nat.lt_add_one _)
 
 attribute [implicit_reducible] Nat.fix.go
@@ -519,11 +748,10 @@ theorem Nat.fix_eq (x : α) :
 end WellFounded
 
 /--
-The `wfParam` gadget is used internally during the construction of recursive functions by
-wellfounded recursion, to keep track of the parameter for which the automatic introduction
-of `List.attach` (or similar) is plausible.
+Marks a parameter during preprocessing for well-founded recursion. The preprocessor uses this
+marker to identify where to insert `List.attach` or a similar operation.
 -/
-@[implicit_reducible] def wfParam {α : Sort u} (a : α) : α := a
+@[instance_reducible] def wfParam {α : Sort u} (a : α) : α := a
 
 /--
 Reverse direction of `dite_eq_ite`. Used by the well-founded definition preprocessor to extend the

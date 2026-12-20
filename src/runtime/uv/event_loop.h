@@ -8,39 +8,129 @@ Author: Sofia Rodrigues
 #include <lean/lean.h>
 #include "runtime/io.h"
 #include "runtime/object.h"
+#include "runtime/thread.h"
 
 #ifndef LEAN_EMSCRIPTEN
 #include <uv.h>
+#include <atomic>
+#include <chrono>
 #endif
 
 namespace lean {
 
-void initialize_libuv_loop();
-
 #ifndef LEAN_EMSCRIPTEN
-using namespace std;
 
-// Event loop structure for managing asynchronous events and synchronization across multiple threads.
-typedef struct {
-    uv_loop_t  * loop;      // The libuv event loop.
-    uv_mutex_t   mutex;     // Mutex for protecting `loop`.
-    uv_cond_t    cond_var;  // Condition variable for signaling that `loop` is free.
-    uv_async_t   async;     // Async handle to interrupt `loop`.
-    _Atomic(int) n_waiters; // Atomic counter for managing waiters for `loop`.
-} event_loop_t;
+class event_loop_guard;
 
-// The multithreaded event loop object for all tasks in the task manager.
-extern event_loop_t global_ev;
+// The libuv loop, shared by all threads. libuv is not thread-safe, so the loop thread and every other
+// thread take turns holding `m_mutex`, and every libuv call and handle field is accessed under it:
+//
+// - The loop thread holds it while it runs `uv_run`, so callbacks run with it held.
+//
+// - A thread that finds it taken counts itself in `m_arrivals` and then sends on `m_async`, which makes
+//   `uv_run` return. Counting first means the loop thread sees the waiter when it takes the mutex again,
+//   and waits on `m_cond` instead of starting another iteration.
+//
+// - The loop thread lets only the waiters that had arrived when it took the mutex go first: it waits
+//   until `m_departures` reaches that count, so threads that keep calling into libuv cannot starve it.
+//
+// - `unlock` always signals `m_cond`. A waiter that gives up at a deadline counts itself departed
+//   without the mutex, so its signal may be missed: the loop thread waits with a timeout.
+//
+// - The mutex is recursive, since callbacks call back into the bindings. The loop thread waits on
+//   `m_cond` only between iterations, at depth 1, where waiting fully releases the mutex.
+//
+class event_loop {
+public:
+    using deadline = std::chrono::steady_clock::time_point;
+    // Waits for the lock without bound.
+    static constexpr deadline no_deadline = deadline::max();
 
-// =======================================
-// Event loop manipulation functions.
-void event_loop_init(event_loop_t *event_loop);
-void event_loop_cleanup(event_loop_t *event_loop);
-void event_loop_lock(event_loop_t *event_loop);
-void event_loop_unlock(event_loop_t *event_loop);
-void event_loop_run_loop(event_loop_t *event_loop);
-lean_obj_res lean_uv_recv_size_error(uint64_t size);
-lean_object * lean_uv_fit_read_buffer(lean_object * byte_array, size_t nread);
+    uv_loop_t * m_loop = nullptr;
+
+    // Initializes the loop and starts the loop thread.
+    void start();
+
+    // Whether the loop has work other than `m_async`.
+    bool alive(event_loop_guard const &);
+
+    // Whether the caller is the loop thread, which runs every callback and the continuations that
+    // these run inline. No callback runs while that thread is blocked.
+    bool on_loop_thread() const;
+
+    // Whether this thread ran `stop_for_exit`, and so holds the lock for good.
+    bool exiting_on_this_thread() const;
+
+    // Marks libuv stopped, so that new operations fail.
+    void mark_stopped() { m_stopped.store(true, std::memory_order_release); }
+    void clear_stopped() { m_stopped.store(false, std::memory_order_release); }
+
+    // Joins the loop thread, so that no callback runs afterwards. Not on the loop thread.
+    void stop();
+    // Starts the loop thread again after `stop`. libuv stays marked stopped until `clear_stopped`.
+    void restart();
+
+    // After `stop`, when libuv reaps no child that exits and frees no handle that is closed: runs one
+    // loop iteration that does not block, on this thread. Returns whether a closed handle still waits
+    // for its close callback. Does nothing while the loop thread runs.
+    bool run_stopped();
+
+    // Takes the lock for good, so that no thread is inside libuv when `exit()` runs its destructor:
+    // every other thread that calls into libuv blocks. On Windows, also closes the open TCP sockets.
+    // Returns false if the lock is not free by `until`, or a running thread-pool request has not
+    // finished by `until` or one second from now, whichever is later.
+    bool stop_for_exit(deadline until);
+
+private:
+    uv_mutex_t       m_mutex;
+    uv_cond_t        m_cond;
+    uv_async_t       m_async;   // Interrupts `uv_run` for a waiting thread.
+    // Threads that found `m_mutex` taken, and those of them that have taken it since or gave up.
+    std::atomic<uint64_t> m_arrivals{0};
+    std::atomic<uint64_t> m_departures{0};
+    std::atomic<bool> m_stopped{false};
+    lthread *        m_thread = nullptr;
+    std::atomic<bool> m_thread_stop{false}; // Asks the loop thread to return. Written under `m_mutex`.
+
+    // Returns false if the lock is not free by `until`.
+    bool lock_until(deadline until);
+    void lock() { lock_until(no_deadline); }
+    void unlock();
+    void run();
+
+    friend class event_loop_guard;
+};
+
+extern event_loop global_ev;
+
+// Paces a thread that polls for another thread, which usually finishes within microseconds. It yields
+// before it sleeps, since even the shortest sleep can last a scheduler tick, about 15 ms on Windows.
+class poll_backoff {
+    event_loop::deadline      m_start = std::chrono::steady_clock::now();
+    std::chrono::microseconds m_pause{50};
+public:
+    // Waits before the next poll, but not past `until`.
+    void wait(event_loop::deadline until);
+};
+
+// Holds the `global_ev` lock for its scope. Must be a named local: a temporary would unlock
+// immediately. libuv callbacks already run under the lock and do not take it, but a finalizer or an FFI
+// call from a continuation they run inline does; the lock is recursive, so this nests.
+class event_loop_guard {
+    bool m_locked = true;
+public:
+    [[nodiscard]] event_loop_guard() { global_ev.lock(); }
+    // Gives up on the lock at `until`. Check `locked` first: `stopped` assumes the lock.
+    [[nodiscard]] explicit event_loop_guard(event_loop::deadline until) : m_locked(global_ev.lock_until(until)) {}
+    ~event_loop_guard() { if (m_locked) global_ev.unlock(); }
+    event_loop_guard(event_loop_guard const &) = delete;
+    event_loop_guard & operator=(event_loop_guard const &) = delete;
+
+    // Whether libuv has stopped: new operations fail with `LEAN_UV_ESTOPPED`, but cancellations, closes
+    // and finalizers still clean up. Checked under the lock, since libuv may stop while waiting for it.
+    bool stopped() const { return global_ev.m_stopped.load(std::memory_order_acquire); }
+    bool locked() const { return m_locked; }
+};
 
 #endif
 
@@ -48,9 +138,16 @@ lean_object * lean_uv_fit_read_buffer(lean_object * byte_array, size_t nread);
 // Global event loop manipulation functions
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg options);
 extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive();
-
-// Helpers
-
-void lean_promise_resolve_with_code(int status, obj_arg promise);
+// Returns false if `exit()` must not run: a thread kept libuv busy past the deadline, another thread
+// is ending the process already, or this thread stopped libuv for good.
+extern "C" LEAN_EXPORT bool lean_uv_stop_for_exit(uint32_t grace_period_ms);
+// Returns false if it gave up on a continuation that did not return, on the loop thread or on the
+// thread that settles what the stop cancelled, which then still runs it.
+// Never returns if an `IO.Process.exit` started first: that call ends the process.
+extern "C" LEAN_EXPORT bool lean_uv_stop();
+// After the task manager is finalized: frees the handles that finalizers closed after the stop, and
+// lets libuv drop the signals it caught for stopped handles, which a restart would otherwise report.
+extern "C" LEAN_EXPORT void lean_uv_free_closed();
+extern "C" LEAN_EXPORT void lean_uv_restart();
 
 }

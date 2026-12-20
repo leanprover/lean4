@@ -52,6 +52,14 @@ test_not_out "designed for use with the module system" build Test.ModuleConsumer
 # naming both the importing file and the imported package.
 test_out "imports \`Dep\` from package \`dep\`, which is designed for use with the module system" \
   build Test.NonModuleConsumer
+WARNING="designed for use with the module system"
+test_exp "$(grep -c -F -- "$WARNING" produced.out)" = 1
+
+# The warning is not repeated for a transitive consumer.
+# https://github.com/leanprover/lean4/issues/16716
+test_out "$WARNING" build Test.NonModuleTransConsumer
+test_exp "$(grep -c -F -- "$WARNING" produced.out)" = 1
+no_match_text "NonModuleTransConsumer.lean: imports" produced.out
 
 # Same-package non-module file: dep itself contains DepLegacy.lean (no module
 # header) which imports another module of dep. The warning must fire here too,

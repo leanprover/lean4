@@ -24,7 +24,8 @@ structure SparseCasesOnKey where
 deriving BEq, Hashable
 
 builtin_initialize sparseCasesOnCacheExt : EnvExtension (PHashMap SparseCasesOnKey Name) ←
-  registerEnvExtension (pure {}) (asyncMode := .local)  -- mere cache, keep it local
+  -- mere cache, keep it local
+  registerEnvExtension (pure {}) (asyncMode := .local) (logWrites := true)
 
 /-- Information necessary to recognize and split on sparse casesOn (in particular in MatchEqs) -/
 public structure SparseCasesOnInfo where
@@ -41,13 +42,24 @@ builtin_initialize sparseCasesOnInfoExt : MapDeclarationExtension SparseCasesOnI
     let exported := s.filter (fun n _ => env.hasExposedBody n) |>.toArray
     { exported, server := exported, «private» := all })
 
+def sparseCasesOnKey (env : Environment) (indName : Name) (ctors : Array Name) : SparseCasesOnKey :=
+  { indName, ctors, isPrivate := env.header.isModule && !env.isExporting }
+
+/--
+The sparse `casesOn` that `mkSparseCasesOn indName ctors` returns without creating a new one, if
+any. Sparse `casesOn` are only reused within the module that created them.
+-/
+public def findSparseCasesOn? (indName : Name) (ctors : Array Name) : CoreM (Option Name) := do
+  let env ← getEnv
+  return (sparseCasesOnCacheExt.getState env).find? (sparseCasesOnKey env indName ctors)
+
 /--
 This module creates sparse variants of `casesOn` that have arms only for some of the constructors,
 offering a catch-all.
 
 The minor arguments come in the order of the given `ctors` array.
 
-The catch-all provides a `Nat.hasNotBit mask x.ctorIdx` hypothesis to express that these constructors
+The catch-all provides a `Lean.HasNotBit mask x.ctorIdx` hypothesis to express that these constructors
 were not matched. Using a single hypothesis like this, rather than many hypotheses of the form
 `x.ctorIdx ≠ i`, is important to avoid quadratic overhead in code like match splitter generation.
 
@@ -58,7 +70,7 @@ not benefit from a more sophisticated implementation unless it has itself native
 -/
 public def mkSparseCasesOn (indName : Name) (ctors : Array Name) : MetaM Name := do
   let env ← getEnv
-  let key := { indName, ctors , isPrivate := env.header.isModule && !env.isExporting}
+  let key := sparseCasesOnKey env indName ctors
   if let some name := (sparseCasesOnCacheExt.getState env).find? key then
     return name
 
@@ -133,7 +145,17 @@ public def mkSparseCasesOn (indName : Name) (ctors : Array Name) : MetaM Name :=
     (value       := value)
     (hints       := ReducibilityHints.abbrev)
   addDecl (.defnDecl decl)
-  modifyEnv fun env => sparseCasesOnCacheExt.modifyState env fun s => s.insert key declName
+  -- unlogged: populated on demand and write-once, thus no observable change
+  modifyEnv fun env => sparseCasesOnCacheExt.modifyState (log := .unlogged) env fun s =>
+    have : Inhabited _ := ⟨s⟩
+    -- write-once, as for `MapDeclarationExtension.insert`
+    match s.find? key with
+    | some prev =>
+      if prev != declName then
+        panic! s!"sparse `casesOn` for `{declName}` is already registered as `{prev}`"
+      else
+        s
+    | none => s.insert key declName
   setReducibleAttribute declName
   modifyEnv fun env => markSparseCasesOn env declName
   modifyEnv fun env => sparseCasesOnInfoExt.insert env declName {

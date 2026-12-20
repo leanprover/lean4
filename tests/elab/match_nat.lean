@@ -14,11 +14,11 @@ info: @[instance_reducible] def f.match_1.{u_1} : (motive : Nat → Sort u_1) �
 
 
 /--
-info: private def f.match_1.splitter.{u_1} : (motive : Nat → Sort u_1) →
-  (x : Nat) →
-    (Unit → motive 0) →
-      (Unit → motive 10) →
-        (Unit → motive 100) → ((x : Nat) → (x = 0 → False) → (x = 10 → False) → (x = 100 → False) → motive x) → motive x
+info: private theorem f.match_1.splitter : ∀ (motive : Nat → Prop) (x : Nat),
+  (∀ (_ : Unit), motive 0) →
+    (∀ (_ : Unit), motive 10) →
+      (∀ (_ : Unit), motive 100) →
+        (∀ (x : Nat), (x = 0 → False) → (x = 10 → False) → (x = 100 → False) → motive x) → motive x
 -/
 #guard_msgs in
 #print sig f.match_1.splitter

@@ -106,7 +106,7 @@ where
 
   initParamsIfNotExported (exported : Bool) (ps : Array (Param .impure)) : Array (Param .impure) :=
     if exported then
-      ps.map ({ · with borrow := false })
+      ps.map fun p => { p with borrow := p.borrow && p.type.isPossibleRef }
     else
       initParams ps
 
@@ -156,6 +156,39 @@ where
     | .return .. | .jmp .. | .unreach .. => return code
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
+/--
+Reasons why a variable is marked as owned during borrow inference.
+-/
+inductive OwnReason where
+  /-- Target or source of a reset/reuse operation. -/
+  | resetReuse (resultFVar : FVarId)
+  /-- Result of a constructor allocation. -/
+  | constructorResult (resultFVar : FVarId)
+  /-- Parameter packed into a constructor. -/
+  | constructorArg (resultFVar : FVarId)
+  /-- Forward ownership propagation through `oproj`. -/
+  | forwardProjectionProp (resultFVar : FVarId)
+  /-- Backward ownership propagation through `oproj`. -/
+  | backwardProjectionProp (resultFVar : FVarId)
+  /-- Result of a function application. -/
+  | functionCallResult (resultFVar : FVarId)
+  /-- Literal that is allocated at runtime. -/
+  | literalResult (resultFVar : FVarId)
+  /-- Argument to a function whose corresponding parameter is owned. -/
+  | functionCallArg (resultFVar : FVarId)
+  /-- Argument or callee in a call to a free variable. -/
+  | fvarCall (resultFVar : FVarId)
+  /-- Argument in a partial application. -/
+  | partialApplication (resultFVar : FVarId)
+  /-- Tail call preservation for a self-recursive function call. -/
+  | tailCallPreservation (funcName : Name)
+  /-- Argument propagation at a join point jump. -/
+  | jpArgPropagation (jpFVar : FVarId)
+  /-- Tail call preservation at a join point jump. -/
+  | jpTailCallPreservation (jpFVar : FVarId)
+  /-- Annotated as an owned parameter (currently only triggerable through `@[export]`)-/
+  | ownedAnnotation
+
 structure Ctx where
   /--
   The SCC we are analyzing.
@@ -178,43 +211,16 @@ structure State where
   owned : FVarIdHashSet := {}
   modified : Bool := false
   paramMap : ParamMap
+  /--
+  User-annotated borrowed variables that must be owned due to safety.
+  -/
+  overriddenAnnotations : Std.HashMap FVarId OwnReason := {}
 
 abbrev InferM := ReaderT Ctx <| StateRefT State CompilerM
 
 instance : MonadScope InferM where
   getScope := return (← read).paramSet
   withScope f mx := withReader (fun ctx => { ctx with paramSet := f ctx.paramSet }) mx
-
-/--
-Reasons why a variable is marked as owned during borrow inference.
--/
-inductive OwnReason where
-  /-- Target or source of a reset/reuse operation. -/
-  | resetReuse (resultFVar : FVarId)
-  /-- Result of a constructor allocation. -/
-  | constructorResult (resultFVar : FVarId)
-  /-- Parameter packed into a constructor. -/
-  | constructorArg (resultFVar : FVarId)
-  /-- Forward ownership propagation through `oproj`. -/
-  | forwardProjectionProp (resultFVar : FVarId)
-  /-- Backward ownership propagation through `oproj`. -/
-  | backwardProjectionProp (resultFVar : FVarId)
-  /-- Result of a function application. -/
-  | functionCallResult (resultFVar : FVarId)
-  /-- Argument to a function whose corresponding parameter is owned. -/
-  | functionCallArg (resultFVar : FVarId)
-  /-- Argument or callee in a call to a free variable. -/
-  | fvarCall (resultFVar : FVarId)
-  /-- Argument in a partial application. -/
-  | partialApplication (resultFVar : FVarId)
-  /-- Tail call preservation for a self-recursive function call. -/
-  | tailCallPreservation (funcName : Name)
-  /-- Argument propagation at a join point jump. -/
-  | jpArgPropagation (jpFVar : FVarId)
-  /-- Tail call preservation at a join point jump. -/
-  | jpTailCallPreservation (jpFVar : FVarId)
-  /-- Annotated as an owned parameter (currently only triggerable through `@[export]`)-/
-  | ownedAnnotation
 
 def OwnReason.toString (reason : OwnReason) : CompilerM String := do
   PP.run do
@@ -225,6 +231,7 @@ def OwnReason.toString (reason : OwnReason) : CompilerM String := do
     | .forwardProjectionProp resultFVar => return s!"fwd projection propagation {← PP.ppFVar resultFVar}"
     | .backwardProjectionProp resultFVar => return s!"bkwd projection propagation {← PP.ppFVar resultFVar}"
     | .functionCallResult resultFVar => return s!"result of function call {← PP.ppFVar resultFVar}"
+    | .literalResult resultFVar => return s!"allocated literal {← PP.ppFVar resultFVar}"
     | .functionCallArg resultFVar => return s!"owned function argument {← PP.ppFVar resultFVar}"
     | .fvarCall resultFVar => return s!"argument to closure call {← PP.ppFVar resultFVar}"
     | .partialApplication resultFVar => return s!"argument to pap {← PP.ppFVar resultFVar}"
@@ -250,8 +257,8 @@ def OwnReason.isForced (reason : OwnReason) : Bool :=
   -- directly flows into a reset-reuse. However, the borrow annotation propagator ensures this
   -- situation never arises
   | .backwardProjectionProp .. => false
-  -- Results of functions and constructors are naturally owned.
-  | .constructorResult .. | .functionCallResult ..
+  -- Results of functions and constructors and allocated literals are naturally owned.
+  | .constructorResult .. | .functionCallResult .. | .literalResult ..
   -- We cannot pass borrowed values to reset or have borrow annotations destroy tail calls for
   -- correctness reasons.
   | .resetReuse .. | .tailCallPreservation .. | .jpTailCallPreservation ..
@@ -260,9 +267,10 @@ def OwnReason.isForced (reason : OwnReason) : Bool :=
 /--
 Infer the borrowing annotations in a SCC through dataflow analysis.
 -/
-partial def infer (decls : Array (Decl .impure)) : CompilerM ParamMap := do
-  let (_, map) ← go |>.run { decls } |>.run { paramMap := ← mkInitParamMap decls }
-  return map.paramMap
+partial def infer (decls : Array (Decl .impure)) :
+    CompilerM (ParamMap × Std.HashMap FVarId OwnReason) := do
+  let (_, s) ← go |>.run { decls } |>.run { paramMap := ← mkInitParamMap decls }
+  return (s.paramMap, s.overriddenAnnotations)
 where
   go : InferM Unit := do
     for (_, params) in (← get).paramMap.map do
@@ -290,6 +298,8 @@ where
         trace[Compiler.inferBorrow] "user annotation blocked owning {← PP.run <| PP.ppFVar fvarId}: {← reason.toString}"
       else
         trace[Compiler.inferBorrow] "own {← PP.run <| PP.ppFVar fvarId}: {← reason.toString}"
+        if (← get).paramMap.annotatedBorrows.contains fvarId then
+          modify fun s => { s with overriddenAnnotations := s.overriddenAnnotations.insert fvarId reason }
         modify fun s => { s with owned := s.owned.insert fvarId, modified := true }
 
   ownArg (reason : OwnReason) (a : Arg .impure) : InferM Unit := do
@@ -330,7 +340,8 @@ where
     | some ps => return ps
     | none =>
       let .decl fn := k | unreachable!
-      let some sig ← getImpureSignature? fn | throwError "Failed to find LCNF signature for {fn}"
+      let some sig ← getImpureSignature? fn | throwError "Failed to find LCNF signature for `{.ofConstName fn}`; \
+        its module may have been built with `meta.restrict`, which disables code generation"
       return sig.params
 
   /-- For each ps[i], if ps[i] is owned, then mark args[i] as owned. -/
@@ -371,8 +382,9 @@ where
         if (← read).paramSet.contains x then
           ownFVar x (.constructorArg z)
 
-  collectLetValue (z : FVarId) (v : LetValue .impure) : InferM Unit := do
-    match v with
+  collectLetValue (decl : LetDecl .impure) : InferM Unit := do
+    let z := decl.fvarId
+    match decl.value with
     | .reset _ x => ownFVar z (.resetReuse z); ownFVar x (.resetReuse z)
     | .reuse x _ _ args => ownFVar z (.resetReuse z); ownFVar x (.resetReuse z); ownArgsIfParam z args
     | .oproj _ x _ =>
@@ -403,6 +415,7 @@ where
     | .fvar x args =>
       ownFVar z (.functionCallResult z); ownFVar x (.fvarCall z); ownArgs (.fvarCall z) args
     | .pap _ args => ownFVar z (.functionCallResult z); ownArgs (.partialApplication z) args
+    | .lit val => if val.isPossibleRef then ownFVar z (.literalResult z)
     | _ => return ()
 
   preserveTailCall (x : FVarId) (v : LetValue .impure) (k : Code .impure) : InferM Unit := do
@@ -425,7 +438,7 @@ where
       collectCode k
     | .let decl k =>
       collectCode k
-      collectLetValue decl.fvarId decl.value
+      collectLetValue decl
       preserveTailCall decl.fvarId decl.value k
     | .jmp jpId args =>
       let ctx ← read
@@ -438,13 +451,26 @@ where
     | .inc .. | .dec .. | .setTag .. | .oset .. | .del .. => unreachable!
 
 
+/--
+If the borrow signature of an `@[export]` function does not match its borrow annotations reject it.
+-/
+def checkExportAnnotations (decls : Array (Decl .impure))
+    (overridden : Std.HashMap FVarId OwnReason) : CompilerM Unit := do
+  for decl in decls do
+    unless isExport (← getEnv) decl.name do continue
+    for p in decl.params do
+      if let some reason := overridden[p.fvarId]? then
+        throwError m!"Declaration {decl.name} is marked as `export` and its parameter \
+          `{p.binderName}` is annotated as borrowed, but it must be owned: {← reason.toString}"
+
 public def inferBorrow : Pass where
   phase := .impure
   phaseOut := .impure
   name := `inferBorrow
   run decls := do
-    let map ← infer decls
+    let (map, overridden) ← infer decls
     let decls ← apply decls map
+    checkExportAnnotations decls overridden
     decls.forM (·.saveImpure)
     return decls
 

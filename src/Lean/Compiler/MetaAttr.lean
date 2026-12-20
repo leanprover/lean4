@@ -22,9 +22,13 @@ private builtin_initialize metaExt : TagDeclarationExtension ←
 def markMeta (env : Environment) (declName : Name) : Environment :=
   metaExt.tag env declName
 
-/-- Returns true iff the user has declared the given declaration as `meta`. -/
-def isMarkedMeta (env : Environment) (declName : Name) : Bool :=
-  metaExt.isTagged env declName
+/--
+Returns true iff the user has declared the given declaration as `meta`. `modIdx?` is the imported
+module that declares `declName`, or `none` for the current module.
+-/
+def isMarkedMeta (env : Environment) (declName : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : Bool :=
+  metaExt.isTagged env declName (modIdx? := modIdx?)
 
 /--
 Set of IR decls that should be made available to any importer. This is a superset of `metaExt`
@@ -55,9 +59,11 @@ def isDeclMeta (env : Environment) (declName : Name) : Bool :=
     let inferFor := match declName with
       | .str n "_boxed" => n
       | n               => n
-    match env.getModuleIdxFor? declName with
-    | some idx => declMetaExt.getModuleEntries env idx |>.binSearchContains inferFor Name.quickLt
-    | none => declMetaExt.getState env |>.contains inferFor
+    -- Check both imported entries and local state (same pattern as `LCNF.findExtEntry?`):
+    -- `setDeclMeta` adds to local state, which must be visible even for imported decls (in `leanir`).
+    (env.getModuleIdxFor? declName |>.bind fun idx =>
+      guard <| declMetaExt.getModuleEntries env idx |>.binSearchContains inferFor Name.quickLt).isSome ||
+    (declMetaExt.getState env).contains inferFor
 
 /-- Marks a declaration to be exported for interpretation. -/
 def setDeclMeta (env : Environment) (declName : Name) : Environment :=
@@ -68,14 +74,16 @@ def setDeclMeta (env : Environment) (declName : Name) : Environment :=
 
 /--
 Returns the IR phases of the given declaration that should be considered accessible. Does not take
-additional IR loaded for language server purposes into account.
+additional IR loaded for language server purposes into account. `modIdx?` is the imported module that
+declares `declName`, or `none` for the current module.
 -/
-def getIRPhases (env : Environment) (declName : Name) : IRPhases := Id.run do
+def getIRPhases (env : Environment) (declName : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : IRPhases := Id.run do
   if !env.header.isModule then
     return .all
-  match env.getModuleIdxFor? declName with
+  match modIdx? with
   | some idx =>
-    if isMarkedMeta env declName then
+    if isMarkedMeta env declName modIdx? then
       .comptime
     else
       env.header.modules[idx]?.map (·.irPhases) |>.get!
@@ -83,7 +91,7 @@ def getIRPhases (env : Environment) (declName : Name) : IRPhases := Id.run do
     if env.find? declName |>.all (·.isCtor) then
       -- Do not check ctors (trivial) or decls not in env (compiler-generated)
       .all
-    else if isMarkedMeta env declName then
+    else if isMarkedMeta env declName modIdx? then
       .comptime
     else
       .runtime

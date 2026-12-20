@@ -29,18 +29,18 @@
     "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
-  {"label": "match",
-   "kind": 14,
-   "documentation":
-   {"value":
-    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-    "kind": "markdown"},
-   "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
   {"label": "set_option",
    "kind": 14,
    "documentation":
    {"value":
     "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+    "kind": "markdown"},
+   "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
+  {"label": "match",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
   {"label": "skip",
@@ -52,6 +52,13 @@
    "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 66, 2, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -62,20 +69,20 @@ Resolution of open:
   "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
-Resolution of match:
-{"label": "match",
- "kind": 14,
- "documentation":
- {"value":
-  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-  "kind": "markdown"},
- "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
 Resolution of set_option:
 {"label": "set_option",
  "kind": 14,
  "documentation":
  {"value":
   "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
+Resolution of match:
+{"label": "match",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
 Resolution of skip:
@@ -90,6 +97,14 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 66, 2, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 74, "character": 21}}
@@ -107,18 +122,18 @@ Resolution of intro:
     "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
-  {"label": "match",
-   "kind": 14,
-   "documentation":
-   {"value":
-    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-    "kind": "markdown"},
-   "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
   {"label": "set_option",
    "kind": 14,
    "documentation":
    {"value":
     "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+    "kind": "markdown"},
+   "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
+  {"label": "match",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
   {"label": "skip",
@@ -130,6 +145,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 84, 2, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -140,20 +162,20 @@ Resolution of open:
   "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
-Resolution of match:
-{"label": "match",
- "kind": 14,
- "documentation":
- {"value":
-  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-  "kind": "markdown"},
- "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
 Resolution of set_option:
 {"label": "set_option",
  "kind": 14,
  "documentation":
  {"value":
   "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
+Resolution of match:
+{"label": "match",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
 Resolution of skip:
@@ -168,6 +190,14 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 84, 2, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 92, "character": 21}}
@@ -182,18 +212,18 @@ Resolution of intro:
     "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
-  {"label": "match",
-   "kind": 14,
-   "documentation":
-   {"value":
-    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-    "kind": "markdown"},
-   "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
   {"label": "set_option",
    "kind": 14,
    "documentation":
    {"value":
     "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+    "kind": "markdown"},
+   "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
+  {"label": "match",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
   {"label": "skip",
@@ -205,6 +235,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 99, 4, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -215,20 +252,20 @@ Resolution of open:
   "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
-Resolution of match:
-{"label": "match",
- "kind": 14,
- "documentation":
- {"value":
-  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-  "kind": "markdown"},
- "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
 Resolution of set_option:
 {"label": "set_option",
  "kind": 14,
  "documentation":
  {"value":
   "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
+Resolution of match:
+{"label": "match",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
 Resolution of skip:
@@ -243,6 +280,14 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 99, 4, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 106, "character": 0}}
@@ -263,18 +308,18 @@ Resolution of intro:
     "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
-  {"label": "match",
-   "kind": 14,
-   "documentation":
-   {"value":
-    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-    "kind": "markdown"},
-   "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
   {"label": "set_option",
    "kind": 14,
    "documentation":
    {"value":
     "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+    "kind": "markdown"},
+   "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
+  {"label": "match",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
     "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
   {"label": "skip",
@@ -286,6 +331,13 @@ Resolution of intro:
    "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
   {"label": "intro",
    "kind": 14,
+   "data": ["file:///completionEmptyBy.lean", 128, 4, 0]},
+  {"label": "show_raw_term",
+   "kind": 14,
+   "documentation":
+   {"value":
+    "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+    "kind": "markdown"},
    "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}],
  "isIncomplete": true}
 Resolution of open:
@@ -296,20 +348,20 @@ Resolution of open:
   "`open Foo in tacs` (the tactic) acts like `open Foo` at command level,\nbut it opens a namespace only within the tactics `tacs`.",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
-Resolution of match:
-{"label": "match",
- "kind": 14,
- "documentation":
- {"value":
-  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
-  "kind": "markdown"},
- "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
 Resolution of set_option:
 {"label": "set_option",
  "kind": 14,
  "documentation":
  {"value":
   "`set_option opt val in tacs` (the tactic) acts like `set_option opt val` at the command level,\nbut it sets the option only within the tactics `tacs`.",
+  "kind": "markdown"},
+ "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
+Resolution of match:
+{"label": "match",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`match` performs case analysis on one or more expressions.\nSee [Induction and Recursion][tpil4].\nThe syntax for the `match` tactic is the same as term-mode `match`, except that\nthe match arms are tactics instead of expressions.\n```\nexample (n : Nat) : n = n := by\n  match n with\n  | 0 => rfl\n  | i+1 => simp\n```\n\n[tpil4]: https://lean-lang.org/theorem_proving_in_lean4/induction_and_recursion.html",
   "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
 Resolution of skip:
@@ -324,6 +376,14 @@ Resolution of ident:
 Resolution of intro:
 {"label": "intro",
  "kind": 14,
+ "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
+Resolution of show_raw_term:
+{"label": "show_raw_term",
+ "kind": 14,
+ "documentation":
+ {"value":
+  "`show_raw_term tac` runs `tac` and suggests replacing it by `exact raw⟦ … ⟧` with the resulting\nproof term as a raw term (see `raw⟦ … ⟧`), or by `refine raw⟦ … ⟧` with the remaining goals as\ntyped holes.",
+  "kind": "markdown"},
  "data": ["file:///completionEmptyBy.lean", 128, 4, 0]}
 {"textDocument": {"uri": "file:///completionEmptyBy.lean"},
  "position": {"line": 134, "character": 0}}

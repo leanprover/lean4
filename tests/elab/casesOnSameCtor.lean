@@ -36,10 +36,10 @@ info: Vec.match_on_same_ctor.{u_1, u} {α : Type u}
 
 -- Splitter and equations are generated
 /--
-info: Vec.match_on_same_ctor.splitter.{u_1, u} {α : Type u}
-  {motive : {a : Nat} → (t t_1 : Vec α a) → t.ctorIdx = t_1.ctorIdx → Sort u_1} {a✝ : Nat} (t t✝ : Vec α a✝)
-  (h : t.ctorIdx = t✝.ctorIdx) (nil : Unit → motive nil nil ⋯)
-  (cons : (a : α) → {n : Nat} → (a_1 : Vec α n) → (a' : α) → (a'_1 : Vec α n) → motive (cons a a_1) (cons a' a'_1) ⋯) :
+info: Vec.match_on_same_ctor.splitter.{u} {α : Type u}
+  {motive : {a : Nat} → (t t_1 : Vec α a) → t.ctorIdx = t_1.ctorIdx → Prop} {a✝ : Nat} (t t✝ : Vec α a✝)
+  (h : t.ctorIdx = t✝.ctorIdx) (nil : ∀ (x : Unit), motive nil nil ⋯)
+  (cons : ∀ (a : α) {n : Nat} (a_1 : Vec α n) (a' : α) (a'_1 : Vec α n), motive (cons a a_1) (cons a' a'_1) ⋯) :
   motive t t✝ h
 -/
 #guard_msgs in

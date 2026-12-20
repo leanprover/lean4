@@ -52,8 +52,9 @@ That is, Lake ignores the `-` suffix.
 - `"1.0.0"`: Switches to a semantic versioning scheme
 - `"1.1.0"`: Add optional `scope` package entry field
 - `"1.2.0"`: Add optional `fixedToolchain` manifest field
+- `"1.3.0"`: Add optional `copy` path dependency field
 -/
-@[inline] public def Manifest.version : StdVer := {major := 1, minor := 2}
+@[inline] public def Manifest.version : StdVer := {major := 1, minor := 3}
 
 /-- Manifest version `0.6.0` package entry. For backwards compatibility. -/
 inductive PackageEntryV6
@@ -73,6 +74,7 @@ public inductive PackageEntrySrc
   -/
   | path
     (dir : FilePath)
+    (copy : Bool := false)
   /-- A remote Git package. -/
   | git
     (url : String)
@@ -105,9 +107,10 @@ public protected def toJson (entry : PackageEntry) : Json :=
   ]
   let fields :=
     match entry.src with
-    | .path  dir =>
+    | .path dir copy =>
       ("type", "path") :: fields.append [
         ("dir", toJson dir),
+        ("copy", toJson copy),
       ]
     | .git url rev inputRev? subDir? =>
       ("type", "git") :: fields.append [
@@ -133,7 +136,8 @@ public protected def fromJson? (json : Json) : Except String PackageEntry := do
       match type with
       | "path" =>
         let dir ← obj.get "dir"
-        return .path dir
+        let copy ← obj.getD "copy" false
+        return .path dir copy
       | "git" =>
         let url ← obj.get "url"
         let rev ← obj.get "rev"
@@ -257,6 +261,9 @@ public def parse (data : String) : Except String Manifest := do
 /-- Parse a manifest file. -/
 public def load (file : FilePath) : IO Manifest := do
   let contents ← IO.FS.readFile file
+  -- The sandbox puts an empty file where it has to bind a manifest that does not exist yet.
+  if contents.isEmpty then
+    throw <| .noFileOrDirectory file.toString 0 ""
   match inline <| Manifest.parse contents with
   | .ok a => return a
   | .error e => error s!"{file}: {e}"

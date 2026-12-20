@@ -7,6 +7,7 @@ module
 
 prelude
 public import Lake.Config.LeanLib
+public import Lean.Compiler.Options
 
 namespace Lake
 open Lean System
@@ -58,12 +59,18 @@ public def LeanLib.findModuleBySrc? (path : FilePath) (self : LeanLib) : Option 
 public def Package.findModule? (mod : Name) (self : Package) : Option Module :=
   self.leanLibs.findSomeRev? (·.findModule? mod)
 
-/-- Get an `Array` of the library's modules (as specified by its globs). -/
-public def LeanLib.getModuleArray (self : LeanLib) : IO (Array Module) :=
-  (·.2) <$> StateT.run (s := #[]) do
+/--
+Get an `Array` of the library's modules (as specified by its globs).
+
+The modules are sorted by name, so the result does not depend on
+the order in which the file system enumerates directory entries.
+-/
+public def LeanLib.getModuleArray (self : LeanLib) : IO (Array Module) := do
+  let (_, mods) ← StateT.run (s := #[]) do
     self.config.globs.forM fun glob => do
       glob.forEachModuleIn self.srcDir fun mod => do
         modify (·.push {lib := self, name := mod})
+  return mods.qsort (·.name.lt ·.name)
 
 /-- The library's buildable root modules. -/
 public def LeanLib.rootModules (self : LeanLib) : Array Module :=
@@ -119,6 +126,9 @@ public abbrev pkg (self : Module) : Package :=
 @[inline] public def traceFile (self : Module) : FilePath :=
   self.leanLibPath "trace"
 
+@[inline] public def irTraceFile (self : Module) : FilePath :=
+  self.leanLibPath "ir.trace"
+
 @[inline] public def irPath (ext : String) (self : Module) : FilePath :=
   self.filePath self.pkg.irDir ext
 
@@ -127,6 +137,9 @@ public abbrev pkg (self : Module) : Package :=
 
 @[inline] public def setupFile (self : Module) : FilePath :=
   self.irPath "setup.json"
+
+@[inline] public def irSetupFile (self : Module) : FilePath :=
+  self.irPath "irsetup.json"
 
 @[inline] public def cFile (self : Module) : FilePath :=
   self.irPath "c"
@@ -191,6 +204,9 @@ public def dynlibSuffix := "-1"
 @[inline] public def leanOptions (self : Module) : LeanOptions :=
   self.lib.leanOptions
 
+@[inline] public def postponeCompile (self : Module) : Bool :=
+  Compiler.compiler.postponeCompile.get self.leanOptions.toOptions
+
 @[inline] public def leanArgs (self : Module) : Array String :=
   self.lib.leanArgs
 
@@ -209,11 +225,16 @@ public def dynlibSuffix := "-1"
 @[inline] public def weakLinkArgs (self : Module) : Array String :=
   self.lib.weakLinkArgs
 
-@[inline] public def leanIncludeDir? (self : Module) : Option FilePath :=
-  if self.pkg.bootstrap then some <| self.pkg.buildDir / "include" else none
+/-- **For internal use only.** -/
+@[inline, deprecated "Deprecated without replacement." (since := "2026-08-19")]
+public def leanIncludeDir? (self : Module) : Option FilePath :=
+  if self.pkg.bootstrap then some <| self.pkg.bootstrapIncludeDir else none
 
 @[inline] public def platformIndependent (self : Module) : Option Bool :=
   self.lib.platformIndependent
+
+@[inline] public def shouldPrecompileImports (self : Module) : Bool :=
+  self.lib.precompileImports
 
 @[inline] public def shouldPrecompile (self : Module) : Bool :=
   self.lib.precompileModules

@@ -35,7 +35,6 @@ class level : public object_ref {
     friend level mk_max_core(level const & l1, level const & l2);
     friend level mk_imax_core(level const & l1, level const & l2);
     friend level mk_univ_param(name const & n);
-    friend level mk_univ_mvar(name const & n);
     explicit level(object_ref && o) noexcept:object_ref(o) {}
 public:
     /** \brief Universe zero */
@@ -47,7 +46,7 @@ public:
     level_kind kind() const {
       return lean_is_scalar(raw()) ? level_kind::Zero : static_cast<level_kind>(lean_ptr_tag(raw()));
     }
-    unsigned hash() const;
+    inline unsigned hash() const;
 
     level & operator=(level const & other) { object_ref::operator=(other); return *this; }
     level & operator=(level && other) noexcept { object_ref::operator=(std::move(other)); return *this; }
@@ -96,11 +95,28 @@ level mk_max(level const & l1, level const & l2);
 level mk_imax(level const & l1, level const & l2);
 level mk_succ(level const & l);
 level mk_univ_param(name const & n);
-level mk_univ_mvar(name const & n);
 
 /** \brief Convert (succ^k l) into (l, k). If l is not a succ, then return (l, 0) */
 pair<level, unsigned> to_offset(level l);
 
+/* The `Level.Data` computed field, stored after the object fields of every constructor but `zero`,
+   which is a scalar. */
+inline uint64_t get_data(level const & l) {
+    lean_assert(!l.is_zero());
+    return lean_ctor_get_uint64(l.raw(), lean_ctor_num_objs(l.raw())*sizeof(object*));
+}
+/* This is the implementation in Lean */
+unsigned hash_core(level const & l);
+inline unsigned level::hash() const {
+    unsigned r;
+    if (is_zero()) {
+        r = 2221;
+    } else {
+        r = static_cast<unsigned>(get_data(*this));
+    }
+    lean_assert(r == hash_core(*this)); // ensure the C++ implementation matches the Lean one.
+    return r;
+}
 inline unsigned hash(level const & l) { return l.hash(); }
 inline level_kind kind(level const & l) { return l.kind(); }
 inline bool is_zero(level const & l)   { return l.is_zero(); }
@@ -111,20 +127,38 @@ inline bool is_max(level const & l)    { return l.is_max(); }
 inline bool is_imax(level const & l)   { return l.is_imax(); }
 bool is_one(level const & l);
 
-unsigned get_depth(level const & l);
+/* This is the implementation in Lean */
+unsigned get_depth_core(level const & l);
+inline unsigned get_depth(level const & l) {
+    if (is_zero(l)) return 0;
+    unsigned r = static_cast<unsigned>(get_data(l) >> 40);
+    lean_assert(r == get_depth_core(l)); // ensure the C++ implementation matches the Lean one.
+    return r;
+}
 
 /** \brief Return true iff \c l is an explicit level.
     We say a level l is explicit iff
     1) l is zero OR
     2) l = succ(l') and l' is explicit */
 bool is_explicit(level const & l);
-/** \brief Convert an explicit universe into a unsigned integer.
-    \pre is_explicit(l) */
-unsigned to_explicit(level const & l);
+/* This is the implementation in Lean */
+bool has_mvar_core(level const & l);
 /** \brief Return true iff \c l contains placeholder (aka meta parameters). */
-bool has_mvar(level const & l);
+inline bool has_mvar(level const & l) {
+    if (is_zero(l)) return false;
+    bool r = ((get_data(l) >> 32) & 1) == 1;
+    lean_assert(r == has_mvar_core(l)); // ensure the C++ implementation matches the Lean one.
+    return r;
+}
+/* This is the implementation in Lean */
+bool has_param_core(level const & l);
 /** \brief Return true iff \c l contains parameters */
-bool has_param(level const & l);
+inline bool has_param(level const & l) {
+    if (is_zero(l)) return false;
+    bool r = ((get_data(l) >> 33) & 1) == 1;
+    lean_assert(r == has_param_core(l)); // ensure the C++ implementation matches the Lean one.
+    return r;
+}
 
 /** \brief Return a new level expression based on <tt>l == succ(arg)</tt>, where \c arg is replaced with
     \c new_arg.
@@ -139,21 +173,8 @@ level update_max(level const & l, level const & new_lhs, level const & new_rhs);
 /** \brief Return true if lhs and rhs denote the same level.
     The check is done by normalization. */
 bool is_equivalent(level const & lhs, level const & rhs);
-/** \brief Return the given level expression normal form */
-level normalize(level const & l);
-
-/** \brief If the result is true, then forall assignments \c A that assigns all parameters and metavariables occurring
-    in \c l1 and \l2, we have that the universe level l1[A] is bigger or equal to l2[A].
-
-    \remark This function assumes l1 and l2 are normalized */
-bool is_geq_core(level l1, level l2);
 
 bool is_geq(level const & l1, level const & l2);
-
-bool levels_has_mvar(object * ls);
-bool has_mvar(levels const & ls);
-bool levels_has_param(object * ls);
-bool has_param(levels const & ls);
 
 /** \brief An arbitrary (monotonic) total order on universe level terms. */
 bool is_lt(level const & l1, level const & l2, bool use_hash);
@@ -180,9 +201,6 @@ public:
 };
 template<typename F> level replace(level const & l, F const & f) { return replace_level_fn(f)(l); }
 
-/** \brief Return true if \c u occurs in \c l */
-bool occurs(level const & u, level const & l);
-
 /** \brief If \c l contains a parameter that is not in \c ps, then return it. Otherwise, return none. */
 optional<name> get_undef_param(level const & l, names const & lparams);
 
@@ -196,6 +214,11 @@ std::ostream & operator<<(std::ostream & out, level const & l);
 /** \brief If the result is true, then forall assignments \c A that assigns all parameters and metavariables occurring
     in \c l, l[A] != zero. */
 bool is_not_zero(level const & l);
+
+/** \brief Return true iff \c normalize(l) is \c zero, without building the normal form.
+    Unlike \c is_not_zero, this is a statement about \c l itself rather than about all of its
+    instantiations, so it fails for parameters and metavariables. */
+bool normalizes_to_zero(level const & l);
 
 /** \brief Convert a list of universe level parameter names into a list of levels. */
 levels lparams_to_levels(names const & ps);

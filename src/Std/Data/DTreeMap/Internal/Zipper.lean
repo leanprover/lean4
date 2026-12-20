@@ -339,9 +339,9 @@ public instance : Iterator (Zipper α β) Id ((a : α) × β a) where
 
 def Zipper.FinitenessRelation : FinitenessRelation (Zipper α β) Id where
   Rel t' t := t'.internalState.size < t.internalState.size
-  wf := by
-    apply InvImage.wf
-    exact Nat.lt_wfRel.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    exact Nat.wellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨w, h, h'⟩ := h
     simp only [IterM.IsPlausibleStep, Iterator.IsPlausibleStep, instIteratorZipperIdSigma] at h' -- TODO
@@ -366,6 +366,10 @@ def Zipper.FinitenessRelation : FinitenessRelation (Zipper α β) Id where
 
 public instance Zipper.instFinite : Finite (Zipper α β) Id :=
   .of_finitenessRelation Zipper.FinitenessRelation
+
+public instance Zipper.instIteratorLoop {m : Type (max u v) → Type w} [Monad m] :
+    IteratorLoop (Zipper α β) Id m :=
+  .defaultImplementation
 
 public def Zipper.iter (t : Zipper α β) : Iter (α := Zipper α β) ((a : α) × β a) := ⟨t⟩
 
@@ -445,9 +449,9 @@ public instance [Ord α] : Iterator (RxcIterator α β) Id ((a : α) × β a) wh
 
 def RxcIterator.FinitenessRelation [Ord α] : FinitenessRelation (RxcIterator α β) Id where
   Rel t' t := t'.internalState.iter.size < t.internalState.iter.size
-  wf := by
-    apply InvImage.wf
-    exact Nat.lt_wfRel.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    exact Nat.wellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨w, h, h'⟩ := h
     simp only [IterM.IsPlausibleStep, Iterator.IsPlausibleStep, instIteratorRxcIteratorIdSigma] at h' -- TODO
@@ -478,6 +482,11 @@ def RxcIterator.FinitenessRelation [Ord α] : FinitenessRelation (RxcIterator α
 
 public instance instFinite [Ord α] : Finite (RxcIterator α β) Id :=
   .of_finitenessRelation RxcIterator.FinitenessRelation
+
+public instance RxcIterator.instIteratorLoop [Ord α]
+    {m : Type (max u v) → Type w} [Monad m] :
+    IteratorLoop (RxcIterator α β) Id m :=
+  .defaultImplementation
 
 @[simp]
 theorem RxcIterator.step_done [Ord α] {upper : α} : ({ iter := .done, upper := upper } : RxcIterator α β).step = .done := rfl
@@ -573,9 +582,9 @@ public instance [Ord α] : Iterator (RxoIterator α β) Id ((a : α) × β a) wh
 
 def RxoIterator.instFinitenessRelation [Ord α] : FinitenessRelation (RxoIterator α β) Id where
   Rel t' t := t'.internalState.iter.size < t.internalState.iter.size
-  wf := by
-    apply InvImage.wf
-    exact Nat.lt_wfRel.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    exact Nat.wellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨w, h, h'⟩ := h
     simp only [IterM.IsPlausibleStep, Iterator.IsPlausibleStep, instIteratorRxoIteratorIdSigma] at h' -- TODO
@@ -606,6 +615,11 @@ def RxoIterator.instFinitenessRelation [Ord α] : FinitenessRelation (RxoIterato
 
 public instance Rxo.instFinite [Ord α] : Finite (RxoIterator α β) Id :=
   .of_finitenessRelation RxoIterator.instFinitenessRelation
+
+public instance RxoIterator.instIteratorLoop [Ord α]
+    {m : Type (max u v) → Type w} [Monad m] :
+    IteratorLoop (RxoIterator α β) Id m :=
+  .defaultImplementation
 
 @[simp]
 theorem RxoIterator.step_done [Ord α] {upper : α} : ({ iter := .done, upper := upper } : RxoIterator α β).step = .done := rfl

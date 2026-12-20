@@ -7,6 +7,7 @@ module
 
 prelude
 public import Init.Data.String.Pattern.Basic
+public import Init.Data.String.Pattern.Memcmp
 public import Init.Data.Vector.Basic
 public import Init.Data.String.FindPos
 import Init.Data.String.Termination
@@ -224,16 +225,16 @@ private def toOption : ForwardSliceSearcher s → Option (Nat × Nat)
   | .atEnd => none
 
 private instance : WellFoundedRelation (ForwardSliceSearcher s) where
-  rel := InvImage (Option.lt (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
-  wf := by
-    apply InvImage.wf
+  Rel := InvImage (Option.LT (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
+  wellFounded := by
+    apply WellFounded.invImage
     apply Option.wellFounded_lt
-    apply (Prod.lex _ _).wf
+    exact Prod.wellFounded_lex Nat.wellFoundedRelation.wellFounded Nat.wellFoundedRelation.wellFounded
 
 private def finitenessRelation :
     Std.Iterators.FinitenessRelation (ForwardSliceSearcher s) Id where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -244,17 +245,17 @@ private def finitenessRelation :
       simp only [Std.IterM.IsPlausibleStep, Std.Iterator.IsPlausibleStep, instIteratorIdSearchStep] -- TODO
       match it.internalState with
       | .emptyBefore pos =>
-        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def]
+        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff]
       | .emptyAt pos h =>
         simp only [forall_exists_index, and_imp]
         intro x hx h
-        simpa [h, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def,
+        simpa [h, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff,
           ← Pos.lt_iff_remainingBytes_lt]
       | .proper needle table ht stackPos needlePos hn =>
         rintro (⟨newStackPos, newNeedlePos, h₁, h₂, (h|⟨rfl, h⟩)⟩|h)
-        · simp [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def, h]
-        · simpa [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_def, Pos.Raw.lt_iff]
-        · simp [h, ForwardSliceSearcher.toOption, Option.lt]
+        · simp [h₂, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff, h]
+        · simpa [h₂, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff, Pos.Raw.lt_iff]
+        · simp [h, ForwardSliceSearcher.toOption, Option.LT]
       | .atEnd .. => simp
     · cases h
 
@@ -273,8 +274,8 @@ def startsWith (pat : Slice) (s : Slice) : Bool :=
     have hs := by
       simp [Pos.Raw.le_iff] at h ⊢
       omega
-    have hp := by simp
-    Internal.memcmpSlice s pat s.startPos.offset pat.startPos.offset pat.rawEndPos hs hp
+    have hp := by simp [Pos.Raw.le_iff]
+    Internal.memcmpSlice s pat s.startPos.offset pat.startPos.offset pat.utf8ByteSize hs hp
   else
     false
 
@@ -308,9 +309,8 @@ def endsWith (pat : Slice) (s : Slice) : Bool :=
     have hs := by
       simp [sStart, Pos.Raw.le_iff] at h ⊢
       omega
-    have hp := by
-      simp [patStart] at h ⊢
-    Internal.memcmpSlice s pat sStart patStart pat.rawEndPos hs hp
+    have hp := by simp [patStart, Pos.Raw.le_iff]
+    Internal.memcmpSlice s pat sStart patStart pat.utf8ByteSize hs hp
   else
     false
 

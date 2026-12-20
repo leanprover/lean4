@@ -228,19 +228,24 @@ private def toCasesSubgoals (s : Array InductionSubgoal) (ctorNames : Array Name
     else
       { s with ctorName := none }
 
-partial def unifyEqs? (numEqs : Nat) (mvarId : MVarId) (subst : FVarSubst) (caseName? : Option Name := none): MetaM (Option (MVarId × FVarSubst)) := withIncRecDepth do
+/-- See `unifyEq?` for `invertBijections`. -/
+partial def unifyEqs? (numEqs : Nat) (mvarId : MVarId) (subst : FVarSubst)
+    (caseName? : Option Name := none) (invertBijections : Bool := false) :
+    MetaM (Option (MVarId × FVarSubst)) := withIncRecDepth do
   if numEqs == 0 then
     return some (mvarId, subst)
   else
     let (eqFVarId, mvarId) ← mvarId.intro1
-    if let some { mvarId, subst, numNewEqs } ← unifyEq? mvarId eqFVarId subst MVarId.acyclic caseName? then
-      unifyEqs? (numEqs - 1 + numNewEqs) mvarId subst caseName?
+    if let some { mvarId, subst, numNewEqs } ←
+        unifyEq? mvarId eqFVarId subst MVarId.acyclic caseName? invertBijections then
+      unifyEqs? (numEqs - 1 + numNewEqs) mvarId subst caseName? invertBijections
     else
       return none
 
-private def unifyCasesEqs (numEqs : Nat) (subgoals : Array CasesSubgoal) : MetaM (Array CasesSubgoal) :=
+private def unifyCasesEqs (numEqs : Nat) (subgoals : Array CasesSubgoal) (invertBijections : Bool) :
+    MetaM (Array CasesSubgoal) :=
   subgoals.filterMapM fun s => do
-    match (← unifyEqs? numEqs s.mvarId s.subst s.ctorName) with
+    match (← unifyEqs? numEqs s.mvarId s.subst s.ctorName invertBijections) with
     | none                 => pure none
     | some (mvarId, subst) =>
       return some { s with
@@ -257,7 +262,7 @@ private def inductionCasesOn (mvarId : MVarId) (majorFVarId : FVarId) (givenName
 
   if let some interestingCtors := interestingCtors? then
     -- Avoid Init.Prelude complications
-    let hasNE := (← getEnv).contains ``Nat.hasNotBit
+    let hasNE := (← getEnv).contains ``Lean.HasNotBit
     -- We can only create a sparse casesOn if we have `ctorIdx` (in particular, if it is a type)
     let hasCtorIdx := (← getEnv).contains (mkCtorIdxName ctx.inductiveVal.name)
     if hasNE && hasCtorIdx && !interestingCtors.isEmpty &&
@@ -276,7 +281,8 @@ private def inductionCasesOn (mvarId : MVarId) (majorFVarId : FVarId) (givenName
   return toCasesSubgoals s ctors majorFVarId us params
 
 def cases (mvarId : MVarId) (majorFVarId : FVarId) (givenNames : Array AltVarNames := #[])
-    (useNatCasesAuxOn : Bool := false) (interestingCtors? : Option (Array Name) := none) : MetaM (Array CasesSubgoal) := do
+    (useNatCasesAuxOn : Bool := false) (interestingCtors? : Option (Array Name) := none)
+    (invertBijections : Bool := false) : MetaM (Array CasesSubgoal) := do
   try
     mvarId.withContext do
       mvarId.checkNotAssigned `cases
@@ -296,7 +302,7 @@ def cases (mvarId : MVarId) (majorFVarId : FVarId) (givenNames : Array AltVarNam
           trace[Meta.Tactic.cases] "after generalizeIndices\n{MessageData.ofGoal s₁.mvarId}"
           let s₂ ← inductionCasesOn s₁.mvarId s₁.fvarId givenNames ctx (interestingCtors? := interestingCtors?)
           let s₂ ← elimAuxIndices s₁ s₂
-          unifyCasesEqs s₁.numEqs s₂
+          unifyCasesEqs s₁.numEqs s₂ invertBijections
   catch ex =>
     throwNestedTacticEx `cases ex
 
@@ -310,10 +316,13 @@ Apply `casesOn` using the free variable `majorFVarId` as the major premise (aka 
   Do not use it, as it is subject to removal.
   It enables using `Nat.casesAuxOn` instead of `Nat.casesOn`,
   which causes case splits on `n : Nat` to be represented as `0` and `n' + 1` rather than as `Nat.zero` and `Nat.succ n'`.
+- `invertBijections`: see `unifyEq?`.
 -/
 def _root_.Lean.MVarId.cases (mvarId : MVarId) (majorFVarId : FVarId) (givenNames : Array AltVarNames := #[]) (useNatCasesAuxOn : Bool := false)
-  (interestingCtors? : Option (Array Name) := none) : MetaM (Array CasesSubgoal) :=
+  (interestingCtors? : Option (Array Name) := none) (invertBijections : Bool := false) :
+    MetaM (Array CasesSubgoal) :=
   Cases.cases mvarId majorFVarId givenNames (useNatCasesAuxOn := useNatCasesAuxOn) (interestingCtors? := interestingCtors?)
+    (invertBijections := invertBijections)
 
 /--
 Keep applying `cases` on any hypothesis that satisfies `p`.
@@ -351,30 +360,37 @@ structure ByCasesSubgoal where
   mvarId : MVarId
   fvarId : FVarId
 
-private def toByCasesSubgoal (s : CasesSubgoal) : MetaM ByCasesSubgoal :=  do
-    let #[Expr.fvar fvarId ..] ← pure s.fields | throwError "Tactic `byCases` failed: Unexpected new hypothesis"
-    return { mvarId := s.mvarId, fvarId }
+private def mkByCasesSubgoal (p : Expr) (hName : Name) (goalType : Expr) (tag : Name) : MetaM (Expr × ByCasesSubgoal) := do
+  withLocalDeclD hName p fun hyp => do
+    let newGoal ← mkFreshExprSyntheticOpaqueMVar goalType tag
+    return (← mkLambdaFVars #[hyp] newGoal, ⟨newGoal.mvarId!, hyp.fvarId!⟩)
 
 /--
 Split the goal in two subgoals: one containing the hypothesis `h : p` and another containing `h : ¬ p`.
 -/
-def _root_.Lean.MVarId.byCases (mvarId : MVarId) (p : Expr) (hName : Name := `h) : MetaM (ByCasesSubgoal × ByCasesSubgoal) := do
-  let mvarId ← mvarId.assert `hByCases (mkOr p (mkNot p)) (mkEM p)
-  let (fvarId, mvarId) ← mvarId.intro1
-  let #[s₁, s₂] ← mvarId.cases fvarId #[{ varNames := [hName] }, { varNames := [hName] }] |
-    throwError "Tactic `byCases` failed: Casing on{inlineExpr p}unexpectedly did not yield two subgoals"
-  return ((← toByCasesSubgoal s₁), (← toByCasesSubgoal s₂))
+def _root_.Lean.MVarId.byCases (mvarId : MVarId) (p : Expr) (hName : Name := `h) :
+    MetaM (ByCasesSubgoal × ByCasesSubgoal) := mvarId.withContext do
+  let goalType ← mvarId.getType
+  let goalTag ← mvarId.getTag
+  unless (← isProp goalType) do
+    throwTacticEx `byCases mvarId m!"Goal is not a proposition"
+  let (thenPart, thenSubgoal) ← mkByCasesSubgoal p hName goalType (goalTag ++ `isTrue)
+  let (elsePart, elseSubgoal) ← mkByCasesSubgoal (mkNot p) hName goalType (goalTag ++ `isFalse)
+  mvarId.assign <| mkApp4 (.const ``Classical.byCases []) p goalType thenPart elsePart
+  return (thenSubgoal, elseSubgoal)
 
 /--
 Given `dec : Decidable p`, split the goal in two subgoals: one containing the hypothesis `h : p` and another containing `h : ¬ p`.
 -/
-def _root_.Lean.MVarId.byCasesDec (mvarId : MVarId) (p : Expr) (dec : Expr) (hName : Name := `h) : MetaM (ByCasesSubgoal × ByCasesSubgoal) := do
-  let mvarId ← mvarId.assert `hByCases (mkApp (mkConst ``Decidable) p) dec
-  let (fvarId, mvarId) ← mvarId.intro1
-  let #[s₁, s₂] ← mvarId.cases fvarId #[{ varNames := [hName] }, { varNames := [hName] }] |
-    throwError "Tactic `byCasesDec` failed: Casing on{inlineExpr p}unexpectedly did not yield two subgoals"
-  -- We flip `s₁` and `s₂` because `isFalse` is the first constructor.
-  return ((← toByCasesSubgoal s₂), (← toByCasesSubgoal s₁))
+def _root_.Lean.MVarId.byCasesDec (mvarId : MVarId) (p : Expr) (dec : Expr) (hName : Name := `h) :
+    MetaM (ByCasesSubgoal × ByCasesSubgoal) := mvarId.withContext do
+  let goalType ← mvarId.getType
+  let goalTag ← mvarId.getTag
+  let goalLevel ← getLevel goalType
+  let (thenPart, thenSubgoal) ← mkByCasesSubgoal p hName goalType (goalTag ++ `isTrue)
+  let (elsePart, elseSubgoal) ← mkByCasesSubgoal (mkNot p) hName goalType (goalTag ++ `isFalse)
+  mvarId.assign <| mkApp5 (.const ``dite [goalLevel]) goalType p dec thenPart elsePart
+  return (thenSubgoal, elseSubgoal)
 
 builtin_initialize registerTraceClass `Meta.Tactic.cases
 

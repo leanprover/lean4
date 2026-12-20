@@ -21,8 +21,8 @@ This module contains the verification of the bitblasters for `BitVec.shiftRight`
 
 namespace Std.Tactic.BVDecide
 
-open Std.Sat
-open Std.Sat.AIG
+open Std.Internal.Sat
+open Std.Internal.Sat.AIG
 
 namespace BVExpr
 namespace bitblast
@@ -323,7 +323,7 @@ theorem twoPowShift_eq (aig : AIG α) (target : TwoPowShiftTarget aig w) (lhs : 
 theorem go_denote_eq (aig : AIG α) (distance : AIG.RefVec aig n) (curr : Nat)
       (hcurr : curr ≤ n - 1) (acc : AIG.RefVec aig w)
     (lhs : BitVec w) (rhs : BitVec n) (assign : α → Bool)
-    (hacc : ∀ (idx : Nat) (hidx : idx < w), ⟦aig, acc.get idx hidx, assign⟧ = (BitVec.ushiftRightRec lhs rhs curr).getLsbD idx)
+    (hacc : ∀ (idx : Nat) (hidx : idx < w), ⟦aig, acc.get idx hidx, assign⟧ = (BitVec.Bitblast.ushiftRightRec lhs rhs curr).getLsbD idx)
     (hright : ∀ (idx : Nat) (hidx : idx < n), ⟦aig, distance.get idx hidx, assign⟧ = rhs.getLsbD idx) :
     ∀ (idx : Nat) (hidx : idx < w),
         ⟦
@@ -332,7 +332,7 @@ theorem go_denote_eq (aig : AIG α) (distance : AIG.RefVec aig n) (curr : Nat)
           assign
         ⟧
           =
-        (BitVec.ushiftRightRec lhs rhs (n - 1)).getLsbD idx := by
+        (BitVec.Bitblast.ushiftRightRec lhs rhs (n - 1)).getLsbD idx := by
   intro idx hidx
   generalize hgo : go aig distance curr acc = res
   unfold go at hgo
@@ -342,8 +342,8 @@ theorem go_denote_eq (aig : AIG α) (distance : AIG.RefVec aig n) (curr : Nat)
     rw [go_denote_eq]
     · omega
     · intro idx hidx
-      simp only [BitVec.ushiftRightRec_succ]
-      rw [twoPowShift_eq (lhs := BitVec.ushiftRightRec lhs rhs curr)]
+      simp only [BitVec.Bitblast.ushiftRightRec_succ]
+      rw [twoPowShift_eq (lhs := BitVec.Bitblast.ushiftRightRec lhs rhs curr)]
       · simp [hacc]
       · simp [hright]
     · intro idx hidx
@@ -370,7 +370,7 @@ theorem denote_blastShiftRight (aig : AIG α) (target : ArbitraryShiftTarget aig
           =
         (lhs >>> rhs).getLsbD idx := by
   intro idx hidx
-  rw [BitVec.shiftRight_eq_ushiftRightRec]
+  rw [BitVec.Bitblast.shiftRight_eq_ushiftRightRec]
   generalize hres : blastShiftRight aig target = res
   rcases target with ⟨n, target, distance⟩
   unfold blastShiftRight at hres
@@ -385,7 +385,7 @@ theorem denote_blastShiftRight (aig : AIG α) (target : ArbitraryShiftTarget aig
     rw [blastShiftRight.go_denote_eq]
     · omega
     · intro idx hidx
-      simp only [BitVec.ushiftRightRec_zero]
+      simp only [BitVec.Bitblast.ushiftRightRec_zero]
       rw [blastShiftRight.twoPowShift_eq]
       · simp [hleft]
       · simp [hright]
@@ -456,7 +456,7 @@ theorem twoPowShift_eq (aig : AIG α) (target : TwoPowShiftTarget aig w) (lhs : 
 theorem go_denote_eq (aig : AIG α) (distance : AIG.RefVec aig n) (curr : Nat)
       (hcurr : curr ≤ n - 1) (acc : AIG.RefVec aig w)
     (lhs : BitVec w) (rhs : BitVec n) (assign : α → Bool)
-    (hacc : ∀ (idx : Nat) (hidx : idx < w), ⟦aig, acc.get idx hidx, assign⟧ = (BitVec.sshiftRightRec lhs rhs curr).getLsbD idx)
+    (hacc : ∀ (idx : Nat) (hidx : idx < w), ⟦aig, acc.get idx hidx, assign⟧ = (BitVec.Bitblast.sshiftRightRec lhs rhs curr).getLsbD idx)
     (hright : ∀ (idx : Nat) (hidx : idx < n), ⟦aig, distance.get idx hidx, assign⟧ = rhs.getLsbD idx) :
     ∀ (idx : Nat) (hidx : idx < w),
         ⟦
@@ -465,7 +465,7 @@ theorem go_denote_eq (aig : AIG α) (distance : AIG.RefVec aig n) (curr : Nat)
           assign
         ⟧
           =
-        (BitVec.sshiftRightRec lhs rhs (n - 1)).getLsbD idx := by
+        (BitVec.Bitblast.sshiftRightRec lhs rhs (n - 1)).getLsbD idx := by
   intro idx hidx
   generalize hgo : go aig distance curr acc = res
   unfold go at hgo
@@ -475,8 +475,8 @@ theorem go_denote_eq (aig : AIG α) (distance : AIG.RefVec aig n) (curr : Nat)
     rw [go_denote_eq]
     · omega
     · intro idx hidx
-      simp only [BitVec.sshiftRightRec_succ_eq]
-      rw [twoPowShift_eq (lhs := BitVec.sshiftRightRec lhs rhs curr)]
+      simp only [BitVec.Bitblast.sshiftRightRec_succ_eq]
+      rw [twoPowShift_eq (lhs := BitVec.Bitblast.sshiftRightRec lhs rhs curr)]
       · simp [hacc]
       · simp [hright]
     · intro idx hidx
@@ -503,7 +503,7 @@ theorem denote_blastArithShiftRight (aig : AIG α) (target : ArbitraryShiftTarge
           =
         (BitVec.sshiftRight' lhs rhs).getLsbD idx := by
   intro idx hidx
-  rw [BitVec.sshiftRight_eq_sshiftRightRec]
+  rw [BitVec.Bitblast.sshiftRight_eq_sshiftRightRec]
   generalize hres : blastArithShiftRight aig target = res
   rcases target with ⟨n, target, distance⟩
   unfold blastArithShiftRight at hres
@@ -518,7 +518,7 @@ theorem denote_blastArithShiftRight (aig : AIG α) (target : ArbitraryShiftTarge
     rw [blastArithShiftRight.go_denote_eq]
     · omega
     · intro idx hidx
-      simp only [BitVec.sshiftRightRec_zero_eq]
+      simp only [BitVec.Bitblast.sshiftRightRec_zero_eq]
       rw [blastArithShiftRight.twoPowShift_eq]
       · simp [hleft]
       · simp [hright]

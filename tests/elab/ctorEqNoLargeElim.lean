@@ -81,3 +81,20 @@ example (h : U.b x = (U.a : U α)) (p q : Prop) (hp : p) (hpq : p → q) : q := 
 example (h : U.b x = (U.a : U α)) : False := by
   fail_if_success grind
   sorry
+
+/-! `deriving DecidableEq` does not apply. -/
+
+/-- error: None of the deriving handlers for class `DecidableEq` applied to `V` -/
+#guard_msgs in
+inductive V : Sort u where
+  | a
+  | b
+deriving DecidableEq
+
+/-- error: None of the deriving handlers for class `DecidableEq` applied to `W` -/
+#guard_msgs in
+set_option genInjectivity false in
+inductive W (α : Sort u) : Sort u where
+  | a
+  | b (x : α)
+deriving DecidableEq

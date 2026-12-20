@@ -2528,11 +2528,19 @@ private def cacheResult (keyInfo : DefEqCacheKeyInfo) (result : Bool) : MetaM Un
     let key ← mkDefEqCacheKey (← instantiateMVars key.lhs) (← instantiateMVars key.rhs)
     modifyDefEqTransientCache fun c => c.insert key result
 
-private def whnfCoreAtDefEq (e : Expr) : MetaM Expr := do
-  if (← getOptionFlags).lazyWhnfCore then
-    withConfig (fun ctx => { ctx with proj := .yesWithDeltaI }) <| whnfCore e
+/--
+Apply `whnfCore` to both sides of a definitional equality constraint.
+With `backward.isDefEq.lazyWhnfCore` enabled, `.yesWithDeltaI` caps transparency at
+`.instances` when reducing the structure in a projection. Sharing the configuration
+avoids computing its cache key twice.
+-/
+private def whnfCoreAtDefEq (t s : Expr) : MetaM (Expr × Expr) := do
+  let reduce (_ : Unit) : MetaM (Expr × Expr) := do
+    return (← whnfCore t, ← whnfCore s)
+  if (← getOptionFlags).lazyWhnfCore && (← getConfig).proj != .yesWithDeltaI then
+    withConfig (fun ctx => { ctx with proj := .yesWithDeltaI }) <| reduce ()
   else
-    whnfCore e
+    reduce ()
 
 set_option compiler.ignoreBorrowAnnotation true in
 @[export lean_is_expr_def_eq]
@@ -2581,8 +2589,7 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
     `whnfCore t (config := { proj := .yes })` which more conservative than `.yesWithDeltaI`,
     and it only created performance issues when handling TC unification problems.
   -/
-  let t' ← whnfCoreAtDefEq t
-  let s' ← whnfCoreAtDefEq s
+  let (t', s') ← whnfCoreAtDefEq t s
   if t != t' || s != s' then
     isExprDefEqAuxImpl t' s'
   else

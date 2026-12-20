@@ -556,12 +556,16 @@ private def whnfMatcher (e : Expr) : MetaM Expr := do
     -- In the future, we want to work on better reduction strategies that do not require caching.
     whnf e
 
-def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
-  let e := e.consumeMData
-  let .const declName declLevels := e.getAppFn
-    | return .notMatcher
-  let some info ← getMatcherInfo? declName
-    | return .notMatcher
+/--
+Try to reduce `e` given that `e.getAppFn` is `.const declName declLevels` and `info` is
+the matcher information for `declName`. This lets `whnfCore` reuse the head it already found.
+
+Reduce the matcher body with fresh variables for the alternatives. If one of these
+variables heads the result, apply the corresponding alternative to the arguments of
+the result and any extra arguments of `e`.
+-/
+private def reduceMatcherCore (e : Expr) (declName : Name) (declLevels : List Level)
+    (info : MatcherInfo) : MetaM ReduceMatcherResult := do
   let args := e.getAppArgs
   let prefixSz := info.numParams + 1 + info.numDiscrs
   if args.size < prefixSz + info.numAlts then
@@ -590,6 +594,24 @@ def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
         return .reduced (mkAppRange body numConsumed args.size args)
       i := i + 1
     return ReduceMatcherResult.stuck auxApp
+
+/--
+Try to reduce a matcher application at the head of `e`, ignoring outer metadata.
+
+* `.notMatcher` means the head is not a matcher.
+* `.partialApp` means the matcher has too few arguments.
+* `.reduced e'` gives the result of applying the selected alternative.
+* `.stuck e'` means reduction could not select an alternative. The intermediate
+  expression `e'` can be inspected for blocking metavariables and may contain
+  temporary free variables representing the alternatives.
+-/
+def reduceMatcher? (e : Expr) : MetaM ReduceMatcherResult := do
+  let e := e.consumeMData
+  let .const declName declLevels := e.getAppFn
+    | return .notMatcher
+  let some info ← getMatcherInfo? declName
+    | return .notMatcher
+  reduceMatcherCore e declName declLevels info
 
 def projectCore? (e : Expr) (i : Nat) : MetaM (Option Expr) := do
   -- As in the kernel, only the first field of a string or byte array literal reduces.
@@ -704,7 +726,10 @@ where
       | .app f ..       =>
         let cfg ← getConfig
         let f := f.getAppFn
-        let f' ← go f
+        let f' ← if f.isConst then do
+          trace[Meta.whnf] f
+          pure f
+        else go f
         /-
         If `f'` is a lambda, then we perform beta-reduction here IF
         1- `cfg.beta` is enabled, OR
@@ -723,13 +748,21 @@ where
         else
           let e := if f == f' then e else e.updateFn f'
           unless cfg.iota do return e
-          match (← reduceMatcher? e) with
-          | .reduced eNew => go eNew
-          | .partialApp   => pure e
-          | .stuck _      => pure e
-          | .notMatcher   =>
-            let .const cname lvls := f'.getAppFn | return e
-            let some cinfo := (← getEnv).find? cname | return e
+          /-
+          All remaining reductions, including matcher reduction, require a constant head.
+          Here `e` is `f' a₁ ... aₙ`, so `e.getAppFn` is `f'.getAppFn`. We still need
+          `getAppFn` since reducing `f` can expose a partial application, e.g. when `f` is
+          an assigned metavariable. Checking the head here avoids traversing the original
+          arguments again in `reduceMatcher?` on every application.
+          -/
+          let .const cname lvls := f'.getAppFn | return e
+          let env ← getEnv
+          if let some info := getMatcherInfoCore? env cname then
+            match (← reduceMatcherCore e cname lvls info) with
+            | .reduced eNew => go eNew
+            | _ => pure e
+          else
+            let some cinfo := env.find? cname | return e
             match cinfo with
             | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
             | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)

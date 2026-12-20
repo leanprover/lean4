@@ -144,6 +144,7 @@ protected def Arg.beq : Arg → Arg → Bool
 inductive LitVal where
   | num (v : Nat)
   | str (v : String)
+  | byteArray (v : ByteArray)
   deriving Inhabited, BEq
 
 /-- Constructor information.
@@ -189,10 +190,10 @@ inductive Expr where
   | uproj (i : Nat) (x : VarId)
   /-- Extract the scalar value at Position `sizeof(void*)*n + offset` from `x`. -/
   | sproj (n : Nat) (offset : Nat) (x : VarId)
-  /-- Full application. -/
-  | fap (c : FunId) (ys : Array Arg)
+  /-- Full application. `mod` is the module that declares `c`. -/
+  | fap (c : FunId) (ys : Array Arg) (mod : Name)
   /-- Partial application that creates a `pap` value (aka closure in our nonstandard terminology). -/
-  | pap (c : FunId) (ys : Array Arg)
+  | pap (c : FunId) (ys : Array Arg) (mod : Name)
   /-- Application. `x` must be a `pap` value. -/
   | ap  (x : VarId) (ys : Array Arg)
   /-- Given `x : ty` where `ty` is a scalar type, this operation returns a value of Type `tobject`.
@@ -348,6 +349,8 @@ def reshape (bs : Array FnBody) (term : FnBody) : FnBody :=
 structure DeclInfo where
   /-- If `some <blame>`, then declaration depends on `<blame>` which uses a `sorry` axiom. -/
   sorryDep? : Option Name := none
+  maxJp : Nat
+  maxVar : Nat
 
 inductive Decl where
   | fdecl  (f : FunId) (xs : Array Param) (type : IRType) (body : FnBody) (info : DeclInfo)
@@ -374,7 +377,7 @@ def isExtern : Decl → Bool
 
 def getInfo : Decl → DeclInfo
   | .fdecl (info := info) .. => info
-  | _ => {}
+  | _ => { maxJp := 0, maxVar := 0 }
 
 def updateBody! (d : Decl) (bNew : FnBody) : Decl :=
   match d with
@@ -385,7 +388,7 @@ end Decl
 
 -- Hack: we use this declaration as a stub for declarations annotated with `implemented_by` or `init`
 def mkDummyExternDecl (f : FunId) (xs : Array Param) (ty : IRType) : Decl :=
-  Decl.fdecl f xs ty FnBody.unreachable {}
+  Decl.fdecl f xs ty FnBody.unreachable { maxJp := 0, maxVar := 0 }
 
 /-- Set of variable and join point names -/
 abbrev IndexSet := Std.TreeSet Index
@@ -396,61 +399,53 @@ def mkIndexSet (idx : Index) : IndexSet :=
 inductive LocalContextEntry where
   | param     : IRType → LocalContextEntry
   | localVar  : IRType → Expr → LocalContextEntry
-  | joinPoint : Array Param → FnBody → LocalContextEntry
 
-abbrev LocalContext := Std.TreeMap Index LocalContextEntry
+structure LocalContext where
+  vars : Std.TreeMap Index LocalContextEntry := {}
+  jps : Std.TreeMap Index (Array Param × FnBody) := {}
 
 def LocalContext.addLocal (ctx : LocalContext) (x : VarId) (t : IRType) (v : Expr) : LocalContext :=
-  ctx.insert x.idx (LocalContextEntry.localVar t v)
+  { ctx with vars := ctx.vars.insert x.idx (LocalContextEntry.localVar t v) }
 
 def LocalContext.addJP (ctx : LocalContext) (j : JoinPointId) (xs : Array Param) (b : FnBody) : LocalContext :=
-  ctx.insert j.idx (LocalContextEntry.joinPoint xs b)
+  { ctx with jps := ctx.jps.insert j.idx (xs, b) }
 
 def LocalContext.addParam (ctx : LocalContext) (p : Param) : LocalContext :=
-  ctx.insert p.x.idx (LocalContextEntry.param p.ty)
+  { ctx with vars := ctx.vars.insert p.x.idx (LocalContextEntry.param p.ty) }
 
 def LocalContext.addParams (ctx : LocalContext) (ps : Array Param) : LocalContext :=
   ps.foldl LocalContext.addParam ctx
 
-def LocalContext.isJP (ctx : LocalContext) (idx : Index) : Bool :=
-  match ctx.get? idx with
-  | some (LocalContextEntry.joinPoint _ _) => true
-  | _     => false
+def LocalContext.isJP (ctx : LocalContext) (j : JoinPointId) : Bool :=
+  ctx.jps.contains j.idx
 
 def LocalContext.getJPBody (ctx : LocalContext) (j : JoinPointId) : Option FnBody :=
-  match ctx.get? j.idx with
-  | some (LocalContextEntry.joinPoint _ b) => some b
-  | _     => none
+  ctx.jps.get? j.idx |>.map (·.2)
 
 def LocalContext.getJPParams (ctx : LocalContext) (j : JoinPointId) : Option (Array Param) :=
-  match ctx.get? j.idx with
-  | some (LocalContextEntry.joinPoint ys _) => some ys
-  | _     => none
+  ctx.jps.get? j.idx |>.map (·.1)
 
-def LocalContext.isParam (ctx : LocalContext) (idx : Index) : Bool :=
-  match ctx.get? idx with
+def LocalContext.isParam (ctx : LocalContext) (x : VarId) : Bool :=
+  match ctx.vars.get? x.idx with
   | some (LocalContextEntry.param _) => true
   | _     => false
 
-def LocalContext.isLocalVar (ctx : LocalContext) (idx : Index) : Bool :=
-  match ctx.get? idx with
+def LocalContext.isLocalVar (ctx : LocalContext) (x : VarId) : Bool :=
+  match ctx.vars.get? x.idx with
   | some (LocalContextEntry.localVar _ _) => true
   | _     => false
 
-def LocalContext.contains (ctx : LocalContext) (idx : Index) : Bool :=
-  Std.TreeMap.contains ctx idx
-
 def LocalContext.eraseJoinPointDecl (ctx : LocalContext) (j : JoinPointId) : LocalContext :=
-  ctx.erase j.idx
+  { ctx with jps := ctx.jps.erase j.idx }
 
 def LocalContext.getType (ctx : LocalContext) (x : VarId) : Option IRType :=
-  match ctx.get? x.idx with
+  match ctx.vars.get? x.idx with
   | some (LocalContextEntry.param t) => some t
   | some (LocalContextEntry.localVar t _) => some t
   | _     => none
 
 def LocalContext.getValue (ctx : LocalContext) (x : VarId) : Option Expr :=
-  match ctx.get? x.idx with
+  match ctx.vars.get? x.idx with
   | some (LocalContextEntry.localVar _ v) => some v
   | _     => none
 
@@ -487,8 +482,8 @@ def Expr.alphaEqv (ρ : IndexRenaming) : Expr → Expr → Bool
   | Expr.proj i₁ x₁,         Expr.proj i₂ x₂         => i₁ == i₂ && aeqv ρ x₁ x₂
   | Expr.uproj i₁ x₁,        Expr.uproj i₂ x₂        => i₁ == i₂ && aeqv ρ x₁ x₂
   | Expr.sproj n₁ o₁ x₁,     Expr.sproj n₂ o₂ x₂     => n₁ == n₂ && o₁ == o₂ && aeqv ρ x₁ x₂
-  | Expr.fap c₁ ys₁,         Expr.fap c₂ ys₂         => c₁ == c₂ && aeqv ρ ys₁ ys₂
-  | Expr.pap c₁ ys₁,         Expr.pap c₂ ys₂         => c₁ == c₂ && aeqv ρ ys₁ ys₂
+  | Expr.fap c₁ ys₁ _,       Expr.fap c₂ ys₂ _       => c₁ == c₂ && aeqv ρ ys₁ ys₂
+  | Expr.pap c₁ ys₁ _,       Expr.pap c₂ ys₂ _       => c₁ == c₂ && aeqv ρ ys₁ ys₂
   | Expr.ap x₁ ys₁,          Expr.ap x₂ ys₂          => aeqv ρ x₁ x₂ && aeqv ρ ys₁ ys₂
   | Expr.box ty₁ x₁,         Expr.box ty₂ x₂         => ty₁ == ty₂ && aeqv ρ x₁ x₂
   | Expr.unbox x₁,           Expr.unbox x₂           => aeqv ρ x₁ x₂

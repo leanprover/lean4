@@ -93,12 +93,12 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
         | .coinductiveFixpoint =>
           forallTelescopeReducing type fun xs e => do
             unless e.isProp do
-              throwError "`coinductive_fixpoint` can be only used to define predicates"
+              throwError "`coinductive_fixpoint` can only be used to define predicates"
             mkInstPiOfInstsForall xs (mkConst ``ReverseImplicationOrder.instCompleteLattice)
         | .inductiveFixpoint =>
           forallTelescopeReducing type fun xs e => do
             unless e.isProp do
-              throwError "`inductive_fixpoint` can be only used to define predicates"
+              throwError "`inductive_fixpoint` can only be used to define predicates"
             mkInstPiOfInstsForall xs (mkConst ``ImplicationOrder.instCompleteLattice)
         | .partialFixpoint => try
             synthInstance (← mkAppM ``CCPO #[type])
@@ -159,7 +159,13 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
           -- replaceRecApps needs the constants in the env to typecheck things
           preDefs.forM (addAsAxiom ·)
           replaceRecApps declNames fixedParamPerms f body
-        mkLambdaFVars #[f] body'
+        -- Values coming from `elabCoinductive` are a redex over the `.existential` lambda;
+        -- beta-reduce so monotonicity goals and errors are stated in terms of its body.
+        mkLambdaFVars #[f] body'.headBeta
+    -- The monotonicity proof is abstracted below with its exact type `monotone F`, because the
+    -- kernel's check of `fix F h` against a normalized `monotone F'` can unfold every matcher in `F`
+    -- (#17078). So the nested proofs in `F` are abstracted first.
+    let Fs ← withDeclNameForAuxNaming preDefs[0]!.declName <| Fs.mapM (Meta.abstractNestedProofs ·)
 
     -- Construct and solve monotonicity goals for each function separately
     -- This way we preserve the user's parameter names as much as possible
@@ -184,9 +190,18 @@ def partialFixpoint (docCtx : LocalContext × LocalInstances) (preDefs : Array P
           solveMono failK hmono.mvarId!
         trace[Elab.definition.partialFixpoint] "monotonicity proof for {preDef.declName}: {hmono}"
         pure (goal, ← instantiateMVars hmono)
-    let (_, hmono) ← PProdN.genMk mkMonoPProd hmonos
-
-    let packedValue ← mkFixOfMonFun packedType packedInst hmono
+    let (hmonoType, hmono) ← PProdN.genMk mkMonoPProd hmonos
+    -- The `RecAppSyntax` markers are only needed for the monotonicity error messages above
+    let hmono ← eraseRecAppSyntaxExpr hmono
+    let hmonoType ← eraseRecAppSyntaxExpr hmonoType
+    let hmono ← if !hmono.hasSorry then
+      withDeclNameForAuxNaming preDefs[0]!.declName <|
+        mkAuxTheorem hmonoType hmono (zetaDelta := true)
+    else
+      pure hmono
+    -- `F` is taken from `hmonoType` rather than inferred from `hmono`, whose type may come from a
+    -- cached auxiliary lemma with different binder names.
+    let packedValue ← mkFixOfMonFun packedType packedInst hmonoType.appArg! hmono
 
     trace[Elab.definition.partialFixpoint] "packedValue: {packedValue}"
 

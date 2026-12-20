@@ -14,6 +14,7 @@ import Init.Omega
 import Init.Data.Slice.Array.Lemmas
 import Init.Data.Array.Mem
 import Init.Data.List.TakeDrop
+import Init.Data.List.Impl
 
 /-!
 # PersistentHashMap iterator
@@ -150,7 +151,7 @@ private theorem subarrayMeasure_toSubarray_eq (nes : Array (Entry α β (Node α
 private def instFinitenessRelation :
     FinitenessRelation (Zipper α β) Id where
   Rel t' t := t'.internalState.measure < t.internalState.measure
-  wf := InvImage.wf _ Nat.lt_wfRel.wf
+  wellFounded := WellFounded.invImage _ Nat.wellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     simp only [IterM.IsPlausibleStep, Iterator.IsPlausibleStep, instIterator] at h'

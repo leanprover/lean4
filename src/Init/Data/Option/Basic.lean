@@ -49,8 +49,6 @@ instance decidableNoneEq (o : Option α) : Decidable (none = o) :=
   | none => .isTrue rfl
   | some _ => .isFalse (fun h => Option.noConfusion rfl (heq_of_eq h))
 
-deriving instance BEq for Option
-
 @[simp, grind =] theorem getD_none : getD none a = a := rfl
 @[simp, grind =] theorem getD_some : getD (some a) b = a := rfl
 
@@ -232,7 +230,7 @@ Examples:
 Implementation of `OrElse`'s `<|>` syntax for `Option`. If the first argument is `some a`, returns
 `some a`, otherwise evaluates and returns the second argument.
 
-See also `or` for a version that is strict in the second argument.
+See also `or` for a version that takes the second argument directly rather than as a thunk.
 -/
 @[always_inline, macro_inline] protected def orElse : Option α → (Unit → Option α) → Option α
   | some a, _ => some a
@@ -247,8 +245,9 @@ instance : OrElse (Option α) where
 /--
 Returns the first of its arguments that is `some`, or `none` if neither is `some`.
 
-This is similar to the `<|>` operator, also known as `OrElse.orElse`, but both arguments are always
-evaluated without short-circuiting.
+This is similar to the `<|>` operator, also known as `OrElse.orElse`, but takes the second argument
+directly rather than as a thunk. Because `or` is `@[macro_inline]`, the second argument is still only
+evaluated if the first is `none`.
 -/
 @[always_inline, macro_inline] def or : Option α → Option α → Option α
   | some a, _ => some a
@@ -264,30 +263,40 @@ This definition is part of the implementation of the `LT (Option α)` instance. 
 can be used with heterogeneous relations, it is sometimes useful on its own.
 
 Examples:
- * `Option.lt (fun n k : Nat => n < k) none none = False`
- * `Option.lt (fun n k : Nat => n < k) none (some 3) = True`
- * `Option.lt (fun n k : Nat => n < k) (some 3) none = False`
- * `Option.lt (fun n k : Nat => n < k) (some 4) (some 5) = True`
- * `Option.lt (fun n k : Nat => n < k) (some 4) (some 4) = False`
+ * `Option.LT (fun n k : Nat => n < k) none none = False`
+ * `Option.LT (fun n k : Nat => n < k) none (some 3) = True`
+ * `Option.LT (fun n k : Nat => n < k) (some 3) none = False`
+ * `Option.LT (fun n k : Nat => n < k) (some 4) (some 5) = True`
+ * `Option.LT (fun n k : Nat => n < k) (some 4) (some 4) = False`
 -/
-@[inline] protected def lt (r : α → β → Prop) : Option α → Option β → Prop
+@[inline] protected def LT (r : α → β → Prop) : Option α → Option β → Prop
   | none,   some _ => True
   | some x, some y => r x y
   | _,      _      => False
 
-@[inline] protected def le (r : α → β → Prop) : Option α → Option β → Prop
+@[inline] protected def LE (r : α → β → Prop) : Option α → Option β → Prop
   | none,   some _ => True
   | none,   none   => True
   | some _, none   => False
   | some x, some y => r x y
 
-instance (r : α → β → Prop) [s : DecidableRel r] : DecidableRel (Option.lt r)
+instance (r : α → β → Prop) [s : DecidableRel r] : DecidableRel (Option.LT r)
   | none,   some _ => isTrue  trivial
   | some x, some y => s x y
   | some _, none   => isFalse not_false
   | none,   none   => isFalse not_false
 
-namespace SomeLtNone
+instance (r : α → β → Prop) [s : DecidableRel r] : DecidableRel (Option.LE r)
+  | none,   some _ => isTrue trivial
+  | some x, some y => s x y
+  | some _, none   => isFalse not_false
+  | none,   none   => isTrue trivial
+
+@[deprecated Option.LT (since := "2026-12-11")] protected abbrev lt := @Option.LT
+
+@[deprecated Option.LE (since := "2026-12-11")] protected abbrev le := @Option.LE
+
+namespace SomeLTNone
 
 /--
 Lifts an ordering relation to `Option` such that `none` is the *greatest* element.
@@ -295,18 +304,18 @@ Lifts an ordering relation to `Option` such that `none` is the *greatest* elemen
 It can be understood as adding a distinguished greatest element, represented by `none`, to both `α`
 and `β`.
 
-Caution: Given `LT α`, `Option.SomeLtNone.lt LT.lt` differs from the `LT (Option α)` instance,
-which is implemented by `Option.lt Lt.lt`.
+Caution: Given `LT α`, `Option.SomeLTNone.LT LT.lt` differs from the `LT (Option α)` instance,
+which is implemented by `Option.LT LT.lt`.
 
 Examples:
- * `Option.lt (fun n k : Nat => n < k) none none = False`
- * `Option.lt (fun n k : Nat => n < k) none (some 3) = False`
- * `Option.lt (fun n k : Nat => n < k) (some 3) none = True`
- * `Option.lt (fun n k : Nat => n < k) (some 4) (some 5) = True`
- * `Option.le (fun n k : Nat => n < k) (some 5) (some 4) = False`
- * `Option.lt (fun n k : Nat => n < k) (some 4) (some 4) = False`
+ * `Option.SomeLTNone.LT (fun n k : Nat => n < k) none none = False`
+ * `Option.SomeLTNone.LT (fun n k : Nat => n < k) none (some 3) = False`
+ * `Option.SomeLTNone.LT (fun n k : Nat => n < k) (some 3) none = True`
+ * `Option.SomeLTNone.LT (fun n k : Nat => n < k) (some 4) (some 5) = True`
+ * `Option.SomeLTNone.LT (fun n k : Nat => n < k) (some 5) (some 4) = False`
+ * `Option.SomeLTNone.LT (fun n k : Nat => n < k) (some 4) (some 4) = False`
 -/
-def lt {α} (r : α → β → Prop) : Option α → Option β → Prop
+def LT {α} (r : α → β → Prop) : Option α → Option β → Prop
   | none, _ => False
   | some _, none => True
   | some x, some y => r x y
@@ -317,24 +326,30 @@ Lifts an ordering relation to `Option` such that `none` is the *greatest* elemen
 It can be understood as adding a distinguished greatest element, represented by `none`, to both `α`
 and `β`.
 
-Caution: Given `LE α`, `Option.SomeLtNone.le LE.le` differs from the `LE (Option α)` instance,
-which is implemented by `Option.le LE.le`.
+Caution: Given `LE α`, `Option.SomeLTNone.LE LE.le` differs from the `LE (Option α)` instance,
+which is implemented by `Option.LE LE.le`.
 
 Examples:
- * `Option.le (fun n k : Nat => n < k) none none = True`
- * `Option.le (fun n k : Nat => n < k) none (some 3) = False`
- * `Option.le (fun n k : Nat => n < k) (some 3) none = True`
- * `Option.le (fun n k : Nat => n < k) (some 4) (some 5) = True`
- * `Option.le (fun n k : Nat => n < k) (some 5) (some 4) = False`
- * `Option.le (fun n k : Nat => n < k) (some 4) (some 4) = True`
+ * `Option.SomeLTNone.LE (fun n k : Nat => n < k) none none = True`
+ * `Option.SomeLTNone.LE (fun n k : Nat => n < k) none (some 3) = False`
+ * `Option.SomeLTNone.LE (fun n k : Nat => n < k) (some 3) none = True`
+ * `Option.SomeLTNone.LE (fun n k : Nat => n < k) (some 4) (some 5) = True`
+ * `Option.SomeLTNone.LE (fun n k : Nat => n < k) (some 5) (some 4) = False`
+ * `Option.SomeLTNone.LE (fun n k : Nat => n < k) (some 4) (some 4) = True`
 -/
-def le {α} (r : α → β → Prop) : Option α → Option β → Prop
+def LE {α} (r : α → β → Prop) : Option α → Option β → Prop
   | none, none => True
   | none, some _ => False
   | some _, none => True
   | some x, some y => r x y
 
-end SomeLtNone
+end SomeLTNone
+
+@[deprecated Option.SomeLTNone.LT (since := "2026-12-10")]
+abbrev SomeLtNone.lt := @SomeLTNone.LT
+
+@[deprecated Option.SomeLTNone.LE (since := "2026-12-10")]
+abbrev SomeLtNone.le := @SomeLTNone.LE
 
 /--
 Applies a function to a two optional values if both are present. Otherwise, if one value is present,
@@ -562,10 +577,10 @@ instance [Max α] : Max (Option α) where max := Option.max
 end Option
 
 instance [LT α] : LT (Option α) where
-  lt := Option.lt (· < ·)
+  lt := Option.LT (· < ·)
 
 instance [LE α] : LE (Option α) where
-  le := Option.le (· ≤ ·)
+  le := Option.LE (· ≤ ·)
 
 @[always_inline]
 instance : Functor Option where

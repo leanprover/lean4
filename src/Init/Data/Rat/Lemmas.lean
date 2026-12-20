@@ -106,7 +106,7 @@ theorem maybeNormalize_eq_normalize {num : Int} {den g : Nat} (dvd_num dvd_den d
   congr 1; exact Nat.div_mul_cancel hd
 
 @[simp] theorem normalize_eq_zero (d0 : d ≠ 0) : normalize n d d0 = 0 ↔ n = 0 := by
-  have' := normalize_eq_iff d0 Nat.one_ne_zero
+  have := normalize_eq_iff (n₁ := n) (n₂ := 0) d0 Nat.one_ne_zero
   rw [normalize_zero (d := 1)] at this; rw [this]; simp
 
 theorem normalize_num_den' (num den nz) : ∃ d : Nat, d ≠ 0 ∧

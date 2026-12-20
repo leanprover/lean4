@@ -67,6 +67,20 @@ structure Config where
   maxStartLineLength : Nat := 8192
 
   /--
+  Maximum number of path segments in a request-target, empty segments included. A target with more
+  is refused as too long, like one over `maxUriLength`. `none` leaves the count bounded only by
+  `maxUriLength`.
+  -/
+  maxPathSegments : Option Nat := none
+
+  /--
+  Maximum number of query parameters in a request-target, empty parameters included. A target with
+  more is refused as too long, like one over `maxUriLength`. `none` leaves the count bounded only by
+  `maxUriLength`.
+  -/
+  maxQueryParams : Option Nat := none
+
+  /--
   Maximum length of header field name (default: 256 bytes).
   -/
   maxHeaderNameLength : Nat := 256
@@ -121,6 +135,14 @@ structure Config where
   maxBodySize : Nat := 64 * 1024 * 1024
 
   /--
+  Upper bound on the unread body input the reader keeps in memory at once, on top of its header,
+  start-line and chunk-line allowances. `none` uses `maxBodySize`. Set it when `maxBodySize` is
+  large on purpose, as for a client streaming a download of any length, so that input buffered
+  ahead of a slow reader stays bounded.
+  -/
+  maxBufferedBodyBytes : Option Nat := none
+
+  /--
   Maximum length of reason phrase (default: 512 bytes).
   -/
   maxReasonPhraseLength : Nat := 512
@@ -129,5 +151,14 @@ structure Config where
   Maximum number of trailer headers (default: 20).
   -/
   maxTrailerHeaders : Nat := 20
+
+  /--
+  Transfer codings other than `chunked` that a server accepts on a request because the
+  application decodes them, such as `"gzip"`; names are compared case-insensitively. The machine
+  removes only the chunked framing, so the body reaches the application still coded, and the
+  request's `Transfer-Encoding` field says which codings to decode. A request with any other coding
+  is answered with 501 Not Implemented (RFC 9112 §6.1). Default: none.
+  -/
+  acceptedTransferCodings : Array String := #[]
 
 end Std.Http.Protocol.H1

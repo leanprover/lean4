@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Init.Data.Sum.Basic
-// Imports: public import Init.PropLemmas
+// Imports: public import Init.PropLemmas import Init.LawfulBEqTactics
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -83,8 +83,8 @@ return v___x_8_;
 else
 {
 uint8_t v___x_9_; 
+lean_dec_ref_known(v_x_4_, 1);
 lean_dec_ref_known(v_x_3_, 1);
-lean_dec_ref(v_x_4_);
 lean_dec_ref(v_inst_1_);
 v___x_9_ = 0;
 return v___x_9_;
@@ -93,26 +93,26 @@ return v___x_9_;
 else
 {
 lean_dec_ref(v_inst_1_);
-if (lean_obj_tag(v_x_4_) == 1)
+if (lean_obj_tag(v_x_4_) == 0)
 {
-lean_object* v_val_10_; lean_object* v_val_11_; lean_object* v___x_12_; uint8_t v___x_13_; 
-v_val_10_ = lean_ctor_get(v_x_3_, 0);
-lean_inc(v_val_10_);
-lean_dec_ref_known(v_x_3_, 1);
-v_val_11_ = lean_ctor_get(v_x_4_, 0);
-lean_inc(v_val_11_);
+uint8_t v___x_10_; 
 lean_dec_ref_known(v_x_4_, 1);
-v___x_12_ = lean_apply_2(v_inst_2_, v_val_10_, v_val_11_);
-v___x_13_ = lean_unbox(v___x_12_);
-return v___x_13_;
+lean_dec_ref_known(v_x_3_, 1);
+lean_dec_ref(v_inst_2_);
+v___x_10_ = 0;
+return v___x_10_;
 }
 else
 {
-uint8_t v___x_14_; 
+lean_object* v_val_11_; lean_object* v_val_12_; lean_object* v___x_13_; uint8_t v___x_14_; 
+v_val_11_ = lean_ctor_get(v_x_3_, 0);
+lean_inc(v_val_11_);
 lean_dec_ref_known(v_x_3_, 1);
-lean_dec_ref(v_x_4_);
-lean_dec_ref(v_inst_2_);
-v___x_14_ = 0;
+v_val_12_ = lean_ctor_get(v_x_4_, 0);
+lean_inc(v_val_12_);
+lean_dec_ref_known(v_x_4_, 1);
+v___x_13_ = lean_apply_2(v_inst_2_, v_val_11_, v_val_12_);
+v___x_14_ = lean_unbox(v___x_13_);
 return v___x_14_;
 }
 }
@@ -729,6 +729,7 @@ return v_r_261_;
 }
 }
 lean_object* runtime_initialize_Init_PropLemmas(uint8_t builtin);
+lean_object* runtime_initialize_Init_LawfulBEqTactics(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
 LEAN_EXPORT lean_object* runtime_initialize_Init_Data_Sum_Basic(uint8_t builtin) {
@@ -737,6 +738,9 @@ if (_G_runtime_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_runtime_initialized = true;
 lean_initialize_runtime_module();
 res = runtime_initialize_Init_PropLemmas(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Init_LawfulBEqTactics(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 return lean_io_result_mk_ok(lean_box(0));
@@ -749,12 +753,16 @@ _G_meta_initialized = true;
 return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Init_PropLemmas(uint8_t builtin);
+lean_object* initialize_Init_LawfulBEqTactics(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Init_Data_Sum_Basic(uint8_t builtin) {
 lean_object * res;
 if (_G_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_initialized = true;
 res = initialize_Init_PropLemmas(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Init_LawfulBEqTactics(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Sum_Basic(builtin);

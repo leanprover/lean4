@@ -8,10 +8,13 @@ module
 prelude
 public import Lean.Elab.Term
 public import Lean.Elab.Do.ForwardSyntax
+import Lean.Util.PtrSet
 meta import Lean.Parser.Do
 import Lean.Elab.Do.PatternVar
+import Lean.Elab.Do.NestedActions
 
 public section
+
 
 namespace Lean.Elab.Do
 
@@ -105,8 +108,33 @@ instance : ToMessageData ControlInfo where
     returnsEarly: {info.returnsEarly}, numRegularExits: {info.numRegularExits},
     noFallthrough: {info.noFallthrough}, reassigns: {info.reassigns.toList}"
 
+private opaque ControlInfoMapPointed : NonemptyType.{0}
+
+/-- A map from `doSeq` nodes, compared by pointer, to their `ControlInfo`. -/
+def ControlInfoMap : Type := ControlInfoMapPointed.type
+
+instance : Nonempty ControlInfoMap := ControlInfoMapPointed.property
+
+def ControlInfoMap.empty : ControlInfoMap :=
+  unsafe unsafeCast (mkPtrMap : PtrMap DoSeq ControlInfo)
+
+def ControlInfoMap.find? (m : ControlInfoMap) (stx : DoSeq) : Option ControlInfo :=
+  unsafe (unsafeCast m : PtrMap DoSeq ControlInfo).find? stx
+
+def ControlInfoMap.insert (m : ControlInfoMap) (stx : DoSeq) (info : ControlInfo) : ControlInfoMap :=
+  unsafe unsafeCast ((unsafeCast m : PtrMap DoSeq ControlInfo).insert stx info)
+
+/-- The `ControlInfo` of every `doSeq` node visited in one `do` block. -/
+structure ControlInfoCache where
+  ref : IO.Ref ControlInfoMap
+
+def ControlInfoCache.new : BaseIO ControlInfoCache :=
+  return ⟨← IO.mkRef .empty⟩
+
+abbrev InferControlInfo.InferM := ReaderT ControlInfoCache TermElabM
+
 /-- A handler for inferring `ControlInfo` from a `doElem` syntax. Register with `@[doElem_control_info parserName]`. -/
-abbrev ControlInfoHandler := DoElem → TermElabM ControlInfo
+abbrev ControlInfoHandler := DoElem → InferControlInfo.InferM ControlInfo
 
 unsafe def mkControlInfoElemAttributeUnsafe (ref : Name) : IO (KeyedDeclsAttribute ControlInfoHandler) :=
   mkElabAttribute ControlInfoHandler `builtin_doElem_control_info `doElem_control_info
@@ -118,7 +146,7 @@ opaque mkControlInfoElemAttribute (ref : Name) : IO (KeyedDeclsAttribute Control
 /--
 Registers a `ControlInfo` inference handler for the given `doElem` syntax node kind.
 
-A handler should have type `ControlInfoHandler` (i.e. `DoElem → TermElabM ControlInfo`).
+A handler should have type `ControlInfoHandler` (i.e. `DoElem → InferControlInfo.InferM ControlInfo`).
 For pure handlers, use `fun stx => return ControlInfo.pure`.
 -/
 @[builtin_doc]
@@ -130,11 +158,18 @@ namespace InferControlInfo
 open InternalSyntax in
 mutual
 
-partial def ofElem (stx : DoElem) : TermElabM ControlInfo := do
+partial def ofElem (stx : DoElem) : InferM ControlInfo := do
   let env ← getEnv
-  if let some (_decl, stxNew?) ← liftMacroM (expandMacroImpl? env stx) then
-    let stxNew ← liftMacroM <| liftExcept stxNew?
+  let stxNew? ← withRef stx do
+    let some (_decl, stxNew?) ← liftMacroM (expandMacroImpl? env stx) | return none
+    some <$> (liftMacroM <| liftExcept stxNew? : TermElabM Syntax)
+  if let some stxNew := stxNew? then
     return ← ofElem ⟨stxNew⟩
+
+  -- `elabDoElem` elaborates the lifted nested actions in front of `stx'`.
+  let (lifts, stx') ← expandNestedActions stx
+  unless lifts.isEmpty do
+    return ← (lifts.push stx').foldlM (fun info elem => info.sequence <$> ofElem elem) .pure
 
   match stx with
   | `(doElem| break) => return { breaks := true, numRegularExits := 0, noFallthrough := true }
@@ -157,6 +192,7 @@ partial def ofElem (stx : DoElem) : TermElabM ControlInfo := do
     ofLetOrReassign #[] none otherwise body?
   | `(doElem| let $[mut]? $_:letConfig $decl) =>
     ofLetOrReassignArrow false decl
+  | `(doElem| erased $[mut]? $_) => return .pure
   | `(doElem| $decl:letIdDeclNoBinders) =>
     ofLetOrReassign (← getLetIdDeclVars ⟨decl⟩) none none none
   | `(doElem| $decl:letPatDecl) =>
@@ -185,7 +221,7 @@ partial def ofElem (stx : DoElem) : TermElabM ControlInfo := do
   | `(doElem| unless $_ do $elseSeq) =>
     ControlInfo.alternative {} <$> ofSeq elseSeq
   -- For/Repeat
-  | `(doElem| for $[$[$_ :]? $_ in $_],* $[$_:doForInvariant]? do $bodySeq) =>
+  | `(doElem| for $[$[$_ :]? $_ in $_],* $[$_:doLoopInvariant]? $[$_:doLoopDecreasing]? do $bodySeq) =>
     let info ← ofSeq bodySeq
     return { info with  -- keep only reassigns and returnsEarly
       numRegularExits := 1,
@@ -193,7 +229,7 @@ partial def ofElem (stx : DoElem) : TermElabM ControlInfo := do
       breaks := false,
       noFallthrough := false,
     }
-  | `(doRepeat| repeat $bodySeq) =>
+  | `(doRepeat| repeat $[$_:doLoopInvariant]? $[$_:doLoopDecreasing]? $bodySeq) =>
     -- A break-less `repeat` never falls through; the elaborator injects an `unreachable!` so the
     -- surrounding continuation still has a polymorphic value to hand back, and any dead-code
     -- warning on subsequent elements is actionable.
@@ -252,7 +288,7 @@ partial def ofElem (stx : DoElem) : TermElabM ControlInfo := do
       "No `ControlInfo` inference handler found for `{kind}` in syntax {indentD stx}\n\
        Register a handler with `@[doElem_control_info {kind}]`."
 
-partial def ofLetOrReassignArrow (reassignment : Bool) (decl : TSyntax [``doIdDecl, ``doPatDecl]) : TermElabM ControlInfo := do
+partial def ofLetOrReassignArrow (reassignment : Bool) (decl : TSyntax [``doIdDecl, ``doPatDecl]) : InferM ControlInfo := do
   match decl with
   | `(doIdDecl| $x:ident $[: $_]? ← $rhs) =>
     let reassigns := if reassignment then #[x] else #[]
@@ -264,20 +300,24 @@ partial def ofLetOrReassignArrow (reassignment : Bool) (decl : TSyntax [``doIdDe
 
 partial def ofLetOrReassign (reassigned : Array Ident) (rhs? : Option DoElem)
     (otherwise? : Option (TSyntax ``doSeqIndent)) (body? : Option (TSyntax ``doSeqIndent))
-    : TermElabM ControlInfo := do
+    : InferM ControlInfo := do
   let rhs ← match rhs? with | none => pure { : ControlInfo } | some rhs => ofElem rhs
   let otherwise ← match otherwise? with | none => pure { : ControlInfo } | some otherwise => ofSeq ⟨otherwise⟩
   let body ← match body? with | none => pure { : ControlInfo } | some body => ofSeq ⟨body⟩
   let info := rhs.sequence (body.alternative otherwise)
   return { info with reassigns := (reassigned.map TSyntax.getId).foldl NameSet.insert info.reassigns }
 
-partial def ofSeq (stx : DoSeq) : TermElabM ControlInfo := do
+partial def ofSeq (stx : DoSeq) : InferM ControlInfo := do
+  let cache := (← read).ref
+  if let some info := (← cache.get).find? stx then
+    return info
   let mut info : ControlInfo := {}
   for elem in getDoElems stx do
     info := info.sequence (← ofElem elem)
+  cache.modify (·.insert stx info)
   return info
 
-partial def ofOptionSeq (stx? : Option DoSeq) : TermElabM ControlInfo := do
+partial def ofOptionSeq (stx? : Option DoSeq) : InferM ControlInfo := do
   match stx? with | none => pure { : ControlInfo } | some stx => ofSeq stx
 
 end
@@ -285,9 +325,9 @@ end
 end InferControlInfo
 
 /-- Infer the `ControlInfo` of `doSeq`. -/
-def inferControlInfoSeq (doSeq : DoSeq) : TermElabM ControlInfo :=
+def inferControlInfoSeq (doSeq : DoSeq) : InferControlInfo.InferM ControlInfo :=
   InferControlInfo.ofSeq doSeq
 
 /-- Infer the `ControlInfo` of a single doElem. -/
-def inferControlInfoElem (doElem : DoElem) : TermElabM ControlInfo :=
+def inferControlInfoElem (doElem : DoElem) : InferControlInfo.InferM ControlInfo :=
   InferControlInfo.ofElem doElem

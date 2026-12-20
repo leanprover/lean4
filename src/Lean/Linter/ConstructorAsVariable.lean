@@ -41,6 +41,7 @@ def constructorNameAsVariable : Linter where
 
     let infoTrees := (← get).infoState.trees.toArray
     let warnings : IO.Ref (Std.HashMap Lean.Syntax.Range (Syntax × Name × Name)) ← IO.mkRef {}
+    let constRanges : IO.Ref (Std.HashSet Lean.Syntax.Range) ← IO.mkRef {}
 
     for tree in infoTrees do
       tree.visitM' (postNode := fun ci info _ => do
@@ -65,7 +66,7 @@ def constructorNameAsVariable : Linter where
                 let ty ←
                   if let some t := ti.expectedType? then pure t
                   else ti.runMetaM ci (Meta.inferType ti.expr)
-                let ty ← ti.runMetaM ci (instantiateMVars ty >>= Meta.whnf)
+                let ty ← ti.runMetaM ci (instantiateMVars ty >>= Meta.whnfR)
                 if let .const tn _ := ty.getAppFn' then
                   if let some (.inductInfo i) := (← getEnv).find? tn then
                     for c in i.ctors do
@@ -77,13 +78,20 @@ def constructorNameAsVariable : Linter where
                         if cn == s then
                           warnings.modify (·.insert range (info.stx, n, c))
             else pure ()
+          | .const .. =>
+            let some range := info.range? | return
+            let .original .. := info.stx.getHeadInfo | return
+            if ti.isBinder then
+              constRanges.modify fun s => s.insert range
           | _ => pure ()
         | _ => pure ())
 
-    -- Sort the outputs by position
-    for (_range, declStx, userName, ctorName) in (← warnings.get).toArray.qsort (·.1.start < ·.1.start) do
-      logLint linter.constructorNameAsVariable declStx <|
-        m!"Local variable '{userName}' resembles constructor '{ctorName}' - " ++
-        m!"write '.{userName}' (with a dot) or '{ctorName}' to use the constructor."
+    -- Sort the outputs by position, excluding those that are also defining global constants.
+    -- Global constants occur for example in `structure` fields
+    for (range, declStx, userName, ctorName) in (← warnings.get).toArray.qsort (·.1.start < ·.1.start) do
+      unless (← constRanges.get).contains range do
+        logLint linter.constructorNameAsVariable declStx <|
+          m!"Local variable '{userName}' resembles constructor '{ctorName}' - " ++
+          m!"write '.{userName}' (with a dot) or '{ctorName}' to use the constructor."
 
 builtin_initialize addLinter constructorNameAsVariable

@@ -374,7 +374,7 @@ public abbrev MonadLog.ofMonadState [MonadStateOf Log m] : MonadLog m := ⟨push
 @[inline] public def getLogPos [Functor m] [MonadStateOf Log m] : m Log.Pos :=
   (·.endPos) <$> getLog
 
-/-- Removes the section monad's log starting and returns it. -/
+/-- Removes the monad's log and returns it. -/
 @[inline] public def takeLog [MonadStateOf Log m] : m Log :=
   modifyGet fun log => (log, {})
 
@@ -678,5 +678,17 @@ public def captureLog (self : LoggerIO α) : BaseIO (Option α × Log) := do
   (self : LoggerIO α) (logger : LogEntry → BaseIO PUnit := fun _ => pure ())
 : BaseIO (Option α) := do
   (·.toOption) <$> (self.run ⟨logger⟩).toBaseIO
+
+/-- Runs a `LoggerIO` action in `LogIO`, appending entries to its log. -/
+@[inline] public def toLogIO
+  (self : LoggerIO α)
+: LogIO α := fun log => do
+  let startPos := log.endPos
+  let ref ← IO.mkRef log
+  let e ← self.run ⟨fun e => ref.modify (·.push e)⟩ |>.toBaseIO
+  let log ← ref.get
+  match e with
+  | .ok a => return .ok a log
+  | .error .. => return .error startPos log
 
 end LoggerIO

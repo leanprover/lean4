@@ -6418,5 +6418,396 @@ theorem mem_mergeWith [EquivBEq α] [LawfulHashable α]
 end Const
 
 
+section MergeWith
+
+variable [LawfulBEq α] {f : (a : α) → β a → β a → β a} {m₁ m₂ : Raw α β}
+
+/- mem -/
+theorem mem_mergeWith_of_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (h : k ∈ m₁) :
+    k ∈ m₁.mergeWith f m₂ :=
+  (mem_mergeWith h₁ h₂).2 (Or.inl h)
+
+theorem mem_mergeWith_of_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (h : k ∈ m₂) :
+    k ∈ m₁.mergeWith f m₂ :=
+  (mem_mergeWith h₁ h₂).2 (Or.inr h)
+
+theorem mem_of_mem_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (h : k ∈ m₁.mergeWith f m₂) (not_mem : ¬k ∈ m₂) : k ∈ m₁ :=
+  ((mem_mergeWith h₁ h₂).1 h).resolve_right not_mem
+
+theorem mem_of_mem_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (h : k ∈ m₁.mergeWith f m₂) (not_mem : ¬k ∈ m₁) : k ∈ m₂ :=
+  ((mem_mergeWith h₁ h₂).1 h).resolve_left not_mem
+
+/- get? -/
+theorem get?_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₁) :
+    (m₁.mergeWith f m₂).get? k = m₂.get? k := by
+  rw [get?_mergeWith h₁ h₂, get?_eq_none h₁ not_mem]
+  cases m₂.get? k <;> rfl
+
+theorem get?_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₂) :
+    (m₁.mergeWith f m₂).get? k = m₁.get? k := by
+  rw [get?_mergeWith h₁ h₂, get?_eq_none h₂ not_mem]
+
+theorem get?_mergeWith_of_mem_left_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (mem₁ : k ∈ m₁) (mem₂ : k ∈ m₂) :
+    (m₁.mergeWith f m₂).get? k = some (f k (m₁.get k mem₁) (m₂.get k mem₂)) := by
+  rw [get?_mergeWith h₁ h₂, get?_eq_some_get h₁ mem₁, get?_eq_some_get h₂ mem₂]
+
+/- get -/
+theorem get_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₁)
+    {h'} : (m₁.mergeWith f m₂).get k h' =
+      m₂.get k (mem_of_mem_mergeWith_of_not_mem_left h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← get?_eq_some_get (WF.mergeWith h₁ h₂), ← get?_eq_some_get h₂,
+    get?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem get_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₂)
+    {h'} : (m₁.mergeWith f m₂).get k h' =
+      m₁.get k (mem_of_mem_mergeWith_of_not_mem_right h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← get?_eq_some_get (WF.mergeWith h₁ h₂), ← get?_eq_some_get h₁,
+    get?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+theorem get_mergeWith_of_mem_left_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (mem₁ : k ∈ m₁) (mem₂ : k ∈ m₂) :
+    (m₁.mergeWith f m₂).get k (mem_mergeWith_of_left h₁ h₂ mem₁) =
+      f k (m₁.get k mem₁) (m₂.get k mem₂) := by
+  apply Option.some.inj
+  rw [← get?_eq_some_get (WF.mergeWith h₁ h₂),
+    get?_mergeWith_of_mem_left_of_mem_right h₁ h₂ mem₁ mem₂]
+
+/- getD -/
+theorem getD_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} {fallback : β k}
+    (not_mem : ¬k ∈ m₁) :
+    (m₁.mergeWith f m₂).getD k fallback = m₂.getD k fallback := by
+  rw [getD_eq_getD_get? (WF.mergeWith h₁ h₂), getD_eq_getD_get? h₂,
+    get?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getD_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} {fallback : β k}
+    (not_mem : ¬k ∈ m₂) :
+    (m₁.mergeWith f m₂).getD k fallback = m₁.getD k fallback := by
+  rw [getD_eq_getD_get? (WF.mergeWith h₁ h₂), getD_eq_getD_get? h₁,
+    get?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- get! -/
+theorem get!_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} [Inhabited (β k)]
+    (not_mem : ¬k ∈ m₁) :
+    (m₁.mergeWith f m₂).get! k = m₂.get! k := by
+  rw [get!_eq_get!_get? (WF.mergeWith h₁ h₂), get!_eq_get!_get? h₂,
+    get?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem get!_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} [Inhabited (β k)]
+    (not_mem : ¬k ∈ m₂) :
+    (m₁.mergeWith f m₂).get! k = m₁.get! k := by
+  rw [get!_eq_get!_get? (WF.mergeWith h₁ h₂), get!_eq_get!_get? h₁,
+    get?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- getKey? -/
+theorem getKey?_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
+    (m₁.mergeWith f m₂).getKey? k = (m₂.getKey? k).or (m₁.getKey? k) := by
+  have h := WF.mergeWith (f := f) h₁ h₂
+  by_cases mem₂ : k ∈ m₂
+  · rw [getKey?_eq_some h₂ mem₂, getKey?_eq_some h (mem_mergeWith_of_right h₁ h₂ mem₂),
+      Option.some_or]
+  · rw [getKey?_eq_none h₂ mem₂, Option.none_or]
+    by_cases mem₁ : k ∈ m₁
+    · rw [getKey?_eq_some h₁ mem₁, getKey?_eq_some h (mem_mergeWith_of_left h₁ h₂ mem₁)]
+    · rw [getKey?_eq_none h₁ mem₁, getKey?_eq_none h (by simp [mem_mergeWith h₁ h₂, mem₁, mem₂])]
+
+theorem getKey?_mergeWith_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (mem : k ∈ m₂) :
+    (m₁.mergeWith f m₂).getKey? k = m₂.getKey? k := by
+  rw [getKey?_mergeWith h₁ h₂, getKey?_eq_some_getKey h₂ mem, Option.some_or]
+
+theorem getKey?_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₁) :
+    (m₁.mergeWith f m₂).getKey? k = m₂.getKey? k := by
+  rw [getKey?_mergeWith h₁ h₂, getKey?_eq_none h₁ not_mem, Option.or_none]
+
+theorem getKey?_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₂) :
+    (m₁.mergeWith f m₂).getKey? k = m₁.getKey? k := by
+  rw [getKey?_mergeWith h₁ h₂, getKey?_eq_none h₂ not_mem, Option.none_or]
+
+/- getKey -/
+theorem getKey_mergeWith_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (mem : k ∈ m₂) :
+    (m₁.mergeWith f m₂).getKey k (mem_mergeWith_of_right h₁ h₂ mem) = m₂.getKey k mem := by
+  apply Option.some.inj
+  rw [← getKey?_eq_some_getKey (WF.mergeWith h₁ h₂), ← getKey?_eq_some_getKey h₂,
+    getKey?_mergeWith_of_mem_right h₁ h₂ mem]
+
+theorem getKey_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₁)
+    {h'} : (m₁.mergeWith f m₂).getKey k h' =
+      m₂.getKey k (mem_of_mem_mergeWith_of_not_mem_left h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← getKey?_eq_some_getKey (WF.mergeWith h₁ h₂), ← getKey?_eq_some_getKey h₂,
+    getKey?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getKey_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₂)
+    {h'} : (m₁.mergeWith f m₂).getKey k h' =
+      m₁.getKey k (mem_of_mem_mergeWith_of_not_mem_right h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← getKey?_eq_some_getKey (WF.mergeWith h₁ h₂), ← getKey?_eq_some_getKey h₁,
+    getKey?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- getKeyD -/
+theorem getKeyD_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) {k fallback : α} :
+    (m₁.mergeWith f m₂).getKeyD k fallback = m₂.getKeyD k (m₁.getKeyD k fallback) := by
+  rw [getKeyD_eq_getD_getKey? (WF.mergeWith h₁ h₂), getKeyD_eq_getD_getKey? h₂,
+    getKeyD_eq_getD_getKey? h₁, getKey?_mergeWith h₁ h₂]
+  cases m₂.getKey? k <;> rfl
+
+theorem getKeyD_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k fallback : α}
+    (not_mem : ¬k ∈ m₁) :
+    (m₁.mergeWith f m₂).getKeyD k fallback = m₂.getKeyD k fallback := by
+  rw [getKeyD_eq_getD_getKey? (WF.mergeWith h₁ h₂), getKeyD_eq_getD_getKey? h₂,
+    getKey?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getKeyD_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k fallback : α}
+    (not_mem : ¬k ∈ m₂) :
+    (m₁.mergeWith f m₂).getKeyD k fallback = m₁.getKeyD k fallback := by
+  rw [getKeyD_eq_getD_getKey? (WF.mergeWith h₁ h₂), getKeyD_eq_getD_getKey? h₁,
+    getKey?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- getKey! -/
+theorem getKey!_mergeWith [Inhabited α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
+    (m₁.mergeWith f m₂).getKey! k = m₂.getKeyD k (m₁.getKey! k) := by
+  rw [getKey!_eq_get!_getKey? (WF.mergeWith h₁ h₂), getKeyD_eq_getD_getKey? h₂,
+    getKey!_eq_get!_getKey? h₁, getKey?_mergeWith h₁ h₂]
+  cases m₂.getKey? k <;> rfl
+
+theorem getKey!_mergeWith_of_not_mem_left [Inhabited α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₁) :
+    (m₁.mergeWith f m₂).getKey! k = m₂.getKey! k := by
+  rw [getKey!_eq_get!_getKey? (WF.mergeWith h₁ h₂), getKey!_eq_get!_getKey? h₂,
+    getKey?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getKey!_mergeWith_of_not_mem_right [Inhabited α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₂) :
+    (m₁.mergeWith f m₂).getKey! k = m₁.getKey! k := by
+  rw [getKey!_eq_get!_getKey? (WF.mergeWith h₁ h₂), getKey!_eq_get!_getKey? h₁,
+    getKey?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- size -/
+theorem size_left_le_size_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) :
+    m₁.size ≤ (m₁.mergeWith f m₂).size := by
+  rw [mergeWith, Internal.Raw.mergeWith?_eq h₁ h₂]
+  exact DHashMap.size_left_le_size_mergeWith (m₁ := ⟨m₁, h₁⟩) (m₂ := ⟨m₂, h₂⟩) (f := f)
+
+/- isEmpty -/
+@[simp]
+theorem isEmpty_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) :
+    (m₁.mergeWith f m₂).isEmpty = (m₁.isEmpty && m₂.isEmpty) := by
+  apply Bool.eq_iff_iff.2
+  simp only [Bool.and_eq_true, isEmpty_iff_forall_not_mem (WF.mergeWith h₁ h₂),
+    isEmpty_iff_forall_not_mem h₁, isEmpty_iff_forall_not_mem h₂, mem_mergeWith h₁ h₂, not_or,
+    forall_and]
+
+end MergeWith
+
+namespace Const
+
+variable {β : Type v}
+
+section MergeWith
+
+variable [EquivBEq α] [LawfulHashable α] {f : α → β → β → β}
+    {m₁ m₂ : Raw α (fun _ => β)}
+
+/- mem -/
+theorem mem_mergeWith_of_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (h : k ∈ m₁) :
+    k ∈ mergeWith f m₁ m₂ :=
+  (mem_mergeWith h₁ h₂).2 (Or.inl h)
+
+theorem mem_mergeWith_of_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (h : k ∈ m₂) :
+    k ∈ mergeWith f m₁ m₂ :=
+  (mem_mergeWith h₁ h₂).2 (Or.inr h)
+
+theorem mem_of_mem_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (h : k ∈ mergeWith f m₁ m₂) (not_mem : ¬k ∈ m₂) : k ∈ m₁ :=
+  ((mem_mergeWith h₁ h₂).1 h).resolve_right not_mem
+
+theorem mem_of_mem_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (h : k ∈ mergeWith f m₁ m₂) (not_mem : ¬k ∈ m₁) : k ∈ m₂ :=
+  ((mem_mergeWith h₁ h₂).1 h).resolve_left not_mem
+
+/- get? -/
+theorem get?_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₁) :
+    get? (mergeWith f m₁ m₂) k = get? m₂ k := by
+  have hs : (m₂.getKey? k).isSome = (get? m₂ k).isSome := by
+    rw [DHashMap.Raw.isSome_getKey?_eq_contains h₂, isSome_get?_eq_contains h₂]
+  rw [get?_mergeWith h₁ h₂, get?_eq_none h₁ not_mem]
+  cases hk : m₂.getKey? k <;> cases hv : get? m₂ k <;> simp_all
+
+theorem get?_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₂) :
+    get? (mergeWith f m₁ m₂) k = get? m₁ k := by
+  rw [get?_mergeWith h₁ h₂, DHashMap.Raw.getKey?_eq_none h₂ not_mem, get?_eq_none h₂ not_mem]
+
+theorem get?_mergeWith_of_mem_left_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (mem₁ : k ∈ m₁) (mem₂ : k ∈ m₂) :
+    get? (mergeWith f m₁ m₂) k =
+      some (f (m₂.getKey k mem₂) (get m₁ k mem₁) (get m₂ k mem₂)) := by
+  rw [get?_mergeWith h₁ h₂, DHashMap.Raw.getKey?_eq_some_getKey h₂ mem₂, get?_eq_some_get h₁ mem₁,
+    get?_eq_some_get h₂ mem₂]
+
+/- get -/
+theorem get_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₁)
+    {h'} : get (mergeWith f m₁ m₂) k h' =
+      get m₂ k (mem_of_mem_mergeWith_of_not_mem_left h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← get?_eq_some_get (WF.Const.mergeWith h₁ h₂), ← get?_eq_some_get h₂,
+    get?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem get_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₂)
+    {h'} : get (mergeWith f m₁ m₂) k h' =
+      get m₁ k (mem_of_mem_mergeWith_of_not_mem_right h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← get?_eq_some_get (WF.Const.mergeWith h₁ h₂), ← get?_eq_some_get h₁,
+    get?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+theorem get_mergeWith_of_mem_left_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (mem₁ : k ∈ m₁) (mem₂ : k ∈ m₂) :
+    get (mergeWith f m₁ m₂) k (mem_mergeWith_of_left h₁ h₂ mem₁) =
+      f (m₂.getKey k mem₂) (get m₁ k mem₁) (get m₂ k mem₂) := by
+  apply Option.some.inj
+  rw [← get?_eq_some_get (WF.Const.mergeWith h₁ h₂),
+    get?_mergeWith_of_mem_left_of_mem_right h₁ h₂ mem₁ mem₂]
+
+/- getD -/
+theorem getD_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} {fallback : β}
+    (not_mem : ¬k ∈ m₁) :
+    getD (mergeWith f m₁ m₂) k fallback = getD m₂ k fallback := by
+  rw [getD_eq_getD_get? (WF.Const.mergeWith h₁ h₂), getD_eq_getD_get? h₂,
+    get?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getD_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} {fallback : β}
+    (not_mem : ¬k ∈ m₂) :
+    getD (mergeWith f m₁ m₂) k fallback = getD m₁ k fallback := by
+  rw [getD_eq_getD_get? (WF.Const.mergeWith h₁ h₂), getD_eq_getD_get? h₁,
+    get?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- get! -/
+theorem get!_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} [Inhabited β]
+    (not_mem : ¬k ∈ m₁) :
+    get! (mergeWith f m₁ m₂) k = get! m₂ k := by
+  rw [get!_eq_get!_get? (WF.Const.mergeWith h₁ h₂), get!_eq_get!_get? h₂,
+    get?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem get!_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} [Inhabited β]
+    (not_mem : ¬k ∈ m₂) :
+    get! (mergeWith f m₁ m₂) k = get! m₁ k := by
+  rw [get!_eq_get!_get? (WF.Const.mergeWith h₁ h₂), get!_eq_get!_get? h₁,
+    get?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- getKey? -/
+theorem getKey?_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
+    (mergeWith f m₁ m₂).getKey? k = (m₂.getKey? k).or (m₁.getKey? k) := by
+  have hs : (m₂.getKey? k).isSome = (get? m₂ k).isSome := by
+    rw [DHashMap.Raw.isSome_getKey?_eq_contains h₂, isSome_get?_eq_contains h₂]
+  rw [Const.mergeWith, getKey?_mergeWith? h₁ h₂]
+  cases hk : m₂.getKey? k <;> cases hv : get? m₂ k <;> cases get? m₁ k <;> simp_all
+
+theorem getKey?_mergeWith_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (mem : k ∈ m₂) :
+    (mergeWith f m₁ m₂).getKey? k = m₂.getKey? k := by
+  rw [getKey?_mergeWith h₁ h₂, DHashMap.Raw.getKey?_eq_some_getKey h₂ mem, Option.some_or]
+
+theorem getKey?_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₁) :
+    (mergeWith f m₁ m₂).getKey? k = m₂.getKey? k := by
+  rw [getKey?_mergeWith h₁ h₂, DHashMap.Raw.getKey?_eq_none h₁ not_mem, Option.or_none]
+
+theorem getKey?_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₂) :
+    (mergeWith f m₁ m₂).getKey? k = m₁.getKey? k := by
+  rw [getKey?_mergeWith h₁ h₂, DHashMap.Raw.getKey?_eq_none h₂ not_mem, Option.none_or]
+
+/- getKey -/
+theorem getKey_mergeWith_of_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (mem : k ∈ m₂) :
+    (mergeWith f m₁ m₂).getKey k (mem_mergeWith_of_right h₁ h₂ mem) = m₂.getKey k mem := by
+  apply Option.some.inj
+  rw [← DHashMap.Raw.getKey?_eq_some_getKey (WF.Const.mergeWith h₁ h₂),
+      ← DHashMap.Raw.getKey?_eq_some_getKey h₂,
+    getKey?_mergeWith_of_mem_right h₁ h₂ mem]
+
+theorem getKey_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₁)
+    {h'} : (mergeWith f m₁ m₂).getKey k h' =
+      m₂.getKey k (mem_of_mem_mergeWith_of_not_mem_left h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← DHashMap.Raw.getKey?_eq_some_getKey (WF.Const.mergeWith h₁ h₂),
+      ← DHashMap.Raw.getKey?_eq_some_getKey h₂,
+    getKey?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getKey_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} (not_mem : ¬k ∈ m₂)
+    {h'} : (mergeWith f m₁ m₂).getKey k h' =
+      m₁.getKey k (mem_of_mem_mergeWith_of_not_mem_right h₁ h₂ h' not_mem) := by
+  apply Option.some.inj
+  rw [← DHashMap.Raw.getKey?_eq_some_getKey (WF.Const.mergeWith h₁ h₂),
+      ← DHashMap.Raw.getKey?_eq_some_getKey h₁,
+    getKey?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- getKeyD -/
+theorem getKeyD_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) {k fallback : α} :
+    (mergeWith f m₁ m₂).getKeyD k fallback = m₂.getKeyD k (m₁.getKeyD k fallback) := by
+  rw [DHashMap.Raw.getKeyD_eq_getD_getKey? (WF.Const.mergeWith h₁ h₂),
+      DHashMap.Raw.getKeyD_eq_getD_getKey? h₂,
+    DHashMap.Raw.getKeyD_eq_getD_getKey? h₁, getKey?_mergeWith h₁ h₂]
+  cases m₂.getKey? k <;> rfl
+
+theorem getKeyD_mergeWith_of_not_mem_left (h₁ : m₁.WF) (h₂ : m₂.WF) {k fallback : α}
+    (not_mem : ¬k ∈ m₁) :
+    (mergeWith f m₁ m₂).getKeyD k fallback = m₂.getKeyD k fallback := by
+  rw [DHashMap.Raw.getKeyD_eq_getD_getKey? (WF.Const.mergeWith h₁ h₂),
+      DHashMap.Raw.getKeyD_eq_getD_getKey? h₂,
+    getKey?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getKeyD_mergeWith_of_not_mem_right (h₁ : m₁.WF) (h₂ : m₂.WF) {k fallback : α}
+    (not_mem : ¬k ∈ m₂) :
+    (mergeWith f m₁ m₂).getKeyD k fallback = m₁.getKeyD k fallback := by
+  rw [DHashMap.Raw.getKeyD_eq_getD_getKey? (WF.Const.mergeWith h₁ h₂),
+      DHashMap.Raw.getKeyD_eq_getD_getKey? h₁,
+    getKey?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- getKey! -/
+theorem getKey!_mergeWith [Inhabited α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α} :
+    (mergeWith f m₁ m₂).getKey! k = m₂.getKeyD k (m₁.getKey! k) := by
+  rw [DHashMap.Raw.getKey!_eq_get!_getKey? (WF.Const.mergeWith h₁ h₂),
+      DHashMap.Raw.getKeyD_eq_getD_getKey? h₂,
+    DHashMap.Raw.getKey!_eq_get!_getKey? h₁, getKey?_mergeWith h₁ h₂]
+  cases m₂.getKey? k <;> rfl
+
+theorem getKey!_mergeWith_of_not_mem_left [Inhabited α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₁) :
+    (mergeWith f m₁ m₂).getKey! k = m₂.getKey! k := by
+  rw [DHashMap.Raw.getKey!_eq_get!_getKey? (WF.Const.mergeWith h₁ h₂),
+      DHashMap.Raw.getKey!_eq_get!_getKey? h₂,
+    getKey?_mergeWith_of_not_mem_left h₁ h₂ not_mem]
+
+theorem getKey!_mergeWith_of_not_mem_right [Inhabited α] (h₁ : m₁.WF) (h₂ : m₂.WF) {k : α}
+    (not_mem : ¬k ∈ m₂) :
+    (mergeWith f m₁ m₂).getKey! k = m₁.getKey! k := by
+  rw [DHashMap.Raw.getKey!_eq_get!_getKey? (WF.Const.mergeWith h₁ h₂),
+      DHashMap.Raw.getKey!_eq_get!_getKey? h₁,
+    getKey?_mergeWith_of_not_mem_right h₁ h₂ not_mem]
+
+/- size -/
+theorem size_left_le_size_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) :
+    m₁.size ≤ (mergeWith f m₁ m₂).size := by
+  rw [Const.mergeWith, Internal.Raw.Const.mergeWith?_eq h₁ h₂]
+  exact DHashMap.Const.size_left_le_size_mergeWith (m₁ := ⟨m₁, h₁⟩) (m₂ := ⟨m₂, h₂⟩) (f := f)
+
+/- isEmpty -/
+@[simp]
+theorem isEmpty_mergeWith (h₁ : m₁.WF) (h₂ : m₂.WF) :
+    (mergeWith f m₁ m₂).isEmpty = (m₁.isEmpty && m₂.isEmpty) := by
+  apply Bool.eq_iff_iff.2
+  simp only [Bool.and_eq_true, DHashMap.Raw.isEmpty_iff_forall_not_mem (WF.Const.mergeWith h₁ h₂),
+    DHashMap.Raw.isEmpty_iff_forall_not_mem h₁, DHashMap.Raw.isEmpty_iff_forall_not_mem h₂,
+        mem_mergeWith h₁ h₂, not_or,
+    forall_and]
+
+end MergeWith
+
+end Const
+
 end Raw
 end Std.DHashMap

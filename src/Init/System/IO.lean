@@ -2005,7 +2005,8 @@ Marks given value and its object graph closure as persistent. This will remove
 reference counter updates but prevent the closure from being deallocated until
 the end of the process! It can still be useful to do eagerly when the value
 will be marked persistent later anyway and there is available time budget to
-mark it now or it would be unnecessarily marked multi-threaded in between.
+mark it now or it would be unnecessarily marked multi-threaded in between. Values of
+`Thunk`s and `Task`s that are not computed yet are not marked.
 
 Objects in the closure may be in use by other threads. Reference counting stops for
 such objects as well, but they are not reported as persistent by the runtime, and

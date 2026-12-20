@@ -678,7 +678,10 @@ static void mark_persistent_core(object * o) {
                     break;
                 }
                 case LeanTask:
-                    todo.push_back(lean_task_get(o));
+                    // A task that is not finished yet marks its value itself when it finishes, as
+                    // `o` is never freed then (see `resolve_core`), like a thunk when it is forced.
+                    if (object * v = lean_to_task(o)->m_value)
+                        todo.push_back(v);
                     break;
                 case LeanPromise:
                     todo.push_back((lean_object *)lean_to_promise(o)->m_result);
@@ -1014,7 +1017,13 @@ class task_manager {
     }
 
     void resolve_core(unique_lock<mutex> & lock, lean_task_object * t, object * v) {
-        mark_mt(v);
+        // Marking `t` persistent leaves the value of the unfinished task to this point. If `t` is
+        // marked only after this check, the value stays multi-threaded: an object that is never
+        // freed may point to multi-threaded objects, but never to single-threaded ones.
+        if (lean_is_never_freed((object *)t))
+            lean_mark_persistent_shared(v);
+        else
+            mark_mt(v);
         /* Extract everything from `t` before setting m_value.  Once m_value
            is set, lock-free readers (lean_task_get) can observe the result,
            drop their last ref, and free `t` — so `t` must not be accessed

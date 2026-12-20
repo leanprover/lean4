@@ -12,7 +12,9 @@ public import Lean.Compiler.LCNF.JoinPoints
 public import Lean.Compiler.LCNF.Specialize
 public import Lean.Compiler.LCNF.ToMono
 public import Lean.Compiler.LCNF.LambdaLifting
+public import Lean.Compiler.LCNF.TailLoop
 public import Lean.Compiler.LCNF.FloatLetIn
+public import Lean.Compiler.LCNF.LoopSplit
 public import Lean.Compiler.LCNF.ReduceArity
 public import Lean.Compiler.LCNF.ElimDeadBranches
 public import Lean.Compiler.LCNF.StructProjCases
@@ -95,6 +97,7 @@ def builtinPassManager : PassManager := {
     pullInstances,
     cse (shouldElimFunDecls := false),
     simp,
+    LoopSplit.loopPass,
     floatLetIn,
     findJoinPoints,
     pullFunDecls,
@@ -130,6 +133,7 @@ def builtinPassManager : PassManager := {
     simp (occurrence := 4) (phase := .mono),
     floatLetIn (phase := .mono) (occurrence := 2),
     lambdaLifting,
+    TailLoop.loopPass,
   ]
   monoPassesNoLambda := #[
     extendJoinPointContext (phase := .mono) (occurrence := 1),

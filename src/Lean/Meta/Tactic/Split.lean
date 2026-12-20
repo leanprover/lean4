@@ -10,6 +10,7 @@ public import Lean.Meta.Match.MatcherApp.Basic
 public import Lean.Meta.Tactic.Apply
 public import Lean.Meta.Tactic.Generalize
 public import Lean.Meta.Tactic.Simp.Types
+import Lean.Meta.Tactic.Contradiction
 import Lean.Meta.Tactic.Simp.Main
 import Lean.Meta.Tactic.SplitIf
 
@@ -42,33 +43,39 @@ def simpMatchTarget (mvarId : MVarId) : MetaM MVarId := mvarId.withContext do
   let r ← simpMatch target
   applySimpResultToTarget mvarId target r
 
-private def simpMatchCore (matchDeclName : Name) (matchEqDeclName : Name) (e : Expr) : MetaM Simp.Result := do
+/--
+Simplifies the applications of `matchDeclName` in `e` by reducing them, or else by rewriting them
+with the equation of the alternative `altIdx`. The equation is only realized if it is needed.
+-/
+private def simpMatchCore (matchDeclName : Name) (altIdx : Nat) (e : Expr) : MetaM Simp.Result := do
   let discharge? ← SplitIf.mkDischarge?
   (·.1) <$> Simp.main e (← getSimpMatchContext) (methods := { pre, discharge? })
 where
   pre (e : Expr) : SimpM Simp.Step := do
     if e.isAppOf matchDeclName then
+      let some info ← getMatcherInfo? matchDeclName | return .continue
       -- First try to reduce matcher
       match (← reduceRecMatcher? e) with
       | some e' => return .done { expr := e' }
       | none    =>
       -- Try lemma
+      let matchEqDeclName ← Match.getEquationFor matchDeclName altIdx
       let simpTheorem := {
         origin := .decl matchEqDeclName
         proof := mkConst matchEqDeclName
         rfl := (← isRflTheorem matchEqDeclName)
         backwardRfl := (← isBackwardRflTheorem matchEqDeclName)
       }
-      match (← withReducible <| Simp.tryTheorem? e simpTheorem) with
+      match (← withReducible <| Simp.tryMatchEqTheorem? info e simpTheorem) with
       | none => return .continue
       | some r => return .done r
     else
       return .continue
 
-private def simpMatchTargetCore (mvarId : MVarId) (matchDeclName : Name) (matchEqDeclName : Name) : MetaM MVarId := do
+private def simpMatchTargetCore (mvarId : MVarId) (matchDeclName : Name) (altIdx : Nat) : MetaM MVarId := do
   mvarId.withContext do
     let target ← instantiateMVars (← mvarId.getType)
-    let r ← simpMatchCore matchDeclName matchEqDeclName target
+    let r ← simpMatchCore matchDeclName altIdx target
     match r.proof? with
     | some proof => mvarId.replaceTargetEq r.expr proof
     | none => mvarId.replaceTargetDefEq r.expr
@@ -249,17 +256,17 @@ private def substDiscrEqs (mvarId : MVarId) (fvarSubst : FVarSubst) (discrEqs : 
       | none => mvarId := mvarId'
   return mvarId
 
-def applyMatchSplitter (mvarId : MVarId) (matcherDeclName : Name) (us : Array Level) (params : Array Expr) (discrs : Array Expr) : MetaM (List MVarId) := do
+private def applyMatchSplitterCore (mvarId : MVarId) (matcherDeclName : Name) (us : Array Level)
+    (params : Array Expr) (discrs : Array Expr)
+    (generalize : MVarId → Expr → Array Expr → MetaM (Array FVarId × Array FVarId × MVarId)) :
+    MetaM (List MVarId) := do
   let some info ← getMatcherInfo? matcherDeclName | throwInternalMisuseError m!"Internal error in `split` tactic: `{matcherDeclName}` is not an auxiliary declaration used to encode `match`-expressions"
-  let matchEqns ← Match.getEquationsFor matcherDeclName
-  -- splitterPre does not have the correct universe elimination level, but this is fine, we only use it to compute the `motiveType`,
+  -- `matcherPre` does not have the correct universe elimination level, but this is fine, we only use it to compute the `motiveType`,
   -- and we only care about the `motiveType` arguments, and not the resulting `Sort u`.
-  let splitterPre := mkAppN (mkConst matchEqns.splitterName us.toList) params
-  let motiveType := (← whnfForall (← inferType splitterPre)).bindingDomain!
+  let matcherPre := mkAppN (mkConst matcherDeclName us.toList) params
+  let motiveType := (← whnfForall (← inferType matcherPre)).bindingDomain!
   trace[split.debug] "applyMatchSplitter\n{mvarId}"
-  let (discrs, mvarId) ← generalizeMatchPropDiscrs mvarId discrs
-  trace[split.debug] "after generalizeMatchPropDiscrs\n{mvarId}"
-  let (discrFVarIds, discrEqs, mvarId) ← generalizeMatchDiscrs mvarId matcherDeclName motiveType discrs
+  let (discrFVarIds, discrEqs, mvarId) ← generalize mvarId motiveType discrs
   trace[split.debug] "after generalizeMatchDiscrs\n{mvarId}"
   let mvarId ← generalizeTargetsEq mvarId motiveType (discrFVarIds.map mkFVar)
   mvarId.withContext do trace[split.debug] "discrEqs after generalizeTargetsEq: {discrEqs.map mkFVar}"
@@ -274,18 +281,19 @@ def applyMatchSplitter (mvarId : MVarId) (matcherDeclName : Name) (us : Array Le
     pure <| us.set! uElimPos elimUniv
   else
     unless elimUniv.isZero do
-      throwError "`split` tactic failed to split a match-expression: The splitter auxiliary theorem \
-        `{.ofConstName matchEqns.splitterName}` can only eliminate into `Prop`"
+      throwError "`split` tactic failed to split a match-expression: The matcher \
+        `{.ofConstName matcherDeclName}` can only eliminate into `Prop`"
     pure us
-  let splitter := mkAppN (mkConst matchEqns.splitterName us.toList) params
+  let splitterInfo ← Match.getSplitter matcherDeclName us.toList
+  let splitter := mkAppN (mkConst splitterInfo.name splitterInfo.levels) params
   mvarId.withContext do
     let motive ← mkLambdaFVars discrsNew mvarType
     let splitter := mkAppN (mkApp splitter motive) discrsNew
     check splitter
     trace[split.debug] "after check splitter"
-    let mvarIds ← mvarId.applyN splitter matchEqns.size
+    let mvarIds ← mvarId.applyN splitter info.numAlts
     let (_, mvarIds) ← mvarIds.foldlM (init := (0, [])) fun (i, mvarIds) mvarId => do
-      let altInfo := matchEqns.splitterMatchInfo.altInfos[i]!
+      let altInfo := splitterInfo.altInfos[i]!
       let mvarId ←
         if altInfo.hasUnitThunk then
           trace[split.debug] "introducing unit param for alt {(i : Nat)}"
@@ -303,6 +311,40 @@ def applyMatchSplitter (mvarId : MVarId) (matcherDeclName : Name) (us : Array Le
         return (i+1, mvarId::mvarIds)
     return mvarIds.reverse
 
+def applyMatchSplitter (mvarId : MVarId) (matcherDeclName : Name) (us : Array Level) (params : Array Expr) (discrs : Array Expr) : MetaM (List MVarId) :=
+  applyMatchSplitterCore mvarId matcherDeclName us params discrs fun mvarId motiveType discrs => do
+    let (discrs, mvarId) ← generalizeMatchPropDiscrs mvarId discrs
+    trace[split.debug] "after generalizeMatchPropDiscrs\n{mvarId}"
+    generalizeMatchDiscrs mvarId matcherDeclName motiveType discrs
+
+/--
+Refines a goal into the cases of a matcher applied to `params` and `discrs`, without replacing
+matcher occurrences in the target. The arguments must be well-typed in the goal's context, but
+the matcher application need not occur in the target.
+
+Computed discriminants are linked to fresh variables by equalities. After splitting, these
+equalities specialize the goal where possible. Contradictory branches are closed; unresolved
+conditions remain as hypotheses. The target is not simplified.
+-/
+def refineMatch (mvarId : MVarId) (matcherDeclName : Name) (us : Array Level)
+    (params : Array Expr) (discrs : Array Expr) : MetaM (List MVarId) := mvarId.withContext do
+  let mvarIds ← applyMatchSplitterCore mvarId matcherDeclName us params discrs fun mvarId motiveType discrs =>
+    mvarId.withContext do
+      if ← discrs.allM fun discr => do
+        unless discr.isFVar do return false
+        return !(← discr.fvarId!.getDecl).isLet
+      then
+        return (discrs.map (·.fvarId!), #[], mvarId)
+      let mvarId ← generalizeTargetsEq mvarId motiveType discrs
+      let (discrFVarIds, mvarId) ← mvarId.introN discrs.size
+      let (discrEqs, mvarId) ← mvarId.introN discrs.size
+      return (discrFVarIds, discrEqs, mvarId)
+  /- Substitution can expose contradictions in the generalized discriminant equalities
+     (e.g. `0 = n.succ`) or overlap exclusions (e.g. `0 = 0 → False`). These hypotheses
+     are already in the local context, so `Cases.unifyEqs?` does not process them. -/
+  mvarIds.filterM fun mvarId => do
+    return !(← mvarId.contradictionCore { useDecide := false, emptyType := false, genDiseq := true })
+
 def mkDiscrGenErrorMsg (e : Expr) : MessageData :=
   m!"`split` tactic failed to generalize discriminant(s) at{indentExpr e}\nresulting expression was not type correct\npossible solution: generalize discriminant(s) manually before using `split`"
 
@@ -311,10 +353,9 @@ def throwDiscrGenError (e : Expr) : MetaM α :=
 
 def splitMatch (mvarId : MVarId) (e : Expr) : MetaM (List MVarId) := mvarId.withContext do
   let some app ← matchMatcherApp? e | throwInternalMisuseError m!"Internal error in `split` tactic: Match application expected{indentExpr e}"
-  let matchEqns ← Match.getEquationsFor app.matcherName
   let mvarIds ← applyMatchSplitter mvarId app.matcherName app.matcherLevels app.params app.discrs
   let (_, mvarIds) ← mvarIds.foldlM (init := (0, [])) fun (i, mvarIds) mvarId => do
-    let mvarId ← simpMatchTargetCore mvarId app.matcherName matchEqns.eqnNames[i]!
+    let mvarId ← simpMatchTargetCore mvarId app.matcherName i
     return (i+1, mvarId::mvarIds)
   return mvarIds.reverse
 

@@ -13,6 +13,11 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+lean_object* l_Lean_mkAtom(lean_object*);
+lean_object* lean_mk_empty_array_with_capacity(lean_object*);
+lean_object* lean_array_push(lean_object*, lean_object*);
+lean_object* l_Lean_Name_mkStr1(lean_object*);
+lean_object* l_Lean_Name_mkStr4(lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* lean_byte_array_size(lean_object*);
 uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
 lean_object* l_mkPanicMessageWithDecl(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -41,6 +46,78 @@ static lean_once_cell_t l_ByteArray_toUInt64BE_x21___closed__1_once = LEAN_ONCE_
 static lean_object* l_ByteArray_toUInt64BE_x21___closed__1;
 LEAN_EXPORT uint64_t l_ByteArray_toUInt64BE_x21(lean_object*);
 LEAN_EXPORT lean_object* l_ByteArray_toUInt64BE_x21___boxed(lean_object*);
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "Lean"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__0 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__0_value;
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "Parser"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__1 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__1_value;
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "Tactic"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__2 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__2_value;
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 10, .m_capacity = 10, .m_length = 9, .m_data = "tacticSeq"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__3 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__3_value;
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__4_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__4_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__4_value_aux_0),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__4_value_aux_2 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__4_value_aux_1),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__2_value),LEAN_SCALAR_PTR_LITERAL(166, 58, 35, 182, 187, 130, 147, 254)}};
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__4_value_aux_2),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__3_value),LEAN_SCALAR_PTR_LITERAL(212, 140, 85, 215, 241, 69, 7, 118)}};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__4 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__4_value;
+static const lean_array_object l_ByteArray_ugetUInt32LE___auto__1___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__5 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__5_value;
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__6_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 19, .m_capacity = 19, .m_length = 18, .m_data = "tacticSeq1Indented"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__6 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__6_value;
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__7_value_aux_0 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__0_value),LEAN_SCALAR_PTR_LITERAL(70, 193, 83, 126, 233, 67, 208, 165)}};
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__7_value_aux_1 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__7_value_aux_0),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__1_value),LEAN_SCALAR_PTR_LITERAL(103, 136, 125, 166, 167, 98, 71, 111)}};
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__7_value_aux_2 = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__7_value_aux_1),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__2_value),LEAN_SCALAR_PTR_LITERAL(166, 58, 35, 182, 187, 130, 147, 254)}};
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__7_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__7_value_aux_2),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__6_value),LEAN_SCALAR_PTR_LITERAL(223, 90, 160, 238, 133, 180, 23, 239)}};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__7 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__7_value;
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__8_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = "null"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__8 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__8_value;
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__9_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__8_value),LEAN_SCALAR_PTR_LITERAL(24, 58, 49, 223, 146, 207, 197, 136)}};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__9 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__9_value;
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__10_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 22, .m_capacity = 22, .m_length = 21, .m_data = "tacticGet_elem_tactic"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__10 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__10_value;
+static const lean_ctor_object l_ByteArray_ugetUInt32LE___auto__1___closed__11_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__10_value),LEAN_SCALAR_PTR_LITERAL(141, 31, 109, 153, 11, 229, 201, 51)}};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__11 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__11_value;
+static const lean_string_object l_ByteArray_ugetUInt32LE___auto__1___closed__12_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 16, .m_capacity = 16, .m_length = 15, .m_data = "get_elem_tactic"};
+static const lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__12 = (const lean_object*)&l_ByteArray_ugetUInt32LE___auto__1___closed__12_value;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__13_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__13;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__14_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__14;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__15_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__15;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__16_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__16;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__17_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__17;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__18_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__18;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__19_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__19;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__20_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__20;
+static lean_once_cell_t l_ByteArray_ugetUInt32LE___auto__1___closed__21_once = LEAN_ONCE_CELL_INITIALIZER;
+static lean_object* l_ByteArray_ugetUInt32LE___auto__1___closed__21;
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt32LE___auto__1;
+uint32_t lean_byte_array_uget_uint32_le(lean_object*, size_t);
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt32LE___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt32LE___auto__1;
+lean_object* lean_byte_array_uset_uint32_le(lean_object*, size_t, uint32_t);
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt32LE___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* lean_byte_array_replicate(lean_object*, uint8_t);
+LEAN_EXPORT lean_object* l_ByteArray_replicate___boxed(lean_object*, lean_object*);
+lean_object* lean_byte_array_shrink(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_ByteArray_shrink___boxed(lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt16LE___auto__1;
+uint16_t lean_byte_array_uget_uint16_le(lean_object*, size_t);
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt16LE___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt16LE___auto__1;
+lean_object* lean_byte_array_uset_uint16_le(lean_object*, size_t, uint16_t);
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt16LE___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt64LE___auto__1;
+uint64_t lean_byte_array_uget_uint64_le(lean_object*, size_t);
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt64LE___boxed(lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt64LE___auto__1;
+lean_object* lean_byte_array_uset_uint64_le(lean_object*, size_t, uint64_t);
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt64LE___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT uint64_t l_panic___at___00ByteArray_toUInt64LE_x21_spec__0(lean_object* v_msg_3_){
 _start:
 {
@@ -239,6 +316,249 @@ v_r_133_ = lean_box_uint64(v_res_132_);
 return v_r_133_;
 }
 }
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__13(void){
+_start:
+{
+lean_object* v___x_158_; lean_object* v___x_159_; 
+v___x_158_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__12));
+v___x_159_ = l_Lean_mkAtom(v___x_158_);
+return v___x_159_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__14(void){
+_start:
+{
+lean_object* v___x_160_; lean_object* v___x_161_; lean_object* v___x_162_; 
+v___x_160_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__13, &l_ByteArray_ugetUInt32LE___auto__1___closed__13_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__13);
+v___x_161_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__5));
+v___x_162_ = lean_array_push(v___x_161_, v___x_160_);
+return v___x_162_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__15(void){
+_start:
+{
+lean_object* v___x_163_; lean_object* v___x_164_; lean_object* v___x_165_; lean_object* v___x_166_; 
+v___x_163_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__14, &l_ByteArray_ugetUInt32LE___auto__1___closed__14_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__14);
+v___x_164_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__11));
+v___x_165_ = lean_box(2);
+v___x_166_ = lean_alloc_ctor(1, 3, 0);
+lean_ctor_set(v___x_166_, 0, v___x_165_);
+lean_ctor_set(v___x_166_, 1, v___x_164_);
+lean_ctor_set(v___x_166_, 2, v___x_163_);
+return v___x_166_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__16(void){
+_start:
+{
+lean_object* v___x_167_; lean_object* v___x_168_; lean_object* v___x_169_; 
+v___x_167_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__15, &l_ByteArray_ugetUInt32LE___auto__1___closed__15_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__15);
+v___x_168_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__5));
+v___x_169_ = lean_array_push(v___x_168_, v___x_167_);
+return v___x_169_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__17(void){
+_start:
+{
+lean_object* v___x_170_; lean_object* v___x_171_; lean_object* v___x_172_; lean_object* v___x_173_; 
+v___x_170_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__16, &l_ByteArray_ugetUInt32LE___auto__1___closed__16_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__16);
+v___x_171_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__9));
+v___x_172_ = lean_box(2);
+v___x_173_ = lean_alloc_ctor(1, 3, 0);
+lean_ctor_set(v___x_173_, 0, v___x_172_);
+lean_ctor_set(v___x_173_, 1, v___x_171_);
+lean_ctor_set(v___x_173_, 2, v___x_170_);
+return v___x_173_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__18(void){
+_start:
+{
+lean_object* v___x_174_; lean_object* v___x_175_; lean_object* v___x_176_; 
+v___x_174_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__17, &l_ByteArray_ugetUInt32LE___auto__1___closed__17_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__17);
+v___x_175_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__5));
+v___x_176_ = lean_array_push(v___x_175_, v___x_174_);
+return v___x_176_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__19(void){
+_start:
+{
+lean_object* v___x_177_; lean_object* v___x_178_; lean_object* v___x_179_; lean_object* v___x_180_; 
+v___x_177_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__18, &l_ByteArray_ugetUInt32LE___auto__1___closed__18_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__18);
+v___x_178_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__7));
+v___x_179_ = lean_box(2);
+v___x_180_ = lean_alloc_ctor(1, 3, 0);
+lean_ctor_set(v___x_180_, 0, v___x_179_);
+lean_ctor_set(v___x_180_, 1, v___x_178_);
+lean_ctor_set(v___x_180_, 2, v___x_177_);
+return v___x_180_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__20(void){
+_start:
+{
+lean_object* v___x_181_; lean_object* v___x_182_; lean_object* v___x_183_; 
+v___x_181_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__19, &l_ByteArray_ugetUInt32LE___auto__1___closed__19_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__19);
+v___x_182_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__5));
+v___x_183_ = lean_array_push(v___x_182_, v___x_181_);
+return v___x_183_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1___closed__21(void){
+_start:
+{
+lean_object* v___x_184_; lean_object* v___x_185_; lean_object* v___x_186_; lean_object* v___x_187_; 
+v___x_184_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__20, &l_ByteArray_ugetUInt32LE___auto__1___closed__20_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__20);
+v___x_185_ = ((lean_object*)(l_ByteArray_ugetUInt32LE___auto__1___closed__4));
+v___x_186_ = lean_box(2);
+v___x_187_ = lean_alloc_ctor(1, 3, 0);
+lean_ctor_set(v___x_187_, 0, v___x_186_);
+lean_ctor_set(v___x_187_, 1, v___x_185_);
+lean_ctor_set(v___x_187_, 2, v___x_184_);
+return v___x_187_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt32LE___auto__1(void){
+_start:
+{
+lean_object* v___x_188_; 
+v___x_188_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__21, &l_ByteArray_ugetUInt32LE___auto__1___closed__21_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__21);
+return v___x_188_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt32LE___boxed(lean_object* v_a_192_, lean_object* v_i_193_, lean_object* v_h_194_){
+_start:
+{
+size_t v_i_boxed_195_; uint32_t v_res_196_; lean_object* v_r_197_; 
+v_i_boxed_195_ = lean_unbox_usize(v_i_193_);
+lean_dec(v_i_193_);
+v_res_196_ = lean_byte_array_uget_uint32_le(v_a_192_, v_i_boxed_195_);
+lean_dec_ref(v_a_192_);
+v_r_197_ = lean_box_uint32(v_res_196_);
+return v_r_197_;
+}
+}
+static lean_object* _init_l_ByteArray_usetUInt32LE___auto__1(void){
+_start:
+{
+lean_object* v___x_198_; 
+v___x_198_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__21, &l_ByteArray_ugetUInt32LE___auto__1___closed__21_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__21);
+return v___x_198_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt32LE___boxed(lean_object* v_a_203_, lean_object* v_i_204_, lean_object* v_v_205_, lean_object* v___h_206_){
+_start:
+{
+size_t v_i_boxed_207_; uint32_t v_v_boxed_208_; lean_object* v_res_209_; 
+v_i_boxed_207_ = lean_unbox_usize(v_i_204_);
+lean_dec(v_i_204_);
+v_v_boxed_208_ = lean_unbox_uint32(v_v_205_);
+lean_dec(v_v_205_);
+v_res_209_ = lean_byte_array_uset_uint32_le(v_a_203_, v_i_boxed_207_, v_v_boxed_208_);
+return v_res_209_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_replicate___boxed(lean_object* v_n_212_, lean_object* v_v_213_){
+_start:
+{
+uint8_t v_v_boxed_214_; lean_object* v_res_215_; 
+v_v_boxed_214_ = lean_unbox(v_v_213_);
+v_res_215_ = lean_byte_array_replicate(v_n_212_, v_v_boxed_214_);
+lean_dec(v_n_212_);
+return v_res_215_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_shrink___boxed(lean_object* v_a_218_, lean_object* v_n_219_){
+_start:
+{
+lean_object* v_res_220_; 
+v_res_220_ = lean_byte_array_shrink(v_a_218_, v_n_219_);
+lean_dec(v_n_219_);
+return v_res_220_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt16LE___auto__1(void){
+_start:
+{
+lean_object* v___x_221_; 
+v___x_221_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__21, &l_ByteArray_ugetUInt32LE___auto__1___closed__21_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__21);
+return v___x_221_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt16LE___boxed(lean_object* v_a_225_, lean_object* v_i_226_, lean_object* v_h_227_){
+_start:
+{
+size_t v_i_boxed_228_; uint16_t v_res_229_; lean_object* v_r_230_; 
+v_i_boxed_228_ = lean_unbox_usize(v_i_226_);
+lean_dec(v_i_226_);
+v_res_229_ = lean_byte_array_uget_uint16_le(v_a_225_, v_i_boxed_228_);
+lean_dec_ref(v_a_225_);
+v_r_230_ = lean_box(v_res_229_);
+return v_r_230_;
+}
+}
+static lean_object* _init_l_ByteArray_usetUInt16LE___auto__1(void){
+_start:
+{
+lean_object* v___x_231_; 
+v___x_231_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__21, &l_ByteArray_ugetUInt32LE___auto__1___closed__21_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__21);
+return v___x_231_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt16LE___boxed(lean_object* v_a_236_, lean_object* v_i_237_, lean_object* v_v_238_, lean_object* v___h_239_){
+_start:
+{
+size_t v_i_boxed_240_; uint16_t v_v_boxed_241_; lean_object* v_res_242_; 
+v_i_boxed_240_ = lean_unbox_usize(v_i_237_);
+lean_dec(v_i_237_);
+v_v_boxed_241_ = lean_unbox(v_v_238_);
+v_res_242_ = lean_byte_array_uset_uint16_le(v_a_236_, v_i_boxed_240_, v_v_boxed_241_);
+return v_res_242_;
+}
+}
+static lean_object* _init_l_ByteArray_ugetUInt64LE___auto__1(void){
+_start:
+{
+lean_object* v___x_243_; 
+v___x_243_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__21, &l_ByteArray_ugetUInt32LE___auto__1___closed__21_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__21);
+return v___x_243_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_ugetUInt64LE___boxed(lean_object* v_a_247_, lean_object* v_i_248_, lean_object* v_h_249_){
+_start:
+{
+size_t v_i_boxed_250_; uint64_t v_res_251_; lean_object* v_r_252_; 
+v_i_boxed_250_ = lean_unbox_usize(v_i_248_);
+lean_dec(v_i_248_);
+v_res_251_ = lean_byte_array_uget_uint64_le(v_a_247_, v_i_boxed_250_);
+lean_dec_ref(v_a_247_);
+v_r_252_ = lean_box_uint64(v_res_251_);
+return v_r_252_;
+}
+}
+static lean_object* _init_l_ByteArray_usetUInt64LE___auto__1(void){
+_start:
+{
+lean_object* v___x_253_; 
+v___x_253_ = lean_obj_once(&l_ByteArray_ugetUInt32LE___auto__1___closed__21, &l_ByteArray_ugetUInt32LE___auto__1___closed__21_once, _init_l_ByteArray_ugetUInt32LE___auto__1___closed__21);
+return v___x_253_;
+}
+}
+LEAN_EXPORT lean_object* l_ByteArray_usetUInt64LE___boxed(lean_object* v_a_258_, lean_object* v_i_259_, lean_object* v_v_260_, lean_object* v___h_261_){
+_start:
+{
+size_t v_i_boxed_262_; uint64_t v_v_boxed_263_; lean_object* v_res_264_; 
+v_i_boxed_262_ = lean_unbox_usize(v_i_259_);
+lean_dec(v_i_259_);
+v_v_boxed_263_ = lean_unbox_uint64(v_v_260_);
+lean_dec_ref(v_v_260_);
+v_res_264_ = lean_byte_array_uset_uint64_le(v_a_258_, v_i_boxed_262_, v_v_boxed_263_);
+return v_res_264_;
+}
+}
 lean_object* runtime_initialize_Init_Data_ByteArray_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_String_Defs(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_UInt_Basic(uint8_t builtin);
@@ -265,6 +585,18 @@ LEAN_EXPORT lean_object* meta_initialize_Init_Data_ByteArray_Extra(uint8_t built
 lean_object * res;
 if (_G_meta_initialized) return lean_io_result_mk_ok(lean_box(0));
 _G_meta_initialized = true;
+l_ByteArray_ugetUInt32LE___auto__1 = _init_l_ByteArray_ugetUInt32LE___auto__1();
+lean_mark_persistent(l_ByteArray_ugetUInt32LE___auto__1);
+l_ByteArray_usetUInt32LE___auto__1 = _init_l_ByteArray_usetUInt32LE___auto__1();
+lean_mark_persistent(l_ByteArray_usetUInt32LE___auto__1);
+l_ByteArray_ugetUInt16LE___auto__1 = _init_l_ByteArray_ugetUInt16LE___auto__1();
+lean_mark_persistent(l_ByteArray_ugetUInt16LE___auto__1);
+l_ByteArray_usetUInt16LE___auto__1 = _init_l_ByteArray_usetUInt16LE___auto__1();
+lean_mark_persistent(l_ByteArray_usetUInt16LE___auto__1);
+l_ByteArray_ugetUInt64LE___auto__1 = _init_l_ByteArray_ugetUInt64LE___auto__1();
+lean_mark_persistent(l_ByteArray_ugetUInt64LE___auto__1);
+l_ByteArray_usetUInt64LE___auto__1 = _init_l_ByteArray_usetUInt64LE___auto__1();
+lean_mark_persistent(l_ByteArray_usetUInt64LE___auto__1);
 return lean_io_result_mk_ok(lean_box(0));
 }
 lean_object* initialize_Init_Data_ByteArray_Basic(uint8_t builtin);

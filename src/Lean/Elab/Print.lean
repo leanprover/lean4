@@ -291,7 +291,7 @@ private def printIdSig (id : Syntax) : CommandElabM Unit := do
     printIdSig id
 
 private def printAxiomsOf (constName : Name) : CommandElabM Unit := do
-  let axioms ← collectAxioms constName
+  let axioms ← collectAxioms constName (onUnresolved := .interactive)
   if axioms.isEmpty then
     logInfo m!"'{constName}' does not depend on any axioms"
   else

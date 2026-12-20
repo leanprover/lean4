@@ -5,32 +5,31 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Sofia Rodrigues, Henrik Böving
 */
 #include "runtime/uv/event_loop.h"
-
-
-/*
-This file builds a thread safe event loop on top of the thread unsafe libuv event loop.
-We achieve this by always having a `uv_async_t` associated with the libuv event loop.
-As `uv_async_t` are a thread safe primitive it is safe to send a notification to it from another
-thread. Once this notification arrives the event loop suspends its own execution and unlocks a mutex
-that protects it. This mutex can then be taken by another thread that wants to work with the event
-loop. After that work is done it signals a condition variable that the event loop is waiting on
-to continue its execution.
-*/
+#include "runtime/thread.h"
+#include <algorithm>
+#include <atomic>
+#include <system_error>
+#include <thread>
 
 namespace lean {
 #ifndef LEAN_EMSCRIPTEN
-using namespace std;
+event_loop global_ev;
 
-event_loop_t global_ev;
+LEAN_THREAD_VALUE(bool, g_on_loop_thread, false);
+LEAN_THREAD_VALUE(bool, g_holds_exit_lock, false);
 
-// Helpers
+// How often the loop thread rechecks its waiters, in case it missed the signal of one that gave up.
+static constexpr uint64_t g_waiter_recheck_ns = 10 * 1000 * 1000;
 
-void lean_promise_resolve_with_code(int status, obj_arg promise) {
-    obj_arg res = status == 0
-        ? mk_except_ok(lean_box(0))
-        : mk_except_err(lean_decode_uv_error(status, nullptr));
-
-    lean_promise_resolve(res, promise);
+void poll_backoff::wait(event_loop::deadline until) {
+    auto now = std::chrono::steady_clock::now();
+    if (now >= until) return;
+    if (now - m_start < std::chrono::microseconds(200)) {
+        std::this_thread::yield();
+        return;
+    }
+    std::this_thread::sleep_until(std::min(until, now + m_pause));
+    m_pause = std::min(m_pause * 2, std::chrono::microseconds(1000));
 }
 
 // Utility function for error checking. This function is only used inside the
@@ -42,105 +41,211 @@ static void check_uv(int result, const char * msg) {
     }
 }
 
-// The callback that stops the loop when it's called.
-void async_callback(uv_async_t * handle) {
-    uv_stop(handle->loop);
+void event_loop::start() {
+    // Not `uv_default_loop()`: finalization takes every handle on the loop to be a Lean object.
+    m_loop = new uv_loop_t;
+    check_uv(uv_loop_init(m_loop), "Failed to initialize the event loop");
+    check_uv(uv_mutex_init_recursive(&m_mutex), "Failed to initialize mutex");
+    check_uv(uv_cond_init(&m_cond), "Failed to initialize condition variable");
+    check_uv(uv_async_init(m_loop, &m_async, nullptr), "Failed to initialize async");
+
+    m_thread = new lthread([this]() { run(); });
 }
 
-// Interrupts the event loop and stops it so it can receive future requests.
-void event_loop_interrupt(event_loop_t * event_loop) {
-    int result = uv_async_send(&event_loop->async);
+bool event_loop::lock_until(deadline until) {
+    if (uv_mutex_trylock(&m_mutex) == 0) {
+        return true;
+    }
+    m_arrivals++;
+    int result = uv_async_send(&m_async);
     (void)result;
     lean_assert(result == 0);
+    bool locked = true;
+    if (until == no_deadline) {
+        uv_mutex_lock(&m_mutex);
+    } else {
+        // libuv has no timed lock, so this polls.
+        poll_backoff backoff;
+        while (locked && uv_mutex_trylock(&m_mutex) != 0) {
+            locked = std::chrono::steady_clock::now() < until;
+            backoff.wait(until);
+        }
+    }
+    m_departures++;
+    if (!locked) {
+        uv_cond_signal(&m_cond);
+    }
+    return locked;
 }
 
-// Initializes the event loop
-void event_loop_init(event_loop_t * event_loop) {
-    event_loop->loop = uv_default_loop();
-    check_uv(uv_mutex_init_recursive(&event_loop->mutex), "Failed to initialize mutex");
-    check_uv(uv_cond_init(&event_loop->cond_var), "Failed to initialize condition variable");
-    check_uv(uv_async_init(event_loop->loop, &event_loop->async, NULL), "Failed to initialize async");
-    event_loop->n_waiters = 0;
+void event_loop::unlock() {
+    uv_cond_signal(&m_cond);
+    uv_mutex_unlock(&m_mutex);
 }
 
-// Locks the event loop for the side of the requesters.
-void event_loop_lock(event_loop_t * event_loop) {
-    if (uv_mutex_trylock(&event_loop->mutex) != 0) {
-        event_loop->n_waiters++;
-        event_loop_interrupt(event_loop);
-        uv_mutex_lock(&event_loop->mutex);
-        event_loop->n_waiters--;
+bool event_loop::alive(event_loop_guard const &) {
+    // `m_async` only wakes the loop for waiting threads and is always active, so it is left out.
+    uv_unref((uv_handle_t*)&m_async);
+    bool alive = uv_loop_alive(m_loop);
+    uv_ref((uv_handle_t*)&m_async);
+    return alive;
+}
+
+bool event_loop::on_loop_thread() const {
+    return g_on_loop_thread;
+}
+
+bool event_loop::exiting_on_this_thread() const {
+    return g_holds_exit_lock;
+}
+
+void event_loop::stop() {
+    if (m_thread != nullptr) {
+        lock();
+        m_thread_stop = true;
+        // Wakes a loop thread waiting on `m_cond`; `lock` already made a running `uv_run` return.
+        unlock();
+        m_thread->join();
+        delete m_thread;
+        m_thread = nullptr;
     }
 }
 
-// Unlock event loop
-void event_loop_unlock(event_loop_t * event_loop) {
-    if (event_loop->n_waiters == 0) {
-        uv_cond_signal(&event_loop->cond_var);
+void event_loop::restart() {
+    if (m_thread != nullptr || m_loop == nullptr) {
+        return;
     }
-    uv_mutex_unlock(&event_loop->mutex);
+    lock();
+    m_thread_stop = false;
+    // A timer started before the loop thread's first iteration would count from the stale cached time.
+    uv_update_time(m_loop);
+    unlock();
+    m_thread = new lthread([this]() { run(); });
 }
 
-// Runs the loop and stops when it needs to register new requests.
-void event_loop_run_loop(event_loop_t * event_loop) {
-    while (uv_loop_alive(event_loop->loop)) {
-        uv_mutex_lock(&event_loop->mutex);
+bool event_loop::run_stopped() {
+    // Read without the lock, which a blocked callback keeps while the loop thread runs.
+    if (!m_thread_stop.load(std::memory_order_acquire)) {
+        return false;
+    }
 
-        while (event_loop->n_waiters != 0) {
-            uv_cond_wait(&event_loop->cond_var, &event_loop->mutex);
+    bool closing = false;
+    lock();
+    if (m_thread_stop) {
+        uv_run(m_loop, UV_RUN_NOWAIT);
+        uv_walk(m_loop, [](uv_handle_t * handle, void * arg) {
+            *static_cast<bool*>(arg) |= uv_is_closing(handle) != 0;
+        }, &closing);
+    }
+    unlock();
+    return closing;
+}
+
+bool event_loop::stop_for_exit(deadline until) {
+    if (!lock_until(until)) {
+        return false;
+    }
+
+    g_holds_exit_lock = true;
+    // Waits for running thread-pool requests now. `exit()` would do so in libuv's exit handler, which
+    // may run after the allocator's, while other threads still start and allocate. On a thread of its
+    // own, since a DNS lookup may take far longer than `until`.
+    static std::atomic<bool> shut_down{false};
+    try {
+        std::thread([] {
+            uv_library_shutdown();
+            shut_down = true;
+        }).detach();
+    } catch (std::system_error &) {
+        uv_library_shutdown();
+        shut_down = true;
+    }
+    // The loop thread takes the lock even when `until` has passed, as before `main` returns, when its
+    // flush deadline is not set yet.
+    until = std::max(until, std::chrono::steady_clock::now() + std::chrono::seconds(1));
+    poll_backoff backoff;
+    while (!shut_down) {
+        if (std::chrono::steady_clock::now() >= until) return false;
+        backoff.wait(until);
+    }
+#ifdef LEAN_WINDOWS
+    // Windows resets a socket that is still open when the process ends, discarding its send buffer,
+    // while `closesocket` keeps sending it.
+    uv_walk(m_loop, [](uv_handle_t * handle, void *) {
+        uv_os_fd_t fd;
+        if (handle->type == UV_TCP && !uv_is_closing(handle) && uv_fileno(handle, &fd) == 0) {
+            closesocket((SOCKET)fd);
+        }
+    }, nullptr);
+#endif
+    return true;
+}
+
+// The loop thread's body.
+void event_loop::run() {
+    g_on_loop_thread = true;
+    while (true) {
+        uv_mutex_lock(&m_mutex);
+
+        // The waiters that had arrived by now go first.
+        uint64_t arrived = m_arrivals.load();
+        while (m_departures.load() < arrived) {
+            uv_cond_timedwait(&m_cond, &m_mutex, g_waiter_recheck_ns);
         }
 
-        uv_run(event_loop->loop, UV_RUN_ONCE);
-        /*
-         * We leave `uv_run` only when `uv_stop` is called as there is always the `uv_async_t` so
-         * we can never run out of things to wait on. `uv_stop` is only called from `async_callback`
-         * when another thread wants to work with the event loop so we need to give up the mutex.
-         */
+        // Checked with the lock held, since `alive` unreferences `m_async` under it.
+        if (m_thread_stop || !uv_loop_alive(m_loop)) {
+            uv_mutex_unlock(&m_mutex);
+            break;
+        }
 
-        uv_mutex_unlock(&event_loop->mutex);
+        // `m_async` is always active, so the loop never runs out of things to wait on. A waiting thread
+        // sends on it to make `uv_run` return, so that the mutex is released.
+        uv_run(m_loop, UV_RUN_ONCE);
+
+        uv_mutex_unlock(&m_mutex);
     }
 }
 
-/* Std.Internal.UV.Loop.configure (options : Loop.Options) : BaseIO Unit */
+/* Std.Internal.UV.Loop.configure (options : @& Loop.Options) : IO Unit */
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg options) {
     bool accum = lean_ctor_get_uint8(options, 0);
     bool block = lean_ctor_get_uint8(options, 1);
 
-    event_loop_lock(&global_ev);
+    int result = 0;
 
-    if (accum) {
-        int result = uv_loop_configure(global_ev.loop, UV_METRICS_IDLE_TIME);
-        if (result != 0) return lean_io_result_mk_error(lean_decode_uv_error(result, NULL));
+    {
+        event_loop_guard guard;
+
+        if (guard.stopped()) {
+            result = LEAN_UV_ESTOPPED;
+        } else if (accum) {
+            result = uv_loop_configure(global_ev.m_loop, UV_METRICS_IDLE_TIME);
+        }
+
+        #if !defined(WIN32) && !defined(_WIN32)
+        if (result == 0 && block) {
+            result = uv_loop_configure(global_ev.m_loop, UV_LOOP_BLOCK_SIGNAL, SIGPROF);
+        }
+        #endif
     }
 
-    #if!defined(WIN32) && !defined(_WIN32)
-    if (block) {
-        int result = uv_loop_configure(global_ev.loop, UV_LOOP_BLOCK_SIGNAL, SIGPROF);
-        if (result != 0) return lean_io_result_mk_error(lean_decode_uv_error(result, NULL));
+    if (result != 0) {
+        return io_result_mk_uv_error(result);
     }
-    #endif
 
-    event_loop_unlock(&global_ev);
-
-    return lean_box(0);
+    return lean_io_result_mk_ok(lean_box(0));
 }
 
 /* Std.Internal.UV.Loop.alive : BaseIO Bool */
 extern "C" LEAN_EXPORT uint8_t lean_uv_event_loop_alive() {
-    event_loop_lock(&global_ev);
-    int is_alive = uv_loop_alive(global_ev.loop);
-    event_loop_unlock(&global_ev);
-
-    return is_alive;
-}
-
-void initialize_libuv_loop() {
-    event_loop_init(&global_ev);
+    event_loop_guard guard;
+    return !guard.stopped() && global_ev.alive(guard);
 }
 
 #else
 
-/* Std.Internal.UV.Loop.configure (options : Loop.Options) : BaseIO Unit */
+/* Std.Internal.UV.Loop.configure (options : @& Loop.Options) : IO Unit */
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_event_loop_configure(b_obj_arg options) {
     return io_result_mk_error("lean_uv_event_loop_configure is not supported");
 }

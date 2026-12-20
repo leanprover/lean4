@@ -30,8 +30,11 @@ import LeanExport.Basic
 import Lake.CLI.Actions
 import Lake.CLI.Translate
 import Lake.CLI.Serve
+import Lake.Build.Module
+import Lean.Util.CollectAxioms
 public import Lake.CLI.BuiltinLint
 import Lake.CLI.Samply
+import Lake.CLI.Sandbox
 import Init.Data.String.Modify
 
 -- # CLI
@@ -52,6 +55,8 @@ public structure LakeOptions where
   lakeInstall? : Option LakeInstall := none
   configOpts : NameMap String := {}
   packageOverrides : Array PackageEntry := #[]
+  /-- The files `packageOverrides` was read from (via `--packages`). -/
+  packageOverrideFiles : Array FilePath := #[]
   subArgs : List String := []
   wantsHelp : Bool := false
   verbosity : Verbosity := .normal
@@ -79,7 +84,8 @@ public structure LakeOptions where
   platform? : Option CachePlatform := none
   toolchain? : Option CacheToolchain := none
   rev? : Option GitRev := none
-  maxRevs : Nat := 100
+  maxRevs : Nat := defaultMaxRevs
+  maxTransfers : Nat := defaultMaxTransfers
   summary : Bool := false
   shake : Shake.Args := {}
   comparatorConfig? : Option FilePath := none
@@ -91,7 +97,12 @@ public structure LakeOptions where
   solutionFromExport? : Option FilePath := none
   /-- Whether `lake check` and `lake comparator` run every bundled checker (via `--paranoid`). -/
   paranoid : Bool := false
-  /-- Whether `lake check` and `lake comparator` should disable their sandbox (very insecure) -/
+  /-- Whether commands should run the project's code in a sandbox (via `--sandbox`). -/
+  sandbox : Bool := false
+  /--
+  Whether commands should run the project's code without a sandbox (very insecure). Wins over
+  `sandbox`.
+  -/
   inadvisablyNoSandbox : Bool := false
   builtinLint : BuiltinLint.Args := {}
   /-- Whether `lake lint` should also run builtin lints (via `--builtin-lint`). -/
@@ -128,8 +139,11 @@ def LakeOptions.getInstall (opts : LakeOptions) : Except CliError (LeanInstall �
 
 /-- Compute the Lake environment based on `opts`. Error if an install is missing. -/
 def LakeOptions.computeEnv (opts : LakeOptions) : EIO CliError Lake.Env := do
-  Env.compute (← opts.getLakeInstall) (← opts.getLeanInstall) opts.elanInstall?
+  let env ← Env.compute (← opts.getLakeInstall) (← opts.getLeanInstall) opts.elanInstall?
     opts.noCache |>.adapt fun msg => .invalidEnv msg
+  return {env with
+    sandbox := env.sandbox || opts.sandbox
+    noSandbox := env.noSandbox || opts.inadvisablyNoSandbox}
 
 /-- Make a `LoadConfig` from a `LakeOptions`. -/
 public def LakeOptions.mkLoadConfig (opts : LakeOptions) : EIO CliError LoadConfig := do
@@ -153,6 +167,7 @@ def LakeOptions.mkBuildConfig
   (opts : LakeOptions) (out := OutStream.stderr) (showSuccess := false)
   (outputsPackage? : Option Package := none)
 : BuildConfig where
+  maxRevs := opts.maxRevs
   oldMode := opts.oldMode
   trustHash := opts.trustHash
   noBuild := opts.noBuild
@@ -167,6 +182,25 @@ def LakeOptions.mkBuildConfig
   out; showSuccess
 
 export LakeOptions (mkLoadConfig mkBuildConfig)
+
+/-- The options that decide how the workspace is loaded, as command line arguments. -/
+def LakeOptions.loadArgs (opts : LakeOptions) : Array String := Id.run do
+  let mut args := #[]
+  if opts.rootDir != "." then
+    args := args ++ #["-d", opts.rootDir.toString]
+  if opts.configFile != defaultConfigFile then
+    args := args ++ #["-f", opts.configFile.toString]
+  for (key, val) in opts.configOpts do
+    args := args.push s!"-K{key.toString (escape := false)}={val}"
+  for file in opts.packageOverrideFiles do
+    args := args.push s!"--packages={file}"
+  if opts.reconfigure then
+    args := args.push "-R"
+  if opts.updateDeps then
+    args := args.push "--update"
+  unless opts.updateToolchain do
+    args := args.push "--keep-toolchain"
+  return args
 
 /-! ## Monad -/
 
@@ -293,6 +327,13 @@ def parseLintersSpec (spec : String) : CliM PUnit := do
     { opts with runBuiltinLint := true, builtinLint.linterOverrides :=
         opts.builtinLint.linterOverrides ++ entries }
 
+def setShakeAddDownstream (opt : String) (isExported : Bool) : CliM PUnit := do
+  let mod ← takeOptArg opt "module to add"
+  if (← getThe LakeOptions).shake.addDownstream?.isSome then
+    error "at most one of `--add-downstream` and `--add-public-downstream` can be used, and only once"
+  modifyThe LakeOptions fun opts =>
+    {opts with shake.addDownstream? := some { module := mod.toName, isExported }}
+
 def lakeLongOption : (opt : String) → CliM PUnit
 | "--quiet"       => modifyThe LakeOptions ({· with verbosity := .quiet})
 | "--verbose"     => modifyThe LakeOptions ({· with verbosity := .verbose})
@@ -347,6 +388,10 @@ def lakeLongOption : (opt : String) → CliM PUnit
   let some n ← (·.toNat?) <$> takeOptArg "--max-revs" "number of revisions"
     | error "argument to `--max-revs` should be a natural number"
   modifyThe LakeOptions ({· with maxRevs := n})
+| "--max-transfers" => do
+  let some n ← (·.toNat?) <$> takeOptArg "--max-transfers" "number of transfers"
+    | error "argument to `--max-transfers` should be a natural number"
+  modifyThe LakeOptions ({· with maxTransfers := n})
 | "--log-level"   => do
   let outLv ← takeOptArg' "--log-level" "log level" LogLevel.ofString?
   modifyThe LakeOptions ({· with outLv? := outLv})
@@ -359,7 +404,9 @@ def lakeLongOption : (opt : String) → CliM PUnit
   let file ← takeOptArg "--packages" "package overrides file"
   let overrides ← Manifest.loadEntries file
   modifyThe LakeOptions fun opts =>
-    {opts with packageOverrides := opts.packageOverrides ++ overrides}
+    {opts with
+      packageOverrides := opts.packageOverrides ++ overrides
+      packageOverrideFiles := opts.packageOverrideFiles.push file}
 | "--dir"         => do
   let rootDir ← takeOptArg "--dir" "path"
   modifyThe LakeOptions ({· with rootDir})
@@ -422,6 +469,8 @@ def lakeLongOption : (opt : String) → CliM PUnit
   let mod ← takeOptArg "--only" "minimize only this module"
   modifyThe LakeOptions fun opts =>
     {opts with shake.onlyMods := opts.shake.onlyMods.push mod.toName}
+| "--add-downstream" => setShakeAddDownstream "--add-downstream" (isExported := false)
+| "--add-public-downstream" => setShakeAddDownstream "--add-public-downstream" (isExported := true)
 -- Check and comparator options
 | "--config" => do
   let file ← takeOptArg "--config" "path"
@@ -436,6 +485,7 @@ def lakeLongOption : (opt : String) → CliM PUnit
   let file ← takeOptArg "--solution-from-export" "path"
   modifyThe LakeOptions ({· with solutionFromExport? := some file})
 | "--paranoid" => modifyThe LakeOptions ({· with paranoid := true})
+| "--sandbox" => modifyThe LakeOptions ({· with sandbox := true})
 | "--inadvisably-no-sandbox" => modifyThe LakeOptions ({· with inadvisablyNoSandbox := true})
 | opt             =>  throw <| CliError.unknownLongOption opt
 
@@ -496,6 +546,43 @@ def parseTemplateLangSpec (spec : String) : Except CliError (InitTemplate × Con
   | [tmp] => return (← parseTemplateSpec tmp, default)
   | _ => return default
 
+def checkSandboxCompatibleOpts : CliM Unit := do
+  let opts ← getThe LakeOptions
+  -- The sandbox runs `lake` in the working directory, which it hides unless it is the package's.
+  if opts.rootDir != "." || opts.configFile != defaultConfigFile then
+    error "sandboxing cannot be combined with `-d`/`--dir` or `-f`/`--file` yet; \
+      run Lake from the package directory instead"
+
+/--
+The request to run this command in the sandbox, or `none` if the command is to run in this process:
+the sandbox was not asked for or is turned off, the command already is inside, or there is no
+workspace configuration, and so no code of the project, to load.
+-/
+def sandboxRequest? (policy : Sandbox.Policy := {}) : CliM (Option Sandbox.Request) := do
+  let opts ← getThe LakeOptions
+  let cfg ← mkLoadConfig opts
+  unless cfg.lakeEnv.sandbox && !cfg.lakeEnv.noSandbox do
+    return none
+  unless (← configFileExists cfg.configFile) do
+    return none
+  checkSandboxCompatibleOpts
+  return some {
+    args := opts.args.toArray
+    loadArgs := opts.loadArgs
+    wsDir := cfg.wsDir
+    relManifestFile := cfg.relManifestFile
+    lakeEnv := cfg.lakeEnv
+    policy := {policy with resolves := policy.resolves || opts.updateDeps}
+  }
+
+/--
+Re-runs this command inside the sandbox and exits with its result, unless it is to run in this
+process (see `sandboxRequest?`).
+-/
+def sandboxed (policy : Sandbox.Policy := {}) : CliM PUnit := do
+  if let some req ← sandboxRequest? policy then
+    exit (← Sandbox.run req)
+
 /-! ## Commands -/
 
 namespace lake
@@ -504,23 +591,70 @@ namespace lake
 
 namespace cache
 
-def serviceNotFound (service : String) (configuredServices : Array CacheServiceConfig) : String :=
-  let msg := s!"service `{service}` not found in system configuration"
-  if configuredServices.isEmpty then
-    s!"{msg}; no services configured"
+@[inline] def findUploadCacheService (cfg : LoadedLakeConfig) (service : String) : LoggerIO CacheService := do
+  cfg.cacheServices.find? (.mkSimple service) |>.getDM do
+    error <| serviceNotFound service
+where serviceNotFound service :=
+  -- Note: skips suggesting the default Reservoir service as it does not support uploads
+  let services := cfg.config.cache.services
+  if services.isEmpty then
+    s!"service not found `{service}`; no upload services configured"
   else
-    let msg := s!"{msg}; configured services:\n"
-    configuredServices.foldl (· ++ s!"  {·.name}") msg
+    let msg := s!"service not found `{service}`; available services:"
+    services.foldl (init := msg) fun msg name _ =>
+      s!"{msg}\n  {name.toString (escape := false)}"
 
-@[inline] def cacheToolchain (pkg : Package) (toolchain : CacheToolchain) : CacheToolchain :=
-  if pkg.fixedToolchain || pkg.bootstrap then .none else toolchain
+def collectCacheServices (ws : Workspace) : OrdNameMap String :=
+  let map : OrdNameMap String := .empty
+  let map := ws.lakeConfig.cacheServices.foldl (init := map) fun map name _ =>
+    map.insert name (name.toString (escape := false))
+  ws.packages.foldl (init := map) fun map pkg =>
+    pkg.cacheServices.foldl (init := map) fun map name _ =>
+      map.insert name s!"{name.toString (escape := false)} (from {pkg.prettyName})"
 
-@[inline] def cachePlatform (pkg : Package) (platform : CachePlatform) : CachePlatform :=
-  if pkg.isPlatformIndependent then .none else platform
+def serviceNotFound (ws : Workspace) (service : String) : String :=
+  let msg := s!"service not found `{service}`; configured services:"
+  collectCacheServices ws |>.foldl (init := msg) fun msg name =>
+    s!"{msg}\n  {name}"
+
+@[inline] def _root_.Lake.Workspace.findCacheService (ws : Workspace) (service : String) : LoggerIO CacheService := do
+  ws.findCacheService? service |>.getDM (error <| serviceNotFound ws service)
 
 -- since 2026-02-19
 def endpointDeprecation : String :=
    "configuring the cache service via environment variables is deprecated; use --service instead"
+
+def validateScopeCore (service : CacheService) (scope : CacheServiceScope) : LoggerIO Unit := do
+  if service.hasPackageScopes then
+    if scope.isNone then
+      error "service requires `--scope` or `--repo` to be set"
+  else
+    unless scope.isNone do
+      error "service does not support `--scope` or `--repo`"
+
+@[inline] def _root_.Lake.Workspace.validateCacheService (ws : Workspace) (service : String) (scope? : Option CacheServiceScope) : LoggerIO Unit := do
+  let service ← ws.findCacheService service
+  validateScopeCore service (scope?.getD .none)
+
+@[inline] def validateScope (service : CacheService) (scope? : Option CacheServiceScope) : LoggerIO CacheServiceScope := do
+  let scope := scope?.getD .none
+  validateScopeCore service scope
+  return scope
+
+def validatePkgScope (pkg : Package) (service : CacheService) (scope? : Option CacheServiceScope) : LoggerIO CacheServiceScope := do
+  if service.isReservoir then
+    if let some scope := scope? then
+      unless scope.isRepo do
+        -- `--scope` with Reservoir would imply downloading artifacts for a different package.
+        -- This is likely user error (they meant `--repo`) rather than something actually useful.
+        error "to use `cache get` with `--scope`, a custom endpoint must be set (not Reservoir); \
+          if you instead want to download artifacts for a fork of the package, use `--repo`"
+      return scope
+    else
+      pkg.reservoirScope?.getDM do
+        error (Internal.packageNotReservoir pkg.prettyName)
+  else
+    validateScope service scope?
 
 protected def get : CliM PUnit := do
   processOptions lakeOption
@@ -546,78 +680,106 @@ protected def get : CliM PUnit := do
       logWarning "the `--platform` and `--toolchain` options do nothing for `cache get` with a mappings file"
       if opts.failLv ≤ .warning then
         failure
-    let some remoteScope := opts.scope?
-      | error "to use `cache get` with a mappings file, `--scope` or `--repo` must be set"
-    let service : CacheService ← id do
-      if let some service := opts.service? then
-        let some service := ws.findCacheService? service
-          | error (serviceNotFound service ws.lakeConfig.config.cache.services)
-        return service
-      else if let some artifactEndpoint := ws.lakeEnv.cacheArtifactEndpoint? then
-        logWarning endpointDeprecation
-        return .downloadArtsService artifactEndpoint ws.lakeEnv.cacheService?
-      else
-        return ws.defaultCacheService
+    let service ← computeDownloadArtsService ws opts
+    let remoteScope ← validateScope service opts.scope?
     let map ← CacheMap.load file
     let localScope := pkg?.elim ws.root.cacheScope (·.cacheScope)
     cache.writeMap localScope map service.name? (some remoteScope) overwrite
     let descrs ← map.collectOutputDescrs
-    service.downloadArtifacts descrs cache remoteScope opts.forceDownload
+    service.downloadArtifacts descrs cache remoteScope opts.forceDownload opts.maxTransfers
   else
     let platform := opts.platform?.getD .system
     let toolchain := opts.toolchain?.getD ws.cacheToolchain
-    let service : CacheService ← id do
-      if let some service := opts.service? then
-        let some service := ws.findCacheService? service
-          | error (serviceNotFound service ws.lakeConfig.config.cache.services)
-        return service
-      else
-        match ws.lakeEnv.cacheArtifactEndpoint?, ws.lakeEnv.cacheRevisionEndpoint? with
-        | some artifactEndpoint, some revisionEndpoint =>
-          logWarning endpointDeprecation
-          if opts.mappingsOnly then
-            error "`--mappings-only` requires services to be configured
-              via the Lake system configuration (not environment variables)"
-          return .downloadService artifactEndpoint revisionEndpoint ws.lakeEnv.cacheService?
-        | none, none =>
-            return ws.defaultCacheService
-        | some artifactEndpoint, none =>
-          logWarning endpointDeprecation
-          error (invalidEndpointConfig artifactEndpoint "")
-        | none, some revisionEndpoint =>
-          logWarning endpointDeprecation
-          error (invalidEndpointConfig "" revisionEndpoint)
-    if let some remoteScope := opts.scope? then
-      if !remoteScope.isRepo && service.isReservoir then
-        -- `--scope` with Reservoir would imply downloading artifacts for a different package.
-        -- This is likely user error (they meant `--repo`) rather than something actually useful.
-        error "to use `cache get` with `--scope`, a custom endpoint must be set (not Reservoir); \
-          if you instead want to download artifacts for a fork of the package, use `--repo`"
+    let service? ← computeDownloadService? ws opts
+    if opts.scope?.isSome || pkg?.isSome then
+      -- single-package `cache get`
+      let service ← service?.getDM do
+        if opts.scope?.isSome then
+          return ws.defaultCacheService
+        else if let some pkg := pkg? then
+          if let some serviceName := pkg.downloadCacheService? then
+            let service ← ws.findCacheService serviceName.toString
+            if service.hasPackageScopes && !service.isReservoir then
+              error (Internal.packageServiceRequiresScope pkg.prettyName serviceName)
+            else
+              return service
+        return ws.defaultCacheService
       let pkg := pkg?.getD ws.root
+      let remoteScope ← validatePkgScope pkg service opts.scope?
       fetchOutputs cache service pkg remoteScope opts platform toolchain overwrite
-    else if service.isReservoir then
-      if let some pkg := pkg? then
-        let some remoteScope := pkg.reservoirScope?
-          | error s!"{pkg.prettyName}: not a Reservoir dependency and no `--scope` or `--repo` set"
-        fetchOutputs cache service pkg remoteScope opts platform toolchain overwrite
-      else if opts.rev?.isSome then
-        error "the `--rev` option is not supported for a multi-package Reservoir `cache get`"
-      else
-        -- TODO: Parallelize?
-        let ok ← ws.packages.foldlM (start := 1) (init := true) (m := LoggerIO) fun ok pkg => do
-          let some remoteScope := pkg.reservoirScope?
-            | logInfo s!"{pkg.prettyName}: skipping non-Reservoir dependency"
-              return ok
-          try
-            fetchOutputs cache service pkg remoteScope opts platform toolchain overwrite
-            return ok
-          catch _ =>
-            return false
-        unless ok do
-          error "failed to download artifacts for some dependencies"
     else
-      error "to use `cache get` with a custom endpoint, the `--scope` or `--repo` option must be set"
+      -- multi-package `cache get`
+      if opts.rev?.isSome then
+        error "the `--rev` option is not supported for a multi-package `cache get`"
+      else if service?.getD ws.defaultCacheService |>.isReservoir then
+        -- TODO: Parallelize?
+        let ok ← ws.packages.foldlM (start := 0) (init := true) (m := LoggerIO) fun ok pkg => do
+          let service ←
+            if let some service := service? then
+              pure service
+            else if let some serviceName := pkg.downloadCacheService? then
+              try
+                let service ← ws.findCacheService serviceName.toString
+                if service.hasPackageScopes && !service.isReservoir then
+                  logWarning (Internal.packageServiceRequiresScope pkg.prettyName serviceName)
+                  if opts.failLv ≤ .warning then
+                    return false
+                  else
+                    return ok
+                else
+                  pure service
+              catch _ =>
+                return false
+            else
+              pure ws.defaultCacheService
+          if service.isReservoir then
+            let some remoteScope := pkg.reservoirScope?
+              | logInfo s!"{pkg.prettyName}: \
+                  skipping non-Reservoir package without its own cache service"
+                return ok
+            try
+              fetchOutputs cache service pkg remoteScope opts platform toolchain overwrite
+              return ok
+            catch _ =>
+              return false
+          else
+            try
+              fetchOutputs cache service pkg .none opts platform toolchain overwrite
+              return ok
+            catch _ =>
+              return false
+        unless ok do
+          error "failed to download artifacts for some packages"
+      else
+        error "multi-package `cache get` requires a Reservoir service"
 where
+  computeDownloadService? ws opts := do
+    if let some service := opts.service? then
+      some <$> ws.findCacheService service
+    else
+      match ws.lakeEnv.cacheArtifactEndpoint?, ws.lakeEnv.cacheRevisionEndpoint? with
+      | some artifactEndpoint, some revisionEndpoint =>
+        logWarning endpointDeprecation
+        if opts.mappingsOnly then
+          error "`--mappings-only` requires services to be configured
+            via the Lake system configuration (not environment variables)"
+        return some <| .downloadService artifactEndpoint revisionEndpoint ws.lakeEnv.cacheService?
+      | none, none =>
+        return none
+      | some artifactEndpoint, none =>
+        logWarning endpointDeprecation
+        error (invalidEndpointConfig artifactEndpoint "")
+      | none, some revisionEndpoint =>
+        logWarning endpointDeprecation
+        error (invalidEndpointConfig "" revisionEndpoint)
+  computeDownloadArtsService ws opts := do
+    if let some service := opts.service? then
+      ws.findCacheService service
+    else if let some artifactEndpoint := ws.lakeEnv.cacheArtifactEndpoint? then
+      logWarning endpointDeprecation
+      return .downloadArtsService artifactEndpoint ws.lakeEnv.cacheService?
+    else
+      return ws.defaultCacheService
   invalidEndpointConfig artifactEndpoint revisionEndpoint :=
     s!"invalid endpoint configuration:\
     \n  LAKE_CACHE_ARTIFACT_ENDPOINT={artifactEndpoint}\
@@ -625,19 +787,18 @@ where
     To use `cache get` with a custom endpoint, both environment variables \
     must be set to non-empty strings. To use Reservoir, neither should be set."
   fetchOutputs cache service pkg remoteScope opts platform toolchain overwrite : LoggerIO Unit := do
-    let platform := cachePlatform pkg platform
-    let toolchain := cacheToolchain pkg toolchain
+    let platform := Internal.cachePlatform pkg platform
+    let toolchain := Internal.cacheToolchain pkg toolchain
     let map : CacheMap ← id do
       let repo := GitRepo.mk pkg.dir
       if let some rev := opts.rev? then
         let rev ← repo.resolveRevision rev
         let some map ← service.downloadRevisionOutputs? rev cache pkg.cacheScope remoteScope platform toolchain opts.forceDownload
-          | error s!"{remoteScope}: outputs not found for revision {rev}"
+          | error (Internal.noOutputsForRev service remoteScope rev)
         return map
       else
         if (← repo.hasDiff) then
-          logWarning s!"{pkg.prettyName}: package has changes; \
-            only artifacts for committed code will be downloaded"
+          logWarning (Internal.packageHasChanges pkg.prettyName)
           if opts.failLv ≤ .warning then
             failure
         let n := opts.maxRevs
@@ -645,38 +806,46 @@ where
         let map? ← revs.findSomeM? fun rev =>
           service.downloadRevisionOutputs? rev cache pkg.cacheScope remoteScope platform toolchain opts.forceDownload
         let some map := map?
-          | let revisions :=
-              if n = 0 || revs.size < n then "for any revision" else s!"in {n} revisions from HEAD"
-            error s!"{remoteScope}: no outputs found {revisions}"
+          | error (Internal.noOutputs service remoteScope n revs)
         return map
     cache.writeMap pkg.cacheScope map service.name? (some remoteScope) overwrite
     unless opts.mappingsOnly do
       let descrs ← map.collectOutputDescrs
-      service.downloadArtifacts descrs cache remoteScope opts.forceDownload
+      service.downloadArtifacts descrs cache remoteScope opts.forceDownload opts.maxTransfers
 
-private def computeUploadService
+def computeUploadService
   (service? : Option String) (lakeEnv : Env) (lakeCfg : LoadedLakeConfig)
 : CliStateM CacheService := do
   if let some service := service? then
-    let some service := lakeCfg.cacheServices.find? (.mkSimple service)
-      | error (serviceNotFound service lakeCfg.config.cache.services)
+    let service ← findUploadCacheService lakeCfg service
+    if service.isReservoir then
+      error unsupportedReservoirService
     let some key := lakeEnv.cacheKey?
-      | error "uploads require an authentication key configured through `LAKE_CACHE_KEY`"
-    return service.withKey key
+      | error missingLakeCacheKey
+    return service.withKey key lakeEnv.cacheSessionToken?
   else
     match lakeEnv.cacheKey?, lakeEnv.cacheArtifactEndpoint?, lakeEnv.cacheRevisionEndpoint? with
     | some key, some artifactEndpoint, some revisionEndpoint =>
       return .uploadService key artifactEndpoint revisionEndpoint
+        (sessionToken? := lakeEnv.cacheSessionToken?)
     | key?, none, none =>
       if let some service := lakeCfg.defaultCacheUploadService? then
+        if service.isReservoir then
+          error unsupportedReservoirService
         let some key := key?
-          | error "uploads require an authentication key configured through `LAKE_CACHE_KEY`"
-        return service.withKey key
+          | error missingLakeCacheKey
+        return service.withKey key lakeEnv.cacheSessionToken?
       else
-        error "no default upload service configured; the `--service` option must be set"
+        error noDefaultService
     | key?, artifactEndpoint?, revisionEndpoint? =>
       error (invalidEndpointConfig key? artifactEndpoint? revisionEndpoint?)
 where
+  unsupportedReservoirService :=
+    "Reservoir services do not support uploads"
+  missingLakeCacheKey :=
+    "uploads require an authentication key configured through `LAKE_CACHE_KEY`"
+  noDefaultService :=
+    "no default upload service configured; the `--service` option must be set"
   invalidEndpointConfig key? artifactEndpoint? revisionEndpoint? :=
     s!"invalid endpoint configuration:\
     \n  LAKE_CACHE_KEY is {if key?.isNone then "unset" else "set"}\
@@ -684,7 +853,7 @@ where
     \n  LAKE_CACHE_REVISION_ENDPOINT={revisionEndpoint?.getD ""}\n\
     To upload, these environment variables must be set to non-empty strings."
 
-private def computePackageRev (pkgDir : FilePath) : CliStateM String := do
+def computePackageRev (pkgDir : FilePath) : CliStateM String := do
   let repo := GitRepo.mk pkgDir
   if (← repo.hasDiff) then
     logWarning s!"package has changes; \
@@ -693,15 +862,16 @@ private def computePackageRev (pkgDir : FilePath) : CliStateM String := do
       exit 1
   repo.getHeadRevision
 
-private def putCore
+def putCore
   (rev : GitRev)  (outputs : FilePath) (artDir : FilePath)
   (service : CacheService) (scope : CacheServiceScope)
-  (platform := CachePlatform.none) (toolchain := CacheToolchain.none)
+  (platform := CachePlatform.none) (toolchain := CacheToolchain.none) (overwrite := false)
+  (maxTransfers := defaultMaxTransfers)
 : LoggerIO Unit := do
   let map ← CacheMap.load outputs
   let descrs ← map.collectOutputDescrs
   let paths ← computeArtifactPaths descrs
-  service.uploadArtifacts ⟨descrs, rfl⟩ paths scope
+  service.uploadArtifacts ⟨descrs, rfl⟩ paths scope overwrite maxTransfers
   -- Mappings are uploaded after artifacts to allow downloads to assume that
   -- if the mappings exist, the artifacts should also exist
   service.uploadRevisionOutputs rev outputs scope platform toolchain
@@ -717,8 +887,6 @@ protected def put : CliM PUnit := do
   processOptions lakeOption
   let file ← takeArg "mappings"
   let opts ← getThe LakeOptions
-  let some scope := opts.scope?
-    | error "the `--scope` or `--repo` option must be set"
   if opts.rev?.isSome then
     error "the `--rev` option is not supported for `cache put`; \
       to upload artifacts for different revisions, use the staging workflow, \
@@ -729,11 +897,13 @@ protected def put : CliM PUnit := do
   let pkg ← match opts.package? with
     | some pkg => parsePackageSpec ws pkg
     | _ => pure ws.root
-  let platform := cachePlatform pkg (opts.platform?.getD .system)
-  let toolchain := cacheToolchain pkg (opts.toolchain?.getD ws.lakeEnv.cacheToolchain)
+  let platform := Internal.cachePlatform pkg (opts.platform?.getD .system)
+  let toolchain := Internal.cacheToolchain pkg (opts.toolchain?.getD ws.lakeEnv.cacheToolchain)
   let service ← computeUploadService opts.service? ws.lakeEnv ws.lakeConfig
+  let scope ← validateScope service opts.scope?
   let rev ← computePackageRev pkg.dir
   putCore rev file ws.lakeCache.artifactDir service scope platform toolchain
+    (overwrite := opts.overwrite?.getD false) (maxTransfers := opts.maxTransfers)
 
 protected def add : CliM PUnit := do
   processOptions lakeOption
@@ -751,14 +921,14 @@ protected def add : CliM PUnit := do
   let service? ← id do
     let some service := opts.service?
       | return none
-    unless (ws.findCacheService? service).isSome do
-      error (serviceNotFound service ws.lakeConfig.config.cache.services)
+    ws.validateCacheService service opts.scope?
     return some (.ofString service)
+  let scope := opts.scope?.getD .none
   let map ← CacheMap.load file
   let overwrite := opts.overwrite?.getD true
-  ws.lakeCache.writeMap localScope map service? opts.scope? overwrite
+  ws.lakeCache.writeMap localScope map service? scope overwrite
 
-private def stagingOutputsFile := "outputs.jsonl"
+def stagingOutputsFile := "outputs.jsonl"
 
 protected def stage : CliM PUnit := do
   processOptions lakeOption
@@ -814,9 +984,9 @@ protected def unstage : CliM PUnit := do
   let service? ← id do
     let some service := opts.service?
       | return none
-    unless (ws.findCacheService? service).isSome do
-      error (serviceNotFound service ws.lakeConfig.config.cache.services)
+    ws.validateCacheService service opts.scope?
     return some (.ofString service)
+  let scope := opts.scope?.getD .none
   let map ← CacheMap.load (stagingDir / stagingOutputsFile)
   let descrs ← map.collectOutputDescrs
   let artDir := ws.lakeCache.artifactDir
@@ -843,7 +1013,7 @@ protected def unstage : CliM PUnit := do
   unless ok do
     logError "failed to copy all outputs to the staging directory"
     exit 1
-  ws.lakeCache.writeMap localScope map service? opts.scope? overwrite
+  ws.lakeCache.writeMap localScope map service? scope overwrite
 
 protected def putStaged : CliM PUnit := do
   processOptions lakeOption
@@ -851,8 +1021,6 @@ protected def putStaged : CliM PUnit := do
   let stagingDir ← FilePath.mk <$> takeArg "staging directory"
   let some rev := opts.rev?
     | error "the `--rev` option must be set"
-  let some scope := opts.scope?
-    | error "the `--scope` or `--repo` option must be set"
   if opts.package?.isSome then
     error "the `--package` option does nothing for `cache put-staged`"
   noArgsRem do
@@ -861,16 +1029,23 @@ protected def putStaged : CliM PUnit := do
   let platform := opts.platform?.getD .none
   let toolchain := opts.toolchain?.getD .none
   let service ← computeUploadService opts.service? cfg.lakeEnv lakeCfg
+  let scope ← validateScope service opts.scope?
   let outputsFile := stagingDir / stagingOutputsFile
   putCore rev outputsFile stagingDir service scope platform toolchain
+    (overwrite := opts.overwrite?.getD false) (maxTransfers := opts.maxTransfers)
 
 protected def services : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
   noArgsRem do
-  let lakeEnv ← opts.computeEnv
-  let cfg  ← loadLakeConfig lakeEnv
-  cfg.config.cache.services.forM (IO.println ·.name)
+  let cfg ← mkLoadConfig opts
+  if (← configFileExists cfg.configFile) then
+    let ws ← loadWorkspace cfg
+    (collectCacheServices ws).forM (IO.println ·)
+  else
+    let cfg  ← loadLakeConfig cfg.lakeEnv
+    cfg.cacheServices.forM fun name _ =>
+      IO.println <| name.toString (escape := false)
 
 protected def clean : CliM PUnit := do
   processOptions lakeOption
@@ -909,6 +1084,7 @@ namespace script
 
 protected def list : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   noArgsRem do
     let ws ← loadWorkspace config
@@ -918,6 +1094,7 @@ protected def list : CliM PUnit := do
 
 protected nonrec def run : CliM PUnit := do
   processLeadingOptions lakeOption  -- between `lake [script] run` and `<name>`
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   let ws ← loadWorkspace config
   if let some spec ← takeArg? then
@@ -931,6 +1108,7 @@ protected nonrec def run : CliM PUnit := do
 
 protected def doc : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let spec ← takeArg "script name"
   let config ← mkLoadConfig (← getThe LakeOptions)
   noArgsRem do
@@ -970,6 +1148,7 @@ protected def init : CliM PUnit := do
 
 protected def build : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
@@ -995,11 +1174,13 @@ protected def build : CliM PUnit := do
 
 protected def checkBuild : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let pkg ← loadPackage (← mkLoadConfig (← getThe LakeOptions))
   noArgsRem do exit <| if pkg.defaultTargets.isEmpty then 1 else 0
 
 protected def query : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
@@ -1012,6 +1193,7 @@ protected def query : CliM PUnit := do
 
 protected def queryKind : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
@@ -1032,6 +1214,7 @@ protected def queryKind : CliM PUnit := do
 
 protected def resolveDeps : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {resolves := true}
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   noArgsRem do
@@ -1039,6 +1222,7 @@ protected def resolveDeps : CliM PUnit := do
 
 protected def update : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {resolves := true}
   let opts ← getThe LakeOptions
   let config ← mkLoadConfig opts
   let toUpdate := (← getArgs).foldl (·.insert <| stringToLegalOrSimpleName ·) {}
@@ -1046,6 +1230,7 @@ protected def update : CliM PUnit := do
 
 protected def pack : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let file? ← takeArg?
   noArgsRem do
   let ws ← loadWorkspace (← mkLoadConfig (← getThe LakeOptions))
@@ -1054,6 +1239,7 @@ protected def pack : CliM PUnit := do
 
 protected def unpack : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let file? ← takeArg?
   noArgsRem do
   let ws ← loadWorkspace (← mkLoadConfig (← getThe LakeOptions))
@@ -1079,6 +1265,7 @@ protected def cache : CliM PUnit := do
 
 protected def setupFile : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let loadConfig ← mkLoadConfig opts
   let buildConfig := mkBuildConfig opts
@@ -1092,8 +1279,35 @@ protected def setupFile : CliM PUnit := do
     | .error e => error s!"failed to parse header JSON: {e}"
   exit <| ← setupFile loadConfig filePath header buildConfig
 
+/--
+Collects the axioms of constants imported by a Lean file but whose bodies it has not loaded, from
+the private data of the imported modules, which must be up to date. The request is read from stdin.
+
+The `collect-axioms` command is used internally by Lean, e.g. for `#print axioms`.
+-/
+protected def collectAxioms : CliM PUnit := do
+  processOptions lakeOption
+  let opts ← getThe LakeOptions
+  let loadConfig ← mkLoadConfig opts
+  let leanFile ← takeArg "Lean file"
+  noArgsRem do
+  let req : Lean.CollectAxioms.Request ←
+    match Json.parse (← (← IO.getStdin).getLine) >>= fromJson? with
+    | .ok req => pure req
+    | .error e => error s!"failed to parse request JSON: {e}"
+  -- Without a configuration file, the modules are located via the search path of the request.
+  let importArts ← if (← realConfigFile loadConfig.configFile).toString.isEmpty then pure {} else
+    let ws ← loadWorkspace loadConfig
+    -- isModule: import private data as well
+    let header : Lean.ModuleHeader := { imports := req.imports, isModule := false }
+    let setup ← ws.runBuild (setupServerModule leanFile (← resolvePath leanFile) header)
+      (mkBuildConfig opts)
+    pure setup.importArts
+  IO.println (toJson (← Lean.CollectAxioms.handleRequest req importArts)).compress
+
 protected def test : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let ws ← loadWorkspace (← mkLoadConfig opts)
   noArgsRem do
@@ -1102,10 +1316,11 @@ protected def test : CliM PUnit := do
 
 protected def checkTest : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let pkg ← loadPackage (← mkLoadConfig (← getThe LakeOptions))
   noArgsRem do exit <| if pkg.testDriver.isEmpty then 1 else 0
 
-private def runBuiltinLint
+def runBuiltinLint
     (opts : LakeOptions) (ws : Workspace) (specifiedMods : Array Lean.Name)
     : CliM UInt32 := do
   let mods := if specifiedMods.isEmpty then ws.defaultTargetRoots else specifiedMods
@@ -1142,6 +1357,7 @@ private def runBuiltinLint
 protected def lint : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  sandboxed {writesProject := opts.builtinLint.mode == .recordExceptions}
   let ws ← loadWorkspace (← mkLoadConfig opts)
   let hasDriver := !ws.root.lintDriver.isEmpty && !opts.builtinOnly
   let pkgBuiltinLint := ws.root.config.builtinLint?
@@ -1161,6 +1377,7 @@ protected def lint : CliM PUnit := do
 
 protected def checkLint : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let pkg ← loadPackage (← mkLoadConfig (← getThe LakeOptions))
   noArgsRem do
   let hasLint := !pkg.lintDriver.isEmpty || pkg.config.builtinLint? == some true
@@ -1168,6 +1385,7 @@ protected def checkLint : CliM PUnit := do
 
 protected def clean : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   let ws ← loadWorkspace config
   let pkgSpecs ← takeArgs
@@ -1184,6 +1402,7 @@ protected def clean : CliM PUnit := do
 protected def shake : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  sandboxed {writesProject := opts.shake.fix}
   let config ← mkLoadConfig opts
   let ws ← loadWorkspace config
   -- Get remaining arguments as module names
@@ -1208,6 +1427,8 @@ protected def shake : CliM PUnit := do
 protected def comparator : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  unless opts.inadvisablyNoSandbox do
+    checkSandboxCompatibleOpts
   noArgsRem do
   let (leanInstall, lakeInstall) ← opts.getInstall
   -- The workspace is deliberately not loaded here: evaluating the project's configuration is code
@@ -1215,7 +1436,8 @@ protected def comparator : CliM PUnit := do
   let cfg ← mkLoadConfig opts
   exit <| ←
     Check.runComparator opts.comparatorConfig? opts.challengeFromExport? opts.solutionFromExport?
-      opts.paranoid opts.inadvisablyNoSandbox leanInstall lakeInstall cfg.wsDir
+      opts.paranoid opts.inadvisablyNoSandbox (opts.outFormat matches .json) leanInstall lakeInstall
+      cfg.wsDir
 
 /--
 The half of `lake check` that runs inside the sandbox, selected by `LAKE_CHECK_EXPORT`.
@@ -1238,6 +1460,8 @@ protected def checkExport : CliM PUnit := do
 protected def check : CliM PUnit := do
   processOptions lakeOption
   let opts ← getThe LakeOptions
+  unless opts.inadvisablyNoSandbox do
+    checkSandboxCompatibleOpts
   if (← IO.getEnv "LAKE_CHECK_EXPORT").isSome then
     lake.checkExport
   else
@@ -1247,7 +1471,7 @@ protected def check : CliM PUnit := do
     -- execution, and containing it is what the sandbox is for.
     let cfg ← mkLoadConfig opts
     exit <| ← Check.runCheck opts.checkFromExport? opts.paranoid opts.inadvisablyNoSandbox
-      leanInstall lakeInstall cfg.wsDir
+      (opts.outFormat matches .json) leanInstall lakeInstall cfg.wsDir
 
 protected def script : CliM PUnit := do
   if let some cmd ← takeArg? then
@@ -1261,12 +1485,14 @@ protected def script : CliM PUnit := do
 
 protected def serve : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {toleratesUnresolved := true}
   let opts ← getThe LakeOptions
   let args := opts.subArgs.toArray
   let config ← mkLoadConfig opts
   noArgsRem do exit <| ← serve config args
 
 protected def env : CliM PUnit := do
+  sandboxed
   let config ← mkLoadConfig (← getThe LakeOptions)
   let env ← do
     if (← configFileExists config.configFile) then
@@ -1282,6 +1508,7 @@ protected def env : CliM PUnit := do
     exit 0
 
 protected def exe : CliM PUnit := do
+  sandboxed
   let exeSpec ← takeArg "executable target"
   let args ← takeArgs
   let opts ← getThe LakeOptions
@@ -1304,6 +1531,7 @@ protected def samply : CliM PUnit := do
 
 protected def lean : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let leanFile ← takeArg "Lean file"
   let opts ← getThe LakeOptions
   noArgsRem do
@@ -1313,6 +1541,7 @@ protected def lean : CliM PUnit := do
 
 protected def translateConfig : CliM PUnit := do
   processOptions lakeOption
+  sandboxed {writesProject := true}
   let opts ← getThe LakeOptions
   let cfg ← mkLoadConfig opts
   let lang ← parseLangSpec (← takeArg "configuration language")
@@ -1345,6 +1574,7 @@ structure ReservoirConfig where
 
 protected def reservoirConfig : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let cfg ← mkLoadConfig opts
   let _ ← id do
@@ -1377,6 +1607,7 @@ protected def reservoirConfig : CliM PUnit := do
 
 protected def versionTags : CliM PUnit := do
   processOptions lakeOption
+  sandboxed
   let opts ← getThe LakeOptions
   let cfg ← mkLoadConfig opts
   noArgsRem do
@@ -1409,6 +1640,7 @@ def lakeCli : (cmd : String) → CliM PUnit
 | "upload"              => lake.upload
 | "cache"               => lake.cache
 | "setup-file"          => lake.setupFile
+| "collect-axioms"      => lake.collectAxioms
 | "test"                => lake.test
 | "check-test"          => lake.checkTest
 | "lint"                => lake.lint

@@ -2869,6 +2869,7 @@ theorem mergeWith_empty_right {f : α → β → β → β} {t : ExtHashMap α �
     t.mergeWith f ∅ = t :=
   mergeWith?_empty_right (f := fun a b₁ b₂ => some (f a b₁ b₂))
 
+@[simp]
 theorem mergeWith?_empty_left [EquivBEq α] [LawfulHashable α]
     {f : α → β → β → Option β} {t : ExtHashMap α β} :
     (∅ : ExtHashMap α β).mergeWith? f t = t :=

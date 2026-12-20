@@ -1,7 +1,4 @@
-ok: normal
-ok: append
-ok: srcOff-past-end
-ok: srcOff-bignum
-ok: destOff-bignum
-ok: len-bignum
-ok: all-bignum
+[1, 2, 3]
+[1, 2, 3, 10, 11]
+[1, 11, 12, 13]
+[1, 2, 3]

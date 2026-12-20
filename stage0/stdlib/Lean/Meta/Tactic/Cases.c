@@ -8556,7 +8556,7 @@ lean_inc(v_ctors_2900_);
 lean_dec_ref(v_inductiveVal_2899_);
 v___x_2901_ = lean_array_mk(v_ctors_2900_);
 lean_inc(v_majorFVarId_2878_);
-v___x_2902_ = l_Lean_MVarId_induction(v_mvarId_2877_, v_majorFVarId_2878_, v___y_2898_, v_givenNames_2879_, v___y_2896_, v___y_2895_, v___y_2894_, v___y_2897_);
+v___x_2902_ = l_Lean_MVarId_induction(v_mvarId_2877_, v_majorFVarId_2878_, v___y_2898_, v_givenNames_2879_, v___y_2897_, v___y_2896_, v___y_2895_, v___y_2894_);
 if (lean_obj_tag(v___x_2902_) == 0)
 {
 lean_object* v_a_2903_; lean_object* v___x_2905_; uint8_t v_isShared_2906_; uint8_t v_isSharedCheck_2911_; 
@@ -8658,8 +8658,8 @@ lean_inc(v_name_2927_);
 v___x_2928_ = l_Lean_mkCasesOnName(v_name_2927_);
 v___y_2894_ = v___y_2921_;
 v___y_2895_ = v___y_2922_;
-v___y_2896_ = v___y_2923_;
-v___y_2897_ = v___y_2924_;
+v___y_2896_ = v___y_2924_;
+v___y_2897_ = v___y_2923_;
 v___y_2898_ = v___x_2928_;
 goto v___jp_2893_;
 }
@@ -8670,10 +8670,10 @@ v___x_2934_ = lean_st_ref_get(v___y_2933_);
 if (v_useNatCasesAuxOn_2880_ == 0)
 {
 lean_dec(v___x_2934_);
-v___y_2921_ = v___y_2932_;
-v___y_2922_ = v___y_2931_;
+v___y_2921_ = v___y_2933_;
+v___y_2922_ = v___y_2932_;
 v___y_2923_ = v___y_2930_;
-v___y_2924_ = v___y_2933_;
+v___y_2924_ = v___y_2931_;
 goto v___jp_2920_;
 }
 else
@@ -8690,10 +8690,10 @@ v___x_2940_ = lean_name_eq(v_name_2938_, v___x_2939_);
 if (v___x_2940_ == 0)
 {
 lean_dec_ref(v_env_2937_);
-v___y_2921_ = v___y_2932_;
-v___y_2922_ = v___y_2931_;
+v___y_2921_ = v___y_2933_;
+v___y_2922_ = v___y_2932_;
 v___y_2923_ = v___y_2930_;
-v___y_2924_ = v___y_2933_;
+v___y_2924_ = v___y_2931_;
 goto v___jp_2920_;
 }
 else
@@ -8703,18 +8703,18 @@ v___x_2941_ = ((lean_object*)(l___private_Lean_Meta_Tactic_Cases_0__Lean_Meta_Ca
 v___x_2942_ = l_Lean_Environment_contains(v_env_2937_, v___x_2941_, v___x_2940_);
 if (v___x_2942_ == 0)
 {
-v___y_2921_ = v___y_2932_;
-v___y_2922_ = v___y_2931_;
+v___y_2921_ = v___y_2933_;
+v___y_2922_ = v___y_2932_;
 v___y_2923_ = v___y_2930_;
-v___y_2924_ = v___y_2933_;
+v___y_2924_ = v___y_2931_;
 goto v___jp_2920_;
 }
 else
 {
-v___y_2894_ = v___y_2932_;
-v___y_2895_ = v___y_2931_;
-v___y_2896_ = v___y_2930_;
-v___y_2897_ = v___y_2933_;
+v___y_2894_ = v___y_2933_;
+v___y_2895_ = v___y_2932_;
+v___y_2896_ = v___y_2931_;
+v___y_2897_ = v___y_2930_;
 v___y_2898_ = v___x_2941_;
 goto v___jp_2893_;
 }

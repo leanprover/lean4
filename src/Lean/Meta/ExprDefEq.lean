@@ -62,6 +62,21 @@ register_builtin_option backward.isDefEq.respectTransparency.types : Bool := {
 }
 
 /--
+Controls whether, when checking the type of an assignment to a metavariable whose type is a class
+(or a function type with a class codomain), the transparency is capped at `.instances` so an ambient
+`.default`/`.all` does not let semireducible definitions be unfolded. This applies to metavariables
+of every kind: synthetic ones for instance-implicit (`[..]`) arguments, natural ones such as those
+for `{..}` binders, and synthetic opaque ones such as `?_` and postponed tactic blocks.
+
+This option only has an effect when `backward.isDefEq.respectTransparency.types` is `true`.
+-/
+register_builtin_option backward.isDefEq.preventMistypedInstances : Bool := {
+  defValue := false
+  descr    := "if true, cap transparency at `.instances` when checking the type \
+  of an assignment to a metavariable whose type is a class"
+}
+
+/--
 Controls whether non-instance implicit arguments get their transparency bumped to
 `TransparencyMode.implicit` during `isDefEq`.
 
@@ -108,7 +123,8 @@ has the type tye metavariable was created with, at instance transparency (instea
 transparency, which is the default).
 
 This prevents type class search from assigning an instance whose type not as expected.
-See issue #9077.
+See issue #9077. When `backward.isDefEq.preventMistypedInstances` is `true`, the option
+concerns every metavariable of class type during instance search instead (see `isInstanceMVar`).
 
 With `true` (the default), assignments to such instance-typed metavariables are guarded by a type
 check at instance transparency. If that check fails, Lean tries to synthesize the metavariable,
@@ -358,23 +374,6 @@ inductive DefEqArgsFirstPassResult where
   | ok (postponedImplicit : Array Nat) (postponedHO : Array Nat)
 
 /--
-Ensure `MetaM` configuration is strong enough for checking definitional equality of
-implicit and instance-implict arguments as well as assigned mvar types. Bumps transparency to at
-least `.implicit`, so both `[instance_reducible]` and `[implicit_reducible]` unfold.
--/
-@[inline] def withImplicitConfig (x : MetaM α) : MetaM α := do
-  let old ← getTransparency
-  if old.lt .implicit then
-    trace[Meta.isDefEq.transparency]
-      "raising transparency {toString old} → implicit"
-  withAtLeastTransparency .implicit do
-    let cfg ← getConfig
-    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
-      x
-    else
-      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
-
-/--
   First pass for `isDefEqArgs`. We unify explicit arguments, *and* easy cases
   Here, we say a case is easy if it is of the form
 
@@ -449,19 +448,6 @@ private def isDefEqArgsFirstPass
           continue
       postponedImplicit := postponedImplicit.push i
   return .ok postponedImplicit postponedHO
-
-/--
-Like `withImplicitConfig`, but sets transparency to exactly `.instances`: instance-typed
-metavariable assignments must preserve the type at `.instances` even when the ambient
-transparency is higher.
--/
-@[inline] def withExactInstancesConfig (x : MetaM α) : MetaM α := do
-  withTransparency .instances do
-    let cfg ← getConfig
-    if cfg.beta && cfg.iota && cfg.zeta && cfg.zetaHave && cfg.zetaDelta && cfg.proj == .yesWithDelta then
-      x
-    else
-      withConfig (fun cfg => { cfg with beta := true, iota := true, zeta := true, zetaHave := true, zetaDelta := true, proj := .yesWithDelta }) x
 
 private partial def isDefEqArgs (f : Expr) (args₁ args₂ : Array Expr) : MetaM Bool := do
   unless args₁.size == args₂.size do return false
@@ -573,23 +559,39 @@ private partial def isDefEqBindingAux (lctx : LocalContext) (fvars : Array Expr)
   isDefEqBindingAux lctx #[] a b #[]
 
 /--
-Returns `true` if both `backward.isDefEq.respectTransparency` and `backward.isDefEq.respectTransparency.types` is true.
+Returns `true` if assignments to `mvarId` take the instance path of `checkTypesAndAssign`: their type
+is compared with `isInstanceTypeDefEqWith`, which holds the class application to exactly
+`.instances` transparency, and if that fails, the instance is synthesized
+(`synthInstanceTypedMVarAndUnify`).
 
-The option `backward.isDefEq.respectTransparency.types` is newer than ``backward.isDefEq.respectTransparency`,
-and is used to enable the transparency bump when checking metavariable assignments.
+While `backward.isDefEq.preventMistypedInstances` is `false`, these are the metavariables that
+instance search marks as instance-typed (`MVarId.markInstanceTyped`), under
+`backward.isDefEq.respectTransparency.instanceSearchTypes`.
 
-If `backward.isDefEq.respectTransparency` is `false`, then we automatically disable
-`backward.isDefEq.respectTransparency.types` too.
+While it is `true`, the decision depends on the type of `mvarId` (a class, or a function type with a
+class codomain) and on whether instance search is running, not on the mark or the kind of
+`mvarId`. During instance search, every metavariable of class type counts under
+`backward.isDefEq.respectTransparency.instanceSearchTypes`, and outside of it every one counts.
+Types exempted by `toleratesMistypedInstanceType` never count: their metavariables get the ordinary check of
+`checkTypesAndAssign` (at `.implicit`, or at `.default` under
+`backward.isDefEq.respectTransparency.types false`).
 -/
-abbrev respectTransparencyAtTypes : CoreM Bool := do
+private def isInstanceMVar (mvarId : MVarId) : MetaM Bool := do
   let flags ← getOptionFlags
-  return flags.respectTransparencyTypes && flags.respectTransparency
+  unless flags.preventMistypedInstances do
+    return flags.respectTransparencyInstanceSearchTypes && (← mvarId.isInstanceTyped)
+  if (← read).inTypeClassResolution && !flags.respectTransparencyInstanceSearchTypes then
+    return false
+  let type := (← mvarId.getDecl).type
+  let some className ← isClass? type | return false
+  return !(← toleratesMistypedInstanceType className type)
 
 /--
 Returns `true` if all metavariables whose types influence the type of `e`, a value assigned to an
 instance-typed metavariable unter `backward.isDefEq.respectTransparency.instanceSearchTypes`, are admissible. Admissible are:
 
-* instance-typed metavariables: their own assignments are subject to the same restriction;
+* instance-typed metavariables (see `isInstanceMVar`): their own assignments are subject to the
+  same restriction;
 * metavariables `isDefEq` cannot assign (from an outer `MetavarContext` depth, or synthetic
   opaque): the current instance search cannot commit them to a wrong-typed value, and their
   eventual assignment is governed by whoever created them.
@@ -620,7 +622,7 @@ where
       if let some d ← getDelayedMVarAssignment? mvarId then
         go (mkMVar d.mvarIdPending)
       else
-        mvarId.isInstanceTyped <||> mvarId.isReadOnlyOrSyntheticOpaque
+        mvarId.isReadOnlyOrSyntheticOpaque <||> isInstanceMVar mvarId
     | .app f _ => go f
     | .lam _ _ b _ => go b
     | .letE _ _ v b _ => go v <&&> go b
@@ -629,55 +631,45 @@ where
     | _ => return true
 
 /--
-Type check for assignments to instance-typed metavariables: the value's type must agree with
-the metavariable's type at `.instances` transparency.
-
-When the types are function types We accept the value as long as the codomain agrees at
-`.instances` for the metavariable type's own binders. Without this, eta reduction would change
-whether an instance is accepted. The full types must still agree at the ordinary transparency,
-ensuring the assignment remains type-correct.
-
-The reason for being lenient with regard to the binder types is that `tryResolve` eta-reduces
-answers, so `fun i : α => inst i` becomes `inst`, whose inferred type might have a different
-binder type.
--/
-private def checkTypesForInstanceTypedMVarAssignment (mvarType vType v : Expr) : MetaM Bool := do
-  if (← withExactInstancesConfig <| Meta.isExprDefEqAux mvarType vType) then
-    return true
-
-  unless mvarType.isForall do return false
-  let okAtHigherTransparency ←
-    if (← respectTransparencyAtTypes) then
-      withImplicitConfig <| Meta.isExprDefEqAux mvarType vType
-    else
-      withInferTypeConfig <| Meta.isExprDefEqAux mvarType vType
-  unless okAtHigherTransparency do return false
-  forallTelescope mvarType fun xs body => do
-    withExactInstancesConfig <| Meta.isExprDefEqAux body (← inferType (mkAppN v xs))
-
-/--
-Fallback for assignments to instance-typed metavariables under
-`backward.isDefEq.respectTransparency.instanceSearchTypes` when the candidate value `v` is not directly acceptable:
-synthesize the instance for the metavariable's type, assign it, and require `v` to be
-definitionally equal to the synthesized instance. Fails without modifying the state if synthesis
-fails or if `v` does not match the synthesized instance.
+Fallback for assignments to metavariables for which `isInstanceMVar` holds, when the candidate value
+`v` is not directly acceptable: synthesize the instance for the metavariable's type, assign it, and
+require `v` to be definitionally equal to the synthesized instance. Fails without modifying the
+state if synthesis fails or if `v` does not match the synthesized instance.
 
 This fallback helps when we try to assign an instance to a metavariable that technically has the
 wrong type, but which is definitionally equal to an instance of the right type. Without the
 fallback, assigning the metavariable would fail, surprising to the user.
 -/
 private def synthInstanceTypedMVarAndUnify (mvar v : Expr) : MetaM Bool := do
+  -- The option that decides whether `isInstanceMVar` holds, for the diagnostics below.
+  let option := if (← read).inTypeClassResolution then
+    `backward.isDefEq.respectTransparency.instanceSearchTypes
+  else
+    `backward.isDefEq.preventMistypedInstances
   checkpointDefEq do
-    unless (← Meta.synthPending mvar.mvarId!) do
+    let mvarId := mvar.mvarId!
+    -- `synthPending` does not synthesize synthetic opaque metavariables, so synthesize into a fresh
+    -- synthetic one with the same context and type.
+    let synthesized ← if (← mvarId.getKind).isSyntheticOpaque then
+        let decl ← mvarId.getDecl
+        let aux ← mkFreshExprMVarAt decl.lctx decl.localInstances decl.type .synthetic
+        if (← Meta.synthPending aux.mvarId!) then
+          mvarId.assign (← instantiateMVars aux)
+          pure true
+        else
+          pure false
+      else
+        Meta.synthPending mvarId
+    unless synthesized do
       if (← isDiagnosticsEnabled) then
-        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe candidate value{indentExpr v}\nwas rejected and the instance could not be synthesized directly.\nWorkaround: `set_option backward.isDefEq.respectTransparency.instanceSearchTypes false`"
+        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe candidate value{indentExpr v}\nwas rejected and the instance could not be synthesized directly.\nWorkaround: `set_option {option} false`"
       return false
     let inst ← instantiateMVars mvar
     if (← Meta.isExprDefEqAux v inst) then
       return true
     else
       if (← isDiagnosticsEnabled) then
-        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe rejected candidate value{indentExpr v}\nis not definitionally equal to the synthesized instance{indentExpr inst}\nWorkaround: `set_option backward.isDefEq.respectTransparency.instanceSearchTypes false`"
+        trace[diagnostics] "failure when assigning instance metavariable with type{indentExpr (← inferType mvar)}\nthe rejected candidate value{indentExpr v}\nis not definitionally equal to the synthesized instance{indentExpr inst}\nWorkaround: `set_option {option} false`"
       return false
 
 private def checkTypesAndAssign (mvar : Expr) (v : Expr) : MetaM Bool :=
@@ -685,7 +677,7 @@ private def checkTypesAndAssign (mvar : Expr) (v : Expr) : MetaM Bool :=
     if !mvar.isMVar then
       trace[Meta.isDefEq.assign.checkTypes] "metavariable expected"
       return false
-    if (← mvar.mvarId!.isInstanceTyped) && (← getOptionFlags).respectTransparencyInstanceSearchTypes then
+    if (← isInstanceMVar mvar.mvarId!) then
       -- The value assigned to an instance-typed metavariable must have the expected type up to
       -- instance transparency: either the candidate value `v` already is such a value, or we
       -- synthesize the instance now and require the candidate to be definitionally equal to the
@@ -697,7 +689,7 @@ private def checkTypesAndAssign (mvar : Expr) (v : Expr) : MetaM Bool :=
       if (← spineMVarsAdmissible v) then
         let mvarType ← inferType mvar
         let vType ← inferType v
-        if (← checkTypesForInstanceTypedMVarAssignment mvarType vType v) then
+        if (← isInstanceTypeDefEqWith Meta.isExprDefEqAux mvarType vType) then
           mvar.mvarId!.assign v
           return true
       synthInstanceTypedMVarAndUnify mvar v

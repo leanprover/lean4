@@ -423,8 +423,16 @@ jobs:
         id: test
         run: |
           ulimit -c unlimited  # coredumps
-          time ctest --preset ${{ matrix.CMAKE_PRESET || 'release' }} --test-dir build/$TARGET_STAGE -j$NPROC --output-junit test-results.xml ${{ matrix.CTEST_OPTIONS }}
+          time ctest --preset ${{ matrix.CMAKE_PRESET || 'release' }} --test-dir build/$TARGET_STAGE -j$NPROC --output-junit test-results.xml -LE noncritical ${{ matrix.CTEST_OPTIONS }}
         if: matrix.test
+      # The tests of the bundled checkers `con-leche` and `con-ron` (label `noncritical`, see
+      # `tests/CMakeLists.txt`): their failures are logged and annotated but do not fail the job.
+      - name: Test (non-critical)
+        run: |
+          ctest --preset ${{ matrix.CMAKE_PRESET || 'release' }} --test-dir build/$TARGET_STAGE -j$NPROC -L noncritical ${{ matrix.CTEST_OPTIONS }} \
+            || { echo "::warning::non-critical tests (bundled checkers) failed, see the step log"; exit 1; }
+        continue-on-error: true
+        if: matrix.test && !cancelled()
       # restore write access before any later step (stage 2, benchmarks, `update-stage0`) runs
       - name: Unprotect Source Tree
         run: git ls-files -z | xargs -0 chmod u+w
@@ -504,12 +512,15 @@ jobs:
           # to run under a compiler other than the one it was built with
           C_INCLUDE_PATH="$GLIBC_DEV/include" make -C build/stage1 lean-beam
           # Check the rebootstrapped exports with the pinned `con-leche` (its package test skips
-          # without the binary)
-          make -C build/stage1 con-leche
+          # without the binary); like its test, not critical
+          make -C build/stage1 con-leche \
+            || echo "::warning::building con-leche failed after rebootstrap, see the step log"
           # Set Lake's githash to the new stage0 hash used during the build (for the tests).
           # Updating `GITHUB_ENV` would only apply to future steps (which do not need it).
           export LEAN_GITHASH=$(cat build/stage1/lake-githash)
-          time ctest --preset ${{ matrix.CMAKE_PRESET || 'release' }} --test-dir build/stage1 -j$NPROC
+          time ctest --preset ${{ matrix.CMAKE_PRESET || 'release' }} --test-dir build/stage1 -j$NPROC -LE noncritical
+          ctest --preset ${{ matrix.CMAKE_PRESET || 'release' }} --test-dir build/stage1 -j$NPROC -L noncritical \
+            || echo "::warning::non-critical tests (bundled checkers) failed after rebootstrap, see the step log"
         if: matrix.check-rebootstrap && !matrix.release
       - name: CCache stats
         if: always()

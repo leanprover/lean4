@@ -578,7 +578,7 @@ def delabApp : Delab := do
         withMDatasOptions delabConst
       else if ← pure e.consumeMData.isFVar <&&> not <$> (pure e.isMData <&&> getPPOption getPPMData) then
         -- Delaborate without inserting any `@`, since it might not be appropriate
-        withMDatasOptions delabFVarCore
+        withMDatasOptions <| withAnnotateTermInfoUnlessAnnotated delabFVarCore
       else
         delab
     if insertExplicit then addBlockImplicit stx else pure stx

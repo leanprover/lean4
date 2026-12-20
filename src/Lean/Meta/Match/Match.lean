@@ -1224,7 +1224,8 @@ private builtin_initialize matcherExt : EnvExtension (PHashMap MatcherKey Name) 
 
 /-- Similar to `mkAuxDefinition`, but uses the cache `matcherExt`.
    It also returns an Boolean that indicates whether a new matcher function was added to the environment or not. -/
-def mkMatcherAuxDefinition (name : Name) (type : Expr) (value : Expr) (isSplitter : Bool) : MetaM (Expr × Option (MatcherInfo → MetaM Unit)) := do
+def mkMatcherAuxDefinition (name : Name) (type : Expr) (value : Expr) (isSplitter : Bool)
+    (asTheorem := false) : MetaM (Expr × Option (MatcherInfo → MetaM Unit)) := do
   trace[Meta.Match.debug] "{name} : {type} := {value}"
   let compile := bootstrap.genMatcherCode.get (← getOptions)
   let result ← Closure.mkValueTypeClosure type value (zetaDelta := false)
@@ -1241,27 +1242,34 @@ def mkMatcherAuxDefinition (name : Name) (type : Expr) (value : Expr) (isSplitte
   match nameNew? with
   | some nameNew => return (mkMatcherConst nameNew, none)
   | none =>
-    let decl := Declaration.defnDecl (← mkDefinitionValInferringUnsafe name result.levelParams.toList
-      result.type result.value .abbrev)
-    trace[Meta.Match.debug] "{name} : {result.type} := {result.value}"
-    let addMatcher : MatcherInfo → MetaM Unit := fun mi => do
-      -- matcher bodies should always be exported, if not private anyway
-      withExporting do
+    let addMatcher : MatcherInfo → MetaM Unit ← if asTheorem then
+      let decl := Declaration.thmDecl {
+        name, levelParams := result.levelParams.toList, type := result.type, value := result.value }
+      pure fun _ => do
         addDecl decl
-      -- If `matcher` is not private, mark it `[instance_reducible]` so that TC synthesis
-      -- can unfold it. Matchers aren't strictly type class instances, but TC instances often
-      -- contain `match` expressions in their bodies (e.g. `instance : Decidable (match ...)`),
-      -- and these matchers must unfold at `.instances` transparency to compare instance terms.
-      unless isPrivateName name do
-        setReducibilityStatus name .instanceReducible
-      unless isSplitter do
-        modifyEnv fun env => matcherExt.modifyState env fun s => s.insert key name
-        addMatcherInfo name mi
-      if compile then
-        setInlineAttribute name
-      enableRealizationsForConst name
-      if compile then
-        compileDecl decl
+        enableRealizationsForConst name
+    else
+      let decl := Declaration.defnDecl (← mkDefinitionValInferringUnsafe name result.levelParams.toList
+        result.type result.value .abbrev)
+      trace[Meta.Match.debug] "{name} : {result.type} := {result.value}"
+      pure fun mi => do
+        -- matcher bodies should always be exported, if not private anyway
+        withExporting do
+          addDecl decl
+        -- If `matcher` is not private, mark it `[instance_reducible]` so that TC synthesis
+        -- can unfold it. Matchers aren't strictly type class instances, but TC instances often
+        -- contain `match` expressions in their bodies (e.g. `instance : Decidable (match ...)`),
+        -- and these matchers must unfold at `.instances` transparency to compare instance terms.
+        unless isPrivateName name do
+          setReducibilityStatus name .instanceReducible
+        unless isSplitter do
+          modifyEnv fun env => matcherExt.modifyState env fun s => s.insert key name
+          addMatcherInfo name mi
+        if compile then
+          setInlineAttribute name
+        enableRealizationsForConst name
+        if compile then
+          compileDecl decl
     return (mkMatcherConst name, some addMatcher)
 
 structure MkMatcherInput where
@@ -1270,6 +1278,11 @@ structure MkMatcherInput where
   discrInfos  : Array DiscrInfo
   lhss        : List AltLHS
   isSplitter  : Option Overlaps := none
+  /--
+  Add the matcher as a theorem. Only valid for splitters (`isSplitter.isSome`) whose `matchType`
+  is a proposition.
+  -/
+  asTheorem   : Bool := false
 
 def MkMatcherInput.numDiscrs (m : MkMatcherInput) :=
   m.discrInfos.size
@@ -1310,7 +1323,7 @@ The generated matcher has the structure described at `MatcherInfo`. The motive a
 where `v` is a universe parameter or 0 if `B[a_1, ..., a_n]` is a proposition.
 -/
 def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor input do
-  let {matcherName, matchType, discrInfos, lhss, isSplitter} := input
+  let {matcherName, matchType, discrInfos, lhss, isSplitter, ..} := input
   let numDiscrs := discrInfos.size
   checkNumPatterns numDiscrs lhss
   forallBoundedTelescope matchType numDiscrs fun discrs matchTypeBody => do
@@ -1334,6 +1347,7 @@ def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor
        ```
        which is defined **before** `Int.decLt` -/
     let (matcher, addMatcher) ← mkMatcherAuxDefinition matcherName type val (isSplitter := input.isSplitter.isSome)
+      (asTheorem := input.asTheorem)
     trace[Meta.Match.debug] "matcher levels: {matcher.getAppFn.constLevels!}, uElim: {uElimGen}"
     let uElimPos? ← getUElimPos? matcher.getAppFn.constLevels! uElimGen
     discard <| isLevelDefEq uElimGen uElim
@@ -1356,7 +1370,8 @@ def mkMatcher (input : MkMatcherInput) : MetaM MatcherResult := withCleanLCtxFor
       matcher,
       counterExamples := s.counterExamples,
       unusedAltIdxs := unusedAltIdxs.reverse,
-      addMatcher
+      addMatcher,
+      altInfos
     }
 
   let motiveType ← mkForallFVars discrs (mkSort uElimGen)

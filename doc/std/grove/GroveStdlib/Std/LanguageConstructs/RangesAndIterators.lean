@@ -33,7 +33,7 @@ def rangesAndIterators : Section where
     ``Std.LawfulDeterministicIterator, ``Std.Iterators.FinitenessRelation,
     ``Std.Iterators.FinitenessRelation.Rel, ``Std.Iterators.ProductivenessRelation,
     ``Std.Iterators.ProductivenessRelation.Rel, ``Std.IterM.Partial, ``Std.IterM.Total,
-    ``Std.IteratorLoop.rel, ``Std.IteratorLoop.WellFounded, ``Std.IteratorLoop,
+    ``Std.IteratorLoop.Rel, ``Std.IteratorLoop.WellFounded, ``Std.IteratorLoop,
     ``Std.LawfulIteratorLoop, ``Std.Iter.Partial, ``Std.Iter.Total, ``Std.Iterators.PostconditionT,
     ``Std.Iterators.PostconditionT.Property, ``Std.Iterators.Types.FilterMap,
     ``Std.Iterators.Types.Map, ``Std.Iterators.Types.FilterMap.PlausibleStep,

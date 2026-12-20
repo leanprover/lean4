@@ -372,11 +372,16 @@ public def tryMkBackwardRuleFromSpec (specThm : SpecTheorem) (info : WPApp)
   let_expr PartialOrder.rel Pred' _cl' pre rhs := specType
     | throwError "target not a partial order ⊑ application {specType}"
   guard <| ← isDefEqGuarded info.Pred Pred'
-  let_expr Std.WP.wp _Prog' _Value' _Pred' _EPred' _instPO' _instEPO' instWP' prog postSpec epostsSpec := rhs
+  let_expr Std.WP.wp Prog' Value' _Pred' _EPred' _instPO' _instEPO' instWP' prog postSpec epostsSpec := rhs
     | throwError "target not a wp application {rhs}"
   -- `withDefault`: the goal can carry a registered `WP` instance (e.g. `Id.wpInst`) while the
   -- spec spells it as the interpretation of a `MonadicWP` binder at the result type.
-  guard <| ← withDefault <| isDefEqGuarded info.instWP instWP'
+  let info ← if ← withDefault <| isDefEqGuarded info.instWP instWP' then pure info else
+    -- For `readReg r : M (T r)`, the instance `EStateM.wpInst Unit σ (T r)` depends on `r`, which
+    -- only the program fixes. The rule then concludes with the spec's own program type, value type
+    -- and `WP` instance, and applying it checks that instance against the goal's.
+    guard <| (← instantiateMVars instWP').hasAnyMVar (← getMVars (← instantiateMVars prog)).contains
+    pure { info with args := info.args |>.set! 0 Prog' |>.set! 1 Value' |>.set! 6 instWP' }
   -- Synthesize the spec's remaining instance arguments, its orders and laws, once for the rule;
   -- left open, `BackwardRule.apply` synthesizes them at every application.
   let specGoal := (← mkFreshExprMVar specType).mvarId!

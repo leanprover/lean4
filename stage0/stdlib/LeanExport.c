@@ -768,10 +768,12 @@ int main(int argc, char ** argv) {
   if (lean_io_result_is_ok(res)) {
     int ret = 0;
     lean_dec_ref(res);
+    lean_finalize_for_exit_with_code(ret);
     return ret;
   } else {
     lean_io_result_show_error(res);
     lean_dec_ref(res);
+    lean_finalize_for_exit_with_code(1);
     return 1;
   }
 }

@@ -4759,7 +4759,7 @@ _start:
 {
 if (lean_obj_tag(v_id_1561_) == 1)
 {
-lean_object* v_pre_1563_; lean_object* v_str_1564_; lean_object* v_imported_1565_; lean_object* v_ctx_1566_; lean_object* v_scopes_1567_; lean_object* v___x_1568_; lean_object* v_id_1569_; uint8_t v___y_1571_; lean_object* v___y_1572_; lean_object* v___y_1583_; uint8_t v___y_1584_; lean_object* v___y_1585_; uint8_t v___y_1591_; 
+lean_object* v_pre_1563_; lean_object* v_str_1564_; lean_object* v_imported_1565_; lean_object* v_ctx_1566_; lean_object* v_scopes_1567_; lean_object* v___x_1568_; lean_object* v_id_1569_; uint8_t v___y_1571_; lean_object* v___y_1572_; uint8_t v___y_1583_; lean_object* v___y_1584_; lean_object* v___y_1585_; uint8_t v___y_1591_; 
 v_pre_1563_ = lean_ctor_get(v_id_1561_, 0);
 lean_inc(v_pre_1563_);
 v_str_1564_ = lean_ctor_get(v_id_1561_, 1);
@@ -4833,7 +4833,7 @@ v___jp_1582_:
 lean_object* v___x_1586_; 
 lean_inc(v_id_1569_);
 lean_inc_ref(v_env_1556_);
-v___x_1586_ = l___private_Lean_ResolveName_0__Lean_ResolveName_resolvePrivateName(v_env_1556_, v_opts_1557_, v___y_1584_, v_id_1569_);
+v___x_1586_ = l___private_Lean_ResolveName_0__Lean_ResolveName_resolvePrivateName(v_env_1556_, v_opts_1557_, v___y_1583_, v_id_1569_);
 if (lean_obj_tag(v___x_1586_) == 1)
 {
 lean_object* v_val_1587_; lean_object* v___x_1588_; lean_object* v___x_1589_; 
@@ -4842,17 +4842,17 @@ lean_inc(v_val_1587_);
 lean_dec_ref_known(v___x_1586_, 1);
 v___x_1588_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_1588_, 0, v_val_1587_);
-lean_ctor_set(v___x_1588_, 1, v___y_1583_);
+lean_ctor_set(v___x_1588_, 1, v___y_1584_);
 v___x_1589_ = l_List_appendTR___redArg(v___x_1588_, v___y_1585_);
-v___y_1571_ = v___y_1584_;
+v___y_1571_ = v___y_1583_;
 v___y_1572_ = v___x_1589_;
 goto v___jp_1570_;
 }
 else
 {
 lean_dec(v___x_1586_);
-lean_dec(v___y_1583_);
-v___y_1571_ = v___y_1584_;
+lean_dec(v___y_1584_);
+v___y_1571_ = v___y_1583_;
 v___y_1572_ = v___y_1585_;
 goto v___jp_1570_;
 }
@@ -4878,8 +4878,8 @@ lean_inc_ref(v_env_1556_);
 v___x_1594_ = l___private_Lean_ResolveName_0__Lean_ResolveName_containsDeclOrReserved(v_env_1556_, v___y_1591_, v_id_1569_);
 if (v___x_1594_ == 0)
 {
-v___y_1583_ = v___x_1592_;
-v___y_1584_ = v___y_1591_;
+v___y_1583_ = v___y_1591_;
+v___y_1584_ = v___x_1592_;
 v___y_1585_ = v___x_1592_;
 goto v___jp_1582_;
 }
@@ -4890,8 +4890,8 @@ lean_inc(v_id_1569_);
 v___x_1595_ = lean_alloc_ctor(1, 2, 0);
 lean_ctor_set(v___x_1595_, 0, v_id_1569_);
 lean_ctor_set(v___x_1595_, 1, v___x_1592_);
-v___y_1583_ = v___x_1592_;
-v___y_1584_ = v___y_1591_;
+v___y_1583_ = v___y_1591_;
+v___y_1584_ = v___x_1592_;
 v___y_1585_ = v___x_1595_;
 goto v___jp_1582_;
 }
@@ -6793,8 +6793,8 @@ if (v___x_2575_ == 0)
 {
 lean_object* v___x_2576_; 
 lean_dec_ref(v_toMonadRef_2569_);
-lean_dec_ref_known(v_stx_2564_, 4);
 lean_dec(v_toBind_2567_);
+lean_dec_ref_known(v_stx_2564_, 4);
 lean_dec(v_k_2565_);
 v___x_2576_ = lean_apply_2(v_toPure_2568_, lean_box(0), v_pre_2574_);
 return v___x_2576_;

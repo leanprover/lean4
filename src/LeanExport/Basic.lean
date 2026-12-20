@@ -57,12 +57,23 @@ public structure Context where
   /-- The output not yet written to stdout. -/
   out : IO.Ref ByteArray
 
+/--
+An expression compared with `Expr.equal`, so that expressions that differ only in binder names or
+binder information get separate export nodes. The kernel tells nested inductive occurrences apart
+by binder information.
+-/
+public structure ExprKey where
+  expr : Expr
+
+public instance : BEq ExprKey := ⟨fun a b => a.expr.equal b.expr⟩
+public instance : Hashable ExprKey := ⟨fun a => a.expr.hash⟩
+
 public structure State where
   visitedNames : HashMap Name Nat := HashMap.emptyWithCapacity 200000 |>.insert .anonymous 0
   visitedLevels : HashMap Level Nat := HashMap.emptyWithCapacity 1000 |>.insert .zero 0
-  visitedExprs : HashMap Expr Nat := HashMap.emptyWithCapacity 10000000
+  visitedExprs : HashMap ExprKey Nat := HashMap.emptyWithCapacity 10000000
   visitedConstants : NameHashSet := {}
-  noMDataExprs : HashMap Expr Expr := HashMap.emptyWithCapacity 100000
+  noMDataExprs : HashMap ExprKey Expr := HashMap.emptyWithCapacity 100000
   exportMData : Bool := false
   exportUnsafe : Bool := false
   ignoreMissing : Bool := false
@@ -163,7 +174,7 @@ def dumpNames (uparams : List Name) : M (List Nat) :=
   uparams.mapM dumpName
 
 def removeMData (e : Expr) : M Expr := do
-  if let some x := (← get).noMDataExprs[e]? then
+  if let some x := (← get).noMDataExprs[ExprKey.mk e]? then
     return x
   let e' ← match e with
   | .mdata _ e' => removeMData e'
@@ -173,18 +184,14 @@ def removeMData (e : Expr) : M Expr := do
     pure <| e.updateApp! (← removeMData f) (← removeMData a)
   | .lam _ d b _ =>
     pure <| e.updateLambdaE! (← removeMData d) (← removeMData b)
-  | .letE _ d v b _ =>
-    -- Normalize `nonDep` to `false` to avoid duplicate expression indices.
-    -- Lean's `BEq` for `Expr` considers the `nonDep` flag, but external type checkers
-    -- (e.g., nanoda_lib) treat expressions as identical regardless of this optimization hint.
-    -- Without normalization, the same expression can get different indices, causing parse errors.
-    -- See: https://github.com/ammkrn/lean4export/commit/eb023e5
-    pure <| e.updateLet! (← removeMData d) (← removeMData v) (← removeMData b) false
+  | .letE _ d v b nondep =>
+    -- `nondep` is kept: the kernel tells apart nested inductive occurrences that differ in it.
+    pure <| e.updateLet! (← removeMData d) (← removeMData v) (← removeMData b) nondep
   | .forallE _ d b _ =>
     pure <| e.updateForallE! (← removeMData d) (← removeMData b)
   | .proj _ _ e2 =>
     pure <| e.updateProj! (← removeMData e2)
-  modify (fun st => { st with noMDataExprs := st.noMDataExprs.insert e e' })
+  modify (fun st => { st with noMDataExprs := st.noMDataExprs.insert ⟨e⟩ e' })
   pure e'
 
 mutual
@@ -193,11 +200,11 @@ public partial def dumpExprAux (e : Expr) : M Nat := do
   match e with
   | .mdata a e' =>
     -- the record type drops the annotation, so this line is written from its rendered data
-    getIdx e (·.visitedExprs) ({ · with visitedExprs := · })
+    getIdx (ExprKey.mk e) (·.visitedExprs) ({ · with visitedExprs := · })
       (write := fun i (d, e) => writeMdataLine i d e) do
       return (a.toJson.compress, ← dumpExprAux e')
   | _ =>
-  getIdx e (·.visitedExprs) ({ · with visitedExprs := · })
+  getIdx (ExprKey.mk e) (·.visitedExprs) ({ · with visitedExprs := · })
     (write := fun i r => writeLine (.expr i r)) do
     match e with
     | .fvar .. | .mvar .. => panic! "cannot export free variables or metavariables"
@@ -254,7 +261,7 @@ public partial def dumpExpr (e : Expr) : M Nat := do
 
 public partial def dumpConstant (c : Name) : M Unit := do
   let some declar := (← read).env.find? c
-    | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
+    | if (← get).ignoreMissing then return else throw <| .userError s!"Constant {c} not found in environment."
   if ((declar.isUnsafe || declar.isPartial) && !(← get).exportUnsafe) || (← get).visitedConstants.contains c then
     return
   modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
@@ -286,7 +293,7 @@ public partial def dumpConstant (c : Name) : M Unit := do
     dumpConstant ``Eq
     for c in [`Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind] do
       let some (.quotInfo val) := (← read).env.find? c
-        | if (← get).ignoreMissing then return else panic! s!"Constant {c} not found in environment."
+        | if (← get).ignoreMissing then return else throw <| .userError s!"Constant {c} not found in environment."
       modify fun st => { st with visitedConstants := st.visitedConstants.insert c }
       dumpObj <| .quot (← dumpCV val.toConstantVal) val.kind.spelling
   | .inductInfo baseIndVal => do

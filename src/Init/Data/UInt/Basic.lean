@@ -317,12 +317,12 @@ protected def UInt16.shiftRight (a b : UInt16) : UInt16 := ⟨a.toBitVec >>> (UI
 Strict inequality of 16-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-protected def UInt16.lt (a b : UInt16) : Prop := a.toBitVec < b.toBitVec
+protected def UInt16.LT (a b : UInt16) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of 16-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt16.le (a b : UInt16) : Prop := a.toBitVec ≤ b.toBitVec
+protected def UInt16.LE (a b : UInt16) : Prop := a.toBitVec ≤ b.toBitVec
 
 instance : Add UInt16       := ⟨UInt16.add⟩
 instance : Sub UInt16       := ⟨UInt16.sub⟩
@@ -334,8 +334,20 @@ set_option linter.deprecated false in
 instance : HMod UInt16 Nat UInt16 := ⟨UInt16.modn⟩
 
 instance : Div UInt16       := ⟨UInt16.div⟩
-instance : LT UInt16        := ⟨UInt16.lt⟩
-instance : LE UInt16        := ⟨UInt16.le⟩
+instance : LT UInt16        := ⟨UInt16.LT⟩
+instance : LE UInt16        := ⟨UInt16.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated UInt8.LT (since := "2026-12-11")] protected abbrev UInt8.lt := @UInt8.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt8.LE (since := "2026-12-11")] protected abbrev UInt8.le := @UInt8.LE
+
+set_option linter.missingDocs false in
+@[deprecated UInt16.LT (since := "2026-12-11")] protected abbrev UInt16.lt := @UInt16.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt16.LE (since := "2026-12-11")] protected abbrev UInt16.le := @UInt16.LE
 
 /--
 Bitwise complement, also known as bitwise negation, for 16-bit unsigned integers. Usually accessed
@@ -513,12 +525,18 @@ natural numbers. Usually accessed via the `<` operator.
 -/
 -- These need to be exposed as `Init.Prelude` already has an instance for bootstrapping purposes and
 -- they should be defeq
-protected def UInt32.lt (a b : UInt32) : Prop := a.toBitVec < b.toBitVec
+protected def UInt32.LT (a b : UInt32) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of 32-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt32.le (a b : UInt32) : Prop := a.toBitVec ≤ b.toBitVec
+protected def UInt32.LE (a b : UInt32) : Prop := a.toBitVec ≤ b.toBitVec
+
+set_option linter.missingDocs false in
+@[deprecated UInt32.LT (since := "2026-12-11")] protected abbrev UInt32.lt := @UInt32.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt32.LE (since := "2026-12-11")] protected abbrev UInt32.le := @UInt32.LE
 
 instance : Mul UInt32       := ⟨UInt32.mul⟩
 instance : Pow UInt32 Nat   := ⟨UInt32.pow⟩
@@ -682,12 +700,12 @@ protected def UInt64.shiftRight (a b : UInt64) : UInt64 := ⟨a.toBitVec >>> (UI
 Strict inequality of 64-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-protected def UInt64.lt (a b : UInt64) : Prop := a.toBitVec < b.toBitVec
+protected def UInt64.LT (a b : UInt64) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of 64-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt64.le (a b : UInt64) : Prop := a.toBitVec ≤ b.toBitVec
+protected def UInt64.LE (a b : UInt64) : Prop := a.toBitVec ≤ b.toBitVec
 
 instance : Add UInt64       := ⟨UInt64.add⟩
 instance : Sub UInt64       := ⟨UInt64.sub⟩
@@ -699,8 +717,14 @@ set_option linter.deprecated false in
 instance : HMod UInt64 Nat UInt64 := ⟨UInt64.modn⟩
 
 instance : Div UInt64       := ⟨UInt64.div⟩
-instance : LT UInt64        := ⟨UInt64.lt⟩
-instance : LE UInt64        := ⟨UInt64.le⟩
+instance : LT UInt64        := ⟨UInt64.LT⟩
+instance : LE UInt64        := ⟨UInt64.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated UInt64.LT (since := "2026-12-11")] protected abbrev UInt64.lt := @UInt64.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt64.LE (since := "2026-12-11")] protected abbrev UInt64.le := @UInt64.LE
 
 /--
 Bitwise complement, also known as bitwise negation, for 64-bit unsigned integers. Usually accessed

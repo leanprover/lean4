@@ -14,12 +14,16 @@ SYSROOT="$("$LAKE" env printenv LEAN_SYSROOT)"
 BUNDLED=(leanchecker-paranoid con-leche con-ron)
 KERNELS=("Lean paranoid" con-leche con-ron)
 
+# `CHECK_PARANOID_PART` selects `bundled` (the real checkers only) or `stubs` (the rest only);
+# `tests/CMakeLists.txt` registers the two parts as separate tests.
+PART="${CHECK_PARANOID_PART:-all}"
+
 # The real checkers are bundled into release toolchains only.
 bundled=1
 for exe in "${BUNDLED[@]}"; do
   [ -x "$SYSROOT/bin/$exe" ] || bundled=0
 done
-if [ $bundled = 1 ]; then
+if [ $bundled = 1 ] && [ "$PART" != stubs ]; then
   test_status_out 0 'Uses axioms: propext, Classical.choice, Quot.sound' check --paranoid
   for kernel in "${KERNELS[@]}" "Lean default"; do
     match_text "$kernel kernel accepts the solution" produced.out
@@ -29,6 +33,11 @@ if [ $bundled = 1 ]; then
     match_text "$kernel kernel accepts the solution" produced.out
   done
   match_text 'con-leche kernel accepts the solution and its statements' produced.out
+fi
+
+if [ "$PART" = bundled ]; then
+  rm -f produced.out
+  exit 0
 fi
 
 if [ "$UNAME" = Darwin ]; then

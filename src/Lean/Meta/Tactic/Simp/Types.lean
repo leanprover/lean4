@@ -21,6 +21,12 @@ register_builtin_option backward.dsimp.instances : Bool := {
     descr    := "Let `dsimp` and `simp` simplify instance terms"
   }
 
+/-- This option has been created for bootstrapping and has no effect yet. -/
+register_builtin_option backward.dsimp.preventMistypedInstances : Bool := {
+    defValue := false
+    descr    := "This option has been created for bootstrapping and has no effect yet."
+  }
+
 /-- The result of simplifying some expression `e`. -/
 structure Result where
   /-- The simplified version of `e` -/

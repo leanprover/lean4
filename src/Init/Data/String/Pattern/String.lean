@@ -225,16 +225,16 @@ private def toOption : ForwardSliceSearcher s → Option (Nat × Nat)
   | .atEnd => none
 
 private instance : WellFoundedRelation (ForwardSliceSearcher s) where
-  rel := InvImage (Option.lt (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
-  wf := by
-    apply InvImage.wf
+  Rel := InvImage (Option.LT (Prod.Lex (· < ·) (· < ·))) ForwardSliceSearcher.toOption
+  wellFounded := by
+    apply WellFounded.invImage
     apply Option.wellFounded_lt
-    apply (Prod.lex _ _).wf
+    exact Prod.wellFounded_lex Nat.wellFoundedRelation.wellFounded Nat.wellFoundedRelation.wellFounded
 
 private def finitenessRelation :
     Std.Iterators.FinitenessRelation (ForwardSliceSearcher s) Id where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h
@@ -245,17 +245,17 @@ private def finitenessRelation :
       simp only [Std.IterM.IsPlausibleStep, Std.Iterator.IsPlausibleStep, instIteratorIdSearchStep] -- TODO
       match it.internalState with
       | .emptyBefore pos =>
-        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff]
+        rintro (⟨h, h'⟩|h') <;> simp [h', ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff]
       | .emptyAt pos h =>
         simp only [forall_exists_index, and_imp]
         intro x hx h
-        simpa [h, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff,
+        simpa [h, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff,
           ← Pos.lt_iff_remainingBytes_lt]
       | .proper needle table ht stackPos needlePos hn =>
         rintro (⟨newStackPos, newNeedlePos, h₁, h₂, (h|⟨rfl, h⟩)⟩|h)
-        · simp [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff, h]
-        · simpa [h₂, ForwardSliceSearcher.toOption, Option.lt, Prod.lex_iff, Pos.Raw.lt_iff]
-        · simp [h, ForwardSliceSearcher.toOption, Option.lt]
+        · simp [h₂, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff, h]
+        · simpa [h₂, ForwardSliceSearcher.toOption, Option.LT, Prod.lex_iff, Pos.Raw.lt_iff]
+        · simp [h, ForwardSliceSearcher.toOption, Option.LT]
       | .atEnd .. => simp
     · cases h
 

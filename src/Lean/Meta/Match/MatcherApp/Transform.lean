@@ -344,10 +344,9 @@ def transform
     let origAltTypes ← inferArgumentTypesN matcherApp.alts.size aux1
 
     -- We replace the matcher with the splitter
-    let matchEqns ← Match.getEquationsFor matcherApp.matcherName
-    let splitter := matchEqns.splitterName
+    let splitter ← Match.getSplitter matcherApp.matcherName matcherLevels.toList
 
-    let aux2 := mkAppN (mkConst splitter matcherLevels.toList) params'
+    let aux2 := mkAppN (mkConst splitter.name splitter.levels) params'
     let aux2 := mkApp aux2 motive'
     let aux2 := mkAppN aux2 discrs'
     prependError m!"failed to transform matcher, type error when constructing splitter motive:{indentExpr aux2}\nfailed with" do
@@ -358,7 +357,7 @@ def transform
     for altIdx in *...matcherApp.alts.size,
         alt in matcherApp.alts,
         altInfo in matcherApp.altInfos,
-        splitterAltInfo in matchEqns.splitterMatchInfo.altInfos,
+        splitterAltInfo in splitter.altInfos,
         origAltType in origAltTypes,
         altType in altTypes do
       assert! altInfo.numOverlaps = 0
@@ -392,8 +391,9 @@ def transform
     remaining' := remaining' ++ (← onRemaining matcherApp.remaining)
 
     return { matcherApp with
-      matcherName   := splitter
-      matcherLevels := matcherLevels
+      matcherName   := splitter.name
+      matcherLevels := splitter.levels.toArray
+      uElimPos?     := splitter.uElimPos?
       params        := params'
       motive        := motive'
       discrs        := discrs'

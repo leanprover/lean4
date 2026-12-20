@@ -515,119 +515,183 @@ where
       throwError "failed to prove match equation using `{.ofConstName congrEqn}`{indentExpr target}"
     mvarId.assign proof
 
-/-
-Creates conditional equations and splitter for the given match auxiliary declaration.
-
-See also `getEquationsFor`.
+/--
+Whether the matcher needs a splitter different from itself. Overlapping patterns need extra
+hypotheses in the alternatives, and named patterns need to be unfolded.
 -/
-set_option compiler.exportBorrowAnnotation true in
-@[export lean_get_match_equations_for]
-def getEquationsForImpl (matchDeclName : Name) : MetaM MatchEqns := do
-  /-
-  Remark: users have requested the `split` tactic to be available for writing code.
-  Thus, the `splitter` declaration must be a definition instead of a theorem.
-  Moreover, the `splitter` is generated on demand, and we currently
-  can't import the same definition from different modules. Thus, we must
-  keep `splitter` as a private declaration to prevent import failures.
-  -/
-  let baseName := mkPrivateName (← getEnv) matchDeclName
-  let splitterName := baseName ++ `splitter
-  -- NOTE: `go` will generate both splitter and equations but we use the splitter as the "key" for
-  -- `realizeConst` as well as for looking up the resultant environment extension state via
-  -- `getState`.
-  realizeConst matchDeclName splitterName (go baseName splitterName)
-  match matchEqnsExt.getState (asyncMode := .async .asyncEnv) (asyncDecl := splitterName) (← getEnv) |>.map.find? matchDeclName with
-  | some eqns => return eqns
-  | none      => throwError "failed to retrieve match equations for `{matchDeclName}` after realization"
-where go baseName splitterName := withConfig (fun c => { c with etaStruct := .none }) do
+private def needsSplitter (matchInfo : MatcherInfo) (constInfo : ConstantInfo) : Bool :=
+  !matchInfo.overlaps.isEmpty || (constInfo.type.find? isNamedPattern).isSome
+
+/--
+Adds the splitter `splitterName` of `matchDeclName`, and returns the parameter structure of its
+alternatives. With `propMotive`, it is a theorem that eliminates only into `Prop`. The level
+parameters of the splitter must be `levels`, as the callers instantiate the splitter with the
+levels of the matcher.
+-/
+private def mkSplitter (matchDeclName splitterName : Name) (levels : List Level)
+    (propMotive : Bool) : MetaM (Array AltParamInfo) := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  withMkMatcherInput matchDeclName (unfoldNamed := true) fun matcherInput => do
+    let matchType ← if propMotive then
+        forallBoundedTelescope matcherInput.matchType matchInfo.numDiscrs fun discrs _ =>
+          mkForallFVars discrs (mkConst ``PUnit [Level.zero])
+      else
+        pure matcherInput.matchType
+    let matcherInput := { matcherInput with
+      matchType
+      matcherName := splitterName
+      isSplitter := some matchInfo.overlaps
+      asTheorem := propMotive
+    }
+    let res ← Match.mkMatcher matcherInput
+    let splitterLevels ← res.matcher.getAppFn.constLevels!.mapM instantiateLevelMVars
+    unless splitterLevels == levels do
+      throwError "unexpected universe levels {splitterLevels} of the splitter \
+        for `{matchDeclName}`, expected {levels}"
+    res.addMatcher
+    return res.altInfos
+
+/--
+Generates the match equation of the alternative `altIdx` of the given match auxiliary declaration,
+and returns its name. It assumes `altIdx` is a valid alternative index.
+
+Each match equation is its own realization, so a caller that needs the equation of one alternative
+does not pay for the other ones. The statement of the equation uses the patterns of the
+alternatives that overlap `altIdx`, but not their equations.
+-/
+private def realizeMatchEqn (matchDeclName : Name) (altIdx : Nat) : MetaM Name := do
+  -- The equations are generated on demand, possibly in several modules that import the matcher,
+  -- so they are private to avoid import conflicts.
+  let thmName := Name.str (mkPrivateName (← getEnv) matchDeclName) eqnThmSuffixBase
+    |>.appendIndexAfter (altIdx + 1)
+  realizeConst matchDeclName thmName (go thmName)
+  return thmName
+where go thmName := withConfig (fun c => { c with etaStruct := .none }) do
   let constInfo ← getConstInfo matchDeclName
   let us := constInfo.levelParams.map mkLevelParam
   let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
   let numDiscrEqs := getNumEqsFromDiscrInfos matchInfo.discrInfos
   forallTelescopeReducing constInfo.type fun xs _matchResultType => do
-    let mut eqnNames := #[]
     let params := xs[*...matchInfo.numParams]
     let motive := xs[matchInfo.getMotivePos]!
     let alts   := xs[(xs.size - matchInfo.numAlts)...*]
     let firstDiscrIdx := matchInfo.numParams + 1
     let discrs := xs[firstDiscrIdx...(firstDiscrIdx + matchInfo.numDiscrs)]
-    let mut notAlts := #[]
-    let mut idx := 1
-    let mut splitterAltInfos := #[]
-    let mut altArgMasks := #[] -- masks produced by `forallAltTelescope`
-    for i in *...alts.size do
-      let altInfo := matchInfo.altInfos[i]!
-      let thmName := Name.str baseName eqnThmSuffixBase |>.appendIndexAfter idx
-      eqnNames := eqnNames.push thmName
-      let (notAlt, splitterAltInfo, argMask) ←
-          forallAltTelescope (← inferType alts[i]!) altInfo numDiscrEqs
-          fun ys _eqs rhsArgs argMask altResultType => do
+    -- `∀ discrs altVars, discrs = patterns → False` for the alternative `i`
+    let mkNotAlt (i : Nat) : MetaM Expr := do
+      forallAltTelescope (← inferType alts[i]!) matchInfo.altInfos[i]! numDiscrEqs
+          fun ys _eqs _rhsArgs _argMask altResultType => do
         let patterns := altResultType.getAppArgs
-        let mut hs := #[]
-        for overlappedBy in matchInfo.overlaps.overlapping i do
-          let notAlt := notAlts[overlappedBy]!
-          let h ← instantiateForall notAlt patterns
-          if let some h ← simpH? h patterns.size then
-            hs := hs.push h
-        trace[Meta.Match.matchEqs] "hs: {hs}"
-        let hasUnitThunk := ys.isEmpty && hs.isEmpty && numDiscrEqs = 0
-        let splitterAltInfo := { numFields := ys.size, numOverlaps := hs.size, hasUnitThunk }
-        -- Create a proposition for representing terms that do not match `patterns`
         let mut notAlt := mkConst ``False
         for discr in discrs.toArray.reverse, pattern in patterns.reverse do
           notAlt ← mkArrow (← mkEqHEq discr pattern) notAlt
-        notAlt ← mkForallFVars (discrs ++ ys) notAlt
-        /- Recall that when we use the `h : discr`, the alternative type depends on the discriminant.
-           Thus, we need to create new `alts`. -/
-        withNewAlts numDiscrEqs discrs patterns alts fun alts => do
-          let alt := alts[i]!
-          let lhs := mkAppN (mkConst constInfo.name us) (params ++ #[motive] ++ patterns ++ alts)
-          let rhs := mkAppN alt rhsArgs
-          let thmType ← mkEq lhs rhs
-          let thmType ← mkArrowN hs thmType
-          let thmType ← mkForallFVars (params ++ #[motive] ++ ys ++ alts) thmType
-          let thmType ← unfoldNamedPattern thmType
-          let thmVal ← proveEqThm matchDeclName i discrs.size hs.size thmType
-          addDecl <| Declaration.thmDecl {
-            name        := thmName
-            levelParams := constInfo.levelParams
-            type        := thmType
-            value       := thmVal
-          }
-          return (notAlt, splitterAltInfo, argMask)
-      notAlts := notAlts.push notAlt
-      splitterAltInfos := splitterAltInfos.push splitterAltInfo
-      altArgMasks := altArgMasks.push argMask
-      idx := idx + 1
-    let splitterMatchInfo : MatcherInfo := { matchInfo with altInfos := splitterAltInfos }
-
-    let needsSplitter := !matchInfo.overlaps.isEmpty || (constInfo.type.find? (isNamedPattern )).isSome
-
-    if needsSplitter then
-      withMkMatcherInput matchDeclName (unfoldNamed := true) fun matcherInput => do
-        let matcherInput := { matcherInput with
-          matcherName := splitterName
-          isSplitter := some matchInfo.overlaps
+        mkForallFVars (discrs ++ ys) notAlt
+    forallAltTelescope (← inferType alts[altIdx]!) matchInfo.altInfos[altIdx]! numDiscrEqs
+        fun ys _eqs rhsArgs _argMask altResultType => do
+      let patterns := altResultType.getAppArgs
+      let mut hs := #[]
+      for overlappedBy in matchInfo.overlaps.overlapping altIdx do
+        let h ← instantiateForall (← mkNotAlt overlappedBy) patterns
+        if let some h ← simpH? h patterns.size then
+          hs := hs.push h
+      trace[Meta.Match.matchEqs] "hs: {hs}"
+      /- Recall that when we use the `h : discr`, the alternative type depends on the discriminant.
+         Thus, we need to create new `alts`. -/
+      withNewAlts numDiscrEqs discrs patterns alts fun alts => do
+        let alt := alts[altIdx]!
+        let lhs := mkAppN (mkConst constInfo.name us) (params ++ #[motive] ++ patterns ++ alts)
+        let rhs := mkAppN alt rhsArgs
+        let thmType ← mkEq lhs rhs
+        let thmType ← mkArrowN hs thmType
+        let thmType ← mkForallFVars (params ++ #[motive] ++ ys ++ alts) thmType
+        let thmType ← unfoldNamedPattern thmType
+        let thmVal ← proveEqThm matchDeclName altIdx discrs.size hs.size thmType
+        addDecl <| Declaration.thmDecl {
+          name        := thmName
+          levelParams := constInfo.levelParams
+          type        := thmType
+          value       := thmVal
         }
-        let res ← Match.mkMatcher matcherInput
-        res.addMatcher -- TODO: Do not set matcherinfo for the splitter!
+        registerMatchEqn thmName
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Generates the match equation of the alternative `altIdx` of the given match auxiliary declaration,
+and returns its name. See `realizeMatchEqn`.
+-/
+@[export lean_get_match_equation_for]
+def getEquationForImpl (matchDeclName : Name) (altIdx : Nat) : MetaM Name := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  unless altIdx < matchInfo.numAlts do
+    throwError "`{matchDeclName}` does not have alternative {altIdx + 1}"
+  realizeMatchEqn matchDeclName altIdx
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Generates the match equations of all alternatives of the given match auxiliary declaration.
+See `realizeMatchEqn`.
+-/
+@[export lean_get_match_equations_for]
+def getEquationsForImpl (matchDeclName : Name) : MetaM MatchEqns := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  return { eqnNames := ← (Array.range matchInfo.numAlts).mapM (realizeMatchEqn matchDeclName) }
+
+/--
+Adds the splitter `splitterName` of a matcher that does not need one, as an alias of the matcher.
+The alias is not a matcher, so that well-founded recursion does not refine recursive calls through
+it; this would lose the substitutions `split` performs in the alternatives.
+-/
+private def mkSplitterAlias (constInfo : ConstantInfo) (uElimPos? : Option Nat)
+    (splitterName : Name) (prop : Bool) : MetaM Unit := do
+  let us := constInfo.levelParams.map mkLevelParam
+  if prop then
+    let (levelParams, us) := match uElimPos? with
+      | some pos => (constInfo.levelParams.eraseIdx pos, us.set pos Level.zero)
+      | none => (constInfo.levelParams, us)
+    addDecl <| Declaration.thmDecl {
+      name := splitterName, levelParams
+      type := ← instantiateTypeLevelParams constInfo.toConstantVal us
+      value := mkConst constInfo.name us
+    }
+  else
+    let decl := Declaration.defnDecl {
+      name        := splitterName
+      levelParams := constInfo.levelParams
+      type        := constInfo.type
+      value       := mkConst constInfo.name us
+      hints       := .abbrev
+      safety      := .safe
+    }
+    addDecl decl
+    setInlineAttribute splitterName
+    compileDecl (logErrors := false) decl
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Returns the name of the splitter of `matchDeclName`, generating it if needed. If `prop` is true,
+this is a theorem that eliminates only into `Prop`, and lacks the elimination universe parameter
+of the matcher. Otherwise, it is a definition that eliminates into any universe, so that `split`
+can be used when writing code. Use `getSplitter` to pick the right one.
+-/
+@[export lean_get_match_splitter_for]
+def getSplitterForImpl (matchDeclName : Name) (prop : Bool) : MetaM Name := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  -- Private, as splitters are generated on demand, possibly in several modules.
+  let splitterName := mkPrivateName (← getEnv) matchDeclName ++ (if prop then `splitter else `psplitter)
+  realizeConst matchDeclName splitterName do
+    withConfig (fun c => { c with etaStruct := .none }) do
+    let constInfo ← getConstInfo matchDeclName
+    if needsSplitter matchInfo constInfo then
+      let us := constInfo.levelParams.map mkLevelParam
+      let levels := match matchInfo.uElimPos?, prop with
+        | some pos, true => us.eraseIdx pos
+        | _, _ => us
+      let altInfos ← mkSplitter matchDeclName splitterName levels (propMotive := prop)
+      registerSplitter splitterName altInfos
     else
-      assert! matchInfo.altInfos == splitterAltInfos
-      -- This match statement does not need a splitter, we can use itself for that.
-      -- (We still have to generate a declaration to satisfy the realizable constant)
-      let decl := Declaration.defnDecl {
-        name        := splitterName
-        levelParams := constInfo.levelParams
-        type        := constInfo.type
-        value       := mkConst matchDeclName us
-        hints       := .abbrev
-        safety      := .safe
-      }
-      addDecl decl
-      setInlineAttribute splitterName
-      compileDecl (logErrors := false) decl
-    let result := { eqnNames, splitterName, splitterMatchInfo }
-    registerMatchEqns matchDeclName result
+      mkSplitterAlias constInfo matchInfo.uElimPos? splitterName prop
+      registerSplitter splitterName matchInfo.altInfos
+  return splitterName
 
 /--
 Generates the congruence equation of the alternative `altIdx` of the given match auxiliary
@@ -730,19 +794,30 @@ builtin_initialize registerTraceClass `Meta.Match.matchEqs
 
 private def isMatchEqName? (env : Environment) (n : Name) : Option Name := do
   let .str p s := n | failure
-  guard <| isEqnReservedNameSuffix s || s == "splitter"
+  guard <| isEqnReservedNameSuffix s || s == "splitter" || s == "psplitter"
   let p ← privateToUserName? p
   guard <| isMatcherCore env p
   return p
 
 builtin_initialize
-  registerReservedNamePredicate (fun s => isEqnReservedNameSuffix s || s == "splitter")
+  registerReservedNamePredicate (fun s => isEqnReservedNameSuffix s || s == "splitter" || s == "psplitter")
     (isMatchEqName? · · |>.isSome)
 
 builtin_initialize registerReservedNameAction fun name => do
   let some p := isMatchEqName? (← getEnv) name |
     return false
-  let _ ← MetaM.run' <| getEquationsForImpl p
+  MetaM.run' do
+    match name with
+    | .str _ "splitter" => discard <| getSplitterForImpl p (prop := true)
+    | .str _ "psplitter" =>
+      -- A matcher that eliminates only into `Prop` has no `psplitter`
+      if (← getMatcherInfo? p).any (·.uElimPos?.isSome) then
+        discard <| getSplitterForImpl p (prop := false)
+    | .str _ s =>
+      if let some idx := (s.dropPrefix? eqnThmSuffixBasePrefix).bind (·.toNat?) then
+        if 0 < idx && idx ≤ ((← getMatcherInfo? p).map (·.numAlts)).getD 0 then
+          discard <| getEquationForImpl p (idx - 1)
+    | _ => pure ()
   return true
 
 /--

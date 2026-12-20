@@ -7,14 +7,19 @@ When `main` returns, a send to a peer that echoes what it reads must still be fl
 grace period (#16701). Finalization stops reading the socket, so the echoes would fill its receive
 buffer, the peer would block on its own send and stop reading, and the flush would stall.
 
-A child connects, starts a reader thread, sends 32 MiB, shuts down its side and returns from `main`.
+A child connects, starts a reader thread, sends 64 MiB, shuts down its side and returns from `main`.
 The parent echoes everything back. The child must end well before the 2 s grace period does, and the
 parent must get most of the data: the end of it may be lost, since the child's socket is closed with
 echoes it has not read, which resets the connection. The parent kills a child that has not exited
 after 10 s.
+
+The data goes in 1 MiB pieces: Windows accepts a whole write, however large, while its send buffer has
+room, so one large write would complete before `main` returns and leave nothing to flush.
 -/
 
-def size : Nat := 32 * 1024 * 1024
+def pieces : Nat := 64
+
+def size : Nat := pieces * 1024 * 1024
 
 def await (p : IO.Promise (Except IO.Error α)) : IO (Except IO.Error α) := do
   return (← IO.wait p.result?).getD (.error (.userError "dropped"))
@@ -28,7 +33,9 @@ def child (port : UInt16) : IO Unit := do
   let s ← TCP.Socket.new
   discard <| IO.ofExcept (← await (← s.connect (addr port)))
   discard <| IO.asTask (prio := .dedicated) (readAll s)
-  discard <| s.send #[ByteArray.mk (Array.replicate size 5)]
+  let piece := ByteArray.mk (Array.replicate (1024 * 1024) 5)
+  for _ in [0:pieces] do
+    discard <| s.send #[piece]
   discard <| s.shutdown
 
 /-- Echoes until the end of the stream or an error, and returns how many bytes it got. -/

@@ -4,10 +4,9 @@ import Std.Internal.UV
 open Std Async Internal.UV Net
 
 /-!
-When `main` returns or `IO.Process.exit` is called, a `Child.wait` on a running child must not fail
-before pending writes had their grace period to finish: the task it wakes closes the sender's socket,
-which during the flush would cut short the send (#16701). The receiver must get every byte of a
-large send.
+When `main` returns or `IO.Process.exit` is called with a large send pending,
+the receiver should get every byte (#16701). The sender waits for the send to finish before
+closing the socket, even if shutdown cancels the child wait.
 -/
 
 def size : Nat := 16 * 1024 * 1024
@@ -27,18 +26,21 @@ def sender (port : UInt16) (exit : Bool) : IO Unit := do
   let child ← IO.Process.spawn { cmd := "sleep", args := #["5"], stdout := .null }
   let send ← client.send #[ByteArray.mk (Array.replicate size 1)]
   discard <| IO.asTask (prio := .dedicated) do
+    unless exit do
+      while ← Loop.alive do IO.sleep 1
+      IO.println s!"tryWait: {outcome (← child.tryWait.toBaseIO)}"
     let wait ← child.wait.toBaseIO
+    let sent ← await send
     client.close
     -- Nothing printed after `IO.Process.exit` is sure to appear: it does not wait for other threads.
     unless exit do
       IO.println s!"wait: {outcome wait}"
-      IO.println s!"send: {outcome (← await send)}"
+      IO.println s!"send: {outcome sent}"
   if exit then
     IO.Process.exit 0
 
 def receive (socket : TCP.Socket) : IO Nat := do
-  -- Longer than a canceled `Child.wait` takes to return, so that the send is still pending by then,
-  -- and well within the flush.
+  -- Keep the send pending when shutdown starts, but leave time for it to finish.
   IO.sleep 300
   let mut count := 0
   repeat

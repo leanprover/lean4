@@ -20,8 +20,8 @@ info: @[instance_reducible] def f.match_1.{u_1} : (motive : List Nat → Sort u_
 #print sig f.match_1
 
 /--
-info: private def f.match_1.splitter.{u_1} : (motive : List Nat → Sort u_1) →
-  (xs : List Nat) → (Unit → motive []) → ((x : List Nat) → (x = [] → False) → motive x) → motive xs
+info: private theorem f.match_1.splitter : ∀ (motive : List Nat → Prop) (xs : List Nat),
+  (∀ (_ : Unit), motive []) → (∀ (x : List Nat), (x = [] → False) → motive x) → motive xs
 -/
 #guard_msgs(pass trace, all) in
 #print sig f.match_1.splitter
@@ -69,8 +69,8 @@ info: @[instance_reducible] def Option_map.match_1.{u_1, u_2} : {α : Type u_1} 
 #print sig Option_map.match_1
 
 /--
-info: private def Option_map.match_1.splitter.{u_1, u_2} : {α : Type u_1} →
-  (motive : Option α → Sort u_2) → (x : Option α) → ((x : α) → motive (some x)) → (Unit → motive none) → motive x :=
+info: private theorem Option_map.match_1.splitter.{u_1} : ∀ {α : Type u_1} (motive : Option α → Prop) (x : Option α),
+  (∀ (x : α), motive (some x)) → (∀ (_ : Unit), motive none) → motive x :=
 @Option_map.match_1
 -/
 #guard_msgs in
@@ -92,8 +92,8 @@ def foo₁ (a : Nat) (ha : a = 37) :=
     (match h : a with | 42 => 23 | n => n) = 37
 
 /--
-info: private def foo₁.match_1.splitter.{u_1} : (motive : Nat → Sort u_1) →
-  (a : Nat) → (a = 42 → motive 42) → ((n : Nat) → (n = 42 → False) → a = n → motive n) → motive a
+info: private theorem foo₁.match_1.splitter : ∀ (motive : Nat → Prop) (a : Nat),
+  (a = 42 → motive 42) → (∀ (n : Nat), (n = 42 → False) → a = n → motive n) → motive a
 -/
 #guard_msgs in
 #print sig foo₁.match_1.splitter

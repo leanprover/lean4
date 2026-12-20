@@ -34,7 +34,7 @@ lean_object* l_IO_Process_output(lean_object*, lean_object*);
 uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
 lean_object* lean_mk_io_user_error(lean_object*);
 lean_object* lean_io_process_child_kill(lean_object*, lean_object*, uint8_t);
-lean_object* lean_io_process_child_wait(lean_object*, lean_object*);
+lean_object* l_IO_Process_Child_wait(lean_object*, lean_object*);
 lean_object* l_System_FilePath_join(lean_object*, lean_object*);
 lean_object* lean_array_get_size(lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
@@ -6039,7 +6039,7 @@ if (lean_obj_tag(v___x_1731_) == 0)
 {
 lean_object* v___x_1732_; 
 lean_dec_ref_known(v___x_1731_, 1);
-v___x_1732_ = lean_io_process_child_wait(v_cfg_1724_, v_proc_1725_);
+v___x_1732_ = l_IO_Process_Child_wait(v_cfg_1724_, v_proc_1725_);
 if (lean_obj_tag(v___x_1732_) == 0)
 {
 lean_object* v___x_1734_; uint8_t v_isShared_1735_; uint8_t v_isSharedCheck_1740_; 
@@ -6793,7 +6793,7 @@ lean_object* v_a_1992_; lean_object* v___x_1993_;
 v_a_1992_ = lean_ctor_get(v___x_1991_, 0);
 lean_inc(v_a_1992_);
 lean_dec_ref_known(v___x_1991_, 1);
-v___x_1993_ = lean_io_process_child_wait(v___x_1979_, v_a_1992_);
+v___x_1993_ = l_IO_Process_Child_wait(v___x_1979_, v_a_1992_);
 lean_dec(v_a_1992_);
 if (lean_obj_tag(v___x_1993_) == 0)
 {
@@ -7150,7 +7150,7 @@ if (lean_obj_tag(v___x_2119_) == 0)
 {
 lean_object* v___x_2120_; 
 lean_dec_ref_known(v___x_2119_, 1);
-v___x_2120_ = lean_io_process_child_wait(v___x_2018_, v_a_2038_);
+v___x_2120_ = l_IO_Process_Child_wait(v___x_2018_, v_a_2038_);
 if (lean_obj_tag(v___x_2120_) == 0)
 {
 lean_object* v_a_2121_; uint32_t v___x_2122_; uint8_t v___x_2123_; 

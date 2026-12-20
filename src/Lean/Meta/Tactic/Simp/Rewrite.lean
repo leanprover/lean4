@@ -396,56 +396,69 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
     r ← mkCongrFun r arg
   return some r
 
-/--
-Returns a normal form of `e` if it is a `match` value (e.g., a `String` or `Nat` literal).
-Two `match` values of the same type are different iff their normal forms are structurally different.
--/
-private def matchValueKey? (e : Expr) : MetaM (Option Expr) := do
-  if (← isMatchValue e) then
-    return some (← normMatchValue (← normLitValue e))
-  else
-    return none
+private structure MatchAltTreeKey where
+  matcherName : Name
+  deriving BEq, Hashable, TypeName
+
+private structure MatchAltTree where
+  tree : DiscrTree Nat
+  deriving TypeName
 
 /--
-Returns `true` if the match equation `matchEq` cannot rewrite a matcher application whose
-discriminants are described by `discrValues`: one of the discriminants is a value, and the
-corresponding pattern of `matchEq` is a different value.
-`discrValues[j]` is `some v` if the `j`-th discriminant is a value, where `v` is its normal form
-(see `matchValueKey?`), and `none` otherwise.
+Returns a discrimination tree that maps the patterns of each alternative of `matcherName` to the
+alternative's index. The patterns are read from the type of the matcher, so neither the splitter
+nor the equation theorems have to be generated.
 
-Example: given `match "b" with | "a" => 1 | "b" => 2 | _ => 3`, the equation for the alternative
-`"a"` is skipped. The equation for `_` is not, because its pattern is a variable.
+Only the constructor applications and values (e.g. literals) in the patterns are indexed. Other
+subterms, such as inaccessible terms like `.(p.1)`, can reduce once the matcher's parameters and
+the pattern variables are assigned. Constructor applications of types with eta are not indexed
+either, as structure eta can make them definitionally equal to a local variable.
 -/
-private def skipMatchEqn (info : MatcherInfo) (discrValues : Array (Option Expr)) (matchEq : Name) : MetaM Bool := do
-  let some (_, lhs, _) := (← getConstVal matchEq).type.getForallBody.eq? | return false
-  let args := lhs.getAppArgs
-  for i in info.getDiscrRange, discrValue? in discrValues do
-    let some discrValue := discrValue? | continue
-    let some pat := args[i]? | continue
-    -- A pattern with loose bound variables is not a value.
-    if pat.hasLooseBVars then continue
-    let some patValue ← matchValueKey? pat | continue
-    if patValue != discrValue then return true
-  return false
+private def getMatchAltTree (matcherName : Name) (info : MatcherInfo) : MetaM (DiscrTree Nat) :=
+  return (← realizeValue matcherName { matcherName : MatchAltTreeKey } (build matcherName info)).tree
+where
+  build (matcherName : Name) (info : MatcherInfo) : MetaM MatchAltTree := withReducible do
+    let env ← getEnv
+    let rigidPart (pattern : Expr) : MetaM Expr := transform pattern (pre := fun e => do
+      if e.isMVar || (← isMatchValue e) then
+        return .done e
+      match e.getAppFn.constName? >>= env.find? with
+      | some (.ctorInfo val) =>
+        if hasEta env val.induct then
+          return .done (DiscrTree.mkNoindexAnnotation e)
+        else
+          return .continue
+      | _ => return .done (DiscrTree.mkNoindexAnnotation e))
+    -- Metavariables, unlike free variables, are indexed as wildcards, as the matcher's parameters
+    -- must be.
+    let (xs, _, _) ← forallMetaTelescope (← getConstInfo matcherName).type
+    let mut tree := {}
+    for i in *...info.numAlts do
+      let (_, _, altResultType) ← forallMetaTelescope (← inferType xs[info.getFirstAltPos + i]!)
+      -- The alternative's patterns are the arguments of the motive in its result type.
+      let patterns ← altResultType.getAppArgs.mapM rigidPart
+      tree ← tree.insertN patterns i
+    return { tree }
 
 /--
 Rewrites the matcher application `e` using the first match equation of `matcherName` that applies.
 
-A `match` with many value alternatives has one equation per alternative, and each failed attempt
-instantiates the telescope of an equation, whose size is proportional to the number of
-alternatives. So, equations whose patterns are values different from the discriminants of `e`
-are skipped without trying them (see `skipMatchEqn`).
+The equation theorem of an alternative applies the matcher to the alternative's patterns, and is
+tried by unifying the patterns with the discriminants of `e` (see `tryMatchEqTheorem?`). So only the
+equation theorems of the alternatives returned by `getMatchAltTree` for the discriminants are tried,
+and if there are none, the equation theorems are not generated.
 -/
 def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
   let some info ← getMatcherInfo? matcherName | return .continue
-  let args := e.getAppArgs
-  let discrValues ← info.getDiscrRange.toArray.mapM fun i => do
-    let some discr := args[i]? | return none
-    matchValueKey? discr
-  let hasValue := discrValues.any (·.isSome)
-  for matchEq in (← Match.getEquationsFor matcherName).eqnNames do
-    if hasValue then
-      if (← skipMatchEqn info discrValues matchEq) then continue
+  if e.getAppNumArgs < info.arity then
+    return .continue
+  let discrs := e.getAppArgs[info.getFirstDiscrPos...(info.getFirstDiscrPos + info.numDiscrs)]
+  let tree ← getMatchAltTree matcherName info
+  let altIdxs ← tree.getMatchN discrs.toArray
+  if altIdxs.isEmpty then
+    return .continue
+  for altIdx in altIdxs.qsort (· < ·) do
+    let matchEq ← Match.getEquationFor matcherName altIdx
     -- Try lemma
     match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()

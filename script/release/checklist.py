@@ -138,6 +138,8 @@ class DownstreamChecker(RepoChecker):
                 ("Qq", "master"),
                 ("aesop", "master"),
                 ("proofwidgets", "main"),
+                ("importGraph", "main"),
+                ("LeanSearchClient", "main"),
                 ("plausible", "main"),
             ]:
                 util.edit(
@@ -176,8 +178,29 @@ class DownstreamChecker(RepoChecker):
         self._bump_toolchain(mathlib)
         self._bump_toolchain_deps(mathlib)
 
+    def _reset_require_revs(self, lakefile: Path, deps: list[tuple[str, str]]) -> None:
+        for dep, branch in deps:
+            util.edit(
+                lakefile,
+                rf'(require {dep} from git "[^"]*"\s*@\s*)"[^"]*"',
+                rf'\1"{branch}"',
+            )
+
     def _bump_toolchain_verso(self) -> None:
         self._bump_toolchain(self.lrepo.path)
+
+        if self.version.rc == 1:
+            self._reset_require_revs(
+                self.lrepo.path / "lakefile.lean",
+                [
+                    ("subverso", "main"),
+                    ("MD4Lean", "main"),
+                    ("plausible", "main"),
+                    ("illuminate", "main"),
+                    ("Cli", "main"),
+                ],
+            )
+
         self._bump_toolchain_deps(self.lrepo.path)
         util.run("./update-subverso.sh", cwd=self.lrepo.path)
 
@@ -196,6 +219,17 @@ class DownstreamChecker(RepoChecker):
 
     def _bump_toolchain_reference_manual(self) -> None:
         self._bump_toolchain(self.lrepo.path)
+
+        if self.version.rc == 1:
+            self._reset_require_revs(
+                self.lrepo.path / "lakefile.lean",
+                [
+                    ("versowebcomponents", "main"),
+                    ("illuminate", "main"),
+                    ("verso", "main"),
+                ],
+            )
+
         self._bump_toolchain_deps(self.lrepo.path)
 
         if not self.prompt("Run release notes update script"):
@@ -331,11 +365,21 @@ class DownstreamChecker(RepoChecker):
         # 3. Push branch to origin
         # 4. Create bump PR to origin/main
 
+        # RC1, rc1_pr_base == "nightly":
+        # 1. Merge origin/main into origin/nightly/v*
+        # 2. Export from downstream-lean4 onto the merge commit, without lakefile edits
+        #   2.1. Fetch the export into the local repo, so the remaining steps stay normal
+        # 3. Create bump commit
+        # 4. Push branch to origin
+        # 5. Create bump PR to origin/main
+
         # Determine bump PR info
         base = self.grepo.default_branch
         head = f"bump-to-{self.version}"
         if self.version.rc == 1 and self.rrepo.rc1_pr_base == "bump":
             head = util.get_bump_branch(self.version)
+        elif self.version.rc == 1 and self.rrepo.rc1_pr_base == "nightly":
+            head = util.get_nightly_branch(self.rrepo, self.version)
         title = util.get_toolchain_bump_message(self.version)
 
         # If a bump PR already exists, we don't have to do any actual work.
@@ -356,6 +400,28 @@ class DownstreamChecker(RepoChecker):
                 *("-m", "chore: adaptations from downstream-lean4"),
             )
             # See also LocalRepo.prepare and LocalRepo.switch
+            self.lrepo.git("fetch", "--force", dsl.path, "HEAD")
+            self.lrepo.git("switch", "-C", head, "FETCH_HEAD")
+        elif self.version.rc == 1 and self.rrepo.rc1_pr_base == "nightly":
+            self.lrepo.switch(head)
+            self.lrepo.git(
+                *("merge", "--no-ff", "--strategy-option=theirs", f"origin/{base}"),
+                *("-m", f"chore: merge '{base}'"),
+            )
+
+            dsl = repos.DOWNSTREAM_LEAN4.local(self.config.repos_dir)
+            dsl.prepare()
+            dsl.switch("master")
+            dsl.git("fetch", self.lrepo.path, head)
+            onto = dsl.git_stdout("rev-parse", "FETCH_HEAD").strip()
+            # The export replaces the subrepo's whole tree with downstream's
+            # copy. Without --edit-lakefile, this drops the nightly branch
+            # overrides the export workflow put into the lakefiles.
+            dsl.run(
+                *("python", ".downstream/export.py", ".", self.rrepo.gh_name),
+                *("--onto", onto),
+                *("-m", "chore: adaptations from downstream-lean4"),
+            )
             self.lrepo.git("fetch", "--force", dsl.path, "HEAD")
             self.lrepo.git("switch", "-C", head, "FETCH_HEAD")
         else:
@@ -790,12 +856,12 @@ class LeanChecker(RepoChecker):
 
         rrepo = repos.DOWNSTREAM_LEAN4
         grepo = self.github.get_repo(rrepo.gh_full_name)
-        target = util.get_bump_branch(self.version.next_minor)
-        what = f"Bump branches in [b]{e(rrepo.gh_full_name)}[/b] repos.toml"
+        target = self.version.next_minor
+        what = f"Bump and nightly branches in [b]{e(rrepo.gh_full_name)}[/b] repos.toml"
 
         text = util.get_file_contents(grepo, grepo.default_branch, "repos.toml")
         if util.set_downstream_bump_branches(text, target) == text:
-            self.cl.success(f"{what} point to [b]{e(target)}[/b]")
+            self.cl.success(f"{what} point to [b]{e(str(target))}[/b]")
             return
 
         if not self.prompt(f"{what} are outdated. Update?"):
@@ -813,7 +879,7 @@ class LeanChecker(RepoChecker):
             self.cl.fail(f"{what} are outdated")
             return
         lrepo.push(grepo.default_branch)
-        self.cl.success(f"{what} updated to [b]{e(target)}[/b]")
+        self.cl.success(f"{what} updated to [b]{e(str(target))}[/b]")
 
     def check_api_docs_workflow(self) -> None:
         grepo = self.github.get_repo(repos.LEAN4_API_DOCS.gh_full_name)

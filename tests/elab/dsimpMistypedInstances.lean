@@ -645,6 +645,33 @@ example (a b : MyNat) (h : @q1 Nat Nat Nat _ a b = a) : @q1 MyNat MyNat MyNat _ 
   exact h
 
 /-!
+Joint rewrites below an application that refuses a rewrite: `gA` does not admit `plain b ↦ b`, so
+`dsimp` visits the argument of `gA` again with a guard. In such a visit, `dsimp` accepts only
+rewrites that are admissible on their own. So it refuses the rewrites of the first two type
+arguments of `q1`, because `HAdd Nat MyNat MyNat` has no instance. It admits the rewrite of the
+third one, which is an output parameter of `HAdd`.
+-/
+
+def plain (x : MyNat) : MyNat := x
+
+theorem plain_def (x : MyNat) : plain x = x := rfl
+
+class XA (m : MyNat)
+
+instance instXA (m : MyNat) : XA m where
+
+def gA (m : MyNat) [XA m] : MyNat := m
+
+#guard_msgs in
+set_option warning.simp.mistypedInstance false in
+example (a b : MyNat) (h : gA (@q1 MyNat MyNat MyNat _ a (plain b)) = a) :
+    gA (@q1 MyNat MyNat MyNat _ a (plain b)) = a := by
+  dsimp only [MyNat_def, plain_def]
+  guard_target =ₛ @Eq Nat (@gA (@q1 MyNat MyNat Nat (@instHAdd MyNat instAddMyNat) a (plain b))
+    (instXA (@q1 MyNat MyNat MyNat (@instHAdd MyNat instAddMyNat) a (plain b)))) a
+  exact h
+
+/-!
 A binder type and the body: `natZeroC ↦ 0` is never admissible, and `natZeroB ↦ 0` in the binder
 type is admissible only after `natZero ↦ 0` in the body. `dsimp` visits the function again after it
 admitted a rewrite, so it finds both.

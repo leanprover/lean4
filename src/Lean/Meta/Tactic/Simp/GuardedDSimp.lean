@@ -10,27 +10,47 @@ public section
 namespace Lean.Meta.Simp
 
 /-!
-# The walk of `dsimp` under `backward.dsimp.preventMistypedInstances`
+# The walk of `dsimp` under `backward.dsimp.preventMistypedInstances true`
 
-`dsimp` normally walks through a term with `Meta.transformWithCache`. Under the option, every
-rewrite must pass the guard of the term that it replaces (see `Simp.InstanceGuard`), and that guard
-depends on the enclosing applications. `transformWithCache` does not tell its steps where they are,
-so this module has a walk of its own, `guardedTransformWithCache`. It visits the same terms in the
-same order and calls the same steps, and in addition:
+Under the option `backward.dsimp.preventMistypedInstances true`, `dsimp` must reject rewrites of
+application arguments that leave dependent instance arguments mistyped. By mistyped, we mean
+that the instance's type is not the expected one, up to instance transparency, and the instance
+is also not definitionally equal to the canonical one of the expected type, at implicit
+transparency.
+TODO
 
-* It builds the guard of each subterm from the guard of the enclosing term (see `subtermGuard` and
-  `appGuard`).
-* At an application, it first simplifies the head and the arguments as usual, and then checks the
-  instance arguments of the new application once (`checkInstanceArgs`). So rewrites that are
-  admissible only together pass, for example the rewrites of the three type arguments of
-  `HAdd.hAdd`.
-* If that check fails, it visits the head and the arguments again from their old values, and now
-  the guard of each one contains the check of the application. A visit with a guard first tries the
-  complete result of `dsimp` for the visited term as one rewrite. If the guard refuses it, the walk
-  goes through the term step by step and runs every step with the guard (`guardedStep`). So `dsimp`
-  works step by step only on the path from the application to a refused rewrite.
-* When `dsimp` refused a rewrite in the arguments of such an application and the head or an
-  argument changed, it visits them again, because the refused rewrite can be admissible now.
+Checking for mistyped instances after every single rewrite can be expensive. So `dsimp` first
+applies many rewrites to an application and checks at the end whether it caused mistyped instances.
+Only if there are mistyped instances, `dsimp` repeats its work on the affected application
+subterm, but this time refusing all individual rewrites, including inside of deeper subterms,
+that would leave an instance of the application mistyped.
+
+`dsimp` normally walks through a term with `Meta.transformWithCache`. In order to make the
+additional check possible, `dsimp` relies on a more specialized implementation,
+`guardedTransformWithCache`, which is provided in this module. With each visit, `dsimp` maintains a
+guard function, which scans all surrounding applications for mistyped instances.
+More concretely, this works as follows:
+
+* At an application, `dsimp` first visits the head and the arguments without any guard. Then it
+  checks the instance arguments of the new application once (`checkInstanceArgs`). If the
+  application has a guard, `dsimp` also calls this guard once on the new application. So `dsimp`
+  accepts rewrites that are admissible only together, for example the rewrites of the three type
+  arguments of `HAdd.hAdd`.
+* If one of these two checks fails, `dsimp` visits the head and the arguments again from their old
+  values. Now each of them has a guard. This guard is built from the guard of the application (see
+  `subtermGuard` and `appGuard`), and it contains the check of the application if an instance
+  argument depends on the visited part. In this second pass, `dsimp` accepts only rewrites that
+  are admissible on their own.
+* So a term has a guard only if an enclosing application is in its second pass, or if `simp`
+  passed a guard for an argument of its congruence step.
+* A visit with a guard first computes the complete result of `dsimp` for the visited term without
+  the guard, and calls the guard once on this result. Only if the guard returns a refusal, `dsimp`
+  goes through the term step by step. Then it runs every `pre` and `post` step with the guard
+  (`guardedStep`) and visits the subterms as described above. So `dsimp` works step by step only on
+  the path from an application in its second pass to a refused rewrite.
+* When `dsimp` refused a rewrite in the second pass of an application and the head or an argument
+  of that application changed, it visits them again, because the refused rewrite can be admissible
+  now.
 
 Only a visit without a guard uses the cache of `dsimp`, because the result of a visit with a guard
 depends on the guard.
@@ -186,27 +206,34 @@ private partial def visitApp (w : Walk) (guard? : Option StepGuard) (e : Expr) :
   e.withApp fun f args => do
     let infos := (← getFunInfoNArgs f args.size).paramInfo
     let refusal? := (← getThe Simp.State).refusal?
-    -- First without the check of this application, which then sees all rewrites together.
-    let fNew ← visit w (← appGuard guard? f args none (check := false)) f
+    -- First without any guard, so that the checks below see all rewrites together.
+    let fNew ← visit w none f
     let infosNew ← if fNew == f then pure infos else pure (← getFunInfoNArgs fNew args.size).paramInfo
     let mut argsNew := args
     for i in *...args.size do
       if w.skipInstances && infosNew[i]?.any (·.isInstance) then continue
-      let guard? ← appGuard guard? fNew argsNew (some i) (check := false)
-      argsNew := argsNew.set! i (← visit w guard? args[i]!)
+      argsNew := argsNew.set! i (← visit w none args[i]!)
+    let eNew := mkAppN fNew argsNew
+    if fNew == f && argsNew == args then
+      return ← visitPost w guard? eNew
     let hasInstances (infos : Array ParamInfo) := args.size > infos.size || infos.any isInstanceParam
-    unless hasInstances infos || hasInstances infosNew do
-      return ← visitPost w guard? (mkAppN fNew argsNew)
-    if (fNew == f && argsNew == args) || (← checkInstanceArgs f args fNew argsNew).isNone then
-      return ← visitPost w guard? (mkAppN fNew argsNew)
+    let mut admitted := true
+    if hasInstances infos || hasInstances infosNew then
+      admitted := (← checkInstanceArgs f args fNew argsNew).isNone
+    if admitted then
+      if let some guard := guard? then
+        admitted := (← guard eNew).isNone
+    if admitted then
+      return ← visitPost w guard? eNew
     -- The second visit finds the refusals that still stand.
     modifyThe Simp.State ({ · with refusal? })
     let (f, args) ← visitAppGuarded w guard? f args
     visitPost w guard? (mkAppN f args)
 
 /--
-Visits the head `f` and the arguments `args` of an application whose instance arguments do not
-admit all rewrites together. Here the guard of each part contains the check of the application.
+Visits the head `f` and the arguments `args` of an application for which the instance arguments or
+the guard `guard?` do not admit all rewrites together. Here the guard of each part contains
+`guard?` and the check of the application.
 -/
 private partial def visitAppGuarded (w : Walk) (guard? : Option StepGuard) (f : Expr)
     (args : Array Expr) : WalkM (Expr × Array Expr) := do
@@ -224,9 +251,7 @@ private partial def visitAppGuarded (w : Walk) (guard? : Option StepGuard) (f : 
       if w.skipInstances && infos[i]?.any (·.isInstance) then continue
       let check := infos[i]?.any isInstanceParam || hasInstanceDeps infos args.size i
       args := args.set! i (← visit w (← appGuard guard? f args (some i) check) args[i]!)
-    -- A rewrite that `dsimp` kept in this round can make a refused one admissible. The admission
-    -- counter does not tell this, because it also counts admissions inside first passes that
-    -- `visitApp` discards.
+    -- A rewrite that `dsimp` kept in this round can make a refused one admissible.
     again := (← getThe Simp.State).numRefused > numRefused && (f != fOld || args != argsOld)
     -- The next round finds the refusals that still stand.
     if again then modifyThe Simp.State ({ · with refusal? })

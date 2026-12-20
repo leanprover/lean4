@@ -410,6 +410,7 @@ public partial def mkBelowMatcher (matcherApp : MatcherApp) (belowParams : Array
   let newApp := mkApp res.matcher motive
   let newApp := mkAppN newApp discrs
   let newApp := mkAppN newApp alts
+  let newApp := mkAppN newApp matcherApp.remaining
   return some (newApp, res.addMatcher)
 
 where

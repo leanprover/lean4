@@ -1424,20 +1424,22 @@ def getNestedOccurences (indFVars : Array Expr) (indTypes : List InductiveType) 
   return ← nestedOccs.get
 
 def inferInductiveFlags (numParams : Nat) (indFVars : Array Expr) (indTypes : List InductiveType) : MetaM (List InductiveType) := withoutExporting do
+  let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
   let mut indTypes := indTypes
-  if ← inferImpredicative indTypes then
+  if ← inferImpredicative indSort indTypes then
     indTypes := indTypes.map fun indType => {indType with isImpredicative := true}
-  if ← inferIsK indTypes then
+  if ← inferIsK indSort indTypes then
     indTypes := indTypes.map fun indType => {indType with isK := true}
   indTypes ← indTypes.mapM fun indType => return {indType with hasProjections := ← inferHasProjs indType}
   if ← inferHasEta indTypes then
     indTypes ← indTypes.mapM fun indType => return {indType with hasEta := true}
-  if ← inferLargeElim indTypes then
+  if inferLargeElim indSort indTypes then
     indTypes := indTypes.map fun indType => {indType with hasLargeElim := true}
+  else if !indSort.isAlwaysZero then
+    indTypes := indTypes.map fun indType => {indType with hasProjections := false}
   return indTypes
 where
-  inferImpredicative (indTypes : List InductiveType): MetaM Bool := do
-    let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+  inferImpredicative (indSort : Level) (indTypes : List InductiveType) : MetaM Bool := do
     unless indSort.isAlwaysZero do
       return false
     /- If the type is nested under impredicative types, its mutual translation needs all types to have the same impredicativity markers. Translating a non-impredicative nested type into an impredicative one in the mutual translation is okay and allowed on the contrary. -/
@@ -1455,9 +1457,8 @@ where
               return true
     return false
 
-  inferIsK (indTypes : List InductiveType): MetaM Bool := do
-    let [{type, ctors := [ctor], isImpredicative := false, ..}] := indTypes | return false
-    let some indSort ← typeFormerTypeLevel type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+  inferIsK (indSort : Level) (indTypes : List InductiveType) : MetaM Bool := do
+    let [{ctors := [ctor], isImpredicative := false, ..}] := indTypes | return false
     unless indSort.isAlwaysZero do
       return false
     forallTelescopeReducing ctor.type fun xs _ =>
@@ -1481,8 +1482,7 @@ where
         return false
     return true
 
-  inferLargeElim (indTypes : List InductiveType): MetaM Bool := do
-    let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
+  inferLargeElim (indSort : Level) (indTypes : List InductiveType) : Bool := Id.run do
     if indSort.isNeverZero then
       return true
     let [indType] := indTypes | return false

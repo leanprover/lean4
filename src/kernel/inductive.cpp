@@ -593,6 +593,8 @@ public:
                 throw kernel_exception(m_env, sstream() << "types cannot have projections: it has indices");
             if (m_is_impredicative)
                 throw kernel_exception(m_env, sstream() << "impredicative types cannot have projections");
+            if (!m_has_large_elim && !normalizes_to_zero(m_result_level))
+                throw kernel_exception(m_env, "types with projections must have large elimination unless they always live in Prop");
             m_has_projs.push_back(true);
             if (ind_type.has_eta()) {
                 if (is_rec())

@@ -31,23 +31,26 @@ additional check possible, `dsimp` relies on a more specialized implementation,
 guard function, which scans all surrounding applications for mistyped instances.
 More concretely, this works as follows:
 
-* At an application, `dsimp` first visits the head and the arguments without any guard. Then it
-  checks the instance arguments of the new application once (`checkInstanceArgs`). If the
-  application has a guard, `dsimp` also calls this guard once on the new application. So `dsimp`
-  accepts rewrites that are admissible only together, for example the rewrites of the three type
-  arguments of `HAdd.hAdd`.
-* If one of these two checks fails, `dsimp` visits the head and the arguments again from their old
-  values. Now each of them has a guard. This guard is built from the guard of the application (see
-  `subtermGuard` and `appGuard`), and it contains the check of the application if an instance
-  argument depends on the visited part. In this second pass, `dsimp` accepts only rewrites that
-  are admissible on their own.
+* At an application, `dsimp` first visits the head and the arguments without the check of this
+  application. Then it checks the instance arguments of the new application once
+  (`checkInstanceArgs`). So `dsimp` accepts rewrites that are admissible only together, for example
+  the rewrites of the three type arguments of `HAdd.hAdd`.
+* If that check fails, `dsimp` visits the head and the arguments again from their old values. Now
+  the guard of each of them contains the check of the application, if an instance argument depends
+  on the visited part. In this second pass, `dsimp` accepts only rewrites that are admissible on
+  their own.
 * So a term has a guard only if an enclosing application is in its second pass, or if `simp`
-  passed a guard for an argument of its congruence step.
+  passed a guard for an argument of its congruence step. The guard of a subterm is built from the
+  guard of the enclosing term (see `subtermGuard` and `appGuard`).
 * A visit with a guard first computes the complete result of `dsimp` for the visited term without
   the guard, and calls the guard once on this result. Only if the guard returns a refusal, `dsimp`
   goes through the term step by step. Then it runs every `pre` and `post` step with the guard
-  (`guardedStep`) and visits the subterms as described above. So `dsimp` works step by step only on
+  (`guardedStep`) and visits the subterms with their guards. So `dsimp` works step by step only on
   the path from an application in its second pass to a refused rewrite.
+* An application that has a guard works in the same two passes. Its head and its arguments keep
+  the guard of the application in both passes, so the first pass leaves out only the check of the
+  application itself. Usually this first pass finds the refused rewrite with the guard alone, and
+  the application needs no second pass.
 * When `dsimp` refused a rewrite in the second pass of an application and the head or an argument
   of that application changed, it visits them again, because the refused rewrite can be admissible
   now.
@@ -206,34 +209,27 @@ private partial def visitApp (w : Walk) (guard? : Option StepGuard) (e : Expr) :
   e.withApp fun f args => do
     let infos := (← getFunInfoNArgs f args.size).paramInfo
     let refusal? := (← getThe Simp.State).refusal?
-    -- First without any guard, so that the checks below see all rewrites together.
-    let fNew ← visit w none f
+    -- First without the check of this application, which then sees all rewrites together.
+    let fNew ← visit w (← appGuard guard? f args none (check := false)) f
     let infosNew ← if fNew == f then pure infos else pure (← getFunInfoNArgs fNew args.size).paramInfo
     let mut argsNew := args
     for i in *...args.size do
       if w.skipInstances && infosNew[i]?.any (·.isInstance) then continue
-      argsNew := argsNew.set! i (← visit w none args[i]!)
-    let eNew := mkAppN fNew argsNew
-    if fNew == f && argsNew == args then
-      return ← visitPost w guard? eNew
+      let guard? ← appGuard guard? fNew argsNew (some i) (check := false)
+      argsNew := argsNew.set! i (← visit w guard? args[i]!)
     let hasInstances (infos : Array ParamInfo) := args.size > infos.size || infos.any isInstanceParam
-    let mut admitted := true
-    if hasInstances infos || hasInstances infosNew then
-      admitted := (← checkInstanceArgs f args fNew argsNew).isNone
-    if admitted then
-      if let some guard := guard? then
-        admitted := (← guard eNew).isNone
-    if admitted then
-      return ← visitPost w guard? eNew
+    unless hasInstances infos || hasInstances infosNew do
+      return ← visitPost w guard? (mkAppN fNew argsNew)
+    if (fNew == f && argsNew == args) || (← checkInstanceArgs f args fNew argsNew).isNone then
+      return ← visitPost w guard? (mkAppN fNew argsNew)
     -- The second visit finds the refusals that still stand.
     modifyThe Simp.State ({ · with refusal? })
     let (f, args) ← visitAppGuarded w guard? f args
     visitPost w guard? (mkAppN f args)
 
 /--
-Visits the head `f` and the arguments `args` of an application for which the instance arguments or
-the guard `guard?` do not admit all rewrites together. Here the guard of each part contains
-`guard?` and the check of the application.
+Visits the head `f` and the arguments `args` of an application whose instance arguments do not
+admit all rewrites together. Here the guard of each part contains the check of the application.
 -/
 private partial def visitAppGuarded (w : Walk) (guard? : Option StepGuard) (f : Expr)
     (args : Array Expr) : WalkM (Expr × Array Expr) := do

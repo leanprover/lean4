@@ -646,10 +646,9 @@ example (a b : MyNat) (h : @q1 Nat Nat Nat _ a b = a) : @q1 MyNat MyNat MyNat _ 
 
 /-!
 Joint rewrites below an application that refuses a rewrite: `gA` does not admit `plain b ↦ b`, so
-`dsimp` visits the argument of `gA` again with a guard. In such a visit, `dsimp` accepts only
-rewrites that are admissible on their own. So it refuses the rewrites of the first two type
-arguments of `q1`, because `HAdd Nat MyNat MyNat` has no instance. It admits the rewrite of the
-third one, which is an output parameter of `HAdd`.
+`dsimp` visits the argument of `gA` again with a guard. This guard contains only the check of `gA`.
+So `dsimp` still checks the instance argument of `q1` once after the rewrites of all three type
+arguments, and it refuses only `plain b ↦ b`.
 -/
 
 def plain (x : MyNat) : MyNat := x
@@ -667,7 +666,7 @@ set_option warning.simp.mistypedInstance false in
 example (a b : MyNat) (h : gA (@q1 MyNat MyNat MyNat _ a (plain b)) = a) :
     gA (@q1 MyNat MyNat MyNat _ a (plain b)) = a := by
   dsimp only [MyNat_def, plain_def]
-  guard_target =ₛ @Eq Nat (@gA (@q1 MyNat MyNat Nat (@instHAdd MyNat instAddMyNat) a (plain b))
+  guard_target =ₛ @Eq Nat (@gA (@q1 Nat Nat Nat (@instHAdd MyNat instAddMyNat) a (plain b))
     (instXA (@q1 MyNat MyNat MyNat (@instHAdd MyNat instAddMyNat) a (plain b)))) a
   exact h
 

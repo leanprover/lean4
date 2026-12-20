@@ -4,7 +4,7 @@ import Init.WFComputable
 
 -- Test wellfounded fix call is executable
 def log2p1 : Nat → Nat :=
-  WellFounded.fix Nat.lt_wfRel.2 fun n IH =>
+  WellFounded.fix Nat.wellFoundedRelation.wellFounded fun n IH =>
     let m := n / 2
     if h : m < n then
       IH m h + 1

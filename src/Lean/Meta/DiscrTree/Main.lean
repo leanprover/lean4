@@ -6,7 +6,7 @@ Authors: Leonardo de Moura, Jannis Limperg, Kim Morrison
 module
 prelude
 public import Lean.Meta.Basic
-public import Lean.Meta.DiscrTree.Basic
+public import Lean.Meta.DiscrTree.Util
 import Lean.Meta.WHNF
 public section
 namespace Lean.Meta.DiscrTree
@@ -337,6 +337,23 @@ def insert [BEq α] (d : DiscrTree α) (e : Expr) (v : α) (noIndexAtArgs := fal
   return d.insertKeyValue keys v
 
 /--
+The path of the tuple of terms `es`: the concatenation of the paths of its terms, each indexed like
+an explicit argument of an application. Unlike in `mkPath`, the first term is not treated specially,
+so a tree should index either single terms (`insert`, `getMatch`) or tuples (`insertN`,
+`getMatchN`). Tuples of different lengths never match each other.
+-/
+def mkPathN (es : Array Expr) (noIndexAtArgs := false) : MetaM (Array Key) := do
+  withReducible do
+    -- `mkPathAux` processes `todo` from the back.
+    let todo ← es.reverse.mapM fun e => return if (← isProof e) then tmpStar else e
+    mkPathAux (root := false) todo (.mkEmpty initCapacity) noIndexAtArgs
+
+/-- Inserts a value for the nonempty tuple of terms `es`, see `mkPathN`. -/
+def insertN [BEq α] (d : DiscrTree α) (es : Array Expr) (v : α) (noIndexAtArgs := false) :
+    MetaM (DiscrTree α) := do
+  return d.insertKeyValue (← mkPathN es noIndexAtArgs) v
+
+/--
 Inserts a value into a discrimination tree,
 but only if its key is not of the form `#[*]` or `#[=, *, *, *]`.
 -/
@@ -429,40 +446,11 @@ private abbrev getUnifyKeyArgs (e : Expr) (root : Bool) : MetaM (Key × Array Ex
 private def getStarResult (d : DiscrTree α) : Array α :=
   let result : Array α := .mkEmpty initCapacity
   match d.root.find? .star with
-  | none                  => result
-  | some (.node vs _) => result ++ vs
+  | none => result
+  | some c => result ++ c.nodeValues
 
-private abbrev findKey (cs : Array (Key × Trie α)) (k : Key) : Option (Key × Trie α) :=
-  cs.binSearch (k, default) (fun a b => a.1 < b.1)
-
-private partial def getMatchLoop (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) := do
-  match c with
-  | .node vs cs =>
-    if todo.isEmpty then
-      return result ++ vs
-    else if cs.isEmpty then
-      return result
-    else
-      let e     := todo.back!
-      let todo  := todo.pop
-      let first := cs[0]! /- Recall that `Key.star` is the minimal key -/
-      let (k, args) ← getMatchKeyArgs e (root := false)
-      /- We must always visit `Key.star` edges since they are wildcards.
-         Thus, `todo` is not used linearly when there is `Key.star` edge
-         and there is an edge for `k` and `k != Key.star`. -/
-      let visitStar (result : Array α) : MetaM (Array α) :=
-        if first.1 == .star then
-          getMatchLoop todo first.2 result
-        else
-          return result
-      let visitNonStar (k : Key) (args : Array Expr) (result : Array α) : MetaM (Array α) :=
-        match findKey cs k with
-        | none   => return result
-        | some c => getMatchLoop (todo ++ args) c.2 result
-      let result ← visitStar result
-      match k with
-      | .star  => return result
-      | _      => visitNonStar k args result
+private def getMatchLoop (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) :=
+  c.getMatchLoop (getMatchKeyArgs (root := false)) (· ++ ·) todo result
 
 private def getMatchRoot (d : DiscrTree α) (k : Key) (args : Array Expr) (result : Array α) : MetaM (Array α) :=
   match d.root.find? k with
@@ -482,6 +470,22 @@ private def getMatchCore (d : DiscrTree α) (e : Expr) : MetaM (Key × Array α)
 -/
 def getMatch (d : DiscrTree α) (e : Expr) : MetaM (Array α) :=
   return (← getMatchCore d e).2
+
+/-- Finds the values of the tuples (see `mkPathN`) that match the tuple of terms `es` in `d`. -/
+def getMatchN (d : DiscrTree α) (es : Array Expr) : MetaM (Array α) :=
+  withReducible do
+    let some e := es[0]? | return #[]
+    -- The remaining terms, in the order `getMatchLoop` pops them.
+    let todo := es[1...*].toArray.reverse
+    let result ← match d.root.find? .star with
+      | some c => getMatchLoop todo c #[]
+      | none   => pure #[]
+    let (k, args) ← getMatchKeyArgs e (root := false)
+    if k == .star then
+      return result
+    match d.root.find? k with
+    | some c => getMatchLoop (todo ++ args) c result
+    | none   => return result
 
 /--
   Similar to `getMatch`, but returns solutions that are prefixes of `e`.
@@ -542,13 +546,11 @@ private partial def getAllValuesForKey (d : DiscrTree α) (k : Key) (result : Ar
   | none      => result
   | some trie => go trie result
 where
-  go (trie : Trie α) (result : Array α) : Array α := Id.run do
-    match trie with
-    | .node vs cs =>
-      let mut result := result ++ vs
-      for (_, trie) in cs do
-        result := go trie result
-      return result
+  go (trie : Trie α) (result : Array α) : Array α :=
+    if let .suffix _ _ v := trie then
+      result.push v
+    else
+      Id.run <| trie.foldChildrenM (init := result ++ trie.nodeValues) fun result _ c => go c result
 
 /--
 A liberal version of `getMatch` which only takes the root symbol of `e` into account.
@@ -576,33 +578,47 @@ partial def getUnify (d : DiscrTree α) (e : Expr) : MetaM (Array α) :=
       | some c => process 0 args c result
 where
   process (skip : Nat) (todo : Array Expr) (c : Trie α) (result : Array α) : MetaM (Array α) := do
-    match skip, c with
-    | skip+1, .node _  cs =>
-      if cs.isEmpty then
-        return result
-      else
-        cs.foldlM (init := result) fun result ⟨k, c⟩ => process (skip + k.arity) todo c result
-    | 0, .node vs cs => do
+    if let .suffix ks i v := c then
+      return (← processSuffix skip todo ks i v result)
+    match skip with
+    | skip+1 =>
+      c.foldChildrenM (init := result) fun result k c => process (skip + k.arity) todo c result
+    | 0 =>
       if todo.isEmpty then
-        return result ++ vs
-      else if cs.isEmpty then
+        return result ++ c.nodeValues
+      if !c.hasChildren then
         return result
-      else
+      let e     := todo.back!
+      let todo  := todo.pop
+      let (k, args) ← getUnifyKeyArgs e (root := false)
+      match k with
+      | .star  => c.foldChildrenM (init := result) fun result k c => process k.arity todo c result
+      | _      =>
+        let result ← match c.starChild? with
+          | some c => process 0 todo c result
+          | none   => pure result
+        match c.findChild? k with
+        | some c => process 0 (todo ++ args) c result
+        | none   => return result
+  /-- `process` on `.suffix ks i v`, without allocating its unfolding. -/
+  processSuffix (skip : Nat) (todo : Array Expr) (ks : Array Key) (i : Nat) (v : α)
+      (result : Array α) : MetaM (Array α) := do
+    if h : i < ks.size then
+      let key := ks[i]
+      match skip with
+      | skip+1 => processSuffix (skip + key.arity) todo ks (i + 1) v result
+      | 0 =>
+        if todo.isEmpty then
+          return result
         let e     := todo.back!
         let todo  := todo.pop
         let (k, args) ← getUnifyKeyArgs e (root := false)
-        let visitStar (result : Array α) : MetaM (Array α) :=
-          let first := cs[0]!
-          if first.1 == .star then
-            process 0 todo first.2 result
-          else
-            return result
-        let visitNonStar (k : Key) (args : Array Expr) (result : Array α) : MetaM (Array α) :=
-          match findKey cs k with
-          | none   => return result
-          | some c => process 0 (todo ++ args) c.2 result
         match k with
-        | .star  => cs.foldlM (init := result) fun result ⟨k, c⟩ => process k.arity todo c result
-        | _      => visitNonStar k args (← visitStar result)
+        | .star  => processSuffix key.arity todo ks (i + 1) v result
+        | _      =>
+          let result ← if key == .star then processSuffix 0 todo ks (i + 1) v result else pure result
+          if key == k then processSuffix 0 (todo ++ args) ks (i + 1) v result else return result
+    else
+      return if skip == 0 && todo.isEmpty then result.push v else result
 
 end Lean.Meta.DiscrTree

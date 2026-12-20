@@ -376,6 +376,7 @@ def setupImports
     (doc         : DocumentMeta)
     (cmdlineOpts : Options)
     (chanOut     : Std.Channel OutputMessage)
+    (outputMutex : Std.Mutex FS.Stream)
     (stx         : Elab.HeaderSyntax)
     : Language.ProcessingT IO (Except Language.Lean.HeaderProcessedSnapshot SetupImportsResult) := do
   let importsAlreadyLoaded ← importsLoadedRef.modifyGet ((·, true))
@@ -383,8 +384,11 @@ def setupImports
     -- As we never unload imports in the server, we should not run the code below twice in the
     -- same process and instead ask the watchdog to restart the worker
     IO.sleep 200  -- give user time to make further edits before restart
-    unless (← IO.checkCanceled) do
-      IO.Process.forceExit 2  -- signal restart request to watchdog
+    if !(← IO.checkCanceled) then
+      -- Wait for the message that the output task currently writes, so that the watchdog does not
+      -- receive a cut message.
+      outputMutex.atomically do
+        IO.Process.forceExit 2  -- signal restart request to watchdog
     -- should not be visible to user as task is already canceled
     return .error { diagnostics := .empty, result? := none, metaSnap := default }
 
@@ -428,6 +432,7 @@ def setupImports
 
   -- override cmdline options with file options
   let opts := cmdlineOpts.mergeBy (fun _ _ fileOpt => fileOpt) setup.options.toOptions
+  restrictMetaIfRequested opts
 
   -- default to async elaboration; see also `Elab.async` docs
   let opts := Elab.async.setIfNotSet opts true
@@ -453,7 +458,8 @@ section Initialization
     let freshRequestIdRef ← IO.mkRef (0 : Int)
     let stickyDiagsRef ← IO.mkRef {}
     let pendingServerRequestsRef ← IO.mkRef ∅
-    let chanOut ← mkLspOutputChannel maxDocVersionRef
+    let outputMutex ← Std.Mutex.new o
+    let chanOut ← mkLspOutputChannel outputMutex maxDocVersionRef
     let timestamp ← IO.monoMsNow
     let partialHandlersRef ← IO.mkRef <| Std.TreeMap.ofArray (cmp := compare) <|
       (← partialLspRequestHandlerMethods).map fun (method, refreshMethod, _) =>
@@ -463,7 +469,7 @@ section Initialization
           -- Emit a refresh request after a file worker restart.
           pendingRefreshInfo? := some { lastRefreshTimestamp := timestamp, successiveRefreshAttempts := 0 }
         })
-    let processor := Language.Lean.process (setupImports doc opts chanOut)
+    let processor := Language.Lean.process (setupImports doc opts chanOut outputMutex)
     let processor ← Language.mkIncrementalProcessor processor
     let initSnap ← processor doc.mkInputContext
     let _ ← ServerTask.IO.asTask do
@@ -499,8 +505,10 @@ section Initialization
     /-- Creates an LSP message output channel along with a reader that sends out read messages on
         the output FS stream after discarding outdated notifications. This is the only component of
         the worker with access to the output stream, so we can synchronize messages from parallel
-        elaboration tasks here. -/
-    mkLspOutputChannel maxDocVersion : IO (Std.Channel OutputMessage) := do
+        elaboration tasks here. The reader holds `outputMutex` while it writes a message. A task
+        that ends the process takes `outputMutex` first, so that it does not cut a message. -/
+    mkLspOutputChannel (outputMutex : Std.Mutex FS.Stream) maxDocVersion :
+        IO (Std.Channel OutputMessage) := do
       let chanOut ← Std.Channel.new
       let _ ← chanOut.forAsync (prio := .dedicated) fun ⟨msg?, serialized⟩ => do
         -- discard outdated notifications; note that in contrast to responses, notifications can
@@ -524,7 +532,8 @@ section Initialization
 
           -- note that because of `server.reportDelayMs`, we cannot simply set `maxDocVersion` here
           -- as that would allow outdated messages to be reported until the delay is over
-        o.writeSerializedLspMessage serialized |>.catchExceptions (fun _ => pure ())
+        outputMutex.atomically do
+          (← get).writeSerializedLspMessage serialized |>.catchExceptions (fun _ => pure ())
       return chanOut
 
     getImportClosure? (snap : Language.Lean.InitialSnapshot) : Array Name := Id.run do

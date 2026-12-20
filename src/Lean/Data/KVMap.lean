@@ -24,12 +24,14 @@ inductive DataValue where
   | ofSyntax (v : Syntax)
   deriving Inhabited, BEq, Repr
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_data_value_beq]
-def DataValue.beqExp (a b : DataValue) : Bool :=
+def DataValue.beqExp (a b : @& DataValue) : Bool :=
   a == b
 
 @[export lean_mk_bool_data_value] def mkBoolDataValueEx (b : Bool) : DataValue := DataValue.ofBool b
-@[export lean_data_value_bool] def DataValue.getBoolEx : DataValue → Bool
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_data_value_bool] def DataValue.getBoolEx : @& DataValue → Bool
   | DataValue.ofBool b => b
   | _                  => false
 
@@ -42,7 +44,6 @@ def DataValue.sameCtor : DataValue → DataValue → Bool
   | .ofSyntax _, .ofSyntax _ => true
   | _,           _           => false
 
-@[export lean_data_value_to_string]
 def DataValue.str : DataValue → String
   | .ofString v => v
   | .ofBool v   => toString v

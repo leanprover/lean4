@@ -1,6 +1,6 @@
 name = "grovestdlib"
 version = "0.1.0"
-defaultTargets = ["grove-stdlib"]
+defaultTargets = ["grove-stdlib", "print-widget"]
 
 [[require]]
 name = "grove"
@@ -10,9 +10,14 @@ subDir = "backend"
 
 [[lean_lib]]
 name = "GroveStdlib"
-root = "GroveStdlib"
+roots = ["GroveStdlib"]
 
 [[lean_exe]]
 name = "grove-stdlib"
 supportInterpreter = true
 root = "Main"
+
+[[lean_exe]]
+name = "print-widget"
+supportInterpreter = true
+root = "PrintWidget"

@@ -14,6 +14,10 @@ public import Lean.Meta.Tactic.Replace
 public import Std.WP
 import Lean.Meta.Sym.InferType
 import Lean.Meta.Sym.InstantiateMVarsS
+import Lean.Meta.Sym.AbstractS
+import Lean.Meta.Sym.MaxFVar
+import Lean.Meta.Sym.InstantiateS
+import Init.Sym.Lemmas
 
 open Lean Meta Elab Tactic Sym Sym.Internal
 open Lean.Elab.Tactic.VCGen.SpecAttr
@@ -35,56 +39,42 @@ public def unfoldTriple (goal : MVarId) : VCGenM MVarId := do
     | throwError "Failed to unfold the Triple target of {goal}"
   return goal
 
-/-- Apply precondition-intro rule `rule` to `goal`, then introduce the freed hypothesis,
-leaving `⊤` as the residual precondition. Returns the new goal and the introduced hypothesis. -/
-public def introPre (rule : BackwardRule) (goal : MVarId) : VCGenM (MVarId × FVarId) := do
+/-- The local `x` and the term `t` of an equation `x = t` whose `t` does not mention `x`. -/
+public def fvarEq? (φ : Expr) : Option (FVarId × Expr) := do
+  let_expr Eq _ x t := φ | none
+  let .fvar xId := x | none
+  if t.containsFVar xId then none
+  return (xId, t)
+
+/-- Apply precondition-intro rule `rule` to `goal`, leaving the goal `φ → ⊤ ⊑ rhs` for
+`forallIntro?`. -/
+public def introPre (rule : BackwardRule) (goal : MVarId) : VCGenM MVarId := do
   let .goals [goal] ← rule.applyChecked goal
     | throwError "Failed to apply precondition intro rule to {goal}"
-  let goal ← introsHygienic goal
-  let some decl := (← goal.withContext getLCtx).lastDecl
-    | throwError "Failed to intro the lifted precondition of {goal}"
-  return (goal, decl.fvarId)
-
-/--
-Reduce a `Prod.fst` projection of a concrete tuple on the RHS of `pre ⊑ rhs` to the component it
-selects. An exception postcondition is a tuple with one component per exception layer, so the head
-layer of `pre ⊑ eposts.fst` is a `Prod.fst` projection. `reduceHead?` performs the reduction, so a
-`.snd` chain below the projection and excess state arguments reduce in the same pass. Returns
-`none` if the RHS head is not `Prod.fst` or does not reduce; a `⊥`/`⊤` tuple falls through to the
-`Prod.fst` lattice split in `splitLatticeOp?`.
--/
-public def headReduceFstRhs? (goal : MVarId) (target α inst pre rhs : Expr) :
-    VCGenM (Option MVarId) := do
-  unless rhs.isAppOf ``Prod.fst do return none
-  let some rhs' ← reduceHead? rhs | return none
-  let newTarget ← mkAppNS target.getAppFn #[α, inst, pre, rhs']
-  return some (← goal.replaceTargetDefEqFast newTarget)
+  return goal
 
 /-- Refold a meet upper adjoint `upperAdjoint (meet F) Q s⃗` on the RHS of `pre ⊑ rhs` to the Heyting
 implication `(F ⇨ Q) s⃗`, rewriting `goal` and returning it with its new RHS, so it decomposes through
-the clean pointwise `⇨` split instead of generic point-framing. Returns `none` if the RHS is not a
+the clean pointwise `⇨` split instead of a generic frame for the excess state arguments. Returns `none` if the RHS is not a
 meet upper adjoint. -/
-private def refoldHimpUpperAdjoint? (goal : MVarId) (rhs : Expr) :
+def refoldHimpUpperAdjoint? (goal : MVarId) (rhs : Expr) :
     VCGenM (Option (MVarId × Expr)) :=
   rhs.withApp fun head args => do
     unless head.isConstOf ``Lean.Order.PreservesSup.upperAdjoint do return none
     let some slice := args[2]? | return none
     unless slice.isAppOf ``Lean.Order.meet do return none
     let some Q := args[3]? | return none
-    let rhs' := mkAppN (← mkAppM ``Lean.Order.himp #[slice.appArg!, Q]) (args.extract 4 args.size)
+    let himp ← mkAppNS (← mkConstS ``Lean.Order.himp head.constLevels!)
+      #[args[0]!, args[1]!, slice.appArg!, Q]
+    let rhs' ← mkAppNS himp (args.extract 4 args.size)
     let target ← goal.getType
-    let newTarget := mkAppN target.getAppFn (target.getAppArgs.set! 3 rhs')
+    let newTarget ← mkAppNS target.getAppFn (target.getAppArgs.set! 3 rhs')
     return some (← goal.replaceTargetDefEqFast newTarget, rhs')
 
 /--
-Decompose a supported lattice connective (`⊓`, `⇨`, `⌜p⌝`, `⊤`, `iInf`, a `⊥`/`⊤` tuple projection)
-or a registered frame operator on the RHS of `pre ⊑ rhs` by saturating it with the built-in and
-`@[frameproc]` rewrites, closing it with a terminal, and point-framing any excess state arguments.
-Returns `none` if the head is neither a built-in connective nor a frame operator, or its rule does
-not apply.
-
-An embedded proposition `⌜p⌝` is decomposed only when the precondition is `⊤`: its `⊤`-fixed terminal
-`top_le_ofProp` fails to apply otherwise, since turning `pre ⊑ ⌜p⌝` into the subgoal `p` drops `pre`.
+Decompose the head of the RHS of `pre ⊑ rhs` with its split in `latticeOps` or a registered
+`@[frameproc]` operator: saturate it with the split's rewrites, close it with its terminal, and
+build a frame for any excess state arguments. Returns `none` if no split applies.
 -/
 public def splitLatticeOp? (goal : MVarId) (rhs : Expr) :
     VCGenM (Option (List MVarId)) := do

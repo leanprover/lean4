@@ -830,6 +830,7 @@ static inline void lean_mark_linear_core(u_lean_obj_arg o) {
 
 LEAN_EXPORT void lean_mark_mt(lean_object * o);
 LEAN_EXPORT void lean_mark_persistent(lean_object * o);
+LEAN_EXPORT void lean_mark_persistent_shared(lean_object * o);
 
 static inline void lean_set_st_header(lean_object * o, unsigned tag, unsigned other) {
     lean_internal_set_rc(o, 1);

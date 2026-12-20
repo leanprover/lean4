@@ -1696,6 +1696,11 @@ extern "C" LEAN_EXPORT obj_res lean_runtime_mark_multi_threaded(obj_arg a) {
 }
 
 extern "C" LEAN_EXPORT obj_res lean_runtime_mark_persistent(obj_arg a) {
+    lean_mark_persistent_shared(a);
+    return a;
+}
+
+extern "C" LEAN_EXPORT obj_res lean_runtime_mark_persistent_unshared(obj_arg a) {
     lean_mark_persistent(a);
     return a;
 }

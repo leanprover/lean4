@@ -67,8 +67,7 @@ and loaded as separate libraries.
 def loadDynlib (path : System.FilePath) : IO Unit := do
   let dynlib ← Dynlib.load path
   -- Lean never unloads libraries.
-  -- Safety: There are no concurrent accesses to `dynlib` at this point.
-  let _ ← unsafe Runtime.markPersistent dynlib
+  let _ ← Runtime.markPersistent dynlib
 
 /--
 Loads a Lean plugin and runs its initializers.
@@ -106,8 +105,7 @@ def loadPlugin (path : System.FilePath) (initFn? : Option String := none) : IO U
   let some sym := dynlib.get? name
     | throw <| IO.userError s!"error loading plugin, initializer not found '{name}'"
   -- Lean never unloads plugins (once initialized).
-  -- Safety: There are no concurrent accesses to `dynlib` at this point.
-  let _ ← unsafe Runtime.markPersistent dynlib
+  let _ ← Runtime.markPersistent dynlib
   /-
   Safety:
   * As `dynlib` is marked persistent, there is no danger of garbage collection.

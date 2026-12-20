@@ -77,8 +77,8 @@ end
 
 /--
 trace: [ematch] E-matching patterns
-  [thm] h: [p #1]
-  [thm] h: [q #1]
+  [thm] #b854 h: [p #1]
+  [thm] #b854 h: [q #1]
 -/
 #guard_msgs in
 example (h : ∀ x, p x → q x) (hp : p a) : q a := by
@@ -88,9 +88,9 @@ example (h : ∀ x, p x → q x) (hp : p a) : q a := by
 
 /--
 trace: [ematch] E-matching patterns
-  [thm] h: [p #1]
-  [thm] h: [p (f #1)]
-  [thm] h: [f #1]
+  [thm] #bfb8 h: [p #1]
+  [thm] #bfb8 h: [p (f #1)]
+  [thm] #bfb8 h: [f #1]
 -/
 #guard_msgs in
 example (h : ∀ x, p x → p (f x)) (hp : p a) : p (f a) := by
@@ -191,7 +191,8 @@ trace: [ematch] E-matching patterns
   [thm] fax: [f (#0 + 1)]
 ---
 error: `instantiate` tactic failed to instantiate new facts
-Use `show_patterns` to inspect active theorem patterns, or `show_patterns [thm₁, ...]` to inspect specific theorems.
+
+Note: No pattern may match the goal, or every match may already have been instantiated. Use `show_patterns` or `show_patterns [thm₁, ...]` to inspect the patterns, and `set_option trace.grind.ematch.instance true` to see the instances that are generated.
 -/
 #guard_msgs in
 example : f (x + 5) = a := by
@@ -199,3 +200,103 @@ example : f (x + 5) = a := by
     use [fax]; use [fax]; use [fax]; use [fax]; use [fax]
     show_patterns [fax]
     use [fax]
+
+/-!
+Theorems supplied as `grind` parameters are not in the goal's registered theorem map, and their
+patterns are selected differently from the patterns `instantiate [thm]` infers. The explicit form
+must report the patterns `grind` is actually using, so plain and explicit `show_patterns` agree.
+-/
+
+/--
+trace: [ematch] E-matching patterns
+  [thm] pq: [p #1]
+---
+trace: [ematch] E-matching patterns
+  [thm] pq: [p #1]
+---
+trace: [ematch] E-matching patterns
+  [thm] pq: [p #1]
+-/
+#guard_msgs in
+example (h : p a) : q a := by
+  grind only [→ pq] =>
+    show_patterns
+    show_patterns [pq]
+    show_patterns [→ pq]
+    sorry
+
+-- A theorem that is not active still has its patterns inferred.
+/--
+trace: [ematch] E-matching patterns
+  [thm] pq: [q #1]
+-/
+#guard_msgs in
+example : False := by
+  grind only =>
+    show_patterns [pq]
+    sorry
+
+public class Foo (α : Type) where
+  foo : α → α
+public axiom fooAx {α} [Foo α] (x : α) : Foo.foo (Foo.foo x) = Foo.foo x
+public instance : Foo Nat := ⟨f⟩
+
+/--
+trace: [ematch] E-matching patterns
+  [thm] fooAx: [@Foo.foo #2 #1 #0]
+---
+trace: [ematch] E-matching patterns
+  [thm] fooAx: [@Foo.foo #2 #1 #0]
+-/
+#guard_msgs in
+example : Foo.foo (Foo.foo (3 : Nat)) = Foo.foo 3 := by
+  grind only [fooAx] =>
+    show_patterns
+    show_patterns [fooAx]
+    instantiate
+
+/--
+trace: [ematch] E-matching patterns
+  [thm] List.length_append: [@HAppend.hAppend (List #2) (List _) (List _) _ #1 #0]
+---
+trace: [ematch] E-matching patterns
+  [thm] List.length_append: [@HAppend.hAppend (List #2) (List _) (List _) _ #1 #0]
+-/
+#guard_msgs in
+example (xs ys : List (ULift.{3} Nat)) : (xs ++ ys).length = ys.length + xs.length := by
+  grind only [List.length_append] =>
+    show_patterns
+    show_patterns [List.length_append]
+    sorry
+
+-- Local theorems are labelled with their anchors, which can be passed back to `show_patterns`.
+/--
+trace: [ematch] E-matching patterns
+  [thm] #b854 h: [p #1]
+  [thm] #b854 h: [q #1]
+---
+trace: [thms] Local theorems
+  [thm] #b854 := ∀ (x : Nat), p x → q x
+---
+trace: [ematch] E-matching patterns
+  [thm] #b854 h: [p #1]
+  [thm] #b854 h: [q #1]
+-/
+#guard_msgs in
+example (h : ∀ x, p x → q x) (hp : p a) : q a := by
+  grind (revert := false) only =>
+    show_patterns
+    show_local_thms
+    show_patterns [#b854]
+    instantiate
+
+-- The failure message explains that the matches may all have been instantiated already.
+/--
+error: `instantiate` tactic failed to instantiate new facts
+
+Note: No pattern may match the goal, or every match may already have been instantiated. Use `show_patterns` or `show_patterns [thm₁, ...]` to inspect the patterns, and `set_option trace.grind.ematch.instance true` to see the instances that are generated.
+-/
+#guard_msgs in
+example : False := by
+  grind only [fax] =>
+    instantiate only []

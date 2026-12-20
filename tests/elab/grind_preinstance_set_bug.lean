@@ -11,7 +11,8 @@ theorem fax : f (x + 1) = g (f x) := sorry
 
 /--
 error: `instantiate` tactic failed to instantiate new facts
-Use `show_patterns` to inspect active theorem patterns, or `show_patterns [thm₁, ...]` to inspect specific theorems.
+
+Note: No pattern may match the goal, or every match may already have been instantiated. Use `show_patterns` or `show_patterns [thm₁, ...]` to inspect the patterns, and `set_option trace.grind.ematch.instance true` to see the instances that are generated.
 -/
 #guard_msgs in
 example : f (x + 5) = a := by
@@ -21,7 +22,8 @@ example : f (x + 5) = a := by
 
 /--
 error: `instantiate` tactic failed to instantiate new facts
-Use `show_patterns` to inspect active theorem patterns, or `show_patterns [thm₁, ...]` to inspect specific theorems.
+
+Note: No pattern may match the goal, or every match may already have been instantiated. Use `show_patterns` or `show_patterns [thm₁, ...]` to inspect the patterns, and `set_option trace.grind.ematch.instance true` to see the instances that are generated.
 -/
 #guard_msgs in
 example : False := by

@@ -32,7 +32,9 @@ example (x : Nat) : f x = 0 ↔ g x = 0 := by
 
 -- Without `!`, the registered theorem is used, and its pattern `g (f x)` does not match.
 /--
-error: `instantiate` tactic failed to instantiate new facts, use `show_patterns` to see active theorems and their patterns.
+error: `instantiate` tactic failed to instantiate new facts
+
+Note: No pattern may match the goal, or every match may already have been instantiated. Use `show_patterns` or `show_patterns [thm₁, ...]` to inspect the patterns, and `set_option trace.grind.ematch.instance true` to see the instances that are generated.
 -/
 #guard_msgs (error) in
 example (x : Nat) : f x = 0 ↔ g x = 0 := by

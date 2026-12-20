@@ -10,6 +10,7 @@ public import Init.Data.UInt.Basic
 import Init.Data.UInt.Lemmas
 import Init.Data.Nat.Lemmas
 import Init.Omega
+import Init.ByCases
 
 /-!
 # Double-word `UInt64` arithmetic

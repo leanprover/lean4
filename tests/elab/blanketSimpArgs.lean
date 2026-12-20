@@ -58,18 +58,18 @@ example (a b : Nat) (h : a = b) : b + 0 = a := by
   simp [Eq.symm h]
 
 -- With both kinds of binder, the warning mentions both.
-theorem eq_default_of {α : Type} [Inhabited α] (a : α) (h : a = default) : a = default := h
+theorem symm_inh {α : Type} [Inhabited α] {a b : α} (h : a = b) : b = a := h.symm
 
 /--
 warning: The left-hand side of this theorem is a variable, so `simp` retrieves the theorem at every visited subterm and synthesizes its instance arguments and tries to discharge its hypotheses at each match:
-  eq_default_of
+  symm_inh
 Fixing the implicit arguments, as in `(α := …)`, or applying the theorem to a term synthesizes those instances once instead, while the theorem is elaborated.
 
 Note: This linter can be disabled with `set_option linter.blanketSimpArgs false`
 -/
 #guard_msgs in
 example (n : Nat) : n + 0 = n := by
-  simp [eq_default_of]
+  simp [symm_inh]
 
 -- `t <;> simp [...]` elaborates the arguments once per goal, but warns once.
 /--

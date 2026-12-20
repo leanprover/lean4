@@ -334,6 +334,12 @@ good_inductive { isImpredicative := true } in
 inductive ImpExists (α : Type) (p : α → Prop) : Prop where
   | intro (w : α) (h : p w)
 
+/-- Flag inference for impredicativity runs correctly, even when the sort of a field is
+  hidden behind a reduction.-/
+abbrev Srt.{u} := Sort u
+inductive Notempty (α : Srt.{u}) : Prop where
+  | intro (val : α)
+
 /--
 A proposition that is not impredicative may only have fields in `Prop`, but this one has a field
 `w : α` with `α : Type`. Before the flags, this was allowed for every type in `Prop`.

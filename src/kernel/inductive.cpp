@@ -1130,7 +1130,11 @@ struct elim_nested_inductive_fn {
                 // We thus disable the flag in the aux translation of the nested occurrence.
                 // Similarly, nesting under a non-impredicative type when constructing an impredicative one (resp. under a large-eliminating type when constructing a small-eliminating one),
                 // is okay, but requires the aux translation of the nested occurrence to also be marked as impredicative (resp. small-eliminating).
-                m_new_types.push_back(inductive_type(auxJ_name, auxJ_type, constructors(auxJ_constructors), m_new_types[0].is_impredicative(), J_info.is_k(), J_info.has_projections(), false, m_new_types[0].has_large_elim()));
+                m_new_types.push_back(
+                    inductive_type(
+                        auxJ_name, auxJ_type, constructors(auxJ_constructors),
+                        m_new_types[0].is_impredicative(), J_info.is_k(),
+                        false, false, m_new_types[0].has_large_elim() && J_info.has_large_elim()));
             }
             lean_assert(result);
             return result;

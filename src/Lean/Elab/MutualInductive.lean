@@ -1626,9 +1626,9 @@ private def elabInductiveViews (vars : Array Expr) (elabs : Array InductiveElabS
     -- This might be too coarse, consider reconsidering on construction-by-construction basis
     withoutExporting (when := view0.ctors.any (isPrivateName ·.declName)) do
       mkAuxConstructions (elabs.map (·.view.declName))
+      IndPredBelow.mkBelow view0.declName
       unless view0.isClass do
         mkSizeOfInstances view0.declName
-        IndPredBelow.mkBelow view0.declName
         for e in elabs do
           mkInjectiveTheorems e.view.declName
     for e in elabs do

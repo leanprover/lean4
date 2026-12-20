@@ -13,9 +13,8 @@ public section
 
 namespace Lean
 /-!
-Remark: we cannot use the caching trick used at `FindExpr` and `ReplaceExpr` because they
-may visit the same expression multiple times if they are stored in different memory
-addresses. Note that the following code is parametric in a monad `m`.
+Unlike `Expr.find?` and `Expr.replace`, a monadic traversal must avoid repeating effects
+even for equal expressions stored at different addresses.
 -/
 
 variable {ω : Type} {m : Type → Type} [STWorld ω m] [MonadLiftT (ST ω) m] [Monad m]

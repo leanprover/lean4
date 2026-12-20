@@ -7,7 +7,6 @@ module
 
 prelude
 public import Lean.Util.CollectFVars
-public import Lean.Util.FindExpr
 
 public section
 

@@ -1890,37 +1890,64 @@ def int? (e : Expr) : Option Int :=
   | some 0 => none
   | some n => some (-n)
 
+@[extern "lean_find_expr"]
+opaque findImpl? (p : @& (Expr → Bool)) (e : @& Expr) : Option Expr
+
+/-- Find the first subterm of `e` satisfying `p`, including partial applications. -/
+@[inline] def find? (p : Expr → Bool) (e : Expr) : Option Expr := findImpl? p e
+
+/-- The action to take at a subterm during `findExt?`. -/
+inductive FindStep where
+  | /-- Found desired subterm -/ found
+  | /-- Search subterms -/ visit
+  | /-- Do not search subterms -/ done
+
+@[extern "lean_find_ext_expr"]
+opaque findExtImpl? (p : @& (Expr → FindStep)) (e : @& Expr) : Option Expr
+
+/--
+Find the first subterm of `e` for which `p` returns `.found`.
+Return `.visit` to search the children or `.done` to skip them.
+Unlike `find?`, this search skips partial applications. Both searches cache shared subterms.
+-/
+@[inline] def findExt? (p : Expr → FindStep) (e : Expr) : Option Expr := findExtImpl? p e
+
+/-- Returns true if `e` occurs in `t`. -/
+def occurs (e : Expr) (t : Expr) : Bool :=
+  (t.find? fun s => s == e).isSome
+
+@[inline] private def hasAnyVar (e : Expr) (hasVar test : Expr → Bool) : Bool :=
+  let rec @[specialize] visit (e : Expr) := if !hasVar e then false else
+    match e with
+    | .forallE _ d b _ | .lam _ d b _ => visit d || visit b
+    | .mdata _ b | .proj _ _ b => visit b
+    | .letE _ t v b _ => visit t || visit v || visit b
+    | .app f a => visit f || visit a
+    | _ => test e
+  if !hasVar e then false
+  -- On shallow terms direct recursion is cheaper than setting up the cached traversal.
+  else if e.approxDepth < 6 then visit e
+  else
+    (e.findExt? fun e =>
+      if !hasVar e then .done
+      else if test e then .found
+      else .visit).isSome
+
 /-- Return true iff `e` contains a free variable which satisfies `p`. -/
 @[inline] def hasAnyFVar (e : Expr) (p : FVarId → Bool) : Bool :=
-  let rec @[specialize] visit (e : Expr) := if !e.hasFVar then false else
-    match e with
-    | Expr.forallE _ d b _   => visit d || visit b
-    | Expr.lam _ d b _       => visit d || visit b
-    | Expr.mdata _ e         => visit e
-    | Expr.letE _ t v b _    => visit t || visit v || visit b
-    | Expr.app f a           => visit f || visit a
-    | Expr.proj _ _ e        => visit e
-    | Expr.fvar fvarId       => p fvarId
-    | _                      => false
-  visit e
+  hasAnyVar e hasFVar fun
+    | .fvar x => p x
+    | _ => false
 
 /-- Return `true` if `e` contains the given free variable. -/
 def containsFVar (e : Expr) (fvarId : FVarId) : Bool :=
   e.hasAnyFVar (· == fvarId)
 
-/-- Return true iff `e` contains a metavariable which satisfies `p` -/
+/-- Return true iff `e` contains an expression metavariable which satisfies `p`. -/
 @[inline] def hasAnyMVar (e : Expr) (p : MVarId → Bool) : Bool :=
-  let rec @[specialize] visit (e : Expr) := if !e.hasExprMVar then false else
-    match e with
-    | Expr.forallE _ d b _   => visit d || visit b
-    | Expr.lam _ d b _       => visit d || visit b
-    | Expr.mdata _ e         => visit e
-    | Expr.letE _ t v b _    => visit t || visit v || visit b
-    | Expr.app f a           => visit f || visit a
-    | Expr.proj _ _ e        => visit e
-    | Expr.mvar mvarId       => p mvarId
-    | _                      => false
-  visit e
+  hasAnyVar e hasExprMVar fun
+    | .mvar x => p x
+    | _ => false
 
 /-- Return `true` if `e` contains the given metavariable. -/
 def containsMVar (e : Expr) (mvarId : MVarId) : Bool :=

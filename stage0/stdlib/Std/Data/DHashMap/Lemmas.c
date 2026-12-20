@@ -13,15 +13,11 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___redArg();
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___redArg___boxed(lean_object*);
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg();
 LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___redArg(){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg(){
 _start:
 {
 lean_object* v___x_2_; 
@@ -29,15 +25,15 @@ v___x_2_ = lean_box(0);
 return v___x_2_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___redArg___boxed(lean_object* v___dummy_3_){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg___boxed(lean_object* v___dummy_3_){
 _start:
 {
 lean_object* v_res_4_; 
-v_res_4_ = l_Std_DHashMap_Equiv_instTrans___redArg();
+v_res_4_ = l_Std_DHashMap_isSetoid___redArg();
 return v_res_4_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans(lean_object* v_00_u03b1_5_, lean_object* v_00_u03b2_6_, lean_object* v_x_7_, lean_object* v_x_8_){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid(lean_object* v_00_u03b1_5_, lean_object* v_00_u03b2_6_, lean_object* v_inst_7_, lean_object* v_inst_8_){
 _start:
 {
 lean_object* v___x_9_; 
@@ -45,48 +41,14 @@ v___x_9_ = lean_box(0);
 return v___x_9_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___boxed(lean_object* v_00_u03b1_10_, lean_object* v_00_u03b2_11_, lean_object* v_x_12_, lean_object* v_x_13_){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___boxed(lean_object* v_00_u03b1_10_, lean_object* v_00_u03b2_11_, lean_object* v_inst_12_, lean_object* v_inst_13_){
 _start:
 {
 lean_object* v_res_14_; 
-v_res_14_ = l_Std_DHashMap_Equiv_instTrans(v_00_u03b1_10_, v_00_u03b2_11_, v_x_12_, v_x_13_);
-lean_dec_ref(v_x_13_);
-lean_dec_ref(v_x_12_);
+v_res_14_ = l_Std_DHashMap_isSetoid(v_00_u03b1_10_, v_00_u03b2_11_, v_inst_12_, v_inst_13_);
+lean_dec_ref(v_inst_13_);
+lean_dec_ref(v_inst_12_);
 return v_res_14_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg(){
-_start:
-{
-lean_object* v___x_16_; 
-v___x_16_ = lean_box(0);
-return v___x_16_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg___boxed(lean_object* v___dummy_17_){
-_start:
-{
-lean_object* v_res_18_; 
-v_res_18_ = l_Std_DHashMap_isSetoid___redArg();
-return v_res_18_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid(lean_object* v_00_u03b1_19_, lean_object* v_00_u03b2_20_, lean_object* v_inst_21_, lean_object* v_inst_22_){
-_start:
-{
-lean_object* v___x_23_; 
-v___x_23_ = lean_box(0);
-return v___x_23_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___boxed(lean_object* v_00_u03b1_24_, lean_object* v_00_u03b2_25_, lean_object* v_inst_26_, lean_object* v_inst_27_){
-_start:
-{
-lean_object* v_res_28_; 
-v_res_28_ = l_Std_DHashMap_isSetoid(v_00_u03b1_24_, v_00_u03b2_25_, v_inst_26_, v_inst_27_);
-lean_dec_ref(v_inst_27_);
-lean_dec_ref(v_inst_26_);
-return v_res_28_;
 }
 }
 lean_object* runtime_initialize_Std_Data_DHashMap_Internal_RawLemmas(uint8_t builtin);

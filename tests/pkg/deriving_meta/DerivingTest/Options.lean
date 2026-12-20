@@ -273,11 +273,6 @@ info: @[instance_reducible, expose] def instToDataPSigma_2.{v} : {α : Prop} →
 -/
 #guard_msgs in
 #print sig instToDataPSigma_2
-/--
-info: @[instance_reducible, expose] def instToDataPSigma_3 : {α : Prop} → {β : α → Prop} → ToData (PSigma β)
--/
-#guard_msgs in
-#print sig instToDataPSigma_3
 
 /-!
 The deriving handler will complain if there are too many possibilities (default limit is 8)

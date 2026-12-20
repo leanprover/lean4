@@ -23,7 +23,7 @@ def tst2 (n : Nat) : List Nat :=
 #guard tst2 10 == [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
 
 -- More general (and less convenient to use) version that can take an arbitrary well-founded relation.
-def List.unfoldr' {α β : Type u} [w : WellFoundedRelation β] (f : (b : β) → Option (α × { b' : β // w.rel b' b})) (b : β) : List α :=
+def List.unfoldr' {α β : Type u} [w : WellFoundedRelation β] (f : (b : β) → Option (α × { b' : β // w.Rel b' b})) (b : β) : List α :=
   match f b with
   | none => []
   | some (a, ⟨b', h⟩) => a :: unfoldr' f b'
@@ -39,7 +39,7 @@ def tst3 (n : Nat) : List Nat :=
 #guard tst3 10 == [12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
 
 def tst4 (n : Nat) : List Nat :=
-  List.unfoldr' (w := invImage (fun b => n - b) inferInstance) (b := 0) fun b =>
+  List.unfoldr' (w := WellFoundedRelation.invImage (fun b => n - b) inferInstance) (b := 0) fun b =>
     if h : b < n then
       some (2*b, #(b+1))
     else

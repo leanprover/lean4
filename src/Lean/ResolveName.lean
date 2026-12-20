@@ -62,11 +62,12 @@ Returns `true` if a name with last component `s` may be a reserved name.
 def isReservedNameCandidate (env : Environment) (s : String) : Bool :=
   reservedNamePredsExt.getState env |>.any (·.isCandidate s)
 
+set_option compiler.exportBorrowAnnotation true in
 /--
 Returns `true` if `name` is a reserved name.
 -/
 @[export lean_is_reserved_name]
-def isReservedName (env : Environment) (name : Name) : Bool :=
+def isReservedName (env : @& Environment) (name : @& Name) : Bool :=
   match name with
   | .str _ s => reservedNamePredsExt.getState env |>.any fun p => p.isCandidate s && p.isReserved env name
   | _ => false

@@ -83,10 +83,6 @@ static const lean_object* l_Std_WP_instMonadicWPEStateMForallPropForall___redArg
 LEAN_EXPORT lean_object* l_Std_WP_instMonadicWPEStateMForallPropForall___redArg();
 LEAN_EXPORT lean_object* l_Std_WP_instMonadicWPEStateMForallPropForall___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Std_WP_instMonadicWPEStateMForallPropForall(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__Std_WP_EStateM_wpInst_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__Std_WP_EStateM_wpInst_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__EStateM_bind_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__EStateM_bind_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT const lean_object* l_Std_WP_Id_instWPMonad = (const lean_object*)&l_Std_WP_instMonadicWPIdPropEStackEnd___closed__0_value;
 LEAN_EXPORT lean_object* l_Std_WP_ExceptT_instWPMonad___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Std_WP_ExceptT_instWPMonad(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
@@ -631,240 +627,124 @@ v___f_213_ = ((lean_object*)(l_Std_WP_instMonadicWPEStateMForallPropForall___red
 return v___f_213_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__Std_WP_EStateM_wpInst_match__1_splitter___redArg(lean_object* v_x_214_, lean_object* v_h__1_215_, lean_object* v_h__2_216_){
+LEAN_EXPORT lean_object* l_Std_WP_ExceptT_instWPMonad___redArg(lean_object* v_inst_215_){
 _start:
 {
-if (lean_obj_tag(v_x_214_) == 0)
-{
-lean_object* v_a_217_; lean_object* v_a_218_; lean_object* v___x_219_; 
-lean_dec(v_h__2_216_);
-v_a_217_ = lean_ctor_get(v_x_214_, 0);
-lean_inc(v_a_217_);
-v_a_218_ = lean_ctor_get(v_x_214_, 1);
-lean_inc(v_a_218_);
-lean_dec_ref_known(v_x_214_, 2);
-v___x_219_ = lean_apply_2(v_h__1_215_, v_a_217_, v_a_218_);
-return v___x_219_;
-}
-else
-{
-lean_object* v_a_220_; lean_object* v_a_221_; lean_object* v___x_222_; 
-lean_dec(v_h__1_215_);
-v_a_220_ = lean_ctor_get(v_x_214_, 0);
-lean_inc(v_a_220_);
-v_a_221_ = lean_ctor_get(v_x_214_, 1);
-lean_inc(v_a_221_);
-lean_dec_ref_known(v_x_214_, 2);
-v___x_222_ = lean_apply_2(v_h__2_216_, v_a_220_, v_a_221_);
-return v___x_222_;
+lean_object* v___f_216_; 
+v___f_216_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPExceptTProdForall___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_216_, 0, v_inst_215_);
+return v___f_216_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__Std_WP_EStateM_wpInst_match__1_splitter(lean_object* v_00_u03b5_223_, lean_object* v_00_u03c3_224_, lean_object* v_00_u03b1_225_, lean_object* v_motive_226_, lean_object* v_x_227_, lean_object* v_h__1_228_, lean_object* v_h__2_229_){
+LEAN_EXPORT lean_object* l_Std_WP_ExceptT_instWPMonad(lean_object* v_m_217_, lean_object* v_00_u03b5_218_, lean_object* v_Pred_219_, lean_object* v_EPosts_220_, lean_object* v_inst_221_, lean_object* v_inst_222_, lean_object* v_inst_223_){
 _start:
 {
-if (lean_obj_tag(v_x_227_) == 0)
-{
-lean_object* v_a_230_; lean_object* v_a_231_; lean_object* v___x_232_; 
-lean_dec(v_h__2_229_);
-v_a_230_ = lean_ctor_get(v_x_227_, 0);
-lean_inc(v_a_230_);
-v_a_231_ = lean_ctor_get(v_x_227_, 1);
-lean_inc(v_a_231_);
-lean_dec_ref_known(v_x_227_, 2);
-v___x_232_ = lean_apply_2(v_h__1_228_, v_a_230_, v_a_231_);
-return v___x_232_;
-}
-else
-{
-lean_object* v_a_233_; lean_object* v_a_234_; lean_object* v___x_235_; 
-lean_dec(v_h__1_228_);
-v_a_233_ = lean_ctor_get(v_x_227_, 0);
-lean_inc(v_a_233_);
-v_a_234_ = lean_ctor_get(v_x_227_, 1);
-lean_inc(v_a_234_);
-lean_dec_ref_known(v_x_227_, 2);
-v___x_235_ = lean_apply_2(v_h__2_229_, v_a_233_, v_a_234_);
-return v___x_235_;
+lean_object* v___f_224_; 
+v___f_224_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPExceptTProdForall___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_224_, 0, v_inst_223_);
+return v___f_224_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__EStateM_bind_match__1_splitter___redArg(lean_object* v_x_236_, lean_object* v_h__1_237_, lean_object* v_h__2_238_){
+LEAN_EXPORT lean_object* l_Std_WP_OptionT_instWPMonad___redArg(lean_object* v_inst_225_){
 _start:
 {
-if (lean_obj_tag(v_x_236_) == 0)
-{
-lean_object* v_a_239_; lean_object* v_a_240_; lean_object* v___x_241_; 
-lean_dec(v_h__2_238_);
-v_a_239_ = lean_ctor_get(v_x_236_, 0);
-lean_inc(v_a_239_);
-v_a_240_ = lean_ctor_get(v_x_236_, 1);
-lean_inc(v_a_240_);
-lean_dec_ref_known(v_x_236_, 2);
-v___x_241_ = lean_apply_2(v_h__1_237_, v_a_239_, v_a_240_);
-return v___x_241_;
-}
-else
-{
-lean_object* v_a_242_; lean_object* v_a_243_; lean_object* v___x_244_; 
-lean_dec(v_h__1_237_);
-v_a_242_ = lean_ctor_get(v_x_236_, 0);
-lean_inc(v_a_242_);
-v_a_243_ = lean_ctor_get(v_x_236_, 1);
-lean_inc(v_a_243_);
-lean_dec_ref_known(v_x_236_, 2);
-v___x_244_ = lean_apply_2(v_h__2_238_, v_a_242_, v_a_243_);
-return v___x_244_;
+lean_object* v___f_226_; 
+v___f_226_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPOptionTProdForallUnit___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_226_, 0, v_inst_225_);
+return v___f_226_;
 }
 }
-}
-LEAN_EXPORT lean_object* l___private_Std_WP_Monad_Instances_0__EStateM_bind_match__1_splitter(lean_object* v_00_u03b5_245_, lean_object* v_00_u03c3_246_, lean_object* v_00_u03b1_247_, lean_object* v_motive_248_, lean_object* v_x_249_, lean_object* v_h__1_250_, lean_object* v_h__2_251_){
+LEAN_EXPORT lean_object* l_Std_WP_OptionT_instWPMonad(lean_object* v_m_227_, lean_object* v_Pred_228_, lean_object* v_EPosts_229_, lean_object* v_inst_230_, lean_object* v_inst_231_, lean_object* v_inst_232_){
 _start:
 {
-if (lean_obj_tag(v_x_249_) == 0)
-{
-lean_object* v_a_252_; lean_object* v_a_253_; lean_object* v___x_254_; 
-lean_dec(v_h__2_251_);
-v_a_252_ = lean_ctor_get(v_x_249_, 0);
-lean_inc(v_a_252_);
-v_a_253_ = lean_ctor_get(v_x_249_, 1);
-lean_inc(v_a_253_);
-lean_dec_ref_known(v_x_249_, 2);
-v___x_254_ = lean_apply_2(v_h__1_250_, v_a_252_, v_a_253_);
-return v___x_254_;
-}
-else
-{
-lean_object* v_a_255_; lean_object* v_a_256_; lean_object* v___x_257_; 
-lean_dec(v_h__1_250_);
-v_a_255_ = lean_ctor_get(v_x_249_, 0);
-lean_inc(v_a_255_);
-v_a_256_ = lean_ctor_get(v_x_249_, 1);
-lean_inc(v_a_256_);
-lean_dec_ref_known(v_x_249_, 2);
-v___x_257_ = lean_apply_2(v_h__2_251_, v_a_255_, v_a_256_);
-return v___x_257_;
+lean_object* v___f_233_; 
+v___f_233_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPOptionTProdForallUnit___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_233_, 0, v_inst_232_);
+return v___f_233_;
 }
 }
-}
-LEAN_EXPORT lean_object* l_Std_WP_ExceptT_instWPMonad___redArg(lean_object* v_inst_259_){
+LEAN_EXPORT lean_object* l_Std_WP_StateT_instWPMonad___redArg(lean_object* v_inst_234_){
 _start:
 {
-lean_object* v___f_260_; 
-v___f_260_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPExceptTProdForall___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_260_, 0, v_inst_259_);
-return v___f_260_;
+lean_object* v___f_235_; 
+v___f_235_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPStateTForall___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_235_, 0, v_inst_234_);
+return v___f_235_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_WP_ExceptT_instWPMonad(lean_object* v_m_261_, lean_object* v_00_u03b5_262_, lean_object* v_Pred_263_, lean_object* v_EPosts_264_, lean_object* v_inst_265_, lean_object* v_inst_266_, lean_object* v_inst_267_){
+LEAN_EXPORT lean_object* l_Std_WP_StateT_instWPMonad(lean_object* v_m_236_, lean_object* v_00_u03c3_237_, lean_object* v_Pred_238_, lean_object* v_EPosts_239_, lean_object* v_inst_240_, lean_object* v_inst_241_, lean_object* v_inst_242_){
 _start:
 {
-lean_object* v___f_268_; 
-v___f_268_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPExceptTProdForall___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_268_, 0, v_inst_267_);
-return v___f_268_;
+lean_object* v___f_243_; 
+v___f_243_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPStateTForall___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_243_, 0, v_inst_242_);
+return v___f_243_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_WP_OptionT_instWPMonad___redArg(lean_object* v_inst_269_){
+LEAN_EXPORT lean_object* l_Std_WP_ReaderT_instWPMonad___redArg(lean_object* v_inst_244_){
 _start:
 {
-lean_object* v___f_270_; 
-v___f_270_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPOptionTProdForallUnit___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_270_, 0, v_inst_269_);
-return v___f_270_;
+lean_object* v___f_245_; 
+v___f_245_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPReaderTForall___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_245_, 0, v_inst_244_);
+return v___f_245_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_WP_OptionT_instWPMonad(lean_object* v_m_271_, lean_object* v_Pred_272_, lean_object* v_EPosts_273_, lean_object* v_inst_274_, lean_object* v_inst_275_, lean_object* v_inst_276_){
+LEAN_EXPORT lean_object* l_Std_WP_ReaderT_instWPMonad(lean_object* v_m_246_, lean_object* v_00_u03c1_247_, lean_object* v_Pred_248_, lean_object* v_EPosts_249_, lean_object* v_inst_250_, lean_object* v_inst_251_, lean_object* v_inst_252_){
 _start:
 {
-lean_object* v___f_277_; 
-v___f_277_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPOptionTProdForallUnit___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_277_, 0, v_inst_276_);
-return v___f_277_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_StateT_instWPMonad___redArg(lean_object* v_inst_278_){
-_start:
-{
-lean_object* v___f_279_; 
-v___f_279_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPStateTForall___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_279_, 0, v_inst_278_);
-return v___f_279_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_StateT_instWPMonad(lean_object* v_m_280_, lean_object* v_00_u03c3_281_, lean_object* v_Pred_282_, lean_object* v_EPosts_283_, lean_object* v_inst_284_, lean_object* v_inst_285_, lean_object* v_inst_286_){
-_start:
-{
-lean_object* v___f_287_; 
-v___f_287_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPStateTForall___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_287_, 0, v_inst_286_);
-return v___f_287_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_ReaderT_instWPMonad___redArg(lean_object* v_inst_288_){
-_start:
-{
-lean_object* v___f_289_; 
-v___f_289_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPReaderTForall___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_289_, 0, v_inst_288_);
-return v___f_289_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_WP_ReaderT_instWPMonad(lean_object* v_m_290_, lean_object* v_00_u03c1_291_, lean_object* v_Pred_292_, lean_object* v_EPosts_293_, lean_object* v_inst_294_, lean_object* v_inst_295_, lean_object* v_inst_296_){
-_start:
-{
-lean_object* v___f_297_; 
-v___f_297_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPReaderTForall___redArg___lam__0), 2, 1);
-lean_closure_set(v___f_297_, 0, v_inst_296_);
-return v___f_297_;
+lean_object* v___f_253_; 
+v___f_253_ = lean_alloc_closure((void*)(l_Std_WP_instMonadicWPReaderTForall___redArg___lam__0), 2, 1);
+lean_closure_set(v___f_253_, 0, v_inst_252_);
+return v___f_253_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_WP_Except_instWPMonad___redArg(){
 _start:
 {
-lean_object* v___f_300_; 
-v___f_300_ = ((lean_object*)(l_Std_WP_instMonadicWPExceptPropForall___redArg___closed__0));
-return v___f_300_;
+lean_object* v___f_256_; 
+v___f_256_ = ((lean_object*)(l_Std_WP_instMonadicWPExceptPropForall___redArg___closed__0));
+return v___f_256_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_WP_Except_instWPMonad___redArg___boxed(lean_object* v___dummy_301_){
+LEAN_EXPORT lean_object* l_Std_WP_Except_instWPMonad___redArg___boxed(lean_object* v___dummy_257_){
 _start:
 {
-lean_object* v_res_302_; 
-v_res_302_ = l_Std_WP_Except_instWPMonad___redArg();
-return v_res_302_;
+lean_object* v_res_258_; 
+v_res_258_ = l_Std_WP_Except_instWPMonad___redArg();
+return v_res_258_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_WP_Except_instWPMonad(lean_object* v_00_u03b5_303_){
+LEAN_EXPORT lean_object* l_Std_WP_Except_instWPMonad(lean_object* v_00_u03b5_259_){
 _start:
 {
-lean_object* v___f_304_; 
-v___f_304_ = ((lean_object*)(l_Std_WP_instMonadicWPExceptPropForall___redArg___closed__0));
-return v___f_304_;
+lean_object* v___f_260_; 
+v___f_260_ = ((lean_object*)(l_Std_WP_instMonadicWPExceptPropForall___redArg___closed__0));
+return v___f_260_;
 }
 }
 LEAN_EXPORT lean_object* l_Std_WP_EStateM_instWPMonad___redArg(){
 _start:
 {
-lean_object* v___f_306_; 
-v___f_306_ = ((lean_object*)(l_Std_WP_instMonadicWPEStateMForallPropForall___redArg___closed__0));
-return v___f_306_;
+lean_object* v___f_262_; 
+v___f_262_ = ((lean_object*)(l_Std_WP_instMonadicWPEStateMForallPropForall___redArg___closed__0));
+return v___f_262_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_WP_EStateM_instWPMonad___redArg___boxed(lean_object* v___dummy_307_){
+LEAN_EXPORT lean_object* l_Std_WP_EStateM_instWPMonad___redArg___boxed(lean_object* v___dummy_263_){
 _start:
 {
-lean_object* v_res_308_; 
-v_res_308_ = l_Std_WP_EStateM_instWPMonad___redArg();
-return v_res_308_;
+lean_object* v_res_264_; 
+v_res_264_ = l_Std_WP_EStateM_instWPMonad___redArg();
+return v_res_264_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_WP_EStateM_instWPMonad(lean_object* v_00_u03b5_309_, lean_object* v_00_u03c3_310_){
+LEAN_EXPORT lean_object* l_Std_WP_EStateM_instWPMonad(lean_object* v_00_u03b5_265_, lean_object* v_00_u03c3_266_){
 _start:
 {
-lean_object* v___f_311_; 
-v___f_311_ = ((lean_object*)(l_Std_WP_instMonadicWPEStateMForallPropForall___redArg___closed__0));
-return v___f_311_;
+lean_object* v___f_267_; 
+v___f_267_ = ((lean_object*)(l_Std_WP_instMonadicWPEStateMForallPropForall___redArg___closed__0));
+return v___f_267_;
 }
 }
 lean_object* runtime_initialize_Std_WP_EStack(uint8_t builtin);

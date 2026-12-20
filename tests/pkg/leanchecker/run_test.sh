@@ -25,6 +25,12 @@ done
 
 grep -q '"mdata"' "$TMP_DIR/LeanCheckerTests.Mdata.jsonl" || fail "expected mdata in the export of LeanCheckerTests.Mdata"
 
+# Types that differ only in binder information get separate nodes (#16672): exported after
+# `explicitArgument`, the type and value of `instanceArgument` still have their `instImplicit` binder.
+bi_export="$TMP_DIR/LeanCheckerTests.BinderInfo.jsonl"
+lake env leanexport LeanCheckerTests.BinderInfo -- explicitArgument instanceArgument > "$bi_export"
+[[ "$(grep -c '"binderInfo":"instImplicit"' "$bi_export")" == 2 ]] || fail "expected two instImplicit binders in the export of LeanCheckerTests.BinderInfo"
+
 # Edited exports that the reader must reject: literals that do not denote a value (#16877), and
 # lines that are not JSON as the format has it.
 lit_export="$TMP_DIR/LeanCheckerTests.Lit.jsonl"
@@ -52,3 +58,10 @@ check_rejected trailing-comma "expected a key" -e '2s/}}$/,}}/'
 check_rejected no-header 'the first line must be the `meta` header' -e '1d'
 check_rejected sparse-index 'Name index 100000 out of order' -e '1a\
 {"in":100000,"str":{"pre":0,"str":"sparse"}}'
+
+# Requesting a missing constant fails unless `--ignore-missing` is given (#17326)
+capture_fail lake env leanexport Init -- MissingExportRoot
+check_out_contains "Constant MissingExportRoot not found in environment."
+capture_fail lake env leanexport Init -- True.intro MissingExportRoot
+check_out_contains "Constant MissingExportRoot not found in environment."
+run lake env leanexport Init --ignore-missing -- True.intro MissingExportRoot

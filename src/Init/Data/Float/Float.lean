@@ -279,6 +279,15 @@ This function has a logical model in terms of `Float.Model`. It is compiled to t
   fun a => a.toModel.isInf
 
 /--
+Returns `true` if the sign bit of `x` is set, including for negative zero and negative infinity.
+
+Returns `false` for `NaN` and also for `-NaN` since Lean does not distinguish different `NaN`
+representations.
+-/
+@[inline] def Float.signBit (x : Float) : Bool :=
+  decide (x.toBits ≥ 0x8000000000000000)
+
+/--
 Splits the given float `x` into a significand/exponent pair `(s, i)` such that `x = s * 2^i` where
 `s ∈ (-1;-0.5] ∪ [0.5; 1)`. Returns an undefined value if `x` is not finite.
 
@@ -435,6 +444,14 @@ This function does not reduce in the kernel. It is implemented in compiled code 
 -/
 @[extern "exp"] opaque Float.exp (x : Float) : Float
 /--
+Computes `e^x - 1` for a floating-point number `x`. This is more accurate than `x.exp - 1`
+when `x` is close to zero.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`expm1`.
+-/
+@[extern "expm1"] opaque Float.expm1 : Float → Float
+/--
 Computes the base-2 exponential `2^x` of a floating-point number.
 
 This function does not reduce in the kernel. It is implemented in compiled code by the C function
@@ -501,6 +518,35 @@ This function does not reduce in the kernel. It is implemented in compiled code 
 -/
 @[extern "cbrt"] opaque Float.cbrt : Float → Float
 /--
+Computes `√(x² + y²)` while avoiding unnecessary overflow or underflow in intermediate results.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`hypot`.
+-/
+@[extern "hypot"] opaque Float.hypot : Float → Float → Float
+/--
+Computes the error function of a floating-point number.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`erf`.
+-/
+@[extern "erf"] opaque Float.erf : Float → Float
+/--
+Computes the complementary error function `1 - erf x`. This is more accurate than subtracting
+`x.erf` from `1` when `x.erf` is close to `1`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`erfc`.
+-/
+@[extern "erfc"] opaque Float.erfc : Float → Float
+/--
+Computes the gamma function `Γ(x)`. For positive integers `n`, `Γ(n) = (n - 1)!`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`tgamma`.
+-/
+@[extern "tgamma"] opaque Float.gamma : Float → Float
+/--
 Computes the ceiling of a floating-point number, which is the smallest integer that's no smaller
 than the given number.
 
@@ -525,12 +571,43 @@ Examples:
 -/
 @[extern "floor"] opaque Float.floor : Float → Float
 /--
+Rounds to an integer toward zero, preserving the sign of the input.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`trunc`.
+-/
+@[extern "trunc"] opaque Float.trunc : Float → Float
+/--
 Rounds to the nearest integer, rounding away from zero at half-way points.
 
 This function does not reduce in the kernel. It is implemented in compiled code by the C function
 `round`.
 -/
 @[extern "round"] opaque Float.round : Float → Float
+/--
+Computes the remainder `x - n * y`, where `n` is the exact quotient `x / y` rounded toward zero.
+For example, `Float.fmod 7 2 = 1`. See also `Float.remainder`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`fmod`.
+-/
+@[extern "fmod"] opaque Float.fmod : Float → Float → Float
+/--
+Computes the remainder `x - n * y`, where `n` is the exact quotient `x / y` rounded to the nearest
+integer, breaking ties toward even. For example, `Float.remainder 7 2 = -1`. See also `Float.fmod`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`remainder`.
+-/
+@[extern "remainder"] opaque Float.remainder : Float → Float → Float
+/--
+Returns the next representable number after `x` in the direction of `y`. If `x == y`, returns `y`,
+including its sign when both arguments are zero. If either argument is `NaN`, returns `NaN`.
+
+This function does not reduce in the kernel. It is implemented in compiled code by the C function
+`nextafter`.
+-/
+@[extern "nextafter"] opaque Float.nextAfter : Float → Float → Float
 /--
 Computes the absolute value of a floating-point number.
 
@@ -539,6 +616,15 @@ C function `fabs`.
 -/
 @[extern "fabs"] def Float.abs : Float → Float :=
   fun a => .ofModel a.toModel.abs
+
+/--
+Returns the magnitude of `x` with the sign of `y`, including when `y` is negative zero.
+
+If `y` is `NaN`, it contributes a positive sign. Since Lean does not distinguish different `NaN`
+representations, if `y` is `-NaN` it also contributes a positive sign.
+-/
+@[inline] def Float.copySign (x y : Float) : Float :=
+  if y.signBit then -x.abs else x.abs
 
 instance : HomogeneousPow Float := ⟨Float.pow⟩
 

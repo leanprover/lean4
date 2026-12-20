@@ -21,6 +21,7 @@ lean_object* lean_string_append(lean_object*, lean_object*);
 lean_object* lean_uint32_to_nat(uint32_t);
 lean_object* l_Nat_reprFast(lean_object*);
 lean_object* lean_obj_tag_nat(lean_object*);
+uint8_t lean_uint32_dec_eq(uint32_t, uint32_t);
 LEAN_EXPORT lean_object* l_IO_Error_ctorIdx___impl(lean_object*);
 LEAN_EXPORT lean_object* l_IO_Error_ctorIdx___impl___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_IO_Error_ctorElim___redArg(lean_object*, lean_object*);
@@ -171,6 +172,8 @@ LEAN_EXPORT lean_object* lean_io_error_to_string(lean_object*);
 static const lean_closure_object l_IO_Error_instToString___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_closure_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 245}, .m_fun = (void*)lean_io_error_to_string, .m_arity = 1, .m_num_fixed = 0, .m_objs = {} };
 static const lean_object* l_IO_Error_instToString___closed__0 = (const lean_object*)&l_IO_Error_instToString___closed__0_value;
 LEAN_EXPORT const lean_object* l_IO_Error_instToString = (const lean_object*)&l_IO_Error_instToString___closed__0_value;
+LEAN_EXPORT uint8_t l_IO_Error_isCanceled(lean_object*);
+LEAN_EXPORT lean_object* l_IO_Error_isCanceled___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_IO_Error_ctorIdx___impl(lean_object* v_x_1_){
 _start:
 {
@@ -1858,6 +1861,35 @@ v___x_518_ = lean_box(0);
 v___x_519_ = l_IO_Error_otherErrorToString(v_details_517_, v_code_516_, v___x_518_);
 return v___x_519_;
 }
+}
+}
+LEAN_EXPORT uint8_t l_IO_Error_isCanceled(lean_object* v_x_673_){
+_start:
+{
+if (lean_obj_tag(v_x_673_) == 1)
+{
+uint32_t v_osCode_674_; uint32_t v___x_675_; uint8_t v___x_676_; 
+v_osCode_674_ = lean_ctor_get_uint32(v_x_673_, sizeof(void*)*1);
+v___x_675_ = 5000;
+v___x_676_ = lean_uint32_dec_eq(v_osCode_674_, v___x_675_);
+return v___x_676_;
+}
+else
+{
+uint8_t v___x_677_; 
+v___x_677_ = 0;
+return v___x_677_;
+}
+}
+}
+LEAN_EXPORT lean_object* l_IO_Error_isCanceled___boxed(lean_object* v_x_678_){
+_start:
+{
+uint8_t v_res_679_; lean_object* v_r_680_; 
+v_res_679_ = l_IO_Error_isCanceled(v_x_678_);
+lean_dec(v_x_678_);
+v_r_680_ = lean_box(v_res_679_);
+return v_r_680_;
 }
 }
 lean_object* runtime_initialize_Init_Data_ToString_Basic(uint8_t builtin);

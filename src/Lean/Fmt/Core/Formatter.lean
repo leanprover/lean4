@@ -467,7 +467,7 @@ time (in which case we never need to try both).
 -/
 def TaintedMeasure.merge (tm1 tm2 : TaintedMeasure τ) (prunable : Bool) : TaintedMeasure τ :=
   let (tm1, tm2) :=
-    if Option.le (· <= ·) tm2.maxNewlineCount? tm1.maxNewlineCount? then
+    if Option.LE (· <= ·) tm2.maxNewlineCount? tm1.maxNewlineCount? then
       (tm1, tm2)
     else
       (tm2, tm1)

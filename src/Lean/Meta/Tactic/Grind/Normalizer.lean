@@ -19,7 +19,7 @@ normalizer or the `Sym.simp`-based one by `backward.grind.normalizer`. The `Grin
 (`simpCore`, `dsimpCore`) dispatch in `Lean.Meta.Tactic.Grind.Simp`.
 -/
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /-- Normalizes `e` at attribute time (E-matching patterns). -/
 @[export lean_grind_normalize]
 def normalizeImp (e : Expr) (config : Grind.Config) : MetaM Expr := do

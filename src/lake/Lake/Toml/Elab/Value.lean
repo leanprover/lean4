@@ -139,7 +139,7 @@ partial def elabBasicStringCore (lit : String) (i : String.Pos.Raw := 0) (out :=
         let curr := i.get' lit h
         let elabUnicodeEscape escape :=
           let val := decodeHexDigits escape
-          if h : val.isValidChar then
+          if h : val.IsValidChar then
             let ch := Char.ofNatAux val h
             elabBasicStringCore lit escape.stopPos (out.push ch)
           else

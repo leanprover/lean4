@@ -36,15 +36,15 @@ extern lean_object* l_Lean_Meta_Grind_Arith_Linear_linearExt;
 lean_object* l___private_Lean_Meta_Tactic_Grind_Types_0__Lean_Meta_Grind_SolverExtension_getStateCoreImpl___redArg(lean_object*, lean_object*);
 lean_object* lean_array_fget(lean_object*, lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
-static const lean_array_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
+static const lean_string_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "assign"};
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0_value;
-static const lean_string_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 7, .m_capacity = 7, .m_length = 6, .m_data = "assign"};
+static const lean_ctor_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__1_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0_value),LEAN_SCALAR_PTR_LITERAL(140, 147, 101, 187, 172, 93, 80, 64)}};
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__1 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__1_value;
-static const lean_ctor_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_ctor_object) + sizeof(void*)*2 + 8, .m_other = 2, .m_tag = 1}, .m_objs = {((lean_object*)(((size_t)(0) << 1) | 1)),((lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__1_value),LEAN_SCALAR_PTR_LITERAL(140, 147, 101, 187, 172, 93, 80, 64)}};
-static const lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2_value;
-static lean_once_cell_t l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3_once = LEAN_ONCE_CELL_INITIALIZER;
-static double l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3;
-static const lean_string_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 1, .m_capacity = 1, .m_length = 0, .m_data = ""};
+static lean_once_cell_t l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2_once = LEAN_ONCE_CELL_INITIALIZER;
+static double l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2;
+static const lean_string_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 1, .m_capacity = 1, .m_length = 0, .m_data = ""};
+static const lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3_value;
+static const lean_array_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4_value = {.m_header = {.m_rc = 0, .m_cs_sz = sizeof(lean_array_object) + sizeof(void*)*0, .m_other = 0, .m_tag = 246}, .m_size = 0, .m_capacity = 0, .m_data = {}};
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4_value;
 static const lean_string_object l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__5_value = {.m_header = {.m_rc = 0, .m_cs_sz = 0, .m_other = 0, .m_tag = 249}, .m_size = 5, .m_capacity = 5, .m_length = 4, .m_data = " := "};
 static const lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__5 = (const lean_object*)&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__5_value;
@@ -82,13 +82,13 @@ static lean_once_cell_t l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2_once =
 static lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f___closed__2;
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Lean_Meta_Grind_Arith_Linear_pp_x3f___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-static double _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3(void){
+static double _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2(void){
 _start:
 {
-lean_object* v___x_6_; double v___x_7_; 
-v___x_6_ = lean_unsigned_to_nat(0u);
-v___x_7_ = lean_float_of_nat(v___x_6_);
-return v___x_7_;
+lean_object* v___x_4_; double v___x_5_; 
+v___x_4_ = lean_unsigned_to_nat(0u);
+v___x_5_ = lean_float_of_nat(v___x_4_);
+return v___x_5_;
 }
 }
 static lean_object* _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__6(void){
@@ -136,48 +136,48 @@ goto v_resetjp_23_;
 }
 v_resetjp_23_:
 {
-lean_object* v___x_26_; lean_object* v___x_27_; lean_object* v___x_28_; double v___x_29_; lean_object* v___x_30_; lean_object* v___x_31_; lean_object* v_num_32_; lean_object* v_den_33_; lean_object* v___x_35_; uint8_t v_isShared_36_; uint8_t v_isSharedCheck_62_; 
-v___x_26_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0));
-v___x_27_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2));
-v___x_28_ = lean_box(0);
-v___x_29_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3);
-v___x_30_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4));
-v___x_31_ = lean_alloc_ctor(0, 3, 17);
-lean_ctor_set(v___x_31_, 0, v___x_27_);
-lean_ctor_set(v___x_31_, 1, v___x_28_);
-lean_ctor_set(v___x_31_, 2, v___x_30_);
-lean_ctor_set_float(v___x_31_, sizeof(void*)*3, v___x_29_);
-lean_ctor_set_float(v___x_31_, sizeof(void*)*3 + 8, v___x_29_);
-lean_ctor_set_uint8(v___x_31_, sizeof(void*)*3 + 16, v___x_18_);
-v_num_32_ = lean_ctor_get(v_snd_22_, 0);
-v_den_33_ = lean_ctor_get(v_snd_22_, 1);
+lean_object* v___x_26_; lean_object* v___x_27_; double v___x_28_; lean_object* v___x_29_; lean_object* v___x_30_; lean_object* v_num_31_; lean_object* v_den_32_; lean_object* v___x_34_; uint8_t v_isShared_35_; uint8_t v_isSharedCheck_62_; 
+v___x_26_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__1));
+v___x_27_ = lean_box(0);
+v___x_28_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2);
+v___x_29_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3));
+v___x_30_ = lean_alloc_ctor(0, 3, 17);
+lean_ctor_set(v___x_30_, 0, v___x_26_);
+lean_ctor_set(v___x_30_, 1, v___x_27_);
+lean_ctor_set(v___x_30_, 2, v___x_29_);
+lean_ctor_set_float(v___x_30_, sizeof(void*)*3, v___x_28_);
+lean_ctor_set_float(v___x_30_, sizeof(void*)*3 + 8, v___x_28_);
+lean_ctor_set_uint8(v___x_30_, sizeof(void*)*3 + 16, v___x_18_);
+v_num_31_ = lean_ctor_get(v_snd_22_, 0);
+v_den_32_ = lean_ctor_get(v_snd_22_, 1);
 v_isSharedCheck_62_ = !lean_is_exclusive(v_snd_22_);
 if (v_isSharedCheck_62_ == 0)
 {
-v___x_35_ = v_snd_22_;
-v_isShared_36_ = v_isSharedCheck_62_;
-goto v_resetjp_34_;
+v___x_34_ = v_snd_22_;
+v_isShared_35_ = v_isSharedCheck_62_;
+goto v_resetjp_33_;
 }
 else
 {
-lean_inc(v_den_33_);
-lean_inc(v_num_32_);
+lean_inc(v_den_32_);
+lean_inc(v_num_31_);
 lean_dec(v_snd_22_);
-v___x_35_ = lean_box(0);
-v_isShared_36_ = v_isSharedCheck_62_;
-goto v_resetjp_34_;
+v___x_34_ = lean_box(0);
+v_isShared_35_ = v_isSharedCheck_62_;
+goto v_resetjp_33_;
 }
-v_resetjp_34_:
+v_resetjp_33_:
 {
-lean_object* v___x_37_; lean_object* v___x_38_; lean_object* v___x_40_; 
+lean_object* v___x_36_; lean_object* v___x_37_; lean_object* v___x_38_; lean_object* v___x_40_; 
+v___x_36_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4));
 v___x_37_ = l_Lean_Meta_Grind_Arith_quoteIfArithTerm(v_fst_21_);
 v___x_38_ = lean_obj_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__6, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__6_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__6);
-if (v_isShared_36_ == 0)
+if (v_isShared_35_ == 0)
 {
-lean_ctor_set_tag(v___x_35_, 7);
-lean_ctor_set(v___x_35_, 1, v___x_38_);
-lean_ctor_set(v___x_35_, 0, v___x_37_);
-v___x_40_ = v___x_35_;
+lean_ctor_set_tag(v___x_34_, 7);
+lean_ctor_set(v___x_34_, 1, v___x_38_);
+lean_ctor_set(v___x_34_, 0, v___x_37_);
+v___x_40_ = v___x_34_;
 goto v_reusejp_39_;
 }
 else
@@ -193,16 +193,16 @@ v_reusejp_39_:
 {
 lean_object* v___y_42_; lean_object* v___x_53_; uint8_t v___x_54_; 
 v___x_53_ = lean_unsigned_to_nat(1u);
-v___x_54_ = lean_nat_dec_eq(v_den_33_, v___x_53_);
+v___x_54_ = lean_nat_dec_eq(v_den_32_, v___x_53_);
 if (v___x_54_ == 0)
 {
 lean_object* v___x_55_; lean_object* v___x_56_; lean_object* v___x_57_; lean_object* v___x_58_; lean_object* v___x_59_; 
-v___x_55_ = l_Int_repr(v_num_32_);
-lean_dec(v_num_32_);
+v___x_55_ = l_Int_repr(v_num_31_);
+lean_dec(v_num_31_);
 v___x_56_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__7));
 v___x_57_ = lean_string_append(v___x_55_, v___x_56_);
-v___x_58_ = l_Nat_reprFast(v_den_33_);
-lean_dec(v_den_33_);
+v___x_58_ = l_Nat_reprFast(v_den_32_);
+lean_dec(v_den_32_);
 v___x_59_ = lean_string_append(v___x_57_, v___x_58_);
 lean_dec_ref(v___x_58_);
 v___y_42_ = v___x_59_;
@@ -211,9 +211,9 @@ goto v___jp_41_;
 else
 {
 lean_object* v___x_60_; 
-lean_dec(v_den_33_);
-v___x_60_ = l_Int_repr(v_num_32_);
-lean_dec(v_num_32_);
+lean_dec(v_den_32_);
+v___x_60_ = l_Int_repr(v_num_31_);
+lean_dec(v_num_31_);
 v___y_42_ = v___x_60_;
 goto v___jp_41_;
 }
@@ -244,9 +244,9 @@ v_reusejp_45_:
 {
 lean_object* v___x_47_; lean_object* v___x_48_; size_t v___x_49_; size_t v___x_50_; 
 v___x_47_ = lean_alloc_ctor(9, 3, 0);
-lean_ctor_set(v___x_47_, 0, v___x_31_);
+lean_ctor_set(v___x_47_, 0, v___x_30_);
 lean_ctor_set(v___x_47_, 1, v___x_46_);
-lean_ctor_set(v___x_47_, 2, v___x_26_);
+lean_ctor_set(v___x_47_, 2, v___x_36_);
 v___x_48_ = lean_array_push(v_b_16_, v___x_47_);
 v___x_49_ = ((size_t)1ULL);
 v___x_50_ = lean_usize_add(v_i_15_, v___x_49_);
@@ -278,9 +278,9 @@ static lean_object* _init_l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__
 _start:
 {
 lean_object* v___x_75_; uint8_t v___x_76_; double v___x_77_; lean_object* v___x_78_; lean_object* v___x_79_; lean_object* v___x_80_; 
-v___x_75_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4));
+v___x_75_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3));
 v___x_76_ = 1;
-v___x_77_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__3);
+v___x_77_ = lean_float_once(&l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2, &l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2_once, _init_l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__2);
 v___x_78_ = lean_box(0);
 v___x_79_ = ((lean_object*)(l_Lean_Meta_Grind_Arith_Linear_ppStruct_x3f___closed__1));
 v___x_80_ = lean_alloc_ctor(0, 3, 17);
@@ -351,7 +351,7 @@ if (v___x_103_ == 0)
 {
 lean_object* v___x_104_; size_t v_sz_105_; size_t v___x_106_; lean_object* v___x_107_; 
 lean_del_object(v___x_99_);
-v___x_104_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0));
+v___x_104_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4));
 v_sz_105_ = lean_array_size(v_a_97_);
 v___x_106_ = ((size_t)0ULL);
 v___x_107_ = l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg(v_a_97_, v_sz_105_, v___x_106_, v___x_104_);
@@ -694,7 +694,7 @@ _start:
 lean_object* v_ref_229_; lean_object* v___x_230_; lean_object* v_msgs_231_; lean_object* v___x_232_; lean_object* v___x_233_; 
 v_ref_229_ = lean_ctor_get(v_a_226_, 2);
 v___x_230_ = lean_unsigned_to_nat(0u);
-v_msgs_231_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__0));
+v_msgs_231_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_Linear_ppStruct_x3f_spec__0___redArg___closed__4));
 v___x_232_ = l_Lean_Meta_Grind_Arith_Linear_linearExt;
 v___x_233_ = l___private_Lean_Meta_Tactic_Grind_Types_0__Lean_Meta_Grind_SolverExtension_getStateCoreImpl___redArg(v___x_232_, v_goal_223_);
 if (lean_obj_tag(v___x_233_) == 0)

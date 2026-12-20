@@ -136,11 +136,15 @@ builtin_initialize sorryDepExt : SimplePersistentEnvExtension (Name × Name) (Na
     replay?       := some <| SimplePersistentEnvExtension.replayOfFilter (!·.contains ·.1) (fun s (f, g) => s.insert f g)
   }
 
-/-- Looks up the `sorryDep?` recorded for a declaration whose IR info may not be loaded. -/
-def findRecordedSorryDep? (env : Environment) (declName : Name) : Option Name :=
+/--
+Looks up the `sorryDep?` recorded for a declaration whose IR info may not be loaded. `modIdx?` is the
+imported module that declares `declName`, or `none` for the current module.
+-/
+def findRecordedSorryDep? (env : Environment) (declName : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : Option Name :=
   let findAtSorted? (entries : Array (Name × Name)) :=
     entries.binSearch (declName, declName) (fun a b => Name.quickLt a.1 b.1) |>.map (·.2)
-  match env.getModuleIdxFor? declName with
+  match modIdx? with
   | some modIdx =>
     findAtSorted? (sorryDepExt.getModuleIREntries env modIdx) <|>
     findAtSorted? (sorryDepExt.getModuleEntries env modIdx) <|>
@@ -174,12 +178,20 @@ private def exportIREntries (env : Environment) : Array (Name × Array EnvExtens
     (modPkgExt.name, modPkg)]
 
 def findEnvDecl (env : Environment) (declName : Name) : Option Decl :=
-  Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.find?)
+  Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.get.find?)
 
-@[export lean_ir_find_env_decl]
-private def findInterpDecl (env : Environment) (declName : Name) : Option Decl :=
+/-!
+The interpreter passes the module of a declaration it has resolved as the module index plus one, or
+zero for the current module.
+-/
+
+private def decodeModIdx (m : Nat) : Option ModuleIdx :=
+  if m == 0 then none else some (m - 1 : Nat)
+
+private def findInterpDeclAt (env : Environment) (modIdx? : Option ModuleIdx) (declName : Name) :
+    Option Decl :=
   -- This function is never used in `leanir`, so no need for `findExtEntry?`
-  match env.getModuleIdxFor? declName with
+  match modIdx? with
   | some modIdx =>
     -- `meta import/import all` and additional server-mode IR
     findAtSorted? (declMapExt.getModuleIREntries env modIdx) declName <|>
@@ -187,24 +199,69 @@ private def findInterpDecl (env : Environment) (declName : Name) : Option Decl :
     findAtSorted? (declMapExt.getModuleEntries env modIdx) declName
   | none => declMapExt.getState env |>.find? declName
 
-/-- Like ``findInterpDecl env (declName ++ `_boxed)`` but with optimized negative lookup. -/
-@[export lean_ir_find_env_decl_boxed]
-private def findInterpDeclBoxed (env : Environment) (declName : Name) : Option Decl :=
-  let boxed := Compiler.LCNF.mkBoxedName declName
-  -- Important: get module index of base name, not boxed version. Usually the interpreter never
-  -- does negative lookups except in the case of `call_boxed` which must check whether a boxed
-  -- version exists. If `declName` exists as an imported declaration but `declName'` doesn't, the
-  -- latter's module index would be `none` and we may do an expensive blocking wait on the
-  -- environment extension state even if in this situation we definitely know that `declName'` is
-  -- not a local declaration.
-  match env.getModuleIdxFor? declName with
-  | some modIdx =>
-    findAtSorted? (declMapExt.getModuleIREntries env modIdx) boxed <|>
-    findAtSorted? (declMapExt.getModuleEntries env modIdx) boxed
-  | none => declMapExt.getState env |>.find? boxed
+set_option compiler.exportBorrowAnnotation true in
+/-- Finds a declaration by name alone; returns it with its encoded module. -/
+@[export lean_ir_find_env_decl]
+private def findInterpDecl (env : @& Environment) (declName : @& Name) : Option (Decl × Nat) :=
+  let modIdx? := env.getModuleIdxFor? declName
+  (findInterpDeclAt env modIdx? declName).map (·, modIdx?.elim 0 (·.toNat + 1))
 
+set_option compiler.exportBorrowAnnotation true in
+/--
+Finds a declaration of the module named `mod`, as recorded at a call site. A module that is not
+imported is the current one; its name may have changed since the call site was compiled
+(`Environment.setMainModule`).
+-/
+@[export lean_ir_find_env_decl_in]
+private def findInterpDeclIn (env : @& Environment) (mod : @& Name) (declName : @& Name) : Option (Decl × Nat) :=
+  match env.getModuleIdx? mod with
+  | some modIdx => (findInterpDeclAt env (some modIdx) declName).map (·, modIdx.toNat + 1)
+  | none => (findInterpDeclAt env none declName).map (·, 0)
+
+set_option compiler.exportBorrowAnnotation true in
+/-- Finds the boxed version of a declaration of the given module, if any. -/
+@[export lean_ir_find_env_decl_boxed_at]
+private def findInterpDeclBoxedAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Decl :=
+  findInterpDeclAt env (decodeModIdx m) (Compiler.LCNF.mkBoxedName declName)
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_ir_get_symbol_stem_at]
+private def getInterpSymbolStemAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : String :=
+  getSymbolStem env declName (decodeModIdx m)
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_ir_get_module_name_at]
+private def getModuleNameAt (env : @& Environment) (m : @& Nat) : Name :=
+  (decodeModIdx m).bind (env.header.moduleNames[·]?) |>.getD .anonymous
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_ir_get_regular_init_fn_name_at]
+private def getInterpRegularInitFnNameAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
+  getInitFnNameForCore? env regularInitAttr declName (decodeModIdx m)
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_ir_get_init_fn_name_at]
+private def getInterpInitFnNameAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
+  let modIdx? := decodeModIdx m
+  getInitFnNameForCore? env builtinInitAttr declName modIdx? <|>
+    getInitFnNameForCore? env regularInitAttr declName modIdx?
+
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_ir_get_export_name_at]
+private def getInterpExportNameAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
+  exportAttr.getParam? env declName (decodeModIdx m)
+
+set_option compiler.exportBorrowAnnotation true in
+/-- Like `getSorryDep` for a declaration of the given module. -/
+@[export lean_ir_get_sorry_dep_at]
+private def getInterpSorryDepAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
+  match findInterpDeclAt env (decodeModIdx m) declName with
+  | some (.fdecl (info := { sorryDep? := some dep, .. }) ..) => some dep
+  | _ => findRecordedSorryDep? env declName (decodeModIdx m)
+
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_has_compile_error]
-private def hasCompileError (env : Environment) (constName : Name) : Bool :=
+private def hasCompileError (env : @& Environment) (constName : @& Name) : Bool :=
   match env.getModuleIdxFor? constName with
   | some _ => false  -- Compile errors in imports would have stopped the build before this point
   -- TODO: do we need to store failures as a separate state? Not if we make sure to only ever
@@ -254,8 +311,9 @@ def getDecl' (n : Name) (decls : Array Decl) : CompilerM Decl := do
   let (some decl) ← findDecl' n decls | throwError s!"unknown declaration `{n}`"
   return decl
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_decl_get_sorry_dep]
-def getSorryDep (env : Environment) (declName : Name) : Option Name :=
+def getSorryDep (env : @& Environment) (declName : @& Name) : Option Name :=
   match findEnvDecl env declName with
   | some (.fdecl (info := { sorryDep? := some dep, .. }) ..) => some dep
   | _ => findRecordedSorryDep? env declName

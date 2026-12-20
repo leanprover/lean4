@@ -90,7 +90,8 @@ def unreachIsNodeAtom {β} {info val} : IsNode (Syntax.atom info val) → β := 
 def unreachIsNodeIdent {β info rawVal val preresolved} : IsNode (Syntax.ident info rawVal val preresolved) → β := nofun
 
 def isLitKind (k : SyntaxNodeKind) : Bool :=
-  k == strLitKind || k == numLitKind || k == charLitKind || k == nameLitKind || k == scientificLitKind
+  k == strLitKind || k == numLitKind || k == charLitKind || k == nameLitKind || k == scientificLitKind ||
+  k == byteStrLitKind
 
 namespace SyntaxNode
 

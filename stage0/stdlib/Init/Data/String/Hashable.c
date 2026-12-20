@@ -35,175 +35,164 @@ LEAN_EXPORT lean_object* l_String_instHashableSubslice_hash___redArg___boxed(lea
 LEAN_EXPORT uint64_t l_String_instHashableSubslice_hash(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_instHashableSubslice_hash___boxed(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_String_instHashableSubslice(lean_object*);
-LEAN_EXPORT uint64_t l_String_instHashableRaw_hash(lean_object* v_x_1_){
+LEAN_EXPORT uint64_t l_String_instHashableRaw_hash(lean_object* v_t_1_){
 _start:
 {
-uint64_t v___x_2_; uint64_t v___x_3_; uint64_t v___x_4_; 
-v___x_2_ = 0ULL;
-v___x_3_ = lean_uint64_of_nat(v_x_1_);
-v___x_4_ = lean_uint64_mix_hash(v___x_2_, v___x_3_);
-return v___x_4_;
+uint64_t v___x_2_; 
+v___x_2_ = lean_uint64_of_nat(v_t_1_);
+return v___x_2_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashableRaw_hash___boxed(lean_object* v_x_5_){
+LEAN_EXPORT lean_object* l_String_instHashableRaw_hash___boxed(lean_object* v_t_3_){
 _start:
 {
-uint64_t v_res_6_; lean_object* v_r_7_; 
-v_res_6_ = l_String_instHashableRaw_hash(v_x_5_);
-lean_dec(v_x_5_);
-v_r_7_ = lean_box_uint64(v_res_6_);
-return v_r_7_;
+uint64_t v_res_4_; lean_object* v_r_5_; 
+v_res_4_ = l_String_instHashableRaw_hash(v_t_3_);
+lean_dec(v_t_3_);
+v_r_5_ = lean_box_uint64(v_res_4_);
+return v_r_5_;
 }
 }
-LEAN_EXPORT uint64_t l_String_instHashablePos_hash___redArg(lean_object* v_x_10_){
+LEAN_EXPORT uint64_t l_String_instHashablePos_hash___redArg(lean_object* v_t_8_){
 _start:
 {
-uint64_t v___x_11_; uint64_t v___x_12_; uint64_t v___x_13_; uint64_t v___x_14_; 
-v___x_11_ = 0ULL;
-v___x_12_ = l_String_instHashableRaw_hash(v_x_10_);
-v___x_13_ = lean_uint64_mix_hash(v___x_11_, v___x_12_);
-v___x_14_ = lean_uint64_mix_hash(v___x_13_, v___x_11_);
-return v___x_14_;
+uint64_t v___x_9_; 
+v___x_9_ = lean_uint64_of_nat(v_t_8_);
+return v___x_9_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashablePos_hash___redArg___boxed(lean_object* v_x_15_){
+LEAN_EXPORT lean_object* l_String_instHashablePos_hash___redArg___boxed(lean_object* v_t_10_){
 _start:
 {
-uint64_t v_res_16_; lean_object* v_r_17_; 
-v_res_16_ = l_String_instHashablePos_hash___redArg(v_x_15_);
-lean_dec(v_x_15_);
-v_r_17_ = lean_box_uint64(v_res_16_);
-return v_r_17_;
+uint64_t v_res_11_; lean_object* v_r_12_; 
+v_res_11_ = l_String_instHashablePos_hash___redArg(v_t_10_);
+lean_dec(v_t_10_);
+v_r_12_ = lean_box_uint64(v_res_11_);
+return v_r_12_;
 }
 }
-LEAN_EXPORT uint64_t l_String_instHashablePos_hash(lean_object* v_s_18_, lean_object* v_x_19_){
+LEAN_EXPORT uint64_t l_String_instHashablePos_hash(lean_object* v_s_13_, lean_object* v_t_14_){
 _start:
 {
-uint64_t v___x_20_; 
-v___x_20_ = l_String_instHashablePos_hash___redArg(v_x_19_);
-return v___x_20_;
+uint64_t v___x_15_; 
+v___x_15_ = lean_uint64_of_nat(v_t_14_);
+return v___x_15_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashablePos_hash___boxed(lean_object* v_s_21_, lean_object* v_x_22_){
+LEAN_EXPORT lean_object* l_String_instHashablePos_hash___boxed(lean_object* v_s_16_, lean_object* v_t_17_){
 _start:
 {
-uint64_t v_res_23_; lean_object* v_r_24_; 
-v_res_23_ = l_String_instHashablePos_hash(v_s_21_, v_x_22_);
-lean_dec(v_x_22_);
-lean_dec_ref(v_s_21_);
-v_r_24_ = lean_box_uint64(v_res_23_);
-return v_r_24_;
+uint64_t v_res_18_; lean_object* v_r_19_; 
+v_res_18_ = l_String_instHashablePos_hash(v_s_16_, v_t_17_);
+lean_dec(v_t_17_);
+lean_dec_ref(v_s_16_);
+v_r_19_ = lean_box_uint64(v_res_18_);
+return v_r_19_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashablePos(lean_object* v_s_25_){
+LEAN_EXPORT lean_object* l_String_instHashablePos(lean_object* v_s_20_){
 _start:
 {
-lean_object* v___x_26_; 
-v___x_26_ = lean_alloc_closure((void*)(l_String_instHashablePos_hash___boxed), 2, 1);
-lean_closure_set(v___x_26_, 0, v_s_25_);
-return v___x_26_;
+lean_object* v___x_21_; 
+v___x_21_ = lean_alloc_closure((void*)(l_String_instHashablePos_hash___boxed), 2, 1);
+lean_closure_set(v___x_21_, 0, v_s_20_);
+return v___x_21_;
 }
 }
-LEAN_EXPORT uint64_t l_String_instHashablePos__1_hash___redArg(lean_object* v_x_27_){
+LEAN_EXPORT uint64_t l_String_instHashablePos__1_hash___redArg(lean_object* v_t_22_){
 _start:
 {
-uint64_t v___x_28_; uint64_t v___x_29_; uint64_t v___x_30_; uint64_t v___x_31_; 
-v___x_28_ = 0ULL;
-v___x_29_ = l_String_instHashableRaw_hash(v_x_27_);
-v___x_30_ = lean_uint64_mix_hash(v___x_28_, v___x_29_);
-v___x_31_ = lean_uint64_mix_hash(v___x_30_, v___x_28_);
-return v___x_31_;
+uint64_t v___x_23_; 
+v___x_23_ = lean_uint64_of_nat(v_t_22_);
+return v___x_23_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashablePos__1_hash___redArg___boxed(lean_object* v_x_32_){
+LEAN_EXPORT lean_object* l_String_instHashablePos__1_hash___redArg___boxed(lean_object* v_t_24_){
 _start:
 {
-uint64_t v_res_33_; lean_object* v_r_34_; 
-v_res_33_ = l_String_instHashablePos__1_hash___redArg(v_x_32_);
-lean_dec(v_x_32_);
-v_r_34_ = lean_box_uint64(v_res_33_);
-return v_r_34_;
+uint64_t v_res_25_; lean_object* v_r_26_; 
+v_res_25_ = l_String_instHashablePos__1_hash___redArg(v_t_24_);
+lean_dec(v_t_24_);
+v_r_26_ = lean_box_uint64(v_res_25_);
+return v_r_26_;
 }
 }
-LEAN_EXPORT uint64_t l_String_instHashablePos__1_hash(lean_object* v_s_35_, lean_object* v_x_36_){
+LEAN_EXPORT uint64_t l_String_instHashablePos__1_hash(lean_object* v_s_27_, lean_object* v_t_28_){
 _start:
 {
-uint64_t v___x_37_; 
-v___x_37_ = l_String_instHashablePos__1_hash___redArg(v_x_36_);
-return v___x_37_;
+uint64_t v___x_29_; 
+v___x_29_ = lean_uint64_of_nat(v_t_28_);
+return v___x_29_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashablePos__1_hash___boxed(lean_object* v_s_38_, lean_object* v_x_39_){
+LEAN_EXPORT lean_object* l_String_instHashablePos__1_hash___boxed(lean_object* v_s_30_, lean_object* v_t_31_){
 _start:
 {
-uint64_t v_res_40_; lean_object* v_r_41_; 
-v_res_40_ = l_String_instHashablePos__1_hash(v_s_38_, v_x_39_);
-lean_dec(v_x_39_);
-lean_dec_ref(v_s_38_);
-v_r_41_ = lean_box_uint64(v_res_40_);
-return v_r_41_;
+uint64_t v_res_32_; lean_object* v_r_33_; 
+v_res_32_ = l_String_instHashablePos__1_hash(v_s_30_, v_t_31_);
+lean_dec(v_t_31_);
+lean_dec_ref(v_s_30_);
+v_r_33_ = lean_box_uint64(v_res_32_);
+return v_r_33_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashablePos__1(lean_object* v_s_42_){
+LEAN_EXPORT lean_object* l_String_instHashablePos__1(lean_object* v_s_34_){
 _start:
 {
-lean_object* v___x_43_; 
-v___x_43_ = lean_alloc_closure((void*)(l_String_instHashablePos__1_hash___boxed), 2, 1);
-lean_closure_set(v___x_43_, 0, v_s_42_);
-return v___x_43_;
+lean_object* v___x_35_; 
+v___x_35_ = lean_alloc_closure((void*)(l_String_instHashablePos__1_hash___boxed), 2, 1);
+lean_closure_set(v___x_35_, 0, v_s_34_);
+return v___x_35_;
 }
 }
-LEAN_EXPORT uint64_t l_String_instHashableSubslice_hash___redArg(lean_object* v_x_44_){
+LEAN_EXPORT uint64_t l_String_instHashableSubslice_hash___redArg(lean_object* v_t_36_){
 _start:
 {
-lean_object* v_startInclusive_45_; lean_object* v_endExclusive_46_; uint64_t v___x_47_; uint64_t v___x_48_; uint64_t v___x_49_; uint64_t v___x_50_; uint64_t v___x_51_; uint64_t v___x_52_; 
-v_startInclusive_45_ = lean_ctor_get(v_x_44_, 0);
-v_endExclusive_46_ = lean_ctor_get(v_x_44_, 1);
-v___x_47_ = 0ULL;
-v___x_48_ = l_String_instHashablePos__1_hash___redArg(v_startInclusive_45_);
-v___x_49_ = lean_uint64_mix_hash(v___x_47_, v___x_48_);
-v___x_50_ = l_String_instHashablePos__1_hash___redArg(v_endExclusive_46_);
-v___x_51_ = lean_uint64_mix_hash(v___x_49_, v___x_50_);
-v___x_52_ = lean_uint64_mix_hash(v___x_51_, v___x_47_);
-return v___x_52_;
+lean_object* v_startInclusive_37_; lean_object* v_endExclusive_38_; uint64_t v___x_39_; uint64_t v___x_40_; uint64_t v___x_41_; 
+v_startInclusive_37_ = lean_ctor_get(v_t_36_, 0);
+v_endExclusive_38_ = lean_ctor_get(v_t_36_, 1);
+v___x_39_ = lean_uint64_of_nat(v_startInclusive_37_);
+v___x_40_ = lean_uint64_of_nat(v_endExclusive_38_);
+v___x_41_ = lean_uint64_mix_hash(v___x_39_, v___x_40_);
+return v___x_41_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashableSubslice_hash___redArg___boxed(lean_object* v_x_53_){
+LEAN_EXPORT lean_object* l_String_instHashableSubslice_hash___redArg___boxed(lean_object* v_t_42_){
 _start:
 {
-uint64_t v_res_54_; lean_object* v_r_55_; 
-v_res_54_ = l_String_instHashableSubslice_hash___redArg(v_x_53_);
-lean_dec_ref(v_x_53_);
-v_r_55_ = lean_box_uint64(v_res_54_);
-return v_r_55_;
+uint64_t v_res_43_; lean_object* v_r_44_; 
+v_res_43_ = l_String_instHashableSubslice_hash___redArg(v_t_42_);
+lean_dec_ref(v_t_42_);
+v_r_44_ = lean_box_uint64(v_res_43_);
+return v_r_44_;
 }
 }
-LEAN_EXPORT uint64_t l_String_instHashableSubslice_hash(lean_object* v_s_56_, lean_object* v_x_57_){
+LEAN_EXPORT uint64_t l_String_instHashableSubslice_hash(lean_object* v_s_45_, lean_object* v_t_46_){
 _start:
 {
-uint64_t v___x_58_; 
-v___x_58_ = l_String_instHashableSubslice_hash___redArg(v_x_57_);
-return v___x_58_;
+uint64_t v___x_47_; 
+v___x_47_ = l_String_instHashableSubslice_hash___redArg(v_t_46_);
+return v___x_47_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashableSubslice_hash___boxed(lean_object* v_s_59_, lean_object* v_x_60_){
+LEAN_EXPORT lean_object* l_String_instHashableSubslice_hash___boxed(lean_object* v_s_48_, lean_object* v_t_49_){
 _start:
 {
-uint64_t v_res_61_; lean_object* v_r_62_; 
-v_res_61_ = l_String_instHashableSubslice_hash(v_s_59_, v_x_60_);
-lean_dec_ref(v_x_60_);
-lean_dec_ref(v_s_59_);
-v_r_62_ = lean_box_uint64(v_res_61_);
-return v_r_62_;
+uint64_t v_res_50_; lean_object* v_r_51_; 
+v_res_50_ = l_String_instHashableSubslice_hash(v_s_48_, v_t_49_);
+lean_dec_ref(v_t_49_);
+lean_dec_ref(v_s_48_);
+v_r_51_ = lean_box_uint64(v_res_50_);
+return v_r_51_;
 }
 }
-LEAN_EXPORT lean_object* l_String_instHashableSubslice(lean_object* v_s_63_){
+LEAN_EXPORT lean_object* l_String_instHashableSubslice(lean_object* v_s_52_){
 _start:
 {
-lean_object* v___x_64_; 
-v___x_64_ = lean_alloc_closure((void*)(l_String_instHashableSubslice_hash___boxed), 2, 1);
-lean_closure_set(v___x_64_, 0, v_s_63_);
-return v___x_64_;
+lean_object* v___x_53_; 
+v___x_53_ = lean_alloc_closure((void*)(l_String_instHashableSubslice_hash___boxed), 2, 1);
+lean_closure_set(v___x_53_, 0, v_s_52_);
+return v___x_53_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Hashable(uint8_t builtin);

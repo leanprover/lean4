@@ -35,12 +35,21 @@ structure Context where
   localOnly : Bool := false
 
 structure State where
-  /-- Cache mapping constants to their dependencies. -/
+  /-- Cache mapping constants to their final dependencies. -/
   seen       : NameMap CollectedAxioms := {}
   /-- Axioms accumulated for the current constant being processed. -/
   axioms     : NameSet := {}
   /-- Constants without loaded body accumulated for the current constant being processed. -/
   unresolved : NameSet := {}
+  /-- Visit index of each constant on `stack`. -/
+  index      : NameMap Nat := {}
+  /--
+  Visited constants whose dependency cycle has not been completed yet, in visit order. Their
+  results are not final until the walk returns to the first constant of the cycle.
+  -/
+  stack      : Array Name := #[]
+  /-- Lowest index of a constant on `stack` reached from the current constant. -/
+  lowlink    : Nat := 0
 
 abbrev M := ReaderT Context $ StateM State
 
@@ -54,8 +63,10 @@ def insertArray (s : NameSet) (axs : Array Name) : NameSet :=
 Collect axioms reachable from constant `c`. Results are cached in `State.seen`.
 
 When processing a constant not found in the cache, the function temporarily clears the
-accumulators, recurses into the constant's dependencies, caches the result in `seen`, and merges
-the collected names back.
+accumulators, recurses into the constant's dependencies, and merges the collected names back.
+Dependency cycles (e.g., inductives ↔ constructors) are handled as in Tarjan's strongly connected
+components algorithm: all constants of a cycle depend on the same axioms, which are known and
+cached once the walk returns to the first constant of the cycle.
 -/
 partial def collect (c : Name) : M Unit := do
   let { env, localOnly } ← read
@@ -66,11 +77,20 @@ partial def collect (c : Name) : M Unit := do
       unresolved := insertArray s.unresolved r.unresolved
     }
     return
+  if let some i := s.index.find? c then
+    -- `c` is part of a cycle still being walked; its dependencies reach the accumulators of the
+    -- cycle's first constant through the walk in progress.
+    modify fun s => { s with lowlink := min s.lowlink i }
+    return
   -- Recurse: temporarily clear the accumulators to isolate this constant's contribution.
-  -- Insert sentinel to prevent infinite recursion (e.g., inductives ↔ constructors).
   let savedAxioms := s.axioms
   let savedUnresolved := s.unresolved
-  modify fun s => { s with axioms := {}, unresolved := {}, seen := s.seen.insert c {} }
+  let savedLowlink := s.lowlink
+  let idx := s.stack.size
+  modify fun s => { s with
+    axioms := {}, unresolved := {}, lowlink := idx
+    index := s.index.insert c idx, stack := s.stack.push c
+  }
   let collectExpr (e : Expr) : M Unit := e.getUsedConstants.forM collect
   -- Take constants from the kernel env, which may differ from the elab env for (async) errors.
   let info? := env.checked.get.find? c
@@ -96,16 +116,23 @@ partial def collect (c : Name) : M Unit := do
   | some (.recInfo v)    => collectExpr v.type
   | some (.inductInfo v) => collectExpr v.type *> v.ctors.forM collect
   | none                 => pure ()
-  -- Cache result (sorted for canonical order) and merge back into the saved accumulators
   let s ← get
   let result : CollectedAxioms := {
     axioms     := s.axioms.toArray.qsort Name.lt
     unresolved := s.unresolved.toArray.qsort Name.lt
   }
+  if s.lowlink == idx then
+    -- `c` is the first constant of its cycle (if any): the result is final for all its members.
+    let members := s.stack.extract idx
+    modify fun s => { s with
+      seen  := members.foldl (init := s.seen) (·.insert · result)
+      index := members.foldl (init := s.index) (·.erase ·)
+      stack := s.stack.shrink idx
+    }
   modify fun s => { s with
-    seen       := s.seen.insert c result
     axioms     := insertArray savedAxioms result.axioms
     unresolved := insertArray savedUnresolved result.unresolved
+    lowlink    := min savedLowlink s.lowlink
   }
 
 /-- Collect axioms for `c` and return its result from the cache. -/
@@ -198,18 +225,47 @@ def resolveImported (env : Environment) (fileName : String) (inServer : Bool)
 end CollectAxioms
 
 /--
+How `collectAxioms` handles imported declarations whose bodies are not loaded, such as imported
+theorems under the module system.
+-/
+public inductive CollectAxioms.OnUnresolved where
+  /-- Throw an error. -/
+  | error
+  /--
+  Collect their axioms by running `lake collect-axioms`, which loads the private data of the
+  imported modules in a separate process. This requires that data to be available and, in a Lake
+  project, the imports to be up to date.
+
+  The result may only be reported to the user, as `#print axioms` does, and must not influence
+  elaboration: Lake does not rebuild a module when the proofs of its imports change, so anything
+  derived from the result would not be invalidated.
+  -/
+  | interactive
+  /-- Leave out their axioms. -/
+  | ignore
+  deriving Inhabited, BEq
+
+/--
 Collects all axioms transitively used by a constant.
 
 Under the module system, the proofs and non-exposed bodies of imported declarations are not
-loaded. If the constant depends on such declarations, their axioms are collected by a separate
-process that loads the private data of the imported modules; this requires that data to be
-available and, in a Lake project, the imports to be up to date.
+loaded. `onUnresolved` determines what happens if the constant depends on such declarations.
 -/
 public def collectAxioms [Monad m] [MonadEnv m] [MonadLog m] [MonadOptions m] [MonadLiftT IO m]
-    (constName : Name) : m (Array Name) := do
+    (constName : Name) (onUnresolved : CollectAxioms.OnUnresolved := .error) : m (Array Name) := do
   let { axioms, unresolved } ← collectAxiomsCore constName
   if unresolved.isEmpty then
     return axioms
+  match onUnresolved with
+  | .ignore => return axioms
+  | .error =>
+    let shown := unresolved[:5].toArray.toList
+    let more := if unresolved.size > 5 then s!" and {unresolved.size - 5} more" else ""
+    (throw <| .userError s!"cannot collect the axioms of '{constName}': it depends on \
+      imported declarations whose bodies are not loaded, {shown}{more}. Pass \
+      `onUnresolved := .interactive` to collect their axioms via `lake collect-axioms` for \
+      display, or `onUnresolved := .ignore` to leave them out." : IO Unit)
+  | .interactive => pure ()
   let env ← getEnv
   let fileName ← getFileName
   let inServer := Elab.inServer.get (← getOptions)

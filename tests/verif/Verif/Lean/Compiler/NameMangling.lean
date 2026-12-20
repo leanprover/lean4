@@ -129,12 +129,12 @@ theorem Nat.shiftLeft_or_eq_add (a b c : Nat) (h : c < 2 ^ b) :
       · decide
       · exact Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) hb)
     simp only [hb, true_and, this, Bool.false_eq_true, or_false]
-    obtain ⟨i, rfl⟩ := hb.dest
+    obtain ⟨i, rfl⟩ := Nat.exists_add_eq_of_le hb
     simp [Nat.pow_add, ← Nat.div_div_eq_div_mul, Nat.add_comm _ c, Nat.add_mul_div_right,
       Nat.two_pow_pos, Nat.div_eq_of_lt h, Nat.testBit_eq_decide_div_mod_eq]
   · simp only [hb, false_and, false_or]
     simp only [Nat.not_le] at hb
-    obtain ⟨d, rfl⟩ := hb.dest
+    obtain ⟨d, rfl⟩ := Nat.exists_add_eq_of_le hb
     rw [Nat.succ_add, ← Nat.add_succ, Nat.pow_add', ← Nat.mul_assoc, Nat.add_comm,
       Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), ← Nat.add_mod_mod, Nat.pow_succ,
       ← Nat.mul_assoc, Nat.mul_mod_left, Nat.add_zero, testBit_eq_decide_div_mod_eq,
@@ -178,11 +178,6 @@ def Char.mangle (c : Char) : String :=
 
 @[simp]
 theorem Char.mangle_u : Char.mangle '_' = .singleton '_' ++ .singleton '_' := rfl
-
-@[simp]
-theorem String.length_ofList' {s : List Char} :
-    (no_index (String.ofList s)).length = s.length := by
-  simp
 
 @[simp]
 theorem Char.length_mangle_pos (c : Char) : 0 < c.mangle.length := by
@@ -315,11 +310,6 @@ theorem String.append_eq_pushn_empty_iff :
 theorem String.toList_pushn (s : String) (c : Char) (n : Nat) :
     (s.pushn c n).toList = s.toList ++ List.replicate n c := by
   induction n <;> simp_all [String.pushn_succ, List.replicate_succ']
-
-@[simp]
-theorem String.ofList_eq_pushn_empty_iff (s : List Char) (c : Char) :
-    no_index (String.ofList s) = pushn "" c n ↔ s = List.replicate n c := by
-  simp [← toList_inj]
 
 theorem String.push_eq_pushn_iff {s : String} :
     s.push c = pushn "" c' n ↔ c = c' ∧ ∃ i, i + 1 = n ∧ s = pushn "" c' i := by
@@ -655,11 +645,11 @@ theorem of_mangle_eq_pushn {part : String}
         simp [String.pushn_empty_succ, *, Nat.dvd_add_right]
       apply of_mangle_eq_pushn hs
     · rw [pushHex_eq_encodeHex (by decide)]
-      simp [String.append_eq_pushn_empty_iff, List.eq_replicate_iff]
+      simp [List.eq_replicate_iff, ← String.toList_inj]
     · rw [pushHex_eq_encodeHex (by decide)]
-      simp [String.append_eq_pushn_empty_iff, List.eq_replicate_iff]
+      simp [List.eq_replicate_iff, ← String.toList_inj]
     · rw [pushHex_eq_encodeHex (by decide)]
-      simp [String.append_eq_pushn_empty_iff, List.eq_replicate_iff]
+      simp [List.eq_replicate_iff, ← String.toList_inj]
 termination_by part.length
 
 theorem checkDisambiguation_singleton_append {s t₁ t₂ : String} {p : s.Pos}
@@ -815,7 +805,7 @@ theorem of_mangle_append_mangleSuffix_eq_pushn {b : Bool} {nm : Name}
         rw [String.pushn_empty_succ] at hp
         rw [checkDisambiguation_singleton_append hp, ih _ _ _ hp.next]
   · intro h
-    simp only [String.append_eq_pushn_empty_iff, String.ofList_eq_pushn_empty_iff] at h
+    simp only [String.append_eq_pushn_empty_iff] at h
     exfalso
     obtain ⟨-, -, rfl, -, -, -, rfl, ⟨-, -, rfl, ⟨-, l, rfl, -, h''⟩, -⟩, -⟩ := h
     exact Nat.repr_ne_pushn h''

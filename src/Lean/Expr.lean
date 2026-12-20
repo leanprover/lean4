@@ -22,6 +22,9 @@ inductive Literal where
   | natVal (val : Nat)
   /-- String literal -/
   | strVal (val : String)
+  /-- Byte array literal. The kernel evaluates `ByteArray.size` and `ByteArray.getAsNat!` on these
+  natively. -/
+  | byteArrayVal (val : ByteArray)
   deriving Inhabited, BEq, Repr
 
 /--
@@ -34,17 +37,22 @@ opaque Literal.natHash (n : @& Nat) : UInt64
 protected def Literal.hash : Literal → UInt64
   | .natVal v => Literal.natHash v
   | .strVal v => hash v
+  | .byteArrayVal v => hash v
 
 instance : Hashable Literal := ⟨Literal.hash⟩
 
 /--
 Total order on `Expr` literal values.
-Natural number values are smaller than string literal values.
+Natural number values are smaller than string literal values, which are smaller than byte array
+literal values.
 -/
 def Literal.lt : Literal → Literal → Bool
   | .natVal _,  .strVal _  => true
+  | .natVal _,  .byteArrayVal _ => true
+  | .strVal _,  .byteArrayVal _ => true
   | .natVal v₁, .natVal v₂ => v₁ < v₂
   | .strVal v₁, .strVal v₂ => v₁ < v₂
+  | .byteArrayVal v₁, .byteArrayVal v₂ => v₁ < v₂
   | _,                 _   => false
 
 instance : LT Literal := ⟨fun a b => a.lt b⟩
@@ -631,9 +639,11 @@ def mkConst (declName : Name) (us : List Level := []) : Expr :=
 def Literal.type : Literal → Expr
   | .natVal _ => mkConst `Nat
   | .strVal _ => mkConst `String
+  | .byteArrayVal _ => mkConst ``ByteArray
 
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_lit_type]
-def Literal.typeEx : Literal → Expr := Literal.type
+def Literal.typeEx : @& Literal → Expr := Literal.type
 
 /-- `.bvar idx` is now the preferred form. -/
 def mkBVar (idx : Nat) : Expr :=
@@ -1014,6 +1024,10 @@ def rawNatLit? : Expr → Option Nat
 def isStringLit : Expr → Bool
   | lit (Literal.strVal _) => true
   | _                      => false
+
+def isByteArrayLit : Expr → Bool
+  | lit (Literal.byteArrayVal _) => true
+  | _                            => false
 
 def isCharLit : Expr → Bool
   | app (const c _) a => c == ``Char.ofNat && a.isRawNatLit
@@ -1876,37 +1890,64 @@ def int? (e : Expr) : Option Int :=
   | some 0 => none
   | some n => some (-n)
 
+@[extern "lean_find_expr"]
+opaque findImpl? (p : @& (Expr → Bool)) (e : @& Expr) : Option Expr
+
+/-- Find the first subterm of `e` satisfying `p`, including partial applications. -/
+@[inline] def find? (p : Expr → Bool) (e : Expr) : Option Expr := findImpl? p e
+
+/-- The action to take at a subterm during `findExt?`. -/
+inductive FindStep where
+  | /-- Found desired subterm -/ found
+  | /-- Search subterms -/ visit
+  | /-- Do not search subterms -/ done
+
+@[extern "lean_find_ext_expr"]
+opaque findExtImpl? (p : @& (Expr → FindStep)) (e : @& Expr) : Option Expr
+
+/--
+Find the first subterm of `e` for which `p` returns `.found`.
+Return `.visit` to search the children or `.done` to skip them.
+Unlike `find?`, this search skips partial applications. Both searches cache shared subterms.
+-/
+@[inline] def findExt? (p : Expr → FindStep) (e : Expr) : Option Expr := findExtImpl? p e
+
+/-- Returns true if `e` occurs in `t`. -/
+def occurs (e : Expr) (t : Expr) : Bool :=
+  (t.find? fun s => s == e).isSome
+
+@[inline] private def hasAnyVar (e : Expr) (hasVar test : Expr → Bool) : Bool :=
+  let rec @[specialize] visit (e : Expr) := if !hasVar e then false else
+    match e with
+    | .forallE _ d b _ | .lam _ d b _ => visit d || visit b
+    | .mdata _ b | .proj _ _ b => visit b
+    | .letE _ t v b _ => visit t || visit v || visit b
+    | .app f a => visit f || visit a
+    | _ => test e
+  if !hasVar e then false
+  -- On shallow terms direct recursion is cheaper than setting up the cached traversal.
+  else if e.approxDepth < 6 then visit e
+  else
+    (e.findExt? fun e =>
+      if !hasVar e then .done
+      else if test e then .found
+      else .visit).isSome
+
 /-- Return true iff `e` contains a free variable which satisfies `p`. -/
 @[inline] def hasAnyFVar (e : Expr) (p : FVarId → Bool) : Bool :=
-  let rec @[specialize] visit (e : Expr) := if !e.hasFVar then false else
-    match e with
-    | Expr.forallE _ d b _   => visit d || visit b
-    | Expr.lam _ d b _       => visit d || visit b
-    | Expr.mdata _ e         => visit e
-    | Expr.letE _ t v b _    => visit t || visit v || visit b
-    | Expr.app f a           => visit f || visit a
-    | Expr.proj _ _ e        => visit e
-    | Expr.fvar fvarId       => p fvarId
-    | _                      => false
-  visit e
+  hasAnyVar e hasFVar fun
+    | .fvar x => p x
+    | _ => false
 
 /-- Return `true` if `e` contains the given free variable. -/
 def containsFVar (e : Expr) (fvarId : FVarId) : Bool :=
   e.hasAnyFVar (· == fvarId)
 
-/-- Return true iff `e` contains a metavariable which satisfies `p` -/
+/-- Return true iff `e` contains an expression metavariable which satisfies `p`. -/
 @[inline] def hasAnyMVar (e : Expr) (p : MVarId → Bool) : Bool :=
-  let rec @[specialize] visit (e : Expr) := if !e.hasExprMVar then false else
-    match e with
-    | Expr.forallE _ d b _   => visit d || visit b
-    | Expr.lam _ d b _       => visit d || visit b
-    | Expr.mdata _ e         => visit e
-    | Expr.letE _ t v b _    => visit t || visit v || visit b
-    | Expr.app f a           => visit f || visit a
-    | Expr.proj _ _ e        => visit e
-    | Expr.mvar mvarId       => p mvarId
-    | _                      => false
-  visit e
+  hasAnyVar e hasExprMVar fun
+    | .mvar x => p x
+    | _ => false
 
 /-- Return `true` if `e` contains the given metavariable. -/
 def containsMVar (e : Expr) (mvarId : MVarId) : Bool :=

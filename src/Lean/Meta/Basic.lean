@@ -214,10 +214,9 @@ structure Config where
   -/
   canUnfoldPredicateConfig : CanUnfoldPredicateConfig := .default
   /--
-  If `true`, `whnf` and `isDefEq` convert a `String` literal into the constructor application
-  `String.ofList [c₁, ..., cₙ]` when a reduction step needs its constructor, e.g., to reduce
-  `String.decEq` on two literals. The reductions enabled by this conversion are linear in the
-  size of the literal.
+  If `true`, `whnf` and `isDefEq` take a `String` or `ByteArray` literal apart when a reduction
+  step needs its constructor or its fields, e.g., to reduce `String.decEq` on two literals. The
+  reductions enabled by this are linear in the size of the literal.
   If `false`, the internal exception `stringLitToCtor` is thrown instead of performing the
   conversion. See `withoutStringLitToCtor`.
   -/
@@ -1009,7 +1008,6 @@ have to hard-code the true arity of these definitions here, and make sure the C 
 We have used another hack based on `IO.Ref`s in the past, it was safer but less efficient.
 -/
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Reduces an expression to its *weak head normal form*.
 This is when the "head" of the top-level expression has been fully reduced.
@@ -1018,7 +1016,6 @@ The result may contain subexpressions that have not been reduced.
 See `Lean.Meta.whnfImp` for the implementation.
 -/
 @[extern "lean_whnf"] opaque whnf : Expr → MetaM Expr
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Returns the inferred type of the given expression. Assumes the expression is type-correct.
 
@@ -1075,9 +1072,7 @@ See `Lean.Meta.inferTypeImp` for the implementation of `inferType`.
 @[extern "lean_infer_type"] opaque inferType : Expr → MetaM Expr
 set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_is_expr_def_eq"] opaque isExprDefEqAux : Expr → Expr → MetaM Bool
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_is_level_def_eq"] opaque isLevelDefEqAux : Level → Level → MetaM Bool
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_synth_pending"] protected opaque synthPending : MVarId → MetaM Bool
 
 def whnfForall (e : Expr) : MetaM Expr := do
@@ -1409,7 +1404,8 @@ def elimMVarDeps (xs : Array Expr) (e : Expr) (preserveOrder : Bool := false) : 
 
 /--
 Executes `x` with `Config.stringLitToCtor := false`. That is, `x` is interrupted with the internal
-exception `stringLitToCtor` if a reduction step needs the constructor of a `String` literal.
+exception `stringLitToCtor` if a reduction step needs the constructor or the fields of a `String` or
+`ByteArray` literal.
 -/
 @[inline] def withoutStringLitToCtor : n α → n α :=
   withConfig ({ · with stringLitToCtor := false })
@@ -2785,7 +2781,6 @@ for instance-implicit arguments, so it is the right choice for comparing instanc
 def isDefEqI (t s : Expr) : MetaM Bool :=
   withImplicit <| isDefEq t s
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Returns `true` if `mvarId := val` was successfully assigned.
 This method uses the same assignment validation performed by `isDefEq`, but it does not check whether the types match.

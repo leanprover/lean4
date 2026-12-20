@@ -430,10 +430,6 @@ LEAN_EXPORT lean_object* l_Lean_Server_FileWorker_SignatureHelp_determineSignatu
 _start:
 {
 lean_object* v___x_77_; 
-lean_inc(v___y_75_);
-lean_inc_ref(v___y_74_);
-lean_inc(v___y_73_);
-lean_inc_ref(v___y_72_);
 v___x_77_ = lean_infer_type(v_expr_71_, v___y_72_, v___y_73_, v___y_74_, v___y_75_);
 if (lean_obj_tag(v___x_77_) == 0)
 {
@@ -466,10 +462,6 @@ if (v___x_84_ == 0)
 {
 lean_object* v___x_85_; lean_object* v___x_87_; 
 lean_dec(v_a_80_);
-lean_dec(v___y_75_);
-lean_dec_ref(v___y_74_);
-lean_dec(v___y_73_);
-lean_dec_ref(v___y_72_);
 v___x_85_ = lean_box(0);
 if (v_isShared_83_ == 0)
 {
@@ -497,8 +489,6 @@ lean_del_object(v___x_82_);
 v___x_89_ = lean_box(1);
 v___x_90_ = ((lean_object*)(l_Lean_Server_FileWorker_SignatureHelp_determineSignatureHelp___lam__1___closed__0));
 v___x_91_ = l_Lean_PrettyPrinter_delabCore___redArg(v_a_80_, v___x_89_, v___x_90_, v___y_72_, v___y_73_, v___y_74_, v___y_75_);
-lean_dec(v___y_73_);
-lean_dec_ref(v___y_72_);
 if (lean_obj_tag(v___x_91_) == 0)
 {
 lean_object* v_a_92_; lean_object* v_fst_93_; lean_object* v___x_94_; 
@@ -509,8 +499,6 @@ v_fst_93_ = lean_ctor_get(v_a_92_, 0);
 lean_inc(v_fst_93_);
 lean_dec(v_a_92_);
 v___x_94_ = l_Lean_PrettyPrinter_ppTerm(v_fst_93_, v___y_74_, v___y_75_);
-lean_dec(v___y_75_);
-lean_dec_ref(v___y_74_);
 if (lean_obj_tag(v___x_94_) == 0)
 {
 lean_object* v_a_95_; lean_object* v___x_97_; uint8_t v_isShared_98_; uint8_t v_isSharedCheck_103_; 
@@ -600,8 +588,6 @@ return v___x_109_;
 else
 {
 lean_object* v_a_112_; lean_object* v___x_114_; uint8_t v_isShared_115_; uint8_t v_isSharedCheck_119_; 
-lean_dec(v___y_75_);
-lean_dec_ref(v___y_74_);
 v_a_112_ = lean_ctor_get(v___x_91_, 0);
 v_isSharedCheck_119_ = !lean_is_exclusive(v___x_91_);
 if (v_isSharedCheck_119_ == 0)
@@ -646,10 +632,6 @@ return v___x_117_;
 else
 {
 lean_object* v_a_121_; lean_object* v___x_123_; uint8_t v_isShared_124_; uint8_t v_isSharedCheck_128_; 
-lean_dec(v___y_75_);
-lean_dec_ref(v___y_74_);
-lean_dec(v___y_73_);
-lean_dec_ref(v___y_72_);
 v_a_121_ = lean_ctor_get(v___x_77_, 0);
 v_isSharedCheck_128_ = !lean_is_exclusive(v___x_77_);
 if (v_isSharedCheck_128_ == 0)
@@ -695,6 +677,10 @@ _start:
 {
 lean_object* v_res_135_; 
 v_res_135_ = l_Lean_Server_FileWorker_SignatureHelp_determineSignatureHelp___lam__1(v_expr_129_, v___y_130_, v___y_131_, v___y_132_, v___y_133_);
+lean_dec(v___y_133_);
+lean_dec_ref(v___y_132_);
+lean_dec(v___y_131_);
+lean_dec_ref(v___y_130_);
 return v_res_135_;
 }
 }

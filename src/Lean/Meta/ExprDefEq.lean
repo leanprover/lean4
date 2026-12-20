@@ -9,6 +9,7 @@ public import Lean.Meta.UnificationHint
 public import Lean.Util.OccursCheck
 import Lean.Meta.WHNF
 import Lean.Meta.LitValues
+import Lean.Meta.Sym.ExprPtr
 public section
 namespace Lean.Meta
 
@@ -2601,21 +2602,24 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
       outer invocations or not. It is not perfect (we may assign mvars in nested calls), but it should work well enough in practice,
       and prevent repeated traversals in nested calls.
     -/
-    let t ← instantiateMVars t
-    let s ← instantiateMVars s
+    let t' ← instantiateMVars t
+    let s' ← instantiateMVars s
+    let changed := !Sym.isSameExpr t t' || !Sym.isSameExpr s s'
+    if changed && t' == s' then
+      return true
     let numPostponed ← getNumPostponed
-    let k ← mkCacheKey t s
+    let k ← mkCacheKey t' s'
     match (← getCachedResult k) with
     | .true  =>
-      trace[Meta.isDefEq.cache] "cache hit 'true' for {t} =?= {s}"
+      trace[Meta.isDefEq.cache] "cache hit 'true' for {t'} =?= {s'}"
       return true
     | .false =>
-      trace[Meta.isDefEq.cache] "cache hit 'false' for {t} =?= {s}"
+      trace[Meta.isDefEq.cache] "cache hit 'false' for {t'} =?= {s'}"
       return false
     | .undef =>
-      let result ← isExprDefEqExpensive t s
+      let result ← isExprDefEqExpensive t' s'
       if numPostponed == (← getNumPostponed) then
-        trace[Meta.isDefEq.cache] "cache {result} for {t} =?= {s}"
+        trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
         cacheResult k result
       return result
 

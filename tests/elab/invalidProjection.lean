@@ -86,6 +86,12 @@ the recursor translation is valid. -/
 #guard_msgs in
 theorem witness_eq (h : ∃ _ : Nat, True) : h.2 = h.2 := rfl
 
+/- Such projections also work for recursive types. -/
+inductive T (p : Prop) : Prop where
+  | mk (h : p) (n : Nat) (c : Fin n → T p)
+
+example {p : Prop} (t : T p) : p := t.1
+
 /--
 error: Invalid projection: Cannot project a value of non-propositional type
   Nat

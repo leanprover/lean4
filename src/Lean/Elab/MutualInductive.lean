@@ -1450,8 +1450,7 @@ where
       for ctor in indType.ctors do
         forallTelescopeReducing ctor.type fun xs _ => do←
           for fvar in xs[numParams:] do
-            let fvarSort ← inferType (← inferType fvar)
-            unless indSort.geq fvarSort.sortLevel! do
+            unless indSort.geq (← getLevel (← inferType fvar)) do
               return true
     return false
 

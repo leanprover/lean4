@@ -103,6 +103,8 @@ test_run -f dep.toml check-lint
 test_run -f script.lean check-test
 test_run -f script.lean check-lint
 test_run -f lib.lean check-test
+test_run -f multiple.lean check-test
+test_run -f multiple.toml check-test
 test_fails -f two.lean check-test
 test_fails -f two.lean check-lint
 test_fails -f none.lean check-test

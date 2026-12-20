@@ -1481,6 +1481,13 @@ where
     return true
 
   inferLargeElim (indTypes : List InductiveType): MetaM Bool := do
+    /- If the type is nested under small eliminating types,
+      its mutual translation needs all types to have the small elimination too.-/
+    let nestedOccs := (← getNestedOccurences indFVars indTypes).toArray
+    for nestedOcc in nestedOccs do
+      let nestedInd ← getConstInfo nestedOcc
+      if let .inductInfo {hasLargeElim := false, ..} := nestedInd then
+        return false
     let some indSort ← typeFormerTypeLevel indTypes[0]!.type | throwError "Internal error: {indTypes[0]!.type} is not a type family"
     if indSort.isNeverZero then
       return true

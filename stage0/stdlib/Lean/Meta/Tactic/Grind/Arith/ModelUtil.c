@@ -941,10 +941,10 @@ return v___x_188_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Meta_Tactic_Grind_Arith_ModelUtil_0__Lean_Meta_Grind_Arith_satisfyDiseqs_spec__0_spec__0___redArg___boxed(lean_object* v_x_189_, lean_object* v_x_190_, lean_object* v_x_191_){
 _start:
 {
-size_t v_x_1710__boxed_192_; lean_object* v_res_193_; 
-v_x_1710__boxed_192_ = lean_unbox_usize(v_x_190_);
+size_t v_x_1709__boxed_192_; lean_object* v_res_193_; 
+v_x_1709__boxed_192_ = lean_unbox_usize(v_x_190_);
 lean_dec(v_x_190_);
-v_res_193_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Meta_Tactic_Grind_Arith_ModelUtil_0__Lean_Meta_Grind_Arith_satisfyDiseqs_spec__0_spec__0___redArg(v_x_189_, v_x_1710__boxed_192_, v_x_191_);
+v_res_193_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Meta_Tactic_Grind_Arith_ModelUtil_0__Lean_Meta_Grind_Arith_satisfyDiseqs_spec__0_spec__0___redArg(v_x_189_, v_x_1709__boxed_192_, v_x_191_);
 lean_dec_ref(v_x_191_);
 lean_dec_ref(v_x_189_);
 return v_res_193_;
@@ -1084,10 +1084,10 @@ return v___x_257_;
 LEAN_EXPORT lean_object* l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Meta_Tactic_Grind_Arith_ModelUtil_0__Lean_Meta_Grind_Arith_satisfyDiseqs_spec__0_spec__0___boxed(lean_object* v_00_u03b2_258_, lean_object* v_x_259_, lean_object* v_x_260_, lean_object* v_x_261_){
 _start:
 {
-size_t v_x_1815__boxed_262_; lean_object* v_res_263_; 
-v_x_1815__boxed_262_ = lean_unbox_usize(v_x_260_);
+size_t v_x_1814__boxed_262_; lean_object* v_res_263_; 
+v_x_1814__boxed_262_ = lean_unbox_usize(v_x_260_);
 lean_dec(v_x_260_);
-v_res_263_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Meta_Tactic_Grind_Arith_ModelUtil_0__Lean_Meta_Grind_Arith_satisfyDiseqs_spec__0_spec__0(v_00_u03b2_258_, v_x_259_, v_x_1815__boxed_262_, v_x_261_);
+v_res_263_ = l_Lean_PersistentHashMap_findAux___at___00Lean_PersistentHashMap_find_x3f___at___00__private_Lean_Meta_Tactic_Grind_Arith_ModelUtil_0__Lean_Meta_Grind_Arith_satisfyDiseqs_spec__0_spec__0(v_00_u03b2_258_, v_x_259_, v_x_1814__boxed_262_, v_x_261_);
 lean_dec_ref(v_x_261_);
 lean_dec_ref(v_x_259_);
 return v_res_263_;
@@ -6447,6 +6447,7 @@ lean_dec(v_num_2016_);
 v___x_2040_ = ((lean_object*)(l___private_Init_Data_Array_Basic_0__Array_forIn_x27Unsafe_loop___at___00Lean_Meta_Grind_Arith_traceModel_spec__1___closed__2));
 v___x_2041_ = lean_string_append(v___x_2039_, v___x_2040_);
 v___x_2042_ = l_Nat_reprFast(v_den_2017_);
+lean_dec(v_den_2017_);
 v___x_2043_ = lean_string_append(v___x_2041_, v___x_2042_);
 lean_dec_ref(v___x_2042_);
 v___y_2027_ = v___x_2043_;

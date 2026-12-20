@@ -39,8 +39,6 @@ LEAN_EXPORT lean_object* l_List_mapIdxM_go___redArg___lam__0(lean_object*, lean_
 LEAN_EXPORT lean_object* l_List_mapIdxM_go(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_List_mapIdxM___redArg(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_List_mapIdxM(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_List_MapIdx_0__Option_getD_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Init_Data_List_MapIdx_0__Option_getD_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_List_mapFinIdx_go___redArg(lean_object* v_f_1_, lean_object* v_bs_2_, lean_object* v_acc_3_){
 _start:
 {
@@ -319,52 +317,6 @@ lean_object* v___x_161_; lean_object* v___x_162_;
 v___x_161_ = ((lean_object*)(l_List_mapFinIdx___redArg___closed__0));
 v___x_162_ = l_List_mapIdxM_go___redArg(v_inst_158_, v_f_159_, v_as_160_, v___x_161_);
 return v___x_162_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_List_MapIdx_0__Option_getD_match__1_splitter___redArg(lean_object* v_opt_163_, lean_object* v_h__1_164_, lean_object* v_h__2_165_){
-_start:
-{
-if (lean_obj_tag(v_opt_163_) == 0)
-{
-lean_object* v___x_166_; lean_object* v___x_167_; 
-lean_dec(v_h__1_164_);
-v___x_166_ = lean_box(0);
-v___x_167_ = lean_apply_1(v_h__2_165_, v___x_166_);
-return v___x_167_;
-}
-else
-{
-lean_object* v_val_168_; lean_object* v___x_169_; 
-lean_dec(v_h__2_165_);
-v_val_168_ = lean_ctor_get(v_opt_163_, 0);
-lean_inc(v_val_168_);
-lean_dec_ref_known(v_opt_163_, 1);
-v___x_169_ = lean_apply_1(v_h__1_164_, v_val_168_);
-return v___x_169_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Init_Data_List_MapIdx_0__Option_getD_match__1_splitter(lean_object* v_00_u03b1_170_, lean_object* v_motive_171_, lean_object* v_opt_172_, lean_object* v_h__1_173_, lean_object* v_h__2_174_){
-_start:
-{
-if (lean_obj_tag(v_opt_172_) == 0)
-{
-lean_object* v___x_175_; lean_object* v___x_176_; 
-lean_dec(v_h__1_173_);
-v___x_175_ = lean_box(0);
-v___x_176_ = lean_apply_1(v_h__2_174_, v___x_175_);
-return v___x_176_;
-}
-else
-{
-lean_object* v_val_177_; lean_object* v___x_178_; 
-lean_dec(v_h__2_174_);
-v_val_177_ = lean_ctor_get(v_opt_172_, 0);
-lean_inc(v_val_177_);
-lean_dec_ref_known(v_opt_172_, 1);
-v___x_178_ = lean_apply_1(v_h__1_173_, v_val_177_);
-return v___x_178_;
-}
 }
 }
 lean_object* runtime_initialize_Init_Data_Option_Attach(uint8_t builtin);

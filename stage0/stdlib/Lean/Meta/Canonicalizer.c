@@ -3779,9 +3779,9 @@ return v___x_1239_;
 LEAN_EXPORT lean_object* l_List_forIn_x27_loop___at___00Lean_Meta_Canonicalizer_canon_spec__1___boxed(lean_object* v_e_1240_, lean_object* v_as_1241_, lean_object* v_as_x27_1242_, lean_object* v_b_1243_, lean_object* v_a_1244_, lean_object* v___y_1245_, lean_object* v___y_1246_, lean_object* v___y_1247_, lean_object* v___y_1248_, lean_object* v___y_1249_, lean_object* v___y_1250_, lean_object* v___y_1251_){
 _start:
 {
-uint8_t v___y_11178__boxed_1252_; lean_object* v_res_1253_; 
-v___y_11178__boxed_1252_ = lean_unbox(v___y_1245_);
-v_res_1253_ = l_List_forIn_x27_loop___at___00Lean_Meta_Canonicalizer_canon_spec__1(v_e_1240_, v_as_1241_, v_as_x27_1242_, v_b_1243_, v_a_1244_, v___y_11178__boxed_1252_, v___y_1246_, v___y_1247_, v___y_1248_, v___y_1249_, v___y_1250_);
+uint8_t v___y_11177__boxed_1252_; lean_object* v_res_1253_; 
+v___y_11177__boxed_1252_ = lean_unbox(v___y_1245_);
+v_res_1253_ = l_List_forIn_x27_loop___at___00Lean_Meta_Canonicalizer_canon_spec__1(v_e_1240_, v_as_1241_, v_as_x27_1242_, v_b_1243_, v_a_1244_, v___y_11177__boxed_1252_, v___y_1246_, v___y_1247_, v___y_1248_, v___y_1249_, v___y_1250_);
 lean_dec(v___y_1250_);
 lean_dec_ref(v___y_1249_);
 lean_dec(v___y_1248_);

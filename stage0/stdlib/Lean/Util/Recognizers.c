@@ -1105,8 +1105,8 @@ return v___x_348_;
 else
 {
 lean_object* v___x_349_; 
-lean_dec_ref_known(v_pre_332_, 2);
 lean_dec(v_pre_333_);
+lean_dec_ref_known(v_pre_332_, 2);
 lean_dec_ref_known(v_declName_331_, 2);
 v___x_349_ = lean_box(0);
 return v___x_349_;
@@ -1473,8 +1473,8 @@ return v___x_423_;
 else
 {
 lean_object* v___x_424_; 
-lean_dec(v_pre_370_);
 lean_dec_ref_known(v_pre_369_, 2);
+lean_dec(v_pre_370_);
 lean_dec_ref_known(v_declName_368_, 2);
 lean_dec_ref(v_arg_355_);
 lean_dec_ref(v_arg_353_);
@@ -1485,8 +1485,8 @@ return v___x_424_;
 else
 {
 lean_object* v___x_425_; 
-lean_dec(v_pre_369_);
 lean_dec_ref_known(v_declName_368_, 2);
+lean_dec(v_pre_369_);
 lean_dec_ref(v_arg_355_);
 lean_dec_ref(v_arg_353_);
 v___x_425_ = lean_box(0);
@@ -1740,8 +1740,8 @@ return v___x_465_;
 else
 {
 lean_object* v___x_466_; 
-lean_dec_ref_known(v_pre_429_, 2);
 lean_dec(v_pre_430_);
+lean_dec_ref_known(v_pre_429_, 2);
 lean_dec_ref_known(v_declName_428_, 2);
 lean_dec_ref_known(v_fn_354_, 2);
 lean_dec_ref(v_arg_355_);
@@ -3342,8 +3342,8 @@ return v___x_683_;
 else
 {
 lean_object* v___x_684_; 
-lean_dec(v_pre_628_);
 lean_dec_ref_known(v_pre_627_, 2);
+lean_dec(v_pre_628_);
 lean_dec_ref_known(v_declName_626_, 2);
 lean_dec_ref_known(v_fn_568_, 2);
 lean_dec_ref_known(v_fn_516_, 2);
@@ -3893,8 +3893,8 @@ return v___x_750_;
 else
 {
 lean_object* v___x_751_; 
-lean_dec_ref_known(v_pre_689_, 2);
 lean_dec(v_pre_690_);
+lean_dec_ref_known(v_pre_689_, 2);
 lean_dec_ref_known(v_declName_688_, 2);
 lean_dec_ref_known(v_fn_625_, 2);
 lean_dec_ref_known(v_fn_568_, 2);
@@ -3911,8 +3911,8 @@ return v___x_751_;
 else
 {
 lean_object* v___x_752_; 
-lean_dec(v_pre_689_);
 lean_dec_ref_known(v_declName_688_, 2);
+lean_dec(v_pre_689_);
 lean_dec_ref_known(v_fn_625_, 2);
 lean_dec_ref_known(v_fn_568_, 2);
 lean_dec_ref_known(v_fn_516_, 2);
@@ -4242,8 +4242,8 @@ return v___x_790_;
 else
 {
 lean_object* v___x_791_; 
-lean_dec_ref_known(v_pre_762_, 2);
 lean_dec(v_pre_763_);
+lean_dec_ref_known(v_pre_762_, 2);
 lean_dec_ref_known(v_declName_761_, 2);
 lean_dec_ref_known(v_x_330_, 2);
 v___x_791_ = lean_box(0);
@@ -4253,8 +4253,8 @@ return v___x_791_;
 else
 {
 lean_object* v___x_792_; 
-lean_dec(v_pre_762_);
 lean_dec_ref_known(v_declName_761_, 2);
+lean_dec(v_pre_762_);
 lean_dec_ref_known(v_x_330_, 2);
 v___x_792_ = lean_box(0);
 return v___x_792_;

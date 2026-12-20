@@ -1,7 +1,8 @@
--- Test: string literal reduction needs `String.ofList` and `Char.ofNat`
+-- Test: string literal reduction needs `String`, `ByteArray` and `UInt8.ofNat`
 --
--- The kernel unfolds string literals to `String.ofList [Char.ofNat n, ...]`, but `t1` does not
--- refer to these constants syntactically. `replay` must still add them before checking `t1`.
+-- The kernel reduces the bytes of a string literal to a byte array literal, and its data to
+-- `Array.mk [UInt8.ofNat n, ...]`, but `t1` does not refer to these constants syntactically.
+-- `replay` must still add them before checking `t1`.
 
 theorem t1 : "abc" ++ "def" = "abcdef" := by decide
 

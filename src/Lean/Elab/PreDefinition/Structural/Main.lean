@@ -132,10 +132,10 @@ private def elimMutualRecursion (preDefs : Array PreDefinition) (fixedParamPerms
 private def inferRecArgPos (preDefs : Array PreDefinition) (termMeasure?s : Array (Option TerminationMeasure)) :
     MetaM (Array Nat × Array PreDefinition × FixedParamPerms) := do
   let fnNames := preDefs.map (·.declName)
-  let numSectionVars := preDefs[0]!.numSectionVars
+  let fns := preDefs.map fun preDef => (preDef.declName, preDef.numSectionVars)
   let preDefs ← withRecFunsAsAxioms preDefs do
     preDefs.mapM fun preDef =>
-      return { preDef with value := (← preprocess preDef.value fnNames numSectionVars) }
+      return { preDef with value := (← preprocess preDef.value fns) }
   let fixedParamPerms ← withRecFunsAsAxioms preDefs do
     getFixedParamPerms preDefs
 

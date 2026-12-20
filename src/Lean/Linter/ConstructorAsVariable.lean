@@ -66,7 +66,7 @@ def constructorNameAsVariable : Linter where
                 let ty ←
                   if let some t := ti.expectedType? then pure t
                   else ti.runMetaM ci (Meta.inferType ti.expr)
-                let ty ← ti.runMetaM ci (instantiateMVars ty >>= Meta.whnf)
+                let ty ← ti.runMetaM ci (instantiateMVars ty >>= Meta.whnfR)
                 if let .const tn _ := ty.getAppFn' then
                   if let some (.inductInfo i) := (← getEnv).find? tn then
                     for c in i.ctors do

@@ -82,7 +82,7 @@ Tries to accept an incoming connection.
 @[inline]
 def tryAccept (s : Server) : IO (Option Client) := do
   let res ← s.native.tryAccept
-  let socket ← IO.ofExcept res
+  let socket ← MonadExcept.ofExcept res
   return Client.ofNative <$> socket
 
 /--
@@ -103,13 +103,21 @@ def acceptSelector (s : TCP.Socket.Server) : Selector Client :=
         | some res =>
           waiter.race (lose := pure ()) fun promise => do
             -- A connection is pending, so this accept does not wait.
-            match ← (do IO.ofExcept res; s.tryAccept).toBaseIO with
+            match ← (do MonadExcept.ofExcept res; s.tryAccept).toBaseIO with
             | .ok (some client) => promise.resolve (.ok client)
             | .ok none => promise.resolve (.error (.userError "the pending connection was accepted concurrently"))
             | .error e => promise.resolve (.error e)
 
     unregisterFn := s.native.cancelAccept
   }
+
+/--
+Closes the server socket: it stops listening, a pending accept fails, and so does every later
+operation. Closing twice does nothing.
+-/
+@[inline]
+def close (s : Server) : IO Unit :=
+  s.native.close
 
 /--
 Gets the local address of the server socket.
@@ -216,7 +224,7 @@ def recvSelector (s : TCP.Socket.Client) (size : UInt64) : Selector (Option Byte
           let lose := return ()
           let win promise := do
             try
-              discard <| IO.ofExcept res
+              discard <| MonadExcept.ofExcept res
               let readPromise ← s.native.recv? size
               discard <| BaseIO.mapTask (t := AsyncTask.ofPromise readPromise) promise.resolve
             catch e =>
@@ -232,6 +240,14 @@ Shuts down the write side of the client socket.
 @[inline]
 def shutdown (s : Client) : Async Unit :=
   Async.ofPromise <| s.native.shutdown
+
+/--
+Closes the client socket. Pending operations fail with `EBADF`, and so does every later one. Writes
+still in flight are cut short, so the peer may receive only part of them. Closing twice does nothing.
+-/
+@[inline]
+def close (s : Client) : IO Unit :=
+  s.native.close
 
 /--
 Gets the remote address of the client socket.

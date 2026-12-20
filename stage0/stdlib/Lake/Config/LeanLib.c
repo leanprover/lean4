@@ -453,7 +453,7 @@ if (v_libPrefixOnWindows_123_ == 0)
 lean_object* v_pkg_124_; lean_object* v_config_125_; uint8_t v_libPrefixOnWindows_126_; 
 v_pkg_124_ = lean_ctor_get(v_self_121_, 0);
 v_config_125_ = lean_ctor_get(v_pkg_124_, 6);
-v_libPrefixOnWindows_126_ = lean_ctor_get_uint8(v_config_125_, sizeof(void*)*28 + 4);
+v_libPrefixOnWindows_126_ = lean_ctor_get_uint8(v_config_125_, sizeof(void*)*29 + 4);
 return v_libPrefixOnWindows_126_;
 }
 else
@@ -504,6 +504,7 @@ lean_inc_ref(v_pkg_138_);
 v___x_149_ = l_Lake_Package_id_x3f(v_pkg_138_);
 v___x_150_ = l_Lean_mkModuleInitializationStem(v_name_139_, v___x_149_);
 lean_dec(v___x_149_);
+lean_dec(v_name_139_);
 v___y_143_ = v___x_150_;
 goto v___jp_142_;
 }
@@ -532,7 +533,7 @@ lean_object* v_config_144_; uint8_t v_libPrefixOnWindows_145_;
 v_config_144_ = lean_ctor_get(v_pkg_138_, 6);
 lean_inc_ref(v_config_144_);
 lean_dec_ref(v_pkg_138_);
-v_libPrefixOnWindows_145_ = lean_ctor_get_uint8(v_config_144_, sizeof(void*)*28 + 4);
+v_libPrefixOnWindows_145_ = lean_ctor_get_uint8(v_config_144_, sizeof(void*)*29 + 4);
 lean_dec_ref(v_config_144_);
 if (v_libPrefixOnWindows_145_ == 0)
 {
@@ -675,6 +676,7 @@ lean_dec_ref(v_roots_207_);
 v___x_214_ = l_Lake_Package_id_x3f(v_pkg_206_);
 v___x_215_ = l_Lean_mkModuleInitializationStem(v___x_213_, v___x_214_);
 lean_dec(v___x_214_);
+lean_dec(v___x_213_);
 v___x_216_ = lean_string_dec_eq(v___x_211_, v___x_215_);
 lean_dec_ref(v___x_215_);
 lean_dec_ref(v___x_211_);
@@ -716,7 +718,7 @@ _start:
 lean_object* v_pkg_226_; lean_object* v_config_227_; uint8_t v_precompileModules_228_; 
 v_pkg_226_ = lean_ctor_get(v_self_225_, 0);
 v_config_227_ = lean_ctor_get(v_pkg_226_, 6);
-v_precompileModules_228_ = lean_ctor_get_uint8(v_config_227_, sizeof(void*)*28 + 1);
+v_precompileModules_228_ = lean_ctor_get_uint8(v_config_227_, sizeof(void*)*29 + 1);
 if (v_precompileModules_228_ == 0)
 {
 lean_object* v_config_229_; uint8_t v_precompileModules_230_; 
@@ -746,7 +748,7 @@ _start:
 lean_object* v_pkg_235_; lean_object* v_config_236_; uint8_t v_precompileModules_237_; 
 v_pkg_235_ = lean_ctor_get(v_self_234_, 0);
 v_config_236_ = lean_ctor_get(v_pkg_235_, 6);
-v_precompileModules_237_ = lean_ctor_get_uint8(v_config_236_, sizeof(void*)*28 + 1);
+v_precompileModules_237_ = lean_ctor_get_uint8(v_config_236_, sizeof(void*)*29 + 1);
 if (v_precompileModules_237_ == 0)
 {
 lean_object* v_config_238_; uint8_t v_precompileModules_239_; 
@@ -796,7 +798,7 @@ _start:
 lean_object* v_pkg_248_; lean_object* v_config_249_; uint8_t v_precompileModules_250_; 
 v_pkg_248_ = lean_ctor_get(v_self_247_, 0);
 v_config_249_ = lean_ctor_get(v_pkg_248_, 6);
-v_precompileModules_250_ = lean_ctor_get_uint8(v_config_249_, sizeof(void*)*28 + 1);
+v_precompileModules_250_ = lean_ctor_get_uint8(v_config_249_, sizeof(void*)*29 + 1);
 if (v_precompileModules_250_ == 0)
 {
 lean_object* v_config_251_; uint8_t v_precompileModules_252_; 
@@ -1023,7 +1025,7 @@ if (v_allowImportAll_333_ == 0)
 lean_object* v_pkg_334_; lean_object* v_config_335_; uint8_t v_allowImportAll_336_; 
 v_pkg_334_ = lean_ctor_get(v_self_331_, 0);
 v_config_335_ = lean_ctor_get(v_pkg_334_, 6);
-v_allowImportAll_336_ = lean_ctor_get_uint8(v_config_335_, sizeof(void*)*28 + 5);
+v_allowImportAll_336_ = lean_ctor_get_uint8(v_config_335_, sizeof(void*)*29 + 5);
 return v_allowImportAll_336_;
 }
 else

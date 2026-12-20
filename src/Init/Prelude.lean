@@ -23,16 +23,27 @@ use `PUnit` in the desugaring of `do` notation, or in the pattern match compiler
 
 universe u v w
 
+/-- Marker for unused specialization arguments. -/
+unsafe axiom lcUnusedSpec : Type
+
+/-- Marker for `cases` in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCases : Type
+
+/-- Marker for a constructor alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCase : Type
+
+/-- Marker for a default alternative in compiler-internal expression encodings of LCNF code. -/
+unsafe axiom lcCaseDefault : Type
+
 /-- Marker for information that has been erased by the code generator. -/
 unsafe axiom lcErased : Type
 
 /-- Marker for type dependency that has been erased by the code generator. -/
 unsafe axiom lcAny : Type
 
-/-- Internal representation of `Void` in the compiler. -/
+/-- Internal representation of `ST.Internal.Void` in the compiler. -/
 unsafe axiom lcVoid : Type
 
-set_option bootstrap.inductiveCheckResultingUniverse false in
 /--
 The canonical universe-polymorphic type with just one element.
 
@@ -87,7 +98,7 @@ type, and casting `a` across the equality yields `b`, and vice versa.
 You should avoid using this type if you can. Heterogeneous equality does not
 have all the same properties as `Eq`, because the assumption that the types of
 `a` and `b` are equal is often too weak to prove theorems of interest. One
-public important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
+important non-theorem is the analogue of `congr`: If `f ≍ g` and `x ≍ y`
 and `f x` and `g y` are well typed it does not follow that `f x ≍ g y`.
 (This does follow if you have `f = g` instead.) However if `a` and `b` have
 the same type then `a = b` and `a ≍ b` are equivalent.
@@ -100,7 +111,7 @@ inductive HEq : {α : Sort u} → α → {β : Sort u} → β → Prop where
 The Boolean values, `true` and `false`.
 
 Logically speaking, this is equivalent to `Prop` (the type of propositions). The distinction is
-public important for programming: both propositions and their proofs are erased in the code generator,
+important for programming: both propositions and their proofs are erased in the code generator,
 while `Bool` corresponds to the Boolean type in most programming languages and carries precisely one
 bit of run-time information.
 -/
@@ -114,7 +125,7 @@ export Bool (false true)
 
 /-- Compute whether `x` is a tagged pointer or not. -/
 @[extern "lean_is_scalar"]
-unsafe axiom isScalarObj {α : Type u} (x : α) : Bool
+unsafe axiom isScalarObj {α : Type u} (x : @& α) : Bool
 
 /--
 The identity function. `id` takes an implicit argument `α : Sort u`
@@ -288,7 +299,6 @@ Use `Empty.elim` in contexts where a value of type `Empty` is in scope.
 -/
 inductive Empty : Type
 
-set_option bootstrap.inductiveCheckResultingUniverse false in
 /--
 The universe-polymorphic empty type, with no constructors.
 
@@ -625,7 +635,7 @@ A product type in which the types may be propositions, usually written `α ×' �
 This type is primarily used internally and as an implementation detail of proof automation. It is
 rarely useful in hand-written code.
 -/
-structure PProd (α : Sort u) (β : Sort v) where
+structure PProd (α : Sort u) (β : Sort v) : Sort (max u v) where
   /-- The first element of a pair. -/
   fst : α
   /-- The second element of a pair. -/
@@ -1358,8 +1368,8 @@ set_option genCtorIdx false in
 The natural numbers, starting at zero.
 
 This type is special-cased by both the kernel and the compiler, and overridden with an efficient
-implementation. Both use a fast arbitrary-precision arithmetic library (usually
-[GMP](https://gmplib.org/)); at runtime, `Nat` values that are sufficiently small are unboxed.
+implementation. Both use an arbitrary-precision arithmetic implementation written in Lean
+(`Init.Data.Nat.Big`); at runtime, `Nat` values that are sufficiently small are unboxed.
 -/
 @[suggest_for ℕ]
 inductive Nat where
@@ -1475,7 +1485,9 @@ The `calc` tactic uses this so that when it sees a chain with `a ≤ b` and `b <
 it knows that this should be a proof of `a < c` because there is an instance
 `Trans (·≤·) (·<·) (·<·)`.
 -/
-class Trans (r : α → β → Sort u) (s : β → γ → Sort v) (t : outParam (α → γ → Sort w)) where
+class Trans {α : Sort a} {β : Sort b} {γ : Sort c}
+    (r : α → β → Sort u) (s : β → γ → Sort v) (t : outParam (α → γ → Sort w))
+    : Sort (imax a b c u v w) where
   /-- Compose two proofs by transitivity, generalized over the relations involved. -/
   trans : r a b → s b c → t a c
 
@@ -2033,30 +2045,30 @@ attribute [gen_constructor_elims] Bool
 /--
 Non-strict, or weak, inequality of natural numbers, usually accessed via the `≤` operator.
 -/
-protected inductive Nat.le (n : Nat) : Nat → Prop
+protected inductive Nat.LE (n : Nat) : Nat → Prop
   /-- Non-strict inequality is reflexive: `n ≤ n` -/
-  | refl     : Nat.le n n
+  | refl     : Nat.LE n n
   /-- If `n ≤ m`, then `n ≤ m + 1`. -/
-  | step {m} : Nat.le n m → Nat.le n (succ m)
+  | step {m} : Nat.LE n m → Nat.LE n (succ m)
 
 instance instLENat : LE Nat where
-  le := Nat.le
+  le := Nat.LE
 
 /--
 Strict inequality of natural numbers, usually accessed via the `<` operator.
 
 It is defined as `n < m = n + 1 ≤ m`.
 -/
-@[implicit_reducible] protected def Nat.lt (n m : Nat) : Prop :=
-  Nat.le (succ n) m
+@[implicit_reducible] protected def Nat.LT (n m : Nat) : Prop :=
+  Nat.LE (succ n) m
 
 instance instLTNat : LT Nat where
-  lt := Nat.lt
+  lt := Nat.LT
 
 theorem Nat.not_succ_le_zero (n : Nat) : LE.le (succ n) 0 → False :=
   -- No injectivity tactic until `attribute [gen_constructor_elims] Nat`
   have : ∀ m, Eq m 0 → LE.le (succ n) m → False := fun _ hm hle =>
-    Nat.le.casesOn (motive := fun m _ => Eq m 0 → False) hle
+    Nat.LE.casesOn (motive := fun m _ => Eq m 0 → False) hle
       (fun h => Nat.noConfusion h)
       (fun _ h => Nat.noConfusion h)
       hm
@@ -2066,22 +2078,22 @@ theorem Nat.not_lt_zero (n : Nat) : Not (LT.lt n 0) :=
   not_succ_le_zero n
 
 theorem Nat.zero_le : (n : Nat) → LE.le 0 n
-  | zero   => Nat.le.refl
-  | succ n => Nat.le.step (zero_le n)
+  | zero   => Nat.LE.refl
+  | succ n => Nat.LE.step (zero_le n)
 
 theorem Nat.succ_le_succ : LE.le n m → LE.le (succ n) (succ m)
-  | Nat.le.refl   => Nat.le.refl
-  | Nat.le.step h => Nat.le.step (succ_le_succ h)
+  | Nat.LE.refl   => Nat.LE.refl
+  | Nat.LE.step h => Nat.LE.step (succ_le_succ h)
 
 theorem Nat.zero_lt_succ (n : Nat) : LT.lt 0 (succ n) :=
   succ_le_succ (zero_le n)
 
 theorem Nat.le_succ_of_le (h : LE.le n m) : LE.le n (succ m) :=
-  Nat.le.step h
+  Nat.LE.step h
 
 protected theorem Nat.le_trans {n m k : Nat} : LE.le n m → LE.le m k → LE.le n k
-  | h,  Nat.le.refl    => h
-  | h₁, Nat.le.step h₂ => Nat.le.step (Nat.le_trans h₁ h₂)
+  | h,  Nat.LE.refl    => h
+  | h₁, Nat.LE.step h₂ => Nat.LE.step (Nat.le_trans h₁ h₂)
 
 protected theorem Nat.lt_of_lt_of_le {n m k : Nat} : LT.lt n m → LE.le m k → LT.lt n k :=
   Nat.le_trans
@@ -2090,10 +2102,10 @@ protected theorem Nat.lt_trans {n m k : Nat} (h₁ : LT.lt n m) : LT.lt m k → 
   Nat.le_trans (le_succ_of_le h₁)
 
 theorem Nat.le_succ (n : Nat) : LE.le n (succ n) :=
-  Nat.le.step Nat.le.refl
+  Nat.LE.step Nat.LE.refl
 
 protected theorem Nat.le_refl (n : Nat) : LE.le n n :=
-  Nat.le.refl
+  Nat.LE.refl
 
 theorem Nat.succ_pos (n : Nat) : LT.lt 0 (succ n) :=
   zero_lt_succ n
@@ -2112,9 +2124,9 @@ def Nat.pred : (@& Nat) → Nat
   | succ a => a
 
 theorem Nat.pred_le_pred : {n m : Nat} → LE.le n m → LE.le (pred n) (pred m)
-  | _,           _, Nat.le.refl   => Nat.le.refl
-  | 0,      succ _, Nat.le.step h => h
-  | succ _, succ _, Nat.le.step h => Nat.le_trans (le_succ _) h
+  | _,           _, Nat.LE.refl   => Nat.LE.refl
+  | 0,      succ _, Nat.LE.step h => h
+  | succ _, succ _, Nat.LE.step h => Nat.le_trans (le_succ _) h
 
 theorem Nat.le_of_succ_le_succ {n m : Nat} : LE.le (succ n) (succ m) → LE.le n m :=
   pred_le_pred
@@ -2157,8 +2169,8 @@ protected theorem Nat.lt_of_le_of_lt {n m k : Nat} (h₁ : LE.le n m) (h₂ : LT
 
 protected theorem Nat.le_antisymm {n m : Nat} (h₁ : LE.le n m) (h₂ : LE.le m n) : Eq n m :=
   match h₁ with
-  | Nat.le.refl   => rfl
-  | Nat.le.step h => absurd (Nat.lt_of_le_of_lt h h₂) (Nat.lt_irrefl n)
+  | Nat.LE.refl   => rfl
+  | Nat.LE.step h => absurd (Nat.lt_of_le_of_lt h h₂) (Nat.lt_irrefl n)
 
 protected theorem Nat.lt_of_le_of_ne {n m : Nat} (h₁ : LE.le n m) (h₂ : Not (Eq n m)) : LT.lt n m :=
   match Nat.lt_or_ge n m with
@@ -2180,8 +2192,8 @@ theorem Nat.ble_succ_eq_true : {n m : Nat} → Eq (Nat.ble n m) true → Eq (Nat
 
 theorem Nat.ble_eq_true_of_le (h : LE.le n m) : Eq (Nat.ble n m) true :=
   match h with
-  | Nat.le.refl   => Nat.ble_self_eq_true n
-  | Nat.le.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
+  | Nat.LE.refl   => Nat.ble_self_eq_true n
+  | Nat.LE.step h => Nat.ble_succ_eq_true (ble_eq_true_of_le h)
 
 theorem Nat.not_le_of_not_ble_eq_true (h : Not (Eq (Nat.ble n m) true)) : Not (LE.le n m) :=
   fun h' => absurd (Nat.ble_eq_true_of_le h') h
@@ -2281,7 +2293,7 @@ theorem Nat.succ_sub_succ_eq_sub (n m : Nat) : Eq (HSub.hSub (succ n) (succ m)) 
   m.rec rfl (fun _ ih => congrArg pred ih)
 
 theorem Nat.pred_le : ∀ (n : Nat), LE.le (Nat.pred n) n
-  | zero   => Nat.le.refl
+  | zero   => Nat.LE.refl
   | succ _ => le_succ _
 
 theorem Nat.sub_le (n m : Nat) : LE.le (HSub.hSub n m) n :=
@@ -2645,14 +2657,14 @@ instance : Inhabited UInt8 where
 Strict inequality of 8-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-protected def UInt8.lt (a b : UInt8) : Prop := LT.lt a.toBitVec b.toBitVec
+protected def UInt8.LT (a b : UInt8) : Prop := LT.lt a.toBitVec b.toBitVec
 /--
 Non-strict inequality of 8-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt8.le (a b : UInt8) : Prop := LE.le a.toBitVec b.toBitVec
-instance : LT UInt8        := ⟨UInt8.lt⟩
-instance : LE UInt8        := ⟨UInt8.le⟩
+protected def UInt8.LE (a b : UInt8) : Prop := LE.le a.toBitVec b.toBitVec
+instance : LT UInt8        := ⟨UInt8.LT⟩
+instance : LE UInt8        := ⟨UInt8.LE⟩
 
 /--
 Decides whether one 8-bit unsigned integer is strictly less than another. Usually accessed via the
@@ -2981,18 +2993,20 @@ instance : Inhabited USize where
   default := USize.ofNatLT 0 USize.size_pos
 
 /--
-A `Nat` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for natural numbers that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
-abbrev Nat.isValidChar (n : Nat) : Prop :=
+abbrev Nat.IsValidChar (n : Nat) : Prop :=
   Or (LT.lt n 0xd800) (And (LT.lt 0xdfff n) (LT.lt n 0x110000))
 
 /--
-A `UInt32` denotes a valid Unicode code point if it is less than `0x110000` and it is also not a
-surrogate code point (the range `0xd800` to `0xdfff` inclusive).
+True for `UInt32` values that are valid [Unicode scalar values](https://www.unicode.org/glossary/#unicode_scalar_value):
+less than `0x110000` and outside the range `[0xd800, 0xdfff]`, which is reserved for
+[UTF-16 surrogate pairs](https://en.wikipedia.org/wiki/Universal_Character_Set_characters#Surrogates).
 -/
-abbrev UInt32.isValidChar (n : UInt32) : Prop :=
-  n.toNat.isValidChar
+abbrev UInt32.IsValidChar (n : UInt32) : Prop :=
+  n.toNat.IsValidChar
 
 /--
 Characters are Unicode [scalar values](http://www.unicode.org/glossary/#unicode_scalar_value).
@@ -3001,11 +3015,11 @@ structure Char where
   /-- The underlying Unicode scalar value as a `UInt32`. -/
   val   : UInt32
   /-- The value must be a legal scalar value. -/
-  valid : val.isValidChar
+  isValidChar_val : val.IsValidChar
 
-grind_pattern Char.valid => self.val
+grind_pattern Char.isValidChar_val => self.val
 
-private theorem isValidChar_UInt32 {n : Nat} (h : n.isValidChar) : LT.lt n UInt32.size :=
+private theorem isValidChar_UInt32 {n : Nat} (h : n.IsValidChar) : LT.lt n UInt32.size :=
   match h with
   | Or.inl h      => Nat.lt_trans h (of_decide_eq_true rfl)
   | Or.inr ⟨_, h⟩ => Nat.lt_trans h (of_decide_eq_true rfl)
@@ -3015,12 +3029,12 @@ Pack a `Nat` encoding a valid codepoint into a `Char`.
 This function is overridden with a native implementation.
 -/
 @[extern "lean_uint32_of_nat", implicit_reducible]
-def Char.ofNatAux (n : @& Nat) (h : n.isValidChar) : Char where
+def Char.ofNatAux (n : @& Nat) (h : n.IsValidChar) : Char where
   val := ⟨BitVec.ofNatLT n
     -- We would conventionally use `by exact` here to enter a private context, but `exact` does not
     -- exist here yet.
     (private_decl% isValidChar_UInt32 h)⟩
-  valid := h
+  isValidChar_val := h
 
 /--
 Converts a `Nat` into a `Char`. If the `Nat` does not encode a valid Unicode scalar value, `'\0'` is
@@ -3028,9 +3042,9 @@ returned instead.
 -/
 @[noinline, match_pattern, implicit_reducible]
 def Char.ofNat (n : Nat) : Char :=
-  dite (n.isValidChar)
+  dite (n.IsValidChar)
     (fun h => Char.ofNatAux n h)
-    (fun _ => { val := ⟨BitVec.ofNatLT 0 (of_decide_eq_true rfl)⟩, valid := Or.inl (of_decide_eq_true rfl) })
+    (fun _ => { val := ⟨BitVec.ofNatLT 0 (of_decide_eq_true rfl)⟩, isValidChar_val := Or.inl (of_decide_eq_true rfl) })
 
 theorem Char.ext : ∀ {c d : Char}, Eq c.val d.val → Eq c d
   | ⟨_, _⟩, ⟨_, _⟩, rfl => rfl
@@ -3206,7 +3220,7 @@ Examples:
 -/
 /- One might expect/hope that this was `implicit_reducible` rather than `instance_reducible`.
 Currently, the test `tests/elab/implicit_reducible_list_length.lean` fails if we make this change. -/
-@[instance_reducible] def List.length : List α → Nat
+@[instance_reducible] noncomputable def List.length : List α → Nat
   | nil       => 0
   | cons _ as => HAdd.hAdd (length as) 1
 
@@ -3251,7 +3265,7 @@ Examples:
 * `["water", "coffee", "soda", "juice"].set 1 "tea" = ["water", "tea", "soda", "juice"]`
 * `["water", "coffee", "soda", "juice"].set 4 "tea" = ["water", "coffee", "soda", "juice"]`
 -/
-def List.set : (l : List α) → (n : Nat) → (a : α) → List α
+noncomputable def List.set : (l : List α) → (n : Nat) → (a : α) → List α
   | cons _ as, 0,          b => cons b as
   | cons a as, Nat.succ n, b => cons a (set as n b)
   | nil,       _,          _ => nil
@@ -3296,7 +3310,7 @@ Examples:
   * `[1, 2, 3] ++ [] = [1, 2, 3]`.
 -/
 @[implicit_reducible]
-protected def List.append : (xs ys : List α) → List α
+protected noncomputable def List.append : (xs ys : List α) → List α
   | nil,       bs => bs
   | cons a as, bs => cons a (List.append as bs)
 
@@ -3325,7 +3339,7 @@ Examples:
 * `["one", "two", "three"].map (·.length) = [3, 3, 5]`
 * `["one", "two", "three"].map (·.reverse) = ["eno", "owt", "eerht"]`
 -/
-@[specialize, implicit_reducible] def List.map (f : α → β) : (l : List α) → List β
+@[specialize, implicit_reducible] noncomputable def List.map (f : α → β) : (l : List α) → List β
   | nil       => nil
   | cons a as => cons (f a) (map f as)
 
@@ -3637,10 +3651,27 @@ def ByteArray.size : (@& ByteArray) → Nat
   | ⟨bs⟩ => bs.size
 
 /--
+Returns the byte at index `i` as a natural number, or `0` if `i` is out of bounds (panicking at
+runtime, like `ByteArray.get!`).
+
+The kernel evaluates this function natively on byte array literals, which is why it returns a `Nat`
+rather than a `UInt8`.
+-/
+@[extern "lean_byte_array_get_as_nat", tagged_return, implicit_reducible]
+def ByteArray.getAsNat! (a : @& ByteArray) (i : @& Nat) : Nat :=
+  go a.data.toList i
+where
+  /-- Implementation of `ByteArray.getAsNat!`, by structural recursion on the list of bytes. -/
+  @[implicit_reducible] go : List UInt8 → Nat → Nat
+  | List.nil,       _          => 0
+  | List.cons b _,  Nat.zero   => b.toBitVec.toNat
+  | List.cons _ bs, Nat.succ i => go bs i
+
+/--
 Returns the sequence of bytes in a character's UTF-8 encoding.
 -/
 @[implicit_reducible]
-def String.utf8EncodeChar (c : Char) : List UInt8 :=
+noncomputable def String.utf8EncodeChar (c : Char) : List UInt8 :=
   let v := c.val.toNat
   ite (LE.le v 0x7f)
     (List.cons (UInt8.ofNat v) List.nil)
@@ -5092,6 +5123,14 @@ def getTailPos? (info : SourceInfo) (canonicalOnly := false) : Option String.Pos
   | _,                               _     => none
 
 /--
+Gets the substring representing the leading whitespace of a `SourceInfo`, if available.
+-/
+def getLeading? (info : SourceInfo) : Option Substring.Raw :=
+  match info with
+  | original (leading := leading) .. => some leading
+  | _                                => none
+
+/--
 Gets the substring representing the trailing whitespace of a `SourceInfo`, if available.
 -/
 def getTrailing? (info : SourceInfo) : Option Substring.Raw :=
@@ -6069,9 +6108,10 @@ scope is fresh.
 /-- Run `x` with an incremented recursion depth counter. -/
 @[inline] def withIncRecDepth {α} (ref : Syntax) (x : MacroM α) : MacroM α :=
   bind read fun ctx =>
-  match beq ctx.currRecDepth ctx.maxRecDepth with
-  | true  => throw (Exception.error ref maxRecDepthErrorMessage)
-  | false => withReader (fun ctx => { ctx with currRecDepth := hAdd ctx.currRecDepth 1 }) x
+  -- `maxRecDepth = 0` means no limit
+  match beq ctx.maxRecDepth 0, beq ctx.currRecDepth ctx.maxRecDepth with
+  | false, true => throw (Exception.error ref maxRecDepthErrorMessage)
+  | _,     _    => withReader (fun ctx => { ctx with currRecDepth := hAdd ctx.currRecDepth 1 }) x
 
 instance : MonadQuotation MacroM where
   getCurrMacroScope ctx := pure ctx.currMacroScope

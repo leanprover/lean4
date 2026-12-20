@@ -1,0 +1,2 @@
+computedFieldsAttrs.lean:6:0-12:15: error: computed field `A.f` must not be tagged with `@[macro_inline]`
+computedFieldsAttrs.lean:14:0-20:15: error: computed field `B.f` must not be tagged with `@[specialize]`

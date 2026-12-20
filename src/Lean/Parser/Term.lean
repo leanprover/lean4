@@ -255,6 +255,9 @@ def optSemicolon (p : Parser) : Parser :=
   checkPrec maxPrec >> strLit
 @[builtin_term_parser] def char : Parser :=
   checkPrec maxPrec >> charLit
+/-- A byte string literal `b"..."` of type `ByteArray`. -/
+@[builtin_term_parser] def byteStr : Parser :=
+  checkPrec maxPrec >> byteStrLit
 /-- A type universe. `Type ≡ Type 0`, `Type u ≡ Sort (u + 1)`. -/
 @[builtin_term_parser] def type := leading_parser
   "Type" >> optional (checkWsBefore "" >> checkPrec leadPrec >> checkColGt >> levelParser maxPrec)
@@ -1133,10 +1136,6 @@ interpolated string literal) to stderr. It should only be used for debugging.
 @[builtin_term_parser] def dbgTrace := leading_parser:leadPrec
   withPosition ("dbg_trace" >> (interpolatedStr termParser <|> termParser)) >>
   optSemicolon termParser
-/-- Term-level form of the interactive debugger. See the `doIdbg` do element for full documentation. -/
-@[builtin_term_parser] def «idbg» := leading_parser:leadPrec
-  withPosition ("idbg " >> checkColGt >> termParser) >>
-  optSemicolon termParser
 /-- `assert! cond` panics if `cond` evaluates to `false`. -/
 @[builtin_term_parser] def assert := leading_parser:leadPrec
   withPosition ("assert! " >> termParser) >> optSemicolon termParser
@@ -1169,6 +1168,36 @@ Implementation of the `show_term` term elaborator.
 -/
 @[builtin_term_parser] def showTermElabImpl :=
   leading_parser:leadPrec "show_term_elab " >> termParser
+
+/-- The body of `raw⟦ … ⟧`: everything up to the next `⟧`, as a single atom. -/
+def rawTermBody : Parser where
+  fn := rawFn (takeUntilFn (· == '⟧')) (trailingWs := false)
+
+@[combinator_parenthesizer rawTermBody]
+def rawTermBody.parenthesizer := PrettyPrinter.Parenthesizer.visitToken
+
+@[combinator_formatter rawTermBody]
+def rawTermBody.formatter := PrettyPrinter.Formatter.visitAtom .anonymous
+
+-- TODO: document the raw term syntax in the reference manual, and refer to it here.
+/--
+`raw⟦ t ⟧` is the term `t` written in the raw term format: fully explicit, with no elaboration.
+Constants are written `@Name.{levels}`, applications are always parenthesized, and repeated
+subterms can be bound by meta-lets `raw_let $x := v; b`, which are substituted while parsing. There
+is no implicit argument insertion, unification, typeclass resolution or numeral elaboration; type
+correctness is left to the kernel (or checked right away with `set_option raw.check true`).
+Use `show_raw_term` to explore the syntax.
+-/
+@[builtin_term_parser] def rawTerm := leading_parser
+  "raw⟦" >> rawTermBody >> "⟧"
+
+/--
+`show_raw_term e` elaborates `e` and suggests replacing it by the result as a raw term
+`raw⟦ … ⟧`. Auxiliary declarations created while elaborating `e` (matchers, abstracted proofs)
+are inlined.
+-/
+@[builtin_term_parser] def showRawTerm :=
+  leading_parser:leadPrec "show_raw_term " >> termParser
 
 /-!
 `match_expr` support.

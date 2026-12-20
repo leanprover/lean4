@@ -30,12 +30,13 @@ error: failed to synthesize instance of type class
 
 Hint: Adding the command `deriving instance Lean.ToJson for MyColor` may allow Lean to derive the missing instance.
 ---
-error: failed to synthesize instance of type class
-  ToExpr MyColor
+error: While deriving an instance for ToExpr, the following complex instance requirements were encountered that could not be synthesized:
+  ToExpr MyColor, reason:
+    No matching instances
 
-Hint: Adding the command `deriving instance Lean.ToExpr for MyColor` may allow Lean to derive the missing instance.
----
-error: No deriving handlers have been implemented for class `ToString`
+Hint: You may be able to derive the missing instance using the syntax `deriving instance ClassName for TypeName`.
+
+Hint: If you want to keep these hypotheses as-is, you can disable this error using `set_option deriving.strict false`
 -/
 #guard_msgs in
 inductive MyList where

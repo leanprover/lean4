@@ -1,0 +1,8 @@
+[7, 7, 7, 7, 7]
+[]
+shrink 2: [1, 2], in place: true
+shrink 9: [1, 2, 3, 4, 5], in place: true
+shrink 5: [1, 2, 3, 4, 5], in place: true
+shrink 0: [], in place: true
+shrink 18446744073709551621: [1, 2, 3, 4, 5], in place: true
+shrink shared: [1, 2, 3] [1, 2, 3, 4, 5], copied: true

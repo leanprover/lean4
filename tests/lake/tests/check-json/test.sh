@@ -3,30 +3,27 @@ source ../common.sh
 
 ./clean.sh
 
-if [ "`uname`" != Linux ]; then
-  echo "Skipping test: lake check needs Linux namespaces"
-  exit 0
-fi
+init_check_sandbox
 
 if ! command -v jq > /dev/null; then
   echo "Skipping test: jq not found"
   exit 0
 fi
 
-export COMPARATOR_BWRAP="$PWD/../fake-bwrap.sh"
-
 "$LAKE" resolve-deps
 
 # The report is all that is printed: nothing a child prints passes through.
 test_status_json 0 check --json
 [ ! -s produced.err ]
-match_json '.version == "0.1.0" and .judgement == "accepted" and .sandboxed == true'
+match_json '.version == "0.2.0" and .judgement == "accepted" and .sandboxed == true'
 match_json '.report.resolve_dependencies.judgement == "success"'
 match_json '.report.build_report.judgement == "success"'
 # The sandboxed half writes the export to standard out, which is not kept, and its log to standard
 # error.
 match_json '.report.build_report.output.proc.stdout == ""'
-match_json '.report.build_report.output.proc.stderr | contains("NOT REAL BWRAP")'
+if [ "$UNAME" = Linux ]; then
+  match_json '.report.build_report.output.proc.stderr | contains("NOT REAL BWRAP")'
+fi
 match_json '.report.check_axioms.judgement == "success"'
 match_json '.report.check_axioms.output.str.string ==
   "Uses axioms: propext, Classical.choice, Quot.sound"'

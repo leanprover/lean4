@@ -13,42 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Int_instTransLe;
-LEAN_EXPORT lean_object* l_Int_instTransLtLe;
-LEAN_EXPORT lean_object* l_Int_instTransLeLt;
-LEAN_EXPORT lean_object* l_Int_instTransLt;
-static lean_object* _init_l_Int_instTransLe(void){
-_start:
-{
-lean_object* v___x_1_; 
-v___x_1_ = lean_box(0);
-return v___x_1_;
-}
-}
-static lean_object* _init_l_Int_instTransLtLe(void){
-_start:
-{
-lean_object* v___x_2_; 
-v___x_2_ = lean_box(0);
-return v___x_2_;
-}
-}
-static lean_object* _init_l_Int_instTransLeLt(void){
-_start:
-{
-lean_object* v___x_3_; 
-v___x_3_ = lean_box(0);
-return v___x_3_;
-}
-}
-static lean_object* _init_l_Int_instTransLt(void){
-_start:
-{
-lean_object* v___x_4_; 
-v___x_4_ = lean_box(0);
-return v___x_4_;
-}
-}
 lean_object* runtime_initialize_Init_Data_Order_Lemmas(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Order_Classes(uint8_t builtin);
 lean_object* runtime_initialize_Init_NotationExtra(uint8_t builtin);
@@ -76,10 +40,6 @@ lean_dec_ref(res);
 res = runtime_initialize_Init_Data_Int_Lemmas(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-l_Int_instTransLe = _init_l_Int_instTransLe();
-l_Int_instTransLtLe = _init_l_Int_instTransLtLe();
-l_Int_instTransLeLt = _init_l_Int_instTransLeLt();
-l_Int_instTransLt = _init_l_Int_instTransLt();
 return lean_io_result_mk_ok(lean_box(0));
 }
 static bool _G_meta_initialized = false;

@@ -7,6 +7,7 @@ import GroveStdlib.Std.CoreTypesAndOperations
 import GroveStdlib.Std.LanguageConstructs
 import GroveStdlib.Std.Libraries
 import GroveStdlib.Std.OperatingSystemAbstractions
+import GroveStdlib.Std.TypeCoverage
 
 open Grove.Framework Widget
 
@@ -19,13 +20,20 @@ def introduction : Node :=
 
 end Std
 
+def sections : Array Section := #[
+  Std.coreTypesAndOperations,
+  Std.languageConstructs,
+  Std.libraries,
+  Std.operatingSystemAbstractions
+]
+
 def std : Node :=
-  .section "stdlib" "The Lean standard library" #[
-    Std.introduction,
-    Std.coreTypesAndOperations,
-    Std.languageConstructs,
-    Std.libraries,
-    Std.operatingSystemAbstractions
-  ]
+  Section.toNode {
+    id := "stdlib"
+    title := "The Lean standard library"
+    types := #[]
+    content := #[Std.introduction]
+    subsections := sections.push (Std.TypeCoverage.typeCoverageSection sections)
+  }
 
 end GroveStdlib

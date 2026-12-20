@@ -46,19 +46,22 @@ It is assumed that the `plausible_forInStep` predicate relates the input and out
 stepper function.
 -/
 @[expose]
-def IteratorLoop.rel (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
+def IteratorLoop.Rel (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (plausible_forInStep : β → γ → ForInStep γ → Prop)
     (p' p : IterM (α := α) m β × γ) : Prop :=
   (∃ b, p.1.IsPlausibleStep (.yield p'.1 b) ∧ plausible_forInStep b p.2 (.yield p'.2)) ∨
     (p.1.IsPlausibleStep (.skip p'.1) ∧ p'.2 = p.2)
 
+@[deprecated IteratorLoop.Rel (since := "2026-12-17")]
+abbrev IteratorLoop.rel := IteratorLoop.Rel
+
 /--
-Asserts that `IteratorLoop.rel` is well-founded.
+Asserts that `IteratorLoop.Rel` is well-founded.
 -/
 @[expose]
 def IteratorLoop.WellFounded (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (plausible_forInStep : β → γ → ForInStep γ → Prop) : Prop :=
-    _root_.WellFounded (IteratorLoop.rel α m plausible_forInStep)
+    _root_.WellFounded (IteratorLoop.Rel α m plausible_forInStep)
 
 /--
 `IteratorLoop α m` provides efficient implementations of loop-based consumers for `α`-based
@@ -85,7 +88,7 @@ class IteratorLoop (α : Type w) (m : Type w → Type w') {β : Type w} [Iterato
 end Typeclasses
 
 /-- Internal implementation detail of the iterator library. -/
-structure IteratorLoop.WithWF (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
+structure Internal.IteratorLoop.WithWF (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (PlausibleForInStep : β → γ → ForInStep γ → Prop)
     (hwf : IteratorLoop.WellFounded α m PlausibleForInStep) where
   /-- Internal implementation detail of the iterator library. -/
@@ -93,13 +96,13 @@ structure IteratorLoop.WithWF (α : Type w) (m : Type w → Type w') {β : Type 
   /-- Internal implementation detail of the iterator library. -/
   acc : γ
 
-instance IteratorLoop.WithWF.instWellFoundedRelation
+instance Internal.IteratorLoop.WithWF.instWellFoundedRelation
     (α : Type w) (m : Type w → Type w') {β : Type w} [Iterator α m β]
     {γ : Type x} (PlausibleForInStep : β → γ → ForInStep γ → Prop)
     (hwf : IteratorLoop.WellFounded α m PlausibleForInStep) :
     WellFoundedRelation (WithWF α m PlausibleForInStep hwf) where
-  rel := InvImage (IteratorLoop.rel α m PlausibleForInStep) (fun x => (x.it, x.acc))
-  wf := by exact InvImage.wf _ hwf
+  Rel := InvImage (IteratorLoop.Rel α m PlausibleForInStep) (fun x => (x.it, x.acc))
+  wellFounded := by exact WellFounded.invImage _ hwf
 
 /--
 This is the loop implementation of the default instance `IteratorLoop.defaultImplementation`.
@@ -114,7 +117,7 @@ def IterM.DefaultConsumers.forIn' {m : Type w → Type w'} {α : Type w} {β : T
     (P : β → Prop) (hP : ∀ b, it.IsPlausibleIndirectOutput b → P b)
     (f : (b : β) → P b → (c : γ) → n (Subtype (PlausibleForInStep b c))) : n γ :=
   haveI : Nonempty γ := ⟨init⟩
-  WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.rel α m PlausibleForInStep) (fun x => (x.1, x.2.1)))
+  WellFounded.extrinsicFix₃ (C₃ := fun _ _ _ => n γ) (InvImage (IteratorLoop.Rel α m PlausibleForInStep) (fun x => (x.1, x.2.1)))
     (fun it acc (hP : ∀ b, it.IsPlausibleIndirectOutput b → P b) recur => (lift _ _ · it.step) fun s => do
       match s.inflate with
       | .yield it' out h =>
@@ -128,7 +131,7 @@ def IterM.DefaultConsumers.forIn' {m : Type w → Type w'} {α : Type w} {β : T
 This is the loop implementation of the default instance `IteratorLoop.defaultImplementation`.
 -/
 @[specialize, expose]
-def IterM.DefaultConsumers.forIn'.wf {m : Type w → Type w'} {α : Type w} {β : Type w}
+def IterM.DefaultConsumers.forIn'.wellFounded {m : Type w → Type w'} {α : Type w} {β : Type w}
     [Iterator α m β] {n : Type x → Type x'} [Monad n]
     (lift : ∀ γ δ, (γ → n δ) → m γ → n δ) (γ : Type x)
     (PlausibleForInStep : β → γ → ForInStep γ → Prop)
@@ -142,17 +145,20 @@ def IterM.DefaultConsumers.forIn'.wf {m : Type w → Type w'} {α : Type w} {β 
     | .yield it' out h => do
       match ← f out (hP _ <| .direct ⟨_, h⟩) init with
       | ⟨.yield c, _⟩ =>
-        IterM.DefaultConsumers.forIn'.wf lift _ PlausibleForInStep wf it' c P
+        IterM.DefaultConsumers.forIn'.wellFounded lift _ PlausibleForInStep wf it' c P
           (fun _ h' => hP _ <| .indirect ⟨_, rfl, h⟩ h') f
       | ⟨.done c, _⟩ => return c
     | .skip it' h =>
-      IterM.DefaultConsumers.forIn'.wf lift _ PlausibleForInStep wf it' init P
+      IterM.DefaultConsumers.forIn'.wellFounded lift _ PlausibleForInStep wf it' init P
           (fun _ h' => hP _ <| .indirect ⟨_, rfl, h⟩ h') f
     | .done _ => return init
 termination_by IteratorLoop.WithWF.mk it init (hwf := wf)
 decreasing_by
   · exact Or.inl ⟨out, ‹_›, ‹_›⟩
   · exact Or.inr ⟨‹_›, rfl⟩
+
+@[deprecated IterM.DefaultConsumers.forIn'.wellFounded (since := "2026-12-15")]
+abbrev IterM.DefaultConsumers.forIn'.wf := @IterM.DefaultConsumers.forIn'.wellFounded
 
 /--
 This is the default implementation of the `IteratorLoop` class.
@@ -188,25 +194,25 @@ instance instLawfulIteratorLoopDefaultImplementation (α : Type w) (m : Type w �
 theorem IteratorLoop.wellFounded_of_finite {m : Type w → Type w'}
     {α β : Type w} {γ : Type x} [Iterator α m β] [Finite α m] {P : β → γ → ForInStep γ → Prop} :
     WellFounded α m (γ := γ) P := by
-  apply Subrelation.wf
+  apply WellFounded.subrelation
     (r := InvImage IterM.TerminationMeasures.Finite.Rel (fun p => p.1.finitelyManySteps))
   · intro p' p h
     apply Relation.TransGen.single
     obtain ⟨b, h, _⟩ | ⟨h, _⟩ := h
     · exact ⟨.yield p'.fst b, rfl, h⟩
     · exact ⟨.skip p'.fst, rfl, h⟩
-  · apply InvImage.wf
-    exact WellFoundedRelation.wf
+  · apply WellFounded.invImage
+    exact WellFoundedRelation.wellFounded
 
 theorem IteratorLoop.wellFounded_of_productive {α β : Type w} {m : Type w → Type w'}
     [Iterator α m β] [IteratorLoop α m m] [Productive α m] {P : β → γ → ForInStep γ → Prop}
     (hp : ∀ {b g s}, P b g s → s matches ForInStep.done ..) :
     WellFounded α m (γ := γ) P := by
   rw [WellFounded]
-  unfold IteratorLoop.rel
+  unfold IteratorLoop.Rel
   have {b g q} : ¬ P b g (ForInStep.yield q) := fun h => by simpa using hp h
   simp only [and_false, exists_false, false_or, this]
-  exact Subrelation.wf And.left (InvImage.wf Prod.fst Productive.wf)
+  exact WellFounded.subrelation And.left (WellFounded.invImage Prod.fst Productive.wellFounded)
 
 /--
 This `ForIn'`-style loop construct traverses a finite iterator using an `IteratorLoop` instance.
@@ -305,7 +311,7 @@ function. Therefore, it may *not* be equivalent to `it.toList.foldlM`.
 
 This function is deprecated. Instead of `it.allowNontermination.foldM`, use `it.foldM`.
 -/
-@[always_inline, inline, deprecated IterM.foldM (since := "2025-12-04")]
+@[always_inline, inline, deprecated IterM.foldM +typeChanged (since := "2025-12-04")]
 def IterM.Partial.foldM {m : Type w → Type w'} {n : Type w → Type w'} [Monad n]
     {α : Type w} {β : Type w} {γ : Type w} [Iterator α m β] [IteratorLoop α m n] [MonadLiftT m n]
     (f : γ → β → n γ) (init : γ) (it : IterM.Partial (α := α) m β) : n γ :=
@@ -347,7 +353,7 @@ It is equivalent to `it.toList.foldl`.
 
 This function is deprecated. Instead of `it.allowNontermination.fold`, use `it.fold`.
 -/
-@[always_inline, inline, deprecated IterM.fold (since := "2025-12-04")]
+@[always_inline, inline, deprecated IterM.fold +typeChanged (since := "2025-12-04")]
 def IterM.Partial.fold {m : Type w → Type w'} {α : Type w} {β : Type w} {γ : Type w}
     [Monad m] [Iterator α m β] [IteratorLoop α m m] (f : γ → β → γ) (init : γ)
     (it : IterM.Partial (α := α) m β) : m γ :=
@@ -384,7 +390,7 @@ emitted values.
 
 This function is deprecated. Instead of `it.allowNontermination.drain`, use `it.drain`.
 -/
-@[always_inline, inline, deprecated IterM.drain (since := "2025-12-04")]
+@[always_inline, inline, deprecated IterM.drain +typeChanged (since := "2025-12-04")]
 def IterM.Partial.drain {α : Type w} {m : Type w → Type w'} [Monad m] {β : Type w}
     [Iterator α m β] (it : IterM.Partial (α := α) m β) [IteratorLoop α m m] : m PUnit :=
   it.it.fold (γ := PUnit) (fun _ _ => .unit) .unit
@@ -429,7 +435,7 @@ examined in order of iteration.
 
 This function is deprecated. Instead of {lit}`it.allowNontermination.anyM`, use {lit}`it.anyM`.
 -/
-@[always_inline, inline, deprecated IterM.anyM (since := "2025-12-04")]
+@[always_inline, inline, deprecated IterM.anyM +typeChanged (since := "2025-12-04")]
 def IterM.Partial.anyM {α β : Type w} {m : Type w → Type w'} [Monad m]
     [Iterator α m β] [IteratorLoop α m m] (p : β → m (ULift Bool))
     (it : IterM.Partial (α := α) m β) : m (ULift Bool) :=
@@ -476,7 +482,7 @@ examined in order of iteration.
 
 This function is deprecated. Instead of {lit}`it.allowNontermination.any`, use {lit}`it.any`.
 -/
-@[inline, deprecated IterM.any (since := "2025-12-04")]
+@[inline, deprecated IterM.any +typeChanged (since := "2025-12-04")]
 def IterM.Partial.any {α β : Type w} {m : Type w → Type w'} [Monad m] [Iterator α m β]
     [IteratorLoop α m m] (p : β → Bool) (it : IterM.Partial (α := α) m β) : m (ULift Bool) := do
   it.it.any p
@@ -525,7 +531,7 @@ examined in order of iteration.
 
 This function is deprecated. Instead of {lit}`it.allowNontermination.allM`, use {lit}`it.allM`.
 -/
-@[always_inline, inline, deprecated IterM.allM (since := "2025-12-04")]
+@[always_inline, inline, deprecated IterM.allM +typeChanged (since := "2025-12-04")]
 def IterM.Partial.allM {α β : Type w} {m : Type w → Type w'} [Monad m] [Iterator α m β]
     [IteratorLoop α m m] (p : β → m (ULift Bool)) (it : IterM.Partial (α := α) m β) :
     m (ULift Bool) := do
@@ -574,7 +580,7 @@ examined in order of iteration.
 
 This function is deprecated. Instead of {lit}`it.allowNontermination.allM`, use {lit}`it.allM`.
 -/
-@[inline, deprecated IterM.all (since := "2025-12-04")]
+@[inline, deprecated IterM.all +typeChanged (since := "2025-12-04")]
 def IterM.Partial.all {α β : Type w} {m : Type w → Type w'} [Monad m] [Iterator α m β]
     [IteratorLoop α m m] (p : β → Bool) (it : IterM.Partial (α := α) m β) : m (ULift Bool) := do
   it.it.all p
@@ -658,7 +664,7 @@ Almost! 5
 some 10
 ```
 -/
-@[inline, deprecated IterM.findSomeM? (since := "2025-12-04")]
+@[inline, deprecated IterM.findSomeM? +typeChanged (since := "2025-12-04")]
 def IterM.Partial.findSomeM? {α β γ : Type w} {m : Type w → Type w'} [Monad m] [Iterator α m β]
     [IteratorLoop α m m] (it : IterM.Partial (α := α) m β) (f : β → m (Option γ)) :
     m (Option γ) :=
@@ -730,7 +736,7 @@ Examples:
  * `([7, 6, 5, 8, 1, 2, 6].iterM Id).allowNontermination.findSome? (fun x => if x < 5 then some (10 * x) else none) = pure (some 10)`
  * `([7, 6, 5, 8, 1, 2, 6].iterM Id).allowNontermination.findSome? (fun x => if x < 1 then some (10 * x) else none) = pure none`
 -/
-@[inline, deprecated IterM.findSome? (since := "2025-12-04")]
+@[inline, deprecated IterM.findSome? +typeChanged (since := "2025-12-04")]
 def IterM.Partial.findSome? {α β γ : Type w} {m : Type w → Type w'} [Monad m] [Iterator α m β]
     [IteratorLoop α m m] (it : IterM.Partial (α := α) m β) (f : β → Option γ) :
     m (Option γ) :=
@@ -815,7 +821,7 @@ Almost! 5
 some 1
 ```
 -/
-@[inline, deprecated IterM.findM? (since := "2025-12-04")]
+@[inline, deprecated IterM.findM? +typeChanged (since := "2025-12-04")]
 def IterM.Partial.findM? {α β : Type w} {m : Type w → Type w'} [Monad m] [Iterator α m β]
     [IteratorLoop α m m] (it : IterM.Partial (α := α) m β) (f : β → m (ULift Bool)) :
     m (Option β) :=
@@ -887,7 +893,7 @@ Examples:
 * `([7, 6, 5, 8, 1, 2, 6].iterM Id).allowNontermination.find? (· < 5) = pure (some 1)`
 * `([7, 6, 5, 8, 1, 2, 6].iterM Id).allowNontermination.find? (· < 1) = pure none`
 -/
-@[inline, deprecated IterM.find? (since := "2025-12-04")]
+@[inline, deprecated IterM.find? +typeChanged (since := "2025-12-04")]
 def IterM.Partial.find? {α β : Type w} {m : Type w → Type w'} [Monad m] [Iterator α m β]
     [IteratorLoop α m m] (it : IterM.Partial (α := α) m β) (f : β → Bool) :
     m (Option β) :=
@@ -1010,7 +1016,7 @@ Steps through the whole iterator, counting the number of outputs emitted.
 
 This function's runtime is linear in the number of steps taken by the iterator.
 -/
-@[always_inline, inline, deprecated IterM.length (since := "2025-12-04")]
+@[always_inline, inline, deprecated IterM.length +typeChanged (since := "2025-12-04")]
 def IterM.Partial.count {α : Type w} {m : Type w → Type w'} {β : Type w} [Iterator α m β]
     [IteratorLoop α m m] [Monad m] (it : IterM.Partial (α := α) m β) : m (ULift Nat) :=
   it.it.fold (init := .up 0) fun acc _ => .up (acc.down + 1)
@@ -1022,7 +1028,7 @@ Steps through the whole iterator, counting the number of outputs emitted.
 
 This function's runtime is linear in the number of steps taken by the iterator.
 -/
-@[always_inline, inline, deprecated IterM.length (since := "2025-10-29")]
+@[always_inline, inline, deprecated IterM.length +typeChanged (since := "2025-10-29")]
 def IterM.Partial.size {α : Type w} {m : Type w → Type w'} {β : Type w} [Iterator α m β]
     [IteratorLoop α m m] [Monad m] (it : IterM.Partial (α := α) m β) : m (ULift Nat) :=
   it.it.length

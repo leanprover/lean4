@@ -36,8 +36,8 @@ public instance : Iterator (α := AssocListIterator α β) Id ((a : α) × β a)
 
 def AssocListIterator.finitenessRelation :
     FinitenessRelation (AssocListIterator α β) Id where
-  Rel := InvImage WellFoundedRelation.rel (AssocListIterator.l ∘ IterM.internalState)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (AssocListIterator.l ∘ IterM.internalState)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp_wf
     obtain ⟨step, h, h'⟩ := h

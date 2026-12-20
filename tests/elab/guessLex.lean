@@ -147,7 +147,7 @@ decreasing_by decreasing_tactic
 -- For this we need a type that needs an explicit “sizeOf”.
 
 structure OddNat where nat : Nat
-instance : WellFoundedRelation OddNat := measure (fun ⟨n⟩ => n+1)
+instance : WellFoundedRelation OddNat := WellFoundedRelation.measure (fun ⟨n⟩ => n+1)
 
 -- Just to check that sizeOf is actually used
 def oddNat : OddNat → Nat

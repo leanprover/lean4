@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sebastian Graf
 -/
 import Lean
-import Std.Internal
-import Std.Tactic.Do
+import Std.WP
 
-set_option mvcgen.warning false
+set_option sym.debug true
+
+set_option experimental.vcgen true
 set_option grind.warning false
 
 /-!
@@ -17,12 +18,12 @@ A cost transformer `TickT m := StateT Nat m` whose weakest precondition bakes in
 rule for a resource that is **not** the lattice meet. The resource is a `Nat` tick counter with
 separating conjunction `costConj shift b = fun ticks => ⌜shift ≤ ticks⌝ ⊓ b (ticks - shift)`
 (Day convolution with a point mass: translate `b` by `shift`) and magic wand
-`shift -⋆ b = fun ticks => b (ticks + shift)`. `TickT.wp` is the `PreservesSup.frameClosure` of the
+`shift -⋆ b = fun ticks => b (ticks + shift)`. `TickT.wp` is the `frameClosure` of the
 base wp over `costConj`, so every program frames every shift by construction, and a registered
 `@[frameproc]` lets plain `vcgen` infer and frame the shift across calls.
 -/
 
-open Lean Order Meta Elab Tactic Sym Sym.Internal Std Internal.Do Std.Internal.Do.CompleteLattice
+open Lean Order Meta Elab Tactic Sym Sym.Internal Std WP
 
 /-! ## The cost separating conjunction -/
 
@@ -52,7 +53,7 @@ theorem ofProp_meet_sup (p : Prop) (X : L → Prop) :
       apply sup_le
       intro x hx
       refine PartialOrder.rel_trans ?_ (le_sup _ (y := ⌜p⌝ ⊓ x) ⟨x, hx, rfl⟩)
-      exact le_meet _ _ _ (le_ofProp x p hp) PartialOrder.rel_refl
+      exact le_meet _ _ _ (CompleteLattice.le_ofProp x p hp) PartialOrder.rel_refl
     · refine PartialOrder.rel_trans (meet_le_left _ _) ?_
       simp only [CompleteLattice.ofProp, hp, ↓reduceIte]
       exact bot_le _
@@ -91,12 +92,13 @@ theorem costConj_imp (shift : Nat) (b : Nat → L) :
     intro x hx ticks
     have := hx (ticks + shift)
     simp only [costConj, show ticks + shift - shift = ticks by omega] at this
-    exact PartialOrder.rel_trans (le_meet _ _ _ (le_ofProp _ _ (by omega)) PartialOrder.rel_refl) this
+    exact PartialOrder.rel_trans
+      (le_meet _ _ _ (CompleteLattice.le_ofProp _ _ (by omega)) PartialOrder.rel_refl) this
   · refine PreservesSup.le_upperAdjoint (costConj shift) (b := b)
       (x := fun ticks => b (ticks + shift)) ?_
     intro ticks
     show (⌜shift ≤ ticks⌝ ⊓ b (ticks - shift + shift)) ⊑ b ticks
-    rw [CompleteLattice.ofProp_intro_r]
+    rw [CompleteLattice.ofProp_meet_le_eq_imp]
     intro hle
     rw [show ticks - shift + shift = ticks by omega]
 
@@ -107,7 +109,7 @@ theorem costConj_add (shift shift' : Nat) (a : Nat → L) :
   funext ticks
   show ⌜shift + shift' ≤ ticks⌝ ⊓ a (ticks - (shift + shift'))
     = ⌜shift ≤ ticks⌝ ⊓ (⌜shift' ≤ ticks - shift⌝ ⊓ a (ticks - shift - shift'))
-  rw [Nat.sub_sub, ← meet_assoc, ofProp_and,
+  rw [Nat.sub_sub, ← meet_assoc, CompleteLattice.ofProp_meet_ofProp,
     show (shift ≤ ticks ∧ shift' ≤ ticks - shift) = (shift + shift' ≤ ticks) from
       propext ⟨fun ⟨_, _⟩ => by omega, fun h => ⟨by omega, by omega⟩⟩]
 
@@ -116,7 +118,7 @@ theorem costConj_zero (a : Nat → L) : costConj 0 a = a := by
   funext ticks
   rw [costConj_apply, Nat.sub_zero,
     show (⌜0 ≤ ticks⌝ : L) = ⊤ from
-      PartialOrder.rel_antisymm (le_top _) (top_le_ofProp _ (Nat.zero_le ticks)),
+      PartialOrder.rel_antisymm (le_top _) (CompleteLattice.top_le_ofProp _ (Nat.zero_le ticks)),
     top_meet]
 
 /-! ## The cost transformer `TickT` and its weakest precondition -/
@@ -140,25 +142,25 @@ def TickT.run [Monad m] {α : Type} (x : TickT m α) : StateT Nat m α := x
 /-- The cost primitive: incur one unit of cost by incrementing the counter. -/
 def tick [Monad m] : TickT m Unit := show StateT Nat m Unit from modify (· + 1)
 
-/-- The frame-internalizing cost weakest precondition: the `PreservesSup.frameClosure` of the base
+/-- The frame-internalizing cost weakest precondition: the `frameClosure` of the base
 `StateT` wp over `costConj`. -/
-noncomputable def TickT.wp [Monad m] [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred]
-    {α : Type} (x : TickT m α) (Q : α → Nat → Pred) (E : EPred) : Nat → Pred :=
-  PreservesSup.frameClosure costConj (WP.wp x.run · E) Q
+noncomputable def TickT.wp [Monad m] [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m]
+    {α : Type} (x : TickT m α) (Q : α → Nat → Pred) (E : EPosts) : Nat → Pred :=
+  ((WP.trans x.run).frameClosure costConj).apply Q E
 
 /-- The simp normal form for `TickT.wp`: the meet over all shifts `r` of the base wp under the
 shifted postcondition `⌜r ≤ m⌝ ⊓ Q a (m - r)`, offset by `r`. -/
 @[simp, grind =]
-theorem TickT.wp_apply_eq [Monad m] [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred]
-    {α : Type} (x : TickT m α) (Q : α → Nat → Pred) (E : EPred) (n : Nat) :
+theorem TickT.wp_apply_eq [Monad m] [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m]
+    {α : Type} (x : TickT m α) (Q : α → Nat → Pred) (E : EPosts) (n : Nat) :
     TickT.wp x Q E n = ⨅ r, WP.wp x.run (fun a m => ⌜r ≤ m⌝ ⊓ Q a (m - r)) E (n + r) := by
-  simp only [TickT.wp, PreservesSup.frameClosure, iInf_apply, costConj_imp]
+  simp only [TickT.wp, PredTrans.apply_frameClosure, iInf_apply, costConj_imp]
   rfl
 
-theorem TickT.le_wp_tick [Monad m] [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred]
-    (Q : Unit → Nat → Pred) (E : EPred) (n : Nat) :
+theorem TickT.le_wp_tick [Monad m] [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m]
+    (Q : Unit → Nat → Pred) (E : EPosts) (n : Nat) :
     Q () (n + 1) ⊑ WP.wp (tick (m := m)).run Q E n := by
-  apply WPMonad.pure_le_wp_pure (post := Function.uncurry Q) (x := (PUnit.unit, n + 1))
+  apply MonadicWP.le_wp_pure (post := Function.uncurry Q) (x := (PUnit.unit, n + 1))
 
 /-! ### A cost-discarding program has an unsatisfiable `wp` -/
 
@@ -167,48 +169,72 @@ def dropCost : TickM Unit := show StateM Nat Unit from set 0
 
 /-- `dropCost` resets the counter, so `TickT.wp dropCost Q n = False` for every `Q`: a shift
 of `1` leaves the unsatisfiable `1 ≤ 0`. The frame closure rejects programs that lose held ticks. -/
-example (Q : Unit → Nat → Prop) (E : EPost.Nil) (n : Nat) : TickT.wp dropCost Q E n = False := by
+example (Q : Unit → Nat → Prop) (E : EStack⟨⟩) (n : Nat) : TickT.wp dropCost Q E n = False := by
   rw [TickT.wp_apply_eq, iInf_prop_eq_forall]
   refine propext ⟨fun h => ?_, False.elim⟩
   -- `h 1` is the `r = 1` conjunct, which reduces to `⌜1 ≤ 0⌝ ⊓ Q () 0`.
   have h1 : (⌜(1 : Nat) ≤ 0⌝ ⊓ Q () 0 : Prop) := h 1
-  rw [meet_prop_eq_and, ofProp_prop_eq] at h1
+  rw [meet_prop_eq_and, CompleteLattice.ofProp_prop_eq] at h1
   exact absurd h1.1 (by omega)
 
 /-! ## The internalized frame rule -/
 
 variable {m : Type → Type} [Monad m]
 
-/-- The `WPMonad` of `TickT m` is the `costConj`-frame closure of the base `StateT` wp, so the
+/-- The `MonadicWP` of `TickT m` is the `costConj`-frame closure of the base `StateT` wp, so the
 `costConj`-frame rule holds by construction. -/
-noncomputable instance TickT.instWPMonad [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred] :
-    WPMonad (TickT m) (Nat → Pred) EPred :=
-  WPMonad.of_frameClosure (m := StateT Nat m) costConj costConj_add costConj_zero StateT.instWPMonad
+noncomputable instance TickT.instWPMonad [PartialOrder Pred] [PartialOrder EPosts]
+    [MonadicWP m Pred EPosts] [CompleteLattice Pred] [CompleteLattice EPosts]
+    [CompleteLattice.OrderEq Pred] [CompleteLattice.OrderEq EPosts] :
+    MonadicWP (TickT m) (Nat → Pred) EPosts :=
+  ⟨fun α => WP.withFrameClosure (Prog := StateT Nat m α) costConj inferInstance⟩
 
-/-- The internalized frame rule: every program frames every shift `F` with respect to `costConj`. -/
+instance [PartialOrder Pred] [PartialOrder EPosts] [MonadicWP m Pred EPosts] [CompleteLattice Pred]
+    [CompleteLattice EPosts] [CompleteLattice.OrderEq Pred] [CompleteLattice.OrderEq EPosts]
+    [MonadicWP.IsLaxDistrib m] :
+    MonadicWP.IsLaxDistrib (TickT m) :=
+  MonadicWP.isLaxDistrib_withFrameClosure (m := StateT Nat m) costConj
+    costConj_add (fun _ _ _ => rfl) costConj_zero (fun _ => rfl)
+
+/-! Instance search interprets `TickT` inside and around other transformers, with the assertion
+types left open. -/
+
+example (x : TickT (ExceptT String (StateM Nat)) Unit) : Nat → Nat → Prop :=
+  wp x (fun _ _ _ => True) estack⟨fun _ _ => True⟩
+
+example (x : ExceptT String (TickT (StateM Nat)) Unit) : Nat → Nat → Prop :=
+  wp x (fun _ _ _ => True) estack⟨fun _ _ _ => True⟩
+
+example (x : TickT (TickT (StateM Nat)) Unit) : Nat → Nat → Nat → Prop :=
+  wp x (fun _ _ _ _ => True) estack⟨⟩
+
+/-- The internalized frame rule: every program frames every shift `F` with respect to `costConj`,
+under every guard `P`. -/
 @[grind .]
-theorem frames_costConj [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred]
-    {α : Type} (x : TickT m α) (F : Nat) : WP.Frames costConj x F :=
-  WP.Frames.of_frameClosure costConj (· + ·) costConj_add
-    ⟨fun y E Q' => WP.wp y.run Q' E, fun _ _ _ => rfl⟩
+theorem frames_costConj [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m]
+    {α : Type} (x : TickT m α) (F : Nat) (P : Nat → Pred) :
+    WP.Frames costConj x F P :=
+  WP.frames_of_frameClosure costConj (· + ·) costConj_add (fun _ _ _ => rfl)
+    ⟨fun y => WP.trans y.run, fun _ => rfl⟩
 
 /-- The frame rule, pointwise: holding `F` commutes into the postcondition of any `TickT` program. -/
-theorem tickFrames [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred]
-    {α : Type} (x : TickT m α) (F : Nat) (Q : α → Nat → Pred) (E : EPred) :
+theorem tickFrames [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m]
+    {α : Type} (x : TickT m α) (F : Nat) (Q : α → Nat → Pred) (E : EPosts) :
     F ⋆ TickT.wp x Q E ⊑ TickT.wp x (fun a => F ⋆ Q a) E :=
-  (frames_costConj (Pred := Pred) (EPred := EPred) x F).op_wp_le_wp_op Q E
+  PartialOrder.rel_trans (le_meet _ _ _ (le_top _) PartialOrder.rel_refl)
+    ((frames_costConj (Pred := Pred) (EPosts := EPosts) x F ⊤).op_wp_le_wp_op Q E)
 
 /-- The sharp cost spec for `tick`: it costs exactly one unit. Threads the shift `r` through the
 base `tick` spec. -/
-theorem TickT.le_wp_tick' [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred]
-    (Q : Unit → Nat → Pred) (E : EPred) (n : Nat) :
+theorem TickT.le_wp_tick' [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m]
+    (Q : Unit → Nat → Pred) (E : EPosts) (n : Nat) :
     Q () (n + 1) ⊑ TickT.wp (tick (m := m)) Q E n := by
   rw [TickT.wp_apply_eq]
   apply le_iInf
   intro r
   refine PartialOrder.rel_trans ?_ (TickT.le_wp_tick (fun a k => ⌜r ≤ k⌝ ⊓ Q a (k - r)) E (n + r))
   show Q () (n + 1) ⊑ ⌜r ≤ n + r + 1⌝ ⊓ Q () (n + r + 1 - r)
-  exact le_meet _ _ _ (le_ofProp _ _ (by omega))
+  exact le_meet _ _ _ (CompleteLattice.le_ofProp _ _ (by omega))
     (PartialOrder.rel_of_eq (by rw [show n + r + 1 - r = n + 1 by omega]))
 
 /-! ## End-to-end `vcgen` via a registered `@[frameproc]`
@@ -216,49 +242,55 @@ theorem TickT.le_wp_tick' [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPr
 `tickFrameProc` shifts by the current tick count and emits the split VC in its `costConj_apply`
 meet form, so the built-in meet split yields the tick guard and the shifted residual. -/
 
-open Lean.Elab.Tactic.Do.Internal Lean.Elab.Tactic.Do.Internal.VCGen
+open Lean.Elab.Tactic.VCGen
 
 /-- Exact spec for `tick`, registered so `vcgen` can decompose `tick` calls. -/
-@[spec] theorem tick_spec [Assertion Pred] [Assertion EPred] [WPMonad m Pred EPred] :
+@[spec] theorem tick_spec [CompleteLattice Pred] [CompleteLattice EPosts] [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m] :
     ⦃ fun n => Q () (n + 1) ⦄ (tick : TickT m Unit) ⦃ Q; E ⦄ := by
   constructor
   intro n
   exact TickT.le_wp_tick' Q E n
 
+/-- Assert a pure fact alongside a resource that is kept. -/
+theorem le_ofProp_meet_self {φ : Prop} (x : L) (h : φ) : x ⊑ ⌜φ⌝ ⊓ x :=
+  le_meet _ _ _ (CompleteLattice.le_ofProp _ _ h) PartialOrder.rel_refl
+
 /-- The frame inference procedure: shift by the pinned frame's amount, or by the whole current tick
-count (`i.excessArgs[0]`, the first excess state argument of the `Nat → L` cost assertion). It emits
-the split VC in the meet form `pre ⊑ (⌜shift ≤ ticks⌝ ⊓ residualPre (ticks - shift)) s⃗`; the built-in
-meet split turns this into the tick guard (closed by `grind`) and the shifted residual
-`pre ⊑ residualPre (ticks - shift) s⃗`. -/
+count (`i.excessArgs[0]`, the first excess state argument of the `Nat → L` cost assertion). It
+discharges the split VC `pre ⊑ (costConj shift W) ticks s⃗` itself. The spec applied at the
+shifted counter proves `pre ⊑ W (ticks - shift) s⃗`. This chains into `le_ofProp_meet_self`,
+stated at the cost lattice and applied to `s⃗` through the pointwise order on functions. The tick
+guard `shift ≤ ticks` remains as a subgoal. The chain only typechecks at the shifted counter, so
+it guards the open excess arguments of the spec application. -/
 def tickFrameProc : FrameInferenceProc := fun i => do
-  unless i.Pred.isArrow && i.Pred.bindingDomain!.isConstOf ``Nat do return none
-  let some ticks := i.excessArgs[0]? | return none
+  let ticks := i.unframedApp.excessArgs[0]!
   let shift ← match i.providedFrame? with
     | some r => pure r
-    | none => do
-      -- Shifting by the whole tick count leaves `ticks - ticks`; skip when that normalizes to `0` so
-      -- the proc does not re-fire on its own residual.
-      let ticks ← instantiateMVarsS ticks
-      let thms := ({} : Lean.Meta.Sym.Simp.Theorems).insert
-        (← Lean.Meta.Sym.Simp.mkTheoremFromDecl ``Nat.sub_self)
-      let post := Lean.Meta.Sym.Simp.evalGround >> thms.rewrite
-      pure ((← Lean.Meta.Sym.simp ticks { post }).getResultExpr ticks)
-  if shift.nat? == some 0 then return none
-  -- Emit the split VC `pre ⊑ (costConj shift residualPre ticks) s⃗` in its `costConj_apply`-reduced
-  -- meet form `pre ⊑ (⌜shift ≤ ticks⌝ ⊓ residualPre (ticks - shift)) s⃗` (definitionally equal), so the
-  -- built-in meet split decomposes it: the tick guard closes by `grind`, the residual re-applies.
-  let op ← i.mkOpApp
-  let costL := op.getAppArgs[0]!
-  let costInst := op.getAppArgs[1]!
-  let us := op.getAppFn.constLevels!
-  let residualPre ← i.mkResidualPre
-  let guard ← mkAppNS (← mkConstS ``CompleteLattice.ofProp us)
-    #[costL, costInst, ← mkAppNS (← mkConstS ``Nat.le) #[shift, ticks]]
-  let residual ← mkAppNS (mkMVar residualPre) #[← mkAppNS (← mkConstS ``Nat.sub) #[ticks, shift]]
-  let meet ← mkAppNS (← mkConstS ``Lean.Order.meet us) #[costL, costInst, guard, residual]
-  let rhs ← mkAppNS meet (i.excessArgs.extract 1 i.excessArgs.size)
-  let m ← mkFreshExprSyntheticOpaqueMVar (← mkAppNS (← i.le) #[← i.pre, rhs])
-  return some (FrameSplit.withDischargedSplitVC shift residualPre m [m.mvarId!])
+    | none => instantiateMVarsS ticks
+  -- Run the spec at the shifted counter, with deeper state left at the goal's.
+  let shifted ← mkAppNS (← mkConstS ``Nat.sub) #[ticks, shift]
+  let rest := i.unframedApp.excessArgs.extract 1 i.unframedApp.excessArgs.size
+  return .commit (#[shifted] ++ rest) fun goal => do
+    goal.frame.assign shift
+    -- The whole precondition is the footprint.
+    goal.footprint.assign i.pre
+    -- The lattice instances come from the frame operator and the goal entailment.
+    let op ← i.mkOpApp
+    let costL := op.getAppArgs[0]!
+    let costInst := op.getAppArgs[1]!
+    let us := op.getAppFn.constLevels!
+    let φ ← mkAppNS (← mkConstS ``Nat.LE) #[shift, ticks]
+    -- A nested `Grind.main` run on a probe metavariable can discharge the guard here. The demo
+    -- keeps it as a subgoal.
+    let hle ← share (← mkFreshExprSyntheticOpaqueMVar φ)
+    let hmeet ← mkAppNS (← mkConstS ``le_ofProp_meet_self us)
+      #[costL, costInst, φ, ← mkAppNS goal.framedApp.wp #[shifted], hle]
+    -- The pointwise order on functions lets `hmeet` apply to the state arguments directly.
+    let happ ← mkAppNS hmeet rest
+    let ty ← Sym.inferType happ
+    let prf ← mkAppNS (← mkConstS ``Lean.Order.PartialOrder.rel_trans i.le.getAppFn.constLevels!)
+      (i.le.getAppArgs ++ #[i.pre, ty.appFn!.appArg!, ty.appArg!, goal.specProof, happ])
+    return { splitVCProof := prf, subgoals := [hle.mvarId!] }
 
 /-- Register the cost frame inference procedure for `vcgen`, indexed by the `TickT` program type. The
 frame operator `costConj` is built at the base lattice `L` read off the assertion type `Nat → L`, so it
@@ -270,11 +302,12 @@ frames the cost over any base monad. `costConj_apply` unfolds `costConj r b n` t
   mkResourceTy := fun _ => pure (mkConst ``Nat)
   opHead := ``costConj
   proc := tickFrameProc
+  framesThm? := ``frames_costConj
 
 /-- End-to-end: plain `vcgen` infers the shift, applies the `costConj` gadget, fires the registered
 `costSplit`, and the meet machinery closes the residual. -/
 example : ⦃ (⊤ : Nat → Prop) ⦄ (tick : TickM Unit) ⦃ fun _ => (⊤ : Nat → Prop) ⦄ := by
-  vcgen with finish [top_apply]
+  vcgen with finish
 
 /-! ## The default terminal
 
@@ -340,8 +373,8 @@ untouched. -/
 
 /-- Lifting a base-monad program into `TickT` leaves the cost untouched: its wp is the base wp with the
 cost `n` held fixed. -/
-@[spec] theorem Spec.monadLift_TickT [Assertion Pred] [Assertion EPred]
-    [WPMonad m Pred EPred] {α : Type} (x : m α) (Q : α → Nat → Pred) (E : EPred) :
+@[spec] theorem Spec.monadLift_TickT [CompleteLattice Pred] [CompleteLattice EPosts]
+    [MonadicWP m Pred EPosts] [LawfulMonad m] [MonadicWP.IsLaxDistrib m] {α : Type} (x : m α) (Q : α → Nat → Pred) (E : EPosts) :
     ⦃fun n => WP.wp x (fun a => Q a n) E⦄ (MonadLift.monadLift x : TickT m α) ⦃Q; E⦄ := by
   constructor
   intro n
@@ -350,10 +383,10 @@ cost `n` held fixed. -/
   apply le_iInf
   intro r
   refine PartialOrder.rel_trans ?_
-    ((WPMonad.le_wp_monadLift_StateT_apply x (fun a m => ⌜r ≤ m⌝ ⊓ Q a (m - r))) (n + r))
-  refine WP.wp_consequence x (fun a => Q a n) _ E (fun a => ?_)
+    ((MonadicWP.le_wp_monadLift_StateT_apply x (fun a m => ⌜r ≤ m⌝ ⊓ Q a (m - r))) (n + r))
+  refine WP.wp_mono_post (fun a => ?_)
   rw [show n + r - r = n by omega]
-  exact le_meet _ _ _ (le_ofProp _ _ (by omega)) PartialOrder.rel_refl
+  exact le_meet _ _ _ (CompleteLattice.le_ofProp _ _ (by omega)) PartialOrder.rel_refl
 
 /-- A base-state effect lifted into `TickT`: it bumps the `StateM Nat` state and never ticks. -/
 def bumpBase : TickT (StateM Nat) Unit := modify (fun x => x + 1)
@@ -378,5 +411,5 @@ example : ⦃ fun cost base => cost = 0 ∧ base = 0 ⦄ (tickAndBump)
 /-- The specs thread the exception postcondition `E` unchanged: over a base with exceptions
 (`ExceptT String Id`), `tick` still costs one and leaves the exception branch untouched. -/
 example : ⦃ fun cost => ⌜cost = 0⌝ ⦄ (tick : TickT (ExceptT String Id) Unit)
-    ⦃ fun _ cost => ⌜cost = 1⌝; epost⟨fun _ => (⊤ : Prop)⟩ ⦄ := by
+    ⦃ fun _ cost => ⌜cost = 1⌝; estack⟨fun _ => (⊤ : Prop)⟩ ⦄ := by
   vcgen with finish

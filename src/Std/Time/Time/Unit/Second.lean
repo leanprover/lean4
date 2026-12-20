@@ -36,10 +36,9 @@ instance : ToString (Ordinal leap) where
   toString r := toString r.val
 
 instance : OfNat (Ordinal leap) n := by
-  have inst : OfNat (Bounded.LE 0 (0 + (59 : Nat))) n := inferInstance
   cases leap
-  · exact inst
-  · exact ⟨inst.ofNat.expandTop (by decide)⟩
+  · exact inferInstanceAs (OfNat (Bounded.LE 0 (0 + (59 : Nat))) n)
+  · exact inferInstanceAs (OfNat (Bounded.LE 0 (0 + (60 : Nat))) n)
 
 instance {x y : Ordinal leap} : Decidable (x ≤ y) :=
   inferInstanceAs (Decidable (x.val ≤ y.val))
@@ -75,6 +74,18 @@ instance : Ord Offset := inferInstanceAs <| Ord (UnitVal _)
 instance : TransOrd Offset := inferInstanceAs <| TransOrd (UnitVal _)
 
 instance : LawfulEqOrd Offset := inferInstanceAs <| LawfulEqOrd (UnitVal _)
+
+instance : HMul Int Offset Offset := inferInstanceAs <| HMul Int (UnitVal _) (UnitVal _)
+
+instance : HMul Offset Int Offset := inferInstanceAs <| HMul (UnitVal _) Int (UnitVal _)
+
+instance : HMul Nat Offset Offset := inferInstanceAs <| HMul Nat (UnitVal _) (UnitVal _)
+
+instance : HMul Offset Nat Offset := inferInstanceAs <| HMul (UnitVal _) Nat (UnitVal _)
+
+instance : HDiv Offset Int Offset := inferInstanceAs <| HDiv (UnitVal _) Int (UnitVal _)
+
+instance : HDiv Offset Nat Offset := inferInstanceAs <| HDiv (UnitVal _) Nat (UnitVal _)
 
 namespace Offset
 

@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Std.Data.DHashMap.Lemmas
-// Imports: public import Std.Data.DHashMap.Internal.RawLemmas import all Std.Data.DHashMap.Basic public import Std.Data.DHashMap.AdditionalOperations import all Std.Data.DHashMap.AdditionalOperations import Init.ByCases import Init.Data.List.Find import Init.Data.List.Impl import Init.Data.List.Pairwise import Init.Data.Prod
+// Imports: public import Std.Data.DHashMap.Internal.RawLemmas import all Std.Data.DHashMap.Basic public import Std.Data.DHashMap.AdditionalOperations public import Std.Internal.ForIn.Basic import all Std.Data.DHashMap.AdditionalOperations import Init.ByCases import Init.Data.List.Find import Init.Data.List.Impl import Init.Data.List.Pairwise import Init.Data.Prod
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -13,49 +13,48 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg();
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans(lean_object* v_00_u03b1_1_, lean_object* v_00_u03b2_2_, lean_object* v_x_3_, lean_object* v_x_4_){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg(){
 _start:
 {
-lean_object* v___x_5_; 
-v___x_5_ = lean_box(0);
-return v___x_5_;
+lean_object* v___x_2_; 
+v___x_2_ = lean_box(0);
+return v___x_2_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DHashMap_Equiv_instTrans___boxed(lean_object* v_00_u03b1_6_, lean_object* v_00_u03b2_7_, lean_object* v_x_8_, lean_object* v_x_9_){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___redArg___boxed(lean_object* v___dummy_3_){
 _start:
 {
-lean_object* v_res_10_; 
-v_res_10_ = l_Std_DHashMap_Equiv_instTrans(v_00_u03b1_6_, v_00_u03b2_7_, v_x_8_, v_x_9_);
-lean_dec_ref(v_x_9_);
-lean_dec_ref(v_x_8_);
-return v_res_10_;
+lean_object* v_res_4_; 
+v_res_4_ = l_Std_DHashMap_isSetoid___redArg();
+return v_res_4_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid(lean_object* v_00_u03b1_11_, lean_object* v_00_u03b2_12_, lean_object* v_inst_13_, lean_object* v_inst_14_){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid(lean_object* v_00_u03b1_5_, lean_object* v_00_u03b2_6_, lean_object* v_inst_7_, lean_object* v_inst_8_){
 _start:
 {
-lean_object* v___x_15_; 
-v___x_15_ = lean_box(0);
-return v___x_15_;
+lean_object* v___x_9_; 
+v___x_9_ = lean_box(0);
+return v___x_9_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___boxed(lean_object* v_00_u03b1_16_, lean_object* v_00_u03b2_17_, lean_object* v_inst_18_, lean_object* v_inst_19_){
+LEAN_EXPORT lean_object* l_Std_DHashMap_isSetoid___boxed(lean_object* v_00_u03b1_10_, lean_object* v_00_u03b2_11_, lean_object* v_inst_12_, lean_object* v_inst_13_){
 _start:
 {
-lean_object* v_res_20_; 
-v_res_20_ = l_Std_DHashMap_isSetoid(v_00_u03b1_16_, v_00_u03b2_17_, v_inst_18_, v_inst_19_);
-lean_dec_ref(v_inst_19_);
-lean_dec_ref(v_inst_18_);
-return v_res_20_;
+lean_object* v_res_14_; 
+v_res_14_ = l_Std_DHashMap_isSetoid(v_00_u03b1_10_, v_00_u03b2_11_, v_inst_12_, v_inst_13_);
+lean_dec_ref(v_inst_13_);
+lean_dec_ref(v_inst_12_);
+return v_res_14_;
 }
 }
 lean_object* runtime_initialize_Std_Data_DHashMap_Internal_RawLemmas(uint8_t builtin);
 lean_object* runtime_initialize_Std_Data_DHashMap_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Std_Data_DHashMap_AdditionalOperations(uint8_t builtin);
+lean_object* runtime_initialize_Std_Internal_ForIn_Basic(uint8_t builtin);
 lean_object* runtime_initialize_Std_Data_DHashMap_AdditionalOperations(uint8_t builtin);
 lean_object* runtime_initialize_Init_ByCases(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_List_Find(uint8_t builtin);
@@ -76,6 +75,9 @@ res = runtime_initialize_Std_Data_DHashMap_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Std_Data_DHashMap_AdditionalOperations(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = runtime_initialize_Std_Internal_ForIn_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Std_Data_DHashMap_AdditionalOperations(builtin);
@@ -108,6 +110,7 @@ return lean_io_result_mk_ok(lean_box(0));
 lean_object* initialize_Std_Data_DHashMap_Internal_RawLemmas(uint8_t builtin);
 lean_object* initialize_Std_Data_DHashMap_Basic(uint8_t builtin);
 lean_object* initialize_Std_Data_DHashMap_AdditionalOperations(uint8_t builtin);
+lean_object* initialize_Std_Internal_ForIn_Basic(uint8_t builtin);
 lean_object* initialize_Std_Data_DHashMap_AdditionalOperations(uint8_t builtin);
 lean_object* initialize_Init_ByCases(uint8_t builtin);
 lean_object* initialize_Init_Data_List_Find(uint8_t builtin);
@@ -126,6 +129,9 @@ res = initialize_Std_Data_DHashMap_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Std_Data_DHashMap_AdditionalOperations(builtin);
+if (lean_io_result_is_error(res)) return res;
+lean_dec_ref(res);
+res = initialize_Std_Internal_ForIn_Basic(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Std_Data_DHashMap_AdditionalOperations(builtin);

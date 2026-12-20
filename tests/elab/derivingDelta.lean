@@ -18,6 +18,24 @@ def P1' : Prop := 1 = 1
 deriving instance Decidable for P1'
 
 /-!
+The equations for the instances can be realized
+-/
+
+/--
+info: @[defeq] theorem instDecidableP1.eq_def : instDecidableP1 =
+  { decide := Nat.beq 1 1, reflects_decide := instDecidableP1._proof_1 }
+-/
+#guard_msgs in
+#print sig instDecidableP1.eq_def
+
+/--
+info: @[defeq] theorem instDecidableP1'.eq_def : instDecidableP1' =
+  { decide := Nat.beq 1 1, reflects_decide := instDecidableP1'._proof_1 }
+-/
+#guard_msgs in
+#print sig instDecidableP1'.eq_def
+
+/-!
 Derived instances go into the current namespace at the point of derivation.
 -/
 def MyLib.MyUnit := Unit

@@ -58,6 +58,7 @@ where
     Term.elabTermEnsuringType (← `(if $cond then $then_ else $else_)) mγ
 
   elabDite h cond thenSeq elseSeq dec := do
+    if let `($h:ident) := h then checkMutVarsForShadowingOne h
     let elabDiteBranch (then_ : Bool) : DoElabM Expr := do
       elabDoSeq (if then_ then thenSeq else elseSeq) dec
     doElabToSyntax "then branch of if with condition {cond}" (elabDiteBranch true) fun then_ => do

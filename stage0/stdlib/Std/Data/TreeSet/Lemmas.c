@@ -13,25 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Std_TreeSet_Equiv_instTrans(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_TreeSet_Equiv_instTrans___boxed(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_TreeSet_Equiv_instTrans(lean_object* v_00_u03b1_1_, lean_object* v_cmp_2_){
-_start:
-{
-lean_object* v___x_3_; 
-v___x_3_ = lean_box(0);
-return v___x_3_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_TreeSet_Equiv_instTrans___boxed(lean_object* v_00_u03b1_4_, lean_object* v_cmp_5_){
-_start:
-{
-lean_object* v_res_6_; 
-v_res_6_ = l_Std_TreeSet_Equiv_instTrans(v_00_u03b1_4_, v_cmp_5_);
-lean_dec_ref(v_cmp_5_);
-return v_res_6_;
-}
-}
 lean_object* runtime_initialize_Std_Data_TreeMap_Lemmas(uint8_t builtin);
 lean_object* runtime_initialize_Std_Data_DTreeMap_Lemmas(uint8_t builtin);
 lean_object* runtime_initialize_Init_Data_Array_Perm(uint8_t builtin);

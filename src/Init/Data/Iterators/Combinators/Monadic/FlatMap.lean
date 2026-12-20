@@ -254,7 +254,7 @@ def Flatten.Rel [Monad m] [Iterator α m (IterM (α := α₂) m β)] [Iterator �
   InvImage
     (Prod.Lex
       (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)
-      (Option.lt (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)))
+      (Option.LT (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)))
     (fun it => (it.internalState.it₁, it.internalState.it₂))
 
 theorem Flatten.rel_of_left [Monad m] [Iterator α m (IterM (α := α₂) m β)] [Iterator α₂ m β]
@@ -278,11 +278,11 @@ def Flatten.instFinitenessRelation [Monad m] [Iterator α m (IterM (α := α₂)
     [Finite α m] [Finite α₂ m] :
     FinitenessRelation (Flatten α α₂ β m) m where
   Rel := Rel α β m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-    · exact InvImage.wf _ WellFoundedRelation.wf
-    · exact Option.wellFounded_lt <| InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
+    · exact WellFounded.invImage _ WellFoundedRelation.wellFounded
+    · exact Option.wellFounded_lt <| WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, h, h'⟩ := h
     cases h' <;> cases h
@@ -318,7 +318,7 @@ def Flatten.ProductiveRel [Monad m] [Iterator α m (IterM (α := α₂) m β)] [
   InvImage
     (Prod.Lex
       (InvImage IterM.TerminationMeasures.Finite.Rel IterM.finitelyManySteps)
-      (Option.lt (InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips)))
+      (Option.LT (InvImage IterM.TerminationMeasures.Productive.Rel IterM.finitelyManySkips)))
     (fun it => (it.internalState.it₁, it.internalState.it₂))
 
 theorem Flatten.productiveRel_of_left [Monad m] [Iterator α m (IterM (α := α₂) m β)]
@@ -342,11 +342,11 @@ def Flatten.instProductivenessRelation [Monad m] [Iterator α m (IterM (α := α
     [Iterator α₂ m β] [Finite α m] [Productive α₂ m] :
     ProductivenessRelation (Flatten α α₂ β m) m where
   Rel := ProductiveRel α β m
-  wf := by
-    apply InvImage.wf
-    refine ⟨fun (a, b) => Prod.lexAccessible (WellFounded.apply ?_ a) (WellFounded.apply ?_) b⟩
-    · exact InvImage.wf _ WellFoundedRelation.wf
-    · exact Option.wellFounded_lt <| InvImage.wf _ WellFoundedRelation.wf
+  wellFounded := by
+    apply WellFounded.invImage
+    apply Prod.wellFounded_lex
+    · exact WellFounded.invImage _ WellFoundedRelation.wellFounded
+    · exact Option.wellFounded_lt <| WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     cases h
     case outerYield =>

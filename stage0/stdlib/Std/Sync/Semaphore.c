@@ -24,7 +24,7 @@ lean_object* lean_io_basemutex_lock(lean_object*);
 lean_object* lean_io_basemutex_unlock(lean_object*);
 lean_object* l_Std_Queue_dequeue_x3f___redArg(lean_object*);
 lean_object* lean_nat_add(lean_object*, lean_object*);
-lean_object* l_Std_Queue_empty(lean_object*);
+lean_object* l_Std_Queue_empty___redArg();
 lean_object* l_Std_Mutex_new___redArg(lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Sync_Semaphore_0__Std_mkResolvedPromise___redArg(lean_object*);
 LEAN_EXPORT lean_object* l___private_Std_Sync_Semaphore_0__Std_mkResolvedPromise___redArg___boxed(lean_object*, lean_object*);
@@ -99,7 +99,7 @@ static lean_object* _init_l_Std_Semaphore_new___closed__0(void){
 _start:
 {
 lean_object* v___x_18_; 
-v___x_18_ = l_Std_Queue_empty(lean_box(0));
+v___x_18_ = l_Std_Queue_empty___redArg();
 return v___x_18_;
 }
 }
@@ -522,22 +522,21 @@ _start:
 lean_object* v___f_155_; lean_object* v___x_156_; 
 v___f_155_ = ((lean_object*)(l_Std_Semaphore_release___closed__0));
 v___x_156_ = l_Std_Mutex_atomically___at___00Std_Semaphore_acquire_spec__0___redArg(v_sem_153_, v___f_155_);
-if (lean_obj_tag(v___x_156_) == 1)
+if (lean_obj_tag(v___x_156_) == 0)
 {
-lean_object* v_val_157_; lean_object* v___x_158_; lean_object* v___x_159_; 
-v_val_157_ = lean_ctor_get(v___x_156_, 0);
-lean_inc(v_val_157_);
-lean_dec_ref_known(v___x_156_, 1);
-v___x_158_ = lean_box(0);
-v___x_159_ = lean_io_promise_resolve(v___x_158_, v_val_157_);
-lean_dec(v_val_157_);
-return v___x_159_;
+lean_object* v___x_157_; 
+v___x_157_ = lean_box(0);
+return v___x_157_;
 }
 else
 {
-lean_object* v___x_160_; 
-lean_dec(v___x_156_);
-v___x_160_ = lean_box(0);
+lean_object* v_val_158_; lean_object* v___x_159_; lean_object* v___x_160_; 
+v_val_158_ = lean_ctor_get(v___x_156_, 0);
+lean_inc(v_val_158_);
+lean_dec_ref_known(v___x_156_, 1);
+v___x_159_ = lean_box(0);
+v___x_160_ = lean_io_promise_resolve(v___x_159_, v_val_158_);
+lean_dec(v_val_158_);
 return v___x_160_;
 }
 }

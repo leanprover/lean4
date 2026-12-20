@@ -145,16 +145,14 @@ null
 {"rendered": "no goals", "goals": []}
 {"textDocument": {"uri": "file:///plainGoal.lean"},
  "position": {"line": 107, "character": 4}}
-{"rendered": "```lean\nthis : True\n⊢ True\n```",
- "goals": ["this : True\n⊢ True"]}
+{"rendered": "```lean\n⊢ True\n```", "goals": ["⊢ True"]}
 {"textDocument": {"uri": "file:///plainGoal.lean"},
  "position": {"line": 109, "character": 2}}
 {"rendered": "```lean\nthis : True\n⊢ True\n```",
  "goals": ["this : True\n⊢ True"]}
 {"textDocument": {"uri": "file:///plainGoal.lean"},
  "position": {"line": 114, "character": 4}}
-{"rendered": "```lean\nthis : True\n⊢ True\n```",
- "goals": ["this : True\n⊢ True"]}
+{"rendered": "```lean\n⊢ True\n```", "goals": ["⊢ True"]}
 {"textDocument": {"uri": "file:///plainGoal.lean"},
  "position": {"line": 116, "character": 2}}
 {"rendered": "```lean\nthis : True\n⊢ True\n```",
@@ -188,7 +186,7 @@ null
  "goals": ["case zero\n⊢ True", "case succ\nn✝ : Nat\na✝ : True\n⊢ True"]}
 {"textDocument": {"uri": "file:///plainGoal.lean"},
  "position": {"line": 145, "character": 34}}
-{"rendered": "```lean\nx✝ : Nat\n⊢ True\n```", "goals": ["x✝ : Nat\n⊢ True"]}
+{"rendered": "```lean\n⊢ True\n```", "goals": ["⊢ True"]}
 {"textDocument": {"uri": "file:///plainGoal.lean"},
  "position": {"line": 153, "character": 2}}
 {"rendered":

@@ -6,6 +6,7 @@ Authors: Sebastian Graf
 module
 
 prelude
+meta import Init.Data.Erased
 public import Lean.Elab.BuiltinDo.Basic
 meta import Lean.Parser.Do
 meta import Std.WP.Gadget.ForIn
@@ -98,14 +99,14 @@ private def checkPureForIn (invClause : Syntax) (h? : Option Syntax) (xs α : Ex
     (extraErrorMsg? := m!"The `invariant` clause is stated over this class, which says that \
       iterating the container produces its elements without effects.")
 
-/-- The assertion language of the `do` block's monad, which `WPMonad` computes as an output
-parameter: synthesizing `WPMonad StateM Nat _ _` assigns `Nat → Prop` for the assertions of
+/-- The assertion language of the `do` block's monad, which `MonadicWP` computes as an output
+parameter: synthesizing `MonadicWP StateM Nat _ _` assigns `Nat → Prop` for the assertions of
 `StateM Nat`. The result is what the monad's assertions are known to be right here, so a monad
 whose instance is not available reports nothing. The class's arguments are fresh natural
 metavariables that the found instance assigns, so the query registers no pending instance goals. -/
 private def assertionLanguage? : DoElabM (Option Expr) := do
-  unless (← getEnv).contains ``Std.WP.WPMonad do return none
-  let wpMonad ← mkConstWithFreshMVarLevels ``Std.WP.WPMonad
+  unless (← getEnv).contains ``Std.WP.MonadicWP do return none
+  let wpMonad ← mkConstWithFreshMVarLevels ``Std.WP.MonadicWP
   let (args, _, _) ← forallMetaTelescope (← inferType wpMonad)
   let some m := args[0]? | return none
   unless ← isDefEq m (← read).monadInfo.m do return none
@@ -169,10 +170,22 @@ structure ForInApp where
   σ : Expr
   /-- The pattern naming the loop's mutable variables in the state tuple. -/
   statePat : Term
+  /-- The erased variables among the loop's mutable variables; annotations bind their `.out`
+  projections over the state tuple. -/
+  erasedMutVars : Array MutVar := #[]
+
+/-- Bind the `.out` projection of each erased variable over `e`, so that an annotation names erased
+variables at their underlying type. The `+zeta` substitutes the binding away at elaboration, so
+annotation goals carry the projection inline like the compiled body does. -/
+private def ForInApp.wrapErasedProjs (g : ForInApp) (e : Term) : DoElabM Term := do
+  let mut e := e
+  for mv in g.erasedMutVars do
+    e ← `(let +zeta $(mv.ident):ident := Erased.out $(⟨mv.ident.raw⟩); $e)
+  return e
 
 /-- Abstract `e` over the loop's state tuple, so that `e` may name the loop's mutable variables. -/
-private def ForInApp.mkStateFun (g : ForInApp) (e : Term) : DoElabM Term :=
-  `(fun $(g.statePat) => $e)
+private def ForInApp.mkStateFun (g : ForInApp) (e : Term) : DoElabM Term := do
+  `(fun $(g.statePat) => $(← g.wrapErasedProjs e))
 
 /-- Elaborate the gadget application that replaces the loop. The gadgets live downstream of this
 module, so `gadget` is an unresolved name that resolves in the user's context. -/
@@ -242,7 +255,7 @@ private def mkForInLoopGadget (g : ForInApp)
     -- unfolded type, and a specification's instance arguments are synthesized before the check that
     -- would unfold it.
     return ((invClause : Syntax), ← `($(mkIdent ``Std.WP.WhileInvariant.mk)
-      fun $exitVar:ident $(g.statePat) => $invBody))
+      fun $exitVar:ident $(g.statePat) => $(← g.wrapErasedProjs invBody)))
   let varArg? ← dec?.mapM fun decClause => do
     let (binders, body) ← match decClause with
       | `(doLoopDecreasing| decreasing $binders* => $body) => pure (binders, body)
@@ -267,7 +280,7 @@ private def mkForInLoopGadget (g : ForInApp)
   if let some decClause := dec? then
     warnIntrinsicExperimental decClause.raw[0] m!"`decreasing` clause"
   let dec ← dec.ensureUnitAt tk
-  checkMutVarsForShadowing #[x]
+  checkMutVarsForShadowing (h?.toArray.push x)
   let uα ← mkFreshLevelMVar
   let uρ ← mkFreshLevelMVar
   let α ← mkFreshExprMVar (mkSort (uα.succ)) (userName := `α) -- assigned by outParam
@@ -296,17 +309,17 @@ private def mkForInLoopGadget (g : ForInApp)
         | some e => mkSome oldReturnCont.resultType e
       defs := defs.push returnVar
     for x in loopMutVars do
-      let defn ← getLocalDeclFromUserName x.getId
-      Term.addTermInfo' x.ident defn.toExpr
+      Term.addTermInfo' x.ident (← getFVarFromUserName x.getId)
+      let v ← x.stateValue
       -- ForIn forces the mut tuple into the universe mi.u: that of the do block result type.
       -- If we don't do this, then we are stuck on solving constraints such as
       --   `max ?u.46 ?u.47 =?= max (max ?u.22 ?u.46) ?u.47`
       -- It's important we do this as a separate isLevelDefEq check on the decremented level because
       -- otherwise (`ensureHasType (mkSort mi.u.succ)`) we are stuck on constraints like
       --   `max (?u+1) (?v+1) =?= ?u+1`
-      let u ← getDecLevel defn.type
+      let u ← getDecLevel (← inferType v)
       discard <| isLevelDefEq u mi.u
-      defs := defs.push defn.toExpr
+      defs := defs.push v
     if info.returnsEarly && loopMutVars.isEmpty then
       defs := defs.push (mkConst ``Unit.unit)
     return defs
@@ -367,7 +380,8 @@ private def mkForInLoopGadget (g : ForInApp)
   let mut forIn := mkApp app body
   unless inv?.isNone && dec?.isNone do
     let g : ForInApp :=
-      { xs, init := preS, body, σ, statePat := ← mkStatePat loopMutVars info.returnsEarly }
+      { xs, init := preS, body, σ, statePat := ← mkStatePat loopMutVars info.returnsEarly,
+        erasedMutVars := loopMutVars.filter (·.erased) }
     if (← instantiateMVars ρ).isConstOf ``Lean.Loop then
       if let some e ← mkForInLoopGadget g inv? dec? then forIn := e
     else if let some decClause := dec? then
@@ -377,19 +391,21 @@ private def mkForInLoopGadget (g : ForInApp)
       forIn ← mkForInPureWithInvariant g invClause h? α
 
   let γ := (← read).doBlockResultType
+  -- The state is `(r?, muts)`. The match on `r?` comes first and each alternative binds `muts`,
+  -- which is the program shape that the early-return specifications of `Std.WP` match on.
+  let returnRest (postS : Expr) : DoElabM Expr := do
+    let (ret, retTy, muts, mutsTy) ← getProdFields postS σ
+    let withMuts (k : DoElabM Expr) : DoElabM Expr := do
+      bindMutVarsFromTupleExpr (loopMutVars.map (·.getId)).toList muts mutsTy (← postS.fvarId!.getUserName) k
+    let motive := mkLambda `_ .default retTy (← mkMonadApp γ)
+    let app := mkApp3 (mkConst ``Break.runK.match_1 [mi.u, mi.v.succ]) oldReturnCont.resultType motive ret
+    let none := mkSimpleThunk (← withMuts dec.continueWithUnit)
+    let some ← withLocalDeclD (← mkFreshUserName `r) oldReturnCont.resultType fun r => do
+      mkLambdaFVars #[r] (← withMuts (oldReturnCont.k r))
+    return mkApp2 app some none
   let rest ←
     withLocalDeclD s σ fun postS => do mkLambdaFVars #[postS] <| ← do
-      bindMutVarsFromTuple loopMutVarNames postS.fvarId! do
-        if info.returnsEarly then
-          let ret ← getFVarFromUserName returnVarName
-          let ret ← if loopMutVars.isEmpty then mkAppM ``Prod.fst #[ret] else pure ret
-          let motive := mkLambda `_ .default (← inferType ret) (← mkMonadApp γ)
-          let app := mkApp3 (mkConst ``Break.runK.match_1 [mi.u, mi.v.succ]) oldReturnCont.resultType motive ret
-          let none := mkSimpleThunk (← dec.continueWithUnit)
-          let some ← withLocalDeclD (← mkFreshUserName `r) oldReturnCont.resultType fun r => do
-            mkLambdaFVars #[r] (← oldReturnCont.k r)
-          return mkApp2 app some none
-        else
-          dec.continueWithUnit
+      if info.returnsEarly then returnRest postS
+      else bindMutVarsFromTuple loopMutVarNames postS.fvarId! dec.continueWithUnit
 
   mkBindApp σ γ forIn rest

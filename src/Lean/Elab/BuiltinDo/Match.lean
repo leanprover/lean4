@@ -182,7 +182,7 @@ private def elabMatchAlt (discrs : Array Term.Discr) (matchType : Expr)
           return (altLHS, rhs)
 
 private def elabMatchAlts (discrs : Array Term.Discr) (alts : Array DoMatchAltView) (dec : DoElemCont) : DoElabM (Expr × Array AltLHS × Array Expr) := do
-  let alts ← liftMacroM <| Term.expandMacrosInPatterns alts
+  let alts ← Term.expandMacrosInPatterns alts
   let matchType ← mkDepMatchMotive discrs (← mkMonadApp (← read).doBlockResultType)
   let (lhss, rhss) ← Array.unzip <$> alts.mapM (elabMatchAlt discrs matchType · dec)
   return (matchType, lhss, rhss)
@@ -248,6 +248,10 @@ def getAltsPatternVars (alts : TSyntaxArray ``matchAlt) : TermElabM (Array Ident
     -- Without this, `withTermInfoContext'` in `elabDoElemFns` would discard the subtrees
     -- containing TermInfo for variable references in the discriminants.
     return Term.mkSaveInfoAnnotation (← Term.withMacroExpansion stx newStx <| elabDoElem ⟨newStx⟩ dec)
+
+  checkMutVarsForShadowing <| discrs.getElems.filterMap fun
+    | `(matchDiscr| $h:ident : $_) => some h
+    | _ => none
 
   -- Expand simple matches to `let`
   if let `(matchAltExpr| | $y:ident => $seq) := alts.getD 0 ⟨.missing⟩ then

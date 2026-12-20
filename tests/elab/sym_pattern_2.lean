@@ -48,7 +48,7 @@ def test₂ : SymM Unit := do
   logInfo (← Sym.inferType r₁.args[4]!)
 
 /--
-info: ∀ (x : #4), @#3 x ∧ @#2 x
+info: ∀ (x : #4), @#3 @x ∧ @#2 @x
 ---
 info: ∀ (x : Nat), q x 0 ∧ q (f (f x)) (f x + f (f 1))
 ---
@@ -143,7 +143,7 @@ info: [GetElem.getElem,
 #eval SymM.run do
   logPatternKeyFor ``Nat.zero_add
   logPatternKeyFor ``Grind.Semiring.zero_mul
-  logPatternKeyFor ``forall_and_eq
+  logPatternKeyFor ``_root_.forall_and_eq
   logPatternKeyFor ``Array.eraseIdx_append
   logPatternKeyFor ``List.map_map
   logPatternKeyFor ``Std.HashMap.insertMany_append

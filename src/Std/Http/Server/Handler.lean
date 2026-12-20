@@ -36,6 +36,13 @@ class Handler (σ : Type) where
 
   /--
   Called for each incoming HTTP request.
+
+  Header fields reach the handler as the client sent them. The server checks that `Host` holds a
+  valid host but does not rewrite it, so one host can arrive spelled several ways (`Example.com`,
+  `ex%61mple.com`): compare hosts through `Header.Host.parse`, not as strings.
+
+  The response is the final one, so its status cannot be 1xx: the server answers such a response
+  with `500 Internal Server Error` and calls `onFailure`.
   -/
   onRequest (self : σ) (request : Request Body.Stream) : ContextAsync (Response ResponseBody)
 
@@ -43,6 +50,7 @@ class Handler (σ : Type) where
   Called when an I/O or transport error occurs while processing a request (e.g. broken socket,
   handler exception). This is a **notification only**: the connection will close regardless of
   the handler's response. Use this for logging and metrics. The default implementation does nothing.
+  Errors for which `IO.Error.isCanceled` holds, which the end of the program causes, are not reported.
   -/
   onFailure (self : σ) (error : IO.Error) : Async Unit :=
     pure ()

@@ -13,15 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Std_HashMap_Raw_Equiv_instTrans(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_HashMap_Raw_Equiv_instTrans(lean_object* v_00_u03b1_1_, lean_object* v_00_u03b2_2_){
-_start:
-{
-lean_object* v___x_3_; 
-v___x_3_ = lean_box(0);
-return v___x_3_;
-}
-}
 lean_object* runtime_initialize_Std_Data_DHashMap_RawLemmas(uint8_t builtin);
 lean_object* runtime_initialize_Std_Data_HashMap_Raw(uint8_t builtin);
 lean_object* runtime_initialize_Std_Data_DHashMap_Raw(uint8_t builtin);

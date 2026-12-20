@@ -8,8 +8,8 @@ public meta import Lean.Elab.Tactic.Basic
 -/
 
 meta def resetExtraModUses : Lean.CoreM Unit := do
-  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.extraModUses · ⟨[], ∅⟩)
-  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.isExtraRevModUseExt · ⟨[], ()⟩)
+  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.extraModUses · ⟨[], .pure ∅⟩)
+  Lean.modifyEnv (Lean.PersistentEnvExtension.setState Lean.isExtraRevModUseExt · ⟨[], .pure ()⟩)
 
 meta def Lean.ExtraModUse.toImport (e : ExtraModUse) : Import :=
   { e with }
@@ -232,6 +232,27 @@ register_error_explanation lean.never {
 
 /--
 info: Entries: [meta import Lean.ErrorExplanation]
+Is rev mod use: false
+-/
+#guard_msgs in #eval showExtraModUses
+
+/-!
+A Verso doc comment creates no dependency, because the syntax kinds of its markup are builtin.
+-/
+
+#eval resetExtraModUses
+
+set_option doc.verso true in
+/--
+A *Verso* doc comment with a list:
+
+* one
+* two
+-/
+def versoDocumented := 1
+
+/--
+info: Entries: []
 Is rev mod use: false
 -/
 #guard_msgs in #eval showExtraModUses

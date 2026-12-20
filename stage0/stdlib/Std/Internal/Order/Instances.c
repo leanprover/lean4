@@ -13,15 +13,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Lean_Order_instTransRel__std(lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Lean_Order_instTransRel__std(lean_object* v_l_1_, lean_object* v_inst_2_){
-_start:
-{
-lean_object* v___x_3_; 
-v___x_3_ = lean_box(0);
-return v___x_3_;
-}
-}
 lean_object* runtime_initialize_Std_Internal_Order_Lemmas(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;

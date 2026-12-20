@@ -703,6 +703,16 @@ partial def consumeUnusedLet (e : Expr) (consumeNondep : Bool := false) : Expr :
   | .letE _ _ _ b nondep => if b.hasLooseBVars || (nondep && !consumeNondep) then e else consumeUnusedLet b consumeNondep
   | _ => e
 
+private def cacheNoIota (env : Environment) (declName : Name) (e : Expr) : MetaM Expr := do
+  /-
+  Within one `MetaM` run, `SavedState.restore` can discard a local definition `D.rec`
+  while keeping this cache. A subsequent `addDecl` for an inductive `D` would reuse
+  the name for its recursor, and a stale cache hit would block ι-reduction.
+  -/
+  if env.isImportedConst declName then
+    modifyCache fun c => { c with noIota := c.noIota.insert env declName }
+  return e
+
 /--
 Apply beta-reduction, zeta-reduction (i.e., unfold let local-decls), iota-reduction,
 expand let-expressions, expand assigned meta-variables, unfold aux declarations.
@@ -757,6 +767,7 @@ where
           -/
           let .const cname lvls := f'.getAppFn | return e
           let env ← getEnv
+          if (← get).cache.noIota.contains env cname then return e
           if let some info := getMatcherInfoCore? env cname then
             match (← reduceMatcherCore e cname lvls info) with
             | .reduced eNew => go eNew
@@ -771,7 +782,8 @@ where
                 recordUnfold c.name
                 deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
               else
-                return e
+                cacheNoIota env cname e
+            | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
             | .axiomInfo val => recordUnfoldAxiom val.name; return e
             | _ => return e
       | .proj _ i c =>

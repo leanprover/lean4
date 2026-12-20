@@ -68,7 +68,7 @@ def mkProjUsingRec (eType : Expr) (idx : Nat) (e : Expr) : MetaM (Option Expr) :
   matchConstStructure fn (fun _ => pure none) fun structVal structLvls ctorVal => do
     if structVal.hasProjections then
       return none
-    let recName := mkRecName structVal.name
+    let recName := mkCasesOnName structVal.name
     let numParams := structVal.numParams
     let ctorName := ctorVal.name
     go eType #[] structLvls numParams ctorName recName 0
@@ -93,7 +93,7 @@ where
     let params := eType.getAppArgs
     let minor ← forallTelescope (← instantiateTypeLevelParams (← getConstVal ctorName) structLvls) fun xs _ => do
       return (← mkLambdaFVars xs[numParams:] xs[numParams + idx]!).replaceFVars xs[:numParams] params
-    return mkAppN (.const recName structLvls) (params ++ #[motive, minor, e])
+    return mkAppN (.const recName structLvls) (params ++ #[motive, e, minor])
 
   mkType (eType : Expr) (prevs : Array Expr) (structLvls : List Level) (numParams : Nat) (ctorName : Name) (idx : Nat): MetaM (Option Expr) := do
     let structTypeArgs := eType.getAppArgs

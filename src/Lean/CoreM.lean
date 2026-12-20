@@ -785,9 +785,18 @@ elaboration.
 def logSnapshotTask (task : Language.SnapshotTask Language.SnapshotTree) : CoreM Unit :=
   modify fun s => { s with snapshotTasks := s.snapshotTasks.push task }
 
+/--
+Marks `env`, about to be captured by a new task, as persistent when compiling on the command line
+(`internal.cmdlineSnapshots`).
+-/
+def markEnvPersistentForAsync (env : Environment) (opts : Options) : BaseIO Unit := do
+  if internal.cmdlineSnapshots.get opts then
+    discard <| Runtime.markPersistent env
+
 /-- Wraps the given action for use in `EIO.asTask` etc., discarding its final monadic state. -/
 def wrapAsync {α : Type} (act : α → CoreM β) (cancelTk? : Option IO.CancelToken) :
     CoreM (α → EIO Exception β) := do
+  markEnvPersistentForAsync (← getEnv) (← getOptions)
   let (childNGen, parentNGen) := (← getNGen).mkChild
   setNGen parentNGen
   let (childDeclNGen, parentDeclNGen) := (← getDeclNGen).mkChild

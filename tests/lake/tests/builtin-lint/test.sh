@@ -23,6 +23,11 @@ lake_out lint --builtin-only TextLints || true
 match_pat 'Variable name `unusedLet` is not explicitly referenced' produced.out
 no_match_pat 'missing doc string' produced.out
 
+# The lint log does not persist the source file path, so the `.olean` does not
+# depend on the build directory (#16811). `lake lint` resolves the path itself.
+no_match_text 'TextLints.lean' .lake/build/lib/lean/TextLints.olean
+match_pat 'TextLints\.lean:2:6: warning' produced.out
+
 # `--linters=linter.missingDocs` enables missingDocs; the default-on
 # unusedVariables keeps firing too.
 lake_out lint --linters=linter.missingDocs TextLints || true

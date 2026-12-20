@@ -102,7 +102,6 @@ static const lean_ctor_object l_Array___aux__Init__Data__Array__Perm______unexpa
 static const lean_object* l_Array___aux__Init__Data__Array__Perm______unexpand__Array__Perm__1___closed__1 = (const lean_object*)&l_Array___aux__Init__Data__Array__Perm______unexpand__Array__Perm__1___closed__1_value;
 LEAN_EXPORT lean_object* l_Array___aux__Init__Data__Array__Perm______unexpand__Array__Perm__1(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Array___aux__Init__Data__Array__Perm______unexpand__Array__Perm__1___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Array_instTransPerm(lean_object*);
 static lean_object* _init_l_Array___aux__Init__Data__Array__Perm______macroRules__Array__term___x7e____1___closed__6(void){
 _start:
 {
@@ -264,14 +263,6 @@ lean_object* v_res_132_;
 v_res_132_ = l_Array___aux__Init__Data__Array__Perm______unexpand__Array__Perm__1(v_x_129_, v_a_130_, v_a_131_);
 lean_dec(v_a_130_);
 return v_res_132_;
-}
-}
-LEAN_EXPORT lean_object* l_Array_instTransPerm(lean_object* v_00_u03b1_133_){
-_start:
-{
-lean_object* v___x_134_; 
-v___x_134_ = lean_box(0);
-return v___x_134_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Array_Basic(uint8_t builtin);

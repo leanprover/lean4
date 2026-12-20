@@ -20,16 +20,27 @@ abbrev plus : Term Γ a → Term Γ a
 
 /--
 error: failed to generate equational theorem for `plus`
-  failed to generate equality theorems for `match` expression `plus.match_1`
-  Γ✝ : Context
-  a✝ : Ty
-  motive✝ : Term Γ✝ a✝ → Sort u_1
-  n✝ : Term ( ✶ :: Γ✝) ✶
-  h_1✝ : (i : Lookup Γ✝ a✝) → motive✝ (Term.var i)
-  h_2✝ : (n : Term ( ✶ :: Γ✝) ✶ ) → motive✝ n.lam
-  h_3✝ : (a : Term ( ✶ :: Γ✝) ✶ ) → (m : Term Γ✝ ✶ ) → motive✝ (a.lam.ap m)
-  h_4✝ : (l m : Term Γ✝ ✶ ) → motive✝ (l.ap m)
-  ⊢ (⋯ ▸ fun x motive h_1 h_2 h_3 h_4 h => ⋯ ▸ h_2 n✝) n✝.lam motive✝ h_1✝ h_2✝ h_3✝ h_4✝ ⋯ = h_2✝ n✝
+  no progress at goal
+  Γ : Context
+  a : Ty
+  x✝ : Term Γ a
+  r : Term.below x✝ := (Term.brecOn.go x✝ @plus._f).2
+  ⊢ (match (motive :=
+          (x : Term Γ a) →
+            Term.rec (fun {Γ} {a} a_1 => PUnit) (fun {Γ} a a_ih => Term ( ✶ :: Γ) ✶ ×' a_ih)
+                (fun {Γ} a a_1 a_ih a_ih_1 => (Term Γ ✶ ×' a_ih) ×' Term Γ ✶ ×' a_ih_1) x →
+              Term Γ a)
+          x✝ with
+        | Term.var i => fun x => Term.var i
+        | n.lam => fun x => x.1.lam
+        | a.lam.ap m => fun x => x.2.1
+        | l.ap m => fun x => x.1.1.ap x.2.1)
+        r =
+      match x✝ with
+      | Term.var i => Term.var i
+      | n.lam => (plus n).lam
+      | a_1.lam.ap m => plus m
+      | l.ap m => (plus l).ap (plus m)
 -/
 #guard_msgs in
 #print equations plus

@@ -12,6 +12,8 @@ public import Lean.Meta.Tactic.Simp.Arith
 public import Lean.Meta.Tactic.Simp.Attr
 public import Lean.Meta.BinderNameHint
 import Lean.Meta.WHNF
+import Lean.Meta.Match.Value
+import Lean.Meta.Tactic.Cleanup
 public import Lean.Meta.HasAssignableMVar
 public section
 namespace Lean.Meta.Simp
@@ -202,6 +204,35 @@ def tryTheorem? (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
         return none
 
 /--
+Like `tryTheorem?`, but for an equation theorem `thm` of the matcher described by `info`, rewriting
+the matcher application `e`.
+
+The parameters, motive and alternatives of the theorem's left-hand side are instantiated with
+those of `e` instead of being unified with them; only the discriminants are unified with the
+theorem's patterns. Unifying the alternatives type-checks them again, which is unnecessary and
+fails when an alternative has its expected type only after unfolding a definition that the type
+check does not unfold, e.g. `id : Nat → Nat` in a `match` of type `Formula := Nat → Nat` (#17091).
+-/
+def tryMatchEqTheorem? (info : MatcherInfo) (e : Expr) (thm : SimpTheorem) : SimpM (Option Result) := do
+  let eNumArgs := e.getAppNumArgs
+  if eNumArgs < info.arity then
+    return none
+  withNewMCtxDepth do
+    let val  ← thm.getValue
+    let type ← inferType val
+    let (xs, bis, type) ← forallMetaTelescopeReducing type
+    let some (_, lhs, _) := type.eq? | return none
+    let lhsArgs := lhs.getAppArgs
+    unless lhsArgs.size == info.arity do
+      return none
+    let eArgs := e.getAppArgs
+    for i in (0...info.getFirstDiscrPos).toArray ++ info.getAltRange.toArray do
+      if let .mvar mvarId := lhsArgs[i]! then
+        unless (← mvarId.isAssigned) do
+          mvarId.assign eArgs[i]!
+    tryTheoremCore lhs xs bis val type e thm (eNumArgs - info.arity)
+
+/--
 Remark: the parameter tag is used for creating trace messages. It is irrelevant otherwise.
 -/
 def rewrite? (e : Expr) (s : SimpTheoremTree) (erased : PHashSet Origin) (tag : String) (rflOnly : Bool) : SimpM (Option Result) := do
@@ -365,10 +396,71 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
     r ← mkCongrFun r arg
   return some r
 
+private structure MatchAltTreeKey where
+  matcherName : Name
+  deriving BEq, Hashable, TypeName
+
+private structure MatchAltTree where
+  tree : DiscrTree Nat
+  deriving TypeName
+
+/--
+Returns a discrimination tree that maps the patterns of each alternative of `matcherName` to the
+alternative's index. The patterns are read from the type of the matcher, so neither the splitter
+nor the equation theorems have to be generated.
+
+Only the constructor applications and values (e.g. literals) in the patterns are indexed. Other
+subterms, such as inaccessible terms like `.(p.1)`, can reduce once the matcher's parameters and
+the pattern variables are assigned. Constructor applications of types with eta are not indexed
+either, as structure eta can make them definitionally equal to a local variable.
+-/
+private def getMatchAltTree (matcherName : Name) (info : MatcherInfo) : MetaM (DiscrTree Nat) :=
+  return (← realizeValue matcherName { matcherName : MatchAltTreeKey } (build matcherName info)).tree
+where
+  build (matcherName : Name) (info : MatcherInfo) : MetaM MatchAltTree := withReducible do
+    let env ← getEnv
+    let rigidPart (pattern : Expr) : MetaM Expr := transform pattern (pre := fun e => do
+      if e.isMVar || (← isMatchValue e) then
+        return .done e
+      match e.getAppFn.constName? >>= env.find? with
+      | some (.ctorInfo val) =>
+        if hasEta env val.induct then
+          return .done (DiscrTree.mkNoindexAnnotation e)
+        else
+          return .continue
+      | _ => return .done (DiscrTree.mkNoindexAnnotation e))
+    -- Metavariables, unlike free variables, are indexed as wildcards, as the matcher's parameters
+    -- must be.
+    let (xs, _, _) ← forallMetaTelescope (← getConstInfo matcherName).type
+    let mut tree := {}
+    for i in *...info.numAlts do
+      let (_, _, altResultType) ← forallMetaTelescope (← inferType xs[info.getFirstAltPos + i]!)
+      -- The alternative's patterns are the arguments of the motive in its result type.
+      let patterns ← altResultType.getAppArgs.mapM rigidPart
+      tree ← tree.insertN patterns i
+    return { tree }
+
+/--
+Rewrites the matcher application `e` using the first match equation of `matcherName` that applies.
+
+The equation theorem of an alternative applies the matcher to the alternative's patterns, and is
+tried by unifying the patterns with the discriminants of `e` (see `tryMatchEqTheorem?`). So only the
+equation theorems of the alternatives returned by `getMatchAltTree` for the discriminants are tried,
+and if there are none, the equation theorems are not generated.
+-/
 def simpMatchCore (matcherName : Name) (e : Expr) : SimpM Step := do
-  for matchEq in (← Match.getEquationsFor matcherName).eqnNames do
+  let some info ← getMatcherInfo? matcherName | return .continue
+  if e.getAppNumArgs < info.arity then
+    return .continue
+  let discrs := e.getAppArgs[info.getFirstDiscrPos...(info.getFirstDiscrPos + info.numDiscrs)]
+  let tree ← getMatchAltTree matcherName info
+  let altIdxs ← tree.getMatchN discrs.toArray
+  if altIdxs.isEmpty then
+    return .continue
+  for altIdx in altIdxs.qsort (· < ·) do
+    let matchEq ← Match.getEquationFor matcherName altIdx
     -- Try lemma
-    match (← withReducible <| Simp.tryTheorem? e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
+    match (← withReducible <| tryMatchEqTheorem? info e { origin := .decl matchEq, proof := mkConst matchEq, rfl := (← isRflTheorem matchEq), backwardRfl := (← isBackwardRflTheorem matchEq) }) with
     | none   => pure ()
     | some r => return .visit r
   return .continue
@@ -595,8 +687,12 @@ private def dischargeUsingAssumption? (e : Expr) : SimpM (Option Expr) := do
 partial def dischargeEqnThmHypothesis? (e : Expr) : MetaM (Option Expr) := do
   assert! isEqnThmHypothesis e
   let mvar ← mkFreshExprSyntheticOpaqueMVar e
+  -- Keep only the locals `e` depends on. `subst` reverts every local that depends on the
+  -- substituted variable, so the proof would mention them. That is slow, and breaks the `simp`
+  -- cache if `simp` introduced the local itself (see `Methods.wellBehavedDischarge`).
+  let mvarId ← mvar.mvarId!.cleanup (indirectProps := false)
   withCanUnfoldAtMatcherPred do
-    if let .none ← go? mvar.mvarId! then
+    if let .none ← go? mvarId then
       instantiateMVars mvar
     else
       return none

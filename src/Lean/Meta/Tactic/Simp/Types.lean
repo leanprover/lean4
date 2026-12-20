@@ -21,6 +21,12 @@ register_builtin_option backward.dsimp.instances : Bool := {
     descr    := "Let `dsimp` and `simp` simplify instance terms"
   }
 
+/-- This option has been created for bootstrapping and has no effect yet. -/
+register_builtin_option backward.dsimp.preventMistypedInstances : Bool := {
+    defValue := false
+    descr    := "This option has been created for bootstrapping and has no effect yet."
+  }
+
 /-- The result of simplifying some expression `e`. -/
 structure Result where
   /-- The simplified version of `e` -/
@@ -298,11 +304,9 @@ Executes `x` using a `MetaM` configuration for inferred from `Simp.Config`.
 @[inline] def withSimpMetaConfig (x : SimpM α) : SimpM α := do
   withConfigWithKey (← readThe Simp.Context).metaConfig x
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_simp"]
 opaque simp (e : Expr) : SimpM Result
 
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_dsimp"]
 opaque dsimp (e : Expr) : SimpM Expr
 

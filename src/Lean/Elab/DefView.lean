@@ -92,10 +92,15 @@ deriving Nonempty
 structure DefsParsedSnapshot extends Language.Snapshot where
   /-- Definitions of this mutual block. -/
   defs : Array DefParsed
+  /--
+  Untyped snapshots from `logSnapshotTask` after body elaboration, such as kernel checking. These are
+  never reused, so they can be cancelled as soon as a new version of the command is elaborated.
+  -/
+  postBodySnap : SnapshotTask SnapshotTree
 deriving Nonempty, TypeName
 instance : Language.ToSnapshotTree DefsParsedSnapshot where
   toSnapshotTreeM s := return ⟨← s.toSnapshot.transform,
-    ← s.defs.mapM (·.headerProcessedSnap.transform)⟩
+    (← s.defs.mapM (·.headerProcessedSnap.transform)) ++ #[← s.postBodySnap.transform]⟩
 
 end Snapshots
 

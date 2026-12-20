@@ -12,6 +12,7 @@ Authors: Joachim Breitner
 #include "runtime/array_ref.h"
 #include "kernel/instantiate.h"
 #include "kernel/expr.h"
+#include "kernel/replace_fn.h"
 #include "library/scope_cache.h"
 
 /*
@@ -74,12 +75,12 @@ Pass 2 (`instantiate_delayed_fn`):
 */
 
 namespace lean {
-extern "C" object * lean_get_lmvar_assignment(obj_arg mctx, obj_arg mid);
+extern "C" object * lean_get_lmvar_assignment(b_obj_arg mctx, b_obj_arg mid);
 extern "C" object * lean_assign_lmvar(obj_arg mctx, obj_arg mid, obj_arg val);
-extern "C" object * lean_get_mvar_assignment(obj_arg mctx, obj_arg mid);
-extern "C" object * lean_get_delayed_mvar_assignment(obj_arg mctx, obj_arg mid);
-extern "C" object * lean_delayed_mvar_assignment_fvars(obj_arg d);
-extern "C" object * lean_delayed_mvar_assignment_mvar_id_pending(obj_arg d);
+extern "C" object * lean_get_mvar_assignment(b_obj_arg mctx, b_obj_arg mid);
+extern "C" object * lean_get_delayed_mvar_assignment(b_obj_arg mctx, b_obj_arg mid);
+extern "C" object * lean_delayed_mvar_assignment_fvars(b_obj_arg d);
+extern "C" object * lean_delayed_mvar_assignment_mvar_id_pending(b_obj_arg d);
 extern "C" object * lean_assign_mvar(obj_arg mctx, obj_arg mid, obj_arg val);
 typedef object_ref metavar_ctx;
 typedef object_ref delayed_assignment;
@@ -90,7 +91,7 @@ static void assign_lmvar(metavar_ctx & mctx, name const & mid, level const & l) 
 }
 
 static option_ref<level> get_lmvar_assignment(metavar_ctx & mctx, name const & mid) {
-    return option_ref<level>(lean_get_lmvar_assignment(mctx.to_obj_arg(), mid.to_obj_arg()));
+    return option_ref<level>(lean_get_lmvar_assignment(mctx.raw(), mid.raw()));
 }
 
 static void assign_mvar(metavar_ctx & mctx, name const & mid, expr const & e) {
@@ -99,30 +100,30 @@ static void assign_mvar(metavar_ctx & mctx, name const & mid, expr const & e) {
 }
 
 static option_ref<expr> get_mvar_assignment(metavar_ctx & mctx, name const & mid) {
-    return option_ref<expr>(lean_get_mvar_assignment(mctx.to_obj_arg(), mid.to_obj_arg()));
+    return option_ref<expr>(lean_get_mvar_assignment(mctx.raw(), mid.raw()));
 }
 
 static option_ref<delayed_assignment> get_delayed_mvar_assignment(metavar_ctx & mctx, name const & mid) {
-    return option_ref<delayed_assignment>(lean_get_delayed_mvar_assignment(mctx.to_obj_arg(), mid.to_obj_arg()));
+    return option_ref<delayed_assignment>(lean_get_delayed_mvar_assignment(mctx.raw(), mid.raw()));
 }
 
 static array_ref<expr> delayed_assignment_fvars(delayed_assignment const & d) {
-    return array_ref<expr>(lean_delayed_mvar_assignment_fvars(d.to_obj_arg()));
+    return array_ref<expr>(lean_delayed_mvar_assignment_fvars(d.raw()));
 }
 
 static name delayed_assignment_mvar_id_pending(delayed_assignment const & d) {
-    return name(lean_delayed_mvar_assignment_mvar_id_pending(d.to_obj_arg()));
+    return name(lean_delayed_mvar_assignment_mvar_id_pending(d.raw()));
 }
 
 /* Level metavariable instantiation. */
 class instantiate_lmvars_all_fn {
     metavar_ctx & m_mctx;
-    lean::unordered_map<lean_object *, level> m_cache;
+    replace_cache m_cache;
     std::vector<level> m_saved;
 
     inline level cache(level const & l, level r, bool shared) {
         if (shared) {
-            m_cache.insert(mk_pair(l.raw(), r));
+            m_cache.insert(l.raw(), 0, r);
         }
         return r;
     }
@@ -133,10 +134,8 @@ public:
             return l;
         bool shared = false;
         if (is_shared(l)) {
-            auto it = m_cache.find(l.raw());
-            if (it != m_cache.end()) {
-                return it->second;
-            }
+            if (lean_object * r = m_cache.find(l.raw()))
+                return level(r, true);
             shared = true;
         }
         switch (l.kind()) {
@@ -184,7 +183,7 @@ class instantiate_direct_fn {
        is encountered. Pass 2 is needed to resolve or write back such MVars. */
     bool m_has_updateable_delayed;
 
-    lean::unordered_map<lean_object *, expr> m_cache;
+    replace_cache m_cache;
     std::vector<expr> m_saved;
 
     level visit_level(level const & l) {
@@ -197,7 +196,7 @@ class instantiate_direct_fn {
 
     inline expr cache(expr const & e, expr r, bool shared) {
         if (shared) {
-            m_cache.insert(mk_pair(e.raw(), r));
+            m_cache.insert(e.raw(), 0, r);
         }
         return r;
     }
@@ -294,10 +293,8 @@ public:
             return e;
         bool shared = false;
         if (is_shared(e)) {
-            auto it = m_cache.find(e.raw());
-            if (it != m_cache.end()) {
-                return it->second;
-            }
+            if (lean_object * r = m_cache.find(e.raw()))
+                return expr(r, true);
             shared = true;
         }
 

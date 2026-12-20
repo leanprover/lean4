@@ -724,8 +724,31 @@ partial def strLitFnAux (startPos : String.Pos.Raw) (includeWhitespace := true) 
     let s    := s.setPos (c.next' i h)
     if curr == '\"' then
       mkNodeToken strLitKind startPos includeWhitespace c s
-    else if curr == '\\' then andthenFn quotedStringFn (strLitFnAux startPos) c s
+    else if curr == '\\' then andthenFn quotedStringFn (strLitFnAux startPos includeWhitespace) c s
     else strLitFnAux startPos includeWhitespace c s
+
+/--
+Parses the rest of a byte string literal `b"..."` after the opening `"`. Only ASCII characters are
+allowed, and the escapes are those of string literals except for `\u`.
+-/
+partial def byteStrLitFnAux (startPos : String.Pos.Raw) : ParserFn := fun c s =>
+  let i := s.pos
+  if h : c.atEnd i then s.mkUnexpectedErrorAt "unterminated byte string literal" startPos
+  else
+    let curr := c.get' i h
+    if curr == '\"' then
+      mkNodeToken byteStrLitKind startPos true c (s.next' c i h)
+    else if curr == '\\' then
+      let s := s.next' c i h
+      let j := s.pos
+      if h : c.atEnd j then s.mkEOIError
+      else if c.get' j h == 'u' then
+        s.mkUnexpectedError "invalid escape sequence in byte string literal"
+      else
+        andthenFn quotedStringFn (byteStrLitFnAux startPos) c s
+    else if curr.toNat ≥ 128 then
+      s.mkUnexpectedError "non-ASCII character in byte string literal, use `\\x` escapes"
+    else byteStrLitFnAux startPos c (s.next' c i h)
 
 /--
 Raw strings have the syntax `r##...#"..."#...##` with zero or more `#`'s.
@@ -1037,6 +1060,8 @@ private def tokenFnAux : ParserFn := fun c s =>
     nameLitAux i c s
   else if curr == 'r' && isRawStrLitStart c (c.next i) then
     rawStrLitFnAux i c (s.next c i)
+  else if curr == 'b' && c.getNext i == '\"' then
+    byteStrLitFnAux i c (s.next c (c.next i))
   else
     let tk := c.tokens.matchPrefix c.inputString i c.endPos.byteIdx <| by
       have := c.endPos_valid
@@ -1286,6 +1311,13 @@ def charLitFn : ParserFn := expectTokenFn charLitKind "character literal"
 def charLitNoAntiquot : Parser := {
   fn   := charLitFn
   info := mkAtomicInfo "char"
+}
+
+def byteStrLitFn : ParserFn := expectTokenFn byteStrLitKind "byte string literal"
+
+def byteStrLitNoAntiquot : Parser := {
+  fn   := byteStrLitFn
+  info := mkAtomicInfo "byteStr"
 }
 
 def nameLitFn : ParserFn := expectTokenFn nameLitKind "Name literal"
@@ -1871,20 +1903,29 @@ def unicodeSymbol (sym asciiSym : String) (preserveForPP : Bool := false) : Pars
     checkNoWsBefore "no space before spliced term" >> antiquotExpr >>
     nameP
 
-def withAntiquotFn (antiquotP p : ParserFn) (isCatAntiquot := false) : ParserFn := fun c s =>
+def withAntiquotFn (antiquotP p : ParserFn) (antiquotBehavior := OrElseOnAntiquotBehavior.takeLongest) : ParserFn := fun c s =>
   -- fast check that is false in most cases
   if c.get s.pos == '$' then
-    -- Do not allow antiquotation choice nodes here as `antiquotP` is the strictly more general
-    -- antiquotation than any in `p`.
-    -- If it is a category antiquotation, do not backtrack into the category at all as that would
-    -- run *all* parsers of the category, and trailing parsers will later be applied anyway.
-    orelseFnCore (antiquotBehavior := if isCatAntiquot then .acceptLhs else .takeLongest) antiquotP p c s
+    -- `antiquotBehavior` should not be `.merge`: antiquotation choice nodes are not useful here as
+    -- `antiquotP` is the strictly more general antiquotation than any in `p`.
+    orelseFnCore (antiquotBehavior := antiquotBehavior) antiquotP p c s
   else
     p c s
 
 /-- Optimized version of `mkAntiquot ... <|> p`. -/
 @[builtin_doc] def withAntiquot (antiquotP p : Parser) : Parser := {
   fn := withAntiquotFn antiquotP.fn p.fn
+  info := orelseInfo antiquotP.info p.info
+}
+
+/--
+Like `withAntiquot`, but uses `OrElseOnAntiquotBehavior.acceptLhs` instead of `.takeLongest`.
+This means that when the antiquotation parser `antiquotP` succeeds, `p` is not tried.
+This is useful when `p` has side effects on the parser stack that would not be undone by
+backtracking.
+-/
+@[builtin_doc] def withAntiquotAcceptLhs (antiquotP p : Parser) : Parser := {
+  fn := withAntiquotFn antiquotP.fn p.fn (antiquotBehavior := .acceptLhs)
   info := orelseInfo antiquotP.info p.info
 }
 
@@ -1960,7 +2001,9 @@ def leadingParserAux (kind : Name) (tables : PrattParsingTables) (behavior : Lea
   mkResult s iniSz
 
 def leadingParser (kind : Name) (tables : PrattParsingTables) (behavior : LeadingIdentBehavior) (antiquotParser : ParserFn) : ParserFn :=
-  withAntiquotFn (isCatAntiquot := true) antiquotParser (leadingParserAux kind tables behavior)
+  -- Do not backtrack into the category after a category antiquotation, as that would run *all*
+  -- parsers of the category, and trailing parsers will later be applied anyway.
+  withAntiquotFn (antiquotBehavior := .acceptLhs) antiquotParser (leadingParserAux kind tables behavior)
 
 def trailingLoopStep (tables : PrattParsingTables) (left : Syntax) (ps : List (Parser × Nat)) : ParserFn := fun c s =>
   longestMatchFn left (ps ++ tables.trailingParsers) c s

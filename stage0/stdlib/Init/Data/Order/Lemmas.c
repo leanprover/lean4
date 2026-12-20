@@ -13,69 +13,60 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-LEAN_EXPORT lean_object* l_Std_instTransLeOfIsPreorder(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_instTransLtOfLeOfLawfulOrderLT(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_instTransNotLtOfLawfulOrderLTOfTotalOfLe(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+LEAN_EXPORT lean_object* l_Classical_Order_instLT___redArg();
+LEAN_EXPORT lean_object* l_Classical_Order_instLT___redArg___boxed(lean_object*);
 LEAN_EXPORT lean_object* l_Classical_Order_instLT(lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr___redArg___lam__0(lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr___redArg(lean_object*);
 LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l_Std_instTransLeOfIsPreorder(lean_object* v_00_u03b1_1_, lean_object* v_inst_2_, lean_object* v_inst_3_){
+LEAN_EXPORT lean_object* l_Classical_Order_instLT___redArg(){
 _start:
 {
-lean_object* v___x_4_; 
-v___x_4_ = lean_box(0);
-return v___x_4_;
+lean_object* v___x_2_; 
+v___x_2_ = lean_box(0);
+return v___x_2_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_instTransLtOfLeOfLawfulOrderLT(lean_object* v_00_u03b1_5_, lean_object* v_inst_6_, lean_object* v_inst_7_, lean_object* v_inst_8_, lean_object* v_inst_9_){
+LEAN_EXPORT lean_object* l_Classical_Order_instLT___redArg___boxed(lean_object* v___dummy_3_){
 _start:
 {
-lean_object* v___x_10_; 
-v___x_10_ = lean_box(0);
-return v___x_10_;
+lean_object* v_res_4_; 
+v_res_4_ = l_Classical_Order_instLT___redArg();
+return v_res_4_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_instTransNotLtOfLawfulOrderLTOfTotalOfLe(lean_object* v_00_u03b1_11_, lean_object* v_x_12_, lean_object* v_inst_13_, lean_object* v_inst_14_, lean_object* v_inst_15_, lean_object* v_inst_16_){
+LEAN_EXPORT lean_object* l_Classical_Order_instLT(lean_object* v_00_u03b1_5_, lean_object* v_inst_6_){
 _start:
 {
-lean_object* v___x_17_; 
-v___x_17_ = lean_box(0);
-return v___x_17_;
+lean_object* v___x_7_; 
+v___x_7_ = lean_box(0);
+return v___x_7_;
 }
 }
-LEAN_EXPORT lean_object* l_Classical_Order_instLT(lean_object* v_00_u03b1_18_, lean_object* v_inst_19_){
+LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr___redArg___lam__0(lean_object* v_inst_8_, lean_object* v_a_9_, lean_object* v_b_10_){
 _start:
 {
-lean_object* v___x_20_; 
-v___x_20_ = lean_box(0);
-return v___x_20_;
+lean_object* v___x_11_; 
+v___x_11_ = lean_apply_2(v_inst_8_, v_a_9_, v_b_10_);
+return v___x_11_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr___redArg___lam__0(lean_object* v_inst_21_, lean_object* v_a_22_, lean_object* v_b_23_){
+LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr___redArg(lean_object* v_inst_12_){
 _start:
 {
-lean_object* v___x_24_; 
-v___x_24_ = lean_apply_2(v_inst_21_, v_a_22_, v_b_23_);
-return v___x_24_;
+lean_object* v___f_13_; 
+v___f_13_ = lean_alloc_closure((void*)(l_Std_instMaxSubtypeOfMaxEqOr___redArg___lam__0), 3, 1);
+lean_closure_set(v___f_13_, 0, v_inst_12_);
+return v___f_13_;
 }
 }
-LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr___redArg(lean_object* v_inst_25_){
+LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr(lean_object* v_00_u03b1_14_, lean_object* v_inst_15_, lean_object* v_inst_16_, lean_object* v_P_17_){
 _start:
 {
-lean_object* v___f_26_; 
-v___f_26_ = lean_alloc_closure((void*)(l_Std_instMaxSubtypeOfMaxEqOr___redArg___lam__0), 3, 1);
-lean_closure_set(v___f_26_, 0, v_inst_25_);
-return v___f_26_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_instMaxSubtypeOfMaxEqOr(lean_object* v_00_u03b1_27_, lean_object* v_inst_28_, lean_object* v_inst_29_, lean_object* v_P_30_){
-_start:
-{
-lean_object* v___f_31_; 
-v___f_31_ = lean_alloc_closure((void*)(l_Std_instMaxSubtypeOfMaxEqOr___redArg___lam__0), 3, 1);
-lean_closure_set(v___f_31_, 0, v_inst_28_);
-return v___f_31_;
+lean_object* v___f_18_; 
+v___f_18_ = lean_alloc_closure((void*)(l_Std_instMaxSubtypeOfMaxEqOr___redArg___lam__0), 3, 1);
+lean_closure_set(v___f_18_, 0, v_inst_15_);
+return v___f_18_;
 }
 }
 lean_object* runtime_initialize_Init_Data_Order_Factories(uint8_t builtin);

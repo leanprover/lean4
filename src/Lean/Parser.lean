@@ -31,6 +31,7 @@ builtin_initialize
   register_parser_alias (kind := numLitKind) "num" numLit
   register_parser_alias (kind := strLitKind) "str" strLit
   register_parser_alias (kind := charLitKind) "char" charLit
+  register_parser_alias (kind := byteStrLitKind) "byteStr" byteStrLit
   register_parser_alias (kind := nameLitKind) "name" nameLit
   register_parser_alias (kind := scientificLitKind) "scientific" scientificLit
   register_parser_alias (kind := identKind) ident
@@ -65,8 +66,9 @@ end Parser
 namespace PrettyPrinter
 namespace Parenthesizer
 
-set_option compiler.ignoreBorrowAnnotation true in
+
 -- Close the mutual recursion loop; see corresponding `[extern]` in the parenthesizer.
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_mk_antiquot_parenthesizer]
 def mkAntiquot.parenthesizer (name : String) (kind : SyntaxNodeKind) (anonymous := true) (isPseudoKind := true) : Parenthesizer :=
   Parser.mkAntiquot.parenthesizer name kind anonymous isPseudoKind
@@ -77,11 +79,12 @@ def mkAntiquot.parenthesizer (name : String) (kind : SyntaxNodeKind) (anonymous 
 @[builtin_parenthesizer num] def numLit.parenthesizer : Parenthesizer := Parser.Term.num.parenthesizer
 @[builtin_parenthesizer scientific] def scientificLit.parenthesizer : Parenthesizer := Parser.Term.scientific.parenthesizer
 @[builtin_parenthesizer char] def charLit.parenthesizer : Parenthesizer := Parser.Term.char.parenthesizer
+@[builtin_parenthesizer byteStr] def byteStrLit.parenthesizer : Parenthesizer := Parser.Term.byteStr.parenthesizer
 @[builtin_parenthesizer str] def strLit.parenthesizer : Parenthesizer := Parser.Term.str.parenthesizer
 
 open Lean.Parser
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_pretty_printer_parenthesizer_interpret_parser_descr]
 unsafe def interpretParserDescr : ParserDescr → CoreM Parenthesizer
   | ParserDescr.const n                             => getConstAlias parenthesizerAliasesRef n
@@ -103,7 +106,7 @@ end Parenthesizer
 
 namespace Formatter
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_mk_antiquot_formatter]
 def mkAntiquot.formatter (name : String) (kind : SyntaxNodeKind) (anonymous := true) (isPseudoKind := true) : Formatter :=
   Parser.mkAntiquot.formatter name kind anonymous isPseudoKind
@@ -112,11 +115,12 @@ def mkAntiquot.formatter (name : String) (kind : SyntaxNodeKind) (anonymous := t
 @[builtin_formatter num] def numLit.formatter : Formatter := Parser.Term.num.formatter
 @[builtin_formatter scientific] def scientificLit.formatter : Formatter := Parser.Term.scientific.formatter
 @[builtin_formatter char] def charLit.formatter : Formatter := Parser.Term.char.formatter
+@[builtin_formatter byteStr] def byteStrLit.formatter : Formatter := Parser.Term.byteStr.formatter
 @[builtin_formatter str] def strLit.formatter : Formatter := Parser.Term.str.formatter
 
 open Lean.Parser
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 @[export lean_pretty_printer_formatter_interpret_parser_descr]
 unsafe def interpretParserDescr : ParserDescr → CoreM Formatter
   | ParserDescr.const n                             => getConstAlias formatterAliasesRef n

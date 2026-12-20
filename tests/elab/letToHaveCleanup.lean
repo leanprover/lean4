@@ -224,7 +224,7 @@ Lean.Order.fix
     f
       (let m : Nat := n + 1;
       m))
-  fnPartialFixpoint._proof_2
+  fnPartialFixpoint._proof_1
 -/
 #guard_msgs in #print fnPartialFixpoint
 /--

@@ -10,7 +10,7 @@ open Lean
 #guard_msgs in
 #check mkNullNode #[]
 
-/-- info: @mkNullNode : optParam (Array Syntax) #[] → Syntax -/
+/-- info: @mkNullNode : (args : Array Syntax := #[]) → Syntax -/
 #guard_msgs in
 #check @mkNullNode
 

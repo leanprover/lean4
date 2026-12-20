@@ -15,7 +15,7 @@ namespace Lean
 /-!
 `forEachWhere p f e` is similar to `forEach f e`, but only applies `f` to subterms that satisfy the
 (pure) predicate `p`.
-It also uses the caching trick used at `FindExpr` and `ReplaceExpr`. This can be very effective
+It caches subterms by pointer as in `Expr.find?` and `Expr.replace`. This can be very effective
 if the number of subterms satisfying `p` is a small subset of the set of subterms.
 If `p` holds for most subterms, then it is more efficient to use `forEach f e`.
 -/
@@ -26,9 +26,7 @@ abbrev cacheSize : USize := 8192 - 1
 private def notAnExpr : Unit × Unit := ⟨⟨⟩, ⟨⟩⟩
 
 structure State where
-  /--
-  Implements caching trick similar to the one used at `FindExpr` and `ReplaceExpr`.
-  -/
+  /-- A direct-mapped cache indexed by expression address. -/
   visited : Array Expr   -- Remark: our "unsafe" implementation relies on the fact that `notAnExpr` is not a valid Expr
   /--
   Set of visited subterms that satisfy the predicate `p`.

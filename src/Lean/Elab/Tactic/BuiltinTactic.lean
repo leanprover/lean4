@@ -80,9 +80,9 @@ where
       if let some old := snap.old? then
         -- `tac` must be unchanged given the narrow above; let's reuse `finished`'s state!
         -- (access to `raw`: as above)
-        let oldParsed := old.val.get.transformed.raw
-        if let some state := oldParsed.finished.get.state? then
-          reusableResult? := some ((), state)
+        let oldFinished := old.val.get.transformed.raw.finished.get
+        if let some state := oldFinished.state? then
+          reusableResult? := some (oldFinished.exception?, state)
           -- only allow `next` reuse in this case
           oldNext? := old.val.get.next[0]?.map (⟨old.stx, ·⟩)
 
@@ -118,23 +118,33 @@ where
       -- producing at most one info tree as otherwise `getInfoTreeWithContext?` would panic.
       let trees ← getResetInfoTrees
       try
-        let (_, state) ← withRestoreOrSaveFull reusableResult?
+        let (exception?, state) ← withRestoreOrSaveFull reusableResult?
             -- set up nested reuse; `evalTactic` will check for `isIncrementalElab`
             (tacSnap? := some { old? := oldInner?, new := inner }) do
           Term.withReuseContext tac do
-            evalTactic tac
+            -- Failures are saved for reuse as well, keeping the state at the point of the throw.
+            -- Interrupts are not caught and thus never reused.
+            tryCatchRuntimeEx (do evalTactic tac; return none) (return some ·)
         finished.resolve {
           diagnostics := (← Language.Snapshot.Diagnostics.ofMessageLog
             (← Core.getAndEmptyMessageLog))
           infoTree? := (← Term.getInfoTreeWithContext?)
           state? := state
+          exception?
           moreSnaps := (← Core.getAndEmptySnapshotTasks)
         }
+        if let some ex := exception? then
+          throw ex
       finally
         -- New trees are not guarded by a transformation here so add back trailing eagerly. Unlikely
         -- to be a bottleneck but could be optimized by adding a transformation node to `InfoTree`.
         let trailing := untrimmedTac.getTrailing?.getD default
-        modifyInfoState fun s => { s with trees := trees ++ s.trees.map (·.addTrailing trailing) }
+        unless trailing.isEmpty do
+          -- Substitute info holes first so that term-level tactic blocks ending in the same token
+          -- as `tac` (e.g. `exact foo <| by ...`) regain the trailing whitespace as well.
+          modifyInfoState fun s => { s with
+            trees := s.trees.map (·.substitute s.assignment |>.addTrailing trailing) }
+        modifyInfoState fun s => { s with trees := trees ++ s.trees }
 
       withTheReader Term.Context ({ · with tacSnap? := some {
         new := next
@@ -202,6 +212,7 @@ private def getOptRotation (stx : Syntax) : Nat :=
   try
     pushScope
     let openDecls ← elabOpenDecl decl
+      (reportDeprecated := fun idStx declName => checkDeprecatedOpenedName idStx declName)
     withTheReader Core.Context (fun ctx => { ctx with openDecls := openDecls }) do
       evalTactic tac
   finally
@@ -269,17 +280,19 @@ def elabSetOption : Tactic := fun stx => do
 def evalTacticSeq : Tactic :=
   Term.withNarrowedArgTacticReuse (argIdx := 0) evalTactic
 
-partial def evalChoiceAux (tactics : Array Syntax) (i : Nat) : TacticM Unit :=
-  if h : i < tactics.size then
-    let tactic := tactics[i]
+partial def evalChoiceAux (choiceStx : Syntax) (i : Nat) : TacticM Unit :=
+  if i < choiceStx.getNumArgs then
+    let tactic := choiceStx.getArg i
     catchInternalId unsupportedSyntaxExceptionId
-      (evalTactic tactic)
-      (fun _ => evalChoiceAux tactics (i+1))
+      (do
+        evalTactic tactic
+        pushInfoLeaf <| .ofChoiceResolutionInfo { stx := choiceStx, chosenAltIdx := i })
+      (fun _ => evalChoiceAux choiceStx (i+1))
   else
     throwUnsupportedSyntax
 
 @[builtin_tactic choice] def evalChoice : Tactic := fun stx =>
-  evalChoiceAux stx.getArgs 0
+  evalChoiceAux stx 0
 
 @[builtin_tactic skip] def evalSkip : Tactic := fun _ => pure ()
 
@@ -447,7 +460,7 @@ where
         let e := (← fvarId.getValue?).get!
         let e' ← Tactic.elabTermEnsuringType v (← fvarId.getType)
         unless ← withAssignableSyntheticOpaque <| isDefEq e e' do
-          let (e, e') ← addPPExplicitToExposeDiff e e'
+          let (e, e') ← withAssignableSyntheticOpaque <| addPPExplicitToExposeDiff e e'
           throwErrorAt v "Provided term{indentExpr e'}\n\
             is not definitionally equal to{indentD m!"{Expr.fvar fvarId} := {e}"}"
         let mvars ← filterOldMVars (← getMVars e') mvarCounterSaved

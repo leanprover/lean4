@@ -29,7 +29,8 @@ variable {α : Type u} {β : α → Type v} {γ : α → Type w} {δ : Type x}
 /--
 Folds over the union of two maps in increasing comparator order. The callback receives
 `some` on exactly the sides containing the key, and is never called with two `none` values.
-A shared key is passed using the representative stored in the first map.
+A shared key is passed using the representative stored in the second map, as in `union`
+and `mergeWith`.
 
 The traversal takes `O(m + n)` time and `O(log m + log n)` additional space for balanced trees.
 It uses two traversal stacks without materializing lists of entries.
@@ -40,8 +41,8 @@ def foldl₂ [LawfulEqCmp cmp]
     (left : DTreeMap α β cmp) (right : DTreeMap α γ cmp) : δ :=
   letI : Ord α := ⟨cmp⟩
   Impl.foldl₂ (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv h => f acc a (some av)
-      (some (cast (congrArg γ (LawfulEqCmp.eq_of_compare h).symm) bv)))
+    (fun acc _ av b bv h =>
+      f acc b (some (cast (congrArg β (LawfulEqCmp.eq_of_compare h)) av)) (some bv))
     (fun acc b bv => f acc b none (some bv)) init left.inner right.inner
 
 /-- Ordered list specification for `foldl₂`. -/
@@ -51,8 +52,8 @@ theorem foldl₂_eq_foldl₂List [LawfulEqCmp cmp]
     foldl₂ f init left right =
       letI : Ord α := ⟨cmp⟩
       foldl₂List (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv h => f acc a (some av)
-      (some (cast (congrArg γ (LawfulEqCmp.eq_of_compare h).symm) bv)))
+    (fun acc _ av b bv h =>
+      f acc b (some (cast (congrArg β (LawfulEqCmp.eq_of_compare h)) av)) (some bv))
     (fun acc b bv => f acc b none (some bv)) init left.toList right.toList := by
   letI : Ord α := ⟨cmp⟩
   exact Impl.foldl₂_eq _ _ _ _ _ _
@@ -94,7 +95,7 @@ def foldl₂
     (left : DTreeMap α (fun _ => β) cmp) (right : DTreeMap α (fun _ => γ) cmp) : δ :=
   letI : Ord α := ⟨cmp⟩
   Impl.foldl₂ (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv _ => f acc a (some av) (some bv))
+    (fun acc _ av b bv _ => f acc b (some av) (some bv))
     (fun acc b bv => f acc b none (some bv)) init left.inner right.inner
 
 /-- Ordered list specification for `foldl₂`. -/
@@ -104,7 +105,7 @@ theorem foldl₂_eq
     foldl₂ f init left right =
       letI : Ord α := ⟨cmp⟩
       foldl₂List (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv _ => f acc a (some av) (some bv))
+    (fun acc _ av b bv _ => f acc b (some av) (some bv))
     (fun acc b bv => f acc b none (some bv)) init (DTreeMap.toList left) (DTreeMap.toList right) := by
   letI : Ord α := ⟨cmp⟩
   exact Impl.foldl₂_eq _ _ _ _ _ _

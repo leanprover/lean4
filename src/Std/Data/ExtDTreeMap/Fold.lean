@@ -50,8 +50,8 @@ theorem foldl₂_eq_foldl₂List [TransCmp cmp] [LawfulEqCmp cmp]
     foldl₂ f init left right =
       letI : Ord α := ⟨cmp⟩
       DTreeMap.Internal.foldl₂List (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv h => f acc a (some av)
-      (some (cast (congrArg γ (LawfulEqCmp.eq_of_compare h).symm) bv)))
+    (fun acc _ av b bv h =>
+      f acc b (some (cast (congrArg β (LawfulEqCmp.eq_of_compare h)) av)) (some bv))
     (fun acc b bv => f acc b none (some bv)) init left.toList right.toList :=
   left.inductionOn (fun _ => right.inductionOn (fun _ => DTreeMap.foldl₂_eq_foldl₂List f init _ _))
 

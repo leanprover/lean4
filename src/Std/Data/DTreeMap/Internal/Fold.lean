@@ -111,11 +111,11 @@ namespace Const
 
 variable {β : Type v} {γ : Type w}
 
-/-- Nondependent ordered list specification, using the left key on collisions. -/
+/-- Nondependent ordered list specification, using the right key on collisions. -/
 def foldl₂List (f : δ → α → Option β → Option γ → δ) (init : δ)
     (left : List (α × β)) (right : List (α × γ)) : δ :=
   Internal.foldl₂List (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv _ => f acc a (some av) (some bv))
+    (fun acc _ av b bv _ => f acc b (some av) (some bv))
     (fun acc b bv => f acc b none (some bv)) init
     (left.map (fun p => ⟨p.1, p.2⟩)) (right.map (fun p => ⟨p.1, p.2⟩))
 

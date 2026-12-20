@@ -33,8 +33,8 @@ def foldl₂ [LawfulEqCmp cmp]
     (left : Raw α β cmp) (right : Raw α γ cmp) : δ :=
   letI : Ord α := ⟨cmp⟩
   Impl.foldl₂ (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv h => f acc a (some av)
-      (some (cast (congrArg γ (LawfulEqCmp.eq_of_compare h).symm) bv)))
+    (fun acc _ av b bv h =>
+      f acc b (some (cast (congrArg β (LawfulEqCmp.eq_of_compare h)) av)) (some bv))
     (fun acc b bv => f acc b none (some bv)) init left.inner right.inner
 
 /-- Ordered list specification for `foldl₂`. -/
@@ -44,8 +44,8 @@ theorem foldl₂_eq_foldl₂List [LawfulEqCmp cmp]
     foldl₂ f init left right =
       letI : Ord α := ⟨cmp⟩
       foldl₂List (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv h => f acc a (some av)
-      (some (cast (congrArg γ (LawfulEqCmp.eq_of_compare h).symm) bv)))
+    (fun acc _ av b bv h =>
+      f acc b (some (cast (congrArg β (LawfulEqCmp.eq_of_compare h)) av)) (some bv))
     (fun acc b bv => f acc b none (some bv)) init left.toList right.toList := by
   letI : Ord α := ⟨cmp⟩
   exact Impl.foldl₂_eq _ _ _ _ _ _
@@ -88,7 +88,7 @@ def foldl₂
     (left : Raw α (fun _ => β) cmp) (right : Raw α (fun _ => γ) cmp) : δ :=
   letI : Ord α := ⟨cmp⟩
   Impl.foldl₂ (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv _ => f acc a (some av) (some bv))
+    (fun acc _ av b bv _ => f acc b (some av) (some bv))
     (fun acc b bv => f acc b none (some bv)) init left.inner right.inner
 
 /-- Ordered list specification for `foldl₂`. -/
@@ -98,7 +98,7 @@ theorem foldl₂_eq
     foldl₂ f init left right =
       letI : Ord α := ⟨cmp⟩
       foldl₂List (fun acc a av => f acc a (some av) none)
-    (fun acc a av _ bv _ => f acc a (some av) (some bv))
+    (fun acc _ av b bv _ => f acc b (some av) (some bv))
     (fun acc b bv => f acc b none (some bv)) init (DTreeMap.Raw.toList left) (DTreeMap.Raw.toList right) := by
   letI : Ord α := ⟨cmp⟩
   exact Impl.foldl₂_eq _ _ _ _ _ _

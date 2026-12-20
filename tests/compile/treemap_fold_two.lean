@@ -7,7 +7,7 @@ import Std.Data.TreeMap.Raw
 import Std.Data.DTreeMap.Raw
 
 /-! Joint tree folds visit the comparator union once, in order, with distinct value types,
-the left stored key on collisions, and no calls with both values absent. -/
+the right stored key on collisions (as in `union` and `mergeWith`), and no calls with both values absent. -/
 
 private def check (ok : Bool) : IO Unit :=
   unless ok do throw <| IO.userError "incorrect joint tree fold"
@@ -23,7 +23,15 @@ public def main : IO Unit := do
   let right := Std.ExtTreeMap.ofList [((2, 20), "two"), ((3, 31), "three")] cmp
   let result := left.foldl₂ (fun acc k a b => acc.push (k, a, b)) #[] right
   check (result == #[((1, 10), some 100, none), ((2, 20), none, some "two"),
-    ((3, 30), some 300, some "three")])
+    ((3, 31), some 300, some "three")])
+  let a := Std.TreeMap.ofList [((1, 0), "a")] cmp
+  let b := Std.TreeMap.ofList [((1, 1), "b")] cmp
+  check ((a.foldl₂ (fun acc k _ _ => acc.push k) #[] b).toList == (a.union b).keys)
+  check ((a.foldl₂ (fun acc k _ _ => acc.push k) #[] b).toList ==
+    (a.mergeWith (fun _ x y => x ++ y) b).keys)
+  let rawA := Std.TreeMap.Raw.ofList [((1, 0), "a")] cmp
+  let rawB := Std.TreeMap.Raw.ofList [((1, 1), "b")] cmp
+  check (rawA.foldl₂ (fun acc k _ _ => acc.push k) #[] rawB == #[(1, 1)])
   let left : Std.DTreeMap Nat (Vector Nat) := (∅ : Std.DTreeMap Nat (Vector Nat)).insert 1 #v[10]
   let right : Std.DTreeMap Nat (Vector String) :=
     (∅ : Std.DTreeMap Nat (Vector String)).insert 1 #v["one"]

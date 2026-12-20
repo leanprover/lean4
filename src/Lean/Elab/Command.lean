@@ -493,6 +493,7 @@ Interrupt and abort exceptions are caught but not logged.
 @[inherit_doc Core.wrapAsync]
 def wrapAsync {α β : Type} (act : α → CommandElabM β) (cancelTk? : Option IO.CancelToken) :
     CommandElabM (α → EIO Exception β) := do
+  Core.markEnvPersistentForAsync (← getEnv) (← getOptions)
   let ctx ← read
   let ctx := { ctx with cancelTk? }
   let (childNGen, parentNGen) := (← get).ngen.mkChild

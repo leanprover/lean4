@@ -141,6 +141,13 @@ def collectAndGet (c : Name) : M CollectedAxioms := do
   let some r := (← get).seen.find? c | panic! s!"collectAndGet: '{c}' not in seen after collect"
   return r
 
+/--
+Collect the axioms of each constant in `cs` in one traversal: the cache is shared, so dependencies
+common to several constants are walked only once.
+-/
+def collectMany (cs : Array Name) : M (Array CollectedAxioms) :=
+  cs.mapM collectAndGet
+
 end CollectAxioms
 
 /--
@@ -155,6 +162,17 @@ public def collectAxiomsCore [Monad m] [MonadEnv m] (constName : Name) (localOnl
   let env := (← getEnv).setExporting false
   return CollectAxioms.runM env (localOnly := localOnly) do
     CollectAxioms.collectAndGet constName
+
+/--
+Batched form of `collectAxiomsCore`: entry `i` of the result is `collectAxiomsCore consts[i]`. All
+constants share one traversal, so the common part of their dependency closures is walked once in
+total rather than once per constant.
+-/
+public def collectAxiomsCoreMany [Monad m] [MonadEnv m] (consts : Array Name)
+    (localOnly := false) : m (Array CollectedAxioms) := do
+  let env := (← getEnv).setExporting false
+  return CollectAxioms.runM env (localOnly := localOnly) do
+    CollectAxioms.collectMany consts
 
 namespace CollectAxioms
 
@@ -177,9 +195,7 @@ public def handleRequest (req : Request) (importArts : NameMap ImportArtifacts) 
   searchPathRef.set req.searchPath.toList
   let env ← importModules req.imports {} (level := .private) (arts := importArts)
     (loadExts := false)
-  let results := runM env do
-    req.consts.mapM collectAndGet
-  return results.map (·.axioms)
+  return (runM env (collectMany req.consts)).map (·.axioms)
 
 /-- Axioms of imported constants computed by `lake collect-axioms`, for the given imports. -/
 builtin_initialize resolvedRef : IO.Ref (Array Import × NameMap (Array Name)) ←
@@ -190,7 +206,7 @@ Collects the axioms of imported constants whose bodies are not loaded by running
 `lake collect-axioms` on the private data of the imported modules.
 -/
 def resolveImported (env : Environment) (fileName : String) (inServer : Bool)
-    (consts : Array Name) : IO (Array Name) := do
+    (consts : Array Name) : IO (NameMap (Array Name)) := do
   let imports := env.header.imports
   let (cachedImports, cached) ← resolvedRef.get
   -- `imports` should not change within a single worker process but let's just be safe in case of
@@ -220,7 +236,7 @@ def resolveImported (env : Environment) (fileName : String) (inServer : Bool)
     for c in missing, axs in results do
       cached := cached.insert c axs
     resolvedRef.set (imports, cached)
-  return consts.flatMap (cached.getD · #[])
+  return cached
 
 end CollectAxioms
 
@@ -246,6 +262,41 @@ public inductive CollectAxioms.OnUnresolved where
   deriving Inhabited, BEq
 
 /--
+Completes the results of `collectAxiomsCoreMany consts` according to `onUnresolved`. All unresolved
+constants are passed to a single `lake collect-axioms` run.
+-/
+def CollectAxioms.resolveMany [Monad m] [MonadEnv m] [MonadLog m] [MonadOptions m]
+    [MonadLiftT IO m] (consts : Array Name) (results : Array CollectedAxioms)
+    (onUnresolved : CollectAxioms.OnUnresolved) : m (Array (Array Name)) := do
+  let some i := results.findIdx? (!·.unresolved.isEmpty) | return results.map (·.axioms)
+  match onUnresolved with
+  | .ignore => return results.map (·.axioms)
+  | .error =>
+    let unresolved := results[i]!.unresolved
+    let shown := unresolved[:5].toArray.toList
+    let more := if unresolved.size > 5 then s!" and {unresolved.size - 5} more" else ""
+    (throw <| .userError s!"cannot collect the axioms of '{consts[i]!}': it depends on \
+      imported declarations whose bodies are not loaded, {shown}{more}. Pass \
+      `onUnresolved := .interactive` to collect their axioms via `lake collect-axioms` for \
+      display, or `onUnresolved := .ignore` to leave them out." : IO _)
+  | .interactive =>
+    let allUnresolved := results.foldl (init := ({} : NameSet)) fun acc r =>
+      CollectAxioms.insertArray acc r.unresolved
+    let env ← getEnv
+    let fileName ← getFileName
+    let inServer := Elab.inServer.get (← getOptions)
+    let resolved ← (show IO _ from
+      try
+        CollectAxioms.resolveImported env fileName inServer allUnresolved.toArray
+      catch e =>
+        throw <| .userError s!"failed to collect the axioms of imported declarations: {e}")
+    return results.map fun { axioms, unresolved } =>
+      if unresolved.isEmpty then axioms else
+        let all := unresolved.foldl (init := CollectAxioms.insertArray {} axioms) fun acc c =>
+          CollectAxioms.insertArray acc (resolved.getD c #[])
+        all.toArray.qsort Name.lt
+
+/--
 Collects all axioms transitively used by a constant.
 
 Under the module system, the proofs and non-exposed bodies of imported declarations are not
@@ -253,51 +304,26 @@ loaded. `onUnresolved` determines what happens if the constant depends on such d
 -/
 public def collectAxioms [Monad m] [MonadEnv m] [MonadLog m] [MonadOptions m] [MonadLiftT IO m]
     (constName : Name) (onUnresolved : CollectAxioms.OnUnresolved := .error) : m (Array Name) := do
-  let { axioms, unresolved } ← collectAxiomsCore constName
-  if unresolved.isEmpty then
-    return axioms
-  match onUnresolved with
-  | .ignore => return axioms
-  | .error =>
-    let shown := unresolved[:5].toArray.toList
-    let more := if unresolved.size > 5 then s!" and {unresolved.size - 5} more" else ""
-    (throw <| .userError s!"cannot collect the axioms of '{constName}': it depends on \
-      imported declarations whose bodies are not loaded, {shown}{more}. Pass \
-      `onUnresolved := .interactive` to collect their axioms via `lake collect-axioms` for \
-      display, or `onUnresolved := .ignore` to leave them out." : IO Unit)
-  | .interactive => pure ()
-  let env ← getEnv
-  let fileName ← getFileName
-  let inServer := Elab.inServer.get (← getOptions)
-  let resolved ← (show IO _ from
-    try
-      CollectAxioms.resolveImported env fileName inServer unresolved
-    catch e =>
-      throw <| .userError s!"failed to collect the axioms of imported declarations: {e}")
-  let all := resolved.foldl (init := axioms.foldl (·.insert ·) ({} : NameSet)) (·.insert ·)
-  return all.toArray.qsort Name.lt
+  let results ← CollectAxioms.resolveMany #[constName] #[← collectAxiomsCore constName] onUnresolved
+  return results[0]!
 
 /--
-Collect the axioms transitively used by each constant in `decls`, sharing a single traversal
-across all of them: one `runM` (so the per-call environment setup is done once) and one `seen`
-cache (so the common dependency closure is walked once in total, not once per constant). This is
-far faster than mapping `collectAxioms` over many declarations, which rebuilds the cache and
-redoes the setup on every call.
+Batched form of `collectAxioms`: entry `i` of the result holds the axioms used by `consts[i]`, with
+any axiom in `except` removed. This is much faster than mapping `collectAxioms` over many
+constants, which walks the shared part of their dependency closures again for every constant: here
+the traversal is shared, as is the single `lake collect-axioms` run for `onUnresolved :=
+.interactive`. With `onUnresolved := .error`, the error names the first constant that depends on
+imported declarations whose bodies are not loaded.
 
-The result is positional: entry `i` holds the axioms used by `decls[i]`, with any axiom in
-`except` removed. The shared cache stores full (unfiltered) axiom sets, so `except` affects only
-the returned arrays; passing an allowlist therefore leaves just the "unexpected" axioms (often
-none) per declaration. This is the same shared-state collection the olean exporter performs
-internally (see `exportEntriesFnEx`).
+Passing an allowlist as `except` leaves just the unexpected axioms of each constant, which for an
+audit is usually none.
 -/
-public def collectAxiomsMany [Monad m] [MonadEnv m]
-    (decls : Array Name) (except : NameSet := {}) : m (Array (Array Name)) := do
-  let env ← getEnv
-  let privateEnv := env.setExporting false
-  let s := exportedAxiomsExt.getState (asyncMode := .mainOnly) env
-  return CollectAxioms.runM privateEnv do
-    decls.mapM fun name => do
-      let axs ← CollectAxioms.collectAndGet s.find? name
-      return axs.filter (!except.contains ·)
+public def collectAxiomsMany [Monad m] [MonadEnv m] [MonadLog m] [MonadOptions m]
+    [MonadLiftT IO m] (consts : Array Name) (onUnresolved : CollectAxioms.OnUnresolved := .error)
+    (except : NameSet := {}) : m (Array (Array Name)) := do
+  let results ← CollectAxioms.resolveMany consts (← collectAxiomsCoreMany consts) onUnresolved
+  if except.isEmpty then
+    return results
+  return results.map (·.filter (!except.contains ·))
 
 end Lean

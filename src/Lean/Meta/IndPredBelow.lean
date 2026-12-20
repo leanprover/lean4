@@ -320,10 +320,11 @@ This function adds an additional `below` discriminant to a matcher application a
 alternative with the provided `transformAlt` function. The provided recursion context is used for
 finding below proofs that correspond to discriminants and is extended with new proofs when calling
 `transformAlt`. `belowParams` should contain parameters and motives for `below` applications where
-the first `nrealParams` are parameters and the remaining are motives.
+the first `nrealParams` are parameters and the remaining are motives. `belowLevels` are the universe
+levels of the inductive group, used to instantiate all `below` inductives.
 -/
-public partial def mkBelowMatcher (matcherApp : MatcherApp) (belowParams : Array Expr) (nrealParams : Nat)
-    (ctx : RecursionContext) (transformAlt : RecursionContext → Expr → MetaM Expr) :
+public partial def mkBelowMatcher (matcherApp : MatcherApp) (belowLevels : List Level)
+    (belowParams : Array Expr) (nrealParams : Nat) (ctx : RecursionContext) (transformAlt : RecursionContext → Expr → MetaM Expr) :
     MetaM (Option (Expr × MetaM Unit)) :=
   withTraceNode `Meta.IndPredBelow.match (fun _ => return m!"{matcherApp.toExpr} and {belowParams}") do
   let mut input ← getMkMatcherInputInContext matcherApp (unfoldNamed := false)
@@ -432,9 +433,9 @@ where
     let type ← inferType h
     forallTelescopeReducing (whnfType := true) type fun moreVars body => do
       body.withApp fun f args => do
-        let .const nm us := f | throwError "expected constant application at {type}"
+        let .const nm _ := f | throwError "expected constant application at {type}"
         let ind ← getConstInfoInduct nm
-        let tgtType := mkAppN (.const belowIndName us) belowParams
+        let tgtType := mkAppN (.const belowIndName belowLevels) belowParams
         let tgtType := mkAppN tgtType (args.extract ind.numParams)
         let tgtType := .app tgtType (mkAppN h moreVars)
         mkForallFVars moreVars tgtType
@@ -453,12 +454,12 @@ where
   convertToBelow (belowIndName : Name) (originalPattern : Pattern) (var? : Option Expr) :
       StateRefT (Array NewDecl) MetaM (Pattern × Pattern) := do
     match originalPattern with
-    | .ctor ctorName us params fields =>
+    | .ctor ctorName _ _ fields =>
       withTraceNode `Meta.IndPredBelow.match (fun _ => return m!"pattern {← originalPattern.toExpr} to {belowIndName}") do
       let ctorInfo ← getConstInfoCtor ctorName
       let shortCtorName := ctorName.replacePrefix ctorInfo.induct .anonymous
       let belowCtor ← getConstInfoCtor (belowIndName ++ shortCtorName)
-      let type := belowCtor.instantiateTypeLevelParams us
+      let type := belowCtor.instantiateTypeLevelParams belowLevels
       let fieldExprs ← fields.toArray.mapM (·.toExpr)
       trace[Meta.IndPredBelow.match] "instantiate {type} with {belowParams} {fieldExprs}}"
       let type ← instantiateForall type belowParams
@@ -486,7 +487,7 @@ where
           belowFields := belowFields.push belowPattern
           belowFields := belowFields.push (.var vars[i + 1]!.fvarId!)
           i := i + 2
-        let ctor := .ctor belowCtor.name us belowParams.toList belowFields.toList
+        let ctor := .ctor belowCtor.name belowLevels belowParams.toList belowFields.toList
         let ctorExpr ← originalPattern.toExpr
         return (.inaccessible ctorExpr, ctor)
     | .as varId p hId =>

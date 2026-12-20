@@ -56,7 +56,7 @@ info: Vec.match_on_same_ctor.eq_2.{u_1, u} {α : Type u}
   {motive : {a : Nat} → (t t_1 : Vec α a) → t.ctorIdx = t_1.ctorIdx → Sort u_1} (a✝ : α) (n : Nat) (a✝¹ : Vec α n)
   (a'✝ : α) (a'✝¹ : Vec α n) (nil : Unit → motive nil nil ⋯)
   (cons : (a : α) → {n : Nat} → (a_1 : Vec α n) → (a' : α) → (a'_1 : Vec α n) → motive (cons a a_1) (cons a' a'_1) ⋯) :
-  (match n + 1, Vec.cons a✝ a✝¹, Vec.cons a'✝ a'✝¹ with
+  (match n + 1, Vec.cons a✝ a✝¹, Vec.cons a'✝ a'✝¹, ⋯ with
     | 0, Vec.nil, Vec.nil, ⋯ => nil ()
     | n + 1, Vec.cons a a_1, Vec.cons a' a'_1, ⋯ => cons a a_1 a' a'_1) =
     cons a✝ a✝¹ a'✝ a'✝¹
@@ -91,7 +91,7 @@ termination_by structural x
 info: theorem Vec.decEqVec.eq_def.{u_1} : ∀ {α : Type u_1} {a : Nat} [inst : DecidableEq α] (x x_1 : Vec α a),
   x.decEqVec x_1 =
     if h : x.ctorIdx = x_1.ctorIdx then
-      match a, x, x_1 with
+      match a, x, x_1, h with
       | 0, Vec.nil, Vec.nil, ⋯ => isTrue ⋯
       | x + 1, Vec.cons a_1 a_2, Vec.cons b b_1, ⋯ =>
         if h_1 : a_1 = b then

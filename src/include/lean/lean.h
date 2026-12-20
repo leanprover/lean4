@@ -1548,7 +1548,8 @@ static inline uint64_t lean_byte_array_uget_uint64_be(b_lean_obj_arg a, size_t i
 #else
     assert(i + 8 <= lean_sarray_size(a));
     uint8_t const * p = lean_sarray_cptr(a) + i;
-    return ((uint64_t)p[0] << 56) | ((uint64_t)p[1] << 48) | ((uint64_t)p[2] << 40) | ((uint64_t)p[3] << 32) | ((uint64_t)p[4] << 24) | ((uint64_t)p[5] << 16) | ((uint64_t)p[6] << 8) | (uint64_t)p[7];
+    return ((uint64_t)p[0] << 56) | ((uint64_t)p[1] << 48) | ((uint64_t)p[2] << 40) | ((uint64_t)p[3] << 32) |
+        ((uint64_t)p[4] << 24) | ((uint64_t)p[5] << 16) | ((uint64_t)p[6] << 8) | (uint64_t)p[7];
 #endif
 }
 

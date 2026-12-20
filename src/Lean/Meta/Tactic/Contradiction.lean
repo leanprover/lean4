@@ -204,7 +204,7 @@ def _root_.Lean.MVarId.contradictionCore (mvarId : MVarId) (config : Contradicti
           isEq := true
           if let some lhsCtor ← matchConstructorApp? lhs then
           if let some rhsCtor ← matchConstructorApp? rhs then
-          if lhsCtor.name != rhsCtor.name then
+          if lhsCtor.name != rhsCtor.name && (← isLargeEliminating lhsCtor.induct) then
             mvarId.assign (← mkNoConfusion (← mvarId.getType) localDecl.toExpr)
             return true
         let mut isHEq := false
@@ -213,7 +213,7 @@ def _root_.Lean.MVarId.contradictionCore (mvarId : MVarId) (config : Contradicti
           isHEq := true
           if let some lhsCtor ← matchConstructorApp? lhs then
           if let some rhsCtor ← matchConstructorApp? rhs then
-          if lhsCtor.name != rhsCtor.name then
+          if lhsCtor.name != rhsCtor.name && (← isLargeEliminating lhsCtor.induct) then
             if (← isDefEq α β) then
               mvarId.assign (← mkNoConfusion (← mvarId.getType) (← mkEqOfHEq localDecl.toExpr))
               return true

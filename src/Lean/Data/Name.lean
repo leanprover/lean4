@@ -20,7 +20,8 @@ namespace Lean
 
 namespace Name
 -- Remark: we export the `Name.hash` to make sure it matches the hash implemented in C++
-@[export lean_name_hash_exported] def hashEx : Name → UInt64 :=
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_name_hash_exported] def hashEx : @& Name → UInt64 :=
   Name.hash
 
 def getPrefix : Name → Name
@@ -90,8 +91,8 @@ instance [Pure m] : Std.Iterator RevComponentIterator m Name where
 
 private def finitenessRelation [Pure m] :
     Std.Iterators.FinitenessRelation RevComponentIterator m where
-  Rel := InvImage WellFoundedRelation.rel (·.internalState.rest.getNumParts)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (·.internalState.rest.getNumParts)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨_, h, rfl⟩ := h
     obtain ⟨⟨n⟩⟩ := it
@@ -146,8 +147,8 @@ instance [Pure m] : Std.Iterator ComponentIterator m Name where
 
 private def finitenessRelation [Pure m] :
     Std.Iterators.FinitenessRelation ComponentIterator m where
-  Rel := InvImage WellFoundedRelation.rel (·.internalState.pos)
-  wf := InvImage.wf _ WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (·.internalState.pos)
+  wellFounded := WellFounded.invImage _ WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨_, h, rfl⟩ := h
     obtain ⟨⟨_, _ | k, _⟩⟩ := it <;> cases h

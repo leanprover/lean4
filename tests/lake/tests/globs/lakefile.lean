@@ -9,3 +9,6 @@ lean_lib TBA where
 
 lean_lib Test where
   globs := #[`Test.+]
+
+lean_lib Sorted where
+  globs := #[`Sorted.+]

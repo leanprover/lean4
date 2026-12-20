@@ -167,7 +167,7 @@ def paramWFRel (args : Array Expr) (x : Expr) : MetaM ParamWFRel := do
     let u ← getLevel t
     let wfi ← synthInstance (.app (.const ``WellFoundedRelation [u]) t)
     let soi ← synthInstance (.app (.const ``SizeOf [u]) t)
-    if ← isDefEq wfi (mkApp2 (.const ``sizeOfWFRel [u]) t soi) then
+    if ← isDefEq wfi (mkApp2 (.const ``WellFoundedRelation.sizeOf [u]) t soi) then
       return .sizeOf
     else
       return .custom
@@ -461,7 +461,7 @@ Given a `GuessLexRel`, produce a binary `Expr` that relates two values of type `
 using the `WellFoundedRelation` instance of `α` for `<`. There is no `≤` for arbitrary relations.
 -/
 def GuessLexRel.toWFRel (α : Expr) : GuessLexRel → MetaM Expr
-  | lt => mkAppOptM ``WellFoundedRelation.rel #[α, none]
+  | lt => mkAppOptM ``WellFoundedRelation.Rel #[α, none]
   | eq => mkAppOptM ``Eq #[α]
   | le | no_idea => unreachable!
 

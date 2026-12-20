@@ -125,6 +125,11 @@ public def find? (t : ConstTrie α) (n : Name) : Option α :=
   let path := prefixesOf n
   t.findAux path path.size
 
+/-- The value of `n` in the first of the given trees that contains it. -/
+public def findFirst? (trees : Array (Nat × ConstTrie α)) (n : Name) : Option α :=
+  let path := prefixesOf n
+  trees.findSome? fun (_, t) => t.findAux path path.size
+
 public def foldlM [Monad m] (t : ConstTrie α) (f : σ → Name → α → m σ) (init : σ) :
     m σ := do
   match t with

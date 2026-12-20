@@ -2402,8 +2402,8 @@ else
 lean_object* v_val_711_; lean_object* v___x_712_; 
 lean_dec_ref(v_type_658_);
 lean_dec(v_userName_657_);
-lean_dec(v_mvarId_653_);
 lean_dec_ref_known(v_e_649_, 1);
+lean_dec(v_mvarId_653_);
 v_val_711_ = lean_ctor_get(v___x_663_, 0);
 lean_inc(v_val_711_);
 lean_dec_ref_known(v___x_663_, 1);
@@ -3780,6 +3780,7 @@ v___x_1088_ = 0;
 v___x_1089_ = l_Lean_LocalContext_mkLambda(v_lctx_1055_, v_fvars_1058_, v_fst_1053_, v___x_1087_, v___x_1088_);
 lean_dec(v_fst_1053_);
 lean_dec_ref(v_fvars_1058_);
+lean_dec_ref(v_lctx_1055_);
 v___x_1090_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_1090_, 0, v_paramNames_1057_);
 lean_ctor_set(v___x_1090_, 1, v_mvars_1059_);

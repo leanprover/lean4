@@ -317,12 +317,12 @@ protected def UInt16.shiftRight (a b : UInt16) : UInt16 := ⟨a.toBitVec >>> (UI
 Strict inequality of 16-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-protected def UInt16.lt (a b : UInt16) : Prop := a.toBitVec < b.toBitVec
+protected def UInt16.LT (a b : UInt16) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of 16-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt16.le (a b : UInt16) : Prop := a.toBitVec ≤ b.toBitVec
+protected def UInt16.LE (a b : UInt16) : Prop := a.toBitVec ≤ b.toBitVec
 
 instance : Add UInt16       := ⟨UInt16.add⟩
 instance : Sub UInt16       := ⟨UInt16.sub⟩
@@ -334,8 +334,20 @@ set_option linter.deprecated false in
 instance : HMod UInt16 Nat UInt16 := ⟨UInt16.modn⟩
 
 instance : Div UInt16       := ⟨UInt16.div⟩
-instance : LT UInt16        := ⟨UInt16.lt⟩
-instance : LE UInt16        := ⟨UInt16.le⟩
+instance : LT UInt16        := ⟨UInt16.LT⟩
+instance : LE UInt16        := ⟨UInt16.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated UInt8.LT (since := "2026-12-11")] protected abbrev UInt8.lt := @UInt8.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt8.LE (since := "2026-12-11")] protected abbrev UInt8.le := @UInt8.LE
+
+set_option linter.missingDocs false in
+@[deprecated UInt16.LT (since := "2026-12-11")] protected abbrev UInt16.lt := @UInt16.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt16.LE (since := "2026-12-11")] protected abbrev UInt16.le := @UInt16.LE
 
 /--
 Bitwise complement, also known as bitwise negation, for 16-bit unsigned integers. Usually accessed
@@ -513,12 +525,18 @@ natural numbers. Usually accessed via the `<` operator.
 -/
 -- These need to be exposed as `Init.Prelude` already has an instance for bootstrapping purposes and
 -- they should be defeq
-protected def UInt32.lt (a b : UInt32) : Prop := a.toBitVec < b.toBitVec
+protected def UInt32.LT (a b : UInt32) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of 32-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt32.le (a b : UInt32) : Prop := a.toBitVec ≤ b.toBitVec
+protected def UInt32.LE (a b : UInt32) : Prop := a.toBitVec ≤ b.toBitVec
+
+set_option linter.missingDocs false in
+@[deprecated UInt32.LT (since := "2026-12-11")] protected abbrev UInt32.lt := @UInt32.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt32.LE (since := "2026-12-11")] protected abbrev UInt32.le := @UInt32.LE
 
 instance : Mul UInt32       := ⟨UInt32.mul⟩
 instance : Pow UInt32 Nat   := ⟨UInt32.pow⟩
@@ -594,54 +612,6 @@ This function is overridden at runtime with an efficient implementation.
 -/
 @[extern "lean_uint64_mul", implicit_reducible]
 protected def UInt64.mul (a b : UInt64) : UInt64 := ⟨a.toBitVec * b.toBitVec⟩
-
-/--
-Returns the high 64 bits of the 128-bit product of two 64-bit unsigned integers.
-
-This function is overridden at runtime with an efficient implementation.
--/
-@[extern "lean_uint64_mul_hi"]
-def UInt64.mulHi (a b : UInt64) : UInt64 :=
-  UInt64.ofNat (a.toNat * b.toNat / UInt64.size)
-
-/--
-Returns the 128-bit product of two 64-bit unsigned integers as the pair `(low, high)` of its low and
-high 64-bit words, so that `low.toNat + 2 ^ 64 * high.toNat = a.toNat * b.toNat`. The low word is
-`a * b` and the high word is `a.mulHi b`.
-
-This function is compiled using `UInt64.mulFullImpl`.
--/
-noncomputable def UInt64.mulFull (a b : UInt64) : UInt64 × UInt64 :=
-  let product := a.toNat * b.toNat
-  (UInt64.ofNat product, UInt64.ofNat (product / UInt64.size))
-
-/--
-Adds two 64-bit unsigned integers and an incoming carry bit, returning the pair `(sum, carryOut)`
-where `sum = a + b + carry.toUInt64` wraps around on overflow and `carryOut` is `true` exactly when
-`2 ^ 64 ≤ a.toNat + b.toNat + carry.toNat`, so that
-`sum.toNat + 2 ^ 64 * carryOut.toNat = a.toNat + b.toNat + carry.toNat`.
-
-This function is compiled using `UInt64.addCarryImpl`.
--/
-noncomputable def UInt64.addCarry (a b : UInt64) (carry : Bool) : UInt64 × Bool :=
-  let sum := a.toNat + b.toNat + carry.toNat
-  (UInt64.ofNat sum, decide (UInt64.size ≤ sum))
-
-/--
-Computes `a - b - borrow` for 64-bit unsigned integers and an incoming borrow bit, returning the pair
-`(difference, borrowOut)` where `difference = a - b - borrow.toUInt64` wraps around on underflow and
-`borrowOut` is `true` exactly when `a.toNat < b.toNat + borrow.toNat`, so that
-`difference.toNat + b.toNat + borrow.toNat = a.toNat + 2 ^ 64 * borrowOut.toNat`.
-
-This function is compiled using `UInt64.subBorrowImpl`.
--/
-noncomputable def UInt64.subBorrow (a b : UInt64) (borrow : Bool) : UInt64 × Bool :=
-  let subtrahend := b.toNat + borrow.toNat
-  if subtrahend ≤ a.toNat then
-    (UInt64.ofNat (a.toNat - subtrahend), false)
-  else
-    (UInt64.ofNat (UInt64.size + a.toNat - subtrahend), true)
-
 /--
 Unsigned division for 64-bit unsigned integers, discarding the remainder. Usually accessed
 via the `/` operator.
@@ -730,12 +700,12 @@ protected def UInt64.shiftRight (a b : UInt64) : UInt64 := ⟨a.toBitVec >>> (UI
 Strict inequality of 64-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-protected def UInt64.lt (a b : UInt64) : Prop := a.toBitVec < b.toBitVec
+protected def UInt64.LT (a b : UInt64) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of 64-bit unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-protected def UInt64.le (a b : UInt64) : Prop := a.toBitVec ≤ b.toBitVec
+protected def UInt64.LE (a b : UInt64) : Prop := a.toBitVec ≤ b.toBitVec
 
 instance : Add UInt64       := ⟨UInt64.add⟩
 instance : Sub UInt64       := ⟨UInt64.sub⟩
@@ -747,8 +717,14 @@ set_option linter.deprecated false in
 instance : HMod UInt64 Nat UInt64 := ⟨UInt64.modn⟩
 
 instance : Div UInt64       := ⟨UInt64.div⟩
-instance : LT UInt64        := ⟨UInt64.lt⟩
-instance : LE UInt64        := ⟨UInt64.le⟩
+instance : LT UInt64        := ⟨UInt64.LT⟩
+instance : LE UInt64        := ⟨UInt64.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated UInt64.LT (since := "2026-12-11")] protected abbrev UInt64.lt := @UInt64.LT
+
+set_option linter.missingDocs false in
+@[deprecated UInt64.LE (since := "2026-12-11")] protected abbrev UInt64.le := @UInt64.LE
 
 /--
 Bitwise complement, also known as bitwise negation, for 64-bit unsigned integers. Usually accessed
@@ -819,22 +795,6 @@ attribute [instance] UInt64.decLt UInt64.decLe
 
 instance : Max UInt64 := maxOfLe
 instance : Min UInt64 := minOfLe
-
-/-- Implementation of `UInt64.mulFull` using wrapping arithmetic, see `UInt64.mulFull_eq_mulFullImpl`. -/
-@[inline] def UInt64.mulFullImpl (a b : UInt64) : UInt64 × UInt64 :=
-  (a * b, a.mulHi b)
-
-/-- Implementation of `UInt64.addCarry` using wrapping arithmetic, see `UInt64.addCarry_eq_addCarryImpl`. -/
-@[inline] def UInt64.addCarryImpl (a b : UInt64) (carry : Bool) : UInt64 × Bool :=
-  let sum := a + b
-  let result := sum + carry.toUInt64
-  (result, sum < a || result < sum)
-
-/-- Implementation of `UInt64.subBorrow` using wrapping arithmetic, see `UInt64.subBorrow_eq_subBorrowImpl`. -/
-@[inline] def UInt64.subBorrowImpl (a b : UInt64) (borrow : Bool) : UInt64 × Bool :=
-  let difference := a - b
-  let result := difference - borrow.toUInt64
-  (result, a < b || difference < borrow.toUInt64)
 
 /-- Converts a `Fin USize.size` into the corresponding `USize`. -/
 @[inline] def USize.ofFin (a : Fin USize.size) : USize := ⟨⟨a⟩⟩

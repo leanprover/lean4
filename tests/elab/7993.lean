@@ -70,7 +70,7 @@ open Foo in
 example := b.bar
 
 set_option linter.deprecated false in
-@[deprecated Foo.bar_rfl (since := "2025-01-01")]
+@[deprecated Foo.bar_rfl +typeChanged (since := "2025-01-01")]
 theorem Bar.bar_rfl : Bar.bar = Bar.bar := rfl
 
 /--

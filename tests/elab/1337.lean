@@ -4,7 +4,7 @@ theorem n_minus_one_le_n {n : Nat} : n > 0 → n - 1 < n := by
   | succ n =>
     intros
     rw [Nat.add_sub_cancel]
-    apply Nat.le.refl
+    apply Nat.LE.refl
 
 partial def foo : Array Int → Int
   | arr => Id.run do

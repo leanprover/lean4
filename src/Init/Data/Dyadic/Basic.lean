@@ -462,7 +462,7 @@ theorem roundDown_eq_self_of_le {x : Dyadic} {prec : Int} (h : x.precision ≤ s
   rcases x with _ | ⟨n, k, hn⟩
   · rfl
   · simp only [precision] at h
-    obtain ⟨a, rfl⟩ := h.dest
+    obtain ⟨a, rfl⟩ := Int.exists_add_eq_of_le h
     rcases a with _ | a
     · simp [roundDown, ofOdd_eq_ofIntWithPrec]
     · have : k - (k + (a + 1 : Nat)) = Int.negSucc a := by omega

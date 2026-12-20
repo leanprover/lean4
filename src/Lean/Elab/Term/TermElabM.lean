@@ -236,8 +236,10 @@ structure SavedState where
 
 /-- Snapshot after finishing execution of a tactic. -/
 structure TacticFinishedSnapshot extends Language.Snapshot where
-  /-- State saved for reuse, if no fatal exception occurred. -/
+  /-- State saved for reuse, unless the tactic was interrupted. -/
   state? : Option SavedState
+  /-- Exception thrown by the tactic, if any. Reuse restores `state?` and rethrows it. -/
+  exception? : Option Exception := none
   /-- Untyped snapshots from `logSnapshotTask`, saved at this level for cancellation. -/
   moreSnaps : Array (SnapshotTask SnapshotTree)
 
@@ -1107,7 +1109,7 @@ private def applyAttributesCore
   if declName == .anonymous then
     return
   -- Like the declaration's body, its attributes may refer to deprecated constants if it is deprecated
-  let isDeprecated := Linter.isDeprecated (← getEnv) declName || attrs.any (·.name == `deprecated)
+  let isDeprecated := Linter.isDeprecated (← getEnv) declName || attrs.any (·.marksDeprecated)
   (if isDeprecated then withoutCheckDeprecated else id) <| withDeclName declName do
     for attr in attrs do
       -- Use same visibility as for other signature elements, independent of call site
@@ -1823,6 +1825,11 @@ private def isNoImplicitLambda (stx : Syntax) : Bool :=
 private def isTypeAscription (stx : Syntax) : Bool :=
   stx.isOfKind ``Parser.Term.typeAscription
 
+/-- Raw terms are fully explicit. `show_raw_term e` adds implicit lambdas when elaborating `e`,
+so that they show up in the suggested raw term. -/
+private def isRawTerm (stx : Syntax) : Bool :=
+  stx.isOfKind ``Parser.Term.rawTerm || stx.isOfKind ``Parser.Term.showRawTerm
+
 def hasNoImplicitLambdaAnnotation (type : Expr) : Bool :=
   annotation? `noImplicitLambda type |>.isSome
 
@@ -1837,7 +1844,7 @@ def blockImplicitLambda (stx : Syntax) : Bool :=
   let stx := Parser.Term.dropParens stx
   -- TODO: make it extensible
   isExplicit stx || isExplicitApp stx || isLambdaWithImplicit stx || isHole stx || isTacticBlock stx ||
-  isNoImplicitLambda stx || isTypeAscription stx
+  isNoImplicitLambda stx || isTypeAscription stx || isRawTerm stx
 
 /-- Return true iff `stx` is a `Syntax.ident`, and it is a local variable. -/
 def isLocalIdent? (stx : Syntax) : TermElabM (Option Expr) :=

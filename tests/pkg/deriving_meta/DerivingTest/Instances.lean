@@ -17,6 +17,9 @@ instance : ToData Int where
 instance : ToData String where
   convert := .string
 
+instance : ToData ByteArray where
+  convert b := .string b.quote
+
 instance : ToData UInt8 where
   convert x := .nat x.toNat
 
@@ -55,6 +58,7 @@ instance [DecidableEq α] : LawfulFirstDiff α where
 instance : FirstDiff Nat := FirstDiff.atomic
 instance : FirstDiff Int := FirstDiff.atomic
 instance : FirstDiff String := FirstDiff.atomic
+instance : FirstDiff ByteArray := FirstDiff.atomic
 instance : FirstDiff UInt8 := FirstDiff.atomic
 instance : FirstDiff UInt16 := FirstDiff.atomic
 instance : FirstDiff UInt32 := FirstDiff.atomic
@@ -129,6 +133,9 @@ instance : Default USize where
 instance : Default String where
   default := ""
 
+instance : Default ByteArray where
+  default := .empty
+
 instance : Transform Nat where
   transform n := n ^^^ 1
 
@@ -181,6 +188,12 @@ instance : Transform String where
   transform s := .ofList s.toList.reverse
 
 instance : IsInvolution String where
+  transform_transform := by simp [Transform.transform]
+
+instance : Transform ByteArray where
+  transform b := ⟨b.data.reverse⟩
+
+instance : IsInvolution ByteArray where
   transform_transform := by simp [Transform.transform]
 
 instance [Transform α] : Transform (Array α) where

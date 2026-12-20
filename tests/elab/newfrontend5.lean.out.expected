@@ -11,7 +11,7 @@ has type
 but is expected to have type
   β✝ → β✝
 let g := @id;
-foo g true : Bool
+foo (@g) true : Bool
 foo (fun {β} => id) true : Bool
 foo (@id) true : Bool
 foo (fun {β} b => b) true : Bool
@@ -44,7 +44,7 @@ let f := fun x =>
     (@OfNat.ofNat Nat (nat_lit 1)
       (instOfNatNat (nat_lit 1)))) : optParam Nat (@OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10)))
 fun x =>
-  x : optParam Nat (@OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10))) →
+  x : (x : Nat := @OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10))) →
   optParam Nat (@OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10)))
 have x := @OfNat.ofNat Nat (nat_lit 10) (instOfNatNat (nat_lit 10));
 @HAdd.hAdd Nat Nat Nat (@instHAdd Nat instAddNat) x (@OfNat.ofNat Nat (nat_lit 1) (instOfNatNat (nat_lit 1))) : Nat

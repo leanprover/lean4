@@ -78,16 +78,20 @@ public def tryElabForwardApp? (e : Term) (dec : DoElemCont) : DoElabM (Option Ex
     let probeExpr ← Term.elabTerm (← `($headApp $forwardedStx)) none
     pure (forwarded, probeExpr)
   validateForwarder headApp forwarded probeExpr
-  let bodyInfo ← inferControlInfoSeq arg.body (← read).controlInfoCache
+  let bodyInfo ← inferControlInfoSeq arg.body
   let forwarder ← EffectForwarder.ofCont bodyInfo dec
+  let (binders, _, isPattern) ←
+    liftMacroM <| Term.expandFunBinders (arg.binders.map (·.raw)) (← `(_))
+  if isPattern then
+    throwError "\
+      A `do←` binder must be a variable. Bind a variable and `match` on it in the body."
+  -- `expandFunBinders` leaves identifiers, holes and bracketed binders, which list their
+  -- identifiers in argument 1.
+  checkMutVarsForShadowing <| binders.flatMap fun b =>
+    (if b.isIdent then #[b] else b[1].getArgs.filter (·.isIdent)).map (⟨·⟩)
   let liftedBody ← controlAtTermElabM fun runInBase => do
     -- The binders take their types from the wrapper's body slot.
     let slotType ← instantiateMVars (← inferType forwarded)
-    let (binders, _, isPattern) ←
-      liftMacroM <| Term.expandFunBinders (arg.binders.map (·.raw)) (← `(_))
-    if isPattern then
-      throwError "\
-        A `do←` binder must be a variable. Bind a variable and `match` on it in the body."
     Term.elabFunBinders binders (some slotType) fun bsExpr _ => runInBase do
       mkLambdaFVars bsExpr (← forwarder.lift (elabDoSeq arg.body))
   unless ← forwarded.mvarId!.checkedAssign liftedBody do

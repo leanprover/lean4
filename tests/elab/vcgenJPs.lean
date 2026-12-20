@@ -274,6 +274,7 @@ theorem wide_triple : ⦃ fun _ => True ⦄ wide x ⦃ fun r => ⌜r > 1⌝ ⦄ 
 trace: case vc1
 b : Nat → Bool
 s₀ s✝¹ : Nat
+a✝ : s✝¹ = s₀
 x✝ : PUnit
 s✝ : Nat
 h✝¹ : ∃ z, s✝ = s₀ + z ∧ (b 0 = true ∧ z = 1 ∨ ¬b 0 = true ∧ z = 2)
@@ -283,6 +284,7 @@ h✝ : b 1 = true
 case vc2
 b : Nat → Bool
 s₀ s✝¹ : Nat
+a✝ : s✝¹ = s₀
 x✝ : PUnit
 s✝ : Nat
 h✝¹ : ∃ z, s✝ = s₀ + z ∧ (b 0 = true ∧ z = 1 ∨ ¬b 0 = true ∧ z = 2)
@@ -420,3 +422,38 @@ set_option maxHeartbeats 20000 in
 example : ⦃ fun _ => True ⦄ pickChain c 16 ⦃ fun r _ => r ≤ 32 ⦄ := by
   simp only [pickChain, pick]
   vcgen +jp with finish
+
+/-! A jump passes `r`, and the hypothesis `r = n` from the postcondition of `peek` rewrites the value
+in the join point's precondition to `n`. -/
+
+def peek : StateM Nat Nat := get
+
+@[spec] theorem peek_spec (n : Nat) : ⦃ fun s => s = n ⦄ peek ⦃ fun r s => r = n ∧ s = n ⦄ := by
+  vcgen [peek] with finish
+
+def pickPeek (b : Bool) : StateM Nat Nat := do
+  let r ← peek
+  let mut y := 0
+  if b then y := r
+  return y
+
+/--
+trace: case vc1
+b : Bool
+n s✝² : Nat
+a✝ : s✝² = n
+r s✝¹ : Nat
+left✝ : r = n
+right✝ : s✝¹ = n
+x✝¹ : PUnit
+x✝ s✝ : Nat
+h✝ : s✝ = n ∧ (b = true ∧ x✝ = n ∨ ¬b = true ∧ x✝ = 0)
+⊢ x✝ = 0 ∨ x✝ = n
+---
+warning: declaration uses `sorry`
+-/
+#guard_msgs in
+example (b : Bool) (n : Nat) : ⦃ fun s => s = n ⦄ pickPeek b ⦃ fun r _ => r = 0 ∨ r = n ⦄ := by
+  vcgen +jp [pickPeek]
+  trace_state
+  all_goals sorry

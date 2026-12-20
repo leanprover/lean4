@@ -5,7 +5,8 @@ Tests `IO.Process.spawn` and the operations on `IO.Process.Child`: spawn failure
 `IO` errors, rejection of strings with NUL bytes, running executable files without a shebang via
 `/bin/sh`, command lookup on Windows, binary-safe pipes, exit codes of killed children, the signal
 dispositions of the child, `kill` and `wait` after the child has exited, killing `setsid` process
-groups, argument passing and quoting, concurrent spawning and `wait` on the event loop thread.
+groups, argument passing and quoting, concurrent spawning, `wait` on the event loop thread and
+the task of the exit code.
 -/
 
 open IO.Process
@@ -311,10 +312,7 @@ def argsSource : String := "def main (args : List String) : IO Unit := IO.printl
   for t in tasks do
     IO.ofExcept t.get
 
-/-!
-`wait` fails on the event loop thread rather than blocking it forever: a child's exit is only
-detected on that thread.
--/
+/-! Waiting for children from event loop callbacks. -/
 
 /--
 Runs `act` on the event loop thread, as a synchronous continuation of a timer. Fails if `act` blocks
@@ -337,18 +335,6 @@ def onLoopThread (act : IO α) : IO (Except IO.Error α) := do
       return result
   throw <| IO.userError "the timer always fired before its continuation was added"
 
-/-- info: cannot wait for a child process on the event loop thread -/
-#guard_msgs in
-#eval show IO Unit from do
-  let child ← spawn { cmd := "cat", stdin := .piped }
-  match ← onLoopThread child.wait with
-  | .ok code => throw <| IO.userError s!"`wait` returned {code}"
-  | .error e => IO.println e
-  -- Other threads can still wait for the child.
-  child.kill
-  let code ← child.wait
-  check (code == if System.Platform.isWindows then 1 else 137) s!"the killed child exited with {code}"
-
 -- `wait` does not block for a child that is known to have exited.
 #eval show IO Unit from do
   let child ← spawn { cmd := "sh", args := #["-c", "exit 3"] }
@@ -356,3 +342,102 @@ def onLoopThread (act : IO α) : IO (Except IO.Error α) := do
   match ← onLoopThread child.wait with
   | .ok code => check (code == 3) s!"`wait` on the event loop thread returned {code}"
   | .error e => throw e
+
+/-! `exitCode` is a task that completes once the child has exited. -/
+
+/-- Spawns a child that exits with `code` once `release` writes a line to its standard input. -/
+def spawnBlocked (code : UInt32) : IO (Child { stdin := .piped }) :=
+  spawn { cmd := "sh", args := #["-c", s!"read line; exit {code}"], stdin := .piped }
+
+def release (stdin : IO.FS.Handle) : IO Unit := do
+  stdin.putStrLn ""
+  stdin.flush
+
+#eval show IO Unit from do
+  let child ← spawnBlocked 7
+  let exitCode ← child.exitCode
+  check (!(← IO.hasFinished exitCode)) "the exit code of a running child is known"
+  check ((← child.tryWait) == none) "`tryWait` for a running child"
+  let mapped := exitCode.map (·.toOption.map (· + 1))
+  let mappedSync := exitCode.map (sync := true) (·.toOption.map (· + 2))
+  let bound ← BaseIO.bindTask exitCode fun code => return .pure (code.toOption.map (· + 3))
+  release child.stdin
+  check ((← IO.wait exitCode).toOption == some 7) s!"the task completed with {exitCode.get}"
+  check (mapped.get == some 8 && mappedSync.get == some 9 && bound.get == some 10) "dependent tasks"
+  check ((← child.wait) == 7) "`wait`"
+  check ((← child.tryWait) == some 7) "`tryWait`"
+  let exitCode ← child.exitCode
+  check (← IO.hasFinished exitCode) "the exit code of an exited child is not known"
+  check (exitCode.get.toOption == some 7) s!"the later task completed with {exitCode.get}"
+
+-- The first task is requested only once the child has exited.
+#eval show IO Unit from do
+  let child ← spawn { cmd := "sh", args := #["-c", "exit 3"], stdout := .piped }
+  discard child.stdout.readToEnd
+  IO.sleep 200
+  check ((← IO.wait (← child.exitCode)).toOption == some 3) "the exit code of an exited child"
+
+#eval show IO Unit from do
+  let a ← spawnBlocked 10
+  let b ← spawnBlocked 11
+  let c ← spawnBlocked 12
+  let (exitA, exitB, exitC) := (← a.exitCode, ← b.exitCode, ← c.exitCode)
+  release b.stdin
+  let first ← IO.waitAny [exitA, exitB, exitC]
+  check (first.toOption == some 11) s!"the first child to exit has the exit code {first}"
+  check (!(← IO.hasFinished exitA) && !(← IO.hasFinished exitC)) "a running child has exited"
+  a.kill
+  release c.stdin
+  let killed := if System.Platform.isWindows then 1 else 137
+  check ((← IO.wait exitA).toOption == some killed) s!"the killed child exited with {exitA.get}"
+  check ((← IO.wait exitC).toOption == some 12) s!"the last child exited with {exitC.get}"
+
+/-- Drops the child, which closes its standard input, and keeps only the task. -/
+def spawnDropped (code : UInt32) : IO (Task (Except IO.Error UInt32)) := do
+  (← spawnBlocked code).exitCode
+
+-- The task outlives the `Child`.
+#eval show IO Unit from do
+  let exitCodes ← (List.range 20).mapM fun i => spawnDropped i.toUInt32
+  for exitCode in exitCodes, i in List.range 20 do
+    check ((← IO.wait exitCode).toOption == some i.toUInt32) s!"the dropped child {i} exited with {exitCode.get}"
+
+-- Several threads wait for the same child.
+#eval show IO Unit from do
+  let child ← spawnBlocked 5
+  let waiters ← (List.range 16).mapM fun i => IO.asTask (prio := .dedicated) do
+    if i % 2 == 0 then child.wait else IO.ofExcept (← IO.wait (← child.exitCode))
+  IO.sleep 100
+  release child.stdin
+  for waiter in waiters do
+    let code ← IO.ofExcept waiter.get
+    check (code == 5) s!"a waiter got the exit code {code}"
+
+-- Requesting the task does not block the event loop thread, and neither does `tryWait`.
+#eval show IO Unit from do
+  let child ← spawnBlocked 6
+  let exitCode ← IO.ofExcept (← onLoopThread do
+    let exitCode ← child.exitCode
+    check (!(← IO.hasFinished exitCode)) "the exit code of a running child is known"
+    check ((← child.tryWait) == none) "`tryWait` for a running child"
+    return exitCode)
+  release child.stdin
+  check ((← IO.wait exitCode).toOption == some 6) "exit task requested on the event loop thread"
+
+/--
+Returns a task that depends on the exit of a child with `sync := true` and holds the only reference
+to it, so that the event loop thread runs the task and finalizes the child while it handles the exit.
+-/
+def spawnWithContinuation (code : UInt32) :
+    IO (IO.FS.Handle × Task (Except IO.Error (UInt32 × Option UInt32 × UInt32))) := do
+  let (stdin, child) ← (← spawnBlocked code).takeStdin
+  let task ← IO.mapTask (sync := true) (t := ← child.exitCode) fun code => do
+    return (← IO.ofExcept code, ← child.tryWait, ← child.wait)
+  return (stdin, task)
+
+#eval show IO Unit from do
+  for _ in [0:20] do
+    let (stdin, task) ← spawnWithContinuation 4
+    release stdin
+    let result ← IO.ofExcept (← IO.wait task)
+    check (result == (4, some 4, 4)) s!"the continuation got {result}"

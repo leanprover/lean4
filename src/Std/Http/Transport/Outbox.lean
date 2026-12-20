@@ -262,6 +262,10 @@ partial def awaitIdle (outbox : Outbox α) : Async Unit := do
     .case (taskSelector idle) (fun _ => pure true),
     .case timer.ctx.doneSelector (fun _ => pure false)]
   unless finished do
+    -- The watchdog stops without firing once the program finishes, and its context stays cancelled.
+    if (← timer.ctx.getCancellationReason) == some .shutdown then
+      discard <| await idle
+      return
     outbox.awaitIdle
 
 /--

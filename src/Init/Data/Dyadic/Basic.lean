@@ -149,6 +149,7 @@ instance : Coe Dyadic Rat := ⟨toRat⟩
 @[simp] protected theorem zero_mul (x : Dyadic) : 0 * x = 0 := by cases x <;> rfl
 
 @[simp, norm_cast] theorem toRat_zero : toRat 0 = 0 := rfl
+@[simp, norm_cast] theorem toRat_one : toRat 1 = 1 := rfl
 
 theorem _root_.Rat.mkRat_one (x : Int) : mkRat x 1 = x := by
   rw [← Rat.mk_den_one, Rat.mk_eq_mkRat]

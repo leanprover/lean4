@@ -106,3 +106,27 @@ inductive W (α : Sort u) (β : α → Sort u) : Sort u
 
 theorem W.false {α : Sort u} {β : α → Sort u} (b : ∀ a, β a) : W α β → False
   | .sup a f => W.false b (f (b a))
+
+/-!
+A motive proof for the subpattern of a named pattern can be used for the name only by proof
+irrelevance, so this is rejected (as for large-eliminating types) rather than causing a kernel error.
+-/
+
+/--
+error: failed to infer structural recursion:
+Cannot use parameter t:
+  failed to eliminate recursive application
+    alias P hs y
+-/
+#guard_msgs in
+theorem T.alias {α : Sort u} (P : T α → Prop) (hs : ∀ a t, P t → P (.mk a t)) (t : T α) : P t :=
+  match t with
+  | .mk a y@h:(.mk b r) => hs a (.mk b r) (h ▸ alias P hs y)
+termination_by structural t
+
+/-! At `Prop`, the named pattern works as for inductive predicates. -/
+
+theorem T.aliasProp {α : Prop} (P : T α → Prop) (hs : ∀ a t, P t → P (.mk a t)) (t : T α) : P t :=
+  match t with
+  | .mk a y@h:(.mk b r) => hs a (.mk b r) (h ▸ aliasProp P hs y)
+termination_by structural t

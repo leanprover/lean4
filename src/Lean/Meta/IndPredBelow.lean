@@ -313,15 +313,16 @@ def NewDecl.getDecl : NewDecl → LocalDecl
 
 /--
 Given a pattern `p`, return an array of variables that bind `p` completely (i.e. variables and
-named patterns).
+named patterns). Named patterns `x@h:p'` are only included if `includeNamed` is set: the
+corresponding motive proof is about `p'`, which can be used for `x` only by proof irrelevance.
 -/
-def collectDirectVarsInPattern (p : Pattern) : Array FVarId :=
+def collectDirectVarsInPattern (p : Pattern) (includeNamed := true) : Array FVarId :=
   go p #[]
 where
   go (p : Pattern) (a : Array FVarId) : Array FVarId :=
     match p with
     | .var v => a.push v
-    | .as v p' _ => go p' (a.push v)
+    | .as v p' _ => go p' (if includeNamed then a.push v else a)
     | _ => a
 
 /--
@@ -490,7 +491,9 @@ where
           belowFields := belowFields.set! realIdx predPattern
           -- add motive decl var
           let localDecl ← getFVarLocalDecl vars[i + 1]!
-          let newDecl := .motive localDecl motiveIdx (collectDirectVarsInPattern predPattern)
+          let isProofField ← forallTelescopeReducing varType fun _ body => isProof body.appArg!
+          let newDecl := .motive localDecl motiveIdx
+            (collectDirectVarsInPattern predPattern (includeNamed := isProofField))
           modify fun decls => decls.push newDecl
           belowFields := belowFields.push belowPattern
           belowFields := belowFields.push (.var vars[i + 1]!.fvarId!)

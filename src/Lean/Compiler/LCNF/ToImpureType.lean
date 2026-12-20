@@ -47,7 +47,7 @@ earliest at the conversion from mono to impure.
 def impureIrrelevantType (type : Expr) : MetaM Bool := do
   let isVoidType type := do
     let type ← Meta.whnfD type
-    return type matches .proj ``Subtype 0 (.app (.const ``Void.nonemptyType []) _)
+    return type matches .proj ``Subtype 0 (.app (.const ``ST.Internal.Void.nonemptyType []) _)
   Meta.isProp type <||> Meta.isTypeFormerType type <||> isVoidType type
 
 /-- Eagerly computes and persists the impure trivial-structure info of `declName`; see `compileDecls`. -/
@@ -78,6 +78,18 @@ def builtinImpureType? : Name → Option Expr
   | _ => none
 
 /--
+Returns `true` if the constructor has a field that is not erased at runtime.
+-/
+public def ctorHasRelevantField (ctorInfo : ConstructorVal) : CoreM Bool :=
+  Meta.MetaM.run' <| Meta.forallTelescope ctorInfo.type fun params _ => do
+    for field in params[ctorInfo.numParams...*] do
+      let fieldType ← field.fvarId!.getType
+      let lcnfFieldType ← toLCNFType fieldType
+      let monoFieldType ← toMonoType lcnfFieldType
+      if !monoFieldType.isErased then return true
+    return false
+
+/--
 Computes the IR (impure) type of `name` from scratch by inspecting its constructors. For inductives
 this walks the constructor field types, so it must run in the defining module, where those types
 (including private ones) are accessible.
@@ -91,15 +103,7 @@ def computeImpureType (name : Name) : CoreM Expr := do
   let mut numScalarCtors := 0
   for ctorName in ctorNames do
     let some (.ctorInfo ctorInfo) := env.find? ctorName | unreachable!
-    let hasRelevantField ← Meta.MetaM.run' <|
-                           Meta.forallTelescope ctorInfo.type fun params _ => do
-      for field in params[ctorInfo.numParams...*] do
-        let fieldType ← field.fvarId!.getType
-        let lcnfFieldType ← toLCNFType fieldType
-        let monoFieldType ← toMonoType lcnfFieldType
-        if !monoFieldType.isErased then return true
-      return false
-    if !hasRelevantField then
+    if !(← ctorHasRelevantField ctorInfo) then
       numScalarCtors := numScalarCtors + 1
   if numScalarCtors == numCtors then
     return impureTypeForEnum numCtors
@@ -336,8 +340,10 @@ public def compileInductives (typeNames : Array Name) : CoreM Unit := do
     setImpureType typeName
   for typeName in inductiveNames do  -- reads the type-level info above
     let .inductInfo iv ← getConstInfo typeName | unreachable!
+    let isPred ← Meta.MetaM.run' <| Meta.isPropFormerType iv.type
     for ctorName in iv.ctors do
       setOtherDeclMonoType ctorName
-      setCtorLayout ctorName
+      unless isPred do
+        setCtorLayout ctorName
 
 end Lean.Compiler.LCNF

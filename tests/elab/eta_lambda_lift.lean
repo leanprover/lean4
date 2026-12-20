@@ -1,4 +1,4 @@
-import Lean.Util.FindExpr
+import Lean.Expr
 
 /-!
 This test asserts that the compiler will eta contract trivial lambdas instead of lambda lifting

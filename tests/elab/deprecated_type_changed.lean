@@ -8,6 +8,7 @@ set_option linter.deprecated true
 
 def newDecl : Nat := 0
 
+set_option linter.deprecated false in
 /--
 warning: The updated constant has a different type:
   Nat
@@ -65,6 +66,7 @@ warning: The `+typeChanged` marker is not needed because the updated constant ha
 @[deprecated reduciblyDefEqNew +typeChanged (since := "2026-07-30")]
 def unnecessaryTypeChangedShort : Nat := 0
 
+set_option linter.deprecated false in
 /--
 warning: The `+typeChanged` marker is not needed because the updated constant has the same type.
 -/

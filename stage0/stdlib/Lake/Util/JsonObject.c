@@ -4116,8 +4116,8 @@ else
 lean_object* v___x_901_; lean_object* v___x_902_; 
 lean_del_object(v___x_833_);
 lean_dec(v_v_821_);
-lean_dec(v_k_820_);
 lean_dec_ref_known(v_tree_819_, 5);
+lean_dec(v_k_820_);
 lean_del_object(v___x_816_);
 lean_dec(v_r_651_);
 lean_dec(v_v_649_);

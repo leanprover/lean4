@@ -1,6 +1,6 @@
 // Lean compiler output
 // Module: Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Udiv
-// Imports: public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Sub public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Eq public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Ult public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.ZeroExtend public import Std.Sat.AIG.If import Init.Omega
+// Imports: public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Sub public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Eq public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.Ult public import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Impl.Operations.ZeroExtend public import Std.Internal.Sat.AIG.If import Init.Omega
 #include <lean/lean.h>
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -28,7 +28,7 @@ lean_object* l_Array_append___redArg(lean_object*, lean_object*);
 lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastZeroExtend___redArg(lean_object*, lean_object*, lean_object*);
 lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastSub___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 lean_object* l_Std_Tactic_BVDecide_BVPred_mkUlt___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-lean_object* l_Std_Sat_AIG_RefVec_ite___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
+lean_object* l_Std_Internal_Sat_AIG_RefVec_ite___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 uint8_t lean_nat_dec_lt(lean_object*, lean_object*);
 lean_object* lean_array_fget_borrowed(lean_object*, lean_object*);
 lean_object* lean_nat_shiftr(lean_object*, lean_object*);
@@ -49,10 +49,6 @@ LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go___re
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go___redArg___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go___boxed(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter___redArg(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter___redArg___boxed(lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter(lean_object*, lean_object*, lean_object*, lean_object*);
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter___boxed(lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv___redArg(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv(lean_object*, lean_object*, lean_object*, lean_object*, lean_object*, lean_object*);
 LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_blastShiftConcat___redArg(lean_object* v_w_1_, lean_object* v_aig_2_, lean_object* v_input_3_){
@@ -350,7 +346,7 @@ v___x_99_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_99_, 0, v_ref_98_);
 lean_ctor_set(v___x_99_, 1, v_vec_78_);
 lean_ctor_set(v___x_99_, 2, v_vec_87_);
-v_res_100_ = l_Std_Sat_AIG_RefVec_ite___redArg(v_inst_50_, v_inst_51_, v_w_52_, v_aig_97_, v___x_99_);
+v_res_100_ = l_Std_Internal_Sat_AIG_RefVec_ite___redArg(v_inst_50_, v_inst_51_, v_w_52_, v_aig_97_, v___x_99_);
 v_aig_101_ = lean_ctor_get(v_res_100_, 0);
 lean_inc_ref(v_aig_101_);
 v_vec_102_ = lean_ctor_get(v_res_100_, 1);
@@ -397,7 +393,7 @@ v___x_110_ = lean_alloc_ctor(0, 3, 0);
 lean_ctor_set(v___x_110_, 0, v_discr_109_);
 lean_ctor_set(v___x_110_, 1, v_vec_69_);
 lean_ctor_set(v___x_110_, 2, v_vec_95_);
-v_res_111_ = l_Std_Sat_AIG_RefVec_ite___redArg(v_inst_50_, v_inst_51_, v_w_52_, v_aig_101_, v___x_110_);
+v_res_111_ = l_Std_Internal_Sat_AIG_RefVec_ite___redArg(v_inst_50_, v_inst_51_, v_w_52_, v_aig_101_, v___x_110_);
 lean_dec(v_w_52_);
 v_aig_112_ = lean_ctor_get(v_res_111_, 0);
 lean_inc_ref(v_aig_112_);
@@ -574,243 +570,175 @@ lean_dec(v_curr_230_);
 return v_res_237_;
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter___redArg(lean_object* v_curr_238_, lean_object* v_h__1_239_, lean_object* v_h__2_240_){
+LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv___redArg(lean_object* v_inst_238_, lean_object* v_inst_239_, lean_object* v_w_240_, lean_object* v_aig_241_, lean_object* v_input_242_){
 _start:
 {
-lean_object* v_zero_241_; uint8_t v_isZero_242_; 
-v_zero_241_ = lean_unsigned_to_nat(0u);
-v_isZero_242_ = lean_nat_dec_eq(v_curr_238_, v_zero_241_);
-if (v_isZero_242_ == 1)
+lean_object* v_lhs_243_; lean_object* v_rhs_244_; lean_object* v___x_246_; uint8_t v_isShared_247_; uint8_t v_isSharedCheck_278_; 
+v_lhs_243_ = lean_ctor_get(v_input_242_, 0);
+v_rhs_244_ = lean_ctor_get(v_input_242_, 1);
+v_isSharedCheck_278_ = !lean_is_exclusive(v_input_242_);
+if (v_isSharedCheck_278_ == 0)
 {
-lean_object* v___x_243_; lean_object* v___x_244_; 
-lean_dec(v_h__2_240_);
-v___x_243_ = lean_box(0);
-v___x_244_ = lean_apply_1(v_h__1_239_, v___x_243_);
-return v___x_244_;
+v___x_246_ = v_input_242_;
+v_isShared_247_ = v_isSharedCheck_278_;
+goto v_resetjp_245_;
 }
 else
 {
-lean_object* v_one_245_; lean_object* v_n_246_; lean_object* v___x_247_; 
-lean_dec(v_h__1_239_);
-v_one_245_ = lean_unsigned_to_nat(1u);
-v_n_246_ = lean_nat_sub(v_curr_238_, v_one_245_);
-v___x_247_ = lean_apply_1(v_h__2_240_, v_n_246_);
-return v___x_247_;
+lean_inc(v_rhs_244_);
+lean_inc(v_lhs_243_);
+lean_dec(v_input_242_);
+v___x_246_ = lean_box(0);
+v_isShared_247_ = v_isSharedCheck_278_;
+goto v_resetjp_245_;
+}
+v_resetjp_245_:
+{
+lean_object* v___x_248_; lean_object* v___x_249_; lean_object* v_zero_250_; lean_object* v___x_252_; 
+v___x_248_ = lean_unsigned_to_nat(0u);
+v___x_249_ = l_BitVec_ofNat(v_w_240_, v___x_248_);
+v_zero_250_ = l_Std_Tactic_BVDecide_BVExpr_bitblast_blastConst___redArg(v_w_240_, v___x_249_);
+lean_dec(v___x_249_);
+lean_inc_ref(v_zero_250_);
+lean_inc_ref(v_rhs_244_);
+if (v_isShared_247_ == 0)
+{
+lean_ctor_set(v___x_246_, 1, v_zero_250_);
+lean_ctor_set(v___x_246_, 0, v_rhs_244_);
+v___x_252_ = v___x_246_;
+goto v_reusejp_251_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_277_; 
+v_reuseFailAlloc_277_ = lean_alloc_ctor(0, 2, 0);
+lean_ctor_set(v_reuseFailAlloc_277_, 0, v_rhs_244_);
+lean_ctor_set(v_reuseFailAlloc_277_, 1, v_zero_250_);
+v___x_252_ = v_reuseFailAlloc_277_;
+goto v_reusejp_251_;
+}
+v_reusejp_251_:
+{
+lean_object* v_res_253_; lean_object* v_aig_254_; lean_object* v_ref_255_; lean_object* v_res_256_; lean_object* v_aig_257_; lean_object* v_q_258_; lean_object* v___x_260_; uint8_t v_isShared_261_; uint8_t v_isSharedCheck_275_; 
+lean_inc_ref_n(v_inst_239_, 2);
+lean_inc_ref_n(v_inst_238_, 2);
+v_res_253_ = l_Std_Tactic_BVDecide_BVPred_mkEq___redArg(v_inst_238_, v_inst_239_, v_w_240_, v_aig_241_, v___x_252_);
+lean_dec_ref(v___x_252_);
+v_aig_254_ = lean_ctor_get(v_res_253_, 0);
+lean_inc_ref(v_aig_254_);
+v_ref_255_ = lean_ctor_get(v_res_253_, 1);
+lean_inc_ref(v_ref_255_);
+lean_dec_ref(v_res_253_);
+lean_inc_ref_n(v_zero_250_, 2);
+lean_inc(v_w_240_);
+v_res_256_ = l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go___redArg(v_inst_238_, v_inst_239_, v_w_240_, v_aig_254_, v_w_240_, v_lhs_243_, v_rhs_244_, v_w_240_, v___x_248_, v_zero_250_, v_zero_250_);
+lean_dec_ref(v_lhs_243_);
+v_aig_257_ = lean_ctor_get(v_res_256_, 0);
+v_q_258_ = lean_ctor_get(v_res_256_, 1);
+v_isSharedCheck_275_ = !lean_is_exclusive(v_res_256_);
+if (v_isSharedCheck_275_ == 0)
+{
+lean_object* v_unused_276_; 
+v_unused_276_ = lean_ctor_get(v_res_256_, 2);
+lean_dec(v_unused_276_);
+v___x_260_ = v_res_256_;
+v_isShared_261_ = v_isSharedCheck_275_;
+goto v_resetjp_259_;
+}
+else
+{
+lean_inc(v_q_258_);
+lean_inc(v_aig_257_);
+lean_dec(v_res_256_);
+v___x_260_ = lean_box(0);
+v_isShared_261_ = v_isSharedCheck_275_;
+goto v_resetjp_259_;
+}
+v_resetjp_259_:
+{
+lean_object* v_gate_262_; uint8_t v_invert_263_; lean_object* v___x_265_; uint8_t v_isShared_266_; uint8_t v_isSharedCheck_274_; 
+v_gate_262_ = lean_ctor_get(v_ref_255_, 0);
+v_invert_263_ = lean_ctor_get_uint8(v_ref_255_, sizeof(void*)*1);
+v_isSharedCheck_274_ = !lean_is_exclusive(v_ref_255_);
+if (v_isSharedCheck_274_ == 0)
+{
+v___x_265_ = v_ref_255_;
+v_isShared_266_ = v_isSharedCheck_274_;
+goto v_resetjp_264_;
+}
+else
+{
+lean_inc(v_gate_262_);
+lean_dec(v_ref_255_);
+v___x_265_ = lean_box(0);
+v_isShared_266_ = v_isSharedCheck_274_;
+goto v_resetjp_264_;
+}
+v_resetjp_264_:
+{
+lean_object* v_discr_268_; 
+if (v_isShared_266_ == 0)
+{
+v_discr_268_ = v___x_265_;
+goto v_reusejp_267_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_273_; 
+v_reuseFailAlloc_273_ = lean_alloc_ctor(0, 1, 1);
+lean_ctor_set(v_reuseFailAlloc_273_, 0, v_gate_262_);
+lean_ctor_set_uint8(v_reuseFailAlloc_273_, sizeof(void*)*1, v_invert_263_);
+v_discr_268_ = v_reuseFailAlloc_273_;
+goto v_reusejp_267_;
+}
+v_reusejp_267_:
+{
+lean_object* v___x_270_; 
+if (v_isShared_261_ == 0)
+{
+lean_ctor_set(v___x_260_, 2, v_q_258_);
+lean_ctor_set(v___x_260_, 1, v_zero_250_);
+lean_ctor_set(v___x_260_, 0, v_discr_268_);
+v___x_270_ = v___x_260_;
+goto v_reusejp_269_;
+}
+else
+{
+lean_object* v_reuseFailAlloc_272_; 
+v_reuseFailAlloc_272_ = lean_alloc_ctor(0, 3, 0);
+lean_ctor_set(v_reuseFailAlloc_272_, 0, v_discr_268_);
+lean_ctor_set(v_reuseFailAlloc_272_, 1, v_zero_250_);
+lean_ctor_set(v_reuseFailAlloc_272_, 2, v_q_258_);
+v___x_270_ = v_reuseFailAlloc_272_;
+goto v_reusejp_269_;
+}
+v_reusejp_269_:
+{
+lean_object* v___x_271_; 
+v___x_271_ = l_Std_Internal_Sat_AIG_RefVec_ite___redArg(v_inst_238_, v_inst_239_, v_w_240_, v_aig_257_, v___x_270_);
+lean_dec(v_w_240_);
+return v___x_271_;
 }
 }
 }
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter___redArg___boxed(lean_object* v_curr_248_, lean_object* v_h__1_249_, lean_object* v_h__2_250_){
+}
+}
+}
+}
+}
+LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv(lean_object* v_00_u03b1_279_, lean_object* v_inst_280_, lean_object* v_inst_281_, lean_object* v_w_282_, lean_object* v_aig_283_, lean_object* v_input_284_){
 _start:
 {
-lean_object* v_res_251_; 
-v_res_251_ = l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter___redArg(v_curr_248_, v_h__1_249_, v_h__2_250_);
-lean_dec(v_curr_248_);
-return v_res_251_;
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter(lean_object* v_motive_252_, lean_object* v_curr_253_, lean_object* v_h__1_254_, lean_object* v_h__2_255_){
-_start:
-{
-lean_object* v_zero_256_; uint8_t v_isZero_257_; 
-v_zero_256_ = lean_unsigned_to_nat(0u);
-v_isZero_257_ = lean_nat_dec_eq(v_curr_253_, v_zero_256_);
-if (v_isZero_257_ == 1)
-{
-lean_object* v___x_258_; lean_object* v___x_259_; 
-lean_dec(v_h__2_255_);
-v___x_258_ = lean_box(0);
-v___x_259_ = lean_apply_1(v_h__1_254_, v___x_258_);
-return v___x_259_;
-}
-else
-{
-lean_object* v_one_260_; lean_object* v_n_261_; lean_object* v___x_262_; 
-lean_dec(v_h__1_254_);
-v_one_260_ = lean_unsigned_to_nat(1u);
-v_n_261_ = lean_nat_sub(v_curr_253_, v_one_260_);
-v___x_262_ = lean_apply_1(v_h__2_255_, v_n_261_);
-return v___x_262_;
-}
-}
-}
-LEAN_EXPORT lean_object* l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter___boxed(lean_object* v_motive_263_, lean_object* v_curr_264_, lean_object* v_h__1_265_, lean_object* v_h__2_266_){
-_start:
-{
-lean_object* v_res_267_; 
-v_res_267_ = l___private_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv_0__Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go_match__1_splitter(v_motive_263_, v_curr_264_, v_h__1_265_, v_h__2_266_);
-lean_dec(v_curr_264_);
-return v_res_267_;
-}
-}
-LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv___redArg(lean_object* v_inst_268_, lean_object* v_inst_269_, lean_object* v_w_270_, lean_object* v_aig_271_, lean_object* v_input_272_){
-_start:
-{
-lean_object* v_lhs_273_; lean_object* v_rhs_274_; lean_object* v___x_276_; uint8_t v_isShared_277_; uint8_t v_isSharedCheck_308_; 
-v_lhs_273_ = lean_ctor_get(v_input_272_, 0);
-v_rhs_274_ = lean_ctor_get(v_input_272_, 1);
-v_isSharedCheck_308_ = !lean_is_exclusive(v_input_272_);
-if (v_isSharedCheck_308_ == 0)
-{
-v___x_276_ = v_input_272_;
-v_isShared_277_ = v_isSharedCheck_308_;
-goto v_resetjp_275_;
-}
-else
-{
-lean_inc(v_rhs_274_);
-lean_inc(v_lhs_273_);
-lean_dec(v_input_272_);
-v___x_276_ = lean_box(0);
-v_isShared_277_ = v_isSharedCheck_308_;
-goto v_resetjp_275_;
-}
-v_resetjp_275_:
-{
-lean_object* v___x_278_; lean_object* v___x_279_; lean_object* v_zero_280_; lean_object* v___x_282_; 
-v___x_278_ = lean_unsigned_to_nat(0u);
-v___x_279_ = l_BitVec_ofNat(v_w_270_, v___x_278_);
-v_zero_280_ = l_Std_Tactic_BVDecide_BVExpr_bitblast_blastConst___redArg(v_w_270_, v___x_279_);
-lean_dec(v___x_279_);
-lean_inc_ref(v_zero_280_);
-lean_inc_ref(v_rhs_274_);
-if (v_isShared_277_ == 0)
-{
-lean_ctor_set(v___x_276_, 1, v_zero_280_);
-lean_ctor_set(v___x_276_, 0, v_rhs_274_);
-v___x_282_ = v___x_276_;
-goto v_reusejp_281_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_307_; 
-v_reuseFailAlloc_307_ = lean_alloc_ctor(0, 2, 0);
-lean_ctor_set(v_reuseFailAlloc_307_, 0, v_rhs_274_);
-lean_ctor_set(v_reuseFailAlloc_307_, 1, v_zero_280_);
-v___x_282_ = v_reuseFailAlloc_307_;
-goto v_reusejp_281_;
-}
-v_reusejp_281_:
-{
-lean_object* v_res_283_; lean_object* v_aig_284_; lean_object* v_ref_285_; lean_object* v_res_286_; lean_object* v_aig_287_; lean_object* v_q_288_; lean_object* v___x_290_; uint8_t v_isShared_291_; uint8_t v_isSharedCheck_305_; 
-lean_inc_ref_n(v_inst_269_, 2);
-lean_inc_ref_n(v_inst_268_, 2);
-v_res_283_ = l_Std_Tactic_BVDecide_BVPred_mkEq___redArg(v_inst_268_, v_inst_269_, v_w_270_, v_aig_271_, v___x_282_);
-lean_dec_ref(v___x_282_);
-v_aig_284_ = lean_ctor_get(v_res_283_, 0);
-lean_inc_ref(v_aig_284_);
-v_ref_285_ = lean_ctor_get(v_res_283_, 1);
-lean_inc_ref(v_ref_285_);
-lean_dec_ref(v_res_283_);
-lean_inc_ref_n(v_zero_280_, 2);
-lean_inc(v_w_270_);
-v_res_286_ = l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv_go___redArg(v_inst_268_, v_inst_269_, v_w_270_, v_aig_284_, v_w_270_, v_lhs_273_, v_rhs_274_, v_w_270_, v___x_278_, v_zero_280_, v_zero_280_);
-lean_dec_ref(v_lhs_273_);
-v_aig_287_ = lean_ctor_get(v_res_286_, 0);
-v_q_288_ = lean_ctor_get(v_res_286_, 1);
-v_isSharedCheck_305_ = !lean_is_exclusive(v_res_286_);
-if (v_isSharedCheck_305_ == 0)
-{
-lean_object* v_unused_306_; 
-v_unused_306_ = lean_ctor_get(v_res_286_, 2);
-lean_dec(v_unused_306_);
-v___x_290_ = v_res_286_;
-v_isShared_291_ = v_isSharedCheck_305_;
-goto v_resetjp_289_;
-}
-else
-{
-lean_inc(v_q_288_);
-lean_inc(v_aig_287_);
-lean_dec(v_res_286_);
-v___x_290_ = lean_box(0);
-v_isShared_291_ = v_isSharedCheck_305_;
-goto v_resetjp_289_;
-}
-v_resetjp_289_:
-{
-lean_object* v_gate_292_; uint8_t v_invert_293_; lean_object* v___x_295_; uint8_t v_isShared_296_; uint8_t v_isSharedCheck_304_; 
-v_gate_292_ = lean_ctor_get(v_ref_285_, 0);
-v_invert_293_ = lean_ctor_get_uint8(v_ref_285_, sizeof(void*)*1);
-v_isSharedCheck_304_ = !lean_is_exclusive(v_ref_285_);
-if (v_isSharedCheck_304_ == 0)
-{
-v___x_295_ = v_ref_285_;
-v_isShared_296_ = v_isSharedCheck_304_;
-goto v_resetjp_294_;
-}
-else
-{
-lean_inc(v_gate_292_);
-lean_dec(v_ref_285_);
-v___x_295_ = lean_box(0);
-v_isShared_296_ = v_isSharedCheck_304_;
-goto v_resetjp_294_;
-}
-v_resetjp_294_:
-{
-lean_object* v_discr_298_; 
-if (v_isShared_296_ == 0)
-{
-v_discr_298_ = v___x_295_;
-goto v_reusejp_297_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_303_; 
-v_reuseFailAlloc_303_ = lean_alloc_ctor(0, 1, 1);
-lean_ctor_set(v_reuseFailAlloc_303_, 0, v_gate_292_);
-lean_ctor_set_uint8(v_reuseFailAlloc_303_, sizeof(void*)*1, v_invert_293_);
-v_discr_298_ = v_reuseFailAlloc_303_;
-goto v_reusejp_297_;
-}
-v_reusejp_297_:
-{
-lean_object* v___x_300_; 
-if (v_isShared_291_ == 0)
-{
-lean_ctor_set(v___x_290_, 2, v_q_288_);
-lean_ctor_set(v___x_290_, 1, v_zero_280_);
-lean_ctor_set(v___x_290_, 0, v_discr_298_);
-v___x_300_ = v___x_290_;
-goto v_reusejp_299_;
-}
-else
-{
-lean_object* v_reuseFailAlloc_302_; 
-v_reuseFailAlloc_302_ = lean_alloc_ctor(0, 3, 0);
-lean_ctor_set(v_reuseFailAlloc_302_, 0, v_discr_298_);
-lean_ctor_set(v_reuseFailAlloc_302_, 1, v_zero_280_);
-lean_ctor_set(v_reuseFailAlloc_302_, 2, v_q_288_);
-v___x_300_ = v_reuseFailAlloc_302_;
-goto v_reusejp_299_;
-}
-v_reusejp_299_:
-{
-lean_object* v___x_301_; 
-v___x_301_ = l_Std_Sat_AIG_RefVec_ite___redArg(v_inst_268_, v_inst_269_, v_w_270_, v_aig_287_, v___x_300_);
-lean_dec(v_w_270_);
-return v___x_301_;
-}
-}
-}
-}
-}
-}
-}
-}
-LEAN_EXPORT lean_object* l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv(lean_object* v_00_u03b1_309_, lean_object* v_inst_310_, lean_object* v_inst_311_, lean_object* v_w_312_, lean_object* v_aig_313_, lean_object* v_input_314_){
-_start:
-{
-lean_object* v___x_315_; 
-v___x_315_ = l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv___redArg(v_inst_310_, v_inst_311_, v_w_312_, v_aig_313_, v_input_314_);
-return v___x_315_;
+lean_object* v___x_285_; 
+v___x_285_ = l_Std_Tactic_BVDecide_BVExpr_bitblast_blastUdiv___redArg(v_inst_280_, v_inst_281_, v_w_282_, v_aig_283_, v_input_284_);
+return v___x_285_;
 }
 }
 lean_object* runtime_initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Sub(uint8_t builtin);
 lean_object* runtime_initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Eq(uint8_t builtin);
 lean_object* runtime_initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Ult(uint8_t builtin);
 lean_object* runtime_initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_ZeroExtend(uint8_t builtin);
-lean_object* runtime_initialize_Std_Sat_AIG_If(uint8_t builtin);
+lean_object* runtime_initialize_Std_Internal_Sat_AIG_If(uint8_t builtin);
 lean_object* runtime_initialize_Init_Omega(uint8_t builtin);
 void lean_initialize_runtime_module();
 static bool _G_runtime_initialized = false;
@@ -831,7 +759,7 @@ lean_dec_ref(res);
 res = runtime_initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_ZeroExtend(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = runtime_initialize_Std_Sat_AIG_If(builtin);
+res = runtime_initialize_Std_Internal_Sat_AIG_If(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = runtime_initialize_Init_Omega(builtin);
@@ -850,7 +778,7 @@ lean_object* initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operati
 lean_object* initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Eq(uint8_t builtin);
 lean_object* initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Ult(uint8_t builtin);
 lean_object* initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_ZeroExtend(uint8_t builtin);
-lean_object* initialize_Std_Sat_AIG_If(uint8_t builtin);
+lean_object* initialize_Std_Internal_Sat_AIG_If(uint8_t builtin);
 lean_object* initialize_Init_Omega(uint8_t builtin);
 static bool _G_initialized = false;
 LEAN_EXPORT lean_object* initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_Udiv(uint8_t builtin) {
@@ -869,7 +797,7 @@ lean_dec_ref(res);
 res = initialize_Std_Tactic_BVDecide_Bitblast_BVExpr_Circuit_Impl_Operations_ZeroExtend(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
-res = initialize_Std_Sat_AIG_If(builtin);
+res = initialize_Std_Internal_Sat_AIG_If(builtin);
 if (lean_io_result_is_error(res)) return res;
 lean_dec_ref(res);
 res = initialize_Init_Omega(builtin);

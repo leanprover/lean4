@@ -259,10 +259,6 @@ LEAN_EXPORT lean_object* l___private_Init_Data_Array_Basic_0__Array_forIn_x27Uns
 _start:
 {
 lean_object* v___x_102_; 
-lean_inc(v___y_100_);
-lean_inc_ref(v___y_99_);
-lean_inc(v___y_98_);
-lean_inc_ref(v___y_97_);
 lean_inc_ref(v___x_92_);
 v___x_102_ = lean_infer_type(v___x_92_, v___y_97_, v___y_98_, v___y_99_, v___y_100_);
 if (lean_obj_tag(v___x_102_) == 0)
@@ -460,10 +456,6 @@ lean_closure_set(v___f_174_, 0, v___x_172_);
 lean_closure_set(v___f_174_, 1, v_a_168_);
 lean_closure_set(v___f_174_, 2, v___x_170_);
 lean_closure_set(v___f_174_, 3, v___x_173_);
-lean_inc(v___y_163_);
-lean_inc_ref(v___y_162_);
-lean_inc(v___y_161_);
-lean_inc_ref(v___y_160_);
 v___x_175_ = lean_infer_type(v_a_168_, v___y_160_, v___y_161_, v___y_162_, v___y_163_);
 if (lean_obj_tag(v___x_175_) == 0)
 {

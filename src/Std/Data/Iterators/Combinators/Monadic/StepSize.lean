@@ -80,10 +80,10 @@ instance StepSizeIterator.instIterator [Iterator α m β] [IteratorAccess α m] 
 
 def StepSizeIterator.instFinitenessRelation [Iterator α m β] [IteratorAccess α m] [Monad m]
     [Finite α m] : FinitenessRelation (Types.StepSizeIterator α m β) m where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState.inner.finitelyManySteps)
-  wf := by
-    apply InvImage.wf
-    apply WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState.inner.finitelyManySteps)
+  wellFounded := by
+    apply WellFounded.invImage
+    apply WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     obtain ⟨step, hs, h⟩ := h
     simp only [IterM.IsPlausibleStep, Iterator.IsPlausibleStep, instIterator] at h -- TODO
@@ -114,10 +114,10 @@ instance StepSizeIterator.instFinite [Iterator α m β] [IteratorAccess α m] [M
 
 def StepSizeIterator.instProductivenessRelation [Iterator α m β] [IteratorAccess α m] [Monad m]
     [Productive α m] : ProductivenessRelation (Types.StepSizeIterator α m β) m where
-  Rel := InvImage WellFoundedRelation.rel (fun it => it.internalState.inner.finitelyManySkips)
-  wf := by
-    apply InvImage.wf
-    apply WellFoundedRelation.wf
+  Rel := InvImage WellFoundedRelation.Rel (fun it => it.internalState.inner.finitelyManySkips)
+  wellFounded := by
+    apply WellFounded.invImage
+    apply WellFoundedRelation.wellFounded
   subrelation {it it'} h := by
     simp only [IterM.IsPlausibleSkipSuccessorOf, IterM.IsPlausibleStep, Iterator.IsPlausibleStep, instIterator] at h -- TODO
     simp only [InvImage]

@@ -29,3 +29,16 @@ rm -rf .lake
 test_run -f lakefile.toml build Test
 test_exp -f .lake/build/lib/lean/Test/1.olean
 test_exp -f .lake/build/lib/lean/Test/Subtest/1.olean
+
+# test that globbed modules are sorted, regardless of directory enumeration order
+# see https://github.com/leanprover/lean4/issues/17020
+
+mkdir -p Sorted/Sub
+for mod in Sub/B Sub/A F E D C B A; do
+  touch Sorted/$mod.lean
+done
+test_eq $'Sorted.A\nSorted.B\nSorted.C\nSorted.D\nSorted.E\nSorted.F\nSorted.Sub.A\nSorted.Sub.B' \
+  -f lakefile.toml query Sorted:modules
+
+# Cleanup
+rm -rf Sorted produced.out

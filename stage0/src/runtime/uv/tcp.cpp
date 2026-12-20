@@ -18,19 +18,17 @@ namespace lean {
 namespace {
 
 // A connect request. The callback deletes it, and so does a failed submit.
-struct tcp_connect_req_t {
+struct tcp_connect_req_t : uv_tracked_req {
     uv_connect_t uv;
-    owned_ref    promise;
     owned_ref    socket;
 };
 
 // A write request. The callback deletes it, and so does a failed submit. It keeps `data` alive
 // because libuv writes from its bytes.
-struct tcp_send_req_t {
+struct tcp_send_req_t : uv_tracked_req {
     uv_write_t uv;
     owned_ref  socket;
     owned_ref  data;
-    owned_ref  promise;
 };
 
 }
@@ -43,6 +41,12 @@ static void tcp_socket_finalizer(void* ptr) {
 
     for (owned_ref * ref : tcp_socket->lean_refs()) {
         lean_always_assert(ref->get() == nullptr);
+    }
+
+    // `close` held the socket until its close callback, so the handle is already fully closed.
+    if (tcp_socket->m_closed) {
+        delete tcp_socket;
+        return;
     }
 
     event_loop_guard guard;
@@ -60,6 +64,14 @@ void initialize_libuv_tcp_socket() {
     g_uv_tcp_socket_external_class = lean_register_external_class(tcp_socket_finalizer, uv_foreach_refs<lean_uv_tcp_socket_object>);
 }
 
+// What a closed socket's pending operations report: `LEAN_UV_ESTOPPED` when a finalization closed it,
+// and `EBADF` after a user's `close`. libuv completes pending writes and connects with `UV_ECANCELED`,
+// as it does for a write queued behind a connect that fails, which is reported as it is.
+static int closed_status(lean_uv_tcp_socket_object * tcp_socket, int status) {
+    if (status != UV_ECANCELED || !tcp_socket->m_closed) return status;
+    return tcp_socket->m_cancelled ? LEAN_UV_ESTOPPED : UV_EBADF;
+}
+
 // =======================================
 // TCP Socket Operations
 
@@ -70,12 +82,8 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_new() {
         return io_result_mk_enomem();
     }
 
-    int result;
-
-    {
-        event_loop_guard guard;
-        result = uv_tcp_init(global_ev.m_loop, &tcp_socket->m_uv_tcp);
-    }
+    event_loop_guard guard;
+    int result = guard.stopped() ? LEAN_UV_ESTOPPED : uv_tcp_init(global_ev.m_loop, &tcp_socket->m_uv_tcp);
 
     if (result != 0) {
         delete tcp_socket;
@@ -103,27 +111,17 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_connect(b_obj_arg socket, b_obj_
         return io_result_mk_enomem();
     }
     req->uv.data = req;
-    req->promise = owned_ref(mk_mt_promise());
     req->socket = owned_ref::retain(socket);
-    owned_ref promise = owned_ref::retain(req->promise.get());
 
     auto on_connect = [](uv_connect_t * uv, int status) {
         std::unique_ptr<tcp_connect_req_t> req(static_cast<tcp_connect_req_t*>(uv->data));
-        resolve_with_code(status, req->promise.get());
+        req->unlink();
+        resolve_with_code(closed_status(lean_to_uv_tcp_socket(req->socket.get()), status), req->promise.get());
     };
 
-    int result;
-    {
-        event_loop_guard guard;
-        result = uv_tcp_connect(&req->uv, &tcp_socket->m_uv_tcp, (sockaddr*)&addr_struct, on_connect);
-    }
-
-    if (result < 0) {
-        delete req;
-        return io_result_mk_uv_error(result);
-    }
-
-    return lean_io_result_mk_ok(promise.release());
+    return start_tracked(req, [&] {
+        return tcp_socket->m_closed ? UV_EBADF : uv_tcp_connect(&req->uv, &tcp_socket->m_uv_tcp, (sockaddr*)&addr_struct, on_connect);
+    });
 }
 
 /* Std.Internal.UV.TCP.Socket.send (socket : @& Socket) (data : Array ByteArray) : IO (IO.Promise (Except IO.Error Unit)) */
@@ -132,6 +130,11 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_send(b_obj_arg socket, obj_arg d
     owned_ref data(data_array);
 
     if (lean_array_size(data_array) == 0) {
+        // Made under the lock after the stop check, as in `start_tracked`.
+        event_loop_guard guard;
+        if (guard.stopped()) {
+            return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+        }
         lean_object * promise = mk_mt_promise();
         resolve_with_code(0, promise);
 
@@ -151,26 +154,16 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_send(b_obj_arg socket, obj_arg d
     req->uv.data = req;
     req->socket = owned_ref::retain(socket);
     req->data = std::move(data);
-    req->promise = owned_ref(mk_mt_promise());
-    owned_ref promise = owned_ref::retain(req->promise.get());
 
     auto on_write = [](uv_write_t * uv, int status) {
         std::unique_ptr<tcp_send_req_t> req(static_cast<tcp_send_req_t*>(uv->data));
-        resolve_with_code(status, req->promise.get());
+        req->unlink();
+        resolve_with_code(closed_status(lean_to_uv_tcp_socket(req->socket.get()), status), req->promise.get());
     };
 
-    int result;
-    {
-        event_loop_guard guard;
-        result = uv_write(&req->uv, (uv_stream_t*)&tcp_socket->m_uv_tcp, bufs.data(), bufs.count(), on_write);
-    }
-
-    if (result < 0) {
-        delete req;
-        return io_result_mk_uv_error(result);
-    }
-
-    return lean_io_result_mk_ok(promise.release());
+    return start_tracked(req, [&] {
+        return tcp_socket->m_closed ? UV_EBADF : uv_write(&req->uv, (uv_stream_t*)&tcp_socket->m_uv_tcp, bufs.data(), bufs.count(), on_write);
+    });
 }
 
 /* Std.Internal.UV.TCP.Socket.recv? (socket : @& Socket) (size : UInt64) : IO (IO.Promise (Except IO.Error (Option ByteArray))) */
@@ -212,6 +205,11 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_recv(b_obj_arg socket, uint64_t 
     {
         // Locking early prevents potential parallelism issues setting the receive buffer.
         event_loop_guard guard;
+
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+        if (tcp_socket->m_closed) {
+            return io_result_mk_uv_error(UV_EBADF);
+        }
 
         if (tcp_socket->m_read.pending()) {
             return io_result_mk_uv_error(UV_EALREADY);
@@ -280,6 +278,11 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_wait_readable(b_obj_arg socket) 
     {
         event_loop_guard guard;
 
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+        if (tcp_socket->m_closed) {
+            return io_result_mk_uv_error(UV_EBADF);
+        }
+
         if (tcp_socket->m_read.pending()) {
             return io_result_mk_uv_error(UV_EALREADY);
         }
@@ -335,7 +338,8 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_bind(b_obj_arg socket, b_obj_arg
     int result;
     {
         event_loop_guard guard;
-        result = uv_tcp_bind(&tcp_socket->m_uv_tcp, (sockaddr*)&addr_ptr, 0);
+        // On a closed handle, libuv would open a new socket.
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_bind(&tcp_socket->m_uv_tcp, (sockaddr*)&addr_ptr, 0);
     }
 
     if (result < 0) {
@@ -386,7 +390,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_listen(b_obj_arg socket, int32_t
     {
         event_loop_guard guard;
 
-        result = uv_listen((uv_stream_t*)&tcp_socket->m_uv_tcp, backlog, on_connection);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_listen((uv_stream_t*)&tcp_socket->m_uv_tcp, backlog, on_connection);
 
         if (result == 0) {
             tcp_socket->m_listening = true;
@@ -415,6 +419,11 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_accept(b_obj_arg socket) {
     {
         // Locking early prevents potential parallelism issues setting `m_accept`.
         event_loop_guard guard;
+
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+        if (tcp_socket->m_closed) {
+            return io_result_mk_uv_error(UV_EBADF);
+        }
 
         if (tcp_socket->m_accept.pending()) {
             return lean_io_result_mk_error(lean_mk_io_error_other_error(-UV_EALREADY, mk_string("parallel accept is not allowed! consider binding multiple sockets to the same address and accepting on them instead")));
@@ -470,6 +479,11 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_try_accept(b_obj_arg socket) {
         // Locking early prevents potential parallelism issues setting `m_accept`.
         event_loop_guard guard;
 
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+        if (tcp_socket->m_closed) {
+            return io_result_mk_uv_error(UV_EBADF);
+        }
+
         if (tcp_socket->m_accept.pending()) {
             return lean_io_result_mk_error(lean_mk_io_error_other_error(-UV_EALREADY, mk_string("parallel accept is not allowed! consider binding multiple sockets to the same address and accepting on them instead")));
         }
@@ -514,6 +528,11 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_wait_acceptable(b_obj_arg socket
     bool ready;
     {
         event_loop_guard guard;
+
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+        if (tcp_socket->m_closed) {
+            return io_result_mk_uv_error(UV_EBADF);
+        }
 
         if (tcp_socket->m_accept.pending()) {
             return io_result_mk_uv_error(UV_EALREADY);
@@ -571,11 +590,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_shutdown(b_obj_arg socket) {
         owned_ref keep_alive((lean_object*)req->data);
         owned_ref promise = std::move(tcp_socket->m_promise_shutdown);
 
-        if (status < 0) {
-            resolve_with_code(status, promise.get());
-        } else {
-            lean_promise_resolve(mk_except_ok(lean_box(0)), promise.get());
-        }
+        resolve_with_code(status, promise.get());
 
         free(req);
     };
@@ -588,8 +603,14 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_shutdown(b_obj_arg socket) {
         // Locking early prevents potential parallelism issues setting the m_promise_shutdown.
         event_loop_guard guard;
 
+        if (guard.stopped()) return io_result_mk_uv_error(LEAN_UV_ESTOPPED);
+
         // `uv_shutdown` clears the writable flag right away, so a second request fails with `ENOTCONN`
         // no matter whether the first one is still pending; reject it here to report a meaningful error.
+        if (tcp_socket->m_closed) {
+            return io_result_mk_uv_error(UV_EBADF);
+        }
+
         if (tcp_socket->m_shutdown_requested) {
             return lean_io_result_mk_error(lean_mk_io_error_other_error(-UV_EALREADY, mk_string("shutdown already requested")));
         }
@@ -624,6 +645,68 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_shutdown(b_obj_arg socket) {
     return lean_io_result_mk_ok(promise.release());
 }
 
+/* Std.Internal.UV.TCP.Socket.close (socket : @& Socket) : IO Unit */
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket) {
+    lean_uv_tcp_socket_object* tcp_socket = lean_to_uv_tcp_socket(socket);
+
+    // Released after the unlock, the socket last: each is the loop's reference for a pending read or
+    // accept, which no callback releases once the handle is closed.
+    owned_ref read_keep_alive;
+    owned_ref accept_keep_alive;
+    uv_pending_op read;
+    uv_pending_op accept;
+    // Finalization skips closing handles, and libuv may complete the shutdown without a task manager.
+    owned_ref shutdown;
+    {
+        event_loop_guard guard;
+
+        if (tcp_socket->m_closed) {
+            return lean_io_result_mk_ok(lean_box(0));
+        }
+        tcp_socket->m_closed = true;
+        shutdown = std::move(tcp_socket->m_promise_shutdown);
+
+        if (tcp_socket->m_read.pending()) {
+            read = std::move(tcp_socket->m_read);
+            read_keep_alive = owned_ref(socket);
+        }
+
+        if (tcp_socket->m_accept.pending()) {
+            accept = std::move(tcp_socket->m_accept);
+            accept_keep_alive = owned_ref(socket);
+        }
+
+#ifdef LEAN_WINDOWS
+        // libuv on Windows cancels pending writes with `CancelIo`, which reaches only the writes this
+        // thread issued, and closes the socket once no write is pending. A write another thread
+        // issued to a peer that does not read would keep the socket open, so cancel them all.
+        uv_os_fd_t fd;
+        if (!tcp_socket->m_listening && uv_fileno((uv_handle_t*)&tcp_socket->m_uv_tcp, &fd) == 0) {
+            CancelIoEx(fd, nullptr);
+        }
+#endif
+
+        // libuv reads `data` as the Lean object until the close callback, which then releases it.
+        // Pending writes and connects complete before that, as `closed_status` describes.
+        lean_inc(socket);
+        uv_close((uv_handle_t*)&tcp_socket->m_uv_tcp, [](uv_handle_t* handle) {
+            lean_dec((lean_object*)handle->data);
+        });
+    }
+
+    if (read.pending()) {
+        resolve_with_code(UV_EBADF, read.m_promise.get());
+    }
+
+    if (accept.pending()) {
+        resolve_with_code(UV_EBADF, accept.m_promise.get());
+    }
+
+    resolve_with_code(UV_EBADF, shutdown.get());
+
+    return lean_io_result_mk_ok(lean_box(0));
+}
+
 /* Std.Internal.UV.TCP.Socket.getPeerName (socket : @& Socket) : IO SocketAddress */
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_getpeername(b_obj_arg socket) {
     lean_uv_tcp_socket_object* tcp_socket = lean_to_uv_tcp_socket(socket);
@@ -634,7 +717,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_getpeername(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = uv_tcp_getpeername(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_getpeername(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
     }
 
     if (result < 0) {
@@ -656,7 +739,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_getsockname(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = uv_tcp_getsockname(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_getsockname(&tcp_socket->m_uv_tcp, (struct sockaddr*)&addr_storage, &addr_len);
     }
 
     if (result < 0) {
@@ -674,7 +757,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_nodelay(b_obj_arg socket) {
     int result;
     {
         event_loop_guard guard;
-        result = uv_tcp_nodelay(&tcp_socket->m_uv_tcp, 1);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_nodelay(&tcp_socket->m_uv_tcp, 1);
     }
 
     if (result < 0) {
@@ -692,7 +775,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_keepalive(b_obj_arg socket, uint
     {
         event_loop_guard guard;
         // Lean passes `Int8` as `uint8_t`.
-        result = uv_tcp_keepalive(&tcp_socket->m_uv_tcp, (int8_t)enable, delay);
+        result = guard.stopped() ? LEAN_UV_ESTOPPED : tcp_socket->m_closed ? UV_EBADF : uv_tcp_keepalive(&tcp_socket->m_uv_tcp, (int8_t)enable, delay);
     }
 
     if (result < 0) {
@@ -701,6 +784,50 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_keepalive(b_obj_arg socket, uint
 
     return lean_io_result_mk_ok(lean_box(0));
 }
+
+void tcp_close_cancelled(lean_object * socket, uv_finalize_batch & batch) {
+    lean_uv_tcp_socket_object * tcp_socket = lean_to_uv_tcp_socket(socket);
+    if (tcp_socket->m_closed) return;
+    tcp_socket->m_cancelled = true;
+    // The close would settle it. The shutdown request keeps its own reference to the socket.
+    if (tcp_socket->m_promise_shutdown.get() != nullptr) {
+        batch.m_promises.push_back(std::move(tcp_socket->m_promise_shutdown));
+    }
+    lean_dec(lean_uv_tcp_close(socket));
+}
+
+// Discards what a socket reads while finalization flushes its writes.
+static void drain_alloc(uv_handle_t *, size_t, uv_buf_t * buf) {
+    // Only callbacks use it, which run under the loop lock.
+    static char scratch[64 * 1024];
+    *buf = uv_buf_init(scratch, sizeof(scratch));
+}
+
+static void drain_read(uv_stream_t * stream, ssize_t nread, uv_buf_t const *) {
+    if (nread < 0) uv_read_stop(stream);
+}
+
+void tcp_take_pending(lean_object * obj, uv_finalize_batch & batch) {
+    lean_uv_tcp_socket_object * tcp_socket = lean_to_uv_tcp_socket(obj);
+    uv_stream_t * stream = (uv_stream_t*)&tcp_socket->m_uv_tcp;
+    if (tcp_socket->m_read.pending() || tcp_socket->m_draining) {
+        uv_read_stop(stream);
+        tcp_socket->m_draining = false;
+    }
+    // A peer that answers what it reads stops reading once its answers fill the receive buffer, which
+    // would stall the flush.
+    if (batch.m_keep_flushable && !tcp_socket->m_listening
+        && (uv_stream_get_write_queue_size(stream) > 0 || tcp_socket->m_promise_shutdown.get() != nullptr)) {
+        tcp_socket->m_draining = uv_read_start(stream, drain_alloc, drain_read) == 0;
+    }
+    // An accept's payload is a socket whose finalizer closes a handle, so it must outlive the walk.
+    batch.take(tcp_socket->m_read, obj);
+    batch.take(tcp_socket->m_accept, obj);
+    if (!batch.m_keep_flushable && tcp_socket->m_promise_shutdown.get() != nullptr) {
+        tcp_close_cancelled(obj, batch);
+    }
+}
+
 #else
 
 // =======================================
@@ -730,6 +857,18 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_recv(b_obj_arg socket, uint64_t 
     );
 }
 
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_wait_readable(b_obj_arg socket) {
+    lean_always_assert(
+        false && ("Please build a version of Lean4 with libuv to invoke this.")
+    );
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_cancel_recv(b_obj_arg socket) {
+    lean_always_assert(
+        false && ("Please build a version of Lean4 with libuv to invoke this.")
+    );
+}
+
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_bind(b_obj_arg socket, b_obj_arg addr) {
     lean_always_assert(
         false && ("Please build a version of Lean4 with libuv to invoke this.")
@@ -748,6 +887,12 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_cancel_accept(b_obj_arg socket) 
     );
 }
 
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_try_accept(b_obj_arg socket) {
+    lean_always_assert(
+        false && ("Please build a version of Lean4 with libuv to invoke this.")
+    );
+}
+
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_wait_acceptable(b_obj_arg socket) {
     lean_always_assert(
         false && ("Please build a version of Lean4 with libuv to invoke this.")
@@ -761,6 +906,12 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_accept(b_obj_arg socket) {
 }
 
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_shutdown(b_obj_arg socket) {
+    lean_always_assert(
+        false && ("Please build a version of Lean4 with libuv to invoke this.")
+    );
+}
+
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket) {
     lean_always_assert(
         false && ("Please build a version of Lean4 with libuv to invoke this.")
     );

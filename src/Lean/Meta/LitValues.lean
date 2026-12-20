@@ -7,6 +7,7 @@ module
 prelude
 public import Lean.Meta.Basic
 import Init.While
+import Lean.Util.SafeExponentiation
 public section
 namespace Lean.Meta
 /-!
@@ -67,6 +68,18 @@ def getIntValue? (e : Expr) : MetaM (Option Int) := do
   let some (n, _) ← getOfNatValue? a ``Int | return none
   return some (-↑n)
 
+/-- Returns `true` if `e` is an `OfNat.ofNat`-application encoding a numeral of the type `typeDeclName`. -/
+private def isOfNatValue (e : Expr) (typeDeclName : Name) : MetaM Bool := do
+  let_expr OfNat.ofNat type n _ ← e | return false
+  unless n.consumeMData.isRawNatLit do return false
+  return (← whnfD type).getAppFn.isConstOf typeDeclName
+
+/-- Returns `true` if `getIntValue? e` is `some _`. -/
+def isIntValue (e : Expr) : MetaM Bool := do
+  if (← isOfNatValue e ``Int) then return true
+  let_expr Neg.neg _ _ a ← e | return false
+  isOfNatValue a ``Int
+
 /-- Return `some b` if `e` is the boolean literal `true` or `false`. -/
 private def getBoolLit? (e : Expr) : Option Bool :=
   match e.consumeMData with
@@ -119,6 +132,12 @@ def getStringValue? (e : Expr) : (Option String) :=
   | .lit (.strVal s) => some s
   | _ => none
 
+/-- Return `some b` if `e` is of the form `.lit (.byteArrayVal b)`. -/
+def getByteArrayValue? (e : Expr) : Option ByteArray :=
+  match e with
+  | .lit (.byteArrayVal b) => some b
+  | _ => none
+
 /-- Return `some ⟨n, v⟩` if `e` is an `OfNat.ofNat` application encoding a `Fin n` with value `v` -/
 def getFinValue? (e : Expr) : MetaM (Option ((n : Nat) × Fin n)) := OptionT.run do
   let (v, type) ← getOfNatValue? e ``Fin
@@ -133,20 +152,25 @@ Return `some ⟨n, v⟩` if `e` is:
 - a `BitVec.ofNat` application
 - a `BitVec.ofNatLT` application
 that encode a `BitVec n` with value `v`.
+
+Returns `none` if the width `n` is not safe to evaluate (see `isSafeBitVecWidth`).
 -/
 def getBitVecValue? (e : Expr) : MetaM (Option ((n : Nat) × BitVec n)) := OptionT.run do
   match_expr e with
   | BitVec.ofNat nExpr vExpr =>
     let n ← getNatValue? nExpr
+    guard (isSafeBitVecWidth n)
     let v ← getNatValue? vExpr
     return ⟨n, BitVec.ofNat n v⟩
   | BitVec.ofNatLT nExpr vExpr _ =>
     let n ← getNatValue? nExpr
+    guard (isSafeBitVecWidth n)
     let v ← getNatValue? vExpr
     return ⟨n, BitVec.ofNat n v⟩
   | _ =>
     let (v, type) ← getOfNatValue? e ``BitVec
     let n ← getNatValue? (← whnfD type.appArg!)
+    guard (isSafeBitVecWidth n)
     return ⟨n, BitVec.ofNat n v⟩
 
 /--
@@ -159,6 +183,7 @@ def getLitValueModulus? (α : Expr) : MetaM (Option Nat) := do
   | Fin n => getNatValue? n
   | BitVec w =>
     let some w ← getNatValue? w | return none
+    unless isSafeBitVecWidth w do return none
     return some (2 ^ w)
   | UInt8 => return some (2 ^ 8)
   | UInt16 => return some (2 ^ 16)
@@ -261,6 +286,17 @@ def getFloat32Value? (e : Expr) : MetaM (Option Float32) := do
   let some v ← getFloat32Lit? a | return none
   return some (-v)
 
+/--
+If `a` and `b` are both `Float` or both `Float32` literals, returns whether they denote the same
+value. Values are compared by bit pattern, consistent with the `DecidableEq` instances.
+-/
+def floatLitValuesEq? (a b : Expr) : MetaM (Option Bool) := do
+  if let some x ← getFloatValue? a then
+    if let some y ← getFloatValue? b then return some (x.toBits == y.toBits)
+  if let some x ← getFloat32Value? a then
+    if let some y ← getFloat32Value? b then return some (x.toBits == y.toBits)
+  return none
+
 -- TODO: extensibility
 
 /--
@@ -274,6 +310,7 @@ def normLitValue (e : Expr) : MetaM Expr := do
   if let some ⟨_, n⟩ ← getFinValue? e then return toExpr n
   if let some ⟨_, n⟩ ← getBitVecValue? e then return toExpr n
   if let some s := getStringValue? e then return toExpr s
+  if let some b := getByteArrayValue? e then return toExpr b
   if let some c ← getCharValue? e then return toExpr c
   if let some n ← getUInt8Value? e then return toExpr n
   if let some n ← getUInt16Value? e then return toExpr n
@@ -346,6 +383,7 @@ Returns `true` if `e` is a literal value, i.e., one of the `get*Value?` function
 def isLitValue (e : Expr) : MetaM Bool := do
   let e ← instantiateMVars e
   if let .lit (.strVal _) := e then return true
+  if let .lit (.byteArrayVal _) := e then return true
   if e.consumeMData.isRawNatLit then return true
   match_expr e with
   | OfNat.ofNat type n _ => isOfNatLitValue type n

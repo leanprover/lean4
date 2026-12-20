@@ -379,19 +379,25 @@ def USize.sub (a b : USize) : USize := ⟨a.toBitVec - b.toBitVec⟩
 Strict inequality of word-sized unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `<` operator.
 -/
-def USize.lt (a b : USize) : Prop := a.toBitVec < b.toBitVec
+protected def USize.LT (a b : USize) : Prop := a.toBitVec < b.toBitVec
 /--
 Non-strict inequality of word-sized unsigned integers, defined as inequality of the corresponding
 natural numbers. Usually accessed via the `≤` operator.
 -/
-def USize.le (a b : USize) : Prop := a.toBitVec ≤ b.toBitVec
+protected def USize.LE (a b : USize) : Prop := a.toBitVec ≤ b.toBitVec
 
 instance USize.instOfNat : OfNat USize n := ⟨USize.ofNat n⟩
 
 instance : Add USize       := ⟨USize.add⟩
 instance : Sub USize       := ⟨USize.sub⟩
-instance : LT USize        := ⟨USize.lt⟩
-instance : LE USize        := ⟨USize.le⟩
+instance : LT USize        := ⟨USize.LT⟩
+instance : LE USize        := ⟨USize.LE⟩
+
+set_option linter.missingDocs false in
+@[deprecated USize.LT (since := "2026-12-11")] protected abbrev USize.lt := @USize.LT
+
+set_option linter.missingDocs false in
+@[deprecated USize.LE (since := "2026-12-11")] protected abbrev USize.le := @USize.LE
 
 /--
 Decides whether one word-sized unsigned integer is strictly less than another. Usually accessed via
@@ -425,3 +431,31 @@ def USize.decLe (a b : USize) : Decidable (a ≤ b) :=
   inferInstanceAs (Decidable (a.toBitVec ≤ b.toBitVec))
 
 attribute [instance] USize.decLt USize.decLe
+
+/--
+Auxiliary theorem for proving that two `UInt8` literals are different. `h` is `Eq.refl false`: the
+kernel evaluates `Nat.beq` on two numerals, and does not unfold the `DecidableEq` instance.
+-/
+theorem UInt8.ne_of_toNat_beq_eq_false {a b : UInt8} (h : Nat.beq a.toNat b.toNat = false) : a ≠ b :=
+  fun h' => Nat.ne_of_beq_eq_false h (congrArg UInt8.toNat h')
+
+/--
+Auxiliary theorem for proving that two `UInt16` literals are different. `h` is `Eq.refl false`: the
+kernel evaluates `Nat.beq` on two numerals, and does not unfold the `DecidableEq` instance.
+-/
+theorem UInt16.ne_of_toNat_beq_eq_false {a b : UInt16} (h : Nat.beq a.toNat b.toNat = false) : a ≠ b :=
+  fun h' => Nat.ne_of_beq_eq_false h (congrArg UInt16.toNat h')
+
+/--
+Auxiliary theorem for proving that two `UInt32` literals are different. `h` is `Eq.refl false`: the
+kernel evaluates `Nat.beq` on two numerals, and does not unfold the `DecidableEq` instance.
+-/
+theorem UInt32.ne_of_toNat_beq_eq_false {a b : UInt32} (h : Nat.beq a.toNat b.toNat = false) : a ≠ b :=
+  fun h' => Nat.ne_of_beq_eq_false h (congrArg UInt32.toNat h')
+
+/--
+Auxiliary theorem for proving that two `UInt64` literals are different. `h` is `Eq.refl false`: the
+kernel evaluates `Nat.beq` on two numerals, and does not unfold the `DecidableEq` instance.
+-/
+theorem UInt64.ne_of_toNat_beq_eq_false {a b : UInt64} (h : Nat.beq a.toNat b.toNat = false) : a ≠ b :=
+  fun h' => Nat.ne_of_beq_eq_false h (congrArg UInt64.toNat h')

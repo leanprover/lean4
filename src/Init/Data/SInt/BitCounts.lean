@@ -18,7 +18,11 @@ public section
 
 /--
 Count the trailing zero bits of the two's-complement representation, returning
-8 on zero. The count is unsigned.
+8 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.ctz`.
 
 See `Int8.ctz_def` for the specification via the unsigned natural value.
 -/
@@ -38,7 +42,11 @@ theorem Int8.ctz_def (x : Int8) : x.ctz = UInt8.ofNat
 
 /--
 Count the leading zero bits of the two's-complement representation, returning
-8 on zero. The count is unsigned.
+8 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.clz`.
 
 See `Int8.clz_def` for the specification via the unsigned natural value.
 -/
@@ -59,7 +67,11 @@ theorem Int8.clz_def (x : Int8) : x.clz = UInt8.ofNat
 
 /--
 Count the trailing zero bits of the two's-complement representation, returning
-16 on zero. The count is unsigned.
+16 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.ctz`.
 
 See `Int16.ctz_def` for the specification via the unsigned natural value.
 -/
@@ -79,7 +91,11 @@ theorem Int16.ctz_def (x : Int16) : x.ctz = UInt16.ofNat
 
 /--
 Count the leading zero bits of the two's-complement representation, returning
-16 on zero. The count is unsigned.
+16 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.clz`.
 
 See `Int16.clz_def` for the specification via the unsigned natural value.
 -/
@@ -100,7 +116,11 @@ theorem Int16.clz_def (x : Int16) : x.clz = UInt16.ofNat
 
 /--
 Count the trailing zero bits of the two's-complement representation, returning
-32 on zero. The count is unsigned.
+32 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.ctz`.
 
 See `Int32.ctz_def` for the specification via the unsigned natural value.
 -/
@@ -120,7 +140,11 @@ theorem Int32.ctz_def (x : Int32) : x.ctz = UInt32.ofNat
 
 /--
 Count the leading zero bits of the two's-complement representation, returning
-32 on zero. The count is unsigned.
+32 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.clz`.
 
 See `Int32.clz_def` for the specification via the unsigned natural value.
 -/
@@ -141,7 +165,11 @@ theorem Int32.clz_def (x : Int32) : x.clz = UInt32.ofNat
 
 /--
 Count the trailing zero bits of the two's-complement representation, returning
-64 on zero. The count is unsigned.
+64 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.ctz`.
 
 See `Int64.ctz_def` for the specification via the unsigned natural value.
 -/
@@ -161,7 +189,11 @@ theorem Int64.ctz_def (x : Int64) : x.ctz = UInt64.ofNat
 
 /--
 Count the leading zero bits of the two's-complement representation, returning
-64 on zero. The count is unsigned.
+64 on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.clz`.
 
 See `Int64.clz_def` for the specification via the unsigned natural value.
 -/
@@ -182,7 +214,11 @@ theorem Int64.clz_def (x : Int64) : x.clz = UInt64.ofNat
 
 /--
 Count the trailing zero bits of the two's-complement representation, returning
-the platform word width on zero. The count is unsigned.
+the platform word width on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.ctz`.
 
 See `ISize.ctz_def` for the specification via the unsigned natural value.
 -/
@@ -202,7 +238,11 @@ theorem ISize.ctz_def (x : ISize) : x.ctz = USize.ofNat
 
 /--
 Count the leading zero bits of the two's-complement representation, returning
-the platform word width on zero. The count is unsigned.
+the platform word width on zero.
+
+The result has the unsigned type of the same width because it counts bits of the
+two's-complement bit pattern rather than describing the signed value: it is
+always non-negative, and this matches `BitVec.clz`.
 
 See `ISize.clz_def` for the specification via the unsigned natural value.
 -/

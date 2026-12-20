@@ -28,10 +28,6 @@ Author: Leonardo de Moura
 #include <math.h>
 #endif
 
-#ifdef _MSC_VER
-#include <intrin.h>
-#endif
-
 #include <lean/config.h>
 
 #ifdef LEAN_MIMALLOC
@@ -2421,12 +2417,8 @@ static inline uint8_t lean_uint8_of_nat(b_lean_obj_arg a) { return lean_is_scala
 /* Leading/trailing zero counts return the word width on zero. */
 static inline uint32_t lean_uint32_clz(uint32_t a) {
     if (a == 0) return 32;
-#if defined(__GNUC__) || defined(__clang__)
+#if __has_builtin(__builtin_clz)
     return (uint32_t)__builtin_clz(a);
-#elif defined(_MSC_VER)
-    unsigned long index;
-    _BitScanReverse(&index, a);
-    return 31 - (uint32_t)index;
 #else
     uint32_t count = 0;
     while ((a & UINT32_C(0x80000000)) == 0) { count++; a <<= 1; }
@@ -2436,12 +2428,8 @@ static inline uint32_t lean_uint32_clz(uint32_t a) {
 
 static inline uint32_t lean_uint32_ctz(uint32_t a) {
     if (a == 0) return 32;
-#if defined(__GNUC__) || defined(__clang__)
+#if __has_builtin(__builtin_ctz)
     return (uint32_t)__builtin_ctz(a);
-#elif defined(_MSC_VER)
-    unsigned long index;
-    _BitScanForward(&index, a);
-    return (uint32_t)index;
 #else
     uint32_t count = 0;
     while ((a & 1) == 0) { count++; a >>= 1; }
@@ -2451,12 +2439,8 @@ static inline uint32_t lean_uint32_ctz(uint32_t a) {
 
 static inline uint64_t lean_uint64_clz(uint64_t a) {
     if (a == 0) return 64;
-#if defined(__GNUC__) || defined(__clang__)
+#if __has_builtin(__builtin_clzll)
     return (uint64_t)__builtin_clzll(a);
-#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
-    unsigned long index;
-    _BitScanReverse64(&index, a);
-    return 63 - (uint64_t)index;
 #else
     uint32_t hi = (uint32_t)(a >> 32);
     return hi ? lean_uint32_clz(hi) : 32 + lean_uint32_clz((uint32_t)a);
@@ -2465,12 +2449,8 @@ static inline uint64_t lean_uint64_clz(uint64_t a) {
 
 static inline uint64_t lean_uint64_ctz(uint64_t a) {
     if (a == 0) return 64;
-#if defined(__GNUC__) || defined(__clang__)
+#if __has_builtin(__builtin_ctzll)
     return (uint64_t)__builtin_ctzll(a);
-#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
-    unsigned long index;
-    _BitScanForward64(&index, a);
-    return (uint64_t)index;
 #else
     uint32_t lo = (uint32_t)a;
     return lo ? lean_uint32_ctz(lo) : 32 + lean_uint32_ctz((uint32_t)(a >> 32));

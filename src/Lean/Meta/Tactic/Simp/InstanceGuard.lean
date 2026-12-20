@@ -6,7 +6,7 @@ module
 prelude
 public import Lean.Meta.SynthInstance
 public section
-namespace Lean.Meta.Simp
+namespace Lean.Meta.Simp.Guarded
 
 /-!
 # Guards against mistyped instance arguments (`backward.dsimp.preventMistypedInstances`)
@@ -18,8 +18,9 @@ marked `@[tolerate_mistyped_instances]` never counts as mistyped (see
 `toleratesMistypedInstanceType`).
 
 An instance argument is *usable* if it is not mistyped, or if instance synthesis finds an instance
-of the expected type that is definitionally equal to it at `.implicit` transparency. `isDefEq`
-accepts a mistyped instance under the same condition (see `synthInstanceTypedMVarAndUnify`).
+of the expected type that is definitionally equal to it at `.implicit` transparency. When `isDefEq`
+assigns an instance metavariable, it accepts a mistyped instance under the same condition
+(see `synthInstanceTypedMVarAndUnify`).
 
 With the option, `simp` and `dsimp` refuse every definitional rewrite after which an instance
 argument that was usable is not usable any more. They never change an instance argument for this
@@ -58,23 +59,33 @@ private def isUsableInstance (expected inst : Expr) : MetaM Bool := do
     withTransparency mode <| isDefEqGuarded inst inst'
 
 /--
-A function type whose binders are consumed argument by argument. `type` has loose bound variables
-for the arguments at the positions `start...j`, where `j` is the position of the next argument.
+An object that allows for iterating through the instantiated expected types of a
+function type's binders, under given arguments, lazily instantiating only when it is necessary.
 -/
 private structure TypeCursor where
+  /--
+  The type that remains of the function type after the binders of the arguments before `pos` were
+  peeled off. It has loose bound variables for the arguments at the positions `start...pos`.
+  -/
   type  : Expr
+  /-- The arguments of the function. -/
+  args  : Array Expr
+  /-- The position of the first argument that `type` still has a loose bound variable for. -/
   start : Nat := 0
+  /-- The position of the next argument. -/
+  pos   : Nat := 0
 
 /--
-The binder of the argument at position `j`: its domain, instantiated with the earlier arguments, its
-binder info, and the cursor for the next argument.
+The binder of the next argument: its domain, instantiated with the earlier arguments, its binder
+info, and the cursor for the argument after it.
 -/
-private def TypeCursor.next? (c : TypeCursor) (args : Array Expr) (j : Nat) :
+private def TypeCursor.next? (c : TypeCursor) :
     MetaM (Option (Expr × BinderInfo × TypeCursor)) := do
   if let .forallE _ d b bi := c.type then
-    return some (d.instantiateRevRange c.start j args, bi, { c with type := b })
-  let .forallE _ d b bi ← whnfD (c.type.instantiateRevRange c.start j args) | return none
-  return some (d, bi, { type := b, start := j })
+    return some (d.instantiateRevRange c.start c.pos c.args, bi,
+      { c with type := b, pos := c.pos + 1 })
+  let .forallE _ d b bi ← whnfD (c.type.instantiateRevRange c.start c.pos c.args) | return none
+  return some (d, bi, { c with type := b, start := c.pos, pos := c.pos + 1 })
 
 /--
 Compares the application `f args` with `f' args'`, which has the same number of arguments. Returns
@@ -85,11 +96,12 @@ An instance argument is an argument of class type whose binder is not explicit.
 -/
 def checkInstanceArgs (f : Expr) (args : Array Expr) (f' : Expr) (args' : Array Expr) :
     MetaM (Option MessageData) := do
-  let mut c : TypeCursor := { type := ← inferType f }
-  let mut c' : TypeCursor ← if f == f' then pure c else pure { type := ← inferType f' }
+  let mut c : TypeCursor := { type := ← inferType f, args }
+  let mut c' : TypeCursor :=
+    { type := ← if f == f' then pure c.type else inferType f', args := args' }
   for j in *...args.size do
-    let some (d, _, cNext) ← c.next? args j | return none
-    let some (d', bi, cNext') ← c'.next? args' j | return none
+    let some (d, _, cNext) ← c.next? | return none
+    let some (d', bi, cNext') ← c'.next? | return none
     c := cNext
     c' := cNext'
     let inst := args[j]!
@@ -110,19 +122,20 @@ Whether the parameter can take an instance argument (a non-explicit argument of 
 `checkInstanceArgs`). `ParamInfo.isInstance` alone misses binders such as `[i : α]` and `{i : α}`,
 whose type becomes a class only through earlier arguments.
 -/
-def isInstanceParam (info : ParamInfo) : Bool :=
+def couldBeInstanceParam (info : ParamInfo) : Bool :=
   info.isInstance || info.binderInfo.isInstImplicit
     || (!info.binderInfo.isExplicit && !info.backDeps.isEmpty)
 
 /--
-Whether the type of an instance argument of an application with `numArgs` arguments, whose head has
-the parameters `infos`, can depend on the argument at position `i`. This is a cheap test that
-decides whether the argument needs a guard. It is `true` if the application has more arguments than
-`infos` describes, because the types of the extra arguments come from the result type of the head.
+Returns true at least when the type of an instance argument of an application with `numArgs`
+arguments, whose head has the parameters `infos`, can depend on the argument at position `i`. This
+is a cheap test that decides whether the argument needs a guard. It is `true` if the application has
+more arguments than `infos` describes, because the types of the extra arguments come from the result
+type of the head.
 -/
-def hasInstanceDeps (infos : Array ParamInfo) (numArgs i : Nat) : Bool :=
+def couldHaveInstanceDeps (infos : Array ParamInfo) (numArgs i : Nat) : Bool :=
   numArgs > infos.size || infos.any (start := i + 1) fun info =>
-    isInstanceParam info && info.backDeps.contains i
+    couldBeInstanceParam info && info.backDeps.contains i
 
 /--
 The guard for a subterm of a term `e` with the guard `outer?`, where `rebuild x` is `e` with the
@@ -155,4 +168,4 @@ def appGuard (outer? : Option StepGuard) (f : Expr) (args : Array Expr) (i? : Op
     | some outer => outer (mkAppN f' args')
     | none => return none
 
-end Lean.Meta.Simp
+end Lean.Meta.Simp.Guarded

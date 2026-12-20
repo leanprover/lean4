@@ -392,7 +392,7 @@ def simpMatchDiscrs? (info : MatcherInfo) (e : Expr) : SimpM (Option Result) := 
       if argNew.expr != arg then modified := true
       r ← mkCongr r argNew
     else
-      let argNew ← dsimpArg arg infos i fun _ => (r.expr, args.extract i)
+      let argNew ← Guarded.dsimpArg arg infos i fun _ => (r.expr, args.extract i)
       if argNew != arg then modified := true
       r ← mkCongrFun r argNew
   unless modified do
@@ -480,7 +480,7 @@ def simpMatch : Simproc := fun e => do
     | return .continue
   let some info ← getMatcherInfo? declName
     | return .continue
-  if let some r ← withArgGuards e (·.map (·.expr)) (simpMatchDiscrs? info e) then
+  if let some r ← Guarded.withArgGuards e (·.map (·.expr)) (simpMatchDiscrs? info e) then
     return .visit r
   simpMatchCore declName e
 
@@ -506,9 +506,9 @@ def rewritePost (rflOnly := false) : Simproc := fun e => do
 /--
 `drewrite` under `backward.dsimp.preventMistypedInstances`. It takes `State.resumeRewrite?` out at
 the start and continues after that position if there is one, and at the end writes the theorem of
-its result to `State.lastRewrite?`, or `none`. So when `guardedStep` runs the step again after a
-refusal, the step continues with the next theorem. Nested calls cannot leak into these fields,
-because this function reads the first before and writes the second after them.
+its result to `State.lastRewrite?`, or `none`. So when `Guarded.guardedStep` runs the step again
+after a refusal, the step continues with the next theorem. Nested calls cannot leak into these
+fields, because this function reads the first before and writes the second after them.
 -/
 private def drewriteResuming (tree : SimpTheorems → SimpTheoremTree) (tag : String) :
     DSimproc := fun e => do

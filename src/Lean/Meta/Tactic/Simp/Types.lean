@@ -138,7 +138,10 @@ structure Context where
   transformations that preserve definitional equality.
   -/
   inDSimp : Bool := false
-  /-- Whether `dsimpArg` runs `dsimp` with a guard for the argument (see `withArgGuards`). -/
+  /--
+  Whether `Guarded.dsimpArg` runs `dsimp` with a guard for the argument (see
+  `Guarded.withArgGuards`).
+  -/
   guardArgs : Bool := false
   deriving Inhabited
 
@@ -273,29 +276,29 @@ structure State where
   usedTheorems : UsedSimps := {}
   numSteps     : Nat := 0
   diag         : Diagnostics := {}
-  /-- Number of rewrites that a `StepGuard` refused. -/
+  /-- Number of rewrites that a `Guarded.StepGuard` refused. -/
   numRefused   : Nat := 0
   /-- The first refused rewrite that still stands, for the warning at the end of the `simp` call. -/
   refusal?     : Option MessageData := none
   /--
   Under `backward.dsimp.preventMistypedInstances`: where `drewritePre` and `drewritePost` start
-  when `guardedStep` runs a step again after a refusal, as the index of a theorem array and the
-  index in its sorted candidates. Only `guardedStep` sets it, directly before the rerun, and
-  `drewritePre` and `drewritePost` take it out at their start.
+  when `Guarded.guardedStep` runs a step again after a refusal, as the index of a theorem array and
+  the index in its sorted candidates. Only `Guarded.guardedStep` sets it, directly before the rerun,
+  and `drewritePre` and `drewritePost` take it out at their start.
   -/
   resumeRewrite? : Option (Nat × Nat) := none
   /--
   Under `backward.dsimp.preventMistypedInstances`: the theorem with which `drewritePre` or
   `drewritePost` produced the result of the last step, as the index of its theorem array, its index
   in the sorted candidates, and its origin, or `none`. Only `drewritePre` and `drewritePost` write
-  it, at their end, and `guardedStep` reads it.
+  it, at their end, and `Guarded.guardedStep` reads it.
   -/
   lastRewrite? : Option (Nat × Nat × Origin) := none
   /--
-  The guard for the next `dsimp` call (see `dsimpArg`). `dsimp` takes it out at its start, so nested
-  calls never see it.
+  The guard for the next `dsimp` call (see `Guarded.dsimpArg`). `dsimp` takes it out at its start,
+  so nested calls never see it.
   -/
-  nextGuard?   : Option StepGuard := none
+  nextGuard?   : Option Guarded.StepGuard := none
 
 structure Stats where
   usedTheorems : UsedSimps := {}
@@ -563,6 +566,8 @@ Save current cache, reset it, execute `x`, and then restore original cache.
   withFreshCache <|
   withReader (fun r => { MethodsRef.toMethods r with discharge?, wellBehavedDischarge }.toMethodsRef) x
 
+namespace Guarded
+
 /--
 Asks `guard` whether `e` may be replaced by `eNew`, and counts the refusals. `how` describes the
 rewrite in messages, for example ``"with `foo` "``. Records the first refusal for the warning at the
@@ -574,6 +579,8 @@ def admitsStep (guard : StepGuard) (e eNew : Expr) (how : MessageData := "") : S
   trace[Meta.Tactic.simp.mistypedInstances] "refused to {msg}"
   modify fun s => { s with numRefused := s.numRefused + 1, refusal? := s.refusal? <|> some msg }
   return false
+
+end Guarded
 
 def recordTriedSimpTheorem (thmId : Origin) : SimpM Unit := do
   modifyDiag fun s =>
@@ -699,6 +706,8 @@ where
     else
       e
 
+namespace Guarded
+
 private def dsimpArgGuarded (arg : Expr) (app : Expr × Array Expr) : SimpM Expr := do
   let guard? ← appGuard none app.1 app.2 (some 0) (check := true)
   modify fun s => { s with nextGuard? := guard? }
@@ -717,7 +726,7 @@ argument in `rest` is not usable any more (see `Simp.InstanceGuard` and `withArg
     (app : Unit → Expr × Array Expr) : SimpM Expr := do
   unless (← readThe Simp.Context).guardArgs do return ← dsimp arg
   let app := app ()
-  if infos[i]?.any isInstanceParam || hasInstanceDeps infos (i + app.2.size) i then
+  if infos[i]?.any couldBeInstanceParam || couldHaveInstanceDeps infos (i + app.2.size) i then
     dsimpArgGuarded arg app
   else
     dsimp arg
@@ -740,6 +749,8 @@ def withArgGuards (e : Expr) (expr? : α → Option Expr) (x : SimpM α) : SimpM
   if (← checkInstanceArgs e.getAppFn e.getAppArgs eNew.getAppFn eNew.getAppArgs).isNone then
     return r
   withTheReader Simp.Context ({ · with guardArgs := true }) x
+
+end Guarded
 
 /--
 Given a simplified function result `r` and arguments `args`, simplify arguments using `simp` and `dsimp`.
@@ -769,11 +780,11 @@ def congrArgs (r : Result) (args : Array Expr) : SimpM Result := do
         else if (← whnfD (← inferType r.expr)).isArrow then
           r ← mkCongr r (← simp arg)
         else
-          r ← mkCongrFun r (← dsimpArg arg infos i fun _ => (r.expr, args.extract i))
+          r ← mkCongrFun r (← Guarded.dsimpArg arg infos i fun _ => (r.expr, args.extract i))
       else if (← whnfD (← inferType r.expr)).isArrow then
         r ← mkCongr r (← simp arg)
       else
-        r ← mkCongrFun r (← dsimpArg arg infos i fun _ => (r.expr, args.extract i))
+        r ← mkCongrFun r (← Guarded.dsimpArg arg infos i fun _ => (r.expr, args.extract i))
       i := i + 1
     return r
 
@@ -857,11 +868,12 @@ def simpAppUsingCongr (e : Expr) : SimpM Result := do
         else if (← whnfD (← inferType f)).isArrow then
           mkCongr' e fr (← simp a)
         else
-          mkCongrFun' e fr (← dsimpArg a infos i fun _ => (fr.expr, app.getAppArgs.extract i))
+          mkCongrFun' e fr
+            (← Guarded.dsimpArg a infos i fun _ => (fr.expr, app.getAppArgs.extract i))
       else if (← whnfD (← inferType f)).isArrow then
         mkCongr' e fr (← simp a)
       else
-        mkCongrFun' e fr (← dsimpArg a infos i fun _ => (fr.expr, app.getAppArgs.extract i))
+        mkCongrFun' e fr (← Guarded.dsimpArg a infos i fun _ => (fr.expr, app.getAppArgs.extract i))
   visit e numArgs
 
 /--
@@ -928,7 +940,7 @@ def tryAutoCongrTheorem? (e : Expr) : SimpM (Option Result) := do
         continue
     match kind with
     | CongrArgKind.fixed =>
-      let argNew ← dsimpArg arg infos i fun _ => (mkAppN f argsNew, args.extract i)
+      let argNew ← Guarded.dsimpArg arg infos i fun _ => (mkAppN f argsNew, args.extract i)
       if arg != argNew then
         simplified := true
       argsNew := argsNew.push argNew

@@ -535,7 +535,8 @@ private def doNotVisitCharLit (dpost : DSimproc) : DSimproc := doNotVisit isChar
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_dsimp]
 private def dsimpImpl (e : Expr) : SimpM Expr := do
-  -- The guard of `e` from `dsimpArg`, if any. Taking it out here keeps it from nested calls.
+  -- The guard of `e` from `Guarded.dsimpArg`, if any. Taking it out here keeps it from nested
+  -- calls.
   let guard? ← modifyGet fun s => (s.nextGuard?, { s with nextGuard? := none })
   let cfg ← getConfig
   unless cfg.dsimp do
@@ -543,14 +544,14 @@ private def dsimpImpl (e : Expr) : SimpM Expr := do
   let m ← getMethods
   let ctx ← readThe Simp.Context
   if ctx.preventMistypedInstances then
-    let pre (stepGuard? : Option StepGuard) : DSimproc :=
-      let dpost := guardedStep stepGuard? m.dpost
-      guardedStep stepGuard? m.dpre >> doNotVisitOfNat dpost >> doNotVisitOfScientific dpost
+    let pre (stepGuard? : Option Guarded.StepGuard) : DSimproc :=
+      let dpost := Guarded.guardedStep stepGuard? m.dpost
+      Guarded.guardedStep stepGuard? m.dpre >> doNotVisitOfNat dpost >> doNotVisitOfScientific dpost
         >> doNotVisitCharLit dpost >> doNotVisitProofs
-    let post (stepGuard? : Option StepGuard) : DSimproc :=
-      guardedStep stepGuard? m.dpost >> guardedStep stepGuard? dsimpReduce
+    let post (stepGuard? : Option Guarded.StepGuard) : DSimproc :=
+      Guarded.guardedStep stepGuard? m.dpost >> Guarded.guardedStep stepGuard? dsimpReduce
     return ← withInDSimpWithCache fun cache =>
-      guardedTransformWithCache e cache pre post guard?
+      Guarded.guardedTransformWithCache e cache pre post guard?
         (usedLetOnly := cfg.zeta || cfg.zetaUnused)
         (skipInstances := !cfg.instances)
   let pre := m.dpre >> doNotVisitOfNat m.dpost >> doNotVisitOfScientific m.dpost
@@ -696,7 +697,7 @@ def simpApp (e : Expr) : SimpM Result := do
     -- Recall that we fold "orphan" kernel Nat literals `n` into `OfNat.ofNat n`
     return { expr := e }
   else
-    withArgGuards e (some ·.expr) (congr e)
+    Guarded.withArgGuards e (some ·.expr) (congr e)
 
 def simpStep (e : Expr) : SimpM Result := do
   match e with

@@ -736,10 +736,11 @@ where
       | .app f ..       =>
         let cfg ← getConfig
         let f := f.getAppFn
-        let f' ← if f.isConst then do
+        if let .const cname lvls := f then
           trace[Meta.whnf] f
-          pure f
-        else go f
+          unless cfg.iota do return e
+          return ← iota e cname lvls
+        let f' ← go f
         /-
         If `f'` is a lambda, then we perform beta-reduction here IF
         1- `cfg.beta` is enabled, OR
@@ -766,26 +767,7 @@ where
           arguments again in `reduceMatcher?` on every application.
           -/
           let .const cname lvls := f'.getAppFn | return e
-          let env ← getEnv
-          if (← get).cache.noIota.contains env cname then return e
-          if let some info := getMatcherInfoCore? env cname then
-            match (← reduceMatcherCore e cname lvls info) with
-            | .reduced eNew => go eNew
-            | _ => pure e
-          else
-            let some cinfo := env.find? cname | return e
-            match cinfo with
-            | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
-            | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
-            | c@(.defnInfo _) => do
-              if (← isAuxDef c.name) then
-                recordUnfold c.name
-                deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
-              else
-                cacheNoIota env cname e
-            | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
-            | .axiomInfo val => recordUnfoldAxiom val.name; return e
-            | _ => return e
+          iota e cname lvls
       | .proj _ i c =>
         let k (c : Expr) := do
           match (← projectCore? c i) with
@@ -798,6 +780,28 @@ where
         -- Remark: If the current transparency setting is `reducible`, we should not increase it to `instances`
         | .yesWithDeltaI => k (← whnfAtMostI c)
       | _ => unreachable!
+
+  iota (e : Expr) (cname : Name) (lvls : List Level) : MetaM Expr := do
+    let env ← getEnv
+    if (← get).cache.noIota.contains env cname then return e
+    if let some info := getMatcherInfoCore? env cname then
+      match (← reduceMatcherCore e cname lvls info) with
+      | .reduced eNew => go eNew
+      | _ => pure e
+    else
+      let some cinfo := env.find? cname | return e
+      match cinfo with
+      | .recInfo rec    => reduceRec rec lvls e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
+      | .quotInfo rec   => reduceQuotRec rec e.getAppArgs (fun _ => return e) (fun e => do recordUnfold cinfo.name; go e)
+      | c@(.defnInfo _) => do
+        if (← isAuxDef c.name) then
+          recordUnfold c.name
+          deltaBetaDefinition c lvls e.getAppRevArgs (fun _ => return e) go
+        else
+          cacheNoIota env cname e
+      | .inductInfo _ | .ctorInfo _ => cacheNoIota env cname e
+      | .axiomInfo val => recordUnfoldAxiom val.name; return e
+      | _ => return e
 
 private abbrev SmartUnfoldingM := StateRefT (ExprStructMap Expr) (OptionT MetaM)
 

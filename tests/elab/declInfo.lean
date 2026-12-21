@@ -18,10 +18,19 @@ elab "#decl_info " cmd:command : command => do
   for tree in (← getInfoState).trees do
     tree.foldInfoM (init := ()) fun _ info _ => do
       let .ofCustomInfo { stx, value } := info | return
-      let some i := value.get? Term.DeclInfo | return
-      let flags := [("isPublic", i.isPublic), ("isExposed", i.isExposed), ("isProof", i.isProof),
-        ("hasValue", i.valueRef?.isSome), ("startsAtCommand", stx.getPos? == cmd.raw.getPos?)]
-      logInfo m!"{privateToUserName i.declName}: {" ".intercalate (flags.filter (·.2) |>.map (·.1))}"
+      let some decl := value.get? Term.DeclInfo | return
+      let mut flags := #[]
+      if decl.isPublic then
+        flags := flags.push "isPublic"
+      if let some declValue := decl.value? then
+        if declValue.isExposed then
+          flags := flags.push "isExposed"
+        if declValue.isProof then
+          flags := flags.push "isProof"
+        flags := flags.push "hasValue"
+      if stx.getPos? == cmd.raw.getPos? then
+        flags := flags.push "startsAtCommand"
+      logInfo m!"{privateToUserName decl.declName}: {" ".intercalate flags.toList}"
 
 /-- info: privThm: isProof hasValue startsAtCommand -/
 #guard_msgs in

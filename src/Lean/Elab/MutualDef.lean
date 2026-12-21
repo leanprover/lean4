@@ -1214,11 +1214,13 @@ private def hasNoExposeAttr (header : DefViewElabHeader) : Bool :=
 /-- Whether the value of `header` is exposed without an explicit `@[expose]` or `@[no_expose]`. -/
 private def isExposedByDefault (sc : Command.Scope) (header : DefViewElabHeader) :
     TermElabM Bool := do
-  if header.kind == .abbrev then return true
+  if header.kind == .abbrev then
+    return true
   if header.kind == .instance then
-    if !(← isProp header.type) then return true
-  let inExposeSection := sc.attrs.any (· matches `(attrInstance| expose))
-  return header.kind == .def && (!header.modifiers.isMeta || sc.isMeta) && inExposeSection
+    if !(← isProp header.type) then
+      return true
+  let isInExposeSection := sc.attrs.any (· matches `(attrInstance| expose))
+  return header.kind == .def && (!header.modifiers.isMeta || sc.isMeta) && isInExposeSection
 
 /--
 Whether the values of a public mutual block are exposed. `exposedByDefault` contains the result of
@@ -1226,8 +1228,8 @@ Whether the values of a public mutual block are exposed. `exposedByDefault` cont
 -/
 private def isBlockExposed (headers : Array DefViewElabHeader) (exposedByDefault : Array Bool) :
     Bool :=
-  (headers.zip exposedByDefault).any fun (header, exposed) =>
-    !hasNoExposeAttr header && (exposed || hasExposeAttr header)
+  (headers.zip exposedByDefault).any fun (header, isExposed) =>
+    !hasNoExposeAttr header && (isExposed || hasExposeAttr header)
 
 /--
 Elaborates a mutual block of definitions. If `postBodySnap?` is given, it is resolved with the
@@ -1268,14 +1270,15 @@ where
     let headers ← levelMVarToParamHeaders views headers
     let exposedByDefault ← headers.mapM (isExposedByDefault sc)
     let env ← getEnv
-    let blockExposed := env.isExporting && isBlockExposed headers exposedByDefault
+    let isBlockValueExposed := env.isExporting && isBlockExposed headers exposedByDefault
     for header in headers do
       addDeclInfo (mkNullNode #[header.modifiers.stx, header.ref]) { header with
-        valueRef? := header.value
-        isProof := (← isProp header.type)
         isPublic := !header.kind.isExample && !isPrivateName header.declName
-        -- `addDecl` never exports the value of a theorem of a module
-        isExposed := !env.header.isModule || (blockExposed && !header.kind.isTheorem) }
+        value? := some {
+          ref := header.value
+          isProof := (← isProp header.type)
+          -- `addDecl` never exports the value of a theorem of a module
+          isExposed := !env.header.isModule || (isBlockValueExposed && !header.kind.isTheorem) } }
 
     -- Now that we have elaborated types, default data instances to `[instance_reducible]`. This
     -- should happen before attribute application as `[instance]` will check for it.

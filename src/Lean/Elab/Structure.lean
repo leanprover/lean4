@@ -425,8 +425,7 @@ def structureSyntaxToView (modifiers : Modifiers) (stx : Syntax) : TermElabM Str
     if modifiers.isMeta then
       modifyEnv (markMeta · declName)
     addDeclarationRangesForBuiltin declName modifiers.stx stx
-    Term.addDeclInfo (mkNullNode #[modifiers.stx, stx])
-      { declName, headerRef := stx, isPublic := !isPrivateName declName }
+    Term.addDeclInfoWithoutValue declName modifiers.stx stx
     let (binders, type?) := expandOptDeclSig stx[2]
     let exts := stx[3]
     let type? ←

@@ -521,16 +521,16 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
       tree.foldInfoM (init := ()) fun _ info _ => do
         let .ofCustomInfo { value, .. } := info | return
         let some decl := value.get? Elab.Term.DeclInfo | return
-        let some valueRef := decl.valueRef? | return
+        let some declValue := decl.value? | return
         let kind? : Option FoldingRangeKind :=
-          if decl.isProof then some .proof
-          else if decl.isPublic && !decl.isExposed then some .private
+          if declValue.isProof then some .proof
+          else if decl.isPublic && !declValue.isExposed then some .private
           else none
         let some kind := kind? | return
         -- Starting at the end of the header lets folding hide the full value, even if it starts
         -- on a new line
         addRange text kind (decl.headerRef.getTailPos? (canonicalOnly := true))
-          (valueRef.getTailPos? (canonicalOnly := true))
+          (declValue.ref.getTailPos? (canonicalOnly := true))
 
     addRangeFromSyntax (text : FileMap) kind stx := addRange text kind stx.getPos? stx.getTailPos?
 

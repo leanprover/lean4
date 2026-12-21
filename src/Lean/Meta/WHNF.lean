@@ -1302,12 +1302,11 @@ where
       /-
       For a constant-headed application, a `noIota` hit means `whnfCore` would return `e`
       unchanged. Use the head declaration to specialize the remaining reduction steps below.
-      When tracing, still run `whnfCore` so it emits its `Meta.whnf` messages.
       -/
       if let .app f _ := e then
         if let .const n us := f.getAppFn then
           let env ← getEnv
-          if (← get).cache.noIota.contains env n && !(← getOptionsUnrestricted).hasTrace then
+          if (← get).cache.noIota.contains env n then
             match env.find? n with
             -- Among inductives and constructors, only `Nat.succ` can reduce via `reduceNat?`.
             | some (.inductInfo _) => return e

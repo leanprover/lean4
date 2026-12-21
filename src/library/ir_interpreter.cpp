@@ -48,6 +48,7 @@ functions, which have a (relatively) homogeneous ABI that we can use without run
 #include <deque>
 #include <unordered_map>
 #include "library/bytecode/common.h"
+#include "runtime/buffer.h"
 #endif
 #include "runtime/flet.h"
 #include "runtime/apply.h"

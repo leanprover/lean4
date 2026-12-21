@@ -41,7 +41,7 @@ static constexpr unsigned BC_MAX_CALL_ARGS = 8; // `pcallN`
 
 struct bc_fn;
 struct bc_site;
-typedef std::vector<uint32_t> bc_slots; // slot operands of one instruction
+typedef buffer<uint32_t> bc_slots; // slot operands of one instruction
 
 struct bc_instr {
     uint16_t m_op;
@@ -198,6 +198,7 @@ struct bc_site {
    key of the cache entry alive */
 struct bc_native_target {
     decl m_decl;
+    bool m_cname = false; // an `extern` with a C name
     int m_ext_op = -1;
     void * m_addr = nullptr;
 };
@@ -219,6 +220,9 @@ struct bc_state {
     std::unordered_map<lean_object *, bc_native_target> m_native_targets; // keyed by `decl`
     std::unordered_map<std::string, uint16_t> m_ops;
     std::deque<bc_site> m_sites;
+    // buffers of `bc_lowering` that keep their capacity across functions
+    std::vector<bc_instr> m_code_buf;
+    std::vector<int32_t> m_label_buf;
     bc_state() {
         for (unsigned i = 0; i < BC_OP_COUNT; i++) m_ops[bc_op_names[i]] = i;
         g_bc_fn_table = new bc_fn *[BC_MAX_FNS];
@@ -255,7 +259,7 @@ class bc_lowering {
     bc_fn * m_fn = nullptr;
     unsigned m_num_vars = 0, m_cur_temps = 0, m_max_temps = 0;
     int32_t m_entry_label = -1;
-    std::unordered_map<size_t, std::pair<int32_t, array_ref<param>>> m_jps;
+    std::vector<std::pair<int32_t, fn_body const *>> m_jps; // by join point index: its label and its `jdecl`
 
     [[noreturn]] void unsupported(char const *) { throw bc_unsupported(); }
 
@@ -276,12 +280,11 @@ class bc_lowering {
 
     bc_instr & emit(bc_op op, std::initializer_list<uint32_t> ops = {}) { return emit_op(op, ops); }
     bc_instr & emit_op(int o, std::initializer_list<uint32_t> ops) {
-        bc_instr i;
+        bc_instr & i = m_code.emplace_back();
         i.m_op = o;
         unsigned k = 0;
         for (uint32_t v : ops) i.m_ops[k++] = v;
-        m_code.push_back(i);
-        return m_code.back();
+        return i;
     }
     /* the op `<first>n` of the consecutive ops `<first>1`, `<first>2`, .. */
     bc_instr & emit_n(bc_op first, size_t n, std::initializer_list<uint32_t> ops = {}) {
@@ -436,6 +439,7 @@ private:
         t.m_decl = sym.m_decl;
         if (decl_tag(sym.m_decl) == decl_kind::Extern) {
             if (optional<std::string> cname = extern_c_name(sym.m_decl)) {
+                t.m_cname = true;
                 t.m_ext_op = m_st.op("ext_" + *cname);
                 if (t.m_ext_op < 0) t.m_addr = lookup_symbol_in_cur_exe(cname->c_str());
             }
@@ -453,7 +457,8 @@ private:
         array_ref<param> const & ps = decl_params(d);
         if (ps.size() != args.size()) unsupported("arity mismatch");
         if (decl_tag(d) == decl_kind::Extern) {
-            if (extern_c_name(d)) {
+            bc_native_target const & t = native_target(sym, fn);
+            if (t.m_cname) {
                 bc_slots xs;
                 bool int_class = type_is_int_class(decl_type(d));
                 for (size_t i = 0; i < ps.size(); i++) {
@@ -462,7 +467,6 @@ private:
                     if (!type_is_int_class(t)) int_class = false;
                     xs.push_back(arg_slot(args[i]));
                 }
-                bc_native_target const & t = native_target(sym, fn);
                 int o = t.m_ext_op;
                 if (o >= 0) {
                     bc_instr & i = emit_op(o, {dst});
@@ -782,7 +786,9 @@ private:
             }
             case fn_body_kind::JDecl: {
                 int32_t l = new_label();
-                m_jps.insert({fn_body_jdecl_id(b).get_small_value(), {l, fn_body_jdecl_params(b)}});
+                size_t j = fn_body_jdecl_id(b).get_small_value();
+                if (j >= m_jps.size()) m_jps.resize(j + 1, {-1, nullptr});
+                m_jps[j] = {l, &b.get()};
                 lower_body(fn_body_jdecl_cont(b));
                 place(l);
                 b = fn_body_jdecl_body(b);
@@ -861,13 +867,13 @@ private:
                 return;
             }
             case fn_body_kind::Jmp: {
-                auto it = m_jps.find(fn_body_jmp_jp(b).get_small_value());
-                if (it == m_jps.end()) unsupported("unknown join point");
+                size_t j = fn_body_jmp_jp(b).get_small_value();
+                if (j >= m_jps.size() || !m_jps[j].second) unsupported("unknown join point");
                 bc_slots dsts;
-                for (param const & p : it->second.second) dsts.push_back(slot(param_var(p)));
-                if (bc_instr * in = emit_move_op(BC_OP_jmp_mov1, dsts, fn_body_jmp_args(b))) { in->m_label = it->second.first; return; }
+                for (param const & p : fn_body_jdecl_params(*m_jps[j].second)) dsts.push_back(slot(param_var(p)));
+                if (bc_instr * in = emit_move_op(BC_OP_jmp_mov1, dsts, fn_body_jmp_args(b))) { in->m_label = m_jps[j].first; return; }
                 parallel_move(dsts, fn_body_jmp_args(b));
-                emit_jmp(it->second.first);
+                emit_jmp(m_jps[j].first);
                 return;
             }
             case fn_body_kind::Unreachable:
@@ -946,14 +952,15 @@ private:
             if (!fall[i]) w += BC_OPW + __builtin_popcount(operand_mask(m_code[i].m_op));
         }
         word_of[n] = w;
-        f->m_bc.reserve(w);
+        f->m_bc.resize(w);
+        uint32_t * out = f->m_bc.data();
         for (size_t i = 0; i < n; i++) {
             if (fall[i]) continue;
             bc_instr & in = m_code[i];
             in.m_ops[BC_OPND_E] = f->m_frame_bytes;
             uint32_t mask = operand_mask(in.m_op);
-            f->m_bc.resize(f->m_bc.size() + BC_OPW);
-            bc_write_op(f->m_bc.data() + f->m_bc.size() - BC_OPW, in.m_op);
+            bc_write_op(out, in.m_op);
+            out += BC_OPW;
             for (uint32_t m = mask; m; m &= m - 1) {
                 unsigned h = __builtin_ctz(m);
                 uint32_t v;
@@ -963,7 +970,7 @@ private:
                 else if (h == BC_OPND_FN) v = in.m_callee->m_index;
                 else if (h == BC_OPND_TARGET) v = static_cast<uint32_t>(word_of[m_label_pos[in.m_label]] - word_of[i]);
                 else lean_unreachable();
-                f->m_bc.push_back(v);
+                *out++ = v;
             }
         }
         bc_publish_bc(f);
@@ -977,8 +984,14 @@ public:
         if (f->m_linked) return;
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
+        m_code.swap(m_st.m_code_buf);
+        m_label_pos.swap(m_st.m_label_buf);
         lower_fn(f);
         encode(f);
+        m_code.clear();
+        m_label_pos.clear();
+        m_code.swap(m_st.m_code_buf);
+        m_label_pos.swap(m_st.m_label_buf);
     }
 };
 

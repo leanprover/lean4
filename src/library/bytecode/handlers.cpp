@@ -202,33 +202,38 @@ OP(apply_n, A, B, C, D, E) {
    enters the function's bytecode like `pcallN`, if the closure belongs to the environment and options
    of the current interpreter (words 4 and 5 of the value stack header). The fixed arguments of `f`
    are `[index, env, opts, args...]`, see `bc_call_closure`. The closure is consumed as by
-   `lean_apply_n`. */
-#define BC_APPLY_FAST(k, ...) do { \
-    lean_object * f_ = OBJ(B); \
-    if (lean_is_scalar(f_)) break; \
-    unsigned ar_ = lean_closure_arity(f_), nf_ = lean_closure_num_fixed(f_); \
-    if (ar_ != nf_ + k || ar_ > 16 || lean_closure_fun(f_) != bc_cstub_table[ar_]) break; \
-    lean_object ** fx_ = lean_closure_arg_cptr(f_); \
-    const u64 * hdr_ = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(BC_STACK_SIZE - 1)); \
-    if ((u64)fx_[1] != hdr_[4] || (u64)fx_[2] != hdr_[5]) break; \
-    bc_rt * rt_ = &bc_rt_table[lean_unbox(fx_[0])]; \
-    u64 * cfp = (u64 *)((char *)fp + IMM(E)); \
-    if (__builtin_expect(((uintptr_t)cfp & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT, 0)) bc_stack_overflow(); \
-    u64 as_[] = { __VA_ARGS__ }; \
-    for (unsigned i = 3; i < nf_; i++) cfp[i - 3] = (u64)fx_[i]; \
-    for (unsigned i = 0; i < k; i++) cfp[nf_ - 3 + i] = as_[i]; \
-    if (lean_is_exclusive(f_)) { lean_dec(fx_[1]); lean_dec(fx_[2]); lean_free_object(f_); } \
-    else { for (unsigned i = 3; i < nf_; i++) lean_inc(fx_[i]); lean_dec_ref(f_); } \
-    u64 * r_ = cfp - BC_RECORD / 8; \
-    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + BC_IWORDS(mask)); r_[3] = (u64)&SLOT(A); \
-    const uint32_t * c_ = BC_RT_CODE(rt_); kp = BC_RT_CONSTS(rt_); fp = cfp; \
-    BC_DISPATCH(c_); } while (0)
+   `lean_apply_n`. `bc_apply_fn` is the function of `f` if the application can enter its bytecode,
+   `bc_apply_enter` writes the callee frame and the return record. */
+template <unsigned k, u64 mask> static inline __attribute__((always_inline)) bc_rt * bc_apply_fn(u64 * fp, const uint32_t * ip) {
+    lean_object * f_ = OBJ(B);
+    if (lean_is_scalar(f_)) return nullptr;
+    unsigned ar_ = lean_closure_arity(f_), nf_ = lean_closure_num_fixed(f_);
+    if (ar_ != nf_ + k || ar_ > 16 || lean_closure_fun(f_) != bc_cstub_table[ar_]) return nullptr;
+    lean_object ** fx_ = lean_closure_arg_cptr(f_);
+    const u64 * hdr_ = (const u64 *)((uintptr_t)fp & ~(uintptr_t)(BC_STACK_SIZE - 1));
+    if ((u64)fx_[1] != hdr_[4] || (u64)fx_[2] != hdr_[5]) return nullptr;
+    return &bc_rt_table[lean_unbox(fx_[0])];
+}
+template <unsigned k, u64 mask> static inline __attribute__((always_inline)) void bc_apply_enter(u64 * fp, const uint32_t * ip, const u64 * kp) {
+    lean_object * f_ = OBJ(B);
+    unsigned nf_ = lean_closure_num_fixed(f_);
+    lean_object ** fx_ = lean_closure_arg_cptr(f_);
+    u64 * cfp = (u64 *)((char *)fp + IMM(E));
+    if (__builtin_expect(((uintptr_t)cfp & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT, 0)) bc_stack_overflow();
+    u64 as_[k];
+    for (unsigned i = 0; i < k; i++) as_[i] = SLOT(X0 + i);
+    for (unsigned i = 3; i < nf_; i++) cfp[i - 3] = (u64)fx_[i];
+    for (unsigned i = 0; i < k; i++) cfp[nf_ - 3 + i] = as_[i];
+    if (lean_is_exclusive(f_)) { lean_dec(fx_[1]); lean_dec(fx_[2]); lean_free_object(f_); }
+    else { for (unsigned i = 3; i < nf_; i++) lean_inc(fx_[i]); lean_dec_ref(f_); }
+    u64 * r_ = cfp - BC_RECORD / 8;
+    r_[0] = (u64)fp; r_[1] = (u64)kp; r_[2] = (u64)(ip + BC_IWORDS(mask)); r_[3] = (u64)&SLOT(A);
+}
+#define BC_APPLY_FAST(k) do { if (bc_rt * rt_ = bc_apply_fn<k, mask>(fp, ip)) { bc_apply_enter<k, mask>(fp, ip, kp); \
+    const uint32_t * c_ = BC_RT_CODE(rt_); kp = BC_RT_CONSTS(rt_); fp = (u64 *)((char *)fp + IMM(E)); \
+    BC_DISPATCH(c_); } } while (0)
 #define APPLY(k, ...) \
-    OP(papply_##k, A, B, E, BC_XS##k) { BC_APPLY_FAST(k, CA_SLOTS##k); SYNC(); SLOT(A) = (u64)lean_apply_##k(OBJ(B), __VA_ARGS__); NEXT(); }
-#define CA_SLOTS1 SLOT(X0)
-#define CA_SLOTS2 CA_SLOTS1, SLOT(X1)
-#define CA_SLOTS3 CA_SLOTS2, SLOT(X2)
-#define CA_SLOTS4 CA_SLOTS3, SLOT(X3)
+    OP(papply_##k, A, B, E, BC_XS##k) { BC_APPLY_FAST(k); SYNC(); SLOT(A) = (u64)lean_apply_##k(OBJ(B), __VA_ARGS__); NEXT(); }
 APPLY(1, OBJ(X0))
 APPLY(2, OBJ(X0), OBJ(X1))
 APPLY(3, OBJ(X0), OBJ(X1), OBJ(X2))
@@ -444,7 +449,7 @@ template <class R> static inline __attribute__((always_inline)) u64 bc_to_u64(R 
     else if constexpr (std::is_same_v<R, bool>) return (u64)r;
     else return (u64)(std::make_unsigned_t<R>)r;
 }
-template <auto F, u64 mask> BC_BODY bc_ext_body(BC_SIG) {
+template <auto F, u64 mask> static inline __attribute__((always_inline)) void bc_ext_run(u64 * fp, const uint32_t * ip) {
     using T = bc_fn_type<decltype(F)>;
     using R = typename T::ret;
     auto call = [&]<size_t... I>(std::index_sequence<I...>) __attribute__((always_inline)) {
@@ -454,6 +459,9 @@ template <auto F, u64 mask> BC_BODY bc_ext_body(BC_SIG) {
     if constexpr (bc_ext_sync<F>) SYNC();
     if constexpr (std::is_void_v<R>) call(args);
     else SLOT(A) = bc_to_u64<R>(call(args));
+}
+template <auto F, u64 mask> BC_BODY bc_ext_body(BC_SIG) {
+    bc_ext_run<F, mask>(fp, ip);
     NEXT();
 }
 #define BC_EXT_OP(f) \
@@ -484,5 +492,48 @@ extern "C" PN u64 bc_interp_enter(BC_SIG) {
     if (__builtin_expect(((uintptr_t)fp & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT || sp < hdr[2], 0))
         bc_stack_overflow();
     BC_DISPATCH(ip);
+}
+
+/* The C part of the loop `Lean.IR.BytecodeLoop.run` (`LEAN_BYTECODE_L1=1`), which takes and returns
+   addresses as `size_t`. */
+extern "C" size_t lean_bc_run_l1(size_t fp, size_t ip, size_t kp, size_t base);
+/* `call`: checks the stacks as `bc_interp_enter` */
+extern "C" size_t lean_bc_l1_enter(size_t fp, size_t ip, size_t kp) {
+    const u64 * hdr = (const u64 *)(fp & ~(uintptr_t)(BC_STACK_SIZE - 1));
+    if (__builtin_expect((fp & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT || (uintptr_t)__builtin_frame_address(0) < hdr[2], 0))
+        bc_stack_overflow();
+    return lean_bc_run_l1(fp, ip, kp, fp);
+}
+#define BC_L1_PAPPLY(F) switch (k) { case 1: F(1); case 2: F(2); case 3: F(3); default: F(4); }
+extern "C" size_t lean_bc_l1_papply_rt(size_t fp, size_t ip, size_t k) {
+#define BC_L1_FN(n) return (size_t)bc_apply_fn<n, bc_mask_papply_##n>((u64 *)fp, (const uint32_t *)ip)
+    BC_L1_PAPPLY(BC_L1_FN)
+}
+extern "C" size_t lean_bc_l1_papply_enter(size_t fp, size_t ip, size_t kp, size_t k) {
+#define BC_L1_ENTER(n) { bc_rt * rt = bc_apply_fn<n, bc_mask_papply_##n>((u64 *)fp, (const uint32_t *)ip); \
+    bc_apply_enter<n, bc_mask_papply_##n>((u64 *)fp, (const uint32_t *)ip, (const u64 *)kp); return (size_t)rt; }
+    BC_L1_PAPPLY(BC_L1_ENTER)
+}
+/* runs the `ext_f` op at `ip`, whose op number is the second word of the op field, and returns the
+   next instruction */
+extern "C" size_t lean_bc_l1_ext(size_t fp, size_t ip) {
+    u64 * f = (u64 *)fp; const uint32_t * i = (const uint32_t *)ip;
+    switch (i[1]) {
+#define BC_L1_EXT(fn) case BC_OP_ext_##fn: bc_ext_run<&fn, bc_mask_ext_##fn>(f, i); return (size_t)(i + BC_IWORDS(bc_mask_ext_##fn));
+    BC_EXT_FNS(BC_L1_EXT)
+    default: lean_internal_panic_unreachable();
+    }
+}
+#else
+/* the symbols that `Lean.IR.BytecodeLoop.run` refers to; without the bytecode interpreter, nothing calls them */
+#include <lean/lean.h>
+extern "C" {
+char * bc_rt_table = nullptr;
+[[noreturn]] void bc_stack_overflow() { lean_internal_panic_unreachable(); }
+uint64_t bc_link_call(void *, uint64_t *) { lean_internal_panic_unreachable(); }
+size_t lean_bc_l1_enter(size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
+size_t lean_bc_l1_papply_rt(size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
+size_t lean_bc_l1_papply_enter(size_t, size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
+size_t lean_bc_l1_ext(size_t, size_t) { lean_internal_panic_unreachable(); }
 }
 #endif

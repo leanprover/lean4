@@ -28,8 +28,32 @@ extern "C" [[noreturn]] void bc_stack_overflow() { throw stack_space_exception("
 #define BC_OP_NAME_EXT(f) BC_OP_NAME(ext_##f)
 static char const * const bc_op_names[] = { BC_OPS(BC_OP_NAME) BC_EXT_FNS(BC_OP_NAME_EXT) };
 
-/* the op field of an instruction: the address of the handler of `op`, see `BC_OPW` */
+/* `LEAN_BYTECODE_L1=1`: bytecode runs in the Lean loop `Lean.IR.BytecodeLoop.run` */
+static bool const g_bc_l1 = [] { char const * e = getenv("LEAN_BYTECODE_L1"); return e && strcmp(e, "0") != 0; }();
+extern "C" size_t lean_bc_l1_enter(size_t fp, size_t ip, size_t kp);
+static constexpr unsigned BC_OP_FIRST_EXT = BC_OP_ncall12_u8 + 1;
+/* the `ext_f` ops that the Lean loop runs itself, see `Lean.IR.BytecodeLoop.Prim` */
+#define BC_L1_PRIMS(X) \
+    X(lean_nat_add) X(lean_nat_sub) X(lean_nat_dec_eq) X(lean_nat_dec_lt) X(lean_nat_dec_le) X(lean_uint32_add) \
+    X(lean_uint32_sub) X(lean_uint32_dec_eq) X(lean_uint32_dec_lt) X(lean_uint32_to_nat) X(lean_uint64_dec_eq) \
+    X(lean_uint64_dec_lt) X(lean_unbox_uint64) X(lean_box_uint64) X(lean_array_get_size) X(lean_array_get_borrowed) \
+    X(lean_array_fget_borrowed) X(lean_string_length)
+
+/* the op field of an instruction: the address of the handler of `op`, see `BC_OPW`. For the Lean loop,
+   the index of the constructor of `Lean.IR.BytecodeLoop.Op`, then `op`. */
 static void bc_write_op(uint32_t * p, unsigned op) {
+    if (g_bc_l1) {
+        static unsigned const * const ctor = [] {
+            unsigned * t = new unsigned[BC_OP_COUNT];
+            for (unsigned i = 0; i < BC_OP_COUNT; i++) t[i] = i < BC_OP_FIRST_EXT ? i : BC_OP_FIRST_EXT;
+            unsigned j = BC_OP_FIRST_EXT + 1;
+#define BC_L1_PRIM(f) t[BC_OP_ext_##f] = j++;
+            BC_L1_PRIMS(BC_L1_PRIM)
+            return t;
+        }();
+        p[0] = ctor[op]; p[1] = op;
+        return;
+    }
     uint64_t h = reinterpret_cast<uint64_t>(bc_handlers[op]);
     memcpy(p, &h, 8);
 }
@@ -110,6 +134,7 @@ static size_t g_bc_num_fns = 0;
 static inline u64 bc_run(bc_fn * f, u64 * fp) {
     bc_rt const * rt = f->m_rt;
     uint32_t const * c = BC_RT_CODE(rt);
+    if (g_bc_l1) return lean_bc_l1_enter(reinterpret_cast<size_t>(fp), reinterpret_cast<size_t>(c), reinterpret_cast<size_t>(BC_RT_CONSTS(rt)));
     return bc_interp_enter(fp, c, BC_RT_CONSTS(rt), fp);
 }
 

@@ -1272,19 +1272,31 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     return none
 
 
-private def stableLocals (e : Expr) (lctx : LocalContext) : Bool :=
-  if !e.hasFVar then true
-  else match e with
-  | .fvar id => match lctx.find? id with
-    | some (.cdecl _ _ _ type _ _) => !type.hasMVar
+/--
+Check an open reduction only on insertion. In any context where `e` is well-scoped,
+its free variables denote the same declarations and their dependencies are in scope.
+We conservatively exclude local definitions to avoid tracking which ones unfold,
+and types containing metavariables since reduction may inspect a local's type.
+-/
+private def canCacheOpenWHNF (e r : Expr) (lctx : LocalContext) : Bool :=
+  !e.hasMVar && !r.hasMVar && e != r && go e
+where
+  go (e : Expr) : Bool :=
+    if !e.hasFVar then true
+    else match e with
+    | .fvar id =>
+      -- Reduction can discard an argument whose free variables are not in the current context.
+      match lctx.find? id with
+      | some (.cdecl (type := type) ..) => !type.hasMVar
+      | _ => false
+    | .app f a => go f && go a
+    | .proj _ _ c => go c
     | _ => false
-  | .app f a => stableLocals f lctx && stableLocals a lctx
-  | .proj _ _ c => stableLocals c lctx
-  | _ => false
 
 @[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
   if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then return false
   if !e.hasFVar then return true
+  -- Limit the cost of walking open subterms when deciding whether to insert a result.
   if e.approxDepth > 12 || e.hasLevelMVar || (← read).trackZetaDelta then return false
   if (← getOptionsUnrestricted).hasTrace then return false
   return !(← isDiagnosticsEnabled)
@@ -1297,14 +1309,11 @@ partial def whnfImp (e : Expr) : MetaM Expr :=
       -- one key for the lookup and the insertion: the configuration does not change in between
       let key ← mkExprConfigCacheKey e
       match (← get).cache.whnf.find? key with
-      | some e' =>
-        if e.hasFVar && !stableLocals e (← getLCtx) then whnfUncached e else pure e'
+      | some e' => return e'
       | none    =>
         let r ← whnfUncached e
-        if e.hasFVar then
-          if r.hasMVar || e == r then return r
-          unless stableLocals e (← getLCtx) do return r
-        modify fun s => { s with cache.whnf := s.cache.whnf.insert key r }
+        if !e.hasFVar || canCacheOpenWHNF e r (← getLCtx) then
+          modifyCache fun c => { c with whnf := c.whnf.insert key r }
         return r
     else
       whnfUncached e

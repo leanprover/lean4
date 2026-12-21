@@ -207,6 +207,11 @@ def testReplaceFile : IO Unit := do
   removeFile dst
   replaceFile src dst
   check_eq "created" "newer" (← readFile dst)
+  -- A read-only `dst` is replaced too, as by a POSIX rename
+  writeFile src "newest"
+  IO.setAccessRights dst { user := { read := true } }
+  replaceFile src dst
+  check_eq "replaced read-only" "newest" (← readFile dst)
 
 #guard_msgs in
 #eval testReplaceFile

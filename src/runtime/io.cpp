@@ -1406,7 +1406,8 @@ extern "C" LEAN_EXPORT obj_res lean_io_is_network_file_system(b_obj_arg path) {
 /*
 Renames `from` to `to` with POSIX semantics (`FileRenameInfoEx`), which replaces `to` in one step,
 also while other processes hold it open with delete sharing: they keep the previous file. Needs
-Windows 10 1607 or later and NTFS. Sets `err` on failure.
+Windows 10 1607 or later and NTFS. From Windows 10 1809 on, it also replaces a read-only `to`. Sets
+`err` on failure.
 */
 static bool win_posix_rename(const char * from, const char * to, DWORD & err) {
     // The new name must be an absolute wide path.
@@ -1445,16 +1446,26 @@ static bool win_posix_rename(const char * from, const char * to, DWORD & err) {
     size_t info_size = offsetof(rename_info, FileName) + (full_len + 1) * sizeof(WCHAR);
     std::vector<char> buffer(info_size, 0);
     rename_info * info = reinterpret_cast<rename_info *>(buffer.data());
-    // FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS
-    info->Flags = 0x1 | 0x2;
     info->RootDirectory = NULL;
     info->FileNameLength = full_len * sizeof(WCHAR);
     memcpy(info->FileName, to_full.data(), (full_len + 1) * sizeof(WCHAR));
     // FileRenameInfoEx
     FILE_INFO_BY_HANDLE_CLASS info_class = static_cast<FILE_INFO_BY_HANDLE_CLASS>(22);
-    bool ok = SetFileInformationByHandle(h, info_class, info, static_cast<DWORD>(info_size)) != 0;
-    if (!ok) {
+    // FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS, first with
+    // FILE_RENAME_FLAG_IGNORE_READONLY_ATTRIBUTE, which replaces a read-only `to` as a POSIX rename
+    // does. Windows before 10 1809 rejects this flag as an invalid parameter.
+    const DWORD flag_sets[] = {0x1 | 0x2 | 0x40, 0x1 | 0x2};
+    bool ok = false;
+    for (DWORD flags : flag_sets) {
+        info->Flags = flags;
+        ok = SetFileInformationByHandle(h, info_class, info, static_cast<DWORD>(info_size)) != 0;
+        if (ok) {
+            break;
+        }
         err = GetLastError();
+        if (err != ERROR_INVALID_PARAMETER) {
+            break;
+        }
     }
     CloseHandle(h);
     return ok;

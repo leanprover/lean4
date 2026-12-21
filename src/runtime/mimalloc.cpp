@@ -40,9 +40,15 @@ extern "C" LEAN_EXPORT LEAN_ATTR_MALLOC lean_object * lean_alloc_small_object_co
     lean_runtime_tls * tls = &lean_g_tls;
     tls->heartbeat++;
     lean_assert(sz > 0 && sz % LEAN_OBJECT_SIZE_DELTA == 0 && sz <= MI_SMALL_SIZE_MAX);
+    /* `lean_alloc_small_object` already aligns `sz`. In mimalloc's inlined fast path,
+       `mi_wsize_from_size` rounds the byte count up to whole words to index `pages_free_direct`.
+       Stating the alignment on the widened `size_t` lets Clang simplify the byte offset
+       `((size + 7) / 8) * 8` to `size` in x86-64 release builds. */
+    size_t size = sz;
+    LEAN_ASSUME(size % LEAN_OBJECT_SIZE_DELTA == 0);
     /* Feeding the cached theap into mimalloc saves the load of mimalloc's own thread-local: the
        heartbeat update and the theap read share one TLS address computation. */
-    void * mem = mi_theap_malloc_small(tls->mi_theap_default, sz);
+    void * mem = mi_theap_malloc_small(tls->mi_theap_default, size);
     if (LEAN_UNLIKELY(mem == NULL)) lean_internal_panic_out_of_memory();
     lean_object * o = (lean_object *)mem;
     /* `m_cs_sz` must be the exact (aligned) requested size, not mimalloc's potentially larger

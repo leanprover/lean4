@@ -1787,10 +1787,11 @@ theorem mul_sub_mod {x n p : Nat} (h : x < n * p) : (n * p - (x + 1)) % n = n - 
 /-! ### Decidability of predicates
 
 `decidableBallLT`, `decidableExistsLT` and `decidableExistsLT'` decide `∀ i < n, …` and
-`∃ i < n, …` by running the tail-recursive `Bool` loops `allLTTR` and `anyLTTR`. Compiled code and
-kernel reduction (`by decide`) run the same loops, so both take time linear in `n`. The loops are
-`@[expose]` so that `by decide` in another module can unfold them, and their proofs avoid `omega`
-and `simp` so that `by decide` proofs through these instances depend on no axioms. -/
+`∃ i < n, …` by running the `Bool` loops `allLTTR` and `anyLTTR`. Compiled code and kernel
+reduction (`by decide`) run the same loops, so both take time linear in `n`. The loops scan blocks
+of at most 64 indices and split longer ranges in half, so `by decide` needs recursion depth only
+logarithmic in `n` and works within the default `maxRecDepth`. They are `@[expose]` so that
+`by decide` in another module can unfold them. -/
 
 private theorem and_eq_true_iff' {a b : Bool} : (a && b) = true ↔ a = true ∧ b = true := by
   cases a <;> cases b <;> decide
@@ -1798,84 +1799,162 @@ private theorem and_eq_true_iff' {a b : Bool} : (a && b) = true ↔ a = true ∧
 private theorem or_eq_true_iff' {a b : Bool} : (a || b) = true ↔ a = true ∨ b = true := by
   cases a <;> cases b <;> decide
 
-/-- Tail-recursive `Bool` loop: `true` iff `f i h` holds for every `i < n`
-(short-circuits on the first `false`). Backs the `decidableBallLT` instance. -/
+private theorem add_div_two_add_sub (start k : Nat) :
+    start + k / 2 + (k - k / 2) = start + k := by
+  rw [Nat.add_assoc, Nat.add_sub_cancel' (Nat.div_le_self k 2)]
+
+/-- `true` iff `f i h` holds for every `i` with `start ≤ i < start + k`, checked in increasing
+order. -/
+@[expose, specialize] def allLTTR.loop (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (k start : Nat) → start + k ≤ n → Bool
+  | 0, _, _ => true
+  | k + 1, start, h =>
+    f start (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos k)) h) &&
+      allLTTR.loop n f k (start + 1) (Nat.succ_add start k ▸ h)
+
+/-- Like `allLTTR.loop`, but splits ranges longer than 64 in half, up to `d` times, so that `whnf`
+recursion depth stays logarithmic in the length of the range. -/
+@[expose, specialize] def allLTTR.split (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (d k start : Nat) → start + k ≤ n → Bool
+  | 0, k, start, h => allLTTR.loop n f k start h
+  | d + 1, k, start, h =>
+    if k ≤ 64 then allLTTR.loop n f k start h else
+      allLTTR.split n f d (k / 2) start
+          (Nat.le_trans (Nat.add_le_add_left (Nat.div_le_self k 2) start) h) &&
+        allLTTR.split n f d (k - k / 2) (start + k / 2)
+          (by rw [Nat.add_assoc, Nat.add_sub_cancel' (Nat.div_le_self k 2)]; exact h)
+
+/-- `true` iff `f i h` holds for every `i < n` (short-circuits on the first `false`).
+Backs the `decidableBallLT` instance. -/
 @[expose, inline] def allLTTR (n : Nat) (f : (i : Nat) → i < n → Bool) : Bool :=
-  let rec @[specialize] loop : (i : Nat) → i ≤ n → Bool
-    | 0,      _ => true
-    | i + 1, h =>
-      f (n - (i + 1)) (Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.succ_pos i) h) (Nat.succ_pos i)) &&
-        loop i (Nat.le_of_succ_le h)
-  loop n (Nat.le_refl n)
+  allLTTR.split n f n.log2 n 0 (Nat.le_of_eq (Nat.zero_add n))
 
 private theorem allLTTR_loop_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
-    ∀ j (hj : j ≤ n),
-      (allLTTR.loop n f j hj = true) ↔ ∀ i (_ : n - j ≤ i) (h : i < n), f i h = true := by
-  intro j
-  induction j with
+    ∀ k start (h : start + k ≤ n), allLTTR.loop n f k start h = true ↔
+      ∀ i (hi : i < n), start ≤ i → i < start + k → f i hi = true := by
+  intro k
+  induction k with
   | zero =>
-    intro _
-    exact ⟨fun _ i hi h => absurd (Nat.lt_of_le_of_lt hi h) (Nat.lt_irrefl n), fun _ => rfl⟩
-  | succ m ih =>
-    intro hj
-    have hpos : 0 < n - m := Nat.pos_of_ne_zero fun h =>
-      Nat.lt_irrefl m (Nat.lt_of_lt_of_le hj (Nat.le_of_sub_eq_zero h))
-    have hsucc : n - (m + 1) + 1 = n - m := by
-      rw [Nat.sub_succ]; exact Nat.succ_pred_eq_of_pos hpos
+    intro start _
+    exact ⟨fun _ i _ h1 h2 => absurd (Nat.lt_of_le_of_lt h1 h2) (Nat.lt_irrefl start),
+      fun _ => rfl⟩
+  | succ k ih =>
+    intro start h
     rw [allLTTR.loop]
-    refine and_eq_true_iff'.trans ⟨fun ⟨hhead, htail⟩ i hi h => ?_, fun w => ⟨?_, ?_⟩⟩
-    · rcases Nat.eq_or_lt_of_le hi with heq | hlt
+    refine and_eq_true_iff'.trans ⟨fun ⟨hhead, htail⟩ i hi h1 h2 => ?_, fun w => ⟨?_, ?_⟩⟩
+    · rcases Nat.eq_or_lt_of_le h1 with heq | hlt
       · subst heq; exact hhead
-      · exact (ih (Nat.le_of_succ_le hj)).1 htail i (hsucc ▸ hlt) h
-    · exact w (n - (m + 1)) (Nat.le_refl _) _
-    · exact (ih (Nat.le_of_succ_le hj)).2 fun i hi h =>
-        w i (Nat.le_trans (Nat.sub_succ n m ▸ Nat.pred_le (n - m)) hi) h
+      · exact (ih (start + 1) _).1 htail i hi hlt
+          (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start k 1)))
+    · exact w start _ (Nat.le_refl _) (Nat.lt_add_of_pos_right (Nat.succ_pos k))
+    · exact (ih (start + 1) _).2 fun i hi h1 h2 =>
+        w i hi (Nat.le_of_succ_le h1)
+          (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start 1 k)))
+
+private theorem allLTTR_split_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
+    ∀ d k start (h : start + k ≤ n), allLTTR.split n f d k start h = true ↔
+      ∀ i (hi : i < n), start ≤ i → i < start + k → f i hi = true := by
+  intro d
+  induction d with
+  | zero => intro k start h; rw [allLTTR.split]; exact allLTTR_loop_eq_true k start h
+  | succ d ih =>
+    intro k start h
+    rw [allLTTR.split]
+    split
+    · exact allLTTR_loop_eq_true k start h
+    · rw [and_eq_true_iff', ih, ih]
+      have hle : start + k / 2 ≤ start + k := Nat.add_le_add_left (Nat.div_le_self k 2) start
+      refine ⟨fun ⟨wl, wr⟩ i hi h1 h2 => ?_, fun w => ⟨fun i hi h1 h2 => ?_, fun i hi h1 h2 => ?_⟩⟩
+      · rcases Nat.lt_or_ge i (start + k / 2) with hlt | hge
+        · exact wl i hi h1 hlt
+        · exact wr i hi hge
+            (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k).symm))
+      · exact w i hi h1 (Nat.lt_of_lt_of_le h2 hle)
+      · exact w i hi (Nat.le_trans (Nat.le_add_right start _) h1)
+          (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k)))
 
 theorem allLTTR_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
     allLTTR n f = true ↔ ∀ i (h : i < n), f i h = true :=
-  (allLTTR_loop_eq_true n (Nat.le_refl n)).trans
-    ⟨fun w i h => w i (Nat.sub_self n ▸ Nat.zero_le i) h, fun w i _ h => w i h⟩
+  (allLTTR_split_eq_true _ _ _ _).trans
+    ⟨fun w i h => w i h (Nat.zero_le i) ((Nat.zero_add n).symm ▸ h), fun w i h _ _ => w i h⟩
 
-/-- Tail-recursive `Bool` loop: `true` iff `f i h` holds for some `i < n`
-(short-circuits on the first `true`). Backs the `decidableExistsLT`/`'` instances. -/
+/-- `true` iff `f i h` holds for some `i` with `start ≤ i < start + k`, checked in increasing
+order. -/
+@[expose, specialize] def anyLTTR.loop (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (k start : Nat) → start + k ≤ n → Bool
+  | 0, _, _ => false
+  | k + 1, start, h =>
+    f start (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos k)) h) ||
+      anyLTTR.loop n f k (start + 1) (Nat.succ_add start k ▸ h)
+
+/-- Like `anyLTTR.loop`, but splits ranges longer than 64 in half, up to `d` times, so that `whnf`
+recursion depth stays logarithmic in the length of the range. -/
+@[expose, specialize] def anyLTTR.split (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (d k start : Nat) → start + k ≤ n → Bool
+  | 0, k, start, h => anyLTTR.loop n f k start h
+  | d + 1, k, start, h =>
+    if k ≤ 64 then anyLTTR.loop n f k start h else
+      anyLTTR.split n f d (k / 2) start
+          (Nat.le_trans (Nat.add_le_add_left (Nat.div_le_self k 2) start) h) ||
+        anyLTTR.split n f d (k - k / 2) (start + k / 2)
+          (by rw [Nat.add_assoc, Nat.add_sub_cancel' (Nat.div_le_self k 2)]; exact h)
+
+/-- `true` iff `f i h` holds for some `i < n` (short-circuits on the first `true`).
+Backs the `decidableExistsLT`/`'` instances. -/
 @[expose, inline] def anyLTTR (n : Nat) (f : (i : Nat) → i < n → Bool) : Bool :=
-  let rec @[specialize] loop : (i : Nat) → i ≤ n → Bool
-    | 0,      _ => false
-    | i + 1, h =>
-      f (n - (i + 1)) (Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.succ_pos i) h) (Nat.succ_pos i)) ||
-        loop i (Nat.le_of_succ_le h)
-  loop n (Nat.le_refl n)
+  anyLTTR.split n f n.log2 n 0 (Nat.le_of_eq (Nat.zero_add n))
 
 private theorem anyLTTR_loop_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
-    ∀ j (hj : j ≤ n),
-      (anyLTTR.loop n f j hj = true) ↔ ∃ i, ∃ h : i < n, n - j ≤ i ∧ f i h = true := by
-  intro j
-  induction j with
+    ∀ k start (h : start + k ≤ n), anyLTTR.loop n f k start h = true ↔
+      ∃ i, ∃ hi : i < n, start ≤ i ∧ i < start + k ∧ f i hi = true := by
+  intro k
+  induction k with
   | zero =>
-    intro _
+    intro start _
     exact ⟨fun h => Bool.noConfusion h,
-      fun ⟨i, h, hi, _⟩ => absurd (Nat.lt_of_le_of_lt hi h) (Nat.lt_irrefl n)⟩
-  | succ m ih =>
-    intro hj
-    have hpos : 0 < n - m := Nat.pos_of_ne_zero fun h =>
-      Nat.lt_irrefl m (Nat.lt_of_lt_of_le hj (Nat.le_of_sub_eq_zero h))
-    have hsucc : n - (m + 1) + 1 = n - m := by
-      rw [Nat.sub_succ]; exact Nat.succ_pred_eq_of_pos hpos
-    have hle : n - (m + 1) ≤ n - m := Nat.sub_succ n m ▸ Nat.pred_le (n - m)
+      fun ⟨i, _, h1, h2, _⟩ => absurd (Nat.lt_of_le_of_lt h1 h2) (Nat.lt_irrefl start)⟩
+  | succ k ih =>
+    intro start h
     rw [anyLTTR.loop]
-    refine or_eq_true_iff'.trans ⟨fun h => ?_, fun ⟨i, h, hi, hf⟩ => ?_⟩
-    · rcases h with hhead | htail
-      · exact ⟨n - (m + 1), _, Nat.le_refl _, hhead⟩
-      · let ⟨i, h, hi, hf⟩ := (ih (Nat.le_of_succ_le hj)).1 htail
-        exact ⟨i, h, Nat.le_trans hle hi, hf⟩
-    · rcases Nat.eq_or_lt_of_le hi with heq | hlt
+    refine or_eq_true_iff'.trans ⟨fun w => ?_, fun ⟨i, hi, h1, h2, hf⟩ => ?_⟩
+    · rcases w with hhead | htail
+      · exact ⟨start, _, Nat.le_refl _, Nat.lt_add_of_pos_right (Nat.succ_pos k), hhead⟩
+      · let ⟨i, hi, h1, h2, hf⟩ := (ih (start + 1) _).1 htail
+        exact ⟨i, hi, Nat.le_of_succ_le h1,
+          Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start 1 k)), hf⟩
+    · rcases Nat.eq_or_lt_of_le h1 with heq | hlt
       · subst heq; exact .inl hf
-      · exact .inr ((ih (Nat.le_of_succ_le hj)).2 ⟨i, h, hsucc ▸ hlt, hf⟩)
+      · exact .inr ((ih (start + 1) _).2 ⟨i, hi, hlt,
+          Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start k 1)), hf⟩)
+
+private theorem anyLTTR_split_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
+    ∀ d k start (h : start + k ≤ n), anyLTTR.split n f d k start h = true ↔
+      ∃ i, ∃ hi : i < n, start ≤ i ∧ i < start + k ∧ f i hi = true := by
+  intro d
+  induction d with
+  | zero => intro k start h; rw [anyLTTR.split]; exact anyLTTR_loop_eq_true k start h
+  | succ d ih =>
+    intro k start h
+    rw [anyLTTR.split]
+    split
+    · exact anyLTTR_loop_eq_true k start h
+    · rw [or_eq_true_iff', ih, ih]
+      have hle : start + k / 2 ≤ start + k := Nat.add_le_add_left (Nat.div_le_self k 2) start
+      refine ⟨fun w => ?_, fun ⟨i, hi, h1, h2, hf⟩ => ?_⟩
+      · rcases w with ⟨i, hi, h1, h2, hf⟩ | ⟨i, hi, h1, h2, hf⟩
+        · exact ⟨i, hi, h1, Nat.lt_of_lt_of_le h2 hle, hf⟩
+        · exact ⟨i, hi, Nat.le_trans (Nat.le_add_right start _) h1,
+            Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k)), hf⟩
+      · rcases Nat.lt_or_ge i (start + k / 2) with hlt | hge
+        · exact .inl ⟨i, hi, h1, hlt, hf⟩
+        · exact .inr ⟨i, hi, hge,
+            Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k).symm), hf⟩
 
 theorem anyLTTR_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
     anyLTTR n f = true ↔ ∃ i, ∃ h : i < n, f i h = true :=
-  (anyLTTR_loop_eq_true n (Nat.le_refl n)).trans
-    ⟨fun ⟨i, h, _, hf⟩ => ⟨i, h, hf⟩, fun ⟨i, h, hf⟩ => ⟨i, h, Nat.sub_self n ▸ Nat.zero_le i, hf⟩⟩
+  (anyLTTR_split_eq_true _ _ _ _).trans
+    ⟨fun ⟨i, h, _, _, hf⟩ => ⟨i, h, hf⟩,
+      fun ⟨i, h, hf⟩ => ⟨i, h, Nat.zero_le i, (Nat.zero_add n).symm ▸ h, hf⟩⟩
 
 instance decidableBallLT (n : Nat) (P : ∀ k, k < n → Prop) [∀ n h, Decidable (P n h)] :
     Decidable (∀ n h, P n h) :=

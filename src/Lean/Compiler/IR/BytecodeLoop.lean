@@ -665,12 +665,9 @@ structure Regs where
       | .stringLength => Raw.stringLength s.fp (args 0)
     (s.withFp (after r s.fp), r)
 
-/-- `step` on `Regs`, compiled on its own: `run` only substitutes `k` and `done` -/
-@[inline] def stepRegs {α : Type} (s : Regs) (k : Regs → α) (done : UInt64 → α) : α := step s k done
-
 @[export lean_bc_run_l1]
 partial def run (fp ip kp base : UInt64) : UInt64 :=
-  stepRegs ⟨fp, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
+  step (σ := Regs) ⟨fp, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
 
 end Raw
 

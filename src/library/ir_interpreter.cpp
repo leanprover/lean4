@@ -550,7 +550,7 @@ class interpreter {
     Cache entries can point into imported .olean regions. For example, `withImportModules` unmaps
     those regions when its callback returns, even if a cache still holds a reference to the
     environment. Only environments with permanent imports may leave caches in the thread-local
-    slot or add names to the global native symbol cache.
+    slot, add names to the global native symbol cache or run bytecode, whose functions are global.
 
     Releasing cached values can run Lean code synchronously. `leave_caches` installs the incoming
     caches before releasing the old ones. At thread exit the finalizer empties the slot and
@@ -664,7 +664,7 @@ private:
     /** \brief Return closure pointing to interpreter stub taking interpreter data, declaration to be called, and partially
         applied arguments. */
     object * mk_stub_closure(decl const & d, unsigned n, object ** args) {
-        if (bc_enabled())
+        if (m_caches->m_can_retain && bc_enabled())
             if (object * cls = bc_mk_closure(*this, d, n, args)) return cls;
         unsigned cls_size = 3 + decl_params(d).size();
         object * cls = alloc_closure(get_stub(cls_size), cls_size, 3 + n);
@@ -988,7 +988,7 @@ private:
 
     /** \brief Call the body of `d`, assuming that its arguments have already been pushed */
     value eval_decl_body(decl const & d) {
-        if (bc_enabled()) {
+        if (m_caches->m_can_retain && bc_enabled()) {
             if (bc_fn * f = bc_get(*this, d))
                 return bc_invoke(f, m_arg_stack.data() + get_frame().m_arg_bp, decl_params(d).size());
         }

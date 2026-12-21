@@ -21,7 +21,7 @@ class replace_fn {
     replace_cache m_cache;
     lean_object * m_f;
 
-    expr save_result(expr const & e, expr const & r, bool shared) {
+    expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
             m_cache.insert(e.raw(), 0, r);
         return r;
@@ -41,7 +41,7 @@ class replace_fn {
         if (!lean_is_scalar(r)) {
             expr e_new(lean_ctor_get(r, 0), true);
             lean_dec_ref(r);
-            return save_result(e, e_new, shared);
+            return save_result(e, std::move(e_new), shared);
         }
 
         switch (e.kind()) {
@@ -49,29 +49,25 @@ class replace_fn {
         case expr_kind::BVar:  case expr_kind::Lit:
         case expr_kind::MVar:  case expr_kind::FVar:
             return save_result(e, e, shared);
-        case expr_kind::MData: {
-            expr new_e = apply(mdata_expr(e));
-            return save_result(e, update_mdata(e, new_e), shared);
-        }
-        case expr_kind::Proj: {
-            expr new_e = apply(proj_expr(e));
-            return save_result(e, update_proj(e, new_e), shared);
-        }
+        case expr_kind::MData:
+            return save_result(e, update_mdata(e, apply(mdata_expr(e))), shared);
+        case expr_kind::Proj:
+            return save_result(e, update_proj(e, apply(proj_expr(e))), shared);
         case expr_kind::App: {
             expr new_f = apply(app_fn(e));
             expr new_a = apply(app_arg(e));
-            return save_result(e, update_app(e, new_f, new_a), shared);
+            return save_result(e, update_app(e, std::move(new_f), std::move(new_a)), shared);
         }
         case expr_kind::Pi: case expr_kind::Lambda: {
             expr new_d = apply(binding_domain(e));
             expr new_b = apply(binding_body(e));
-            return save_result(e, update_binding(e, new_d, new_b), shared);
+            return save_result(e, update_binding(e, std::move(new_d), std::move(new_b)), shared);
         }
         case expr_kind::Let: {
             expr new_t = apply(let_type(e));
             expr new_v = apply(let_value(e));
             expr new_b = apply(let_body(e));
-            return save_result(e, update_let(e, new_t, new_v, new_b), shared);
+            return save_result(e, update_let(e, std::move(new_t), std::move(new_v), std::move(new_b)), shared);
         }}
         lean_unreachable();
     }
@@ -95,7 +91,7 @@ class instantiate_level_params_fn {
     b_obj_arg m_ps;
     b_obj_arg m_us;
 
-    expr save_result(expr const & e, expr const & r, bool shared) {
+    expr save_result(expr const & e, expr r, bool shared) {
         if (shared)
             m_cache.insert(e.raw(), 0, r);
         return r;
@@ -130,7 +126,7 @@ class instantiate_level_params_fn {
             same = same && is_eqp(new_l, l);
             new_ls.push_back(new_l);
         }
-        return same ? e : mk_constant(const_name(e), levels(new_ls));
+        return same ? e : mk_const(const_name(e), levels(new_ls));
     }
 
     expr apply(expr const & e) {
@@ -148,36 +144,30 @@ class instantiate_level_params_fn {
         switch (e.kind()) {
         case expr_kind::Const:
             return save_result(e, instantiate_const(e), shared);
-        case expr_kind::Sort: {
-            level new_l = instantiate(sort_level(e));
-            return save_result(e, is_eqp(new_l, sort_level(e)) ? e : mk_sort(new_l), shared);
-        }
+        case expr_kind::Sort:
+            return save_result(e, update_sort(e, instantiate(sort_level(e))), shared);
         case expr_kind::BVar: case expr_kind::Lit:
         case expr_kind::MVar: case expr_kind::FVar:
             return save_result(e, e, shared);
-        case expr_kind::MData: {
-            expr new_e = apply(mdata_expr(e));
-            return save_result(e, update_mdata(e, new_e), shared);
-        }
-        case expr_kind::Proj: {
-            expr new_e = apply(proj_expr(e));
-            return save_result(e, update_proj(e, new_e), shared);
-        }
+        case expr_kind::MData:
+            return save_result(e, update_mdata(e, apply(mdata_expr(e))), shared);
+        case expr_kind::Proj:
+            return save_result(e, update_proj(e, apply(proj_expr(e))), shared);
         case expr_kind::App: {
             expr new_f = apply(app_fn(e));
             expr new_a = apply(app_arg(e));
-            return save_result(e, update_app(e, new_f, new_a), shared);
+            return save_result(e, update_app(e, std::move(new_f), std::move(new_a)), shared);
         }
         case expr_kind::Pi: case expr_kind::Lambda: {
             expr new_d = apply(binding_domain(e));
             expr new_b = apply(binding_body(e));
-            return save_result(e, update_binding(e, new_d, new_b), shared);
+            return save_result(e, update_binding(e, std::move(new_d), std::move(new_b)), shared);
         }
         case expr_kind::Let: {
             expr new_t = apply(let_type(e));
             expr new_v = apply(let_value(e));
             expr new_b = apply(let_body(e));
-            return save_result(e, update_let(e, new_t, new_v, new_b), shared);
+            return save_result(e, update_let(e, std::move(new_t), std::move(new_v), std::move(new_b)), shared);
         }}
         lean_unreachable();
     }

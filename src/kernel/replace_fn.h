@@ -8,6 +8,7 @@ Author: Leonardo de Moura
 #include <cstdlib>
 #include <new>
 #include <tuple>
+#include <utility>
 #include "runtime/interrupt.h"
 #include "kernel/expr.h"
 #include "kernel/expr_maps.h"
@@ -147,29 +148,25 @@ class replace_rec_fn {
             case expr_kind::BVar:  case expr_kind::Lit:
             case expr_kind::MVar:  case expr_kind::FVar:
                 return save_result(e, offset, e, shared);
-            case expr_kind::MData: {
-                expr new_e = apply(mdata_expr(e), offset);
-                return save_result(e, offset, update_mdata(e, new_e), shared);
-            }
-            case expr_kind::Proj: {
-                expr new_e = apply(proj_expr(e), offset);
-                return save_result(e, offset, update_proj(e, new_e), shared);
-            }
+            case expr_kind::MData:
+                return save_result(e, offset, update_mdata(e, apply(mdata_expr(e), offset)), shared);
+            case expr_kind::Proj:
+                return save_result(e, offset, update_proj(e, apply(proj_expr(e), offset)), shared);
             case expr_kind::App: {
                 expr new_f = apply(app_fn(e), offset);
                 expr new_a = apply(app_arg(e), offset);
-                return save_result(e, offset, update_app(e, new_f, new_a), shared);
+                return save_result(e, offset, update_app(e, std::move(new_f), std::move(new_a)), shared);
             }
             case expr_kind::Pi: case expr_kind::Lambda: {
                 expr new_d = apply(binding_domain(e), offset);
                 expr new_b = apply(binding_body(e), offset+1);
-                return save_result(e, offset, update_binding(e, new_d, new_b), shared);
+                return save_result(e, offset, update_binding(e, std::move(new_d), std::move(new_b)), shared);
             }
             case expr_kind::Let: {
                 expr new_t = apply(let_type(e), offset);
                 expr new_v = apply(let_value(e), offset);
                 expr new_b = apply(let_body(e), offset+1);
-                return save_result(e, offset, update_let(e, new_t, new_v, new_b), shared);
+                return save_result(e, offset, update_let(e, std::move(new_t), std::move(new_v), std::move(new_b)), shared);
             }
             }
             lean_unreachable();

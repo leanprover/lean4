@@ -1038,6 +1038,10 @@ private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : 
     return none
   return some info
 
+/--
+Unfold an application whose head has already been resolved to `fInfo` at levels `fLvls`.
+The caller has checked transparency or explicitly requested that it be ignored.
+-/
 private def unfoldApp? (e : Expr) (fInfo : ConstantInfo) (fLvls : List Level) : MetaM (Option Expr) := do
   if fInfo.levelParams.length != fLvls.length then
     return none
@@ -1295,11 +1299,17 @@ where
   whnfUncached (e : Expr) : MetaM Expr :=
     withTraceNode `Meta.whnf (fun _ => return m!"Non-easy whnf: {e}") do
       checkSystem "whnf"
+      /-
+      For a constant-headed application, a `noIota` hit means `whnfCore` would return `e`
+      unchanged. Use the head declaration to specialize the remaining reduction steps below.
+      When tracing, still run `whnfCore` so it emits its `Meta.whnf` messages.
+      -/
       if let .app f _ := e then
         if let .const n us := f.getAppFn then
           let env ← getEnv
           if (← get).cache.noIota.contains env n && !(← getOptionsUnrestricted).hasTrace then
             match env.find? n with
+            -- Among inductives and constructors, only `Nat.succ` can reduce via `reduceNat?`.
             | some (.inductInfo _) => return e
             | some (.ctorInfo _) =>
               if n != ``Nat.succ then return e

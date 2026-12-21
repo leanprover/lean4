@@ -8,7 +8,9 @@ prelude
 public import Lean.Meta.UnificationHint
 public import Lean.Util.OccursCheck
 import Lean.Meta.WHNF
+import Lean.Meta.ForEachExpr
 import Lean.Meta.LitValues
+import Lean.Meta.Sym.ExprPtr
 public section
 namespace Lean.Meta
 
@@ -329,11 +331,32 @@ def isEtaUnassignedMVar (e : Expr) : MetaM Bool := do
       pure true
   | _   => pure false
 
-private def trySynthPending (e : Expr) : MetaM Bool := do
-  let mvarId? ← getStuckMVar? e
-  match mvarId? with
-  | some mvarId => Meta.synthPending mvarId
-  | none        => pure false
+/--
+Try to synthesize the metavariable blocking an instance argument.
+Only `[...]` binders request synthesis, even when an ordinary implicit has class type.
+-/
+@[inline] private def ParamInfo.trySynthPending (info : ParamInfo) (arg : Expr) : MetaM Unit := do
+  if info.isInstImplicit then
+    if let some mvarId ← getStuckMVar? arg then
+      discard <| Meta.synthPending mvarId
+
+/--
+Instance search can return an application whose instance argument is an ordinary
+metavariable from a class projection. Retry it before abstracting over local instances.
+-/
+def synthPendingImplicits (e : Expr) : MetaM Unit := do
+  unless e.hasExprMVar do return
+  forEachExprNoPartialApps' e fun e => do
+    unless e.hasExprMVar do return false
+    if e.isApp then
+      e.withApp fun f args => do
+        unless args.any (·.hasExprMVar) do return
+        let info ← getFunInfoNArgs f args.size
+        args.size.forRevM fun i h => do
+          if args[i].hasExprMVar then
+            if let some param := info.paramInfo[i]? then
+              param.trySynthPending args[i]
+    return true
 
 /--
   Result type for `isDefEqArgsFirstPass`.
@@ -473,15 +496,8 @@ private partial def isDefEqArgs (f : Expr) (args₁ args₂ : Array Expr) : Meta
     let a₁   := args₁[i]!
     let a₂   := args₂[i]!
     let info := finfo.paramInfo[i]!
-    /-
-    **Note**: We use `binderInfo.isInstImplicit` (the `[..]` annotation) rather than
-    `info.isInstance` (whether the type is a class). Type class synthesis should only
-    be triggered for parameters explicitly marked for instance resolution, not merely
-    for parameters whose types happen to be class types.
-    -/
-    if info.binderInfo.isInstImplicit then
-      discard <| trySynthPending a₁
-      discard <| trySynthPending a₂
+    info.trySynthPending a₁
+    info.trySynthPending a₂
     if respectTransparency && (info.binderInfo.isInstImplicit || implicitBump) then
       -- Bump to `.implicit` so that `[instance_reducible]` and `[implicit_reducible]` definitions
       -- both unfold. For instance-implicit arguments, this is especially necessary for diamond
@@ -2601,21 +2617,24 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
       outer invocations or not. It is not perfect (we may assign mvars in nested calls), but it should work well enough in practice,
       and prevent repeated traversals in nested calls.
     -/
-    let t ← instantiateMVars t
-    let s ← instantiateMVars s
+    let t' ← instantiateMVars t
+    let s' ← instantiateMVars s
+    let changed := !Sym.isSameExpr t t' || !Sym.isSameExpr s s'
+    if changed && t' == s' then
+      return true
     let numPostponed ← getNumPostponed
-    let k ← mkCacheKey t s
+    let k ← mkCacheKey t' s'
     match (← getCachedResult k) with
     | .true  =>
-      trace[Meta.isDefEq.cache] "cache hit 'true' for {t} =?= {s}"
+      trace[Meta.isDefEq.cache] "cache hit 'true' for {t'} =?= {s'}"
       return true
     | .false =>
-      trace[Meta.isDefEq.cache] "cache hit 'false' for {t} =?= {s}"
+      trace[Meta.isDefEq.cache] "cache hit 'false' for {t'} =?= {s'}"
       return false
     | .undef =>
-      let result ← isExprDefEqExpensive t s
+      let result ← isExprDefEqExpensive t' s'
       if numPostponed == (← getNumPostponed) then
-        trace[Meta.isDefEq.cache] "cache {result} for {t} =?= {s}"
+        trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
         cacheResult k result
       return result
 

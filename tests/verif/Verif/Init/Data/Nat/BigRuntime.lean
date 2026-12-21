@@ -5,6 +5,7 @@ public import Verif.Init.Data.Nat.Big.Int
 public import Verif.Init.Data.Nat.Big.Decimal
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
+import all Init.Data.ByteArray.Wide
 import all Init.Data.Repr
 import Std.Tactic.BVDecide
 import all Init.Data.String.Slice.Numeric

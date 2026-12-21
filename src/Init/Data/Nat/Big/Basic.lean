@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Data.ByteArray.Lemmas
 public import Init.Data.ByteArray.Extra
+public import Init.Data.ByteArray.Wide
 public import Init.Data.String.Defs
 public import Init.Data.Ord.Basic
 public import Init.Data.UInt.Log2
@@ -16,6 +17,7 @@ public import Init.Data.UInt.Basic
 public import Init.Data.Repr
 public import Init.Data.Array.Basic
 import all Init.Data.ByteArray.Extra
+import all Init.Data.ByteArray.Wide
 import Init.Data.Array.Extract
 public import Init.Omega
 public import Init.ByCases

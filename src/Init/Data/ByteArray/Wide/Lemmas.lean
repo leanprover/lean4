@@ -6,8 +6,8 @@ Author: Kim Morrison
 module
 
 prelude
-public import Init.Data.ByteArray.Extra
-import all Init.Data.ByteArray.Extra
+public import Init.Data.ByteArray.Wide
+import all Init.Data.ByteArray.Wide
 import Init.ByCases
 import Init.Data.ByteArray.Lemmas
 import Init.Data.Array.Lemmas

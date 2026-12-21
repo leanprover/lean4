@@ -2,7 +2,8 @@ module
 
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
-import Init.Data.ByteArray.Extra.Lemmas
+import all Init.Data.ByteArray.Wide
+import Init.Data.ByteArray.Wide.Lemmas
 import all Init.Data.UInt.Log2
 import all Init.Data.Fin.Log2
 public import Init.Data.Nat.Big

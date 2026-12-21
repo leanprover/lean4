@@ -8,6 +8,7 @@ module
 prelude
 public import Init.Data.Nat.Big.Basic
 import all Init.Data.ByteArray.Extra
+import all Init.Data.ByteArray.Wide
 
 /-!
 # Big natural numbers: multiplication

@@ -27,11 +27,9 @@ set(LEAN_SQLITE_DIR "${LEAN_BINARY_DIR}/../sqlite" CACHE PATH "Directory of the 
 # option to all stages after stage 0.
 set(LEAN_SQLITE_C_FLAGS "" CACHE STRING "Extra C compiler flags for the SQLite binding")
 set_target_properties(library PROPERTIES POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
+# No `SQLITE_DEBUG` in builds with assertions: with it, the FTS5 part of the amalgamation declares an
+# `extern` variable, which does not compile with the `static` API of `sqlite.c`.
 set(SQLITE_C_OPTIONS "-DLEAN_EXPORTING")
-if(CMAKE_BUILD_TYPE MATCHES "^(Debug|RelWithAssert)$")
-  # The internal assertions of SQLite, as `LEAN_DEBUG` turns on those of Lean.
-  string(APPEND SQLITE_C_OPTIONS " -DSQLITE_DEBUG")
-endif()
 # The sanitizer builds (`CMakePresets.json`) set their flags only for C++.
 string(REGEX MATCHALL "-fsanitize=[^ ]+" SQLITE_SANITIZE_FLAGS "${CMAKE_CXX_FLAGS}")
 foreach(flag ${SQLITE_SANITIZE_FLAGS})
@@ -43,6 +41,10 @@ elseif(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   string(APPEND SQLITE_C_OPTIONS " ${EMSCRIPTEN_SETTINGS}")
 endif()
 separate_arguments(SQLITE_C_OPTIONS)
+# CMake leaves a default include directory of the C compiler out of the include paths. On Windows,
+# the header directory of stage 1 is one for the copy of clang in `stage1/bin`, but a sysroot in
+# `LEAN_SQLITE_C_FLAGS` takes it out of the search again. A plain option stays.
+list(APPEND SQLITE_C_OPTIONS "-I${LEAN_BINARY_DIR}/include")
 set_source_files_properties(
   sqlite.c
   PROPERTIES

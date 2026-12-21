@@ -264,6 +264,7 @@ private def addDeclCore (decl : Declaration) (forceExpose : Bool) : CoreM Unit :
   -- no environment extension changes to report after kernel checking; ensures we do not
   -- accidentally wait for this snapshot when querying extension states
   let async ← env.addConstAsync (reportExts := false) name kind
+    (markPersistent := internal.cmdlineSnapshots.get (← getOptions))
     (exportedKind? := exportedInfo?.map (.ofConstantInfo))
   -- report preliminary constant info immediately
   async.commitConst async.asyncEnv (some info) (exportedInfo? <|> info)

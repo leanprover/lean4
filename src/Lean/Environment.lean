@@ -1163,6 +1163,7 @@ structure AddConstAsyncResult where
   private constPromise : IO.Promise ConstPromiseVal
   private checkedEnvPromise : IO.Promise Kernel.Environment
   private allRealizationsPromise : IO.Promise (NameMap AsyncConst)
+  private markPersistent : Bool
 
 /-- Creates fallback info to be used in case promises are dropped unfulfilled. -/
 private def mkFallbackConstInfo (constName : Name) (kind : ConstantKind) : ConstantInfo :=
@@ -1195,10 +1196,13 @@ information.
 `exportedKind?` must be passed if the eventual kind of the constant in the exported constant map
 will differ from that of the private version. It must be `none` if the constant will not be
 exported.
+
+If `markPersistent` is true, the committed signature and constant are marked persistent, so that
+the threads reading them do not count references to them atomically; they are then never freed.
 -/
 def addConstAsync (env : Environment) (constName : Name) (kind : ConstantKind)
-    (exportedKind? : Option ConstantKind := some kind) (reportExts := true) (checkMayContain := true) :
-    IO AddConstAsyncResult := do
+    (exportedKind? : Option ConstantKind := some kind) (reportExts := true) (checkMayContain := true)
+    (markPersistent := false) : IO AddConstAsyncResult := do
   if checkMayContain then
     if let some ctx := env.asyncCtx? then
       if !ctx.mayContain constName then
@@ -1262,7 +1266,7 @@ def addConstAsync (env : Environment) (constName : Name) (kind : ConstantKind)
         | some r => .pure r
         | none   => env.allRealizations }
     asyncEnv := env.enterAsync constName
-    sigPromise, constPromise, allRealizationsPromise, checkedEnvPromise
+    sigPromise, constPromise, allRealizationsPromise, checkedEnvPromise, markPersistent
   }
 
 /--
@@ -1274,7 +1278,7 @@ def AddConstAsyncResult.commitSignature (res : AddConstAsyncResult) (sig : Const
     IO Unit := do
   if sig.name != res.constName then
     throw <| .userError s!"AddConstAsyncResult.commitSignature: constant has name {sig.name} but expected {res.constName}"
-  res.sigPromise.resolve sig
+  res.sigPromise.resolve (← if res.markPersistent then Runtime.markPersistent sig else pure sig)
 
 /--
 Commits the full constant info as well as the current environment extension state and set of nested
@@ -1306,12 +1310,13 @@ def AddConstAsyncResult.commitConst (res : AddConstAsyncResult) (env : Environme
       throw <| .userError s!"AddConstAsyncResult.commitConst: exported constant has different signature"
   else if res.exportedKind?.isNone then
     exportedInfo? := some info  -- avoid `find?` call, ultimately unused
-  res.constPromise.resolve {
+  let val : ConstPromiseVal := {
     privateConstInfo := info
     exportedConstInfo := (exportedInfo? <|> (env.setExporting true).find? res.constName).getD info
     exts := env.base.private.extensions
     nestedConsts := env.asyncConstsMap
   }
+  res.constPromise.resolve (← if res.markPersistent then Runtime.markPersistent val else pure val)
 
 /--
 Assuming `Lean.addDecl` has been run for the constant to be added on the async environment branch,

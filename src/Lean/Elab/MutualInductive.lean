@@ -1218,6 +1218,7 @@ private def addAuxRecs (indTypes : List InductiveType) : TermElabM Unit := do
       let env ← getEnv
       let some const := env.toKernelEnv.find? auxRecName | break
       let res ← env.addConstAsync auxRecName .recursor
+        (markPersistent := internal.cmdlineSnapshots.get (← getOptions))
       res.commitConst res.asyncEnv (info? := const)
       res.commitCheckEnv res.asyncEnv
       setEnv res.mainEnv

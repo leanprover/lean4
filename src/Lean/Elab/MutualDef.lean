@@ -1341,6 +1341,7 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
         recordOriginalConstKind env declId.declName .thm
       else env
     let async ← env.addConstAsync declId.declName .thm
+      (markPersistent := internal.cmdlineSnapshots.get (← getOptions))
       (exportedKind? := guard exported *> some .axiom)
     setEnv async.mainEnv
 

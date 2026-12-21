@@ -1273,8 +1273,10 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
 
 
 /--
-Check an open reduction only on insertion. In any context where `e` is well-scoped,
-its free variables denote the same declarations and their dependencies are in scope.
+Only check locals on insertion. Contexts sharing the cache must give each `FVarId`
+the same meaning. Wherever a variable is in scope, so are its dependencies.
+Use `withFreshCache` when giving an existing variable a different meaning.
+
 We conservatively exclude local definitions to avoid tracking which ones unfold,
 and types containing metavariables since reduction may inspect a local's type.
 -/

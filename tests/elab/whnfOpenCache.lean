@@ -73,3 +73,18 @@ run_meta do
   let type := mkApp (mkConst ``ClassFor) (mkFVar (← mkFreshFVarId))
   guard ((← isClass? type) == some ``Inhabited)
   guard (!(← withReducible <| isCached type))
+
+run_meta do
+  let nat := mkConst ``Nat
+  let lctx ← getLCtx
+  withLocalDeclD `x nat fun x => do
+    let e := mkApp (mkConst ``unwrap) x
+    guard ((← whnf e) == x)
+    guard (← isCached e)
+    -- Like Qq's `makeZetaReduce`, give an existing variable a value in a separate context.
+    let other := lctx.mkLetDecl x.fvarId! `x nat (mkRawNatLit 7)
+    withFreshCache <| withLCtx other #[] do
+      guard ((← whnf e) == mkRawNatLit 7)
+      guard (!(← isCached e))
+    guard (← isCached e)
+    guard ((← whnf e) == x)

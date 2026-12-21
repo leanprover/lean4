@@ -139,10 +139,8 @@ expr::expr():expr(get_dummy()) {}
 extern "C" object * lean_expr_mk_lit(obj_arg l);
 expr mk_lit(literal const & l) { return expr(lean_expr_mk_lit(l.to_obj_arg())); }
 
-extern "C" object * lean_expr_mk_mdata(obj_arg m, obj_arg e);
 expr mk_mdata(kvmap const & m, expr const & e) { return expr(lean_expr_mk_mdata(m.to_obj_arg(), e.to_obj_arg())); }
 
-extern "C" object * lean_expr_mk_proj(obj_arg s, obj_arg idx, obj_arg e);
 expr mk_proj(name const & s, nat const & idx, expr const & e) { return expr(lean_expr_mk_proj(s.to_obj_arg(), idx.to_obj_arg(), e.to_obj_arg())); }
 
 extern "C" object * lean_expr_mk_bvar(obj_arg idx);
@@ -151,21 +149,16 @@ expr mk_bvar(nat const & idx) { return expr(lean_expr_mk_bvar(idx.to_obj_arg()))
 extern "C" object * lean_expr_mk_fvar(obj_arg n);
 expr mk_fvar(name const & n) { return expr(lean_expr_mk_fvar(n.to_obj_arg())); }
 
-extern "C" object * lean_expr_mk_const(obj_arg n, obj_arg ls);
 expr mk_const(name const & n, levels const & ls) { return expr(lean_expr_mk_const(n.to_obj_arg(), ls.to_obj_arg())); }
 
-extern "C" object * lean_expr_mk_app(obj_arg f, obj_arg a);
 expr mk_app(expr const & f, expr const & a) { return expr(lean_expr_mk_app(f.to_obj_arg(), a.to_obj_arg())); }
 
-extern "C" object * lean_expr_mk_sort(obj_arg l);
 expr mk_sort(level const & l) { return expr(lean_expr_mk_sort(l.to_obj_arg())); }
 
-extern "C" object * lean_expr_mk_lambda(obj_arg n, obj_arg t, obj_arg e, uint8 bi);
 expr mk_lambda(name const & n, expr const & t, expr const & e, binder_info bi) {
     return expr(lean_expr_mk_lambda(n.to_obj_arg(), t.to_obj_arg(), e.to_obj_arg(), static_cast<uint8>(bi)));
 }
 
-extern "C" object * lean_expr_mk_forall(obj_arg n, obj_arg t, obj_arg e, uint8 bi);
 expr mk_pi(name const & n, expr const & t, expr const & e, binder_info bi) {
     return expr(lean_expr_mk_forall(n.to_obj_arg(), t.to_obj_arg(), e.to_obj_arg(), static_cast<uint8>(bi)));
 }
@@ -175,7 +168,6 @@ expr mk_arrow(expr const & t, expr const & e) {
     return mk_pi(*g_default_name, t, e, mk_binder_info());
 }
 
-extern "C" object * lean_expr_mk_let(object * n, object * t, object * v, object * b, uint8 nondep);
 expr mk_let(name const & n, expr const & t, expr const & v, expr const & b, bool nondep) {
     return expr(lean_expr_mk_let(n.to_obj_arg(), t.to_obj_arg(), v.to_obj_arg(), b.to_obj_arg(), nondep));
 }
@@ -260,65 +252,6 @@ extern "C" uint8 lean_expr_is_have(object * e);
 bool let_nondep_core(expr const & e) {
     lean_assert(is_let(e));
     return lean_expr_is_have(e.to_obj_arg());
-}
-
-// =======================================
-// Update
-
-expr update_mdata(expr const & e, expr const & t) {
-    if (!is_eqp(mdata_expr(e), t))
-        return mk_mdata(mdata_data(e), t);
-    else
-        return e;
-}
-
-expr update_proj(expr const & e, expr const & t) {
-    if (!is_eqp(proj_expr(e), t))
-        return mk_proj(proj_sname(e), proj_idx(e), t);
-    else
-        return e;
-}
-
-expr update_app(expr const & e, expr const & new_fn, expr const & new_arg) {
-    if (!is_eqp(app_fn(e), new_fn) || !is_eqp(app_arg(e), new_arg))
-        return mk_app(new_fn, new_arg);
-    else
-        return e;
-}
-
-expr update_binding(expr const & e, expr const & new_domain, expr const & new_body) {
-    if (!is_eqp(binding_domain(e), new_domain) || !is_eqp(binding_body(e), new_body))
-        return mk_binding(e.kind(), binding_name(e), new_domain, new_body, binding_info(e));
-    else
-        return e;
-}
-
-expr update_binding(expr const & e, expr const & new_domain, expr const & new_body, binder_info bi) {
-    if (!is_eqp(binding_domain(e), new_domain) || !is_eqp(binding_body(e), new_body) || bi != binding_info(e))
-        return mk_binding(e.kind(), binding_name(e), new_domain, new_body, bi);
-    else
-        return e;
-}
-
-expr update_sort(expr const & e, level const & new_level) {
-    if (!is_eqp(sort_level(e), new_level))
-        return mk_sort(new_level);
-    else
-        return e;
-}
-
-expr update_const(expr const & e, levels const & new_levels) {
-    if (!is_eqp(const_levels(e), new_levels))
-        return mk_const(const_name(e), new_levels);
-    else
-        return e;
-}
-
-expr update_let(expr const & e, expr const & new_type, expr const & new_value, expr const & new_body) {
-    if (!is_eqp(let_type(e), new_type) || !is_eqp(let_value(e), new_value) || !is_eqp(let_body(e), new_body))
-        return mk_let(let_name(e), new_type, new_value, new_body, let_nondep(e));
-    else
-        return e;
 }
 
 extern "C" object * lean_expr_consume_type_annotations(obj_arg e);
@@ -446,14 +379,12 @@ expr infer_implicit(expr const & t, unsigned num_params, bool strict) {
         return t;
     } else if (is_pi(t)) {
         expr new_body = infer_implicit(binding_body(t), num_params-1, strict);
-        if (!is_explicit(binding_info(t))) {
-            // argument is already marked as implicit
-            return update_binding(t, binding_domain(t), new_body);
-        } else if (has_loose_bvars_in_domain(new_body, 0, strict)) {
-            return update_binding(t, binding_domain(t), new_body, mk_implicit_binder_info());
-        } else {
-            return update_binding(t, binding_domain(t), new_body);
-        }
+        binder_info bi = binding_info(t);
+        if (is_explicit(bi) && has_loose_bvars_in_domain(new_body, 0, strict))
+            bi = mk_implicit_binder_info();
+        else if (is_eqp(binding_body(t), new_body))
+            return t;
+        return mk_binding(expr_kind::Pi, binding_name(t), expr(binding_domain(t)), std::move(new_body), bi);
     } else {
         return t;
     }

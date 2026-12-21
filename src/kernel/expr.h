@@ -202,6 +202,15 @@ bool is_arrow(expr const & t);
 
 // =======================================
 // Constructors
+extern "C" object * lean_expr_mk_app(obj_arg f, obj_arg a);
+extern "C" object * lean_expr_mk_lambda(obj_arg n, obj_arg t, obj_arg e, uint8 bi);
+extern "C" object * lean_expr_mk_forall(obj_arg n, obj_arg t, obj_arg e, uint8 bi);
+extern "C" object * lean_expr_mk_let(obj_arg n, obj_arg t, obj_arg v, obj_arg b, uint8 nondep);
+extern "C" object * lean_expr_mk_sort(obj_arg l);
+extern "C" object * lean_expr_mk_const(obj_arg n, obj_arg ls);
+extern "C" object * lean_expr_mk_mdata(obj_arg m, obj_arg e);
+extern "C" object * lean_expr_mk_proj(obj_arg s, obj_arg idx, obj_arg e);
+
 expr mk_lit(literal const & lit);
 expr mk_mdata(kvmap const & d, expr const & e);
 expr mk_proj(name const & s, nat const & idx, expr const & e);
@@ -210,6 +219,7 @@ expr mk_bvar(nat const & idx);
 inline expr mk_bvar(size_t idx) { return mk_bvar(nat(idx)); }
 expr mk_fvar(name const & n);
 expr mk_const(name const & n, levels const & ls);
+inline expr mk_const(name const & n, levels && ls) { return expr(lean_expr_mk_const(n.to_obj_arg(), ls.steal())); }
 inline expr mk_const(name const & n) { return mk_const(n, levels()); }
 expr mk_app(expr const & f, expr const & a);
 expr mk_app(expr const & f, size_t num_args, expr const * args);
@@ -226,6 +236,10 @@ expr mk_lambda(name const & n, expr const & t, expr const & e, binder_info bi = 
 expr mk_pi(name const & n, expr const & t, expr const & e, binder_info bi = mk_binder_info());
 inline expr mk_binding(expr_kind k, name const & n, expr const & t, expr const & e, binder_info bi = mk_binder_info()) {
     return k == expr_kind::Pi ? mk_pi(n, t, e, bi) : mk_lambda(n, t, e, bi);
+}
+inline expr mk_binding(expr_kind k, name const & n, expr && t, expr && e, binder_info bi = mk_binder_info()) {
+    auto mk = k == expr_kind::Pi ? lean_expr_mk_forall : lean_expr_mk_lambda;
+    return expr(mk(n.to_obj_arg(), t.steal(), e.steal(), static_cast<uint8>(bi)));
 }
 expr mk_arrow(expr const & t, expr const & e);
 expr mk_let(name const & n, expr const & t, expr const & v, expr const & b, bool nondep);
@@ -285,14 +299,50 @@ inline bool            is_shared(expr const & e)             { return !is_exclus
 
 // =======================================
 // Update
-expr update_app(expr const & e, expr const & new_fn, expr const & new_arg);
-expr update_binding(expr const & e, expr const & new_domain, expr const & new_body);
-expr update_binding(expr const & e, expr const & new_domain, expr const & new_body, binder_info bi);
-expr update_sort(expr const & e, level const & new_level);
-expr update_const(expr const & e, levels const & new_levels);
-expr update_let(expr const & e, expr const & new_type, expr const & new_value, expr const & new_body);
-expr update_mdata(expr const & e, expr const & new_e);
-expr update_proj(expr const & e, expr const & new_e);
+// Traversals own their results. Transfer these references only when rebuilding the node.
+// Inline the application case so recursive substitutions can eliminate the moved-from temporaries.
+inline LEAN_ALWAYS_INLINE expr update_app(expr const & e, expr && new_fn, expr && new_arg) {
+    if (is_eqp(app_fn(e), new_fn) && is_eqp(app_arg(e), new_arg))
+        return e;
+    return expr(lean_expr_mk_app(new_fn.steal(), new_arg.steal()));
+}
+
+inline expr update_binding(expr const & e, expr && new_domain, expr && new_body) {
+    if (is_eqp(binding_domain(e), new_domain) && is_eqp(binding_body(e), new_body))
+        return e;
+    return mk_binding(e.kind(), binding_name(e), std::move(new_domain), std::move(new_body), binding_info(e));
+}
+
+inline expr update_let(expr const & e, expr && new_type, expr && new_value, expr && new_body) {
+    if (is_eqp(let_type(e), new_type) && is_eqp(let_value(e), new_value) && is_eqp(let_body(e), new_body))
+        return e;
+    return expr(lean_expr_mk_let(let_name(e).to_obj_arg(), new_type.steal(), new_value.steal(),
+                                 new_body.steal(), let_nondep(e)));
+}
+
+inline expr update_sort(expr const & e, level && new_level) {
+    if (is_eqp(sort_level(e), new_level))
+        return e;
+    return expr(lean_expr_mk_sort(new_level.steal()));
+}
+
+inline expr update_const(expr const & e, levels && new_levels) {
+    if (is_eqp(const_levels(e), new_levels))
+        return e;
+    return mk_const(const_name(e), std::move(new_levels));
+}
+
+inline expr update_mdata(expr const & e, expr && new_e) {
+    if (is_eqp(mdata_expr(e), new_e))
+        return e;
+    return expr(lean_expr_mk_mdata(mdata_data(e).to_obj_arg(), new_e.steal()));
+}
+
+inline expr update_proj(expr const & e, expr && new_e) {
+    if (is_eqp(proj_expr(e), new_e))
+        return e;
+    return expr(lean_expr_mk_proj(proj_sname(e).to_obj_arg(), proj_idx(e).to_obj_arg(), new_e.steal()));
+}
 // =======================================
 
 
@@ -365,7 +415,7 @@ inline bool is_metavar(expr const & e) { return is_mvar(e); }
 inline expr mk_constant(name const & n, levels const & ls) { return mk_const(n, ls); }
 inline expr mk_constant(name const & n) { return mk_constant(n, levels()); }
 inline bool is_constant(expr const & e) { return is_const(e); }
-inline expr update_constant(expr const & e, levels const & new_levels) { return update_const(e, new_levels); }
+inline expr update_constant(expr const & e, levels && new_levels) { return update_const(e, std::move(new_levels)); }
 inline bool is_constant(expr const & e, name const & n) { return is_const(e, n); }
 
 /* Like `is_exclusive`, but also consider unique MT references as unshared, which ensures we get

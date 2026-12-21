@@ -390,16 +390,26 @@ private def mapCmdSnaps {β : Type} (initSnap : Language.Lean.InitialSnapshot)
     let some headerSuccess := headerProcessed.result? | .pure #[]
     headerSuccess.firstCmdSnap.task.bind (sync := true) (mapCmdSnapsFrom f #[])
 
+/-- The syntax and the partial info trees of a command. -/
+private structure CommandInfoTrees where
+  /-- The syntax of the command. -/
+  stx : Syntax
+  /--
+  The info trees of the command. They contain holes for asynchronous elaboration, for example of
+  proofs.
+  -/
+  trees : PersistentArray Elab.InfoTree
+
 /--
 Waits for the syntax and the info trees of all commands. The info trees are partial: they contain
 holes for asynchronous elaboration, for example of proofs, and we do not wait for these holes.
 `DeclInfo` nodes are outside of the holes.
 -/
 private def waitPartialInfoTrees (initSnap : Language.Lean.InitialSnapshot) :
-    Task (Array (Syntax × PersistentArray Elab.InfoTree)) :=
+    Task (Array CommandInfoTrees) :=
   mapCmdSnaps initSnap fun cmdParsed =>
     cmdParsed.elabSnap.resultSnap.task.map (sync := true)
-      ((cmdParsed.stx, ·.cmdState.infoState.trees))
+      ({ stx := cmdParsed.stx, trees := ·.cmdState.infoState.trees })
 
 /--
 Whether `stx` is a command such as `#eval`, possibly after `set_option ... in`, `open ... in` or
@@ -415,19 +425,23 @@ private partial def isHashCommand (stx : Syntax) : Bool :=
     | _ => false
 
 /--
-Whether importers of the module cannot see the effects of the command with syntax `stx` and the info
-trees `trees`: either the command is a command such as `#eval`, or it has declarations and all of
-them are private.
+Whether importers of the module cannot see the effects of the command `cmd`: either it is a command
+such as `#eval`, or it has declarations and all of them are private.
 -/
-private def isPrivateCmd (stx : Syntax) (trees : PersistentArray Elab.InfoTree) : Bool := Id.run do
-  if isHashCommand stx then
+private def isPrivateCmd (cmd : CommandInfoTrees) : Bool := Id.run do
+  if isHashCommand cmd.stx then
     return true
-  let decls := trees.foldl (init := #[]) fun decls tree =>
-    tree.foldInfo (init := decls) fun _ info decls =>
+  let mut hasDecl := false
+  for tree in cmd.trees do
+    let decls := tree.foldInfo (init := #[]) fun _ info decls =>
       match info with
       | .ofCustomInfo { value, .. } => (value.get? Elab.Term.DeclInfo).elim decls decls.push
       | _ => decls
-  return !decls.isEmpty && decls.all (!·.isPublic)
+    for decl in decls do
+      if decl.isPublic then
+        return false
+      hasDecl := true
+  return hasDecl
 
 partial def handleFoldingRange (_ : FoldingRangeParams)
   : RequestM (RequestTask (Array FoldingRange)) := do
@@ -437,14 +451,14 @@ partial def handleFoldingRange (_ : FoldingRangeParams)
     let (_, ranges) ← StateT.run (addRanges text [] stxs.toList) #[]
     let cmds ← IO.wait (waitPartialInfoTrees doc.initSnap)
     let (_, valueRanges) ← StateT.run (s := #[]) do
-      for (_, cmdTrees) in cmds do
+      for cmd in cmds do
         RequestM.checkCancelled
-        for tree in cmdTrees do
+        for tree in cmd.trees do
           addValueRanges text tree
     -- VS Code keeps only one of multiple folding ranges with the same start line, so we prefer
     -- the value over the region of its declaration
-    let valueStartLines : Std.HashSet Nat :=
-      valueRanges.foldl (init := {}) (·.insert ·.startLine)
+    let valueStartLines : Std.HashSet Nat := Std.HashSet.emptyWithCapacity.insertMany
+      (valueRanges.map (·.startLine))
     return ranges.filter (!valueStartLines.contains ·.startLine) ++ valueRanges
   where
     /-- Waits for the syntax of the header and of all commands. -/
@@ -553,20 +567,23 @@ def handleExtraFoldingRanges (_ : ExtraFoldingRangeParams) :
   let doc ← readDoc
   let text := doc.meta.text
   mapTaskCostly (waitPartialInfoTrees doc.initSnap).asServerTask fun cmds => do
-    let mut runs : Array (String.Pos.Raw × String.Pos.Raw) := #[]
-    let mut run? : Option (String.Pos.Raw × String.Pos.Raw) := none
-    for (stx, trees) in cmds do
+    let mut runs : Array Syntax.Range := #[]
+    let mut run? : Option Syntax.Range := none
+    for cmd in cmds do
       RequestM.checkCancelled
-      if isPrivateCmd stx trees then
-        if let (some start, some stop) := (stx.getPos?, stx.getTailPos?) then
-          run? := some (run?.map (·.1) |>.getD start, stop)
+      if isPrivateCmd cmd then
+        if let some range := cmd.stx.getRange? then
+          run? := some <| match run? with
+            | some run => { run with stop := range.stop }
+            | none     => range
       else if let some run := run? then
         runs := runs.push run
         run? := none
-    runs := runs ++ run?.toArray
-    return runs.filterMap fun (start, stop) =>
-      let startLine := (text.utf8PosToLspPos start).line
-      let endLine := (text.utf8PosToLspPos stop).line
+    if let some run := run? then
+      runs := runs.push run
+    return runs.filterMap fun run =>
+      let startLine := (text.utf8PosToLspPos run.start).line
+      let endLine := (text.utf8PosToLspPos run.stop).line
       if startLine < endLine then some { startLine, endLine, kind? := some .private } else none
 
 def handleSignatureHelp (p : SignatureHelpParams) : RequestM (RequestTask (Option SignatureHelp)) := do

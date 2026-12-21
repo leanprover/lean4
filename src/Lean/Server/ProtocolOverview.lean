@@ -564,7 +564,8 @@ def protocolOverview : Array MessageOverview := #[
     parameterType := ExtraFoldingRangeParams
     responseType := Array FoldingRange
     description :=
-      "Emitted in VS Code by the commands that hide and show the private code of a file.\
+      "Emitted in VS Code with each `textDocument/foldingRange` request while the private code \
+        of the file is folded.\
         \nReturns folding ranges that `textDocument/foldingRange` does not report because they \
         can overlap its folding ranges, so clients must not show them in their regular folding \
         UI. The language server reports a range of kind `private` for each run of commands \

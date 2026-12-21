@@ -133,6 +133,7 @@ specific commands. The kind of a folding range tells what it is for. The reply h
 `Array FoldingRange`.
 -/
 structure ExtraFoldingRangeParams where
+  /-- The document whose extra folding ranges the client requests. -/
   textDocument : TextDocumentIdentifier
   deriving FromJson, ToJson
 

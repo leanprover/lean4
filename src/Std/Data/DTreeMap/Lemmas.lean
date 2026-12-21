@@ -6132,8 +6132,8 @@ section Equiv
 @[instance_reducible]
 def isSetoid (α : Type u) (β : α → Type v) (cmp : α → α → Ordering := by exact compare) :
     Setoid (Std.DTreeMap α β cmp) where
-  r := Equiv
-  iseqv := {
+  Rel := Equiv
+  equiv := {
     refl _ := .rfl
     symm := .symm
     trans := .trans

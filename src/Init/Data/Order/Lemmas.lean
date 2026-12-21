@@ -280,7 +280,7 @@ public instance {α : Type u} [BEq α] [LE α] [LawfulOrderBEq α] :
 
 public instance {α : Type u} [BEq α] [LE α] [LawfulOrderBEq α] [IsPreorder α] : EquivBEq α where
   rfl := by simp [beq_iff_le_and_ge, le_refl]
-  symm := Symm.symm (r := (· == ·)) _ _
+  symm := Symm.symm (r := (· == ·))
   trans hab hbc := by
     simp only [beq_iff_le_and_ge] at hab hbc ⊢
     exact ⟨le_trans hab.1 hbc.1, le_trans hbc.2 hab.2⟩

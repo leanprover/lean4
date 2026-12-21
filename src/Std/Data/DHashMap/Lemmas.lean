@@ -4577,8 +4577,8 @@ end Equiv
 /-- Internal implementation detail of the hash map. -/
 @[instance_reducible]
 def isSetoid (α β) [BEq α] [Hashable α] : Setoid (DHashMap α β) where
-  r := Equiv
-  iseqv := {
+  Rel := Equiv
+  equiv := {
     refl := .refl
     symm := .symm
     trans := .trans

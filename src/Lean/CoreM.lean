@@ -786,17 +786,16 @@ def logSnapshotTask (task : Language.SnapshotTask Language.SnapshotTree) : CoreM
   modify fun s => { s with snapshotTasks := s.snapshotTasks.push task }
 
 /--
-Marks `env`, about to be captured by a new task, as persistent when compiling on the command line
+Marks `a`, about to be captured by a new task, as persistent when compiling on the command line
 (`internal.cmdlineSnapshots`).
 -/
-def markEnvPersistentForAsync (env : Environment) (opts : Options) : BaseIO Unit := do
+def markPersistentForAsync {α : Type} (a : α) (opts : Options) : BaseIO Unit := do
   if internal.cmdlineSnapshots.get opts then
-    discard <| Runtime.markPersistent env
+    discard <| Runtime.markPersistent a
 
 /-- Wraps the given action for use in `EIO.asTask` etc., discarding its final monadic state. -/
 def wrapAsync {α : Type} (act : α → CoreM β) (cancelTk? : Option IO.CancelToken) :
     CoreM (α → EIO Exception β) := do
-  markEnvPersistentForAsync (← getEnv) (← getOptions)
   let (childNGen, parentNGen) := (← getNGen).mkChild
   setNGen parentNGen
   let (childDeclNGen, parentDeclNGen) := (← getDeclNGen).mkChild
@@ -807,6 +806,8 @@ def wrapAsync {α : Type} (act : α → CoreM β) (cancelTk? : Option IO.CancelT
   let st := { st with auxDeclNGen := childDeclNGen, ngen := childNGen }
   let ctx ← read
   let ctx := { ctx with cancelTk? }
+  markPersistentForAsync st ctx.options
+  markPersistentForAsync ctx ctx.options
   let heartbeats := (← IO.getNumHeartbeats) - ctx.initHeartbeats
   return fun a => withCurrHeartbeats (do
       -- include heartbeats since start of elaboration in new thread as well such that forking off

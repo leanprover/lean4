@@ -565,6 +565,11 @@ def wrapAsyncAsSnapshot {α : Type} (act : α → TermElabM Unit) (cancelTk? : O
   let st ← get
   let metaCtx ← readThe Meta.Context
   let metaSt ← getThe Meta.State
+  let opts ← getOptions
+  Core.markPersistentForAsync ctx opts
+  Core.markPersistentForAsync st opts
+  Core.markPersistentForAsync metaCtx opts
+  Core.markPersistentForAsync metaSt opts
   Core.wrapAsyncAsSnapshot (cancelTk? := cancelTk?) (desc := desc) fun a =>
     act a |>.run ctx |>.run' st |>.run' metaCtx metaSt
 

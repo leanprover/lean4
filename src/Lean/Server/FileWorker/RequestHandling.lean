@@ -374,21 +374,29 @@ where
             return ← toDocumentSymbols text stxs (syms.push sym) stack
         toDocumentSymbols text stxs syms stack
 
-private partial def mapCmdSnapsFrom {β : Type} (f : Language.Lean.CommandParsedSnapshot → Task β)
-    (acc : Array β) (cmdParsed : Language.Lean.CommandParsedSnapshot) : Task (Array β) :=
-  f cmdParsed |>.bind (sync := true) fun b =>
-    let acc := acc.push b
+/--
+Waits for the command snapshot `cmdParsed` and all later ones, and for the result of `f` on each of
+them. Returns these results in reverse order, in front of `acc`.
+-/
+private partial def mapCmdSnapsFrom {Result : Type}
+    (f : Language.Lean.CommandParsedSnapshot → Task Result) (acc : List Result)
+    (cmdParsed : Language.Lean.CommandParsedSnapshot) : Task (List Result) :=
+  f cmdParsed |>.bind (sync := true) fun result =>
+    -- A list: a `bind` on a pending task keeps its closure, which shares `acc`, so an array would
+    -- be copied at each push.
+    let acc := result :: acc
     match cmdParsed.nextCmdSnap? with
     | some next => next.task.bind (sync := true) (mapCmdSnapsFrom f acc)
     | none      => .pure acc
 
 /-- Waits for the snapshots of all commands and for the result of `f` on each of them. -/
-private def mapCmdSnaps {β : Type} (initSnap : Language.Lean.InitialSnapshot)
-    (f : Language.Lean.CommandParsedSnapshot → Task β) : Task (Array β) := Id.run do
+private def mapCmdSnaps {Result : Type} (initSnap : Language.Lean.InitialSnapshot)
+    (f : Language.Lean.CommandParsedSnapshot → Task Result) : Task (Array Result) := Id.run do
   let some headerParsed := initSnap.result? | .pure #[]
   headerParsed.processedSnap.task.bind (sync := true) fun headerProcessed => Id.run do
     let some headerSuccess := headerProcessed.result? | .pure #[]
-    headerSuccess.firstCmdSnap.task.bind (sync := true) (mapCmdSnapsFrom f #[])
+    headerSuccess.firstCmdSnap.task.bind (sync := true) fun cmdParsed =>
+      mapCmdSnapsFrom f [] cmdParsed |>.map (sync := true) (·.toArray.reverse)
 
 /-- The syntax and the partial info trees of a command. -/
 private structure CommandInfoTrees where

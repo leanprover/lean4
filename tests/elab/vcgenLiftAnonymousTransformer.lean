@@ -1,5 +1,6 @@
-import Std.Tactic.Do
 import Std.WP
+
+set_option sym.debug true
 
 /-!
 `liftMach` coerces the anonymous state transformer `fun s => match c s.machine with …` into

@@ -493,7 +493,6 @@ _start:
 {
 lean_object* v_res_161_; 
 v_res_161_ = l_Lake_rawProc___lam__0(v_args_156_, v_input_x3f_157_, v_____r_158_, v___y_159_);
-lean_dec(v_input_x3f_157_);
 return v_res_161_;
 }
 }
@@ -586,7 +585,6 @@ _start:
 uint8_t v_quiet_boxed_192_; lean_object* v_res_193_; 
 v_quiet_boxed_192_ = lean_unbox(v_quiet_188_);
 v_res_193_ = l_Lake_rawProc(v_args_187_, v_quiet_boxed_192_, v_input_x3f_189_, v_a_190_);
-lean_dec(v_input_x3f_189_);
 return v_res_193_;
 }
 }
@@ -855,6 +853,7 @@ v___x_291_ = ((lean_object*)(l_Lake_proc___closed__1));
 v___x_292_ = lean_string_append(v___x_290_, v___x_291_);
 v___x_293_ = lean_uint32_to_nat(v_exitCode_282_);
 v___x_294_ = l_Nat_reprFast(v___x_293_);
+lean_dec(v___x_293_);
 v___x_295_ = lean_string_append(v___x_292_, v___x_294_);
 lean_dec_ref(v___x_294_);
 v___x_296_ = 3;
@@ -935,7 +934,6 @@ _start:
 uint8_t v_quiet_boxed_347_; lean_object* v_res_348_; 
 v_quiet_boxed_347_ = lean_unbox(v_quiet_343_);
 v_res_348_ = l_Lake_proc(v_args_342_, v_quiet_boxed_347_, v_input_x3f_344_, v_a_345_);
-lean_dec(v_input_x3f_344_);
 return v_res_348_;
 }
 }
@@ -1034,6 +1032,7 @@ v___x_368_ = ((lean_object*)(l_Lake_proc___closed__1));
 v___x_369_ = lean_string_append(v___x_367_, v___x_368_);
 v___x_370_ = lean_uint32_to_nat(v_exitCode_359_);
 v___x_371_ = l_Nat_reprFast(v___x_370_);
+lean_dec(v___x_370_);
 v___x_372_ = lean_string_append(v___x_369_, v___x_371_);
 lean_dec_ref(v___x_371_);
 v___x_373_ = 3;

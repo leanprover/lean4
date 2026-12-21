@@ -21,17 +21,23 @@ open Lean.Order
 def mkAdmAnd (α instα adm₁ adm₂ : Expr) : MetaM Expr :=
   mkAppOptM ``admissible_and #[α, instα, none, none, adm₁, adm₂]
 
-partial def mkAdmProj (packedInst : Expr) (i : Nat) (e : Expr) : MetaM Expr := do
-  if let some inst ← whnfUntil packedInst ``instCCPOPProd then
-    let_expr instCCPOPProd α β instα instβ := inst | throwError "mkAdmProj: unexpected instance {inst}"
-    if i == 0 then
-      mkAppOptM ``admissible_pprod_fst #[α, β, instα, instβ, none, e]
-    else
-      let e ← mkAdmProj instβ (i - 1) e
-      mkAppOptM ``admissible_pprod_snd #[α, β, instα, instβ, none, e]
-  else
+/--
+Given an admissibility proof `e` for the `i`-th of `n` components of a tuple ordered by
+`packedInst`, lifts it to an admissibility proof for the whole tuple.
+The last component may itself be a `PProd`, so we peel exactly `n - 1` layers.
+-/
+partial def mkAdmProj (packedInst : Expr) (n i : Nat) (e : Expr) : MetaM Expr := do
+  if n ≤ 1 then
     assert! i == 0
     return e
+  let some inst ← whnfUntil packedInst ``instCCPOPProd
+    | throwError "mkAdmProj: unexpected instance {packedInst}"
+  let_expr instCCPOPProd α β instα instβ := inst | throwError "mkAdmProj: unexpected instance {inst}"
+  if i == 0 then
+    mkAppOptM ``admissible_pprod_fst #[α, β, instα, instβ, none, e]
+  else
+    let e ← mkAdmProj instβ (n - 1) (i - 1) e
+    mkAppOptM ``admissible_pprod_snd #[α, β, instα, instβ, none, e]
 
 def CCPOProdProjs (n : Nat) (inst : Expr) : Array Expr := Id.run do
   let mut insts := #[inst]
@@ -91,14 +97,14 @@ def unfoldPredRelMutual (eqnInfo : EqnInfo) (body : Expr) (reduceConclusion : Bo
 
 /-- `maskArray mask xs` keeps those `x` where the corresponding entry in `mask` is `true` -/
 -- Worth having in the standard library?
-private def maskArray {α} (mask : Array Bool) (xs : Array α) : Array α := Id.run do
+def maskArray {α} (mask : Array Bool) (xs : Array α) : Array α := Id.run do
   let mut ys := #[]
   for b in mask, x in xs do
     if b then ys := ys.push x
   return ys
 
 /-- Appends `_1` etc to `base` unless `n == 1` -/
-private def numberNames (n : Nat) (base : String) : Array Name :=
+def numberNames (n : Nat) (base : String) : Array Name :=
   .ofFn (n := n) fun ⟨i, _⟩ =>
     if n == 1 then .mkSimple base else .mkSimple s!"{base}_{i+1}"
 
@@ -302,6 +308,18 @@ def deriveInduction (name : Name) (isMutual : Bool) (strong : Bool := false) : M
 
         let instCCPOs := CCPOProdProjs infos.size instCCPOα
         let types ← infos.mapIdxM (eqnInfo.fixedParamPerms.perms[·]!.instantiateForall ·.type xs)
+        -- The definitions from the `mutual` block, eta-expanded and folded
+        let fInsts ← infos.mapIdxM fun i info => do
+          let f ← mkConstWithLevelParams info.name
+          let fEtaExpanded ← lambdaTelescope info.value fun ys _ =>
+            mkLambdaFVars ys (mkAppN f ys)
+          let fInst ← eqnInfo.fixedParamPerms.perms[i]!.instantiateLambda fEtaExpanded xs
+          return fInst.eta
+        -- The types `approxᵢ ⊑ fᵢ` of the hypotheses that the approximations lie below the functions
+        let mkLeTypes (approxs : Array Expr) : MetaM (Array Expr) :=
+          approxs.mapIdxM fun j approx => do
+            let inst ← mkAppOptM ``CCPO.toPartialOrder #[types[j]!, instCCPOs[j]!]
+            mkAppOptM ``PartialOrder.rel #[types[j]!, inst, some approx, fInsts[j]!]
         let packedType ← PProdN.pack 0 types
         let motiveTypes ← types.mapM (mkArrow · (.sort 0))
         let motiveNames := numberNames motiveTypes.size "motive"
@@ -316,16 +334,19 @@ def deriveInduction (name : Name) (isMutual : Bool) (strong : Bool := false) : M
             mkAppOptM ``admissible #[types[i]!, instCCPOs[i]!, some motive]
           let admNames := numberNames admTypes.size "adm"
           withLocalDeclsDND (admNames.zip admTypes) fun adms => do
-            let adms' ← adms.mapIdxM fun i adm => mkAdmProj instCCPOα i adm
+            let adms' ← adms.mapIdxM fun i adm => mkAdmProj instCCPOα infos.size i adm
             let packedAdm ← PProdN.genMk (mkAdmAnd α instCCPOα) adms'
             let hNames := numberNames infos.size "h"
             let hTypes_hmask : Array (Expr × Array Bool) ← infos.mapIdxM fun i _info => do
+              -- Primed, so that the hypotheses `f' ⊑ f` show the function itself unqualified
               let approxNames := infos.map fun info =>
                 match info.name with
-                  | .str _ n => .mkSimple n
-                  | _ => `f
+                  | .str _ n => .mkSimple (n ++ "'")
+                  | _ => `f'
               withLocalDeclsDND (approxNames.zip types) fun approxs => do
                 let ihTypes := approxs.mapIdx fun j approx => mkApp motives[j]! approx
+                let leTypes ← mkLeTypes approxs
+                withLocalDeclsDND (leTypes.map (⟨`hle, ·⟩)) fun hles =>
                 withLocalDeclsDND (ihTypes.map (⟨`ih, ·⟩)) fun ihs => do
                   let f ← PProdN.mk 0 approxs
                   let Ff := F.beta #[f]
@@ -333,30 +354,30 @@ def deriveInduction (name : Name) (isMutual : Bool) (strong : Bool := false) : M
                   let t := mkApp motives[i]! Ffi
                   let t ← PProdN.reduceProjs t
                   let mask := approxs.map fun approx => t.containsFVar approx.fvarId!
-                  let t ← mkForallFVars (maskArray mask approxs ++ maskArray mask ihs) t
+                  let t ← mkForallFVars (maskArray mask approxs ++ maskArray mask hles ++ maskArray mask ihs) t
                   pure (t, mask)
             let (hTypes, masks) := hTypes_hmask.unzip
             withLocalDeclsDND (hNames.zip hTypes) fun hs => do
               let packedH ←
-                withLocalDeclD `approx packedType fun approx =>
+                withLocalDeclD `approx packedType fun approx => do
                   let packedIHType := packedMotive.beta #[approx]
+                  let leType ← mkAppOptM ``PartialOrder.rel
+                    #[α, ← mkAppOptM ``CCPO.toPartialOrder #[α, instCCPOα], approx, fixApp]
+                  withLocalDeclD `hle leType fun hle =>
                   withLocalDeclD `ih packedIHType fun ih => do
                     let approxs := PProdN.projs motives.size packedType approx
                     let ihs := PProdN.projs motives.size packedIHType ih
+                    -- The order on `PProd` is the componentwise order, so `hle` is a conjunction
+                    let packedLeType ← PProdN.pack 0 (← mkLeTypes approxs)
+                    let hles := PProdN.projs motives.size packedLeType hle
                     let e ← PProdN.mk 0 <| hs.mapIdx fun i h =>
                       let mask := masks[i]!
-                      mkAppN h (maskArray mask approxs ++ maskArray mask ihs)
-                    mkLambdaFVars #[approx, ih] e
-              let e' ← mkAppOptM ``fix_induct #[α, instCCPOα, F, hmono, packedMotive, packedAdm, packedH]
+                      mkAppN h (maskArray mask approxs ++ maskArray mask hles ++ maskArray mask ihs)
+                    mkLambdaFVars #[approx, hle, ih] e
+              let e' ← mkAppOptM ``fix_strong_induct #[α, instCCPOα, F, hmono, packedMotive, packedAdm, packedH]
               -- Should be the type of e', but with the function definitions folded
-              let packedConclusion ← PProdN.pack 0 <| ←
-                motives.mapIdxM fun i motive => do
-                  let f ← mkConstWithLevelParams infos[i]!.name
-                  let fEtaExpanded ← lambdaTelescope infos[i]!.value fun ys _ =>
-                    mkLambdaFVars ys (mkAppN f ys)
-                  let fInst ← eqnInfo.fixedParamPerms.perms[i]!.instantiateLambda fEtaExpanded xs
-                  let fInst := fInst.eta
-                  return mkApp motive fInst
+              let packedConclusion ← PProdN.pack 0 <|
+                motives.mapIdx fun i motive => mkApp motive fInsts[i]!
               trace[Elab.definition.partialFixpoint.induction] "packedConclusion: {packedConclusion}, index is: {(eqnInfo.declNames.idxOf name)}"
               let e' ← mkExpectedTypeHint e' packedConclusion
               let e' ← if isMutual then
@@ -380,35 +401,47 @@ def deriveInduction (name : Name) (isMutual : Bool) (strong : Bool := false) : M
 
     addDecl <| (←mkThmOrUnsafeDef { name := inductName, levelParams := us, type := eTyp, value := e' })
 
+/-- The kinds of induction principle names reserved for `partial_fixpoint` definitions. -/
+inductive InductSuffixKind where
+  | fixpointInduct | coinduct | induct | mutualInduct | mutualFixpointInduct
+
+def inductSuffixKind? : String → Option InductSuffixKind
+  | "fixpoint_induct" => some .fixpointInduct
+  | "coinduct" | "strong_coinduct" => some .coinduct
+  | "induct" | "strong_induct" => some .induct
+  | "mutual_induct" | "strong_mutual_induct" => some .mutualInduct
+  | "mutual_fixpoint_induct" => some .mutualFixpointInduct
+  | _ => none
+
 def isInductName (env : Environment) (name : Name) : Bool := Id.run do
   let .str p s := name | return false
-  match s with
-  | "fixpoint_induct" =>
+  let some kind := inductSuffixKind? s | return false
+  match kind with
+  | .fixpointInduct =>
     if let some eqnInfo := eqnInfoExt.find? env p then
       return eqnInfo.fixpointType.all isPartialFixpoint
     return false
-  | "coinduct" | "strong_coinduct" =>
+  | .coinduct =>
     if let some eqnInfo := eqnInfoExt.find? env p then
       let idx := eqnInfo.declNames.idxOf p
       return isCoinductiveFixpoint eqnInfo.fixpointType[idx]!
     return false
-  | "induct" | "strong_induct" =>
+  | .induct =>
     if let some eqnInfo := eqnInfoExt.find? env p then
       let idx := eqnInfo.declNames.idxOf p
       return isInductiveFixpoint eqnInfo.fixpointType[idx]!
     return false
-  | "mutual_induct" | "strong_mutual_induct" =>
+  | .mutualInduct =>
     if let some eqnInfo := eqnInfoExt.find? env p then
       return eqnInfo.declNames[0]! == p && eqnInfo.declNames.size > 1 && eqnInfo.fixpointType.all isLatticeTheoretic
     return false
-  | "mutual_fixpoint_induct" =>
+  | .mutualFixpointInduct =>
     if let some eqnInfo := eqnInfoExt.find? env p then
       return eqnInfo.declNames[0]! == p && eqnInfo.declNames.size > 1 && eqnInfo.fixpointType.all isPartialFixpoint
     return false
-  | _ => return false
 
 builtin_initialize
-  registerReservedNamePredicate isInductName
+  registerReservedNamePredicate (inductSuffixKind? · |>.isSome) isInductName
 
   registerReservedNameAction fun name => do
     if isInductName (← getEnv) name then
@@ -439,15 +472,24 @@ def isOptionFixpoint (env : Environment) (name : Name) : Bool := Option.isSome d
       inst := inst.appArg!.bindingBody!
     guard <| inst.isAppOfArity ``instCCPOOption 1
 
+/--
+If `s` is the suffix of a partial correctness theorem name, returns whether it is the suffix of the
+mutual theorem.
+-/
+def partialCorrectnessSuffix? : String → Option Bool
+  | "partial_correctness" => some false
+  | "mutual_partial_correctness" => some true
+  | _ => none
+
 def isPartialCorrectnessName (env : Environment) (name : Name) : Bool := Id.run do
   let .str p s := name | return false
-  match s with
-  | "partial_correctness" => return isOptionFixpoint env p
-  | "mutual_partial_correctness" =>
+  match partialCorrectnessSuffix? s with
+  | some false => return isOptionFixpoint env p
+  | some true =>
     if let some eqnInfo := eqnInfoExt.find? env p then
       return eqnInfo.declNames[0]! == p && isOptionFixpoint env p && eqnInfo.declNames.size > 1
     return false
-  | _ => return false
+  | none => return false
 
 /--
 Given `motive : α → β → γ → Prop`, construct a proof of
@@ -466,6 +508,54 @@ def mkOptionAdm (motive : Expr) : MetaM Expr := do
       inst ← mkLambdaFVars #[y] inst
       inst ← mkAppOptM ``Order.admissible_pi_apply #[none, none, none, none, inst]
     pure inst
+
+/-- If `hle : g ⊑ f` where `g` is one of `approxs`, returns `(g, f)`. -/
+def isRelHyp? (approxs : Array Expr) (hle : Expr) : MetaM (Option (Expr × Expr)) := do
+  let_expr PartialOrder.rel _ _ g f := (← inferType hle) | return none
+  unless approxs.contains g do return none
+  return some (g, f)
+
+/-- For Option-valued functions `g f : ∀ ys, Option γ`, builds `∀ ys r, g ys = some r → f ys = some r`. -/
+def mkSomeLe (g f : Expr) : MetaM Expr := do
+  forallTelescopeReducing (← inferType g) fun ys type => do
+    let_expr Option γ := (← whnf type) | throwError "Expected `Option`, got:{indentExpr type}"
+    withLocalDeclD `r γ fun r => do
+      mkForallFVars (ys.push r) (← mkArrow (← mkEq (mkAppN g ys) (← mkAppM ``some #[r]))
+        (← mkEq (mkAppN f ys) (← mkAppM ``some #[r])))
+
+/-- Given `hle : g ⊑ f` for Option-valued functions, proves `mkSomeLe g f`. -/
+def mkSomeLeOfLe (g f hle : Expr) : MetaM Expr := do
+  forallTelescopeReducing (← inferType g) fun ys type => do
+    let_expr Option γ := (← whnf type) | throwError "Expected `Option`, got:{indentExpr type}"
+    let u ← getDecLevel γ
+    withLocalDeclD `r γ fun r => do
+      withLocalDeclD `h (← mkEq (mkAppN g ys) (← mkAppM ``some #[r])) fun h => do
+        -- `hle ys` is well-typed (for the kernel) since the order on functions is pointwise
+        mkLambdaFVars (ys ++ #[r, h]) <| mkAppN (mkConst ``Option.eq_some_of_rel [u])
+          #[γ, mkAppN g ys, mkAppN f ys, r, mkAppN hle ys, h]
+
+/--
+Given a hypothesis type `t` of the fixpoint induction principle of Option-valued functions,
+replaces each hypothesis `g ⊑ f` by `∀ ys r, g ys = some r → f ys = some r`.
+Returns the new type and a function that, given a proof of the new type, proves `t`.
+-/
+def mkSomeLeHyp (t : Expr) : MetaM (Expr × (Expr → MetaM Expr)) := do
+  let t ← Core.betaReduce t
+  let t' ← forallTelescope t fun args body => do
+    let hles ← args.filterM fun arg => return (← isRelHyp? args arg).isSome
+    let newTypes ← hles.mapM fun hle => do
+      let some (g, f) ← isRelHyp? args hle | unreachable!
+      mkSomeLe g f
+    withLocalDeclsDND (newTypes.map (⟨`hle, ·⟩)) fun newHles => do
+      let args' := args.map fun arg => (hles.idxOf? arg).map (newHles[·]!) |>.getD arg
+      Core.betaReduce (← mkForallFVars args' body)
+  let mkProof (h' : Expr) : MetaM Expr :=
+    forallTelescope t fun args _ => do
+      let args' ← args.mapM fun arg => do
+        let some (g, f) ← isRelHyp? args arg | return arg
+        mkSomeLeOfLe g f arg
+      mkLambdaFVars args (mkAppN h' args')
+  return (t', mkProof)
 
 def derivePartialCorrectness (name : Name) (isConclusionMutual : Bool) : MetaM Unit := do
   let inductName := name ++ if isConclusionMutual then `mutual_partial_correctness else `partial_correctness
@@ -511,6 +601,14 @@ def derivePartialCorrectness (name : Name) (isConclusionMutual : Bool) : MetaM U
         let e' ← mkAppOptM fixpointInductThm <| (xs ++ motives').map some
         let adms ← motives.mapM mkOptionAdm
         let e' := mkAppN e' adms
+        -- State the hypotheses `g ⊑ f` in terms of `some`
+        let e' ← do
+          let hTypes ← forallBoundedTelescope (← inferType e') infos.size fun hs _ =>
+            hs.mapM fun h => do mkSomeLeHyp (← inferType h)
+          let hNames := numberNames infos.size "h"
+          withLocalDeclsDND (hNames.zip (hTypes.map (·.1))) fun hs' => do
+            let hs ← hTypes.mapIdxM fun i (_, mkProof) => mkProof hs'[i]!
+            mkLambdaFVars hs' (mkAppN e' hs)
         let e' ← mkLambdaFVars motives e'
         let e' ← mkLambdaFVars (binderInfoForMVars := .default) (usedOnly := true) xs e'
         let e' ← instantiateMVars e'
@@ -529,7 +627,7 @@ def derivePartialCorrectness (name : Name) (isConclusionMutual : Bool) : MetaM U
       { name := inductName, levelParams := us, type := eTyp, value := e' }
 
 builtin_initialize
-  registerReservedNamePredicate isPartialCorrectnessName
+  registerReservedNamePredicate (partialCorrectnessSuffix? · |>.isSome) isPartialCorrectnessName
 
   registerReservedNameAction fun name => do
     let .str p s := name | return false

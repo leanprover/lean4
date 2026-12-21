@@ -1058,6 +1058,7 @@ Write the provided bytes to a binary file at the specified path.
 def writeBinFile (fname : FilePath) (content : ByteArray) : IO Unit := do
   let h ← Handle.mk fname Mode.write
   h.write content
+  h.flush
 
 /--
 Write contents of a string to a file at the specified path using UTF-8 encoding.
@@ -1065,6 +1066,7 @@ Write contents of a string to a file at the specified path using UTF-8 encoding.
 def writeFile (fname : FilePath) (content : String) : IO Unit := do
   let h ← Handle.mk fname Mode.write
   h.putStr content
+  h.flush
 
 
 /--

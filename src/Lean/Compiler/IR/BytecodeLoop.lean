@@ -10,12 +10,12 @@ public import Init.Data.UInt.Basic
 
 /-!
 The bytecode interpreter of `src/library/ir_bytecode.h` as a Lean function. It runs all bytecode
-unless `LEAN_BYTECODE_L1=0` selects the C++ handlers. `step` defines the meaning of each op over the primitives of a `Machine`,
-and `run` iterates `step` on the `Machine` of raw memory.
+unless `LEAN_BYTECODE_L1=0` selects the C++ handlers. `step` defines the meaning of each op over the
+primitives of a `Machine`, and `run` iterates `step` on the `Machine` of raw memory.
 
 As an example, the instruction `load64 A B C` with the operands `A = 16`, `B = 8` and `C = 24` loads
 the 8-byte scalar at byte offset 24 of the object in slot 8 into slot 16, then continues with the
-next instruction: `step s` is `k (next (setSlot s 16 (load s 8 (slot s 8) 24)) 3)`.
+next instruction: `step s` is `k (next (setSlot s 16 (load s .b8 (slot s 8) 24)) 3)`.
 -/
 
 namespace Lean.IR.BytecodeLoop
@@ -63,7 +63,11 @@ inductive Prim where
   | .arrayGetBorrowed => 3
   | _ => 2
 
-/-- the number of arguments of `ncall` -/
+/-- the width of a scalar in bytes -/
+inductive Width where
+  | b1 | b2 | b4 | b8
+
+/-- a number of arguments or fields -/
 inductive Arity where
   | a0 | a1 | a2 | a3 | a4 | a5 | a6 | a7 | a8 | a9 | a10 | a11 | a12
 
@@ -75,8 +79,8 @@ inductive Arity where
 The machine that bytecode runs on. A state `s : σ` has the current instruction, the frame of the
 current function with 8-byte slots at byte offsets, the constant pool of the current function, the
 call records of the bytecode calls since the last entry from C, and a heap of Lean objects. The
-first transition from a state consumes it. Widths `w` are in bytes, and `n` is the number of
-operands of the current instruction.
+first transition from a state consumes it, and `n` is the number of operands of the current
+instruction.
 -/
 class Machine (σ : Type) where
   op : σ → Op
@@ -92,8 +96,8 @@ class Machine (σ : Type) where
   moveSlots : σ → (m : Nat) → σ
   const : σ → (i : UInt64) → UInt64
   /-- the scalar of width `w` at byte offset `off` of the object `o` -/
-  load : σ → (w : Nat) → (o off : UInt64) → UInt64
-  store : σ → (w : Nat) → (o off v : UInt64) → σ
+  load : σ → (w : Width) → (o off : UInt64) → UInt64
+  store : σ → (w : Width) → (o off v : UInt64) → σ
   inc : σ → (o m : UInt64) → σ
   incRef : σ → (o m : UInt64) → σ
   dec : σ → (o : UInt64) → σ
@@ -113,16 +117,16 @@ class Machine (σ : Type) where
   /-- the application of the closure `f` to `m` arguments in the slots from `off` on -/
   applyN : σ → (f m off : UInt64) → σ × UInt64
   /-- the application of the closure `f` to the arguments `args i` for `i < m` -/
-  apply : σ → (f : UInt64) → (m : Nat) → (args : Nat → UInt64) → σ × UInt64
+  apply : σ → (f : UInt64) → (m : Arity) → (args : Nat → UInt64) → σ × UInt64
   /-- `papply_m` enters the bytecode of its closure directly -/
-  canApplyFast : σ → (m : Nat) → Bool
-  applyFast : σ → (m : Nat) → σ
+  canApplyFast : σ → (m : Arity) → Bool
+  applyFast : σ → (m : Arity) → σ
   /-- records the end `off` of the frame for code that leaves the bytecode -/
   sync : σ → (off : UInt64) → σ
   /-- the C function `f` with the constant `c` and the frame, see `bc_helpers` -/
   helper : σ → (f c : UInt64) → σ × UInt64
   /-- the native function `f` on the arguments `args i` for `i < m`, with a result of width `w` -/
-  ncall : σ → (f : UInt64) → (m : Arity) → (w : Nat) → (args : Nat → UInt64) → σ × UInt64
+  ncall : σ → (f : UInt64) → (m : Arity) → (w : Width) → (args : Nat → UInt64) → σ × UInt64
   /-- the op `ext_f` -/
   ext : σ → σ
   /-- whether the constant site `i` holds its value, see `ldconst` -/
@@ -147,17 +151,16 @@ class Machine (σ : Type) where
 open Machine
 
 /-- `f (m - 1) (… (f 0 a))`, unrolled for `m ≤ 8` -/
-@[inline] def foldN {α : Type} (m : Nat) (f : Nat → α → α) (a : α) : α :=
+@[inline] def foldN {α : Type} (m : Arity) (f : Nat → α → α) (a : α) : α :=
   match m with
-  | 0 => a
-  | 1 => f 0 a
-  | 2 => f 1 (f 0 a)
-  | 3 => f 2 (f 1 (f 0 a))
-  | 4 => f 3 (f 2 (f 1 (f 0 a)))
-  | 5 => f 4 (f 3 (f 2 (f 1 (f 0 a))))
-  | 6 => f 5 (f 4 (f 3 (f 2 (f 1 (f 0 a)))))
-  | 7 => f 6 (f 5 (f 4 (f 3 (f 2 (f 1 (f 0 a))))))
-  | 8 => f 7 (f 6 (f 5 (f 4 (f 3 (f 2 (f 1 (f 0 a)))))))
+  | .a1 => f 0 a
+  | .a2 => f 1 (f 0 a)
+  | .a3 => f 2 (f 1 (f 0 a))
+  | .a4 => f 3 (f 2 (f 1 (f 0 a)))
+  | .a5 => f 4 (f 3 (f 2 (f 1 (f 0 a))))
+  | .a6 => f 5 (f 4 (f 3 (f 2 (f 1 (f 0 a)))))
+  | .a7 => f 6 (f 5 (f 4 (f 3 (f 2 (f 1 (f 0 a))))))
+  | .a8 => f 7 (f 6 (f 5 (f 4 (f 3 (f 2 (f 1 (f 0 a)))))))
   | _ => a
 
 variable {σ : Type} [Machine σ] {α : Type}
@@ -180,35 +183,35 @@ variable {σ : Type} [Machine σ] {α : Type}
 @[inline] def setArg (off : UInt64) (i : Nat) (s : σ) : σ :=
   setSlot s (off + 8 * i.toUInt64) (slotOf s (2 + i))
 
-@[inline] def pcall (s : σ) (m : Nat) : σ :=
+@[inline] def pcall (s : σ) (m : Arity) : σ :=
   let off := opnd s 1
   let s := foldN m (setArg off) s
-  pushCall s (opnd s (2 + m)) off (opnd s 0) (3 + m)
+  pushCall s (opnd s (2 + m.toNat)) off (opnd s 0) (3 + m.toNat)
 
 /-- `papply_m A B E X0 …` -/
-@[inline] def papply (s : σ) (m : Nat) (k : σ → α) : α :=
+@[inline] def papply (s : σ) (m : Arity) (k : σ → α) : α :=
   if canApplyFast s m then k (applyFast s m) else
     let s := sync s (opnd s 2)
-    k (setA (3 + m) (apply s (slotOf s 1) m (slotFrom s 3)))
+    k (setA (3 + m.toNat) (apply s (slotOf s 1) m (slotFrom s 3)))
 
 /-- `ctorm A B C X0 …` and `reusem A B C D X0 …`: the fields of `o` from the operands `i₀ + i` -/
 @[inline] def setField (o : UInt64) (i₀ i : Nat) (s : σ) : σ :=
-  store s 8 o (8 + 8 * i.toUInt64) (slotOf s (i₀ + i))
+  store s .b8 o (8 + 8 * i.toUInt64) (slotOf s (i₀ + i))
 
-@[inline] def setFields (s : σ) (m i₀ : Nat) (o : UInt64) : σ :=
-  next (setSlotOf (foldN m (setField o i₀) s) 0 o) (i₀ + m)
+@[inline] def setFields (s : σ) (m : Arity) (i₀ : Nat) (o : UInt64) : σ :=
+  next (setSlotOf (foldN m (setField o i₀) s) 0 o) (i₀ + m.toNat)
 
-@[inline] def reuse (s : σ) (m : Nat) (k : σ → α) : α :=
+@[inline] def reuse (s : σ) (m : Arity) (k : σ → α) : α :=
   let o := slotOf s 1
   let c := opnd s 2
   if isScalar o then
-    let (s, o) := allocCtor s (c &&& 255) m.toUInt64 (opnd s 3)
+    let (s, o) := allocCtor s (c &&& 255) m.toNat.toUInt64 (opnd s 3)
     k <| setFields s m 4 o
   else if c >>> 8 != 0 then k <| setFields (setTag s o c) m 4 o
   else k <| setFields s m 4 o
 
 /-- `ncallm_w A E X0 … F` -/
-@[inline] def ncallOp (s : σ) (m : Arity) (w : Nat) : σ :=
+@[inline] def ncallOp (s : σ) (m : Arity) (w : Width) : σ :=
   let s := sync s (opnd s 1)
   setA (3 + m.toNat) (ncall s (const s (opnd s (2 + m.toNat))) m w (slotFrom s 2))
 
@@ -221,16 +224,16 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .mov => k <| next (setSlotOf s 0 (slotOf s 1)) 2
   | .movi => k <| next (setSlotOf s 0 (opnd s 1)) 2
   | .movk => k <| next (setSlotOf s 0 (const s (opnd s 1))) 2
-  | .load64 => k <| next (setSlotOf s 0 (load s 8 (slotOf s 1) (opnd s 2))) 3
-  | .load32 => k <| next (setSlotOf s 0 (load s 4 (slotOf s 1) (opnd s 2))) 3
-  | .load16 => k <| next (setSlotOf s 0 (load s 2 (slotOf s 1) (opnd s 2))) 3
-  | .load8 => k <| next (setSlotOf s 0 (load s 1 (slotOf s 1) (opnd s 2))) 3
-  | .store64 => k <| next (store s 8 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
-  | .store32 => k <| next (store s 4 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
-  | .store16 => k <| next (store s 2 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
-  | .store8 => k <| next (store s 1 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .load64 => k <| next (setSlotOf s 0 (load s .b8 (slotOf s 1) (opnd s 2))) 3
+  | .load32 => k <| next (setSlotOf s 0 (load s .b4 (slotOf s 1) (opnd s 2))) 3
+  | .load16 => k <| next (setSlotOf s 0 (load s .b2 (slotOf s 1) (opnd s 2))) 3
+  | .load8 => k <| next (setSlotOf s 0 (load s .b1 (slotOf s 1) (opnd s 2))) 3
+  | .store64 => k <| next (store s .b8 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .store32 => k <| next (store s .b4 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .store16 => k <| next (store s .b2 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
+  | .store8 => k <| next (store s .b1 (slotOf s 0) (opnd s 1) (slotOf s 2)) 3
   | .proj_inc =>
-    let o := load s 8 (slotOf s 1) (opnd s 2)
+    let o := load s .b8 (slotOf s 1) (opnd s 2)
     k <| next (setSlotOf (inc s o 1) 0 o) 3
   | .alloc_ctor => k <| setA 4 (allocCtor s (opnd s 1) (opnd s 2) (opnd s 3))
   | .set_tag => k <| next (setTag s (slotOf s 0) (opnd s 1)) 2
@@ -260,14 +263,14 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .unreachable => done (unreachable s)
   | .call => k <| setA 3 (callFn s (opnd s 2) (opnd s 1))
   | .tailcall => k <| tailCall s (opnd s 0)
-  | .pcall1 => k <| pcall s 1 | .pcall2 => k <| pcall s 2 | .pcall3 => k <| pcall s 3
-  | .pcall4 => k <| pcall s 4 | .pcall5 => k <| pcall s 5 | .pcall6 => k <| pcall s 6
-  | .pcall7 => k <| pcall s 7 | .pcall8 => k <| pcall s 8
+  | .pcall1 => k <| pcall s .a1 | .pcall2 => k <| pcall s .a2 | .pcall3 => k <| pcall s .a3
+  | .pcall4 => k <| pcall s .a4 | .pcall5 => k <| pcall s .a5 | .pcall6 => k <| pcall s .a6
+  | .pcall7 => k <| pcall s .a7 | .pcall8 => k <| pcall s .a8
   | .apply_n =>
     let s := sync s (opnd s 4)
     k <| setA 5 (applyN s (slotOf s 1) (opnd s 2) (opnd s 3))
-  | .papply_1 => papply s 1 k | .papply_2 => papply s 2 k
-  | .papply_3 => papply s 3 k | .papply_4 => papply s 4 k
+  | .papply_1 => papply s .a1 k | .papply_2 => papply s .a2 k
+  | .papply_3 => papply s .a3 k | .papply_4 => papply s .a4 k
   | .alloc_closure => k <| setA 4 (allocClosure s (const s (opnd s 3)) (opnd s 1) (opnd s 2))
   | .set_ctx => k <| next (setCtx s (slotOf s 0)) 1
   | .ldconst =>
@@ -297,47 +300,47 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .tailcall_mov6 => k <| tailCall (moveSlots s 6) (opnd s 12)
   | .tailcall_mov7 => k <| tailCall (moveSlots s 7) (opnd s 14)
   | .tailcall_mov8 => k <| tailCall (moveSlots s 8) (opnd s 16)
-  | .ctor1 => let (s, o) := allocCtor s (opnd s 1) 1 (opnd s 2); k <| setFields s 1 3 o
-  | .ctor2 => let (s, o) := allocCtor s (opnd s 1) 2 (opnd s 2); k <| setFields s 2 3 o
-  | .ctor3 => let (s, o) := allocCtor s (opnd s 1) 3 (opnd s 2); k <| setFields s 3 3 o
-  | .ctor4 => let (s, o) := allocCtor s (opnd s 1) 4 (opnd s 2); k <| setFields s 4 3 o
-  | .ctor5 => let (s, o) := allocCtor s (opnd s 1) 5 (opnd s 2); k <| setFields s 5 3 o
-  | .ctor6 => let (s, o) := allocCtor s (opnd s 1) 6 (opnd s 2); k <| setFields s 6 3 o
-  | .ctor7 => let (s, o) := allocCtor s (opnd s 1) 7 (opnd s 2); k <| setFields s 7 3 o
-  | .ctor8 => let (s, o) := allocCtor s (opnd s 1) 8 (opnd s 2); k <| setFields s 8 3 o
-  | .reuse1 => reuse s 1 k | .reuse2 => reuse s 2 k | .reuse3 => reuse s 3 k
-  | .reuse4 => reuse s 4 k | .reuse5 => reuse s 5 k | .reuse6 => reuse s 6 k
-  | .reuse7 => reuse s 7 k | .reuse8 => reuse s 8 k
+  | .ctor1 => let (s, o) := allocCtor s (opnd s 1) 1 (opnd s 2); k <| setFields s .a1 3 o
+  | .ctor2 => let (s, o) := allocCtor s (opnd s 1) 2 (opnd s 2); k <| setFields s .a2 3 o
+  | .ctor3 => let (s, o) := allocCtor s (opnd s 1) 3 (opnd s 2); k <| setFields s .a3 3 o
+  | .ctor4 => let (s, o) := allocCtor s (opnd s 1) 4 (opnd s 2); k <| setFields s .a4 3 o
+  | .ctor5 => let (s, o) := allocCtor s (opnd s 1) 5 (opnd s 2); k <| setFields s .a5 3 o
+  | .ctor6 => let (s, o) := allocCtor s (opnd s 1) 6 (opnd s 2); k <| setFields s .a6 3 o
+  | .ctor7 => let (s, o) := allocCtor s (opnd s 1) 7 (opnd s 2); k <| setFields s .a7 3 o
+  | .ctor8 => let (s, o) := allocCtor s (opnd s 1) 8 (opnd s 2); k <| setFields s .a8 3 o
+  | .reuse1 => reuse s .a1 k | .reuse2 => reuse s .a2 k | .reuse3 => reuse s .a3 k
+  | .reuse4 => reuse s .a4 k | .reuse5 => reuse s .a5 k | .reuse6 => reuse s .a6 k
+  | .reuse7 => reuse s .a7 k | .reuse8 => reuse s .a8 k
   | .box_float => k <| setA 2 (boxFloat s (slotOf s 1) false)
   | .unbox_float => k <| next (setSlotOf s 0 (unboxFloat s (slotOf s 1) false)) 2
   | .box_float32 => k <| setA 2 (boxFloat s (slotOf s 1) true)
   | .unbox_float32 => k <| next (setSlotOf s 0 (unboxFloat s (slotOf s 1) true)) 2
-  | .ncall0_u64 => k <| ncallOp s .a0 8 | .ncall0_u32 => k <| ncallOp s .a0 4
-  | .ncall0_u16 => k <| ncallOp s .a0 2 | .ncall0_u8 => k <| ncallOp s .a0 1
-  | .ncall1_u64 => k <| ncallOp s .a1 8 | .ncall1_u32 => k <| ncallOp s .a1 4
-  | .ncall1_u16 => k <| ncallOp s .a1 2 | .ncall1_u8 => k <| ncallOp s .a1 1
-  | .ncall2_u64 => k <| ncallOp s .a2 8 | .ncall2_u32 => k <| ncallOp s .a2 4
-  | .ncall2_u16 => k <| ncallOp s .a2 2 | .ncall2_u8 => k <| ncallOp s .a2 1
-  | .ncall3_u64 => k <| ncallOp s .a3 8 | .ncall3_u32 => k <| ncallOp s .a3 4
-  | .ncall3_u16 => k <| ncallOp s .a3 2 | .ncall3_u8 => k <| ncallOp s .a3 1
-  | .ncall4_u64 => k <| ncallOp s .a4 8 | .ncall4_u32 => k <| ncallOp s .a4 4
-  | .ncall4_u16 => k <| ncallOp s .a4 2 | .ncall4_u8 => k <| ncallOp s .a4 1
-  | .ncall5_u64 => k <| ncallOp s .a5 8 | .ncall5_u32 => k <| ncallOp s .a5 4
-  | .ncall5_u16 => k <| ncallOp s .a5 2 | .ncall5_u8 => k <| ncallOp s .a5 1
-  | .ncall6_u64 => k <| ncallOp s .a6 8 | .ncall6_u32 => k <| ncallOp s .a6 4
-  | .ncall6_u16 => k <| ncallOp s .a6 2 | .ncall6_u8 => k <| ncallOp s .a6 1
-  | .ncall7_u64 => k <| ncallOp s .a7 8 | .ncall7_u32 => k <| ncallOp s .a7 4
-  | .ncall7_u16 => k <| ncallOp s .a7 2 | .ncall7_u8 => k <| ncallOp s .a7 1
-  | .ncall8_u64 => k <| ncallOp s .a8 8 | .ncall8_u32 => k <| ncallOp s .a8 4
-  | .ncall8_u16 => k <| ncallOp s .a8 2 | .ncall8_u8 => k <| ncallOp s .a8 1
-  | .ncall9_u64 => k <| ncallOp s .a9 8 | .ncall9_u32 => k <| ncallOp s .a9 4
-  | .ncall9_u16 => k <| ncallOp s .a9 2 | .ncall9_u8 => k <| ncallOp s .a9 1
-  | .ncall10_u64 => k <| ncallOp s .a10 8 | .ncall10_u32 => k <| ncallOp s .a10 4
-  | .ncall10_u16 => k <| ncallOp s .a10 2 | .ncall10_u8 => k <| ncallOp s .a10 1
-  | .ncall11_u64 => k <| ncallOp s .a11 8 | .ncall11_u32 => k <| ncallOp s .a11 4
-  | .ncall11_u16 => k <| ncallOp s .a11 2 | .ncall11_u8 => k <| ncallOp s .a11 1
-  | .ncall12_u64 => k <| ncallOp s .a12 8 | .ncall12_u32 => k <| ncallOp s .a12 4
-  | .ncall12_u16 => k <| ncallOp s .a12 2 | .ncall12_u8 => k <| ncallOp s .a12 1
+  | .ncall0_u64 => k <| ncallOp s .a0 .b8 | .ncall0_u32 => k <| ncallOp s .a0 .b4
+  | .ncall0_u16 => k <| ncallOp s .a0 .b2 | .ncall0_u8 => k <| ncallOp s .a0 .b1
+  | .ncall1_u64 => k <| ncallOp s .a1 .b8 | .ncall1_u32 => k <| ncallOp s .a1 .b4
+  | .ncall1_u16 => k <| ncallOp s .a1 .b2 | .ncall1_u8 => k <| ncallOp s .a1 .b1
+  | .ncall2_u64 => k <| ncallOp s .a2 .b8 | .ncall2_u32 => k <| ncallOp s .a2 .b4
+  | .ncall2_u16 => k <| ncallOp s .a2 .b2 | .ncall2_u8 => k <| ncallOp s .a2 .b1
+  | .ncall3_u64 => k <| ncallOp s .a3 .b8 | .ncall3_u32 => k <| ncallOp s .a3 .b4
+  | .ncall3_u16 => k <| ncallOp s .a3 .b2 | .ncall3_u8 => k <| ncallOp s .a3 .b1
+  | .ncall4_u64 => k <| ncallOp s .a4 .b8 | .ncall4_u32 => k <| ncallOp s .a4 .b4
+  | .ncall4_u16 => k <| ncallOp s .a4 .b2 | .ncall4_u8 => k <| ncallOp s .a4 .b1
+  | .ncall5_u64 => k <| ncallOp s .a5 .b8 | .ncall5_u32 => k <| ncallOp s .a5 .b4
+  | .ncall5_u16 => k <| ncallOp s .a5 .b2 | .ncall5_u8 => k <| ncallOp s .a5 .b1
+  | .ncall6_u64 => k <| ncallOp s .a6 .b8 | .ncall6_u32 => k <| ncallOp s .a6 .b4
+  | .ncall6_u16 => k <| ncallOp s .a6 .b2 | .ncall6_u8 => k <| ncallOp s .a6 .b1
+  | .ncall7_u64 => k <| ncallOp s .a7 .b8 | .ncall7_u32 => k <| ncallOp s .a7 .b4
+  | .ncall7_u16 => k <| ncallOp s .a7 .b2 | .ncall7_u8 => k <| ncallOp s .a7 .b1
+  | .ncall8_u64 => k <| ncallOp s .a8 .b8 | .ncall8_u32 => k <| ncallOp s .a8 .b4
+  | .ncall8_u16 => k <| ncallOp s .a8 .b2 | .ncall8_u8 => k <| ncallOp s .a8 .b1
+  | .ncall9_u64 => k <| ncallOp s .a9 .b8 | .ncall9_u32 => k <| ncallOp s .a9 .b4
+  | .ncall9_u16 => k <| ncallOp s .a9 .b2 | .ncall9_u8 => k <| ncallOp s .a9 .b1
+  | .ncall10_u64 => k <| ncallOp s .a10 .b8 | .ncall10_u32 => k <| ncallOp s .a10 .b4
+  | .ncall10_u16 => k <| ncallOp s .a10 .b2 | .ncall10_u8 => k <| ncallOp s .a10 .b1
+  | .ncall11_u64 => k <| ncallOp s .a11 .b8 | .ncall11_u32 => k <| ncallOp s .a11 .b4
+  | .ncall11_u16 => k <| ncallOp s .a11 .b2 | .ncall11_u8 => k <| ncallOp s .a11 .b1
+  | .ncall12_u64 => k <| ncallOp s .a12 .b8 | .ncall12_u32 => k <| ncallOp s .a12 .b4
+  | .ncall12_u16 => k <| ncallOp s .a12 .b2 | .ncall12_u8 => k <| ncallOp s .a12 .b1
   | .ext => k <| ext s
   | .ext_lean_nat_add => k <| primOp s .natAdd
   | .ext_lean_nat_sub => k <| primOp s .natSub
@@ -555,12 +558,12 @@ structure Regs where
   const s i := ldk (s.kp + 8 * i)
   load s w o off :=
     match w with
-    | 8 => ld64 s.fp (o + off) | 4 => ld32 s.fp (o + off)
-    | 2 => ld16 s.fp (o + off) | _ => ld8 s.fp (o + off)
+    | .b8 => ld64 s.fp (o + off) | .b4 => ld32 s.fp (o + off)
+    | .b2 => ld16 s.fp (o + off) | .b1 => ld8 s.fp (o + off)
   store s w o off v :=
     match w with
-    | 8 => s.withFp (st64 s.fp (o + off) v) | 4 => s.withFp (st32 s.fp (o + off) v)
-    | 2 => s.withFp (st16 s.fp (o + off) v) | _ => s.withFp (st8 s.fp (o + off) v)
+    | .b8 => s.withFp (st64 s.fp (o + off) v) | .b4 => s.withFp (st32 s.fp (o + off) v)
+    | .b2 => s.withFp (st16 s.fp (o + off) v) | .b1 => s.withFp (st8 s.fp (o + off) v)
   inc s o m := s.withFp (incN s.fp o m)
   incRef s o m := s.withFp (incRefN s.fp o m)
   dec s o := s.withFp (Raw.dec s.fp o)
@@ -580,14 +583,14 @@ structure Regs where
   applyN s f m off := let r := Raw.applyN s.fp f m off; (s.withFp (after r s.fp), r)
   apply s f m args :=
     let r := match m with
-      | 1 => apply1 s.fp f (args 0)
-      | 2 => apply2 s.fp f (args 0) (args 1)
-      | 3 => apply3 s.fp f (args 0) (args 1) (args 2)
+      | .a1 => apply1 s.fp f (args 0)
+      | .a2 => apply2 s.fp f (args 0) (args 1)
+      | .a3 => apply3 s.fp f (args 0) (args 1) (args 2)
       | _ => apply4 s.fp f (args 0) (args 1) (args 2) (args 3)
     (s.withFp (after r s.fp), r)
-  canApplyFast s m := papplyRt s.fp s.ip m.toUInt64 != 0
+  canApplyFast s m := papplyRt s.fp s.ip m.toNat.toUInt64 != 0
   applyFast s m :=
-    let rt := papplyEnter s.fp s.ip s.kp m.toUInt64
+    let rt := papplyEnter s.fp s.ip s.kp m.toNat.toUInt64
     s.enter (after rt (s.fp + s.opnd 2)) rt
   sync s off := s.withFp (st64 s.fp (s.fp &&& stackMask) (s.fp + off))
   helper s f c := let r := Raw.helper s.fp f c; (s.withFp (after r s.fp), r)
@@ -610,7 +613,8 @@ structure Regs where
         (args 7) (args 8) (args 9) (args 10)
       | .a12 => ncall12 s.fp f (args 0) (args 1) (args 2) (args 3) (args 4) (args 5) (args 6)
         (args 7) (args 8) (args 9) (args 10) (args 11)
-    let r := match w with | 8 => r | 4 => r &&& 0xffffffff | 2 => r &&& 0xffff | _ => r &&& 0xff
+    let r := match w with
+      | .b8 => r | .b4 => r &&& 0xffffffff | .b2 => r &&& 0xffff | .b1 => r &&& 0xff
     (s.withFp (after r s.fp), r)
   ext s := { s with ip := Raw.ext s.fp s.ip }
   isConstLoaded s i :=

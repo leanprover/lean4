@@ -87,34 +87,50 @@ def isUniform (content : ByteArray) (size : Nat) (byte : UInt8) : Bool :=
 /--
 `IO.FS.replaceFile` replaces a file again and again while another thread reads it with
 `IO.FS.readBinFileShared`, as a build replaces module artifacts under the language server. Each read
-gives one of the two contents as a whole. A read can fail while the file is replaced, and the
-replacement itself never fails.
+gives one of the two contents as a whole. The replacements go on until there are 200 of them and
+the reader got 20 contents in that time, so that reads and replacements really overlap. A read can
+fail while the file is replaced, and the replacement itself never fails.
 -/
 def replaceDuringSharedReads : IO Unit :=
   IO.FS.withTempDir fun dir => do
     let path := dir / "artifact.bin"
     let tmp := dir / "artifact.bin.tmp"
-    let small := ByteArray.mk (Array.replicate 300000 1)
-    let large := ByteArray.mk (Array.replicate 500000 2)
+    let small := ByteArray.mk (Array.replicate 100000 1)
+    let large := ByteArray.mk (Array.replicate 150000 2)
     IO.FS.writeBinFile path small
     let isStopped ← IO.mkRef false
+    let goodReads ← IO.mkRef 0
     let reader ← IO.asTask (prio := .dedicated) do
-      let mut goodReads := 0
       while !(← isStopped.get) do
         match ← (IO.FS.readBinFileShared path).toBaseIO with
         | .ok content =>
-          if !(isUniform content 300000 1 || isUniform content 500000 2) then
+          if !(isUniform content 100000 1 || isUniform content 150000 2) then
             throw <| .userError s!"a read gave a mixed content of {content.size} bytes"
-          goodReads := goodReads + 1
+          goodReads.modify (· + 1)
         | .error _ => pure ()
-      return goodReads
-    for i in [0:200] do
-      IO.FS.writeBinFile tmp (if i % 2 == 0 then large else small)
+    -- The reader thread must be at work before the first replacement.
+    while (← goodReads.get) == 0 do
+      if ← IO.hasFinished reader then
+        break
+      IO.sleep 1
+    let readsBefore ← goodReads.get
+    let start ← IO.monoMsNow
+    let mut replacements := 0
+    repeat
+      let readsDuring := (← goodReads.get) - readsBefore
+      if replacements ≥ 200 && readsDuring ≥ 20 then
+        break
+      if ← IO.hasFinished reader then
+        break
+      if (← IO.monoMsNow) - start > 120000 then
+        isStopped.set true
+        throw <| .userError s!"only {readsDuring} reads during {replacements} replacements"
+      IO.FS.writeBinFile tmp (if replacements % 2 == 0 then large else small)
       IO.FS.replaceFile tmp path
+      replacements := replacements + 1
     isStopped.set true
-    let goodReads ← IO.ofExcept reader.get
-    check "the reader read the file" (goodReads > 0)
-    IO.println "200 replacements during shared reads: each read gave one whole content"
+    discard <| IO.ofExcept reader.get
+    IO.println "replacements during shared reads: each read gave one whole content"
 
 /--
 After the close of a connection, its database can be removed at once, with its directory, and a

@@ -1,5 +1,5 @@
 readers after two replacements: first (3000 rows), second (3000 rows), third (3000 rows)
 files after the closes: #[base.db]
-200 replacements during shared reads: each read gave one whole content
+replacements during shared reads: each read gave one whole content
 round 0: removed #[delta.db, delta.db-shm, delta.db-wal] and the directory after the close
 round 1: removed #[delta.db, delta.db-shm, delta.db-wal] and the directory after the close

@@ -1490,8 +1490,11 @@ extern "C" LEAN_EXPORT obj_res lean_io_replace_file(b_obj_arg from, b_obj_arg to
             err = GetLastError();
         }
         if ((err != ERROR_ACCESS_DENIED && err != ERROR_SHARING_VIOLATION) || attempt >= 200) {
-            return io_result_mk_error((sstream()
-                << "failed to replace '" << to_str << "' with '" << from_str << "': " << err).str());
+            // A typed error, as on POSIX systems, for example "permission denied".
+            std::ostringstream s;
+            s << from_str << " and/or " << to_str;
+            object_ref out{mk_string(s.str())};
+            return io_result_mk_error(decode_uv_error(uv_translate_sys_error(err), out.raw()));
         }
         Sleep(5);
     }

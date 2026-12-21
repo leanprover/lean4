@@ -276,8 +276,11 @@ def closeDuringUse : IO Unit := do
 /--
 The WAL and the shared memory of a database stay when its last connection closes, so no connection
 deletes files by name. Here, a reader holds a database that is deleted and created again: the
-reader keeps the old data, and its close leaves the files of the new database alone. Without this
-rule, the close would delete them on Windows.
+reader keeps the old data, and its close leaves the files of the new database alone.
+
+This part does not run on Windows. There, SQLite finds the shared memory of a database by its path,
+so a connection to the new database gets the shared memory of the deleted one while the same
+process holds a connection to the deleted one.
 -/
 def walFiles : IO Unit := do
   IO.FS.withTempDir fun dir => do
@@ -291,25 +294,30 @@ def walFiles : IO Unit := do
     let reader ← Connection.open path (isReadOnly := true)
     check "the reader sees the row" ((← reader.queryInt64? "SELECT x FROM t") == some 1)
     db.close
-    for file in #[path, wal, shm] do
-      IO.FS.removeFile file
-    let db2 ← Connection.open path
-    db2.exec "PRAGMA journal_mode = WAL"
-    db2.exec "CREATE TABLE t (x INTEGER)"
-    db2.run "INSERT INTO t VALUES (2)"
-    check "the reader keeps the deleted database"
-      ((← reader.queryInt64? "SELECT x FROM t") == some 1)
-    reader.close
-    check "the new WAL stays after the close of the reader" (← wal.pathExists)
-    let reader2 ← Connection.open path (isReadOnly := true)
-    check "a new reader sees the new database"
-      ((← reader2.queryInt64? "SELECT x FROM t") == some 2)
-    reader2.close
-    db2.close
+    let mut expected := 1
+    if System.Platform.isWindows then
+      reader.close
+    else
+      for file in #[path, wal, shm] do
+        IO.FS.removeFile file
+      let db2 ← Connection.open path
+      db2.exec "PRAGMA journal_mode = WAL"
+      db2.exec "CREATE TABLE t (x INTEGER)"
+      db2.run "INSERT INTO t VALUES (2)"
+      expected := 2
+      check "the reader keeps the deleted database"
+        ((← reader.queryInt64? "SELECT x FROM t") == some 1)
+      reader.close
+      check "the new WAL stays after the close of the reader" (← wal.pathExists)
+      let reader2 ← Connection.open path (isReadOnly := true)
+      check "a new reader sees the new database"
+        ((← reader2.queryInt64? "SELECT x FROM t") == some 2)
+      reader2.close
+      db2.close
     check "the WAL stays after the last close" (← wal.pathExists)
     check "the shared memory stays after the last close" (← shm.pathExists)
     let db3 ← Connection.open path (isReadOnly := true)
-    check "the data stays" ((← db3.queryInt64? "SELECT x FROM t") == some 2)
+    check "the data stays" ((← db3.queryInt64? "SELECT x FROM t") == some expected)
     db3.close
   IO.println "wal files ok"
 

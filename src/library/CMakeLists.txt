@@ -1,3 +1,8 @@
+# Temporary, for the CI check on Windows: show what CMake knows about the C compiler.
+message(STATUS "SQLite check: C compiler ${CMAKE_C_COMPILER}")
+message(STATUS "SQLite check: default include directories of C: ${CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES}")
+message(STATUS "SQLite check: default include directories of C++: ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES}")
+message(STATUS "SQLite check: include directory of the stage: ${LEAN_BINARY_DIR}/include")
 add_library(
   library
   OBJECT

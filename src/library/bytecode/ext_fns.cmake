@@ -1,10 +1,12 @@
 # Writes `OUT`, the definition of `BC_EXT_FNS(X)`: `X(f)` for each `static inline` function `f` of
 # `lean.h` with at most 12 parameters whose parameters and result are pointers, integers other than
-# `bool`, or floating-point numbers. The result can also be `void`. `CC` preprocesses `LEAN_H` with
-# the headers of `INCLUDE`.
-# usage: cmake -DCC=<c compiler> -DLEAN_H=<lean.h> -DINCLUDE=<dir of lean/config.h> -DOUT=<file> -P ext_fns.cmake
+# `bool`, or floating-point numbers. The result can also be `void`. `CXX` preprocesses `LEAN_H` as
+# C++ with the flags `FLAGS` and the headers of `INCLUDE`.
+# usage: cmake -DCXX=<c++ compiler> -DFLAGS=<flags> -DLEAN_H=<lean.h> -DINCLUDE=<dir of lean/config.h>
+#   -DOUT=<file> -P ext_fns.cmake
+separate_arguments(flags UNIX_COMMAND "${FLAGS}")
 execute_process(
-  COMMAND "${CC}" -E -P -DNDEBUG -std=gnu11 -I "${INCLUDE}" "${LEAN_H}"
+  COMMAND "${CXX}" ${flags} -x c++ -E -P -Wno-pragma-once-outside-header -DNDEBUG -I "${INCLUDE}" "${LEAN_H}"
   OUTPUT_VARIABLE src
   COMMAND_ERROR_IS_FATAL ANY
 )

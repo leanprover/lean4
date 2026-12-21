@@ -98,7 +98,9 @@ def modelBackend : Backend where
      ("f32_to_ui32", i32Check (.unary "f32_to_ui32" modelToUInt32_32)),
      ("f32_to_ui64", i64Check (.unary "f32_to_ui64" modelToUInt64_32)),
      ("f32_to_i32", i32Check (.unary "f32_to_i32" modelToInt32_32)),
-     ("f32_to_i64", i64Check (.unary "f32_to_i64" modelToInt64_32))]
+     ("f32_to_i64", i64Check (.unary "f32_to_i64" modelToInt64_32)),
+     ("f32_to_f64", f64Check (.unary "f32_to_f64" modelF32ToF64)),
+     ("f64_to_f32", f32Check (.unary "f64_to_f32" modelF64ToF32))]
 
 /-- Lean's native `Float`/`Float32` implementations (the hardware the model models). -/
 def nativeBackend : Backend where
@@ -137,7 +139,9 @@ def nativeBackend : Backend where
      ("f32_to_ui32", i32Check (.unary "f32_to_ui32" nativeToUInt32_32)),
      ("f32_to_ui64", i64Check (.unary "f32_to_ui64" nativeToUInt64_32)),
      ("f32_to_i32", i32Check (.unary "f32_to_i32" nativeToInt32_32)),
-     ("f32_to_i64", i64Check (.unary "f32_to_i64" nativeToInt64_32))]
+     ("f32_to_i64", i64Check (.unary "f32_to_i64" nativeToInt64_32)),
+     ("f32_to_f64", f64Check (.unary "f32_to_f64" nativeF32ToF64)),
+     ("f64_to_f32", f32Check (.unary "f64_to_f32" nativeF64ToF32))]
 
 /-- The backends each vector file is checked against. -/
 def backends : List Backend := [modelBackend, nativeBackend]

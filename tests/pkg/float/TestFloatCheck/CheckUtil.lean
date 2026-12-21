@@ -216,6 +216,22 @@ public def nativeToInt32_32 (a : UInt64) : UInt64 := (Float32.ofBits a.toUInt32)
 /-- Native `Float32` (`binary32`) conversion to a 64-bit signed result. -/
 public def nativeToInt64_32 (a : UInt64) : UInt64 := (Float32.ofBits a.toUInt32).toInt64.toUInt64
 
+/-!
+Float-to-float conversions. TestFloat emits these as unary vectors whose operand is a
+bit pattern in the source format and whose expected result is a bit pattern in the
+destination format: `f32_to_f64` is exact, `f64_to_f32` rounds.
+-/
+
+/-- `Float32.Model` to `Float.Model` conversion, on bit patterns. -/
+public def modelF32ToF64 (a : UInt64) : UInt64 := (Float32.Model.ofBits a.toUInt32).toFloat.toBits
+/-- `Float.Model` to `Float32.Model` conversion, on bit patterns. -/
+public def modelF64ToF32 (a : UInt64) : UInt64 := (Float.Model.ofBits a).toFloat32.toBits.toUInt64
+
+/-- Native `Float32` to `Float` conversion, on bit patterns. -/
+public def nativeF32ToF64 (a : UInt64) : UInt64 := (Float32.ofBits a.toUInt32).toFloat.toBits
+/-- Native `Float` to `Float32` conversion, on bit patterns. -/
+public def nativeF64ToF32 (a : UInt64) : UInt64 := (Float.ofBits a).toFloat32.toBits.toUInt64
+
 public inductive Operation where
   /-- A binary operation on bit patterns. -/
   | binary (symbol : Char) (op : UInt64 → UInt64 → UInt64)

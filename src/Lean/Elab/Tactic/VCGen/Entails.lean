@@ -96,6 +96,52 @@ public def splitForallLe? (goal : MVarId) (rhs : Expr) :
   | .goals goals => return some goals
   | .failed => return none
 
+/-- Rewrite `goal`'s target `b s₁ … sₙ ⊑ rhs` to `b' ⊑ rhs`. Here `b` is the head of `pre` with its
+first `numBase` arguments, and `n` steps `pointwise σ τ τCL x : c x = c'` from `c : σ → τ` to
+`c' : τ` lead from `b` to `b'`. -/
+def reducePointwiseAppliedPre? (goal : MVarId) (target pre : Expr) (numBase : Nat)
+    (pointwise : Expr → Expr → Expr → Expr → SymM Expr) : SymM (Option MVarId) := do
+  unless pre.getAppNumArgs > numBase do return none
+  let args := pre.getAppArgs
+  let some carrier := args[0]? | return none
+  let some instTop := args[1]? | return none
+  -- `base` is the unapplied lifted element; `pre = base s₁ … sₙ`.
+  let base := mkAppN pre.getAppFn (args.extract 0 numBase)
+  -- Fold `pointwise` over the excess arguments: `acc : base s₁ … sᵢ = curBare`.
+  let mut acc := mkApp2 (mkConst ``Eq.refl [← Sym.getLevel carrier]) carrier base
+  let mut curApp := base   -- `base s₁ … sᵢ`, the LHS of `acc`
+  let mut curBare := base  -- the RHS of `acc`
+  let mut curTy := carrier
+  let mut curCL := instTop
+  for x in args.extract numBase args.size do
+    let .forallE _ σ τ _ ← instantiateMVarsIfMVarAppS curTy | return none
+    if τ.hasLooseBVars then return none
+    unless curCL.isAppOf ``Lean.Order.instCompleteLatticePi do return none
+    let .lam _ _ τCL _ := curCL.appArg! | return none
+    let uσ ← Sym.getLevel σ
+    let uτ ← Sym.getLevel τ
+    -- `pw : curBare x = newBare`
+    let pw ← pointwise σ τ τCL x
+    let some (_, _, newBare) := (← Sym.inferType pw).eq? | return none
+    -- `cf : curApp x = curBare x` (congrFun acc x), then `acc : curApp x = newBare`.
+    let cf := mkApp6 (mkConst ``congrFun [uσ, uτ]) σ (.lam `x σ τ .default) curApp curBare acc x
+    acc := mkApp6 (mkConst ``Eq.trans [uτ]) τ (mkApp curApp x) (mkApp curBare x) newBare cf pw
+    curApp := mkApp curApp x
+    curBare := newBare
+    curTy := τ
+    curCL := τCL
+  -- `acc : pre = curBare`; lift through `· ⊑ rhs` and replace the target.
+  let relArgs := target.getAppArgs
+  let some α := relArgs[0]? | return none
+  let some inst := relArgs[1]? | return none
+  let some rhs := relArgs[3]? | return none
+  let uα ← Sym.getLevel α
+  -- `f := (· ⊑ rhs) : α → Prop`
+  let f := Expr.lam `p α (mkApp4 target.getAppFn α inst (.bvar 0) rhs) .default
+  let eqProof := mkApp6 (mkConst ``congrArg [uα, .succ .zero]) α (mkSort .zero) pre curBare f acc
+  let newTarget := mkApp4 target.getAppFn α inst curBare rhs
+  return some (← goal.replaceTargetEq newTarget eqProof)
+
 /--
 Reduce a precondition that is the bare top applied to the state arguments introduced by
 `le_of_forall_le`, `(⊤ : σ₁ → … → σₙ → Prop) s₁ … sₙ`, to the bare `(⊤ : Prop)`, rewriting `goal`'s
@@ -109,46 +155,20 @@ argument, or its lattice instances are not in the expected `instCompleteLatticeP
 then falls through).
 -/
 public def reduceTopAppliedPre? (goal : MVarId) (target pre : Expr) : SymM (Option MVarId) := do
-  unless pre.isAppOf ``Lean.Order.top && pre.getAppNumArgs > 2 do return none
-  let args := pre.getAppArgs
-  let some carrier := args[0]? | return none
-  let some instTop := args[1]? | return none
-  -- `base = @top carrier instTop`, the unapplied lifted top; `pre = base s₁ … sₙ`.
-  let base := mkApp2 pre.getAppFn carrier instTop
-  -- Fold `top_apply` over the excess arguments: `acc : base s₁ … sᵢ = (⊤ : …)`.
-  let mut acc := mkApp2 (mkConst ``Eq.refl [← Sym.getLevel carrier]) carrier base
-  let mut curTop := base   -- `base s₁ … sᵢ`, the LHS of `acc`
-  let mut curBare := base  -- `(⊤ : …)`, the RHS of `acc`
-  let mut curTy := carrier
-  let mut curCL := instTop
-  for x in args.extract 2 args.size do
-    let .forallE _ σ τ _ ← instantiateMVarsIfMVarAppS curTy | return none
-    if τ.hasLooseBVars then return none
-    unless curCL.isAppOf ``Lean.Order.instCompleteLatticePi do return none
-    let .lam _ _ τCL _ := curCL.appArg! | return none
-    let uσ ← Sym.getLevel σ
-    let uτ ← Sym.getLevel τ
-    -- `tfa : (⊤ : σ → τ) x = (⊤ : τ)`
-    let tfa := mkApp4 (mkConst ``Lean.Order.top_apply [← decLevel uσ, ← decLevel uτ]) σ τ τCL x
-    let some (_, _, newBare) := (← Sym.inferType tfa).eq? | return none
-    -- `cf : curTop x = curBare x` (congrFun acc x), then `acc : curTop x = newBare`.
-    let cf := mkApp6 (mkConst ``congrFun [uσ, uτ]) σ (.lam `x σ τ .default) curTop curBare acc x
-    acc := mkApp6 (mkConst ``Eq.trans [uτ]) τ (mkApp curTop x) (mkApp curBare x) newBare cf tfa
-    curTop := mkApp curTop x
-    curBare := newBare
-    curTy := τ
-    curCL := τCL
-  -- `acc : pre = (⊤ : Prop)`; lift through `· ⊑ rhs` and replace the target.
-  let relArgs := target.getAppArgs
-  let some α := relArgs[0]? | return none
-  let some inst := relArgs[1]? | return none
-  let some rhs := relArgs[3]? | return none
-  let uα ← Sym.getLevel α
-  -- `f := (· ⊑ rhs) : α → Prop`
-  let f := Expr.lam `p α (mkApp4 target.getAppFn α inst (.bvar 0) rhs) .default
-  let eqProof := mkApp6 (mkConst ``congrArg [uα, .succ .zero]) α (mkSort .zero) pre curBare f acc
-  let newTarget := mkApp4 target.getAppFn α inst curBare rhs
-  return some (← goal.replaceTargetEq newTarget eqProof)
+  unless pre.isAppOf ``Lean.Order.top do return none
+  reducePointwiseAppliedPre? goal target pre 2 fun σ τ τCL x => do
+    -- `(⊤ : σ → τ) x = (⊤ : τ)`
+    return mkApp4 (mkConst ``Lean.Order.top_apply [← decLevel (← Sym.getLevel σ),
+      ← decLevel (← Sym.getLevel τ)]) σ τ τCL x
+
+/-- Reduce a precondition `(⌜φ⌝ : σ₁ → … → σₙ → τ) s₁ … sₙ` to `(⌜φ⌝ : τ)`. -/
+public def reduceOfPropAppliedPre? (goal : MVarId) (target pre : Expr) : SymM (Option MVarId) := do
+  unless pre.isAppOf ``Lean.Order.CompleteLattice.ofProp do return none
+  let some φ := pre.getAppArgs[2]? | return none
+  reducePointwiseAppliedPre? goal target pre 3 fun σ τ τCL x => do
+    -- `(⌜φ⌝ : σ → τ) x = (⌜φ⌝ : τ)`
+    return mkApp5 (mkConst ``Lean.Order.CompleteLattice.ofProp_apply [← decLevel (← Sym.getLevel τ),
+      ← decLevel (← Sym.getLevel σ)]) σ τ τCL φ x
 
 /-- Reduce a `Prop`-lattice goal `(⊤ : Prop) ⊑ φ` to the bare proposition `φ` via `top_le_prop`,
 returning any other goal unchanged. The match on `Sort 0` keeps it to the `Prop` base lattice,

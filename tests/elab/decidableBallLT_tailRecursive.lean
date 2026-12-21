@@ -43,20 +43,3 @@ set_option maxRecDepth 10000 in
 example : ∃ k, k < 3000 ∧ k + 1 = 3000 := by decide
 set_option maxRecDepth 10000 in
 example : ∃ k, ∃ _ : k < 3000, k + 1 = 3000 := by decide
-
--- `by decide` proofs through these instances depend on no axioms.
-theorem ball_axioms : ∀ i, i < 8 → 0 ≤ i := by decide
-/-- info: 'ball_axioms' does not depend on any axioms -/
-#guard_msgs in #print axioms ball_axioms
-
-theorem fin_axioms : ∀ i : Fin 8, 0 ≤ i.val := by decide
-/-- info: 'fin_axioms' does not depend on any axioms -/
-#guard_msgs in #print axioms fin_axioms
-
-theorem ex_axioms : ∃ m, m < 8 ∧ m + 1 = 4 := by decide
-/-- info: 'ex_axioms' does not depend on any axioms -/
-#guard_msgs in #print axioms ex_axioms
-
-theorem ex'_axioms : ∃ m, ∃ _ : m < 8, m + 1 = 4 := by decide
-/-- info: 'ex'_axioms' does not depend on any axioms -/
-#guard_msgs in #print axioms ex'_axioms

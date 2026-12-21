@@ -14,12 +14,13 @@ import Init.Omega
 set_option doc.verso true
 
 /-!
-# Fixed-width accessors for `ByteArray`
+# Fixed-width accessors for {name}`ByteArray`
 
 Reading and writing 16-, 32- and 64-bit unsigned integers at arbitrary byte offsets, in either
-byte order, indexed by `USize` or by `Nat`, with bounds proofs or panicking (`!`).
-All of them are modelled by `ByteArray.getBitVecLE`/`getBitVecBE` and
-`ByteArray.setBitVecLE`/`setBitVecBE`, which read or write any number of bytes as a bitvector.
+byte order, indexed by {name}`USize` or by {name}`Nat`, with bounds proofs or panicking ({lit}`!`).
+All of them are modelled by {lit}`ByteArray.getBitVecLE`/{lit}`getBitVecBE` and
+{lit}`ByteArray.setBitVecLE`/{lit}`setBitVecBE`, which read or write any number of bytes as a
+bitvector.
 -/
 
 /--

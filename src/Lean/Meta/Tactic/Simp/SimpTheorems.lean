@@ -200,6 +200,8 @@ mutual
         else if proof.isAppOfArity ``Eq.symm 4 then
           -- `Eq.symm` of rfl theorem is a rfl theorem
           isRflProofCore includeBackward type proof.appArg! -- small hack: we don't need to set the exact type
+        else if proof.isAppOfArity ``defeqCongr 2 then
+          isRflProofCore includeBackward type proof.appArg!
         else if proof.getAppFn.isConst then
           -- The application of a `rfl` theorem is a `rfl` theorem
           -- A constant which is a `rfl` theorem is a `rfl` theorem

@@ -55,6 +55,22 @@ definitionally equal to `true = true`.
 def eagerReduce {α : Sort u} (a : α) : α := a
 
 /--
+`defeqCongr a` is `a`, but tells the kernel to check that the type of `a` is definitionally equal
+to the expected type `α` lazily: it compares the two types structurally, without reducing them,
+going under binders and `let`s and into applications with the same number of arguments whose heads
+are the same constant or variable, or are `fun`s or projections that are again compared lazily.
+Only where the two types differ, in the kind of expression or in the head of an application, it
+switches to ordinary definitional unfolding. If the lazy comparison fails, for example because two
+applications with the same head are definitionally equal only after unfolding, the kernel rejects
+the term. Wrapping a subterm in an identity function such as
+`id` therefore forces ordinary unfolding at that position.
+
+This lets a tactic produce proofs whose definitional unfolding happens at known positions, without
+leaving the choice of what to unfold to the kernel's heuristics.
+-/
+abbrev defeqCongr {α : Sort u} (a : α) : α := a
+
+/--
 `flip f a b` is `f b a`. It is useful for "point-free" programming,
 since it can sometimes be used to avoid introducing variables.
 For example, `(·<·)` is the less-than relation,

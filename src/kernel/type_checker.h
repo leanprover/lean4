@@ -117,6 +117,9 @@ private:
     lbool lazy_delta_reduction(expr & t_n, expr & s_n);
     bool lazy_delta_proj_reduction(expr & t_n, expr & s_n, name const & sname, nat const & idx);
     bool is_def_eq_core(expr const & t, expr const & s);
+    struct lazy_ctx;
+    bool is_def_eq_lazy_core(expr const & t, expr const & s, lazy_ctx & ctx);
+    bool is_def_eq_lazy(expr const & t, expr const & s);
     /** \brief Like \c check, but ignores undefined universes */
     expr check_ignore_undefined_universes(expr const & e);
     optional<expr> try_unfold_proj_app(expr const & e);

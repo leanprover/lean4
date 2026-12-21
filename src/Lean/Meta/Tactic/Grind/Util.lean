@@ -9,6 +9,7 @@ public import Lean.Meta.Tactic.Simp.Simproc
 import Init.Simproc
 import Lean.Meta.Tactic.Clear
 import Lean.Meta.Sym.Util
+import Lean.Meta.DefeqCongr
 public import Init.Grind.Config
 import Init.Grind.Util
 import Lean.Structure
@@ -53,7 +54,7 @@ def _root_.Lean.MVarId.transformTarget (mvarId : MVarId) (f : Expr → MetaM Exp
   let type ← mvarId.getType
   let typeNew ← f type
   let mvarNew ← mkFreshExprSyntheticOpaqueMVar typeNew tag
-  mvarId.assign mvarNew
+  mvarId.assign (← Meta.mkDefeqCongr type typeNew mvarNew)
   return mvarNew.mvarId!
 
 /--

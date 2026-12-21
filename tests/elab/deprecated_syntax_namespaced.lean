@@ -16,7 +16,7 @@ macro_rules
 deprecated_syntax deprecatedProofTactic "use `trivial` instead" (since := "2026-08-27")
 
 /--
-warning: syntax 'deprecatedProofTactic' has been deprecated: use `trivial` instead
+warning: syntax `deprecatedProofTactic` has been deprecated: use `trivial` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -25,7 +25,7 @@ theorem DeprecatedSyntax.namespacedTheorem : True := by
   deprecated_proof_tactic
 
 /--
-warning: syntax 'deprecatedProofTactic' has been deprecated: use `trivial` instead
+warning: syntax `deprecatedProofTactic` has been deprecated: use `trivial` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/

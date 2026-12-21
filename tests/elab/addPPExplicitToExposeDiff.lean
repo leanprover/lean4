@@ -187,7 +187,7 @@ but is expected to have type
 `change` diagnoses at the transparency of the failed check.
 -/
 /--
-error: 'change' tactic failed, pattern
+error: `change` tactic failed, pattern
   @f (@myId 1) 2
 is not definitionally equal to target
   @f (@myId one) 2

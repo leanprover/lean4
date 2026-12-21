@@ -1012,8 +1012,6 @@ a `[reducible]` class field, we also unfold the associated projection `instLENat
 private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : MetaM (Option Expr) := do
   if fInfo.hasValue then
     recordUnfold fInfo.name
-    if fInfo.levelParams.length != us.length then
-      return none
     let e ← deltaBetaCached fInfo us e
     if !(← getOptionFlags).reducibleClassField then
       return some e

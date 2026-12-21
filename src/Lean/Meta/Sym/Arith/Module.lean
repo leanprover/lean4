@@ -97,12 +97,14 @@ private structure ModState where
 private structure Node where
   /-- `e = e₁`, where `e₁` is `e` with its atoms simplified and its kept subterms normalized. -/
   r : Result
-  re : LinExpr
+  -- Spelled with the public types, not the private abbrevs: a private type in a field of this
+  -- structure breaks specialisation in importing modules (lean4#12337).
+  re : Grind.Linarith.Expr
   /--
   The polynomial of `re` over the same variables, as the certificate computes it: `Expr.norm`
   for integer modules and `Expr.toPolyN` for natural modules.
   -/
-  p : LinPoly
+  p : Grind.Linarith.Poly
   /-- `true` if `e₁` is an atom whose children are normalized (see `certify`). -/
   kept : Bool := false
 

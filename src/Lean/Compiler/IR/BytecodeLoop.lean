@@ -49,18 +49,27 @@ inductive Op where
   | ext_lean_uint32_dec_eq | ext_lean_uint32_dec_lt | ext_lean_uint32_to_nat
   | ext_lean_uint64_dec_eq | ext_lean_uint64_dec_lt | ext_lean_unbox_uint64 | ext_lean_box_uint64
   | ext_lean_array_get_size | ext_lean_array_get_borrowed | ext_lean_array_fget_borrowed
-  | ext_lean_string_length
+  | ext_lean_string_length | ext_lean_nat_mul | ext_lean_nat_mod | ext_lean_int_dec_eq
+  | ext_lean_uint32_mul | ext_lean_uint32_shift_right | ext_lean_uint32_dec_le | ext_lean_uint64_add
+  | ext_lean_uint64_mul | ext_lean_uint64_xor | ext_lean_uint64_shift_right
+  | ext_lean_uint64_to_usize | ext_lean_usize_add | ext_lean_usize_sub | ext_lean_usize_land
+  | ext_lean_usize_dec_lt | ext_lean_usize_of_nat | ext_lean_array_uget_borrowed
+  | ext_lean_array_uset | ext_lean_array_set | ext_lean_array_swap
   deriving Inhabited
 
 /-- the functions of `lean.h` that `step` runs as primitives, see `Op` -/
 inductive Prim where
   | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add | uint32Sub | uint32DecEq
   | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64 | boxUInt64 | arrayGetSize
-  | arrayGetBorrowed | arrayFGetBorrowed | stringLength
+  | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod | intDecEq | uint32Mul
+  | uint32ShiftRight | uint32DecLe | uint64Add | uint64Mul | uint64Xor | uint64ShiftRight
+  | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat | arrayUGetBorrowed
+  | arrayUSet | arraySet | arraySwap
 
 @[inline] def Prim.arity : Prim → Nat
-  | .uint32ToNat | .unboxUInt64 | .boxUInt64 | .arrayGetSize | .stringLength => 1
-  | .arrayGetBorrowed => 3
+  | .uint32ToNat | .unboxUInt64 | .boxUInt64 | .arrayGetSize | .stringLength | .uint64ToUSize
+  | .usizeOfNat => 1
+  | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap => 3
   | _ => 2
 
 /-- the width of a scalar in bytes -/
@@ -360,6 +369,26 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .ext_lean_array_get_borrowed => k <| primOp s .arrayGetBorrowed
   | .ext_lean_array_fget_borrowed => k <| primOp s .arrayFGetBorrowed
   | .ext_lean_string_length => k <| primOp s .stringLength
+  | .ext_lean_nat_mul => k <| primOp s .natMul
+  | .ext_lean_nat_mod => k <| primOp s .natMod
+  | .ext_lean_int_dec_eq => k <| primOp s .intDecEq
+  | .ext_lean_uint32_mul => k <| primOp s .uint32Mul
+  | .ext_lean_uint32_shift_right => k <| primOp s .uint32ShiftRight
+  | .ext_lean_uint32_dec_le => k <| primOp s .uint32DecLe
+  | .ext_lean_uint64_add => k <| primOp s .uint64Add
+  | .ext_lean_uint64_mul => k <| primOp s .uint64Mul
+  | .ext_lean_uint64_xor => k <| primOp s .uint64Xor
+  | .ext_lean_uint64_shift_right => k <| primOp s .uint64ShiftRight
+  | .ext_lean_uint64_to_usize => k <| primOp s .uint64ToUSize
+  | .ext_lean_usize_add => k <| primOp s .usizeAdd
+  | .ext_lean_usize_sub => k <| primOp s .usizeSub
+  | .ext_lean_usize_land => k <| primOp s .usizeLAnd
+  | .ext_lean_usize_dec_lt => k <| primOp s .usizeDecLt
+  | .ext_lean_usize_of_nat => k <| primOp s .usizeOfNat
+  | .ext_lean_array_uget_borrowed => k <| primOp s .arrayUGetBorrowed
+  | .ext_lean_array_uset => k <| primOp s .arrayUSet
+  | .ext_lean_array_set => k <| primOp s .arraySet
+  | .ext_lean_array_swap => k <| primOp s .arraySwap
 
 /-! The machine of raw memory. A state holds the registers of the C++ handlers; the memory is
 implicit. Every primitive with an effect returns the frame pointer `fp`, and every primitive takes
@@ -529,6 +558,48 @@ opaque arrayGetBorrowed (fp a0 a1 a2 : UInt64) : UInt64
 opaque arrayFGetBorrowed (fp a0 a1 : UInt64) : UInt64
 @[extern c inline "(uint64_t)lean_string_length((lean_object *)#2)"]
 opaque stringLength (fp a0 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_nat_mul((lean_object *)#2, (lean_object *)#3)"]
+opaque natMul (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_nat_mod((lean_object *)#2, (lean_object *)#3)"]
+opaque natMod (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_int_dec_eq((lean_object *)#2, (lean_object *)#3)"]
+opaque intDecEq (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint32_mul((uint32_t)#2, (uint32_t)#3)"]
+opaque uint32Mul (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint32_shift_right((uint32_t)#2, (uint32_t)#3)"]
+opaque uint32ShiftRight (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint32_dec_le((uint32_t)#2, (uint32_t)#3)"]
+opaque uint32DecLe (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint64_add(#2, #3)"]
+opaque uint64Add (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint64_mul(#2, #3)"]
+opaque uint64Mul (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint64_xor(#2, #3)"]
+opaque uint64Xor (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint64_shift_right(#2, #3)"]
+opaque uint64ShiftRight (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_uint64_to_usize(#2)"]
+opaque uint64ToUSize (fp a0 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_usize_add((size_t)#2, (size_t)#3)"]
+opaque usizeAdd (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_usize_sub((size_t)#2, (size_t)#3)"]
+opaque usizeSub (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_usize_land((size_t)#2, (size_t)#3)"]
+opaque usizeLAnd (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_usize_dec_lt((size_t)#2, (size_t)#3)"]
+opaque usizeDecLt (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_usize_of_nat((lean_object *)#2)"]
+opaque usizeOfNat (fp a0 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_array_uget_borrowed((lean_object *)#2, (size_t)#3)"]
+opaque arrayUGetBorrowed (fp a0 a1 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_array_uset((lean_object *)#2, (size_t)#3, (lean_object *)#4)"]
+opaque arrayUSet (fp a0 a1 a2 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_array_set((lean_object *)#2, (lean_object *)#3, \
+  (lean_object *)#4)"]
+opaque arraySet (fp a0 a1 a2 : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_array_swap((lean_object *)#2, (lean_object *)#3, \
+  (lean_object *)#4)"]
+opaque arraySwap (fp a0 a1 a2 : UInt64) : UInt64
 
 /-- `BC_STACK_SIZE` is `2 ^ 26`: the value stack header is at `fp &&& stackMask` -/
 abbrev stackMask : UInt64 := ~~~0x3ffffff
@@ -663,6 +734,26 @@ structure Regs where
       | .arrayGetBorrowed => Raw.arrayGetBorrowed s.fp (args 0) (args 1) (args 2)
       | .arrayFGetBorrowed => Raw.arrayFGetBorrowed s.fp (args 0) (args 1)
       | .stringLength => Raw.stringLength s.fp (args 0)
+      | .natMul => Raw.natMul s.fp (args 0) (args 1)
+      | .natMod => Raw.natMod s.fp (args 0) (args 1)
+      | .intDecEq => Raw.intDecEq s.fp (args 0) (args 1)
+      | .uint32Mul => Raw.uint32Mul s.fp (args 0) (args 1)
+      | .uint32ShiftRight => Raw.uint32ShiftRight s.fp (args 0) (args 1)
+      | .uint32DecLe => Raw.uint32DecLe s.fp (args 0) (args 1)
+      | .uint64Add => Raw.uint64Add s.fp (args 0) (args 1)
+      | .uint64Mul => Raw.uint64Mul s.fp (args 0) (args 1)
+      | .uint64Xor => Raw.uint64Xor s.fp (args 0) (args 1)
+      | .uint64ShiftRight => Raw.uint64ShiftRight s.fp (args 0) (args 1)
+      | .uint64ToUSize => Raw.uint64ToUSize s.fp (args 0)
+      | .usizeAdd => Raw.usizeAdd s.fp (args 0) (args 1)
+      | .usizeSub => Raw.usizeSub s.fp (args 0) (args 1)
+      | .usizeLAnd => Raw.usizeLAnd s.fp (args 0) (args 1)
+      | .usizeDecLt => Raw.usizeDecLt s.fp (args 0) (args 1)
+      | .usizeOfNat => Raw.usizeOfNat s.fp (args 0)
+      | .arrayUGetBorrowed => Raw.arrayUGetBorrowed s.fp (args 0) (args 1)
+      | .arrayUSet => Raw.arrayUSet s.fp (args 0) (args 1) (args 2)
+      | .arraySet => Raw.arraySet s.fp (args 0) (args 1) (args 2)
+      | .arraySwap => Raw.arraySwap s.fp (args 0) (args 1) (args 2)
     (s.withFp (after r s.fp), r)
 
 @[export lean_bc_run_l1]

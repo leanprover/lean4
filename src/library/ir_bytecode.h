@@ -37,7 +37,11 @@ static constexpr unsigned BC_OP_FIRST_EXT = BC_OP_ncall12_u8 + 1;
     X(lean_nat_add) X(lean_nat_sub) X(lean_nat_dec_eq) X(lean_nat_dec_lt) X(lean_nat_dec_le) X(lean_uint32_add) \
     X(lean_uint32_sub) X(lean_uint32_dec_eq) X(lean_uint32_dec_lt) X(lean_uint32_to_nat) X(lean_uint64_dec_eq) \
     X(lean_uint64_dec_lt) X(lean_unbox_uint64) X(lean_box_uint64) X(lean_array_get_size) X(lean_array_get_borrowed) \
-    X(lean_array_fget_borrowed) X(lean_string_length)
+    X(lean_array_fget_borrowed) X(lean_string_length) X(lean_nat_mul) X(lean_nat_mod) X(lean_int_dec_eq) \
+    X(lean_uint32_mul) X(lean_uint32_shift_right) X(lean_uint32_dec_le) X(lean_uint64_add) \
+    X(lean_uint64_mul) X(lean_uint64_xor) X(lean_uint64_shift_right) X(lean_uint64_to_usize) \
+    X(lean_usize_add) X(lean_usize_sub) X(lean_usize_land) X(lean_usize_dec_lt) X(lean_usize_of_nat) \
+    X(lean_array_uget_borrowed) X(lean_array_uset) X(lean_array_set) X(lean_array_swap)
 
 /* the op field of an instruction: the address of the handler of `op`, see `BC_OPW`. For the Lean loop,
    the index of the constructor of `Lean.IR.BytecodeLoop.Op`, then `op`. */

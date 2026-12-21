@@ -19,15 +19,21 @@ namespace ByteArray
 
 public theorem readU64_eq_getUInt64LE (a : ByteArray) (i : Nat) (h : i + 8 ≤ a.size) :
     a.readU64 i = a.getUInt64LE i h := by
-  have h0 : i < a.size := by omega
-  have h1 : i + 1 < a.size := by omega
-  have h2 : i + 2 < a.size := by omega
-  have h3 : i + 3 < a.size := by omega
-  have h4 : i + 4 < a.size := by omega
-  have h5 : i + 5 < a.size := by omega
-  have h6 : i + 6 < a.size := by omega
-  have h7 : i + 7 < a.size := by omega
-  simp [getUInt64LE, readU64, getElem!_pos, h0, h1, h2, h3, h4, h5, h6, h7]
+  apply UInt64.toBitVec_inj.mp
+  ext j hj
+  have hb : a[i + j / 8]'(by omega) = a[i + j / 8]! := (getElem!_pos a _ (by omega)).symm
+  simp only [getUInt64LE, UInt64.toBitVec_ofBitVec, getElem_getBitVecLE (show j < 8 * 8 by omega), hb,
+    readU64, UInt64.toBitVec_or, UInt64.toBitVec_shiftLeft, UInt8.toBitVec_toUInt64,
+    BitVec.getElem_or, BitVec.shiftLeft_eq', BitVec.getElem_shiftLeft, BitVec.getElem_setWidth]
+  rw [← BitVec.getLsbD_eq_getElem]
+  have hr : j % 8 = j - 8 * (j / 8) := by omega
+  have : ∀ (b : UInt8) (n : Nat), 8 ≤ n → b.toBitVec.getLsbD n = false :=
+    fun b n hn => BitVec.getLsbD_of_ge _ _ hn
+  rcases (by omega : j / 8 = 0 ∨ j / 8 = 1 ∨ j / 8 = 2 ∨ j / 8 = 3 ∨ j / 8 = 4 ∨ j / 8 = 5 ∨
+    j / 8 = 6 ∨ j / 8 = 7) with hk | hk | hk | hk | hk | hk | hk | hk <;>
+  simp [hk, hr, UInt64.toBitVec_ofNat] <;>
+  simp (disch := omega) only [decide_eq_true, decide_eq_false, this, Bool.not_true, Bool.not_false,
+    Bool.false_and, Bool.true_and, Bool.or_false, Bool.false_or]
 
 public theorem ugetUInt64LE_eq (a : ByteArray) (i : USize) (h) :
     a.ugetUInt64LE i h = a.readU64 i.toNat := by

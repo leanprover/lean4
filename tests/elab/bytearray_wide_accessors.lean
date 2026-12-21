@@ -41,4 +41,4 @@ example (a : ByteArray) (v : UInt64) (i : Nat) : (a.setUInt64LE! i v).size = a.s
   simp
 
 example (a : ByteArray) (h : a.size < 4) : a.getUInt32BE! 1 = 0 :=
-  getUInt32BE!_of_size_lt (by omega)
+  getUInt32BE!_eq_zero_of_size_lt (by omega)

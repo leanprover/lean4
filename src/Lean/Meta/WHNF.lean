@@ -1272,13 +1272,22 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     return none
 
 
+private def stableLocals (e : Expr) (lctx : LocalContext) : Bool :=
+  if !e.hasFVar then true
+  else match e with
+  | .fvar id => match lctx.find? id with
+    | some (.cdecl _ _ _ type _ _) => !type.hasMVar
+    | _ => false
+  | .app f a => stableLocals f lctx && stableLocals a lctx
+  | .proj _ _ c => stableLocals c lctx
+  | _ => false
+
 @[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
-  -- We cache only closed terms without expr metavars.
-  -- Potential refinement: cache if `e` is not stuck at a metavariable
-  if e.hasFVar || e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
-    return false
-  else
-    return true
+  if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then return false
+  if !e.hasFVar then return true
+  if e.approxDepth > 12 || e.hasLevelMVar || (← read).trackZetaDelta then return false
+  if (← getOptionsUnrestricted).hasTrace then return false
+  return !(← isDiagnosticsEnabled)
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
@@ -1288,9 +1297,13 @@ partial def whnfImp (e : Expr) : MetaM Expr :=
       -- one key for the lookup and the insertion: the configuration does not change in between
       let key ← mkExprConfigCacheKey e
       match (← get).cache.whnf.find? key with
-      | some e' => pure e'
+      | some e' =>
+        if e.hasFVar && !stableLocals e (← getLCtx) then whnfUncached e else pure e'
       | none    =>
         let r ← whnfUncached e
+        if e.hasFVar then
+          if r.hasMVar || e == r then return r
+          unless stableLocals e (← getLCtx) do return r
         modify fun s => { s with cache.whnf := s.cache.whnf.insert key r }
         return r
     else

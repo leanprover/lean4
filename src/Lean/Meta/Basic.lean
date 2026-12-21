@@ -607,8 +607,8 @@ Reusing its private entry there would skip `recordUnfoldAxiom` and undercount ax
 uses in diagnostics.
 -/
 structure NoIotaCache where
-  «private» : Std.HashSet Name := {}
-  «public»  : Std.HashSet Name := {}
+  «private» : PHashSet Name := {}
+  «public»  : PHashSet Name := {}
   deriving Inhabited
 
 @[inline] def NoIotaCache.contains (c : NoIotaCache) (env : Environment) (declName : Name) : Bool :=

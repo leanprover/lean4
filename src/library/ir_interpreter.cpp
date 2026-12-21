@@ -500,7 +500,8 @@ class interpreter {
     // stack of join points
     std::vector<fn_body const *> m_jp_stack;
     struct frame {
-        name m_fn;
+        // The symbol cache or the calling closure stub owns the declaration throughout the call.
+        name const & m_fn;
         // base pointers into the stack above
         size_t m_arg_bp;
         size_t m_jp_bp;

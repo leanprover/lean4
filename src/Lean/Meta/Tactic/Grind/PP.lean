@@ -186,16 +186,25 @@ private def ppEqcs (collapsedProps := true) : M Unit := do
    unless regularEqcs.isEmpty do
      pushMsg <| .trace { cls := `eqc } "Equivalence classes" regularEqcs
 
-private def ppEMatchTheorem (thm : EMatchTheorem) : MetaM MessageData := do
-  let m := m!"{thm.origin.pp}: {thm.patterns.map ppPattern}"
+private def ppEMatchTheorem (thm : EMatchTheorem) (anchor? : Option String := none) : MetaM MessageData := do
+  let origin := if let some anchor := anchor? then m!"#{anchor} {thm.origin.pp}" else thm.origin.pp
+  let m := m!"{origin}: {thm.patterns.map ppPattern}"
   return .trace { cls := `thm } m #[]
+
+/--
+Formats E-matching theorems and their patterns as a trace tree.
+If `anchors[i]` is `some a`, the `i`-th theorem is labelled with the anchor `#a`.
+-/
+def ppEMatchTheorems (thms : Array EMatchTheorem) (collapsed := true)
+    (anchors : Array (Option String) := #[]) : MetaM MessageData := do
+  let msgs ← thms.mapIdxM fun i thm => ppEMatchTheorem thm anchors[i]?.join
+  return .trace { cls := `ematch, collapsed } "E-matching patterns" msgs
 
 private def ppActiveTheoremPatterns : M Unit := do
   let goal ← read
-  let m ← goal.ematch.thms.toArray.mapM fun thm => ppEMatchTheorem thm
-  let m := m ++ (← goal.ematch.newThms.toArray.mapM fun thm => ppEMatchTheorem thm)
-  unless m.isEmpty do
-    pushMsg <| .trace { cls := `ematch } "E-matching patterns" m
+  let thms := goal.ematch.thms.toArray ++ goal.ematch.newThms.toArray
+  unless thms.isEmpty do
+    pushMsg (← ppEMatchTheorems thms)
 
 def Arith.Cutsat.pp? (goal : Goal) : MetaM (Option MessageData) := do
   let s ← Arith.Cutsat.cutsatExt.getStateCore goal

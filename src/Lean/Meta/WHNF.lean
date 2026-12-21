@@ -1038,6 +1038,75 @@ private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : 
     return none
   return some info
 
+private def unfoldApp? (e : Expr) (fInfo : ConstantInfo) (fLvls : List Level) : MetaM (Option Expr) := do
+  if fInfo.levelParams.length != fLvls.length then
+    return none
+  else
+    let unfoldDefault (_ : Unit) : MetaM (Option Expr) :=
+      unfoldDefault fInfo fLvls e
+    if (← getOptionFlags).smartUnfolding then
+      match (← findSmartUnfolding? fInfo.name) with
+      | some fAuxInfo@(.defnInfo _) =>
+        let revArgs := e.getAppRevArgs
+        -- Preserve the smart unfolding annotations when the definition is overapplied.
+        deltaBetaDefinition fAuxInfo fLvls revArgs (preserveMData := true) (fun _ => pure none) fun e₁ => do
+          let some r ← smartUnfoldingReduce? e₁ revArgs | return none
+          /-
+            If `smartUnfoldingReduce?` succeeds, we should still check whether the argument the
+            structural recursion is recursing on reduces to a constructor.
+            This extra check is necessary in definitions (see issue #1081) such as
+            ```
+            inductive Vector (α : Type u) : Nat → Type u where
+              | nil  : Vector α 0
+              | cons : α → Vector α n → Vector α (n+1)
+
+            def Vector.insert (a: α) (i : Fin (n+1)) (xs : Vector α n) : Vector α (n+1) :=
+              match i, xs with
+              | ⟨0,   _⟩,        xs => cons a xs
+              | ⟨i+1, h⟩, cons x xs => cons x (xs.insert a ⟨i, Nat.lt_of_succ_lt_succ h⟩)
+            ```
+            The structural recursion is being performed using the vector `xs`. That is, we used `Vector.brecOn` to define
+            `Vector.insert`. Thus, an application `xs.insert a ⟨0, h⟩` is **not** definitionally equal to
+            `Vector.cons a xs` because `xs` is not a constructor application (the `Vector.brecOn` application is blocked).
+
+            Remark 1: performing structural recursion on `Fin (n+1)` is not an option here because it is a `Subtype` and
+            and the repacking in recursive applications confuses the structural recursion module.
+
+            Remark 2: the match expression reduces reduces to `cons a xs` when the discriminants are `⟨0, h⟩` and `xs`.
+
+            Remark 3: this check is unnecessary in most cases, but we don't need dependent elimination to trigger the issue
+            fixed by this extra check. Here is another example that triggers the issue fixed by this check.
+            ```
+            def f : Nat → Nat → Nat
+              | 0,   y   => y
+              | x+1, y+1 => f (x-2) y
+              | x+1, 0   => 0
+
+            theorem ex : f 0 y = y := rfl
+            ```
+
+            Remark 4: the `return some r` in the following `let` is not a typo. Binport generated .olean files do not
+            store the position of recursive arguments for definitions using structural recursion.
+            Thus, we should keep `return some r` until Mathlib has been ported to Lean 3.
+            Note that the `Vector` example above does not even work in Lean 3.
+          -/
+          let some recArgPos ← getStructuralRecArgPos? fInfo.name
+            | recordUnfold fInfo.name; return some r
+          let numArgs := e.getAppNumArgs
+          if recArgPos >= numArgs then return none
+          let recArg := e.getArg! recArgPos numArgs
+          if !(← isConstructorApp (← whnfMatcher recArg)) then return none
+          recordUnfold fInfo.name
+          return some r
+      | _ =>
+        if (← getMatcherInfo? fInfo.name).isSome then
+          -- Recall that `whnfCore` tries to reduce "matcher" applications.
+          return none
+        else
+          unfoldDefault ()
+    else
+      unfoldDefault ()
+
 mutual
   /--
   Unfold definition using "smart unfolding" if possible.
@@ -1047,73 +1116,7 @@ mutual
     match e with
     | .app f _ =>
       matchConstAux (ignoreTransparency := ignoreTransparency) f.getAppFn (fun _ => unfoldProjInstWhenInstances? e) fun fInfo fLvls => do
-        if fInfo.levelParams.length != fLvls.length then
-          return none
-        else
-          let unfoldDefault (_ : Unit) : MetaM (Option Expr) :=
-            unfoldDefault fInfo fLvls e
-          if (← getOptionFlags).smartUnfolding then
-            match (← findSmartUnfolding? fInfo.name) with
-            | some fAuxInfo@(.defnInfo _) =>
-              let revArgs := e.getAppRevArgs
-              -- Preserve the smart unfolding annotations when the definition is overapplied.
-              deltaBetaDefinition fAuxInfo fLvls revArgs (preserveMData := true) (fun _ => pure none) fun e₁ => do
-                let some r ← smartUnfoldingReduce? e₁ revArgs | return none
-                /-
-                  If `smartUnfoldingReduce?` succeeds, we should still check whether the argument the
-                  structural recursion is recursing on reduces to a constructor.
-                  This extra check is necessary in definitions (see issue #1081) such as
-                  ```
-                  inductive Vector (α : Type u) : Nat → Type u where
-                    | nil  : Vector α 0
-                    | cons : α → Vector α n → Vector α (n+1)
-
-                  def Vector.insert (a: α) (i : Fin (n+1)) (xs : Vector α n) : Vector α (n+1) :=
-                    match i, xs with
-                    | ⟨0,   _⟩,        xs => cons a xs
-                    | ⟨i+1, h⟩, cons x xs => cons x (xs.insert a ⟨i, Nat.lt_of_succ_lt_succ h⟩)
-                  ```
-                  The structural recursion is being performed using the vector `xs`. That is, we used `Vector.brecOn` to define
-                  `Vector.insert`. Thus, an application `xs.insert a ⟨0, h⟩` is **not** definitionally equal to
-                  `Vector.cons a xs` because `xs` is not a constructor application (the `Vector.brecOn` application is blocked).
-
-                  Remark 1: performing structural recursion on `Fin (n+1)` is not an option here because it is a `Subtype` and
-                  and the repacking in recursive applications confuses the structural recursion module.
-
-                  Remark 2: the match expression reduces reduces to `cons a xs` when the discriminants are `⟨0, h⟩` and `xs`.
-
-                  Remark 3: this check is unnecessary in most cases, but we don't need dependent elimination to trigger the issue
-                  fixed by this extra check. Here is another example that triggers the issue fixed by this check.
-                  ```
-                  def f : Nat → Nat → Nat
-                    | 0,   y   => y
-                    | x+1, y+1 => f (x-2) y
-                    | x+1, 0   => 0
-
-                  theorem ex : f 0 y = y := rfl
-                  ```
-
-                  Remark 4: the `return some r` in the following `let` is not a typo. Binport generated .olean files do not
-                  store the position of recursive arguments for definitions using structural recursion.
-                  Thus, we should keep `return some r` until Mathlib has been ported to Lean 3.
-                  Note that the `Vector` example above does not even work in Lean 3.
-                -/
-                let some recArgPos ← getStructuralRecArgPos? fInfo.name
-                  | recordUnfold fInfo.name; return some r
-                let numArgs := e.getAppNumArgs
-                if recArgPos >= numArgs then return none
-                let recArg := e.getArg! recArgPos numArgs
-                if !(← isConstructorApp (← whnfMatcher recArg)) then return none
-                recordUnfold fInfo.name
-                return some r
-            | _ =>
-              if (← getMatcherInfo? fInfo.name).isSome then
-                -- Recall that `whnfCore` tries to reduce "matcher" applications.
-                return none
-              else
-                unfoldDefault ()
-          else
-            unfoldDefault ()
+        unfoldApp? e fInfo fLvls
     | .const declName lvls => do
       let some cinfo ← getConstInfoNoEx? declName ignoreTransparency | pure none
       -- check smart unfolding only after `getUnfoldableConstNoEx?` because smart unfoldings have a
@@ -1292,6 +1295,21 @@ where
   whnfUncached (e : Expr) : MetaM Expr :=
     withTraceNode `Meta.whnf (fun _ => return m!"Non-easy whnf: {e}") do
       checkSystem "whnf"
+      if let .app f _ := e then
+        if let .const n us := f.getAppFn then
+          let env ← getEnv
+          if (← get).cache.noIota.contains env n && !(← getOptionsUnrestricted).hasTrace then
+            match env.find? n with
+            | some (.inductInfo _) => return e
+            | some (.ctorInfo _) =>
+              if n != ``Nat.succ then return e
+              return (← reduceNat? e).getD e
+            | some info@(.defnInfo _) =>
+              if let some r ← reduceNat? e then return r
+              let r? ← if (← canUnfold info) then unfoldApp? e info us else unfoldProjInstWhenInstances? e
+              if let some r := r? then return ← whnfImp r
+              return e
+            | _ => pure ()
       let e' ← whnfCore e
       match (← reduceNat? e') with
       | some v => return v

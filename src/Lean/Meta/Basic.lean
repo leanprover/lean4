@@ -637,6 +637,16 @@ structure Cache where
   -/
   unfold         : UnfoldCache := {}
   noIota         : NoIotaCache := {}
+  /--
+  Imported declarations `f` for which `unfoldDefinition?` found no smart unfolding definition
+  `f._sunfold`. For example, after unfolding `@id α a`, we can unfold `@id β b` without building
+  the name `id._sunfold` and looking it up again.
+
+  Lean adds a structurally recursive definition `f` before adding `f._sunfold`. While building
+  the latter, checking whether a binder domain `f n` is a type class can already trigger a
+  lookup of `f._sunfold`. See the mutual abbreviations in `tests/elab/smartUnfoldingCache.lean`.
+  -/
+  noSmartUnfolding : PHashSet Name := {}
   deriving Inhabited
 
 /--
@@ -935,16 +945,16 @@ def resetCache : MetaM Unit :=
   modifyCache fun _ => {}
 
 @[inline] def modifyInferTypeCache (f : InferTypeCache → InferTypeCache) : MetaM Unit :=
-  modifyCache fun ⟨ic, c1, c2, c3, c4, c5, c6, c7⟩ => ⟨f ic, c1, c2, c3, c4, c5, c6, c7⟩
+  modifyCache fun ⟨ic, c1, c2, c3, c4, c5, c6, c7, c8⟩ => ⟨f ic, c1, c2, c3, c4, c5, c6, c7, c8⟩
 
 @[inline] def modifyDefEqTransientCache (f : DefEqCache → DefEqCache) : MetaM Unit :=
-  modifyCache fun ⟨c1, c2, c3, c4, defeqTrans, c5, c6, c7⟩ => ⟨c1, c2, c3, c4, f defeqTrans, c5, c6, c7⟩
+  modifyCache fun ⟨c1, c2, c3, c4, defeqTrans, c5, c6, c7, c8⟩ => ⟨c1, c2, c3, c4, f defeqTrans, c5, c6, c7, c8⟩
 
 @[inline] def modifyDefEqPermCache (f : DefEqCache → DefEqCache) : MetaM Unit :=
-  modifyCache fun ⟨c1, c2, c3, c4, c5, defeqPerm, c6, c7⟩ => ⟨c1, c2, c3, c4, c5, f defeqPerm, c6, c7⟩
+  modifyCache fun ⟨c1, c2, c3, c4, c5, defeqPerm, c6, c7, c8⟩ => ⟨c1, c2, c3, c4, c5, f defeqPerm, c6, c7, c8⟩
 
 @[inline] def modifyUnfoldCache (f : UnfoldCache → UnfoldCache) : MetaM Unit :=
-  modifyCache fun ⟨c1, c2, c3, c4, c5, c6, unfold, c7⟩ => ⟨c1, c2, c3, c4, c5, c6, f unfold, c7⟩
+  modifyCache fun ⟨c1, c2, c3, c4, c5, c6, unfold, c7, c8⟩ => ⟨c1, c2, c3, c4, c5, c6, f unfold, c7, c8⟩
 
 def mkExprConfigCacheKey (expr : Expr) : MetaM ExprConfigCacheKey :=
   return { expr, configKey := (← read).configKey }

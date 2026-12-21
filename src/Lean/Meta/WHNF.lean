@@ -1029,6 +1029,17 @@ private def unfoldDefault (fInfo : ConstantInfo) (us : List Level) (e : Expr) : 
       recordUnfoldAxiom fInfo.name
     return none
 
+@[inline] private def findSmartUnfolding? (declName : Name) : MetaM (Option ConstantInfo) := do
+  if (← get).cache.noSmartUnfolding.contains declName then return none
+  let env ← getEnv
+  let auxName := mkSmartUnfoldingNameFor declName
+  let some info := env.find? auxName (skipRealize := true) |
+    -- A miss in the public view must also hold in the private view.
+    if env.isImportedConst declName && (!env.isExporting || !(env.setExporting false).contains auxName) then
+      modifyCache fun c => { c with noSmartUnfolding := c.noSmartUnfolding.insert declName }
+    return none
+  return some info
+
 mutual
   /--
   Unfold definition using "smart unfolding" if possible.
@@ -1044,7 +1055,7 @@ mutual
           let unfoldDefault (_ : Unit) : MetaM (Option Expr) :=
             unfoldDefault fInfo fLvls e
           if (← getOptionFlags).smartUnfolding then
-            match ((← getEnv).find? (skipRealize := true) (mkSmartUnfoldingNameFor fInfo.name)) with
+            match (← findSmartUnfolding? fInfo.name) with
             | some fAuxInfo@(.defnInfo _) =>
               let revArgs := e.getAppRevArgs
               -- Preserve the smart unfolding annotations when the definition is overapplied.

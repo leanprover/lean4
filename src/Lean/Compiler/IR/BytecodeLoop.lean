@@ -9,8 +9,8 @@ prelude
 public import Init.Data.UInt.Basic
 
 /-!
-The bytecode interpreter of `src/library/ir_bytecode.h` as a Lean function, selected by
-`LEAN_BYTECODE_L1=1`. `step` defines the meaning of each op over the primitives of a `Machine`,
+The bytecode interpreter of `src/library/ir_bytecode.h` as a Lean function. It runs all bytecode
+unless `LEAN_BYTECODE_L1=0` selects the C++ handlers. `step` defines the meaning of each op over the primitives of a `Machine`,
 and `run` iterates `step` on the `Machine` of raw memory.
 
 As an example, the instruction `load64 A B C` with the operands `A = 16`, `B = 8` and `C = 24` loads

@@ -494,7 +494,7 @@ extern "C" PN u64 bc_interp_enter(BC_SIG) {
     BC_DISPATCH(ip);
 }
 
-/* The C part of the loop `Lean.IR.BytecodeLoop.run` (`LEAN_BYTECODE_L1=1`), which takes and returns
+/* The C part of the loop `Lean.IR.BytecodeLoop.run` (the default, see `g_bc_l1`), which takes and returns
    addresses as `size_t`. */
 extern "C" size_t lean_bc_run_l1(size_t fp, size_t ip, size_t kp, size_t base);
 /* `call`: checks the stacks as `bc_interp_enter` */

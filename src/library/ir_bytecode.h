@@ -28,8 +28,8 @@ extern "C" [[noreturn]] void bc_stack_overflow() { throw stack_space_exception("
 #define BC_OP_NAME_EXT(f) BC_OP_NAME(ext_##f)
 static char const * const bc_op_names[] = { BC_OPS(BC_OP_NAME) BC_EXT_FNS(BC_OP_NAME_EXT) };
 
-/* `LEAN_BYTECODE_L1=1`: bytecode runs in the Lean loop `Lean.IR.BytecodeLoop.run` */
-static bool const g_bc_l1 = [] { char const * e = getenv("LEAN_BYTECODE_L1"); return e && strcmp(e, "0") != 0; }();
+/* bytecode runs in the Lean loop `Lean.IR.BytecodeLoop.run`, or in the C++ handlers if `LEAN_BYTECODE_L1=0` */
+static bool const g_bc_l1 = [] { char const * e = getenv("LEAN_BYTECODE_L1"); return !e || strcmp(e, "0") != 0; }();
 extern "C" size_t lean_bc_l1_enter(size_t fp, size_t ip, size_t kp);
 static constexpr unsigned BC_OP_FIRST_EXT = BC_OP_ncall12_u8 + 1;
 /* the `ext_f` ops that the Lean loop runs itself, see `Lean.IR.BytecodeLoop.Prim` */

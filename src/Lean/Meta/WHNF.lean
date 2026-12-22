@@ -1299,9 +1299,7 @@ where
   if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then return false
   if !e.hasFVar then return true
   -- Limit the cost of walking open subterms when deciding whether to insert a result.
-  if e.approxDepth > 12 || e.hasLevelMVar || (← read).trackZetaDelta then return false
-  if (← getOptionsUnrestricted).hasTrace then return false
-  return !(← isDiagnosticsEnabled)
+  return e.approxDepth ≤ 12 && !e.hasLevelMVar && !(← read).trackZetaDelta
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]

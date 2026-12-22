@@ -358,14 +358,11 @@ where
   as with structural recursion.
   -/
   foldedOldIH? : MetaM (Option Expr) := do
-    let oldIHType ← oldIH.getType
-    forallTelescopeReducing oldIHType fun xs _ => do
+    forallTelescopeReducing (← oldIH.getType) fun xs _ => do
       if xs.isEmpty then return none
-      let call ← M.eval <| foldAndCollect oldIH newIH isRecCall (mkAppN (mkFVar oldIH) xs)
-      if call.containsFVar oldIH || call.containsFVar newIH then return none
-      let oldIH' ← mkLambdaFVars xs call
-      unless ← isDefEq (← inferType oldIH') oldIHType do return none
-      return some oldIH'
+      let some newIHBody ← observing? (instantiateForall (← newIH.getType) xs) | return none
+      let some call := isRecCall (← whnf newIHBody) | return none
+      mkLambdaFVars xs call
 
   /--
   Given the folded head `f'`, folds the arguments `args` and recognizes recursive calls: we follow

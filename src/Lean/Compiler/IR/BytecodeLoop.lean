@@ -159,8 +159,15 @@ class Machine (σ : Type) where
 
 open Machine
 
+/-
+`foldN` and the definitions up to `step` are `macro_inline`, so that they have no compiled code of
+their own. Their bodies therefore let-bind each argument that they use twice. `slotFrom` is
+`inline`: its callers apply it partially, and `macro_inline` turns a partial application into a
+closure.
+-/
+
 /-- `f (m - 1) (… (f 0 a))`, unrolled for `m ≤ 8` -/
-@[inline] def foldN {α : Type} (m : Arity) (f : Nat → α → α) (a : α) : α :=
+@[macro_inline] def foldN {α : Type} (m : Arity) (f : Nat → α → α) (a : α) : α :=
   match m with
   | .a1 => f 0 a
   | .a2 => f 1 (f 0 a)
@@ -174,43 +181,52 @@ open Machine
 
 variable {σ : Type} [Machine σ] {α : Type}
 
-@[inline] def slotOf (s : σ) (i : Nat) : UInt64 := slot s (opnd s i)
-@[inline] def setSlotOf (s : σ) (i : Nat) (v : UInt64) : σ := setSlot s (opnd s i) v
+@[macro_inline] def slotOf (s : σ) (i : Nat) : UInt64 := slot s (opnd s i)
+@[macro_inline] def setSlotOf (s : σ) (i : Nat) (v : UInt64) : σ :=
+  let s := s; setSlot s (opnd s i) v
 /-- the slot of operand `i₀ + i` -/
 @[inline] def slotFrom (s : σ) (i₀ i : Nat) : UInt64 := slotOf s (i₀ + i)
 /-- `A := r.2` in the state `r.1`, then the next instruction -/
-@[inline] def setA (n : Nat) (r : σ × UInt64) : σ := next (setSlotOf r.1 0 r.2) n
-@[inline] def box (v : UInt64) : UInt64 := (v <<< 1) ||| 1
-@[inline] def isScalar (o : UInt64) : Bool := o &&& 1 == 1
-@[inline] def toU64 (b : Bool) : UInt64 := if b then 1 else 0
-@[inline] def branch (s : σ) (c : Bool) (k : σ → α) : α := if c then k (jump s 2) else k (next s 3)
+@[macro_inline] def setA (n : Nat) (r : σ × UInt64) : σ := let r := r; next (setSlotOf r.1 0 r.2) n
+@[macro_inline] def box (v : UInt64) : UInt64 := (v <<< 1) ||| 1
+@[macro_inline] def isScalar (o : UInt64) : Bool := o &&& 1 == 1
+@[macro_inline] def toU64 (b : Bool) : UInt64 := if b then 1 else 0
+@[macro_inline] def branch (s : σ) (c : Bool) (k : σ → α) : α :=
+  let s := s; if c then k (jump s 2) else k (next s 3)
 
-@[inline] def ret (s : σ) (v : UInt64) (k : σ → α) (done : UInt64 → α) : α :=
+@[macro_inline] def ret (s : σ) (v : UInt64) (k : σ → α) (done : UInt64 → α) : α :=
+  let s := s; let v := v
   if isBase s then done v else k (popCall s v)
 
 /-- `pcallm A B X0 … FN`: the arguments go to the slots `B + 8 * i` -/
-@[inline] def setArg (off : UInt64) (i : Nat) (s : σ) : σ :=
+@[macro_inline] def setArg (off : UInt64) (i : Nat) (s : σ) : σ :=
+  let s := s
   setSlot s (off + 8 * i.toUInt64) (slotOf s (2 + i))
 
-@[inline] def pcall (s : σ) (m : Arity) : σ :=
+@[macro_inline] def pcall (s : σ) (m : Arity) : σ :=
+  let s := s
   let off := opnd s 1
   let s := foldN m (setArg off) s
   pushCall s (opnd s (2 + m.toNat)) off (opnd s 0) (3 + m.toNat)
 
 /-- `papply_m A B E X0 …` -/
-@[inline] def papply (s : σ) (m : Arity) (k : σ → α) : α :=
+@[macro_inline] def papply (s : σ) (m : Arity) (k : σ → α) : α :=
+  let s := s
   if canApplyFast s m then k (applyFast s m) else
     let s := sync s (opnd s 2)
     k (setA (3 + m.toNat) (apply s (slotOf s 1) m (slotFrom s 3)))
 
 /-- `ctorm A B C X0 …` and `reusem A B C D X0 …`: the fields of `o` from the operands `i₀ + i` -/
-@[inline] def setField (o : UInt64) (i₀ i : Nat) (s : σ) : σ :=
+@[macro_inline] def setField (o : UInt64) (i₀ i : Nat) (s : σ) : σ :=
+  let s := s
   store s .b8 o (8 + 8 * i.toUInt64) (slotOf s (i₀ + i))
 
-@[inline] def setFields (s : σ) (m : Arity) (i₀ : Nat) (o : UInt64) : σ :=
+@[macro_inline] def setFields (s : σ) (m : Arity) (i₀ : Nat) (o : UInt64) : σ :=
+  let o := o
   next (setSlotOf (foldN m (setField o i₀) s) 0 o) (i₀ + m.toNat)
 
-@[inline] def reuse (s : σ) (m : Arity) (k : σ → α) : α :=
+@[macro_inline] def reuse (s : σ) (m : Arity) (k : σ → α) : α :=
+  let s := s
   let o := slotOf s 1
   let c := opnd s 2
   if isScalar o then
@@ -220,15 +236,18 @@ variable {σ : Type} [Machine σ] {α : Type}
   else k <| setFields s m 4 o
 
 /-- `ncallm_w A E X0 … F` -/
-@[inline] def ncallOp (s : σ) (m : Arity) (w : Width) : σ :=
+@[macro_inline] def ncallOp (s : σ) (m : Arity) (w : Width) : σ :=
+  let s := s
   let s := sync s (opnd s 1)
   setA (3 + m.toNat) (ncall s (const s (opnd s (2 + m.toNat))) m w (slotFrom s 2))
 
 /-- `ext_f A X0 …` for the function `f` of `p` -/
-@[inline] def primOp (s : σ) (p : Prim) : σ := setA (1 + p.arity) (prim s p (slotFrom s 1))
+@[macro_inline] def primOp (s : σ) (p : Prim) : σ :=
+  let s := s; setA (1 + p.arity) (prim s p (slotFrom s 1))
 
 /-- one instruction: `k` of the next state, or `done` of the value that the bytecode returns to C -/
-@[inline] def step (s : σ) (k : σ → α) (done : UInt64 → α) : α :=
+@[macro_inline] def step (s : σ) (k : σ → α) (done : UInt64 → α) : α :=
+  let s := s
   match op s with
   | .mov => k <| next (setSlotOf s 0 (slotOf s 1)) 2
   | .movi => k <| next (setSlotOf s 0 (opnd s 1)) 2

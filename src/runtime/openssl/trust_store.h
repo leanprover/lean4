@@ -25,28 +25,29 @@ enum class system_trust {
     failed,  // they are there and could not all be read or added
 };
 
-// Makes `ctx` trust the platform's root certificates, setting `detail` to the cause unless
-// they are `used`. The store keeps the anchors it has. On macOS and Windows the platform anchors never
-// enter the store: `install_chain_verifier` hands chains the store cannot establish to the system's own
-// verification, when its `platform` is set, which it is to be exactly when this answered `used`.
-// Elsewhere the system's bundles and hash directories are read, and a read that can be used is kept for
-// the process. The store reads a hash directory on lookup, as OpenSSL alone does: the first handshakes to
-// look up, at the same time, a subject the directory has several certificates of can find no issuer.
-// A system that has no certificate is `absent`, which a caller with certificates of its own
-// can go on from. Roots have `failed` if one of their files is there and cannot be read to its end (it is
-// corrupt, a read fails, or memory or file descriptors ran out), as a rejection may be among what was not
-// read, or if memory ran out while adding them, which leaves some in the store: the context is then not
-// to be used (the rejections that were read are recorded all the same, memory allowing), and the next
-// call tries again. A file the process is denied access to counts as not there, since that is how a
-// sandbox hides one: its rejections are not known. No environment variable is read: a caller honouring
-// `SSL_CERT_FILE` and `SSL_CERT_DIR` loads them instead of calling this, which the message for `absent`
-// assumes. Not to be called while a handshake of `ctx` may be verifying.
+// Makes `ctx` trust the platform's root certificates, setting `detail` to the cause unless they are
+// `used`. The store keeps the anchors it has. On macOS and Windows the platform anchors never enter the
+// store: `install_chain_verifier` hands chains the store cannot establish to the system's own
+// verification, when its `platform` is set, which it is to be exactly when this answered `used`. Elsewhere
+// the system's bundles and hash directories are read, with the rejections of p11-kit's bundle of OpenSSL
+// trust settings, and a read that can be used is kept for the process. The store reads a hash directory on
+// lookup, as OpenSSL alone does: the first handshakes to look up, at the same time, a subject the
+// directory has several certificates of can find no issuer. A system that has no certificate is `absent`,
+// which a caller with certificates of its own can go on from. Roots have `failed` if one of their files is
+// there and cannot be read to its end (it is corrupt, a read fails, or memory or file descriptors ran
+// out), as a rejection may be among what was not read, or if memory ran out while adding them, which
+// leaves some in the store: the context is then not to be used (the rejections that were read are recorded
+// all the same, memory allowing), and the next call tries again. A file the process is denied access to
+// counts as not there, since that is how a sandbox hides one: its rejections are not known. No environment
+// variable is read: a caller honouring `SSL_CERT_FILE` and `SSL_CERT_DIR` loads them instead of calling
+// this, which the message for `absent` assumes. Not to be called while a handshake of `ctx` may be
+// verifying.
 system_trust use_system_trust_store(SSL_CTX * ctx, std::string & detail);
 
-// The certificates in the system's bundles and hash directories that a `TRUSTED CERTIFICATE` block
-// rejects, recorded on `ctx` (which owns them) by `use_system_trust_store` (null if it was not called,
-// and on macOS and Windows). `install_chain_verifier` distrusts their keys even where the store kept
-// another copy of the certificate, or reads the file only on lookup.
+// The certificates in the system's bundles, hash directories and p11-kit trust bundle that a
+// `TRUSTED CERTIFICATE` block rejects, recorded on `ctx` (which owns them) by `use_system_trust_store`
+// (null if it was not called, and on macOS and Windows). `install_chain_verifier` distrusts their keys even where the
+// store kept another copy of the certificate, or reads the file only on lookup.
 STACK_OF(X509) * system_rejections(SSL_CTX * ctx);
 
 inline void free_x509_stack(STACK_OF(X509) * sk) { sk_X509_pop_free(sk, X509_free); }
@@ -96,9 +97,16 @@ bool has_distrusted_key(STACK_OF(X509) * distrusted, X509 * cert);
 // another process, and Windows may download a root.
 //
 // The system fetches no certificate the server left out: a chain missing an intermediate the system does
-// not hold is refused, as OpenSSL alone refuses it. It also applies rules of its own to TLS servers (macOS
-// refuses a certificate valid for more than 825 days, also under a root the user added); a refusal OpenSSL
-// has no error for is reported as `X509_V_ERR_CERT_REJECTED`.
+// not hold is refused, as OpenSSL alone refuses it. A refusal of the system's gives one of the reasons
+// both systems tell apart: a revoked certificate, one outside its validity period, a name or a use the
+// certificate does not allow, a chain that reaches no root the system trusts, or, for anything else, a
+// rejected chain (a fault of the chain's certificates, or a rule of the system's own for TLS servers:
+// macOS refuses a certificate valid for more than 825 days, also under a root the user added, and one
+// without the proofs of certificate transparency it asks of public roots, of which it is given only those
+// embedded in the certificate). libssl carries the reason as the session's verify result:
+// `X509_V_ERR_CERT_REVOKED`, `X509_V_ERR_CERT_HAS_EXPIRED` or `X509_V_ERR_CERT_NOT_YET_VALID`,
+// `X509_V_ERR_HOSTNAME_MISMATCH`, `X509_V_ERR_INVALID_PURPOSE`, `X509_V_ERR_CERT_UNTRUSTED` (or the
+// store's own reason, where it says something about the chain), and `X509_V_ERR_CERT_REJECTED`.
 //
 // Revocation is checked only as the session's settings ask, against the store's lists; macOS also refuses
 // a certificate it knows to be revoked. A session set to check stapled OCSP responses is not deferred to

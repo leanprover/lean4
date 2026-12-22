@@ -91,11 +91,39 @@ static int validity_error(SecTrustRef trust) {
     return X509_V_ERR_CERT_HAS_EXPIRED;
 }
 
+// Whether the chain the evaluation of `trust` built, `chain`, ends at a root the system trusts. Apple
+// refuses some faults of a chain's certificates ahead of its trust, and an evaluation of the whole chain
+// under another policy refuses them too, so the root is evaluated alone (with the anchors `trust` was
+// given, if any). One outside its validity period is still an anchor.
+static bool reaches_anchor(SecTrustRef trust, STACK_OF(X509) * chain) {
+    int n = chain != nullptr ? sk_X509_num(chain) : 0;
+    cf_ptr<CFMutableArrayRef> root(CFArrayCreateMutable(nullptr, 0, &kCFTypeArrayCallBacks));
+    cf_ptr<SecPolicyRef> basic(SecPolicyCreateBasicX509());
+    if (n == 0 || root == nullptr || basic == nullptr || !append_sec_certificate(root.get(), sk_X509_value(chain, n - 1))) {
+        return false;
+    }
+    SecTrustRef raw_alone = nullptr;
+    if (SecTrustCreateWithCertificates(root.get(), basic.get(), &raw_alone) != errSecSuccess) return false;
+    cf_ptr<SecTrustRef> alone(raw_alone);
+    CFArrayRef raw_anchors = nullptr;
+    if (SecTrustCopyCustomAnchorCertificates(trust, &raw_anchors) == errSecSuccess && raw_anchors != nullptr) {
+        cf_ptr<CFArrayRef> anchors(raw_anchors);
+        if (SecTrustSetAnchorCertificates(alone.get(), anchors.get()) != errSecSuccess) return false;
+    }
+    if (SecTrustSetNetworkFetchAllowed(alone.get(), false) != errSecSuccess) return false;
+
+    CFErrorRef raw_error = nullptr;
+    bool trusted = SecTrustEvaluateWithError(alone.get(), &raw_error);
+    cf_ptr<CFErrorRef> error(raw_error);
+    CFIndex code = error != nullptr ? CFErrorGetCode(error.get()) : 0;
+    return trusted || code == errSecCertificateExpired || code == errSecCertificateNotValidYet;
+}
+
 // The error for `trust`, which the TLS policy refused with `code`. Apple reports the first breach in its
-// own order: revocation, then rules it has no code of its own for (key size, pinning, transparency), an
-// untrusted chain, the certificate's usage, its name, its validity period. So a name or a period is
-// reported for a chain that reaches an anchor, and for any other code a plain evaluation tells whether
-// the chain does.
+// own order: revocation and some faults of the certificates (constraints, extensions, key sizes,
+// digests), whether or not the chain reaches an anchor, then an untrusted chain, the certificate's usage,
+// its name, its validity period. So a usage, a name or a period is reported for a chain that reaches an
+// anchor, and for any other code the root the evaluation ended at tells whether the chain does.
 static int x509_error_for(SecTrustRef trust, CFIndex code, int store_error) {
     // Asking for the result can evaluate again. Anything but a refusal is no verdict: the system could
     // not evaluate (a sandbox keeps it from its trust daemon), or does so only now.
@@ -108,20 +136,12 @@ static int x509_error_for(SecTrustRef trust, CFIndex code, int store_error) {
     switch (code) {
     case errSecCertificateExpired: case errSecCertificateNotValidYet: return validity_error(trust);
     case errSecCertificateRevoked: return X509_V_ERR_CERT_REVOKED;
+    case errSecInvalidExtendedKeyUsage: return X509_V_ERR_INVALID_PURPOSE;
     case errSecHostNameMismatch: return X509_V_ERR_HOSTNAME_MISMATCH;
     }
 
-    cf_ptr<SecPolicyRef> basic(SecPolicyCreateBasicX509());
-    CFErrorRef raw_error = nullptr;
-    // The fetch setting lives in the policies, so replacing them drops it.
-    bool anchored = basic != nullptr && SecTrustSetPolicies(trust, basic.get()) == errSecSuccess &&
-                    SecTrustSetNetworkFetchAllowed(trust, false) == errSecSuccess &&
-                    SecTrustEvaluateWithError(trust, &raw_error);
-    cf_ptr<CFErrorRef> basic_error(raw_error);
-    // A plain evaluation still minds the validity period, of a chain that reaches an anchor.
-    CFIndex basic_code = basic_error != nullptr ? CFErrorGetCode(basic_error.get()) : 0;
-    anchored = anchored || basic_code == errSecCertificateExpired || basic_code == errSecCertificateNotValidYet;
-    return anchored ? X509_V_ERR_CERT_REJECTED : untrusted_by_platform(store_error);
+    x509_stack_ptr chain(evaluated_chain(trust));
+    return reaches_anchor(trust, chain.get()) ? X509_V_ERR_CERT_REJECTED : untrusted_by_platform(store_error);
 }
 
 // Apple's TLS policy for the peer's host name (null on failure). Apple applies pinned hosts and

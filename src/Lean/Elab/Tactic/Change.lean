@@ -19,7 +19,7 @@ open Meta
 
 def elabChangeDefaultError (p tgt : Expr) : MetaM MessageData := do
   return m!"\
-    'change' tactic failed, pattern{indentExpr p}\n\
+    `change` tactic failed, pattern{indentExpr p}\n\
     is not definitionally equal to target{indentExpr tgt}"
 
 /--

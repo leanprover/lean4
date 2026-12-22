@@ -245,7 +245,10 @@ def unifyEq? (mvarId : MVarId) (eqFVarId : FVarId) (subst : FVarSubst := {})
             return none -- this alternative has been solved
           if let some r ← injectionOffset? a b then
             return r
-          if (← isConstructorApp a <&&> isConstructorApp b) then
+          let isLargeElimCtorApp (e : Expr) : MetaM Bool := do
+            let some ctorVal ← isConstructorApp? e | return false
+            isLargeEliminating ctorVal.induct
+          if (← isLargeElimCtorApp a <&&> isConstructorApp b) then
             /- ctor_i ... = ctor_j ... -/
             match (← injectionCore mvarId eqFVarId) with
             | InjectionResultCore.solved                   => return none -- this alternative has been solved

@@ -7,6 +7,7 @@ module
 prelude
 public import Lean.Meta.Tactic.Replace
 public import Lean.Meta.Tactic.Simp.Rewrite
+public import Lean.Meta.Tactic.Simp.GuardedDSimp
 public import Lean.Meta.Tactic.Simp.Diagnostics
 public import Lean.Meta.Match.Value
 public import Lean.Meta.MonadSimp
@@ -266,6 +267,17 @@ where
 We use `withNewLemmas` whenever updating the local context.
 -/
 def withNewLemmas {α} (xs : Array Expr) (f : SimpM α) : SimpM α := do
+  -- Under `backward.dsimp.preventMistypedInstances`, results can depend on the local instances
+  -- (see `Simp.InstanceGuard`), so the caches must not cross a binder that adds one.
+  if (← getContext).preventMistypedInstances then
+    let localInstances ← getLocalInstances
+    if xs.any fun x => localInstances.any (·.fvar == x) then
+      let dsimpCache := (← get).dsimpCache
+      modify fun s => { s with dsimpCache := {} }
+      return ← try withFreshCache (withNewLemmasCore xs f)
+        finally modify fun s => { s with dsimpCache }
+  withNewLemmasCore xs f
+where withNewLemmasCore (xs : Array Expr) (f : SimpM α) : SimpM α := do
   if (← getConfig).contextual then
     withFreshCache do
       let mut s ← getSimpTheorems
@@ -365,12 +377,11 @@ def simpForall (e : Expr) : SimpM Result := withParent e do
   trace[Debug.Meta.Tactic.simp] "forall {e}"
   if e.isArrow then
     simpArrow e
-  else if (← isProp e) then
-    /- The forall is a proposition. -/
+  else
     let domain := e.bindingDomain!
-    if (← isProp domain) then
+    if (← isProp e) && (← isProp domain) then
       /-
-      The domain of the forall is also a proposition, and we can use `forall_prop_domain_congr`
+      The domain and codomain of the forall are propositions, and we can use `forall_prop_domain_congr`
       IF we can simplify the domain.
       -/
       let rd ← simp domain
@@ -410,9 +421,7 @@ def simpForall (e : Expr) : SimpM Result := withParent e do
       let eNew ← mkForallFVars #[x] rb.expr
       match rb.proof? with
       | none   => return { expr := eNew }
-      | some h => return { expr := eNew, proof? := (← mkForallCongr (← mkLambdaFVars #[x] h)) }
-  else
-    return { expr := (← dsimp e) }
+      | some h => return { expr := eNew, proof? := (← mkPiCongr (← mkLambdaFVars #[x] h)) }
 
 /-- Adapter for `Meta.simpHaveTelescope` -/
 def simpHaveTelescope (e : Expr) : SimpM Result := do
@@ -485,14 +494,17 @@ private def doNotVisitProofs : DSimproc := fun e => do
   else
     return .continue e
 
-/-- Helper `dsimproc` for `doNotVisitOfNat` and `doNotVisitOfScientific` -/
-private def doNotVisit (pred : Expr → Bool) (declName : Name) : DSimproc := fun e => do
+/--
+Helper `dsimproc` for `doNotVisitOfNat` and `doNotVisitOfScientific`. `dpost` is the post step of
+`dsimp`.
+-/
+private def doNotVisit (pred : Expr → Bool) (declName : Name) (dpost : DSimproc) : DSimproc := fun e => do
   if pred e then
     if (← readThe Simp.Context).isDeclToUnfold declName then
       return .continue e
     else
       -- Users may have added a `[simp]` rfl theorem for the literal
-      match (← (← getMethods).dpost e) with
+      match (← dpost e) with
       | .continue none => return .done e
       | r => return r
   else
@@ -503,26 +515,44 @@ Auxiliary `dsimproc` for not visiting `OfNat.ofNat` application subterms.
 This is the `dsimp` equivalent of the approach used at `visitApp`.
 Recall that we fold orphan raw Nat literals.
 -/
-private def doNotVisitOfNat : DSimproc := doNotVisit isOfNatNatLit ``OfNat.ofNat
+private def doNotVisitOfNat (dpost : DSimproc) : DSimproc :=
+  doNotVisit isOfNatNatLit ``OfNat.ofNat dpost
 
 /--
 Auxiliary `dsimproc` for not visiting `OfScientific.ofScientific` application subterms.
 -/
-private def doNotVisitOfScientific : DSimproc := doNotVisit isOfScientificLit ``OfScientific.ofScientific
+private def doNotVisitOfScientific (dpost : DSimproc) : DSimproc :=
+  doNotVisit isOfScientificLit ``OfScientific.ofScientific dpost
 
 /--
 Auxiliary `dsimproc` for not visiting `Char` literal subterms.
 -/
-private def doNotVisitCharLit : DSimproc := doNotVisit isCharLit ``Char.ofNat
+private def doNotVisitCharLit (dpost : DSimproc) : DSimproc := doNotVisit isCharLit ``Char.ofNat dpost
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_dsimp]
-private partial def dsimpImpl (e : Expr) : SimpM Expr := do
+private def dsimpImpl (e : Expr) : SimpM Expr := do
+  -- The guard of `e` from `Guarded.dsimpArg`, if any. Taking it out here keeps it from nested
+  -- calls.
+  let guard? ← modifyGet fun s => (s.nextGuard?, { s with nextGuard? := none })
   let cfg ← getConfig
   unless cfg.dsimp do
     return e
   let m ← getMethods
-  let pre := m.dpre >> doNotVisitOfNat >> doNotVisitOfScientific >> doNotVisitCharLit >> doNotVisitProofs
+  let ctx ← readThe Simp.Context
+  if ctx.preventMistypedInstances then
+    let pre (stepGuard? : Option Guarded.StepGuard) : DSimproc :=
+      let dpost := Guarded.guardedStep stepGuard? m.dpost
+      Guarded.guardedStep stepGuard? m.dpre >> doNotVisitOfNat dpost >> doNotVisitOfScientific dpost
+        >> doNotVisitCharLit dpost >> doNotVisitProofs
+    let post (stepGuard? : Option Guarded.StepGuard) : DSimproc :=
+      Guarded.guardedStep stepGuard? m.dpost >> Guarded.guardedStep stepGuard? dsimpReduce
+    return ← withInDSimpWithCache fun cache =>
+      Guarded.guardedTransformWithCache e cache pre post guard?
+        (usedLetOnly := cfg.zeta || cfg.zetaUnused)
+        (skipInstances := !cfg.instances)
+  let pre := m.dpre >> doNotVisitOfNat m.dpost >> doNotVisitOfScientific m.dpost
+    >> doNotVisitCharLit m.dpost >> doNotVisitProofs
   let post := m.dpost >> dsimpReduce
   withInDSimpWithCache fun cache => do
     transformWithCache e cache
@@ -664,7 +694,7 @@ def simpApp (e : Expr) : SimpM Result := do
     -- Recall that we fold "orphan" kernel Nat literals `n` into `OfNat.ofNat n`
     return { expr := e }
   else
-    congr e
+    Guarded.withArgGuards e (some ·.expr) (congr e)
 
 def simpStep (e : Expr) : SimpM Result := do
   match e with
@@ -753,10 +783,30 @@ private def recordSimpUses (s : State) : MetaM Unit := do
       if !(← isBuiltinSimproc declName) then
         recordExtraModUseFromDecl (isMeta := false) declName
 
+/--
+Warns about the first rewrite that `backward.dsimp.preventMistypedInstances` refused in this `simp`
+call, unless `warning.simp.mistypedInstance` is off.
+-/
+private def reportRefusal (s : State) : MetaM State := do
+  let some msg := s.refusal? | return s
+  if warning.simp.mistypedInstance.get (← getOptions) then
+    let msg := m!"The simplifier did not {msg}." ++ .note m!"Disable this warning with \
+      `set_option warning.simp.mistypedInstance false`, or the whole check with `set_option \
+      backward.dsimp.preventMistypedInstances false`."
+    -- Tactics such as `simp_all` run `simp` several times at the same position. Report each
+    -- refusal there only once.
+    let pos := (← getFileMap).toPosition ((← getRef).getPos?.getD 0)
+    let text ← msg.toString
+    let reported ← (← getThe Core.State).messages.toList.anyM fun m =>
+      if m.severity == .warning && m.pos == pos then return (← m.data.toString) == text
+      else return false
+    unless reported do logWarning msg
+  return { s with refusal? := none }
+
 def mainCore (e : Expr) (ctx : Context) (s : State := {}) (methods : Methods := {}) : MetaM (Result × State) := do
   let (r, s) ← SimpM.run ctx s methods <| withCatchingRuntimeEx <| simp e
   recordSimpUses s
-  return (r, s)
+  return (r, ← reportRefusal s)
 
 def main (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := {}) : MetaM (Result × Stats) := do
   let (r, s) ← mainCore e ctx { stats with } methods
@@ -765,7 +815,7 @@ def main (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := 
 def dsimpMainCore (e : Expr) (ctx : Context) (s : State := {}) (methods : Methods := {}) : MetaM (Expr × State) := do
   let (r, s) ← SimpM.run ctx s methods <| withCatchingRuntimeEx <| dsimp e
   recordSimpUses s
-  return (r, s)
+  return (r, ← reportRefusal s)
 
 def dsimpMain (e : Expr) (ctx : Context) (stats : Stats := {}) (methods : Methods := {}) : MetaM (Expr × Stats) := do
   let (r, s) ← dsimpMainCore e ctx { stats with } methods

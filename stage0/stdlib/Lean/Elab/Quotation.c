@@ -11550,8 +11550,8 @@ else
 lean_object* v___x_4172_; uint8_t v___x_4173_; 
 lean_inc_ref(v_str_4165_);
 lean_inc_ref(v_str_4164_);
-lean_inc_ref(v_str_4163_);
 lean_inc(v_pre_4162_);
+lean_inc_ref(v_str_4163_);
 lean_dec_ref_known(v___x_4158_, 2);
 v___x_4172_ = ((lean_object*)(l___private_Lean_Elab_Quotation_0__Lean_Elab_Term_Quotation_floatOutAntiquotTerms___lam__0___closed__1));
 v___x_4173_ = lean_string_dec_eq(v_str_4165_, v___x_4172_);

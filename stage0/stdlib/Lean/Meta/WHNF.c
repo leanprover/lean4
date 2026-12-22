@@ -13246,8 +13246,8 @@ goto v___jp_3758_;
 }
 else
 {
-lean_dec(v_declName_3761_);
 lean_dec_ref_known(v_e_3754_, 2);
+lean_dec(v_declName_3761_);
 goto v___jp_3758_;
 }
 }

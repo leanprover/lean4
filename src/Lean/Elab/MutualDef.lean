@@ -8,6 +8,7 @@ prelude
 public import Lean.Elab.Deriving.Basic
 public import Lean.Elab.PreDefinition.Main
 import Lean.Elab.ErrorUtils
+import Lean.Meta.ExprDefEq
 public section
 namespace Lean.Elab
 open Lean.Parser.Term
@@ -274,6 +275,9 @@ private def elabHeaders (views : Array DefView) (expandedDeclIds : Array ExpandD
             let (binderIds, xs) := xs.unzip
             -- TODO: add forbidden predicate using `shortDeclName` from `views`
             let xs ← addAutoBoundImplicits xs (view.declId.getTailPos? (canonicalOnly := true))
+            for x in xs do
+              synthPendingImplicits (← instantiateMVars (← inferType x))
+            synthPendingImplicits (← instantiateMVars type)
             type ← mkForallFVars' xs type
             type ← instantiateMVarsProfiling type
             let levelNames ← getLevelNames
@@ -553,7 +557,9 @@ private def elabFunValues (headers : Array DefViewElabHeader) (vars : Array Expr
               let val ← elabTermEnsuringType valStx type <* synthesizeSyntheticMVarsNoPostponing
               -- NOTE: without this `instantiatedMVars`, `mkLambdaFVars` may leave around a redex that
               -- leads to more section variables being included than necessary
-              instantiateMVarsProfiling val
+              let val ← instantiateMVarsProfiling val
+              synthPendingImplicits val
+              instantiateMVars val
         let val ← mkLambdaFVars xs val
         if header.type?.isNone && (← getEnv).header.isModule && !(← getEnv).isExporting &&
             !isPrivateName header.declName && header.kind != .example then
@@ -1286,14 +1292,14 @@ this warning can be disabled with `set_option warn.classDefReducibility false`."
   elabAsync header view declId := do
     assert! view.kind.isTheorem
     let env ← getEnv
+    -- Private theorems are exported, as axioms, only under `privateInPublic`.
+    let exported := !isPrivateName declId.declName || (← ResolveName.backward.privateInPublic.getM)
     let env :=
-      if env.header.isModule && !isPrivateName declId.declName then
+      if env.header.isModule && exported then
         recordOriginalConstKind env declId.declName .thm
       else env
     let async ← env.addConstAsync declId.declName .thm
-      (exportedKind? :=
-        guard (!isPrivateName declId.declName || (← ResolveName.backward.privateInPublic.getM)) *>
-        some .axiom)
+      (exportedKind? := guard exported *> some .axiom)
     setEnv async.mainEnv
 
     -- TODO: parallelize header elaboration as well? Would have to refactor auto implicits catch,

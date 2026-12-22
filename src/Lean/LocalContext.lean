@@ -101,8 +101,13 @@ inductive LocalDecl where
 def mkLocalDeclEx (index : Nat) (fvarId : FVarId) (userName : Name) (type : Expr) (bi : BinderInfo) : LocalDecl :=
   .cdecl index fvarId userName type bi .default
 @[export lean_mk_let_decl]
-def mkLetDeclEx (index : Nat) (fvarId : FVarId) (userName : Name) (type : Expr) (val : Expr) : LocalDecl :=
-  .ldecl index fvarId userName type val false .default
+def mkLetDeclEx (index : Nat) (fvarId : FVarId) (userName : Name) (type : Expr) (val : Expr) (nondep : Bool) : LocalDecl :=
+  .ldecl index fvarId userName type val nondep .default
+set_option compiler.exportBorrowAnnotation true in
+@[export lean_local_decl_nondep]
+def LocalDecl.nondepEx : @& LocalDecl → Bool
+  | .ldecl (nondep := nondep) .. => nondep
+  | _                            => false
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_local_decl_binder_info]
 def LocalDecl.binderInfoEx : @& LocalDecl → BinderInfo

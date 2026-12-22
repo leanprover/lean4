@@ -15,7 +15,8 @@ import Init.Omega
 /-!
 # The `below` and `brecOn` constructions for inductive predicates
 
-This module defines the `below` and `brecOn` constructions for inductive predicates.
+This module defines the `below` and `brecOn` constructions for inductive predicates, and for all
+other inductive types that only eliminate into `Prop` (see `usesIndPredBelow`).
 While the `brecOn` construction for inductive predicates is structurally identical to the one for
 regular types apart from only eliminating to propositions, the `below` construction is changed
 since it is unlike for types not possible to eliminate proofs of inductive predicates to `Prop`s
@@ -213,10 +214,18 @@ def mkBRecOn (ctx : Context) : MetaM Unit := do
             value := proof
           }
 
-/-- Generates the auxiliary lemmas `below` and `brecOn` for a recursive inductive predicate. -/
+/--
+Returns `true` if the `below` and `brecOn` constructions of `indName` are the ones of this module,
+rather than those of `Lean.Meta.Constructions.BRecOn`. This is the case for inductive predicates and
+for inductive types that only eliminate into `Prop`.
+-/
+public def usesIndPredBelow (indName : Name) : MetaM Bool :=
+  isInductivePredicate indName <||> (not <$> isLargeEliminating indName)
+
+/-- Generates the auxiliary lemmas `below` and `brecOn` if `usesIndPredBelow indName`. -/
 public def mkBelow (indName : Name) : MetaM Unit :=
   withTraceNode `Meta.IndPredBelow (fun _ => return m!"{indName}") do
-  unless (← isInductivePredicate indName) do return
+  unless (← usesIndPredBelow indName) do return
   let indVal ← getConstInfoInduct indName
   if indVal.isUnsafe || !indVal.isRec then return
   let levelParams := indVal.levelParams
@@ -304,15 +313,16 @@ def NewDecl.getDecl : NewDecl → LocalDecl
 
 /--
 Given a pattern `p`, return an array of variables that bind `p` completely (i.e. variables and
-named patterns).
+named patterns). Named patterns `x@h:p'` are only included if `includeNamed` is set: the
+corresponding motive proof is about `p'`, which can be used for `x` only by proof irrelevance.
 -/
-def collectDirectVarsInPattern (p : Pattern) : Array FVarId :=
+def collectDirectVarsInPattern (p : Pattern) (includeNamed := true) : Array FVarId :=
   go p #[]
 where
   go (p : Pattern) (a : Array FVarId) : Array FVarId :=
     match p with
     | .var v => a.push v
-    | .as v p' _ => go p' (a.push v)
+    | .as v p' _ => go p' (if includeNamed then a.push v else a)
     | _ => a
 
 /--
@@ -320,10 +330,11 @@ This function adds an additional `below` discriminant to a matcher application a
 alternative with the provided `transformAlt` function. The provided recursion context is used for
 finding below proofs that correspond to discriminants and is extended with new proofs when calling
 `transformAlt`. `belowParams` should contain parameters and motives for `below` applications where
-the first `nrealParams` are parameters and the remaining are motives.
+the first `nrealParams` are parameters and the remaining are motives. `belowLevels` are the universe
+levels of the inductive group, used to instantiate all `below` inductives.
 -/
-public partial def mkBelowMatcher (matcherApp : MatcherApp) (belowParams : Array Expr) (nrealParams : Nat)
-    (ctx : RecursionContext) (transformAlt : RecursionContext → Expr → MetaM Expr) :
+public partial def mkBelowMatcher (matcherApp : MatcherApp) (belowLevels : List Level)
+    (belowParams : Array Expr) (nrealParams : Nat) (ctx : RecursionContext) (transformAlt : RecursionContext → Expr → MetaM Expr) :
     MetaM (Option (Expr × MetaM Unit)) :=
   withTraceNode `Meta.IndPredBelow.match (fun _ => return m!"{matcherApp.toExpr} and {belowParams}") do
   let mut input ← getMkMatcherInputInContext matcherApp (unfoldNamed := false)
@@ -410,6 +421,7 @@ public partial def mkBelowMatcher (matcherApp : MatcherApp) (belowParams : Array
   let newApp := mkApp res.matcher motive
   let newApp := mkAppN newApp discrs
   let newApp := mkAppN newApp alts
+  let newApp := mkAppN newApp matcherApp.remaining
   return some (newApp, res.addMatcher)
 
 where
@@ -432,9 +444,9 @@ where
     let type ← inferType h
     forallTelescopeReducing (whnfType := true) type fun moreVars body => do
       body.withApp fun f args => do
-        let .const nm us := f | throwError "expected constant application at {type}"
+        let .const nm _ := f | throwError "expected constant application at {type}"
         let ind ← getConstInfoInduct nm
-        let tgtType := mkAppN (.const belowIndName us) belowParams
+        let tgtType := mkAppN (.const belowIndName belowLevels) belowParams
         let tgtType := mkAppN tgtType (args.extract ind.numParams)
         let tgtType := .app tgtType (mkAppN h moreVars)
         mkForallFVars moreVars tgtType
@@ -453,12 +465,12 @@ where
   convertToBelow (belowIndName : Name) (originalPattern : Pattern) (var? : Option Expr) :
       StateRefT (Array NewDecl) MetaM (Pattern × Pattern) := do
     match originalPattern with
-    | .ctor ctorName us params fields =>
+    | .ctor ctorName _ _ fields =>
       withTraceNode `Meta.IndPredBelow.match (fun _ => return m!"pattern {← originalPattern.toExpr} to {belowIndName}") do
       let ctorInfo ← getConstInfoCtor ctorName
       let shortCtorName := ctorName.replacePrefix ctorInfo.induct .anonymous
       let belowCtor ← getConstInfoCtor (belowIndName ++ shortCtorName)
-      let type := belowCtor.instantiateTypeLevelParams us
+      let type := belowCtor.instantiateTypeLevelParams belowLevels
       let fieldExprs ← fields.toArray.mapM (·.toExpr)
       trace[Meta.IndPredBelow.match] "instantiate {type} with {belowParams} {fieldExprs}}"
       let type ← instantiateForall type belowParams
@@ -481,12 +493,14 @@ where
           belowFields := belowFields.set! realIdx predPattern
           -- add motive decl var
           let localDecl ← getFVarLocalDecl vars[i + 1]!
-          let newDecl := .motive localDecl motiveIdx (collectDirectVarsInPattern predPattern)
+          let isProofField ← forallTelescopeReducing varType fun _ body => isProof body.appArg!
+          let newDecl := .motive localDecl motiveIdx
+            (collectDirectVarsInPattern predPattern (includeNamed := isProofField))
           modify fun decls => decls.push newDecl
           belowFields := belowFields.push belowPattern
           belowFields := belowFields.push (.var vars[i + 1]!.fvarId!)
           i := i + 2
-        let ctor := .ctor belowCtor.name us belowParams.toList belowFields.toList
+        let ctor := .ctor belowCtor.name belowLevels belowParams.toList belowFields.toList
         let ctorExpr ← originalPattern.toExpr
         return (.inaccessible ctorExpr, ctor)
     | .as varId p hId =>

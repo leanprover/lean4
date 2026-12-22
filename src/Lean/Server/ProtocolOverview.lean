@@ -569,7 +569,9 @@ def protocolOverview : Array MessageOverview := #[
         \nReturns folding ranges that `textDocument/foldingRange` does not report because they \
         can overlap its folding ranges, so clients must not show them in their regular folding \
         UI. The language server reports a range of kind `private` for each run of commands \
-        whose declarations are all private or that are commands such as `#eval`."
+        whose declarations are all private or that are commands such as `#eval`.\
+        \nThe language server announces this request with `experimental.extraFoldingRangeProvider` \
+        in its capabilities."
   },
   .request {
     method := "textDocument/waitForDiagnostics"

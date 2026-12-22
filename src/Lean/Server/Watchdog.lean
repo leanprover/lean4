@@ -1609,6 +1609,7 @@ def mkLeanServerCapabilities : ServerCapabilities := {
       highlightMatchesProvider? := some {}
       rpcWireFormat? := some .v1
     }
+    extraFoldingRangeProvider? := some {}
   }
 }
 

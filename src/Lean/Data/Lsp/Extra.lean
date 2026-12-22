@@ -131,10 +131,16 @@ Returns folding ranges that `textDocument/foldingRange` does not report because 
 folding ranges. Clients must not show them in their regular folding UI, but can use them for
 specific commands. The kind of a folding range tells what it is for. The reply has the type
 `Array FoldingRange`.
+
+A server that supports this request sets `LeanServerCapabilities.extraFoldingRangeProvider?`.
 -/
 structure ExtraFoldingRangeParams where
   /-- The document whose extra folding ranges the client requests. -/
   textDocument : TextDocumentIdentifier
+  deriving FromJson, ToJson
+
+/-- The options of the server capability for the `$/lean/extraFoldingRanges` request. -/
+structure ExtraFoldingRangeOptions where
   deriving FromJson, ToJson
 
 structure ModuleHierarchyOptions where

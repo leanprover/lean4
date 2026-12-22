@@ -61,7 +61,7 @@ def main : IO Unit := do
       readBody hOut size
 
     Ipc.writeNotification ⟨"textDocument/didChange", {
-      textDocument := { uri, version? := some 2 }
+      textDocument := { uri, version := some 2 }
       contentChanges := #[.fullChange ("import Init.Data.Nat.Basic\n" ++ text)]
       : DidChangeTextDocumentParams
     }⟩

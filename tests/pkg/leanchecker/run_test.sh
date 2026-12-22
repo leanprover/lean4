@@ -58,3 +58,10 @@ check_rejected trailing-comma "expected a key" -e '2s/}}$/,}}/'
 check_rejected no-header 'the first line must be the `meta` header' -e '1d'
 check_rejected sparse-index 'Name index 100000 out of order' -e '1a\
 {"in":100000,"str":{"pre":0,"str":"sparse"}}'
+
+# Requesting a missing constant fails unless `--ignore-missing` is given (#17326)
+capture_fail lake env leanexport Init -- MissingExportRoot
+check_out_contains "Constant MissingExportRoot not found in environment."
+capture_fail lake env leanexport Init -- True.intro MissingExportRoot
+check_out_contains "Constant MissingExportRoot not found in environment."
+run lake env leanexport Init --ignore-missing -- True.intro MissingExportRoot

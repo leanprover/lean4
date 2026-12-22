@@ -1784,124 +1784,185 @@ theorem mul_sub_mod {x n p : Nat} (h : x < n * p) : (n * p - (x + 1)) % n = n - 
   · rwa [Nat.mul_comm]
   · refine Nat.pos_of_mul_pos_right (by omega : 0 < n * p)
 
-/-! ### Decidability of predicates -/
+/-! ### Decidability of predicates
 
--- `noncomputable` so the non-tail-recursive code is never compiled; the tail-recursive
--- `@[csimp]` replacement `decidableBallLTTR` below is the only version used at runtime.
-noncomputable instance decidableBallLT :
-  ∀ (n : Nat) (P : ∀ k, k < n → Prop) [∀ n h, Decidable (P n h)], Decidable (∀ n h, P n h)
-| 0, _, _ => isTrue fun _ => (by cases ·)
-| n + 1, P, H =>
-  match decidableBallLT n (P · <| lt_succ_of_lt ·) with
-  | isFalse h => isFalse (h fun _ _ => · _ _)
-  | isTrue h =>
-    match H n Nat.LE.refl with
-    | isFalse p => isFalse (p <| · _ _)
-    | isTrue p => isTrue fun _ h' => (Nat.lt_succ_iff_lt_or_eq.1 h').elim (h _) fun hn => hn ▸ p
+`decidableBallLT`, `decidableExistsLT` and `decidableExistsLT'` decide `∀ i < n, …` and
+`∃ i < n, …` by running the `Bool` loops `allLTTR` and `anyLTTR`. Compiled code and kernel
+reduction (`by decide`) run the same loops, so both take time linear in `n`. The loops scan blocks
+of at most 64 indices and split longer ranges in half, so `by decide` needs recursion depth only
+logarithmic in `n` and works within the default `maxRecDepth`. They are `@[expose]` so that
+`by decide` in another module can unfold them. -/
 
-/-! ### Tail-recursive runtime replacements for the bounded-quantifier decision procedures
+private theorem and_eq_true_iff' {a b : Bool} : (a && b) = true ↔ a = true ∧ b = true := by
+  cases a <;> cases b <;> decide
 
-`decidableBallLT`, `decidableExistsLT`, and `decidableExistsLT'` recurse to depth `n` in non-tail
-position, so *running* the compiled instance is either quadratic (`decidableBallLT` rebuilds the
-predicate at every level) or overflows the stack for large `n`. Each is replaced at runtime by a
-proven-equivalent tail-recursive version via `@[csimp]`; kernel reduction (`by decide`) is
-unaffected, as it uses the original structural definitions.
+private theorem or_eq_true_iff' {a b : Bool} : (a || b) = true ↔ a = true ∨ b = true := by
+  cases a <;> cases b <;> decide
 
-The roots are marked `noncomputable` so the non-tail-recursive code is never compiled at all, and
-each `@[csimp]` replacement is registered immediately after its root and *before* the `Fin`/`≤`
-wrappers (`decidableForallFin`, `decidableExistsFin`, `decidableBall/ExistsLE`, …). The wrappers
-reduce to these roots through `@[inline] decidable_of_iff`, so they pick up the tail-recursive
-versions; and because the roots are `noncomputable`, a wrapper placed before its replacement fails
-to compile rather than silently regressing. -/
+private theorem add_div_two_add_sub (start k : Nat) :
+    start + k / 2 + (k - k / 2) = start + k := by
+  rw [Nat.add_assoc, Nat.add_sub_cancel' (Nat.div_le_self k 2)]
 
-/-- Tail-recursive `Bool` loop: `true` iff `f i h` holds for every `i < n`
-(short-circuits on the first `false`). Used at runtime by `decidableBallLT` via `@[csimp]`. -/
-@[inline] def allLTTR (n : Nat) (f : (i : Nat) → i < n → Bool) : Bool :=
-  let rec @[specialize] loop : (i : Nat) → i ≤ n → Bool
-    | 0,      _ => true
-    | i + 1, h => f (n - (i + 1)) (by omega) && loop i (by omega)
-  loop n (Nat.le_refl n)
+/-- `true` iff `f i h` holds for every `i` with `start ≤ i < start + k`, checked in increasing
+order. -/
+@[expose, specialize] def allLTTR.loop (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (k start : Nat) → start + k ≤ n → Bool
+  | 0, _, _ => true
+  | k + 1, start, h =>
+    f start (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos k)) h) &&
+      allLTTR.loop n f k (start + 1) (Nat.succ_add start k ▸ h)
+
+/-- Like `allLTTR.loop`, but splits ranges longer than 64 in half, up to `d` times, so that `whnf`
+recursion depth stays logarithmic in the length of the range. -/
+@[expose, specialize] def allLTTR.split (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (d k start : Nat) → start + k ≤ n → Bool
+  | 0, k, start, h => allLTTR.loop n f k start h
+  | d + 1, k, start, h =>
+    if k ≤ 64 then allLTTR.loop n f k start h else
+      allLTTR.split n f d (k / 2) start
+          (Nat.le_trans (Nat.add_le_add_left (Nat.div_le_self k 2) start) h) &&
+        allLTTR.split n f d (k - k / 2) (start + k / 2)
+          (by rw [Nat.add_assoc, Nat.add_sub_cancel' (Nat.div_le_self k 2)]; exact h)
+
+/-- `true` iff `f i h` holds for every `i < n` (short-circuits on the first `false`).
+Backs the `decidableBallLT` instance. -/
+@[expose, inline] def allLTTR (n : Nat) (f : (i : Nat) → i < n → Bool) : Bool :=
+  allLTTR.split n f n.log2 n 0 (Nat.le_of_eq (Nat.zero_add n))
 
 private theorem allLTTR_loop_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
-    ∀ j (hj : j ≤ n),
-      (allLTTR.loop n f j hj = true) ↔ ∀ i (_ : n - j ≤ i) (h : i < n), f i h = true := by
-  intro j
-  induction j with
+    ∀ k start (h : start + k ≤ n), allLTTR.loop n f k start h = true ↔
+      ∀ i (hi : i < n), start ≤ i → i < start + k → f i hi = true := by
+  intro k
+  induction k with
   | zero =>
-    intro hj
-    constructor
-    · intro _ i hi h; omega
-    · intro _; rfl
-  | succ m ih =>
-    intro hj
-    simp only [allLTTR.loop, Bool.and_eq_true]
-    rw [ih (by omega)]
-    constructor
-    · rintro ⟨hhead, htail⟩ i hi h
-      rcases Nat.eq_or_lt_of_le hi with heq | hlt
-      · have : i = n - (m + 1) := by omega
-        subst this; exact hhead
-      · exact htail i (by omega) h
-    · intro w
-      exact ⟨w (n - (m + 1)) (by omega) (by omega), fun i _ h => w i (by omega) h⟩
+    intro start _
+    exact ⟨fun _ i _ h1 h2 => absurd (Nat.lt_of_le_of_lt h1 h2) (Nat.lt_irrefl start),
+      fun _ => rfl⟩
+  | succ k ih =>
+    intro start h
+    rw [allLTTR.loop]
+    refine and_eq_true_iff'.trans ⟨fun ⟨hhead, htail⟩ i hi h1 h2 => ?_, fun w => ⟨?_, ?_⟩⟩
+    · rcases Nat.eq_or_lt_of_le h1 with heq | hlt
+      · subst heq; exact hhead
+      · exact (ih (start + 1) _).1 htail i hi hlt
+          (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start k 1)))
+    · exact w start _ (Nat.le_refl _) (Nat.lt_add_of_pos_right (Nat.succ_pos k))
+    · exact (ih (start + 1) _).2 fun i hi h1 h2 =>
+        w i hi (Nat.le_of_succ_le h1)
+          (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start 1 k)))
+
+private theorem allLTTR_split_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
+    ∀ d k start (h : start + k ≤ n), allLTTR.split n f d k start h = true ↔
+      ∀ i (hi : i < n), start ≤ i → i < start + k → f i hi = true := by
+  intro d
+  induction d with
+  | zero => intro k start h; rw [allLTTR.split]; exact allLTTR_loop_eq_true k start h
+  | succ d ih =>
+    intro k start h
+    rw [allLTTR.split]
+    split
+    · exact allLTTR_loop_eq_true k start h
+    · rw [and_eq_true_iff', ih, ih]
+      have hle : start + k / 2 ≤ start + k := Nat.add_le_add_left (Nat.div_le_self k 2) start
+      refine ⟨fun ⟨wl, wr⟩ i hi h1 h2 => ?_, fun w => ⟨fun i hi h1 h2 => ?_, fun i hi h1 h2 => ?_⟩⟩
+      · rcases Nat.lt_or_ge i (start + k / 2) with hlt | hge
+        · exact wl i hi h1 hlt
+        · exact wr i hi hge
+            (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k).symm))
+      · exact w i hi h1 (Nat.lt_of_lt_of_le h2 hle)
+      · exact w i hi (Nat.le_trans (Nat.le_add_right start _) h1)
+          (Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k)))
 
 theorem allLTTR_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
-    allLTTR n f = true ↔ ∀ i (h : i < n), f i h = true := by
-  rw [allLTTR, allLTTR_loop_eq_true n (Nat.le_refl n)]
-  exact ⟨fun w i h => w i (by omega) h, fun w i _ h => w i h⟩
+    allLTTR n f = true ↔ ∀ i (h : i < n), f i h = true :=
+  (allLTTR_split_eq_true _ _ _ _).trans
+    ⟨fun w i h => w i h (Nat.zero_le i) ((Nat.zero_add n).symm ▸ h), fun w i h _ _ => w i h⟩
 
-/-- Tail-recursive `Bool` loop: `true` iff `f i h` holds for some `i < n`
-(short-circuits on the first `true`). Used at runtime by `decidableExistsLT`/`'` via `@[csimp]`. -/
-@[inline] def anyLTTR (n : Nat) (f : (i : Nat) → i < n → Bool) : Bool :=
-  let rec @[specialize] loop : (i : Nat) → i ≤ n → Bool
-    | 0,      _ => false
-    | i + 1, h => f (n - (i + 1)) (by omega) || loop i (by omega)
-  loop n (Nat.le_refl n)
+/-- `true` iff `f i h` holds for some `i` with `start ≤ i < start + k`, checked in increasing
+order. -/
+@[expose, specialize] def anyLTTR.loop (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (k start : Nat) → start + k ≤ n → Bool
+  | 0, _, _ => false
+  | k + 1, start, h =>
+    f start (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos k)) h) ||
+      anyLTTR.loop n f k (start + 1) (Nat.succ_add start k ▸ h)
+
+/-- Like `anyLTTR.loop`, but splits ranges longer than 64 in half, up to `d` times, so that `whnf`
+recursion depth stays logarithmic in the length of the range. -/
+@[expose, specialize] def anyLTTR.split (n : Nat) (f : (i : Nat) → i < n → Bool) :
+    (d k start : Nat) → start + k ≤ n → Bool
+  | 0, k, start, h => anyLTTR.loop n f k start h
+  | d + 1, k, start, h =>
+    if k ≤ 64 then anyLTTR.loop n f k start h else
+      anyLTTR.split n f d (k / 2) start
+          (Nat.le_trans (Nat.add_le_add_left (Nat.div_le_self k 2) start) h) ||
+        anyLTTR.split n f d (k - k / 2) (start + k / 2)
+          (by rw [Nat.add_assoc, Nat.add_sub_cancel' (Nat.div_le_self k 2)]; exact h)
+
+/-- `true` iff `f i h` holds for some `i < n` (short-circuits on the first `true`).
+Backs the `decidableExistsLT`/`'` instances. -/
+@[expose, inline] def anyLTTR (n : Nat) (f : (i : Nat) → i < n → Bool) : Bool :=
+  anyLTTR.split n f n.log2 n 0 (Nat.le_of_eq (Nat.zero_add n))
 
 private theorem anyLTTR_loop_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
-    ∀ j (hj : j ≤ n),
-      (anyLTTR.loop n f j hj = true) ↔ ∃ i, ∃ h : i < n, n - j ≤ i ∧ f i h = true := by
-  intro j
-  induction j with
+    ∀ k start (h : start + k ≤ n), anyLTTR.loop n f k start h = true ↔
+      ∃ i, ∃ hi : i < n, start ≤ i ∧ i < start + k ∧ f i hi = true := by
+  intro k
+  induction k with
   | zero =>
-    intro hj
-    simp only [anyLTTR.loop]
-    constructor
-    · intro h; exact Bool.noConfusion h
-    · rintro ⟨i, hlt, hi, _⟩; omega
-  | succ m ih =>
-    intro hj
-    simp only [anyLTTR.loop, Bool.or_eq_true]
-    rw [ih (by omega)]
-    constructor
-    · rintro (hhead | ⟨i, h, hi, hf⟩)
-      · exact ⟨n - (m + 1), by omega, by omega, hhead⟩
-      · exact ⟨i, h, by omega, hf⟩
-    · rintro ⟨i, h, hi, hf⟩
-      rcases Nat.eq_or_lt_of_le hi with heq | hlt
-      · left; have : i = n - (m + 1) := by omega
-        subst this; exact hf
-      · right; exact ⟨i, h, by omega, hf⟩
+    intro start _
+    exact ⟨fun h => Bool.noConfusion h,
+      fun ⟨i, _, h1, h2, _⟩ => absurd (Nat.lt_of_le_of_lt h1 h2) (Nat.lt_irrefl start)⟩
+  | succ k ih =>
+    intro start h
+    rw [anyLTTR.loop]
+    refine or_eq_true_iff'.trans ⟨fun w => ?_, fun ⟨i, hi, h1, h2, hf⟩ => ?_⟩
+    · rcases w with hhead | htail
+      · exact ⟨start, _, Nat.le_refl _, Nat.lt_add_of_pos_right (Nat.succ_pos k), hhead⟩
+      · let ⟨i, hi, h1, h2, hf⟩ := (ih (start + 1) _).1 htail
+        exact ⟨i, hi, Nat.le_of_succ_le h1,
+          Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start 1 k)), hf⟩
+    · rcases Nat.eq_or_lt_of_le h1 with heq | hlt
+      · subst heq; exact .inl hf
+      · exact .inr ((ih (start + 1) _).2 ⟨i, hi, hlt,
+          Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (Nat.add_right_comm start k 1)), hf⟩)
+
+private theorem anyLTTR_split_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
+    ∀ d k start (h : start + k ≤ n), anyLTTR.split n f d k start h = true ↔
+      ∃ i, ∃ hi : i < n, start ≤ i ∧ i < start + k ∧ f i hi = true := by
+  intro d
+  induction d with
+  | zero => intro k start h; rw [anyLTTR.split]; exact anyLTTR_loop_eq_true k start h
+  | succ d ih =>
+    intro k start h
+    rw [anyLTTR.split]
+    split
+    · exact anyLTTR_loop_eq_true k start h
+    · rw [or_eq_true_iff', ih, ih]
+      have hle : start + k / 2 ≤ start + k := Nat.add_le_add_left (Nat.div_le_self k 2) start
+      refine ⟨fun w => ?_, fun ⟨i, hi, h1, h2, hf⟩ => ?_⟩
+      · rcases w with ⟨i, hi, h1, h2, hf⟩ | ⟨i, hi, h1, h2, hf⟩
+        · exact ⟨i, hi, h1, Nat.lt_of_lt_of_le h2 hle, hf⟩
+        · exact ⟨i, hi, Nat.le_trans (Nat.le_add_right start _) h1,
+            Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k)), hf⟩
+      · rcases Nat.lt_or_ge i (start + k / 2) with hlt | hge
+        · exact .inl ⟨i, hi, h1, hlt, hf⟩
+        · exact .inr ⟨i, hi, hge,
+            Nat.lt_of_lt_of_le h2 (Nat.le_of_eq (add_div_two_add_sub start k).symm), hf⟩
 
 theorem anyLTTR_eq_true {n : Nat} {f : (i : Nat) → i < n → Bool} :
-    anyLTTR n f = true ↔ ∃ i, ∃ h : i < n, f i h = true := by
-  rw [anyLTTR, anyLTTR_loop_eq_true n (Nat.le_refl n)]
-  exact ⟨fun ⟨i, h, _, hf⟩ => ⟨i, h, hf⟩, fun ⟨i, h, hf⟩ => ⟨i, h, by omega, hf⟩⟩
+    anyLTTR n f = true ↔ ∃ i, ∃ h : i < n, f i h = true :=
+  (anyLTTR_split_eq_true _ _ _ _).trans
+    ⟨fun ⟨i, h, _, _, hf⟩ => ⟨i, h, hf⟩,
+      fun ⟨i, h, hf⟩ => ⟨i, h, Nat.zero_le i, (Nat.zero_add n).symm ▸ h, hf⟩⟩
 
-/-- Tail-recursive runtime replacement for `decidableBallLT`. -/
-def decidableBallLTTR (n : Nat) (P : ∀ k, k < n → Prop) [∀ n h, Decidable (P n h)] :
+instance decidableBallLT (n : Nat) (P : ∀ k, k < n → Prop) [∀ n h, Decidable (P n h)] :
     Decidable (∀ n h, P n h) :=
-  decidable_of_iff (allLTTR n (fun i h => decide (P i h)) = true) <| by
-    rw [allLTTR_eq_true]
-    exact ⟨fun w i h => of_decide_eq_true (w i h), fun w i h => decide_eq_true (w i h)⟩
+  decidable_of_iff (allLTTR n (fun i h => decide (P i h)) = true) <| allLTTR_eq_true.trans
+    ⟨fun w i h => of_decide_eq_true (w i h), fun w i h => decide_eq_true (w i h)⟩
 
--- Keep this `@[csimp]` *before* the `Fin`/`≤` wrappers below: they reduce to `decidableBallLT`,
--- which is `noncomputable`, so they only compile once this tail-recursive replacement is
--- registered. Moving it later turns a wrapper into a "compiler IR check failed" / noncomputable
--- error rather than a silent regression.
-@[csimp] theorem decidableBallLT_eq_decidableBallLTTR :
-    @decidableBallLT = @decidableBallLTTR := by
-  funext n P H; exact Subsingleton.elim _ _
+@[deprecated decidableBallLT (since := "2026-10-05")]
+abbrev decidableBallLTTR := @decidableBallLT
 
 instance decidableForallFin (P : Fin n → Prop) [DecidablePred P] : Decidable (∀ i, P i) :=
   decidable_of_iff (∀ k h, P ⟨k, h⟩) ⟨fun m ⟨k, h⟩ => m k h, fun m k h => m ⟨k, h⟩⟩
@@ -1911,59 +1972,26 @@ instance decidableBallLE (n : Nat) (P : ∀ k, k ≤ n → Prop) [∀ n h, Decid
   decidable_of_iff (∀ (k) (h : k < succ n), P k (le_of_lt_succ h))
     ⟨fun m k h => m k (lt_succ_of_le h), fun m k _ => m k _⟩
 
--- `noncomputable`: replaced at runtime by the tail-recursive `decidableExistsLTTR` below.
-noncomputable instance decidableExistsLT [h : DecidablePred p] :
-    DecidablePred fun n => ∃ m : Nat, m < n ∧ p m
-  | 0 => isFalse (by simp only [not_lt_zero, false_and, exists_const, not_false_eq_true])
-  | n + 1 =>
-    @decidable_of_decidable_of_iff _ _ (@instDecidableOr _ _ (decidableExistsLT (p := p) n) (h n))
-      (by simp only [Nat.lt_succ_iff_lt_or_eq, or_and_right, exists_or, exists_eq_left])
+instance decidableExistsLT [h : DecidablePred p] :
+    DecidablePred fun n => ∃ m : Nat, m < n ∧ p m :=
+  fun n => decidable_of_iff (anyLTTR n (fun i _ => decide (p i)) = true) <| anyLTTR_eq_true.trans
+    ⟨fun ⟨i, h, hf⟩ => ⟨i, h, of_decide_eq_true hf⟩, fun ⟨i, h, hp⟩ => ⟨i, h, decide_eq_true hp⟩⟩
 
-/-- Tail-recursive runtime replacement for `decidableExistsLT`. -/
-def decidableExistsLTTR {p : Nat → Prop} [DecidablePred p] (n : Nat) :
-    Decidable (∃ m : Nat, m < n ∧ p m) :=
-  decidable_of_iff (anyLTTR n (fun i _ => decide (p i)) = true) <| by
-    rw [anyLTTR_eq_true]
-    exact ⟨fun ⟨i, h, hf⟩ => ⟨i, h, of_decide_eq_true hf⟩,
-           fun ⟨i, h, hp⟩ => ⟨i, h, decide_eq_true hp⟩⟩
-
--- Keep this `@[csimp]` *before* the wrappers below (`decidableExistsLE`, `decidableExistsFin`):
--- they reduce to the `noncomputable` `decidableExistsLT` and only compile once this is registered.
-@[csimp] theorem decidableExistsLT_eq_decidableExistsLTTR :
-    @decidableExistsLT = @decidableExistsLTTR := by
-  funext p inst n; exact Subsingleton.elim _ _
+@[deprecated decidableExistsLT (since := "2026-10-05")]
+abbrev decidableExistsLTTR := @decidableExistsLT
 
 instance decidableExistsLE [DecidablePred p] : DecidablePred fun n => ∃ m : Nat, m ≤ n ∧ p m :=
   fun n => decidable_of_iff (∃ m, m < n + 1 ∧ p m)
     (exists_congr fun _ => and_congr_left' Nat.lt_succ_iff)
 
 /-- Dependent version of `decidableExistsLT`. -/
--- `noncomputable`: replaced at runtime by the tail-recursive `decidableExistsLT'TR` below.
-noncomputable instance decidableExistsLT' {p : (m : Nat) → m < k → Prop} [I : ∀ m h, Decidable (p m h)] :
+instance decidableExistsLT' {p : (m : Nat) → m < k → Prop} [I : ∀ m h, Decidable (p m h)] :
     Decidable (∃ m : Nat, ∃ h : m < k, p m h) :=
-  match k, p, I with
-  | 0, _, _ => isFalse (by simp)
-  | (k + 1), p, I => @decidable_of_iff _ ((∃ m, ∃ h : m < k, p m (by omega)) ∨ p k (by omega))
-      ⟨by rintro (⟨m, h, w⟩ | w); exact ⟨m, by omega, w⟩; exact ⟨k, by omega, w⟩,
-        fun ⟨m, h, w⟩ => if h' : m < k then .inl ⟨m, h', w⟩ else
-          by obtain rfl := (by omega : m = k); exact .inr w⟩
-      (@instDecidableOr _ _
-        (decidableExistsLT' (p := fun m h => p m (by omega)) (I := fun m h => I m (by omega)))
-        inferInstance)
+  decidable_of_iff (anyLTTR k (fun i h => decide (p i h)) = true) <| anyLTTR_eq_true.trans
+    ⟨fun ⟨i, h, hf⟩ => ⟨i, h, of_decide_eq_true hf⟩, fun ⟨i, h, hp⟩ => ⟨i, h, decide_eq_true hp⟩⟩
 
-/-- Tail-recursive runtime replacement for `decidableExistsLT'`. -/
-def decidableExistsLT'TR {p : (m : Nat) → m < k → Prop} [∀ m h, Decidable (p m h)] :
-    Decidable (∃ m : Nat, ∃ h : m < k, p m h) :=
-  decidable_of_iff (anyLTTR k (fun i h => decide (p i h)) = true) <| by
-    rw [anyLTTR_eq_true]
-    exact ⟨fun ⟨i, h, hf⟩ => ⟨i, h, of_decide_eq_true hf⟩,
-           fun ⟨i, h, hp⟩ => ⟨i, h, decide_eq_true hp⟩⟩
-
--- Keep this `@[csimp]` *before* the wrapper below (`decidableExistsLE'`): it reduces to the
--- `noncomputable` `decidableExistsLT'` and only compiles once this is registered.
-@[csimp] theorem decidableExistsLT'_eq_decidableExistsLT'TR :
-    @decidableExistsLT' = @decidableExistsLT'TR := by
-  funext k p inst; exact Subsingleton.elim _ _
+@[deprecated decidableExistsLT' (since := "2026-10-05")]
+abbrev decidableExistsLT'TR := @decidableExistsLT'
 
 /-- Dependent version of `decidableExistsLE`. -/
 instance decidableExistsLE' {p : (m : Nat) → m ≤ k → Prop} [I : ∀ m h, Decidable (p m h)] :

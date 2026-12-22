@@ -3678,8 +3678,8 @@ return v___x_1265_;
 }
 else
 {
-lean_dec(v_pre_1203_);
 lean_dec_ref_known(v_pre_1202_, 2);
+lean_dec(v_pre_1203_);
 lean_dec_ref_known(v_pre_1201_, 2);
 lean_dec_ref_known(v_pre_1200_, 2);
 lean_dec_ref_known(v_declName_1199_, 2);

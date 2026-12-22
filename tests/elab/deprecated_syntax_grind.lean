@@ -12,7 +12,7 @@ macro_rules | `(grind| old_finish) => `(grind| finish)
 deprecated_syntax oldFinish "use `finish` instead" (since := "2026-10-20")
 
 /--
-warning: syntax 'oldFinish' has been deprecated: use `finish` instead
+warning: syntax `oldFinish` has been deprecated: use `finish` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -30,7 +30,7 @@ macro_rules
 deprecated_syntax oldRec "use `finish` instead" (since := "2026-10-20")
 
 /--
-warning: syntax 'oldRec' has been deprecated: use `finish` instead
+warning: syntax `oldRec` has been deprecated: use `finish` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -43,7 +43,7 @@ example (op : α → α → α) [Std.Associative op] (a b c d : α) :
 macro "wraps_old_finish" : grind => `(grind| old_finish)
 
 /--
-warning: syntax 'oldFinish' has been deprecated: use `finish` instead
+warning: syntax `oldFinish` has been deprecated: use `finish` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -56,7 +56,7 @@ example (op : α → α → α) [Std.Associative op] (a b c d : α) :
 deprecated_syntax Lean.Parser.Tactic.Grind.done "use `finish` instead" (since := "2026-10-20")
 
 /--
-warning: syntax 'Lean.Parser.Tactic.Grind.done' has been deprecated: use `finish` instead
+warning: syntax `Lean.Parser.Tactic.Grind.done` has been deprecated: use `finish` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/

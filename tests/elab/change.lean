@@ -73,7 +73,7 @@ example (α : Type) [LT α] (x : α) (h : x < x) : x < id x := by
 basic failure
 -/
 /--
-error: 'change' tactic failed, pattern
+error: `change` tactic failed, pattern
   m = ?_
 is not definitionally equal to target
   n = m
@@ -171,7 +171,7 @@ example (m n : Nat) : m + 2 = n := by
 conv `change` test failure
 -/
 /--
-error: 'change' tactic failed, pattern
+error: `change` tactic failed, pattern
   m + n
 is not definitionally equal to target
   m + 2

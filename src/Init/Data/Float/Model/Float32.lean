@@ -9,6 +9,7 @@ prelude
 public import Init.Data.Float.Model.Format.Valid
 public import Init.Data.Float.Model.Unpacked.Pack.Lemmas
 public import Init.Data.Float.Model.Unpacked.Operations
+public import Init.Data.Float.Model.Float
 
 -- This file is part of the logical model for floats which authors of float libraries
 -- need to rely on.
@@ -351,4 +352,15 @@ def ofScientific (m : Nat) (e : Int) : Float32.Model :=
 instance : Inhabited Float32.Model where
   default := ofNat 0
 
+/-- Converts a `Float32.Model` to a `Float.Model`. This conversion is exact. -/
+def toFloat (f : Float32.Model) : Float.Model :=
+  Float.Model.pack (f.unpack.convert Format.binary64)
+
 end Float32.Model
+
+/--
+Converts a `Float.Model` to a `Float32.Model`, rounding to nearest with ties to even. Values too
+large for `Float32.Model` become infinities.
+-/
+def Float.Model.toFloat32 (f : Float.Model) : Float32.Model :=
+  Float32.Model.pack (f.unpack.convert Float.Model.Format.binary32)

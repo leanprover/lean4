@@ -136,11 +136,15 @@ builtin_initialize sorryDepExt : SimplePersistentEnvExtension (Name × Name) (Na
     replay?       := some <| SimplePersistentEnvExtension.replayOfFilter (!·.contains ·.1) (fun s (f, g) => s.insert f g)
   }
 
-/-- Looks up the `sorryDep?` recorded for a declaration whose IR info may not be loaded. -/
-def findRecordedSorryDep? (env : Environment) (declName : Name) : Option Name :=
+/--
+Looks up the `sorryDep?` recorded for a declaration whose IR info may not be loaded. `modIdx?` is the
+imported module that declares `declName`, or `none` for the current module.
+-/
+def findRecordedSorryDep? (env : Environment) (declName : Name)
+    (modIdx? : Option ModuleIdx := env.getModuleIdxFor? declName) : Option Name :=
   let findAtSorted? (entries : Array (Name × Name)) :=
     entries.binSearch (declName, declName) (fun a b => Name.quickLt a.1 b.1) |>.map (·.2)
-  match env.getModuleIdxFor? declName with
+  match modIdx? with
   | some modIdx =>
     findAtSorted? (sorryDepExt.getModuleIREntries env modIdx) <|>
     findAtSorted? (sorryDepExt.getModuleEntries env modIdx) <|>
@@ -174,7 +178,7 @@ private def exportIREntries (env : Environment) : Array (Name × Array EnvExtens
     (modPkgExt.name, modPkg)]
 
 def findEnvDecl (env : Environment) (declName : Name) : Option Decl :=
-  Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.find?)
+  Compiler.LCNF.findExtEntry? env declMapExt declName findAtSorted? (·.2.get.find?)
 
 /-!
 The interpreter passes the module of a declaration it has resolved as the module index plus one, or
@@ -246,6 +250,14 @@ set_option compiler.exportBorrowAnnotation true in
 @[export lean_ir_get_export_name_at]
 private def getInterpExportNameAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
   exportAttr.getParam? env declName (decodeModIdx m)
+
+set_option compiler.exportBorrowAnnotation true in
+/-- Like `getSorryDep` for a declaration of the given module. -/
+@[export lean_ir_get_sorry_dep_at]
+private def getInterpSorryDepAt (env : @& Environment) (m : @& Nat) (declName : @& Name) : Option Name :=
+  match findInterpDeclAt env (decodeModIdx m) declName with
+  | some (.fdecl (info := { sorryDep? := some dep, .. }) ..) => some dep
+  | _ => findRecordedSorryDep? env declName (decodeModIdx m)
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_has_compile_error]

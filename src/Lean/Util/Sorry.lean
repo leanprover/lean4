@@ -6,7 +6,6 @@ Authors: Leonardo de Moura
 module
 
 prelude
-public import Lean.Util.FindExpr
 public import Lean.Declaration
 
 public section

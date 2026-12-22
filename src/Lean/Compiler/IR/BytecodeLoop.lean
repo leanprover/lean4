@@ -9,9 +9,9 @@ prelude
 public import Init.Data.UInt.Basic
 
 /-!
-The bytecode interpreter of `src/library/ir_bytecode.h` as a Lean function. It runs all bytecode
-unless `LEAN_BYTECODE_L1=0` selects the C++ handlers. `step` defines the meaning of each op over the
-primitives of a `Machine`, and `run` iterates `step` on the `Machine` of raw memory.
+The loop of the bytecode interpreter, see `src/library/ir_bytecode.h`. `step` defines the meaning of
+each op over the primitives of a `Machine`, and `run` iterates `step` on the `Machine` of raw
+memory.
 
 As an example, the instruction `load64 A B C` with the operands `A = 16`, `B = 8` and `C = 24` loads
 the 8-byte scalar at byte offset 24 of the object in slot 8 into slot 16, then continues with the
@@ -22,10 +22,10 @@ namespace Lean.IR.BytecodeLoop
 
 set_option autoImplicit false
 
-/-- The ops of `BC_OPS` in `src/library/bytecode/ops.h`, in that order, then `ext` for the `ext_f`
-ops that run in C, then the `ext_f` ops of `BC_L1_PRIMS` in `src/library/ir_bytecode.h`, in that
-order.
-The handler of each op in `src/library/bytecode/handlers.cpp` names its operands. -/
+/--
+The ops of the bytecode. The op `ext` runs a function of `lean.h` in C, see `lean_bc_ext`, and
+the op `ext_f` runs the function `f` of `lean.h` of a `Prim`. `step` gives the operands of each op.
+-/
 public inductive Op where
   | mov | movi | movk | load64 | load32 | load16 | load8 | store64 | store32 | store16 | store8
   | proj_inc | alloc_ctor | set_tag | reset | inc | inc_n | inc_ref | inc_ref_n | dec | dec_ref
@@ -57,8 +57,8 @@ public inductive Op where
   | ext_lean_array_uset | ext_lean_array_set | ext_lean_array_swap
   deriving Inhabited
 
-/-- the functions of `lean.h` that `step` runs as primitives, see `Op` -/
-inductive Prim where
+/-- the functions of `lean.h` that `step` runs itself, see `Op` -/
+public inductive Prim where
   | natAdd | natSub | natDecEq | natDecLt | natDecLe | uint32Add | uint32Sub | uint32DecEq
   | uint32DecLt | uint32ToNat | uint64DecEq | uint64DecLt | unboxUInt64 | boxUInt64 | arrayGetSize
   | arrayGetBorrowed | arrayFGetBorrowed | stringLength | natMul | natMod | intDecEq | uint32Mul
@@ -66,7 +66,7 @@ inductive Prim where
   | uint64ToUSize | usizeAdd | usizeSub | usizeLAnd | usizeDecLt | usizeOfNat | arrayUGetBorrowed
   | arrayUSet | arraySet | arraySwap
 
-@[inline] def Prim.arity : Prim → Nat
+@[inline] public def Prim.arity : Prim → Nat
   | .uint32ToNat | .unboxUInt64 | .boxUInt64 | .arrayGetSize | .stringLength | .uint64ToUSize
   | .usizeOfNat => 1
   | .arrayGetBorrowed | .arrayUSet | .arraySet | .arraySwap => 3
@@ -136,7 +136,7 @@ class Machine (σ : Type) where
   helper : σ → (f c : UInt64) → σ × UInt64
   /-- the native function `f` on the arguments `args i` for `i < m`, with a result of width `w` -/
   ncall : σ → (f : UInt64) → (m : Arity) → (w : Width) → (args : Nat → UInt64) → σ × UInt64
-  /-- the op `ext_f` -/
+  /-- the op `ext`, see `lean_bc_ext` -/
   ext : σ → σ
   /-- whether the constant site `i` holds its value, see `ldconst` -/
   isConstLoaded : σ → (i : UInt64) → Bool
@@ -181,7 +181,7 @@ closure.
 
 variable {σ : Type} [Machine σ] {α : Type}
 
-@[macro_inline] def slotOf (s : σ) (i : Nat) : UInt64 := slot s (opnd s i)
+@[macro_inline] def slotOf (s : σ) (i : Nat) : UInt64 := let s := s; slot s (opnd s i)
 @[macro_inline] def setSlotOf (s : σ) (i : Nat) (v : UInt64) : σ :=
   let s := s; setSlot s (opnd s i) v
 /-- the slot of operand `i₀ + i` -/
@@ -409,9 +409,36 @@ variable {σ : Type} [Machine σ] {α : Type}
   | .ext_lean_array_set => k <| primOp s .arraySet
   | .ext_lean_array_swap => k <| primOp s .arraySwap
 
-/-! The machine of raw memory. A state holds the registers of the C++ handlers; the memory is
-implicit. Every primitive with an effect returns the frame pointer `fp`, and every primitive takes
-the `fp` of the current state, so that the compiler keeps their order. -/
+/-! The constants that `src/library/ir_bytecode.h` shares, see `layoutMatches` -/
+
+/-- the size and the alignment of a value stack; its header is at `fp &&& ~~~(stackSize - 1)` -/
+public abbrev stackSize : UInt64 := 0x4000000
+/-- a frame that starts beyond this offset in its value stack overflows the stack -/
+public abbrev stackLimit : UInt64 := 0x3e00000
+/-- the largest frame -/
+public abbrev maxFrame : UInt64 := 0x80000
+/-- the return record of a call is in the `record` bytes before the frame of the callee -/
+public abbrev record : UInt64 := 32
+/-- the words of the op field of an instruction -/
+public abbrev opWords : UInt64 := 2
+/-- the size of a `bc_rt`, whose code is at offset 0 -/
+public abbrev rtSize : UInt64 := 24
+/-- the offset of the constant pool in a `bc_rt` -/
+public abbrev rtConstsOff : UInt64 := 8
+/-- the offset of the code of the op `link` in a `bc_rt` -/
+public abbrev rtLinkOff : UInt64 := 16
+
+/-- whether the constants of `src/library/ir_bytecode.h` are the ones above; a frame fits between
+`stackLimit` and the inaccessible last `guard` bytes of a value stack -/
+@[export lean_bc_layout_matches]
+def layoutMatches (size limit guard rec opw rt consts link : UInt64) : Bool :=
+  size == stackSize && limit == stackLimit && rec == record && opw == opWords && rt == rtSize &&
+    consts == rtConstsOff && link == rtLinkOff && maxFrame ≤ size - limit - guard
+
+/-! The machine of raw memory. A state holds the frame, the current instruction and constant pool,
+and the frame that the current entry from C started with; the memory is implicit. Every primitive
+with an effect returns the frame pointer `fp`, and every primitive takes the `fp` of the current
+state, so that the compiler keeps their order. -/
 
 namespace Raw
 
@@ -453,11 +480,12 @@ opaque allocCtor (fp tag m sz : UInt64) : UInt64
 opaque releaseFields (fp o m : UInt64) : UInt64
 @[extern c inline "(uint64_t)lean_alloc_closure((void *)#2, #3, #4)"]
 opaque allocClosure (fp f ar m : UInt64) : UInt64
+/-- stores the words 4 and 5 of the value stack header `h` as the fixed arguments 1 and 2 of `o` -/
 @[extern c inline "({ lean_object ** x_ = lean_closure_arg_cptr((lean_object *)#2); \
-  uint64_t * h_ = (uint64_t *)(#1 & ~(uint64_t)0x3ffffff); lean_inc((lean_object *)h_[4]); \
+  uint64_t * h_ = (uint64_t *)#3; lean_inc((lean_object *)h_[4]); \
   lean_inc((lean_object *)h_[5]); x_[1] = (lean_object *)h_[4]; x_[2] = (lean_object *)h_[5]; #1; \
   })"]
-opaque setCtx (fp o : UInt64) : UInt64
+opaque setCtx (fp o h : UInt64) : UInt64
 @[extern c inline "({ double d_; __builtin_memcpy(&d_, &#2, 8); (uint64_t)lean_box_float(d_); })"]
 opaque boxF64 (fp v : UInt64) : UInt64
 @[extern c inline "({ float f_; uint32_t u_ = (uint32_t)#2; __builtin_memcpy(&f_, &u_, 4); \
@@ -482,9 +510,9 @@ opaque apply3 (fp f a0 a1 a2 : UInt64) : UInt64
   (lean_object *)#4, (lean_object *)#5, (lean_object *)#6)"]
 opaque apply4 (fp f a0 a1 a2 a3 : UInt64) : UInt64
 /-- the `bc_rt` of the closure of `papply_m` at `ip` if it can enter its bytecode, else `0` -/
-@[extern "lean_bc_l1_papply_rt"] opaque papplyRt (fp ip m : UInt64) : UInt64
+@[extern "lean_bc_papply_rt"] opaque papplyRt (fp ip m : UInt64) : UInt64
 /-- writes the frame and the call record of the closure of `papply_m` at `ip`, then its `bc_rt` -/
-@[extern "lean_bc_l1_papply_enter"] opaque papplyEnter (fp ip kp m : UInt64) : UInt64
+@[extern "lean_bc_papply_enter"] opaque papplyEnter (fp ip kp m : UInt64) : UInt64
 @[extern c inline "((uint64_t (*)(uint64_t, uint64_t *))#2)(#3, (uint64_t *)#1)"]
 opaque helper (fp f c : UInt64) : UInt64
 @[extern c inline "((uint64_t (*)(void))#2)()"] opaque ncall0 (fp f : UInt64) : UInt64
@@ -525,21 +553,23 @@ opaque ncall12 (fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : UInt64) : UInt64
   (uint64_t *)#1); })"]
 opaque linkCall (fp rt : UInt64) : UInt64
 /-- a call from C: checks the stacks, then runs `run` with `base = fp` -/
-@[extern "lean_bc_l1_enter"] opaque enter (fp ip kp : UInt64) : UInt64
-/-- runs the `ext_f` op at `ip` and returns the next instruction -/
-@[extern "lean_bc_l1_ext"] opaque ext (fp ip : UInt64) : UInt64
-@[extern c inline "({ if (__builtin_expect((#2 & 0x3ffffff) > 0x3e00000, \
-  0)) { extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; \
-  })"]
-opaque checkStack (fp cfp : UInt64) : UInt64
+@[extern "lean_bc_enter"] opaque enter (fp ip kp : UInt64) : UInt64
+/-- runs the op `ext` at `ip` and returns the next instruction -/
+@[extern "lean_bc_ext"] opaque ext (fp ip : UInt64) : UInt64
+/-- throws a stack space exception if the offset `cfp &&& offMask` is greater than `limit` -/
+@[extern c inline "({ if (__builtin_expect((#2 & #3) > #4, 0)) { \
+  extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"]
+opaque checkStack (fp cfp offMask limit : UInt64) : UInt64
 @[extern c inline "(lean_internal_panic_unreachable(), (uint64_t)0)"]
 opaque unreachable (fp : UInt64) : UInt64
-@[extern c inline "({ extern char * bc_rt_table; (uint64_t)(bc_rt_table + 24 * #1); })"]
-opaque rtOf (i : UInt64) : UInt64
+/-- the address `bc_rt_table + off` -/
+@[extern c inline "({ extern char * bc_rt_table; (uint64_t)(bc_rt_table + #1); })"]
+opaque rtTableAt (off : UInt64) : UInt64
 @[extern c inline "__atomic_load_n((uint64_t *)(#1), __ATOMIC_ACQUIRE)"]
-opaque rtCode (rt : UInt64) : UInt64
-@[extern c inline "__atomic_load_n((uint64_t *)(#1) + 1, __ATOMIC_ACQUIRE)"]
-opaque rtConsts (rt : UInt64) : UInt64
+opaque ldAcquire (a : UInt64) : UInt64
+@[inline] def rtOf (i : UInt64) : UInt64 := rtTableAt (rtSize * i)
+@[inline] def rtCode (rt : UInt64) : UInt64 := ldAcquire rt
+@[inline] def rtConsts (rt : UInt64) : UInt64 := ldAcquire (rt + rtConstsOff)
 
 @[extern c inline "(uint64_t)lean_nat_add((lean_object *)#2, (lean_object *)#3)"]
 opaque natAdd (fp a0 a1 : UInt64) : UInt64
@@ -620,19 +650,16 @@ opaque arraySet (fp a0 a1 a2 : UInt64) : UInt64
   (lean_object *)#4)"]
 opaque arraySwap (fp a0 a1 a2 : UInt64) : UInt64
 
-/-- `BC_STACK_SIZE` is `2 ^ 26`: the value stack header is at `fp &&& stackMask` -/
-abbrev stackMask : UInt64 := ~~~0x3ffffff
-/-- `BC_RECORD`: the call record of a frame is in the 32 bytes before it -/
-abbrev record : UInt64 := 32
+/-- the value stack header is at `fp &&& stackMask` -/
+abbrev stackMask : UInt64 := ~~~(stackSize - 1)
 
-/-- the registers of the C++ handlers -/
 structure Regs where
   fp : UInt64
   ip : UInt64
   kp : UInt64
   base : UInt64
 
-@[inline] def Regs.opnd (s : Regs) (i : Nat) : UInt64 := code32 (s.ip + 8 + 4 * i.toUInt64)
+@[inline] def Regs.opnd (s : Regs) (i : Nat) : UInt64 := code32 (s.ip + 4 * (opWords + i.toUInt64))
 @[inline] def Regs.withFp (s : Regs) (fp : UInt64) : Regs := { s with fp }
 @[inline] def Regs.enter (s : Regs) (fp rt : UInt64) : Regs :=
   { s with fp, ip := rtCode rt, kp := rtConsts rt }
@@ -640,8 +667,8 @@ structure Regs where
 @[inline] instance : Machine Regs where
   op s := readOp s.ip
   opnd := Regs.opnd
-  next s n := { s with ip := s.ip + 4 * (2 + n.toUInt64) }
-  jump s i := { s with ip := jumpBy s.ip (s.ip + 8 + 4 * i.toUInt64) }
+  next s n := { s with ip := s.ip + 4 * (opWords + n.toUInt64) }
+  jump s i := { s with ip := jumpBy s.ip (s.ip + 4 * (opWords + i.toUInt64)) }
   slot s off := ld64 s.fp (s.fp + off)
   setSlot s off v := s.withFp (st64 s.fp (s.fp + off) v)
   moveSlots s m := s.withFp (moves s.fp s.ip m.toUInt64)
@@ -665,7 +692,7 @@ structure Regs where
   allocCtor s t m sz := let o := Raw.allocCtor s.fp t m sz; (s.withFp (after o s.fp), o)
   releaseFields s o m := s.withFp (Raw.releaseFields s.fp o m)
   allocClosure s f ar m := let o := Raw.allocClosure s.fp f ar m; (s.withFp (after o s.fp), o)
-  setCtx s o := s.withFp (Raw.setCtx s.fp o)
+  setCtx s o := s.withFp (Raw.setCtx s.fp o (s.fp &&& stackMask))
   boxFloat s v single :=
     let o := if single then boxF32 s.fp v else boxF64 s.fp v
     (s.withFp (after o s.fp), o)
@@ -717,11 +744,12 @@ structure Regs where
     (s.withFp (after r s.fp), r)
   pushCall s fn off dst n :=
     let cfp := s.fp + off
-    let fp := checkStack s.fp cfp
-    let fp := st64 fp (cfp - 32) fp
-    let fp := st64 fp (cfp - 24) s.kp
-    let fp := st64 fp (cfp - 16) (s.ip + 4 * (2 + n.toUInt64))
-    let fp := st64 fp (cfp - 8) (fp + dst)
+    let fp := checkStack s.fp cfp (stackSize - 1) stackLimit
+    let r := cfp - record
+    let fp := st64 fp r fp
+    let fp := st64 fp (r + 8) s.kp
+    let fp := st64 fp (r + 16) (s.ip + 4 * (opWords + n.toUInt64))
+    let fp := st64 fp (r + 24) (fp + dst)
     s.enter (after fp cfp) (rtOf fn)
   tailCall s fn := s.enter s.fp (rtOf fn)
   isBase s := s.fp == s.base
@@ -729,9 +757,9 @@ structure Regs where
     let r := s.fp - record
     let fp := st64 s.fp (ld64 s.fp (r + 24)) v
     { s with fp := after fp (ld64 fp r), ip := ld64 fp (r + 16), kp := ld64 fp (r + 8) }
-  isLinked s := rtCode (s.ip - 16) != s.ip
-  enterLinked s := s.enter s.fp (s.ip - 16)
-  linkCall s := let r := Raw.linkCall s.fp (s.ip - 16); (s.withFp (after r s.fp), r)
+  isLinked s := rtCode (s.ip - rtLinkOff) != s.ip
+  enterLinked s := s.enter s.fp (s.ip - rtLinkOff)
+  linkCall s := let r := Raw.linkCall s.fp (s.ip - rtLinkOff); (s.withFp (after r s.fp), r)
   unreachable s := Raw.unreachable s.fp
   prim s p args :=
     let r := match p with
@@ -775,7 +803,7 @@ structure Regs where
       | .arraySwap => Raw.arraySwap s.fp (args 0) (args 1) (args 2)
     (s.withFp (after r s.fp), r)
 
-@[export lean_bc_run_l1]
+@[export lean_bc_run]
 partial def run (fp ip kp base : UInt64) : UInt64 :=
   step (σ := Regs) ⟨fp, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
 

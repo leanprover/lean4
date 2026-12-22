@@ -16,7 +16,6 @@ add_library(
   const_cache.cpp
   llvm.cpp
   ir_interpreter.cpp
-  bytecode/handlers.cpp
   instantiate_mvars.cpp
 )
 
@@ -34,5 +33,3 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_6
   target_sources(library PRIVATE ${CMAKE_BINARY_DIR}/library/bytecode/ext_fns.h)
 endif()
 
-# the handlers of the bytecode interpreter: `-fomit-frame-pointer` keeps them free of stack frames
-set_source_files_properties(bytecode/handlers.cpp PROPERTIES COMPILE_OPTIONS "-O2;-fomit-frame-pointer;-Wno-unused-parameter")

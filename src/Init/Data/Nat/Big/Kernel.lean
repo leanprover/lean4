@@ -476,4 +476,38 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
           omega })
   else Res.oom ()
 
+/--
+`hi * 2^(64 l) + lo % 2^(64 l)`: the digits of `hi` above the low `l` digits of `lo`, in one
+buffer.
+-/
+@[inline, expose] public def joinDigits (hi lo : BigNat) (l : USize) : Res BigNat :=
+  if hi.usize == 0 then pure (slice lo 0 l)
+  else if h : (hi.n + l.toNat) * 8 ≤ maxBytes then
+    have hk := hi.usize_add_toNat' l h
+    let c := zeros (hi.usize + l) (by rw [hk]; exact h)
+    have hl8 : (l <<< 3).toNat = l.toNat * 8 := shiftLeft_toNat l (by have := maxBytes_lt; omega)
+    have hh8 : (hi.usize <<< 3).toNat = hi.n * 8 :=
+      by rw [shiftLeft_toNat hi.usize (by have := maxBytes_lt; rw [hi.usize_toNat]; omega),
+        hi.usize_toNat]
+    have hc : c.bytes.size = (hi.n + l.toNat) * 8 := by
+      simp only [c, bytes_zeros, size_replicate, hk]
+    let b := hi.bytes.copySlice 0 c.bytes (l <<< 3).toNat (hi.usize <<< 3).toNat
+    have hb : b.size = (hi.n + l.toNat) * 8 := by
+      rw [size_copySlice_le _ _ _ _ (by rw [hc, hl8, hh8]; omega)
+        (by rw [hh8]; exact hi.n_mul_eight_le), hc]
+    let k := clampHi lo l
+    have hk8 : (k.1 <<< 3).toNat = k.1.toNat * 8 :=
+      shiftLeft_toNat k.1 (by have := maxBytes_lt; have := k.2; omega)
+    pure (BigNat.normalize
+      { bytes := lo.bytes.copySlice 0 b 0 (k.1 <<< 3).toNat
+        size_mod := by
+          rw [size_copySlice_le _ _ _ _ (by rw [hb, hk8]; have := k.2; omega)
+            (by rw [hk8]; have := k.2; have := lo.n_mul_eight_le; omega), hb]
+          omega
+        size_le := by
+          rw [size_copySlice_le _ _ _ _ (by rw [hb, hk8]; have := k.2; omega)
+            (by rw [hk8]; have := k.2; have := lo.n_mul_eight_le; omega), hb]
+          omega })
+  else Res.oom ()
+
 end Lean.Runtime.Big

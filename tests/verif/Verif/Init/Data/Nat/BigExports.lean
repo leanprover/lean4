@@ -37,6 +37,6 @@ run_meta do
     unless ok do
       throwError "the export {sym} ({e}, applying {h}) has no theorem among {candidates}"
     checked := checked + 1
-  if checked < 57 then
+  if checked < 58 then
     throwError "only {checked} exports found in Init.Data.Nat.BigRuntime"
   logInfo m!"{checked} exports checked"

@@ -4,6 +4,7 @@ public import Init.Data.Nat.BigRuntime
 public import Verif.Init.Data.Nat.Big.Int
 public import Verif.Init.Data.Nat.Big.Decimal
 public import Verif.Init.Data.Nat.Big.Gcd
+public import Verif.Init.Data.Nat.Big.Sqrt
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
 import all Init.Data.ByteArray.Wide
@@ -824,6 +825,32 @@ public theorem natLog2_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap) :
     rw [hR.box_eq _ (by rw [log2USize_toNat]; lia), log2USize_toNat, hu]
   · obtain ⟨va, na, -⟩ := toBigNat_spec hR a ha
     rw [log2_spec _ na, va]
+
+public theorem size_sqrtBig (a : BigNat) : (sqrtBig a).get.bytes.size % 8 = 0 := by
+  unfold sqrtBig
+  split
+  · exact BigNat.size_ofUInt64 _
+  split
+  · exact BigNat.size_ofUInt64 _
+  · simp only [Res.bind_get, Res.pure_get]; exact size_shiftRight _ _
+
+/-- `natSqrt` computes `Nat.sqrt`. -/
+public theorem natSqrt_spec (hR : R.Lawful) (a : Nat) (ha : a < bigCap) :
+    R.natSqrt a = Nat.sqrt a := by
+  unfold natSqrt
+  split
+  · next h =>
+    have hu := unbox_toNat' hR a h
+    have hs := (hR.isScalar_iff a).mp h
+    have hlt := (R.unbox a).toNat_lt_size
+    have hle : Nat.sqrt a ≤ a := Nat.le_trans (Nat.le_mul_self _) (Nat.sqrt_le a)
+    have hw : (isqrtWord (R.unbox a).toUInt64).toUSize.toNat = Nat.sqrt a := by
+      rw [UInt64.toNat_toUSize, isqrtWord_spec, USize.toNat_toUInt64, hu,
+        Nat.mod_eq_of_lt (by rw [← USize.size_eq_two_pow]; lia)]
+    rw [hR.box_eq _ (by rw [hw]; lia), hw]
+  · obtain ⟨va, na, -⟩ := toBigNat_spec hR a ha
+    obtain ⟨v, n⟩ := sqrtBig_spec _ na (sqrtBig_ok _ na)
+    rw [ofBigNat_spec hR _ n (size_sqrtBig _), v, va]
 
 /-! ## Construction -/
 

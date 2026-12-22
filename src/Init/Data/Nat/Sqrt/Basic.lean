@@ -16,10 +16,11 @@ public section
 namespace Nat
 
 /--
-Integer square root function. Implemented via Newton's method.
+Integer square root function. Implemented via Newton's method; the runtime uses Zimmermann's
+Karatsuba square root on big numbers.
 -/
-@[expose]
-def sqrt (n : Nat) : Nat :=
+@[expose, extern "lean_nat_sqrt"]
+def sqrt (n : @& Nat) : Nat :=
   if n ≤ 1 then n else
   iter n (1 <<< ((n.log2 / 2) + 1))
 where

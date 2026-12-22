@@ -437,4 +437,51 @@ public theorem n_shiftLeft_le (a : BigNat) (sh : USize) :
     split <;> simp only [n_copyLoop, n_shlLoop, n_zeros, h2, hq] <;> omega
   · simp only [Res.oom, n_outOfMemory]; omega
 
+/-! ## Normalizing shift -/
+
+/-- `c[q + i] := a[i] << s | a[i-1] >> (64 - s)` for `i ≤ la`, as `shlLoop`, but skipping the top
+digit `q + la` if it does not fit into `c`. -/
+@[expose] public def shlLoopIn (a : BigNat) (la q : USize) (s : UInt64) (i : USize) (hla : la.toNat = a.n)
+    (prev : UInt64) (c : BigNat) (hc : q.toNat + la.toNat ≤ c.n) (_hi : i.toNat ≤ la.toNat) : BigNat :=
+  if h : i < la then
+    have hi' := USize.lt_iff_toNat_lt.mp h
+    have hqi : (q + i).toNat = q.toNat + i.toNat := toNat_add_of_lt_size (by
+      have := c.n_lt_size; omega)
+    let x := a.get i (by omega)
+    shlLoopIn a la q s (i+1) hla x (c.set (q + i) (by omega) ((x <<< s) ||| (prev >>> (64 - s))))
+      (by simp; omega) (by rw [toNat_succ_of_lt h]; omega)
+  else if h' : q.toNat + la.toNat < c.n then
+    have hql : (q + la).toNat = q.toNat + la.toNat := toNat_add_of_lt_size (by
+      have := c.n_lt_size; omega)
+    c.set (q + la) (by omega) (prev >>> (64 - s))
+  else c
+termination_by la.toNat - i.toNat
+decreasing_by rw [toNat_succ_of_lt h]; omega
+
+/--
+`a * 2^sh` in a buffer of `m` digits, meaningful for `a * 2^sh < 2^(64 m)`: unlike `shiftLeft`, this
+does not need a spare digit above the result, so it cannot run out of memory when the result fits.
+-/
+@[inline, expose] public def shiftLeftIn (a : BigNat) (sh m : USize) : Res BigNat :=
+  let q := sh >>> 6
+  let s := (sh &&& 63).toUInt64
+  if h : a.n + q.toNat ≤ m.toNat ∧ m.toNat * 8 ≤ maxBytes then
+    let c := zeros m h.2
+    have hc : c.n = m.toNat := by simp only [c, n_zeros]
+    pure (if s == 0 then copyLoop a a.usize q 0 (BigNat.usize_toNat a) c
+        (by rw [hc, BigNat.usize_toNat]; omega) (by simp)
+      else shlLoopIn a a.usize q s 0 (BigNat.usize_toNat a) 0 c
+        (by rw [hc, BigNat.usize_toNat]; omega) (by simp)).normalize
+  else Res.oom ()
+
+/-- The number of significant bits. -/
+@[inline, expose] public def bitLen (a : BigNat) : USize :=
+  let n := a.usize
+  if h : n = 0 then 0
+  else
+    have hn : 0 < n.toNat := by
+      have : n.toNat ≠ 0 := fun h' => h (USize.toNat_inj.mp (by simpa using h'))
+      omega
+    ((n - 1) <<< 6) + (a.get (n - 1) (by rw [toNat_pred hn, a.usize_toNat] at *; omega)).log2.toUSize + 1
+
 end Lean.Runtime.Big

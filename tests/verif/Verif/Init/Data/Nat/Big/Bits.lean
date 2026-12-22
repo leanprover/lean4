@@ -196,6 +196,34 @@ public theorem shr1_toNat (e : USize) : (e >>> 1).toNat = e.toNat / 2 := by
     rcases System.Platform.numBits_eq with h | h <;> simp [h]
   rw [USize.toNat_shiftRight, e1, Nat.shiftRight_eq_div_pow]
 
+/-! ## Bit length -/
+
+/-- `bitLen` computes the number of significant bits. -/
+public theorem bitLen_spec (b : BigNat) (hb : b.IsNorm) (hpos : 0 < b.val) :
+    (bitLen b).toNat = Nat.log2 b.val + 1 := by
+  have hn := b.n_pos_of_val_pos hpos
+  have hu : b.usize ≠ 0 := fun h => by
+    have := b.usize_toNat; rw [h] at this; simp at this; lia
+  have e : bitLen b = log2 b + 1 := by
+    unfold bitLen log2
+    simp only [hu, dite_false]
+  have hlt : Nat.log2 b.val < 64 * b.n := (Nat.log2_lt (by lia)).mpr b.val_lt
+  have := b.n_mul_32_lt
+  rw [e, toNat_succ_of_lt_size (by rw [log2_spec b hb]; lia), log2_spec b hb]
+
+public theorem bitLen_facts (b : BigNat) (hb : b.IsNorm) (hpos : 0 < b.val) :
+    1 ≤ (bitLen b).toNat ∧ (bitLen b).toNat ≤ 64 * b.n ∧ b.val < 2 ^ (bitLen b).toNat ∧
+      2 ^ ((bitLen b).toNat - 1) ≤ b.val := by
+  rw [bitLen_spec b hb hpos]
+  have hlt : Nat.log2 b.val < 64 * b.n := (Nat.log2_lt (by lia)).mpr b.val_lt
+  refine ⟨by lia, by lia, Nat.lt_log2_self, ?_⟩
+  rw [Nat.add_sub_cancel]
+  exact Nat.log2_self_le (by lia)
+
+public theorem maxBytes_lt' : maxBytes * 8 + 393216 < USize.size := by
+  have : USize.size = 2 ^ System.Platform.numBits := rfl
+  rcases System.Platform.numBits_eq with h | h <;> simp [maxBytes, this, h]
+
 /-! ## Numbers of at most two digits -/
 
 public theorem one_toNat : (1 : USize).toNat = 1 := by

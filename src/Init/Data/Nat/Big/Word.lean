@@ -14,9 +14,10 @@ import all Init.Data.ByteArray.Wide
 # Big natural numbers: digit operations
 
 The operations on 64-bit digits that the loops of the other modules are built from: addition with
-carry, subtraction with borrow, multiply-add and division of two digits by one; and Möller and
+carry, subtraction with borrow, multiply-add and division of two digits by one; Möller and
 Granlund's division of three digits by two with a reciprocal, its exact check, and the quotient
-digit estimates of long division. None of them allocates.
+digit estimates of long division; and the two- and three-digit divisions and reductions of the
+fixed-size square roots. None of them allocates.
 -/
 
 set_option compiler.extract_closed false
@@ -190,5 +191,104 @@ too small.
       (if q0 == 0 then q1 - 1 else q1, q0 - 1, ok)
     else (q1, q0, ok)
   else (a.1, b.1, ok)
+
+/-! ## Division of three words by two -/
+
+/--
+`(q, r1, r0)`, the quotient and remainder of `x2 * 2^128 + x1 * 2^64 + x0` by `t1 * 2^64 + t0`, for
+`x2 * 2^64 + x1 < t1 * 2^64 + t0` with `2^63 ≤ t1`: `trial`, which is at most one too big, and the
+remainder, corrected by adding `t` back if it is negative.
+-/
+@[inline, expose] public def div3by2 (x2 x1 x0 t1 t0 : UInt64) : UInt64 × UInt64 × UInt64 :=
+  let q := trial x2 x1 x0 t1 t0
+  let p0 := mulAdd q t0 0 0
+  let p1 := mulAdd q t1 p0.2 0
+  let d0 := subb x0 p0.1 0
+  let d1 := subb x1 p1.1 d0.2
+  let d2 := subb x2 p1.2 d1.2
+  let neg := d2.2 != 0
+  let e0 := addc d0.1 t0 0
+  let e1 := addc d1.1 t1 e0.2
+  (if neg then q - 1 else q, if neg then e1.1 else d1.1, if neg then e0.1 else d0.1)
+
+/-- A quotient digit `q` and a remainder `r2 * 2^128 + r1 * 2^64 + r0`. -/
+public structure Div4by3Result where
+  q : UInt64
+  r2 : UInt64
+  r1 : UInt64
+  r0 : UInt64
+
+/--
+The quotient and remainder of `x3 * 2^192 + x2 * 2^128 + x1 * 2^64 + x0` by the three words
+`t = t2 * 2^128 + t1 * 2^64 + t0`, for `x3 * 2^128 + x2 * 2^64 + x1 < t` with `2^63 ≤ t2`, as
+`div3by2`.
+-/
+@[inline, expose] public def div4by3 (x3 x2 x1 x0 t2 t1 t0 : UInt64) : Div4by3Result :=
+  let q := trial x3 x2 x1 t2 t1
+  let p0 := mulAdd q t0 0 0
+  let p1 := mulAdd q t1 p0.2 0
+  let p2 := mulAdd q t2 p1.2 0
+  let d0 := subb x0 p0.1 0
+  let d1 := subb x1 p1.1 d0.2
+  let d2 := subb x2 p2.1 d1.2
+  let d3 := subb x3 p2.2 d2.2
+  let neg := d3.2 != 0
+  let e0 := addc d0.1 t0 0
+  let e1 := addc d1.1 t1 e0.2
+  let e2 := addc d2.1 t2 e1.2
+  ⟨if neg then q - 1 else q, if neg then e2.1 else d2.1, if neg then e1.1 else d1.1,
+    if neg then e0.1 else d0.1⟩
+
+/--
+What `reduce2` returns for a remainder `r` and a root `t`: whether `t ≤ r` (`ge`), whether also
+`t ≤ r - t` (`bad`), and the two words `b1 * 2^64 + b0` of `r - t` or `r`, whichever `ge` says is
+below `t` unless `bad`.
+-/
+public structure Reduce2Result where
+  ge : Bool
+  bad : Bool
+  b1 : UInt64
+  b0 : UInt64
+
+/-- What `reduce3` returns: as `Reduce2Result`, with the three words `b2 * 2^128 + b1 * 2^64 + b0`. -/
+public structure Reduce3Result where
+  ge : Bool
+  bad : Bool
+  b2 : UInt64
+  b1 : UInt64
+  b0 : UInt64
+
+/--
+The reduction of the remainder `r = r2 * 2^128 + r1 * 2^64 + r0` of a root `t = t1 * 2^64 + t0`
+below `t`, as `Reduce2Result` describes.
+-/
+@[inline, expose] public def reduce2 (r2 r1 r0 t1 t0 : UInt64) : Reduce2Result :=
+  let s0 := subb r0 t0 0
+  let s1 := subb r1 t1 s0.2
+  let s2 := subb r2 0 s1.2
+  let ge := s2.2 == 0
+  let b0 := if ge then s0.1 else r0
+  let b1 := if ge then s1.1 else r1
+  let w0 := subb b0 t0 0
+  let w1 := subb b1 t1 w0.2
+  ⟨ge, ge && w1.2 == 0, b1, b0⟩
+
+/-- `reduce2` for a remainder of four words and a root of three. -/
+@[inline, expose] public def reduce3 (r3 r2 r1 r0 t2 t1 t0 : UInt64) : Reduce3Result :=
+  let s0 := subb r0 t0 0
+  let s1 := subb r1 t1 s0.2
+  let s2 := subb r2 t2 s1.2
+  let s3 := subb r3 0 s2.2
+  let ge := s3.2 == 0
+  let b0 := if ge then s0.1 else r0
+  let b1 := if ge then s1.1 else r1
+  let b2 := if ge then s2.1 else r2
+  let w0 := subb b0 t0 0
+  let w1 := subb b1 t1 w0.2
+  let w2 := subb b2 t2 w1.2
+  ⟨ge, ge && w2.2 == 0, b2, b1, b0⟩
+
+/-- The top bit `1` if `b`, as a digit. -/
+@[inline, expose] public def topBit (b : Bool) : UInt64 := (if b then 1 else 0 : UInt64) <<< 63
 
 end Lean.Runtime.Big

@@ -16,8 +16,11 @@ public section
 namespace Nat
 
 /--
-Integer square root function. Implemented via Newton's method; the runtime uses Zimmermann's
-Karatsuba square root on big numbers.
+Integer square root function.
+
+This definition, by Newton's method, is the logical model. Compiled code calls the runtime's
+`lean_nat_sqrt` on every input, small or big, which uses Zimmermann's Karatsuba square root on big
+numbers.
 -/
 @[expose, extern "lean_nat_sqrt"]
 def sqrt (n : @& Nat) : Nat :=

@@ -23,14 +23,14 @@ function. The variable `x_i` lives in the frame slot at byte offset `8 * (i - 1)
 follow the variables, and the last `record` bytes of the frame hold the return record of a call. As
 an example, `let x_3 : obj := proj[1] x_2; ret x_3` becomes
 
-  load64 16 8 16; ret 16
+  load_b8 16 8 16; ret 16
 
 because the field `1` of an object is at byte offset `8 + 8 * 1`.
 -/
 
 namespace Lean.IR.BytecodeLower
 
-open BytecodeLoop (Op Prim opWords)
+open BytecodeLoop (Op opWords)
 
 set_option autoImplicit false
 
@@ -103,48 +103,6 @@ def closureFixed : UInt32 := 3
 
 def boxUSizeOp : UInt32 := extOp "lean_box_usize"
 def unboxUSizeOp : UInt32 := extOp "lean_unbox_usize"
-
-/-- the `Prim` of the `lean.h` function `fn`, and its op -/
-def prim? : String → Option (Prim × Op)
-  | "lean_nat_add" => some (.natAdd, .ext_lean_nat_add)
-  | "lean_nat_sub" => some (.natSub, .ext_lean_nat_sub)
-  | "lean_nat_dec_eq" => some (.natDecEq, .ext_lean_nat_dec_eq)
-  | "lean_nat_dec_lt" => some (.natDecLt, .ext_lean_nat_dec_lt)
-  | "lean_nat_dec_le" => some (.natDecLe, .ext_lean_nat_dec_le)
-  | "lean_uint32_add" => some (.uint32Add, .ext_lean_uint32_add)
-  | "lean_uint32_sub" => some (.uint32Sub, .ext_lean_uint32_sub)
-  | "lean_uint32_dec_eq" => some (.uint32DecEq, .ext_lean_uint32_dec_eq)
-  | "lean_uint32_dec_lt" => some (.uint32DecLt, .ext_lean_uint32_dec_lt)
-  | "lean_uint32_to_nat" => some (.uint32ToNat, .ext_lean_uint32_to_nat)
-  | "lean_uint64_dec_eq" => some (.uint64DecEq, .ext_lean_uint64_dec_eq)
-  | "lean_uint64_dec_lt" => some (.uint64DecLt, .ext_lean_uint64_dec_lt)
-  | "lean_unbox_uint64" => some (.unboxUInt64, .ext_lean_unbox_uint64)
-  | "lean_box_uint64" => some (.boxUInt64, .ext_lean_box_uint64)
-  | "lean_array_get_size" => some (.arrayGetSize, .ext_lean_array_get_size)
-  | "lean_array_get_borrowed" => some (.arrayGetBorrowed, .ext_lean_array_get_borrowed)
-  | "lean_array_fget_borrowed" => some (.arrayFGetBorrowed, .ext_lean_array_fget_borrowed)
-  | "lean_string_length" => some (.stringLength, .ext_lean_string_length)
-  | "lean_nat_mul" => some (.natMul, .ext_lean_nat_mul)
-  | "lean_nat_mod" => some (.natMod, .ext_lean_nat_mod)
-  | "lean_int_dec_eq" => some (.intDecEq, .ext_lean_int_dec_eq)
-  | "lean_uint32_mul" => some (.uint32Mul, .ext_lean_uint32_mul)
-  | "lean_uint32_shift_right" => some (.uint32ShiftRight, .ext_lean_uint32_shift_right)
-  | "lean_uint32_dec_le" => some (.uint32DecLe, .ext_lean_uint32_dec_le)
-  | "lean_uint64_add" => some (.uint64Add, .ext_lean_uint64_add)
-  | "lean_uint64_mul" => some (.uint64Mul, .ext_lean_uint64_mul)
-  | "lean_uint64_xor" => some (.uint64Xor, .ext_lean_uint64_xor)
-  | "lean_uint64_shift_right" => some (.uint64ShiftRight, .ext_lean_uint64_shift_right)
-  | "lean_uint64_to_usize" => some (.uint64ToUSize, .ext_lean_uint64_to_usize)
-  | "lean_usize_add" => some (.usizeAdd, .ext_lean_usize_add)
-  | "lean_usize_sub" => some (.usizeSub, .ext_lean_usize_sub)
-  | "lean_usize_land" => some (.usizeLAnd, .ext_lean_usize_land)
-  | "lean_usize_dec_lt" => some (.usizeDecLt, .ext_lean_usize_dec_lt)
-  | "lean_usize_of_nat" => some (.usizeOfNat, .ext_lean_usize_of_nat)
-  | "lean_array_uget_borrowed" => some (.arrayUGetBorrowed, .ext_lean_array_uget_borrowed)
-  | "lean_array_uset" => some (.arrayUSet, .ext_lean_array_uset)
-  | "lean_array_set" => some (.arraySet, .ext_lean_array_set)
-  | "lean_array_swap" => some (.arraySwap, .ext_lean_array_swap)
-  | _ => none
 
 /-- the op number of `link`, see `bc_rt` -/
 @[export lean_bc_link_op] def linkOp (_ : Unit) : UInt32 := opNum .link
@@ -357,25 +315,19 @@ def isIntClass : IRType → LowerM Bool
   | .struct .. | .union .. => unsupported
   | _ => return true
 
-def loadOp : IRType → LowerM Op
-  | .float | .uint64 | .usize => return .load64
-  | .float32 | .uint32 => return .load32
-  | .uint16 => return .load16
-  | .uint8 => return .load8
-  | _ => unsupported
-
-def storeOp : IRType → LowerM Op
-  | .float | .uint64 | .usize => return .store64
-  | .float32 | .uint32 => return .store32
-  | .uint16 => return .store16
-  | .uint8 => return .store8
+/-- the position of the width of `ty` in the families `load_w` and `store_w`, for `emitN` -/
+def widthIdx : IRType → LowerM Nat
+  | .float | .uint64 | .usize => return 1
+  | .float32 | .uint32 => return 2
+  | .uint16 => return 3
+  | .uint8 => return 4
   | _ => unsupported
 
 def allocCtor (dst : UInt32) (c : @& CtorInfo) : LowerM Unit :=
   emit4 .alloc_ctor dst c.cidx.toUInt32 c.size.toUInt32 (scalarSize c)
 
 def storeFields (dst : UInt32) (args : @& Array Arg) : LowerM Unit := do
-  for h : i in *...args.size do emit3 .store64 dst (fieldOffset i) (← argSlot args[i])
+  for h : i in *...args.size do emit3 .store_b8 dst (fieldOffset i) (← argSlot args[i])
 
 /-- whether the op family `ctorn` or `reusen` covers `c` -/
 def hasCtorOp (c : @& CtorInfo) (args : @& Array Arg) : Bool :=
@@ -400,20 +352,20 @@ def emitExtCall (dst : UInt32) (op : UInt32) (args : @& Array Arg) : LowerM Unit
   slotsOf args
 
 /-- `dst := p args` -/
-def emitPrim (dst : UInt32) (p : @& Prim × Op) (args : @& Array Arg) : LowerM Unit := do
-  emit1 p.2 dst; slotsOf args
+def emitPrim (dst : UInt32) (p : Op) (args : @& Array Arg) : LowerM Unit := do
+  emit1 p dst; slotsOf args
 
-/-- the `Prim` of an `extern` declaration whose `lean.h` function takes `n` arguments -/
-def declPrim? (d : Decl) (n : Nat) : Option (Prim × Op) := do
-  let p ← prim? (← externCName? d)
-  if p.1.arity == n then some p else none
+/-- the op of an `extern` declaration whose `lean.h` function takes `n` arguments -/
+def externOp? (d : Decl) (n : Nat) : Option Op := do
+  let (op, arity) ← Op.ofExtern? (← externCName? d)
+  if arity == n then some op else none
 
 /-- `dst := addr args` for a native function of integer-class parameters -/
 def emitNativeCall (dst : UInt32) (addr : USize) (ret : @& IRType) (args : @& Array Arg) :
     LowerM Unit := do
   let variant := match ret with
     | .uint32 => 1 | .uint16 => 2 | .uint8 => 3 | _ => 0
-  emitN .ncall0_u64 (4 * args.size + variant + 1); word dst; frameEnd; slotsOf args
+  emitN .ncall_0_b8 (4 * args.size + variant + 1); word dst; frameEnd; slotsOf args
   const addr.toUInt64
 
 def symbol (fn : @& FunId) (mod : @& Name) : LowerM Symbol := do
@@ -440,7 +392,7 @@ def lowerCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Ar
   unless ps.size == args.size do unsupported
   if d.isExtern || sym.boxedAddr != 0 then
     let xs := nativeArgs ps args fun ty => ty.isVoid || d.isExtern && ty.isErased
-    if let some p := declPrim? d xs.size then
+    if let some p := externOp? d xs.size then
       return ← emitPrim dst p (← withTemps xs)
     if sym.ext != 0 then
       return ← emitExtCall dst sym.ext (← withTemps xs)
@@ -453,7 +405,7 @@ def lowerCall (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Ar
     let f ← fnIndex d
     if 1 ≤ args.size && args.size ≤ 8 then
       let xs ← withTemps args
-      emitN .pcall1 args.size; word dst; frameEnd; slotsOf xs; word f
+      emitN .pcall_1 args.size; word dst; frameEnd; slotsOf xs; word f
     else
       for h : i in *...args.size do
         match args[i] with
@@ -468,7 +420,7 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
   let n := args.size.toUInt32
   let storeArgs (fixed : UInt32) : LowerM Unit := do
     for h : i in *...args.size do
-      emit3 .store64 dst (closureOffset (i.toUInt32 + fixed)) (← argSlot args[i])
+      emit3 .store_b8 dst (closureOffset (i.toUInt32 + fixed)) (← argSlot args[i])
   if sym.boxedAddr != 0 then
     emit3 .alloc_closure dst arity n; const sym.boxedAddr.toUInt64
     storeArgs 0
@@ -480,7 +432,7 @@ def lowerPap (dst : UInt32) (fn : @& FunId) (mod : @& Name) (args : @& Array Arg
     const (cstubAddr (arity + closureFixed))
     let t ← temp
     emit1 .movk t; const (f.toUInt64 * 2 + 1)
-    emit3 .store64 dst (closureOffset 0) t
+    emit3 .store_b8 dst (closureOffset 0) t
     emit1 .set_ctx dst
     storeArgs closureFixed
 
@@ -501,14 +453,14 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
     if c.isScalar then emitConst dst (2 * c.cidx.toUInt64 + 1)
     else if hasCtorOp c args then
       let xs ← withTemps args
-      emitN .ctor1 args.size; word dst; word c.cidx.toUInt32; word (scalarSize c); slotsOf xs
+      emitN .ctor_1 args.size; word dst; word c.cidx.toUInt32; word (scalarSize c); slotsOf xs
     else allocCtor dst c; storeFields dst args
   | .reset n x => emit3 .reset dst (slot x) n.toUInt32
   | .reuse x c update args =>
     let x := slot x
     if hasCtorOp c args then
       let xs ← withTemps args
-      emitN .reuse1 args.size; word dst; word x
+      emitN .reuse_1 args.size; word dst; word x
       word (c.cidx.toUInt32 ||| if update then 0x100 else 0); word (scalarSize c); slotsOf xs
     else
       let alloc ← newLabel
@@ -521,8 +473,10 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
       allocCtor dst c
       place done
       storeFields dst args
-  | .proj i x | .uproj i x => emit3 .load64 dst (slot x) (fieldOffset i)
-  | .sproj n off x => emit3 (← loadOp ty) dst (slot x) (fieldOffset n + off.toUInt32)
+  | .proj i x | .uproj i x => emit3 .load_b8 dst (slot x) (fieldOffset i)
+  | .sproj n off x =>
+    emitN .load_b8 (← widthIdx ty)
+    word dst; word (slot x); word (fieldOffset n + off.toUInt32)
   | .fap fn args mod =>
     if args.isEmpty then
       let site ← newConstSite fn mod ty
@@ -542,7 +496,7 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
   | .box ty x =>
     match ty with
     | .uint8 | .uint16 | .uint32 => emit2 .box dst (slot x)
-    | .uint64 => emitPrim dst (.boxUInt64, .ext_lean_box_uint64) #[.var x]
+    | .uint64 => emitPrim dst .boxUInt64 #[.var x]
     | .usize => emitExtCall dst boxUSizeOp #[.var x]
     | .float => emit2 .box_float dst (slot x)
     | .float32 => emit2 .box_float32 dst (slot x)
@@ -551,7 +505,7 @@ def lowerExpr (dst : UInt32) (ty : @& IRType) (e : @& Expr) : LowerM Unit := do
   | .unbox x =>
     match ty with
     | .uint8 | .uint16 | .uint32 => emit2 .unbox dst (slot x)
-    | .uint64 => emitPrim dst (.unboxUInt64, .ext_lean_unbox_uint64) #[.var x]
+    | .uint64 => emitPrim dst .unboxUInt64 #[.var x]
     | .usize => emitExtCall dst unboxUSizeOp #[.var x]
     | .float => emit2 .unbox_float dst (slot x)
     | .float32 => emit2 .unbox_float32 dst (slot x)
@@ -578,10 +532,10 @@ def lowerTailCall (fn : @& FunId) (mod : @& Name) (args : @& Array Arg) : LowerM
   let params := (Array.range args.size).map (8 * ·.toUInt32)
   if fn == (← read).self then
     -- the label `0` is the entry of the function
-    moveThen .jmp_mov1 .jmp params args (target · 0)
+    moveThen .jmp_mov_1 .jmp params args (target · 0)
     return true
   let some f ← tailCallee fn mod args.size | return false
-  moveThen .tailcall_mov1 .tailcall params args fun _ => word f
+  moveThen .tailcall_mov_1 .tailcall params args fun _ => word f
   return true
 
 partial def lowerBody (b : @& FnBody) : LowerM Unit := do
@@ -605,11 +559,12 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
     lowerBody b
     place l
     lowerBody v
-  | .set x i y b => emit3 .store64 (slot x) (fieldOffset i) (← argSlot y); lowerBody b
+  | .set x i y b => emit3 .store_b8 (slot x) (fieldOffset i) (← argSlot y); lowerBody b
   | .setTag x cidx b => emit2 .set_tag (slot x) cidx.toUInt32; lowerBody b
-  | .uset x i y b => emit3 .store64 (slot x) (fieldOffset i) (slot y); lowerBody b
+  | .uset x i y b => emit3 .store_b8 (slot x) (fieldOffset i) (slot y); lowerBody b
   | .sset x i off y ty b =>
-    emit3 (← storeOp ty) (slot x) (fieldOffset i + off.toUInt32) (slot y)
+    emitN .store_b8 (← widthIdx ty)
+    word (slot x); word (fieldOffset i + off.toUInt32); word (slot y)
     lowerBody b
   | .inc x n c _ b =>
     let x := slot x
@@ -640,7 +595,7 @@ partial def lowerBody (b : @& FnBody) : LowerM Unit := do
   | .ret .erased => emit1 .reti 1
   | .jmp j args =>
     let some (some (l, ps)) := (← get).jps[j.idx]? | unsupported
-    moveThen .jmp_mov1 .jmp (ps.map (slot ·.x)) args (target · l)
+    moveThen .jmp_mov_1 .jmp (ps.map (slot ·.x)) args (target · l)
   | .unreachable => emit0 .unreachable
 
 /-! Functions -/

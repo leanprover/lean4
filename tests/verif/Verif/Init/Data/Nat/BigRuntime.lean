@@ -459,15 +459,15 @@ public theorem size_div (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     simp only [Res.map_ok, Res.map_get] at hok ⊢
     exact (size_divMod a b ha hb has hok).1
 
-public theorem size_lehmerWin (a b : BigNat) (ah al bh bl : UInt64) (S : DigitMat) (x y : BigNat)
-    (h : lehmerWin a b ah al bh bl = some (S, x, y)) :
+public theorem size_lehmerWin (a b : BigNat) (ah al bh bl : UInt64) (sa sb : BigNat) (S : DigitMat)
+    (x y : BigNat) (h : lehmerWin a b ah al bh bl sa sb = some (S, x, y)) :
     x.bytes.size % 8 = 0 ∧ y.bytes.size % 8 = 0 := by
   unfold lehmerWin at h
   dsimp only at h
   generalize hgcd2 _ _ _ _ = m at h
   split at h
   case isFalse => exact absurd h (by simp)
-  generalize lehmerLoop _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = r at h
+  generalize @dite (BigNat × BigNat × Bool) (maxUsize a b ≤ a.usize ∧ maxUsize a b ≤ b.usize) _ _ _ = r at h
   obtain ⟨c, d, ok⟩ := r
   simp only at h
   split at h
@@ -476,15 +476,14 @@ public theorem size_lehmerWin (a b : BigNat) (ah al bh bl : UInt64) (S : DigitMa
   obtain ⟨rfl, rfl, rfl⟩ := h
   exact ⟨BigNat.size_normalize _, BigNat.size_normalize _⟩
 
-public theorem size_lehmerStep (a b x y : BigNat) (h : lehmerStep a b = some (x, y)) :
-    x.bytes.size % 8 = 0 ∧ y.bytes.size % 8 = 0 := by
+public theorem size_lehmerStep (a b sa sb : BigNat) (r : GcdNext) (h : lehmerStep a b sa sb = some r) :
+    r.x.bytes.size % 8 = 0 ∧ r.y.bytes.size % 8 = 0 := by
   unfold lehmerStep at h
   split at h
   · rename_i S x' y' hw
     split at h
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact size_lehmerWin _ _ _ _ _ _ _ _ _ hw
+    · cases Option.some.inj h
+      exact size_lehmerWin _ _ _ _ _ _ _ _ _ _ _ hw
     · exact absurd h (by simp)
   · exact absurd h (by simp)
 
@@ -512,23 +511,26 @@ public theorem size_hgcdStep (a b x y : BigNat) (h : hgcdStep a b = some (x, y))
     exact size_applySplit _ _ _ _ _ _ _ _ h2
   · exact absurd h (by simp)
 
-public theorem size_reduceStep (a b : BigNat) (q : BigNat × BigNat) (h : reduceStep a b = some q) :
-    q.1.bytes.size % 8 = 0 ∧ q.2.bytes.size % 8 = 0 := by
-  obtain ⟨x, y⟩ := q
+public theorem size_reduceStep (a b sa sb : BigNat) (q : GcdNext) (h : reduceStep a b sa sb = some q) :
+    q.x.bytes.size % 8 = 0 ∧ q.y.bytes.size % 8 = 0 := by
   unfold reduceStep at h
   split at h
   · exact absurd h (by simp)
   split at h
   · split at h
-    · rename_i q hq
-      rw [Option.some.inj h] at hq
+    · rename_i x y hq
+      cases Option.some.inj h
       exact size_hgcdStep a b x y hq
-    · exact size_lehmerStep a b x y h
-  · exact size_lehmerStep a b x y h
+    · exact size_lehmerStep a b sa sb q h
+  · exact size_lehmerStep a b sa sb q h
 
-public theorem size_gcdStep (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcdStep a b).ok) :
-    (gcdStep a b).get.1.bytes.size % 8 = 0 ∧ (gcdStep a b).get.2.bytes.size % 8 = 0 := by
+public theorem size_remainderNotBelowDivisor :
+    (remainderNotBelowDivisor ()).bytes.size % 8 = 0 := BigNat.size_empty
+
+public theorem size_gcdStep (a b sa sb : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcdStep a b sa sb).ok) :
+    (gcdStep a b sa sb).get.x.bytes.size % 8 = 0 ∧
+      (gcdStep a b sa sb).get.y.bytes.size % 8 = 0 := by
   revert hok
   unfold gcdStep
   dsimp only
@@ -540,33 +542,33 @@ public theorem size_gcdStep (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
       · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
   · split
     · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
-    · generalize hp : reduceStep a b = p
+    · generalize hp : reduceStep a b sa sb = p
       split
       · next _ q =>
         intro _
-        exact size_reduceStep a b _ hp
+        exact size_reduceStep a b sa sb _ hp
       · split
         · simp only [Res.bind_ok, Res.bind_get]
           split
           · simp only [Res.pure_get, Res.pure_ok, and_true]
             exact fun hok => ⟨has, (size_divMod b a hb ha hbs hok).2⟩
-          · simp
+          · exact fun _ => ⟨size_remainderNotBelowDivisor, BigNat.size_empty⟩
         · simp only [Res.bind_ok, Res.bind_get]
           split
           · simp only [Res.pure_get, Res.pure_ok, and_true]
             exact fun hok => ⟨hbs, (size_divMod a b ha hb has hok).2⟩
-          · simp
+          · exact fun _ => ⟨size_remainderNotBelowDivisor, BigNat.size_empty⟩
 
-public theorem size_gcdLoop (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcdLoop a b).ok) :
-    (gcdLoop a b).get.bytes.size % 8 = 0 := by
-  fun_induction gcdLoop a b with
+public theorem size_gcdLoop (a b sa sb : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcdLoop a b sa sb).ok) :
+    (gcdLoop a b sa sb).get.bytes.size % 8 = 0 := by
+  fun_induction gcdLoop a b sa sb with
   | case1 => exact has
-  | case2 a b h0 ih =>
+  | case2 a b sa sb h0 ih =>
     simp only [Res.bind_ok, Res.bind_get, Res.attach_ok, Res.attach_get] at hok ⊢
     have hb0 : 0 < b.val := (usize_bne_zero_iff b hb).mp (by simpa using h0)
-    obtain ⟨n1, n2, -⟩ := gcdStep_spec a b ha hb hb0 hok.1
-    obtain ⟨s1, s2⟩ := size_gcdStep a b ha hb has hbs hok.1
+    obtain ⟨n1, n2, -⟩ := gcdStep_spec a b sa sb ha hb hb0 hok.1
+    obtain ⟨s1, s2⟩ := size_gcdStep a b sa sb ha hb has hbs hok.1
     exact ih ⟨_, rfl⟩ n1 n2 s1 s2 hok.2
 
 public theorem size_gcd (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
@@ -578,8 +580,8 @@ public theorem size_gcd (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
   · dsimp only
     split
     · exact fun _ => BigNat.size_ofUInt64 _
-    · exact size_gcdLoop a b ha hb has hbs
-  · exact size_gcdLoop a b ha hb has hbs
+    · exact size_gcdLoop a b a b ha hb has hbs
+  · exact size_gcdLoop a b a b ha hb has hbs
 
 public theorem size_powLoop (base : BigNat) (e : USize) (acc : BigNat)
     (hacc : acc.bytes.size % 8 = 0) : (powLoop base e acc).get.bytes.size % 8 = 0 := by

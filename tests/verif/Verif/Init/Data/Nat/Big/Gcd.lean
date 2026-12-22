@@ -154,26 +154,23 @@ public theorem gcd_of_det (a b c d u v w z : Nat) (hc : c + v * b = u * a) (hd :
 
 /-! ## Lehmer's step -/
 
-/-- One digit of the invariant of `lehmerLoop`. -/
-public theorem lehmer_inv_succ (c : BigNat) (x y : BigNat) (i : USize) (h) (u v k : UInt64)
+/-- One digit of the invariant of `lehmerLoop`, for the digits `xi` of `x` and `yi` of `y`. -/
+public theorem lehmer_inv_succ (c : BigNat) (x y : BigNat) (i : USize) (h) (u v k xi yi : UInt64)
+    (hx : xi.toNat = x.digit i.toNat) (hy : yi.toNat = y.digit i.toNat)
     (hu : u.toNat < 2 ^ 63) (hv : v.toNat < 2 ^ 63)
     (hinv : (c.valUpTo i.toNat : Int) + sval k * 2 ^ (64 * i.toNat) =
       u.toNat * x.valUpTo i.toNat - v.toNat * y.valUpTo i.toNat) :
-    let xi := getOr0 x i
-    let yi := getOr0 y i
     let sl := u * xi - v * yi + k
     let sh := u.mulHi xi - v.mulHi yi - (if u * xi < v * yi then 1 else 0) +
       (if k >>> 63 == 1 then 0xFFFFFFFFFFFFFFFF else 0) +
       (if sl < u * xi - v * yi then 1 else 0)
     ((c.set i h sl).valUpTo (i.toNat + 1) : Int) + sval sh * 2 ^ (64 * (i.toNat + 1)) =
       u.toNat * x.valUpTo (i.toNat + 1) - v.toNat * y.valUpTo (i.toNat + 1) := by
-  intro xi yi sl sh
+  intro sl sh
   have hs := lehmer_step u v xi yi k hu hv
   rw [BigNat.valUpTo_set_succ]
   simp only [BigNat.valUpTo]
   rw [show 64 * (i.toNat + 1) = 64 * i.toNat + 64 by lia, Int.pow_add]
-  have hx : xi.toNat = x.digit i.toNat := getOr0_toNat x i
-  have hy : yi.toNat = y.digit i.toNat := getOr0_toNat y i
   rw [← hx, ← hy]
   push_cast
   generalize ((2 : Nat) ^ (64 * i.toNat) : Int) = T at *
@@ -199,8 +196,45 @@ public theorem lehmerLoop_spec (x y : BigNat) (n : USize) (u v w z : UInt64)
   fun_induction lehmerLoop x y n u v w z i k1 k2 c d hc hd hi with
   | case1 i k1 k2 c d hc hd hi h hi' xi yi dl dh sl sh el eh fl fh ih =>
     have e := toNat_succ_of_lt h
-    obtain ⟨r1, r2, r3⟩ := ih (by rw [e]; exact lehmer_inv_succ c x y i _ u v k1 hu hv h1)
-      (by rw [e]; exact lehmer_inv_succ d y x i _ w z k2 hw hz h2)
+    obtain ⟨r1, r2, r3⟩ := ih (by
+        rw [e]; exact lehmer_inv_succ c x y i _ u v k1 _ _ (getOr0_toNat x i) (getOr0_toNat y i)
+          hu hv h1)
+      (by
+        rw [e]; exact lehmer_inv_succ d y x i _ w z k2 _ _ (getOr0_toNat y i) (getOr0_toNat x i)
+          hw hz h2)
+    exact ⟨by simpa using r1, by simpa using r2, r3⟩
+  | case2 i k1 k2 c d hc hd hi h =>
+    refine ⟨rfl, rfl, fun hok => ?_⟩
+    have hin : i.toNat = n.toNat := by have := not_lt_toNat h; lia
+    simp only [Bool.and_eq_true, beq_iff_eq] at hok
+    obtain ⟨rfl, rfl⟩ := hok
+    rw [sval_zero] at h1 h2
+    rw [← hin]
+    exact ⟨by simpa using h1, by simpa using h2⟩
+
+public theorem lehmerLoopFull_spec (x y : BigNat) (n : USize) (hx hy) (u v w z : UInt64)
+    (hu : u.toNat < 2 ^ 63) (hv : v.toNat < 2 ^ 63) (hw : w.toNat < 2 ^ 63)
+    (hz : z.toNat < 2 ^ 63) (i : USize) (k1 k2 : UInt64) (c d : BigNat) (hc hd hi)
+    (h1 : (c.valUpTo i.toNat : Int) + sval k1 * 2 ^ (64 * i.toNat) =
+      u.toNat * x.valUpTo i.toNat - v.toNat * y.valUpTo i.toNat)
+    (h2 : (d.valUpTo i.toNat : Int) + sval k2 * 2 ^ (64 * i.toNat) =
+      w.toNat * y.valUpTo i.toNat - z.toNat * x.valUpTo i.toNat) :
+    (lehmerLoopFull x y n hx hy u v w z i k1 k2 c d hc hd hi).1.n = c.n ∧
+      (lehmerLoopFull x y n hx hy u v w z i k1 k2 c d hc hd hi).2.1.n = d.n ∧
+      ((lehmerLoopFull x y n hx hy u v w z i k1 k2 c d hc hd hi).2.2 = true →
+        ((lehmerLoopFull x y n hx hy u v w z i k1 k2 c d hc hd hi).1.valUpTo n.toNat : Int) =
+            u.toNat * x.valUpTo n.toNat - v.toNat * y.valUpTo n.toNat ∧
+          ((lehmerLoopFull x y n hx hy u v w z i k1 k2 c d hc hd hi).2.1.valUpTo n.toNat : Int) =
+            w.toNat * y.valUpTo n.toNat - z.toNat * x.valUpTo n.toNat) := by
+  fun_induction lehmerLoopFull x y n hx hy u v w z i k1 k2 c d hc hd hi with
+  | case1 i k1 k2 c d hc hd hi h hi' xi yi dl dh sl sh el eh fl fh ih =>
+    have e := toNat_succ_of_lt h
+    obtain ⟨r1, r2, r3⟩ := ih (by
+        rw [e]; exact lehmer_inv_succ c x y i _ u v k1 _ _ (BigNat.get_toNat x i _)
+          (BigNat.get_toNat y i _) hu hv h1)
+      (by
+        rw [e]; exact lehmer_inv_succ d y x i _ w z k2 _ _ (BigNat.get_toNat y i _)
+          (BigNat.get_toNat x i _) hw hz h2)
     exact ⟨by simpa using r1, by simpa using r2, r3⟩
   | case2 i k1 k2 c d hc hd hi h =>
     refine ⟨rfl, rfl, fun hok => ?_⟩
@@ -482,8 +516,8 @@ public theorem mul_post (a0 b0 : Nat) (M N P : BigMat) (a b x y : BigNat)
 
 /-! ## Lehmer steps -/
 
-public theorem lehmerWin_spec (a b : BigNat) (ah al bh bl : UInt64) (S : DigitMat) (x y : BigNat)
-    (h : lehmerWin a b ah al bh bl = some (S, x, y)) :
+public theorem lehmerWin_spec (a b : BigNat) (ah al bh bl : UInt64) (sa sb : BigNat) (S : DigitMat)
+    (x y : BigNat) (h : lehmerWin a b ah al bh bl sa sb = some (S, x, y)) :
     S.u00.toNat < 2 ^ 63 ∧ S.u01.toNat < 2 ^ 63 ∧ S.u10.toNat < 2 ^ 63 ∧ S.u11.toNat < 2 ^ 63 ∧
       S.u00.toNat * S.u11.toNat = S.u01.toNat * S.u10.toNat + 1 ∧ x.IsNorm ∧ y.IsNorm ∧
       a.val = S.u00.toNat * x.val + S.u01.toNat * y.val ∧
@@ -499,21 +533,32 @@ public theorem lehmerWin_spec (a b : BigNat) (ah al bh bl : UInt64) (S : DigitMa
   obtain ⟨h00, h01, h10, h11⟩ := lt_of_or_shr _ _ _ _ hlt
   have hdet := detOne_spec m h00 h01 h10 h11 hdet
   have hn := maxUsize_toNat a b
-  obtain ⟨n1, n2, hv⟩ := lehmerLoop_spec a b (maxUsize a b) m.u11 m.u01 m.u00 m.u10 h11 h01 h00 h10
-    0 0 0 (BigNat.zeros (maxUsize a b) (maxUsize_le a b))
-    (BigNat.zeros (maxUsize a b) (maxUsize_le a b))
-    (by simp) (by simp) (by simp) (by simp [BigNat.valUpTo, sval_zero])
-    (by simp [BigNat.valUpTo, sval_zero])
-  revert n1 n2 hv h
-  generalize lehmerLoop _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = r
+  generalize hr : @dite (BigNat × BigNat × Bool) (maxUsize a b ≤ a.usize ∧ maxUsize a b ≤ b.usize) _ _ _ = r at h
+  obtain ⟨n1, n2, hv⟩ : r.1.n = (maxUsize a b).toNat ∧ r.2.1.n = (maxUsize a b).toNat ∧
+      (r.2.2 = true →
+        (r.1.valUpTo (maxUsize a b).toNat : Int) =
+            m.u11.toNat * a.valUpTo (maxUsize a b).toNat -
+              m.u01.toNat * b.valUpTo (maxUsize a b).toNat ∧
+          (r.2.1.valUpTo (maxUsize a b).toNat : Int) =
+            m.u00.toNat * b.valUpTo (maxUsize a b).toNat -
+              m.u10.toNat * a.valUpTo (maxUsize a b).toNat) := by
+    subst hr
+    split
+    · obtain ⟨r1, r2, r3⟩ := lehmerLoopFull_spec a b (maxUsize a b) _ _ m.u11 m.u01 m.u00 m.u10
+        h11 h01 h00 h10 0 0 0 _ _ _ _ _ (by simp [BigNat.valUpTo, sval_zero])
+        (by simp [BigNat.valUpTo, sval_zero])
+      exact ⟨r1.trans (n_scratch ..), r2.trans (n_scratch ..), r3⟩
+    · obtain ⟨r1, r2, r3⟩ := lehmerLoop_spec a b (maxUsize a b) m.u11 m.u01 m.u00 m.u10
+        h11 h01 h00 h10 0 0 0 _ _ _ _ _ (by simp [BigNat.valUpTo, sval_zero])
+        (by simp [BigNat.valUpTo, sval_zero])
+      exact ⟨r1.trans (n_scratch ..), r2.trans (n_scratch ..), r3⟩
+  clear hr
   obtain ⟨c, d, ok⟩ := r
-  intro h n1 n2 hv
   simp only at h n1 n2 hv
   split at h
   case isFalse => exact absurd h (by simp)
   rename_i hok
   obtain ⟨hc, hd⟩ := hv hok
-  simp only [BigNat.n_zeros] at n1 n2
   have va : a.valUpTo (maxUsize a b).toNat = a.val := BigNat.valUpTo_of_n_le _ _ (by lia)
   have vb : b.valUpTo (maxUsize a b).toNat = b.val := BigNat.valUpTo_of_n_le _ _ (by lia)
   have vc : c.valUpTo (maxUsize a b).toNat = c.val := by rw [BigNat.val, n1]
@@ -535,13 +580,13 @@ public theorem lehmerWin_spec (a b : BigNat) (ah al bh bl : UInt64) (S : DigitMa
     ?_⟩ <;>
     rw [BigNat.val_normalize, BigNat.val_normalize] <;> assumption
 
-public theorem lehmerTop_spec (a b : BigNat) (n : USize) (S : DigitMat) (x y : BigNat)
-    (h : lehmerTop a b n = some (S, x, y)) :
+public theorem lehmerTop_spec (a b : BigNat) (n : USize) (sa sb : BigNat) (S : DigitMat)
+    (x y : BigNat) (h : lehmerTop a b n sa sb = some (S, x, y)) :
     S.u00.toNat < 2 ^ 63 ∧ S.u01.toNat < 2 ^ 63 ∧ S.u10.toNat < 2 ^ 63 ∧ S.u11.toNat < 2 ^ 63 ∧
       S.u00.toNat * S.u11.toNat = S.u01.toNat * S.u10.toNat + 1 ∧ x.IsNorm ∧ y.IsNorm ∧
       a.val = S.u00.toNat * x.val + S.u01.toNat * y.val ∧
       b.val = S.u10.toNat * x.val + S.u11.toNat * y.val :=
-  lehmerWin_spec _ _ _ _ _ _ _ _ _ h
+  lehmerWin_spec _ _ _ _ _ _ _ _ _ _ _ h
 
 public theorem compare_ne_gt {a b : Nat} : (compare a b != .gt) = true ↔ a ≤ b := by
   rw [bne_iff_ne, ne_eq, Nat.compare_eq_gt]; lia
@@ -550,18 +595,17 @@ public theorem compare_eq_lt' {a b : Nat} : (compare a b == .lt) = true ↔ a < 
   rw [beq_iff_eq, Nat.compare_eq_lt]
 
 /-- A successful Lehmer step preserves the greatest common divisor and makes progress. -/
-public theorem lehmerStep_spec (a b x y : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (h : lehmerStep a b = some (x, y)) :
-    x.IsNorm ∧ y.IsNorm ∧ Nat.gcd x.val y.val = Nat.gcd a.val b.val ∧ x.val ≤ a.val ∧
-      y.val ≤ b.val ∧ (x.val < a.val ∨ y.val < b.val) := by
+public theorem lehmerStep_spec (a b sa sb : BigNat) (r : GcdNext) (ha : a.IsNorm) (hb : b.IsNorm)
+    (h : lehmerStep a b sa sb = some r) :
+    r.x.IsNorm ∧ r.y.IsNorm ∧ Nat.gcd r.x.val r.y.val = Nat.gcd a.val b.val ∧ r.x.val ≤ a.val ∧
+      r.y.val ≤ b.val ∧ (r.x.val < a.val ∨ r.y.val < b.val) := by
   unfold lehmerStep at h
   split at h
   · rename_i S x' y' hw
     split at h
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+    · cases Option.some.inj h
       rename_i hcmp
-      obtain ⟨-, -, -, -, hdet, nx, ny, fa, fb⟩ := lehmerTop_spec _ _ _ _ _ _ hw
+      obtain ⟨-, -, -, -, hdet, nx, ny, fa, fb⟩ := lehmerTop_spec _ _ _ _ _ _ _ _ hw
       rw [cmp_spec _ _ nx ha, cmp_spec _ _ ny hb] at hcmp
       simp only [Bool.and_eq_true, Bool.or_eq_true, compare_ne_gt, compare_eq_lt'] at hcmp
       obtain ⟨hx, hy⟩ := inv_of_fwd _ _ _ _ _ _ _ _ hdet fa fb
@@ -569,8 +613,8 @@ public theorem lehmerStep_spec (a b x y : BigNat) (ha : a.IsNorm) (hb : b.IsNorm
     · exact absurd h (by simp)
   · exact absurd h (by simp)
 
-public theorem hgcdLehmer_spec (s : USize) (a b : BigNat) (S : DigitMat) (x y : BigNat)
-    (h : hgcdLehmer s a b = some (S, x, y)) :
+public theorem hgcdLehmer_spec (s : USize) (a b sa sb : BigNat) (S : DigitMat) (x y : BigNat)
+    (h : hgcdLehmer s a b sa sb = some (S, x, y)) :
     S.u00.toNat < 2 ^ 63 ∧ S.u01.toNat < 2 ^ 63 ∧ S.u10.toNat < 2 ^ 63 ∧ S.u11.toNat < 2 ^ 63 ∧
       S.u00.toNat * S.u11.toNat = S.u01.toNat * S.u10.toNat + 1 ∧ x.IsNorm ∧ y.IsNorm ∧
       a.val = S.u00.toNat * x.val + S.u01.toNat * y.val ∧
@@ -585,8 +629,8 @@ public theorem hgcdLehmer_spec (s : USize) (a b : BigNat) (S : DigitMat) (x y : 
     · simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl, rfl⟩ := h
       split at hw
-      · exact lehmerWin_spec _ _ _ _ _ _ _ _ _ hw
-      · exact lehmerTop_spec _ _ _ _ _ _ hw
+      · exact lehmerWin_spec _ _ _ _ _ _ _ _ _ _ _ hw
+      · exact lehmerTop_spec _ _ _ _ _ _ _ _ hw
     · exact absurd h (by simp)
   · exact absurd h (by simp)
 
@@ -635,33 +679,33 @@ public theorem euclidStep_post (s : USize) (a0 b0 : Nat) (M : BigMat) (a b : Big
       · rw [hb0]; rw [← haq]; grind
 
 public theorem hgcdBase_post (s : USize) (a0 b0 : Nat) : ∀ (fuel : Nat) (a b : BigNat) (M : BigMat)
-    (r : BigMat × BigNat × BigNat), HgcdPost a0 b0 (M, a, b) → hgcdBase s fuel a b M = some r →
-      HgcdPost a0 b0 r := by
+    (sa sb : BigNat) (r : BigMat × BigNat × BigNat), HgcdPost a0 b0 (M, a, b) →
+      hgcdBase s fuel a b M sa sb = some r → HgcdPost a0 b0 r := by
   intro fuel
   induction fuel with
   | zero =>
-    intro a b M r hM h
+    intro a b M sa sb r hM h
     simp only [hgcdBase, Option.some.injEq] at h
     subst h; exact hM
   | succ fuel ih =>
-    intro a b M r hM h
+    intro a b M sa sb r hM h
     simp only [hgcdBase] at h
     split at h
     · simp only [Option.some.injEq] at h
       subst h; exact hM
     split at h
     · rename_i S x y hl
-      obtain ⟨h00, h01, h10, h11, hdet, nx, ny, ha, hb⟩ := hgcdLehmer_spec s a b S x y hl
+      obtain ⟨h00, h01, h10, h11, hdet, nx, ny, ha, hb⟩ := hgcdLehmer_spec s a b sa sb S x y hl
       simp only [bind, Option.bind_eq_some_iff] at h
       obtain ⟨M', hM', h⟩ := h
-      exact ih x y M' r
+      exact ih x y M' a b r
         (mulDigit_post a0 b0 M a b x y S M' hM h00 h01 h10 h11 hdet nx ny ha hb hM') h
     · simp only [bind, Option.bind_eq_some_iff] at h
       obtain ⟨⟨ok, M', a', b'⟩, he, h⟩ := h
       have := euclidStep_post s a0 b0 M a b hM _ he
       dsimp only at h this
       split at h
-      · exact ih a' b' M' r this h
+      · exact ih a' b' M' _ _ r this h
       · simp only [Option.some.injEq] at h
         subst h; exact hM
 
@@ -746,7 +790,7 @@ public theorem hgcd_post : ∀ (fuel : Nat) (a b : BigNat) (r : BigMat × BigNat
     · simp only [Option.some.injEq] at h
       subst h; exact one_post a b ha hb
     split at h
-    · exact hgcdBase_post _ _ _ _ _ _ _ r (one_post a b ha hb) h
+    · exact hgcdBase_post _ _ _ _ _ _ _ _ _ r (one_post a b ha hb) h
     simp only [bind, pure, Option.bind_eq_some_iff] at h
     obtain ⟨⟨M₁, α, β⟩, h1, h⟩ := h
     obtain ⟨vas, nas⟩ := slice_hi a ((maxUsize a b >>> 1) + 1) (maxUsize a b) (by lia)
@@ -820,14 +864,14 @@ public theorem pos_of_one_lt (a : BigNat) (ha : a.IsNorm) (h : 1 < a.n) : 0 < a.
   lia
 
 /-- What a step of `gcd` computes. -/
-@[expose] public def GcdStepPost (a b : BigNat) (r : BigNat × BigNat) : Prop :=
-  r.1.IsNorm ∧ r.2.IsNorm ∧ Nat.gcd r.1.val r.2.val = Nat.gcd a.val b.val ∧
-    r.1.val + 2 * r.2.val < a.val + 2 * b.val ∧ (r.1.val ≤ a.val ∨ r.1.val ≤ b.val) ∧
-    (r.2.val ≤ a.val ∨ r.2.val ≤ b.val)
+@[expose] public def GcdStepPost (a b : BigNat) (r : GcdNext) : Prop :=
+  r.x.IsNorm ∧ r.y.IsNorm ∧ Nat.gcd r.x.val r.y.val = Nat.gcd a.val b.val ∧
+    r.x.val + 2 * r.y.val < a.val + 2 * b.val ∧ (r.x.val ≤ a.val ∨ r.x.val ≤ b.val) ∧
+    (r.y.val ≤ a.val ∨ r.y.val ≤ b.val)
 
-public theorem gcdDigit_post (a b : BigNat) (x y : UInt64) (hb : 0 < b.val)
+public theorem gcdDigit_post (a b : BigNat) (x y : UInt64) (sa sb : BigNat) (hb : 0 < b.val)
     (h : Nat.gcd x.toNat y.toNat = Nat.gcd a.val b.val) :
-    GcdStepPost a b (ofUInt64 (gcdDigit x y), BigNat.empty) := by
+    GcdStepPost a b ⟨ofUInt64 (gcdDigit x y), BigNat.empty, sa, sb⟩ := by
   obtain ⟨v, n⟩ := val_ofUInt64 (gcdDigit x y)
   rw [gcdDigit_toNat, h] at v
   have := Nat.gcd_le_right a.val hb
@@ -835,8 +879,8 @@ public theorem gcdDigit_post (a b : BigNat) (x y : UInt64) (hb : 0 < b.val)
     simp only [v, BigNat.val_empty, Nat.gcd_zero_right] <;> lia
 
 /-- A step of `gcd` preserves the greatest common divisor and makes progress. -/
-public theorem gcdStep_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hb0 : 0 < b.val)
-    (hok : (gcdStep a b).ok) : GcdStepPost a b (gcdStep a b).get := by
+public theorem gcdStep_spec (a b sa sb : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hb0 : 0 < b.val)
+    (hok : (gcdStep a b sa sb).ok) : GcdStepPost a b (gcdStep a b sa sb).get := by
   revert hok
   unfold gcdStep
   dsimp only
@@ -848,7 +892,7 @@ public theorem gcdStep_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hb0 
     · next h2 =>
       rw [usize_le_one] at h2
       intro _
-      exact gcdDigit_post a b _ _ hb0 (by rw [va, val_of_n_le_one b h2])
+      exact gcdDigit_post a b _ _ _ _ hb0 (by rw [va, val_of_n_le_one b h2])
     · split
       · next h0 =>
         intro _
@@ -862,7 +906,7 @@ public theorem gcdStep_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hb0 
           have : low64 a ≠ 0 := by simpa using h0
           have : (low64 a).toNat ≠ 0 := fun h' => this (UInt64.toNat_inj.mp (by rw [h']; rfl))
           lia
-        apply gcdDigit_post a b _ _ hb0
+        apply gcdDigit_post a b _ _ _ _ hb0
         rw [(val_divModSmall b _ h0').2.1, va, Nat.gcd_comm, ← Nat.gcd_rec]
   · next h1 =>
     rw [usize_le_one] at h1
@@ -871,31 +915,30 @@ public theorem gcdStep_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hb0 
       rw [usize_le_one] at h2
       intro _
       have vb := val_of_n_le_one b h2
-      apply gcdDigit_post a b _ _ hb0
+      apply gcdDigit_post a b _ _ _ _ hb0
       rw [(val_divModSmall a _ (by lia)).2.1, vb, Nat.gcd_comm, ← Nat.gcd_rec, Nat.gcd_comm]
     · next h2 =>
       rw [usize_le_one] at h2
       have ha0 := pos_of_one_lt a ha (by lia)
-      generalize hp : reduceStep a b = p
-      have hp' : ∀ x y, p = some (x, y) → x.IsNorm ∧ y.IsNorm ∧
-          Nat.gcd x.val y.val = Nat.gcd a.val b.val ∧ x.val ≤ a.val ∧ y.val ≤ b.val ∧
-            (x.val < a.val ∨ y.val < b.val) := by
-        intro x y hq; subst hq; unfold reduceStep at hp; split at hp
+      generalize hp : reduceStep a b sa sb = p
+      have hp' : ∀ r, p = some r → r.x.IsNorm ∧ r.y.IsNorm ∧
+          Nat.gcd r.x.val r.y.val = Nat.gcd a.val b.val ∧ r.x.val ≤ a.val ∧ r.y.val ≤ b.val ∧
+            (r.x.val < a.val ∨ r.y.val < b.val) := by
+        intro r hq; subst hq; unfold reduceStep at hp; split at hp
         · exact absurd hp (by simp)
         split at hp
         · split at hp
-          · rename_i q hq
-            rw [Option.some.inj hp] at hq
+          · rename_i x y hq
+            cases Option.some.inj hp
             exact hgcdStep_spec a b x y ha hb hq
-          · exact lehmerStep_spec a b x y ha hb hp
-        · exact lehmerStep_spec a b x y ha hb hp
+          · exact lehmerStep_spec a b sa sb r ha hb hp
+        · exact lehmerStep_spec a b sa sb r ha hb hp
       split
       · next _ q =>
         intro _
-        obtain ⟨x, y⟩ := q
-        obtain ⟨nx, ny, hg, hx, hy, hxy⟩ := hp' x y rfl
+        obtain ⟨nx, ny, hg, hx, hy, hxy⟩ := hp' q rfl
         simp only [Res.pure_get]
-        refine ⟨nx, ny, hg, ?_, ?_, ?_⟩ <;> dsimp only <;> lia
+        refine ⟨nx, ny, hg, ?_, ?_, ?_⟩ <;> lia
       · split
         · next hlt =>
           rw [cmp_spec _ _ ha hb] at hlt
@@ -909,7 +952,13 @@ public theorem gcdStep_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hb0 
             refine ⟨ha, nr, ?_, ?_, ?_, ?_⟩ <;> simp only [hr]
             · rw [Nat.gcd_comm, ← Nat.gcd_rec]
             all_goals lia
-          · simp
+          · -- `remainderNotBelowDivisor` is unreachable
+            next hc =>
+            simp only [Res.pure_ok, and_true]
+            intro hok
+            obtain ⟨-, hr, -, nr⟩ := divMod_spec b a hb ha hok
+            rw [cmp_spec _ _ nr ha, hr, Nat.compare_eq_lt.mpr (Nat.mod_lt _ ha0)] at hc
+            exact absurd rfl hc
         · next hlt =>
           rw [cmp_spec _ _ ha hb] at hlt
           simp only [beq_iff_eq, Nat.compare_eq_lt] at hlt
@@ -922,11 +971,17 @@ public theorem gcdStep_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hb0 
             refine ⟨hb, nr, ?_, ?_, ?_, ?_⟩ <;> simp only [hr]
             · rw [Nat.gcd_comm, ← Nat.gcd_rec, Nat.gcd_comm]
             all_goals lia
-          · simp
+          · -- `remainderNotBelowDivisor` is unreachable
+            next hc =>
+            simp only [Res.pure_ok, and_true]
+            intro hok
+            obtain ⟨-, hr, -, nr⟩ := divMod_spec a b ha hb hok
+            rw [cmp_spec _ _ nr hb, hr, Nat.compare_eq_lt.mpr (Nat.mod_lt _ hb0)] at hc
+            exact absurd rfl hc
 
 /-- A step of `gcd` does not run out of memory if twice the larger operand fits into `maxBytes`. -/
-public theorem gcdStep_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (hfit : (2 * max a.n b.n + 8) * 8 ≤ maxBytes) : (gcdStep a b).ok := by
+public theorem gcdStep_ok (a b sa sb : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (hfit : (2 * max a.n b.n + 8) * 8 ≤ maxBytes) : (gcdStep a b sa sb).ok := by
   unfold gcdStep
   dsimp only
   split
@@ -956,39 +1011,40 @@ public theorem gcdStep_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
           simp [hok, hc]
 
 open Std.WP in
-public theorem gcdStep_triple (a b : BigNat) (E : Unit → Prop) :
-    ⦃ a.IsNorm ∧ b.IsNorm ∧ 0 < b.val ∧ (¬(gcdStep a b).ok → E ()) ⦄ gcdStep a b
+public theorem gcdStep_triple (a b sa sb : BigNat) (E : Unit → Prop) :
+    ⦃ a.IsNorm ∧ b.IsNorm ∧ 0 < b.val ∧ (¬(gcdStep a b sa sb).ok → E ()) ⦄ gcdStep a b sa sb
     ⦃ fun r => GcdStepPost a b r; E ⦄ :=
-  ⟨fun ⟨ha, hb, hb0, hE⟩ => (Res.wp_apply_eq ..).mpr ⟨gcdStep_spec a b ha hb hb0, hE⟩⟩
+  ⟨fun ⟨ha, hb, hb0, hE⟩ => (Res.wp_apply_eq ..).mpr ⟨gcdStep_spec a b sa sb ha hb hb0, hE⟩⟩
 
 public theorem val_of_usize_eq_zero (b : BigNat) (h : b.usize = 0) : b.val = 0 := by
   have : b.n = 0 := by rw [← b.usize_toNat, h]; rfl
   simp [BigNat.val, this, BigNat.valUpTo]
 
 /-- `gcdLoop` computes `Nat.gcd` unless it runs out of memory. -/
-public theorem gcdLoop_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hok : (gcdLoop a b).ok) :
-    (gcdLoop a b).get.val = Nat.gcd a.val b.val ∧ (gcdLoop a b).get.IsNorm := by
-  fun_induction gcdLoop a b with
-  | case1 a b h0 =>
+public theorem gcdLoop_spec (a b sa sb : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (hok : (gcdLoop a b sa sb).ok) :
+    (gcdLoop a b sa sb).get.val = Nat.gcd a.val b.val ∧ (gcdLoop a b sa sb).get.IsNorm := by
+  fun_induction gcdLoop a b sa sb with
+  | case1 a b sa sb h0 =>
     rw [val_of_usize_eq_zero b h0, Nat.gcd_zero_right]
     exact ⟨rfl, ha⟩
-  | case2 a b h0 ih =>
+  | case2 a b sa sb h0 ih =>
     simp only [Res.bind_ok, Res.bind_get, Res.attach_ok, Res.attach_get] at hok ⊢
     have hb0 : 0 < b.val := (usize_bne_zero_iff b hb).mp (by simpa using h0)
-    obtain ⟨n1, n2, hg, -⟩ := gcdStep_spec a b ha hb hb0 hok.1
+    obtain ⟨n1, n2, hg, -⟩ := gcdStep_spec a b sa sb ha hb hb0 hok.1
     obtain ⟨e1, e2⟩ := ih ⟨_, rfl⟩ n1 n2 hok.2
     exact ⟨e1.trans hg, e2⟩
 
 /-- `gcdLoop` does not run out of memory if twice the larger operand fits into `maxBytes`. -/
-public theorem gcdLoop_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
-    (hfit : (2 * max a.n b.n + 8) * 8 ≤ maxBytes) : (gcdLoop a b).ok := by
-  fun_induction gcdLoop a b with
+public theorem gcdLoop_ok (a b sa sb : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (hfit : (2 * max a.n b.n + 8) * 8 ≤ maxBytes) : (gcdLoop a b sa sb).ok := by
+  fun_induction gcdLoop a b sa sb with
   | case1 => trivial
-  | case2 a b h0 ih =>
+  | case2 a b sa sb h0 ih =>
     simp only [Res.bind_ok, Res.attach_ok, Res.attach_get]
     have hb0 : 0 < b.val := (usize_bne_zero_iff b hb).mp (by simpa using h0)
-    have hs := gcdStep_ok a b ha hb hfit
-    have hp := gcdStep_spec a b ha hb hb0 hs
+    have hs := gcdStep_ok a b sa sb ha hb hfit
+    have hp := gcdStep_spec a b sa sb ha hb hb0 hs
     refine ⟨hs, ih ⟨_, rfl⟩ hp.1 hp.2.1 ?_⟩
     unfold GcdStepPost at hp
     grind
@@ -1158,8 +1214,8 @@ public theorem gcd_spec (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hok : (g
       refine ⟨?_, n⟩
       rw [Res.pure_get, v, gcd21_spec _ _ _ _ _ hg', val21_getOr0 a (n_le_two a h.1),
         val21_getOr0 b (n_le_two b h.2)]
-    · exact gcdLoop_spec a b ha hb
-  · exact gcdLoop_spec a b ha hb
+    · exact gcdLoop_spec a b a b ha hb
+  · exact gcdLoop_spec a b a b ha hb
 
 /-- `gcd` does not run out of memory if twice the larger operand fits into `maxBytes`. -/
 public theorem gcd_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
@@ -1169,7 +1225,7 @@ public theorem gcd_ok (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
   · dsimp only
     split
     · trivial
-    · exact gcdLoop_ok a b ha hb hfit
-  · exact gcdLoop_ok a b ha hb hfit
+    · exact gcdLoop_ok a b a b ha hb hfit
+  · exact gcdLoop_ok a b a b ha hb hfit
 
 end Lean.Runtime.Big

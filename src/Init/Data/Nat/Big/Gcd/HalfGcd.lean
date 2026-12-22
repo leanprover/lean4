@@ -102,15 +102,17 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
 /--
 A Lehmer step of half-gcd that keeps both numbers above `2^(64 s)`: on the leading 128 bits, or, if
 the larger number has `s + 1` digits, on its top two digits, so that the matrix does not reduce
-the numbers past digit `s`.
+the numbers past digit `s`. The results are written over `sa` and `sb`.
 -/
-@[expose] public def hgcdLehmer (s : USize) (a b : BigNat) : Option (DigitMat × BigNat × BigNat) :=
+@[expose] public def hgcdLehmer (s : USize) (a b sa sb : BigNat) :
+    Option (DigitMat × BigNat × BigNat) :=
   if b.usize + 1 < a.usize || a.usize + 1 < b.usize then none else
   let n := maxUsize a b
   let t := n - 1
   let w :=
-    if n == s + 1 then lehmerWin a b (getOr0 a t) (getOr0 a (t - 1)) (getOr0 b t) (getOr0 b (t - 1))
-    else lehmerTop a b n
+    if n == s + 1 then
+      lehmerWin a b (getOr0 a t) (getOr0 a (t - 1)) (getOr0 b t) (getOr0 b (t - 1)) sa sb
+    else lehmerTop a b n sa sb
   match w with
   | some (S, x, y) => if s < x.usize && s < y.usize then some (S, x, y) else none
   | none => none
@@ -132,18 +134,18 @@ at most `s` digits: `(true, M', a', b')` with `M (a, b) = M' (a', b')`, or `(fal
 
 /--
 The base case of half-gcd: Lehmer and Euclid steps while both numbers have more than `s` digits,
-at most `fuel` of them.
+at most `fuel` of them. Each Lehmer step writes over `sa` and `sb`, the numbers of the previous one.
 -/
-@[expose] public def hgcdBase (s : USize) : Nat → BigNat → BigNat → BigMat →
+@[expose] public def hgcdBase (s : USize) : Nat → BigNat → BigNat → BigMat → BigNat → BigNat →
     Option (BigMat × BigNat × BigNat)
-  | 0, a, b, M => some (M, a, b)
-  | fuel + 1, a, b, M =>
+  | 0, a, b, M, _, _ => some (M, a, b)
+  | fuel + 1, a, b, M, sa, sb =>
     if a.usize ≤ s || b.usize ≤ s then some (M, a, b) else
-    match hgcdLehmer s a b with
-    | some (S, x, y) => do hgcdBase s fuel x y (← M.mulDigit S)
+    match hgcdLehmer s a b sa sb with
+    | some (S, x, y) => do hgcdBase s fuel x y (← M.mulDigit S) a b
     | none => do
       let (ok, M', a', b') ← euclidStep s a b M
-      if ok then hgcdBase s fuel a' b' M' else some (M, a, b)
+      if ok then hgcdBase s fuel a' b' M' empty empty else some (M, a, b)
 
 /--
 `M⁻¹ (a, b)` from `(α, β) = M⁻¹ (⌊a / 2^(64 p)⌋, ⌊b / 2^(64 p)⌋)`, by products with the low `p`
@@ -171,7 +173,7 @@ algorithm, and half-gcd of the top digits of what is left. The recursion depth i
     let n := maxUsize a b
     let s := (n >>> 1) + 1
     if a.usize ≤ s || b.usize ≤ s then some (BigMat.one (), a, b)
-    else if n ≤ hgcdBaseSize then hgcdBase s (64 * n.toNat) a b (BigMat.one ())
+    else if n ≤ hgcdBaseSize then hgcdBase s (64 * n.toNat) a b (BigMat.one ()) a b
     else do
       let (M₁, α, β) ← hgcd fuel (slice a s n) (slice b s n)
       let (a₁, b₁) ← applySplit M₁ α β a b s

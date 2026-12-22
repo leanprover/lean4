@@ -140,6 +140,28 @@ differences are nonnegative and fit into `n` digits.
 termination_by n.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
+/-- `lehmerLoop` for `x` and `y` of at least `n` digits, which reads them without a bounds check. -/
+@[expose] public def lehmerLoopFull (x y : BigNat) (n : USize) (hx : n.toNat ≤ x.n)
+    (hy : n.toNat ≤ y.n) (u v w z : UInt64) (i : USize) (k1 k2 : UInt64) (c d : BigNat)
+    (hc : n.toNat ≤ c.n) (hd : n.toNat ≤ d.n) (_hi : i.toNat ≤ n.toNat) : BigNat × BigNat × Bool :=
+  if h : i < n then
+    have hi' := USize.lt_iff_toNat_lt.mp h
+    let xi := x.get i (by omega)
+    let yi := y.get i (by omega)
+    let dl := u * xi - v * yi
+    let dh := u.mulHi xi - v.mulHi yi - (if u * xi < v * yi then 1 else 0)
+    let sl := dl + k1
+    let sh := dh + (if k1 >>> 63 == 1 then 0xFFFFFFFFFFFFFFFF else 0) + (if sl < dl then 1 else 0)
+    let el := w * yi - z * xi
+    let eh := w.mulHi yi - z.mulHi xi - (if w * yi < z * xi then 1 else 0)
+    let fl := el + k2
+    let fh := eh + (if k2 >>> 63 == 1 then 0xFFFFFFFFFFFFFFFF else 0) + (if fl < el then 1 else 0)
+    lehmerLoopFull x y n hx hy u v w z (i + 1) sh fh (c.set i (by omega) sl) (d.set i (by omega) fl)
+      (by simp; omega) (by simp; omega) (by rw [toNat_succ_of_lt h]; omega)
+  else (c, d, k1 == 0 && k2 == 0)
+termination_by n.toNat - i.toNat
+decreasing_by rw [toNat_succ_of_lt h]; omega
+
 /-- The larger digit count of `a` and `b`. -/
 @[inline, expose] public def maxUsize (a b : BigNat) : USize :=
   if a.usize < b.usize then b.usize else a.usize
@@ -157,37 +179,73 @@ public theorem maxUsize_le (a b : BigNat) : (maxUsize a b).toNat * 8 ≤ maxByte
   rw [maxUsize_toNat]; have := a.n_le; have := b.n_le; omega
 
 /--
-The matrix `S = hgcd2 ah al bh bl` of a window of `a` and `b`, and `S⁻¹ (a, b)`, if `S` passes the
-checks of a Lehmer step: entries below `2^63`, determinant `1`, and nonnegative results.
+`n` digits to overwrite: those of `s`, shrunk in place, if it has at least `n` digits, and fresh
+zeros otherwise.
 -/
-@[inline, expose] public def lehmerWin (a b : BigNat) (ah al bh bl : UInt64) :
+@[inline, expose] public def scratch (s : BigNat) (n : USize) (h : n.toNat * 8 ≤ maxBytes) : BigNat :=
+  if hs : n ≤ s.usize then
+    s.take n (by have := USize.le_iff_toNat_le.mp hs; rw [usize_toNat] at this; exact this)
+  else zeros n h
+
+@[simp] public theorem n_scratch (s : BigNat) (n : USize) (h) : (scratch s n h).n = n.toNat := by
+  unfold scratch; split <;> simp
+
+/--
+The matrix `S = hgcd2 ah al bh bl` of a window of `a` and `b`, and `S⁻¹ (a, b)`, if `S` passes the
+checks of a Lehmer step: entries below `2^63`, determinant `1`, and nonnegative results. The results
+are written over the digits of `sa` and `sb`, which callers pass the numbers of the previous step
+in, so that a run of steps does not allocate.
+-/
+@[inline, expose] public def lehmerWin (a b : BigNat) (ah al bh bl : UInt64) (sa sb : BigNat) :
     Option (DigitMat × BigNat × BigNat) :=
   let m := hgcd2 ah al bh bl
   if (m.u01 != 0 || m.u10 != 0) && (m.u00 ||| m.u01 ||| m.u10 ||| m.u11) >>> 63 == 0 &&
       m.detOne then
     let n := maxUsize a b
-    match lehmerLoop a b n m.u11 m.u01 m.u00 m.u10 0 0 0 (zeros n (maxUsize_le a b))
-        (zeros n (maxUsize_le a b)) (by simp) (by simp) (by simp) with
+    let c := scratch sa n (maxUsize_le a b)
+    let d := scratch sb n (maxUsize_le a b)
+    have hc : c.n = n.toNat := n_scratch ..
+    have hd : d.n = n.toNat := n_scratch ..
+    let r :=
+      if h : n ≤ a.usize ∧ n ≤ b.usize then
+        have ha := USize.le_iff_toNat_le.mp h.1
+        have hb := USize.le_iff_toNat_le.mp h.2
+        lehmerLoopFull a b n (by rw [a.usize_toNat] at ha; exact ha)
+          (by rw [b.usize_toNat] at hb; exact hb) m.u11 m.u01 m.u00 m.u10 0 0 0 c d (by omega)
+          (by omega) (by simp)
+      else lehmerLoop a b n m.u11 m.u01 m.u00 m.u10 0 0 0 c d (by omega) (by omega) (by simp)
+    match r with
     | (c, d, ok) => if ok then some (m, c.normalize, d.normalize) else none
   else none
 
 /-- `lehmerWin` on the leading 128 bits of `a` and `b`, of at most `n` digits. -/
-@[inline, expose] public def lehmerTop (a b : BigNat) (n : USize) :
+@[inline, expose] public def lehmerTop (a b : BigNat) (n : USize) (sa sb : BigNat) :
     Option (DigitMat × BigNat × BigNat) :=
   let t := n - 1
   let s := clz64 (getOr0 a t ||| getOr0 b t)
   lehmerWin a b (topWord (getOr0 a t) (getOr0 a (t - 1)) s)
     (topWord (getOr0 a (t - 1)) (getOr0 a (t - 2)) s) (topWord (getOr0 b t) (getOr0 b (t - 1)) s)
-    (topWord (getOr0 b (t - 1)) (getOr0 b (t - 2)) s)
+    (topWord (getOr0 b (t - 1)) (getOr0 b (t - 2)) s) sa sb
+
+/--
+The numbers `x` and `y` that a step of `gcd` reduces two numbers to, and the numbers `sx` and `sy`
+that the next Lehmer step writes its results over.
+-/
+public structure GcdNext where
+  x : BigNat
+  y : BigNat
+  sx : BigNat
+  sy : BigNat
 
 /--
 One step of Lehmer's algorithm on `a` and `b` with at least two digits: the numbers `M⁻¹ (a, b)`
-for the matrix `hgcd2` of their leading 128 bits, if they pass the checks.
+for the matrix `hgcd2` of their leading 128 bits, if they pass the checks, written over `sa` and
+`sb`; and `a` and `b`, to write the next step over.
 -/
-@[expose] public def lehmerStep (a b : BigNat) : Option (BigNat × BigNat) :=
-  match lehmerTop a b (maxUsize a b) with
+@[expose] public def lehmerStep (a b sa sb : BigNat) : Option GcdNext :=
+  match lehmerTop a b (maxUsize a b) sa sb with
   | some (_, x, y) =>
-    if cmp x a != .gt && cmp y b != .gt && (cmp x a == .lt || cmp y b == .lt) then some (x, y)
+    if cmp x a != .gt && cmp y b != .gt && (cmp x a == .lt || cmp y b == .lt) then some ⟨x, y, a, b⟩
     else none
   | none => none
 

@@ -1660,14 +1660,6 @@ extern "C" LEAN_EXPORT obj_res lean_float_frexp(double a) {
     return r;
 }
 
-extern "C" LEAN_EXPORT double lean_float_of_bits(uint64_t u)
-{
-    static_assert(sizeof(double) == sizeof(u), "`double` unexpected size.");
-    double ret = std::bit_cast<double>(u);
-    if (isnan(ret)) return std::numeric_limits<double>::quiet_NaN();
-    return ret;
-}
-
 // We use a specific bit pattern instead of `std::numeric_limits<double>::quiet_NaN()` because
 // the returned bit pattern needs to match exactly with what we return in the logical model and
 // the exact value of `quiet_NaN` is implementation-defined.
@@ -1710,14 +1702,6 @@ extern "C" LEAN_EXPORT obj_res lean_float32_frexp(float a) {
     lean_ctor_set(r, 0, lean_box_float32(frexp(a, &exp)));
     lean_ctor_set(r, 1, isfinite(a) ? lean_int_to_int(exp) : lean_box(0));
     return r;
-}
-
-extern "C" LEAN_EXPORT float lean_float32_of_bits(uint32_t u)
-{
-    static_assert(sizeof(float) == sizeof(u), "`float` unexpected size.");
-    float ret = std::bit_cast<float>(u);
-    if (isnan(ret)) ret = std::numeric_limits<float>::quiet_NaN();
-    return ret;
 }
 
 // We use a specific bit pattern instead of `std::numeric_limits<float>::quiet_NaN()` because

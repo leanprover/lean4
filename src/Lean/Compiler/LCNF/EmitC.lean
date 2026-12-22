@@ -722,6 +722,8 @@ where
         emitCApp3 "lean_mk_string_unchecked" (quoteString v) v.utf8ByteSize v.length
       | .byteArray v =>
         emitCApp2 "lean_mk_byte_array_unchecked" (quoteBytes v) v.size
+      | .float v => emit "lean_float_of_bits("; emit v; emit "ULL)"
+      | .float32 v => emit "lean_float32_of_bits("; emit v; emit "U)"
 
   emitErased : EmitM Unit := do
     withEmitAssignment do

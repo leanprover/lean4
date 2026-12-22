@@ -14,9 +14,9 @@ import all Init.Data.ByteArray.Wide
 # Big natural numbers: digit operations
 
 The operations on 64-bit digits that the loops of the other modules are built from: addition with
-carry, subtraction with borrow, multiply-add and division of two digits by one; and Möller and
+carry, subtraction with borrow, multiply-add and division of two digits by one; Möller and
 Granlund's division of three digits by two with a reciprocal, its exact check, and the quotient
-digit estimates of long division. None of them allocates.
+digit estimates of long division; and the binary gcd of digits. None of them allocates.
 -/
 
 set_option compiler.extract_closed false
@@ -190,5 +190,89 @@ too small.
       (if q0 == 0 then q1 - 1 else q1, q0 - 1, ok)
     else (q1, q0, ok)
   else (a.1, b.1, ok)
+
+/-! ## Word gcd -/
+
+/-- `x` without its trailing zero bits, for `x ≠ 0`. -/
+@[inline, expose] public def oddPart (x : UInt64) : UInt64 := x >>> (x &&& (0 - x)).log2
+
+public theorem oddPart_le (x : UInt64) : (oddPart x).toNat ≤ x.toNat := by
+  rw [oddPart, UInt64.toNat_shiftRight]; exact Nat.shiftRight_le _ _
+
+/--
+The greatest common divisor of `a` and `b`, each odd or `0`, by Stein's algorithm: the difference
+of two odd numbers is even, and dropping its trailing zero bits keeps the divisors in common with
+an odd number.
+-/
+@[expose] public def gcdOdd (a b : UInt64) : UInt64 :=
+  if _h : a = 0 then b
+  else if _h' : b = 0 ∨ a = b then a
+  else if _h'' : a < b then gcdOdd a (oddPart (b - a))
+  else gcdOdd (oddPart (a - b)) b
+termination_by a.toNat + b.toNat
+decreasing_by
+  · have h1 := oddPart_le (b - a)
+    have h2 : (b - a).toNat = b.toNat - a.toNat := UInt64.toNat_sub_of_le _ _ (UInt64.le_of_lt _h'')
+    have h3 : a.toNat ≠ 0 := fun h => _h (UInt64.toNat_inj.mp (by simpa using h))
+    have h4 := UInt64.lt_iff_toNat_lt.mp _h''
+    omega
+  · have h1 := oddPart_le (a - b)
+    have h5 : b ≤ a := UInt64.not_lt.mp _h''
+    have h2 : (a - b).toNat = a.toNat - b.toNat := UInt64.toNat_sub_of_le _ _ h5
+    have h3 : b.toNat ≠ 0 := fun h => _h' (Or.inl (UInt64.toNat_inj.mp (by simpa using h)))
+    have h6 : a.toNat ≠ b.toNat := fun h => _h' (Or.inr (UInt64.toNat_inj.mp h))
+    have h4 := UInt64.le_iff_toNat_le.mp h5
+    omega
+
+/-- Euclid's algorithm on digits. -/
+@[expose] public def gcdDigit (a b : UInt64) : UInt64 :=
+  if _h : b = 0 then a else gcdDigit b (a % b)
+termination_by b.toNat
+decreasing_by
+  rw [UInt64.toNat_mod]
+  exact Nat.mod_lt _ (Nat.pos_of_ne_zero fun h' => _h (UInt64.toNat_inj.mp h'))
+
+/--
+The greatest common divisor of two digits by Stein's binary algorithm (`gcdOdd` on their odd
+parts), which is faster than `gcdDigit` on full digits.
+-/
+@[expose] public def gcdWord (a b : UInt64) : UInt64 :=
+  if a = 0 then b else if b = 0 then a else
+  let za := (a &&& (0 - a)).log2
+  let zb := (b &&& (0 - b)).log2
+  gcdOdd (a >>> za) (b >>> zb) <<< (if za < zb then za else zb)
+
+/-- The number of leading zero bits of `x`, and `63` for `x = 0`. -/
+@[inline, expose] public def clz64 (x : UInt64) : UInt64 :=
+  let n0 : UInt64 := if x >>> 32 == 0 then 32 else 0
+  let x := x <<< n0
+  let n1 : UInt64 := if x >>> 48 == 0 then 16 else 0
+  let x := x <<< n1
+  let n2 : UInt64 := if x >>> 56 == 0 then 8 else 0
+  let x := x <<< n2
+  let n3 : UInt64 := if x >>> 60 == 0 then 4 else 0
+  let x := x <<< n3
+  let n4 : UInt64 := if x >>> 62 == 0 then 2 else 0
+  let x := x <<< n4
+  let n5 : UInt64 := if x >>> 63 == 0 then 1 else 0
+  n0 + n1 + n2 + n3 + n4 + n5
+
+/-- The high digit of `(hi * 2^64 + lo) * 2^s`, for `s < 64`. -/
+@[inline, expose] public def topWord (hi lo s : UInt64) : UInt64 :=
+  (hi <<< s) ||| ((lo >>> 1) >>> (63 - s))
+
+/-! ## Two-word arithmetic -/
+
+/-- `(hi * 2^64 + lo) % d` for `d ≠ 0`. -/
+@[inline, expose] public def rem21 (hi lo d : UInt64) : UInt64 :=
+  lo - UInt64.divWide (hi % d) lo d * d
+
+/-- Whether `ah * 2^64 + al < bh * 2^64 + bl`. -/
+@[inline, expose] public def lt21 (ah al bh bl : UInt64) : Bool := ah < bh || (ah == bh && al < bl)
+
+/-- A lower bound `q ≥ 1` of the quotient of `ah * 2^64 + al ≥ bh * 2^64 + bl` with `bh ≠ 0`. -/
+@[inline, expose] public def quot21 (ah bh : UInt64) : UInt64 :=
+  let q := ah / (bh + 1)
+  if q == 0 then 1 else q
 
 end Lean.Runtime.Big

@@ -11,10 +11,9 @@ public import Init.Data.Nat.Big.Basic
 /-!
 # Big natural numbers: tuning constants
 
-The size thresholds that choose between two algorithms for multiplication and division, and every
-bound on a correction loop. None of them sizes a buffer, and none of them affects a result: each
-only decides which of two correct methods runs, or how long a loop tries before it falls back to a
-slower method.
+Every size threshold that chooses between two algorithms, and every bound on a correction loop, in
+one place. None of them sizes a buffer, and none of them affects a result: each only decides which
+of two correct methods runs, or how long a loop tries before it falls back to a slower method.
 
 Each constant that the code needs a bound on comes with a theorem `…_le` stating it (on `toNat` for
 the `USize` constants); all are lower bounds except for `muFixFuel`. The constants are irreducible
@@ -136,6 +135,17 @@ twice as many digits. Correct for any value.
 -/
 @[inline, expose] public def muQDigits : Nat := 4000
 
+/-! ## Greatest common divisor -/
+
+/--
+`gcd` takes steps of half-gcd while the larger operand has at least this many digits, and Lehmer
+steps below. Correct for any value.
+-/
+@[inline, expose] public def hgcdThreshold : USize := 600
+
+/-- Half-gcd takes Lehmer steps on operands of at most this many digits. Correct for any value. -/
+@[inline, expose] public def hgcdBaseSize : USize := 128
+
 /-! ## Fuels of correction loops -/
 
 /--
@@ -162,6 +172,11 @@ The number of folds of the digits above `N` onto the low ones in a reduction mod
 in Barrett's division. Correct for any value.
 -/
 @[inline, expose] public def foldWFuel : Nat := 3
+
+/--
+The number of steps of Euclid's algorithm on two-digit numbers in `gcd`. Correct for any value.
+-/
+@[inline, expose] public def gcd21Fuel : Nat := 400
 
 /-! ## Lower bounds -/
 
@@ -207,6 +222,6 @@ public theorem muFixFuel_le : muFixFuel ≤ 64 := by decide
 attribute [irreducible] karatsubaThreshold toom3Threshold toom4Threshold nttThreshold
   sqrBasecaseThreshold sqrKaratsubaThreshold sqrToom3Threshold sqrToom4Threshold sqrNttThreshold
   div2Digits dcDigits dcBaseDigits dcQuotDigits divQDigits muRecipDigits muDigits muQDigits
-  dcFixFuel dcFixQFuel muFixFuel foldWFuel
+  hgcdThreshold hgcdBaseSize dcFixFuel dcFixQFuel muFixFuel foldWFuel gcd21Fuel
 
 end Lean.Runtime.Big

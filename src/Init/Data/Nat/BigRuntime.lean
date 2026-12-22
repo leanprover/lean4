@@ -325,9 +325,14 @@ without allocating more than the result.
   else if R.isScalar m && R.unbox m == 1 then R.box 0
   else R.ofBigNat (powMod (R.toBigNat b) (R.toBigNat e) (R.toBigNat m)).get
 
+/-- `Nat.gcd`; operands of at most one digit go to `gcdWord`, without allocating a `BigNat`. -/
 @[inline, expose] public def natGcd (a b : Nat) : Nat :=
   if R.isScalar a && R.isScalar b then R.box (gcdUSize (R.unbox a) (R.unbox b))
-  else R.ofBigNat (gcd (R.toBigNat a) (R.toBigNat b)).get
+  else
+    let ma := R.toBigNat a
+    let mb := R.toBigNat b
+    if ma.usize ≤ 1 && mb.usize ≤ 1 then R.uint64ToNat (gcdWord (low64 ma) (low64 mb))
+    else R.ofBigNat (gcd ma mb).get
 
 @[inline, expose] public def natLog2 (a : Nat) : Nat :=
   if R.isScalar a then R.box (log2USize (R.unbox a)) else (log2 (R.toBigNat a)).toNat

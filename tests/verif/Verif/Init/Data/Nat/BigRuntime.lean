@@ -459,26 +459,127 @@ public theorem size_div (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     simp only [Res.map_ok, Res.map_get] at hok ⊢
     exact (size_divMod a b ha hb has hok).1
 
-set_option experimental.vcgen true
+public theorem size_lehmerWin (a b : BigNat) (ah al bh bl : UInt64) (S : DigitMat) (x y : BigNat)
+    (h : lehmerWin a b ah al bh bl = some (S, x, y)) :
+    x.bytes.size % 8 = 0 ∧ y.bytes.size % 8 = 0 := by
+  unfold lehmerWin at h
+  dsimp only at h
+  generalize hgcd2 _ _ _ _ = m at h
+  split at h
+  case isFalse => exact absurd h (by simp)
+  generalize lehmerLoop _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = r at h
+  obtain ⟨c, d, ok⟩ := r
+  simp only at h
+  split at h
+  case isFalse => exact absurd h (by simp)
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl, rfl⟩ := h
+  exact ⟨BigNat.size_normalize _, BigNat.size_normalize _⟩
 
-open Std.WP in
-theorem divMod_size_triple (x y : BigNat) (E : Unit → Prop) :
-    ⦃ x.IsNorm ∧ y.IsNorm ∧ x.bytes.size % 8 = 0 ∧ (¬(divMod x y).ok → E ()) ⦄ divMod x y
-    ⦃ fun r => r.2.val = x.val % y.val ∧ r.2.IsNorm ∧ r.2.bytes.size % 8 = 0; E ⦄ :=
-  ⟨fun ⟨hx, hy, hxs, hE⟩ => (Res.wp_apply_eq ..).mpr ⟨fun hok =>
-    ⟨(divMod_spec x y hx hy hok).2.1, (divMod_spec x y hx hy hok).2.2.2,
-      (size_divMod x y hx hy hxs hok).2⟩, hE⟩⟩
+public theorem size_lehmerStep (a b x y : BigNat) (h : lehmerStep a b = some (x, y)) :
+    x.bytes.size % 8 = 0 ∧ y.bytes.size % 8 = 0 := by
+  unfold lehmerStep at h
+  split at h
+  · rename_i S x' y' hw
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact size_lehmerWin _ _ _ _ _ _ _ _ _ hw
+    · exact absurd h (by simp)
+  · exact absurd h (by simp)
 
-open Std.WP in
+public theorem size_applySplit (M : BigMat) (α β a b : BigNat) (p : USize) (x y : BigNat)
+    (h : applySplit M α β a b p = some (x, y)) :
+    x.bytes.size % 8 = 0 ∧ y.bytes.size % 8 = 0 := by
+  unfold applySplit at h
+  simp only [bind, Option.bind_eq_some_iff] at h
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := h
+  split at h
+  · exact absurd h (by simp)
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨size_sub _ _, size_sub _ _⟩
+
+public theorem size_hgcdStep (a b x y : BigNat) (h : hgcdStep a b = some (x, y)) :
+    x.bytes.size % 8 = 0 ∧ y.bytes.size % 8 = 0 := by
+  unfold hgcdStep at h
+  simp only [bind, Option.bind_eq_some_iff] at h
+  obtain ⟨_, _, ⟨x', y'⟩, h2, h⟩ := h
+  simp only at h
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact size_applySplit _ _ _ _ _ _ _ _ h2
+  · exact absurd h (by simp)
+
+public theorem size_reduceStep (a b : BigNat) (q : BigNat × BigNat) (h : reduceStep a b = some q) :
+    q.1.bytes.size % 8 = 0 ∧ q.2.bytes.size % 8 = 0 := by
+  obtain ⟨x, y⟩ := q
+  unfold reduceStep at h
+  split at h
+  · exact absurd h (by simp)
+  split at h
+  · split at h
+    · rename_i q hq
+      rw [Option.some.inj h] at hq
+      exact size_hgcdStep a b x y hq
+    · exact size_lehmerStep a b x y h
+  · exact size_lehmerStep a b x y h
+
+public theorem size_gcdStep (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcdStep a b).ok) :
+    (gcdStep a b).get.1.bytes.size % 8 = 0 ∧ (gcdStep a b).get.2.bytes.size % 8 = 0 := by
+  revert hok
+  unfold gcdStep
+  dsimp only
+  split
+  · split
+    · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
+    · split
+      · exact fun _ => ⟨hbs, BigNat.size_empty⟩
+      · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
+  · split
+    · exact fun _ => ⟨BigNat.size_ofUInt64 _, BigNat.size_empty⟩
+    · generalize hp : reduceStep a b = p
+      split
+      · next _ q =>
+        intro _
+        exact size_reduceStep a b _ hp
+      · split
+        · simp only [Res.bind_ok, Res.bind_get]
+          split
+          · simp only [Res.pure_get, Res.pure_ok, and_true]
+            exact fun hok => ⟨has, (size_divMod b a hb ha hbs hok).2⟩
+          · simp
+        · simp only [Res.bind_ok, Res.bind_get]
+          split
+          · simp only [Res.pure_get, Res.pure_ok, and_true]
+            exact fun hok => ⟨hbs, (size_divMod a b ha hb has hok).2⟩
+          · simp
+
+public theorem size_gcdLoop (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcdLoop a b).ok) :
+    (gcdLoop a b).get.bytes.size % 8 = 0 := by
+  fun_induction gcdLoop a b with
+  | case1 => exact has
+  | case2 a b h0 ih =>
+    simp only [Res.bind_ok, Res.bind_get, Res.attach_ok, Res.attach_get] at hok ⊢
+    have hb0 : 0 < b.val := (usize_bne_zero_iff b hb).mp (by simpa using h0)
+    obtain ⟨n1, n2, -⟩ := gcdStep_spec a b ha hb hb0 hok.1
+    obtain ⟨s1, s2⟩ := size_gcdStep a b ha hb has hbs hok.1
+    exact ih ⟨_, rfl⟩ n1 n2 s1 s2 hok.2
+
 public theorem size_gcd (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     (has : a.bytes.size % 8 = 0) (hbs : b.bytes.size % 8 = 0) (hok : (gcd a b).ok) :
     (gcd a b).get.bytes.size % 8 = 0 := by
-  refine Res.of_triple (P := fun r : BigNat => r.bytes.size % 8 = 0) ?_ hok
-  vcgen [gcd, divMod_size_triple] invariants
-  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
-      s.1.IsNorm ∧ s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0
-  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish
+  revert hok
+  unfold gcd
+  split
+  · dsimp only
+    split
+    · exact fun _ => BigNat.size_ofUInt64 _
+    · exact size_gcdLoop a b ha hb has hbs
+  · exact size_gcdLoop a b ha hb has hbs
 
 public theorem size_powLoop (base : BigNat) (e : USize) (acc : BigNat)
     (hacc : acc.bytes.size % 8 = 0) : (powLoop base e acc).get.bytes.size % 8 = 0 := by
@@ -776,28 +877,6 @@ public theorem gcdUSize_toNat (a b : USize) : (gcdUSize a b).toNat = Nat.gcd a.t
   | case1 a => simp
   | case2 a b h ih =>
     rw [ih, USize.toNat_mod, Nat.gcd_comm, ← Nat.gcd_rec, Nat.gcd_comm]
-
-public theorem natGcd_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
-    (hok : maxSmallNat.toNat < max a b → (gcd (R.toBigNat a) (R.toBigNat b)).ok) :
-    R.natGcd a b = Nat.gcd a b := by
-  unfold natGcd
-  split
-  · next h =>
-    rw [Bool.and_eq_true, hR.isScalar_iff, hR.isScalar_iff] at h
-    have hg : Nat.gcd a b ≤ maxSmallNat.toNat := by
-      rcases Nat.eq_zero_or_pos a with h0 | h0
-      · rw [h0, Nat.gcd_zero_left]; exact h.2
-      · exact Nat.le_trans (Nat.gcd_le_left _ h0) h.1
-    rw [hR.box_eq _ (by rw [gcdUSize_toNat, hR.unbox_toNat a h.1, hR.unbox_toNat b h.2]; exact hg),
-      gcdUSize_toNat, hR.unbox_toNat a h.1, hR.unbox_toNat b h.2]
-  · next h =>
-    have hm : maxSmallNat.toNat < max a b := by
-      rw [Bool.and_eq_true, hR.isScalar_iff, hR.isScalar_iff] at h
-      omega
-    obtain ⟨va, na, sa⟩ := toBigNat_spec hR a ha
-    obtain ⟨vb, nb, sb⟩ := toBigNat_spec hR b hb
-    obtain ⟨v, n⟩ := gcd_spec _ _ na nb (hok hm)
-    rw [ofBigNat_spec hR _ n (size_gcd _ _ na nb sa sb (hok hm)), v, va, vb]
 
 public theorem log2_lt_64 (x : Nat) (hx : x < 2 ^ 64) : Nat.log2 x < 64 := by
   rcases Nat.eq_zero_or_pos x with h | h
@@ -1592,6 +1671,148 @@ public theorem trailingZerosUSize_toNat (n : USize) :
   unfold trailingZerosUSize
   rw [log2USize_toNat, USize.toNat_and, USize.toNat_sub, USize.toNat_zero, Nat.add_zero]
   rw [lowbit_nat _ System.Platform.numBits_eq _ n.toNat_lt_two_pow_numBits, log2_lowbit]
+
+/-! ## Binary gcd of digits -/
+
+public theorem lowbit_u64_toNat (x : UInt64) :
+    (x &&& (0 - x)).toNat = if x.toNat = 0 then 0 else 2 ^ x.toNat.trailingZeros := by
+  rw [UInt64.toNat_and, UInt64.toNat_sub, UInt64.toNat_zero, Nat.add_zero]
+  exact lowbit_nat 64 (Or.inr rfl) _ x.toNat_lt
+
+public theorem ctz_toNat (x : UInt64) : ((x &&& (0 - x)).log2).toNat = x.toNat.trailingZeros := by
+  rw [UInt64.toNat_log2', lowbit_u64_toNat, log2_lowbit]
+
+public theorem trailingZeros_lt_64 (x : UInt64) : x.toNat.trailingZeros < 64 := by
+  rcases Nat.eq_zero_or_pos x.toNat with h | h
+  · rw [h]; simp
+  · exact Nat.trailingZeros_lt_of_lt_two_pow (by lia) x.toNat_lt
+
+public theorem oddPart_toNat (x : UInt64) :
+    (oddPart x).toNat = x.toNat / 2 ^ x.toNat.trailingZeros := by
+  rw [oddPart, UInt64.toNat_shiftRight, ctz_toNat, Nat.mod_eq_of_lt (trailingZeros_lt_64 x),
+    Nat.shiftRight_eq_div_pow]
+
+public theorem oddPart_spec (x : UInt64) (hx : x ≠ 0) :
+    (oddPart x).toNat * 2 ^ x.toNat.trailingZeros = x.toNat ∧ (oddPart x).toNat % 2 = 1 := by
+  have hx0 : x.toNat ≠ 0 := fun h => hx (UInt64.toNat_inj.mp (by simpa using h))
+  rw [oddPart_toNat]
+  refine ⟨?_, ?_⟩
+  · have := Nat.mod_add_div x.toNat (2 ^ x.toNat.trailingZeros)
+    rw [mod_two_pow_trailingZeros, Nat.zero_add] at this
+    rw [Nat.mul_comm]; exact this
+  · have := Nat.testBit_trailingZeros hx0
+    rw [Nat.testBit_eq_decide_div_mod_eq] at this
+    simpa using this
+
+public theorem coprime_two_pow_of_odd (k m : Nat) (hm : m % 2 = 1) : Nat.Coprime (2 ^ k) m := by
+  refine Nat.Coprime.pow_left k ?_
+  show Nat.gcd 2 m = 1
+  rw [Nat.gcd_rec, hm]
+  rfl
+
+public theorem gcdOdd_toNat (a b : UInt64) :
+    (a = 0 ∨ a.toNat % 2 = 1) → (b = 0 ∨ b.toNat % 2 = 1) →
+    (gcdOdd a b).toNat = Nat.gcd a.toNat b.toNat := by
+  fun_induction gcdOdd a b with
+  | case1 b => intro _ _; simp
+  | case2 a b h h' =>
+    intro _ _
+    rcases h' with rfl | rfl <;> simp
+  | case3 a b h h' h'' ih =>
+    intro ha _
+    have hao := ha.resolve_left h
+    have hne : b - a ≠ 0 := fun e => by
+      have := congrArg UInt64.toNat e
+      have := UInt64.lt_iff_toNat_lt.mp h''
+      rw [UInt64.toNat_sub_of_le _ _ (UInt64.le_of_lt h'')] at *
+      simp at *; lia
+    obtain ⟨o1, o2⟩ := oddPart_spec (b - a) hne
+    have hle := UInt64.le_iff_toNat_le.mp (UInt64.le_of_lt h'')
+    rw [ih (Or.inr hao) (Or.inr o2)]
+    rw [← (coprime_two_pow_of_odd ((b - a).toNat.trailingZeros) _ hao).gcd_mul_right_cancel_right,
+      o1, UInt64.toNat_sub_of_le _ _ (UInt64.le_of_lt h''), Nat.gcd_sub_self_right hle]
+  | case4 a b h h' h'' ih =>
+    intro _ hb
+    have hb0 : b ≠ 0 := fun e => h' (Or.inl e)
+    have hbo := hb.resolve_left hb0
+    have hba : b ≤ a := UInt64.not_lt.mp h''
+    have hne : a - b ≠ 0 := fun e => by
+      have h1 := congrArg UInt64.toNat e
+      have h2 := UInt64.le_iff_toNat_le.mp hba
+      have h3 : a.toNat ≠ b.toNat := fun h => h' (Or.inr (UInt64.toNat_inj.mp h))
+      rw [UInt64.toNat_sub_of_le _ _ hba] at h1
+      simp at h1; lia
+    obtain ⟨o1, o2⟩ := oddPart_spec (a - b) hne
+    have hle := UInt64.le_iff_toNat_le.mp hba
+    rw [ih (Or.inr o2) (Or.inr hbo)]
+    rw [← (coprime_two_pow_of_odd ((a - b).toNat.trailingZeros) _ hbo).gcd_mul_right_cancel,
+      o1, UInt64.toNat_sub_of_le _ _ hba, Nat.gcd_sub_self_left hle]
+
+public theorem gcd_odd_mul_two_pow (oa ob ta tb : Nat) (hoa : oa % 2 = 1) (hob : ob % 2 = 1) :
+    Nat.gcd (oa * 2 ^ ta) (ob * 2 ^ tb) = Nat.gcd oa ob * 2 ^ (min ta tb) := by
+  rcases Nat.le_total ta tb with h | h
+  · rw [Nat.min_eq_left h, show tb = (tb - ta) + ta by lia, Nat.pow_add, ← Nat.mul_assoc,
+      Nat.gcd_mul_right, (coprime_two_pow_of_odd _ _ hoa).gcd_mul_right_cancel_right]
+  · rw [Nat.min_eq_right h, show ta = (ta - tb) + tb by lia, Nat.pow_add, ← Nat.mul_assoc,
+      Nat.gcd_mul_right, (coprime_two_pow_of_odd _ _ hob).gcd_mul_right_cancel]
+
+public theorem gcdWord_toNat (a b : UInt64) : (gcdWord a b).toNat = Nat.gcd a.toNat b.toNat := by
+  unfold gcdWord
+  split
+  · next h => subst h; simp
+  split
+  · next h => subst h; simp
+  next ha hb =>
+  have ha0 : a.toNat ≠ 0 := fun h => ha (UInt64.toNat_inj.mp (by simpa using h))
+  obtain ⟨a1, a2⟩ := oddPart_spec a ha
+  obtain ⟨b1, b2⟩ := oddPart_spec b hb
+  have hg := gcdOdd_toNat (oddPart a) (oddPart b) (Or.inr a2) (Or.inr b2)
+  have hlt : Nat.gcd a.toNat b.toNat < 2 ^ 64 :=
+    Nat.lt_of_le_of_lt (Nat.gcd_le_left _ (by lia)) a.toNat_lt
+  have he : Nat.gcd a.toNat b.toNat = (gcdOdd (oddPart a) (oddPart b)).toNat *
+      2 ^ min a.toNat.trailingZeros b.toNat.trailingZeros := by
+    rw [hg, ← gcd_odd_mul_two_pow _ _ _ _ a2 b2, a1, b1]
+  change (gcdOdd (oddPart a) (oddPart b) <<< _).toNat = _
+  have hta := ctz_toNat a
+  have htb := ctz_toNat b
+  have h64 := trailingZeros_lt_64 a
+  generalize (a &&& (0 - a)).log2 = za at hta ⊢
+  generalize (b &&& (0 - b)).log2 = zb at htb ⊢
+  have hk : (if za < zb then za else zb).toNat = min a.toNat.trailingZeros b.toNat.trailingZeros := by
+    split
+    · next h' => have := UInt64.lt_iff_toNat_lt.mp h'; lia
+    · next h' => have := UInt64.le_iff_toNat_le.mp (UInt64.not_lt.mp h'); lia
+  have hm64 : min a.toNat.trailingZeros b.toNat.trailingZeros < 64 := by lia
+  rw [UInt64.toNat_shiftLeft, hk, Nat.mod_eq_of_lt hm64, Nat.shiftLeft_eq, ← he,
+    Nat.mod_eq_of_lt hlt]
+
+public theorem natGcd_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
+    (hok : maxSmallNat.toNat < max a b → (gcd (R.toBigNat a) (R.toBigNat b)).ok) :
+    R.natGcd a b = Nat.gcd a b := by
+  unfold natGcd
+  split
+  · next h =>
+    rw [Bool.and_eq_true, hR.isScalar_iff, hR.isScalar_iff] at h
+    have hg : Nat.gcd a b ≤ maxSmallNat.toNat := by
+      rcases Nat.eq_zero_or_pos a with h0 | h0
+      · rw [h0, Nat.gcd_zero_left]; exact h.2
+      · exact Nat.le_trans (Nat.gcd_le_left _ h0) h.1
+    rw [hR.box_eq _ (by rw [gcdUSize_toNat, hR.unbox_toNat a h.1, hR.unbox_toNat b h.2]; exact hg),
+      gcdUSize_toNat, hR.unbox_toNat a h.1, hR.unbox_toNat b h.2]
+  · next h =>
+    have hm : maxSmallNat.toNat < max a b := by
+      rw [Bool.and_eq_true, hR.isScalar_iff, hR.isScalar_iff] at h
+      lia
+    obtain ⟨va, na, sa⟩ := toBigNat_spec hR a ha
+    obtain ⟨vb, nb, sb⟩ := toBigNat_spec hR b hb
+    dsimp only
+    split
+    · next h1 =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+      rw [uint64ToNat_spec hR, gcdWord_toNat, val_of_n_le_one _ ((usize_le_one _).mp h1.1),
+        val_of_n_le_one _ ((usize_le_one _).mp h1.2), va, vb]
+    · obtain ⟨v, n⟩ := gcd_spec _ _ na nb (hok hm)
+      rw [ofBigNat_spec hR _ n (size_gcd _ _ na nb sa sb (hok hm)), v, va, vb]
 
 public theorem trailingZeros_lt_64_of_lt (x : Nat) (hx : x < 2 ^ 64) : x.trailingZeros < 64 := by
   rcases Nat.eq_zero_or_pos x with h | h

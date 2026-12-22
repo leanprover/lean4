@@ -3,7 +3,7 @@ import Lean.Elab.Command
 /-!
 Differential test of `@[computed_goto]`: `goto_pair f` defines `f` with the attribute and `f'` with
 the same body without it. `main` runs both on all inputs and reports each difference. The functions
-cover the ways in which a `match` on an enumeration reaches the C backend. Each one names the
+cover the ways in which a `match` on an inductive type reaches the C backend. Each one names the
 tables that its C code has; `computed_goto_diff.lean.after.sh` counts them.
 -/
 
@@ -179,24 +179,35 @@ inductive Three where
 goto_pair @[noinline] def three (t : Three) (n : Nat) : Nat :=
   match t with | .x => n + 1 | .y => n * 2 | .z => n - 3
 
-/-- an enumeration `Big` with 300 constructors, which needs 16 bits, and a `match` on all of them -/
-macro "big_enum" : command => do
-  let ctors := (Array.range 300).map fun i => mkIdent (.mkSimple s!"k{i}")
-  let f := mkIdent `big
-  let f' := mkIdent `big'
-  let n := mkIdent `n
-  let rhs ← (Array.range 300).mapM fun i => `($n * $(quote (i % 7)) + $(quote (i * i)))
-  let ofNat := mkIdent `Big.all
-  let big := mkIdent `Big
-  `(inductive $big where $[| $ctors:ident]*
-    def $ofNat : Array $big := #[$[.$ctors],*]
-    @[noinline, computed_goto] def $f (b : $big) ($n : Nat) : Nat :=
-      match b with $[| .$ctors => $rhs]*
-    @[noinline] def $f' (b : $big) ($n : Nat) : Nat :=
-      match b with $[| .$ctors => $rhs]*)
+@[noinline] def mix (n i : Nat) : Nat := n * (i % 7) + i * i
+
+/-- `big_enum B f` defines the type `B` with 260 constructors without fields, the array `B.all` of its
+values, and `f` with a `match` on all constructors. `big_enum B f with_field` puts a constructor with
+a field before them. -/
+syntax "big_enum " ident ident (" with_field")? : command
+
+macro_rules
+  | `(big_enum $b $f $[with_field%$fld]?) => do
+    let ks := (Array.range 260).map fun i => mkIdent (.mkSimple s!"k{i}")
+    let rhs ← (Array.range 260).mapM fun i => `(mix n $(quote i))
+    let vals := ks.map fun k => mkIdent (b.getId ++ k.getId)
+    let all := mkIdent (b.getId ++ `all)
+    let f' := mkIdent (f.getId.appendAfter "'")
+    let field := mkIdent `field
+    let fieldCtor := if fld.isSome then #[field] else #[]
+    let fieldVals ← fieldCtor.mapM fun c => `(.$c 3)
+    let fields ← fieldCtor.mapM fun _ => `(n + 5)
+    `(inductive $b where $[| $fieldCtor:ident (m : Nat)]* $[| $ks:ident]*
+      def $all : Array $b := #[$fieldVals,*] ++ #[$vals,*]
+      @[noinline, computed_goto] def $f (b : $b) (n : Nat) : Nat :=
+        match b with $[| .$fieldCtor _ => $fields]* $[| .$ks => $rhs]*
+      @[noinline] def $f' (b : $b) (n : Nat) : Nat :=
+        match b with $[| .$fieldCtor _ => $fields]* $[| .$ks => $rhs]*)
 
 -- 1 table
-big_enum
+big_enum Big big
+-- 1 table: tags above 243 come only from scalars
+big_enum BigMixed bigMixed with_field
 
 /-! Constructors with irrelevant fields, and an indexed enumeration -/
 
@@ -213,6 +224,64 @@ inductive Idx : Bool → Type where
 -- 1 table: `.s` and `.t` cannot occur
 goto_pair @[noinline] def indexed (i : Idx true) (n : Nat) : Nat :=
   match i with | .p => n + 1 | .q => n * 2 | .r => n - 3
+
+/-! Types with fields: the tag comes from the object, or from the scalar of a constructor without fields -/
+
+inductive Ins where
+  | push (n : Nat) | add | mul | jmp (target : Nat) (cond : Bool) | print (s : String) | halt
+  deriving Inhabited
+
+-- 1 table
+goto_pair @[noinline] partial def exec (code : Array Ins) (pc fuel : Nat) (st : List Nat) (out : String) : String :=
+  if fuel == 0 then out else
+    match code[pc]?.getD .halt with
+    | .push n => exec code (pc + 1) (fuel - 1) (n :: st) out
+    | .add => exec code (pc + 1) (fuel - 1) ((st.head! + st[1]!) :: st.drop 2) out
+    | .mul => exec code (pc + 1) (fuel - 1) ((st.head! * st[1]!) :: st.drop 2) out
+    | .jmp t c => exec code (if c && st.head! > 1000 then pc + 1 else t) (fuel - 1) st out
+    | .print s => exec code (pc + 1) (fuel - 1) st (out ++ s ++ toString st)
+    | .halt => out ++ "."
+
+inductive Tm where
+  | var (i : UInt8) | lit (f : Float) | neg (t : Tm) | add (s t : Tm) | mul (s t : Tm) | nil
+
+-- 1 table: the alternatives consume `t`, and can reuse its memory
+goto_pair @[noinline] def simp (t : Tm) : Tm :=
+  match t with
+  | .var i => .var (i + 1)
+  | .lit f => .lit (-f)
+  | .neg t => simp t
+  | .add s t => .mul (simp s) (simp t)
+  | .mul s t => .add (simp t) (simp s)
+  | .nil => .nil
+
+-- 1 table: `t` is borrowed, and the constructors with equal alternatives meet in the `default`
+goto_pair @[noinline] def size (t : Tm) : Nat :=
+  match t with
+  | .var _ | .lit _ | .nil => 1
+  | .neg t => size t + 1
+  | .add s t => size s + size t
+  | .mul s t => size s + size t + 2
+
+/-- the value of `t`, to compare terms -/
+def Tm.show : Tm → String
+  | .var i => s!"x{i}" | .lit f => s!"{f}" | .neg t => s!"-{t.show}" | .nil => "nil"
+  | .add s t => s!"({s.show} + {t.show})" | .mul s t => s!"({s.show} * {t.show})"
+
+/-- a term that contains each constructor -/
+def term : Nat → Tm
+  | 0 => .add (.var 255) .nil
+  | n + 1 => .mul (.neg (term n)) (.add (.lit n.toFloat) (term n))
+
+-- 1 table: the inner `match` becomes an `if`
+goto_pair @[noinline] def fieldOfField (i : Ins) (t : Tm) : Nat :=
+  match i with
+  | .push n => n
+  | .add => 1
+  | .mul => 2
+  | .jmp t c => if c then t else t + 1
+  | .print s => s.length
+  | .halt => match t with | .neg _ => 3 | _ => 4
 
 /-! `main` -/
 
@@ -254,15 +323,27 @@ def main : IO Unit := do
       check "runM" (runM code 0 0) (runM' code 0 0)
   for t in [Three.x, .y, .z] do for n in nats do check "three" (three t n) (three' t n)
   for b in Big.all do for n in nats do check "big" (big b n) (big' b n)
+  for b in BigMixed.all do for n in nats do check "bigMixed" (bigMixed b n) (bigMixed' b n)
   for n in nats do
     if h : n < 10 then check "withProof" (withProof n (.small h)) (withProof' n (.small h))
     if h : n < 100 then check "withProof" (withProof n (.medium h)) (withProof' n (.medium h))
     if h : 100 ≤ n then check "withProof" (withProof n (.large h)) (withProof' n (.large h))
     for i in [Idx.p, .q, .r] do check "indexed" (indexed i n) (indexed' i n)
+  let prog := #[Ins.push 2, .push 3, .add, .print "a", .push 7, .mul, .jmp 3 true, .print "end", .halt]
+  for fuel in [0, 5, 17, 1000] do check "exec" (exec prog 0 fuel [] "") (exec' prog 0 fuel [] "")
+  for n in [0, 1, 2, 5] do
+    let shared := term n
+    check "size" (size shared) (size' shared)
+    check "simp (shared)" (simp shared).show (simp' shared).show
+    check "simp (owned)" (simp (term n)).show (simp' (term n)).show
+    check "simp leaves its argument" shared.show (term n).show
+  for i in prog.push (.jmp 5 false) do for t in [Tm.nil, .neg .nil, .var 3] do
+    check "fieldOfField" (fieldOfField i t) (fieldOfField' i t)
   -- fixed results, so that an error in both versions shows
   IO.println s!"{ops.map (distinct · 6)} {ops.map (equalAlts · 6)} {ops.map (wildcard · 6)}"
   IO.println s!"{ops.map (nested .c · 6)} {ops.map (sequence · .a 6)}"
-  IO.println s!"{big .k0 1} {big .k255 1} {big .k256 1} {big .k299 1}"
+  IO.println s!"{big .k0 1} {big .k255 1} {big .k256 1} {big .k259 1} {bigMixed (.field 3) 1} {bigMixed .k259 1}"
+  IO.println s!"{exec prog 0 1000 [] ""} {(simp (term 1)).show} {size (term 3)}"
   -- many iterations without stack growth
   IO.println s!"{loop #[.a, .b, .c, .a, .e] 0 1000000 0}"
   IO.println s!"{stack #[.a, .b, .a, .c, .d, .c] 0 #[]} {runM #[.a, .b, .c, .d, .e, .a] 0 0}"

@@ -913,11 +913,10 @@ where
           emitLn "default: LEAN_UNREACHABLE();"
 
   /-- In a `@[computed_goto]` function, emits the jump through a table with one entry per
-  constructor of the enumeration, and returns the prefix of the labels. -/
+  constructor of the type of `discr`, and returns the prefix of the labels. -/
   emitGotoTable? (discr : FVarId) (alts : Array (Alt .impure)) (numCtors? : Option Nat) :
       EmitM (Option String) := do
     unless hasComputedGotoAttribute (← getEnv) (← read).currFn do return none
-    if (← getType discr).isObj then return none
     let some numCtors := numCtors? | return none
     let idx := (← get).gotoTables
     modify fun s => { s with gotoTables := idx + 1 }

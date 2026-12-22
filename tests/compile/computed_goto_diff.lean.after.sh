@@ -8,6 +8,6 @@ tables() {
 expected() {
   awk '/^-- [0-9]+ table/ {n = $2}
        /^goto_pair / {match($0, /def [A-Za-z]+/); if (n > 0) print "l_" substr($0, RSTART + 4, RLENGTH - 4), n}
-       /^big_enum$/ {print "l_big", n}' computed_goto_diff.lean | sort
+       /^big_enum / {print "l_" $3, n}' computed_goto_diff.lean | sort
 }
 diff <(expected) <(tables) || exit 1

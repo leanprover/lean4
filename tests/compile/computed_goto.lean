@@ -1,7 +1,7 @@
 /-!
-Checks `@[computed_goto]`: a tagged function dispatches each `match` on an enumeration
+Checks `@[computed_goto]`: a tagged function dispatches each `match` on an inductive type
 through a table of label addresses for GCC and clang, with the ordinary `switch` for other C
-compilers. Other `match`es and untagged functions keep the `switch`.
+compilers. Untagged functions keep the `switch`.
 -/
 
 inductive Instr where
@@ -22,7 +22,7 @@ partial def exec (code : Array Instr) (pc acc tmp : Nat) : Nat :=
   | .swap => exec code (pc + 1) tmp acc
   | .halt => acc
 
-/-- Nested and repeated `match`es on enumerations, one of them with a wildcard, next to a `match` on a
+/-- Nested and repeated `match`es on an enumeration, one of them with a wildcard, next to a `match` on a
 type with fields. -/
 @[computed_goto, noinline]
 def classify (a b : Instr) (s : Shape) : Nat :=

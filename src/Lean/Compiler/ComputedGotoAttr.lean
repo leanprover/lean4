@@ -13,8 +13,8 @@ public section
 namespace Lean
 
 /--
-Instructs the C backend to compile each `match` on an enumeration in the tagged function to a jump
-through a table of label addresses. In a loop such as `exec`, each case then jumps directly to the
+Instructs the C backend to compile each `match` on an inductive type in the tagged function to a
+jump through a table of label addresses. In a loop such as `exec`, each case then jumps directly to the
 case of the next instruction:
 ```
 inductive Instr where
@@ -34,7 +34,7 @@ ordinary `switch`. A `match` with two different alternatives becomes an `if`. Th
 -/
 @[builtin_doc]
 builtin_initialize computedGotoAttr : TagAttribute ←
-  registerTagAttribute `computed_goto "instruct the C backend to compile each `match` on an enumeration in the function to a jump through a table of label addresses"
+  registerTagAttribute `computed_goto "instruct the C backend to compile each `match` on an inductive type in the function to a jump through a table of label addresses"
 
 partial def hasComputedGotoAttribute (env : Environment) (n : Name) : Bool :=
   computedGotoAttr.hasTag env n || (n.isInternal && hasComputedGotoAttribute env n.getPrefix)

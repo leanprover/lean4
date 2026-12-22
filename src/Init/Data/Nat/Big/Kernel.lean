@@ -13,11 +13,12 @@ import all Init.Data.ByteArray.Wide
 /-!
 # Big natural numbers: windows and slices
 
-The multiplication algorithms work on windows of digits: `a[ao, ao + n)` is the number with the
-digits `a[ao + i]`, `i < n`. The loops here update a window `c[co, co + len)` of a buffer `c` in
-place when `c` is not shared and leave the other digits of `c` unchanged: addition and subtraction
-of a window with carry propagation, increment and decrement, copy and zeroing, comparison, and
-multiply-adds by one or two digits. Digit slices allocate a fresh buffer.
+The multiplication and division algorithms work on windows of digits: `a[ao, ao + n)` is the number
+with the digits `a[ao + i]`, `i < n`. The loops here update a window `c[co, co + len)` of a buffer
+`c` in place when `c` is not shared and leave the other digits of `c` unchanged: addition and
+subtraction of a window with carry propagation, increment and decrement, copy and zeroing,
+comparison, multiply-adds by one or two digits, and the multiply-subtract passes of long division.
+Digit slices and concatenations allocate a fresh buffer.
 -/
 
 set_option compiler.extract_closed false
@@ -355,5 +356,124 @@ decreasing_by
 
 @[simp] public theorem n_copyInto (res s o t) : (copyInto res s o t).n = res.n := by
   fun_induction copyInto res s o t <;> simp_all
+
+/-! ## Multiply-subtract and add-back -/
+
+/--
+`u[off..off+n] -= q * v[0..n)`, modulo `2^(64 (n + 1))`: subtracts `q * v` from the `n + 1` digits of
+`u` at `off`, where `k` is the high digit of the product and the borrows so far.
+-/
+@[expose] public def submul1Loop (q : UInt64) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n) (off : USize)
+    (i : USize) (k : UInt64) (u : BigNat) (hu : off.toNat + n.toNat < u.n) (_hi : i.toNat ≤ n.toNat) :
+    BigNat :=
+  have hon : (off + n).toNat = off.toNat + n.toNat :=
+    toNat_add_of_lt_size (by have := u.n_lt_size; omega)
+  if h : i < n then
+    have hi' := USize.lt_iff_toNat_lt.mp h
+    have hoi : (off + i).toNat = off.toNat + i.toNat :=
+      toNat_add_of_lt_size (by have := u.n_lt_size; omega)
+    let p := mulAdd q (v.get i (by omega)) 0 k
+    let x := u.get (off + i) (by omega)
+    submul1Loop q v n hn off (i+1) (p.2 + (if x < p.1 then 1 else 0))
+      (u.set (off + i) (by omega) (x - p.1)) (by simp; omega) (by rw [toNat_succ_of_lt h]; omega)
+  else u.set (off + n) (by omega) (u.get (off + n) (by omega) - k)
+termination_by n.toNat - i.toNat
+decreasing_by rw [toNat_succ_of_lt h]; omega
+
+@[simp] public theorem n_submul1Loop (q v n hn off i k u hu hi) :
+    (submul1Loop q v n hn off i k u hu hi).n = u.n := by
+  fun_induction submul1Loop q v n hn off i k u hu hi <;> simp_all
+
+/-- `u[off..off+len) += v[0..len)` (reading digits of `v` past its end as `0`), dropping the final
+carry. -/
+@[expose] public def addInPlace (v : BigNat) (len off : USize) (i : USize) (k : UInt64) (u : BigNat)
+    (hu : off.toNat + len.toNat ≤ u.n) (_hi : i.toNat ≤ len.toNat) : BigNat :=
+  if h : i < len then
+    have hi' := USize.lt_iff_toNat_lt.mp h
+    have hoi : (off + i).toNat = off.toNat + i.toNat :=
+      toNat_add_of_lt_size (by have := u.n_lt_size; omega)
+    let p := addc (getOr0 v i) (u.get (off + i) (by omega)) k
+    addInPlace v len off (i+1) p.2 (u.set (off + i) (by omega) p.1) (by simp; omega)
+      (by rw [toNat_succ_of_lt h]; omega)
+  else u
+termination_by len.toNat - i.toNat
+decreasing_by rw [toNat_succ_of_lt h]; omega
+
+@[simp] public theorem n_addInPlace (v len off i k u hu hi) : (addInPlace v len off i k u hu hi).n = u.n := by
+  fun_induction addInPlace v len off i k u hu hi <;> simp_all
+
+/--
+`u[off..off+n+2) -= (q0 + q1 * 2^64) * v[0..n)`, modulo `2^(64 (n + 2))`: one pass for two quotient
+digits, where `c0 + c1 * 2^64` is the part of the product and the borrows still to be subtracted.
+-/
+@[expose] public def submul2Loop (q0 q1 : UInt64) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n)
+    (off i : USize) (c0 c1 : UInt64) (u : BigNat) (hu : off.toNat + n.toNat + 1 < u.n)
+    (_hi : i.toNat ≤ n.toNat) : BigNat :=
+  have hon : (off + n).toNat = off.toNat + n.toNat :=
+    toNat_add_of_lt_size (by have := u.n_lt_size; omega)
+  if h : i < n then
+    have hi' := USize.lt_iff_toNat_lt.mp h
+    have hoi : (off + i).toNat = off.toNat + i.toNat :=
+      toNat_add_of_lt_size (by have := u.n_lt_size; omega)
+    let y := v.get i (by omega)
+    let z := u.get (off + i) (by omega)
+    let lo0 := y * q0
+    let lo1 := y * q1
+    let d := z - lo0
+    let e := y.mulHi q0 + (if z < lo0 then 1 else 0)
+    let f := e + lo1
+    let b := if d < c0 then 1 else 0
+    let g := f + c1
+    let k := g + b
+    submul2Loop q0 q1 v n hn off (i+1) k
+      (y.mulHi q1 + (if f < lo1 then 1 else 0) + (if g < c1 then 1 else 0) + (if k < b then 1 else 0))
+      (u.set (off + i) (by omega) (d - c0)) (by simp; omega) (by rw [toNat_succ_of_lt h]; omega)
+  else
+    have hon1 : (off + n + 1).toNat = off.toNat + n.toNat + 1 := by
+      rw [toNat_succ_of_lt_size (by have := u.n_lt_size; omega), hon]
+    let t0 := u.get (off + n) (by omega)
+    let t1 := u.get (off + n + 1) (by omega)
+    (u.set (off + n) (by omega) (t0 - c0)).set (off + n + 1) (by rw [n_set, hon1]; omega)
+      (t1 - c1 - (if t0 < c0 then 1 else 0))
+termination_by n.toNat - i.toNat
+decreasing_by rw [toNat_succ_of_lt h]; omega
+
+@[simp] public theorem n_submul2Loop (q0 q1 v n hn off i c0 c1 u hu hi) :
+    (submul2Loop q0 q1 v n hn off i c0 c1 u hu hi).n = u.n := by
+  fun_induction submul2Loop q0 q1 v n hn off i c0 c1 u hu hi <;> simp_all
+
+/-! ## Digit concatenation -/
+
+/-- Digits `[lo, hi)` of `a`, normalized. -/
+@[inline, expose] public def digitsBetween (a : BigNat) (lo hi : Nat) : BigNat :=
+  slice a lo.toUSize hi.toUSize
+
+/--
+`lo % 2^(64 j) + hi * 2^(64 j)`: the low `j` digits of `lo`, padded with zeros, then the digits of
+`hi`, in a new buffer; aborts if the result would exceed `maxBytes`.
+-/
+@[expose] public def concatDigits (lo : BigNat) (j : Nat) (hi : BigNat) : Res BigNat :=
+  if h : (j + hi.n) * 8 ≤ maxBytes then
+    have := lo.n_mul_eight_le
+    have := hi.n_mul_eight_le
+    -- room for one more byte, as in `zeros`
+    let c := (ByteArray.replicate ((j + hi.n) * 8 + 1) 0).shrink ((j + hi.n) * 8)
+    have hc : c.size = (j + hi.n) * 8 := by rw [size_shrink, size_replicate]; omega
+    let c := lo.bytes.copySlice 0 c 0 (min lo.n j * 8)
+    have hc : c.size = (j + hi.n) * 8 := by
+      simp only [c, ByteArray.copySlice_eq_append, ByteArray.size_append, ByteArray.size_extract,
+        ByteArray.size_data, hc]
+      omega
+    pure (BigNat.normalize
+      { bytes := hi.bytes.copySlice 0 c (j * 8) (hi.n * 8)
+        size_mod := by
+          simp only [ByteArray.copySlice_eq_append, ByteArray.size_append, ByteArray.size_extract,
+            ByteArray.size_data, hc]
+          omega
+        size_le := by
+          simp only [ByteArray.copySlice_eq_append, ByteArray.size_append, ByteArray.size_extract,
+            ByteArray.size_data, hc]
+          omega })
+  else Res.oom ()
 
 end Lean.Runtime.Big

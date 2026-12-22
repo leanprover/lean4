@@ -1,6 +1,7 @@
 module
 
 public import Verif.Init.Data.Nat.Big.Bits
+public import Verif.Init.Data.Nat.Big.Div.Barrett
 
 /-! Correctness of the sign-magnitude integer operations of `Init.Data.Nat.Big.Int`. -/
 

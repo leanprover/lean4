@@ -11,17 +11,20 @@ public import Init.Data.Nat.Big.Basic
 /-!
 # Big natural numbers: tuning constants
 
-The size thresholds that choose between two multiplication algorithms. None of them sizes a
-buffer, and none of them affects a result: each only decides which of two correct methods runs.
+The size thresholds that choose between two algorithms for multiplication and division, and every
+bound on a correction loop. None of them sizes a buffer, and none of them affects a result: each
+only decides which of two correct methods runs, or how long a loop tries before it falls back to a
+slower method.
 
 Each constant that the code needs a bound on comes with a theorem `…_le` stating it (on `toNat` for
-the `USize` constants); all are lower bounds. The constants are irreducible
+the `USize` constants); all are lower bounds except for `muFixFuel`. The constants are irreducible
 after this module, so the proofs in `tests/verif` can depend on these bounds and on nothing else.
 Any value within its bounds, and below `2^32` for the `USize` constants, is correct; retuning a
 constant only changes this file.
 
 The thresholds sit near the crossovers measured on x86-64 with random operands, timing both methods
-on either side.
+on either side. The fuels bound loops that are expected to stop after a few iterations; one that
+runs out falls back to a slower method.
 
 All constants are `@[inline]`: module-level closed constants are not available while `Init` is
 initialized.
@@ -80,6 +83,86 @@ kernel instead of the product kernel. Correct for any value.
 /-- Squares from this many digits try the transforms before Toom-4. Correct for any value. -/
 @[inline, expose] public def sqrNttThreshold : USize := 1200
 
+/-! ## Division -/
+
+/--
+Long division takes two quotient digits per pass from this many divisor digits on (and at least
+`3`). Correct for any value.
+-/
+@[inline, expose] public def div2Digits : Nat := 16
+
+/--
+`divMod` divides by divide and conquer from this many divisor digits on, if the quotient has at
+least `dcQuotDigits` digits. Correct for any value of at least `1`.
+-/
+@[inline, expose] public def dcDigits : Nat := 400
+
+/--
+Divide and conquer hands divisors of fewer digits than this to long division. Correct for any value
+of at least `2`, which the recursion needs to terminate.
+-/
+@[inline, expose] public def dcBaseDigits : Nat := 128
+
+/--
+Divide and conquer hands quotients of fewer digits than this to long division. Correct for any
+value of at least `1`.
+-/
+@[inline, expose] public def dcQuotDigits : Nat := 64
+
+/--
+`div` computes the quotient alone by divide and conquer, which saves the last correction, from this
+many divisor digits on. Correct for any value of at least `1`.
+-/
+@[inline, expose] public def divQDigits : Nat := 160
+
+/--
+`muRecip` computes the reciprocal of divisors of at most this many digits by one division instead
+of Newton's iteration. Correct for any value of at least `14`: the iteration needs at least `2` to
+terminate, and its memory bounds need `14`.
+-/
+@[inline, expose] public def muRecipDigits : Nat := 300
+
+/--
+`divMod` uses Barrett's division from this many divisor digits on, if the dividend has at least
+`8 / 5` times as many digits; `div` does if it has at least three times as many. Correct for any
+value of at least `22`, from which a dividend of `8 / 5` times as many digits is long enough for
+Barrett's division.
+-/
+@[inline, expose] public def muDigits : Nat := 2500
+
+/--
+`div` also uses Barrett's division from this many divisor digits on if the dividend has at least
+twice as many digits. Correct for any value.
+-/
+@[inline, expose] public def muQDigits : Nat := 4000
+
+/-! ## Fuels of correction loops -/
+
+/--
+The number of corrections that `divDC` tries on a quotient estimate before it falls back to long
+division. Correct for any value.
+-/
+@[inline, expose] public def dcFixFuel : Nat := 4
+
+/--
+The number of corrections that `divQDC` tries on a quotient estimate before it falls back to the
+quotient and remainder. Correct for any value.
+-/
+@[inline, expose] public def dcFixQFuel : Nat := 4
+
+/--
+The number of corrections that a block of Barrett's division tries, in either direction, before the
+division falls back to divide and conquer. Correct for any value up to `64`: each correction may
+add a digit to the quotient, which the scratch space of a block allows for.
+-/
+@[inline, expose] public def muFixFuel : Nat := 6
+
+/--
+The number of folds of the digits above `N` onto the low ones in a reduction modulo `2^(64 N) - 1`
+in Barrett's division. Correct for any value.
+-/
+@[inline, expose] public def foldWFuel : Nat := 3
+
 /-! ## Lower bounds -/
 
 public theorem karatsubaThreshold_le : 4 ≤ karatsubaThreshold.toNat := by
@@ -106,7 +189,24 @@ public theorem sqrToom4Threshold_le : 64 ≤ sqrToom4Threshold.toNat := by
   have h : sqrToom4Threshold.toNat = 700 := usize_lit_toNat 700 (by decide)
   rw [h]; decide
 
+public theorem dcDigits_le : 1 ≤ dcDigits := by decide
+
+public theorem dcBaseDigits_le : 2 ≤ dcBaseDigits := by decide
+
+public theorem dcQuotDigits_le : 1 ≤ dcQuotDigits := by decide
+
+public theorem divQDigits_le : 1 ≤ divQDigits := by decide
+
+public theorem muRecipDigits_le : 14 ≤ muRecipDigits := by decide
+
+public theorem muDigits_le : 22 ≤ muDigits := by decide
+
+/-- The one upper bound: the corrections of a Barrett block must fit into its scratch space. -/
+public theorem muFixFuel_le : muFixFuel ≤ 64 := by decide
+
 attribute [irreducible] karatsubaThreshold toom3Threshold toom4Threshold nttThreshold
   sqrBasecaseThreshold sqrKaratsubaThreshold sqrToom3Threshold sqrToom4Threshold sqrNttThreshold
+  div2Digits dcDigits dcBaseDigits dcQuotDigits divQDigits muRecipDigits muDigits muQDigits
+  dcFixFuel dcFixQFuel muFixFuel foldWFuel
 
 end Lean.Runtime.Big

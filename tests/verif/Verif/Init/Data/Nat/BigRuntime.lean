@@ -420,73 +420,46 @@ public theorem size_divModBasecase (a b : BigNat) (ha : a.bytes.size % 8 = 0) :
         · exact ⟨size_outOfMemory, BigNat.size_empty⟩
       · exact ⟨BigNat.size_empty, ha⟩
 
-set_option experimental.vcgen true
-
-open Std.WP in
-public theorem size_newtonDown (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hbpos : 0 < b.val)
-    (q qb : BigNat) (hqb : qb.IsNorm) (hq : q.bytes.size % 8 = 0) :
-    (newtonDown a b q qb).1.bytes.size % 8 = 0 ∧ (newtonDown a b q qb).2.bytes.size % 8 = 0 := by
-  unfold newtonDown
-  apply Id.of_triple (P := fun s : BigNat × BigNat =>
-    s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0)
-  vcgen invariants
-  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) => s.2.IsNorm ∧ s.1.bytes.size % 8 = 0
-  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish [cmp_gt_iff, sub_spec, size_sub]
-
-open Std.WP in
-theorem add_one_size_triple (x : BigNat) (E : Unit → Prop) :
-    ⦃ ¬(add x (ofUInt64 1)).ok → E () ⦄ add x (ofUInt64 1) ⦃ fun r => r.bytes.size % 8 = 0; E ⦄ :=
-  ⟨fun hE => (Res.wp_apply_eq ..).mpr ⟨fun _ => size_add _ _, hE⟩⟩
-
-open Std.WP in
-public theorem size_newtonUp (b : BigNat) (hb : b.IsNorm) (hbpos : 0 < b.val) (q r : BigNat)
-    (hr : r.IsNorm) (hq : q.bytes.size % 8 = 0) (hr' : r.bytes.size % 8 = 0)
-    (hok : (newtonUp b q r).ok) :
-    (newtonUp b q r).get.1.bytes.size % 8 = 0 ∧ (newtonUp b q r).get.2.bytes.size % 8 = 0 := by
-  refine Res.of_triple (P := fun s : BigNat × BigNat =>
-    s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0) ?_ hok
-  vcgen [newtonUp, add_one_size_triple] invariants
-  | inv1 => WhileInvariant.mk fun _ (s : BigNat × BigNat) =>
-      s.2.IsNorm ∧ s.1.bytes.size % 8 = 0 ∧ s.2.bytes.size % 8 = 0
-  | inv2 => .ofMeasure fun (s : BigNat × BigNat) => s.2.val
-  with finish [cmp_ne_lt_iff, sub_spec, size_sub]
-
-public theorem size_newtonFinish (a b q : BigNat) (ha : a.IsNorm) (hb : b.IsNorm) (hq : q.IsNorm)
-    (hbpos : 0 < b.val) (has : a.bytes.size % 8 = 0) (hqs : q.bytes.size % 8 = 0)
-    (hok : (newtonFinish a b q).ok) :
-    (newtonFinish a b q).get.1.bytes.size % 8 = 0 ∧
-      (newtonFinish a b q).get.2.bytes.size % 8 = 0 := by
-  revert hok
-  unfold newtonFinish
-  split
-  · simp only [Res.bind_get, Res.bind_ok]
-    split
-    · intro ⟨hok1, _⟩
-      obtain ⟨-, nqb⟩ := mul_spec q b hq hb hok1
-      exact size_newtonDown a b ha hb hbpos q _ nqb hqs
-    · intro ⟨hok1, hok2⟩
-      obtain ⟨-, nqb⟩ := mul_spec q b hq hb hok1
-      obtain ⟨-, nr⟩ := sub_spec a (mul q b).get ha nqb
-      exact size_newtonUp b hb hbpos q _ nr hqs (size_sub _ _) hok2
-  · intro _
-    exact size_divModBasecase a b has
-
 public theorem size_divMod (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
     (has : a.bytes.size % 8 = 0) (hok : (divMod a b).ok) :
     (divMod a b).get.1.bytes.size % 8 = 0 ∧ (divMod a b).get.2.bytes.size % 8 = 0 := by
-  revert hok
+  -- the operands and validity are not needed: both results are normalized or shifted
+  have _ := ha; have _ := hb; have _ := hok
   unfold divMod
-  dsimp only
   split
-  · next h =>
-    intro hok
-    unfold divModNewton at *
-    simp only [Res.bind_get, Res.bind_ok] at *
-    exact size_newtonFinish a b _ ha hb (val_shiftRight _ _).2 (pos_of_newton b hb h) has
-      (size_shiftRight _ _) hok.2.2
+  · unfold divModMu
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact ⟨BigNat.size_normalize _, size_shiftRight _ _⟩
+  split
+  · unfold divModDC
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact ⟨BigNat.size_normalize _, size_shiftRight _ _⟩
+  · exact size_divModBasecase a b has
+
+public theorem size_div (a b : BigNat) (ha : a.IsNorm) (hb : b.IsNorm)
+    (has : a.bytes.size % 8 = 0) (hok : (div a b).ok) : (div a b).get.bytes.size % 8 = 0 := by
+  revert hok
+  unfold div
+  split
   · intro _
-    exact size_divModBasecase a b has
+    simp only [Res.map_get]
+    unfold divModMu
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact BigNat.size_normalize _
+  split
+  · intro _
+    unfold divQ
+    dsimp only
+    simp only [Res.bind_get, Res.pure_get]
+    exact BigNat.size_normalize _
+  · intro hok
+    simp only [Res.map_ok, Res.map_get] at hok ⊢
+    exact (size_divMod a b ha hb has hok).1
+
+set_option experimental.vcgen true
 
 open Std.WP in
 theorem divMod_size_triple (x y : BigNat) (E : Unit → Prop) :
@@ -719,18 +692,6 @@ public theorem natLt_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b 
   rw [natLt, cmp_spec _ _ na nb, va, vb, Bool.eq_iff_iff, beq_iff_eq, Nat.compare_eq_lt]
   simp
 
-public theorem natDiv_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
-    (hok : b ≠ 0 → (divMod (R.toBigNat a) (R.toBigNat b)).ok) : R.natDiv a b = a / b := by
-  unfold natDiv
-  split
-  · next h => rw [(isZero_iff hR b).mp h, box_zero hR, Nat.div_zero]
-  · next h =>
-    have hb0 : b ≠ 0 := fun h' => h ((isZero_iff hR b).mpr h')
-    obtain ⟨va, na, sa⟩ := toBigNat_spec hR a ha
-    obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
-    obtain ⟨v, -, n, -⟩ := divMod_spec _ _ na nb (hok hb0)
-    rw [ofBigNat_spec hR _ n (size_divMod _ _ na nb sa (hok hb0)).1, v, va, vb]
-
 public theorem natMod_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
     (hok : b ≠ 0 → (divMod (R.toBigNat a) (R.toBigNat b)).ok) : R.natMod a b = a % b := by
   unfold natMod
@@ -894,6 +855,61 @@ public theorem uint64ToNat_spec (hR : R.Lawful) (n : UInt64) : R.uint64ToNat n =
     have h' : ¬ n.toNat ≤ maxSmallNat.toNat := fun h' =>
       h (UInt64.le_iff_toNat_le.mpr (by rw [USize.toNat_toUInt64]; exact h'))
     rw [hR.ofBig_eq _ nm (BigNat.size_ofUInt64 _) (by lia), v]
+
+/-- `(a1 * 2^64 + a0) / d`, digit by digit. -/
+public theorem div21_eq (a1 a0 d : Nat) (hd : 0 < d) :
+    (a1 * 2 ^ 64 + a0) / d = a1 / d * 2 ^ 64 + (a1 % d * 2 ^ 64 + a0) / d := by
+  have e : a1 * 2 ^ 64 + a0 = (a1 % d * 2 ^ 64 + a0) + (a1 / d * 2 ^ 64) * d := by
+    have := Nat.mod_add_div' a1 d
+    rw [Nat.mul_right_comm]
+    conv => lhs; rw [← this]
+    rw [Nat.add_mul]; lia
+  rw [e, Nat.add_mul_div_right _ _ hd, Nat.add_comm]
+
+public theorem natDiv_spec (hR : R.Lawful) (a b : Nat) (ha : a < bigCap) (hb : b < bigCap)
+    (hok : b ≠ 0 → (divMod (R.toBigNat a) (R.toBigNat b)).ok) : R.natDiv a b = a / b := by
+  unfold natDiv
+  split
+  · next h => rw [(isZero_iff hR b).mp h, box_zero hR, Nat.div_zero]
+  · next h =>
+    have hb0 : b ≠ 0 := fun h' => h ((isZero_iff hR b).mpr h')
+    obtain ⟨va, na, sa⟩ := toBigNat_spec hR a ha
+    obtain ⟨vb, nb, -⟩ := toBigNat_spec hR b hb
+    dsimp only
+    split
+    · next h1 =>
+      simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h1
+      have hnb : (R.toBigNat b).n ≤ 1 := (usize_le_one _).mp (by rw [h1.1]; exact USize.le_refl _)
+      have hd : (low64 (R.toBigNat b)).toNat = b := by rw [val_of_n_le_one _ hnb, vb]
+      have hav := val21_getOr0 (R.toBigNat a) (n_le_two _ h1.2)
+      rw [va] at hav
+      unfold val21 at hav
+      have hl : low64 (R.toBigNat a) = getOr0 (R.toBigNat a) 0 := rfl
+      rw [hl]
+      generalize low64 (R.toBigNat b) = d at hd ⊢
+      generalize getOr0 (R.toBigNat a) 1 = a1 at hav ⊢
+      generalize getOr0 (R.toBigNat a) 0 = a0 at hav ⊢
+      have hd0 : 0 < d.toNat := by lia
+      have hm : (a1 % d).toNat < d.toNat := by rw [UInt64.toNat_mod]; exact Nat.mod_lt _ hd0
+      have hq0 := UInt64.toNat_divWide (lo := a0) hm
+      have hq1 : (a1 / d).toNat = a1.toNat / d.toNat := UInt64.toNat_div _ _
+      have key : a / b = (a1 / d).toNat * 2 ^ 64 + (UInt64.divWide (a1 % d) a0 d).toNat := by
+        rw [hq0, hq1, UInt64.toNat_mod, ← hd, ← hav, div21_eq _ _ _ hd0]
+      split
+      · next hq =>
+        have : (a1 / d).toNat = 0 := by rw [beq_iff_eq] at hq; rw [hq]; rfl
+        rw [uint64ToNat_spec hR, key, this, Nat.zero_mul, Nat.zero_add]
+      · next hq =>
+        have hq' : (a1 / d).toNat ≠ 0 := fun e => hq (by
+          rw [beq_iff_eq]; exact UInt64.toNat_inj.mp (by rw [e]; rfl))
+        obtain ⟨v, nm⟩ := val_ofWords2 (UInt64.divWide (a1 % d) a0 d) (a1 / d)
+        have := maxSmallNat_lt_size
+        rw [hR.ofBig_eq _ nm (by unfold ofWords2; exact BigNat.size_normalize _) (by
+          rw [v]; have : 2 ^ 64 ≤ (a1 / d).toNat * 2 ^ 64 := Nat.le_mul_of_pos_left _ (by lia)
+          lia), v, key, Nat.add_comm]
+    · have hok' := div_ok_of_divMod_ok _ _ na nb (hok hb0)
+      obtain ⟨v, n⟩ := div_spec _ _ na nb hok'
+      rw [ofBigNat_spec hR _ n (size_div _ _ na nb sa hok'), v, va, vb]
 
 public theorem natToDecimal_spec (hR : R.Lawful) (n : Nat) (hn : n < bigCap)
     (hok : (toDecimal (R.toBigNat n)).ok) : (R.natToDecimal n).toList = Nat.toDigits 10 n := by

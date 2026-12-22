@@ -71,12 +71,12 @@ where
 
   throwCouldNotSplitGoal (mvarId : MVarId) := do
     Meta.throwTacticEx `split mvarId <| m!"Could not split an `if` or `match` expression in the goal"
-      ++ (← mkCasesHint <$> mvarId.getType) ++ traceHint
+      ++ (← mkDestructHint (isGoal := true) <$> mvarId.getType) ++ traceHint
 
   throwCouldNotSplitHyp (fvarId : FVarId) (mvarId: MVarId) := do
     let fvarType ← fvarId.getType
     Meta.throwTacticEx `split mvarId <| m!"Could not split an `if` or `match` expression in \
-      the type{inlineExpr fvarType}of `{Expr.fvar fvarId}`" ++ mkCasesHint fvarType ++ traceHint
+      the type{inlineExpr fvarType}of `{Expr.fvar fvarId}`" ++ mkDestructHint (isGoal := false) fvarType ++ traceHint
 
   throwCouldNotSplitWildcard {α} (fvarIds : Array FVarId) (mvarId : MVarId) : MetaM α := do
     let note := .note "`split at *` does not attempt to split at non-propositional hypotheses \
@@ -91,7 +91,7 @@ where
       Meta.throwTacticEx `split mvarId <|
         m!"Could not split the goal, and no hypotheses that could be automatically split were found" ++ note ++ traceHint
 
-  mkCasesHint (type : Expr) : MessageData := MessageData.ofLazyM do
+  mkDestructHint (isGoal : Bool) (type : Expr) : MessageData := MessageData.ofLazyM do
     let isFnStructureConst (t : Expr) : MetaM Bool := do
       if let .const c _ := t.getAppFn then
         let env ← getEnv
@@ -104,7 +104,10 @@ where
       else if (← isFnStructureConst type.getAppFn) then pure <| some "structure"
       else pure <| none
     if let some kind := kind? then
-      return .hint' m!"If you meant to destruct this {kind}, use the `cases` tactic instead"
+      if isGoal then
+        return .hint' m!"If you meant to split this {kind} into its components, use the `constructor` tactic instead"
+      else
+        return .hint' m!"If you meant to destruct this {kind}, use the `cases` tactic instead"
     else
       return .nil
 

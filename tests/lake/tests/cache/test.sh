@@ -16,12 +16,17 @@ test_exp ! -d "$CACHE_DIR"
 test_run cache clean
 
 # Test `lake cache services`
+# The system configuration shadows the root's `cdn`,
+# and the root shadows the dependency's `shared`
+test_run -f dep.toml resolve-deps
 LAKE_CONFIG=services.toml test_out_diff <(cat << EOF
 cdn
 bogus
 reservoir
+shared (from test)
+dep-only (from dep)
 EOF
-) cache services
+) -f dep.toml cache services
 
 # Verify packages without `enableArtifactCache` do not use the cache by default
 test_run build -f unset.toml Test:static
@@ -323,6 +328,22 @@ EOF
 test_run cache get .lake/dummy-outputs.jsonl --scope=test
 test_exp -f "$CACHE_DIR/artifacts/$hsh.dup"
 test_cmd cmp -s "$CACHE_DIR/artifacts/$hsh.o" "$CACHE_DIR/artifacts/$hsh.dup"
+
+# Verify that malformed lines in a map are skipped with a warning,
+# that the mappings around them are kept, and that later mappings win
+test_cmd rm -rf "$CACHE_DIR/outputs"
+lake_out cache add malformed-map.jsonl
+match_text 'invalid JSON on line 3' produced.out
+match_text 'invalid JSON on line 5: expected array of size > 1' produced.out
+match_text 'invalid JSON on line 6: expected array of size > 1' produced.out
+no_match_text 'line 2' produced.out
+no_match_text 'line 4' produced.out
+no_match_text 'line 7' produced.out
+no_match_text 'line 8' produced.out
+test_exp $(ls "$CACHE_DIR/outputs/test" | wc -l) -eq 3
+test_cmd grep -F fedcba9876543210 "$CACHE_DIR/outputs/test/1111111111111111.json"
+test_cmd grep -F 0123456789abcdef "$CACHE_DIR/outputs/test/2222222222222222.json"
+test_cmd grep -F 0123456789abcdef "$CACHE_DIR/outputs/test/4444444444444444.json"
 
 # Verify all artifacts restore from the cache and
 # use the build directory with `restoreAllArtifacts`

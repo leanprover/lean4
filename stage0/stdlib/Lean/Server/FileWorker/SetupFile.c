@@ -33,7 +33,7 @@ lean_object* lean_string_utf8_extract_fast(lean_object*, lean_object*, lean_obje
 lean_object* lean_task_get_own(lean_object*);
 lean_object* lean_io_error_to_string(lean_object*);
 lean_object* lean_mk_io_user_error(lean_object*);
-lean_object* lean_io_process_child_wait(lean_object*, lean_object*);
+lean_object* l_IO_Process_Child_wait(lean_object*, lean_object*);
 lean_object* lean_array_push(lean_object*, lean_object*);
 lean_object* lean_array_to_list(lean_object*);
 lean_object* l_String_intercalate(lean_object*, lean_object*);
@@ -499,7 +499,7 @@ v_a_133_ = lean_ctor_get(v___x_132_, 0);
 lean_inc(v_a_133_);
 lean_dec_ref_known(v___x_132_, 1);
 v___x_134_ = ((lean_object*)(l_Lean_Server_FileWorker_runLakeSetupFile___closed__2));
-v___x_135_ = lean_io_process_child_wait(v___x_134_, v_snd_114_);
+v___x_135_ = l_IO_Process_Child_wait(v___x_134_, v_snd_114_);
 lean_dec(v_snd_114_);
 if (lean_obj_tag(v___x_135_) == 0)
 {

@@ -93,11 +93,8 @@ def Message.Head.getSize (message : Message.Head dir) (allowEOFBody : Bool) : Op
       | some _ => none -- To avoid request smuggling with malformed/multiple content-length headers.
       | none => if allowEOFBody then some (.fixed 0) else none
 
-  -- Single transfer-encoding header.
-  | some #[header] =>
-    let te := Header.TransferEncoding.parse header
-
-    match Header.TransferEncoding.isChunked <$> te, contentLength with
+  | some values =>
+    match Header.TransferEncoding.finalCodingIsChunked? values, contentLength with
     | some true, none =>
         -- HTTP/1.0 does not define chunked transfer encoding (RFC 2068 §19.4.6).
         -- A server MUST NOT use chunked with an HTTP/1.0 peer; likewise, an
@@ -105,29 +102,23 @@ def Message.Head.getSize (message : Message.Head dir) (allowEOFBody : Bool) : Op
         if message.version == .v10 then none else some .chunked
     | _, _ => none -- To avoid request smuggling when TE and CL are mixed.
 
-  -- We disallow multiple transfer-encoding headers.
-  | some _ => none
 /--
-Checks whether the message indicates that the connection should be kept alive.
+Checks whether the message indicates that the connection should be kept alive. A `close` option
+ends the connection for every version, even next to `keep-alive` (RFC 9112 §9.3, §9.6); otherwise
+HTTP/1.1 persists by default and HTTP/1.0 only with `keep-alive`.
 -/
 def Message.Head.shouldKeepAlive (message : Message.Head dir) : Bool :=
-  let tokens? : Option (Array String) :=
-    match message.headers.getAll? .connection with
-    | none => some #[]
-    | some values =>
-        values.foldl (fun acc raw => do
-          let acc ← acc
-          let parsed ← Header.Connection.parse raw
-          pure (acc ++ parsed.tokens)
-        ) (some #[])
-
-  match tokens? with
-  | none => false
-  | some tokens =>
-      if message.version == .v11 then
-        !tokens.any (· == "close")
+  -- Most messages have no `Connection` field.
+  match message.headers.getAll? .connection with
+  | none => message.version == .v11
+  | some values =>
+    match values.mapM Header.Connection.parse with
+    | none => false
+    | some options =>
+      if options.any (·.tokens.contains "close") then
+        false
       else
-        tokens.any (· == "keep-alive")
+        message.version == .v11 || options.any (·.tokens.contains "keep-alive")
 
 instance : Repr (Message.Head dir) :=
   match dir with
@@ -138,6 +129,37 @@ instance : Internal.Encode .v11 (Message.Head dir) :=
   match dir with
   | .receiving => inferInstanceAs (Internal.Encode .v11 Request.Head)
   | .sending => inferInstanceAs (Internal.Encode .v11 Response.Head)
+
+/--
+Whether an `Expect` field line lists the expectation `100-continue`, compared case-insensitively. The
+line is split at the commas outside quoted strings (RFC 9110 §5.6.1, §5.6.4), so neither a member
+with a value (`100-continue=x`) nor one inside a quoted string (`a="b, 100-continue"`) matches.
+-/
+private def listsContinue (value : String) : Bool :=
+  let isContinue (member : String) := member.trimAscii.toString.toLower == "100-continue"
+  let (found, last, _, _) := value.foldl (init := (false, "", false, false))
+    fun (found, member, quoted, escaped) c =>
+      if escaped then (found, member.push c, quoted, false)
+      else if quoted && c == '\\' then (found, member.push c, quoted, true)
+      else if c == '"' then (found, member.push c, !quoted, false)
+      else if c == ',' && !quoted then (found || isContinue member, "", false, false)
+      else (found, member.push c, quoted, false)
+  found || isContinue last
+
+/--
+Returns `true` when the `Expect` field lines, which form one list (RFC 9110 §5.3), have the member
+`100-continue` (RFC 9110 §10.1.1). Other expectations are ignored.
+
+RFC 9110 §15.2: Since HTTP/1.0 did not define any 1xx status codes, a server MUST NOT send a 1xx response
+to an HTTP/1.0 client.
+-/
+def Message.Head.hasExpectContinue (message : Message.Head dir) : Bool :=
+  if message.version != .v11 then
+    false
+  else
+    match message.headers.getAll? Header.Name.expect with
+    | some values => values.any (listsContinue ·.value)
+    | none => false
 
 instance : EmptyCollection (Message.Head dir) where
   emptyCollection :=

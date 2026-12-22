@@ -57,7 +57,12 @@ Hint: Replace the deprecated name:
 macro "explicitOld" : term => ``(@oldConst)
 
 -- Field notation on a deprecated constant
-/-- warning: `oldConst` has been deprecated: Use `newConst` instead -/
+/--
+warning: `oldConst` has been deprecated: Use `newConst` instead
+
+Hint: Replace the deprecated name:
+  o̵l̵d̵n̲e̲w̲Const
+-/
 #guard_msgs in
 macro "fieldOld" : term => ``(oldConst.succ)
 
@@ -83,7 +88,7 @@ macro_rules | `(old_syntax) => `(newConst)
 deprecated_syntax oldSyntax "use `newConst` instead" (since := "2026-10-22")
 
 /--
-warning: quotation uses deprecated syntax 'oldSyntax': use `newConst` instead
+warning: quotation uses deprecated syntax `oldSyntax`: use `newConst` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -147,6 +152,13 @@ example : Nat := overloaded
 example : String := overloaded
 
 -- Identifiers produced by macros used in the quotation are reported where the result is elaborated.
+/--
+warning: `oldConst` has been deprecated: Use `newConst` instead
+
+Hint: Replace the deprecated name:
+  o̵l̵d̵n̲e̲w̲Const
+-/
+#guard_msgs in
 macro "addOld " x:term:max : term => do
   let old := mkIdentFrom (← getRef) ``oldConst
   ``($old + $x)

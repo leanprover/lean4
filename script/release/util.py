@@ -134,7 +134,13 @@ class ReleaseRepo:
     # - "default": Use the repo's default branch, usually master/main.
     # - "bump": Use the bump/v4.X.0 branch.
     # - "downstream": Extract the bump branch from the downstream-lean4 repo.
-    rc1_pr_base: Literal["default", "bump", "downstream"] = "default"
+    # - "nightly": Use the nightly/v4.X.0 branch, after exporting into it from
+    #   downstream-lean for a final time.
+    rc1_pr_base: Literal["default", "bump", "downstream", "nightly"] = "default"
+
+    # Prefix of the nightly branch, which is named `<prefix>/v4.X.0`. Must match
+    # the `target_rev` in downstream-lean4's `repos.toml`.
+    nightly_branch_prefix: str = "nightly"
 
     # When set, the version bump commit should be tagged. When set to "lean",
     # use the lean version tag as release tag. When set to "proofwidgets", use
@@ -242,9 +248,10 @@ class LocalRepo:
         self, branch: str, *, remote: str = "origin", remote_branch: str | None = None
     ) -> None:
         if remote_branch is None:
-            self.git("switch", "-C", branch, remote)  # Default branch
+            start = remote  # Default branch
         else:
-            self.git("switch", "-C", branch, f"{remote}/{remote_branch}")
+            start = f"{remote}/{remote_branch}"
+        self.git("switch", "--no-track", "-C", branch, start)
 
     def create_tag(self, tag: str, target: str) -> None:
         self.git("tag", "-f", tag, target)
@@ -267,7 +274,7 @@ class LocalRepo:
             "push",
             *(["-u"] if upstream else []),
             *(["--force-with-lease"] if force else []),
-            *(remote, branch),
+            *(remote, f"{branch}:{branch}"),
             silent=True,
         )
 
@@ -326,6 +333,10 @@ def get_releases_branch(version: Version) -> str:
 
 def get_bump_branch(version: Version) -> str:
     return f"bump/{version.base}"
+
+
+def get_nightly_branch(rrepo: "ReleaseRepo", version: Version) -> str:
+    return f"{rrepo.nightly_branch_prefix}/{version.base}"
 
 
 def get_backport_label(version: Version) -> str:
@@ -553,6 +564,20 @@ def find_merged_toolchain_bump_sha(lrepo: LocalRepo, version: Version) -> str:
             return sha
 
     raise SystemExit(f"Failed to find release commit in {n} latest commits")
+
+
+######################
+## downstream-lean4 ##
+######################
+
+
+def set_downstream_bump_branches(repos_toml: str, version: Version) -> str:
+    """Point all versioned `target_rev`s (bump and nightly branches) to `version`."""
+    return re.sub(
+        r'(?m)^(target_rev\s*=\s*"(?:bump|nightly|nightly-for)/)v\d+\.\d+\.\d+"',
+        rf'\g<1>{version.base}"',
+        repos_toml,
+    )
 
 
 ###########################

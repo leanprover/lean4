@@ -29,6 +29,9 @@ struct lean_uv_tcp_socket_object {
     bool          m_shutdown_requested = false; // Whether `uv_shutdown` was already requested for this socket.
     bool          m_listening = false;          // Whether `uv_listen` succeeded on this socket.
     unsigned      m_pending_connections = 0;    // Connections the listen callback reported that nobody accepted yet.
+    bool          m_closed = false;             // Whether `close` closed the handle. Every later operation fails.
+    bool          m_cancelled = false;          // Whether a finalization closed it, which reports `LEAN_UV_ESTOPPED`.
+    bool          m_draining = false;           // Whether finalization reads and discards its input while it flushes.
 
     // The loop holds one reference to the socket for each pending read, accept and shutdown.
     unsigned loop_refs() const {
@@ -45,6 +48,10 @@ struct lean_uv_tcp_socket_object {
 // Tcp socket object manipulation functions.
 static inline lean_object* lean_uv_tcp_socket_new(lean_uv_tcp_socket_object* s) { return lean_alloc_external(g_uv_tcp_socket_external_class, s); }
 static inline lean_uv_tcp_socket_object* lean_to_uv_tcp_socket(lean_object* o) { return (lean_uv_tcp_socket_object*)(lean_get_external_data(o)); }
+void tcp_take_pending(lean_object * socket, uv_finalize_batch & batch);
+// Closes a socket whose operations a finalization reported cancelled. Called under the loop lock.
+void tcp_close_cancelled(lean_object * socket, uv_finalize_batch & batch);
+
 #endif
 
 // =======================================
@@ -63,6 +70,7 @@ extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_cancel_accept(b_obj_arg socket);
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_try_accept(b_obj_arg socket);
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_wait_acceptable(b_obj_arg socket);
 extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_shutdown(b_obj_arg socket);
+extern "C" LEAN_EXPORT lean_obj_res lean_uv_tcp_close(b_obj_arg socket);
 
 // =======================================
 // TCP Socket Utility Functions

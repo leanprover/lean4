@@ -22,7 +22,7 @@ def _root_.Lean.Elab.Tactic.Do.ProofMode.MGoal.exact (goal : MGoal) (hyp : Synta
   OptionT.mk do
   let proof := mkApp5 (mkConst ``Exact.assumption [goal.u]) goal.σs goal.hyps focusRes.restHyps goal.target focusRes.proof
   unless ← isDefEq focusRes.focusHyp goal.target do
-    throwError "mexact tactic failed, hypothesis {hyp} is not definitionally equal to {goal.target}"
+    throwError "`mexact` tactic failed, hypothesis {hyp} is not definitionally equal to {goal.target}"
   return proof
 
 def _root_.Lean.Elab.Tactic.Do.ProofMode.MGoal.exactPure (goal : MGoal) (hyp : Syntax) : TacticM Expr := do
@@ -30,7 +30,7 @@ def _root_.Lean.Elab.Tactic.Do.ProofMode.MGoal.exactPure (goal : MGoal) (hyp : S
   let h ← elabTermEnsuringType hyp φ
   let P ← mkFreshExprMVar (mkApp (mkConst ``SPred [goal.u]) goal.σs)
   let some inst ← synthInstance? (mkApp3 (mkConst ``PropAsSPredTautology [goal.u]) φ goal.σs P)
-    | throwError "mexact tactic failed, {hyp} is not an SPred tautology"
+    | throwError "`mexact` tactic failed, {hyp} is not an SPred tautology"
   return mkApp6 (mkConst ``Exact.from_tautology [goal.u]) goal.σs φ goal.hyps goal.target inst h
 
 @[builtin_tactic Lean.Parser.Tactic.mexact]

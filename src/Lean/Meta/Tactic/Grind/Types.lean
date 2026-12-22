@@ -69,6 +69,46 @@ private def isSIntValueInRange (declName : Name) (v : Nat) (negative : Bool) : B
     else 0
   if negative then 0 < v && v ≤ limit else v < limit
 
+/-- Literal applications that `internalize` handles specially. -/
+inductive LitKind where
+  | notLit
+  /-- A `Nat`, `Int`, `Char`, `UInt8`, `UInt16`, `UInt32`, `UInt64`, `Int8`, `Int16`, `Int32`, or `Int64` literal. -/
+  | nonParametric
+  /-- An `OfNat.ofNat` literal of type `BitVec _` or `Fin _`. -/
+  | ofNatFinBitVec
+
+/--
+Classifies the application `e`. For example, `BitVec` and `Fin` are parametric literals, but `Nat` is not.
+The types of nonparametric literals are reduced using `whnfD`, but `BitVec` and `Fin` must occur syntactically.
+The type of a negative literal `-n` must also occur syntactically because `internalize` does not visit `n`:
+the ring normalizer, used for `Int`, `Int8`, `Int16`, `Int32`, and `Int64`, treats `-n` as a constant, but
+`linarith` reifies `-n : α` for `def α := Int` as the negation of the variable `n`.
+`internalize` does not add literal applications to the congruence table.
+-/
+def getLitKind (e : Expr) : MetaM LitKind := do
+  match_expr e with
+  | OfNat.ofNat type n _ =>
+    unless n.consumeMData.isRawNatLit do return .notLit
+    match_expr type with
+    | BitVec w => return if (← isNatValue (← whnfD w)) then .ofNatFinBitVec else .notLit
+    | Fin k => return if (← isNonZeroNatValue (← whnfD k)) then .ofNatFinBitVec else .notLit
+    | _ =>
+      let .const declName _ := (← whnfD type).getAppFn | return .notLit
+      if declName == ``Nat || declName == ``Int
+          || declName == ``UInt8 || declName == ``UInt16 || declName == ``UInt32 || declName == ``UInt64
+          || declName == ``Int8 || declName == ``Int16 || declName == ``Int32 || declName == ``Int64 then
+        return .nonParametric
+      return .notLit
+  | Neg.neg _ _ a =>
+    let_expr OfNat.ofNat type n _ ← a | return .notLit
+    unless n.consumeMData.isRawNatLit do return .notLit
+    let .const declName _ := type.consumeMData | return .notLit
+    if declName == ``Int || declName == ``Int8 || declName == ``Int16 || declName == ``Int32 || declName == ``Int64 then
+      return .nonParametric
+    return .notLit
+  | Char.ofNat n => return if (← isNatValue n) then .nonParametric else .notLit
+  | _ => return .notLit
+
 /--
 Returns `true` if `e` is `True`, `False`, or a literal value.
 See `Lean.Meta.LitValues` for supported literals.
@@ -89,6 +129,7 @@ Assumes `e` has no assigned metavariables.
 def isInterpreted (e : Expr) : MetaM Bool := do
   if e.isTrue || e.isFalse then return true
   if let .lit (.strVal _) := e then return true
+  if let .lit (.byteArrayVal _) := e then return true
   if e.consumeMData.isRawNatLit then return true
   match_expr e with
   | OfNat.ofNat type n _ =>
@@ -250,6 +291,13 @@ structure Context where
   identity     : Name
   /-- Ids of the solver extensions that `config` enables, see `SolverExtension.enabled`. -/
   activeSolvers : Array Nat
+  /--
+  `true` if `config.filterFacts` is set and all active solvers implement a relevance check.
+  See `SolverExtension.isRelevantAtom?`.
+  -/
+  filterFacts : Bool := false
+  /-- Symbols of the active E-matching theorems. Facts containing them are relevant. -/
+  relevantSymbols : NameSet := {}
   /--
   If `anchorRefs? := some anchorRefs`, then only local instances and case-splits in `anchorRefs`
   are considered.
@@ -1182,6 +1230,30 @@ structure Injective.State where
   fns  : PHashMap ExprPtr InjectiveInfo := {}
   deriving Inhabited
 
+namespace Relevance
+
+/--
+A fact skipped by the relevance filter (see `Grind.Config.filterFacts`). It is asserted as soon as
+one of its `keys` becomes a key of a relevant fact.
+-/
+structure SkippedFact where
+  proof      : Expr
+  prop       : Expr
+  generation : Nat
+  /-- Atoms of the propositional skeleton of `prop`. -/
+  atoms      : Array Expr
+  /-- The atoms without loose bound variables, and the free variables that are sides of equalities. -/
+  keys       : Array Expr
+  deriving Inhabited
+
+structure State where
+  /-- Atoms of the relevant facts and the free variables occurring in them. -/
+  keys    : PHashSet Expr := {}
+  skipped : List SkippedFact := []
+  deriving Inhabited
+
+end Relevance
+
 /--
 The `grind` state for a goal, excluding the metavariable.
 
@@ -1251,6 +1323,8 @@ structure GoalState where
   -/
   introBase    : UInt64 := 0
   numIntros    : Nat := 0
+  /-- State of the relevance filter, see `Grind.Config.filterFacts`. -/
+  relevance    : Relevance.State := {}
   deriving Inhabited
 
 /--
@@ -1966,7 +2040,6 @@ partial def getCongrRoot (e : Expr) : GoalM Expr := do
 def isInconsistent : GoalM Bool :=
   return (← get).inconsistent
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Returns a proof that `a = b`.
 It assumes `a` and `b` are in the same equivalence class, and have the same type.
@@ -1975,7 +2048,6 @@ It assumes `a` and `b` are in the same equivalence class, and have the same type
 @[extern "lean_grind_mk_eq_proof"]
 opaque mkEqProof (a b : Expr) : GoalM Expr
 
-set_option compiler.ignoreBorrowAnnotation true in
 /--
 Returns a proof that `a ≍ b`.
 It assumes `a` and `b` are in the same equivalence class.
@@ -1985,17 +2057,14 @@ It assumes `a` and `b` are in the same equivalence class.
 opaque mkHEqProof (a b : Expr) : GoalM Expr
 
 -- Forward definition
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_grind_process_to_do"]
 opaque processToDo : GoalM Unit
 
 -- Forward definition
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_grind_internalize"]
 opaque internalize (e : Expr) (generation : Nat) (parent? : Option Expr := none) : GoalM Unit
 
 -- Forward definition
-set_option compiler.ignoreBorrowAnnotation true in
 @[extern "lean_grind_preprocess"]
 opaque preprocess : Expr → GoalM Simp.Result
 
@@ -2405,6 +2474,12 @@ structure SolverExtension (σ : Type) where private mk ::
   action      : Action
   check       : GoalM Bool -- **TODO**: Consider deleting `check` in the future.
   checkInv    : GoalM Unit
+  /--
+  Returns `true` if the solver processes the given atomic proposition (e.g., `a ≤ b`), which has
+  not been normalized yet. `none` if the solver does not implement the check; then `filterFacts`
+  is disabled whenever the solver is enabled. See `Grind.Config.filterFacts`.
+  -/
+  isRelevantAtom? : Option (Expr → GoalM Bool)
   deriving Inhabited
 
 private builtin_initialize solverExtensionsRef : IO.Ref (Array (SolverExtension SolverExtensionState)) ← IO.mkRef #[]
@@ -2429,6 +2504,7 @@ def registerSolverExtension {σ : Type} (mkInitial : IO σ) : IO (SolverExtensio
     check := fun _ _ => return false
     checkInv := fun _ _ => return ()
     mbtc := fun _ _ => return false
+    isRelevantAtom? := none
   }
   solverExtensionsRef.modify fun exts => exts.push (unsafe unsafeCast ext)
   return ext
@@ -2447,19 +2523,25 @@ def SolverExtension.setMethods (ext : SolverExtension σ)
     (action      : Action := Action.notApplicable)
     (check       : GoalM Bool := return false)
     (checkInv    : GoalM Unit := return ())
+    (isRelevantAtom? : Option (Expr → GoalM Bool) := none)
     : IO Unit := do
   unless (← initializing) do
     throw (IO.userError "failed to register `grind` solver, extensions can only be registered during initialization")
   unless ext.id < (← solverExtensionsRef.get).size do
     throw (IO.userError "failed to register `grind` solver methods, invalid solver id")
   solverExtensionsRef.modify fun exts => exts.modify ext.id fun s => { s with
-    enabled, internalize, newEq, newDiseq, mbtc, action, check, checkInv
+    enabled, internalize, newEq, newDiseq, mbtc, action, check, checkInv, isRelevantAtom?
   }
 
 /-- Returns initial state for registered solvers. -/
 def Solvers.mkInitialStates : IO (Array SolverExtensionState) := do
   let exts ← solverExtensionsRef.get
   exts.mapM fun ext => ext.mkInitial
+
+/-- Returns `true` if all solver extensions in `ids` implement `isRelevantAtom?`. -/
+def Solvers.haveRelevanceChecks (ids : Array Nat) : IO Bool := do
+  let exts ← solverExtensionsRef.get
+  return ids.all fun id => exts[id]!.isRelevantAtom?.isSome
 
 /-- Returns the ids of the solver extensions that `config` enables. -/
 def Solvers.activeIds (config : Grind.Config) : IO (Array Nat) := do
@@ -2490,6 +2572,17 @@ def Solvers.internalize (e : Expr) (parent? : Option Expr) : GoalM Unit := do
   let exts ← solverExtensionsRef.get
   for id in (← readThe Context).activeSolvers do
     exts[id]!.internalize e parent?
+
+/--
+Returns `true` if an active solver processes the atomic proposition `e`.
+See `SolverExtension.isRelevantAtom?`.
+-/
+def Solvers.isRelevantAtom (e : Expr) : GoalM Bool := do
+  let exts ← solverExtensionsRef.get
+  for id in (← readThe Context).activeSolvers do
+    if let some check := exts[id]!.isRelevantAtom? then
+      if (← check e) then return true
+  return false
 
 /-- Checks invariants of all active solvers. -/
 def Solvers.checkInvariants : GoalM Unit := do

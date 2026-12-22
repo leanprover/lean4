@@ -342,10 +342,6 @@ lean_closure_set(v___f_121_, 3, v_k_110_);
 v_x_122_ = lean_array_fget(v_xs_109_, v_i_111_);
 lean_dec(v_i_111_);
 lean_dec_ref(v_xs_109_);
-lean_inc(v_a_116_);
-lean_inc_ref(v_a_115_);
-lean_inc(v_a_114_);
-lean_inc_ref(v_a_113_);
 lean_inc(v_x_122_);
 v___x_123_ = lean_infer_type(v_x_122_, v_a_113_, v_a_114_, v_a_115_, v_a_116_);
 if (lean_obj_tag(v___x_123_) == 0)

@@ -206,11 +206,10 @@ trace: [Elab.do] let x := 42;
               else
                 let x := x + i;
                 pure (ForInStep.yield (none, x))
-    let __r : Option ?m.166 := __s.fst
-    let x : ?m.166 := __s.snd
-    match __r with
+    match __s.fst with
       | some r => pure r
       | none =>
+        let x := __s.snd;
         let x := x + 13;
         let x := x + 13;
         let x := x + 13;
@@ -289,7 +288,7 @@ example {α} (mask : Array Bool) (xs : Array α) : Array α := Id.run do
 -- Extracted from Lake.Build.Run. Tests if postponement and coercion insertion.
 example : StateM (Nat × String) Unit := do
   let resetCtrl ← modifyGet fun s => (s.fst, {s with snd := ""})
-  if resetCtrl.isValidChar then
+  if resetCtrl.IsValidChar then
     pure ()
 
 structure AppImplicitArg where s : Term
@@ -501,5 +500,14 @@ example : IO Nat := do
       pure ()
     return 2
   return 1
+
+-- The `let rec cont` after the join point of the `if` uses `v`, so the lifted `go` must take `v`
+-- as a parameter.
+def letRecAfterJoinPoint (v : Nat) : IO Bool := do
+  let rec go (k : Nat) : IO Bool := do
+    if (← pure true) then pure ()
+    let rec cont : IO Bool := pure (k == v)
+    cont
+  go v
 
 end Repros

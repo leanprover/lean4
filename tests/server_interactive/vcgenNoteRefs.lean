@@ -47,7 +47,7 @@ theorem sumDef_eq (l : List Nat) : sumDef l = l.sum := by
   vcgen [sumDef] invariants
   · fun _pref suff acc => ⌜acc + suff.sum = l.sum⌝
 --^ $/lean/plainGoal
-       --^ $/lean/plainGoal
+ --^ $/lean/plainGoal
   with finish
 
 def loop (n : Nat) : Id Nat := do
@@ -59,9 +59,9 @@ def loop (n : Nat) : Id Nat := do
 theorem loop_spec (n : Nat) : ⦃⌜True⌝⦄ loop n ⦃fun r => ⌜r = 0⌝⦄ := by
   vcgen [loop] invariants
   · WhileInvariant.ofInvariantAndBreak (fun _ => ⌜True⌝) (fun i => ⌜i = 0⌝)
-       --^ $/lean/plainGoal
+ --^ $/lean/plainGoal
   · Variant.ofMeasure fun (i : Nat) => i
-       --^ $/lean/plainGoal
+ --^ $/lean/plainGoal
   with finish
 
 def sumWrong (xs : List Nat) : Id Nat

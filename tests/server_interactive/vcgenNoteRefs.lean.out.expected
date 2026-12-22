@@ -106,20 +106,20 @@
  "goals":
  ["l : List Nat\nr : Nat\nh : sumDef l = r\n⊢ ⊤ ⊑\n    wp\n      (forIn l 0 fun x __s =>\n        have acc := __s;\n        have acc := acc + x;\n        pure (ForInStep.yield acc))\n      (fun a =>\n        binderNameHint a\n          (fun __s =>\n            have acc := __s;\n            pure acc)\n          (wp\n            (have acc := a;\n            pure acc)\n            (fun r => r = l.sum) PUnit.unit))\n      PUnit.unit"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
- "position": {"line": 47, "character": 9}}
+ "position": {"line": 47, "character": 3}}
 {"rendered":
  "```lean\ncase vc1\nl : List Nat\nr : Nat\nh : sumDef l = r\n⊢ 0 + l.sum = l.sum\n```\n---\n```lean\ncase vc3\nl : List Nat\nr : Nat\nh : sumDef l = r\npref✝ : List Nat\ncur✝ : Nat\nsuff✝ : List Nat\n_h✝ : l = pref✝ ++ cur✝ :: suff✝\nb✝ : Nat\na✝ : b✝ + (cur✝ :: suff✝).sum = l.sum\nacc : Nat := b✝ + cur✝\n⊢ acc + suff✝.sum = l.sum\n```",
  "goals":
  ["case vc1\nl : List Nat\nr : Nat\nh : sumDef l = r\n⊢ 0 + l.sum = l.sum",
   "case vc3\nl : List Nat\nr : Nat\nh : sumDef l = r\npref✝ : List Nat\ncur✝ : Nat\nsuff✝ : List Nat\n_h✝ : l = pref✝ ++ cur✝ :: suff✝\nb✝ : Nat\na✝ : b✝ + (cur✝ :: suff✝).sum = l.sum\nacc : Nat := b✝ + cur✝\n⊢ acc + suff✝.sum = l.sum"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
- "position": {"line": 60, "character": 9}}
+ "position": {"line": 60, "character": 3}}
 {"rendered":
  "```lean\ncase vc3\nn : Nat\na✝¹ : ⌜True⌝\nb✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo b✝ mb✝ ⊓\n    match false, b✝ with\n    | false, a => (fun x => ⌜True⌝) a\n    | true, a => (fun x => ⌜True⌝) a ⊓ (fun r => ⌜r = 0⌝) a\nh✝ : ¬0 < b✝\n⊢ b✝ = 0\n```",
  "goals":
  ["case vc3\nn : Nat\na✝¹ : ⌜True⌝\nb✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo b✝ mb✝ ⊓\n    match false, b✝ with\n    | false, a => (fun x => ⌜True⌝) a\n    | true, a => (fun x => ⌜True⌝) a ⊓ (fun r => ⌜r = 0⌝) a\nh✝ : ¬0 < b✝\n⊢ b✝ = 0"]}
 {"textDocument": {"uri": "file:///vcgenNoteRefs.lean"},
- "position": {"line": 62, "character": 9}}
+ "position": {"line": 62, "character": 3}}
 {"rendered":
  "```lean\ncase vc2\nn : Nat\na✝¹ : ⌜True⌝\nb✝ : Nat\nmb✝ : (Variant.ofMeasure fun i => i).γ\na✝ :\n  (Variant.ofMeasure fun i => i).EvalsTo b✝ mb✝ ⊓\n    match false, b✝ with\n    | false, a => (fun x => ⌜True⌝) a\n    | true, a => (fun x => ⌜True⌝) a ⊓ (fun r => ⌜r = 0⌝) a\nh✝ : 0 < b✝\ni : Nat := b✝ - 1\n⊢ (Variant.ofMeasure fun i => i).EvalsBelow i mb✝\n```",
  "goals":

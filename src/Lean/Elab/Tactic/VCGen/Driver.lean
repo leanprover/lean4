@@ -50,8 +50,9 @@ public def elabInvariant (ctx : Context) (n : Nat) (mv : MVarId) : SymM Bool := 
 
 /-- Pull invariant subgoals out of `subgoals`: register each in `State.invariants` (1-based stable
 index) and elaborate its `invariants` alternative. Returns the remaining non-invariant subgoals for
-`work` to enqueue, and the alternatives of the invariant subgoals. Elaborating here ensures
-dependent VCs see `?inv` assigned by the time they reach `emitVC`. -/
+`work` to enqueue, and the alternatives of the invariant subgoals, each as a node of its header and
+its right-hand side. Elaborating here ensures dependent VCs see `?inv` assigned by the time they
+reach `emitVC`. -/
 def handleInvariantSubgoals (subgoals : List MVarId) :
     VCGenM (Array MVarId × Array (Syntax × MVarId)) := do
   let env ← getEnv
@@ -62,7 +63,8 @@ def handleInvariantSubgoals (subgoals : List MVarId) :
       let n := (← get).invariants.size + 1
       modify fun s => { s with invariants := s.invariants.push sg }
       if let some alt := (← read).invariantAlts[n]? then
-        alts := alts.push (alt, sg)
+        alts := alts.push
+          (mkNullNode #[mkNullNode alt.getArgs.pop, alt[alt.getNumArgs - 1]], sg)
       unless ← elabInvariant (← read) n sg do
         sg.setKind .syntheticOpaque
     else
@@ -89,7 +91,7 @@ def notePart (ref : Nat) (goal : MVarId) : VCGenM Nat := do
   return 0
 
 /-- Record the range of the annotation `ref` (see `State.vcRefs`) on the target of the verification
-condition `goal`, where `vcgen_report_unproved%` reports `goal` when it stays unproved. -/
+condition `goal`, where `vcgen_report_unproved` reports `goal` when it stays unproved. -/
 def markVCRange (goal : MVarId) (ref : Nat × Nat) : VCGenM MVarId := do
   if ref.1 == 0 then return goal
   let some noteRef := (← get).noteRefs[ref.1 - 1]? | return goal
@@ -136,6 +138,10 @@ structure WorkItem where
   /-- The note ref of the code after the program of the goal, set when the goal opened a note ref.
   The next spec application gives it to its subgoals of the post side. -/
   contRef? : Option Nat := none
+  /-- The note ref of the second conjunct of the goal `pre ⊑ P ⊓ Q`, set by a spec such as that of
+  `assert` whose precondition `P ⊓ Q` requires the assertion `P` and, by `Q`, the code after the
+  program. The step that splits the conjunction gives it to the second subgoal. -/
+  meetRef? : Option Nat := none
 
 /-- Open a note ref that shows the verification conditions of `goal` at the annotations `parts`, and
 return it. -/
@@ -144,12 +150,39 @@ def openNoteRef (parts : Array (Syntax × Expr)) (goal : MVarId) : VCGenM Nat :=
   modify fun s => { s with noteRefs := s.noteRefs.push { parts, goal, mctx } }
   return (← get).noteRefs.size
 
-/-- The arguments of the program `prog` that carry a `do` note, each with the annotations of its
-note and without the note. A step that makes an argument the program of a subgoal, such as a spec
+/-- The arguments of the program `prog` without their `do` notes, each with the annotations of its
+note, if it has one. A step that makes an argument the program of a subgoal, such as a spec
 application or the split of an `if`, removes the note from it. -/
-def notedArgs (prog : Expr) : MetaM (Array (Array (Syntax × Expr) × Expr)) :=
-  prog.getAppArgs.filterMapM fun arg =>
-    return (← noteParts? arg).map (·, arg.consumeMData)
+def notedArgs (prog : Expr) : MetaM (Array (Expr × Option (Array (Syntax × Expr)))) :=
+  prog.getAppArgs.mapM fun arg => return (arg.consumeMData, ← noteParts? arg)
+
+/-- The annotations `clauses` of a loop together with the `invariants` alternatives `alts` of its
+holes. The invariant comes first and the measure last, as `NoteRef.parts` requires. -/
+def mergeParts (alts : Array (Syntax × MVarId)) (clauses : Array (Syntax × Expr)) :
+    MetaM (Array (Syntax × Expr)) := do
+  let mut invs := #[]
+  let mut variants := #[]
+  for (alt, hole) in alts do
+    if (← hole.getType).isAppOf ``Std.WP.Variant then
+      variants := variants.push (alt, .mvar hole)
+    else
+      invs := invs.push (alt, .mvar hole)
+  return invs ++ clauses ++ variants
+
+/-- Whether the postcondition `post` states the `wp` of the code after a program, as in
+`fun a => wp (k a) Q E`. -/
+def isCodePost (post : Expr) : Bool := Id.run do
+  let mut body := post.consumeMData
+  while let .lam _ _ b _ := body do
+    body := b.consumeMData
+  if body.isAppOf ``binderNameHint then
+    body := body.appArg!.consumeMData
+  return (isWPApp? body).isSome
+
+/-- Whether the target of `goal` has the form `pre ⊑ (P ⊓ Q) s₁ … sₙ`. -/
+def isMeetGoal (goal : MVarId) : MetaM Bool := do
+  let_expr PartialOrder.rel _ _ _ rhs := (← goal.getType) | return false
+  return rhs.isAppOf ``Lean.Order.meet
 
 /-- The program of the goal `∀ xs, pre ⊑ wp prog post eposts s₁ … sₙ`, where the binders `xs` are
 the hypotheses of a branch. -/
@@ -179,34 +212,55 @@ public def work (scope : Scope) (goal : Grind.Goal) : VCGenM Unit := do
       let mut ref := s.ref
       let mut contRef? := s.contRef?
       if let some parts := note? then
-        contRef? := some ref
+        contRef? := contRef? <|> some ref
         ref ← openNoteRef parts goal.mvarId
-      unless alts.isEmpty do
-        contRef? := some ref
-        ref ← openNoteRef (alts.map fun (alt, hole) => (alt, .mvar hole)) goal.mvarId
-      let notes ← if let some prog ← wpProg? goal.mvarId then notedArgs prog else pure #[]
       let progs ← subgoals.mapM fun g => wpProg? g
-      -- A spec application that covers a noted argument together with the code after it, so that
-      -- no subgoal has the argument as its program, gives the note to its subgoals outside the post
-      -- side.
-      let mut coverRef? : Option Nat := none
+      let mut args ← if let some prog ← wpProg? goal.mvarId then notedArgs prog else pure #[]
       if spec?.isSome then
-        if let some (parts, _) := notes.find? fun (_, arg) => !progs.contains (some arg) then
-          coverRef? := some (← openNoteRef parts goal.mvarId)
-      for (mv, prog?) in (subgoals.zip progs).toList.reverse do
-        let mut item : WorkItem := { goal := { goal with mvarId := mv }, scope, ref, contRef? }
-        if spec?.isSome then
+        -- A spec can cover a noted argument together with the code after it, so that no subgoal has
+        -- the argument as its program. The note then belongs to the subgoals of the spec.
+        let covered? := args.findSome? fun (arg, parts?) =>
+          if progs.contains (some arg) then none else parts?
+        if let some parts := covered? then
+          contRef? := contRef? <|> some ref
+          ref ← openNoteRef (← mergeParts alts parts) goal.mvarId
+        else unless alts.isEmpty do
+          if contRef?.isSome then
+            -- The program carries the note of `ref`.
+            let parts ← mergeParts alts (((← get).noteRefs[ref - 1]?.map (·.parts)).getD #[])
+            modify fun st => { st with
+              noteRefs := st.noteRefs.modify (ref - 1) ({ · with parts }) }
+          else
+            contRef? := some ref
+            ref ← openNoteRef (← mergeParts alts #[]) goal.mvarId
+      let mut items : Array WorkItem := #[]
+      for (mv, prog?) in subgoals.zip progs do
+        let mut item : WorkItem :=
+          { goal := { goal with mvarId := mv }, scope, ref, contRef?, meetRef? := s.meetRef? }
+        if let some info := spec? then
+          item := { item with contRef? := none, meetRef? := none }
           if let some contRef := contRef? then
             if postSide.contains mv then
               item := { item with ref := contRef }
-          item := { item with contRef? := none }
-          if let some coverRef := coverRef? then
-            unless postSide.contains mv do
-              item := { item with ref := coverRef }
+            else if info.prog.isAppOf ``Pure.pure then
+              -- A `return` owns the postcondition of its value, but not the code after its block.
+              if isCodePost info.post then
+                item := { item with ref := contRef }
+              else
+                item := { item with contRef? }
+            else if ← pure postSide.isEmpty <&&> isMeetGoal mv then
+              item := { item with meetRef? := contRef }
         if let some prog := prog? then
-          if let some (parts, _) := notes.find? (·.2 == prog) then
-            item := { item with ref := ← openNoteRef parts mv, contRef? := some item.ref }
-        worklist := worklist.push item
+          if let some k := args.findIdx? (·.1 == prog) then
+            if let some parts := args[k]!.2 then
+              item := { item with
+                ref := ← openNoteRef parts mv, contRef? := item.contRef? <|> some item.ref }
+            args := args.eraseIdx! k
+        items := items.push item
+      if spec?.isNone then
+        if let (some meetRef, #[fst, snd]) := (s.meetRef?, items) then
+          items := #[{ fst with meetRef? := none }, { snd with ref := meetRef, meetRef? := none }]
+      worklist := worklist ++ items.reverse
 
 public structure Result where
   /-- All invariant goals emitted during VC generation, in emit order. The MVarId at

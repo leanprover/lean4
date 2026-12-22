@@ -34,9 +34,9 @@ subject to change; `true` silences the warning that each of these forms reports"
 
 register_builtin_option vcgen.notes : Bool := {
   defValue := false
-  descr := "record the source range of the `return` elements of `do` blocks in the program, so \
-that `vcgen` shows their verification conditions and reports the unproved ones at them; the \
-definition of a contract sets it"
+  descr := "record the source range of the loop annotations, `assert` elements and `return` \
+elements of `do` blocks in the program, so that `vcgen` shows their verification conditions and \
+reports the unproved ones at them; the definition of a contract sets it"
 }
 
 /-- Report that an intrinsic verification form is experimental, at the keyword `kw` that introduces
@@ -48,21 +48,28 @@ def warnIntrinsicExperimental [Monad m] [MonadLog m] [AddMessageContext m] [Mona
       `set_option experimental.intrinsic true` acknowledges its experimental status and silences \
       this warning."
 
-/-- Wrap the program `e` in a note that records the source range of each annotation in `refs` and
-the current module. `vcgen` shows the verification conditions of each annotation of `e` at its
-range. -/
+/-- Wrap the program `e` in a note that records the source range of each annotation in `refs`, the
+range of its keyword `ref[0]`, and the current module. `vcgen` shows the verification conditions of
+each annotation of `e` at its keyword. -/
 def mkVCGenNote [Monad m] [MonadEnv m] (refs : Array Syntax) (e : Expr) : m Expr := do
   let mut note : KVMap := {}
   note := note.insert `vcgen.noteModule (.ofName (← getMainModule))
   note := note.insert `vcgen.noteCount (.ofNat refs.size)
   for h : i in *...refs.size do
     let some range := refs[i].getRange? (canonicalOnly := true) | return e
+    let some keywordStop := refs[i][0].getTailPos? (canonicalOnly := true) | return e
     note := note.insert (.num `vcgen.noteStart i) (.ofNat range.start.byteIdx)
+    note := note.insert (.num `vcgen.noteKeywordStop i) (.ofNat keywordStop.byteIdx)
     note := note.insert (.num `vcgen.noteStop i) (.ofNat range.stop.byteIdx)
   return .mdata note e
 
-/-- The annotation ranges that `mkVCGenNote` records on `e`, each as an atom spanning its range,
-when `e` carries a note of the current module. -/
+/-- `mkVCGenNote refs e` when the option `vcgen.notes` is set, and `e` otherwise. -/
+def annotateForVCGen [Monad m] [MonadEnv m] [MonadOptions m] (refs : Array Syntax) (e : Expr) :
+    m Expr := do
+  if vcgen.notes.get (← getOptions) then mkVCGenNote refs e else return e
+
+/-- The annotations that `mkVCGenNote` records on `e`, when `e` carries a note of the current
+module. Each is a node of two atoms, which span the keyword and the rest of the annotation. -/
 def vcgenNote? [Monad m] [MonadEnv m] (e : Expr) : m (Option (Array Syntax)) := do
   let .mdata note _ := e | return none
   let (some (.ofName mod), some (.ofNat count)) :=
@@ -71,10 +78,12 @@ def vcgenNote? [Monad m] [MonadEnv m] (e : Expr) : m (Option (Array Syntax)) := 
   unless mod == (← getMainModule) do return none
   let mut refs := #[]
   for i in *...count do
-    let (some (.ofNat start), some (.ofNat stop)) :=
-        (note.find (.num `vcgen.noteStart i), note.find (.num `vcgen.noteStop i))
+    let (some (.ofNat start), some (.ofNat keywordStop), some (.ofNat stop)) :=
+        (note.find (.num `vcgen.noteStart i), note.find (.num `vcgen.noteKeywordStop i),
+          note.find (.num `vcgen.noteStop i))
       | return none
-    refs := refs.push (.atom (.synthetic ⟨start⟩ ⟨stop⟩ (canonical := true)) "")
+    let atom (start stop : Nat) : Syntax := .atom (.synthetic ⟨start⟩ ⟨stop⟩ (canonical := true)) ""
+    refs := refs.push (mkNullNode #[atom start keywordStop, atom keywordStop stop])
   return some refs
 
 structure MonadInfo where

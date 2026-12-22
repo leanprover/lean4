@@ -325,7 +325,8 @@ def replaceTargetCongr (goal : MVarId) (α a a' C target' prf : Expr) : VCGenM M
   return g'.mvarId!
 
 /-- Apply the split rule `rule` for the split application `e` to `goal`, and simplify the
-hypotheses of each alternative. -/
+hypotheses of each alternative. Returns one goal per alternative, in order. The goal of an
+alternative with contradictory hypotheses is assigned. -/
 def applySplitRule (goal : MVarId) (rule : BackwardRule) (e : Expr) :
     VCGenM (Option (List MVarId)) := do
   let .goals goals ← rule.applyChecked goal m!"split rule for{indentExpr e}"
@@ -334,8 +335,7 @@ def applySplitRule (goal : MVarId) (rule : BackwardRule) (e : Expr) :
   for g in goals do
     match ← simpGoalTelescope g with
     | .goal g' => simpGoals := simpGoals.push g'
-    | .noProgress => simpGoals := simpGoals.push g
-    | .closed => continue
+    | .noProgress | .closed => simpGoals := simpGoals.push g
   return some simpGoals.toList
 
 /-- The binder domains of the first `n` binders of `ty`, when none of them depends on an earlier
@@ -703,7 +703,8 @@ def applySpec (scope : Scope) (goal : MVarId) (info : WPApp) (thm : SpecTheorem)
       trace[Elab.Tactic.Do.vcgen] "`@[frameproc]` framed {info.prog}"
       goals[frule.splitVCIdx]!.assign split.splitVCProof
       goal.assign copy
-      return some (.goals scope (goals.toList ++ fgoal.preVC :: sgs ++ split.subgoals))
+      return some (.goals scope (goals.toList ++ fgoal.preVC :: sgs ++ split.subgoals)
+        (spec? := info) (postSide := postSideGoals specRule sgs))
   trace[Elab.Tactic.Do.vcgen] "Applying spec {thm.proof} for {info.prog}. Excess args: {info.excessArgs}"
   let .goals goals ← specRule.applyChecked goal m!"spec rule for{indentExpr info.prog}"
     | return none

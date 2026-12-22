@@ -201,7 +201,7 @@ private def ForInApp.mkCall (g : ForInApp) (refs : Array Syntax) (gadget : Name)
   let call ← `(open scoped Std.WP Lean.Order in
     $(mkIdent gadget) $(← Term.exprToSyntax g.xs) $(← Term.exprToSyntax g.init)
       $(← Term.exprToSyntax g.body) $annotations*)
-  mkVCGenNote refs (← Term.elabTermEnsuringType call (mkApp (← read).monadInfo.m g.σ))
+  annotateForVCGen refs (← Term.elabTermEnsuringType call (mkApp (← read).monadInfo.m g.σ))
 
 /-- The binders and body of an `invariant` clause. An ascription covering the binder list would
 cover the loop's binders and the assertion's alike, so it is reported here. -/

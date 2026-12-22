@@ -165,7 +165,7 @@ the `where finally | spec => ...` section does not discharge them"
       s!"unproved verification conditions for the contract of `{fId.getId}`; \
 discharge them in a `where finally | spec => ...` section of the definition"⟩
   -- The section's tactics run on the verification conditions `finish` leaves open; the trailing
-  -- `vcgen_report_unproved%` reports those that survive them. The node is built directly: the
+  -- `vcgen_report_unproved` reports those that survive them. The node is built directly: the
   -- parser compiling this file predates it.
   let specTac : TSyntax `tactic ← match specStep? with
     | some tacs => `(tactic| ($(⟨tacs⟩):tacticSeq))
@@ -176,7 +176,7 @@ discharge them in a `where finally | spec => ...` section of the definition"⟩
     else if throwsStx.getNumArgs > 0 then throwsStx[0][0] else givenStx[0][0]
   let report : TSyntax `tactic :=
     ⟨mkNode ``Lean.Parser.Tactic.vcgenReportUnproved
-      #[mkAtomFrom (← getRef) "vcgen_report_unproved%", msg]⟩
+      #[mkAtomFrom (← getRef) "vcgen_report_unproved", msg]⟩
   -- `open scoped` activates the instances of `Std.WP` and the `⊤` notation of
   -- `Lean.Order` for the spec theorem without adding names to the user's scope.
   let thm ← `(command|
@@ -185,8 +185,8 @@ discharge them in a `where finally | spec => ...` section of the definition"⟩
       vcgen%$clauseKw [$fId:ident] with (try finish)
       $specTac:tactic
       $report:tactic)
-  -- `vcgen.notes` records the `return` elements of the definition, so that `vcgen` shows and
-  -- reports their verification conditions at them.
+  -- `vcgen.notes` records the loop annotations, `assert` elements and `return` elements of the
+  -- definition, so that `vcgen` shows and reports their verification conditions at them.
   let cleanDeclaration ← `(command| set_option vcgen.notes true in $(⟨cleanDeclaration⟩):command)
   return mkNullNode #[mkContractNotice val, cleanDeclaration, thm]
 
@@ -273,6 +273,6 @@ def elabDoAssertion : DoElab := fun stx dec => do
   let e ← Term.elabTermEnsuringType
     (← `(open scoped Std.WP Lean.Order in $(mkCIdent ``Gadget.assertGadget) $as))
     (← mkMonadApp (← mkPUnit))
-  dec.mkBindUnlessPure (← mkVCGenNote #[stx.raw] e)
+  dec.mkBindUnlessPure (← annotateForVCGen #[stx] e)
 
 end Lean.Elab.Tactic.Do

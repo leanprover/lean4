@@ -109,6 +109,11 @@ struct leaf_opts {
     char const * san = "localhost";          // `DNS:` unless given
     char const * eku = "serverAuth,clientAuth";
     long not_before = -3600, not_after = 86400; // seconds from now
+    char const * basic = nullptr;            // in place of the basic constraints the role implies
+    char const * usage = nullptr;            // in place of the key usage the role implies
+    char const * constraints = nullptr;      // name constraints, for a CA
+    bool unknown_critical = false;           // a critical extension no verifier knows
+    EVP_MD const * md = nullptr;             // the issuer's digest; SHA-256 unless given
 };
 
 // Signed by `issuer` (self-signed when null).
@@ -129,16 +134,61 @@ static cert_ptr make_cert(char const * cn, EVP_PKEY * key, X509 * issuer, EVP_PK
 
     add_ext(cert.get(), signer, NID_subject_key_identifier, "hash");
     add_ext(cert.get(), signer, NID_authority_key_identifier, "keyid:always");
-    add_ext(cert.get(), signer, NID_basic_constraints, ca ? "critical,CA:TRUE" : "critical,CA:FALSE");
-    add_ext(cert.get(), signer, NID_key_usage, ca ? "critical,keyCertSign,cRLSign" : "critical,digitalSignature");
+    add_ext(cert.get(), signer, NID_basic_constraints,
+            opts.basic != nullptr ? opts.basic : ca ? "critical,CA:TRUE" : "critical,CA:FALSE");
+    add_ext(cert.get(), signer, NID_key_usage,
+            opts.usage != nullptr ? opts.usage : ca ? "critical,keyCertSign,cRLSign" : "critical,digitalSignature");
+    if (opts.constraints != nullptr) add_ext(cert.get(), signer, NID_name_constraints, opts.constraints);
+    if (opts.unknown_critical) {
+        std::unique_ptr<ASN1_OBJECT, released_by<ASN1_OBJECT_free>> oid(OBJ_txt2obj("1.3.6.1.4.1.99999.1", 1));
+        std::unique_ptr<ASN1_OCTET_STRING, released_by<ASN1_OCTET_STRING_free>> value(ASN1_OCTET_STRING_new());
+        unsigned char null_value[] = {0x05, 0x00};
+        ASN1_OCTET_STRING_set(value.get(), null_value, sizeof null_value);
+        X509_EXTENSION * ext = X509_EXTENSION_create_by_OBJ(nullptr, oid.get(), 1, value.get());
+        X509_add_ext(cert.get(), ext, -1);
+        X509_EXTENSION_free(ext);
+    }
     if (!ca) {
         add_ext(cert.get(), signer, NID_ext_key_usage, opts.eku);
         std::string name = std::strchr(opts.san, ':') != nullptr ? opts.san : std::string("DNS:") + opts.san;
         add_ext(cert.get(), signer, NID_subject_alt_name, name.c_str());
     }
 
-    X509_sign(cert.get(), issuer_key != nullptr ? issuer_key : key, EVP_sha256());
+    X509_sign(cert.get(), issuer_key != nullptr ? issuer_key : key, opts.md != nullptr ? opts.md : EVP_sha256());
     return cert;
+}
+
+// A root, an intermediate and a leaf for `localhost`, each of which may be made faulty.
+struct faulty_chain {
+    key_ptr root_key = ec_key(), inter_key = ec_key(), leaf_key = ec_key();
+    cert_ptr root, inter, leaf;
+    faulty_chain(leaf_opts const & root_opts, leaf_opts const & inter_opts, leaf_opts const & leaf_opts_,
+                 key_ptr key = nullptr) {
+        if (key != nullptr) leaf_key = std::move(key);
+        root = make_cert("Faulty Root", root_key.get(), nullptr, nullptr, true, root_opts);
+        inter = make_cert("Faulty Intermediate", inter_key.get(), root.get(), root_key.get(), true, inter_opts);
+        leaf = make_cert("localhost", leaf_key.get(), inter.get(), inter_key.get(), false, leaf_opts_);
+    }
+};
+
+// Chains with a fault in one of their certificates, which the system may refuse.
+struct fault { char const * what; leaf_opts root, inter, leaf; bool small_leaf_key; };
+[[maybe_unused]] static std::vector<fault> faults() {
+    return {
+        {"an intermediate that is no CA", {}, {.basic = "critical,CA:FALSE"}, {}, false},
+        {"an intermediate that may not sign certificates", {}, {.usage = "critical,digitalSignature"}, {}, false},
+        {"a chain longer than its root allows", {.basic = "critical,CA:TRUE,pathlen:0"}, {}, {}, false},
+        {"a name outside the permitted names", {}, {.constraints = "critical,permitted;DNS:example.org"}, {}, false},
+        {"an excluded name", {}, {.constraints = "critical,excluded;DNS:localhost"}, {}, false},
+        {"an unknown critical extension", {}, {}, {.unknown_critical = true}, false},
+        {"a leaf whose key is too small", {}, {}, {}, true},
+        {"a leaf signed with SHA-1", {}, {}, {.md = EVP_sha1()}, false},
+        {"an intermediate signed with SHA-1", {}, {.md = EVP_sha1()}, {}, false},
+    };
+}
+
+[[maybe_unused]] static faulty_chain make_faulty(fault const & f) {
+    return faulty_chain(f.root, f.inter, f.leaf, f.small_leaf_key ? key_ptr(EVP_RSA_gen(1024)) : nullptr);
 }
 
 // Another self-signed CA certificate with `key`: distrusting either distrusts both.
@@ -269,10 +319,17 @@ struct outcome {
 // A handshake between fresh sessions of the two contexts over a BIO pair, the client expecting `host`
 // (or the IP address `ip`; with neither, the names the client's context expects) once `prepare` has set
 // its session up.
+static outcome handshake_sessions(SSL * c, SSL * s, char const * host = "localhost", char const * ip = nullptr,
+                                  std::function<void(SSL *)> const & prepare = {});
+
 static outcome handshake(SSL_CTX * client, SSL_CTX * server, char const * host = "localhost",
                          char const * ip = nullptr, std::function<void(SSL *)> const & prepare = {}) {
-    SSL * c = SSL_new(client);
-    SSL * s = SSL_new(server);
+    return handshake_sessions(SSL_new(client), SSL_new(server), host, ip, prepare);
+}
+
+// As `handshake`, on sessions it takes over.
+static outcome handshake_sessions(SSL * c, SSL * s, char const * host, char const * ip,
+                                  std::function<void(SSL *)> const & prepare) {
     BIO * cb = nullptr;
     BIO * sb = nullptr;
     BIO_new_bio_pair(&cb, 0, &sb, 0);
@@ -465,12 +522,19 @@ static std::string hashed_name(X509 * cert, int n = 0) {
 // ---------------------------------------------------------------------------------------------------
 // Distrust.
 
+static int g_certs_freed = 0;
+
 TEST(push_ref_takes_a_reference) {
+    static int const index = X509_get_ex_new_index(0, nullptr, nullptr, nullptr,
+                                                   [](void *, void *, CRYPTO_EX_DATA *, int, long, void *) { g_certs_freed++; });
     key_ptr key = ec_key();
     X509 * cert = reissue(key.get()).release();
-    stack({cert});  // freed at once; a missing up-ref shows as a use after free below
-    CHECK(X509_get_subject_name(cert) != nullptr, "certificate unusable after the stack was freed");
+    X509_set_ex_data(cert, index, &g_certs_freed);
+    g_certs_freed = 0;
+    stack({cert});  // freed at once
+    CHECK(g_certs_freed == 0, "the stack freed a certificate it held no reference to");
     X509_free(cert);
+    CHECK(g_certs_freed == 1, "the certificate was not freed with its last reference");
 }
 
 TEST(distrust_follows_the_key) {
@@ -824,18 +888,16 @@ TEST(keys_of_dane_records_are_held_to_distrust) {
     }
 }
 
-// Here the verification is the first to read the trust of a store certificate with a repeated extension,
-// which queues an error. A server shows it: on a client libssl clears the queue after the callback.
+// Here the session's verify callback queues an error and lets the chain pass. A server shows it: on a
+// client libssl clears the queue after the callback.
 TEST(verifications_that_succeed_leave_no_error_queued) {
     pki p;
-    key_ptr key = ec_key();
-    cert_ptr odd = reissue(key.get(), "Odd");
-    add_ext(odd.get(), odd.get(), NID_subject_key_identifier, "hash");
-    X509_sign(odd.get(), key.get(), EVP_sha256());
-
     ctx_ptr presenting = presenting_client(p.leaf.get(), p.leaf_key.get());
     ctx_ptr verifying = client_verifying_server(p, {p.root.get()}, false);
-    X509_STORE_add_cert(SSL_CTX_get_cert_store(verifying.get()), odd.get());  // after the install, which reads trust
+    SSL_CTX_set_verify(verifying.get(), SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, [](int ok, X509_STORE_CTX *) {
+        ERR_raise(ERR_LIB_X509, X509_R_CERT_ALREADY_IN_HASH_TABLE);
+        return ok;
+    });
     outcome out = handshake(presenting.get(), verifying.get());
     CHECK(out.completed && out.server_verify == X509_V_OK, "a trusted client was refused");
     CHECK(out.queued == 0, "a verification that succeeded left an error queued");
@@ -953,11 +1015,14 @@ TEST(the_platform_policy_names_one_host_and_no_address) {
     CHECK(policy_name({}).empty(), "the policy names a peer that has no name");
 }
 
-// The system's evaluation of `leaf` as a server expected as `host` (at an address if null), with `anchor`
-// for its only root: the chain it builds, or its error for a chain the store refused as having no issuer.
+// The system's evaluation of `leaf` (sent with `extra`) as a server expected as `host` (at an address if
+// null), with `anchor` for its only root: the chain it builds, or its error for a chain the store refused
+// as having no issuer.
 struct evaluation { x509_stack_ptr chain; int error; };
-static evaluation evaluate_anchored(X509 * leaf, X509 * anchor, char const * host) {
+static evaluation evaluate_anchored(X509 * leaf, X509 * anchor, char const * host,
+                                    std::initializer_list<X509 *> extra = {}) {
     x509_stack_ptr candidates = stack({leaf});
+    for (X509 * cert : extra) push_ref(candidates.get(), cert);
     std::unique_ptr<X509_VERIFY_PARAM, released_by<X509_VERIFY_PARAM_free>> param(X509_VERIFY_PARAM_new());
     if (host != nullptr) X509_VERIFY_PARAM_set1_host(param.get(), host, 0);
     else X509_VERIFY_PARAM_set1_ip_asc(param.get(), "127.0.0.1");
@@ -990,12 +1055,15 @@ TEST(the_systems_verdicts_are_read_back) {
         CHECK(unknown.chain == nullptr && unknown.error == X509_V_ERR_CERT_UNTRUSTED, "a chain to no anchor was not untrusted");
     }
 
-    // The name comes before the validity period, as in OpenSSL's own order.
+    // The use and the name come before the validity period, as in OpenSSL's own order. A refusal OpenSSL
+    // has an error for is reported with it; the system's own rules for TLS servers (no more than 825 days)
+    // have none.
     struct { leaf_opts opts; char const * host; int error; } cases[] = {
         {{.not_before = -7200, .not_after = -3600}, "localhost", X509_V_ERR_CERT_HAS_EXPIRED},
         {{.not_before = 3600, .not_after = 7200}, "localhost", X509_V_ERR_CERT_NOT_YET_VALID},
-        {{.eku = "clientAuth"}, "localhost", X509_V_ERR_CERT_REJECTED},
-        {{.eku = "clientAuth", .not_before = -7200, .not_after = -3600}, "localhost", X509_V_ERR_CERT_REJECTED},
+        {{.eku = "clientAuth"}, "localhost", X509_V_ERR_INVALID_PURPOSE},
+        {{.eku = "clientAuth", .not_before = -7200, .not_after = -3600}, "localhost", X509_V_ERR_INVALID_PURPOSE},
+        {{.not_after = 900L * 86400}, "localhost", X509_V_ERR_CERT_REJECTED},
         {{}, "example.org", X509_V_ERR_HOSTNAME_MISMATCH},
         {{.not_before = -7200, .not_after = -3600}, "example.org", X509_V_ERR_HOSTNAME_MISMATCH},
     };
@@ -1023,8 +1091,28 @@ TEST(the_systems_verdicts_are_read_back) {
     CHECK(sk_X509_num(evaluate_anchored(addressed.leaf.get(), addressed.root.get(), nullptr).chain.get()) == 2,
           "a server certificate was refused for a nameless peer");
     evaluation wrong_use = evaluate_anchored(client_only.leaf.get(), client_only.root.get(), nullptr);
-    CHECK(wrong_use.chain == nullptr && wrong_use.error == X509_V_ERR_CERT_REJECTED,
+    CHECK(wrong_use.chain == nullptr && wrong_use.error == X509_V_ERR_INVALID_PURPOSE,
           "a client certificate passed for a nameless server");
+
+    pki shorter(false, {.not_after = 800L * 86400});
+    CHECK(evaluate_anchored(shorter.leaf.get(), shorter.root.get(), "localhost").chain != nullptr,
+          "a certificate valid for less than 825 days was refused");
+
+    // The system also refuses some faults ahead of the chain's trust: a chain that reaches its root is
+    // rejected for them, and one that does not is untrusted.
+    for (fault const & f : faults()) {
+        faulty_chain faulty = make_faulty(f);
+        evaluation refused = evaluate_anchored(faulty.leaf.get(), faulty.root.get(), "localhost", {faulty.inter.get()});
+        if (refused.chain != nullptr || refused.error != X509_V_ERR_CERT_REJECTED) {
+            std::printf("  %s: got %d (%s)\n", f.what, refused.error, refused.chain != nullptr ? "accepted" : "refused");
+        }
+        CHECK(refused.chain == nullptr && refused.error == X509_V_ERR_CERT_REJECTED, "a faulty chain to its root was not rejected");
+        evaluation unknown = evaluate_anchored(faulty.leaf.get(), stranger.root.get(), "localhost", {faulty.inter.get()});
+        if (unknown.chain != nullptr || unknown.error != X509_V_ERR_CERT_UNTRUSTED) {
+            std::printf("  %s, to no anchor: got %d\n", f.what, unknown.error);
+        }
+        CHECK(unknown.chain == nullptr && unknown.error == X509_V_ERR_CERT_UNTRUSTED, "a faulty chain to no anchor was not untrusted");
+    }
 }
 
 static size_t bytes_in_use() {
@@ -1033,7 +1121,7 @@ static size_t bytes_in_use() {
     return stats.size_in_use;
 }
 
-// The system autoreleases what it reports a refusal with, and a refusal is not remembered.
+// The system autoreleases what it reports a refusal with.
 TEST(the_systems_refusals_keep_no_memory) {
     pki p;
     x509_stack_ptr candidates = stack({p.leaf.get()});
@@ -1116,8 +1204,9 @@ TEST(the_systems_verdicts_are_read_back) {
               X509_cmp(sk_X509_value(accepted.chain.get(), 2), p.root.get()) == 0,
           "the chain the system accepted is not the leaf, its issuer and their root");
 
-    pki stranger;
-    evaluation unknown = evaluate_anchored({p.leaf.get(), p.inter.get()}, stranger.root.get());
+    key_ptr stranger_key = ec_key();
+    cert_ptr stranger = make_cert("Stranger Root", stranger_key.get(), nullptr, nullptr, true);
+    evaluation unknown = evaluate_anchored({p.leaf.get(), p.inter.get()}, stranger.get());
     CHECK(unknown.chain == nullptr && unknown.error == X509_V_ERR_CERT_UNTRUSTED, "a chain to no anchor was not untrusted");
 
     struct { leaf_opts opts; int error; } cases[] = {
@@ -1132,6 +1221,19 @@ TEST(the_systems_verdicts_are_read_back) {
             std::printf("  got %d (%s), expected %d\n", refused.error, refused.chain != nullptr ? "accepted" : "refused", c.error);
         }
         CHECK(refused.chain == nullptr && refused.error == c.error, "the system's refusal was not told apart");
+    }
+
+    // A chain that reaches its root and is refused for a fault of a certificate is rejected. The system may
+    // accept a fault OpenSSL refuses, which the OpenSSL pass along its chain then reports.
+    for (fault const & f : faults()) {
+        faulty_chain faulty = make_faulty(f);
+        evaluation refused = evaluate_anchored({faulty.leaf.get(), faulty.inter.get()}, faulty.root.get());
+        if (refused.chain == nullptr && refused.error != X509_V_ERR_CERT_REJECTED) {
+            std::printf("  %s: got %d\n", f.what, refused.error);
+        }
+        CHECK(refused.chain != nullptr || refused.error == X509_V_ERR_CERT_REJECTED, "a faulty chain to its root was not rejected");
+        evaluation unknown = evaluate_anchored({faulty.leaf.get(), faulty.inter.get()}, stranger.get());
+        CHECK(unknown.chain == nullptr && unknown.error == X509_V_ERR_CERT_UNTRUSTED, "a faulty chain to no anchor was not untrusted");
     }
 
     // A handshake whose chain the system accepts: OpenSSL verifies the peer again along it, name included.
@@ -1157,12 +1259,18 @@ TEST(names_are_checked_by_openssl) {
     ctx_ptr addressed = server_ctx(ip_leaf.get(), p.leaf_key.get());
     // The store builds these chains, so its name error stands and the platform is not asked.
     ctx_ptr client = client_ctx({p.root.get()}, true);
+#if defined(__APPLE__) || defined(LEAN_WINDOWS)
+    platform_answers accepting({p.root.get()}, true);
+#endif
 
     EXPECT_REFUSED(handshake(client.get(), named.get(), "example.org"), X509_V_ERR_HOSTNAME_MISMATCH,
                    "a certificate for another name was accepted");
     EXPECT_OK(handshake(client.get(), addressed.get(), nullptr, "127.0.0.1"), "a certificate for the peer's IP was refused");
     EXPECT_REFUSED(handshake(client.get(), named.get(), nullptr, "127.0.0.1"), X509_V_ERR_IP_ADDRESS_MISMATCH,
                    "a certificate without the peer's IP was accepted");
+#if defined(__APPLE__) || defined(LEAN_WINDOWS)
+    CHECK(g_asked == 0, "the platform was asked about a chain the store built");
+#endif
 }
 
 TEST(platform_does_not_judge_clients) {
@@ -1301,6 +1409,8 @@ TEST(platform_verdicts_for_several_names) {
     if (host_names_readable()) {
         EXPECT_REFUSED(handshake(client.get(), server.get(), "localhost"), X509_V_ERR_CERT_UNTRUSTED,
                        "a verdict for several names was reused for one");
+        EXPECT_REFUSED(handshake(client.get(), server.get(), "other.test"), X509_V_ERR_CERT_UNTRUSTED,
+                       "a verdict for several names was reused for the first");
     }
 }
 
@@ -1357,8 +1467,13 @@ TEST(platform_verdicts_are_kept_per_name_and_for_five_minutes) {
                        "a verdict for an address was reused for a name");
     }
 
+    ctx_ptr aged = client_ctx({}, true);
+    plant_verdict(aged.get(), {leaf.get()}, {leaf.get(), p.root.get()}, {"localhost"},
+                  std::chrono::minutes(5) - std::chrono::seconds(10));
+    EXPECT_OK(handshake(aged.get(), server.get()), "a verdict younger than five minutes was not reused");
     ctx_ptr stale = client_ctx({}, true);
-    plant_verdict(stale.get(), {leaf.get()}, {leaf.get(), p.root.get()}, {"localhost"}, std::chrono::minutes(6));
+    plant_verdict(stale.get(), {leaf.get()}, {leaf.get(), p.root.get()}, {"localhost"},
+                  std::chrono::minutes(5) + std::chrono::seconds(10));
     EXPECT_REFUSED(handshake(stale.get(), server.get()), X509_V_ERR_CERT_UNTRUSTED, "a stale verdict was reused");
 
     // Another context does not see this one's verdicts.
@@ -1452,11 +1567,11 @@ TEST(sessions_checking_stapled_responses_keep_the_stores_verdict) {
     auto crl = make_crl(p.root.get(), p.root_key.get(), nullptr);
     platform_answers accepting({p.leaf.get(), p.root.get()});
 
-    auto verdict = [&](std::vector<unsigned char> & response, bool store_root, unsigned long flags) {
+    auto verdict = [&](std::vector<unsigned char> & response, bool store_root, unsigned long flags, bool alone = false) {
         ctx_ptr server = server_ctx(p);
         SSL_CTX_set_tlsext_status_cb(server.get(), staple);
         SSL_CTX_set_tlsext_status_arg(server.get(), &response);
-        ctx_ptr client = store_root ? client_ctx({p.root.get()}, true) : client_ctx({}, true);
+        ctx_ptr client = alone ? bare_client({p.root.get()}) : store_root ? client_ctx({p.root.get()}, true) : client_ctx({}, true);
         X509_STORE_add_crl(SSL_CTX_get_cert_store(client.get()), crl.get());
         X509_VERIFY_PARAM_set_flags(SSL_CTX_get0_param(client.get()), flags);
         return handshake(client.get(), server.get(), "localhost", nullptr,
@@ -1465,8 +1580,9 @@ TEST(sessions_checking_stapled_responses_keep_the_stores_verdict) {
 
     for (unsigned long flags : {X509_V_FLAG_OCSP_RESP_CHECK, X509_V_FLAG_OCSP_RESP_CHECK | X509_V_FLAG_CRL_CHECK}) {
         EXPECT_OK(verdict(good, true, flags), "a store chain whose stapled response is good was refused");
-        outcome refused = verdict(revoked, true, flags);
-        CHECK(!refused.completed && refused.client_verify != X509_V_OK, "a store chain whose stapled response revokes it was accepted");
+        outcome refused = verdict(revoked, true, flags), expected = verdict(revoked, true, flags, true);
+        CHECK(!expected.completed && expected.client_verify != X509_V_OK, "OpenSSL alone accepted a revoking response");
+        EXPECT_REFUSED(refused, expected.client_verify, "a store chain whose stapled response revokes it was not refused as OpenSSL refuses it");
         for (std::vector<unsigned char> * response : {&good, &revoked}) {
             EXPECT_REFUSED(verdict(*response, false, flags), X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY,
                            "a session checking stapled responses was deferred to the platform");
@@ -1665,7 +1781,12 @@ TEST(callbacks_that_accept_the_stores_failure_are_not_deferred) {
     ctx_ptr client = client_ctx({}, true);
     SSL_CTX_set_verify(client.get(), SSL_VERIFY_PEER, accepting_callback);
     outcome out = handshake(client.get(), server.get());
-    CHECK(out.completed && out.client_verify != X509_V_OK && g_asked == 0, "the platform was asked, or the store's reason lost");
+    ctx_ptr alone = bare_client({});
+    SSL_CTX_set_verify(alone.get(), SSL_VERIFY_PEER, accepting_callback);
+    outcome expected = handshake(alone.get(), server.get());
+    CHECK(expected.completed && expected.client_verify != X509_V_OK, "OpenSSL alone recorded no failure");
+    CHECK(out.completed && out.client_verify == expected.client_verify && g_asked == 0,
+          "the platform was asked, or the store's reason lost");
 }
 
 // So do its DANE records.
@@ -1748,7 +1869,13 @@ TEST(accepted_chains_are_remembered_and_refusals_are_not) {
         CHECK(g_asked == 1, "the platform was asked again about a chain it had just accepted");
 
         // Past five minutes it is asked again, and its answer takes the place of the old one.
-        for (platform_verdict & verdict : verifier_of(client.get())->verdicts) verdict.at -= std::chrono::minutes(6);
+        auto age = [&](std::chrono::steady_clock::duration by) {
+            for (platform_verdict & verdict : verifier_of(client.get())->verdicts) verdict.at -= by;
+        };
+        age(std::chrono::minutes(5) - std::chrono::seconds(10));
+        EXPECT_OK(handshake(client.get(), server.get()), "a remembered chain was refused before five minutes");
+        CHECK(g_asked == 1, "the platform was asked again before five minutes");
+        age(std::chrono::seconds(20));
         EXPECT_OK(handshake(client.get(), server.get()), "a chain the platform accepted again was refused");
         EXPECT_OK(handshake(client.get(), server.get()), "a renewed chain was refused");
         CHECK(g_asked == 2, "a stale verdict was reused, or a renewed one was not");
@@ -1868,7 +1995,42 @@ TEST(concurrent_handshakes_share_the_verdicts) {
 // own verdict, then the verifier's rules on top. A chain the store builds is refused with
 // `X509_V_ERR_CERT_REJECTED` if it goes through a distrusted key (the caller's, or one the store holds
 // rejected for the peer's role); a server chain the store cannot build goes to the platform, whose chain
-// is held to the same distrust.
+// is held to the same distrust. The model's rules are written out here rather than taken from the
+// verifier, so that a mistake in the verifier's own is not shared by the model.
+
+// A `TRUSTED CERTIFICATE` block's rejection of the role's use, or of any use.
+static bool model_rejects(X509 * cert, int trust) {
+    int use = trust == X509_TRUST_SSL_CLIENT ? NID_client_auth : NID_server_auth;
+    for (int i = 0; i < sk_ASN1_OBJECT_num(X509_get0_reject_objects(cert)); i++) {
+        int nid = OBJ_obj2nid(sk_ASN1_OBJECT_value(X509_get0_reject_objects(cert), i));
+        if (nid == use || nid == NID_anyExtendedKeyUsage) return true;
+    }
+    return false;
+}
+
+// Whether a certificate on `chain`, the leaf included, has the key of one in `distrusted`. Every key made
+// here is a P-256 key in the same encoding.
+static bool model_distrusts(STACK_OF(X509) * distrusted, STACK_OF(X509) * chain) {
+    for (int i = 0; i < sk_X509_num(chain); i++) {
+        for (int j = 0; j < sk_X509_num(distrusted); j++) {
+            if (EVP_PKEY_eq(X509_get0_pubkey(sk_X509_value(chain, i)), X509_get0_pubkey(sk_X509_value(distrusted, j))) == 1) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// The platform's refusal of a chain to no root it trusts replaces OpenSSL's reason when that reason only
+// says the store held no anchor.
+[[maybe_unused]] static long model_untrusted(long store_error) {
+    bool no_anchor = store_error == X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT ||
+                     store_error == X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY ||
+                     store_error == X509_V_ERR_UNABLE_TO_VERIFY_LEAF_SIGNATURE ||
+                     store_error == X509_V_ERR_DEPTH_ZERO_SELF_SIGNED_CERT ||
+                     store_error == X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN;
+    return no_anchor ? X509_V_ERR_CERT_UNTRUSTED : store_error;
+}
 
 TEST(verdicts_match_the_model_in_every_configuration) {
     pki p(true);
@@ -1922,10 +2084,10 @@ TEST(verdicts_match_the_model_in_every_configuration) {
         x509_stack_ptr distrusted(X509_chain_up_ref(given.get()));
         x509_stack_ptr held(X509_STORE_get1_all_certs(store.get()));
         for (int i = 0; i < sk_X509_num(held.get()); i++) {
-            if (rejected_for(sk_X509_value(held.get(), i), trust)) push_ref(distrusted.get(), sk_X509_value(held.get(), i));
+            if (model_rejects(sk_X509_value(held.get(), i), trust)) push_ref(distrusted.get(), sk_X509_value(held.get(), i));
         }
         auto verdict = [&](STACK_OF(X509) * chain) {
-            return chain_has_distrusted(distrusted.get(), chain) ? X509_V_ERR_CERT_REJECTED : X509_V_OK;
+            return model_distrusts(distrusted.get(), chain) ? X509_V_ERR_CERT_REJECTED : X509_V_OK;
         };
 
         long expected = store_error;
@@ -1933,7 +2095,7 @@ TEST(verdicts_match_the_model_in_every_configuration) {
             expected = verdict(X509_STORE_CTX_get0_chain(check.get()));
         } else if (platform && has_platform && !client_role) {
 #if defined(__APPLE__) || defined(LEAN_WINDOWS)
-            expected = planted != 0 ? verdict(system_chain.get()) : untrusted_by_platform(store_error);
+            expected = planted != 0 ? verdict(system_chain.get()) : model_untrusted(store_error);
 #endif
         }
 
@@ -1975,20 +2137,20 @@ TEST(install_without_a_store) {
     CHECK(install_chain_verifier(ctx.get(), nullptr, X509_TRUST_SSL_SERVER, false, nullptr), "install failed");
 }
 
-// Reading a certificate's trust for the first time can queue an error: here, for a repeated extension.
+// An install that succeeds leaves the caller's errors as they were; `allocation_failures_fail_closed`
+// also checks this where memory runs out along the way.
 TEST(installing_keeps_the_error_queue) {
-    key_ptr key = ec_key();
-    cert_ptr odd = reissue(key.get(), "Odd");
-    add_ext(odd.get(), odd.get(), NID_subject_key_identifier, "hash");
-    X509_sign(odd.get(), key.get(), EVP_sha256());
-
+    pki p;
+    cert_ptr rejected = rejected_copy(reissue(p.root_key.get()).get(), NID_server_auth);
+    x509_stack_ptr given = stack({p.leaf.get()});
     ctx_ptr ctx(SSL_CTX_new(TLS_client_method()));
     X509_STORE * store = SSL_CTX_get_cert_store(ctx.get());
-    X509_STORE_add_cert(store, odd.get());
+    X509_STORE_add_cert(store, p.root.get());
+    X509_STORE_add_cert(store, rejected.get());
     ERR_clear_error();
     ERR_raise(ERR_LIB_USER, 5);
     unsigned long marker = ERR_peek_last_error();
-    CHECK(install_chain_verifier(ctx.get(), store, X509_TRUST_SSL_SERVER, false, nullptr), "install failed");
+    CHECK(install_chain_verifier(ctx.get(), store, X509_TRUST_SSL_SERVER, false, given.get()), "install failed");
     CHECK(ERR_peek_error() == marker && ERR_peek_last_error() == marker, "the error queue changed");
     ERR_clear_error();
 }
@@ -2005,7 +2167,7 @@ TEST(reinstalling_replaces_the_verifier) {
     CHECK(install_chain_verifier(client.get(), SSL_CTX_get_cert_store(client.get()), X509_TRUST_SSL_SERVER, true,
                                  nullptr),
           "second install failed");
-    SSL_free(early);
+    EXPECT_OK(handshake_sessions(early, SSL_new(server.get())), "a session from before the replacement kept the first verifier");
     EXPECT_OK(handshake(client.get(), server.get()), "the first verifier's distrust still applies");
 }
 
@@ -2080,6 +2242,10 @@ TEST(system_roots_are_read_once) {
     // The very same objects: the second context parsed nothing.
     x509_stack_ptr certs_a(X509_STORE_get1_all_certs(SSL_CTX_get_cert_store(a.get())));
     x509_stack_ptr certs_b(X509_STORE_get1_all_certs(SSL_CTX_get_cert_store(b.get())));
+    if (sk_X509_num(certs_a.get()) == 0) {
+        std::printf("  skipped: the system has no bundle to read\n");
+        return;
+    }
     bool shared = sk_X509_num(certs_a.get()) == sk_X509_num(certs_b.get());
     for (int i = 0; shared && i < sk_X509_num(certs_b.get()); i++) {
         int j = sk_X509_find(certs_a.get(), sk_X509_value(certs_b.get(), i));
@@ -2191,12 +2357,14 @@ TEST(hash_directories_are_scanned_for_rejections) {
     CHECK(roots.failed.empty(), "a sound directory counted as a failed read");
 }
 
-// The roots `read_system_roots` finds in `files` and `dirs`, and in `own_bundle` if given.
+// The roots `read_system_roots` finds in `files` and `dirs`, and in `own_bundle` if given, with the
+// rejections of `trust_files`.
 static std::unique_ptr<system_roots> roots_from(std::vector<std::string> const & files,
                                                 std::vector<std::string> const & dirs,
-                                                std::string const & own_bundle = "") {
+                                                std::string const & own_bundle = "",
+                                                std::vector<std::string> const & trust_files = {}) {
     ERR_set_mark();
-    std::unique_ptr<system_roots> roots(read_system_roots({files, own_bundle, dirs}));
+    std::unique_ptr<system_roots> roots(read_system_roots({files, own_bundle, dirs, trust_files}));
     ERR_pop_to_mark();
     return roots;
 }
@@ -2456,6 +2624,33 @@ TEST(bundle_rejections_count_against_the_callers_copy) {
     EXPECT_REFUSED(handshake(client.get(), server.get()), X509_V_ERR_CERT_REJECTED, "the bundle's rejection was lost");
 }
 
+// p11-kit (Fedora, RHEL, Arch) leaves a certificate the administrator distrusts out of the TLS bundle, and
+// rejects it only in the bundle of OpenSSL trust settings, which is read for its rejections alone.
+TEST(rejections_of_the_trust_bundle_count) {
+    temp_dir dir;
+    pki p(true), q, r;
+    write_pem(dir.file("tls-ca-bundle.pem"), {p.root.get(), q.root.get()});
+    write_pem(dir.file("ca-bundle.trust.crt"), {trusted_copy(p.root.get(), NID_server_auth).get(),
+                                                rejected_copy(p.inter.get(), NID_anyExtendedKeyUsage).get(),
+                                                trusted_copy(q.root.get(), NID_server_auth).get(),
+                                                trusted_copy(r.root.get(), NID_server_auth).get()}, true);
+
+    auto roots = roots_from({dir.file("tls-ca-bundle.pem")}, {}, "", {dir.file("missing.crt"), dir.file("ca-bundle.trust.crt")});
+    CHECK(roots->failed.empty() && sk_X509_num(roots->certs.get()) == 2, "the trust bundle was read as a bundle of roots");
+    ctx_ptr client = system_client(*roots);
+    ctx_ptr blocked = server_ctx(p), plain = server_ctx(q), absent = server_ctx(r);
+    EXPECT_REFUSED(handshake(client.get(), blocked.get()), X509_V_ERR_CERT_REJECTED,
+                   "an intermediate the trust bundle rejects was trusted");
+    EXPECT_OK(handshake(client.get(), plain.get()), "a root of the TLS bundle was not trusted");
+    EXPECT_REFUSED(handshake(client.get(), absent.get()), X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY,
+                   "a certificate only in the trust bundle was trusted");
+
+    std::string corrupt = dir.file("corrupt.crt");
+    write_text(corrupt, read_text(dir.file("ca-bundle.trust.crt")) + corrupt_block);
+    auto cut = roots_from({dir.file("tls-ca-bundle.pem")}, {}, "", {corrupt});
+    CHECK(cut->failed == corrupt, "a trust bundle read in part was not noticed");
+}
+
 // The linked OpenSSL's own bundle is read besides the system's, once if it is the same file.
 TEST(the_openssl_bundle_is_read_as_well) {
     temp_dir dir;
@@ -2529,13 +2724,24 @@ TEST(denied_paths_are_absent) {
     write_pem(plain, {p.root.get()});
     CHECK(chmod(hidden.c_str(), 0) == 0 && mkdir(closed.c_str(), 0) == 0, "could not prepare the paths");
 
-    system_roots roots;
     ERR_set_mark();
-    CHECK(read_pem_certs(&roots, hidden.c_str(), roots.certs.get()) == 0 && roots.failed.empty(), "a denied file is a failed read");
-    CHECK(!scan_hash_dir(&roots, closed.c_str()) && roots.failed.empty(), "a denied directory is a failed read");
-    CHECK(read_pem_certs(&roots, (plain + "/bundle.pem").c_str(), roots.certs.get()) == 0 && roots.failed.empty(),
-          "a path through a file is a failed read");
-    CHECK(!scan_hash_dir(&roots, plain.c_str()) && roots.failed.empty(), "a file in place of a directory is a failed read");
+    {
+        system_roots roots;
+        CHECK(read_pem_certs(&roots, hidden.c_str(), roots.certs.get()) == 0 && roots.failed.empty(), "a denied file is a failed read");
+    }
+    {
+        system_roots roots;
+        CHECK(!scan_hash_dir(&roots, closed.c_str()) && roots.failed.empty(), "a denied directory is a failed read");
+    }
+    {
+        system_roots roots;
+        CHECK(read_pem_certs(&roots, (plain + "/bundle.pem").c_str(), roots.certs.get()) == 0 && roots.failed.empty(),
+              "a path through a file is a failed read");
+    }
+    {
+        system_roots roots;
+        CHECK(!scan_hash_dir(&roots, plain.c_str()) && roots.failed.empty(), "a file in place of a directory is a failed read");
+    }
     ERR_pop_to_mark();
     chmod(closed.c_str(), 0700);
 }
@@ -2735,10 +2941,16 @@ TEST(allocation_failures_fail_closed) {
     with_each_allocation_failing("installing with distrust", [&] {
         ctx_ptr client = bare_client({p.root.get()});
         X509_STORE * store = SSL_CTX_get_cert_store(client.get());
+        ERR_clear_error();
+        ERR_raise(ERR_LIB_USER, 5);
+        unsigned long marker = ERR_peek_last_error();
         g_armed = true;
         bool installed = install_chain_verifier(client.get(), store, X509_TRUST_SSL_SERVER, true, given.get());
         g_armed = false;
-        return !installed || refused(handshake(client.get(), server.get()));
+        // A failed install may report its cause; one that succeeded leaves the caller's errors alone.
+        bool kept = !installed || (ERR_peek_error() == marker && ERR_peek_last_error() == marker);
+        ERR_clear_error();
+        return kept && (!installed || refused(handshake(client.get(), server.get())));
     });
 
 #if defined(__APPLE__) || defined(LEAN_WINDOWS)

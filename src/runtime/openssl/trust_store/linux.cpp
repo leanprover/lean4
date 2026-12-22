@@ -38,16 +38,25 @@ static char const * const g_fallback_cert_files[] = {
 
 static char const * const g_fallback_cert_dirs[] = { "/etc/ssl/certs", "/etc/pki/tls/certs" };
 
+// p11-kit leaves the certificates an administrator distrusts out of the bundles above, and rejects them
+// only in its bundle of OpenSSL trust settings.
+static char const * const g_trust_files[] = {
+    "/etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt", // Fedora, RHEL
+    "/etc/ca-certificates/extracted/ca-bundle.trust.crt", // Arch
+};
+
 // Where the system's certificates are looked for.
 struct root_paths {
     std::vector<std::string> bundles;  // copies of one another: the first holding a certificate is read
     std::string own_bundle;            // the linked OpenSSL's own, read as well ("" for none)
     std::vector<std::string> dirs;     // hash directories
+    std::vector<std::string> trust_files;  // read only for their rejections
 };
 
 static root_paths system_root_paths() {
     root_paths paths{{std::begin(g_fallback_cert_files), std::end(g_fallback_cert_files)}, "",
-                     {std::begin(g_fallback_cert_dirs), std::end(g_fallback_cert_dirs)}};
+                     {std::begin(g_fallback_cert_dirs), std::end(g_fallback_cert_dirs)},
+                     {std::begin(g_trust_files), std::end(g_trust_files)}};
 #if !defined(LEAN_STANDALONE)
     paths.own_bundle = X509_get_default_cert_file();
     std::string list = X509_get_default_cert_dir();
@@ -191,6 +200,11 @@ static std::unique_ptr<system_roots> read_system_roots(root_paths const & paths)
     }
     if (!paths.own_bundle.empty() && (bundle.empty() || !same_file(bundle.c_str(), paths.own_bundle.c_str()))) {
         read_pem_certs(roots.get(), paths.own_bundle.c_str(), roots->certs.get());
+    }
+    for (std::string const & file : paths.trust_files) {
+        x509_stack_ptr ignored(sk_X509_new_null());
+        if (ignored == nullptr) roots->note_failed(file.c_str());
+        else read_pem_certs(roots.get(), file.c_str(), ignored.get());
     }
 
     for (std::string const & dir : paths.dirs) {

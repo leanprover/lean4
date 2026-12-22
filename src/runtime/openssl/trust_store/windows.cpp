@@ -34,8 +34,12 @@ static void close_cert_store(HCERTSTORE store) { CertCloseStore(store, 0); }
 static void free_cert_context(CERT_CONTEXT const * cert) { CertFreeCertificateContext(cert); }
 static void free_chain_context(CERT_CHAIN_CONTEXT const * chain) { CertFreeCertificateChain(chain); }
 
+// A chain that reaches no trusted root is refused for that, whatever else the policy reports first.
 static int x509_error_for(CERT_CHAIN_POLICY_STATUS const & status, CERT_CHAIN_CONTEXT const * chain,
                           int store_error) {
+    if ((chain->TrustStatus.dwErrorStatus & (CERT_TRUST_IS_UNTRUSTED_ROOT | CERT_TRUST_IS_PARTIAL_CHAIN)) != 0) {
+        return untrusted_by_platform(store_error);
+    }
     // An `HRESULT`, whose error constants are negative.
     switch (static_cast<HRESULT>(status.dwError)) {
     // Also reported for a certificate not valid yet: the one the status points at.
@@ -47,13 +51,13 @@ static int x509_error_for(CERT_CHAIN_POLICY_STATUS const & status, CERT_CHAIN_CO
         return early ? X509_V_ERR_CERT_NOT_YET_VALID : X509_V_ERR_CERT_HAS_EXPIRED;
     }
     case CERT_E_REVOKED: case CRYPT_E_REVOKED: return X509_V_ERR_CERT_REVOKED;
-    case TRUST_E_CERT_SIGNATURE: return X509_V_ERR_CERT_SIGNATURE_FAILURE;
     case CERT_E_WRONG_USAGE: return X509_V_ERR_INVALID_PURPOSE;
-    case TRUST_E_BASIC_CONSTRAINTS: return X509_V_ERR_INVALID_CA;
-    case CERT_E_UNTRUSTEDROOT: case CERT_E_CHAINING: return untrusted_by_platform(store_error);
+    case CERT_E_UNTRUSTEDROOT: case CERT_E_UNTRUSTEDTESTROOT: case CERT_E_CHAINING:
+        return untrusted_by_platform(store_error);
     }
 
-    // Among others: a distrusted certificate, or a root not trusted for server authentication.
+    // Among others: a fault of a certificate, a distrusted certificate, or a root not trusted for server
+    // authentication.
     return X509_V_ERR_CERT_REJECTED;
 }
 

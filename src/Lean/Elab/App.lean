@@ -1745,7 +1745,12 @@ private partial def resolveLValLoop (lval : LVal) (e eType : Expr) (hasArgs : Bo
       let eType? ← unfoldDefinition? eType
       match eType? with
       | some eType => resolveLValLoop lval e eType hasArgs
-      | none       => throw ex
+      | none       =>
+        -- The head may be blocked by a pending instance, e.g. `?inst.toQuiver.1 a b`.
+        let head := eType.getAppFn
+        let some mvarId ← getStuckMVar? (if head.isProj then head else eType) | throw ex
+        unless (← Meta.synthPending mvarId) do throw ex
+        resolveLValLoop lval e (← inferType e) hasArgs
     | ex@(Exception.internal _ _) => throw ex
 
 private def resolveLVal (e : Expr) (lval : LVal) (hasArgs : Bool) : TermElabM (Expr × LValResolution) := do

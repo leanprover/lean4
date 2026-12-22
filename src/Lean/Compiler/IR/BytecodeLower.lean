@@ -1,0 +1,603 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sebastian Graf
+-/
+module
+
+prelude
+import Lean.Compiler.IR.Basic
+import Lean.Compiler.IR.BytecodeLoop
+import Init.Data.Range.Polymorphic.Iterators
+import Init.Data.Range.Polymorphic.Nat
+import Init.Data.Slice.Array
+import Init.While
+
+/-!
+The lowering of IR declarations to the bytecode that `Lean.IR.BytecodeLoop.run` executes.
+
+An instruction is a sequence of 32-bit words: two words for the op, then one word per operand, in the
+order in which `BytecodeLoop.step` reads them. The variable `x_i` lives in the frame slot at byte
+offset `8 * (i - 1)`, temporaries follow the variables, and the last `record` bytes of the frame hold
+the return record of a call. As an example, `let x_3 : obj := proj[1] x_2; ret x_3` becomes
+
+  load64 16 8 16; ret 16
+
+because the field `1` of an object is at byte offset `8 + 8 * 1`.
+-/
+
+namespace Lean.IR.BytecodeLower
+
+open BytecodeLoop (Op)
+
+set_option autoImplicit false
+
+/-- What the interpreter knows about a declaration. An address `0` stands for a missing function. -/
+structure Symbol where
+  decl : Decl
+  /-- the native function that takes and returns boxed values -/
+  boxedAddr : USize
+  /-- the native function that takes and returns unboxed values -/
+  addr : USize
+  /-- the op of an `extern` function, see `extOp` -/
+  ext : UInt32
+  /-- whether the tree interpreter evaluates the function itself -/
+  isPrim : Bool
+
+/-- the symbol `fn` of the module `mod`, if the current interpreter knows it -/
+@[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
+/-- the index of the bytecode function of `d`, or `noFn` if there are too many functions -/
+@[extern "lean_bc_fn_index"] opaque getFnIndex (d : @& Decl) : BaseIO UInt32
+/-- a call site of the helpers `.call` and `.pap`; `args` are slots or `erasedArg` -/
+@[extern "lean_bc_site"] opaque newSite (fn mod : @& Name) (args : @& Array UInt32) : BaseIO UInt64
+/-- a site of the helper `.load` for the constant `fn` of type `ty` -/
+@[extern "lean_bc_const_site"]
+opaque newConstSite (fn mod : @& Name) (ty : @& IRType) : BaseIO UInt64
+/-- the index of a constant site in the constant tables -/
+@[extern "lean_bc_const_index"] opaque constIndex (site : UInt64) : UInt32
+/-- a site of the helper `.interp` for the bytecode function `f` -/
+@[extern "lean_bc_interp_site"] opaque newInterpSite (f : UInt32) : BaseIO UInt64
+/--
+The op of the `lean.h` function `f`, or `0`: the constructor index of its `Op` in the bits 0 to 7, its
+op number in the bits 8 to 29, and whether it has the operand `E` and a result in the bits 30 and 31.
+-/
+@[extern "lean_bc_ext_op"] opaque extOp (f : @& String) : UInt32
+/-- the C function of closures of bytecode functions with `arity` parameters -/
+@[extern "lean_bc_cstub_addr"] opaque cstubAddr (arity : UInt32) : UInt64
+
+/-- the functions of the op `helper`, see `bc_helpers` -/
+inductive Helper where
+  | call | load | pap | interp
+
+@[extern "lean_bc_helper_addr"] opaque Helper.addr (h : Helper) : UInt64
+
+@[extern c inline "(uint32_t)#1"] opaque opNum (op : Op) : UInt32
+@[extern c inline "(uint64_t)#2"] opaque objAddr {α : Type} (a : @& α) : UInt64
+
+def noFn : UInt32 := 0xffffffff
+def erasedArg : UInt32 := 0xffffffff
+/-- `BC_RECORD` and `BC_MAX_FRAME` -/
+def record : UInt32 := 32
+def maxFrame : UInt32 := 524288
+/-- the first fixed arguments of a closure of a bytecode function: its index and its context -/
+def closureFixed : UInt32 := 3
+
+def boxUInt64Op : UInt32 := extOp "lean_box_uint64"
+def boxUSizeOp : UInt32 := extOp "lean_box_usize"
+def unboxUInt64Op : UInt32 := extOp "lean_unbox_uint64"
+def unboxUSizeOp : UInt32 := extOp "lean_unbox_usize"
+
+abbrev Label := Nat
+
+/-- an instruction at word `instr` whose last operand is the word offset of `label` -/
+structure Jump where
+  instr : Nat
+  last : Nat
+  label : Label
+
+structure State where
+  words : Array UInt32 := .emptyWithCapacity 256
+  consts : Array UInt64 := .emptyWithCapacity 32
+  /-- the words that count from the end of the frame -/
+  frameRefs : Array Nat := .emptyWithCapacity 32
+  jumps : Array Jump := .emptyWithCapacity 16
+  /-- the word at which each label is placed -/
+  labels : Array Nat := .emptyWithCapacity 16
+  /-- the placed labels, in the order of their words -/
+  placed : Array Label := .emptyWithCapacity 16
+  /-- the label and the parameters of each join point in scope -/
+  jps : Array (Option (Label × Array Param))
+  temps : UInt32 := 0
+  maxTemps : UInt32 := 0
+
+structure Context where
+  self : FunId
+  numVars : UInt32
+
+/-- The exception stands for a declaration that has no bytecode. -/
+abbrev LowerM := ReaderT Context (StateRefT State (EIO Unit))
+
+def unsupported {α : Type} : LowerM α := throw ()
+
+/-! Emission of instructions -/
+
+@[inline] def pushOp (ws : Array UInt32) (op : UInt32) : Array UInt32 := (ws.push op).push op
+
+@[inline] def modifyWords (f : Array UInt32 → Array UInt32) : LowerM Unit :=
+  modify fun s => { s with words := f s.words }
+
+def emit0 (op : Op) : LowerM Unit :=
+  modifyWords fun ws => pushOp ws (opNum op)
+def emit1 (op : Op) (a : UInt32) : LowerM Unit :=
+  modifyWords fun ws => (pushOp ws (opNum op)).push a
+def emit2 (op : Op) (a b : UInt32) : LowerM Unit :=
+  modifyWords fun ws => ((pushOp ws (opNum op)).push a).push b
+def emit3 (op : Op) (a b c : UInt32) : LowerM Unit :=
+  modifyWords fun ws => (((pushOp ws (opNum op)).push a).push b).push c
+def emit4 (op : Op) (a b c d : UInt32) : LowerM Unit :=
+  modifyWords fun ws => ((((pushOp ws (opNum op)).push a).push b).push c).push d
+/-- the op `opn` of the consecutive ops `op1`, `op2`, … -/
+def emitN (op1 : Op) (n : Nat) : LowerM Unit :=
+  modifyWords fun ws => pushOp ws (opNum op1 + n.toUInt32 - 1)
+def emitExt (op : UInt32) : LowerM Unit :=
+  modifyWords fun ws => (ws.push (op &&& 0xff)).push ((op >>> 8) &&& 0x3fffff)
+
+/-! Further operands of the last instruction -/
+
+def word (v : UInt32) : LowerM Unit := modifyWords (·.push v)
+def wordsOf (vs : Array UInt32) : LowerM Unit := modifyWords (· ++ vs)
+/-- the byte offset `off` after the end of the frame -/
+def frameEnd (off : UInt32 := 0) : LowerM Unit :=
+  modify fun s => { s with frameRefs := s.frameRefs.push s.words.size, words := s.words.push off }
+def const (v : UInt64) : LowerM Unit :=
+  modify fun s =>
+    { s with words := s.words.push s.consts.size.toUInt32, consts := s.consts.push v }
+/-- the branch target `l` of the instruction with `n` operands before it -/
+def target (n : Nat) (l : Label) : LowerM Unit :=
+  modify fun s =>
+    let last := s.words.size
+    { s with jumps := s.jumps.push ⟨last - n - 2, last, l⟩, words := s.words.push 0 }
+
+/-! Labels -/
+
+def newLabel : LowerM Label :=
+  modifyGet fun s => (s.labels.size, { s with labels := s.labels.push 0xffffffff })
+
+/-- moves the labels at the word `old` to the word `new` -/
+partial def moveLabels (placed : Array Label) (labels : Array Nat) (i old new : Nat) : Array Nat :=
+  if i == 0 then labels else
+    let l := placed[i - 1]!
+    if labels[l]! == old then moveLabels placed (labels.set! l new) (i - 1) old new else labels
+
+/-- removes the `jmp`s to the next instruction at the end of the code -/
+partial def dropJumps (s : State) : State :=
+  match s.jumps.back? with
+  | some j =>
+    let size := s.words.size
+    if j.instr + 3 == size && s.labels[j.label]! == size then
+      dropJumps { s with
+        words := s.words.shrink j.instr
+        jumps := s.jumps.pop
+        labels := moveLabels s.placed s.labels s.placed.size size j.instr }
+    else s
+  | none => s
+
+def place (l : Label) : LowerM Unit :=
+  modify fun s =>
+    dropJumps { s with labels := s.labels.set! l s.words.size, placed := s.placed.push l }
+
+def jmp (l : Label) : LowerM Unit := do emit0 .jmp; target 0 l
+
+/-! Slots and moves -/
+
+def slot (x : VarId) : LowerM UInt32 := do
+  let i := x.idx.toUInt32
+  if i == 0 || i > (← read).numVars then unsupported else return (i - 1) * 8
+
+def temp : LowerM UInt32 := do
+  let n := (← read).numVars
+  modifyGet fun s =>
+    let t := s.temps + 1
+    ((n + s.temps) * 8, { s with temps := t, maxTemps := max s.maxTemps t })
+
+/-- the slot of `a`; an erased argument becomes a temporary with the value `box 0` -/
+def argSlot : Arg → LowerM UInt32
+  | .var x => slot x
+  | .erased => do let t ← temp; emit2 .movi t 1; return t
+
+/-- `dst := a` -/
+def moveArg (dst : UInt32) : Arg → LowerM Unit
+  | .var x => do emit2 .mov dst (← slot x)
+  | .erased => emit2 .movi dst 1
+
+def argSlots (args : Array Arg) : LowerM (Array UInt32) := args.mapM argSlot
+
+/--
+The parallel move `dsts[i] := args[i]`, then `finish`. Up to eight moves become one instruction, the
+op `opMov1` for one move and the following ops for more; `finish n` emits its last operand after the
+`n` operands before it. Without such an instruction, `opPlain` runs after the moves.
+-/
+@[inline] def moveThen (opMov1 opPlain : Op) (dsts : Array UInt32) (args : Array Arg)
+    (finish : Nat → LowerM Unit) : LowerM Unit := do
+  if args.size ≤ 8 then
+    let mut to := #[]
+    let mut src := #[]
+    for h : i in *...args.size do
+      let x ← argSlot args[i]
+      let d := dsts[i]!
+      if x != d then
+        to := to.push d
+        src := src.push x
+    if to.isEmpty then emit0 opPlain; finish 0
+    else emitN opMov1 to.size; wordsOf to; wordsOf src; finish (2 * to.size)
+  else
+    parallelMove
+    emit0 opPlain; finish 0
+where
+  parallelMove : LowerM Unit := do
+    let conflict ← args.size.anyM fun i h => do
+      let .var x := args[i] | return false
+      let x ← slot x
+      return x != dsts[i]! && dsts.contains x
+    if conflict then
+      let maxDst := dsts.foldl max 0
+      let mut tmps := #[]
+      for a in args do
+        let mut t ← temp
+        while t ≤ maxDst do t ← temp
+        tmps := tmps.push t
+        moveArg t a
+      for h : i in *...args.size do emit2 .mov dsts[i]! tmps[i]!
+    else
+      for h : i in *...args.size do
+        let d := dsts[i]!
+        match args[i] with
+        | .erased => emit2 .movi d 1
+        | .var x => let x ← slot x; if x != d then emit2 .mov d x
+
+/-! Expressions -/
+
+def emitConst (dst : UInt32) (v : UInt64) : LowerM Unit :=
+  if v ≤ 0x7fffffff then emit2 .movi dst v.toUInt32
+  else do emit1 .movk dst; const v
+
+/-- the object `a` of the declaration, which lives as long as its bytecode -/
+def emitObj {α : Type} (dst : UInt32) (a : α) : LowerM Unit := do
+  let v := objAddr a
+  if v &&& 1 == 1 then emitConst dst v
+  else emit1 .movk dst; const v; emit1 .inc_ref dst
+
+/-- the byte offset of the field `i` of a constructor object -/
+@[inline] def fieldOffset (i : Nat) : UInt32 := 8 + 8 * i.toUInt32
+/-- the byte offset of the fixed argument `i` of a closure -/
+@[inline] def closureOffset (i : UInt32) : UInt32 := 24 + 8 * i
+
+def scalarSize (c : CtorInfo) : UInt32 := c.usize.toUInt32 * 8 + c.ssize.toUInt32
+
+/-- whether values of the type are passed in integer registers -/
+def isIntClass : IRType → LowerM Bool
+  | .float | .float32 => return false
+  | .struct .. | .union .. => unsupported
+  | _ => return true
+
+def loadOp : IRType → LowerM Op
+  | .float | .uint64 | .usize => return .load64
+  | .float32 | .uint32 => return .load32
+  | .uint16 => return .load16
+  | .uint8 => return .load8
+  | _ => unsupported
+
+def storeOp : IRType → LowerM Op
+  | .float | .uint64 | .usize => return .store64
+  | .float32 | .uint32 => return .store32
+  | .uint16 => return .store16
+  | .uint8 => return .store8
+  | _ => unsupported
+
+def allocCtor (dst : UInt32) (c : CtorInfo) : LowerM Unit :=
+  emit4 .alloc_ctor dst c.cidx.toUInt32 c.size.toUInt32 (scalarSize c)
+
+def storeFields (dst : UInt32) (args : Array Arg) : LowerM Unit := do
+  for h : i in *...args.size do emit3 .store64 dst (fieldOffset i) (← argSlot args[i])
+
+/-- whether the op family `ctorn` or `reusen` covers `c` -/
+def hasCtorOp (c : CtorInfo) (args : Array Arg) : Bool :=
+  1 ≤ args.size && args.size ≤ 8 && args.size == c.size
+
+def emitHelper (dst : UInt32) (h : Helper) (site : UInt64) : LowerM Unit := do
+  emit1 .helper dst; frameEnd; const site; const h.addr
+
+/-- `dst := h args`, evaluated by the tree interpreter -/
+def emitSiteCall (dst : UInt32) (h : Helper) (fn : FunId) (mod : Name) (args : Array Arg) :
+    LowerM Unit := do
+  let args ← args.mapM fun
+    | .var x => slot x
+    | .erased => return erasedArg
+  emitHelper dst h (← newSite fn mod args)
+
+/-- `dst := op args` for the op of a `lean.h` function -/
+def emitExtCall (dst : UInt32) (op : UInt32) (args : Array UInt32) : LowerM Unit := do
+  emitExt op
+  if op >>> 31 != 0 then word dst
+  if (op >>> 30) &&& 1 != 0 then frameEnd
+  wordsOf args
+
+/-- `dst := addr args` for a native function of integer-class parameters -/
+def emitNativeCall (dst : UInt32) (addr : USize) (ret : IRType) (args : Array UInt32) :
+    LowerM Unit := do
+  let variant := match ret with
+    | .uint32 => 1 | .uint16 => 2 | .uint8 => 3 | _ => 0
+  emitN .ncall0_u64 (4 * args.size + variant + 1); word dst; frameEnd; wordsOf args
+  const addr.toUInt64
+
+def symbol (fn : FunId) (mod : Name) : LowerM Symbol := do
+  let some sym ← getSymbol fn mod | unsupported
+  return sym
+
+def fnIndex (d : Decl) : LowerM UInt32 := do
+  let i ← getFnIndex d
+  if i == noFn then unsupported else return i
+
+/-- the arguments of the parameters that native code takes -/
+def nativeArgs (ps : Array Param) (args : Array Arg) (skip : IRType → Bool) : Array Arg := Id.run do
+  let mut xs := #[]
+  for h : i in *...ps.size do
+    unless skip ps[i].ty do xs := xs.push args[i]!
+  return xs
+
+def lowerCall (dst : UInt32) (fn : FunId) (mod : Name) (args : Array Arg) : LowerM Unit := do
+  let sym ← symbol fn mod
+  let d := sym.decl
+  let ps := d.params
+  unless ps.size == args.size do unsupported
+  if d.isExtern || sym.boxedAddr != 0 then
+    let xs := nativeArgs ps args fun ty => ty.isVoid || d.isExtern && ty.isErased
+    if sym.ext != 0 then
+      return ← emitExtCall dst sym.ext (← argSlots xs)
+    if sym.addr != 0 && xs.size ≤ 12 then
+      if (← isIntClass d.resultType) && (← ps.allM (isIntClass ·.ty)) then
+        return ← emitNativeCall dst sym.addr d.resultType (← argSlots xs)
+    if sym.isPrim then unsupported
+    emitSiteCall dst .call fn mod args
+  else
+    let f ← fnIndex d
+    if 1 ≤ args.size && args.size ≤ 8 then
+      let xs ← argSlots args
+      emitN .pcall1 args.size; word dst; frameEnd; wordsOf xs; word f
+    else
+      for h : i in *...args.size do
+        match args[i] with
+        | .var x => let x ← slot x; emit0 .mov; frameEnd (8 * i.toUInt32); word x
+        | .erased => emit0 .movi; frameEnd (8 * i.toUInt32); word 1
+      emit1 .call dst; frameEnd; word f
+
+def lowerPap (dst : UInt32) (fn : FunId) (mod : Name) (args : Array Arg) : LowerM Unit := do
+  let sym ← symbol fn mod
+  let d := sym.decl
+  let arity := d.params.size.toUInt32
+  let n := args.size.toUInt32
+  let storeArgs (fixed : UInt32) : LowerM Unit := do
+    for h : i in *...args.size do
+      emit3 .store64 dst (closureOffset (i.toUInt32 + fixed)) (← argSlot args[i])
+  if sym.boxedAddr != 0 then
+    emit3 .alloc_closure dst arity n; const sym.boxedAddr.toUInt64
+    storeArgs 0
+  else if d.isExtern || (← d.params.anyM fun p => return p.ty.isScalar || !(← isIntClass p.ty)) then
+    emitSiteCall dst .pap fn mod args
+  else
+    let f ← fnIndex d
+    emit3 .alloc_closure dst (arity + closureFixed) (n + closureFixed)
+    const (cstubAddr (arity + closureFixed))
+    let t ← temp
+    emit1 .movk t; const (f.toUInt64 * 2 + 1)
+    emit3 .store64 dst (closureOffset 0) t
+    emit1 .set_ctx dst
+    storeArgs closureFixed
+
+def lowerLit (dst : UInt32) (ty : IRType) : LitVal → LowerM Unit
+  | .num n =>
+    match ty with
+    | .float => emitConst dst (Float.ofNat n).toBits
+    | .float32 => emitConst dst (Float32.ofNat n).toBits.toUInt64
+    | .uint8 | .uint16 | .uint32 | .uint64 | .usize => emitConst dst n.toUInt64
+    | .object | .tagged | .tobject => emitObj dst n
+    | _ => unsupported
+  | .str s => emitObj dst s
+  | .byteArray b => emitObj dst b
+
+def lowerExpr (dst : UInt32) (ty : IRType) (e : Expr) : LowerM Unit := do
+  match e with
+  | .ctor c args =>
+    if c.isScalar then emitConst dst (2 * c.cidx.toUInt64 + 1)
+    else if hasCtorOp c args then
+      let xs ← argSlots args
+      emitN .ctor1 args.size; word dst; word c.cidx.toUInt32; word (scalarSize c); wordsOf xs
+    else allocCtor dst c; storeFields dst args
+  | .reset n x => emit3 .reset dst (← slot x) n.toUInt32
+  | .reuse x c update args =>
+    let x ← slot x
+    if hasCtorOp c args then
+      let xs ← argSlots args
+      emitN .reuse1 args.size; word dst; word x
+      word (c.cidx.toUInt32 ||| if update then 0x100 else 0); word (scalarSize c); wordsOf xs
+    else
+      let alloc ← newLabel
+      let done ← newLabel
+      emit1 .br_scalar x; target 1 alloc
+      if update then emit2 .set_tag x c.cidx.toUInt32
+      emit2 .mov dst x
+      jmp done
+      place alloc
+      allocCtor dst c
+      place done
+      storeFields dst args
+  | .proj i x | .uproj i x => emit3 .load64 dst (← slot x) (fieldOffset i)
+  | .sproj n off x => emit3 (← loadOp ty) dst (← slot x) (fieldOffset n + off.toUInt32)
+  | .fap fn args mod =>
+    if args.isEmpty then
+      let site ← newConstSite fn mod ty
+      emit2 .ldconst dst (constIndex site); frameEnd; const site; const Helper.load.addr
+    else lowerCall dst fn mod args
+  | .pap fn args mod => lowerPap dst fn mod args
+  | .ap f args =>
+    let f ← slot f
+    if args.isEmpty then unsupported
+    if args.size ≤ 4 then
+      let xs ← argSlots args
+      emitN .papply_1 args.size; word dst; word f; frameEnd; wordsOf xs
+    else
+      let ts ← args.mapM fun _ => temp
+      for h : i in *...args.size do moveArg ts[i]! args[i]
+      emit4 .apply_n dst f args.size.toUInt32 ts[0]!; frameEnd
+  | .box ty x =>
+    let x ← slot x
+    match ty with
+    | .uint8 | .uint16 | .uint32 => emit2 .box dst x
+    | .uint64 => emitExtCall dst boxUInt64Op #[x]
+    | .usize => emitExtCall dst boxUSizeOp #[x]
+    | .float => emit2 .box_float dst x
+    | .float32 => emit2 .box_float32 dst x
+    | .struct .. | .union .. => unsupported
+    | _ => if dst != x then emit2 .mov dst x
+  | .unbox x =>
+    let x ← slot x
+    match ty with
+    | .uint8 | .uint16 | .uint32 => emit2 .unbox dst x
+    | .uint64 => emitExtCall dst unboxUInt64Op #[x]
+    | .usize => emitExtCall dst unboxUSizeOp #[x]
+    | .float => emit2 .unbox_float dst x
+    | .float32 => emit2 .unbox_float32 dst x
+    | _ => unsupported
+  | .lit v => lowerLit dst ty v
+  | .isShared x => emit2 .is_shared dst (← slot x)
+
+/-! Function bodies -/
+
+/-- the index of the bytecode function that a tail call of `fn` with `n` arguments enters, if any -/
+def tailCallee (fn : FunId) (mod : Name) (n : Nat) : LowerM (Option UInt32) := do
+  let sym ← symbol fn mod
+  if sym.decl.isExtern || sym.boxedAddr != 0 || sym.decl.params.size != n then return none
+  return some (← fnIndex sym.decl)
+
+/-- whether `b` returns `x` -/
+def returns (b : FnBody) (x : VarId) : Bool :=
+  match b with
+  | .ret (.var y) => x == y
+  | _ => false
+
+/-- lowers `fn args` in tail position, if it is a call of bytecode -/
+def lowerTailCall (fn : FunId) (mod : Name) (args : Array Arg) : LowerM Bool := do
+  let params := (Array.range args.size).map (8 * ·.toUInt32)
+  if fn == (← read).self then
+    -- the label `0` is the entry of the function
+    moveThen .jmp_mov1 .jmp params args (target · 0)
+    return true
+  let some f ← tailCallee fn mod args.size | return false
+  moveThen .tailcall_mov1 .tailcall params args fun _ => word f
+  return true
+
+partial def lowerBody (b : FnBody) : LowerM Unit := do
+  modify fun s => { s with temps := 0 }
+  match b with
+  | .vdecl x ty e b =>
+    if let .fap fn args mod := e then
+      if !args.isEmpty && returns b x then
+        if ← lowerTailCall fn mod args then return
+    if let .proj i y := e then
+      if let .inc z 1 _ _ b := b then
+        if z == x then
+          emit3 .proj_inc (← slot x) (← slot y) (fieldOffset i)
+          return ← lowerBody b
+    if ty matches .struct .. | .union .. then unsupported
+    lowerExpr (← slot x) ty e
+    lowerBody b
+  | .jdecl j xs v b =>
+    let l ← newLabel
+    modify fun s => { s with jps := s.jps.set! j.idx (some (l, xs)) }
+    lowerBody b
+    place l
+    lowerBody v
+  | .set x i y b => emit3 .store64 (← slot x) (fieldOffset i) (← argSlot y); lowerBody b
+  | .setTag x cidx b => emit2 .set_tag (← slot x) cidx.toUInt32; lowerBody b
+  | .uset x i y b => emit3 .store64 (← slot x) (fieldOffset i) (← slot y); lowerBody b
+  | .sset x i off y ty b =>
+    emit3 (← storeOp ty) (← slot x) (fieldOffset i + off.toUInt32) (← slot y)
+    lowerBody b
+  | .inc x n c _ b =>
+    let x ← slot x
+    if n == 1 then emit1 (if c then .inc else .inc_ref) x
+    else if n > 1 then emit2 (if c then .inc_n else .inc_ref_n) x n.toUInt32
+    lowerBody b
+  | .dec x n c _ b =>
+    let x ← slot x
+    n.forM fun _ _ => emit1 (if c then .dec else .dec_ref) x
+    lowerBody b
+  | .del x b => emit1 .del (← slot x); lowerBody b
+  | .case _ x ty alts =>
+    let x ← slot x
+    -- the last alternative that can match follows the tests of the others
+    let some last := alts.findIdx? Alt.isDefault <|> (if alts.isEmpty then none else some (alts.size - 1))
+      | emit0 .unreachable
+    let op : Op := if ty.isScalar then .br_eq else .br_tag_eq
+    let tested := alts.extract 0 last
+    let labels ← tested.mapM fun alt => do
+      let l ← newLabel
+      if let .ctor c _ := alt then emit2 op x c.cidx.toUInt32; target 2 l
+      return l
+    lowerBody alts[last]!.body
+    for h : i in *...tested.size do
+      place labels[i]!
+      lowerBody tested[i].body
+  | .ret (.var x) => emit1 .ret (← slot x)
+  | .ret .erased => emit1 .reti 1
+  | .jmp j args =>
+    let some (some (l, ps)) := (← get).jps[j.idx]? | unsupported
+    moveThen .jmp_mov1 .jmp (← ps.mapM (slot ·.x)) args (target · l)
+  | .unreachable => emit0 .unreachable
+
+/-! Functions -/
+
+/-- the bytecode of a function -/
+structure Code where
+  words : Array UInt32
+  /-- the constant pool -/
+  consts : Array UInt64
+  frameBytes : UInt32
+  /-- whether the words are the lowered body, or a call of the tree interpreter -/
+  supported : Bool
+
+/-- the code in `s` with the offsets of labels and of the frame end filled in -/
+def State.finish (s : State) (frameBytes : UInt32) (supported : Bool) : Code := Id.run do
+  let mut words := s.words
+  for i in s.frameRefs do words := words.modify i (· + frameBytes)
+  for j in s.jumps do words := words.set! j.last (s.labels[j.label]!.toUInt32 - j.instr.toUInt32)
+  return { words, consts := s.consts, frameBytes, supported }
+
+def lowerDecl (d : Decl) : EIO Unit Code := do
+  let .fdecl f xs _ b info := d | throw ()
+  let numVars := info.maxVar.toUInt32
+  let lower : LowerM Unit := do
+    for h : i in *...xs.size do
+      unless xs[i].x.idx == i + 1 do unsupported
+      discard <| isIntClass xs[i].ty
+    place (← newLabel)
+    lowerBody b
+  let ((), s) ← (lower { self := f, numVars }).run { jps := Array.replicate (info.maxJp + 1) none }
+  let frameBytes := (numVars + s.maxTemps) * 8 + record
+  if frameBytes > maxFrame then throw ()
+  return s.finish frameBytes true
+
+/-- a call of the bytecode function `f` with `n` parameters in the tree interpreter -/
+def interpCode (f : UInt32) (n : Nat) : EIO Unit Code := do
+  let site ← newInterpSite f
+  let lower : LowerM Unit := do emitHelper 0 .interp site; emit1 .ret 0
+  let ((), s) ← (lower { self := .anonymous, numVars := 0 }).run { jps := #[] }
+  return s.finish (8 * (max n 1).toUInt32) false
+
+/-- the code of the bytecode function `f` with the declaration `d` -/
+@[export lean_bc_lower]
+def lower (f : UInt32) (d : Decl) : BaseIO Code :=
+  (lowerDecl d).catchExceptions fun _ =>
+    (interpCode f d.params.size).catchExceptions fun _ => return ⟨#[], #[], 0, false⟩
+
+end Lean.IR.BytecodeLower

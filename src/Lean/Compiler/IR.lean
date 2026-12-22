@@ -17,6 +17,7 @@ public import Lean.Compiler.IR.ToIR
 public import Lean.Compiler.IR.ToIRType
 public import Lean.Compiler.IR.Meta
 public import Lean.Compiler.IR.BytecodeLoop
+public import Lean.Compiler.IR.BytecodeLower
 
 -- The following imports are not required by the compiler. They are here to ensure that there
 -- are no orphaned modules.

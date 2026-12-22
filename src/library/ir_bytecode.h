@@ -45,17 +45,25 @@ static constexpr unsigned BC_OP_FIRST_EXT = BC_OP_ncall12_u8 + 1;
 
 /* the op field of an instruction: the address of the handler of `op`, see `BC_OPW`. For the Lean loop,
    the index of the constructor of `Lean.IR.BytecodeLoop.Op`, then `op`. */
+static unsigned bc_op_ctor(unsigned op) {
+    static unsigned const * const ctor = [] {
+        unsigned * t = new unsigned[BC_OP_COUNT];
+        for (unsigned i = 0; i < BC_OP_COUNT; i++) t[i] = i < BC_OP_FIRST_EXT ? i : BC_OP_FIRST_EXT;
+        unsigned j = BC_OP_FIRST_EXT + 1;
+#define BC_L1_PRIM(f) t[BC_OP_ext_##f] = j++;
+        BC_L1_PRIMS(BC_L1_PRIM)
+        return t;
+    }();
+    return ctor[op];
+}
+/* see `Lean.IR.BytecodeLower.extOp` */
+static uint32_t bc_ext_op_info(unsigned op) {
+    uint32_t m = bc_op_masks[op];
+    return bc_op_ctor(op) | op << 8 | (m >> BC_OPND_E & 1) << 30 | (m >> BC_OPND_A & 1) << 31;
+}
 static void bc_write_op(uint32_t * p, unsigned op) {
     if (g_bc_l1) {
-        static unsigned const * const ctor = [] {
-            unsigned * t = new unsigned[BC_OP_COUNT];
-            for (unsigned i = 0; i < BC_OP_COUNT; i++) t[i] = i < BC_OP_FIRST_EXT ? i : BC_OP_FIRST_EXT;
-            unsigned j = BC_OP_FIRST_EXT + 1;
-#define BC_L1_PRIM(f) t[BC_OP_ext_##f] = j++;
-            BC_L1_PRIMS(BC_L1_PRIM)
-            return t;
-        }();
-        p[0] = ctor[op]; p[1] = op;
+        p[0] = bc_op_ctor(op); p[1] = op;
         return;
     }
     uint64_t h = reinterpret_cast<uint64_t>(bc_handlers[op]);
@@ -233,6 +241,7 @@ struct bc_native_target {
 };
 
 struct bc_unsupported {};
+class bc_lowering;
 
 value bc_invoke(bc_fn * f, value const * args, size_t n) {
     bc_entry_scope scope;
@@ -249,6 +258,9 @@ struct bc_state {
     std::unordered_map<lean_object *, bc_native_target> m_native_targets; // keyed by `decl`
     std::unordered_map<std::string, uint16_t> m_ops;
     std::deque<bc_site> m_sites;
+    bc_lowering * m_lowering = nullptr; // runs `lean_bc_lower`
+    bool m_replay = false;
+    size_t m_next_site = 0; // the site that `new_site` returns if `m_replay` is set
     // buffers of `bc_lowering` that keep their capacity across functions
     std::vector<bc_instr> m_code_buf;
     std::vector<int32_t> m_label_buf;
@@ -278,6 +290,11 @@ bool bc_enabled() {
 static bool type_is_int_class(type t) {
     return t != type::Float && t != type::Float32 && t != type::Struct && t != type::Union;
 }
+
+/* the code of the bytecode function `f` with the declaration `d`, see `Lean.IR.BytecodeLower.lower` */
+extern "C" object * lean_bc_lower(uint32_t f, obj_arg d);
+
+[[noreturn]] static void bc_check_fail(char const * what) { fprintf(stderr, "bytecode check failed: %s\n", what); abort(); }
 
 /* ---------------------------------------------------------------------------------------------
    Lowering of IR to bytecode */
@@ -387,6 +404,10 @@ class bc_lowering {
     }
 
     bc_site & new_site(name const & fn, b_obj_arg mod) {
+        if (m_st.m_replay) {
+            if (m_st.m_next_site >= m_st.m_sites.size() || m_st.m_sites[m_st.m_next_site].m_fn != fn) bc_check_fail("site");
+            return m_st.m_sites[m_st.m_next_site++];
+        }
         m_st.m_sites.emplace_back();
         bc_site & s = m_st.m_sites.back();
         s.m_fn = fn;
@@ -490,19 +511,25 @@ private:
             if (t.m_cname) {
                 bc_slots xs;
                 bool int_class = type_is_int_class(decl_type(d));
+                size_t nx = 0;
                 for (size_t i = 0; i < ps.size(); i++) {
                     type t = param_type(ps[i]);
                     if (t == type::Irrelevant || t == type::Void) continue;
                     if (!type_is_int_class(t)) int_class = false;
-                    xs.push_back(arg_slot(args[i]));
+                    nx++;
                 }
                 int o = t.m_ext_op;
+                if (o >= 0 || (int_class && t.m_addr && nx <= BC_MAX_NCALL_ARGS))
+                    for (size_t i = 0; i < ps.size(); i++) {
+                        type t = param_type(ps[i]);
+                        if (t != type::Irrelevant && t != type::Void) xs.push_back(arg_slot(args[i]));
+                    }
                 if (o >= 0) {
                     bc_instr & i = emit_op(o, {dst});
                     for (size_t k = 0; k < xs.size(); k++) i.m_ops[BC_OPND_X0 + k] = xs[k];
                     return;
                 }
-                if (int_class && t.m_addr && try_ncall(dst, t.m_addr, decl_type(d), xs)) return;
+                if (int_class && t.m_addr && nx <= BC_MAX_NCALL_ARGS && try_ncall(dst, t.m_addr, decl_type(d), xs)) return;
             }
             if (sym.m_native.m_prim != prim_kind::none) unsupported("primitive without op");
             emit_slow_call(dst, fn, mod, args);
@@ -514,7 +541,10 @@ private:
             for (size_t i = 0; i < ps.size(); i++)
                 if (!type_is_int_class(param_type(ps[i]))) int_class = false;
             if (int_class) {
-                if (void * p = native_target(sym, fn).m_addr) {
+                size_t nx = 0;
+                for (size_t i = 0; i < ps.size(); i++) if (param_type(ps[i]) != type::Void) nx++;
+                void * p = native_target(sym, fn).m_addr;
+                if (p && nx <= BC_MAX_NCALL_ARGS) {
                     bc_slots xs;
                     for (size_t i = 0; i < ps.size(); i++)
                         if (param_type(ps[i]) != type::Void) xs.push_back(arg_slot(args[i]));
@@ -583,7 +613,7 @@ private:
     void lower_load(uint32_t dst, type ty, name const & fn, b_obj_arg mod) {
         bc_site & s = new_site(fn, mod);
         s.m_type = ty;
-        s.m_const_idx = g_bc_num_consts++;
+        if (!m_st.m_replay) s.m_const_idx = g_bc_num_consts++;
         emit_helper(dst, bc_helpers::load, s, BC_OP_ldconst).m_ops[1] = s.m_const_idx;
     }
 
@@ -1005,24 +1035,128 @@ private:
         bc_publish_bc(f);
     }
 
+    void lower_lean(bc_fn * f) {
+        flet<bc_lowering *> set(m_st.m_lowering, this);
+        object_ref c(lean_bc_lower(f->m_index, f->m_decl.to_obj_arg()));
+        object * ws = cnstr_get(c.raw(), 0), * ks = cnstr_get(c.raw(), 1);
+        f->m_bc.resize(lean_array_size(ws));
+        for (size_t i = 0; i < f->m_bc.size(); i++) f->m_bc[i] = lean_unbox_uint32(lean_array_get_core(ws, i));
+        f->m_consts.resize(lean_array_size(ks));
+        for (size_t i = 0; i < f->m_consts.size(); i++) f->m_consts[i] = lean_unbox_uint64(lean_array_get_core(ks, i));
+        f->m_frame_bytes = cnstr_get_uint32(c.raw(), 2 * sizeof(void *));
+        f->m_supported = cnstr_get_uint8(c.raw(), 2 * sizeof(void *) + 4);
+    }
+
+    /* lowers `f` again with `lean_bc_lower` and compares the results */
+    void check_lean(bc_fn * f, size_t first_site) {
+        static std::atomic<size_t> num{0}, unsup{0};
+        std::vector<uint32_t> bc; std::vector<u64> ks;
+        bc.swap(f->m_bc); ks.swap(f->m_consts);
+        uint32_t fb = f->m_frame_bytes; bool sup = f->m_supported;
+        m_st.m_replay = true; m_st.m_next_site = first_site;
+        // the sites of an abandoned lowering stay behind
+        lower_lean(f);
+        m_st.m_replay = false;
+        if (bc != f->m_bc || ks != f->m_consts || fb != f->m_frame_bytes || sup != f->m_supported) {
+            std::cerr << "MISMATCH " << f->m_name << " cpp " << bc.size() << " words " << ks.size() << " consts frame " << fb << " " << sup
+                      << " lean " << f->m_bc.size() << " " << f->m_consts.size() << " " << f->m_frame_bytes << " " << f->m_supported << "\n";
+            for (size_t i = 0; i < std::max(bc.size(), f->m_bc.size()); i++)
+                std::cerr << i << ": " << (i < bc.size() ? (int64_t)bc[i] : -1) << " " << (i < f->m_bc.size() ? (int64_t)f->m_bc[i] : -1)
+                          << (i < bc.size() && i < f->m_bc.size() && bc[i] == f->m_bc[i] ? "" : " <<<") << "\n";
+            bc_check_fail("bytecode");
+        }
+        num++; if (!sup) unsup++;
+        static bool const reg = [] { atexit([] { if (char const * p = getenv("LEAN_BC_LOWER_STAT")) if (FILE * o = fopen(p, "a")) { fprintf(o, "%zu %zu\n", num.load(), unsup.load()); fclose(o); } }); return true; }();
+        (void)reg;
+        bc.swap(f->m_bc); ks.swap(f->m_consts); // published
+        bc_publish_bc(f);
+    }
+
 public:
     bc_lowering(interpreter & i, bc_state & st): m_interp(i), m_st(st) {}
+
+    /* `Lean.IR.BytecodeLower.Symbol`, or `none` */
+    object * symbol(name const & fn, b_obj_arg mod) {
+        try {
+            auto const & sym = m_interp.lookup_symbol(fn, mod);
+            bool is_extern = decl_tag(sym.m_decl) == decl_kind::Extern;
+            void * addr = nullptr; uint32_t ext = 0;
+            if (is_extern || sym.m_native.m_addr) {
+                bc_native_target const & t = native_target(sym, fn);
+                addr = t.m_addr;
+                if (t.m_ext_op >= 0) ext = bc_ext_op_info(t.m_ext_op);
+            }
+            object * r = lean_alloc_ctor(0, 1, 2 * sizeof(size_t) + 5);
+            cnstr_set(r, 0, sym.m_decl.to_obj_arg());
+            lean_ctor_set_usize(r, 1, reinterpret_cast<size_t>(sym.m_native.m_addr));
+            lean_ctor_set_usize(r, 2, reinterpret_cast<size_t>(addr));
+            lean_ctor_set_uint32(r, 3 * sizeof(void *), ext);
+            lean_ctor_set_uint8(r, 3 * sizeof(void *) + 4, sym.m_native.m_prim != prim_kind::none);
+            object * o = lean_alloc_ctor(1, 1, 0); cnstr_set(o, 0, r); return o;
+        } catch (exception &) {
+            return box(0);
+        }
+    }
+    uint32_t fn_index(decl const & d) { return g_bc_num_fns >= BC_MAX_FNS ? UINT32_MAX : get_fn(d)->m_index; }
+    bc_site & site(name const & fn, b_obj_arg mod) { return new_site(fn, mod); }
+    bool replay() const { return m_st.m_replay; }
 
     /* the bytecode of `f` */
     void link(bc_fn * f) {
         if (f->m_linked) return;
         // heartbeats count the allocations of the program, and the allocations of lowering depend on when it runs
         scope_restore_num_heartbeats keep;
+        static int const mode = [] { char const * e = getenv("LEAN_BC_LOWER"); return e ? atoi(e) : 1; }(); // 0: C++, 1: Lean, 2: both
+        if (mode == 1) { lower_lean(f); bc_publish_bc(f); return; }
         m_code.swap(m_st.m_code_buf);
         m_label_pos.swap(m_st.m_label_buf);
+        size_t first_site = m_st.m_sites.size();
         lower_fn(f);
         encode(f);
+        if (mode == 2) check_lean(f, first_site);
         m_code.clear();
         m_label_pos.clear();
         m_code.swap(m_st.m_code_buf);
         m_label_pos.swap(m_st.m_label_buf);
     }
 };
+
+/* The functions that `Lean.IR.BytecodeLower` calls. They run in `bc_lowering::lower_lean`. */
+extern "C" object * lean_bc_symbol(b_obj_arg fn, b_obj_arg mod) { return g_bc->m_lowering->symbol(TO_REF(name, fn), mod); }
+extern "C" uint32_t lean_bc_fn_index(b_obj_arg d) { return g_bc->m_lowering->fn_index(TO_REF(decl, d)); }
+extern "C" uint64_t lean_bc_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg args) {
+    bc_site & s = g_bc->m_lowering->site(TO_REF(name, fn), mod);
+    if (!g_bc->m_replay) for (size_t i = 0; i < lean_array_size(args); i++) s.m_args.push_back(lean_unbox_uint32(lean_array_get_core(args, i)));
+    else {
+        if (s.m_args.size() != lean_array_size(args)) bc_check_fail("site arguments");
+        for (size_t i = 0; i < lean_array_size(args); i++) if (s.m_args[i] != lean_unbox_uint32(lean_array_get_core(args, i))) bc_check_fail("site argument");
+    }
+    return reinterpret_cast<uint64_t>(&s);
+}
+extern "C" uint64_t lean_bc_const_site(b_obj_arg fn, b_obj_arg mod, b_obj_arg ty) {
+    bc_site & s = g_bc->m_lowering->site(TO_REF(name, fn), mod);
+    if (g_bc->m_replay) { if (s.m_type != to_type(ty)) bc_check_fail("site type"); }
+    else { s.m_type = to_type(ty); s.m_const_idx = g_bc_num_consts++; }
+    return reinterpret_cast<uint64_t>(&s);
+}
+extern "C" uint32_t lean_bc_const_index(uint64_t site) { return reinterpret_cast<bc_site *>(site)->m_const_idx; }
+extern "C" uint64_t lean_bc_interp_site(uint32_t idx) {
+    bc_fn * f = g_bc_fn_table[idx];
+    if (g_bc->m_replay) g_bc->m_next_site = g_bc->m_sites.size() - 1; // skips the sites of the abandoned lowering
+    bc_site & s = g_bc->m_lowering->site(f->m_name, box(0));
+    s.m_callee = f;
+    return reinterpret_cast<uint64_t>(&s);
+}
+extern "C" uint32_t lean_bc_ext_op(b_obj_arg f) {
+    std::string n = std::string("ext_") + string_cstr(f);
+    for (unsigned i = BC_OP_FIRST_EXT; i < BC_OP_COUNT; i++) if (n == bc_op_names[i]) return bc_ext_op_info(i);
+    return 0;
+}
+extern "C" uint64_t lean_bc_cstub_addr(uint32_t arity) { return reinterpret_cast<uint64_t>(bc_cstub(arity)); }
+extern "C" uint64_t lean_bc_helper_addr(uint8_t h) {
+    u64 (*const fs[])(u64, u64 *) = { bc_helpers::call, bc_helpers::load, bc_helpers::pap, bc_helpers::interp };
+    return reinterpret_cast<uint64_t>(fs[h]);
+}
 
 /* the bytecode function of `d`, linked; `nullptr` if `d` stays with the tree interpreter */
 bc_fn * bc_get(interpreter & interp, decl const & d) {

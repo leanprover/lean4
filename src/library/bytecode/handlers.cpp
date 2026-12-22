@@ -535,5 +535,14 @@ size_t lean_bc_l1_enter(size_t, size_t, size_t) { lean_internal_panic_unreachabl
 size_t lean_bc_l1_papply_rt(size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
 size_t lean_bc_l1_papply_enter(size_t, size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
 size_t lean_bc_l1_ext(size_t, size_t) { lean_internal_panic_unreachable(); }
+lean_object * lean_bc_symbol(lean_object *, lean_object *) { lean_internal_panic_unreachable(); }
+uint32_t lean_bc_fn_index(lean_object *) { lean_internal_panic_unreachable(); }
+uint64_t lean_bc_site(lean_object *, lean_object *, lean_object *) { lean_internal_panic_unreachable(); }
+uint64_t lean_bc_const_site(lean_object *, lean_object *, lean_object *) { lean_internal_panic_unreachable(); }
+uint32_t lean_bc_const_index(uint64_t) { lean_internal_panic_unreachable(); }
+uint64_t lean_bc_interp_site(uint32_t) { lean_internal_panic_unreachable(); }
+uint32_t lean_bc_ext_op(lean_object *) { return 0; } // initializes constants of `Lean.IR.BytecodeLower`
+uint64_t lean_bc_cstub_addr(uint32_t) { lean_internal_panic_unreachable(); }
+uint64_t lean_bc_helper_addr(uint8_t) { lean_internal_panic_unreachable(); }
 }
 #endif

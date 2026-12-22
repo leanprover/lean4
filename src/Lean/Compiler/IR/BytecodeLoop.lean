@@ -26,7 +26,7 @@ set_option autoImplicit false
 ops that run in C, then the `ext_f` ops of `BC_L1_PRIMS` in `src/library/ir_bytecode.h`, in that
 order.
 The handler of each op in `src/library/bytecode/handlers.cpp` names its operands. -/
-inductive Op where
+public inductive Op where
   | mov | movi | movk | load64 | load32 | load16 | load8 | store64 | store32 | store16 | store8
   | proj_inc | alloc_ctor | set_tag | reset | inc | inc_n | inc_ref | inc_ref_n | dec | dec_ref
   | del | is_shared | is_tagged_ptr | box | unbox | jmp | br_eq | br_ne | br_tag_eq | br_tag_ne

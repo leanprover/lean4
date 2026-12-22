@@ -5,6 +5,7 @@ public import Verif.Init.Data.Nat.Big.Int
 public import Verif.Init.Data.Nat.Big.Decimal
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
+import all Init.Data.ByteArray.Wide
 import all Init.Data.Repr
 import Std.Tactic.BVDecide
 import all Init.Data.String.Slice.Numeric
@@ -177,7 +178,7 @@ public theorem size_zeros (k : USize) (h) : (zeros k h).bytes.size % 8 = 0 := by
 
 public theorem size_set (a : BigNat) (i : USize) (h) (v : UInt64) :
     (a.set i h v).bytes.size = a.bytes.size := by
-  simp [set, size_usetUInt64LE]
+  simp [set]
 
 end BigNat
 

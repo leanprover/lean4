@@ -197,7 +197,7 @@ where
         let some h := h? | return (e, none)
         let u ← getLevel d
         let q ← mkLambdaFVars #[x] body'
-        let proof := mkApp4 (mkConst ``forall_congr [u]) d (.lam n d b bi) q (← mkLambdaFVars #[x] h)
+        let proof := mkApp4 (mkConst ``pi_congr [u, .zero]) d (.lam n d b bi) q (← mkLambdaFVars #[x] h)
         return (← mkForallFVars #[x] body', some proof)
     | _ =>
       match_expr e with

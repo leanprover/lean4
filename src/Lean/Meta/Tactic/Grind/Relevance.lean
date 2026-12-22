@@ -18,11 +18,18 @@ processed by an active solver (`Solvers.isRelevantAtom`), is a `Bool` equality, 
 of an active E-matching theorem, or occurs in a relevant fact. A skipped fact is asserted as soon
 as one of its atoms occurs in a relevant fact. The facts are not normalized yet, so the checks
 work on their input form (e.g., `a ≥ b` and `a ≠ b`).
+
+Limitation: the facts may contain `mdata`, and atoms are compared structurally. Thus, a skipped fact
+with atom `P (@id (@& Nat) n)` is not asserted when `P (@id Nat n)` occurs in a relevant fact.
+Erasing the `mdata` first would require an extra traversal of every fact. Users can use
+`-filterFacts` in this case.
 -/
 
 /--
 Returns the type of the arguments of `e` if it is an equality or an arithmetic relation.
 Returns `none` if the type contains loose bound variables.
+The facts are not preprocessed yet, so the type may be wrapped in `mdata`
+(e.g., the `borrowed` annotation in `@LE.le (@& Nat) ..`), which is removed here.
 -/
 def getRelationType? (e : Expr) : Option Expr :=
   let α? := match_expr e with
@@ -36,7 +43,7 @@ def getRelationType? (e : Expr) : Option Expr :=
     | Nat.LE _ _ => some (mkConst ``Nat)
     | Nat.LT _ _ => some (mkConst ``Nat)
     | _ => none
-  α?.filter (!·.hasLooseBVars)
+  α?.map (·.consumeMData) |>.filter (!·.hasLooseBVars)
 
 /-- Returns `true` if `e` is an equality or an arithmetic relation over a type satisfying `p`. -/
 @[inline] def isRelationOver (e : Expr) (p : Expr → GoalM Bool) : GoalM Bool := do

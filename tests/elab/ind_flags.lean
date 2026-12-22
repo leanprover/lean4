@@ -252,6 +252,8 @@ def elabGoodInductive : CommandElab := fun stx => do
     let flags ← elabFlags ⟨stx[2]⟩
     let decl := block.toDecl flags
     addDecl decl
+    -- Like the `inductive` command, so that later blocks can be nested through these types
+    compileDecls (block.types.map (·.name)).toArray
 
 /--
 `bad_inductive flags via wfFlags lifted patch f in cmd`: the inductive block `cmd`, with the given
@@ -333,6 +335,12 @@ inductive ImpTrue : Prop where
 good_inductive { isImpredicative := true } in
 inductive ImpExists (α : Type) (p : α → Prop) : Prop where
   | intro (w : α) (h : p w)
+
+/-- Flag inference for impredicativity runs correctly, even when the sort of a field is
+  hidden behind a reduction.-/
+abbrev Srt.{u} := Sort u
+inductive Notempty (α : Srt.{u}) : Prop where
+  | intro (val : α)
 
 /--
 A proposition that is not impredicative may only have fields in `Prop`, but this one has a field
@@ -566,6 +574,16 @@ inductive LNameU.{u} (α : Sort u) : Type where
 good_inductive { hasLargeElim := true } in
 inductive LNameU1.{u, u_1} (α : Sort u) (β : Sort u_1) : Type where
   | mk
+
+good_inductive { hasLargeElim := false } in
+inductive Box (A : Type) : Type where
+  | mk (val : A)
+
+/-- large eliminating types cannot nest under small eliminating ones.-/
+bad_inductive { hasLargeElim := true } via { } in
+inductive TT : Type where
+  | none
+  | some (b : Box TT)
 
 /-! ## `isK` -/
 
@@ -888,11 +906,9 @@ inductive NPTree : Prop where
   | leaf
 
 /--
-An impredicative proposition nested through a proposition with projections: the auxiliary type for
-`NPBox NPImpTree` would be impredicative (copied from `NPImpTree`) and have projections (copied from
-`NPBox`), which is not allowed.
+An impredicative proposition can be nested through a proposition with projections.
 -/
-bad_inductive { isImpredicative := true } via {} in
+good_inductive { isImpredicative := true } in
 inductive NPImpTree : Prop where
   | node (b : NPBox NPImpTree)
   | leaf

@@ -121,22 +121,22 @@ def checkDeprecatedSyntax (stx : Syntax) (macroStack : MacroStack) : CoreM Unit 
     let extraMsg := entry.textSuffix
     if stx.getHeadInfo matches .original .. then
       Linter.logLint Linter.linter.deprecated.syntax stx
-        (m!"syntax '{kind}' has been deprecated{extraMsg}" ++ (← mkReplacementHint stx))
+        (m!"syntax `{kind}` has been deprecated{extraMsg}" ++ (← mkReplacementHint stx))
       return
     match macroStack with
     | { before := macroStx, .. } :: { before := callerStx, .. } :: _ =>
       let expandedFrom :=
         if callerStx.getKind != macroStx.getKind then
-          m!" (expanded from '{callerStx.getKind}')"
+          m!" (expanded from `{callerStx.getKind}`)"
         else m!""
       Linter.logLint Linter.linter.deprecated.syntax macroStx
-        m!"macro '{macroStx.getKind}'{expandedFrom} produces deprecated syntax '{kind}'{extraMsg}"
+        m!"macro `{macroStx.getKind}`{expandedFrom} produces deprecated syntax `{kind}`{extraMsg}"
     | { before := macroStx, .. } :: [] =>
       Linter.logLint Linter.linter.deprecated.syntax macroStx
-        m!"macro '{macroStx.getKind}' produces deprecated syntax '{kind}'{extraMsg}"
+        m!"macro `{macroStx.getKind}` produces deprecated syntax `{kind}`{extraMsg}"
     | [] =>
       Linter.logLint Linter.linter.deprecated.syntax stx
-        m!"syntax '{kind}' has been deprecated{extraMsg}"
+        m!"syntax `{kind}` has been deprecated{extraMsg}"
 
 /--
 Check whether `stx`, which is part of a syntax quotation, is a deprecated syntax kind, and if so,
@@ -154,7 +154,7 @@ def checkDeprecatedQuotedSyntax (stx : Syntax) : CoreM Unit := do
   unless (← Core.shouldCheckDeprecated stx) do
     return
   Linter.logLint Linter.linter.deprecated.syntax stx
-    (m!"quotation uses deprecated syntax '{stx.getKind}'{entry.textSuffix}" ++
+    (m!"quotation uses deprecated syntax `{stx.getKind}`{entry.textSuffix}" ++
       (← mkReplacementHint stx))
 
 end Lean.Elab

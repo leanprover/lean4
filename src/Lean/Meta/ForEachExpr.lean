@@ -16,8 +16,8 @@ namespace Lean.Meta
 variable {m} [Monad m] [MonadLiftT MetaM m] [MonadControlT MetaM m]
 
 /-- Given an expression `e = fun (x₁ : α₁) .. (xₙ : αₙ) => b`, runs `f` on each `αᵢ` and `b`. -/
-def visitLambda (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
-  where visit (fvars : Array Expr) : Expr → m Unit
+@[specialize] def visitLambda (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
+  where @[specialize] visit (fvars : Array Expr) : Expr → m Unit
     | Expr.lam n d b c => do
       let d := d.instantiateRev fvars
       f d
@@ -27,8 +27,8 @@ def visitLambda (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
       f <| e.instantiateRev fvars
 
 /-- Given an expression `e =  (x₁ : α₁) → .. (xₙ : αₙ) → b`, runs `f` on each `αᵢ` and `b`. -/
-def visitForall (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
-  where visit (fvars : Array Expr) : Expr → m Unit
+@[specialize] def visitForall (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
+  where @[specialize] visit (fvars : Array Expr) : Expr → m Unit
     | Expr.forallE n d b c => do
       let d := d.instantiateRev fvars
       f d
@@ -38,8 +38,8 @@ def visitForall (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
       f <| e.instantiateRev fvars
 
 /-- Given a sequence of let binders `let (x₁ : α₁ := v₁) ... in b`, runs `f` on each `αᵢ`, `vᵢ` and `b`. -/
-def visitLet (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
-  where visit (fvars : Array Expr) : Expr → m Unit
+@[specialize] def visitLet (f : Expr → m Unit) (e : Expr) : m Unit := visit #[] e
+  where @[specialize] visit (fvars : Array Expr) : Expr → m Unit
     | Expr.letE n d v b _ => do
       let d := d.instantiateRev fvars
       let v := v.instantiateRev fvars
@@ -75,6 +75,38 @@ partial def forEachExpr'
 /-- Similar to `Expr.forEach`, but creates free variables whenever going inside of a binder. -/
 def forEachExpr (e : Expr) (f : Expr → m Unit) : m Unit :=
   forEachExpr' e fun e => do
+    f e
+    return true
+
+/-- Like `forEachExpr'`, but treats an application as a single node.
+For `f a b`, visits `f a b`, `f`, `a`, and `b`, skipping `f a`. -/
+partial def forEachExprNoPartialApps'
+  (input : Expr)
+  (fn : Expr → m Bool)
+  : m Unit :=
+  let _ : STWorld IO.RealWorld m := ⟨⟩
+  let _ : MonadLift MetaM m := ⟨liftM⟩
+  visit input |>.run
+where
+  visit {ω : Type} [STWorld ω m] [MonadLiftT (ST ω) m] (e : Expr) : MonadCacheT Expr Unit m Unit :=
+    checkCache e fun _ => do
+      if (← liftM (fn e)) then
+        match e with
+        | .forallE ..   => visitForall visit e
+        | .lam ..       => visitLambda visit e
+        | .letE ..      => visitLet visit e
+        | .app f a      => visitApp f; visit a
+        | .mdata _ b    => visit b
+        | .proj _ _ b   => visit b
+        | _             => return ()
+
+  visitApp {ω : Type} [STWorld ω m] [MonadLiftT (ST ω) m] : Expr → MonadCacheT Expr Unit m Unit
+    | .app f a => do visitApp f; visit a
+    | f => visit f
+
+/-- Like `forEachExpr`, but treats an application as a single node. -/
+def forEachExprNoPartialApps (e : Expr) (f : Expr → m Unit) : m Unit :=
+  forEachExprNoPartialApps' e fun e => do
     f e
     return true
 

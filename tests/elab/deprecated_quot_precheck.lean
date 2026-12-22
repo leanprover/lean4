@@ -88,7 +88,7 @@ macro_rules | `(old_syntax) => `(newConst)
 deprecated_syntax oldSyntax "use `newConst` instead" (since := "2026-10-22")
 
 /--
-warning: quotation uses deprecated syntax 'oldSyntax': use `newConst` instead
+warning: quotation uses deprecated syntax `oldSyntax`: use `newConst` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/

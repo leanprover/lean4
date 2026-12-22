@@ -696,8 +696,8 @@ to `.instances` transparency. This also keeps eta reduction from changing the ou
 `tryResolve` eta-reduces answers, so `fun i : α => inst i` becomes `inst`, whose inferred type can
 have another binder type.
 
-`defEq` is the definitional equality test to use, for example `Meta.isExprDefEqAux` inside
-`isDefEq`.
+`defEq` is the definitional equality test to use: `Meta.isExprDefEqAux` inside `isDefEq`,
+`isDefEq` elsewhere (see `isInstanceTypeDefEq`).
 -/
 @[specialize] def isInstanceTypeDefEqWith (defEq : Expr → Expr → MetaM Bool)
     (expectedType vType : Expr) : MetaM Bool := do
@@ -714,5 +714,9 @@ have another binder type.
     -- At least `.default`, as `inferType` would use, because the ambient transparency can be lower.
     let vBody ← withInferTypeConfig <| instantiateForall vType xs
     withExactInstancesConfig <| defEq body vBody
+
+/-- `isInstanceTypeDefEqWith` for callers outside of `isDefEq`. -/
+def isInstanceTypeDefEq (expectedType vType : Expr) : MetaM Bool :=
+  isInstanceTypeDefEqWith (fun a b => isDefEq a b) expectedType vType
 
 end Lean.Meta

@@ -2,6 +2,7 @@ module
 
 import all Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Extra
+import all Init.Data.ByteArray.Wide
 import all Init.Data.UInt.Log2
 import all Init.Data.Fin.Log2
 public import Verif.Init.Data.Nat.Big.Bits

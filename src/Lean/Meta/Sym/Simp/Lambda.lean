@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 prelude
 public import Lean.Meta.Sym.Simp.SimpM
+import Lean.Meta.Sym.AbstractS
 namespace Lean.Meta.Sym.Simp
 
 /--
@@ -55,7 +56,7 @@ where
     match (← simpBody b) with
     | .rfl _ cd => return mkRflResultCD cd
     | .step b' h _ cd =>
-      let h ← mkLambdaFVars xs h
+      let h ← mkLambdaFVarsProof xs h
       let e' ← shareCommon (← mkLambdaFVars xs b')
       let funext ← getFunext xs b
       return .step e' (mkApp3 funext e e' h) (contextDependent := cd)

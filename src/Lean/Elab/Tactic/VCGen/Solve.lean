@@ -391,7 +391,7 @@ local context so a later spec application sees a `⊤` precondition. In order: c
 `⊓ ⊤`; lift an embedded `⌜φ⌝` (before state-argument introduction, which would otherwise leave
 `⌜φ⌝` applied to the introduced state); lift the guard of a `⌜φ⌝ ⊓ P`; eliminate an `iSup`;
 split an `ite`/`dite`/`cond`/match; introduce excess state arguments; drop a `True` precondition;
-lift a bare `Prop` precondition.
+reduce a `⌜φ⌝` applied to state arguments to `⌜φ⌝`; lift a bare `Prop` precondition.
 Returns the updated scope, recording any lifted hypothesis. -/
 def normalizePre? (scope : Scope) (goal : MVarId) (α pre target : Expr) :
     VCGenM (Option (Scope × List MVarId)) := do
@@ -408,6 +408,8 @@ def normalizePre? (scope : Scope) (goal : MVarId) (α pre target : Expr) :
   if let some goal' ← introsExcessArgs goal then return some (scope, [goal'])
   if let some gs ← normalizePreToTop? goal pre target then
     return some (scope, gs)
+  if let some g ← reduceOfPropAppliedPre? goal target pre then
+    return some (scope, [g])
   if let some g ← barePreIntro? goal α pre then
     return some (← liftPre scope g)
   return none

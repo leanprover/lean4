@@ -1656,19 +1656,64 @@ def getBodyInfo? : Info → Option BodyInfo
   | _ => none
 
 /--
-Info node for the value of a definition-like declaration, for example the proof of a theorem. The
-`stx` of the node is the value. `elabMutualDef` adds this node directly after it elaborates the
-header. Thus, in contrast to `BodyInfo`, the node is available before the (possibly asynchronous)
-elaboration of the value finishes.
+The value of a declaration in a `DeclInfo` node: its syntax, and whether importers of the module can
+see it.
 -/
-structure DeclValueInfo where
-  /-- The full name of the declaration. -/
-  declName  : Name
-  /-- The header of the declaration, i.e. everything up to the value. -/
-  headerRef : Syntax
+structure DeclInfo.Value where
+  /-- The syntax of the value of the declaration. -/
+  ref       : Syntax
   /-- Whether the type of the declaration is a proposition, i.e. whether the value is a proof. -/
   isProof   : Bool
+  /--
+  Whether importers of the module can see the value of the declaration, for example because of
+  `@[expose]`. Always `true` outside of the module system.
+  -/
+  isExposed : Bool
+
+/--
+Info node for a declaration, added with `addDeclInfo`. The `stx` of the node is the full
+declaration, including its modifiers.
+
+The elaborators of declarations add this node before the (possibly asynchronous) elaboration of the
+value. Thus, in contrast to `BodyInfo`, the node is never inside a hole of the info tree.
+-/
+structure DeclInfo where
+  /-- The full name of the declaration. -/
+  declName  : Name
+  /--
+  The header of the declaration, i.e. everything up to the value. For a declaration without a
+  value, this is the declaration without its modifiers.
+  -/
+  headerRef : Syntax
+  /--
+  Whether importers of the module can refer to the declaration. `false` for private declarations,
+  for declarations of a `module` that are neither `public` nor in a `public section`, and for
+  `example`s.
+  -/
+  isPublic  : Bool
+  /--
+  The value of the declaration, or `none` for a declaration without a value in the source: an
+  `axiom`, an inductive type, a structure, or an `opaque` declaration without a value.
+  -/
+  value?    : Option DeclInfo.Value
 deriving TypeName
+
+/--
+Adds a `DeclInfo` node for a declaration that the user writes. `ref` is the full declaration,
+including its modifiers. The elaborators of declaration commands call this function before any
+asynchronous elaboration, so that the node is never inside a hole of the info tree.
+-/
+def addDeclInfo [Monad m] [MonadInfoTree m] (ref : Syntax) (info : DeclInfo) : m Unit :=
+  pushInfoLeaf <| .ofCustomInfo { stx := ref, value := .mk info }
+
+/--
+Adds a `DeclInfo` node for a declaration without a value, such as an `axiom` or a `structure`.
+`modsStx` is the modifier part and `declStx` the remaining part of the syntax of the declaration,
+like in `addDeclarationRangesForBuiltin`.
+-/
+def addDeclInfoWithoutValue (declName : Name) (modsStx declStx : Syntax) : TermElabM Unit :=
+  addDeclInfo (mkNullNode #[modsStx, declStx])
+    { declName, headerRef := declStx, isPublic := !isPrivateName declName, value? := none }
 
 def withTermInfoContext' (elaborator : Name) (stx : Syntax) (x : TermElabM Expr)
     (expectedType? : Option Expr := none) (lctx? : Option LocalContext := none)

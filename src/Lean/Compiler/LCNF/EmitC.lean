@@ -893,49 +893,61 @@ where
       emitLn "else"
       emitCode e
     | none =>
-      let exhaustive ← coversAllCtors cs.alts
-      let table? ← if exhaustive then emitGotoTable? cs else pure none
+      let numCtors? ← numCtors? cs.alts
+      let exhaustive := numCtors? == some cs.alts.size && !cs.alts.any (· matches .default ..)
+      let alts := if exhaustive then cs.alts else ensureHasDefault cs.alts
+      let table? ← emitGotoTable? cs.discr alts numCtors?
       emit "switch("; emitTag cs.discr; emitLn ")"
       withEmitBlock do
-        let alts := if exhaustive then cs.alts else ensureHasDefault cs.alts
         alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
             emit "case "; emit info.cidx; emitLn ":"
-            if let some table := table? then
-              emitLn "#if defined(__GNUC__)"
-              emit table; emit "_"; emit info.cidx; emitLn ":"
-              emitLn "#endif"
+            emitGotoLabel table? (toString info.cidx)
             emitCode k
           | .default k =>
             emitLn "default: ";
+            emitGotoLabel table? "default"
             emitCode k
         if exhaustive then
           emitLn "default: LEAN_UNREACHABLE();"
 
-  emitGotoTable? (cs : Cases .impure) : EmitM (Option String) := do
+  /-- In a `@[computed_goto]` function, emits the jump through a table with one entry per
+  constructor of the enumeration, and returns the prefix of the labels. -/
+  emitGotoTable? (discr : FVarId) (alts : Array (Alt .impure)) (numCtors? : Option Nat) :
+      EmitM (Option String) := do
     unless hasComputedGotoAttribute (← getEnv) (← read).currFn do return none
-    if (← getType cs.discr).isObj then return none
+    if (← getType discr).isObj then return none
+    let some numCtors := numCtors? | return none
     let idx := (← get).gotoTables
     modify fun s => { s with gotoTables := idx + 1 }
     let table := s!"lean_goto_{idx}"
-    let mut labels := Array.replicate cs.alts.size ""
-    for alt in cs.alts do
+    let mut labels := Array.replicate numCtors s!"&&{table}_default"
+    for alt in alts do
       if let .ctorAlt info .. := alt then
         labels := labels.set! info.cidx s!"&&{table}_{info.cidx}"
     emitLn "#if defined(__GNUC__)"
     emit "{ static const void * const "; emit table; emit "[] = {"
     emit (", ".intercalate labels.toList); emitLn "};"
-    emit "goto *"; emit table; emit "["; emitTag cs.discr; emitLn "]; }"
+    emit "goto *"; emit table; emit "["; emitTag discr; emitLn "]; }"
     emitLn "#endif"
     return some table
 
-  coversAllCtors (alts : Array (Alt .impure)) : EmitM Bool := do
-    let some (Alt.ctorAlt info ..) := alts[0]? | return false
-    if alts.any (· matches .default ..) then return false
-    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return false
-    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return false
-    return alts.size == ind.numCtors
+  emitGotoLabel (table? : Option String) (label : String) : EmitM Unit := do
+    let some table := table? | return
+    emitLn "#if defined(__GNUC__)"
+    emit table; emit "_"; emit label; emitLn ":"
+    emitLn "#endif"
+
+  /-- The number of constructors of the type that `alts` match on. -/
+  numCtors? (alts : Array (Alt .impure)) : EmitM (Option Nat) := do
+    let info? := alts.findSome? fun
+      | .ctorAlt info .. => some info
+      | .default .. => none
+    let some info := info? | return none
+    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return none
+    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return none
+    return some ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"

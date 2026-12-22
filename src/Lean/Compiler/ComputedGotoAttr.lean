@@ -13,9 +13,9 @@ public section
 namespace Lean
 
 /--
-Instructs the C backend to compile each `match` in the tagged function that covers all
-constructors of an enumeration to a jump through a table of label addresses. In a loop such as
-`exec`, each case then jumps directly to the case of the next instruction:
+Instructs the C backend to compile each `match` on an enumeration in the tagged function to a jump
+through a table of label addresses. In a loop such as `exec`, each case then jumps directly to the
+case of the next instruction:
 ```
 inductive Instr where
   | inc | dbl | halt
@@ -28,11 +28,13 @@ partial def exec (code : Array Instr) (pc acc : Nat) : Nat :=
   | .halt => acc
 ```
 The table needs the labels-as-values extension of GCC and clang. Other C compilers get the
-ordinary `switch`.
+ordinary `switch`. A `match` with two different alternatives becomes an `if`. The body of a `for` or
+`while` loop and a local function of a `where` clause are C functions of their own, which keep the
+`switch`.
 -/
 @[builtin_doc]
 builtin_initialize computedGotoAttr : TagAttribute ←
-  registerTagAttribute `computed_goto "instruct the C backend to compile every exhaustive `match` on an enumeration in the function to a jump through a table of label addresses"
+  registerTagAttribute `computed_goto "instruct the C backend to compile each `match` on an enumeration in the function to a jump through a table of label addresses"
 
 partial def hasComputedGotoAttribute (env : Environment) (n : Name) : Bool :=
   computedGotoAttr.hasTag env n || (n.isInternal && hasComputedGotoAttribute env n.getPrefix)

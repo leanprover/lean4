@@ -1,5 +1,5 @@
 /-!
-Checks `@[computed_goto]`: a tagged function dispatches each exhaustive `match` on an enumeration
+Checks `@[computed_goto]`: a tagged function dispatches each `match` on an enumeration
 through a table of label addresses for GCC and clang, with the ordinary `switch` for other C
 compilers. Other `match`es and untagged functions keep the `switch`.
 -/
@@ -22,8 +22,8 @@ partial def exec (code : Array Instr) (pc acc tmp : Nat) : Nat :=
   | .swap => exec code (pc + 1) tmp acc
   | .halt => acc
 
-/-- Nested and repeated `match`es on enumerations, next to a `match` on a type with fields and a
-`match` with a wildcard. -/
+/-- Nested and repeated `match`es on enumerations, one of them with a wildcard, next to a `match` on a
+type with fields. -/
 @[computed_goto, noinline]
 def classify (a b : Instr) (s : Shape) : Nat :=
   let x := match a with

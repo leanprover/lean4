@@ -46,6 +46,23 @@ structure Symbol where
   /-- whether the tree interpreter evaluates the function itself -/
   isPrim : Bool
 
+@[export lean_bc_mk_symbol]
+def mkSymbol (decl : Decl) (boxedAddr addr : USize) (ext : UInt32) (isPrim : Bool) : Option Symbol :=
+  some { decl, boxedAddr, addr, ext, isPrim }
+
+/-- the C name of the standard `extern` entry of `d` for the C backend -/
+@[export lean_bc_extern_c_name]
+def externCName? : Decl → Option String
+  | .extern _ _ _ ext => match getExternEntryFor ext `c with
+    | some (.standard _ fn) => some fn
+    | _ => none
+  | _ => none
+
+/-- whether a closure of `d` can enter the bytecode of `d`, see `bc_cstub` -/
+@[export lean_bc_closure_ok]
+def closureOk (d : Decl) : Bool :=
+  !d.isExtern && d.params.all fun p => !p.ty.isScalar && !(p.ty matches .struct .. | .union ..)
+
 /-- the symbol `fn` of the module `mod`, if the current interpreter knows it -/
 @[extern "lean_bc_symbol"] opaque getSymbol (fn mod : @& Name) : BaseIO (Option Symbol)
 /-- the index of the bytecode function of `d`, or `noFn` if there are too many functions -/
@@ -376,9 +393,7 @@ def emitPrim (dst : UInt32) (p : Prim × Op) (args : Array UInt32) : LowerM Unit
 
 /-- the `Prim` of an `extern` declaration whose `lean.h` function takes `n` arguments -/
 def declPrim? (d : Decl) (n : Nat) : Option (Prim × Op) := do
-  let .extern _ _ _ ext := d | none
-  let some (.standard _ fn) := getExternEntryFor ext `c | none
-  let p ← prim? fn
+  let p ← prim? (← externCName? d)
   if p.1.arity == n then some p else none
 
 /-- `dst := addr args` for a native function of integer-class parameters -/
@@ -443,7 +458,7 @@ def lowerPap (dst : UInt32) (fn : FunId) (mod : Name) (args : Array Arg) : Lower
   if sym.boxedAddr != 0 then
     emit3 .alloc_closure dst arity n; const sym.boxedAddr.toUInt64
     storeArgs 0
-  else if d.isExtern || (← d.params.anyM fun p => return p.ty.isScalar || !(← isIntClass p.ty)) then
+  else if !closureOk d then
     emitSiteCall dst .pap fn mod args
   else
     let f ← fnIndex d

@@ -329,8 +329,11 @@ bool bc_enabled() {
     return enabled;
 }
 
-/* the code of the bytecode function `f` with the declaration `d`, see `Lean.IR.BytecodeLower.lower` */
+/* see `Lean.IR.BytecodeLower` */
 extern "C" object * lean_bc_lower(uint32_t f, obj_arg d);
+extern "C" object * lean_bc_mk_symbol(obj_arg d, size_t boxed_addr, size_t addr, uint32_t ext, uint8_t is_prim);
+extern "C" object * lean_bc_extern_c_name(obj_arg d);
+extern "C" uint8_t lean_bc_closure_ok(obj_arg d);
 
 /* ---------------------------------------------------------------------------------------------
    Lowering of IR to bytecode */
@@ -338,21 +341,6 @@ class bc_lowering {
     interpreter & m_interp;
     bc_state & m_st;
 
-    /* the C name of a standard `extern` entry for the C backend */
-    optional<std::string> extern_c_name(decl const & d) {
-        object * ext = cnstr_get(d.raw(), 3);
-        object * entries = ext;
-        if (!is_scalar(ext) && cnstr_tag(ext) == 0) entries = cnstr_get(ext, 0);
-        for (object * l = entries; !is_scalar(l); l = cnstr_get(l, 1)) {
-            object * e = cnstr_get(l, 0);
-            if (is_scalar(e)) continue; // `opaque`
-            name backend(cnstr_get(e, 0), true);
-            if (backend != name("c") && backend != name("all")) continue;
-            if (cnstr_tag(e) == 2) return optional<std::string>(string_to_std(cnstr_get(e, 1)));
-            return optional<std::string>();
-        }
-        return optional<std::string>();
-    }
 
     /* the function of `BC_EXT_FNS` of an `extern` declaration, or the address of its C function or of
        the unboxed version of a compiled function */
@@ -362,9 +350,11 @@ class bc_lowering {
         bc_native_target t;
         t.m_decl = sym.m_decl;
         if (decl_tag(sym.m_decl) == decl_kind::Extern) {
-            if (optional<std::string> cname = extern_c_name(sym.m_decl)) {
-                t.m_ext = bc_ext_index(*cname);
-                if (t.m_ext < 0) t.m_addr = lookup_symbol_in_cur_exe(cname->c_str());
+            object_ref cname(lean_bc_extern_c_name(sym.m_decl.to_obj_arg()));
+            if (!is_scalar(cname.raw())) {
+                char const * c = string_cstr(cnstr_get(cname.raw(), 0));
+                t.m_ext = bc_ext_index(c);
+                if (t.m_ext < 0) t.m_addr = lookup_symbol_in_cur_exe(c);
             }
         } else if (sym.m_native.m_addr) {
             std::string sym_name = get_symbol_stem(m_interp.m_env, sym.m_mod, fn).data();
@@ -391,14 +381,6 @@ public:
         return f;
     }
 
-    /* whether a closure of `d` can enter the bytecode of `d`, see `bc_cstub` */
-    static bool closure_ok(decl const & d) {
-        if (decl_tag(d) != decl_kind::Fun) return false;
-        for (param const & p : decl_params(d))
-            if (type_is_scalar(param_type(p))) return false;
-        return true;
-    }
-
     /* `Lean.IR.BytecodeLower.Symbol`, or `none` */
     object * symbol(name const & fn, b_obj_arg mod) {
         try {
@@ -410,13 +392,8 @@ public:
                 addr = t.m_addr;
                 if (t.m_ext >= 0) ext = bc_ext_infos[t.m_ext];
             }
-            object * r = lean_alloc_ctor(0, 1, 2 * sizeof(size_t) + 5);
-            cnstr_set(r, 0, sym.m_decl.to_obj_arg());
-            lean_ctor_set_usize(r, 1, reinterpret_cast<size_t>(sym.m_native.m_addr));
-            lean_ctor_set_usize(r, 2, reinterpret_cast<size_t>(addr));
-            lean_ctor_set_uint32(r, 3 * sizeof(void *), ext);
-            lean_ctor_set_uint8(r, 3 * sizeof(void *) + 4, sym.m_native.m_prim != prim_kind::none);
-            object * o = lean_alloc_ctor(1, 1, 0); cnstr_set(o, 0, r); return o;
+            return lean_bc_mk_symbol(sym.m_decl.to_obj_arg(), reinterpret_cast<size_t>(sym.m_native.m_addr),
+                                     reinterpret_cast<size_t>(addr), ext, sym.m_native.m_prim != prim_kind::none);
         } catch (exception &) {
             return box(0);
         }
@@ -492,7 +469,7 @@ bc_fn * bc_get(interpreter & interp, decl const & d) {
 }
 
 object * bc_mk_closure(interpreter & interp, decl const & d, unsigned n, object ** args) {
-    if (!bc_lowering::closure_ok(d)) return nullptr;
+    if (!lean_bc_closure_ok(d.to_obj_arg())) return nullptr;
     bc_fn * f;
     {
         std::lock_guard<std::recursive_mutex> lock(g_bc->m_mutex);

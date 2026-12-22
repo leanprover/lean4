@@ -892,8 +892,8 @@ where
     | none =>
       emit "switch("; emitTag cs.discr; emitLn ")"
       withEmitBlock do
-        let alts := ensureHasDefault cs.alts
-        -- TODO: consider UB if no default?
+        let exhaustive ← coversAllCtors cs.alts
+        let alts := if exhaustive then cs.alts else ensureHasDefault cs.alts
         alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
@@ -902,6 +902,15 @@ where
           | .default k =>
             emitLn "default: ";
             emitCode k
+        if exhaustive then
+          emitLn "default: LEAN_UNREACHABLE();"
+
+  coversAllCtors (alts : Array (Alt .impure)) : EmitM Bool := do
+    let some (Alt.ctorAlt info ..) := alts[0]? | return false
+    if alts.any (· matches .default ..) then return false
+    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return false
+    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return false
+    return alts.size == ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"

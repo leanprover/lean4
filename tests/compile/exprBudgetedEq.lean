@@ -3,8 +3,8 @@ import Lean
 
 /-!
 Tests budgeted expression equality for #15985: exact answers, exhaustion, binder modes,
-sharing-dependent results, leaf fast paths, application spines, shared DAGs, and budget protection
-for string literals and metadata.
+sharing-dependent results, independence from reference counts, leaf fast paths, application spines,
+shared DAGs, and budget protection for string literals and metadata.
 -/
 
 open Lean
@@ -250,6 +250,39 @@ private def checkCorpus : IO Unit := do
           expect "complete eqv" eqv (a == b).toLBool
           expect "complete equal" equal (Expr.equal a b).toLBool
 
+/--
+Applications sharing the partial application `f (g (g … c))`. The comparison walks application
+spines without consulting its cache, so it visits the argument of `f` once per application even
+though only one parent references it. With `keep`, that argument is returned as well.
+-/
+@[noinline] private def sharedPrefix (n : Nat) (keep : Bool) : IO (Expr × Option Expr) := do
+  let arg ← IO.mkRef (mkConst `c)
+  for _ in [:8] do
+    arg.modify (mkApp (mkConst `g) ·)
+  let kept ← if keep then some <$> arg.get else pure none
+  let pre := mkApp (mkConst `f) (← arg.swap default)
+  let r ← IO.mkRef (mkConst `nil)
+  for i in [:n] do
+    r.modify (mkApp2 (mkConst `cons) (mkApp pre (mkRawNatLit i)) ·)
+  return (← r.get, kept)
+
+/-- References held outside the compared expressions must not influence the budget. -/
+private unsafe def checkExternalReferences : IO Unit := do
+  let (a, _) ← sharedPrefix 6 false
+  let (b, _) ← sharedPrefix 6 false
+  let (a', keptA) ← sharedPrefix 6 true
+  let (b', keptB) ← sharedPrefix 6 true
+  expectDistinct a b
+  expectDistinct a' b'
+  for budget in [:100] do
+    let budget := budget.toUSize
+    let label := s!"external references, budget {budget}"
+    expect (label ++ " (eqv)") (← a.eqvBudgeted b budget) (← a'.eqvBudgeted b' budget)
+    expect (label ++ " (equal)") (← a.equalBudgeted b budget) (← a'.equalBudgeted b' budget)
+  -- keeps the extra references alive during the comparisons
+  unless keptA == keptB do
+    throw <| IO.userError "expected equal arguments"
+
 public unsafe def main : IO Unit := do
   expectBoth "hash mismatch with no budget" (mkNatLit 0) (mkNatLit 1) 0 .false
   let a ← chain 1
@@ -316,3 +349,4 @@ public unsafe def main : IO Unit := do
   let b ← syntaxDag 40
   expectDistinct a b
   expectBoth "syntax DAG exhausts" a b 100 .undef
+  checkExternalReferences

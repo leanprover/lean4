@@ -141,20 +141,55 @@ extern "C" LEAN_EXPORT uint8 lean_expr_equal(b_obj_arg a_, b_obj_arg b_) {
 enum class budgeted_eq_result : uint8 { False, True, Exhausted };
 
 /**
+   Pairs visited by a budgeted comparison. Each recorded pair consumes budget, so the comparisons of
+   the type inference cache fit in `m_slots`, which needs neither allocation nor initialization.
+*/
+class budgeted_pair_set {
+    static constexpr size_t capacity = 128;
+    static constexpr size_t max_size = 80;
+    struct slot {
+        void const * m_a;
+        void const * m_b;
+    };
+    slot     m_slots[capacity]; // initialized iff the bit in `m_used` is set
+    uint64_t m_used[capacity / 64] = {};
+    size_t   m_size = 0;
+    std::unique_ptr<ptr_pair_set> m_overflow;
+public:
+    /* Inserts `(a, b)`, returning whether it was absent. */
+    bool insert(void const * a, void const * b) {
+        size_t i = ptr_pair_set::hash_of(a, reinterpret_cast<uintptr_t>(b)) % capacity;
+        while (m_used[i / 64] & (uint64_t(1) << (i % 64))) {
+            if (m_slots[i].m_a == a && m_slots[i].m_b == b)
+                return false;
+            i = (i + 1) % capacity;
+        }
+        if (m_size == max_size) {
+            if (!m_overflow) m_overflow.reset(new ptr_pair_set());
+            return m_overflow->insert(a, reinterpret_cast<uintptr_t>(b));
+        }
+        m_used[i / 64] |= uint64_t(1) << (i % 64);
+        m_slots[i] = slot{a, b};
+        m_size++;
+        return true;
+    }
+};
+
+/**
    Budgeted equality breaks referential transparency: pointer sharing can determine whether a
    comparison finishes within the budget. Exhaustion must be handled as an inconclusive result.
 */
 template<bool CompareBinderInfo>
 class budgeted_expr_eq_fn {
-    ptr_pair_set m_cache;
+    budgeted_pair_set m_cache;
     size_t const m_initial_budget;
     size_t m_remaining;
     bool m_exhausted = false;
 
     bool check_cache(expr const & a, expr const & b) {
-        if (!is_shared(a) || !is_shared(b))
-            return false;
-        return !m_cache.insert(a.raw(), reinterpret_cast<uintptr_t>(b.raw()));
+        // Reference counts must not affect the remaining budget: `apply` does not cache application
+        // spines, so arguments with a single reference can be visited repeatedly.
+        return !m_cache.insert(a.raw(), b.raw());
     }
 
     bool consume(size_t n = 1) {

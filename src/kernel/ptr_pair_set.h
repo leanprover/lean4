@@ -25,11 +25,6 @@ class ptr_pair_set {
     size_t m_mask  = initial_capacity - 1;
     size_t m_size  = 0;
 
-    static size_t hash_of(void const * p, uintptr_t w) {
-        uint64_t h = (reinterpret_cast<uint64_t>(p) >> 3) ^ (static_cast<uint64_t>(w) * 0x9E3779B97F4A7C15ull);
-        h *= 0xBF58476D1CE4E5B9ull;
-        return static_cast<size_t>(h ^ (h >> 31));
-    }
     void grow() {
         slot * old = m_slots;
         size_t old_cap = m_mask + 1;
@@ -51,6 +46,11 @@ class ptr_pair_set {
             std::free(old);
     }
 public:
+    static size_t hash_of(void const * p, uintptr_t w) {
+        uint64_t h = (reinterpret_cast<uint64_t>(p) >> 3) ^ (static_cast<uint64_t>(w) * 0x9E3779B97F4A7C15ull);
+        h *= 0xBF58476D1CE4E5B9ull;
+        return static_cast<size_t>(h ^ (h >> 31));
+    }
     ptr_pair_set() {}
     ptr_pair_set(ptr_pair_set const &) = delete;
     ~ptr_pair_set() {

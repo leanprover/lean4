@@ -153,6 +153,13 @@ static cert_ptr rejected_copy(X509 * cert, int nid) {
     return copy;
 }
 
+// A copy of `cert` that a `TRUSTED CERTIFICATE` block trusts for `nid` only, and rejects for nothing.
+static cert_ptr trusted_copy(X509 * cert, int nid) {
+    cert_ptr copy(X509_dup(cert));
+    X509_add1_trust_object(copy.get(), OBJ_nid2obj(nid));
+    return copy;
+}
+
 // A revocation list of `issuer` that revokes `revoked` (nothing if null).
 [[maybe_unused]] static std::unique_ptr<X509_CRL, released_by<X509_CRL_free>> make_crl(X509 * issuer, EVP_PKEY * issuer_key, X509 * revoked) {
     std::unique_ptr<X509_CRL, released_by<X509_CRL_free>> crl(X509_CRL_new());
@@ -634,6 +641,20 @@ TEST(rejecting_any_usage_distrusts) {
                    "a rejection for any usage was ignored");
 }
 
+// A block that trusts a certificate for some uses grants its own copy nothing for the others, which
+// OpenSSL enforces for the copy the store holds. It rejects nothing, so it says nothing against the key.
+TEST(blocks_trusting_other_uses_distrust_no_key) {
+    pki p;
+    ctx_ptr server = server_ctx(p);
+    cert_ptr for_email = trusted_copy(reissue(p.root_key.get()).get(), NID_email_protect);
+    ctx_ptr client = client_ctx({p.root.get(), for_email.get()}, false);
+    EXPECT_OK(handshake(client.get(), server.get()), "a certificate trusted for e-mail only distrusted its key");
+
+    ctx_ptr only = client_ctx({trusted_copy(p.root.get(), NID_email_protect).get()}, false);
+    EXPECT_REFUSED(handshake(only.get(), server.get()), X509_V_ERR_CERT_REJECTED,
+                   "a root trusted for e-mail only was trusted for servers");
+}
+
 // libssl verifies against a separate verify store when one is set; its rejections count.
 TEST(verify_store_rejections_count) {
     pki p;
@@ -1046,6 +1067,88 @@ TEST(host_names_are_read_where_openssl_terminates_them) {
 }
 #endif
 
+#if defined(LEAN_WINDOWS)
+// A chain engine that trusts `anchor` and no other root, as the user's own trusts the system's.
+struct anchored_engine {
+    HCERTSTORE roots = CertOpenStore(CERT_STORE_PROV_MEMORY, 0, 0, CERT_STORE_CREATE_NEW_FLAG, nullptr);
+    HCERTCHAINENGINE engine = nullptr;
+
+    explicit anchored_engine(X509 * anchor) {
+        std::vector<unsigned char> bytes = der(anchor);
+        CERT_CHAIN_ENGINE_CONFIG config = {};
+        config.cbSize = sizeof(config);
+        config.hExclusiveRoot = roots;
+        bool made = roots != nullptr &&
+                    CertAddEncodedCertificateToStore(roots, X509_ASN_ENCODING, bytes.data(), (DWORD)bytes.size(),
+                                                     CERT_STORE_ADD_ALWAYS, nullptr) &&
+                    CertCreateCertificateChainEngine(&config, &engine);
+        CHECK(made, "could not make a chain engine");
+    }
+    ~anchored_engine() {
+        if (engine != nullptr) CertFreeCertificateChainEngine(engine);
+        if (roots != nullptr) CertCloseStore(roots, 0);
+    }
+};
+
+// The system's evaluation of the certificates a server `sent`, with `anchor` for its only root: the chain
+// it builds, or its error for a chain the store refused as having no issuer.
+struct evaluation { x509_stack_ptr chain; int error; };
+static evaluation evaluate_anchored(std::initializer_list<X509 *> sent, X509 * anchor) {
+    anchored_engine trusting(anchor);
+    int error = X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY;
+    x509_stack_ptr chain(chain_from(trusting.engine, stack(sent).get(), error, &error));
+    return {std::move(chain), error};
+}
+
+static HCERTCHAINENGINE g_engine = nullptr;
+static STACK_OF(X509) * engine_platform(X509_STORE_CTX *, STACK_OF(X509) * candidates, int store_error, int * error) {
+    return chain_from(g_engine, candidates, store_error, error);
+}
+
+// No certificate made here reaches a root the system trusts, so its own engine accepts none of them. An
+// engine given a test root for its only anchor takes the same path, and accepts.
+TEST(the_systems_verdicts_are_read_back) {
+    pki p(true);
+    evaluation accepted = evaluate_anchored({p.leaf.get(), p.inter.get()}, p.root.get());
+    if (accepted.chain == nullptr) std::printf("  refused with %d\n", accepted.error);
+    CHECK(sk_X509_num(accepted.chain.get()) == 3 && X509_cmp(sk_X509_value(accepted.chain.get(), 0), p.leaf.get()) == 0 &&
+              X509_cmp(sk_X509_value(accepted.chain.get(), 1), p.inter.get()) == 0 &&
+              X509_cmp(sk_X509_value(accepted.chain.get(), 2), p.root.get()) == 0,
+          "the chain the system accepted is not the leaf, its issuer and their root");
+
+    pki stranger;
+    evaluation unknown = evaluate_anchored({p.leaf.get(), p.inter.get()}, stranger.root.get());
+    CHECK(unknown.chain == nullptr && unknown.error == X509_V_ERR_CERT_UNTRUSTED, "a chain to no anchor was not untrusted");
+
+    struct { leaf_opts opts; int error; } cases[] = {
+        {{.not_before = -7200, .not_after = -3600}, X509_V_ERR_CERT_HAS_EXPIRED},
+        {{.not_before = 3600, .not_after = 7200}, X509_V_ERR_CERT_NOT_YET_VALID},
+        {{.eku = "clientAuth"}, X509_V_ERR_INVALID_PURPOSE},
+    };
+    for (auto const & c : cases) {
+        pki q(false, c.opts);
+        evaluation refused = evaluate_anchored({q.leaf.get()}, q.root.get());
+        if (refused.chain != nullptr || refused.error != c.error) {
+            std::printf("  got %d (%s), expected %d\n", refused.error, refused.chain != nullptr ? "accepted" : "refused", c.error);
+        }
+        CHECK(refused.chain == nullptr && refused.error == c.error, "the system's refusal was not told apart");
+    }
+
+    // A handshake whose chain the system accepts: OpenSSL verifies the peer again along it, name included.
+    anchored_engine trusting(p.root.get());
+    g_engine = trusting.engine;
+    g_platform = engine_platform;
+    ctx_ptr client = client_ctx({}, true), server = server_ctx(p);
+    outcome out = handshake(client.get(), server.get());
+    EXPECT_OK(out, "a server the system accepts was refused");
+    CHECK(out.verified == 3 && out.peername == "localhost", "the system's chain was not verified again");
+    EXPECT_REFUSED(handshake(client.get(), server.get(), "example.org"), X509_V_ERR_HOSTNAME_MISMATCH,
+                   "a server the system accepts passed under another name");
+    g_platform = lean::platform_chain;
+    g_engine = nullptr;
+}
+#endif
+
 TEST(names_are_checked_by_openssl) {
     pki p;
     cert_ptr ip_leaf = make_cert("127.0.0.1", p.leaf_key.get(), p.root.get(), p.root_key.get(), false,
@@ -1310,7 +1413,7 @@ TEST(the_store_lends_the_platform_chain_its_revocation_lists_only) {
     CHECK(out.verified == 3, "the verified chain ends at a store certificate, not at the platform's anchor");
 }
 
-#if defined(X509_V_FLAG_OCSP_RESP_CHECK) && !defined(OPENSSL_NO_OCSP)
+#if OPENSSL_VERSION_NUMBER >= 0x30600000L && !defined(OPENSSL_NO_OCSP)  // the first to check stapled responses
 // A response of `issuer` saying that `cert` is good, or revoked.
 static std::vector<unsigned char> ocsp_response(X509 * cert, X509 * issuer, EVP_PKEY * issuer_key, bool revoked) {
     OCSP_CERTID * id = OCSP_cert_to_id(EVP_sha1(), cert, issuer);
@@ -2128,12 +2231,22 @@ TEST(reads_that_stop_short_fail_the_system_store) {
     write_text(truncated, text.substr(0, text.size() - 80));
     write_text(corrupt, corrupt_block + text);
 
-    // OpenSSL takes a line that starts with a NUL byte for the end of the file.
-    std::string nul = dir.file("nul.pem");
+    // OpenSSL takes a line that starts with a NUL byte for the end of the file. Bytes that are no PEM hold
+    // such lines (a DER or UTF-16 certificate among the files Debian's tools join into the bundle, each
+    // ended by a newline), and the read goes on past them to the blocks that follow.
+    std::string nul = dir.file("nul.pem"), wide = dir.file("wide.pem");
     size_t second = text.find("-----BEGIN", 1);
     write_text(nul, text.substr(0, second) + std::string(1, '\0') + "\n" + text.substr(second));
+    std::string utf16;
+    for (char c : text.substr(0, second)) utf16 += std::string{c, '\0'};
+    write_text(wide, text.substr(0, second) + utf16 + "\n" + text.substr(second));
+    for (std::string const & path : {nul, wide}) {
+        auto roots = roots_from({path}, {});
+        CHECK(roots->failed.empty() && sk_X509_num(roots->certs.get()) == 2 &&
+              count_with_key(roots->rejected.get(), p.root.get()) == 1, "the read stopped at bytes that are no PEM");
+    }
 
-    for (std::string const & path : {truncated, corrupt, nul}) {
+    for (std::string const & path : {truncated, corrupt}) {
         auto roots = roots_from({path}, {});
         CHECK(roots->failed == path, "a read that stopped short was not noticed");
         ctx_ptr ctx(SSL_CTX_new(TLS_client_method()));
@@ -2486,6 +2599,41 @@ TEST(system_rejections_apply_per_role_and_after_install) {
     ctx_ptr presenting = presenting_client(p.leaf.get(), p.leaf_key.get());
     outcome out = handshake(presenting.get(), verifying.get());
     CHECK(!out.completed && out.server_verify == X509_V_ERR_CERT_REJECTED, "a client-auth rejection did not refuse a client");
+}
+
+// NixOS's bundle lists a root twice: plainly, then in a block that trusts it for servers. The store keeps
+// the first copy of a certificate, and a plain one is trusted for any use, so the order decides whether a
+// client is verified, as it does for OpenSSL alone.
+TEST(roots_listed_twice_are_trusted_as_openssl_trusts_them) {
+    pki p;
+    ctx_ptr server = server_ctx(p);
+    ctx_ptr presenting = presenting_client(p.leaf.get(), p.leaf_key.get());
+    cert_ptr for_servers = trusted_copy(p.root.get(), NID_server_auth);
+
+    for (bool plain_first : {true, false}) {
+        temp_dir dir;
+        std::string bundle = dir.file("bundle.pem");
+        if (plain_first) write_pem(bundle, {p.root.get()});
+        write_pem(bundle, {for_servers.get()}, true);
+        if (!plain_first) write_pem(bundle, {p.root.get()});
+        auto roots = roots_from({bundle}, {});
+        std::string detail;
+
+        ctx_ptr client = system_client(*roots);
+        EXPECT_OK(handshake(client.get(), server.get()), "a root trusted for servers refused a server");
+
+        ctx_ptr alone = server_ctx(p);
+        SSL_CTX_set_verify(alone.get(), SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, nullptr);
+        CHECK(SSL_CTX_load_verify_file(alone.get(), bundle.c_str()) == 1, "OpenSSL could not read the bundle");
+        outcome expected = handshake(presenting.get(), alone.get());
+        CHECK(expected.completed == plain_first, "OpenSSL alone did not go by the first copy");
+
+        ctx_ptr verifying = client_verifying_server(p, {}, false);
+        CHECK(add_system_roots(verifying.get(), *roots, detail) == system_trust::used, "could not add the roots");
+        outcome out = handshake(presenting.get(), verifying.get());
+        CHECK(out.completed == expected.completed && out.server_verify == expected.server_verify,
+              "a client was not verified as OpenSSL alone verifies it");
+    }
 }
 
 #endif

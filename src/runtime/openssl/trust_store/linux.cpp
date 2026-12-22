@@ -111,9 +111,14 @@ static int read_pem_certs(system_roots * roots, char const * path, STACK_OF(X509
         error_scope errors;
         X509 * cert = PEM_read_bio_X509_AUX(bio.get(), nullptr, nullptr, const_cast<char *>(""));
         if (cert == nullptr) {
-            // OpenSSL also reports the end of the file for a read error and for a line starting with a NUL byte.
+            // OpenSSL also reports the end of the file for a read error, and for a line starting with a NUL
+            // byte. Such a line is in bytes that are no PEM (a DER certificate among the files a
+            // distribution's tools join into the bundle), and has been consumed: the read goes on past it,
+            // as a rejection may follow.
             unsigned long error = errors.last();
-            ok = ERR_GET_LIB(error) == ERR_LIB_PEM && ERR_GET_REASON(error) == PEM_R_NO_START_LINE && feof(file) != 0;
+            bool no_block = ERR_GET_LIB(error) == ERR_LIB_PEM && ERR_GET_REASON(error) == PEM_R_NO_START_LINE;
+            if (no_block && feof(file) == 0 && ferror(file) == 0) continue;
+            ok = no_block && feof(file) != 0;
             break;
         }
 

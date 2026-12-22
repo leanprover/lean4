@@ -57,10 +57,11 @@ static int x509_error_for(CERT_CHAIN_POLICY_STATUS const & status, CERT_CHAIN_CO
     return X509_V_ERR_CERT_REJECTED;
 }
 
-// The chain the Windows chain engine builds from `candidates`, leaf first, checked against the
-// `Disallowed` store, allowed uses and the SSL server policy; names are left to the OpenSSL pass.
-STACK_OF(X509) * platform_chain(X509_STORE_CTX *, STACK_OF(X509) * candidates, int store_error,
-                                int * error) {
+// The chain the Windows chain engine `engine` builds from `candidates`, leaf first, checked against the
+// `Disallowed` store, allowed uses and the SSL server policy; names are left to the OpenSSL pass. A null
+// engine is the user's own, which trusts the system's roots.
+static STACK_OF(X509) * chain_from(HCERTCHAINENGINE engine, STACK_OF(X509) * candidates, int store_error,
+                                   int * error) {
     std::unique_ptr<void, released_by<close_cert_store>> extra(
         CertOpenStore(CERT_STORE_PROV_MEMORY, 0, 0, CERT_STORE_CREATE_NEW_FLAG, nullptr));
     if (extra == nullptr) return nullptr;
@@ -94,7 +95,7 @@ STACK_OF(X509) * platform_chain(X509_STORE_CTX *, STACK_OF(X509) * candidates, i
     // is, as is its list of trusted and disallowed roots when that is out of date, from Microsoft's update
     // servers, which can hold the handshake as long as Windows allows.
     CERT_CHAIN_CONTEXT const * raw_chain = nullptr;
-    if (!CertGetCertificateChain(nullptr, leaf.get(), nullptr, extra.get(), &para, CERT_CHAIN_DISABLE_AIA,
+    if (!CertGetCertificateChain(engine, leaf.get(), nullptr, extra.get(), &para, CERT_CHAIN_DISABLE_AIA,
                                  nullptr, &raw_chain) || raw_chain == nullptr) {
         return nullptr;
     }
@@ -132,6 +133,10 @@ STACK_OF(X509) * platform_chain(X509_STORE_CTX *, STACK_OF(X509) * candidates, i
     }
 
     return chain.release();
+}
+
+STACK_OF(X509) * platform_chain(X509_STORE_CTX *, STACK_OF(X509) * candidates, int store_error, int * error) {
+    return chain_from(nullptr, candidates, store_error, error);
 }
 
 }

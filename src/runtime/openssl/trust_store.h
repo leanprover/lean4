@@ -6,7 +6,7 @@ Author: Sofia Rodrigues
 #pragma once
 
 #include <lean/lean.h>
-#include "runtime/openssl.h"
+#include "runtime/util.h"
 
 #ifndef LEAN_EMSCRIPTEN
 #include <openssl/ssl.h>
@@ -30,7 +30,9 @@ enum class system_trust {
 // enter the store: `install_chain_verifier` hands chains the store cannot establish to the system's own
 // verification, when its `platform` is set, which it is to be exactly when this answered `used`.
 // Elsewhere the system's bundles and hash directories are read, and a read that can be used is kept for
-// the process. A system that has no certificate is `absent`, which a caller with certificates of its own
+// the process. The store reads a hash directory on lookup, as OpenSSL alone does: the first handshakes to
+// look up, at the same time, a subject the directory has several certificates of can find no issuer.
+// A system that has no certificate is `absent`, which a caller with certificates of its own
 // can go on from. Roots have `failed` if one of their files is there and cannot be read to its end (it is
 // corrupt, a read fails, or memory or file descriptors ran out), as a rejection may be among what was not
 // read, or if memory ran out while adding them, which leaves some in the store: the context is then not
@@ -60,11 +62,14 @@ bool has_distrusted_key(STACK_OF(X509) * distrusted, X509 * cert);
 // which is not to be set again afterwards): it refuses any chain through the key of a certificate in
 // `distrusted` (null for none; the distrusting blocks the caller's material held, whichever copy the
 // store kept), or of one that the store the peer is verified against or `system_rejections(ctx)` rejects
-// for the peer's role; a block that trusts a certificate for other uses only rejects it for that role.
+// for the peer's role. A rejection is one a `TRUSTED CERTIFICATE` block states, of the role's use or of
+// any use. A block that only trusts a certificate for other uses is none: OpenSSL holds the copy the store
+// keeps to the uses it lists (the first copy, where a bundle lists a certificate twice), and the key stays
+// trusted through any other certificate.
 // The role is the one `trust_id` gives (`X509_TRUST_SSL_SERVER` or `X509_TRUST_SSL_CLIENT`; it does not
 // set the session's own purpose or trust), and also the one the session's side implies (a client's for a
 // session that accepts connections, a server's for one that connects) should the two differ: a
-// certificate trusted for one of the two only is then distrusted. The store's rejections are read at
+// certificate rejected for either of the two is then distrusted. The store's rejections are read at
 // each verification, so certificates added after this call count too, also those the verification itself
 // reads from a hash directory; `store` (null for none) is read now only to report allocation failure. A
 // hash directory's file is read only for the subject of a certificate on the chain, so the rejections of
@@ -89,6 +94,11 @@ bool has_distrusted_key(STACK_OF(X509) * distrusted, X509 * cert);
 // system never sees a chain the store accepts, so an anchor in the store is trusted even where the
 // system distrusts it. The system is asked on the handshake's thread, and can block it: on macOS it is
 // another process, and Windows may download a root.
+//
+// The system fetches no certificate the server left out: a chain missing an intermediate the system does
+// not hold is refused, as OpenSSL alone refuses it. It also applies rules of its own to TLS servers (macOS
+// refuses a certificate valid for more than 825 days, also under a root the user added); a refusal OpenSSL
+// has no error for is reported as `X509_V_ERR_CERT_REJECTED`.
 //
 // Revocation is checked only as the session's settings ask, against the store's lists; macOS also refuses
 // a certificate it knows to be revoked. A session set to check stapled OCSP responses is not deferred to

@@ -356,11 +356,18 @@ static int verify_along_chain(X509_STORE_CTX * ctx, STACK_OF(X509) * chain, STAC
     return ok;
 }
 
+// Defined by OpenSSL 3.6 and later; older ones ignore the flags.
+#ifndef X509_V_FLAG_OCSP_RESP_CHECK
+#define X509_V_FLAG_OCSP_RESP_CHECK 0x400000
+#endif
+#ifndef X509_V_FLAG_OCSP_RESP_CHECK_ALL
+#define X509_V_FLAG_OCSP_RESP_CHECK_ALL 0x800000
+#endif
+
 // OpenSSL verifies a stapled OCSP response against the store, which does not hold the system's anchor,
 // and goes on to the store's revocation lists when it cannot: a revocation would pass.
 static bool checks_stapled_responses(X509_STORE_CTX * ctx) {
-    // `X509_V_FLAG_OCSP_RESP_CHECK` and `X509_V_FLAG_OCSP_RESP_CHECK_ALL`, which headers before 3.6 lack.
-    unsigned long const stapled_response_checks = 0x400000 | 0x800000;
+    unsigned long const stapled_response_checks = X509_V_FLAG_OCSP_RESP_CHECK | X509_V_FLAG_OCSP_RESP_CHECK_ALL;
     return (X509_VERIFY_PARAM_get_flags(X509_STORE_CTX_get0_param(ctx)) & stapled_response_checks) != 0;
 }
 

@@ -182,11 +182,6 @@ inductive CmpOp
   if signed then (sext64 (laneShift b) x).toUInt64 &&& aluMask w
   else x &&& (laneMask b &&& aluMask w)
 
-@[inline] def sdivOkU64 (w : AluWidth) (a b : UInt64) : Bool :=
-  match w with
-  | .W32 => b != 0 && !(a == 0x80000000 && b == 0xffffffff)
-  | .W64 => b != 0 && !(a == 0x8000000000000000 && b == 0xffffffffffffffff)
-
 @[inline] def interpAddc (w : AluWidth) (a b c : UInt64) : UInt64 × UInt64 :=
   (interpAddcLo (w == .W64) a b c, interpAddcHi (w == .W64) a b c)
 

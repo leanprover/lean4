@@ -63,9 +63,9 @@ private theorem interpCallOfWp_eq_k {pp : Prog} {pcNext : USize} {hi mem : ByteA
     refine ⟨pc', hi', mem', ctl', ⟨h.stepOk, ?_⟩, rfl⟩
     dsimp only
     rw [stepHotOp_sub8_add8 hhot]
-    refine ⟨?_, by simpa [usize_sub8_add8] using hst.symm⟩
+    refine ⟨?_, by simpa only [usize_sub8_add8] using hst.symm⟩
     have hb34 := stepHotOp_ctl_byte.1 hhot
-    simpa [OpOk, hb34] using h.stepOk.opOk
+    simpa [OpOk, hb34, -ByteArray.ugetUInt64LE_eq_getUInt64LE] using h.stepOk.opOk
   · next hst => exact False.elim (stepCallCore_not_done hst)
 
 private theorem interpRetOfWp_cases {pp : Prog} {pcNext : USize} {hi mem : ByteArray}

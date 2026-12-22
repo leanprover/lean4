@@ -297,12 +297,10 @@ def slowWp (P : Prog) (s : State) (op : SlowOp) (K : State → Prop) : Prop :=
       let va := frameGet s.frame a
       let vb := frameGet s.frame b
       match tag with
-      | 0 => vb ≠ 0 ∧ K { s with pc := s.pc + 1, frame := frameSet s.frame d (va / vb) }
-      | 1 => vb ≠ 0 ∧ K { s with pc := s.pc + 1, frame := frameSet s.frame d (va % vb) }
-      | 2 => sdivOkU64 w va vb = true ∧
-          K { s with pc := s.pc + 1, frame := frameSet s.frame d (interpSdiv w va vb) }
-      | 3 => sdivOkU64 w va vb = true ∧
-          K { s with pc := s.pc + 1, frame := frameSet s.frame d (interpSrem w va vb) }
+      | 0 => K { s with pc := s.pc + 1, frame := frameSet s.frame d (va / vb) }
+      | 1 => K { s with pc := s.pc + 1, frame := frameSet s.frame d (va % vb) }
+      | 2 => K { s with pc := s.pc + 1, frame := frameSet s.frame d (interpSdiv w va vb) }
+      | 3 => K { s with pc := s.pc + 1, frame := frameSet s.frame d (interpSrem w va vb) }
       | _ => False
   | .bitUn d a w tag =>
       let va := frameGet s.frame a

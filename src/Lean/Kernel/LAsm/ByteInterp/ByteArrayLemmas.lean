@@ -1,6 +1,8 @@
 module
 
-import all Init.Data.ByteArray.Extra -- needed: helpers omit @[expose]
+import Init.Data.ByteArray.Wide.Lemmas
+import all Init.Data.ByteArray.Extra
+import all Init.Data.ByteArray.Wide
 import LAsm.ByteInterp.BvBitTactics
 
 namespace ByteArray
@@ -17,12 +19,12 @@ public theorem getElem_replicate (n : Nat) (v : UInt8) (i : Nat)
 @[simp]
 public theorem size_usetUInt32LE (a : ByteArray) (i : USize) (v : UInt32)
     (h : i.toNat + 4 ≤ a.size) : (a.usetUInt32LE i v h).size = a.size := by
-  simp [usetUInt32LE]
+  simp
 
 @[simp]
 public theorem size_usetUInt64LE (a : ByteArray) (i : USize) (v : UInt64)
     (h : i.toNat + 8 ≤ a.size) : (a.usetUInt64LE i v h).size = a.size := by
-  simp [usetUInt64LE]
+  simp
 
 public theorem ugetUInt32LE_eq_bytes (a : ByteArray) (i : USize)
     (h : i.toNat + 4 ≤ a.size) :
@@ -31,7 +33,12 @@ public theorem ugetUInt32LE_eq_bytes (a : ByteArray) (i : USize)
         (a[i.toNat + 1].toUInt32 <<< 8) |||
         (a[i.toNat + 2].toUInt32 <<< 16) |||
         (a[i.toNat + 3].toUInt32 <<< 24) := by
-  rfl
+  apply UInt32.eq_of_toBitVec_eq
+  ext k hk
+  simp only [ugetUInt32LE, UInt32.toBitVec_ofBitVec, getElem_getBitVecLE (nbytes := 4) hk,
+    UInt32.toBitVec_or, UInt32.toBitVec_shiftLeft, UInt8.toBitVec_toUInt32, UInt32.toBitVec_ofNat,
+    BitVec.getElem_or, BitVec.getElem_shiftLeft, BitVec.getElem_setWidth, BitVec.shiftLeft_eq']
+  grind
 
 public theorem ugetUInt64LE_eq_bytes (a : ByteArray) (i : USize)
     (h : i.toNat + 8 ≤ a.size) :
@@ -44,12 +51,12 @@ public theorem ugetUInt64LE_eq_bytes (a : ByteArray) (i : USize)
         (a[i.toNat + 5].toUInt64 <<< 40) |||
         (a[i.toNat + 6].toUInt64 <<< 48) |||
         (a[i.toNat + 7].toUInt64 <<< 56) := by
-  rfl
-
-private theorem getElem_set!_lt (a : ByteArray) (k : Nat) (b : UInt8) (j : Nat)
-    (hj : j < (a.set! k b).size) (hk : k < a.size) :
-    (a.set! k b)[j]'hj = if k = j then b else a[j]'(by rwa [size_set!] at hj) := by
-  simp [getElem_set!, hk, show j < a.size by rwa [size_set!] at hj]
+  apply UInt64.eq_of_toBitVec_eq
+  ext k hk
+  simp only [ugetUInt64LE, UInt64.toBitVec_ofBitVec, getElem_getBitVecLE (nbytes := 8) hk,
+    UInt64.toBitVec_or, UInt64.toBitVec_shiftLeft, UInt8.toBitVec_toUInt64,
+    BitVec.getElem_or, BitVec.getElem_shiftLeft, BitVec.getElem_setWidth, BitVec.shiftLeft_eq']
+  grind
 
 public theorem getElem_usetUInt32LE (a : ByteArray) (i : USize) (v : UInt32)
     (h : i.toNat + 4 ≤ a.size) (j : Nat) (hj : j < (a.usetUInt32LE i v h).size) :
@@ -58,12 +65,14 @@ public theorem getElem_usetUInt32LE (a : ByteArray) (i : USize) (v : UInt32)
         (v >>> UInt32.ofNat ((j - i.toNat) * 8)).toUInt8
       else
         a[j]'(by rw [← size_usetUInt32LE a i v h]; exact hj) := by
-  have hj' : j < a.size := by rwa [size_usetUInt32LE] at hj
   dsimp only [usetUInt32LE] at hj ⊢
-  simp (disch := (try simp only [size_set!]); omega) only [getElem_set!_lt]
-  repeat (split <;> first | (subst_vars; simp) | skip)
-  intro _ _
-  omega
+  rw [getElem_setBitVecLE]
+  split
+  · next hin =>
+    apply UInt8.eq_of_toBitVec_eq; ext k hk
+    simp [BitVec.getElem_extractLsb', UInt32.toBitVec_toUInt8, UInt32.toBitVec_shiftRight,
+      Nat.mul_comm, Nat.add_comm, Nat.mod_eq_of_lt (by omega : 8 * (j - i.toNat) < 32)]
+  · rfl
 
 public theorem getElem_usetUInt64LE (a : ByteArray) (i : USize) (v : UInt64)
     (h : i.toNat + 8 ≤ a.size) (j : Nat) (hj : j < (a.usetUInt64LE i v h).size) :
@@ -72,24 +81,19 @@ public theorem getElem_usetUInt64LE (a : ByteArray) (i : USize) (v : UInt64)
         (v >>> UInt64.ofNat ((j - i.toNat) * 8)).toUInt8
       else
         a[j]'(by rw [← size_usetUInt64LE a i v h]; exact hj) := by
-  have hj' : j < a.size := by rwa [size_usetUInt64LE] at hj
   dsimp only [usetUInt64LE] at hj ⊢
-  simp (disch := (try simp only [size_set!]); omega) only [getElem_set!_lt]
-  repeat (split <;> first | (subst_vars; simp) | skip)
-  intro _ _
-  omega
+  rw [getElem_setBitVecLE]
+  split
+  · next hin =>
+    apply UInt8.eq_of_toBitVec_eq; ext k hk
+    simp [BitVec.getElem_extractLsb', UInt64.toBitVec_toUInt8, UInt64.toBitVec_shiftRight,
+      Nat.mul_comm, Nat.add_comm, Nat.mod_eq_of_lt (by omega : 8 * (j - i.toNat) < 64)]
+  · rfl
 
-open scoped LAsm.ByteInterp in
 @[simp] public theorem ugetUInt64LE_usetUInt64LE_self (a : ByteArray) (i : USize) (v : UInt64)
     (h : i.toNat + 8 ≤ a.size) :
     (a.usetUInt64LE i v h).ugetUInt64LE i (by rw [size_usetUInt64LE]; exact h) = v := by
-  have hb (k : Nat) (hlo : i.toNat ≤ k) (hhi : k < i.toNat + 8) :
-      (a.usetUInt64LE i v h)[k]'(by rw [size_usetUInt64LE]; omega) =
-        (v >>> UInt64.ofNat ((k - i.toNat) * 8)).toUInt8 := by
-    rw [getElem_usetUInt64LE, ite_eq_left ⟨hlo, hhi⟩]
-  simp (disch := omega) only [ugetUInt64LE_eq_bytes, hb, Nat.sub_self, Nat.add_sub_cancel_left]
-  apply UInt64.eq_of_toBitVec_eq
-  bv_bit_grind
+  simp
 
 end ByteArray
 

@@ -55,12 +55,6 @@ theorem AnyVal.get_mk state t v :
     AnyVal.get t ⟨state, t, v⟩ = .ok (state, v) := by
   simp [AnyVal.get]
 
-def bvDivRiscv {n : Nat} (a b : BitVec n) : BitVec n :=
-  if b == 0 then BitVec.allOnes n else BitVec.sdiv a b
-
-def bvUdivRiscv {n : Nat} (a b : BitVec n) : BitVec n :=
-  if b == 0 then BitVec.allOnes n else a / b
-
 def bvUmulx {n : Nat} (a b : BitVec n) : BitVec n × BitVec n :=
   let p : BitVec (2 * n) := a.zeroExtend (2 * n) * b.zeroExtend (2 * n)
   (p.extractLsb' 0 n, p.extractLsb' n n)
@@ -68,6 +62,10 @@ def bvUmulx {n : Nat} (a b : BitVec n) : BitVec n × BitVec n :=
 def bvSmulx {n : Nat} (a b : BitVec n) : BitVec n × BitVec n :=
   let p : BitVec (2 * n) := a.signExtend (2 * n) * b.signExtend (2 * n)
   (p.extractLsb' 0 n, p.extractLsb' n n)
+
+def bvAddc {n : Nat} (a b : BitVec n) (cin : BitVec 1) : BitVec n × BitVec 1 :=
+  (a + b + BitVec.zeroExtend n cin,
+   BitVec.ofBool (decide (2 ^ n ≤ a.toNat + b.toNat + cin.toNat)))
 
 def bvSubb {n : Nat} (a b : BitVec n) (bin : BitVec 1) : BitVec n × BitVec 1 :=
   (a - b - BitVec.zeroExtend n bin, BitVec.ofBool (a.toNat < b.toNat + bin.toNat))
@@ -78,61 +76,13 @@ def f32ToBits (x : Float32) : BitVec 32 :=
 def f64ToBits (x : Float) : BitVec 64 :=
   if x.isNaN then 0x7ff8000000000000#64 else x.toBits.toBitVec
 
-def f32ToSi32Riscv (a : BitVec 32) : BitVec 32 :=
-  let x := Float32.ofBits (UInt32.ofBitVec a)
-  if x.isNaN || x ≥ 2147483648.0 then 0x7fffffff#32
-  else if x ≤ -2147483648.0 then 0x80000000#32
-  else x.toInt32.toBitVec
-
-def f32ToSi64Riscv (a : BitVec 32) : BitVec 64 :=
-  let x := Float32.ofBits (UInt32.ofBitVec a)
-  if x.isNaN || x ≥ 9223372036854775808.0 then 0x7fffffffffffffff#64
-  else if x ≤ -9223372036854775808.0 then 0x8000000000000000#64
-  else x.toInt64.toBitVec
-
-def f64ToSi32Riscv (a : BitVec 64) : BitVec 32 :=
-  let x := Float.ofBits (UInt64.ofBitVec a)
-  if x.isNaN || x ≥ 2147483648.0 then 0x7fffffff#32
-  else if x ≤ -2147483648.0 then 0x80000000#32
-  else x.toInt32.toBitVec
-
-def f64ToSi64Riscv (a : BitVec 64) : BitVec 64 :=
-  let x := Float.ofBits (UInt64.ofBitVec a)
-  if x.isNaN || x ≥ 9223372036854775808.0 then 0x7fffffffffffffff#64
-  else if x ≤ -9223372036854775808.0 then 0x8000000000000000#64
-  else x.toInt64.toBitVec
-
-def f32ToUi32Riscv (a : BitVec 32) : BitVec 32 :=
-  let x := Float32.ofBits (UInt32.ofBitVec a)
-  if x.isNaN || x ≥ 4294967296.0 then 0xffffffff#32
-  else if x ≤ 0.0 then 0#32
-  else x.toUInt32.toBitVec
-
-def f32ToUi64Riscv (a : BitVec 32) : BitVec 64 :=
-  let x := Float32.ofBits (UInt32.ofBitVec a)
-  if x.isNaN || x ≥ 18446744073709551616.0 then 0xffffffffffffffff#64
-  else if x ≤ 0.0 then 0#64
-  else x.toUInt64.toBitVec
-
-def f64ToUi32Riscv (a : BitVec 64) : BitVec 32 :=
-  let x := Float.ofBits (UInt64.ofBitVec a)
-  if x.isNaN || x ≥ 4294967296.0 then 0xffffffff#32
-  else if x ≤ 0.0 then 0#32
-  else x.toUInt32.toBitVec
-
-def f64ToUi64Riscv (a : BitVec 64) : BitVec 64 :=
-  let x := Float.ofBits (UInt64.ofBitVec a)
-  if x.isNaN || x ≥ 18446744073709551616.0 then 0xffffffffffffffff#64
-  else if x ≤ 0.0 then 0#64
-  else x.toUInt64.toBitVec
-
 def Op.interp {ts : List Ty} : (argts : List Ty) → Op argts ts → vars Ty.Interp argts → vars Ty.Interp ts
   | _, .const c, () => (c, ())
   -- arithmetic
   | _, .add, (a, b, ()) => (a + b, ())
   | _, .sub, (a, b, ()) => (a - b, ())
   | _, .mul, (a, b, ()) => (a * b, ())
-  | _, .sdiv, (a, b, ()) => (bvDivRiscv a b, ())
+  | _, .sdiv, (a, b, ()) => (BitVec.sdiv a b, ())
   | _, .neg, (a, ()) => (-a, ())
   | _, .umulx, (a, b, ()) =>
     let (lo, hi) := bvUmulx a b
@@ -140,7 +90,7 @@ def Op.interp {ts : List Ty} : (argts : List Ty) → Op argts ts → vars Ty.Int
   | _, .smulx, (a, b, ()) =>
     let (lo, hi) := bvSmulx a b
     (lo, hi, ())
-  | _, .udiv, (a, b, ()) => (bvUdivRiscv a b, ())
+  | _, .udiv, (a, b, ()) => (a / b, ())
   | _, .srem, (a, b, ()) => (BitVec.srem a b, ())
   | _, .urem, (a, b, ()) => (a % b, ())
   | _, @Op.ashr w, (a, b, ()) => (BitVec.sshiftRight a (b.toNat % w.bits), ())
@@ -228,18 +178,17 @@ def Op.interp {ts : List Ty} : (argts : List Ty) → Op argts ts → vars Ty.Int
   | _, .exts, (a, ()) => (f64ToBits (Float32.ofBits (UInt32.ofBitVec a)).toFloat, ())
   | _, .truncd, (a, ()) => (f32ToBits (Float.ofBits (UInt64.ofBitVec a)).toFloat32, ())
   -- int extend and truncate
-  | _, .sext, (a, ()) => (BitVec.signExtend 64 a, ())
-  | _, .zext, (a, ()) => (BitVec.zeroExtend 64 a, ())
-  | _, .trunc, (a, ()) => (BitVec.truncate 32 a, ())
+  | _, @Op.sext _ w₂, (a, ()) => (BitVec.signExtend w₂.bits a, ())
+  | _, @Op.zext _ w₂, (a, ()) => (BitVec.zeroExtend w₂.bits a, ())
   -- conversions between float and int
-  | _, @Op.ftosi .Fp32 .W32, (a, ()) => (f32ToSi32Riscv a, ())
-  | _, @Op.ftosi .Fp32 .W64, (a, ()) => (f32ToSi64Riscv a, ())
-  | _, @Op.ftosi .Fp64 .W32, (a, ()) => (f64ToSi32Riscv a, ())
-  | _, @Op.ftosi .Fp64 .W64, (a, ()) => (f64ToSi64Riscv a, ())
-  | _, @Op.ftoui .Fp32 .W32, (a, ()) => (f32ToUi32Riscv a, ())
-  | _, @Op.ftoui .Fp32 .W64, (a, ()) => (f32ToUi64Riscv a, ())
-  | _, @Op.ftoui .Fp64 .W32, (a, ()) => (f64ToUi32Riscv a, ())
-  | _, @Op.ftoui .Fp64 .W64, (a, ()) => (f64ToUi64Riscv a, ())
+  | _, @Op.ftosi .Fp32 .W32, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toInt32.toBitVec, ())
+  | _, @Op.ftosi .Fp32 .W64, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toInt64.toBitVec, ())
+  | _, @Op.ftosi .Fp64 .W32, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toInt32.toBitVec, ())
+  | _, @Op.ftosi .Fp64 .W64, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toInt64.toBitVec, ())
+  | _, @Op.ftoui .Fp32 .W32, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toUInt32.toBitVec, ())
+  | _, @Op.ftoui .Fp32 .W64, (a, ()) => ((Float32.ofBits (UInt32.ofBitVec a)).toUInt64.toBitVec, ())
+  | _, @Op.ftoui .Fp64 .W32, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toUInt32.toBitVec, ())
+  | _, @Op.ftoui .Fp64 .W64, (a, ()) => ((Float.ofBits (UInt64.ofBitVec a)).toUInt64.toBitVec, ())
   | _, @Op.sitof .W32 .Fp32, (a, ()) => (f32ToBits (Int32.ofBitVec a).toFloat32, ())
   | _, @Op.sitof .W64 .Fp32, (a, ()) => (f32ToBits (Int64.ofBitVec a).toFloat32, ())
   | _, @Op.sitof .W32 .Fp64, (a, ()) => (f64ToBits (Int32.ofBitVec a).toFloat, ())
@@ -257,8 +206,8 @@ def Op.interp {ts : List Ty} : (argts : List Ty) → Op argts ts → vars Ty.Int
   | _, .popcnt, (a, ()) => (BitVec.cpop a, ())
   -- add with carry / sub with borrow
   | _, .addc, (a, b, cin, ()) =>
-    let (c, s) := BitVec.Bitblast.adc a b (cin == 1#1)
-    (s, BitVec.ofBool c, ())
+    let (s, c) := bvAddc a b cin
+    (s, c, ())
   | _, .subb, (a, b, bin, ()) =>
     let (d, c) := bvSubb a b bin
     (d, c, ())

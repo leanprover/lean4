@@ -34,14 +34,13 @@ public theorem Op.Wp.mul {w : AluWidth} {a b : BitVec w.bits} {Q : vars Ty.Inter
     (h : Q (a * b, ())) : Op.Wp .mul (a, b, ()) Q := h
 
 public theorem Op.Wp.shl {w : AluWidth} {a b : BitVec w.bits} {Q : vars Ty.Interp [w] → Prop}
-    (h : ∀ r : BitVec w.bits, (b.toNat < w.bits → r = a <<< b.toNat) → Q (r, ())) :
-    Op.Wp .shl (a, b, ()) Q := h
+    (h : Q (a <<< (b.toNat % w.bits), ())) : Op.Wp .shl (a, b, ()) Q := h
 
 public theorem Op.Wp.eq {t : Ty} {a b : t.Interp} {Q : vars Ty.Interp [.bool] → Prop}
-    (h : Q (if a = b then 1#1 else 0#1, ())) : Op.Wp (.eq (t := t)) (a, b, ()) Q := h
+    (h : Q (.ofBool (a = b), ())) : Op.Wp (.eq (t := t)) (a, b, ()) Q := h
 
 public theorem Op.Wp.ne {t : Ty} {a b : t.Interp} {Q : vars Ty.Interp [.bool] → Prop}
-    (h : Q (if a = b then 0#1 else 1#1, ())) : Op.Wp (.ne (t := t)) (a, b, ()) Q := h
+    (h : Q (.ofBool (a ≠ b), ())) : Op.Wp (.ne (t := t)) (a, b, ()) Q := h
 
 public structure MemOp (as ts : List Ty) : Type where
   private mk ::

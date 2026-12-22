@@ -72,12 +72,6 @@ inductive FCmpOp
   | .gt => decide (b < a) | .ge => decide (b ≤ a)
   | .uno => !(a == a) || !(b == b)
 
-@[always_inline] def clampFp {α : Type} [BEq α] [LE α] [DecidableLE α]
-    (x lo hi : α) (minVal maxVal : UInt64) (cvt : α → UInt64) : UInt64 :=
-  if !(x == x) || decide (hi ≤ x) then maxVal
-  else if decide (x ≤ lo) then minVal
-  else cvt x
-
 -- `.ne` is unordered-not-equal (`true` on NaN).
 @[inline] def floatCmp (c : FCmpOp) (f : FloatFmt) (a b : UInt64) : Bool :=
   match f with
@@ -92,30 +86,19 @@ inductive FCmpOp
   | .Fp64, .Fp32 => u64OfF32 (Float.ofBits a).toFloat32
   | .Fp64, .Fp64 => u64OfF64 (Float.ofBits a)
 
--- RISC-V `FCVT.{W,L,WU,LU}` (RTZ): `NaN`/`+∞` → max, `-∞` → min, `±0` → 0.
 @[inline] def fpToSi (f : FloatFmt) (w : AluWidth) (a : UInt64) : UInt64 :=
   match f, w with
-  | .Fp32, .W32 => clampFp (Float32.ofBits a.toUInt32) (Float32.ofBits 0xcf000000)
-      (Float32.ofBits 0x4f000000) 0x80000000 0x7fffffff (fun x => x.toInt32.toUInt32.toUInt64)
-  | .Fp32, .W64 => clampFp (Float32.ofBits a.toUInt32) (Float32.ofBits 0xdf000000)
-      (Float32.ofBits 0x5f000000) 0x8000000000000000 0x7fffffffffffffff
-      (fun x => x.toInt64.toUInt64)
-  | .Fp64, .W32 => clampFp (Float.ofBits a) (Float.ofBits 0xc1e0000000000000)
-      (Float.ofBits 0x41e0000000000000) 0x80000000 0x7fffffff (fun x => x.toInt32.toUInt32.toUInt64)
-  | .Fp64, .W64 => clampFp (Float.ofBits a) (Float.ofBits 0xc3e0000000000000)
-      (Float.ofBits 0x43e0000000000000) 0x8000000000000000 0x7fffffffffffffff
-      (fun x => x.toInt64.toUInt64)
+  | .Fp32, .W32 => (Float32.ofBits a.toUInt32).toInt32.toUInt32.toUInt64
+  | .Fp32, .W64 => (Float32.ofBits a.toUInt32).toInt64.toUInt64
+  | .Fp64, .W32 => (Float.ofBits a).toInt32.toUInt32.toUInt64
+  | .Fp64, .W64 => (Float.ofBits a).toInt64.toUInt64
 
 @[inline] def fpToUi (f : FloatFmt) (w : AluWidth) (a : UInt64) : UInt64 :=
   match f, w with
-  | .Fp32, .W32 => clampFp (Float32.ofBits a.toUInt32) (Float32.ofBits 0x00000000)
-      (Float32.ofBits 0x4f800000) 0 0xffffffff (fun x => x.toUInt32.toUInt64)
-  | .Fp32, .W64 => clampFp (Float32.ofBits a.toUInt32) (Float32.ofBits 0x00000000)
-      (Float32.ofBits 0x5f800000) 0 0xffffffffffffffff (fun x => x.toUInt64)
-  | .Fp64, .W32 => clampFp (Float.ofBits a) (Float.ofBits 0x0000000000000000)
-      (Float.ofBits 0x41f0000000000000) 0 0xffffffff (fun x => x.toUInt32.toUInt64)
-  | .Fp64, .W64 => clampFp (Float.ofBits a) (Float.ofBits 0x0000000000000000)
-      (Float.ofBits 0x43f0000000000000) 0 0xffffffffffffffff (fun x => x.toUInt64)
+  | .Fp32, .W32 => (Float32.ofBits a.toUInt32).toUInt32.toUInt64
+  | .Fp32, .W64 => (Float32.ofBits a.toUInt32).toUInt64
+  | .Fp64, .W32 => (Float.ofBits a).toUInt32.toUInt64
+  | .Fp64, .W64 => (Float.ofBits a).toUInt64
 
 @[inline] def uiToFp (w : AluWidth) (f : FloatFmt) (a : UInt64) : UInt64 :=
   match w, f with

@@ -5,7 +5,10 @@ srcDir = ".."
 [[lean_lib]]
 name = "LAsm"
 globs = [
+  "LAsm.BitVec",
   "LAsm.ByteInterp.*",
+  "LAsm.FloatFmt",
+  "LAsm.FloatFmtLemmas",
   "LAsm.Impl.+",
   "LAsm.Mem",
   "LAsm.MemCfg.+",

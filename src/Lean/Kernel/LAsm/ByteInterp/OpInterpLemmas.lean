@@ -23,13 +23,6 @@ namespace LAsm.ByteInterp
   | .sgt => BitVec.slt b a
   | .sge => BitVec.sle b a
 
-@[expose] def sdivOk {n : Nat} (a b : BitVec n) : Bool :=
-  b != 0 && !(a == BitVec.intMin n && b == BitVec.allOnes n)
-
-@[simp] theorem sdivOk_eq_true {n : Nat} {a b : BitVec n} :
-    sdivOk a b = true ↔ b ≠ 0 ∧ ¬(a = BitVec.intMin n ∧ b = BitVec.allOnes n) := by
-  grind [sdivOk]
-
 @[expose] def addcSum {n : Nat} (a b : BitVec n) (c : BitVec 1) : BitVec n :=
   BitVec.ofNat n (a.toNat + b.toNat + c.toNat)
 
@@ -108,10 +101,6 @@ theorem alignMask_and_toBitVec (x : UInt64) {alignLog2 : UInt8} (hlog : alignLog
   · simp [hi, hki, show alignLog2.toNat + (i - alignLog2.toNat) = i by omega, BitVec.getLsbD]
   · simp [hi, hki]
 
-private theorem u64_and_allOnes (v : UInt64) : v &&& 0xffffffffffffffff = v :=
-  UInt64.toNat.inj (by
-    simpa [aluMask, Nat.mod_eq_of_lt v.toNat_lt_size] using u64_and_mask_toNat .W64 v)
-
 theorem encInt_toNat (w : AluWidth) (x : BitVec w.bits) : (encInt w x).toNat = x.toNat := by
   cases w with
   | W32 =>
@@ -127,24 +116,6 @@ theorem encInt_toNat (w : AluWidth) (x : BitVec w.bits) : (encInt w x).toNat = x
     rw [encInt_toNat, show 32 = AluWidth.W32.bits from rfl, Nat.mod_eq_of_lt x.isLt]
   | W64 => rfl
 
-private theorem encInt_decInt (w : AluWidth) (v : UInt64) :
-    encInt w (decInt w v) = v &&& aluMask w := by
-  cases w with
-  | W32 =>
-    apply UInt64.toNat.inj
-    rw [encInt_toNat, u64_and_mask_toNat .W32 v]
-    rfl
-  | W64 => exact (u64_and_allOnes v).symm
-
-theorem encInt_decInt_of_lt {w : AluWidth} {v : UInt64} (hv : v.toNat < 2 ^ w.bits) :
-    encInt w (decInt w v) = v := by
-  rw [encInt_decInt]
-  exact UInt64.toNat.inj (by rw [u64_and_mask_toNat, Nat.mod_eq_of_lt hv])
-
-theorem encInt_decInt_of_mask {w : AluWidth} {v : UInt64} (hv : v &&& aluMask w = v) :
-    encInt w (decInt w v) = v := by
-  rw [encInt_decInt, hv]
-
 private theorem encInt_inj {w : AluWidth} {x y : BitVec w.bits}
     (h : encInt w x = encInt w y) : x = y := by
   have := congrArg (decInt w) h
@@ -155,13 +126,6 @@ private theorem encInt_beq_iff (w : AluWidth) (x y : BitVec w.bits) :
   apply Bool.eq_iff_iff.mpr
   rw [beq_iff_eq, beq_iff_eq]
   exact ⟨encInt_inj, congrArg _⟩
-
-theorem encInt_zero (w : AluWidth) : encInt w (0#(w.bits)) = 0 :=
-  UInt64.toNat.inj (by simp [encInt_toNat])
-
-private theorem encInt_eq_zero_iff (w : AluWidth) (x : BitVec w.bits) :
-    (encInt w x == 0) = (x == 0#(w.bits)) := by
-  rw [← encInt_zero w, encInt_beq_iff]
 
 private theorem u64_shr_toNat (x k : UInt64) (hk : k.toNat < 64) :
     (x >>> k).toNat = x.toNat / 2 ^ k.toNat := by
@@ -244,59 +208,46 @@ private theorem u64_and_pow_sub_one {m : UInt64} (k : Nat) (hm : m.toNat = 2 ^ k
     (v : UInt64) : (v &&& m).toNat = v.toNat % 2 ^ k := by
   rw [UInt64.toNat_and, hm, Nat.and_two_pow_sub_one_eq_mod]
 
-private theorem encInt_u32_and_31 (b : BitVec 32) (hb : b.toNat < 32) :
-    encInt .W32 b &&& 31 = encInt .W32 b :=
-  UInt64.toNat.inj (by rw [u64_and_pow_sub_one 5 (by decide), encInt_toNat, Nat.mod_eq_of_lt hb])
+theorem encInt_u64_shl (a b : BitVec 64) :
+    encInt .W64 a <<< encInt .W64 b = encInt .W64 (a <<< (b.toNat % 64)) := by
+  grind [encInt]
 
-theorem encInt_u64_shl (a b : BitVec 64) (hb : b.toNat < 64) :
-    encInt .W64 a <<< encInt .W64 b = encInt .W64 (a <<< b) :=
-  UInt64.toNat.inj (by
-    simp only [UInt64.toNat_shiftLeft, encInt_toNat, Nat.mod_eq_of_lt hb,
-      BitVec.shiftLeft_eq', BitVec.toNat_shiftLeft, AluWidth.bits, AluWidth.bytes])
+theorem encInt_u32_shl_mask31 (a b : BitVec 32) :
+    (encInt .W32 a <<< (encInt .W32 b &&& 31)) &&& 0xffffffff =
+      encInt .W32 (a <<< (b.toNat % 32)) := by
+  grind [encInt]
 
-theorem encInt_u32_shl_mask31 (a b : BitVec 32) (hb : b.toNat < 32) :
-    (encInt .W32 a <<< (encInt .W32 b &&& 31)) &&& 0xffffffff = encInt .W32 (a <<< b) := by
-  rw [encInt_u32_and_31 b hb]
-  apply UInt64.toNat.inj
-  simp only [u64_and_fff_toNat, UInt64.toNat_shiftLeft, encInt_toNat,
-    Nat.mod_eq_of_lt (by omega : b.toNat < 64), BitVec.shiftLeft_eq', BitVec.toNat_shiftLeft]
-  exact Nat.mod_mod_of_dvd _ ⟨2 ^ 32, by decide⟩
+theorem encInt_u64_lshr (a b : BitVec 64) :
+    encInt .W64 a >>> encInt .W64 b = encInt .W64 (a >>> (b.toNat % 64)) := by
+  grind [encInt]
 
-theorem encInt_u64_lshr (a b : BitVec 64) (hb : b.toNat < 64) :
-    encInt .W64 a >>> encInt .W64 b = encInt .W64 (a >>> b) :=
-  UInt64.toNat.inj (by
-    simp only [UInt64.toNat_shiftRight, encInt_toNat, Nat.mod_eq_of_lt hb,
-      BitVec.ushiftRight_eq', BitVec.toNat_ushiftRight])
+theorem encInt_u32_lshr_mask31 (a b : BitVec 32) :
+    encInt .W32 a >>> (encInt .W32 b &&& 31) = encInt .W32 (a >>> (b.toNat % 32)) := by
+  grind [encInt]
 
-theorem encInt_u32_lshr_mask31 (a b : BitVec 32) (hb : b.toNat < 32) :
-    encInt .W32 a >>> (encInt .W32 b &&& 31) = encInt .W32 (a >>> b) := by
-  rw [encInt_u32_and_31 b hb]
-  exact UInt64.toNat.inj (by
-    simp only [UInt64.toNat_shiftRight, encInt_toNat,
-      Nat.mod_eq_of_lt (by omega : b.toNat < 64), BitVec.ushiftRight_eq', BitVec.toNat_ushiftRight])
-
-theorem encInt_u32_lshr_lt (a : BitVec 32) (b : UInt64) : (encInt .W32 a >>> b).toNat < 2 ^ 32 := by
-  rw [UInt64.toNat_shiftRight, Nat.shiftRight_eq_div_pow, encInt_toNat]
-  exact Nat.lt_of_le_of_lt (Nat.div_le_self _ _) a.isLt
-
-theorem interpAshr64_eq (a b : BitVec 64) (hb : b.toNat < 64) :
-    interpAshr64 (encInt .W64 a) (encInt .W64 b) = encInt .W64 (BitVec.sshiftRight a b.toNat) := by
+theorem interpAshr64_eq (a b : BitVec 64) :
+    interpAshr64 (encInt .W64 a) (encInt .W64 b) =
+      encInt .W64 (BitVec.sshiftRight a (b.toNat % 64)) := by
   unfold interpAshr64
-  have hm : encInt .W64 b &&& 63 = UInt64.ofNat b.toNat :=
+  have hlt : b.toNat % 64 < 64 := Nat.mod_lt _ (by decide)
+  have hm : encInt .W64 b &&& 63 = UInt64.ofNat (b.toNat % 64) :=
     UInt64.toNat.inj (by
       rw [u64_and_pow_sub_one 6 (by decide), encInt_toNat, UInt64.toNat_ofNat',
-        Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt (by omega)])
+        Nat.mod_eq_of_lt (by omega : b.toNat % 64 < 2 ^ 64)])
   rw [hm]
   apply UInt64.eq_of_toBitVec_eq
-  rw [Int64.toBitVec_toUInt64, u64_toBitVec_ashr_ofNat _ hb]
+  rw [Int64.toBitVec_toUInt64, u64_toBitVec_ashr_ofNat _ hlt]
   rfl
 
-theorem interpAshr32_eq (a b : BitVec 32) (hb : b.toNat < 32) :
-    interpAshr32 (encInt .W32 a) (encInt .W32 b) = encInt .W32 (BitVec.sshiftRight a b.toNat) := by
+theorem interpAshr32_eq (a b : BitVec 32) :
+    interpAshr32 (encInt .W32 a) (encInt .W32 b) =
+      encInt .W32 (BitVec.sshiftRight a (b.toNat % 32)) := by
   unfold interpAshr32
-  have h32b : (32 + (encInt .W32 b &&& 31) : UInt64) = UInt64.ofNat (32 + b.toNat) := by
-    rw [encInt_u32_and_31 b hb]
-    exact UInt64.toNat.inj (by simp [encInt_toNat])
+  have hlt : b.toNat % 32 < 32 := Nat.mod_lt _ (by decide)
+  have h32b : (32 + (encInt .W32 b &&& 31) : UInt64) = UInt64.ofNat (32 + b.toNat % 32) := by
+    have hm : (encInt .W32 b &&& 31).toNat = b.toNat % 32 := by
+      rw [u64_and_pow_sub_one 5 (by decide), encInt_toNat]
+    exact UInt64.toNat.inj (by simp [UInt64.toNat_add, hm])
   rw [h32b]
   apply UInt64.eq_of_toBitVec_eq
   rw [UInt64.toBitVec_and, Int64.toBitVec_toUInt64, u64_toBitVec_ashr_ofNat _ (by omega),
@@ -305,9 +256,6 @@ theorem interpAshr32_eq (a b : BitVec 32) (hb : b.toNat < 32) :
     show (0xffffffff : UInt64).toBitVec = BitVec.ofNat 64 (2 ^ 32 - 1) by decide]
   dsimp only [encInt]
   bv_bit_grind
-
-theorem interpAshr32_and_mask (a b : UInt64) : interpAshr32 a b &&& 0xffffffff = interpAshr32 a b :=
-  UInt64.toNat.inj (by rw [u64_and_fff_toNat, interpAshr32, u64_and_fff_toNat, Nat.mod_mod])
 
 theorem interpCmpW_eq_interpCmp (c : CmpOp) (w : AluWidth) (a b : BitVec w.bits) :
     interpCmpW (CmpOp.toCode c) w (encInt w a) (encInt w b) = encBool (interpCmp c a b) := by
@@ -337,21 +285,6 @@ theorem encInt_udiv (w : AluWidth) (a b : BitVec w.bits) :
 theorem encInt_urem (w : AluWidth) (a b : BitVec w.bits) :
     encInt w a % encInt w b = encInt w (a % b) :=
   UInt64.toNat.inj (by simp only [UInt64.toNat_mod, encInt_toNat, BitVec.toNat_umod])
-
-theorem sdivOkU64_eq_sdivOk (w : AluWidth) (a b : BitVec w.bits) :
-    sdivOkU64 w (encInt w a) (encInt w b) = sdivOk a b := by
-  have hb0 : (encInt w b != 0) = (b != 0) := by simp [bne, encInt_eq_zero_iff]
-  cases w
-  · rw [sdivOkU64, sdivOk, hb0,
-      show (0x80000000 : UInt64) = encInt .W32 (BitVec.intMin 32) by decide,
-      show (0xffffffff : UInt64) = encInt .W32 (BitVec.allOnes 32) by decide,
-      encInt_beq_iff, encInt_beq_iff]
-    rfl
-  · rw [sdivOkU64, sdivOk, hb0,
-      show (0x8000000000000000 : UInt64) = encInt .W64 (BitVec.intMin 64) by decide,
-      show (0xffffffffffffffff : UInt64) = encInt .W64 (BitVec.allOnes 64) by decide,
-      encInt_beq_iff, encInt_beq_iff]
-    rfl
 
 theorem boolOfBit1_ofBool (b : Bool) : boolOfBit1 (BitVec.ofBool b) = b := by
   cases b <;> rfl

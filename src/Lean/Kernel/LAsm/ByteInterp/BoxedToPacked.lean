@@ -1294,7 +1294,7 @@ private theorem divRem_wp_inv {P : Boxed.Prog} {a : Boxed.State} {d aS bS : Slot
       frame := Boxed.frameSet a.frame d
         (interpDivRem t w (Boxed.frameGet a.frame aS) (Boxed.frameGet a.frame bS)) } := by
   rcases u8_cases_0_3 ht with rfl | rfl | rfl | rfl <;>
-    simpa only [Boxed.slowWp, interpDivRem] using h.2
+    simpa only [Boxed.slowWp, interpDivRem] using h
 
 private def interpBitUn (t : UInt8) (w : AluWidth) (va : UInt64) : UInt64 :=
   match t with

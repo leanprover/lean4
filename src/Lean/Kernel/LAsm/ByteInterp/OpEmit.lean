@@ -46,20 +46,6 @@ theorem encTy_u32 (v : BitVec 32) : encTy (t := AluWidth.W32) v = encInt .W32 v 
 theorem encTy_u64 (v : BitVec 64) : encTy (t := AluWidth.W64) v = encInt .W64 v :=
   UInt64.toNat.inj (by simp [encTy_toNat, encInt_toNat])
 
-theorem encTy_decTy_int_of_lt {w : AluWidth} {v : UInt64} (hv : w = .W32 → v.toNat < 2 ^ 32) :
-    encTy (decTy w v) = v := by
-  cases w <;> apply UInt64.toNat.inj <;> simp [encTy_toNat, decTy]
-  exact hv rfl
-
-theorem encTy_decTy_fp_of_lt {f : FloatFmt} {v : UInt64} (hv : f = .Fp32 → v.toNat < 2 ^ 32) :
-    encTy (decTy f v) = v := by
-  cases f <;> apply UInt64.toNat.inj <;> simp [encTy_toNat, decTy]
-  exact hv rfl
-
-theorem encTy_decTy_encInt (w : AluWidth) (v : BitVec w.bits) :
-    encTy (decTy w (encInt w v)) = encInt w v :=
-  encTy_decTy_int_of_lt (fun hw => by subst hw; rw [encInt_toNat]; exact v.isLt)
-
 theorem encTy_encBool (b : Bool) : encTy (t := .bool) (BitVec.ofBool b) = encBool b := by
   cases b <;> decide
 
@@ -286,9 +272,15 @@ def emitOp (dst tmp : Nat) {as ts : List Ty} (op : Op as ts)
   | @Op.fge f, (a, b, ()) => emitBinMat tmp a b (fun sa sb => .fp (.cmp .ge f d sa sb))
   | .exts, (a, ()) => emitUnMat tmp a (fun sa => .fp (.cvt .Fp32 .Fp64 d sa))
   | .truncd, (a, ()) => emitUnMat tmp a (fun sa => .fp (.cvt .Fp64 .Fp32 d sa))
-  | .sext, (a, ()) => emitUnMat tmp a (fun sa => .hot (.extNarrow d sa .W64 .W32 true))
-  | .zext, (a, ()) => (emitCopyTo dst a, max tmp (dst + 1))
-  | .trunc, (a, ()) => emitUnMat tmp a (fun sa => .hot (.andi d sa 0xffffffff))
+  | @Op.sext w₁ w₂, (a, ()) =>
+    match w₁, w₂ with
+    | .W32, .W64 => emitUnMat tmp a (fun sa => .hot (.extNarrow d sa .W64 .W32 true))
+    | .W64, .W32 => emitUnMat tmp a (fun sa => .hot (.andi d sa 0xffffffff))
+    | .W32, .W32 | .W64, .W64 => (emitCopyTo dst a, max tmp (dst + 1))
+  | @Op.zext w₁ w₂, (a, ()) =>
+    match w₁, w₂ with
+    | .W64, .W32 => emitUnMat tmp a (fun sa => .hot (.andi d sa 0xffffffff))
+    | .W32, .W64 | .W32, .W32 | .W64, .W64 => (emitCopyTo dst a, max tmp (dst + 1))
   | @Op.ftosi f w, (a, ()) => emitUnMat tmp a (fun sa => .fp (.fptosi f w d sa))
   | @Op.ftoui f w, (a, ()) => emitUnMat tmp a (fun sa => .fp (.fptoui f w d sa))
   | @Op.sitof w f, (a, ()) => emitUnMat tmp a (fun sa => .fp (.sitofp w f d sa))
@@ -298,8 +290,10 @@ def emitOp (dst tmp : Nat) {as ts : List Ty} (op : Op as ts)
   | @Op.clz w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 0))
   | @Op.ctz w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 1))
   | @Op.popcnt w, (a, ()) => emitUnMat tmp a (fun sa => .slow (.bitUn d sa w 2))
-  | @Op.addc w, (a, b, c, ()) => emitTriMat tmp a b c (fun sa sb sc => .hot (.addc d d1 sa sb sc w))
-  | @Op.subb w, (a, b, c, ()) => emitTriMat tmp a b c (fun sa sb sc => .hot (.subb d d1 sa sb sc w))
+  | @Op.addc w, (a, b, c, ()) =>
+    emitTriMat tmp a b c (fun sa sb sc => .hot (.addc d d1 sa sb sc w))
+  | @Op.subb w, (a, b, c, ()) =>
+    emitTriMat tmp a b c (fun sa sb sc => .hot (.subb d d1 sa sb sc w))
 
 def emitMemOp (dst tmp : Nat) {as ts : List Ty} (op : MemOp as ts)
     (args : vars (Arg CompileVal) as) : List Instr × Nat :=
@@ -435,12 +429,7 @@ theorem materializeArg_sound {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat
     cases cv with
     | slot sl =>
       exact .done ⟨OpPost.refl s tmp, Nat.lt_of_lt_of_le hr.1 hdt, hr.2⟩
-    | roAddr off =>
-      have hu := u16_ofNat_toNat (n := tmp) (by simp [materializeArg] at hms; omega)
-      refine (ev_step1_dst (depth := tmp) hsz hslice (Nat.le_refl _)
-        (by simp [materializeArg] at hms; omega) hfl rfl).mono ?_
-      rintro s' ⟨hp, hg⟩; exact ⟨hp, by simp [materializeArg]; omega, hg.trans hr⟩
-    | rwAddr off =>
+    | roAddr _ | rwAddr _ =>
       have hu := u16_ofNat_toNat (n := tmp) (by simp [materializeArg] at hms; omega)
       refine (ev_step1_dst (depth := tmp) hsz hslice (Nat.le_refl _)
         (by simp [materializeArg] at hms; omega) hfl rfl).mono ?_
@@ -469,10 +458,7 @@ theorem emitCopyTo_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst : Nat} {t
         exact .done ⟨OpPost.refl s dst, this ▸ hr.2⟩
       · refine (ev_step1_dst hsz hslice (Nat.le_refl _) hdst hfl rfl).mono ?_
         rintro s' ⟨hp, hg⟩; exact ⟨hp, hg.trans hr.2⟩
-    | roAddr off =>
-      refine (ev_step1_dst hsz hslice (Nat.le_refl _) hdst hfl rfl).mono ?_
-      rintro s' ⟨hp, hg⟩; exact ⟨hp, hg.trans hr⟩
-    | rwAddr off =>
+    | roAddr _ | rwAddr _ =>
       refine (ev_step1_dst hsz hslice (Nat.le_refl _) hdst hfl rfl).mono ?_
       rintro s' ⟨hp, hg⟩; exact ⟨hp, hg.trans hr⟩
 
@@ -690,90 +676,6 @@ private theorem runBin {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t�
   rw [hp2.pcEq]
   simpa [List.length_append] using codeSliceAt_append_right hslice
 
-private theorem runUn1 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {t tR : Ty}
-    {a : Arg CompileVal t} {va : Arg Ty.Interp t} {f : Slot → Instr} {vR : UInt64} {r : tR.Interp}
-    {Q : vars Ty.Interp [tR] → Prop}
-    (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + 1 ≤ tmp)
-    (hms : (emitUnMat tmp a f).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
-    (hslice : CodeSliceAt P.code s.pc.toNat (emitUnMat tmp a f).1)
-    (ha : Arg.Forall₂ (ValRel P s.frame depth) t a va)
-    (hi : ∀ s1 : Boxed.State, Boxed.frameGet s1.frame (materializeArg tmp a).1 = encTy va.eval →
-      Boxed.instrWp P s1 (f (materializeArg tmp a).1)
-        (· = { s1 with pc := s1.pc + 1, frame := Boxed.frameSet s1.frame (UInt16.ofNat dst) vR }))
-    (henc : encTy r = vR) (hq : Q (r, ())) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitUnMat tmp a f).1.length depth s.m ∧
-      ∃ res, SlotsMatch s'.frame dst res ∧ Q res) s := by
-  simp only [emitUnMat, List.length_append, List.length_singleton] at hms hslice ⊢
-  refine (materializeArg_sound hsz (by omega) hms hfl (codeSliceAt_append_left hslice) ha).trans ?_
-  rintro s1 ⟨hp1, _, hga⟩
-  have hsl : CodeSliceAt P.code s1.pc.toNat [f (materializeArg tmp a).1] := by
-    rw [hp1.pcEq]; exact codeSliceAt_append_right hslice
-  have htmp : tmp ≤ s.frame.length := Nat.le_trans (materializeArg_ge tmp a) hms
-  refine (ev_step1_dst (depth := depth) hsz hsl hdd
-    (by rw [hp1.frameLen]; omega)
-    (by rw [hp1.frameLen]; exact hfl) (hi s1 hga)).mono ?_
-  rintro s2 ⟨hp2, hg2⟩
-  exact ⟨(hp1.weaken (by omega)).trans (hp1.memEq ▸ hp2),
-    (r, ()), ⟨hg2.trans henc.symm, trivial⟩, hq⟩
-
-private theorem runBin1 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {t₁ t₂ tR : Ty}
-    {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
-    {vR : UInt64} {r : tR.Interp} {Q : vars Ty.Interp [tR] → Prop}
-    (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + 1 ≤ tmp)
-    (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
-    (hslice : CodeSliceAt P.code s.pc.toNat (emitBinMat tmp a b f).1)
-    (ha : Arg.Forall₂ (ValRel P s.frame depth) t₁ a va)
-    (hb : Arg.Forall₂ (ValRel P s.frame depth) t₂ b vb)
-    (hi : ∀ s2 : Boxed.State, Boxed.frameGet s2.frame (materializeArg tmp a).1 = encTy va.eval →
-      Boxed.frameGet s2.frame (materializeArg (materializeArg tmp a).2.2 b).1 = encTy vb.eval →
-      Boxed.instrWp P s2
-        (f (materializeArg tmp a).1 (materializeArg (materializeArg tmp a).2.2 b).1)
-        (· = { s2 with pc := s2.pc + 1, frame := Boxed.frameSet s2.frame (UInt16.ofNat dst) vR }))
-    (henc : encTy r = vR) (hq : Q (r, ())) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitBinMat tmp a b f).1.length depth s.m ∧
-      ∃ res, SlotsMatch s'.frame dst res ∧ Q res) s := by
-  have ht := emitBinMat_ge tmp a b f
-  refine (runBin hsz (by omega) hms hfl hslice ha hb).trans ?_
-  rintro s2 ⟨hp2, hga, hgb, hsl⟩
-  refine (ev_step1_dst (depth := depth) hsz hsl hdd
-    (by rw [hp2.frameLen]; omega) (by rw [hp2.frameLen]; exact hfl) (hi s2 hga hgb)).mono ?_
-  rintro s3 ⟨hp3, hg3⟩
-  exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
-    (r, ()), ⟨hg3.trans henc.symm, trivial⟩, hq⟩
-
-private theorem runBin2 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
-    {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
-    {v0 v1 : UInt64} {r0 : t0.Interp} {r1 : t1.Interp} {Q : vars Ty.Interp [t0, t1] → Prop}
-    (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + 2 ≤ tmp)
-    (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
-    (hslice : CodeSliceAt P.code s.pc.toNat (emitBinMat tmp a b f).1)
-    (ha : Arg.Forall₂ (ValRel P s.frame depth) t₁ a va)
-    (hb : Arg.Forall₂ (ValRel P s.frame depth) t₂ b vb)
-    (hi : ∀ s2 : Boxed.State, Boxed.frameGet s2.frame (materializeArg tmp a).1 = encTy va.eval →
-      Boxed.frameGet s2.frame (materializeArg (materializeArg tmp a).2.2 b).1 = encTy vb.eval →
-      Boxed.instrWp P s2
-        (f (materializeArg tmp a).1 (materializeArg (materializeArg tmp a).2.2 b).1)
-        (· = { s2 with
-          pc := s2.pc + 1
-          frame := Boxed.frameSet (Boxed.frameSet s2.frame (UInt16.ofNat dst) v0)
-            (UInt16.ofNat (dst + 1)) v1 }))
-    (he0 : encTy r0 = v0) (he1 : encTy r1 = v1) (hq : Q (r0, r1, ())) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitBinMat tmp a b f).1.length depth s.m ∧
-      ∃ res, SlotsMatch s'.frame dst res ∧ Q res) s := by
-  have ht := emitBinMat_ge tmp a b f
-  refine (runBin hsz (by omega) hms hfl hslice ha hb).trans ?_
-  rintro s2 ⟨hp2, hga, hgb, hsl⟩
-  refine (ev_step2_dst (depth := depth) hsz hsl hdd
-    (by rw [hp2.frameLen]; omega) (by rw [hp2.frameLen]; exact hfl) (hi s2 hga hgb)).mono ?_
-  rintro s3 ⟨hp3, hg0, hg1⟩
-  exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
-    (r0, r1, ()), ⟨hg0.trans he0.symm, hg1.trans he1.symm, trivial⟩, hq⟩
-
 private theorem runTri {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t₁ t₂ t₃ : Ty}
     {a : Arg CompileVal t₁} {b : Arg CompileVal t₂} {c : Arg CompileVal t₃}
     {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {vc : Arg Ty.Interp t₃}
@@ -814,13 +716,97 @@ private theorem runTri {P : Boxed.Prog} {s : Boxed.State} {depth tmp : Nat} {t�
   rw [hp3.pcEq, hp2.pcEq]
   simpa [List.length_append, Nat.add_assoc] using codeSliceAt_append_right hslice
 
-private theorem runTri1 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
-    {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂} {c : Arg CompileVal t₃}
-    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {vc : Arg Ty.Interp t₃}
-    {f : Slot → Slot → Slot → Instr} {vR : UInt64} {r : tR.Interp}
+private abbrev OpOk (P : Boxed.Prog) (s : Boxed.State) (depth dst len : Nat) {ts : List Ty}
+    (Q : vars Ty.Interp ts → Prop) : Prop :=
+  Eventually (Boxed.stepWp P) (fun s' =>
+    OpPost s s' len depth s.m ∧ ∃ res, SlotsMatch s'.frame dst res ∧ Q res) s
+
+private abbrev Next1 (s : Boxed.State) (dst : Nat) (v : UInt64) : Boxed.State :=
+  { s with pc := s.pc + 1, frame := Boxed.frameSet s.frame (UInt16.ofNat dst) v }
+
+private abbrev Next2 (s : Boxed.State) (dst : Nat) (v0 v1 : UInt64) : Boxed.State :=
+  { s with
+    pc := s.pc + 1
+    frame := Boxed.frameSet (Boxed.frameSet s.frame (UInt16.ofNat dst) v0)
+      (UInt16.ofNat (dst + 1)) v1 }
+
+section RunOps
+variable {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
+variable (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hfl : s.frame.length ≤ 65536)
+include hsz hdd hfl
+
+private theorem runUn1 {t tR : Ty} {a : Arg CompileVal t} {va : Arg Ty.Interp t} {f : Slot → Instr}
+    {vR : UInt64} {r : tR.Interp} {Q : vars Ty.Interp [tR] → Prop}
+    (hdt : dst + 1 ≤ tmp) (hms : (emitUnMat tmp a f).2 ≤ s.frame.length)
+    (hslice : CodeSliceAt P.code s.pc.toNat (emitUnMat tmp a f).1)
+    (ha : Arg.Forall₂ (ValRel P s.frame depth) t a va)
+    (hi : ∀ s1 : Boxed.State, Boxed.frameGet s1.frame (materializeArg tmp a).1 = encTy va.eval →
+      Boxed.instrWp P s1 (f (materializeArg tmp a).1) (· = Next1 s1 dst vR))
+    (henc : encTy r = vR) (hq : Q (r, ())) :
+    OpOk P s depth dst (emitUnMat tmp a f).1.length Q := by
+  simp only [emitUnMat, List.length_append, List.length_singleton] at hms hslice ⊢
+  refine (materializeArg_sound hsz (by omega) hms hfl (codeSliceAt_append_left hslice) ha).trans ?_
+  rintro s1 ⟨hp1, _, hga⟩
+  have hsl : CodeSliceAt P.code s1.pc.toNat [f (materializeArg tmp a).1] := by
+    rw [hp1.pcEq]; exact codeSliceAt_append_right hslice
+  have htmp : tmp ≤ s.frame.length := Nat.le_trans (materializeArg_ge tmp a) hms
+  refine (ev_step1_dst (depth := depth) hsz hsl hdd
+    (by rw [hp1.frameLen]; omega) (by rw [hp1.frameLen]; exact hfl) (hi s1 hga)).mono ?_
+  rintro s2 ⟨hp2, hg2⟩
+  exact ⟨(hp1.weaken (by omega)).trans (hp1.memEq ▸ hp2),
+    (r, ()), ⟨hg2.trans henc.symm, trivial⟩, hq⟩
+
+private theorem runBin1 {t₁ t₂ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
+    {vR : UInt64} {r : tR.Interp} {Q : vars Ty.Interp [tR] → Prop}
+    (hdt : dst + 1 ≤ tmp) (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length)
+    (hslice : CodeSliceAt P.code s.pc.toNat (emitBinMat tmp a b f).1)
+    (ha : Arg.Forall₂ (ValRel P s.frame depth) t₁ a va)
+    (hb : Arg.Forall₂ (ValRel P s.frame depth) t₂ b vb)
+    (hi : ∀ s2 : Boxed.State, Boxed.frameGet s2.frame (materializeArg tmp a).1 = encTy va.eval →
+      Boxed.frameGet s2.frame (materializeArg (materializeArg tmp a).2.2 b).1 = encTy vb.eval →
+      Boxed.instrWp P s2
+        (f (materializeArg tmp a).1 (materializeArg (materializeArg tmp a).2.2 b).1)
+        (· = Next1 s2 dst vR))
+    (henc : encTy r = vR) (hq : Q (r, ())) :
+    OpOk P s depth dst (emitBinMat tmp a b f).1.length Q := by
+  have ht := emitBinMat_ge tmp a b f
+  refine (runBin hsz (by omega) hms hfl hslice ha hb).trans ?_
+  rintro s2 ⟨hp2, hga, hgb, hsl⟩
+  refine (ev_step1_dst (depth := depth) hsz hsl hdd
+    (by rw [hp2.frameLen]; omega) (by rw [hp2.frameLen]; exact hfl) (hi s2 hga hgb)).mono ?_
+  rintro s3 ⟨hp3, hg3⟩
+  exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
+    (r, ()), ⟨hg3.trans henc.symm, trivial⟩, hq⟩
+
+private theorem runBin2 {t₁ t₂ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+    {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂} {f : Slot → Slot → Instr}
+    {v0 v1 : UInt64} {r0 : t0.Interp} {r1 : t1.Interp} {Q : vars Ty.Interp [t0, t1] → Prop}
+    (hdt : dst + 2 ≤ tmp) (hms : (emitBinMat tmp a b f).2 ≤ s.frame.length)
+    (hslice : CodeSliceAt P.code s.pc.toNat (emitBinMat tmp a b f).1)
+    (ha : Arg.Forall₂ (ValRel P s.frame depth) t₁ a va)
+    (hb : Arg.Forall₂ (ValRel P s.frame depth) t₂ b vb)
+    (hi : ∀ s2 : Boxed.State, Boxed.frameGet s2.frame (materializeArg tmp a).1 = encTy va.eval →
+      Boxed.frameGet s2.frame (materializeArg (materializeArg tmp a).2.2 b).1 = encTy vb.eval →
+      Boxed.instrWp P s2
+        (f (materializeArg tmp a).1 (materializeArg (materializeArg tmp a).2.2 b).1)
+        (· = Next2 s2 dst v0 v1))
+    (he0 : encTy r0 = v0) (he1 : encTy r1 = v1) (hq : Q (r0, r1, ())) :
+    OpOk P s depth dst (emitBinMat tmp a b f).1.length Q := by
+  have ht := emitBinMat_ge tmp a b f
+  refine (runBin hsz (by omega) hms hfl hslice ha hb).trans ?_
+  rintro s2 ⟨hp2, hga, hgb, hsl⟩
+  refine (ev_step2_dst (depth := depth) hsz hsl hdd
+    (by rw [hp2.frameLen]; omega) (by rw [hp2.frameLen]; exact hfl) (hi s2 hga hgb)).mono ?_
+  rintro s3 ⟨hp3, hg0, hg1⟩
+  exact ⟨by simpa [emitBinMat, List.length_append, Nat.add_assoc] using hp2.trans (hp2.memEq ▸ hp3),
+    (r0, r1, ()), ⟨hg0.trans he0.symm, hg1.trans he1.symm, trivial⟩, hq⟩
+
+private theorem runTri1 {t₁ t₂ t₃ tR : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+    {c : Arg CompileVal t₃} {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
+    {vc : Arg Ty.Interp t₃} {f : Slot → Slot → Slot → Instr} {vR : UInt64} {r : tR.Interp}
     {Q : vars Ty.Interp [tR] → Prop}
-    (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + 1 ≤ tmp)
-    (hms : (emitTriMat tmp a b c f).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
+    (hdt : dst + 1 ≤ tmp) (hms : (emitTriMat tmp a b c f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitTriMat tmp a b c f).1)
     (ha : Arg.Forall₂ (ValRel P s.frame depth) t₁ a va)
     (hb : Arg.Forall₂ (ValRel P s.frame depth) t₂ b vb)
@@ -833,11 +819,9 @@ private theorem runTri1 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
       Boxed.instrWp P s3 (f (materializeArg tmp a).1
         (materializeArg (materializeArg tmp a).2.2 b).1
         (materializeArg (materializeArg (materializeArg tmp a).2.2 b).2.2 c).1)
-        (· = { s3 with pc := s3.pc + 1, frame := Boxed.frameSet s3.frame (UInt16.ofNat dst) vR }))
+        (· = Next1 s3 dst vR))
     (henc : encTy r = vR) (hq : Q (r, ())) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitTriMat tmp a b c f).1.length depth s.m ∧
-      ∃ res, SlotsMatch s'.frame dst res ∧ Q res) s := by
+    OpOk P s depth dst (emitTriMat tmp a b c f).1.length Q := by
   have ht := emitTriMat_ge tmp a b c f
   refine (runTri hsz (by omega) hms hfl hslice ha hb hc).trans ?_
   rintro s3 ⟨hp3, hga, hgb, hgc, hsl⟩
@@ -847,13 +831,11 @@ private theorem runTri1 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
   exact ⟨by simpa [emitTriMat, List.length_append, Nat.add_assoc] using hp3.trans (hp3.memEq ▸ hp4),
     (r, ()), ⟨hg4.trans henc.symm, trivial⟩, hq⟩
 
-private theorem runTri2 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
-    {t₁ t₂ t₃ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
+private theorem runTri2 {t₁ t₂ t₃ t0 t1 : Ty} {a : Arg CompileVal t₁} {b : Arg CompileVal t₂}
     {c : Arg CompileVal t₃} {va : Arg Ty.Interp t₁} {vb : Arg Ty.Interp t₂}
     {vc : Arg Ty.Interp t₃} {f : Slot → Slot → Slot → Instr}
     {v0 v1 : UInt64} {r0 : t0.Interp} {r1 : t1.Interp} {Q : vars Ty.Interp [t0, t1] → Prop}
-    (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + 2 ≤ tmp)
-    (hms : (emitTriMat tmp a b c f).2 ≤ s.frame.length) (hfl : s.frame.length ≤ 65536)
+    (hdt : dst + 2 ≤ tmp) (hms : (emitTriMat tmp a b c f).2 ≤ s.frame.length)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitTriMat tmp a b c f).1)
     (ha : Arg.Forall₂ (ValRel P s.frame depth) t₁ a va)
     (hb : Arg.Forall₂ (ValRel P s.frame depth) t₂ b vb)
@@ -866,14 +848,9 @@ private theorem runTri2 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
       Boxed.instrWp P s3 (f (materializeArg tmp a).1
         (materializeArg (materializeArg tmp a).2.2 b).1
         (materializeArg (materializeArg (materializeArg tmp a).2.2 b).2.2 c).1)
-        (· = { s3 with
-          pc := s3.pc + 1
-          frame := Boxed.frameSet (Boxed.frameSet s3.frame (UInt16.ofNat dst) v0)
-            (UInt16.ofNat (dst + 1)) v1 }))
+        (· = Next2 s3 dst v0 v1))
     (he0 : encTy r0 = v0) (he1 : encTy r1 = v1) (hq : Q (r0, r1, ())) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitTriMat tmp a b c f).1.length depth s.m ∧
-      ∃ res, SlotsMatch s'.frame dst res ∧ Q res) s := by
+    OpOk P s depth dst (emitTriMat tmp a b c f).1.length Q := by
   have ht := emitTriMat_ge tmp a b c f
   refine (runTri hsz (by omega) hms hfl hslice ha hb hc).trans ?_
   rintro s3 ⟨hp3, hga, hgb, hgc, hsl⟩
@@ -882,6 +859,8 @@ private theorem runTri2 {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
   rintro s4 ⟨hp4, hg0, hg1⟩
   exact ⟨by simpa [emitTriMat, List.length_append, Nat.add_assoc] using hp3.trans (hp3.memEq ▸ hp4),
     (r0, r1, ()), ⟨hg0.trans he0.symm, hg1.trans he1.symm, trivial⟩, hq⟩
+
+end RunOps
 
 private theorem addizw_sext32i (a c : BitVec 32) :
     (encTy (t := AluWidth.W32) a + sext32i (Int32.ofBitVec c)) &&& 0xffffffff =
@@ -912,169 +891,192 @@ private theorem fitsUInt32_toUInt64 {t : Ty} {c : t.Interp} (h : fitsUInt32 c = 
   apply UInt64.toNat.inj
   rw [encTy_toNat, UInt32.toNat_toUInt64, UInt32.toNat_ofNat', Nat.mod_eq_of_lt hlt]
 
-private theorem encTy_and_fff (v : UInt64) :
-    encTy (decTy AluWidth.W32 (v &&& 0xffffffff)) = v &&& 0xffffffff :=
-  encTy_decTy_int_of_lt (fun _ => by rw [u64_and_fff_toNat]; exact Nat.mod_lt _ (by decide))
+private theorem encTy_alu (w : AluWidth) (v : BitVec w.bits) : encTy (t := w) v = encInt w v := by
+  cases w with
+  | W32 => exact encTy_u32 v
+  | W64 => exact encTy_u64 v
 
-private theorem encTy_u64_dec (v : UInt64) : encTy (decTy AluWidth.W64 v) = v :=
-  encTy_decTy_int_of_lt (fun h => by cases h)
+private theorem encTy_fp64 (v : BitVec 64) : encTy (t := FloatFmt.Fp64) v = ⟨v⟩ :=
+  encTy_u64 v
 
-private theorem encTy_u64_eq_of (a : BitVec 64) : encTy (t := AluWidth.W64) a = UInt64.ofBitVec a :=
-  UInt64.toNat.inj (by simp [encTy_toNat])
+private theorem cmpiImm_of_fits {code : CmpCode} {w : AluWidth} {c : BitVec w.bits} {im : UInt32}
+    (h : fitsCmpImm code w c = some im) : cmpiImm code w im = encInt w c := by
+  cases w
+  · cases h
+    exact UInt64.toNat.inj (by grind [cmpiImm, interpCmpiImm, encInt_toNat, c.isLt])
+  · simp only [fitsCmpImm] at h
+    split at h <;> split at h <;> cases h
+    · grind [cmpiImm, interpCmpiImm, fitsInt32_sext32i, UInt32.toInt32_ofBitVec, encTy_u64]
+    · exact UInt64.toNat.inj (by grind [cmpiImm, interpCmpiImm, encInt_toNat, fitsUInt32])
 
-private theorem u64_and_fff_lt (v : UInt64) : (v &&& 0xffffffff).toNat < 2 ^ 32 := by
-  rw [u64_and_fff_toNat]
-  exact Nat.mod_lt _ (by decide)
+private theorem bv1_ofBool_eq (c : BitVec 1) : BitVec.ofBool (c == 1#1) = c := by
+  rcases BitVec.eq_zero_or_eq_one c with rfl | rfl <;> decide
 
-private theorem u64_shr32_lt (x : UInt64) : (x >>> 32).toNat < 2 ^ 32 := by
-  rw [UInt64.toNat_shiftRight, show (32 : UInt64).toNat % 64 = 32 by decide,
-    Nat.shiftRight_eq_div_pow]
-  have := x.toNat_lt
-  omega
+private theorem encTy_bool_eq_encBool (c : BitVec 1) :
+    encTy (t := .bool) c = encBool (c == 1#1) := by
+  rcases BitVec.eq_zero_or_eq_one c with rfl | rfl <;> decide
 
 private theorem emitEq_sound_aux {code : CmpCode} {t : Ty} (hc : code = 0 ∨ code = 1)
     (a b : t.Interp) :
     interpCmpW code .W64 (encTy a) (encTy b) =
       encTy (t := .bool)
-        (if code = 0 then if a = b then 1#1 else 0#1 else if a = b then 0#1 else 1#1) := by
+        (if code = 0 then .ofBool (a = b) else .ofBool (a ≠ b)) := by
   rcases hc with rfl | rfl <;> by_cases h : a = b
   · subst h
-    simp only [interpCmpW, interpCmpU64, interpCmpBool, beq_self_eq_true, ↓reduceIte]; rfl
+    simp only [interpCmpW, interpCmpU64, interpCmpBool, beq_self_eq_true, ↓reduceIte,
+      decide_true]; rfl
   · simp only [interpCmpW, interpCmpU64, interpCmpBool,
-      beq_eq_false_iff_ne.mpr (fun he => h (encTy_inj he)), ↓reduceIte, ite_eq_right h]; rfl
+      beq_eq_false_iff_ne.mpr (fun he => h (encTy_inj he)), ↓reduceIte, decide_eq_false h]; rfl
   · subst h
     simp only [interpCmpW, interpCmpU64, interpCmpBool, bne_self_eq_false,
       show ((1 : CmpCode) == 0) = false by decide, show ((1 : CmpCode) == 1) = true by decide,
-      Bool.false_eq_true, ↓reduceIte, ite_eq_right (show (1 : CmpCode) ≠ 0 by decide)]; rfl
+      Bool.false_eq_true, ↓reduceIte, ite_eq_right (show (1 : CmpCode) ≠ 0 by decide),
+      ne_eq, not_true_eq_false, decide_false]; rfl
   · simp only [interpCmpW, interpCmpU64, interpCmpBool,
       bne_iff_ne.mpr (fun he => h (encTy_inj he)),
       show ((1 : CmpCode) == 0) = false by decide, show ((1 : CmpCode) == 1) = true by decide,
       Bool.false_eq_true, ↓reduceIte, ite_eq_right (show (1 : CmpCode) ≠ 0 by decide),
-      ite_eq_right h]; rfl
+      decide_eq_true_eq.mpr h]; rfl
 
-private theorem emitCmpInt_enc (code : CmpCode) (w : AluWidth) (a b : UInt64) :
-    encTy (t := .bool) (BitVec.ofBool (interpCmpBool code (aluShift w) a b)) =
-      interpCmpW code w a b :=
-  encTy_encBool _
+private theorem u8_shiftImm_mask {w : AluWidth} (c : BitVec w.bits) :
+    c.toNat.toUInt8.toUInt64 &&& (if w == .W64 then 63 else 31) =
+      encInt w c &&& (if w == .W64 then 63 else 31) := by
+  have hm : (if w == .W64 then (63 : UInt64) else 31).toNat =
+      2 ^ (if w == .W64 then 6 else 5) - 1 := by cases w <;> decide
+  have hd : 2 ^ (if w == .W64 then 6 else 5) ∣ 256 := by cases w <;> decide
+  apply UInt64.toNat.inj
+  simp [-beq_iff_eq, encInt_toNat, hm, Nat.mod_mod_of_dvd c.toNat hd]
 
-private theorem runBitImm {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {t : Ty}
-    {opR : Slot → Slot → Slot → HotOp} {opI : Slot → Slot → UInt32 → HotOp}
+section RunOps
+variable {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
+variable (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hfl : s.frame.length ≤ 65536)
+include hsz hdd hfl
+
+private theorem runBitImm {t : Ty} {opR : Slot → Slot → Slot → HotOp}
+    {opI : Slot → Slot → UInt32 → HotOp}
     {bvOp : t.Interp → t.Interp → t.Interp} {u64Op : UInt64 → UInt64 → UInt64}
     {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t} {Q : vars Ty.Interp [t] → Prop}
-    (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + [t].length ≤ tmp)
+    (hdt : dst + [t].length ≤ tmp)
     (hms : (emitBitImm (UInt16.ofNat dst) tmp opR opI a b).2 ≤ s.frame.length)
-    (hfl : s.frame.length ≤ 65536)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitBitImm (UInt16.ofNat dst) tmp opR opI a b).1)
     (ha : Arg.Forall₂ (ValRel P s.frame depth) t a va)
     (hb : Arg.Forall₂ (ValRel P s.frame depth) t b vb)
     (hR : ∀ s2 sa sb, Boxed.hotWp P s2 (opR (UInt16.ofNat dst) sa sb)
-      (· = { s2 with
-        pc := s2.pc + 1
-        frame := Boxed.frameSet s2.frame (UInt16.ofNat dst)
-          (u64Op (Boxed.frameGet s2.frame sa) (Boxed.frameGet s2.frame sb)) }))
+      (· = Next1 s2 dst (u64Op (Boxed.frameGet s2.frame sa) (Boxed.frameGet s2.frame sb))))
     (hI : ∀ s1 sa im, Boxed.hotWp P s1 (opI (UInt16.ofNat dst) sa im)
-      (· = { s1 with
-        pc := s1.pc + 1
-        frame := Boxed.frameSet s1.frame (UInt16.ofNat dst)
-          (u64Op (Boxed.frameGet s1.frame sa) im.toUInt64) }))
+      (· = Next1 s1 dst (u64Op (Boxed.frameGet s1.frame sa) im.toUInt64)))
     (henc : ∀ x y : t.Interp, u64Op (encTy x) (encTy y) = encTy (bvOp x y))
-    (hwp : ∀ r, Q r) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitBitImm (UInt16.ofNat dst) tmp opR opI a b).1.length depth s.m ∧
-      ∃ r, SlotsMatch s'.frame dst r ∧ Q r) s := by
+    (hq : Q (bvOp va.eval vb.eval, ())) :
+    OpOk P s depth dst (emitBitImm (UInt16.ofNat dst) tmp opR opI a b).1.length Q := by
   cases b with
   | imm c =>
-    cases hb
-    simp only [emitBitImm] at hms hslice ⊢
+    cases hb; simp only [emitBitImm] at hms hslice ⊢
     by_cases hfit : fitsUInt32 c = true <;>
       simp only [hfit, Bool.false_eq_true, ↓reduceIte] at hms hslice ⊢
     · exact runUn1 (vR := u64Op (encTy va.eval) (UInt32.ofNat c.toNat).toUInt64)
-        hsz hdd hdt hms hfl hslice ha
+        hsz hdd hfl hdt hms hslice ha
         (fun s1 hga => by rw [Boxed.instrWp, ← hga]; exact hI s1 _ _)
-        (by rw [← henc, fitsUInt32_toUInt64 hfit]) (hwp _)
-    · exact runBin1 (vR := u64Op (encTy va.eval) (encTy c))
-        hsz hdd hdt hms hfl hslice ha (.imm c)
+        (by rw [Arg.eval, ← henc, fitsUInt32_toUInt64 hfit]) hq
+    · exact runBin1 (vR := u64Op (encTy va.eval) (encTy c)) hsz hdd hfl hdt hms hslice ha (.imm c)
         (fun s2 hga hgb => by
-          dsimp [Arg.eval] at hgb; rw [Boxed.instrWp, ← hga, ← hgb]; exact hR s2 _ _)
-        (henc ..).symm (hwp _)
+          rw [Arg.eval] at hgb; rw [Boxed.instrWp, ← hga, ← hgb]; exact hR s2 _ _)
+        (by rw [Arg.eval]; exact (henc ..).symm) hq
   | var _ =>
     simp only [emitBitImm] at hms hslice ⊢
-    exact runBin1 (vR := u64Op (encTy va.eval) (encTy vb.eval))
-      hsz hdd hdt hms hfl hslice ha hb
+    exact runBin1 (vR := u64Op (encTy va.eval) (encTy vb.eval)) hsz hdd hfl hdt hms hslice ha hb
       (fun s2 hga hgb => by rw [Boxed.instrWp, ← hga, ← hgb]; exact hR s2 _ _)
-      (henc ..).symm (hwp _)
+      (henc ..).symm hq
 
-private theorem runEqOp {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
-    {code : CmpCode} {t : Ty} {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t}
+private theorem runEqOp {code : CmpCode} {t : Ty} {a b : Arg CompileVal t} {va vb : Arg Ty.Interp t}
     {Q : vars Ty.Interp [.bool] → Prop}
-    (hc : code = 0 ∨ code = 1) (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst)
-    (hdt : dst + [Ty.bool].length ≤ tmp)
+    (hc : code = 0 ∨ code = 1) (hdt : dst + [Ty.bool].length ≤ tmp)
     (hms : (emitEqOp code (UInt16.ofNat dst) tmp a b).2 ≤ s.frame.length)
-    (hfl : s.frame.length ≤ 65536)
     (hslice : CodeSliceAt P.code s.pc.toNat (emitEqOp code (UInt16.ofNat dst) tmp a b).1)
     (ha : Arg.Forall₂ (ValRel P s.frame depth) t a va)
     (hb : Arg.Forall₂ (ValRel P s.frame depth) t b vb)
-    (hq : Q (if code = 0 then if va.eval = vb.eval then 1#1 else 0#1
-             else if va.eval = vb.eval then 0#1 else 1#1, ())) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitEqOp code (UInt16.ofNat dst) tmp a b).1.length depth s.m ∧
-      ∃ r, SlotsMatch s'.frame dst r ∧ Q r) s := by
+    (hq : Q (if code = 0 then .ofBool (va.eval = vb.eval)
+             else .ofBool (va.eval ≠ vb.eval), ())) :
+    OpOk P s depth dst (emitEqOp code (UInt16.ofNat dst) tmp a b).1.length Q := by
   cases b with
   | imm c =>
-    cases hb
-    simp only [emitEqOp] at hms hslice ⊢
+    cases hb; simp only [emitEqOp] at hms hslice ⊢
     by_cases hfit : fitsUInt32 c = true <;>
       simp only [hfit, Bool.false_eq_true, ↓reduceIte] at hms hslice ⊢
-    · exact runUn1 hsz hdd hdt hms hfl hslice ha
+    · exact runUn1 hsz hdd hfl hdt hms hslice ha
         (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
         (by
           have hci : cmpiImm code .W64 (UInt32.ofNat c.toNat) = encTy c := by
             rcases hc with rfl | rfl <;> exact fitsUInt32_toUInt64 hfit
-          rw [hci]
-          exact (emitEq_sound_aux hc va.eval c).symm)
-        hq
-    · exact runBin1 hsz hdd hdt hms hfl hslice ha (.imm c)
+          rw [hci]; exact (emitEq_sound_aux hc va.eval c).symm) hq
+    · exact runBin1 hsz hdd hfl hdt hms hslice ha (.imm c)
         (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
         (emitEq_sound_aux hc va.eval c).symm hq
   | var _ =>
     simp only [emitEqOp] at hms hslice ⊢
-    exact runBin1 hsz hdd hdt hms hfl hslice ha hb
+    exact runBin1 hsz hdd hfl hdt hms hslice ha hb
       (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb])
       (emitEq_sound_aux hc va.eval vb.eval).symm hq
 
-private theorem runCmpInt {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat}
-    {code : CmpCode} {w : AluWidth} {a b : Arg CompileVal w} {va vb : Arg Ty.Interp w}
-    {Q : vars Ty.Interp [.bool] → Prop}
-    (hsz : P.code.size < 2 ^ 32) (hdd : depth ≤ dst) (hdt : dst + [Ty.bool].length ≤ tmp)
-    (hms : (emitCmpInt code (UInt16.ofNat dst) tmp w a b).2 ≤ s.frame.length)
-    (hfl : s.frame.length ≤ 65536)
-    (hslice : CodeSliceAt P.code s.pc.toNat (emitCmpInt code (UInt16.ofNat dst) tmp w a b).1)
+private theorem runCmpInt (c : CmpOp) {w : AluWidth} {a b : Arg CompileVal w}
+    {va vb : Arg Ty.Interp w} {Q : vars Ty.Interp [.bool] → Prop}
+    (hdt : dst + [Ty.bool].length ≤ tmp)
+    (hms : (emitCmpInt c.toCode (UInt16.ofNat dst) tmp w a b).2 ≤ s.frame.length)
+    (hslice : CodeSliceAt P.code s.pc.toNat (emitCmpInt c.toCode (UInt16.ofNat dst) tmp w a b).1)
     (ha : Arg.Forall₂ (ValRel P s.frame depth) w a va)
     (hb : Arg.Forall₂ (ValRel P s.frame depth) w b vb)
-    (hwp : ∀ r, Q r) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitCmpInt code (UInt16.ofNat dst) tmp w a b).1.length depth s.m ∧
-      ∃ r, SlotsMatch s'.frame dst r ∧ Q r) s := by
+    (hq : Q (BitVec.ofBool (interpCmp c va.eval vb.eval), ())) :
+    OpOk P s depth dst (emitCmpInt c.toCode (UInt16.ofNat dst) tmp w a b).1.length Q := by
+  have henc (x y : BitVec w.bits) :
+      encTy (t := .bool) (BitVec.ofBool (interpCmp c x y)) =
+        interpCmpW c.toCode w (encInt w x) (encInt w y) := by
+    rw [interpCmpW_eq_interpCmp, encTy_encBool]
   cases b with
-  | imm c =>
-    cases hb
-    simp only [emitCmpInt] at hms hslice ⊢
-    cases hfit : fitsCmpImm code w c with
+  | imm m =>
+    cases hb; simp only [emitCmpInt] at hms hslice ⊢
+    cases hfit : fitsCmpImm c.toCode w m with
     | some im =>
       simp only [hfit] at hms hslice ⊢
-      exact runUn1 hsz hdd hdt hms hfl hslice ha
+      exact runUn1 hsz hdd hfl hdt hms hslice ha
         (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-        (emitCmpInt_enc ..) (hwp _)
+        (by rw [encTy_alu, cmpiImm_of_fits hfit]; exact henc va.eval m) hq
     | none =>
       simp only [hfit] at hms hslice ⊢
-      exact runBin1 hsz hdd hdt hms hfl hslice ha (.imm c)
+      exact runBin1 hsz hdd hfl hdt hms hslice ha (.imm m)
         (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-        (emitCmpInt_enc ..) (hwp _)
+        (by rw [Arg.eval, encTy_alu, encTy_alu]; exact henc va.eval m) hq
   | var _ =>
     simp only [emitCmpInt] at hms hslice ⊢
-    exact runBin1 hsz hdd hdt hms hfl hslice ha hb
+    exact runBin1 hsz hdd hfl hdt hms hslice ha hb
       (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-      (emitCmpInt_enc ..) (hwp _)
+      (by rw [encTy_alu, encTy_alu]; exact henc va.eval vb.eval) hq
+
+private theorem runAddSub (isSub : Bool) {w : AluWidth} {a b : Arg CompileVal w}
+    {va vb : Arg Ty.Interp w} {Q : vars Ty.Interp [w] → Prop}
+    (hdt : dst + [Ty.bits (.data (.alu w))].length ≤ tmp)
+    (hms : (emitAddSub isSub (UInt16.ofNat dst) tmp w a b).2 ≤ s.frame.length)
+    (hslice : CodeSliceAt P.code s.pc.toNat (emitAddSub isSub (UInt16.ofNat dst) tmp w a b).1)
+    (ha : Arg.Forall₂ (ValRel P s.frame depth) w a va)
+    (hb : Arg.Forall₂ (ValRel P s.frame depth) w b vb)
+    (hq : Q (if isSub then va.eval - vb.eval else va.eval + vb.eval, ())) :
+    OpOk P s depth dst (emitAddSub isSub (UInt16.ofNat dst) tmp w a b).1.length Q := by
+  cases w <;> cases isSub <;> cases hb <;>
+    simp only [emitAddSub, Bool.false_eq_true, ↓reduceIte] at hms hslice hq ⊢
+  all_goals try (split at hms <;> first
+    | rw [ite_eq_left ‹fitsInt32 _ = true›] at hslice ⊢
+    | rw [ite_eq_right ‹¬fitsInt32 _ = true›] at hslice ⊢)
+  all_goals first
+    | exact runUn1 hsz hdd hfl hdt hms hslice ha (fun s1 hga => congrArg (Next1 s1 dst) (by
+        rw [hga]; try rw [BitVec.sub_eq_add_neg]
+        try rw [fitsInt32_sext32i ‹fitsInt32 _ = true›]
+        first | exact addizw_sext32i _ _
+              | exact UInt64.eq_of_toBitVec_eq (by simp [encTy_u64, encInt, Arg.eval]))) rfl hq
+    | exact runBin1 hsz hdd hfl hdt hms hslice ha (by constructor <;> assumption)
+        (fun s2 hga hgb => congrArg (Next1 s2 dst) (by
+          rw [hga, hgb]
+          first | exact encInt_u32_add _ _ | exact encInt_u32_sub _ _
+                | exact UInt64.eq_of_toBitVec_eq (by simp [encTy_u64, encInt, Arg.eval]))) rfl hq
+
+end RunOps
 
 theorem emitOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {as ts : List Ty}
     (op : Op as ts) {args : vars (Arg CompileVal) as} {vs : vars (Arg Ty.Interp) as}
@@ -1084,428 +1086,174 @@ theorem emitOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {a
     (hslice : CodeSliceAt P.code s.pc.toNat (emitOp dst tmp op args).1)
     (hrel : Args.Forall₂ (ValRel P s.frame depth) as args vs)
     (hwp : op.Wp as (evalArgs vs) Q) :
-    Eventually (Boxed.stepWp P) (fun s' =>
-      OpPost s s' (emitOp dst tmp op args).1.length depth s.m ∧
-      ∃ r, SlotsMatch s'.frame dst r ∧ Q r) s := by
+    OpOk P s depth dst (emitOp dst tmp op args).1.length Q := by
   cases op with
   | const c =>
-    rcases args with ⟨⟩; rcases vs with ⟨⟩
-    refine (ev_step1_dst hsz hslice hdd (by simp [emitOp] at hms; omega) hfl rfl).mono ?_
-    rintro s' ⟨hp, hg⟩; exact ⟨hp, (c, ()), ⟨hg, trivial⟩, hwp⟩
-  | @add w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    cases w with
-    | W32 =>
-      cases b with
-      | imm c =>
-        cases hrel.2.1
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga])
-          (addizw_sext32i _ c).symm hwp
-      | var _ =>
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (by rw [encTy_u32, encTy_u32, encTy_u32, encInt_u32_add]) hwp
-    | W64 =>
-      cases b with
-      | imm c =>
-        cases hrel.2.1
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        by_cases hfit : fitsInt32 c = true <;>
-          simp only [hfit, Bool.false_eq_true, ↓reduceIte] at hms hslice ⊢
-        · exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-            (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-            (by rw [fitsInt32_sext32i hfit, encTy_u64_eq_of, encTy_u64_eq_of, encTy_u64_eq_of]; rfl)
-            hwp
-        · exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 (.imm c)
-            (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-            (by rw [encTy_u64_eq_of, encTy_u64_eq_of, encTy_u64_eq_of]; rfl) hwp
-      | var _ =>
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (by rw [encTy_u64_eq_of, encTy_u64_eq_of, encTy_u64_eq_of]; rfl) hwp
-  | @sub w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    cases w with
-    | W32 =>
-      cases b with
-      | imm _ =>
-        cases hrel.2.1
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-          (encTy_and_fff _) (hwp _)
-      | var _ =>
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_and_fff _) (hwp _)
-    | W64 =>
-      cases b with
-      | imm c =>
-        cases hrel.2.1
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        by_cases hfit : fitsInt32 (-c) = true <;>
-          simp only [hfit, Bool.false_eq_true, ↓reduceIte] at hms hslice ⊢
-        · exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-            (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-            (encTy_u64_dec _) (hwp _)
-        · exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 (.imm c)
-            (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-            (encTy_u64_dec _) (hwp _)
-      | var _ =>
-        simp only [emitOp, emitAddSub] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_u64_dec _) (hwp _)
+    refine (ev_step1_dst hsz hslice hdd (by simp only [emitOp] at hms; omega) hfl rfl).mono
+      fun s' ⟨hp, hg⟩ => ⟨hp, (c, ()), ⟨hg, trivial⟩, hwp⟩
+  | add | sub =>
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨_, _, ⟨⟩⟩
+    first | exact runAddSub hsz hdd hfl false hdt hms hslice hrel.1 hrel.2.1 hwp
+          | exact runAddSub hsz hdd hfl true hdt hms hslice hrel.1 hrel.2.1 hwp
   | @mul w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    simp only [emitOp] at hms hslice ⊢
-    cases w
-    · exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-        (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-        (by rw [encTy_u32, encTy_u32, encTy_u32, encInt_u32_mul]) hwp
-    · exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-        (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-        (by rw [encTy_u64_eq_of, encTy_u64_eq_of, encTy_u64_eq_of]; rfl) hwp
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨_, _, ⟨⟩⟩
+    cases w <;> exact runBin1 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1
+      (fun _ hga hgb => by rw [Boxed.instrWp, Boxed.hotWp, hga, hgb])
+      (by simp [encTy_u32, encInt_u32_mul, encTy_toNat, ← UInt64.toNat_inj]) hwp
   | @neg w =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
+    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨_, ⟨⟩⟩
     cases a with
     | imm c =>
-      refine (ev_step1_dst hsz hslice hdd (by simp [emitOp] at hms; omega) hfl rfl).mono ?_
-      rintro s' ⟨hp, hg⟩; exact ⟨hp, (-c, ()), ⟨hg, trivial⟩, hwp _⟩
+      cases hrel.1
+      refine (ev_step1_dst hsz hslice hdd (by simp only [emitOp] at hms; omega) hfl rfl).mono
+        fun s' ⟨hp, hg⟩ => ⟨hp, (-c, ()), ⟨hg, trivial⟩, hwp⟩
     | var _ =>
-      simp only [emitOp] at hms hslice ⊢
-      cases w
-      · exact runBin1 hsz hdd hdt hms hfl hslice (.imm (t := AluWidth.W32) 0) hrel.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_and_fff _) (hwp _)
-      · exact runBin1 hsz hdd hdt hms hfl hslice (.imm (t := AluWidth.W64) 0) hrel.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_u64_dec _) (hwp _)
-  | @umulx w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBin2 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by subst hw; exact u64_and_fff_lt _))
-      (encTy_decTy_int_of_lt (fun hw => by subst hw; exact u64_shr32_lt _))
-      (hwp _)
-  | @smulx w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBin2 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.slowWp, hga, hgb]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by subst hw; exact u64_and_fff_lt _))
-      (encTy_decTy_int_of_lt (fun hw => by subst hw; exact u64_shr32_lt _))
-      (hwp _)
-  | @udiv w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    have hnz : encTy vb.eval ≠ 0 := fun h => hwp.1 (BitVec.eq_of_toNat_eq (by
-      have ht := encTy_toNat (t := w) vb.eval; simp [h] at ht; exact ht.symm))
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => ⟨hgb ▸ hnz, by simp only [hga, hgb]; rfl⟩)
-      (encTy_decTy_int_of_lt (fun hw => by
-        subst hw; rw [UInt64.toNat_div]
-        exact Nat.lt_of_le_of_lt (Nat.div_le_self ..)
-          (by rw [encTy_toNat]; exact va.eval.isLt)))
-      (hwp.2 _)
-  | @urem w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    have hnz : encTy vb.eval ≠ 0 := fun h => hwp.1 (BitVec.eq_of_toNat_eq (by
-      have ht := encTy_toNat (t := w) vb.eval; simp [h] at ht; exact ht.symm))
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => ⟨hgb ▸ hnz, by simp only [hga, hgb]; rfl⟩)
-      (encTy_decTy_int_of_lt (fun hw => by
-        subst hw; rw [UInt64.toNat_mod]
-        exact Nat.lt_of_le_of_lt (Nat.mod_le ..)
-          (by rw [encTy_toNat]; exact va.eval.isLt)))
-      (hwp.2 _)
-  | @sdiv w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    have hok : sdivOkU64 w (encTy va.eval) (encTy vb.eval) = true := by
-      cases w
-      · rw [encTy_u32, encTy_u32, sdivOkU64_eq_sdivOk, sdivOk_eq_true]; exact ⟨hwp.1, hwp.2.1⟩
-      · rw [encTy_u64, encTy_u64, sdivOkU64_eq_sdivOk, sdivOk_eq_true]; exact ⟨hwp.1, hwp.2.1⟩
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => ⟨by rw [hga, hgb]; exact hok, by simp only [hga, hgb]; rfl⟩)
-      (encTy_decTy_int_of_lt (fun hw => by
-        subst hw; rw [interpSdiv, UInt32.toNat_toUInt64]; exact UInt32.toNat_lt _))
-      (hwp.2.2 _)
-  | @srem w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    have hok : sdivOkU64 w (encTy va.eval) (encTy vb.eval) = true := by
-      cases w
-      · rw [encTy_u32, encTy_u32, sdivOkU64_eq_sdivOk, sdivOk_eq_true]; exact ⟨hwp.1, hwp.2.1⟩
-      · rw [encTy_u64, encTy_u64, sdivOkU64_eq_sdivOk, sdivOk_eq_true]; exact ⟨hwp.1, hwp.2.1⟩
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => ⟨by rw [hga, hgb]; exact hok, by simp only [hga, hgb]; rfl⟩)
-      (encTy_decTy_int_of_lt (fun hw => by
-        subst hw; rw [interpSrem, UInt32.toNat_toUInt64]; exact UInt32.toNat_lt _))
-      (hwp.2.2 _)
-  | @shl w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    cases w with
-    | W32 =>
-      cases b with
-      | imm c =>
-        cases hrel.2.1
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-          (encTy_decTy_int_of_lt (fun _ => by
-            simp only [interpSlli, show (AluWidth.W32 == .W64) = false by decide,
-              Bool.false_eq_true, ↓reduceIte, u64_and_fff_toNat]
-            exact Nat.mod_lt _ (by decide)))
-          (hwp _ (fun hlt => by
-            have hlt' : c.toNat < 32 := hlt
-            have heq : c.toNat.toUInt8.toUInt64 = encInt .W32 c := UInt64.toNat.inj (by
-              rw [UInt8.toNat_toUInt64, Nat.toUInt8, UInt8.toNat_ofNat', encInt_toNat,
-                Nat.mod_eq_of_lt (by omega)])
-            have hval : interpSlli (AluWidth.W32 == .W64) (encTy va.eval) c.toNat.toUInt8 =
-                encTy (t := AluWidth.W32) (va.eval <<< c) := by
-              change (encTy va.eval <<< (c.toNat.toUInt8.toUInt64 &&& 31)) &&& 0xffffffff = _
-              rw [heq, encTy_u32, encInt_u32_shl_mask31 va.eval c hlt', ← encTy_u32]
-            rw [hval, decTy_encTy]
-            rfl))
-      | var _ =>
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_and_fff _)
-          (hwp _ (fun hlt => by
-            rw [encTy_u32, encTy_u32, encInt_u32_shl_mask31 va.eval vb.eval hlt,
-              ← encTy_u32, decTy_encTy]
-            rfl))
-    | W64 =>
-      cases b with
-      | imm c =>
-        cases hrel.2.1
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-          (encTy_u64_dec _)
-          (hwp _ (fun hlt => by
-            have hlt' : c.toNat < 64 := hlt
-            have heq : c.toNat.toUInt8.toUInt64 = encInt .W64 c := UInt64.toNat.inj (by
-              rw [UInt8.toNat_toUInt64, Nat.toUInt8, UInt8.toNat_ofNat', encInt_toNat,
-                Nat.mod_eq_of_lt (by omega)])
-            have hval : interpSlli (AluWidth.W64 == .W64) (encTy va.eval) c.toNat.toUInt8 =
-                encTy (t := AluWidth.W64) (va.eval <<< c) := by
-              change encTy va.eval <<< (c.toNat.toUInt8.toUInt64 &&& 63) = _
-              rw [heq, encTy_u64, u64_shl_and63, encInt_u64_shl va.eval c hlt', ← encTy_u64]
-            rw [hval, decTy_encTy]
-            rfl))
-      | var _ =>
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_u64_dec _)
-          (hwp _ (fun hlt => by
-            rw [encTy_u64, encTy_u64, u64_shl_and63, encInt_u64_shl va.eval vb.eval hlt,
-              ← encTy_u64, decTy_encTy]
-            rfl))
-  | @lshr w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    cases w with
-    | W32 =>
-      cases b with
-      | imm _ =>
-        cases hrel.2.1
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-          (encTy_decTy_int_of_lt (fun _ => by
-            simp only [interpSrli, show (AluWidth.W32 == .W64) = false by decide,
-              Bool.false_eq_true, ↓reduceIte, encTy_u32]
-            exact encInt_u32_lshr_lt va.eval _)) (hwp _)
-      | var _ =>
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_decTy_int_of_lt (fun _ => by rw [encTy_u32]; exact encInt_u32_lshr_lt ..)) (hwp _)
-    | W64 =>
-      cases b with
-      | imm _ =>
-        cases hrel.2.1
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-          (encTy_u64_dec _) (hwp _)
-      | var _ =>
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_u64_dec _) (hwp _)
-  | @ashr w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    cases w with
-    | W32 =>
-      cases b with
-      | imm _ =>
-        cases hrel.2.1
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-          (encTy_decTy_int_of_lt (fun _ => by
-            simp only [interpSrai, show (AluWidth.W32 == .W64) = false by decide,
-              Bool.false_eq_true, ↓reduceIte]
-            rw [← interpAshr32_and_mask, u64_and_fff_toNat]
-            exact Nat.mod_lt _ (by decide))) (hwp _)
-      | var _ =>
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_decTy_int_of_lt (fun _ => by
-            rw [← interpAshr32_and_mask, u64_and_fff_toNat]
-            exact Nat.mod_lt _ (by decide))) (hwp _)
-    | W64 =>
-      cases b with
-      | imm _ =>
-        cases hrel.2.1
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-          (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-          (encTy_u64_dec _) (hwp _)
-      | var _ =>
-        simp only [emitOp, emitShiftOp] at hms hslice ⊢
-        exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-          (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb]; rfl)
-          (encTy_u64_dec _) (hwp _)
-  | @rotl w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.slowWp, hga, hgb]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by
-        subst hw; simp only [interpRotl, u64_and_fff_toNat]; exact Nat.mod_lt _ (by decide)))
-      (hwp _)
-  | @rotr w =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.slowWp, hga, hgb]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by
-        subst hw; simp only [interpRotr, u64_and_fff_toNat]; exact Nat.mod_lt _ (by decide)))
-      (hwp _)
-  | and =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBitImm (bvOp := (· &&& ·)) (u64Op := (· &&& ·)) hsz hdd hdt hms hfl hslice
-      hrel.1 hrel.2.1 (fun _ _ _ => rfl) (fun _ _ _ => rfl) encTy_and hwp
-  | or =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBitImm (bvOp := (· ||| ·)) (u64Op := (· ||| ·)) hsz hdd hdt hms hfl hslice
-      hrel.1 hrel.2.1 (fun _ _ _ => rfl) (fun _ _ _ => rfl) encTy_or hwp
-  | xor =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBitImm (bvOp := (· ^^^ ·)) (u64Op := (· ^^^ ·)) hsz hdd hdt hms hfl hslice
-      hrel.1 hrel.2.1 (fun _ _ _ => rfl) (fun _ _ _ => rfl) encTy_xor hwp
+      cases w <;> exact runBin1 hsz hdd hfl hdt hms hslice (.imm 0) hrel.1
+        (fun _ hga hgb => by rw [Boxed.instrWp, Boxed.hotWp, hga, hgb])
+        (by simp [Arg.eval, encTy_u32, encInt_u32_sub, encTy_u64, encInt_u64_sub]) hwp
+  | @umulx w | @smulx w =>
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
+    have hu := interpUmulw_eq w va.eval vb.eval
+    have hs := interpSmulw_eq w (encInt w va.eval) (encInt w vb.eval)
+    rw [decInt_encInt, decInt_encInt] at hs
+    exact runBin2 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1
+      (fun _ hga hgb => by first
+        | rw [Boxed.instrWp, Boxed.hotWp, hga, hgb] | rw [Boxed.instrWp, Boxed.slowWp, hga, hgb])
+      (by grind [encTy_alu, BitVec.ofInt_mul])
+      (by simp only [encTy_alu, hu, hs, umulHi, smulHi] <;> (congr 1 <;> grind)) hwp
+  | udiv | urem | sdiv | srem | rotl | rotr =>
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨_, _, ⟨⟩⟩
+    exact runBin1 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1
+      (fun _ hga hgb => by rw [Boxed.instrWp, Boxed.slowWp, hga, hgb])
+      (by simp only [encTy_alu, encInt_udiv, encInt_urem, interpSdiv_eq, interpSrem_eq,
+        interpRotl_eq, interpRotr_eq, decInt_encInt]) hwp
+  | @shl w | @lshr w | @ashr w =>
+    rcases args with ⟨_, b, ⟨⟩⟩; rcases vs with ⟨va, _, ⟨⟩⟩
+    cases b with
+    | imm c =>
+      cases hrel.2.1
+      exact runUn1 hsz hdd hfl hdt hms hslice hrel.1
+        (fun _ hga => by rw [Boxed.instrWp, Boxed.hotWp, hga])
+        (by
+          have hm := u8_shiftImm_mask c
+          rw [encTy_alu, encTy_alu]; dsimp only [Arg.eval]
+          cases w <;> simp only [interpSlli, interpSrli, interpSrai, interpAshr32, interpAshr64,
+            beq_self_eq_true, show (AluWidth.W32 == AluWidth.W64) = false by decide,
+            Bool.false_eq_true, ↓reduceIte, AluWidth.bits, AluWidth.bytes] at hm ⊢
+          all_goals rw [hm]; first
+            | rw [encInt_u32_shl_mask31] | rw [u64_shl_and63, encInt_u64_shl]
+            | rw [encInt_u32_lshr_mask31] | rw [u64_shr_and63, encInt_u64_lshr]
+            | rw [← interpAshr32, interpAshr32_eq]
+            | (have h := interpAshr64_eq va.eval c
+               simp only [interpAshr64, Arg.eval] at h; rw [h])) hwp
+    | var _ =>
+      cases w <;> exact runBin1 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1
+        (fun _ hga hgb => by rw [Boxed.instrWp, Boxed.hotWp, hga, hgb])
+        (by simp [encTy_u32, encTy_u64, AluWidth.bits, AluWidth.bytes, encInt_u32_shl_mask31,
+          u64_shl_and63, encInt_u64_shl, encInt_u32_lshr_mask31, u64_shr_and63, encInt_u64_lshr,
+          interpAshr32_eq, interpAshr64_eq]) hwp
+  | and | or | xor =>
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨_, _, ⟨⟩⟩
+    refine runBitImm hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1
+      (fun _ _ _ => rfl) (fun _ _ _ => rfl) ?_ hwp
+    first | exact encTy_and | exact encTy_or | exact encTy_xor
   | fadd | fsub | fmul | fdiv =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.interpFp, hga, hgb]; rfl)
-      (encTy_decTy_fp_of_lt (fun hf => by subst hf; exact interpFpBin_lt ..)) (hwp _)
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
+    obtain ⟨r, heq, hqr⟩ := by first
+      | exact floatAdd_packOrQNaN _ va.eval vb.eval hwp
+      | exact floatSub_packOrQNaN _ va.eval vb.eval hwp
+      | exact floatMul_packOrQNaN _ va.eval vb.eval hwp
+      | exact floatDiv_packOrQNaN _ va.eval vb.eval hwp
+    exact runBin1 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1 (fun _ hga hgb => by
+      simp [Boxed.instrWp, Boxed.interpFp, hga, hgb, encTy, interpFpBin]) heq.symm hqr
   | ffma =>
-    rcases args with ⟨a, b, c, ⟨⟩⟩; rcases vs with ⟨va, vb, vc, ⟨⟩⟩
-    exact runTri1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1 hrel.2.2.1
-      (fun _ hga hgb hgc => by simp only [Boxed.instrWp, Boxed.interpFp, hga, hgb, hgc]; rfl)
-      (encTy_decTy_fp_of_lt (fun hf => by subst hf; exact floatFma_lt ..)) (hwp _)
-  | fsqrt | fneg | fabs =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.interpFp, hga]; rfl)
-      (encTy_decTy_fp_of_lt (fun hf => by subst hf; exact interpFpUn_lt ..)) (hwp _)
-  | eq =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runEqOp (.inl rfl) hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (by by_cases h : va.eval = vb.eval <;> simpa [Op.Wp, evalArgs, h] using hwp)
-  | ne =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runEqOp (.inr rfl) hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1 (by
-      rw [ite_eq_right (by decide)]
-      by_cases h : va.eval = vb.eval <;> simpa [Op.Wp, evalArgs, h] using hwp)
+    rcases args with ⟨_, _, _, ⟨⟩⟩; rcases vs with ⟨va, vb, vc, ⟨⟩⟩
+    obtain ⟨r, heq, hqr⟩ := floatFma_packOrQNaN _ va.eval vb.eval vc.eval hwp
+    exact runTri1 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1 hrel.2.2.1 (fun _ hga hgb hgc => by
+      simp [Boxed.instrWp, Boxed.interpFp, hga, hgb, hgc, encTy]) heq.symm hqr
+  | fsqrt | exts | truncd | ftosi | ftoui =>
+    rcases args with ⟨_, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
+    obtain ⟨r, heq, hqr⟩ := by first
+      | exact floatSqrt_packOrQNaN _ va.eval hwp
+      | exact floatCvt_exts_packOrQNaN va.eval (Q := fun r => Q (r, ())) hwp
+      | exact floatCvt_truncd_packOrQNaN va.eval (Q := fun r => Q (r, ())) hwp
+      | exact fpToSi_truncTo _ _ va.eval (Q := fun r => Q (r, ())) hwp
+      | exact fpToUi_truncTo _ _ va.eval (Q := fun r => Q (r, ())) hwp
+    exact runUn1 hsz hdd hfl hdt hms hslice hrel.1 (fun _ hga => by
+      first | (simp [Boxed.instrWp, Boxed.interpFp, hga, encTy]; done)
+            | simp [Boxed.instrWp, Boxed.interpFp, hga, encTy, interpFpUn]) heq.symm hqr
+  | @fneg f | @fabs f =>
+    rcases args with ⟨_, ⟨⟩⟩; rcases vs with ⟨_, ⟨⟩⟩
+    exact runUn1 hsz hdd hfl hdt hms hslice hrel.1
+      (fun _ hga => by dsimp only [Boxed.instrWp, Boxed.interpFp]; rw [hga])
+      (by cases f <;> first
+        | exact (floatNeg_fp32_eq _).symm | exact (floatAbs_fp32_eq _).symm
+        | (rw [encTy_fp64, encTy_fp64]
+           first | exact (floatNeg_fp64_eq _).symm | exact (floatAbs_fp64_eq _).symm)) hwp
+  | sitof | uitof | clz | ctz | popcnt =>
+    rcases args with ⟨_, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
+    exact runUn1 hsz hdd hfl hdt hms hslice hrel.1
+      (fun _ hga => by first
+        | rw [Boxed.instrWp, Boxed.slowWp, hga]
+        | (dsimp only [Boxed.instrWp, Boxed.interpFp]; rw [hga]))
+      (by first
+        | exact (siToFp_eq _ _ va.eval).symm | exact (uiToFp_eq _ _ va.eval).symm
+        | simp [encTy_alu, interpClz, interpCtz, interpPopcnt]) hwp
+  | @sext w₁ w₂ | @zext w₁ w₂ =>
+    rcases args with ⟨_, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
+    cases w₁ <;> cases w₂
+    all_goals first
+    | exact runUn1 hsz hdd hfl hdt hms hslice hrel.1
+        (fun _ hga => by rw [Boxed.instrWp, Boxed.hotWp, hga])
+        (by first
+          | (simp [interpExtNarrow_eq_extendLoadedLane, encTy_u64, extendLoadedLane, encTy_toNat]
+             done)
+          | exact UInt64.toNat.inj (by
+              rw [show (0xffffffff : UInt32).toUInt64 = 0xffffffff from rfl, u64_and_fff_toNat]
+              grind [encTy_toNat, BitVec.signExtend_eq_setWidth_of_le])) hwp
+    | (refine (emitCopyTo_sound hsz (by simp only [emitOp] at hms; omega) hfl hslice hrel.1).mono
+          fun s' ⟨hp, hg⟩ => ⟨hp.weaken hdd, (_, ()), ⟨hg.trans ?_, trivial⟩, hwp⟩
+       exact UInt64.toNat.inj (by grind [encTy_toNat, BitVec.signExtend_eq_setWidth_of_le]))
+  | eq | ne =>
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨_, _, ⟨⟩⟩
+    first | exact runEqOp hsz hdd hfl (.inl rfl) hdt hms hslice hrel.1 hrel.2.1 hwp
+          | exact runEqOp hsz hdd hfl (.inr rfl) hdt hms hslice hrel.1 hrel.2.1 hwp
   | ult | ule | ugt | uge | slt | sle | sgt | sge =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runCmpInt hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1 hwp
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨_, _, ⟨⟩⟩
+    first
+    | exact runCmpInt hsz hdd hfl .ult hdt hms hslice hrel.1 hrel.2.1 hwp
+    | exact runCmpInt hsz hdd hfl .ule hdt hms hslice hrel.1 hrel.2.1 hwp
+    | exact runCmpInt hsz hdd hfl .ugt hdt hms hslice hrel.1 hrel.2.1 hwp
+    | exact runCmpInt hsz hdd hfl .uge hdt hms hslice hrel.1 hrel.2.1 hwp
+    | exact runCmpInt hsz hdd hfl .slt hdt hms hslice hrel.1 hrel.2.1 hwp
+    | exact runCmpInt hsz hdd hfl .sle hdt hms hslice hrel.1 hrel.2.1 hwp
+    | exact runCmpInt hsz hdd hfl .sgt hdt hms hslice hrel.1 hrel.2.1 hwp
+    | exact runCmpInt hsz hdd hfl .sge hdt hms hslice hrel.1 hrel.2.1 hwp
   | feq | fne | funo | flt | fle | fgt | fge =>
-    rcases args with ⟨a, b, ⟨⟩⟩; rcases vs with ⟨va, vb, ⟨⟩⟩
-    exact runBin1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1
-      (fun _ hga hgb => by simp only [Boxed.instrWp, Boxed.interpFp, hga, hgb]; rfl)
-      (encTy_encBool _) (hwp _)
-  | exts =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.interpFp, hga]; rfl)
-      (encTy_decTy_fp_of_lt (fun h => by cases h)) (hwp _)
-  | truncd =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.interpFp, hga]; rfl)
-      (encTy_decTy_fp_of_lt (fun _ => floatCvt_lt ..)) (hwp _)
-  | sext =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-      (encTy_u64_dec _) (hwp _)
-  | zext =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    refine (emitCopyTo_sound hsz (by simp only [emitOp] at hms; omega) hfl hslice hrel.1).mono ?_
-    rintro s' ⟨hp, hg⟩
-    have hv : va.eval.toNat < 2 ^ 32 := va.eval.isLt
-    exact ⟨hp.weaken hdd, (va.eval.zeroExtend 64, ()),
-      ⟨hg.trans (UInt64.toNat.inj (by simp [encTy_toNat, BitVec.zeroExtend]; omega)), trivial⟩,
-      hwp _⟩
-  | trunc =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.hotWp, hga]; rfl)
-      (encTy_and_fff _) (hwp _)
-  | ftosi =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.interpFp, hga]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by subst hw; exact fpToSi_lt ..)) (hwp _)
-  | ftoui =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.interpFp, hga]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by subst hw; exact fpToUi_lt ..)) (hwp _)
-  | sitof =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.interpFp, hga]; rfl)
-      (encTy_decTy_fp_of_lt (fun hf => by subst hf; exact siToFp_lt ..)) (hwp _)
-  | uitof =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.interpFp, hga]; rfl)
-      (encTy_decTy_fp_of_lt (fun hf => by subst hf; exact uiToFp_lt ..)) (hwp _)
+    rcases args with ⟨_, _, ⟨⟩⟩; rcases vs with ⟨_, _, ⟨⟩⟩
+    exact runBin1 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1
+      (fun _ hga hgb => by dsimp only [Boxed.instrWp, Boxed.interpFp]; rw [hga, hgb])
+      (by rw [encTy_encBool]; simp [encTy, floatCmp_eq]) hwp
   | copy =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
+    rcases args with ⟨_, ⟨⟩⟩; rcases vs with ⟨_, ⟨⟩⟩
     refine (emitCopyTo_sound hsz (by simp only [emitOp] at hms; omega) hfl hslice hrel.1).mono ?_
-    rintro s' ⟨hp, hg⟩; exact ⟨hp.weaken hdd, (va.eval, ()), ⟨hg, trivial⟩, hwp _⟩
+    rintro s' ⟨hp, hg⟩; exact ⟨hp.weaken hdd, (_, ()), ⟨hg, trivial⟩, hwp⟩
   | select =>
-    rcases args with ⟨c, a, b, ⟨⟩⟩; rcases vs with ⟨vc, va, vb, ⟨⟩⟩
-    exact runTri1 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1 hrel.2.2.1
-      (fun _ hgc hga hgb => by simp only [Boxed.instrWp, Boxed.hotWp, hgc, hga, hgb]; rfl)
-      (by split <;> rfl)
-      (hwp (if encTy vc.eval != 0 then va.eval else vb.eval, ()))
-  | @clz w | @ctz w | @popcnt w =>
-    rcases args with ⟨a, ⟨⟩⟩; rcases vs with ⟨va, ⟨⟩⟩
-    exact runUn1 hsz hdd hdt hms hfl hslice hrel.1
-      (fun _ hga => by simp only [Boxed.instrWp, Boxed.slowWp, hga]; rfl)
-      (encTy_decTy_encInt w _) (hwp _)
-  | @addc w =>
-    rcases args with ⟨a, b, c, ⟨⟩⟩; rcases vs with ⟨va, vb, vc, ⟨⟩⟩
-    cases w <;> exact runTri2 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1 hrel.2.2.1
-      (fun _ hga hgb hgc => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb, hgc]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by first | exact u64_and_fff_lt _ | cases hw))
-      (encTy_encBool _) (hwp _)
-  | @subb w =>
-    rcases args with ⟨a, b, c, ⟨⟩⟩; rcases vs with ⟨va, vb, vc, ⟨⟩⟩
-    exact runTri2 hsz hdd hdt hms hfl hslice hrel.1 hrel.2.1 hrel.2.2.1
-      (fun _ hga hgb hgc => by simp only [Boxed.instrWp, Boxed.hotWp, hga, hgb, hgc]; rfl)
-      (encTy_decTy_int_of_lt (fun hw => by subst hw; exact u64_and_fff_lt _))
-      (encTy_encBool _) (hwp _)
+    rcases args with ⟨_, _, _, ⟨⟩⟩; rcases vs with ⟨vc, _, _, ⟨⟩⟩
+    exact runTri1 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1 hrel.2.2.1
+      (fun _ hgc hga hgb => by rw [Boxed.instrWp, Boxed.hotWp, hgc, hga, hgb])
+      (by rcases BitVec.eq_zero_or_eq_one vc.eval with h | h <;>
+        simp [h, encTy_bool_eq_encBool, encBool, Bool.toUInt64]) hwp
+  | @addc w | @subb w =>
+    rcases args with ⟨_, _, _, ⟨⟩⟩; rcases vs with ⟨va, vb, vc, ⟨⟩⟩
+    exact runTri2 hsz hdd hfl hdt hms hslice hrel.1 hrel.2.1 hrel.2.2.1
+      (fun _ hga hgb hgc => by rw [Boxed.instrWp, Boxed.hotWp, hga, hgb, hgc])
+      (by simp only [encTy_alu, encTy_bool_eq_encBool, interpAddc_eq, interpSubb_eq,
+            bv1_ofBool_eq, addcSum, subbDiff] <;> (congr 1; cases w <;> grind))
+      (by rw [encTy_encBool, encTy_bool_eq_encBool]
+          simp only [encTy_alu, interpAddc_eq, interpSubb_eq, bv1_ofBool_eq,
+            addcCarry, subbBorrow, boolOfBit1_ofBool]
+          congr 1; cases w <;> grind) hwp
 
 theorem emitMemOp_sound {P : Boxed.Prog} {s : Boxed.State} {depth dst tmp : Nat} {as ts : List Ty}
     (op : MemOp as ts) {args : vars (Arg CompileVal) as} {vs : vars (Arg Ty.Interp) as}

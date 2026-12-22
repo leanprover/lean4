@@ -27,23 +27,12 @@ theorem isEven_wp {env state} x Q (hQ : isEvenSpec env state (x, ()) Q) :
   step
   step
   step
-  intro r hr
-  have hr' : r = x <<< 63 := hr (by decide)
-  rw [hr']
   step
   apply Body.Wp.ret
   dsimp only [evalArgs, Arg.eval]
   apply hQ state
-  have h0 : (0 : BitVec 64).toNat = 0 := rfl
-  split
-  · rename_i h
-    simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
-      Ty.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes, h0] at h
-    exact ⟨fun _ => by omega, fun _ => rfl⟩
-  · rename_i h
-    simp only [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
-      Ty.width, Width.bits, DataWidth.bits, DataWidth.bytes, AluWidth.bytes, h0] at h
-    exact ⟨fun h1 => (by cases h1), fun heven => absurd (by omega) h⟩
+  have h63 : (63 : BitVec 64).toNat % AluWidth.W64.bits = 63 := by grind
+  by_cases h : x <<< 63 = (0 : BitVec 64) <;> grind
 
 #reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (isEvenBody Interp.InterpVar (.ofNat _ 7))
 #reduce Interp.Body.interp 999 ⟨∅⟩ Interp.stackTop ⟨∅⟩ (isEvenBody Interp.InterpVar (.ofNat _ 42))

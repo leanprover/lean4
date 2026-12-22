@@ -85,7 +85,7 @@ theorem const_off_ok {consts : ByteArray} {imm32 : UInt32}
 
 @[simp] theorem slotSet_size (hi : ByteArray) (s : UInt8) (v : UInt64) (hhi : hi.size = 2048) :
     (slotSet hi s v hhi).size = 2048 := by
-  simp [slotSet, ByteArray.size_usetUInt64LE, hhi]
+  simp [slotSet, hhi]
 
 @[always_inline] def memLd2 (mem : ByteArray) (off : USize) (h : off.toNat + 2 ≤ mem.size)
     (hsz : mem.size < USize.size) : UInt64 :=
@@ -916,9 +916,9 @@ theorem stepHotOp_eq_of_pc {pp : Prog} {w : ByteArray} {pcByte pcNext : USize}
         have hhot' : stepHotOp pp (pcNext - 8 + 8)
             (pp.words.ugetUInt64LE (pcNext - 8) hs.fetchBound)
             hi mem ctl hs.hiSize hs.memFit hs.opOk = .doCall := by
-          simpa [usize_sub8_add8] using hhot
+          simpa only [usize_sub8_add8] using hhot
         rw [hhot']
-        exact ⟨hc, by simpa [usize_sub8_add8] using hst.symm⟩)
+        exact ⟨hc, by simpa only [usize_sub8_add8] using hst.symm⟩)
     | .done _ _ => False.elim (stepCallCore_not_done hst))
 
 @[specialize, noinline] def interpRetOfWp

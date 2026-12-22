@@ -1,6 +1,7 @@
 module
 
 public import LAsm.MemLemmas
+import LAsm.FloatFmtLemmas
 public import LAsm.MemCfg.Impl.Semantics
 public import LAsm.MemCfg.Impl.SemanticsLemmas
 public import LAsm.MemCfg.Impl.Interp
@@ -24,20 +25,181 @@ private theorem align_bytes_pos (a : Align) : 0 < a.bytes := by
     | narrow w => cases w <;> decide
     | data d => cases d with | alu w => cases w <;> decide
 
+private theorem f32ToBits_pack_ne_nan {u : Float.Model.UnpackedFloat} (h : u ≠ .notANumber) :
+    f32ToBits (.ofModel (.pack u)) = FloatFmt.Fp32.pack u := by
+  have hn : (Float32.ofModel (.pack u)).isNaN = false := FloatFmt.unpack_pack_not_isNaN .Fp32 h
+  rw [f32ToBits, ite_eq_right (by simp [hn])]; rfl
+
+private theorem f64ToBits_pack_ne_nan {u : Float.Model.UnpackedFloat} (h : u ≠ .notANumber) :
+    f64ToBits (.ofModel (.pack u)) = FloatFmt.Fp64.pack u := by
+  have hn : (Float.ofModel (.pack u)).isNaN = false := FloatFmt.unpack_pack_not_isNaN .Fp64 h
+  rw [f64ToBits, ite_eq_right (by simp [hn])]; rfl
+
+private theorem f32ToBits_packOrQNaN (u : Float.Model.UnpackedFloat) {Q : BitVec 32 → Prop}
+    (h : FloatFmt.Fp32.packOrQNaN u Q) : Q (f32ToBits (.ofModel (.pack u))) := by
+  cases u with
+  | notANumber =>
+    have hn : (Float32.ofModel (.pack .notANumber)).isNaN = true := by
+      change (Float.Model.UnpackedFloat.unpack .binary32
+        (Float.Model.UnpackedFloat.packedNaN .binary32)).isNaN = true
+      decide
+    rw [f32ToBits, ite_eq_left hn]
+    exact h 0x7fc00000#32 (by decide)
+  | infinity _ | zero _ | finite _ _ _ _ =>
+    rw [f32ToBits_pack_ne_nan (by simp)]; exact h
+
+private theorem f64ToBits_packOrQNaN (u : Float.Model.UnpackedFloat) {Q : BitVec 64 → Prop}
+    (h : FloatFmt.Fp64.packOrQNaN u Q) : Q (f64ToBits (.ofModel (.pack u))) := by
+  cases u with
+  | notANumber =>
+    have hn : (Float.ofModel (.pack .notANumber)).isNaN = true := by
+      change (Float.Model.UnpackedFloat.unpack .binary64
+        (Float.Model.UnpackedFloat.packedNaN .binary64)).isNaN = true
+      decide
+    rw [f64ToBits, ite_eq_left hn]
+    exact h 0x7ff8000000000000#64 (by decide)
+  | infinity _ | zero _ | finite _ _ _ _ =>
+    rw [f64ToBits_pack_ne_nan (by simp)]; exact h
+
+private theorem bvUmulx_eq {n : Nat} (a b : BitVec n) :
+    bvUmulx a b = (BitVec.ofInt n ((a.toNat : Int) * (b.toNat : Int)),
+      BitVec.ofInt n (((a.toNat : Int) * (b.toNat : Int)) >>> n)) := by
+  simp [bvUmulx, BitVec.extractLsb', BitVec.toNat_mul, BitVec.zeroExtend, BitVec.toNat_setWidth,
+    Nat.two_mul, Nat.pow_add, Nat.mod_eq_of_lt (Nat.mul_lt_mul_of_lt_of_lt a.isLt b.isLt),
+    ← Int.natCast_mul, Int.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, -Int.natCast_pow,
+    ← Int.natCast_ediv]
+
+private theorem bvSmulx_eq {n : Nat} (a b : BitVec n) :
+    bvSmulx a b = (BitVec.ofInt n (a.toInt * b.toInt),
+      BitVec.ofInt n ((a.toInt * b.toInt) >>> n)) := by
+  have hp : a.signExtend (2 * n) * b.signExtend (2 * n) =
+      BitVec.ofInt (2 * n) (a.toInt * b.toInt) := by
+    simp [BitVec.ofInt_mul, ← BitVec.toInt_signExtend_of_le (by omega : n ≤ 2 * n)]
+  have h2 (k : Nat) : ((2 ^ k : Nat) : Int) ≠ 0 := by have := Nat.two_pow_pos k; omega
+  have hpow : ((2 ^ (2 * n) : Nat) : Int) = (2 ^ n : Nat) * (2 ^ n : Nat) := by
+    rw [← Int.natCast_mul, ← Nat.pow_add, Nat.two_mul]
+  simp only [bvSmulx, hp]
+  refine Prod.ext (BitVec.eq_of_toNat_eq (Int.natCast_inj.mp ?_))
+      (BitVec.eq_of_toNat_eq (Int.natCast_inj.mp ?_)) <;>
+    simp only [BitVec.extractLsb'_toNat, BitVec.toNat_ofInt, Nat.shiftRight_eq_div_pow,
+      Int.shiftRight_eq_div_pow, Int.natCast_emod, Int.natCast_ediv,
+      Int.toNat_of_nonneg (Int.emod_nonneg _ (h2 _))]
+  · rw [Nat.pow_zero, Int.natCast_one, Int.ediv_one, Int.emod_emod_of_dvd _ ⟨_, hpow⟩]
+  · conv =>
+      rhs; lhs; lhs; rw [← Int.emod_add_mul_ediv (a.toInt * b.toInt) (2 ^ (2 * n) : Nat)]
+    rw [hpow, Int.mul_assoc, Int.add_mul_ediv_left _ _ (h2 n), Int.add_mul_emod_self_left]
+
+private theorem f32_unpack_ofBits (a : BitVec 32) :
+    (Float32.ofBits (UInt32.ofBitVec a)).toModel.unpack = FloatFmt.Fp32.unpack a :=
+  FloatFmt.unpack_pack_unpack .Fp32 a
+
+private theorem f64_unpack_ofBits (a : BitVec 64) :
+    (Float.ofBits (UInt64.ofBitVec a)).toModel.unpack = FloatFmt.Fp64.unpack a :=
+  FloatFmt.unpack_pack_unpack .Fp64 a
+
 theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp argts args Q) :
     Q (Op.interp argts op args) := by
   cases op with
-  | const c => rcases args with ⟨⟩; exact h
-  | add => rcases args with ⟨a, b, ⟨⟩⟩; exact h
-  | mul => rcases args with ⟨a, b, ⟨⟩⟩; exact h
-  | sdiv => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2.2 _
-  | udiv => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2 _
-  | srem => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2.2 _
-  | urem => rcases args with ⟨a, b, ⟨⟩⟩; exact h.2 _
-  | shl => rcases args with ⟨a, b, ⟨⟩⟩; exact h _ (fun hb => by simp [Nat.mod_eq_of_lt hb])
-  | eq => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, BitVec.ofBool] using h
-  | ne => rcases args with ⟨a, b, ⟨⟩⟩; simpa [Op.Wp, Op.interp, BitVec.ofBool] using h
-  | _ => exact h _
+  | const _ => rcases args with ⟨⟩; exact h
+  | neg | sext | zext | copy | ctz | clz | popcnt =>
+    rcases args with ⟨a, ⟨⟩⟩; exact h
+  | add | sub | mul | sdiv | udiv | srem | urem | or | xor | and | ashr | lshr | shl
+  | sle | slt | sge | sgt | ule | ult | uge | ugt =>
+    rcases args with ⟨a, b, ⟨⟩⟩; exact h
+  | @fneg f | @fabs f =>
+    rcases args with ⟨a, ⟨⟩⟩; cases f <;> exact h
+  | umulx | rotl | rotr =>
+    rcases args with ⟨a, b, ⟨⟩⟩
+    simpa [Op.Wp, Op.interp, bvUmulx_eq,
+      BitVec.rotateLeft_mod_eq_rotateLeft, BitVec.rotateRight_mod_eq_rotateRight] using h
+  | @smulx w =>
+    rcases args with ⟨a, b, ⟨⟩⟩; dsimp only [Op.Wp, Op.interp] at h ⊢
+    rwa [bvSmulx_eq]
+  | @fsqrt f =>
+    rcases args with ⟨a, ⟨⟩⟩; cases f
+    · simp only [Op.Wp, Op.interp, Float32.sqrt, Float32.Model.sqrt, f32_unpack_ofBits] at h ⊢
+      exact f32ToBits_packOrQNaN _ h
+    · simp only [Op.Wp, Op.interp, Float.sqrt, Float.Model.sqrt, f64_unpack_ofBits] at h ⊢
+      exact f64ToBits_packOrQNaN _ h
+  | @fadd f | @fsub f | @fmul f | @fdiv f =>
+    rcases args with ⟨a, b, ⟨⟩⟩; cases f
+    · simp only [Op.Wp, Op.interp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul, Mul.mul,
+        HDiv.hDiv, Div.div, Float32.add, Float32.sub, Float32.mul, Float32.div,
+        Float32.Model.add, Float32.Model.sub, Float32.Model.mul, Float32.Model.div,
+        f32_unpack_ofBits] at h ⊢
+      exact f32ToBits_packOrQNaN _ h
+    · simp only [Op.Wp, Op.interp, HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, HMul.hMul, Mul.mul,
+        HDiv.hDiv, Div.div, Float.add, Float.sub, Float.mul, Float.div, Float.Model.add,
+        Float.Model.sub, Float.Model.mul, Float.Model.div, f64_unpack_ofBits] at h ⊢
+      exact f64ToBits_packOrQNaN _ h
+  | @ffma f =>
+    rcases args with ⟨a, b, c, ⟨⟩⟩; cases f
+    · simp only [Op.Wp, Op.interp, Float32.fma, Float32.Model.fma, f32_unpack_ofBits] at h ⊢
+      exact f32ToBits_packOrQNaN _ h
+    · simp only [Op.Wp, Op.interp, Float.fma, Float.Model.fma, f64_unpack_ofBits] at h ⊢
+      exact f64ToBits_packOrQNaN _ h
+  | eq | ne =>
+    rcases args with ⟨a, b, ⟨⟩⟩
+    simpa [Op.Wp, Op.interp, show (a == b) = decide (a = b) from Bool.eq_iff_iff.mpr (by simp),
+      show (a != b) = decide (a ≠ b) from Bool.eq_iff_iff.mpr (by simp)] using h
+  | @feq f | @fne f | @funo f | @flt f | @fgt f | @fle f | @fge f =>
+    rcases args with ⟨a, b, ⟨⟩⟩; cases f
+    · simpa [Op.Wp, Op.interp, BEq.beq, bne, LT.lt, LE.le, Float32.beq, Float32.Model.beq,
+        Float32.isNaN, Float32.Model.isNaN, Float32.lt, Float32.Model.lt, Float32.le,
+        Float32.Model.le, f32_unpack_ofBits] using h
+    · simpa [Op.Wp, Op.interp, BEq.beq, bne, LT.lt, LE.le, Float.beq, Float.Model.beq,
+        Float.isNaN, Float.Model.isNaN, Float.lt, Float.Model.lt, Float.le,
+        Float.Model.le, f64_unpack_ofBits] using h
+  | exts =>
+    rcases args with ⟨a, ⟨⟩⟩
+    simp only [Op.Wp, Op.interp, Float32.toFloat, Float32.Model.toFloat,
+      f32_unpack_ofBits] at h ⊢
+    exact f64ToBits_packOrQNaN _ h
+  | truncd =>
+    rcases args with ⟨a, ⟨⟩⟩
+    simp only [Op.Wp, Op.interp, Float.toFloat32, Float.Model.toFloat32,
+      f64_unpack_ofBits] at h ⊢
+    exact f32ToBits_packOrQNaN _ h
+  | @ftosi f w =>
+    rcases args with ⟨a, ⟨⟩⟩
+    have hq := FloatFmt.truncTo_toInt f w a (Q := fun r => Q (r, ())) h
+    cases f <;> cases w <;>
+      simpa [Op.interp, Float32.toInt32, Float32.toInt64, Float.toInt32, Float.toInt64,
+        Float32.Model.toInt32, Float32.Model.toInt64, Float.Model.toInt32, Float.Model.toInt64,
+        f32_unpack_ofBits, f64_unpack_ofBits] using hq
+  | @ftoui f w =>
+    rcases args with ⟨a, ⟨⟩⟩
+    have hq := FloatFmt.truncTo_toUInt f w a (Q := fun r => Q (r, ())) h
+    cases f <;> cases w <;>
+      simpa [Op.interp, Float32.toUInt32, Float32.toUInt64, Float.toUInt32, Float.toUInt64,
+        Float32.Model.toUInt32, Float32.Model.toUInt64, Float.Model.toUInt32, Float.Model.toUInt64,
+        f32_unpack_ofBits, f64_unpack_ofBits] using hq
+  | @sitof w f =>
+    rcases args with ⟨a, ⟨⟩⟩
+    cases f
+    · cases w <;>
+        change Q (f32ToBits (.ofModel (.pack (.ofInt .binary32 a.toInt))), ()) <;>
+        rwa [f32ToBits_pack_ne_nan (FloatFmt.ofInt_ne_nan .Fp32 a.toInt)]
+    · cases w <;>
+        change Q (f64ToBits (.ofModel (.pack (.ofInt .binary64 a.toInt))), ()) <;>
+        rwa [f64ToBits_pack_ne_nan (FloatFmt.ofInt_ne_nan .Fp64 a.toInt)]
+  | @uitof w f =>
+    rcases args with ⟨a, ⟨⟩⟩
+    cases f
+    · cases w <;>
+        change Q (f32ToBits (.ofModel (.pack (.ofInt .binary32 (a.toNat : Int)))), ()) <;>
+        rwa [f32ToBits_pack_ne_nan (FloatFmt.ofInt_ne_nan .Fp32 (a.toNat : Int))]
+    · cases w <;>
+        change Q (f64ToBits (.ofModel (.pack (.ofInt .binary64 (a.toNat : Int)))), ()) <;>
+        rwa [f64ToBits_pack_ne_nan (FloatFmt.ofInt_ne_nan .Fp64 (a.toNat : Int))]
+  | select =>
+    rcases args with ⟨c, a, b, ⟨⟩⟩
+    simpa [Op.Wp, Op.interp, BitVec.ofBool] using h
+  | @addc w | @subb w =>
+    rcases args with ⟨a, b, c, ⟨⟩⟩
+    dsimp only [Op.Wp, Op.interp, bvAddc, bvSubb] at h ⊢
+    rw [BitVec.zeroExtend, ← BitVec.ofNat_toNat]
+    cases w <;> grind [BitVec.ofBool]
 
 private theorem memWidth_bytes_pos (mW : MemWidth) : 0 < mW.bytes := by
   cases mW with

@@ -1,8 +1,13 @@
 module
 
-public import LAsm.Types
+public import LAsm.BitVec
+public import LAsm.FloatFmt
 
 @[expose] public section
+
+-- injective coercions only
+attribute [-instance] BitVec.instNatCast
+attribute [-instance] BitVec.instIntCast
 
 namespace LAsm.Impl
 
@@ -10,19 +15,23 @@ inductive Arg (val : Ty → Type) : Ty → Type
   | var {t : Ty} (v : val t) : Arg val t
   | imm {t : Ty} (c : t.Interp) : Arg val t
 
-def Arg.eval : {t : Ty} → Arg Ty.Interp t → t.Interp
-  | _, .var v => v
-  | _, .imm c => c
+def Arg.eval {t : Ty} (a : Arg Ty.Interp t) : t.Interp :=
+  match a with
+  | .var v => v
+  | .imm c => c
 
-def evalArgs : {ts : List Ty} → vars (Arg Ty.Interp) ts → vars Ty.Interp ts
+def evalArgs {ts : List Ty} (xs : vars (Arg Ty.Interp) ts) : vars Ty.Interp ts :=
+  match ts, xs with
   | [], () => ()
   | _ :: _, (a, as) => (a.eval, evalArgs as)
 
-def varArgs {val : Ty → Type} : {ts : List Ty} → vars val ts → vars (Arg val) ts
+def varArgs {val : Ty → Type} {ts : List Ty} (xs : vars val ts) : vars (Arg val) ts :=
+  match ts, xs with
   | [], () => ()
   | _ :: _, (v, vs) => (.var v, varArgs vs)
 
-theorem evalArgs_varArgs : ∀ {ts : List Ty} (xs : vars Ty.Interp ts), evalArgs (varArgs xs) = xs
+theorem evalArgs_varArgs {ts : List Ty} (xs : vars Ty.Interp ts) : evalArgs (varArgs xs) = xs :=
+  match ts, xs with
   | [], () => rfl
   | _ :: _, (_, xs) => congrArg (Prod.mk _) (evalArgs_varArgs xs)
 
@@ -81,9 +90,8 @@ inductive Op: List Ty → List Ty → Type
   | exts : Op [FloatFmt.Fp32] [FloatFmt.Fp64]
   | truncd : Op [FloatFmt.Fp64] [FloatFmt.Fp32]
   -- int extend and truncate
-  | sext : Op [AluWidth.W32] [AluWidth.W64]
-  | zext : Op [AluWidth.W32] [AluWidth.W64]
-  | trunc : Op [AluWidth.W64] [AluWidth.W32]
+  | sext {w₁ w₂ : AluWidth} : Op [w₁] [w₂]
+  | zext {w₁ w₂ : AluWidth} : Op [w₁] [w₂]
   -- conversions between float and int
   | ftosi {f : FloatFmt} {w : AluWidth} : Op [f] [w]
   | ftoui {f : FloatFmt} {w : AluWidth} : Op [f] [w]
@@ -103,21 +111,83 @@ inductive Op: List Ty → List Ty → Type
   -- vector ops?
 
 inductive MemOp : List Ty → List Ty → Type
-  | load (aW : AluWidth) (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) : MemOp [aW] [dst]
+  | load (aW : AluWidth) (mW : MemWidth) (dst : DataWidth) (ext : ExtMode := .zext) :
+      MemOp [aW] [dst]
   | store (aW : AluWidth) (mW : MemWidth) (src : DataWidth) : MemOp [aW, src] []
   | prefetch (hint : UInt8) (aW : AluWidth) : MemOp [aW] []
 
-def Op.Wp {ts : List Ty} : (argts : List Ty) → (op : Op argts ts) → (args : vars Ty.Interp argts) → (Q : vars Ty.Interp ts → Prop) → Prop
-  | _, .const c, (), Q => Q (c, ())
-  | _, .add, (a, b, ()), Q => Q (a + b, ())
-  | _, .mul, (a, b, ()), Q => Q (a * b, ())
-  | _, @Op.sdiv w, (a, b, ()), Q => b ≠ 0 ∧ ¬(a = BitVec.intMin w.bits ∧ b = -1) ∧ ∀ r, Q r
-  | _, @Op.udiv _, (_, b, ()), Q => b ≠ 0 ∧ ∀ r, Q r
-  | _, @Op.srem w, (a, b, ()), Q => b ≠ 0 ∧ ¬(a = BitVec.intMin w.bits ∧ b = -1) ∧ ∀ r, Q r
-  | _, @Op.urem _, (_, b, ()), Q => b ≠ 0 ∧ ∀ r, Q r
-  | _, @Op.shl w, (a, b, ()), Q => ∀ r, (b.toNat < w.bits → r = a <<< b.toNat) → Q (r, ())
-  | _, .eq, (a, b, ()), Q => Q (if a = b then 1#1 else 0#1, ())
-  | _, .ne, (a, b, ()), Q => Q (if a = b then 0#1 else 1#1, ())
-  | _, _, _, Q => ∀ r, Q r
+def Op.Wp {ts : List Ty} (argts : List Ty) (op : Op argts ts)
+    (args : vars Ty.Interp argts) (Q : vars Ty.Interp ts → Prop) : Prop :=
+  match op, args with
+  | .const c, () => Q (c, ())
+  | .add, (a, b, ()) => Q (a + b, ())
+  | .sub, (a, b, ()) => Q (a - b, ())
+  | .mul, (a, b, ()) => Q (a * b, ())
+  | .sdiv, (a, b, ()) => Q (a.sdiv b, ())
+  | .neg, (a, ()) => Q (-a, ())
+  | @Op.umulx w, (a, b, ()) =>
+    let v := a.unsigned * b.unsigned
+    Q (.ofInt w.bits v, .ofInt w.bits (v >>> w.bits), ())
+  | @Op.smulx w, (a, b, ()) =>
+    let v := a.toInt * b.toInt
+    Q (.ofInt w.bits v, .ofInt w.bits (v >>> w.bits), ())
+  | .udiv, (a, b, ()) => Q (a / b, ())
+  | .srem, (a, b, ()) => Q (a.srem b, ())
+  | .urem, (a, b, ()) => Q (a % b, ())
+  | @Op.ashr w, (a, b, ()) => Q (a.sshiftRight (b.toNat % w.bits), ())
+  | @Op.lshr w, (a, b, ()) => Q (a >>> (b.toNat % w.bits), ())
+  | @Op.shl w, (a, b, ()) => Q (a <<< (b.toNat % w.bits), ())
+  | .rotl, (a, b, ()) => Q (a.rotateLeft b.toNat, ())
+  | .rotr, (a, b, ()) => Q (a.rotateRight b.toNat, ())
+  | .or, (a, b, ()) => Q (a ||| b, ())
+  | .xor, (a, b, ()) => Q (a ^^^ b, ())
+  | .and, (a, b, ()) => Q (a &&& b, ())
+  | @Op.fadd f, (a, b, ()) => f.packOrQNaN (.add f (f.unpack a) (f.unpack b)) (fun r => Q (r, ()))
+  | @Op.fsub f, (a, b, ()) => f.packOrQNaN (.sub f (f.unpack a) (f.unpack b)) (fun r => Q (r, ()))
+  | @Op.fmul f, (a, b, ()) => f.packOrQNaN (.mul f (f.unpack a) (f.unpack b)) (fun r => Q (r, ()))
+  | @Op.fdiv f, (a, b, ()) => f.packOrQNaN (.div f (f.unpack a) (f.unpack b)) (fun r => Q (r, ()))
+  | @Op.ffma f, (a, b, c, ()) =>
+    f.packOrQNaN (.fma f (f.unpack a) (f.unpack b) (f.unpack c)) (fun r => Q (r, ()))
+  | @Op.fsqrt f, (a, ()) => f.packOrQNaN (.sqrt f (f.unpack a)) (fun r => Q (r, ()))
+  | .fneg, (a, ()) => Q (a ^^^ BitVec.intMin _, ())
+  | .fabs, (a, ()) => Q (a &&& ~~~BitVec.intMin _, ())
+  | .eq, (a, b, ()) => Q (.ofBool (a = b), ())
+  | .ne, (a, b, ()) => Q (.ofBool (a ≠ b), ())
+  | .sle, (a, b, ()) => Q (.ofBool (a.sle b), ())
+  | .slt, (a, b, ()) => Q (.ofBool (a.slt b), ())
+  | .sge, (a, b, ()) => Q (.ofBool (b.sle a), ())
+  | .sgt, (a, b, ()) => Q (.ofBool (b.slt a), ())
+  | .ule, (a, b, ()) => Q (.ofBool (a.ule b), ())
+  | .ult, (a, b, ()) => Q (.ofBool (a.ult b), ())
+  | .uge, (a, b, ()) => Q (.ofBool (b.ule a), ())
+  | .ugt, (a, b, ()) => Q (.ofBool (b.ult a), ())
+  | @Op.feq f, (a, b, ()) => Q (.ofBool ((f.unpack a).beq (f.unpack b)), ())
+  | @Op.fne f, (a, b, ()) => Q (.ofBool !((f.unpack a).beq (f.unpack b)), ())
+  | @Op.funo f, (a, b, ()) => Q (.ofBool ((f.unpack a).isNaN || (f.unpack b).isNaN), ())
+  | @Op.flt f, (a, b, ()) => Q (.ofBool ((f.unpack a).lt (f.unpack b)), ())
+  | @Op.fle f, (a, b, ()) => Q (.ofBool ((f.unpack a).le (f.unpack b)), ())
+  | @Op.fgt f, (a, b, ()) => Q (.ofBool ((f.unpack b).lt (f.unpack a)), ())
+  | @Op.fge f, (a, b, ()) => Q (.ofBool ((f.unpack b).le (f.unpack a)), ())
+  | .exts, (a, ()) =>
+    FloatFmt.Fp64.packOrQNaN ((FloatFmt.Fp32.unpack a).convert .binary64) (fun r => Q (r, ()))
+  | .truncd, (a, ()) =>
+    FloatFmt.Fp32.packOrQNaN ((FloatFmt.Fp64.unpack a).convert .binary32) (fun r => Q (r, ()))
+  | @Op.sext _ w₂, (a, ()) => Q (a.signExtend w₂.bits, ())
+  | @Op.zext _ w₂, (a, ()) => Q (a.zeroExtend w₂.bits, ())
+  | @Op.ftosi f _, (a, ()) => f.truncTo BitVec.toInt a (fun r => Q (r, ()))
+  | @Op.ftoui f _, (a, ()) => f.truncTo BitVec.unsigned a (fun r => Q (r, ()))
+  | @Op.sitof _ f, (a, ()) => Q (f.pack (.ofInt f a.toInt), ())
+  | @Op.uitof _ f, (a, ()) => Q (f.pack (.ofInt f a.unsigned), ())
+  | .copy, (a, ()) => Q (a, ())
+  | .select, (c, a, b, ()) => Q (if c = .ofBool true then a else b, ())
+  | .ctz, (a, ()) => Q (a.ctz, ())
+  | .clz, (a, ()) => Q (a.clz, ())
+  | .popcnt, (a, ()) => Q (a.cpop, ())
+  | .addc, (a, b, c, ()) =>
+    let v := a + b + .ofNat _ c.toNat
+    Q (v, .ofBool (v.unsigned ≠ a.unsigned + b.unsigned + c.unsigned), ())
+  | .subb, (a, b, c, ()) =>
+    let v := a - b - .ofNat _ c.toNat
+    Q (v, .ofBool (v.unsigned ≠ a.unsigned - b.unsigned - c.unsigned), ())
 
 end LAsm.Impl

@@ -32,11 +32,11 @@ called while `Init.Prelude` is being initialized, so they must not refer to modu
 closed terms are therefore not extracted.
 
 The modules are layered: `Basic` (the representation and the out-of-memory monad `Res`), `Word`
-(operations on single digits), `Tuning` (the thresholds and fuels of multiplication and division),
-`Linear` (whole-number comparison, addition, subtraction, shifts and bit operations), `Kernel`
-(in-place loops over windows of digits), then one directory per algorithm family, `Mul`, `Ntt` and
-`Div`, whose top module chooses between the algorithms by size, the single modules `Gcd`, and
-`Decimal` for strings. The proofs in `tests/verif/Verif/Init/Data/Nat/Big` follow the same layout.
+(operations on single digits), `Tuning` (every threshold and fuel), `Linear` (whole-number
+comparison, addition, subtraction, shifts and bit operations), `Kernel` (in-place loops over windows
+of digits), then one directory per algorithm family, `Mul`, `Ntt` and `Div`, whose top module
+chooses between the algorithms by size, the single modules `Gcd`, and `Decimal` for strings. The
+proofs in `tests/verif/Verif/Init/Data/Nat/Big` follow the same layout.
 
 ## Trusted surface
 

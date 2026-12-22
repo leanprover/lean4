@@ -14,9 +14,9 @@ import all Init.Data.ByteArray.Wide
 # Big natural numbers: digit operations
 
 The operations on 64-bit digits that the loops of the other modules are built from: addition with
-carry, subtraction with borrow, multiply-add and division of two digits by one; and Möller and
+carry, subtraction with borrow, multiply-add and division of two digits by one; Möller and
 Granlund's division of three digits by two with a reciprocal, its exact check, and the quotient
-digit estimates of long division. None of them allocates.
+digit estimates of long division; and division by `10^19`. None of them allocates.
 -/
 
 set_option compiler.extract_closed false
@@ -54,6 +54,11 @@ The digit loops use only these operations, each of which returns a low and a hig
 @[inline, expose] public def divStep (r a d : UInt64) : UInt64 × UInt64 :=
   let q := UInt64.divWide r a d
   (q, a - q * d)
+
+/-! ## Decimal words -/
+
+/-- `10^19`, the largest power of ten below `2^64`. -/
+@[inline, expose] public def ten19 : UInt64 := 10000000000000000000
 
 /-! ## Word division -/
 
@@ -190,5 +195,31 @@ too small.
       (if q0 == 0 then q1 - 1 else q1, q0 - 1, ok)
     else (q1, q0, ok)
   else (a.1, b.1, ok)
+
+/-- Möller and Granlund's reciprocal `⌊(2^128 - 1) / 10^19⌋ - 2^64` of `10^19`. -/
+@[inline, expose] public def ten19Recip : UInt64 := 15581492618384294730
+
+/--
+Möller and Granlund's estimate of the quotient of `r * 2^64 + x` by `10^19` with the reciprocal
+`ten19Recip`, as in `udiv_qrnnd_preinv`.
+-/
+@[inline, expose] public def div19Est (r x : UInt64) : UInt64 :=
+  let lo := ten19Recip * r
+  let q0 := lo + x
+  let q1 := UInt64.mulHi ten19Recip r + r + 1 + (if q0 < lo then 1 else 0)
+  let m := x - q1 * ten19
+  let q1 := if m > q0 then q1 - 1 else q1
+  let m := if m > q0 then m + ten19 else m
+  if m ≥ ten19 then q1 + 1 else q1
+
+/--
+The quotient of `r * 2^64 + x` by `10^19`, for `r < 10^19`: `div19Est`, checked, and computed by
+`divWide` if the check fails, which it does not.
+-/
+@[inline, expose] public def div19 (r x : UInt64) : UInt64 :=
+  let q := div19Est r x
+  let rem := x - q * ten19
+  if UInt64.mulHi q ten19 + (if x < rem then 1 else 0) == r && rem < ten19 then q
+  else UInt64.divWide r x ten19
 
 end Lean.Runtime.Big

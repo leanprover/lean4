@@ -96,6 +96,32 @@ public structure NumRepr where
   if h : i < b.size then '0'.toUInt8 ≤ b[i] && b[i] ≤ '9'.toUInt8 && digitsFrom b (i + 1) else true
 termination_by b.size - i
 
+/-- Whether the bytes `b[i, stop)` are decimal digits, by `USize` indices. -/
+@[expose] public def digitsIn (b : @& ByteArray) (stop : USize) (hstop : stop.toNat ≤ b.size)
+    (i : USize) : Bool :=
+  if h : i < stop then
+    have hi := USize.lt_iff_toNat_lt.mp h
+    if b.uget i (by omega) - '0'.toUInt8 < 10 then digitsIn b stop hstop (i + 1) else false
+  else true
+termination_by stop.toNat - i.toNat
+decreasing_by rw [toNat_succ_of_lt h]; omega
+
+/-- The byte of `s` at `i`, or `0` past its end. -/
+@[inline, expose] public def byteAt (s : @& String) (i : Nat) : UInt8 :=
+  if h : i < s.utf8ByteSize then s.getUTF8Byte ⟨i⟩ (String.Pos.Raw.lt_iff.mpr h) else 0
+
+/-- Whether the bytes `s[i, stop)` are decimal digits, read in place. -/
+@[expose] public def digitsInStr (s : @& String) (stop i : Nat) : Bool :=
+  if i < stop then
+    if byteAt s i - '0'.toUInt8 < 10 then digitsInStr s stop (i + 1) else false
+  else true
+termination_by stop - i
+
+/-- `acc * 10^k` plus the value of the `k` digits `s[i, i + k)`, as `readDigits` on `s.toUTF8`. -/
+@[expose] public def readStr (s : @& String) (i : Nat) : Nat → UInt64 → UInt64
+  | 0, acc => acc
+  | k + 1, acc => readStr s (i + 1) k (acc * 10 + (byteAt s i - 48).toUInt64)
+
 @[expose] public def gcdUSize (a b : USize) : USize := if _h : b = 0 then a else gcdUSize b (a % b)
 termination_by b.toNat
 decreasing_by
@@ -209,7 +235,13 @@ optional `-`.
     R.ofIntMag neg (ofDigitsDC b start (b.size - start)).get
   else Int.ofNat (R.invalidNumeral ())
 
-@[inline, expose] public def natToDecimal (n : Nat) : String := (toDecimal (R.toBigNat n)).get
+/-- The decimal digits of `n`; by `USize.repr` if `n` fits into a `USize`. -/
+@[inline, expose] public def natToDecimal (n : Nat) : String :=
+  if R.isScalar n then (R.unbox n).repr
+  else
+    let m := R.toBig n
+    let v := low64 m
+    if m.usize ≤ 1 && v.toUSize.toUInt64 == v then v.toUSize.repr else (toDecimal m).get
 
 @[inline, expose] public def usizeToInt (n : USize) : Int := R.ofIntMag false (ofUInt64 n.toUInt64)
 
@@ -219,8 +251,8 @@ optional `-`.
 
 /-! ## Parsing strings -/
 
-/-- The value of the decimal digits in `s[start, stop)` if `scanDigits` accepts them. -/
-@[inline, expose] public def digitsToNat (s : @& String) (strict : Bool) (start stop : Nat) :
+/-- `digitsToNat` by `scanDigits`, and `collectDigits` for more than 19 digits. -/
+@[inline, expose] public def digitsToNatSlow (s : @& String) (strict : Bool) (start stop : Nat) :
     Option Nat :=
   match scanDigits s strict stop start false 0 0 with
   | none => none
@@ -230,6 +262,37 @@ optional `-`.
     else
       let b := collectDigits s stop start (ByteArray.emptyWithCapacity cnt)
       some (R.ofBigNat (ofDigitsDC b 0 b.size).get)
+
+/--
+The value of the decimal digits in `s[start, stop)` if `scanDigits` accepts them. One to 37 bytes
+that are all digits are read in place into one or two words; more than 37 by `ofDigitsDC` on the
+bytes of `s`.
+-/
+@[inline, expose] public def digitsToNat (s : @& String) (strict : Bool) (start stop : Nat) :
+    Option Nat :=
+  if 0 < stop - start ∧ stop - start ≤ 37 ∧ stop ≤ s.utf8ByteSize then
+    if digitsInStr s stop start then
+      let f := stop - start
+      if f ≤ 19 then some (R.uint64ToNat (readStr s start f 0))
+      else
+        -- as `ofDigitsFast` for fewer than 38 digits
+        let hi := readStr s start (f - 19) 0
+        let lw := readStr s (start + (f - 19)) (f - (f - 19)) 0
+        let c0 := hi * ten19 + lw
+        let c1 := UInt64.mulHi hi ten19 + (if c0 < lw then 1 else 0)
+        some (R.ofBigNat (ofWords2 c0 c1))
+    else R.digitsToNatSlow s strict start stop
+  -- more than 37 bytes, all digits: parse the bytes of `s` by `ofDigitsDC`
+  else if h : 19 < stop - start ∧ stop ≤ s.utf8ByteSize ∧ stop < maxBytes then
+    let b := s.toUTF8
+    have hb : stop.toUSize.toNat ≤ b.size := by
+      have : USize.size = 2 ^ System.Platform.numBits := rfl
+      rw [Nat.toUSize, USize.toNat_ofNat', Nat.mod_eq_of_lt (by have := maxBytes_lt; omega)]
+      exact h.2.1
+    if digitsIn b stop.toUSize hb start.toUSize then
+      some (R.ofBigNat (ofDigitsDC b start (stop - start)).get)
+    else R.digitsToNatSlow s strict start stop
+  else R.digitsToNatSlow s strict start stop
 
 /--
 The value of `s` as `String.Slice.toNat?` computes it: `none` unless `s` is a non-empty sequence of

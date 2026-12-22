@@ -11,10 +11,9 @@ public import Init.Data.Nat.Big.Basic
 /-!
 # Big natural numbers: tuning constants
 
-The size thresholds that choose between two algorithms for multiplication and division, and every
-bound on a correction loop. None of them sizes a buffer, and none of them affects a result: each
-only decides which of two correct methods runs, or how long a loop tries before it falls back to a
-slower method.
+Every size threshold that chooses between two algorithms, and every bound on a correction loop, in
+one place. None of them sizes a buffer, and none of them affects a result: each only decides which
+of two correct methods runs, or how long a loop tries before it falls back to a slower method.
 
 Each constant that the code needs a bound on comes with a theorem `…_le` stating it (on `toNat` for
 the `USize` constants); all are lower bounds except for `muFixFuel`. The constants are irreducible
@@ -136,6 +135,20 @@ twice as many digits. Correct for any value.
 -/
 @[inline, expose] public def muQDigits : Nat := 4000
 
+/-! ## Conversion to and from decimal -/
+
+/--
+`toDecimalRec` splits numbers of at least this many digits by a power of `10^19`, and prints shorter
+ones digit by digit. Correct for any value.
+-/
+@[inline, expose] public def decimalSplitDigits : Nat := 20
+
+/--
+`ofDigitsRec` splits strings of more than this many decimal digits by a power of ten, and parses
+shorter ones word by word. Correct for any value.
+-/
+@[inline, expose] public def parseBasecaseDigits : Nat := 1000
+
 /-! ## Fuels of correction loops -/
 
 /--
@@ -207,6 +220,6 @@ public theorem muFixFuel_le : muFixFuel ≤ 64 := by decide
 attribute [irreducible] karatsubaThreshold toom3Threshold toom4Threshold nttThreshold
   sqrBasecaseThreshold sqrKaratsubaThreshold sqrToom3Threshold sqrToom4Threshold sqrNttThreshold
   div2Digits dcDigits dcBaseDigits dcQuotDigits divQDigits muRecipDigits muDigits muQDigits
-  dcFixFuel dcFixQFuel muFixFuel foldWFuel
+  decimalSplitDigits parseBasecaseDigits dcFixFuel dcFixQFuel muFixFuel foldWFuel
 
 end Lean.Runtime.Big

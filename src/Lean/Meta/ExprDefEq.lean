@@ -2473,6 +2473,18 @@ private def isDefEqAppFallback (t : Expr) (s : Expr) : MetaM Bool := do
       Meta.throwIsDefEqStuck
     return false
 
+/--
+For nested types such as `List (List α)` and `List (List β)`, the general `isDefEq` procedure
+tries proof irrelevance and head reduction at each layer. Applications of inductive type
+formers are already in WHNF and cannot be proofs. When both sides have the same inductive
+head, we can skip this work and let `isDefEqApp` compare the arguments and universe levels.
+-/
+private def sameInductive (t s : Expr) : MetaM Bool := do
+  unless t.isApp && s.isApp do return false
+  let .const n _ := t.getAppFn | return false
+  unless s.isAppOf n do return false
+  return (← getEnv).find? n matches some (.inductInfo _)
+
 private def isExprDefEqExpensive (t : Expr) (s : Expr) : MetaM Bool := do
   whenUndefDo (isDefEqEta t s) do
   whenUndefDo (isDefEqEta s t) do
@@ -2569,74 +2581,80 @@ partial def isExprDefEqAuxImpl (t : Expr) (s : Expr) : MetaM Bool := withIncRecD
       return m!"{t} =?= {s}") do
   checkSystem "isDefEq"
   whenUndefDo (isDefEqQuick t s) do
-  whenUndefDo (isDefEqProofIrrel t s) do
-  /-
-    We also reduce projections here to prevent expensive defeq checks when unifying TC operations.
-    When unifying e.g. `(@Field.toNeg α inst1).1 =?= (@Field.toNeg α inst2).1`,
-    we only want to unify negation (and not all other field operations as well).
-    Unifying the field instances slowed down unification: https://github.com/leanprover/lean4/issues/1986
-
-    Note that we use `proj := .yesWithDeltaI` to ensure `whnfAtMostI` is used to reduce the projection structure.
-    We added this refinement to address a performance issue in code such as
-    ```
-    let val : Test := bar c1 key
-    have : val.1 = (bar c1 key).1 := rfl
-    ```
-    where `bar` is a complex function that takes a long time to be reduced.
-
-    Note that the current solution times out at unification problems such as
-    `(f x).1 =?= (g x).1` where `f`, `g` are defined as
-    ```
-    structure Foo where
-      x : Nat
-      y : Nat
-
-    def f (x : Nat) : Foo :=
-      { x, y := ack 10 10 }
-
-    def g (x : Nat) : Foo :=
-      { x, y := ack 10 11 }
-    ```
-    and `ack` is ackermann. We claim this is an abuse of the unifier.
-    That being said, we could in principle address this issue by implementing
-    lazy-delta reduction at `isDefEqProj`.
-
-    The current solution should be sufficient. In the past, we have used
-    `whnfCore t (config := { proj := .yes })` which more conservative than `.yesWithDeltaI`,
-    and it only created performance issues when handling TC unification problems.
-  -/
-  let (t', s') ← whnfCoreAtDefEq t s
-  if t != t' || s != s' then
-    isExprDefEqAuxImpl t' s'
-  else
+  let rigid ← sameInductive t s
+  unless rigid do
+    match ← isDefEqProofIrrel t s with
+    | .true => return true
+    | .false => return false
+    | .undef => pure ()
     /-
-      TODO: check whether the following `instantiateMVar`s are expensive or not in practice.
-      Lean 3 does not use them, and may miss caching opportunities since it is not safe to cache when `t` and `s` may contain mvars.
-      The unit test `tryHeuristicPerfIssue2.lean` cannot be solved without these two `instantiateMVar`s.
-      If it becomes a problem, we may use store a flag in the context indicating whether we have already used `instantiateMVar` in
-      outer invocations or not. It is not perfect (we may assign mvars in nested calls), but it should work well enough in practice,
-      and prevent repeated traversals in nested calls.
+      We also reduce projections here to prevent expensive defeq checks when unifying TC operations.
+      When unifying e.g. `(@Field.toNeg α inst1).1 =?= (@Field.toNeg α inst2).1`,
+      we only want to unify negation (and not all other field operations as well).
+      Unifying the field instances slowed down unification: https://github.com/leanprover/lean4/issues/1986
+
+      Note that we use `proj := .yesWithDeltaI` to ensure `whnfAtMostI` is used to reduce the projection structure.
+      We added this refinement to address a performance issue in code such as
+      ```
+      let val : Test := bar c1 key
+      have : val.1 = (bar c1 key).1 := rfl
+      ```
+      where `bar` is a complex function that takes a long time to be reduced.
+
+      Note that the current solution times out at unification problems such as
+      `(f x).1 =?= (g x).1` where `f`, `g` are defined as
+      ```
+      structure Foo where
+        x : Nat
+        y : Nat
+
+      def f (x : Nat) : Foo :=
+        { x, y := ack 10 10 }
+
+      def g (x : Nat) : Foo :=
+        { x, y := ack 10 11 }
+      ```
+      and `ack` is ackermann. We claim this is an abuse of the unifier.
+      That being said, we could in principle address this issue by implementing
+      lazy-delta reduction at `isDefEqProj`.
+
+      The current solution should be sufficient. In the past, we have used
+      `whnfCore t (config := { proj := .yes })` which more conservative than `.yesWithDeltaI`,
+      and it only created performance issues when handling TC unification problems.
     -/
-    let t' ← instantiateMVars t
-    let s' ← instantiateMVars s
-    let changed := !Sym.isSameExpr t t' || !Sym.isSameExpr s s'
-    if changed && t' == s' then
-      return true
-    let numPostponed ← getNumPostponed
-    let k ← mkCacheKey t' s'
-    match (← getCachedResult k) with
-    | .true  =>
-      trace[Meta.isDefEq.cache] "cache hit 'true' for {t'} =?= {s'}"
-      return true
-    | .false =>
-      trace[Meta.isDefEq.cache] "cache hit 'false' for {t'} =?= {s'}"
-      return false
-    | .undef =>
-      let result ← isExprDefEqExpensive t' s'
-      if numPostponed == (← getNumPostponed) then
-        trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
-        cacheResult k result
-      return result
+    let (t', s') ← whnfCoreAtDefEq t s
+    if t != t' || s != s' then
+      return ← isExprDefEqAuxImpl t' s'
+  /-
+    TODO: check whether the following `instantiateMVar`s are expensive or not in practice.
+    Lean 3 does not use them, and may miss caching opportunities since it is not safe to cache when `t` and `s` may contain mvars.
+    The unit test `tryHeuristicPerfIssue2.lean` cannot be solved without these two `instantiateMVar`s.
+    If it becomes a problem, we may use store a flag in the context indicating whether we have already used `instantiateMVar` in
+    outer invocations or not. It is not perfect (we may assign mvars in nested calls), but it should work well enough in practice,
+    and prevent repeated traversals in nested calls.
+  -/
+  let t' ← instantiateMVars t
+  let s' ← instantiateMVars s
+  let changed := !Sym.isSameExpr t t' || !Sym.isSameExpr s s'
+  if changed && t' == s' then
+    return true
+  let numPostponed ← getNumPostponed
+  let k ← mkCacheKey t' s'
+  match (← getCachedResult k) with
+  | .true  =>
+    trace[Meta.isDefEq.cache] "cache hit 'true' for {t'} =?= {s'}"
+    return true
+  | .false =>
+    trace[Meta.isDefEq.cache] "cache hit 'false' for {t'} =?= {s'}"
+    return false
+  | .undef =>
+    let result ← if rigid then do
+      if (← isDefEqApp t' s') then pure true else isDefEqAppFallback t' s'
+    else isExprDefEqExpensive t' s'
+    if numPostponed == (← getNumPostponed) then
+      trace[Meta.isDefEq.cache] "cache {result} for {t'} =?= {s'}"
+      cacheResult k result
+    return result
 
 builtin_initialize
   registerTraceClass `Meta.isDefEq

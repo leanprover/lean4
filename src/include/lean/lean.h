@@ -118,8 +118,9 @@ void lean_notify_assert(const char * fileName, int line, const char * condition)
 // error, all bets are probably off and we should check whether it exists to avoid falling back to `0`.
 // We also perform this check in `lean.h` rather than in one of the runtime files because it is only valid per translation
 // unit, so we try to be safe and check it in all translation units.
-#if !defined(FLT_EVAL_METHOD) || (FLT_EVAL_METHOD != 0)
-#error Lean requires `FLT_EVAL_METHOD = 0` to ensure predictable semantics for floating-point operations.
+// TS 18661-3 methods 0 and 16 differ only for types narrower than float.
+#if !defined(FLT_EVAL_METHOD) || (FLT_EVAL_METHOD != 0 && FLT_EVAL_METHOD != 16)
+#error Lean requires `FLT_EVAL_METHOD` to be 0 or 16 to ensure predictable semantics for floating-point operations.
 #endif
 
 #define LEAN_BYTE(Var, Index) *(((uint8_t*)&Var)+Index)

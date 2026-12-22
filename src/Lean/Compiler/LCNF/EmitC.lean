@@ -125,7 +125,6 @@ structure State where
   varMangleCache : Std.HashMap Name String := {}
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
-  /-- The number of label tables emitted for `@[computed_goto]` in the current function. -/
   gotoTables : Nat := 0
 
 abbrev EmitM := ReaderT Context StateRefT State CompilerM
@@ -912,8 +911,6 @@ where
         if exhaustive then
           emitLn "default: LEAN_UNREACHABLE();"
 
-  /-- In a `@[computed_goto]` function, emits the jump through a table with one entry per
-  constructor of the type of `discr`, and returns the prefix of the labels. -/
   emitGotoTable? (discr : FVarId) (alts : Array (Alt .impure)) (numCtors? : Option Nat) :
       EmitM (Option String) := do
     unless hasComputedGotoAttribute (← getEnv) (← read).currFn do return none
@@ -938,7 +935,6 @@ where
     emit table; emit "_"; emit label; emitLn ":"
     emitLn "#endif"
 
-  /-- The number of constructors of the type that `alts` match on. -/
   numCtors? (alts : Array (Alt .impure)) : EmitM (Option Nat) := do
     let info? := alts.findSome? fun
       | .ctorAlt info .. => some info

@@ -9,7 +9,6 @@ tables that its C code has; `computed_goto_diff.lean.after.sh` counts them.
 
 open Lean
 
-/-- `goto_pair <def>` elaborates the definition `f` with `@[computed_goto]`, and again as `f'` -/
 macro "goto_pair " d:command : command => do
   let f := d.raw[1][1][0]
   let d' ← d.raw.replaceM fun s =>
@@ -23,8 +22,6 @@ inductive Op where
   deriving Inhabited, Repr
 
 def ops : Array Op := #[.a, .b, .c, .d, .e]
-
-/-! Which alternatives have an entry in the table -/
 
 -- 1 table
 goto_pair @[noinline] def distinct (o : Op) (n : Nat) : Nat :=
@@ -56,8 +53,6 @@ goto_pair @[noinline] def two (o : Op) (n : Nat) : Nat :=
   match o with
   | .d => n + 1 | _ => n * 2
 
-/-! Several `match`es in one function -/
-
 -- 6 tables: one per alternative of `x` and one for `x`
 goto_pair @[noinline] def nested (x y : Op) (n : Nat) : Nat :=
   match x with
@@ -72,8 +67,6 @@ goto_pair @[noinline] def sequence (x y : Op) (n : Nat) : Nat :=
   let u := match x with | .a => n + 1 | .b => n * 2 | .c => n - 3 | .d => n / 2 | .e => 7
   let v := match y with | .a => u + 1 | .b => u * 2 | .c => u - 3 | .d => u / 2 | .e => n
   match x with | .a => v + u | .b => v * u | .c => v - u | .d => v / (u + 1) | .e => v % (u + 1)
-
-/-! Loops -/
 
 -- 1 table: tail calls jump back to the start of the function, before the table
 goto_pair @[noinline] partial def loop (code : Array Op) (pc fuel acc : Nat) : Nat :=
@@ -95,8 +88,6 @@ goto_pair @[noinline] def tree (o : Op) (n : Nat) : Nat :=
   | n + 1, .d => 2 * tree .e n
   | _ + 1, .e => 5
 
-/-! Reference counts: owned, borrowed and unused objects in the alternatives -/
-
 -- 1 table
 goto_pair @[noinline] def objects (o : Op) (xs : Array String) (s : String) : Array String :=
   match o with
@@ -117,8 +108,6 @@ goto_pair @[noinline] partial def stack (code : Array Op) (pc : Nat) (st : Array
     | .e => st
   else st.push 0
 
-/-! Effects -/
-
 -- 1 table
 goto_pair @[noinline] def effects (o : Op) (r : IO.Ref Nat) : IO Nat := do
   match o with
@@ -128,14 +117,10 @@ goto_pair @[noinline] def effects (o : Op) (r : IO.Ref Nat) : IO Nat := do
   | .d => try throw (.userError "d") catch e => return e.toString.length
   | .e => return (← r.get) + 1
 
-/-! Scalars of all widths, and scalar results -/
-
 -- 1 table
 goto_pair @[noinline] def scalars (o : Op) (x : UInt8) (y : UInt64) (f : Float) : Float :=
   match o with
   | .a => f + x.toFloat | .b => y.toFloat | .c => f * 2 | .d => (x.toUInt64 + y).toFloat | .e => -f
-
-/-! Other sources of the enumeration: a structure field, a function result, a type parameter -/
 
 structure Cell where
   tag : UInt16
@@ -151,7 +136,6 @@ class Machine (σ : Type) where
   op : σ → Op
   step : σ → Nat → σ
 
-/-- the body of an interpreter in continuation-passing style, for each `Machine` -/
 @[macro_inline] def stepM {σ α : Type} [Machine σ] (s : σ) (k : σ → α) (done : σ → α) : α :=
   match Machine.op s with
   | .a => k (Machine.step s 1) | .b => k (Machine.step s 2) | .c => k (Machine.step s 3)
@@ -170,8 +154,6 @@ structure Regs where
 goto_pair @[noinline] partial def runM (code : Array Op) (pc acc : Nat) : Nat :=
   stepM (σ := Regs) ⟨code, pc, acc⟩ (fun s => runM s.code s.pc s.acc) (·.acc)
 
-/-! The number of constructors -/
-
 inductive Three where
   | x | y | z
 
@@ -181,9 +163,6 @@ goto_pair @[noinline] def three (t : Three) (n : Nat) : Nat :=
 
 @[noinline] def mix (n i : Nat) : Nat := n * (i % 7) + i * i
 
-/-- `big_enum B f` defines the type `B` with 260 constructors without fields, the array `B.all` of its
-values, and `f` with a `match` on all constructors. `big_enum B f with_field` puts a constructor with
-a field before them. -/
 syntax "big_enum " ident ident (" with_field")? : command
 
 macro_rules
@@ -209,8 +188,6 @@ big_enum Big big
 -- 1 table: tags above 243 come only from scalars
 big_enum BigMixed bigMixed with_field
 
-/-! Constructors with irrelevant fields, and an indexed enumeration -/
-
 inductive WithProof (n : Nat) where
   | small (h : n < 10) | medium (h : n < 100) | large (h : 100 ≤ n)
 
@@ -224,8 +201,6 @@ inductive Idx : Bool → Type where
 -- 1 table: `.s` and `.t` cannot occur
 goto_pair @[noinline] def indexed (i : Idx true) (n : Nat) : Nat :=
   match i with | .p => n + 1 | .q => n * 2 | .r => n - 3
-
-/-! Types with fields: the tag comes from the object, or from the scalar of a constructor without fields -/
 
 inductive Ins where
   | push (n : Nat) | add | mul | jmp (target : Nat) (cond : Bool) | print (s : String) | halt
@@ -263,12 +238,10 @@ goto_pair @[noinline] def size (t : Tm) : Nat :=
   | .add s t => size s + size t
   | .mul s t => size s + size t + 2
 
-/-- the value of `t`, to compare terms -/
 def Tm.show : Tm → String
   | .var i => s!"x{i}" | .lit f => s!"{f}" | .neg t => s!"-{t.show}" | .nil => "nil"
   | .add s t => s!"({s.show} + {t.show})" | .mul s t => s!"({s.show} * {t.show})"
 
-/-- a term that contains each constructor -/
 def term : Nat → Tm
   | 0 => .add (.var 255) .nil
   | n + 1 => .mul (.neg (term n)) (.add (.lit n.toFloat) (term n))
@@ -282,8 +255,6 @@ goto_pair @[noinline] def fieldOfField (i : Ins) (t : Tm) : Nat :=
   | .jmp t c => if c then t else t + 1
   | .print s => s.length
   | .halt => match t with | .neg _ => 3 | _ => 4
-
-/-! `main` -/
 
 def check {α : Type} [BEq α] [ToString α] (what : String) (x y : α) : IO Unit := do
   unless x == y do throw <| .userError s!"{what}: {x} with a table, {y} without"

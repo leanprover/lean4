@@ -12,7 +12,6 @@ inductive Shape where
   | rect (w h : Nat)
   | tri (a b c : Nat)
 
-/-- An interpreter loop: the tail call becomes `goto _start`. -/
 @[computed_goto]
 partial def exec (code : Array Instr) (pc acc tmp : Nat) : Nat :=
   match code[pc]?.getD .halt with
@@ -22,8 +21,6 @@ partial def exec (code : Array Instr) (pc acc tmp : Nat) : Nat :=
   | .swap => exec code (pc + 1) tmp acc
   | .halt => acc
 
-/-- Nested and repeated `match`es on an enumeration, one of them with a wildcard, next to a `match` on a
-type with fields. -/
 @[computed_goto, noinline]
 def classify (a b : Instr) (s : Shape) : Nat :=
   let x := match a with

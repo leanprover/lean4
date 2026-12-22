@@ -1272,13 +1272,21 @@ where
     let env ← getEnv
     let isBlockValueExposed := env.isExporting && isBlockExposed headers exposedByDefault
     for header in headers do
+      let isProof ← isProp header.type
+      -- `mkDefViewOfOpaque` gives an `opaque` declaration without a value a synthetic default value
+      let isOpaqueWithoutValue := header.kind == .opaque && header.ref[3].isNone
+      let value? : Option DeclInfo.Value :=
+        if isOpaqueWithoutValue then
+          none
+        else
+          some {
+            ref := header.value
+            isProof
+            -- `addDecl` never exports the value of a theorem of a module
+            isExposed := !env.header.isModule || (isBlockValueExposed && !header.kind.isTheorem) }
       addDeclInfo (mkNullNode #[header.modifiers.stx, header.ref]) { header with
         isPublic := !header.kind.isExample && !isPrivateName header.declName
-        value? := some {
-          ref := header.value
-          isProof := (← isProp header.type)
-          -- `addDecl` never exports the value of a theorem of a module
-          isExposed := !env.header.isModule || (isBlockValueExposed && !header.kind.isTheorem) } }
+        value? }
 
     -- Now that we have elaborated types, default data instances to `[instance_reducible]`. This
     -- should happen before attribute application as `[instance]` will check for it.

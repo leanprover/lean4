@@ -12,9 +12,12 @@ open Lean Elab Command
 /--
 Elaborates `cmd` and shows the `DeclInfo` nodes of its info trees with the flags that are `true`.
 `startsAtCommand` shows that the node includes the modifiers of the declaration.
+
+Fails if `isExposed` of a node differs from what the environment exports for the declaration.
 -/
 elab "#decl_info " cmd:command : command => do
   elabCommand cmd
+  let env ← getEnv
   for tree in (← getInfoState).trees do
     tree.foldInfoM (init := ()) fun _ info _ => do
       let .ofCustomInfo { stx, value } := info | return
@@ -28,6 +31,9 @@ elab "#decl_info " cmd:command : command => do
         if declValue.isProof then
           flags := flags.push "isProof"
         flags := flags.push "hasValue"
+        if declValue.isExposed != env.hasExposedBody decl.declName then
+          throwError "`isExposed` of `{privateToUserName decl.declName}` is {declValue.isExposed}, but \
+            `Environment.hasExposedBody` is {env.hasExposedBody decl.declName}"
       if stx.getPos? == cmd.raw.getPos? then
         flags := flags.push "startsAtCommand"
       logInfo m!"{privateToUserName decl.declName}: {" ".intercalate flags.toList}"
@@ -83,6 +89,26 @@ public instance instPub : Inhabited Nat := ⟨0⟩
 #guard_msgs in
 #decl_info
 instance instPriv : Inhabited Nat := ⟨0⟩
+
+/-- info: instProp: isPublic isProof hasValue startsAtCommand -/
+#guard_msgs in
+#decl_info
+public instance instProp : Nonempty Nat := ⟨0⟩
+
+/-- info: noExposeAbbrev: isPublic hasValue startsAtCommand -/
+#guard_msgs in
+#decl_info
+@[no_expose] public abbrev noExposeAbbrev : Nat := 1
+
+/-- info: opaqueWithValue: isPublic hasValue startsAtCommand -/
+#guard_msgs in
+#decl_info
+public opaque opaqueWithValue : Nat := 1
+
+/-- info: opaqueWithoutValue: isPublic startsAtCommand -/
+#guard_msgs in
+#decl_info
+public opaque opaqueWithoutValue : Nat
 
 /-- info: _example: isProof hasValue startsAtCommand -/
 #guard_msgs in

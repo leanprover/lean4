@@ -1687,8 +1687,8 @@ structure DeclInfo where
   -/
   isPublic  : Bool
   /--
-  The value of the declaration, or `none` for a declaration without a value such as an `axiom` or a
-  `structure`.
+  The value of the declaration, or `none` for a declaration without a value in the source: an
+  `axiom`, an inductive type, a structure, or an `opaque` declaration without a value.
   -/
   value?    : Option DeclInfo.Value
 deriving TypeName

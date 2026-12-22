@@ -193,7 +193,10 @@ def word (v : UInt32) : LowerM Unit := modifyWords (·.push v)
 def wordsOf (vs : Array UInt32) : LowerM Unit := modifyWords (· ++ vs)
 /-- the byte offset `off` after the end of the frame -/
 def frameEnd (off : UInt32 := 0) : LowerM Unit :=
-  modify fun s => { s with frameRefs := s.frameRefs.push s.words.size, words := s.words.push off }
+  modify fun s =>
+    -- read the size before `push`, which then owns `words`
+    let i := s.words.size
+    { s with frameRefs := s.frameRefs.push i, words := s.words.push off }
 def const (v : UInt64) : LowerM Unit :=
   modify fun s =>
     { s with words := s.words.push s.consts.size.toUInt32, consts := s.consts.push v }

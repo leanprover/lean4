@@ -19,6 +19,9 @@ run_meta do
     let e := Nat.iterate (mkApp (mkConst ``unwrap)) 8 x
     guard ((← whnf e) == x)
     guard (← isCached e)
+    let deeper := mkApp (mkConst ``unwrap) e
+    guard ((← whnf deeper) == x)
+    guard (!(← isCached deeper))
     withLocalDeclD `y (mkConst ``Nat) fun _ => do
       guard ((← whnf e) == x)
       guard (← isCached e)

@@ -1466,7 +1466,7 @@ def comp.smul (g : N → M) (n : N) (a : α) : α :=
 
 variable (α)
 
-def comp (g : N → M) : SMul N α where smul := SMul.comp.smul g
+def comp (g : N → M) : SMul N α where sMul := SMul.comp.smul g
 
 end SMul
 
@@ -2009,7 +2009,7 @@ instance (S : Subsemiring R) : SMul S A := Submonoid.smul ..
 
 instance ofSubsemiring (S : Subsemiring R) : Algebra S A where
   toRingHom := (algebraMap R A).comp S.subtype
-  smul := (· • ·)
+  sMul := (· • ·)
 
 end Semiring
 
@@ -2162,7 +2162,7 @@ instance (priority := 500) algebra' [Semiring R'] [SMul R' R] [Algebra R' A]
     [IsScalarTower R' R A] :
     Algebra R' S :=
   { (algebraMap R' A).codRestrict S sorry with
-    smul := fun r s => ⟨r • s, sorry⟩ }
+    sMul := fun r s => ⟨r • s, sorry⟩ }
 
 instance algebra : Algebra R S := S.algebra'
 

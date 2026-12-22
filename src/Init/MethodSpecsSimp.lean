@@ -38,10 +38,10 @@ public section
     Eq (@Pow.pow α β _) (@HPow.hPow α β α _) := rfl
 
 @[method_specs_simp] theorem SMul.smul_eq_hSMul {α β} [SMul α β] :
-    Eq (@SMul.smul α β _) (@HSMul.hSMul α β β _) := rfl
+    Eq (@SMul.sMul α β _) (@HSMul.hSMul α β β _) := rfl
 
 @[method_specs_simp] theorem Mul.mul_eq_smul {α} [Mul α] :
-    Eq (@Mul.mul α _) (@SMul.smul α α _) := rfl
+    Eq (@Mul.mul α _) (@SMul.sMul α α _) := rfl
 
 @[method_specs_simp] theorem Append.append_eq_hAppend [Append α] :
     Eq (@Append.append α _) (@HAppend.hAppend α α α _) := rfl

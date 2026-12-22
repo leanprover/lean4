@@ -1269,6 +1269,10 @@ string(REPLACE "ROOT" "${CMAKE_BINARY_DIR}" LEANC_INTERNAL_FLAGS "${LEANC_INTERN
 
 toml_escape("${LEAN_EXTRA_OPTS}" LEAN_EXTRA_OPTS_TOML)
 toml_escape("${LEANC_EXTRA_CC_FLAGS}" LEAN_MORE_LEANC_ARGS_TOML)
+# Tail-duplicate the dispatch of the interpreter loop in `Lean.Compiler.IR.BytecodeLoop`.
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+  toml_escape("-mllvm -tail-dup-pred-size=1000 -mllvm -tail-dup-succ-size=1000" LEAN_LIB_LEANC_ARGS_TOML)
+endif()
 # These are passed as untraced arguments because they include the sysroot path.
 # However, as they are untraced, Lake will not invalidate build artifacts if the sysroot changes.
 # As such, care must be taken when changing sysroots. Locally, artifacts can be manually cleaned via

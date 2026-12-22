@@ -36,8 +36,19 @@ struct error_scope {
     }
 };
 
+// Whether a `TRUSTED CERTIFICATE` block rejects `cert` for the role `trust_id` (`X509_TRUST_SSL_SERVER` or
+// `X509_TRUST_SSL_CLIENT`): it rejects the role's use, or any use. A block that only trusts the
+// certificate for other uses is no rejection. It grants its own copy nothing for the role, which OpenSSL
+// enforces where the store holds that copy, and says nothing against the key: a bundle may list a root
+// plainly and again in such a block (NixOS's does), and the store then keeps the first.
 inline bool rejected_for(X509 * cert, int trust_id) {
-    return X509_check_trust(cert, trust_id, 0) == X509_TRUST_REJECTED;
+    int use = trust_id == X509_TRUST_SSL_CLIENT ? NID_client_auth : NID_server_auth;
+    STACK_OF(ASN1_OBJECT) const * rejected = X509_get0_reject_objects(cert);  // const as of OpenSSL 4
+    for (int i = 0; i < sk_ASN1_OBJECT_num(rejected); i++) {
+        int nid = OBJ_obj2nid(sk_ASN1_OBJECT_value(rejected, i));
+        if (nid == use || nid == NID_anyExtendedKeyUsage) return true;
+    }
+    return false;
 }
 
 #if defined(__APPLE__) || defined(LEAN_WINDOWS)

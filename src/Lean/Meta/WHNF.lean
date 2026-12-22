@@ -1272,13 +1272,34 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     return none
 
 
+/--
+Only check locals on insertion. Contexts sharing the cache must give each `FVarId`
+the same meaning. Wherever a variable is in scope, so are its dependencies.
+Use `withFreshCache` when giving an existing variable a different meaning.
+
+We conservatively exclude local definitions to avoid tracking which ones unfold,
+and types containing metavariables since reduction may inspect a local's type.
+-/
+private def canCacheOpenWHNF (e r : Expr) (lctx : LocalContext) : Bool :=
+  !e.hasMVar && !r.hasMVar && e != r && go e
+where
+  go (e : Expr) : Bool :=
+    if !e.hasFVar then true
+    else match e with
+    | .fvar id =>
+      -- Reduction can discard an argument whose free variables are not in the current context.
+      match lctx.find? id with
+      | some (.cdecl (type := type) ..) => !type.hasMVar
+      | _ => false
+    | .app f a => go f && go a
+    | .proj _ _ c => go c
+    | _ => false
+
 @[inline] private def useWHNFCache (e : Expr) : MetaM Bool := do
-  -- We cache only closed terms without expr metavars.
-  -- Potential refinement: cache if `e` is not stuck at a metavariable
-  if e.hasFVar || e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
-    return false
-  else
-    return true
+  if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then return false
+  if !e.hasFVar then return true
+  -- Limit the cost of walking open subterms when deciding whether to insert a result.
+  return e.approxDepth ≤ 8 && !e.hasLevelMVar && !(← read).trackZetaDelta
 
 set_option compiler.exportBorrowAnnotation true in
 @[export lean_whnf]
@@ -1288,10 +1309,11 @@ partial def whnfImp (e : Expr) : MetaM Expr :=
       -- one key for the lookup and the insertion: the configuration does not change in between
       let key ← mkExprConfigCacheKey e
       match (← get).cache.whnf.find? key with
-      | some e' => pure e'
+      | some e' => return e'
       | none    =>
         let r ← whnfUncached e
-        modify fun s => { s with cache.whnf := s.cache.whnf.insert key r }
+        if !e.hasFVar || canCacheOpenWHNF e r (← getLCtx) then
+          modifyCache fun c => { c with whnf := c.whnf.insert key r }
         return r
     else
       whnfUncached e

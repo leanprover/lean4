@@ -25,8 +25,8 @@ Hint: Use `set_option trace.split.failure true` to display additional diagnostic
 
 α : Sort u_1
 R : α → α → Prop
-⊢ Equivalence R
+⊢ Std.Equiv R
 -/
 #guard_msgs in
-example {α} (R : α → α → Prop) : Equivalence R := by
+example {α} (R : α → α → Prop) : Std.Equiv R := by
   split

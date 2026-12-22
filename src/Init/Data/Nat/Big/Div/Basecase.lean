@@ -28,14 +28,14 @@ open BigNat
 
 /--
 Knuth's algorithm D on the normalized `u` and `v` (`n ≥ 2` digits), where `dinv` is the reciprocal
-of the top two digits `vtop` and `vsec` of `v`.
+of the top two digits `vtop` and `vsec` of `v`: the quotient digits below `j1` down to `lo`.
 -/
 @[expose] public def divNLoop (v : BigNat) (n : USize) (hn2 : 2 ≤ n.toNat) (hnv : n.toNat ≤ v.n)
-    (vtop vsec dinv : UInt64) (j1 : USize) (q u : BigNat) (hq : j1.toNat ≤ q.n)
+    (vtop vsec dinv : UInt64) (lo j1 : USize) (q u : BigNat) (hq : j1.toNat ≤ q.n)
     (hu : j1.toNat + n.toNat ≤ u.n) : BigNat × BigNat :=
-  if h : j1 = 0 then (q, u) else
+  if h : j1 ≤ lo then (q, u) else
     have hj1 : 0 < j1.toNat := by
-      have : j1.toNat ≠ 0 := fun h' => h (USize.toNat_inj.mp (by simpa using h'))
+      have : ¬ j1.toNat ≤ lo.toNat := fun h' => h (USize.le_iff_toNat_le.mpr h')
       omega
     let j := j1 - 1
     have hj : j.toNat = j1.toNat - 1 := toNat_pred hj1
@@ -49,17 +49,21 @@ of the top two digits `vtop` and `vsec` of `v`.
     have hu1 : j1.toNat + n.toNat ≤ u1.n := by simp [u1]; omega
     have hn1 : (n + 1).toNat = n.toNat + 1 := toNat_succ_of_lt_size (by have := u.n_lt_size; omega)
     if u1.get (j + n) (by omega) != 0 then
-      divNLoop v n hn2 hnv vtop vsec dinv j (q.set j (by omega) (qh - 1))
+      divNLoop v n hn2 hnv vtop vsec dinv lo j (q.set j (by omega) (qh - 1))
         (addInPlace v (n + 1) j 0 0 u1 (by rw [hn1]; omega) (by simp)) (by simp; omega)
         (by simp; omega)
     else
-      divNLoop v n hn2 hnv vtop vsec dinv j (q.set j (by omega) qh) u1 (by simp; omega) (by omega)
+      divNLoop v n hn2 hnv vtop vsec dinv lo j (q.set j (by omega) qh) u1 (by simp; omega) (by omega)
 termination_by j1.toNat
 decreasing_by all_goals (rw [toNat_pred hj1]; omega)
 
-@[simp] public theorem n_divNLoop_snd (v n hn2 hnv vtop vsec dinv j1 q u hq hu) :
-    (divNLoop v n hn2 hnv vtop vsec dinv j1 q u hq hu).2.n = u.n := by
-  fun_induction divNLoop v n hn2 hnv vtop vsec dinv j1 q u hq hu <;> simp_all +zetaDelta
+@[simp] public theorem n_divNLoop_fst (v n hn2 hnv vtop vsec dinv lo j1 q u hq hu) :
+    (divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu).1.n = q.n := by
+  fun_induction divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu <;> simp_all +zetaDelta
+
+@[simp] public theorem n_divNLoop_snd (v n hn2 hnv vtop vsec dinv lo j1 q u hq hu) :
+    (divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu).2.n = u.n := by
+  fun_induction divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu <;> simp_all +zetaDelta
 
 /--
 Adds `v` back to the window `u[j..j+n+2)` and decrements the two-digit quotient `q0 + q1 * 2^64`
@@ -112,7 +116,8 @@ for a normalized divisor, so two corrections suffice.
 
 /--
 Knuth's algorithm D taking two quotient digits per pass while at least two remain, as
-`divNLoop`, for `n ≥ 3`. When the estimate does not check, `divNLoop` finishes.
+`divNLoop`, for `n ≥ 3`. When the estimate does not check, which happens when the top two digits of
+the window are those of `v`, `divNLoop` takes the two digits of that pass one at a time.
 -/
 @[expose] public def divNLoop2 (v : BigNat) (n : USize) (hn3 : 3 ≤ n.toNat) (hnv : n.toNat ≤ v.n)
     (vtop vsec vthd dinv : UInt64) (j1 : USize) (q u : BigNat) (hq : j1.toNat ≤ q.n)
@@ -147,8 +152,12 @@ Knuth's algorithm D taking two quotient digits per pass while at least two remai
         have hr1 : r.1.n = q.n := n_fixStep_fst ..
         have hr2 : r.2.n = u.n := (n_fixStep_snd ..).trans hu1
         divNLoop2 v n hn3 hnv vtop vsec vthd dinv j r.1 r.2 (by rw [hr1]; omega) (by rw [hr2]; omega)
-    else divNLoop v n (by omega) hnv vtop vsec dinv j1 q u hq hu
-  else divNLoop v n (by omega) hnv vtop vsec dinv j1 q u hq hu
+    else
+      let r := divNLoop v n (by omega) hnv vtop vsec dinv j j1 q u hq hu
+      have hr1 : r.1.n = q.n := n_divNLoop_fst ..
+      have hr2 : r.2.n = u.n := n_divNLoop_snd ..
+      divNLoop2 v n hn3 hnv vtop vsec vthd dinv j r.1 r.2 (by rw [hr1]; omega) (by rw [hr2]; omega)
+  else divNLoop v n (by omega) hnv vtop vsec dinv 0 j1 q u hq hu
 termination_by j1.toNat
 decreasing_by all_goals (rw [toNat_sub_two h]; omega)
 
@@ -200,7 +209,7 @@ when `v` has at least `div2Digits` digits.
         rcases System.Platform.numBits_eq with e | e <;> simp [USize.toNat_ofNat, e] <;> omega))]
       rcases System.Platform.numBits_eq with e | e <;> simp [USize.toNat_ofNat, e]
     divNLoop2 v n h3.2 hnv vtop vsec (v.get (n - 3) (by omega)) (recip32 vtop vsec) j1 q u hq hu
-  else divNLoop v n hn2 hnv vtop vsec (recip32 vtop vsec) j1 q u hq hu
+  else divNLoop v n hn2 hnv vtop vsec (recip32 vtop vsec) 0 j1 q u hq hu
 
 @[simp] public theorem n_knuthLoop_snd (v n hn2 hnv j1 q u hq hu) :
     (knuthLoop v n hn2 hnv j1 q u hq hu).2.n = u.n := by

@@ -1,8 +1,8 @@
 /-!
 Tests big `Nat` division (`Init.Data.Nat.Big`): long division with one and with two quotient digits
-per pass, including dividends whose estimated quotient digits are too big and need adding back, and
-divide-and-conquer division. The expected output was produced with the former GMP-based
-implementation.
+per pass, including dividends whose estimated quotient digits are too big and need adding back or
+whose leading digits repeat those of the divisor, and divide-and-conquer division. The expected
+output was produced with the former GMP-based implementation.
 -/
 
 def P : Nat := 2^61 - 1
@@ -47,6 +47,16 @@ def main : IO Unit := do
               let a := (q * v + r) * B ^ (2 * lo) + (B ^ (2 * lo) - 1) % v
               h := (h * 31 + digest (a / v) + 7 * digest (a % v)) % P
   IO.println s!"patterns: {h}"
+  -- dividends `(v * B^4 - 1) * B^k + r` whose windows start with the top two digits of `v`, where
+  -- two quotient digits per pass fall back to one, also after a quotient prefix
+  let mut g := 0
+  for n in [16, 17, 20, 64] do
+    let v := sample n (n + 3)
+    for k in [40, 41] do
+      for p in [0, 7] do
+        let a := sample p (n + k) * v * B ^ (k + 4) + (v * B ^ 4 - 1) * B ^ k + sample k (n + k + 1)
+        g := (g * 31 + digest (a / v) + 7 * digest (a % v)) % P
+  IO.println s!"top digits: {g}"
   -- large quotients by large divisors, by divide-and-conquer division
   let b := 7^150000
   let a := b * b + 17

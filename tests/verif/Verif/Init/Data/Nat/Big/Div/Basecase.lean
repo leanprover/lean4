@@ -341,31 +341,38 @@ public theorem next1_spec (q u u' : BigNat) (j : USize) (hq : j.toNat < q.n) (N 
   · intro p hp
     rw [BigNat.digit_set, ite_eq_right (by lia), hqz p (by lia)]
 
-public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec dinv : UInt64) (j1 : USize)
-    (q u : BigNat) (hq hu) (dn1 dn2 : UInt64) (V U₀ : Nat)
+/-- `divNLoop` keeps the invariant of algorithm D from `j1` down to `lo`. -/
+public theorem divNLoopTo_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec dinv : UInt64)
+    (lo j1 : USize) (q u : BigNat) (hq hu) (dn1 dn2 : UInt64) (V U₀ : Nat)
     (hV : V = v.valUpTo n.toNat) (hvz : v.digit n.toNat = 0)
     (hd1 : dn1.toNat = v.digit (n.toNat - 1)) (hd2 : dn2.toNat = v.digit (n.toNat - 2))
     (hvtop : vtop = dn1) (hvsec : vsec = dn2) (hnorm : base ≤ 2 * dn1.toNat)
+    (hlo : lo.toNat ≤ j1.toNat)
     (hinv : U₀ = q.val * V + u.val) (hlt : u.val < V * 2 ^ (64 * j1.toNat))
     (huz : ∀ p, j1.toNat + n.toNat ≤ p → u.digit p = 0)
     (hqz : ∀ p, p < j1.toNat → q.digit p = 0) :
-    U₀ = (divNLoop v n hn2 hnv vtop vsec dinv j1 q u hq hu).1.val * V +
-        (divNLoop v n hn2 hnv vtop vsec dinv j1 q u hq hu).2.val ∧
-      (divNLoop v n hn2 hnv vtop vsec dinv j1 q u hq hu).2.val < V ∧
-      (∀ p, n.toNat ≤ p → (divNLoop v n hn2 hnv vtop vsec dinv j1 q u hq hu).2.digit p = 0) := by
+    U₀ = (divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu).1.val * V +
+        (divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu).2.val ∧
+      (divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu).2.val < V * 2 ^ (64 * lo.toNat) ∧
+      (∀ p, lo.toNat + n.toNat ≤ p → (divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu).2.digit p = 0) ∧
+      (∀ p, p < lo.toNat → (divNLoop v n hn2 hnv vtop vsec dinv lo j1 q u hq hu).1.digit p = 0) := by
   subst vtop vsec
   have hVlt : V < 2 ^ (64 * n.toNat) := by rw [hV]; exact v.valUpTo_lt _
   have hdn1 : dn1.toNat < base := dn1.toNat_lt_size
   obtain ⟨hVdec, hVpos⟩ := valUpTo_top2_spec v n.toNat hn2 dn1 dn2 hd1 hd2
     (by simp only [base_eq] at hnorm; lia)
   rw [← hV] at hVdec hVpos
-  fun_induction divNLoop v n hn2 hnv dn1 dn2 dinv j1 q u hq hu
-  · rename_i q u hq hu
-    simp only [USize.toNat_zero, Nat.mul_zero, Nat.pow_zero, Nat.mul_one, Nat.zero_add] at hlt huz
-    exact ⟨hinv, hlt, huz⟩
+  fun_induction divNLoop v n hn2 hnv dn1 dn2 dinv lo j1 q u hq hu
+  · rename_i j1 q u hq hu hle
+    have he : j1.toNat = lo.toNat := by have := USize.le_iff_toNat_le.mp hle; lia
+    rw [← he]
+    exact ⟨hinv, hlt, huz, hqz⟩
   all_goals
-    rename_i j1 q u hq hu _ hj1 j hj hjn hjn1 hjn2 qh u1 hu1 hn1 hcond ih
+    rename_i j1 q u hq hu hnle hj1 j hj hjn hjn1 hjn2 qh u1 hu1 hn1 hcond ih
     have hjv : j.toNat + 1 = j1.toNat := by lia
+    have hlj : lo.toNat ≤ j.toNat := by
+      have : ¬ j1.toNat ≤ lo.toNat := fun h' => hnle (USize.le_iff_toNat_le.mpr h')
+      lia
     have hx : (u.get (j + n) (by rw [hjn]; lia)).toNat = u.digit (j.toNat + n.toNat) := by
       rw [BigNat.get_toNat, hjn]
     have hy : (u.get (j + n - 1) (by rw [hjn1]; lia)).toNat =
@@ -419,7 +426,7 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec dinv 
       obtain ⟨e1, e2, e3, e4⟩ := next1_spec q u _ j (by lia) n.toNat V _ U₀ _ hVpos hVlt hinv
         (hZ.trans hsplit) (fun p hp => hqz p (by lia)) hd (by simp; lia)
         (fun p hp => by rw [hfr p hp]; exact hu1z p hp) hZ2
-      exact ih e1 e2 e3 e4
+      exact ih hlj e1 e2 e3 e4
   · -- no borrow: the trial digit was exact
     have he : u1.digit (j.toNat + n.toNat) = 0 := by
       have hc : u1.get (j + n) (by rw [hjn]; lia) = 0 := by simpa using hcond
@@ -427,11 +434,27 @@ public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec dinv 
     rcases harith with ⟨hqv', hZ1, -⟩ | ⟨-, -, hge⟩
     · obtain ⟨e1, e2, e3, e4⟩ := next1_spec q u u1 j (by lia) n.toNat V _ U₀ qh hVpos hVlt hinv
         (hZ.trans hsplit) (fun p hp => hqz p (by lia)) hqv' (by lia) hu1z hZ1
-      exact ih e1 e2 e3 e4
+      exact ih hlj e1 e2 e3 e4
     · rw [htop1] at he
       have := (Nat.div_eq_zero_iff_lt (Nat.mul_pos (Nat.two_pow_pos _) (Nat.two_pow_pos _))).mp he
       lia
 
+public theorem divNLoop_spec (v : BigNat) (n : USize) (hn2 hnv) (vtop vsec dinv : UInt64) (j1 : USize)
+    (q u : BigNat) (hq hu) (dn1 dn2 : UInt64) (V U₀ : Nat)
+    (hV : V = v.valUpTo n.toNat) (hvz : v.digit n.toNat = 0)
+    (hd1 : dn1.toNat = v.digit (n.toNat - 1)) (hd2 : dn2.toNat = v.digit (n.toNat - 2))
+    (hvtop : vtop = dn1) (hvsec : vsec = dn2) (hnorm : base ≤ 2 * dn1.toNat)
+    (hinv : U₀ = q.val * V + u.val) (hlt : u.val < V * 2 ^ (64 * j1.toNat))
+    (huz : ∀ p, j1.toNat + n.toNat ≤ p → u.digit p = 0)
+    (hqz : ∀ p, p < j1.toNat → q.digit p = 0) :
+    U₀ = (divNLoop v n hn2 hnv vtop vsec dinv 0 j1 q u hq hu).1.val * V +
+        (divNLoop v n hn2 hnv vtop vsec dinv 0 j1 q u hq hu).2.val ∧
+      (divNLoop v n hn2 hnv vtop vsec dinv 0 j1 q u hq hu).2.val < V ∧
+      (∀ p, n.toNat ≤ p → (divNLoop v n hn2 hnv vtop vsec dinv 0 j1 q u hq hu).2.digit p = 0) := by
+  obtain ⟨e1, e2, e3, -⟩ := divNLoopTo_spec v n hn2 hnv vtop vsec dinv 0 j1 q u hq hu dn1 dn2 V U₀
+    hV hvz hd1 hd2 hvtop hvsec hnorm (by simp) hinv hlt huz hqz
+  simp only [USize.toNat_zero, Nat.mul_zero, Nat.pow_zero, Nat.mul_one, Nat.zero_add] at e2 e3
+  exact ⟨e1, e2, e3⟩
 
 /-! ## Two quotient digits per pass -/
 
@@ -905,9 +928,11 @@ public theorem divNLoop2_spec (v : BigNat) (n : USize) (hn3 hnv) (vtop vsec vthd
   have hv2 : v.valUpTo (n.toNat + 2) = V := by
     rw [hV, BigNat.valUpTo_eq_of_zero v n.toNat (n.toNat + 2) (by lia) (fun p hp _ => hvz p hp)]
   fun_induction divNLoop2 v n hn3 hnv vtop vsec vthd dinv j1 q u hq hu
-  case case3 j1 q u hq hu _ _ _ _ _ _ _ _ _ _ _ =>
-    exact divNLoop_spec v n _ hnv vtop vsec dinv j1 q u hq hu vtop vsec V U₀ hV (hvz _ (Nat.le_refl _))
-      hd1 hd2 rfl rfl hnorm hinv hlt huz hqz
+  case case3 j1 q u hq hu h2 j hj _ _ _ _ _ _ _ _ r hr1 hr2 ih =>
+    -- the estimate did not check: two one-digit steps
+    obtain ⟨e1, e2, e3, e4⟩ := divNLoopTo_spec v n _ hnv vtop vsec dinv j j1 q u hq hu vtop vsec V U₀
+      hV (hvz _ (Nat.le_refl _)) hd1 hd2 rfl rfl hnorm (by lia) hinv hlt huz hqz
+    exact ih e1 e2 e3 e4
   case case4 j1 q u hq hu _ =>
     exact divNLoop_spec v n _ hnv vtop vsec dinv j1 q u hq hu vtop vsec V U₀ hV (hvz _ (Nat.le_refl _))
       hd1 hd2 rfl rfl hnorm hinv hlt huz hqz

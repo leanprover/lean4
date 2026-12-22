@@ -1583,24 +1583,12 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
 
 static_assert(sizeof(atomic<unsigned short>) == sizeof(unsigned short), "`atomic<unsigned short>` and `unsigned short` must have the same size"); // NOLINT
 
-extern "C" LEAN_EXPORT uint8_t lean_io_initializing();
-
-/* Marks `a`, about to be stored in the thread-shared or persistent `ref`. During initialization,
-   values stored in persistent references are made persistent instead, as the references keep them
-   for the rest of the process; values replaced during initialization leak. */
-static inline void mark_ref_value(b_obj_arg ref, object * a) {
-    if (lean_is_persistent(ref) && lean_io_initializing())
-        lean_mark_persistent_shared(a);
-    else
-        mark_mt(a);
-}
-
 extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
     if (ref_maybe_mt(ref)) {
         /* We must mark `a` as multi-threaded if `ref` is marked as multi-threaded.
            Reason: our runtime relies on the fact that a single-threaded object
            cannot be reached from a multi-thread object. */
-        mark_ref_value(ref, a);
+        mark_mt(a);
         atomic<object *> * val_addr = mt_ref_val_addr(ref);
         object * old_a = val_addr->exchange(a);
         lean_assert(old_a == nullptr);
@@ -1617,7 +1605,7 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_put(b_obj_arg ref, obj_arg a) {
 extern "C" LEAN_EXPORT obj_res lean_st_ref_swap(b_obj_arg ref, obj_arg a) {
     if (ref_maybe_mt(ref)) {
         /* See io_ref_write */
-        mark_ref_value(ref, a);
+        mark_mt(a);
         atomic<object *> * val_addr = mt_ref_val_addr(ref);
         while (true) {
             object * old_a = val_addr->load();

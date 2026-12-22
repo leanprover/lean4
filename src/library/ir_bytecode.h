@@ -7,7 +7,7 @@ A bytecode interpreter for λRC IR.
 A declaration becomes bytecode at its first call: `Lean.IR.BytecodeLower.lower` translates its IR
 body, and the loop `Lean.IR.BytecodeLoop.run` runs the bytecode. This file holds the parts that these
 two Lean modules call: the table of bytecode functions and their linking, the value stacks, the
-closures of bytecode functions, the call sites of the helpers, and the ops `ext` and `papply_m`.
+closures of bytecode functions, the call sites of the helpers, and the op `ext`.
 
 Bytecode functions take a pointer `fp` to their frame on a separate value stack. A bytecode function
 calls another one directly: the caller writes the arguments right after its own frame, which
@@ -51,19 +51,11 @@ extern "C" uint8_t lean_bc_layout_matches(u64 stack_size, u64 stack_limit, u64 s
                                           u64 rt_size, u64 rt_consts, u64 rt_link);
 /* the op number of `link` */
 extern "C" uint32_t lean_bc_link_op(lean_object *);
-/* runs bytecode from `ip` on until a `ret` from the frame `base` */
-extern "C" size_t lean_bc_run(size_t fp, size_t ip, size_t kp, size_t base);
+/* a call from C, see `Lean.IR.BytecodeLoop.Raw.enterFromC` */
+extern "C" size_t lean_bc_enter(size_t fp, size_t ip, size_t kp);
 
 static inline u64 * bc_header(u64 * fp) { return reinterpret_cast<u64 *>(reinterpret_cast<uintptr_t>(fp) & ~(BC_STACK_SIZE - 1)); }
 static inline u64 & bc_slot(u64 * fp, uint32_t off) { return *reinterpret_cast<u64 *>(reinterpret_cast<char *>(fp) + off); }
-
-/* a call from C: checks both stacks, then runs the bytecode */
-extern "C" size_t lean_bc_enter(size_t fp, size_t ip, size_t kp) {
-    u64 const * hdr = bc_header(reinterpret_cast<u64 *>(fp));
-    if (__builtin_expect((fp & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT || reinterpret_cast<uintptr_t>(__builtin_frame_address(0)) < hdr[2], 0))
-        bc_stack_overflow();
-    return lean_bc_run(fp, ip, kp, fp);
-}
 
 /* ---------------------------------------------------------------------------------------------
    The op `ext`: `fp[A] = f(fp[X0], ..)`, or `f(fp[X0], ..)` if `f` returns nothing, for the function
@@ -145,56 +137,6 @@ extern "C" size_t lean_bc_ext(size_t fp, size_t ip) {
     BC_EXT_FNS(BC_EXT_CASE)
     default: lean_internal_panic_unreachable();
     }
-}
-
-/* ---------------------------------------------------------------------------------------------
-   The op `papply_m A B E X0 ..`: the application of the closure `f = fp[B]` to the `m` arguments
-   `fp[Xi]`. It enters the bytecode of the function of `f` like `pcallN` if `f` is a closure of a
-   bytecode function for the environment and options of the current interpreter (words 4 and 5 of
-   the value stack header). The fixed arguments of `f` are `[index, env, opts, args...]`, see
-   `bc_call_closure`. The closure is consumed as by `lean_apply_m`. */
-extern "C" void * const bc_cstub_table[];
-template <unsigned m> static inline __attribute__((always_inline)) bc_rt * bc_papply_rt(u64 * fp, uint32_t const * ip) {
-    uint32_t const * o = ip + BC_OPW;
-    lean_object * f = reinterpret_cast<lean_object *>(bc_slot(fp, o[1]));
-    if (lean_is_scalar(f)) return nullptr;
-    unsigned ar = lean_closure_arity(f), nf = lean_closure_num_fixed(f);
-    if (ar != nf + m || ar > 16 || lean_closure_fun(f) != bc_cstub_table[ar]) return nullptr;
-    lean_object ** fx = lean_closure_arg_cptr(f);
-    u64 const * hdr = bc_header(fp);
-    if (reinterpret_cast<u64>(fx[1]) != hdr[4] || reinterpret_cast<u64>(fx[2]) != hdr[5]) return nullptr;
-    return &bc_rt_table[lean_unbox(fx[0])];
-}
-/* writes the callee frame and the return record of `papply_m` at `ip`, then returns the `bc_rt` */
-template <unsigned m> static inline __attribute__((always_inline)) bc_rt * bc_papply_enter(u64 * fp, uint32_t const * ip, u64 const * kp) {
-    bc_rt * rt = bc_papply_rt<m>(fp, ip);
-    uint32_t const * o = ip + BC_OPW;
-    lean_object * f = reinterpret_cast<lean_object *>(bc_slot(fp, o[1]));
-    unsigned nf = lean_closure_num_fixed(f);
-    lean_object ** fx = lean_closure_arg_cptr(f);
-    u64 * cfp = &bc_slot(fp, o[2]);
-    if (__builtin_expect((reinterpret_cast<uintptr_t>(cfp) & (BC_STACK_SIZE - 1)) > BC_STACK_LIMIT, 0)) bc_stack_overflow();
-    u64 as[m];
-    for (unsigned i = 0; i < m; i++) as[i] = bc_slot(fp, o[3 + i]);
-    for (unsigned i = 3; i < nf; i++) cfp[i - 3] = reinterpret_cast<u64>(fx[i]);
-    for (unsigned i = 0; i < m; i++) cfp[nf - 3 + i] = as[i];
-    if (lean_is_exclusive(f)) { lean_dec(fx[1]); lean_dec(fx[2]); lean_free_object(f); }
-    else { for (unsigned i = 3; i < nf; i++) lean_inc(fx[i]); lean_dec_ref(f); }
-    u64 * r = cfp - BC_RECORD / 8;
-    r[0] = reinterpret_cast<u64>(fp); r[1] = reinterpret_cast<u64>(kp);
-    r[2] = reinterpret_cast<u64>(o + 3 + m); r[3] = reinterpret_cast<u64>(&bc_slot(fp, o[0]));
-    return rt;
-}
-#define BC_PAPPLY(F) switch (m) { case 1: F(1); case 2: F(2); case 3: F(3); default: F(4); }
-/* the `bc_rt` of the closure of `papply_m` at `ip` if the op can enter its bytecode, else `0` */
-extern "C" size_t lean_bc_papply_rt(size_t fp, size_t ip, size_t m) {
-#define BC_PAPPLY_RT(n) return reinterpret_cast<size_t>(bc_papply_rt<n>(reinterpret_cast<u64 *>(fp), reinterpret_cast<uint32_t const *>(ip)))
-    BC_PAPPLY(BC_PAPPLY_RT)
-}
-extern "C" size_t lean_bc_papply_enter(size_t fp, size_t ip, size_t kp, size_t m) {
-#define BC_PAPPLY_ENTER(n) return reinterpret_cast<size_t>(bc_papply_enter<n>(reinterpret_cast<u64 *>(fp), \
-    reinterpret_cast<uint32_t const *>(ip), reinterpret_cast<u64 const *>(kp)))
-    BC_PAPPLY(BC_PAPPLY_ENTER)
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -319,7 +261,7 @@ static object * bc_cstub_m(object ** args) {
     return bc_call_closure(args[0], args[1], args[2], args + BC_CLOSURE_FIXED, f->m_num_params);
 }
 
-/* the C function of a closure of a bytecode function by arity (the index included), see `bc_papply_rt` */
+/* the C function of a closure of a bytecode function by arity (the index included), see `Lean.IR.BytecodeLoop.Raw.papplyRt` */
 extern "C" void * const bc_cstub_table[] = {nullptr, nullptr, nullptr, nullptr, reinterpret_cast<void *>(bc_cstub_4), reinterpret_cast<void *>(bc_cstub_5), reinterpret_cast<void *>(bc_cstub_6), reinterpret_cast<void *>(bc_cstub_7), reinterpret_cast<void *>(bc_cstub_8), reinterpret_cast<void *>(bc_cstub_9), reinterpret_cast<void *>(bc_cstub_10), reinterpret_cast<void *>(bc_cstub_11), reinterpret_cast<void *>(bc_cstub_12), reinterpret_cast<void *>(bc_cstub_13), reinterpret_cast<void *>(bc_cstub_14), reinterpret_cast<void *>(bc_cstub_15), reinterpret_cast<void *>(bc_cstub_16)};
 static void * bc_cstub(unsigned arity) {
     return arity <= LEAN_CLOSURE_MAX_ARGS ? bc_cstub_table[arity] : reinterpret_cast<void *>(bc_cstub_m);

@@ -1573,9 +1573,7 @@ extern "C" {
 char * bc_rt_table = nullptr;
 [[noreturn]] void bc_stack_overflow() { lean_internal_panic_unreachable(); }
 uint64_t bc_link_call(void *, uint64_t *) { lean_internal_panic_unreachable(); }
-size_t lean_bc_enter(size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
-size_t lean_bc_papply_rt(size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
-size_t lean_bc_papply_enter(size_t, size_t, size_t, size_t) { lean_internal_panic_unreachable(); }
+void * const bc_cstub_table[17] = {};
 size_t lean_bc_ext(size_t, size_t) { lean_internal_panic_unreachable(); }
 object * lean_bc_symbol(object *, object *) { lean_internal_panic_unreachable(); }
 uint32_t lean_bc_fn_index(object *) { lean_internal_panic_unreachable(); }

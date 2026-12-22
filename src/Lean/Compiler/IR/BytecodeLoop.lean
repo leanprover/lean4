@@ -509,10 +509,24 @@ opaque apply3 (fp f a0 a1 a2 : UInt64) : UInt64
 @[extern c inline "(uint64_t)lean_apply_4((lean_object *)#2, (lean_object *)#3, \
   (lean_object *)#4, (lean_object *)#5, (lean_object *)#6)"]
 opaque apply4 (fp f a0 a1 a2 a3 : UInt64) : UInt64
-/-- the `bc_rt` of the closure of `papply_m` at `ip` if it can enter its bytecode, else `0` -/
-@[extern "lean_bc_papply_rt"] opaque papplyRt (fp ip m : UInt64) : UInt64
-/-- writes the frame and the call record of the closure of `papply_m` at `ip`, then its `bc_rt` -/
-@[extern "lean_bc_papply_enter"] opaque papplyEnter (fp ip kp m : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_closure_arity((lean_object *)#2)"]
+opaque closureArity (fp f : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_closure_num_fixed((lean_object *)#2)"]
+opaque closureNumFixed (fp f : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_closure_fun((lean_object *)#2)"]
+opaque closureFun (fp f : UInt64) : UInt64
+@[extern c inline "(uint64_t)lean_closure_arg_cptr((lean_object *)#2)"]
+opaque closureArgs (fp f : UInt64) : UInt64
+/-- the C function of closures of bytecode functions with `arity ≤ 16` parameters -/
+@[extern c inline "({ extern void * const bc_cstub_table[]; (uint64_t)bc_cstub_table[#1]; })"]
+opaque cstub (arity : UInt64) : UInt64
+@[extern c inline "(lean_free_object((lean_object *)#2), #1)"] opaque freeObject (fp o : UInt64) : UInt64
+/-- copies the `n` words at `src` to `dst` -/
+@[extern c inline "(__builtin_memcpy((void *)#2, (void *)#3, 8 * #4), #1)"]
+opaque copyWords (fp dst src n : UInt64) : UInt64
+/-- increments the reference counts of the `n` objects at `a` -/
+@[extern c inline "({ for (size_t i_ = 0; i_ < #3; i_++) lean_inc(((lean_object **)#2)[i_]); #1; })"]
+opaque incWords (fp a n : UInt64) : UInt64
 @[extern c inline "((uint64_t (*)(uint64_t, uint64_t *))#2)(#3, (uint64_t *)#1)"]
 opaque helper (fp f c : UInt64) : UInt64
 @[extern c inline "((uint64_t (*)(void))#2)()"] opaque ncall0 (fp f : UInt64) : UInt64
@@ -552,7 +566,7 @@ opaque ncall12 (fp f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : UInt64) : UInt64
 @[extern c inline "({ extern uint64_t bc_link_call(void *, uint64_t *); bc_link_call((void *)#2, \
   (uint64_t *)#1); })"]
 opaque linkCall (fp rt : UInt64) : UInt64
-/-- a call from C: checks the stacks, then runs `run` with `base = fp` -/
+/-- a call from C, see `enterFromC` -/
 @[extern "lean_bc_enter"] opaque enter (fp ip kp : UInt64) : UInt64
 /-- runs the op `ext` at `ip` and returns the next instruction -/
 @[extern "lean_bc_ext"] opaque ext (fp ip : UInt64) : UInt64
@@ -560,6 +574,10 @@ opaque linkCall (fp rt : UInt64) : UInt64
 @[extern c inline "({ if (__builtin_expect((#2 & #3) > #4, 0)) { \
   extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"]
 opaque checkStack (fp cfp offMask limit : UInt64) : UInt64
+/-- throws a stack space exception if the native stack pointer is below `limit` -/
+@[extern c inline "({ if (__builtin_expect((uint64_t)__builtin_frame_address(0) < #2, 0)) { \
+  extern void bc_stack_overflow(void) __attribute__((noreturn)); bc_stack_overflow(); } #1; })"]
+opaque checkNativeStack (fp limit : UInt64) : UInt64
 @[extern c inline "(lean_internal_panic_unreachable(), (uint64_t)0)"]
 opaque unreachable (fp : UInt64) : UInt64
 /-- the address `bc_rt_table + off` -/
@@ -664,6 +682,43 @@ structure Regs where
 @[inline] def Regs.enter (s : Regs) (fp rt : UInt64) : Regs :=
   { s with fp, ip := rtCode rt, kp := rtConsts rt }
 
+/--
+The `bc_rt` of the closure `f` that `papply_m` applies if the op can enter its bytecode, else `0`.
+The op enters the bytecode if `f` is a closure of a bytecode function with `m` missing arguments, for
+the environment and options of the current interpreter (words 4 and 5 of the value stack header).
+The fixed arguments of such a closure are `[index, env, opts, args...]`, see `bc_call_closure`.
+-/
+@[inline] def papplyRt (fp f m : UInt64) : UInt64 :=
+  if isScalar f then 0 else
+    let ar := closureArity fp f
+    let xs := closureArgs fp f
+    let h := fp &&& stackMask
+    if ar != closureNumFixed fp f + m || ar > 16 || closureFun fp f != cstub ar ||
+        ld64 fp (xs + 8) != ld64 fp (h + 32) || ld64 fp (xs + 16) != ld64 fp (h + 40) then 0
+    else rtOf (ld64 fp xs >>> 1)
+
+/-- `papply_m A B E X0 …` for a closure `f = fp[B]` with `papplyRt ≠ 0`: the callee frame at `E`
+gets the arguments of `f` and `X0 …`, and the call record returns to the next instruction. The
+closure is consumed as by `lean_apply_m`. -/
+@[inline] def Regs.applyFast (s : Regs) (m : Arity) : Regs :=
+  let f := ld64 s.fp (s.fp + s.opnd 1)
+  let rt := papplyRt s.fp f m.toNat.toUInt64
+  let cfp := s.fp + s.opnd 2
+  let fp := checkStack s.fp cfp (stackSize - 1) stackLimit
+  let xs := closureArgs fp f
+  let n := closureNumFixed fp f - 3
+  let fp := copyWords fp cfp (xs + 24) n
+  let fp := foldN m (fun i fp => st64 fp (cfp + 8 * (n + i.toUInt64)) (ld64 fp (fp + s.opnd (3 + i)))) fp
+  let fp := if Raw.isExclusive fp f then
+      freeObject (Raw.dec (Raw.dec fp (ld64 fp (xs + 8))) (ld64 fp (xs + 16))) f
+    else Raw.decRef (incWords fp (xs + 24) n) f
+  let r := cfp - record
+  let fp := st64 fp r fp
+  let fp := st64 fp (r + 8) s.kp
+  let fp := st64 fp (r + 16) (s.ip + 4 * (opWords + 3 + m.toNat.toUInt64))
+  let fp := st64 fp (r + 24) (fp + s.opnd 0)
+  s.enter (after fp cfp) rt
+
 @[inline] instance : Machine Regs where
   op s := readOp s.ip
   opnd := Regs.opnd
@@ -705,10 +760,8 @@ structure Regs where
       | .a3 => apply3 s.fp f (args 0) (args 1) (args 2)
       | _ => apply4 s.fp f (args 0) (args 1) (args 2) (args 3)
     (s.withFp (after r s.fp), r)
-  canApplyFast s m := papplyRt s.fp s.ip m.toNat.toUInt64 != 0
-  applyFast s m :=
-    let rt := papplyEnter s.fp s.ip s.kp m.toNat.toUInt64
-    s.enter (after rt (s.fp + s.opnd 2)) rt
+  canApplyFast s m := papplyRt s.fp (ld64 s.fp (s.fp + s.opnd 1)) m.toNat.toUInt64 != 0
+  applyFast := Regs.applyFast
   sync s off := s.withFp (st64 s.fp (s.fp &&& stackMask) (s.fp + off))
   helper s f c := let r := Raw.helper s.fp f c; (s.withFp (after r s.fp), r)
   ncall s f m w args :=
@@ -806,6 +859,13 @@ structure Regs where
 @[export lean_bc_run]
 partial def run (fp ip kp base : UInt64) : UInt64 :=
   step (σ := Regs) ⟨fp, ip, kp, base⟩ (fun s => run s.fp s.ip s.kp s.base) id
+
+/-- a call from C: checks both stacks, then runs the bytecode with `base = fp` -/
+@[export lean_bc_enter]
+def enterFromC (fp ip kp : UInt64) : UInt64 :=
+  let fp := checkStack fp fp (stackSize - 1) stackLimit
+  let fp := checkNativeStack fp (ld64 fp ((fp &&& stackMask) + 16))
+  run fp ip kp fp
 
 end Raw
 

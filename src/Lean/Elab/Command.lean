@@ -501,6 +501,8 @@ def wrapAsync {α β : Type} (act : α → CommandElabM β) (cancelTk? : Option 
   setDeclNGen parentDeclNGen
   let st ← get
   let st := { st with auxDeclNGen := childDeclNGen, ngen := childNGen }
+  Core.markPersistentForAsync st (← getOptions)
+  Core.markPersistentForAsync ctx (← getOptions)
   return (act · |>.run ctx |>.run' st)
 
 open Language in

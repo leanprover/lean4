@@ -36,8 +36,9 @@ partial def introCore (mvarId : MVarId) (max : Nat) (names : Array Name) (hygien
       | .mdata _ type => mkValueLoop i type body
       | .forallE name domain type bi =>
          mkLambda name bi domain (mkValueLoop (i+1) type body)
-      | .letE name valType value type c =>
-        mkLet name valType value (mkValueLoop (i+1) type body) c
+      | .letE name valType value type _ =>
+        -- dependent, like the `ldecl` that `visit` creates: the kernel hides a `have`'s value from its body
+        mkLet name valType value (mkValueLoop (i+1) type body) (nondep := false)
       | _ => body
   /-
   Constructs `e #(n-1) ... #0`. This is helper function for constructing a value to assign to `mvarId`.

@@ -773,6 +773,7 @@ lean_object* v___x_231_; lean_object* v___x_232_; lean_object* v___x_233_; lean_
 lean_dec_ref_known(v___x_226_, 1);
 v___x_231_ = ((lean_object*)(l_Lake_Package_mkConfigString___closed__26));
 v___x_232_ = l_Nat_reprFast(v_id_225_);
+lean_dec(v_id_225_);
 v___x_233_ = lean_string_append(v___x_231_, v___x_232_);
 lean_dec_ref(v___x_232_);
 v___x_234_ = ((lean_object*)(l_Lake_Package_mkConfigString___closed__27));

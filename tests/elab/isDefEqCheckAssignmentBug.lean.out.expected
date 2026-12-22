@@ -104,8 +104,6 @@
 [Meta.isDefEq] ✅️ ?m =?= instMonadEvalOfMonadLift
   [Meta.isDefEq] ?m [assignable] =?= instMonadEvalOfMonadLift [nonassignable]
   [Meta.isDefEq] ✅️ MonadEval ?m Elab.TermElabM =?= MonadEval ?m Elab.TermElabM
-    [Meta.isDefEq] ✅️ ?m =?= ?m
-    [Meta.isDefEq] ✅️ Elab.TermElabM =?= Elab.TermElabM
 [Meta.isDefEq] ✅️ MonadLift ?m Elab.TermElabM =?= MonadLift ?m (ReaderT ?m ?m)
   [Meta.isDefEq] ✅️ ?m =?= ?m
     [Meta.isDefEq] ?m [assignable] =?= ?m [assignable]
@@ -208,8 +206,6 @@
   [Meta.isDefEq] ✅️ MonadEval ?m
         (StateRefT' IO.RealWorld Elab.Term.State
           MetaM) =?= MonadEval ?m (StateRefT' IO.RealWorld Elab.Term.State MetaM)
-    [Meta.isDefEq] ✅️ ?m =?= ?m
-    [Meta.isDefEq] ✅️ StateRefT' IO.RealWorld Elab.Term.State MetaM =?= StateRefT' IO.RealWorld Elab.Term.State MetaM
 [Meta.isDefEq] ✅️ MonadLift ?m
       (StateRefT' IO.RealWorld Elab.Term.State MetaM) =?= MonadLift ?m (StateRefT' ?m ?m ?m)
   [Meta.isDefEq] ✅️ ?m =?= ?m
@@ -266,23 +262,17 @@
 [Meta.isDefEq] ✅️ ?m =?= instMonadEvalT MetaM
   [Meta.isDefEq] ?m [assignable] =?= instMonadEvalT MetaM [nonassignable]
   [Meta.isDefEq] ✅️ MonadEvalT MetaM MetaM =?= MonadEvalT MetaM MetaM
-    [Meta.isDefEq] ✅️ MetaM =?= MetaM
-    [Meta.isDefEq] ✅️ MetaM =?= MetaM
 [Meta.isDefEq] ✅️ ?m =?= instMonadEvalTOfMonadEval MetaM MetaM (StateRefT' IO.RealWorld Elab.Term.State MetaM)
   [Meta.isDefEq] ?m [assignable] =?= instMonadEvalTOfMonadEval MetaM MetaM
         (StateRefT' IO.RealWorld Elab.Term.State MetaM) [nonassignable]
   [Meta.isDefEq] ✅️ MonadEvalT MetaM
         (StateRefT' IO.RealWorld Elab.Term.State
           MetaM) =?= MonadEvalT MetaM (StateRefT' IO.RealWorld Elab.Term.State MetaM)
-    [Meta.isDefEq] ✅️ MetaM =?= MetaM
-    [Meta.isDefEq] ✅️ StateRefT' IO.RealWorld Elab.Term.State MetaM =?= StateRefT' IO.RealWorld Elab.Term.State MetaM
 [Meta.isDefEq] ✅️ ?m =?= instMonadEvalTOfMonadEval MetaM (StateRefT' IO.RealWorld Elab.Term.State MetaM)
       Elab.TermElabM
   [Meta.isDefEq] ?m [assignable] =?= instMonadEvalTOfMonadEval MetaM (StateRefT' IO.RealWorld Elab.Term.State MetaM)
         Elab.TermElabM [nonassignable]
   [Meta.isDefEq] ✅️ MonadEvalT MetaM Elab.TermElabM =?= MonadEvalT MetaM Elab.TermElabM
-    [Meta.isDefEq] ✅️ MetaM =?= MetaM
-    [Meta.isDefEq] ✅️ Elab.TermElabM =?= Elab.TermElabM
 [Meta.isDefEq] ✅️ MonadEvalT MetaM Elab.Command.CommandElabM =?= MonadEvalT MetaM Elab.Command.CommandElabM
 [Meta.isDefEq] ✅️ Unit =?= Unit
 [Meta.isDefEq] ✅️ Elab.Command.CommandElabM Unit =?= ?m

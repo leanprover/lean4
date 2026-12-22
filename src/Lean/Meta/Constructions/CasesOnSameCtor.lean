@@ -214,7 +214,7 @@ public def mkCasesOnSameCtor (declName : Name) (indName : Name) : MetaM Unit := 
           numDiscrs := info.numIndices + 3
           altInfos
           uElimPos? := some 0
-          discrInfos := #[{}, {}, {}]
+          discrInfos := .replicate (info.numIndices + 3) {}
           overlaps := {}
         }
 

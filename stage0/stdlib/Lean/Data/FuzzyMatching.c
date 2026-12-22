@@ -2512,7 +2512,7 @@ goto v_resetjp_866_;
 }
 v_resetjp_866_:
 {
-uint8_t v___x_869_; uint16_t v_matchScore_870_; uint16_t v___x_871_; lean_object* v___x_872_; uint16_t v___y_874_; lean_object* v_runLengths_875_; uint16_t v_matchScore_876_; uint16_t v___y_894_; lean_object* v___y_895_; uint16_t v___y_896_; uint16_t v___y_899_; uint8_t v___x_959_; 
+uint8_t v___x_869_; uint16_t v_matchScore_870_; uint16_t v___x_871_; lean_object* v___x_872_; uint16_t v___y_874_; lean_object* v_runLengths_875_; uint16_t v_matchScore_876_; lean_object* v___y_894_; uint16_t v___y_895_; uint16_t v___y_896_; uint16_t v___y_899_; uint8_t v___x_959_; 
 v___x_869_ = 0;
 v_matchScore_870_ = lean_uint16_once(&l___private_Lean_Data_FuzzyMatching_0__Lean_FuzzyMatching_Score_awful___closed__1, &l___private_Lean_Data_FuzzyMatching_0__Lean_FuzzyMatching_Score_awful___closed__1_once, _init_l___private_Lean_Data_FuzzyMatching_0__Lean_FuzzyMatching_Score_awful___closed__1);
 v___x_871_ = l_instInhabitedInt16;
@@ -2618,8 +2618,8 @@ v___jp_893_:
 {
 uint16_t v___x_897_; 
 v___x_897_ = l___private_Lean_Data_FuzzyMatching_0__Lean_FuzzyMatching_Score_map___at___00__private_Lean_Data_FuzzyMatching_0__Lean_FuzzyMatching_fuzzyMatchCore_spec__2(v___x_857_, v_i_860_, v___y_896_);
-v___y_874_ = v___y_894_;
-v_runLengths_875_ = v___y_895_;
+v___y_874_ = v___y_895_;
+v_runLengths_875_ = v___y_894_;
 v_matchScore_876_ = v___x_897_;
 goto v___jp_873_;
 }
@@ -2747,15 +2747,15 @@ v___x_957_ = l___private_Lean_Data_FuzzyMatching_0__Lean_FuzzyMatching_Score_map
 v___x_958_ = lean_int16_dec_le(v___x_950_, v___x_957_);
 if (v___x_958_ == 0)
 {
-v___y_894_ = v___y_899_;
-v___y_895_ = v___x_939_;
+v___y_894_ = v___x_939_;
+v___y_895_ = v___y_899_;
 v___y_896_ = v___x_950_;
 goto v___jp_893_;
 }
 else
 {
-v___y_894_ = v___y_899_;
-v___y_895_ = v___x_939_;
+v___y_894_ = v___x_939_;
+v___y_895_ = v___y_899_;
 v___y_896_ = v___x_957_;
 goto v___jp_893_;
 }

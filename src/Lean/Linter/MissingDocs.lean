@@ -148,6 +148,13 @@ def hasInheritDoc (attrs : Syntax) : Bool :=
     attr[1].isOfKind ``Parser.Attr.simple &&
     attr[1][0].getId.eraseMacroScopes == `inherit_doc
 
+/-- Whether `attrs` contains `@[deprecated]`, possibly forwarded by another attribute. -/
+def hasDeprecated (attrs : Syntax) : CommandElabM Bool :=
+  attrs[0][1].getSepArgs.anyM fun inst => do
+    -- Invalid attributes were already reported when the declaration was elaborated
+    try return (← Elab.elabAttr inst).marksDeprecated
+    catch _ => return false
+
 def hasTacticAlt (attrs : Syntax) : Bool :=
   attrs[0][1].getSepArgs.any fun attr =>
     attr[1].isOfKind ``Parser.Attr.tactic_alt
@@ -156,7 +163,7 @@ def declModifiersDocStatus (mods : Syntax) : CommandElabM (Option Bool) := do
   let isPublic := if (← getEnv).header.isModule && !(← getScope).isPublic then
     mods[2][0].getKind == ``Command.public else
     mods[2][0].getKind != ``Command.private
-  if !isPublic || hasInheritDoc mods[1] then return none
+  if !isPublic || hasInheritDoc mods[1] || (← hasDeprecated mods[1]) then return none
   if mods[0].isNone then return some false
   if (← isEmptyDocString mods[0]) then return some true
   return none
@@ -186,7 +193,7 @@ def lintDeclHead (k : SyntaxNodeKind) (id : Syntax) (isEmpty : Bool := false) :
 
 private def docOptStatus (docOpt attrs : Syntax) (checkTacticAlt := false) :
     CommandElabM (Option Bool) := do
-  if hasInheritDoc attrs then return none
+  if hasInheritDoc attrs || (← hasDeprecated attrs) then return none
   if checkTacticAlt && hasTacticAlt attrs then return none
   if docOpt.isNone then return some false
   if (← isEmptyDocString docOpt) then return some true
@@ -196,6 +203,8 @@ private def docOptStatus (docOpt attrs : Syntax) (checkTacticAlt := false) :
 def checkDecl : SimpleHandler := fun stx => do
   let head := stx[0]; let rest := stx[1]
   if head[2][0].getKind == ``Command.private then return -- not private
+  -- The constructors and fields of a deprecated type need no docs either
+  if (← hasDeprecated head[1]) then return
   let k := rest.getKind
   if let some isEmpty ← declModifiersDocStatus head then
     lintDeclHead k rest[1][0] isEmpty

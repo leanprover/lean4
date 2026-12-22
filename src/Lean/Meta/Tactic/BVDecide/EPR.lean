@@ -11,3 +11,4 @@ public import Lean.Meta.Tactic.BVDecide.EPR.InstSets
 public import Lean.Meta.Tactic.BVDecide.EPR.Pass
 public import Lean.Meta.Tactic.BVDecide.EPR.PolarityVisitor
 public import Lean.Meta.Tactic.BVDecide.EPR.SortInference
+public import Lean.Meta.Tactic.BVDecide.EPR.Stratification

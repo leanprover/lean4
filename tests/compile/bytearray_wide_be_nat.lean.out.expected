@@ -1,0 +1,46 @@
+-- big-endian, USize-indexed loads
+uget BE 0: 1122 11223344 1122334455667788
+uget BE 1: 2233 22334455 2233445566778899
+uget BE 2: 3344 33445566 33445566778899aa
+-- Nat-indexed loads agree with the USize-indexed ones
+get 0: 11223344 true
+get 1: 22334455 true
+get 2: 33445566 true
+get 3: 44556677 true
+get 4: 55667788 true
+get 5: 66778899 true
+get 6: 778899aa true
+get 7: 8899aabb true
+get 8: 99aabbcc true
+get64 0: 8877665544332211 1122334455667788 true
+get64 1: 9988776655443322 2233445566778899 true
+get64 2: aa99887766554433 33445566778899aa true
+get64 3: bbaa998877665544 445566778899aabb true
+get64 4: ccbbaa9988776655 5566778899aabbcc true
+-- big-endian stores lay out the most significant byte first
+#[0, 161, 178, 3, 4, 5, 6, 7]
+#[0, 161, 178, 195, 212, 5, 6, 7]
+#[0, 161, 178, 195, 212, 229, 246, 7, 24, 9]
+#[0, 1, 2, 161, 178, 195, 212, 7]
+#[0, 1, 2, 212, 195, 178, 161, 7]
+#[161, 178, 178, 161]
+-- round trips
+round trips: true
+-- updates of shared arrays copy
+#[0, 1, 2, 3, 4, 5, 6, 7] #[255, 255, 255, 255, 4, 5, 6, 7] #[0, 0, 0, 0, 0, 0, 0, 0]
+-- out of bounds
+getUInt32LE! small out of bounds
+PANIC at outOfBounds Init.GetElem:18:2: index out of bounds
+0
+getUInt64BE! big out of bounds
+PANIC at outOfBounds Init.GetElem:18:2: index out of bounds
+0
+getUInt16BE! at the end
+PANIC at outOfBounds Init.GetElem:18:2: index out of bounds
+0
+setUInt32BE! small out of bounds
+PANIC at outOfBounds Init.GetElem:18:2: index out of bounds
+#[0, 1, 2, 3, 4, 5]
+setUInt64LE! big out of bounds
+PANIC at outOfBounds Init.GetElem:18:2: index out of bounds
+#[0, 1, 2, 3, 4, 5]

@@ -37,8 +37,8 @@ The integers.
 
 This type is special-cased by the compiler and overridden with an efficient implementation. The
 runtime has a special representation for `Int` that stores “small” signed numbers directly, while
-larger numbers use a fast arbitrary-precision arithmetic library (usually
-[GMP](https://gmplib.org/)). A “small number” is an integer that can be encoded with one fewer bits
+larger numbers use an arbitrary-precision arithmetic implementation written in Lean
+(`Init.Data.Nat.Big`). A “small number” is an integer that can be encoded with one fewer bits
 than the platform's pointer size (i.e. 63 bits on 64-bit architectures and 31 bits on 32-bit
 architectures).
 -/
@@ -225,20 +225,26 @@ Non-strict inequality of integers, usually accessed via the `≤` operator.
 
 `a ≤ b` is defined as `b - a ≥ 0`, using `Int.NonNeg`.
 -/
-protected def le (a b : Int) : Prop := NonNeg (b - a)
+protected def LE (a b : Int) : Prop := NonNeg (b - a)
 
 instance instLEInt : LE Int where
-  le := Int.le
+  le := Int.LE
 
 /--
 Strict inequality of integers, usually accessed via the `<` operator.
 
 `a < b` when `a + 1 ≤ b`.
 -/
-protected def lt (a b : Int) : Prop := (a + 1) ≤ b
+protected def LT (a b : Int) : Prop := (a + 1) ≤ b
 
 instance instLTInt : LT Int where
-  lt := Int.lt
+  lt := Int.LT
+
+set_option linter.missingDocs false in
+@[deprecated Int.LE (since := "2026-12-11")] protected abbrev le := @Int.LE
+
+set_option linter.missingDocs false in
+@[deprecated Int.LT (since := "2026-12-11")] protected abbrev lt := @Int.LT
 
 set_option bootstrap.genMatcherCode false in
 /--
@@ -431,6 +437,20 @@ protected noncomputable def blt' (a b : Int) : Bool :=
     (fun a => Int.rec (fun b => Nat.blt a b) (fun _ => false) b)
     (fun a => Int.rec (fun _ => true) (fun b => Nat.blt b a) b)
     a
+
+/--
+Auxiliary theorem for proving that two `Int` literals are different. `h` is `Eq.refl false`: the
+kernel evaluates `Nat.beq` on two numerals, and does not unfold the `DecidableEq` instance.
+-/
+theorem ne_of_toNat_beq_eq_false {a b : Int} (h : Nat.beq a.toNat b.toNat = false) : a ≠ b :=
+  fun h' => Nat.ne_of_beq_eq_false h (congrArg Int.toNat h')
+
+/--
+Same as `Int.ne_of_toNat_beq_eq_false` for two literals that are not positive: they have the same
+`toNat`, and their negations do not.
+-/
+theorem ne_of_neg_toNat_beq_eq_false {a b : Int} (h : Nat.beq (-a).toNat (-b).toNat = false) : a ≠ b :=
+  fun h' => Nat.ne_of_beq_eq_false h (congrArg (fun x : Int => (-x).toNat) h')
 
 end Int
 

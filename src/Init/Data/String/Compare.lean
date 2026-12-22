@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Julia M. Himmel
+Authors: Julia Himmel
 -/
 module
 
@@ -25,10 +25,12 @@ Non-strict inequality on strings, typically used via the `≤` operator.
 
 `a ≤ b` is defined to mean `¬ b < a`.
 -/
-@[expose, reducible] public protected def le (a b : String) : Prop := ¬ b < a
+@[expose, reducible] public protected def LE (a b : String) : Prop := ¬ b < a
 
 public instance : LE String :=
-  ⟨String.le⟩
+  ⟨String.LE⟩
+
+@[deprecated String.LE (since := "2026-12-11")] public protected abbrev le := @String.LE
 
 public instance decLE (s₁ s₂ : String) : Decidable (s₁ ≤ s₂) :=
   inferInstanceAs (Decidable (Not _))

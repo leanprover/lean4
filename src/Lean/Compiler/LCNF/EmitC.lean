@@ -231,6 +231,17 @@ def quoteString (s : String) : String :=
     q;
   q ++ "\""
 
+/-- Quotes arbitrary bytes as a C string literal, escaping everything but alphanumerics. -/
+def quoteBytes (b : ByteArray) : String :=
+  let q := b.foldl (init := "\"") fun q c =>
+    let n := c.toNat
+    if ('0'.toNat ≤ n && n ≤ '9'.toNat) || ('a'.toNat ≤ n && n ≤ 'z'.toNat) ||
+        ('A'.toNat ≤ n && n ≤ 'Z'.toNat) || n == ' '.toNat then
+      q.push (Char.ofNat n)
+    else
+      q ++ "\\" ++ toDigit (n / 64) ++ toDigit ((n / 8) % 8) ++ toDigit (n % 8)
+  q ++ "\""
+
 def throwInvalidExportName (n : Name) : EmitM α :=
   throwError s!"invalid export name '{n}'"
 
@@ -709,6 +720,10 @@ where
           emit "lean_cstr_to_nat(\""; emit v; emit "\")"
       | .str v =>
         emitCApp3 "lean_mk_string_unchecked" (quoteString v) v.utf8ByteSize v.length
+      | .byteArray v =>
+        emitCApp2 "lean_mk_byte_array_unchecked" (quoteBytes v) v.size
+      | .float v => emit "lean_float_of_bits("; emit v; emit "ULL)"
+      | .float32 v => emit "lean_float32_of_bits("; emit v; emit "U)"
 
   emitErased : EmitM Unit := do
     withEmitAssignment do
@@ -1009,7 +1024,8 @@ def emitDeclInit (decl : Decl .impure) (isBuiltin : Bool) : EmitM Unit := do
 /--
 Emits the module initializer for the given phases. Across all phases, the initializers of a module
 reference those of every direct import, so its native code cannot be loaded without theirs;
-`runInitAttrs` relies on this to skip looking up initializers of modules importing interpreted ones.
+outside of stage 0, `runInitAttrs` relies on this to skip looking up initializers of modules
+importing interpreted ones.
 -/
 def emitInitFn (phases : IRPhases) : EmitM Unit := do
   let env ← getEnv
@@ -1150,10 +1166,12 @@ where
       "  if (lean_io_result_is_ok(res)) {",
       "    int ret = " ++ if hasExitCode then "lean_unbox_uint32(lean_io_result_get_value(res));" else "0;",
       "    lean_dec_ref(res);",
+      "    lean_finalize_for_exit_with_code(ret);",
       "    return ret;",
       "  } else {",
       "    lean_io_result_show_error(res);",
       "    lean_dec_ref(res);",
+      "    lean_finalize_for_exit_with_code(1);",
       "    return 1;",
       "  }"]
     emitLn "}"

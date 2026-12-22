@@ -822,10 +822,6 @@ lean_closure_set(v___f_201_, 0, v_args_196_);
 lean_closure_set(v___f_201_, 1, v_k_185_);
 lean_closure_set(v___f_201_, 2, v___x_200_);
 lean_closure_set(v___f_201_, 3, v_missing_199_);
-lean_inc(v_a_189_);
-lean_inc_ref(v_a_188_);
-lean_inc(v_a_187_);
-lean_inc_ref(v_a_186_);
 v___x_202_ = lean_infer_type(v_e_184_, v_a_186_, v_a_187_, v_a_188_, v_a_189_);
 if (lean_obj_tag(v___x_202_) == 0)
 {
@@ -4519,10 +4515,6 @@ _start:
 lean_object* v___f_1660_; lean_object* v___x_1661_; lean_object* v___x_1662_; 
 v___f_1660_ = ((lean_object*)(l_Lean_Elab_WF_packCalls___closed__0));
 v___x_1661_ = lean_obj_once(&l_Lean_Elab_WF_packCalls___closed__1, &l_Lean_Elab_WF_packCalls___closed__1_once, _init_l_Lean_Elab_WF_packCalls___closed__1);
-lean_inc(v_a_1658_);
-lean_inc_ref(v_a_1657_);
-lean_inc(v_a_1656_);
-lean_inc_ref(v_a_1655_);
 lean_inc_ref(v_newF_1653_);
 v___x_1662_ = lean_infer_type(v_newF_1653_, v_a_1655_, v_a_1656_, v_a_1657_, v_a_1658_);
 if (lean_obj_tag(v___x_1662_) == 0)

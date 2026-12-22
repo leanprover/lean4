@@ -59,136 +59,43 @@ private def unfoldElimOffset (mvarId : MVarId) : MetaM MVarId := do
   mvarId.deltaTarget (· == ``Nat.Internal.elimOffset)
 
 /--
-The codes of the `String` literals of a matcher: a mapping from a literal `s` to the numeral `n`
-such that `String.Internal.code s = n`, and a proof of this equation. See `getStrLitCodes`.
--/
-private abbrev StrLitCodes := Std.HashMap String (Expr × Expr)
+The minimum number of `String` literals of a matcher for which the auxiliary theorem
+`strLitChain` is generated.
 
-/--
-Returns `true` if `e` is a `String` literal that has a code in `StrLitCodes`.
-
-A literal with more than `256` characters does not have one: the kernel evaluates
-`String.Internal.codeOfList` with one multiplication for each character, on a number whose size
-is proportional to the number of characters already processed.
--/
-private def hasStrLitCode (e : Expr) : Bool :=
-  match e with
-  | .lit (.strVal s) => s.length ≤ 256
-  | _ => false
-
-/--
-The minimum number of `String` literals of a matcher for which the auxiliary theorems
-`strLitCodes` (see `getStrLitCodes`) and `strLitChain` are generated.
-
-These theorems reduce the time the kernel takes to check the equations of a matcher with many
-literals, but each equation has to request them, and this request has a cost. With less than `32`
-literals, the equations are generated faster without them.
+This theorem reduces the time the kernel takes to check the equations of a matcher with many
+literals; it pays off from about `32` literals on. Below that, the equations are generated equally
+fast without it, and the matcher does not need the extra theorem.
 -/
 private def minStrLits := 32
 
-/-- Returns `true` if at least `minStrLits` different `String` literals with a code occur in `e`. -/
-private def hasMinStrLits (e : Expr) : MetaM Bool := do
-  let (_, lits) ← e.forEach' visit |>.run {}
-  return lits.size ≥ minStrLits
-where
-  visit (e : Expr) : StateRefT (Std.HashSet String) MetaM Bool := do
-    if (← get).size ≥ minStrLits then return false
-    if hasStrLitCode e then
-      let .lit (.strVal s) := e | unreachable!
-      modify (·.insert s)
-    return true
-
-/-- Returns the `String` literals occurring in `e` that have a code, without duplicates. -/
-private def collectStrLits (e : Expr) : MetaM (Array String) := do
-  let (_, lits, _) ← e.forEach visit |>.run (#[], {})
-  return lits
-where
-  visit (e : Expr) : StateRefT (Array String × Std.HashSet String) MetaM Unit := do
-    unless hasStrLitCode e do return ()
-    let .lit (.strVal s) := e | return ()
-    modify fun (lits, visited) =>
-      if visited.contains s then (lits, visited) else (lits.push s, visited.insert s)
+/-- The `String` or `ByteArray` literal `e`, whose equations are proved like those of `String`s. -/
+private def getStrLit? (e : Expr) : Option Literal :=
+  match e with
+  | .lit l@(.strVal _) | .lit l@(.byteArrayVal _) => some l
+  | _ => none
 
 /--
-Returns the codes of the `String` literals occurring in the definition of the matcher
-`matchDeclName`. Only literals with at most `256` characters have a code (see `hasStrLitCode`),
-and the result is empty if there are less than `minStrLits` different ones.
-
-The proof of an equation of a matcher with `n` `String` literal patterns contains up to `n-1`
-proofs that two of these literals are different, and there is one equation for each alternative.
-With `String.Internal.ne_of_code`, such a proof is a comparison between the codes of the two
-literals. Computing the code of a literal is the expensive step: the kernel evaluates
-`String.Internal.codeOfList` on its characters. So, it is performed once for each literal, in
-the auxiliary theorem
-```
-matchDeclName.strLitCodes : code "a" = n₁ ∧ code "b" = n₂ ∧ ...
-```
-and the proof for the literal `i` returned by this function is a projection of this theorem.
+Returns a proof of `¬ a = b`, where `a` and `b` are the `String` or `ByteArray` literals `l₁` and
+`l₂`, which must be different (see `mkStringLitNeProof` and `mkByteArrayLitNeProof`).
 -/
-private def getStrLitCodes (matchDeclName : Name) : MetaM StrLitCodes := do
-  -- A matcher with less than `minStrLits` alternatives is not traversed.
-  let some matchInfo ← getMatcherInfo? matchDeclName | return {}
-  if matchInfo.numAlts < minStrLits then return {}
-  let some value := (← getConstInfo matchDeclName).value? | return {}
-  unless (← hasMinStrLits value) do return {}
-  let thmName := mkPrivateName (← getEnv) matchDeclName ++ `strLitCodes
-  realizeConst matchDeclName thmName do
-    let mkFact (lit : String) : Expr × Expr :=
-      let (n, h) := mkStringLitCodeProof lit
-      let code := mkApp (mkConst ``String.Internal.code) (mkStrLit lit)
-      (mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) code n, h)
-    let lits ← collectStrLits value
-    let (type, value) := lits.pop.foldr (init := mkFact lits.back!) fun lit (type, value) =>
-      let (fact, h) := mkFact lit
-      (mkAnd fact type, mkApp4 (mkConst ``And.intro) fact type h value)
-    addDecl <| Declaration.thmDecl { name := thmName, levelParams := [], type, value }
-  -- The literals and their codes are retrieved from the statement of the theorem.
-  let getCode (fact : Expr) : String × Expr :=
-    -- `fact` is `code lit = n`
-    match fact.appFn!.appArg! with
-    | .app _ (.lit (.strVal lit)) => (lit, fact.appArg!)
-    | _ => unreachable!
-  let mut codes : StrLitCodes := {}
-  let mut type := (← getConstInfo thmName).type
-  let mut proof := mkConst thmName
-  repeat
-    let_expr And fact rest := type | break
-    let (lit, n) := getCode fact
-    codes := codes.insert lit (n, .proj ``And 0 proof)
-    type := rest
-    proof := .proj ``And 1 proof
-  let (lit, n) := getCode type
-  return codes.insert lit (n, proof)
+private def mkStrLitNeProof (a b : Expr) (l₁ l₂ : Literal) : MetaM Expr := do
+  let (proof, type) ← match l₁, l₂ with
+    | .strVal s₁, .strVal s₂ => pure (← mkStringLitNeProof s₁ s₂, mkConst ``String)
+    | .byteArrayVal b₁, .byteArrayVal b₂ => pure (mkByteArrayLitNeProof b₁ b₂, mkConst ``ByteArray)
+    | _, _ => throwError "unexpected literals {a} and {b}"
+  return mkExpectedPropHint proof (mkNot (mkApp3 (mkConst ``Eq [1]) type a b))
 
 /--
-Returns a proof of `¬ a = b`, where `a` and `b` are the `String` literals `s₁` and `s₂`,
-which must be different.
-
-If both literals have a code in `codes`, the proof compares the codes. Otherwise, it compares the
-characters at the first position where the two literals differ (see `mkStringLitNeProof`).
+If the left-hand side of the goal is `dite (a = b) t e` where `a` and `b` are `String` or
+`ByteArray` literals, rewrites it to the selected branch. Distinct literals are proved distinct with
+`mkStrLitNeProof`; reducing the `DecidableEq` instance instead compares them byte by byte.
 -/
-private def mkStrLitNeProof (codes : StrLitCodes) (a b : Expr) (s₁ s₂ : String) : MetaM Expr := do
-  let some (n₁, h₁) := codes[s₁]? | mkCharNeProof
-  let some (n₂, h₂) := codes[s₂]? | mkCharNeProof
-  let h := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``false)
-  return mkApp7 (mkConst ``String.Internal.ne_of_code) a b n₁ n₂ h₁ h₂ h
-where
-  mkCharNeProof : MetaM Expr :=
-    return mkExpectedPropHint (← mkStringLitNeProof s₁ s₂)
-      (mkNot (mkApp3 (mkConst ``Eq [1]) (mkConst ``String) a b))
-
-/--
-If the left-hand side of the goal is `dite (a = b) t e` where `a` and `b` are `String` literals,
-rewrites it to the selected branch. Distinct literals are proved distinct with `mkStrLitNeProof`;
-reducing `String.decEq` instead compares them character by character.
-`codes` are the codes of the literals of the matcher, see `getStrLitCodes`.
--/
-private def rwStringLitDite? (codes : StrLitCodes) (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withContext do
+private def rwStringLitDite? (mvarId : MVarId) : MetaM (Option MVarId) := mvarId.withContext do
   let some (_, lhs, rhs) := (← mvarId.getType).eq? | return none
   let_expr dite@dite α c h t e := lhs | return none
   let_expr Eq _ a b := c | return none
-  let some s₁ := getStringValue? a | return none
-  let some s₂ := getStringValue? b | return none
+  let some s₁ := getStrLit? a | return none
+  let some s₂ := getStrLit? b | return none
   let us := dite.constLevels!
   if s₁ == s₂ then
     let hc ← mkEqRefl a
@@ -197,7 +104,7 @@ private def rwStringLitDite? (codes : StrLitCodes) (mvarId : MVarId) : MetaM (Op
     mvarId.assign (← mkEqTrans proof mvarNew)
     return some mvarNew.mvarId!
   else
-    let hc ← mkStrLitNeProof codes a b s₁ s₂
+    let hc ← mkStrLitNeProof a b s₁ s₂
     -- The new goal is `e hc = rhs`, and `dite_eq_of_not` expects a proof of `∀ h, e h = rhs`.
     -- The proof of the new goal is put under the binder without abstracting `hc`:
     -- `e h` and `e hc` are definitionally equal by proof irrelevance.
@@ -270,7 +177,7 @@ private def stripDiscrEqProofs (matchDeclName : Name) (mvarId : MVarId) : MetaM 
   return mvarNew.mvarId!
 
 /--
-A matcher whose definition starts with a chain of tests on `String` literals
+A matcher whose definition starts with a chain of tests on `String` (or `ByteArray`) literals
 ```
 dite (x = "a₁") (Eq.ndrec_symm (alt₁ ())) fun _ => dite (x = "a₂") (Eq.ndrec_symm (alt₂ ())) fun _ => ... e
 ```
@@ -282,7 +189,7 @@ private structure StrLitChain where
   /-- The position of the discriminant in the arguments of the matcher. -/
   discrPos : Nat
   /-- The literals tested by the chain. -/
-  lits     : Array String
+  lits     : Array Literal
   /-- `altPos[i]` is the position, in the arguments of the matcher, of the alternative for `lits[i]`. -/
   altPos   : Array Nat
   /--
@@ -332,7 +239,7 @@ private def getStrLitChain? (matchDeclName : Name) : MetaM (Option StrLitChain) 
     let_expr dite α c inst t e' := e | break
     let_expr Eq _ x v := c | break
     let_expr Eq.ndrec_symm _ _ motive m _ := t | break
-    let .lit (.strVal lit) := v | break
+    let some lit := getStrLit? v | break
     let .lam _ _ rest _ := e' | break
     let .app (.bvar altIdx) unit := m | break
     unless x == .bvar (depth - 1 - discrPos) && unit.isConstOf ``Unit.unit do break
@@ -418,25 +325,23 @@ private def proveUsingStrLitChain? (matchDeclName : Name) (mvarId : MVarId) : Me
     let thmName ← getStrLitChainThm matchDeclName chain
     return mkAppN (mkConst thmName lhs.getAppFn.constLevels!) (args ++ #[lhs, ← mkEqRefl lhs])
   match a with
-  | .lit (.strVal lit) =>
+  | .lit lit =>
     let some i := chain.lits.idxOf? lit | return false
     unless rhs == mkApp args[chain.altPos[i]!]! (mkConst ``Unit.unit) do return false
     let mut proof ← mkChainThm
-    -- The first case does not need the codes of the literals.
-    let codes ← if i == 0 then pure {} else getStrLitCodes matchDeclName
     for j in *...i do
       let lit' := chain.lits[j]!
-      proof := mkApp (.proj ``And 1 proof) (← mkStrLitNeProof codes a (mkStrLit lit') lit lit')
+      proof := mkApp (.proj ``And 1 proof) (← mkStrLitNeProof a (.lit lit') lit lit')
     mvarId.assign (mkApp (.proj ``And 0 proof) (← mkEqRefl a))
     return true
   | .fvar _ =>
     unless rhs == chain.rest.instantiateRev args do return false
     -- The hypotheses `a = "aᵢ" → False`
-    let mut hyps : Std.HashMap String Expr := {}
+    let mut hyps : Std.HashMap Literal Expr := {}
     for localDecl in (← getLCtx) do
       let .forallE _ d b _ := localDecl.type | continue
       let_expr Eq _ x v := d | continue
-      let .lit (.strVal lit) := v | continue
+      let some lit := getStrLit? v | continue
       if x == a && b.isConstOf ``False then
         hyps := hyps.insert lit localDecl.toExpr
     let mut hs := #[]
@@ -505,13 +410,13 @@ where
     if (← proveUsingStrLitChain? matchDeclName mvarId) then return
     let mvarId ← mvarId.deltaTarget (· == matchDeclName)
     let mvarId ← mvarId.heqOfEq
-    go (← getStrLitCodes matchDeclName) (← stripDiscrEqProofs matchDeclName mvarId) 0
+    go (← stripDiscrEqProofs matchDeclName mvarId) 0
 
-  go (codes : StrLitCodes) (mvarId : MVarId) (depth : Nat) : MetaM Unit := withIncRecDepth do
+  go (mvarId : MVarId) (depth : Nat) : MetaM Unit := withIncRecDepth do
     trace[Meta.Match.matchEqs] "proveCondEqThm.go {mvarId}"
     let mvarId ← mvarId.modifyTargetEqLHS whnfCore
     let subgoals ←
-      (do let some mvarId ← rwStringLitDite? codes mvarId | throwError "no `String` literal `dite`"
+      (do let some mvarId ← rwStringLitDite? mvarId | throwError "no `String` literal `dite`"
           return #[mvarId])
       <|>
       (do mvarId.refl; return #[])
@@ -541,7 +446,7 @@ where
       (substSomeVar mvarId)
       <|>
       (throwError "failed to generate equality theorems for `match` expression `{matchDeclName}`\n{MessageData.ofGoal mvarId}")
-    subgoals.forM (go codes · (depth+1))
+    subgoals.forM (go · (depth+1))
 
 /--
   Create new alternatives (aka minor premises) by replacing `discrs` with `patterns` at `alts`.
@@ -610,119 +515,183 @@ where
       throwError "failed to prove match equation using `{.ofConstName congrEqn}`{indentExpr target}"
     mvarId.assign proof
 
-/-
-Creates conditional equations and splitter for the given match auxiliary declaration.
-
-See also `getEquationsFor`.
+/--
+Whether the matcher needs a splitter different from itself. Overlapping patterns need extra
+hypotheses in the alternatives, and named patterns need to be unfolded.
 -/
-set_option compiler.ignoreBorrowAnnotation true in
-@[export lean_get_match_equations_for]
-def getEquationsForImpl (matchDeclName : Name) : MetaM MatchEqns := do
-  /-
-  Remark: users have requested the `split` tactic to be available for writing code.
-  Thus, the `splitter` declaration must be a definition instead of a theorem.
-  Moreover, the `splitter` is generated on demand, and we currently
-  can't import the same definition from different modules. Thus, we must
-  keep `splitter` as a private declaration to prevent import failures.
-  -/
-  let baseName := mkPrivateName (← getEnv) matchDeclName
-  let splitterName := baseName ++ `splitter
-  -- NOTE: `go` will generate both splitter and equations but we use the splitter as the "key" for
-  -- `realizeConst` as well as for looking up the resultant environment extension state via
-  -- `getState`.
-  realizeConst matchDeclName splitterName (go baseName splitterName)
-  match matchEqnsExt.getState (asyncMode := .async .asyncEnv) (asyncDecl := splitterName) (← getEnv) |>.map.find? matchDeclName with
-  | some eqns => return eqns
-  | none      => throwError "failed to retrieve match equations for `{matchDeclName}` after realization"
-where go baseName splitterName := withConfig (fun c => { c with etaStruct := .none }) do
+private def needsSplitter (matchInfo : MatcherInfo) (constInfo : ConstantInfo) : Bool :=
+  !matchInfo.overlaps.isEmpty || (constInfo.type.find? isNamedPattern).isSome
+
+/--
+Adds the splitter `splitterName` of `matchDeclName`, and returns the parameter structure of its
+alternatives. With `propMotive`, it is a theorem that eliminates only into `Prop`. The level
+parameters of the splitter must be `levels`, as the callers instantiate the splitter with the
+levels of the matcher.
+-/
+private def mkSplitter (matchDeclName splitterName : Name) (levels : List Level)
+    (propMotive : Bool) : MetaM (Array AltParamInfo) := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  withMkMatcherInput matchDeclName (unfoldNamed := true) fun matcherInput => do
+    let matchType ← if propMotive then
+        forallBoundedTelescope matcherInput.matchType matchInfo.numDiscrs fun discrs _ =>
+          mkForallFVars discrs (mkConst ``PUnit [Level.zero])
+      else
+        pure matcherInput.matchType
+    let matcherInput := { matcherInput with
+      matchType
+      matcherName := splitterName
+      isSplitter := some matchInfo.overlaps
+      asTheorem := propMotive
+    }
+    let res ← Match.mkMatcher matcherInput
+    let splitterLevels ← res.matcher.getAppFn.constLevels!.mapM instantiateLevelMVars
+    unless splitterLevels == levels do
+      throwError "unexpected universe levels {splitterLevels} of the splitter \
+        for `{matchDeclName}`, expected {levels}"
+    res.addMatcher
+    return res.altInfos
+
+/--
+Generates the match equation of the alternative `altIdx` of the given match auxiliary declaration,
+and returns its name. It assumes `altIdx` is a valid alternative index.
+
+Each match equation is its own realization, so a caller that needs the equation of one alternative
+does not pay for the other ones. The statement of the equation uses the patterns of the
+alternatives that overlap `altIdx`, but not their equations.
+-/
+private def realizeMatchEqn (matchDeclName : Name) (altIdx : Nat) : MetaM Name := do
+  -- The equations are generated on demand, possibly in several modules that import the matcher,
+  -- so they are private to avoid import conflicts.
+  let thmName := Name.str (mkPrivateName (← getEnv) matchDeclName) eqnThmSuffixBase
+    |>.appendIndexAfter (altIdx + 1)
+  realizeConst matchDeclName thmName (go thmName)
+  return thmName
+where go thmName := withConfig (fun c => { c with etaStruct := .none }) do
   let constInfo ← getConstInfo matchDeclName
   let us := constInfo.levelParams.map mkLevelParam
   let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
   let numDiscrEqs := getNumEqsFromDiscrInfos matchInfo.discrInfos
   forallTelescopeReducing constInfo.type fun xs _matchResultType => do
-    let mut eqnNames := #[]
     let params := xs[*...matchInfo.numParams]
     let motive := xs[matchInfo.getMotivePos]!
     let alts   := xs[(xs.size - matchInfo.numAlts)...*]
     let firstDiscrIdx := matchInfo.numParams + 1
     let discrs := xs[firstDiscrIdx...(firstDiscrIdx + matchInfo.numDiscrs)]
-    let mut notAlts := #[]
-    let mut idx := 1
-    let mut splitterAltInfos := #[]
-    let mut altArgMasks := #[] -- masks produced by `forallAltTelescope`
-    for i in *...alts.size do
-      let altInfo := matchInfo.altInfos[i]!
-      let thmName := Name.str baseName eqnThmSuffixBase |>.appendIndexAfter idx
-      eqnNames := eqnNames.push thmName
-      let (notAlt, splitterAltInfo, argMask) ←
-          forallAltTelescope (← inferType alts[i]!) altInfo numDiscrEqs
-          fun ys _eqs rhsArgs argMask altResultType => do
+    -- `∀ discrs altVars, discrs = patterns → False` for the alternative `i`
+    let mkNotAlt (i : Nat) : MetaM Expr := do
+      forallAltTelescope (← inferType alts[i]!) matchInfo.altInfos[i]! numDiscrEqs
+          fun ys _eqs _rhsArgs _argMask altResultType => do
         let patterns := altResultType.getAppArgs
-        let mut hs := #[]
-        for overlappedBy in matchInfo.overlaps.overlapping i do
-          let notAlt := notAlts[overlappedBy]!
-          let h ← instantiateForall notAlt patterns
-          if let some h ← simpH? h patterns.size then
-            hs := hs.push h
-        trace[Meta.Match.matchEqs] "hs: {hs}"
-        let hasUnitThunk := ys.isEmpty && hs.isEmpty && numDiscrEqs = 0
-        let splitterAltInfo := { numFields := ys.size, numOverlaps := hs.size, hasUnitThunk }
-        -- Create a proposition for representing terms that do not match `patterns`
         let mut notAlt := mkConst ``False
         for discr in discrs.toArray.reverse, pattern in patterns.reverse do
           notAlt ← mkArrow (← mkEqHEq discr pattern) notAlt
-        notAlt ← mkForallFVars (discrs ++ ys) notAlt
-        /- Recall that when we use the `h : discr`, the alternative type depends on the discriminant.
-           Thus, we need to create new `alts`. -/
-        withNewAlts numDiscrEqs discrs patterns alts fun alts => do
-          let alt := alts[i]!
-          let lhs := mkAppN (mkConst constInfo.name us) (params ++ #[motive] ++ patterns ++ alts)
-          let rhs := mkAppN alt rhsArgs
-          let thmType ← mkEq lhs rhs
-          let thmType ← mkArrowN hs thmType
-          let thmType ← mkForallFVars (params ++ #[motive] ++ ys ++ alts) thmType
-          let thmType ← unfoldNamedPattern thmType
-          let thmVal ← proveEqThm matchDeclName i discrs.size hs.size thmType
-          addDecl <| Declaration.thmDecl {
-            name        := thmName
-            levelParams := constInfo.levelParams
-            type        := thmType
-            value       := thmVal
-          }
-          return (notAlt, splitterAltInfo, argMask)
-      notAlts := notAlts.push notAlt
-      splitterAltInfos := splitterAltInfos.push splitterAltInfo
-      altArgMasks := altArgMasks.push argMask
-      idx := idx + 1
-    let splitterMatchInfo : MatcherInfo := { matchInfo with altInfos := splitterAltInfos }
-
-    let needsSplitter := !matchInfo.overlaps.isEmpty || (constInfo.type.find? (isNamedPattern )).isSome
-
-    if needsSplitter then
-      withMkMatcherInput matchDeclName (unfoldNamed := true) fun matcherInput => do
-        let matcherInput := { matcherInput with
-          matcherName := splitterName
-          isSplitter := some matchInfo.overlaps
+        mkForallFVars (discrs ++ ys) notAlt
+    forallAltTelescope (← inferType alts[altIdx]!) matchInfo.altInfos[altIdx]! numDiscrEqs
+        fun ys _eqs rhsArgs _argMask altResultType => do
+      let patterns := altResultType.getAppArgs
+      let mut hs := #[]
+      for overlappedBy in matchInfo.overlaps.overlapping altIdx do
+        let h ← instantiateForall (← mkNotAlt overlappedBy) patterns
+        if let some h ← simpH? h patterns.size then
+          hs := hs.push h
+      trace[Meta.Match.matchEqs] "hs: {hs}"
+      /- Recall that when we use the `h : discr`, the alternative type depends on the discriminant.
+         Thus, we need to create new `alts`. -/
+      withNewAlts numDiscrEqs discrs patterns alts fun alts => do
+        let alt := alts[altIdx]!
+        let lhs := mkAppN (mkConst constInfo.name us) (params ++ #[motive] ++ patterns ++ alts)
+        let rhs := mkAppN alt rhsArgs
+        let thmType ← mkEq lhs rhs
+        let thmType ← mkArrowN hs thmType
+        let thmType ← mkForallFVars (params ++ #[motive] ++ ys ++ alts) thmType
+        let thmType ← unfoldNamedPattern thmType
+        let thmVal ← proveEqThm matchDeclName altIdx discrs.size hs.size thmType
+        addDecl <| Declaration.thmDecl {
+          name        := thmName
+          levelParams := constInfo.levelParams
+          type        := thmType
+          value       := thmVal
         }
-        let res ← Match.mkMatcher matcherInput
-        res.addMatcher -- TODO: Do not set matcherinfo for the splitter!
+        registerMatchEqn thmName
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Generates the match equation of the alternative `altIdx` of the given match auxiliary declaration,
+and returns its name. See `realizeMatchEqn`.
+-/
+@[export lean_get_match_equation_for]
+def getEquationForImpl (matchDeclName : Name) (altIdx : Nat) : MetaM Name := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  unless altIdx < matchInfo.numAlts do
+    throwError "`{matchDeclName}` does not have alternative {altIdx + 1}"
+  realizeMatchEqn matchDeclName altIdx
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Generates the match equations of all alternatives of the given match auxiliary declaration.
+See `realizeMatchEqn`.
+-/
+@[export lean_get_match_equations_for]
+def getEquationsForImpl (matchDeclName : Name) : MetaM MatchEqns := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  return { eqnNames := ← (Array.range matchInfo.numAlts).mapM (realizeMatchEqn matchDeclName) }
+
+/--
+Adds the splitter `splitterName` of a matcher that does not need one, as an alias of the matcher.
+The alias is not a matcher, so that well-founded recursion does not refine recursive calls through
+it; this would lose the substitutions `split` performs in the alternatives.
+-/
+private def mkSplitterAlias (constInfo : ConstantInfo) (uElimPos? : Option Nat)
+    (splitterName : Name) (prop : Bool) : MetaM Unit := do
+  let us := constInfo.levelParams.map mkLevelParam
+  if prop then
+    let (levelParams, us) := match uElimPos? with
+      | some pos => (constInfo.levelParams.eraseIdx pos, us.set pos Level.zero)
+      | none => (constInfo.levelParams, us)
+    addDecl <| Declaration.thmDecl {
+      name := splitterName, levelParams
+      type := ← instantiateTypeLevelParams constInfo.toConstantVal us
+      value := mkConst constInfo.name us
+    }
+  else
+    let decl := Declaration.defnDecl {
+      name        := splitterName
+      levelParams := constInfo.levelParams
+      type        := constInfo.type
+      value       := mkConst constInfo.name us
+      hints       := .abbrev
+      safety      := .safe
+    }
+    addDecl decl
+    setInlineAttribute splitterName
+    compileDecl (logErrors := false) decl
+
+set_option compiler.exportBorrowAnnotation true in
+/--
+Returns the name of the splitter of `matchDeclName`, generating it if needed. If `prop` is true,
+this is a theorem that eliminates only into `Prop`, and lacks the elimination universe parameter
+of the matcher. Otherwise, it is a definition that eliminates into any universe, so that `split`
+can be used when writing code. Use `getSplitter` to pick the right one.
+-/
+@[export lean_get_match_splitter_for]
+def getSplitterForImpl (matchDeclName : Name) (prop : Bool) : MetaM Name := do
+  let some matchInfo ← getMatcherInfo? matchDeclName | throwError "`{matchDeclName}` is not a matcher function"
+  -- Private, as splitters are generated on demand, possibly in several modules.
+  let splitterName := mkPrivateName (← getEnv) matchDeclName ++ (if prop then `splitter else `psplitter)
+  realizeConst matchDeclName splitterName do
+    withConfig (fun c => { c with etaStruct := .none }) do
+    let constInfo ← getConstInfo matchDeclName
+    if needsSplitter matchInfo constInfo then
+      let us := constInfo.levelParams.map mkLevelParam
+      let levels := match matchInfo.uElimPos?, prop with
+        | some pos, true => us.eraseIdx pos
+        | _, _ => us
+      let altInfos ← mkSplitter matchDeclName splitterName levels (propMotive := prop)
+      registerSplitter splitterName altInfos
     else
-      assert! matchInfo.altInfos == splitterAltInfos
-      -- This match statement does not need a splitter, we can use itself for that.
-      -- (We still have to generate a declaration to satisfy the realizable constant)
-      let decl := Declaration.defnDecl {
-        name        := splitterName
-        levelParams := constInfo.levelParams
-        type        := constInfo.type
-        value       := mkConst matchDeclName us
-        hints       := .abbrev
-        safety      := .safe
-      }
-      addDecl decl
-      setInlineAttribute splitterName
-      compileDecl (logErrors := false) decl
-    let result := { eqnNames, splitterName, splitterMatchInfo }
-    registerMatchEqns matchDeclName result
+      mkSplitterAlias constInfo matchInfo.uElimPos? splitterName prop
+      registerSplitter splitterName matchInfo.altInfos
+  return splitterName
 
 /--
 Generates the congruence equation of the alternative `altIdx` of the given match auxiliary
@@ -799,7 +768,7 @@ where go (thmName : Name) := withConfig (fun c => { c with etaStruct := .none })
           value       := thmVal
         }
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 Generates the congruence equation of the alternative `altIdx` of the given match auxiliary
 declaration, and returns its name. See `realizeMatchCongrEqn`.
@@ -811,7 +780,7 @@ def genMatchCongrEqnImpl (matchDeclName : Name) (altIdx : Nat) : MetaM Name := d
     throwError "`{matchDeclName}` does not have alternative {altIdx + 1}"
   realizeMatchCongrEqn matchDeclName altIdx
 
-set_option compiler.ignoreBorrowAnnotation true in
+set_option compiler.exportBorrowAnnotation true in
 /--
 Generates the congruence equations of all alternatives of the given match auxiliary declaration,
 and returns their names. See `realizeMatchCongrEqn`.
@@ -825,19 +794,30 @@ builtin_initialize registerTraceClass `Meta.Match.matchEqs
 
 private def isMatchEqName? (env : Environment) (n : Name) : Option Name := do
   let .str p s := n | failure
-  guard <| isEqnReservedNameSuffix s || s == "splitter"
+  guard <| isEqnReservedNameSuffix s || s == "splitter" || s == "psplitter"
   let p ← privateToUserName? p
   guard <| isMatcherCore env p
   return p
 
 builtin_initialize
-  registerReservedNamePredicate (fun s => isEqnReservedNameSuffix s || s == "splitter")
+  registerReservedNamePredicate (fun s => isEqnReservedNameSuffix s || s == "splitter" || s == "psplitter")
     (isMatchEqName? · · |>.isSome)
 
 builtin_initialize registerReservedNameAction fun name => do
   let some p := isMatchEqName? (← getEnv) name |
     return false
-  let _ ← MetaM.run' <| getEquationsForImpl p
+  MetaM.run' do
+    match name with
+    | .str _ "splitter" => discard <| getSplitterForImpl p (prop := true)
+    | .str _ "psplitter" =>
+      -- A matcher that eliminates only into `Prop` has no `psplitter`
+      if (← getMatcherInfo? p).any (·.uElimPos?.isSome) then
+        discard <| getSplitterForImpl p (prop := false)
+    | .str _ s =>
+      if let some idx := (s.dropPrefix? eqnThmSuffixBasePrefix).bind (·.toNat?) then
+        if 0 < idx && idx ≤ ((← getMatcherInfo? p).map (·.numAlts)).getD 0 then
+          discard <| getEquationForImpl p (idx - 1)
+    | _ => pure ()
   return true
 
 /--

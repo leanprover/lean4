@@ -45,6 +45,11 @@ structure InferContext where
   A map from predicates to the array of equivalence classes associated with their arguments.
   -/
   predMap : Std.HashMap Expr (Array Nat) := {}
+  /--
+  A map from functions to the array of equivalence classes associated with their arguments and the
+  equivalence class of the resulting sort.
+  -/
+  funMap : Std.HashMap Expr (Array Nat × Nat) := {}
 
 structure InferState where
   /--
@@ -84,14 +89,6 @@ def getRoot (eqc : Nat) : InferM Nat :=
     let (uf, root) := s.uf.find! eqc
     (root, { s with uf })
 
-def getSortClass (e : Expr) : InferM Nat := do
-  if let some eqc := (← read).elemMap[e]? then
-    return eqc
-  else if let some eqc := (← get).quantMap[e]? then
-    return eqc
-  else
-    throwError m!"Term is neither an EPR element nor a quantified variable: {e}"
-
 def unifySortClass (lhs rhs : Nat) : InferM Unit :=
   modify fun s => { s with uf := s.uf.union! lhs rhs }
 
@@ -101,12 +98,26 @@ def markNonMonotone (eqc : Nat) : InferM Unit :=
 def isQuantifiedVar (expr : Expr) : InferM Bool :=
   return (← get).quantMap.contains expr
 
+partial def analyzeTerm (e : Expr) : InferM Nat := do
+  if let some eqc := (← read).elemMap[e]? then
+    return eqc
+  else if let some eqc := (← get).quantMap[e]? then
+    return eqc
+  else if let some (paramEqcs, resEqc) := (← read).funMap[e.getAppFn]? then
+    let args := e.getAppArgs
+    assert! args.size == paramEqcs.size
+    let argEqcs ← args.mapM analyzeTerm
+    discard <| argEqcs.zipWithM unifySortClass paramEqcs
+    return resEqc
+  else
+    throwError m!"Invalid EPR term during sort inference: {e}"
+
 def analyzeFact (e : Expr) : InferM Unit := do
   PolarityVisitor.visitProp e fun e pol => do
     match_expr e with
     | Eq _ lhs rhs =>
-      let lhsClass ← getSortClass lhs
-      let rhsClass ← getSortClass rhs
+      let lhsClass ← analyzeTerm lhs
+      let rhsClass ← analyzeTerm rhs
       unifySortClass lhsClass rhsClass
       if ← pure pol <&&> (isQuantifiedVar lhs <||> isQuantifiedVar rhs) then
         markNonMonotone lhsClass
@@ -115,7 +126,7 @@ def analyzeFact (e : Expr) : InferM Unit := do
         if let some predArgClasses := (← read).predMap[pred]? then
           assert! args.size == predArgClasses.size
           for arg in args, argClass in predArgClasses do
-            unifySortClass (← getSortClass arg) argClass
+            unifySortClass (← analyzeTerm arg) argClass
 
 def analyzeQuantifiedFact (fact : QuantifiedFact) (quantIdx : Nat) : InferM Unit :=
   forallBoundedTelescope fact.hyp.type fact.boundSorts.size fun vars body => do
@@ -133,11 +144,11 @@ structure SortPartition where
   -/
   sortInfo : Std.HashMap SortId SortInfo := {}
   /--
-  The relabeling from old to new sorts if the old sort did not end up getting partitioned.
-  We still have to relabel as we use equivalence class identifiers as new sort identifiers and
-  old sort ids might clash with equivalence class identifiers.
+  Maps every old sort to the new sort that contains the old sort's default element.
+  Note that we relabel even non-monotone sorts in this way as we use the eqc ids to build
+  `SortInfo`s for the new sorts and they may thus collide.
   -/
-  relabeling : Std.HashMap SortId SortId := {}
+  relabelDefault : Std.HashMap SortId SortId := {}
 
 def partitionSorts : InferM SortPartition := do
   let { eprProblem, elemMap, .. } ← read
@@ -145,7 +156,7 @@ def partitionSorts : InferM SortPartition := do
   let mut partition : SortPartition := {}
   for (sortId, info) in eprProblem.sortInfo do
     let fallback : SortId := ⟨← getRoot elemMap[info.default]!⟩
-    partition := { partition with relabeling := partition.relabeling.insert sortId fallback }
+    partition := { partition with relabelDefault := partition.relabelDefault.insert sortId fallback }
     if nonMonotone.contains sortId then
       partition := { partition with sortInfo := partition.sortInfo.insert fallback info }
     else
@@ -163,10 +174,20 @@ def SortPartition.getSort (partition : SortPartition) (eqc : Nat) : InferM SortI
   if partition.sortInfo.contains root then
     return root
   else
-    return partition.relabeling[(← get).classSorts[eqc]!]!
+    /-
+    There are two cases for why a sort might not be part of `sortInfo` at this point:
+    1. It may be that this is a member of a sort that was non-monotone. For non-monotone sorts we
+        only register the equivalence class of the default element in `sortInfo`. As the sort is not
+       monotone we want to return they are all part of the same equivalence class still (the default
+       one)
+    2. It may be that this is a member of an otherwise empty sort, for example `∀ x, P x` where
+       `P` is otherwise unreferenced. As it needs to be a member of some nonempty sort we just
+       return that it is a member of the default element sort.
+    -/
+    return partition.relabelDefault[(← get).classSorts[eqc]!]!
 
 def analyzeProblem : InferM EprProblem := do
-  let { elemMap, predMap, eprProblem := problem } ← read
+  let { elemMap, predMap, eprProblem := problem, funMap } ← read
   problem.groundFacts.forM fun fact => analyzeFact fact.type
   for h : quantIdx in 0...problem.quantifiedFacts.size do
     analyzeQuantifiedFact problem.quantifiedFacts[quantIdx] quantIdx
@@ -182,12 +203,19 @@ def analyzeProblem : InferM EprProblem := do
     let argumentSorts ← predMap[pred]!.mapM partition.getSort
     predInfo := predInfo.insert pred { info with argumentSorts }
 
+  let mut funInfo := {}
+  for (func, info) in problem.funInfo do
+    let (argumentSorts, resultSort) := funMap[func]!
+    let argumentSorts ← argumentSorts.mapM partition.getSort
+    let resultSort ← partition.getSort resultSort
+    funInfo := funInfo.insert func { info with argumentSorts, resultSort }
+
   let quantifiedFacts ← problem.quantifiedFacts.mapIdxM fun quantIdx fact => do
     let boundSorts ← fact.boundSorts.mapIdxM fun varIdx _ => do
       partition.getSort (← get).boundClasses[(quantIdx, varIdx)]!
     return { fact with boundSorts }
 
-  return { problem with sortInfo := partition.sortInfo, sortMap, predInfo, quantifiedFacts }
+  return { problem with sortInfo := partition.sortInfo, sortMap, predInfo, quantifiedFacts, funInfo }
 
 public def EprProblem.inferSorts (eprProblem : EprProblem) : MetaM EprProblem :=
   InferM.run eprProblem do
@@ -198,6 +226,10 @@ public def EprProblem.inferSorts (eprProblem : EprProblem) : MetaM EprProblem :=
     let mut predMap : Std.HashMap Expr (Array Nat) := {}
     for (pred, info) in eprProblem.predInfo do
       predMap := predMap.insert pred (← info.argumentSorts.mapM freshClass)
-    withReader (fun ctx => { ctx with elemMap, predMap }) analyzeProblem
+
+    let mut funMap : Std.HashMap Expr (Array Nat × Nat) := {}
+    for (func, info) in eprProblem.funInfo do
+      funMap := funMap.insert func ((← info.argumentSorts.mapM freshClass), ← freshClass info.resultSort)
+    withReader (fun ctx => { ctx with elemMap, predMap, funMap }) analyzeProblem
 
 end Lean.Meta.Tactic.BVDecide.EPR

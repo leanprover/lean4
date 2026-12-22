@@ -9156,16 +9156,6 @@ lean_object* v_a_3669_; lean_object* v___x_3670_;
 v_a_3669_ = lean_ctor_get(v___x_3668_, 0);
 lean_inc(v_a_3669_);
 lean_dec_ref_known(v___x_3668_, 1);
-lean_inc(v___y_3660_);
-lean_inc_ref(v___y_3659_);
-lean_inc(v___y_3658_);
-lean_inc_ref(v___y_3657_);
-lean_inc(v___y_3656_);
-lean_inc_ref(v___y_3655_);
-lean_inc(v___y_3654_);
-lean_inc_ref(v___y_3653_);
-lean_inc(v___y_3652_);
-lean_inc(v___y_3651_);
 v___x_3670_ = lean_grind_mk_eq_proof(v_a_3645_, v_b_3646_, v___y_3651_, v___y_3652_, v___y_3653_, v___y_3654_, v___y_3655_, v___y_3656_, v___y_3657_, v___y_3658_, v___y_3659_, v___y_3660_);
 if (lean_obj_tag(v___x_3670_) == 0)
 {

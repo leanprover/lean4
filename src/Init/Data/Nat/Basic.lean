@@ -56,29 +56,45 @@ Applies a function to a starting value the specified number of times.
 In other words, `f` is iterated `n` times on `a`.
 
 Examples:
-* `Nat.repeat f 3 a = f <| f <| f <| a`
-* `Nat.repeat (· ++ "!") 4 "Hello" = "Hello!!!!"`
+* `Nat.iterate f 3 a = f <| f <| f <| a`
+* `Nat.iterate (· ++ "!") 4 "Hello" = "Hello!!!!"`
 -/
-@[specialize, expose] noncomputable def «repeat» {α : Type u} (f : α → α) : (n : Nat) → (a : α) → α
+@[specialize, expose] noncomputable def iterate {α : Sort u} (f : α → α) : (n : Nat) → (a : α) → α
   | 0,      a => a
-  | succ n, a => f («repeat» f n a)
+  | succ n, a => f (iterate f n a)
 
 /--
 Applies a function to a starting value the specified number of times.
 
 In other words, `f` is iterated `n` times on `a`.
 
-This is a tail-recursive version of `Nat.repeat` that's used at runtime.
+This is a tail-recursive version of `Nat.iterate` that's used at runtime.
 
 Examples:
-* `Nat.repeatTR f 3 a = f <| f <| f <| a`
-* `Nat.repeatTR (· ++ "!") 4 "Hello" = "Hello!!!!"`
+* `Nat.iterateTR f 3 a = f <| f <| f <| a`
+* `Nat.iterateTR (· ++ "!") 4 "Hello" = "Hello!!!!"`
 -/
-@[inline] def repeatTR {α : Type u} (f : α → α) (n : Nat) (a : α) : α :=
+@[inline] def iterateTR {α : Sort u} (f : α → α) (n : Nat) (a : α) : α :=
   let rec @[specialize] loop
     | 0,      a => a
     | succ n, a => loop n (f a)
   loop n a
+
+set_option linter.missingDocs false in
+@[deprecated Nat.iterateTR (since := "2026-11-23")]
+abbrev repeatTR := @Nat.iterateTR
+
+set_option linter.missingDocs false in
+@[deprecated Nat.LE (since := "2026-12-11")] protected abbrev le := @Nat.LE
+
+@[deprecated Nat.LE.refl (since := "2026-12-11")]
+protected theorem le.refl {n : Nat} : Nat.LE n n := Nat.LE.refl
+
+@[deprecated Nat.LE.step (since := "2026-12-11")]
+protected theorem le.step {n m : Nat} : Nat.LE n m → Nat.LE n (succ m) := Nat.LE.step
+
+set_option linter.missingDocs false in
+@[deprecated Nat.LT (since := "2026-12-11")] protected abbrev lt := @Nat.LT
 
 /--
 The Boolean less-than comparison on natural numbers.
@@ -110,8 +126,8 @@ theorem or_exists_add_one : p 0 ∨ (Exists fun n => p (n + 1)) ↔ Exists p :=
 @[simp] theorem add_eq : Nat.add x y = x + y := rfl
 @[simp] theorem mul_eq : Nat.mul x y = x * y := rfl
 @[simp] theorem sub_eq : Nat.sub x y = x - y := rfl
-@[simp] theorem lt_eq : Nat.lt x y = (x < y) := rfl
-@[simp] theorem le_eq : Nat.le x y = (x ≤ y) := rfl
+@[simp] theorem lt_eq : Nat.LT x y = (x < y) := rfl
+@[simp] theorem le_eq : Nat.LE x y = (x ≤ y) := rfl
 
 /-! # Helper Bool relation theorems -/
 
@@ -253,7 +269,7 @@ attribute [simp] Nat.le_refl
 
 @[deprecated Nat.le_succ_of_le (since := "2025-10-26")]
 theorem le_step (h : LE.le n m) : LE.le n (succ m) :=
-  Nat.le.step h
+  Nat.LE.step h
 
 theorem succ_lt_succ {n m : Nat} : n < m → succ n < succ m := succ_le_succ
 
@@ -402,18 +418,24 @@ theorem lt_of_add_right_lt {n m k : Nat} (h : n + k < m) : n < m :=
 theorem lt_of_add_left_lt {n m k : Nat} (h : k + n < m) : n < m :=
   lt_of_add_right_lt (Nat.add_comm _ _ ▸ h)
 
-theorem le.dest : ∀ {n m : Nat}, n ≤ m → Exists (fun k => n + k = m)
+theorem exists_add_eq_of_le : ∀ {n m : Nat}, n ≤ m → Exists (fun k => n + k = m)
   | zero,   zero,   _ => ⟨0, rfl⟩
   | zero,   succ n, _ => ⟨succ n, Nat.add_comm 0 (succ n) ▸ rfl⟩
   | succ _, zero,   h => absurd h (not_succ_le_zero _)
   | succ n, succ m, h =>
     have : n ≤ m := Nat.le_of_succ_le_succ h
-    have : Exists (fun k => n + k = m) := dest this
+    have : Exists (fun k => n + k = m) := exists_add_eq_of_le this
     match this with
     | ⟨k, h⟩ => ⟨k, show succ n + k = succ m from ((succ_add n k).symm ▸ h ▸ rfl)⟩
 
-theorem le.intro {n m k : Nat} (h : n + k = m) : n ≤ m :=
+theorem le_of_add_eq {n m k : Nat} (h : n + k = m) : n ≤ m :=
   h ▸ le_add_right n k
+
+@[deprecated Nat.exists_add_eq_of_le (since := "2026-12-11")]
+theorem le.dest {n m : Nat} : n ≤ m → Exists (fun k => n + k = m) := Nat.exists_add_eq_of_le
+
+@[deprecated Nat.le_of_add_eq (since := "2026-12-11")]
+theorem le.intro {n m k : Nat} (h : n + k = m) : n ≤ m := Nat.le_of_add_eq h
 
 protected theorem not_le_of_gt {n m : Nat} (h : n > m) : ¬ n ≤ m := fun h₁ =>
   match Nat.lt_or_ge n m with
@@ -478,11 +500,11 @@ theorem Nat.instAntisymmNotLt : Std.Antisymm (¬ . < . : Nat → Nat → Prop) w
   antisymm := Nat.instTrichotomousLt.trichotomous
 
 protected theorem add_le_add_left {n m : Nat} (h : n ≤ m) (k : Nat) : k + n ≤ k + m :=
-  match le.dest h with
+  match Nat.exists_add_eq_of_le h with
   | ⟨w, hw⟩ =>
     have h₁ : k + n + w = k + (n + w) := Nat.add_assoc ..
     have h₂ : k + (n + w) = k + m     := congrArg _ hw
-    le.intro <| h₁.trans h₂
+    Nat.le_of_add_eq <| h₁.trans h₂
 
 protected theorem add_le_add_right {n m : Nat} (h : n ≤ m) (k : Nat) : n + k ≤ m + k := by
   rw [Nat.add_comm n k, Nat.add_comm m k]
@@ -514,9 +536,9 @@ theorem add_lt_add {a b c d : Nat} (h₁ : a < b) (h₂ : c < d) : a + c < b + d
   Nat.lt_trans (Nat.add_lt_add_right h₁ c) (Nat.add_lt_add_left h₂ b)
 
 protected theorem le_of_add_le_add_left {a b c : Nat} (h : a + b ≤ a + c) : b ≤ c := by
-  match le.dest h with
+  match Nat.exists_add_eq_of_le h with
   | ⟨d, hd⟩ =>
-    apply @le.intro _ _ d
+    apply @Nat.le_of_add_eq _ _ d
     rw [Nat.add_assoc] at hd
     apply Nat.add_left_cancel hd
 
@@ -745,10 +767,10 @@ instance instNeZeroSucc {n : Nat} : NeZero (n + 1) := ⟨succ_ne_zero n⟩
 /-! # mul + order -/
 
 theorem mul_le_mul_left {n m : Nat} (k : Nat) (h : n ≤ m) : k * n ≤ k * m :=
-  match le.dest h with
+  match Nat.exists_add_eq_of_le h with
   | ⟨l, hl⟩ =>
     have : k * n + k * l = k * m := Nat.left_distrib k n l ▸ hl.symm ▸ rfl
-    le.intro this
+    Nat.le_of_add_eq this
 
 theorem mul_le_mul_right {n m : Nat} (k : Nat) (h : n ≤ m) : n * k ≤ m * k :=
   Nat.mul_comm k m ▸ Nat.mul_comm k n ▸ mul_le_mul_left k h
@@ -1004,7 +1026,7 @@ protected theorem add_sub_add_left (k n m : Nat) : (k + n) - (k + m) = n - m := 
   by rw [Nat.add_sub_add_left, Nat.sub_zero]
 
 protected theorem add_sub_assoc {m k : Nat} (h : k ≤ m) (n : Nat) : n + m - k = n + (m - k) := by
- cases Nat.le.dest h
+ cases Nat.exists_add_eq_of_le h
  rename_i l hl
  rw [← hl, Nat.add_sub_cancel_left, Nat.add_comm k, ← Nat.add_assoc, Nat.add_sub_cancel]
 
@@ -1015,11 +1037,11 @@ protected theorem sub_eq_of_eq_add {a b c : Nat} (h : a = c + b) : a - b = c := 
   rw [h, Nat.add_sub_cancel]
 
 theorem le_add_of_sub_le {a b c : Nat} (h : a - b ≤ c) : a ≤ c + b := by
-  match le.dest h, Nat.le_total a b with
+  match Nat.exists_add_eq_of_le h, Nat.le_total a b with
   | _, Or.inl hle =>
     exact Nat.le_trans hle (Nat.le_add_left ..)
   | ⟨d, hd⟩, Or.inr hge =>
-    apply @le.intro _ _ d
+    apply @Nat.le_of_add_eq _ _ d
     rw [Nat.add_comm, ← Nat.add_sub_assoc hge] at hd
     have hd := Nat.eq_add_of_sub_eq (Nat.le_trans hge (Nat.le_add_left ..)) hd
     rw [Nat.add_comm, hd]
@@ -1051,31 +1073,31 @@ protected theorem sub_self_add (n m : Nat) : n - (n + m) = 0 := by
   rw [Nat.add_sub_add_left, Nat.zero_sub]
 
 @[simp] protected theorem sub_eq_zero_of_le {n m : Nat} (h : n ≤ m) : n - m = 0 := by
-  match le.dest h with
+  match Nat.exists_add_eq_of_le h with
   | ⟨k, hk⟩ => rw [← hk, Nat.sub_self_add]
 
 theorem sub_le_of_le_add {a b c : Nat} (h : a ≤ c + b) : a - b ≤ c := by
-  match le.dest h, Nat.le_total a b with
+  match Nat.exists_add_eq_of_le h, Nat.le_total a b with
   | _, Or.inl hle =>
     rw [Nat.sub_eq_zero_of_le hle]
     apply Nat.zero_le
   | ⟨d, hd⟩, Or.inr hge =>
-    apply @le.intro _ _ d
+    apply @Nat.le_of_add_eq _ _ d
     have hd := Nat.sub_eq_of_eq_add hd
     rw [Nat.add_comm, ← Nat.add_sub_assoc hge, Nat.add_comm]
     exact hd
 
 theorem add_le_of_le_sub {a b c : Nat} (hle : b ≤ c) (h : a ≤ c - b) : a + b ≤ c := by
-  match le.dest h with
+  match Nat.exists_add_eq_of_le h with
   | ⟨d, hd⟩ =>
-    apply @le.intro _ _ d
+    apply @Nat.le_of_add_eq _ _ d
     rw [Nat.eq_add_of_sub_eq hle hd.symm]
     simp [Nat.add_comm, Nat.add_left_comm]
 
 theorem le_sub_of_add_le {a b c : Nat} (h : a + b ≤ c) : a ≤ c - b := by
-  match le.dest h with
+  match Nat.exists_add_eq_of_le h with
   | ⟨d, hd⟩ =>
-    apply @le.intro _ _ d
+    apply @Nat.le_of_add_eq _ _ d
     have hd : a + d + b = c := by simp [← hd, Nat.add_comm, Nat.add_left_comm]
     have hd := Nat.sub_eq_of_eq_add hd.symm
     exact hd.symm
@@ -1105,7 +1127,7 @@ theorem sub.elim {motive : Nat → Prop}
   | inr hle => exact h₁ hle (x - y) (Nat.add_sub_of_le hle).symm
 
 theorem succ_sub {m n : Nat} (h : n ≤ m) : succ m - n = succ (m - n) := by
-  let ⟨k, hk⟩ := Nat.le.dest h
+  let ⟨k, hk⟩ := Nat.exists_add_eq_of_le h
   rw [← hk, Nat.add_sub_cancel_left, ← add_succ, Nat.add_sub_cancel_left]
 
 protected theorem sub_pos_of_lt (h : m < n) : 0 < n - m :=
@@ -1117,7 +1139,7 @@ protected theorem sub_sub (n m k : Nat) : n - m - k = n - (m + k) := by
   | succ k ih => rw [Nat.add_succ, Nat.sub_succ, Nat.add_succ, Nat.sub_succ, ih]
 
 protected theorem sub_le_sub_left (h : n ≤ m) (k : Nat) : k - m ≤ k - n :=
-  match m, le.dest h with
+  match m, Nat.exists_add_eq_of_le h with
   | _, ⟨a, rfl⟩ => by rw [← Nat.sub_sub]; apply sub_le
 
 protected theorem sub_le_sub_right {n m : Nat} (h : n ≤ m) : ∀ k, n - k ≤ m - k
@@ -1220,11 +1242,16 @@ theorem not_lt_eq (a b : Nat) : (¬ (a < b)) = (b ≤ a) :=
 theorem not_gt_eq (a b : Nat) : (¬ (a > b)) = (a ≤ b) :=
   not_lt_eq b a
 
-@[csimp] theorem repeat_eq_repeatTR : @«repeat» = @repeatTR :=
+@[csimp] theorem iterate_eq_iterateTR : @iterate = @iterateTR :=
   funext fun α => funext fun f => funext fun n => funext fun init =>
-  let rec go : ∀ m n, repeatTR.loop f m («repeat» f n init) = «repeat» f (m + n) init
-    | 0,      n => by simp [repeatTR.loop]
-    | succ m, n => by rw [repeatTR.loop, succ_add]; exact go m (succ n)
+  let rec go : ∀ m n, iterateTR.loop f m (iterate f n init) = iterate f (m + n) init
+    | 0,      n => by simp [iterateTR.loop]
+    | succ m, n => by rw [iterateTR.loop, succ_add]; exact go m (succ n)
   (go n 0).symm
+
+-- we need the csimp to make this computable
+set_option linter.missingDocs false in
+@[deprecated Nat.iterate (since := "2026-11-23")]
+abbrev «repeat» := @Nat.iterate
 
 end Nat

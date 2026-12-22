@@ -211,6 +211,12 @@ theorem cond_eq_and (c : Bool) (t e : Prop) :
   by_cases c <;> simp[*]
 theorem imp_eq (p q : Prop) : (p → q) = (¬p ∨ q) := by
   by_cases p <;> simp[*]
+theorem cond_bool_eq (c a b t : Bool) :
+    ((bif c then a else b) = t) = ((c = false ∨ a = t) ∧ (c = true ∨ b = t)) := by
+  cases c <;> simp
+theorem ite_bool_eq (c : Prop) [Decidable c] (a b t : Bool) :
+    ((if c then a else b) = t) = ((¬c ∨ a = t) ∧ (c ∨ b = t)) := by
+  by_cases c <;> simp [*]
 
 theorem exists_and_eq (p : α → Prop) (q : Prop) : ((∃ x, p x) ∧ q) = (∃ x, p x ∧ q) := by
   simp
@@ -314,5 +320,13 @@ theorem or_exists_eq [Nonempty α] (p : Prop) (q : α → Prop) : (p ∨ ∃ x, 
   · rintro ⟨x, hp | hx⟩
     · exact .inl hp
     · exact .inr ⟨x, hx⟩
+
+theorem exists_eq_epsilon {α : Sort u} [Nonempty α] (p : α → Prop) :
+    (∃ x, p x) = p (Classical.epsilon p) := by
+  ext
+  constructor
+  · exact Classical.epsilon_spec
+  · intro h
+    exists Classical.epsilon p
 
 end Lean.Sym

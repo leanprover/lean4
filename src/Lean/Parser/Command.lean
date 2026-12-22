@@ -626,6 +626,8 @@ Importing the `Lean.Elab.Command` module provides full capabilities.
 Due to unsoundness, `#eval` refuses to evaluate expressions that depend on `sorry`, even indirectly,
 since the presence of `sorry` can lead to runtime instability and crashes.
 This check can be overridden with the `#eval! e` command.
+The check covers the declarations of the current module and the compiled code of imported
+declarations, but not the proofs of imported declarations.
 
 Options:
 * If `eval.pp` is true (default: true) then tries to use `ToExpr` instances to make use of the
@@ -652,6 +654,10 @@ See also: `#reduce e` for evaluation by term reduction.
 Please consult [the reference manual](lean-manual://section/validating-proofs) to understand the significance of the output. -/
 @[builtin_command_parser] def printAxioms    := leading_parser
   "#print " >> nonReservedSymbol "axioms " >> ident
+/-- Prints the type and value of a declaration as raw terms (see `raw⟦ … ⟧`), for debugging.
+Attributes and other properties of the declaration are not shown. -/
+@[builtin_command_parser] def printRaw       := leading_parser
+  "#print " >> nonReservedSymbol "raw " >> ident
 @[builtin_command_parser] def printEqns      := leading_parser
   "#print " >> (nonReservedSymbol "equations " <|> nonReservedSymbol "eqns ") >> ident
 /--

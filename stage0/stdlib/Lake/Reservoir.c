@@ -3932,6 +3932,7 @@ v___x_1050_ = lean_string_append(v___x_1049_, v_pkg_977_);
 v___x_1051_ = ((lean_object*)(l_Lake_Reservoir_fetchPkgVersions___closed__0));
 v___x_1052_ = lean_string_append(v___x_1050_, v___x_1051_);
 v___x_1053_ = l_Nat_reprFast(v_status_1046_);
+lean_dec(v_status_1046_);
 v___x_1054_ = lean_string_append(v___x_1052_, v___x_1053_);
 lean_dec_ref(v___x_1053_);
 v___x_1055_ = ((lean_object*)(l_Lake_Reservoir_fetchPkgVersions___closed__1));

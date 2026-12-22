@@ -83,16 +83,23 @@ private def checkIffStatus (e a b : Expr) : GoalM SplitStatus := do
   else
     return .notReady
 
-/-- Returns `true` if `c` is congruent to a case-split that was already performed. -/
-private def isCongrToPrevSplit (c : Expr) : GoalM Bool := do
-  unless c.isApp do return false
-  (← get).split.resolved.foldM (init := false) fun flag { expr := c' } => do
-    if flag then
-      return true
-    else
-      return c'.isApp && (← get).isCongruent c c'
+/--
+Returns a predicate that holds for `c` if `c` is congruent to a case-split that was already performed.
 
-private def checkDefaultSplitStatus (e : Expr) : GoalM SplitStatus := do
+The predicate is only valid while the equivalence classes and the resolved case-splits of the goal
+are not modified. The resolved case-splits are indexed modulo congruence the first time the
+predicate is used, so checking `n` candidates takes `O(n + r)` instead of `O(n * r)`, where `r` is
+the number of resolved case-splits.
+-/
+private def mkIsCongrToPrevSplit : GoalM (Expr → Bool) := do
+  let goal ← get
+  let enodeMap := goal.enodeMap
+  let resolved := goal.split.resolved
+  let set : Thunk (Std.HashSet (CongrKey enodeMap)) := Thunk.mk fun _ =>
+    resolved.fold (init := {}) fun set { expr := c } => if c.isApp then set.insert { e := c } else set
+  return fun c => c.isApp && set.get.contains { e := c }
+
+private def checkDefaultSplitStatus (e : Expr) (isCongrToPrevSplit : Expr → Bool) : GoalM SplitStatus := do
   match_expr e with
   | Or a b => checkDisjunctStatus e a b
   | And a b => checkConjunctStatus e a b
@@ -108,7 +115,7 @@ private def checkDefaultSplitStatus (e : Expr) : GoalM SplitStatus := do
     if (← isResolvedCaseSplit e) then
       trace_goal[grind.debug.split] "split resolved: {e}"
       return .resolved
-    if (← isCongrToPrevSplit e) then
+    if isCongrToPrevSplit e then
       return .resolved
     if let some info := isMatcherAppCore? (← getEnv) e then
       return .ready info.numAlts
@@ -163,11 +170,14 @@ private def checkForallStatus (imp : Expr) (h : imp.isForall) : GoalM SplitStatu
   else
     return .notReady
 
-def checkSplitStatus (s : SplitInfo) : GoalM SplitStatus := do
+private def checkSplitStatusCore (s : SplitInfo) (isCongrToPrevSplit : Expr → Bool) : GoalM SplitStatus := do
   match s with
-  | .default e _    => checkDefaultSplitStatus e
+  | .default e _    => checkDefaultSplitStatus e isCongrToPrevSplit
   | .imp e h _      => checkForallStatus e h
   | .arg a b _ eq _ => checkSplitInfoArgStatus a b eq
+
+def checkSplitStatus (s : SplitInfo) : GoalM SplitStatus := do
+  checkSplitStatusCore s (← mkIsCongrToPrevSplit)
 
 private inductive SplitCandidate where
   | none
@@ -186,9 +196,9 @@ private def checkAnchorRefs (c : SplitInfo) : GrindM Bool := do
 private def selectNextSplit? : GoalM SplitCandidate := do
   if (← isInconsistent) then return .none
   if (← checkMaxCaseSplit) then return .none
-  go (← get).split.candidates .none []
+  go (← mkIsCongrToPrevSplit) (← get).split.candidates .none []
 where
-  go (cs : List SplitInfo) (c? : SplitCandidate) (cs' : List SplitInfo) : GoalM SplitCandidate := do
+  go (isCongrToPrevSplit : Expr → Bool) (cs : List SplitInfo) (c? : SplitCandidate) (cs' : List SplitInfo) : GoalM SplitCandidate := do
     match cs with
     | [] =>
       modify fun s => { s with split.candidates := cs'.reverse }
@@ -204,17 +214,17 @@ where
       case-splits that can be performed, and `c` does not matches any of
       the references provided.
       -/
-      go cs c? cs'
+      go isCongrToPrevSplit cs c? cs'
     else
       trace_goal[grind.debug.split] "checking: {c.getExpr}"
-      match (← checkSplitStatus c) with
-      | .notReady => go cs c? (c::cs')
-      | .resolved => go cs c? cs'
+      match (← checkSplitStatusCore c isCongrToPrevSplit) with
+      | .notReady => go isCongrToPrevSplit cs c? (c::cs')
+      | .resolved => go isCongrToPrevSplit cs c? cs'
       | .ready numCases isRec tryPostpone =>
       if (← cheapCasesOnly) && numCases > 1 then
-        go cs c? (c::cs')
+        go isCongrToPrevSplit cs c? (c::cs')
       else match c? with
-      | .none => go cs (.some c numCases isRec tryPostpone) cs'
+      | .none => go isCongrToPrevSplit cs (.some c numCases isRec tryPostpone) cs'
       | .some c' numCases' _ tryPostpone' =>
       let isBetter : GoalM Bool := do
         if tryPostpone' && !tryPostpone then
@@ -231,9 +241,9 @@ where
           return true
         return numCases < numCases'
       if (← isBetter) then
-          go cs (.some c numCases isRec tryPostpone) (c'::cs')
+          go isCongrToPrevSplit cs (.some c numCases isRec tryPostpone) (c'::cs')
         else
-          go cs c? (c::cs')
+          go isCongrToPrevSplit cs c? (c::cs')
 
 private def mkGrindEM (c : Expr) :=
   mkApp (mkConst ``Lean.Grind.em) c

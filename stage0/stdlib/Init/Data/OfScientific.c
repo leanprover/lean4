@@ -748,6 +748,7 @@ _start:
 uint8_t v___x_175_; lean_object* v___x_176_; double v___x_177_; 
 v___x_175_ = 0;
 v___x_176_ = lean_unsigned_to_nat(0u);
+lean_inc(v_n_174_);
 v___x_177_ = l_Float_ofScientific(v_n_174_, v___x_175_, v___x_176_);
 return v___x_177_;
 }
@@ -757,6 +758,7 @@ _start:
 {
 double v_res_179_; lean_object* v_r_180_; 
 v_res_179_ = lean_float_of_nat(v_n_178_);
+lean_dec(v_n_178_);
 v_r_180_ = lean_box_float(v_res_179_);
 return v_r_180_;
 }
@@ -781,6 +783,7 @@ if (v_isNeg_185_ == 0)
 lean_object* v_a_186_; double v___x_187_; 
 v_a_186_ = lean_nat_abs(v_x_183_);
 v___x_187_ = lean_float_of_nat(v_a_186_);
+lean_dec(v_a_186_);
 return v___x_187_;
 }
 else
@@ -793,6 +796,7 @@ lean_dec(v_abs_188_);
 v___x_191_ = lean_nat_add(v_a_190_, v_one_189_);
 lean_dec(v_a_190_);
 v___x_192_ = lean_float_of_nat(v___x_191_);
+lean_dec(v___x_191_);
 v___x_193_ = lean_float_negate(v___x_192_);
 return v___x_193_;
 }
@@ -821,6 +825,7 @@ _start:
 {
 double v_res_200_; lean_object* v_r_201_; 
 v_res_200_ = l_instOfNatFloat(v_n_199_);
+lean_dec(v_n_199_);
 v_r_201_ = lean_box_float(v_res_200_);
 return v_r_201_;
 }
@@ -838,6 +843,7 @@ _start:
 {
 double v_res_205_; lean_object* v_r_206_; 
 v_res_205_ = l_Nat_toFloat(v_n_204_);
+lean_dec(v_n_204_);
 v_r_206_ = lean_box_float(v_res_205_);
 return v_r_206_;
 }
@@ -1188,6 +1194,7 @@ _start:
 uint8_t v___x_314_; lean_object* v___x_315_; float v___x_316_; 
 v___x_314_ = 0;
 v___x_315_ = lean_unsigned_to_nat(0u);
+lean_inc(v_n_313_);
 v___x_316_ = l_Float32_ofScientific(v_n_313_, v___x_314_, v___x_315_);
 return v___x_316_;
 }
@@ -1197,6 +1204,7 @@ _start:
 {
 float v_res_318_; lean_object* v_r_319_; 
 v_res_318_ = lean_float32_of_nat(v_n_317_);
+lean_dec(v_n_317_);
 v_r_319_ = lean_box_float32(v_res_318_);
 return v_r_319_;
 }
@@ -1212,6 +1220,7 @@ if (v_isNeg_322_ == 0)
 lean_object* v_a_323_; float v___x_324_; 
 v_a_323_ = lean_nat_abs(v_x_320_);
 v___x_324_ = lean_float32_of_nat(v_a_323_);
+lean_dec(v_a_323_);
 return v___x_324_;
 }
 else
@@ -1224,6 +1233,7 @@ lean_dec(v_abs_325_);
 v___x_328_ = lean_nat_add(v_a_327_, v_one_326_);
 lean_dec(v_a_327_);
 v___x_329_ = lean_float32_of_nat(v___x_328_);
+lean_dec(v___x_328_);
 v___x_330_ = lean_float32_negate(v___x_329_);
 return v___x_330_;
 }
@@ -1252,6 +1262,7 @@ _start:
 {
 float v_res_337_; lean_object* v_r_338_; 
 v_res_337_ = l_instOfNatFloat32(v_n_336_);
+lean_dec(v_n_336_);
 v_r_338_ = lean_box_float32(v_res_337_);
 return v_r_338_;
 }
@@ -1269,6 +1280,7 @@ _start:
 {
 float v_res_342_; lean_object* v_r_343_; 
 v_res_342_ = l_Nat_toFloat32(v_n_341_);
+lean_dec(v_n_341_);
 v_r_343_ = lean_box_float32(v_res_342_);
 return v_r_343_;
 }

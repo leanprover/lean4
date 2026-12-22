@@ -174,7 +174,6 @@ theorem take_eq_take_iff :
 theorem take_eq_take_min {l : List α} {i : Nat} : l.take i = l.take (min i l.length) := by
   simp
 
-@[grind =]
 theorem take_add {l : List α} {i j : Nat} : l.take (i + j) = l.take i ++ (l.drop i).take j := by
   suffices take (i + j) (take i l ++ drop i l) = take i l ++ take j (drop i l) by
     rw [take_append_drop] at this
@@ -186,10 +185,14 @@ theorem take_add {l : List α} {i j : Nat} : l.take (i + j) = l.take i ++ (l.dro
   · apply length_take_le
   · apply Nat.le_add_right
 
+grind_pattern take_add => (l.drop i).take j where
+  check l ≠ []
+  check i ≠ 0
+
 theorem take_one {l : List α} : l.take 1 = l.head?.toList := by
   induction l <;> simp
 
-theorem take_eq_append_getElem_of_pos {i} {l : List α} (h₁ : 0 < i) (h₂ : i < l.length) : l.take i = l.take (i - 1) ++ [l[i - 1]] :=
+theorem take_eq_append_getElem_of_pos {i} {l : List α} (h₁ : 0 < i) (h₂ : i ≤ l.length) : l.take i = l.take (i - 1) ++ [l[i - 1]] :=
   match i, h₁ with
   | i + 1, _ => take_succ_eq_append_getElem (by omega)
 
@@ -227,7 +230,7 @@ theorem take_subset_take_left (l : List α) {i j : Nat} (h : i ≤ j) : take i l
 /-! ### drop -/
 
 theorem lt_length_drop {xs : List α} {i j : Nat} (h : i + j < xs.length) : j < (xs.drop i).length := by
-  have A : i < xs.length := Nat.lt_of_le_of_lt (Nat.le.intro rfl) h
+  have A : i < xs.length := Nat.lt_of_le_of_lt (Nat.le_of_add_eq rfl) h
   rw [(take_append_drop i xs).symm] at h
   simpa only [Nat.le_of_lt A, Nat.min_eq_left, Nat.add_lt_add_iff_left, length_take,
     length_append] using h

@@ -1905,8 +1905,8 @@ return v___x_651_;
 else
 {
 lean_del_object(v___x_644_);
-lean_dec(v_snd_642_);
 lean_dec_ref_known(v_fst_641_, 1);
+lean_dec(v_snd_642_);
 lean_del_object(v___x_639_);
 v___y_624_ = v_a_620_;
 v___y_625_ = v_a_621_;
@@ -2625,7 +2625,6 @@ v___x_940_ = l___private_Init_Data_Array_Basic_0__Array_findFinIdx_x3f_loop(lean
 if (lean_obj_tag(v___x_940_) == 1)
 {
 lean_object* v_val_941_; lean_object* v___x_943_; uint8_t v_isShared_944_; uint8_t v_isSharedCheck_955_; 
-lean_dec(v_occurrence_934_);
 lean_dec(v_targetName_933_);
 v_val_941_ = lean_ctor_get(v___x_940_, 0);
 v_isSharedCheck_955_ = !lean_is_exclusive(v___x_940_);
@@ -2713,6 +2712,7 @@ lean_object* v_res_980_;
 v_res_980_ = l_Lean_Compiler_LCNF_PassInstaller_installAfter___lam__1(v___f_972_, v_p_973_, v_targetName_974_, v_occurrence_975_, v_passes_976_, v___y_977_, v___y_978_);
 lean_dec(v___y_978_);
 lean_dec_ref(v___y_977_);
+lean_dec(v_occurrence_975_);
 return v_res_980_;
 }
 }
@@ -2794,7 +2794,6 @@ v___x_1025_ = l___private_Init_Data_Array_Basic_0__Array_findFinIdx_x3f_loop(lea
 if (lean_obj_tag(v___x_1025_) == 1)
 {
 lean_object* v_val_1026_; lean_object* v___x_1028_; uint8_t v_isShared_1029_; uint8_t v_isSharedCheck_1038_; 
-lean_dec(v_occurrence_1019_);
 lean_dec(v_targetName_1018_);
 v_val_1026_ = lean_ctor_get(v___x_1025_, 0);
 v_isSharedCheck_1038_ = !lean_is_exclusive(v___x_1025_);
@@ -2879,6 +2878,7 @@ lean_object* v_res_1063_;
 v_res_1063_ = l_Lean_Compiler_LCNF_PassInstaller_installBefore___lam__1(v___f_1055_, v_p_1056_, v_targetName_1057_, v_occurrence_1058_, v_passes_1059_, v___y_1060_, v___y_1061_);
 lean_dec(v___y_1061_);
 lean_dec_ref(v___y_1060_);
+lean_dec(v_occurrence_1058_);
 return v_res_1063_;
 }
 }
@@ -3023,7 +3023,6 @@ v___x_1130_ = l_Array_findIdx_x3f_loop___at___00Lean_Compiler_LCNF_PassInstaller
 if (lean_obj_tag(v___x_1130_) == 1)
 {
 lean_object* v_val_1131_; lean_object* v___x_1133_; uint8_t v_isShared_1134_; uint8_t v_isSharedCheck_1148_; 
-lean_dec(v_occurrence_1123_);
 lean_dec(v_targetName_1122_);
 v_val_1131_ = lean_ctor_get(v___x_1130_, 0);
 v_isSharedCheck_1148_ = !lean_is_exclusive(v___x_1130_);
@@ -3138,6 +3137,7 @@ lean_object* v_res_1172_;
 v_res_1172_ = l_Lean_Compiler_LCNF_PassInstaller_replacePass___lam__0(v_targetName_1165_, v_occurrence_1166_, v_p_1167_, v_passes_1168_, v___y_1169_, v___y_1170_);
 lean_dec(v___y_1170_);
 lean_dec_ref(v___y_1169_);
+lean_dec(v_occurrence_1166_);
 return v_res_1172_;
 }
 }

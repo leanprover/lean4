@@ -1072,7 +1072,7 @@ return v___x_243_;
 v___jp_244_:
 {
 lean_object* v___x_249_; 
-v___x_249_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Elab_Tactic_Omega_atoms_spec__1___redArg(v___y_245_, v___y_247_, v___y_246_, v___y_248_);
+v___x_249_ = l___private_Init_Data_Array_QSort_Basic_0__Array_qsort_sort___at___00Lean_Elab_Tactic_Omega_atoms_spec__1___redArg(v___y_245_, v___y_246_, v___y_247_, v___y_248_);
 lean_dec(v___y_248_);
 lean_dec(v___y_245_);
 v___y_239_ = v___x_249_;
@@ -1081,23 +1081,23 @@ goto v___jp_238_;
 v___jp_250_:
 {
 uint8_t v___x_255_; 
-v___x_255_ = lean_nat_dec_le(v___y_254_, v___y_252_);
+v___x_255_ = lean_nat_dec_le(v___y_254_, v___y_253_);
 if (v___x_255_ == 0)
 {
-lean_dec(v___y_252_);
+lean_dec(v___y_253_);
 lean_inc(v___y_254_);
 v___y_245_ = v___y_251_;
-v___y_246_ = v___y_254_;
-v___y_247_ = v___y_253_;
+v___y_246_ = v___y_252_;
+v___y_247_ = v___y_254_;
 v___y_248_ = v___y_254_;
 goto v___jp_244_;
 }
 else
 {
 v___y_245_ = v___y_251_;
-v___y_246_ = v___y_254_;
-v___y_247_ = v___y_253_;
-v___y_248_ = v___y_252_;
+v___y_246_ = v___y_252_;
+v___y_247_ = v___y_254_;
+v___y_248_ = v___y_253_;
 goto v___jp_244_;
 }
 }
@@ -1117,16 +1117,16 @@ if (v___x_263_ == 0)
 {
 lean_inc(v___x_262_);
 v___y_251_ = v___x_258_;
-v___y_252_ = v___x_262_;
-v___y_253_ = v___y_257_;
+v___y_252_ = v___y_257_;
+v___y_253_ = v___x_262_;
 v___y_254_ = v___x_262_;
 goto v___jp_250_;
 }
 else
 {
 v___y_251_ = v___x_258_;
-v___y_252_ = v___x_262_;
-v___y_253_ = v___y_257_;
+v___y_252_ = v___y_257_;
+v___y_253_ = v___x_262_;
 v___y_254_ = v___x_259_;
 goto v___jp_250_;
 }
@@ -4677,8 +4677,8 @@ goto v___jp_1224_;
 }
 else
 {
-lean_dec(v_pre_1310_);
 lean_dec_ref_known(v_fst_1309_, 2);
+lean_dec(v_pre_1310_);
 lean_dec_ref(v___x_1308_);
 lean_dec(v___x_1294_);
 goto v___jp_1224_;
@@ -4707,8 +4707,8 @@ goto v___jp_1221_;
 }
 else
 {
-lean_dec_ref_known(v_fst_1296_, 2);
 lean_dec(v_pre_1297_);
+lean_dec_ref_known(v_fst_1296_, 2);
 lean_dec_ref(v___x_1295_);
 lean_dec(v___x_1294_);
 lean_del_object(v___x_1236_);
@@ -6713,10 +6713,6 @@ goto v_resetjp_2061_;
 v_resetjp_2061_:
 {
 lean_object* v___x_2064_; 
-lean_inc(v___y_2055_);
-lean_inc_ref(v___y_2054_);
-lean_inc(v___y_2053_);
-lean_inc_ref(v___y_2052_);
 v___x_2064_ = lean_infer_type(v_head_2059_, v___y_2052_, v___y_2053_, v___y_2054_, v___y_2055_);
 if (lean_obj_tag(v___x_2064_) == 0)
 {

@@ -367,6 +367,7 @@ if (lean_obj_tag(v___x_50_) == 0)
 {
 uint8_t v___x_51_; 
 v___x_51_ = lean_is_reserved_name(v_env_46_, v_n_47_);
+lean_dec_ref(v_env_46_);
 if (v___x_51_ == 0)
 {
 uint8_t v___x_52_; 
@@ -381,7 +382,6 @@ return v___x_48_;
 else
 {
 lean_dec_ref_known(v___x_50_, 1);
-lean_dec(v_n_47_);
 lean_dec_ref(v_env_46_);
 return v___x_48_;
 }
@@ -392,6 +392,7 @@ _start:
 {
 uint8_t v_res_55_; lean_object* v_r_56_; 
 v_res_55_ = l_Lean_ImportedDeclKeyedMap_isOwned(v_env_53_, v_n_54_);
+lean_dec(v_n_54_);
 v_r_56_ = lean_box(v_res_55_);
 return v_r_56_;
 }

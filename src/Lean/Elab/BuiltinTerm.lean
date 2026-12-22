@@ -184,7 +184,7 @@ def isEmptyByBlock (stx : Syntax) : Bool :=
     mkTacticMVar expectedType stx .term (delayOnMVars := (← getEnv).isExporting && !(← backward.proofsInPublic.getM))
   | none =>
     tryPostpone
-    throwError ("invalid 'by' tactic, expected type has not been provided")
+    throwError ("invalid `by` tactic, expected type has not been provided")
 
 @[builtin_term_elab noImplicitLambda] def elabNoImplicitLambda : TermElab := fun stx expectedType? =>
   elabTerm stx[1] (mkNoImplicitLambdaAnnotation <$> expectedType?)
@@ -246,6 +246,11 @@ def elabScientificLit : TermElab := fun stx expectedType? => do
 @[builtin_term_elab char] def elabCharLit : TermElab := fun stx _ => do
   match stx.isCharLit? with
   | some val => return mkApp (Lean.mkConst ``Char.ofNat) (mkRawNatLit val.toNat)
+  | none     => throwIllFormedSyntax
+
+@[builtin_term_elab byteStr] def elabByteStrLit : TermElab := fun stx _ => do
+  match stx.isByteStrLit? with
+  | some val => return .lit (.byteArrayVal val)
   | none     => throwIllFormedSyntax
 
 @[builtin_term_elab quotedName] def elabQuotedName : TermElab := fun stx _ =>

@@ -139,7 +139,7 @@ void lean_notify_assert(const char * fileName, int line, const char * condition)
 #define LeanExternal    254
 #define LeanReserved    255
 
-// The number of object fields must be storable in `m_other:8`.
+// The number of object fields must fit in the byte `m_other`.
 #define LEAN_MAX_CTOR_NUM_OBJS 255
 #define LEAN_MAX_CTOR_SCALARS_SIZE 1023
 
@@ -185,12 +185,16 @@ which use extra pointer bits which do not fit (https://github.com/leanprover/lea
 The field `m_other` is used to store the number of fields in a constructor object and the element size in a scalar array.
 For arrays, scalar arrays and strings its uppermost bit (`LEAN_LINEAR_MARK_MASK`) holds the linearity marker set by
 `markLinear`; read the element size of a scalar array with `lean_sarray_elem_size`, which masks it out.
+
+Keep these fields as fixed-width integers. With bit-fields, Clang on x86-64 can emit an extra shift
+when comparing `m_tag` and a read-modify-write of the entire 32-bit word when setting `m_tag` and
+`m_other` while preserving `m_cs_sz`.
 */
 typedef struct {
     int      m_rc;
-    unsigned m_cs_sz:16;
-    unsigned m_other:8;
-    unsigned m_tag:8;
+    uint16_t m_cs_sz;
+    uint8_t  m_other;
+    uint8_t  m_tag;
 } lean_object;
 
 /*

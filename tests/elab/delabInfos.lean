@@ -80,23 +80,17 @@ info: ⟪1|do
 
 -- Test that `delabAppMatch` annotates discriminant binders.
 /--
-info: ⟪1|match ⟪257|true⟫, ⟪11|ha⟫ : ⟪65|true⟫, ⟪12|hb⟫ : ⟪17|true⟫ with
+info: ⟪1|match ⟪257|true⟫, ⟪8|ha⟫ : ⟪65|true⟫, ⟪9|hb⟫ : ⟪17|true⟫ with
 | ⟪275101537601|x⟫, ⟪68775384401|y⟫, ⟪17193846101|x_1⟫ => ⟪5461|0⟫⟫
 1: (type := Nat)
 2: (type := Bool)
 3: (type := Bool)
-8: (type := Bool)
-9: (type := Bool)
-10: (type := Bool)
-11: (type := true = y)
-12: (type := true = x_1)
+8: (type := true = y)
+9: (type := true = x_1)
 17: (type := Bool)
 65: (type := Bool)
 257: (type := Bool)
-1025: (type := Type)
 5461: (type := Nat)
-65620: (type := Type)
-65621: (type := Type)
 17193846101: (type := Bool)
 68775384401: (type := Bool)
 275101537601: (type := Bool)

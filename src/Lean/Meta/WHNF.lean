@@ -1276,7 +1276,7 @@ def reduceNat? (e : Expr) : MetaM (Option Expr) :=
     return none
 
 private def useWHNFCache (e : Expr) : MetaM Bool := do
-  if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome then
+  if e.hasExprMVar || (← read).customCanUnfoldPredicate?.isSome || (e.hasFVar && (← read).trackZetaDelta) then
     return false
   else if e.hasFVar && (← getConfig).zetaDelta then
     return !(← getLCtx).hasMVarLetValue

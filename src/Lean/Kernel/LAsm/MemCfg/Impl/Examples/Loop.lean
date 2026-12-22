@@ -7,7 +7,6 @@ public import LAsm.MemCfg.Impl.Interp
 open LAsm LAsm.Impl LAsm.MemCfg.Impl
 
 local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [evalArgs, Arg.eval, Op.Wp]))
-attribute [local grind cases eager] AluWidth
 
 variable (var : Var)
 

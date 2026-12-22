@@ -5,6 +5,9 @@ import LAsm.ByteInterp.Encode
 import LAsm.ByteInterp.BoxedLemmas
 import LAsm.ByteInterp.BoxedToPacked
 import LAsm.MemCfg.Impl.Interp
+import all LAsm.Types
+import all LAsm.Align
+import LAsm.TypesLemmas
 import LAsm.MemLemmas
 meta import all LAsm.ByteInterp.Prog
 meta import LAsm.ByteInterp.Encode
@@ -15,15 +18,15 @@ namespace LAsm.ByteInterp.Examples.Disagree
 open LAsm LAsm.Impl LAsm.MemCfg.Impl
 
 private def writeByteFn (var : Var) : FuncDef .W64 var [] [] :=
-  .stackalloc 1 (.mem (.narrow .W8)) fun p =>
+  .stackalloc 1 .a1 fun p =>
   .body fun () =>
-  .memop (.var p, .imm 0x42#64, ()) (.store (.narrow .W8) (.alu .W64)) fun () =>
+  .memop (.var p, .imm 0x42#64, ()) (.store .W8 (.alu .W64)) fun () =>
   .ret ()
 
 private def readByteFn (var : Var) : FuncDef .W64 var [] [.u64] :=
-  .stackalloc 1 (.mem (.narrow .W8)) fun p =>
+  .stackalloc 1 .a1 fun p =>
   .body fun () =>
-  .memop (.var p, ()) (.load (.narrow .W8) (.alu .W64) .zext) fun (v, ()) =>
+  .memop (.var p, ()) (.load .W8 (.alu .W64) .zext) fun (v, ()) =>
   .ret (.var v, ())
 
 private def mainFn (var : Var) (wb : var.fn [] []) (rb : var.fn [] [.u64]) :
@@ -248,7 +251,7 @@ private theorem memCfg_wp_not_det (r : BitVec 64) :
       main ⟨s.romem⟩ ⟨s.mem⟩ () (fun _ (v, ()) => v = r)) := by
   rintro ⟨Fwb, hwb, Frb, hrb, Fmain, hmain, hcall⟩
   cases hmain ∅ ∅ _ () hcall with | call h1 hk1 =>
-  cases hwb ∅ ∅ _ () h1 1#64 ⟨#[0]⟩ (by decide) rfl (by decide) (by decide) (by simp) with
+  cases hwb ∅ ∅ _ () h1 1#64 ⟨#[0]⟩ (by decide) rfl (by simp) (by decide) (by simp) with
   | memop hmo hkm =>
   cases hkm _ () hmo.2.2 with | ret hpost =>
   obtain ⟨memM, b', hb', hdisj, hunion, hqwb⟩ := hpost
@@ -262,20 +265,23 @@ private theorem memCfg_wp_not_det (r : BitVec 64) :
       exact this
   cases hk1 ⟨memM⟩ () hqwb with | call h2 hk2 =>
   have hRun : ∀ b : UInt8, BitVec.zeroExtend 64 (BitVec.ofNat 8 b.toNat) = r := fun b => by
-    cases hrb ∅ ∅ _ () (hmem ▸ h2) 1#64 ⟨#[b]⟩ (by decide) rfl (by decide) (by decide)
+    cases hrb ∅ ∅ _ () (hmem ▸ h2) 1#64 ⟨#[b]⟩ (by decide) rfl (by simp) (by decide)
       (by simp) with
     | memop hmo2 hkm2 =>
     obtain ⟨_, bs, hld | hro, hq2⟩ := hmo2
     · have hbs : bs = [b] := by
         simp only [Arg.eval, Mem.union_empty_left, ByteArray.toList_eq_data_toList,
-          MemWidth.bytes, NarrowWidth.bytes] at hld
+          MemWidth.bytes_W8] at hld
         rw [BitVec.setWidth_eq, load1] at hld
         exact Option.some.inj hld.symm
       subst hbs
       cases hkm2 _ _ hq2 with | ret hpr =>
       obtain ⟨memM', _, _, _, _, hqrb⟩ := hpr
       cases hk2 ⟨memM'⟩ _ hqrb with | ret hfin =>
-      simpa [evalArgs, Arg.eval, Nat.ofBytes] using hfin
+      simp only [evalArgs, Arg.eval, Nat.ofBytes, ExtMode.extend, DataWidth.bits,
+        DataWidth.bytes, AluWidth.bytes] at hfin
+      rw [MemWidth.bits_W8] at hfin
+      simpa using hfin
     · simp [Mem.loadBytes, Mem.get?] at hro
   have h0 := hRun 0; rw [← hRun 1] at h0; exact absurd h0 (by decide)
 

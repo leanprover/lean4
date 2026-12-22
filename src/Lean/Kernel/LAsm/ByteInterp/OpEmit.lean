@@ -1,5 +1,7 @@
 module
 
+import all LAsm.Impl.Types
+import all LAsm.Types
 import LAsm.MemCfg.Impl.SyntaxRelations
 import LAsm.MemLemmas
 import LAsm.ToBytes
@@ -10,7 +12,8 @@ import LAsm.ByteInterp.FloatLemmas
 
 namespace LAsm.ByteInterp
 
-open LAsm.Impl LAsm.MemCfg.Impl
+open LAsm.Impl hiding MemWidth
+open LAsm.MemCfg.Impl
 
 @[inline] def encTy {t : Ty} (v : t.Interp) : UInt64 :=
   UInt64.ofBitVec (v.zeroExtend 64)
@@ -100,26 +103,29 @@ def fitsCmpImm (code : CmpCode) : (w : AluWidth) → BitVec w.bits → Option UI
     else if fitsUInt32 (t := Ty.u64) c then some (UInt32.ofNat c.toNat)
     else none
 
-def memWidthToLane : MemWidth → LaneWidth
-  | .narrow .W8 => .W8
-  | .narrow .W16 => .W16
-  | .data (.alu .W32) => .W32
-  | .data (.alu .W64) => .W64
+def memWidthToLane (w : MemWidth) : LaneWidth :=
+  match w.impl with
+  | .W8 => .W8
+  | .W16 => .W16
+  | .W32 => .W32
+  | .W64 => .W64
 
 def dataWidthToAlu : DataWidth → AluWidth
   | .alu w => w
 
-def loadInstr (d sa : Slot) : MemWidth → Instr
-  | .narrow .W8 => .hot (.lbu d sa 0)
-  | .narrow .W16 => .hot (.lhu d sa 0)
-  | .data (.alu .W32) => .hot (.lwu d sa 0)
-  | .data (.alu .W64) => .hot (.ld d sa 0)
+def loadInstr (d sa : Slot) (w : MemWidth) : Instr :=
+  match w.impl with
+  | .W8 => .hot (.lbu d sa 0)
+  | .W16 => .hot (.lhu d sa 0)
+  | .W32 => .hot (.lwu d sa 0)
+  | .W64 => .hot (.ld d sa 0)
 
-def storeInstr (sx sa : Slot) : MemWidth → Instr
-  | .narrow .W8 => .hot (.sb sx sa 0)
-  | .narrow .W16 => .hot (.sh sx sa 0)
-  | .data (.alu .W32) => .hot (.sw sx sa 0)
-  | .data (.alu .W64) => .hot (.sd sx sa 0)
+def storeInstr (sx sa : Slot) (w : MemWidth) : Instr :=
+  match w.impl with
+  | .W8 => .hot (.sb sx sa 0)
+  | .W16 => .hot (.sh sx sa 0)
+  | .W32 => .hot (.sw sx sa 0)
+  | .W64 => .hot (.sd sx sa 0)
 
 def materializeArg (tmp : Nat) {t : Ty} (a : Arg CompileVal t) : Slot × List Instr × Nat :=
   match t, a with
@@ -1368,9 +1374,8 @@ theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
     have hrawLt : Nat.ofBytes bs < 2 ^ mW.bits := by
       have := Nat.ofBytes_lt bs; rwa [Mem.loadBytes_length hload] at this
     have hmW_le : mW.bits ≤ 64 := by
-      cases mW with
-      | narrow w => cases w <;> decide
-      | data w => rcases w with ⟨w⟩; cases w <;> decide
+      rcases mW with ⟨w⟩
+      cases w <;> decide
     have hraw64 : Nat.ofBytes bs < 2 ^ 64 :=
       Nat.lt_of_lt_of_le hrawLt (Nat.pow_le_pow_right (by decide) hmW_le)
     simp only [emitMemOp, Nat.max_le, List.length_cons, List.length_nil] at hdt hms hslice ⊢
@@ -1389,8 +1394,8 @@ theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
           pc := s1.pc + 1
           frame := Boxed.frameSet s1.frame (UInt16.ofNat dst)
             (UInt64.ofNat (Nat.ofBytes bs)) }) := by
-      rcases mW with ⟨w⟩ | ⟨⟨w⟩⟩ <;>
-        cases w <;> exact ⟨_, by simpa [hp1.romemEq, hp1.memEq, hva] using hml, rfl⟩
+      rcases mW with ⟨w⟩
+      cases w <;> exact ⟨_, by simpa [hp1.romemEq, hp1.memEq, hva, MemWidth.bytes] using hml, rfl⟩
     refine (ev_step1_dst (depth := depth) hsz hslLd hdd
       (by rw [hp1.frameLen]; omega) (by rw [hp1.frameLen]; exact hfl) hldInstr).trans ?_
     rintro s2 ⟨hp2, hg2⟩
@@ -1430,9 +1435,12 @@ theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
       all_goals
         first | rw [encTy_u32] | rw [encTy_u64]
         congr 1
-        rcases mW with ⟨mw⟩ | ⟨⟨mw⟩⟩ <;> cases mw <;> cases ext <;>
-          simp [extendLoadedLane, ExtMode.extend, UInt64.toNat_ofNat',
-            Nat.mod_eq_of_lt hraw64, dataWidthToAlu, memWidthToLane] <;>
+        rcases mW with ⟨mw⟩
+        cases mw <;> cases ext
+        all_goals
+          simp [extendLoadedLane,
+            MemWidth.bits, MemWidth.bytes, UInt64.toNat_ofNat',
+            Nat.mod_eq_of_lt hraw64, dataWidthToAlu, memWidthToLane]
           try (apply BitVec.eq_of_toNat_eq; simp [LaneWidth.bits])
   | store mW _ =>
     rcases args with ⟨a, x, ⟨⟩⟩; rcases vs with ⟨va, vx, ⟨⟩⟩
@@ -1455,8 +1463,8 @@ theorem emitMemOp_sound {w : AddrWidth} {P : Boxed.Prog} {s : Boxed.State}
         m := s.m.storeBytes (va.eval.zeroExtend 64)
           (Nat.toBytes mW.bytes vx.eval.toNat) }) := by
       rw [Boxed.stepWp, codeSliceAt_singleton_get? hsl]
-      rcases mW with ⟨w⟩ | ⟨⟨w⟩⟩ <;>
-        cases w <;> exact ⟨_, by simpa [hp2.memEq, hva2, hvx2] using hmsEq, rfl⟩
+      rcases mW with ⟨mw⟩
+      cases mw <;> exact ⟨_, by simpa [hp2.memEq, hva2, hvx2, MemWidth.bytes] using hmsEq, rfl⟩
     refine .step hst ?_
     rintro _ rfl
     have hp3 : OpPost s2

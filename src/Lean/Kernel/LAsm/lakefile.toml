@@ -5,6 +5,7 @@ srcDir = ".."
 [[lean_lib]]
 name = "LAsm"
 globs = [
+  "LAsm.Align",
   "LAsm.BitVec",
   "LAsm.ByteInterp.*",
   "LAsm.FloatFmt",
@@ -16,6 +17,7 @@ globs = [
   "LAsm.Ops",
   "LAsm.ToBytes",
   "LAsm.Types",
+  "LAsm.TypesLemmas",
 ]
 # Clang-only tuning for Packed; keep cold/noinline separate (LLVM ignores comma-separated attrs).
 moreLeancArgs = [

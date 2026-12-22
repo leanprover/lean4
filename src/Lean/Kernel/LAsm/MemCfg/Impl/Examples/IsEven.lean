@@ -3,11 +3,11 @@ module
 public import LAsm.MemCfg.Impl.Semantics
 public import LAsm.MemCfg.Impl.SemanticsLemmas
 public import LAsm.MemCfg.Impl.Interp
+import LAsm.TypesLemmas
 
 open LAsm LAsm.Impl LAsm.MemCfg.Impl
 
 local macro "step" : tactic => `(tactic| (refine Body.Wp.letin_cps ?_; dsimp only [evalArgs, Arg.eval, Op.Wp]))
-attribute [local grind cases eager] AluWidth
 
 variable (var : Var)
 
@@ -29,8 +29,11 @@ theorem isEven_wp {aw : AddrWidth} {w : AluWidth} {env : Body.Env aw} {state : B
   apply Body.Wp.ret
   dsimp only [evalArgs, Arg.eval]
   apply hQ state
-  revert w
-  grind [BitVec.toNat_eq, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+  have := w.bits_pos
+  have := Nat.lt_two_pow_self (n := w.bits)
+  have : x.getLsbD 0 = false → x <<< (w.bits - 1) = 0 := fun _ =>
+    BitVec.eq_of_getLsbD_eq fun _ _ => by grind
+  grind [BitVec.getLsbD, BitVec.ofBool]
 
 #reduce Interp.Body.interp 999 ⟨∅⟩ (Interp.stackTop .W32) ⟨∅⟩
   (isEvenBody (Interp.InterpVar .W32) 7#32)

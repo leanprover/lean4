@@ -2,10 +2,12 @@ module
 
 public import LAsm.MemLemmas
 import LAsm.FloatFmtLemmas
+import LAsm.TypesLemmas
 public import LAsm.MemCfg.Impl.Semantics
 public import LAsm.MemCfg.Impl.SemanticsLemmas
 public import LAsm.MemCfg.Impl.Interp
 public import LAsm.MemCfg.Impl.SyntaxRelations
+import all LAsm.Align
 
 @[expose] public section
 
@@ -18,12 +20,6 @@ theorem ByteArray.mk_toList (b : ByteArray) : ByteArray.mk (Array.mk b.toList) =
 
 theorem ByteArray.length_toList (b : ByteArray) : b.toList.length = b.size := by
   rw [_root_.ByteArray.toList_eq_data_toList]; cases b; rfl
-
-private theorem align_bytes_pos (a : Align) : 0 < a.bytes := by
-  cases a with
-  | mem m => cases m with
-    | narrow w => cases w <;> decide
-    | data d => cases d with | alu w => cases w <;> decide
 
 private theorem f32ToBits_pack_ne_nan {u : Float.Model.UnpackedFloat} (h : u ≠ .notANumber) :
     f32ToBits (.ofModel (.pack u)) = FloatFmt.Fp32.pack u := by
@@ -201,11 +197,6 @@ theorem Op.Wp_interp {t argts} (op : Op argts t) args Q (h : op.Wp argts args Q)
     rw [BitVec.zeroExtend, ← BitVec.ofNat_toNat]
     cases w <;> grind [BitVec.ofBool]
 
-private theorem memWidth_bytes_pos (mW : MemWidth) : 0 < mW.bytes := by
-  cases mW with
-  | narrow w => cases w <;> decide
-  | data d => cases d with | alu w => cases w <;> decide -- | vec w => cases w <;> decide
-
 theorem MemOp.Wp_interp {w : AddrWidth} {ts argts} (env : Body.Env w) (state : Body.State w)
     (op : MemOp argts ts) args Q
     (hdisj : env.romem.inter state.mem = ∅)
@@ -217,7 +208,7 @@ theorem MemOp.Wp_interp {w : AddrWidth} {ts argts} (env : Body.Env w) (state : B
     rcases args with ⟨a, ⟨⟩⟩
     obtain ⟨ha, bs, hm | hro, hq⟩ := h
     · exact ⟨state, _, by simp only [MemOp.interp, ha, ↓reduceIte, hm]; rfl, hq, fun _ hk => hk⟩
-    · have hnone := Mem.loadBytes_disjoint_none (Mem.inter_symm_empty hdisj) (memWidth_bytes_pos mW) hro
+    · have hnone := Mem.loadBytes_disjoint_none (Mem.inter_symm_empty hdisj) mW.bytes_pos hro
       exact ⟨state, _, by simp only [MemOp.interp, ha, ↓reduceIte, hnone, hro]; rfl,
         hq, fun _ hk => hk⟩
   | store mW src =>
@@ -483,12 +474,9 @@ private theorem stackFrame_zero_ok {w : AddrWidth} {alignment : Align} {state : 
     p ≠ 0 ∧ b.size = 0 ∧ p.toNat % alignment.bytes = 0 ∧ p.toNat + 0 < 2 ^ w.bits ∧
     (state.mem.inter (b.toList.At p) = ∅ ∧ state.romem.inter (b.toList.At p) = ∅) ∧
     state.mem.union (b.toList.At p) = state.mem := by
-  have hpos := align_bytes_pos alignment
+  have hpos := alignment.bytes_pos
   have hlt : alignment.bytes < 2 ^ w.bits := by
-    cases w <;> cases alignment with
-    | mem m => cases m with
-      | narrow n => cases n <;> decide
-      | data d => cases d with | alu a => cases a <;> decide
+    cases w <;> exact Nat.lt_of_le_of_lt alignment.bytes_le_4096 (by decide)
   have htn : (BitVec.ofNat w.bits alignment.bytes).toNat = alignment.bytes := by
     simp [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
   refine ⟨fun h0 => by
@@ -517,7 +505,7 @@ theorem FuncDef.sound {w : AddrWidth} {argts t_r} {f₁ : FuncDef w (WpVar w) ar
   induction h with
   | @stackalloc size alignment _ _ _ ih =>
     intro fuel env sp state args Q hb hw
-    have hpos : 0 < alignment.bytes := align_bytes_pos alignment
+    have hpos : 0 < alignment.bytes := alignment.bytes_pos
     simp only [FuncDef.interp]
     by_cases hzero : size = 0
     · subst hzero
@@ -661,7 +649,7 @@ private theorem allocDataStep_ok {w : AddrWidth} {state : Module.State w} {addr 
   have hlen : b.toList.length = ByteArrayExpr.staticSize init := by
     rw [ByteArray.length_toList, ByteArrayExpr.eval_size]
   obtain ⟨haNe, hmod, hlt, hdisjM, hdisjR, hpreM, hpreR⟩ :=
-    hpre.alloc alignment.bytes (align_bytes_pos alignment) b.toList (by rwa [hlen])
+    hpre.alloc alignment.bytes alignment.bytes_pos b.toList (by rwa [hlen])
   refine ⟨_, b.toList, ?_, hlen ▸ hpreM, hlen ▸ hpreR,
     ByteArrayExpr.Wp_eval init hwp _ haNe hmod (by rw [← ByteArray.length_toList]; exact hlt) ⟨hdisjM, hdisjR⟩⟩
   simp only [allocDataStep, ↓reduceIte, b, hlen, hbound]
@@ -1106,7 +1094,7 @@ private theorem FuncDef.exists_fuel {w : AddrWidth} {argts t_r} {f₁ : FuncDef 
     cases hfit_rel with
     | @stackalloc _ _ k_fit _ hk_fit =>
       intro env sp state args Q hb hsp hw
-      have hpos : 0 < alignment.bytes := align_bytes_pos alignment
+      have hpos : 0 < alignment.bytes := alignment.bytes_pos
       simp only [FuncDef.maxStack] at hsp
       by_cases hzero : size = 0
       · subst hzero

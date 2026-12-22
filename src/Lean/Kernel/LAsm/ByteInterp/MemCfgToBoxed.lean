@@ -1,5 +1,6 @@
 module
 
+import all LAsm.Align
 import LAsm.MemCfg.Impl.Interp
 import LAsm.MemCfg.Impl.SyntaxRelations
 import LAsm.ByteInterp.ByteArrayLemmas
@@ -31,7 +32,7 @@ structure MemLayout where
   entryMaxStack : Nat
 
 def MemLayout.rwBase (l : MemLayout) : Nat :=
-  Interp.alignUp (Interp.dataStart + l.roBytes.size) 16
+  Interp.alignUp (Interp.dataStart + l.roBytes.size) 4096
 
 def MemLayout.dataEnd (l : MemLayout) : Nat :=
   l.rwBase + l.rwBytes.size
@@ -63,12 +64,6 @@ def MemLayout.initMem3 (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray) : ByteArr
   let b := padAppend (padAppend ByteArray.empty Interp.dataStart l.roBytes) l.rwBase l.rwBytes
   let b := padAppend (padAppend (padAppend b l.addr1 bs₁) (l.addr2 bs₁) bs₂) (l.addr3 bs₁ bs₂) bs₃
   padAppend b (l.spInit3 bs₁ bs₂ bs₃) ByteArray.empty
-
-def alignLog2 : Align → UInt8
-  | .mem (.narrow .W8) => 0
-  | .mem (.narrow .W16) => 1
-  | .mem (.data (.alu .W32)) => 2
-  | .mem (.data (.alu .W64)) => 3
 
 def emitFreeSlots (freeSlots : List Nat) : List Instr :=
   freeSlots.map (fun sv => .slow (.stackFree (UInt16.ofNat sv)))
@@ -207,7 +202,7 @@ def compileFuncDef {w : AddrWidth} {as rs : List Ty} (pc depth : Nat) (freeSlots
           (k (.slot (UInt16.ofNat depth))) with
       | .ok (code, ms, stk) =>
         .ok (.slow (.stackAlloc (UInt16.ofNat depth) (UInt16.ofNat (depth + 1))
-              (UInt32.ofNat size) (alignLog2 align)) :: code,
+              (UInt32.ofNat size) (UInt8.ofNat align.log2)) :: code,
           max (depth + 2) ms, size + align.bytes + stk)
       | .error e => .error e
     else
@@ -286,18 +281,15 @@ def compileMod {w : AddrWidth} {as rs : List Ty} (mod : PModuleTy w [(as, rs)]) 
   compileModAux {} (mod CompileVar)
 
 private theorem align_props (a : Align) :
-    2 ^ (alignLog2 a).toNat = a.bytes ∧
-    alignLog2 a ≤ 12 ∧
+    2 ^ (UInt8.ofNat a.log2).toNat = a.bytes ∧
+    UInt8.ofNat a.log2 ≤ 12 ∧
     0 < a.bytes ∧
-    a.bytes ∣ 16 ∧
     a.bytes ∣ 4096 := by
-  cases a with
-  | mem m =>
-    cases m with
-    | narrow w => cases w <;> decide
-    | data d =>
-      rcases d with ⟨w⟩
-      cases w <;> decide
+  have hle : a.log2 ≤ 12 := a.log2_le_12
+  have h8 : (UInt8.ofNat a.log2).toNat = a.log2 := by
+    rw [UInt8.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
+  exact ⟨by rw [h8, a.bytes_eq_two_pow_log2], UInt8.le_iff_toNat_le.mpr (by rw [h8]; exact hle),
+    a.bytes_pos, a.bytes_dvd_4096⟩
 
 private theorem alignUp_ge (n a : Nat) : n ≤ Interp.alignUp n a := by
   unfold Interp.alignUp
@@ -586,7 +578,7 @@ private theorem initMem3_spec (l : MemLayout) (bs₁ bs₂ bs₃ : ByteArray) :
     l.addr1 + bs₁.size ≤ l.addr2 bs₁ ∧
     l.addr2 bs₁ + bs₂.size ≤ l.addr3 bs₁ bs₂ ∧
     l.addr3 bs₁ bs₂ + bs₃.size ≤ l.spLo3 bs₁ bs₂ bs₃ := by
-  have hgeRo : Interp.dataStart + l.roBytes.size ≤ l.rwBase := alignUp_ge _ 16
+  have hgeRo : Interp.dataStart + l.roBytes.size ≤ l.rwBase := alignUp_ge _ 4096
   have hgeA1 : l.rwBase + l.rwBytes.size ≤ l.addr1 := alignUp_ge _ 16
   have hgeA2 : l.addr1 + bs₁.size ≤ l.addr2 bs₁ := alignUp_ge _ 16
   have hgeA3 : l.addr2 bs₁ + bs₂.size ≤ l.addr3 bs₁ bs₂ := alignUp_ge _ 16
@@ -708,7 +700,7 @@ private theorem stackAlloc_bounds {s : Boxed.State} {size : Nat} {align : Align}
     (hlo4k : 4096 ≤ s.spLo.toNat) (hfit : s.spLo.toNat + (size + align.bytes) ≤ s.sp.toNat)
     (hz : StackFreeZone s.romem s.m s.spLo s.sp) :
     let sz32 := UInt32.ofNat size
-    let log2 := alignLog2 align
+    let log2 := UInt8.ofNat align.log2
     let pBv := Boxed.stackAllocPtr s.sp sz32 log2
     let p := UInt64.ofBitVec pBv
     Boxed.stackAllocOk s sz32 log2 ∧ pBv ≠ 0#64 ∧ pBv.toNat % align.bytes = 0 ∧
@@ -717,8 +709,8 @@ private theorem stackAlloc_bounds {s : Boxed.State} {size : Nat} {align : Align}
     (∀ bs : List UInt8, bs.length = size →
       StackFreeZone s.romem (s.m.union (bs.At pBv)) s.spLo p ∧
       s.m.inter (bs.At pBv) = ∅ ∧ s.romem.inter (bs.At pBv) = ∅) := by
-  let pBv := Boxed.stackAllocPtr s.sp (UInt32.ofNat size) (alignLog2 align)
-  have ⟨hpow, hlog, haPos, _, _⟩ := align_props align
+  let pBv := Boxed.stackAllocPtr s.sp (UInt32.ofNat size) (UInt8.ofNat align.log2)
+  have ⟨hpow, hlog, haPos, _⟩ := align_props align
   have hszNat : (UInt32.ofNat size).toNat = size := by
     rw [UInt32.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
   have hszLe : (UInt32.ofNat size).toUInt64 ≤ s.sp := by
@@ -744,7 +736,7 @@ private theorem stackAlloc_bounds {s : Boxed.State} {size : Nat} {align : Align}
       rw [BitVec.toNat_add, BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
     exact hz _ (by omega) (by omega)
-  have hok : Boxed.stackAllocOk s (UInt32.ofNat size) (alignLog2 align) := by
+  have hok : Boxed.stackAllocOk s (UInt32.ofNat size) (UInt8.ofNat align.log2) := by
     refine ⟨hlog, by omega, hspLe, hszLe,
       UInt64.lt_iff_toNat_lt.mpr (by change 0 < pBv.toNat; omega),
       UInt64.le_iff_toNat_le.mpr hpLo, ?_, by rwa [hszNat]⟩
@@ -1548,10 +1540,10 @@ private theorem funcDef_sound {w : AddrWidth} {P : Boxed.Prog} {as rs : List Ty}
             rintro _ rfl
             rw [u32_add_one_of_slice ctx.codeLt hslice]
             let a : BitVec w.bits := BitVec.ofNat w.bits align.bytes
-            have ⟨_, _, haPos, haDvd, _⟩ := align_props align
+            have ⟨_, _, haPos, haDvd⟩ := align_props align
             have ⟨hwLo, hwHi⟩ := addrWidth_bits_bounds w
             have haLt : align.bytes < 2 ^ w.bits := by
-              have := Nat.le_of_dvd (by decide : 0 < 16) haDvd; omega
+              have := Nat.le_of_dvd (by decide : 0 < 4096) haDvd; omega
             have haToNat : a.toNat = align.bytes := by simp [a, Nat.mod_eq_of_lt haLt]
             have h0At : ByteArray.empty.toList.At a = ∅ := by
               rw [ByteArray.toList_eq_data_toList]; funext _; rfl
@@ -1620,7 +1612,7 @@ private theorem funcDef_sound {w : AddrWidth} {P : Boxed.Prog} {as rs : List Ty}
                   hszLt ctx.spLeInit ctx.spLo4k hfitAlloc hmi.zone
               have hgetAlloc : P.code[(ctx.mkState pc ctx.fBase s_sem.mem).pc.toNat]? =
                   some (.slow (.stackAlloc (UInt16.ofNat depth) (UInt16.ofNat (depth + 1))
-                    (UInt32.ofNat size) (alignLog2 align))) := by
+                    (UInt32.ofNat size) (UInt8.ofNat align.log2))) := by
                 change P.code[(UInt32.ofNat pc).toNat]? = _
                 rw [hpc32]
                 exact codeSliceAt_cons_head? hslice
@@ -1630,7 +1622,7 @@ private theorem funcDef_sound {w : AddrWidth} {P : Boxed.Prog} {as rs : List Ty}
                 rw [UInt32.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
               rw [hsz32] at hbs
               obtain ⟨hz1, hdisjM, hdisjRo⟩ := hBs bs hbs
-              let pBv := Boxed.stackAllocPtr ctx.spRet (UInt32.ofNat size) (alignLog2 align)
+              let pBv := Boxed.stackAllocPtr ctx.spRet (UInt32.ofNat size) (UInt8.ofNat align.log2)
               let p := UInt64.ofBitVec pBv
               let pW : BitVec w.bits := pBv.truncate w.bits
               have hspInitLe := UInt64.le_iff_toNat_le.mp ctx.spLeInit
@@ -1714,7 +1706,7 @@ private theorem funcDef_sound {w : AddrWidth} {P : Boxed.Prog} {as rs : List Ty}
                       hrs' hq0 hsub0 }
               have hNext : Boxed.stackAllocNextState (ctx.mkState pc ctx.fBase s_sem.mem)
                   (UInt16.ofNat depth) (UInt16.ofNat (depth + 1))
-                  (UInt32.ofNat size) (alignLog2 align) bs =
+                  (UInt32.ofNat size) (UInt8.ofNat align.log2) bs =
                   ctx1.mkState (pc + 1) f1 (s_sem.mem.union (bs.At pW)) := by
                 dsimp only [Boxed.stackAllocNextState, ctx1, BodyCtx.mkState, pBv, p, f1]
                 rw [hpc1, hsz32, embedMem_union, hpWAt bs hbs]
@@ -1911,9 +1903,9 @@ private theorem module_sound {w : AddrWidth} {as rs : List Ty} {st : CompileStat
           have hpost := compileModAux_post hcomp hroLt' hrwLt
           have hsegCp := segmentAt_trans hpost.roSeg hsegNew
           simp only [Nat.zero_add] at hsegCp
-          have ⟨_, _, haPos, _, ha4k⟩ := align_props align
+          have ⟨_, _, haPos, ha4k⟩ := align_props align
           have hge1 : Interp.dataStart + cp.layout.roBytes.size ≤ cp.layout.rwBase :=
-            alignUp_ge _ 16
+            alignUp_ge _ 4096
           have hsegLe := hsegCp.1
           have h4k : Interp.dataStart = 4096 := rfl
           have ⟨_, hwHi⟩ := addrWidth_bits_bounds w
@@ -1964,10 +1956,10 @@ private theorem module_sound {w : AddrWidth} {as rs : List Ty} {st : CompileStat
           have hpost := compileModAux_post hcomp hroLt hrwLt'
           have hsegCp := segmentAt_trans hpost.rwSeg hsegNew
           simp only [Nat.zero_add] at hsegCp
-          have ⟨_, _, haPos, ha16, _⟩ := align_props align
+          have ⟨_, _, haPos, ha4k⟩ := align_props align
           have hge1 : Interp.dataStart + cp.layout.roBytes.size ≤ cp.layout.rwBase :=
-            alignUp_ge _ 16
-          have hrwBaseLt : cp.layout.rwBase < Interp.dataStart + cp.layout.roBytes.size + 16 :=
+            alignUp_ge _ 4096
+          have hrwBaseLt : cp.layout.rwBase < Interp.dataStart + cp.layout.roBytes.size + 4096 :=
             alignUp_le_add _ (by decide)
           have hroLe : st.roBytes.size ≤ cp.layout.roBytes.size := by simpa using hpost.roSeg.1
           have hroCpLt := hpost.roLt
@@ -1979,7 +1971,7 @@ private theorem module_sound {w : AddrWidth} {as rs : List Ty} {st : CompileStat
               (Interp.ByteArrayExpr.eval init).size < 2 ^ w.bits := by omega
           have hwp' := allocData_step (align := align) (init := init)
             (base := cp.layout.rwBase) (off := Interp.alignUp st.rwBytes.size align.bytes)
-            hwp (by omega) (Nat.dvd_trans ha16 (alignUp_dvd _ (by decide)))
+            hwp (by omega) (Nat.dvd_trans ha4k (alignUp_dvd _ (by decide)))
             (alignUp_dvd _ haPos) haLt
             (memSubRange_disjoint_at hrwSub (.inl (by omega)) haLt)
             (memSubRange_disjoint_at hroSub (.inl (by omega)) haLt)

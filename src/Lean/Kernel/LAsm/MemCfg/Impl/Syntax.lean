@@ -1,5 +1,6 @@
 module
 
+public import LAsm.Align
 public import LAsm.Impl.Ops
 
 @[expose] public section

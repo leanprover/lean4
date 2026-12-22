@@ -11,8 +11,7 @@ public import Init.Data.Nat.Big.Mul
 /-!
 # Big natural numbers: division
 
-Long division (Knuth's algorithm D), Newton division, `divMod`, `gcd` and modular powers of
-`BigNat`s.
+Long division (Knuth's algorithm D), Newton division, `divMod` and modular powers of `BigNat`s.
 -/
 
 set_option compiler.extract_closed false
@@ -56,19 +55,19 @@ from the leading digits and corrected by `recheck`.
 
 
 /-- `ms[0..n] := q * v[0..n)`. -/
-@[expose] public def mul1Loop (q : UInt64) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n) (i : USize) (k : UInt64)
+@[expose] public def mulDigitLoop (q : UInt64) (v : BigNat) (n : USize) (hn : n.toNat ≤ v.n) (i : USize) (k : UInt64)
     (ms : BigNat) (hms : n.toNat < ms.n) (_hi : i.toNat ≤ n.toNat) : BigNat :=
   if h : i < n then
     have hi' := USize.lt_iff_toNat_lt.mp h
     let p := mulAdd q (v.get i (by omega)) 0 k
-    mul1Loop q v n hn (i+1) p.2 (ms.set i (by omega) p.1) (by simp; omega)
+    mulDigitLoop q v n hn (i+1) p.2 (ms.set i (by omega) p.1) (by simp; omega)
       (by rw [toNat_succ_of_lt h]; omega)
   else ms.set n hms k
 termination_by n.toNat - i.toNat
 decreasing_by rw [toNat_succ_of_lt h]; omega
 
-@[simp] public theorem n_mul1Loop (q v n hn i k ms hms hi) : (mul1Loop q v n hn i k ms hms hi).n = ms.n := by
-  fun_induction mul1Loop q v n hn i k ms hms hi <;> simp_all
+@[simp] public theorem n_mulDigitLoop (q v n hn i k ms hms hi) : (mulDigitLoop q v n hn i k ms hms hi).n = ms.n := by
+  fun_induction mulDigitLoop q v n hn i k ms hms hi <;> simp_all
 
 /-- `u[off..off+len) -= b[0..len)`, dropping the final borrow. -/
 @[expose] public def subInPlace (b : BigNat) (len off : USize) (hb : len.toNat ≤ b.n) (i : USize) (k : UInt64) (u : BigNat)
@@ -122,7 +121,7 @@ decreasing_by rw [toNat_succ_of_lt h]; omega
     have hjn2 : (j + n - 2).toNat = j.toNat + n.toNat - 2 := by rw [toNat_sub_two (by omega), hjn]
     let qh := trial (u.get (j + n) (by omega)) (u.get (j + n - 1) (by omega)) (u.get (j + n - 2) (by omega))
       vtop vsec
-    let ms1 := mul1Loop qh v n hnv 0 0 ms hms (by simp)
+    let ms1 := mulDigitLoop qh v n hnv 0 0 ms hms (by simp)
     have hms1 : n.toNat < ms1.n := by simp [ms1]; omega
     have hn1 : (n + 1).toNat = n.toNat + 1 := toNat_succ_of_lt_size (by have := ms.n_lt_size; omega)
     let u1 := subInPlace ms1 (n + 1) j (by rw [hn1]; omega) 0 0 u (by rw [hn1]; omega) (by simp)
@@ -308,16 +307,6 @@ Quotient and remainder. Uses Newton division if both `b` and the quotient have a
   if m ≥ 24576 && n ≥ m + 24576 then divModNewton a b else divModBasecase a b
 
 
-/-! ## Greatest common divisor -/
-
-/-- Euclid's algorithm. -/
-@[expose] public def gcd (a b : BigNat) : Res BigNat := do
-  let mut a := a
-  let mut b := b
-  while b.usize != 0 do
-    (a, b) := (b, (← divMod a b).2)
-  return a
-
 /-! ## Modular powers -/
 
 @[expose] public def powModLoop (e m : BigNat) (nbits i : USize) (base acc : BigNat) :
@@ -338,90 +327,5 @@ decreasing_by
 @[expose] public def powMod (a e m : BigNat) : Res BigNat :=
   if e.usize == 0 then pure (ofUInt64 1)
   else do powModLoop e m (log2 e + 1) 0 (← divMod a m).2 (ofUInt64 1)
-
-/-! ## Printing -/
-
-/-- Below this many digits, `chunksRec` converts by repeated division by `10^18`. -/
-@[expose] public def decimalBasecaseDigits : Nat := 64
-
-/-- Below this many digits, `toDecimal` converts by repeated division by `10^18` alone. -/
-@[expose] public def decimalSplitDigits : Nat := 160
-
-/-- Extends `acc`, which ends in a power of `10^9`, by squares that have at most `n` digits. -/
-@[expose] public def decimalPows (n : Nat) : Nat → Array BigNat → Res (Array BigNat)
-  | 0, acc => pure acc
-  | fuel + 1, acc =>
-    let p := acc.back!
-    if 2 * p.n ≤ n && (2 * p.n + 1) * 8 ≤ maxBytes then do decimalPows n fuel (acc.push (← mul p p))
-    else pure acc
-
-/-- Pushes the base-`10^9` chunks of `a` to `acc`, padded with zeros to at least `len` chunks. -/
-@[expose] public def chunksPadded (a : BigNat) (len : Nat) (acc : Array UInt32) : Array UInt32 :=
-  let target := acc.size + len
-  let acc := chunksLoop a acc
-  acc ++ Array.replicate (target - acc.size) 0
-
-/--
-Pushes the base-`10^9` chunks of `a` to `acc`, padded with zero chunks to at least `len` chunks. At
-level `i + 1`, splits `a` by `pows[i]`, which is `10^(9 * 2^i)`, and converts both halves at level
-`i`, the low one padded to `2^i` chunks unless the high one is zero.
--/
-@[expose] public def chunksRec (pows : Array BigNat) :
-    Nat → BigNat → Nat → Array UInt32 → Res (Array UInt32)
-  | 0, a, len, acc => pure (chunksPadded a len acc)
-  | i + 1, a, len, acc =>
-    if h : i < pows.size ∧ decimalBasecaseDigits ≤ a.n ∧ (a.n + 3) * 8 ≤ maxBytes then do
-      let p ← divMod a pows[i]
-      if p.1.usize == 0 then chunksRec pows i p.2 len acc
-      else chunksRec pows i p.1 (len - 2 ^ i) (← chunksRec pows i p.2 (2 ^ i) acc)
-    else pure (chunksPadded a len acc)
-
-/-- The decimal representation of `a`. -/
-@[expose] public def toDecimal (a : BigNat) : Res String :=
-  if a.n < decimalSplitDigits then pure (renderDecimal (chunksLoop a #[])) else do
-    let pows ← decimalPows a.n 64 #[ofUInt64 1000000000]
-    return renderDecimal (← chunksRec pows pows.size a 0 #[])
-
-/-! ## Parsing -/
-
-/-- Below this many digits, `ofDigitsRec` parses by the chunk loop `ofDigits`. -/
-@[expose] public def parseBasecaseDigits : Nat := 1024
-
-/--
-Extends `acc`, which ends in `10^(9 * 2^(acc.size - 1))`, by squares until `9 * 2^acc.size` is at
-least `len`.
--/
-@[expose] public def parsePows (len : Nat) : Nat → Array BigNat → Res (Array BigNat)
-  | 0, acc => pure acc
-  | fuel + 1, acc =>
-    let p := acc.back!
-    if 9 <<< acc.size < len && (2 * p.n + 1) * 8 ≤ maxBytes then do
-      parsePows len fuel (acc.push (← mul p p))
-    else pure acc
-
-/--
-The value of the decimal digits `b[lo, lo + len)`. At level `i + 1`, splits off the low
-`9 * 2^i` digits, parses both parts at level `i` and combines them with `pows[i]`, which is
-`10^(9 * 2^i)`.
--/
-@[expose] public def ofDigitsRec (pows : Array BigNat) (b : ByteArray) :
-    Nat → Nat → Nat → Res BigNat
-  | 0, lo, len => ofDigits b lo len
-  | i + 1, lo, len =>
-    if h : i < pows.size ∧ parseBasecaseDigits < len then
-      let l := 9 <<< i
-      if l < len then do
-        let hi ← ofDigitsRec pows b i lo (len - l)
-        let lw ← ofDigitsRec pows b i (lo + (len - l)) l
-        if (hi.n + pows[i].n + lw.n + 2) * 8 ≤ maxBytes then add (← mul hi pows[i]) lw
-        else ofDigits b lo len
-      else ofDigitsRec pows b i lo len
-    else ofDigits b lo len
-
-/-- The value of the decimal digits `b[lo, lo + len)`, which must all be digits. -/
-@[expose] public def ofDigitsDC (b : ByteArray) (lo len : Nat) : Res BigNat :=
-  if len ≤ parseBasecaseDigits then ofDigits b lo len else do
-    let pows ← parsePows len 64 #[ofUInt64 1000000000]
-    ofDigitsRec pows b pows.size lo len
 
 end Lean.Runtime.Big

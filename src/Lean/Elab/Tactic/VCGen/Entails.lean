@@ -99,7 +99,7 @@ public def splitForallLe? (goal : MVarId) (rhs : Expr) :
 /-- Rewrite `goal`'s target `b s₁ … sₙ ⊑ rhs` to `b' ⊑ rhs`. Here `b` is the head of `pre` with its
 first `numBase` arguments, and `n` steps `pointwise σ τ τCL x : c x = c'` from `c : σ → τ` to
 `c' : τ` lead from `b` to `b'`. -/
-def reducePointwiseAppliedPre? (goal : MVarId) (target pre : Expr) (numBase : Nat)
+@[inline] def reducePointwiseAppliedPre? (goal : MVarId) (target pre : Expr) (numBase : Nat)
     (pointwise : Expr → Expr → Expr → Expr → SymM Expr) : SymM (Option MVarId) := do
   unless pre.getAppNumArgs > numBase do return none
   let args := pre.getAppArgs
@@ -142,18 +142,7 @@ def reducePointwiseAppliedPre? (goal : MVarId) (target pre : Expr) (numBase : Na
   let newTarget := mkApp4 target.getAppFn α inst curBare rhs
   return some (← goal.replaceTargetEq newTarget eqProof)
 
-/--
-Reduce a precondition that is the bare top applied to the state arguments introduced by
-`le_of_forall_le`, `(⊤ : σ₁ → … → σₙ → Prop) s₁ … sₙ`, to the bare `(⊤ : Prop)`, rewriting `goal`'s
-target `pre ⊑ rhs` to `⊤ ⊑ rhs`. The equation `pre = ⊤` is built on demand by folding
-`Lean.Order.top_apply` over the excess arguments and applied with `replaceTargetEq`.
-
-The proof term is built directly with `mkApp`/`mkConst` and instances extracted from `pre`, avoiding
-`mkAppM`/instance synthesis (both expensive and unable to unify `max`-of-universe-variable instance
-levels in the abstract-monad setting). Returns `none` if `pre` is not the bare top applied to ≥ 1
-argument, or its lattice instances are not in the expected `instCompleteLatticePi` shape (the caller
-then falls through).
--/
+/-- Reduce a precondition `(⊤ : σ₁ → … → σₙ → τ) s₁ … sₙ` to `(⊤ : τ)`. -/
 public def reduceTopAppliedPre? (goal : MVarId) (target pre : Expr) : SymM (Option MVarId) := do
   unless pre.isAppOf ``Lean.Order.top do return none
   reducePointwiseAppliedPre? goal target pre 2 fun σ τ τCL x => do

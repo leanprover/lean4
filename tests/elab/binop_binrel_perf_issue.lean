@@ -259,7 +259,7 @@ def comp.smul (g : N → M) (n : N) (a : α) : α :=
 
 variable (α)
 
-def comp (g : N → M) : SMul N α where smul := SMul.comp.smul g
+def comp (g : N → M) : SMul N α where sMul := SMul.comp.smul g
 
 end SMul
 
@@ -588,7 +588,7 @@ instance zero [AddZeroClass M] (c : AddCon M) : Zero c.Quotient where
 
 instance _root_.AddCon.Quotient.nsmul {M : Type _} [AddMonoid M] (c : AddCon M) :
     SMul Nat c.Quotient where
-  smul n := (Quotient.map' (n • ·)) sorry
+  sMul n := (Quotient.map' (n • ·)) sorry
 
 instance addSemigroup {M : Type _} [AddSemigroup M] (c : AddCon M) : AddSemigroup c.Quotient :=
   { (Function.Surjective.addSemigroup _ Quotient.surjective_Quotient_mk'' sorry :

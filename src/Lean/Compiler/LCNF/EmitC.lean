@@ -17,6 +17,7 @@ import Lean.Compiler.ClosedTermCache
 import Lean.Runtime
 import Lean.Compiler.LCNF.Internalize
 import Lean.Compiler.InitAttr
+import Lean.Compiler.ComputedGotoAttr
 import Init.Omega
 import Init.While
 import Lean.Compiler.LCNF.SimpCase
@@ -124,6 +125,7 @@ structure State where
   varMangleCache : Std.HashMap Name String := {}
   funMangleCache : Std.HashMap Name String := {}
   funInitMangleCache : Std.HashMap Name String := {}
+  gotoTables : Nat := 0
 
 abbrev EmitM := ReaderT Context StateRefT State CompilerM
 
@@ -890,27 +892,57 @@ where
       emitLn "else"
       emitCode e
     | none =>
+      let numCtors? ← numCtors? cs.alts
+      let exhaustive := numCtors? == some cs.alts.size && !cs.alts.any (· matches .default ..)
+      let alts := if exhaustive then cs.alts else ensureHasDefault cs.alts
+      let table? ← emitGotoTable? cs.discr alts numCtors?
       emit "switch("; emitTag cs.discr; emitLn ")"
       withEmitBlock do
-        let exhaustive ← coversAllCtors cs.alts
-        let alts := if exhaustive then cs.alts else ensureHasDefault cs.alts
         alts.forM fun alt => do
           match alt with
           | .ctorAlt info k =>
             emit "case "; emit info.cidx; emitLn ":"
+            emitGotoLabel table? s!"case_{info.cidx}"
             emitCode k
           | .default k =>
             emitLn "default: ";
+            emitGotoLabel table? "default"
             emitCode k
         if exhaustive then
           emitLn "default: LEAN_UNREACHABLE();"
 
-  coversAllCtors (alts : Array (Alt .impure)) : EmitM Bool := do
-    let some (Alt.ctorAlt info ..) := alts[0]? | return false
-    if alts.any (· matches .default ..) then return false
-    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return false
-    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return false
-    return alts.size == ind.numCtors
+  emitGotoTable? (discr : FVarId) (alts : Array (Alt .impure)) (numCtors? : Option Nat) :
+      EmitM (Option String) := do
+    unless hasComputedGotoAttribute (← getEnv) (← read).currFn do return none
+    let some numCtors := numCtors? | return none
+    let idx := (← get).gotoTables
+    modify fun s => { s with gotoTables := idx + 1 }
+    let table := s!"{← toCName (← getCurrFn)}_match_{idx}"
+    let mut labels := Array.replicate numCtors s!"&&{table}_default"
+    for alt in alts do
+      if let .ctorAlt info .. := alt then
+        labels := labels.set! info.cidx s!"&&{table}_case_{info.cidx}"
+    emitLn "#if defined(__GNUC__)"
+    emit "{ static const void * const "; emit table; emit "[] = {"
+    emit (", ".intercalate labels.toList); emitLn "};"
+    emit "goto *"; emit table; emit "["; emitTag discr; emitLn "]; }"
+    emitLn "#endif"
+    return some table
+
+  emitGotoLabel (table? : Option String) (label : String) : EmitM Unit := do
+    let some table := table? | return
+    emitLn "#if defined(__GNUC__)"
+    emit table; emit "_"; emit label; emitLn ":"
+    emitLn "#endif"
+
+  numCtors? (alts : Array (Alt .impure)) : EmitM (Option Nat) := do
+    let info? := alts.findSome? fun
+      | .ctorAlt info .. => some info
+      | .default .. => none
+    let some info := info? | return none
+    let some (.ctorInfo ctor) := (← getEnv).find? info.name | return none
+    let some (.inductInfo ind) := (← getEnv).find? ctor.induct | return none
+    return some ind.numCtors
 
   emitReturn (fvarId : FVarId) : EmitM Unit := do
     emit "return "; emit fvarId; emitLn ";"
@@ -986,6 +1018,7 @@ def emitDecl (decl : Decl .impure) : EmitM Unit := do
           emit "lean_object* "; emit p.binderName; emit " = _args["; emit i; emitLn "];"
       -- goto marker for tail recursion
       emitLn "_start:"
+      modify fun s => { s with gotoTables := 0 }
       withReader (fun ctx => { ctx with currFn := decl.name, currParams := ps }) do
         emitCode code
 
